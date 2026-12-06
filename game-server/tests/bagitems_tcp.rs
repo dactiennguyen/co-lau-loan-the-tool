@@ -235,7 +235,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 #[tokio::test]
 async fn bag_cloth_and_resets_over_tcp() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    bag_flow(store, "tui_vai_01", "Túi Vải Một").await;
+    bag_flow(store, "tui_vai_01", "TuiVaiMot").await;
 }
 
 #[tokio::test]
@@ -251,7 +251,7 @@ async fn bag_cloth_and_resets_on_postgres() {
         .as_millis()
         % 1_000_000;
     let store: Arc<dyn Store> = Arc::new(pg);
-    bag_flow(store, &format!("tv_{tag}"), &format!("Túi Vải {tag}")).await;
+    bag_flow(store, &format!("tv_{tag}"), &format!("TuiVai{tag}")).await;
 }
 
 #[tokio::test]
@@ -264,7 +264,7 @@ async fn bag_cloth_and_resets_are_refused_in_battle() {
         .unwrap()
         .clone();
     let addr = start(store.clone(), world((sp.map, sp.x, sp.y)), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "tui_vai_02", "Túi Vải Hai").await;
+    let (mut r, mut w) = new_player(addr, "tui_vai_02", "TuiVaiHai").await;
     edit(&store, "tui_vai_02", |p| {
         p.character.alloc = [1, 0, 0, 0];
         p.bag = vec![item(0, 432, 1), item(1, 47, 1), item(2, 645, 1)];
@@ -303,7 +303,7 @@ async fn a_worn_pet_is_saved_on_postgres() {
         .unwrap()
         .as_millis()
         % 1_000_000;
-    let (user, name) = (format!("pet_{tag}"), format!("Thú Cưng {tag}"));
+    let (user, name) = (format!("pet_{tag}"), format!("ThuCung{tag}"));
     let store: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let addr = start(
         store.clone(),
@@ -340,7 +340,7 @@ async fn a_worn_wing_and_hide_hat_are_saved_on_postgres() {
         .unwrap()
         .as_millis()
         % 1_000_000;
-    let (user, name) = (format!("wing_{tag}"), format!("Đeo Cánh {tag}"));
+    let (user, name) = (format!("wing_{tag}"), format!("DeoCanh{tag}"));
     let store: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let addr = start(
         store.clone(),
@@ -390,7 +390,7 @@ async fn sample_potions_become_game_potions_on_postgres() {
         .unwrap()
         .as_millis()
         % 1_000_000;
-    let (user, name) = (format!("binh_{tag}"), format!("Bình Mẫu {tag}"));
+    let (user, name) = (format!("binh_{tag}"), format!("BinhMau{tag}"));
     let pg = PgStore::connect(&url).await.unwrap();
     let pool = pg.pool().clone();
     let store: Arc<dyn Store> = Arc::new(pg);

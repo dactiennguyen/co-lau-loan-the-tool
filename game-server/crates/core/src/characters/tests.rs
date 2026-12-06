@@ -5,10 +5,13 @@ use CharactersError as E;
 #[test]
 fn names_follow_the_game() {
     assert_eq!(check_name(""), Some(E::NameEmpty));
-    assert_eq!(check_name("Hùng"), Some(E::NameLength));
-    assert_eq!(check_name("Trần Hưng Đạo Vương"), Some(E::NameLength));
-    assert_eq!(check_name("Hùng_Vương"), Some(E::NameChars));
-    assert_eq!(check_name("Lý Công Uẩn"), None);
+    assert_eq!(check_name("Hung"), Some(E::NameLength));
+    assert_eq!(check_name("TranHungDaoVuong1"), Some(E::NameLength));
+    assert_eq!(check_name("Hung_Vuong"), Some(E::NameChars));
+    assert_eq!(check_name("Hung Vuong"), Some(E::NameChars));
+    assert_eq!(check_name("HùngVương"), Some(E::NameChars));
+    assert_eq!(check_name("LyCongUan"), None);
+    assert_eq!(check_name("  Sapporo99  "), None);
 }
 
 #[test]

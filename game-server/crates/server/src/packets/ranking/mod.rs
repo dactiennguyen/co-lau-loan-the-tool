@@ -1,6 +1,7 @@
 //! Gói Bảng xếp hạng (README.md, bảng giao thức; như `s2c/1254` của game gốc, `docs/rules/ranking.md`).
 
-use game_core::ranking::{Mine, Row, TABS};
+use game_core::arena::ranked::{board_tab, Bracket};
+use game_core::ranking::{Mine, RankingLabel, Row, TABS};
 
 use crate::prelude::*;
 
@@ -11,6 +12,21 @@ pub(crate) fn tabs_body() -> Vec<u8> {
             w.u8(*id)
                 .str(&crate::text::tr(name))
                 .str(&crate::text::tr(col))
+        })
+        .into_bytes()
+}
+
+/// RankingTabs của BXH Đấu Trường (chỉ mở từ Lôi Đài Quan): tab 7–10 "Đấu 30+" … "Đấu 151+", cột "Điểm" (DT5).
+pub(crate) fn arena_tabs_body() -> Vec<u8> {
+    let col = crate::text::tr(&RankingLabel::PointsColumn);
+    Bracket::ALL
+        .into_iter()
+        .fold(Writer::new().u8(Bracket::ALL.len() as u8), |w, b| {
+            w.u8(board_tab(b))
+                .str(&crate::text::tr(&RankingLabel::Arena {
+                    min: b.min_level(),
+                }))
+                .str(&col)
         })
         .into_bytes()
 }

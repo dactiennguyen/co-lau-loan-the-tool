@@ -129,16 +129,19 @@ namespace Games.Tests
         {
             var auth = new LocalAuthService(new MemoryAccountStore());
             Session s = Register(auth, Form("abcdef")).Session;
-            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 1 }).GetAwaiter().GetResult());
-            Assert.IsNotNull(auth.CreateCharacter(s, new CharacterRecord { name = "Lan Anh", serverId = "s1", element = 4 }).GetAwaiter().GetResult());
+            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "HungVuong", serverId = "s1", element = 1 }).GetAwaiter().GetResult());
+            Assert.IsNotNull(auth.CreateCharacter(s, new CharacterRecord { name = "LanAnh", serverId = "s1", element = 4 }).GetAwaiter().GetResult());
             Assert.AreEqual(1, auth.Characters(s).GetAwaiter().GetResult().Count);
         }
 
         [TestCase("", "Chưa nhập tên nhân vật")]
-        [TestCase("Hùng", "Tên nhân vật từ 5 đến 15 ký tự!")]
-        [TestCase("Trần Hưng Đạo Vương", "Tên nhân vật từ 5 đến 15 ký tự!")]
-        [TestCase("Hùng_Vương", "Tên nhân vật chỉ gồm chữ, số và dấu cách!")]
-        [TestCase("Lý Công Uẩn", null)]
+        [TestCase("Hung", "Tên nhân vật từ 5 đến 15 ký tự!")]
+        [TestCase("TranHungDaoVuong1", "Tên nhân vật từ 5 đến 15 ký tự!")]
+        [TestCase("Hung_Vuong", "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!")]
+        [TestCase("Hung Vuong", "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!")]
+        [TestCase("HùngVương", "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!")]
+        [TestCase("LyCongUan", null)]
+        [TestCase("  Sapporo99  ", null)]
         public void Character_names_follow_the_game(string name, string message)
         {
             Assert.AreEqual(message, AccountErrorText.Of(AccountRules.CheckCharacterName(name)));
@@ -149,8 +152,8 @@ namespace Games.Tests
         {
             var auth = new LocalAuthService(new MemoryAccountStore());
             Session s = Register(auth, Form("abcdef")).Session;
-            Assert.AreEqual("Chưa chọn Hệ", auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 3 }).GetAwaiter().GetResult());
-            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "Hùng Vương", serverId = "s1", element = 2 }).GetAwaiter().GetResult());
+            Assert.AreEqual("Chưa chọn Hệ", auth.CreateCharacter(s, new CharacterRecord { name = "HungVuong", serverId = "s1", element = 3 }).GetAwaiter().GetResult());
+            Assert.IsNull(auth.CreateCharacter(s, new CharacterRecord { name = "HungVuong", serverId = "s1", element = 2 }).GetAwaiter().GetResult());
         }
 
         [Test]

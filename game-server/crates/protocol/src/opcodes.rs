@@ -132,6 +132,15 @@ pub mod c2s {
     pub const PLAYER_INFO: u16 = 230;
     pub const CHAT_BLOCK: u16 = 231;
     pub const REPORT: u16 = 232;
+    /// Đấu Trường xếp hạng (`docs/rules/arena.md#đấu-trường-xếp-hạng`): hỏi trạng thái (như `c2s/1269 07`, client gửi mỗi
+    /// khi vào Đấu Trường hay mở tab "Đấu"): rỗng, trả ArenaStatus. Rời hàng chờ từ tab "Đấu" (như `c2s/57 (1, "M29", 168)`):
+    /// rỗng, trả ArenaStatus rồi Notice "Đã rời hàng chờ Đấu trường", kể cả khi không đứng trong hàng. Dùng được trong trận.
+    pub const ARENA_STATUS: u16 = 240;
+    pub const ARENA_LEAVE_QUEUE: u16 = 241;
+    /// Báo danh từ tab "Đấu" (game gốc gửi `c2s/57 (0, "M29", 168)` thẳng từ tab, không cần đứng cạnh NPC): rỗng; điều kiện
+    /// như dòng Báo danh của Lôi Đài Quan (đứng ở Đấu Trường, cấp ≥ 30, phiên đang mở, không trong trận) trừ khoảng cách tới
+    /// NPC. Trả ArenaStatus rồi Notice như dòng đó; ngoài Đấu Trường chỉ Notice "Chỉ báo danh được trong Đấu Trường".
+    pub const ARENA_SIGNUP: u16 = 242;
 }
 
 pub mod s2c {
@@ -282,5 +291,14 @@ pub mod s2c {
     pub const CHAT_BLOCKS: u16 = 231;
     /// Kết quả Báo cáo (như `s2c/1285`): `u8 kết quả (0 được), str lời`.
     pub const REPORT_RESULT: u16 = 232;
+    /// Trạng thái Đấu Trường xếp hạng (như `s2c/1269 0x69` / `0x07`): `u8 trong hàng, u32 giây đã chờ (0 khi không trong
+    /// hàng), u8 bậc (0 dưới cấp 30), u32 điểm,
+    /// u32 hạng (0 chưa có), u16 trận hôm nay, u16 trận cần mỗi ngày, u16 trận tuần, u16 trận cần mỗi tuần, u64 giờ mở,
+    /// u64 giờ đóng (ms; phiên đang mở, không thì phiên kế; 0 khi không có lịch), u8 đang mở`. Trả ArenaStatus (c2s), và
+    /// server tự gửi khi báo danh, rời hàng, ghép được trận, hết trận, tự vào lại hàng, mở và đóng phiên.
+    pub const ARENA_STATUS: u16 = 240;
+    /// Ghép được trận xếp hạng (như `s2c/1112`; dữ liệu cho thẻ VS client hiện lúc vào trận), gửi từng bên ngay trước DuelStart:
+    /// `u8 bậc`, đối thủ như một người của Players, `u32 điểm của đối thủ, u32 điểm của mình`.
+    pub const ARENA_MATCH_FOUND: u16 = 241;
     pub const ERROR: u16 = 255;
 }

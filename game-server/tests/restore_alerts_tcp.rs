@@ -129,7 +129,7 @@ fn bag_item(slot: u8, item_id: u32, qty: u16, plus: u8) -> BagItem {
 async fn restore_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, api) = start_both(store.clone(), &format!("restore_{tag}")).await;
     let user = format!("hoan{tag}");
-    let (mut r, mut w) = new_player(game, &user, &format!("Hoàn {tag}")).await;
+    let (mut r, mut w) = new_player(game, &user, &format!("Hoan{tag}")).await;
     let id = store.character(&user).await.unwrap().unwrap().id;
     store
         .update_player(
@@ -390,7 +390,7 @@ async fn the_alert_scan_on_postgres_finds_each_rule_and_is_quick() {
                 pg.as_ref(),
                 &cat,
                 &format!("cbt{i}_{tag}"),
-                &format!("CB{i} {tag}"),
+                &format!("CB{i}{tag}"),
                 30,
             )
             .await,
@@ -404,7 +404,7 @@ async fn the_alert_scan_on_postgres_finds_each_rule_and_is_quick() {
                 pg.as_ref(),
                 &cat,
                 &format!("cb{n}_{tag}"),
-                &format!("CB{n} {tag}"),
+                &format!("CB{n}{tag}"),
                 30,
             )
             .await,
@@ -451,7 +451,7 @@ async fn the_alert_scan_on_postgres_finds_each_rule_and_is_quick() {
         .push(login(&format!("cbe_{tag}"), &ip, now - 2 * HOUR));
     let rows = b.rows();
     pg.history_write(b).await.unwrap();
-    for to in [format!("CBe {tag}"), format!("CB0 {tag}")] {
+    for to in [format!("CBe{tag}"), format!("CB0{tag}")] {
         let d = Draft {
             to,
             title: "Quà".into(),

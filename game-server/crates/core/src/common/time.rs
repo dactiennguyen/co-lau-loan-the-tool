@@ -6,6 +6,24 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const SECOND_MS: u64 = 1_000;
 pub const MINUTE_MS: u64 = 60 * SECOND_MS;
 pub const HOUR_MS: u64 = 60 * MINUTE_MS;
+pub const DAY_MS: u64 = 24 * HOUR_MS;
+/// Giờ Việt Nam = UTC+7 (không đổi giờ mùa hè): mọi "ngày", "tuần" của luật game tính theo giờ này.
+pub const VN_OFFSET_MS: u64 = 7 * HOUR_MS;
+
+/// Ngày theo giờ Việt Nam (số ngày từ 1970-01-01).
+pub fn vn_day(now: u64) -> i64 {
+    ((now + VN_OFFSET_MS) / DAY_MS) as i64
+}
+
+/// 00:00 giờ Việt Nam của ngày chứa `now`.
+pub fn vn_day_start(now: u64) -> u64 {
+    ((now + VN_OFFSET_MS) / DAY_MS * DAY_MS).saturating_sub(VN_OFFSET_MS)
+}
+
+/// Phút trong ngày (giờ Việt Nam) của `now`.
+pub fn vn_minute_of_day(now: u64) -> u64 {
+    ((now + VN_OFFSET_MS) % DAY_MS) / MINUTE_MS
+}
 
 pub fn now_ms() -> u64 {
     SystemTime::now()

@@ -90,8 +90,12 @@ namespace Games.Core.Auth
             if (n.Length == 0) return AccountError.CharacterNameEmpty;
             if (n.Length < AccountSpec.CharacterMin || n.Length > AccountSpec.CharacterMax) return AccountError.CharacterNameLength;
             foreach (char ch in n)
-                if (!char.IsLetterOrDigit(ch) && ch != ' ') return AccountError.CharacterNameChars;
+                if (!IsCharacterNameChar(ch)) return AccountError.CharacterNameChars;
             return AccountError.None;
         }
+
+        /// <summary>Chữ không dấu hoa, thường và số (game-server/docs/rules/characters.md): ô nhập tên chặn ký tự khác khi gõ.</summary>
+        public static bool IsCharacterNameChar(char ch) =>
+            (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9');
     }
 }

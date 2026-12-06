@@ -17,8 +17,9 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
   (nam, nữ khác hình nhưng cùng số lượng), 5 màu da, 15 màu tóc, 3 hệ. Client gửi chỉ số trong bảng của nó; server chỉ
   kiểm chỉ số nằm trong khoảng.
 - Hàng Hệ: 1 Hỏa, 2 Lôi, 4 Thủy theo thứ tự, như byte hệ của nhân vật trong game. Hàng Giới Tính: 0 nam, 1 nữ.
-- Tên 5–15 ký tự (đếm UTF-16), bỏ khoảng trắng hai đầu, đưa về NFC (để "Lý" gõ kiểu dựng sẵn hay tổ hợp đều trùng
-  nhau). Chỉ gồm chữ, số, dấu cách [project đặt: game chỉ báo độ dài].
+- Tên 5–15 ký tự, bỏ khoảng trắng hai đầu. Chỉ gồm chữ không dấu hoa, thường (`A–Z`, `a–z`) và số `0–9`: không
+  tiếng Việt có dấu, không dấu cách, không ký hiệu [project đặt 05/12 theo yêu cầu người dùng; game chỉ báo độ dài].
+  Ô nhập tên ở màn tạo nhân vật chặn ký tự khác ngay khi gõ, tối đa 15 ký tự. Nhân vật đã tạo trước luật này giữ tên cũ.
 - Mỗi tài khoản một nhân vật; tên không trùng trên cả server (không phân biệt hoa thường).
 - Nhân vật mới: cấp 1, đầy HP (theo hệ), 0 EXP, 0 Xu, ở chỗ xuất hiện `start` trong `data/world.toml`, túi
   `start_items`.

@@ -18,7 +18,7 @@ namespace Games.EditorTools
             { "M1", "Làng Thanh Khê" }, { "M4", "Hồng Giang" }, { "M7", "Nguyệt Đàm" }, { "M8", "Bạch Nham" },
             { "M11", "Tiên Cốc" }, { "M12", "Tam Khê" }, { "M15", "Cổng Luyện Ngục" }, { "M18", "Luyện Ngục 1" },
             { "M19", "Luyện Ngục 2" }, { "M20", "Luyện Ngục 3" }, { "M21", "Luyện Ngục 4" }, { "M24", "Hang Bạch Hổ" },
-            { "M25", "Rìa Hồng Giang" },
+            { "M25", "Rìa Hồng Giang" }, { "M29", "Đấu Trường" },
         };
 
         static readonly (int type, uint id, string name, int x, int y)[] M1Places =

@@ -4,6 +4,7 @@ mod activity;
 mod admin;
 mod alerts;
 mod announce;
+mod arena;
 mod config;
 mod friends;
 mod gift;
@@ -44,6 +45,9 @@ pub struct MemoryStore {
     pub(crate) restores: Mutex<Vec<crate::RestoreRecord>>,
     /// Cảnh báo bất thường (`alerts.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) alerts: Mutex<Vec<game_core::alerts::Alert>>,
+    /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
+    #[cfg(feature = "fail-points")]
+    pub fail_arena_entries: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Default)]
@@ -58,6 +62,8 @@ struct Memory {
     /// Mốc của Bảng xếp hạng (`ranking.rs`).
     stamps: HashMap<i64, ranking::Stamps>,
     welfare: HashMap<i64, Welfare>,
+    /// Điểm tuần Đấu Trường xếp hạng (`arena.rs`).
+    arena: HashMap<i64, game_core::arena::ranked::Standing>,
     /// Bạn bè (`friends.rs`): mã người trong danh sách của từng nhân vật, theo thứ tự thêm.
     friends: HashMap<i64, Vec<i64>>,
     /// Chặn chat (`social.rs`): mã người bị chặn của từng nhân vật, theo thứ tự chặn.

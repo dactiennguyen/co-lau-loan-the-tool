@@ -27,6 +27,8 @@ fn builtin_arena_is_m29_with_measured_numbers() {
     }
     assert!(r.rules_text.starts_with("Trong Đấu Trường, từ cấp 10"));
     assert!(r.reward_text.ends_with("Thương nhân Lôi Đài."));
+    // `[arena.ranked]` của world.toml ghi đúng các số mặc định.
+    assert_eq!(r.ranked, ranked::RankedRules::default());
 }
 
 #[test]
@@ -53,8 +55,20 @@ fn npc_rows_route_to_arena_actions() {
         Some(Action::ArenaMatches)
     );
     assert_eq!(npc_menu::action(&cat, 168, "Đóng"), Some(Action::Close));
-    // Đấu Trường xếp hạng, cửa hàng Lôi Đài: chưa có.
-    assert_eq!(npc_menu::action(&cat, 168, "Báo danh"), None);
+    // Đấu Trường xếp hạng: bốn dòng đầu của Lôi Đài Quan.
+    for (label, action) in [
+        ("Báo danh", Action::RankedSignup),
+        ("Rời hàng chờ", Action::RankedLeave),
+        ("Điểm của tôi", Action::RankedPoints),
+        ("Bảng xếp hạng", Action::RankedBoard),
+    ] {
+        assert_eq!(npc_menu::action(&cat, 168, label), Some(action));
+    }
+    // Lịch rỗng: tắt, các dòng báo "chưa mở".
+    let mut off = cat.clone();
+    off.arena.ranked.days.clear();
+    assert_eq!(npc_menu::action(&off, 168, "Báo danh"), None);
+    // Cửa hàng Lôi Đài: chưa có.
     assert_eq!(npc_menu::action(&cat, 169, "Cửa hàng Lôi Đài"), None);
     // Dòng vào chỉ của Vệ Binh.
     assert_eq!(npc_menu::action(&cat, 102, "Vào Đấu Trường"), None);

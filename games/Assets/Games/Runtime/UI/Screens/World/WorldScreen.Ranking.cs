@@ -16,12 +16,27 @@ namespace Games.UI.Screens
         internal void Attach(RemoteRanking ranking)
         {
             if (_ranking == ranking) return;
-            if (_ranking != null) _ranking.Changed -= Mark;
+            if (_ranking != null)
+            {
+                _ranking.Changed -= Mark;
+                _ranking.ArenaOpened -= OpenArena;
+            }
             _ranking = ranking;
             Host._hud.RankingHandler = _ranking != null ? this : null;
             if (_ranking == null) return;
             _ranking.Changed += Mark;
+            _ranking.ArenaOpened += OpenArena;
             _dirty = true;
+        }
+
+        // Lôi Đài Quan › Bảng xếp hạng (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng): server gửi tab 7–10 rồi bảng của bậc mình.
+        void OpenArena(int tab) => Host._hud.OpenArenaRanking(tab);
+
+        public void Opening(bool arena)
+        {
+            if (_ranking == null) return;
+            HudRanking.Apply(Host._hud.State.Ranking, _ranking);
+            _dirty = false;
         }
 
         void Mark() => _dirty = true;

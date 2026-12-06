@@ -33,7 +33,13 @@ namespace Games.UI.Screens
             public bool Loading;
         }
 
-        public List<RankTab> Tabs = new List<RankTab>
+        /// <summary>Cửa sổ đang là BXH Đấu Trường (tab 7–10, mở từ Lôi Đài Quan); nút cúp trả về tab chung.</summary>
+        public bool Arena;
+
+        public List<RankTab> Tabs = DefaultTabs();
+
+        /// <summary>Tab chung của client (cùng mã, cùng tên với RankingTabs của server) dùng khi chưa nhận RankingTabs.</summary>
+        public static List<RankTab> DefaultTabs() => new List<RankTab>
         {
             new RankTab { Id = 0, Name = L.T("ranking.tab.master"), Column = L.T("ranking.column.level_full") },
             new RankTab { Id = 1, Name = L.T("ranking.tab.clan"), Column = L.T("ranking.column.level") },

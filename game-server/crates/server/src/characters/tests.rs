@@ -6,7 +6,7 @@ use game_storage::MemoryStore;
 async fn exp_levels_up_and_gives_points() {
     let cat = Catalog::sample();
     let store = MemoryStore::default();
-    let mut c = create(&store, &cat, "an", "Lý Công Uẩn", [0; 6])
+    let mut c = create(&store, &cat, "an", "LyCongUan", [0; 6])
         .await
         .unwrap();
     // Bảng mốc của game gốc: cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150.
@@ -24,7 +24,7 @@ async fn exp_levels_up_and_gives_points() {
 async fn one_character_per_account_and_unique_names() {
     let cat = Catalog::sample();
     let store = MemoryStore::default();
-    let c = create(&store, &cat, "an", "Lý Công Uẩn", [1, 0, 0, 0, 0, 1])
+    let c = create(&store, &cat, "an", "LyCongUan", [1, 0, 0, 0, 0, 1])
         .await
         .unwrap();
     // Lôi cấp 1: HP 4 × Thể Lực 10.
@@ -33,18 +33,18 @@ async fn one_character_per_account_and_unique_names() {
     assert!(c.id > 0);
     assert_eq!(store.bag(c.id).await.unwrap(), items::starter_bag(&cat));
     assert_eq!(
-        create(&store, &cat, "an", "Lê Lợi Lợi", [0; 6])
+        create(&store, &cat, "an", "LeLoiLoi", [0; 6])
             .await
             .unwrap_err(),
         GameError::from(CharactersError::HasCharacter)
     );
     assert_eq!(
-        create(&store, &cat, "binh", "LÝ CÔNG UẨN", [0; 6])
+        create(&store, &cat, "binh", "LYCONGUAN", [0; 6])
             .await
             .unwrap_err(),
         GameError::from(CharactersError::NameTaken)
     );
-    assert!(create(&store, &cat, "binh", "Trần Quốc", [0; 6])
+    assert!(create(&store, &cat, "binh", "TranQuoc", [0; 6])
         .await
         .is_ok());
 }

@@ -31,7 +31,7 @@ async fn id_of(store: &Arc<dyn Store>, user: &str) -> i64 {
 }
 
 async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
-    let (an, bn) = (format!("Soi A {tag}"), format!("Soi B {tag}"));
+    let (an, bn) = (format!("SoiA{tag}"), format!("SoiB{tag}"));
     let (au, bu) = (format!("soi_a_{tag}"), format!("soi_b_{tag}"));
     let mut a = new_player(addr, &au, &an).await;
     let mut b = new_player(addr, &bu, &bn).await;
@@ -185,14 +185,14 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     // Gói sai bố cục: lệnh lạ, lý do lạ, thiếu mã.
     let f = call(&mut a.0, &mut a.1, c2s::CHAT_BLOCK, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
-    let mut a = new_player(addr, &format!("soi_c_{tag}"), &format!("Soi C {tag}")).await;
+    let mut a = new_player(addr, &format!("soi_c_{tag}"), &format!("SoiC{tag}")).await;
     let f = call(&mut a.0, &mut a.1, c2s::CHAT_BLOCK, &[9]).await;
     assert_eq!(f.opcode, s2c::ERROR);
-    let mut a = new_player(addr, &format!("soi_d_{tag}"), &format!("Soi D {tag}")).await;
+    let mut a = new_player(addr, &format!("soi_d_{tag}"), &format!("SoiD{tag}")).await;
     let f = call(&mut a.0, &mut a.1, c2s::REPORT, &sc::report(ib, 4)).await;
     assert_eq!(f.opcode, s2c::ERROR);
     // Xem thông tin thiếu byte nguồn, nguồn lạ: sai bố cục.
-    let mut a = new_player(addr, &format!("soi_e_{tag}"), &format!("Soi E {tag}")).await;
+    let mut a = new_player(addr, &format!("soi_e_{tag}"), &format!("SoiE{tag}")).await;
     let f = call(
         &mut a.0,
         &mut a.1,
@@ -201,7 +201,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     )
     .await;
     assert_eq!(f.opcode, s2c::ERROR);
-    let mut a = new_player(addr, &format!("soi_f_{tag}"), &format!("Soi F {tag}")).await;
+    let mut a = new_player(addr, &format!("soi_f_{tag}"), &format!("SoiF{tag}")).await;
     let mut body = (ib as u64).to_be_bytes().to_vec();
     body.push(7);
     let f = call(&mut a.0, &mut a.1, c2s::PLAYER_INFO, &body).await;
@@ -226,7 +226,7 @@ async fn social_packets_work_in_battle_and_need_the_game() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "soi_tran", "Soi Trận").await;
+    let mut a = new_player(addr, "soi_tran", "SoiTran").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(!all(&got, s2c::BATTLE_START).is_empty());
     let got = ask(&mut a, c2s::CHAT_BLOCK, &sc::block_list()).await;

@@ -59,7 +59,7 @@ async fn a_mob_that_walked_away_from_its_spawn_can_be_challenged_anywhere_on_its
         |s| s,
     )
     .await;
-    let (mut r, mut w) = new_player(addr, "thach_dau_duong", "Người Thách").await;
+    let (mut r, mut w) = new_player(addr, "thach_dau_duong", "NguoiThach").await;
 
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(HEN)).await;
     assert_eq!(
@@ -86,7 +86,7 @@ async fn beyond_the_lane_ends_the_range_still_counts() {
         |s| s,
     )
     .await;
-    let (mut r, mut w) = new_player(addr, "thach_dau_mep", "Người Mép").await;
+    let (mut r, mut w) = new_player(addr, "thach_dau_mep", "NguoiMep").await;
     // x 150 cách đầu trái 256 của đường 106 (> 96): vẫn xa.
     walk(&mut r, &mut w, 90, 150).await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(HEN)).await;

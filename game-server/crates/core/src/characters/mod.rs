@@ -105,7 +105,7 @@ pub fn check_name(name: &str) -> Option<CharactersError> {
     if !(NAME_MIN..=NAME_MAX).contains(&len) {
         return Some(CharactersError::NameLength);
     }
-    if !n.chars().all(|c| c.is_alphanumeric() || c == ' ') {
+    if !n.chars().all(|c| c.is_ascii_alphanumeric()) {
         return Some(CharactersError::NameChars);
     }
     None

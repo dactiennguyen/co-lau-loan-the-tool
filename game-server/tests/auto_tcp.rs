@@ -273,7 +273,7 @@ async fn auto_flow(
 #[tokio::test]
 async fn start_counts_down_and_stop_settles_on_memory() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    auto_flow(store, &CLOCK_MEMORY, clock_memory, "auto_01", "Tự Động").await;
+    auto_flow(store, &CLOCK_MEMORY, clock_memory, "auto_01", "TuDong").await;
 }
 
 #[tokio::test]
@@ -293,7 +293,7 @@ async fn start_counts_down_and_stop_settles_on_postgres() {
         &CLOCK_PG,
         clock_pg,
         &format!("au_{tag}"),
-        &format!("Tự {tag}"),
+        &format!("Tu{tag}"),
     )
     .await;
 }
@@ -302,7 +302,7 @@ async fn start_counts_down_and_stop_settles_on_postgres() {
 async fn a_bad_auto_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "auto_02", "Tự Động Hai").await;
+    let (mut r, mut w) = new_player(addr, "auto_02", "TuDongHai").await;
     let f = call(&mut r, &mut w, c2s::AUTO, &[1, 0, 1]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
@@ -323,7 +323,7 @@ async fn turning_unlimited_off_mid_run_charges_only_after_the_switch() {
     })
     .await;
     let catalog = cell.lock().unwrap().clone().unwrap();
-    let (mut r, mut w) = new_player(addr, "auto_03", "Tự Động Ba").await;
+    let (mut r, mut w) = new_player(addr, "auto_03", "TuDongBa").await;
     update(&store, "auto_03", |p| p.character.level = 10).await;
 
     let got = exchange(&mut r, &mut w, c2s::AUTO, &ac::start(&[1], 0)).await;

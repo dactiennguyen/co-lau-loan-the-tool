@@ -29,7 +29,13 @@ namespace Games.UI.Screens
         public event Action<BattleStart> Entered;
         public event Action Cancelled;
 
-        public BattleTransition(RectTransform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, IBattleSource source, int mobSheet = -1)
+        /// <param name="immediate">
+        /// Trận xếp hạng ở Đấu Trường: hộp VS dựng ngay lúc vào trận, không chờ <see cref="BattleVsSpec.ShowAfter"/> tick, và không có tiếng
+        /// chém <c>atk_hit</c> (tiếng đó của nhát chém <c>sqir.a28</c>); <c>atk_vs</c> vẫn kêu ở hàm dựng hộp (<c>com.mh.sqlh.a(sqcd, sqcd, Z)</c>,
+        /// docs/app/hud-windows.md#tab-đấu).
+        /// </param>
+        public BattleTransition(RectTransform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, IBattleSource source, int mobSheet = -1,
+            bool immediate = false)
         {
             _mobSheet = mobSheet;
             _parent = parent;
@@ -39,13 +45,19 @@ namespace Games.UI.Screens
             _options = options;
             _target = target;
             _source = source;
-            BattleSound.Play(BattleViewSpec.SoundHit);
+            if (!immediate) BattleSound.Play(BattleViewSpec.SoundHit);
             BattleSound.Play(BattleViewSpec.SoundVs);
             if (_source != null)
             {
                 _source.Started += OnStarted;
                 _source.Rejected += OnRejected;
                 _source.Challenge(target, player);
+            }
+            if (immediate)
+            {
+                Wait = 0;
+                _dialog = new VsDialogView(_parent, _width, _height, _player, _options, _target, _mobSheet, fullNames: true);
+                _dialog.Model.Ready = _start != null;
             }
             GameTicker.Main.Add(TickPhase.Fx, Run);
         }

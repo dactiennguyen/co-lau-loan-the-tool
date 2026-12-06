@@ -4,6 +4,7 @@ mod activity;
 mod admin;
 mod alerts;
 mod announce;
+mod arena;
 mod config;
 mod friends;
 mod gift;
@@ -27,6 +28,7 @@ pub use admin::{
 };
 pub use alerts::{AlertCounts, AlertFilter, AlertStore, Recorded};
 pub use announce::AnnounceStore;
+pub use arena::ArenaStore;
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;

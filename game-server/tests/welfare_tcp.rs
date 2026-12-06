@@ -301,7 +301,7 @@ async fn flow(
 async fn welfare_over_tcp() {
     let store = Arc::new(MemoryStore::default());
     let addr = server(store.clone(), Some(clock_memory)).await;
-    flow(store, addr, &CLOCK_MEMORY, "phuc_loi_01", "Phúc Lợi Một").await;
+    flow(store, addr, &CLOCK_MEMORY, "phuc_loi_01", "PhucLoiMot").await;
 }
 
 /// Đồng hồ thật: server tự gửi chấm đỏ lúc đủ 30 phút, không cần gói nào của client.
@@ -309,7 +309,7 @@ async fn welfare_over_tcp() {
 async fn online_dot_comes_by_itself() {
     let store = Arc::new(MemoryStore::default());
     let addr = server(store.clone(), None).await;
-    drop(new_player(addr, "phuc_loi_02", "Phúc Lợi Hai").await);
+    drop(new_player(addr, "phuc_loi_02", "PhucLoiHai").await);
     tokio::time::sleep(Duration::from_millis(100)).await;
     let me = id_of(store.as_ref(), "phuc_loi_02").await;
     let now = game_core::common::time::now_ms();
@@ -343,7 +343,7 @@ async fn claims_are_refused_in_battle() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "phuc_loi_03", "Phúc Lợi Ba").await;
+    let mut a = new_player(addr, "phuc_loi_03", "PhucLoiBa").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(
         !all(&got, s2c::BATTLE_START).is_empty(),
@@ -414,7 +414,7 @@ async fn race(store: Arc<dyn Store>, id: i64) {
 async fn parallel_claims_on_memory() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = server(store.clone(), None).await;
-    drop(new_player(addr, "phuc_loi_04", "Phúc Lợi Bốn").await);
+    drop(new_player(addr, "phuc_loi_04", "PhucLoiBon").await);
     let id = id_of(store.as_ref(), "phuc_loi_04").await;
     race(store, id).await;
 }
@@ -429,7 +429,7 @@ async fn welfare_on_postgres() {
     let tag = game_core::common::time::now_ms() % 100_000_000;
     let addr = server(pg.clone(), Some(clock_pg)).await;
     let user = format!("pl{tag}");
-    flow(pg.clone(), addr, &CLOCK_PG, &user, &format!("Phúc {tag}")).await;
+    flow(pg.clone(), addr, &CLOCK_PG, &user, &format!("Phuc{tag}")).await;
 
     // Đọc lại từ database: mặt nạ, mốc đã nhận, phút online.
     let id = id_of(pg.as_ref(), &user).await;
@@ -444,7 +444,7 @@ async fn welfare_on_postgres() {
     assert_eq!(w.online_day, Some(wf::day_of(wf::next_reset(T))));
 
     let other = format!("pr{tag}");
-    drop(new_player(addr, &other, &format!("Đua {tag}")).await);
+    drop(new_player(addr, &other, &format!("Dua{tag}")).await);
     let id = id_of(pg.as_ref(), &other).await;
     race(pg, id).await;
 }

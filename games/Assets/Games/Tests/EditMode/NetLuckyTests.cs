@@ -142,7 +142,7 @@ namespace Games.Tests
                 Assert.Ignore("Chưa đặt GAME_ADMIN_URI, GAME_ADMIN_USER, GAME_ADMIN_PASSWORD: bỏ qua tặng vé");
             string user = NetKit.NewUser();
             const string pass = "matkhau-12345";
-            string name = "Lật " + user.Substring(1, 6).ToUpperInvariant();
+            string name = "Lat" + user.Substring(1, 6).ToUpperInvariant();
             using (var net = new NetClient(uri))
             {
                 var auth = new RemoteAuthService(net, "s1");

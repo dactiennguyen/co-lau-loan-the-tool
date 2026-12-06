@@ -89,8 +89,8 @@ fn dealt(frames: &[Frame]) -> u64 {
 #[tokio::test]
 async fn two_players_share_one_boss_hp_in_their_zone() {
     let addr = start(Arc::new(MemoryStore::default()), world(), fixed_day, |s| s).await;
-    let mut a = new_player(addr, "thu_linh_01", "Đánh Boss Một").await;
-    let mut b = new_player(addr, "thu_linh_02", "Đánh Boss Hai").await;
+    let mut a = new_player(addr, "thu_linh_01", "DanhBossMot").await;
+    let mut b = new_player(addr, "thu_linh_02", "DanhBossHai").await;
 
     // Cùng khu 0: cả hai vào trận với cùng một thanh máu 300 (không ai giữ riêng con boss).
     let mut boards = Vec::new();
@@ -103,7 +103,7 @@ async fn two_players_share_one_boss_hp_in_their_zone() {
     }
 
     // Người ở khu không có trong danh sách không thấy boss.
-    let mut c = new_player(addr, "thu_linh_03", "Đứng Khu Năm").await;
+    let mut c = new_player(addr, "thu_linh_03", "DungKhuNam").await;
     let got = exchange(&mut c.0, &mut c.1, c2s::ZONE_SWITCH, &zc::switch(5)).await;
     assert_eq!(boss_state(&got), Some(2));
     let got = challenge(&mut c).await;
@@ -165,7 +165,7 @@ async fn disabling_at_runtime_ends_the_fight_without_reward_and_hides_the_boss()
         },
     )
     .await;
-    let mut a = new_player(addr, "thu_linh_04", "Đang Đánh Boss").await;
+    let mut a = new_player(addr, "thu_linh_04", "DangDanhBoss").await;
     let got = challenge(&mut a).await;
     let mut board = (
         client::battle_start(find(&got, s2c::BATTLE_START))

@@ -139,7 +139,7 @@ async fn open_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 #[tokio::test]
 async fn eggs_open_for_their_fee_and_refusals_cost_nothing() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    open_flow(store, "open_01", "Đập Trứng").await;
+    open_flow(store, "open_01", "DapTrung").await;
 }
 
 #[tokio::test]
@@ -154,7 +154,7 @@ async fn eggs_open_on_postgres() {
         .unwrap()
         .as_millis()
         % 100_000_000;
-    open_flow(Arc::new(pg), &format!("op_{tag}"), &format!("Trứng {tag}")).await;
+    open_flow(Arc::new(pg), &format!("op_{tag}"), &format!("Trung{tag}")).await;
 }
 
 async fn set_player(store: &Arc<dyn Store>, user: &str, bag: Vec<BagItem>, level: u16) {
@@ -190,7 +190,7 @@ async fn chests_give_gear_and_use_item_opens_them_too() {
     let cat = world();
     let addr = start(store.clone(), cat.clone(), fixed_day, |s| s.with_seed(SEED)).await;
     let user = "open_03";
-    let (mut r, mut w) = new_player(addr, user, "Mở Rương").await;
+    let (mut r, mut w) = new_player(addr, user, "MoRuong").await;
     set_player(&store, user, vec![one(3, 720), one(4, 17)], 50).await;
 
     let got = exchange(&mut r, &mut w, c2s::OPEN_ITEM, &oc::open_item(3)).await;
@@ -246,7 +246,7 @@ async fn chests_give_gear_and_use_item_opens_them_too() {
 async fn a_bad_open_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "open_02", "Đập Trứng Hai").await;
+    let (mut r, mut w) = new_player(addr, "open_02", "DapTrungHai").await;
     let f = call(&mut r, &mut w, c2s::OPEN_ITEM, &[1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }

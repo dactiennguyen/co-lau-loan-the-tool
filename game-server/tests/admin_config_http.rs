@@ -168,7 +168,7 @@ async fn win_exp(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> (u64, Vec<Gro
 
 async fn drops_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, admin) = start_both(store.clone(), &format!("drops_{tag}")).await;
-    let (mut r, mut w) = new_player(game, &format!("cf{tag}"), &format!("Cấu {tag}")).await;
+    let (mut r, mut w) = new_player(game, &format!("cf{tag}"), &format!("Cau{tag}")).await;
     let items: Vec<u32> = win(&mut r, &mut w)
         .await
         .iter()
@@ -254,16 +254,11 @@ async fn shop_flow(store: Arc<dyn Store>, tag: &str) {
     )
     .await
     .unwrap();
-    let id = game_server::characters::create(
-        store.as_ref(),
-        &cat,
-        &user,
-        &format!("Shop {tag}"),
-        [0; 6],
-    )
-    .await
-    .unwrap()
-    .id;
+    let id =
+        game_server::characters::create(store.as_ref(), &cat, &user, &format!("Shop{tag}"), [0; 6])
+            .await
+            .unwrap()
+            .id;
     store
         .update_player(id, Box::new(|p| p.character.xu_khoa = 100_000))
         .await
@@ -365,7 +360,7 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
             .sum::<u32>()
     };
 
-    let (mut r, mut w) = new_player(game, &format!("ea{tag}"), &format!("Ev A {tag}")).await;
+    let (mut r, mut w) = new_player(game, &format!("ea{tag}"), &format!("EvA{tag}")).await;
     let (exp, ground) = win_exp(&mut r, &mut w).await;
     assert!(exp > 0);
     assert_eq!(xu_khoa(&ground), 137, "mức gốc 100%");
@@ -382,7 +377,7 @@ async fn events_flow(store: Arc<dyn Store>, tag: &str) {
     .await;
     assert_eq!(st, 200, "{d}");
     assert_eq!(d["effective"]["expPercent"], 200, "{d}");
-    let (mut r, mut w) = new_player(game, &format!("eb{tag}"), &format!("Ev B {tag}")).await;
+    let (mut r, mut w) = new_player(game, &format!("eb{tag}"), &format!("EvB{tag}")).await;
     let (doubled, ground) = win_exp(&mut r, &mut w).await;
     assert_eq!(doubled, exp * 2, "EXP gấp đôi");
     assert_eq!(xu_khoa(&ground), 274, "Xu khóa gấp đôi");
@@ -541,7 +536,7 @@ async fn wait_total(admin: AdminApi, path: &str, at_least: u64) -> Value {
 async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, admin) = start_both(store.clone(), &format!("history_{tag}")).await;
     let user = format!("ch{tag}");
-    let (mut r, mut w) = new_player(game, &user, &format!("Sử {tag}")).await;
+    let (mut r, mut w) = new_player(game, &user, &format!("Su{tag}")).await;
     let id = store.character(&user).await.unwrap().unwrap().id;
 
     // Một trận thắng: dòng trận có 137 Xu khóa rơi; nhặt lên thì có dòng đồ nguồn "pickup".
@@ -703,7 +698,7 @@ fn boss_state(frames: &[game_protocol::Frame]) -> Option<u8> {
 /// dựng lại server; về mặc định thì boss lại ra.
 async fn map_boss_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, admin) = start_with(store.clone(), market_world(), &format!("mapboss_{tag}")).await;
-    let (mut r, mut w) = new_player(game, &format!("mb{tag}"), &format!("Boss {tag}")).await;
+    let (mut r, mut w) = new_player(game, &format!("mb{tag}"), &format!("Boss{tag}")).await;
     let got = exchange(&mut r, &mut w, c2s::ZONE_SWITCH, &client::zones::switch(3)).await;
     let alive = boss_state(&got);
     assert!(alive.is_some_and(|s| s != 2), "boss có ở khu 3: {alive:?}");
@@ -795,7 +790,7 @@ async fn a_smith_change_shows_in_the_next_quote() {
     )
     .await
     .unwrap();
-    let id = game_server::characters::create(store.as_ref(), &cat, &user, "Smith mem01", [0; 6])
+    let id = game_server::characters::create(store.as_ref(), &cat, &user, "Smithmem01", [0; 6])
         .await
         .unwrap()
         .id;
@@ -883,7 +878,7 @@ async fn open_box_flow(store: Arc<dyn Store>, tag: &str) {
     use game_server::client::open as oc;
     let cat = market_world();
     let user = format!("copen{tag}");
-    ready_player(&store, &cat, &user, &format!("Open {tag}"), |p| {
+    ready_player(&store, &cat, &user, &format!("Open{tag}"), |p| {
         p.character.xu_khoa = 10_000;
         p.bag = vec![game_core::model::BagItem {
             slot: 0,
@@ -975,7 +970,7 @@ async fn a_level_mail_change_sends_the_new_gift() {
     let cat = arena();
     let to_next = cat.exp_to_next(1);
     let user = "clvmail01".to_string();
-    ready_player(&store, &cat, &user, "Lv Mail", move |p| {
+    ready_player(&store, &cat, &user, "LvMail", move |p| {
         (p.character.level, p.character.exp) = (1, to_next - 1);
     })
     .await;
@@ -1034,7 +1029,7 @@ async fn a_gear_change_resends_character_info_to_online_players() {
         .id;
     let user = "cgear01".to_string();
     let durability = cat.max_durability(weapon);
-    ready_player(&store, &cat, &user, "Gear Mem", move |p| {
+    ready_player(&store, &cat, &user, "GearMem", move |p| {
         p.character.level = 60;
         p.equipment = vec![game_core::model::Equipped {
             slot: 0,
@@ -1114,7 +1109,7 @@ async fn a_level_exp_change_levels_up_online_and_offline_players() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = arena();
     assert_eq!((cat.exp_to_next(1), cat.exp_to_next(3)), (50, 150));
-    for (user, name) in [("clvexp01", "Lv Exp On"), ("clvexp02", "Lv Exp Off")] {
+    for (user, name) in [("clvexp01", "LvExpOn"), ("clvexp02", "LvExpOff")] {
         ready_player(&store, &cat, user, name, |p| {
             (p.character.level, p.character.exp) = (1, 40);
         })
@@ -1195,7 +1190,7 @@ async fn a_market_change_resends_the_rules_and_applies_to_the_next_listing() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = arena();
     let user = "cmarket01";
-    ready_player(&store, &cat, user, "Cho Troi", |p| {
+    ready_player(&store, &cat, user, "ChoTroi", |p| {
         p.character.xu = 5_000;
         p.bag = vec![game_core::model::BagItem {
             slot: 0,

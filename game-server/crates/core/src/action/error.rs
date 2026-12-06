@@ -4,6 +4,7 @@ use strum::EnumIter;
 
 use super::message::{Msg, TEXT_KEY};
 use crate::activity::ActivityError;
+use crate::arena::ranked::RankedError;
 use crate::arena::ArenaError;
 use crate::auto::AutoError;
 use crate::battle::BattleError;
@@ -212,6 +213,7 @@ pub enum GameError {
     Boss(BossError),
     LuyenNguc(LuyenNgucError),
     Arena(ArenaError),
+    Ranked(RankedError),
     Auto(AutoError),
     Daily(DailyError),
     Welfare(WelfareError),
@@ -263,6 +265,7 @@ impl Msg for GameError {
             Self::Boss(e) => e.key(),
             Self::LuyenNguc(e) => e.key(),
             Self::Arena(e) => e.key(),
+            Self::Ranked(e) => e.key(),
             Self::Auto(e) => e.key(),
             Self::Daily(e) => e.key(),
             Self::Welfare(e) => e.key(),
@@ -297,6 +300,7 @@ impl Msg for GameError {
             Self::Boss(e) => e.args(),
             Self::LuyenNguc(e) => e.args(),
             Self::Arena(e) => e.args(),
+            Self::Ranked(e) => e.args(),
             Self::Auto(e) => e.args(),
             Self::Daily(e) => e.args(),
             Self::Welfare(e) => e.args(),
@@ -460,6 +464,12 @@ impl From<WelfareError> for GameError {
 impl From<ActivityError> for GameError {
     fn from(e: ActivityError) -> Self {
         Self::Activity(e)
+    }
+}
+
+impl From<RankedError> for GameError {
+    fn from(e: RankedError) -> Self {
+        Self::Ranked(e)
     }
 }
 

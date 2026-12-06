@@ -20,6 +20,7 @@ Mẫu là Bảng xếp hạng của game gốc: gói `c2s/1254`, `s2c/1254` ([11
 | Hoà điểm | Mỗi dòng có mốc "Đạt lúc" (i64 ms) từ 0.0.7; có lẽ là lúc đạt cấp, dùng để xếp người cùng cấp [Suy luận 11-panels] | giá trị lớn trước; bằng nhau thì **đạt trước xếp trên**; vẫn bằng (cùng ms) thì mã nhân vật nhỏ (tạo trước) trước, để thứ tự không đổi giữa hai lần hỏi [Đoán: game gốc chưa đo] |
 | "Đạt lúc" (cấp) | [Suy luận] lúc đạt cấp hiện tại | lúc cấp đổi lần cuối; nhân vật mới: lúc tạo; nhân vật có trước migration 0016: lúc tạo (không biết lúc lên cấp) |
 | "Đạt lúc" (Cường hoá) | [Chưa rõ] | lúc tổng cấp cường hoá đồ đang mặc **đổi** lần cuối (nâng cấp món đang mặc, mặc, cởi, đổi món) [Đoán]; đổi đồ mà tổng không đổi thì giữ mốc cũ |
+| Tab Đấu Trường | 7 "Đấu 30+", 8 "Đấu 51+", 9 "Đấu 101+", 10 "Đấu 151+" (cột "Điểm") chỉ mở từ Lôi Đài Quan [Đo DT5] | RankingTab 7–10 đọc bảng điểm tuần của Đấu Trường; dòng giữ theo (tuần, bậc) trong `CACHE_TTL` (30 giây), cất tuần mới thì bỏ tuần khác, trận vừa ghi điểm (`settle`) bỏ dòng của bậc đó; dòng của mình ở cuối bảng cũng lấy từ bản đã giữ (hạng trong ArenaStatus thì đếm thẳng database). RankingOpen vẫn chỉ tab 0–6. Xem [arena.md](arena.md#đấu-trường-xếp-hạng) |
 | Tab lạ | `s2c/1256` "Không thể thực hiện" [Đo 20/11] | Notice "Không thể thực hiện" |
 | Đang trong trận | [Chưa rõ] | xem được (chỉ đọc, như BossBoard, MailList) [Suy luận] |
 | Tốn gì | Không [Đo: bot đọc ở map nào cũng được] | không; ở bản đồ nào cũng được |

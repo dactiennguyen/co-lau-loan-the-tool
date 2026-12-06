@@ -107,7 +107,7 @@ async fn set(
 async fn elder_opens_the_gift_code_tab_and_the_daily_menu() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), world(), fixed_day, |s| s).await;
-    let mut c: Io = new_player(addr, "elder_gift", "Lão Quà").await;
+    let mut c: Io = new_player(addr, "elder_gift", "LaoQua").await;
     set(&store, "elder_gift", |p| p.character.level = 31).await;
 
     // Mã quà tặng: GiftCodeOpen rỗng, rồi NpcClose; menu đã đóng nên bấm lại chỉ còn NpcClose.

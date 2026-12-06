@@ -14,7 +14,15 @@ namespace Games.Core.Ranking
     {
         readonly Func<int, byte[], bool> _send;
         readonly List<RankingTab> _tabs = new List<RankingTab>();
+        readonly List<RankingTab> _arenaTabs = new List<RankingTab>();
         readonly Dictionary<int, RankingBoard> _boards = new Dictionary<int, RankingBoard>();
+        bool _arenaOpening;
+
+        /// <summary>Mã tab đầu của BXH Đấu Trường (7 "Đấu 30+" … 10 "Đấu 151+", chỉ mở từ dòng "Bảng xếp hạng" của Lôi Đài Quan).</summary>
+        public const int ArenaFirstTab = 7;
+
+        /// <summary>Tab của BXH Đấu Trường (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng).</summary>
+        public static bool IsArenaTab(int tab) => tab >= ArenaFirstTab;
 
         public RemoteRanking(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -24,8 +32,13 @@ namespace Games.Core.Ranking
             _send = send ?? throw new ArgumentNullException(nameof(send));
             r.On(Opcodes.S2C.RankingTabs, f =>
             {
-                _tabs.Clear();
-                _tabs.AddRange(RankingMessages.Tabs(f.Payload));
+                List<RankingTab> tabs = RankingMessages.Tabs(f.Payload);
+                // Lôi Đài Quan › Bảng xếp hạng: server gửi bốn tab Đấu Trường rồi RankingList của bậc mình; giữ riêng, không thay tab chung.
+                bool arena = tabs.Count > 0 && tabs.TrueForAll(t => IsArenaTab(t.Id));
+                List<RankingTab> into = arena ? _arenaTabs : _tabs;
+                into.Clear();
+                into.AddRange(tabs);
+                _arenaOpening = arena;
                 Changed?.Invoke();
             });
             r.On(Opcodes.S2C.RankingList, f =>
@@ -33,11 +46,20 @@ namespace Games.Core.Ranking
                 RankingBoard b = RankingMessages.List(f.Payload);
                 _boards[b.Tab] = b;
                 Changed?.Invoke();
+                if (!_arenaOpening || !IsArenaTab(b.Tab)) return;
+                _arenaOpening = false;
+                ArenaOpened?.Invoke(b.Tab);
             });
         }
 
         /// <summary>Tab của server (RankingTabs gần nhất); rỗng khi chưa mở bảng lần nào trong phiên.</summary>
         public IReadOnlyList<RankingTab> Tabs => _tabs;
+
+        /// <summary>Tab BXH Đấu Trường (RankingTabs của Lôi Đài Quan gần nhất); rỗng khi chưa mở lần nào trong phiên.</summary>
+        public IReadOnlyList<RankingTab> ArenaTabs => _arenaTabs;
+
+        /// <summary>Server vừa mở BXH Đấu Trường (RankingTabs tab 7–10 rồi RankingList của tab này, bậc của mình): client mở cửa sổ ở tab đó.</summary>
+        public event Action<int>? ArenaOpened;
 
         /// <summary>Tab đã tải gần nhất; null khi chưa nhận.</summary>
         public RankingBoard? Board(int tab) => _boards.TryGetValue(tab, out RankingBoard b) ? b : null;
@@ -54,7 +76,9 @@ namespace Games.Core.Ranking
         public void Reset()
         {
             _tabs.Clear();
+            _arenaTabs.Clear();
             _boards.Clear();
+            _arenaOpening = false;
         }
     }
 }

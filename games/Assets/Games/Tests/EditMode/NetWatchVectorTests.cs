@@ -30,7 +30,8 @@ namespace Games.Tests
             ArenaMatch m = rows[0];
             Assert.AreEqual((7ul, 1002ul, "Bạn Đồng Hành", 121, 1001ul, CharName, 105, 75u, 3, true),
                 (m.Id, m.AId, m.AName, m.ALevel, m.BId, m.BName, m.BLevel, m.Seconds, m.Viewers, m.NoSkills));
-            Assert.AreEqual((8ul, 0, false), (rows[1].Id, rows[1].Viewers, rows[1].NoSkills));
+            Assert.AreEqual((false, ArenaBracket.None), (m.Ranked, m.Bracket), "khiêu chiến tự do");
+            Assert.AreEqual((8ul, 0, false, true, ArenaBracket.Lv101), (rows[1].Id, rows[1].Viewers, rows[1].NoSkills, rows[1].Ranked, rows[1].Bracket), "trận xếp hạng bậc 3");
             Same(list, WatchMessages.Listed(true, rows), "WatchList mã hoá lại");
 
             byte[] upsert = V("s2c WatchMatch", Opcodes.S2C.WatchMatch).Bytes;

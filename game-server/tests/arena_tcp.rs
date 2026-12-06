@@ -107,9 +107,9 @@ fn duel_start(got: &[Frame]) -> ac::DuelStart {
 
 async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let (an, bn, cn) = (
-        format!("Đấu An {tag}"),
-        format!("Đấu Bình {tag}"),
-        format!("Đấu Cường {tag}"),
+        format!("DauAn{tag}"),
+        format!("DauBinh{tag}"),
+        format!("DauCuong{tag}"),
     );
     let (mut a, ia) = fighter(store.as_ref(), addr, &format!("dau_a_{tag}"), &an, 30).await;
     let (mut b, ib) = fighter(store.as_ref(), addr, &format!("dau_b_{tag}"), &bn, 20).await;
@@ -126,7 +126,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let got = ask(&mut a, c2s::DUEL_INVITE, &ac::invite(&an, flags)).await;
     assert_eq!(notice_of(&got), "Không thể khiêu chiến chính mình.");
 
-    // Lôi Đài Quan: Luật là lời s2c/0 nguyên văn với một nút OK; dòng xếp hạng chưa có.
+    // Lôi Đài Quan: Luật là lời s2c/0 nguyên văn với một nút OK.
     let got = ask(&mut a, c2s::MOVE, &client::move_to(800, 544)).await;
     assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
     let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
@@ -143,8 +143,9 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 0)).await;
     assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);
     ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
-    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 0)).await;
-    assert_eq!(notice_of(&got), "Báo danh: chức năng này chưa mở.");
+    // Dòng xếp hạng (tests/arena_ranked_tcp.rs): Rời hàng chờ trả lời như nhau lúc nào cũng vậy.
+    let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 1)).await;
+    assert_eq!(notice_of(&got), "Đã rời hàng chờ Đấu trường");
     ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
     let got = ask(&mut a, c2s::NPC_CHOOSE, &client::choose(168, 6)).await;
     assert_eq!(opcodes(&got), [s2c::NPC_CLOSE]);
@@ -373,7 +374,7 @@ fn clock() -> u64 {
 async fn arena_auto_refusal_at_expiry_over_tcp() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(clock)).await;
-    let (an, bn) = ("Hạn An", "Hạn Bình");
+    let (an, bn) = ("HanAn", "HanBinh");
     let (mut a, _) = fighter(store.as_ref(), addr, "hethan_a", an, 30).await;
     let (mut b, _) = fighter(store.as_ref(), addr, "hethan_b", bn, 20).await;
     enter_arena(&mut a).await;

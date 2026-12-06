@@ -82,7 +82,7 @@ fn mails_in(frames: &[Frame]) -> Vec<client::MailHeader> {
 async fn mailbox_over_tcp() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    let mut a = new_player(addr, "hom_thu_01", "Hòm Thư Một").await;
+    let mut a = new_player(addr, "hom_thu_01", "HomThuMot").await;
     let me = id_of(store.as_ref(), "hom_thu_01").await;
     let cat = Catalog::sample();
     let t = now();
@@ -486,8 +486,8 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
 async fn market_over_tcp() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    drop(new_player(addr, "cho_troi_01", "Người Bán Một").await);
-    drop(new_player(addr, "cho_troi_02", "Người Mua Hai").await);
+    drop(new_player(addr, "cho_troi_01", "NguoiBanMot").await);
+    drop(new_player(addr, "cho_troi_02", "NguoiMuaHai").await);
     market_flow(store, addr, "cho_troi_01", "cho_troi_02").await;
 }
 
@@ -495,7 +495,7 @@ async fn market_over_tcp() {
 async fn market_search_over_tcp() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    drop(new_player(addr, "tim_cho_01", "Người Tìm Một").await);
+    drop(new_player(addr, "tim_cho_01", "NguoiTimMot").await);
     market_search_flow(store, addr, "tim_cho_01").await;
 }
 
@@ -510,7 +510,7 @@ async fn trades_are_refused_in_battle() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "dang_danh_01", "Đang Đánh Một").await;
+    let mut a = new_player(addr, "dang_danh_01", "DangDanhMot").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(
         !all(&got, s2c::BATTLE_START).is_empty(),
@@ -543,7 +543,7 @@ async fn mail_and_market_on_postgres() {
     let addr = start(pg.clone(), Catalog::sample(), fixed_day, |s| s).await;
     let users: Vec<String> = (1..=4).map(|i| format!("mk{i}_{tag}")).collect();
     for (i, u) in users.iter().enumerate() {
-        drop(new_player(addr, u, &format!("Chợ {i} {tag}")).await);
+        drop(new_player(addr, u, &format!("Cho{i}{tag}")).await);
     }
     market_flow(pg.clone(), addr, &users[0], &users[1]).await;
     market_search_flow(pg.clone(), addr, &users[3]).await;

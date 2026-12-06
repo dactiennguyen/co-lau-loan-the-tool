@@ -408,7 +408,7 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("Hùng", [0; 6]),
+        &client::create("Hung", [0; 6]),
     )
     .await;
     assert_eq!(
@@ -430,7 +430,7 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("Tên Khác Nữa", [0; 6]),
+        &client::create("TenKhacNua", [0; 6]),
     )
     .await;
     assert_eq!(
@@ -491,7 +491,7 @@ async fn character_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
 #[tokio::test]
 async fn enter_game_create_character_then_info_and_bag() {
     let addr = start().await;
-    character_flow(addr, "tester_02", "Lý Công Uẩn").await;
+    character_flow(addr, "tester_02", "LyCongUan").await;
 
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
@@ -506,7 +506,7 @@ async fn enter_game_create_character_then_info_and_bag() {
         &mut r,
         &mut w,
         c2s::CREATE_CHARACTER,
-        &client::create("lý công uẩn", [0; 6]),
+        &client::create("lyconguan", [0; 6]),
     )
     .await;
     assert_eq!(
@@ -541,7 +541,7 @@ async fn the_same_flow_on_postgres() {
         .as_millis()
         % 100_000_000;
     let user = format!("pg_{tag}");
-    let name = format!("Thử {tag}");
+    let name = format!("Thu{tag}");
     let addr = start_with(pg.clone()).await;
     character_flow(addr, &user, &name).await;
 
@@ -711,7 +711,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
 #[tokio::test]
 async fn quests_by_talking_to_npcs() {
     let addr = start().await;
-    character_flow(addr, "tester_04", "Trần Thủ Độ").await;
+    character_flow(addr, "tester_04", "TranThuDo").await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(
@@ -743,7 +743,7 @@ async fn quests_by_talking_to_npcs() {
 #[tokio::test]
 async fn whole_chain_through_the_portal() {
     let addr = start().await;
-    character_flow(addr, "tester_05", "Ngô Quyền").await;
+    character_flow(addr, "tester_05", "NgoQuyen").await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(
@@ -829,7 +829,7 @@ async fn whole_chain_through_the_portal() {
 #[tokio::test]
 async fn movement_is_checked_by_the_server() {
     let addr = start_at_speed(Arc::new(MemoryStore::default()), 160).await;
-    character_flow(addr, "tester_06", "Lê Hoàn Thử").await;
+    character_flow(addr, "tester_06", "LeHoanThu").await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(
@@ -1129,14 +1129,14 @@ async fn battle_flow(addr: std::net::SocketAddr, user: &str, name: &str) {
 #[tokio::test]
 async fn winning_a_battle_against_a_mob() {
     let addr = start_arena(Arc::new(MemoryStore::default()), 30).await;
-    battle_flow(addr, "dau_si_01", "Đấu Sĩ Một").await;
+    battle_flow(addr, "dau_si_01", "DauSiMot").await;
 }
 
 #[tokio::test]
 async fn each_player_fights_their_own_copy_of_a_small_mob() {
     let addr = start_arena(Arc::new(MemoryStore::default()), 30).await;
-    let (mut r, mut w) = arena_player(addr, "dau_si_05", "Đấu Sĩ Năm").await;
-    let (mut r2, mut w2) = arena_player(addr, "dau_si_06", "Đấu Sĩ Sáu").await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_05", "DauSiNam").await;
+    let (mut r2, mut w2) = arena_player(addr, "dau_si_06", "DauSiSau").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     assert!(got.iter().any(|f| f.opcode == s2c::BATTLE_START));
     let got = exchange(&mut r2, &mut w2, c2s::CHALLENGE, &client::challenge(1)).await;
@@ -1162,8 +1162,8 @@ async fn a_big_mob_is_shared_and_fleeing_or_disconnecting_frees_it() {
     let mut cat = arena(30);
     cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().boss = true;
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = arena_player(addr, "dau_si_02", "Đấu Sĩ Hai").await;
-    let (mut r2, mut w2) = arena_player(addr, "dau_si_03", "Đấu Sĩ Ba").await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_02", "DauSiHai").await;
+    let (mut r2, mut w2) = arena_player(addr, "dau_si_03", "DauSiBa").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     assert!(
         got.iter().all(|f| f.opcode != s2c::MOBS),
@@ -1220,8 +1220,8 @@ async fn the_zone_sees_a_big_mob_die_and_respawn() {
         .unwrap()
         .respawn_secs = 1;
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = arena_player(addr, "dau_si_07", "Đấu Sĩ Bảy").await;
-    let (mut r2, _w2) = arena_player(addr, "dau_si_08", "Đấu Sĩ Tám").await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_07", "DauSiBay").await;
+    let (mut r2, _w2) = arena_player(addr, "dau_si_08", "DauSiTam").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
     let got = fight_on(&mut r, &mut w, start.board, 0).await;
@@ -1248,7 +1248,7 @@ async fn the_zone_sees_a_big_mob_die_and_respawn() {
 #[tokio::test]
 async fn running_out_of_time_loses_the_turn() {
     let addr = start_arena(Arc::new(MemoryStore::default()), 1).await;
-    let (mut r, mut w) = arena_player(addr, "dau_si_04", "Đấu Sĩ Bốn").await;
+    let (mut r, mut w) = arena_player(addr, "dau_si_04", "DauSiBon").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
     let mut board = start.board;
@@ -1281,7 +1281,7 @@ async fn the_battle_is_saved_on_postgres() {
         % 100_000_000;
     let user = format!("bt_{tag}");
     let addr = start_arena(Arc::new(pg), 30).await;
-    battle_flow(addr, &user, &format!("Đấu {tag}")).await;
+    battle_flow(addr, &user, &format!("Dau{tag}")).await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(&mut r, &mut w, c2s::LOGIN, &client::login(&user, "secret1")).await;
@@ -1300,7 +1300,7 @@ async fn the_battle_is_saved_on_postgres() {
 #[tokio::test]
 async fn shops_gear_and_points() {
     let addr = start().await;
-    character_flow(addr, "tester_07", "Trần Quang Khải").await;
+    character_flow(addr, "tester_07", "TranQuangKhai").await;
     let (mut r, mut w) = connect(addr).await;
     call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
     call(
@@ -1425,7 +1425,7 @@ async fn learning_and_using_a_skill() {
     let mut cat = arena(30);
     cat.mobs.iter_mut().find(|m| m.id == 1).unwrap().exp = Some(100);
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = arena_player(addr, "phap_su_01", "Pháp Sư Một").await; // hệ Hỏa
+    let (mut r, mut w) = arena_player(addr, "phap_su_01", "PhapSuMot").await; // hệ Hỏa
 
     let got = exchange(&mut r, &mut w, c2s::LEARN_SKILL, &client::skill_id(1000)).await;
     assert_eq!(
@@ -1592,7 +1592,7 @@ async fn a_duel_step_fights_the_npcs_own_mob() {
         reward: Reward::default(),
     }];
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = arena_player(addr, "vo_si_01", "Võ Sĩ Một").await;
+    let (mut r, mut w) = arena_player(addr, "vo_si_01", "VoSiMot").await;
     walk(&mut r, &mut w, 520, 400).await;
     let got = exchange(&mut r, &mut w, c2s::TALK_NPC, &client::talk(3)).await;
     let start = client::battle_start(find(&got, s2c::BATTLE_START)).unwrap();
@@ -1708,9 +1708,9 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
 #[tokio::test]
 async fn players_see_each_other_walk_fight_and_leave() {
     let (addr, presence) = start_multi().await;
-    let (mut ra, mut wa, a, seen) = new_player(addr, "nhieu_01", "Người Chơi An").await;
+    let (mut ra, mut wa, a, seen) = new_player(addr, "nhieu_01", "NguoiChoiAn").await;
     assert!(seen.is_empty(), "bản đồ chưa có ai");
-    let (mut rb, mut wb, b, seen) = new_player(addr, "nhieu_02", "Người Chơi Bình").await;
+    let (mut rb, mut wb, b, seen) = new_player(addr, "nhieu_02", "NguoiChoiBinh").await;
 
     assert_eq!(seen.len(), 1);
     let a_id = seen[0].id;
@@ -1797,10 +1797,10 @@ async fn players_see_each_other_walk_fight_and_leave() {
 #[tokio::test]
 async fn chat_reaches_the_right_people() {
     let (addr, presence) = start_multi().await;
-    let (mut ra, mut wa, _, _) = new_player(addr, "tro_chuyen_1", "Người Nói").await;
-    let (mut rb, _wb, _, seen) = new_player(addr, "tro_chuyen_2", "Người Nghe").await;
+    let (mut ra, mut wa, _, _) = new_player(addr, "tro_chuyen_1", "NguoiNoi").await;
+    let (mut rb, _wb, _, seen) = new_player(addr, "tro_chuyen_2", "NguoiNghe").await;
     let a_id = seen[0].id;
-    let (mut rc, mut wc, _, _) = new_player(addr, "tro_chuyen_3", "Người Xa").await;
+    let (mut rc, mut wc, _, _) = new_player(addr, "tro_chuyen_3", "NguoiXa").await;
     walk(&mut rc, &mut wc, 1560, 400).await;
     exchange(&mut rc, &mut wc, c2s::USE_PORTAL, &client::portal(1)).await;
 
@@ -1814,7 +1814,7 @@ async fn chat_reaches_the_right_people() {
     let want = (
         0,
         a_id,
-        "Người Nói".to_string(),
+        "NguoiNoi".to_string(),
         "xin chào mọi người".to_string(),
     );
     assert_eq!(
@@ -1834,7 +1834,7 @@ async fn chat_reaches_the_right_people() {
     let want = (
         1,
         a_id,
-        "Người Nói".to_string(),
+        "NguoiNoi".to_string(),
         "Ai đi Rừng Tre?".to_string(),
     );
     assert_eq!(
@@ -1886,8 +1886,8 @@ async fn chat_reaches_the_right_people() {
 #[tokio::test]
 async fn entering_again_kicks_the_first_connection() {
     let (addr, presence) = start_multi().await;
-    let (mut r1, mut w1, _, _) = new_player(addr, "hai_may_01", "Người Hai Máy").await;
-    let (mut ro, _wo, _, seen) = new_player(addr, "nguoi_xem_1", "Người Đứng Xem").await;
+    let (mut r1, mut w1, _, _) = new_player(addr, "hai_may_01", "NguoiHaiMay").await;
+    let (mut ro, _wo, _, seen) = new_player(addr, "nguoi_xem_1", "NguoiDungXem").await;
     let id = seen[0].id;
     walk(&mut r1, &mut w1, 300, 400).await;
     wait_for(&mut ro, s2c::PLAYER_MOVE).await;
@@ -1934,7 +1934,7 @@ async fn exp_x2_durability_repair_drop_and_sort() {
     // Túi khởi đầu: 0 bình máu, 1 bình nội lực, 2 kiếm gỗ, 3 áo vải, 4 Tăng Kinh Nghiệm, 5 Búa Sửa Chữa.
     cat.start_items.extend([(7, 1), (10002, 1)]);
     let addr = start_arena_with(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = arena_player(addr, "tho_ren_01", "Thợ Rèn Một").await;
+    let (mut r, mut w) = arena_player(addr, "tho_ren_01", "ThoRenMot").await;
 
     let got = exchange(&mut r, &mut w, c2s::EQUIP, &[2]).await;
     assert_eq!(
@@ -2059,12 +2059,12 @@ async fn movement_follows_the_map_grid_and_others_see_the_pose() {
 
     let ground = movement::drop_to_ground(Layouts::builtin().get(1).unwrap(), 90, 640);
     assert_eq!(ground, 672, "nền M1 ở hàng 21");
-    let (mut ra, mut wa, a, _) = new_player(addr, "di_lai_01", "Người Chạy").await;
+    let (mut ra, mut wa, a, _) = new_player(addr, "di_lai_01", "NguoiChay").await;
     assert_eq!(
         (a.character.map, a.character.x, a.character.y),
         (1, 90, ground)
     );
-    let (mut rb, _wb, _, seen) = new_player(addr, "di_lai_02", "Người Xem").await;
+    let (mut rb, _wb, _, seen) = new_player(addr, "di_lai_02", "NguoiXem").await;
     assert_eq!(
         (seen[0].y, seen[0].state, seen[0].facing),
         (ground, state::STAND, 1)
@@ -2166,7 +2166,7 @@ async fn logging_in_drops_from_the_top_of_the_map_like_the_original() {
     let go = |x: u16, y: u16, st: u8| client::move_as(x, y, st, 1);
     let rejected = |got: &[Frame]| got.iter().any(|f| f.opcode == s2c::POSITION);
 
-    let (ra, wa, a, _) = new_player(addr, "roi_tu_tren", "Người Rơi").await;
+    let (ra, wa, a, _) = new_player(addr, "roi_tu_tren", "NguoiRoi").await;
     assert_eq!(
         (a.character.x, a.character.y),
         (90, 672),
@@ -2244,7 +2244,7 @@ async fn winged_players_fly_in_the_air() {
     let go = |x: u16, y: u16, st: u8| client::move_as(x, y, st, 1);
     let rejected = |got: &[Frame]| got.iter().any(|f| f.opcode == s2c::POSITION);
 
-    let (ra, wa, _, _) = new_player(addr, "bay_canh", "Người Bay").await;
+    let (ra, wa, _, _) = new_player(addr, "bay_canh", "NguoiBay").await;
     drop((ra, wa));
     let id = store.character("bay_canh").await.unwrap().unwrap().id;
     store
@@ -2322,7 +2322,7 @@ async fn admin_moved_spot_is_kept_for_the_next_login_only() {
     tokio::spawn(serve(listener, shared));
     let m1 = Layouts::builtin();
     let m1 = m1.get(1).unwrap();
-    let (ra, wa, _, _) = new_player(addr, "doi_cho", "Người Dời").await;
+    let (ra, wa, _, _) = new_player(addr, "doi_cho", "NguoiDoi").await;
     drop((ra, wa));
 
     // Cạnh Pháp sư ở M1: chỗ đứng 544, rơi từ mép trên thì xuống bục 192.

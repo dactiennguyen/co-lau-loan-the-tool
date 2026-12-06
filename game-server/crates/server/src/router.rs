@@ -74,7 +74,7 @@ where
                     handlers::fight::turn_timeout(w, shared, conn, peer).await?;
                 }
                 if duel_at.is_some_and(|t| now >= t) {
-                    handlers::arena::timeout(shared, conn);
+                    handlers::arena::timeout(shared, conn).await;
                 }
                 continue;
             }
@@ -138,7 +138,8 @@ where
             || frame.opcode == c2s::AUTO
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
-            || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode);
+            || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode)
+            || (c2s::ARENA_STATUS..=c2s::ARENA_SIGNUP).contains(&frame.opcode);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -186,6 +187,7 @@ where
                     | c2s::DUEL_INVITE
                     | c2s::DUEL_ANSWER
                     | c2s::WATCH_START
+                    | c2s::ARENA_SIGNUP
             );
         if blocked_in_battle && conn.in_battle() {
             notice_with(w, &CommonError::InBattle).await?;
@@ -222,6 +224,17 @@ where
             c2s::WATCH_LIST | c2s::WATCH_START | c2s::WATCH_LEAVE => {
                 handlers::arena::watch_packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
+            }
+            c2s::ARENA_STATUS | c2s::ARENA_LEAVE_QUEUE | c2s::ARENA_SIGNUP => {
+                handlers::arena::ranked::packet(
+                    w,
+                    shared,
+                    conn,
+                    peer,
+                    frame.opcode,
+                    &frame.payload,
+                )
+                .await?;
             }
             c2s::DUEL_INVITE | c2s::DUEL_ANSWER => {
                 handlers::arena::packet(w, shared, conn, peer, frame.opcode, &frame.payload)

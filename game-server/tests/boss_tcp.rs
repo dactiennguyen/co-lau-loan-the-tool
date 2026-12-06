@@ -74,9 +74,9 @@ async fn players_share_one_boss_hp_until_it_dies() {
     let addr = start(Arc::new(MemoryStore::default()), cave(), fixed_day, |s| s).await;
     let mut ps: Vec<Conn> = Vec::new();
     for (user, name) in [
-        ("tho_san_01", "Thợ Săn Một"),
-        ("tho_san_02", "Thợ Săn Hai"),
-        ("tho_san_03", "Thợ Săn Ba"),
+        ("tho_san_01", "ThoSanMot"),
+        ("tho_san_02", "ThoSanHai"),
+        ("tho_san_03", "ThoSanBa"),
     ] {
         ps.push(new_player(addr, user, name).await);
     }
@@ -92,7 +92,7 @@ async fn players_share_one_boss_hp_until_it_dies() {
         boards.push((s.board, 0));
     }
 
-    let mut quitter = new_player(addr, "tho_san_04", "Thợ Săn Bốn").await;
+    let mut quitter = new_player(addr, "tho_san_04", "ThoSanBon").await;
     let mut qb = (challenge(&mut quitter).await.board, 0);
     let quit_dmg = dealt(&step(&mut quitter, &mut qb).await);
     drop(quitter);
@@ -143,7 +143,7 @@ async fn players_share_one_boss_hp_until_it_dies() {
     assert_eq!(total, 300, "tổng sát thương đúng bằng máu chung: {rows:?}");
     let killer = b.killer.clone().expect("có người kết liễu");
     if quit_dmg > 0 {
-        let q = rows.iter().find(|r| r.name == "Thợ Săn Bốn").unwrap();
+        let q = rows.iter().find(|r| r.name == "ThoSanBon").unwrap();
         assert_eq!(q.damage, quit_dmg, "người mất kết nối vẫn giữ sát thương");
     }
     let mut rewarded = 0;
@@ -155,7 +155,7 @@ async fn players_share_one_boss_hp_until_it_dies() {
         let mine = boss::board(find(&f, s2c::BOSS_BOARD)).unwrap();
         assert_eq!(mine.state, 1);
         let me = mine.me.unwrap();
-        let name = ["Thợ Săn Một", "Thợ Săn Hai", "Thợ Săn Ba"][i];
+        let name = ["ThoSanMot", "ThoSanHai", "ThoSanBa"][i];
         assert_eq!(
             me.damage,
             rows.iter().find(|r| r.name == name).map_or(0, |r| r.damage)
@@ -240,14 +240,14 @@ async fn players_share_one_boss_hp_until_it_dies() {
 async fn a_player_who_left_still_gets_the_reward() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), cave(), fixed_day, |s| s).await;
-    let mut a = new_player(addr, "tho_san_07", "Thợ Săn Bảy").await;
+    let mut a = new_player(addr, "tho_san_07", "ThoSanBay").await;
     let mut board = (challenge(&mut a).await.board, 0);
     let mut mine = 0;
     while mine < 20 {
         mine += dealt(&step(&mut a, &mut board).await);
     }
     drop(a);
-    let mut b = new_player(addr, "tho_san_08", "Thợ Săn Tám").await;
+    let mut b = new_player(addr, "tho_san_08", "ThoSanTam").await;
     let mut board = (challenge(&mut b).await.board, 0);
     let mut end = None;
     for _ in 0..400 {
@@ -262,7 +262,7 @@ async fn a_player_who_left_still_gets_the_reward() {
     let rows = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap().tiers[0]
         .rows
         .clone();
-    let a_row = rows.iter().find(|r| r.name == "Thợ Săn Bảy").unwrap();
+    let a_row = rows.iter().find(|r| r.name == "ThoSanBay").unwrap();
     assert_eq!(a_row.damage, mine);
     let me = store.character("tho_san_07").await.unwrap().unwrap().id;
     for _ in 0..50 {
@@ -297,7 +297,7 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     // Trận tính giờ: boss không đi viên, đánh theo đồng hồ; rút nhịp xuống 2 s cho test.
     cat.battle.timed_blow_secs = (2, 2);
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "tho_san_05", "Thợ Săn Năm").await;
+    let mut a = new_player(addr, "tho_san_05", "ThoSanNam").await;
     let s = challenge(&mut a).await;
     assert_eq!(
         (s.kind, s.turn_secs),
@@ -327,7 +327,7 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
     assert_eq!((b.state, b.hp), (0, 300 - mine as u32), "boss vẫn còn");
     assert_eq!(b.me.map_or(0, |m| m.damage), mine);
-    let mut c = new_player(addr, "tho_san_06", "Thợ Săn Sáu").await;
+    let mut c = new_player(addr, "tho_san_06", "ThoSanSau").await;
     let s = challenge(&mut c).await;
     assert_eq!(s.foe.hp, 300 - mine as u32);
     let s = challenge(&mut a).await;

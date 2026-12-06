@@ -111,7 +111,7 @@ async fn level_mail_once_per_milestone() {
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
 
     // Cấp 1 thiếu 1 EXP: thắng là lên cấp 2, thư mốc 2 tới ngay.
-    let (mut r, mut w) = new_player(addr, "capthu_a", "Cấp Thư A").await;
+    let (mut r, mut w) = new_player(addr, "capthu_a", "CapThuA").await;
     set(&store, "capthu_a", 1, to_next - 1).await;
     drop((r, w));
     (r, w) = relogin(addr, "capthu_a").await;
@@ -156,7 +156,7 @@ async fn level_mail_once_per_milestone() {
     );
 
     // Nhân vật đã quá mốc 2 từ trước (cấp 3 lên 4): không gửi bù.
-    let (mut r, mut w) = new_player(addr, "capthu_b", "Cấp Thư B").await;
+    let (mut r, mut w) = new_player(addr, "capthu_b", "CapThuB").await;
     set(&store, "capthu_b", 3, 0).await;
     drop((r, w));
     (r, w) = relogin(addr, "capthu_b").await;

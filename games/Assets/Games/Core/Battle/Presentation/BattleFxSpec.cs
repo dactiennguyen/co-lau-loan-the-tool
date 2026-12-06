@@ -112,6 +112,9 @@ namespace Games.Core.Battle.Presentation
         public const int NameFont = 18, LevelFont = 16, NameWidth = 100;
         public const int NameLine = 22, LevelLine = 20;
         public const int TextTop = 8, TextGap = 4, IconSize = 15, IconGap = 2;
+        /// <summary>Hộp VS trận xếp hạng: tên đủ (ảnh DT5 <c>p45</c> "o0oBaoThano0o" không cắt), chỉ thu nhỏ chữ khi tràn mép tấm, cách mép
+        /// <see cref="NameEdge"/>, không nhỏ hơn <see cref="NameFontMin"/> [Suy luận].</summary>
+        public const int NameEdge = 8, NameFontMin = 10;
         public static string Level => L.T("battle.vs.level");
         public static string Iq => L.T("battle.vs.iq");
         public static readonly IReadOnlyList<int> IqBelow = new int[] { 3, 7, 10 };

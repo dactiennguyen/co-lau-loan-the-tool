@@ -79,6 +79,8 @@ namespace Games
         public IDuelService Duel { get; private set; }
         /// <summary>Cửa sổ "Trận đang diễn ra" và xem trận (game-server/docs/rules/arena.md#xem-trận); null ở chế độ Offline.</summary>
         public IArenaWatch ArenaWatch { get; private set; }
+        /// <summary>Đấu Trường xếp hạng: tab "Đấu", hàng chờ, ghép trận (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); null ở Offline.</summary>
+        public RemoteArenaRanked ArenaRanked { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
 
@@ -120,11 +122,14 @@ namespace Games
                     Craft = new RemoteCraft(network.Client),
                     Duel = new RemoteDuel(network.Client),
                     ArenaWatch = new RemoteArenaWatch(network.Client),
+                    ArenaRanked = new RemoteArenaRanked(network.Client),
                     Ranking = new RemoteRanking(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;
                 RemoteCharacter character = services.RemoteCharacter;
                 services.Battle = new RemoteBattleSession(network.Client, () => character.Info);
+                RemoteArenaRanked arenaRanked = services.ArenaRanked;
+                services.Battle.UseArena(arenaRanked);
                 services.Auth = services.RemoteAuth = new RemoteAuthService(network.Client, services.Server.id);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }

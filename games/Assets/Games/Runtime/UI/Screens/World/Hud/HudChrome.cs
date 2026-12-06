@@ -285,8 +285,8 @@ namespace Games.UI.Screens
             RectTransform content = UiKit.Node("Content", view);
             content.anchorMin = content.anchorMax = new Vector2(0, 1);
             content.pivot = new Vector2(0, 1);
-            content.anchoredPosition = Vector2.zero;
             float total = labels.Length * tabW + (labels.Length - 1) * gap;
+            content.anchoredPosition = new Vector2(-TabScroll(labels.Length, active, tabW, gap, w) * HudStageSpec.Scale, 0);
             content.sizeDelta = new Vector2(Mathf.Max(total, w) * HudStageSpec.Scale, h * HudStageSpec.Scale);
             ScrollRect scroll = view.gameObject.AddComponent<ScrollRect>();
             scroll.content = content;
@@ -295,6 +295,18 @@ namespace Games.UI.Screens
             scroll.horizontal = total > w;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             return new TabStrip(labels.Length, (i, click) => Tab(content, labels[i], i == active, (tabW + gap) * i, 0, tabW, h, click), SetTab, pick);
+        }
+
+        /// <summary>
+        /// Độ cuộn (đơn vị stage) để tab <paramref name="active"/> nằm trọn trong hàng rộng <paramref name="viewW"/> lúc mở: 0 khi đã thấy,
+        /// không thì đẩy mép phải tab về mép phải hàng (như BXH Đấu Trường của ảnh DT5 <c>p52</c>, tab "Đấu 151+" sát phải) [Suy luận].
+        /// </summary>
+        internal static float TabScroll(int count, int active, float tabW, float gap, float viewW)
+        {
+            float total = count * tabW + Mathf.Max(0, count - 1) * gap;
+            if (total <= viewW || active <= 0) return 0;
+            float right = Mathf.Min(active, count - 1) * (tabW + gap) + tabW;
+            return Mathf.Clamp(right - viewW, 0, total - viewW);
         }
 
         internal static void VBar(ScrollRect scroll, float viewW, float viewH)

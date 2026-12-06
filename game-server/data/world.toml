@@ -12717,8 +12717,8 @@ map = 29
 x = 800
 y = 512
 text = "Báo danh để được ghép với đối thủ cùng bậc. Thắng nhiều để lên hạng tuần."
-# Bốn dòng đầu là Đấu Trường xếp hạng (báo danh, hàng chờ, điểm, bảng xếp hạng): bản này chưa có, báo "chưa mở" như mọi
-# việc chưa có. "Danh sách trận đấu" (trận khiêu chiến cho xem), "Luật", "Thưởng", "Đóng" do `[arena]` làm.
+# Bốn dòng đầu là Đấu Trường xếp hạng (báo danh, hàng chờ, điểm, bảng xếp hạng) do `[arena.ranked]` làm. "Danh sách trận
+# đấu" (trận khiêu chiến và trận xếp hạng), "Luật", "Thưởng", "Đóng" do `[arena]` làm.
 [[npc.menu]]
 label = "Báo danh"
 [[npc.menu]]
@@ -12820,6 +12820,36 @@ Mọi bậc kèm Lệnh bài Lôi Đài và danh vọng:
 Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng, kèm thẻ danh hiệu Đấu trường 7 ngày.
 Hạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa.
 Lệnh bài đổi vật phẩm ở Thương nhân Lôi Đài."""
+
+# Đấu Trường xếp hạng (docs/rules/arena.md#đấu-trường-xếp-hạng). Bỏ cả bảng thì dùng đúng các số dưới đây; `days = []` là
+# tắt (bốn dòng xếp hạng báo "chưa mở"). Nguồn từng số: crates/core/src/arena/ranked/config.rs.
+[arena.ranked]
+# Thứ Hai … thứ Bảy (1 = thứ Hai, 7 = Chủ nhật), 20:00, 45 phút, giờ Việt Nam [Luật; DT5: Chủ nhật không có phiên].
+days = [1, 2, 3, 4, 5, 6]
+start = "20:00"
+minutes = 45
+start_points = 1000
+# Elo K [project đặt].
+k = 20
+# Ghép: chênh điểm cho phép lúc vào hàng, cộng mỗi giây chờ, tối đa [project đặt].
+gap = 50
+gap_per_sec = 10
+gap_max = 1000
+requeue_secs = 5
+miss_limit = 3
+daily_matches = 3
+week_matches = 15
+# Thưởng ngày bậc 30-50, 51-100, 101-150, 151+ [Thưởng]: Xu khóa + 3 Lệnh bài Lôi Đài (716), vào túi đã khoá.
+daily_rewards = [
+  { xu_khoa = 800, items = [[716, 3]] },
+  { xu_khoa = 1300, items = [[716, 3]] },
+  { xu_khoa = 2000, items = [[716, 3]] },
+  { xu_khoa = 2800, items = [[716, 3]] },
+]
+signup_label = "Báo danh"
+leave_label = "Rời hàng chờ"
+points_label = "Điểm của tôi"
+board_label = "Bảng xếp hạng"
 
 # ---- Đấu Trường: hết ----
 

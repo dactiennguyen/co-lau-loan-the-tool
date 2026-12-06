@@ -27,6 +27,10 @@ impl Cache {
         }
     }
 
+    pub(crate) fn ttl(&self) -> Duration {
+        self.ttl
+    }
+
     fn get(&self, tab: u8, now: Instant) -> Option<Arc<Vec<Row>>> {
         let tabs = self.tabs.lock().unwrap();
         let (at, rows) = tabs.get(&tab)?;
@@ -56,6 +60,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let Some(tab) = tab.filter(|_| rd.done()) else {
         return bad_layout(w, "xếp hạng").await;
     };
+    // Tab Đấu Trường 7–10: chỉ đổi tab được (mở từ Lôi Đài Quan), không có trong RankingOpen; Đấu Trường hay xếp hạng tắt
+    // (cấu hình) thì như tab không có [project đặt].
+    if let Some(bracket) = game_core::arena::ranked::tab_bracket(tab) {
+        if opcode != c2s::RANKING_TAB || !super::arena::ranked::ranked_on(&shared.cat()) {
+            return notice_with(w, &RankingError::BadTab).await;
+        }
+        let me = conn.character_id.unwrap_or(0);
+        return super::arena::ranked::board_list(w, shared, me, bracket, peer).await;
+    }
     let Some(src) = ranking::source(tab) else {
         return notice_with(w, &RankingError::BadTab).await;
     };

@@ -121,11 +121,11 @@ async fn spectators_over_tcp() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), catalog(), fixed_day, |s| s).await;
     let s = store.as_ref();
-    let (mut a, ia) = player(s, addr, "xem1_a_tk", "Xem An", 30).await;
-    let (mut b, ib) = player(s, addr, "xem1_b_tk", "Xem Bình", 20).await;
-    let (mut c, _) = player(s, addr, "xem1_c_tk", "Xem Cường", 25).await;
-    let (mut d, _) = player(s, addr, "xem1_d_tk", "Xem Dũng", 25).await;
-    let (mut e, _) = player(s, addr, "xem1_e_tk", "Xem Én", 25).await;
+    let (mut a, ia) = player(s, addr, "xem1_a_tk", "XemAn", 30).await;
+    let (mut b, ib) = player(s, addr, "xem1_b_tk", "XemBinh", 20).await;
+    let (mut c, _) = player(s, addr, "xem1_c_tk", "XemCuong", 25).await;
+    let (mut d, _) = player(s, addr, "xem1_d_tk", "XemDung", 25).await;
+    let (mut e, _) = player(s, addr, "xem1_e_tk", "XemEn", 25).await;
     for p in [&mut a, &mut b, &mut c, &mut d] {
         enter_arena(p).await;
     }
@@ -147,7 +147,7 @@ async fn spectators_over_tcp() {
         watch: false,
         no_skills: false,
     };
-    let (h, _) = duel(&mut a, &mut b, "Xem Bình", hidden).await;
+    let (h, _) = duel(&mut a, &mut b, "XemBinh", hidden).await;
     assert!(changes(&inbox(&mut c).await).is_empty());
     let got = ask(&mut c, c2s::WATCH_LIST, &ac::watch_list(false)).await;
     let (open, rows) = ac::watch_list_rows(find(&got, s2c::WATCH_LIST)).unwrap();
@@ -162,7 +162,7 @@ async fn spectators_over_tcp() {
         watch: true,
         no_skills: true,
     };
-    let (sb, sa) = duel(&mut b, &mut a, "Xem An", shown).await;
+    let (sb, sa) = duel(&mut b, &mut a, "XemAn", shown).await;
     let rows = changes(&inbox(&mut c).await);
     let row = rows[0].clone().unwrap();
     assert_eq!(
@@ -176,7 +176,7 @@ async fn spectators_over_tcp() {
             row.viewers,
             row.no_skills
         ),
-        (sb.id, ib, "Xem Bình", 20, ia, 30, 0, true)
+        (sb.id, ib, "XemBinh", 20, ia, 30, 0, true)
     );
 
     // C xem: ảnh chụp từ phía người mời (B), kiểu trận 9; số người xem tăng.
@@ -184,7 +184,7 @@ async fn spectators_over_tcp() {
     let wc = ac::watch_start(find(&got, s2c::WATCH_START)).unwrap();
     assert_eq!(
         (wc.id, wc.a_id, wc.b_id, wc.b_name.as_str(), wc.no_skills),
-        (sb.id, ib, ia, "Xem An", true)
+        (sb.id, ib, ia, "XemAn", true)
     );
     assert_eq!(wc.start.kind, 9);
     assert_eq!(
@@ -198,8 +198,8 @@ async fn spectators_over_tcp() {
     assert_eq!(rows.last().unwrap().clone().unwrap().viewers, 1);
 
     // Người xem bận: không được mời, không nói chuyện NPC, không mở trận thứ hai.
-    let got = ask(&mut d, c2s::DUEL_INVITE, &ac::invite("Xem Cường", hidden)).await;
-    assert_eq!(notice_of(&got), "Xem Cường đang trong trận đấu");
+    let got = ask(&mut d, c2s::DUEL_INVITE, &ac::invite("XemCuong", hidden)).await;
+    assert_eq!(notice_of(&got), "XemCuong đang trong trận đấu");
     let got = ask(&mut c, c2s::TALK_NPC, &client::talk(168)).await;
     assert_eq!(notice_of(&got), "Đang trong trận");
     let got = ask(&mut c, c2s::WATCH_START, &ac::watch(sb.id)).await;
@@ -308,16 +308,16 @@ async fn spectator_sees_the_inviter_lose_and_the_match_leave_the_list() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), catalog(), fixed_day, |s| s).await;
     let s = store.as_ref();
-    let (mut a, _) = player(s, addr, "xem2_a_tk", "Hai An", 30).await;
-    let (mut b, _) = player(s, addr, "xem2_b_tk", "Hai Bình", 20).await;
-    let (mut c, _) = player(s, addr, "xem2_c_tk", "Hai Cường", 25).await;
+    let (mut a, _) = player(s, addr, "xem2_a_tk", "HaiAn", 30).await;
+    let (mut b, _) = player(s, addr, "xem2_b_tk", "HaiBinh", 20).await;
+    let (mut c, _) = player(s, addr, "xem2_c_tk", "HaiCuong", 25).await;
     for p in [&mut a, &mut b, &mut c] {
         enter_arena(p).await;
     }
     let (sa, _) = duel(
         &mut a,
         &mut b,
-        "Hai Bình",
+        "HaiBinh",
         Flags {
             watch: true,
             no_skills: false,

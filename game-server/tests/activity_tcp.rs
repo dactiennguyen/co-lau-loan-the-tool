@@ -110,7 +110,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     let addr = start(store.clone(), world(), fixed_day, |s| s).await;
     let today = fixed_day();
     let (ua, ub) = (format!("{tag}_a"), format!("{tag}_b"));
-    let mut a: Io = new_player(addr, &ua, &format!("Lão {tag} A")).await;
+    let mut a: Io = new_player(addr, &ua, &format!("Lao{tag}A")).await;
     set(&store, &ua, |p| {
         p.character.level = 31;
         p.character.luong = 120;
@@ -202,7 +202,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     );
 
     // Người thứ hai cùng tuần: hết suất, không tốn gì.
-    let mut b: Io = new_player(addr, &ub, &format!("Lão {tag} B")).await;
+    let mut b: Io = new_player(addr, &ub, &format!("Lao{tag}B")).await;
     set(&store, &ub, move |p| {
         p.character.level = 40;
         p.character.xu_khoa = 10_000;
@@ -262,7 +262,7 @@ async fn joining_a_world_boss_counts_once_a_day() {
     cat.activity.boss_level = 1;
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "lao_boss", "Lão Boss").await;
+    let (mut r, mut w) = new_player(addr, "lao_boss", "LaoBoss").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(6)).await;
     assert!(
         got.iter().any(|f| f.opcode == s2c::BATTLE_START),

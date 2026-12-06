@@ -704,11 +704,11 @@ fn emails_keep_two_letters_and_the_domain() {
 async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let id = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
-    new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    new_player(store.as_ref(), &cat, "khac0001", "TranHung").await;
     let app = app_with(shared_with(store.clone()), None);
 
-    let r = get(&app, "/api/v1/admin/players?q=L%C3%BD").await;
+    let r = get(&app, "/api/v1/admin/players?q=Ly").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.json()["total"], 1);
     assert_eq!(r.json()["items"][0]["username"], "tester01");
@@ -720,7 +720,7 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     let r = get(&app, &format!("/api/v1/admin/players/{id}")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let p = r.json();
-    assert_eq!(p["character"]["name"], "Lý Công Uẩn");
+    assert_eq!(p["character"]["name"], "LyCongUan");
     assert_eq!(p["account"]["email"], "ng*********@gmail.com");
     assert_eq!(p["online"], false);
     assert!(
@@ -1032,7 +1032,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
 async fn items_can_be_added_to_and_removed_from_a_bag() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let id = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
     let app = app_with(shared_with(store.clone()), None);
     let path = format!("/api/v1/admin/players/{id}/items");
     let stack = cat
@@ -1240,7 +1240,7 @@ async fn items_can_be_added_to_and_removed_from_a_bag() {
 async fn gift_batches_are_created_listed_exported_and_disabled() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let id = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
     let app = app_with(shared_with(store.clone()), None);
     let item = cat.items[0].id;
     let body = json!({
@@ -1300,7 +1300,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
     .await;
     assert_eq!(r.json()["total"], 1, "{}", r.text);
     assert_eq!(r.json()["items"][0]["code"], codes[3].as_str());
-    assert_eq!(r.json()["items"][0]["usedName"], "Lý Công Uẩn");
+    assert_eq!(r.json()["items"][0]["usedName"], "LyCongUan");
     let r = get(
         &app,
         &format!("/api/v1/admin/gift-batches/{bid}/codes?used=false&limit=10&offset=20"),
@@ -2539,8 +2539,8 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     let shared = shared_with(store.clone());
     let app = app_with(shared.clone(), None);
     let cat = shared.cat();
-    let a = new_player(store.as_ref(), &cat, "locloc_a", "Lọc An").await;
-    let b = new_player(store.as_ref(), &cat, "locloc_b", "Lọc Bình").await;
+    let a = new_player(store.as_ref(), &cat, "locloc_a", "LocAn").await;
+    let b = new_player(store.as_ref(), &cat, "locloc_b", "LocBinh").await;
     let item = cat.items[0].id;
     for (id, level) in [(a, 12), (b, 30)] {
         store
@@ -2573,14 +2573,14 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     let r = get(&app, "/api/v1/admin/players?q=loc&minLevel=20").await;
     assert_eq!(
         (r.status, names(&r)),
-        (StatusCode::OK, vec!["Lọc Bình".to_string()]),
+        (StatusCode::OK, vec!["LocBinh".to_string()]),
         "{}",
         r.text
     );
     let r = get(&app, "/api/v1/admin/players?q=loc&sort=level").await;
-    assert_eq!(names(&r), ["Lọc Bình", "Lọc An"]);
+    assert_eq!(names(&r), ["LocBinh", "LocAn"]);
     let r = get(&app, "/api/v1/admin/players?q=loc&sort=-level").await;
-    assert_eq!(names(&r), ["Lọc An", "Lọc Bình"]);
+    assert_eq!(names(&r), ["LocAn", "LocBinh"]);
     let r = get(&app, "/api/v1/admin/players?q=loc&online=true").await;
     assert_eq!(total(&r), 0);
     let r = get(&app, "/api/v1/admin/players?q=loc&online=false").await;
@@ -2606,17 +2606,17 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
             .collect()
     };
     let r = get(&app, "/api/v1/admin/market/listings").await;
-    assert_eq!(sellers(&r), ["Lọc Bình", "Lọc An"], "mới nhất trước");
+    assert_eq!(sellers(&r), ["LocBinh", "LocAn"], "mới nhất trước");
     let r = get(&app, "/api/v1/admin/market/listings?sort=price").await;
-    assert_eq!(sellers(&r), ["Lọc An", "Lọc Bình"]);
+    assert_eq!(sellers(&r), ["LocAn", "LocBinh"]);
     let r = get(&app, "/api/v1/admin/market/listings?minPrice=6000").await;
-    assert_eq!(sellers(&r), ["Lọc Bình"]);
+    assert_eq!(sellers(&r), ["LocBinh"]);
     let r = get(
         &app,
-        &format!("/api/v1/admin/market/listings?seller={}", urlenc("lọc a")),
+        &format!("/api/v1/admin/market/listings?seller={}", urlenc("loca")),
     )
     .await;
-    assert_eq!(sellers(&r), ["Lọc An"], "{}", r.text);
+    assert_eq!(sellers(&r), ["LocAn"], "{}", r.text);
     let r = get(
         &app,
         &format!("/api/v1/admin/market/listings?item={}&expired=false", item),
@@ -3194,8 +3194,8 @@ fn password_hashes_are_salted_and_checked_in_constant_form() {
 async fn friends_mails_ranking_and_gift_usage_are_readable() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
-    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let a = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "TranHung").await;
     store.add_friend(a, b, 100).await.unwrap();
     let gift = game_core::mail::NewMail::system("Hệ Thống", "Quà Tết", "Chúc mừng")
         .with_key(game_core::giftcode::mail_key("TET2027"));
@@ -3204,7 +3204,7 @@ async fn friends_mails_ranking_and_gift_usage_are_readable() {
 
     let r = get(&app, &format!("/api/v1/admin/players/{a}/friends")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(r.json()[0]["name"], "Trần Hưng");
+    assert_eq!(r.json()[0]["name"], "TranHung");
     assert_eq!(r.json()[0]["online"], false);
     let r = get(&app, &format!("/api/v1/admin/players/{b}/friends")).await;
     assert_eq!(r.json().as_array().unwrap().len(), 0, "kết bạn một chiều");
@@ -3712,8 +3712,8 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     use game_core::mail::{NewMail, Pick};
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
-    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let a = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "TranHung").await;
     let app = app_with(shared_with(store.clone()), None);
     let now = game_core::common::time::now_ms();
 
@@ -3860,7 +3860,7 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
 async fn player_password_is_reset_generated_or_typed_and_never_logged() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    new_player(store.as_ref(), &cat, "quenmk01", "Quên Mật Khẩu").await;
+    new_player(store.as_ref(), &cat, "quenmk01", "QuenMatKhau").await;
     let app = app_with(shared_with(store.clone()), None);
     let acc = || async { store.find_account("quenmk01").await.unwrap().unwrap() };
 
@@ -4087,8 +4087,8 @@ fn error_codes_are_documented() {
 async fn player_reports_are_listed_newest_first() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
-    let a = new_player(store.as_ref(), &cat, "tester01", "Lý Công Uẩn").await;
-    let b = new_player(store.as_ref(), &cat, "khac0001", "Trần Hưng").await;
+    let a = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let b = new_player(store.as_ref(), &cat, "khac0001", "TranHung").await;
     let app = app_with(shared_with(store.clone()), None);
     let r = get(&app, "/api/v1/admin/reports").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -4100,8 +4100,8 @@ async fn player_reports_are_listed_newest_first() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert_eq!(r.json()["total"], 1);
     let row = &r.json()["items"][0];
-    assert_eq!(row["reporter"], "Lý Công Uẩn");
-    assert_eq!(row["target"], "Trần Hưng");
+    assert_eq!(row["reporter"], "LyCongUan");
+    assert_eq!(row["target"], "TranHung");
     assert_eq!(row["reason"], 2);
     assert_eq!(row["reasonName"], "insult");
     assert_eq!(row["count"], 2);
@@ -4162,7 +4162,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert!(r.text.contains("dòng 5 phải là cấp 5"), "{}", r.text);
 
     // Có người cấp 252: không về mặc định (251) được, cũng không hạ xuống 240.
-    let id = new_player(store.as_ref(), &shared.cat(), "toplevel01", "Cao Nhất").await;
+    let id = new_player(store.as_ref(), &shared.cat(), "toplevel01", "CaoNhat").await;
     store
         .update_player(id, Box::new(|p| p.character.level = 252))
         .await
@@ -4173,7 +4173,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         r.json()["problems"][0]
             .as_str()
             .unwrap()
-            .contains("cấp tối đa mới 251 thấp hơn cấp 252 của nhân vật Cao Nhất"),
+            .contains("cấp tối đa mới 251 thấp hơn cấp 252 của nhân vật CaoNhat"),
         "{}",
         r.text
     );

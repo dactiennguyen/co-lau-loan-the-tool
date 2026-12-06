@@ -34,6 +34,12 @@ pub enum RankingLabel {
     LevelShortColumn,
     /// Cột "Tổng cấp" (cường hoá).
     PlusColumn,
+    /// Tab Đấu Trường của bậc có cấp thấp nhất `min` ("Đấu 30+", DT5; chỉ mở từ Lôi Đài Quan).
+    Arena {
+        min: u16,
+    },
+    /// Cột "Điểm" của tab Đấu Trường (DT5).
+    PointsColumn,
 }
 
 impl Msg for RankingLabel {
@@ -49,6 +55,15 @@ impl Msg for RankingLabel {
             Self::LevelColumn => "ranking.column.level",
             Self::LevelShortColumn => "ranking.column.level_short",
             Self::PlusColumn => "ranking.column.plus",
+            Self::Arena { .. } => "ranking.tab.arena",
+            Self::PointsColumn => "ranking.column.points",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Arena { min } => vec![("min", min.to_string())],
+            _ => Vec::new(),
         }
     }
 }

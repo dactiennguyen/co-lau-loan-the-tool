@@ -178,6 +178,9 @@ namespace Games.UI.Screens
         public void Privilege() => _privilege.Open();
         public void Quests(int tab = 0) => _quests.Open(tab);
         public void Ranking() => _ranking.Open();
+
+        /// <summary>BXH Đấu Trường ở tab mã <paramref name="tab"/> (server đã gửi bảng).</summary>
+        public void ArenaRanking(int tab) => _ranking.OpenArena(tab);
         public void RankingChanged() => _ranking.Changed();
         internal RankingWindow RankingView => _ranking;
         /// <summary>Hộp Báo cáo người chơi (menu người chơi).</summary>

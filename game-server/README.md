@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210, 230–232) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–72, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200, 210, 220–225, 230–232, 240–242) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -320,7 +320,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 
 | Opcode | Tên | Dữ liệu |
 |---|---|---|
-| 1 | Hello | `u16 phiên bản giao thức` (= 6; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường, PlayerInfo có byte nguồn, độ bền và thưởng đồ đang mặc). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 6)" |
+| 1 | Hello | `u16 phiên bản giao thức` (= 8; 2 từ khi NpcSay có nút, 3 từ khi bản ghi món có chỉ số món, 4 từ khi cổng trong Map có hình, 5 từ khi có Khiêu chiến ở Đấu Trường, Xem thông tin, Chặn chat, Báo cáo 230–232, 6 từ khi có Xem trận ở Đấu Trường, PlayerInfo có byte nguồn, độ bền và thưởng đồ đang mặc, 7 từ khi BattleTurn, BattleCast, BattleBlow có byte hồi sinh, 8 từ khi có Đấu Trường xếp hạng 240–241 và dòng trận của WatchList, WatchMatch có cờ xếp hạng, bậc). Phải là gói đầu tiên. Client cũ hơn: Error "Phiên bản game đã cũ, vui lòng cập nhật bản mới (server dùng giao thức 8)" |
 | 2 | Register | `str tên đăng nhập, str mật khẩu, str nhập lại, str họ và tên, str ngày sinh (yyyy-MM-dd), str email (chỉ Gmail)` |
 | 3 | Login | `str tên đăng nhập, str mật khẩu` |
 | 4 | Ping | `u32 số bất kỳ` |
@@ -383,7 +383,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 122 | WelfareClaim | `u8 phần (1 mốc tháng, 2 thăng cấp, 3 online), u32 mã mốc (0: mọi mốc nhận được, như `c2s/1233`)`: Notice "Đã nhận N phần thưởng" / "Không có phần thưởng nào để nhận", CharacterInfo / BagSlots, Durability (khi có quà), WelfareResult, WelfareInfo, WelfareDots (nếu đổi). Mốc bị từ chối (túi đầy, Xu khóa vượt trần) giữ lại cho lần sau. Phần lạ, mã mốc không thuộc phần: chỉ Notice. Không trong trận |
 | 123 | GiftCode | `str mã`: nhập mã quà tặng. Trả GiftCodeResult; được thì quà vào hòm thư (MailNew, MailUnread), không thì thêm Notice cùng lời. Dùng được trong trận. Xem [Mã quà tặng](docs/rules/giftcode.md) |
 | 130 | RankingOpen | rỗng: mở Bảng xếp hạng (như `c2s/1254 00`). Trả RankingTabs rồi RankingList tab 0. Dùng được trong trận, ở bản đồ nào cũng được. Xem [Bảng xếp hạng](docs/rules/ranking.md) |
-| 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
+| 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy, 7–10 Đấu Trường bậc 30-50, 51-100, 101-150, 151+; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
 | 140 | OpenItem | `u8 ô` (như `c2s/51` của game gốc): đập trứng, mở rương ở ô đó. Cần 3 ô trống, đủ cấp của món (bảo rương), trả phí đúng loại tiền của bảng. Được: OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …" (món phí 0: "Mở … thành công"), CharacterInfo, BagSlots. Không (thiếu tiền, thiếu chỗ, thiếu cấp, món không mở được): chỉ Notice. Không trong trận. UseItem trên món có trong `[[open]]` (không có `use`) cũng đập, như game gốc nhận `c2s/84`. Xem [Đập trứng](docs/rules/open.md) |
 | 141 | OpenFees | rỗng: hỏi bảng phí. Trả OpenFees (chỉ món có phí) |
 | 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
@@ -405,6 +405,9 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 230 | PlayerInfo | `u64 mã nhân vật, u8 nguồn` (0 menu người chơi trên bản đồ: chỉ người đang trong game, như `c2s/9` byte 0x6b; 1 dòng Bảng xếp hạng: cả người đã thoát, như `c2s/1255`): bảng "Thông tin" của người khác. Luôn trả PlayerInfo. Dùng được trong trận. Xem [Người chơi khác](docs/rules/social.md) |
 | 231 | ChatBlock | `u8 lệnh` (0 danh sách, 1 chặn, 2 bỏ chặn), lệnh 1, 2 thêm `u64 mã nhân vật` (như `c2s/1284`). Luôn trả ChatBlocks; chặn lại, bỏ chặn người chưa chặn không lỗi. Dùng được trong trận |
 | 232 | Report | `u64 mã nhân vật, u8 lý do` (0 Khác, 1 Spam, 2 Xúc phạm, 3 Lừa đảo; như `c2s/1285`). Được thì người đó vào danh sách chặn (không gửi ChatBlocks). Luôn trả ReportResult. Dùng được trong trận |
+| 240 | ArenaStatus | rỗng: trạng thái Đấu Trường xếp hạng (như `c2s/1269 07` lúc vào M29). Trả ArenaStatus. Dùng được ở mọi bản đồ, cả trong trận. Xem [Đấu Trường xếp hạng](docs/rules/arena.md#đấu-trường-xếp-hạng) |
+| 241 | ArenaLeaveQueue | rỗng: rời hàng chờ (như dòng "Rời hàng chờ" của Lôi Đài Quan, cho nút Rời hàng ở tab Đấu). Trả ArenaStatus rồi Notice "Đã rời hàng chờ Đấu trường", cả khi không đứng trong hàng |
+| 242 | ArenaSignup | rỗng: báo danh (như dòng "Báo danh" của Lôi Đài Quan, cho nút Báo danh ở tab Đấu; game gốc gửi `c2s/57 (0, "M29", 168)` thẳng từ tab). Cùng điều kiện trừ khoảng cách tới NPC: ngoài M29 chỉ Notice "Chỉ báo danh được trong Đấu Trường" [Suy luận], trong trận "Đang trong trận". Trả ArenaStatus rồi Notice như dòng đó |
 
 ### Server → Client
 
@@ -497,12 +500,14 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 220 | DuelInvited | lời mời khiêu chiến (như `s2c/17`): `u64 mã lời mời, u64 mã người mời, str tên, u16 cấp, u32 thắng, u32 thua, u8 cho xem, u8 không dùng kỹ năng, u16 giây còn lại`. Client tự từ chối khi hết giờ |
 | 221 | DuelRefused | người được mời từ chối (như `s2c/16`): `str tên`. Client báo "… từ chối lời mời khiêu chiến của bạn!" |
 | 222 | DuelStart | trận khiêu chiến mở, gửi cả hai: `u64 mã trận`, đối thủ như một người của Players, `u8 không dùng kỹ năng, u8 cho xem`, rồi đúng bố cục BattleStart (mã spawn 0, mã quái 0, tên, cấp, hệ của đối thủ, hình 0) nhìn từ phía người nhận (mình là bên 0). Sau đó là gói trận thường (BattleTurn, BattleCast, BattleSkip, BattleEnd), cũng nhìn từ phía người nhận; nước, kỹ năng, Flee gửi như trận quái. BattleEnd: 0 EXP, 0 Xu; người đầu hàng nhận kết quả 2, người kia 1 |
-| 223 | WatchList | danh sách trận đang đánh có "Cho xem" (như `s2c/1269` loại `0x67`): `u8 mở cửa sổ, u16 n`, n × trận `u64 mã, u64 mã người mời, str tên, u16 cấp, u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh, u16 số người xem, u8 không dùng kỹ năng` |
+| 223 | WatchList | danh sách trận đang đánh có "Cho xem" (như `s2c/1269` loại `0x67`): `u8 mở cửa sổ, u16 n`, n × trận `u64 mã, u64 mã người mời, str tên, u16 cấp, u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh, u16 số người xem, u8 không dùng kỹ năng, u8 xếp hạng, u8 bậc` (xếp hạng 1 và bậc 1–4 cho trận Đấu Trường xếp hạng, 0 0 cho khiêu chiến; từ giao thức 8). Trận xếp hạng luôn có trong danh sách |
 | 224 | WatchMatch | gửi người đang mở cửa sổ và còn ở Đấu Trường: `u8 loại`, 0 thêm hay đổi + một trận (trận mở, số người xem đổi), 1 bỏ + `u64 mã trận` (trận hết) |
 | 225 | WatchStart | bắt đầu xem: `u64 mã trận`, người mời rồi người được mời như hai người của Players, `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời (kiểu trận 9). Sau đó mọi gói trận của người mời; hết trận: BattleEnd 1 nếu người mời thắng, 0 nếu thua, 0 EXP, 0 Xu |
 | 230 | PlayerInfo | `u64 mã, u8 có`; 0: người đó không trong game, hết gói. 1: `str tên, u8 hệ, u16 cấp, 6 × u8 ngoại hình, u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của bản ghi người chơi trong Players (50), đồ đang mặc như Equipment, rồi `u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}` của món đang mặc có độ bền tối đa > 0, rồi `u8 n, n ×` bố cục GearBonus (152, nơi 0) của món đang mặc có dòng đúng hệ hay bộ cùng hệ, tính theo người được xem (cả hai từ giao thức 6) |
 | 231 | ChatBlocks | `u8 lệnh (dội lại), u8 kết quả (0 được), str lời (rỗng khi được), u16 n, n × {u64 mã, str tên}`: cả danh sách chặn sau lệnh, theo tên |
 | 232 | ReportResult | `u8 kết quả (0 được), str lời (rỗng khi được)` |
+| 240 | ArenaStatus | trạng thái Đấu Trường xếp hạng (như `s2c/1269 0x07` / `0x69`): `u8 trong hàng chờ, u32 giây đã chờ (0 khi không trong hàng; tự vào lại hàng thì từ 0; client cộng thêm giây tự đếm cho đồng hồ "Tìm đối thủ... m:ss"), u8 bậc (0 dưới cấp 30, 1–4), u32 điểm, u32 hạng (0 chưa có), u16 trận hôm nay, u16 trận cần cho thưởng ngày, u16 trận tuần, u16 trận cần để xếp hạng tuần, u64 giờ mở, u64 giờ đóng (phiên đang mở, hay phiên kế; 0 0 khi không có lịch), u8 đang mở`. Trả lời ArenaStatus (c2s 240); server còn tự gửi lúc báo danh, rời hàng, ghép được trận, hết trận, tự vào lại hàng, mở và đóng phiên |
+| 241 | ArenaMatchFound | ghép được trận xếp hạng (thẻ đối thủ), gửi ngay trước DuelStart: `u8 bậc`, đối thủ như một người của Players, `u32 điểm đối thủ, u32 điểm của mình` |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
@@ -512,7 +517,7 @@ Cũng như game, không có gói để client hỏi túi đồ hay nhiệm vụ:
 ### Server đóng kết nối khi
 
 - gói đầu không phải Hello, hoặc sai phiên bản;
-- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 230–232 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 230–232 khi chưa vào game;
+- gửi gói 5–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–241 khi chưa đăng nhập, hoặc gói 8–22, 40–42, 50, 60–61, 70, 80–99, 100, 110–115, 120–123, 130–131, 140–141, 150, 160–161, 170–173, 180–181, 200, 210, 220–224, 230–232, 240–241 khi chưa vào game;
 - độ dài N ngoài khoảng cho phép, opcode lạ, gói sai bố cục, kênh chat lạ;
 - 120 giây không nhận gói nào (client Unity gửi Ping mỗi 2 giây ngoài bản đồ, mỗi 30 giây trên bản đồ, như game gốc; tắt màn hình lâu hơn thì client tự nối lại khi mở lại);
 - sai mật khẩu 5 lần trong một kết nối;

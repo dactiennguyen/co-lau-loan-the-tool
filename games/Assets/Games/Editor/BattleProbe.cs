@@ -444,7 +444,7 @@ namespace Games.EditorTools
                 await Pumped(net, auth.Characters(reg.Session));
                 var c = new CharacterRecord
                 {
-                    name = "Thử " + label + p.User.Substring(2, 4).ToUpperInvariant(), serverId = "s1",
+                    name = "Thu" + label + p.User.Substring(2, 4).ToUpperInvariant(), serverId = "s1",
                     appearance = new Appearance { gender = 0, face = 1, hair = 1, skin = 1, hairTint = 1, element = 0 },
                 };
                 string err = await Pumped(net, auth.CreateCharacter(reg.Session, c));

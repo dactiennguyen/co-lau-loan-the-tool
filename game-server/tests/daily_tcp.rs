@@ -290,7 +290,7 @@ async fn daily_quests_at_the_village_elder() {
         today_memory,
         &DAY_MEMORY,
         "hang_ngay_01",
-        "Hằng Ngày Một",
+        "HangNgayMot",
     )
     .await;
 }
@@ -312,7 +312,7 @@ async fn daily_quests_are_saved_on_postgres() {
         today_pg,
         &DAY_PG,
         &format!("hn_{tag}"),
-        &format!("Ngày {tag}"),
+        &format!("Ngay{tag}"),
     )
     .await;
 }
@@ -351,7 +351,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
         ],
     }];
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "nhat_xu_01", "Nhặt Xu Một").await;
+    let (mut r, mut w) = new_player(addr, "nhat_xu_01", "NhatXuMot").await;
     let got = exchange(
         &mut r,
         &mut w,

@@ -136,10 +136,10 @@ async fn flow(
     exact: bool,
 ) {
     // B tạo trước A (mã nhỏ hơn) nhưng A đạt cấp trước: A phải đứng trên B.
-    let mut b = player(addr, &format!("xhb_{tag}"), &format!("Hạng B {tag}"), LOI).await;
-    let mut a = player(addr, &format!("xha_{tag}"), &format!("Hạng A {tag}"), HOA).await;
-    let c = player(addr, &format!("xhc_{tag}"), &format!("Hạng C {tag}"), HOA).await;
-    let mut d = player(addr, &format!("xhd_{tag}"), &format!("Hạng D {tag}"), THUY).await;
+    let mut b = player(addr, &format!("xhb_{tag}"), &format!("HangB{tag}"), LOI).await;
+    let mut a = player(addr, &format!("xha_{tag}"), &format!("HangA{tag}"), HOA).await;
+    let c = player(addr, &format!("xhc_{tag}"), &format!("HangC{tag}"), HOA).await;
+    let mut d = player(addr, &format!("xhd_{tag}"), &format!("HangD{tag}"), THUY).await;
     let s = store.as_ref();
     let [ib, ia, ic, id] = [
         id_of(s, &format!("xhb_{tag}")).await,
@@ -181,7 +181,7 @@ async fn flow(
     if exact {
         assert_eq!(ids(&top), [ic, ia, ib, id]);
         assert_eq!(top.mine.rank, 2);
-        assert_eq!(top.rows[0].name, format!("Hạng C {tag}"));
+        assert_eq!(top.rows[0].name, format!("HangC{tag}"));
     }
     assert_eq!(
         tab(&mut b, ranking::MASTERS).await.mine.rank,
@@ -235,8 +235,8 @@ async fn flow(
         assert!(e.rows.is_empty());
         assert_eq!(e.mine, Mine::default());
     }
-    // Tab không có: như game gốc.
-    let got = ask(&mut a, c2s::RANKING_TAB, &[7]).await;
+    // Tab không có: như game gốc (7–10 là tab Đấu Trường, `arena_ranked_tcp.rs`).
+    let got = ask(&mut a, c2s::RANKING_TAB, &[11]).await;
     assert_eq!(client::notice(find(&got, s2c::NOTICE)).unwrap(), BAD_TAB);
 
     // B lên cấp: vượt A, mốc mới.
@@ -265,8 +265,8 @@ async fn the_top_hundred_is_cached_but_my_rank_is_fresh() {
         s.with_ranking_ttl(Duration::from_millis(1500))
     })
     .await;
-    drop(new_player(addr, "bo_dem_a", "Đệm A").await);
-    let mut b = new_player(addr, "bo_dem_b", "Đệm B").await;
+    drop(new_player(addr, "bo_dem_a", "DemA1").await);
+    let mut b = new_player(addr, "bo_dem_b", "DemB1").await;
     let s = store.as_ref();
     let (ia, ib) = (id_of(s, "bo_dem_a").await, id_of(s, "bo_dem_b").await);
     level(s, ia, 5).await;
@@ -297,7 +297,7 @@ async fn ranking_works_in_battle_and_bad_layout_closes() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "xh_tran", "Xếp Hạng Trận").await;
+    let mut a = new_player(addr, "xh_tran", "XepHangTran").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(!all(&got, s2c::BATTLE_START).is_empty());
     let got = ask(&mut a, c2s::RANKING_OPEN, &[]).await;

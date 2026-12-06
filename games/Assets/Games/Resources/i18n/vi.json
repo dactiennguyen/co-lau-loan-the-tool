@@ -56,7 +56,7 @@
       "birth_date_empty": "Vui lòng chọn ngày sinh!",
       "birth_date_future": "Ngày sinh không được sau hôm nay!",
       "birth_date_invalid": "Ngày sinh không hợp lệ!",
-      "character_name_chars": "Tên nhân vật chỉ gồm chữ, số và dấu cách!",
+      "character_name_chars": "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!",
       "character_name_empty": "Chưa nhập tên nhân vật",
       "character_name_length": "Tên nhân vật từ {min} đến {max} ký tự!",
       "confirm_mismatch": "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
@@ -121,7 +121,44 @@
       "refresh": "Làm mới",
       "title": "Trận đang diễn ra"
     },
-    "refused":"{name} từ chối lời mời khiêu chiến của bạn!"
+    "ranked": {
+      "tab": {
+        "bracket": "Bậc {range}",
+        "bracket_rank": "Bậc {range}, hạng {rank}",
+        "bracket_unranked": "Bậc {range}, chưa xếp hạng",
+        "daily_hint": "{count} trận / ngày nhận thưởng",
+        "leave": "Rời hàng",
+        "loading_title": "Đấu Trường",
+        "next_session": "Phiên kế: {day}",
+        "no_schedule": "Chưa có lịch mở Đấu Trường",
+        "opens_at": "mở lúc {time}",
+        "points": "{points} điểm",
+        "searching": "Tìm đối thủ... {time}",
+        "signup": "Báo danh",
+        "time_left": "còn {time}",
+        "title_closed": "Đấu Trường đóng",
+        "title_closed_short": "Đã đóng",
+        "title_open": "Đấu Trường đang mở",
+        "title_open_short": "Đang mở",
+        "today": "hôm nay",
+        "today_label": "Hôm nay",
+        "tomorrow": "ngày mai",
+        "under_level": "Đạt cấp {level} để báo danh Đấu trường",
+        "week": "Tuần {week}/{need} trận",
+        "week_short": "Tuần {week}/{need}",
+        "weekday": {
+          "friday": "thứ Sáu",
+          "monday": "thứ Hai",
+          "saturday": "thứ Bảy",
+          "sunday": "Chủ nhật",
+          "thursday": "thứ Năm",
+          "tuesday": "thứ Ba",
+          "wednesday": "thứ Tư"
+        },
+        "weekday_date": "{weekday}, {date}"
+      }
+    },
+    "refused": "{name} từ chối lời mời khiêu chiến của bạn!"
   },
   "attribute": {
     "add": {
@@ -999,6 +1036,8 @@
       "hint_finding": "Đang tìm đường...",
       "hint_idle": "Ấn để tìm đường",
       "none": "Chưa có nhiệm vụ",
+      "tab_arena": "Đấu trường",
+      "tab_arena_short": "Đấu",
       "tab_main": "Chính",
       "tab_side": "Phụ"
     },

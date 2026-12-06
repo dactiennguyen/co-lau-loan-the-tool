@@ -665,6 +665,18 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 1e77604d4141d4ca9b70cbd6cde4baa6, type: 3}
   - key: unclassified/ld_list_empty
     sprite: {fileID: 21300000, guid: c5fc587450df84d0ead200df34add60e, type: 3}
+  - key: unclassified/ld_rank_1
+    sprite: {fileID: 21300000, guid: d217a5af8d2c6442391822be1cb307ad, type: 3}
+  - key: unclassified/ld_rank_2
+    sprite: {fileID: 21300000, guid: 495276e06c7464919ae796b038972497, type: 3}
+  - key: unclassified/ld_rank_3
+    sprite: {fileID: 21300000, guid: a806eec568edc42cdbdb8da6c49b4cb3, type: 3}
+  - key: unclassified/ld_rank_4
+    sprite: {fileID: 21300000, guid: dbd07f0bda29e425498bc8407f5807e7, type: 3}
+  - key: unclassified/ld_pip_on
+    sprite: {fileID: 21300000, guid: 1e7ae1254df814c079ccc559835ae13b, type: 3}
+  - key: unclassified/ld_pip_off
+    sprite: {fileID: 21300000, guid: 8ab0750dc846f4e9daf9d179aec82ab9, type: 3}
   - key: ui/popup_nub
     sprite: {fileID: 21300000, guid: d9a90bfe23f344594afba62340993d8c, type: 3}
   - key: ui/popup_item_pressed

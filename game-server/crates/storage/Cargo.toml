@@ -6,6 +6,10 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[features]
+# Chỗ thử lỗi database của `MemoryStore` (chỉ test của crate khác bật).
+fail-points = []
+
 [dependencies]
 game-core.workspace = true
 sqlx.workspace = true

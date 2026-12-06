@@ -442,7 +442,7 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
 #[tokio::test]
 async fn smith_shops_and_luong_exchange() {
-    smith_flow(Arc::new(MemoryStore::default()), "smith_01", "Pháp Sư Một").await;
+    smith_flow(Arc::new(MemoryStore::default()), "smith_01", "PhapSuMot").await;
 }
 
 #[tokio::test]
@@ -457,14 +457,14 @@ async fn smith_shops_and_luong_exchange_on_postgres() {
         .unwrap()
         .as_millis()
         % 100_000_000;
-    smith_flow(Arc::new(pg), &format!("sm_{tag}"), &format!("Phù {tag}")).await;
+    smith_flow(Arc::new(pg), &format!("sm_{tag}"), &format!("Phu{tag}")).await;
 }
 
 #[tokio::test]
 async fn a_bad_smith_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "smith_02", "Pháp Sư Hai").await;
+    let (mut r, mut w) = new_player(addr, "smith_02", "PhapSuHai").await;
     let f = call(&mut r, &mut w, c2s::SMITH_SPLIT, &[2, 0]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
@@ -477,7 +477,7 @@ async fn reelement_and_ring_merge() {
         s.with_layouts(Layouts::default()).with_seed(SEED)
     })
     .await;
-    let (mut r, mut w) = new_player(addr, "smith_03", "Pháp Sư Ba").await;
+    let (mut r, mut w) = new_player(addr, "smith_03", "PhapSuBa").await;
     let id = store.character("smith_03").await.unwrap().unwrap().id;
     store
         .update_player(
@@ -576,7 +576,7 @@ async fn spirit_open_wash_release() {
         s.with_layouts(Layouts::default()).with_seed(SEED)
     })
     .await;
-    let (mut r, mut w) = new_player(addr, "smith_04", "Pháp Sư Bốn").await;
+    let (mut r, mut w) = new_player(addr, "smith_04", "PhapSuBon").await;
     let id = store.character("smith_04").await.unwrap().unwrap().id;
     store
         .update_player(

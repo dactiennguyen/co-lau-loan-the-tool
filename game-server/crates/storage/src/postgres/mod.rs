@@ -7,6 +7,7 @@ mod activity;
 mod admin;
 mod alerts;
 mod announce;
+mod arena;
 mod config;
 mod friends;
 mod gift;

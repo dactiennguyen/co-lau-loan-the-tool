@@ -314,6 +314,7 @@ namespace Games
             Services.Welfare?.Reset();
             Services.MailMarket?.Reset();
             Services.Ranking?.Reset();
+            Services.ArenaRanked?.Reset();
             Services.Shop?.Reset();
             Services.Open?.Reset();
             Services.Friends?.Reset();

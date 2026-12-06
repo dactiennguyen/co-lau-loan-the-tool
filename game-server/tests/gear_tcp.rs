@@ -127,7 +127,7 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 #[tokio::test]
 async fn item_detail_shows_the_rolled_lines_and_the_plus() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    detail_flow(store, "gear_01", "Chỉ Số Một").await;
+    detail_flow(store, "gear_01", "ChiSoMot").await;
 }
 
 #[tokio::test]
@@ -142,14 +142,14 @@ async fn item_detail_on_postgres() {
         .unwrap()
         .as_millis()
         % 100_000_000;
-    detail_flow(Arc::new(pg), &format!("ge_{tag}"), &format!("Chỉ Số {tag}")).await;
+    detail_flow(Arc::new(pg), &format!("ge_{tag}"), &format!("ChiSo{tag}")).await;
 }
 
 #[tokio::test]
 async fn a_bad_item_detail_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "gear_02", "Chỉ Số Hai").await;
+    let (mut r, mut w) = new_player(addr, "gear_02", "ChiSoHai").await;
     let f = call(&mut r, &mut w, c2s::ITEM_DETAIL, &[2, 0]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }

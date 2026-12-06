@@ -9,6 +9,7 @@ use game_core::action::{CommonNotice, List, Name};
 use game_core::activity::{ActivityError, ActivityNotice};
 use game_core::admin::{AdminError, AdminText};
 use game_core::announce::AnnounceError;
+use game_core::arena::ranked::{RankedError, RankedNotice};
 use game_core::arena::{ArenaError, ArenaText};
 use game_core::auto::AutoError;
 use game_core::battle::{BattleError, BattleNotice};
@@ -94,6 +95,8 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuyenNgucNotice>(&mut v);
     each::<ArenaError>(&mut v);
     each::<ArenaText>(&mut v);
+    each::<RankedError>(&mut v);
+    each::<RankedNotice>(&mut v);
     each::<AutoError>(&mut v);
     each::<DailyError>(&mut v);
     each::<DailyNotice>(&mut v);
@@ -859,6 +862,48 @@ fn texts_unchanged() {
             }),
             "[Đấu trường] Thanh Long (Lv.35) đang thi đấu với Bạch Hổ (Lv.39)",
         ),
+        (
+            Box::new(RankedError::OpensAt {
+                time: s("20:00"),
+                date: s("05/12"),
+            }),
+            "Đấu trường mở lúc 20:00 ngày 05/12",
+        ),
+        (
+            Box::new(RankedNotice::PointsUnranked {
+                range: s("101-150"),
+                points: 1000,
+                today: 0,
+                daily: 3,
+                week: 0,
+                weekly: 15,
+            }),
+            "Bậc 101-150: 1000 điểm, chưa có hạng. Hôm nay 0/3 trận, tuần này 0 trận (cần 15 trận để xếp hạng).",
+        ),
+        (
+            Box::new(RankedNotice::Points {
+                range: s("101-150"),
+                points: 983,
+                rank: 16,
+                today: 6,
+                daily: 3,
+                week: 13,
+                weekly: 15,
+            }),
+            "Bậc 101-150: 983 điểm, hạng 16. Hôm nay 6/3 trận, tuần này 13 trận (cần 15 trận để xếp hạng).",
+        ),
+        (
+            Box::new(RankedNotice::MissedWarn {
+                missed: 2,
+                limit: 3,
+            }),
+            "Bạn đã bỏ lỡ 2 lượt, bỏ lỡ lượt thứ 3 sẽ bị xử thua",
+        ),
+        (
+            Box::new(RankedNotice::MailBody { matches: 3 }),
+            "Bạn đã hoàn thành 3 trận Đấu trường hôm nay",
+        ),
+        (Box::new(RankingLabel::Arena { min: 101 }), "Đấu 101+"),
         // auto
         (Box::new(AutoError::PickMobs), "Hãy chọn ít nhất một loại quái."),
         (
@@ -2147,7 +2192,7 @@ fn texts_unchanged_accounts() {
         (Box::new(C::NameLength), "Tên nhân vật từ 5 đến 15 ký tự!"),
         (
             Box::new(C::NameChars),
-            "Tên nhân vật chỉ gồm chữ, số và dấu cách!",
+            "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!",
         ),
         (
             Box::new(C::NotChosen {

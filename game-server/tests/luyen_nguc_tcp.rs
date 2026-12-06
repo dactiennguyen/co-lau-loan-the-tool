@@ -40,7 +40,7 @@ async fn edit(store: &Arc<dyn Store>, user: &str, f: impl FnOnce(&mut Player) + 
 async fn no_ring_no_battle_then_a_timed_battle_with_the_ring() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), floor_one(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "luyen_01", "Luyện Một").await;
+    let (mut r, mut w) = new_player(addr, "luyen_01", "LuyenMot").await;
 
     // Không nhẫn: chặn, không mở trận.
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(SPAWN)).await;

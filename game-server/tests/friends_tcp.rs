@@ -25,7 +25,7 @@ fn notice_of(got: &[game_protocol::Frame]) -> String {
 }
 
 async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
-    let (an, bn) = (format!("Bạn A {tag}"), format!("Bạn B {tag}"));
+    let (an, bn) = (format!("BanA{tag}"), format!("BanB{tag}"));
     let mut a = new_player(addr, &format!("ban_a_{tag}"), &an).await;
     let mut b = new_player(addr, &format!("ban_b_{tag}"), &bn).await;
     let ia = store
@@ -151,7 +151,7 @@ async fn friend_packets_work_in_battle_and_need_the_game() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "ban_tran", "Bạn Trận").await;
+    let mut a = new_player(addr, "ban_tran", "BanTran").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(!all(&got, s2c::BATTLE_START).is_empty());
     let got = ask(&mut a, c2s::FRIEND_LIST, &[]).await;

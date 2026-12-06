@@ -128,7 +128,7 @@ fn bag_item(slot: u8, item_id: u32, qty: u16, locked: bool) -> BagItem {
 async fn action_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, admin) = start_both(store.clone(), &format!("actlog_{tag}")).await;
     let user = format!("al{tag}");
-    let name = format!("Đập {tag}");
+    let name = format!("Dap{tag}");
     let (mut r, mut w) = new_player(game, &user, &name).await;
     let id = store.character(&user).await.unwrap().unwrap().id;
     store

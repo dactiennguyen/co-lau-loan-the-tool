@@ -7,8 +7,9 @@ use std::path::PathBuf;
 
 use super::arena::client as arena_client;
 use super::arena::{
-    invited_body, refused_body, start_body as duel_start_body, watch_list_body, watch_remove_body,
-    watch_start_body, watch_upsert_body, MatchRow,
+    invited_body, match_found_body, refused_body, start_body as duel_start_body,
+    status_body as arena_status_body, watch_list_body, watch_remove_body, watch_start_body,
+    watch_upsert_body, MatchRow,
 };
 use super::auth::client as auth;
 use super::auth::{auth_body, options_body, pong_body, reason_body, welcome_body};
@@ -52,7 +53,9 @@ use super::quests::{
     notice_body, npc_say_body, quest_done_body, quest_goals_body, quest_maps_body, quests_body,
 };
 use super::ranking::client as ranking_client;
-use super::ranking::{list_body as ranking_list_body, tabs_body as ranking_tabs_body};
+use super::ranking::{
+    arena_tabs_body, list_body as ranking_list_body, tabs_body as ranking_tabs_body,
+};
 use super::smith::client as smith_client;
 use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
@@ -810,7 +813,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "WatchList",
             s2c::WATCH_LIST,
-            watch_list_body(true, &[match_sample(), MatchRow { id: 8, viewers: 0, no_skills: false, ..match_sample() }]),
+            watch_list_body(true, &[match_sample(), MatchRow { id: 8, viewers: 0, no_skills: false, ranked: true, bracket: 3, ..match_sample() }]),
         ),
         ("s2c", "WatchMatch", s2c::WATCH_MATCH, watch_upsert_body(&match_sample())),
         ("s2c", "WatchMatchRemove", s2c::WATCH_MATCH, watch_remove_body(7)),
@@ -819,6 +822,57 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "WatchStart",
             s2c::WATCH_START,
             watch_start_body(7, &other_battle, &other, true, 75, 12, &duel_sample(), 30),
+        ),
+        ("c2s", "ArenaStatus", c2s::ARENA_STATUS, Vec::new()),
+        ("c2s", "ArenaLeaveQueue", c2s::ARENA_LEAVE_QUEUE, Vec::new()),
+        ("c2s", "ArenaSignup", c2s::ARENA_SIGNUP, Vec::new()),
+        (
+            "s2c",
+            "ArenaStatus",
+            s2c::ARENA_STATUS,
+            arena_status_body(&game_core::arena::ranked::Status {
+                in_queue: true,
+                queued_secs: 14,
+                bracket: Some(game_core::arena::ranked::Bracket::From101),
+                points: 995,
+                rank: 12,
+                today: 1,
+                daily: 3,
+                week: 8,
+                weekly: 15,
+                open: 1_796_475_600_000,
+                close: 1_796_478_300_000,
+                open_now: true,
+            }),
+        ),
+        (
+            "s2c",
+            "ArenaStatus(closed)",
+            s2c::ARENA_STATUS,
+            arena_status_body(&game_core::arena::ranked::Status {
+                daily: 3,
+                weekly: 15,
+                open: 1_796_648_400_000,
+                close: 1_796_651_100_000,
+                ..Default::default()
+            }),
+        ),
+        (
+            "s2c",
+            "ArenaMatchFound",
+            s2c::ARENA_MATCH_FOUND,
+            match_found_body(3, &other, 1274, 995),
+        ),
+        (
+            "s2c",
+            "WatchMatch(ranked)",
+            s2c::WATCH_MATCH,
+            watch_upsert_body(&MatchRow {
+                ranked: true,
+                bracket: 4,
+                no_skills: false,
+                ..match_sample()
+            }),
         ),
         ("c2s", "FriendList", c2s::FRIEND_LIST, Vec::new()),
         (
@@ -1054,6 +1108,32 @@ fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::RANKING_LIST,
             ranking_list_body(game_core::ranking::PLUS, &[], &Mine::default()),
         ),
+        (
+            "c2s",
+            "RankingTab(arena)",
+            c2s::RANKING_TAB,
+            ranking_client::ranking_tab(9),
+        ),
+        (
+            "s2c",
+            "RankingTabs(arena)",
+            s2c::RANKING_TABS,
+            arena_tabs_body(),
+        ),
+        (
+            "s2c",
+            "RankingList(arena)",
+            s2c::RANKING_LIST,
+            ranking_list_body(
+                9,
+                &rows,
+                &Mine {
+                    rank: 15,
+                    value: 983,
+                    at: 1_795_440_790_000,
+                },
+            ),
+        ),
     ]
 }
 
@@ -1280,6 +1360,8 @@ fn match_sample() -> MatchRow {
         secs: 75,
         viewers: 3,
         no_skills: true,
+        ranked: false,
+        bracket: 0,
     }
 }
 

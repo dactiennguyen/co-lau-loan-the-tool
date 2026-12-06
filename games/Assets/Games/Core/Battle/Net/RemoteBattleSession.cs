@@ -50,6 +50,10 @@ namespace Games.Core.Battle.Net
         BattleStartInfo? _offer, _info0;
         /// <summary>Trận khiêu chiến đang mời hay đang đánh (DuelStart); null với trận quái, NPC.</summary>
         DuelStartInfo? _duel;
+        /// <summary><see cref="_duel"/> là trận xếp hạng (xét một lần lúc DuelStart tới, trước khi ai lấy ArenaMatchFound).</summary>
+        bool _duelRanked;
+        /// <summary>Trận xếp hạng tới lúc chưa rảnh (Leaving, Challenging): nhận ở <see cref="Tick"/> đầu tiên khi về Idle.</summary>
+        DuelStartInfo? _heldRanked;
         /// <summary>Trận đang xem (WatchStart, game-server/docs/rules/arena.md#xem-trận); null khi mình đánh.</summary>
         WatchStartInfo? _watch;
         CharacterInfo? _before;
@@ -96,10 +100,46 @@ namespace Games.Core.Battle.Net
         public event Action? TurnLost;
 
         public bool InBattle => _state == Phase.Fighting || _state == Phase.Challenging;
+
+        /// <summary>
+        /// DuelStart này là trận xếp hạng: hỏi đúng một lần lúc DuelStart tới, và câu hỏi lấy luôn ArenaMatchFound (<see cref="UseArena"/>:
+        /// <see cref="IArenaRanked.TakeMatch"/>), nên không còn gói nào để lấy sau, không phụ thuộc màn nào gắn trước.
+        /// Trận xếp hạng không bao giờ tự bỏ chạy: đang đánh trận khác thì bỏ qua gói (server huỷ trận vì người này đang bận); đang
+        /// chờ BattleEnd của trận vừa bỏ hay chờ trả lời thách đấu thì giữ, về rảnh thì nhận (BattleStart tới trước: server đã huỷ, bỏ);
+        /// chưa có màn nhận thì giữ chờ (<see cref="PendingDuel"/>) [Suy luận].
+        /// </summary>
+        public Func<DuelStartInfo, bool>? IsRanked;
+
+        /// <summary>
+        /// Trận xếp hạng đã ghép không còn mở được ở client: DuelStart xếp hạng bị bỏ qua vì đang đánh, hay một trận quái mở (server đã
+        /// huỷ trận xếp hạng). Services gắn <see cref="RemoteArenaRanked.ForgetMatch"/> để ArenaMatchFound cũ không làm một khiêu
+        /// chiến tự do sau đó với cùng đối thủ trông như xếp hạng [Suy luận].
+        /// </summary>
+        public Action? RankedDropped;
+
+        /// <summary>
+        /// Nối với Đấu Trường xếp hạng (Services; test dùng cùng cách nối): DuelStart lấy ArenaMatchFound của đúng đối thủ ngay lúc
+        /// quyết định xếp hạng hay không (mọi DuelStart đều lấy, gói cũ của đối thủ khác bị quên), trận xếp hạng bị bỏ thì quên gói.
+        /// </summary>
+        public void UseArena(IArenaRanked arena)
+        {
+            IsRanked = d => arena.TakeMatch(d.Foe.Id) != null;
+            RankedDropped = arena.ForgetMatch;
+        }
+
+        /// <summary>Trận xếp hạng server đã mở, chưa nhận (màn thế giới đang ẩn lúc DuelStart tới); mở bằng <see cref="Challenge"/>
+        /// spawn 0.</summary>
+        public DuelStartInfo? PendingDuel => _state == Phase.Idle && _offer != null ? _duel : null;
         public BattleStartInfo? Current => _info0;
 
         /// <summary>Trận đang đánh (hay đang mời) là khiêu chiến: đối thủ và hai ô của lời mời; null với trận quái, NPC.</summary>
         public DuelStartInfo? Duel => _duel;
+
+        /// <summary>
+        /// <paramref name="d"/> là trận xếp hạng đang mời (hay đang đánh) của phiên này. Xét một lần lúc DuelStart tới nên vẫn đúng khi màn
+        /// thế giới mời lại trận đang giữ (ArenaMatchFound đã bị lấy ở lần mời trước) [Suy luận].
+        /// </summary>
+        public bool IsRankedDuel(DuelStartInfo? d) => d != null && ReferenceEquals(d, _duel) && _duelRanked;
 
         /// <summary>Trận đang xem (hay server vừa cho xem); null khi mình đánh hay không có trận.</summary>
         public WatchStartInfo? Watching => _watch;
@@ -190,6 +230,7 @@ namespace Games.Core.Battle.Net
         /// </summary>
         public void Clear()
         {
+            _heldRanked = null;
             Reset();
             _offer = null;
             _duel = null;
@@ -214,6 +255,12 @@ namespace Games.Core.Battle.Net
         public void Tick()
         {
             _now++;
+            if (_heldRanked != null && _state == Phase.Idle)
+            {
+                DuelStartInfo held = _heldRanked;
+                _heldRanked = null;
+                OnDuelStart(held, true);
+            }
             if (_rejectAt >= 0 && _now >= _rejectAt)
             {
                 string? text = _rejectText;
@@ -282,6 +329,9 @@ namespace Games.Core.Battle.Net
 
         void OnStart(BattleStartInfo s)
         {
+            // Trận quái mở sau trận xếp hạng đang giữ: server đã huỷ trận xếp hạng (không ai ở hai trận một lúc).
+            _heldRanked = null;
+            RankedDropped?.Invoke();
             if (_state != Phase.Leaving)
             {
                 _duel = null;
@@ -307,19 +357,26 @@ namespace Games.Core.Battle.Net
 
         // Server chỉ mở khiêu chiến cho người không ở trong trận; lúc đang chờ thách đấu quái thì trận quái mở sau sẽ bị từ chối, nên
         // khiêu chiến cũng chỉ nhận ở Idle (còn lại thì bỏ chạy như trận mở muộn).
-        void OnDuelStart(DuelStartInfo d)
+        void OnDuelStart(DuelStartInfo d, bool? knownRanked = null)
         {
+            // Trận đang giữ (_heldRanked) đã là xếp hạng: không hỏi lại (ArenaMatchFound có thể đã bị quên lúc đó).
+            bool ranked = knownRanked ?? (IsRanked != null && IsRanked(d));
             if (_state != Phase.Idle)
             {
-                _send(Opcodes.C2S.Flee, BattleMessages.Flee());
+                // Trận xếp hạng tới giữa trận khác: không Flee (Flee lúc đó là bỏ trận quái đang đánh); đang đánh thì server tự huỷ
+                // trận xếp hạng, chưa đánh (vừa bỏ trận trước, đang chờ trả lời thách đấu) thì giữ tới khi rảnh.
+                if (!ranked) _send(Opcodes.C2S.Flee, BattleMessages.Flee());
+                else if (_state != Phase.Fighting) _heldRanked = d;
+                else RankedDropped?.Invoke();
                 return;
             }
             _duel = d;
+            _duelRanked = ranked;
             _watch = null;
             _offer = d.Battle;
             _held.Clear();
             if (DuelOffered != null) DuelOffered(d);
-            else Surrender();
+            else if (!ranked) Surrender();
         }
 
         // Server chỉ cho xem khi mình không đánh, không xem trận khác. Đang có trận (chưa kịp về Idle) thì thôi xem luôn.

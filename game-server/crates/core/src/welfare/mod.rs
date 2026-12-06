@@ -38,17 +38,17 @@ pub const DOT_LEVEL: u8 = 1 << 1;
 pub const DOT_MONTH: u8 = 1 << 2;
 pub const DOT_CHECK_IN: u8 = 1 << 3;
 
-pub const DAY_MS: u64 = 86_400_000;
-const VN_MS: u64 = 7 * 3_600_000;
+pub use crate::common::time::DAY_MS;
+use crate::common::time::{vn_day, vn_day_start};
 
 /// Ngày theo giờ Việt Nam, như `Date::today_vn` của nhiệm vụ hằng ngày.
 pub fn day_of(now: u64) -> Date {
-    Date::from_days(((now + VN_MS) / DAY_MS) as i64)
+    Date::from_days(vn_day(now))
 }
 
 /// 00:00 giờ Việt Nam của ngày chứa `now`.
 pub fn day_start(now: u64) -> u64 {
-    ((now + VN_MS) / DAY_MS * DAY_MS).saturating_sub(VN_MS)
+    vn_day_start(now)
 }
 
 /// 00:00 hôm sau: điểm danh lại được, phút online về 0.

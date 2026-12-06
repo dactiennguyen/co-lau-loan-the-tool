@@ -146,7 +146,8 @@ namespace Games.UI.Screens
             Image card = Card(_content, "Match " + m.Id, HudCommonSpec.RowCard, x, y, Spec.RowW, Spec.RowH);
             Transform row = card.transform;
             float mid = (Spec.RowH - Spec.Row.KindSize) / 2;
-            UiKit.Img(row, "Kind", Spec.Row.Kind, Spec.Row.KindX, mid, Spec.Row.KindSize, Spec.Row.KindSize);
+            string kind = Spec.Row.KindOf(m.Ranked, m.Bracket);
+            if (kind != null) UiKit.Img(row, "Kind", kind, Spec.Row.KindX, mid, Spec.Row.KindSize, Spec.Row.KindSize);
             if (m.NoSkills) UiKit.Img(row, "No Skills", Spec.Row.NoSkills, Spec.Row.NoSkillsX, Spec.Row.NoSkillsY, Spec.Row.NoSkillsSize, Spec.Row.NoSkillsSize);
             Side(row, "A", m.AName, m.ALevel, Spec.Row.AX);
             float vs = (Spec.RowH - Spec.Row.VersusSize) / 2;

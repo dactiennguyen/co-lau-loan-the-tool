@@ -117,7 +117,7 @@ async fn record(seed: u64, limit: usize) -> (String, Seen) {
         move |s| s.with_seed(seed),
     )
     .await;
-    let (mut r, mut w) = new_player(addr, "xep_lai_01", "Xếp Lại").await;
+    let (mut r, mut w) = new_player(addr, "xep_lai_01", "XepLai").await;
     let mut cap = Capture { lines: Vec::new() };
     let got = cap
         .send(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1))
@@ -235,7 +235,7 @@ async fn a_move_sent_before_the_timeout_reached_the_client_is_dropped() {
         s.with_seed(SEED)
     })
     .await;
-    let (mut r, mut w) = new_player(addr, "dua_gio_01", "Đua Giờ").await;
+    let (mut r, mut w) = new_player(addr, "dua_gio_01", "DuaGio").await;
     let got = exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let old = client::battle_start(find(&got, s2c::BATTLE_START))
         .unwrap()

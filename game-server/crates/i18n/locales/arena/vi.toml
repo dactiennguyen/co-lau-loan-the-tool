@@ -29,3 +29,29 @@ watch_not_here = "Chỉ xem trận được trong Đấu Trường"
 match_gone = "Trận đấu đã kết thúc"
 # [Đo DT1, dòng chữ chạy; client gốc ghép "[Đấu trường] " + tên + " (Lv." + cấp + ") đang thi đấu với " …]
 watch = "[Đấu trường] %{a} (Lv.%{a_level}) đang thi đấu với %{b} (Lv.%{b_level})"
+
+# Đấu Trường xếp hạng: core::arena::ranked::RankedNotice (docs/rules/arena.md#đấu-trường-xếp-hạng).
+# [Đo DT5, `s2c/1256`] Báo danh ngoài phiên.
+ranked_opens_at = "Đấu trường mở lúc %{time} ngày %{date}"
+# [Đo DT5, `s2c/1256`]
+ranked_signed_up = "Đã báo danh, đang tìm đối thủ"
+# [Đo DT5, `s2c/1256`]
+ranked_left_queue = "Đã rời hàng chờ Đấu trường"
+# [Suy luận] ArenaSignup ngoài Đấu Trường (dòng Báo danh chỉ có ở Lôi Đài Quan trong M29).
+ranked_not_here = "Chỉ báo danh được trong Đấu Trường"
+# [project] Luật: "Từ cấp 30, gặp Lôi Đài Quan để báo danh".
+ranked_too_low = "Cần đạt cấp %{level} để báo danh Đấu trường"
+# [Đo DT5, `s2c/0` của dòng Điểm của tôi]
+ranked_points = "Bậc %{range}: %{points} điểm, hạng %{rank}. Hôm nay %{today}/%{daily} trận, tuần này %{week} trận (cần %{weekly} trận để xếp hạng)."
+# [Đo DT1, DT5, `s2c/0` của dòng Điểm của tôi]
+ranked_points_unranked = "Bậc %{range}: %{points} điểm, chưa có hạng. Hôm nay %{today}/%{daily} trận, tuần này %{week} trận (cần %{weekly} trận để xếp hạng)."
+# [Đo DT5, `s2c/1256`]
+ranked_missed_warn = "Bạn đã bỏ lỡ %{missed} lượt, bỏ lỡ lượt thứ %{limit} sẽ bị xử thua"
+# [Đo DT5, `s2c/45` lúc đóng phiên]
+ranked_closed = "Đấu trường đã đóng, hẹn gặp lại ở phiên sau"
+# [Suy luận, project đặt] đối thủ đang đánh quái lúc nhận trận: trận huỷ, không tính điểm
+ranked_cancelled = "Đối thủ không vào trận, trận không tính điểm"
+# [Đo DT5, thư của Hệ Thống]
+ranked_mail_title = "Quà Đấu trường"
+# [Đo DT5, thư của Hệ Thống]
+ranked_mail_body = "Bạn đã hoàn thành %{matches} trận Đấu trường hôm nay"

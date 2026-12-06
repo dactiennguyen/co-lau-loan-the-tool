@@ -280,9 +280,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   thì không. `sqee` có `ClickListener` riêng `sqef` (0x384da44) chỉ cho ô biểu tượng nhỏ gần (200, 6…34) y lên trong thân (`sqee.a3`
   0x384f50c), gọi `com.mh.t.sqb.d` rồi `com.g.m.sqe.c()/d()`. Đó là nút của tab thứ ba "Đấu" (Đấu Trường, REA 03/12 nhóm ui-a): `sqee.draw`
   0x3850a2c vẽ "Đang tải...", "Đạt cấp 30 để báo danh Đấu trường", "Hôm nay" N/3 và nút cao 22 trên `quest-tab-active`/`quest-tab-inactive`;
-  `sqef.clicked` gửi Báo danh (`sqe.c()` → `com.mh.t.sqi.a()`) hay Rời hàng (`sqe.d()` → `sqi.b()`). Tab "Đấu" chỉ có khi `sqeb.y`
+  `sqef.clicked` gửi Báo danh (`sqe.c()` → `com.mh.t.sqi.a()`) hay Rời hàng (`sqe.d()` → `sqi.b()`). Bản 1.2.0 (vị trí, phông, màu, trạng thái, đồng hồ): [Tab "Đấu"](#tab-đấu). Tab "Đấu" chỉ có khi `sqeb.y`
   (`sqeg.a()` trả 3 tab, không thì 2): `sqeb.h()` 0x38708a8 đặt `y = (squd.d == 28)` rồi `com.g.m.sqe.b()` xin thông tin Đấu Trường
-  (`sqi.c()`). Map 28 là M29 Đấu Trường ([20-dau-truong](events/20-dau-truong.md), DT1 04/12). Không phải phần chỉ ở client: cần map 28 và server Đấu Trường, remake chưa có nên chưa dựng. Remake:
+  (`sqi.c()`). Map 28 là M29 Đấu Trường ([20-dau-truong](events/20-dau-truong.md), DT1 04/12). Remake (05/12): đã dựng theo bản 1.2.0, xem [Tab "Đấu"](#tab-đấu). Remake:
   `HudQuestSpec.Tap` = (0, 29, 260, 106) trong thân (trước 03/12: (26, 29, 234, 77)), `HudQuest` chỉ phát `PathFind` ở tab Chính.
   **Mũi tên và dải dưới nó** (`sqeb.e` 0x38657c0, `sqeb.f` 0x38688e4, `sqed.touchDown` 0x384b244; giả lập
   `captures/evidence-static-rea/sr-hud/s/ed_td.py`): `sqec` gắn vào nhóm `k` (`addListener` 0x3868108), `k.setSize(sqeb.getWidth(),
@@ -321,6 +321,233 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   1400 × 700 → 1000 × 500, **1920 × 1080 → 960 × 540**. Remake `StageSize.Of` / `Bu.StageSize` (`HudStageSpec.MinWidth/MinHeight`);
   `StageCanvas` đặt chiều cao tham chiếu của canvas = H × 1,2 nên một đơn vị stage vẫn là 1,2 đơn vị canvas; `SafeInset`, lề trái bảng
   nhiệm vụ đổi px ra đơn vị stage theo H. Phần lẻ mà ExtendViewport thêm vào bề rộng (2340 × 1080 → 1083,46) không làm.
+
+<a id="tab-đấu"></a>
+
+### Tab "Đấu" của bảng nhiệm vụ (Đấu Trường, game 1.2.0)
+
+REA tĩnh ngày 05/12 trên `libgdx-flashds.so` của 1.2.0 (`captures/apk-1.2.0-vc10`). Cách làm theo [REA](../../.claude/skills/mock-ui/REA.md): giả lập JNI bằng unicorn, bảng tên ảnh `sqh` chạy từ clinit, số đo phông lấy từ `assets/msdf/*.fnt`. Đoạn `sqee.draw` 0x3850a2c ở trên là bản 1.1.2. Bản 1.2.0 đổi tên lớp, và dòng "Hôm nay" N/3 thành 3 chấm. Gói và luật xem ở [20-dau-truong](events/20-dau-truong.md#giao-diện-rea).
+
+**Lớp (1.2.0)**
+
+| Vai trò | Lớp / hàm | Địa chỉ | Nguồn |
+|---|---|---|---|
+| Khung bảng nhiệm vụ | `com.g.v.sqef`: rộng 260, màn dọc (`sqo.g`) 240; đặt ở (0, `sqfs.f` − 285) y lên | — | Java |
+| Thân tab Đấu | `com.g.v.sqei.draw` (`draw5`) | 0x3a91a6c | giả lập |
+| Bounds thân | `setBounds(rộng mũi tên, 0, sqef.g − rộng mũi tên, 106)`: ngang (26, 0, 234, 106), dọc 214 rộng | — | Java |
+| Dữ liệu tab | `com.mh.u.sqa`, giữ trong static `com.g.m.sqe.b` (null thì đang tải) | — | Java + giả lập |
+| Đọc gói | `com.mh.u.sqa.a(sqn, long)` | 0x1f9788c | giả lập |
+| Chữ và luật | `com.mh.u.sqb` (hằng: map 28, 3 trận/ngày, 15 trận/tuần) | bảng dưới | giả lập |
+| Toạ độ chữ | `com.mh.p.sqv.b(font, y)` (`b5`) / `a(font)` (`a6`) | 0x1d83504 / 0x1d838f8 | giả lập |
+
+Dữ liệu `sqa` (thứ tự đọc B, I, B, I, I, S, S, J, J): `a` trong hàng chờ, `b` số giây đã chờ (i32), `c` bậc (u8, 1–4; 0 = dưới cấp), `d` điểm, `e` hạng, `f` trận hôm nay (i16), `g` trận tuần (i16), `h` giờ mở, `i` giờ đóng (ms), `j` giờ máy nhận gói (`System.currentTimeMillis` lúc đọc).
+
+**Hàm chữ `com.mh.u.sqb`** (đối chiếu từng hàm native với khai báo Java, giả lập từng hàm):
+
+| Hàm | Địa chỉ | Kết quả |
+|---|---|---|
+| `a(sqa)` | 0x1f98ee4 | true khi `c` == 0 (dưới cấp) |
+| `a(sqa, now)` | 0x1f99214 | đang mở khi `h` ≤ now < `i` |
+| `a(sqa, J, Z)` | `a4` | tiêu đề dài/ngắn: mở "Đấu Trường đang mở" / "Đang mở"; đóng "Đấu Trường đóng" / "Đã đóng" |
+| `c(sqa, J)` | 0x1f99fd4 | chữ phải: đóng "mở lúc HH:MM" (giờ `h`, định dạng `com.mh.sqtx`); mở "còn mm:ss" = `i` − now |
+| `a(sqa, Z)` | 0x1f9be08 | "Bậc 30-50" / "51-100" / "101-150" / "151+" + ", hạng N"; `e` ≤ 0 thì ", chưa xếp hạng" (dài) hoặc bỏ (ngắn); `c` ngoài 1..4 thì "Bậc ?" |
+| `c(sqa)` | `c8` | ô ảnh bậc `c` − 1, ngoài 1..4 thì −1 |
+| `a(int)` / `b(int)` | `a9` / `b19` | "1.000 điểm", nhóm nghìn bằng "." |
+| `d(sqa)` | `d10` | số chấm sáng = clamp(`f`, 0, 3) |
+| `b(sqa, Z)` | `b12` | "Tuần N/15 trận" (dài) / "Tuần N/15" (ngắn) |
+| `f(sqa)` | `f13` | đủ tuần khi `g` ≥ 15 |
+| `e(sqa, J)` | 0x1fa1598 | dòng dưới (bảng trạng thái) |
+| `a(J, J)` | `a16` | ngày: "hôm nay", "ngày mai", "thứ Hai" … "Chủ nhật", + ", dd/MM" |
+
+**Bố cục** (thân ở gx = 26, rộng w = 234, y lên trong thân 0–106). Đổi ra y xuống trên màn ngang: y↓ = 285 − y (nền bảng ở y↓ 179). Tâm dòng = 106 − `e[i]`, `e` = {14, 37, 59, 86}: 92, 69, 47, 20. Lề trái gx + 6 = 32, mép phải gx + w − 6 = 254. y của chữ = `sqv.b(font, tâm dòng)`: `chelthm16` cộng 10, `chelthm14` làm tròn tâm + 9,25. `sqv.a` lấy glyph '0' (yoffset, height × scaleY), không có thì capHeight. Phông: `sqez.r` = chelthm16, `sqez.q` = chelthm14, `sqez.t` = chelthmbd14 (viền đen 0,1). Ảnh vẽ bằng `sqj.a(batch, sqc, x, y, 0)` (góc dưới trái, y lên).
+
+| Dòng | Phần | Ảnh / phông | Màu | Vẽ ở (x, y lên, căn) | Cỡ |
+|---|---|---|---|---|---|
+| 0 (tâm 92) | Tiêu đề | `sqez.r` | GOLD | (32, 102, trái) | — |
+| 0 | Chữ phải "mở lúc" / "còn" | `sqez.q` | đóng: xám Color(0.82, 0.82, 0.82, 1) (`sqef.v`); mở: xanh Color(0.45, 0.95, 0.35) (`sqei.h`) | (254, 101, phải) | — |
+| 1 (tâm 69) | Khiên bậc | `ld_rank_{c}` (`sqh.ce[c−1]`) | — | (32, 57) = tâm − 12 | 24 × 24 |
+| 1 | "Bậc …, hạng N" | `sqez.q` | WHITE | (60, 78, trái) | — |
+| 1 | Điểm | `sqez.q` | GOLD | (254, 78, phải) | — |
+| 2 (tâm 47) | "Hôm nay" | `sqez.q` | WHITE | (32, 56, trái) | — |
+| 2 | 3 chấm | `ld_pip_on` (`sqh.cf`) cho `f` chấm đầu, còn lại `ld_pip_off` (`sqh.cg`) | — | x = 32 + W("Hôm nay") + 6 + 18k, y = 41 (tâm − 6). Giả lập: 94, 112, 130 | 12 × 12 |
+| 2 | "Tuần N/15[ trận]" | `sqez.q` | WHITE; xanh (0.45, 0.95, 0.35) khi `g` ≥ 15 | (254, 56, phải) | — |
+| 3 (tâm 20) | Dòng dưới | `sqez.q` | theo trạng thái (bảng dưới) | (32, 29, trái) | — |
+| 3 | Nút | NinePatch `sql(sqh.bn = quest-tab-active 104 × 22, 20, 20, 9, 0)` cho Báo danh, `sqh.bo = quest-tab-inactive` cho Rời hàng | — | (179, 9, 75, 22): mép phải 254, y = tâm − 11 | 75 × 22 |
+| 3 | Chữ nút | `sqez.t` | WHITE | (217, 29, giữa) | — |
+
+Cuối hàm: `setColor(WHITE)` cho `sqez.q`, `sqez.r`, rồi `batch.setPackedColor` trả màu cũ.
+
+**Trạng thái** (giả lập từng cảnh, `now` và gói lấy theo ảnh `p22`/`p76` của DT5):
+
+| Trạng thái | Điều kiện | Dòng 0 | Dòng 1–2 | Dòng 3 |
+|---|---|---|---|---|
+| Đang tải | `com.g.m.sqe.b` null | "Đấu Trường" GOLD `chelthm16` | dòng 1: "Đang tải..." xám (32, 78) | — |
+| Dưới cấp | `c` == 0 | tiêu đề + chữ phải như thường | dòng 1: "Đạt cấp 30 để báo danh Đấu trường" WHITE ở (32, 78); không khiên, không chấm, không tuần | đóng: "Phiên kế: …" xám; mở: trống; không nút |
+| Đóng | ngoài [`h`, `i`) | "Đấu Trường đóng"/"Đã đóng" + "mở lúc 20:00" xám | đủ | "Phiên kế: thứ Hai, 07/12" xám (0.82); **không nút** |
+| Mở, chưa vào hàng | trong [`h`, `i`), `a` = 0 | "Đấu Trường đang mở"/"Đang mở" + "còn 35:46" xanh | đủ | "3 trận / ngày nhận thưởng" xám (0.82); nút "Báo danh" trên `quest-tab-active` |
+| Trong hàng chờ | mở, `a` = 1 | như trên | đủ | "Tìm đối thủ... m:ss" xanh (0.45, 0.95, 0.35); nút "Rời hàng" trên `quest-tab-inactive` |
+
+Nút chỉ có khi đang mở và bậc hợp lệ. Có một nhánh chưa đi tới vẽ NinePatch `com.d.sqk.aA` cao 22, lệch −11 (xem Còn mở; remake không vẽ, [Suy luận](#suy-luận-tab-đấu)).
+
+**Đồng hồ**: "Tìm đối thủ... m:ss" = `b` + (now − `j`)/1000 giây, vẽ lại mỗi khung (draw đọc `System.currentTimeMillis`). Giả lập: `b` = 0 nhận cách 5 s → 0:05; `b` = 12 → 0:17. "còn mm:ss" = (`i` − now) đếm lùi; "mở lúc HH:MM" là giờ `h`. Vậy server chỉ cần gửi lại `0x69` khi đổi trạng thái, không phải mỗi giây.
+
+**Chọn dài/ngắn** (giả lập đổi bề rộng):
+
+- Tiêu đề: dùng bản dài nếu W(dài) + 8 + W(chữ phải) ≤ w − 12, không thì bản ngắn. Thử ở w = 234 (ngưỡng 214) và w = 200.
+- Dòng bậc: bản dài nếu W(dài) + 6 + W(điểm) ≤ w − 40 (188 ở w = 234). Thử với điểm rộng 40, 60, 90 (bản dài dài nhất 148, 128, 98). Khi đã có hạng, bản ngắn giống bản dài, nên hai chữ có thể đè nhau (thấy ở `p22`, `p76`).
+- Dòng tuần (giải 05/12, `arena/st6.py`: thay hàm đo chữ cho "Hôm nay" và "Tuần N/15 trận"): bản dài nếu W("Hôm nay") + 6 + 18 · 2 + 12 + 14 + W(dài) ≤ w − 12, tức cuối chấm thứ ba + 14 + W(dài) ≤ mép phải. Ở w = 234: W("Hôm nay") = 56 thì dài tới W = 98, ngắn từ 99; W("Hôm nay") = 40 thì dài tới 114, ngắn từ 115. Khớp `p20`/`p22` ("Tuần 7/15 trận") và `p76`, `auto/202752.jpg` ("Tuần 13/15", "Tuần 12/15"). Chỉ thử ở w = 234.
+
+**Đồng hồ, ngày** (giả lập 05/12, `arena/st1.py`–`st5.py`):
+
+- "còn" = ⌈(`i` − now) / 1000⌉ giây: 1 500 ms → "0:02", 999 và 600 ms → "0:01"; hết giờ (now ≥ `i`) là trạng thái đóng. Phút không đệm số 0 ("5:03", "0:59", "35:47"); từ một giờ là h:mm:ss ("2:30:30").
+- "Tìm đối thủ..." = `b` + ⌊(now − `j`) / 1000⌋: 999 ms → "0:00", 1 000 ms → "0:01"; `b` = 605 → "10:05", 3 600 → "1:00:00", 3 599 + 999 ms → "59:59".
+- Giờ "mở lúc HH:MM" và ngày "Phiên kế" theo giờ Việt Nam cố định: `com.mh.sqtx` cộng `a` = 25 200 000 ms (UTC+7), không theo múi giờ máy.
+- "Phiên kế": cùng ngày "hôm nay", ngày sau "ngày mai", ngày khác "thứ X, dd/MM" (`sqb.r` = {"Chủ nhật", "thứ Hai", …, "thứ Bảy"}); bậc `sqb.q` = {"30-50", "51-100", "101-150", "151+"}.
+- Remake, khác game gốc (game gốc tin hẳn giờ máy) [project đặt]: "now" là giờ máy cộng một độ lệch ước từ gói (`ArenaTab.ClockOffset`,
+  `ArenaTab.ServerNow`; gói không mang giờ server). Giờ máy lúc nhận (`j`) khớp cờ "đang mở" (byte cuối) thì không chỉnh. Không khớp thì
+  dời tới lúc gần nhất khớp cờ: server báo mở mà máy trước giờ mở → giờ mở; máy quá giờ đóng → ngay trước giờ đóng; server báo đóng (giờ
+  của phiên kế) mà máy trong khung đó → ngay trước giờ mở. Trạng thái, nút, "còn", ngày "Phiên kế" theo giờ đã chỉnh; "Tìm đối thủ..."
+  vẫn theo giờ máy trôi từ `j` [Suy luận].
+
+<a id="hàng-tab-bảng-nhiệm-vụ"></a>
+**Hàng tab của bảng nhiệm vụ (1.2.0)** (`com.g.v.sqek`, hằng ở `com.g.v.sqed`; giả lập 05/12, `arena/tab1.py`–`tab3.py`). Nhãn
+`sqed.d` = {"Chính", "Phụ", "Đấu trường"}, nhãn ngắn `sqed.e` = "Đấu", phông `sqez.t` (chelthmbd14). Hằng: x đầu 30, khoảng 4 (`g`),
+rộng tối thiểu 72 (`h`), lề 20 (`i`), cao 22 (`j`), lề hẹp 10 (`k`), rộng hẹp tối thiểu 48 (`l`). W là bề rộng chữ.
+
+1. Lượt 1: rộng_i = max(72, ⌈W_i⌉ + 40).
+2. Tổng = 30 + Σ rộng + 4(n − 1); quá bề rộng bảng (260 ngang, 240 dọc) thì lượt 2: rộng_i = max(48, ⌈W_i⌉ + 20).
+3. Vẫn quá thì tab cuối đổi chữ "Đấu" và đo lại theo lượt 2.
+4. Tab i ở x = 30 + Σ_{j<i}(rộng_j + 4), y lên 106, cao 22, chữ giữa round(x + rộng/2). Tab chọn vẽ `sqh.bn` (`quest-tab-active`), tab khác `sqh.bo` (`quest-tab-inactive`).
+
+Kết quả: 3 tab ở 260 và 240: Chính (30, 55), Phụ (89, 48), Đấu trường (141, 93), khớp `p20`, `p22`. Ở 220: tab cuối "Đấu" rộng 48.
+2 tab: Chính (30, 75), Phụ (109, 72), khớp `p05` (bản 1.1.2 là 30/72 và 112/72). So sánh là "quá" (>) hay "từ" (≥) chưa phân biệt
+được (không có trường hợp bằng đúng); remake dùng >, xem [Suy luận](#suy-luận-tab-đấu).
+
+**Thẻ đối thủ khi ghép được** là hộp VS `com.mh.sqdn` (1.1.2 `sqdm`, [battle-transition](battle-transition.md#hộp-đối-đầu-commhsqdm)), không phải lớp riêng:
+
+- Hàm dựng PvP: `(sqcd, sqcd, Z, Z, I, sqfy)` (Java).
+- Chỉ tạo ở `com.mh.sqlh.a(sqcd, sqcd, Z)` (`a25` 0x11a16d4, giả lập). Hàm này bỏ qua nếu hộp 191919 đang mở (khi đó chỉ gọi `i()`). Nếu không, nó:
+  1. đóng hộp −241209 (`sqdp`, Xem thông tin) và −241249;
+  2. `new sqdn(mình, đối thủ, true, z, 99030, this)`, rồi `.a(sqir)`;
+  3. hiện bằng `com.f.sqa.a(sqfh, false)`, rồi `w()`;
+  4. gọi ngay `sqdn.i()`, nên `B` = true từ đầu.
+- Thời gian theo bảng 1.1.2: trượt 3 tick, `A` đếm 20 tick, đóng ở tick 22 (khoảng 0,9 s, tick 40 ms), rồi mở bàn cờ. `K` = 2000 là hạn chờ. Không có chạm nào đóng hộp: hộp tự đóng theo tick.
+- Dòng 3 dưới tên là danh hiệu ("Đại Hiệp" ở `p45`). Tên lấy từ `D.b` / `C.c`, cắt ở 100.
+- Nơi gọi: `com.f.sqa.b(sqcd, sqcd, Z, [B, [B, [B, I, B, B)` (`b47` 0x25dbc60, lối vào trận). Hàm này gọi `sqlh.a(sqcd, sqcd, Z)` ở 0x25dd154, còn nhánh kia gọi bản 9 tham số ở 0x25dd430. Vậy thẻ được tạo **lúc nhận gói vào trận `s2c/22`**, không phải trước đó (DT5 cũng có: `s2c/22` 20:28:00.045, ảnh `p45` 20:28:05). Điều kiện rẽ nhánh chưa chốt (Còn mở).
+
+**Khiên ở dòng Danh sách trận** (`com.g.m.sqm.b(sqe)` `b5` 0x33dc08c, gọi `com.mh.u.sqj.a(sqe)` `a4` 0x1fbc6d8; giả lập 05/12):
+
+| Dòng `sqe` | `sqj.a(sqe)` | Ảnh |
+|---|---|---|
+| `n` = 0 (khiêu chiến tự do) | 1 | `sqh.ci` = `ld_kind_free` 24 × 24 (tên trường đọc từ chuỗi `ci` / `Lcom/mh/r/sqc;` ở 0x33dc6f0) |
+| `n` = 1, `o` = 1..4 | 2 | `sqh.ce[o − 1]` = `ld_rank_1` … `ld_rank_4` 24 × 24 (cùng khiên với dòng bậc ở tab Đấu) |
+| `n` = 1, `o` = 0 | 0 | null (0x33dc694): không vẽ khiên |
+
+`n` = (byte xếpHạng == 1), `o` = bậc khi `n` = 1 và 1 ≤ bậc ≤ 4, không thì 0 (hàm dựng `com.mh.u.sqe`, Java).
+
+**Ảnh** (bảng `sqh` 1.2.0 chạy clinit 0x1de32b8; PNG có trong `games/Assets/GameAssets/unclassified/`):
+
+- `ce` = `ld_rank_1..4` 24 × 24; `cf` = `ld_pip_on`, `cg` = `ld_pip_off` 12 × 12.
+- `bn` = `quest-tab-active`, `bo` = `quest-tab-inactive` 104 × 22.
+- `Y` = `ic_action_challenge` 28 × 28; `ci` = `ld_kind_free` 24 × 24; `cj` = `ld_list_empty` 160 × 96.
+- `bR` `ld_mark_post`, `bS` `ld_mark_view`, `bT` `ld_mark_noskill`, `bU` `ld_mark_time`, `bV` `ld_icon_fame`, `bW` `ld_dot_watching`, `bX` `ld_dot_busy`, `bZ` `ld_icon_token`.
+- Nền trận: `ck` `bkplay_arena`, `cl` `bkplay_arena_v`, `cp`/`cq` `bkplay_arena_noel(_v)`.
+
+**Còn mở (tab Đấu)**: binary chưa trả lời, chưa có ảnh máy. Remake đã chọn giá trị cho từng mục, xem Suy luận ngay dưới.
+
+- Hàm đo chữ thật `com.a.sqd.a(String)I` (0x70bb60) đi qua `com.a.sqa.c()` và kiểu chữ `com.b.sqa`, chưa giả lập trọn. Bề rộng trên đây dùng mô hình GlyphLayout: glyph đầu −xoffset·s − pad, glyph cuối (width + xoffset)·s − pad, pad = 3·s, s = cỡ/48. Mô hình này khớp `p22`/`p76`, còn xadvance thì không (131 + 84 > 214 chọn sai bản ngắn). Các ngưỡng dài/ngắn đúng theo công thức, nhưng bản nào được chọn còn tuỳ bề rộng thật.
+- Nhánh `com.d.sqk.aA` (NinePatch cao 22) chưa đi tới trong giả lập.
+- Điều kiện để `b47` vào nhánh thẻ VS (0x25dd154) thay vì bản 9 tham số (0x25dd430). Đã thử: giả lập với `f_()` = 1, đổi `z`, `sqlh.C()`, static `com.g.j.sqh.g`, `com.mh.b.sqa.i`, lần nào cũng đi bản 9 tham số. Chặn ở 0x25dd134–0x25dd154: `ldr x8, [x24, 0x420]; cbz` sang 0x25dd4d8 (ô ID JNI đã lưu, có thể chỉ là chỗ giả lập chưa có) và một phép thử trên `[x29, −0x48]`. Đường gói `s2c/1112` (`com.mh.sqps.e()`, hằng ở 0x18016f0) chưa lần.
+
+<a id="suy-luận-tab-đấu"></a>
+
+**Suy luận (05/12, tab Đấu)**: giá trị remake dùng khi binary và ảnh máy chưa chốt; đo được thì sửa theo số đo.
+
+- Đo chữ: remake đo bằng phông của chính nó (`HudQuest.Measure`) rồi áp các công thức trên. [Suy luận] Lý do: chưa giả lập được
+  `com.a.sqd.a`; mock ngang khớp bản dài/ngắn của `p20`, `p22`, `p76`, `auto/202752.jpg`.
+- Hàng tab: "quá" là `>` (bằng đúng bề rộng bảng thì giữ lượt 1). [Suy luận] Lý do: game gốc không có trường hợp bằng đúng; `>` giữ
+  tab rộng hơn, khớp ảnh ở cả 2 và 3 tab.
+- Dòng tuần ở bảng dọc (w = 214): cùng công thức với w = 234. [Suy luận] Lý do: công thức chỉ phụ thuộc mép phải, không có hằng riêng
+  cho bảng dọc.
+- Nút Báo danh / Rời hàng rộng 75, cao 22, mép phải trùng mép chữ. [Suy luận] Lý do: số đo từ giả lập `sqei.draw`, chưa biết là hằng hay
+  đo chữ; 75 vừa cả "Báo danh" và "Rời hàng" và khớp `p22`, `auto/202752.jpg` trong 4 px.
+- Nhánh `com.d.sqk.aA`: remake không vẽ. [Suy luận] Lý do: giả lập chưa lần nào đi tới, ảnh máy cũng không thấy.
+- "Đang tải..." xám 0,82 như chữ phải. [Suy luận] Lý do: chữ phụ của bảng đều xám 0,82; chưa giả lập riêng màu.
+- Số chấm "Hôm nay" = số trận mỗi ngày server gửi (`daily_needed`), trong 1..5; server gửi 0 thì 3 như `sqb.b`
+  (`ArenaTab.Pips`, `ArenaRankedSpec.MaxPips`). [Suy luận] Lý do: chữ "3 trận / ngày" và "Tuần N/15" đã lấy số từ server; chấm theo
+  cùng số để không lệch khi đổi cấu hình. Trần 5 giữ chỗ cho "Tuần N/M" bản ngắn ở bảng ngang; thêm chấm thì dòng tuần đổi sang bản
+  ngắn sớm hơn (`WeekFits` nhận số chấm). Với 4–5 chấm, bản ngắn ở bảng dọc có thể đè chấm cuối (cấu hình hiện tại 3 chấm).
+- "Đạt cấp 30 để báo danh Đấu trường": quá bề rộng thân thì ngắt ở khoảng trắng cuối còn vừa, phần còn lại xuống dòng 2 (tâm y 88,
+  cùng chữ trắng), cả ngang lẫn dọc (`ArenaTab.Wrap`). [Suy luận] Lý do: game gốc vẽ một dòng không giới hạn ở (32, 78) nên tràn mép
+  bảng; dòng 2 trống ở trạng thái dưới cấp, ngắt dòng giữ cỡ chữ như các dòng khác.
+- Khiên ở dòng Danh sách trận: giữ x 8 của remake. [Suy luận] Lý do: chưa giả lập `sqm.a4`/`a6`; mock `arena-matches` so với `p53`
+  lệch ≤ 1 px.
+- Hộp VS trận xếp hạng: đối thủ ở tấm trên, mình ở tấm dưới (như `p45`); dựng ngay lúc DuelStart; **HUD chơi và hộp thoại NPC đang
+  mở vẫn hiện** (`WorldAttack.StartTransition` không gọi `SetPlayVisible(false)` khi `immediate`); thời gian của hộp như trận thường
+  (22 tick). [Suy luận] Lý do: `p45` chụp 5 giây sau `s2c/22` vẫn thấy HUD; nguồn của `z` chưa lần.
+- Tên trên hộp VS trận xếp hạng: tên đủ, không cắt "..."; tràn mép tấm (cách mép 8) thì thu nhỏ chữ, nhỏ nhất cỡ 10
+  (`VsDialogView.NameFontFor`, `BattleVsSpec.NameEdge`, `NameFontMin`). Không có dòng danh hiệu vì remake chưa có danh hiệu.
+  [Suy luận] Lý do: `p45` hiện đủ "o0oBaoThano0o" (13 ký tự); game gốc cắt ở 100 theo phông của nó, phông remake rộng hơn nên cắt ở
+  100 đã thành "o0oBaoT...".
+- Khiêu chiến tự do giữ hộp VS cũ (chờ 10 tick, ẩn HUD, tên cắt ở 100). [Suy luận] Lý do: chưa có ảnh hộp VS khiêu chiến tự do trên máy.
+- BXH: hàng tab lúc mở cuộn cho tab đang chọn nằm trọn, mép phải tab sát mép phải hàng (`HudChrome.TabScroll`, mọi hàng tab cuộn được);
+  kéo tay vẫn tới đủ 4 tab. [Suy luận] Lý do: `p52-bxh` (mở lần đầu) đã thấy trọn tab "Đấu 151+" và tab đầu bị cắt bên trái.
+- BXH chung: cột số cũng nhóm nghìn bằng "." ("1.012") như tab Đấu Trường. [Suy luận] Lý do: đồng bộ với `p52`; chưa chụp tab chung có
+  số ≥ 1000, không test hay tài liệu nào ghi số trần.
+- Báo danh từ tab: gói ArenaSignup (C2S 242) của remake, như `c2s/57 (0, "M29", 168)` gửi thẳng từ tab; điều kiện như dòng 0 trừ khoảng
+  cách tới NPC; ngoài M29 báo "Chỉ báo danh được trong Đấu Trường" [Suy luận, câu chữ project đặt].
+- Dòng "▼ Lôi Đài Quan" phía trên các tab ở `p20`/`p22`/`p45` không phải dòng của bảng nhiệm vụ: đó là tên NPC Lôi Đài Quan đứng ở mép
+  trái màn cùng mũi tên nhiệm vụ trên đầu NPC (`com.mh.sqmk`, [quest-pathfind](quest-pathfind.md#mũi-tên-nhiệm-vụ)). Remake đã có
+  (`QuestArrow`); mock M29 không đặt NPC ở đó nên không thấy. Bảng nhiệm vụ không thêm gì.
+- DuelStart của trận xếp hạng (có ArenaMatchFound đúng đối thủ) không bao giờ làm client tự bỏ
+  chạy: đang đánh trận khác thì bỏ qua gói (server huỷ trận vì người đó bận); vừa bỏ trận trước (chờ BattleEnd) hay đang chờ trả lời
+  thách đấu thì giữ, về rảnh thì nhận (trận quái mở trước: server đã huỷ, bỏ); màn thế giới đang ẩn (màn kết quả trận trước) thì
+  giữ (`PendingDuel`), màn hiện lại là mở (màn trận chạy nốt hoạt cảnh hết trận, vài giây). Màn thế giới đang hiện thì mở ngay
+  (`WorldAttack.OfferDuel`), không chờ màn rảnh, vì đồng hồ lượt của server chạy từ lúc mở trận: cửa sổ HUD, khung chat, menu
+  người chơi, hộp kết quả đang mở thì đóng; hộp VS khác còn trên màn (phiên trận đã ở Idle nên trận của hộp đó không còn) thì bỏ,
+  không Flee; hộp thoại NPC vẫn hiện như ảnh DT5 `p45`. Chỉ giữ khi chưa có nguồn trận. [project đặt]
+  Khiêu chiến tự do vẫn bỏ như cũ. [Suy luận] Lý do: server tính bỏ chạy ở lượt nào (kể cả trước lượt đầu) là bỏ trận, bị trừ
+  điểm.
+- Xếp hạng hay không là của phiên trận (`RemoteBattleSession.IsRankedDuel`, xét một lần lúc DuelStart tới; trận đang giữ vẫn là
+  xếp hạng). Lúc xét, phiên trận lấy luôn ArenaMatchFound của đối thủ đó (`RemoteBattleSession.UseArena` →
+  `RemoteArenaRanked.TakeMatch`, nối ở Services), nên không phụ thuộc màn nào gắn trước: màn thế giới gắn phiên trận rồi mời lại
+  DuelStart đang giữ thì ArenaMatchFound cũng đã bị lấy, khiêu chiến tự do sau đó với cùng đối thủ không bị coi là xếp hạng. Màn
+  thế giới (`OnShow`) gắn Đấu Trường xếp hạng trước phiên trận. Màn thế giới hiện lại mời lại trận đang giữ thì vẫn mở hộp VS xếp
+  hạng, không Surrender. Màn ẩn (`OnHide`) bỏ `_heldDuel` của `WorldAttack`; phiên trận vẫn giữ `PendingDuel` để mời lại. [Suy luận]
+- ArenaMatchFound đang giữ bị quên (`RemoteBattleSession.RankedDropped` → `RemoteArenaRanked.ForgetMatch`) khi DuelStart xếp hạng
+  bị bỏ qua lúc đang đánh, hay khi một trận quái mở: khiêu chiến tự do sau đó với cùng đối thủ không bị coi là xếp hạng. [Suy luận]
+- Vào M29: bỏ trạng thái cũ rồi mới gửi ArenaStatus (gói trả về, kể cả trả ngay lúc gửi, không bị xoá sau). Không gửi được (mất
+  kết nối): trả lại trạng thái cũ và báo "chưa kết nối" (`WorldHud.NotConnected`), không treo "Đang tải...". [Suy luận]
+- Lịch trống (server cấu hình không có phiên: ArenaStatus giờ mở = giờ đóng = 0): tiêu đề "Đấu Trường đóng", chữ phải trống, dòng
+  dưới "Chưa có lịch mở Đấu Trường", không nút Báo danh (`ArenaTab.NoSchedule`). [Suy luận, câu chữ project đặt] Lý do: game gốc luôn
+  có lịch; vẽ theo giờ 0 ra "mở lúc 07:00" / "Phiên kế: thứ Năm, 01/01" là sai.
+
+**Remake (05/12, nhánh arena-ranked)**:
+
+- Gói (giao thức 8): `Core/Arena/ArenaRanked.cs` (`ArenaStatus`, `ArenaMatchFound`, `RemoteArenaRanked`: giữ trạng thái gần nhất, giờ
+  nhận = `sqa.j`, trận vừa ghép lấy lại một lần khi DuelStart của đúng đối thủ tới; mọi DuelStart, kể cả với người khác hay trận bỏ
+  ngay, và rời M29 đều quên ArenaMatchFound đang giữ để gói cũ không biến trận tự do sau đó thành xếp hạng [Suy luận]), dòng
+  WatchList / WatchMatch thêm `Ranked`,
+  `Bracket`. Luật chữ, đồng hồ, chọn dài/ngắn: `Core/Arena/ArenaTab.cs`; hằng `ArenaRankedSpec` (NPC 168, cấp 30, chấm theo server tối đa 5, giờ Việt Nam).
+- Hàng tab: `HudQuestSpec.TabBar.Layout` (thuật toán trên, W đo bằng phông của remake), `HudQuest` có tab thứ ba khi
+  `HudState.Arena.InArena` (map 29), rời M29 thì về tab Chính; chỉ tab Chính tìm đường.
+- Thân tab: `HudQuestArena` theo bảng Bố cục (`HudQuestSpec.Arena`: tâm dòng y xuống 43, 66, 88, 115; nút (179, 104, 75, 22), dọc
+  mép phải 234 nên nút ở x 159). Mỗi khung `WorldHud.TickArena` → `HudQuest.Tick` chỉ gọi vẽ lại khi giây (giờ máy) hay ArenaStatus (gói mới
+  là đối tượng mới) đổi, rồi `HudQuestArena.Show` so `Signature` mới đặt chữ; giờ máy lấy từ `HudState.Arena.Clock`.
+- Vào M29 thì xin ArenaStatus (`WorldScreen.RequestArenaStatus`, tab hiện "Đang tải..." tới khi có). Báo danh: game gốc gửi
+  `c2s/57 (0, "M29", 168)` thẳng từ tab; remake gửi ArenaSignup (C2S 242, cùng điều kiện với dòng 0 của Lôi Đài Quan trừ khoảng
+  cách). Rời hàng: ArenaLeaveQueue.
+- Hộp VS trận xếp hạng: `BattleTransition(immediate)` dựng hộp ngay lúc DuelStart (không chờ 10 tick, không tiếng `atk_hit`), đối
+  thủ ở tấm trên (`BattleTarget.Button` = false) như `p45`, HUD vẫn hiện, tên đủ (`VsDialogView(fullNames)`).
+- Danh sách trận: `HudArenaMatchesSpec.Row.KindOf` (bảng khiên ở trên), giữ x 8.
+- BXH: Lôi Đài Quan › Bảng xếp hạng: `RemoteRanking` giữ tab 7–10 riêng (`ArenaTabs`), RankingList đầu tiên sau đó mở cửa sổ ở tab
+  đó (`WorldHud.OpenArenaRanking`), chỉ 4 tab, không gửi RankingOpen; nút cúp về tab chung. Điểm nhóm nghìn ("1.012" như `p52`).
+- Test `Tests/EditMode/Arena/ArenaRankedTests.cs`, `NetArenaVectorTests.cs`; mock `UiMock.Arena.cs` (`arena-p20`, `arena-p22`,
+  `arena-queued`, `arena-p76`, `arena-loading`, `arena-under`, `arena-vs`, `arena-matches`, `arena-ranking`).
+- So mock ngang với ảnh DT5 (trừ 93 px tai thỏ): `arena-p20`/`p20`, `arena-p22`/`p22`, `arena-queued`/`auto/202752.jpg`,
+  `arena-p76`/`p76`: cùng chữ, cùng bản dài/ngắn, cùng chỗ "hạng N" đè lên điểm; tab, chữ phải, nút lệch ≤ 4 px; khiên sớm hơn
+  khoảng 5 px. `arena-matches`/`p53`: khiên từng dòng đúng màu, x khớp. `arena-ranking`/`p52`: bốn tab, "1.012". Ba chỗ khác ở vòng
+  đầu (HUD và tên của hộp VS, cuộn hàng tab BXH, chữ dưới cấp tràn) đã sửa theo [Suy luận](#suy-luận-tab-đấu).
 
 <a id="còn-mở-khung-nhân-vật"></a>
 

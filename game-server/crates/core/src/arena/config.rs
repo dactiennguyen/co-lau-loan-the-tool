@@ -39,6 +39,8 @@ pub struct ArenaRules {
     pub invite_secs: u32,
     /// Mời lại cùng một người phải cách lời mời trước bấy nhiêu giây (DT3: 30).
     pub cooldown_secs: u32,
+    /// Đấu Trường xếp hạng (`[arena.ranked]`): lịch phiên, điểm, ghép, thưởng ngày.
+    pub ranked: super::ranked::RankedRules,
 }
 
 impl Default for ArenaRules {
@@ -63,6 +65,7 @@ impl Default for ArenaRules {
             duel_level: 10,
             invite_secs: 20,
             cooldown_secs: 30,
+            ranked: Default::default(),
         }
     }
 }
@@ -132,4 +135,5 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             "arena: invite_secs cần 1–{SECS_MAX}, cooldown_secs tối đa {SECS_MAX}"
         ));
     }
+    super::ranked::problems(cat, out);
 }

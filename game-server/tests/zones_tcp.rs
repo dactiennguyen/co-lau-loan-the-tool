@@ -30,8 +30,8 @@ async fn zones_over_tcp() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    let mut a = new_player(addr, "khu_an", "Khu An").await;
-    let mut b = new_player(addr, "khu_binh", "Khu Bình").await;
+    let mut a = new_player(addr, "khu_an", "KhuAn").await;
+    let mut b = new_player(addr, "khu_binh", "KhuBinh").await;
     let ib = store.character("khu_binh").await.unwrap().unwrap().id;
 
     // Hai người vào khu 0 (khu đầu còn chỗ).
@@ -95,7 +95,7 @@ async fn zones_over_tcp() {
 async fn bad_zone_switches_are_refused() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store, Catalog::sample(), fixed_day, |s| s).await;
-    let mut a = new_player(addr, "khu_sai", "Khu Sai").await;
+    let mut a = new_player(addr, "khu_sai", "KhuSai").await;
     let got = ask(&mut a, c2s::ZONE_SWITCH, &zc::switch(0)).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).as_deref(),

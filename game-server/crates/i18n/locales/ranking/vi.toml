@@ -12,8 +12,12 @@ plus = "Cường hoá"
 fire = "Hỏa"
 thunder = "Lôi"
 water = "Thủy"
+# Tab Đấu Trường 7–10 (DT5), chỉ mở từ Lôi Đài Quan.
+arena = "Đấu %{min}+"
 
 [ranking.column]
 level = "Cấp độ"
 level_short = "Cấp"
 plus = "Tổng cấp"
+# Cột của tab Đấu Trường (DT5).
+points = "Điểm"

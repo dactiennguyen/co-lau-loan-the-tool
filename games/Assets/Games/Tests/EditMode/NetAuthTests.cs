@@ -58,7 +58,7 @@ namespace Games.Tests
                 List<CharacterRecord> none = Run(net, () => auth.Characters(reg.Session));
                 Assert.IsEmpty(none, "tài khoản mới chưa có nhân vật");
 
-                string name = "Hiệp " + user.Substring(1, 6).ToUpperInvariant().Replace('0', 'O');
+                string name = "Hiep" + user.Substring(1, 6).ToUpperInvariant().Replace('0', 'O');
                 var look = new Appearance { gender = 1, face = 3, hair = 2, skin = 3, hairTint = 14, element = 2 };
                 var c = new CharacterRecord { name = "  " + name + " ", serverId = "s1", appearance = look };
                 string error = Run(net, () => auth.CreateCharacter(reg.Session, c));
@@ -66,7 +66,7 @@ namespace Games.Tests
                 Assert.AreEqual(name, c.name, "server bỏ khoảng trắng hai đầu");
                 Assert.AreEqual(4, c.element, "hệ thứ 3 là Thủy (4)");
 
-                string again = Run(net, () => auth.CreateCharacter(reg.Session, new CharacterRecord { name = "Khac " + name.Substring(5), serverId = "s1", appearance = look }));
+                string again = Run(net, () => auth.CreateCharacter(reg.Session, new CharacterRecord { name = "Khac" + name.Substring(4), serverId = "s1", appearance = look }));
                 Assert.AreEqual("Tài khoản đã có nhân vật", again);
 
                 List<CharacterRecord> list = Run(net, () => auth.Characters(reg.Session));

@@ -1,5 +1,6 @@
 //! Gói Khiêu chiến ở Đấu Trường (README.md, bảng giao thức; `docs/rules/arena.md`).
 
+use game_core::arena::ranked::Status;
 use game_core::arena::Flags;
 
 use super::battle::{board, fighters, side_code, Kind};
@@ -61,7 +62,8 @@ pub(crate) fn start_body(
 }
 
 /// Một trận trong cửa sổ "Trận đang diễn ra" (như một trận của `s2c/1269` loại `0x67`, `com.mh.u.sqe`): hai bên, giây đã
-/// đánh, số người xem, cờ "Không dùng kỹ năng" (client gốc vẽ dấu `ld_mark_noskill` theo `sqe.l`).
+/// đánh, số người xem, cờ "Không dùng kỹ năng" (client gốc vẽ dấu `ld_mark_noskill` theo `sqe.l`), rồi trận xếp hạng
+/// và bậc (cặp `(xếpHạng, bậc)` của `0x67`/`0x68`, DT5; giao thức 8).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MatchRow {
     pub id: u64,
@@ -74,6 +76,9 @@ pub struct MatchRow {
     pub secs: u32,
     pub viewers: u16,
     pub no_skills: bool,
+    /// Trận xếp hạng; `bracket` 1–4 (0 với khiêu chiến tự do).
+    pub ranked: bool,
+    pub bracket: u8,
 }
 
 fn match_row(w: Writer, m: &MatchRow) -> Writer {
@@ -87,6 +92,8 @@ fn match_row(w: Writer, m: &MatchRow) -> Writer {
         .u32(m.secs)
         .u16(m.viewers)
         .u8(m.no_skills as u8)
+        .u8(m.ranked as u8)
+        .u8(m.bracket)
 }
 
 /// WatchList: `u8 mở cửa sổ, u16 n, n × trận`.
@@ -139,6 +146,38 @@ pub(crate) fn watch_start_body(
     board(w, &view.board).u8(Kind::Watch as u8).into_bytes()
 }
 
+/// ArenaStatus: `u8 trong hàng, u32 giây đã chờ, u8 bậc, u32 điểm, u32 hạng, u16 hôm nay, u16 cần mỗi ngày, u16 tuần, u16 cần mỗi tuần,
+/// u64 giờ mở, u64 giờ đóng, u8 đang mở` (như `s2c/1269 0x69`).
+pub(crate) fn status_body(s: &Status) -> Vec<u8> {
+    Writer::new()
+        .u8(s.in_queue as u8)
+        .u32(s.queued_secs)
+        .u8(s.bracket.map_or(0, |b| b.id()))
+        .u32(s.points)
+        .u32(s.rank)
+        .u16(s.today)
+        .u16(s.daily)
+        .u16(s.week)
+        .u16(s.weekly)
+        .u64(s.open)
+        .u64(s.close)
+        .u8(s.open_now as u8)
+        .into_bytes()
+}
+
+/// ArenaMatchFound cho một bên: `u8 bậc`, đối thủ như một người của Players, `u32 điểm đối thủ, u32 điểm của mình`.
+pub(crate) fn match_found_body(
+    bracket: u8,
+    foe: &PlayerInfo,
+    foe_points: u32,
+    my_points: u32,
+) -> Vec<u8> {
+    foe.write(Writer::new().u8(bracket))
+        .u32(foe_points)
+        .u32(my_points)
+        .into_bytes()
+}
+
 pub mod client {
     pub use super::MatchRow;
     use super::*;
@@ -179,7 +218,53 @@ pub mod client {
             secs: rd.u32()?,
             viewers: rd.u16()?,
             no_skills: rd.u8()? != 0,
+            ranked: rd.u8()? != 0,
+            bracket: rd.u8()?,
         })
+    }
+
+    pub fn status(payload: &[u8]) -> Option<Status> {
+        let mut rd = Reader::new(payload);
+        let s = Status {
+            in_queue: rd.u8()? != 0,
+            queued_secs: rd.u32()?,
+            bracket: game_core::arena::ranked::Bracket::from_id(rd.u8()?),
+            points: rd.u32()?,
+            rank: rd.u32()?,
+            today: rd.u16()?,
+            daily: rd.u16()?,
+            week: rd.u16()?,
+            weekly: rd.u16()?,
+            open: rd.u64()?,
+            close: rd.u64()?,
+            open_now: rd.u8()? != 0,
+        };
+        rd.done().then_some(s)
+    }
+
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct MatchFound {
+        pub bracket: u8,
+        pub foe_id: i64,
+        pub foe_name: String,
+        pub foe_level: u16,
+        pub foe_points: u32,
+        pub my_points: u32,
+    }
+
+    pub fn match_found(payload: &[u8]) -> Option<MatchFound> {
+        let mut rd = Reader::new(payload);
+        let bracket = rd.u8()?;
+        let foe = crate::packets::players::client::read_player(&mut rd)?;
+        let v = MatchFound {
+            bracket,
+            foe_id: foe.id,
+            foe_name: foe.name,
+            foe_level: foe.level,
+            foe_points: rd.u32()?,
+            my_points: rd.u32()?,
+        };
+        rd.done().then_some(v)
     }
 
     /// WatchList: cờ mở cửa sổ và các trận.

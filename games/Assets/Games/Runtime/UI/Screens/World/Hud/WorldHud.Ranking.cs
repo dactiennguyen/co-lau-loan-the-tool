@@ -15,6 +15,9 @@ namespace Games.UI.Screens
 
         /// <summary>Người chơi bấm sang tab <paramref name="tab"/> (mã tab của server).</summary>
         void TabPicked(int tab);
+
+        /// <summary>Cửa sổ sắp mở (<paramref name="arena"/>: BXH Đấu Trường server vừa gửi): đổ lại tab của nguồn đó vào <see cref="HudState"/>.</summary>
+        void Opening(bool arena);
     }
 
     /// <summary>Đổ bảng của server (<see cref="RemoteRanking"/>) vào <see cref="RankingState"/>, thay dữ liệu mẫu của nguồn giả.</summary>
@@ -26,11 +29,14 @@ namespace Games.UI.Screens
         /// </summary>
         public static void Apply(RankingState s, RemoteRanking r)
         {
-            if (r.Tabs.Count > 0)
+            // BXH Đấu Trường chỉ có tab 7–10 (Lôi Đài Quan); BXH chung giữ tab 0–6 của RankingOpen hay của client.
+            IReadOnlyList<RankingTab> tabs = s.Arena ? r.ArenaTabs : r.Tabs;
+            if (tabs.Count > 0)
             {
                 s.Tabs = new List<RankingState.RankTab>();
-                foreach (RankingTab t in r.Tabs) s.Tabs.Add(new RankingState.RankTab { Id = t.Id, Name = t.Name, Column = t.Column });
+                foreach (RankingTab t in tabs) s.Tabs.Add(new RankingState.RankTab { Id = t.Id, Name = t.Name, Column = t.Column });
             }
+            else if (!s.Arena && s.Tabs.Exists(t => RemoteRanking.IsArenaTab(t.Id))) s.Tabs = RankingState.DefaultTabs();
             s.Lists = new List<RankingState.RankList>();
             foreach (RankingState.RankTab t in s.Tabs) s.Lists.Add(List(r.Board(t.Id)));
             if (s.TabIndex >= s.Tabs.Count) s.TabIndex = 0;
@@ -61,6 +67,25 @@ namespace Games.UI.Screens
 
         /// <param name="index">vị trí tab trong <see cref="RankingState.Tabs"/>.</param>
         internal void RankingOpened(int index) => RankingHandler?.Opened(RankingTabId(index));
+
+        /// <summary>
+        /// Cửa sổ BXH sắp mở: nút cúp là BXH chung (tab 0–6), <paramref name="arena"/> là BXH Đấu Trường (tab 7–10). Đổi loại thì về tab
+        /// đầu và bỏ tab của loại kia.
+        /// </summary>
+        internal void RankingOpening(bool arena)
+        {
+            RankingState r = State.Ranking;
+            if (r.Arena != arena) r.TabIndex = 0;
+            r.Arena = arena;
+            if (!arena && r.Tabs.Exists(t => RemoteRanking.IsArenaTab(t.Id))) r.Tabs = RankingState.DefaultTabs();
+            RankingHandler?.Opening(arena);
+        }
+
+        /// <summary>
+        /// Server mở BXH Đấu Trường (Lôi Đài Quan › Bảng xếp hạng: RankingTabs 7–10 rồi RankingList của bậc mình): mở cửa sổ ở tab
+        /// <paramref name="tab"/>, chỉ bốn tab Đấu Trường, không gửi RankingOpen.
+        /// </summary>
+        public void OpenArenaRanking(int tab) => _windows.ArenaRanking(tab);
 
         internal void RankingTabPicked(int index) => RankingHandler?.TabPicked(RankingTabId(index));
 

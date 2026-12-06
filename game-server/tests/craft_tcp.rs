@@ -163,7 +163,7 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 #[tokio::test]
 async fn crafting_follows_the_measured_recipes() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    craft_flow(store, "craft_01", "Chế Tạo Một").await;
+    craft_flow(store, "craft_01", "CheTaoMot").await;
 }
 
 #[tokio::test]
@@ -178,14 +178,14 @@ async fn crafting_on_postgres() {
         .unwrap()
         .as_millis()
         % 100_000_000;
-    craft_flow(Arc::new(pg), &format!("cr_{tag}"), &format!("Chế {tag}")).await;
+    craft_flow(Arc::new(pg), &format!("cr_{tag}"), &format!("Che{tag}")).await;
 }
 
 #[tokio::test]
 async fn a_bad_craft_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "craft_02", "Chế Tạo Hai").await;
+    let (mut r, mut w) = new_player(addr, "craft_02", "CheTaoHai").await;
     let f = call(&mut r, &mut w, c2s::CRAFT, &[0, 1]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }

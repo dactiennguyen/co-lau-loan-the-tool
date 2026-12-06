@@ -20,6 +20,10 @@ namespace Games.Core.Arena
         public uint Seconds;
         public int Viewers;
         public bool NoSkills;
+        /// <summary>Trận xếp hạng (giao thức 8; <c>com.mh.u.sqe.n</c>).</summary>
+        public bool Ranked;
+        /// <summary>Bậc của trận xếp hạng (1–4), 0 với khiêu chiến (<c>sqe.o</c>).</summary>
+        public ArenaBracket Bracket;
     }
 
     /// <summary>Xem trận bắt đầu (WatchStart): hai người (A người mời = bên 0, B người được mời), cờ, giờ, và phần BattleStart nhìn từ
@@ -56,7 +60,8 @@ namespace Games.Core.Arena
         /// <summary>WatchLeave (C2S 224): rỗng.</summary>
         public static byte[] Leave() => new byte[0];
 
-        /// <summary>WatchList (S2C 223): <c>u8 mở cửa sổ, u16 n</c>, n × trận.</summary>
+        /// <summary>WatchList (S2C 223): <c>u8 mở cửa sổ, u16 n</c>, n × trận. Trận: <c>u64 mã, u64 mã người mời, str tên, u16 cấp,
+        /// u64 mã người được mời, str tên, u16 cấp, u32 giây đã đánh, u16 số người xem, u8 không dùng kỹ năng, u8 xếp hạng, u8 bậc</c>.</summary>
         public static (bool open, List<ArenaMatch> rows) Listed(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -111,11 +116,11 @@ namespace Games.Core.Arena
         static ArenaMatch ReadMatch(PacketReader r) => new ArenaMatch
         {
             Id = r.U64(), AId = r.U64(), AName = r.Str(), ALevel = r.U16(), BId = r.U64(), BName = r.Str(), BLevel = r.U16(), Seconds = r.U32(),
-            Viewers = r.U16(), NoSkills = r.U8() == 1,
+            Viewers = r.U16(), NoSkills = r.U8() == 1, Ranked = r.U8() == 1, Bracket = (ArenaBracket)r.U8(),
         };
 
         static PacketWriter WriteMatch(PacketWriter w, ArenaMatch m) =>
             w.U64(m.Id).U64(m.AId).Str(m.AName ?? "").U16(m.ALevel).U64(m.BId).Str(m.BName ?? "").U16(m.BLevel).U32(m.Seconds).U16(m.Viewers)
-                .U8(m.NoSkills ? 1 : 0);
+                .U8(m.NoSkills ? 1 : 0).U8(m.Ranked ? 1 : 0).U8((int)m.Bracket);
     }
 }

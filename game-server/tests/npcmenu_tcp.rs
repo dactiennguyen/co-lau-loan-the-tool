@@ -31,7 +31,7 @@ async fn npc_menu_over_tcp() {
         y: 400,
     };
     let addr = start(Arc::new(MemoryStore::default()), cat, fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "menu_an", "Menu An").await;
+    let (mut r, mut w) = new_player(addr, "menu_an", "MenuAn").await;
 
     // Chưa mở hộp thoại nào: không làm gì, chỉ NpcClose.
     let got = exchange(&mut r, &mut w, c2s::NPC_CHOOSE, &client::choose(102, 0)).await;

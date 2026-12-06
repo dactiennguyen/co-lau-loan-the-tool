@@ -62,7 +62,7 @@ async fn world_map_locks_entries_and_special_portals() {
     let cat = Catalog::builtin();
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
     let user = "travel_01";
-    let (mut r, mut w) = new_player(addr, user, "Lữ Khách").await;
+    let (mut r, mut w) = new_player(addr, user, "LuKhach").await;
 
     // Cấp 1 ở M1: mọi dòng khoá trừ M1 (như phamnguyen cấp 2 ở MT1); không có lần nào đổi chỗ.
     let got = exchange(&mut r, &mut w, c2s::WORLD_MAP, &[]).await;
@@ -129,8 +129,8 @@ async fn bad_world_map_packets_close_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, Catalog::builtin(), fixed_day, |s| s).await;
     for (user, name, opcode, body) in [
-        ("travel_02", "Lữ Khách Hai", c2s::ENTER_REGION, vec![1, 2]),
-        ("travel_03", "Lữ Khách Ba", c2s::WORLD_MAP, vec![0]),
+        ("travel_02", "LuKhachHai", c2s::ENTER_REGION, vec![1, 2]),
+        ("travel_03", "LuKhachBa", c2s::WORLD_MAP, vec![0]),
     ] {
         let (mut r, mut w) = new_player(addr, user, name).await;
         write_frame(&mut w, opcode, &body).await.unwrap();

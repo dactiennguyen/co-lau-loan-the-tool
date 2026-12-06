@@ -166,7 +166,7 @@ namespace Games.EditorTools
                 await Shot(app, "tao-nhan-vat");
 
                 Transform create = app.Get<CharacterCreateScreen>().Root;
-                string name = "Thử " + user.Substring(1, 5).ToUpperInvariant();
+                string name = "Thu" + user.Substring(1, 5).ToUpperInvariant();
                 Get<InputField>(create, "Name").text = name;
                 Click(create, "Enter");
                 await Until(() => Shown<WorldScreen>(app) && app.Get<WorldScreen>().View?.Body != null, 30, "vào bản đồ");

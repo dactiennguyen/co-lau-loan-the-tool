@@ -69,6 +69,12 @@ pub enum Action {
     ArenaReward,
     /// Dòng `matches_label` của `[arena] judge_npc`: cửa sổ "Trận đang diễn ra" (docs/rules/arena.md#xem-trận).
     ArenaMatches,
+    /// Bốn dòng `[arena.ranked]` của `judge_npc` (docs/rules/arena.md#đấu-trường-xếp-hạng): Báo danh, Rời hàng chờ, Điểm
+    /// của tôi, Bảng xếp hạng.
+    RankedSignup,
+    RankedLeave,
+    RankedPoints,
+    RankedBoard,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -216,6 +222,19 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
         }
         if r.judge_npc == npc_id && label == r.matches_label {
             return Some(Action::ArenaMatches);
+        }
+        let k = &r.ranked;
+        if r.judge_npc == npc_id && k.enabled() {
+            for (l, a) in [
+                (&k.signup_label, Action::RankedSignup),
+                (&k.leave_label, Action::RankedLeave),
+                (&k.points_label, Action::RankedPoints),
+                (&k.board_label, Action::RankedBoard),
+            ] {
+                if label == l {
+                    return Some(a);
+                }
+            }
         }
     }
     if label == CLOSE_LABEL {

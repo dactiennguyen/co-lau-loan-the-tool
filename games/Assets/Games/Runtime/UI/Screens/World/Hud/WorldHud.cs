@@ -38,6 +38,8 @@ namespace Games.UI.Screens
         public event Action SwitchTarget;
         public event Action<Vector2> MapTap;
         public event Action QuestPathFind;
+        /// <summary>Tab "Đấu": nút Báo danh / Rời hàng (Online: WorldScreen gửi gói).</summary>
+        public event Action ArenaSignup, ArenaLeave;
         public event Action<int> ZoneSelected;
         /// <summary>Offline: vừa nói ở kênh Lân cận (bóng chat của mình). Online không bắn: bóng đi theo tin server gửi lại.</summary>
         public event Action<string> ChatSent;
@@ -60,6 +62,8 @@ namespace Games.UI.Screens
             _effects = new HudEffects(root);
             _quest = new HudQuest(root);
             _quest.PathFind += () => QuestPathFind?.Invoke();
+            _quest.ArenaSignup += () => ArenaSignup?.Invoke();
+            _quest.ArenaLeave += () => ArenaLeave?.Invoke();
             _windows = new HudWindows(root, this);
             root.gameObject.AddComponent<HudTeardown>().Gone = _windows.Teardown;
             _cluster = new HudCluster(root, new HudCluster.Actions
@@ -134,6 +138,8 @@ namespace Games.UI.Screens
             _character = character;
             _map = map;
             State.Zone.Arrow = HudLogic.ZoneArrow(State.Frame.SpecialScene, State.Zone.NoZoneMaps, map != null ? map.id : -1);
+            // sqeb.h(): tab "Đấu" chỉ có ở Đấu Trường (squd.d == 28, tức M29).
+            State.Arena.InArena = map != null && map.id == Games.Core.Arena.ArenaSpec.Map;
             _effects.Rebuild(State);
             Refresh();
         }
@@ -495,6 +501,12 @@ namespace Games.UI.Screens
         /// <summary>Mỗi khung hình của màn chơi. <paramref name="busy"/>: chưa có bản đồ, đang nói chuyện NPC hay đang vào trận
         /// (như <c>LatchInput</c>): ẩn hết.</summary>
         public void TickGuide(bool busy = false) => _guide.Tick(busy);
+
+        /// <summary>Mỗi khung: đồng hồ của tab "Đấu" (docs/app/hud-windows.md#tab-đấu).</summary>
+        public void TickArena() => _quest.Tick(State);
+
+        /// <summary>ArenaStatus mới trong <see cref="State"/>: vẽ lại tab "Đấu".</summary>
+        public void ArenaUpdated() => _quest.Show(State);
 
         void ResetGuide() => _guide?.Reset();
 

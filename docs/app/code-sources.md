@@ -2945,7 +2945,9 @@ Tên khai báo là tên lúc đó; sau refactor hằng số nằm trong các l�
   > lớp: "NHIỆM VỤ", "Chưa có nhiệm vụ", "Nhiệm vụ hằng ngày", "Đang tìm đường...". Thu/mở bằng sqfd(0,25, sqlr.f()), nhớ ở
   > hud_quest_panel. Chạm dòng nhiệm vụ = tự tìm đường. Chữ đo trên 00-map.png. [Đo-bin + Đo-ảnh]
 - `mainTab = Tab(body, "Chính", 30, () => Select(false));` (dòng 34)
-  > Tab Chính 30…102, Phụ 112…184, y 157…179 (toạ độ trong root: trừ 150).
+  > Tab Chính 30…102, Phụ 112…184, y 157…179 (toạ độ trong root: trừ 150). Từ 05/12 theo bản 1.2.0: hàng tab tính bằng
+  > `HudQuestSpec.TabBar.Layout` (2 tab 30/75 và 109/72; ở M29 thêm "Đấu trường", thân tab ở `HudQuestArena.cs`),
+  > [hud-windows.md#hàng-tab-bảng-nhiệm-vụ](hud-windows.md#hàng-tab-bảng-nhiệm-vụ).
 - `title = Hu.Txt(body, "Title", "", 16, new Color32(0xff, 0xd7, 0x00, 0xff), true, TextAnchor.MiddleLeft, 28, 29, 250, 21); // Color.GOLD [Đo code com.g.t.sqeb.k/` (dòng 38)
   > Tiêu đề vàng đậm (mép trái 28, chữ hoa 183…195), mục tiêu xanh lá (mép trái 30, tâm ~207), "Ấn để tìm đường" xám (tâm ~224).
 - `title = Hu.Txt(body, "Title", "", 16, new Color32(0xff, 0xd7, 0x00, 0xff), true, TextAnchor.MiddleLeft, 28, 29, 250, 21);` (dòng 38)

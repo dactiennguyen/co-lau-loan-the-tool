@@ -1,5 +1,6 @@
 use super::error::CommonNotice;
 use crate::activity::ActivityNotice;
+use crate::arena::ranked::RankedNotice;
 use crate::battle::BattleNotice;
 use crate::boss::BossNotice;
 use crate::craft::CraftNotice;
@@ -79,6 +80,7 @@ pub enum Notice {
     Battle(BattleNotice),
     Boss(BossNotice),
     LuyenNguc(LuyenNgucNotice),
+    Ranked(RankedNotice),
     Daily(DailyNotice),
     Welfare(WelfareNotice),
     Activity(ActivityNotice),
@@ -113,6 +115,7 @@ impl Msg for Notice {
             Self::Battle(n) => n.key(),
             Self::Boss(n) => n.key(),
             Self::LuyenNguc(n) => n.key(),
+            Self::Ranked(n) => n.key(),
             Self::Daily(n) => n.key(),
             Self::Welfare(n) => n.key(),
             Self::Activity(n) => n.key(),
@@ -137,6 +140,7 @@ impl Msg for Notice {
             Self::Battle(n) => n.args(),
             Self::Boss(n) => n.args(),
             Self::LuyenNguc(n) => n.args(),
+            Self::Ranked(n) => n.args(),
             Self::Daily(n) => n.args(),
             Self::Welfare(n) => n.args(),
             Self::Activity(n) => n.args(),
@@ -222,6 +226,12 @@ impl From<GiftCodeNotice> for Notice {
 impl From<FriendsNotice> for Notice {
     fn from(n: FriendsNotice) -> Self {
         Self::Friends(n)
+    }
+}
+
+impl From<RankedNotice> for Notice {
+    fn from(n: RankedNotice) -> Self {
+        Self::Ranked(n)
     }
 }
 

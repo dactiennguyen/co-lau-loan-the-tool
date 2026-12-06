@@ -131,7 +131,7 @@ async fn until_chat_and_mail(r: &mut OwnedReadHalf, text: &str) -> Vec<Frame> {
 
 async fn announce_flow(store: Arc<dyn Store>, tag: &str) {
     let (game, api, shared) = start_both(store.clone(), &format!("ann_{tag}")).await;
-    let (mut r, mut w) = new_player(game, &format!("an{tag}"), &format!("An {tag}")).await;
+    let (mut r, mut w) = new_player(game, &format!("an{tag}"), &format!("An{tag}")).await;
     pushed(&mut r, &mut w).await;
 
     let text = format!("Bảo trì lúc 22:00 ({tag})");
@@ -173,7 +173,7 @@ async fn announce_flow(store: Arc<dyn Store>, tag: &str) {
         opcodes(&later)
     );
     // Người vào server mới cũng không nhận lại.
-    let (mut r2, mut w2) = new_player(game2, &format!("bn{tag}"), &format!("Bn {tag}")).await;
+    let (mut r2, mut w2) = new_player(game2, &format!("bn{tag}"), &format!("Bn{tag}")).await;
     let fresh = pushed(&mut r2, &mut w2).await;
     assert!(!fresh.iter().any(|f| is_server_chat(f, &text)));
 
@@ -301,8 +301,8 @@ async fn stats_flow(store: Arc<dyn Store>, tag: &str) {
         async move { store.character(&name).await.unwrap().unwrap().id }
     };
     let (seller_user, buyer_user) = (format!("ba{tag}"), format!("mu{tag}"));
-    drop(new_player(addr, &seller_user, &format!("Ban {tag}")).await);
-    drop(new_player(addr, &buyer_user, &format!("Mua {tag}")).await);
+    drop(new_player(addr, &seller_user, &format!("Ban{tag}")).await);
+    drop(new_player(addr, &buyer_user, &format!("Mua{tag}")).await);
     // Đợi kết nối rời game (lưu nhân vật) trước khi sửa thẳng.
     tokio::time::sleep(Duration::from_millis(300)).await;
     let (s, b) = (char_id(seller_user).await, char_id(buyer_user).await);
@@ -369,7 +369,7 @@ async fn stats_flow(store: Arc<dyn Store>, tag: &str) {
         .iter()
         .find(|g| g["characterId"] == b)
         .cloned();
-    assert_eq!(loser.unwrap()["name"], format!("Mua {tag}"));
+    assert_eq!(loser.unwrap()["name"], format!("Mua{tag}"));
 
     // Chợ trời: bốn lần bán cùng cặp, một lần rất rẻ.
     let item = cat
@@ -429,7 +429,7 @@ async fn stats_flow(store: Arc<dyn Store>, tag: &str) {
         .collect();
     assert_eq!(mine.len(), 4, "{m}");
     assert_eq!(mine[0]["price"], 1_000, "mới nhất trước");
-    assert_eq!(mine[0]["buyer"], format!("Mua {tag}"));
+    assert_eq!(mine[0]["buyer"], format!("Mua{tag}"));
     assert!(m["suspicious"]
         .as_array()
         .unwrap()

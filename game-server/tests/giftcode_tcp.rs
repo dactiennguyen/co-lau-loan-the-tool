@@ -28,7 +28,7 @@ fn said(got: &[Frame]) -> (bool, String) {
 }
 
 async fn flow(addr: std::net::SocketAddr, tag: &str) {
-    let mut a = new_player(addr, &format!("qua_{tag}"), &format!("Quà {tag}")).await;
+    let mut a = new_player(addr, &format!("qua_{tag}"), &format!("Qua{tag}")).await;
 
     // Mã thật gõ chữ thường, có dấu cách: thư quà tới ngay.
     let got = redeem(&mut a, "  tanthu ").await;
@@ -106,8 +106,8 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
 
 /// Mã một lượt và lô mã: hai người chơi cùng nhập. Lô `per_character` thì mỗi người một mã của lô.
 async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
-    let mut a = new_player(addr, &format!("luot_a_{tag}"), &format!("Lượt A {tag}")).await;
-    let mut b = new_player(addr, &format!("luot_b_{tag}"), &format!("Lượt B {tag}")).await;
+    let mut a = new_player(addr, &format!("luot_a_{tag}"), &format!("LuotA{tag}")).await;
+    let mut b = new_player(addr, &format!("luot_b_{tag}"), &format!("LuotB{tag}")).await;
 
     // MOTLUOT: chỉ người đầu tiên (trên PostgreSQL có thể đã có người dùng từ lần chạy trước).
     let first = said(&redeem(&mut a, "MOTLUOT").await);
@@ -178,7 +178,7 @@ async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
     );
     // Ngừng lô: mã còn lại không dùng được nữa.
     store.gift_batch_set_disabled(batch.id, true).await.unwrap();
-    let mut c = new_player(addr, &format!("luot_c_{tag}"), &format!("Lượt C {tag}")).await;
+    let mut c = new_player(addr, &format!("luot_c_{tag}"), &format!("LuotC{tag}")).await;
     assert_eq!(
         said(&redeem(&mut c, &codes[2]).await),
         (false, "Mã đã ngừng sử dụng".into())
@@ -194,7 +194,7 @@ async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
     assert_eq!(used[0].code, codes[0]);
     assert_eq!(
         used[0].used_name.as_deref(),
-        Some(format!("Lượt A {tag}").as_str())
+        Some(format!("LuotA{tag}").as_str())
     );
     let found = store.gift_batch_of_code(&codes[2]).await.unwrap().unwrap();
     assert_eq!((found.0.id, found.1.used_at), (batch.id, None));
@@ -217,7 +217,7 @@ async fn gift_code_needs_the_game_and_a_good_layout() {
     let f = call(&mut r, &mut w, c2s::GIFT_CODE, &gcc::gift_code("TANTHU")).await;
     assert_eq!(f.opcode, s2c::ERROR);
 
-    let mut a = new_player(addr, "qua_bo_cuc", "Quà Bố Cục").await;
+    let mut a = new_player(addr, "qua_bo_cuc", "QuaBoCuc").await;
     let f = call(&mut a.0, &mut a.1, c2s::GIFT_CODE, &[0, 9, b'x']).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }
@@ -251,7 +251,7 @@ async fn gift_codes_on_postgres() {
         .unwrap();
     assert!(total >= 1);
     assert!(
-        holders.iter().any(|h| h.name == format!("Quà {tag}")),
+        holders.iter().any(|h| h.name == format!("Qua{tag}")),
         "{holders:?}"
     );
     // Thống kê (docs/rules/admin.md#thống-kê-mã-quà-tặng): khoá có giờ, lô gộp về một khoá, đếm theo ngày.

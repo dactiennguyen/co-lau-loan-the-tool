@@ -23,7 +23,10 @@ namespace Games.UI.Screens
 
         public readonly VsDialogModel Model = new VsDialogModel();
 
-        public VsDialogView(Transform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, int mobSheet = -1)
+        /// <param name="fullNames">trận xếp hạng: tên đủ như ảnh DT5 <c>p45</c>, thu nhỏ chữ khi tràn tấm thay vì cắt "..."
+        /// (<see cref="BattleVsSpec.NameEdge"/>); không có dòng danh hiệu vì remake chưa có danh hiệu.</param>
+        public VsDialogView(Transform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, int mobSheet = -1,
+            bool fullNames = false)
         {
             _panelX = (width - BattleVsSpec.PanelW) / 2;
             _panelY = (height - BattleVsSpec.DialogH) / 2;
@@ -39,18 +42,18 @@ namespace Games.UI.Screens
             if (!mineTop) theirs.SetAsLastSibling();
 
             _rig = Hero(mine, BoxX(mineTop), player, options, mineTop);
-            Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, null);
+            Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, null, fullNames);
             // Khiêu chiến: đối thủ là người chơi, vẽ như mình (đứng, quay về phía mình), không có dòng IQ [Chưa đo: hộp VS của game gốc
             // khi khiêu chiến chưa chụp].
             if (target.Rival != null)
             {
                 _rival = Hero(theirs, BoxX(!mineTop), target.Rival, options, !mineTop);
-                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, null);
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, null, fullNames);
             }
             else
             {
                 (_mob, _mobIdle) = Mob(theirs, BoxX(!mineTop), target, mobSheet);
-                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq));
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, BattleVsSpec.Iq + BattleIq.Name(target.Iq), false);
             }
             _mobFlip = !mineTop;
 
@@ -111,7 +114,7 @@ namespace Games.UI.Screens
             return (view, idle);
         }
 
-        static void Texts(RectTransform content, bool left, string name, int element, int level, string third)
+        static void Texts(RectTransform content, bool left, string name, int element, int level, string third, bool fullName)
         {
             int top = BattleVsSpec.PortraitInset + BattleVsSpec.TextTop;
             int edge = left ? BattleVsSpec.PortraitInset + BattleVsSpec.PortraitW + BattleVsSpec.TextGap : BattleVsSpec.OpponentPortraitX - BattleVsSpec.TextGap;
@@ -120,9 +123,23 @@ namespace Games.UI.Screens
             int icon = element >= 0 ? element >> 1 : -1;
             if (icon >= 0 && icon < HudCommonSpec.ElementCells && HudArt.Current != null && HudArt.Current.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, icon) is Sprite cell)
                 UiKit.SpriteImg(content, "Element", cell, iconX, top + (BattleVsSpec.NameLine - BattleVsSpec.IconSize) / 2, BattleVsSpec.IconSize, BattleVsSpec.IconSize);
-            Line(content, "Name", TextMeasure.Shorten(name, UiArt.Body, BattleVsSpec.NameFont, BattleVsSpec.NameWidth), BattleVsSpec.NameFont, left, nameX, top);
+            if (fullName)
+            {
+                int room = left ? BattleVsSpec.PanelW - BattleVsSpec.NameEdge - nameX : nameX - BattleVsSpec.NameEdge;
+                Line(content, "Name", name ?? "", NameFontFor(name, room), left, nameX, top);
+            }
+            else
+                Line(content, "Name", TextMeasure.Shorten(name, UiArt.Body, BattleVsSpec.NameFont, BattleVsSpec.NameWidth), BattleVsSpec.NameFont, left, nameX, top);
             Line(content, "Level", BattleVsSpec.Level + level, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine);
             if (third != null) Line(content, "Iq", third, BattleVsSpec.LevelFont, left, edge, top + BattleVsSpec.NameLine + BattleVsSpec.LevelLine);
+        }
+
+        /// <summary>Cỡ chữ tên đủ: <see cref="BattleVsSpec.NameFont"/>, nhỏ dần khi bề rộng vượt <paramref name="room"/> (đơn vị stage).</summary>
+        internal static int NameFontFor(string name, int room)
+        {
+            int size = BattleVsSpec.NameFont;
+            while (size > BattleVsSpec.NameFontMin && TextMeasure.Width(name, UiArt.Body, size) > room) size--;
+            return size;
         }
 
         static void Line(RectTransform content, string name, string text, int size, bool left, int x, int y)

@@ -4,6 +4,7 @@
 
 mod config;
 mod messages;
+pub mod ranked;
 
 pub use config::{problems, ArenaRules, LONG_TEXT_MAX};
 pub use messages::{ArenaError, ArenaText};

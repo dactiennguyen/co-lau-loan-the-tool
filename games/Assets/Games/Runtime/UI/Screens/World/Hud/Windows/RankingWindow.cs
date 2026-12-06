@@ -26,8 +26,22 @@ namespace Games.UI.Screens
             if (Current == "Ranking") _refill?.Invoke();
         }
 
-        public void Open()
+        /// <summary>Nút cúp, "ranking" của mock: BXH chung, gửi RankingOpen.</summary>
+        public void Open() => Open(false);
+
+        /// <summary>BXH Đấu Trường (Lôi Đài Quan › Bảng xếp hạng) ở tab mã <paramref name="tabId"/>: chỉ tab 7–10, server đã gửi bảng nên
+        /// không xin lại.</summary>
+        public void OpenArena(int tabId)
         {
+            Hud.RankingOpening(true);
+            int index = Hud.State.Ranking.Tabs.FindIndex(t => t.Id == tabId);
+            Hud.State.Ranking.TabIndex = Mathf.Max(0, index);
+            Open(true);
+        }
+
+        void Open(bool arena)
+        {
+            if (!arena) Hud.RankingOpening(false);
             HudState s = Hud.State;
             Rect box = RankSpec.Box;
             float dw = 0, dh = 0;
@@ -95,7 +109,7 @@ namespace Games.UI.Screens
             });
             _refill = () => Fill(s.Ranking.TabIndex);
             Fill(start);
-            Hud.RankingOpened(start);
+            if (!arena) Hud.RankingOpened(start);
         }
 
         /// <summary>
@@ -134,7 +148,7 @@ namespace Games.UI.Screens
             switch (a)
             {
                 case PlayerAction.ViewInfo:
-                    Host.PlayerInfo(r.Id, r.Name, InfoFrom.Ranking, Open);
+                    Host.PlayerInfo(r.Id, r.Name, InfoFrom.Ranking, () => Open(Hud.State.Ranking.Arena));
                     return;
                 case PlayerAction.AddFriend:
                     HudToast(Hud.AddFriend(r.Id, r.Name, RankingMenu.LevelOf(tabId, r.Value), false));
@@ -145,6 +159,8 @@ namespace Games.UI.Screens
         protected internal override void OnHide() => _menu = null; // popup nằm trong gốc cửa sổ, huỷ cùng gốc
 
         /// <param name="dw">dọc: cột tên rộng thêm (<see cref="RankSpec.Portrait"/>), tên và giờ dời dw/2, cột số dời dw.</param>
+        /// <remarks>Cột số nhóm nghìn bằng "." (<see cref="Games.Core.Arena.ArenaTab.Group"/>): điểm Đấu Trường như ảnh DT5 p52 ("1.012");
+        /// tab chung cũng vậy cho đồng bộ [Suy luận: chưa chụp tab chung có số ≥ 1000].</remarks>
         static void RankCells(Transform row, int rank, string name, long reachedAt, int value, float dw = 0)
         {
             bool medal = rank >= 1 && rank <= RankSpec.Row.MedalCount;
@@ -160,7 +176,7 @@ namespace Games.UI.Screens
             Rect at = RankSpec.Row.At, val = RankSpec.Row.Value;
             if (time) UiKit.Txt(row, "At", L.F("ranking.row.reached_at", ("time", AtText(reachedAt))), TextStyle.Body(RankSpec.Row.AtSize, HudColorSpec.Gdx.Gray, TextAnchor.MiddleCenter),
                 new Rect(at.x + dw / 2, at.y, at.width, at.height));
-            UiKit.Txt(row, "Value", value.ToString(), TextStyle.Body(RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, TextAnchor.MiddleCenter),
+            UiKit.Txt(row, "Value", Games.Core.Arena.ArenaTab.Group(value), TextStyle.Body(RankSpec.Row.ValueSize, HudColorSpec.Gdx.DarkGray, TextAnchor.MiddleCenter),
                 new Rect(val.x + dw, val.y, val.width, val.height));
         }
 

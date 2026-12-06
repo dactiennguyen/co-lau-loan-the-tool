@@ -14,9 +14,10 @@ namespace Games.Core.Net
         /// người chơi khác (230–232, game-server/docs/rules/social.md). 6: Xem trận (WatchList, WatchStart, WatchLeave, WatchMatch;
         /// game-server/docs/rules/arena.md#xem-trận); PlayerInfo có thêm độ bền đồ đang mặc ở cuối. 7: BattleTurn, BattleCast có
         /// thêm <c>u8</c> "đối thủ của bên đi vừa hồi sinh", BattleBlow thêm <c>u8</c> "người chơi vừa hồi sinh" ở cuối
-        /// (game-server/docs/rules/battle.md#hồi-sinh).
+        /// (game-server/docs/rules/battle.md#hồi-sinh). 8: Đấu Trường xếp hạng (ArenaStatus, ArenaLeaveQueue, ArenaSignup, ArenaMatchFound;
+        /// game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); mỗi trận của WatchList/WatchMatch thêm <c>u8 xếp hạng, u8 bậc</c> ở cuối.
         /// </summary>
-        public const int ProtocolVersion = 7;
+        public const int ProtocolVersion = 8;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -117,6 +118,13 @@ namespace Games.Core.Net
             public const int PlayerInfo = 230;
             public const int ChatBlock = 231;
             public const int Report = 232;
+            /// <summary>Xin trạng thái Đấu Trường xếp hạng (như <c>c2s/1269 07</c>): rỗng, server trả ArenaStatus.</summary>
+            public const int ArenaStatus = 240;
+            /// <summary>Rời hàng chờ (như dòng "Rời hàng chờ" của Lôi Đài Quan): rỗng, server trả ArenaStatus rồi Notice.</summary>
+            public const int ArenaLeaveQueue = 241;
+            /// <summary>Báo danh từ tab "Đấu" (như <c>c2s/57 (0, "M29", 168)</c> của game gốc, không cần đứng cạnh NPC): rỗng; server trả
+            /// ArenaStatus rồi Notice như dòng Báo danh của Lôi Đài Quan.</summary>
+            public const int ArenaSignup = 242;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -229,6 +237,10 @@ namespace Games.Core.Net
             public const int PlayerInfo = 230;
             public const int ChatBlocks = 231;
             public const int ReportResult = 232;
+            /// <summary>Trạng thái Đấu Trường xếp hạng (như <c>s2c/1269 0x69</c>), server tự gửi khi trạng thái đổi.</summary>
+            public const int ArenaStatus = 240;
+            /// <summary>Ghép được trận xếp hạng (thẻ VS), ngay trước DuelStart.</summary>
+            public const int ArenaMatchFound = 241;
             public const int Error = 255;
         }
     }

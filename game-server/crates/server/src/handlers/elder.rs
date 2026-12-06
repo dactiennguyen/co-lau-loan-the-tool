@@ -131,6 +131,10 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
         | Action::ArenaRules
         | Action::ArenaReward
         | Action::ArenaMatches
+        | Action::RankedSignup
+        | Action::RankedLeave
+        | Action::RankedPoints
+        | Action::RankedBoard
         | Action::Close => {
             return super::arena::npc(w, shared, conn, peer, npc, name, action).await;
         }

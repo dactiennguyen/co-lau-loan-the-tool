@@ -121,6 +121,8 @@ fn row(d: &Duel, live: &Live) -> MatchRow {
         secs: live.started.elapsed().as_secs().min(u32::MAX as u64) as u32,
         viewers: live.watchers.len().min(u16::MAX as usize) as u16,
         no_skills: d.flags.no_skills,
+        ranked: d.ranked.is_some(),
+        bracket: d.ranked.map_or(0, |r| r.bracket.id()),
     }
 }
 

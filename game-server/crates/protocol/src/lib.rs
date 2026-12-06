@@ -21,7 +21,10 @@ pub use opcodes::{c2s, s2c};
 /// độ bền và thưởng đúng hệ, bộ cùng hệ của đồ đang mặc ở cuối (`docs/rules/social.md#xem-thông-tin`).
 /// 7: BattleTurn, BattleCast có thêm `u8` "đối thủ của bên đi vừa hồi sinh" trước khối hai bên; BattleBlow thêm `u8` "người
 /// chơi vừa hồi sinh" ở cuối: client hiện chữ "Hồi sinh" (`docs/rules/battle.md#hồi-sinh`).
-pub const PROTOCOL_VERSION: u16 = 7;
+/// 8: Đấu Trường xếp hạng: ArenaStatus, ArenaLeaveQueue, ArenaSignup (c2s 240–242), ArenaStatus, ArenaMatchFound (s2c 240–241); mỗi trận
+/// của WatchList và WatchMatch có thêm `u8 xếp hạng, u8 bậc` ở cuối; BXH Đấu Trường là tab 7–10 của RankingTabs,
+/// RankingList (`docs/rules/arena.md#đấu-trường-xếp-hạng`).
+pub const PROTOCOL_VERSION: u16 = 8;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

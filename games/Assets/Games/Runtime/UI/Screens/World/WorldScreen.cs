@@ -76,8 +76,11 @@ namespace Games.UI.Screens
         /// <summary>Nguồn dữ liệu HUD của phiên (<see cref="Services.WorldData"/>).</summary>
         IWorldDataSource WorldSource => App?.Services.WorldData;
 
-        /// <summary>Nguồn trận của phiên (<see cref="Services.BattleSource"/>).</summary>
-        internal IBattleSource BattleSource => App?.Services.BattleSource;
+        /// <summary>Nguồn trận của phiên (<see cref="Services.BattleSource"/>), hay <see cref="TestBattleSource"/>.</summary>
+        internal IBattleSource BattleSource => TestBattleSource ?? App?.Services.BattleSource;
+
+        /// <summary>Nguồn trận thay phiên khi chưa có <see cref="GameApp"/> (test EditMode).</summary>
+        internal IBattleSource TestBattleSource { get; set; }
 
         /// <summary>Nguồn giả của chế độ Offline (Games.Dev).</summary>
         internal OfflineMocks Mocks => App?.Services.Offline;
@@ -125,6 +128,7 @@ namespace Games.UI.Screens
         internal MapView View => _view;
         internal void Unfollow() => _free = true;
         internal BattleTransition Transition => _attack.Transition;
+        internal WorldAttack Attack => _attack;
         void SyncTarget() => _attack.SyncTarget();
         void OnFight(int mob) => _attack.OnFight(mob);
         void OnBattleOffered(BattleStartInfo s) => _attack.OnBattleOffered(s);
@@ -202,6 +206,8 @@ namespace Games.UI.Screens
             _hud.MapTap += p => _view?.Tap(p);
             HookPlayerMenu();
             _hud.QuestPathFind += OnQuestPathFind;
+            _hud.ArenaSignup += ArenaSignup;
+            _hud.ArenaLeave += ArenaLeave;
             _hud.ChatSent += text => _view?.Say(MapView.HeroSpeaker, text);
             _hud.AppearanceChanged += () =>
             {
@@ -252,7 +258,11 @@ namespace Games.UI.Screens
             if (_view == null) _waiting.gameObject.SetActive(true);
         }
 
-        protected override void Update() => _swap.Frame();
+        protected override void Update()
+        {
+            _swap.Frame();
+            _attack.RetryHeldDuel();
+        }
 
         public void LookAt(Vector2? camera)
         {
@@ -276,6 +286,8 @@ namespace Games.UI.Screens
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachSocial(App != null ? App.Services.Social : null);
             AttachLucky(App != null ? App.Services.LuckyFlip : null);
+            // Đấu Trường xếp hạng gắn trước phiên trận: AttachBattle có thể mời lại ngay trận xếp hạng đang giữ.
+            AttachArenaRanked(App != null ? App.Services.ArenaRanked : null);
             AttachBattle(App != null ? App.Services.Battle : null);
             AttachDuel(App != null ? App.Services.Duel : null);
             AttachArenaWatch(App != null ? App.Services.ArenaWatch : null);
@@ -347,6 +359,7 @@ namespace Games.UI.Screens
             }
             if (_players != null) ApplyZone();
             _hud.Show(me, map);
+            RequestArenaStatus();
             // docs/app/battle-transition.md#hết-trận-và-về-bản-đồ: mỗi cảnh bản đồ mới hiện lại nhóm HUD chơi (sqir.r() 0xee3530:
             // sqlf.p.setVisible(true)). Trận bị bỏ dở vì mất kết nối không qua LeaveBattle: vào game lại vẫn thấy cần điều khiển, nút.
             _hud.SetPlayVisible(true);
@@ -380,8 +393,10 @@ namespace Games.UI.Screens
             AttachSocial(null);
             AttachLucky(null);
             AttachBattle(null);
+            _attack.DropHeldDuel();
             AttachDuel(null);
             AttachArenaWatch(null);
+            AttachArenaRanked(null);
             DropCraftWait();
             _gate.Drop();
             _swap.Drop();
@@ -697,6 +712,8 @@ namespace Games.UI.Screens
                 _battle.Offered += OnBattleOffered;
                 _battle.DuelOffered += OnDuelOffered;
                 _battle.WatchOffered += OnWatchOffered;
+                // Trận xếp hạng server mở lúc màn này ẩn (đang ở màn kết quả trận trước): nhận ngay khi màn hiện lại [Suy luận].
+                if (_battle.PendingDuel is DuelStartInfo pending) OnDuelOffered(pending);
             }
         }
 
@@ -820,6 +837,7 @@ namespace Games.UI.Screens
             ApplyMailMarket();
             ApplyRanking();
             ApplyWelfare();
+            _hud.TickArena();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);
             if (_view == null) return;
             if (_free) _view.Layout();

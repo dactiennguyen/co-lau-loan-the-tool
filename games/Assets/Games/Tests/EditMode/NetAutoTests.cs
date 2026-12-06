@@ -102,7 +102,7 @@ namespace Games.Tests
                 Assert.IsTrue(reg.Ok, reg.Error);
                 var c = new CharacterRecord
                 {
-                    name = "Tự " + user.Substring(1, 6).ToUpperInvariant(), serverId = "s1",
+                    name = "Tu" + user.Substring(1, 6).ToUpperInvariant(), serverId = "s1",
                     appearance = new Appearance { gender = 0, face = 1, hair = 1, skin = 1, hairTint = 1, element = 0 },
                 };
                 Assert.IsNull(NetKit.Run(net, () => auth.CreateCharacter(reg.Session, c)));

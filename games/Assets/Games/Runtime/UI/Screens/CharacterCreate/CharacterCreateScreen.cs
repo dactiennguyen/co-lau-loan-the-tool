@@ -125,6 +125,9 @@ namespace Games.UI.Screens
                 };
             style.Height = 0;
             _nameInput = UiKit.Input("Name", form, L.T("character.create.name_hint"), InputKind.Text, AccountSpec.CharacterMax, style);
+            // Chỉ chữ không dấu và số (game-server/docs/rules/characters.md): bàn phím ASCII, ký tự khác (tiếng Việt, dấu cách) bị bỏ khi gõ.
+            _nameInput.keyboardType = TouchScreenKeyboardType.ASCIICapable;
+            _nameInput.onValidateInput = (_, _, c) => AccountRules.IsCharacterNameChar(c) ? c : '\0';
             if (_art != null && _art.input != null) ((Text)_nameInput.placeholder).font = BodyFont;
             UiKit.Place((RectTransform)_nameInput.transform, Spec.Name);
             return form;

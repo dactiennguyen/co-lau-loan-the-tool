@@ -1,6 +1,8 @@
 # Đấu Trường
 
-Phiên **DT1** (04/12/2026, game 1.2.0): nick mania4 (bậc 101-150) trên điện thoại, Frida ghi gói gửi và nhận (bộ ghi `com.mh.sqfk.a` / `com.mh.sqpy.e`). File: `captures/arena-2026-12-04/` (`pk.jsonl` vào map, `npc.jsonl` hộp thoại NPC, `npc-decoded.txt`, `M29.bin`, ảnh từng màn; thư mục `captures/` không có trong git). Lúc bắt, Đấu Trường đang đóng: **chưa có trận của chính mình**, chỉ xem trận người khác.
+Phiên **DT1** (04/12/2026, game 1.2.0): nick mania4 (bậc 101-150) trên điện thoại, Frida ghi gói gửi và nhận (bộ ghi `com.mh.sqfk.a` / `com.mh.sqpy.e`). File: `captures/arena-2026-12-04/` (`pk.jsonl` vào map, `npc.jsonl` hộp thoại NPC, `npc-decoded.txt`, `M29.bin`, ảnh từng màn; thư mục `captures/` không có trong git). Lúc bắt, Đấu Trường đang đóng: chưa có trận của chính mình, chỉ xem trận người khác.
+
+Phiên **DT5** (05/12/2026, 20:00–20:45, game 1.2.0): nick tiheo1 (cấp 124, bậc 101-150) trên điện thoại đánh 6 trận xếp hạng (Claude tự đi nước bằng `BattleRunner` + adb vuốt), xem một trận, mở BXH, Danh sách trận đấu, Luật/Thưởng, cửa hàng. File: `captures/arena-2026-12-05/` (`phone.jsonl`, ảnh `p*.png`, `auto/` chụp liên tục 1–2 giây). Kết quả ở [Trận xếp hạng](#trận-xếp-hạng-dt5).
 
 ## Vào và ra
 
@@ -32,10 +34,10 @@ Mở: `c2s/13 ("M29", 168)` → `s2c/57` "Báo danh để được ghép với �
 
 | Dòng | Nút | Server trả |
 |---|---|---|
-| 0 | Báo danh | `s2c/1256` "Đấu trường mở lúc 20:00 ngày 05/12" (đang đóng) |
-| 1 | Rời hàng chờ | `s2c/1269` loại `0x69` (trạng thái), `s2c/1256` "Đã rời hàng chờ Đấu trường" |
+| 0 | Báo danh | Đang đóng: `s2c/1256` "Đấu trường mở lúc 20:00 ngày 05/12". Đang mở: `s2c/1269 0x69` (cờ hàng chờ = 1) rồi `s2c/1256` "Đã báo danh, đang tìm đối thủ" [Đo DT5] |
+| 1 | Rời hàng chờ | `s2c/1269` loại `0x69` (trạng thái, cờ hàng chờ = 0), `s2c/1256` "Đã rời hàng chờ Đấu trường". Không đứng trong hàng vẫn trả đúng như vậy [Đo DT5] |
 | 2 | Điểm của tôi | `s2c/0` "Bậc 101-150: 1000 điểm, chưa có hạng. Hôm nay 0/3 trận, tuần này 0 trận (cần 15 trận để xếp hạng)." |
-| 3 | Bảng xếp hạng | `s2c/1254` như BXH thường ([11-panels](11-panels.md#s2c1254-bảng-xếp-hạng)): bốn tab "Đấu 30+", "Đấu 51+", "Đấu 101+", "Đấu 151+" là tab 7, 8, 9, 10; đổi tab gửi `c2s/1254 01 <tab>` |
+| 3 | Bảng xếp hạng | `s2c/1254` như BXH thường ([11-panels](11-panels.md#s2c1254-bảng-xếp-hạng)): bốn tab "Đấu 30+", "Đấu 51+", "Đấu 101+", "Đấu 151+" là tab 7, 8, 9, 10; đổi tab gửi `c2s/1254 01 <tab>`. Bố cục ở [BXH Đấu Trường](#bxh-đấu-trường-dt5) |
 | 4 | Danh sách trận đấu | Cửa sổ "Trận đang diễn ra": `s2c/1269` loại `0x6a`, `0x67`, rồi `0x68`/`0x6b` đến liên tục. Làm mới `c2s/1269 08`, đóng `c2s/1269 09` |
 | 5 | Luật và Thưởng | `s2c/57` "Ngươi muốn xem luật hay phần thưởng của Đấu trường?" [Luật, Thưởng, Đóng]; mỗi dòng trả một `s2c/0` dài (bên dưới) |
 
@@ -86,14 +88,15 @@ Một opcode, byte đầu là loại. Chuỗi là `i32 độ dài` + UTF-8, số
 | Loại | Khi nào | Bố cục |
 |---|---|---|
 | `0x64` | Sau đăng nhập (30 byte) | `u8 0x64; i32 0; i16 1; u8 1;` 11 số `i16`: 500, 300, 10, 30, 50, 100, 15, 5, 20, 480, 40. Các số 10, 30, 50, 100, 15, 5 trùng với cấp khiêu chiến tự do, cấp báo danh, ranh giới bậc, số trận tuần và số đối thủ trong Luật, nên đây nhiều khả năng là cấu hình Đấu Trường. Các số còn lại chưa rõ. [Suy luận] |
-| `0x69` | Rời hàng chờ (40 byte) | `u8 0x69;` 10 byte 0; `u8 bậc` (3 = 101-150); `i32 điểm` (1000); 8 byte 0 (hạng, trận hôm nay, trận tuần [Suy luận]); `i64 giờ mở` (ms, 05/12 20:00); `i64 giờ đóng` (05/12 20:45) |
-| `0x6a` | Mở Danh sách trận đấu (8 byte) | `6a 00 00 00 00 00 00 01`, chưa rõ nghĩa |
-| `0x67` | Danh sách trận | `u8 0x67; i32 0; i16 1; i16 n;` n × trận |
-| `0x68` | Cập nhật một trận, khoảng mỗi giây | `u8 0x68; i32 0; i16 0;` một trận |
+| `0x07` | Trả `c2s/1269 07`, máy gửi mỗi khi vào M29 (40 byte) | Như `0x69`, cờ hàng chờ = 0. Đây là dữ liệu tab "Đấu" của bảng nhiệm vụ [Đo DT5] |
+| `0x69` | Báo danh, rời hàng, ghép được trận, hết trận, tự vào lại hàng (40 byte) | `u8 loại; i32 0; u8 0; u8 trongHàng; i32 sốGiâyĐãChờ; u8 bậc` (3 = 101-150, đếm từ 1: 30-50 là 1; 0 = dưới cấp) `; i32 điểm; i32 hạng; i16 trậnHômNay; i16 trậnTuần; i64 giờ mở; i64 giờ đóng` (ms; 05/12: 20:00 và 20:45). Ví dụ sau trận 1: `69 00000000 00 | 00 | 00000000 | 03 | 000003e3 | 0000000c | 0001 | 0008 | …` = 995 điểm, hạng 12, hôm nay 1, tuần 8 [Đo DT5]. Chia trường theo `com.mh.u.sqa.a(sqn, long)` 0x1f9788c (đọc B, I, B, I, I, S, S, J, J), [xem Giao diện](#giao-diện-rea) [Code 1.2.0] |
+| `0x6a` | Mở Danh sách trận đấu (8 byte) | `u8 0x6a; i32 0; u8 0; i16 số trận` (DT1 1 trận, DT5 `000b` = 11 trận, đúng bằng số dòng `0x67` ngay sau) [Đo DT5] |
+| `0x67` | Danh sách trận | `u8 0x67; i32 0; u8 0; u8 1; i16 n;` n × trận, **rồi** n × 2 byte `(u8 xếpHạng; u8 bậc)` theo đúng thứ tự trận [Đo DT5] |
+| `0x68` | Thêm/cập nhật hoặc bỏ một trận | `u8 0x68; i32 0; u8 0; u8 kiểu;` kiểu 0: một trận + `u8 xếpHạng; u8 bậc` (52–60 byte); kiểu 1: chỉ `i32 mãTrận` (11 byte) = trận đã hết, bỏ dòng [Đo DT5] |
 | `0x6b` | Một trận mới bắt đầu, gửi cho người đứng trong M29 | `u8 0x6b; i32 0; u8 0; i32 mãTrận; string tên1; i16 cấp1; string tên2; i16 cấp2; u8`. DT2: trận khiêu chiến akaito gặp mania4 bắt đầu thì có ngay `0x6b` mã 1274 (`akaito` 105, `mania4` 121). Ở DT1, `0x6b` mã 1264, 1265 là các trận mới của người khác. Byte cuối chưa rõ |
 | `0x08` / `0x09` | Trả `c2s/1269 08` (làm mới) / `09` (đóng) | `u8 loại; 5 byte 0`. Sau `08` server gửi lại `0x67` |
 
-Một trận trong `0x67`/`0x68`: `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i32 số giây; 3 byte` (3 byte này có thể là số người xem, chưa rõ). Ví dụ trận 1263: ultramagnus (id 2478, cấp 39) gặp ThanhLong2212 (id 6296, cấp 35) ở giây 122. Gói `0x68` một giây sau ghi 123. [Đo DT1]
+Một trận trong `0x67`/`0x68` (DT5 chốt, khớp binary bên dưới): `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i16 sốNgườiXem; i16 sốGiây; u8 khôngKỹNăng`. Hai byte còn thừa ở DT1 là cặp `(xếpHạng, bậc)`: trong `0x67` chúng nằm dồn ở cuối gói, trong `0x68` nằm ngay sau trận. Trận xếp hạng có `xếpHạng` = 1 và `bậc` 1–4 (toppk5x 50 gặp AaaEmRa 50 → `01 01`; Babyciu9xyz 62 → `01 02`; Tieubaoanh 114 → `01 03`), trận khiêu chiến DT1 là `00 00`. `sốNgườiXem` của trận Tieubaoanh đổi từ 0 lên 1 khi tiheo1 vào xem. Số giây trong `0x67` tròn chục (400, 140, 120…), trong `0x68` lẻ (401). [Đo DT5] Ví dụ cũ trận 1263: ultramagnus (id 2478, cấp 39) gặp ThanhLong2212 (id 6296, cấp 35) ở giây 122. Gói `0x68` một giây sau ghi 123. [Đo DT1]
 
 Binary 1.2.0 đọc một trận bằng `com.mh.u.sqe.a(sqn, long)` (0x1fb17bc): `i32 mãTrận; i32 id1; string tên1; i16 cấp1; i32 id2; string tên2; i16 cấp2; i16 j; i16 k; u8 l`, rồi gọi `sqe(int, int, String, int, int, String, int, int, int, boolean, long)` với `long` là giờ nhận gói. Dòng vẽ `j` cạnh dấu `ld_mark_view` (số người xem) và dấu `ld_mark_noskill` khi `l` bật (Không dùng kỹ năng). Áp vào mẫu trên: `j` = 0, `k` = 0x7a = 122 (số giây), `l` = 0, còn thừa 2 byte `00 00`. Có thể bên gọi (`com.mh.u.sqf`) đọc thêm trước hay sau, chưa lần ra. [Code; 2 byte cuối Chưa đo đủ]
 
@@ -104,6 +107,57 @@ Mẫu `0x67` (64 byte):
 ```
 
 `c2s/1269` chỉ có một byte: `08` để làm mới, `09` để đóng cửa sổ.
+
+## Trận xếp hạng (DT5)
+
+Phiên 05/12 20:00–20:45. Server bảo trì 19:55, máy tự nối lại lúc 20:00:49. Thứ tự gói (tiheo1, khu 4):
+
+1. Vào M29: `c2s/1269 07` → `s2c/1269 0x07` (điểm 1000, hạng 10, hôm nay 0, tuần 7).
+2. Báo danh: `c2s/57 (0, "M29", 168)` → `0x69` cờ hàng chờ 1 (hạng tính lại ngay: 11) → `s2c/1256` "Đã báo danh, đang tìm đối thủ". Màn hình hiện "Tìm đối thủ... 0:xx" cùng nút Rời hàng ở tab Đấu.
+3. Ghép được sau 6–21 giây: `s2c/1112` (rỗng) → `0x69` cờ 0 → `s2c/22` sau khoảng 1 giây. Thẻ đối thủ "tên · Cấp N · danh hiệu" (ảnh `p45`) do client tự hiện **lúc vào trận**, sau `s2c/22` (`com.mh.sqdn`, xem [Giao diện (REA)](#giao-diện-rea)).
+4. `s2c/22` byte 1 = 0 (như khiêu chiến; xem trận là 9), lượt 30 giây. Mỗi bên gửi `c2s/18 (uuid)`, nhận `s2c/18` 6 byte `00000000 0X 00`: byte 4 = 1 ở trận 1, 2, 3, 6 và 0 ở trận 4, 5. Byte 4 = 1 thì `c2s/19` đầu tiên là của tiheo1, = 0 thì `s2c/19` của đối thủ tới trước: byte 4 = **mình đi trước** [Đo DT5].
+5. Trong trận: `c2s/47` trước mỗi `c2s/19` (như khiêu chiến), chat `s2c/25`. Lỡ hai lượt: `s2c/1256` "Bạn đã bỏ lỡ 2 lượt, bỏ lỡ lượt thứ 3 sẽ bị xử thua".
+6. Hết trận: `s2c/46` + `s2c/1214` (rỗng) + `s2c/10` (62 byte, chỉ số nhân vật) + `0x69` (điểm, hạng, hôm nay, tuần mới). Máy tự `c2s/11` nạp lại M29, khoảng 5 giây sau server gửi `0x69` cờ 1: **tự vào lại hàng chờ**, không cần báo danh lại. Rời hàng thì `c2s/57 (1, "M29", 168)`.
+
+| # | Đối thủ | Kết quả | Điểm | Hạng | Hôm nay / tuần |
+|---|---|---|---|---|---|
+| 1 | SONDIENMCK 147 | Thua | 1000 → 995 (−5) | 12 | 1 / 8 |
+| 2 | TruCpUu 114 | Thắng | → 1005 (+10) | 9 | 2 / 9 |
+| 3 | AnhChangIT 148 | Thua | → 992 (−13) | 13 | 3 / 10 |
+| 4 | 32TChuaCoNY 146 | Thua | → 979 (−13) | 16 | 4 / 11 |
+| 5 | BeKhoeBeTrau 103 | Thắng | → 990 (+11) | 14 | 5 / 12 |
+| 6 | o0oBaoThano0o 150 | Thua | → 983 (−7) | 16 | 6 / 13 |
+
+- Không có trần 3 trận: hàng chờ vẫn ghép tiếp, "Điểm của tôi" ghi "Hôm nay 6/3 trận". [Đo DT5]
+- Điểm cộng/trừ mỗi trận khác nhau (5, 7, 10, 11, 13): có lẽ tính theo chênh điểm hai bên (kiểu Elo), chưa đủ số để ra công thức. [Chưa đo đủ]
+- Ghép khác cấp nhiều trong cùng bậc (124 gặp 103 đến 150). Trận 1 và 4 đối thủ cấp cao hơn 20+.
+- "Điểm của tôi" sau phiên: "Bậc 101-150: 983 điểm, hạng 16. Hôm nay 6/3 trận, tuần này 13 trận (cần 15 trận để xếp hạng)."
+- Hộp thư lúc 20:32 trống (thưởng ngày gửi khi hết phiên).
+
+**Đóng phiên** (20:44:59, sớm hơn 20:45 một giây), mọi gói đến cùng lúc:
+
+- `0x69` cờ 0, giờ mở/đóng đã là **phiên kế**: 07/12 20:00 và 20:45. Tab Đấu đổi thành "Đấu Trường đóng · mở lúc 20:00", "Bậc 101-150, hạng 16 · 983 điểm", "Hôm nay" 3 chấm vàng, "Tuần 13/15", "Phiên kế: thứ Hai, 07/12" (ảnh `p76`). Chủ nhật 06/12 không có phiên.
+- `s2c/45` chữ chạy "Đấu trường đã đóng, hẹn gặp lại ở phiên sau".
+- `s2c/1222` thư mới ("Quà Đấu trường", từ "Hệ Thống") + `s2c/1220 01` (chấm đỏ hòm thư).
+- Mở thư (`c2s/1216`): "Bạn đã hoàn thành 3 trận Đấu trường hôm nay", 2 vật phẩm: món 41 × 2.000 (Xu khóa) và món 716 × 3 (Lệnh bài Lôi Đài), cả hai khóa. Đúng số của Thưởng ngày bậc 101-150 dù đã đánh 6 trận. Ảnh `p77`, `p78`. Chưa bấm Nhận.
+- 20:45:51 vẫn có `0x6b` một trận mới (Tieubaoanh gặp Chanzz): khiêu chiến tự do vẫn chạy sau giờ đóng. [Đo DT5]
+
+### BXH Đấu Trường (DT5)
+
+`c2s/57 (3, "M29", 168)` → `s2c/1254` kiểu 0: `u8 0; u8 số tab;` mỗi tab `u8 mã; string tên; string cột` (7 "Đấu 30+", 8 "Đấu 51+", 9 "Đấu 101+", 10 "Đấu 151+", cột "Điểm"), byte cuối là tab đang mở (9 = bậc của mình). Rồi `s2c/1254` kiểu 1:
+
+```text
+u8 1; u8 tab; i32 n;
+n × (i32 hạng; i32 id; string tên; i64 điểm)
+i32 hạngCủaMình (−1 = không có); i64 điểmCủaMình;
+n × i64 "Đạt lúc" (ms, giờ đạt điểm cao nhất của từng dòng); i64 "Đạt lúc" của mình (0 nếu không có)
+```
+
+Điểm trên BXH là điểm **cao nhất** trong tuần: tiheo1 đứng hạng 15 với 990 trong khi điểm hiện tại là 983 (`điểmCủaMình`). Số người: 30+ 48, 51+ 95, 101+ 57, 151+ 3. Đầu bảng 101+: SONDIENMCK 1274, viruslove 1187, ThanhTruc 1182. Ảnh `p50`–`p52`. [Đo DT5]
+
+### Xem trận trong phiên
+
+`c2s/49 (string tên, u8 1)` → `s2c/22` byte 1 = 9. Trận hết: người xem nhận `s2c/20` cuối, rồi `0x68` kiểu 1 bỏ trận đó; máy tự `c2s/11` về M29 và mở lại danh sách (`c2s/1269 08`). Ảnh `p53`–`p56`. [Đo DT5]
 
 ## Xem trận
 
@@ -119,9 +173,28 @@ Mẫu `0x67` (64 byte):
 - Trống: chữ "Chưa có trận nào đang diễn ra." (Label style `default`, xám 0.45, giữa) trên ảnh `ld_list_empty` (160 × 96), padBottom 16.
 - Danh sách: `sqbn(…, new sqm())` với `a(46, 4)` (dòng cao 46, cách 4) trong ScrollPane (style `sqe.R`) chỉ cuộn dọc, tắt mờ; ô chứa rộng `e`, cao `f`, padTop 10.
 - Chân: bảng rộng `e`, cao 44, padTop 6: chữ "Chạm một trận để xem" (expandX, trái, padLeft 8) và nút "Làm mới" (style `sqe.s`, 130 × 40, padRight 8). Chạm dòng: `sqb.a(II)` 0x33b8ef8; Làm mới: `sqc.run` 0x33ba380.
-- Một dòng (`com.g.m.sqm.a4` 0x33d6fd0): khiên `ld_kind_free` 24 × 24 bên trái; tên và cấp hai bên (`chelthm16` cho tên, `regular14` cho cấp, `sqm.a6`); kiếm chéo `ic_action_challenge` 28 × 28 ở giữa; `ld_mark_time` 20 × 20 với thời gian đã đánh (`com.mh.p.sqv`); `ld_mark_view` 20 × 20 với số người xem; `ld_mark_noskill` khi trận không dùng kỹ năng. Toạ độ từng phần tính ở `sqm.b5` từ 7 số của `com.g.m.sqo`: chưa giải ra số cụ thể. [Chưa đo đủ]
+- Một dòng (`com.g.m.sqm.a4` 0x33d6fd0): khiên `ld_kind_free` 24 × 24 bên trái; tên và cấp hai bên (`chelthm16` cho tên, `regular14` cho cấp, `sqm.a6`); kiếm chéo `ic_action_challenge` 28 × 28 ở giữa; `ld_mark_time` 20 × 20 với thời gian đã đánh (`com.mh.p.sqv`); `ld_mark_view` 20 × 20 với số người xem; `ld_mark_noskill` khi trận không dùng kỹ năng. Toạ độ từng phần (7 số của `com.g.m.sqo`): chưa giải ra số cụ thể. [Chưa đo đủ] `sqm.b5` (0x33dc08c) không tính toạ độ mà chọn khiên: `ld_kind_free` cho khiêu chiến, `ld_rank_N` cho trận xếp hạng ([Giao diện](#giao-diện-rea)).
 - `com.mh.u.sqf` là bộ chia `s2c/1269` (hằng 1269, lệnh 5–9, loại 100, 103–107); `com.mh.u.a.sqa` là bộ sinh trận giả để thử ("fake-loidai-"), không dùng khi chơi.
 - Tên ảnh lấy từ bảng `sqh` của bản 1.1.2 (`captures/cc1-2026-11-29/sqh-images.txt`): bản 1.2.0 có 373 trường, bảng chỉ có 314 tên.
+
+## Giao diện (REA)
+
+Đọc binary 1.2.0 ngày 05/12 (giả lập, không dùng điện thoại). Chi tiết vị trí, phông, màu, ảnh và trạng thái ở [hud-windows → Tab "Đấu"](../hud-windows.md#tab-đấu). [Code]
+
+- **Tab "Đấu"** của bảng nhiệm vụ: thân `com.g.v.sqei.draw` (0x3a91a6c), dữ liệu `com.mh.u.sqa` từ `0x07`/`0x69`, chữ do `com.mh.u.sqb`. Có 4 dòng:
+  1. tiêu đề + "mở lúc HH:MM" / "còn mm:ss";
+  2. khiên `ld_rank_N` + "Bậc …, hạng N" + điểm;
+  3. "Hôm nay" + 3 chấm `ld_pip_on/off` + "Tuần N/15";
+  4. dòng dưới + nút Báo danh / Rời hàng (75 × 22).
+
+  Năm trạng thái: đang tải, dưới cấp (`bậc` = 0), đóng, mở, trong hàng chờ.
+- **Gói `0x69`/`0x07`** (sửa bố cục cũ): sau 5 byte đầu là `u8 trongHàng; i32 sốGiâyĐãChờ; u8 bậc`, không phải `u8 0; i32 bậc`. Hai bố cục dài bằng nhau nên các mẫu DT5 vẫn khớp.
+- **Đồng hồ** "Tìm đối thủ... m:ss" = `sốGiâyĐãChờ` + (giờ máy − giờ nhận gói)/1000. "còn mm:ss" = giờ đóng − giờ máy. Cả hai do client tự đếm, server chỉ gửi `0x69` khi trạng thái đổi.
+- **Thẻ đối thủ** (ảnh `p45`) là hộp VS `com.mh.sqdn` ([battle-transition](../battle-transition.md#hộp-đối-đầu-commhsqdm)):
+  - Tạo ở `com.mh.sqlh.a(sqcd, sqcd, Z)` (0x11a16d4). Nơi gọi là lối vào trận `com.f.sqa.b` (0x25dbc60, gọi ở 0x25dd154), nên thẻ ra sau `s2c/22`. Mục 3 của "Trận xếp hạng" ghi trước `s2c/22`; thời điểm đo cũng cho thấy sau (`s2c/22` 20:28:00, `p45` 20:28:05).
+  - Hộp tự đóng sau khoảng 22 tick (0,9 s) rồi mở bàn cờ, không bấm được.
+  - Chưa chốt điều kiện nhánh trong `com.f.sqa.b`.
+- **Khiên ở Danh sách trận** (`com.g.m.sqm.b(sqe)` 0x33dc08c): khiêu chiến tự do (`xếpHạng` = 0) → `ld_kind_free`; trận xếp hạng bậc 1–4 → `ld_rank_1`…`ld_rank_4`; xếp hạng mà bậc ngoài 1–4 → không vẽ khiên.
 
 ## Khiêu chiến tự do
 
@@ -187,8 +260,7 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 
 ## Còn mở
 
-- Trận của chính mình: báo danh khi đang mở, hàng chờ, ghép trận, bắt đầu trận (`s2c/22` kiểu 9 với mình là một bên), cộng/trừ điểm, `0x69` khi đang trong hàng, thư thưởng ngày. Phiên kế tiếp là 20:00–20:45 ngày 05/12.
+- Trận xếp hạng (đã bắt DT5): công thức cộng/trừ điểm; luật ghép (điểm gần nhau, thời gian chờ); hết phiên lúc 20:45 server làm gì với trận đang đánh dở; trận xếp hạng có dùng kỹ năng không (cờ `khôngKỹNăng` = 0 cho mọi trận DT5).
 - Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
-- Tab "Đấu" của bảng nhiệm vụ ("Đấu Trường đóng · mở lúc 20:00", "Bạc 101-150 · 1.000 điểm", "Hôm nay" 3 ô, "Tuần 0/15 trận", "Phiên kế: ngày mai") đã thấy trên máy, nhưng chưa xác định gói dữ liệu của nó. Có thể là `s2c/1269 0x69`, chưa kiểm.
 - Bản làm lại có M29, NPC 168–170, khiêu chiến tự do và xem trận ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có trận xếp hạng, cửa hàng Lôi Đài.
-- Xem trận: người xem nhận gì khi trận hết, trận hết thì dòng bị bỏ bằng gói nào, xem được khi đứng ngoài M29 không, cửa sổ có tự đóng khi bắt đầu xem không, người xem có chat được không. [Chưa đo]
+- Xem trận: xem được khi đứng ngoài M29 không, cửa sổ có tự đóng khi bắt đầu xem không, người xem có chat được không. [Chưa đo]

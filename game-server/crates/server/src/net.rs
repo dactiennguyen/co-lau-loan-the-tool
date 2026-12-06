@@ -19,6 +19,7 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
     tokio::spawn(crate::tasks::alerts::run(shared.clone()));
     tokio::spawn(crate::tasks::history::run(shared.clone()));
     tokio::spawn(crate::tasks::metrics::run(shared.clone()));
+    tokio::spawn(crate::handlers::arena::ranked::run(shared.clone()));
     loop {
         let (stream, peer) = listener.accept().await?;
         let _ = stream.set_nodelay(true);

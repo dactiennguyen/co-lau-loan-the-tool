@@ -220,7 +220,7 @@ async fn flip_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 #[tokio::test]
 async fn tickets_flip_for_the_cell_prize() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    flip_flow(store, "lucky_01", "Lật Hình").await;
+    flip_flow(store, "lucky_01", "LatHinh").await;
 }
 
 #[tokio::test]
@@ -235,14 +235,14 @@ async fn tickets_flip_on_postgres() {
         .unwrap()
         .as_millis()
         % 100_000_000;
-    flip_flow(Arc::new(pg), &format!("lk_{tag}"), &format!("Lật {tag}")).await;
+    flip_flow(Arc::new(pg), &format!("lk_{tag}"), &format!("Lat{tag}")).await;
 }
 
 #[tokio::test]
 async fn a_bad_flip_packet_closes_the_connection() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let addr = start(store, world(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "lucky_02", "Lật Hình Hai").await;
+    let (mut r, mut w) = new_player(addr, "lucky_02", "LatHinhHai").await;
     let f = call(&mut r, &mut w, c2s::LUCKY_FLIP, &[0, 1, 2]).await;
     assert_eq!(f.opcode, s2c::ERROR);
 }

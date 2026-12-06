@@ -1,3 +1,4 @@
+using Games.Core.Arena;
 using Games.Core.Text;
 
 namespace Games.UI.Specs
@@ -44,6 +45,14 @@ namespace Games.UI.Specs
             /// <summary>Khiên <c>ld_kind_free</c> 24 × 24 ở x 8 (ảnh: 9).</summary>
             public const string Kind = "unclassified/ld_kind_free";
             public const float KindX = 8, KindSize = 24;
+
+            /// <summary>
+            /// Khiên theo loại trận (<c>com.g.m.sqm.b(sqe)</c> → <c>com.mh.u.sqj.a(sqe)</c> 1.2.0, giả lập; docs/app/hud-windows.md#tab-đấu):
+            /// khiêu chiến tự do <c>ld_kind_free</c>, xếp hạng bậc 1–4 <c>ld_rank_N</c> (cùng khiên với tab "Đấu"), xếp hạng bậc lạ không vẽ (null).
+            /// Chỗ vẽ giữ x 8 của khiên tự do (chỗ của <c>sqm.a4</c> chưa giả lập).
+            /// </summary>
+            public static string KindOf(bool ranked, ArenaBracket bracket) =>
+                !ranked ? Kind : ArenaRankedSpec.BracketOf((int)bracket) == ArenaBracket.None ? null : HudQuestSpec.Arena.ShieldPrefix + (int)bracket;
             /// <summary>Tên (<c>chelthm16</c>, đậm 16) trên, "cấp N" (<c>regular14</c>, màu 4a5470) dưới; bên A ở x 36, bên B ở x 168, rộng
             /// tối đa 100 (tên dài cắt "..." như ảnh).</summary>
             public const float AX = 36, BX = 168, NameW = 100, NameFont = 16, NameY = 6, LevelFont = 14, LevelY = 23, LineH = 18;

@@ -3,7 +3,7 @@
 [characters]
 name_empty = "Chưa nhập tên nhân vật"
 name_length = "Tên nhân vật từ %{min} đến %{max} ký tự!"
-name_chars = "Tên nhân vật chỉ gồm chữ, số và dấu cách!"
+name_chars = "Tên nhân vật chỉ gồm chữ không dấu (hoa, thường) và số!"
 not_chosen = "Chưa chọn %{row}"
 has_character = "Tài khoản đã có nhân vật"
 name_taken = "Tên nhân vật đã có người dùng"

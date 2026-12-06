@@ -23,6 +23,10 @@ namespace Games.UI.Screens
         (int x, int y) _fightAt;
         /// <summary>Trận đang mở hay đang diễn là xem trận người khác: không tính vào tự đánh, không đồ rơi.</summary>
         bool _watching;
+        /// <summary>Trận xếp hạng tới lúc chưa có nguồn trận: mở ở <see cref="RetryHeldDuel"/> [Suy luận].</summary>
+        DuelStartInfo _heldDuel;
+        /// <summary>Trận khiêu chiến của hộp VS đang mở (null với trận quái, xem trận).</summary>
+        DuelStartInfo _transitionDuel;
 
         public WorldAttack(WorldScreen host) => Host = host;
 
@@ -33,6 +37,8 @@ namespace Games.UI.Screens
         AutoFarmController AutoFarm => Host.AutoFarm;
 
         internal BattleTransition Transition => _transition;
+
+        internal DuelStartInfo HeldDuel => _heldDuel;
 
         internal void SyncTarget()
         {
@@ -85,13 +91,16 @@ namespace Games.UI.Screens
             StartTransition(target, kind.mapSprite > 0 ? kind.mapSprite : kind.sprite);
         }
 
-        void StartTransition(BattleTarget target, int mobSheet, CharacterRecord player = null)
+        /// <param name="immediate">trận xếp hạng: hộp VS dựng ngay, không tiếng chém (<see cref="BattleTransition"/>), tên đủ; HUD (bảng nhiệm
+        /// vụ, cụm nút, cần điều khiển) và hộp thoại NPC đang mở vẫn hiện như ảnh DT5 <c>p45</c>.</param>
+        void StartTransition(BattleTarget target, int mobSheet, CharacterRecord player = null, bool immediate = false)
         {
             Host.RememberGroundBeforeFight();
-            Host._hud.SetPlayVisible(false);
+            _transitionDuel = null;
+            if (!immediate) Host._hud.SetPlayVisible(false);
             (int w, int h) = StageSize.Current();
             _transition = new BattleTransition(Host.Root, w, h, player ?? (App != null ? App.Character : null),
-                App != null ? App.CharacterOptions : null, target, Host.BattleSource, mobSheet);
+                App != null ? App.CharacterOptions : null, target, Host.BattleSource, mobSheet, immediate);
             _transition.Entered += EnterBattle;
             // Lời server khi không mở trận (Notice) đã hiện qua RemoteWorld.Noticed.
             _transition.Cancelled += CancelFight;
@@ -126,21 +135,70 @@ namespace Games.UI.Screens
         /// </summary>
         internal void OnDuelOffered(DuelStartInfo d)
         {
-            MapView view = Host._view;
+            // Trận xếp hạng: hộp VS dựng ngay lúc vào trận như sqlh.a(sqcd, sqcd, Z) của game gốc (docs/app/hud-windows.md#tab-đấu),
+            // đối thủ ở tấm trên như ảnh DT5 p45. Xếp hạng hay không lấy từ phiên trận (xét một lần lúc DuelStart tới, lúc đó phiên
+            // trận đã lấy ArenaMatchFound: RemoteBattleSession.UseArena), nên màn hiện lại mời lại trận đang giữ vẫn đúng [Suy luận].
+            OfferDuel(d, App?.Services.Battle?.IsRankedDuel(d) == true);
+        }
+
+        /// <summary>
+        /// Trận xếp hạng mở ngay, không chờ màn rảnh: đồng hồ lượt của server chạy từ lúc mở trận, chờ là lỡ lượt rồi thua [project
+        /// đặt]. Cửa sổ HUD, khung chat, menu người chơi, hộp kết quả đang mở thì đóng; hộp VS khác còn trên màn (phiên trận đã ở
+        /// Idle nên trận của hộp đó không còn: bị từ chối, hết giờ, hay trận server mở thay bằng trận này) thì bỏ, không Flee. Hộp
+        /// thoại NPC vẫn hiện như ảnh DT5 <c>p45</c>. Chỉ giữ khi chưa có nguồn trận; màn thế giới ẩn (màn trận đang diễn hết trận, vài
+        /// giây) thì phiên trận giữ <see cref="RemoteBattleSession.PendingDuel"/>, màn hiện lại là mời. Khiêu chiến tự do lúc màn bận
+        /// bỏ như cũ.
+        /// </summary>
+        internal void OfferDuel(DuelStartInfo d, bool ranked)
+        {
+            if (ranked)
+            {
+                if (_transition != null && ReferenceEquals(_transitionDuel, d)) return;
+                Host._hud.CloseAll();
+                ResultDialogView.CloseShown();
+                if (_transition != null)
+                {
+                    if (!_watching && _transitionDuel == null) Host.AutoChallengeFailed();
+                    DisposeTransition();
+                }
+            }
             if (_transition != null || Host.BattleSource == null)
             {
-                App?.Services.Battle?.Surrender();
+                // Trận xếp hạng không bao giờ tự bỏ (server tính thua): giữ, mở khi có nguồn trận. Khiêu chiến tự do bỏ như cũ.
+                if (ranked) _heldDuel = d;
+                else App?.Services.Battle?.Surrender();
                 return;
             }
+            OpenDuel(d, ranked);
+        }
+
+        /// <summary>Màn thế giới ẩn: bỏ trận đang giữ (phiên trận vẫn giữ <see cref="RemoteBattleSession.PendingDuel"/>, màn hiện lại thì
+        /// mời lại).</summary>
+        internal void DropHeldDuel() => _heldDuel = null;
+
+        /// <summary>Mỗi khung: trận xếp hạng đang giữ mở ngay khi màn rảnh, nếu server vẫn còn giữ trận đó cho mình.</summary>
+        internal void RetryHeldDuel()
+        {
+            DuelStartInfo d = _heldDuel;
+            if (d == null || _transition != null || Host.BattleSource == null) return;
+            _heldDuel = null;
+            if (App?.Services.Battle?.PendingDuel != d) return;
+            OfferDuel(d, true);
+        }
+
+        void OpenDuel(DuelStartInfo d, bool ranked)
+        {
+            MapView view = Host._view;
             Host._hud.CloseDuelDialogs();
             if (view?.Body != null) Host.Pose.BeforeBattle(view.Body.State, view.Body.FacingRight);
             if (view != null) _fightAt = (Mathf.RoundToInt(view.Feet.x), Mathf.RoundToInt(view.Feet.y));
             var target = new BattleTarget
             {
-                MobId = "duel" + d.Id, Name = d.Foe.Name, Level = d.Foe.Level, Element = d.Foe.Element, Button = true, Spawn = d.Battle.Spawn,
+                MobId = "duel" + d.Id, Name = d.Foe.Name, Level = d.Foe.Level, Element = d.Foe.Element, Button = !ranked, Spawn = d.Battle.Spawn,
                 Rival = RemotePlayerFeed.Look(d.Foe),
             };
-            StartTransition(target, -1);
+            StartTransition(target, -1, null, ranked);
+            _transitionDuel = d;
         }
 
         /// <summary>
@@ -176,6 +234,7 @@ namespace Games.UI.Screens
             // Hộp VS hết giờ khi server chưa trả lời: bỏ lời thách đấu, trận mở muộn thì RemoteBattleSession tự Flee. Bị từ chối thì đã Idle.
             App?.Services.Battle?.Surrender();
             _transition = null;
+            _transitionDuel = null;
             Host._hud.SetPlayVisible(true);
             Host._view?.EndFight();
         }
@@ -183,6 +242,7 @@ namespace Games.UI.Screens
         void EnterBattle(BattleStart start)
         {
             _transition = null;
+            _transitionDuel = null;
             // docs/app/quest-pathfind.md#vào-trận-và-đổi-bản-đồ: vào trận thì bỏ đường, không nhắn, không đi tiếp sau trận.
             Host.PathDriver.BattleStarted();
             if (!_watching && AutoFarm.EnteredBattle()) start.AutoFight = true;
@@ -222,8 +282,15 @@ namespace Games.UI.Screens
         internal void DropTransition()
         {
             if (_transition == null) return;
-            _watching = false;
             App?.Services.Battle?.Surrender();
+            DisposeTransition();
+        }
+
+        /// <summary>Bỏ hộp VS đang mở mà không báo server.</summary>
+        void DisposeTransition()
+        {
+            _watching = false;
+            _transitionDuel = null;
             _transition.Dispose();
             _transition = null;
             Host._hud.SetPlayVisible(true);

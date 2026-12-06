@@ -76,7 +76,7 @@ fn qty_at(bag: &[BagItem], slot: u8) -> u16 {
 }
 
 async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
-    let (an, bn) = (format!("Gửi A {tag}"), format!("Nhận B {tag}"));
+    let (an, bn) = (format!("GuiA{tag}"), format!("NhanB{tag}"));
     let (ua, ub) = (format!("gui_a_{tag}"), format!("nhan_b_{tag}"));
     let mut a = new_player(addr, &ua, &an).await;
     let mut b = new_player(addr, &ub, &bn).await;
@@ -285,11 +285,11 @@ async fn sending_is_refused_in_battle() {
         y: sp.y,
     };
     let addr = start(store.clone(), cat, fixed_day, |s| s).await;
-    drop(new_player(addr, "thu_tran_b", "Thư Trận B").await);
-    let mut a = new_player(addr, "thu_tran_a", "Thư Trận A").await;
+    drop(new_player(addr, "thu_tran_b", "ThuTranB").await);
+    let mut a = new_player(addr, "thu_tran_a", "ThuTranA").await;
     let got = ask(&mut a, c2s::CHALLENGE, &client::challenge(sp.id)).await;
     assert!(!all(&got, s2c::BATTLE_START).is_empty());
-    let got = ask(&mut a, c2s::MAIL_SEND, &mail("Thư Trận B", &[(0, 1)])).await;
+    let got = ask(&mut a, c2s::MAIL_SEND, &mail("ThuTranB", &[(0, 1)])).await;
     assert_eq!(
         client::notice(find(&got, s2c::NOTICE)).unwrap(),
         "Đang trong trận"

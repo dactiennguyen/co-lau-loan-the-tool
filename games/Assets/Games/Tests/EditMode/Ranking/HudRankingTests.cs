@@ -22,6 +22,7 @@ namespace Games.Tests
             public readonly List<string> Calls = new List<string>();
             public void Opened(int tab) => Calls.Add("open " + tab);
             public void TabPicked(int tab) => Calls.Add("tab " + tab);
+            public void Opening(bool arena) => Calls.Add("opening " + arena);
         }
 
         static RemoteRanking Remote(out PacketRouter router)
@@ -88,7 +89,7 @@ namespace Games.Tests
                 HudRanking.Apply(hud.State.Ranking, r);
 
                 Assert.IsTrue(hud.Open("ranking"));
-                CollectionAssert.AreEqual(new[] { "open 0" }, fake.Calls);
+                CollectionAssert.AreEqual(new[] { "opening False", "open 0" }, fake.Calls, "nút cúp: BXH chung rồi RankingOpen");
                 Assert.AreEqual(L("common.text.loading"), Find(root.transform, "Empty").GetComponent<Text>().text);
                 Assert.IsNull(Find(Find(root.transform, "Mine"), "None"), "chờ server: dòng của mình để trống");
 
@@ -100,7 +101,7 @@ namespace Games.Tests
                 Assert.AreEqual("1094", Find(Find(root.transform, "Mine"), "Rank").GetComponent<Text>().text);
 
                 Find(root.transform, hud.State.Ranking.Tabs[3].Name).GetComponent<Button>().onClick.Invoke();
-                CollectionAssert.AreEqual(new[] { "open 0", "tab 3" }, fake.Calls);
+                CollectionAssert.AreEqual(new[] { "opening False", "open 0", "tab 3" }, fake.Calls);
                 Assert.AreEqual(3, hud.State.Ranking.TabIndex);
                 Assert.IsNull(Find(root.transform, "Row 0"), "tab chưa tải: không còn dòng của tab trước");
 

@@ -95,7 +95,7 @@ async fn id_of(store: &dyn Store, user: &str) -> i64 {
 async fn flow(store: Arc<dyn Store>, tag: &str) {
     let (game, admin) = start_both(store.clone(), tag).await;
     let user = format!("ad{tag}");
-    let (mut r, w) = new_player(game, &user, &format!("Quản {tag}")).await;
+    let (mut r, w) = new_player(game, &user, &format!("Quan{tag}")).await;
     let id = id_of(store.as_ref(), &user).await;
 
     let (st, s) = http(admin, "GET", "/api/v1/admin/dashboard/overview", None).await;

@@ -136,8 +136,8 @@ async fn enter_list(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Ground
 
 async fn two_players(store: Arc<dyn Store>, tag: &str) {
     let (addr, ground) = start_arena(store, arena()).await;
-    let (mut ra, mut wa) = new_player(addr, &format!("roi_a_{tag}"), &format!("Rơi A {tag}")).await;
-    let (mut rb, mut wb) = new_player(addr, &format!("roi_b_{tag}"), &format!("Rơi B {tag}")).await;
+    let (mut ra, mut wa) = new_player(addr, &format!("roi_a_{tag}"), &format!("RoiA{tag}")).await;
+    let (mut rb, mut wb) = new_player(addr, &format!("roi_b_{tag}"), &format!("RoiB{tag}")).await;
     drain(&mut ra, &mut wa).await;
 
     let rows = win(&mut ra, &mut wa).await;
@@ -249,8 +249,8 @@ async fn the_ground_works_on_postgres() {
 #[tokio::test]
 async fn racing_for_an_item_only_one_gets_it() {
     let (addr, ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;
-    let (mut ra, mut wa) = new_player(addr, "tranh_a_01", "Tranh A").await;
-    let (mut rb, mut wb) = new_player(addr, "tranh_b_01", "Tranh B").await;
+    let (mut ra, mut wa) = new_player(addr, "tranh_a_01", "TranhA").await;
+    let (mut rb, mut wb) = new_player(addr, "tranh_b_01", "TranhB").await;
     for _ in 0..3 {
         let rows = win(&mut ra, &mut wa).await;
         drain(&mut rb, &mut wb).await;
@@ -296,8 +296,8 @@ async fn wait_removed(r: &mut OwnedReadHalf) -> (u16, u64, u8) {
 #[tokio::test]
 async fn items_expire_after_600_seconds() {
     let (addr, ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;
-    let (mut ra, mut wa) = new_player(addr, "het_han_a1", "Hết Hạn A").await;
-    let (mut rb, mut wb) = new_player(addr, "het_han_b1", "Hết Hạn B").await;
+    let (mut ra, mut wa) = new_player(addr, "het_han_a1", "HetHanA").await;
+    let (mut rb, mut wb) = new_player(addr, "het_han_b1", "HetHanB").await;
     let rows = win(&mut ra, &mut wa).await;
     drain(&mut rb, &mut wb).await;
     ground.advance(599_000);
@@ -323,7 +323,7 @@ async fn a_full_bag_leaves_the_item_on_the_ground() {
     let mut cat = arena();
     cat.start_items = vec![(3, 1); 42];
     let (addr, _ground) = start_arena(Arc::new(MemoryStore::default()), cat).await;
-    let (mut r, mut w) = new_player(addr, "tui_day_01", "Túi Đầy").await;
+    let (mut r, mut w) = new_player(addr, "tui_day_01", "TuiDay").await;
     let rows = win(&mut r, &mut w).await;
     let got = pick(&mut r, &mut w, rows[1].id).await;
     assert_eq!(notices(&got), [BAG_FULL]);
@@ -339,7 +339,7 @@ async fn a_full_bag_leaves_the_item_on_the_ground() {
 #[tokio::test]
 async fn no_pickup_in_battle_and_no_drops_without_a_win() {
     let (addr, _ground) = start_arena(Arc::new(MemoryStore::default()), arena()).await;
-    let (mut r, mut w) = new_player(addr, "khong_roi_1", "Không Rơi").await;
+    let (mut r, mut w) = new_player(addr, "khong_roi_1", "KhongRoi").await;
     exchange(&mut r, &mut w, c2s::CHALLENGE, &client::challenge(1)).await;
     let got = pick(&mut r, &mut w, 1).await;
     assert_eq!(notices(&got), ["Đang trong trận"]);

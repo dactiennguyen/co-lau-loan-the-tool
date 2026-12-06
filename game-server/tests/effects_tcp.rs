@@ -55,7 +55,7 @@ async fn next_effects(r: &mut OwnedReadHalf) -> (Vec<(u8, u16, u64)>, Instant) {
 async fn x2_expiry_sends_an_empty_effects_list() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "sao_het_gio", "Sao Hết Giờ").await;
+    let (mut r, mut w) = new_player(addr, "sao_het_gio", "SaoHetGio").await;
     assert!(
         rest(&mut r, &mut w).await.is_empty(),
         "không có x2: không gửi gì thêm"
@@ -85,7 +85,7 @@ async fn x2_expiry_sends_an_empty_effects_list() {
 async fn expiry_known_through_act_is_sent_too() {
     let store = Arc::new(MemoryStore::default());
     let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    let (mut r, mut w) = new_player(addr, "sao_qua_act", "Sao Qua Act").await;
+    let (mut r, mut w) = new_player(addr, "sao_qua_act", "SaoQuaAct").await;
     // Hạn đổi trong database, phiên biết qua gói đi qua `act` kế tiếp (như dùng Tăng Kinh Nghiệm).
     set_until(store.as_ref(), "sao_qua_act", now_ms() + 800).await;
     exchange(&mut r, &mut w, c2s::SORT_BAG, &[]).await;

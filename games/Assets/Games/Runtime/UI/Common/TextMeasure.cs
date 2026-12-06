@@ -20,5 +20,18 @@ namespace Games.UI
             }
             return GameText.Shorten(text, Text, Char, Mathf.RoundToInt(stageWidth * HudStageSpec.Scale));
         }
+
+        /// <summary>Bề rộng (đơn vị stage) của <paramref name="text"/> ở cỡ chữ stage <paramref name="stageSize"/>: tổng advance như
+        /// <see cref="Shorten"/>.</summary>
+        public static float Width(string text, Font font, float stageSize)
+        {
+            if (font == null || string.IsNullOrEmpty(text)) return 0;
+            int px = Mathf.RoundToInt(stageSize * HudStageSpec.Scale);
+            font.RequestCharactersInTexture(text, px);
+            int w = 0;
+            foreach (char c in text)
+                if (font.GetCharacterInfo(c, out CharacterInfo info, px)) w += info.advance;
+            return w / HudStageSpec.Scale;
+        }
     }
 }

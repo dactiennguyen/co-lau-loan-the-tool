@@ -76,5 +76,181 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Bytes("s2c BattleStart")));
             Assert.IsNull(battle.Duel);
         }
+
+        /// <summary>
+        /// DuelStart của trận xếp hạng (có ArenaMatchFound đúng đối thủ) không bao giờ làm client tự Flee [Suy luận]: chưa có màn nhận
+        /// thì giữ (<see cref="RemoteBattleSession.PendingDuel"/>); đang đánh trận khác thì bỏ qua (server huỷ); vừa bỏ trận trước
+        /// (chờ BattleEnd) thì giữ và nhận khi về rảnh. Khiêu chiến tự do vẫn Flee như cũ.
+        /// </summary>
+        [Test]
+        public void Ranked_duel_start_never_flees()
+        {
+            byte[] duel = V("s2c DuelStart", Opcodes.S2C.DuelStart).Bytes;
+            var router = new PacketRouter();
+            var sent = new System.Collections.Generic.List<int>();
+            var battle = new RemoteBattleSession(router, (op, _) =>
+            {
+                sent.Add(op);
+                return true;
+            }, null);
+            bool ranked = true;
+            battle.IsRanked = _ => ranked;
+
+            // Màn thế giới đang ẩn (không ai nghe DuelOffered): giữ, không Flee; nhận sau bằng Challenge.
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            Assert.IsEmpty(sent);
+            Assert.IsNotNull(battle.PendingDuel);
+            Assert.IsTrue(battle.Challenge(battle.PendingDuel.Battle.Spawn));
+            battle.Tick();
+            Assert.IsTrue(battle.InBattle);
+
+            // Đang đánh: trận xếp hạng khác tới thì bỏ qua, không Flee (Flee sẽ bỏ trận đang đánh).
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            Assert.IsEmpty(sent);
+
+            // Vừa bỏ trận (chờ BattleEnd): giữ; BattleEnd tới rồi nhịp kế thì mời nhận.
+            battle.Surrender();
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Flee }, sent);
+            DuelStartInfo offered = null;
+            battle.DuelOffered += d => offered = d;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Flee }, sent, "không Flee lần hai");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Bytes("s2c BattleEnd(fled)")));
+            battle.Tick();
+            Assert.IsNotNull(offered, "về rảnh: nhận trận xếp hạng đã giữ");
+            Assert.AreSame(offered, battle.PendingDuel);
+
+            // Khiêu chiến tự do không ai nhận: Flee như cũ.
+            var router2 = new PacketRouter();
+            var sent2 = new System.Collections.Generic.List<int>();
+            var free = new RemoteBattleSession(router2, (op, _) =>
+            {
+                sent2.Add(op);
+                return true;
+            }, null);
+            free.IsRanked = _ => false;
+            router2.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Flee }, sent2);
+            Assert.IsNull(free.PendingDuel);
+        }
+
+        /// <summary>
+        /// Xếp hạng hay không là của phiên trận, xét một lần lúc DuelStart tới (<see cref="RemoteBattleSession.IsRankedDuel"/>): phiên trận
+        /// lấy luôn ArenaMatchFound lúc đó (<see cref="RemoteBattleSession.UseArena"/>, nối như Services), nên không phụ thuộc màn nào gắn
+        /// trước; màn hiện lại mời lại trận đang giữ thì vẫn là xếp hạng (không Surrender, không hiện nút bỏ chạy) [Suy luận]. Trận giữ lúc
+        /// đang chờ BattleEnd vẫn là xếp hạng dù ArenaMatchFound đã bị quên.
+        /// </summary>
+        [Test]
+        public void Ranked_flag_survives_taking_the_match()
+        {
+            byte[] duel = V("s2c DuelStart", Opcodes.S2C.DuelStart).Bytes;
+            var router = new PacketRouter();
+            var battle = new RemoteBattleSession(router, (_, _) => true, null);
+            var arena = new RemoteArenaRanked(router, (_, _) => true);
+            battle.UseArena(arena);
+            var found = new ArenaMatchFound { Bracket = ArenaBracket.Lv101, Foe = { Id = 1001, Name = CharName, Level = 12 }, FoePoints = 1000, MyPoints = 1000 };
+            byte[] match = ArenaRankedMessages.MatchFound(found);
+
+            router.Dispatch(new Frame(Opcodes.S2C.ArenaMatchFound, match));
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            DuelStartInfo pending = battle.PendingDuel;
+            Assert.IsNotNull(pending);
+            // DuelStart tới là phiên trận lấy ArenaMatchFound ngay, chưa màn nào mời; lần mời lại sau khi màn hiện lại vẫn thấy xếp hạng.
+            Assert.IsFalse(arena.HasMatch(1001), "DuelStart xếp hạng lấy ArenaMatchFound");
+            Assert.IsTrue(battle.IsRankedDuel(battle.PendingDuel));
+            Assert.IsFalse(battle.IsRankedDuel(null));
+
+            // Đang chờ BattleEnd của trận vừa bỏ: DuelStart xếp hạng được giữ; ArenaMatchFound bị quên giữa chừng mà nhịp sau vẫn mời
+            // như xếp hạng.
+            Assert.IsTrue(battle.Challenge(pending.Battle.Spawn));
+            battle.Tick();
+            battle.Surrender();
+            router.Dispatch(new Frame(Opcodes.S2C.ArenaMatchFound, match));
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            arena.ForgetMatch();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Bytes("s2c BattleEnd(fled)")));
+            battle.Tick();
+            Assert.IsNotNull(battle.PendingDuel);
+            Assert.IsTrue(battle.IsRankedDuel(battle.PendingDuel));
+
+            // Khiêu chiến tự do (không ArenaMatchFound): không phải xếp hạng.
+            var router2 = new PacketRouter();
+            var free = new RemoteBattleSession(router2, (_, _) => true, null);
+            var arena2 = new RemoteArenaRanked(router2, (_, _) => true);
+            free.UseArena(arena2);
+            free.DuelOffered += _ => { };
+            router2.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            Assert.IsFalse(free.IsRankedDuel(free.PendingDuel));
+        }
+
+        /// <summary>
+        /// ArenaMatchFound không còn dùng được thì quên ngay (<see cref="RemoteBattleSession.RankedDropped"/> → <see cref="RemoteArenaRanked.ForgetMatch"/>,
+        /// nối như Services): DuelStart xếp hạng bị bỏ qua lúc đang đánh, hay trận quái mở. Nhờ vậy khiêu chiến tự do sau đó với cùng
+        /// đối thủ không bị coi là xếp hạng [Suy luận].
+        /// </summary>
+        [Test]
+        public void Dropped_ranked_match_is_forgotten()
+        {
+            byte[] duel = V("s2c DuelStart", Opcodes.S2C.DuelStart).Bytes;
+            var router = new PacketRouter();
+            var battle = new RemoteBattleSession(router, (_, _) => true, null);
+            var arena = new RemoteArenaRanked(router, (_, _) => true);
+            battle.UseArena(arena);
+            var found = new ArenaMatchFound { Bracket = ArenaBracket.Lv101, Foe = { Id = 1001, Name = CharName, Level = 12 }, FoePoints = 1000, MyPoints = 1000 };
+            byte[] match = ArenaRankedMessages.MatchFound(found);
+
+            // Trận quái (vừa thách đấu) mở sau ArenaMatchFound: server đã huỷ trận xếp hạng.
+            router.Dispatch(new Frame(Opcodes.S2C.ArenaMatchFound, match));
+            Assert.IsTrue(arena.HasMatch(1001));
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Bytes("s2c BattleStart")));
+            battle.Tick();
+            Assert.IsTrue(battle.InBattle);
+            Assert.IsFalse(arena.HasMatch(1001), "trận quái mở: quên trận xếp hạng");
+
+            // Đang đánh: DuelStart xếp hạng tới thì bỏ qua và quên.
+            router.Dispatch(new Frame(Opcodes.S2C.ArenaMatchFound, match));
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            Assert.IsFalse(arena.HasMatch(1001), "bỏ qua lúc đang đánh: quên trận xếp hạng");
+        }
+
+        /// <summary>
+        /// Khiêu chiến tự do sau trận xếp hạng với cùng đối thủ không bị coi là xếp hạng: ArenaMatchFound đã bị lấy lúc DuelStart xếp hạng
+        /// tới, dù màn thế giới chưa mời (màn gắn phiên trận trước, mời lại DuelStart đang giữ) [Suy luận].
+        /// </summary>
+        [Test]
+        public void A_later_free_duel_by_the_same_foe_is_not_ranked()
+        {
+            byte[] duel = V("s2c DuelStart", Opcodes.S2C.DuelStart).Bytes;
+            var router = new PacketRouter();
+            var sent = new System.Collections.Generic.List<int>();
+            var battle = new RemoteBattleSession(router, (op, _) =>
+            {
+                sent.Add(op);
+                return true;
+            }, null);
+            var arena = new RemoteArenaRanked(router, (_, _) => true);
+            battle.UseArena(arena);
+            var found = new ArenaMatchFound { Bracket = ArenaBracket.Lv30, Foe = { Id = 1001, Name = CharName, Level = 12 }, FoePoints = 1000, MyPoints = 1000 };
+
+            // Chưa có ai nghe DuelOffered (màn thế giới chưa gắn): trận xếp hạng vẫn được nhận ra và ArenaMatchFound bị lấy ngay.
+            router.Dispatch(new Frame(Opcodes.S2C.ArenaMatchFound, ArenaRankedMessages.MatchFound(found)));
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            DuelStartInfo ranked = battle.PendingDuel;
+            Assert.IsTrue(battle.IsRankedDuel(ranked));
+            Assert.IsFalse(arena.HasMatch(1001));
+
+            // Đánh xong (ở đây: bỏ trận), cùng đối thủ khiêu chiến tự do lúc vẫn chưa ai nhận: không ArenaMatchFound mới nên là tự do,
+            // Flee như khiêu chiến tự do không ai nhận (xếp hạng thì bị giữ, không Flee).
+            Assert.IsTrue(battle.Challenge(ranked.Battle.Spawn));
+            battle.Tick();
+            battle.Surrender();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Bytes("s2c BattleEnd(fled)")));
+            battle.Tick();
+            sent.Clear();
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, duel));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Flee }, sent, "cùng đối thủ, không ArenaMatchFound: tự do");
+            Assert.IsNull(battle.PendingDuel);
+        }
     }
 }
