@@ -107,6 +107,8 @@ namespace Games.Core.Quest
         int _crossScene; // sqa.v
         int _nextMap = -1; // sqa.u
         int _gateTicks; // sqa.w
+        int _finishedKey = -1; // bản làm lại: khoá nơi đường hết lần trước mà chưa tới đích
+        PathGoal _finishedGoal; // và đích lúc đó
 
         /// <summary>Bản đồ kế của chặng đang đi (<c>sqa.u</c>), −1 khi không đi chặng nào.</summary>
         public int NextMap => _nextMap;
@@ -175,6 +177,7 @@ namespace Games.Core.Quest
             _goalX = _goalY = int.MinValue;
             _blacklist.Clear();
             _gateTicks = 0;
+            _finishedKey = -1;
         }
 
         /// <summary><c>sqa.f()</c> 0x251ea2c (server kéo nhân vật về): chỉ bỏ đường (n = null) để tìm lại, không tính lần hỏng.</summary>
@@ -299,22 +302,35 @@ namespace Games.Core.Quest
         QuestPathTick Walk(QuestPathInput input, Goal goal)
         {
             PlatformBody body = input.Body!;
-            // sqe.a(o, p, a, b, 0) 0x1a6b074: đích dời dù 1 px thì bỏ đường, tìm lại.
-            if (goal.Box.X != _goalX || goal.Box.Y != _goalY)
-            {
-                _follower = null;
-                _goalX = goal.Box.X;
-                _goalY = goal.Box.Y;
-            }
             if (goal.Box.Contains(body))
             {
                 _follower = null;
                 return Arrive(input, goal);
             }
+            // Chỉ khi nhân vật đứng (trạng thái 0) mới xét đích và tìm; phím đang giữ không xét (t18_gate.py). Đang chạy, nhảy,
+            // rơi thì đi tiếp đường cũ dù đích dời, o/p giữ nguyên (giả lập 0x1a50424 với sqlp.j = 1 và 6, quest-pathfind.md
+            // #đích-dời-khi-đang-chạy): nên đuổi quái đang đi không bấm/nhả phím mỗi tick.
+            if (body.State == MoveState.Stand)
+            {
+                // sqe.a(o, p, a, b, 0) 0x1a6b074: có đường mà đích dời dù 1 px thì bỏ đường, tìm lại ngay tick này. Bản làm lại
+                // (quest-pathfind.md#đích-dời-khi-đang-chạy): giữ đường khi chỗ cuối của nó vẫn trong hộp đích mới. Thân đứng một tick
+                // giữa hai bước, nên đuổi quái đang đi thì tìm lại ở mỗi bước: đeo cánh lượn mãi trên quái, đi bộ có chỗ lật qua lại
+                // giữa hai đường bằng chi phí (M2, chạy lấy đà trái hay phải).
+                if (_follower != null && (goal.Box.X != _goalX || goal.Box.Y != _goalY) && !_follower.EndsIn(goal.Box))
+                    _follower = null;
+            }
+            else if (_follower == null)
+            {
+                // Bản làm lại: treo yên giữa thang (trạng thái 2) không bao giờ về đứng, game gốc thì chờ mãi không nhắn; giữ xuống
+                // leo hết thang cho tới khi đứng rồi tìm.
+                return QuestPathTick.Walk(body.State == MoveState.Ladder ? StickSpec.Down : 0);
+            }
             if (_follower == null)
             {
-                // Chỉ tìm khi nhân vật đứng (trạng thái 0), phím đang giữ không xét (t18_gate.py).
-                if (body.State != MoveState.Stand) return QuestPathTick.Walk(0);
+                // Bản làm lại, đeo cánh: thân giữ sẵn của một khoá có thể ở chỗ khác thân thật trong cùng ô (lơ lửng hay sát đất vài
+                // px quyết định có ĐÁP, vào hộp quái được không), nên mỗi lần tìm dựng đồ thị mới từ thân thật
+                // (quest-pathfind.md#bay-khi-đeo-cánh).
+                if (body.Flying) Graphs.Clear();
                 var info = new PathSearchInfo();
                 List<PathStep>? path = PathPlanner.Find(Graphs, body, input.Feed, goal.Box, info);
                 LastSearch = info;
@@ -329,12 +345,27 @@ namespace Games.Core.Quest
                     return StopNow(QuestPathError.NoRoute);
                 }
                 _follower = new PathFollower(path);
+                // o, p chỉ ghi lúc tìm được đường.
+                _goalX = goal.Box.X;
+                _goalY = goal.Box.Y;
             }
-            PathFollower.Status s = _follower.Tick(body, out int mask);
+            PathFollower.Status s = _follower.Tick(body, out int mask, input.Feed);
             if (s == PathFollower.Status.Running) return QuestPathTick.Walk(mask);
             _follower = null;
-            // Hết đường mà chưa tới hộp đích: tìm lại ở tick sau, q giữ nguyên (t17 nextbN).
-            if (s == PathFollower.Status.Finished) return QuestPathTick.Walk(0);
+            // Hết đường mà chưa tới hộp đích: tìm lại ở tick sau, q giữ nguyên (t17 nextbN). Bản làm lại: hết đường lần thứ hai
+            // liền ở cùng khoá với cùng đích thì đường tìm ra không đưa tới được (thân giữ sẵn khác thân thật), tính là đi hỏng thay
+            // vì đi đi lại lại mãi không nhắn (quest-pathfind.md#hết-đường-hai-lần).
+            if (s == PathFollower.Status.Finished)
+            {
+                int key = PathBody.Key(body);
+                if (key != _finishedKey || !goal.Box.Equals(_finishedGoal))
+                {
+                    _finishedKey = key;
+                    _finishedGoal = goal.Box;
+                    return QuestPathTick.Walk(0);
+                }
+                _finishedKey = -1;
+            }
             return Failed();
         }
 

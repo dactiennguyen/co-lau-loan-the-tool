@@ -350,6 +350,8 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   - Không bay thẳng được (tường chặn) thì theo đường BAY của `PathPlanner`
     ([quest-pathfind](quest-pathfind.md#bay-khi-đeo-cánh)) tới hộp quái như tìm đường nhiệm vụ.
   - Không cánh mà bộ tìm cũ hỏng một lần thì cũng chuyển sang `PathPlanner` (`AutoSeek.PlannedTick`).
+  - Sửa 06/12 dùng chung với tìm đường nhiệm vụ ([quest-pathfind](quest-pathfind.md#thử-mọi-bước-nhiệm-vụ)): bộ đi theo nhảy sớm khi
+    cú nhảy thử từ chỗ đang đứng đáp đúng khoá (nhận `KeyFeed` của thân thật); đeo cánh mà đi hỏng thì bỏ đồ thị đã giữ, tìm lại từ thân thật.
   - Đo 06/12 (6 bản đồ × 15 cặp điểm ngẫu nhiên):
     - Đeo cánh: 43/90 → 90/90.
     - Không cánh: 83 → 85/90. Phần bỏ còn lại là quái ở tận đầu kia bản đồ, quá 30 s.

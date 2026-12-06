@@ -151,11 +151,16 @@ namespace Games.Core.AutoFarm
             mask = 0;
             if (_flight != null)
             {
-                PathFollower.Status s = _flight.Tick(body, out mask);
+                PathFollower.Status s = _flight.Tick(body, out mask, feed);
                 if (s == PathFollower.Status.Running) return Outcome.Walking;
                 _flight = null;
                 mask = 0;
-                if (s == PathFollower.Status.Failed) _failures++;
+                if (s == PathFollower.Status.Failed)
+                {
+                    _failures++;
+                    // Thân bay đi hỏng thì tìm lại từ thân thật, không dùng thân giữ sẵn của đồ thị (quest-pathfind.md#thử-mọi-bước-nhiệm-vụ).
+                    if (body.Flying) _graphs.Clear();
+                }
             }
             if (_failures >= FarmLoop.SeekFailures)
             {
@@ -177,7 +182,7 @@ namespace Games.Core.AutoFarm
                 return Outcome.Walking;
             }
             _flight = new PathFollower(path);
-            PathFollower.Status first = _flight.Tick(body, out mask);
+            PathFollower.Status first = _flight.Tick(body, out mask, feed);
             if (first != PathFollower.Status.Running) _flight = null;
             return Outcome.Walking;
         }

@@ -665,6 +665,28 @@ namespace Games.Tests
             Assert.IsFalse(r.State.Quest.PathFinding);
         }
 
+        // docs/app/quest-pathfind.md#đích-dời-khi-đang-chạy
+        [Test]
+        public void Chases_a_walking_mob_without_dropping_the_path_every_tick()
+        {
+            var r = new Rig(M1(), 90, 672, QuestPathSpec.KindMob, 7);
+            int left = 480;
+            r.Mobs.Add(new PathMob(0, 32, 7, left, 848, 40, 40));
+            float startX = r.Body.X;
+            r.Driver.Toggle();
+            Assert.IsTrue(r.Driver.Path.Active);
+            bool done = r.Run(3000, t =>
+            {
+                // Quái đi 1 px mỗi tick, quay đầu sau 120 tick: đích dời ở mọi tick.
+                left += t / 120 % 2 == 0 ? 1 : -1;
+                r.Mobs[0] = new PathMob(0, 32, 7, left, 848, 40, 40);
+                if (t == 40) Assert.AreNotEqual(startX, r.Body.X, "trước 06/12: tìm lại mỗi tick khi đang chạy, bấm/nhả phím luân phiên, đứng im");
+            });
+            Assert.IsTrue(done, "tới quái đang đi trong 3000 tick");
+            Assert.AreEqual(1, r.Selected.Count);
+            CollectionAssert.IsEmpty(r.Toasts);
+        }
+
         [Test]
         public void No_mob_or_boss_on_the_map_stops_with_the_kind_message()
         {

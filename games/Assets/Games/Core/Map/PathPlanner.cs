@@ -261,16 +261,28 @@ namespace Games.Core.Map
         public PathFollower(IReadOnlyList<PathStep> steps) { _steps = steps ?? throw new ArgumentNullException(nameof(steps)); }
 
         public IReadOnlyList<PathStep> Steps => _steps;
+
+        /// <summary>Chỗ cuối của đường (giữa, đáy của bước cuối) nằm trong <paramref name="goal"/>.</summary>
+        public bool EndsIn(PathGoal goal) => _steps.Count > 0 && goal.Contains(_steps[_steps.Count - 1].EndX, _steps[_steps.Count - 1].EndBottom);
         public int Index => _index;
         /// <summary>Lý do hỏng gần nhất (để log, test).</summary>
         public string Failure { get; private set; } = "";
 
-        public Status Tick(PlatformBody b, out int mask)
+        /// <param name="feed">Phím đang giữ của thân thật (để thử cú nhảy trên bản sao); null: không giữ phím nào.</param>
+        public Status Tick(PlatformBody b, out int mask, KeyFeed? feed = null)
         {
             mask = 0;
             if (_runner == null && !Next(b)) return Status.Finished;
             for (int guard = 0; guard <= _steps.Count * 2 + 1; guard++)
             {
+                // docs/app/quest-pathfind.md#nhún-có-thử-trước
+                // Bản làm lại: đang tới chỗ nhún mà nhảy ngay từ đây cũng đáp đúng khoá của bước thì nhảy luôn. Chạy 13 px/tick nên
+                // thân thật ít khi dừng đúng chỗ nhún; trượt qua vài px có khi đụng mép tường và rơi (M2, chỗ nhún 1602).
+                if (_approach && PathBody.Grounded(b) && LandsFromHere(b, feed, _steps[_index]))
+                {
+                    _approach = false;
+                    _runner = StepRunner.For(_steps[_index]);
+                }
                 StepRunner.Status s = _runner!.Tick(b, out mask);
                 if (s == StepRunner.Status.Running) return Status.Running;
                 if (s == StepRunner.Status.Failed)
@@ -293,6 +305,13 @@ namespace Games.Core.Map
                 if (!Next(b)) return Status.Finished;
             }
             return Status.Running;
+        }
+
+        static bool LandsFromHere(PlatformBody b, KeyFeed? feed, PathStep jump)
+        {
+            if (Math.Abs(PathBody.CenterX(b) - jump.TakeoffX) >= (int)MapSpec.ClientTile) return false;
+            PlatformBody? end = PathGraph.Simulate(b, feed, StepRunner.Jump(jump.Dir, jump.Hold), out _);
+            return end != null && PathBody.Key(end) == jump.LandKey;
         }
 
         bool Next(PlatformBody b)
@@ -522,6 +541,17 @@ namespace Games.Core.Map
         /// <summary>Chạy <paramref name="runner"/> trên bản sao của <paramref name="from"/> tới khi xong; hỏng thì null.</summary>
         public PlatformBody? Run(PlatformBody from, KeyFeed? feed, StepRunner runner, out int ticks)
         {
+            PlatformBody? end = Simulate(from, feed, runner, out ticks, out long steps);
+            Simulated += steps;
+            return end;
+        }
+
+        internal static PlatformBody? Simulate(PlatformBody from, KeyFeed? feed, StepRunner runner, out int ticks) =>
+            Simulate(from, feed, runner, out ticks, out _);
+
+        static PlatformBody? Simulate(PlatformBody from, KeyFeed? feed, StepRunner runner, out int ticks, out long steps)
+        {
+            steps = 0;
             PlatformBody c = from.Clone();
             KeyFeed f = Bind(c, feed);
             StepRunner.Status s;
@@ -529,7 +559,7 @@ namespace Games.Core.Map
             {
                 f.Stick(mask);
                 c.Step();
-                Simulated++;
+                steps++;
             }
             f.Stick(0);
             ticks = runner.Ticks;

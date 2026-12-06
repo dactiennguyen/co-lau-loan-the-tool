@@ -114,7 +114,9 @@ và mã bản đồ của mình (từ 1), không dùng loại quái / chỉ số
    **Không có** luật chung "bản đồ đổi → `q` = 0" (docs 03/12 sai): chỉ nhánh `t` ở trên.
 4. Đi `sqa.a(sqir, sqlp, sqs, sqc)` 0x1a50424: mỗi tick `sqe.a(o, p, đích.a, đích.b, 0)` (đích dời ≥ 1 px theo Chebyshev, so chặt) thì
    `n` = null, tìm lại bằng `sql.a(I, sqs, sqx)` rồi `<sql>.a(sqw(hộp nhân vật), hộp đích)`, ghi `o, p` = đích mới
-   (`targets/walk_retarget2.out`). Tìm **trong cùng tick** và bấm phím ngay, không đứng chờ. Tìm không ra: đích là NPC → toast
+   (`targets/walk_retarget2.out`). Tìm **trong cùng tick** và bấm phím ngay, không đứng chờ. Phép so này (và cả lần tìm) **chỉ chạy khi
+   nhân vật ở trạng thái 0**: đang chạy (1) hay rơi (6) thì giữ đường cũ dù đích dời, `o, p` không đổi; lần đầu đứng lại mới so với `o, p`
+   cũ và tìm lại (`targets/walk_retarget3.out`, 06/12: trạng thái 0, 1, 1, 1, 0, 1, 0, 0 → tìm ở tick 0, 4, 6, 7). Tìm không ra: đích là NPC → toast
    "Không tìm được đường tới đích" ngay, dù `q` bao nhiêu (`verify/v_walk.out`); đích là quái → thêm quái vào danh sách đen `A`, `z` =
    null, không toast (`targets/walk_fail.out`). Thuật toán tìm: [Thuật toán](#thuật-toán-tìm-đường).
 5. Bấm phím `sqa.a(sqir, sqlp, int)` 0x1a63144: bit `sqv.a` 1 → mã 99, 2 → 98, 4 → 97, 8 → 96; nhả `giữ & ~muốn` bằng `sqcf.a(I)`
@@ -247,8 +249,9 @@ REA 05/12 (`captures/evidence-questpath-0512/algo/REPORT.md`; chạy mã native 
 
 "Đứng" của bộ chạy bước = trạng thái ∈ {0, 1, 7} (`squ.a(int)` 0x1ad45d0).
 
-Một tick của bước đi 0x1a50424: (1) chưa có đường thì chỉ tìm khi trạng thái nhân vật là 0, không thì phím 0 và chờ (phím đang giữ
-không quan trọng, `t18_gate.py`); (2) tìm (trên); null → "Không tìm được đường tới đích", dừng, không thử lại; (3) chụp thân nhân vật
+Một tick của bước đi 0x1a50424: (1) chỉ khi trạng thái nhân vật là 0 mới so đích với `o, p` (dời thì bỏ đường) và tìm khi chưa có
+đường; trạng thái khác thì đi tiếp đường đang có, chưa có đường thì phím 0 và chờ (phím đang giữ không quan trọng, `t18_gate.py`,
+`targets/walk_retarget3.out`); (2) tìm (trên); null → "Không tìm được đường tới đích", dừng, không thử lại; (3) chụp thân nhân vật
 (`sqv.a(x, y, sqx, j, k, l, q, phím giữ)` 0x1ae13ec), chạy bước hiện tại trên thân thật, ra mặt nạ phím, bấm qua 0x1a63144, trước khi
 nhân vật bước; (4) hết một bước: so khoá chạm đất với `sqr.f` (cùng hàng, \|Δcột\| ≤ 1, `sqy.a(II)` 0x1b3f16c), khớp thì bước kế bắt đầu
 ngay tick đó, không khớp là hỏng; (5) hỏng (luật hỏng của bộ chạy, hết giờ, chạm đất sai) → `q++`, bỏ đường, tick sau tìm lại; q > 3 →
@@ -351,11 +354,13 @@ Làm lại 05/12 theo bốn báo cáo REA `captures/evidence-questpath-0512/{alg
 - **Bộ chạy bước** (`StepRunner`), dùng chung cho thân thử và thân thật: ĐI hỏng khi 8 tick x, y không đổi, xong ở trạng thái 0; NHẢY
   hỏng khi lúc bắt đầu không đứng ({0, 1, 7}), tick 0 lên \| hướng rồi giữ hướng h tick; LEO hỏng khi 5 tick chưa bám; mọi bước hỏng
   ở 240 tick.
-- **Đi theo** (`PathFollower`): vòng kín trên thân thật mỗi tick; bước NHẢY trước hết ĐI tới chỗ nhún; hết bước so khoá chạm đất
+- **Đi theo** (`PathFollower`): vòng kín trên thân thật mỗi tick; bước NHẢY trước hết ĐI tới chỗ nhún (bản làm lại: nhảy sớm nếu cú
+  nhảy thử từ chỗ đang đứng đáp đúng khoá, [nhún có thử trước](#nhún-có-thử-trước)); hết bước so khoá chạm đất
   (cùng hàng, \|Δcột\| ≤ 1), khớp thì bước kế bắt đầu ngay tick đó. Hỏng (luật bộ chạy, hết giờ, chạm đất sai) → `q++`, bỏ đường; q > 3
   → "Bị kẹt, đã dừng tìm đường". Hết đường chưa tới đích → tìm lại, không tăng `q`.
-- **Một tick**: chỉ tìm khi trạng thái nhân vật = 0 (không thì mặt nạ 0, chờ); tìm trọn trong tick đó, không chia nhỏ (bỏ
-  `PathSearch` chia tick 03/12). Null → "Không tìm được đường tới đích", dừng.
+- **Một tick**: chỉ xét đích dời và tìm khi trạng thái nhân vật = 0; đang chạy, nhảy, rơi thì đi tiếp đường đang có (chưa có thì mặt
+  nạ 0, chờ); tìm trọn trong tick đó, không chia nhỏ (bỏ `PathSearch` chia tick 03/12). Null → "Không tìm được đường tới đích", dừng.
+  Sửa 06/12 ([dưới](#đích-dời-khi-đang-chạy)).
 - **Thứ tự tick** (`QuestPath.Tick`, như `sqa.a(sqir)`): cảnh chưa sẵn sàng (chưa có bản đồ, đang có hộp VS) → chờ; đang chờ hộp
   "Vào" (`GateWaiting`) → ghi đã bấm (`s` = 1) và chờ (375 tick chỉ đếm sau khi đã qua cổng, chờ cảnh mới); modal (cửa sổ HUD, hộp thoại
   NPC) → dừng im như `sqa.e()`; rồi mới xét bước nhiệm vụ đổi, đích, chặng.
@@ -431,11 +436,61 @@ tối đa 4 lần như `q > 3`):
 | Đeo cánh, trước sửa | 13/90 | 13/90 |
 | Đeo cánh, sau sửa | 79/90 | 78/90 |
 
-**Thời gian.** Lần tìm đầu đeo cánh tốn tới khoảng 120 ms trên Mac (đồ thị ô trời lớn hơn).
+**Thời gian.** Lần tìm đầu đeo cánh tốn tới khoảng 120 ms trên Mac (đồ thị ô trời lớn hơn). Từ 06/12 mỗi lần tìm đeo cánh dựng đồ
+thị mới ([lỗi 3](#thử-mọi-bước-nhiệm-vụ)), nên lần nào cũng là "lần đầu".
 
 **Còn hụt.** Đeo cánh còn hụt khoảng 12% ca đo, vì hộp đích trong ca đo chặt (±10 px theo chiều dọc; hộp NPC ±34, hộp quái ±24) và
 đích nằm trên dốc (bay xuống không đáp lên dốc). Test: `QuestPathTests.Winged_hero_finds_and_flies_a_route_down_to_a_goal_on_the_floor`,
 `Walks_merge_only_on_one_floor`.
+
+<a id="thử-mọi-bước-nhiệm-vụ"></a>
+### Thử mọi bước nhiệm vụ và các lỗi đã sửa (06/12)
+
+Người dùng báo 06/12 "auto làm NV toàn lỗi", "fix hết bug cái tìm đường". `Tests/EditMode/QuestJourneyTests.cs` chạy "Ấn để tìm
+đường" (`QuestPathDriver` + `QuestPath`) cho mọi bước talk/give/duel/kill/damage/reach của `game-server/data/world.toml` trên bản đồ
+thật (`game-server/data/maps`), đi bộ và đeo cánh. Mỗi nhiệm vụ bắt đầu ở NPC giao, bước sau đi tiếp từ chỗ bước trước dừng; quái đi
+như Online (`MapEntities.SetServerMobs`: hạt giống spawn, tốc độ × 0,75, hộp 40 × 40); qua cổng mở bản đồ đích ở `to_x, to_y`; đích
+như server (`quests.rs` `goal`, `step_maps`); cấp 200; tối đa 12 000 tick một bước.
+
+| | Đi bộ | Đeo cánh |
+|---|---|---|
+| Trước sửa | 151/265 | 157/269 |
+| Sau sửa | 269/269 | 269/269 |
+
+Ngoài test, đã chạy thêm 12 bộ hạt giống quái khác và 12 lần bắt đầu mỗi bước từ một chỗ ngẫu nhiên (NPC hay chỗ ra cổng) trên bản
+đồ ngẫu nhiên: đều 269/269 cả hai cách. Lần tìm lâu nhất 57 ms (dotnet trên Mac). Hơn 200 ca trước sửa không đi được là vì lỗi thứ
+nhất (gần như mọi bước diệt quái).
+
+<a id="đích-dời-khi-đang-chạy"></a>
+1. **Đuổi quái đang đi thì đứng im** (lỗi chính). Remake bỏ đường mỗi khi đích dời 1 px rồi chỉ tìm khi trạng thái 0. Quái đi mỗi tick
+   nên: tick đứng thì tìm và bấm phím → thân sang chạy (trễ một tick mới dời) → tick sau đích dời, bỏ đường, không đứng nên nhả phím →
+   đứng lại chỗ cũ. Bấm, nhả luân phiên mãi. Game gốc (`targets/walk_retarget3.out`) chỉ so đích khi trạng thái 0, đang chạy thì đi
+   tiếp; sửa theo đúng vậy, và `o, p` chỉ ghi lúc tìm được đường. **Bản làm lại thêm**: lúc đứng mà đích dời nhưng chỗ cuối của đường
+   cũ vẫn trong hộp đích mới thì giữ đường (`PathFollower.EndsIn`). Thân đứng một tick giữa hai bước, nên đuổi quái thì tìm lại ở mỗi
+   bước: đeo cánh lượn mãi trên quái; đi bộ ở M2 lật qua lại giữa hai đường bằng chi phí (chạy lấy đà sang trái hay sang phải).
+<a id="nhún-có-thử-trước"></a>
+2. **Nhảy hụt vì không đứng đúng chỗ nhún** (bản làm lại thêm). Chạy 13 px/tick nên thân thật dừng lệch chỗ nhún đã thử vài px (M2: cần
+   1602, chạy quá tới 1620, quay lại quá tới 1594), nhảy sớm 8 px thì đụng mép tường, rơi xuống đáy, bốn lần liền → "Bị kẹt" (8 nhiệm
+   vụ đi M2 → M1 → M3). Nay khi đang tới chỗ nhún (còn cách dưới một ô), mỗi tick thử cú nhảy trên bản sao thân thật và phím đang giữ
+   (`PathGraph.Simulate`); đáp đúng khoá của bước thì nhảy luôn (`PathFollower.LandsFromHere`). `PathFollower.Tick` nhận thêm `KeyFeed`.
+3. **Đeo cánh: thân giữ sẵn khác thân thật** (bản làm lại thêm). Đồ thị giữ một thân cho mỗi khoá (thân đầu tiên tới, như `sql.d`).
+   Thân bay ở cùng ô mà cao thấp vài px thì khác hẳn: chỗ sát nền bấm xuống là đứng trên đất (không ĐÁP được), chỗ lơ lửng 8 px không vào
+   được hộp quái ±24. Đường tìm từ thân giữ sẵn nên thân thật hỏng bốn lần (M7) hay đi mãi (M12). Đeo cánh nay dựng đồ thị mới từ thân
+   thật ở mỗi lần tìm (`QuestPath` và `AutoSeek.PlannedTick` khi hỏng).
+<a id="hết-đường-hai-lần"></a>
+4. **Hết đường mà chưa tới, lặp mãi không nhắn** (bản làm lại thêm). Game gốc: hết đường chưa tới đích thì tìm lại, không tăng `q`.
+   Đường tìm được mà không đưa tới thì cứ thế mãi. Nay hết đường lần thứ hai liền ở cùng khoá với cùng hộp đích thì tính một lần hỏng
+   (`q++`, quá 3 → "Bị kẹt, đã dừng tìm đường").
+5. **Treo yên giữa thang thì chờ mãi** (bản làm lại thêm). Trạng thái 2 (thang) không tự về 0, nên luật "chỉ tìm khi đứng" chờ mãi,
+   không nhắn (gặp khi bước trước tới quái lúc đang leo, hay người chơi bấm lúc treo trên thang). Nay chưa có đường mà đang treo trên
+   thang thì giữ xuống, leo hết thang rồi tìm.
+
+**Không có đường từ bản đồ kín.** Cổng Luyện Ngục (M15), Luyện Ngục 1–4 (M18–M21), Hang Bạch Hổ (M24) và Đấu Trường (M29) không có cổng
+đi bộ ra bản đồ thường (M15 ra bằng cổng `world_map`, M29 bằng NPC), nên bắt đầu ở đó báo "Không tìm được đường tới đích" như đồ thị
+cổng của game gốc. Chưa đổi.
+
+Test: `QuestJourneyTests.Every_quest_step_reaches_its_goal` (đi bộ, đeo cánh; bỏ qua khi không có world.toml hay bản đồ),
+`QuestPathTests.Chases_a_walking_mob_without_dropping_the_path_every_tick`.
 
 <a id="còn-mở"></a>
 
