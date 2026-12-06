@@ -80,7 +80,7 @@ rolls = [
 
 Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000.
 
-Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái và phẩm chất đồ rơi lúc server đang chạy (màn Đồ rơi, `PUT /config/drop_bands`, `mob_drops`, `drop_quality`). world.toml là mặc định, bản sửa lưu trong database và có hiệu lực từ trận sau; cùng các phép kiểm trên. Sự kiện cả server nhân Xu khóa (`xuKhoaPercent`) và tỉ lệ rơi (`dropPercent`, chặn ở 100%, trừ dòng chỉ có Xu khóa) thay cho `xu_khoa_percent` cố định: xem [admin.md](admin.md#cấu-hình) và [Sự kiện](admin.md#sự-kiện).
+Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái và phẩm chất đồ rơi lúc server đang chạy (màn Quái & đồ rơi, tab Đồ rơi riêng của quái, Bảng rơi theo cấp, Phẩm chất đồ rơi; `PUT /config/drop_bands`, `mob_drops`, `drop_quality`). world.toml là mặc định, bản sửa lưu trong database và có hiệu lực từ trận sau; cùng các phép kiểm trên. Sự kiện cả server nhân Xu khóa (`xuKhoaPercent`) và tỉ lệ rơi (`dropPercent`, chặn ở 100%, trừ dòng chỉ có Xu khóa) thay cho `xu_khoa_percent` cố định: xem [admin.md](admin.md#cấu-hình) và [Sự kiện](admin.md#sự-kiện).
 
 ## Thứ tự gói
 

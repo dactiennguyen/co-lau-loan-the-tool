@@ -18,25 +18,67 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { EditOutlined, UndoOutlined } from '@ant-design/icons'
+import { EditOutlined, GiftOutlined, UndoOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { ElementTag } from '@/components/GameCells'
-import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
+import { useConfigDraft, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { useWorldRefs } from '@/hooks/useWorldRefs'
 import { useDebounce } from '@/hooks/useDebounce'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { AdminWorldService } from '@/services/adminWorld.service'
 import { ELEMENTS } from '@/lib/constants'
 import { errorMessage } from '@/lib/apiError'
-import { formatCount } from '@/lib/format'
-import type { MobStats, SpawnDef } from '@/types'
+import { formatCount, formatPercent } from '@/lib/format'
+import { fold } from '@/lib/text'
+import { itemName } from '@/lib/constants'
+import type { MobDrop, MobDrops, MobStats, SpawnDef } from '@/types'
+
+/** Đồ rơi riêng của một quái trong bản nháp `mob_drops` (không sửa riêng thì của world.toml), kèm cờ `drop_one`. */
+export interface MobDropSummary {
+  rows: MobDrop[]
+  names: Map<number, string>
+  edited: boolean
+  dropOne: boolean
+}
+
+export function dropSummary(mob: number, draft: Record<string, MobDrop[]> | null, info?: MobDrops): MobDropSummary {
+  const own = draft?.[String(mob)]
+  const def = info?.defaultDrops.map(({ item, qty, chance }) => ({ item, qty, chance })) ?? []
+  const rows = own ?? def
+  const names = new Map<number, string>()
+  for (const d of [...(info?.drops ?? []), ...(info?.defaultDrops ?? [])]) names.set(d.item, d.name)
+  return { rows, names, edited: own != null && JSON.stringify(own) !== JSON.stringify(def), dropOne: !!info?.dropOne }
+}
+
+/** Ô "Đồ rơi" của một quái: số dòng, kiểu rơi, đã sửa; bấm để sang tab Đồ rơi riêng của quái đó. */
+function DropCell({ s, onOpen }: { s: MobDropSummary; onOpen: () => void }) {
+  return (
+    <Button type="link" size="small" icon={<GiftOutlined />} onClick={onOpen} style={{ paddingInline: 0 }}>
+      {s.rows.length ? `${s.rows.length} món riêng` : 'theo bảng cấp'}
+      {s.dropOne && <Tag color="purple" style={{ marginInlineStart: 6 }}>1 món/trận</Tag>}
+      {s.edited && <Tag color="gold" style={{ marginInlineStart: 4 }}>sửa</Tag>}
+    </Button>
+  )
+}
 
 const ELEMENT_OPTIONS = [{ value: 0, label: 'Không hệ' }, ...Object.entries(ELEMENTS).map(([k, e]) => ({ value: Number(k), label: e.label }))]
 const NUM_MAX = 2_000_000_000
 
 const same = (a?: MobStats, b?: MobStats) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b)
 
-function MobDrawer({ cfg, index, onClose }: { cfg: ConfigDraft<MobStats[]>; index: number | null; onClose: () => void }) {
+function MobDrawer({
+  cfg,
+  index,
+  onClose,
+  drops,
+  onDrops,
+}: {
+  cfg: ConfigDraft<MobStats[]>
+  index: number | null
+  onClose: () => void
+  drops: (id: number) => MobDropSummary
+  onDrops: (id: number) => void
+}) {
   const skills = useQuery({ queryKey: ['admin-skills'], queryFn: AdminWorldService.skills, staleTime: 5 * 60_000 })
   const spawns = useConfigDraft<SpawnDef[]>('spawns')
   const refs = useWorldRefs()
@@ -139,6 +181,34 @@ function MobDrawer({ cfg, index, onClose }: { cfg: ConfigDraft<MobStats[]>; inde
           />
         )}
         <Typography.Title level={5} style={{ marginTop: 16 }}>
+          Đồ rơi
+        </Typography.Title>
+        {(() => {
+          const d = drops(m.id)
+          return (
+            <Space orientation="vertical" size={6} style={{ width: '100%' }}>
+              <Typography.Text type="secondary">
+                {d.dropOne
+                  ? 'Rớt đúng một món mỗi trận, bốc theo % dưới đây (không bốc bảng rơi theo cấp).'
+                  : 'Mỗi dòng bốc riêng, rồi bốc thêm bảng rơi theo cấp của quái.'}
+                {d.edited ? ' Đang sửa riêng (bản nháp hay đã lưu).' : ''}
+              </Typography.Text>
+              {d.rows.length > 0 && (
+                <Descriptions size="small" column={1} bordered>
+                  {d.rows.map((r, i) => (
+                    <Descriptions.Item key={i} label={formatPercent(r.chance)}>
+                      {itemName(r.item, d.names.get(r.item))} ×{r.qty}
+                    </Descriptions.Item>
+                  ))}
+                </Descriptions>
+              )}
+              <Button icon={<GiftOutlined />} onClick={() => onDrops(m.id)}>
+                Sửa đồ rơi của quái này
+              </Button>
+            </Space>
+          )
+        })()}
+        <Typography.Title level={5} style={{ marginTop: 16 }}>
           Đứng ở đâu
         </Typography.Title>
         {where.length ? (
@@ -157,18 +227,28 @@ function MobDrawer({ cfg, index, onClose }: { cfg: ConfigDraft<MobStats[]>; inde
   )
 }
 
-export function MobsPage() {
-  const cfg = useConfigDraft<MobStats[]>('mobs')
-  useLeaveGuard(cfg.dirty)
+/**
+ * Tab Chỉ số quái của màn Quái & đồ rơi (khoá `mobs`): bảng quái, sửa trong ngăn kéo; cột Đồ rơi và nút trong ngăn kéo
+ * chuyển sang tab Đồ rơi riêng của đúng quái đó (`onDrops`).
+ */
+export function MobStatsEditor({
+  cfg,
+  drops,
+  onDrops,
+}: {
+  cfg: ConfigDraft<MobStats[]>
+  drops: (id: number) => MobDropSummary
+  onDrops: (id: number) => void
+}) {
   const [search, setSearch] = useState('')
   const [edited, setEdited] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
-  const q = useDebounce(search.trim().toLowerCase())
+  const q = useDebounce(fold(search))
   const defaults = cfg.info?.default
   const rows = useMemo(() => {
     const all = (cfg.draft ?? []).map((m, index) => ({ ...m, index, changed: !same(defaults?.find((d) => d.id === m.id), m) }))
     return all.filter(
-      (m) => (!q || m.name.toLowerCase().includes(q) || String(m.id) === q) && (!edited || m.changed),
+      (m) => (!q || fold(m.name).includes(q) || String(m.id) === q) && (!edited || m.changed),
     )
   }, [cfg.draft, defaults, q, edited])
 
@@ -198,6 +278,7 @@ export function MobsPage() {
       render: (v: number | null) => (v == null ? <Typography.Text type="secondary">tự tính</Typography.Text> : formatCount(v)),
     },
     { title: 'Xu', dataIndex: 'xu', width: 80, align: 'right', render: (v: number) => formatCount(v) },
+    { title: 'Đồ rơi', key: 'drops', render: (_, r) => <DropCell s={drops(r.id)} onOpen={() => onDrops(r.id)} /> },
     {
       title: '',
       key: 'act',
@@ -207,11 +288,12 @@ export function MobsPage() {
   ]
 
   return (
-    <Card title="Chỉ số quái">
+    <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Sửa tên, cấp, chỉ số, thưởng, kỹ năng của quái có sẵn (không thêm, bớt quái vì client vẽ quái theo mã). Đồ rơi sửa ở màn
-          Đồ rơi; chỗ quái đứng ở màn Bản đồ. Áp dụng xong người chơi thấy ngay, trận đang đánh giữ chỉ số cũ.
+          Sửa tên, cấp, chỉ số, thưởng, kỹ năng của quái có sẵn (không thêm, bớt quái vì client vẽ quái theo mã). Bấm ô Đồ rơi để
+          sửa đồ rơi riêng của quái đó (tab bên cạnh, lưu riêng); chỗ quái đứng ở màn Bản đồ. Áp dụng xong người chơi thấy ngay,
+          trận đang đánh giữ chỉ số cũ.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được danh sách quái')} />}
@@ -236,7 +318,7 @@ export function MobsPage() {
           onRow={(r) => ({ onDoubleClick: () => setOpen(r.index) })}
         />
       </Space>
-      <MobDrawer cfg={cfg} index={open} onClose={() => setOpen(null)} />
+      <MobDrawer cfg={cfg} index={open} onClose={() => setOpen(null)} drops={drops} onDrops={onDrops} />
     </Card>
   )
 }

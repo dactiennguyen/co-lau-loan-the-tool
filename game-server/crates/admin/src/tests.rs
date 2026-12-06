@@ -1433,6 +1433,18 @@ async fn items_market_bosses_events_and_sim() {
         "{}",
         r.text
     );
+    // Cả bảng cho ô chọn món: tiền đứng đầu, không giới hạn 50.
+    let all = get(&app, "/api/v1/admin/items/all").await.json();
+    let all = all.as_array().unwrap();
+    let money = all.iter().filter(|i| i["kind"] == "Tiền").count();
+    assert_eq!(all.len(), cat.items.len() + money);
+    assert_eq!(
+        all[..3]
+            .iter()
+            .map(|i| i["id"].as_u64().unwrap())
+            .collect::<Vec<_>>(),
+        [40, 41, 42]
+    );
 
     let r = get(&app, "/api/v1/admin/market/listings").await;
     assert_eq!(r.json()["total"], 0);
@@ -1664,7 +1676,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 94, "{ops:#?}");
+    assert_eq!(ops.len(), 95, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

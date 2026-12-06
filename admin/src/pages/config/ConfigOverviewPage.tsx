@@ -6,7 +6,7 @@ import { RightOutlined } from '@ant-design/icons'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { CONFIG_KEY } from '@/hooks/useConfigDraft'
 import { ExportTomlButton } from '@/components/config/ExportTomlButton'
-import { CONFIG_GROUPS, CONFIG_PAGES, pageOfKey, type ConfigPageDef } from '@/config/pages'
+import { pageOfKey, type PageMatch } from '@/config/pages'
 import { errorMessage } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import type { ConfigInfo } from '@/types'
@@ -35,7 +35,7 @@ function statuses(c: ConfigInfo): Status[] {
 }
 
 interface KeyRow extends ConfigInfo {
-  page?: ConfigPageDef
+  page?: PageMatch
   groupLabel: string
   order: number
   status: Status[]
@@ -57,14 +57,13 @@ export function ConfigOverviewPage() {
       (q.data ?? [])
         .map((c, i) => {
           const page = pageOfKey(c.key)
-          const g = page ? CONFIG_GROUPS.findIndex((x) => x.id === page.group) : CONFIG_GROUPS.length
-          const p = page ? CONFIG_PAGES.indexOf(page) : 0
+          const keys: string[] = (page?.tab?.keys ?? page?.page.keys ?? []) as string[]
           return {
             ...c,
             page,
-            groupLabel: page ? CONFIG_GROUPS[g].label : OTHER,
-            // Thứ tự như menu: nhóm, màn, rồi thứ tự khoá trong màn (khoá lạ theo thứ tự server).
-            order: g * 1e6 + p * 1e3 + (page ? page.keys.indexOf(c.key) : i),
+            groupLabel: page ? page.group.label : OTHER,
+            // Thứ tự như menu: nhóm, màn, tab, rồi thứ tự khoá trong màn (khoá lạ cuối, theo thứ tự server).
+            order: page ? page.order * 100 + keys.indexOf(c.key) : 1e9 + i,
             status: statuses(c),
           }
         })
@@ -99,13 +98,19 @@ export function ConfigOverviewPage() {
               {r.label || r.key} <RightOutlined style={{ fontSize: 10 }} />
             </Link>
           ) : (
-            <Tooltip title="Server có khoá này nhưng trang quản trị chưa có màn (thêm một dòng vào config/pages.ts)">
+            <Tooltip title="Server có khoá này nhưng trang quản trị chưa có màn (thêm một dòng hay một tab vào config/pages.ts)">
               <span>{r.label || r.key}</span>
             </Tooltip>
           )}
           <Typography.Text code style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
             {r.key}
           </Typography.Text>
+          {r.page && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {r.page.page.label}
+              {r.page.tab && r.page.page.tabs!.length > 1 ? ` › ${r.page.tab.label}` : ''}
+            </Typography.Text>
+          )}
         </Space>
       ),
     },

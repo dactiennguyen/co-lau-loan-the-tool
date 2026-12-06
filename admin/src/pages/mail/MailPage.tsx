@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import {
   App,
   Alert,
@@ -12,7 +12,6 @@ import {
   InputNumber,
   Result,
   Row,
-  Select,
   Space,
   Switch,
   Table,
@@ -22,7 +21,7 @@ import { DeleteOutlined, ReloadOutlined, SendOutlined } from '@ant-design/icons'
 import { AdminMailService } from '@/services/adminMail.service'
 import { AdminPlayerService } from '@/services/adminPlayer.service'
 import { PlayerSelect } from '@/components/PlayerSelect'
-import { useDebounce } from '@/hooks/useDebounce'
+import { ItemSelect, useAllItems } from '@/components/config/ItemSelect'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, numberInputProps } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
@@ -237,31 +236,20 @@ export function MailPage() {
 }
 
 function ItemPicker({ onPick, disabled }: { onPick: (d: ItemDef) => void; disabled?: boolean }) {
-  const [search, setSearch] = useState('')
-  const q = useDebounce(search.trim(), 250)
-  const { data, isFetching } = useQuery({
-    queryKey: ['admin-items', q],
-    queryFn: () => AdminMailService.items(q),
-    enabled: q.length > 0,
-  })
+  const all = useAllItems()
   return (
-    <Select<number>
-      showSearch={{ filterOption: false, onSearch: setSearch, searchValue: search }}
+    <ItemSelect
+      names={EMPTY_NAMES}
       value={null}
       disabled={disabled}
-      placeholder="Tìm vật phẩm theo tên hay mã để thêm…"
-      loading={isFetching}
-      notFoundContent={q ? 'Không có món nào' : 'Gõ để tìm'}
-      options={(data ?? []).map((d) => ({
-        value: d.id,
-        label: `${d.name} · #${d.id} · ${d.kind}${d.stack > 1 ? ` · xếp ${d.stack}` : ''}${d.level ? ` · cấp ${d.level}` : ''}`,
-      }))}
-      onSelect={(id) => {
-        const d = data?.find((x) => x.id === id)
+      placeholder="Chọn vật phẩm để thêm (lọc theo loại, gõ tên hay mã)…"
+      onChange={(id) => {
+        const d = all.data?.find((x) => x.id === id)
         if (d) onPick(d)
-        setSearch('')
       }}
       style={{ width: '100%' }}
     />
   )
 }
+
+const EMPTY_NAMES = new Map<number, ItemDef>()

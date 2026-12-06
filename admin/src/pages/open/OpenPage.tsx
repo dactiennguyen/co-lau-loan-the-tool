@@ -5,6 +5,8 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
+import { addRow, removeRow } from '@/lib/rebalance'
 import { CONFIG_KEY, useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { AdminConfigService } from '@/services/adminConfig.service'
@@ -29,6 +31,19 @@ export function OpenPage() {
   const [picked, setPicked] = useState(0)
   const at = Math.min(picked, Math.max(rows.length - 1, 0))
   const box = rows[at]
+  const pins = usePins()
+  const pinGroup = `${at}-${box?.item ?? 0}`
+  const pinned = pins.get(pinGroup)
+  const weights = box ? box.gifts.map((g) => g.weight) : []
+  /** Đặt lại trọng số mọi quà của hộp đang chọn (sau khi sửa %, thêm, bỏ quà). */
+  const setWeights = (o: OpenDef, w: number[]) => o.gifts.forEach((g, j) => void (g.weight = w[j]))
+  /** Thêm quà: lấy phần của nó từ các quà chưa ghim, tổng vẫn 100%. */
+  const addGift = (gift: Omit<OpenGift, 'weight'>) =>
+    set((o) => {
+      const w = addRow(o.gifts.map((g) => g.weight), pinned)
+      o.gifts.push({ ...gift, weight: 0 })
+      setWeights(o, w)
+    })
   // Lượng tính ra Xu theo Đổi Lượng đang chạy (như cảnh báo của server); không đọc được thì 0.
   const exchange = useQuery({
     queryKey: [CONFIG_KEY, 'luong_exchange'],
@@ -106,25 +121,25 @@ export function OpenPage() {
 
   const giftColumns: TableColumnsType<Keyed<OpenGift>> = [
     {
-      title: 'Weight',
-      key: 'weight',
-      width: 110,
-      render: (_, g, i) => (
-        <IntInput size="small" aria-label="Weight" min={0} max={1_000_000_000} width={96} value={g.weight} status={g.weight > 0 ? undefined : 'error'} onChange={(v) => setGift(i, (x) => void (x.weight = v))} />
-      ),
-    },
-    {
       title: '% ra',
       key: 'pct',
-      width: 120,
-      className: 'col-computed',
-      render: (_, g) => {
+      width: 190,
+      render: (_, g, i) => {
         const k = giftKey(g)
         const was = before.get(k)
         const jump = was != null ? (now.get(k) ?? 0) > was * RARE_JUMP : dflt != null
         return (
           <Space orientation="vertical" size={0}>
-            <span className="num">{box ? pct(share(box, g)) : ''}</span>
+            <ShareInput
+              label={`Quà ${i + 1}`}
+              weights={weights}
+              index={i}
+              pinned={pinned}
+              onPin={() => pins.toggle(pinGroup, i)}
+              onChange={(w) => set((o) => setWeights(o, w))}
+              showRaw={false}
+            />
+            {box && Math.abs(share(box, g) - (now.get(k) ?? 0)) > 0.005 && <Hint>cộng các dòng cùng quà: {pct(now.get(k) ?? 0)}</Hint>}
             {was != null && Math.abs((now.get(k) ?? 0) - was) > 0.005 && (
               <Typography.Text type={jump ? 'warning' : 'secondary'} style={{ fontSize: 12 }}>
                 mặc định {pct(was)}
@@ -136,13 +151,21 @@ export function OpenPage() {
       },
     },
     {
+      title: <Typography.Text type="secondary">weight</Typography.Text>,
+      key: 'weight',
+      width: 100,
+      render: (_, g, i) => (
+        <IntInput size="small" aria-label="Weight" min={0} max={1_000_000_000} width={88} value={g.weight} status={g.weight > 0 ? undefined : 'error'} onChange={(v) => setGift(i, (x) => void (x.weight = v))} />
+      ),
+    },
+    {
       title: 'Quà',
       key: 'gift',
       render: (_, g, i) =>
         g.gear ? (
           <GearGiftEditor gift={g} names={names} onChange={(fn) => setGift(i, (x) => fn(x.gear!))} />
         ) : (
-          <ItemSelect names={names} value={g.item ?? null} onChange={(v) => setGift(i, (x) => void (x.item = v))} style={{ width: 260 }} />
+          <ItemSelect money names={names} value={g.item ?? null} onChange={(v) => setGift(i, (x) => void (x.item = v))} style={{ width: 260 }} />
         ),
     },
     {
@@ -189,7 +212,23 @@ export function OpenPage() {
       title: '',
       key: 'del',
       width: 44,
-      render: (_, __, i) => <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ quà" onClick={() => set((o) => void o.gifts.splice(i, 1))} />,
+      render: (_, __, i) => (
+        <Button
+          type="text"
+          danger
+          size="small"
+          icon={<DeleteOutlined />}
+          aria-label="Bỏ quà"
+          onClick={() => {
+            set((o) => {
+              const w = removeRow(o.gifts.map((g) => g.weight), i, pinned)
+              o.gifts.splice(i, 1)
+              setWeights(o, w)
+            })
+            pins.remove(pinGroup, i)
+          }}
+        />
+      ),
     },
   ]
 
@@ -310,6 +349,7 @@ export function OpenPage() {
                   title={`${jumps.length} quà ra nhiều hơn ${RARE_JUMP} lần so với mặc định (hay mới thêm). Server cảnh báo khi đó là quà hiếm: hộp, Đá cấp ≥ 5, trang bị Sử Thi.`}
                 />
               )}
+              <ShareHint />
               <Table<Keyed<OpenGift>>
                 rowKey="_key"
                 size="small"
@@ -320,14 +360,14 @@ export function OpenPage() {
                 locale={{ emptyText: 'Chưa có quà: hộp không mở được' }}
               />
               <Space wrap>
-                <Button size="small" icon={<PlusOutlined />} disabled={box.gifts.length >= OPEN_LIMITS.giftsMax} onClick={() => set((o) => void o.gifts.push({ weight: 10, item: 9, min: 1, max: 1 }))}>
+                <Button size="small" icon={<PlusOutlined />} disabled={box.gifts.length >= OPEN_LIMITS.giftsMax} onClick={() => addGift({ item: 9, min: 1, max: 1 })}>
                   Thêm quà món
                 </Button>
                 <Button
                   size="small"
                   icon={<PlusOutlined />}
                   disabled={box.gifts.length >= OPEN_LIMITS.giftsMax}
-                  onClick={() => set((o) => void o.gifts.push({ weight: 1, min: 1, max: 1, gear: { plus: 0, quality: 1, pools: [{ min_level: Math.max(o.level, 1), items: [] }] } }))}
+                  onClick={() => addGift({ min: 1, max: 1, gear: { plus: 0, quality: 1, pools: [{ min_level: Math.max(box.level, 1), items: [] }] } })}
                 >
                   Thêm quà trang bị
                 </Button>

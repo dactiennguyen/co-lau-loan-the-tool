@@ -1,32 +1,8 @@
-import { cloneElement, useState, type CSSProperties, type ReactElement } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography } from 'antd'
-import {
-  AlertOutlined,
-  AppstoreOutlined,
-  AuditOutlined,
-  BarChartOutlined,
-  BugOutlined,
-  ControlOutlined,
-  DollarOutlined,
-  ExperimentOutlined,
-  FieldTimeOutlined,
-  KeyOutlined,
-  LineChartOutlined,
-  LoginOutlined,
-  LogoutOutlined,
-  MenuOutlined,
-  MailOutlined,
-  NotificationOutlined,
-  SafetyOutlined,
-  ShopOutlined,
-  StockOutlined,
-  ThunderboltOutlined,
-  TeamOutlined,
-  TrophyOutlined,
-  UserOutlined,
-} from '@ant-design/icons'
-import { CONFIG_GROUPS, CONFIG_PAGES } from '@/config/pages'
+import { App, Avatar, Badge, Button, Drawer, Dropdown, Grid, Layout, Menu, Space, Tag, Typography, type MenuProps } from 'antd'
+import { KeyOutlined, LogoutOutlined, MenuOutlined, UserOutlined } from '@ant-design/icons'
+import { MENU, findPage, titleOf, type MenuGroupId } from '@/config/pages'
 import { useAdminLogout } from '@/hooks/useAuthQueries'
 import { ChangePasswordModal } from '@/components/ChangePasswordModal'
 import { useStatus } from '@/hooks/useStatusQueries'
@@ -38,105 +14,52 @@ import { BRAND, MENU_TONES, tint } from '@/theme'
 
 const { Sider, Header, Content } = Layout
 
-const MENU_ITEMS = [
-  {
-    type: 'group' as const,
-    label: 'Theo dõi',
-    children: [
-      { key: '/', icon: <AppstoreOutlined />, label: 'Tổng quan' },
-      { key: '/players', icon: <TeamOutlined />, label: 'Người chơi' },
-      { key: '/alerts', icon: <AlertOutlined />, label: 'Cảnh báo' },
-      { key: '/quests/stuck', icon: <BugOutlined />, label: 'Nhiệm vụ kẹt' },
-      { key: '/ranking', icon: <TrophyOutlined />, label: 'Bảng xếp hạng' },
-    ],
-  },
-  {
-    type: 'group' as const,
-    label: 'Lệnh',
-    children: [
-      { key: '/mail', icon: <MailOutlined />, label: 'Gửi thư' },
-      { key: '/announce', icon: <NotificationOutlined />, label: 'Thông báo' },
-      { key: '/announce/scheduled', icon: <FieldTimeOutlined />, label: 'Thông báo hẹn giờ' },
-      { key: '/market', icon: <ShopOutlined />, label: 'Chợ trời' },
-    ],
-  },
-  // Cấu hình game: công cụ chung, rồi các nhóm theo phần của game, đọc từ config/pages.ts.
-  {
-    type: 'group' as const,
-    label: 'Cấu hình game',
-    children: [
-      { key: '/config', icon: <ControlOutlined />, label: 'Tổng quan cấu hình' },
-      { key: '/sim', icon: <ExperimentOutlined />, label: 'Mô phỏng trận' },
-    ],
-  },
-  ...CONFIG_GROUPS.map((g) => ({
-    type: 'group' as const,
-    label: g.label,
-    children: CONFIG_PAGES.filter((p) => p.group === g.id).map((p) => ({ key: p.path, icon: <p.icon />, label: p.label })),
-  })),
-  {
-    type: 'group' as const,
-    label: 'Nhật ký',
-    children: [
-      { key: '/stats/ops', icon: <LineChartOutlined />, label: 'Số liệu vận hành' },
-      { key: '/stats/drops', icon: <BarChartOutlined />, label: 'Thống kê rơi' },
-      { key: '/stats/economy', icon: <DollarOutlined />, label: 'Dòng tiền' },
-      { key: '/stats/market', icon: <StockOutlined />, label: 'Giá Chợ trời' },
-      { key: '/stats/actions', icon: <ThunderboltOutlined />, label: 'Lịch sử đập, mở' },
-      { key: '/stats/logins', icon: <LoginOutlined />, label: 'Lịch sử đăng nhập' },
-      { key: '/audit-logs', icon: <AuditOutlined />, label: 'Lịch sử thao tác' },
-    ],
-  },
-  {
-    type: 'group' as const,
-    label: 'Hệ thống',
-    children: [{ key: '/admin-accounts', icon: <SafetyOutlined />, label: 'Tài khoản quản trị' }],
-  },
-]
-
-// Icon mỗi nhóm menu một màu (MENU_TONES): nhóm cố định theo nhãn, nhóm cấu hình theo id của config/pages.ts.
-const GROUP_TONES: Record<string, string> = {
-  'Theo dõi': MENU_TONES.watch,
-  'Lệnh': MENU_TONES.commands,
-  'Cấu hình game': MENU_TONES.config,
-  ...Object.fromEntries(CONFIG_GROUPS.map((g) => [g.label, MENU_TONES[g.id]])),
-  'Nhật ký': MENU_TONES.logs,
-  'Hệ thống': MENU_TONES.system,
-}
-
-const TONED_MENU = MENU_ITEMS.map((g) => ({
-  ...g,
-  children: g.children.map((c) => ({
-    ...c,
-    icon: cloneElement(c.icon as ReactElement<{ style?: CSSProperties }>, {
-      style: { color: GROUP_TONES[g.label] ?? BRAND.textMuted },
-    }),
-  })),
-}))
-
-const LEAF_KEYS = MENU_ITEMS.flatMap((g) => g.children.map((c) => c.key))
-
-const PAGE_TITLES: Record<string, string> = {
-  '/': 'Tổng quan',
-  '/players': 'Người chơi',
-  '/alerts': 'Cảnh báo bất thường',
-  '/quests/stuck': 'Nhiệm vụ kẹt',
-  '/mail': 'Gửi thư',
-  '/announce': 'Thông báo cả server',
-  '/announce/scheduled': 'Thông báo hẹn giờ',
-  '/market': 'Chợ trời',
-  '/config': 'Tổng quan cấu hình',
-  '/sim': 'Mô phỏng trận',
-  ...Object.fromEntries(CONFIG_PAGES.map((p) => [p.path, p.title ?? p.label])),
-  '/ranking': 'Bảng xếp hạng',
-  '/stats/ops': 'Số liệu vận hành',
-  '/stats/drops': 'Thống kê rơi',
-  '/stats/economy': 'Dòng tiền server',
-  '/stats/market': 'Giá Chợ trời',
-  '/stats/actions': 'Lịch sử đập, mở',
-  '/stats/logins': 'Lịch sử đăng nhập',
-  '/audit-logs': 'Lịch sử thao tác',
-  '/admin-accounts': 'Tài khoản quản trị',
+/**
+ * Menu từ config/pages.ts: mỗi nhóm một mục gập được (icon nhóm và icon các mục cùng một màu, MENU_TONES), mỗi màn một dòng
+ * (màn có tab vẫn một dòng). `newAlerts` thêm số cảnh báo mới cạnh Cảnh báo, và cạnh tên nhóm khi nhóm đang gập.
+ */
+function menuItems(newAlerts: number, open: string[], collapsed: boolean): MenuProps['items'] {
+  const badge = <Badge count={newAlerts} size="small" color={BRAND.error} overflowCount={99} />
+  return MENU.map((g) => {
+    const tone = MENU_TONES[g.id] ?? BRAND.textMuted
+    const hasAlerts = newAlerts > 0 && g.pages.some((p) => p.path === '/alerts')
+    return {
+      key: g.id,
+      // Cột thu gọn không hiện chữ: chấm đỏ trên icon nhóm khi có cảnh báo mới.
+      icon:
+        hasAlerts && collapsed ? (
+          <span className="anticon">
+            <Badge dot color={BRAND.error} offset={[2, 2]}>
+              <g.icon style={{ color: tone }} />
+            </Badge>
+          </span>
+        ) : (
+          <g.icon style={{ color: tone }} />
+        ),
+      label:
+        hasAlerts && (collapsed || !open.includes(g.id)) ? (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            {g.label}
+            {badge}
+          </span>
+        ) : (
+          g.label
+        ),
+      children: g.pages.map((p) => ({
+        key: p.path,
+        icon: <p.icon style={{ color: tone }} />,
+        label:
+          p.path === '/alerts' && newAlerts ? (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {p.label}
+              {badge}
+            </span>
+          ) : (
+            p.label
+          ),
+      })),
+    }
+  })
 }
 
 export function AdminLayout() {
@@ -155,30 +78,19 @@ export function AdminLayout() {
   const logoutMutation = useAdminLogout()
   const status = useStatus()
   const alertCounts = useAlertCounts()
-  const newAlerts = alertCounts.data?.new ?? 0
   // Số cảnh báo mới cạnh mục Cảnh báo (đọc lại mỗi phút).
-  const menuItems = newAlerts
-    ? TONED_MENU.map((g) => ({
-        ...g,
-        children: g.children.map((c) =>
-          c.key === '/alerts'
-            ? {
-                ...c,
-                label: (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    {c.label}
-                    <Badge count={newAlerts} size="small" color={BRAND.error} overflowCount={99} />
-                  </span>
-                ),
-              }
-            : c,
-        ),
-      }))
-    : TONED_MENU
-
-  const selectedKey =
-    LEAF_KEYS.filter((key) => key !== '/' && location.pathname.startsWith(key)).sort((a, b) => b.length - a.length)[0] ??
-    '/'
+  const newAlerts = alertCounts.data?.new ?? 0
+  const match = findPage(location.pathname)
+  const selectedKey = match?.page.path ?? '/'
+  // Đường dẫn cũ đang chuyển tab (REDIRECTS) chưa khớp mục nào: không mở nhóm nào thêm.
+  const currentGroup: MenuGroupId | undefined = match?.group.id
+  // Chỉ mở sẵn nhóm của trang đang xem; người dùng mở thêm nhóm khác thì giữ, sang trang ở nhóm khác thì mở nhóm đó.
+  const [openKeys, setOpenKeys] = useState<string[]>(currentGroup ? [currentGroup] : [])
+  useEffect(() => {
+    if (currentGroup) setOpenKeys((k) => (k.includes(currentGroup) ? k : [...k, currentGroup]))
+  }, [currentGroup])
+  const narrow = !mobile && collapsed
+  const items = useMemo(() => menuItems(newAlerts, openKeys, narrow), [newAlerts, openKeys, narrow])
 
   async function logout() {
     try {
@@ -232,7 +144,9 @@ export function AdminLayout() {
         theme="dark"
         mode="inline"
         selectedKeys={[selectedKey]}
-        items={menuItems}
+        // Cột thu gọn: nhóm mở thành menu nổi khi rê chuột, không giữ danh sách nhóm mở.
+        {...(narrow ? {} : { openKeys, onOpenChange: setOpenKeys })}
+        items={items}
         onClick={({ key }) => {
           navigate(key)
           if (mobile) setDrawerOpen(false)
@@ -295,7 +209,7 @@ export function AdminLayout() {
               level={5}
               style={{ margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0, fontWeight: 600 }}
             >
-              {location.pathname.startsWith('/players/') ? 'Một người chơi' : (PAGE_TITLES[selectedKey] ?? 'Tổng quan')}
+              {location.pathname.startsWith('/players/') ? 'Một người chơi' : match ? titleOf(match) : 'Tổng quan'}
             </Typography.Title>
             {screens.md &&
               (s ? (

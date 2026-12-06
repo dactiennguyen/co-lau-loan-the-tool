@@ -388,12 +388,31 @@ const itemDefs: ItemDef[] = [
   { id: 84, name: "Tiên Mão", kind: "Trang bị", stack: 1, level: 101, rollable: true, sell: 0, gender: 1 },
 ];
 
+/** Thêm món cho ô chọn món (`GET /items/all`): trang bị nam/nữ nhiều cấp, đá, bùa. */
+const extraItems: ItemDef[] = [
+  ...["Kiếm", "Đao", "Thương"].flatMap((w, k) =>
+    [10, 30, 50, 70, 90, 110, 130, 150].map((lv, j) => ({ id: 1000 + k * 20 + j, name: `${w} ${["Đồng", "Sắt", "Bạc", "Vàng", "Ngọc", "Huyền", "Thiên", "Thần"][j]}`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 30, gender: null })),
+  ),
+  ...["Áo Giáp", "Mũ", "Giày"].flatMap((g, k) =>
+    [10, 50, 90, 130].flatMap((lv, j) => [
+      { id: 1100 + k * 20 + j * 2, name: `${g} ${["Da", "Lụa", "Vảy Rồng", "Tiên"][j]} (nam)`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 25, gender: 0 },
+      { id: 1101 + k * 20 + j * 2, name: `${g} ${["Da", "Lụa", "Vảy Rồng", "Tiên"][j]} (nữ)`, kind: "Trang bị", stack: 1, level: lv, rollable: true, sell: lv * 25, gender: 1 },
+    ]),
+  ),
+  ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => ({ id: 1200 + lv, name: `Đá Đỏ cấp ${lv}`, kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 * lv })),
+  ...[1, 2, 3, 4, 5].map((n) => ({ id: 1220 + n, name: `Bùa Đập +${n + 5}`, kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 * n })),
+];
+
 const mobs: MobDef[] = [
   { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, boss: false },
   { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, boss: false },
   { id: 14, name: "Hổ Vằn", level: 42, element: 1, hp: 3_900, boss: false },
   { id: 800, name: "Bạch Hổ", level: 60, element: 4, hp: 1_000_000, boss: true },
+  { id: 950, name: "Hổ Tinh", level: 45, element: 1, hp: 60_000, boss: true },
 ];
+
+/** Quái rớt đúng một món theo trọng số `chance` (world.toml `drop_one`, boss lang thang). */
+const DROP_ONE = new Set([950]);
 
 const listings: Listing[] = itemDefs.slice(0, 6).map((d, i) => ({
   id: 900 + i,
@@ -508,7 +527,15 @@ const defaults: Record<ConfigKey, unknown> = {
       ],
     },
   ] satisfies DropBand[],
-  mob_drops: { "800": [{ item: 90, qty: 1, chance: 0.3 }] } satisfies MobDropsMap,
+  mob_drops: {
+    "800": [{ item: 90, qty: 1, chance: 0.3 }],
+    "950": [
+      { item: 415, qty: 1, chance: 0.5 },
+      { item: 416, qty: 1, chance: 0.3 },
+      { item: 417, qty: 1, chance: 0.15 },
+      { item: 305, qty: 1, chance: 0.05 },
+    ],
+  } satisfies MobDropsMap,
   drop_quality: [
     { level: 1, weights: [70, 25, 5, 0] },
     { level: 40, weights: [55, 32, 11, 2] },
@@ -553,6 +580,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, attack: 64, defense: 12, accuracy: 250, evasion: -250, crit: 3, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 40, skills: null },
     { id: 14, name: "Hổ Vằn", level: 42, element: 1, hp: 3_900, attack: 210, defense: 60, accuracy: 250, evasion: -250, crit: 5, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: 1_200, xu: 150, skills: [] },
     { id: 800, name: "Bạch Hổ", level: 60, element: 4, hp: 1_000_000, attack: 900, defense: 300, accuracy: 400, evasion: -100, crit: 10, heart: 8, yin: 3, peach: 6, boss: true, exp: 50_000, xu: 20_000, skills: [21, 22] },
+    { id: 950, name: "Hổ Tinh", level: 45, element: 1, hp: 60_000, attack: 420, defense: 120, accuracy: 300, evasion: -150, crit: 8, heart: 6, yin: 3, peach: 5, boss: true, exp: 9_000, xu: 2_000, skills: null },
   ] satisfies MobStats[],
   spawns: [
     { id: 1, mob: 1, map: 1, x: 300, y: 600, respawn_secs: 10 },
@@ -1040,6 +1068,7 @@ const mobDrops = (): MobDrops[] =>
       drops: (map[m.id] ?? def).map(named),
       defaultDrops: def.map(named),
       overridden: m.id in map,
+      dropOne: DROP_ONE.has(m.id),
       band: band ? [band.min_level, band.max_level] : null,
     };
   });
@@ -1785,6 +1814,15 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/items" && q.get("ids")) {
     const ids = q.get("ids")!.split(",").map(Number);
     return itemDefs.filter((i) => ids.includes(i.id));
+  }
+  if (p === "/items/all") {
+    // Như server: ba loại tiền đầu, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa, Dùng được, Khác, Tiền.
+    const kinds = new Set(["Trang bị", "Đá", "Bùa", "Dùng được", "Tiền"]);
+    const all = [...itemDefs, ...extraItems]
+      .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i && d.id !== 0)
+      .map((d) => ({ ...d, kind: kinds.has(d.kind) ? d.kind : "Khác", gender: d.gender ?? null }));
+    const money = all.filter((d) => d.kind === "Tiền").sort((a, b) => a.id - b.id);
+    return [...money, ...all.filter((d) => d.kind !== "Tiền").sort((a, b) => a.id - b.id)];
   }
   if (p === "/items") {
     const s = (q.get("q") ?? "").toLowerCase();

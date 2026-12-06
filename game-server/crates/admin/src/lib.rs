@@ -317,6 +317,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::stuck))
         .routes(routes!(view::logs))
         .routes(routes!(view::items))
+        .routes(routes!(view::items_all))
         .routes(routes!(view::mobs))
         .routes(routes!(actions::mail))
         .routes(routes!(actions::announce))

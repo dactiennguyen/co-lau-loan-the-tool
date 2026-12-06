@@ -537,7 +537,7 @@ export function AlertsPage() {
                   Đã xem tất cả
                 </Button>
               </Popconfirm>
-              <Link to="/alert-rules">
+              <Link to="/alerts/rules">
                 <Button icon={<SettingOutlined />}>Ngưỡng</Button>
               </Link>
               <Button icon={<ReloadOutlined />} onClick={() => q.refetch()} loading={q.isFetching}>

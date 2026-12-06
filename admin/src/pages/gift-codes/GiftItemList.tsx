@@ -1,9 +1,7 @@
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Button, InputNumber, Select, Space, Switch, Tag, Typography } from 'antd'
-import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
-import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
-import { AdminMailService } from '@/services/adminMail.service'
+import { DeleteOutlined } from '@ant-design/icons'
+import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import type { GiftItem } from '@/types'
 
 /** Món khoá là `[mã, số lượng]` (như world.toml), món không khoá thêm `false`. */
@@ -13,16 +11,12 @@ export const isLocked = (i: GiftItem) => i[2] !== false
 /** Món quà của mã quà tặng: vật phẩm, trang bị, đá; mỗi món chọn khoá hay không khoá. */
 export function GiftItemList({ value, onChange, max = 20 }: { value: GiftItem[]; onChange: (v: GiftItem[]) => void; max?: number }) {
   const names = useItemNames(value.map((v) => v[0]))
-  const stones = useQuery({
-    queryKey: ['admin-items', 'Đá cấp'],
-    queryFn: () => AdminMailService.items('Đá cấp'),
-    staleTime: 5 * 60_000,
-  })
+  const stones = useAllItems()
   // Đá nâng cấp, cấp thấp trước; trùng tên (bảng có hai mã cho vài cấp) thì giữ mã đầu.
   const stoneOptions = useMemo(() => {
     const seen = new Set<string>()
     return (stones.data ?? [])
-      .filter((it) => it.kind === 'Đá')
+      .filter((it) => it.kind === 'Đá' && it.name.includes('cấp'))
       .sort((a, b) => a.name.localeCompare(b.name, 'vi', { numeric: true }) || a.id - b.id)
       .filter((it) => !seen.has(it.name) && !!seen.add(it.name))
       .map((it) => ({ value: it.id, label: `${it.name} · #${it.id}` }))
@@ -68,9 +62,15 @@ export function GiftItemList({ value, onChange, max = 20 }: { value: GiftItem[];
         )
       })}
       <Space wrap>
-        <Button size="small" icon={<PlusOutlined />} disabled={full} onClick={() => onChange([...value, [1, 1]])}>
-          Thêm vật phẩm
-        </Button>
+        <ItemSelect
+          names={names}
+          value={null}
+          onChange={(id) => onChange([...value, [id, 1]])}
+          disabled={full}
+          placeholder={full ? `Tối đa ${max} món` : '+ Thêm vật phẩm (chọn trong cả bảng)…'}
+          aria-label="Thêm vật phẩm"
+          style={{ width: 300 }}
+        />
         <Select
           size="small"
           placeholder="Thêm đá…"

@@ -119,7 +119,7 @@ export function DashboardPage() {
         size="small"
         title="Số liệu vận hành hôm nay"
         extra={
-          <Button type="link" style={{ paddingRight: 0 }} onClick={() => navigate('/stats/ops')}>
+          <Button type="link" style={{ paddingRight: 0 }} onClick={() => navigate('/stats')}>
             Xem chi tiết <ArrowRightOutlined />
           </Button>
         }

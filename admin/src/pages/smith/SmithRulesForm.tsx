@@ -1,6 +1,8 @@
 import { Button, Card, Col, Form, Row, Select, Space, Table, Typography } from 'antd'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons'
 import { Hint, IntInput } from '@/components/config/fields'
+import { ShareInput, usePins } from '@/components/config/ShareInput'
+import { addRow, removeRow } from '@/lib/rebalance'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
@@ -247,8 +249,11 @@ const SPIRIT_POOL_MAX = 15
 function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const sp = s.spirit
+  const pins = usePins()
   if (!sp) return null
-  const total = sp.pool.reduce((a, p) => a + p.weight, 0)
+  const weights = sp.pool.map((p) => p.weight)
+  const pinned = pins.get('spirit')
+  const setWeights = (d: SmithRules, w: number[]) => d.spirit.pool.forEach((p, j) => void (p.weight = w[j]))
   return (
     <Space orientation="vertical" size={8} style={{ width: '100%' }}>
       <Space size={6} align="center" wrap>
@@ -291,6 +296,11 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
         ))}
       </Space>
       <Typography.Text strong>Bộ chỉ số của Khai Linh</Typography.Text>
+      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        Mỗi lần Khai Linh ra đúng một chỉ số theo %: các dòng luôn cộng đủ 100% (dòng chỉ cho vài thú thì với thú khác % chia lại
+        trên các dòng còn lại). Sửa % một dòng thì các dòng chưa ghim (ổ khoá) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên
+        server (100% = 10.000).
+      </Typography.Text>
       {sp.pool.map((p, i) => (
         <Space key={i} size={6} align="center" wrap>
           <Select<StatKey>
@@ -301,19 +311,14 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
             options={STATS}
             onChange={(v) => set((d) => void (d.spirit.pool[i].stat = v))}
           />
-          <Typography.Text type="secondary">trọng số</Typography.Text>
-          <IntInput
-            aria-label={`Chỉ số Khai Linh ${i + 1}: trọng số`}
-            size="small"
-            min={1}
-            max={1_000_000}
-            width={80}
-            value={p.weight}
-            onChange={(v) => set((d) => void (d.spirit.pool[i].weight = v))}
+          <ShareInput
+            label={`Chỉ số Khai Linh ${i + 1}`}
+            weights={weights}
+            index={i}
+            pinned={pinned}
+            onPin={() => pins.toggle('spirit', i)}
+            onChange={(w) => set((d) => setWeights(d, w))}
           />
-          <Typography.Text type="secondary" className="num">
-            {total > 0 ? `${((p.weight * 100) / total).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%` : ''}
-          </Typography.Text>
           <Select<number[]>
             aria-label={`Chỉ số Khai Linh ${i + 1}: chỉ cho thú`}
             mode="multiple"
@@ -335,7 +340,14 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
             aria-label={`Xoá chỉ số Khai Linh ${i + 1}`}
             icon={<DeleteOutlined />}
             disabled={sp.pool.length <= 1}
-            onClick={() => set((d) => void d.spirit.pool.splice(i, 1))}
+            onClick={() => {
+              set((d) => {
+                const w = removeRow(d.spirit.pool.map((x) => x.weight), i, pinned)
+                d.spirit.pool.splice(i, 1)
+                setWeights(d, w)
+              })
+              pins.remove('spirit', i)
+            }}
           />
         </Space>
       ))}
@@ -343,7 +355,13 @@ function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules })
         size="small"
         icon={<PlusOutlined />}
         disabled={sp.pool.length >= SPIRIT_POOL_MAX}
-        onClick={() => set((d) => void d.spirit.pool.push({ stat: 'defense_pct', weight: 1 }))}
+        onClick={() =>
+          set((d) => {
+            const w = addRow(d.spirit.pool.map((x) => x.weight), pinned)
+            d.spirit.pool.push({ stat: 'defense_pct', weight: 0 })
+            setWeights(d, w)
+          })
+        }
       >
         Thêm chỉ số
       </Button>

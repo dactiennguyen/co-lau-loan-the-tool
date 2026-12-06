@@ -1,5 +1,5 @@
 import http from '@/api/http'
-import type { ItemDef, MailReq, MailResult } from '@/types'
+import type { MailReq, MailResult } from '@/types'
 
 export const AdminMailService = {
   async send(body: MailReq): Promise<MailResult> {
@@ -8,10 +8,6 @@ export const AdminMailService = {
   },
   async announce(text: string): Promise<{ recipients: number }> {
     const { data } = await http.post('/announcements', { text })
-    return data
-  },
-  async items(q: string): Promise<ItemDef[]> {
-    const { data } = await http.get<ItemDef[]>('/items', { params: { q } })
     return data
   },
 }

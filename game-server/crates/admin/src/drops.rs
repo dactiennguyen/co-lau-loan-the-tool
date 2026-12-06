@@ -37,6 +37,9 @@ pub struct MobDropsOut {
     /// Đồ rơi riêng trong `world.toml`.
     pub default_drops: Vec<MobDropOut>,
     pub overridden: bool,
+    /// Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`, không sửa ở admin); không
+    /// bốc bảng nhóm cấp.
+    pub drop_one: bool,
     /// Nhóm cấp quái chứa cấp này (bản đang chạy), `[từ, tới]`.
     pub band: Option<[u16; 2]>,
 }
@@ -70,6 +73,7 @@ pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobDropsOut>> {
                     drops: drop_rows(&cat, &m.drops),
                     default_drops: drop_rows(&def, d),
                     overridden: m.drops != d,
+                    drop_one: m.drop_one,
                     band: ground::band(&cat, m.level).map(|b| [b.min_level, b.max_level]),
                 }
             })

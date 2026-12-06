@@ -3,6 +3,7 @@ import { Alert, Button, Card, Form, Input, Select, Space, Table, Tabs, Tag, Typo
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput } from '@/components/config/fields'
+import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
@@ -196,6 +197,9 @@ function RangeInputs({ r, onChange }: { r: StatRange; onChange: (fn: (x: StatRan
 
 function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKind[] }) {
   const set = (i: number, fn: (k: GearKind) => void) => mutate(cfg, (d) => fn(d.kinds[i]))
+  const pins = usePins()
+  /** Dòng bốc theo weight (bỏ dòng "luôn có" và dòng trùng chỉ số chính, như `gear::stats`): % là phần ở mỗi lần bốc. */
+  const drawn = (k: GearKind) => k.pool.flatMap((r, j) => (r.always || r.stat === k.main.stat ? [] : [j]))
   const columns: TableColumnsType<Keyed<GearKind>> = [
     { title: 'Loại', key: 'slot', width: 100, render: (_, k) => slotLabel(k.slot) },
     { title: 'Bậc', key: 'tier', width: 60, render: (_, k) => <span className="num">{k.tier}</span> },
@@ -224,7 +228,7 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
       },
     },
     {
-      title: 'Bộ chỉ số phụ (khoảng · weight · luôn có)',
+      title: 'Bộ chỉ số phụ (khoảng · % mỗi lần bốc · luôn có)',
       key: 'pool',
       render: (_, k, i) => (
         <Space orientation="vertical" size={4}>
@@ -233,7 +237,20 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
             <Space key={r.stat} size={6} wrap>
               <span style={{ minWidth: 120, display: 'inline-block' }}>{statLabel(r.stat)}</span>
               <RangeInputs r={r} onChange={(fn) => set(i, (x) => fn(x.pool[j]))} />
-              <IntInput size="small" aria-label={`${statLabel(r.stat)} weight`} prefix="w" max={1_000_000} width={84} value={r.weight} status={r.weight === 0 && !r.always ? 'error' : undefined} onChange={(v) => set(i, (x) => void (x.pool[j].weight = v))} />
+              {r.always ? (
+                <Hint>luôn có, không bốc</Hint>
+              ) : r.stat === k.main.stat ? (
+                <Hint>trùng chỉ số chính, không bốc</Hint>
+              ) : (
+                <ShareInput
+                  label={statLabel(r.stat)}
+                  weights={drawn(k).map((d) => k.pool[d].weight)}
+                  index={drawn(k).indexOf(j)}
+                  pinned={pins.get(`g${i}`)}
+                  onPin={() => pins.toggle(`g${i}`, drawn(k).indexOf(j))}
+                  onChange={(w) => set(i, (x) => drawn(x).forEach((d, n) => void (x.pool[d].weight = w[n])))}
+                />
+              )}
               <Select
                 size="small"
                 aria-label={`${statLabel(r.stat)} luôn có`}
@@ -242,7 +259,10 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
                   { value: false, label: 'bốc' },
                   { value: true, label: 'luôn có' },
                 ]}
-                onChange={(v) => set(i, (x) => void (x.pool[j].always = v))}
+                onChange={(v) => {
+                  set(i, (x) => void (x.pool[j].always = v))
+                  pins.reset()
+                }}
                 style={{ width: 90 }}
               />
             </Space>
@@ -256,6 +276,11 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
       <Typography.Text type="secondary">
         Khoảng bốc đều của từng chỉ số ở phẩm chất Hiếm, +0 (nhân % phẩm chất). Chỉ số món không lưu mà tính lại từ mã bốc mỗi lần, nên đổi
         khoảng là đổi chỉ số của <b>mọi món đã có</b>. Loại, bậc và tên chỉ số theo bảng vật phẩm nên chỉ xem.
+      </Typography.Text>
+      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        Dòng phụ bốc lần lượt theo weight, không trùng chỉ số: % là phần của dòng ở mỗi lần bốc (các dòng “bốc” của một loại luôn
+        cộng đủ 100%). Sửa % một dòng thì các dòng chưa ghim (ổ khoá) tăng giảm theo tỉ lệ; “w” là weight lưu lên server (100% =
+        10.000). Đổi đúng weight là đổi chỉ số của mọi món đã có như đổi khoảng.
       </Typography.Text>
       <Table<Keyed<GearKind>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />
     </Space>

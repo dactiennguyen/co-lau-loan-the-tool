@@ -897,16 +897,7 @@ pub(crate) async fn items(
             }
         })
         .take(if wanted.is_some() { 200 } else { 50 })
-        .map(|i| ItemDefOut {
-            id: i.id,
-            name: i.name.clone(),
-            kind: item_kind(cat, i.id),
-            stack: i.stack.max(1),
-            level: i.equip.as_ref().map_or(0, |e| e.level),
-            rollable: gear::rollable(cat, i.id),
-            sell: i.sell,
-            gender: i.equip.as_ref().and_then(|e| e.gender),
-        })
+        .map(|i| item_def(cat, i))
         .collect();
     if let Some(w) = &wanted {
         let money = Currency::ALL
@@ -915,6 +906,36 @@ pub(crate) async fn items(
         out.extend(money.map(money_def));
     }
     Json(out)
+}
+
+fn item_def(cat: &Catalog, i: &game_core::data::ItemDef) -> ItemDefOut {
+    ItemDefOut {
+        id: i.id,
+        name: i.name.clone(),
+        kind: item_kind(cat, i.id),
+        stack: i.stack.max(1),
+        level: i.equip.as_ref().map_or(0, |e| e.level),
+        rollable: gear::rollable(cat, i.id),
+        sell: i.sell,
+        gender: i.equip.as_ref().and_then(|e| e.gender),
+    }
+}
+
+/// Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Lượng) đứng đầu: ô chọn món của admin tải một lần rồi lọc,
+/// tìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).
+#[utoipa::path(get, path = "/items/all", tag = "Dữ liệu",
+    responses((status = 200, body = ApiResponse<Vec<ItemDefOut>>)))]
+pub(crate) async fn items_all(State(a): State<Admin>) -> Json<Vec<ItemDefOut>> {
+    let cat = &a.shared.cat();
+    let money = Currency::ALL
+        .into_iter()
+        .filter(|c| cat.item(c.item_id()).is_none())
+        .map(money_def);
+    Json(
+        money
+            .chain(cat.items.iter().map(|i| item_def(cat, i)))
+            .collect(),
+    )
 }
 
 #[derive(Serialize, ToSchema)]

@@ -6,6 +6,9 @@ import { AdminConfigService } from '@/services/adminConfig.service'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { formatPercent } from '@/lib/format'
+import { fold } from '@/lib/text'
+import { SHARE_TOTAL, addRow, removeRow } from '@/lib/rebalance'
+import { IndependentHint, ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
 import type { MobDrop, MobDropsMap, QualityBand } from '@/types'
 import { ChanceInput, mutate } from './BandsEditor'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
@@ -31,6 +34,12 @@ export function MobDropsEditor({
   const names = useItemNames(Object.values(map).flatMap((d) => d.map((x) => x.item)))
   const set = (fn: (d: MobDropsMap) => void) => mutate(cfg, fn)
   const edited = useMemo(() => new Set(Object.keys(map).map(Number)), [map])
+  const pins = usePins()
+  const group = String(mob)
+  const pinned = pins.get(group)
+  const one = !!current?.dropOne
+  /** `drop_one`: `chance` là trọng số; sửa % thì ghi lại cả bảng theo phần vạn (tổng 1). */
+  const setChances = (list: MobDrop[], w: number[]) => list.forEach((x, j) => void (x.chance = w[j] / SHARE_TOTAL))
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
@@ -38,9 +47,7 @@ export function MobDropsEditor({
         Rơi thêm của riêng một quái hay boss, bốc trước bảng nhóm cấp. Quái chưa sửa giữ đồ rơi của world.toml.
       </Typography.Paragraph>
       <Select
-        showSearch={{
-          filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()),
-        }}
+        showSearch={{ filterOption: (input, o) => fold(String(o?.label ?? '')).includes(fold(input)) }}
         placeholder="Chọn quái…"
         value={mob ?? undefined}
         onChange={onMob}
@@ -61,6 +68,21 @@ export function MobDropsEditor({
           ))}
         </Space>
       )}
+      {current && (one ? (
+        <Alert
+          type="info"
+          showIcon
+          title={`${current.name} rớt đúng một món mỗi trận`}
+          description={
+            <ShareHint />
+          }
+        />
+      ) : (
+        <IndependentHint>
+          Mỗi dòng bốc riêng theo tỉ lệ của nó (một trận có thể ra nhiều dòng hoặc không dòng nào), rồi bốc tiếp bảng nhóm cấp; các tỉ
+          lệ không cần cộng thành 100%.
+        </IndependentHint>
+      ))}
       {current == null ? (
         <Empty description="Chọn một quái để xem đồ rơi riêng" />
       ) : rows == null ? (
@@ -91,15 +113,31 @@ export function MobDropsEditor({
             dataSource={keyed(rows)}
             locale={{ emptyText: 'Không rơi gì riêng (vẫn rơi theo bảng nhóm cấp)' }}
             columns={[
-              {
-                title: 'Tỉ lệ',
-                width: 130,
-                render: (_, r, i) => <ChanceInput value={r.chance} onChange={(v) => set((d) => void (d[String(current.id)][i].chance = v))} />,
-              },
+              one
+                ? {
+                    title: '% ra (trong 1 món)',
+                    width: 190,
+                    render: (_, __, i) => (
+                      <ShareInput
+                        label={`Dòng ${i + 1}`}
+                        weights={rows.map((x) => Math.round(x.chance * SHARE_TOTAL))}
+                        index={i}
+                        pinned={pinned}
+                        onPin={() => pins.toggle(group, i)}
+                        onChange={(w) => set((d) => setChances(d[String(current.id)], w))}
+                        showRaw={false}
+                      />
+                    ),
+                  }
+                : {
+                    title: 'Tỉ lệ',
+                    width: 130,
+                    render: (_, r, i) => <ChanceInput value={r.chance} onChange={(v) => set((d) => void (d[String(current.id)][i].chance = v))} />,
+                  },
               {
                 title: 'Món',
                 render: (_, r, i) => (
-                  <ItemSelect names={names} value={r.item} onChange={(v) => set((d) => void (d[String(current.id)][i].item = v))} style={{ width: 300 }} />
+                  <ItemSelect money names={names} value={r.item} onChange={(v) => set((d) => void (d[String(current.id)][i].item = v))} style={{ width: 300 }} />
                 ),
               },
               {
@@ -113,7 +151,21 @@ export function MobDropsEditor({
                 title: '',
                 width: 50,
                 render: (_, __, i) => (
-                  <Button type="text" danger icon={<DeleteOutlined />} onClick={() => set((d) => void d[String(current.id)].splice(i, 1))} />
+                  <Button
+                    type="text"
+                    danger
+                    icon={<DeleteOutlined />}
+                    aria-label="Bỏ dòng"
+                    onClick={() => {
+                      set((d) => {
+                        const list = d[String(current.id)]
+                        const w = one ? removeRow(list.map((x) => Math.round(x.chance * SHARE_TOTAL)), i, pinned) : null
+                        list.splice(i, 1)
+                        if (w) setChances(list, w)
+                      })
+                      pins.remove(group, i)
+                    }}
+                  />
                 ),
               },
             ]}
@@ -122,7 +174,14 @@ export function MobDropsEditor({
             <Button
               size="small"
               icon={<PlusOutlined />}
-              onClick={() => set((d) => void d[String(current.id)].push({ item: current.defaultDrops[0]?.item ?? 1, qty: 1, chance: 0.1 }))}
+              onClick={() =>
+                set((d) => {
+                  const list = d[String(current.id)]
+                  const w = one ? addRow(list.map((x) => Math.round(x.chance * SHARE_TOTAL)), pinned) : null
+                  list.push({ item: current.defaultDrops[0]?.item ?? 1, qty: 1, chance: 0.1 })
+                  if (w) setChances(list, w)
+                })
+              }
             >
               Thêm dòng
             </Button>
@@ -139,12 +198,14 @@ export function MobDropsEditor({
 export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
   const rows = cfg.draft ?? []
   const set = (fn: (d: QualityBand[]) => void) => mutate(cfg, fn)
+  const pins = usePins()
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
         Phẩm chất của trang bị rơi theo cấp quái: dùng mốc lớn nhất không quá cấp quái, bốc theo trọng số. Để trống thì
         phẩm chất lấy theo dòng rơi (mặc định Hiếm).
       </Typography.Paragraph>
+      <ShareHint />
       <Table<Keyed<QualityBand>>
         rowKey="_key"
         size="small"
@@ -160,24 +221,32 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
           },
           ...QUALITY_NAMES.map((label, q) => ({
             title: label,
-            width: 150,
-            render: (_: unknown, r: QualityBand, i: number) => {
-              const total = r.weights.reduce((a, b) => a + b, 0)
-              return (
-                <Space size={4}>
-                  <InputNumber min={0} value={r.weights[q]} onChange={(v) => set((d) => void (d[i].weights[q] = Number(v ?? 0)))} style={{ width: 80 }} />
-                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                    {total ? formatPercent(r.weights[q] / total) : '—'}
-                  </Typography.Text>
-                </Space>
-              )
-            },
+            width: 190,
+            render: (_: unknown, r: QualityBand, i: number) => (
+              <ShareInput
+                label={`Mốc ${r.level} ${label}`}
+                weights={r.weights}
+                index={q}
+                pinned={pins.get(`q${i}`)}
+                onPin={() => pins.toggle(`q${i}`, q)}
+                min={0}
+                onChange={(w) => set((d) => void (d[i].weights = w as QualityBand['weights']))}
+              />
+            ),
           })),
           {
             title: '',
             width: 50,
             render: (_: unknown, __: QualityBand, i: number) => (
-              <Button type="text" danger icon={<DeleteOutlined />} onClick={() => set((d) => void d.splice(i, 1))} />
+              <Button
+                type="text"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  set((d) => void d.splice(i, 1))
+                  pins.reset()
+                }}
+              />
             ),
           },
         ]}
@@ -185,7 +254,7 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
       <Button
         icon={<PlusOutlined />}
         onClick={() =>
-          set((d) => void d.push({ level: d.length ? d[d.length - 1].level + 10 : 1, weights: [60, 30, 9, 1] }))
+          set((d) => void d.push({ level: d.length ? d[d.length - 1].level + 10 : 1, weights: [6000, 3000, 900, 100] }))
         }
       >
         Thêm mốc

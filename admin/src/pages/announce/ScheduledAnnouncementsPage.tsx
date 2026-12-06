@@ -346,7 +346,7 @@ export function ScheduledAnnouncementsPage() {
             />
           </Tooltip>
           <Tooltip title="Lịch sử gửi">
-            <Link to={`/audit-logs?target=announcement:${a.id}`}>
+            <Link to={`/history/admin?target=announcement:${a.id}`}>
               <Button size="small" icon={<HistoryOutlined />} aria-label="Lịch sử gửi" />
             </Link>
           </Tooltip>

@@ -1,6 +1,7 @@
 import { Button, InputNumber, Select, Space, Table, Tag, Typography } from 'antd'
 import { CopyOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { IndependentHint } from '@/components/config/ShareInput'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, DropRoll } from '@/types'
@@ -52,6 +53,10 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
         Mỗi nhóm áp cho quái có cấp trong khoảng; mỗi dòng bốc riêng theo tỉ lệ, ra thì lấy ngẫu nhiên một món trong danh
         sách, số lượng đều trong khoảng. Xu khóa còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
       </Typography.Paragraph>
+      <IndependentHint>
+        Tỉ lệ từng dòng là độc lập: một trận có thể ra nhiều dòng hoặc không dòng nào, nên các tỉ lệ không cần cộng thành 100% và
+        tăng dòng này không làm giảm dòng khác.
+      </IndependentHint>
       <Table<Keyed<DropBand>>
         rowKey="_key"
         size="middle"
@@ -81,6 +86,7 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                     render: (_, r, ri) => (
                       <ItemSelect
                         mode="multiple"
+                        money
                         names={names}
                         value={r.items}
                         status={r.items.length ? undefined : 'error'}

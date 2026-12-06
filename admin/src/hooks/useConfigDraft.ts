@@ -71,9 +71,18 @@ export function useConfigDraft<T>(key: ConfigKey) {
 
 export type ConfigDraft<T> = ReturnType<typeof useConfigDraft<T>>
 
-/** Hỏi trước khi rời trang (trong app và khi đóng tab) khi còn nháp chưa áp dụng. */
-export function useLeaveGuard(dirty: boolean) {
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname)
+/**
+ * Hỏi trước khi rời trang (trong app và khi đóng tab) khi còn nháp chưa áp dụng. `scope`: trang giữ nháp qua các tab
+ * (Quái & đồ rơi) chỉ hỏi khi ra ngoài đường dẫn này, chuyển tab trong trang thì không hỏi.
+ */
+export function useLeaveGuard(dirty: boolean, scope?: string) {
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      (scope
+        ? nextLocation.pathname !== scope && !nextLocation.pathname.startsWith(`${scope}/`)
+        : currentLocation.pathname !== nextLocation.pathname),
+  )
   useEffect(() => {
     if (blocker.state === 'blocked') {
       if (window.confirm('Còn bản nháp chưa áp dụng. Rời trang và bỏ nháp?')) blocker.proceed()

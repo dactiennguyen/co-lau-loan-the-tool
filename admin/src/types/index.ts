@@ -643,6 +643,8 @@ export interface MobDrops {
   drops: MobDropRow[];
   defaultDrops: MobDropRow[];
   overridden: boolean;
+  /** Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`); không bốc bảng nhóm cấp. */
+  dropOne: boolean;
   band: [number, number] | null;
 }
 

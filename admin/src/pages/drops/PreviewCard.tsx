@@ -1,18 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Card, Col, Descriptions, Row, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
-import { ConfigBar } from '@/components/config/ConfigBar'
-import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
+import { Alert, Card, Descriptions, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { useDebounce } from '@/hooks/useDebounce'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatPercent } from '@/lib/format'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/types'
-import { BandsEditor } from './BandsEditor'
-import { MobDropsEditor, QualityEditor, useDropMobs } from './MobDropsEditor'
+import { useDropMobs } from './MobDropsEditor'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { CurveCard } from './CurveCard'
+import { fold } from '@/lib/text'
 
 const num = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits })
 
@@ -56,7 +53,8 @@ function ExpectRows({ e }: { e: Expect }) {
   )
 }
 
-function PreviewCard({
+/** Kỳ vọng mỗi trận thắng của một quái: bản đang chạy so với bản nháp (cả ba khoá đồ rơi). */
+export function PreviewCard({
   bands,
   mobDrops,
   quality,
@@ -89,7 +87,7 @@ function PreviewCard({
       <Space orientation="vertical" style={{ width: '100%' }} size={10}>
         <Select
           showSearch={{
-            filterOption: (input, o) => String(o?.label ?? '').toLowerCase().includes(input.toLowerCase()),
+            filterOption: (input, o) => fold(String(o?.label ?? '')).includes(fold(input)),
           }}
           value={mob ?? undefined}
           onChange={onMob}
@@ -150,83 +148,5 @@ function PreviewCard({
         )}
       </Space>
     </Card>
-  )
-}
-
-export function DropsPage() {
-  const bands = useConfigDraft<DropBand[]>('drop_bands')
-  const mobDrops = useConfigDraft<MobDropsMap>('mob_drops')
-  const quality = useConfigDraft<QualityBand[]>('drop_quality')
-  const mobs = useDropMobs()
-  const [mob, setMob] = useState<number | null>(null)
-  const [tab, setTab] = useState('bands')
-  useLeaveGuard(bands.dirty || mobDrops.dirty || quality.dirty)
-
-  useEffect(() => {
-    if (mob == null && mobs.data?.length) setMob((mobs.data.find((m) => !m.boss && m.band) ?? mobs.data[0]).id)
-  }, [mob, mobs.data])
-
-  const dot = (dirty: boolean, overridden?: boolean) =>
-    dirty ? <Tag color="blue">nháp</Tag> : overridden ? <Tag color="gold">đã sửa</Tag> : null
-
-  return (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} xxl={16}>
-        <Card>
-          <Tabs
-            activeKey={tab}
-            onChange={setTab}
-            items={[
-              {
-                key: 'bands',
-                label: <span>Theo cấp quái {dot(bands.dirty, bands.info?.overridden)}</span>,
-                children: (
-                  <Space orientation="vertical" style={{ width: '100%' }} size={16}>
-                    <ConfigBar cfg={bands} />
-                    <BandsEditor cfg={bands} />
-                  </Space>
-                ),
-              },
-              {
-                key: 'mobs',
-                label: <span>Theo quái, boss {dot(mobDrops.dirty, mobDrops.info?.overridden)}</span>,
-                children: (
-                  <Space orientation="vertical" style={{ width: '100%' }} size={16}>
-                    <ConfigBar cfg={mobDrops} />
-                    <MobDropsEditor cfg={mobDrops} mob={mob} onMob={setMob} />
-                  </Space>
-                ),
-              },
-              {
-                key: 'quality',
-                label: <span>Phẩm chất {dot(quality.dirty, quality.info?.overridden)}</span>,
-                children: (
-                  <Space orientation="vertical" style={{ width: '100%' }} size={16}>
-                    <ConfigBar cfg={quality} />
-                    <QualityEditor cfg={quality} />
-                  </Space>
-                ),
-              },
-            ]}
-          />
-        </Card>
-      </Col>
-      <Col xs={24} xxl={8}>
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <PreviewCard
-            mob={mob}
-            onMob={setMob}
-            bands={bands.dirty ? (bands.draft ?? undefined) : undefined}
-            mobDrops={mobDrops.dirty ? (mobDrops.draft ?? undefined) : undefined}
-            quality={quality.dirty ? (quality.draft ?? undefined) : undefined}
-          />
-          <CurveCard
-            bands={bands.dirty ? (bands.draft ?? undefined) : undefined}
-            mobDrops={mobDrops.dirty ? (mobDrops.draft ?? undefined) : undefined}
-            quality={quality.dirty ? (quality.draft ?? undefined) : undefined}
-          />
-        </Space>
-      </Col>
-    </Row>
   )
 }

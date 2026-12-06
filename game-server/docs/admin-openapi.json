@@ -4229,6 +4229,67 @@
         }
       }
     },
+    "/items/all": {
+      "get": {
+        "tags": [
+          "Dữ liệu"
+        ],
+        "summary": "Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Lượng) đứng đầu: ô chọn món của admin tải một lần rồi lọc,\ntìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).",
+        "operationId": "items_all",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_ItemDefOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/logins": {
       "get": {
         "tags": [
@@ -15461,7 +15522,8 @@
                 "boss",
                 "drops",
                 "defaultDrops",
-                "overridden"
+                "overridden",
+                "dropOne"
               ],
               "properties": {
                 "band": {
@@ -15485,6 +15547,10 @@
                     "$ref": "#/components/schemas/MobDropOut"
                   },
                   "description": "Đồ rơi riêng trong `world.toml`."
+                },
+                "dropOne": {
+                  "type": "boolean",
+                  "description": "Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`, không sửa ở admin); không\nbốc bảng nhóm cấp."
                 },
                 "drops": {
                   "type": "array",
@@ -19395,7 +19461,8 @@
           "boss",
           "drops",
           "defaultDrops",
-          "overridden"
+          "overridden",
+          "dropOne"
         ],
         "properties": {
           "band": {
@@ -19419,6 +19486,10 @@
               "$ref": "#/components/schemas/MobDropOut"
             },
             "description": "Đồ rơi riêng trong `world.toml`."
+          },
+          "dropOne": {
+            "type": "boolean",
+            "description": "Rớt đúng một món của `drops`, bốc theo trọng số `chance` (world.toml `drop_one`, không sửa ở admin); không\nbốc bảng nhóm cấp."
           },
           "drops": {
             "type": "array",

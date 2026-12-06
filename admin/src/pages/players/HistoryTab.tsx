@@ -330,7 +330,7 @@ function Logins({ id }: { id: number }) {
           options={(labels.data?.loginResults ?? []).map((l) => ({ value: l.code, label: l.name }))}
         />
         {user && (
-          <Link to={`/stats/logins?ipsOf=${encodeURIComponent(user)}`}>
+          <Link to={`/history/logins?ipsOf=${encodeURIComponent(user)}`}>
             <Button size="small" icon={<ApartmentOutlined />}>
               Cùng IP với tài khoản khác
             </Button>

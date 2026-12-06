@@ -53,7 +53,7 @@ export const GAME = {
   spirit: '#F0ABFC',
 } as const
 
-/** Màu icon của từng nhóm menu (theo nhãn nhóm của AdminLayout và id của config/pages.ts). */
+/** Màu icon của từng nhóm menu (theo `MenuGroupId` của config/pages.ts): icon nhóm và icon các mục trong nhóm. */
 export const MENU_TONES: Record<string, string> = {
   watch: '#38BDF8',
   commands: '#F2B13B',

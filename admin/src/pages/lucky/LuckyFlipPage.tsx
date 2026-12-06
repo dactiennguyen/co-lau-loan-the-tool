@@ -4,6 +4,8 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
+import { addRow, removeRow } from '@/lib/rebalance'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
@@ -27,25 +29,38 @@ export function LuckyFlipPage() {
   const total = prizes.reduce((s, p) => s + p.weight, 0)
   const set = (fn: (d: LuckyRules) => void) => mutate(cfg, fn)
   const setPrize = (i: number, fn: (p: LuckyPrize) => void) => set((d) => fn(d.prizes[i]))
+  const pins = usePins()
+  const pinned = pins.get('prizes')
+  const weights = prizes.map((p) => p.weight)
+  const setWeights = (d: LuckyRules, w: number[]) => d.prizes.forEach((p, j) => void (p.weight = w[j]))
 
   const columns: TableColumnsType<Keyed<LuckyPrize>> = [
     {
-      title: 'Weight',
-      key: 'weight',
-      width: 120,
-      render: (_, p, i) => <IntInput size="small" aria-label="Weight" max={1_000_000_000} width={104} value={p.weight} onChange={(v) => setPrize(i, (x) => void (x.weight = v))} />,
-    },
-    {
       title: '% ra',
       key: 'pct',
-      width: 80,
-      className: 'col-computed',
-      render: (_, p) => <span className="num">{total ? ((p.weight * 100) / total).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) : 0}%</span>,
+      width: 150,
+      render: (_, __, i) => (
+        <ShareInput
+          label={`Quà ${i + 1}`}
+          weights={weights}
+          index={i}
+          pinned={pinned}
+          onPin={() => pins.toggle('prizes', i)}
+          onChange={(w) => set((d) => setWeights(d, w))}
+          showRaw={false}
+        />
+      ),
+    },
+    {
+      title: <Typography.Text type="secondary">weight</Typography.Text>,
+      key: 'weight',
+      width: 110,
+      render: (_, p, i) => <IntInput size="small" aria-label="Weight" max={1_000_000_000} width={96} value={p.weight} onChange={(v) => setPrize(i, (x) => void (x.weight = v))} />,
     },
     {
       title: 'Quà',
       key: 'item',
-      render: (_, p, i) => <ItemSelect names={names} value={p.item} onChange={(v) => setPrize(i, (x) => void (x.item = v))} style={{ width: 280 }} />,
+      render: (_, p, i) => <ItemSelect money names={names} value={p.item} onChange={(v) => setPrize(i, (x) => void (x.item = v))} style={{ width: 280 }} />,
     },
     {
       title: 'Số lượng (bốc đều)',
@@ -81,7 +96,14 @@ export function LuckyFlipPage() {
       key: 'del',
       width: 44,
       render: (_, __, i) => (
-        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ quà" onClick={() => set((d) => void d.prizes.splice(i, 1))} />
+        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ quà" onClick={() => {
+            set((d) => {
+              const w = removeRow(d.prizes.map((p) => p.weight), i, pinned)
+              d.prizes.splice(i, 1)
+              setWeights(d, w)
+            })
+            pins.remove('prizes', i)
+          }} />
       ),
     },
   ]
@@ -109,6 +131,7 @@ export function LuckyFlipPage() {
           </Form>
         )}
         {prizes.length > 0 && total === 0 && <Alert type="error" showIcon title="Tổng weight phải lớn hơn 0" />}
+        <ShareHint />
         <Table<Keyed<LuckyPrize>>
           rowKey="_key"
           size="small"
@@ -122,7 +145,13 @@ export function LuckyFlipPage() {
         <Button
           icon={<PlusOutlined />}
           disabled={prizes.length >= PRIZES_MAX}
-          onClick={() => set((d) => void d.prizes.push({ weight: 10, item: 1, min: 1, max: 1, locked: true }))}
+          onClick={() =>
+            set((d) => {
+              const w = addRow(d.prizes.map((p) => p.weight), pinned)
+              d.prizes.push({ weight: 0, item: 1, min: 1, max: 1, locked: true })
+              setWeights(d, w)
+            })
+          }
         >
           Thêm quà
         </Button>
