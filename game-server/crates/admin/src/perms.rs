@@ -201,6 +201,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::DELETE, "/events/schedule/{id}", All(&[EventsEdit])),
     (Method::GET, "/bosses", All(&[EventsView])),
     (Method::POST, "/bosses/{spawn}/start", All(&[EventsEdit])),
+    (Method::GET, "/bosses/{spawn}/board", All(&[EventsView])),
     (Method::GET, "/map-bosses", All(&[EventsView])),
     (Method::PATCH, "/map-bosses/{spawn}", All(&[EventsEdit])),
     (

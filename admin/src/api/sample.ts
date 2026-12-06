@@ -20,6 +20,7 @@ import type {
   AuditRow,
   BattleLog,
   Boss,
+  BossBoard,
   CurveRow,
   DropStats,
   GroupStats,
@@ -162,7 +163,7 @@ const detail = (id: number): PlayerDetail => {
       elementName: "Hỏa",
       level: r.level,
       exp: 12_340,
-      expToNext: 40_000,
+      expToNext: 100 * r.level * r.level,
       hp: 2_150,
       xu: 1_250_000,
       xuKhoa: 48_200,
@@ -318,6 +319,12 @@ const detail = (id: number): PlayerDetail => {
       lockReason: r.id === 103 ? "Dùng phần mềm thứ ba" : null,
       locked: r.id === 103,
     },
+
+    leveling: {
+      expToNext: Array.from({ length: 251 }, (_, i) => 100 * (i + 1) * (i + 1)),
+      pointsPerLevel: 4,
+      skillPointsPerLevel: 1,
+    },
   };
 };
 
@@ -438,6 +445,34 @@ const listings: Listing[] = itemDefs.slice(0, 6).map((d, i) => ({
   expiresAt: now + (21 - i * 4) * H,
   expired: i === 5,
 }));
+
+/** Bảng sát thương mẫu: Bạch Hổ đang mở có người ở bậc 2, 3; boss khác chưa ai đánh. */
+function bossBoard(spawn: number): BossBoard {
+  const b = bosses.find((x) => x.spawn === spawn) ?? bosses[0];
+  const names = ["NguoiChoiA", "NguoiChoiB", "NguoiChoiC", "NguoiChoiD", "NguoiChoiE", "NguoiChoiF", "NguoiChoiG"];
+  const rows = (tier: number, base: number, n: number) =>
+    b.spawn !== 6
+      ? []
+      : names.slice(0, n).map((name, i) => ({
+          rank: i + 1,
+          id: 1000 + tier * 100 + i,
+          name: `${name}${tier}`,
+          level: [40, 75, 130, 160][tier - 1],
+          damage: Math.round(base / (i + 1.3)),
+        }));
+  const tiers: BossBoard["tiers"] = [
+    { tier: 1, minLevel: 30, maxLevel: 50, threshold: 3_000, count: 0, rows: [] },
+    { tier: 2, minLevel: 51, maxLevel: 100, threshold: 12_000, count: 0, rows: rows(2, 40_000, 5) },
+    { tier: 3, minLevel: 101, maxLevel: 150, threshold: 30_000, count: 0, rows: rows(3, 210_000, 7) },
+    { tier: 4, minLevel: 151, maxLevel: 0, threshold: 30_000, count: 0, rows: [] },
+  ].map((t) => ({
+    ...t,
+    count: t.rows.length,
+    reached: t.rows.filter((r) => r.damage >= t.threshold).length,
+    totalDamage: t.rows.reduce((s, r) => s + r.damage, 0),
+  }));
+  return { spawn: b.spawn, phase: b.phase, session: b.session, started: b.started, hp: b.hp, maxHp: b.maxHp, killer: null, tiers };
+}
 
 const bosses: Boss[] = [
   {
@@ -1930,6 +1965,10 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
   if (p === "/bosses") return bosses;
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
+  {
+    const m = /^\/bosses\/(\d+)\/board$/.exec(p);
+    if (m) return bossBoard(Number(m[1]));
+  }
   if (p === "/map-bosses") return mapBossStatus();
   m = p.match(/^\/map-bosses\/(\d+)\/respawn$/);
   if (m) {

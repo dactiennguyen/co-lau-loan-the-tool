@@ -63,6 +63,7 @@ namespace Games.UI.Screens
         readonly WorldLucky _lucky;
         readonly WorldMailMarket _mailMarket;
         readonly WorldRanking _ranking;
+        readonly WorldBachHo _bachHo;
         readonly WorldMapEvents _mapEvents;
         readonly WorldResult _result;
         readonly WorldShop _shop;
@@ -118,6 +119,7 @@ namespace Games.UI.Screens
             _lucky = new WorldLucky(this);
             _mailMarket = new WorldMailMarket(this);
             _ranking = new WorldRanking(this);
+            _bachHo = new WorldBachHo(this);
             _mapEvents = new WorldMapEvents(this);
             _result = new WorldResult(this);
             _shop = new WorldShop(this);
@@ -283,6 +285,7 @@ namespace Games.UI.Screens
             AttachWelfare(App != null ? App.Services.Welfare : null);
             AttachMailMarket(App != null ? App.Services.MailMarket : null);
             AttachRanking(App != null ? App.Services.Ranking : null);
+            _bachHo.Attach(App != null ? App.Services.Boss : null);
             AttachShop(App != null ? App.Services.Shop : null);
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachSocial(App != null ? App.Services.Social : null);
@@ -390,6 +393,7 @@ namespace Games.UI.Screens
             AttachWelfare(null);
             AttachMailMarket(null);
             AttachRanking(null);
+            _bachHo.Attach(null);
             AttachShop(null);
             AttachFriends(null);
             AttachSocial(null);
@@ -846,6 +850,7 @@ namespace Games.UI.Screens
             ApplyCharacter();
             ApplyMailMarket();
             ApplyRanking();
+            _bachHo.Apply();
             ApplyWelfare();
             _hud.TickArena();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);

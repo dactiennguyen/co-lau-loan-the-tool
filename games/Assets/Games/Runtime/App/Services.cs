@@ -19,6 +19,7 @@ using Games.Core.Shop;
 using Games.Core.Smith;
 using Games.Core.Welfare;
 using Games.UI.Specs;
+using Games.Core.Boss;
 using Games.Core.Ranking;
 using UnityEngine;
 
@@ -60,6 +61,8 @@ namespace Games
         public RemoteMailMarket MailMarket { get; private set; }
         /// <summary>Bảng xếp hạng từ server (bước 6); null ở chế độ Offline.</summary>
         public RemoteRanking Ranking { get; private set; }
+        /// <summary>Boss thế giới từ server (Bạch Hổ: máu chung, bảng công trạng); null ở chế độ Offline.</summary>
+        public RemoteBoss Boss { get; private set; }
         /// <summary>Cửa hàng NPC từ server (bước 3: OpenShop, Buy, Sell); null ở chế độ Offline.</summary>
         public RemoteShop Shop { get; private set; }
         /// <summary>Đập trứng, mở rương trên server (bước 6); null ở chế độ Offline.</summary>
@@ -127,6 +130,7 @@ namespace Games
                     ArenaWatch = new RemoteArenaWatch(network.Client),
                     ArenaRanked = new RemoteArenaRanked(network.Client),
                     Ranking = new RemoteRanking(network.Client),
+                    Boss = new RemoteBoss(network.Client),
                     Clan = new RemoteClan(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;

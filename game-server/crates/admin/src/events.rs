@@ -91,6 +91,126 @@ pub(crate) async fn bosses(State(a): State<Admin>) -> Json<Vec<BossOut>> {
     Json(boss_rows(&a))
 }
 
+/// Một dòng của bảng sát thương: hạng trong bậc (sát thương giảm dần, bằng nhau thì ai vào trước đứng trên).
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BossBoardRow {
+    rank: u32,
+    id: i64,
+    name: String,
+    level: u16,
+    damage: u64,
+}
+
+/// Một bậc (khung cấp nhân vật) của phiên.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BossBoardTier {
+    tier: u8,
+    min_level: u16,
+    /// 0: không giới hạn trên.
+    max_level: u16,
+    /// Sát thương tối thiểu để có quà tham gia.
+    threshold: u64,
+    /// Số người đã gây sát thương trong bậc (bảng chỉ có 64 dòng đầu).
+    count: u32,
+    /// Số người đủ ngưỡng và tổng sát thương của cả bậc (không chỉ 64 dòng của bảng).
+    reached: u32,
+    total_damage: u64,
+    rows: Vec<BossBoardRow>,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BossBoardKiller {
+    id: i64,
+    name: String,
+    tier: u8,
+    damage: u64,
+}
+
+/// Bảng công trạng của phiên đang mở hay vừa hết (như cửa sổ Bạch Hổ trong game).
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BossBoardOut {
+    spawn: u32,
+    /// "waiting" (chưa có phiên nào), "open", "killed", "escaped".
+    #[schema(example = "open")]
+    phase: &'static str,
+    session: u32,
+    started: u64,
+    hp: u32,
+    max_hp: u32,
+    killer: Option<BossBoardKiller>,
+    tiers: Vec<BossBoardTier>,
+}
+
+/// Bảng sát thương từng bậc của boss thế giới (tối đa 64 người mỗi bậc).
+#[utoipa::path(get, path = "/bosses/{spawn}/board", tag = "Boss và sự kiện",
+    params(("spawn" = u32, Path, description = "Mã spawn của boss (`GET /bosses`)")),
+    responses(
+        (status = 200, body = ApiResponse<BossBoardOut>),
+        (status = 404, description = "Không có boss ở spawn này", body = ApiErrorBody),
+    ))]
+pub(crate) async fn boss_board(
+    State(a): State<Admin>,
+    PathArg(spawn): PathArg<u32>,
+) -> ApiResult<BossBoardOut> {
+    let Some(mut pool) = a.shared.bosses.get(spawn) else {
+        return Err(ApiError::not_found(AdminError::NoBoss {
+            spawn: spawn.into(),
+        }));
+    };
+    pool.advance(a.now());
+    let b = pool.board(spawn, 0);
+    let (phase, totals) = (pool.phase, pool.tier_totals());
+    drop(pool);
+    Ok(Json(BossBoardOut {
+        spawn,
+        phase: match phase {
+            Phase::Waiting => "waiting",
+            Phase::Open => "open",
+            Phase::Over(End::Killed) => "killed",
+            Phase::Over(End::Escaped) => "escaped",
+        },
+        session: b.session,
+        started: b.started,
+        hp: b.hp,
+        max_hp: b.max_hp,
+        killer: b.killer.map(|k| BossBoardKiller {
+            id: k.id,
+            name: k.name,
+            tier: k.tier,
+            damage: k.damage,
+        }),
+        tiers: b
+            .tiers
+            .into_iter()
+            .zip(totals)
+            .map(|(t, sum)| BossBoardTier {
+                tier: t.tier,
+                reached: sum.reached,
+                total_damage: sum.damage,
+                min_level: t.min_level,
+                max_level: t.max_level,
+                threshold: t.threshold,
+                count: t.count,
+                rows: t
+                    .rows
+                    .into_iter()
+                    .map(|r| BossBoardRow {
+                        rank: r.rank,
+                        id: r.id,
+                        name: r.name,
+                        level: r.level,
+                        damage: r.damage,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    }))
+}
+
 #[derive(Debug, Serialize, ToSchema)]
 pub(crate) struct BossQueued {
     spawn: u32,

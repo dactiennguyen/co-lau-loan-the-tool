@@ -136,6 +136,10 @@ pub enum AdminError {
     LevelRange {
         max: u64,
     },
+    /// EXP cộng thêm: 1 tới tổng EXP từ cấp 1 lên cấp tối đa.
+    ExpRange {
+        max: u64,
+    },
     NoMap {
         id: u64,
     },
@@ -435,6 +439,7 @@ impl Msg for AdminError {
             Self::NeedAnnouncement => "admin.need_announcement",
             Self::NothingToEdit => "admin.nothing_to_edit",
             Self::LevelRange { .. } => "admin.level_range",
+            Self::ExpRange { .. } => "admin.exp_range",
             Self::NoMap { .. } => "admin.no_map",
             Self::NeedXY => "admin.need_xy",
             Self::OutsideMapSize { .. } => "admin.outside_map_size",
@@ -557,6 +562,7 @@ impl Msg for AdminError {
             Self::TooManyRecipients { max } => vec![("max", max.to_string())],
             Self::MissingCharacters { ids } => vec![("ids", ids.to_string())],
             Self::LevelRange { max } => vec![("max", max.to_string())],
+            Self::ExpRange { max } => vec![("max", max.to_string())],
             Self::NoMap { id } => vec![("id", id.to_string())],
             Self::OutsideMapSize { map, width, height } => vec![
                 ("map", map.to_string()),

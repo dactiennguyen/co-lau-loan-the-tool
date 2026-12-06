@@ -334,3 +334,27 @@ async fn a_loser_leaves_alone_and_keeps_the_damage() {
     assert_eq!(s.foe.hp, 300 - mine as u32);
     assert_eq!(s.player.hp, s.player.max_hp);
 }
+
+#[tokio::test]
+async fn joining_sends_the_shared_hp_and_board_zero_means_the_world_boss() {
+    let addr = start(Arc::new(MemoryStore::default()), cave(), fixed_day, |s| s).await;
+    let mut a = new_player(addr, "tho_san_07", "ThoSanBay").await;
+    let got = exchange(&mut a.0, &mut a.1, c2s::CHALLENGE, &client::challenge(BOSS)).await;
+    let ops = opcodes(&got);
+    let start = ops.iter().position(|&o| o == s2c::BATTLE_START).unwrap();
+    let hp = ops
+        .iter()
+        .position(|&o| o == s2c::BOSS_HP)
+        .expect("BossHp lúc vào trận");
+    assert!(hp > start, "BossHp đi sau BattleStart");
+    let (spawn, s) = boss::hp(&got[hp].payload).unwrap();
+    assert_eq!((spawn, s.hp, s.max_hp, s.session), (BOSS, 300, 300, 1));
+
+    let got = exchange(&mut a.0, &mut a.1, c2s::BOSS_BOARD, &boss::ask_board(0)).await;
+    let b = boss::board(find(&got, s2c::BOSS_BOARD)).unwrap();
+    assert_eq!(
+        (b.spawn, b.state, b.hp),
+        (BOSS, 0, 300),
+        "spawn 0: boss thế giới đầu tiên"
+    );
+}

@@ -182,6 +182,158 @@ Nút **Bạch Hổ** ở cuối thanh bên mở cửa sổ chung cho mọi nick 
 
 Thư "Quà tham gia Bạch Hổ" của Hệ Thống có trong hòm thư tiheo1 (`s2c/1215`, LN1 dòng 1508): tham gia có quà qua thư. [Đo LN1]
 
+<a id="bang-cong-trang-120"></a>
+
+## Bảng công trạng và nút trong trận (REA 1.2.0, 06/12)
+
+Đọc tĩnh, không dùng điện thoại hay tài khoản. Nguồn: `captures/apk-1.2.0-vc10/` (jadx + `libgdx-flashds.so` arm64). Thân hàm đọc bằng trace JNI (`trace.sh`, `jtrace.py`; pool chuỗi 1.2.0 ở vaddr `0x3c66ab0`, file `0x3c5eab0`) và **chạy giả lập Unicorn** (bộ `emu` của skill mock-ui), ghi lại mọi lời gọi dựng UI cùng tham số số thực. Script trong scratchpad `rea-bachho/emu/` (đã xoá khi khởi động lại thì chạy lại theo tên hàm và địa chỉ dưới đây).
+
+Nhãn trong mục này: **[Đo]** = đọc thẳng từ binary (hằng số, chuỗi, thứ tự lời gọi, kết quả giả lập). **[Tính]** = suy ra từ các hằng số [Đo] cộng luật bố cục của libGDX (REA.md), chưa so với ảnh chụp.
+
+### Một hộp, mỗi bản một tên
+
+| Bản | Hộp bảng công trạng | Ghi chú |
+|---|---|---|
+| 1.0.3 | `com.g.c.sqid` | Chưa có "Xem tất cả bậc". |
+| 1.1.0 | `com.g.e.sqjs` | |
+| 1.1.1 | `sqjt` / `sqjq` | |
+| 1.1.2 | `com.g.e.sqjq` | `register_methods` `0x2dd8f80`, có "Xem tất cả bậc". |
+| 1.2.0 | `com.g.e.sqjv` | Dưới đây. |
+
+`sqid` và `sqjs` **là cùng một hộp** đổi tên theo bản obfuscate (cùng chuỗi, cùng gói 1252, cùng nút Làm mới). Hộp "Kết quả Bạch Hổ" (gói 1275) là hộp khác: 1.1.0 `sqjx`, 1.2.0 `com.g.e.sqka`. [Đo]
+
+Lớp khác ở 1.2.0: dữ liệu `com.mh.squb`, dòng `com.mh.squc`, hàm đọc `com.mh.squa.a(sqn)` `0x19ef6b8`, runnable `com.mh.sqrb.run` `0x1839860`, HUD trận `com.g.v.sqad` + bộ nghe chạm `com.g.v.sqae`, cảnh trận `com.mh.sqmd`, vẽ dòng `com.g.a.sqr`, danh sách `sqbn`. [Đo]
+
+### Nút trong trận (cạnh nút Chat)
+
+Nút thuộc **HUD trận** `sqad`, không phải HUD bản đồ. Nút Bạch Hổ của HUD bản đồ (`com.g.v.sqfv.touchDown`, chủ là `sqfu`) mở **hộp Kết quả `sqka`** (1275), khớp BH2 (bấm nút thanh trên → `c2s/1275`). Câu ở mục 1.1.0 "nút thanh trên chỉ mở bảng công trạng" là nhầm: `sqae` là bộ nghe chạm của HUD trận. [Đo]
+
+| Mục | Giá trị | Nguồn |
+|---|---|---|
+| Ảnh | `com.mh.r.sqh.ar` = (`i-rank`, 44, 44); nút Chat `sqh.aI` = (`iconchat`, 44, 44). Ảnh dự phòng khi chưa tải: `sqk.q` (rank), `sqk.m` (chat). Ảnh `i-rank.png` của remake là 88×88 (vẽ ở 44×44). | giả lập `sqh.<clinit>` [Đo] |
+| Vẽ | `sqad.a(Batch, Tex, x, y)` (`0x38bac44`) → `sql.b(batch, tex, x, y, 44, 44, 0)`: 44×44, không nền, không chữ. | [Đo] |
+| Ô ngang | Hàm bố cục `0x38af734` (sqo.g = 0): chat `j` = (W−149, H−44, 44, 44); rank `k` = (j.x − 48, j.y, 44, 44); cài đặt `l` = (j.x + 48, j.y, 44, 44). Toạ độ y hướng lên (libGDX). Ở 1068×500: k = (871, 456), j = (919, 456), l = (967, 456), tức **sát mép trên** (y-down 0), rank bên trái chat cách 4 px. | giả lập [Đo] |
+| Ô dọc | k = (W−149, H−44−`squ.e()`, 44, 44); l = (W−52, cùng y); chat `j` dời sang cột nút (x lấy từ `sqdo`, y −18, 52×70). | giả lập [Đo]; x của cột `sqdo` chưa đọc |
+| Khi nào hiện | Hàm vẽ `0x38b3810` chỉ vẽ `k` khi `sqmd.b()` (`0x134b77c`) đúng; `sqmd.b()` trả về **static `sqmd.q`** (không phải `g`). Theo [battle-screen](../battle-screen.md) (1.1.2), `q` là byte ngay sau byte lượt của `s2c/22`: 1 ở cả 6 trận Bạch Hổ BH2, 0 ở quái thường và boss bản đồ. | [Đo] (1.2.0 chưa kiểm lại parser `s2c/22`) |
+| Chạm | `sqae.touchDown` (`0x38a87dc`), bắt ngay lúc **chạm xuống**, xét theo thứ tự: (1) `l` → bật/tắt `sqex.a(Z)`; (2) **chỉ khi `sqmd.b()`**: `k` → `com.g.sqa.Y().show(sqlc.b().d())`; (3) `j` → `sqa.i().a(stage, "Chat", new sqaf, null)`; (4) cột nút `sqdo`. Trúng thì trả `true`. Khi `q` = 0 thì chạm vào chỗ `k` không làm gì. | [Đo] |
+| Hộp | `sqa.Y()` (`0x27518b8`): singleton lười trong static `sqa.N`, tạo `sqjv` lần đầu rồi dùng lại. `sqa.f()` (`0x2733fc4`) gọi `hide` cho cả `sqa.N` (`sqjv`) và `sqa.O` (`sqka`) nếu đã tạo; gọi lúc nào chưa đọc. | [Đo] |
+
+### Hộp `sqjv`: dựng
+
+Constructor `0x2efc16c` [Đo]:
+
+- `super("", skin, "dlg-no-bg")`, modal, không kéo được.
+- Lớp nền là một Widget phủ màn (fillParent, touchable), bộ nghe `sqjw`, đẩy xuống dưới cùng. Chạm **ngoài** khung `e` thì `hide`; chạm trong khung không làm gì (hit-test dùng `e.localToStageCoordinates` và w/h của `e`).
+- Khung `e`: Table, nền `draw-bg-dlg-white` = NinePatch(`panel_dialog_white`, 20, 20, 44, 20).
+- Góc: `sqat(S, T, U, V, 36, false)`. `false` là **không có góc trên phải** (chỗ đó dành cho nút X). Giả lập: TL ở (0, h−36), BL ở (0, 0), BR ở (w−36, 0), cỡ 36. Tên S/T/U/V = `frame_corner_tl/tr/bl/br` lấy theo tài liệu 1.1.2 ([hud-windows](../hud-windows.md)).
+- Bề rộng nội dung W = `sqau.a(480, drawable)`: ngang **480**; dọc min(480, `sqo.h` − 20 − 20).
+- Tiêu đề: `sqiz(draw-title-bg, 240, 24)`, chữ **"BẢNG CÔNG TRẠNG"**, font `sqez.x` = `chelthmbd18` (có viền). Chữ rộng 152,6 nên tấm tiêu đề 240×40.
+- Nhãn `h`: `lb-regular-18`, màu `sqb.p` = **#0b1b59**, căn giữa.
+- Nhãn `i`: `lb-regular-14`, `Color.DARK_GRAY` (#3f3f3f), căn giữa.
+- Danh sách `sqbn(W, new sqr())`, `a(34, 0)`: **dòng cao 34, khoảng cách 0**. Bọc trong `ScrollPane(skin, "inventory")`: chỉ cuộn dọc, không mờ thanh cuộn, không kéo quá (overscroll tắt). Nền `inventory` là `panel_list`, lề 14 mỗi phía ([ui-colors](../ui-colors.md)).
+- Nhãn `j`: `lb-regular-18`, #0b1b59. Nhãn `k`: `lb-regular-18`, #0b1b59, căn phải.
+- Nút **"Làm mới"**: TextButton `blue-bd-2-16` (bộ nghe `sqjy`). Nút **"Xem tất cả bậc"**: TextButton `blue-bd-2-16` (`sqjz`).
+- Hàng của mình (Table): `add(j).left().padLeft(12).expandX().fillX()`; `add(k).right().padRight(12)`.
+- Hàng nút (Table): `add(Làm mới).width(110).height(34).padTop(4).padBottom(6).padRight(8)`; `add(Xem tất cả bậc).width(150).height(34).padTop(4).padBottom(6)`.
+- Các hàng của `e`:
+
+| Hàng | Nội dung | Ô |
+|---:|---|---|
+| 0 | tiêu đề | growX, padTop(−44−14 = **−58**) → hàng cao 0 |
+| 1 | `h` | growX, padTop 4 |
+| 2 | `i` | growX |
+| 3 | ScrollPane | growX, **height 260**, padTop 6 |
+| 4 | hàng của mình | growX, width(W), padTop 6 |
+| 5 | hàng nút | growX |
+
+- Gốc: Table (fillParent, center), `add(e).size(e.prefW, e.prefH)`; cỡ cố định lúc dựng. contentTable `add(gốc).expand().fill()`.
+- Nút X: `Button(skin, "btn-close")`, `setSize(36, 36)`, thêm vào Table gốc. `b()` (`0x2f0e238`, gọi trong constructor và khi layout) đặt X ở (e.x + e.w − 36, e.y + e.h − 36): **góc trong trên phải của khung** (giả lập e = (100, 50, 520, 400) → (584, 414)).
+- Cuối constructor: `pack()`, `d()`, `b()`.
+
+### Hộp `sqjv`: mở, nút, vẽ
+
+- `show` (`0x2f0f7b4`) [Đo]:
+  1. `d()`: `h` = "Bạch Hổ Thống Lĩnh"; `i`, `j`, `k` = ""; chữ danh sách rỗng "Đang tải..."; mảng dòng = null.
+  2. `c()`: `sqnj.b().Z()` = `new sqn(1252)`, `m()`, `c(true)`: gửi **`c2s/1252` rỗng**.
+  3. `super.show(stage, null)`: không hiệu ứng mờ dần.
+  4. `sqau.a(this, stage, e)` (a8, `0x2a1df0c`): hộp `setBounds(0, 0, W, H)` của màn; tỉ lệ = min(1, W/w, (H−16)/h) (`sqau.a5`); màn dọc bật transform + scale và padTop(`squ.e()`). Đổi cỡ màn thì căn lại (a12).
+- Vẽ (draw5): nếu `com.d.sqk.aA` (`ui/dim_overlay`, viền 4, tâm đen alpha 102/255) có thì vẽ phủ (0, 0, w, h) của hộp trước `super.draw`: **làm tối cả màn**. [Đo]
+- Nút [Đo]:
+  - X (`sqjx`): `hide(null)`.
+  - Làm mới (`sqjy`): `sqjv.a(sqjv)` → `c()`: **chỉ gửi lại 1252**, không về "Đang tải...", chữ cũ giữ đến khi gói mới tới.
+  - Xem tất cả bậc (`sqjz`): `hide(null)` rồi `sqa.Z().show(getStage())` = hộp Kết quả `sqka` (gửi `c2s/1275`).
+  - Chạm vào một dòng: callback `a(int, int)` rỗng; `sqr.a(squc)` = false. Dòng không bấm được.
+- Gói về: `sqrb.run` gọi `sqa.Y().a(squb)` **dù hộp đang mở hay không** (hộp được tạo nếu chưa có). [Đo]
+
+### Điền dữ liệu `a(squb)` (`0x2f10dc8`, giả lập) [Đo]
+
+| Nhãn | Chữ |
+|---|---|
+| `h` | "Bạch Hổ Thống Lĩnh" + **3 dấu cách** + `b(squb)`. `b`: trạng thái 1 → "HP 0% - Đã kết thúc"; 2 → "Hang chưa mở"; khác (0, 3, …) → "HP " + `squb.b()` + "%". `squb.b()` = c > 0 ? b × 100 / c (chia nguyên, cắt: 1/1000 → 0, 999/1000 → 99) : 0. |
+| `i` | d + " người tham gia" |
+| danh sách | chữ rỗng đổi thành "Chưa có ai gây sát thương"; nạp mảng dòng; `invalidateHierarchy`. |
+| `j`, `k` | `squb.c()` (f > 0): `j` = "Bạn (hạng " + f + ")", `k` = `sqtm.a(g)` (phân nghìn bằng "."). Không thì `j` = "Bạn - chưa gây sát thương", `k` = "". |
+
+Vậy trạng thái 2 = "Hang chưa mở" (khớp BH1: ngoài giờ, máu đầy, trạng thái 2), 1 = đã kết thúc, 0 = đang đánh. [Đo, theo chữ client hiện]
+
+### Gói `s2c/1252` ở 1.2.0 (`squa.a1`, giả lập) [Đo]
+
+```text
+u8  trạng thái (squb.a)
+i32 máu (b)    i32 máu tối đa (c)    i32 số người (d)    i32 n
+n × { i32 hạng (a), i32 mã nhân vật (b), string tên (c), i32 sát thương (d) }  → squc
+i32 hạng của mình (f)    i32 sát thương của mình (g)
+```
+
+Không còn trường long. n ≤ 64 đọc bình thường; n ≥ 65 thì hàm dừng sau 17 byte đầu và **không dựng `squb`** (hộp giữ "Đang tải..."). Gói không có trường bậc.
+
+### Vẽ một dòng (`sqr.a1` `0x28a4efc`, giả lập) [Đo]
+
+Dòng (x, y đáy theo y-up, w, h = 34). Chữ đặt ở textY = y + (h + `sqez.J.b()`)/2, `b()` = 22 với regular18 → y + 28 (`sqd.a` vẽ tại y − 4, xem REA.md). Không nền dòng, không vạch ngăn (`sqbn.a(sqcg)` trả null cho `sqr` nên field `d` null).
+
+| Cột | Chữ | Font | Màu | x, căn |
+|---|---|---|---|---|
+| Hạng | `String.valueOf(hạng)` | `sqez.s` = chelthm 18 | `sqr.a(hạng)`: 1 **RED**, 2 **BLUE**, 3 **ORANGE**, khác **BLACK** (màu `Color` của libGDX) | x + 26, giữa |
+| Tên | tên; rỗng/null → "—" | regular 18 (`sqez.J`) | BLACK; dòng của mình #0b1b59 | x + 48, trái |
+| Sát thương | `sqtm.a(long, ".")` | regular 18 | DARK_GRAY; dòng của mình #0b1b59 | x + w − 12, phải |
+
+- Vẽ xong trả màu font về WHITE.
+- "Dòng của mình" (`sqr.b(squc)`): nếu id của mình `sqio.f.e` > 0 thì so `row.b == id`, không thì so tên (khác rỗng và bằng `sqio.d`).
+- `sqbn`: prefW = 480; prefH = 0 khi rỗng; vẽ dòng từ trên xuống (y-up: chiều cao − 34·(i+1)). Danh sách rỗng: chữ regular16 (`sqez.I`) BLACK, căn giữa, y = (h + 20)/2.
+
+### Vị trí ở màn 1068×500, ngang (y-down) [Tính]
+
+Cao nhãn theo `gdx_layout.py` + `game-assets/fonts/msdf/chelthm_regular.fnt`: 18 → 20, 14 → 15, 16 → 17. Chữ "Xem tất cả bậc" chelthm 16 rộng 109,3; "Làm mới" 64,7.
+
+- Rộng: ScrollPane prefW = 480 + 28 = 508 → cột 508, khung 508 + 20 + 20 = **548**.
+- Cao: 44 + 0 + 24 (4 + 20) + 15 + 266 (6 + 260) + 26 (6 + 20) + 44 (34 + 4 + 6) + 20 = **439**.
+- Hàng của mình bị ô width(480) giới hạn 480, căn giữa cột (lệch 14). Hàng nút căn giữa: tổng 268, lệch 120.
+
+| Phần | (x, y, w, h) |
+|---|---|
+| Khung | (260, 28, 548, 439) |
+| Tấm tiêu đề | (414, 23, 240, 40) |
+| `h` | x 280..788, y 76, cao 20 |
+| `i` | y 96, cao 15 |
+| ScrollPane | (280, 117, 508, 260); vùng trong (294, 131, 480, 232): **6 dòng đủ** (6,8 dòng thấy) |
+| Hàng của mình | (294, 383, 480, 20); `j` từ x 306, mép phải `k` ở 762 |
+| Làm mới | (400, 407, 110, 34) |
+| Xem tất cả bậc | (518, 407, 150, 34) |
+| X | (772, 28, 36, 36) |
+| Góc | TL (260, 28), BL (260, 431), BR (772, 431), cỡ 36 |
+
+### Còn mở
+
+- **Danh sách là của bậc nào.** `s2c/1252` không có trường bậc; client chỉ vẽ mảng server gửi. Chưa từng bắt được `s2c/1252` trong giờ (`bh2.jsonl` không có). Cần đo: mở bảng trong trận Bạch Hổ khi đã có người đánh.
+- Parser `s2c/22` của 1.2.0 có còn ghi `sqmd.q` không (chỉ tài liệu 1.1.2 nói vậy); chưa trace lại.
+- Bề rộng thanh cuộn dọc của style `inventory` khi quá 6 dòng (dòng bị hẹp lại bao nhiêu).
+- Lệch pixel chính xác của chữ trong dòng và nhãn: phụ thuộc quy ước y − 4 của `sqd.a` và số đo font; chưa so ảnh.
+- x của cột nút `sqdo` khi màn dọc (vị trí Chat dọc).
+- Tên S/T/U/V của `sqk` ở 1.2.0 (lấy theo 1.1.2).
+- Trạng thái 0 và 3+: client hiện "HP x%" như nhau; server gửi 3 bao giờ chưa biết.
+- `sqa.f()` được gọi lúc nào (đóng cả hai hộp: rời trận? đổi map?).
+- Kích thước khung [Tính] chưa so với ảnh chụp thật.
+
 ## Chưa rõ, cần đo thật
 
 - Ý nghĩa thật của trạng thái 0 và 1 (2 đã thấy ngoài giờ, BH1), của hai số trước tên trong mỗi dòng, và của số cuối. Cần một `s2c/1252` trong giờ, khi đã có người đánh.

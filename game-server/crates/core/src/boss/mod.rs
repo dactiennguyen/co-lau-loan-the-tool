@@ -596,6 +596,22 @@ impl Pool {
         out
     }
 
+    /// Theo từng bậc (thứ tự `def.tiers`): số người đủ ngưỡng quà tham gia và tổng sát thương của cả bậc, không cắt ở
+    /// `BOARD_ROWS` như bảng (trang quản trị).
+    pub fn tier_totals(&self) -> Vec<TierTotal> {
+        (self.def.tiers.iter().enumerate())
+            .map(|(i, t)| {
+                let tier = i as u8 + 1;
+                let parts = self.parts.values().filter(|p| p.tier == tier);
+                parts.fold(TierTotal::default(), |mut a, p| {
+                    a.reached += u32::from(p.damage > 0 && p.damage >= t.threshold);
+                    a.damage += p.damage;
+                    a
+                })
+            })
+            .collect()
+    }
+
     pub fn board(&self, spawn: u32, viewer: i64) -> Board {
         let state = match self.phase {
             Phase::Open => 0,
@@ -879,6 +895,12 @@ pub struct Mine {
     pub rank: u32,
     pub damage: u64,
     pub reached: bool,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TierTotal {
+    pub reached: u32,
+    pub damage: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

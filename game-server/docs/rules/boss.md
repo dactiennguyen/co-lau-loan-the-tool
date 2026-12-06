@@ -57,7 +57,7 @@ Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `
 
 ## Máu chung tới người chơi
 
-Ai đã vào đánh trong phiên (kể cả đã thua, đang chờ) nhận BossHp qua kênh của `presence`, tối đa một gói mỗi 300 ms (`HP_EVERY_MS`); các lần trừ ở giữa gộp lại, máu cuối luôn được gửi (đồng hồ của boss, nhịp 100 ms); lúc boss chết gửi ngay máu 0. Lúc phiên hết mỗi người nhận BossBoard của mình (như "Kết quả Bạch Hổ", `s2c/1275`), người ở bản đồ của boss nhận lại Mobs. Client hỏi bảng bất cứ lúc nào bằng c2s BossBoard. Trong gói Mobs, boss thế giới có trạng thái 0 khi đang mở (ai cũng thách đấu được), 2 khi chưa xuất hiện, đã chết, đã tẩu thoát.
+Người vừa vào trận nhận một BossHp ngay sau BattleStart (client dựa vào đó để hiện nút Bảng công trạng trong trận). Ai đã vào đánh trong phiên (kể cả đã thua, đang chờ) nhận BossHp qua kênh của `presence`, tối đa một gói mỗi 300 ms (`HP_EVERY_MS`); các lần trừ ở giữa gộp lại, máu cuối luôn được gửi (đồng hồ của boss, nhịp 100 ms); lúc boss chết gửi ngay máu 0. Lúc phiên hết mỗi người nhận BossBoard của mình (như "Kết quả Bạch Hổ", `s2c/1275`), người ở bản đồ của boss nhận lại Mobs. Client hỏi bảng bất cứ lúc nào bằng c2s BossBoard (spawn 0: boss thế giới đầu tiên). Trong gói Mobs, boss thế giới có trạng thái 0 khi đang mở (ai cũng thách đấu được), 2 khi chưa xuất hiện, đã chết, đã tẩu thoát.
 
 ## Đồng hồ và bộ nhớ
 

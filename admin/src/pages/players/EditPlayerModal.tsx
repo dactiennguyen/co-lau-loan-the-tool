@@ -7,10 +7,12 @@ import { useCan } from '@/hooks/usePerms'
 import { numberInputProps } from '@/lib/format'
 import type { EditReq, PlayerDetail } from '@/types'
 import { searchFilter } from '@/lib/text'
+import { previewLevel } from '@/lib/leveling'
 
 /** Tên tiếng Việt của các trường gửi lên `PATCH /players/{id}` (dòng "Sẽ sửa"). */
 const CHANGE_LABELS: Record<string, string> = {
   level: 'cấp',
+  addExp: 'EXP',
   map: 'vị trí',
   x: 'vị trí',
   y: 'vị trí',
@@ -22,6 +24,7 @@ const CHANGE_LABELS: Record<string, string> = {
 
 interface Values {
   level: number
+  addExp?: number
   map: number
   x: number
   y: number
@@ -46,13 +49,14 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   // Mỗi lần mở: điền lại số đang có của nhân vật. `initialValues` thôi chưa đủ: cùng một instance `form` giữ số cũ
   // trong store (rc-field-form gộp store cũ đè lên initialValues mới), nên sau khi Lưu, mở lại vẫn hiện cấp, Xu trước khi sửa.
   useEffect(() => {
-    if (open) form.setFieldsValue({ ...initial, questId: undefined, questStep: undefined, questProgress: undefined })
+    if (open) form.setFieldsValue({ ...initial, addExp: undefined, questId: undefined, questStep: undefined, questProgress: undefined })
     // Chỉ chạy lúc mở (không theo `initial`, kẻo dữ liệu tự tải lại xoá số đang gõ).
   }, [open, form])
 
   function body(v: Values): EditReq {
     const b: EditReq = {}
     if (v.level !== c.level) b.level = v.level
+    if (v.addExp) b.addExp = v.addExp
     if (v.map !== c.map || v.x !== c.x || v.y !== c.y) Object.assign(b, { map: v.map, x: v.x, y: v.y })
     if (v.xu !== c.xu) b.xu = v.xu
     if (v.xuKhoa !== c.xuKhoa) b.xuKhoa = v.xuKhoa
@@ -63,6 +67,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   }
   const changes = values ? Object.keys(body(values)).filter((k) => k !== 'kick') : []
   const changeText = [...new Set(changes.map((k) => CHANGE_LABELS[k] ?? k))].join(', ')
+  const levelText = values ? levelPreviewText(player, values) : null
 
   async function onOk() {
     // Ô sai thì Form tự hiện lỗi; không để promise bị từ chối lọt ra ngoài (unhandled rejection).
@@ -112,8 +117,17 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
         initialValues={initial}
       >
         <Row gutter={12}>
-          <Col xs={24} sm={6}>{num('level', 'Cấp', { min: 1 })}</Col>
-          <Col xs={24} sm={10}>
+          <Col xs={12} sm={4}>{num('level', 'Cấp', { min: 1 })}</Col>
+          <Col xs={12} sm={6}>
+            <Form.Item
+              name="addExp"
+              label="Cộng EXP"
+              tooltip={`Đang có ${c.exp.toLocaleString('vi-VN')} / ${c.expToNext.toLocaleString('vi-VN')} EXP của cấp ${c.level}. Đủ mốc thì tự lên cấp (nhiều cấp cũng được), cộng điểm như EXP của trận; không gửi thư quà mốc cấp.`}
+            >
+              <InputNumber min={1} placeholder="0" style={{ width: '100%' }} {...numberInputProps} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={8}>
             <Form.Item name="map" label="Bản đồ">
               <Select
                 showSearch={searchFilter}
@@ -121,8 +135,13 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
               />
             </Form.Item>
           </Col>
-          <Col xs={12} sm={4}>{num('x', 'x')}</Col>
-          <Col xs={12} sm={4}>{num('y', 'y')}</Col>
+          <Col xs={12} sm={3}>{num('x', 'x')}</Col>
+          <Col xs={12} sm={3}>{num('y', 'y')}</Col>
+          {levelText && (
+            <Col span={24}>
+              <Typography.Text style={{ display: 'block', marginTop: -12, marginBottom: 12 }}>{levelText}</Typography.Text>
+            </Col>
+          )}
           <Col xs={24} sm={8}>{num('xu', 'Xu', money)}</Col>
           <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', money)}</Col>
           <Col xs={24} sm={8}>{num('luong', 'Lượng', money)}</Col>
@@ -148,7 +167,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
         </Row>
         <Typography.Text type="secondary">
           {changes.length ? `Sẽ sửa: ${changeText}.` : 'Chưa đổi gì.'} Toạ độ được thả xuống chỗ đứng được. Tăng cấp cộng
-          điểm như lên cấp thường; hạ cấp không trả lại điểm đã cộng.
+          điểm như lên cấp thường; hạ cấp không trả lại điểm đã cộng. Đổi cấp thì EXP trong cấp về 0 rồi mới cộng EXP.
         </Typography.Text>
         {player.online && (
           <Alert
@@ -165,5 +184,24 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
         )}
       </Form>
     </Modal>
+  )
+}
+
+/** Dòng "Sau khi lưu: cấp …" khi đổi Cấp hoặc nhập Cộng EXP; tính như máy chủ (`previewLevel`). */
+function levelPreviewText(player: PlayerDetail, v: Values): string | null {
+  const c = player.character
+  const setLevel = v.level != null && v.level !== c.level ? v.level : undefined
+  if (setLevel == null && !v.addExp) return null
+  const p = previewLevel(player.leveling, c, setLevel, v.addExp ?? undefined)
+  const n = (x: number) => x.toLocaleString('vi-VN')
+  const gains = [
+    p.points && `+${n(p.points)} điểm tiềm năng`,
+    p.skillPoints && `+${n(p.skillPoints)} điểm kỹ năng`,
+  ].filter(Boolean)
+  return (
+    `Sau khi lưu: cấp ${p.level}${p.level === c.level ? ' (giữ nguyên)' : ''}, EXP ${n(p.exp)} / ${n(p.expToNext)}` +
+    (gains.length ? `, ${gains.join(', ')}` : '') +
+    (p.capped && v.addExp ? ' (cấp tối đa)' : '') +
+    '.'
   )
 }

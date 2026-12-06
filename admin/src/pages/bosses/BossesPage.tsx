@@ -8,6 +8,7 @@ import { formatCount, formatTime } from '@/lib/format'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import type { Boss, WorldBossDef } from '@/types'
 import { WorldBossConfig } from './WorldBossConfig'
+import { BossBoardPanel } from './BossBoardPanel'
 import { BRAND } from '@/theme'
 import { Guarded } from '@/components/Guarded'
 
@@ -113,6 +114,11 @@ export function BossesPage() {
                 loading={isLoading}
                 pagination={false}
                 scroll={{ x: 1100 }}
+                // Mở một dòng: sát thương từng bậc của phiên, tự làm mới như bảng trên.
+                expandable={{
+                  expandedRowRender: (b) => <BossBoardPanel spawn={b.spawn} />,
+                  rowExpandable: (b) => b.session > 0,
+                }}
                 locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
               />
             ),

@@ -62,6 +62,7 @@ need_announcement = "Cần nội dung thông báo"
 # Sửa nhân vật
 nothing_to_edit = "Không có gì để sửa"
 level_range = "Cấp cần 1–%{max}"
+exp_range = "EXP cộng thêm cần 1–%{max}"
 no_map = "Không có bản đồ %{id}"
 need_xy = "Đổi bản đồ thì cần cả x và y"
 outside_map_size = "Toạ độ ngoài %{map} (%{width}×%{height})"

@@ -813,6 +813,50 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     )
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    // Cộng EXP: lên cấp như EXP của trận, phần dư ở lại cấp mới, cộng điểm mỗi cấp lên.
+    let before = store.player(id).await.unwrap().unwrap().1.character;
+    let add = cat.exp_to_next(10) + cat.exp_to_next(11) + 5;
+    let r = patch(
+        &app,
+        &format!("/api/v1/admin/players/{id}"),
+        json!({ "addExp": add }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        (
+            r.json()["after"]["level"].as_u64(),
+            r.json()["after"]["exp"].as_u64()
+        ),
+        (Some(12), Some(5))
+    );
+    let after = store.player(id).await.unwrap().unwrap().1.character;
+    assert_eq!(
+        (after.points, after.skill_points),
+        (
+            before.points + 2 * cat.character.points_per_level,
+            before.skill_points + 2 * cat.character.skill_points_per_level
+        )
+    );
+    let r = patch(
+        &app,
+        &format!("/api/v1/admin/players/{id}"),
+        json!({ "addExp": 0 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    assert!(r.error().starts_with("EXP cộng thêm cần 1–"), "{}", r.text);
+    // Chi tiết người chơi kèm luật lên cấp để form Sửa xem trước ô Cộng EXP.
+    let lv = &get(&app, &format!("/api/v1/admin/players/{id}"))
+        .await
+        .json()["leveling"];
+    let table = lv["expToNext"].as_array().unwrap();
+    assert_eq!(table.len(), cat.max_level() as usize);
+    assert_eq!(table[9].as_u64(), Some(cat.exp_to_next(10)));
+    assert_eq!(
+        lv["pointsPerLevel"].as_u64(),
+        Some(cat.character.points_per_level.into())
+    );
     let r = patch(&app, &format!("/api/v1/admin/players/{id}"), json!({})).await;
     assert_eq!(r.error(), "Không có gì để sửa");
     let q = &cat.quests[0];
@@ -1681,7 +1725,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 97, "{ops:#?}");
+    assert_eq!(ops.len(), 98, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -4771,4 +4815,61 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         .iter()
         .any(|x| x["code"] == "register"));
     assert_eq!(l["journalKinds"].as_array().unwrap().len(), 13);
+}
+
+#[tokio::test]
+async fn world_boss_board_lists_damage_per_tier_live() {
+    let shared = shared_with(Arc::new(MemoryStore::default()));
+    let app = app_with(shared.clone(), None);
+    let spawn = shared.bosses.spawns()[0];
+    let r = get(&app, &format!("/api/v1/admin/bosses/{spawn}/board")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let b = r.json();
+    assert_eq!(b["phase"], "open", "{b}");
+    assert!(b["tiers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|t| t["rows"].as_array().unwrap().is_empty()));
+    {
+        let now = game_core::common::time::now_ms();
+        let mut pool = shared.bosses.get(spawn).unwrap();
+        let s = pool.join(1, "An", 40, now).unwrap();
+        pool.join(2, "Binh", 41, now).unwrap();
+        pool.hit(s.session, 1, 3, now);
+        pool.hit(s.session, 2, 7, now);
+    }
+    let b = get(&app, &format!("/api/v1/admin/bosses/{spawn}/board"))
+        .await
+        .json();
+    let tier = b["tiers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["count"] == 2)
+        .unwrap_or_else(|| panic!("{b}"));
+    let rows: Vec<(u64, &str, u64)> = tier["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["rank"].as_u64().unwrap(),
+                r["name"].as_str().unwrap(),
+                r["damage"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(rows, [(1, "Binh", 7), (2, "An", 3)], "sát thương giảm dần");
+    let threshold = tier["threshold"].as_u64().unwrap();
+    assert_eq!(tier["totalDamage"], 10, "tổng cả bậc");
+    assert_eq!(
+        tier["reached"].as_u64().unwrap(),
+        [7u64, 3].iter().filter(|&&d| d >= threshold).count() as u64
+    );
+    assert_eq!(b["hp"].as_u64().unwrap() + 10, b["maxHp"].as_u64().unwrap());
+    assert_eq!(
+        get(&app, "/api/v1/admin/bosses/9999/board").await.status,
+        StatusCode::NOT_FOUND
+    );
 }

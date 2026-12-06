@@ -14,7 +14,23 @@ namespace Games.UI.Screens
     {
         public BachHoWindow(HudWindows host) : base(host) { }
 
+        ScrollRect _scroll;
+
+        /// <summary>Nút Bạch Hổ: Online thì hỏi bảng của server (<see cref="IHudBachHo"/>) rồi vẽ bảng đang có.</summary>
         public void Open()
+        {
+            bool sent = Hud.BachHoHandler?.Refresh(true) ?? true;
+            RectTransform f = Draw();
+            if (!sent) UiKit.Toast(f, L.T("common.error.not_connected"));
+        }
+
+        /// <summary>Bảng (hay máu) của server vừa đổ vào <see cref="HudState"/>: vẽ lại nếu cửa sổ đang mở, giữ chỗ đang cuộn.</summary>
+        public void Changed()
+        {
+            if (Current == "BachHo") Draw(_scroll != null ? _scroll.verticalNormalizedPosition : 1);
+        }
+
+        RectTransform Draw(float scrollTo = 1)
         {
             HudState s = Hud.State;
             Rect box = HudBachHoSpec.Box;
@@ -42,6 +58,7 @@ namespace Games.UI.Screens
             RectTransform list = Scroll(f, "Rows", listRect, out ScrollRect scroll);
             void Fill(int tier)
             {
+                s.BachHo.Tier = tier; // vẽ lại khi bảng mới về giữ bậc đang xem
                 list.ClearChildren();
                 info.text = s.BachHo.TierInfo.Length > tier ? s.BachHo.TierInfo[tier] : "";
                 List<BachHoState.BossRow> rows = s.BachHo.Tiers.Length > tier ? s.BachHo.Tiers[tier] : new List<BachHoState.BossRow>();
@@ -52,13 +69,19 @@ namespace Games.UI.Screens
             new TabStrip(HudBachHoSpec.Tiers, (i, click) => Tab(f, L.F("bachho.tab.tier", ("tier", i + 1)), i == s.BachHo.Tier,
                 HudBachHoSpec.TabX + HudBachHoSpec.TabStep * i, HudBachHoSpec.TabY, HudBachHoSpec.TabW, HudBachHoSpec.TabH, click), SetTab, Fill);
             Fill(s.BachHo.Tier);
+            scroll.verticalNormalizedPosition = scrollTo;
+            _scroll = scroll;
             Rect mine = HudBachHoSpec.Mine, mineValue = HudBachHoSpec.MineValue, refresh = HudBachHoSpec.Refresh;
             UiKit.Txt(f, "Mine", s.BachHo.Mine, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleLeft),
                 new Rect(mine.x, mine.y + dh, mine.width + dw, mine.height));
             UiKit.Txt(f, "MineValue", s.BachHo.MineValue, TextStyle.Body(HudBachHoSpec.MineSize, Ink, TextAnchor.MiddleRight),
                 new Rect(mineValue.x + dw, mineValue.y + dh, mineValue.width, mineValue.height));
             Btn(f, L.T("common.button.refresh"), true, new Rect(refresh.x + dw / 2, refresh.y + dh, refresh.width, refresh.height),
-                () => UiKit.Toast(f, L.T("common.error.not_connected")));
+                () =>
+                {
+                    if (Hud.BachHoHandler == null || !Hud.BachHoHandler.Refresh(false)) UiKit.Toast(f, L.T("common.error.not_connected"));
+                });
+            return f;
         }
 
         /// <param name="dw">dọc: danh sách hẹp hơn ngang (<see cref="HudBachHoSpec.Portrait"/>); cột cấp và sát thương giữ khoảng cách tới mép phải.</param>

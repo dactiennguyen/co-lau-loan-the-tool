@@ -681,6 +681,8 @@ pub(crate) struct QuestEdit {
 #[serde(deny_unknown_fields)]
 pub(crate) struct EditReq {
     level: Option<u16>,
+    /// Cộng EXP (sau khi đặt `level` nếu có): lên cấp và cộng điểm như EXP của trận; không gửi thư quà mốc cấp.
+    add_exp: Option<u64>,
     map: Option<u16>,
     x: Option<u16>,
     y: Option<u16>,
@@ -751,6 +753,7 @@ fn summary(p: &Player, quest: Option<u32>) -> Summary {
 /// Kiểm phần không cần đọc nhân vật.
 pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<(), ApiError> {
     let any = r.level.is_some()
+        || r.add_exp.is_some()
         || r.map.is_some()
         || r.x.is_some()
         || r.y.is_some()
@@ -766,6 +769,16 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
             return Err(ApiError::invalid(AdminError::LevelRange {
                 max: cat.max_level().into(),
             }));
+        }
+    }
+    if let Some(e) = r.add_exp {
+        // Tổng EXP từ cấp 1 lên cấp tối đa, theo cùng bảng `gain_exp` dùng (kể cả đường dự phòng khi thiếu bảng).
+        let max = (1..cat.max_level())
+            .map(|l| cat.exp_to_next(l))
+            .sum::<u64>()
+            .max(1);
+        if e == 0 || e > max {
+            return Err(ApiError::invalid(AdminError::ExpRange { max }));
         }
     }
     if let Some(m) = r.map {
@@ -836,6 +849,9 @@ pub(crate) fn apply_edit(
         c.level = l;
         c.exp = 0;
     }
+    if let Some(e) = r.add_exp {
+        game_core::characters::gain_exp(c, e, cat);
+    }
     if r.map.is_some() || r.x.is_some() || r.y.is_some() {
         let map = r.map.unwrap_or(c.map);
         let (x, y) = (r.x.unwrap_or(c.x), r.y.unwrap_or(c.y));
@@ -868,6 +884,7 @@ pub(crate) fn apply_edit(
             None => p.quests.push(row),
         }
     }
+    // Cộng EXP như trận: lên cấp chỉ nâng HP tối đa, không hồi đầy.
     if r.level.is_some() {
         game_core::stats::refill(cat, p);
     }

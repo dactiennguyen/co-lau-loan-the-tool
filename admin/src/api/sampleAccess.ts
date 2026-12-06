@@ -47,7 +47,7 @@ const RULES: Rule[] = [
   ['POST', /^\/gift-batches$/, ['rewards.edit', 'gift']],
   ['PATCH', /^\/gift-batches\/\d+$/, (_, b) => (b.disabled === false ? ['rewards.edit', 'gift'] : ['rewards.edit'])],
   // Sự kiện & Boss
-  ['GET', /^\/(events|bosses|map-bosses)$/, ['events.view']],
+  ['GET', /^\/(events|bosses|bosses\/\d+\/board|map-bosses)$/, ['events.view']],
   [any, /^\/(events.*|bosses\/\d+\/start|map-bosses\/\d+(\/respawn)?)$/, ['events.edit']],
 ]
 

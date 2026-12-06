@@ -333,6 +333,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(actions::market_remove))
         .routes(routes!(events::bosses))
         .routes(routes!(events::boss_start))
+        .routes(routes!(events::boss_board))
         .routes(routes!(map_bosses::list))
         .routes(routes!(map_bosses::edit))
         .routes(routes!(map_bosses::respawn))

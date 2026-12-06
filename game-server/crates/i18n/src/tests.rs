@@ -2349,6 +2349,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::NeedAnnouncement), "Cần nội dung thông báo"),
         (Box::new(E::NothingToEdit), "Không có gì để sửa"),
         (Box::new(E::LevelRange { max: 3 }), "Cấp cần 1–3"),
+        (Box::new(E::ExpRange { max: 50 }), "EXP cộng thêm cần 1–50"),
         (Box::new(E::NoMap { id: 3 }), "Không có bản đồ 3"),
         (Box::new(E::NeedXY), "Đổi bản đồ thì cần cả x và y"),
         (Box::new(E::OutsideMapSize { map: s("Thanh Khê"), width: 4, height: 5 }), "Toạ độ ngoài Thanh Khê (4×5)"),

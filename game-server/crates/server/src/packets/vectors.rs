@@ -19,6 +19,8 @@ use super::battle::client as battle_client;
 use super::battle::{
     blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
+use super::boss::client as boss_client;
+use super::boss::{board_body as boss_board_body, hp_body as boss_hp_body};
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
@@ -1069,6 +1071,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(craft_vectors(&cat));
     v.extend(welfare_vectors(&cat));
     v.extend(ranking_vectors());
+    v.extend(boss_vectors());
     v.extend(clan_vectors());
     v
 }
@@ -1303,6 +1306,117 @@ fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                     at: 1_795_440_790_000,
                 },
             ),
+        ),
+    ]
+}
+
+fn boss_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use game_core::boss::{Board, Killer, Mine, Row, Snapshot, TierBoard};
+    let tier =
+        |tier: u8, min_level: u16, max_level: u16, threshold: u64, rows: Vec<Row>| TierBoard {
+            tier,
+            min_level,
+            max_level,
+            threshold,
+            count: rows.len() as u32,
+            rows,
+        };
+    let row = |rank: u32, id: i64, name: &str, level: u16, damage: u64| Row {
+        rank,
+        id,
+        name: name.into(),
+        level,
+        damage,
+    };
+    let open = Board {
+        spawn: 6,
+        state: 0,
+        session: 3,
+        started: 1_795_440_780_000,
+        next_open: 0,
+        hp: 4_050_000,
+        max_hp: 5_400_000,
+        killer: None,
+        tiers: vec![
+            tier(1, 30, 50, 3_000, vec![]),
+            tier(
+                2,
+                51,
+                100,
+                12_000,
+                vec![
+                    row(1, 1001, CHAR_NAME, 68, 15_261),
+                    row(2, 1002, "Hà", 70, 9_800),
+                ],
+            ),
+            tier(3, 101, 150, 30_000, vec![]),
+            tier(4, 151, 0, 30_000, vec![]),
+        ],
+        me: Some(Mine {
+            tier: 2,
+            rank: 1,
+            damage: 15_261,
+            reached: true,
+        }),
+    };
+    let killed = Board {
+        state: 1,
+        hp: 0,
+        next_open: 1_795_527_180_000,
+        killer: Some(Killer {
+            id: 1002,
+            name: "Hà".into(),
+            tier: 2,
+            damage: 9_800,
+        }),
+        me: None,
+        ..open.clone()
+    };
+    let none = Board {
+        spawn: 6,
+        state: 3,
+        session: 0,
+        started: 0,
+        next_open: 1_795_440_780_000,
+        hp: 5_400_000,
+        max_hp: 5_400_000,
+        killer: None,
+        tiers: vec![tier(1, 30, 0, 3_000, vec![])],
+        me: None,
+    };
+    let hp = Snapshot {
+        session: 3,
+        hp: 4_050_000,
+        max_hp: 5_400_000,
+        fighting: 4,
+        players: 26,
+    };
+    vec![
+        (
+            "c2s",
+            "BossBoard",
+            c2s::BOSS_BOARD,
+            boss_client::ask_board(6),
+        ),
+        (
+            "c2s",
+            "BossBoard(any)",
+            c2s::BOSS_BOARD,
+            boss_client::ask_board(0),
+        ),
+        ("s2c", "BossHp", s2c::BOSS_HP, boss_hp_body(6, &hp)),
+        ("s2c", "BossBoard", s2c::BOSS_BOARD, boss_board_body(&open)),
+        (
+            "s2c",
+            "BossBoard(killed)",
+            s2c::BOSS_BOARD,
+            boss_board_body(&killed),
+        ),
+        (
+            "s2c",
+            "BossBoard(none)",
+            s2c::BOSS_BOARD,
+            boss_board_body(&none),
         ),
     ]
 }

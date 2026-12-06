@@ -21,6 +21,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(spawn) = rd.u32().filter(|_| rd.done()) else {
                 return bad_layout(w, "BossBoard").await;
             };
+            // 0: boss thế giới đầu tiên (nút Bạch Hổ trên màn chơi, client chưa biết mã spawn).
+            let spawn = match spawn {
+                0 => shared.bosses.spawns().first().copied().unwrap_or(0),
+                s => s,
+            };
             board(w, shared, conn, spawn).await?;
         }
         other => return unknown_opcode(w, other).await,

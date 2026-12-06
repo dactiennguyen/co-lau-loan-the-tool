@@ -130,6 +130,7 @@ namespace Games.UI.Screens
         /// <param name="scrollTo"><see cref="AutoWindow.ScrollLevel"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
+        public void BachHoChanged() => _bachHo.Changed();
         public void BaoDien() => _baoDien.Open();
         public void Clan(Games.Core.Clan.ClanTab tab = Games.Core.Clan.ClanTab.Overview) => _clan.Open(tab);
         /// <summary>Bảng Sứ quân (test, mock).</summary>

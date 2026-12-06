@@ -19,6 +19,7 @@ use game_core::rng::Rng;
 use crate::packets::battle::{
     blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
+use crate::packets::boss::hp_body;
 use crate::prelude::*;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -183,7 +184,22 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                         tracing::error!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
                     }
                 }
-                begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await
+                begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await?;
+                // Ngay sau BattleStart: BossHp cho người vừa vào, để client biết đây là trận boss thế giới (nút Bảng công
+                // trạng trong trận) và có máu chung trước lần trừ máu đầu tiên. Gửi qua kênh presence trong khoá bể như
+                // `push_hp`, để không tới sau một BossHp cũ hơn của người khác đang chờ trong kênh; chưa hiện trên bản đồ
+                // (không có kênh) thì ghi thẳng.
+                if conn.fight.as_ref().is_some_and(|f| f.boss.is_some()) {
+                    let id = conn.character_id.unwrap_or(0);
+                    let direct = shared.bosses.get(spawn_id).and_then(|pool| {
+                        let body = hp_body(spawn_id, &pool.snapshot());
+                        (shared.presence.send_to(&[id], s2c::BOSS_HP, &body) == 0).then_some(body)
+                    });
+                    if let Some(body) = direct {
+                        send(w, s2c::BOSS_HP, &body).await?;
+                    }
+                }
+                Ok(())
             }
             Some(Err(JoinError::Closed { opens_at })) => {
                 let closed = BossError::NotOpen {

@@ -299,7 +299,26 @@
     },
     "window": {
       "title": "Kết quả Bạch Hổ"
-    }
+    },
+    "status": {
+      "open": "Đang diễn ra - HP {pct}%",
+      "killed": "Boss đã bị tiêu diệt",
+      "escaped": "Boss đã tẩu thoát - HP {pct}%",
+      "none": "Chưa có phiên nào"
+    },
+    "session": "Phiên {time}",
+    "killer": "Kết liễu: {name} (Bậc {tier})  {damage}",
+    "tier_info": {
+      "range": "Cấp {min} - {max}   Ngưỡng {threshold}   {count} người",
+      "open": "Cấp {min}+   Ngưỡng {threshold}   {count} người"
+    },
+    "mine": {
+      "none": "Bạn chưa đánh phiên này",
+      "rank": "Bạn: Bậc {tier}, hạng {rank}",
+      "unranked": "Bạn: Bậc {tier}",
+      "below": " (chưa đạt ngưỡng)"
+    },
+    "loading": "Đang tải..."
   },
   "bao_dien": {
     "tab": {

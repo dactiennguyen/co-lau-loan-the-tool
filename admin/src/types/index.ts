@@ -235,6 +235,15 @@ export interface PlayerDetail {
   };
   unreadMail: number;
   account: Account;
+  /** Luật lên cấp, để form Sửa xem trước ô Cộng EXP (cùng phép tính `characters::gain_exp` của máy chủ). */
+  leveling: Leveling;
+}
+
+export interface Leveling {
+  /** `expToNext[i]` = EXP cần để từ cấp `i + 1` lên cấp sau; số dòng là cấp tối đa. */
+  expToNext: number[];
+  pointsPerLevel: number;
+  skillPointsPerLevel: number;
 }
 
 export interface StuckRow {
@@ -307,6 +316,34 @@ export interface Boss {
   nextOpen: number;
   daily: string | null;
   openMins: number;
+}
+
+/** Bảng sát thương của boss thế giới (GET /bosses/{spawn}/board): mỗi bậc tối đa 64 dòng. */
+export interface BossBoard {
+  spawn: number;
+  phase: Boss["phase"];
+  session: number;
+  started: number;
+  hp: number;
+  maxHp: number;
+  killer: { id: number; name: string; tier: number; damage: number } | null;
+  tiers: BossBoardTier[];
+}
+
+export interface BossBoardTier {
+  tier: number;
+  minLevel: number;
+  /** 0: không giới hạn trên. */
+  maxLevel: number;
+  /** Sát thương tối thiểu để có quà tham gia. */
+  threshold: number;
+  /** Số người đã gây sát thương trong bậc. */
+  count: number;
+  /** Số người đủ ngưỡng và tổng sát thương của cả bậc (không chỉ các dòng của `rows`). */
+  reached: number;
+  totalDamage: number;
+  /** Tối đa 64 dòng đầu. */
+  rows: { rank: number; id: number; name: string; level: number; damage: number }[];
 }
 
 // ---- Boss bản đồ máu chung (GET /map-bosses, mục cấu hình `map_bosses`) ----
@@ -441,6 +478,8 @@ export interface MailResult {
 
 export interface EditReq {
   level?: number;
+  /** Cộng EXP sau khi đặt cấp (nếu có): tự lên cấp, cộng điểm như EXP của trận. */
+  addExp?: number;
   map?: number;
   x?: number;
   y?: number;

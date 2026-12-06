@@ -1902,6 +1902,100 @@
         }
       }
     },
+    "/bosses/{spawn}/board": {
+      "get": {
+        "tags": [
+          "Boss và sự kiện"
+        ],
+        "summary": "Bảng sát thương từng bậc của boss thế giới (tối đa 64 người mỗi bậc).",
+        "operationId": "boss_board",
+        "parameters": [
+          {
+            "name": "spawn",
+            "in": "path",
+            "description": "Mã spawn của boss (`GET /bosses`)",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_BossBoardOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có boss ở spawn này",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/bosses/{spawn}/start": {
       "post": {
         "tags": [
@@ -11290,6 +11384,103 @@
           }
         }
       },
+      "ApiResponse_BossBoardOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Bảng công trạng của phiên đang mở hay vừa hết (như cửa sổ Bạch Hổ trong game).",
+            "required": [
+              "spawn",
+              "phase",
+              "session",
+              "started",
+              "hp",
+              "maxHp",
+              "tiers"
+            ],
+            "properties": {
+              "hp": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "killer": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/BossBoardKiller"
+                  }
+                ]
+              },
+              "maxHp": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "phase": {
+                "type": "string",
+                "description": "\"waiting\" (chưa có phiên nào), \"open\", \"killed\", \"escaped\".",
+                "example": "open"
+              },
+              "session": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "spawn": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "started": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "tiers": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/BossBoardTier"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_BossQueued": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -14537,7 +14728,8 @@
               "daily",
               "welfare",
               "unreadMail",
-              "account"
+              "account",
+              "leveling"
             ],
             "properties": {
               "account": {
@@ -14560,6 +14752,9 @@
                 "items": {
                   "$ref": "#/components/schemas/ItemOut"
                 }
+              },
+              "leveling": {
+                "$ref": "#/components/schemas/LevelingOut"
               },
               "live": {
                 "oneOf": [
@@ -17408,6 +17603,191 @@
           }
         }
       },
+      "BossBoardKiller": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "tier",
+          "damage"
+        ],
+        "properties": {
+          "damage": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tier": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "BossBoardOut": {
+        "type": "object",
+        "description": "Bảng công trạng của phiên đang mở hay vừa hết (như cửa sổ Bạch Hổ trong game).",
+        "required": [
+          "spawn",
+          "phase",
+          "session",
+          "started",
+          "hp",
+          "maxHp",
+          "tiers"
+        ],
+        "properties": {
+          "hp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "killer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/BossBoardKiller"
+              }
+            ]
+          },
+          "maxHp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "phase": {
+            "type": "string",
+            "description": "\"waiting\" (chưa có phiên nào), \"open\", \"killed\", \"escaped\".",
+            "example": "open"
+          },
+          "session": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "spawn": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "started": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossBoardTier"
+            }
+          }
+        }
+      },
+      "BossBoardRow": {
+        "type": "object",
+        "description": "Một dòng của bảng sát thương: hạng trong bậc (sát thương giảm dần, bằng nhau thì ai vào trước đứng trên).",
+        "required": [
+          "rank",
+          "id",
+          "name",
+          "level",
+          "damage"
+        ],
+        "properties": {
+          "damage": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "BossBoardTier": {
+        "type": "object",
+        "description": "Một bậc (khung cấp nhân vật) của phiên.",
+        "required": [
+          "tier",
+          "minLevel",
+          "maxLevel",
+          "threshold",
+          "count",
+          "reached",
+          "totalDamage",
+          "rows"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số người đã gây sát thương trong bậc (bảng chỉ có 64 dòng đầu).",
+            "minimum": 0
+          },
+          "maxLevel": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0: không giới hạn trên.",
+            "minimum": 0
+          },
+          "minLevel": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "reached": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Số người đủ ngưỡng và tổng sát thương của cả bậc (không chỉ 64 dòng của bảng).",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BossBoardRow"
+            }
+          },
+          "threshold": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Sát thương tối thiểu để có quà tham gia.",
+            "minimum": 0
+          },
+          "tier": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "totalDamage": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "BossOut": {
         "type": "object",
         "required": [
@@ -19801,6 +20181,36 @@
           }
         }
       },
+      "LevelingOut": {
+        "type": "object",
+        "description": "Luật lên cấp để form Sửa xem trước ô \"Cộng EXP\" (cùng phép tính `characters::gain_exp`).",
+        "required": [
+          "expToNext",
+          "pointsPerLevel",
+          "skillPointsPerLevel"
+        ],
+        "properties": {
+          "expToNext": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "description": "`expToNext[i]` = EXP cần để từ cấp `i + 1` lên cấp sau; dòng cuối là thanh EXP của cấp tối đa."
+          },
+          "pointsPerLevel": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "skillPointsPerLevel": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "LineOut": {
         "type": "object",
         "required": [
@@ -21038,7 +21448,8 @@
           "daily",
           "welfare",
           "unreadMail",
-          "account"
+          "account",
+          "leveling"
         ],
         "properties": {
           "account": {
@@ -21061,6 +21472,9 @@
             "items": {
               "$ref": "#/components/schemas/ItemOut"
             }
+          },
+          "leveling": {
+            "$ref": "#/components/schemas/LevelingOut"
           },
           "live": {
             "oneOf": [

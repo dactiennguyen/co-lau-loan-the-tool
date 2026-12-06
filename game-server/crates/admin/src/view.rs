@@ -504,6 +504,25 @@ pub struct PlayerOut {
     pub welfare: WelfareOut,
     pub unread_mail: usize,
     pub account: AccountOut,
+    pub leveling: LevelingOut,
+}
+
+/// Luật lên cấp để form Sửa xem trước ô "Cộng EXP" (cùng phép tính `characters::gain_exp`).
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LevelingOut {
+    /// `expToNext[i]` = EXP cần để từ cấp `i + 1` lên cấp sau; dòng cuối là thanh EXP của cấp tối đa.
+    pub exp_to_next: Vec<u64>,
+    pub points_per_level: u32,
+    pub skill_points_per_level: u32,
+}
+
+fn leveling_out(cat: &Catalog) -> LevelingOut {
+    LevelingOut {
+        exp_to_next: (1..=cat.max_level()).map(|l| cat.exp_to_next(l)).collect(),
+        points_per_level: cat.character.points_per_level,
+        skill_points_per_level: cat.character.skill_points_per_level,
+    }
 }
 
 fn date(d: Option<game_core::common::Date>) -> Option<String> {
@@ -619,6 +638,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         },
         unread_mail: 0,
         account: account_out(a, now),
+        leveling: leveling_out(cat),
     }
 }
 
