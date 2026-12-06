@@ -1055,6 +1055,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     let worn =
         crate::view::with_bonus(&cat, &p, true, crate::view::worn_out(&cat, &p.equipment[0]));
     assert!(worn.element_match && !worn.set_active, "Quý không kích bộ");
+    assert_eq!(worn.match_percent, 0, "Quý không kích đúng hệ");
     for e in &mut p.equipment {
         e.quality = 3;
     }
