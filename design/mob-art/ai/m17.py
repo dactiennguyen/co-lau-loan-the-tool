@@ -48,4 +48,47 @@ SPECS = {
              'oversized forest machete with a curved hooked tip and a wooden handle in the same place and angle as the '
              'sword in the picture.',
         trail='warm gold and white with a few small green leaves'),
+    've_xich': dict(
+        # boss cuối chuỗi truyện, cấp 190, đỉnh Mẫu Sơn: Vệ Xích (101050, bị đánh bại ở Cổ Phong) cướp Thiên Ấn và hóa ma.
+        # Khuôn 191050 = 101050 phóng 1,25 (mob_sheets.SCALED): cùng dáng, nhịp với Vệ Xích gốc nhưng to hơn quái thường.
+        # Giữ nét nhận ra của Vệ Xích gốc (tóc đỏ dựng đuôi ngựa cao, trâm pha lê, vạch đỏ dưới mắt, đao Quan Đao chuôi vàng
+        # cầm thấp), màu phe đỏ thẫm–đen như Phó Tướng Hắc Sơn và tàn quân.
+        n=102140, base=191050, name='Vệ Xích Hóa Ma', prompt_name='Ve Xich Hoa Ma (Ve Xich the Demon-Corrupted Warlord)',
+        # 06/12 bản 3: dải mẫu (cmd strip), quái mới hẳn, không sửa đè 101050; nét ít, giáp bản to (người dùng: "nhìn AI" =
+        # sợi tóc, nếp nhăn, nét vụn, vảy dày, giáp rối). Bản 1–2 (sửa đè khuôn, giáp vảy) bị loại, chỉ giữ ở máy
+        # (ve_xich/superseded_v2/), không đưa lên repo
+        refs=(100750, 100660, 100720), h=236, tall='about 1.3 times as tall as the references (he is a big boss)',
+        desc='"Ve Xich Hoa Ma", a fallen rebel general who stole a heavenly seal and turned into a demon warlord. A young man '
+             'with big spiky BRIGHT RED hair swept up into a tall high ponytail, a small violet crystal hair pin, two short '
+             'red war-paint stripes under each eye, big violet anime eyes with a fierce frown, two small fangs. Heavy armour '
+             'made of a few BIG smooth charcoal-black plates with broad crimson bands: a rounded breastplate with one round '
+             'crimson gem, big round black shoulder plates with crimson rims and two short spikes each, a crimson waist sash, '
+             'crimson boots. A thin bold violet crack line runs across the breastplate and one across each shoulder plate. '
+             'A torn black cape with a crimson lining hangs behind him. At his belt hangs the heavenly seal "Thien An": a '
+             'square gold seal with a small dragon knob on top and a red tassel, with a big white gloss. He holds a huge '
+             'long-handled guandao glaive with both hands LOW across his front: a curly gold guard, a broad heavy blade of '
+             'dark gunmetal grey with a crimson cutting edge and one violet crack line, the blade pointing down to the left '
+             'with its tip a little above the ground line, the pole end sticking out behind him on the right. Main colours: '
+             'bright red hair, charcoal black and crimson armour, gold, small violet accents.',
+        trail='dark blue-violet and crimson fading to transparent, with a few small gold sparks',
+        # nhịp đòn 101050 = [3, 3, 0, 0, 1, 1, 2, 2]: chém (có vệt) là bước 0, giơ đao là bước 3 (chữ mặc định gán vệt cho
+        # bước cuối)
+        cell_text={(1, 3): 'attack, first frame (wind-up): the glaive raised high over his shoulder ready to strike, '
+                           'determined face',
+                   (1, 0): 'attack, second frame: the strike itself, the glaive swung down in a big arc; draw the same size '
+                           'and shape of slash trail as the placeholder in {trail}, fading to transparent at its tail',
+                   (1, 1): 'attack, third frame: follow-through, the glaive blade low and forward, body leaning forward',
+                   (1, 2): 'attack, last frame: recovering, the glaive coming back toward the standing pose'},
+        key_edges=True,           # đỏ thẫm + tím gần magenta: key thường ăn lưỡi đao, mắt tím (mob_build.cut)
+        shadow_runs=True,         # mũi đao 101050 thấp hơn bóng ở các bước chém: tìm elip bóng theo dải tối (base_shadow)
+        keep_sat=True,            # đỏ + đen: giữ S như đỏ gốc 101050 (S trung vị 0.96), SOFT_S làm tóc thành hồng
+        dark_body=True,
+        no_green=True,            # không có màu lục: lỗ áo choàng Codex tô lục sẫm
+        keep_shadow=True,         # nâng vùng tối không nâng bóng: lòng bóng khác mép, feet_gap đọc mép bóng là chân
+        walk_fit=0.99,            # Codex vẽ đi bộ to hơn khuôn 5–13 %/ô (trận 0–5 %): đưa mọi ô về 0,99 × khuôn (đo cả bóng; ra cao ≈ đứng trận) (mob_job.fit_cells)
+        # lưới v1 (bản sửa đè): Codex tô ánh tím của khe giáp đúng magenta nền -> cắt thành lỗ
+        grid_note='COLOUR RULES for this character: the violet accents (eyes, hair pin, the thin crack lines) are a deep '
+                  'BLUE-violet like #7A3CE6, never magenta, never pink, and NOTHING in the character may be the magenta '
+                  'background colour. The black parts (armour plates, trousers, cape, the glaive blade) stay solid dark '
+                  'charcoal. No glow and no haze around the cracks or the blade.'),          # quần, áo choàng, lưỡi đao đen/xám thép: strip_shadow chỉ xoá điểm tối trong elip bóng
 }

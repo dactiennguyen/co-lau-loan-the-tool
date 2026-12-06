@@ -31,8 +31,11 @@ def gap(im, new=False):
 
 def steps(d, n, walk, new=False):
     s = n + 8 if walk else n
-    im = Image.open(Path(d) / f'{s}.png').convert('RGBA')
-    fx = M.parse(Path(d) / f'{s + (0 if walk else 9)}.fx.bytes')
+    if Path(d) == M.MOBS:                       # khuôn gốc hay khuôn ảo phóng to (mob_sheets.SCALED)
+        im, fx = M.load(n, walk)
+    else:
+        im = Image.open(Path(d) / f'{s}.png').convert('RGBA')
+        fx = M.parse(Path(d) / f'{s + (0 if walk else 9)}.fx.bytes')
     return [gap(P.frame(im, fx, 0, k), new) for k in range(len(fx['acts'][0]['steps']))]
 
 

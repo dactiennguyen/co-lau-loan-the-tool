@@ -11917,8 +11917,8 @@ reward = { exp = 10190, xu = 4380 }
 # Game gốc dừng ở nhiệm vụ 62 và chưa mở M16, M17. Cốt truyện người dùng duyệt: Vệ Xích thua ở Cổ Phong, trốn lên Thiên Môn,
 # cướp Thiên Ấn rồi trốn vào Mẫu Sơn. Ngoài vùng sinh của tools/world-from-data.py nên chạy lại tool không mất.
 # NPC: chỗ (x, y) là góc trên-trái ô 32 × 32, chân (x + 16, y + 32) đứng trên ô Ground của M16.bin / M17.bin, không đứng trên
-# làn quái (test npcs_of_the_new_maps_stand_on_ground). Hình NPC trên map: tấm NPC gốc mượn tạm trong
-# src/cli/export-map-entities.ts (REMAKE_NPCS), art riêng sẽ thay.
+# làn quái (test npcs_of_the_new_maps_stand_on_ground). Hình NPC trên map: tấm riêng 110400–110470 (design/npc-art, duyệt 06/12),
+# gắn trong src/cli/export-map-entities.ts (REMAKE_NPCS).
 
 # M16, mặt đất dưới cùng hàng 26, trước Chính điện, cạnh biển "Bản đồ" (vào bằng Bản đồ thế giới rơi xuống đây).
 [[npc]]
@@ -12056,14 +12056,13 @@ defense = 82
 
 # Boss cuối chuỗi. Chỉ số: đường boss gốc (Tướng Nham Hổ 95 … Nguyễn Bá Dực 135, Vệ Xích 150) khớp thẳng theo cấp
 # (máu +1414, đánh +17,7, thủ +0,06 mỗi cấp), tính từ Vệ Xích 276 lên cấp 190.
-# HÌNH TẠM: sprite 101050 (Vệ Xích gốc). Art riêng đang vẽ (design/mob-art/ai/m17.py 've_xich', n = 102140): vẽ xong thì đổi
-# sprite ở đây.
+# Hình riêng (design/mob-art/ai/m17.py 've_xich', tấm 102140 / đi 102148), duyệt 06/12.
 [[mob]]
 id = 310
 name = "Vệ Xích Hóa Ma"
 level = 190
 element = 2
-sprite = 101050
+sprite = 102140
 hp = 256000
 attack = 2580
 defense = 41

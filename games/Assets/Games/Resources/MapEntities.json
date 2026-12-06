@@ -610,8 +610,8 @@
   {
    "id": 171,
    "name": "Bạch Vân Tiên Ông",
-   "sheet": 110020,
-   "portrait": 110021,
+   "sheet": 110400,
+   "portrait": 110401,
    "text": "Thiên Môn ở trên tầng mây, người trần hiếm khi lên được tới đây.",
    "options": [
     "OK"
@@ -621,8 +621,8 @@
   {
    "id": 172,
    "name": "Thủ Môn Đại Tướng Mạc Uy",
-   "sheet": 110250,
-   "portrait": 110251,
+   "sheet": 110410,
+   "portrait": 110411,
    "text": "Cổng Thiên Môn do ta trấn giữ, không ai qua được nếu ta không cho phép.",
    "options": [
     "OK"
@@ -632,8 +632,8 @@
   {
    "id": 173,
    "name": "Thiên Tướng Hàn Quang",
-   "sheet": 110260,
-   "portrait": 110261,
+   "sheet": 110420,
+   "portrait": 110421,
    "text": "Thiên binh Thiên Môn chỉ tin người có thực lực.",
    "options": [
     "OK"
@@ -643,8 +643,8 @@
   {
    "id": 174,
    "name": "Lính Thiên Môn",
-   "sheet": 110110,
-   "portrait": 110111,
+   "sheet": 110430,
+   "portrait": 110431,
    "text": "Ngươi là ai? Sao lên được tới Thiên Môn?",
    "options": [
     "OK"
@@ -654,8 +654,8 @@
   {
    "id": 175,
    "name": "Già Làng Nông Thạch",
-   "sheet": 110320,
-   "portrait": 110321,
+   "sheet": 110440,
+   "portrait": 110441,
    "text": "Mẫu Sơn quanh năm mù sương, đi đường núi phải cẩn thận.",
    "options": [
     "OK"
@@ -665,8 +665,8 @@
   {
    "id": 176,
    "name": "Thợ Săn A Sương",
-   "sheet": 110310,
-   "portrait": 110311,
+   "sheet": 110450,
+   "portrait": 110451,
    "text": "Rừng Mẫu Sơn ta thuộc từng lối mòn.",
    "options": [
     "OK"
@@ -676,8 +676,8 @@
   {
    "id": 177,
    "name": "Phó Tướng Hắc Sơn",
-   "sheet": 110170,
-   "portrait": 110171,
+   "sheet": 110460,
+   "portrait": 110461,
    "text": "Kẻ nào dám tới trại của chủ tướng Vệ Xích?",
    "options": [
     "OK"
@@ -687,8 +687,8 @@
   {
    "id": 178,
    "name": "Tàn Binh Vệ Xích",
-   "sheet": 110110,
-   "portrait": 110111,
+   "sheet": 110470,
+   "portrait": 110471,
    "text": "Lui ra! Đây là trại của chủ tướng Vệ Xích.",
    "options": [
     "OK"

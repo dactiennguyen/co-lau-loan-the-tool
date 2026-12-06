@@ -1,0 +1,7 @@
+ai/*/run_*/
+ai/*/check/
+ai/mirror*/
+__pycache__/
+ai/rejected_v1/*/run_*/
+ai/rejected_v1/*/check/
+ai/rejected_v1/mirror/

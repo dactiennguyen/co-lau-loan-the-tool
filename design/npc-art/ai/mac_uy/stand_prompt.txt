@@ -1,0 +1,21 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is a strip of four equal cells on a flat magenta #FF00FF background. Cells 1, 2 and 3 (from the left) hold three DIFFERENT non-player characters from a 2D Vietnamese chibi wuxia mobile game, hand drawn by the game's artist. They are STYLE REFERENCES ONLY. Cell 4 (the right quarter) is empty.
+
+Keep cells 1-3 exactly as they are. Draw ONE NEW character, "Thủ Môn Đại Tướng Mạc Uy", in the empty cell 4: standing on the same ground line as the references, about as tall as the left reference (without the weapon), in the same 3/4 view facing the viewer's LEFT.
+
+The new character is a NEW PERSON. Do NOT copy the face, hair, beard, headwear, costume, colours, pose or weapon of any reference. Take only the ART STYLE from them.
+
+The art style, exactly like the references (clean Flash-style vector cartoon art):
+- FEW lines. Long, smooth, confident strokes. Every shape closed and clean. No sketchy, feathered, jittery, broken or doubled lines.
+- One HEAVY outline of even weight around the whole silhouette, as heavy as on the references, in a very dark saturated shade of the colour it borders (never grey, never pure black), thinning only at the ends of strokes.
+- A SIMPLE face like the references: big eyes with one white highlight, simple solid eyebrows, a short mouth line, a small nose mark. NO wrinkles, NO crow's feet, NO lines on the forehead, cheeks or under the eyes.
+- Hair, beard, fur and feathers as a few BIG smooth shapes with at most 1-3 inner lines each. NO strands, NO hatching.
+- Cloth: 1-2 curved fold lines per piece. Trims and armour as a few broad flat bands and BIG plates. NO scales, NO dense pattern, NO embroidery detail, NO tiny ornament, NO rivets.
+- Cel shading: 2-3 flat tones per colour (base, shadow, a small deep shadow) with soft clean edges, and one soft white gloss on hair, metal and eyes. No noise, no texture, no grain, no airbrush, no painterly strokes, no small sparkly highlights.
+- The same chibi proportions as the references: a big head (about 40 % of the height), a short body, chunky hands and feet.
+- Rich but not neon colours. No near-white flat areas (white cloth and hair shaded with soft grey-lavender). No glow. No shadow on the ground. Flat magenta #FF00FF everywhere outside the characters. No text, no frame, no cell borders.
+
+THE NEW CHARACTER: the stern, imposing commander of the heavenly gate. a broad-shouldered, stern gate commander, CLEAN-SHAVEN with a strong square jaw, thick black eyebrows and a short black moustache. A gold helmet with a tall upright gold FLAME-SHAPED crest on the front and two short jade-green tassels at the sides (no plume, no feathers). WHITE armour made of a few big smooth plates with gold edges, big round white shoulder plates each with a simple gold lion face, a jade-green cloth skirt in two big panels, gold belt. He holds a tall guandao (long gold shaft, one broad curved blade) upright beside him, the blade above his helmet. Outline and inner lines in very dark olive-brown and dark jade green.
+
+It must look like the same artist drew it for the same game: as simple and clean as the references, readable at small size, its role clear at a glance.

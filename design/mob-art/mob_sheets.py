@@ -52,7 +52,36 @@ def battle_sheets():
     return sorted(int(f[:-4]) for f in os.listdir(MOBS) if f.endswith('.png') and int(f[:-4]) % 10 == 0)
 
 
+# Khuôn ảo = khuôn gốc phóng to đều (khung, dx, dy, hộp × k; neo đáy-trái nên chân vẫn ở đáy hộp, nhịp giữ nguyên), cho boss
+# cần to hơn khuôn cùng dáng: cut() thu ô Codex theo tỉ lệ khung chứ không theo cỡ hình, nên cỡ quái mới = cỡ khuôn.
+# Vệ Xích Hóa Ma (102140, boss cuối M17): Vệ Xích gốc 101050 (hình đứng 174×180) × 1,25.
+SCALED = {191050: (101050, 1.25)}
+
+
+def _scaled(n, walk, k):
+    im, fx = load(n, walk)
+    frames, tiles = [], []
+    x = y = rowh = 0
+    for fx0, fy0, w, h in fx['frames']:                       # từng khung phóng riêng (phóng cả tấm thì lem khung bên cạnh)
+        # NEAREST: LANCZOS / BILINEAR làm viền tối của mũi đao 101050 lan xuống hàng bóng, base_shadow vẽ thêm một elip rời
+        # dưới mũi đao; NEAREST giữ đúng số elip và hộp bóng ×1,25 ở mọi bước
+        t = im.crop((fx0, fy0, fx0 + w, fy0 + h)).resize((max(1, round(w * k)), max(1, round(h * k))), Image.NEAREST)
+        if x + t.width > 2048:
+            x, y, rowh = 0, y + rowh + 2, 0
+        frames.append((x, y, t.width, t.height))
+        tiles.append(t)
+        x, rowh = x + t.width + 2, max(rowh, t.height)
+    sheet = Image.new('RGBA', (2048, y + rowh), (0, 0, 0, 0))
+    for (px, py, _, _), t in zip(frames, tiles):
+        sheet.alpha_composite(t, (px, py))
+    acts = [dict(a, w=round(a['w'] * k), h=round(a['h'] * k),
+                 steps=[[(fi, round(dx * k), round(dy * k)) for fi, dx, dy in st] for st in a['steps']]) for a in fx['acts']]
+    return sheet, dict(fx, w=sheet.width, h=sheet.height, frames=frames, acts=acts)
+
+
 def load(n, walk=False):
+    if n in SCALED:
+        return _scaled(*SCALED[n][:1], walk, SCALED[n][1])
     s = n + 8 if walk else n
     return Image.open(MOBS / f'{s}.png').convert('RGBA'), parse(MOBS / f'{s + (0 if walk else 9)}.fx.bytes')
 

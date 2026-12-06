@@ -198,6 +198,29 @@ Thiếu các luật này còn **hàng gạch xám đứt quãng quanh chân** v�
 (lông lốm đốm, sương tím bị tách nền cùng magenta). `outline()` tô viền quanh mỗi lỗ thành ô vuông tối có chấm sáng giữa.
 Lấp lỗ < 6 px; lỗ tới 40 px nếu viền một sắc (lỗ thủng lông Gấu); khe thật giáp nhiều màu (lưỡi + nanh rắn, chân + bóng) giữ.
 
+**Quái là người của một NPC** (quái tỷ thí 306–309, `ai/duel.py`, 06/12): dáng đứng bằng `mob_job.py npcstrip duel <key>`
+(dải 4 ô: NPC đứng + chân dung NPC = là ai; khuôn tô xám = chỉ dáng, cỡ, mặt đất; ô trống) → Codex với
+`prompts/npc_mob_stand.txt` (`strip_in.png` → `stand_out.png`) → `stripcut` → `standcut`; rồi `grids`/`build` như thường. Tuỳ
+chọn mới trong SPECS (đều tắt mặc định, con cũ dựng lại khớp từng byte):
+- `strip_key` `'magenta'|'green'`: nền dải (NPC đỏ thẫm / tím thì nền lục);
+- `shadow_runs=(r, g, b)`: tìm elip bóng khuôn theo màu (±40) thay luật hai đầu tối: đao 100660, đại đao 101060 nằm ngang bóng
+  kéo elip ra tận mũi đao / chọn nhầm elip nhỏ; tấm đi bộ thì vẽ hợp các elip (`union_shadow`) sau khung;
+- `shadow_grow=(dx_trái, dx_phải)`: nới elip khuôn (vẽ thêm ngoài bề ngang cũ, `base_feet` không đổi) khi người mới đứng dạng
+  chân rộng hơn bóng khuôn;
+- `fill_v`: đích V thân riêng cho con mặc đồ đen (Hắc Sơn 0,45 như quái gốc tối 100750 / 100780) thay 0,58; `fit_s` /
+  `fit_v=False` tắt nhân S / gamma của `fit_sheet` (Hàn Quang bạc trắng + tóc chàm: S × 1,28 làm tóc, bóng giáp tím; Hắc Sơn:
+  gamma làm giáp đen thành xám);
+- `ink_edges`: sau `outline_lit`, nối nét viền đứt (`rim_ink`: điểm sát nền còn sáng mà hai bên dọc mép có viền tối → màu viền)
+  và mép nửa trong suốt lấy màu điểm đặc tối nhất kề bên (`fringe_ink`, V ≥ 0,22). Người dùng 06/12: AI nhận ra qua viền
+  gợn / đứt; lưỡi kiếm bạc Hàn Quang thành nét gạch sau key + thu nhỏ;
+- `sharpen=(r, %, ngưỡng)`, `sharpen_passes`: làm nét UnsharpMask từng tấm khi dáng đầu < 0,95 × độ nét khuôn, lặp tới khi
+  đạt (tối đa `sharpen_passes`, mặc định 3); nền trong suốt tô màu viền kề (MinFilter) trước để không ra quầng sáng ngoài viền,
+  bóng giữ nguyên màu, sạn > khuôn + 0,5 thì `smooth_flat`. Hắc Sơn để 2 lượt: 3 lượt nét 77 nhưng đoạn ngắn 7,2/1000 (gốc p90 6,2);
+- `sat_coloured=(×S, S tối thiểu, (sắc từ, sắc tới))`: nhân S chỉ điểm đã có màu trong khoảng sắc, không đụng viền (V < 0,35);
+- `full_key=(ô, …)`: ô lưới trận có vệt chém nửa trong suốt dùng key đầy đủ dù `key_edges`, rồi bỏ ám tím hồng (sắc
+  270–335°): `key_tight` để vệt xám trắng Tàn Binh thành hồng cánh sen;
+- `stripcut` lấy tâm bóng Codex = tâm dải tối dài nhất ở 8 hàng đáy (min/max điểm tối bị chùy Hắc Sơn kéo lệch).
+
 ### 3.1 Kiểm (màu, bóng, chỗ đứng, chân, chuyển động, trong game)
 
 | Kiểm | Cách | Đạt |

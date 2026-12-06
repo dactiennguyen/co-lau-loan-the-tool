@@ -1,0 +1,43 @@
+110000  đứng nét 14.5% đoạn  6.5 ngắn  3.3/1000 biên 21.7%   chân dung nét  3.6% đoạn  4.5 ngắn  3.6/1000 biên 11.3%
+110010  đứng nét 20.7% đoạn  7.7 ngắn  5.0/1000 biên 27.4%   chân dung nét  7.2% đoạn  5.9 ngắn  4.6/1000 biên 16.4%
+110020  đứng nét 13.2% đoạn  4.7 ngắn  2.8/1000 biên 21.3%   chân dung nét  4.5% đoạn  4.3 ngắn  3.5/1000 biên 13.9%
+110030  đứng nét 15.1% đoạn  6.7 ngắn  2.9/1000 biên 25.3%   chân dung nét  6.0% đoạn  4.1 ngắn  3.1/1000 biên 13.6%
+110040  đứng nét 16.2% đoạn  8.6 ngắn  6.1/1000 biên 23.8%   chân dung nét  4.8% đoạn  3.0 ngắn  2.1/1000 biên 11.3%
+110050  đứng nét 15.6% đoạn  6.5 ngắn  3.8/1000 biên 19.6%   chân dung nét  7.1% đoạn  3.8 ngắn  2.6/1000 biên 12.3%
+110060  đứng nét 14.1% đoạn  5.7 ngắn  3.0/1000 biên 19.1%   chân dung nét  7.3% đoạn  5.5 ngắn  4.0/1000 biên 13.5%
+110070  đứng nét 16.7% đoạn 10.9 ngắn  7.6/1000 biên 25.0%   chân dung nét 11.3% đoạn  5.9 ngắn  4.1/1000 biên 17.2%
+110080  đứng nét 16.4% đoạn 10.0 ngắn  6.7/1000 biên 22.1%   chân dung nét  7.0% đoạn  4.3 ngắn  2.8/1000 biên 12.7%
+110090  đứng nét 19.7% đoạn  6.5 ngắn  4.4/1000 biên 26.7%   chân dung nét 10.2% đoạn  4.0 ngắn  2.8/1000 biên 18.6%
+110100  đứng nét 15.5% đoạn  7.3 ngắn  4.7/1000 biên 24.1%   chân dung nét  9.9% đoạn  3.5 ngắn  1.7/1000 biên 16.1%
+110110  đứng nét 13.4% đoạn  5.0 ngắn  3.5/1000 biên 17.9%   chân dung nét  7.8% đoạn  2.2 ngắn  1.2/1000 biên 12.8%
+110120  đứng nét 18.9% đoạn  3.3 ngắn  1.4/1000 biên 23.8%   chân dung nét 13.6% đoạn  3.2 ngắn  1.4/1000 biên 18.2%
+110130  đứng nét  9.4% đoạn  3.9 ngắn  1.7/1000 biên 12.4%   chân dung nét  5.7% đoạn  2.0 ngắn  0.6/1000 biên  8.0%
+110140  đứng nét 12.8% đoạn  4.6 ngắn  1.6/1000 biên 14.8%   chân dung nét  8.8% đoạn  2.9 ngắn  0.7/1000 biên 11.6%
+110150  đứng nét 17.5% đoạn  8.9 ngắn  6.4/1000 biên 25.4%   chân dung nét 14.3% đoạn  4.5 ngắn  2.9/1000 biên 18.7%
+110160  đứng nét 20.3% đoạn  4.7 ngắn  2.8/1000 biên 29.4%   chân dung nét 12.9% đoạn  4.0 ngắn  2.1/1000 biên 20.0%
+110170  đứng nét 25.2% đoạn  4.9 ngắn  2.7/1000 biên 28.4%   chân dung nét 19.4% đoạn  4.0 ngắn  2.0/1000 biên 23.7%
+110180  đứng nét 25.0% đoạn  5.1 ngắn  3.3/1000 biên 30.8%   chân dung nét 15.0% đoạn  4.7 ngắn  2.6/1000 biên 21.7%
+110190  đứng nét 24.1% đoạn  6.6 ngắn  4.0/1000 biên 27.0%   chân dung nét 17.3% đoạn  4.8 ngắn  2.3/1000 biên 21.2%
+110200  đứng nét 25.4% đoạn  5.4 ngắn  2.9/1000 biên 26.9%   chân dung nét 17.6% đoạn  5.7 ngắn  3.5/1000 biên 20.8%
+110210  đứng nét 20.4% đoạn  8.2 ngắn  4.8/1000 biên 26.5%   chân dung nét 15.3% đoạn  4.9 ngắn  3.1/1000 biên 20.9%
+110220  đứng nét 22.0% đoạn  7.8 ngắn  4.6/1000 biên 25.6%   chân dung nét 18.6% đoạn  4.7 ngắn  3.2/1000 biên 22.3%
+110230  đứng nét 21.4% đoạn  8.1 ngắn  4.4/1000 biên 25.7%   chân dung nét 19.0% đoạn  3.9 ngắn  1.9/1000 biên 23.0%
+110240  đứng nét 21.7% đoạn  8.4 ngắn  5.7/1000 biên 26.3%   chân dung nét 16.7% đoạn  4.6 ngắn  3.0/1000 biên 22.4%
+110250  đứng nét 21.3% đoạn  8.3 ngắn  6.1/1000 biên 27.3%   chân dung nét 15.9% đoạn  4.7 ngắn  2.9/1000 biên 22.3%
+110260  đứng nét 22.4% đoạn  7.2 ngắn  5.0/1000 biên 27.0%   chân dung nét 16.9% đoạn  4.4 ngắn  2.6/1000 biên 21.3%
+110270  đứng nét 22.9% đoạn  8.1 ngắn  5.0/1000 biên 26.5%   chân dung nét 16.1% đoạn  3.4 ngắn  1.6/1000 biên 19.1%
+110280  đứng nét 18.2% đoạn  5.6 ngắn  3.6/1000 biên 23.8%   chân dung nét 12.5% đoạn  5.9 ngắn  4.2/1000 biên 17.6%
+110290  đứng nét 21.9% đoạn  6.5 ngắn  4.2/1000 biên 28.2%   chân dung nét  9.5% đoạn  5.6 ngắn  4.1/1000 biên 15.7%
+110300  đứng nét 18.3% đoạn 10.2 ngắn  6.7/1000 biên 27.7%   chân dung nét  9.3% đoạn  4.5 ngắn  2.9/1000 biên 17.9%
+110310  đứng nét 20.7% đoạn  5.6 ngắn  3.8/1000 biên 27.3%   chân dung nét  7.2% đoạn  4.1 ngắn  2.6/1000 biên 15.1%
+110320  đứng nét 16.6% đoạn  4.9 ngắn  2.1/1000 biên 24.3%   chân dung nét  6.7% đoạn  2.9 ngắn  1.8/1000 biên 12.7%
+110330  đứng nét 23.2% đoạn  6.4 ngắn  4.1/1000 biên 30.2%   chân dung nét 15.2% đoạn  6.8 ngắn  4.2/1000 biên 18.8%
+110340  đứng nét 18.8% đoạn  8.9 ngắn  6.1/1000 biên 24.7%   chân dung nét 13.7% đoạn  4.7 ngắn  3.1/1000 biên 17.1%
+110350  đứng nét 20.9% đoạn  6.4 ngắn  4.1/1000 biên 23.8%   chân dung nét 12.2% đoạn  5.6 ngắn  3.9/1000 biên 16.5%
+110360  đứng nét 12.5% đoạn  4.8 ngắn  2.6/1000 biên 15.7%   chân dung nét 12.0% đoạn  4.0 ngắn  1.9/1000 biên 15.2%
+110370  đứng nét 15.8% đoạn  3.8 ngắn  2.2/1000 biên 18.8%   chân dung nét 12.7% đoạn  3.6 ngắn  2.1/1000 biên 16.1%
+110380  đứng nét  8.5% đoạn  2.7 ngắn  1.8/1000 biên 14.4%   chân dung nét  7.0% đoạn  1.9 ngắn  0.9/1000 biên 11.1%
+ink  : đứng min 0.085 p50 0.188 p90 0.241 max 0.254 | chân dung min 0.036 p50 0.120 p90 0.176 max 0.194
+segs : đứng min 2.738 p50 6.471 p90 8.921 max 10.865 | chân dung min 1.876 p50 4.329 p90 5.886 max 6.781
+short: đứng min 1.419 p50 4.046 p90 6.432 max 7.618 | chân dung min 0.594 p50 2.774 p90 4.078 max 4.581
+edge : đứng min 0.124 p50 0.253 p90 0.284 max 0.308 | chân dung min 0.080 p50 0.171 p90 0.223 max 0.237

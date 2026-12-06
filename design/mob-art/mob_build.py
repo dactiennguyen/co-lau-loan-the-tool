@@ -13,6 +13,7 @@ Các hàm chính:
   write_fx(fx) / parse                 -> bytes .fx (khớp từng byte với 172 tấm gốc: `python3 mob_build.py roundtrip`)
   check(img) / report(imgs)            -> số đo style như mob_sheets.measure, kèm khoảng của quái gốc và cờ lệch"""
 import colorsys
+import math
 import os
 import statistics as st
 import struct
@@ -117,7 +118,7 @@ def _like_shadow(r, g, b, like):
 LIKE_WIDE = 1.5
 
 
-def strip_shadow(im, zone=0.25, near=4, ell=None, like=None):
+def strip_shadow(im, zone=0.25, near=4, ell=None, like=None, tint=True, dark_far=True):
     """Xoá bóng Codex vẽ (đen đặc, mép lẫn magenta). Ở 1/4 đáy hình: điểm tối (V < 0.3) hay còn ám magenta mà KHÔNG nằm trong
     `near` px quanh một điểm sáng đặc (thân, chân) là bóng -> trong suốt. Viền tối của bàn chân sát mảng sáng nên được giữ.
     Màu bóng Codex (`_shadow_kind`) không tính là sáng; loại 'always' bị xoá kể cả khi sát thân. Thiếu bước này còn hàng
@@ -125,6 +126,10 @@ def strip_shadow(im, zone=0.25, near=4, ell=None, like=None):
     elip bóng (của khuôn, đã nới) trong toạ độ ảnh: 'always' chỉ áp trong đó; không có `ell` thì như 'far'. `like` = màu
     bóng riêng của khuôn (`shadow_colour`): điểm cùng sắc (`_like_shadow`) trong elip nới cao lên 2,5 lần cũng là 'always'
     (Ngọc Sư: Codex chép bóng ô liu cao hơn elip của ta).
+    `tint=False` (quái màu đỏ thẫm / tím, nền đã tách bằng `key_tight`): bỏ phép thử "còn ám magenta" (min(r, b) − g > 25),
+    vì lưỡi đao đỏ rượu (128, 0, 64) của Vệ Xích Hóa Ma bị coi là mép magenta và bị xoá cả lưỡi.
+    `dark_far=False` (quái nhiều mảng đen: quần, áo choàng, lưỡi đao xám thép của Vệ Xích Hóa Ma): luật "điểm tối xa điểm
+    sáng" chỉ áp trong elip bóng `ell`; không thì cả mảng đen ở 1/4 đáy hình bị coi là bóng và bị xoá.
     Bóng thật đặt lại sau bằng `base_shadow` của quái khuôn."""
     from PIL import ImageFilter
     W, H = im.size
@@ -174,7 +179,7 @@ def strip_shadow(im, zone=0.25, near=4, ell=None, like=None):
     for y in range(bb[1], H):
         for x in range(W):
             r, g, b, a = px[x, y]
-            if a > 200 and max(r, g, b) >= 0.3 * 255 and not (min(r, b) - g > 25) and not kind_at(x, y, r, g, b):
+            if a > 200 and max(r, g, b) >= 0.3 * 255 and not (tint and min(r, b) - g > 25) and not kind_at(x, y, r, g, b):
                 lp[x, y] = 255
     light = light.filter(ImageFilter.MaxFilter(2 * near + 1))
     lp = light.load()
@@ -184,7 +189,8 @@ def strip_shadow(im, zone=0.25, near=4, ell=None, like=None):
         for x in range(W):
             r, g, b, a = px[x, y]
             kind = kind_at(x, y, r, g, b) if a else None
-            if a and (kind in ('always', 'like') or lp[x, y] == 0 and (kind or max(r, g, b) < 0.3 * 255 or min(r, b) - g > 25)):
+            far_ok = dark_far or ell is None or ((x - ell[0]) / ell[2]) ** 2 + ((y - ell[1]) / ell[3]) ** 2 <= 1
+            if a and (kind in ('always', 'like') or far_ok and lp[x, y] == 0 and (kind or max(r, g, b) < 0.3 * 255 or tint and min(r, b) - g > 25)):
                 px[x, y] = (0, 0, 0, 0)
                 if kind == 'like':
                     gp[x, y] = 255
@@ -271,6 +277,19 @@ def loose_bits(im, y0, y1, max_px=80, x0=0, x1=None):
     return n
 
 
+def base_feet_colour(pose):
+    """Màu bóng của khung: trung vị các điểm đặc ở 3 hàng đáy; None nếu đáy không tối (không có bóng)."""
+    px = pose.load()
+    bb = pose.getchannel('A').point(lambda v: 255 if v >= 160 else 0).getbbox()
+    if not bb:
+        return None
+    cs = [px[x, y][:3] for y in range(max(0, bb[3] - 3), bb[3]) for x in range(pose.width) if px[x, y][3] >= 200]
+    if not cs:
+        return None
+    sc = tuple(sorted(c[i] for c in cs)[len(cs) // 2] for i in range(3))
+    return None if max(sc) >= 110 else sc
+
+
 def base_feet(pose, thr=45):
     """Hàng thấp nhất có điểm thân của khung (toạ độ hộp), None nếu không có. Màu bóng = trung vị các điểm đặc ở 3 hàng đáy
     (bóng gốc có tấm đen tím (35, 18, 28), có tấm màu riêng tới (72, 72, 48)); điểm thân = đặc (alpha ≥ 160) và khác màu
@@ -295,18 +314,42 @@ def base_feet(pose, thr=45):
     return None
 
 
-def base_shadow(pose):
+def base_shadow(pose, runs=False):
     """Bóng dưới chân theo khung khuôn (cỡ hộp động tác). Lấy CHỖ và CỠ elip bóng của khuôn (16 hàng đáy mà hai đầu là điểm
     tối, tức bóng thò ra ngoài chân), tô elip đặc màu SHADOW như số đông quái gốc, mép khử răng cưa (vẽ ×4 rồi thu).
-    Trả (lớp bóng, y mặt đất = tâm elip, bóng rời thân?). Bóng rời thân (lao tới, nhảy) khi có hàng trống ngay trên bóng."""
+    Trả (lớp bóng, y mặt đất = tâm elip, bóng rời thân?). Bóng rời thân (lao tới, nhảy) khi có hàng trống ngay trên bóng.
+    runs=True (`shadow_runs` trong SPECS): hàng bóng = hàng có một dải tối liền ≥ 12 px, lấy dải rộng nhất, thay vì hai đầu hàng
+    đều tối. Khuôn 101050: lưỡi đao thò thấp hơn / ra ngoài bóng ở 3/4 bước chém, luật hai đầu bắt nhầm mũi đao (elip 25 px
+    dưới mũi đao) hay không thấy bóng."""
     from PIL import ImageDraw
     px = pose.load()
     W, H = pose.size
     bb = pose.getbbox()
+    rgb = isinstance(runs, (tuple, list))
     rows = []
-    for y in range(bb[3] - 1, bb[3] - 17, -1):          # bóng gốc cao 8–14 px: chỉ xét 16 hàng đáy
+    for y in range(bb[3] - 1, bb[3] - (41 if runs else 17), -1):  # bóng gốc cao 8–14 px: chỉ xét 16 hàng đáy (runs: 40,
+        # mũi đao có thể thấp hơn bóng tới ~25 px)
         xs = [x for x in range(W) if px[x, y][3] > 40]
         if not xs:
+            continue
+        if runs:
+            best, cur = None, None
+            for x in range(W):
+                p = px[x, y]
+                # tối, ngả xám trung tính (bóng 101050 ~ (25, 30, 25)); viền lưỡi đao xanh tím (32, 32, 64) không tính.
+                # runs = màu (r, g, b): chỉ điểm gần màu bóng khuôn (101060: bóng lục sẫm (28, 39, 29), viền nâu (45, 37, 22)
+                # của chuôi đao nằm ngang hàng bóng, luật tối chung nối hai thứ thành một dải)
+                if p[3] > 40 and (sum(abs(p[i] - runs[i]) for i in range(3)) < 40 if rgb else
+                                  max(p[:3]) < 90 and p[2] - max(p[0], p[1]) < 16):
+                    cur = (cur[0], x) if cur else (x, x)
+                    if best is None or cur[1] - cur[0] > best[1] - best[0]:
+                        best = cur
+                else:
+                    cur = None
+            if best and best[1] - best[0] + 1 >= 12:
+                rows.append((y, best[0], best[1]))
+            elif rows:
+                break
             continue
         l, r = px[xs[0], y], px[xs[-1], y]
         if max(l[:3]) < 90 and max(r[:3]) < 90:
@@ -407,6 +450,64 @@ def outline_lit(im, thin=1.0, thick=3.0, k=0.6, vmin=0.22, light=(-0.7071, -0.70
             rr, gg, bb = colorsys.hsv_to_rgb(h, min(1, max(s * 1.25, min(0.6, s * 2))), max(min(v, vmin), v * k))
             px[x, y] = (int(rr * 255), int(gg * 255), int(bb * 255), a)
     return im
+
+
+def _ink(q, a, vmin=0.22):
+    """màu viền q với alpha a; V không dưới vmin (viền gốc có màu, không đen sì: V 0,20–0,60)."""
+    h, s, v = colorsys.rgb_to_hsv(q[0] / 255, q[1] / 255, q[2] / 255)
+    if v >= vmin:
+        return (q[0], q[1], q[2], a)
+    r, g, b = colorsys.hsv_to_rgb(h, s, vmin)
+    return (int(r * 255), int(g * 255), int(b * 255), a)
+
+
+def fringe_ink(im, r=2):
+    """Điểm mép nửa trong suốt lấy màu điểm đặc tối nhất trong r px (mép khử răng cưa của gốc là màu viền). Codex + key để lại
+    mép xám sáng ngoài nét viền -> viền trông đứt quãng (lưỡi kiếm bạc Hàn Quang, 06/12)."""
+    W, H = im.size
+    px = im.load()
+    out = {}
+    for y in range(H):
+        for x in range(W):
+            p = px[x, y]
+            if not 0 < p[3] < 250:
+                continue
+            best = None
+            for yy in range(max(0, y - r), min(H, y + r + 1)):
+                for xx in range(max(0, x - r), min(W, x + r + 1)):
+                    q = px[xx, yy]
+                    if q[3] >= 250 and (best is None or max(q[:3]) < max(best[:3])):
+                        best = q
+            if best is not None and max(best[:3]) < max(p[:3]):
+                out[(x, y)] = _ink(best, p[3])
+    for k, c in out.items():
+        px[k] = c
+    return len(out)
+
+
+def rim_ink(im, r=3, vdark=0.30):
+    """Nối nét viền đứt: điểm đặc sát nền (4 hướng) còn sáng mà hai bên dọc mép (r px) đều có điểm viền tối -> lấy màu điểm tối
+    nhất đó. Mép sáng liền một dải (mặt trước được chiếu sáng) không đổi."""
+    W, H = im.size
+    px = im.load()
+
+    def solid(x, y):
+        return 0 <= x < W and 0 <= y < H and px[x, y][3] >= 100
+    rim = {(x, y): max(px[x, y][:3]) / 255 for y in range(H) for x in range(W)
+           if px[x, y][3] >= 100 and not all(solid(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))}
+    out = {}
+    for (x, y), v in rim.items():
+        if v <= vdark:
+            continue
+        darks = [(dx, dy) for dy in range(-r, r + 1) for dx in range(-r, r + 1)
+                 if (dx or dy) and rim.get((x + dx, y + dy), 1) <= vdark]
+        if not any(a[0] * b[0] + a[1] * b[1] < 0 for a in darks for b in darks):
+            continue
+        dx, dy = min(darks, key=lambda d: rim[(x + d[0], y + d[1])])
+        out[(x, y)] = _ink(px[x + dx, y + dy], px[x, y][3])
+    for k, c in out.items():
+        px[k] = c
+    return len(out)
 
 
 GRAIN_MAX = 4.7     # sạn (|L − mờ 1 px| trên điểm phẳng) p90 của tấm gốc; trung vị 2,7
@@ -606,7 +707,7 @@ def deepen_darks(im, k, knee=0.35):
     return im
 
 
-def fit_sheet(imgs, name=''):
+def fit_sheet(imgs, name='', scale_s=True, lift_v=True):
     """Kéo cả một tấm (cùng một hệ số cho mọi khung, không nhấp nháy giữa các bước) vào khoảng của quái gốc khi khung lệch
     nhẹ: thân V > 0,83 -> nhân V vùng sáng về 0,82 (Đào Tiên 0,84); thân S < 0,40 -> nhân S về 0,42 (Báo Gấm 0,39); vùng
     tối < 2 % -> deepen_darks (Hồ Tiên đi bộ); viền S < 0,60 -> nhân S dải sát nền về 0,63. Bỏ qua khung vệt chém (thân V cao hơn trung vị tấm > 0,04: vệt trắng làm sáng,
@@ -618,10 +719,16 @@ def fit_sheet(imgs, name=''):
     v_hi = max(m['fill_v'] for _, m in core)
     s_lo = min(m['fill_s'] for _, m in core)
     vm = round(0.82 / v_hi, 3) if v_hi > RANGES['fill_v'][1] else 1.0
-    sm = round(0.42 / s_lo, 3) if s_lo < RANGES['fill_s'][0] else 1.0
-    if vm != 1.0 or sm != 1.0:
+    # scale_s=False (`fit_s` False trong SPECS): con trắng bạc + tóc đen chàm (Thiên Tướng Hàn Quang, thân S 0,34 vì bạc,
+    # trắng chiếm nhiều): nhân S ×1,28 làm tóc chàm và bóng xám của giáp bạc thành tím
+    sm = round(0.42 / s_lo, 3) if s_lo < RANGES['fill_s'][0] and scale_s else 1.0
+    # thân V < 0,56 -> gamma sáng lên về 0,57 (Vệ Xích Hóa Ma, bước chém theo đà 0,55: giáp đen chiếm nhiều). 06/12 không con
+    # nào trước đó có khung dưới 0,56 (thấp nhất Gấu Ngựa 0,573) nên luật này không đổi các tấm cũ
+    v_lo = min(m['fill_v'] for _, m in core)
+    vg = round(math.log(0.57) / math.log(v_lo), 3) if v_lo < RANGES['fill_v'][0] and vm == 1.0 and lift_v else 1.0
+    if vm != 1.0 or sm != 1.0 or vg != 1.0:
         for im in imgs:
-            adjust(im, sm, 1.0, vm)
+            adjust(im, sm, vg, vm)
     e_lo = min(measure_img(im)['edge_s'] for im, _ in core)
     em = round(0.63 / e_lo, 3) if e_lo < RANGES['edge_s'][0] else 1.0
     if em != 1.0:                                      # viền nhạt (Báo Gấm, Sơn Dương 0,58): đậm màu dải 2 px sát nền
@@ -645,12 +752,12 @@ def fit_sheet(imgs, name=''):
     if k:
         for im in imgs:
             deepen_darks(im, k)
-    if vm != 1.0 or sm != 1.0 or k or em != 1.0:
-        print(f'chỉnh cả tấm {name}: S ×{sm}, V sáng ×{vm}, S viền ×{em}, đậm vùng tối k {k}')
+    if vm != 1.0 or sm != 1.0 or vg != 1.0 or k or em != 1.0:
+        print(f'chỉnh cả tấm {name}: S ×{sm}, V sáng ×{vm}, V gamma {vg}, S viền ×{em}, đậm vùng tối k {k}')
     return sm, vm, em, k
 
 
-def lift_darks(im, k, knee=0.3):
+def lift_darks(im, k, knee=0.3, keep_shadow=False):
     """Nâng vùng tối bên trong (V < knee, cách nền trong suốt > 2 px) về phía knee theo tỉ lệ k; viền ngoài giữ nguyên.
     AI hay tô sọc, nếp quá đậm: rắn Codex 18–19 % vùng tối, rắn gốc 12–15 %."""
     from PIL import ImageFilter
@@ -664,6 +771,10 @@ def lift_darks(im, k, knee=0.3):
             r, g, b, a = px[x, y]
             if a < 230 or hp[x, y]:
                 continue
+            if keep_shadow and abs(r - SHADOW[0]) + abs(g - SHADOW[1]) + abs(b - SHADOW[2]) <= 12:
+                continue                    # bóng đặt lại (base_shadow) giữ đúng màu SHADOW: nâng cả bóng thì lòng bóng
+                                            # (46, 23, 36) khác mép (38, 18, 29), feet_gap đọc mép bóng là chân (Vệ Xích).
+                                            # Mới bật cho Vệ Xích; các con cũ dựng lại thì so feet.png trước khi bật chung
             h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
             if v < knee:
                 rr, gg, bb = colorsys.hsv_to_rgb(h, s, v + (knee - v) * k)
@@ -739,7 +850,57 @@ def fix_aspect(codex_png, in_png, lay):
     return new
 
 
-def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), ground_up=10, ground_thick=6, ell_grow=(1.3, 6, 3)):
+def key_tight(im, tol=24, depth=4):
+    """Tách nền magenta cho quái có màu tím / đỏ thẫm gần magenta (Vệ Xích Hóa Ma). P.key xoá mọi điểm min(r, b) − g > 150
+    (r, b > 180) ở bất cứ đâu và giảm alpha mọi điểm > 40: ăn mất lưỡi đao đỏ thẫm, mắt và khe giáp tím phát sáng. Ở đây:
+    nền = điểm cách màu nền (trung vị mép ảnh) ≤ tol mỗi kênh (cả khe kín giữa tay và cán đao); rồi loang từ nền qua các điểm
+    còn ám magenta mạnh (mép khử răng cưa); điểm tím bên trong không nối với nền thì giữ; cuối cùng P.key chỉ khử ám 2 px sát nền."""
+    from PIL import ImageFilter
+    im = im.convert('RGBA')
+    px = im.load()
+    W, H = im.size
+    border = sorted([px[x, 0][:3] for x in range(W)] + [px[x, H - 1][:3] for x in range(W)]
+                    + [px[0, y][:3] for y in range(H)] + [px[W - 1, y][:3] for y in range(H)])
+    bg = tuple(sorted(c[i] for c in border)[len(border) // 2] for i in range(3))
+    ring = []
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if abs(r - bg[0]) <= tol and abs(g - bg[1]) <= tol and abs(b - bg[2]) <= tol:
+                px[x, y] = (0, 0, 0, 0)
+                ring.append((x, y))
+    # loang tối đa `depth` px (mép khử răng cưa ở ảnh Codex cỡ ×2–3 dày 2–4 px): loang không giới hạn chui theo vết nứt tím
+    # sáng chạm mép lưỡi đao vào giữa lưỡi, đục lỗ thủng (Vệ Xích Hóa Ma, lưới trận)
+    for _ in range(depth):
+        nxt = []
+        for x, y in ring:
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < W and 0 <= ny < H:
+                    r, g, b, a = px[nx, ny]
+                    if a and min(r, b) - g > 150 and r > 180 and b > 180:
+                        px[nx, ny] = (0, 0, 0, 0)
+                        nxt.append((nx, ny))
+        ring = nxt
+    # mép: như vòng thứ hai của P.key(edges_only=True), chỉ điểm trong 2 px quanh nền: giảm alpha + khử ám magenta. Không gọi
+    # P.key: vòng đầu của nó xoá MỌI điểm min(r, b) − g > 150 (cả khi edges_only), tức mống mắt, trâm, vết nứt tím sáng
+    # (255, 87, 255) thành lỗ thủng
+    bgm = im.getchannel('A').point(lambda v: 255 if v == 0 else 0).filter(ImageFilter.MaxFilter(5)).load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a or not bgm[x, y]:
+                continue
+            m = min(r, b) - g
+            if m > 40:
+                al = max(0, min(255, int(255 * (1 - (m - 40) / 140))))
+                r2 = min(r, g + (r - min(r, b)) + 30)
+                b2 = min(b, g + 30)
+                px[x, y] = (r2 if r > b else r, g, b2, al)
+    return im
+
+
+def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), ground_up=10, ground_thick=6, ell_grow=(1.3, 6, 3),
+        key_edges=False, shadow_runs=False, dark_body=False, no_green=False, ink_edges=False, full_key=()):
     """Trả mỗi ô về cỡ hộp + lề PAD (toạ độ gốc của hộp là (PAD, PAD)). Codex giữ bố cục ảnh vào nên ô i ở đúng chỗ ô i ×
     (rộng ra / rộng vào). shadows[i] = khung khuôn của ô i (cỡ hộp): bóng Codex bị xoá, bóng của khuôn đặt xuống dưới."""
     PAD = lay.get('pad', globals()['PAD'])                      # lề của bố cục (cũ: 24)
@@ -759,35 +920,62 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
         x0, y0 = max(x0, x), max(y0, y)
         w, h = min(w, x + cw - x0), min(h, y + ch - y0)
         part = out.crop((round(x0 * fx), round(y0 * fy), round((x0 + w) * fx), round((y0 + h) * fy)))
-        part = P.key(part)
+        # key_edges: quái màu tím / đỏ thẫm gần magenta (Vệ Xích Hóa Ma: lưỡi đao đỏ thẫm, khe giáp tím) chỉ khử ám magenta ở
+        # 2 px sát nền; key thường giảm alpha mọi điểm min(r, b) − g > 40 nên ăn mất cả lưỡi đao và mắt tím
+        # full_key: ô có vệt chém nửa trong suốt trên nền magenta: key_tight để nguyên ám magenta trong vệt -> vệt xám trắng
+        # thành hồng cánh sen (Tàn Binh, 06/12); P.key gỡ màu nền ra khỏi điểm trộn
+        part = key_tight(part) if key_edges and len(res) not in full_key else P.key(part)
+        if len(res) in full_key:                # ám tím hồng còn lại trong vệt (sắc 270–335°, đỏ thẫm thân ≥ 340° không đụng) -> xám
+            pp = part.load()
+            for yy in range(part.height):
+                for xx in range(part.width):
+                    r_, g_, b_, a_ = pp[xx, yy]
+                    if a_ and min(r_, b_) > g_ + 8:
+                        h_, s_, v_ = colorsys.rgb_to_hsv(r_ / 255, g_ / 255, b_ / 255)
+                        if 270 <= h_ * 360 <= 335:
+                            rr, gg, bb = colorsys.hsv_to_rgb(h_, s_ * 0.25, v_)
+                            pp[xx, yy] = (int(rr * 255), int(gg * 255), int(bb * 255), a_)
         if shadows:
             ell = None
             if shadows[len(res)] is not None:
-                sb = base_shadow(shadows[len(res)])[0].getbbox()      # elip bóng khuôn, toạ độ hộp (ghép ở (PAD, PAD))
+                sb = base_shadow(shadows[len(res)], shadow_runs)[0].getbbox()      # elip bóng khuôn, toạ độ hộp (ghép ở (PAD, PAD))
                 if sb:
                     ox0, oy0 = x0 - (bx - PAD), y0 - (by - PAD)
                     rx, ry = (sb[2] - sb[0]) / 2, (sb[3] - sb[1]) / 2
                     ell = (((sb[0] + sb[2]) / 2 + PAD - ox0) * fx, ((sb[1] + sb[3]) / 2 + PAD - oy0) * fy,
                            (rx * ell_grow[0] + ell_grow[1]) * fx, (ry + ell_grow[2]) * fy)  # Codex vẽ bóng lệch, to nhỏ khác
                     # khuôn chút ít; ell_grow nhỏ hơn khi đồ vật tối chạm đất cạnh chân (chùy Khỉ Đá: (1, 0, 0), nới mặc định ăn mép chùy)
-            strip_shadow(part, ell=ell, like=shadow_colour(shadows[len(res)]) if shadows[len(res)] is not None else None)
+            strip_shadow(part, ell=ell, like=shadow_colour(shadows[len(res)]) if shadows[len(res)] is not None else None,
+                         tint=not key_edges, dark_far=not dark_body)
         fill_holes(part, int(6 * fx * fy), int(40 * fx * fy))   # lỗ < 6 px ở cỡ cuối; tới 40 px nếu viền một sắc
         if greens:
             calm_greens(part)
         part = part.resize((w, h), Image.LANCZOS)
-        P.defringe(part)
+        P.defringe(part, purple=key_edges)            # key_edges: điểm tím / đỏ thẫm bên trong là màu thật, không phải viền hồng
         fill_holes(part, 6, 40)                          # lỗ mới sinh ra khi thu nhỏ / defringe
+        if no_green:                                     # con không có màu lục (Vệ Xích Hóa Ma, dải mẫu nền lục): lỗ áo choàng
+            pp = part.load()                             # Codex tô lục sẫm (30, 42, 8) -> bỏ sắc lục, còn tối trung tính
+            for yy in range(part.height):
+                for xx in range(part.width):
+                    r_, g_, b_, a_ = pp[xx, yy]
+                    if a_ and g_ > max(r_, b_) + 4:
+                        pp[xx, yy] = (r_, max(r_, b_), b_, a_)
         if grain(part) > GRAIN_MAX:                      # Codex rải điểm trên mảng tô: làm mịn vùng phẳng, giữ nét
             smooth_flat(part)
         adjust(part, *tone)
         if line:
             outline_lit(part, 1.5, 3.0)         # bề dày theo hướng sáng như gốc (outline() đều 2 px: đậm khắp nơi)
+        if ink_edges:                           # viền đứt + mép xám sáng (con bạc trắng): nối nét, mép khử răng cưa màu viền
+            rim_ink(part)
+            fringe_ink(part)
         if shadows:
             despeck(part)                       # trước khi ghép bóng: vết bóng Codex chỉ chạm bóng mới thì vẫn là mảng rời
+            if key_edges:                       # bỏ phép thử ám magenta nên mép bóng Codex tím sẫm còn sót thành vạch rời (Vệ Xích
+                despeck(part, vmax=0.6)         # Hóa Ma: dưới mũi đao); giữ đốm sáng (lấp lánh vệt chém)
         full = Image.new('RGBA', (bw + 2 * PAD, bh + 2 * PAD), (0, 0, 0, 0))
         ox, oy = x0 - (bx - PAD), y0 - (by - PAD)
         if shadows and shadows[len(res)] is not None:
-            layer, ground, gap = base_shadow(shadows[len(res)])
+            layer, ground, gap = base_shadow(shadows[len(res)], shadow_runs)
             if ground is not None and not gap:
                 # dời cả hình cho đáy chân xuống ngang đáy chân khuôn ở bước đó, không cao hơn tâm elip, không thấp hơn đáy
                 # bóng. Quái gốc: đi bộ chân cách đáy bóng 5–11 px (trung vị 7), dáng đứng trận chân chạm đúng đáy bóng (0 px).
@@ -796,6 +984,20 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
                 feet = part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()[3] - 1 + oy - PAD
                 bottom = layer.getbbox()[3] - 1 if layer.getbbox() else ground
                 bf = base_feet(shadows[len(res)])
+                feet_of = lambda: part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()[3] - 1 + oy - PAD
+                if shadow_runs and layer.getbbox():
+                    # mũi đao thấp hơn chân (khuôn 101050, bước chém theo đà): đo chân chỉ trong các cột của elip bóng, cả
+                    # khung khuôn lẫn hình mới; không thì đáy mũi đao bị coi là chân, chân lơ lửng trên bóng 5–12 px
+                    lb = layer.getbbox()
+                    bcol = shadows[len(res)].crop((lb[0], 0, lb[2], shadows[len(res)].height))
+                    bf = base_feet(bcol)
+                    cols = (max(0, lb[0] + PAD - ox), max(1, min(part.width, lb[2] + PAD - ox)))
+
+                    def feet_of():
+                        pbb = part.crop((cols[0], 0, cols[1], part.height)).getchannel('A').point(
+                            lambda v: 255 if v > 160 else 0).getbbox()
+                        return (pbb[3] if pbb else part.getchannel('A').getbbox()[3]) - 1 + oy - PAD
+                    feet = feet_of()
                 target = ground if bf is None else max(ground, min(bf, bottom))
                 oy += target - feet
             sb = layer.getbbox()
@@ -808,7 +1010,7 @@ def cut(codex_png, lay, shadows=None, greens=True, line=True, tone=(1.0, 1.0), g
                 if ground is not None and not gap:
                     # đo lại chân sau khi dọn: vạch đất Codex thấp hơn chân đã bị tính là chân, dọn xong chân hụt lên 2–4 px
                     # (Ngọc Sư đứng, Hồ Tiên đi, 06/12)
-                    oy += target - (part.getchannel('A').point(lambda v: 255 if v > 160 else 0).getbbox()[3] - 1 + oy - PAD)
+                    oy += target - feet_of()
             full.alpha_composite(layer, (PAD, PAD))
         full.alpha_composite(part, (ox, oy))
         res.append(full)

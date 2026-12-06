@@ -3,6 +3,12 @@ khai báo trong ai/<bộ>.py (SPECS: n, base, name, desc, trail). Các bước:
 
   python3 mob_job.py stand <bộ> <khoá>      ai/<khoá>/stand_in.png + stand_lay.json + stand_prompt.txt  (dáng đứng khuôn ×3)
      -> codex: stand_in.png -> stand_out.png
+     hoặc dải mẫu (quái mới hẳn, không sửa đè khuôn; SPECS có refs, h): `stand` (cho bố cục), rồi
+  python3 mob_job.py strip <bộ> <khoá>      ai/<khoá>/strip_in.png + strip_lay.json + strip_prompt.txt (3 quái gốc + ô trống)
+     -> codex: strip_in.png -> stand_out.png (trong thư mục chạy)
+     hoặc quái giống một NPC đã duyệt (SPECS có npc, pose, line, h): `stand`, rồi
+  python3 mob_job.py npcstrip <bộ> <khoá>   ai/<khoá>/strip_in.png: NPC đứng, chân dung NPC, khuôn tô xám (dáng), ô trống
+  python3 mob_job.py stripcut <bộ> <khoá> <ảnh Codex>   ô 4 -> ai/<khoá>/stand_out.png theo bố cục `stand`
   python3 mob_job.py standcut <bộ> <khoá>   stand.png (cắt + hậu kỳ như mọi khung) + in số đo
   python3 mob_job.py grids <bộ> <khoá>      battle_in/walk_in .png/.json + prompt_battle/prompt_walk.txt (ô 1 = stand.png)
      -> codex: battle_in.png -> codex_battle.png, walk_in.png -> codex_walk.png
@@ -11,11 +17,12 @@ khai báo trong ai/<bộ>.py (SPECS: n, base, name, desc, trail). Các bước:
 Dáng cần vẽ lấy thẳng từ .fx của khuôn: mỗi khung khác nhau của động tác 1–4 là một ô; bước đứng sau bước 0 là `breathe`;
 khung trùng (ngã = đau, ngã = đứng) dùng lại. Đi bộ: 8 dáng then chốt rải đều vòng của khuôn, bước i dùng dáng gần nhất trước nó."""
 import importlib
+import colorsys
 import json
 import sys
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -141,14 +148,18 @@ ACTION_TEXT = {
 }
 
 
-def battle_text(base, cells, trail):
+def battle_text(base, cells, trail, over=None):
+    """over = {(động tác, bước): chữ} thay chữ mặc định (`cell_text` trong SPECS): chữ mặc định cho vệt chém ở bước cuối,
+    nhưng nhịp đòn của khuôn 101050 là [3, 3, 0, 0, 1, 1, 2, 2]: vệt chém ở bước 0, bước 3 là dáng giơ đao."""
     _, fx = M.load(base)
     out = []
     for i, (a, s) in enumerate(cells):
         if i == 0:
             out.append(f'{i + 1}. Finished character, standing (keep exactly).')
             continue
-        if a == 1:
+        if over and (a, s) in over:
+            t = over[(a, s)].format(trail=trail)
+        elif a == 1:
             n = len(fx['acts'][1]['steps'])
             last = s == n - 1
             t = (f'attack step {s + 1} of {n}' + (': the strike itself; where the placeholder has a slash or effect trail, draw '
@@ -168,6 +179,8 @@ def prompt(s, kind, lines=None):
     head = (HERE / 'prompts' / 'common.txt').read_text().format(name=s['prompt_name'], desc=s['desc'])
     if kind == 'stand':
         return (HERE / 'prompts' / 'stand.txt').read_text().format(name=s['prompt_name'], desc=s['desc'])
+    if s.get('grid_note'):                  # chữ riêng của con cho lưới (Vệ Xích Hóa Ma: tím phải lệch xanh, không magenta)
+        head += '\n\n' + s['grid_note']
     body = '\n'.join(lines)
     if kind == 'walk':
         body += ('\nCells 2 onward are frames of one walk cycle to the left: copy each placeholder\'s leg (and wing or tail) '
@@ -185,6 +198,146 @@ def cmd_stand(s):
     (s['dir'] / 'stand_prompt.txt').write_text(prompt(s, 'stand'))
 
 
+STRIP_CELL, STRIP_SCALE, STRIP_GROUND = 420, 2, 120     # dải mẫu: ô ×4 = 1680 × 1120 (3:2 như ảnh Codex ra)
+
+
+def cmd_strip(s):
+    """Dáng đứng kiểu dải mẫu (như design/npc-art, docs/remake/npc-art.md bản 2): ô 1–3 = dáng đứng của 3 quái gốc khác vai
+    (`refs`) ×2 trên nền xanh lá, cùng đất; ô 4 trống, Codex vẽ quái MỚI vào đó (không sửa đè quái gốc nào). Người dùng 06/12:
+    nhân vật mới, không sửa từ nhân vật cũ; sửa đè khuôn thì mặt, dáng thừa hưởng nhân vật cũ. Khuôn chỉ cho dáng các bước sau."""
+    W, H = 4 * STRIP_CELL, 4 * STRIP_CELL * 2 // 3
+    canvas = Image.new('RGBA', (W, H), (0, 255, 0, 255))
+    for i, n in enumerate(s['refs']):
+        im, fx = M.load(n)
+        f = M.pose(im, fx, 0, 0)
+        f = f.crop(f.getbbox())
+        big = f.resize((f.width * STRIP_SCALE, f.height * STRIP_SCALE), Image.LANCZOS)
+        canvas.alpha_composite(big, (i * STRIP_CELL + (STRIP_CELL - big.width) // 2, H - STRIP_GROUND - big.height))
+    canvas.convert('RGB').save(s['dir'] / 'strip_in.png')
+    json.dump(dict(size=(W, H), cell=(3 * STRIP_CELL, 0, STRIP_CELL, H), ground=H - STRIP_GROUND, refs=s['refs']),
+              open(s['dir'] / 'strip_lay.json', 'w'))
+    text = (HERE / 'prompts' / 'strip_stand.txt').read_text()
+    text = text.replace('{name}', s['prompt_name']).replace('{desc}', s['desc']).replace('{tall}', s.get('tall', 'as tall as the references'))
+    (s['dir'] / 'strip_prompt.txt').write_text(text)
+    print(s['dir'] / 'strip_in.png', (W, H))
+
+
+NPC_ART = HERE.parent / 'npc-art'
+BGS = {'green': ((0, 255, 0), 'pure green #00FF00'), 'magenta': ((255, 0, 255), 'magenta #FF00FF')}
+
+
+def grey_guide(f):
+    """Quái khuôn thành hình xám nhạt (chỉ cho dáng, cỡ, đất): bỏ màu, kéo sáng về giữa để Codex không chép mặt, tóc, áo của
+    nhân vật khuôn; bóng elip giữ đen đặc."""
+    out = f.copy()
+    px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            v = (r * 299 + g * 587 + b * 114) // 1000
+            if r < 60 and g < 45 and b < 55 and y > out.height * 0.85:      # bóng
+                px[x, y] = (35, 35, 35, a)
+            else:
+                v = 80 + v * 150 // 255
+                px[x, y] = (v, v, v, a)
+    return out
+
+
+def cmd_npcstrip(s):
+    """Dáng đứng quái tỷ thí giống một NPC đã duyệt (design/npc-art/ai/<npc>): ô 1 = NPC đứng, ô 2 = chân dung NPC (ai là
+    nhân vật), ô 3 = dáng đứng khuôn ×2 tô xám (chỉ cho dáng, cỡ, đất), ô 4 trống. Người dùng 06/12: quái phải là đúng người
+    của NPC nhưng theo kiểu quái; không sửa đè nhân vật khuôn (Lính Tân Trạch, Đội Trưởng Hà Bá)."""
+    key = s.get('strip_key', 'green')
+    bg, bgname = BGS[key]
+    W, H = 4 * STRIP_CELL, 4 * STRIP_CELL * 2 // 3
+    canvas = Image.new('RGBA', (W, H), bg + (255,))
+    ground = H - STRIP_GROUND
+    im, fx = M.load(s['base'])
+    f = M.pose(im, fx, 0, 0)
+    f = f.crop(f.getbbox())
+    guide = grey_guide(f.resize((f.width * STRIP_SCALE, f.height * STRIP_SCALE), Image.LANCZOS))
+    nd = NPC_ART / 'ai' / s['npc']
+    st = Image.open(nd / 'stand_hi.png').convert('RGBA')               # ×3 tấm NPC
+    k = STRIP_SCALE / 3
+    st = st.resize((round(st.width * k), round(st.height * k)), Image.LANCZOS)
+    pt = Image.open(nd / 'portrait_hi.png').convert('RGBA')
+    kp = min((STRIP_CELL - 20) / pt.width, 520 / pt.height)
+    pt = pt.resize((round(pt.width * kp), round(pt.height * kp)), Image.LANCZOS)
+    canvas.alpha_composite(st, ((STRIP_CELL - st.width) // 2, ground - st.height))
+    canvas.alpha_composite(pt, (STRIP_CELL + (STRIP_CELL - pt.width) // 2, ground - pt.height))
+    canvas.alpha_composite(guide, (2 * STRIP_CELL + (STRIP_CELL - guide.width) // 2, ground - guide.height))
+    canvas.convert('RGB').save(s['dir'] / 'strip_in.png')
+    json.dump(dict(size=(W, H), cell=(3 * STRIP_CELL, 0, STRIP_CELL, H), ground=ground, npc=s['npc'], base=s['base'],
+                   key=key), open(s['dir'] / 'strip_lay.json', 'w'))
+    text = (HERE / 'prompts' / 'npc_mob_stand.txt').read_text()
+    for a, b in (('{bgname}', bgname), ('{name}', s['prompt_name']), ('{desc}', s['desc']), ('{pose}', s['pose']),
+                 ('{line}', s['line']), ('{tall}', s.get('tall', 'as tall as the grey pose guide'))):
+        text = text.replace(a, b)
+    (s['dir'] / 'strip_prompt.txt').write_text(text)
+    print(s['dir'] / 'strip_in.png', (W, H))
+
+
+def cmd_stripcut(s, codex_png):
+    """Ô 4 của ảnh Codex (dải mẫu) -> stand_out.png theo bố cục `stand` (khung đứng khuôn ×3 trên magenta), để `standcut` chạy
+    như mọi con: cao cả hình (cả bóng Codex) = `h` px tấm, tâm bóng Codex đặt trên tâm bóng khuôn, đáy bóng ở đáy hộp."""
+    sys.path.insert(0, str(HERE.parent / 'npc-art'))
+    import npc_art as N
+    lay = json.load(open(s['dir'] / 'strip_lay.json'))
+    # mẫu ô 3 (bóng, mũ) hay dính liền với vũ khí chồm sang: tô xanh đúng chỗ mẫu ô 3 của strip_in (nở 4 px) trước khi cắt
+    key = lay.get('key', 'green')                    # npcstrip: nền magenta cho NPC xanh ngọc (Lính Thiên Môn)
+    bg = BGS[key][0]
+    src = Image.open(codex_png).convert('RGB')
+    ref = Image.open(s['dir'] / 'strip_in.png').convert('RGB')
+    rp = ref.load()
+    m = Image.new('L', ref.size, 0)
+    mp = m.load()
+    for y in range(ref.height):
+        for x in range(lay['cell'][0]):
+            if max(abs(c - d) for c, d in zip(rp[x, y], bg)) > 60:
+                mp[x, y] = 255
+    m = m.resize(src.size, Image.NEAREST).filter(ImageFilter.MaxFilter(9))
+    src.paste(bg, (0, 0), m)
+    codex_png = s['dir'] / 'strip_masked.png'
+    src.save(codex_png)
+    fig, fx, _ = N.cut_cell(dict(key=key), codex_png, lay)
+    k = s['h'] * 3 / fig.height
+    fig = fig.resize((round(fig.width * k), round(fig.height * k)), Image.LANCZOS)
+    slay = json.load(open(s['dir'] / 'stand_lay.json'))
+    W, H = slay['size']
+    bx, by, bw, bh = slay['cells'][0]['box']
+    im, bfx = M.load(s['base'])
+    pad = slay.get('pad', B.PAD)
+    base0 = box(pose_pad(im, bfx, 0, 0, pad), pad)
+    sb = B.base_shadow(base0, s.get('shadow_runs', False))[0].getbbox()
+    # tâm bóng Codex: dải tối dài nhất ở 8 hàng đáy (mép dưới elip, dưới chân). Trước: giữa điểm tối trái nhất và phải nhất ở
+    # 4 % hàng đáy, nhưng chùy đen / giày đen chạm đất (Phó Tướng Hắc Sơn) kéo tâm sang trái, hình lệch phải khỏi bóng khuôn
+    px = fig.load()
+    cs = []
+    for y in range(fig.height - 8, fig.height):
+        best, cur = None, None
+        for x in range(fig.width):
+            if px[x, y][3] > 200 and max(px[x, y][:3]) < 90:
+                cur = (cur[0], x) if cur else (x, x)
+                if best is None or cur[1] - cur[0] > best[1] - best[0]:
+                    best = cur
+            else:
+                cur = None
+        if best and best[1] - best[0] >= 20:
+            cs.append((best[0] + best[1]) / 2)
+    cx = sum(cs) / len(cs) if cs else fig.width / 2
+    canvas = Image.new('RGBA', (W * 3, H * 3), (255, 0, 255, 255))
+    canvas.alpha_composite(fig, (round((bx + (sb[0] + sb[2]) / 2) * 3 - cx), (by + bh) * 3 - fig.height))
+    canvas.convert('RGB').save(s['dir'] / 'stand_out.png')
+    print(f"{s['key']}: hình Codex {fig.width // 3}×{fig.height // 3} px tấm (k {k:.2f}, ảnh ra/vào {fx:.2f}) -> stand_out.png")
+
+
+def cut_kw(s):
+    """Tuỳ chọn cắt riêng của con (xem mob_build.cut): key_edges, shadow_runs, dark_body, no_green, ink_edges, full_key."""
+    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key') if k in s}
+
+
 def tone_of(s):
     f = s['dir'] / 'tone.json'
     return tuple(json.load(open(f))) if f.exists() else (1.0, 1.0)
@@ -196,14 +349,27 @@ def cmd_standcut(s):
     lay = json.load(open(s['dir'] / 'stand_lay.json'))
     pad = lay.get('pad', B.PAD)
     args = (s['dir'] / 'stand_out.png', lay, [box(pose_pad(im, fx, 0, 0, pad), pad)])
-    st = B.cut(*args)[0]
-    tone = B.adjust_for(B.measure_img(st.crop(st.getbbox())))
+    kw = cut_kw(s)
+    st = B.cut(*args, **kw)[0]
+    m0 = B.measure_img(st.crop(st.getbbox()))
+    tone = B.adjust_for(m0)
+    if s.get('fill_v') and m0['fill_v'] < 0.56:
+        # con mặc giáp đen (Phó Tướng Hắc Sơn: NPC thân V 0,22): kéo V thân về 0,58 làm giáp đen thành xám nhạt; quái gốc tối
+        # có thân V 0,25 (báo đen 100600), 0,42 (100780), 0,45 (ma cà rồng 100750) -> đích riêng
+        import math
+        tone = list(tone)
+        tone[1] = round(math.log(s['fill_v']) / math.log(m0['fill_v']), 3) if m0['fill_v'] < s['fill_v'] else 1.0
+        tone = tuple(tone)
+    if s.get('keep_sat'):
+        # con gần như toàn đỏ + đen (Vệ Xích Hóa Ma): S thân trung bình cao vì bảng màu, không phải vì tô gắt. Đỏ gốc 101050 /
+        # 101060 có S trung vị 0.96-0.99; kéo S thân về SOFT_S làm tóc đỏ thành hồng cá hồi -> giữ S, chỉ sửa V.
+        tone = [1.0] + list(tone[1:3])
     if tuple(tone) != (1.0, 1.0):
-        st = B.cut(*args, tone=tone)[0]
+        st = B.cut(*args, tone=tone, **kw)[0]
         s2 = B.measure_img(st.crop(st.getbbox()))['fill_s']
-        if s2 > B.SOFT_S + 0.02:            # nét tối giữ S (adjust) nên lần đầu còn dư: nhân thêm một lần
+        if s2 > B.SOFT_S + 0.02 and not s.get('keep_sat'):            # nét tối giữ S (adjust) nên lần đầu còn dư: nhân thêm một lần
             tone = [round(tone[0] * B.SOFT_S / s2, 3)] + list(tone[1:])
-            st = B.cut(*args, tone=tone)[0]
+            st = B.cut(*args, tone=tone, **kw)[0]
     json.dump(tone, open(s['dir'] / 'tone.json', 'w'))
     st = repad(st, pad, pad_for(s['base']))
     st.save(s['dir'] / 'stand.png')
@@ -226,7 +392,7 @@ def cmd_grids(s):
                      key=lambda gl: abs(gl[0].width / gl[0].height - 1.5))
     g.save(s['dir'] / 'battle_in.png')
     json.dump(lay, open(s['dir'] / 'battle_lay.json', 'w'))
-    (s['dir'] / 'prompt_battle.txt').write_text(prompt(s, 'battle', battle_text(s['base'], cells, s['trail'])))
+    (s['dir'] / 'prompt_battle.txt').write_text(prompt(s, 'battle', battle_text(s['base'], cells, s['trail'], s.get('cell_text'))))
     wim, wfx = M.load(s['base'], walk=True)
     keys, _ = walk_plan(s['base'])
     wposes = [pose_pad(wim, wfx, 0, k, pad) for k in keys]
@@ -248,11 +414,11 @@ def tone_to_stand(s, png, lay, base0, walk_bases=None):
         # lưới đi bộ: ô 0 là dáng đứng Codex giữ nguyên, các ô đi vẽ lại sáng hơn (Thiên Đăng: thân V 0,85 so 0,80) -> đo trung
         # vị các ô đi; lưới trận vẫn đo ô 0 (ô chém có vệt trắng, ô lao có vệt mờ làm lệch số đo)
         import statistics
-        ms = [B.measure_img(c.crop(c.getbbox())) for c in B.cut(png, lay, walk_bases)[1:]]
+        ms = [B.measure_img(c.crop(c.getbbox())) for c in B.cut(png, lay, walk_bases, **cut_kw(s))[1:]]
         r = dict(fill_s=statistics.median(m['fill_s'] for m in ms), fill_v=statistics.median(m['fill_v'] for m in ms))
     else:
         one = dict(lay, cells=lay['cells'][:1])
-        c0 = B.cut(png, one, [base0])[0]
+        c0 = B.cut(png, one, [base0], **cut_kw(s))[0]
         r = B.measure_img(c0.crop(c0.getbbox()))
     sm, g = round(ref['fill_s'] / r['fill_s'], 3), round(math.log(ref['fill_v']) / math.log(r['fill_v']), 3)
     vm = 1.0
@@ -275,10 +441,62 @@ def codex_img(s, which, lay):
     """ảnh Codex của lưới `which` (battle/walk); nếu Codex đổi tỉ lệ khung thì nắn lại (B.fix_aspect) vào codex_<which>_nan.png."""
     p = s['dir'] / f'codex_{which}.png'
     fixed = B.fix_aspect(p, s['dir'] / f'{which}_in.png', lay)
-    if fixed is None:
-        return p
-    q = s['dir'] / f'codex_{which}_nan.png'
-    fixed.save(q)
+    if fixed is not None:
+        p = s['dir'] / f'codex_{which}_nan.png'
+        fixed.save(p)
+    fit = s.get(f'{which}_fit')
+    if fit:
+        p = fit_cells(s, which, lay, p, fit)
+    return p
+
+
+def _cell_height(im, cell, f):
+    """Cao hình (gồm bóng) trong ô `cell` (toạ độ bố cục) của ảnh nền magenta phóng f, đơn vị bố cục."""
+    x, y, w, h = cell
+    c = im.crop((round(x * f), round(y * f), round((x + w) * f), round((y + h) * f))).convert('RGB')
+    px = c.load()
+    ys = [yy for yy in range(c.height) for xx in range(0, c.width, 2)
+          if not (px[xx, yy][0] > 200 and px[xx, yy][1] < 80 and px[xx, yy][2] > 200)]
+    return (max(ys) - min(ys) + 1) / f if ys else None
+
+
+def fit_cells(s, which, lay, p, target):
+    """`<which>_fit` = tỉ lệ cao đích của hình mới so với khuôn trong ô. Codex vẽ lưới đi bộ to hơn khuôn 5–13 % và mỗi ô
+    một khác (Vệ Xích Hóa Ma: 1,05–1,13, lưới trận 1,00–1,05): từ ô 2 trở đi thu/phóng từng ô quanh điểm giữa đáy hình cho cao
+    = target × cao khuôn (ô đó ở <which>_in.png), để đi bộ không to hơn đứng trận và không phập phồng."""
+    out = Image.open(p).convert('RGB')
+    src = Image.open(s['dir'] / f'{which}_in.png').convert('RGB')
+    fo, fi = out.width / lay['size'][0], src.width / lay['size'][0]
+    ks = []
+    for c in lay['cells'][1:]:
+        ho, hi = _cell_height(out, c['cell'], fo), _cell_height(src, c['cell'], fi)
+        if not ho or not hi:
+            ks.append(None)
+            continue
+        k = target * hi / ho
+        ks.append(round(k, 3))
+        x, y, w, h = [round(v * fo) for v in c['cell']]
+        part = out.crop((x, y, x + w, y + h))
+        px = part.load()
+        m = Image.new('L', part.size, 0)
+        mp = m.load()
+        for yy in range(h):
+            for xx in range(w):
+                r, g, b = px[xx, yy]
+                if not (r > 200 and g < 80 and b > 200):
+                    mp[xx, yy] = 255
+        bb = m.getbbox()
+        fig = part.crop(bb)
+        fm = m.crop(bb)
+        nw, nh = max(1, round(fig.width * k)), max(1, round(fig.height * k))
+        fig, fm = fig.resize((nw, nh), Image.LANCZOS), fm.resize((nw, nh), Image.LANCZOS)
+        cell = Image.new('RGB', (w, h), (255, 0, 255))
+        cx = (bb[0] + bb[2]) / 2
+        cell.paste(fig, (round(cx - nw / 2), bb[3] - nh), fm)
+        out.paste(cell, (x, y))
+    print(f'{which}_fit {target}: hệ số từng ô', ks)
+    q = s['dir'] / f'codex_{which}_fit.png'
+    out.save(q)
     return q
 
 
@@ -313,6 +531,80 @@ def step_parts(fx, cells, v):
     return [v]
 
 
+def sharpness(img):
+    """Độ nét (docs/remake/mob-art.md 3.1): trung bình 10 % gradient Sobel mạnh nhất trên điểm đặc (alpha ≥ 250, cách nền
+    1 px), trên độ sáng L."""
+    a = img.getchannel('A').point(lambda v: 255 if v >= 250 else 0).filter(ImageFilter.MinFilter(3))
+    L = img.convert('L')
+    gx = L.filter(ImageFilter.Kernel((3, 3), (-1, 0, 1, -2, 0, 2, -1, 0, 1), 8, 128))
+    gy = L.filter(ImageFilter.Kernel((3, 3), (-1, -2, -1, 0, 0, 0, 1, 2, 1), 8, 128))
+    ap, xp, yp = a.load(), gx.load(), gy.load()
+    v = sorted(((xp[x, y] - 128) ** 2 + (yp[x, y] - 128) ** 2) ** 0.5
+               for y in range(img.height) for x in range(img.width) if ap[x, y])
+    top = v[int(len(v) * 0.9):]
+    return sum(top) / max(1, len(top))
+
+
+def grow_shadow(frames, rgb, grow):
+    """`shadow_grow` = (trái, phải) px: elip bóng khuôn (tìm theo màu `shadow_runs`) nới ra rồi vẽ sau khung khuôn, trước khi
+    `cut` đo bóng. 100660: đao bản to nằm trên nửa trái bóng nên chỉ thấy elip 74..162; Lính Thiên Môn, Tàn Binh đứng dạng
+    chân rộng hơn khuôn, bàn chân trái thò ra ngoài bóng 20–30 px."""
+    from PIL import ImageDraw
+    out = []
+    for f in frames:
+        bb = B.base_shadow(f, rgb)[0].getbbox()
+        if not bb:
+            out.append(f)
+            continue
+        e = Image.new('RGBA', f.size, (0, 0, 0, 0))
+        ImageDraw.Draw(e).ellipse((bb[0] - grow[0], bb[1], bb[2] - 1 + grow[1], bb[3] - 1), fill=tuple(rgb) + (255,))
+        # phần nới vẽ ĐÈ lên khung (đao khuôn nằm trên chỗ đó: vẽ dưới thì không thấy), phần cũ giữ nguyên để chân khuôn
+        # (base_feet) không bị che
+        keep = Image.new('L', f.size, 0)
+        ImageDraw.Draw(keep).rectangle((bb[0] + 2, 0, bb[2] - 3, f.height), fill=255)
+        e.putalpha(Image.composite(Image.new('L', f.size, 0), e.getchannel('A'), keep))
+        g = f.copy()
+        g.alpha_composite(e)
+        out.append(g)
+    return out
+
+
+def union_shadow(frames, rgb):
+    """Tấm đi bộ, bóng tìm theo màu (`shadow_runs` = màu bóng khuôn): vũ khí khuôn che một phần bóng ở vài bước (100660:
+    đao bản to che nửa trái elip, bước nhấc đao thấy đủ elip 39..140, bước che chỉ thấy 77..140) -> bóng mới co giãn theo
+    bước. Lấy hợp các elip thấy được của mọi bước, vẽ elip đó (màu bóng khuôn) sau mọi khung khuôn trước khi `cut` đo bóng."""
+    from PIL import ImageDraw
+    bbs = [b for b in (B.base_shadow(f, rgb)[0].getbbox() for f in frames) if b]
+    if not bbs:
+        return frames
+    x0, y0 = min(b[0] for b in bbs), min(b[1] for b in bbs)
+    x1, y1 = max(b[2] for b in bbs), max(b[3] for b in bbs)
+    out = []
+    for f in frames:
+        g = Image.new('RGBA', f.size, (0, 0, 0, 0))
+        ImageDraw.Draw(g).ellipse((x0, y0, x1 - 1, y1 - 1), fill=tuple(rgb) + (255,))
+        g.alpha_composite(f)
+        out.append(g)
+    print('bóng đi bộ (hợp theo màu):', (x0, y0, x1, y1))
+    return out
+
+
+def boost_coloured(img, mul, smin, hues=(0, 360)):
+    """S × mul chỉ ở điểm đã có màu (S ≥ smin): con bạc trắng (Hàn Quang: giáp bạc + áo xanh, thân S 0,33) cần xanh đậm hơn,
+    nhưng S × chung (fit_sheet) làm mảng xám bóng giáp, tóc chàm ngả tím. hues: chỉ sắc trong khoảng (độ), da cam không đậm thêm."""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, sv, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if sv >= smin and v >= 0.35 and hues[0] <= h * 360 <= hues[1]:            # viền (V < 0,35) giữ S 0,7–0,85
+                rr, gg, bb = colorsys.hsv_to_rgb(h, min(1.0, sv * mul), v)
+                px[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    return img
+
+
 def cmd_build(s, n, out):
     out.mkdir(parents=True, exist_ok=True)
     import copy
@@ -321,9 +613,12 @@ def cmd_build(s, n, out):
     lay = json.load(open(s['dir'] / 'battle_lay.json'))
     pad = lay.get('pad', B.PAD)
     base_imgs = [box(pose_pad(im, fx, a, st, pad), pad) for a, st in cells]
+    if s.get('shadow_grow'):
+        base_imgs = grow_shadow(base_imgs, s['shadow_runs'], s['shadow_grow'])
     cb = codex_img(s, 'battle', lay)
     btone = tone_to_stand(s, cb, lay, base_imgs[0])
-    cut = B.cut(cb, lay, base_imgs, tone=btone, ground_up=s.get('ground_up', 10), ground_thick=s.get('ground_thick', 6))
+    cut = B.cut(cb, lay, base_imgs, tone=btone, ground_up=s.get('ground_up', 10), ground_thick=s.get('ground_thick', 6),
+                **cut_kw(s))
     frames, index = [], {}
     bkeys = {p for v in steps.values() for p in step_parts(fx, cells, v)}
     for k, v in sorted(bkeys, key=str):
@@ -340,24 +635,78 @@ def cmd_build(s, n, out):
     wlay = json.load(open(s['dir'] / 'walk_lay.json'))
     wpad = wlay.get('pad', B.PAD)
     wbase = [box(pose_pad(wim, wfx, 0, k, wpad), wpad) for k in [keys[0]] + keys]
+    if isinstance(s.get('shadow_runs'), (tuple, list)):
+        wbase = union_shadow(wbase, s['shadow_runs'])
     cw = codex_img(s, 'walk', wlay)
     wtone = tone_to_stand(s, cw, wlay, wbase[0], wbase)
-    wcut = B.cut(cw, wlay, wbase, tone=wtone, ground_up=s.get('ground_up', 10), ground_thick=s.get('ground_thick', 6))[1:len(keys) + 1]
+    wkw = {k: v for k, v in cut_kw(s).items() if k != 'full_key'}  # full_key = số ô của lưới trận
+    wcut = B.cut(cw, wlay, wbase, tone=wtone, ground_up=s.get('ground_up', 10), ground_thick=s.get('ground_thick', 6),
+                **wkw)[1:len(keys) + 1]
     wt = [B.trim(f, wpad) for f in wcut]
-    B.fit_sheet([f[0] for f in frames], 'trận')        # lệch nhẹ khoảng quái gốc -> một hệ số cho cả tấm
-    B.fit_sheet([t[0] for t in wt], 'đi')
+    fkw = dict(scale_s=s.get('fit_s', True), lift_v=s.get('fit_v', True))
+    B.fit_sheet([f[0] for f in frames], 'trận', **fkw)        # lệch nhẹ khoảng quái gốc -> một hệ số cho cả tấm
+    B.fit_sheet([t[0] for t in wt], 'đi', **fkw)
+    if s.get('sat_coloured'):
+        for f in [f[0] for f in frames] + [t[0] for t in wt]:
+            boost_coloured(f, *s['sat_coloured'])
+    if s.get('sharpen'):
+        # ảnh Codex lưới nhỏ hơn tấm (0,95×) nên khung phóng lên mềm: nét (trung bình 10 % gradient mạnh nhất trên điểm đặc)
+        # dáng đứng Lính Thiên Môn 67 so khuôn 100660 76; UnsharpMask(1, 40, 2) chỉ trên RGB đưa về 78, không quầng.
+        # Mỗi tấm riêng, chỉ khi dáng đầu mềm hơn khuôn (< 0,95×): Tàn Binh trận đã 78 so 76, Lính đi bộ 74 so 73 -> không làm.
+        # Hắc Sơn (giáp đen, lưới Codex mềm: trận 57, đi 54 so 80 / 72; quái gốc tối 100750 / 100780 vẫn 81 / 85) -> lặp tới
+        # 3 lượt cho tới 0,95× khuôn; làm nét đẩy sạn mảng phẳng lên (4,6 -> 5,3) nên sau đó smooth_flat nếu sạn quá khuôn + 0,5
+        from PIL import ImageFilter
+        wim0 = M.pose(wim, wfx, 0, 0)
+        for name, fs, ref in (('trận', [f[0] for f in frames], M.pose(im, fx, 0, 0)), ('đi', [t[0] for t in wt], wim0)):
+            ref = ref.crop(ref.getbbox())
+            st0 = frames[index[('cell', 0)]][0] if name == 'trận' else fs[0]
+            theirs = sharpness(ref)
+            mine = sharpness(st0)
+            n_pass, probe = 0, st0
+            while n_pass < s.get('sharpen_passes', 3) and sharpness(probe) < 0.95 * theirs:
+                a = probe.getchannel('A')
+                probe = probe.copy()
+                probe.paste(probe.convert('RGB').filter(ImageFilter.UnsharpMask(*s['sharpen'])).convert('RGBA'))
+                probe.putalpha(a)
+                n_pass += 1
+            smooth = n_pass and B.grain(probe) > B.grain(ref) + 0.5
+            print(f'nét {name} {mine:.1f}, khuôn {theirs:.1f}' + (f' -> làm nét {n_pass} lượt' if n_pass else '')
+                  + (' + mịn mảng phẳng' if smooth else ''))
+            for f in fs if n_pass else []:
+                a = f.getchannel('A')
+                keep = f.copy()                 # bóng giữ nguyên một màu: làm nét đổi màu mép bóng thì feet_gap (ngưỡng 12) đọc
+                shade = B.base_feet_colour(f)   # mép bóng là chân, chân đi bộ Hắc Sơn "chạm đáy" 0 px mọi bước
+                # nền trong suốt mang RGB tuỳ ý: làm nét thẳng thì viền tối có quầng sáng phía ngoài (Hắc Sơn) -> tô nền bằng màu
+                # viền tối kề bên (MinFilter) trước, mép nửa trong suốt lấy lại màu viền sau (fringe_ink)
+                rgb = f.convert('RGB')
+                ext = Image.composite(rgb, rgb.filter(ImageFilter.MinFilter(5)), a.point(lambda v: 255 if v >= 128 else 0))
+                for _ in range(n_pass):
+                    ext = ext.filter(ImageFilter.UnsharpMask(*s['sharpen']))
+                f.paste(ext.convert('RGBA'))
+                f.putalpha(a)
+                B.fringe_ink(f)
+                if smooth:
+                    B.smooth_flat(f)
+                if shade:
+                    kp, fp = keep.load(), f.load()
+                    for yy in range(f.height):
+                        for xx in range(f.width):
+                            q = kp[xx, yy]
+                            if q[3] and sum(abs(q[i] - shade[i]) for i in range(3)) <= 12:
+                                fp[xx, yy] = q
     gone = [B.despeck(f[0]) for f in frames + wt]
     if any(gone):
         print('xóa chấm tối lẻ:', gone)
     worst = max(B.measure_img(f[0])['dark'] for f in frames + wt)
     k = 0.0
+    ks = s.get('keep_shadow', False)                    # lift_darks không nâng bóng (màu SHADOW)
     while worst > 0.17 and k < 0.8:
         k += 0.2
-        worst = max(B.measure_img(B.lift_darks(f[0].copy(), k))['dark'] for f in frames + wt)
+        worst = max(B.measure_img(B.lift_darks(f[0].copy(), k, keep_shadow=ks))['dark'] for f in frames + wt)
     if k:
         print('nâng vùng tối k =', round(k, 1))
         for f in frames + wt:
-            B.lift_darks(f[0], k)
+            B.lift_darks(f[0], k, keep_shadow=ks)
     sheet, boxes = B.pack([f[0] for f in frames])
     nfx = copy.deepcopy(fx)
     nfx.update(sheet=n, w=sheet.width, h=sheet.height, frames=boxes)
@@ -388,6 +737,12 @@ if __name__ == '__main__':
         cmd_stand(s)
     elif cmd == 'standcut':
         cmd_standcut(s)
+    elif cmd == 'strip':
+        cmd_strip(s)
+    elif cmd == 'npcstrip':
+        cmd_npcstrip(s)
+    elif cmd == 'stripcut':
+        cmd_stripcut(s, Path(sys.argv[4]))
     elif cmd == 'grids':
         cmd_grids(s)
     elif cmd == 'build':
