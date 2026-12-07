@@ -50,7 +50,11 @@ namespace Games.UI.Screens
             joystick.Recenter = Float;
             joystick.TapSlop = (portrait ? Spec.Portrait.DeadZone : Spec.Stick.DeadZone) * HudStageSpec.Scale;
             joystick.TapMs = Spec.Stick.TapMs;
-            joystick.Tapped += p => MapTap?.Invoke(p);
+            // docs/app/events/06-map-mobs.md#joystick: chạm nhanh trên vùng joystick đi xuống bản đồ bên dưới (NPC, đồ rơi, người chơi)
+            joystick.Tapped += p =>
+            {
+                if (!UiKit.ClickBeneath(zone.gameObject, p)) MapTap?.Invoke(p);
+            };
             Joystick = joystick;
 
             RectTransform pad = UiKit.Stretch(UiKit.Node("Dpad", root));

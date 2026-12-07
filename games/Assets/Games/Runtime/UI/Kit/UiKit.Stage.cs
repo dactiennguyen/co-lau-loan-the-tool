@@ -171,6 +171,27 @@ namespace Games.UI
         public static Text Txt(Transform parent, string name, string text, TextStyle style, Rect r, Edge e = Edge.TL) =>
             Txt(parent, name, text, style, r.x, r.y, r.width, r.height, e);
 
+        /// <summary>
+        /// Chuyển một cú chạm ở điểm màn <paramref name="screen"/> xuống thứ nằm ngay dưới <paramref name="above"/> (bỏ qua
+        /// <paramref name="above"/> và con của nó), như cú bấm thật: nút NPC, đồ rơi, lớp chạm bản đồ. Trả false khi không có
+        /// EventSystem hoặc thứ nằm dưới không nhận bấm.
+        /// </summary>
+        public static bool ClickBeneath(GameObject above, Vector2 screen)
+        {
+            EventSystem es = EventSystem.current;
+            if (es == null || above == null) return false;
+            var data = new PointerEventData(es) { position = screen, pressPosition = screen, button = PointerEventData.InputButton.Left };
+            var hits = new System.Collections.Generic.List<RaycastResult>();
+            es.RaycastAll(data, hits);
+            foreach (RaycastResult hit in hits)
+            {
+                if (hit.gameObject == null || hit.gameObject.transform.IsChildOf(above.transform)) continue;
+                data.pointerCurrentRaycast = data.pointerPressRaycast = hit;
+                return ExecuteEvents.ExecuteHierarchy(hit.gameObject, data, ExecuteEvents.pointerClickHandler) != null;
+            }
+            return false;
+        }
+
         public static Button Click(Graphic g, Action click)
         {
             g.raycastTarget = true;

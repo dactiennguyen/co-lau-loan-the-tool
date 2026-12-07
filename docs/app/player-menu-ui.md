@@ -98,6 +98,17 @@ Liên quan:
 Bản làm lại: `MapAttack.PlayerTapHits`, `AttackSpec.Player.TapPadLeft` = 8, `TapPadTop` = 16; `MapView.PlayerAt` đi danh sách
 người chơi theo thứ tự rồi `SelectPlayer`. Bước 1 và bước 3 chưa làm (chỉ chạm người chơi).
 
+**Chạm/click ở đâu trên bản đồ** (sửa 07/12, trên PC click chuột cũng như chạm): trước đây chỉ vùng joystick (góc dưới trái,
+nửa trái trừ 85 × nửa dưới) nhận chạm bản đồ, nên click người chơi ở chỗ khác không chọn được, còn NPC đứng trong vùng joystick
+thì bị vùng đó che. Giờ:
+- Nền `Clear` của `MapView` (con đầu tiên của khung, nằm dưới mọi thứ) nhận chạm/click (`MapView.TapCatcher`: chuột trái, nhả
+  tại chỗ, lệch không quá `EventSystem.pixelDragThreshold`) → `MapView.Tap` → `WorldScreen.OnMapTapped` → `PlayerAt`.
+  NPC (`NpcView.Button`), ảnh chọn NPC, đồ rơi nằm trên nền nên nhận click trước như cũ.
+- Chạm nhanh trên vùng joystick (`VirtualJoystick.Tapped`) đi xuống thứ nằm ngay dưới vùng đó (`UiKit.ClickBeneath`): NPC,
+  đồ rơi hay nền bản đồ, giống game gốc chuyển điểm chạm nhanh xuống bản đồ ([06-map-mobs](events/06-map-mobs.md#joystick)).
+  Không có EventSystem thì vẫn đi `HudControls.MapTap` như trước.
+- Test `MapTapTests`.
+
 ## Danh sách nút
 
 **Mã hành động và nhãn** (`sqt.a(int)` 0x1d713c0) [REA]:

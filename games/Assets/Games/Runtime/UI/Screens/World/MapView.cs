@@ -5,6 +5,7 @@ using Games.Core.Common;
 using Games.Core.Map;
 using Games.UI.Specs;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Games.UI.Screens
@@ -39,7 +40,9 @@ namespace Games.UI.Screens
             viewport.gameObject.AddComponent<RectMask2D>();
             Image clear = UiKit.Image("Clear", viewport, Clear);
             UiKit.Stretch(clear.rectTransform);
-            clear.raycastTarget = false;
+            // docs/app/player-menu-ui.md#chạm-người-chơi-trên-bản-đồ: nền dưới cùng nhận chạm/click trên cả bản đồ; NPC, đồ rơi nằm trên nên nhận trước
+            clear.raycastTarget = true;
+            clear.gameObject.AddComponent<TapCatcher>().Tapped = Tap;
             Texture2D farTexture = layout != null && art != null ? art.Texture(layout.far) : null;
             _sky = UiKit.Image("Sky", viewport, TopLeftPixel(farTexture) ?? Sky);
             _sky.rectTransform.anchorMin = new Vector2(0, 1);
@@ -99,6 +102,21 @@ namespace Games.UI.Screens
                 _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = Body?.FacingRight ?? pose.FacingRight };
                 if (Body != null) _hero.TickSource = () => Body.Steps;
                 _hero.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
+            }
+        }
+
+        /// <summary>Nền bản đồ nhận chạm hay click chuột (nhả tại chỗ, không kéo) rồi báo điểm màn.</summary>
+        internal sealed class TapCatcher : MonoBehaviour, IPointerClickHandler
+        {
+            public System.Action<Vector2> Tapped;
+
+            public void OnPointerClick(PointerEventData e)
+            {
+                if (e.button != PointerEventData.InputButton.Left) return;
+                EventSystem es = EventSystem.current;
+                float slop = es != null ? es.pixelDragThreshold : 0;
+                if ((e.position - e.pressPosition).sqrMagnitude > slop * slop) return;
+                Tapped?.Invoke(e.position);
             }
         }
 
