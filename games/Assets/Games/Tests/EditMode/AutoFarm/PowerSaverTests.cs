@@ -23,6 +23,24 @@ namespace Games.Tests.EditMode
         }
 
         [Test]
+        public void Picture_in_picture_hides_the_saver_and_restarts_the_wait()
+        {
+            var s = new PowerSaver();
+            s.Tick(true, false, true, Delay, 0);
+            s.Tick(true, false, true, Delay, Minute);
+            Assert.IsTrue(s.Showing);
+            s.Tick(true, false, true, Delay, Minute + 1, pinned: true);
+            Assert.IsFalse(s.Showing, "thu nhỏ vào cửa sổ nổi: bỏ màn đen");
+            s.Tick(true, false, true, Delay, 10 * Minute, pinned: true);
+            Assert.IsFalse(s.Showing, "đang ở cửa sổ nổi: không hiện dù lâu không chạm");
+            Assert.IsTrue(s.KeepAwake);
+            s.Tick(true, false, true, Delay, 10 * Minute + 1);
+            Assert.IsFalse(s.Showing, "vừa phóng to lại: đếm từ lúc rời cửa sổ nổi");
+            s.Tick(true, false, true, Delay, 11 * Minute);
+            Assert.IsTrue(s.Showing);
+        }
+
+        [Test]
         public void A_touch_restarts_the_wait()
         {
             var s = new PowerSaver();

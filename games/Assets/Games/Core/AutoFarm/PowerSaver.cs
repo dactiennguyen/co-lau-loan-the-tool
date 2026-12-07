@@ -28,8 +28,17 @@ namespace Games.Core.AutoFarm
         /// <param name="touched">khung này người chơi chạm, bấm chuột hay phím.</param>
         /// <param name="keepScreenOn">ô "Giữ màn hình sáng khi tự động" của Cài đặt.</param>
         /// <param name="delaySeconds">"Màn treo máy sau" của Cài đặt; 0 là không bao giờ hiện.</param>
-        public void Tick(bool running, bool touched, bool keepScreenOn, int delaySeconds, long nowMs)
+        /// <param name="pinned">
+        /// Game đang thu nhỏ trong cửa sổ nổi (Android PiP): người chơi đang nhìn game ở góc màn nên màn treo máy không hiện (đang hiện
+        /// thì tắt) và đếm lại thời gian không chạm từ lúc này, như vừa chạm.
+        /// </param>
+        public void Tick(bool running, bool touched, bool keepScreenOn, int delaySeconds, long nowMs, bool pinned = false)
         {
+            if (pinned)
+            {
+                Showing = false;
+                touched = true;
+            }
             if (!touched) _keyHold = false;
             if (running && !_wasRunning) _lastTouchMs = nowMs;
             _wasRunning = running;

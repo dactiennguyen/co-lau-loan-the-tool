@@ -1,0 +1,55 @@
+using System;
+using UnityEngine;
+
+namespace Games
+{
+    // docs/app/auto-power-saver.md#android-thu-nhỏ-pip
+    /// <summary>
+    /// Cửa sổ nổi (Picture-in-Picture) của bản Android: khi tự động đang chạy mà người chơi bấm Home hay chuyển app, game thu nhỏ
+    /// vào góc màn và vẫn chạy (Unity không dừng vòng chính khi Activity ở chế độ nhiều cửa sổ: <c>UnityPlayer.onPause</c> bỏ qua,
+    /// chỉ dừng ở <c>onStop</c>). Phần Android ở <c>Assets/Plugins/Android/PipActivity.java</c>; manifest sửa lúc build
+    /// (<c>Games.EditorTools.AndroidPipManifest</c>). Nền tảng khác (Editor, iOS, máy tính): không làm gì.
+    /// </summary>
+    public sealed class AndroidPip
+    {
+        /// <summary>Lớp Java của Activity chính.</summary>
+        public const string JavaClass = "com.ahlt.game.PipActivity";
+
+        /// <summary>Mỗi bao lâu hỏi Java xem game có đang ở cửa sổ nổi không (giây).</summary>
+        const float PollSeconds = 0.25f;
+
+        bool _wanted, _broken;
+        float _poll;
+
+        /// <summary>Game đang ở cửa sổ nổi.</summary>
+        public bool Pinned { get; private set; }
+
+        /// <summary>Gọi mỗi khung hình.</summary>
+        /// <param name="running">tự động đang chạy và không tạm dừng: chỉ lúc đó ra ngoài mới thu nhỏ.</param>
+        public void Tick(bool running, float dt)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            if (_broken) return;
+            try
+            {
+                if (running != _wanted)
+                {
+                    _wanted = running;
+                    using var pip = new AndroidJavaClass(JavaClass);
+                    pip.CallStatic("setWanted", running);
+                }
+                _poll -= dt;
+                if (_poll > 0) return;
+                _poll = PollSeconds;
+                using (var pip = new AndroidJavaClass(JavaClass)) Pinned = pip.CallStatic<bool>("inPip");
+            }
+            catch (Exception e)
+            {
+                _broken = true;
+                Pinned = false;
+                Debug.LogWarning($"AndroidPip: {e.Message}");
+            }
+#endif
+        }
+    }
+}
