@@ -41,7 +41,7 @@ Hình nhân vật nhìn **trái**; quay phải thì game lật cả khung 168 (`
 
 | Động tác | Khi nào (bản đồ) | Trong trận | Bước (khung, dx, dy) 130000 | Bảng, giữ |
 |---|---|---|---|---|
-| 0 dang | đứng (và mặc định) | mọi trạng thái khác | (0, 100, −24) + (1, −36, −24) / (2, 100, −32) + (3, −30, −32): hai nửa trái phải, bước 1 cánh nâng 8 px | `0,1`, 8 tick mỗi ô → vỗ 0,64 s |
+| 0 dang | đứng (và mặc định) | mọi trạng thái khác | (0, 100, −24) + (1, −36, −24) / (2, 100, −32) + (3, −30, −32): hai nửa trái phải, bước 1 cánh nâng 8 px | `0,1`, 8 tick mỗi ô → vỗ 0,64 s (bản làm lại: thêm 3 dáng giữa, `0,2,3,4,1,4,3,2`, 2 tick, `flap_mid.py`) |
 | 1 xếp | chạy | lao (2), về (5), 9 | (4, 68, 50) cánh xếp thấp sau lưng / (5, 58, −66) một cánh dựng | `0,1`, 8 tick |
 | 2 một cánh | chém | vung (1) | (5, 74, −60) / (5, 54, −60): cùng khung, lệch 20 px | `0,1,1,0`, 2 tick |
 | (ẩn) | nhảy, rơi, thang | không ẩn | | |

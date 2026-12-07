@@ -34,13 +34,12 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Wing_fx_holds_8_ticks_per_step_open_and_folded_and_2_ticks_when_slashing()
+        public void Wing_fx_holds_8_ticks_per_step_folded_and_2_ticks_when_slashing()
         {
-            foreach (int meta in new[] { 130099, 130199 })
+            foreach (int meta in new[] { 130099, 130199, 130299, 130399, 130499 })
             {
                 FxSheet s = Wing(meta);
                 Assert.AreEqual(3, s.Actions.Length);
-                Assert.AreEqual(8, s.Action(0).Hold);
                 Assert.AreEqual(8, s.Action(1).Hold);
                 Assert.AreEqual(2, s.Action(2).Hold);
                 Assert.AreEqual(2, s.Action(0).Steps[0].Length, "dang hai cánh: hai mảnh");
@@ -50,11 +49,26 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Every_wing_flaps_through_3_eased_in_betweens_at_2_ticks_a_step_so_one_flap_stays_16_ticks()
+        {
+            // Khác game gốc có chủ ý (chủ game 07/12): game gốc 2 bước 0, 1 giữ 8 tick; bản làm lại thêm 3 dáng giữa (design/wing-art/flap_mid.py)
+            foreach (int meta in new[] { 130099, 130199, 130299, 130399, 130499 })
+            {
+                FxAction open = Wing(meta).Action(0);
+                Assert.AreEqual(5, open.Steps.Length, $"{meta}: mở, khép, 3 dáng giữa");
+                Assert.AreEqual(2, open.Hold, $"{meta}");
+                CollectionAssert.AreEqual(new short[] { 0, 2, 3, 4, 1, 4, 3, 2 }, open.Ticks, $"{meta}");
+                Assert.AreEqual(16, open.Hold * open.Length, $"{meta}: một vòng vẫn 0,64 s");
+                for (int k = 2; k < 5; k++) Assert.AreEqual(2, open.Steps[k].Length, $"{meta}: dáng giữa cũng hai mảnh");
+            }
+        }
+
+        [Test]
         public void Counter_advances_one_entry_after_hold_ticks_and_loops()
         {
-            FxAction open = Wing(130099).Action(0);
+            FxAction folded = Wing(130099).Action(1);
             var c = new FxCounter();
-            c.Set(open);
+            c.Set(folded);
             for (int i = 0; i < 7; i++) c.Tick();
             Assert.AreEqual(0, c.Entry);
             c.Tick();
@@ -155,8 +169,8 @@ namespace Games.Tests
             {
                 UI.CharacterRig rig = WingedRig(host);
                 rig.BattleState(BattleFighterSpec.Idle);
-                for (int i = 0; i < 8; i++) rig.DecorStep();
-                Assert.AreEqual(1, rig.WingEntry, "giữ 8 tick rồi sang ô 1");
+                for (int i = 0; i < 2; i++) rig.DecorStep();
+                Assert.AreEqual(1, rig.WingEntry, "dang cánh giữ 2 tick rồi sang ô 1 (vỗ mượt, flap_mid.py)");
                 for (int step = 0; step < 4; step++) rig.Pose(BattleFighterSpec.Player.SwingMotion, step);
                 Assert.AreEqual(1, rig.WingEntry, "đổi khung thân không đặt lại cánh (#20)");
                 rig.BattleState(BattleFighterSpec.Hurt);
@@ -188,7 +202,7 @@ namespace Games.Tests
                 UI.CharacterRig rig = WingedRig(host);
                 rig.Play(MotionSpec.StandMotion, MotionSpec.Stand);
                 rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
-                GameClock.Freeze(100 + 9 * PhysicsSpec.Tick);
+                GameClock.Freeze(100 + 3 * PhysicsSpec.Tick);   // dang cánh giữ 2 tick một ô
                 rig.Decor.Tick(GameClock.UnscaledTimeAsDouble);
                 Assert.AreEqual(1, rig.WingEntry);
                 rig.Play(MotionSpec.JumpMotion, MotionSpec.JumpUp, false);

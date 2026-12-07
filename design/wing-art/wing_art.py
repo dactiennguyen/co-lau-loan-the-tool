@@ -16,7 +16,7 @@
 
 Cánh dùng .fx v2 của quái (mob_sheets.parse / mob_build.write_fx). Mỗi tấm 6 khung, 4 bức vẽ: khung 1 = lật khung 0, khung 3
 = lật khung 2. Cánh mới giữ đúng chỗ khung trên tấm, cỡ khung và .fx của khuôn (chỉ đổi mã tấm), nên khớp lưng ở mọi động tác
-như khuôn. Hậu kỳ: bỏ magenta, thu nhỏ BOX về cỡ thật, căn vào bóng hình khuôn (dịch tìm chồng nhiều nhất), cắt trong khung,
+như khuôn. Khung 6–11 = 3 dáng giữa vỗ mượt (flap_mid.py, tự sinh bằng cách xoay, không vẽ): load() bỏ đi, build thêm lại. Hậu kỳ: bỏ magenta, thu nhỏ BOX về cỡ thật, căn vào bóng hình khuôn (dịch tìm chồng nhiều nhất), cắt trong khung,
 mép bán trong suốt lấy màu điểm đặc gần nhất (như pet_art.edge_colour), làm mịn vùng sạn. Khi build: viền ngoài vẽ lại thành
 một dải trơn đều (outline_clean), vì nét Codex thu về cỡ tấm chỉ còn 1,5–2 px, chỗ mỏng chỗ đứt.
 """
@@ -39,6 +39,7 @@ sys.path.insert(0, str(ROOT / 'design' / 'pet-art'))
 import mob_build as B  # noqa: E402
 import mob_sheets as M  # noqa: E402
 import postfix as P  # noqa: E402
+import flap_mid as FM  # noqa: E402
 from wings import SPECS  # noqa: E402
 
 DRAWN = (0, 2, 4, 5)        # bức vẽ; khung 1 = lật 0, khung 3 = lật 2
@@ -53,7 +54,9 @@ FONT = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial.ttf', 13)
 # ---------- đọc ----------
 
 def load(n):
-    return Image.open(PW / f'{n}.png').convert('RGBA'), M.parse(PW / f'{n + 99}.fx.bytes')
+    # tấm trong game đã có dáng giữa vỗ mượt (flap_mid.py); khuôn để vẽ là 6 khung như game gốc
+    fx = FM.strip(M.parse(PW / f'{n + 99}.fx.bytes'))
+    return Image.open(PW / f'{n}.png').convert('RGBA').crop((0, 0, fx['w'], fx['h'])), fx
 
 
 def load_out(key):
@@ -648,14 +651,16 @@ def cmd_build(key):
         sheet.paste(f.crop((0, 0, w, h)), (x, y))
     out = d / 'out'
     out.mkdir(exist_ok=True)
-    sheet.save(out / f"{s['sheet']}.png")
     nfx = dict(fx, sheet=s['sheet'])
     if s.get('shift'):   # dời từng động tác (dx, dy) khi dáng mới nằm khác khối với khuôn trên lưng
         nfx['acts'] = [dict(a, steps=[[(f, x + s['shift'].get(a['id'], (0, 0))[0], y + s['shift'].get(a['id'], (0, 0))[1])
                                         for f, x, y in st] for st in a['steps']]) for a in fx['acts']]
         print('dời', s['shift'], [a['steps'] for a in nfx['acts']])
+    sheet, nfx, info = FM.add(sheet, nfx)   # dáng giữa vỗ mượt, như mọi cánh trong game
+    print('dáng giữa: xoay %+.3f° khớp %.3f' % (info[1], info[0]))
+    sheet.save(out / f"{s['sheet']}.png")
     (out / f"{s['sheet'] + 99}.fx.bytes").write_bytes(B.write_fx(nfx))
-    assert M.parse(out / f"{s['sheet'] + 99}.fx.bytes")['frames'] == fx['frames']
+    assert M.parse(out / f"{s['sheet'] + 99}.fx.bytes")['frames'][:FM.BASE_FRAMES] == fx['frames']
     print(HEAD)
     for i in range(6):
         print(row(f"khuôn f{i}", measure(frame(im, fx, i))))
