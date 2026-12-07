@@ -24,6 +24,17 @@ pub enum ShopsError {
     /// Admin vừa đổi cửa hàng hay Đổi Lượng sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới mà
     /// người chơi chưa thấy).
     Stale,
+    /// Dòng giới hạn tuần đã mua hết [câu của client gốc `com.mh.s.sqv`: "Đã hết lượt mua tuần này"; server gốc chưa đo].
+    WeekUsed,
+    /// Mua nhiều hơn số còn lại của tuần [project đặt].
+    WeekLeft {
+        left: u16,
+        item: String,
+    },
+    /// Thiếu vật phẩm làm tiền (`pay_item`) [project đặt, theo "Không đủ Xu để thực hiện" của P5].
+    NotEnoughItem {
+        item: String,
+    },
 }
 
 impl Msg for ShopsError {
@@ -37,18 +48,26 @@ impl Msg for ShopsError {
             Self::ComeCloser { .. } => "shops.come_closer",
             Self::NoOption => "shops.no_option",
             Self::Stale => "shops.stale",
+            Self::WeekUsed => "shops.week_used",
+            Self::WeekLeft { .. } => "shops.week_left",
+            Self::NotEnoughItem { .. } => "shops.not_enough_item",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
             Self::NoExchange { npc } | Self::ComeCloser { npc } => vec![("npc", npc.clone())],
+            Self::WeekLeft { left, item } => {
+                vec![("left", left.to_string()), ("item", item.clone())]
+            }
+            Self::NotEnoughItem { item } => vec![("item", item.clone())],
             Self::NotEnough { .. }
             | Self::NoShop
             | Self::NoRow
             | Self::BadQty
             | Self::NoOption
-            | Self::Stale => Vec::new(),
+            | Self::Stale
+            | Self::WeekUsed => Vec::new(),
         }
     }
 
@@ -64,6 +83,15 @@ impl Msg for ShopsError {
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ShopsNotice {
     Bought {
+        qty: u16,
+        item: String,
+    },
+    /// Mua một món ở cửa hàng trả bằng vật phẩm [Đo DS1: "Đã mua Đá cấp 5"].
+    BoughtOne {
+        item: String,
+    },
+    /// Mua nhiều món ở cửa hàng trả bằng vật phẩm [project đặt; DS1 chỉ mua 1].
+    BoughtMany {
         qty: u16,
         item: String,
     },
@@ -88,6 +116,8 @@ impl Msg for ShopsNotice {
     fn key(&self) -> &'static str {
         match self {
             Self::Bought { .. } => "shops.bought",
+            Self::BoughtOne { .. } => "shops.bought_one",
+            Self::BoughtMany { .. } => "shops.bought_many",
             Self::Exchanged { .. } => "shops.exchanged",
             Self::NpcShopName => "shops.npc_shop_name",
             Self::ExchangeText => "shops.exchange_text",
@@ -97,7 +127,10 @@ impl Msg for ShopsNotice {
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::Bought { qty, item } => vec![("qty", qty.to_string()), ("item", item.clone())],
+            Self::Bought { qty, item } | Self::BoughtMany { qty, item } => {
+                vec![("qty", qty.to_string()), ("item", item.clone())]
+            }
+            Self::BoughtOne { item } => vec![("item", item.clone())],
             Self::Exchanged { amount, .. } => vec![("amount", amount.clone())],
             Self::ExchangeLabel { luong, amount, .. } => {
                 vec![("luong", luong.to_string()), ("amount", amount.clone())]
@@ -111,7 +144,11 @@ impl Msg for ShopsNotice {
             Self::Exchanged { currency, .. } | Self::ExchangeLabel { currency, .. } => {
                 vec![("currency", Box::new(*currency))]
             }
-            Self::Bought { .. } | Self::NpcShopName | Self::ExchangeText => Vec::new(),
+            Self::Bought { .. }
+            | Self::BoughtOne { .. }
+            | Self::BoughtMany { .. }
+            | Self::NpcShopName
+            | Self::ExchangeText => Vec::new(),
         }
     }
 }

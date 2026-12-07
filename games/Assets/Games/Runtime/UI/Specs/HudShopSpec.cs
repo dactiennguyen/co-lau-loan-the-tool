@@ -110,6 +110,29 @@ namespace Games.UI.Specs
         /// <summary>Icon tiền <c>sqh.E</c> m-xu 21 × 20, <c>sqh.F</c> m-xu-lock 24 × 20, <c>sqh.D</c> m-gold 29 × 18.</summary>
         public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(29, 18);
 
+        /// <summary>
+        /// Icon sau chữ "Giá mua: N" ở x + rộng chữ + 2 (1.2.0 <c>com.g.a.sqm.a2</c> 0x28455bc: <c>sqdr.b(Batch, loại, x + w + 2, y)</c>,
+        /// dòng trả vật phẩm <c>sqdr.a(Batch, sqh.bZ, x + w + 2, y)</c>; giả lập).
+        /// </summary>
+        public const float CoinGap = 2;
+
+        /// <summary>
+        /// Cửa hàng trả bằng vật phẩm (Cửa hàng Lôi Đài, 1.2.0; docs/app/hud-windows.md#cửa-hàng-lôi-đài-giới-hạn-tuần). Game gốc chỉ
+        /// nhận vật phẩm <see cref="TokenItem"/> (<c>sqhw.draw</c> 0x2df8e9c <c>cmp w8, 0x2cc</c>): hàng tiền chỉ còn một ô (ô đầu, chỗ
+        /// và cỡ như ô Xu, cả màn dọc: <c>sqdr.a(Batch, sqh.bZ, số trong túi, x, y)</c> không có tham số rộng) với icon
+        /// <see cref="TokenIcon"/> (<c>sqh.bZ</c> = <c>new sqc("ld_icon_token", …, 20, true)</c>, ảnh 40 × 40 bậc 2) và số món trong
+        /// túi; cùng icon ấy sau "Giá mua" và trong hộp số lượng. Vật phẩm trả khác: icon của vật phẩm [project đặt].
+        /// </summary>
+        public const int TokenItem = 716;
+        public const string TokenIcon = "unclassified/ld_icon_token";
+        public static readonly Vector2 TokenIconSize = new Vector2(20, 20);
+
+        /// <summary>
+        /// Ô dòng hết lượt tuần (<c>com.mh.t.sqt.a(Batch, x, y)</c> 0x1f72660 khi <c>sqaa.b(sqt)</c>): màu batch nhân 0,45 (r, g, b; giữ
+        /// alpha) chỉ khi vẽ hình món, khôi phục trước ổ khoá và chữ.
+        /// </summary>
+        public const float SoldOutTint = 0.45f;
+
         /// <summary>Hộp số lượng <c>com.g.e.sqhz</c> (jadx <c>a1</c>).</summary>
         public static class Ask
         {

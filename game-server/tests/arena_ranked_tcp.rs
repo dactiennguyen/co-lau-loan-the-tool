@@ -799,3 +799,201 @@ async fn daily_mail_after_restart() {
         .await
         .unwrap();
 }
+
+/// Đồng hồ riêng của `weekly_mail_after_restart`.
+static CLOCK3: AtomicU64 = AtomicU64::new(MON_20);
+
+fn clock3() -> u64 {
+    CLOCK3.load(Ordering::SeqCst)
+}
+
+/// Thứ Bảy 19/12/2026 20:00 giờ Việt Nam: phiên cuối của tuần 14/12 (tuần giả riêng của thưởng tuần).
+const SAT_20_NEXT: u64 = MON_20 + 12 * 24 * 60 * MIN;
+
+/// Thư "Thưởng tuần Đấu trường" của `who` (chờ tới khi có `want` thư, tối đa 3 giây; `want` 0 là đọc ngay).
+async fn weekly_gifts(store: &dyn Store, who: i64, want: usize) -> Vec<game_core::mail::Mail> {
+    let mut got = Vec::new();
+    for _ in 0..60 {
+        got = store
+            .mails(who, 50)
+            .await
+            .unwrap()
+            .into_iter()
+            .filter(|m| m.title == "Thưởng tuần Đấu trường")
+            .collect();
+        if got.len() >= want {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    got
+}
+
+fn mail_items(m: &game_core::mail::Mail) -> Vec<(u32, u32, bool)> {
+    m.items
+        .iter()
+        .map(|i| (i.item_id, i.qty as u32, i.locked))
+        .collect()
+}
+
+/// Thưởng tuần (`docs/rules/arena.md#thưởng-tuần`): server không chạy lúc phiên thứ Bảy đóng, lần lên lại trả thư bù theo
+/// BXH của tuần; chỉ người đủ 15 trận và 5 đối thủ khác nhau được xếp hạng; hạng k nhận Xu khi bậc có ít nhất 2k người được
+/// xếp hạng, không thì nhận bằng Xu khóa; lên lại lần nữa không gửi lần hai.
+async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
+    use game_core::arena::ranked::{vn_day, week_of, Standing};
+    CLOCK3.store(SAT_20_NEXT - 60 * MIN, Ordering::SeqCst);
+    let addr = start(store.clone(), catalog(), fixed_day, |s| {
+        s.with_clock(clock3)
+    })
+    .await;
+    let mut ids = Vec::new();
+    for (x, level) in [
+        ("a", 40),
+        ("b", 40),
+        ("c", 40),
+        ("d", 40),
+        ("e", 40),
+        ("f", 60),
+    ] {
+        let user = format!("xw_{x}_{tag}");
+        let (_conn, id) = player(store.as_ref(), addr, &user, &format!("Tw{x}x{tag}"), level).await;
+        ids.push(id);
+    }
+    let at = SAT_20_NEXT + MIN;
+    let standing = |bracket: u8, best: u32, matches: u16, opponents: usize| Standing {
+        week: week_of(at),
+        bracket: Bracket::from_id(bracket).unwrap(),
+        points: best,
+        best,
+        best_at: at,
+        day: vn_day(at),
+        matches_day: 0,
+        matches_week: matches,
+        opponents: (100..100 + opponents as i64).collect(),
+    };
+    // Bậc 30-50: A, B, C đủ điều kiện (BXH A > B > C); D điểm cao nhất mà 14 trận, E đủ trận mà 4 đối thủ: không xếp hạng.
+    // Bậc 51-100: F một mình.
+    let rows = [
+        standing(1, 1200, 15, 5),
+        standing(1, 1100, 20, 6),
+        standing(1, 1050, 15, 5),
+        standing(1, 1500, 14, 9),
+        standing(1, 1400, 30, 4),
+        standing(2, 1000, 15, 5),
+    ];
+    for (id, s) in ids.iter().zip(rows) {
+        store.arena_save(*id, s).await.unwrap();
+    }
+    // Server 1 tắt trước 20:45 (không thấy phiên đóng).
+    CLOCK3.store(SAT_20_NEXT + 50 * MIN, Ordering::SeqCst);
+    tick().await;
+    assert!(weekly_gifts(store.as_ref(), ids[0], 0).await.is_empty());
+    assert!(!store.arena_week_paid(week_of(at)).await.unwrap());
+
+    // Server 2 lên sau 20:45: trả thưởng tuần bù.
+    start(store.clone(), catalog(), fixed_day, |s| {
+        s.with_clock(clock3)
+    })
+    .await;
+    let a = weekly_gifts(store.as_ref(), ids[0], 1).await;
+    assert_eq!(a.len(), 1);
+    assert_eq!(a[0].sender, "Hệ Thống");
+    assert_eq!(a[0].body, "Bạn đứng hạng 1 bậc 30-50 Đấu trường tuần qua");
+    assert_eq!((a[0].xu, a[0].xu_khoa), (30_000, 0));
+    assert_eq!(
+        mail_items(&a[0]),
+        [(716, 40, true), (9, 3, true), (5, 1, true)]
+    );
+    // B hạng 2 cần 4 người được xếp hạng, bậc chỉ có 3: Xu khóa.
+    let b = weekly_gifts(store.as_ref(), ids[1], 1).await;
+    assert_eq!(
+        b[0].body,
+        "Bạn đứng hạng 2 bậc 30-50 Đấu trường tuần qua. Bậc chưa có đủ 4 người được xếp hạng nên phần Xu nhận bằng Xu khóa"
+    );
+    assert_eq!((b[0].xu, b[0].xu_khoa), (0, 25_000));
+    assert_eq!(mail_items(&b[0]), [(716, 30, true), (9, 2, true)]);
+    let c = weekly_gifts(store.as_ref(), ids[2], 1).await;
+    assert_eq!((c[0].xu, c[0].xu_khoa), (0, 20_000));
+    assert_eq!(mail_items(&c[0]), [(716, 20, true), (9, 1, true)]);
+    let f = weekly_gifts(store.as_ref(), ids[5], 1).await;
+    assert_eq!(
+        f[0].body.split('.').next().unwrap(),
+        "Bạn đứng hạng 1 bậc 51-100 Đấu trường tuần qua"
+    );
+    assert_eq!((f[0].xu, f[0].xu_khoa), (0, 50_000));
+    assert_eq!(
+        mail_items(&f[0]),
+        [(716, 40, true), (9, 3, true), (10, 3, true), (5, 1, true)]
+    );
+    // Dấu "tuần đã trả" ghi sau thư cuối.
+    let mut paid = false;
+    for _ in 0..60 {
+        paid = store.arena_week_paid(week_of(at)).await.unwrap();
+        if paid {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(paid);
+
+    // Server 3 (lên lại lần nữa, hôm sau): không gửi lần hai; D, E không có thư.
+    CLOCK3.store(SAT_20_NEXT + 24 * 60 * MIN, Ordering::SeqCst);
+    start(store.clone(), catalog(), fixed_day, |s| {
+        s.with_clock(clock3)
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    for (i, want) in [(0, 1), (1, 1), (2, 1), (3, 0), (4, 0), (5, 1)] {
+        assert_eq!(
+            weekly_gifts(store.as_ref(), ids[i], 0).await.len(),
+            want,
+            "{i}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn weekly_mail_after_restart() {
+    weekly_flow(Arc::new(MemoryStore::default()), "mem").await;
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        return;
+    };
+    let _pg = PG.lock().await;
+    let store = Arc::new(PgStore::connect(&url).await.unwrap());
+    // Tuần giả của test: bỏ dòng và dấu đã trả của lần chạy trước (tuần trước nó cũng được trả bù lúc server lên).
+    let clean = || async {
+        for week in [
+            game_core::arena::ranked::week_of(SAT_20_NEXT),
+            game_core::arena::ranked::week_of(MON_20),
+        ] {
+            sqlx::query("DELETE FROM arena_weeks_paid WHERE week = $1")
+                .bind(week)
+                .execute(store.pool())
+                .await
+                .unwrap();
+        }
+        sqlx::query("DELETE FROM arena_standings WHERE week = $1")
+            .bind(game_core::arena::ranked::week_of(SAT_20_NEXT))
+            .execute(store.pool())
+            .await
+            .unwrap();
+    };
+    clean().await;
+    let ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    let tag = format!("{}", ms % 100_000);
+    let pg: Arc<dyn Store> = store.clone();
+    weekly_flow(pg, &tag).await;
+    clean().await;
+    let users: Vec<String> = ["a", "b", "c", "d", "e", "f"]
+        .iter()
+        .map(|x| format!("xw_{x}_{tag}"))
+        .collect();
+    sqlx::query("DELETE FROM accounts WHERE username = ANY($1)")
+        .bind(&users)
+        .execute(store.pool())
+        .await
+        .unwrap();
+}

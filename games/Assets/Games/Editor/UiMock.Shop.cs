@@ -13,9 +13,10 @@ namespace Games.EditorTools
         /// <summary>
         /// Cửa hàng NPC (captures/evidence-shop-0212/README.md), so với captures/phone-0212: shop-6 = shop4.png (Vật Phẩm, chưa
         /// chọn), shop-6-pick = shop5.png (Hoàn Linh Dược), shop-1-pick = batu-shop-bought.png (Nón Lá), shop-6-ask = hộp số lượng
-        /// của Hoàn Linh Dược (chưa có ảnh máy).
+        /// của Hoàn Linh Dược (chưa có ảnh máy). shop-14 = captures/arena-2026-12-04/cua-hang-loi-dai.png (Cửa hàng Lôi Đài, chưa
+        /// chọn, 0 Lệnh bài); shop-14-pick: chọn dòng 2/3, 12 Lệnh bài; shop-14-sold: chọn dòng hết lượt 0/1 (chưa có ảnh máy).
         /// </summary>
-        public static readonly string[] ShopScreens = { "shop-6", "shop-6-pick", "shop-1-pick", "shop-6-ask" };
+        public static readonly string[] ShopScreens = { "shop-6", "shop-6-pick", "shop-1-pick", "shop-6-ask", "shop-14", "shop-14-pick", "shop-14-sold" };
 
         static async Task<bool> ShopAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -29,10 +30,17 @@ namespace Games.EditorTools
             string[] parts = name.Split('-');
             int shop = int.Parse(parts[1]);
             bool pick = Array.IndexOf(parts, "pick") >= 0, ask = Array.IndexOf(parts, "ask") >= 0;
-            uint npc = shop == 0 || shop == 6 || shop == 7 || shop == 8 ? 106u : 103u;
+            uint npc = shop == MockShopSource.ArenaShop ? MockShopSource.ArenaNpc : shop == 0 || shop == 6 || shop == 7 || shop == 8 ? 106u : 103u;
+            bool sold = Array.IndexOf(parts, "sold") >= 0;
+            if (shop == MockShopSource.ArenaShop)
+            {
+                s.Items.Bag.RemoveAll(it => it != null && it.ItemId == MockShopSource.ArenaToken);
+                if (pick || sold) s.Items.Bag.Add(new Games.Core.Items.ItemStack { ItemId = MockShopSource.ArenaToken, Quantity = 12, Locked = true });
+            }
             ShopList list = MockShopSource.List(npc);
             if (list == null) throw new ArgumentException("Không có cửa hàng giả cho NPC " + npc);
-            hud.ShowShop(list, shop, (t, r, q) => null, pick || ask ? 0 : -1);
+            int row0 = sold ? list.Find(shop).Rows.FindIndex(r => ShopRules.SoldOut(r)) : pick || ask ? 0 : -1;
+            hud.ShowShop(list, shop, (t, r, q) => null, row0);
             if (ask)
             {
                 object windows = typeof(WorldHud).GetField("_windows", Any).GetValue(hud);

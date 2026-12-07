@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use super::NPC_LIST_SHOP;
 use crate::data::{Catalog, NAME_MAX, XU_MAX};
+
+/// Giá lớn nhất của dòng trả bằng vật phẩm (`pay_item`): một chồng đầy.
+pub const PAY_ITEM_PRICE_MAX: u64 = crate::inventory::TRADE_MAX as u64;
 use crate::wallet::Currency;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -15,7 +18,19 @@ pub struct ShopDef {
     /// 0 Xu, 1 Xu khóa, 2 Lượng.
     #[serde(default)]
     pub currency: u8,
+    /// Mã vật phẩm dùng làm tiền (0: không, giá theo `currency`). Có thì mọi dòng trả bằng món này lấy trong túi, món mua
+    /// về khoá giao dịch [Đo DS1: Cửa hàng Lôi Đài trả bằng 716 Lệnh bài Lôi Đài, cờ khoá 0].
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub pay_item: u32,
     pub rows: Vec<ShopRowDef>,
+}
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+
+fn is_zero_u16(v: &u16) -> bool {
+    *v == 0
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -28,6 +43,10 @@ pub struct ShopRowDef {
     /// Không có thì theo `currency` của cửa hàng.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<u8>,
+    /// Mỗi nhân vật mua được bấy nhiêu món mỗi tuần (thứ Hai 00:00 giờ Việt Nam làm mới); 0: không giới hạn [Đo DT1, DS1:
+    /// Cửa hàng Lôi Đài "3/3", "10/10"].
+    #[serde(default, skip_serializing_if = "is_zero_u16")]
+    pub week: u16,
 }
 
 /// `xu`, `xu_khoa` 0 là không có lựa chọn đó; `npc` 0 là không có.
@@ -61,6 +80,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if s.rows.is_empty() || s.rows.len() > u16::MAX as usize {
             out.push(format!("{at}: phải có từ 1 đến {} dòng hàng", u16::MAX));
         }
+        if s.pay_item != 0 && cat.item(s.pay_item).is_none() {
+            out.push(format!("{at}: pay_item {} không có", s.pay_item));
+        }
         let mut slots = std::collections::HashSet::new();
         for r in &s.rows {
             let row = format!("{at}, ô {}", r.slot);
@@ -80,7 +102,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             }
             // Mua bằng Xu rẻ hơn giá NPC mua lại thì mua bán vòng sinh Xu mãi.
             let sells = cat.item(r.item).map_or(0, |i| i.sell);
-            if r.currency.unwrap_or(s.currency) == Currency::Xu as u8 && r.price < sells {
+            if s.pay_item != 0 && r.price > PAY_ITEM_PRICE_MAX {
+                out.push(format!(
+                    "{row}: giá bằng vật phẩm tối đa {PAY_ITEM_PRICE_MAX}"
+                ));
+            }
+            if s.pay_item == 0
+                && r.currency.unwrap_or(s.currency) == Currency::Xu as u8
+                && r.price < sells
+            {
                 out.push(format!(
                     "{row}: giá {} thấp hơn giá cửa hàng mua lại ({sells})",
                     r.price

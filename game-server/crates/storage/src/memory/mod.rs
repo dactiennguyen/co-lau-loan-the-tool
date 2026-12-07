@@ -65,6 +65,8 @@ struct Memory {
     welfare: HashMap<i64, Welfare>,
     /// Điểm tuần Đấu Trường xếp hạng (`arena.rs`).
     arena: HashMap<i64, game_core::arena::ranked::Standing>,
+    /// Tuần đã trả xong thư thưởng tuần Đấu Trường.
+    arena_weeks_paid: std::collections::HashSet<i64>,
     /// Bạn bè (`friends.rs`): mã người trong danh sách của từng nhân vật, theo thứ tự thêm.
     friends: HashMap<i64, Vec<i64>>,
     /// Chặn chat (`social.rs`): mã người bị chặn của từng nhân vật, theo thứ tự chặn.

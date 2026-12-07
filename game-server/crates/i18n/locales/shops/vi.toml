@@ -9,8 +9,15 @@ no_exchange = "%{npc} không đổi lượng"
 come_closer = "Hãy lại gần %{npc}"
 no_option = "Không có lựa chọn này"
 stale = "Cửa hàng vừa cập nhật, hãy mở lại"
+# Giới hạn tuần (Cửa hàng Lôi Đài): week_used là câu client gốc tự báo (com.mh.s.sqv); week_left, not_enough_item project đặt.
+week_used = "Đã hết lượt mua tuần này"
+week_left = "Tuần này chỉ còn mua được %{left} %{item}"
+not_enough_item = "Không đủ %{item} để thực hiện"
 
 bought = "Bạn vừa mua thành công! %{qty} %{item}"
+# Cửa hàng trả bằng vật phẩm: bought_one đo DS1 ("Đã mua Đá cấp 5"), bought_many project đặt.
+bought_one = "Đã mua %{item}"
+bought_many = "Đã mua %{qty} %{item}"
 exchanged = "Bạn vừa nhận được %{amount} %{currency}"
 # Chữ trong gói: tên cửa hàng `shop = [...]` của NPC, lời và nút của menu Đổi lượng.
 npc_shop_name = "Cửa hàng"

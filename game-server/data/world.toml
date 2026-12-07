@@ -13051,7 +13051,7 @@ label = "Đóng"
 [[npc.menu]]
 label = "Đóng"
 
-# Cửa hàng Lôi Đài (tiền là vật phẩm 716 Lệnh bài Lôi Đài): chưa có, chưa đo lần mua nào; dòng báo "chưa mở".
+# Thương nhân Lôi Đài: dòng "Cửa hàng Lôi Đài" mở [[shop]] 14 ngay dưới (client nhận dòng theo tên cửa hàng, gửi OpenShop).
 [[npc]]
 id = 169
 name = "Thương nhân Lôi Đài"
@@ -13063,6 +13063,23 @@ text = "Lệnh bài Lôi Đài đổi được vật phẩm ở đây."
 label = "Cửa hàng Lôi Đài"
 [[npc.menu]]
 label = "Đóng"
+
+# Cửa hàng Lôi Đài (docs/rules/shops.md#giới-hạn-tuần, arena.md#cửa-hàng-lôi-đài): tiền là vật phẩm 716 Lệnh bài Lôi Đài lấy
+# trong túi (khoá dùng trước), món mua về khoá; week = số món mỗi nhân vật mua được mỗi tuần, làm mới 00:00 thứ Hai giờ Việt
+# Nam [project đặt giờ; game gốc "sáng thứ Hai"]. Ô, giá, giới hạn đo DT1/DS1 (ô 1000000000 + n của s2c/1190). Mã cửa hàng
+# 14 [project đặt]: game gốc gửi mã 0, trùng Vũ khí [Xu]. Bỏ 726 Võ sĩ Lôi Đài (bản làm lại chưa có danh hiệu).
+[[shop]]
+id = 14
+npc = 169
+name = "Cửa hàng Lôi Đài"
+pay_item = 716
+rows = [
+  { slot = 1000000003, item = 415, price = 3, week = 3 },     # Đá cấp 5
+  { slot = 1000000012, item = 416, price = 10, week = 3 },    # Đá cấp 6
+  { slot = 1000000004, item = 21, price = 10, week = 10 },    # Băng Tâm
+  { slot = 1000000005, item = 16, price = 20, week = 3 },     # Bình Huyết Linh (Rỗng)
+  { slot = 1000000008, item = 7, price = 36, week = 1 },      # Tăng Kinh Nghiệm
+]
 
 [[npc]]
 id = 170
@@ -13160,6 +13177,52 @@ signup_label = "Báo danh"
 leave_label = "Rời hàng chờ"
 points_label = "Điểm của tôi"
 board_label = "Bảng xếp hạng"
+# Thưởng tuần (docs/rules/arena.md#thưởng-tuần): chốt khi phiên cuối tuần theo lịch đóng (mặc định thứ Bảy), mỗi bậc xếp người
+# được xếp hạng (đủ week_matches trận và week_opponents đối thủ khác nhau) như BXH, top 10 nhận thư "Hệ Thống". Mỗi mốc là các
+# hạng từ sau mốc trước tới `to`; xu, items theo bậc 30-50, 51-100, 101-150, 151+. Xu, Lệnh bài [Thưởng]; hạng k chỉ nhận Xu
+# khi bậc có từ 2k người được xếp hạng, không thì cùng số bằng Xu khóa [Luật]. Kim Thạch (9) hạng 1-3, Huyết Thạch (10) hạng
+# 1-3 từ bậc 51-100, trứng hạng 1 [Thưởng]; số lượng (3/2/1) và trứng Thần Ưng (5) [project đặt]. Vật phẩm vào thư đã khoá.
+week_opponents = 5
+
+[[arena.ranked.weekly_rewards]]
+to = 1
+xu = [30000, 50000, 80000, 100000]
+items = [
+  [[716, 40], [9, 3], [5, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1]],
+]
+
+[[arena.ranked.weekly_rewards]]
+to = 2
+xu = [25000, 40000, 60000, 80000]
+items = [
+  [[716, 30], [9, 2]],
+  [[716, 30], [9, 2], [10, 2]],
+  [[716, 30], [9, 2], [10, 2]],
+  [[716, 30], [9, 2], [10, 2]],
+]
+
+[[arena.ranked.weekly_rewards]]
+to = 3
+xu = [20000, 30000, 50000, 70000]
+items = [
+  [[716, 20], [9, 1]],
+  [[716, 20], [9, 1], [10, 1]],
+  [[716, 20], [9, 1], [10, 1]],
+  [[716, 20], [9, 1], [10, 1]],
+]
+
+[[arena.ranked.weekly_rewards]]
+to = 5
+xu = [15000, 25000, 40000, 60000]
+items = [[[716, 15]], [[716, 15]], [[716, 15]], [[716, 15]]]
+
+[[arena.ranked.weekly_rewards]]
+to = 10
+xu = [10000, 20000, 30000, 50000]
+items = [[[716, 10]], [[716, 10]], [[716, 10]], [[716, 10]]]
 
 # ---- Đấu Trường: hết ----
 

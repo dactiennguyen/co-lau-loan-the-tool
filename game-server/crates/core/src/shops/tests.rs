@@ -2,6 +2,13 @@ use super::*;
 use crate::action::Notice;
 use crate::model::Character;
 
+/// Thứ Ba 08/12/2026.
+const DAY: crate::common::Date = crate::common::Date {
+    year: 2026,
+    month: 12,
+    day: 8,
+};
+
 fn cat() -> Catalog {
     let mut cat = Catalog::builtin();
     for n in cat
@@ -109,11 +116,12 @@ fn the_real_shops_follow_the_original_menus() {
         [Row {
             slot: 0,
             item: 0,
-            currency: Currency::Xu,
-            price: 109
+            pay: Pay::Wallet(Currency::Xu),
+            price: 109,
+            week: 0,
         }]
     );
-    assert_eq!(drugs.rows[3].currency, Currency::XuKhoa);
+    assert_eq!(drugs.rows[3].pay, Pay::Wallet(Currency::XuKhoa));
     assert!(has_shop(&cat, 103) && !has_shop(&cat, 161));
     let e = cat.item(179).unwrap().equip.clone().unwrap();
     assert_eq!((e.level, e.defense, e.gender), (51, 16, Some(0)));
@@ -143,7 +151,7 @@ fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
     let mut p = player();
     let mut out = Outcome::default();
     for (_, slot, _) in rows {
-        buy(&cat, &mut p, req(106, 8, slot, 1), 7, &mut out).unwrap();
+        buy(&cat, &mut p, req(106, 8, slot, 1), 7, DAY, &mut out).unwrap();
     }
     assert_eq!(p.character.luong, 120 - 60);
     assert_eq!(
@@ -181,9 +189,9 @@ fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
     let mut p = player();
     p.character.xu = 10_000;
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(103, 3, 496, 1), 7, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 13, 538, 1), 7, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 5, 564, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 3, 496, 1), 7, DAY, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 13, 538, 1), 7, DAY, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 5, 564, 1), 7, DAY, &mut out).unwrap();
     assert_eq!(
         out.notices,
         ["Giày Hào Kiệt", "Dây Chuyền Trơn", "Luyện Ngục Tầng 1"].map(|item| {
@@ -211,8 +219,8 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let cat = cat();
     let mut p = player();
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(103, 5, 391, 1), 7, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 13, 397, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 5, 391, 1), 7, DAY, &mut out).unwrap();
+    buy(&cat, &mut p, req(103, 13, 397, 1), 7, DAY, &mut out).unwrap();
     let ring = Notice::from(ShopsNotice::Bought {
         qty: 1,
         item: "Nhẫn Trơn".into(),
@@ -227,7 +235,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         [(0, 306, false, 4), (1, 306, true, 4)],
         "trang bị mang hệ người mua; mua bằng Xu khóa thì khoá"
     );
-    buy(&cat, &mut p, req(106, 8, 301, 3), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(106, 8, 301, 3), 7, DAY, &mut out).unwrap();
     assert_eq!(p.character.luong, 90);
     let charm = p.bag.iter().find(|b| b.item_id == 35).unwrap();
     assert_eq!((charm.qty, charm.locked, charm.element), (3, false, 0));
@@ -237,6 +245,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
             p,
             req(103, shop, slot, qty),
             7,
+            DAY,
             &mut Outcome::default(),
         )
         .unwrap_err()
@@ -247,7 +256,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     assert_eq!(fail(&mut p, 5, 397, 1), GameError::from(ShopsError::NoRow));
     assert_eq!(fail(&mut p, 8, 301, 1), GameError::from(ShopsError::NoShop));
     assert_eq!(
-        buy(&cat, &mut p, req(106, 8, 304, 1), 7, &mut out).unwrap_err(),
+        buy(&cat, &mut p, req(106, 8, 304, 1), 7, DAY, &mut out).unwrap_err(),
         not_enough(Currency::Luong)
     );
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
@@ -290,10 +299,10 @@ fn the_sample_npc_list_is_one_xu_shop() {
         ..Default::default()
     };
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 6, 1), 7, &mut out).unwrap();
+    buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 6, 1), 7, DAY, &mut out).unwrap();
     assert_eq!(p.character.xu, 100);
     assert_eq!(
-        buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 1, 1), 7, &mut out).unwrap_err(),
+        buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 1, 1), 7, DAY, &mut out).unwrap_err(),
         GameError::from(ShopsError::NoRow)
     );
 }
@@ -365,4 +374,204 @@ fn luong_exchange_at_huong_lao() {
         exchange(&cat, &mut p, 102, 2, &mut out).unwrap_err(),
         GameError::from(ShopsError::NoOption)
     );
+}
+
+fn arena_player() -> Player {
+    let mut p = player();
+    (p.character.map, p.character.x, p.character.y) = (29, 1568, 512);
+    p
+}
+
+fn tokens(p: &mut Player, cat: &Catalog, locked: u16, free: u16) {
+    let g = |qty, locked| Grant {
+        locked,
+        ..Grant::new(716, qty)
+    };
+    assert!(items::give(cat, p, &[g(locked, true), g(free, false)]));
+}
+
+#[test]
+fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
+    let cat = Catalog::builtin();
+    let shop = of_npc(&cat, 169).into_iter().find(|s| s.id == 14).unwrap();
+    assert_eq!(shop.name.as_deref(), Some("Cửa hàng Lôi Đài"));
+    assert_eq!(shop.pay_item, 716);
+    assert_eq!(
+        shop.rows
+            .iter()
+            .map(|r| (r.slot, r.item, r.price, r.week))
+            .collect::<Vec<_>>(),
+        [
+            (1_000_000_003, 415, 3, 3),
+            (1_000_000_012, 416, 10, 3),
+            (1_000_000_004, 21, 10, 10),
+            (1_000_000_005, 16, 20, 3),
+            (1_000_000_008, 7, 36, 1),
+        ],
+        "DT1, DS1; không bán 726"
+    );
+    assert!(shop.rows.iter().all(|r| r.pay == Pay::Item(716)));
+    assert_eq!(Pay::Item(716).wire_id(), PAY_ITEM_WIRE);
+
+    let mut p = arena_player();
+    tokens(&mut p, &cat, 2, 14);
+    let xu = (p.character.xu, p.character.xu_khoa);
+    let mut out = Outcome::default();
+    buy(
+        &cat,
+        &mut p,
+        req(169, 14, 1_000_000_003, 1),
+        7,
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(
+        out.notices,
+        [Notice::from(ShopsNotice::BoughtOne {
+            item: "Đá cấp 5".into()
+        })],
+        "DS1"
+    );
+    assert_eq!((p.character.xu, p.character.xu_khoa), xu, "không đụng ví");
+    let held = |p: &Player, locked| {
+        p.bag
+            .iter()
+            .filter(|b| b.item_id == 716 && b.locked == locked)
+            .map(|b| b.qty)
+            .sum::<u16>()
+    };
+    assert_eq!(
+        (held(&p, true), held(&p, false)),
+        (0, 13),
+        "khoá dùng trước"
+    );
+    let stone = p.bag.iter().find(|b| b.item_id == 415).unwrap();
+    assert!(stone.locked, "món mua bằng Lệnh bài khoá (DS1)");
+    assert_eq!(week_left(&shop, &p.welfare.shop_week, DAY)[0], (2, 3));
+
+    let mut out = Outcome::default();
+    buy(
+        &cat,
+        &mut p,
+        req(169, 14, 1_000_000_003, 2),
+        7,
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(
+        out.notices,
+        [Notice::from(ShopsNotice::BoughtMany {
+            qty: 2,
+            item: "Đá cấp 5".into()
+        })]
+    );
+    assert_eq!(held(&p, false), 7);
+    let fail = |p: &mut Player, slot, qty, day| {
+        buy(
+            &cat,
+            p,
+            req(169, 14, slot, qty),
+            7,
+            day,
+            &mut Outcome::default(),
+        )
+        .unwrap_err()
+    };
+    assert_eq!(
+        fail(&mut p, 1_000_000_003, 1, DAY),
+        GameError::from(ShopsError::WeekUsed)
+    );
+    assert_eq!(
+        fail(&mut p, 1_000_000_004, 1, DAY),
+        GameError::from(ShopsError::NotEnoughItem {
+            item: "Lệnh bài Lôi Đài".into()
+        })
+    );
+    tokens(&mut p, &cat, 0, 200);
+    assert_eq!(
+        fail(&mut p, 1_000_000_005, 4, DAY),
+        GameError::from(ShopsError::WeekLeft {
+            left: 3,
+            item: "Bình Huyết Linh (Rỗng)".into()
+        })
+    );
+    // Chủ nhật vẫn tuần cũ; thứ Hai 00:00 làm mới.
+    let sunday = crate::common::Date { day: 13, ..DAY };
+    let monday = crate::common::Date { day: 14, ..DAY };
+    assert_eq!(
+        fail(&mut p, 1_000_000_003, 1, sunday),
+        GameError::from(ShopsError::WeekUsed)
+    );
+    assert_eq!(week_left(&shop, &p.welfare.shop_week, monday)[0], (3, 3));
+    buy(
+        &cat,
+        &mut p,
+        req(169, 14, 1_000_000_003, 3),
+        7,
+        monday,
+        &mut Outcome::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        p.welfare.shop_week.bought,
+        [(14, 1_000_000_003, 3)],
+        "tuần cũ bỏ"
+    );
+
+    // Túi đầy: không trừ Lệnh bài, không tính lượt.
+    let mut full = arena_player();
+    tokens(&mut full, &cat, 0, 3);
+    while items::add(&cat, &mut full.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
+    let before = full.clone();
+    let r = buy(
+        &cat,
+        &mut full,
+        req(169, 14, 1_000_000_003, 1),
+        7,
+        DAY,
+        &mut Outcome::default(),
+    );
+    // Ba Lệnh bài hết chồng thì ô đó trống cho Đá: mua được.
+    assert!(r.is_ok(), "{r:?}");
+    let mut full = before;
+    tokens(&mut full, &cat, 0, 10);
+    assert_eq!(
+        buy(
+            &cat,
+            &mut full,
+            req(169, 14, 1_000_000_003, 1),
+            7,
+            DAY,
+            &mut Outcome::default()
+        )
+        .unwrap_err(),
+        GameError::from(CommonError::FullBag)
+    );
+}
+
+#[test]
+fn unlimited_shops_send_no_weekly_tail() {
+    let cat = Catalog::builtin();
+    for s in of_npc(&cat, 106) {
+        assert!(!s.limited());
+        assert!(week_left(&s, &Default::default(), DAY).is_empty());
+        assert!(s.rows.iter().all(|r| matches!(r.pay, Pay::Wallet(_))));
+    }
+}
+
+#[test]
+fn bad_pay_item_is_reported() {
+    let text = format!(
+        "{}\n[[shop]]\nid = 1\nnpc = 2\nname = \"A\"\npay_item = 77\nrows = [{{ slot = 1, item = 1, price = 1000, week = 2 }}]\n",
+        crate::data::SAMPLE
+    );
+    let e = Catalog::parse(&text).unwrap_err();
+    for want in [
+        "cửa hàng 1: pay_item 77 không có",
+        "cửa hàng 1, ô 1: giá bằng vật phẩm tối đa 999",
+    ] {
+        assert!(e.contains(want), "thiếu \"{want}\" trong:\n{e}");
+    }
 }

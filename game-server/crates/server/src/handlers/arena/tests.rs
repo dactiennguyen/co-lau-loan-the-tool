@@ -1090,3 +1090,219 @@ async fn daily_mails_are_retried_after_a_database_error() {
         assert_eq!(gifts(sh.clone()).await, 1, "{case}: không gửi hai lần");
     }
 }
+
+/// Thưởng tuần: phiên cuối tuần (thứ Bảy theo lịch mặc định) đóng mà còn trận xếp hạng của phiên đó đang đánh thì chờ trận hết
+/// mới trả; lỗi database lúc đọc điểm thì thử lại sau `RETRY_MS`; trả xong ghi tuần đã trả, nhịp sau không gửi lại.
+#[tokio::test]
+async fn weekly_mails_wait_for_running_matches_and_retry_after_a_database_error() {
+    use std::sync::atomic::Ordering::SeqCst;
+    const MIN: u64 = 60_000;
+    // Thứ Bảy 12/12/2026 20:00 giờ Việt Nam.
+    const SAT_20: u64 = 1_796_648_400_000 + 5 * 24 * 60 * MIN;
+    let store = Arc::new(MemoryStore::default());
+    let sh = Shared::with_today(store.clone(), || Date {
+        year: 2026,
+        month: 12,
+        day: 12,
+    })
+    .with_catalog(Catalog::builtin());
+    let cat = sh.cat();
+    let session = rk::window_at(&cat.arena.ranked, SAT_20 + MIN).unwrap();
+    assert!(rk::last_of_week(&cat.arena.ranked, session));
+    stored(&sh, 1, "An", 40).await;
+    stored(&sh, 2, "Bình", 40).await;
+    for (id, best) in [(1, 1100), (2, 1050)] {
+        let s = rk::Standing {
+            week: rk::week_of(session.open),
+            bracket: rk::Bracket::From30,
+            points: best,
+            best,
+            best_at: session.open,
+            day: 0,
+            matches_day: 0,
+            matches_week: 15,
+            opponents: vec![10, 11, 12, 13, 14],
+        };
+        sh.store.arena_save(id, s).await.unwrap();
+    }
+    let weekly = |id: i64| {
+        let sh = sh.clone();
+        async move {
+            sh.store
+                .mails(id, 50)
+                .await
+                .unwrap()
+                .into_iter()
+                .filter(|m| m.title == "Thưởng tuần Đấu trường")
+                .collect::<Vec<_>>()
+        }
+    };
+    // Một trận xếp hạng của phiên thứ Bảy còn đang đánh lúc đóng.
+    let (mut ca, a, ai) = here(&sh, 3, "Cường", 40).await;
+    let (_cb, b, bi) = here(&sh, 4, "Dũng", 40).await;
+    want(&sh, &[3, 4]);
+    let m = ranked::RankedMatch {
+        bracket: rk::Bracket::From30,
+        session,
+        points: [1000, 1000],
+        since: [session.open; 2],
+    };
+    assert!(start(
+        &sh,
+        Some(&mut ca),
+        &cat,
+        (&a, &ai),
+        (&b, &bi),
+        Flags::default(),
+        Some(m)
+    )
+    .is_ok());
+    let duel = ca.duel.as_ref().unwrap().duel.clone();
+    ranked::tick(&sh, SAT_20 + MIN).await;
+    ranked::tick(&sh, session.close).await;
+    ranked::tick(&sh, session.close + ranked::RETRY_MS).await;
+    assert!(weekly(1).await.is_empty(), "trận của phiên còn đánh: chờ");
+    release(&sh, &duel, &[]);
+    store.fail_arena_entries.store(true, SeqCst);
+    ranked::tick(&sh, session.close + 2 * ranked::RETRY_MS).await;
+    assert!(weekly(1).await.is_empty(), "lỗi database: chưa trả");
+    store.fail_arena_entries.store(false, SeqCst);
+    ranked::tick(&sh, session.close + 2 * ranked::RETRY_MS + 1).await;
+    assert!(weekly(1).await.is_empty(), "chưa tới lúc thử lại");
+    ranked::tick(&sh, session.close + 3 * ranked::RETRY_MS).await;
+    let m1 = weekly(1).await;
+    assert_eq!(m1.len(), 1, "trả lại được");
+    // Hai người được xếp hạng: hạng 1 nhận Xu (cần 2), hạng 2 nhận Xu khóa (cần 4).
+    assert_eq!((m1[0].xu, m1[0].xu_khoa), (30_000, 0));
+    let m2 = weekly(2).await;
+    assert_eq!((m2[0].xu, m2[0].xu_khoa), (0, 25_000));
+    assert!(sh
+        .store
+        .arena_week_paid(rk::week_of(session.open))
+        .await
+        .unwrap());
+    assert!(sh.duels.ranked.state().unpaid_weeks.is_empty());
+    ranked::tick(&sh, session.close + 4 * ranked::RETRY_MS).await;
+    assert_eq!(weekly(1).await.len(), 1, "không gửi hai lần");
+}
+
+/// Hai người được xếp hạng tuần của phiên `session` (15 trận, 5 đối thủ), bậc 30-50.
+async fn weekly_pair(sh: &Shared, session: rk::Window) {
+    stored(sh, 1, "An", 40).await;
+    stored(sh, 2, "Bình", 40).await;
+    for (id, best) in [(1, 1100), (2, 1050)] {
+        let s = rk::Standing {
+            week: rk::week_of(session.open),
+            bracket: rk::Bracket::From30,
+            points: best,
+            best,
+            best_at: session.open,
+            day: 0,
+            matches_day: 0,
+            matches_week: 15,
+            opponents: vec![10, 11, 12, 13, 14],
+        };
+        sh.store.arena_save(id, s).await.unwrap();
+    }
+}
+
+async fn weekly_mails(sh: &Shared, id: i64) -> usize {
+    sh.store
+        .mails(id, 50)
+        .await
+        .unwrap()
+        .iter()
+        .filter(|m| m.title == "Thưởng tuần Đấu trường")
+        .count()
+}
+
+/// Trận cuối của tuần đã ra khỏi `running` (`release`) mà chưa ghi điểm (`settle` còn đọc bậc, chờ khoá `results`): thưởng
+/// tuần chưa trả, trả ngay sau khi trận ghi xong.
+#[tokio::test]
+async fn weekly_mails_wait_for_a_match_released_but_not_yet_saved() {
+    const MIN: u64 = 60_000;
+    const SAT_20: u64 = 1_796_648_400_000 + 5 * 24 * 60 * MIN;
+    let sh = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+        year: 2026,
+        month: 12,
+        day: 12,
+    })
+    .with_catalog(Catalog::builtin());
+    let cat = sh.cat();
+    let session = rk::window_at(&cat.arena.ranked, SAT_20 + MIN).unwrap();
+    let week = rk::week_of(session.open);
+    weekly_pair(&sh, session).await;
+    let (mut ca, a, ai) = here(&sh, 3, "Cường", 40).await;
+    let (_cb, b, bi) = here(&sh, 4, "Dũng", 40).await;
+    want(&sh, &[3, 4]);
+    let m = ranked::RankedMatch {
+        bracket: rk::Bracket::From30,
+        session,
+        points: [1000, 1000],
+        since: [session.open; 2],
+    };
+    assert!(start(
+        &sh,
+        Some(&mut ca),
+        &cat,
+        (&a, &ai),
+        (&b, &bi),
+        Flags::default(),
+        Some(m)
+    )
+    .is_ok());
+    let duel = ca.duel.as_ref().unwrap().duel.clone();
+    // Phiên còn mở: chưa trả.
+    ranked::tick(&sh, SAT_20 + MIN).await;
+    assert_eq!(
+        ranked::pay_week(&sh, &cat, week).await,
+        (0, false),
+        "phiên đang mở"
+    );
+    ranked::tick(&sh, session.close).await;
+    // Như `finish`: đánh dấu đang ghi điểm rồi mới bỏ khỏi `running`.
+    let settling = ranked::Settling::start(&sh, m);
+    release(&sh, &duel, &[]);
+    assert_eq!(
+        ranked::pay_week(&sh, &cat, week).await,
+        (0, false),
+        "trận chưa ghi điểm"
+    );
+    assert_eq!(weekly_mails(&sh, 1).await, 0);
+    assert!(!sh.store.arena_week_paid(week).await.unwrap());
+    drop(settling);
+    assert_eq!(ranked::pay_week(&sh, &cat, week).await, (2, true));
+    assert_eq!(weekly_mails(&sh, 1).await, 1);
+    // Gọi lại (thử lại, tuần hết): dấu tuần đã trả, không gửi lần hai.
+    assert_eq!(ranked::pay_week(&sh, &cat, week).await, (0, true));
+    assert_eq!(weekly_mails(&sh, 1).await, 1);
+}
+
+/// Lịch sửa giữa tuần làm phiên cuối không còn đóng lần nào (server không thấy phiên thứ Bảy): tuần vẫn được trả lúc hết tuần
+/// (00:00 thứ Hai), một lần.
+#[tokio::test]
+async fn a_week_whose_last_session_never_closes_is_paid_when_the_week_ends() {
+    const MIN: u64 = 60_000;
+    const DAY: u64 = 24 * 60 * MIN;
+    const MON_20: u64 = 1_796_648_400_000;
+    let sh = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+        year: 2026,
+        month: 12,
+        day: 11,
+    })
+    .with_catalog(Catalog::builtin());
+    let cat = sh.cat();
+    let fri = rk::window_at(&cat.arena.ranked, MON_20 + 4 * DAY + MIN).unwrap();
+    assert!(!rk::last_of_week(&cat.arena.ranked, fri));
+    weekly_pair(&sh, fri).await;
+    ranked::tick(&sh, fri.open + MIN).await;
+    ranked::tick(&sh, fri.close).await;
+    ranked::tick(&sh, fri.close + DAY - 30 * MIN).await;
+    assert_eq!(weekly_mails(&sh, 1).await, 0, "chưa hết tuần");
+    let end = rk::week_end(rk::week_of(fri.open));
+    ranked::tick(&sh, end).await;
+    assert_eq!(weekly_mails(&sh, 1).await, 1);
+    assert_eq!(weekly_mails(&sh, 2).await, 1);
+    ranked::tick(&sh, end + ranked::RETRY_MS).await;
+    assert_eq!(weekly_mails(&sh, 1).await, 1, "một lần");
+}

@@ -37,6 +37,43 @@ rows = [
 - Bán lại cho NPC (Sell, `inventory::sell`) là của project, theo `sell` của vật phẩm; game gốc không có. Chỉ món có `sell` > 0.
 - Dòng bán bằng Xu không được rẻ hơn giá NPC mua lại (`sell`), không thì mua bán vòng sinh Xu mãi; server kiểm lúc khởi động.
 
+## Giới hạn tuần
+
+Cửa hàng trả bằng vật phẩm, mỗi dòng giới hạn số món mua mỗi tuần, như Cửa hàng Lôi Đài của game gốc (mã 0 ở `s2c/1190`; ở đây
+mã 14 vì 0 là Vũ khí [Xu]) [Đo DT1, DS1 07/12]. Bảng hàng và thưởng: [arena.md](arena.md#cửa-hàng-lôi-đài).
+
+```toml
+[[shop]]
+id = 14
+npc = 169
+name = "Cửa hàng Lôi Đài"
+pay_item = 716         # mọi dòng trả bằng vật phẩm này (loại tiền 3 trên dây); 0: như cũ (currency)
+rows = [
+  { slot = 1000000003, item = 415, price = 3, week = 3 },  # week: số món mua được mỗi tuần; 0 là không giới hạn
+]
+```
+
+- **Trả tiền**: trừ `giá × số lượng` vật phẩm `pay_item` khỏi túi, chồng khoá trừ trước (`items::remove`); thiếu: "Không đủ
+  <tên vật phẩm> để thực hiện" [project đặt, theo câu Xu]. Món mua về bị **khoá** (như mua bằng Xu khóa) [Đo DS1: Đá cấp 5 gộp vào chồng
+  khoá có sẵn; ổ khoá trên ô hàng]. Tiền trừ trước khi thêm món: chồng tiền hết thì ô đó dùng được cho món mới.
+- **Giới hạn tuần**: theo nhân vật, tuần từ 0 giờ thứ Hai giờ Việt Nam [project đặt; game gốc ghi "Làm mới lượt mua: sáng thứ
+  Hai"]. Lưu ở `character_welfare.shop_week` (thứ Hai của tuần) và `shop_bought` (bộ ba mã cửa hàng, ô, đã mua; migration
+  0054), cùng giao dịch với túi; tuần khác thì coi như chưa mua (không có việc chạy lúc 0 giờ). Mua nhiều món một lần được, tới
+  số còn lại. Hết lượt: "Đã hết lượt mua tuần này" [Code 1.2.0, `com.mh.t.sqaa.c`]; xin nhiều hơn số còn: "Tuần này chỉ còn mua
+  được N <tên>" [project đặt].
+- **Trả lời**: túi (BagSlots), rồi Shop mới của NPC (đuôi còn/giới hạn đã trừ), rồi Notice "Đã mua <tên>" (một món) hay "Đã mua
+  N <tên>" [Đo DS1: `s2c/1187` × 2, `s2c/1190`, `s2c/1111`, `s2c/1256` "Đã mua Đá cấp 5"; câu nhiều món project đặt]. Cửa
+  hàng không giới hạn giữ câu cũ "Bạn vừa mua thành công! …" và không gửi lại Shop.
+- **Gói** (giao thức 10): Shop có `u32 vật phẩm làm tiền` sau tên mỗi cửa hàng và đuôi `u16 k` + k × `(u16 còn, u16 giới
+  hạn)` sau các dòng, k = 0 hay số dòng [Đo DS1: đuôi `i32 n` + n × (còn, giới hạn) của `s2c/1190`]. Client Unity: ô hàng ghi
+  "còn/giới hạn" góc dưới-phải, "Hết" đỏ và hình tối (×0,45) khi hết lượt, ô tiền là số Lệnh bài trong túi
+  ([hud-windows.md](../../../docs/app/hud-windows.md#cửa-hàng-lôi-đài-giới-hạn-tuần)).
+- Kiểm lúc nạp: `pay_item` có thật, giá bằng vật phẩm 1–999; dòng bán bằng vật phẩm không so với giá NPC mua lại.
+- Test: `crates/core/src/shops/tests.rs` (`arena_shop_is_paid_in_tokens_with_weekly_limits`,
+  `unlimited_shops_send_no_weekly_tail`, `bad_pay_item_is_reported`), `tests/arena_shop_tcp.rs` (mua, chồng khoá trừ trước, món
+  khoá, thứ tự gói, quá lượt, hết lượt, thiếu Lệnh bài, đăng nhập lại vẫn hết lượt, sang thứ Hai lượt về đầy; bộ nhớ và
+  PostgreSQL), vector "s2c ShopWeekly".
+
 ## Đổi lượng
 
 `[luong_exchange]`, Hương Lão Trần Bá 102: "50 lượng nhận 50.000 Xu" hoặc "50 lượng nhận 55.000 Xu khóa" (lời menu "Con muốn đổi gì."), chọn là đổi ngay, không hỏi lại, **không giới hạn mỗi ngày** (đo 41 lần liền, NP1). Báo "Bạn vừa nhận được 55.000 Xu khóa" [Đo J3, G1]; thiếu Lượng: "Không đủ Lượng để thực hiện" [Đoán, game gốc chưa đo]. Vượt mức tối đa của ví thì từ chối, không cắt bớt. Trong hộp thoại NPC, dòng "Đổi lượng" của Hương Lão mở menu con này và chọn là đổi ngay ([Dòng server tự làm](npc-menu.md#dòng-server-tự-làm)); gói LuongMenu (114) và LuongExchange (115) vẫn có cho cửa sổ riêng.
@@ -49,11 +86,11 @@ xu = 50000       # 0: không có lựa chọn này
 xu_khoa = 55000
 ```
 
-Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2, vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.
+Lúc khởi động server kiểm: mã cửa hàng không trùng và khác 65535, NPC có thật, tên có và không quá dài, 1–65.535 dòng, ô không trùng, loại tiền 0–2 (`pay_item` thì xem [Giới hạn tuần](#giới-hạn-tuần)), vật phẩm có thật, giá trong 1..=`XU_MAX`, `equip.gender` 0 hay 1; Đổi lượng có `luong` và ít nhất một trong `xu`, `xu_khoa`.
 
 ## Sửa lúc chạy
 
-Quản trị viên sửa được `[[shop]]` và `[luong_exchange]` lúc server đang chạy (màn Cửa hàng, `PUT /config/shops`, `PUT /config/luong_exchange`; [admin.md](admin.md#cấu-hình)). world.toml là mặc định, bản sửa lưu trong database, cùng các phép kiểm trên. Người chơi đang mở cửa hàng hay menu Đổi lượng lúc giá đổi thì lần mua đó bị từ chối với câu "Cửa hàng vừa cập nhật, hãy mở lại" [project đặt] và nhận lại cửa hàng mới (gói Shop hay LuongMenu), không mua theo giá cũ. Giá lệch quá 50–200% giá mặc định, hay Xu khóa rẻ hơn tỉ lệ Xu khóa/Xu thấp nhất đang có, thì trang quản trị cảnh báo (vẫn áp dụng được).
+Quản trị viên sửa được `[[shop]]` và `[luong_exchange]` lúc server đang chạy (màn Cửa hàng, `PUT /config/shops`, `PUT /config/luong_exchange`; [admin.md](admin.md#cấu-hình)). world.toml là mặc định, bản sửa lưu trong database, cùng các phép kiểm trên. Người chơi đang mở cửa hàng hay menu Đổi lượng lúc giá đổi thì lần mua đó bị từ chối với câu "Cửa hàng vừa cập nhật, hãy mở lại" [project đặt] và nhận lại cửa hàng mới (gói Shop hay LuongMenu), không mua theo giá cũ. Giá lệch quá 50–200% giá mặc định, hay Xu khóa rẻ hơn tỉ lệ Xu khóa/Xu thấp nhất đang có, thì trang quản trị cảnh báo (vẫn áp dụng được); cửa hàng trả bằng vật phẩm chỉ so với chính nó (không phải giá Xu), giá tối đa 999. Bản sửa **thay cả danh sách** cửa hàng: cửa hàng mới thêm vào world.toml (như Cửa hàng Lôi Đài, mã 14) không hiện trên server đã có bản sửa, tới khi xoá bản sửa hay thêm cửa hàng đó vào ([arena.md](arena.md#cửa-hàng-lôi-đài)). Màn Cửa hàng chưa sửa được `pay_item`, `week` (hiện "Vật phẩm #716", "N / tuần").
 
 ## Giá open beta
 

@@ -222,8 +222,10 @@ pub fn unit_value(cat: &Catalog, item: u32) -> Option<f64> {
             if sell > 0 {
                 return Some(sell as f64);
             }
+            // Cửa hàng trả bằng vật phẩm (Lôi Đài) không có giá Xu.
             cat.shops
                 .iter()
+                .filter(|s| s.pay_item == 0)
                 .flat_map(|s| s.rows.iter().map(move |r| (s, r)))
                 .filter(|(_, r)| r.item == item && r.price > 0)
                 .map(

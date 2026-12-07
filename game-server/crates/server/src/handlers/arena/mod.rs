@@ -977,6 +977,8 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
             _ => {}
         }
     }
+    // Thưởng tuần coi trận như còn đánh tới khi ghi xong điểm (`settle`), kể cả sau khi ra khỏi `running`.
+    let _settling = duel.ranked.map(|m| ranked::Settling::start(shared, m));
     release(shared, duel, &watchers);
     let (w, l) = (duel.seat(winner), duel.seat(winner.other()));
     tracing::info!(

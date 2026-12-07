@@ -406,7 +406,7 @@ namespace Games.UI.Screens
             return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), phase);
         }
 
-        static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
+        internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
         {
             const float inset = InfoSpec.Slot.CornerInset, box = InfoSpec.Slot.CornerBoxH;
             return UiKit.Txt(cell, name, text, TextStyle.Heading(InfoSpec.Slot.CornerSize * k, color, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, size - (inset + box) * k,

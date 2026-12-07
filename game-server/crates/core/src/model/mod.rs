@@ -187,6 +187,18 @@ pub struct Welfare {
     pub activity: Activity,
     /// Giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md).
     pub auto: AutoTime,
+    /// Số món đã mua tuần này ở các dòng cửa hàng có giới hạn tuần (`crate::shops`, docs/rules/shops.md#giới-hạn-tuần).
+    pub shop_week: ShopWeek,
+}
+
+/// Lượt mua trong tuần của một nhân vật ở các dòng có `week` của `[[shop]]`. Giờ Việt Nam; `week` khác tuần này thì coi như
+/// chưa mua gì (không cần việc chạy lúc 0 giờ thứ Hai).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ShopWeek {
+    /// Thứ Hai của tuần chứa `bought`.
+    pub week: Option<Date>,
+    /// (mã cửa hàng, ô cửa hàng, số đã mua), chỉ dòng đã mua.
+    pub bought: Vec<(u16, u32, u16)>,
 }
 
 /// Giờ tự động của một nhân vật (`crate::auto`). Giờ Việt Nam; `day` khác hôm nay thì coi như chưa dùng miễn phí.

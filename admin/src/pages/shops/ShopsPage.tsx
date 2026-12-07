@@ -37,6 +37,8 @@ const CURRENCIES: { value: Currency; label: string; color: string }[] = [
 ]
 const currencyOf = (c: number) => CURRENCIES.find((x) => x.value === c) ?? CURRENCIES[0]
 const num = (v: number) => v.toLocaleString('vi-VN')
+/** Giá tối đa khi trả bằng vật phẩm (core `shops::PAY_ITEM_PRICE_MAX`). */
+const PAY_ITEM_PRICE_MAX = 999
 /** Mã 65535 dành cho danh sách cửa hàng của NPC (core `NPC_LIST_SHOP`). */
 const SHOP_ID_MAX = 65534
 const PRICE_MAX = 1_000_000_000_000
@@ -90,9 +92,15 @@ function ShopTree({
                 <span>
                   #{s.id} {s.name || <i>chưa đặt tên</i>}
                 </span>
-                <Tag color={currencyOf(s.currency).color} style={{ marginInlineEnd: 0 }}>
-                  {currencyOf(s.currency).label}
-                </Tag>
+                {s.pay_item ? (
+                  <Tag color="purple" style={{ marginInlineEnd: 0 }}>
+                    Vật phẩm #{s.pay_item}
+                  </Tag>
+                ) : (
+                  <Tag color={currencyOf(s.currency).color} style={{ marginInlineEnd: 0 }}>
+                    {currencyOf(s.currency).label}
+                  </Tag>
+                )}
                 {!def ? <Tag color="blue">mới</Tag> : edited ? <Tag color="gold">sửa</Tag> : null}
               </Space>
             ),
@@ -268,12 +276,12 @@ function ShopEditor({
             render: (_, r, i) => {
               const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.price
               const sell = names.get(r.item)?.sell
-              const low = sell != null && (r.currency ?? shop.currency) === 0 && r.price < sell
+              const low = !shop.pay_item && sell != null && (r.currency ?? shop.currency) === 0 && r.price < sell
               return (
                 <Space orientation="vertical" size={0}>
                   <InputNumber
                     min={1}
-                    max={PRICE_MAX}
+                    max={shop.pay_item ? PAY_ITEM_PRICE_MAX : PRICE_MAX}
                     value={r.price}
                     status={r.price < 1 || low ? 'error' : undefined}
                     formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
@@ -296,25 +304,29 @@ function ShopEditor({
             },
           },
           {
-            title: 'Tiền',
+            title: shop.pay_item ? `Tiền: vật phẩm #${shop.pay_item}` : 'Tiền',
             width: 150,
-            render: (_, r, i) => (
-              <Select
-                value={r.currency ?? -1}
-                onChange={(v) =>
-                  set((s) => {
-                    if (v === -1) delete s.rows[i].currency
-                    else s.rows[i].currency = v as Currency
-                  })
-                }
-                style={{ width: 138 }}
-                popupMatchSelectWidth={false}
-                options={[
-                  { value: -1, label: 'Như cửa hàng' },
-                  ...CURRENCIES.map(({ value, label }) => ({ value, label })),
-                ]}
-              />
-            ),
+            render: (_, r, i) =>
+              shop.pay_item ? (
+                // Cửa hàng trả bằng vật phẩm (Lôi Đài): sửa pay_item, week trong world.toml.
+                <span>{r.week ? `${r.week} / tuần` : 'không giới hạn tuần'}</span>
+              ) : (
+                <Select
+                  value={r.currency ?? -1}
+                  onChange={(v) =>
+                    set((s) => {
+                      if (v === -1) delete s.rows[i].currency
+                      else s.rows[i].currency = v as Currency
+                    })
+                  }
+                  style={{ width: 138 }}
+                  popupMatchSelectWidth={false}
+                  options={[
+                    { value: -1, label: 'Như cửa hàng' },
+                    ...CURRENCIES.map(({ value, label }) => ({ value, label })),
+                  ]}
+                />
+              ),
           },
           {
             title: '',
@@ -328,7 +340,9 @@ function ShopEditor({
         onClick={() =>
           set((s) => {
             const slot = s.rows.reduce((m, r) => Math.max(m, r.slot), 0) + 1
-            s.rows.push({ slot, item: s.rows[s.rows.length - 1]?.item ?? 1, price: 1000 })
+            // Cửa hàng trả bằng vật phẩm: giá tối đa 999 (core PAY_ITEM_PRICE_MAX).
+            const price = s.pay_item ? Math.min(s.rows[s.rows.length - 1]?.price ?? 1, PAY_ITEM_PRICE_MAX) : 1000
+            s.rows.push({ slot, item: s.rows[s.rows.length - 1]?.item ?? 1, price })
           })
         }
       >

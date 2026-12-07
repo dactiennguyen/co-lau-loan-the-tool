@@ -31,7 +31,10 @@ pub use opcodes::{c2s, s2c};
 /// Config (loại 100) có thêm bản đồ Doanh Trại và các bản đồ không đổi khu ở cuối (`docs/rules/clan.md#doanh-trại`).
 /// 10 (cùng đợt): Tiễu phỉ: Activity (loại 23) thêm `u8 × 4` lượt tuần (Tiễu phỉ còn / mỗi tuần, Phỉ tướng còn / mỗi
 /// tuần) và khối lượt đang diễn ra ở cuối; loại 103 Raid (khối lượt); lệnh 25 (vào ải: chỉ trả lời "Hãy vào ải qua doanh
-/// trại.") (`docs/rules/clan.md#tiễu-phỉ`). Bản 10 chưa phát hành: phát hành cùng lúc, không tăng số.
+/// trại.") (`docs/rules/clan.md#tiễu-phỉ`).
+/// 10 (cùng đợt): Cửa hàng Lôi Đài: Shop thêm `u32 vật phẩm làm tiền` sau tên mỗi cửa hàng, loại tiền 3 (vật phẩm) và đuôi
+/// `u16 k` + k × `(u16 còn mua, u16 giới hạn tuần)` sau các dòng (`docs/rules/shops.md#giới-hạn-tuần`). Bản 10 chưa phát
+/// hành: phát hành cùng lúc, không tăng số.
 pub const PROTOCOL_VERSION: u16 = 10;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

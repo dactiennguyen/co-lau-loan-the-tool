@@ -1378,6 +1378,9 @@
     "button": {
       "buy": "Mua"
     },
+    "cell": {
+      "sold_out": "Hết"
+    },
     "error": {
       "weekly_limit": "Đã hết lượt mua tuần này"
     },
@@ -1386,7 +1389,9 @@
       "element": "Hệ: ",
       "element_random": "Hệ: Ngẫu nhiên",
       "level": "Yêu cầu cấp: ",
-      "price": "Giá mua: "
+      "price": "Giá mua: ",
+      "weekly_left": "Còn mua tuần này: ",
+      "weekly_reset": "Làm mới lượt mua: sáng thứ Hai"
     },
     "title": {
       "giap_nam": "Giáp Nam",

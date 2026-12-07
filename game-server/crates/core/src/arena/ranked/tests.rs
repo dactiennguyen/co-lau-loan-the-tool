@@ -532,3 +532,136 @@ fn levelling_up_mid_session_keeps_the_daily_count() {
     assert_eq!((new.points, new.matches_week, new.today(day)), (990, 1, 3));
     assert!(daily_due(&r, &new, day));
 }
+
+/// Thứ Bảy 12/12/2026 20:00 giờ Việt Nam.
+const SAT_20: u64 = MON_20 + 5 * DAY_MS;
+
+#[test]
+fn the_week_closes_after_its_last_session_from_the_schedule() {
+    let mut r = rules();
+    let at = |t| window_at(&r, t).unwrap();
+    assert!(!last_of_week(&r, at(MON_20)));
+    assert!(last_of_week(&r, at(SAT_20)), "lịch mặc định: thứ Bảy");
+    r.days = vec![1, 3, 5];
+    assert!(
+        last_of_week(&r, window_at(&r, MON_20 + 4 * DAY_MS).unwrap()),
+        "thứ Sáu"
+    );
+    r.days = vec![7];
+    let sun = window_at(&r, SAT_20 + DAY_MS).unwrap();
+    assert!(last_of_week(&r, sun), "chỉ Chủ nhật");
+    // Phiên Chủ nhật 23:30 vắt qua nửa đêm vẫn là phiên cuối của tuần lúc mở.
+    r.start = "23:30".into();
+    let late = window_at(&r, SAT_20 + DAY_MS + 210 * MIN).unwrap();
+    assert!(last_of_week(&r, late));
+    // Tuần hết 00:00 thứ Hai giờ Việt Nam (17:00 Chủ nhật UTC); trả bù được 7 ngày sau đó.
+    let week = week_of(MON_20);
+    let end = week_end(week);
+    assert_eq!(end, MON_20 - 20 * 60 * MIN + 7 * DAY_MS);
+    assert_eq!((week_of(end - 1), week_of(end)), (week, week + 1));
+    assert!(week_still_owed(week, end + 7 * DAY_MS - 1));
+    assert!(!week_still_owed(week, end + 7 * DAY_MS));
+}
+
+fn eligible(id: i64, best: u32, best_at: u64, bracket: u8, foes: i64) -> Entry {
+    let mut e = entry(id, best, best_at, best, bracket, 15);
+    e.standing.opponents = (100..100 + foes).collect();
+    e
+}
+
+#[test]
+fn weekly_winners_need_15_matches_and_5_opponents_and_rank_like_the_board() {
+    let r = rules();
+    let mut entries = vec![
+        eligible(1, 1200, 5, 3, 5),
+        eligible(2, 1300, 9, 3, 5),
+        eligible(3, 1300, 7, 3, 6), // bằng điểm, đạt trước: đứng trên 2
+        eligible(4, 1500, 1, 3, 4), // 4 đối thủ: không được xếp hạng
+        entry(5, 1600, 1, 1600, 3, 14),
+        eligible(6, 1400, 1, 2, 5), // bậc khác
+    ];
+    let mut old = eligible(7, 1450, 1, 3, 5);
+    old.standing.week = 4;
+    entries.push(old);
+    let w = weekly_winners(&r, &entries, 5, From101);
+    assert_eq!(
+        w.iter()
+            .map(|w| (w.id, w.rank, w.ranked))
+            .collect::<Vec<_>>(),
+        [(3, 1, 3), (2, 2, 3), (1, 3, 3)]
+    );
+    // 3 người được xếp hạng: hạng 1 đủ (3 ≥ 2), hạng 2, 3 nhận Xu khóa.
+    assert_eq!(
+        w.iter().map(|w| w.xu_locked).collect::<Vec<_>>(),
+        [false, true, true]
+    );
+    // 25 người: top 10, hạng 10 cần 20 người → Xu.
+    let many: Vec<Entry> = (1..=25)
+        .map(|i| eligible(i, 2000 - i as u32, 1, 4, 5))
+        .collect();
+    let w = weekly_winners(&r, &many, 5, From151);
+    assert_eq!(w.len(), 10);
+    assert!(w.iter().all(|w| !w.xu_locked));
+    let few: Vec<Entry> = many.into_iter().take(15).collect();
+    let w = weekly_winners(&r, &few, 5, From151);
+    assert_eq!(
+        w.iter()
+            .filter(|w| w.xu_locked)
+            .map(|w| w.rank)
+            .collect::<Vec<_>>(),
+        [8, 9, 10],
+        "15 người: hạng 8 cần 16"
+    );
+}
+
+#[test]
+fn weekly_mail_pays_the_tier_of_the_rank() {
+    let cat = Catalog::builtin();
+    let tr = crate::action::test_translate;
+    let win = |rank, xu_locked| Winner {
+        id: 1,
+        rank,
+        ranked: 20,
+        xu_locked,
+    };
+    let items = |m: &NewMail| {
+        m.items
+            .iter()
+            .map(|i| (i.item_id, i.qty, i.locked))
+            .collect::<Vec<_>>()
+    };
+    let m = weekly_mail(&cat, From101, 9, &win(1, false), tr()).unwrap();
+    assert_eq!(m.key.as_deref(), Some("arena:weekly:9"));
+    assert_eq!((m.xu, m.xu_khoa), (80_000, 0));
+    assert_eq!(
+        items(&m),
+        [(716, 40, true), (9, 3, true), (10, 3, true), (5, 1, true)]
+    );
+    assert!(m.title.starts_with("arena.ranked_weekly_title"));
+    let m = weekly_mail(&cat, From30, 9, &win(2, false), tr()).unwrap();
+    assert_eq!(m.xu, 25_000);
+    assert_eq!(
+        items(&m),
+        [(716, 30, true), (9, 2, true)],
+        "30-50 không có Huyết Thạch"
+    );
+    let m = weekly_mail(&cat, From151, 9, &win(4, true), tr()).unwrap();
+    assert_eq!((m.xu, m.xu_khoa), (0, 60_000), "luật 2k: Xu khóa");
+    assert!(m.body.starts_with("arena.ranked_weekly_body_locked"));
+    assert_eq!(items(&m), [(716, 15, true)]);
+    let m = weekly_mail(&cat, From51, 9, &win(10, false), tr()).unwrap();
+    assert_eq!((m.xu, items(&m)), (20_000, vec![(716, 10, true)]));
+    assert!(weekly_mail(&cat, From51, 9, &win(11, false), tr()).is_none());
+}
+
+#[test]
+fn bad_weekly_config_is_reported() {
+    let mut cat = Catalog::builtin();
+    let r = &mut cat.arena.ranked;
+    r.weekly_rewards[1].to = 1;
+    r.weekly_rewards[2].xu.pop();
+    r.weekly_rewards[3].items[0].push((99_999, 1));
+    let mut out = Vec::new();
+    config::problems(&cat, &mut out);
+    assert_eq!(out.len(), 3, "{out:?}");
+}

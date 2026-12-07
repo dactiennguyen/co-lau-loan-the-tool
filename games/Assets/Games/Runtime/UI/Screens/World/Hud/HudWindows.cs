@@ -222,6 +222,9 @@ namespace Games.UI.Screens
         internal int ShopOpen => _shop.ShopOpen;
         /// <summary>Mã NPC của cửa hàng đang mở, 0 khi đóng.</summary>
         internal uint ShopNpc => _shop.ShopNpc;
+
+        /// <summary>Dòng đang chọn của cửa hàng đang mở, −1 khi chưa chọn.</summary>
+        internal int ShopPicked => _shop.Picked;
         public void Smith(SmithMode mode, ISmithService service) => _smith.Open(mode, service);
         /// <summary>Hộp chọn số món khi mở nhiều trứng, rương (<see cref="OpenQuantityWindow.Open"/>).</summary>
         internal void OpenQuantity(string item, int have, int max, int fee, int currency, Action<int> open) =>

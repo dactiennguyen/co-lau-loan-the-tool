@@ -650,12 +650,19 @@ fn quest_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
 fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     use crate::shops::ShopRowDef;
     use crate::wallet::Currency;
-    let currency = |s: &ShopDef, r: &ShopRowDef| r.currency.unwrap_or(s.currency);
+    // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Xu khóa, Lượng; so riêng theo mã vật phẩm trả.
+    let currency = |s: &ShopDef, r: &ShopRowDef| -> u32 {
+        if s.pay_item != 0 {
+            0x100 + s.pay_item
+        } else {
+            r.currency.unwrap_or(s.currency) as u32
+        }
+    };
     let min_price = |cat: &Catalog, item: u32, c: Currency| {
         cat.shops
             .iter()
             .flat_map(|o| o.rows.iter().map(move |x| (o, x)))
-            .filter(|(o, x)| x.item == item && currency(o, x) == c as u8)
+            .filter(|(o, x)| x.item == item && currency(o, x) == c as u32)
             .map(|(_, x)| x.price)
             .min()
     };
@@ -664,7 +671,7 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
         .shops
         .iter()
         .flat_map(|o| o.rows.iter().map(move |x| (o, x)))
-        .filter(|(o, x)| currency(o, x) == Currency::XuKhoa as u8)
+        .filter(|(o, x)| currency(o, x) == Currency::XuKhoa as u32)
         .filter_map(|(_, x)| {
             min_price(default, x.item, Currency::Xu).map(|xu| x.price as f64 / xu as f64)
         })
@@ -696,7 +703,7 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
                     ));
                 }
             }
-            if currency(s, r) == Currency::XuKhoa as u8 && floor.is_finite() {
+            if currency(s, r) == Currency::XuKhoa as u32 && floor.is_finite() {
                 if let Some(xu) = min_price(next, r.item, Currency::Xu) {
                     if (r.price as f64) < xu as f64 * floor {
                         out.push(format!(

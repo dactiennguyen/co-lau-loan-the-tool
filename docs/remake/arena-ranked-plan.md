@@ -55,7 +55,22 @@ Số đo của game gốc: [20-dau-truong](../app/events/20-dau-truong.md) (phi�
 - `HudQuest` mới sửa bởi tìm đường nhiệm vụ (75cb6b7a) và màn dọc.
 - Lịch theo thứ là kiểu mới (Bạch Hổ chỉ có "mỗi ngày"); khoá admin mới có thể đụng phiên admin.
 
+## Đợt 2 (07/12, worktree `arena-batch2`, chưa merge)
+
+Giao thức 10 (chưa phát hành, gộp cùng Sứ quân đợt 2), migration 0054. Luật và số: [arena.md#thưởng-tuần](../../game-server/docs/rules/arena.md#thưởng-tuần),
+[arena.md#cửa-hàng-lôi-đài](../../game-server/docs/rules/arena.md#cửa-hàng-lôi-đài), [shops.md#giới-hạn-tuần](../../game-server/docs/rules/shops.md#giới-hạn-tuần).
+
+| Việc | Trạng thái |
+|---|---|
+| Cửa hàng Lôi Đài (NPC 169, mã 14) | xong: 5 món theo DT1/DS1, trả bằng 716 (khoá trừ trước), món khoá, giới hạn tuần theo nhân vật (0 giờ thứ Hai), Shop gửi lại sau khi mua; không bán 726 |
+| Thưởng tuần | xong: sau phiên cuối tuần theo lịch, 15 trận + 5 đối thủ, hạng trong số người đủ điều kiện, luật 2k, Xu / Lệnh bài / Kim Thạch / Huyết Thạch / trứng, một thư mỗi tuần, trả bù và thử lại, dấu tuần đã trả |
+| Unity | xong: ô "còn/giới hạn", "Hết", hình tối, ô Lệnh bài, ô thông tin, giữ dòng sau khi mua (REA 1.2.0, mock `shop-14*`) |
+| Admin | chưa: màn Cửa hàng chưa sửa được `pay_item`, `week` (sửa world.toml) |
+| Deploy | deploy server + Game publish cùng lúc (giao thức 10). Production có bản sửa Cửa hàng của admin thì bản sửa thay cả danh sách: cửa hàng 14 không hiện tới khi xoá bản sửa hay thêm cửa hàng 14 vào |
+
 ## Còn mở
 
 - Đo phiên 07/12: điểm đối thủ trước mỗi trận (mở BXH) để kiểm Elo K = 20; luật ghép; trận dở lúc 20:45.
-- Đợt 2: thưởng tuần, cửa hàng Lôi Đài. Sau nữa: danh hiệu, danh vọng.
+- Đợt 2 chưa đo: thư thưởng tuần thật (tiêu đề, lời, số Kim Thạch / Huyết Thạch / trứng, có khoá không), giờ làm mới lượt mua
+  (game gốc ghi "sáng thứ Hai"), mua quá lượt, thiếu Lệnh bài, mua nhiều món một lần.
+- Sau nữa: danh hiệu (Võ sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), danh vọng.

@@ -2577,3 +2577,81 @@ Gọi tới thanh: s2c/45 (SYSTEM), chat thế giới / riêng đến (`com.d.sq
   - chat thế giới / riêng lên thanh (`chat_world_map` chưa rõ mặc định);
   - loại ARENA (server remake gửi tin xem trận Đấu Trường như tin hệ thống);
   - hai ô Cài đặt.
+
+## Cửa hàng Lôi Đài, giới hạn tuần
+
+Game 1.2.0 (`captures/apk-1.2.0-vc10`), REA 07/12 bằng vết JNI và giả lập Unicorn (`captures/evidence-shop-0212/ld-120/`,
+không có điện thoại). Ảnh so sánh: `captures/arena-2026-12-04/cua-hang-loi-dai.png` (6 ô, chưa chọn, 0 Lệnh bài) và
+`captures/phone-0212/shop5.png` (Vật Phẩm). Cửa sổ vẫn là `com.g.e.sqhw` (bản đồ lớp ở `captures/evidence-shop-0212/README.md`).
+Dòng hàng 1.2.0 là `com.mh.t.sqt` (1.1.2 `com.mh.s.sqq`): `a` ô, `b` mã món, `c` loại tiền, `d` giá, `e` vật phẩm trả (−1 là không),
+`f` số món một lần mua, `g` cờ món không khoá, `z` còn mua tuần này, `A` giới hạn tuần.
+
+### Luật `com.mh.t.sqaa` [Code, giả lập]
+
+| Hàm | Địa chỉ | Kết quả |
+|---|---|---|
+| tĩnh | clinit | `a` = 716, `b` = "Hết", `c` = "Đã hết lượt mua tuần này", `d` = "Làm mới lượt mua: sáng thứ Hai", `e` = 0,45f |
+| `a(sqn, Array)` | 0x1f8bcf4 | đọc đuôi gói `s2c/1190` (`com.mh.sqpy.au` 0x1982ee4 gọi sau các dòng): còn byte thì `i32 n`, rồi mỗi dòng `z`, `A` |
+| `a(sqt)` | 0x1f8d0fc | `A > 0` (dòng có giới hạn) |
+| `b(sqt)` | 0x1f8d434 | `A > 0 && z ≤ 0` (hết lượt) |
+| `c(sqt)` | 0x1f8d8ec | "z/A" khi z ≥ 1, "Hết" khi z ≤ 0, null khi `A = 0` |
+| `d(sqt)` | 0x1f8e998 | "Còn mua tuần này: " + max(0, z) + "/" + A |
+| `a(I, sqt)` | 0x1f8f960 | `min(n, max(1, z))` khi `A > 0`, không thì n |
+| `a(Array)` | 0x1f900d8 | `e` chung của mọi dòng, khác nhau thì −1 |
+| `a(Array bag, I id)` | 0x1f91154 | tổng `max(1, số lượng)` các ô túi cùng mã |
+
+`com.g.e.sql` (`a(sqhw)` 0x29688a0, cờ tĩnh `a` = false) là bộ dữ liệu thử của client: 8 dòng `{413, 2, 10}`, `{414, 4, 6}`,
+`{415, 8, 3}`, `{21, 2, 10}`, `{16, 3, 3}`, `{9, 3, 5}`, `{10, 5, 3}`, `{7, 10, 1}` (món, giá, giới hạn), ô 900000 + i, `e` = 716,
+mở `sqhw.a(Array, "Cửa hàng Lôi Đài")`. Không dùng khi chơi; bảng hàng thật do server gửi.
+
+### Ô hàng `com.mh.t.sqt.a(Batch, x, y)` 0x1f72660 [Code, giả lập]
+
+| Phần | Luật | Vị trí (y lên, ô 48) |
+|---|---|---|
+| hình món | `sqaa.b(sqt)` đúng thì màu batch nhân 0,45 (r, g, b; giữ alpha) chỉ lúc vẽ hình, rồi trả màu cũ | `com.mh.r.sqg.a(Batch, icon, x, y, 0)` |
+| ổ khoá | `sqh.h` = `lock2` (cỡ 12) khi `x == 0 && !g` | (x + 3, y + 33), neo 0: góc trên-trái cách 3 |
+| chữ tuần | khi `A > 0`: `c(sqt)` bằng `sqez.t` (chelthmbd14 trắng viền đen), WHITE; "Hết" RED | `sqd.a(Batch, s, x + 45, y + 3 + sqez.q.b(), 16)`: Align.right ở x + 45; `q` = chelthm14, `b()` = 17 → y + 20, vẽ ở y − 4 nên đỉnh chữ cách đáy ô 16 (y xuống: 32) |
+
+Ô có `A > 0` chỉ vẽ chữ tuần, không vẽ số lượng. Ảnh Vật Phẩm: các ô Xu khóa có ổ khoá, ô Xu không; ảnh Lôi Đài: mọi ô có ổ khoá.
+
+### Hàng tiền `sqhw.draw` 0x2df6960 [Code, giả lập]
+
+`p = sqaa.a(h)`; `p ≥ 0 && p == 716` (0x2df8e9c `cmp w8, 0x2cc`) thì chỉ vẽ một ô `sqdr.a(Batch, sqh.bZ, sqaa.a(túi, 716), x, y)` (a7
+0x3a5e44c, ô như ô Xu: nền box_money 160 × 32, icon ở x + 6), ở cùng (x, y) với ô Xu (ngang `n.x + q`, `n.y + s`; dọc y + 48, không
+có tham số rộng). Vật phẩm trả khác 716 hay không có thì vẽ ba ô tiền như cũ. `sqh.bZ` = `new sqc("ld_icon_token", …, 20, true)`
+(ảnh 40 × 40, vẽ 20).
+
+### Ô thông tin `com.g.a.sqm.a2` 0x28455bc [Code, giả lập]
+
+Sau "Giá mua: N" (DARK_GRAY) là icon ở x + rộng chữ + 2: `sqdr.b(Batch, loại, …)` với tiền thường, `sqdr.a(Batch, sqh.bZ, …)` khi
+`e` = 716 (vật phẩm trả khác: không icon). Dòng có `A > 0` thêm "Còn mua tuần này: z/A" màu `sqb.t` (165526) và "Làm mới lượt mua: sáng
+thứ Hai" màu `sqb.a` (666666), bước 20, rồi các dòng chỉ số BLUE.
+
+### Bấm Mua `sqhw.i17` 0x2dfffc4 [Code, giả lập]
+
+1. `sqaa.b(dòng)` thì `com.g.o.sqr.a("Đã hết lượt mua tuần này")`, dừng.
+2. Không chồng được (`sqid.a(ZI)`) thì mua 1.
+3. Tối đa `sqid.a(chồng, f, d, e, tiền)` 0x2e07918: `e ≥ 0` (trả vật phẩm) thì `max(1, chồng / f)`, bỏ qua tiền; không thì
+   `max(1, min(chồng / f, tiền ÷ giá))`. Tiền `sqid.a(IJJJ)` 0x2e075c8 trả −1 với loại tiền 3. Rồi `sqaa.a(I, dòng)` cắt theo lượt.
+
+### Bản làm lại (07/12)
+
+- Gói Shop: mỗi cửa hàng thêm `u32` vật phẩm trả và đuôi `u16 k` (0 hay n) × `(u16 còn lại, u16 giới hạn)`
+  (`Core/Shop/ShopMessages.cs`, `ShopCurrency.Item` = 3; vector `s2c Shop`, `s2c ShopWeekly`).
+- Luật `Core/Shop/ShopRules.cs`: `Weekly`, `SoldOut`, `CellText`, `WeeklyLine`, `CapWeekly`, `MaxQuantity(row, …)`, `PayCount`,
+  `BuysLocked`; lời `shop.cell.sold_out`, `shop.info.weekly_left`, `shop.info.weekly_reset`.
+- Cửa sổ `ShopWindow`: chữ tuần ở góc dưới-phải (cùng chỗ số lượng), ổ khoá, ô hết lượt tối 0,45; ô vật phẩm trả ở chỗ ô Xu rộng 160
+  cả màn dọc; icon sau "Giá mua" cách 2 (mọi loại tiền); hộp số lượng dùng icon Lệnh bài. Gói Shop mới của cửa hàng đang mở giữ dòng
+  đang chọn (theo ô).
+- [project đặt] Vật phẩm trả khác 716: vẫn một ô với icon của vật phẩm (gốc vẽ ba ô tiền, không icon sau "Giá mua").
+- [project đặt] Ổ khoá theo loại tiền (Xu khóa, vật phẩm) vì gói không có cờ `g`; khớp hai ảnh máy.
+- Mock: `shop-14`, `shop-14-pick`, `shop-14-sold` (`Dev/MockShopSource.cs`, NPC 169).
+
+### Còn mở
+
+- Cỡ chữ "Tổng: N" và icon của hộp số lượng với dòng trả vật phẩm (`com.g.e.sqie` 1.2.0 chưa giả lập): bản làm lại dùng icon Lệnh bài
+  20 × 20.
+- Đỉnh chữ tuần: gốc đặt đỉnh chữ cách đỉnh ô 32 (đáy ≈ 42); bản làm lại dùng hộp góc của số lượng (inset 3, cao 17, neo dưới-phải),
+  chưa so pixel với ảnh máy.
+- `sqdr.a(Batch, sqc, J, x, y, c(y))` (hàm vẽ một ô) chưa giả lập hết: rộng 160 suy từ `sqdr.a` = 160 và ba ô cách 170.
+- Ảnh máy có 6 dòng (mã chưa đối chiếu), bảng server đợt này 5 dòng; việc của server, không thuộc client.

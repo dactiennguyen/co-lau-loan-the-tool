@@ -211,3 +211,7 @@ path = "announce_tcp.rs"
 [[test]]
 name = "bot_signals_tcp"
 path = "bot_signals_tcp.rs"
+
+[[test]]
+name = "arena_shop_tcp"
+path = "arena_shop_tcp.rs"

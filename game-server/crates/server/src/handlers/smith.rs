@@ -284,17 +284,40 @@ where
             0
         };
         let mut changed = false;
+        let mut limited = false;
+        let today = (shared.today)();
         let r = act(w, shared, conn, peer, |cat, p, out| {
             // Admin đổi xen giữa lúc kiểm và lúc mua: không mua theo giá chưa thấy.
             if cat.shops != seen.shops {
                 changed = true;
                 return Err(shops::ShopsError::Stale.into());
             }
-            shops::buy(cat, p, req, gear_roll, out)
+            limited = shops::of_npc(cat, npc)
+                .iter()
+                .any(|s| s.id == shop_id && s.limited());
+            shops::buy(cat, p, req, gear_roll, today, out)
         })
         .await?;
-        if let Some((p, out)) = r {
-            send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        if let Some((p, mut out)) = r {
+            if limited {
+                // DS1: túi, rồi cả bảng với số còn mua được mới, rồi "Đã mua …".
+                let notices = std::mem::take(&mut out.notices);
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                // Gói Shop và phiên bản cùng một bản dữ liệu, như `open_shop`: Buy sau đó so với đúng bảng client vừa nhận.
+                let (snap, version) = shared.catalog.load_versioned();
+                send(
+                    w,
+                    s2c::SHOP,
+                    &shop_body(&snap, npc, &p.welfare.shop_week, today),
+                )
+                .await?;
+                conn.shop_version = version;
+                for n in &notices {
+                    notice_with(w, n).await?;
+                }
+            } else {
+                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+            }
         } else if changed {
             open_shop(w, shared, conn, peer, npc).await?;
         }
@@ -318,14 +341,16 @@ where
 {
     // Gói Shop và phiên bản lấy từ cùng một bản dữ liệu (`load_versioned`); Buy sau đó so cửa hàng với bản này.
     let (snap, version) = shared.catalog.load_versioned();
+    let today = (shared.today)();
     let mut found = None;
     act(w, shared, conn, peer, |_, p, _| {
-        found = Some(inventory::shop_near(&snap, p, npc)?.id);
+        let id = inventory::shop_near(&snap, p, npc)?.id;
+        found = Some((id, p.welfare.shop_week.clone()));
         Ok(())
     })
     .await?;
-    if let Some(id) = found {
-        send(w, s2c::SHOP, &shop_body(&snap, id)).await?;
+    if let Some((id, week)) = found {
+        send(w, s2c::SHOP, &shop_body(&snap, id, &week, today)).await?;
         conn.shop_version = version;
     }
     Ok(())

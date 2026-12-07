@@ -770,6 +770,8 @@ export interface ShopRowDef {
   price: number;
   /** Không có thì theo tiền của cửa hàng. */
   currency?: Currency;
+  /** Số món mua được mỗi tuần (mỗi nhân vật, 0 giờ thứ Hai); không có hay 0 là không giới hạn. */
+  week?: number;
 }
 
 export interface ShopDef {
@@ -777,6 +779,8 @@ export interface ShopDef {
   npc: number;
   name: string;
   currency: Currency;
+  /** Mọi dòng trả bằng vật phẩm này (vd 716 Lệnh bài Lôi Đài); không có hay 0 thì theo `currency`. */
+  pay_item?: number;
   rows: ShopRowDef[];
 }
 

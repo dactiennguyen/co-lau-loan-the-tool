@@ -280,5 +280,5 @@ Phiên **DT3** (04/12, 22:53–22:57) đo nốt các chỗ còn mở bằng `due
 
 - Trận xếp hạng (đã bắt DT5): công thức cộng/trừ điểm; luật ghép (điểm gần nhau, thời gian chờ); hết phiên lúc 20:45 server làm gì với trận đang đánh dở; trận xếp hạng có dùng kỹ năng không (cờ `khôngKỹNăng` = 0 cho mọi trận DT5).
 - Khiêu chiến: công thức sát thương người đánh người (xem CS1 ở trên); luật chọn người đi trước (cần nhân vật thứ ba); client có vẽ ô đối thủ chọn từ `s2c/47` không; luật "từ cấp 10" (cần nhân vật dưới cấp 10); trường hợp cả hai cùng đứng ngoài M29 (đã đo: người mời ở M1 bị server chặn); trận có tính giờ đi tiếp khi một bên mất kết nối hay không.
-- Bản làm lại có M29, NPC 168–170, khiêu chiến tự do và xem trận ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có trận xếp hạng, cửa hàng Lôi Đài.
+- Bản làm lại có M29, NPC 168–170, khiêu chiến tự do, xem trận, Đấu Trường xếp hạng với thưởng ngày (đợt 1, 05/12), thưởng tuần và Cửa hàng Lôi Đài (đợt 2, 07/12) ([arena.md](../../../game-server/docs/rules/arena.md)); chưa có Võ sĩ Lôi Đài (726), thẻ danh hiệu, danh vọng. Chưa đo trên game gốc: thư thưởng tuần (tiêu đề, lời, số Kim Thạch / Huyết Thạch / trứng), giờ làm mới lượt mua, mua quá lượt, thiếu Lệnh bài.
 - Xem trận: xem được khi đứng ngoài M29 không, cửa sổ có tự đóng khi bắt đầu xem không, người xem có chat được không. [Chưa đo]

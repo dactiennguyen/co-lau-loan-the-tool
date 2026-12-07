@@ -27,8 +27,18 @@ namespace Games.Core.Shop
         /// <summary>Số mặc định của ô số lượng (<c>sqhz</c>: <c>setText("1")</c>).</summary>
         public const int DefaultQuantity = 1;
 
-        /// <summary>Lời khi hết lượt mua tuần (<c>sqhr.i17</c>: <c>com.mh.s.sqv.a/b(sqq)</c>). Server của bản làm lại không giới hạn tuần.</summary>
+        /// <summary>Lời khi hết lượt mua tuần (<c>sqhr.i17</c>: <c>com.mh.s.sqv.a/b(sqq)</c>; 1.2.0 <c>sqhw.i17</c>, <c>com.mh.t.sqaa.c</c>).</summary>
         public static string WeeklyLimit => L.T("shop.error.weekly_limit");
+
+        /// <summary>Chữ của ô hết lượt tuần (<c>com.mh.t.sqaa.b</c> = "Hết", đỏ).</summary>
+        public static string SoldOut => L.T("shop.cell.sold_out");
+
+        /// <summary>
+        /// Hai dòng ô thông tin của dòng có giới hạn tuần: "Còn mua tuần này: " (<c>com.mh.t.sqaa.d(sqt)</c>) và "Làm mới lượt
+        /// mua: sáng thứ Hai" (trường tĩnh <c>sqaa.d</c>, vẽ ở <c>com.g.a.sqm.a2</c>).
+        /// </summary>
+        public static string WeeklyLeft => L.T("shop.info.weekly_left");
+        public static string WeeklyReset => L.T("shop.info.weekly_reset");
 
         /// <summary>Giây hộp chờ của lần mua (<c>sqhr.a18</c>: <c>sqjk…a(10)</c>, rồi <c>a(Runnable)</c> khi hết giờ).</summary>
         public const float BuyWaitSeconds = 10f;

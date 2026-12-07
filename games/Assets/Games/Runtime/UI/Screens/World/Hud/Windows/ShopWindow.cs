@@ -29,6 +29,14 @@ namespace Games.UI.Screens
         ShopBuy _shopBuy;
         /// <summary>Hộp số lượng mua (<see cref="ShopAsk"/>) đang dựng trong gốc cửa hàng.</summary>
         readonly HudPopup _ask = new HudPopup();
+        /// <summary>
+        /// Ô cửa hàng của dòng đang chọn (null khi chưa chọn; ô 0 là ô thật của cửa hàng game gốc): gói Shop mới của cùng cửa hàng
+        /// (sau khi mua) giữ dòng này.
+        /// </summary>
+        uint? _pickSlot;
+
+        /// <summary>Dòng đang chọn của lần vẽ gần nhất, −1 khi chưa chọn (test).</summary>
+        internal int Picked { get; private set; } = -1;
 
         public ShopWindow(HudWindows host) : base(host) { }
 
@@ -41,6 +49,8 @@ namespace Games.UI.Screens
         /// <summary>Mở (hay vẽ lại với gói mới) cửa hàng <paramref name="tabId"/> của <paramref name="list"/>; <paramref name="pick"/>: dòng chọn sẵn.</summary>
         public void Open(ShopList list, int tabId, ShopBuy buy, int pick = -1)
         {
+            bool refresh = Current == "Shop" && _shopList != null && list != null && _shopList.Npc == list.Npc && _shopTab == tabId;
+            if (!refresh) _pickSlot = null;
             _shopList = list;
             _shopTab = tabId;
             _shopBuy = buy;
@@ -69,20 +79,24 @@ namespace Games.UI.Screens
             RectTransform info = UiKit.Node(c, "Info", infoX + HudShopSpec.InfoInset, infoY + HudShopSpec.InfoInset, infoW - 2 * HudShopSpec.InfoInset, paneH - 2 * HudShopSpec.InfoInset);
 
             List<ShopRow> rows = tab != null ? tab.Rows : new List<ShopRow>();
+            if (pick < 0 && _pickSlot.HasValue) pick = rows.FindIndex(r => r.Slot == _pickSlot.Value);
             int cols = g.Columns;
             float gx = HudShopSpec.GridPadX, gy = HudShopSpec.GridTop - HudShopSpec.PaneInset;
             ContentHeight(grid, Mathf.Max(viewH, gy + HudShopSpec.Step * ((rows.Count + cols - 1) / cols)));
             var focus = BagDialog.FocusCorners.Make(grid);
             focus.gameObject.SetActive(false);
             int picked = -1;
+            Picked = -1;
 
             void Select(int i)
             {
                 picked = i;
+                Picked = i;
+                _pickSlot = rows[i].Slot;
                 focus.gameObject.SetActive(true);
                 focus.transform.SetAsLastSibling();
                 focus.At(gx + HudShopSpec.Step * (i % cols), gy + HudShopSpec.Step * (i / cols));
-                ShopInfo(info, rows[i], infoW);
+                ShopInfo(info, tab, rows[i], infoW);
             }
 
             for (int i = 0; i < rows.Count; i++)
@@ -90,8 +104,11 @@ namespace Games.UI.Screens
                 ShopRow row = rows[i];
                 Items?.Remember((int)row.ItemId, row.Name, false);
                 int k = i;
-                ItemSlot(grid, "Row " + row.Slot, new ItemStack { ItemId = (int)row.ItemId, Quantity = 1 }, gx + HudShopSpec.Step * (i % cols), gy + HudShopSpec.Step * (i / cols),
-                    HudShopSpec.Cell, () => Select(k));
+                // Ô có giới hạn tuần vẽ "z/A" / "Hết" thay số lượng (com.mh.t.sqt.a 0x1f72660); món mua bằng Xu khóa hay vật phẩm về
+                // túi bị khoá: ổ khoá lock2 góc trên-trái (ảnh máy shop5.png, cua-hang-loi-dai.png).
+                var stack = new ItemStack { ItemId = (int)row.ItemId, Quantity = ShopRules.Weekly(row) ? 0 : 1, Locked = ShopRules.BuysLocked(row) };
+                Image cell = ItemSlot(grid, "Row " + row.Slot, stack, gx + HudShopSpec.Step * (i % cols), gy + HudShopSpec.Step * (i / cols), HudShopSpec.Cell, () => Select(k));
+                ShopWeekly(cell, row);
             }
             if (pick >= 0 && pick < rows.Count) Select(pick);
             else UiKit.Txt(info, "Placeholder", ShopSpec.Placeholder, TextStyle.Body(HudShopSpec.PlaceholderSize, Color.black, TextAnchor.MiddleCenter).Wrapped(), 0, 0,
@@ -101,36 +118,72 @@ namespace Games.UI.Screens
             {
                 if (picked < 0 || picked >= rows.Count || tab == null) return;
                 ShopRow row = rows[picked];
+                // sqhw.i17 0x2dfffc4: dòng hết lượt tuần chỉ báo, không mua.
+                if (ShopRules.SoldOut(row))
+                {
+                    HudToast(ShopSpec.WeeklyLimit);
+                    return;
+                }
                 ItemDef d = Items?.Get((int)row.ItemId);
                 int stack = d?.stack ?? 1;
                 if (!ShopRules.AsksQuantity(stack)) ShopSend(tab, row, 1);
                 else
                 {
-                    long money = ShopRules.Money(row.Currency, s.Money.Xu, s.Money.XuLock, s.Money.Luong);
-                    ShopAsk(tab, row, d?.name ?? row.Name, ShopRules.MaxQuantity(stack, row.Price, money));
+                    long money = ShopRules.Money(row.Currency, s.Money.Xu, s.Money.XuLock, s.Money.Luong, ShopRules.PayCount(s.Items.Bag, (int)tab.PayItem));
+                    ShopAsk(tab, row, d?.name ?? row.Name, ShopRules.MaxQuantity(row, stack, money));
                 }
             });
 
             var live = c.gameObject.AddComponent<ShopMoneyLive>();
-            live.State = s;
-            live.Values = new Text[3];
-            string[] icons = { HudCommonSpec.Xu, HudCommonSpec.XuLock, HudCommonSpec.Gold };
-            Vector2[] sizes = { HudShopSpec.XuIcon, HudShopSpec.XuLockIcon, HudShopSpec.GoldIcon };
             float moneyW = g.MoneyW, moneyStep = g.MoneyStep;
             float moneyY = g.MoneyY;
-            for (int i = 0; i < 3; i++)
+            if (tab != null && tab.PayItem != 0)
             {
-                float x = HudShopSpec.MoneyX + moneyStep * i, y = moneyY;
-                Image box = UiKit.Nine(c, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, moneyW, HudShopSpec.MoneyH);
-                Vector2 sz = sizes[i];
-                UiKit.Img(box.transform, "Icon", icons[i], HudShopSpec.MoneyIconX, (HudShopSpec.MoneyH - sz.y) / 2, sz.x, sz.y);
-                float tx = HudShopSpec.MoneyIconX + sz.x + HudShopSpec.MoneyTextGap;
-                live.Values[i] = UiKit.Txt(box.transform, "Value", "", TextStyle.Body(HudShopSpec.MoneySize, Color.black, TextAnchor.MiddleLeft), tx, 0, moneyW - tx, HudShopSpec.MoneyH);
+                // Cửa hàng trả bằng vật phẩm: một ô ở chỗ ô Xu, rộng như ô ngang cả ở màn dọc (sqhw.draw 0x2df6960 → sqdr.a(Batch, sqh.bZ,
+                // số trong túi, x, y), HudShopSpec.TokenItem).
+                int pay = (int)tab.PayItem;
+                live.Sources = new Func<long>[] { () => ShopRules.PayCount(s.Items.Bag, pay) };
+                live.Values = new[] { ShopMoneyBox(c, 0, HudShopSpec.MoneyX, moneyY, HudShopSpec.MoneyW, tab, ShopCurrency.Item) };
+            }
+            else
+            {
+                live.Sources = new Func<long>[] { () => s.Money.Xu, () => s.Money.XuLock, () => s.Money.Luong };
+                live.Values = new Text[3];
+                ShopCurrency[] kinds = { ShopCurrency.Xu, ShopCurrency.XuLock, ShopCurrency.Luong };
+                for (int i = 0; i < kinds.Length; i++)
+                    live.Values[i] = ShopMoneyBox(c, i, HudShopSpec.MoneyX + moneyStep * i, moneyY, moneyW, tab, kinds[i]);
             }
             live.Refresh();
         }
 
-        void ShopInfo(RectTransform info, ShopRow row, float infoW)
+        /// <summary>Một ô của hàng tiền (<c>com.g.v.sqdr</c>): nền box_money, icon ở x + 6 giữa theo chiều cao, số regular16 đen.</summary>
+        static Text ShopMoneyBox(RectTransform c, int i, float x, float y, float w, ShopTab tab, ShopCurrency kind)
+        {
+            Image box = UiKit.Nine(c, "Money " + i, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, w, HudShopSpec.MoneyH);
+            Vector2 sz = CoinSize(kind, tab);
+            ShopCoinImage(box.transform, "Icon", kind, tab, HudShopSpec.MoneyIconX, (HudShopSpec.MoneyH - sz.y) / 2);
+            float tx = HudShopSpec.MoneyIconX + sz.x + HudShopSpec.MoneyTextGap;
+            return UiKit.Txt(box.transform, "Value", "", TextStyle.Body(HudShopSpec.MoneySize, Color.black, TextAnchor.MiddleLeft), tx, 0, w - tx, HudShopSpec.MoneyH);
+        }
+
+        /// <summary>
+        /// Ô của dòng có giới hạn tuần (<c>com.mh.t.sqt.a(Batch, x, y)</c> 0x1f72660): "z/A" trắng hay "Hết" đỏ (<c>sqez.t</c> chelthmbd14
+        /// viền đen, căn phải ở x + 45, như số lượng của ô); hết lượt thì hình món tối 0,45 (ổ khoá và chữ không tối).
+        /// </summary>
+        static void ShopWeekly(Image cell, ShopRow row)
+        {
+            string text = ShopRules.CellText(row);
+            if (text == null) return;
+            bool soldOut = ShopRules.SoldOut(row);
+            if (soldOut)
+            {
+                const float k = HudShopSpec.SoldOutTint;
+                cell.color = new Color(cell.color.r * k, cell.color.g * k, cell.color.b * k, cell.color.a);
+            }
+            Corner(cell.transform, "Weekly", text, soldOut ? GdxRed : Color.white, HudShopSpec.Cell, HudShopSpec.Cell / HudItemInfoSpec.Slot.Base);
+        }
+
+        void ShopInfo(RectTransform info, ShopTab tab, ShopRow row, float infoW)
         {
             info.ClearChildren();
             CharacterRecord c = Hud.Character;
@@ -145,12 +198,18 @@ namespace Games.UI.Screens
                     y += Mathf.Max(HudShopSpec.NameH, Mathf.Ceil(name.preferredHeight / HudStageSpec.Scale));
                     continue;
                 }
-                Color ink = line.Red ? GdxRed : line.Kind == ShopLine.Price ? HudColorSpec.Gdx.DarkGray : TextInk;
+                Color ink = line.Red ? GdxRed : line.Kind switch
+                {
+                    ShopLine.Price => HudColorSpec.Gdx.DarkGray,
+                    ShopLine.WeeklyLeft => SqbTeal,
+                    ShopLine.WeeklyReset => SqbGray,
+                    _ => TextInk,
+                };
                 Text t = UiKit.Txt(info, line.Kind.ToString(), line.Text, TextStyle.Body(HudShopSpec.LineSize, ink, TextAnchor.UpperLeft).Wrapped(), 0, y, w, HudShopSpec.LineH);
                 t.verticalOverflow = VerticalWrapMode.Overflow;
                 float tw = TextWidth(t);
                 if (line.Kind == ShopLine.Element) ShopElement(info, c, tw, y);
-                if (line.Kind == ShopLine.Price) ShopCoin(info, row.Currency, tw, y);
+                if (line.Kind == ShopLine.Price) ShopCoin(info, row.Currency, tab, tw + HudShopSpec.CoinGap, y);
                 y += Mathf.Max(HudShopSpec.LineH, Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale / HudShopSpec.LineH) * HudShopSpec.LineH);
             }
         }
@@ -165,12 +224,39 @@ namespace Games.UI.Screens
             if (HudArt.Current != null && HudArt.Current.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, element) is Sprite cell) icon.sprite = cell;
         }
 
-        /// <summary>Icon tiền sau chữ "Giá mua: N" (<c>com.g.t.sqdn.b(Batch, loại, x + rộng chữ, y)</c>).</summary>
-        static void ShopCoin(Transform parent, int currency, float x, float y)
+        /// <summary>Icon tiền sau chữ "Giá mua: N" (<c>com.g.t.sqdn.b(Batch, loại, x + rộng chữ, y)</c>; 1.2.0 + <see cref="HudShopSpec.CoinGap"/>).</summary>
+        static void ShopCoin(Transform parent, ShopCurrency currency, ShopTab tab, float x, float y)
         {
-            string key = currency == 1 ? HudCommonSpec.XuLock : currency == 2 ? HudCommonSpec.Gold : HudCommonSpec.Xu;
-            Vector2 sz = currency == 1 ? HudShopSpec.XuLockIcon : currency == 2 ? HudShopSpec.GoldIcon : HudShopSpec.XuIcon;
-            UiKit.Img(parent, "Coin", key, x, y + (HudShopSpec.LineH - sz.y) / 2, sz.x, sz.y);
+            Vector2 sz = CoinSize(currency, tab);
+            ShopCoinImage(parent, "Coin", currency, tab, x, y + (HudShopSpec.LineH - sz.y) / 2);
+        }
+
+        /// <summary>Cỡ icon của loại tiền; dòng trả vật phẩm: <see cref="HudShopSpec.TokenIconSize"/>.</summary>
+        static Vector2 CoinSize(ShopCurrency currency, ShopTab tab) => currency switch
+        {
+            ShopCurrency.XuLock => HudShopSpec.XuLockIcon,
+            ShopCurrency.Luong => HudShopSpec.GoldIcon,
+            ShopCurrency.Item => HudShopSpec.TokenIconSize,
+            _ => HudShopSpec.XuIcon,
+        };
+
+        /// <summary>
+        /// Icon của loại tiền: m-xu, m-xu-lock, m-gold; trả vật phẩm thì <see cref="HudShopSpec.TokenIcon"/> với Lệnh bài Lôi Đài
+        /// (<c>sqh.bZ</c>), icon của vật phẩm với vật phẩm khác [project đặt].
+        /// </summary>
+        static Image ShopCoinImage(Transform parent, string name, ShopCurrency currency, ShopTab tab, float x, float y)
+        {
+            Vector2 sz = CoinSize(currency, tab);
+            if (currency == ShopCurrency.Item && tab != null && tab.PayItem != HudShopSpec.TokenItem && Items?.Get((int)tab.PayItem) is ItemDef pay)
+                return ItemIcon(parent, name, pay.icon, x, y, sz.x);
+            string key = currency switch
+            {
+                ShopCurrency.XuLock => HudCommonSpec.XuLock,
+                ShopCurrency.Luong => HudCommonSpec.Gold,
+                ShopCurrency.Item => HudShopSpec.TokenIcon,
+                _ => HudCommonSpec.Xu,
+            };
+            return UiKit.Img(parent, name, key, x, y, sz.x, sz.y);
         }
 
         void ShopSend(ShopTab tab, ShopRow row, int quantity)
@@ -219,9 +305,8 @@ namespace Games.UI.Screens
             float totalY = rowY + AskSpec.FieldH + AskSpec.TotalTop;
             RectTransform totalRow = UiKit.Node(f, "TotalRow", inL, totalY, cw, AskSpec.TotalH);
             Text total = UiKit.Txt(totalRow, "Total", "", TextStyle.Body(AskSpec.LabelSize, HudColorSpec.Gdx.DarkGray, TextAnchor.MiddleLeft), 0, 0, cw, AskSpec.TotalH);
-            string coinKey = row.Currency == 1 ? HudCommonSpec.XuLock : row.Currency == 2 ? HudCommonSpec.Gold : HudCommonSpec.Xu;
-            Vector2 coin = row.Currency == 1 ? HudShopSpec.XuLockIcon : row.Currency == 2 ? HudShopSpec.GoldIcon : HudShopSpec.XuIcon;
-            Image coinImg = UiKit.Img(totalRow, "Coin", coinKey, 0, (AskSpec.TotalH - coin.y) / 2, coin.x, coin.y);
+            Vector2 coin = CoinSize(row.Currency, tab);
+            Image coinImg = ShopCoinImage(totalRow, "Coin", row.Currency, tab, 0, (AskSpec.TotalH - coin.y) / 2);
 
             void Update()
             {
@@ -314,24 +399,32 @@ namespace Games.UI.Screens
         }
     }
 
-    /// <summary>Hàng tiền của cửa hàng vẽ theo <see cref="HudState"/> mỗi khung (game gốc đọc <c>sqin.k/l/m</c> trong <c>draw</c>).</summary>
+    /// <summary>
+    /// Hàng tiền của cửa hàng vẽ theo <see cref="HudState"/> mỗi khung (game gốc đọc <c>sqin.k/l/m</c>, hay số vật phẩm trả trong túi
+    /// <c>sqaa.a(Array, I)</c>, trong <c>draw</c>).
+    /// </summary>
     sealed class ShopMoneyLive : MonoBehaviour
     {
-        public HudState State;
+        public Func<long>[] Sources;
         public Text[] Values;
-        readonly long[] _shown = { long.MinValue, long.MinValue, long.MinValue };
+        long[] _shown;
 
         void LateUpdate() => Refresh();
 
         public void Refresh()
         {
-            if (State == null || Values == null) return;
-            long[] v = { State.Money.Xu, State.Money.XuLock, State.Money.Luong };
-            for (int i = 0; i < Values.Length && i < v.Length; i++)
+            if (Sources == null || Values == null) return;
+            if (_shown == null || _shown.Length != Values.Length)
             {
-                if (_shown[i] == v[i] || Values[i] == null) continue;
-                _shown[i] = v[i];
-                Values[i].text = HudChrome.Dots(v[i]);
+                _shown = new long[Values.Length];
+                for (int i = 0; i < _shown.Length; i++) _shown[i] = long.MinValue;
+            }
+            for (int i = 0; i < Values.Length && i < Sources.Length; i++)
+            {
+                long v = Sources[i]();
+                if (_shown[i] == v || Values[i] == null) continue;
+                _shown[i] = v;
+                Values[i].text = HudChrome.Dots(v);
             }
         }
     }

@@ -6,7 +6,7 @@ mod config;
 mod messages;
 
 pub(crate) use config::problems;
-pub use config::RankedRules;
+pub use config::{RankedRules, WeeklyTier};
 pub use messages::{RankedError, RankedNotice};
 
 pub use crate::common::time::vn_day;
@@ -155,6 +155,17 @@ pub fn weekday(day: i64) -> Weekday {
 /// mới sáng thứ Hai, thưởng tuần chốt sau phiên thứ Bảy].
 pub fn week_of(now: u64) -> i64 {
     (vn_day(now) + 3).div_euclid(7)
+}
+
+/// 00:00 thứ Hai giờ Việt Nam của tuần sau tuần `week` (ms): tuần `week` hết lúc này.
+pub fn week_end(week: i64) -> u64 {
+    let monday = (week + 1) * 7 - 3;
+    (monday.max(0) as u64 * DAY_MS).saturating_sub(VN_OFFSET_MS)
+}
+
+/// Thưởng tuần của tuần `week` còn trả được lúc `now` (trả bù, thử lại): tuần hết chưa quá `CATCH_UP_DAYS` ngày.
+pub fn week_still_owed(week: i64, now: u64) -> bool {
+    week_end(week) > now.saturating_sub(CATCH_UP_DAYS * DAY_MS)
 }
 
 /// Một phiên: lúc mở, lúc đóng (ms).
@@ -631,6 +642,113 @@ pub fn daily_mail(
     m.xu_khoa = g.xu_khoa;
     m.items = g
         .items
+        .iter()
+        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .collect();
+    Some(m.clamped())
+}
+
+/// Phiên `w` là phiên cuối của tuần (`week_of(w.open)`) theo lịch: không phiên nào mở sau nó trong cùng tuần. Thưởng tuần chốt
+/// khi phiên này đóng [Thưởng: "chốt sau phiên thứ Bảy"; lấy theo lịch, không cố định thứ Bảy].
+pub fn last_of_week(r: &RankedRules, w: Window) -> bool {
+    let week = week_of(w.open);
+    !(w.day() + 1..=w.day() + 7)
+        .filter_map(|d| window_of(r, d))
+        .any(|x| x.open > w.open && week_of(x.open) == week)
+}
+
+/// Được xếp hạng tuần: đủ `week_matches` trận và `week_opponents` đối thủ khác nhau (Luật: "Đủ 15 trận một tuần được xếp
+/// hạng", "Cần gặp ít nhất 5 đối thủ khác nhau trong tuần").
+pub fn weekly_eligible(r: &RankedRules, s: &Standing) -> bool {
+    s.matches_week >= r.week_matches && s.opponents.len() >= r.week_opponents as usize
+}
+
+/// Một người nhận thưởng tuần.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Winner {
+    pub id: i64,
+    /// Hạng trong số người được xếp hạng của bậc (từ 1).
+    pub rank: u32,
+    /// Số người được xếp hạng của bậc.
+    pub ranked: u32,
+    /// Bậc có ít hơn `2 × rank` người được xếp hạng: Xu đổi thành Xu khóa (Luật).
+    pub xu_locked: bool,
+}
+
+/// Người nhận thưởng tuần `week` của bậc: chỉ người được xếp hạng (`weekly_eligible`), xếp như BXH (điểm cao nhất tuần, đạt
+/// trước, rồi mã) [Thưởng; thứ tự hạng trong số người được xếp hạng: Suy luận], lấy tới `weekly_top`.
+pub fn weekly_winners(
+    r: &RankedRules,
+    entries: &[Entry],
+    week: i64,
+    bracket: Bracket,
+) -> Vec<Winner> {
+    let ranked: Vec<&Entry> = board_keys(entries, week, bracket)
+        .into_iter()
+        .filter(|e| weekly_eligible(r, &e.standing))
+        .collect();
+    let n = ranked.len() as u32;
+    ranked
+        .iter()
+        .take(r.weekly_top() as usize)
+        .enumerate()
+        .map(|(i, e)| {
+            let rank = i as u32 + 1;
+            Winner {
+                id: e.id,
+                rank,
+                ranked: n,
+                xu_locked: n < 2 * rank,
+            }
+        })
+        .collect()
+}
+
+/// Khoá chống trùng của thư thưởng tuần: một thư mỗi người mỗi tuần (một nhân vật chỉ có một dòng điểm, ở một bậc).
+pub fn weekly_key(week: i64) -> String {
+    format!("arena:weekly:{week}")
+}
+
+/// Thư thưởng tuần (Hệ Thống, như thư thưởng ngày; câu chữ project đặt): Xu hay Xu khóa theo luật 2k, vật phẩm đã khoá.
+/// `None` khi hạng không có mốc hay mốc rỗng.
+pub fn weekly_mail(
+    cat: &Catalog,
+    bracket: Bracket,
+    week: i64,
+    w: &Winner,
+    text: crate::action::Translate,
+) -> Option<NewMail> {
+    let t = cat.arena.ranked.weekly_tier(w.rank)?;
+    let xu = t.xu.get(bracket.index()).copied().unwrap_or(0);
+    let items = t.items.get(bracket.index()).cloned().unwrap_or_default();
+    if xu == 0 && items.is_empty() {
+        return None;
+    }
+    let range = range_text(bracket);
+    let body = if w.xu_locked && xu > 0 {
+        text(&RankedNotice::WeeklyBodyLocked {
+            rank: w.rank,
+            range,
+            need: 2 * w.rank,
+        })
+    } else {
+        text(&RankedNotice::WeeklyBody {
+            rank: w.rank,
+            range,
+        })
+    };
+    let mut m = NewMail::system(
+        text(&MailText::Sender),
+        text(&RankedNotice::WeeklyTitle),
+        body,
+    )
+    .with_key(weekly_key(week));
+    if w.xu_locked {
+        m.xu_khoa = xu;
+    } else {
+        m.xu = xu;
+    }
+    m.items = items
         .iter()
         .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
         .collect();

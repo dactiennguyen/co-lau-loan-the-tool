@@ -68,6 +68,54 @@ pub(super) struct RankedState {
     /// Phiên còn thư thưởng ngày chưa trả xong (lỗi database lúc đóng hay lúc trả bù), cũ trước: nhịp sau thử lại, mỗi phiên
     /// `RETRY_MS` một lần, tới khi trả xong hay phiên đã đóng quá `rk::CATCH_UP_DAYS` ngày.
     pub(super) unpaid: Vec<Unpaid>,
+    /// Tuần còn thư thưởng tuần chưa trả: thêm lúc phiên cuối tuần theo lịch đóng (`rk::last_of_week`), lúc tuần hết (00:00
+    /// thứ Hai: lịch sửa giữa tuần làm phiên cuối đổi) và lúc trả bù. Trả khi tuần không còn phiên mở, trận đang đánh hay đang
+    /// ghi điểm (`pay_week`); chưa được thì thử lại sau `RETRY_MS`, bỏ khi tuần đã hết quá `rk::CATCH_UP_DAYS` ngày.
+    pub(super) unpaid_weeks: Vec<UnpaidWeek>,
+    /// Tuần của nhịp trước (`tick`): đổi tuần thì tuần trước vào `unpaid_weeks`.
+    week_seen: Option<i64>,
+    /// Trận xếp hạng đã ra khỏi `running` mà chưa ghi xong điểm, theo tuần (`Settling`): thưởng tuần chờ các trận này.
+    settling: HashMap<i64, u32>,
+}
+
+/// Tuần còn thư thưởng tuần phải trả, thử lại lúc `at` (ms `Shared::clock`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct UnpaidWeek {
+    pub(super) week: i64,
+    pub(super) at: u64,
+}
+
+/// Một trận xếp hạng đang ghi điểm: tạo trước khi trận ra khỏi `running` (`finish`, trước `release`), bỏ sau khi `settle` xong.
+/// `pay_week` coi trận như còn đánh tới lúc đó, nên không trả thưởng tuần thiếu trận cuối.
+pub(crate) struct Settling<'a> {
+    shared: &'a Shared,
+    week: i64,
+}
+
+impl<'a> Settling<'a> {
+    pub(crate) fn start(shared: &'a Shared, m: RankedMatch) -> Self {
+        let week = rk::week_of(m.session.open);
+        *shared
+            .duels
+            .ranked
+            .state()
+            .settling
+            .entry(week)
+            .or_default() += 1;
+        Settling { shared, week }
+    }
+}
+
+impl Drop for Settling<'_> {
+    fn drop(&mut self) {
+        let mut st = self.shared.duels.ranked.state();
+        if let Some(n) = st.settling.get_mut(&self.week) {
+            *n -= 1;
+            if *n == 0 {
+                st.settling.remove(&self.week);
+            }
+        }
+    }
 }
 
 /// Phiên còn thư thưởng ngày phải trả, thử lại lúc `at` (ms `Shared::clock`).
@@ -143,6 +191,17 @@ impl RankedState {
         if !self.unpaid.iter().any(|u| u.session == session) {
             self.unpaid.push(Unpaid { session, at });
             self.unpaid.sort_by_key(|u| u.session.open);
+        }
+    }
+
+    /// Đưa tuần `week` vào danh sách trả thưởng tuần (lần thử kế: `at`), không trùng.
+    pub(super) fn owe_week(&mut self, week: i64, at: u64) {
+        match self.unpaid_weeks.iter_mut().find(|u| u.week == week) {
+            Some(u) => u.at = u.at.min(at),
+            None => {
+                self.unpaid_weeks.push(UnpaidWeek { week, at });
+                self.unpaid_weeks.sort_by_key(|u| u.week);
+            }
         }
     }
 
@@ -763,17 +822,32 @@ pub(super) async fn tick(shared: &Shared, now: u64) {
     let cat = shared.cat();
     let r = &cat.arena.ranked;
     let window = ranked_on(&cat).then(|| rk::window_at(r, now)).flatten();
-    let (closed, opened, adopted, queued, catch_up, retry) = {
+    let (closed, opened, adopted, queued, catch_up, retry, weeks) = {
         let mut st = shared.duels.ranked.state();
         // Trả bù chỉ chạy ở nhịp đầu tiên có xếp hạng bật: tắt lúc server lên thì chờ tới khi bật. Phiên trả chưa xong (lỗi
         // database) vào `unpaid`, thử lại ở nhịp sau.
         let on = ranked_on(&cat);
         let catch_up = on && !std::mem::replace(&mut st.caught_up, true);
         st.unpaid.retain(|u| rk::still_owed(u.session, now));
+        st.unpaid_weeks.retain(|u| rk::week_still_owed(u.week, now));
+        // Tuần vừa hết (và tuần trước lúc server lên): trả nếu chưa trả, kể cả khi lịch sửa giữa tuần làm phiên cuối không còn
+        // đóng lần nào nữa [project đặt]. Dấu `arena_weeks_paid` và khoá thư chống trùng.
+        let this_week = rk::week_of(now);
+        if st.week_seen != Some(this_week) {
+            st.week_seen = Some(this_week);
+            st.owe_week(this_week - 1, now);
+        }
         let retry: Vec<Window> = if on {
             let (due, wait): (Vec<_>, Vec<_>) = st.unpaid.iter().partition(|u| u.at <= now);
             st.unpaid = wait;
             due.into_iter().map(|u| u.session).collect()
+        } else {
+            Vec::new()
+        };
+        let weeks: Vec<i64> = if on {
+            let (due, wait): (Vec<_>, Vec<_>) = st.unpaid_weeks.iter().partition(|u| u.at <= now);
+            st.unpaid_weeks = wait;
+            due.into_iter().map(|u| u.week).collect()
         } else {
             Vec::new()
         };
@@ -801,10 +875,18 @@ pub(super) async fn tick(shared: &Shared, now: u64) {
         } else {
             Vec::new()
         };
-        (closed, opened, adopted, queued, catch_up, retry)
+        (closed, opened, adopted, queued, catch_up, retry, weeks)
     };
     if let Some(c) = closed {
         close(shared, &cat, c, queued, now).await;
+        if rk::last_of_week(r, c) {
+            // Thưởng tuần: nhịp kế (trận đang đánh của phiên này hết rồi mới trả).
+            shared
+                .duels
+                .ranked
+                .state()
+                .owe_week(rk::week_of(c.open), now);
+        }
     }
     let again = |s: &Window| !closed.is_some_and(|c| c == *s);
     let pending = if catch_up {
@@ -812,6 +894,23 @@ pub(super) async fn tick(shared: &Shared, now: u64) {
     } else {
         Vec::new()
     };
+    if catch_up {
+        // Trả bù thưởng tuần của các tuần chốt lúc server không chạy (khoá thư chống trùng).
+        let mut st = shared.duels.ranked.state();
+        for w in pending.iter().filter(|w| rk::last_of_week(r, **w)) {
+            st.owe_week(rk::week_of(w.open), now);
+        }
+    }
+    for week in weeks {
+        let (paid, done) = pay_week(shared, &cat, week).await;
+        if paid > 0 {
+            tracing::info!("Đấu Trường: {paid} thư thưởng tuần {week}");
+        }
+        if !done {
+            // Tuần còn trận đang đánh / đang ghi điểm, hay lỗi database: thử lại [project đặt].
+            shared.duels.ranked.state().owe_week(week, now + RETRY_MS);
+        }
+    }
     for session in pending.into_iter().chain(retry).filter(again) {
         let (paid, done) = pay_session(shared, &cat, session).await;
         if paid > 0 {
@@ -896,6 +995,93 @@ pub(super) async fn pay_session(shared: &Shared, cat: &Catalog, session: Window)
             Ok(true) => paid += 1,
             Ok(false) => {}
             Err(_) => done = false,
+        }
+    }
+    (paid, done)
+}
+
+/// Điểm tuần `week` còn có thể đổi: còn phiên của tuần đó đang mở, trận xếp hạng của tuần đó đang đánh hay đã hết mà chưa ghi
+/// điểm (`Settling`). Đọc `running` trước `settling`: `finish` thêm vào `settling` trước khi bỏ khỏi `running`, nên trận nào
+/// cũng thấy ở ít nhất một chỗ.
+fn week_in_flight(shared: &Shared, week: i64) -> bool {
+    let running = shared.duels.state().running.values().any(|d| {
+        d.ranked
+            .is_some_and(|m| rk::week_of(m.session.open) == week)
+    });
+    let st = shared.duels.ranked.state();
+    running
+        || st.settling.contains_key(&week)
+        || st.session.is_some_and(|s| rk::week_of(s.open) == week)
+}
+
+/// Thư thưởng tuần của tuần `week`: mỗi bậc, top `weekly_top` người được xếp hạng (`rk::weekly_winners`), khoá thư
+/// `arena:weekly:<tuần>` và dấu `arena_weeks_paid` nên gọi lại (trả bù, thử lại, tuần hết) không gửi hai lần. Dưới khoá
+/// `results` (như `pay_session`): tuần còn trận chưa ghi xong điểm (`week_in_flight`) thì chưa trả, không thì đọc điểm.
+/// Trả số thư mới gửi và "trả xong" (`false`: thử lại sau).
+pub(super) async fn pay_week(shared: &Shared, cat: &Catalog, week: i64) -> (usize, bool) {
+    let r = &cat.arena.ranked;
+    match shared.store.arena_week_paid(week).await {
+        Ok(true) => return (0, true),
+        Ok(false) => {}
+        Err(e) => {
+            tracing::error!("không đọc được tuần {week} đã trả thưởng tuần chưa: {e:?}");
+            return (0, false);
+        }
+    }
+    let mut done = true;
+    let due: Vec<(rk::Winner, Bracket)> = {
+        let _one = shared.duels.ranked.results.lock().await;
+        if week_in_flight(shared, week) {
+            return (0, false);
+        }
+        let mut due = Vec::new();
+        for bracket in Bracket::ALL {
+            match shared.store.arena_entries(week, bracket).await {
+                Ok(entries) => due.extend(
+                    rk::weekly_winners(r, &entries, week, bracket)
+                        .into_iter()
+                        .map(|w| (w, bracket)),
+                ),
+                Err(e) => {
+                    tracing::error!(
+                        "không đọc được điểm tuần Đấu Trường bậc {}: {e:?}",
+                        bracket.id()
+                    );
+                    done = false;
+                }
+            }
+        }
+        due
+    };
+    let mut paid = 0;
+    for (w, bracket) in due {
+        let Some(m) = rk::weekly_mail(cat, bracket, week, &w, crate::text::translate()) else {
+            continue;
+        };
+        match shared.store.send_mail(w.id, m, (shared.clock)()).await {
+            Ok(Some(m)) => {
+                crate::handlers::mail::push(shared, w.id, &m);
+                paid += 1;
+            }
+            Ok(None) => {}
+            Err(e) => {
+                tracing::error!(
+                    "không gửi được thư thưởng tuần Đấu Trường cho {}: {e:?}",
+                    w.id
+                );
+                done = false;
+            }
+        }
+    }
+    if done {
+        // Trả bù sau đó không tính lại hạng trên dòng điểm đã đổi (người đã sang tuần mới).
+        if let Err(e) = shared
+            .store
+            .arena_set_week_paid(week, (shared.clock)())
+            .await
+        {
+            tracing::error!("không ghi được tuần {week} đã trả thưởng tuần: {e:?}");
+            done = false;
         }
     }
     (paid, done)

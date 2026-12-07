@@ -493,6 +493,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2f9309e39ec94410fb3ba671f750f9af, type: 3}
   - key: unclassified/lock2
     sprite: {fileID: 21300000, guid: 60ff85a69881c4a148b4e39f641c7b14, type: 3}
+  - key: unclassified/ld_icon_token
+    sprite: {fileID: 21300000, guid: bfe4e92d30fec4502bbdd8ddc0c56ae7, type: 3}
   - key: ui/gift_title_orange
     sprite: {fileID: 21300000, guid: 4c9969d5af90348238ea30ad7c71be9b, type: 3}
   - key: ui/gift_title_red

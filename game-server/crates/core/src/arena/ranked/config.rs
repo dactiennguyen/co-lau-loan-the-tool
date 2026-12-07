@@ -10,6 +10,18 @@ use crate::welfare::Gift;
 
 use super::{Bracket, Weekday};
 
+/// Một mốc thưởng tuần: các hạng từ sau mốc trước tới `to`. Mỗi mảng theo bậc 1–4.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WeeklyTier {
+    /// Hạng cuối của mốc (1, 2, 3, 5, 10).
+    pub to: u32,
+    /// Xu theo bậc [Thưởng]; hạng k chỉ nhận Xu khi bậc có từ 2k người được xếp hạng, không thì cùng số bằng Xu khóa (Luật).
+    pub xu: Vec<u64>,
+    /// Vật phẩm theo bậc, vào thư đã khoá: Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt].
+    pub items: Vec<Vec<(u32, u16)>>,
+}
+
 /// Lịch rỗng (`days = []`) là tắt: các dòng xếp hạng của Lôi Đài Quan báo "chưa mở" như mọi việc chưa có.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
@@ -38,6 +50,10 @@ pub struct RankedRules {
     pub week_matches: u16,
     /// Thưởng ngày theo bậc 1–4 (Thưởng: 800/1.300/2.000/2.800 Xu khóa + 3 Lệnh bài 716, đều khoá).
     pub daily_rewards: Vec<Gift>,
+    /// Số đối thủ khác nhau tối thiểu trong tuần để được xếp hạng tuần (Luật: "Cần gặp ít nhất 5 đối thủ khác nhau trong tuần").
+    pub week_opponents: u16,
+    /// Thưởng tuần theo mốc hạng, mốc nhỏ trước (Thưởng: top 10 mỗi bậc; hạng 1, 2, 3, 4-5, 6-10). Rỗng: không có thưởng tuần.
+    pub weekly_rewards: Vec<WeeklyTier>,
     /// Bốn dòng của `[arena] judge_npc` (DT5: dòng 0–3).
     pub signup_label: String,
     pub leave_label: String,
@@ -65,6 +81,8 @@ impl Default for RankedRules {
             daily_matches: 3,
             week_matches: 15,
             daily_rewards: vec![gift(800), gift(1300), gift(2000), gift(2800)],
+            week_opponents: 5,
+            weekly_rewards: default_weekly(),
             signup_label: "Báo danh".into(),
             leave_label: "Rời hàng chờ".into(),
             points_label: "Điểm của tôi".into(),
@@ -73,7 +91,52 @@ impl Default for RankedRules {
     }
 }
 
+/// Thưởng tuần mặc định (như `[arena.ranked] weekly_rewards` của world.toml). Xu, Lệnh bài [Thưởng]; Kim Thạch (9) hạng 1–3,
+/// Huyết Thạch (10) hạng 1–3 từ bậc 51-100, trứng Thần Ưng (5) hạng 1 [Thưởng có, món và số lượng project đặt].
+fn default_weekly() -> Vec<WeeklyTier> {
+    let tier = |to, xu: [u64; 4], tokens: u16, stones: u16, egg: bool| WeeklyTier {
+        to,
+        xu: xu.to_vec(),
+        items: Bracket::ALL
+            .iter()
+            .map(|b| {
+                let mut v = vec![(716, tokens)];
+                if stones > 0 {
+                    v.push((9, stones));
+                    if *b != Bracket::From30 {
+                        v.push((10, stones));
+                    }
+                }
+                if egg {
+                    v.push((5, 1));
+                }
+                v
+            })
+            .collect(),
+    };
+    vec![
+        tier(1, [30_000, 50_000, 80_000, 100_000], 40, 3, true),
+        tier(2, [25_000, 40_000, 60_000, 80_000], 30, 2, false),
+        tier(3, [20_000, 30_000, 50_000, 70_000], 20, 1, false),
+        tier(5, [15_000, 25_000, 40_000, 60_000], 15, 0, false),
+        tier(10, [10_000, 20_000, 30_000, 50_000], 10, 0, false),
+    ]
+}
+
 impl RankedRules {
+    /// Mốc thưởng tuần của hạng `rank` (từ 1); `None` ngoài các mốc.
+    pub fn weekly_tier(&self, rank: u32) -> Option<&WeeklyTier> {
+        if rank == 0 {
+            return None;
+        }
+        self.weekly_rewards.iter().find(|t| rank <= t.to)
+    }
+
+    /// Số hạng có thưởng tuần (hạng cuối của mốc cuối).
+    pub fn weekly_top(&self) -> u32 {
+        self.weekly_rewards.last().map_or(0, |t| t.to)
+    }
+
     pub fn enabled(&self) -> bool {
         !self.days.is_empty()
     }
@@ -145,6 +208,34 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
                     "arena.ranked: thưởng bậc {}: vật phẩm {id} không có hay số lượng 0",
                     i + 1
                 ));
+            }
+        }
+    }
+    let mut last = 0;
+    for t in &r.weekly_rewards {
+        let at = format!("arena.ranked: weekly_rewards to = {}", t.to);
+        if t.to <= last {
+            out.push(format!("{at}: các mốc phải tăng dần, từ 1"));
+        }
+        last = t.to;
+        if t.xu.len() != Bracket::ALL.len() || t.items.len() != Bracket::ALL.len() {
+            out.push(format!(
+                "{at}: xu và items cần đúng {} phần (bậc 1–{})",
+                Bracket::ALL.len(),
+                Bracket::ALL.len()
+            ));
+        }
+        if t.xu.iter().any(|&x| x > XU_MAX) {
+            out.push(format!("{at}: Xu tối đa {XU_MAX}"));
+        }
+        for items in &t.items {
+            if items.len() > REWARD_ITEMS_MAX {
+                out.push(format!("{at}: quá {REWARD_ITEMS_MAX} món"));
+            }
+            for &(id, qty) in items {
+                if cat.item(id).is_none() || qty == 0 {
+                    out.push(format!("{at}: vật phẩm {id} không có hay số lượng 0"));
+                }
             }
         }
     }

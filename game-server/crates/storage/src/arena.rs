@@ -38,4 +38,8 @@ pub trait ArenaStore: Send + Sync {
         week: i64,
         bracket: Bracket,
     ) -> BoxFuture<'_, Result<Vec<Entry>, StoreError>>;
+    /// Thư thưởng tuần của tuần `week` đã trả xong (migration 0054).
+    fn arena_week_paid(&self, week: i64) -> BoxFuture<'_, Result<bool, StoreError>>;
+    /// Ghi tuần `week` đã trả xong thư thưởng tuần (ghi lại thì bỏ qua).
+    fn arena_set_week_paid(&self, week: i64, at: u64) -> BoxFuture<'_, Result<(), StoreError>>;
 }

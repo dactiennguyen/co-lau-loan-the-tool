@@ -36,6 +36,8 @@ namespace Games.Core.Text
                 // Open beta (đo 03/12, docs/app/events/15-shops.md): dòng "Nhẫn" đổi tên "Trang sức" (thêm Dây chuyền); giữ tên cũ
                 // cho server chưa cập nhật.
                 ["Trang sức [Xu]"] = 5, ["Trang sức [Xu khóa]"] = 13,
+                // Đấu Trường xếp hạng đợt 2: NPC 169, trả bằng Lệnh bài Lôi Đài 716 (game-server/docs/rules/arena.md).
+                ["Cửa hàng Lôi Đài"] = 14,
             };
         }
 

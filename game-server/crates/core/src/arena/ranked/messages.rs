@@ -76,6 +76,17 @@ pub enum RankedNotice {
     MailBody {
         matches: u16,
     },
+    /// Thư thưởng tuần: tiêu đề, nội dung; bậc chưa đủ `need` người được xếp hạng thì Xu đổi thành Xu khóa [project đặt câu chữ].
+    WeeklyTitle,
+    WeeklyBody {
+        rank: u32,
+        range: String,
+    },
+    WeeklyBodyLocked {
+        rank: u32,
+        range: String,
+        need: u32,
+    },
 }
 
 impl Msg for RankedNotice {
@@ -90,6 +101,9 @@ impl Msg for RankedNotice {
             Self::Cancelled => "arena.ranked_cancelled",
             Self::MailTitle => "arena.ranked_mail_title",
             Self::MailBody { .. } => "arena.ranked_mail_body",
+            Self::WeeklyTitle => "arena.ranked_weekly_title",
+            Self::WeeklyBody { .. } => "arena.ranked_weekly_body",
+            Self::WeeklyBodyLocked { .. } => "arena.ranked_weekly_body_locked",
         }
     }
 
@@ -136,9 +150,20 @@ impl Msg for RankedNotice {
                 vec![("missed", missed.to_string()), ("limit", limit.to_string())]
             }
             Self::MailBody { matches } => vec![("matches", matches.to_string())],
-            Self::SignedUp | Self::LeftQueue | Self::Closed | Self::Cancelled | Self::MailTitle => {
-                Vec::new()
+            Self::WeeklyBody { rank, range } => {
+                vec![("rank", rank.to_string()), ("range", range.clone())]
             }
+            Self::WeeklyBodyLocked { rank, range, need } => vec![
+                ("rank", rank.to_string()),
+                ("range", range.clone()),
+                ("need", need.to_string()),
+            ],
+            Self::SignedUp
+            | Self::LeftQueue
+            | Self::Closed
+            | Self::Cancelled
+            | Self::MailTitle
+            | Self::WeeklyTitle => Vec::new(),
         }
     }
 }

@@ -1,12 +1,15 @@
 //! Gói Pháp sư, Đổi lượng, cửa hàng (README.md, bảng giao thức).
 
+use game_core::common::Date;
+use game_core::model::ShopWeek;
 use game_core::shops::{self, Exchange, ShopsNotice};
 use game_core::smith::{Done, Job, Quote};
 
 use crate::packets::character::{bag_item, traits_and_stats};
 use crate::prelude::*;
 
-pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
+/// `week`, `today`: lượt mua tuần của người mở (số còn mua được của dòng giới hạn tuần).
+pub(crate) fn shop_body(cat: &Catalog, npc: u32, week: &ShopWeek, today: Date) -> Vec<u8> {
     let name = cat.npc(npc).map_or("", |n| n.name.as_str());
     let list = shops::of_npc(cat, npc);
     let mut w = Writer::new().u32(npc).str(name).u8(list.len() as u8);
@@ -15,17 +18,26 @@ pub(crate) fn shop_body(cat: &Catalog, npc: u32) -> Vec<u8> {
             Some(n) => n.clone(),
             None => crate::text::tr(&ShopsNotice::NpcShopName),
         };
-        w = w.u16(s.id).str(&shop_name).u16(s.rows.len() as u16);
+        w = w
+            .u16(s.id)
+            .str(&shop_name)
+            .u32(s.pay_item)
+            .u16(s.rows.len() as u16);
         for r in &s.rows {
             let sell = cat.item(r.item).map_or(0, |i| i.sell);
             w = w
                 .u32(r.slot)
                 .u32(r.item)
                 .str(&cat.item_name(r.item))
-                .u8(r.currency as u8)
+                .u8(r.pay.wire_id())
                 .u64(r.price)
                 .u64(sell);
         }
+        // Như đuôi `i32 n; n × (i16 còn, i16 giới hạn)` của s2c/1190 game gốc (DS1); 0 khi không có dòng giới hạn.
+        let left = shops::week_left(s, week, today);
+        w = left
+            .iter()
+            .fold(w.u16(left.len() as u16), |w, &(l, m)| w.u16(l).u16(m));
     }
     w.into_bytes()
 }
@@ -101,7 +113,11 @@ pub mod client {
     pub struct ShopTab {
         pub id: u16,
         pub name: String,
+        /// Vật phẩm làm tiền (0: không).
+        pub pay_item: u32,
         pub rows: Vec<ShopRowInfo>,
+        /// (còn mua được, giới hạn tuần) theo dòng; rỗng khi không có dòng giới hạn.
+        pub left: Vec<(u16, u16)>,
     }
 
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -116,7 +132,7 @@ pub mod client {
         let (npc, name) = (rd.u32()?, rd.str()?);
         let shops = (0..rd.u8()?)
             .map(|_| {
-                let (id, name) = (rd.u16()?, rd.str()?);
+                let (id, name, pay_item) = (rd.u16()?, rd.str()?, rd.u32()?);
                 let rows = (0..rd.u16()?)
                     .map(|_| {
                         Some(ShopRowInfo {
@@ -129,7 +145,16 @@ pub mod client {
                         })
                     })
                     .collect::<Option<Vec<_>>>()?;
-                Some(ShopTab { id, name, rows })
+                let left = (0..rd.u16()?)
+                    .map(|_| Some((rd.u16()?, rd.u16()?)))
+                    .collect::<Option<Vec<_>>>()?;
+                Some(ShopTab {
+                    id,
+                    name,
+                    pay_item,
+                    rows,
+                    left,
+                })
             })
             .collect::<Option<Vec<_>>>()?;
         rd.done().then_some(ShopList { npc, name, shops })

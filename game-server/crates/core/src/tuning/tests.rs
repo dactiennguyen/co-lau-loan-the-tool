@@ -117,7 +117,7 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
     let s = next
         .shops
         .iter_mut()
-        .find(|s| s.currency == Currency::Xu as u8)
+        .find(|s| s.pay_item == 0 && s.currency == Currency::Xu as u8)
         .unwrap();
     let (id, item, price) = (s.id, s.rows[0].item, s.rows[0].price);
     s.rows[0].price = price * 3;
@@ -140,6 +140,7 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
         item,
         price: 1,
         currency: None,
+        week: 0,
     });
     let w = warnings(SHOPS, &next, &c);
     assert!(

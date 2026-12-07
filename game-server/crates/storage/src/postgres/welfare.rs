@@ -1,10 +1,11 @@
-//! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031; giờ tự động: 0039): đọc và
+//! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031; giờ tự động: 0039;
+//! lượt mua tuần của cửa hàng: 0054): đọc và
 //! ghi trong transaction của `update_player`.
 
 use sqlx::{PgConnection, Row};
 
 use game_core::common::Date;
-use game_core::model::{Activity, AutoTime, Welfare};
+use game_core::model::{Activity, AutoTime, ShopWeek, Welfare};
 
 use crate::StoreError;
 
@@ -20,6 +21,25 @@ fn from_ids(v: Vec<i32>) -> Vec<u32> {
     v.into_iter().map(|i| i.max(0) as u32).collect()
 }
 
+/// `shop_bought`: các bộ ba (mã cửa hàng, ô, số đã mua) nối liền.
+fn bought_cells(v: &[(u16, u32, u16)]) -> Vec<i64> {
+    v.iter()
+        .flat_map(|&(s, o, n)| [s as i64, o as i64, n as i64])
+        .collect()
+}
+
+fn from_bought(v: Vec<i64>) -> Vec<(u16, u32, u16)> {
+    v.chunks_exact(3)
+        .map(|c| {
+            (
+                c[0].clamp(0, u16::MAX as i64) as u16,
+                c[1].clamp(0, u32::MAX as i64) as u32,
+                c[2].clamp(0, u16::MAX as i64) as u16,
+            )
+        })
+        .collect()
+}
+
 /// Chưa có dòng thì chưa dùng Phúc lợi lần nào.
 pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<Welfare, StoreError> {
     let row = sqlx::query(
@@ -29,7 +49,8 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 to_char(activity_week, 'YYYY-MM-DD') AS activity_week, activity_points,
                 activity_exchanged, to_char(activity_day, 'YYYY-MM-DD') AS activity_day,
                 activity_quests, activity_wins, activity_boss,
-                auto_bought_ms, to_char(auto_day, 'YYYY-MM-DD') AS auto_day, auto_free_used_ms
+                auto_bought_ms, to_char(auto_day, 'YYYY-MM-DD') AS auto_day, auto_free_used_ms,
+                to_char(shop_week, 'YYYY-MM-DD') AS shop_week, shop_bought
          FROM character_welfare WHERE character_id = $1",
     )
     .bind(character_id)
@@ -73,6 +94,12 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 .and_then(|d| Date::parse(&d)),
             free_used_ms: r.get::<i64, _>("auto_free_used_ms").max(0) as u64,
         },
+        shop_week: ShopWeek {
+            week: r
+                .get::<Option<String>, _>("shop_week")
+                .and_then(|d| Date::parse(&d)),
+            bought: from_bought(r.get("shop_bought")),
+        },
     })
 }
 
@@ -90,16 +117,19 @@ pub(crate) async fn save(
              (character_id, checkin_month, checkin_days, month_claimed, level_claimed,
               online_day, online_secs, online_claimed, lucky_day, lucky_flips,
               activity_week, activity_points, activity_exchanged, activity_day, activity_quests,
-              activity_wins, activity_boss, auto_bought_ms, auto_day, auto_free_used_ms)
+              activity_wins, activity_boss, auto_bought_ms, auto_day, auto_free_used_ms,
+              shop_week, shop_bought)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
-                 $11::date, $12, $13, $14::date, $15, $16, $17, $18, $19::date, $20)
+                 $11::date, $12, $13, $14::date, $15, $16, $17, $18, $19::date, $20,
+                 $21::date, $22)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
              lucky_flips = $10, activity_week = $11::date, activity_points = $12,
              activity_exchanged = $13, activity_day = $14::date, activity_quests = $15,
              activity_wins = $16, activity_boss = $17, auto_bought_ms = $18, auto_day = $19::date,
-             auto_free_used_ms = $20, updated_at = now()",
+             auto_free_used_ms = $20, shop_week = $21::date, shop_bought = $22,
+             updated_at = now()",
     )
     .bind(character_id)
     .bind(w.month.min(i32::MAX as u32) as i32)
@@ -122,6 +152,8 @@ pub(crate) async fn save(
     .bind(w.auto.bought_ms.min(i64::MAX as u64) as i64)
     .bind(w.auto.day.map(text))
     .bind(w.auto.free_used_ms.min(i64::MAX as u64) as i64)
+    .bind(w.shop_week.week.map(text))
+    .bind(bought_cells(&w.shop_week.bought))
     .execute(db_)
     .await
     .map_err(db)?;

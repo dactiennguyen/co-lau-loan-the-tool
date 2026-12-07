@@ -157,4 +157,29 @@ impl ArenaStore for PgStore {
                 .collect())
         })
     }
+
+    fn arena_week_paid(&self, week: i64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let row = sqlx::query("SELECT 1 FROM arena_weeks_paid WHERE week = $1")
+                .bind(week)
+                .fetch_optional(&self.pool)
+                .await
+                .map_err(backend)?;
+            Ok(row.is_some())
+        })
+    }
+
+    fn arena_set_week_paid(&self, week: i64, at: u64) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            sqlx::query(
+                "INSERT INTO arena_weeks_paid (week, paid_at) VALUES ($1, $2) ON CONFLICT (week) DO NOTHING",
+            )
+            .bind(week)
+            .bind(at.min(i64::MAX as u64) as i64)
+            .execute(&self.pool)
+            .await
+            .map_err(backend)?;
+            Ok(())
+        })
+    }
 }

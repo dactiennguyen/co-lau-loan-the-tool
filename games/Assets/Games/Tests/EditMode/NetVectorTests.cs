@@ -118,7 +118,7 @@ namespace Games.Tests
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
             "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)", "s2c GiftCodeOpen",
             "s2c DailyQuest(none)", "s2c DailyQuest", "s2c DailyQuest(done)", "s2c DailyQuest(progress)",
-            "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop",
+            "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop", "s2c ShopWeekly",
             "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)", "c2s OpenItem(many)", "s2c OpenBatch",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
             "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
@@ -622,11 +622,33 @@ namespace Games.Tests
             ShopTab tab = list.Shops[0];
             Assert.AreEqual(65535, tab.Id);
             Assert.AreEqual("Cửa hàng", tab.Name);
+            Assert.AreEqual((0u, false), (tab.PayItem, tab.Weekly));
             Assert.AreEqual(2, tab.Rows.Count);
             ShopRow row = tab.Rows[0];
-            Assert.AreEqual((1u, 1u, "Bình máu nhỏ", 0, 20ul, 5ul), (row.Slot, row.ItemId, row.Name, row.Currency, row.Price, row.SellPrice));
+            Assert.AreEqual((1u, 1u, "Bình máu nhỏ", ShopCurrency.Xu, 20ul, 5ul), (row.Slot, row.ItemId, row.Name, row.Currency, row.Price, row.SellPrice));
+            Assert.AreEqual((0, 0), (row.Left, row.Limit), "không có đuôi giới hạn tuần");
             Assert.AreEqual("Bình nội lực nhỏ", tab.Rows[1].Name);
             Same(bytes, ShopMessages.Shop(list), "Shop mã hoá lại");
+
+            // Cửa hàng trả bằng vật phẩm có giới hạn tuần: u32 vật phẩm trả sau tên, đuôi k = n cặp (còn lại, giới hạn).
+            byte[] weekly = V("s2c ShopWeekly", Opcodes.S2C.Shop).Bytes;
+            ShopList wl = ShopMessages.Shop(weekly);
+            Assert.AreEqual(2, wl.Shops.Count);
+            ShopTab ld = wl.Shops[0];
+            Assert.AreEqual((14, "Cửa hàng Lôi Đài", 4u, true, 2), (ld.Id, ld.Name, ld.PayItem, ld.Weekly, ld.Rows.Count));
+            ShopRow sword = ld.Rows[0], hat = ld.Rows[1];
+            Assert.AreEqual((1000000003u, 3u, "Kiếm gỗ", ShopCurrency.Item, 3ul, 25ul, 2, 3),
+                (sword.Slot, sword.ItemId, sword.Name, sword.Currency, sword.Price, sword.SellPrice, sword.Left, sword.Limit));
+            Assert.AreEqual((1000000008u, 5u, "Nón lá", ShopCurrency.Item, 36ul, 1, 1), (hat.Slot, hat.ItemId, hat.Name, hat.Currency, hat.Price, hat.Left, hat.Limit));
+            Assert.AreEqual((65535, 0u, false, 0), (wl.Shops[1].Id, wl.Shops[1].PayItem, wl.Shops[1].Weekly, wl.Shops[1].Rows[0].Limit));
+            Same(weekly, ShopMessages.Shop(wl), "ShopWeekly mã hoá lại");
+
+            // Đuôi k khác 0 và khác n là gói sai.
+            byte[] bad = (byte[])weekly.Clone();
+            int at = Array.IndexOf(bad, (byte)0x28) + 1; // sau u64 giá mua lại 40 của dòng cuối: u16 k = 2
+            Assert.AreEqual((0, 2), ((int)bad[at], (int)bad[at + 1]), "chỗ của k");
+            bad[at + 1] = 1;
+            Assert.Throws<FormatException>(() => ShopMessages.Shop(bad), "k = 1 với 2 dòng");
         }
 
         [Test]

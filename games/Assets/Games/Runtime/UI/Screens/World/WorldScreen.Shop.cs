@@ -84,12 +84,13 @@ namespace Games.UI.Screens
             var copy = new ShopList { Npc = list.Npc, NpcName = list.NpcName };
             foreach (ShopTab t in list.Shops)
             {
-                var tab = new ShopTab { Id = t.Id, Name = t.Name };
+                uint pay = t.PayItem == 0 ? 0 : (uint)ServerItemIds.ClientItemId(t.PayItem);
+                var tab = new ShopTab { Id = t.Id, Name = t.Name, PayItem = pay, Weekly = t.Weekly };
                 foreach (ShopRow r in t.Rows)
                     tab.Rows.Add(new ShopRow
                     {
                         Slot = r.Slot, ItemId = (uint)ServerItemIds.ClientItemId(r.ItemId), Name = r.Name, Currency = r.Currency, Price = r.Price,
-                        SellPrice = r.SellPrice,
+                        SellPrice = r.SellPrice, Left = r.Left, Limit = r.Limit,
                     });
                 copy.Shops.Add(tab);
             }

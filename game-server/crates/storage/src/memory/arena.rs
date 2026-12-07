@@ -92,4 +92,14 @@ impl ArenaStore for MemoryStore {
         v.sort_by_key(|e| e.id);
         Box::pin(async move { Ok(v) })
     }
+
+    fn arena_week_paid(&self, week: i64) -> BoxFuture<'_, Result<bool, StoreError>> {
+        let paid = self.inner.lock().unwrap().arena_weeks_paid.contains(&week);
+        Box::pin(async move { Ok(paid) })
+    }
+
+    fn arena_set_week_paid(&self, week: i64, _at: u64) -> BoxFuture<'_, Result<(), StoreError>> {
+        self.inner.lock().unwrap().arena_weeks_paid.insert(week);
+        Box::pin(async { Ok(()) })
+    }
 }

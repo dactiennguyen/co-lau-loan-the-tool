@@ -1065,7 +1065,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ),
         ("c2s", "Buy", c2s::BUY, smith_client::buy(4, 65535, 2, 3)),
         ("c2s", "Sell", c2s::SELL, character_client::sell(4, 1, 2)),
-        ("s2c", "Shop", s2c::SHOP, shop_body(&cat, 4)),
+        (
+            "s2c",
+            "Shop",
+            s2c::SHOP,
+            shop_body(&cat, 4, &Default::default(), Date::from_days(0)),
+        ),
+        weekly_shop_vector(&cat),
     ];
     v.extend(mail_market_vectors(&cat));
     v.extend(battle_vectors(&cat));
@@ -1079,6 +1085,39 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
 }
 
 /// `[clan_camp]` mẫu của vector: hai Binh pháp (chữ của game gốc, DT4), Doanh Trại M26, ải M27, M28.
+/// Cửa hàng trả bằng vật phẩm, có giới hạn tuần (như Cửa hàng Lôi Đài): ô 1000000003 đã mua 1 trong tuần.
+fn weekly_shop_vector(cat: &Catalog) -> (&'static str, &'static str, u16, Vec<u8>) {
+    use game_core::model::ShopWeek;
+    use game_core::shops::{ShopDef, ShopRowDef};
+    let mut cat = cat.clone();
+    let row = |slot, item, price, week| ShopRowDef {
+        slot,
+        item,
+        price,
+        currency: None,
+        week,
+    };
+    cat.shops.push(ShopDef {
+        id: 14,
+        npc: 4,
+        name: "Cửa hàng Lôi Đài".into(),
+        currency: 0,
+        pay_item: 4,
+        rows: vec![row(1_000_000_003, 3, 3, 3), row(1_000_000_008, 5, 36, 1)],
+    });
+    let today = Date::from_days(20_000);
+    let week = ShopWeek {
+        week: Some(game_core::shops::week_of(today)),
+        bought: vec![(14, 1_000_000_003, 1)],
+    };
+    (
+        "s2c",
+        "ShopWeekly",
+        s2c::SHOP,
+        shop_body(&cat, 4, &week, today),
+    )
+}
+
 fn clan_camp_sample() -> game_core::clan::CampRules {
     use game_core::clan::{CampRules, TacticDef, TacticEffect};
     CampRules {

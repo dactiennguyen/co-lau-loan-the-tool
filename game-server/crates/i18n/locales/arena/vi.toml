@@ -55,3 +55,7 @@ ranked_cancelled = "Đối thủ không vào trận, trận không tính điểm
 ranked_mail_title = "Quà Đấu trường"
 # [Đo DT5, thư của Hệ Thống]
 ranked_mail_body = "Bạn đã hoàn thành %{matches} trận Đấu trường hôm nay"
+# Thư thưởng tuần (top 10 mỗi bậc, docs/rules/arena.md#thưởng-tuần): câu chữ project đặt theo kiểu thư thưởng ngày.
+ranked_weekly_title = "Thưởng tuần Đấu trường"
+ranked_weekly_body = "Bạn đứng hạng %{rank} bậc %{range} Đấu trường tuần qua"
+ranked_weekly_body_locked = "Bạn đứng hạng %{rank} bậc %{range} Đấu trường tuần qua. Bậc chưa có đủ %{need} người được xếp hạng nên phần Xu nhận bằng Xu khóa"
