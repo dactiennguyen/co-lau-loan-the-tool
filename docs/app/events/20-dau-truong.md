@@ -81,6 +81,24 @@ Mỗi lần mở hộp thoại còn có hai `s2c/1253` (17 byte). Đó là gói 
 | 7 | Tăng Kinh Nghiệm (x2 EXP 24 giờ) | 36 | 1 |
 | 726 | Võ sĩ Lôi Đài (danh hiệu 30 ngày) | 30 | 1 |
 
+### Mua thử (DS1, 07/12)
+
+Bot TS (`src/cli/clan-raid-run.ts`), nick tiheo1 cấp 124, 08:36–08:37 giờ Việt Nam, ngoài phiên Đấu Trường. Đường đi: Doanh Trại M26 →
+Lính Gác Doanh "Rời doanh trại" → M1 → Vệ Binh Lê Dũng (111) "Vào Đấu Trường" → M29 → Thương nhân Lôi Đài (169) dòng 0. Mua 1
+Đá cấp 5. Gói: `captures/arena-shop-2026-12-07/packets-20261207T083557.jsonl`. [Đo DS1]
+
+- **Bản ghi `s2c/1190` của cửa hàng này** (mã cửa hàng 0, 6 dòng, 33 byte mỗi dòng như [15-shops](15-shops.md#bản-ghi-của-s2c1190)):
+  ô cửa hàng là `1000000000 + n` (Đá cấp 5 = `0x3b9aca03`, Đá cấp 6 `…0c`, Băng Tâm `…04`, Bình Huyết Linh `…05`, Tăng Kinh
+  Nghiệm `…08`, Võ sĩ Lôi Đài `…0b`). Loại tiền = 0; trường thứ năm (cửa hàng khác ghi −1, 15-shops gọi là "Độ bền") ở đây là
+  **716** = mã vật phẩm dùng làm tiền. Cờ khoá 0 (món mua về khoá), hệ 0xff.
+- **Đuôi sau các dòng**: `i32 n` (= 6) rồi `n × (i16 còn mua được, i16 giới hạn tuần)` theo thứ tự dòng. Trước khi mua
+  `3/3, 3/3, 10/10, 3/3, 1/1, 1/1`; sau khi mua Đá cấp 5 `2/3`. Ô vật phẩm trên màn vẽ đúng chữ này ("3/3", ảnh
+  `captures/arena-2026-12-04/cua-hang-loi-dai.png`); góc dưới trái là hình Lệnh bài + số Lệnh bài trong túi.
+- **Mua**: `c2s/1190 00 3b9aca03 00000001` (như mọi cửa hàng). Server trả, trong 120 ms: `s2c/1187` (cả túi) **hai lần**,
+  `s2c/1190` cả bảng với đuôi mới, `s2c/1111` rỗng, rồi `s2c/1256` field 0 **"Đã mua Đá cấp 5"**.
+- Túi sau khi mua: Lệnh bài 716 từ 16 còn 13 (trừ 3), Đá cấp 5 gộp vào chồng khoá có sẵn (ô 26, ×22). Xu, Xu khóa không đổi.
+- Chưa đo: mua quá giới hạn tuần, thiếu Lệnh bài, mua nhiều cái một lần, giờ làm mới sáng thứ Hai.
+
 ## Gói s2c/1269
 
 Một opcode, byte đầu là loại. Chuỗi là `i32 độ dài` + UTF-8, số theo big-endian như mọi gói khác. Trong bảng sự kiện, `s2c/1269` còn mang nhãn cũ `config_1269` ([04-push](04-push.md#s2c-1269)).

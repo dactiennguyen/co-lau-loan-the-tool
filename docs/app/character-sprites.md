@@ -467,6 +467,9 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
   - Vẽ: `sqlp.a_(sql, x, y)` (0x1237ff4) gọi `sqlp.b(sql, x + m.a, y + m.b + ai)` (giả lập: `ai` −33 → y 2063, −34 → 2062), và `sqlp.b`
     vẽ thân, cánh, hào quang, vũ khí, tên. Cả hình nhích **lên 1 đơn vị** rồi về; `sqlp.f` không đổi hình theo `t` (đứng: hình `e` + cánh
     động tác 0; bay đi: hình `U` + cánh động tác 1, giả lập có/không cánh giống hệt).
+  - Chân lúc bay (giả lập 07/12): có cánh, giữ bất kỳ hướng nào (cả lên/xuống thẳng, trên không hay sát đất) đều là trạng thái 1, `sqlp.f(1)` đặt `d = U`
+    (hình chạy, `sqci.e(0)`), và `sqlp.a_()` mỗi tick gọi `d.a_()` tăng bước: chân **chạy** như đi bộ, có hay không cánh bước tăng giống hệt.
+    Đứng (trạng thái 0) thì `d = e`. Unity: `PlatformBody.Fly` đặt `MoveState.Run` → `MapView.PoseHero` / `PlayerTrack.Motion` chơi hình chạy.
   - Người chơi khác: `sqlp.a(sqt)` (0x1261110) gọi `this.a_()` đầu mỗi tick (giả lập: `aq` 10 → toggle), nên người đeo cánh đứng cũng nhún.
   - Unity: `WingBob` (Core/Art, hằng `WingSpec.BobHold`, `BobSteps`); nhân vật mình `MapView.DrawnBody` (đếm trong `HeroStepped`), người
     khác `PlayerView` (đếm trong `Tick` theo trạng thái đang hiện). Mũi tên nhiệm vụ, thú, camera vẫn theo chân. Test `WingBobTests`.
