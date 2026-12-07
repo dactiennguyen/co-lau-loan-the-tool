@@ -29,6 +29,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let Some(zone) = rd.u8().filter(|_| rd.done()) else {
                 return bad_layout(w, "ZoneSwitch").await;
             };
+            if shared.cat().clan_camp.fixed(pos.map) {
+                return notice_with(w, &ZonesError::Fixed).await;
+            }
             if zone == presence::zone(conn) {
                 return notice_with(w, &ZonesError::Same).await;
             }
@@ -51,7 +54,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             // Vị trí đang đứng là của kết nối (database có thể chưa lưu bước mới nhất).
             (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
-            let others = match presence::join(shared, conn, &c, None, Some(zone)) {
+            let others = match presence::join(shared, conn, &c, None, presence::Pick::Zone(zone)) {
                 Ok(o) => o,
                 Err(e) => return notice_with(w, &e).await,
             };

@@ -9,6 +9,7 @@ mod announcements;
 pub mod api;
 mod auth;
 mod bag;
+mod clans;
 mod config;
 mod drops;
 mod economy;
@@ -274,6 +275,7 @@ impl Admin {
         (name = "Cảnh báo"),
         (name = "Cấu hình"),
         (name = "Tài khoản quản trị"),
+        (name = "Sứ quân"),
     ),
     components(schemas(api::ApiErrorBody))
 )]
@@ -303,6 +305,15 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))
+        .routes(routes!(clans::list))
+        .routes(routes!(clans::get))
+        .routes(routes!(clans::notice))
+        .routes(routes!(clans::rename))
+        .routes(routes!(clans::disband))
+        .routes(routes!(clans::kick))
+        .routes(routes!(clans::leader))
+        .routes(routes!(clans::adjust))
+        .routes(routes!(clans::clear_chat))
         .routes(routes!(social::gift_usage))
         .routes(routes!(social::gift_players))
         .routes(routes!(gift_stats::stats))

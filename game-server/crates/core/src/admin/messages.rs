@@ -254,6 +254,10 @@ pub enum AdminError {
     NoBatch {
         id: i64,
     },
+    /// Trang Sứ quân (docs/rules/admin.md#sứ-quân).
+    NoClan {
+        id: u64,
+    },
     // Xếp hạng, lịch sử
     NoTab {
         tab: u64,
@@ -477,6 +481,7 @@ impl Msg for AdminError {
             Self::BatchGone => "admin.batch_gone",
             Self::BatchShort { .. } => "admin.batch_short",
             Self::NoBatch { .. } => "admin.no_batch",
+            Self::NoClan { .. } => "admin.no_clan",
             Self::NoTab { .. } => "admin.no_tab",
             Self::NoSource { .. } => "admin.no_source",
             Self::DaysRange { .. } => "admin.days_range",
@@ -622,6 +627,7 @@ impl Msg for AdminError {
                 vec![("count", count.to_string()), ("id", id.to_string())]
             }
             Self::NoBatch { id } => vec![("id", id.to_string())],
+            Self::NoClan { id } => vec![("id", id.to_string())],
             Self::NoTab { tab } => vec![("tab", tab.to_string())],
             Self::NoSource { source } => vec![("source", source.to_string())],
             Self::DaysRange { max } => vec![("max", max.to_string())],

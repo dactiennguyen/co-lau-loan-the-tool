@@ -259,8 +259,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình
   của máy chủ (`sqm.a(com.mh.x.sqm)`), `squd.d` là mã bản đồ hiện tại, chuỗi đi kèm `sqai.d` = "Không thể đổi khu ở nơi này".
   Unity: `HudLogic.ZoneArrow(HudState.Frame.SpecialScene, HudState.Zone.NoZoneMaps, mã)` tính lại trong `WorldHud.Show` mỗi lần đổi bản đồ.
-  **Còn mở:** remake chưa có gói cấu hình nên `NoZoneMaps` trống (mũi tên bật mọi nơi) và `SpecialScene` (= `sqae.a().o()` khác null,
-  kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
+  Từ 07/12 (giao thức 10) `NoZoneMaps` lấy từ gói Config sứ quân (`ClanConfig.FixedMaps` + `CampMap`, = M26, M27, M28) trong
+  `WorldScreen.ApplyZoneLabel`; chữ trong hộp ở đó theo `sqai.a(sqm, map, zone, name)` ([21-doanh-trai](events/21-doanh-trai.md#hộp-khu)).
+  **Còn mở:** `SpecialScene` (= `sqae.a().o()` khác null, kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
 - **Hàng sự kiện** (verify 02-56/57/60): số icon n = 4 mặc định, 5 khi cờ `P` = `com.mh.a.sqh.b()` bật (`sqh.d` khởi −1 ở clinit
   0x19ebc30, máy chủ đặt 1); ô bỏ là ô thứ năm (Tự động). Bề rộng `G.width` = 54n + 10 (226 với 4, 280 với 5): icon i ở
   x = W − 54 − (n − 1 − i)·54, nền (W − w, 82, w, 64), mũi tên thu (W − w − 26, 82, 26, 40), khoảng thu = w. Remake
@@ -860,7 +861,7 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 
 - **Mở từ:** Menu → Sứ quân (id 12). Remake: `HudWindows.Clan(ClanTab)`, `WorldHud.OpenClan`; tên mở cho mock `clan`, `clan-activity`,
   `clan-members`, `clan-applications`, `clan-log`.
-- **Nối server (06/12, giao thức 9, game-server/docs/rules/clan.md):** cửa sổ đọc `IClanService` (`Core/Clan/RemoteClan.cs`;
+- **Nối server (06/12, giao thức 9; chi tiết + lịch sử kênh 07/12, giao thức 10; game-server/docs/rules/clan.md):** cửa sổ đọc `IClanService` (`Core/Clan/RemoteClan.cs`;
   Online `Services.Clan`, Offline server giả `Dev/MockClan.cs` `MockClanServer` trả gói thật). Mở bảng gửi lệnh 0 (Mine); chưa vào thì
   là danh sách (lệnh 1); đã vào thì tab theo chức, mở tab gửi lệnh của tab (`0b / 06 / 16 / 17`, như `sqi.a(I,Z)`). Gói tới thì vẽ lại
   phần đang xem. Lời từ chối / thành công của server là Notice, đã hiện thành toast nên cửa sổ không báo thêm; client chỉ tự báo các
@@ -872,7 +873,7 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 - **Mock:** `hud-clan` (chưa vào, một đơn đã gửi: "Huỷ đơn"), `hud-clan-wait` (vừa rời, còn chờ), `hud-clan-create` (hộp Lập sứ
   quân), `hud-clan-member` (Tinh binh, 2 nút, so p13), `hud-clan-leader` (Chủ soái, 4 nút, so `sq1.png`), `hud-clan-disbanding`,
   `hud-clan-activity`, `hud-clan-members` (Chủ soái, chọn sẵn dòng 3), `hud-clan-applications` (so `sq-donxin.png`), `hud-clan-log`,
-  `hud-clan-invite` (hộp Lời mời). Tên là chỗ giữ chỗ.
+  `hud-clan-invite` (hộp Lời mời), `hud-clan-detail*` (hộp chi tiết, mục dưới). Tên là chỗ giữ chỗ.
 - **Khung:** 274,1…792,6 × 12,5…476,5; nội dung lùi 24,9, rộng 470,4 [Đo-ảnh p13].
 - **Tab:** thứ tự trên ảnh Chủ soái **Tổng quan, Hoạt động, Thành viên, (Đơn xin), Nhật ký**; Đơn xin chỉ khi chức ≥ Thống lĩnh (`sqy.b`,
   `sqi.n12`). 113,3 × 30,5, bước 118,2, từ (24,9; 50,3) [Đo-ảnh]. Năm tab rộng hơn khung nên hàng tab cuộn ngang (ảnh `sq1.png` thấy tab
@@ -894,11 +895,15 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
     tán: Huỷ giải tán, xanh). Bốn nút: x 31 / 147,7 / 265,3 / 384,3, rộng 104,6, y 385, cao 36 [Đo-ảnh `sq1.png`]. Nâng cấp xám khi đã
     cấp tối đa [Suy luận theo `setDisabled`].
 - **Hoạt động** [Đo-ảnh]: cuộn từ y 90, gồm các thẻ `row_card` 470,4 × 58,2:
-  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`). Server chưa có hai hoạt động này: dòng phụ là "Chức năng đang được cập
-    nhật." (chuỗi `sqct`) thay "Còn a / b lượt tuần này".
+  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`): dòng phụ "Còn a / b lượt tuần này" (`sqac.a`, bốn byte lượt của
+    Activity; tổng 0: "Sứ quân cấp 3 mới đánh được Phỉ tướng"); chưa nhận Activity thì "Chức năng đang được cập nhật." (`sqct`).
   - Tranh hùng 12 châu (`sq_tag_n`), dòng phụ "Công thành Chủ nhật 19:00 đến 21:00", nút "Xem" 87 × 31,5 (báo "Chức năng đang được cập
     nhật.").
   - Thẻ "Chưa có lượt nào đang diễn ra" / "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).".
+    Có lượt (`sqar.a6`): "<loại> đang diễn ra", "Khởi binh: X", "Còn …" (đếm mỗi giây như `sqar.a3`), rồi hai dòng của remake
+    "Ải g / n: còn h / i quân phỉ" (sào huyệt: "Sào huyệt: còn h / i Thủ lĩnh"), "Bạn đã đánh k / l trận" thay bảng `sqar.b/a(sqz)`
+    chưa đọc (CÒN MỞ), và "Vào ải qua NPC trong doanh trại" xanh; thẻ cao 128 [project đặt], mục tiêu tuần dời xuống
+    ([23-danh-phi](events/23-danh-phi.md#bản-làm-lại)).
   - "Mục tiêu tuần" (lệnh 23), rồi mỗi mục tiêu: `sq_goal_n`, tên (`sqac.b`), "Bạn góp n", "b / c" hay "Đã đạt" xanh `31934b`, thanh
     149,5 × 11.
 - **Thành viên** [Đo-ảnh]:
@@ -933,6 +938,36 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
   như hộp Khiêu chiến (`Windows/ClanDialogs.cs`), bố cục bên trong chưa REA (`HudClanSpec.Dialog`). Hộp xác nhận một câu dùng `UiKit.Ask`.
 - **Lời mời** (`sqbs`, gói Clan loại 102): hộp "Lời mời" trên HUD (không cần mở bảng): người mời, cờ + tên, "cấp d, e/f quân", đếm ngược
   "tự đóng sau N giây", **Đồng ý** / **Từ chối** gửi lệnh 10 [bố cục chưa REA].
+- **Lịch sử kênh sứ quân** (giao thức 10, S2C 252 `ClanChat`, như `s2c/1266`): lúc vào game và khi vào / rời sứ quân server gửi 30 dòng
+  gần nhất, cờ thay = 1 thì client xoá các dòng kênh Sứ quân rồi thêm lại (`sqf.f(3)`, docs/app/events/22-su-quan.md#s2c1266-kênh-sứ-quân).
+  Remake: `WorldHud.HearClanHistory` (`Screens/World/Hud/WorldHud.ClanChat.cs`), bỏ dòng của người bị chặn; các dòng này không đẩy
+  vào khung chat nhỏ trên HUD [project đặt].
+
+### Chi tiết sứ quân (sqbg)
+
+Hộp mở khi chạm một dòng danh sách (chưa vào sứ quân), gửi lệnh 2; chữ, nút, cách mở / đóng ở
+docs/app/events/22-su-quan.md#sqn-chi-tiết-một-sứ-quân-lệnh-2. Remake: `ClanDialogs.Detail` (`Windows/ClanDialogs.Detail.cs`), số ở
+`HudClanDetailSpec`; mock `hud-clan-detail` (dòng 1: Tự duyệt, chưa xin, hạng 1), `hud-clan-detail-applied` (dòng 3: đã xin, có cáo
+thị), `hud-clan-detail-closed` (dòng 5: Đóng, chỉ nút Đóng).
+
+Toạ độ trong nội dung của khung `sqbb` (gốc trên trái, y xuống; rộng 420, cao 280 + hàng trống 12) [Đo code: jadx `com/g/r/sqbg`,
+`sqcx.draw` 0x36df8d0, cỡ dòng `sqd.b()` qua `gdx_layout.py`]:
+
+| Phần | x | y | Rộng × cao | Ghi chú |
+|---|---:|---:|---|---|
+| Cờ `sq_banner_n` | 5 | 6 | 64 × 80 | `padRight 14` |
+| Tên (`chelthm18`, `0b1b59`) | 83 | 15 | 332 × 22 | khối 3 dòng 62 canh giữa trong 80 |
+| "Cấp d, hạng m" (`regular16`, `26324f`) | 83 | 37 | 332 × 20 | |
+| "Chủ soái: …" | 83 | 57 | 332 × 20 | |
+| "Quân số: f / g" | 10 | 96 | 400 × 20 | khối 3 dòng 60 canh giữa trong 72 (hàng ở y 90) |
+| "Thanh thế: …" | 10 | 116 | 400 × 20 | |
+| "Cách nhận người: …" | 10 | 136 | 400 × 20 | |
+| Ô cáo thị `row_card` | 0 | 166 | 420 × 64 | 9-patch 14 |
+| Chữ cáo thị | 14 | 170 | 392 × 56 | xuống hàng, khối canh giữa, 20 mỗi dòng |
+| Hai nút | 75 / 215 | 240 | 130 × 40 | cách 10; một nút (Đóng): x 145 |
+
+Khác game gốc: dòng không xuống hàng của game gốc bị cắt "…"; remake để chữ tràn ra ngoài khung rộng (tên dài nhất 14 ký tự vẫn
+vừa) [project đặt]. Chưa so trên máy (không dùng điện thoại).
 
 ## Màu và font theo code
 

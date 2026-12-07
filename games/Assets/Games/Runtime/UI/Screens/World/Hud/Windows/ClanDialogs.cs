@@ -16,7 +16,7 @@ namespace Games.UI.Screens
     /// chung như hộp Khiêu chiến (<see cref="DuelInvite"/>), nằm trên lớp phủ của HUD, một hộp một lúc. Hộp xác nhận một câu dùng
     /// <see cref="UiKit.Ask"/>. Bố cục bên trong chưa REA (<see cref="HudClanSpec.Dialog"/>).
     /// </summary>
-    sealed class ClanDialogs
+    sealed partial class ClanDialogs
     {
         readonly Func<Transform> _hudRoot;
         readonly Action<string> _toast;

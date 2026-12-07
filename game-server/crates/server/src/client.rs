@@ -36,6 +36,11 @@ pub mod clan {
     pub use crate::packets::clan::client::*;
 }
 
+/// Chi tiết sứ quân (lệnh 2) và ClanChat (giao thức 10).
+pub mod clan_info {
+    pub use crate::packets::clan_info::client::*;
+}
+
 pub mod arena {
     pub use crate::packets::arena::client::*;
 }

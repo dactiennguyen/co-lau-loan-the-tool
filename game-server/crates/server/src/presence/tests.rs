@@ -20,7 +20,7 @@ fn info(id: i64, name: &str, map: u16, x: u16) -> PlayerInfo {
 }
 
 fn show(p: &Presence, s: &mut Session, me: PlayerInfo, now: Instant) -> Vec<PlayerInfo> {
-    p.show(s, me, None, now).unwrap().1
+    p.show(s, me, Pick::Auto, now).unwrap().1
 }
 
 fn drain(s: &mut Session) -> Vec<(u16, Vec<u8>)> {
@@ -143,7 +143,7 @@ async fn a_second_claim_kicks_the_first_and_waits_for_it() {
     let mut slot = Some(a);
     match next(&mut slot).await {
         Event::Kick(reason) => assert_eq!(reason, KICK_OTHER),
-        Event::Push(_) | Event::Refresh => panic!("phải là Kick"),
+        Event::Push(_) | Event::Refresh | Event::RaidOver => panic!("phải là Kick"),
     }
     tokio::time::sleep(Duration::from_millis(20)).await;
     assert!(!second.is_finished());
@@ -189,15 +189,17 @@ async fn zones_split_a_map_and_fill_in_order() {
     // Khu 0 đầy: đổi vào bị từ chối; khu 2 trống thì vào được, khu cũ còn 0 người.
     let me = info(21, "Người", 1, 100);
     assert_eq!(
-        p.show(&mut sessions[20], me.clone(), Some(0), now)
+        p.show(&mut sessions[20], me.clone(), Pick::Zone(0), now)
             .unwrap_err(),
         ZonesError::Full
     );
-    let (zone, seen) = p.show(&mut sessions[20], me.clone(), Some(2), now).unwrap();
+    let (zone, seen) = p
+        .show(&mut sessions[20], me.clone(), Pick::Zone(2), now)
+        .unwrap();
     assert_eq!((zone, seen.len()), (2, 0));
     assert_eq!(p.zone_counts(1)[1], 0);
     assert_eq!(
-        p.show(&mut sessions[20], me, Some(zones::ZONES), now)
+        p.show(&mut sessions[20], me, Pick::Zone(zones::ZONES), now)
             .unwrap_err(),
         ZonesError::NoSuchZone
     );
@@ -205,6 +207,39 @@ async fn zones_split_a_map_and_fill_in_order() {
     drain(&mut sessions[0]);
     p.step(&sessions[20], Some((300, 100, 0, 1)), now + MOVE_EVERY);
     assert!(drain(&mut sessions[0]).is_empty());
+}
+
+#[tokio::test]
+async fn a_camp_with_every_zone_taken_by_other_clans_has_no_room() {
+    const CAMP: u16 = 26;
+    let p = Arc::new(Presence::default());
+    let now = Instant::now();
+    let mut sessions = Vec::new();
+    // Mỗi khu một sứ quân khác: hết khu trống.
+    for z in 0..zones::ZONES {
+        let id = i64::from(z) + 1;
+        let clan = u32::from(z) + 1;
+        let mut s = p.claim(id).await.unwrap();
+        let (zone, _) = p
+            .show(&mut s, info(id, "Lính", CAMP, 100), Pick::Camp(clan), now)
+            .unwrap();
+        assert_eq!(zone, z);
+        sessions.push(s);
+    }
+    let late = i64::from(zones::ZONES) + 1;
+    let (old, new) = (1, u32::from(zones::ZONES) + 1);
+    // Sứ quân đã có khu vẫn vào được; sứ quân mới thì không, và không bị đẩy vào khu của người khác.
+    assert!(p.camp_has_room(late, CAMP, old));
+    assert!(!p.camp_has_room(late, CAMP, new));
+    let mut s = p.claim(late).await.unwrap();
+    assert_eq!(
+        p.show(&mut s, info(late, "Lính", CAMP, 100), Pick::Camp(new), now)
+            .unwrap_err(),
+        ZonesError::CampFull
+    );
+    // Bản đồ khác không tính.
+    assert!(p.camp_has_room(late, CAMP + 1, new));
+    drop(sessions);
 }
 
 #[tokio::test]

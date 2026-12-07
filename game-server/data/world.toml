@@ -1956,6 +1956,9 @@ map = 1
 x = 1167
 y = 672
 text = "Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?"
+# Dòng 0 "Vào doanh trại" do `[clan_camp]` làm, dòng 1 do `[arena]` làm [Đo DT1, DT4].
+[[npc.menu]]
+label = "Vào doanh trại"
 [[npc.menu]]
 label = "Vào Đấu Trường"
 [[npc.menu]]
@@ -12699,6 +12702,313 @@ kind = "closed"
 look = "vortex"
 
 # ---- Bản đồ thế giới: hết ----
+
+# ---- Doanh Trại (viết tay; docs/rules/clan.md#doanh-trại, docs/app/events/21-doanh-trai.md) ----
+# M26 Doanh Trại: lưới 64 × 22 ô của s2c/11 (DT4, data/maps/M26.bin). Không cổng, không quái. Mỗi sứ quân một khu riêng;
+# vào, ra bằng NPC (`[clan_camp]`), không có trên Bản đồ thế giới (game gốc: thứ tự bản đồ 25).
+[[map]]
+id = 26
+name = "Doanh Trại"
+width = 2048
+height = 704
+
+# Bốn NPC của M26, chỗ = bản ghi s2c/11 (góc trên-trái ô) [Đo DT4, doanh.jsonl s2c/11 M26]. Lời, nút [Đo DT4].
+[[npc]]
+id = 164
+name = "Lính Gác Doanh"
+map = 26
+x = 480
+y = 512
+text = "Rời doanh trại?"
+[[npc.menu]]
+label = "Rời doanh trại"
+[[npc.menu]]
+label = "Đóng"
+
+# Dòng "Tiễu phỉ" khởi binh (`[clan_raid]`); Phỉ tướng chưa làm: dòng báo "chưa mở".
+[[npc]]
+id = 165
+name = "Quân Sư Trại"
+map = 26
+x = 800
+y = 512
+text = "Thống lĩnh trở lên mới được khởi binh. Chọn loại lượt:"
+[[npc.menu]]
+label = "Tiễu phỉ"
+[[npc.menu]]
+label = "Phỉ tướng"
+[[npc.menu]]
+label = "Đóng"
+
+# Dòng "Vào ải" đưa vào Sơn Trại M27 khi sứ quân có lượt đang đánh (`[clan_raid]`).
+[[npc]]
+id = 166
+name = "Tiên Phong Trại"
+map = 26
+x = 1248
+y = 512
+text = "Sứ quân đang có lượt đánh phỉ thì vào ải ở đây."
+[[npc.menu]]
+label = "Vào ải"
+[[npc.menu]]
+label = "Đóng"
+
+[[npc]]
+id = 167
+name = "Hậu Cần Trại"
+map = 26
+x = 1568
+y = 512
+text = "Binh pháp và Quân nhu của sứ quân."
+[[npc.menu]]
+label = "Binh pháp"
+[[npc.menu]]
+label = "Quân nhu"
+[[npc.menu]]
+label = "Đóng"
+
+# Vào: dòng enter_label của enter_npc (Vệ Binh Lê Dũng, M1), không mất phí, chỉ người đã ở sứ quân [Đo DT4; người chưa có
+# sứ quân: project đặt "Bạn chưa ở sứ quân nào"]; tới chân (enter_x, enter_y) = điểm hiện ra (384, 512) của s2c/11 M26 + (8,
+# 32). Ra: leave_label của leave_npc, về M1 cạnh Vệ Binh như rời Đấu Trường [Đo DT4: s2c/13 "M1"].
+# fixed_maps: game gốc `sqm.p = [25, 26, 27]` (thứ tự bản đồ, gói guild.jsonl:276) = M26, M27, M28: không đổi khu được; M26
+# (`map`) luôn tính. stay_days: chữ "Cần ở sứ quân từ 3 ngày trở lên." của thẻ Quân nhu [Đo code].
+[clan_camp]
+map = 26
+enter_x = 392
+enter_y = 544
+enter_npc = 111
+enter_label = "Vào doanh trại"
+leave_npc = 164
+leave_label = "Rời doanh trại"
+leave_map = 1
+leave_x = 1183
+leave_y = 704
+logistics_npc = 167
+tactics_label = "Binh pháp"
+supplies_label = "Quân nhu"
+fixed_maps = [27, 28]
+stay_days = 3
+
+# Binh pháp: mã, tên, mô tả, cấp tối đa, cấp sứ quân cần, chữ hiệu ứng từng cấp [Đo gói doanh.jsonl:168].
+# costs (Quân lương lên cấp 1, 2, 3…): cấp 1 = 50.000, cấp 2 = 100.000, cấp 3 = 200.000 [Đo gói 168 + nhật ký guild.jsonl:321];
+# Uy danh cấp 1 = 500.000 [Đo gói 168]; cấp 4 = 400.000, cấp 5 = 800.000 (gấp đôi mỗi cấp) [project đặt].
+# effect / bonus: Luyện binh, Lương thảo có tác dụng ngay; Trận pháp, Tiếp tế, Hậu cần dùng ở Tiễu phỉ (`[clan_raid]`,
+# bonus theo chữ hiệu ứng đo được; Hậu cần chỉ cộng quân công vì bản làm lại không có Xu khóa cuối lượt); Hiệu triệu chỉ
+# lưu cấp (Phỉ tướng chưa có).
+[[clan_camp.tactic]]
+id = 1
+name = "Luyện binh"
+desc = "Tăng EXP nhận được khi đánh quái cho mọi thành viên."
+clan_level = 2
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["+2% EXP đánh quái", "+4% EXP đánh quái", "+6% EXP đánh quái", "+8% EXP đánh quái", "+10% EXP đánh quái"]
+effect = "mob_exp"
+bonus = [2, 4, 6, 8, 10]
+
+[[clan_camp.tactic]]
+id = 2
+name = "Trận pháp"
+desc = "Tăng sát thương và sinh lực khi đánh Tiễu phỉ, Phỉ tướng."
+clan_level = 3
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["+2% sát thương, +2% sinh lực", "+4% sát thương, +4% sinh lực", "+6% sát thương, +6% sinh lực", "+8% sát thương, +8% sinh lực", "+10% sát thương, +10% sinh lực"]
+effect = "raid_power"
+bonus = [2, 4, 6, 8, 10]
+
+[[clan_camp.tactic]]
+id = 3
+name = "Tiếp tế"
+desc = "Thêm lượt Tiễu phỉ mỗi tuần khi đạt cấp tối đa."
+clan_level = 4
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "+1 lượt Tiễu phỉ mỗi tuần"]
+effect = "raid_turns"
+bonus = [0, 0, 0, 0, 1]
+
+[[clan_camp.tactic]]
+id = 4
+name = "Lương thảo"
+desc = "Tăng Xu khóa nhặt được trên bản đồ cho mọi thành viên."
+clan_level = 5
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["+1% Xu khóa nhặt trên bản đồ", "+2% Xu khóa nhặt trên bản đồ", "+3% Xu khóa nhặt trên bản đồ", "+4% Xu khóa nhặt trên bản đồ", "+5% Xu khóa nhặt trên bản đồ"]
+effect = "map_xu_khoa"
+bonus = [1, 2, 3, 4, 5]
+
+[[clan_camp.tactic]]
+id = 5
+name = "Hiệu triệu"
+desc = "Tăng quân công thưởng Phỉ tướng; cấp tối đa thêm một lượt Phỉ tướng mỗi tuần."
+clan_level = 6
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["+10% quân công Phỉ tướng", "+20% quân công Phỉ tướng", "+30% quân công Phỉ tướng", "+40% quân công Phỉ tướng", "+50% quân công Phỉ tướng, +1 lượt Phỉ tướng mỗi tuần"]
+
+[[clan_camp.tactic]]
+id = 6
+name = "Hậu cần"
+desc = "Tăng quân công và Xu khóa thưởng cuối lượt Tiễu phỉ."
+clan_level = 7
+costs = [50000, 100000, 200000, 400000, 800000]
+effects = ["+2% quân công và Xu khóa thưởng cuối Tiễu phỉ", "+4% quân công và Xu khóa thưởng cuối Tiễu phỉ", "+6% quân công và Xu khóa thưởng cuối Tiễu phỉ", "+8% quân công và Xu khóa thưởng cuối Tiễu phỉ", "+10% quân công và Xu khóa thưởng cuối Tiễu phỉ"]
+effect = "raid_merit"
+bonus = [2, 4, 6, 8, 10]
+
+[[clan_camp.tactic]]
+id = 7
+name = "Uy danh"
+desc = "Dấu hiệu uy danh của sứ quân (cờ hiệu viền vàng, danh hiệu Danh tướng cho Chủ soái)."
+clan_level = 10
+costs = [500000]
+effects = ["Chưa có tác dụng, phần hình sắp có"]
+
+# Quân nhu: mã mục, vật phẩm (mã game của gói: client gốc tra tên `com.mh.sqfs.L.get(b)`), giá quân công, giới hạn
+# mỗi tuần, cấp sứ quân cần [Đo gói doanh.jsonl:172, REA 07/12]. Trứng Gà (mã game 3), Trứng Linh Điểu (4) mang mã server
+# 10003, 10004 (docs/rules/item-catalog.md: mã 1–4 trùng bộ mẫu).
+[[clan_camp.supply]]
+row = 1
+item = 10003
+price = 7
+week = 7
+clan_level = 1
+
+[[clan_camp.supply]]
+row = 2
+item = 21
+price = 35
+week = 10
+clan_level = 1
+
+[[clan_camp.supply]]
+row = 3
+item = 10004
+price = 29
+week = 3
+clan_level = 2
+
+[[clan_camp.supply]]
+row = 4
+item = 16
+price = 110
+week = 3
+clan_level = 3
+
+[[clan_camp.supply]]
+row = 5
+item = 5
+price = 77
+week = 1
+clan_level = 5
+
+[[clan_camp.supply]]
+row = 6
+item = 6
+price = 230
+week = 1
+clan_level = 8
+
+[[clan_camp.supply]]
+row = 7
+item = 12
+price = 550
+week = 1
+clan_level = 9
+
+# ---- Sơn Trại, Tiễu phỉ (viết tay; docs/rules/clan.md#tiễu-phỉ, docs/app/events/23-danh-phi.md) ----
+# M27 Sơn Trại: lưới 80 × 26 ô của s2c/11 (DP1, data/maps/M27.bin), tileset 15, nền 10019 / 10049. Không cổng, không NPC.
+# Mỗi sứ quân một khu riêng như Doanh Trại; vào bằng Tiên Phong Trại (166), hết lượt server đưa về M26 [Đo gói DP1].
+[[map]]
+id = 27
+name = "Sơn Trại"
+width = 2560
+height = 832
+
+# Sơn Tặc của ải: bản ghi `mob49003` của s2c/43 M27, tên, hệ Hỏa, hình 100030 [Đo gói DP1]. Chỉ số khai ở cấp 124 (cấp
+# tiheo1): hp 2.617 [Đo gói, s2c/22 cả 12 trận]; attack 510 [Suy luận: ba kiếm ~131 vào phòng thủ 578]; defense 46 [Suy luận:
+# đòn 1.041 của tấn công 1.283]. Trong trận quái mang cấp người đánh, chỉ số nhân theo `[clan_raid] *_pow` [project đặt].
+# Không Xu, không rơi đồ [Đo gói DP1].
+[[mob]]
+id = 49003
+name = "Sơn Tặc"
+level = 124
+element = 1
+sprite = 100030
+hp = 2617
+attack = 510
+defense = 46
+
+# Thủ Lĩnh Phỉ ở sào huyệt: game gốc chưa đo (DP1 hết giờ ở ải 2). Tên theo dòng kênh "Đã hạ Thủ lĩnh phỉ" [Đo gói
+# guild.jsonl:295]; hình của Thủ Lĩnh Sơn Tặc (100070), chỉ số = Sơn Tặc × 3 HP, × 1,5 tấn công và phòng thủ [project đặt].
+# Không khai boss: như Sơn Tặc, mỗi người đánh bản riêng, ai hạ trước thì lượt xong [project đặt].
+[[mob]]
+id = 49004
+name = "Thủ Lĩnh Phỉ"
+level = 124
+element = 1
+sprite = 100070
+hp = 7851
+attack = 765
+defense = 69
+
+# Sơn Tặc đứng ở ô sinh (15, 20) cạnh chỗ vào, Thủ lĩnh ở ô sinh (19, 20) cùng bậc [project đặt: game gốc một bản ghi
+# `mob49003`, ô (-1, -1)]. Mã spawn 49003 cho id "mob49003" như game gốc.
+[[spawn]]
+id = 49003
+mob = 49003
+map = 27
+x = 480
+y = 672
+respawn_secs = 15
+
+[[spawn]]
+id = 49004
+mob = 49004
+map = 27
+x = 608
+y = 672
+respawn_secs = 15
+
+# Tiễu phỉ (docs/rules/clan.md#tiễu-phỉ). Đo gói DP1 / DP2 (docs/app/events/23-danh-phi.md) trừ chỗ ghi [project đặt]:
+# - map 27, chỗ vào (104, 672) = chỗ đứng (96, 640) của s2c/11 M27 + (8, 32) như Doanh Trại.
+# - start_npc 165 "Tiễu phỉ" (khởi binh ngay, không hỏi lại), gate_npc 166 "Vào ải".
+# - stages: ải 1 = 20, ải 2 = 30 con [Đo gói]; ải 3 = 40 [project đặt]; rồi sào huyệt 1 Thủ lĩnh (`chief`) [project đặt].
+# - base_level 124: cấp của số đo HP; hp_pow, attack_pow, defense_pow theo đường cong quái thường (tools/world-from-data.py
+#   power_fit) [project đặt; cấp quái = cấp người đánh: Suy luận, mới thấy một người].
+# - minutes 60, battles 12, weekly 2 [Đo gói]; warlord_weekly 1 [Đo gói], warlord_clan_level 3 [Đo code].
+# - return_secs 10 [Đo gói]; check_secs 5 [project đặt; game gốc trễ tới 27 s].
+# - exp_permille 278: EXP trận ải = 27,8% EXP quái thường cùng cấp [project đặt, khớp 12 trận DP1 sai 0 / −1].
+# - stage_prestige 200 [Đo gói: "phá 1 ải, Thanh thế +200"]; chief_prestige 500, chief_fund 10.000 [Đo gói nhật ký cũ:
+#   "phá 3 ải, hạ Thủ lĩnh, Thanh thế +1.100, quân lương +10.000 Xu" = 3 × 200 + 500].
+# - end_merit 5 [Đo gói DP2: thư "quân công +5"]; merit_every 6 [project đặt: +2 quân công sau 12 trận, nguồn CÒN MỞ].
+# - reward: 1 Trứng Gà khoá (mã server 10003 = mã game 3) [Đo gói DP2].
+[clan_raid]
+map = 27
+enter_x = 104
+enter_y = 672
+start_npc = 165
+start_label = "Tiễu phỉ"
+gate_npc = 166
+gate_label = "Vào ải"
+mob = 49003
+chief = 49004
+stages = [20, 30, 40]
+base_level = 124
+hp_pow = 1.0398
+attack_pow = 1.3964
+defense_pow = 0.5256
+minutes = 60
+battles = 12
+weekly = 2
+warlord_weekly = 1
+warlord_clan_level = 3
+return_secs = 10
+check_secs = 5
+exp_permille = 278
+stage_prestige = 200
+chief_prestige = 500
+chief_fund = 10000
+end_merit = 5
+merit_every = 6
+reward = [[10003, 1]]
 
 # ---- Đấu Trường (viết tay; docs/rules/arena.md, docs/app/events/20-dau-truong.md) ----
 # M29 Đấu Trường: lưới 64 × 22 ô của s2c/11 (DT1, data/maps/M29.bin). Không cổng, không quái. Vào, ra bằng NPC (`[arena]`),

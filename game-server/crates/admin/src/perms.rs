@@ -63,6 +63,16 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/players/{id}/mails", All(&[WatchView])),
     (Method::GET, "/alerts", All(&[WatchView])),
     (Method::GET, "/ranking", All(&[WatchView])),
+    // Sứ quân: xem như người chơi; sửa cáo thị, đổi tên, giải tán là Lệnh (docs/rules/admin.md#sứ-quân)
+    (Method::GET, "/clans", All(&[WatchView])),
+    (Method::GET, "/clans/{id}", All(&[WatchView])),
+    (Method::POST, "/clans/{id}/notice", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/rename", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/disband", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/kick", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/leader", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/adjust", All(&[CommandsEdit])),
+    (Method::POST, "/clans/{id}/clear-chat", All(&[CommandsEdit])),
     (Method::GET, "/reports", All(&[WatchView])),
     // Lệnh: xem
     (Method::GET, "/market/listings", All(&[CommandsView])),

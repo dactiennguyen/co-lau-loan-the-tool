@@ -46,7 +46,7 @@ async fn here_on(
         ..Conn::default()
     };
     assert!(presence::claim(shared, &mut conn, id).await);
-    presence::join(shared, &mut conn, &p.character, None, None).unwrap();
+    presence::join(shared, &mut conn, &p.character, None, presence::Pick::Auto).unwrap();
     let info = shared.presence.info(id).unwrap();
     (conn, p, info)
 }
@@ -565,6 +565,7 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        raid: None,
     });
     adopt(&sh, &mut ca).await;
     adopt(&sh, &mut cb).await;
@@ -704,6 +705,7 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        raid: None,
     });
     presence::update(&sh, &mut cb, None, None);
     let m = ranked::RankedMatch {

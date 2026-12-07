@@ -51,6 +51,25 @@ pub fn apply_result_with(
     exp_percent: u32,
     out: &mut Outcome,
 ) -> Rewards {
+    apply_result_scaled(cat, p, b, mob, now, exp_percent, PERMILLE, out)
+}
+
+/// ‰ EXP mặc định (không đổi).
+pub const PERMILLE: u32 = 1_000;
+
+/// Như `apply_result_with`, EXP thắng trận nhân thêm `exp_permille`‰ sau `exp_percent` (trận ở ải Tiễu phỉ:
+/// `[clan_raid] exp_permille`, docs/rules/clan.md#tiễu-phỉ).
+#[allow(clippy::too_many_arguments)]
+pub fn apply_result_scaled(
+    cat: &Catalog,
+    p: &mut Player,
+    b: &Battle,
+    mob: &MobDef,
+    now: u64,
+    exp_percent: u32,
+    exp_permille: u32,
+    out: &mut Outcome,
+) -> Rewards {
     let result = b.result.unwrap_or(BattleResult::Fled);
     let rules = &cat.battle;
     let st = stats::of(cat, p);
@@ -116,6 +135,10 @@ pub fn apply_result_with(
         }
         if exp_percent != 100 {
             r.exp = (r.exp as u128 * exp_percent as u128 / 100).min(u64::MAX as u128) as u64;
+        }
+        if exp_permille != PERMILLE {
+            r.exp = (r.exp as u128 * exp_permille as u128 / PERMILLE as u128).min(u64::MAX as u128)
+                as u64;
         }
         r.xu = mob.xu + b.xu;
     } else {

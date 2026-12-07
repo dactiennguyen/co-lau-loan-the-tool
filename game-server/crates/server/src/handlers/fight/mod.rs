@@ -5,7 +5,7 @@ mod boss;
 pub(crate) use boss::boss_over;
 use boss::{boss_end, boss_hit, boss_sync, map_boss_gone};
 
-use game_core::battle::rewards::{apply_result_with, wear_after, Rewards};
+use game_core::battle::rewards::{apply_result_scaled, wear_after, Rewards, PERMILLE};
 use game_core::battle::{
     mob_skills, BattleError, BattleResult, Fighter, MobAction, Side, SkillUse,
 };
@@ -133,6 +133,14 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     if let Err(e) = game_core::luyen_nguc::check(&cat, &p, sp.map) {
         return notice_with(w, &e).await;
     }
+    // Ải Tiễu phỉ: mỗi người đánh bản riêng của con quái, mang cấp của mình; tính trận ngay khi thách đấu
+    // (docs/rules/clan.md#tiễu-phỉ).
+    if cat.clan_raid.is_raid(sp.map) {
+        return match super::clan::raid::fight(shared, &p, sp.mob, peer).await {
+            Ok((raid, power)) => begin_with(w, shared, conn, peer, &p, spawn_id, raid, power).await,
+            Err(e) => notice_with(w, &e).await,
+        };
+    }
     if MapBosses::is_map_boss(&cat, spawn_id) {
         let zone = presence::zone(conn);
         let joined = shared
@@ -169,6 +177,7 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                 if due {
                     // Chỉ đổi phúc lợi (không đụng túi, ví): ghi thẳng, lỗi database thì chỉ ghi log, trận vẫn bắt đầu
                     // (không gửi thêm câu lỗi trước BattleStart).
+                    let mut gained = 0;
                     let r = shared
                         .store
                         .update_player(
@@ -176,12 +185,18 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
                             Box::new(|p| {
                                 let level = p.character.level;
                                 let joined = GameEvent::BossJoined { today, level };
-                                game_events::apply(&cat, p, &joined, &mut Outcome::default());
+                                let mut out = Outcome::default();
+                                game_events::apply(&cat, p, &joined, &mut out);
+                                gained = out.activity;
                             }),
                         )
                         .await;
-                    if let Err(e) = r {
-                        tracing::error!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}");
+                    match r {
+                        // Mục tiêu tuần 2 của sứ quân (docs/rules/clan.md#mục-tiêu-tuần).
+                        Ok(_) => super::clan::activity(shared, p.character.id, gained).await,
+                        Err(e) => {
+                            tracing::error!("[{peer}] không lưu được điểm năng động Bạch Hổ: {e:?}")
+                        }
                     }
                 }
                 begin(w, shared, conn, peer, &p, spawn_id, mob, Some(j), None).await?;
@@ -318,6 +333,34 @@ pub(crate) fn fighter_of(cat: &Catalog, p: &Player, full_hp: bool) -> Fighter {
     }
 }
 
+/// Trận ở ải Tiễu phỉ với quái đã mang cấp người đánh: `power` là % sinh lực và sát thương thêm của Binh pháp Trận pháp.
+#[allow(clippy::too_many_arguments)]
+async fn begin_with<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    p: &Player,
+    spawn_id: u32,
+    raid: RaidFight,
+    power: u32,
+) -> SessionResult {
+    let mob = raid.mob.clone();
+    start(
+        w,
+        shared,
+        conn,
+        peer,
+        p,
+        spawn_id,
+        &mob,
+        None,
+        None,
+        Some((raid, power)),
+    )
+    .await
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     w: &mut W,
@@ -330,10 +373,38 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
     boss: Option<Joined>,
     map_boss: Option<MapJoined>,
 ) -> SessionResult {
+    start(
+        w, shared, conn, peer, p, spawn_id, mob, boss, map_boss, None,
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn start<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    p: &Player,
+    spawn_id: u32,
+    mob: &MobDef,
+    boss: Option<Joined>,
+    map_boss: Option<MapJoined>,
+    raid: Option<(RaidFight, u32)>,
+) -> SessionResult {
     let cat = &shared.cat();
+    let (raid, raid_power) = raid.map_or((None, None), |(r, p)| (Some(r), Some(p)));
     let c = &p.character;
     let rules = &cat.battle;
-    let player = fighter_of(cat, p, false);
+    let mut player = fighter_of(cat, p, false);
+    // Trận pháp: +% sinh lực (tối đa và hiện có) và tấn công trong ải [project đặt: chữ hiệu ứng "+2% sát thương, +2%
+    // sinh lực" Đo gói; cách cộng chưa đo].
+    if let Some(pct) = raid_power.filter(|&p| p > 0) {
+        let up = |v: u32| (v as u64 * (100 + pct as u64) / 100).min(u32::MAX as u64) as u32;
+        player.max_hp = up(player.max_hp);
+        player.hp = up(player.hp).min(player.max_hp);
+        player.attack = up(player.attack);
+    }
     let rng = match shared.seed {
         Some(s) => Rng::new(s ^ ((spawn_id as u64) << 32) ^ conn.id),
         None => Rng::from_os(),
@@ -371,6 +442,7 @@ pub(crate) async fn begin<W: AsyncWrite + Unpin>(
         started: Instant::now(),
         ready: Some(Instant::now()),
         reacts: Vec::new(),
+        raid: raid.map(Box::new),
     });
     if let Some(j) = boss {
         conn.boss = super::boss::link(shared, spawn_id, j.session);
@@ -691,12 +763,14 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         zone,
         started,
         reacts,
+        raid,
         ..
     }) = conn.fight.take()
     else {
         return Ok(());
     };
     let cat = shared.cat();
+    let in_raid = raid.is_some();
     let result = battle.result.unwrap_or(BattleResult::Fled);
     let id = conn.character_id.unwrap_or(0);
     let spawn = battle.spawn_id;
@@ -724,12 +798,18 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
             release_mob(shared, conn, spawn, zone, killed);
         }
     }
-    let Some(mob) = cat.mob(battle.mob_id).cloned() else {
+    let ticket = raid.as_ref().map(|r| r.ticket);
+    let Some(mob) = raid
+        .map(|r| r.mob)
+        .or_else(|| cat.mob(battle.mob_id).cloned())
+    else {
         return Ok(());
     };
     let won = result == BattleResult::Won && boss.is_none() && !battle.no_reward;
     let rates = shared.events.rates();
-    let rolled = won && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
+    // Ải Tiễu phỉ: không rơi đồ, không Xu khóa [Đo gói DP1].
+    let rolled =
+        won && !in_raid && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
     let drops = if rolled {
         game_core::ground::roll_with(&cat, &mob, &mut battle.rng, rates)
     } else {
@@ -737,15 +817,23 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let extra_wear = battle.roll_wear(&cat.battle);
     let mut rewards = Rewards::default();
-    let exp_percent = shared.events.exp_percent();
+    // Luyện binh của sứ quân: +% EXP trận thắng quái, nhân cùng hệ số sự kiện (docs/rules/clan.md#binh-pháp).
+    let drill = super::clan::bonus(shared, id, game_core::clan::TacticEffect::MobExp).await;
+    let exp_percent = game_core::clan::camp::drill_exp_percent(shared.events.exp_percent(), drill);
+    let exp_permille = if in_raid {
+        cat.clan_raid.exp_permille
+    } else {
+        PERMILLE
+    };
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        rewards = apply_result_with(
+        rewards = apply_result_scaled(
             cat,
             p,
             &battle,
             &mob,
             common::time::now_ms(),
             exp_percent,
+            exp_permille,
             out,
         );
         wear_after(cat, p, &extra_wear, out);
@@ -757,6 +845,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     if won {
         super::clan::battle_won(shared, id).await;
+        if let Some(ticket) = ticket {
+            super::clan::raid::won(shared, id, ticket).await;
+        }
     }
     shared.history.battle(game_storage::BattleRow {
         id: 0,

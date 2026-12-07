@@ -1,7 +1,11 @@
 # Sứ quân
 
-Luật thuần ở `crates/core/src/clan/`; lưu ở `crates/storage` (`ClanStore`, migration 0051); sổ sứ quân lúc chạy, lệnh,
-việc nền ở `crates/server/src/handlers/clan.rs`, gói ở `crates/server/src/packets/clan.rs`; test TCP `tests/clan_tcp.rs`.
+Luật thuần ở `crates/core/src/clan/` (chi tiết `detail.rs`, lịch sử kênh `chat.rs`, việc của quản trị `admin.rs`; Doanh
+Trại, Binh pháp, Quân nhu ở `camp.rs`; Tiễu phỉ ở `raid.rs`); lưu ở `crates/storage` (`ClanStore`, migration 0051, sequence mã 0053); sổ sứ quân
+lúc chạy, lệnh, việc nền ở `crates/server/src/handlers/clan.rs` (+ `clan/ops.rs`, `clan/admin.rs`), gói ở
+`crates/server/src/packets/clan.rs` và `clan_info.rs`; Tiễu phỉ ở `handlers/clan/raid.rs`; test TCP `tests/clan_tcp.rs`,
+`tests/clan_camp_tcp.rs`, `tests/clan_raid_tcp.rs`; màn quản trị
+ở [admin.md](admin.md#sứ-quân).
 
 Mẫu là game gốc 1.2.0: gói `c2s/1265` / `s2c/1265` (lệnh và trả lời), `c2s/1266` / `s2c/1266` (kênh sứ quân), `s2c/1267`
 (thẻ trên đầu), đọc từ binary và gói bắt được ở [22-su-quan](../../../docs/app/events/22-su-quan.md). Giao thức dưới đây là
@@ -57,15 +61,20 @@ số tự đặt vì client gốc không có (luật nằm ở server gốc): c�
 | Nhường Chủ soái | người nhận đã ở sứ quân ≥ 3 ngày; Chủ soái cũ thành Quân sĩ | 3 ngày [Đo code]; chức cũ [project đặt] |
 | Giải tán | 24 giờ sau lệnh; Chủ soái huỷ được trong lúc chờ; xong thì mọi thành viên không phải chờ | 24 giờ [Đo code]; không chờ [project đặt] |
 | Tuần | bắt đầu thứ Hai 00:00 giờ Việt Nam | [project đặt] |
-| Thanh thế từ đánh quái | mỗi trận thắng quái của một thành viên +1 Thanh thế, tối đa 100 mỗi người mỗi tuần | [project đặt]: nguồn của game gốc (Bạch Hổ, Tiễu phỉ, Phỉ tướng, 12 châu) chưa có |
-| Mục tiêu tuần | 1 mục "Thắng trận đánh quái": cả sứ quân thắng 500 trận trong tuần thì +300 Thanh thế (một lần mỗi tuần) | tên mục [Đo code] `sqac.b`; số [project đặt] |
+| Thanh thế từ đánh quái | mỗi trận thắng quái của một thành viên (cả trận ở ải Tiễu phỉ) +1 Thanh thế, tối đa 100 mỗi người mỗi tuần | [project đặt]: nguồn của game gốc (Bạch Hổ, Phỉ tướng, 12 châu) chưa có; Tiễu phỉ thưởng thêm theo ải ([Tiễu phỉ](#tiễu-phỉ)) |
+| Mục tiêu tuần 1 | "Thắng trận đánh quái": cả sứ quân thắng 500 trận trong tuần thì +300 Thanh thế (một lần mỗi tuần) | tên mục [Đo code] `sqac.b`; số [project đặt] |
+| Mục tiêu tuần 2 | "Điểm năng động": cộng mọi điểm năng động thành viên nhận trong tuần ([activity.md](activity.md): thắng trận, trả nhiệm vụ, vào trận Bạch Hổ); đủ 1.000 thì +300 Thanh thế (một lần mỗi tuần), nhật ký "Đạt mục tiêu tuần, Thanh thế +300", kênh sứ quân "Đạt mục tiêu tuần: Điểm năng động". Tiến độ không chặn ở mục tiêu, "Bạn góp" là điểm của người xem | tên [Đo code] `sqac.b`; câu kênh [Đo gói 295]; tiến độ không chặn [Đo gói 313 `(2, 1830, 1680, 26)`]; mốc 1.000 (gốc 1.680, luật chưa rõ) và thưởng [project đặt] |
+| Mục tiêu tuần 3 | "Phá hết một lượt Tiễu phỉ": tiến độ = số lượt phá hết (mọi ải và Thủ lĩnh) tuần này, mục tiêu 1; "Bạn góp" = số lượt phá hết có người xem đánh; đạt thì +300 Thanh thế (một lần mỗi tuần), nhật ký "Đạt mục tiêu tuần, Thanh thế +300", kênh "Đạt mục tiêu tuần: Phá hết một lượt Tiễu phỉ" ([Tiễu phỉ](#tiễu-phỉ)) | tên [Đo code]; mục tiêu 1 [Đo gói DP1 `(3, 0, 1, 0)`]; "phá hết" = 3 ải và sào huyệt [Đo gói DP1: phá 1 ải không tính]; thưởng, câu kênh, "Bạn góp" [project đặt] |
 | Nhật ký | giữ 100 dòng mới nhất | 100 dòng [Đo gói 321] |
-| Chat sứ quân | như kênh Thế giới: làm sạch, 120 ký tự, cùng giới hạn tần suất; không lưu lịch sử | [project đặt] |
+| Chat sứ quân | như kênh Thế giới: làm sạch, 120 ký tự, cùng giới hạn tần suất | [project đặt] |
+| Lịch sử kênh sứ quân | giữ 30 dòng mới nhất mỗi sứ quân (lời người chơi và dòng hệ thống), gửi lại lúc vào game và khi vào / rời sứ quân (ClanChat, thay cả kênh) | 30 dòng lúc vào game [Đo gói 295]; thay kênh [Đo code] `sqf.a` 0x1c3fbf0; lúc gửi lại khi vào / rời [project đặt] |
+| Lọc từ cấm | không lọc (tên sứ quân, cáo thị, chat sứ quân): server chưa có bộ lọc từ nào (kênh Thế giới cũng không lọc, [chat.md](chat.md)) | CÒN MỞ: server gốc có lọc không chưa đo |
+| Mã sứ quân | không dùng lại: lấy từ sequence `clan_id_seq` (migration 0053), lệnh lập bị từ chối không tốn mã | [project đặt] |
 | Trong trận | mọi lệnh dùng được | [project đặt] |
 
 ## Giao thức
 
-Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan` và 251 `ClanTags` (giao thức 9). Chat sứ quân dùng `Chat` (`c2s` 50 /
+Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan`, 251 `ClanTags` (giao thức 9) và 252 `ClanChat` (giao thức 10; giao thức 10 cũng thêm lệnh 26–29, loại 26–29, 104 và phần thêm của Config). Chat sứ quân dùng `Chat` (`c2s` 50 /
 `s2c` 55) với kênh **3**. Mọi lời từ chối và báo thành công là `Notice` (13).
 
 ### c2s 250 Clan: `u8 lệnh` + trường
@@ -74,6 +83,7 @@ Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan` và 251 `ClanTags` (giao thức 9). Ch
 |---|---|---|---|
 | 0 | — | Sứ quân của mình (mở bảng, tab Tổng quan) | Mine |
 | 1 | `str tìm, u16 trang (từ 1)` | Danh sách sứ quân (tìm theo tên chứa chữ, không phân biệt hoa thường) | List |
+| 2 | `u32 mã sứ quân` | Chi tiết một sứ quân (hộp `sqbg`; giao thức 10) | Detail; không có hay đang giải tán: Notice "Không tìm thấy sứ quân này" |
 | 3 | `str tên, u8 cờ` | Lập sứ quân | Notice, Mine, ClanTags |
 | 4 | `u32 mã sứ quân` | Xin vào (Tự duyệt: vào ngay) | Notice, Mine (và List khi đang xem) |
 | 5 | `u32 mã sứ quân` | Huỷ đơn | Notice, Mine |
@@ -94,7 +104,13 @@ Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan` và 251 `ClanTags` (giao thức 9). Ch
 | 20 | `u32 Xu` | Góp quân lương | Notice, Mine (và CharacterInfo) |
 | 21 | — | Nâng cấp | Notice, Mine |
 | 22 | — | Nhật ký | Logs |
-| 23 | — | Hoạt động (mục tiêu tuần) | Activity |
+| 23 | — | Hoạt động (lượt Tiễu phỉ, mục tiêu tuần) | Activity |
+| 26 | — | Thẻ Binh pháp của bảng Hậu cần | Tactics |
+| 27 | `u8 mã binh pháp` | Nghiên cứu (Quân sư, Chủ soái) | Notice, Mine, Research |
+| 28 | — | Thẻ Quân nhu | Supplies |
+| 29 | `u32 mã mục, u8 số lượng` | Mua (client gốc luôn gửi 1) | Buy, Notice, túi (BagItems), CharacterInfo |
+| 25 | — | Vào ải của game gốc (client gốc không dựng) | Notice "Hãy vào ải qua doanh trại." [Đo gói DP1, khi chưa có lượt; khi đang có lượt CÒN MỞ, bản làm lại trả cùng câu] |
+| 24, 30, 31 | — | Lệnh của game gốc chưa làm (Phỉ tướng, 12 châu) | Notice "chưa mở" |
 
 ### s2c 250 Clan: `u8 loại` + thân
 
@@ -102,12 +118,17 @@ Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan` và 251 `ClanTags` (giao thức 9). Ch
 |---|---|---|
 | 0 | Mine | `u8 có`. 0: `u64 vào lại được lúc (ms, 0 = ngay), u8 n, n × u32 mã sứ quân đang xin`. 1: `u32 mã, str tên, u8 cờ, u8 cấp, u64 Thanh thế, u64 Thanh thế cần lên cấp (0 = cấp tối đa), u64 Quân lương, u64 Quân lương tiêu khi lên cấp (0 = cấp tối đa), u8 quân số, u8 tối đa, u32 duy trì mỗi tuần (0 = miễn phí), u8 tuần thiếu lương, u64 giải tán lúc (ms, 0 = không), str cáo thị, u8 cách nhận, u16 cấp tối thiểu, u64 mã Chủ soái, str tên Chủ soái, u8 chức của mình, u64 vào lúc, u32 quân công tuần, u64 quân công tổng, u8 quân công từ góp tuần này, u8 quân công từ góp tối đa, u16 số đơn đang chờ` (như `sqad`) |
 | 1 | List | `u16 trang, u16 tổng trang (≥ 1), u8 n, n × {u32 mã, str tên, u8 cờ, u8 cấp, u8 quân số, u8 tối đa, u8 cách nhận, u16 cấp tối thiểu, str Chủ soái, u8 đã xin}` (như `sqp`); 10 dòng mỗi trang, xếp cấp giảm, Thanh thế giảm, mã tăng |
+| 2 | Detail | `u32 mã, str tên, u8 cờ, u8 cấp, u64 Thanh thế, u8 quân số, u8 tối đa, u8 cách nhận, u16 cấp tối thiểu, str Chủ soái, str cáo thị, u8 đã xin (đơn còn hạn của người hỏi), u16 hạng ở tab Sứ quân của BXH (0 = ngoài top 100)` (như `sqn`) |
 | 6 | Applications | `u8 n, n × {u64 mã, str tên, u16 cấp, u64 lúc xin}` (như `sqw`), mới nhất trước |
 | 11 | Members | `u8 n, n × {u64 mã, str tên, u16 cấp, u8 chức, u32 quân công tuần, u64 quân công tổng, u8 online, u64 vào lúc}` (như `sqs`); xếp chức giảm, quân công tuần giảm, tên |
 | 22 | Logs | `u8 n, n × {u64 lúc, str nội dung}` (như `sqr`), mới nhất trước; câu server dịch sẵn |
-| 23 | Activity | `u8 n, n × {u8 mã mục tiêu, u64 tiến độ, u64 mục tiêu, u64 bạn góp}` (như `sqh`) |
-| 100 | Config | `u8 số cờ, u32 phí Lượng, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất` (như `sqm`), gửi lúc vào game ngay sau Durability (client xin Mine khi nhận) |
+| 23 | Activity | `u8 n, n × {u8 mã mục tiêu, u64 tiến độ, u64 mục tiêu, u64 bạn góp}` (như `sqh`), rồi `u8 Tiễu phỉ còn, u8 Tiễu phỉ mỗi tuần, u8 Phỉ tướng còn, u8 Phỉ tướng mỗi tuần` (như `sqg.a–d`) và khối lượt đang diễn ra như loại 103; ba mục 1, 2, 3, tiến độ không chặn (giao thức 10) |
+| 103 | Raid | khối lượt: `u8 có lượt`; có thì `u8 loại (0 Tiễu phỉ, 1 Phỉ tướng), u8 ải đang đánh (từ 1; số ải + 1 = sào huyệt), u32 quái còn, u32 quái của ải, u64 hết lúc (ms Unix), u8 trận mình đã đánh, u8 trận tối đa, u8 số ải, str người khởi binh` (như `sqz`, thêm `số ải`); gửi lúc khởi binh, mỗi lần ai đó trong sứ quân thách đấu hay hạ một con, lúc vào ải, lúc kết thúc (không còn lượt) [Đo gói DP1] (giao thức 10) |
+| 26, 27 | Tactics, Research | `u8 n, n × {u8 mã, u8 cấp, u8 cấp tối đa, u8 cấp sứ quân cần, u64 Quân lương lên cấp kế (0 = tối đa), u8 đang có tác dụng}`, rồi chữ `u8 m, m × {u8 mã, str tên, str mô tả, u8 k, k × str hiệu ứng cấp 1…k}` (như `sqah`); 27 là trả lời của lệnh 27 |
+| 28, 29 | Supplies, Buy | `u64 quân công còn dùng được, u8 n, n × {u32 mã mục, u32 mã vật phẩm, u32 giá quân công, u8 đã mua tuần này, u8 giới hạn tuần, u8 cấp sứ quân cần, u8 đã mở}, u8 số ngày phải ở sứ quân` (như `sqaa`, `sqab`); 29 là trả lời của lệnh 29 |
+| 100 | Config | `u8 số cờ, u32 phí Lượng, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất, u16 bản đồ doanh trại (0 = tắt), u8 n, n × u16 bản đồ không đổi khu` (như `sqm`, `sqm.p`), gửi lúc vào game ngay sau Durability (client xin Mine khi nhận) |
 | 102 | Invite | `u32 mã sứ quân, str tên, u8 cờ, u8 cấp, u8 quân số, u8 tối đa, str người mời, u16 giây còn lại` (như `sqo`) |
+| 104 | OpenLogistics | `u8 thẻ` (0 Binh pháp, 1 Quân nhu): mở bảng Hậu cần (như `s2c/1265` lệnh `0x68`, byte `p`) |
 
 ### s2c 251 ClanTags
 
@@ -118,10 +139,163 @@ gửi:
 - cho người cùng khu: thẻ của người vừa vào (khi có sứ quân);
 - cho người cùng khu và chính người đó khi thẻ đổi (vào, rời, đổi chức, giải tán): mã sứ quân 0 là bỏ thẻ.
 
+### s2c 252 ClanChat (giao thức 10)
+
+`u8 thay, u8 n, n × {u64 lúc (ms), u64 mã người gửi (0 = hệ thống), str tên, u8 chức, str chữ}` (như `s2c/1266`), cũ trước.
+`thay` = 1: client xoá các dòng kênh sứ quân rồi thêm các dòng này; server luôn gửi `thay` = 1. Server gửi: lúc vào game (ngay sau
+Config; chỉ khi kênh có dòng), và cho mọi người có thẻ đổi (vào, rời, bị trục xuất, giải tán) đang online. Dòng hệ thống
+đã dịch sẵn sang tiếng Việt.
+
 ### Chat sứ quân
 
 `c2s` Chat `u8 3, str chữ`; chưa ở sứ quân thì Notice "Bạn chưa ở sứ quân nào". Thành viên đang online nhận `s2c` Chat kênh
-3 (mã, tên người gửi). Dòng hệ thống của sứ quân (vào, rời, lên cấp, cáo thị, góp) là Chat kênh 3 với mã 0, tên rỗng.
+3 (mã, tên người gửi). Dòng hệ thống của sứ quân (vào, rời, lên cấp, cáo thị, góp, mục tiêu tuần) là Chat kênh 3 với mã 0, tên
+rỗng. Mọi dòng (cả của người chơi) vào lịch sử của sứ quân (30 dòng).
+
+## Doanh Trại
+
+Bản đồ M26 "Doanh Trại" (`data/maps/M26.bin` từ gói s2c/11 DT4, `[[map]] id = 26`), bốn NPC 164–167 và `[clan_camp]` trong
+`data/world.toml` (chỗ đứng, lời, dòng [Đo gói `doanh.jsonl`, ảnh DT4]). Không cổng, không quái, không có trên Bản đồ thế giới.
+
+- **Vào**: Vệ Binh Lê Dũng (111, M1) dòng 0 "Vào doanh trại" (dòng 1 là "Vào Đấu Trường" như game gốc), tới (392, 544).
+  Người chưa có sứ quân: Notice "Bạn chưa ở sứ quân nào" [project đặt].
+- **Khu**: mỗi sứ quân một khu riêng của M26 (`presence::Pick::Camp`): vào khu đang có người cùng sứ quân, không thì khu
+  trống đầu tiên; hết khu trống thì Notice "Doanh trại đang quá đông, hãy thử lại sau" và không đổi bản đồ (Vệ Binh "Vào
+  doanh trại", Tiên Phong Trại "Vào ải" kiểm còn chỗ trước khi đi); vào game ở M26 / M27 mà hết khu thì về M1 (1183, 704)
+  [project đặt]. Vì vậy tối đa 100 sứ quân cùng lúc có người ở doanh trại [project đặt]. Đổi khu ở M26 (và M27, M28 của `fixed_maps`) bị chặn: Notice
+  "Không thể đổi khu ở nơi này" [Đo code `sqai.d`, `sqm.p = [25, 26, 27]`].
+- **Ra**: Lính Gác Doanh (164) "Rời doanh trại" về M1 (1183, 704) cạnh Vệ Binh [Đo gói s2c/13 "M1"; điểm project đặt như rời
+  Đấu Trường]. Vào game ở M26 mà không còn sứ quân thì về điểm này [project đặt]. **Rời sứ quân, bị trục xuất, sứ quân
+  giải tán** (người chơi giải tán tới giờ, hay quản trị giải tán ngay): người đang online ở M26 hay M27 về điểm này ngay
+  (server gửi `Event::RaidOver` cho những người đó, `handlers::clan::raid::over`: không còn sứ quân thì `camp::leave`); người
+  đang trong trận thì về khi trận xong [project đặt].
+- **Quân Sư Trại** (165): "Tiễu phỉ" khởi binh ([Tiễu phỉ](#tiễu-phỉ)); "Phỉ tướng" vẫn Notice "…: chức năng này chưa
+  mở." (`CommonNotice::Unavailable`) — chủ ý chưa làm. **Tiên Phong Trại** (166): "Vào ải" tới Sơn Trại M27.
+- **Hậu Cần Trại** (167): "Binh pháp" / "Quân nhu" đóng hộp thoại và gửi Clan loại 104 thẻ 0 / 1; người chưa có sứ quân
+  nhận Notice như khi vào.
+
+### Binh pháp
+
+7 mục của `[[clan_camp.tactic]]` (mã, tên, mô tả, cấp sứ quân cần, chữ hiệu ứng từng cấp [Đo gói `doanh.jsonl:168`]).
+
+| | Luật | Nguồn |
+|---|---|---|
+| Ai nghiên cứu | Quân sư, Chủ soái (người khác: "Bạn không có quyền làm việc này") | nút chỉ hiện khi chức ≥ 3 [Đo code `sqac.e`]; server kiểm cùng luật [project đặt] |
+| Điều kiện | chưa tối đa ("Đã đạt cấp tối đa"), sứ quân đủ cấp ("Mở ở sứ quân cấp N"), đủ Quân lương ("Cần N Xu quân lương") | chữ [Đo code `sqac.d`]; thứ tự kiểm [project đặt] |
+| Giá cấp 1, 2, 3 | 50.000, 100.000, 200.000 Xu quân lương; Uy danh (1 cấp) 500.000 | [Đo gói 168, nhật ký 321] |
+| Giá cấp 4, 5 | 400.000, 800.000 (gấp đôi mỗi cấp) | [project đặt] |
+| Ghi | trừ Quân lương của sứ quân, ghi cấp vào tài liệu sứ quân (`tactics`), nhật ký "X nghiên cứu Y lên cấp N, tiêu M Xu quân lương", Notice "Đã nghiên cứu Y cấp N" | chữ nhật ký, Notice [project đặt] |
+| Có tác dụng | khi sứ quân không thiếu lương (`unpaid_weeks = 0`); thiếu lương thì gói gửi `có tác dụng = 0`, client ghi "Tạm ngưng: sứ quân thiếu lương" | chữ [Đo code]; "thiếu lương" = còn tuần chưa trả duy trì [project đặt] |
+| Luyện binh | +2/4/6/8/10 % EXP mỗi trận thắng quái, nhân thêm vào % EXP của sự kiện | % [Đo gói 168]; cách cộng [project đặt] |
+| Lương thảo | +1…5 % Xu khóa mỗi lần nhặt Xu khóa trên bản đồ (làm tròn xuống); nhiệm vụ ngày "nhặt Xu khóa" chỉ tính số của đống Xu, không tính phần thêm | % [Đo gói 168]; lúc tính, nhiệm vụ ngày [project đặt] |
+| Trận pháp | +2/4/6/8/10 % sinh lực (tối đa và hiện có) và tấn công của thành viên trong trận ở ải Tiễu phỉ | % [Đo gói 168]; cộng vào tấn công, sinh lực lúc vào trận [project đặt] |
+| Tiếp tế | cấp 5: +1 lượt Tiễu phỉ mỗi tuần (cấp 1–4 không có tác dụng) | [Đo gói 168] |
+| Hậu cần | +2/4/6/8/10 % quân công cuối lượt Tiễu phỉ, làm tròn (5 → 5, 5, 5, 5, 6) | % [Đo gói 168]; phần Xu khóa không có (bản làm lại không thưởng Xu khóa cuối lượt); làm tròn [project đặt] |
+| Hiệu triệu | chỉ lưu cấp (Phỉ tướng chưa có) | — |
+| Uy danh | chỉ lưu cấp, không có tác dụng | [Đo gói 168: "Chưa có tác dụng, phần hình sắp có"] |
+
+### Quân nhu
+
+7 mục của `[[clan_camp.supply]]`: mã mục, vật phẩm, giá quân công, giới hạn mỗi tuần, cấp sứ quân cần [Đo gói
+`doanh.jsonl:172`]. Vật phẩm theo mã game của gói: Trứng Gà (3 → mã server 10003), Băng Tâm (21), Trứng Linh Điểu (4 →
+10004), Bình Huyết Linh (Rỗng) (16), Trứng Thần Ưng (5), Trứng Phượng Hoàng (6), Trứng Thần Long (12).
+
+| | Luật | Nguồn |
+|---|---|---|
+| Quân công dùng được | quân công tổng − quân công đã tiêu (`merit_spent` của thành viên); Mine vẫn gửi quân công tổng | [project đặt] |
+| Kiểm theo thứ tự | mục có không; sứ quân đủ cấp ("Cần sứ quân cấp N để mở mục này"); còn lượt tuần ("Đã đủ giới hạn tuần"); ở sứ quân đủ 3 ngày ("Cần ở sứ quân từ 3 ngày trở lên."); đủ quân công ("Không đủ quân công, cần N") | chữ, thứ tự ba mục client kiểm [Đo code `sqac.a(sqab, J)`]; 3 ngày [Đo code, chữ chân bảng]; chỗ của mục 3 ngày [project đặt] |
+| Ghi | trừ quân công, tăng lượt tuần, cho món **khoá giao dịch** vào túi trong cùng một transaction (`ClanStore::clan_commit_grant`); túi đầy thì không ghi gì | chữ "Món mua về khoá giao dịch." [Đo code]; transaction [project đặt] |
+| Lượt tuần | về 0 khi sang tuần (`Clan::settle`, thứ Hai 00:00 giờ Việt Nam) | [project đặt] |
+| Notice | "Đã mua N X, tiêu M quân công" | [project đặt] |
+
+### Số project đặt của Doanh Trại
+
+| Số / luật | Giá trị |
+|---|---|
+| Người chưa có sứ quân vào doanh trại, mở Hậu cần | Notice "Bạn chưa ở sứ quân nào" |
+| Khu của sứ quân | khu có người cùng sứ quân, không thì khu trống đầu; hết khu: "Doanh trại đang quá đông, hãy thử lại sau" |
+| Vào game ở M26 khi không còn sứ quân | về M1 (1183, 704) |
+| Rời, bị trục xuất, sứ quân giải tán khi đang ở M26 / M27 | về M1 (1183, 704) ngay |
+| Hết khu trống | Notice, không đổi bản đồ; vào game ở M26 / M27 thì về M1 |
+| Binh pháp cấp 4, 5 | 400.000, 800.000 Xu quân lương |
+| Thứ tự kiểm khi nghiên cứu | quyền, mục, tối đa, cấp sứ quân, Quân lương |
+| "Thiếu lương" | `unpaid_weeks > 0` |
+| Luyện binh với sự kiện x2 EXP | nhân: % sự kiện × (100 + Luyện binh) / 100 (`game_core::clan::camp::drill_exp_percent`) |
+| Lương thảo | tính lúc nhặt Xu khóa, làm tròn xuống; nhiệm vụ ngày chỉ tính số gốc (`game_core::clan::camp::ration_extra`) |
+| Cấp Binh pháp vượt dữ liệu | tính như cấp cao nhất có trong `[[clan_camp.tactic]]` |
+| Quân công tiêu | trừ vào `merit_total − merit_spent`; Mine vẫn gửi tổng |
+| Kiểm 3 ngày | sau giới hạn tuần, trước quân công |
+| Chữ Notice | "Đã nghiên cứu Y cấp N", "Đã mua N X, tiêu M quân công", nhật ký nghiên cứu, "Binh pháp này không có", "Mục Quân nhu này không có" |
+
+## Tiễu phỉ
+
+Lượt đánh phỉ của cả sứ quân ở Sơn Trại M27. Số đo: [23-danh-phi.md](../../../docs/app/events/23-danh-phi.md) (DP1, DP2;
+một lượt thật của sứ quân cấp 5, hết giờ ở ải 2). Luật: `game_core::clan::raid`, số: `[clan_raid]` của `data/world.toml`;
+server: `handlers::clan::raid`, `fight::challenge` / `finish`. Client Unity: `ClanKind.Raid`, `ClanRaid`, `ClanRaidTurns` và tab
+Hoạt động của `ClanWindow` ([23-danh-phi.md#bản-làm-lại](../../../docs/app/events/23-danh-phi.md#bản-làm-lại)).
+
+| | Luật | Nguồn |
+|---|---|---|
+| Bản đồ | M27 "Sơn Trại" (`data/maps/M27.bin` từ s2c/11 DP1, 80 × 26 ô, tileset 15, nền 10019 / 10049), không cổng, không NPC; mỗi sứ quân một khu riêng như Doanh Trại (`Pick::Camp`), không đổi khu được (`fixed_maps`) | [Đo gói DP1]; khu riêng [project đặt như M26] |
+| Khởi binh | Quân Sư Trại (165) dòng "Tiễu phỉ": khởi binh ngay, không hỏi lại. Thống lĩnh trở lên ("Thống lĩnh trở lên mới được khởi binh"); không có lượt đang đánh, kể cả lượt đã xong còn chờ đưa người về ("Sứ quân đang có lượt đánh phỉ"); còn lượt tuần ("Sứ quân đã hết lượt Tiễu phỉ tuần này"); không đang giải tán | không hỏi lại, chữ NPC [Đo gói DP1]; câu từ chối thứ hai, ba [project đặt] |
+| Khi khởi binh | ghi ngay; người làm nhận Notice "Khởi binh Tiễu phỉ thành công, vào doanh trại gặp Tiên Phong Trại để xuất trận" và Activity; cả sứ quân nhận Raid (103) và dòng kênh "X khởi binh Tiễu phỉ, bọn phỉ chiếm N ải và sào huyệt"; người khác đang online nhận Notice "X khởi binh Tiễu phỉ, vào doanh trại gặp Tiên Phong Trại để xuất trận" và Activity (tab Hoạt động đổi theo) | [Đo gói DP1: lệnh 24, 103, 105, s2c/1266] |
+| Lượt mỗi tuần | Tiễu phỉ 2 (+1 với Tiếp tế 5), Phỉ tướng 1 khi sứ quân cấp ≥ 3 (chỉ hiện, chưa đánh được); về đầu khi sang tuần; lượt đang đánh qua tuần mới vẫn đánh tiếp | 2, 1 [Đo gói DP1 sqg `2,2,1,1`]; cấp 3 [Đo code]; châu Cửu Phong, Tam Khê, Lam Lĩnh chưa có |
+| Vào ải | Tiên Phong Trại (166) "Vào ải": có lượt đang đánh thì tới M27 (104, 672), nhận Raid; không có: Notice "Chưa có lượt nào đang diễn ra"; lệnh 25: "Hãy vào ải qua doanh trại." | [Đo gói DP1: s2c/13 "M27", chỗ đứng (96, 640) + (8, 32) như M26]; câu [Đo code `sqar.a3`] |
+| Ải | ải 1: 20 con, ải 2: 30 con, ải 3: 40 con, rồi sào huyệt: 1 Thủ Lĩnh Phỉ; cả sứ quân hạ chung (mỗi trận thắng trừ 1) | 20, 30 [Đo gói DP1]; 40, sào huyệt 1 con [project đặt] |
+| Quái | spawn 49003 "Sơn Tặc" (hệ Hỏa, hình 100030) ở các ải, 49004 "Thủ Lĩnh Phỉ" (hình 100070) ở sào huyệt, cả hai đứng ở hàng 20 cạnh chỗ vào; mỗi người đánh bản riêng (quái không bị giữ); quái sai ải: "Quái này không ở ải đang đánh" | Sơn Tặc, id "mob49003" [Đo gói DP1]; chỗ đứng, Thủ lĩnh, câu [project đặt] |
+| Cấp, chỉ số trong trận | quái mang cấp người đánh; chỉ số khai ở cấp 124 nhân `(cấp / 124)^pow` (HP 1,0398, tấn công 1,3964, phòng thủ 0,5256); Sơn Tặc 124: HP 2.617, tấn công 510, phòng thủ 46; Thủ lĩnh: ×3 HP, ×1,5 tấn công, phòng thủ | HP 2.617 ở cấp 124 [Đo gói DP1]; tấn công, phòng thủ [Suy luận]; cách nhân theo cấp, Thủ lĩnh [project đặt] |
+| Trận | theo lượt như quái thường; tính trận ngay khi thách đấu (ghi database ngay, server sập cũng không được đánh lại); tối đa 12 trận mỗi người mỗi lượt, tính chung mọi ải; trận 13: "Bạn đã đánh đủ 12 trận trong lượt này"; hết giờ thì không thách đấu được | [Đo gói DP1]; ghi ngay [project đặt] |
+| Trận nào trừ quái | trận giữ vé lúc thách đấu (`RaidTicket`: `started_at` của lượt, ải, quái); thắng chỉ trừ một con khi lượt, ải và quái còn đúng như vé; trận của lượt cũ, của ải đã phá (người khác phá trước) chỉ có EXP như trận dở | [project đặt] |
+| Thưởng mỗi trận | EXP = EXP trận thắng quái cùng cấp (gồm sao, giọt nước, Luyện binh, sự kiện) × 27,8 %; Xu theo Vàng trong trận như quái thường; không Xu khóa, không rơi đồ, không tính `drop_band`; vẫn tính trận thắng (Thanh thế +1, mục tiêu tuần 1, điểm năng động) | 486–500 EXP, 0–29 Vàng, không Xu khóa / đồ [Đo gói DP1]; 27,8 % [project đặt, khớp 12 trận DP1 sai 0 / −1]; mục tiêu 1 [Đo gói DP1: +12] |
+| Quân công giữa lượt | mỗi 6 trận thắng trong ải của một người: +1 quân công | [project đặt: DP1 +2 sau 12 trận, nguồn CÒN MỞ] |
+| Phá ải | ải hết quái: kênh "Đã phá ải N" (ải cuối: "Đã phá ải N, tiến vào sào huyệt"), ải kế mở ngay, người đang ở ải không đổi bản đồ | [Đo gói DP1; câu sào huyệt Đo gói guild.jsonl:295] |
+| Kết thúc | hết 1 giờ (server kiểm mỗi 5 giây) hay hạ Thủ lĩnh ("Đã hạ Thủ lĩnh phỉ, Tiễu phỉ toàn thắng") | 1 giờ [Đo gói DP1]; 5 giây [project đặt; gốc trễ tới 27 s] |
+| Thư thưởng | sổ cộng quân công và ghi danh sách thư chưa gửi (`RaidWeek.unpaid`) cùng lần ghi kết thúc; việc nền (`check_secs`) chỉ gửi thư sau khi sổ đã ghi được, mỗi thư mang mã `clan-raid:{sứ quân}:{started_at}:{nhân vật}` (thư đã có mã đó thì không gửi lại), gửi được thì bỏ khỏi danh sách; lỗi database thì lần sau gửi tiếp phần còn lại; không thư nào gửi hai lần | [project đặt] |
+| Thưởng cuối lượt | Thanh thế +200 mỗi ải phá được; hạ Thủ lĩnh: thêm +500 Thanh thế và +10.000 quân lương. Nhật ký "Tiễu phỉ: phá N ải, Thanh thế +X" (hạ Thủ lĩnh: "Tiễu phỉ: phá N ải, hạ Thủ lĩnh, Thanh thế +X, quân lương +Y Xu"); kênh "Tiễu phỉ kết thúc: phá N ải" (", hạ Thủ lĩnh phỉ"). Phá ≥ 1 ải: mỗi người đã đánh trong lượt (kể cả thua) +5 quân công (Hậu cần thêm %) và thư "Thưởng Tiễu phỉ" của "Hệ Thống": "Sứ quân X phá N ải. Phần thưởng của bạn kèm theo thư, quân công +M", quà 1 Trứng Gà khoá | 200, câu nhật ký, kênh, thư, quà, +5 [Đo gói DP1, DP2]; 500 và 10.000 [Đo gói nhật ký cũ "phá 3 ải, hạ Thủ lĩnh, Thanh thế +1.100, quân lương +10.000 Xu"]; ai nhận, phá 0 ải không thưởng [project đặt] |
+| Khi kết thúc | cả sứ quân nhận Raid không còn lượt; người đang ở M27 nhận Notice "Lượt đánh phỉ đã kết thúc, sau 10 giây sẽ về doanh trại"; 10 giây sau server đưa người còn ở M27 về Doanh Trại (392, 544), người đang trong trận thì về khi trận xong; trận đang dở lúc kết thúc vẫn thưởng EXP nhưng không trừ quái | [Đo gói DP1: s2c/1256, s2c/13 "M26"]; chỗ đứng, trận dở [project đặt] |
+| Vào game ở M27 | sứ quân không còn lượt đang đánh: về chỗ vào Doanh Trại (không còn sứ quân: về M1 như M26) | [project đặt; gốc CÒN MỞ] |
+| Ghi | khởi binh, thách đấu (số trận), phá ải và kết thúc ghi ngay (`clan_commit`); trận thắng khác đổi sổ trong bộ nhớ, việc nền 60 giây ghi. Trước khi kết thúc lượt và trước khi tính một trận thắng, sổ sang tuần nếu tới tuần mới (`Clan::settle`) để lượt, mục tiêu tuần tính vào đúng tuần | [project đặt] |
+
+### Số project đặt của Tiễu phỉ
+
+| Số / luật | Giá trị | Lý do |
+|---|---|---|
+| Ải 3 | 40 Sơn Tặc | DP1 hết giờ ở ải 2; theo nhịp 20, 30 |
+| Sào huyệt | 1 Thủ Lĩnh Phỉ (49004), HP ×3, tấn công ×1,5, phòng thủ ×1,5 của Sơn Tặc, hình 100070, không phải boss (mỗi người đánh bản riêng, ai hạ trước thì lượt xong) | chưa ai thấy sào huyệt |
+| Thanh thế hạ Thủ lĩnh | +500, quân lương +10.000 | tách từ nhật ký cũ 1.100 = 3 × 200 + 500 |
+| Chỉ số theo cấp | `(cấp / 124)^1,0398 / ^1,3964 / ^0,5256` | đường cong quái thường (`tools/world-from-data.py power_fit`); mới đo một người cấp 124 |
+| Tấn công 510, phòng thủ 46 của Sơn Tặc 124 | | suy luận từ sát thương DP1 |
+| EXP 27,8 % (`exp_permille = 278`) | | khớp 12 trận DP1 |
+| Quân công giữa lượt | +1 mỗi 6 trận thắng | DP1 +2 sau 12 trận, nguồn CÒN MỞ |
+| Người nhận thưởng cuối | người đã thách đấu trong lượt; phá 0 ải: không ai | DP1 chỉ có tiheo1 |
+| Hậu cần | % quân công cuối, làm tròn; không Xu khóa | không đo |
+| Trận pháp | % cộng vào sinh lực tối đa / hiện có và tấn công lúc vào trận | không đo cách cộng |
+| Mục tiêu tuần 3 | thưởng +300 Thanh thế, "Bạn góp" = lượt phá hết có mình đánh | như mục 1, 2 |
+| Kiểm hết giờ | mỗi 5 giây (`check_secs`) | gốc trễ tới 27 s |
+| Chỗ về | chỗ vào Doanh Trại (392, 544) | s2c/13 không có chỗ |
+| Chỗ quái | Sơn Tặc ô (15, 20), Thủ lĩnh ô (19, 20) | gốc ô (−1, −1) |
+| Câu | "Sứ quân đang có lượt đánh phỉ", "Sứ quân đã hết lượt Tiễu phỉ tuần này", "Quái này không ở ải đang đánh", "Đạt mục tiêu tuần: Phá hết một lượt Tiễu phỉ"; "Thống lĩnh trở lên mới được khởi binh" dùng làm lời từ chối | |
+| Vào game ở M27 không còn lượt | về Doanh Trại | |
+
+### Khác game gốc có chủ ý
+
+- **Phỉ tướng** không làm: dòng "Phỉ tướng" của Quân Sư Trại vẫn báo "chưa mở"; Activity vẫn gửi số lượt Phỉ tướng.
+- Thưởng cuối lượt không có Xu khóa (DP2 không có Xu khóa nào).
+
+### CÒN MỞ
+
+Ải 3, sào huyệt và Thủ lĩnh thật; cấp quái khi nhiều người cấp khác nhau đánh; nguồn +2 quân công, +2 Thanh thế giữa lượt;
+thư thưởng khi phá nhiều ải, khi có Hậu cần, người không đánh có nhận không; rời ải giữa lượt, vào lại ải; lệnh 25 khi đang có
+lượt; trường `c` của bản ghi quái M27; `s2c/22` đến chậm 2–6 s; lượt cộng của châu (Cửu Phong, Tam Khê, Lam Lĩnh).
+
+Việc server biết mà chưa sửa (review 07/12):
+
+- **Khoá sổ trên đường nóng**: `Book::bonus` (Binh pháp) khoá sổ sứ quân mỗi trận thắng và mỗi lần nhặt Xu khóa; nhiều người
+  đánh cùng lúc thì chờ nhau ở khoá này.
+- **Mua Quân nhu từ xa**: lệnh Mua (c2s 250) không kiểm người mua đang ở Doanh Trại cạnh Hậu Cần Trại; client chỉ mở bảng qua
+  NPC nhưng gói tự gửi thì mua được ở bất cứ đâu.
+- **Ghi mơ hồ khi mất kết nối database**: `clan_commit` lỗi kết nối sau khi PostgreSQL đã ghi xong thì server coi như chưa ghi
+  (sổ trong bộ nhớ không đổi, người chơi nhận lỗi) trong khi database đã đổi; lần nạp lại sau sẽ thấy bản đã ghi.
 
 ## Bảng xếp hạng
 
@@ -132,21 +306,24 @@ vẫn rỗng.
 ## Lưu trữ
 
 `clans (id, name_key UNIQUE, data JSONB, updated_at)`: cả sứ quân (thành viên, đơn, nhật ký, mục tiêu tuần) là một tài liệu
-JSON; `clan_members (character_id PK, clan_id)`: mỗi nhân vật một sứ quân (khoá chính chặn vào hai nơi), xoá nhân vật thì xoá
+JSON (cả 30 dòng lịch sử kênh); `clan_members (character_id PK, clan_id)`: mỗi nhân vật một sứ quân (khoá chính chặn vào hai nơi), xoá nhân vật thì xoá
 dòng; `clan_waits (character_id PK, until_ms)`: thời gian chờ sau khi rời. Server nạp hết lúc khởi động vào sổ trong bộ nhớ
 (`Shared::clans`), mọi thay đổi ghi trong **một** transaction cùng tiền của người làm (lập: Lượng; góp: Xu), sổ chỉ đổi khi
-ghi được.
+ghi được. Mã sứ quân mới lấy từ `clan_id_seq` (migration 0053, bắt đầu từ mã lớn nhất + 1): mã đã dùng (kể cả của sứ
+quân đã giải tán) không bao giờ cấp lại.
 
 ## Chưa có
 
-Doanh Trại M26 và Hậu cần (Binh pháp, Quân nhu), Tiễu phỉ, Phỉ tướng, Tranh hùng 12 châu, xem chi tiết một sứ quân (lệnh 2),
-lịch sử chat sứ quân khi mở lại game, mục tiêu tuần 2 và 3, thưởng sứ quân ở Bạch Hổ.
+Phỉ tướng (M28), hiệu ứng của Hiệu triệu, Uy danh, Tranh hùng 12 châu, thưởng sứ quân ở Bạch Hổ, lọc từ cấm.
 
 Giới hạn của bản hiện tại:
 
 - Thanh thế, mục tiêu tuần từ trận thắng và cấp, tên mới lúc vào game chỉ đổi sổ trong bộ nhớ; việc nền ghi mỗi 60 giây
   (`handlers::clan::SWEEP_EVERY`), nên server tắt đột ngột mất tối đa 60 giây Thanh thế.
-- Mã sứ quân mới là mã lớn nhất trong sổ + 1: chỉ đúng khi một server ghi vào database (như hiện nay).
+- Lịch sử kênh sứ quân, điểm năng động cũng chỉ đổi sổ trong bộ nhớ, ghi theo việc nền 60 giây: server tắt đột ngột mất tối đa
+  60 giây lời chat trong lịch sử.
 - Lời mời chỉ giữ trong bộ nhớ (mất khi server khởi động lại).
-- Trang quản trị vẫn coi tab Sứ quân của BXH là rỗng (`ranking::Source::Empty`); chưa có màn quản trị sứ quân.
+- Doanh trại chia khu bằng khu của M26: tối đa 100 sứ quân có người ở doanh trại cùng lúc; Sơn Trại M27 cũng vậy.
+- Tiễu phỉ: thách đấu, trận thắng, quân công giữa lượt chỉ đổi sổ trong bộ nhớ, việc nền 60 giây ghi; server tắt giữa lượt thì
+  lượt vẫn còn trong tài liệu sứ quân và hết giờ như thường sau khi khởi động lại.
 - Chưa đo trên máy: chat kênh 3 có hiện bong bóng trên đầu không, vị trí các hộp thoại, Nhật ký giờ tuyệt đối hay tương đối.

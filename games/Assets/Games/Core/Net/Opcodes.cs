@@ -17,8 +17,13 @@ namespace Games.Core.Net
         /// (game-server/docs/rules/battle.md#hồi-sinh). 8: Đấu Trường xếp hạng (ArenaStatus, ArenaLeaveQueue, ArenaSignup, ArenaMatchFound;
         /// game-server/docs/rules/arena.md#đấu-trường-xếp-hạng); mỗi trận của WatchList/WatchMatch thêm <c>u8 xếp hạng, u8 bậc</c> ở cuối.
         /// 9: Sứ quân (C2S Clan 250, S2C Clan 250, ClanTags 251; chat sứ quân là Chat kênh 3; game-server/docs/rules/clan.md).
+        /// 10: Sứ quân đợt 2b: lệnh 2 và loại 2 Detail của Clan (chi tiết một sứ quân), S2C ClanChat 252 (lịch sử kênh sứ quân).
+        /// 10 (cùng đợt): Doanh Trại và Hậu cần: Clan lệnh 26–29 (Binh pháp, nghiên cứu, Quân nhu, mua), loại 26–29 và 104 (mở bảng Hậu cần);
+        /// Config thêm <c>u16 bản đồ doanh trại, u8 n, n × u16 bản đồ không đổi khu</c> (game-server/docs/rules/clan.md#doanh-trại).
+        /// 10 (cùng đợt): Tiễu phỉ: Activity (loại 23) thêm <c>u8 × 4</c> lượt tuần và khối lượt đang diễn ra ở cuối, loại 103
+        /// Raid, lệnh 25 vào ải (game-server/docs/rules/clan.md#tiễu-phỉ). Bản 10 chưa phát hành nên không tăng số.
         /// </summary>
-        public const int ProtocolVersion = 9;
+        public const int ProtocolVersion = 10;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -250,6 +255,8 @@ namespace Games.Core.Net
             public const int Clan = 250;
             /// <summary>Thẻ sứ quân trên đầu người chơi (như <c>s2c/1267</c>).</summary>
             public const int ClanTags = 251;
+            /// <summary>Lịch sử kênh sứ quân (như <c>s2c/1266</c>): lúc vào game, khi vào hay rời sứ quân.</summary>
+            public const int ClanChat = 252;
             public const int Error = 255;
         }
     }

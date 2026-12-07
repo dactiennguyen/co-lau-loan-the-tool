@@ -137,6 +137,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         appearance: APPEARANCE,
         map: 2,
         zone: 3,
+        camp: 0,
         x: 1234,
         y: 608,
         battle: false,
@@ -1073,7 +1074,40 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(ranking_vectors());
     v.extend(boss_vectors());
     v.extend(clan_vectors());
+    v.extend(clan_info_vectors());
     v
+}
+
+/// `[clan_camp]` mẫu của vector: hai Binh pháp (chữ của game gốc, DT4), Doanh Trại M26, ải M27, M28.
+fn clan_camp_sample() -> game_core::clan::CampRules {
+    use game_core::clan::{CampRules, TacticDef, TacticEffect};
+    CampRules {
+        map: 26,
+        fixed_maps: vec![27, 28],
+        tactics: vec![
+            TacticDef {
+                id: 1,
+                name: "Luyện binh".into(),
+                desc: "Tăng EXP nhận được khi đánh quái cho mọi thành viên.".into(),
+                clan_level: 2,
+                costs: vec![50_000, 100_000],
+                effects: vec!["+2% EXP đánh quái".into(), "+4% EXP đánh quái".into()],
+                effect: TacticEffect::MobExp,
+                bonus: vec![2, 4],
+            },
+            TacticDef {
+                id: 7,
+                name: "Uy danh".into(),
+                desc: String::new(),
+                clan_level: 10,
+                costs: vec![500_000],
+                effects: vec!["Chưa có tác dụng, phần hình sắp có".into()],
+                effect: TacticEffect::None,
+                bonus: Vec::new(),
+            },
+        ],
+        ..CampRules::default()
+    }
 }
 
 /// Sứ quân mẫu của vector (tên giữ chỗ, không phải người chơi thật).
@@ -1090,6 +1124,10 @@ fn clan_sample() -> game_core::clan::Clan {
         donated_week: 20,
         prestige_week: 12,
         wins_week: 40,
+        activity_week: 26,
+        merit_spent: 0,
+        bought_week: Default::default(),
+        raid_week: 0,
     };
     Clan {
         id: 7,
@@ -1108,6 +1146,8 @@ fn clan_sample() -> game_core::clan::Clan {
         week: 2_970,
         wins_week: 120,
         goal_done: false,
+        activity_week: 830,
+        activity_done: false,
         members: vec![
             member(1001, CHAR_NAME, Role::Leader, 176),
             member(1002, "Hà", Role::Elite, 31),
@@ -1125,6 +1165,9 @@ fn clan_sample() -> game_core::clan::Clan {
                 xu: 10_000,
             },
         }],
+        chat: Vec::new(),
+        tactics: [(1, 1), (2, 2)].into_iter().collect(),
+        raid: Default::default(),
     }
 }
 
@@ -1132,9 +1175,65 @@ fn clan_sample() -> game_core::clan::Clan {
 fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     use super::clan::client as cc;
     use super::clan::*;
-    use game_core::clan::{Admission, ListPage, ListRow, Role, Tag};
+    use game_core::clan::{
+        Admission, ListPage, ListRow, RaidKind, RaidStatus, RaidTurns, Role, Tag,
+    };
     let c = clan_sample();
     let online = |id: i64| id == 1001;
+    let camp = clan_camp_sample();
+    // Lượt DP1 sau trận 1 của người xem: ải 1 còn 19 / 20, hết lúc 03:41:23 UTC, đã đánh 1 / 12 [Đo gói].
+    let raid = RaidStatus {
+        kind: RaidKind::Bandits,
+        stage: 1,
+        left: 19,
+        total: 20,
+        ends_at: 1_796_614_883_110,
+        fought: 1,
+        max: 12,
+        stages: 3,
+        starter: CHAR_NAME.into(),
+    };
+    let tactic_rows = [
+        game_core::clan::TacticRow {
+            id: 1,
+            level: 1,
+            max: 2,
+            need: 2,
+            cost: 100_000,
+            active: true,
+        },
+        game_core::clan::TacticRow {
+            id: 7,
+            level: 0,
+            max: 1,
+            need: 10,
+            cost: 500_000,
+            active: false,
+        },
+    ];
+    let supplies = game_core::clan::Supplies {
+        merit: 216,
+        rows: vec![
+            game_core::clan::SupplyRow {
+                row: 1,
+                item: 10_003,
+                price: 7,
+                bought: 2,
+                week: 7,
+                need: 1,
+                open: true,
+            },
+            game_core::clan::SupplyRow {
+                row: 6,
+                item: 6,
+                price: 230,
+                bought: 0,
+                week: 1,
+                need: 8,
+                open: false,
+            },
+        ],
+    };
     vec![
         ("c2s", "Clan(mine)", c2s::CLAN, cc::cmd(cc::MINE)),
         ("c2s", "Clan(list)", c2s::CLAN, cc::list("long", 2)),
@@ -1202,9 +1301,69 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "Clan(activity)",
             s2c::CLAN,
-            activity_body(&[(1, 120, 500, 40)]),
+            activity_body(
+                &[(1, 120, 500, 40), (2, 830, 1_000, 26), (3, 0, 1, 0)],
+                RaidTurns {
+                    left: 1,
+                    total: 2,
+                    warlord_left: 1,
+                    warlord_total: 1,
+                },
+                Some(&raid),
+            ),
         ),
-        ("s2c", "Clan(config)", s2c::CLAN, config_body()),
+        (
+            "s2c",
+            "Clan(activity no raid)",
+            s2c::CLAN,
+            activity_body(
+                &[(1, 120, 500, 40), (2, 830, 1_000, 26), (3, 0, 1, 0)],
+                RaidTurns {
+                    left: 2,
+                    total: 2,
+                    warlord_left: 0,
+                    warlord_total: 0,
+                },
+                None,
+            ),
+        ),
+        ("s2c", "Clan(raid)", s2c::CLAN, raid_body(Some(&raid))),
+        ("s2c", "Clan(raid none)", s2c::CLAN, raid_body(None)),
+        (
+            "c2s",
+            "Clan(raid enter)",
+            c2s::CLAN,
+            cc::cmd(cc::RAID_ENTER),
+        ),
+        ("s2c", "Clan(config)", s2c::CLAN, config_body(&camp)),
+        ("c2s", "Clan(tactics)", c2s::CLAN, cc::cmd(cc::TACTICS)),
+        ("c2s", "Clan(research)", c2s::CLAN, cc::research(2)),
+        ("c2s", "Clan(supplies)", c2s::CLAN, cc::cmd(cc::SUPPLIES)),
+        ("c2s", "Clan(buy)", c2s::CLAN, cc::buy(4, 1)),
+        (
+            "s2c",
+            "Clan(tactics)",
+            s2c::CLAN,
+            tactics_body(26, &tactic_rows, &camp),
+        ),
+        (
+            "s2c",
+            "Clan(research)",
+            s2c::CLAN,
+            tactics_body(27, &tactic_rows, &camp),
+        ),
+        (
+            "s2c",
+            "Clan(supplies)",
+            s2c::CLAN,
+            supplies_body(28, &supplies, &camp),
+        ),
+        (
+            "s2c",
+            "Clan(open logistics)",
+            s2c::CLAN,
+            open_logistics_body(1),
+        ),
         (
             "s2c",
             "Clan(invite)",
@@ -1227,6 +1386,75 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 ),
                 (1002, None),
             ]),
+        ),
+    ]
+}
+
+/// Sứ quân đợt 2b (giao thức 10): lệnh 2 và Detail, ClanChat có dòng người chơi và dòng hệ thống.
+fn clan_info_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use super::clan_info::client as ci;
+    use super::clan_info::*;
+    use game_core::clan::{Admission, ChatLine, ChatText, ClanSay, Detail, Role};
+    let c = clan_sample();
+    let detail = |applied: bool, rank: u16| Detail {
+        id: c.id,
+        name: c.name.clone(),
+        flag: c.flag,
+        level: c.level,
+        prestige: c.prestige,
+        members: 2,
+        capacity: 40,
+        admission: Admission::Review,
+        min_level: 50,
+        leader: CHAR_NAME.into(),
+        notice: c.notice.clone(),
+        applied,
+        rank,
+    };
+    let lines = vec![
+        ChatLine {
+            at: 1_795_440_700_000,
+            from: 1002,
+            name: "Hà".into(),
+            role: Role::Elite,
+            text: ChatText::Said("Tối nay đánh boss".into()),
+        },
+        ChatLine {
+            at: 1_795_440_780_000,
+            from: 0,
+            name: String::new(),
+            role: Role::Soldier,
+            text: ChatText::System(ClanSay::Donated {
+                name: "Hà".into(),
+                xu: 10_000,
+            }),
+        },
+    ];
+    vec![
+        ("c2s", "Clan(detail)", c2s::CLAN, ci::detail(7)),
+        (
+            "s2c",
+            "Clan(detail)",
+            s2c::CLAN,
+            detail_body(&detail(true, 3)),
+        ),
+        (
+            "s2c",
+            "Clan(detail, ngoài top)",
+            s2c::CLAN,
+            detail_body(&detail(false, 0)),
+        ),
+        (
+            "s2c",
+            "ClanChat",
+            s2c::CLAN_CHAT,
+            chat_history_body(true, &lines),
+        ),
+        (
+            "s2c",
+            "ClanChat(rỗng)",
+            s2c::CLAN_CHAT,
+            chat_history_body(true, &[]),
         ),
     ]
 }

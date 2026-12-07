@@ -47,6 +47,7 @@ namespace Games.UI.Screens
         readonly FriendsWindow _friends;
         readonly GuideWindow _guide;
         readonly ItemInfoWindow _itemInfo;
+        readonly LogisticsWindow _logistics;
         readonly MailWindow _mail;
         readonly MailSendWindow _mailSend;
         readonly MarketWindow _market;
@@ -89,6 +90,7 @@ namespace Games.UI.Screens
             _friends = new FriendsWindow(this);
             _guide = new GuideWindow(this);
             _itemInfo = new ItemInfoWindow(this);
+            _logistics = new LogisticsWindow(this);
             _mail = new MailWindow(this);
             _mailSend = new MailSendWindow(this);
             _market = new MarketWindow(this);
@@ -158,6 +160,10 @@ namespace Games.UI.Screens
         public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null,
             SocialState.PlayerSheet owner = null) =>
             _itemInfo.Open(it, wornKind, bagSlot, custom, bonus, owner);
+        /// <summary>Bảng Hậu cần của Doanh Trại ở thẻ <paramref name="tab"/>.</summary>
+        public void Logistics(Games.Core.Clan.LogisticsTab tab) => _logistics.Open(tab);
+        /// <summary>Bảng Hậu cần (test, mock).</summary>
+        internal LogisticsWindow LogisticsWindow => _logistics;
         public void Mail() => _mail.Open();
         /// <summary>Ô chi tiết thư bên phải của Hòm thư (tab Thư đã gửi dùng chung).</summary>
         internal void MailDetail(RectTransform f, MailWindow.DetailHints hints, string title, string from, string body, List<ItemStack> items, bool claimed,

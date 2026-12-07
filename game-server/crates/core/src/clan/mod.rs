@@ -15,8 +15,21 @@ use crate::arena::ranked::week_of;
 use crate::common::time::{DAY_MS, HOUR_MS, MINUTE_MS};
 use crate::wallet::Currency;
 
+mod admin;
+pub use admin::Adjust;
+pub mod camp;
+mod chat;
+mod detail;
 mod messages;
-pub use messages::{thousands, ClanError, ClanLog, ClanNotice, ClanSay};
+pub mod raid;
+pub use camp::{CampRules, Supplies, SupplyDef, SupplyRow, TacticDef, TacticEffect, TacticRow};
+pub use chat::{ChatLine, ChatText, CHAT_KEEP};
+pub use detail::Detail;
+pub use messages::{thousands, ClanError, ClanLog, ClanMail, ClanNotice, ClanSay};
+pub use raid::{
+    Raid, RaidChallenge, RaidEnd, RaidEvent, RaidKind, RaidMail, RaidRules, RaidStatus, RaidTicket,
+    RaidTurns, RaidWeek, RaidWin, GOAL_RAID,
+};
 
 /// Phí lập sứ quân (Lượng) và cấp cần. [Đo code + gói, `sqm.e/f`]
 pub const CREATE_FEE_LUONG: u64 = 500;
@@ -59,6 +72,12 @@ pub const GOAL_WINS: u64 = 500;
 pub const GOAL_PRESTIGE: u64 = 300;
 /// Mã mục tiêu "Thắng trận đánh quái" (`sqac.b(1)`). [Đo code]
 pub const GOAL_WIN_BATTLES: u8 = 1;
+/// Mục tiêu tuần "Điểm năng động" (`docs/rules/activity.md`): tổng điểm năng động cả sứ quân nhận trong tuần, thưởng
+/// [`GOAL_PRESTIGE`] như mục tiêu 1. [project đặt] Game gốc một mẫu `(2, 1830, 1680, 26)` [Đo gói 313]: mục tiêu 1.680 ở
+/// một sứ quân, cách tính mục tiêu CÒN MỞ.
+pub const GOAL_ACTIVITY: u64 = 1_000;
+/// Mã mục tiêu "Điểm năng động" (`sqac.b(2)`, câu "Đạt mục tiêu tuần: Điểm năng động" Đo gói 295).
+pub const GOAL_ACTIVITY_POINTS: u8 = 2;
 /// Nhật ký giữ 100 dòng. [Đo gói 321]
 pub const LOGS_MAX: usize = 100;
 /// Dòng mỗi trang danh sách. [project đặt]
@@ -185,6 +204,18 @@ pub struct Member {
     pub prestige_week: u32,
     /// Trận thắng tuần này (cột "Bạn góp" của mục tiêu tuần).
     pub wins_week: u64,
+    /// Điểm năng động tuần này (cột "Bạn góp" của mục tiêu 2).
+    #[serde(default)]
+    pub activity_week: u64,
+    /// Quân công đã tiêu ở Quân nhu (docs/rules/clan.md#quân-nhu): còn dùng được = `merit_total − merit_spent`.
+    #[serde(default)]
+    pub merit_spent: u64,
+    /// Số món đã mua ở Quân nhu tuần này, theo mã mục (`[[clan_camp.supply]] row`).
+    #[serde(default)]
+    pub bought_week: BTreeMap<u32, u8>,
+    /// Lượt Tiễu phỉ phá hết tuần này có người này đánh (cột "Bạn góp" của mục tiêu 3).
+    #[serde(default)]
+    pub raid_week: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -224,10 +255,24 @@ pub struct Clan {
     /// Trận thắng cả sứ quân tuần này, đã thưởng mục tiêu tuần chưa.
     pub wins_week: u64,
     pub goal_done: bool,
+    /// Điểm năng động cả sứ quân tuần này, đã thưởng mục tiêu 2 chưa.
+    #[serde(default)]
+    pub activity_week: u64,
+    #[serde(default)]
+    pub activity_done: bool,
     pub members: Vec<Member>,
     pub applications: Vec<Application>,
     /// Mới nhất trước.
     pub logs: Vec<LogLine>,
+    /// Kênh chat sứ quân gần nhất, cũ trước, tối đa [`CHAT_KEEP`] dòng (gửi lúc vào game, `chat.rs`).
+    #[serde(default)]
+    pub chat: Vec<ChatLine>,
+    /// Cấp Binh pháp theo mã (`[[clan_camp.tactic]] id`); không có là cấp 0 (docs/rules/clan.md#binh-pháp).
+    #[serde(default)]
+    pub tactics: BTreeMap<u8, u8>,
+    /// Tiễu phỉ tuần này và lượt đang đánh (docs/rules/clan.md#tiễu-phỉ).
+    #[serde(default)]
+    pub raid: RaidWeek,
 }
 
 /// Quân số tối đa ở `level`: 20 + 5 × (cấp − 1). [cấp 5 Đo gói 307, cấp 3 Đo ảnh p13; công thức project đặt]
@@ -343,10 +388,19 @@ impl Clan {
             m.donated_week = 0;
             m.prestige_week = 0;
             m.wins_week = 0;
+            m.activity_week = 0;
+            m.bought_week.clear();
+            m.raid_week = 0;
         }
         self.week = week;
         self.wins_week = 0;
         self.goal_done = false;
+        self.activity_week = 0;
+        self.activity_done = false;
+        // Lượt đang đánh qua tuần mới vẫn đánh tiếp và tính vào tuần mới.
+        self.raid.started = 0;
+        self.raid.cleared = 0;
+        self.raid.cleared_done = false;
         let fee = upkeep(self.level);
         if fee > 0 {
             if self.fund >= fee {
@@ -375,6 +429,10 @@ impl Clan {
             donated_week: 0,
             prestige_week: 0,
             wins_week: 0,
+            activity_week: 0,
+            merit_spent: 0,
+            bought_week: BTreeMap::new(),
+            raid_week: 0,
         });
     }
 }
@@ -670,18 +728,59 @@ impl Book {
         None
     }
 
-    /// Mục tiêu tuần: `(mã, tiến độ, mục tiêu, bạn góp)`.
+    /// Mục tiêu tuần: `(mã, tiến độ, mục tiêu, bạn góp)`. Tiến độ không chặn ở mục tiêu, như game gốc (`(1, 221943,
+    /// 840, …)`, `(2, 1830, 1680, 26)` Đo gói 313).
     pub fn goals(&self, character: i64) -> Vec<(u8, u64, u64, u64)> {
         let Some(c) = self.clan_of(character) else {
             return Vec::new();
         };
-        let mine = c.member(character).map_or(0, |m| m.wins_week);
-        vec![(
-            GOAL_WIN_BATTLES,
-            c.wins_week.min(GOAL_WINS),
-            GOAL_WINS,
-            mine,
-        )]
+        let m = c.member(character);
+        vec![
+            (
+                GOAL_WIN_BATTLES,
+                c.wins_week,
+                GOAL_WINS,
+                m.map_or(0, |m| m.wins_week),
+            ),
+            (
+                GOAL_ACTIVITY_POINTS,
+                c.activity_week,
+                GOAL_ACTIVITY,
+                m.map_or(0, |m| m.activity_week),
+            ),
+            (
+                GOAL_RAID,
+                c.raid.cleared,
+                raid::GOAL_RAID_TARGET,
+                m.map_or(0, |m| m.raid_week),
+            ),
+        ]
+    }
+
+    /// `points` điểm năng động `character` vừa nhận: mục tiêu tuần 2, đổi ngay trong bộ nhớ (việc nền ghi sau). Trả dòng
+    /// chat khi vừa đạt mục tiêu.
+    pub fn activity(&mut self, character: i64, points: u32, now: u64) -> Option<(u32, ClanSay)> {
+        let id = *self.index.get(&character)?;
+        let c = self.clans.get_mut(&id)?;
+        if c.disbanding() || points == 0 {
+            return None;
+        }
+        c.settle(now);
+        self.dirty.insert(id);
+        c.member_mut(character)?.activity_week += points as u64;
+        c.activity_week += points as u64;
+        if c.activity_week >= GOAL_ACTIVITY && !c.activity_done {
+            c.activity_done = true;
+            c.prestige += GOAL_PRESTIGE;
+            c.log(
+                now,
+                ClanLog::Goal {
+                    prestige: GOAL_PRESTIGE,
+                },
+            );
+            return Some((id, ClanSay::GoalActivity));
+        }
+        None
     }
 
     /// Trang `page` (từ 1) của danh sách, lọc theo tên chứa `query`.
@@ -787,7 +886,16 @@ impl Book {
         self.clans.keys().next_back().map_or(1, |id| id + 1)
     }
 
-    pub fn create(&self, a: &Actor, raw: &str, flag: u8, now: u64) -> Result<Plan, GameError> {
+    /// Lập sứ quân mã `id` (server lấy từ `ClanStore::clan_next_id`: không bao giờ cấp lại mã đã dùng). Mã đã có trong sổ
+    /// (sequence lùi) thì lấy lớn nhất + 1.
+    pub fn create(
+        &self,
+        a: &Actor,
+        raw: &str,
+        flag: u8,
+        id: u32,
+        now: u64,
+    ) -> Result<Plan, GameError> {
         self.free(a.id, now)?;
         if a.level < CREATE_LEVEL {
             return Err(ClanError::LevelTooLow { need: CREATE_LEVEL }.into());
@@ -800,8 +908,13 @@ impl Book {
         if self.clans.values().any(|c| c.name.to_lowercase() == key) {
             return Err(ClanError::NameTaken.into());
         }
+        let id = if id == 0 || self.clans.contains_key(&id) {
+            id.max(self.next_id())
+        } else {
+            id
+        };
         let mut c = Clan {
-            id: self.next_id(),
+            id,
             name: name.clone(),
             flag,
             level: 1,
@@ -817,9 +930,14 @@ impl Book {
             week: week_of(now),
             wins_week: 0,
             goal_done: false,
+            activity_week: 0,
+            activity_done: false,
             members: Vec::new(),
             applications: Vec::new(),
             logs: Vec::new(),
+            chat: Vec::new(),
+            tactics: BTreeMap::new(),
+            raid: RaidWeek::default(),
         };
         c.add_member(a, Role::Leader, now);
         c.log(
@@ -1293,3 +1411,9 @@ impl Book {
 
 #[cfg(test)]
 mod tests;
+/// Chi tiết, lịch sử chat, mục tiêu 2, quản trị, mã từ sequence (đợt 2b).
+#[cfg(test)]
+mod tests_2b;
+/// Tiễu phỉ.
+#[cfg(test)]
+mod tests_raid;

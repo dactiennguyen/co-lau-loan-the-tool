@@ -186,6 +186,8 @@ pub struct RankTabOut {
     pub column: String,
     /// Server chưa có dữ liệu cho tab này (bảng luôn rỗng).
     pub empty: bool,
+    /// Dòng là sứ quân (mã dòng là mã sứ quân, mở màn Sứ quân), không phải nhân vật.
+    pub clans: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -222,7 +224,13 @@ pub(crate) async fn ranking(
     let Some(src) = ranking::source(q.tab) else {
         return Err(ApiError::invalid(AdminError::NoTab { tab: q.tab.into() }));
     };
-    let rows = a.shared.store.ranking_top(src, ranking::TOP).await?;
+    // Tab Sứ quân: sổ sứ quân trong bộ nhớ, như game (docs/rules/clan.md#bảng-xếp-hạng).
+    let clans = q.tab == ranking::LORDS;
+    let rows = if clans {
+        game_server::admin_support::clan_ranking(&a.shared).await
+    } else {
+        a.shared.store.ranking_top(src, ranking::TOP).await?
+    };
     Ok(Json(RankingOut {
         tabs: ranking::TABS
             .iter()
@@ -230,14 +238,15 @@ pub(crate) async fn ranking(
                 id,
                 name: game_i18n::vi(&name),
                 column: game_i18n::vi(&column),
-                empty: ranking::source(id) == Some(ranking::Source::Empty),
+                empty: id != ranking::LORDS && ranking::source(id) == Some(ranking::Source::Empty),
+                clans: id == ranking::LORDS,
             })
             .collect(),
         tab: q.tab,
         rows: rows
             .into_iter()
             .map(|r| RankRowOut {
-                online: a.shared.presence.is_online(r.id),
+                online: !clans && a.shared.presence.is_online(r.id),
                 rank: r.rank,
                 id: r.id,
                 name: r.name,

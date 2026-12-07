@@ -27,4 +27,6 @@ pub struct Outcome {
     pub daily: Vec<crate::daily::News>,
     /// Server điền khi `bag_changed`, để chỉ gửi các ô đổi (gói BagSlots).
     pub bag_before: Option<Vec<crate::model::BagItem>>,
+    /// Điểm năng động vừa nhận (`events::apply`): server cộng vào mục tiêu tuần 2 của sứ quân (docs/rules/clan.md).
+    pub activity: u32,
 }

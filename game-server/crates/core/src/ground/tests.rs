@@ -668,3 +668,38 @@ fn bad_unlocked_shares_and_none_weights_are_reported() {
         .join("\n")
         .contains("drop_none -1 ngoài 0..1"));
 }
+
+#[test]
+fn ration_bonus_adds_xu_khoa_but_the_daily_quest_counts_only_the_pile() {
+    let cat = Catalog::sample();
+    let mut p = player();
+    let def = cat
+        .daily
+        .quests
+        .iter()
+        .find(|q| q.kind == crate::daily::DailyKind::Xu)
+        .unwrap();
+    p.daily.quest = Some(crate::model::DailyQuest {
+        quest_id: def.id,
+        level: p.character.level,
+        progress: 0,
+        target: def.target(p.character.level),
+    });
+    let mut out = Outcome::default();
+    // Lương thảo 10%: đống 20 Xu khóa thành 22.
+    let extra = crate::clan::camp::ration_extra(20, 10);
+    grant_with(&cat, &mut p, &lying(41, 20), extra, &mut out).unwrap();
+    assert_eq!(p.character.xu_khoa, 22);
+    assert_eq!(
+        p.daily.quest.unwrap().progress,
+        20,
+        "nhiệm vụ ngày tính số gốc"
+    );
+    assert_eq!(
+        out.notices.iter().last(),
+        Some(&Notice::from(GroundNotice::ReceivedMoney {
+            amount: "22".into(),
+            currency: Currency::XuKhoa,
+        }))
+    );
+}

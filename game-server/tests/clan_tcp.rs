@@ -9,7 +9,7 @@ use std::sync::Arc;
 use common::*;
 use game_core::data::Catalog;
 use game_protocol::{c2s, s2c, Frame};
-use game_server::client::{self, clan as cc};
+use game_server::client::{self, clan as cc, clan_info as ci};
 use game_storage::{MemoryStore, PgStore, Store};
 use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
 
@@ -54,6 +54,15 @@ fn chats(got: &[Frame]) -> Vec<(u8, i64, String, String)> {
         .into_iter()
         .filter_map(client::chat_message)
         .collect()
+}
+
+/// ClanChat cuối cùng trong `got`: `(thay, dòng)`.
+fn history(got: &[Frame]) -> (bool, Vec<ci::ChatRow>) {
+    let p = all(got, s2c::CLAN_CHAT)
+        .into_iter()
+        .last()
+        .unwrap_or_else(|| panic!("không có ClanChat trong {:?}", opcodes(got)));
+    ci::chat_history(p).unwrap()
 }
 
 fn tags(got: &[Frame]) -> Vec<cc::TagRow> {
@@ -219,6 +228,17 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     let got = clan(&mut c, &cc::answer(id, true)).await;
     assert_eq!(notice_of(&got), format!("Đã gia nhập sứ quân {name}"));
     assert_eq!(mine(&got).members, 3);
+    // Vừa vào: lịch sử kênh sứ quân thay cả kênh, cũ trước, có dòng của người chơi và dòng hệ thống.
+    let (replace, lines) = history(&got);
+    assert!(replace);
+    let said = lines.iter().position(|l| {
+        (l.1, l.2.as_str(), l.3, l.4.as_str()) == (ib, bn.as_str(), 0, "chào cả nhà")
+    });
+    let joined = lines
+        .iter()
+        .position(|l| l.1 == 0 && l.4 == format!("{cn} đã gia nhập sứ quân"));
+    assert!(said.unwrap() < joined.unwrap(), "{lines:?}");
+    assert!(lines.iter().all(|l| l.0 > 0));
 
     // Đổi chức: chỉ Chủ soái; Quân sư nâng cấp được nhưng thiếu Thanh thế.
     let got = clan(&mut b, &cc::set_role(ic, 2)).await;
@@ -275,6 +295,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     let m = mine(&got);
     assert!(!m.joined && m.rejoin_at > 0);
     assert!(tags(&got).contains(&(ic, 0, String::new(), 0, 0)));
+    assert_eq!(history(&got), (true, Vec::new()));
     let got = clan(&mut c, &cc::with_clan(cc::APPLY, id)).await;
     assert!(notice_of(&got).starts_with("Vừa rời sứ quân, còn 2"));
 
@@ -297,6 +318,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     let got = clan(&mut a, &cc::cmd(cc::ACTIVITY)).await;
     let goals = cc::activity(clan_of(&got, cc::ACTIVITY)).unwrap();
     assert_eq!((goals[0].0, goals[0].2), (1, 500));
+    assert_eq!((goals[1].0, goals[1].2), (2, 1_000));
 
     // BXH tab Sứ quân: dòng là sứ quân, giá trị là cấp; dòng của mình.
     let got = ask(&mut a, c2s::RANKING_TAB, &client::ranking::ranking_tab(1)).await;
@@ -305,8 +327,31 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     assert_eq!((row.name.as_str(), row.value), (name.as_str(), 1));
     assert_eq!(board.mine.rank, row.rank);
 
+    // Chi tiết một sứ quân (lệnh 2): người ngoài xem, có đơn thì cờ "đã xin"; không có sứ quân.
+    let got = clan(&mut b, &ci::detail(id)).await;
+    let d = ci::detail_of(clan_of(&got, 2)).unwrap();
+    assert_eq!(
+        (
+            d.id,
+            d.name.as_str(),
+            d.flag,
+            d.level,
+            d.members,
+            d.capacity
+        ),
+        (id, name.as_str(), 3, 1, 1, 20)
+    );
+    assert_eq!(
+        (d.admission, d.min_level, d.leader.as_str()),
+        (2, 30, an.as_str())
+    );
+    assert_eq!((d.notice.as_str(), d.applied), ("Tối nay đánh boss", false));
+    assert_eq!(d.rank, row.rank as u16);
+    let got = clan(&mut b, &ci::detail(id + 1000)).await;
+    assert_eq!(notice_of(&got), "Không tìm thấy sứ quân này");
+
     // Lệnh chưa làm, gói sai.
-    let got = clan(&mut a, &[2, 0, 0, 0, 7]).await;
+    let got = clan(&mut a, &[24]).await;
     assert_eq!(notice_of(&got), "Chức năng đang được cập nhật.");
 
     // Giải tán: gõ sai tên, huỷ, đặt lại.
@@ -345,6 +390,12 @@ async fn reload(store: Arc<dyn Store>, tag: &str, id: u32) {
         .collect::<Vec<_>>()
         .is_empty());
     assert!(tags(&got).iter().any(|t| t.1 == id && t.4 == 4));
+    // Lịch sử kênh sứ quân đã ghi cùng tài liệu sứ quân: còn sau khi khởi động lại.
+    let (replace, lines) = history(&got);
+    assert!(
+        replace && lines.iter().any(|l| l.4 == "chào cả nhà"),
+        "{lines:?}"
+    );
     let m = mine(&got);
     assert_eq!((m.id, m.members, m.fund), (id, 1, 13_000));
 }

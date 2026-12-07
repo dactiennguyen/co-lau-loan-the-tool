@@ -188,6 +188,19 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             if !presence::claim(shared, conn, c.id).await {
                 return fail(w, presence::BUSY).await;
             }
+            // Ở Doanh Trại mà không còn sứ quân (bị trục xuất, giải tán lúc vắng): về chỗ rời trại [project đặt].
+            let in_clan = super::clan::clan_id(shared, c.id).await != 0;
+            // Ở ải Tiễu phỉ mà sứ quân không còn lượt đang đánh: về Doanh Trại (không còn sứ quân: chỗ rời trại)
+            // [project đặt; game gốc CÒN MỞ].
+            let raiding = super::clan::raid::running(shared, c.id).await;
+            // Doanh Trại, ải hết khu (đủ sứ quân khác đang ở đó): về chỗ rời trại [project đặt].
+            let (camp_room, raid_room) = {
+                let cat = shared.cat();
+                (
+                    super::clan::room_for(shared, c.id, cat.clan_camp.map).await,
+                    super::clan::room_for(shared, c.id, cat.clan_raid.map).await,
+                )
+            };
             let cat = &*shared.cat();
             let layouts = shared.layouts.as_ref();
             let mut out = Outcome::default();
@@ -205,6 +218,13 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         if !cat.inside(c.map, c.x, c.y) {
                             let s = cat.start;
                             (c.map, c.x, c.y) = (s.map, s.x, s.y);
+                        }
+                        let camp = &cat.clan_camp;
+                        if cat.clan_raid.is_raid(c.map) && !(raiding && raid_room) {
+                            (c.map, c.x, c.y) = (camp.map, camp.enter_x, camp.enter_y);
+                        }
+                        if camp.is_camp(c.map) && !(in_clan && camp_room) {
+                            (c.map, c.x, c.y) = (camp.leave_map, camp.leave_x, camp.leave_y);
                         }
                         enter(cat, layouts, c);
                         // Dữ liệu (công thức, bảng EXP, đồ) có thể đã đổi từ lần lưu trước.
@@ -241,8 +261,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::ENTER_RESULT, &[1]).await?;
             send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
             let look = items::look_of(cat, &p);
-            let others =
-                presence::join(shared, conn, &p.character, Some(look), None).unwrap_or_default();
+            let others = super::clan::join(shared, conn, &p.character, look).await;
             let room = (p.character.map, presence::zone(conn));
             send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
             super::zones::send_zone(w, room).await?;

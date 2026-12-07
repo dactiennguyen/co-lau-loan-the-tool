@@ -71,8 +71,45 @@ pub enum ClanError {
     },
     NotOnline,
     NoInvite,
-    /// Lệnh của phần chưa làm (chi tiết sứ quân, Binh pháp, Quân nhu, Tiễu phỉ, 12 châu).
+    NoSuchTactic,
+    TacticMax,
+    TacticLocked {
+        level: u8,
+    },
+    NoSuchSupply,
+    SupplyLocked {
+        level: u8,
+    },
+    WeekLimit,
+    StayTooShort {
+        days: u64,
+    },
+    NeedMerit {
+        need: u64,
+    },
+    /// Lệnh của phần chưa làm (Phỉ tướng, 12 châu).
     NotYet,
+    /// Tiễu phỉ (docs/rules/clan.md#tiễu-phỉ).
+    RaidNeedRole,
+    RaidRunning,
+    RaidNoTurns,
+    RaidNone,
+    RaidBattlesFull {
+        max: u8,
+    },
+    RaidWrongMob,
+    RaidEnterViaCamp,
+    /// Trang quản trị (docs/rules/admin.md#sứ-quân).
+    AdminKickLeader,
+    AlreadyLeader,
+    AdminBelowZero,
+    AdminBadLevel {
+        max: u8,
+    },
+    AdminLevelTooSmall {
+        members: usize,
+    },
+    AdminNothing,
 }
 
 impl Msg for ClanError {
@@ -112,7 +149,28 @@ impl Msg for ClanError {
             Self::NeedFund { .. } => "clan.need_fund",
             Self::NotOnline => "clan.not_online",
             Self::NoInvite => "clan.no_invite",
+            Self::NoSuchTactic => "clan.no_such_tactic",
+            Self::TacticMax => "clan.tactic_max",
+            Self::TacticLocked { .. } => "clan.tactic_locked",
+            Self::NoSuchSupply => "clan.no_such_supply",
+            Self::SupplyLocked { .. } => "clan.supply_locked",
+            Self::WeekLimit => "clan.week_limit",
+            Self::StayTooShort { .. } => "clan.stay_too_short",
+            Self::NeedMerit { .. } => "clan.need_merit",
             Self::NotYet => "clan.not_yet",
+            Self::RaidNeedRole => "clan.raid_need_role",
+            Self::RaidRunning => "clan.raid_running",
+            Self::RaidNoTurns => "clan.raid_no_turns",
+            Self::RaidNone => "clan.raid_none",
+            Self::RaidBattlesFull { .. } => "clan.raid_battles_full",
+            Self::RaidWrongMob => "clan.raid_wrong_mob",
+            Self::RaidEnterViaCamp => "clan.raid_enter_via_camp",
+            Self::AdminKickLeader => "clan.admin_kick_leader",
+            Self::AlreadyLeader => "clan.already_leader",
+            Self::AdminBelowZero => "clan.admin_below_zero",
+            Self::AdminBadLevel { .. } => "clan.admin_bad_level",
+            Self::AdminLevelTooSmall { .. } => "clan.admin_level_too_small",
+            Self::AdminNothing => "clan.admin_nothing",
         }
     }
 
@@ -136,9 +194,16 @@ impl Msg for ClanError {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
             Self::DonateTooSmall { min } => vec![("min", thousands(*min))],
-            Self::NeedPrestige { need } | Self::NeedFund { need } => {
+            Self::NeedPrestige { need } | Self::NeedFund { need } | Self::NeedMerit { need } => {
                 vec![("need", thousands(*need))]
             }
+            Self::TacticLocked { level } | Self::SupplyLocked { level } => {
+                vec![("level", level.to_string())]
+            }
+            Self::StayTooShort { days } => vec![("days", days.to_string())],
+            Self::RaidBattlesFull { max } => vec![("max", max.to_string())],
+            Self::AdminBadLevel { max } => vec![("max", max.to_string())],
+            Self::AdminLevelTooSmall { members } => vec![("members", members.to_string())],
             _ => Vec::new(),
         }
     }
@@ -165,6 +230,11 @@ pub enum ClanNotice {
     AdmissionSaved,
     Donated { xu: u64, merit: u32 },
     Upgraded { level: u8 },
+    Researched { tactic: String, level: u8 },
+    Bought { qty: u8, item: String, merit: u64 },
+    RaidStarted,
+    RaidCalled { name: String },
+    RaidOver { secs: u32 },
 }
 
 impl Msg for ClanNotice {
@@ -188,6 +258,11 @@ impl Msg for ClanNotice {
             Self::AdmissionSaved => "clan.admission_saved",
             Self::Donated { .. } => "clan.donated",
             Self::Upgraded { .. } => "clan.upgraded",
+            Self::Researched { .. } => "clan.researched",
+            Self::Bought { .. } => "clan.bought",
+            Self::RaidStarted => "clan.raid_started",
+            Self::RaidCalled { .. } => "clan.raid_called",
+            Self::RaidOver { .. } => "clan.raid_over",
         }
     }
 
@@ -204,15 +279,26 @@ impl Msg for ClanNotice {
             | Self::Kicked { name }
             | Self::RoleSet { name, .. }
             | Self::Transferred { name }
-            | Self::Left { name } => vec![("name", name.clone())],
+            | Self::Left { name }
+            | Self::RaidCalled { name } => vec![("name", name.clone())],
+            Self::RaidOver { secs } => vec![("secs", secs.to_string())],
             Self::Donated { xu, merit } => {
                 vec![("xu", thousands(*xu)), ("merit", merit.to_string())]
             }
             Self::Upgraded { level } => vec![("level", level.to_string())],
+            Self::Researched { tactic, level } => {
+                vec![("tactic", tactic.clone()), ("level", level.to_string())]
+            }
+            Self::Bought { qty, item, merit } => vec![
+                ("qty", qty.to_string()),
+                ("item", item.clone()),
+                ("merit", thousands(*merit)),
+            ],
             Self::DisbandSet
             | Self::DisbandCancelled
             | Self::NoticeSaved
-            | Self::AdmissionSaved => Vec::new(),
+            | Self::AdmissionSaved
+            | Self::RaidStarted => Vec::new(),
         }
     }
 
@@ -225,27 +311,110 @@ impl Msg for ClanNotice {
 }
 
 /// Một dòng nhật ký sứ quân. Lưu enum (không lưu câu) trong tài liệu JSON của sứ quân, dịch lúc gửi; câu theo nhật ký của
-/// game gốc (`docs/app/events/22-su-quan.md#sqr-nhật-ký-lệnh-22`).
+/// game gốc (`docs/app/events/22-su-quan.md#sqr-nhật-ký-lệnh-22`); `AdminNotice`, `AdminRename` là việc của trang quản trị
+/// (`docs/rules/admin.md#sứ-quân`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter, Serialize, Deserialize)]
 pub enum ClanLog {
-    Created { name: String },
-    Joined { name: String },
-    Approved { name: String, by: String },
-    JoinedInvite { name: String, by: String },
-    Left { name: String },
-    Kicked { name: String, by: String },
-    RoleSet { name: String, role: Role },
-    Elite { name: String },
-    Soldier { name: String },
-    Transferred { from: String, to: String },
-    Notice { name: String },
-    Donated { name: String, xu: u64 },
-    Upgraded { name: String, level: u8, cost: u64 },
-    DisbandSet { name: String },
-    DisbandCancelled { name: String },
-    UpkeepPaid { xu: u64 },
-    UpkeepMissed { xu: u64 },
-    Goal { prestige: u64 },
+    Created {
+        name: String,
+    },
+    Joined {
+        name: String,
+    },
+    Approved {
+        name: String,
+        by: String,
+    },
+    JoinedInvite {
+        name: String,
+        by: String,
+    },
+    Left {
+        name: String,
+    },
+    Kicked {
+        name: String,
+        by: String,
+    },
+    RoleSet {
+        name: String,
+        role: Role,
+    },
+    Elite {
+        name: String,
+    },
+    Soldier {
+        name: String,
+    },
+    Transferred {
+        from: String,
+        to: String,
+    },
+    Notice {
+        name: String,
+    },
+    Donated {
+        name: String,
+        xu: u64,
+    },
+    Upgraded {
+        name: String,
+        level: u8,
+        cost: u64,
+    },
+    DisbandSet {
+        name: String,
+    },
+    DisbandCancelled {
+        name: String,
+    },
+    UpkeepPaid {
+        xu: u64,
+    },
+    UpkeepMissed {
+        xu: u64,
+    },
+    Goal {
+        prestige: u64,
+    },
+    AdminNotice,
+    AdminRename {
+        from: String,
+        to: String,
+    },
+    AdminKicked {
+        name: String,
+    },
+    AdminLeader {
+        from: String,
+        to: String,
+    },
+    /// Quản trị cộng (trừ khi âm) Thanh thế, quân lương.
+    AdminFunds {
+        prestige: i64,
+        fund: i64,
+    },
+    AdminLevel {
+        from: u8,
+        to: u8,
+    },
+    AdminChatCleared,
+    Research {
+        name: String,
+        tactic: String,
+        level: u8,
+        cost: u64,
+    },
+    /// Lượt Tiễu phỉ kết thúc không hạ Thủ lĩnh / hạ Thủ lĩnh.
+    Raid {
+        stages: u8,
+        prestige: u64,
+    },
+    RaidCleared {
+        stages: u8,
+        prestige: u64,
+        fund: u64,
+    },
 }
 
 impl Msg for ClanLog {
@@ -269,6 +438,16 @@ impl Msg for ClanLog {
             Self::UpkeepPaid { .. } => "clan.log.upkeep_paid",
             Self::UpkeepMissed { .. } => "clan.log.upkeep_missed",
             Self::Goal { .. } => "clan.log.goal",
+            Self::AdminNotice => "clan.log.admin_notice",
+            Self::AdminRename { .. } => "clan.log.admin_rename",
+            Self::AdminKicked { .. } => "clan.log.admin_kicked",
+            Self::AdminLeader { .. } => "clan.log.admin_leader",
+            Self::AdminFunds { .. } => "clan.log.admin_funds",
+            Self::AdminLevel { .. } => "clan.log.admin_level",
+            Self::AdminChatCleared => "clan.log.admin_chat_cleared",
+            Self::Research { .. } => "clan.log.research",
+            Self::Raid { .. } => "clan.log.raid",
+            Self::RaidCleared { .. } => "clan.log.raid_cleared",
         }
     }
 
@@ -282,11 +461,16 @@ impl Msg for ClanLog {
             | Self::Notice { name }
             | Self::RoleSet { name, .. }
             | Self::DisbandSet { name }
-            | Self::DisbandCancelled { name } => vec![("name", name.clone())],
+            | Self::DisbandCancelled { name }
+            | Self::AdminKicked { name } => vec![("name", name.clone())],
             Self::Approved { name, by }
             | Self::JoinedInvite { name, by }
             | Self::Kicked { name, by } => vec![("name", name.clone()), ("by", by.clone())],
-            Self::Transferred { from, to } => vec![("from", from.clone()), ("to", to.clone())],
+            Self::Transferred { from, to }
+            | Self::AdminRename { from, to }
+            | Self::AdminLeader { from, to } => {
+                vec![("from", from.clone()), ("to", to.clone())]
+            }
             Self::Donated { name, xu } => vec![("name", name.clone()), ("xu", thousands(*xu))],
             Self::Upgraded { name, level, cost } => vec![
                 ("name", name.clone()),
@@ -295,6 +479,37 @@ impl Msg for ClanLog {
             ],
             Self::UpkeepPaid { xu } | Self::UpkeepMissed { xu } => vec![("xu", thousands(*xu))],
             Self::Goal { prestige } => vec![("prestige", thousands(*prestige))],
+            Self::AdminNotice | Self::AdminChatCleared => Vec::new(),
+            Self::AdminFunds { prestige, fund } => {
+                vec![("prestige", signed(*prestige)), ("fund", signed(*fund))]
+            }
+            Self::AdminLevel { from, to } => {
+                vec![("from", from.to_string()), ("to", to.to_string())]
+            }
+            Self::Research {
+                name,
+                tactic,
+                level,
+                cost,
+            } => vec![
+                ("name", name.clone()),
+                ("tactic", tactic.clone()),
+                ("level", level.to_string()),
+                ("cost", thousands(*cost)),
+            ],
+            Self::Raid { stages, prestige } => vec![
+                ("stages", stages.to_string()),
+                ("prestige", thousands(*prestige)),
+            ],
+            Self::RaidCleared {
+                stages,
+                prestige,
+                fund,
+            } => vec![
+                ("stages", stages.to_string()),
+                ("prestige", thousands(*prestige)),
+                ("fund", thousands(*fund)),
+            ],
         }
     }
 
@@ -306,15 +521,45 @@ impl Msg for ClanLog {
     }
 }
 
-/// Dòng hệ thống trên kênh chat sứ quân (mã người gửi 0), câu theo `s2c/1266` của game gốc.
-#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+/// Dòng hệ thống trên kênh chat sứ quân (mã người gửi 0), câu theo `s2c/1266` của game gốc. Lưu enum trong lịch sử chat
+/// (`Clan::chat`), dịch lúc gửi. `GoalActivity`: đạt mục tiêu tuần 2.
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter, Serialize, Deserialize)]
 pub enum ClanSay {
-    Joined { name: String },
-    Left { name: String },
+    Joined {
+        name: String,
+    },
+    Left {
+        name: String,
+    },
     NewNotice,
-    Donated { name: String, xu: u64 },
-    LevelUp { level: u8 },
+    Donated {
+        name: String,
+        xu: u64,
+    },
+    LevelUp {
+        level: u8,
+    },
     Goal,
+    GoalActivity,
+    /// Tiễu phỉ: khởi binh, phá ải, phá ải cuối (vào sào huyệt), hạ Thủ lĩnh, kết thúc, đạt mục tiêu tuần 3.
+    RaidStarted {
+        name: String,
+        stages: u8,
+    },
+    StageBroken {
+        stage: u8,
+    },
+    LairReached {
+        stage: u8,
+    },
+    ChiefDown,
+    RaidEnded {
+        stages: u8,
+    },
+    RaidCleared {
+        stages: u8,
+    },
+    GoalRaid,
 }
 
 impl Msg for ClanSay {
@@ -326,6 +571,14 @@ impl Msg for ClanSay {
             Self::Donated { .. } => "clan.say.donated",
             Self::LevelUp { .. } => "clan.say.level_up",
             Self::Goal => "clan.say.goal",
+            Self::GoalActivity => "clan.say.goal_activity",
+            Self::RaidStarted { .. } => "clan.say.raid_started",
+            Self::StageBroken { .. } => "clan.say.stage_broken",
+            Self::LairReached { .. } => "clan.say.lair_reached",
+            Self::ChiefDown => "clan.say.chief_down",
+            Self::RaidEnded { .. } => "clan.say.raid_ended",
+            Self::RaidCleared { .. } => "clan.say.raid_cleared",
+            Self::GoalRaid => "clan.say.goal_raid",
         }
     }
 
@@ -334,7 +587,55 @@ impl Msg for ClanSay {
             Self::Joined { name } | Self::Left { name } => vec![("name", name.clone())],
             Self::Donated { name, xu } => vec![("name", name.clone()), ("xu", thousands(*xu))],
             Self::LevelUp { level } => vec![("level", level.to_string())],
-            Self::NewNotice | Self::Goal => Vec::new(),
+            Self::RaidStarted { name, stages } => {
+                vec![("name", name.clone()), ("stages", stages.to_string())]
+            }
+            Self::StageBroken { stage } | Self::LairReached { stage } => {
+                vec![("stage", stage.to_string())]
+            }
+            Self::RaidEnded { stages } | Self::RaidCleared { stages } => {
+                vec![("stages", stages.to_string())]
+            }
+            Self::NewNotice
+            | Self::Goal
+            | Self::GoalActivity
+            | Self::ChiefDown
+            | Self::GoalRaid => Vec::new(),
+        }
+    }
+}
+
+/// Thư thưởng Tiễu phỉ của Hệ Thống [Đo gói DP2].
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ClanMail {
+    RaidTitle,
+    RaidBody {
+        clan: String,
+        stages: u8,
+        merit: u32,
+    },
+}
+
+impl Msg for ClanMail {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::RaidTitle => "clan.mail.raid_title",
+            Self::RaidBody { .. } => "clan.mail.raid_body",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::RaidTitle => Vec::new(),
+            Self::RaidBody {
+                clan,
+                stages,
+                merit,
+            } => vec![
+                ("clan", clan.clone()),
+                ("stages", stages.to_string()),
+                ("merit", merit.to_string()),
+            ],
         }
     }
 }
@@ -362,4 +663,13 @@ pub fn thousands(n: u64) -> String {
         out.push(c);
     }
     out
+}
+
+/// Số có dấu và chấm ngăn nghìn: `+1.000`, `−500`, `0`.
+pub fn signed(n: i64) -> String {
+    match n.signum() {
+        1 => format!("+{}", thousands(n.unsigned_abs())),
+        -1 => format!("−{}", thousands(n.unsigned_abs())),
+        _ => "0".into(),
+    }
 }

@@ -6,6 +6,7 @@
 # M22, M23 (Luyện Ngục 5, 6, không quái), M24 Hang Bạch Hổ (boss Bạch Hổ 21:00) vào world.toml tối 02/12.
 # M21, M22, M23 giống hệt nhau từng byte. M16 Thiên Môn: game gốc chưa mở, lưới vẽ mới (design/map-art/m16_ai.py).
 # M17 Mẫu Sơn: game gốc chưa mở, lưới vẽ mới (design/map-art/m17_ai.py).
+# M26 Doanh Trại: s2c/11 của DT4 (captures/arena-2026-12-04/M26.bin), 07/12.
 [maps]
 1 = "M1"
 2 = "M2"
@@ -32,4 +33,6 @@
 23 = "M23"
 24 = "M24"
 25 = "M25"
+26 = "M26"
+27 = "M27"
 29 = "M29"

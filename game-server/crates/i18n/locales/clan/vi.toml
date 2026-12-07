@@ -71,6 +71,50 @@ not_online = "Người được mời phải đang online"
 no_invite = "Lời mời đã hết hạn"
 # [Đo code, `sqct`]
 not_yet = "Chức năng đang được cập nhật."
+# Hậu cần (Binh pháp, Quân nhu). Chữ client gốc `sqac.d`, `sqac.a(sqab, J)`, chân thẻ Quân nhu [Đo code, REA 07/12].
+# [project]
+no_such_tactic = "Binh pháp này không có"
+# [Đo code, `sqac.d`]
+tactic_max = "Đã đạt cấp tối đa"
+# [Đo code, `sqac.d`]
+tactic_locked = "Mở ở sứ quân cấp %{level}"
+# [project]
+no_such_supply = "Mục Quân nhu này không có"
+# [Đo code, `sqac.a(sqab, J)`]
+supply_locked = "Cần sứ quân cấp %{level} để mở mục này"
+# [Đo code, `sqac.a(sqab, J)`]
+week_limit = "Đã đủ giới hạn tuần"
+# [Đo code, chân thẻ Quân nhu `sqcf`]
+stay_too_short = "Cần ở sứ quân từ %{days} ngày trở lên."
+# [Đo code, `sqac.a(sqab, J)`]
+need_merit = "Không đủ quân công, cần %{need}"
+# Tiễu phỉ (docs/app/events/23-danh-phi.md).
+# [Đo gói DP1: lời Quân Sư Trại; dùng làm lời từ chối là project]
+raid_need_role = "Thống lĩnh trở lên mới được khởi binh"
+# [project]
+raid_running = "Sứ quân đang có lượt đánh phỉ"
+# [project]
+raid_no_turns = "Sứ quân đã hết lượt Tiễu phỉ tuần này"
+# [Đo code, `sqar.a3`]
+raid_none = "Chưa có lượt nào đang diễn ra"
+# [Đo gói DP1, s2c/1256]
+raid_battles_full = "Bạn đã đánh đủ %{max} trận trong lượt này"
+# [project]
+raid_wrong_mob = "Quái này không ở ải đang đánh"
+# [Đo gói DP1, lệnh 25]
+raid_enter_via_camp = "Hãy vào ải qua doanh trại."
+# [project] trang quản trị (docs/rules/admin.md#sứ-quân)
+admin_kick_leader = "Không mời Chủ soái ra được: đổi Chủ soái trước"
+# [project]
+already_leader = "Người này đang là Chủ soái"
+# [project]
+admin_below_zero = "Thanh thế, quân lương không được âm"
+# [project]
+admin_bad_level = "Cấp sứ quân từ 1 tới %{max}"
+# [project]
+admin_level_too_small = "Sứ quân có %{members} người, cấp này không đủ chỗ"
+# [project]
+admin_nothing = "Không có gì thay đổi"
 
 # [project]
 created = "Đã lập sứ quân %{name}"
@@ -108,6 +152,16 @@ admission_saved = "Đã lưu cách nhận người"
 donated = "Đã góp %{xu} Xu, +%{merit} quân công"
 # [Đo gói, s2c/1266 "Sứ quân lên cấp 5"]
 upgraded = "Sứ quân lên cấp %{level}"
+# [project]
+researched = "Đã nghiên cứu %{tactic} cấp %{level}"
+# [project]
+bought = "Đã mua %{qty} %{item}, tiêu %{merit} quân công"
+# [Đo gói DP1, lệnh 24]
+raid_started = "Khởi binh Tiễu phỉ thành công, vào doanh trại gặp Tiên Phong Trại để xuất trận"
+# [Đo gói DP1, lệnh 105]
+raid_called = "%{name} khởi binh Tiễu phỉ, vào doanh trại gặp Tiên Phong Trại để xuất trận"
+# [Đo gói DP1, s2c/1256]
+raid_over = "Lượt đánh phỉ đã kết thúc, sau %{secs} giây sẽ về doanh trại"
 
 [clan.role]
 # [Đo code, `sqy.a(I)`]
@@ -146,6 +200,25 @@ upkeep_paid = "Đã trả duy trì tuần này %{xu} Xu"
 upkeep_missed = "Không đủ quân lương trả duy trì %{xu} Xu, sứ quân thiếu lương"
 # [project] (game gốc: "Mục tiêu tuần 2026W48: đạt 3 / 3 mục, Thanh thế +900")
 goal = "Đạt mục tiêu tuần, Thanh thế +%{prestige}"
+# [project] quản trị sửa (docs/rules/admin.md#sứ-quân)
+admin_notice = "Quản trị sửa cáo thị"
+# [project]
+admin_rename = "Quản trị đổi tên sứ quân %{from} thành %{to}"
+# [project]
+admin_kicked = "Quản trị mời %{name} ra khỏi sứ quân"
+# [project]
+admin_leader = "Quản trị trao chức Chủ soái từ %{from} cho %{to}"
+# [project]
+admin_funds = "Quản trị chỉnh Thanh thế %{prestige}, quân lương %{fund} Xu"
+# [project]
+admin_level = "Quản trị đổi cấp sứ quân từ %{from} thành %{to}"
+# [project]
+admin_chat_cleared = "Quản trị xoá lịch sử kênh sứ quân"
+research = "%{name} nghiên cứu %{tactic} lên cấp %{level}, tiêu %{cost} Xu quân lương"
+# [Đo gói DP1 nhật ký 10:42]
+raid = "Tiễu phỉ: phá %{stages} ải, Thanh thế +%{prestige}"
+# [Đo gói guild.jsonl, nhật ký cũ]
+raid_cleared = "Tiễu phỉ: phá %{stages} ải, hạ Thủ lĩnh, Thanh thế +%{prestige}, quân lương +%{fund} Xu"
 
 # Dòng hệ thống trên kênh sứ quân. [Đo gói, guild.jsonl:295] trừ chỗ ghi khác.
 [clan.say]
@@ -156,3 +229,20 @@ donated = "%{name} góp %{xu} Xu vào quân lương"
 level_up = "Sứ quân lên cấp %{level}"
 # [project] (game gốc: "Đạt mục tiêu tuần: Điểm năng động")
 goal = "Đạt mục tiêu tuần: Trận thắng"
+goal_activity = "Đạt mục tiêu tuần: Điểm năng động"
+# [Đo gói DP1]
+raid_started = "%{name} khởi binh Tiễu phỉ, bọn phỉ chiếm %{stages} ải và sào huyệt"
+# [Đo gói DP1]
+stage_broken = "Đã phá ải %{stage}"
+lair_reached = "Đã phá ải %{stage}, tiến vào sào huyệt"
+chief_down = "Đã hạ Thủ lĩnh phỉ, Tiễu phỉ toàn thắng"
+# [Đo gói DP1]
+raid_ended = "Tiễu phỉ kết thúc: phá %{stages} ải"
+raid_cleared = "Tiễu phỉ kết thúc: phá %{stages} ải, hạ Thủ lĩnh phỉ"
+# [project] theo mẫu "Đạt mục tiêu tuần: Điểm năng động"
+goal_raid = "Đạt mục tiêu tuần: Phá hết một lượt Tiễu phỉ"
+
+# Thư thưởng Tiễu phỉ của "Hệ Thống" [Đo gói DP2, s2c/1216].
+[clan.mail]
+raid_title = "Thưởng Tiễu phỉ"
+raid_body = "Sứ quân %{clan} phá %{stages} ải. Phần thưởng của bạn kèm theo thư, quân công +%{merit}"

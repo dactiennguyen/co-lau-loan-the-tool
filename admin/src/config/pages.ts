@@ -13,6 +13,7 @@ import {
   EyeOutlined,
   FileSearchOutlined,
   FireOutlined,
+  FlagOutlined,
   GiftOutlined,
   GlobalOutlined,
   GoldOutlined,
@@ -51,6 +52,7 @@ const PlayersPage = lazyPage(() => import('@/pages/players/PlayersPage'), 'Playe
 const AlertsPage = lazyPage(() => import('@/pages/alerts/AlertsPage'), 'AlertsPage')
 const AlertRulesPage = lazyPage(() => import('@/pages/alerts/AlertRulesPage'), 'AlertRulesPage')
 const RankingPage = lazyPage(() => import('@/pages/ranking/RankingPage'), 'RankingPage')
+const ClansPage = lazyPage(() => import('@/pages/clans/ClansPage'), 'ClansPage')
 const MailPage = lazyPage(() => import('@/pages/mail/MailPage'), 'MailPage')
 const AnnouncePage = lazyPage(() => import('@/pages/announce/AnnouncePage'), 'AnnouncePage')
 const ScheduledAnnouncementsPage = lazyPage(() => import('@/pages/announce/ScheduledAnnouncementsPage'), 'ScheduledAnnouncementsPage')
@@ -167,6 +169,7 @@ export const MENU: MenuGroup[] = [
         ],
       },
       { path: '/ranking', perm: 'watch.view', label: 'Bảng xếp hạng', icon: TrophyOutlined, page: RankingPage },
+      { path: '/clans', perm: 'watch.view', label: 'Sứ quân', title: 'Sứ quân: danh sách, thành viên, nhật ký', icon: FlagOutlined, page: ClansPage },
     ],
   },
   {

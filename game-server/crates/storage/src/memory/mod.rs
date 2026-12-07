@@ -81,6 +81,8 @@ struct Memory {
     /// Sứ quân (`clan.rs`) theo mã, thời gian chờ sau khi rời.
     clans: std::collections::BTreeMap<u32, game_core::clan::Clan>,
     clan_waits: HashMap<i64, u64>,
+    /// Mã sứ quân cấp gần nhất (như sequence `clan_id_seq`, migration 0053).
+    clan_seq: u32,
 }
 
 impl Store for MemoryStore {

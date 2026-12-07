@@ -75,6 +75,17 @@ pub enum Action {
     RankedLeave,
     RankedPoints,
     RankedBoard,
+    /// Dòng `enter_label` của `[clan_camp] enter_npc`: tới Doanh Trại của sứ quân mình (docs/rules/clan.md#doanh-trại).
+    CampEnter,
+    /// Dòng `leave_label` của `[clan_camp] leave_npc`: rời Doanh Trại.
+    CampLeave,
+    /// Dòng `tactics_label` / `supplies_label` của `[clan_camp] logistics_npc`: bảng Hậu cần ở thẻ Binh pháp / Quân nhu.
+    CampTactics,
+    CampSupplies,
+    /// Dòng `start_label` của `[clan_raid] start_npc`: khởi binh Tiễu phỉ; `gate_label` của `gate_npc`: vào ải
+    /// (docs/rules/clan.md#tiễu-phỉ).
+    RaidStart,
+    RaidEnter,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -234,6 +245,30 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
                 if label == l {
                     return Some(a);
                 }
+            }
+        }
+    }
+    let c = &cat.clan_camp;
+    if c.enabled() {
+        for (n, l, a) in [
+            (c.enter_npc, &c.enter_label, Action::CampEnter),
+            (c.leave_npc, &c.leave_label, Action::CampLeave),
+            (c.logistics_npc, &c.tactics_label, Action::CampTactics),
+            (c.logistics_npc, &c.supplies_label, Action::CampSupplies),
+        ] {
+            if n == npc_id && label == l {
+                return Some(a);
+            }
+        }
+    }
+    let r = &cat.clan_raid;
+    if r.enabled() {
+        for (n, l, a) in [
+            (r.start_npc, &r.start_label, Action::RaidStart),
+            (r.gate_npc, &r.gate_label, Action::RaidEnter),
+        ] {
+            if n == npc_id && label == l {
+                return Some(a);
             }
         }
     }

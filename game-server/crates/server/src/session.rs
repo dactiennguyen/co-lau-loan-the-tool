@@ -189,6 +189,8 @@ pub(crate) struct Conn {
     pub(crate) fight: Option<Fight>,
     /// Bản `[gear]` đổi lúc đang trong trận: gửi lại chỉ số khi trận xong (`handlers::gear::refresh`).
     pub(crate) gear_stale: bool,
+    /// Lượt Tiễu phỉ kết thúc lúc đang trong trận: về Doanh Trại khi trận xong (`handlers::clan::raid::over`).
+    pub(crate) raid_back: bool,
     pub(crate) login_fails: u32,
     /// Băm mật khẩu của tài khoản lúc đăng nhập hay đăng ký. EnterGame thấy khác (quản trị viên vừa đặt lại mật khẩu) thì
     /// bắt đăng nhập lại.
@@ -232,6 +234,12 @@ impl Conn {
     }
 }
 
+/// Quái và vé của một trận trong ải Tiễu phỉ.
+pub(crate) struct RaidFight {
+    pub(crate) mob: game_core::data::MobDef,
+    pub(crate) ticket: game_core::clan::RaidTicket,
+}
+
 pub(crate) struct Fight {
     pub(crate) battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
@@ -250,6 +258,9 @@ pub(crate) struct Fight {
     pub(crate) ready: Option<Instant>,
     /// Nhịp tay đã đo, ms (tối đa `alerts::PACE_SAMPLES`; luật cảnh báo `fast_actions`).
     pub(crate) reacts: Vec<u32>,
+    /// Trận ở ải Tiễu phỉ: quái mang cấp người đánh (`clan::raid::mob_for`), thưởng theo `[clan_raid]`; vé lúc thách
+    /// đấu (lượt, ải, quái) để trận thắng chỉ trừ đúng ải đã thách đấu.
+    pub(crate) raid: Option<Box<RaidFight>>,
 }
 
 impl Fight {
@@ -486,6 +497,8 @@ where
     if level_mail {
         crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
     }
+    // Điểm năng động vừa nhận: mục tiêu tuần 2 của sứ quân (docs/rules/clan.md#mục-tiêu-tuần).
+    crate::handlers::clan::activity(shared, id, out.activity).await;
     Ok(Some((p, out)))
 }
 

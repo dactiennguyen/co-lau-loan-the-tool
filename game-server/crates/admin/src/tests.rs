@@ -24,6 +24,9 @@ mod restore_alerts;
 /// Vai trò và quyền, tìm không dấu.
 mod roles;
 
+/// Sứ quân: danh sách, chi tiết, sửa cáo thị, đổi tên, giải tán, BXH Sứ quân.
+mod clans;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";
@@ -1726,7 +1729,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 98, "{ops:#?}");
+    assert_eq!(ops.len(), 107, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

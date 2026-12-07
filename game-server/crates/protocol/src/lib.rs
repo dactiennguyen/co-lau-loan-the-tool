@@ -25,7 +25,14 @@ pub use opcodes::{c2s, s2c};
 /// của WatchList và WatchMatch có thêm `u8 xếp hạng, u8 bậc` ở cuối; BXH Đấu Trường là tab 7–10 của RankingTabs,
 /// RankingList (`docs/rules/arena.md#đấu-trường-xếp-hạng`).
 /// 9: Sứ quân: Clan (c2s 250), Clan, ClanTags (s2c 250–251); Chat có kênh 3 (sứ quân) (`docs/rules/clan.md`).
-pub const PROTOCOL_VERSION: u16 = 9;
+/// 10: Sứ quân đợt 2b: lệnh 2 và loại 2 Detail của Clan (chi tiết một sứ quân); ClanChat (s2c 252, lịch sử kênh sứ quân)
+/// (`docs/rules/clan.md#giao-thức`).
+/// 10 (cùng đợt): Doanh Trại và Hậu cần: Clan lệnh 26–29 (Binh pháp, Nghiên cứu, Quân nhu, Mua) và loại 26–29, 104 (mở Hậu cần);
+/// Config (loại 100) có thêm bản đồ Doanh Trại và các bản đồ không đổi khu ở cuối (`docs/rules/clan.md#doanh-trại`).
+/// 10 (cùng đợt): Tiễu phỉ: Activity (loại 23) thêm `u8 × 4` lượt tuần (Tiễu phỉ còn / mỗi tuần, Phỉ tướng còn / mỗi
+/// tuần) và khối lượt đang diễn ra ở cuối; loại 103 Raid (khối lượt); lệnh 25 (vào ải: chỉ trả lời "Hãy vào ải qua doanh
+/// trại.") (`docs/rules/clan.md#tiễu-phỉ`). Bản 10 chưa phát hành: phát hành cùng lúc, không tăng số.
+pub const PROTOCOL_VERSION: u16 = 10;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

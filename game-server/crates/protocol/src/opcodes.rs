@@ -310,5 +310,9 @@ pub mod s2c {
     /// Thẻ sứ quân trên đầu (như `s2c/1267`): `u16 n, n × {u64 mã nhân vật, u32 mã sứ quân (0 = bỏ thẻ), str tên, u8 cờ,
     /// u8 chức}`; gửi sau Players và khi thẻ của ai đó trong khu đổi.
     pub const CLAN_TAGS: u16 = 251;
+    /// Lịch sử kênh sứ quân (như `s2c/1266`): `u8 thay (1 = xoá kênh sứ quân rồi thêm), u8 n, n × {u64 lúc (ms), u64 mã người
+    /// nói (0 hệ thống), str tên, u8 chức, str chữ}`, cũ trước. Gửi lúc vào game và khi vào hay rời sứ quân
+    /// (`docs/rules/clan.md#lịch-sử-chat`).
+    pub const CLAN_CHAT: u16 = 252;
     pub const ERROR: u16 = 255;
 }

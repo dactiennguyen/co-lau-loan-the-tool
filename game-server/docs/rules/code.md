@@ -77,7 +77,9 @@ movement, helper dùng chung (`wallet`, `items`, `model::STATS`, `npc_menu::reac
 (`AdminError`, `AdminText`, mã lỗi `ErrorCode`: docs/rules/admin.md#lỗi).
 Chưa là lời (cố ý): chữ dự phòng khi dữ liệu thiếu (`cat.map_name` "bản đồ {id}", `npc_menu::OK`), tên nút so với
 world.toml (`npc_menu::LUONG`, `GIFT`, `DAILY_LABEL`), tên lựa chọn trong `characters::options()` (dữ liệu như Unity
-`CharacterOptionSet`), `presence::BUSY`/`KICK_*`.
+`CharacterOptionSet`), `presence::BUSY`/`KICK_*`, tên dòng NPC mặc định của `clan::camp::CampRules` ("Vào doanh trại",
+"Rời doanh trại", "Binh pháp", "Quân nhu") và `clan::raid::RaidRules` ("Tiễu phỉ", "Vào ải") khi world.toml không khai (so
+với dòng NPC như `npc_menu::LUONG`).
 
 ## Số có nghĩa nghiệp vụ là enum
 

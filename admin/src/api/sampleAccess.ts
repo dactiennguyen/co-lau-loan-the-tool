@@ -15,6 +15,8 @@ const RULES: Rule[] = [
   // Theo dõi
   ['GET', /^\/(dashboard\/overview|maps|players|ranking|reports|alerts)$/, ['watch.view']],
   ['GET', /^\/players\/\d+(\/(friends|mails))?$/, ['watch.view']],
+  ['GET', /^\/clans(\/\d+)?$/, ['watch.view']],
+  ['POST', /^\/clans\/\d+\/(notice|rename|disband|kick|leader|adjust|clear-chat)$/, ['commands.edit']],
   // Nhật ký
   ['GET', /^\/players\/\d+\/(actions|battles|items|journal|logins)$/, ['logs.view']],
   ['GET', /^\/(actions|logs|logins|logins\/ips|history\/labels|history\/sources|stats\/actions|stats\/drops|stats\/economy|metrics)$/, ['logs.view']],

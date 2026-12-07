@@ -1712,6 +1712,7 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         state: 0,
         facing: 1,
         look: Look::NONE,
+        camp: 0,
     }
 }
 

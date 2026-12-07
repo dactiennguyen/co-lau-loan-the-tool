@@ -61,7 +61,7 @@ async fn player(
 
 async fn enter_arena(c: &mut Conn) {
     ask(c, c2s::TALK_NPC, &client::talk(111)).await;
-    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 0)).await;
+    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 1)).await;
     assert_eq!(client::map(find(&got, s2c::MAP)).unwrap().id, 29);
 }
 

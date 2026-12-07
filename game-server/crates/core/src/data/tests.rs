@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 26); // 24 bản đồ của game gốc + M16 Thiên Môn, M17 Mẫu Sơn vẽ mới
+    assert_eq!(cat.maps.len(), 28); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn vẽ mới
     assert_eq!(
         cat.maps[..2]
             .iter()
