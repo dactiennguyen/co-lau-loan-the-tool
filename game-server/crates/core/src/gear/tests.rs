@@ -441,7 +441,7 @@ fn only_items_of_the_character_element_make_a_set() {
         (b.match_active, b.set_count, b.set_active, b.active_need),
         (false, 2, false, 0)
     );
-    // Thêm hai món cùng hệ, một Quý: Quý không kích hệ nên mới 3 món, bộ chưa chạy.
+    // Thêm hai món cùng hệ, một Quý: Quý không kích bộ nên mới 3 món, bộ chưa chạy.
     p.equipment[0].element = 2;
     p.equipment[1].element = 2;
     p.equipment[1].quality = 2;
@@ -464,10 +464,10 @@ fn only_items_of_the_character_element_make_a_set() {
     );
 }
 
-/// Chủ game chọn 05/12: chỉ Sử Thi kích hệ; món Quý không cộng, không được đếm vào bộ. 06/12: món không kích hệ cũng không
-/// có dòng đúng hệ, bộ cùng hệ nào (popup không hiện các dòng đó, thay cho dòng xám).
+/// Chủ game chọn 05/12: chỉ Sử Thi kích bộ cùng hệ; món Quý không được đếm vào bộ. 06/12: món không kích bộ không có dòng
+/// bộ cùng hệ nào (popup không hiện, thay cho dòng xám). 07/12: dòng đúng hệ không xét mức này, Quý cũng +5% như game gốc.
 #[test]
-fn only_epic_items_have_the_element_lines() {
+fn only_epic_items_have_the_set_lines_but_fine_items_match_too() {
     let cat = Catalog::builtin();
     assert_eq!(cat.gear.active_quality, 3);
     let id = weapon51(&cat);
@@ -497,11 +497,11 @@ fn only_epic_items_have_the_element_lines() {
             b.set_active,
             b.active_need
         ),
-        (0, false, 0, 0, false, 0),
-        "Quý: không dòng nào"
+        (5, true, 0, 0, false, 0),
+        "Quý: chỉ dòng đúng hệ +5%, không dòng bộ"
     );
     assert!(b.tiers.is_empty());
-    // Bốn món thành Sử Thi: bộ 4 món chạy; món Sử Thi sáng, món Quý còn lại vẫn không có dòng.
+    // Bốn món thành Sử Thi: bộ 4 món chạy; món Sử Thi sáng, món Quý còn lại chỉ có dòng đúng hệ.
     for e in p.equipment.iter_mut().take(4) {
         e.quality = 3;
     }
@@ -524,7 +524,7 @@ fn only_epic_items_have_the_element_lines() {
             fine.set_active,
             fine.active_need
         ),
-        (0, false, 0, false, 0)
+        (5, true, 0, false, 0)
     );
     assert!(fine.tiers.is_empty());
 }

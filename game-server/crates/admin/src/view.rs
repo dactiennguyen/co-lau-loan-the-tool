@@ -342,8 +342,8 @@ pub(crate) fn with_bonus(cat: &Catalog, p: &Player, worn: bool, mut it: ItemOut)
         return it;
     }
     it.element_match = it.element == p.character.element;
-    // Món dưới `active_quality` (Quý trở xuống) không kích hệ: không thưởng đúng hệ, như `gear::bonus` của game.
-    if it.element_match && gear::activates(cat, it.quality) {
+    // Thưởng đúng hệ theo `element_match_percent` (Quý, Sử Thi), như `gear::bonus` của game; bộ cùng hệ mới cần `active_quality`.
+    if it.element_match {
         it.match_percent = gear::element_match_percent(cat, it.quality);
     }
     it.set_active = worn

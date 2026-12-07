@@ -300,9 +300,9 @@ pub struct GearRules {
     pub element_match_percent: [u32; 4],
     /// Các bậc của bộ cùng hệ, `need` tăng dần.
     pub sets: Vec<SetTier>,
-    /// Phẩm chất thấp nhất để món **kích** hệ (dòng sáng xanh, có cộng): thưởng đúng hệ của món và món được đếm vào bộ
-    /// cùng hệ. Món dưới mức này vẫn hiện dòng đúng hệ, bộ cùng hệ nhưng xám. Chủ game chọn 05/12: chỉ Sử Thi (3) kích,
-    /// khác game gốc (Nhẫn Quý chế tạo có +5%). Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
+    /// Phẩm chất thấp nhất để món **kích bộ cùng hệ**: được đếm vào bộ và có dòng bộ cùng hệ. Món dưới mức này không hiện
+    /// dòng bộ nào. Chủ game chọn 05/12: chỉ Sử Thi (3). Thưởng đúng hệ không xét mức này, chỉ theo `element_match_percent`
+    /// (07/12: Quý cũng +5% như game gốc). Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
     pub active_quality: u8,
     /// Chỉ số cánh. Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
     pub wing: WingRules,

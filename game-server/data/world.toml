@@ -15021,8 +15021,9 @@ shop_quality = 1
 # [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].
 element_match_percent = [0, 0, 5, 5]
 
-# Phẩm chất thấp nhất để món kích hệ (thưởng đúng hệ + đếm vào bộ cùng hệ, dòng sáng xanh). Món thấp hơn không hiện dòng
-# đúng hệ, bộ cùng hệ nào (06/12). Chủ game chọn 05/12: chỉ Sử Thi (3) kích, khác game gốc (Nhẫn Quý chế tạo có +5%).
+# Phẩm chất thấp nhất để món kích bộ cùng hệ (đếm vào bộ, có dòng bộ). Món thấp hơn không hiện dòng bộ nào (06/12).
+# Chủ game chọn 05/12: chỉ Sử Thi (3). Thưởng đúng hệ không xét mức này, chỉ theo element_match_percent ở trên
+# (chủ game đặt 07/12: Quý cũng +5% như game gốc).
 active_quality = 3
 
 # Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm

@@ -1033,8 +1033,8 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
         (None, 0, None)
     );
 
-    // Nhân vật Hỏa mặc 4 món Hỏa Sử Thi: đúng hệ và bộ cùng hệ đang chạy; món Lôi trong túi thì không. Quý chỉ hiện
-    // đúng hệ, không kích bộ (`active_quality` 3).
+    // Nhân vật Hỏa mặc 4 món Hỏa Sử Thi: đúng hệ và bộ cùng hệ đang chạy; món Lôi trong túi thì không. Quý có
+    // đúng hệ +5%, không kích bộ (`active_quality` 3).
     let mut p = game_core::model::Player::default();
     p.character.element = 1;
     for slot in [
@@ -1058,7 +1058,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     let worn =
         crate::view::with_bonus(&cat, &p, true, crate::view::worn_out(&cat, &p.equipment[0]));
     assert!(worn.element_match && !worn.set_active, "Quý không kích bộ");
-    assert_eq!(worn.match_percent, 0, "Quý không kích đúng hệ");
+    assert_eq!(worn.match_percent, 5, "Quý vẫn có đúng hệ +5% (07/12)");
     for e in &mut p.equipment {
         e.quality = 3;
     }

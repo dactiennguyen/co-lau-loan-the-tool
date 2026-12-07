@@ -348,7 +348,8 @@ pub fn has_element_part(cat: &Catalog, item_id: u32) -> bool {
         })
 }
 
-/// Món phẩm chất `quality` có kích hệ không (`active_quality`): có thưởng đúng hệ, được đếm vào bộ cùng hệ, dòng sáng.
+/// Món phẩm chất `quality` có kích bộ cùng hệ không (`active_quality`): được đếm vào bộ, có dòng bộ cùng hệ. Thưởng đúng hệ
+/// không xét ngưỡng này, chỉ theo `element_match_percent` (chủ game đặt 07/12: Quý cũng +5%).
 pub fn activates(cat: &Catalog, quality: u8) -> bool {
     quality >= cat.gear.active_quality
 }
@@ -428,11 +429,20 @@ pub struct Bonus {
 }
 
 pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
-    // Món phẩm chất dưới `active_quality` không kích hệ: không gửi dòng đúng hệ, bộ cùng hệ nào (chủ game chọn 06/12: không kích
+    let part = has_element_part(cat, d.item_id);
+    let same = d.element >= 1 && d.element == p.character.element;
+    // Đúng hệ nhân vật: theo `element_match_percent` của phẩm chất (Quý, Sử Thi +5%; chủ game đặt 07/12), không xét
+    // `active_quality`. Dòng sáng khi món cùng hệ nhân vật.
+    let pct = if part {
+        element_match_percent(cat, d.quality)
+    } else {
+        0
+    };
+    // Món phẩm chất dưới `active_quality` không kích bộ: không gửi dòng bộ cùng hệ nào (chủ game chọn 06/12: không kích
     // thì không hiện, thay cho dòng xám).
-    let equip = has_element_part(cat, d.item_id) && activates(cat, d.quality);
+    let equip = part && activates(cat, d.quality);
     // Món cùng hệ nhân vật: chỉ khi đó món mới góp vào bộ (dòng bộ của món khác hệ luôn tắt, như game gốc).
-    let lit = equip && d.element >= 1 && d.element == p.character.element;
+    let lit = equip && same;
     // Món không phải trang bị hay phẩm chất dưới mọi bậc: không thuộc bộ nào.
     let tier = cat
         .gear
@@ -453,12 +463,8 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
         place: d.place,
         slot: d.slot,
         element: d.element,
-        match_percent: if equip {
-            element_match_percent(cat, d.quality)
-        } else {
-            0
-        },
-        match_active: lit,
+        match_percent: pct,
+        match_active: pct > 0 && same,
         set_need: tier.map_or(0, |t| t.need),
         set_attack_percent: tier.map_or(0, |t| t.attack_percent),
         set_hp_percent: tier.map_or(0, |t| t.hp_percent),

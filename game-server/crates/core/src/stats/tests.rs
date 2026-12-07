@@ -183,18 +183,18 @@ fn four_fine_items_of_one_element_make_a_set_and_matching_items_add_five_percent
     let (cat, rare) = measured_lightning(1);
     let base = of(&cat, &rare);
     let (mut cat, mut p) = measured_lightning(2);
-    // Mặc định chỉ Sử Thi kích hệ (`active_quality` 3): Quý không cộng gì.
+    // Mặc định chỉ Sử Thi kích bộ (`active_quality` 3), còn đúng hệ thì Quý cũng +5% (chủ game đặt 07/12, như game gốc).
+    // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
     let s = of(&cat, &p);
-    assert_eq!(s.potentials[1], 615, "Quý: không thưởng đúng hệ");
+    assert_eq!(s.potentials[1], 615 + 6, "Quý: thưởng đúng hệ");
     assert_eq!(
         crate::gear::set_percent(&cat, &p),
         (0, 0),
         "Quý: không thành bộ"
     );
-    // Cơ chế khi Quý được kích (`active_quality` 2, như game gốc).
+    // Cơ chế khi Quý kích cả bộ (`active_quality` 2, như game gốc).
     cat.gear.active_quality = 2;
     let s = of(&cat, &p);
-    // Đúng hệ 5% của mỗi món Quý: thân pháp 47, 39, 39 → +2, +2, +2 (làm tròn); tấn công 62, 52, 48 → +3, +3, +2.
     assert_eq!(s.potentials[1], 615 + 6);
     let attack = (0.8 * 621.0 + 0.15625 * 10.0) as u32 + 162 + 8;
     // Sáu món Quý cùng hệ: bậc 4 (+8%) cộng "thêm" bậc 6 (+4%) = +12% [Đo 05/12].
