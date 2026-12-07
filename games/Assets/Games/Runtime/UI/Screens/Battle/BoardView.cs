@@ -226,6 +226,14 @@ namespace Games.UI.Screens
 
         public void MobTurn() => CursorAt(1, _lastCell);
 
+        /// <summary>Lượt về mình (cả lượt đầu trận): khung xanh đứng ở ô cuối, không cần chạm. Khác game gốc có chủ ý: game gốc chỉ giữ
+        /// khung ở trận Bạch Hổ (sqmb.g == 1), trận thường ẩn tới lần chạm đầu.</summary>
+        // docs/app/battle-screen.md#lượt-về-mình-không-con-trỏ
+        public void MyTurn() => CursorAt(0, _lastCell);
+
+        internal bool CursorOn => _cursorOn;
+        internal int CursorSide => _cursorSide;
+
         public void Flash(int side) => _flashTimer.Restart(side);
 
         public void Glide(int side, int to)

@@ -197,6 +197,7 @@ namespace Games.UI.Screens
             }
             _view.Board.Flash(side);
             if (side == 1) _view.Board.MobTurn();
+            else _view.Board.MyTurn();
         }
 
         // docs/app/battle-screen.md#còn-n-lượt

@@ -1120,6 +1120,22 @@ N = 1 → 3, 2 → 4, 3 → 5, 4 → 6, 5 → 6, 6 → 7, 7 → 7, 8 → 8 tick 
   chạm của mình cũng ghi vào). Nhận lượt quái → con trỏ đỏ hiện ngay ở `(k, l)`; nước đầu tiên lướt từ `(k, l)` tới ô nguồn. Remake:
   `BoardView.LastCell`, `MobTurn()`, `Glide(bên, đích)`, `BattleBoardSpec.Cursor.StartCell`. Bước lướt (`sqex.a_` 0xbfcaac–0xbfcaf4,
   verify 03-72): `d < 2` thì về đích, không thì ⌊d/2⌋, tức d = 2, 3 đi 1; remake `GlideStep` = max(`GlideMin` 1, d/2).
+- <a id="lượt-về-mình-không-con-trỏ"></a>**Lượt về mình: game gốc không có khung xanh, remake có** (REA 07/12, người dùng hỏi "lượt quái xong quay lại
+  mình không hiện ô xanh à"). Gói lượt `sqnc.a43` (0x1522558) chỉ ghi `K`, `J`, `h` và gọi `sqmx.r()` (tắt biển chờ); vào trạng thái 7
+  `sqnc.v68` (0x15586e8) gọi `sqmx.a(IIZ)` (hiệu ứng), `h(I)`, `c(II)` (combo), `f(I)` (biển lượt, ánh chớp khung), `b(Z)`; không lời
+  nào đặt con trỏ (`sqmx.a43(II)` chọn ô xanh chỉ gọi khi chạm). `sqma.a8` (0x12c9e74, `receiveTurn`) thoát ngay khi đối số đầu sai
+  (`tst w22; b.eq` 0x12caebc), nên con trỏ đỏ `a41` chỉ có ở lượt quái. Thêm nữa `sqnc.d9` ẩn con trỏ ở mọi `d(s)` khi `sqmb.g ≠ 1`
+  (jtrace `nc_a43`, `nc_v68`, `ma_a8`). Vậy game gốc: lượt về mình **không** hiện khung nào; khung bàn giữ `mb_board_frame_red` tới lần
+  chạm đầu (`sqex.g` vẫn 1). Khung xanh ngọc chỉ hiện khi chạm chọn viên. **Remake khác có chủ ý** (chủ game chọn 07/12: "chưa chạm nó
+  hiển thị rồi, làm cái ô xanh đó"): mọi trận làm như Bạch Hổ của game gốc. `BattleController.ShowTurn` của mình gọi `BoardView.MyTurn()`,
+  khung xanh đứng ở ô cuối (`_lastCell`: ô quái vừa đi, lượt đầu là ô ban đầu), khung bàn chuyển xanh luôn; tự chơi lướt tiếp từ đó
+  (xem "Nước tự chơi không hiện con trỏ" ở mục Nút trong trận).
+  **Vừa vào trận** (REA 07/12, jtrace `sqmx.t10` 0x13d5040): `sqmx` tạo con trỏ `B = new sqex` rồi `B.c(x, y)` ở một ô (trạng thái 2,
+  màu 0 xanh ngọc, tức là hiện), nhưng hàm dựng `sqnc` gọi ngay `d(0)` (`sqnc.d9` → `sqmx.m()` ẩn con trỏ khi `sqmb.g ≠ 1`), rồi gói lượt
+  đầu → `d(7)` ẩn lần nữa. Vậy trận thường **không** có khung xanh lúc mở màn; chỉ Bạch Hổ (`g == 1`, không ẩn) thấy khung xanh đứng ở ô
+  ban đầu. Chỗ đặt con trỏ trong `sqnc`/`sqma` chỉ có: `k()` (chọn ô, `sqmx.a43`, gọi từ chạm và các gói nước đi), `u()` (khung zoom
+  `9215` đầu lượt, chỉ qua `s2c/1261`), `a41`/`a45`/`b47` (lượt quái). Remake: lượt đầu của mình hiện khung xanh ở ô ban đầu
+  (`BattleBoardSpec.Cursor.StartCell`) ở mọi trận, như Bạch Hổ của game gốc (khác có chủ ý, ở trên); lượt đầu là quái thì khung đỏ.
 - **"Đang đợi đối thủ!"** (checklist 03 #43): hết trạng thái 0 mà chưa có gói lượt (`sqnc.h` sai) → `sqnh.C()`, trạng thái 15, `O.a(5, −1)`;
   gói lượt `a43` tắt biển (`sqmx.r()`) và đặt `h`. Remake: `BattleFlow` giữ `TurnNotice`, hết Fill mà chưa có (`None`) thì `Waiting` và `IBattleStage.Waiting(true)`
   (`BattleController` hiện `txt_waiting`), `OnTurn` gọi `Waiting(false)`. Lượt đầu chỉ tới từ `OnTurn` (không còn lấy sẵn từ
