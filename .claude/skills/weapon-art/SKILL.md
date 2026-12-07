@@ -1,6 +1,6 @@
 ---
 name: weapon-art
-description: Draw new weapons (vũ khí) for the Unity remake in the common art style (art-style skill), level 151 and later. Use when the user asks to "vẽ vũ khí", draw one of the planned 151 weapons (Phán Quan Bút, Bảo Liên Đăng, Nhật Nguyệt Luân, Nhuyễn Tiên, Phượng Vũ Cung), redraw a weapon that "nhìn AI" / "xấu" / "thiếu chi tiết", or study the original weapon sheets. Covers the measured style (one Flash drawing transformed per frame, 2-piece head + handle end, detail by shading), the Codex master-drawing pipeline, fitting the master to the template's frame 0, and the user's feedback so far.
+description: Draw new weapons (vũ khí) for the Unity remake in the common art style (art-style skill), level 151 and later. Use when the user asks to "vẽ vũ khí", draw one of the planned 151 weapons (Phán Quan Bút, Bảo Liên Đăng, Nhật Nguyệt Luân, Nhuyễn Tiên, Băng Long Kiếm), redraw a weapon that "nhìn AI" / "xấu" / "thiếu chi tiết", or study the original weapon sheets. Covers the measured style (one Flash drawing transformed per frame, 2-piece head + handle end, detail by shading), the Codex master-drawing pipeline, fitting the master to the template's frame 0, and the user's feedback so far.
 ---
 
 # Weapon art in the original game's style
@@ -47,6 +47,20 @@ sheets, `gear_wfx.py`, `mirror_gear.py`). Worked example: `design/gear-art/ai/ph
   khí đầu rồng rồi"); size ×1.3 (`EXTRA=1.3 fit.py`). r3 = "Ngũ Hành" (gold hook, segments sapphire / silver / amber / red /
   jade, pearl beads, guard variants) → user picked **b, gold cloud-scroll guard**. ×1.3 looked too long ("sao nhìn nó
   dài thế") → **×1.0** (`EXTRA` in `frames.py`); a long weapon should not be longer than the template's blade.
+- 07/12 Phượng Vũ Cung (bow, 89800) **dropped**: every weapon shares the sword poses and the melee dash
+  (`FighterMotion.Attack`), so a bow is held mid-shaft, covers the face and "shoots" from the hip ("ko ai cầm cung như
+  thế", "chạy tới thì nói làm gì nữa"). Only propose weapons held at the end of a handle that read well swung like a sword.
+- 07/12 Phượng Linh Xoa (trident on the scythe template 89200, `fit.py` along the scythe's shaft axis): 4 rounds, 12 designs
+  (ice phoenix, crystal prongs, wavy blades, classic, phoenix head, violet/fire, chibi big head) all rejected, then the user
+  asked for another weapon altogether ("không có vũ khí nào khác à") and picked **Kiếm rồng**. Drafts in gear-art-drafts.
+- 07/12 Băng Long Kiếm (`ai/kiem_rong`, 89800 / wfx 89899, template Tiên Kiếm 89100, ×1.0): r1 (toy-like: thin blade, guard
+  bigger than the blade) → "xấu quá, đẹp hơn đồ 101 vào". **A 151 weapon must look like the next tier of the 101 ones**: r2
+  prompt names the 3 reference weapons as the previous tier and asks for a huge blade (~2/3 of the length, as tall as the
+  gold sword), 2–3 stacked layers (frame, blade, glowing core), a wide dramatic guard and a clean colour aura
+  (`r2/prompt_f.txt`). User picked r2 f (faceted ice-crystal blade, gold dragon coiled round an ice pearl, sapphire wing
+  fins), trail run 2, icon a (`30 110 6 4`). Codex often joins the handle end to the grip (or the aura bridges the gap):
+  clear a few columns at the narrowest neck before `fit.py`. Scripts = Phán Quan Bút's + `trail_grid.py` (builds
+  `trail/grid_in.png` + `layout.json`).
 - So: never add detail as clusters of thin lines, individually drawn scales, hatching, stud rows on everything, sparkles,
   glyphs, chrome stripes, grain or blur. Add it as shadow and light shapes.
 
@@ -124,8 +138,8 @@ sheets, `gear_wfx.py`, `mirror_gear.py`). Worked example: `design/gear-art/ai/ph
 
 ## Status (07/12)
 
-Done, art only, **not wired**: Phán Quan Bút 89400, Bảo Liên Đăng 89500, Nhật Nguyệt Luân 89600, Nhuyễn Tiên 89700.
-Left: Phượng Vũ Cung 89800 (wait for the user's go).
+Done, art only, **not wired**: Phán Quan Bút 89400, Bảo Liên Đăng 89500, Nhật Nguyệt Luân 89600, Nhuyễn Tiên 89700,
+Băng Long Kiếm 89800.
 
 ## Finishing a weapon: tidy, then commit (only when the user says commit)
 

@@ -199,7 +199,7 @@ chỗ ([mục 2](#tấm-nhân-vật)). Món mới chỉ khác hình vẽ, vệt 
 | 2 | **Bảo Liên Đăng** | Gậy ngắn, đầu là đèn hoa sen pha lê có ngọn lửa trong, cánh sen hơi mở | Vệt sáng vàng ấm, cánh sen bay theo | Hồng sen, vàng kim, trắng | Tiên Kiếm 89100 | Thấp; đầu đèn to hơn lưỡi kiếm nên ảnh hệ có thể hụt ở đầu đèn |
 | 3 | **Nhật Nguyệt Luân** | Vòng lớn cầm ở thanh ngang trong lòng: nửa mặt trời có tia, nửa trăng lưỡi liềm bạc | Vệt tròn nửa vàng nửa bạc | Vàng cam, bạc, xanh đêm | Vũ Phiến 400300 (quạt tròn, wfx 400399) | Vừa: vẽ quá to thì nhìn như khiên |
 | 4 | **Nhuyễn Tiên Long Cốt** | Roi xích đốt xương rồng, cán đầu rồng, đuôi mũi nhọn | Roi quất thành đường cong dài | Xám ngà, tím than, đỏ son | Lưỡi Hái 89200 (tầm với dài); wfx phải làm ảnh hệ mới | Cao: dây roi uốn khác nhau ở cả 18 khung mà vẫn liền |
-| 5 | **Phượng Vũ Cung** | Cung có hai đầu là lưỡi dao hình cánh chim, dây cung là sợi sáng; chém cận chiến | Hai vệt cong theo hai đầu lưỡi | Trắng, xanh ngọc, vàng nhạt | Chưa có khuôn cầm giữa thân; wfx phải làm ảnh hệ mới | Cao: mọi khuôn cầm ở đầu cán, cung cầm giữa nên phải thử khung đứng trước |
+| 5 | **Băng Long Kiếm** (thay Phượng Vũ Cung, rồi Phượng Linh Xoa, 07/12) | Kiếm to bản lưỡi pha lê băng nhiều mặt cắt, rồng vàng cuộn quanh ngọc băng ở chắn tay, cánh rồng lam bạc, quầng xanh | Vệt cánh rồng băng: lam đậm → xanh băng → trắng (trail run 2) | Lam sapphire, xanh băng, vàng | Khuôn Tiên Kiếm 89100, ×1.0 | Đã xong (`ai/kiem_rong`): cung bị bỏ vì cầm giữa thân và đòn đánh chạy tới chém; đinh ba 4 lượt không ưng |
 
 Nếu chỉ làm 3 món, đề xuất 1, 2, 3 (rẻ, rõ ở cỡ icon, hợp vòng vung có sẵn).
 
@@ -214,8 +214,9 @@ Bản thực tế khác bảng trên theo góp ý người dùng:
 | Bảo Liên Đăng | `bao_lien_dang` | 89500 / 89599 | Tiên Kiếm 89100 | r3 b "Dạ Liên" (búp sen tím, lửa vàng); vệt 1 |
 | Nhật Nguyệt Luân | `nhat_nguyet_luan` | 89600 / 89699 | Vũ Phiến 400300 | vòng phi tiêu 4 lưỡi, mỗi lưỡi một màu; vệt 2 |
 | Nhuyễn Tiên | `nhuyen_tien` | 89700 / 89799 | Tiên Kiếm 89100 | r3 b "Ngũ Hành" (mỗi đốt một màu, không đầu rồng), dài ×1,0; roi quất dựng bằng code; vệt 3 |
+| Băng Long Kiếm | `kiem_rong` | 89800 / 89899 | Tiên Kiếm 89100 | r2 f (lưỡi pha lê băng, rồng vàng cuộn ngọc băng, cánh lam), ×1,0; vệt 2; icon a |
 
-Còn Phượng Vũ Cung (89800). Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
+Cả 5 món chưa gắn vào game. Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
 `anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.
 
 **Các bước cho mỗi món** (như [mục 4](#4-plan-vẽ-đồ-151), chỉ phần vũ khí):

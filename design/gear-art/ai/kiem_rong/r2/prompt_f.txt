@@ -1,0 +1,28 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a flat magenta #FF00FF canvas with three real level-101 swords of a 2D chibi mobile RPG along the TOP. Leave them unchanged. They are the PREVIOUS tier. Draw the NEXT tier, a level-151 legendary sword that must look clearly MORE POWERFUL, MORE PRECIOUS and MORE SPECTACULAR than them: bigger and bolder blade, richer layered construction, a glowing magical core, a dramatic wide guard. Study how they are built: a HUGE wide blade that dominates the weapon, a bold readable silhouette, a coloured glow aura around the blade (the left one), big simple shapes, a short grip and a separate small handle end.
+
+Draw the new sword in the large EMPTY area below them (well below the three swords, near the vertical middle of the empty area), lying perfectly HORIZONTALLY, blade tip pointing LEFT, handle end on the RIGHT, about 620 pixels from the tip to the handle end. The BLADE is about 420 pixels long and about 150 pixels tall at its widest: a massive, heroic blade, as wide and dominant as the gold sword above, never a thin stick. The GUARD is about 280 pixels tall and spreads up and down dramatically. The grip is short.
+
+The new weapon is a legendary DRAGON SWORD of ancient Vietnamese myth. From left to right:
+1. BLADE "BĂNG LONG": a massive straight blade of faceted ICE CRYSTAL. Outer layer: white-silver edges with a sapphire-blue frame along the spine. Inner layer: translucent ice-cyan crystal with big clean facets (each facet a smooth tone). Core: a glowing white-blue light channel down the middle.
+2. GUARD: a wide pair of layered DRAGON WINGS made of sapphire-blue and silver fins, spread up and down and swept back, with gold rims.
+3. CENTRE: a large gold medallion shaped like a coiled dragon around a glowing ice-blue pearl.
+Main colour: rich SAPPHIRE BLUE and ICE CYAN with polished gold; aura bright icy blue.
+4. GRIP: a short thick wrapped grip (dark wrap with gold bands), then an EMPTY gap about 15 pixels wide (where the hand holds it), then the separate small HANDLE END: a gold pommel with one gem.
+All pieces lie on one horizontal line. The blade and guard are mirror-symmetric top/bottom (except a dragon head seen in profile, if any).
+Nothing hangs from the weapon: no tassels, chains, ribbons or beads. Detail comes from LAYERS and SHADING, not from lines: the blade is built of 2-3 stacked layers (outer gold/metal frame, inner blade, glowing core), each with a darker lower side, brighter top and one clean soft highlight; scales and ridges are soft shadow and light shapes, never drawn line by line. No hatching, no clusters of thin lines, no tiny clutter.
+A soft, smooth GLOW AURA in the main colour surrounds the blade (like the purple aura of the left sword above), clean and even, not smoky.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Magenta #FF00FF everywhere else, including the gap before the handle end; no ground shadow, no text, no frame, no sparkles outside the weapon and its aura.
