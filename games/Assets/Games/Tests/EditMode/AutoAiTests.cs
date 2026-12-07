@@ -261,6 +261,9 @@ namespace Games.Tests
             Assert.AreSame(mana, pick(-1, Swap(50), Skill(1000, 45), mana), "bình mana được phép thì uống dù điểm thấp");
             ScoredAction swap = Swap(30);
             Assert.AreSame(swap, pick(1003, Skill(1000, 45), swap), "chưa đủ nội lực cho chưởng ưu tiên: không tiêu vào kỹ năng khác");
+            ScoredAction notSaved = Skill(1000, 45);
+            Assert.AreSame(notSaved, AutoActions.Choose(new[] { notSaved, Swap(30) }, 1003, save: false),
+                "chưởng ưu tiên không gây sát thương chưa đủ nội lực: không để dành, theo điểm");
             ScoredAction other = Skill(1000, 45);
             Assert.AreSame(other, pick(-1, other, Swap(30)), "không chọn chưởng: theo điểm");
             ScoredAction heal = Skill(4001, 20);
@@ -297,6 +300,18 @@ namespace Games.Tests
                 c = ai.Decide(b, Fight(100), pref, false);
                 Assert.IsFalse(c.Kind == AutoChoiceKind.Skill && c.SkillId == 1005, "bị từ chối thì thôi ưu tiên, cân như thường");
             }
+        }
+
+        [Test]
+        public void Only_a_damage_preferred_skill_saves_mana()
+        {
+            var learnt = new List<SkillEffect>
+                { AutoActions.Effect(Tree, 4000, 1)!, AutoActions.Effect(Tree, 4001, 1)!, AutoActions.Effect(Tree, 4002, 1)! };
+            Assert.IsTrue(AutoAi.SavesFor(4000, learnt), "Băng Tiễn Thuật gây sát thương: để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4001, learnt), "Hàn Lưu Thánh Thủy hồi máu: không để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4002, learnt), "Độc Thủy Ám Thuật triệt năng lượng: không để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4005, learnt), "chưa học");
+            Assert.IsFalse(AutoAi.SavesFor(SkillTreeSpec.Auto.None, learnt));
         }
 
         [Test]

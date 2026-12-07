@@ -10,7 +10,7 @@ use cllt_core::battle::{
     mob_move_odds, Board, Fighter, MobBlock, MobModel, Strategy, N, UNKNOWN,
 };
 use cllt_core::battle_actions::{
-    best_action, destroy_patterns, learnt_skills, plan_skill, skill_effect, skill_worth,
+    best_action, destroy_patterns, learnt_skills, plan_skill, saves_for, skill_effect, skill_worth,
     sword_prior, Action, ActionOptions, Buffs, Potion, SkillEffect, Stat,
 };
 use cllt_core::bot::{
@@ -571,6 +571,22 @@ fn a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores(
         Some(19),
         "100 not paid for: saved, no Băng Tiễn Thuật"
     );
+    // Độc Thủy Ám Thuật (sap, 75 nội lực) as Chưởng ưu tiên: cast once paid for, nothing saved for it before.
+    let with_sap = RunnerOptions {
+        skills: Some(vec![effect(4000, 2), effect(4005, 1), effect(4002, 1)]),
+        ..base.clone()
+    };
+    let sap = RunnerOptions {
+        preferred_skill: Some(4002),
+        ..with_sap.clone()
+    };
+    assert_eq!(turn(&sap, 100.0), Some((20, 4002)), "paid for: cast");
+    assert_eq!(
+        turn(&sap, 60.0),
+        turn(&with_sap, 60.0),
+        "not paid for: nothing saved, best_action as without it"
+    );
+    assert_eq!(turn(&sap, 60.0).map(|s| s.0), Some(20), "Băng Tiễn Thuật");
     let unknown = RunnerOptions {
         preferred_skill: Some(4008),
         ..base.clone()
@@ -580,6 +596,15 @@ fn a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores(
         turn(&base, 60.0),
         "not learnt: best_action as without it"
     );
+}
+
+#[test]
+fn only_a_damage_preferred_skill_has_its_mana_saved() {
+    let skills = [effect(4000, 1), effect(4001, 1), effect(4002, 1)];
+    assert!(saves_for(4000, &skills), "Băng Tiễn Thuật deals damage");
+    assert!(!saves_for(4001, &skills), "Hàn Lưu Thánh Thủy heals");
+    assert!(!saves_for(4002, &skills), "Độc Thủy Ám Thuật saps");
+    assert!(!saves_for(4005, &skills), "not learnt");
 }
 
 #[test]

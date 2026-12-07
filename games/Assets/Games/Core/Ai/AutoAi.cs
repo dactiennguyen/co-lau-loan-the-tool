@@ -236,7 +236,8 @@ namespace Games.Core.Ai
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
-            ScoredAction a = AutoActions.Choose(all, Preferred(cfg.Skill, learnt, mine), mine.Hp <= AutoActions.MobThreat(theirs));
+            int preferred = Preferred(cfg.Skill, learnt, mine);
+            ScoredAction a = AutoActions.Choose(all, preferred, mine.Hp <= AutoActions.MobThreat(theirs), SavesFor(preferred, learnt));
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -259,6 +260,17 @@ namespace Games.Core.Ai
             foreach (SkillEffect e in learnt)
                 if (e.Id == skill && e.Kind != SkillKind.Unknown && e.Cost <= mine.ManaMax) return skill;
             return SkillTreeSpec.Auto.None;
+        }
+
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        /// <summary>Có để dành nội lực cho chưởng ưu tiên khi chưa đủ không: chỉ chưởng đánh (gây sát thương, phá viên, Kiếm lửa). Chưởng
+        /// hồi máu, tăng chỉ số, triệt nội lực thì đủ nội lực mới dùng, chưa đủ thì tự đánh dùng kỹ năng khác như thường.</summary>
+        public static bool SavesFor(int skill, IReadOnlyList<SkillEffect> learnt)
+        {
+            if (skill < 0 || learnt == null) return false;
+            foreach (SkillEffect e in learnt)
+                if (e.Id == skill) return e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire;
+            return false;
         }
 
         /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng và chưa uống bình máu trong trận; bình nội lực khi

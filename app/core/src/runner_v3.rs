@@ -13,7 +13,7 @@ use crate::battle::{
     Outcome, Setup, Strategy, Unit, N, UNKNOWN,
 };
 use crate::battle_actions::{
-    best_action, choose, mob_threat, potion_effect, skill_worth, sword_prior, Action,
+    best_action, choose, mob_threat, potion_effect, saves_for, skill_worth, sword_prior, Action,
     ActionOptions, Buffs, EffectKind, Potion, SkillEffect,
 };
 use crate::battle_view::{frame, BattleEvent};
@@ -683,7 +683,8 @@ impl BattleRunner {
         let pct = self.options.mp_potion_pct;
         let mana_low = pct > 0 && self.me.s1 < pct as f64;
         let danger = self.me.hp <= mob_threat(&self.mob);
-        let chosen = choose(&all, preferred, mana_low, danger);
+        let save = preferred.is_some_and(|id| saves_for(id, &skills));
+        let chosen = choose(&all, preferred, save, mana_low, danger);
         // Every own turn into the battle data (battle_record.rs): the pick and the three best actions, as the TS bot.
         let scores: Vec<Value> = all
             .iter()

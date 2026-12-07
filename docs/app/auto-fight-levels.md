@@ -75,7 +75,9 @@ chưởng gốc luôn lợi nhất trên mỗi nội lực (mô phỏng 06/12: m
 2. **Chưởng ưu tiên** (`AutoPlayConfig.Skill`, cửa sổ Tự động) khi đủ nội lực. Chỉ tính khi đã học, máy chủ chưa từ chối trong trận và
    giá không lớn hơn thanh nội lực (`AutoAi.Preferred`); không thì như không chọn.
 3. **Bình mana** khi được phép (ô bật, nội lực dưới ngưỡng %, chưa uống đủ 2 bình, không còn lượt thêm), dù điểm thấp.
-4. Có chưởng ưu tiên mà chưa đủ nội lực: việc tốt nhất **không phải kỹ năng** (để dành nội lực cho chưởng ưu tiên).
+4. Có chưởng ưu tiên **gây sát thương** (loại Damage hay Kiếm lửa, `AutoAi.SavesFor`) mà chưa đủ nội lực: việc tốt nhất **không phải
+   kỹ năng** (để dành nội lực cho chưởng ưu tiên). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (từ 07/12): đủ nội lực
+   mới dùng, chưa đủ thì theo điểm, vì để dành cho chúng chậm gần gấp đôi (bảng dưới).
 5. Còn lại: việc điểm cao nhất.
 
 Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`MobThreat`) thì bỏ các luật 2–4, lấy việc điểm cao nhất: bình mana hay
@@ -91,7 +93,8 @@ quái 600 máu, 200 trận mỗi dòng, mức Thông minh). Số lượt của m
 | 20 | 24,2 | **21,6** | 23,4 (4006) |
 
 Hai bình mana mỗi trận bớt khoảng 12% số lượt; ngưỡng 30% hay 100% như nhau (trận bắt đầu ở 0 nội lực nên uống ngay hai lượt đầu).
-Không chưởng ưu tiên nào nhanh hơn rõ để tự cân; chọn chưởng hồi máu (4001) hay 4002 thì chậm gần gấp đôi. Thường và Thông minh gần
+Không chưởng ưu tiên nào nhanh hơn rõ để tự cân; chọn chưởng hồi máu (4001) hay 4002 thì chậm gần gấp đôi
+(lúc còn để dành nội lực cho mọi chưởng ưu tiên; từ 07/12 hai loại này không để dành nữa, chưa mô phỏng lại). Thường và Thông minh gần
 bằng nhau.
 
 Chọn chưởng đắt thì hạ quái chậm hơn để tự đánh tự cân (mô phỏng 06/12, Thủy lv20: luôn dùng chưởng mạnh nhất khoảng 16–17 lượt, tự cân

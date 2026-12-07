@@ -616,12 +616,14 @@ pub const URGENT: f64 = 5e3;
 /// The action of the turn from best_action's list by the rules of Cài đặt đánh (06/12, docs/app/events/07-auto-battle.md
 /// #luật-của-người-chơi): the first when it scores URGENT or is a Hoàn Linh Dược; else Chưởng ưu tiên (`preferred`) when
 /// it is in the list (the nội lực pays for it); else a Kim Đan Dược when `mana_low` (Dùng bình mana, nội lực below its
-/// %); else, with a preferred skill not paid for yet, the best that is not a skill (its nội lực is saved); else the first.
-/// With `danger` (own HP within mob_threat) the rules are left out and the first is taken: a heal may save the battle, a
+/// %); else, with a preferred skill not paid for yet and `save` (it deals damage, see `saves_for`), the best that is not a
+/// skill (its nội lực is saved); else the first. A heal, buff or sap preferred skill is cast when paid for but nothing is
+/// saved for it: saving for those took about twice the turns (simulation 07/12). With `danger` (own HP within mob_threat) the rules are left out and the first is taken: a heal may save the battle, a
 /// mana potion or saved nội lực does not.
 pub fn choose(
     all: &[Scored],
     preferred: Option<i32>,
+    save: bool,
     mana_low: bool,
     danger: bool,
 ) -> Option<&Scored> {
@@ -644,12 +646,21 @@ pub fn choose(
             return Some(a);
         }
     }
-    if preferred.is_none() || !matches!(top.action, Action::Skill(_)) {
+    if preferred.is_none() || !save || !matches!(top.action, Action::Skill(_)) {
         return Some(top);
     }
     all.iter()
         .find(|a| !matches!(a.action, Action::Skill(_)))
         .or(Some(top))
+}
+
+/// Whether Chưởng ưu tiên `id` has its nội lực saved for it until paid for (`choose`): only a skill that deals damage or
+/// turns pieces into Kiếm lửa; a heal, buff or sap is cast when paid for and nothing is saved.
+pub fn saves_for(id: i32, skills: &[SkillEffect]) -> bool {
+    skills
+        .iter()
+        .find(|e| e.id == id)
+        .is_some_and(|e| matches!(e.kind, EffectKind::Damage | EffectKind::Fire))
 }
 
 /// The one skill a timed battle casts, as soon as the nội lực pays for it: one that turns pieces into Kiếm lửa (Hỏa Kiếm
