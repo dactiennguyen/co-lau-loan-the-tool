@@ -1,0 +1,7 @@
+# Ảnh Codex gốc và bản trung gian: lớn, tạo lại được bằng prompt + script; chỉ giữ prompt và logo.
+raw/
+raw2/**/*.png
+raw2/**/log.txt
+raw2/done.txt
+out2/
+out/*.jpg

@@ -57,7 +57,7 @@ namespace Games.UI.Specs
             // tức mép trên 53 dưới dải 18+ (−48 ở 0x3826564, −5 ở 0x3826580). Ngang: (10, 10) từ đáy.
             public const float FpsLeft = 10, FpsTop = 48 + 5;
             // sqht.x() 0xe52bd4 (giả lập): logo cao h = max(40, min(164, H/2 − 160)), rộng round(h · 1,6065574), tâm (W/2, H/2 + 150 + h/2)
-            // trục y lên. Bản làm lại thay logo bằng tên game (chữ), đặt giữa đúng ô logo này.
+            // trục y lên. Bản làm lại đặt logo riêng (LoginArt.logo, design/ui-art/login, giữ tỉ lệ) giữa đúng ô logo này; chưa có ảnh thì hiện tên game bằng chữ.
             public const float LogoMin = 40, LogoMax = 164, LogoTrim = 160, LogoAbovePanel = 150;
             public const float LogoAspect = 1.6065574f;
             public static float LogoHeight(float stageH) => Mathf.Max(LogoMin, Mathf.Min(LogoMax, stageH / 2 - LogoTrim));

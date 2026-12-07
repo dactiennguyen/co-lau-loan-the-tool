@@ -1,0 +1,12 @@
+TASK: use the image generation tool in EDIT mode with in.png (1536x1024, landscape) as the input image. It is a finished flat vector illustration (Hoa Lu karst landscape, turquoise river, sampan, watchtower with red banners, egrets, reed plumes). Three game characters were pasted roughly onto a green mound at the bottom centre as a REFERENCE; they are in a different (raster chibi) style and stiff poses.
+REDRAW the three characters and the mound so they belong to the picture:
+- A grassy riverbank knoll with a few smooth rocks at the bottom centre, in the same style as the banks already in the picture, merging with the river and the reeds.
+- On it, three chibi heroes (big heads, small bodies, full body visible including legs and boots), standing together in confident heroic poses, all looking toward the viewer, weapons held proudly (raised or resting on the shoulder), not overlapping each other's faces:
+  LEFT: the girl in pink and magenta robes with the pink-and-jade ornamented headdress and golden forehead chain, holding the big golden broad sword with the round red-gem guard (same design as the reference).
+  CENTRE (slightly taller, in front): the boy in the golden horned crown helmet with the blue gem, spiky brown hair, red scarf, golden dragon armour and the red-gold dragon-tail blade (same design as the reference).
+  RIGHT: the girl in the golden winged helmet with red and turquoise plumes and magenta gems, dark teal armour with gold trim, holding the ice-blue lightning sword (same design as the reference).
+  Keep every costume element, colour and weapon shape of the references; only change the pose and drawing style.
+- Keep the characters' heads BELOW the middle line of the picture (nothing above y = 600 px in the centre third), because a loading bar sits in the middle of the screen.
+KEEP everything else exactly as it is: sky, clouds, egrets, karsts, watchtower, river, sampan, side reeds (same shapes, colours, positions). Do not add text, letters, logos or watermarks.
+STYLE: identical to the existing picture: modern flat VECTOR paper-cut poster style, clean flat colour areas with perfectly smooth edges, soft simple gradients, characters with clean smooth shapes and only thin dark-coloured outlines, NO grain, NO noise, NO texture, NO brush strokes, NO blur, NO painterly shading.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

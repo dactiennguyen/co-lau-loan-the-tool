@@ -28,10 +28,7 @@ namespace Games.UI.Screens
             UiKit.Corner(age.rectTransform, new Vector2(0, 1), UiSpec.Chrome.AgeSize, portrait ? Vector2.zero : UiSpec.Chrome.AgeMargin);
             age.raycastTarget = false;
 
-            Text title = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true);
-            if (portrait)
-                UiKit.Center(title.rectTransform, GameTitleSize, new Vector2(0, LoginScreenSpec.Portrait.LogoRaise(StageSize.Current().h) * HudStageSpec.Scale));
-            else UiKit.Corner(title.rectTransform, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
+            GameTitle(root, app, art, portrait);
             Text version = ArtText("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), art.heading, Size16,
                 Color.white, TextAnchor.UpperRight);
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, portrait ? Edges(LoginScreenSpec.Portrait.Edge) : UiSpec.Chrome.VersionMargin);
@@ -49,15 +46,41 @@ namespace Games.UI.Screens
             return fps;
         }
 
+        /// <summary>
+        /// Tên game: ảnh logo chữ (dọc: bản hai dòng trong ô logo của <c>sqht.x()</c>; ngang: bản một dòng trong dải trên khung),
+        /// giữ tỉ lệ. Asset chưa có ảnh thì hiện chữ như trước.
+        /// </summary>
+        static void GameTitle(RectTransform root, GameApp app, LoginArt art, bool portrait)
+        {
+            Sprite logo = portrait ? art.logo : art.logoWide;
+            float stageH = StageSize.Current().h;
+            RectTransform rt;
+            if (logo != null)
+            {
+                Image image = UiKit.Image("GameTitle", root, Color.white, logo);
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+                rt = image.rectTransform;
+            }
+            else rt = ArtText("GameTitle", root, app.title, art.heading, GameTitleFont, Color.white, TextAnchor.MiddleCenter, true).rectTransform;
+            if (!portrait) UiKit.Corner(rt, new Vector2(0.5f, 1), GameTitleSize, GameTitleMargin);
+            else if (logo != null)
+                UiKit.Center(rt, new Vector2(LoginScreenSpec.Portrait.LogoWidth(stageH), LoginScreenSpec.Portrait.LogoHeight(stageH)) * HudStageSpec.Scale,
+                    new Vector2(0, LoginScreenSpec.Portrait.LogoRaise(stageH) * HudStageSpec.Scale));
+            else UiKit.Center(rt, GameTitleSize, new Vector2(0, LoginScreenSpec.Portrait.LogoRaise(stageH) * HudStageSpec.Scale));
+        }
+
         /// <summary>Mép màn khi dọc (stage units → Unity), như <c>sqht.u()</c>.</summary>
         internal static Vector2 Edges(float stage) => new Vector2(stage, stage) * HudStageSpec.Scale;
 
         /// <summary>Ảnh nền phủ kín, giữ tỉ lệ, đặt giữa (cắt phần thừa), như <c>sql.a(Texture, W, H)</c> 0x2584f00 và
-        /// <c>Scaling.fill</c> của màn tải; dùng khi dọc (bản ngang giữ cách kéo giãn cũ).</summary>
-        internal static void Cover(Image image)
+        /// <c>Scaling.fill</c> của màn tải; dùng khi dọc (bản ngang giữ cách kéo giãn cũ). <paramref name="pinY"/> = 0 giữ mép dưới,
+        /// chỉ cắt phía trên (splash ngang: nhân vật đứng sát đáy ảnh).</summary>
+        internal static void Cover(Image image, float pinY = 0.5f)
         {
             RectTransform rt = image.rectTransform;
-            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, pinY);   // EnvelopeParent kéo neo ra cả cha, phần dư chia theo pivot
             rt.anchoredPosition = Vector2.zero;
             AspectRatioFitter fit = image.gameObject.AddComponent<AspectRatioFitter>();
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;

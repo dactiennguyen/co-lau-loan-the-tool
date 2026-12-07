@@ -20,7 +20,10 @@ namespace Games.EditorTools
             if (create) art = ScriptableObject.CreateInstance<LoginArt>();
             art.background = Load<Sprite>("ui/x1/bg_login.jpg");
             art.splash = Load<Sprite>("ui/x1/splash.jpg");
+            art.splashPortrait = Load<Sprite>("ui/x1/splash_portrait.jpg");
             art.backgroundPortrait = Load<Sprite>(LoginScreenSpec.Portrait.Background);
+            art.logo = Load<Sprite>("ui/x1/logo.png");
+            art.logoWide = Load<Sprite>("ui/x1/logo_wide.png");
             art.panel = Load<Sprite>("unclassified/panel-login-3.png");
             art.input = Load<Sprite>("unclassified/khung-12.png");
             art.orange = Load<Sprite>("unclassified/btn-orange-2.png");

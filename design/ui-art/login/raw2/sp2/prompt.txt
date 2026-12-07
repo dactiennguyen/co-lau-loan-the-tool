@@ -1,0 +1,8 @@
+TASK: use the image generation tool in EDIT mode with in.png (1536x1024, landscape) as the input image. It is a flat vector illustration (Hoa Lu karst landscape, turquoise river, watchtower with red banners, egrets, reed plumes). Near the bottom a rectangle with three chibi heroes standing on a grassy knoll was pasted in from another version of the picture; its rectangular edges and the small boat inside it do not fit.
+FIX ONLY THE AREA AROUND THE PASTED RECTANGLE so the picture becomes one seamless illustration:
+- Remove every trace of the rectangle's edges. Extend the grassy riverbank knoll naturally to the left and right and down to the bottom edge, with a few smooth rocks, merging into the turquoise river behind it.
+- Remove the small duplicated boat inside the pasted area (keep only the boat on the river higher up).
+- Let tall green reed leaves and cream-white reed plumes (co lau) rise from both lower corners in front of the knoll, like the reeds already in the picture, but do NOT cover the three heroes or their weapons.
+KEEP the three heroes EXACTLY as they are (same faces, costumes, colours, weapons, poses, size and position). KEEP everything above them exactly as it is (sky, clouds, egrets, karsts, watchtower, river, boat). Do not add people, text, letters, logos or watermarks.
+STYLE: identical to the existing picture: modern flat VECTOR paper-cut poster style, clean flat colour areas with perfectly smooth edges, soft simple gradients, NO grain, NO noise, NO texture, NO brush strokes, NO blur.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

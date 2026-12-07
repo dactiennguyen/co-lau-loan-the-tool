@@ -45,12 +45,15 @@ namespace Games.UI.Screens
 
         protected override void Build(RectTransform root)
         {
-            // Cùng nền với màn Đăng nhập (AuthArtwork.Chrome: LoginArt.background phủ kín màn).
+            // Game gốc dùng chung nền màn Đăng nhập; bản làm lại có ảnh riêng (nền đăng nhập + ba anh hùng, chủ game chọn 08/12).
             LoginArt art = LoginArt.Load();
-            Sprite bg = art != null ? art.Background : null;
+            Sprite bg = art != null ? art.Splash : null;
             Image background = UiKit.Image("Background", root, bg != null ? Color.white : Color.black, bg);
             // Dọc: ảnh dọc phủ kín giữ tỉ lệ (màn tải com.d.sqa: Image(com.d.sqk.c()) Scaling.fill; sqk.c() 0x243adf4 chọn ảnh dọc khi sqo.g).
+            // Ảnh splash riêng có nhân vật: ngang cũng phủ kín giữ tỉ lệ, giữ mép dưới (kéo giãn làm nhân vật bè ra).
+            bool own = bg != null && bg == art.splash;
             if (StageMode.Portrait && bg != null) AuthArtwork.Cover(background);
+            else if (own) AuthArtwork.Cover(background, 0f);
             else UiKit.Stretch(background.rectTransform);
             background.raycastTarget = false;
             _loading = UiLoadingBox.Build(root);
