@@ -302,13 +302,24 @@ namespace Games.UI.Screens
         void SmithBag(RectTransform stack, SmithGeo g)
         {
             HudState s = Hud.State;
+            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _smith.Accepts, _smith.Shown, SmithBagInfo);
+        }
+
+        /// <summary>
+        /// Tab Hành trang đã lọc, dùng chung cho Pháp sư và Chế tạo: các ô túi mở có món <paramref name="accepts"/> nhận, xếp liền theo
+        /// thứ tự ô túi, ô trống lấp kín khung; ô hiện <paramref name="shownAt"/> (chồng đã đặt hết thành ô trống giữ chỗ), chạm gọi
+        /// <paramref name="info"/> với số ô túi thật.
+        /// </summary>
+        internal static void FilteredBag(RectTransform stack, SmithGeo g, IReadOnlyList<ItemStack> bag, int bagOpen, Func<ItemStack, bool> accepts,
+            Func<int, ItemStack, ItemStack> shownAt, Action<int> info)
+        {
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
             RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible, out _);
-            int open = Math.Min(Math.Max(0, s.Items.BagOpen), s.Items.Bag.Count);
+            int open = Math.Min(Math.Max(0, bagOpen), bag.Count);
             var slots = new List<int>();
             for (int i = 0; i < open; i++)
-                if (_smith.Accepts(s.Items.Bag[i])) slots.Add(i);
+                if (bag[i] != null && accepts(bag[i])) slots.Add(i);
             int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
             int fill = Math.Max(1, Mathf.FloorToInt((visible - Spec.Bag.Top) / Spec.Bag.Step));
             int rows = Math.Max((slots.Count + cols - 1) / cols, fill);
@@ -322,8 +333,8 @@ namespace Games.UI.Screens
                     continue;
                 }
                 int slot = slots[i];
-                ItemStack shown = _smith.Shown(slot, s.Items.Bag[slot]);
-                SmithSlot(list, "Bag " + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => SmithBagInfo(slot) : (Action)null);
+                ItemStack shown = shownAt(slot, bag[slot]);
+                SmithSlot(list, "Bag " + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => info(slot) : (Action)null);
             }
             ContentHeight(list, Mathf.Max(visible, Spec.Bag.Top + Spec.Bag.Step * rows));
         }

@@ -82,6 +82,12 @@ namespace Games.Core.Craft
         /// <summary>Món túi như tab Hành trang hiện: chồng đã đặt thì bỏ khỏi túi (<c>com.d.sqk.h</c> 0x245589c: <c>bag[ô] = null</c>).</summary>
         public ItemStack? Shown(int slot, ItemStack bag) => bag == null || Placed(slot) ? null : bag;
 
+        /// <summary>
+        /// Tab Hành trang hiện món này không: chỉ nguyên liệu của các công thức cửa sổ (chủ game đặt 07/12 như cửa sổ Pháp sư; game gốc
+        /// hiện cả túi [Đo J1]). Không xét số đủ hay vai đã đặt: chọn món thừa vẫn báo lỗi như game gốc ở <see cref="Put"/>.
+        /// </summary>
+        public bool Accepts(ItemStack? bag) => bag != null && RoleOf(bag.ItemId) >= 0;
+
         /// <summary>Nguyên liệu này có trong công thức nào của cửa sổ, ở vị trí nào; −1 khi không có.</summary>
         int RoleOf(int itemId)
         {

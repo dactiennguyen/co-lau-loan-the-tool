@@ -174,29 +174,11 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>Tab Hành trang: chỉ nguyên liệu của cửa sổ (<see cref="CraftBench.Accepts"/>), xếp như tab Hành trang của Pháp sư.</summary>
         void CraftBag(RectTransform stack, SmithGeo g)
         {
             HudState s = Hud.State;
-            Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
-            float inner = g.Stack.width - 2 * Spec.Bag.Inset;
-            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
-            int open = Math.Max(0, s.Items.BagOpen);
-            int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
-            int rows = (open + cols - 1) / cols;
-            float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
-            for (int i = 0; i < rows * cols; i++)
-            {
-                float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
-                if (i >= open)
-                {
-                    UiKit.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
-                    continue;
-                }
-                ItemStack shown = _craft.Shown(i, CraftBagItem(i));
-                int slot = i;
-                SmithSlot(list, "Bag " + i, shown, x, y, Spec.Bag.Size, shown != null ? () => CraftBagInfo(slot) : (Action)null);
-            }
-            ContentHeight(list, Mathf.Max(g.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
+            FilteredBag(stack, g, s.Items.Bag, s.Items.BagOpen, _craft.Accepts, _craft.Shown, CraftBagInfo);
         }
 
         /// <summary>Chạm món ở Hành trang: bảng chi tiết với "Chọn" (<c>com.g.l.sqo</c> 20; "Chọn nhiều" chỉ cho đá).</summary>

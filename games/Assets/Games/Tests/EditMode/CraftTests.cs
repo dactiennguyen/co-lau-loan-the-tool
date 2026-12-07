@@ -71,6 +71,27 @@ namespace Games.Tests
             Assert.AreEqual("Đang chế tạo trang bị...", gear.BusyText);
         }
 
+        /// <summary>Tab Hành trang chỉ hiện nguyên liệu của cửa sổ (chủ game đặt 07/12, như Pháp sư).</summary>
+        [Test]
+        public void The_bag_tab_lists_only_the_windows_materials()
+        {
+            List<CraftRecipe> t = Table();
+            var ring = new CraftBench(CraftKind.Gear, new[] { t.First(r => r.Id == 10) });
+            Assert.IsTrue(ring.Accepts(It(Ore, 1)));
+            Assert.IsTrue(ring.Accepts(It(Jade, 1)));
+            Assert.IsFalse(ring.Accepts(It(592, 1)), "Da Bậc 1 là nguyên liệu của Nón, không phải Nhẫn");
+            Assert.IsFalse(ring.Accepts(It(Hammer, 1)));
+            Assert.IsFalse(ring.Accepts(null));
+
+            var wings = new CraftBench(CraftKind.Wings, t.Where(r => r.Group == CraftRecipe.Wings));
+            foreach (int id in new[] { Feather, Claw, Gold, Blood }) Assert.IsTrue(wings.Accepts(It(id, 1)), "cánh nhận " + id);
+            Assert.IsFalse(wings.Accepts(It(Ice, 1)), "Băng Tâm chỉ ở cửa sổ Băng Kiếm");
+
+            var ice = new CraftBench(CraftKind.IceSword, t.Where(r => r.Group == CraftRecipe.IceSword));
+            foreach (int id in new[] { Ice, Gold, Blood }) Assert.IsTrue(ice.Accepts(It(id, 1)), "Băng Kiếm nhận " + id);
+            Assert.IsFalse(ice.Accepts(It(Feather, 1)));
+        }
+
         [Test]
         public void Putting_whole_stacks_makes_the_window_ready()
         {
