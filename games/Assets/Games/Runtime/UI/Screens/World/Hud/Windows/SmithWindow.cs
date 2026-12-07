@@ -196,6 +196,13 @@ namespace Games.UI.Screens
                 pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
             };
             button.interactable = _smith.StartLit;
+            // docs/app/hud-windows.md#phím-enter-ở-pháp-sư: Enter = Bắt đầu (sqjj.keyDown → sqjf.g()); Luyện đá (sqad) không có phím.
+            if (!_smith.IsFuse)
+            {
+                UiEnterPress enter = bg.gameObject.AddComponent<UiEnterPress>();
+                enter.Keys = GameInputSpec.SmithStart;
+                enter.When = () => !Host.PopupOpen(ItemInfoWindow.PopupName);
+            }
         }
 
         void SmithUpgrade(RectTransform stack, SmithGeo g)

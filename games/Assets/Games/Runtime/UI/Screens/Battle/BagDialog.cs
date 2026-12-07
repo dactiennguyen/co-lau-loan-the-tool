@@ -80,7 +80,33 @@ namespace Games.UI.Screens
                 focus.gameObject.SetActive(false);
                 pane.sizeDelta = new Vector2(0, BagUi.PaneH * HudStageSpec.Scale);
             }
+            go.AddComponent<BagDialogKeys>().Use = () =>
+            {
+                if (selected >= 0 && selected < list.Count) use?.Invoke(list[selected].Slot);
+            };
             return go;
+        }
+
+        // docs/app/battle-ui.md#phím-trong-túi-đồ-trận
+        /// <summary>Phím của Túi đồ trong trận như <c>com.g.e.sqq.keyDown</c>: Enter dùng món đang chọn (cùng việc chạm lại ô, không tự đóng hộp).
+        /// Không nhận khi đang gõ ô chữ. Mũi tên đổi ô (<c>sqm.a(sqm, dx, dy)</c>) chưa làm.</summary>
+        internal sealed class BagDialogKeys : MonoBehaviour
+        {
+            public Action Use;
+            int _born = -1;
+
+            void Awake() => _born = Time.frameCount;
+
+            void Update()
+            {
+                if (Time.frameCount == _born || Games.Controls.GameInput.Typing) return;
+                foreach (KeyCode key in GameInputSpec.BagUse)
+                    if (Input.GetKeyDown(key))
+                    {
+                        Use?.Invoke();
+                        return;
+                    }
+            }
         }
 
         internal static void Shell(Transform parent, string title, BattleDialogLayout.Boxed box, Action close)

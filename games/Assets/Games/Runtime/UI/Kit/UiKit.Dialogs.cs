@@ -322,14 +322,32 @@ namespace Games.UI
 
         int _born = -1;
 
+        /// <summary>Phím bấm nút; null = Enter và Enter bàn phím số.</summary>
+        public KeyCode[] Keys;
+
+        /// <summary>Điều kiện thêm của cửa sổ gọi (ví dụ không có bảng chi tiết đang mở); null = luôn được.</summary>
+        public System.Func<bool> When;
+
         void Awake() => _born = Time.frameCount;
 
         void Update()
         {
             if (Time.frameCount == _born) return; // bảng vừa mở bởi chính lần Enter này
-            if (!Input.GetKeyDown(DialogSpec.Ask.Enter) && !Input.GetKeyDown(DialogSpec.Ask.PadEnter)) return;
+            if (!KeyDown()) return;
             if (Games.Controls.GameInput.TextSelected) return;
+            if (!Allowed) return;
             TryPress();
+        }
+
+        /// <summary>Điều kiện của cửa sổ gọi (<see cref="When"/>) cho bấm.</summary>
+        internal bool Allowed => When == null || When();
+
+        bool KeyDown()
+        {
+            if (Keys == null) return Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter);
+            foreach (KeyCode k in Keys)
+                if (Input.GetKeyDown(k)) return true;
+            return false;
         }
 
         /// <summary>Bấm nút nếu nút đang hiện, bật và không bị che; trả true khi đã bấm.</summary>

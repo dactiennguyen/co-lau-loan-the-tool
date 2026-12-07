@@ -129,6 +129,22 @@ Remake: nút Túi đồ chỉ mở khi tới lượt (như Kỹ năng, `sqdk.b` 
 đóng; `BattleFlow.Entered` vào trạng thái 15 (Idle, mọi `sqmb.g`) hoặc 9 thì `BattleController.DialogsHidden` → `ClosePick` (`sqnc.d9`). Tự chơi uống bình đầu tiên có cờ `BattleItem.Potion` (nguồn đặt; luật
 chọn món của `sqa.a(Array)` còn mở, xem [battle-skills](battle-skills.md#tab-kỹ-năng-còn-mở)).
 
+<a id="phím-trong-túi-đồ-trận"></a>
+### Phím trong Túi đồ trận (REA 07/12)
+
+Hộp `sqm` gắn InputListener `com.g.e.sqq` (`keyDown` 0x284df20). Bản 1.1.2, r2 (bảng nhảy 0x5ca172, chỉ số = mã − 19) + JNI trace
+(`scripts/jni/trace.sh`) [bin-native]:
+
+| Mã | Gọi |
+|---|---|
+| 19 ↑, 20 ↓, 21 ←, 22 → | `sqm.a(sqm, dx, dy)` với (0, −1), (0, 1), (−1, 0), (1, 0): dời ô chọn |
+| 66 ENTER | `sqm.c(sqm)` → `sqm.d()` (tên `d`, `()V` ở bảng chuỗi +0x154 / +0x6d7) = `d7` 0x285d538: **dùng món đang chọn**, cùng hàm chạm lại ô |
+| khác (cả 62 SPACE, 160 Enter bàn phím số) | nhánh mặc định 0x284e614: trả false |
+
+Vì ô đầu chọn sẵn khi mở hộp, Enter ngay sau khi mở là dùng ô đầu. Remake: `BagDialog.BagDialogKeys` (phím `GameInputSpec.BagUse`), không
+nhận khi đang gõ ô chữ, túi rỗng thì thôi; test `BagDialogTests.Enter_uses_the_selected_item_and_the_first_one_is_selected_on_open`.
+Còn mở: mũi tên (`sqm.a(int, int)` = `a3` 0x285847c, dời ô và cuộn tới hàng) chưa đọc cách dời ở mép, remake chưa làm.
+
 ## Cài đặt trận (`com.g.e.sqeu`)
 
 Nút `battle_setting` trên khung trận [battle-screen](battle-screen.md#nút-trong-trận-comgtsqad). Đường chạm: `sqae.touchDown`
@@ -514,7 +530,7 @@ Còn mở (hộp kết quả):
 | Mục | Đã thử | Hướng tiếp |
 |---|---|---|
 | Chỗ `sqcc.K` (món dùng trong trận) trong `s2c/22` | `sqmb.A3` đọc `team[0].K` | Tìm bộ đọc khối nhân vật trận (`sqpv`) gán `SetObjectField K` |
-| Chạm bàn phím `sqq.keyDown`, cuộn tới hàng `⌈c·0,25⌉` (`sqm.a3`) | Thấy `ceil`, `0.25` | Không cần cho cảm ứng |
+| Mũi tên trong Túi đồ trận: `sqq.keyDown` → `sqm.a3`, cuộn tới hàng `⌈c·0,25⌉` (Enter đã đọc: [Phím trong Túi đồ trận](#phím-trong-túi-đồ-trận)) | Thấy `ceil`, `0.25`; bảng phím 19–22 → (dx, dy) | Giả lập `sqm.a3` ở mép lưới |
 | `sqah` (rộng 272) trong cột 256: Table tràn và căn giữa (mốc ở x 12 theo REA kiểm lại) hay co ô | Cách xếp từng hàng đã đọc (`sqah.a1`), remake vẽ giữa cột | Đọc `getMinWidth` của thanh `com.g.h.sqeu` |
 | Cao nhãn, khoảng dòng, cao mốc trong `sqah` (`Open.LabelH`, `MarkH`, `RowGap`) và vị trí ô giá trị | Thứ tự `add`/`row` của `sqah.a1` | Gỡ hằng float còn lại của `sqah.a1` |
 | Giá trị "Mặc định" (`sqal` → `sqah.a`), cập nhật bàn/nhân vật ngay khi kéo (`sqai`, `sqaj`, `sqak`) | Remake đặt 100 % và chỉ lưu, chưa vẽ lại bàn trong trận | Trace `sqal`, `sqai`, `sqah.d6` |

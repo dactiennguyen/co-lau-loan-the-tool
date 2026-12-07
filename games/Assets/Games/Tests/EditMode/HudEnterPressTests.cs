@@ -49,6 +49,20 @@ namespace Games.Tests
             Assert.AreEqual(0, pressed);
         }
 
+        // docs/app/hud-windows.md#phím-enter-ở-pháp-sư
+        [Test]
+        public void A_window_can_hold_back_enter_and_the_smith_takes_only_the_main_enter_key()
+        {
+            UiEnterPress enter = _root.AddComponent<UiEnterPress>();
+            Assert.IsTrue(enter.Allowed, "không đặt điều kiện thì được");
+            bool popup = true;
+            enter.When = () => !popup;
+            Assert.IsFalse(enter.Allowed, "bảng chi tiết đang mở thì Enter là của bảng");
+            popup = false;
+            Assert.IsTrue(enter.Allowed);
+            Assert.AreEqual(new[] { KeyCode.Return }, Games.UI.Specs.GameInputSpec.SmithStart, "sqjj.keyDown: chỉ mã 66");
+        }
+
         // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc
         [Test]
         public void Enter_in_a_form_presses_only_a_shown_enabled_button()

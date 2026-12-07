@@ -2459,8 +2459,25 @@ Bảng chi tiết nổi dựng bằng `HudChrome.ButtonRow` (Chi tiết món, Ch
   khác đè lên thì Enter là của hộp trên cùng (`UiAskKeys`, `UiNoticeKeys`).
 - Đang chọn ô chữ (`GameInput.TextSelected`) thì Enter là của ô chữ.
 - Ngoài bản đồ, Enter chém chỉ khi không mở cửa sổ HUD nào (`WorldScreen.LatchInput`, `busy`), nên mở bảng chi tiết thì không chém.
-- Code: `UiEnterPress` (`UiKit.Dialogs.cs`), test `HudEnterPressTests`. Cửa sổ HUD khác (Túi, Chợ trời, Thợ rèn, Thư…) chưa nhận Enter
-  khi không gõ ô chữ nào (form có ô chữ: mục dưới).
+- Code: `UiEnterPress` (`UiKit.Dialogs.cs`), test `HudEnterPressTests`. Cửa sổ HUD khác (Túi, Chợ trời, Thư…) chưa nhận Enter
+  khi không gõ ô chữ nào (form có ô chữ: mục dưới); Pháp sư: [Phím Enter ở Pháp sư](#phím-enter-ở-pháp-sư).
+
+<a id="phím-enter-ở-pháp-sư"></a>
+## Phím Enter ở Pháp sư (REA 07/12)
+
+Cửa sổ `com.g.e.sqjf` gắn InputListener `com.g.e.sqjj` (`keyDown` 0x2d74c34). Bản 1.1.2, r2 (bảng nhảy 0x5ca5f8, mã 19–66) + JNI trace
+[bin-native]:
+
+- 19–22 (mũi tên) có nhánh riêng, remake chưa làm. Ngoài 19–66 chỉ xét thêm mã 136; còn lại trả false.
+- **66 ENTER** → `sqjf.b(sqjf)` (static, 0x2da5208) → `sqjf.g()` (tên `g`, `()V`, bảng chuỗi +0x1488 / +0x6d7) = `g21` 0x2d9be18: đọc tab `j`,
+  lấy món ở ô (`sqbs.d()` / `i()`) rồi gửi lệnh của tab (`c(II)` với cờ 0/1, `e(I)`): việc của nút **Bắt đầu**. Enter bàn phím số (160)
+  không được nhận.
+- Luyện đá (`com.g.e.sqad`) không có InputListener phím nào.
+
+Remake: nút Bắt đầu của `SmithWindow` (`SmithStart`) gắn `UiEnterPress` với phím `GameInputSpec.SmithStart` (chỉ Enter chính), trừ Luyện đá
+(`SmithBench.IsFuse`); các cửa sổ 2 ô của Chế tạo (Đổi hệ, Ghép Nhẫn, Linh thú) dùng chung nút nên cũng nhận [project đặt]. Enter chỉ bấm khi
+nút bật (có món, đủ điều kiện), trên cùng và không có bảng Chi tiết món đang mở (`UiEnterPress.When`: bảng có hàng nút riêng nhận Enter,
+ví dụ "Bỏ ra"). Đang có hộp chờ "Đang …" thì `SmithBegin` bỏ qua như chạm.
 
 <a id="phím-enter-ở-form-và-hộp-thoại-npc"></a>
 ## Phím Enter ở form và hộp thoại NPC (06/12, quy ước remake)

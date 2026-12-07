@@ -34,6 +34,16 @@ namespace Games.UI.Specs
         /// như chạm lại ô đó; Enter bàn phím số (160) không.</summary>
         public static readonly KeyCode[] SkillUse = { KeyCode.Return, KeyCode.Space };
 
+        // docs/app/battle-ui.md#phím-trong-túi-đồ-trận
+        /// <summary>Túi đồ trong trận (<c>com.g.e.sqq.keyDown</c> 0x284df20): ENTER (66) gọi <c>sqm.c(sqm)</c> → <c>sqm.d()</c> 0x285d538, dùng món
+        /// đang chọn như chạm lại ô đó. Enter bàn phím số (160) và SPACE không được nhận.</summary>
+        public static readonly KeyCode[] BagUse = { KeyCode.Return };
+
+        // docs/app/hud-windows.md#phím-enter-ở-pháp-sư
+        /// <summary>Cửa sổ Pháp sư (<c>com.g.e.sqjj.keyDown</c> 0x2d74c34): ENTER (66) gọi <c>sqjf.b(sqjf)</c> → <c>sqjf.g()</c> 0x2d9be18, việc của nút
+        /// Bắt đầu ở tab đang mở. Enter bàn phím số (160) không được nhận.</summary>
+        public static readonly KeyCode[] SmithStart = { KeyCode.Return };
+
         /// <summary>Phím đổi ô chọn trong hộp kỹ năng (<c>com.g.t.sqex.b(int)</c> 0x38c6b14, giả lập): mũi tên, và bàn phím số
         /// 3 phải, 1 trái, 2 xuống, 5 lên.</summary>
         public static readonly (KeyCode key, SkillGridMove move)[] SkillMoves =
