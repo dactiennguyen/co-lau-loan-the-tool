@@ -2354,19 +2354,39 @@ bằng `com.c.sqf.b()`, chưa đọc xoá những gì, báo "…Vui lòng khởi
 | Thoát game, Xóa dữ liệu ở màn Đăng nhập | `sqam` | thêm 05/12 (trên) |
 | Hỏi khi đóng cửa sổ lúc Tự động (`QuitPrompt`) | chỉ remake | `UiKit.Ask` như `sqam` |
 | Hộp chờ "Vui lòng chờ..." (`UiWait`, `UiTimedWait`) | `sqjk`, `sqjk(sqjp)` | đúng từ trước ([loading-screen](loading-screen.md#hộp-chờ-comgesqjk)) |
-| Hộp chờ Sửa chữa, Rèn, Chế tạo (`UiKit.Loading`) | `sqav` | **Còn mở** (dưới) |
+| Hộp chờ Sửa chữa, Rèn, Chế tạo (`UiKit.Loading`) | `sqav` | sửa 07/12: cùng khung `sqjk` (`UiWait.Create`), ô là búa đập đe `sqz` ([dưới](#hình-búa-đập-đe-sqz)) |
 | Gửi / nhận khiêu chiến, Báo cáo | `com.g.m.sqj`, `sqf`, `com.g.d.sql` (lớp gốc `sqbb`) | REA riêng ở [player-menu-ui](player-menu-ui.md), không đổi |
 | Toast | `com.g.o.sqt` | đúng ([Toast](#toast-và-hộp-thông-báo)) |
 
 **Còn mở:**
-- **Hộp chờ `sqav`** (`com.f.sqa.q().a(lời, 15f)`, Sửa chữa). Khung giống `sqjk` (`Dialog default`, tiêu đề ẩn, lời `lb-white-18` tô
-  0b1b59, rộng 260, `padTop 12`, bảng `pad 6`, Dialog `pad 10`; jadx 1.1.2 `sqav.<init>`, 1.2.0 `sqaw`), chỉ khác vòng quay:
-  `com.g.t.sqz` (1.2.0 `com.g.v.sqz`) chứ không phải `sqbt`. `sqz.draw` (0x366faf0) vẽ một `com.mh.sqbj` bằng `sqbj.a(Batch, F, F)`;
-  `getPrefWidth` (0x366ed28) = `sqbj.m()`, không có `sqbj` thì 40 (hằng cao 43); `sqbj` lấy từ một hàm tĩnh (`cmethods 0`, 0x366c2d4
-  trong `sqz.a` 0x366ba90) mà trace tĩnh không ra tên lớp hay số tấm. Cần giả lập `sqz.a` hoặc Frida. Remake giữ `UiKit.Loading`
-  (nền tối + chấm quay của remake) cho Sửa chữa, Rèn, Chế tạo, để khỏi dựng khung đúng với vòng quay đoán.
 - Nút "Đóng" của `sqg` là TextButton `btn-gray-bd-16` thường (không phải `sqac` như nút của `sqam`): ảnh lúc nhấn của kiểu này chưa đọc
   từ skin; remake không đổi ảnh khi nhấn.
+
+## Hình búa đập đe (`sqz`)
+
+<a id="hình-búa-đập-đe-sqz"></a>Hộp chờ `com.g.e.sqav` (`com.f.sqa.q().a(lời, 15f)`: Sửa chữa, Rèn, Chế tạo) có khung như `sqjk`
+(`Dialog default`, tiêu đề ẩn, lời `lb-white-18` tô 0b1b59, rộng 260, `padTop 12`, bảng `pad 6`, Dialog `pad 10`; jadx 1.1.2
+`sqav.<init>`, 1.2.0 `sqaw`). Hàng 1 là `com.g.t.sqz` (1.2.0 `com.g.v.sqz`), không phải vòng sao `sqbt`. Đọc bằng giả lập 07/12
+(`scripts/jni/emu`, chạy thật `sqbj` clinit 0x7fd888, `sqbj.b` 0x7f7b4c, `sqz.act` 0x366d9f4, `sqz.draw` 0x366faf0, 130 nhịp) [Giả lập]:
+
+- `sqz.a()` 0x366ba90: `c = new com.mh.sqbj()`, `c.b()`, `e = 0`, `d = new sqdf()`. Hàm dựng Java `sqbj()` =
+  `sqbj(sqdw.a(9205), sqdw.a(9208))`: **búa + đe tấm 9205**, **đốm lửa tấm 9208**. Thiếu tấm thì dùng `blacksmith.png` (4 ô 40 × 43)
+  và `effblacksmith.png`, nên hằng 40 × 43 của `sqz` là cỡ lúc chưa có tấm.
+- `sqbj.b()`: `x = true`, `w = null`, `v = 40`, `b_(1)` (động tác 1), `g(0)`, `h(2)` (mỗi vị trí bảng nhịp đứng 2 lần `a_()`), `a(true)`.
+  Hai tấm không nằm trong `sqdw.d` nên chia 2.
+- `sqz.act`: `sqdf.a(delta, 0.04)` đủ 0,04 s thì `c.a_()` một lần.
+- Búa: bảng nhịp động tác 1 `[0, 1, 2, 3, 2, 3, 2, 1]` (đọc từ tấm), vòng 16 nhịp = 0,64 s; bước 3 (khung 3, búa chạm đe) ở vị trí 3 và 5.
+- Đốm lửa `w`: `sqbj.b_()` tạo ở nhịp 7 của vòng (vị trí 3 lần 2), tấm 9208 động tác 0, bảng nhịp `[0, 3, 1, 2]`; chỉ vẽ ở nhịp
+  10–15 (vị trí 0, 1, 2, mỗi vị trí 2 nhịp), nhịp 16 `c_()` xong thì `w = null`, vị trí 3 không vẽ.
+- Cỡ: `getPrefWidth` = `sqbj.m()` = `C` = 60, `getPrefHeight` = `n()` = `D` = 65 (khung động tác 120 × 130 chia 2).
+- Vẽ (`sqz.draw`): búa ở `x = getX + (getWidth − 60)/2`, đỉnh `floor(getY + (getHeight − 65)/2 + 65)` (y lên), tức góc trên trái ô;
+  đốm lửa vẽ sau búa (đè lên) ở góc búa + (`sqbj.a(W, w)` = W − w − w/2, `sqbj.b(H, h)` = (H − h)/2 + 5) với W × H = 60 × 65,
+  w × h = 32 × 32 (khung động tác 64 × 64 chia 2): **(12, 21)**; mỗi mảnh cộng dx/dy của tấm chia 2. Giả lập nhịp 12: búa (90, đáy 189)
+  57 × 52, đốm lửa (106, đáy 205) 24 × 24 với ô ở (90, đỉnh 254), tức đốm lửa ở (16, 25) trong ô.
+
+Remake: `UiWait.Create` dựng ô 60 × 65 (`SmithSpinner`, `SmithSpinnerSpec`), tấm 9205/9208 thêm vào `BattleArt.asset`; mock
+`busy` (nhịp 0) và `busy-spark` (nhịp 12); test `WaitSpinnerTests.Smith_busy_box_hammers_every_two_ticks_and_sparks_on_the_second_hit`.
+Trước 07/12 remake dùng nền tối + chấm trắng tự chế, rồi tạm vòng sao 9212.
 
 ## Hộp hỏi (`com.g.e.sqam`)
 
@@ -2391,7 +2411,7 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
   TIMEOUT, WAIT, IDLE; `sqax.a(ZIFIF)` 0x2915d20 so `fcmp` thời gian với thời hạn). Cổng `bool`: `sqax.a(F)Z` (0x290ce80) trả `false`
   khi đã có hộp chờ đang chạy (trường `d` = true), lúc đó không gửi (giả lập 01/12). Remake: `UiKit.Loading` với `CloseAfter = 15`, đóng
   ngay khi có trả lời; không gửi khi `UiLoading.Active`. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
-  chưa dựng: Còn mở.
+  dựng từ 07/12 bằng khung `sqjk` (`UiWait.Create`) với búa đập đe `sqz` ([Hình búa đập đe](#hình-búa-đập-đe-sqz)).
 
 <a id="phím-enter-ở-bảng-chi-tiết"></a>
 ## Phím Enter ở bảng chi tiết (06/12, quy ước remake)

@@ -27,7 +27,7 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "wait", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
+            { "splash", "login", "wait", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
               "login-notice", "login-notice-2", "login-quit", "login-clear" };
 
         static UiMock()
@@ -240,6 +240,17 @@ namespace Games.EditorTools
                     app.Session = null;
                     LoginScreen login = app.Show<LoginScreen>();
                     UiWait.Show(login.Root, Games.UI.Specs.SplashSpec.Connecting);
+                    return true;
+                }
+                case "busy":
+                case "busy-spark":
+                {
+                    // Hộp chờ Sửa chữa, Rèn, Chế tạo (UiKit.Loading, com.g.e.sqav): khung như "wait", ô là búa đập đe com.g.t.sqz;
+                    // busy-spark chạy tới nhịp 12 (búa bước 2, đốm lửa vị trí 1).
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    UiLoading busy = UiKit.Loading(login.Root, "Đang ghép nhẫn luyện ngục...");
+                    if (name == "busy-spark") busy.Box.StepSmith(12);
                     return true;
                 }
                 case "register":
