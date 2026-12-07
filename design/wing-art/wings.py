@@ -39,4 +39,21 @@ SPECS = {
               'lines (fin rays, scale edges) in a deeper teal or bronze, thin and tapered'),
         tone=(0.85, 1.0, 1.0), outline=((20, 52, 52), 2.6), shift={0: (0, -6)},
     ),
+    'tinhha': dict(
+        # 07/12: phong cách chung mới (art-style), bản B đã duyệt (ai/style07/set/run_cosmos_b/out.png = ref.png của Codex).
+        sheet=130400, base=130000, name='Cánh Tinh Hà', base_name='Cánh Tiên', icon_base=163,
+        short='galaxy-filled feathers (indigo root, violet, magenta-pink tips) with tiny stars, gold filigree along the top bone',
+        base_look='white feathers turning sky blue toward the tips, a medium-blue outline',
+        desc=('the COSMOS wing shown in ref.png (the approved front-view design, ref.png is only a design and colour reference): '
+              'feathers filled with a night-sky galaxy, deep indigo at the feather roots blending through royal blue and violet '
+              'into magenta-pink nebula toward the tips, a few tiny white stars and small four-point sparkles and soft nebula '
+              'swirls INSIDE each feather; feathers in THREE layers (short coverts darkest, then medium, then long primaries '
+              'brightest), long and tapered with gently curled tips, the same number and layout of feathers as the original; '
+              'a polished GOLD bone along the top edge of the wing that ends in a small curl at the wing tip, with two or three '
+              'thin gold scrolls branching onto the coverts; one soft highlight per feather on the top-left side. No central '
+              'ornament (this is a single wing worn on the back)'),
+        line=('a deep navy-violet outline (about rgb(40, 24, 90)), bold, smooth and even all round, thinner inner lines between '
+              'feathers in a deeper violet'),
+        tone=None, outline=((40, 24, 90), 2.4), key_tight=True,
+    ),
 }

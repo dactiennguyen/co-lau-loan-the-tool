@@ -31,6 +31,7 @@ WORLD = ROOT / 'game-server/data/world.toml'
 WIRE = [
     dict(key='phuong', sheet=130200, item=734, icon=341, name='Cánh Phượng Hoàng'),
     dict(key='thanhlong', sheet=130300, item=735, icon=342, name='Cánh Thanh Long'),
+    dict(key='tinhha', sheet=130400, item=736, icon=346, name='Cánh Tinh Hà'),   # 07/12, phong cách art-style
 ]
 
 
@@ -47,7 +48,10 @@ def main(write, world_too):
     items_text = ITEMS.read_text(encoding='utf-8')
     extra = EXTRA.read_text(encoding='utf-8')
     world = WORLD.read_text(encoding='utf-8')
+    only = [a.split('=',1)[1] for a in sys.argv if a.startswith('--only=')]
     for w in WIRE:
+        if only and w['key'] not in only:
+            continue
         n, fxn = w['sheet'], w['sheet'] + 99
         out = HERE / 'ai' / w['key'] / 'out'
         files = [(out / f'{n}.png', PW / f'{n}.png', PW / '130000.png.meta', f'pets-wings/{n}.png'),
@@ -64,7 +68,7 @@ def main(write, world_too):
                      f'    image: {{fileID: 2800000, guid: {guid(f"pets-wings/{n}.png")}, type: 3}}\n'
                      f'    fx: {{fileID: 4900000, guid: {guid(f"pets-wings/{fxn}.fx.bytes")}, type: 3}}\n')
             last = list(re.finditer(r'  - id: 1300\d\d\n    image: .*\n    fx: .*\n|  - id: 1301\d\d\n    image: .*\n    fx: .*\n'
-                                    r'|  - id: 1302\d\d\n    image: .*\n    fx: .*\n|  - id: 1303\d\d\n    image: .*\n    fx: .*\n', extra))[-1]
+                                    r'|  - id: 130[234]\d\d\n    image: .*\n    fx: .*\n', extra))[-1]
             extra = extra[:last.end()] + entry + extra[last.end():]
             changes.append(f'CharacterExtraArt.asset: thêm effects id {fxn}')
         if not re.search(r'^  \{"id":%d,' % w['item'], items_text, re.M):

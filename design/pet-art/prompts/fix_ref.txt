@@ -6,6 +6,16 @@ Redraw fix_in.png so the toad looks like the toad in ref.png:
 - the same design as ref.png: the same round, chubby, slightly tall golden body, the same face and big dark-brown eyes with white catchlights, the same pink cheeks, the same pale cream belly, the same red beaded collar with small round gold coins hanging from it, the same golden colours;
 - ONE clean simple gold coin with a square hole HANGING from the mouth, exactly like ref.png: the toad bites only the TOP EDGE of the coin between its lips, and the rest of the coin hangs down below the mouth over the chin (classic money toad); the coin is not stuffed inside the mouth;
 - keep the pose, size, position and facing of fix_in.png: sitting on the ground, two small front feet, the same height and width as fix_in.png, at the same place on the canvas;
-- the rendering of fix_in.png: smooth glossy shading going softly from a deep amber-brown at the bottom and on the shadow side to bright gold at the top, one big soft white gloss on the top of the head, a soft light rim along the bottom, ONE clean smooth continuous dark amber-brown outline of even weight with a perfectly smooth silhouette;
-- NOT the bumpy warts of ref.png: the outline stays smooth, no warts, no bumps drawn as circles, no spots, no dots, no speckles, no grain, no texture;
+- NOT the bumpy warts of ref.png: a smooth silhouette, no warts, no bumps drawn as circles, no spots, no dots;
 - keep the flat magenta #FF00FF background, no frame, no shadow, nothing else.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

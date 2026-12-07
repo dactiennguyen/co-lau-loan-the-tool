@@ -25,6 +25,9 @@ MonoBehaviour:
   - id: 130399
     image: {fileID: 2800000, guid: e80346e9a87ae3040ac6ed1294268684, type: 3}
     fx: {fileID: 4900000, guid: 2cd170f3cc7aee2a590ce93dd4f8c14b, type: 3}
+  - id: 130499
+    image: {fileID: 2800000, guid: beee5c2f3a395e5cbabae0f88753208d, type: 3}
+    fx: {fileID: 4900000, guid: 320e1977d4c8ba9a6cfe53a5f556d32c, type: 3}
   - id: 9110
     image: {fileID: 2800000, guid: 94e3af1c667f5491bb71408ea069961b, type: 3}
     fx: {fileID: 4900000, guid: 3fcb43297c27044a4ac7a3914d5565b9, type: 3}

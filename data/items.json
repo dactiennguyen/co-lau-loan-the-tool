@@ -793,6 +793,7 @@
   {"id":732,"name":"Ẩn Binh Phù (30 ngày)","desc":"Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.","type":23,"icon":340,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
   {"id":733,"name":"Thú cưng Kim Thiềm","desc":"Thú cưng đồng hành, tăng sinh lực, phòng thủ và cản đòn.","type":5,"icon":345,"graphic":9312,"elementBits":7,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":734,"name":"Cánh Phượng Hoàng","desc":"","type":4,"icon":341,"graphic":130200,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
-  {"id":735,"name":"Cánh Thanh Long","desc":"","type":4,"icon":342,"graphic":130300,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5}
+  {"id":735,"name":"Cánh Thanh Long","desc":"","type":4,"icon":342,"graphic":130300,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":736,"name":"Cánh Tinh Hà","desc":"","type":4,"icon":346,"graphic":130400,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5}
  ]
 }

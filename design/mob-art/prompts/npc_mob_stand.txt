@@ -3,7 +3,7 @@ Use the image generation tool in EDIT mode on strip_in.png (in the current direc
 strip_in.png is a strip of four equal cells on a flat {bgname} background, from a 2D Vietnamese chibi wuxia mobile game.
 - Cell 1 (left): the character "{name}" as a town NPC, full body. This is WHO he is.
 - Cell 2: the same character's dialogue portrait (head and shoulders). Also WHO he is: the face, hair and colours.
-- Cell 3: a GREY POSE GUIDE: an old placeholder monster, greyed out, standing on its solid dark ellipse shadow in the game's battle stance. Use it ONLY for the pose, the size and the ground line. It is NOT the character: do not copy its face, hair, headwear, clothes or weapon.
+- Cell 3: a GREY POSE GUIDE: an old placeholder monster, greyed out, standing on its solid dark ellipse shadow in the game's battle stance. Use it ONLY for the pose, the size and the ground line. It is NOT the character: do not copy its face, hair, headwear, clothes, weapon or rendering style.
 - Cell 4 (the right quarter): empty.
 
 Keep cells 1-3 exactly as they are. In the empty cell 4 draw the SAME person as cells 1 and 2, now as a battle monster of the game, in the battle stance of the grey pose guide:
@@ -12,14 +12,21 @@ Keep cells 1-3 exactly as they are. In the empty cell 4 draw the SAME person as 
 - {tall}, standing on the same ground line as cell 3, 3/4 view facing the viewer's LEFT like cell 3.
 - under his feet a flat SOLID dark ellipse shadow like the one in cell 3 (opaque, very dark, no gradient), his feet standing on it.
 
-The art style is the game's own, exactly like cell 1 (clean cartoon art):
-- FEW lines. Long, smooth, confident strokes. Every shape closed and clean. No sketchy, feathered, jittery, broken or doubled lines.
-- One HEAVY outline around the whole silhouette, in a very dark saturated shade of the colour it borders ({line}), never grey, never pure black; a little thinner on the top-left lit edges, heavier on the back and underside.
-- A SIMPLE face like cell 1: big anime eyes with one big white highlight, simple solid eyebrows, a short mouth line, a small nose mark. NO wrinkles, NO lines on the forehead, cheeks or under the eyes.
-- Hair as a few BIG smooth clumps with at most 1-3 inner lines each. NO strands, NO hatching. Stubble, if any, is one flat darker skin tone, no hairs.
-- Cloth: 1-2 curved fold lines per piece. Armour as a few BIG smooth plates and broad flat bands. NO scales, NO lamellar rows, NO dense pattern, NO engraving, NO tiny ornament, NO rows of rivets.
-- Soft shading: 2-3 tones per colour with smooth soft transitions, and one big soft white gloss on the hair or helmet, the metal and the eyes. No noise, no texture, no grain, no painterly strokes, no small sparkly highlights, no glow.
+The art style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+ALSO:
 - Chibi proportions like cell 3: a big head (about 40 % of the height), a short stocky body, chunky hands and feet, an oversized weapon.
-- Rich but not neon colours. No smoke, no aura, no particles, no floating bits. Flat {bgname} everywhere outside the characters and their shadows. No text, no frame, no cell borders.
+- No smoke, no aura, no particles, no floating bits. Flat {bgname} everywhere outside the characters and their shadows. No text, no frame, no cell borders.
 
 THE CHARACTER (as in cells 1-2): {desc}

@@ -354,7 +354,8 @@ def cut(key, run):
     for c in lay['cells']:
         x, y, cw, ch = c['cell']
         part = out.crop((round(x * fx_), round(y * fy_), round((x + cw) * fx_), round((y + ch) * fy_)))
-        keyed = P.key(part)
+        # key_tight: cánh có màu hồng tím gần magenta (Tinh Hà) — P.key xoá cả đầu lông hồng; key_tight chỉ xoá nền nối mép
+        keyed = B.key_tight(part) if s.get('key_tight') else P.key(part)
 
         def prep(k):
             """Ô Codex (đã bỏ magenta) -> cỡ ô × k, đặt giữa ô, làm sạch như nhau. Thu nhỏ BOX từ ảnh Codex gốc."""

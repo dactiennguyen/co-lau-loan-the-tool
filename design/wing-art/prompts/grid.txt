@@ -1,14 +1,20 @@
 Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
 
-grid_in.png shows the four drawings of the "{base_name}" back-wing accessory from a 2D chibi mobile RPG, hand drawn by the game's artist ({base_look}), on a flat magenta #FF00FF background, in a 2 x 2 grid: top-left = one wing spread low, top-right = the wing spread high, bottom-left = the wing folded, bottom-right = one wing raised straight up. These are worn behind the character's back.
+grid_in.png shows the four drawings of the old "{base_name}" back-wing accessory from a 2D chibi mobile RPG ({base_look}), on a flat magenta #FF00FF background, in a 2 x 2 grid: top-left = one wing spread low, top-right = the wing spread high, bottom-left = the wing folded, bottom-right = one wing raised straight up. These are worn behind the character's back. Use them ONLY as placeholders for the pose, the size, the angle, the position and the root point; do NOT copy their rendering style.
 
 Redraw ALL FOUR drawings as a NEW wing, "{name}": {desc}.
 
-KEEP THE ARTIST'S RENDERING EXACTLY, only the design and colours change. Someone who sees the new wing next to the original must believe the same artist drew both:
-- each drawing keeps the same silhouette size, the same angle, the same position in its cell and the same root point (where it attaches to the back) as the drawing it replaces; the four new drawings are the same wing seen in the four poses, identical design and colours;
-- {line};
-- the same smooth, flat vector-like rendering as the original: clean shapes, 3 or 4 tones per colour with smooth soft gradients along each feather / membrane panel, a clean light highlight band, crisp anti-aliased edges;
-- the same amount of detail as the original or a little more: every feather / bone / membrane panel drawn as its own clean shape with its own line, nothing merged, nothing vague;
-- NO grain, NO noise, NO texture, NO painterly brush strokes, NO glow, NO sparkles, NO particles, NO neon, NO drop shadow, NO black lines;
-- colours rich but soft like the original (not over-saturated, not plastic);
-- nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings; keep the exact canvas size and the 2 x 2 layout.
+KEEP THE LAYOUT EXACTLY:
+- each drawing keeps the same silhouette size, the same angle, the same position in its cell and the same root point (where it attaches to the back) as the drawing it replaces; the four new drawings are the same wing seen in the four poses, identical design and colours, the same amount of detail in every cell;
+- nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings, no drop shadow; keep the exact canvas size and the 2 x 2 layout.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

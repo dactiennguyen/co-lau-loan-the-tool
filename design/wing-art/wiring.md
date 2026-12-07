@@ -1,5 +1,7 @@
 # Gắn hai cánh mới (chưa làm, chờ người dùng duyệt hình)
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Chi tiết và số đo: [docs/remake/wing-pet-art.md mục 6](../../docs/remake/wing-pet-art.md).
 
 1. `/usr/bin/python3 design/wing-art/wire.py` (xem), rồi `--write`:

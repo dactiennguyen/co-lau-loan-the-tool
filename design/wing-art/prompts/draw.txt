@@ -1,9 +1,18 @@
 Use the image generation tool in EDIT mode on draw_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
 
-draw_in.png shows one back-wing drawing ("{base_name}", a bat wing) from a 2D chibi mobile RPG, drawn by the game's artist, on a flat magenta #FF00FF background. It is worn behind the character's back; the wing ROOT (where it attaches to the back) is at its {root} side.
+draw_in.png shows one old back-wing drawing ("{base_name}", a bat wing) from a 2D chibi mobile RPG, on a flat magenta #FF00FF background. It is worn behind the character's back; the wing ROOT (where it attaches to the back) is at its {root} side.
 
-Replace it with a COMPLETELY DIFFERENT wing design, "{name}". Do NOT draw a bat wing: no finger bones with stretched skin between them, no pointed bat tips, no claw. Use the old drawing ONLY for the size of the area, the angle and the root point. THE NEW WING: {desc}
+Replace it with a COMPLETELY DIFFERENT wing design, "{name}". Do NOT draw a bat wing: no finger bones with stretched skin between them, no pointed bat tips, no claw. Use the old drawing ONLY for the size of the area, the angle and the root point; do NOT copy its rendering style. THE NEW WING: {desc}
 
-RENDERING: exactly the rendering of the original game's wings (look at draw_in.png): one clean, smooth, even, coloured outline, {line}; clean flat vector-like shapes, 3 or 4 tones per colour with smooth soft gradients, a clean light highlight band, crisp anti-aliased edges; as much detail as the original or a little more, every shape its own clean piece. NO grain, NO noise, NO texture, NO painterly strokes, NO glow, NO sparkles, NO particles, NO neon, NO black lines, NO shadow. Colours rich but soft, not over-saturated, not plastic.
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
 
-The new wing fills about the same area as the old one, with the same root point, and stays inside the canvas with a margin; flat magenta #FF00FF everywhere else; keep the exact canvas size.
+The new wing fills about the same area as the old one, with the same root point, and stays inside the canvas with a margin; flat magenta #FF00FF everywhere else, no shadow; keep the exact canvas size.

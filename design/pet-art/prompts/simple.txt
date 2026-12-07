@@ -1,11 +1,21 @@
 Use the image generation tool in EDIT mode on fix_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas size, the flat magenta #FF00FF background and the position of everything.
 
 fix_in.png is a finished game art sheet of a pet ("Kim Thiem", the golden money toad) on a flat magenta #FF00FF background. Every toad will be shown in the game only about 38 pixels wide, so small details turn into specks and mush. Redraw it as THE SAME picture (the same toad, same poses, same sizes, same positions, same eyes, same pink cheeks, same red cord, same tongue and fly, same rich warm gold colour, NOT paler, NOT lighter) but with BIG SIMPLE SHAPES that read at that tiny size:
-- the body: smooth soft shading from a darker orange-brown gold on the shadow side (bottom, lower left, under the chin, between the legs) up to bright gold on the top, and one soft white gloss on the head; the many small warts and spots on the back and head are merged into this shading: at most three or four LARGE soft round bumps on the back, shown only by soft light and shadow, with no outline and no dots;
-- the belly: one smooth pale gold shape with soft shading, no plate lines, no spots;
+- the body: the many small warts and spots on the back and head are merged into the shading: at most three or four LARGE soft round bumps on the back, shown only by light and shadow, with no outline and no dots;
+- the belly: one smooth pale gold shape, no plate lines, no spots;
 - the red cord: one clean smooth red line with at most three small plain gold coins (simple discs with a dark dot);
 - THE BIG COIN: the toad holds it bitten by the coin's TOP EDGE, so the coin hangs down from the mouth in front of the chin (lips over the top rim), exactly as now; in EVERY toad it is the SAME plain coin: one even warm gold, a dark brown rim, one clear dark square hole in the middle, no characters, no engraving; a coin flying in the air is the same plain coin;
-- the outline: ONE thin, smooth, even, crisp dark amber-brown line around each figure (thinner than now, the same weight everywhere), a perfectly smooth silhouette with no bumps, notches or jitter; no dark lines inside the body except the eyes, the mouth line, the toe lines and the coin rim;
-- no grain, no speckles, no tiny dots, no texture, no hatching, no noise anywhere;
-- keep the BIG round eyes exactly as they are now (large dark purple irises with white catchlights), keep the painted 2D game-art style of the input: NOT a 3D render, NOT glossy plastic;
+- a perfectly smooth silhouette with no bumps or notches; no dark lines inside the body except the eyes, the mouth line, the toe lines and the coin rim;
+- keep the BIG round eyes exactly as they are now (large dark purple irises with white catchlights); NOT a 3D render;
 - flat opaque magenta #FF00FF everywhere outside the figures (an opaque PNG, no transparency), no shadow.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

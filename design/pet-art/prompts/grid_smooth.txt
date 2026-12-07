@@ -2,6 +2,19 @@ Use the image generation tool in EDIT mode on in.png (in the current directory) 
 
 in.png is a sprite sheet of a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the finished pet, "{name}": {desc} Keep the top-left cell exactly as it is.
 
-Every OTHER cell shows an old placeholder pet in a different pose. Replace each placeholder with THE SAME pet from the top-left cell: same face, same eyes, same colours, same shapes, same proportions and the same size. Copy the pose of the placeholder exactly: the same body lean, the same leg positions, the same height and the same position in the cell, so that the frames animate smoothly. Where a cell says the pose is the same as another cell, draw the head and body IDENTICAL to that cell (same pixels where nothing moves). The pet faces RIGHT, like the placeholder.
+Every OTHER cell shows an old placeholder pet in a different pose. Replace each placeholder with THE SAME pet from the top-left cell: same face, same eyes, same colours, same shapes, same proportions and the same size. Copy the pose of the placeholder exactly: the same body lean, the same leg positions, the same height and the same position in the cell, so that the frames animate smoothly. Where a cell says the pose is the same as another cell, draw the head and body IDENTICAL to that cell (same pixels where nothing moves). The pet faces RIGHT, like the placeholder. Copy only the pose from the placeholders, never their rendering style.
 
-RENDERING: exactly like the top-left cell in every cell: smooth glossy shading going softly from dark to light across each shape, one big soft white gloss, a soft light rim along the bottom, ONE clean smooth continuous dark coloured outline of even weight (never grey or black) with a perfectly smooth silhouette. Big simple shapes, almost no inner lines. No texture, no warts drawn as circles, no spots, no dots, no speckles, no grain, no noise. No text other than the "z Z" letters where asked. No shadow on the ground.
+RENDERING: every cell exactly like the top-left cell, in this style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No warts drawn as circles, no spots, no dots. No text other than the "z Z" letters where asked. No shadow on the ground.

@@ -1,5 +1,7 @@
 # Icon túi thú mới: gắn sau khi duyệt
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Icon: `ai/icons/i343.png` (Linh Điểu, món 627), `i344.png` (Thần Long, 630), `i345.png` (Kim Thiềm, 733). Hiện cả ba món
 mượn icon 239 (Chồn). Cách vẽ và số đo: [docs/remake/pet-art.md](../../docs/remake/pet-art.md) mục 5a.
 

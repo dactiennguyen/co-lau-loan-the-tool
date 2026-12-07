@@ -4,4 +4,17 @@ grid_in.png is a 2 x 2 sheet of back-wing drawings for a 2D chibi mobile RPG, on
 
 The three other cells show an OLD placeholder wing (a bat wing) in the other poses: top-right = the wing spread higher, bottom-left = the wing folded (seen from behind, the back of the wing faces us), bottom-right = one wing raised straight up. Replace each placeholder with THE NEW WING from the top-left cell in that pose: copy only the pose of the placeholder (its angle, its spread, its size, its position in the cell and its root point where it attaches to the back); the SHAPE is the new wing's shape, never the bat wing's. Same design, same colours, same spines, same fins, same scales, same cloud-scroll edges, the same amount of detail in every cell. In the folded cell the fins are folded together along the spines and the back side of the fins is a deeper teal.
 
-RENDERING: exactly like the top-left cell: the same clean even coloured outline ({line}), the same smooth soft gradients and highlight band, crisp anti-aliased edges. NO grain, NO noise, NO texture, NO painterly strokes, NO glow, NO sparkles, NO black lines, NO shadow. Nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings; keep the exact canvas size and the 2 x 2 layout.
+RENDERING: every cell exactly like the top-left cell, in this style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Nothing crosses from one cell into another; flat magenta #FF00FF everywhere outside the wings, no shadow; keep the exact canvas size and the 2 x 2 layout.

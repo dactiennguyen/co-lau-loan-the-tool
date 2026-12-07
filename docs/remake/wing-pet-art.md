@@ -1,5 +1,7 @@
 # Ảnh cánh và thú cưng: định dạng, style và cách thêm cánh / thú mới
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Viết 05/12 sau khi đọc hết ảnh cánh và thú cưng trong `games/Assets/GameAssets/pets-wings` (2 cánh, 3 thú), code Unity và
 dữ liệu server. Mục đích: vẽ vài cánh và thú mới cùng style, theo cách đã làm cho quái ([mob-art.md](mob-art.md)). Chưa vẽ gì.
 
@@ -259,5 +261,16 @@ Còn khác khuôn (tự nhận):
 | Trong game (bản sao Unity): bản đồ đứng, chạy, chém, đi hai hướng, trận vung / lao / trúng đòn / niệm | `mirror_phuong/board.png`, `mirror_thanhlong/board.png` |
 | Icon ×3 / ×1 cạnh gốc | `icons/icons_<khoá>_3x.png`, `icons/icons_<khoá>_1x.png` |
 | Icon trong Bản thân (túi, ô đeo) | `mirror_icons/board_icons.png` |
+
+### 6b. Cánh Tinh Hà (130400, món 736, icon 346), 07/12
+
+Phong cách chung mới ([art-style](../../.claude/skills/art-style/SKILL.md)). Thiết kế: bản B đã duyệt (cánh dựng, lông trời sao
+chàm → tím → hồng, khung vàng dọc xương), lưu ở `design/wing-art/ai/tinhha/ref.png`, đưa Codex làm ảnh thứ hai
+(`codex_run.sh` tự thêm `-i ref.png` khi `ai/<khoá>/ref.png` có). Khuôn 130000 (khung, .fx giữ nguyên). Lưới: lần 1 / 2
+(lần 2 nhiều xoáy rối). `key_tight=True` trong `wings.py`: đầu lông hồng gần magenta, `P.key` xoá mất (lần cắt đầu chỉ còn
+viền); `B.key_tight` chỉ xoá nền nối mép. Icon `ai/icons/i346.png` dựng thẳng từ ô khung 2 của lần 1 (cỡ, tâm như i163,
+quầng vàng 2 px (250, 226, 52)), không qua Codex. Đã gắn (`wire.py --only=tinhha --write --world`, export:items, tests 326).
+Chưa xem trong bản sao Unity (bản sao đang bị khoá cho phiên khác), chỉ ghép lên nhân vật (`check/on_character_3x.png`).
+Chưa có nguồn món (như 734, 735): chỉ phát qua admin.
 
 Gắn vào game: [design/wing-art/wiring.md](../../design/wing-art/wiring.md).

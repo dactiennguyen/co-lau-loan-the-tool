@@ -14054,6 +14054,11 @@ name = "Cánh Quỷ cấp 3"
 equip = { slot = "wing", level = 101, graphic = 130100, durability = 300, hammers = 5 }
 
 [[item]]
+id = 736
+name = "Cánh Tinh Hà"
+equip = { slot = "wing", level = 101, graphic = 130400, durability = 300, hammers = 5 }
+
+[[item]]
 id = 735
 name = "Cánh Thanh Long"
 equip = { slot = "wing", level = 101, graphic = 130300, durability = 300, hammers = 5 }

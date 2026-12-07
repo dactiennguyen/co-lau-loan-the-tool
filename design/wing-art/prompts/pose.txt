@@ -6,6 +6,17 @@ pose_in.png has two drawings on a flat magenta #FF00FF background, from a 2D chi
 
 Replace the RIGHT bat wing with the SAME wing as on the LEFT (same spines, same cloud-scroll curls, same jade fins, same gold scale plates, same ivory horn, same colours and the same amount of detail), redrawn in the lifted pose of the placeholder: the same area, the same root point, tip at the top-right. Do NOT draw a bat wing: no finger bones with stretched skin, no pointed bat tips.
 
-RENDERING: identical to the LEFT drawing: one clean, smooth, even coloured outline, {line}; clean flat vector-like shapes, 3 or 4 tones per colour with smooth soft gradients, crisp anti-aliased edges. NO grain, NO noise, NO texture, NO painterly strokes, NO glow, NO sparkles, NO black lines, NO shadow.
+RENDERING: identical to the LEFT drawing, in this style:
 
-Flat magenta #FF00FF everywhere else; the right wing stays inside the right half with a margin; keep the exact canvas size.
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Flat magenta #FF00FF everywhere else, no shadow; the right wing stays inside the right half with a margin; keep the exact canvas size.

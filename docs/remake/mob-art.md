@@ -1,5 +1,7 @@
 # Ảnh quái: style của game và cách vẽ quái mới
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Viết 05/12 sau khi đọc hết 86 loại quái (172 tấm ảnh + 172 file `.fx` trong `games/Assets/GameAssets/mobs`). Mục đích:
 vẽ quái mới bằng AI cho M16, M17 và các map sau mà nhìn như cùng một người vẽ với quái gốc. Cách vẽ map ở
 [map-art.md](map-art.md); quái **không** cùng style với map (mục 2).

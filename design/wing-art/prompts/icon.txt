@@ -1,10 +1,20 @@
 Use the image generation tool in EDIT mode on icon_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
 
-icon_in.png is the bag icon of the "{base_name}" back-wing item of a 2D chibi mobile RPG, drawn by the game's artist, on a flat magenta #FF00FF background: one wing seen at an angle, with a bright golden-yellow halo line (about 2 px at icon size) running all around the wing outside its own outline. ref.png shows the NEW wing, "{name}", as drawn on the character sprite sheet ({short}).
+icon_in.png is the bag icon of the old "{base_name}" back-wing item of a 2D chibi mobile RPG, on a flat magenta #FF00FF background: one wing seen at an angle, with a bright golden-yellow halo line (about 2 px at icon size) running all around the wing outside its own outline. Use it ONLY for the composition, the size and the halo line; do NOT copy its rendering style. ref.png shows the NEW wing, "{name}", as drawn on the character sprite sheet ({short}).
 
 Redraw icon_in.png as the bag icon of the NEW wing:
 - exactly the same composition as icon_in.png: one wing, the same angle, the same size, the same position, filling the same area of the canvas;
 - the design and colours of the new wing in ref.png (same feathers / bones / membrane / spots as ref.png);
-- exactly the same rendering as icon_in.png: the same outline weight, the same smooth soft gradients, the same clean flat vector-like look, and the same bright golden-yellow halo line all around the wing;
-- no grain, no texture, no painterly strokes, no glow other than the yellow halo line, no sparkles, no text;
+- the same bright golden-yellow halo line all around the wing as icon_in.png, and no other glow; no text;
 - keep the flat magenta #FF00FF background everywhere outside the halo; no frame, no box.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

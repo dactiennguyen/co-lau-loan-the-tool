@@ -1,5 +1,7 @@
 # Thú cưng mới: Linh Điểu (9310), Thần Long (9311), Kim Thiềm (9312)
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Vẽ 05/12 theo [wing-pet-art.md](wing-pet-art.md) (định dạng `.pet`, style đã đo của 3 thú gốc).
 
 - Mỗi con là hình **vẽ mới bằng Codex**, không đổi màu thú gốc.

@@ -1,9 +1,11 @@
 ---
 name: mob-art
-description: Draw new mobs (quái) for the Unity remake that match the original game's mob style, or study existing mob sprites. Use when the user asks to "vẽ quái", add mobs to a new map (M16 Thiên Môn, M17 Mẫu Sơn, later maps), draw the attack / walk / hurt poses of a mob, read mob sprite sheets / .fx files, check a mob's colours, shadow or animation, or says a drawn mob "nhìn AI" / "lệch style" / "màu chưa chuẩn". Covers the sheet format (battle sheet + walk sheet, actions, ticks), the measured style (chibi, thick coloured outline, soft gradients, white gloss, left-facing, solid baked shadow), the tested Codex pipeline (standing pose, then one grid per sheet), post-processing, packing + .fx writing, and the full check list (colour numbers, positions, GIFs, Unity mirror).
+description: Draw new mobs (quái) for the Unity remake in the common art style (art-style skill), or study existing mob sprites. Use when the user asks to "vẽ quái", add mobs to a new map (M16 Thiên Môn, M17 Mẫu Sơn, later maps), draw the attack / walk / hurt poses of a mob, read mob sprite sheets / .fx files, check a mob's colours, shadow or animation, or says a drawn mob "nhìn AI" / "lệch style" / "màu chưa chuẩn". Covers the sheet format (battle sheet + walk sheet, actions, ticks), the measured style (chibi, thick coloured outline, soft gradients, white gloss, left-facing, solid baked shadow), the tested Codex pipeline (standing pose, then one grid per sheet), post-processing, packing + .fx writing, and the full check list (colour numbers, positions, GIFs, Unity mirror).
 ---
 
 # Mob art in the original game's style
+
+> **Phong cách: đọc skill chung [art-style](../art-style/SKILL.md) trước** (từ 07/12/2026: kiểu thẻ RPG mobile sáng, viền đậm, một màu rực + vàng kim, chuyển màu mượt). Câu STYLE trong đó thay mọi câu mô tả cách vẽ "như hoạ sĩ game gốc" ở trang này và trong prompt của pipeline. Phần dưới vẫn đúng cho định dạng, khung hình, kích thước, công cụ và các bước kiểm.
 
 Read [docs/remake/mob-art.md](../../../docs/remake/mob-art.md) first: format (§1), style numbers (§2), pipeline (§3), checks
 (§3.1). Worked sets: M17 Mẫu Sơn `102000–102060` (`ai/m17.py`), M16 Thiên Môn `102070–102130` (`ai/m16.py`) (one folder per mob under `design/mob-art/ai/`).

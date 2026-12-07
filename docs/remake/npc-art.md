@@ -1,5 +1,7 @@
 # NPC mới: M16 Thiên Môn và M17 Mẫu Sơn (110400–110470)
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Vẽ 05–06/12 cho chuỗi nhiệm vụ 63–80 (NPC 171–178 trong `game-server/data/world.toml`). **Chưa gắn vào game** (mục 5):
 `REMAKE_NPCS` trong `src/cli/export-map-entities.ts` vẫn mượn tấm gốc.
 

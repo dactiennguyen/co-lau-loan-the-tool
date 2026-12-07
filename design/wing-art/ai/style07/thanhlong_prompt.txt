@@ -1,0 +1,13 @@
+Use the image generation tool to CREATE a new image (no input image) and save it as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+Draw the item art of a back-wing item for a 2D chibi mobile RPG: "Cánh Thanh Long (Azure Dragon Wings)". Front view, the pair of wings fully spread in a wide V shape, perfectly mirror-symmetric, centred, filling about 85% of a square canvas, nothing else in the picture (no character, no frame, no text, no card), on a flat solid magenta #FF00FF background.
+
+THE WINGS: a pair of EASTERN DRAGON fin-wings: each side has 4 long sweeping gold spines with fin membrane between them, membrane deep teal at the root turning to bright azure and pale cyan at the wavy edges, a few gold cloud swirls on the membrane; a gold dragon-head ornament holding a white jade pearl joins the two wings in the middle.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. Few, big, simple
+shapes with a clear silhouette; perfectly symmetric where the object is symmetric. One rich, highly saturated main colour
+per item plus polished gold trim and a gold ornament; smooth gradients inside every shape (darker at the root, brighter
+toward the tips), one soft highlight per big shape. A few deliberate four-point sparkles are allowed. NO grain, NO noise,
+NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO tiny clutter. Original design, themed
+on ancient Vietnamese myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

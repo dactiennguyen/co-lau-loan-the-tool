@@ -1,5 +1,7 @@
 # Công cụ art bản đồ
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Style gốc, cách làm và kết quả: [docs/remake/map-art.md](../../docs/remake/map-art.md). Cần Python 3 + Pillow (`/usr/bin/python3`).
 
 **M16 Thiên Môn (bản vẽ mới bằng Codex, không lấy art map cũ):**

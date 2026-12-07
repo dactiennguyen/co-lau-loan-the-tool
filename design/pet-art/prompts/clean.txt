@@ -1,9 +1,20 @@
 Use the image generation tool in EDIT mode on fix_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas size, the flat magenta #FF00FF background and the position of everything.
 
-fix_in.png is a finished game art sheet of a pet ("Kim Thiem", the golden money toad) on a flat magenta #FF00FF background. Redraw it as THE SAME picture: the same character, same design, same poses, same sizes, same positions, same colours, the same coin and the same red cord with its little coins. Only clean up the line work and the painting so it looks hand painted by the game's artist and reads well at small size:
-- the outline: ONE smooth, continuous, crisp dark coloured line (a dark red-brown shade of the gold, never grey or black) of even weight, a little heavier at the bottom-right; a perfectly smooth silhouette: the small wart bumps along the outline are merged into the smooth round shape, no notches, no jitter;
-- the warts on the body: no outlined circles and no dots; at most a few big soft bumps shown only by soft shading;
-- the painting: smooth soft gradients going from dark (bottom and shadow side) to light (top) inside each shape, one big soft white gloss; no grain, no speckles, no tiny dots, no texture, no hatching, no small belly plate lines (the belly is one smooth pale shape);
+fix_in.png is a finished game art sheet of a pet ("Kim Thiem", the golden money toad) on a flat magenta #FF00FF background. Redraw it as THE SAME picture: the same character, same design, same poses, same sizes, same positions, same colours, the same coin and the same red cord with its little coins. Only redraw the line work and the painting in the style below so it reads well at small size:
+- a perfectly smooth silhouette: the small wart bumps along the outline are merged into the smooth round shape;
+- the warts on the body: no outlined circles and no dots; at most a few big soft bumps shown only by shading;
+- the belly is one smooth pale shape, no small plate lines;
 - keep the eyes, the mouth, the big coin with its square hole, the red cord and its small coins, and the toes, drawn cleaner and simpler (the engraved characters on the big coin become four short simple strokes or disappear);
 - keep anything else in the picture (bubbles, letters, flies, tongue) as it is;
 - flat magenta #FF00FF everywhere outside the figures, no shadow.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).

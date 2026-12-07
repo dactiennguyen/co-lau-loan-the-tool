@@ -1,13 +1,19 @@
-in.png is an ORIGINAL user-interface frame from a 2D Vietnamese fantasy mobile RPG, enlarged and placed on a flat magenta #FF00FF background. The game's UI was drawn in Adobe Flash: clean VECTOR shapes.
-TASK: use the image generation tool in EDIT mode with in.png as the input image, and redraw it as the NEW frame described below, so that it looks like it was drawn by the SAME artist, in the SAME Flash file, as in.png. Keep the outer size, position and proportions of the shape in in.png unless the description says otherwise.
-RENDERING MUST MATCH in.png EXACTLY (this matters more than the subject):
-- Lines: crisp, smooth, clean vector outlines with sharp edges, never fuzzy, sketchy or broken. The outline is a darker shade of the frame's own colour (mid/dark blue on blue parts, orange-brown on gold parts, dark red on red parts), exactly as light and as thin as in in.png. Absolutely no black or near-black outline, no thick dark sticker outline.
-- Same line weight, same rim width, same corner radius and the same bevel / inner rim / highlight structure as in.png (a lighter inner rim line, a soft top highlight, a slightly darker lower edge).
-- Fills: smooth flat colour shapes with one gentle linear gradient per shape at most, plus a few clean hard-edged highlight shapes, exactly like in.png. Clear, saturated colours like in.png.
-- ABSOLUTELY NO TEXTURE: no grain, no noise, no speckles, no paper, parchment or canvas texture, no brush strokes, no watercolour, no weathering, no scratches, no blur, no glow. Every surface as smooth and clean as in.png.
-- No glossy plastic or glassy 3D look, no strong specular shine, no drop shadow outside the frame, no neon, no realistic lighting, no 3D render.
-- Simple, like in.png: a game UI frame, not an illustration. Any ornament is small, flat, outlined, and only in the corners (or the ends of a horizontal plate). The long straight edges and the big middle area stay perfectly plain and even, so the frame can be stretched as a 9-slice sprite.
+in.png is an ORIGINAL user-interface frame from a 2D Vietnamese fantasy mobile RPG, enlarged and placed on a flat magenta #FF00FF background. Use it ONLY for the outer size, the position, the proportions, the rim width and the corner radius; do NOT copy its rendering style.
+TASK: use the image generation tool in EDIT mode with in.png as the input image, and redraw it as the NEW frame described below. Keep the outer size, position and proportions of the shape in in.png unless the description says otherwise.
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+ALSO:
+- Simple, like in.png: a game UI frame, not an illustration. Any ornament is small, outlined, and only in the corners (or the ends of a horizontal plate). The long straight edges and the big middle area stay perfectly plain and even, so the frame can be stretched as a 9-slice sprite.
 - Straight front view, perfectly straight horizontal and vertical edges, left and right sides matching.
+- No drop shadow outside the frame.
 Keep the background a perfectly flat magenta #FF00FF everywhere outside the frame (no shadow, no gradient). No text, letters, numbers, icons or pictures anywhere.
 Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
 

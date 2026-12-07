@@ -1,5 +1,7 @@
 # Art bản đồ: style gốc và cách làm map mới
 
+> Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
+
 Ghi 05/12 khi làm nháp M16 Thiên Môn và M17 Mẫu Sơn (hai map game gốc chưa mở, không có layout hay tileset).
 Công cụ ở [design/map-art/](../../design/map-art/), kết quả ra `design/map-art/out/` (không commit).
 Mọi số đo dưới đây đo trên ảnh trong `games/Assets/GameAssets/maps/`.

@@ -1,9 +1,11 @@
 ---
 name: map-art
-description: Make new map art for the Unity remake (tilesets, backgrounds, houses, trees, decorations, layouts) that looks hand-drawn by the original game's artist and never AI-drawn: Codex image edits of one original asset plus post-processing (current method, M16 and M17), or recolour/kitbash of original art (older method, replaced). Use when the user asks to "vẽ map", "vẽ nhà", draw or open a new map (M16 Thiên Môn, M17 Mẫu Sơn or later ones), recolour a tileset or background, add houses or props to a layout, or says the art "nhìn AI" / "ko chuẩn" / "ít chi tiết hơn gốc". Also when the user says a map is "cứng nhắc" or has land you cannot reach. Covers Codex edit prompts, post-processing, terrain tiles, backgrounds, layouts with a reachability check, placing objects in the .bin layout and checking them in the Unity mirror.
+description: Make new map art for the Unity remake (tilesets, backgrounds, houses, trees, decorations, layouts) in the common art style (art-style skill), never AI-looking: Codex image edits of one original asset plus post-processing (current method, M16 and M17), or recolour/kitbash of original art (older method, replaced). Use when the user asks to "vẽ map", "vẽ nhà", draw or open a new map (M16 Thiên Môn, M17 Mẫu Sơn or later ones), recolour a tileset or background, add houses or props to a layout, or says the art "nhìn AI" / "ko chuẩn" / "ít chi tiết hơn gốc". Also when the user says a map is "cứng nhắc" or has land you cannot reach. Covers Codex edit prompts, post-processing, terrain tiles, backgrounds, layouts with a reachability check, placing objects in the .bin layout and checking them in the Unity mirror.
 ---
 
 # Map art that looks like the original artist drew it
+
+> **Phong cách: đọc skill chung [art-style](../art-style/SKILL.md) trước** (từ 07/12/2026: kiểu thẻ RPG mobile sáng, viền đậm, một màu rực + vàng kim, chuyển màu mượt). Câu STYLE trong đó thay mọi câu mô tả cách vẽ "như hoạ sĩ game gốc" ở trang này và trong prompt của pipeline. Phần dưới vẫn đúng cho định dạng, khung hình, kích thước, công cụ và các bước kiểm.
 
 Full write-up, style analysis, cut lines and the list of original houses with their map coordinates:
 [docs/remake/map-art.md](../../../docs/remake/map-art.md). Tools: `design/map-art/` (README there has the run order).

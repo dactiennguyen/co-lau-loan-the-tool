@@ -5,3 +5,4 @@ ai/base/
 ai/mirror*/
 __pycache__/
 ai/icons/run_*/
+ai/**/run_*/
