@@ -392,7 +392,8 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   đeo cánh và thú cùng lúc được. Game gốc cũng vậy: ô trang bị của game gốc là `loại` của món, `sqp.a(sqcc, int)`
   (0x30a067c) trả `J[loại]` khi `loại < J.length` (so 0x30a0bd8, `GetObjectArrayElement` 0x30a0dcc), ô Cánh của cửa sổ Bản
   thân giữ loại 4, ô Thú loại 5 (`sqp.a[]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5}, clinit 0x30a4538) [Đo code].
-- Cấp 101, độ bền 300, cả hai giới (`gender` 2), như bảng vật phẩm của game (test `items_are_the_original_games`).
+- **Cấp 51** (game gốc 101; chủ game đặt 07/12), độ bền 300, cả hai giới (`gender` 2); trừ cấp, như bảng vật phẩm của
+  game (test `items_are_the_original_games`).
   `equip.graphic` bắt buộc khác 0 ở ô cánh: người khác vẽ `.fx` `graphic + 99` sau lưng, và client cho bay khi có cánh
   (server nhận chỗ bay theo [movement](movement.md#bay-bằng-cánh)).
 - **Chỉ số: 3 dòng** (`[gear.wing]`, `gear::wing_lines`). Ảnh cánh game gốc (05/12: Cánh Tiên +10 hai cái, Cánh Quỷ +11,
@@ -415,8 +416,12 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
   (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
 - Sửa chữa tốn 5 búa (`hammers = 5`, `g` của bảng vật phẩm; popup "Cần 5 búa để sửa chữa"), như mục [Độ bền](#độ-bền).
-- Pháp sư nâng cánh tới +16 [Cẩm nang] **như Áo cùng cấp 101**: phí, Lượng, đá cần, tỉ lệ, rớt mốc, bùa bảo vệ, Tách đá
-  theo cột áo ([smith.md](smith.md#chung)); số riêng của cánh chưa đo (project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
+- Pháp sư nâng cánh **như Áo**: phí, Lượng, đá cần, tỉ lệ, rớt mốc, bùa bảo vệ, Tách đá theo cột áo
+  ([smith.md](smith.md#chung)); số riêng của cánh chưa đo (project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
+- **Trần cường hoá cánh theo cấp nhân vật** (`[gear.wing] plus_cap`, `smith::item_plus_cap`; chủ game đặt 07/12, game gốc
+  cánh cấp 101 tới +16 [Cẩm nang]): nhân vật cấp ≤ 100 tới +8, 101–150 tới +12, từ 151 tới +16. Áp ở Nâng cấp, bản xem
+  trước (`upgrade_preview`) và Chuyển cấp sang cánh khác. Cánh đã quá trần (đập trước khi đổi luật) giữ nguyên số +, chỉ
+  không nâng tiếp tới khi nhân vật lên cấp.
 
 <a id="hào-quang"></a>
 

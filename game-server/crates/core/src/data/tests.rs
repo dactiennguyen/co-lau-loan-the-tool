@@ -438,7 +438,12 @@ fn items_are_the_original_games() {
                         0
                     },
             );
-            bad("cấp mặc", e.level as u64 == g["level"].as_u64().unwrap());
+            // Cánh: game gốc cấp 101, chủ game đặt 51 (07/12, docs/rules/items.md#cánh).
+            let level = match slot {
+                Some(EquipSlot::Wing) => 51,
+                _ => g["level"].as_u64().unwrap(),
+            };
+            bad("cấp mặc", e.level as u64 == level);
             let gender = g["gender"].as_u64().unwrap();
             bad(
                 "giới tính",

@@ -37,11 +37,25 @@ pub fn fuse_rate_too_low(s: &SmithRules) -> SmithError {
 }
 
 pub fn plus_cap(s: &SmithRules, level: u16) -> u8 {
-    s.plus_cap
+    cap_in(&s.plus_cap, level)
+}
+
+fn cap_in(table: &[PlusCap], level: u16) -> u8 {
+    table
         .iter()
         .find(|c| level <= c.max_level)
-        .or(s.plus_cap.last())
+        .or(table.last())
         .map_or(PLUS_MAX, |c| c.plus)
+}
+
+/// Trần cường hoá của món `def` khi nhân vật cấp `char_level` nâng: cánh theo cấp nhân vật (`gear.wing.plus_cap`, khi
+/// có), món khác theo cấp món (`smith.plus_cap`).
+pub fn item_plus_cap(cat: &Catalog, def: &ItemDef, char_level: u16) -> u8 {
+    let wing = &cat.gear.wing.plus_cap;
+    if equip_slot(def) == EquipSlot::Wing && def.equip.is_some() && !wing.is_empty() {
+        return cap_in(wing, char_level);
+    }
+    plus_cap(&cat.smith, equip_level(def))
 }
 
 pub fn tier_name(level: u16) -> &'static str {
@@ -518,7 +532,7 @@ pub fn plan_upgrade(
 ) -> Result<UpgradePlan, GameError> {
     near_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, r.item)?;
-    let cap = plus_cap(&cat.smith, equip_level(def));
+    let cap = item_plus_cap(cat, def, p.character.level);
     if item.plus >= cap {
         return Err(SmithError::PlusMaxed {
             item: def.name.clone(),
@@ -961,7 +975,7 @@ pub fn plan_transmute(
         item: r.item,
         item_name: def.name.clone(),
         max: def.transmute,
-        plus: src.plus.min(plus_cap(&cat.smith, equip_level(dst_def))),
+        plus: src.plus.min(item_plus_cap(cat, dst_def, p.character.level)),
     })
 }
 
