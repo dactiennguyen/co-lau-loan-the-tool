@@ -4,6 +4,7 @@ use game_core::gear;
 
 use crate::packets::character::{bag_body, durability_body, equipment_body, info_body};
 use crate::packets::gear::{bonus_body, detail_body};
+use crate::packets::map::map_graph_body;
 use crate::packets::quests::{quest_goals_body, quest_maps_body, quests_body};
 use crate::prelude::*;
 
@@ -78,6 +79,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         send(w, s2c::QUESTS, &quests).await?;
         send(w, s2c::QUEST_GOALS, &goals).await?;
         send(w, s2c::QUEST_MAPS, &quest_maps_body(&cat, &p)).await?;
+        send(w, s2c::MAP_GRAPH, &map_graph_body(&cat, &p)).await?;
     }
     send(w, s2c::CHARACTER_INFO, &info_body(&cat, &p)).await?;
     send(w, s2c::EQUIPMENT, &equipment_body(&cat, &p)).await?;

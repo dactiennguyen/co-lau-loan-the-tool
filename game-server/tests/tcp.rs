@@ -646,7 +646,13 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
     let got = exchange(r, w, c2s::TALK_NPC, &client::talk(1)).await;
     assert_eq!(
         opcodes(&got),
-        [s2c::NPC_SAY, s2c::QUESTS, s2c::QUEST_GOALS, s2c::QUEST_MAPS]
+        [
+            s2c::NPC_SAY,
+            s2c::QUESTS,
+            s2c::QUEST_GOALS,
+            s2c::QUEST_MAPS,
+            s2c::MAP_GRAPH
+        ]
     );
     let (npc, npc_name, text, rows) = client::npc_say(find(&got, s2c::NPC_SAY)).unwrap();
     assert_eq!((npc, npc_name.as_str()), (1, "Trưởng Làng"));
@@ -672,6 +678,7 @@ async fn quest_flow(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) {
             s2c::QUESTS,
             s2c::QUEST_GOALS,
             s2c::QUEST_MAPS,
+            s2c::MAP_GRAPH,
             s2c::DURABILITY
         ]
     );
@@ -791,7 +798,8 @@ async fn whole_chain_through_the_portal() {
             s2c::CHARACTER_INFO,
             s2c::QUESTS,
             s2c::QUEST_GOALS,
-            s2c::QUEST_MAPS
+            s2c::QUEST_MAPS,
+            s2c::MAP_GRAPH
         ]
     );
     assert_eq!(client::players(find(&got, s2c::PLAYERS)), Some(vec![]));

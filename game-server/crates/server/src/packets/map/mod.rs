@@ -57,7 +57,12 @@ pub(crate) fn world_map_body(cat: &Catalog, p: &Player, open: bool) -> Vec<u8> {
 /// gói khi bằng số chặng), chỉ cổng `kind = "map"` (biển thường và vòng xoáy; bỏ biển "Bản đồ" và cổng đóng như đồ thị của
 /// game gốc không có biển Bản đồ thế giới, không có lối ra M22/M23); cấp `u16 m, m × {u16 bản đồ, u16 cấp}` theo các dòng
 /// Bản đồ thế giới chưa đóng (`sqf.d(map)`: dòng đầu khớp, không có thì 0).
-pub(crate) fn map_graph_body(cat: &Catalog) -> Vec<u8> {
+///
+/// Riêng từng nhân vật (bản làm lại, 07/12): bản đồ còn khoá theo nhiệm vụ mốc với `player` (`travel::has_quest`) gửi cấp
+/// [`QUEST_LOCKED_LEVEL`], nên BFS của client (chỉ xét cấp) không đi qua cổng server sẽ chặn "Bạn cần hoàn thành nhiệm vụ
+/// trước khi tới đây". Nhân vật cấp 115 ở nhiệm vụ 37 tìm đường Tiên Cốc → Rìa Hồng Giang đã đi qua Nguyệt Đàm (nhiệm vụ 46)
+/// thay vì Cửu Phong. Nhiệm vụ đổi thì gửi lại (`send_outcome`, `handlers::gear`).
+pub(crate) fn map_graph_body(cat: &Catalog, player: &Player) -> Vec<u8> {
     let edges: Vec<_> = cat.portals.iter().filter(|p| p.kind.is_map()).collect();
     let levels: Vec<_> = cat.world_map.regions.iter().filter(|r| !r.closed).collect();
     let w = edges
@@ -67,9 +72,19 @@ pub(crate) fn map_graph_body(cat: &Catalog) -> Vec<u8> {
         });
     levels
         .iter()
-        .fold(w.u16(levels.len() as u16), |w, r| w.u16(r.map).u16(r.level))
+        .fold(w.u16(levels.len() as u16), |w, r| {
+            let level = if game_core::travel::has_quest(player, r.quest) {
+                r.level
+            } else {
+                QUEST_LOCKED_LEVEL
+            };
+            w.u16(r.map).u16(level)
+        })
         .into_bytes()
 }
+
+/// Cấp gửi trong MapGraph cho bản đồ còn khoá theo nhiệm vụ: không nhân vật nào đạt, BFS của client bỏ bản đồ đó.
+pub(crate) const QUEST_LOCKED_LEVEL: u16 = u16::MAX;
 
 pub(crate) fn write_layout(w: Writer, l: &MapLayout) -> Writer {
     w.u16(l.tileset)

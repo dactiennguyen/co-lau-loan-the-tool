@@ -331,7 +331,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             quest_goals_body(&cat, &p),
         ),
         ("s2c", "QuestMaps", s2c::QUEST_MAPS, quest_maps_body(&cat, &p)),
-        ("s2c", "MapGraph", s2c::MAP_GRAPH, map_graph_body(&cat)),
+        ("s2c", "MapGraph", s2c::MAP_GRAPH, map_graph_body(&cat, &p)),
         (
             "s2c",
             "QuestDone",

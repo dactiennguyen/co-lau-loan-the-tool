@@ -256,7 +256,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::QUESTS, &quests_body(cat, &p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, &p)).await?;
             send(w, s2c::QUEST_MAPS, &quest_maps_body(cat, &p)).await?;
-            send(w, s2c::MAP_GRAPH, &map_graph_body(cat)).await?;
+            send(w, s2c::MAP_GRAPH, &map_graph_body(cat, &p)).await?;
             let now = common::time::now_ms();
             send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
             super::effects::seen(conn, &p.character, now);
