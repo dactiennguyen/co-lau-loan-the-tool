@@ -1,1 +1,3 @@
 study/
+ai/**/run_*/
+__pycache__/

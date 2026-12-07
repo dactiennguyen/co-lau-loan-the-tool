@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two cells on flat magenta #FF00FF. Each shows a spinning throwing ring weapon ("Nhật Nguyệt Luân": a gold ring with four curved hook blades, each blade its own colour: gold sun, ice blue, fire red-orange, violet) flying through the air after being thrown, and a flat LIGHT GREY shape: the motion trail of the throw. The grey shape is a speed streak running from the thrower's hand (thin end, on the right) to the ring (wide end), plus two curved spin swooshes wrapping around the ring. Left cell = just thrown; right cell = a moment later, further away, the streak thinner.
+
+Paint each grey shape as the magic trail of this spinning ring, filling exactly the grey shape (same outline, same pointed tips, nothing outside it): the streak is a smooth band of wind-light made of FOUR parallel colour ribbons running along its length (gold, ice blue, fire orange-red, violet, matching the four blades), bright and saturated near the ring, fading to pale gold-white at the thin end near the hand. The two spin swooshes around the ring are clean crescent arcs, each split into the same four colours like a spinning colour wheel, with a white-gold bright inner edge. Bold outline in a dark shade of each colour around the trail.
+
+Do NOT change the ring weapon itself (keep every pixel of it), do not move anything, keep magenta everywhere else, including inside the ring.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No splashes, no droplets, no smoke, no particles, no sparks flying loose; no text, no frame.

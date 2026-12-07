@@ -1,0 +1,13 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png, on a flat magenta #FF00FF background:
+- LEFT: a chibi {who} character from a 2D mobile RPG in {his} standing pose, wearing a level-101 outfit (helmet or crown, armour, {old_weapon}), drawn by the game's own artist in Adobe Flash vector style;
+- RIGHT column: three approved bag icons of the NEW level-151 set "{set}": top = the headpiece, middle = the armour, bottom = the {new_weapon}.
+
+Edit ONLY the character on the left: dress {him} in the new set exactly as the icons show it ({details}), replacing the old headpiece, armour and {old_weapon}.
+
+Keep exactly: the body proportions, face, eyes, hair, skin, hands, the pose, the size and the position; the new headpiece sits where the old one is; the armour covers the same body area; {weapon_rule} Nothing else may move.
+
+Style: exactly like the character's original drawing: thick dark coloured outer contour (never pure black), thinner tapered inner lines, smooth dark-to-light gradient inside each shape, long clean white gloss on metal, crisp edges; no grain, no texture, no tiny sparkles, no tiny symbols.
+
+Leave the right column unchanged. Magenta #FF00FF background everywhere else; no ground shadow, no text.

@@ -5,10 +5,11 @@ from PIL import Image
 G = Path('/Volumes/D/TEST/co-lau-loan-the/games/Assets/GameAssets/characters')
 M = 60
 _cache = {}
+EXTRA = []   # thư mục tấm mới (gear_sheet.py), tìm trước thư mục game
 
 def meta(n):
     if n in _cache: return _cache[n]
-    d = G if (G / f'{n}.png').exists() else G.parent / 'weapons'
+    d = next((e for e in EXTRA if (e / f'{n}.png').exists()), None) or (G if (G / f'{n}.png').exists() else G.parent / 'weapons')
     b = (d / f'{n + 99}.meta.bytes').read_bytes()
     o = 0
     def r(fmt):

@@ -1,0 +1,19 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a {cols} grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): the approved {who} character of a 2D chibi mobile RPG wearing the NEW level-151 set "{set}" (left) and the approved bag icon of the new item (top right). It is the reference for the DESIGN and COLOURS. Leave it unchanged;
+- the next {n} cells: the {layer} of an OLD outfit of the same game drawn by the game's own artist, enlarged, one animation frame per cell (stand, run, attack, jump, fall, climb…), drawn alone, without the body, face or hands that the game draws on other layers. Later cells are empty.
+
+Redraw EVERY frame cell as the same layer of the NEW item exactly as worn in cell 1: same parts, colours and ornaments ({map}), so that all frames show ONE consistent item seen from the angle of that frame.
+
+In each frame cell keep exactly: the pose of that frame, its size and its position in the cell, where the pieces bend, how cloth, feathers or tassels flow in that frame, the empty gaps where the game draws the other layers (do NOT draw a face, a body or hands). Each old part becomes the matching new part in the same place.
+
+Draw at this large size as crisp Adobe Flash vector art like the old frames:
+- the outer contour is ONE smooth continuous stroke with an EVEN width all around, as thick as in the old frames: no wobbles, bumps, thick and thin spots, jaggies, gaps or double lines;
+- outline colour follows the shape inside, never black: dark navy around blue, dark blue-grey around white and silver, warm dark brown around gold;
+- every edge and inner line razor sharp, vector clean: no blur, no soft halo, no smudge, no grain, no noise, no glow haze;
+- BOLD, FEW, BIG shapes: feathers are a few big clear feather shapes with simple pointed tips, no hair-thin strands, no tiny sparkles, no tiny symbols;
+- each shape has a simple smooth dark-to-light gradient and one clean long white gloss streak on metal; white and silver parts stay clean white with one soft cool blue shade, no dirty grey bands;
+- inner lines few, thin and tapered, in a darker shade of the colour they sit on.
+{extra}
+Leave cell 1 and the empty cells unchanged; flat magenta #FF00FF everywhere else; no grid lines, no text, no ground shadow.

@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the bag icon of "{old}", a top-tier item from a 2D chibi mobile RPG, drawn by the game's own artist in Adobe Flash vector style, on a flat magenta #FF00FF background.
+
+Redraw it as the bag icon of a NEW, even more precious top-tier item of the same kind, "{new}": {desc}
+
+Same size, angle and position as the original, filling the same area. As RICH and DETAILED as the original: about as many separate parts, plates, bevels, ornaments and gems as the original has, so it clearly looks like a high-level legendary item, but every part is a clear, readable shape (no tiny filigree, no dense patterns).
+
+Drawing style, exactly like the original artist:
+- LINE WEIGHT VARIES: a thick dark coloured outer contour (dark navy on blue and white parts, dark reddish brown on gold parts, never pure black); inner lines clearly thinner, smooth, tapering at their ends like a brush or Flash pen stroke, a few long confident strokes rather than many short ones;
+- inside each shape the colour goes SMOOTHLY from dark at the shadow edge to light in the middle (like the gold of the original), no flat dead areas, no hard noisy cel blotches;
+- metal and gems have long clean white gloss streaks and a small bright highlight, like the original;
+- crisp clean edges, no grain, no texture, no hatching, no sketchy or jittery lines, no blur, no specks.
+
+{colours}
+Keep the flat magenta #FF00FF background everywhere outside the item; no frame, no box, no ground shadow, no text.

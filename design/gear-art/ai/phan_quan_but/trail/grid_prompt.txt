@@ -1,0 +1,17 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png has two cells on flat magenta #FF00FF. Each shows a magic calligraphy brush weapon ("Phán Quan Bút": purple-black and cinnabar bristles, gold dragon head with a red flame mane) at the end of a sword swing, and a flat LIGHT GREY shape: the area of the slash trail left by the swing. Left cell = the big trail at the end of the swing; right cell = the short trail tail a moment later.
+
+Paint each grey shape as the slash trail of this weapon: one huge sweeping CALLIGRAPHY INK STROKE filling exactly the grey shape (same outline, same pointed tips, nothing outside it). Inside: deep purple-black ink along the inner (concave) edge, turning smoothly into rich cinnabar red and then bright orange-gold toward the outer edge and the tips, like a brush stroke dragged through the air. The pointed tips split into 2-3 big tapered hair-like points (dry-brush ends), as clean shapes. One soft light streak running along the stroke. Bold dark-crimson outline around the stroke.
+
+Do NOT change the brush weapon itself (keep every pixel of it), do not move anything, keep magenta everywhere else.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. Few, big, simple
+shapes with a clear silhouette; perfectly symmetric where the object is symmetric. One rich, highly saturated main colour
+per item plus polished gold trim and a gold ornament; smooth gradients inside every shape (darker at the root, brighter
+toward the tips), one soft highlight per big shape. A few deliberate four-point sparkles are allowed. NO grain, NO noise,
+NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO tiny clutter. Original design, themed
+on ancient Vietnamese myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+No ink splashes, no droplets, no smoke, no particles; no text, no frame.
