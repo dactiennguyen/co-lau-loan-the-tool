@@ -605,6 +605,24 @@ def boost_coloured(img, mul, smin, hues=(0, 360)):
     return img
 
 
+def scale_out(out, n, k):
+    """Thu cả hai tấm đã dựng (trận n + n+9.fx, đi bộ n+8) theo k: từng khung, dx, dy và hộp động tác × k, neo đáy nên chân vẫn ở
+    đáy hộp, nhịp giữ nguyên. Cho quái mà khuôn to hơn quái thường cùng map (SPECS `scale`, 07/12: Tiên Hạc, Ngọc Sư, Gấu Ngựa
+    lấy cỡ quái tinh anh / boss Bạch Hổ). LANCZOS khi thu nhỏ (mob_sheets._scaled phóng to dùng NEAREST vì lý do riêng)."""
+    for sheet_n, fx_n, width in ((n, n + 9, 512), (n + 8, n + 8, 1024)):
+        im = Image.open(out / f'{sheet_n}.png').convert('RGBA')
+        fx = M.parse(out / f'{fx_n}.fx.bytes')
+        tiles = [im.crop((x, y, x + w, y + h)).resize((max(1, round(w * k)), max(1, round(h * k))), Image.LANCZOS)
+                 for x, y, w, h in fx['frames']]
+        sheet, boxes = B.pack(tiles, width)
+        fx.update(w=sheet.width, h=sheet.height, frames=boxes)
+        for a in fx['acts']:
+            a.update(w=round(a['w'] * k), h=round(a['h'] * k),
+                     steps=[[(fi, round(dx * k), round(dy * k)) for fi, dx, dy in st] for st in a['steps']])
+        sheet.save(out / f'{sheet_n}.png')
+        (out / f'{fx_n}.fx.bytes').write_bytes(B.write_fx(fx))
+
+
 def cmd_build(s, n, out):
     out.mkdir(parents=True, exist_ok=True)
     import copy
@@ -729,6 +747,8 @@ def cmd_build(s, n, out):
         act['steps'] = [[(use[i], *wt[use[i]][1:])] for i in range(len(act['steps']))]
     wsheet.save(out / f'{n + 8}.png')
     (out / f'{n + 8}.fx.bytes').write_bytes(B.write_fx(nw))
+    if s.get('scale'):
+        scale_out(out, n, s['scale'])
     print('màu so dáng đứng: trận', btone, 'đi', wtone)
     bad = B.report([(f'trận {k}{v}', f[0]) for (k, v), f in zip(sorted(bkeys, key=str), frames)]
                    + [(f'đi {i}', t[0]) for i, t in enumerate(wt)], int(base_colours(s['base']) * 1.1))

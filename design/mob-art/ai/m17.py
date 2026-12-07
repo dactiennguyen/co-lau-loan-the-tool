@@ -42,6 +42,7 @@ SPECS = {
         trail='warm red-brown and gold with a few tumbling star anise pods'),
     'gau_ngua': dict(
         n=102060, base=100290, name='Gấu Ngựa Mẫu Sơn', prompt_name='Gau Ngua Mau Son (Mau Son Moon Bear)',
+        scale=0.75,  # 07/12: khuôn Đại Địa Cự Hùng (M21) cao 121 → ~91; quái gốc trung vị 88, M1–M14 cao nhất 107
         desc='a big chibi Asiatic black bear standing on two legs, dark slate-blue fur (not pure black) with lighter blue '
              'highlights, the famous big white V-shaped crescent mark on its chest, a cream muzzle, round ears, big angry '
              'anime eyes, wearing a straw-yellow palm-leaf rain cape over its shoulders tied with red cord, holding a big '
