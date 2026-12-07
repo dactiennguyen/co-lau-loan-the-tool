@@ -307,11 +307,35 @@ namespace Games.Tests
         {
             var learnt = new List<SkillEffect>
                 { AutoActions.Effect(Tree, 4000, 1)!, AutoActions.Effect(Tree, 4001, 1)!, AutoActions.Effect(Tree, 4002, 1)! };
-            Assert.IsTrue(AutoAi.SavesFor(4000, learnt), "Băng Tiễn Thuật gây sát thương: để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4001, learnt), "Hàn Lưu Thánh Thủy hồi máu: không để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4002, learnt), "Độc Thủy Ám Thuật triệt năng lượng: không để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4005, learnt), "chưa học");
-            Assert.IsFalse(AutoAi.SavesFor(SkillTreeSpec.Auto.None, learnt));
+            Assert.IsTrue(AutoAi.SavesFor(4000, learnt, 20), "Băng Tiễn Thuật gây sát thương: để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4001, learnt, 40), "Hàn Lưu Thánh Thủy hồi máu: không để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4002, learnt, 70), "Độc Thủy Ám Thuật triệt năng lượng: không để dành");
+            Assert.IsFalse(AutoAi.SavesFor(4005, learnt, 90), "chưa học");
+            Assert.IsFalse(AutoAi.SavesFor(SkillTreeSpec.Auto.None, learnt, 90));
+        }
+
+        [Test]
+        public void A_damage_preferred_skill_saves_mana_from_half_its_cost()
+        {
+            var learnt = new List<SkillEffect> { AutoActions.Effect(Tree, 4005, 1)! };
+            int cost = learnt[0].Cost;
+            Assert.IsFalse(AutoAi.SavesFor(4005, learnt, cost * 0.5 - 1), "dưới nửa giá: dùng kỹ năng khác như thường");
+            Assert.IsTrue(AutoAi.SavesFor(4005, learnt, cost * 0.5), "từ nửa giá: để dành");
+        }
+
+        [Test]
+        public void A_heal_preferred_skill_waits_until_that_much_hp_is_lost()
+        {
+            SkillEffect heal = AutoActions.Effect(Tree, 4001, 1)!;
+            var learnt = new List<SkillEffect> { heal };
+            double gain = Math.Floor(heal.Heal * 1000);
+            Assert.Greater(gain, 0);
+            var me = new AiSide { ManaMax = 100, HpMax = 1000, Hp = 1000 };
+            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(4001, learnt, me), "đầy máu: không ưu tiên");
+            me.Hp = 1000 - gain + 1;
+            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(4001, learnt, me), "mất ít hơn phần hồi");
+            me.Hp = 1000 - gain;
+            Assert.AreEqual(4001, AutoAi.Preferred(4001, learnt, me), "mất đủ phần hồi: ưu tiên");
         }
 
         [Test]

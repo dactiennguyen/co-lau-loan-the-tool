@@ -617,7 +617,7 @@ pub const URGENT: f64 = 5e3;
 /// #luật-của-người-chơi): the first when it scores URGENT or is a Hoàn Linh Dược; else Chưởng ưu tiên (`preferred`) when
 /// it is in the list (the nội lực pays for it); else a Kim Đan Dược when `mana_low` (Dùng bình mana, nội lực below its
 /// %); else, with a preferred skill not paid for yet and `save` (it deals damage, see `saves_for`), the best that is not a
-/// skill (its nội lực is saved); else the first. A heal, buff or sap preferred skill is cast when paid for but nothing is
+/// skill (its nội lực is saved, from SAVE_FROM of its cost); else the first. A heal, buff or sap preferred skill is cast when paid for but nothing is
 /// saved for it: saving for those took about twice the turns (simulation 07/12). With `danger` (own HP within mob_threat) the rules are left out and the first is taken: a heal may save the battle, a
 /// mana potion or saved nội lực does not.
 pub fn choose(
@@ -654,13 +654,26 @@ pub fn choose(
         .or(Some(top))
 }
 
+/// The share of its cost from which a damage Chưởng ưu tiên has its nội lực saved (`saves_for`); below it the other skills
+/// are weighed as usual (simulation 07/12: saving from 0 took 40.6 turns with a 100 skill, from half its cost 29.1).
+pub const SAVE_FROM: f64 = 0.5;
+
 /// Whether Chưởng ưu tiên `id` has its nội lực saved for it until paid for (`choose`): only a skill that deals damage or
-/// turns pieces into Kiếm lửa; a heal, buff or sap is cast when paid for and nothing is saved.
-pub fn saves_for(id: i32, skills: &[SkillEffect]) -> bool {
-    skills
-        .iter()
-        .find(|e| e.id == id)
-        .is_some_and(|e| matches!(e.kind, EffectKind::Damage | EffectKind::Fire))
+/// turns pieces into Kiếm lửa, and only once `mana` reaches SAVE_FROM of its cost; a heal, buff or sap is cast when paid
+/// for and nothing is saved.
+pub fn saves_for(id: i32, skills: &[SkillEffect], mana: f64) -> bool {
+    skills.iter().find(|e| e.id == id).is_some_and(|e| {
+        matches!(e.kind, EffectKind::Damage | EffectKind::Fire) && mana >= SAVE_FROM * e.cost as f64
+    })
+}
+
+/// Whether Chưởng ưu tiên `e` is wanted this turn: a heal only once at least what it heals is lost (cast at full HP it
+/// wastes nội lực and the turn; simulation 07/12: 28.9 → 25.7 turns); any other skill always.
+pub fn preferred_now(e: &SkillEffect, hp: f64, max_hp: f64) -> bool {
+    match (e.kind, e.heal) {
+        (EffectKind::Heal, Some(x)) => max_hp - hp >= (x * max_hp).floor(),
+        _ => true,
+    }
 }
 
 /// The one skill a timed battle casts, as soon as the nội lực pays for it: one that turns pieces into Kiếm lửa (Hỏa Kiếm

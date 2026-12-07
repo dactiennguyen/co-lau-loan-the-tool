@@ -1042,8 +1042,9 @@ export interface FightSettings {
   mpPotionMax: number;
   mpPotionKeep: number;
   mpPotionPct: number;
-  /** Chưởng ưu tiên: the skill id cast as soon as the nội lực pays for it; for a damage skill its nội lực is saved until
-   * then (a heal, buff or sap saves nothing); null weighs every learnt skill. */
+  /** Chưởng ưu tiên: the skill id cast as soon as the nội lực pays for it (a heal only once that much HP is lost); for a
+   * damage skill its nội lực is saved from half its cost until then (a heal, buff or sap saves nothing); null weighs
+   * every learnt skill. */
   preferredSkill: number | null;
   /** Tự gộp đá khi túi đầy, off unless turned on: a fight job with a full bag goes to Pháp sư (M1), merges the locked
    * stones up to Đá cấp mergeUpTo (12, Max, by default) with Xu khóa only, as much as the Xu khóa pays for, and comes

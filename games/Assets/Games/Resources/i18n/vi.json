@@ -290,7 +290,7 @@
       "potion_mp": "Dùng bình mana khi mana dưới",
       "potion_title": "Bình máu, mana",
       "repair": "Tự sửa đồ hỏng sau trận",
-      "skill_hint": "Đủ nội lực thì dùng chưởng đã chọn; chưởng đánh chưa đủ thì để dành nội lực cho nó. Chạm lại để bỏ chọn.",
+      "skill_hint": "Đủ nội lực thì dùng chưởng đã chọn (hồi máu: khi đã mất máu); chưởng đánh thì để dành từ nửa giá. Chạm lại để bỏ chọn.",
       "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
       "skill_title": "Chưởng ưu tiên",
       "title": "Tự động"

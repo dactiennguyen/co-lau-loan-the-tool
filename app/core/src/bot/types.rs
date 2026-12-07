@@ -359,9 +359,10 @@ pub struct FightSettings {
     pub mp_potion_keep: u32,
     #[serde(default = "thirty")]
     pub mp_potion_pct: u32,
-    /// Chưởng ưu tiên (06/12): the skill id cast as soon as the nội lực pays for it; until then, for a damage skill, the
-    /// nội lực is saved for it (no other skill is cast unless it may end the battle); a heal, buff or sap saves nothing
-    /// (battle_actions::saves_for, 07/12). None weighs every learnt skill (best_action).
+    /// Chưởng ưu tiên (06/12): the skill id cast as soon as the nội lực pays for it (a heal only once that much HP is lost,
+    /// battle_actions::preferred_now); for a damage skill, from half its cost the nội lực is saved for it (no other skill
+    /// is cast unless it may end the battle); a heal, buff or sap saves nothing (battle_actions::saves_for, 07/12). None
+    /// weighs every learnt skill (best_action).
     #[serde(default)]
     pub preferred_skill: Option<i32>,
     /// Tự gộp đá khi túi đầy, off unless turned on: when a fight job finds the bag full before its next battle, the bot

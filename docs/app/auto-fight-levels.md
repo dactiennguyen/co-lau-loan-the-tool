@@ -73,11 +73,13 @@ chưởng gốc luôn lợi nhất trên mỗi nội lực (mô phỏng 06/12: m
    quái, bình máu lúc nguy hiểm (`0,5 × Kill`); hay việc đầu là bình máu (máu dưới ngưỡng, điểm thấp hơn) — như `battle_actions::choose`
    của app.
 2. **Chưởng ưu tiên** (`AutoPlayConfig.Skill`, cửa sổ Tự động) khi đủ nội lực. Chỉ tính khi đã học, máy chủ chưa từ chối trong trận và
-   giá không lớn hơn thanh nội lực (`AutoAi.Preferred`); không thì như không chọn.
+   giá không lớn hơn thanh nội lực (`AutoAi.Preferred`); chưởng hồi máu chỉ tính khi máu đã mất ít nhất bằng phần nó hồi (từ 07/12,
+   đầy máu mà dùng là phí nội lực và lượt); không thì như không chọn.
 3. **Bình mana** khi được phép (ô bật, nội lực dưới ngưỡng %, chưa uống đủ 2 bình, không còn lượt thêm), dù điểm thấp.
 4. Có chưởng ưu tiên **gây sát thương** (loại Damage hay Kiếm lửa, `AutoAi.SavesFor`) mà chưa đủ nội lực: việc tốt nhất **không phải
-   kỹ năng** (để dành nội lực cho chưởng ưu tiên). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (từ 07/12): đủ nội lực
-   mới dùng, chưa đủ thì theo điểm, vì để dành cho chúng chậm gần gấp đôi (bảng dưới).
+   kỹ năng** (để dành nội lực cho chưởng ưu tiên), chỉ khi nội lực đã từ nửa giá chưởng (`AutoAiSpec.Actions.SaveFrom` = 0,5, từ
+   07/12); dưới nửa giá thì theo điểm (vẫn dùng Băng Tiễn Thuật…). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (từ
+   07/12): đủ nội lực mới dùng, chưa đủ thì theo điểm, vì để dành cho chúng chậm gần gấp đôi (bảng dưới).
 5. Còn lại: việc điểm cao nhất.
 
 Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`MobThreat`) thì bỏ các luật 2–4, lấy việc điểm cao nhất: bình mana hay
@@ -94,12 +96,33 @@ quái 600 máu, 200 trận mỗi dòng, mức Thông minh). Số lượt của m
 
 Hai bình mana mỗi trận bớt khoảng 12% số lượt; ngưỡng 30% hay 100% như nhau (trận bắt đầu ở 0 nội lực nên uống ngay hai lượt đầu).
 Không chưởng ưu tiên nào nhanh hơn rõ để tự cân; chọn chưởng hồi máu (4001) hay 4002 thì chậm gần gấp đôi
-(lúc còn để dành nội lực cho mọi chưởng ưu tiên; từ 07/12 hai loại này không để dành nữa, chưa mô phỏng lại). Thường và Thông minh gần
+(lúc còn để dành nội lực cho mọi chưởng ưu tiên). Từ 07/12 hai loại này không để dành nữa; mô phỏng lại 07/12 (200 trận, nội lực
+20): chọn 4001 còn 28,9 lượt, thắng 99,5% (trước 65,6, 97%); chọn 4002 còn 24,5 lượt, thắng 100% (trước 57,3, 85%), gần bằng tự cân
+24,2. Đổi lại Độc Thủy Ám Thuật (75 nội lực) gần như không bao giờ được dùng: Băng Tiễn Thuật tiêu nội lực trước khi đủ 75; Hàn Lưu
+Thánh Thủy được dùng khoảng 0,7 lần mỗi trận. Thường và Thông minh gần
 bằng nhau.
+
+**Mô phỏng 07/12 lần hai** (cùng trận, 200 trận mỗi dòng) cho hai luật mới: để dành từ nửa giá và chưởng hồi máu chỉ khi đã mất đủ máu.
+Số lượt (số lần dùng chưởng ưu tiên mỗi trận):
+
+| Chưởng ưu tiên | Nội lực 20: trước | Nội lực 20: sau | Nội lực 12,4: trước | Nội lực 12,4: sau |
+|---|---:|---:|---:|---:|
+| 4005 Băng Long Chưởng (100) | 40,6 (1,8) | **29,1** (0,5) | 45,4 | **33,9** |
+| 4008 Mưa Sao Băng (100) | 34,1 (1,7) | **27,1** (0,5) | 41,5 | **33,6** |
+| 4004 Nghịch Thủy Hàn Kiếm (75) | 31,1 (1,9) | **29,2** (1,3) | 38,6 | **34,7** |
+| 4007 Bách Băng Chỉ Kiếm (75) | 27,1 | 27,3 | 36,6 | **34,0** |
+| 4001 Hàn Lưu Thánh Thủy (hồi máu) | 28,9 (0,7) | **25,7** (0,3) | 34,0 | 33,6 |
+| Tự cân | 24,2 | 24,2 | 33,1 | 33,1 |
+
+Chưởng 25–50 nội lực không đổi; nội lực 6,2 mọi dòng khoảng 44,6. Đổi lại chưởng đắt được dùng ít hơn. Đã thử và bỏ: để dành từ
+80% giá (gần như không bao giờ dùng chưởng ưu tiên), ưu tiên mềm (chỉ dùng chưởng ưu tiên khi điểm kém việc tốt nhất không quá 1–2
+kiếm: 46–47 lượt, vì vẫn để dành mà không dùng), để dành cho Độc Thủy Ám Thuật khi quái gần đủ nội lực ra chiêu (thêm khoảng 2 lượt),
+chưởng hồi máu chỉ khi điểm dương (24,3 lượt nhưng gần như không bao giờ dùng).
 
 Chọn chưởng đắt thì hạ quái chậm hơn để tự đánh tự cân (mô phỏng 06/12, Thủy lv20: luôn dùng chưởng mạnh nhất khoảng 16–17 lượt, tự cân
 8–11 lượt); cửa sổ không chọn sẵn chưởng nào. Test: `AutoAiTests.Choose_puts_kills_first_then_the_preferred_skill_then_mana_potions`,
-`Decide_drinks_an_allowed_mana_potion_and_saves_mana_for_the_preferred_skill`, `Preferred_skill_needs_to_be_learnt_and_fit_the_bar`.
+`Decide_drinks_an_allowed_mana_potion_and_saves_mana_for_the_preferred_skill`, `Preferred_skill_needs_to_be_learnt_and_fit_the_bar`,
+`A_damage_preferred_skill_saves_mana_from_half_its_cost`, `A_heal_preferred_skill_waits_until_that_much_hp_is_lost`.
 Tool desktop làm cùng luật ([07-auto-battle](events/07-auto-battle.md#luật-của-người-chơi)).
 
 Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
