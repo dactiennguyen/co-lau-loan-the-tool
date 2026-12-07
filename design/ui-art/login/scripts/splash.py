@@ -1,12 +1,16 @@
-"""Splash có nhân vật (chủ game chọn 08/12): nền B2 + ba anh hùng của game.
-Bước (mỗi bước Codex chạy bằng raw2/job.sh <thư mục>, prompt trong thư mục đó):
+"""Nền đăng nhập + splash có nhân vật (chủ game chọn 08/12). Ảnh Codex gốc không giữ (.gitignore); chạy lại thì tạo lại.
+Mỗi bước Codex chạy bằng zsh raw2/job.sh raw2/<thư mục> (đọc in.png + prompt.txt, ghi out.png).
+  0. Nền B2: raw2/b2 (ngang 1536x1024) và raw2/b2p (dọc 1024x1536), in.png là tấm màu magenta trơn cùng cỡ.
+     flat.py raw2/b2/out.png out2/b2.png; flat.py raw2/b2p/out.png out2/b2p.png
+     -> JPEG q92 games/Assets/GameAssets/ui/x1/bg_login.jpg, bg_login_portrait.jpg.
   1. python3.13 splash.py ref   -> raw2/sp/in.png: B2 ngang + ba nhân vật ghép từ tấm sprite thật (design/gear-art/compose.py)
      dán thô lên gò cỏ; Codex (raw2/sp) vẽ lại nhân vật theo kiểu phẳng của nền, giữ trang phục, vũ khí.
   2. python3.13 splash.py small -> raw2/sp2/in.png (ngang) và raw2/spp2/in.png (dọc, nền raw2/b2p): cắt gò + ba nhân vật
      từ raw2/sp/out.png, thu nhỏ (màn rộng 2307 phóng ảnh lên, khung tải ở giữa màn không được che đầu; màn dọc cắt hai bên),
      dán lên nền; Codex (raw2/sp2, raw2/spp2) nối mép, bỏ thuyền thừa.
   3. flat.py raw2/sp2/out.png out2/splash.png 3 0.0008 0.85 (cắt 16:9 lệch xuống, giữ chân nhân vật);
-     flat.py raw2/spp2/out.png out2/splash_portrait.png; lưu JPEG q92 vào games/Assets/GameAssets/ui/x1/."""
+     flat.py raw2/spp2/out.png out2/splash_portrait.png; JPEG q92 -> ui/x1/splash.jpg, splash_portrait.jpg.
+Logo: logo.py."""
 import sys
 from PIL import Image, ImageDraw, ImageOps
 ROOT = '/Volumes/D/TEST/co-lau-loan-the/'

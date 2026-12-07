@@ -1,13 +1,12 @@
 """Logo chữ "Anh Hùng Loạn Thế" (design/ui-art/login): chữ dựng từ font thật (azuki, font của game, đủ dấu tiếng Việt),
-hiệu ứng bằng code: tô vàng kim chuyển màu, viền nâu đỏ đậm, viền vàng ngoài, khối nổi, bóng đổ. Cả hai bản chỉ có chữ;
-full() (thêm hoạ tiết kiếm + trống đồng do Codex vẽ, raw/emblem) bị bỏ 08/12, giữ lại để tham khảo.
-python3.13 logo.py [out.png]"""
-import sys
+hiệu ứng bằng code: tô vàng kim chuyển màu, viền nâu đỏ đậm, viền vàng ngoài, khối nổi, bóng đổ. Cả hai bản chỉ có chữ
+(chủ game 08/12: bỏ hoạ tiết trống đồng + kiếm).
+python3.13 logo.py  -> games/Assets/GameAssets/ui/x1/logo.png (dọc, hai dòng) + logo_wide.png (ngang, một dòng)"""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 ROOT = '/Volumes/D/TEST/co-lau-loan-the/'
 FONT = ROOT + 'games/Assets/GameAssets/fonts/ttf/azuki.ttf'
-D = ROOT + 'design/ui-art/login/'
+X1 = ROOT + 'games/Assets/GameAssets/ui/x1/'
 
 def mask(text, size, track=0):
     """chữ trắng trên nền đen (L), cắt sát, chừa lề cho viền."""
@@ -113,29 +112,9 @@ def wide():
     out.alpha_composite(a, (0, out.height - a.height)); out.alpha_composite(b, (a.width + gap, out.height - b.height))
     return out
 
-def emblem():
-    """raw/emblem/out.png (Codex, nền magenta) -> RGBA đã tách nền, cắt sát."""
-    sys.path.insert(0, ROOT + 'design/ui-art/gift/scripts')
-    import fx
-    im = fx.key(Image.open(D + 'raw/emblem/out.png'))
-    im = Image.fromarray(np.clip(fx.solid_fill(fx.arr(im)) + 0.5, 0, 255).astype(np.uint8), 'RGBA')
-    return im.crop(im.getbbox())
-
 def fit(im, w):
     return im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 
-def full(width=800, sub='red'):
-    """logo đầy đủ (màn đăng nhập dọc, màn tải): hoạ tiết + ANH HÙNG trên mặt trống + LOẠN THẾ trên dải lụa."""
-    e = emblem(); W, H = e.size
-    top = word('ANH HÙNG', 130, 8, sub); top = fit(top.crop(top.getbbox()), round(W * 0.56))
-    main = word('LOẠN THẾ', 220, 6); main = fit(main.crop(main.getbbox()), round(W * 0.78))
-    out = Image.new('RGBA', (W, H + 40), (0, 0, 0, 0))
-    out.alpha_composite(e, (0, 0))
-    out.alpha_composite(top, ((W - top.width) // 2, round(H * 0.25)))
-    out.alpha_composite(main, ((W - main.width) // 2, round(H * 0.82) - main.height // 2))
-    out = out.crop(out.getbbox())
-    return fit(out, width)
-
 if __name__ == '__main__':
-    im = logo(); im.save(D + 'out/logo.png'); print('logo', im.size)
-    im = wide(); im.save(D + 'out/logo_wide.png'); print('logo_wide', im.size)
+    im = logo(); im.save(X1 + 'logo.png'); print('logo', im.size)
+    im = wide(); im.save(X1 + 'logo_wide.png'); print('logo_wide', im.size)

@@ -1,7 +1,6 @@
-# Ảnh Codex gốc và bản trung gian: lớn, tạo lại được bằng prompt + script; chỉ giữ prompt và logo.
-raw/
+# Ảnh Codex (in.png/out.png), log và bản trung gian không giữ: tạo lại bằng prompt + script; ảnh dùng trong game nằm ở games/Assets/GameAssets/ui/x1/.
 raw2/**/*.png
 raw2/**/log.txt
 raw2/done.txt
 out2/
-out/*.jpg
+scripts/__pycache__/
