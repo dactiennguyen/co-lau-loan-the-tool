@@ -178,6 +178,7 @@ namespace Games.UI.Screens
         {
             _source?.Say(text);
             _stage?.Chat.Say(text, 0);
+            _stage?.Fighter(0)?.PetCue(Games.Core.Art.PetSpec.Cue.Chat);
         }
 
         void ToggleSettings()

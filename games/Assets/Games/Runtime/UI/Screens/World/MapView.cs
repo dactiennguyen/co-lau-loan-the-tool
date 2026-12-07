@@ -89,6 +89,11 @@ namespace Games.UI.Screens
             _stage = UiKit.Node("Hero", _world);
             _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
             _stage.sizeDelta = Vector2.zero;
+            RectTransform petsFront = UiKit.Node("PetsFront", _world);
+            petsFront.anchorMin = petsFront.anchorMax = petsFront.pivot = new Vector2(0, 1);
+            petsFront.anchoredPosition = Vector2.zero;
+            petsFront.sizeDelta = Vector2.zero;
+            Players.PetsInFront(petsFront);
             if (characterArt != null)
             {
                 _hero = new CharacterRig(_stage, characterArt, MapViewSpec.PictureScale * HudStageSpec.Scale) { FacingRight = Body?.FacingRight ?? pose.FacingRight };

@@ -13,22 +13,24 @@ namespace Games.UI.Screens
 {
     sealed class PlayerView
     {
-        readonly RectTransform _stage, _petParent;
+        readonly RectTransform _stage, _petParent, _petFront;
         readonly CharacterRig _rig;
         readonly PlayerTrack _track = new PlayerTrack();
         readonly float _unit;
         PetView _pet;
-        int _state = -1;
+        int _state = -1, _level;
         bool _facingRight, _wings;
         readonly WingBob _bob = new WingBob();
         CharacterLook _look;
         Vector2 _prev, _cur;
 
-        public PlayerView(RectTransform parent, RectTransform petParent, MapPlayer p, MapLayout layout, CharacterOptionSet options, float unit, System.Func<long> ticks = null)
+        public PlayerView(RectTransform parent, RectTransform petParent, MapPlayer p, MapLayout layout, CharacterOptionSet options, float unit, System.Func<long> ticks = null,
+            RectTransform petFront = null)
         {
             Id = p.Id;
             _unit = unit;
             _petParent = petParent;
+            _petFront = petFront;
             _stage = UiKit.Node("Player " + p.Id, parent);
             _stage.anchorMin = _stage.anchorMax = new Vector2(0, 1);
             _stage.sizeDelta = Vector2.zero;
@@ -45,6 +47,7 @@ namespace Games.UI.Screens
             Dress(p.Look, options);
             Pose(p.State, p.FacingRight);
             ShowPet(p.Id, layout);
+            _level = Look.level;
         }
 
         public CharacterRecord Look { get; private set; }
@@ -53,7 +56,9 @@ namespace Games.UI.Screens
         {
             int pet = Look.pet;
             Dress(p.Look, options);
-            if (Look.pet != pet) ShowPet(p.Id, layout);
+            if (Look.pet == pet) return;
+            ShowPet(p.Id, layout);
+            _pet?.Cue(PetSpec.Cue.Summon);
         }
 
         void Dress(CharacterRecord look, CharacterOptionSet options)
@@ -72,6 +77,7 @@ namespace Games.UI.Screens
             _pet = null;
             if (!PetSpec.Valid(Look.pet)) return;
             _pet = new PetView(_petParent, Look.pet, _unit, id);
+            _pet.MapExtras(_petFront);
             _pet.Spawn(Owner(), layout);
         }
 
@@ -95,8 +101,19 @@ namespace Games.UI.Screens
             Feet = _cur;
             int shown = PlayerTrack.Shown(pose.State, ref _leaveTicks, _lastSampled);
             _lastSampled = pose.State;
+            int was = _state;
             Pose(shown, pose.FacingRight);
             _bob.Tick(_wings, (MoveState)shown);
+            PetCues(was);
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm: what the client learns about another player (a slash, a higher
+        // level in Players) reaches their pet.
+        void PetCues(int was)
+        {
+            if (_state == PlayerTrackSpec.Slash && was != PlayerTrackSpec.Slash) _pet?.Model?.LungeAhead();
+            if (_level > 0 && Look.level > _level) _pet?.Cue(PetSpec.Cue.LevelUp);
+            _level = Look.level;
         }
 
         int _leaveTicks, _lastSampled = -1;
@@ -148,6 +165,7 @@ namespace Games.UI.Screens
     sealed class MapPlayerLayer
     {
         readonly RectTransform _root, _pets;
+        RectTransform _petsFront;
         readonly MapData _map;
         readonly IPlayerFeed _feed;
         readonly float _unit;
@@ -181,6 +199,16 @@ namespace Games.UI.Screens
         }
 
         public CharacterOptionSet Options = CharacterOptionSet.Default();
+
+        /// <summary>Layer above the characters for the near half of a flying pet's play loop (remake-only).</summary>
+        public void PetsInFront(RectTransform front) => _petsFront = front;
+
+        /// <summary>Remake-only event emote for the pet of <paramref name="player"/> (<see cref="MapView.HeroSpeaker"/>: own pet).</summary>
+        public void Cue(int player, string cue)
+        {
+            if (player == MapView.HeroSpeaker) _heroPet?.Cue(cue);
+            else if (_players.TryGetValue(player, out PlayerView v)) v.Pet?.Cue(cue);
+        }
         public IReadOnlyDictionary<int, PlayerView> Players => _players;
         public PetView HeroPet => _heroPet;
         public long Ticks => _ticks;
@@ -220,12 +248,15 @@ namespace Games.UI.Screens
 
         public void ShowHeroPet(int petId, Vector2 feet, bool facingRight, bool wings, long ownerId = 0)
         {
-            _heroPet?.Destroy();
-            _heroPet = null;
             _heroWings = wings;
             SetHero(feet, _heroState, facingRight);
+            // sqlp.h(I) keeps the pet when the id is the same (docs/app/character-sprites.md#thú-cưng-trên-bản-đồ).
+            if (_heroPet != null && _heroPet.PetId == petId) return;
+            _heroPet?.Destroy();
+            _heroPet = null;
             if (!PetSpec.Valid(petId)) return;
             _heroPet = new PetView(_pets, petId, _unit, ownerId);
+            _heroPet.MapExtras(_petsFront);
             _heroPet.Spawn(HeroOwner(), _map.layout);
         }
 
@@ -280,7 +311,7 @@ namespace Games.UI.Screens
             foreach (MapPlayer p in _entered)
             {
                 if (_players.TryGetValue(p.Id, out PlayerView old)) old.Restyle(p, _map.layout, Options);
-                else _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit, () => _ticks);
+                else _players[p.Id] = new PlayerView(_root, _pets, p, _map.layout, Options, _unit, () => _ticks, _petsFront);
             }
             foreach (PlayerMove m in _moved)
                 if (_players.TryGetValue(m.Id, out PlayerView v)) v.Push(m);

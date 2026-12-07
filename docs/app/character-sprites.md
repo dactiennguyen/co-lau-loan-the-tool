@@ -557,11 +557,12 @@ JSON, đọc bằng `z.sqr` (cho `LinkedHashMap`, nên thứ tự trạng thái 
 | `on` | có `idle_flavor` thì emote được chọn khi idle | |
 | `hold` | tick mỗi khung (min, max) | −1 |
 | `loop` | đọc nhưng bỏ (không lưu vào `sqad`) | |
+| `attack` (tên trạng thái) | **Chỉ bản làm lại**: động tác đánh cùng chủ, nhóm emote, `on` = `owner_attack`; thiếu `cooldown` thì không có cooldown riêng ([Bản làm lại thêm](#thú-cưng-làm-lại-thêm)) | không có: lùi về khung `jump`/`move` |
 
 - Chỉ số đặc biệt: base = trạng thái idle/base đầu tiên; ngủ = idle/sleep đầu tiên; move, jump, fly, hang = trạng thái có đúng tên đó. Danh sách variant (idle/variant) và emote (nhóm emote) theo thứ tự tệp.
 - `hold` của một bước = `hold` của khung nếu ≥ 0, không thì của trạng thái, âm thì 0 (`sqy.a(II)`/`b(II)`, 0x214fc68/0x214ffa8). Thời gian một bước = `max(1, ngẫuNhiên(min, max))` **tick 40 ms**.
 - `a0` (bảng khung nhỏ hơn, ~2/3) là bảng cho tầng ảnh khác (`sqy.d(tầng)` 0x21524f8); Unity dùng ảnh ×2 nên dùng `frames`.
-- Sáu sự kiện khác `idle_flavor` (`player_chat`, `player_level_up`, `player_hit`, `player_dead`, `pet_summon`, `pet_fed`, `pet_hungry`, bảng `sqy.O`) được đọc nhưng **không có hàm nào kích hoạt**: `z.sqa` chỉ có `a()`, `a(long)`, `a(sqj)`, `a(sql,…)`; `z.sqd` chỉ có `a(int,bool,bool)` và các hàm đọc. Emote lên cấp vì vậy không có trong 1.1.2.
+- Sáu sự kiện khác `idle_flavor` (`player_chat`, `player_level_up`, `player_hit`, `player_dead`, `pet_summon`, `pet_fed`, `pet_hungry`, bảng `sqy.O`) được đọc nhưng **không có hàm nào kích hoạt**: `z.sqa` chỉ có `a()`, `a(long)`, `a(sqj)`, `a(sql,…)`; `z.sqd` chỉ có `a(int,bool,bool)` và các hàm đọc. Emote lên cấp vì vậy không có trong 1.1.2. Bản làm lại kích chúng: [Bản làm lại thêm](#thú-cưng-làm-lại-thêm).
 
 <a id="thú-cưng-ngẫu-nhiên"></a>
 
@@ -654,6 +655,66 @@ Thú đi **bám mặt đất**: gặp hố không có ô đứng được thì y
 <a id="thú-cưng-giật"></a>
 
 **Vì sao thú "giật" khi nhảy (sửa 30/11).** Logic tick đã khớp native; lỗi ở cách Unity vẽ: (1) thú chạy theo `GameTicker` (lấy sàn thời gian / 0,04) còn nhân vật theo bộ đếm riêng của `PlatformBody`, hai nhịp lệch pha nên có khung thú lấy chân cũ, có khung lấy hai bước một lúc, y nảy qua lại khi chân đổi nhanh lúc nhảy; (2) chưa có nội suy `sqsq`, nên y đổi 25 lần/giây theo bậc 10–20 đơn vị. Đã sửa cả hai.
+
+<a id="thú-cưng-làm-lại-thêm"></a>
+
+#### Bản làm lại thêm (07/12) — không có trong game gốc
+
+Chủ game chọn 07/12/2026. **Chỉ là hình ở client**: không đổi server, gói tin, sát thương hay cân bằng (đòn thường vẫn chỉ
+tăng theo % thú như server đã làm, `normal_hits_on_mobs_grow_by_the_pet_percent`). Ba thú gốc chạy **y như 1.1.2 khi không có
+gì kích**: các động tác mới dùng bộ sinh số riêng (`PetSpec.Cue.Salt`, `PetSpec.Play.Salt`), không rút từ `sqe.a(idChủ, mã)` hay
+`sqe.a(~idChủ, mã)`, và chỉ đổi trạng thái khi có kích. Test cũ không phải sửa: `Pet.Playful` mặc định tắt (chỉ `PetView` trên bản
+đồ bật), nên `Pet` tạo trần trong `PetTests`/`PetSleepTests`/`PetLiftTests` vẫn chạy đúng chuỗi native.
+
+**1. Emote theo sự kiện** (`PetAnimator.Cue`, `Pet.Cue`). Tệp `.pet` gốc đã khai `on` (bảng `sqy.O`) nhưng 1.1.2 không kích; bản
+làm lại kích:
+
+| Sự kiện | Khi nào | Thú của người khác |
+|---|---|---|
+| `player_level_up` | cấp nhân vật mình tăng (`PetWatch`, xét ở `WorldScreen` khi vào bản đồ, đổi đồ, gói nhân vật) | cấp trong gói Players tăng (`PlayerView`) |
+| `player_hit` | trong trận, chủ bị trúng đòn (`FighterMotion` vào `Hurt`/`Hurt2`; né, đỡ không tính). Trên bản đồ quái không đánh người nên không có | trong trận đang xem: đúng như mình (mọi `FighterView` có thú) |
+| `player_dead` | trong trận, chủ ngã (`Down`) | như trên |
+| `pet_summon` | lần đầu thấy nhân vật có thú (vào game) và khi đổi sang thú khác | khi người đó mặc thú khác (`Restyle`); vào khu thì không, để cả khu không cùng múa |
+| `player_chat` | bóng chat hiện trên đầu chủ (`MapView.Say`), và chat trong trận (bên mình) | bóng chat của người đó |
+| `pet_fed`, `pet_hungry` | không có nguồn trong bản làm lại, bỏ | |
+
+Luật chọn như `sqd.e()` (`idle_flavor`): các emote có sự kiện đó và hết cooldown, chọn đều một cái, tung `chance`; trúng thì
+cooldown = bây giờ + `cooldown`, số vòng = ngẫuNhiên(`loops`), xong về base như emote. Thú đang đi bỏ qua (đi sẽ cắt ngay tick
+đó, như mọi emote); thú đang nghỉ/ngủ thì thức dậy múa. Hold, số vòng và khoảng nghỉ sau emote đều rút từ bộ riêng.
+
+**2. Đùa quanh chủ** (chỉ bản đồ, `PetAct`, `PetSpec.Play`). Chủ đứng yên (trạng thái 0, không trên không, cùng x và chân) đủ
+`After` + ngẫuNhiên(0, `AfterJitter`) = 100…250 tick (4–10 s) và thú đang base (không đi, không variant/emote/ngủ) thì bắt đầu:
+
+- Thú đi: chạy với tốc độ 7 sang phía bên kia chủ, cách chủ 40–70; dừng quay lại 6 tick (khung base); chạy về đúng chỗ cũ. Một nửa
+  số lần có nhảy qua đầu chủ ở lượt đi hoặc lượt về: cung cao 26 trong ±24 quanh x của chủ, khung `jump`. Bám mặt đất bằng
+  `PetGround.Under`; gặp hố hoặc bậc lệch quá 20 so với đất lúc đầu thì quay lại sớm.
+- Thú bay: một vòng elip quanh chủ trong 45–65 tick, bán kính ngang = khoảng cách đang có (kẹp 48–110), dọc 12–20, chiều ngẫu
+  nhiên. Nửa trên là phía xa (vẽ sau chủ, lớp `Pets` như cũ), nửa dưới là phía gần (`Pet.InFront`: `PetView` chuyển nút thú sang
+  lớp `PetsFront` dựng ngay sau nút nhân vật mình, nên vẽ trước mọi nhân vật).
+- Xong một lần thì chờ thêm 250–625 tick (10–25 s) nếu chủ vẫn đứng. Chủ nhúc nhích (đổi x, chân hay trạng thái) thì dừng **ngay
+  tick đó** và chạy luôn bước đi theo gốc trong tick đó (thú đi về sau lưng như thường).
+- **Giống nhau mọi máy:** bộ sinh số của một lần đứng = `PetRandom.Mix((x << 32) ^ chân ^ Play.Salt, mã thú)`, tức theo chỗ chủ
+  đứng và mã thú. Không dùng id chủ vì client của chính mình tạo thú với id 0 (server không báo id của mình), trong khi người
+  khác thấy thú đó với id thật; dùng chỗ đứng thì máy mình và máy người khác ra cùng một đường chạy (test
+  `Play_starts_only_after_the_owner_stands_still_and_is_the_same_for_every_viewer`). Thời điểm tính từ lúc chủ dừng.
+
+**3. Đánh cùng chủ.**
+
+- Bản đồ (`MapView.PetJoinsSlash`, gọi trong `MapView.Attack()` khi nhát chém bắt đầu; `PetSpec.Lunge`): quái đang nhắm cách chủ
+  ≤ 200 thì lao tới tâm quái, không thì lao 60 về phía trước chủ. Lao tối đa 80 đơn vị, 14 mỗi tick; thú đi bám đất (gặp hố/bậc thì
+  dừng ở đó), thú bay đi thẳng trong không tới y quái kẹp [chân − 56, chân − 8]. Tới nơi thì chơi `attack` (số vòng `loops`),
+  rồi trả về đi theo thường. Hai lần lao cách nhau ≥ 38 tick (1,52 s); `chance`/`cooldown` của `attack` cũng chặn. Người khác: khi
+  trạng thái của họ chuyển sang chém (4) thì thú lao 60 về phía trước (client không biết họ nhắm con nào).
+- Trận (`BattlePet.StrikeWith`, `BattlePet.OwnerState`; `FighterView.Attack` gọi khi đòn không trượt, **trước**
+  `FighterMotion.Attack` vì cú lao bắn `StateSet` ngay): chủ lao (`Lunge`) thì thú nhảy 40 về phía địch trong 4 tick (cung cao
+  14); chủ vào `Swing` thì thú chơi `attack` (nhát trúng rơi ở tick `độ dài − ImpactFromEnd` = 3 của Swing, lúc đó thú đã đáp và
+  đang đánh); xong `attack` thì nhảy về đúng chỗ. Đòn nộ/chém chờ `Delay` 13 tick rồi mới lao: thú chờ theo; chờ quá 20 tick mà
+  chủ không lao thì bỏ.
+- Thú chưa có `attack` (cả ba thú gốc, ba thú mới tới khi có tranh): thú đi dùng khung `jump` (lao có cung nhảy cao 14, giữ 10
+  tick ở cuối; trong trận giữ 9 tick), thú bay dùng khung `move`.
+
+Hợp đồng tranh cho `attack` và emote: [pet-art.md](../remake/pet-art.md#7-động-tác-đánh-và-emote-theo-sự-kiện-bản-làm-lại).
+Test: `Tests/EditMode/Pet/PetActionTests.cs` (cũng chạy bằng `dotnet test`).
 
 <a id="thú-cưng-còn-mở"></a>
 

@@ -73,6 +73,7 @@ namespace Games.UI.Screens
                 Motion = new FighterMotion(false, side, right ? x - BattleFighterSpec.Player.FrameW : x, y, BattleFighterSpec.Player.FrameW, BattleFighterSpec.Player.FrameH,
                     rand: rng != null ? new System.Func<int, int>(rng.Next) : null);
                 Motion.StateSet += state => _rig?.BattleState(state);
+                if (_pet != null) Motion.StateSet += _pet.OwnerState;
             }
             Motion.Roars = FighterMotion.RoarsFor(f.Name);
             _ball = new SheetView(_group, "Ball", BattleFighterSpec.Ball.Sheet, BattleFighterSpec.Fx.SheetDivisor);
@@ -124,8 +125,16 @@ namespace Games.UI.Screens
 
         public CharacterRig Rig => _rig;
 
-        public void Attack(FighterView target, int hits, int flag, bool rage) =>
+        public void Attack(FighterView target, int hits, int flag, bool rage)
+        {
+            // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm: the pet joins a normal hit that lands (remake-only); armed
+            // before Motion.Attack because its dash raises StateSet at once.
+            if (flag != BattleFighterSpec.Flags.Miss) _pet?.StrikeWith();
             Motion.Attack(target.Motion, hits - BattleFighterSpec.Spark.Trim, flag == BattleFighterSpec.Flags.Miss, flag == BattleFighterSpec.Flags.Block, flag == BattleFighterSpec.Flags.Heavy, rage, flag == BattleFighterSpec.Flags.Slash);
+        }
+
+        /// <summary>Remake-only event emote for this fighter's pet (<see cref="PetSpec.Cue"/>).</summary>
+        public void PetCue(string cue) => _pet?.Pet.Cue(cue);
 
         public void Rehome(int x, int y)
         {

@@ -268,7 +268,50 @@ rồi bỏ icon và trả bản sao như `games/` (`cmp` ItemArt.asset, ItemCata
 - **Bản 3 + icon chờ người dùng duyệt** (06/12).
 - **Icon túi:** đã vẽ 343–345, chưa gắn (mục 5a); trong game cả ba vẫn mượn i239.
 - **Emote:** chưa có cho cả ba con. Dơi có `echo`, Chồn và Slime có 6 emote; bản này bỏ theo yêu cầu. Animator chạy được vì thú
-  chỉ cần `base` và `move`.
+  chỉ cần `base` và `move`. Từ 07/12 client kích emote theo sự kiện và có động tác `attack`: hợp đồng ở mục 7.
 - **Thần Ưng, Phượng Hoàng (628, 629):** chưa có hình.
 - **Chưa thử thật:** chưa chạy trong bản build thật, chưa có người chơi xem trên điện thoại (thú mới không có trong game gốc).
 - **`lift`:** cách client vẽ là phần việc của agent khác (`PetLiftTests.cs`). Ở đây chỉ chụp thấy cóc lên xuống đúng nhịp.
+
+## 7. Động tác đánh và emote theo sự kiện (bản làm lại)
+
+Chủ game chọn 07/12/2026; **không có trong game gốc**, chỉ là hình ở client. Luật chạy ở
+[character-sprites.md#thú-cưng-làm-lại-thêm](../app/character-sprites.md#thú-cưng-làm-lại-thêm). Phần này là hợp đồng cho người vẽ:
+giữ đúng tên trường, client đọc như sau.
+
+**`attack`** — thú đánh cùng chủ (lao vào quái khi chủ chém trên bản đồ; nhảy tới địch khi chủ đánh đòn thường trong trận).
+
+```json
+"attack": {"group": "emote", "on": ["owner_attack"], "hold": 3, "frames": [24, 25, 26, 27]}
+```
+
+| Trường | Bắt buộc | Ghi chú |
+|---|---|---|
+| tên `attack` | có | client tìm trạng thái theo tên |
+| `group` | `emote` | để không bao giờ chạy khi đứng chơi (không ghi `idle_flavor` trong `on`) |
+| `on` | `["owner_attack"]` | |
+| `frames` | 3–4 khung | khung 0 lấy đà, khung 1–2 là cú đánh (nhát trúng rơi khoảng tick 2–4 sau khi khung 0 bắt đầu), khung cuối thu về |
+| `hold` | có | tick 40 ms mỗi khung, như trạng thái khác; 2–4 là vừa (một vòng 6–16 tick) |
+| `loops` | không | mặc định 1 |
+| `chance` | không | mặc định 1 (lần nào chủ đánh cũng theo) |
+| `cooldown` | không | **thiếu thì không có cooldown riêng** (khác emote thường: 125). Bản đồ vẫn có giãn cách 1,5 s của client |
+| `fx` | không cần | |
+
+- Hướng: vẽ nhìn sang phải như mọi khung (client lật khi quay trái). Neo `ax, ay` ở chân như `stand0`, để khi đổi sang `attack`
+  thú không nhảy chỗ. Thú bay: neo như `move`.
+- Thú chưa có `attack`: client tự lùi về khung `jump` (thú đi) hay `move` (thú bay), không lỗi, không biến mất.
+
+**Emote theo sự kiện** — emote nhóm `emote`, `on` liệt kê sự kiện; client chọn đều một emote hết cooldown có sự kiện đó, rồi tung
+`chance`. Thêm `idle_flavor` nếu muốn emote đó cũng chạy ngẫu nhiên lúc đứng chơi (như thú gốc).
+
+| Sự kiện | Khi nào | Gợi ý tranh |
+|---|---|---|
+| `player_level_up` | chủ lên cấp | mừng, nhảy cẫng |
+| `player_hit` | chủ bị trúng đòn trong trận | giận, choáng |
+| `player_dead` | chủ ngã trong trận | khóc |
+| `pet_summon` | vừa mặc thú, hay lần đầu thấy sau khi vào game | chào, hiện ra |
+| `player_chat` | chủ nói (bóng chat) | nói theo, gật gù |
+| `pet_fed`, `pet_hungry` | chưa có nguồn trong bản làm lại, client bỏ | |
+
+Gợi ý `chance` 0,3–0,35 và `cooldown` 250–1500 tick như thú gốc, để thú không múa mỗi lần.
+

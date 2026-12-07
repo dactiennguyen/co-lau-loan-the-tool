@@ -24,6 +24,7 @@ namespace Games.UI.Screens
             ChatBubbleView v = Bubble(player);
             if (v == null) return false;
             v.Bubble.Say(text);
+            PetHearsChat(player);
             return true;
         }
 

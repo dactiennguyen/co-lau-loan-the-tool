@@ -9,17 +9,29 @@ namespace Games.Core.Pet
         MapLayout? _map;
         bool _hasMap;
         long _tick;
+        PetOwner _owner;
 
         public readonly PetSheet Sheet;
         public readonly PetFollow Follow;
         public readonly PetAnimator Animator;
+        public readonly PetAct Act;
+
+        /// <summary>
+        /// Remake-only play around a still owner (docs/app/character-sprites.md#thú-cưng-làm-lại-thêm). Off by default so a bare
+        /// <see cref="Pet"/> ticks exactly like 1.1.2; the map view turns it on.
+        /// </summary>
+        public bool Playful;
 
         public Pet(PetSheet sheet, long ownerId)
         {
             Sheet = sheet;
-            Animator = new PetAnimator(sheet, PetRandom.Mix(ownerId, sheet.Id), unchecked((int)ownerId));
+            Animator = new PetAnimator(sheet, PetRandom.Mix(ownerId, sheet.Id), unchecked((int)ownerId), PetRandom.Mix(ownerId ^ PetSpec.Cue.Salt, sheet.Id));
             Follow = new PetFollow(sheet.Flies, PetRandom.Mix(~ownerId, sheet.Id));
+            Act = new PetAct(sheet);
         }
+
+        public long Ticks => _tick;
+        public bool InFront => Act.InFront;
 
         public int X => Follow.X;
         public int Y => Follow.Y;
@@ -39,12 +51,26 @@ namespace Games.Core.Pet
             {
                 _map = map;
                 _hasMap = true;
+                Act.Stop(this);
                 Follow.Spawn(owner, map);
                 _smoothing.Reset();
             }
+            _owner = owner;
+            if (Act.Step(this, owner, map)) return;
             Follow.Step(ref owner, map, Animator.Resting);
             Animator.Tick(Follow.Motion, PetFollow.Calm(Sheet.Flies, owner), Follow.Grounded);
+            if (Playful) Act.Watch(this, owner, map);
         }
+
+        /// <summary>Remake-only event emote (<see cref="PetSpec.Cue"/>); true when one started.</summary>
+        public bool Cue(string cue) => Act.Kind == PetActKind.None && Animator.Cue(cue);
+
+        /// <summary>Remake-only: the owner slashed at (<paramref name="x"/>, <paramref name="y"/>) on the map; the pet dashes there.</summary>
+        public bool Lunge(int x, int y) => _hasMap && _map != null && Act.Lunge(this, _owner, _map, _tick, x, y);
+
+        /// <summary>Remake-only: the owner slashed with no known target; the pet dashes ahead of the owner.</summary>
+        public bool LungeAhead() =>
+            Lunge(_owner.X + (_owner.FacingLeft ? -PetSpec.Lunge.Reach : PetSpec.Lunge.Reach), _owner.FeetY - PetSpec.Follow.Hover);
 
         public static PetOwner Owner(float feetX, float feetY, int state, bool facingRight, bool wings, int stageHeight, int stageWidth) => new PetOwner
         {

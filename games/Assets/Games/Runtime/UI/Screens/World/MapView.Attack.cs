@@ -54,6 +54,7 @@ namespace Games.UI.Screens
             _swingHit = false;
             ShowAttackPose();
             PlaceFocus();
+            PetJoinsSlash();
             return true;
         }
 

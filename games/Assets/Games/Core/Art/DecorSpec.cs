@@ -65,7 +65,7 @@ namespace Games.Core.Art
         public static class Sheet
         {
             public const string FlyType = "fly", Idle = "idle", Emote = "emote", VariantRole = "variant", SleepRole = "sleep";
-            public const string Move = "move", Jump = "jump", Fly = "fly", Hang = "hang", IdleFlavor = "idle_flavor";
+            public const string Move = "move", Jump = "jump", Fly = "fly", Hang = "hang", IdleFlavor = "idle_flavor", Attack = "attack";
             public const int NoValue = -1, Loops = 1, Cooldown = 125, GapMin = 75, GapMax = 200, SleepAfter = 500;
             public const int SleepLoopsMin = 5, SleepLoopsMax = 10;
             public const double Weight = 1, Chance = 1;
@@ -112,10 +112,62 @@ namespace Games.Core.Art
             public const int Idle = 0, Move = 1, Jump = 2, Fly = 3, Hang = 4;
         }
 
-        // docs/app/character-sprites.md#thú-cưng-động-tác
+        // docs/app/character-sprites.md#thú-cưng-động-tác; Act = chỉ bản làm lại (đùa quanh chủ, lao theo chủ đánh)
         public static class Mode
         {
-            public const int Move = 0, Base = 1, Variant = 2, Emote = 3, Rest = 4, Sleep = 5;
+            public const int Move = 0, Base = 1, Variant = 2, Emote = 3, Rest = 4, Sleep = 5, Act = 6;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm — chỉ bản làm lại (07/12), không có trong game gốc
+        public static class Cue
+        {
+            public const string Chat = "player_chat", LevelUp = "player_level_up", Hit = "player_hit", Dead = "player_dead";
+            public const string Summon = "pet_summon", Fed = "pet_fed", Hungry = "pet_hungry", OwnerAttack = "owner_attack";
+            public const string AttackState = "attack";
+            // Muối riêng cho bộ sinh số của các động tác làm lại: không rút từ hai bộ gốc sqe.a(idChủ, mã) / sqe.a(~idChủ, mã).
+            public const long Salt = 0x5045_5443_5545L;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm — đùa quanh chủ khi chủ đứng yên (chỉ trên bản đồ)
+        public static class Play
+        {
+            public const long Salt = 0x504C_4159L;
+            // Chủ đứng yên After + ngẫuNhiên(0, AfterJitter) tick (40 ms) thì thú bắt đầu chơi; xong một lần, chờ GapMin…GapMax.
+            public const int After = 100, AfterJitter = 150, GapMin = 250, GapMax = 625;
+            // Thú đi: chạy sang phía bên kia chủ RunMin…RunMax đơn vị, quay lại TurnTicks tick, chạy về chỗ cũ.
+            public const int RunMin = 40, RunMax = 70, RunSpeed = 7, TurnTicks = 6;
+            // Nhảy qua đầu chủ một lần (xác suất JumpChance): vòng cung cao JumpHeight trong ±JumpHalf quanh x của chủ.
+            public const double JumpChance = 0.5;
+            public const int JumpHalf = 24, JumpHeight = 26;
+            // Đất lệch quá StepLimit so với đất lúc bắt đầu (bậc, hố) thì quay lại sớm.
+            public const int StepLimit = 20;
+            // Thú bay: một vòng elip quanh chủ, bán kính ngang = khoảng cách hiện tại (kẹp RadiusMin…RadiusMax), dọc RiseMin…RiseMax.
+            public const int LoopTicksMin = 45, LoopTicksMax = 65, RadiusMin = 48, RadiusMax = 110, RiseMin = 12, RiseMax = 20;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm — lao theo khi chủ chém trên bản đồ
+        public static class Lunge
+        {
+            // Lao tối đa Max đơn vị, Speed mỗi tick; chủ không nhắm quái thì lao Reach về phía trước chủ.
+            public const int Max = 80, Speed = 14, Reach = 60;
+            // Quái nhắm quá Seek đơn vị so với chủ thì coi như không nhắm.
+            public const int Seek = 200;
+            // Tối thiểu 38 tick (1,52 s) giữa hai lần lao.
+            public const int Cooldown = 38;
+            // Thú chưa có trạng thái attack: giữ khung nhảy (thú đi) / bay (thú bay) FallbackTicks tick ở cuối, cung nhảy HopHeight.
+            public const int FallbackTicks = 10, HopHeight = 14;
+            // Thú bay lao tới y quái, kẹp trong [chân − AirAbove, chân − AirBelow].
+            public const int AirAbove = 56, AirBelow = 8;
+        }
+
+        // docs/app/character-sprites.md#thú-cưng-làm-lại-thêm — nhảy theo đòn thường trong trận
+        public static class Strike
+        {
+            // Nhảy Hop đơn vị về phía địch trong HopTicks tick (cung cao HopHeight), đánh, rồi nhảy về.
+            public const int Hop = 40, HopTicks = 4, HopHeight = 14;
+            // Không có trạng thái attack: giữ khung FallbackTicks tick. Đòn chờ (nộ, chém: BattleFighterSpec.Delay = 13 tick)
+            // mà sau ArmTicks tick chủ chưa lao thì bỏ.
+            public const int FallbackTicks = 9, ArmTicks = 20;
         }
 
         // docs/app/character-sprites.md#thú-cưng-vẽ

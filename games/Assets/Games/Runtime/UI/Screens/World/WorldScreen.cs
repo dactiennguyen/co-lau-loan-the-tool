@@ -215,6 +215,7 @@ namespace Games.UI.Screens
             _hud.AppearanceChanged += () =>
             {
                 if (_view != null && App.Character != null) _view.ShowHero(App.Character, App.CharacterOptions);
+                CueHeroPet();
             };
             _waiting = UiKit.Label("Waiting", hudRoot, NoMap, TextStyle.Body(WorldScreenSpec.WaitingFont, Theme.muted, TextAnchor.MiddleCenter));
             UiKit.Stretch(_waiting.rectTransform);
@@ -371,6 +372,7 @@ namespace Games.UI.Screens
             _waiting.text = L.T("world.map.no_grid");
             _waiting.gameObject.SetActive(map.layout == null);
             if (me != null) _view.ShowHero(me, App.CharacterOptions);
+            CueHeroPet();
             Place();
             CrashReports.Step("map " + map.id + " built");
         }
@@ -552,6 +554,7 @@ namespace Games.UI.Screens
             _characterDirty = false;
             if (WorldSource?.ApplyCharacter(_hud.State, App.Character) != true) return;
             _hud.ServerUpdated();
+            CueHeroPet();
         }
 
         void OnServerMap(byte[] payload) => ShowServerMap(payload, true);

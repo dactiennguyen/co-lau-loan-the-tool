@@ -7,16 +7,21 @@ namespace Games.Core.Pet
     {
         readonly PetSheet _sheet;
         readonly PetRandom _random;
+        // Remake-only stream (docs/app/character-sprites.md#thú-cưng-làm-lại-thêm): cues and actions never draw from _random,
+        // so a pet no cue reaches runs exactly the native sequence.
+        readonly PetRandom _cue;
         readonly long[] _cooldownUntil;
+        bool _own;
 
         public int Mode, State, Step, Hold, Loops, Gap, IdleTicks, LastVariant = -1;
         public long Ticks;
         public bool SleepBlocked;
 
-        public PetAnimator(PetSheet sheet, PetRandom random, int start)
+        public PetAnimator(PetSheet sheet, PetRandom random, int start, PetRandom? cue = null)
         {
             _sheet = sheet;
             _random = random;
+            _cue = cue ?? PetRandom.Mix(start ^ PetSpec.Cue.Salt, sheet.Id);
             _cooldownUntil = new long[sheet.States.Count];
             ToBase(start);
             Gap = random.Range(sheet.GapMin, sheet.GapMax);
@@ -25,14 +30,17 @@ namespace Games.Core.Pet
         public int Frame => _sheet.FrameOf(State, Step);
         public bool Resting => Mode == PetSpec.Mode.Rest || Mode == PetSpec.Mode.Sleep;
 
+        PetRandom Rng => _own ? _cue : _random;
+
         int NewHold()
         {
             int lo = _sheet.Hold(State, Step, true), hi = _sheet.Hold(State, Step, false);
-            return Math.Max(1, _random.Range(lo, hi));
+            return Math.Max(1, Rng.Range(lo, hi));
         }
 
-        void Enter(int state, int mode)
+        void Enter(int state, int mode, bool own = false)
         {
+            _own = own;
             Mode = mode;
             State = state;
             Step = 0;
@@ -106,13 +114,87 @@ namespace Games.Core.Pet
                 PetState done = _sheet.States[State];
                 bool own = Mode != PetSpec.Mode.Emote && done.GapMin >= 0;
                 ToBase(0);
-                Gap = own ? _random.Range(done.GapMin, done.GapMax) : _random.Range(_sheet.GapMin, _sheet.GapMax);
+                Gap = own ? Rng.Range(done.GapMin, done.GapMax) : Rng.Range(_sheet.GapMin, _sheet.GapMax);
+                _own = false;
                 return;
             }
             Gap--;
             if (!Advance() || Gap > 0) return;
             if (TryEmote() || TrySleep(grounded)) return;
             TryVariant();
+        }
+
+        /// <summary>
+        /// Remake-only event emote (<c>on</c> = <paramref name="cue"/>, never fired by 1.1.2): one eligible emote out of cooldown,
+        /// picked evenly, then <c>chance</c>, like the idle_flavor pick but from the remake stream. A moving pet ignores it
+        /// (movement would cut it the same tick); a resting or sleeping pet wakes for it.
+        /// </summary>
+        public bool Cue(string cue)
+        {
+            if (Mode == PetSpec.Mode.Move || Mode == PetSpec.Mode.Act) return false;
+            int eligible = 0;
+            foreach (int s in _sheet.Emotes)
+                if (_sheet.Answers(s, cue) && _cooldownUntil[s] <= Ticks) eligible++;
+            if (eligible == 0) return false;
+            int pick = _cue.Below(eligible);
+            int chosen = -1;
+            foreach (int s in _sheet.Emotes)
+            {
+                if (!_sheet.Answers(s, cue) || _cooldownUntil[s] > Ticks) continue;
+                if (pick-- == 0)
+                {
+                    chosen = s;
+                    break;
+                }
+            }
+            PetState st = _sheet.States[chosen];
+            if (_cue.Unit() >= st.Chance) return false;
+            _cooldownUntil[chosen] = Ticks + st.Cooldown;
+            Enter(chosen, PetSpec.Mode.Emote, true);
+            Loops = _cue.Range(st.LoopsMin, st.LoopsMax);
+            SleepBlocked = false;
+            return true;
+        }
+
+        /// <summary>
+        /// Remake-only: may the pet join its owner's attack now? The <c>attack</c> state's <c>chance</c> and <c>cooldown</c>
+        /// (none when the file omits it) gate it; a pet without that state always may.
+        /// </summary>
+        public bool MayStrike()
+        {
+            int s = _sheet.AttackIndex;
+            if (s < 0) return true;
+            PetState st = _sheet.States[s];
+            if (_cooldownUntil[s] > Ticks || _cue.Unit() >= st.Chance) return false;
+            _cooldownUntil[s] = Ticks + (st.CooldownSet ? st.Cooldown : 0);
+            return true;
+        }
+
+        /// <summary>Loops of the attack state for one strike (1 without the state).</summary>
+        public int StrikeLoops() => _sheet.AttackIndex < 0 ? 1 : Math.Max(1, _cue.Range(_sheet.States[_sheet.AttackIndex].LoopsMin, _sheet.States[_sheet.AttackIndex].LoopsMax));
+
+        /// <summary>
+        /// Remake-only action tick (play, lunge, strike): shows <paramref name="state"/>, holds from the remake stream.
+        /// True when the state just finished a loop.
+        /// </summary>
+        public bool Act(int state)
+        {
+            Ticks++;
+            IdleTicks = 0;
+            if (Mode == PetSpec.Mode.Act && State == state) return Advance();
+            Enter(state, PetSpec.Mode.Act, true);
+            return false;
+        }
+
+        /// <summary>Ends an action: back to base step 0 with a new gap, both from the remake stream.</summary>
+        public void Release()
+        {
+            if (Mode != PetSpec.Mode.Act) return;
+            _own = true;
+            ToBase(0);
+            Gap = _cue.Range(_sheet.GapMin, _sheet.GapMax);
+            _own = false;
+            SleepBlocked = false;
         }
 
         bool TryEmote()

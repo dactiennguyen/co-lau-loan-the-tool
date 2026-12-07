@@ -34,6 +34,8 @@ namespace Games.Core.Art
         public int HoldMin = PetSpec.Sheet.NoValue, HoldMax = PetSpec.Sheet.NoValue;
         public int Cooldown = PetSpec.Sheet.Cooldown;
         public bool Flavor;
+        // Remake-only: the file names a cooldown (the attack state uses none when it doesn't).
+        public bool CooldownSet;
         public readonly List<string> On = new List<string>();
     }
 
@@ -46,11 +48,16 @@ namespace Games.Core.Art
         public readonly List<PetState> States = new List<PetState>();
         public readonly List<int> Variants = new List<int>(), Emotes = new List<int>();
         public int BaseIndex = -1, SleepIndex = -1, MoveIndex = -1, JumpIndex = -1, FlyIndex = -1, HangIndex = -1;
+        // Remake-only (docs/app/character-sprites.md#thú-cưng-làm-lại-thêm): state named "attack", -1 when the art has none.
+        public int AttackIndex = -1;
         public bool Lifts;
 
         public bool Flies => Type == PetSpec.Sheet.FlyType;
 
         public PetState? Base() => BaseIndex >= 0 ? States[BaseIndex] : States.Count > 0 ? States[0] : null;
+
+        /// <summary>True when <paramref name="state"/> is an emote whose <c>on</c> lists <paramref name="cue"/> (remake-only cues).</summary>
+        public bool Answers(int state, string cue) => States[state].Group == PetSpec.Sheet.Emote && States[state].On.Contains(cue);
 
         public PetFrame? BaseFrame()
         {
@@ -116,6 +123,7 @@ namespace Games.Core.Art
             s.Weight = Real(st, "weight", s.Weight);
             s.Chance = Real(st, "chance", s.Chance);
             s.Cooldown = Json.Int(st, "cooldown", s.Cooldown);
+            s.CooldownSet = st.ContainsKey("cooldown");
             if (s.Role == PetSpec.Sheet.SleepRole) (s.LoopsMin, s.LoopsMax) = (PetSpec.Sheet.SleepLoopsMin, PetSpec.Sheet.SleepLoopsMax);
             (s.LoopsMin, s.LoopsMax) = Pair(st, "loops", s.LoopsMin, s.LoopsMax);
             (s.GapMin, s.GapMax) = Pair(st, "gap", s.GapMin, s.GapMax);
@@ -134,6 +142,7 @@ namespace Games.Core.Art
             if (name == PetSpec.Sheet.Jump) JumpIndex = index;
             if (name == PetSpec.Sheet.Fly) FlyIndex = index;
             if (name == PetSpec.Sheet.Hang) HangIndex = index;
+            if (name == PetSpec.Sheet.Attack && s.Frames.Length > 0) AttackIndex = index;
         }
 
         static double Real(Dictionary<string, object> d, string key, double fallback) =>
