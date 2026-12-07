@@ -289,7 +289,9 @@ namespace Games.UI.Screens
                 case AutoSeek.Outcome.InRange:
                     // Tới tầm là chém ngay (người dùng 05/12: không đứng chờ); chém chưa được thì thử lại tick sau.
                     Host._keys.Stick(0);
-                    if (!Host._view.Attack()) break;
+                    // Chỉ con đang nhắm (hay con khác cùng loại đã chọn) mới tính trúng: quái khác đi sát cũng chạm hộp chém thì không
+                    // chém nhầm (người dùng 07/12: chọn Độc Hoa mà chém vào Dê), #nhát-chém-tự-động.
+                    if (!Host._view.Attack(index, i => Eligible(i, now))) break;
                     _challengeKey = key;
                     AutoFarm.Phase = AutoFarmPhase.Challenging;
                     break;
@@ -303,21 +305,25 @@ namespace Games.UI.Screens
 
         static long KeyOf(MapEntityLayer.MobView m, int index) => m.Spawn != 0 ? m.Spawn : (1L << 32) + index;
 
+        /// <summary>Quái thứ <paramref name="i"/> thuộc loại đã chọn, đang hiện, không ai đánh, không bị bỏ qua lúc này.</summary>
+        bool Eligible(int i, long now)
+        {
+            AutoSettings s = AutoFarm.Running;
+            IReadOnlyList<MapEntityLayer.MobView> mobs = Host._view?.Entities?.Mobs;
+            if (s == null || mobs == null || i < 0 || i >= mobs.Count) return false;
+            MapEntityLayer.MobView m = mobs[i];
+            if (!m.Node.gameObject.activeSelf || m.Fighting || m.Kind == null || !s.Mobs.Contains(MobId(m.Kind))) return false;
+            return !AutoFarm.Skipped(KeyOf(m, i), now);
+        }
+
         /// <summary>Con gần nhất trong các loại đã chọn, đang hiện, không ai đánh; giữ con đang nhắm khi nó còn hợp lệ.</summary>
         int PickTarget(long now, out long key)
         {
             key = -1;
-            AutoSettings s = AutoFarm.Running;
             IReadOnlyList<MapEntityLayer.MobView> mobs = Host._view.Entities.Mobs;
-            if (s == null) return -1;
-            bool Ok(int i)
-            {
-                MapEntityLayer.MobView m = mobs[i];
-                if (!m.Node.gameObject.activeSelf || m.Fighting || m.Kind == null || !s.Mobs.Contains(MobId(m.Kind))) return false;
-                return !AutoFarm.Skipped(KeyOf(m, i), now);
-            }
+            if (AutoFarm.Running == null) return -1;
             int cur = AutoFarm.TargetMob;
-            if (cur >= 0 && cur < mobs.Count && Ok(cur))
+            if (cur >= 0 && cur < mobs.Count && Eligible(cur, now))
             {
                 key = KeyOf(mobs[cur], cur);
                 return cur;
@@ -326,7 +332,7 @@ namespace Games.UI.Screens
             float bestD = float.MaxValue;
             for (int i = 0; i < mobs.Count; i++)
             {
-                if (!Ok(i)) continue;
+                if (!Eligible(i, now)) continue;
                 MobWalker w = mobs[i].Walker;
                 float d = Mathf.Abs(w.CenterX - Host._view.Feet.x) + Mathf.Abs(w.Y + w.Height - Host._view.Feet.y);
                 if (d < bestD) (best, bestD) = (i, d);
