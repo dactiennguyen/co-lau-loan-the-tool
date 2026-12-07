@@ -286,9 +286,14 @@ def cmd_build(key):
     board.save(cdir / 'board_1x.png')
     for name, stt in d['states'].items():
         fr = [A.on(G, final[j]).resize((bw_ * 2, bh_ * 2), Image.NEAREST).convert('RGB') for j in stt['frames']]
-        dur = [max(80, d['frames'][j].get('hold', stt.get('hold', 3)) * 40) for j in stt['frames']]
+        dur = [max(80, A_hold(d['frames'][j].get('hold', stt.get('hold', 3))) * 40) for j in stt['frames']]
         fr[0].save(cdir / f'{name}.gif', save_all=True, append_images=fr[1:], duration=dur, loop=0)
     print('đã ghi', cdir)
+
+
+def A_hold(h):
+    """hold là số hoặc cặp [min, max] (tick): lấy trung bình."""
+    return sum(h) / len(h) if isinstance(h, list) else h
 
 
 if __name__ == '__main__':

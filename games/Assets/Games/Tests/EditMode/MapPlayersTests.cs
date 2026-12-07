@@ -43,7 +43,7 @@ namespace Games.Tests
         {
             PetSheet s = PetSheet.Parse(File.ReadAllText(Asset("pets-wings/pet_9300.pet.bytes")));
             Assert.AreEqual(9300, s.Id);
-            Assert.AreEqual((289, 451), (s.Width, s.Height));
+            Assert.AreEqual((289, 496), (s.Width, s.Height), "tấm gốc 289 × 451 + 4 khung `attack` của bản làm lại xếp thêm ở dưới");
             Assert.AreEqual("stand0", s.Base().Name);
             PetFrame f = s.BaseFrame().Value;
             Assert.AreEqual((0, 223, 56, 41, 27, 39), (f.X, f.Y, f.Width, f.Height, f.AnchorX, f.AnchorY));

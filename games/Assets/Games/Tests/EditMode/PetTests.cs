@@ -118,7 +118,8 @@ namespace Games.Tests
             PetSheet s = Sheet(9302);
             Assert.AreEqual((0, 4, 5, 6, 7, 8), (s.BaseIndex, s.SleepIndex, s.MoveIndex, s.JumpIndex, s.FlyIndex, s.HangIndex));
             Assert.AreEqual(new[] { 1, 2, 3 }, s.Variants.ToArray());
-            Assert.AreEqual(new[] { 9, 10, 11, 12, 13, 14 }, s.Emotes.ToArray());
+            Assert.AreEqual(new[] { 9, 10, 11, 12, 13, 14, 15 }, s.Emotes.ToArray(), "15 = `attack` của bản làm lại (on owner_attack, không phải idle_flavor)");
+            Assert.IsFalse(s.States[15].Flavor, "`attack` không tự chạy lúc rảnh");
             Assert.AreEqual((75, 200, 500), (s.GapMin, s.GapMax, s.SleepAfter));
             Assert.AreEqual((25, 50), (s.Hold(3, 1, true), s.Hold(3, 1, false)), "melt bước 1 = khung 10 có hold riêng");
             Assert.AreEqual(0, s.Hold(6, 0, true), "jump không có hold");

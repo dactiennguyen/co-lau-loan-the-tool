@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the 2x2 grid layout: every figure stays inside its own cell, at exactly the same position and size as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of Linh Dieu, the spirit bird, a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is THE ORIGINAL ARTWORK of the pet. Keep the top-left cell exactly as it is, pixel for pixel.
+
+The other cells are small, blurry drafts of the same pet in other animation frames. Redraw each draft as an EXACT COPY of the original artwork of the top-left cell, only moved into the draft's pose. The character design must not change at all: the same silhouette proportions, the same head, face, eyes, horns, ears, mane/crest locks, whiskers, wings and feathers, tail, legs and claws, the same number and shape of every part, the same scale/feather pattern and inner lines, the same colours and shading, the same dark outline. Do NOT simplify, do NOT restyle, do NOT add or remove any part, do NOT change any colour. The finished cells must look like the top-left artwork, as sharp and clean as it is.
+Copy from the draft ONLY: the body lean, the head angle, the leg/wing/tail positions, the facial expression (eyes, mouth), the position and size in the cell, and any effect (fire, sparks, hearts, tears, sweat drops, stars, spiral eyes, "z Z" letters, bubbles, food). Draw those effects clean and crisp. Never copy the draft's blurry rendering or its darker colours.
+
+No grain, no noise, no blur, no specks. No other text. No shadow on the ground.
+
+THE CELLS (left to right, top to bottom):
+1. The original artwork (keep exactly).
+2. The same hovering pose as the original artwork, eyes half closed in a blink.
+3. The same hovering pose as the original artwork, eyes fully closed in a blink (curved lines).
+4. Ready to attack: the body leans back, both wings pulled back and up, the crest raised, fierce narrowed eyes looking to the RIGHT.

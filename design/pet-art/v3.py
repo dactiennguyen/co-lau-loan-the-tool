@@ -11,7 +11,7 @@ v2 (bản chuẩn Codex vẽ lại "ít chi tiết") đã đổi hình: rồng m
 - khung khoá (spec lock: chớp mắt, vẫy đuôi...) = khung khoá mới + đúng phần đổi (mặt nạ khác biệt của khung cũ) lấy từ ô
   Codex, đã dời cho khớp: thân giữ y khung đứng gốc; khung `same` = khung gốc của nó + phần khác (chữ zZ của Dơi) lấy y từ
   khung cũ;
-- màu thân từng khung kéo về khung 0 (trung vị S, V điểm cùng sắc).
+- màu từng dải sắc (thân, bờm, bụng…) của từng khung kéo về khung 0 (match_bands).
 Kiểm: v3/check/board_1x.png (cũ trên, mới dưới), GIF, shape.txt (độ trùng dáng mỗi khung so với khung cũ).
 
   grids <key> | run <key> [N...] | build <key>
@@ -23,7 +23,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 import pet_art as A
 import v2
@@ -46,17 +46,81 @@ THE CELLS (left to right, top to bottom):
 """
 
 
+# 07/12 tối: xem ở cỡ thật trên điện thoại, người dùng thấy dáng đứng v3 (thu thẳng từ pick_stand) và bản Codex đồ lại
+# sạch (v3/trace, bỏ vảy/vân lông, bóng phun sơn) đều mờ + "nhìn như AI"; chọn bản đồ lại + TÔ MẢNG (gom về ít tông
+# phẳng có ranh giới rõ như Chồn gốc, giữ y dáng và màu). Thú ở đây dùng v4/: master.png = cel(bản đồ lại, n màu),
+# khung động tác cũng ép về đúng bảng màu đó; không calm_greens, không tone.json (màu tươi như bản đồ lại).
+# (bản đồ lại, số tông, keep): keep = lệch kênh lớn nhất mà vùng nhỏ khác màu (đốm xanh ngọc đuôi chim) bị MEDIANCUT
+# gộp sai thì giữ lại và gom riêng (bản đầu không có keep: đốm xanh ngọc thành ô liu, Codex chép theo, phải vẽ lại).
+MASTER = {'than_long': ('v3/trace/r2/out.png', 28, None), 'linh_dieu': ('v3/trace/r1/out.png', 40, 60)}
+
+
 def spec(key):
     s = v2.spec(key)
-    s['v3'] = s['dir'] / 'v3'
-    s['v3'].mkdir(exist_ok=True)
+    if key in MASTER:
+        s['v3'] = s['dir'] / 'v4'
+        s['v3'].mkdir(exist_ok=True)
+        s['master'] = s['v3'] / 'master.png'
+        if not s['master'].exists():
+            src, n, keep = MASTER[key]
+            cel(Image.open(s['dir'] / src), n, keep).save(s['master'])
+    else:
+        s['v3'] = s['dir'] / 'v3'
+        s['v3'].mkdir(exist_ok=True)
     return s
+
+
+def cel(img, n, keep=None):
+    """Tô mảng: bỏ nền hồng, lọc trung vị cho mất vân nhỏ, gom thân thú về n tông phẳng (không pha điểm), lọc mode cho
+    ranh giới tông gọn; trả lại ảnh nền hồng như ảnh Codex. keep: điểm lệch màu gốc hơn keep (vùng nhỏ màu riêng bị
+    gộp sai: đốm xanh ngọc, má hồng) gom riêng về 15 tông của chính nó."""
+    src = A.P.key(img.convert('RGBA'), edges_only=True)
+    a = src.getchannel('A')
+    rgb = Image.new('RGB', src.size, (40, 20, 10))
+    rgb.paste(src.convert('RGB'), mask=a.point(lambda v: 255 if v > 128 else 0))
+    med = rgb.filter(ImageFilter.MedianFilter(5))
+    q = med.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+    if keep:
+        r, g, b = ImageChops.difference(med, q).split()
+        far = ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda v: 255 if v > keep else 0)
+        far = ImageChops.multiply(far, a.point(lambda v: 255 if v > 128 else 0))
+        sub = Image.new('RGB', med.size, (0, 0, 0))
+        sub.paste(med, mask=far)
+        sq = sub.quantize(colors=16, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+        q = Image.composite(sq, q, far)
+    q = q.filter(ImageFilter.ModeFilter(7))
+    out = Image.new('RGB', src.size, (255, 0, 255))
+    out.paste(q, mask=a)
+    return out
+
+
+def palette(s):
+    """Bảng màu của master: n tông nhiều điểm nhất (bỏ hồng nền và điểm pha mép), ô thừa lặp màu đầu cho khỏi đen giả."""
+    n = MASTER[s['key']][1] + (15 if MASTER[s['key']][2] else 0)
+    m = Image.open(s['master']).convert('RGB')
+    cols = [c for _, c in sorted(m.getcolors(1 << 20), reverse=True) if c != (255, 0, 255)][:n]
+    flat = [v for c in cols + [cols[0]] * (256 - len(cols)) for v in c]
+    p = Image.new('P', (1, 1))
+    p.putpalette(flat)
+    return p
+
+
+def to_palette(img, pal, tol=26):
+    """Điểm thân thú gần bảng màu master (lệch mọi kênh ≤ tol) ép về đúng màu master; hiệu ứng (lửa, tim hồng, nước mắt
+    xanh, bong bóng...) lệch xa hơn nên giữ nguyên. Đo lệch theo kênh lớn nhất (đo theo độ sáng làm tim hồng thành be)."""
+    rgb = img.convert('RGB')
+    q = rgb.quantize(palette=pal, dither=Image.Dither.NONE).convert('RGB')
+    r, g, b = ImageChops.difference(rgb, q).split()
+    diff = ImageChops.lighter(r, ImageChops.lighter(g, b)).point(lambda v: 255 if v <= tol else 0)
+    out = Image.composite(q, rgb, diff).convert('RGBA')
+    out.putalpha(img.getchannel('A'))
+    return out
 
 
 def src_cell(s):
     """Ảnh gốc đã bỏ nền, cắt đúng ô của stand_lay (cỡ cw*fx × ch*fx), fx điểm gốc cho một điểm khung."""
     lay = json.load(open(s['dir'] / 'stand_lay.json'))
-    src = Image.open(s['dir'] / 'pick_stand.png').convert('RGBA')
+    src = Image.open(s.get('master', s['dir'] / 'pick_stand.png')).convert('RGBA')
     fx = src.width / lay['size'][0]
     x, y, cw, ch = lay['cells'][0]['cell']
     part = A.P.key(src.crop((round(x * fx), round(y * fx), round((x + cw) * fx), round((y + ch) * fx))), edges_only=True)
@@ -72,10 +136,12 @@ def offset(s, canv0):
 
 
 def finish(s, img):
-    """Như bước cắt cũ nhưng không làm mịn, không tô nét trong: calm_greens, tone.json, tô viền ngoài, sạch mép."""
-    A.B.calm_greens(img)
-    tone = json.load(open(s['dir'] / 'tone.json'))
-    A.B.adjust(img, *tone)
+    """Như bước cắt cũ nhưng không làm mịn, không tô nét trong: calm_greens, tone.json, tô viền ngoài, sạch mép.
+    Thú có master (tô mảng) bỏ calm_greens + tone.json."""
+    if 'master' not in s:
+        A.B.calm_greens(img)
+        tone = json.load(open(s['dir'] / 'tone.json'))
+        A.B.adjust(img, *tone)
     inner, A.INK_INNER[0] = A.INK_INNER[0], False
     try:
         A.ink(img)
@@ -113,7 +179,7 @@ def cmd_grids(key):
         rw, rh = rx1 - rx0, ry1 - ry0
         S = min((SIDE - 3 * GAP) / (2 * rw), (SIDE - 3 * GAP) / (2 * rh), fx)
         cw, ch = round(rw * S), round(rh * S)
-        W, H = 2 * cw + 3 * GAP, 2 * ch + 3 * GAP
+        W = H = max(2 * cw + 3 * GAP, 2 * ch + 3 * GAP)     # vuông: ảnh 1232×1254 Codex trả 1133×1388 (chim g1)
         g = Image.new('RGBA', (W, H), (255, 0, 255, 255))
         cells = []
         for c in range(4):
@@ -197,6 +263,140 @@ def match_body(img, ref, slim=(0.85, 1.15), vlim=(0.85, 1.15)):
     return f'S {r1[1]:.3f}->{r0[1]:.3f}, V {r1[2]:.3f}->{r0[2]:.3f}: S × {sm}, V × {vm}'
 
 
+BINS = 12           # dải sắc 30°; thêm một dải "nhạt" (S < 0,25: bụng kem, lòng trắng mắt)
+
+
+def _bin_stats(img):
+    import colorsys
+    import statistics as st
+    acc = {}
+    for r, g, b, a in img.getdata():
+        if a > 230:
+            h, sa, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if v < 0.3:
+                continue
+            key = BINS if sa < 0.25 else int(h * BINS) % BINS
+            acc.setdefault(key, ([], []))
+            acc[key][0].append(sa)
+            acc[key][1].append(v)
+    return {k: (st.median(s), st.median(v), len(s)) for k, (s, v) in acc.items()}
+
+
+def match_bands(img, ref, lim=(0.8, 1.25), least=40):
+    """Màu từng dải sắc (thân xanh, bờm vàng, bụng kem…) về như ref: hệ số S, V riêng mỗi dải (trung vị điểm V ≥ 0,3),
+    nội suy giữa tâm hai dải kề nhau cho mép mượt; dải ít điểm (< least) hoặc nét tối (V < 0,3) giữ nguyên."""
+    import colorsys
+    r0, r1 = _bin_stats(ref), _bin_stats(img)
+    k = {}
+    for b in r0:
+        if b in r1 and r0[b][2] >= least and r1[b][2] >= least:
+            k[b] = tuple(max(lim[0], min(lim[1], r0[b][i] / r1[b][i])) for i in (0, 1))
+    if BINS in k:                                   # dải nhạt: S gần 0 nên tỉ số S nhiễu, chỉ chỉnh V
+        k[BINS] = (1.0, k[BINS][1])
+    if not k:
+        return 'không đo được'
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, sa, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if v < 0.3:
+                continue
+            if sa < 0.25:
+                ks, kv = k.get(BINS, (1.0, 1.0))
+            else:
+                f = h * BINS - 0.5
+                lo = int(f // 1) % BINS
+                w = f - (f // 1)
+                a0, a1 = k.get(lo, (1.0, 1.0)), k.get((lo + 1) % BINS, (1.0, 1.0))
+                ks, kv = a0[0] * (1 - w) + a1[0] * w, a0[1] * (1 - w) + a1[1] * w
+            ramp = min(1.0, (v - 0.3) / 0.2)            # 0,3–0,5: nét tối đổi dần, như B.adjust
+            ks, kv = 1 + (ks - 1) * ramp, 1 + (kv - 1) * ramp
+            rr, gg, bb = colorsys.hsv_to_rgb(h, min(1.0, sa * ks), min(1.0, v * kv))
+            px[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    return ', '.join(f'{b * 30 if b < BINS else "nhạt"}: S×{ks:.2f} V×{kv:.2f}' for b, (ks, kv) in sorted(k.items()))
+
+
+# dải sắc thân phải khớp sắc với khung 0 (Codex có lưới tô xanh ngả xanh ngọc: rồng khung 17–48 lệch tới 75% điểm sang
+# 120–150° trong khi gốc ở 90–120°)
+HUE_FIX = {'than_long': [(0.20, 0.50)]}
+
+
+def match_hue(img, ref, lo, hi, edge=0.03):
+    """Xoay sắc các điểm trong [lo, hi] (S > 0,2, V ≥ 0,3) để trung vị sắc bằng của ref; mép dải mềm `edge`."""
+    import colorsys
+    import statistics as st
+
+    def hues(im):
+        return [colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] for r, g, b, a in im.getdata()
+                if a > 230 and lo <= colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[0] < hi
+                and colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)[1] > 0.3]
+    h0, h1 = hues(ref), hues(img)
+    if len(h0) < 40 or len(h1) < 40:
+        return 'không đo được'
+    dh = st.median(h0) - st.median(h1)
+    if abs(dh) < 0.005:
+        return f'lệch {dh * 360:+.0f}°, giữ'
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, sa, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if sa <= 0.2 or not (lo - edge <= h < hi + edge):
+                continue
+            w = min(1.0, (h - (lo - edge)) / edge, ((hi + edge) - h) / edge)
+            rr, gg, bb = colorsys.hsv_to_rgb((h + dh * w) % 1.0, sa, v)
+            px[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    return f'xoay {dh * 360:+.0f}°'
+
+
+# mảng màu khớp phân vị (S, V) với khung 0: (sắc thấp, sắc cao). Khớp theo dải 30° cố định bị nhiễu khi khung 0 có ít
+# điểm trong dải (rồng khung 22/24: thân V trung vị 0,59 so với gốc 0,44 dù đã khớp dải)
+QUANT = {'than_long': [(0.20, 0.50), (0.06, 0.20)]}
+
+
+def match_quant(img, ref, lo, hi):
+    """Điểm có sắc trong [lo, hi), S > 0,25, V ≥ 0,2: S và V mỗi điểm đổi theo phân vị (thứ hạng trong khung này -> giá
+    trị cùng thứ hạng ở ref). Giữ thứ tự sáng tối nên giữ nét bóng; mảng tổng thể về đúng độ sáng, độ đậm của gốc."""
+    import bisect
+    import colorsys
+
+    def take(im):
+        S, V = [], []
+        for r, g, b, a in im.getdata():
+            if a > 230:
+                h, sa, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+                if lo <= h < hi and sa > 0.25 and v >= 0.2:
+                    S.append(sa)
+                    V.append(v)
+        return sorted(S), sorted(V)
+    S0, V0 = take(ref)
+    S1, V1 = take(img)
+    if len(S0) < 100 or len(S1) < 100:
+        return 'ít điểm, giữ'
+
+    def mapq(x, src, dst):
+        q = bisect.bisect_left(src, x) / len(src)
+        return dst[min(len(dst) - 1, int(q * len(dst)))]
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            h, sa, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if not (lo <= h < hi and sa > 0.25 and v >= 0.2):
+                continue
+            rr, gg, bb = colorsys.hsv_to_rgb(h, mapq(sa, S1, S0), mapq(v, V1, V0))
+            px[x, y] = (round(rr * 255), round(gg * 255), round(bb * 255), a)
+    med = lambda L: L[len(L) // 2]
+    return f'{lo * 360:.0f}–{hi * 360:.0f}°: S {med(S1):.2f}->{med(S0):.2f}, V {med(V1):.2f}->{med(V0):.2f}'
+
+
 def iou(a, b, t=128):
     a = a.getchannel('A').point(lambda v: 255 if v > t else 0)
     b = b.getchannel('A').point(lambda v: 255 if v > t else 0)
@@ -215,6 +415,7 @@ def cmd_build(key):
     same = {back[a]: back[b] for a, b in s.get('same', {}).items() if a in back and b in back}
     zone = {back[a]: (z[0] + ox, z[1] + oy, z[2] + ox, z[3] + oy) for a, z in s.get('lock_zone', {}).items() if a in back}
     cells = {0: st}
+    pal = palette(s) if 'master' in s else None
     n = len(list(s['v3'].glob('g*_lay.json')))
     for gi in range(n):
         lay = json.load(open(s['v3'] / f'g{gi}_lay.json'))
@@ -222,7 +423,11 @@ def cmd_build(key):
         if not png:
             print(f'g{gi}: CHƯA CÓ ẢNH {lay["frames"]}')
             continue
-        res = v2.cut_grid(png, lay, size)
+        try:
+            res = v2.cut_grid(png, lay, size)
+        except ValueError as e:
+            print(f'g{gi}: BỎ ({e}), giữ khung cũ {lay["frames"]}')
+            continue
         for j, img in zip(lay['frames'], res[1:]):
             if v2.bbox(img, 160) is None:
                 print(f'khung {j}: ô trống')
@@ -240,7 +445,15 @@ def cmd_build(key):
             log.append(f'{j}: GIỮ KHUNG CŨ (chưa có ô)')
             continue
         img = cells[j]
-        match_body(img, st)
+        hue = '; '.join(match_hue(img, st, lo, hi) for lo, hi in HUE_FIX.get(key, []))
+        if key in QUANT:
+            bands = '; '.join(match_quant(img, st, lo, hi) for lo, hi in QUANT[key])
+        else:
+            bands = match_bands(img, st)
+        bands += f'; sắc {hue}' if hue else ''
+        if 'master' in s:
+            img = to_palette(img, pal)
+            bands += '; ép bảng màu master'
         if j in lock:
             kj = lock[j]
             mask = A.diff_mask(canv[kj], canv[j])
@@ -251,12 +464,26 @@ def cmd_build(key):
             img = A.shift(img, 0, ob[3] - nb[3])
             how = 'đáy như khung cũ'
         final[j] = img
-        log.append(f'{j}: {how}')
-    for j, kj in same.items():
-        # khung giống hệt khung kj trừ hiệu ứng dán từ khuôn (chữ zZ): phần khác lấy y từ khung cũ
-        mask = A.diff_mask(canv[kj], canv[j], grow=2)
-        final[j] = Image.composite(canv[j], final[kj], mask)
-        log.append(f'{j}: = {kj} + phần khác từ khung cũ')
+        log.append(f'{j}: {how}; màu {bands}')
+    # khung giống hệt khung kj trừ hiệu ứng dán từ khuôn (chữ zZ): vùng hiệu ứng = hợp mọi chỗ khác nhau trong nhóm,
+    # cả khung kj cũng lấy vùng đó từ khung cũ (Codex vẽ chữ zZ mờ, chỗ chữ chồng nhau giữa hai khung thì vỡ nét)
+    for kj in sorted(set(same.values())):
+        group = [j for j, k in same.items() if k == kj]
+        zone_m = None
+        for j in group:
+            # không dùng A.diff_mask: bước mở 3×3 của nó xoá nét chữ mảnh 1–2 px
+            r, g, b, a = ImageChops.difference(canv[kj], canv[j]).split()
+            m = ImageChops.lighter(ImageChops.lighter(r, g), ImageChops.lighter(b, a)).point(lambda v: 255 if v > 40 else 0)
+            m = m.filter(ImageFilter.MaxFilter(5))
+            zone_m = m if zone_m is None else ImageChops.lighter(zone_m, m)
+        # xoá nét thừa Codex vẽ quanh chữ: chỉ giữ điểm nằm trong thân cũ (nới 4 px) hoặc trong vùng chữ
+        body = ImageChops.subtract(canv[kj].getchannel('A').point(lambda v: 255 if v > 40 else 0), zone_m)
+        keep = ImageChops.lighter(body.filter(ImageFilter.MaxFilter(9)), zone_m)
+        base = final[kj].copy()
+        base.putalpha(ImageChops.multiply(base.getchannel('A'), keep))
+        for j in [kj] + group:
+            final[j] = Image.composite(canv[j], base, zone_m)
+            log.append(f'{j}: = {kj} + vùng hiệu ứng của nhóm lấy từ khung cũ')
     lines = []
     for j in range(len(canv)):
         lines.append(f'khung {j:2d}: trùng dáng cũ {iou(canv[j], final[j]):.3f}')
@@ -300,9 +527,14 @@ def cmd_build(key):
     board.save(cdir / 'board_1x.png')
     for name, stt in d['states'].items():
         fr = [A.on(G, final[j]).resize((bw_ * 2, bh_ * 2), Image.NEAREST).convert('RGB') for j in stt['frames']]
-        dur = [max(80, d['frames'][j].get('hold', stt.get('hold', 3)) * 40) for j in stt['frames']]
+        dur = [max(80, A_hold(d['frames'][j].get('hold', stt.get('hold', 3))) * 40) for j in stt['frames']]
         fr[0].save(cdir / f'{name}.gif', save_all=True, append_images=fr[1:], duration=dur, loop=0)
     print('đã ghi', cdir)
+
+
+def A_hold(h):
+    """hold là số hoặc cặp [min, max] (tick): lấy trung bình."""
+    return sum(h) / len(h) if isinstance(h, list) else h
 
 
 if __name__ == '__main__':
