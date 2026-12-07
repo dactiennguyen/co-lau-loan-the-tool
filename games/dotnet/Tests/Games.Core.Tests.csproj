@@ -137,6 +137,9 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldReentryTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Welfare/WelfareWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/ClanChatHistoryOnceTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/LogisticsWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Clan/ClanDetailChatTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

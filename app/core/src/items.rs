@@ -673,7 +673,8 @@ mod tests {
     #[test]
     fn the_built_in_table_names_items_and_writes_stats_as_the_game() {
         let b = book();
-        assert_eq!((b.items.len(), b.version), (733, 33));
+        // 733–736: món riêng của bản làm lại (thú, cánh)
+        assert_eq!((b.items.len(), b.version), (737, 33));
         let hat = b.get(54).unwrap();
         assert_eq!(
             (hat.name.as_str(), hat.kind, hat.icon, hat.durability),
