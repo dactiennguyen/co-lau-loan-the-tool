@@ -51,6 +51,22 @@ namespace Games.Tests
         }
 
         [Test]
+        public void My_turn_shows_the_cyan_cursor_at_the_last_cell_without_a_tap()
+        {
+            BoardView b = Board();
+            Assert.IsFalse(b.CursorOn);
+            b.MyTurn();
+            Assert.IsTrue(b.CursorOn);
+            Assert.AreEqual(0, b.CursorSide);
+            Assert.AreEqual(BattleBoardSpec.Cursor.StartCell, b.LastCell, "lượt đầu: ô ban đầu");
+            b.MobTurn();
+            b.Glide(1, 10);
+            b.MyTurn();
+            Assert.AreEqual(0, b.CursorSide, "lượt quái xong: khung đỏ thành xanh");
+            Assert.AreEqual(10, b.LastCell, "đứng ở ô quái vừa đi");
+        }
+
+        [Test]
         public void A_diagonal_tie_drags_horizontally()
         {
             Assert.AreEqual(new Move(3, 3, 3, 4), BoardView.DragMove(3 * 8 + 3, 4 * 8 + 4));

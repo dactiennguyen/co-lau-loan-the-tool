@@ -126,6 +126,14 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
                 dynamic: Some(Dynamic::Activity),
             });
         }
+        Action::CampEnter
+        | Action::CampLeave
+        | Action::CampTactics
+        | Action::CampSupplies
+        | Action::RaidStart
+        | Action::RaidEnter => {
+            return super::clan::npc(w, shared, conn, peer, action).await;
+        }
         Action::ArenaEnter
         | Action::ArenaLeave
         | Action::ArenaRules

@@ -1495,6 +1495,8 @@ export interface RankTab {
   name: string;
   column: string;
   empty: boolean;
+  /** Dòng là sứ quân (mã dòng là mã sứ quân, mở màn Sứ quân). */
+  clans?: boolean;
 }
 
 export interface RankRow {

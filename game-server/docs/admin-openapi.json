@@ -2100,6 +2100,908 @@
         }
       }
     },
+    "/clans": {
+      "get": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Danh sách sứ quân (cả đang giải tán), cấp giảm, Thanh thế giảm, mã tăng như danh sách trong game.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Tên chứa chữ này (không phân biệt hoa thường), hay đúng mã sứ quân.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Page_ClanRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Chữ tìm quá dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}": {
+      "get": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Một sứ quân.",
+        "operationId": "get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/adjust": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Bù hay phạt: cộng Thanh thế, quân lương, đặt cấp. Không trả tiền nâng cấp, không đổi Binh pháp đã nghiên cứu.",
+        "operationId": "adjust",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Âm, cấp sai, không đủ chỗ, không đổi gì, lý do quá dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/clear-chat": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Xoá lịch sử kênh sứ quân (lời vi phạm): kênh trên máy thành viên đang online xoá ngay, người vào game sau thấy kênh rỗng.",
+        "operationId": "clear_chat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Kênh đang rỗng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/disband": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Giải tán ngay (không chờ 24 giờ): thành viên rời sứ quân, không phải chờ để vào sứ quân khác; đơn xin bỏ theo.",
+        "operationId": "disband",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Disbanded"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/kick": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Mời một thành viên ra (vi phạm, nick bị khoá): không phải chờ để vào sứ quân khác. Chủ soái thì trao chức trước.",
+        "operationId": "kick",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không ở sứ quân, là Chủ soái",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/leader": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Trao chức Chủ soái cho một thành viên (Chủ soái bỏ game): không cần ở đủ 3 ngày, Chủ soái cũ về Quân sĩ.",
+        "operationId": "leader",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không ở sứ quân, đã là Chủ soái",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/notice": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Sửa cáo thị: nhật ký sứ quân \"Quản trị sửa cáo thị\", kênh sứ quân \"Sứ quân có cáo thị mới\".",
+        "operationId": "notice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cáo thị quá dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/rename": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Đổi tên (tên vi phạm): thẻ trên đầu mọi thành viên đổi theo, nhật ký sứ quân ghi tên cũ và mới.",
+        "operationId": "rename",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tên sai luật hay đã có",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/config": {
       "get": {
         "tags": [
@@ -9924,6 +10826,35 @@
           }
         }
       },
+      "AdjustReq": {
+        "type": "object",
+        "properties": {
+          "fund": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cộng quân lương (Xu, âm là trừ)."
+          },
+          "level": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Cấp mới 1–10 (bỏ trống là giữ); phải đủ chỗ cho số người đang có.",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "Lý do (chỉ ghi vào lịch sử thao tác), tối đa 200 ký tự."
+          },
+          "prestige": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cộng Thanh thế (âm là trừ, không được xuống dưới 0)."
+          }
+        },
+        "additionalProperties": false
+      },
       "AlertOut": {
         "type": "object",
         "required": [
@@ -11535,6 +12466,176 @@
           }
         }
       },
+      "ApiResponse_ClanOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClanRow"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "notice",
+                  "admission",
+                  "minLevel",
+                  "levelAt",
+                  "prestigeNext",
+                  "upgradeCost",
+                  "upkeep",
+                  "unpaidWeeks",
+                  "rank",
+                  "winsWeek",
+                  "goalDone",
+                  "activityWeek",
+                  "activityDone",
+                  "roster",
+                  "pending",
+                  "logs",
+                  "tactics",
+                  "raid",
+                  "chat"
+                ],
+                "properties": {
+                  "activityDone": {
+                    "type": "boolean"
+                  },
+                  "activityWeek": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "admission": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "0 Tự duyệt, 1 Xét duyệt, 2 Đóng.",
+                    "minimum": 0
+                  },
+                  "chat": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ChatOut"
+                    },
+                    "description": "Kênh sứ quân server giữ (cũ trước, tối đa 30 dòng)."
+                  },
+                  "goalDone": {
+                    "type": "boolean"
+                  },
+                  "levelAt": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "logs": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/LogOut"
+                    },
+                    "description": "Mới nhất trước (tối đa 100)."
+                  },
+                  "minLevel": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  },
+                  "notice": {
+                    "type": "string"
+                  },
+                  "pending": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/ApplicationOut"
+                    },
+                    "description": "Đơn xin đang chờ (`applications` của dòng là số đơn)."
+                  },
+                  "prestigeNext": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Thanh thế, Quân lương lên cấp kế (0 ở cấp tối đa); duy trì mỗi tuần.",
+                    "minimum": 0
+                  },
+                  "raid": {
+                    "$ref": "#/components/schemas/RaidOut"
+                  },
+                  "rank": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "Hạng ở tab Sứ quân của BXH, 0 ngoài top.",
+                    "minimum": 0
+                  },
+                  "roster": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/MemberOut"
+                    },
+                    "description": "Thành viên: chức cao trước, quân công tuần giảm (`members` của dòng là số người)."
+                  },
+                  "tactics": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/TacticOut"
+                    },
+                    "description": "Mọi Binh pháp theo dữ liệu, cấp của sứ quân."
+                  },
+                  "unpaidWeeks": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  },
+                  "upgradeCost": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "upkeep": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 0
+                  },
+                  "winsWeek": {
+                    "type": "integer",
+                    "format": "int64",
+                    "description": "Mục tiêu tuần: trận thắng, Điểm năng động cả sứ quân và đã thưởng chưa.",
+                    "minimum": 0
+                  }
+                }
+              }
+            ]
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_ConfigValueOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -11615,6 +12716,60 @@
             "properties": {
               "deleted": {
                 "type": "boolean"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Disbanded": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "name",
+              "members"
+            ],
+            "properties": {
+              "members": {
+                "type": "integer",
+                "description": "Số thành viên lúc giải tán.",
+                "minimum": 0
+              },
+              "name": {
+                "type": "string",
+                "description": "Tên sứ quân vừa giải tán."
               }
             }
           },
@@ -13482,6 +14637,152 @@
                     "xuKhoaPercent": {
                       "type": "integer",
                       "format": "int32",
+                      "minimum": 0
+                    }
+                  }
+                }
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_Page_ClanRow": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Một trang của danh sách.",
+            "required": [
+              "items",
+              "total",
+              "limit",
+              "offset"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "flag",
+                    "level",
+                    "prestige",
+                    "fund",
+                    "members",
+                    "capacity",
+                    "leaderId",
+                    "leaderName",
+                    "applications",
+                    "createdAt",
+                    "disbandAt"
+                  ],
+                  "properties": {
+                    "applications": {
+                      "type": "integer",
+                      "description": "Đơn xin đang chờ.",
+                      "minimum": 0
+                    },
+                    "capacity": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "createdAt": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "disbandAt": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Lúc giải tán xong (ms), 0 khi không giải tán.",
+                      "minimum": 0
+                    },
+                    "flag": {
+                      "type": "integer",
+                      "format": "int32",
+                      "description": "Cờ 0–7.",
+                      "minimum": 0
+                    },
+                    "fund": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Quân lương (Xu).",
+                      "minimum": 0
+                    },
+                    "id": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 0
+                    },
+                    "leaderId": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "leaderName": {
+                      "type": "string"
+                    },
+                    "level": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 0
+                    },
+                    "members": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "prestige": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Thanh thế.",
                       "minimum": 0
                     }
                   }
@@ -17301,6 +18602,34 @@
           }
         }
       },
+      "ApplicationOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level",
+          "at"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "ApplyOut": {
         "type": "object",
         "required": [
@@ -18009,6 +19338,249 @@
           }
         }
       },
+      "ChatOut": {
+        "type": "object",
+        "required": [
+          "at",
+          "from",
+          "name",
+          "text"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã người nói, 0 là dòng hệ thống."
+          },
+          "name": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "ClanOut": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ClanRow"
+          },
+          {
+            "type": "object",
+            "required": [
+              "notice",
+              "admission",
+              "minLevel",
+              "levelAt",
+              "prestigeNext",
+              "upgradeCost",
+              "upkeep",
+              "unpaidWeeks",
+              "rank",
+              "winsWeek",
+              "goalDone",
+              "activityWeek",
+              "activityDone",
+              "roster",
+              "pending",
+              "logs",
+              "tactics",
+              "raid",
+              "chat"
+            ],
+            "properties": {
+              "activityDone": {
+                "type": "boolean"
+              },
+              "activityWeek": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "admission": {
+                "type": "integer",
+                "format": "int32",
+                "description": "0 Tự duyệt, 1 Xét duyệt, 2 Đóng.",
+                "minimum": 0
+              },
+              "chat": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChatOut"
+                },
+                "description": "Kênh sứ quân server giữ (cũ trước, tối đa 30 dòng)."
+              },
+              "goalDone": {
+                "type": "boolean"
+              },
+              "levelAt": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "logs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/LogOut"
+                },
+                "description": "Mới nhất trước (tối đa 100)."
+              },
+              "minLevel": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "notice": {
+                "type": "string"
+              },
+              "pending": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                },
+                "description": "Đơn xin đang chờ (`applications` của dòng là số đơn)."
+              },
+              "prestigeNext": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Thanh thế, Quân lương lên cấp kế (0 ở cấp tối đa); duy trì mỗi tuần.",
+                "minimum": 0
+              },
+              "raid": {
+                "$ref": "#/components/schemas/RaidOut"
+              },
+              "rank": {
+                "type": "integer",
+                "format": "int32",
+                "description": "Hạng ở tab Sứ quân của BXH, 0 ngoài top.",
+                "minimum": 0
+              },
+              "roster": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/MemberOut"
+                },
+                "description": "Thành viên: chức cao trước, quân công tuần giảm (`members` của dòng là số người)."
+              },
+              "tactics": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/TacticOut"
+                },
+                "description": "Mọi Binh pháp theo dữ liệu, cấp của sứ quân."
+              },
+              "unpaidWeeks": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "upgradeCost": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "upkeep": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "winsWeek": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Mục tiêu tuần: trận thắng, Điểm năng động cả sứ quân và đã thưởng chưa.",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "ClanRow": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "flag",
+          "level",
+          "prestige",
+          "fund",
+          "members",
+          "capacity",
+          "leaderId",
+          "leaderName",
+          "applications",
+          "createdAt",
+          "disbandAt"
+        ],
+        "properties": {
+          "applications": {
+            "type": "integer",
+            "description": "Đơn xin đang chờ.",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "disbandAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lúc giải tán xong (ms), 0 khi không giải tán.",
+            "minimum": 0
+          },
+          "flag": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cờ 0–7.",
+            "minimum": 0
+          },
+          "fund": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Quân lương (Xu).",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "leaderId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "leaderName": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "members": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "prestige": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Thanh thế.",
+            "minimum": 0
+          }
+        }
+      },
       "CodeName": {
         "type": "object",
         "required": [
@@ -18463,6 +20035,24 @@
         "properties": {
           "deleted": {
             "type": "boolean"
+          }
+        }
+      },
+      "Disbanded": {
+        "type": "object",
+        "required": [
+          "name",
+          "members"
+        ],
+        "properties": {
+          "members": {
+            "type": "integer",
+            "description": "Số thành viên lúc giải tán.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên sứ quân vừa giải tán."
           }
         }
       },
@@ -20395,6 +21985,23 @@
           }
         }
       },
+      "LogOut": {
+        "type": "object",
+        "required": [
+          "at",
+          "text"
+        ],
+        "properties": {
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
       "LoginOut": {
         "type": "object",
         "required": [
@@ -21090,6 +22697,102 @@
           }
         }
       },
+      "MemberOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level",
+          "role",
+          "roleName",
+          "joinedAt",
+          "meritWeek",
+          "meritTotal",
+          "winsWeek",
+          "activityWeek",
+          "meritLeft",
+          "raidWeek",
+          "online"
+        ],
+        "properties": {
+          "activityWeek": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "joinedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "meritLeft": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Quân công còn dùng được ở Quân nhu (tổng − đã tiêu).",
+            "minimum": 0
+          },
+          "meritTotal": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "meritWeek": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "raidWeek": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt Tiễu phỉ phá hết tuần này có người này đánh.",
+            "minimum": 0
+          },
+          "role": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 Quân sĩ, 1 Tinh binh, 2 Thống lĩnh, 3 Quân sư, 4 Chủ soái.",
+            "minimum": 0
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "winsWeek": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Trận thắng, Điểm năng động tuần này (cột \"Bạn góp\" của mục tiêu tuần).",
+            "minimum": 0
+          }
+        }
+      },
+      "MemberReq": {
+        "type": "object",
+        "required": [
+          "characterId"
+        ],
+        "properties": {
+          "characterId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Mã nhân vật (thành viên của sứ quân)."
+          }
+        },
+        "additionalProperties": false
+      },
       "MetricsOut": {
         "type": "object",
         "required": [
@@ -21300,6 +23003,20 @@
             "type": "string"
           }
         }
+      },
+      "NoticeReq": {
+        "type": "object",
+        "required": [
+          "notice"
+        ],
+        "properties": {
+          "notice": {
+            "type": "string",
+            "description": "Cáo thị mới (rỗng là xoá), tối đa 150 ký tự sau khi bỏ khoảng trắng thừa.",
+            "example": "Tối nay 21h đánh Bạch Hổ"
+          }
+        },
+        "additionalProperties": false
       },
       "NpcOut": {
         "type": "object",
@@ -21825,6 +23542,111 @@
           }
         }
       },
+      "RaidNowOut": {
+        "type": "object",
+        "required": [
+          "stage",
+          "stages",
+          "left",
+          "total",
+          "startedAt",
+          "endsAt",
+          "starter",
+          "fighters"
+        ],
+        "properties": {
+          "endsAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "fighters": {
+            "type": "integer",
+            "description": "Số người đã đánh ít nhất một trận.",
+            "minimum": 0
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Quái còn lại và quái của ải đang đánh.",
+            "minimum": 0
+          },
+          "stage": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Ải đang đánh, từ 1; `stages + 1` là sào huyệt.",
+            "minimum": 0
+          },
+          "stages": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "startedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "starter": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "RaidOut": {
+        "type": "object",
+        "required": [
+          "started",
+          "left",
+          "total",
+          "cleared",
+          "unpaid"
+        ],
+        "properties": {
+          "cleared": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượt phá hết tuần này.",
+            "minimum": 0
+          },
+          "current": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RaidNowOut",
+                "description": "Lượt đang đánh, không có thì `null`."
+              }
+            ]
+          },
+          "left": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "started": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Lượt đã khởi binh, còn, tổng tuần này (tổng có Binh pháp).",
+            "minimum": 0
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "unpaid": {
+            "type": "integer",
+            "description": "Thư thưởng chờ gửi.",
+            "minimum": 0
+          }
+        }
+      },
       "RankRowOut": {
         "type": "object",
         "required": [
@@ -21870,9 +23692,14 @@
           "id",
           "name",
           "column",
-          "empty"
+          "empty",
+          "clans"
         ],
         "properties": {
+          "clans": {
+            "type": "boolean",
+            "description": "Dòng là sứ quân (mã dòng là mã sứ quân, mở màn Sứ quân), không phải nhân vật."
+          },
           "column": {
             "type": "string",
             "description": "Tên cột số."
@@ -22047,6 +23874,20 @@
             "description": "Món đã bỏ (số lượng là phần đã bỏ)."
           }
         }
+      },
+      "RenameReq": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Tên mới: luật tên như lúc lập (4–14 chữ hay số, một dấu cách giữa hai từ), không trùng sứ quân khác.",
+            "example": "Long Hổ"
+          }
+        },
+        "additionalProperties": false
       },
       "ReportOut": {
         "type": "object",
@@ -23423,6 +25264,40 @@
           }
         ]
       },
+      "TacticOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "level",
+          "max",
+          "effect"
+        ],
+        "properties": {
+          "effect": {
+            "type": "string",
+            "description": "Chữ hiệu ứng của cấp đang có (rỗng ở cấp 0)."
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "max": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "TemplateIn": {
         "type": "object",
         "description": "Phần quà của lô: như một mã dùng chung (snake_case như `[[gift_code]]`), không có `code`, `max_uses`.",
@@ -23764,6 +25639,9 @@
     },
     {
       "name": "Tài khoản quản trị"
+    },
+    {
+      "name": "Sứ quân"
     }
   ]
 }

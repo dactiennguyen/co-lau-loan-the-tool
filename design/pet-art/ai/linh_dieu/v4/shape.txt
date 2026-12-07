@@ -1,0 +1,79 @@
+1: đáy như khung cũ; màu 0: S×0.97 V×0.95, 30: S×0.94 V×1.00, 180: S×1.13 V×0.91, 330: S×0.94 V×1.09; ép bảng màu master
+2: đáy như khung cũ; màu 0: S×0.98 V×0.94, 30: S×1.01 V×1.00, 180: S×1.13 V×0.90, 330: S×0.94 V×1.10; ép bảng màu master
+3: đáy như khung cũ; màu 0: S×0.97 V×0.95, 30: S×0.98 V×1.00, 180: S×1.10 V×0.91, 330: S×0.95 V×1.03; ép bảng màu master
+6: đáy như khung cũ; màu 0: S×0.95 V×0.98, 30: S×0.96 V×1.00, 180: S×1.11 V×0.88, 330: S×0.94 V×0.99; ép bảng màu master
+7: đáy như khung cũ; màu 0: S×0.98 V×0.99, 30: S×0.96 V×1.00, 180: S×1.25 V×1.04, 330: S×0.93 V×1.25; ép bảng màu master
+8: đáy như khung cũ; màu 0: S×0.97 V×1.00, 30: S×1.00 V×1.00, 180: S×1.25 V×1.04, 330: S×0.94 V×1.25; ép bảng màu master
+9: đáy như khung cũ; màu 0: S×0.98 V×1.01, 30: S×1.12 V×1.00, 330: S×0.92 V×1.25; ép bảng màu master
+13: đáy như khung cũ; màu 0: S×0.95 V×0.99, 30: S×0.94 V×1.00, 180: S×1.25 V×0.99, 330: S×0.91 V×1.13; ép bảng màu master
+14: đáy như khung cũ; màu 0: S×0.94 V×1.00, 30: S×0.91 V×1.00, 180: S×1.25 V×0.99, 330: S×0.91 V×1.23; ép bảng màu master
+15: đáy như khung cũ; màu 0: S×0.94 V×1.00, 30: S×0.92 V×1.00, 180: S×1.25 V×1.00, 330: S×0.91 V×1.13; ép bảng màu master
+16: đáy như khung cũ; màu 0: S×0.95 V×0.99, 30: S×1.02 V×1.00, 180: S×1.21 V×1.04, 330: S×0.91 V×1.25; ép bảng màu master
+17: đáy như khung cũ; màu 0: S×0.95 V×1.00, 30: S×0.94 V×1.00, 180: S×1.25 V×1.04, 330: S×0.92 V×1.25; ép bảng màu master
+18: đáy như khung cũ; màu 0: S×0.94 V×0.99, 30: S×0.93 V×1.00, 180: S×1.21 V×1.05, 330: S×0.90 V×1.25; ép bảng màu master
+19: đáy như khung cũ; màu 0: S×0.97 V×0.96, 30: S×0.93 V×1.00, 180: S×1.04 V×0.94, 330: S×0.95 V×0.98; ép bảng màu master
+20: đáy như khung cũ; màu 0: S×0.97 V×0.95, 30: S×0.98 V×1.00, 180: S×1.04 V×0.91, 330: S×0.95 V×0.93; ép bảng màu master
+21: đáy như khung cũ; màu 0: S×0.97 V×0.96, 30: S×0.95 V×1.00, 180: S×1.02 V×0.91, 330: S×0.97 V×0.89; ép bảng màu master
+22: đáy như khung cũ; màu 0: S×0.95 V×0.97, 30: S×0.99 V×1.00, 180: S×1.18 V×0.87, 330: S×1.25 V×0.80; ép bảng màu master
+23: đáy như khung cũ; màu 0: S×0.96 V×0.97, 30: S×1.02 V×1.00, 180: S×1.17 V×0.88, 330: S×1.12 V×0.80; ép bảng màu master
+24: đáy như khung cũ; màu 0: S×0.95 V×0.98, 30: S×0.99 V×1.00, 180: S×1.25 V×0.80, 330: S×0.92 V×1.13; ép bảng màu master
+28: đáy như khung cũ; màu 0: S×0.96 V×0.96, 30: S×0.88 V×1.00, 180: S×1.19 V×0.99, 330: S×0.94 V×1.13; ép bảng màu master
+29: đáy như khung cũ; màu 0: S×0.96 V×0.97, 30: S×0.91 V×1.00, 180: S×1.16 V×0.98, 330: S×0.95 V×1.05; ép bảng màu master
+30: đáy như khung cũ; màu 0: S×0.96 V×0.96, 30: S×0.92 V×1.00, 180: S×1.19 V×1.02, 330: S×0.94 V×1.10; ép bảng màu master
+31: đáy như khung cũ; màu 0: S×0.95 V×0.98, 30: S×0.94 V×1.00, 330: S×0.92 V×1.25; ép bảng màu master
+32: đáy như khung cũ; màu 0: S×0.95 V×0.98, 30: S×0.96 V×1.00, 330: S×0.94 V×1.25; ép bảng màu master
+33: đáy như khung cũ; màu 0: S×0.95 V×0.96, 30: S×1.00 V×1.00, 330: S×0.94 V×1.25; ép bảng màu master
+34: đáy như khung cũ; màu 0: S×0.96 V×0.99, 30: S×0.98 V×1.00, 330: S×0.96 V×0.96; ép bảng màu master
+35: đáy như khung cũ; màu 0: S×0.97 V×0.98, 30: S×0.97 V×1.00, 330: S×0.96 V×0.84; ép bảng màu master
+4: khoá theo 1, dời (0, 0); màu 0: S×0.96 V×0.97, 30: S×1.00 V×1.00, 180: S×1.07 V×0.93, 330: S×0.93 V×1.08; ép bảng màu master
+5: khoá theo 2, dời (0, 0); màu 0: S×0.96 V×0.96, 30: S×1.16 V×1.00, 180: S×1.15 V×0.95, 330: S×0.93 V×1.09; ép bảng màu master
+25: khoá theo 24, dời (0, 1); màu 0: S×0.97 V×0.96, 30: S×0.99 V×1.00, 180: S×1.25 V×0.80, 330: S×0.94 V×1.16; ép bảng màu master
+26: khoá theo 24, dời (0, 1); màu 0: S×0.97 V×0.96, 30: S×1.01 V×1.00, 180: S×1.25 V×0.80, 330: S×0.95 V×1.13; ép bảng màu master
+27: khoá theo 24, dời (0, 1); màu 0: S×0.97 V×0.96, 30: S×1.00 V×1.00, 180: S×1.25 V×0.80, 330: S×0.95 V×1.13; ép bảng màu master
+36: khoá theo 35, dời (0, 0); màu 0: S×0.97 V×0.98, 30: S×0.97 V×1.00, 330: S×0.96 V×0.84; ép bảng màu master
+37: khoá theo 35, dời (1, 0); màu 0: S×0.97 V×1.02, 30: S×0.92 V×1.00, 330: S×0.95 V×0.91; ép bảng màu master
+38: khoá theo 35, dời (0, -1); màu 0: S×0.98 V×1.01, 30: S×0.94 V×1.00, 330: S×0.97 V×0.88; ép bảng màu master
+9: = 9 + vùng hiệu ứng của nhóm lấy từ khung cũ
+10: = 9 + vùng hiệu ứng của nhóm lấy từ khung cũ
+11: = 9 + vùng hiệu ứng của nhóm lấy từ khung cũ
+12: = 9 + vùng hiệu ứng của nhóm lấy từ khung cũ
+
+khung  0: trùng dáng cũ 0.989
+khung  1: trùng dáng cũ 0.955
+khung  2: trùng dáng cũ 0.962
+khung  3: trùng dáng cũ 0.946
+khung  4: trùng dáng cũ 0.955
+khung  5: trùng dáng cũ 0.962
+khung  6: trùng dáng cũ 0.973
+khung  7: trùng dáng cũ 0.965
+khung  8: trùng dáng cũ 0.967
+khung  9: trùng dáng cũ 0.975
+khung 10: trùng dáng cũ 0.975
+khung 11: trùng dáng cũ 0.975
+khung 12: trùng dáng cũ 0.975
+khung 13: trùng dáng cũ 0.966
+khung 14: trùng dáng cũ 0.903
+khung 15: trùng dáng cũ 0.922
+khung 16: trùng dáng cũ 0.975
+khung 17: trùng dáng cũ 0.942
+khung 18: trùng dáng cũ 0.971
+khung 19: trùng dáng cũ 0.968
+khung 20: trùng dáng cũ 0.964
+khung 21: trùng dáng cũ 0.962
+khung 22: trùng dáng cũ 0.960
+khung 23: trùng dáng cũ 0.965
+khung 24: trùng dáng cũ 0.960
+khung 25: trùng dáng cũ 0.940
+khung 26: trùng dáng cũ 0.954
+khung 27: trùng dáng cũ 0.952
+khung 28: trùng dáng cũ 0.916
+khung 29: trùng dáng cũ 0.934
+khung 30: trùng dáng cũ 0.949
+khung 31: trùng dáng cũ 0.969
+khung 32: trùng dáng cũ 0.963
+khung 33: trùng dáng cũ 0.962
+khung 34: trùng dáng cũ 0.951
+khung 35: trùng dáng cũ 0.969
+khung 36: trùng dáng cũ 0.964
+khung 37: trùng dáng cũ 0.969
+khung 38: trùng dáng cũ 0.966

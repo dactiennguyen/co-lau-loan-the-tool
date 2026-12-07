@@ -41,6 +41,7 @@ Gói 9 chứa prefix nhân vật; 29 chứa mapId; 11 chứa bản đồ/khu v�
 | Đấu Trường (M29, vào qua Vệ Binh Lê Dũng ở Thanh Khê): 3 NPC, luật và thưởng, cửa hàng Lôi Đài, các loại con của `s2c/1269`, xem trận (`c2s/49`, `s2c/22` kiểu 9, nền `bkplay_arena`) | [20-dau-truong](20-dau-truong.md) |
 | Doanh Trại (M26, vào qua Vệ Binh Lê Dũng): trại của sứ quân, 4 NPC (164–167), đánh phỉ (Tiễu phỉ, Phỉ tướng), bảng Hậu cần: Binh pháp (`s2c/1265 1a`) và Quân nhu (`s2c/1265 1c`) | [21-doanh-trai](21-doanh-trai.md) |
 | Sứ quân (bang hội): bảng Sứ quân và 5 tab, 32 lệnh của `c2s/1265`, bố cục `s2c/1265` theo lệnh, kênh chat `1266`, thẻ trên đầu `1267`, chức và quyền, số đo (phí lập, quân số, nâng cấp, duy trì, góp), 12 châu, hộp thoại | [22-su-quan](22-su-quan.md) |
+| Đánh phỉ: khởi binh Tiễu phỉ (Quân Sư Trại, không hỏi lại), vào ải M27 Sơn Trại, quái theo cấp người đánh, 12 trận mỗi người, lượt 1 giờ, `s2c/1265` lệnh 103 (sqz), thưởng (DP1) | [23-danh-phi](23-danh-phi.md) |
 | Mọi gói client gửi được: hàm dựng, opcode, kiểu từng trường | [c2s-builders](../c2s-builders.md) |
 
 ## Danh sách gói

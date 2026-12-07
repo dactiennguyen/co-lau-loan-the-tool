@@ -1,6 +1,7 @@
 # Đồ cấp 151: điều tra đồ 51 / 101 và plan vẽ
 
-Điều tra ngày 06/12 trên tấm gốc trong `games/Assets/GameAssets/` (characters, weapons, items) và `data/items.json`. Chưa vẽ gì.
+Điều tra ngày 06/12 trên tấm gốc trong `games/Assets/GameAssets/` (characters, weapons, items) và `data/items.json`. Hai bộ
+thử (Thiên Ấn, Phượng băng) đã vẽ rồi xoá theo yêu cầu người dùng (06/12); plan hiện tại là 5 vũ khí mới ở [mục 5](#5-plan-5-vũ-khí-151-0612).
 
 Ảnh ghép không giữ trong repo (là hình gốc của game, xem lại thì sinh ra): `python3 design/gear-art/study_boards.py` ra
 `design/gear-art/study/` (thư mục bị bỏ qua khi commit):
@@ -128,6 +129,16 @@ cùng ô và cùng cấp (`game-server/data/world.toml`).
 - Vũ khí phải sáng khi cường hoá: làm luôn file `wfx` (bước 5).
 - Còn mở: có vũ khí lẻ ngoài bộ không.
 
+**Kết quả hai bộ thử (06/12), đã xoá hình, giữ công cụ** (`design/gear-art/`: `gear_art.py`, `gear_sheet.py`, `gear_wfx.py`,
+`mirror_gear.py`, `sets.py`, `prompts/`):
+- Thiên Ấn (kiếm, trắng ngà + xanh hoàng gia) đã duyệt cả icon, dáng đứng và 5 tấm; Phượng băng (giáo, bạc + xanh băng) làm tới tấm.
+- Bài học dùng cho mọi món sau:
+  - món kiểu mới phải vẽ vào ô trống (`gear_art.py freein`), icon cũ chỉ làm mẫu nét; sửa từ icon cũ thì ra giống món cũ;
+  - vẽ tấm ở cỡ lớn ngay lượt đầu (`gear_sheet.py freshin`, ×2–2,6 cỡ game); Codex vẽ nhỏ thì nét gợn, "nhìn AI";
+  - đầu nhân vật dưới lớp nón là đầu trọc: nón phải vẽ cả tóc, không thì mặt trước lộ da đầu;
+  - `gear_wfx.py` chép ảnh lửa / sét / băng của khuôn, mà các ảnh đó có vẽ sẵn bóng vũ khí khuôn (giáo trên khuôn lưỡi hái lộ
+    vệt lưỡi hái ở bậc 4). Vũ khí khác dáng khuôn phải có ảnh hệ mới (mục 5).
+
 **Bước 1. Icon trước.** 9 icon mỗi bộ, rẻ, dùng để duyệt kiểu dáng cả bộ trước khi vẽ lên người.
 - Cách vẽ: Codex vẽ theo dải mẫu như NPC v2.
   - Dải có 3 icon gốc cùng loại (ví dụ 3 nón 101) và một ô trống.
@@ -170,3 +181,137 @@ cùng ô và cùng cấp (`game-server/data/world.toml`).
 **Khối lượng mỗi bộ:** 9 icon + 5 tấm (khoảng 110 khung). Nên làm thử 1 bộ (icon → dáng đứng → 1 tấm áo) trước khi làm hết.
 
 **Số tấm đề xuất:** dải chưa dùng 74400… / 78400… (áo), 94400… / 98400… (nón), 89400… (vũ khí). Kiểm lại cho không trùng tấm có sẵn.
+
+## 5. Plan 5 vũ khí 151 (06/12)
+
+Người dùng: "5 vũ khí ở 151, khác tất cả các vũ khí kia và đẹp nhất". Chưa vẽ.
+
+**Đã có trong game (không được giống):** 110 vũ khí trong `data/items.json`, còn dùng 33 món ở cấp 1, 21, 51, 101: đao, kiếm,
+chùy, rìu, côn sắt, quạt lông, dù, lưỡi hái, trảo, chổi, muôi, cành gai, cá. Cấp 11, 31, 41, 61–91 chỉ có món "Ngừng dùng"
+(dùng lại hình món khác). Cả 5 món dưới đây là loại game chưa có.
+
+**Ràng buộc chung:** mọi vũ khí dùng chung một bộ động tác (10 động tác, bước `2, 6, 4, 2, 3, 4, 3, 1, 1, 1`) và cầm cùng một
+chỗ ([mục 2](#tấm-nhân-vật)). Món mới chỉ khác hình vẽ, vệt chém và hiệu ứng; không có động tác đâm hay bắn riêng.
+
+| # | Tên | Hình | Vệt chém | Màu | Khuôn tấm + wfx | Rủi ro |
+|---|---|---|---|---|---|---|
+| 1 | **Phán Quan Bút** | Bút lông lớn: cán ngọc chạm rồng, đầu lông đen vuốt nhọn, đuôi cán có ấn vàng | Một nét mực thư pháp lớn, đầu đậm, đuôi xơ | Đen mực, ngọc bích, vàng | Tiên Kiếm 89100 (thẳng, wfx 89199) | Thấp |
+| 2 | **Bảo Liên Đăng** | Gậy ngắn, đầu là đèn hoa sen pha lê có ngọn lửa trong, cánh sen hơi mở | Vệt sáng vàng ấm, cánh sen bay theo | Hồng sen, vàng kim, trắng | Tiên Kiếm 89100 | Thấp; đầu đèn to hơn lưỡi kiếm nên ảnh hệ có thể hụt ở đầu đèn |
+| 3 | **Nhật Nguyệt Luân** | Vòng lớn cầm ở thanh ngang trong lòng: nửa mặt trời có tia, nửa trăng lưỡi liềm bạc | Vệt tròn nửa vàng nửa bạc | Vàng cam, bạc, xanh đêm | Vũ Phiến 400300 (quạt tròn, wfx 400399) | Vừa: vẽ quá to thì nhìn như khiên |
+| 4 | **Nhuyễn Tiên Long Cốt** | Roi xích đốt xương rồng, cán đầu rồng, đuôi mũi nhọn | Roi quất thành đường cong dài | Xám ngà, tím than, đỏ son | Lưỡi Hái 89200 (tầm với dài); wfx phải làm ảnh hệ mới | Cao: dây roi uốn khác nhau ở cả 18 khung mà vẫn liền |
+| 5 | **Phượng Vũ Cung** | Cung có hai đầu là lưỡi dao hình cánh chim, dây cung là sợi sáng; chém cận chiến | Hai vệt cong theo hai đầu lưỡi | Trắng, xanh ngọc, vàng nhạt | Chưa có khuôn cầm giữa thân; wfx phải làm ảnh hệ mới | Cao: mọi khuôn cầm ở đầu cán, cung cầm giữa nên phải thử khung đứng trước |
+
+Nếu chỉ làm 3 món, đề xuất 1, 2, 3 (rẻ, rõ ở cỡ icon, hợp vòng vung có sẵn).
+
+**Số tấm đề xuất:** 89400, 89500, 89600, 89700, 89800 (đang trống; wfx là số + 99).
+
+**Kết quả 07/12** (chỉ hình, chưa nối vào game; thư mục `design/gear-art/ai/<món>/`, cách làm trong skill `weapon-art`).
+Bản thực tế khác bảng trên theo góp ý người dùng:
+
+| Món | Thư mục | Tấm / wfx | Khuôn | Bản chọn |
+|---|---|---|---|---|
+| Phán Quan Bút | `phan_quan_but` | 89400 / 89499 | Tiên Kiếm 89100 | v4 b1, bờm lửa đỏ son, bỏ tua; vệt 3 |
+| Bảo Liên Đăng | `bao_lien_dang` | 89500 / 89599 | Tiên Kiếm 89100 | r3 b "Dạ Liên" (búp sen tím, lửa vàng); vệt 1 |
+| Nhật Nguyệt Luân | `nhat_nguyet_luan` | 89600 / 89699 | Vũ Phiến 400300 | vòng phi tiêu 4 lưỡi, mỗi lưỡi một màu; vệt 2 |
+| Nhuyễn Tiên | `nhuyen_tien` | 89700 / 89799 | Tiên Kiếm 89100 | r3 b "Ngũ Hành" (mỗi đốt một màu, không đầu rồng), dài ×1,0; roi quất dựng bằng code; vệt 3 |
+
+Còn Phượng Vũ Cung (89800). Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
+`anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.
+
+**Các bước cho mỗi món** (như [mục 4](#4-plan-vẽ-đồ-151), chỉ phần vũ khí):
+1. Icon: `gear_art.py freein`, 2 kiểu × 2 lượt + lượt tô nét đậm; người dùng chọn.
+2. Dáng đứng: nhân vật 101 cầm món mới ở động tác 0, đúng chỗ tay nắm của khuôn; người dùng duyệt.
+3. Tấm: theo [mục 6](#6-cách-vẽ-vũ-khí-đo-trên-33-tấm-0612): vẽ MỘT hình gốc ở dáng khung 0 của khuôn, sinh các khung
+   còn lại bằng affine của khuôn, chỉ vẽ tay các khung chém (2.1, 2.2) và vài khung ngắn; kiểm đủ 10 động tác.
+4. Hiệu ứng: `gear_wfx.py build` cho quầng và ảnh độ gần (dựng từ khung mới, đúng mọi dáng). Ảnh lửa / sét / băng:
+   - món 1–3: dùng ảnh của khuôn cùng dáng, kiểm bậc 4 không lộ bóng vũ khí khuôn;
+   - món 4–5 (hoặc khi lộ bóng khuôn): làm ảnh hệ mới. Ảnh vòng chỉ cần theo dáng **khung 0** (game tự biến đổi bằng affine
+     cho các khung khác): 12 khung × 4 bậc mỗi hệ, cộng khung smear của khung chém. Cách làm chưa chốt (Codex theo ảnh khuôn
+     hay sinh bằng code); thử trên một hệ trước.
+5. Kiểm trong bản sao Unity (`mirror_gear.py`, sửa để đọc số tấm từ `sets.py` thay vì số cứng 744xx), rồi người dùng duyệt.
+6. Nối vào game chỉ khi người dùng bảo.
+
+## 6. Cách vẽ vũ khí (đo trên 33 tấm, 06/12)
+
+Xem lại cả 33 vũ khí còn dùng (cấp 1, 21, 51, 101) ở 8 tư thế (đứng, chạy, 4 bước chém, quay lưng, nhảy), icon, từng khung
+của tấm và số liệu viền / màu / vệt chém. Ảnh xem lại sinh bằng `compose.py` (không giữ trong repo).
+
+### 6.1 Một hình vẽ, xoay ra mọi khung
+
+Game gốc vẽ vũ khí trong Flash như **một hình duy nhất rồi xoay, lật, co theo trục** cho từng tư thế; chỉ khung chém vẽ thêm.
+- Đo: lấy khung 0, biến đổi bằng `affine` của khung i trong `wfx_<tấm + 99>` (mục `subs[i]`), so bóng với khung i: trùng
+  0,84–0,98 (IoU) ở mọi khung không phải smear, trên 5 tấm thử (89100, 89200, 89300, 400300, 400500). Chỗ lệch là đuôi cán
+  (mảnh rời, xem dưới) và mép khử răng cưa.
+- Khung không biến đổi được (mode `smear` trong wfx) là khung vẽ riêng:
+  - mọi tấm: **2.1** (vung có vệt lớn), đa số có thêm **2.2** (vệt đuôi);
+  - một số tấm: dáng nhìn xiên khi chạy (1.x: Đao Đại Hiệp, Cổ Kiếm, Lưỡi Hái, Quỷ Vong, Đao Thần Long), nhảy (4.x) hoặc
+    động tác 6.
+- Khung 0 của mọi tấm: vũ khí **nằm ngang, đầu (lưỡi) quay sang TRÁI, chuôi bên phải**, hơi chúc đầu xuống. Hình gốc của
+  món mới vẽ đúng hướng này, chỗ nắm tay đặt đúng chỗ nắm của khuôn.
+- Vũ khí là **2 mảnh trong một khung**: đầu (lưỡi + chắn) và **đoạn đuôi cán rời**, cách nhau một khe đúng chỗ bàn tay (bàn tay
+  ở lớp áo lộ ra giữa khe). Cán dài (Kim Đao, Thanh Lam Đao, lưỡi hái) cũng cắt khe như vậy.
+- Mỗi tấm 15–18 khung cho 30 bước; nhiều bước dùng chung khung (chạy 6 bước dùng 1 khung, quay lưng 4 bước dùng 1 khung).
+
+**Hệ quả cho món mới:** vẽ (Codex hoặc tay) **một hình gốc** thật đẹp ở cỡ lớn, sinh mọi khung affine bằng code từ affine của
+khuôn, rồi chỉ vẽ tay khung 2.1, 2.2 (và khung xiên nếu khuôn có). Mọi khung giống hệt nhau về nét và màu, không trôi kiểu
+như khi Codex vẽ lại từng khung (lỗi của hai bộ thử). Ảnh hệ lửa / sét / băng của wfx cũng chỉ cần theo dáng khung 0.
+
+### 6.2 Dáng và cỡ
+
+| Bậc | Rộng khung đứng (điểm ảnh tấm, game vẽ ½) | Dài so với người | Ghi chú |
+|---|---|---|---|
+| 1–21 | 112–200 | khoảng một thân người | hình đơn, 1–2 màu chính |
+| 51 | 138–320 | 1–1,8 thân | thêm chắn tay, gai, đầu lâu, hoa văn to |
+| 101 | 222–328 | khoảng 2 thân | to, dày, nhiều mảng trang trí lớn; khung chém tới 328 × 266 |
+
+- Hình nhận ra được bằng **bóng đen**: mỗi món một dáng rõ (đao cong, lưỡi răng cưa, đầu chùy tròn, lưỡi hái móc). Món
+  101 đổi dáng bằng mảng to (cánh chắn, đầu lâu, vảy thành 6 răng lớn), không bằng chi tiết nhỏ.
+- Mỗi món một **điểm nhấn trung tâm ở chắn tay**: viên ngọc tròn có chấm sáng (Tiên, Hỏa Kiếm), đầu lâu (Ma Kiếm, Quỷ Vong).
+
+### 6.3 Nét và màu
+
+- **Viền:** dày đều khoảng 2 điểm ảnh tấm. Khác áo và nón, **một nửa số vũ khí viền đen hẳn** (V ≈ 0: Đao Đại Hiệp, Chùy Gỗ,
+  Lưỡi Hái, Lưỡi Hái Tử Thần, Lôi Kiếm…); số còn lại viền màu đậm theo mảng (nâu đỏ quanh vàng, xanh than quanh xanh).
+- **Viền sáng ngoài** ở vài món mạnh: một dải màu 2–3 điểm ảnh bọc ngoài viền đen (tím ở Ma Kiếm, xanh lá ở Quỷ Vong Kiếm).
+- **Mảng:** 2–3 nấc màu phẳng, ranh rõ; lưỡi có **đường sống giữa** đậm hơn và **một vệt sáng trắng dài** dọc lưỡi (Tiên Kiếm,
+  Băng Kiếm). Ngọc tròn một màu đậm + chấm trắng.
+- **Số màu một khung đứng:** 51 khoảng 1.200–4.000; 101 khoảng 3.300–7.200 (phần lớn do khử răng cưa, không phải vân).
+- Lửa gắn trên vũ khí (Hỏa Phủ) là mảng lửa phẳng 3 nấc vàng → cam → đỏ, có viền, không mờ khói.
+
+**Yêu cầu người dùng (06/12): đẹp, nhiều chi tiết, không mang hướng AI.** Hai lần hỏng trước cho biết ranh giới:
+- ít chi tiết, phẳng → "xấu"; chi tiết vụn (chỉ hoa văn mảnh, chấm lấp lánh, chữ giả, vàng sọc chrome, nét mảnh mờ) → "AI".
+- Chi tiết đúng kiểu gốc là **nhiều bộ phận to, mỗi bộ phận có hình rõ**: chắn tay nhiều lớp, đai chạm khắc là mảng đặc, ngọc có
+  ổ chấu, răng / gai / cánh to, tua là vài mảng lớn. Ước trên ảnh 101: khoảng 4–8 bộ phận nhìn ra được ở cỡ game (Tiên Kiếm: lưỡi,
+  vệt sáng, chắn hoa vàng, ngọc, 2 móc xanh, đuôi cán có ngọc); chi tiết nhỏ nhất cỡ viên ngọc nhỏ trên lưỡi Ma Kiếm.
+- Mỗi bộ phận: viền ngoài dày đều, nét trong mảnh và thon đầu, chuyển màu đậm → nhạt trơn, một vệt bóng trắng dài.
+- Vì chỉ vẽ **một hình gốc** (6.1), có thể làm kỹ hình đó nhiều lượt (Codex vẽ, lượt tô nét đậm, sửa tay) và duyệt ở 3× cạnh
+  vũ khí 101 trước khi sinh khung; không phải chấp nhận nét trôi của từng khung như trước.
+
+### 6.4 Vệt chém (khung 2.1, 2.2)
+
+- **2.1:** vũ khí ở cuối cú vung (chúc xuống phía trước, bên trái), **vệt hình lưỡi liềm lớn** quét từ trên đầu ra trước xuống
+  đất, ôm cả người. Bậc 101 vệt rộng gần gấp đôi bậc 51.
+- **2.2:** vũ khí vẫn ở dưới, chỉ còn **đuôi vệt** ngắn dựng lên (thường thành lưỡi lửa / ngọn sóng nhọn).
+- Vệt **gần như đặc** (4–13 % điểm ảnh bán trong suốt): mảng màu phẳng theo màu chủ đề của món, 2–3 dải màu chạy song song
+  theo đường cong, mép trong sáng hơn, mép ngoài có viền màu đậm hoặc răng cưa theo chủ đề.
+- **Vệt mang chủ đề của món**, đây là chỗ món khác nhau nhiều nhất: cá → sóng nước có bọt, Thiết Côn → vỏ ốc xoắn, Cành Gai
+  → thân xương rồng, Hắc Chùy → lửa và đá vụn, Tiên Kiếm → ngọn lửa vàng, Đao Thần Long → lửa đỏ, Ma Kiếm / Lôi Kiếm → tím
+  có tua. Món mới nên có vệt mang chủ đề tương tự (bút → nét mực, đèn sen → cánh sen và ánh sáng).
+
+### 6.5 Icon vũ khí
+
+- Nền be có khung vẽ sẵn (mục 2). Món nằm **chéo từ góc trên phải (chuôi) xuống góc dưới trái (đầu)**.
+- Bậc 1–51: cả món nằm gọn trong ô.
+- Bậc 101: **phóng to phần đầu**, lưỡi hay cán bị ô cắt mất (Ma Kiếm chỉ thấy chắn đầu lâu và nửa lưỡi, Tiên Kiếm cắt lưỡi ở
+  đáy ô). Món 151 làm theo kiểu 101.
+- Nét icon dày hơn trên người (cùng hình nhưng phóng to, viền đen / màu đậm rõ).
+
+### 6.6 Quy trình đề xuất cho một vũ khí mới
+
+1. Chọn khuôn cùng dáng (bảng mục 5) và đọc `affine` của khuôn từ `wfx_<khuôn + 99>`.
+2. Vẽ **hình gốc** ở dáng khung 0 của khuôn, cỡ ×3 tấm (Codex vào ô trống theo `icon_free.txt` + luật mục 6.3, rồi lượt tô nét
+   đậm), tách 2 mảnh: đầu và đuôi cán, khe đúng chỗ nắm tay của khuôn. Người dùng duyệt hình gốc.
+3. Thu về cỡ tấm, sinh mọi khung affine bằng code (mảnh đuôi cán đặt theo chỗ đuôi cán của khuôn ở từng khung).
+4. Vẽ tay (Codex theo lưới, hình gốc làm mẫu) khung 2.1, 2.2 với vệt theo chủ đề, và khung xiên nếu khuôn có.
+5. Icon: phóng phần đầu của hình gốc theo kiểu 101, đặt chéo trên nền be.
+6. Ghép 10 động tác với nhân vật, GIF, so 3× với vũ khí 101; rồi wfx (mục 5 bước 4) và bản sao Unity.

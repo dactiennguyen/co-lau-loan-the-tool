@@ -13,7 +13,7 @@ namespace Games.Tests
         [Test]
         public void The_catalog_has_every_item_of_the_game_table()
         {
-            Assert.AreEqual(736, Catalog.Count); // + 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long
+            Assert.AreEqual(737, Catalog.Count); // + 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà
             ItemDef sword = Catalog.Get(286);
             Assert.AreEqual("Kiếm Anh Hùng", sword.name);
             Assert.AreEqual(2, sword.type);

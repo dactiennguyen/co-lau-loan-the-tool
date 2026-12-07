@@ -7,15 +7,23 @@ use std::sync::Mutex;
 
 use game_core::action::Notice;
 use game_core::chat::Channel;
-use game_core::clan::{Actor, Admission, Book, ClanError, ClanNotice, Plan, Role, INVITE_SECONDS};
+use game_core::clan::{
+    camp, Actor, Admission, Book, ClanError, ClanNotice, Plan, Role, TacticEffect, INVITE_SECONDS,
+};
+use game_core::npc_menu::Action;
 use game_storage::{ClanWrite, StoreError};
 
 use crate::packets::clan::{
-    activity_body, applications_body, config_body, invite_body, list_body, logs_body, members_body,
-    mine_body, mine_none_body, tags_body,
+    applications_body, config_body, invite_body, kind, list_body, logs_body, members_body,
+    mine_body, mine_none_body, open_logistics_body, supplies_body, tab, tactics_body, tags_body,
 };
 use crate::packets::players::chat_body;
 use crate::prelude::*;
+
+pub(crate) mod admin;
+mod ops;
+pub(crate) mod raid;
+pub(crate) use ops::{activity, said};
 
 /// Việc nền: sang tuần, bỏ đơn hết hạn, giải tán tới giờ, ghi Thanh thế của trận thắng.
 pub const SWEEP_EVERY: Duration = Duration::from_secs(60);
@@ -53,13 +61,13 @@ pub(crate) async fn run(shared: Shared) {
     }
 }
 
-/// Một lần quét; lỗi database thì để lần sau (sổ không đổi).
-pub(crate) async fn sweep(shared: &Shared) {
+/// Một lần quét; lỗi database thì để lần sau (sổ không đổi). `true` khi không còn gì chưa ghi.
+pub(crate) async fn sweep(shared: &Shared) -> bool {
     let now = (shared.clock)();
     let mut book = shared.clans.book.lock().await;
     let plan = book.tick(now);
     if plan.is_empty() {
-        return;
+        return true;
     }
     let write = ClanWrite {
         charge: None,
@@ -71,10 +79,17 @@ pub(crate) async fn sweep(shared: &Shared) {
     match shared.store.clan_commit(write).await {
         Ok(Ok(())) => {
             book.apply(&plan);
-            fan_out(shared, &book, &plan, 0, now);
+            fan_out(shared, &mut book, &plan, 0, now);
+            true
         }
-        Ok(Err(e)) => tracing::error!("Sứ quân: việc nền bị từ chối: {e:?}"),
-        Err(e) => tracing::error!("Sứ quân: không ghi được việc nền: {e:?}; thử lại sau"),
+        Ok(Err(e)) => {
+            tracing::error!("Sứ quân: việc nền bị từ chối: {e:?}");
+            false
+        }
+        Err(e) => {
+            tracing::error!("Sứ quân: không ghi được việc nền: {e:?}; thử lại sau");
+            false
+        }
     }
 }
 
@@ -89,7 +104,122 @@ pub(crate) async fn enter<W: AsyncWrite + Unpin>(
         name: c.name.clone(),
         level: c.level,
     });
-    send(w, s2c::CLAN, &config_body()).await
+    send(w, s2c::CLAN, &config_body(&shared.cat().clan_camp)).await?;
+    ops::history(w, shared, c.id).await
+}
+
+/// Khu khi vào bản đồ của `c`: ở Doanh Trại và ải Tiễu phỉ là khu của sứ quân mình (docs/rules/clan.md#doanh-trại), nơi
+/// khác như thường.
+pub(crate) async fn pick(shared: &Shared, c: &Character) -> presence::Pick {
+    let cat = shared.cat();
+    if !cat.clan_camp.is_camp(c.map) && !cat.clan_raid.is_raid(c.map) {
+        return presence::Pick::Auto;
+    }
+    let book = shared.clans.book.lock().await;
+    presence::Pick::Camp(book.clan_of(c.id).map_or(0, |k| k.id))
+}
+
+/// Còn khu cho `character` ở bản đồ `map`: bản đồ chia khu theo sứ quân (Doanh Trại, ải Tiễu phỉ) có giới hạn
+/// `zones::ZONES` sứ quân cùng lúc; bản đồ khác luôn còn.
+pub(crate) async fn room_for(shared: &Shared, character: i64, map: u16) -> bool {
+    let cat = shared.cat();
+    if !cat.clan_camp.is_camp(map) && !cat.clan_raid.is_raid(map) {
+        return true;
+    }
+    let clan = clan_id(shared, character).await;
+    shared.presence.camp_has_room(character, map, clan)
+}
+
+/// Hiện `c` ở bản đồ đang đứng, khu theo [`pick`]. Bản đồ chia khu theo sứ quân hết khu (người khác vào trước sau lần kiểm
+/// [`room_for`]): vào khu thường như bản đồ khác, để kết nối không kẹt ở bản đồ cũ.
+pub(crate) async fn join(
+    shared: &Shared,
+    conn: &mut Conn,
+    c: &Character,
+    look: game_core::items::Look,
+) -> Vec<presence::PlayerInfo> {
+    let zone = pick(shared, c).await;
+    match presence::join(shared, conn, c, Some(look), zone) {
+        Ok(others) => others,
+        Err(e) => {
+            tracing::warn!("{} vào M{}: {e:?}; vào khu thường", c.name, c.map);
+            presence::join(shared, conn, c, Some(look), presence::Pick::Auto).unwrap_or_default()
+        }
+    }
+}
+
+/// Mã sứ quân của `character` (0 khi chưa ở sứ quân nào).
+pub(crate) async fn clan_id(shared: &Shared, character: i64) -> u32 {
+    let book = shared.clans.book.lock().await;
+    book.clan_of(character).map_or(0, |c| c.id)
+}
+
+/// % thêm của Binh pháp `effect` cho `character` (Luyện binh: EXP trận thắng quái; Lương thảo: Xu khóa nhặt trên bản đồ).
+pub(crate) async fn bonus(shared: &Shared, character: i64, effect: TacticEffect) -> u32 {
+    let cat = shared.cat();
+    let book = shared.clans.book.lock().await;
+    book.bonus(&cat.clan_camp, character, effect)
+}
+
+/// Dòng NPC của Doanh Trại (`npc_menu::Action`): vào, ra, mở Hậu cần ở thẻ Binh pháp / Quân nhu.
+pub(crate) async fn npc<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    action: Action,
+) -> SessionResult {
+    conn.npc_menu = None;
+    let Some(me) = conn.character_id else {
+        return fail_with(w, &CommonError::NotInGame).await;
+    };
+    let member = clan_id(shared, me).await != 0;
+    match action {
+        // Người chưa có sứ quân: game gốc chưa đo [project đặt: Notice "Bạn chưa ở sứ quân nào"].
+        Action::CampEnter
+        | Action::CampTactics
+        | Action::CampSupplies
+        | Action::RaidStart
+        | Action::RaidEnter
+            if !member =>
+        {
+            send(w, s2c::NPC_CLOSE, &[]).await?;
+            notice_with(w, &ClanError::NotInClan).await
+        }
+        Action::RaidStart => raid::start(w, shared, me, peer).await,
+        Action::RaidEnter => raid::enter(w, shared, conn, peer, me).await,
+        Action::CampEnter | Action::CampLeave => {
+            let enter = action == Action::CampEnter;
+            if enter && !room_for(shared, me, shared.cat().clan_camp.map).await {
+                send(w, s2c::NPC_CLOSE, &[]).await?;
+                return notice_with(w, &game_core::zones::ZonesError::CampFull).await;
+            }
+            let r = act(w, shared, conn, peer, |cat, p, out| {
+                if enter {
+                    camp::enter(cat, p, out)
+                } else {
+                    camp::leave(cat, p, out)
+                }
+            })
+            .await?;
+            if let Some((p, out)) = r {
+                // Tắt hộp chờ của hộp thoại rồi sang bản đồ như qua cổng.
+                send(w, s2c::NPC_CLOSE, &[]).await?;
+                super::world::arrive(w, shared, conn, &p, &out).await?;
+            }
+            Ok(())
+        }
+        Action::CampTactics | Action::CampSupplies => {
+            let t = if action == Action::CampTactics {
+                tab::TACTICS
+            } else {
+                tab::SUPPLIES
+            };
+            send(w, s2c::NPC_CLOSE, &[]).await?;
+            send(w, s2c::CLAN, &open_logistics_body(t)).await
+        }
+        _ => send(w, s2c::NPC_CLOSE, &[]).await,
+    }
 }
 
 /// Sau Players (vào game, qua cổng, đổi khu): thẻ của mình và của người cùng khu cho mình; thẻ của mình cho người cùng khu.
@@ -134,7 +264,7 @@ pub(crate) async fn battle_won(shared: &Shared, character: i64) {
             says: vec![(id, say)],
             ..Plan::default()
         };
-        fan_out(shared, &book, &plan, character, now);
+        fan_out(shared, &mut book, &plan, character, now);
     }
 }
 
@@ -178,9 +308,11 @@ pub(crate) async fn mates(shared: &Shared, character: i64) -> Vec<i64> {
     shared.clans.book.lock().await.mates(character)
 }
 
-/// Sau khi sổ đổi: dòng chat hệ thống, thẻ mới cho người cùng khu, Mine cho người bị đổi đang online (trừ `actor`, người
-/// làm nhận riêng).
-fn fan_out(shared: &Shared, book: &Book, plan: &Plan, actor: i64, now: u64) {
+/// Sau khi sổ đổi: dòng chat hệ thống (cả vào lịch sử), thẻ mới cho người cùng khu, Mine cho người bị đổi đang online (trừ
+/// `actor`, người làm nhận riêng), lịch sử kênh sứ quân cho người bị đổi (cả `actor`). Người bị đổi đang ở Doanh Trại hay
+/// ải Tiễu phỉ mà không còn sứ quân (rời, bị trục xuất, giải tán) thì về chỗ rời trại (`raid::over`).
+fn fan_out(shared: &Shared, book: &mut Book, plan: &Plan, actor: i64, now: u64) {
+    book.heard(&plan.says, now);
     for (id, say) in &plan.says {
         if let Some(c) = book.clan(*id) {
             let ids: Vec<i64> = c.members.iter().map(|m| m.id).collect();
@@ -196,12 +328,16 @@ fn fan_out(shared: &Shared, book: &Book, plan: &Plan, actor: i64, now: u64) {
         shared
             .presence
             .send_in_room(info.room(), s2c::CLAN_TAGS, &body);
+        shared
+            .presence
+            .send_to(&[id], s2c::CLAN_CHAT, &ops::history_body(book, id));
         if id != actor {
             shared
                 .presence
                 .send_to(&[id], s2c::CLAN, &mine_of(book, id, now));
         }
     }
+    shared.presence.raid_over(&plan.tags);
 }
 
 fn mine_of(book: &Book, id: i64, now: u64) -> Vec<u8> {
@@ -236,7 +372,14 @@ enum Cmd {
     Upgrade,
     Logs,
     Activity,
-    /// Lệnh của phần chưa làm (2, 24–31).
+    Detail(u32),
+    Tactics,
+    Research(u8),
+    Supplies,
+    Buy(u32, u8),
+    /// Lệnh 25 của game gốc (vào ải): chỉ vào qua NPC.
+    RaidEnter,
+    /// Lệnh của phần chưa làm (24, 30, 31).
     NotYet,
 }
 
@@ -267,8 +410,17 @@ fn parse(payload: &[u8]) -> Option<Cmd> {
         21 => Cmd::Upgrade,
         22 => Cmd::Logs,
         23 => Cmd::Activity,
-        // Chi tiết một sứ quân, Binh pháp, Quân nhu, Tiễu phỉ, 12 châu: trường của game gốc, bỏ qua.
-        2 | 24..=31 => {
+        2 => Cmd::Detail(rd.u32()?),
+        26 => Cmd::Tactics,
+        27 => Cmd::Research(rd.u8()?),
+        28 => Cmd::Supplies,
+        29 => Cmd::Buy(rd.u32()?, rd.u8()?),
+        25 => {
+            rd.rest();
+            Cmd::RaidEnter
+        }
+        // Phỉ tướng, 12 châu: trường của game gốc, bỏ qua.
+        24 | 30 | 31 => {
             rd.rest();
             Cmd::NotYet
         }
@@ -285,6 +437,8 @@ enum Then {
     Applications,
     Members,
     ApplicationsMembers,
+    /// Mine và thẻ Binh pháp (Nghiên cứu: loại 27).
+    Tactics,
 }
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
@@ -354,9 +508,42 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             }
         }
         Cmd::Activity => {
-            let body = activity_body(&clans.book.lock().await.goals(me));
+            let body = raid::activity_of(&*clans.book.lock().await, &shared.cat(), me, now);
             send(w, s2c::CLAN, &body).await
         }
+        // [Đo gói DP1: lệnh 25 khi chưa có lượt; khi đang có lượt CÒN MỞ, bản làm lại trả cùng câu].
+        Cmd::RaidEnter => notice_with(w, &ClanError::RaidEnterViaCamp).await,
+        Cmd::Detail(id) => ops::detail(w, shared, me, id, now).await,
+        Cmd::Tactics => {
+            let cat = shared.cat();
+            let rows = clans.book.lock().await.tactics(&cat.clan_camp, me);
+            match rows {
+                Ok(r) => {
+                    let body = tactics_body(kind::TACTICS, &r, &cat.clan_camp);
+                    send(w, s2c::CLAN, &body).await
+                }
+                Err(e) => notice_with(w, &e).await,
+            }
+        }
+        Cmd::Supplies => {
+            let cat = shared.cat();
+            let s = clans.book.lock().await.supplies(&cat.clan_camp, me, now);
+            match s {
+                Ok(s) => {
+                    let body = supplies_body(kind::SUPPLIES, &s, &cat.clan_camp);
+                    send(w, s2c::CLAN, &body).await
+                }
+                Err(e) => notice_with(w, &e).await,
+            }
+        }
+        Cmd::Research(id) => {
+            let cat = shared.cat();
+            command(w, shared, conn, peer, Then::Tactics, |b| {
+                b.research(&cat.clan_camp, me, id, now)
+            })
+            .await
+        }
+        Cmd::Buy(row, qty) => buy(w, shared, conn, peer, row, qty).await,
         Cmd::NotYet => notice_with(w, &ClanError::NotYet).await,
         Cmd::Invite(name) => invite(w, shared, &actor, &name, now).await,
         Cmd::Answer(clan, accept) => {
@@ -381,7 +568,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                         &crate::packets::quests::notice_body(&note),
                     );
                 }
-                return send(w, s2c::CLAN, &mine_of(&*clans.book.lock().await, me, now)).await;
+                // Tạo thân gói xong mới gửi: không giữ khoá sổ qua lúc ghi mạng.
+                let body = mine_of(&*clans.book.lock().await, me, now);
+                return send(w, s2c::CLAN, &body).await;
             }
             let inviter = inv.inviter.clone();
             command(w, shared, conn, peer, Then::Mine, |b| {
@@ -390,8 +579,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             .await
         }
         Cmd::Create(name, flag) => {
+            let Some(id) = ops::new_id(w, shared, peer, &actor, &name, flag, now).await? else {
+                return Ok(());
+            };
             command(w, shared, conn, peer, Then::Mine, |b| {
-                b.create(&actor, &name, flag, now)
+                b.create(&actor, &name, flag, id, now)
             })
             .await
         }
@@ -519,7 +711,7 @@ where
             }
         }
         book.apply(&plan);
-        fan_out(shared, &book, &plan, me, now);
+        fan_out(shared, &mut book, &plan, me, now);
         let clan = book.clan_of(me);
         if matches!(then, Then::Applications | Then::ApplicationsMembers) {
             if let Some(c) = clan {
@@ -532,6 +724,12 @@ where
             }
         }
         extra.push(mine_of(&book, me, now));
+        if then == Then::Tactics {
+            let cat = shared.cat();
+            if let Ok(rows) = book.tactics(&cat.clan_camp, me) {
+                extra.push(tactics_body(kind::RESEARCH, &rows, &cat.clan_camp));
+            }
+        }
         plan
     };
     let note = plan.notice.clone().map(Notice::from);
@@ -546,6 +744,66 @@ where
         send(w, s2c::CLAN, &b).await?;
     }
     Ok(())
+}
+
+/// Mua ở Quân nhu: trừ quân công trong tài liệu sứ quân và cho món vào túi trong cùng một bước (`clan_commit_grant`),
+/// rồi gửi thẻ Quân nhu (loại 29), túi và Notice.
+async fn buy<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    row: u32,
+    qty: u8,
+) -> SessionResult {
+    let me = conn.character_id.unwrap_or(0);
+    let now = (shared.clock)();
+    let cat = shared.cat();
+    let (plan, before, after, body) = {
+        let mut book = shared.clans.book.lock().await;
+        let (plan, grant) = match book.buy(&cat, me, row, qty, now) {
+            Ok(x) => x,
+            Err(e) => {
+                drop(book);
+                return notice_with(w, &e).await;
+            }
+        };
+        let write = ClanWrite {
+            charge: None,
+            save: plan.save.clone(),
+            delete: plan.delete.clone(),
+            waits: plan.waits.clone(),
+            now,
+        };
+        let (before, after) = match shared
+            .store
+            .clan_commit_grant(&cat, write, me, vec![grant])
+            .await
+        {
+            Ok(Ok(bags)) => bags,
+            Ok(Err(e)) => {
+                drop(book);
+                return notice_with(w, &e).await;
+            }
+            Err(e) => {
+                drop(book);
+                tracing::error!("[{peer}] lỗi database (quân nhu): {e:?}");
+                return fail_with(w, &CommonError::ServerError).await;
+            }
+        };
+        book.apply(&plan);
+        fan_out(shared, &mut book, &plan, me, now);
+        let body = book
+            .supplies(&cat.clan_camp, me, now)
+            .ok()
+            .map(|s| supplies_body(kind::BUY, &s, &cat.clan_camp));
+        (plan, before, after, body)
+    };
+    if let Some(b) = body {
+        send(w, s2c::CLAN, &b).await?;
+    }
+    let note = plan.notice.clone().map(Notice::from);
+    super::mail::refresh(w, shared, conn, peer, &before, &after, note).await
 }
 
 /// Mời một người đang online vào sứ quân của mình.

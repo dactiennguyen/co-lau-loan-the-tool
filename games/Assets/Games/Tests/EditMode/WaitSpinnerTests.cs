@@ -82,5 +82,30 @@ namespace Games.Tests
                 sp.Advance(WaitSpinnerSpec.Period);
             }
         }
+
+        [Test]
+        public void Smith_busy_box_hammers_every_two_ticks_and_sparks_on_the_second_hit()
+        {
+            // Giả lập sqz + sqbj 07/12 (docs/app/hud-windows.md#hình-búa-đập-đe-sqz): búa đổi vị trí bảng nhịp mỗi 2 nhịp,
+            // đốm lửa vẽ ở nhịp 10–15 của vòng 16 (vị trí 0, 1, 2), còn lại không vẽ.
+            var s = new SmithSpinner();
+            int[] hammer = new int[32], spark = new int[32];
+            for (int t = 0; t < 32; t++)
+            {
+                hammer[t] = s.Hammer;
+                spark[t] = s.Spark;
+                s.Advance(SmithSpinnerSpec.Period);
+            }
+            CollectionAssert.AreEqual(new[] { 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7 }, hammer.Take(16).ToArray());
+            CollectionAssert.AreEqual(hammer.Take(16).ToArray(), hammer.Skip(16).ToArray(), "vòng 16 nhịp");
+            CollectionAssert.AreEqual(new[] { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0, 1, 1, 2, 2 }, spark.Take(16).ToArray());
+            CollectionAssert.AreEqual(spark.Take(16).ToArray(), spark.Skip(16).ToArray());
+            Assert.AreEqual((12, 21), SmithSpinner.SparkOrigin(60, 65, 32, 32), "sqbj.a(60, 32) = 12, sqbj.b(65, 32) = 21");
+            var half = new SmithSpinner();
+            half.Advance(0.03f);
+            Assert.AreEqual(0, half.Tick, "sqdf.a(delta, 0.04)");
+            half.Advance(0.01f);
+            Assert.AreEqual(1, half.Tick);
+        }
     }
 }

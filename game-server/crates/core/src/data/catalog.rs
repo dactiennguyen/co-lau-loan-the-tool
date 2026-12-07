@@ -89,6 +89,12 @@ pub struct Catalog {
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
+    /// Doanh Trại M26, Binh pháp, Quân nhu của sứ quân (docs/rules/clan.md#doanh-trại).
+    #[serde(default)]
+    pub clan_camp: crate::clan::CampRules,
+    /// Tiễu phỉ: lượt đánh phỉ của sứ quân ở Sơn Trại M27 (docs/rules/clan.md#tiễu-phỉ).
+    #[serde(default)]
+    pub clan_raid: crate::clan::RaidRules,
     /// Chợ trời: phí, thời gian bán, phí chợ, khoảng giá (docs/rules/market.md#cấu-hình).
     #[serde(default)]
     pub market: crate::market::MarketRules,
@@ -294,6 +300,8 @@ impl Catalog {
         crate::auto::problems(self, &mut out);
         crate::luyen_nguc::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
+        crate::clan::camp::problems(self, &mut out);
+        crate::clan::raid::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         crate::market::problems(self, &mut out);
         crate::alerts::problems(self, &mut out);

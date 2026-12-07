@@ -19,6 +19,9 @@ namespace Games.Tests
             "c2s Clan(admission)", "c2s Clan(donate)", "c2s Clan(invite answer)", "c2s Chat(clan)",
             "s2c Clan(mine none)", "s2c Clan(mine)", "s2c Clan(list)", "s2c Clan(applications)", "s2c Clan(members)", "s2c Clan(logs)", "s2c Clan(activity)",
             "s2c Clan(config)", "s2c Clan(invite)", "s2c ClanTags",
+            "c2s Clan(tactics)", "c2s Clan(research)", "c2s Clan(supplies)", "c2s Clan(buy)",
+            "s2c Clan(tactics)", "s2c Clan(research)", "s2c Clan(supplies)", "s2c Clan(open logistics)",
+            "s2c Clan(activity no raid)", "s2c Clan(raid)", "s2c Clan(raid none)", "c2s Clan(raid enter)",
         };
 
         /// <summary>Đọc lệnh trong vector, kiểm số lệnh, dựng lại bằng hàm của client từ chính giá trị đọc được.</summary>
@@ -49,6 +52,13 @@ namespace Games.Tests
             ClanRequest donate = ClanC2S("donate", ClanCommand.Donate, q => ClanRequest.Donate(q.Xu));
             Assert.Greater(donate.Xu, 0u);
             ClanC2S("invite answer", ClanCommand.AnswerInvite, q => ClanRequest.AnswerInvite(q.ClanId, q.Accept));
+            ClanC2S("tactics", ClanCommand.Tactics, _ => ClanRequest.ForTab(LogisticsTab.Tactics));
+            ClanRequest research = ClanC2S("research", ClanCommand.Research, q => ClanRequest.Research(q.TacticId));
+            Assert.Greater(research.TacticId, 0);
+            ClanC2S("supplies", ClanCommand.Supplies, _ => ClanRequest.ForTab(LogisticsTab.Supplies));
+            ClanRequest buy = ClanC2S("buy", ClanCommand.Buy, q => ClanRequest.Buy(q.SupplyRow));
+            Assert.AreEqual(1, buy.Quantity, "client gốc luôn mua 1");
+            ClanC2S("raid enter", ClanCommand.RaidEnter, _ => ClanRequest.RaidEnter());
 
             byte[] chat = V("c2s Chat(clan)", Opcodes.C2S.Chat).Bytes;
             Assert.AreEqual(ChatMessage.Clan, chat[0], "kênh Sứ quân là 3");
@@ -84,11 +94,34 @@ namespace Games.Tests
             Assert.IsNotEmpty(ClanS2C("applications", ClanKind.Applications).Applications);
             Assert.IsNotEmpty(ClanS2C("members", ClanKind.Members).Members);
             Assert.IsNotEmpty(ClanS2C("logs", ClanKind.Logs).Logs);
-            Assert.IsNotEmpty(ClanS2C("activity", ClanKind.Activity).Goals);
+            ClanReply activity = ClanS2C("activity", ClanKind.Activity);
+            Assert.IsNotEmpty(activity.Goals);
+            Assert.AreEqual((1, 2, 1, 1), (activity.Turns.Left, activity.Turns.Total, activity.Turns.WarlordLeft, activity.Turns.WarlordTotal),
+                "sqg a,b,c,d sau khi khởi binh (DP1)");
+            Assert.IsNotNull(activity.Raid, "Activity có lượt đang chạy");
+            ClanReply idle = ClanS2C("activity no raid", ClanKind.Activity);
+            Assert.AreEqual((2, 2), (idle.Turns.Left, idle.Turns.Total));
+            Assert.IsNull(idle.Raid);
+            ClanRaid raid = ClanS2C("raid", ClanKind.Raid).Raid;
+            Assert.AreEqual((ClanRaidKind.Bandits, 1, 19u, 20u, 1796614883110UL, 1, 12, 3), (raid.Kind, raid.Stage, raid.Left, raid.Total, raid.EndsAtMs, raid.Fought,
+                raid.Max, raid.Stages), "gói 103 của DP1");
+            Assert.IsNotEmpty(raid.Starter);
+            Assert.IsNull(ClanS2C("raid none", ClanKind.Raid).Raid);
 
             ClanConfig config = ClanS2C("config", ClanKind.Config).Config;
             Assert.LessOrEqual(config.NameMin, config.NameMax);
             Assert.LessOrEqual(config.MinLevelLow, config.MinLevelHigh);
+            Assert.AreEqual(26, config.CampMap, "Doanh Trại là M26");
+            CollectionAssert.AreEqual(new[] { 26, 27, 28 }, config.FixedMaps, "sqm.p = thứ tự 25, 26, 27");
+
+            List<ClanTactic> tactics = ClanS2C("tactics", ClanKind.Tactics).Tactics;
+            Assert.AreEqual("Luyện binh", tactics[0].Name);
+            Assert.AreEqual(tactics[0].Max, tactics[0].Effects.Count, "mỗi cấp một chữ hiệu ứng");
+            Assert.IsNotEmpty(ClanS2C("research", ClanKind.Research).Tactics);
+            ClanSupplies supplies = ClanS2C("supplies", ClanKind.Supplies).Supplies;
+            Assert.IsNotEmpty(supplies.Rows);
+            Assert.AreEqual(3, supplies.StayDays);
+            Assert.AreEqual(LogisticsTab.Supplies, ClanS2C("open logistics", ClanKind.OpenLogistics).Tab);
 
             ClanInvite invite = ClanS2C("invite", ClanKind.Invite).Invite;
             Assert.AreNotEqual(0u, invite.ClanId);

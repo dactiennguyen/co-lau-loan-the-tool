@@ -76,6 +76,7 @@ import { ApiError } from "@/lib/apiError";
 import { GROUPS, ROLES, SPECIAL, effective, roleOf } from "@/lib/perms";
 import { fold, startsWithFolded } from "@/lib/text";
 import { gear as gameGear } from "virtual:game-items";
+import type { ClanDetail } from "@/types/clans";
 
 const now = Date.now();
 const H = 3_600_000;
@@ -1169,6 +1170,45 @@ function page<T>(all: T[], q: URLSearchParams): Page<T> {
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Sứ quân mẫu (/clans).
+const ROLE_NAMES = ["Quân sĩ", "Tinh binh", "Thống lĩnh", "Quân sư", "Chủ soái"];
+const SAMPLE_TACTICS: [number, string, number][] = [[1, "Luyện binh", 5], [2, "Lương thảo", 5], [3, "Trận pháp", 5], [4, "Tiếp tế", 3], [5, "Hậu cần", 3]];
+function sampleClan(id: number, name: string, level: number, prestige: number, fund: number, at: number, picks: number[], disbandAt = 0): ClanDetail {
+  const roster = picks.map((r, i) => {
+    const p = rows[r % rows.length];
+    const role = i === 0 ? 4 : i === 1 ? 3 : i < 3 ? 2 : i < 5 ? 1 : 0;
+    return { id: p.id, name: p.name, level: p.level, role, roleName: ROLE_NAMES[role], joinedAt: at + i * 3_600_000, meritWeek: 900 - i * 120, meritTotal: 12_000 - i * 1_500, winsWeek: 140 - i * 17, activityWeek: 260 - i * 30, meritLeft: 4_000 - i * 500, raidWeek: i < 3 ? 1 : 0, online: p.online };
+  });
+  return {
+    id, name, flag: id % 8, level, prestige, fund, members: roster.length, capacity: 20 + (level - 1) * 5, leaderId: roster[0].id, leaderName: roster[0].name,
+    applications: id === 3 ? 1 : 0, createdAt: at, disbandAt, notice: id === 3 ? "Tối nay 21h đánh Bạch Hổ, ai rảnh vào nhé" : "", admission: id % 3, minLevel: 30,
+    levelAt: at, prestigeNext: level < 10 ? level * 2_000 : 0, upgradeCost: level < 10 ? level * 5_000_000 : 0, upkeep: level * 200_000, unpaidWeeks: id === 9 ? 1 : 0,
+    rank: 0, winsWeek: roster.reduce((n, r) => n + r.winsWeek, 0), goalDone: level > 2, activityWeek: roster.reduce((n, r) => n + r.activityWeek, 0), activityDone: level > 3,
+    roster, pending: id === 3 ? [{ id: rows[7].id, name: rows[7].name, level: rows[7].level, at: Date.now() - 3_600_000 }] : [],
+    logs: [
+      { at: Date.now() - 2 * 3_600_000, text: `${roster[roster.length - 1].name} vào sứ quân` },
+      { at, text: `${roster[0].name} lập sứ quân ${name}` },
+    ],
+    tactics: SAMPLE_TACTICS.map(([tid, tname, max], k) => {
+      const lv = Math.max(0, Math.min(max, level - 1 - k));
+      return { id: tid, name: tname, level: lv, max, effect: lv ? `Cấp ${lv}: +${lv * 5}%` : "" };
+    }),
+    raid: {
+      started: id === 3 ? 1 : 0, left: id === 3 ? 1 : 2, total: 2, cleared: 0, unpaid: 0,
+      current: id === 3 ? { stage: 2, stages: 3, left: 17, total: 30, startedAt: Date.now() - 20 * 60_000, endsAt: Date.now() + 40 * 60_000, starter: roster[0].name, fighters: 4 } : null,
+    },
+    chat: [
+      { at: Date.now() - 50 * 60_000, from: 0, name: "", text: `${roster[roster.length - 1].name} đã gia nhập sứ quân` },
+      { at: Date.now() - 30 * 60_000, from: roster[0].id, name: roster[0].name, text: "Tối nay đánh phỉ nhé" },
+    ],
+  };
+}
+const sampleClans: ClanDetail[] = [
+  sampleClan(3, "Long Hổ", 4, 6_420, 18_500_000, Date.now() - 20 * 86_400_000, [0, 2, 4, 6, 8]),
+  sampleClan(1, "Bạch Việt", 3, 4_100, 7_200_000, Date.now() - 30 * 86_400_000, [1, 3, 5]),
+  sampleClan(9, "Thiên Môn", 1, 380, 900_000, Date.now() - 2 * 86_400_000, [9], Date.now() + 20 * 3_600_000),
+].map((c, i) => ({ ...c, rank: c.disbandAt ? 0 : i + 1 }));
+
 // Lịch sử và thống kê (mẫu cố định, không theo người chơi).
 const RESULTS: BattleLog["result"][] = ["won", "won", "won", "lost", "won", "fled"];
 const battles: BattleLog[] = Array.from({ length: 64 }, (_, i) => {
@@ -2029,15 +2069,81 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const tab = Number(q.get("tab") ?? 0);
     const tabs = [
       { id: 0, name: "Cao thủ", column: "Cấp độ", empty: false },
-      { id: 1, name: "Sứ quân", column: "Cấp", empty: true },
+      { id: 1, name: "Sứ quân", column: "Cấp", empty: false, clans: true },
       { id: 2, name: "12 châu", column: "Cấp", empty: true },
       { id: 3, name: "Cường hoá", column: "Tổng cấp", empty: false },
       { id: 4, name: "Hỏa", column: "Cấp độ", empty: false },
       { id: 5, name: "Lôi", column: "Cấp độ", empty: false },
       { id: 6, name: "Thủy", column: "Cấp độ", empty: false },
     ];
+    if (tab === 1) return { tabs, tab, rows: sampleClans.filter((c) => !c.disbandAt).map((c, i) => ({ rank: i + 1, id: c.id, name: c.name, value: c.level, at: c.createdAt, online: false })) };
     const list = tabs[tab]?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
     return { tabs, tab, rows: list.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: tab === 3 ? 30 - i * 2 : r.level, at: now - (i + 1) * 5 * H, online: r.online })) };
+  }
+  if (p === "/clans") {
+    const k = (q.get("q") ?? "").trim().toLowerCase();
+    return page(sampleClans.filter((c) => !k || String(c.id) === k || c.name.toLowerCase().includes(k)), q);
+  }
+  m = p.match(/^\/clans\/(\d+)(\/(notice|rename|disband|kick|leader|adjust|clear-chat))?$/);
+  if (m) {
+    const i = sampleClans.findIndex((c) => c.id === Number(m![1]));
+    if (i < 0) throw new Error(`Không có sứ quân ${m[1]}`);
+    const c = sampleClans[i];
+    const b = (body ?? {}) as { notice?: string; name?: string; characterId?: number; prestige?: number; fund?: number; level?: number };
+    if (m[3] === "disband") {
+      sampleClans.splice(i, 1);
+      return { name: c.name, members: c.members };
+    }
+    if (m[3] === "notice") {
+      c.notice = String(b.notice ?? "").trim();
+      c.logs.unshift({ at: Date.now(), text: "Quản trị sửa cáo thị" });
+    }
+    if (m[3] === "kick" || m[3] === "leader") {
+      const who = c.roster.find((r) => r.id === b.characterId);
+      if (!who) throw new Error("Người này không ở sứ quân");
+      if (who.role === 4) throw new Error(m[3] === "kick" ? "Không mời Chủ soái ra được: đổi Chủ soái trước" : "Người này đang là Chủ soái");
+      if (m[3] === "kick") {
+        c.roster = c.roster.filter((r) => r.id !== who.id);
+        c.members = c.roster.length;
+        c.logs.unshift({ at: Date.now(), text: `Quản trị mời ${who.name} ra khỏi sứ quân` });
+      } else {
+        const old = c.roster.find((r) => r.role === 4);
+        if (old) Object.assign(old, { role: 0, roleName: ROLE_NAMES[0] });
+        Object.assign(who, { role: 4, roleName: ROLE_NAMES[4] });
+        c.roster.sort((x, y) => y.role - x.role);
+        Object.assign(c, { leaderId: who.id, leaderName: who.name });
+        c.logs.unshift({ at: Date.now(), text: `Quản trị trao chức Chủ soái từ ${old?.name ?? ""} cho ${who.name}` });
+      }
+    }
+    if (m[3] === "adjust") {
+      // Như game_core::clan::Book::admin_adjust.
+      const prestige = c.prestige + (b.prestige ?? 0);
+      const fund = c.fund + (b.fund ?? 0);
+      const level = b.level ?? c.level;
+      if (prestige < 0 || fund < 0) throw new Error("Thanh thế, quân lương không được âm");
+      if (level < 1 || level > 10) throw new Error("Cấp sứ quân từ 1 tới 10");
+      if (c.members > 20 + (level - 1) * 5) throw new Error(`Sứ quân có ${c.members} người, cấp này không đủ chỗ`);
+      if (prestige === c.prestige && fund === c.fund && level === c.level) throw new Error("Không có gì thay đổi");
+      const signed = (n: number) => (n > 0 ? `+${n.toLocaleString("vi-VN")}` : n < 0 ? `−${(-n).toLocaleString("vi-VN")}` : "0");
+      if (prestige !== c.prestige || fund !== c.fund) c.logs.unshift({ at: Date.now(), text: `Quản trị chỉnh Thanh thế ${signed(b.prestige ?? 0)}, quân lương ${signed(b.fund ?? 0)} Xu` });
+      if (level !== c.level) {
+        c.logs.unshift({ at: Date.now(), text: `Quản trị đổi cấp sứ quân từ ${c.level} thành ${level}` });
+        Object.assign(c, { level, levelAt: Date.now(), capacity: 20 + (level - 1) * 5, upkeep: level * 200_000, prestigeNext: level < 10 ? level * 2_000 : 0, upgradeCost: level < 10 ? level * 5_000_000 : 0 });
+      }
+      Object.assign(c, { prestige, fund });
+    }
+    if (m[3] === "clear-chat") {
+      if (!c.chat.length) throw new Error("Không có gì thay đổi");
+      c.chat = [];
+      c.logs.unshift({ at: Date.now(), text: "Quản trị xoá lịch sử kênh sứ quân" });
+    }
+    if (m[3] === "rename") {
+      const name = String(b.name ?? "").trim();
+      if (name.length < 4) throw new Error("Tên sứ quân phải từ 4 đến 14 chữ");
+      c.logs.unshift({ at: Date.now(), text: `Quản trị đổi tên sứ quân ${c.name} thành ${name}` });
+      c.name = name;
+    }
+    return c;
   }
   if (p === "/gift-codes/stats") {
     const n = Number(q.get("days") ?? 30);

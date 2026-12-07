@@ -10,6 +10,7 @@ import { RedirectIfAuthed, RequireAuth } from './RequireAuth'
 // Tải khi mở, như các trang của config/pages.ts.
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
 const PlayerDetailPage = lazy(() => import('@/pages/players/PlayerDetailPage').then((m) => ({ default: m.PlayerDetailPage })))
+const ClanDetailPage = lazy(() => import('@/pages/clans/ClanDetailPage').then((m) => ({ default: m.ClanDetailPage })))
 
 /** Đường dẫn cũ → tab mới, giữ bộ lọc trên URL. */
 function Redirect({ to }: { to: string }) {
@@ -104,6 +105,14 @@ export const router = createBrowserRouter([
         element: (
           <RequirePerm need="watch.view">
             <PlayerDetailPage />
+          </RequirePerm>
+        ),
+      },
+      {
+        path: 'clans/:id',
+        element: (
+          <RequirePerm need="watch.view">
+            <ClanDetailPage />
           </RequirePerm>
         ),
       },

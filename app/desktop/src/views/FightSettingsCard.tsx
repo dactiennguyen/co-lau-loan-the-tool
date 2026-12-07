@@ -435,7 +435,7 @@ export function FightSettingsCard({ account }: { account: Account }) {
         on={settings.preferredSkill != null}
         icon="bolt"
         title="Chưởng ưu tiên"
-        hint="Chọn một kỹ năng đã học: đủ nội lực là bot dùng ngay kỹ năng đó. Kỹ năng gây sát thương mà chưa đủ nội lực thì để dành nội lực cho nó, không dùng kỹ năng khác (trừ khi kỹ năng khác hạ được quái ngay); kỹ năng hồi máu, tăng chỉ số hay triệt năng lượng thì không để dành, chưa đủ nội lực bot vẫn dùng kỹ năng khác. Tự chọn: bot tự cân mọi kỹ năng đã học, thường dùng kỹ năng rẻ nhất vì lợi nhất trên mỗi nội lực. Chọn lại kỹ năng đang chọn để bỏ."
+        hint="Chọn một kỹ năng đã học: đủ nội lực là bot dùng ngay kỹ năng đó. Kỹ năng gây sát thương mà nội lực đã được nửa giá thì để dành cho nó, không dùng kỹ năng khác (trừ khi kỹ năng khác hạ được quái ngay); chưa được nửa giá thì bot vẫn dùng kỹ năng khác. Kỹ năng hồi máu chỉ dùng khi đã mất ít nhất lượng máu nó hồi. Kỹ năng hồi máu, tăng chỉ số hay triệt năng lượng thì không để dành, chưa đủ nội lực bot vẫn dùng kỹ năng khác. Tự chọn: bot tự cân mọi kỹ năng đã học, thường dùng kỹ năng rẻ nhất vì lợi nhất trên mỗi nội lực. Chọn lại kỹ năng đang chọn để bỏ."
       >
         <span className={SETTING_FACT}>
           <Icon name="bolt" size={12} />

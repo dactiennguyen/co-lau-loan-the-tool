@@ -205,7 +205,7 @@ namespace Games.UI.Screens
                 _labels[i].SetActive(on);
             }
             LayoutRow(n);
-            _zoneText.text = "Khu " + s.Zone.Current;
+            _zoneText.text = s.Zone.Label ?? "Khu " + s.Zone.Current;
             _zoneArrow.SetActive(s.Zone.Arrow);
             if (_portrait) UiKit.Put(_zoneText.rectTransform, s.Zone.Arrow ? Spec.Portrait.Zone.Text : Spec.Portrait.Zone.TextNoArrow);
             else UiKit.Put(_zoneText.rectTransform, s.Zone.Arrow ? Spec.Zone.Text : Spec.Zone.TextNoArrow);

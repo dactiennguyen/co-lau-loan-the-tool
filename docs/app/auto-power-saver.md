@@ -71,9 +71,40 @@ Test: `Tests/EditMode/AutoFarm/QuitGuardTests.cs` (dotnet), `QuitPromptTests.cs`
 - Tắt máy / đăng xuất khi tự động đang bật: macOS hỏi app thoát, game chặn và hiện hộp hỏi nên macOS báo app không cho tắt máy
   (người chơi chọn Tắt hẳn rồi tắt máy lại). Windows khi tắt máy: chưa thử.
 
+<a id="android-thu-nhỏ-pip"></a>
+
+## Android: thu nhỏ (PiP)
+
+Tự động đang chạy (không tạm dừng) mà người chơi bấm Home hay chuyển app thì game thu nhỏ vào cửa sổ nổi ở góc màn
+(Picture-in-Picture) và vẫn chạy: đi tìm quái, đánh trận tự chơi, nhặt đồ. Game gốc không có (manifest không có
+`supportsPictureInPicture`); đây là phần thêm của remake (07/12).
+
+- Vì sao Unity chạy tiếp: đọc `com.unity3d.player.UnityPlayer` trong APK v0.1.110 (jadx): `onPause` bỏ qua khi
+  `MultiWindowSupport.isInMultiWindowMode(activity)`, chỉ `onStop` mới dừng lúc đang nhiều cửa sổ. Cửa sổ nổi là một dạng nhiều cửa sổ và
+  Activity trong đó chỉ ở trạng thái `onPause`, nên vòng chính của Unity (tự động, trận, mạng) vẫn chạy.
+- Java: `games/Assets/Plugins/Android/PipActivity.java` (`com.ahlt.game.PipActivity`, kế thừa `UnityPlayerActivity`):
+  - `setWanted(bool)` (C# gọi khi tự động bật/tắt), `inPip()` (C# hỏi mỗi 0,25 s).
+  - Android 8–11: vào cửa sổ nổi ở `onUserLeaveHint`; Android 12+: `setAutoEnterEnabled(wanted)`.
+  - Tỉ lệ cửa sổ = tỉ lệ màn game lúc đó (ngang hay dọc), kẹp trong [1 : 2,39, 2,39 : 1] của Android; Android 12+ tính lại mỗi khi
+    màn đổi cỡ (xoay, chế độ dọc).
+  - Phòng hai thứ tự gọi của Android: vào cửa sổ nổi thì gọi `UnityPlayer.onResume()` (chỉ chạy lại khi Unity lỡ dừng); đóng cửa sổ
+    nổi (vuốt đi, bấm X) mà Activity đã về toàn màn trước `onStop` thì tự `UnityPlayer.pause()` (cờ `mLiveWhilePaused`: bật khi
+    `onPause` lúc nhiều cửa sổ hay khi vào cửa sổ nổi), để Unity không chạy ngầm không có màn.
+- Manifest: `Games.EditorTools.AndroidPipManifest` (sau khi Unity sinh project Gradle) đổi Activity chính thành `PipActivity`, bật
+  `supportsPictureInPicture` và `resizeableActivity` (Player Settings giữ Resizable Window tắt). Hệ quả phụ: máy cho chia đôi màn
+  thì game cũng chạy được ở nửa màn.
+- C#: `AndroidPip` (`GameApp.Pip`), chỉ chạy trên bản Android; lỗi gọi Java thì ghi cảnh báo và thôi.
+- Màn treo máy: đang ở cửa sổ nổi thì không hiện (đang hiện thì tắt) và đếm lại thời gian không chạm như vừa chạm
+  (`PowerSaver.Tick(..., pinned)`), để cửa sổ nổi thấy game chứ không phải màn đen.
+- Cửa sổ nổi không nhận chạm (Android dùng chạm để hiện nút phóng to / đóng); phóng to thì chơi tiếp như thường.
+- Giới hạn: chỉ Android 8 trở lên và máy có tính năng PiP (người chơi có thể tắt PiP của app trong Cài đặt máy); tắt màn bằng nút
+  nguồn thì Activity `onStop`, game dừng như trước; iOS không có cho game.
+- Chưa thử trên máy thật: Java chỉ biên dịch thử với `android.jar` (API 36) và lớp Unity giả; bước sửa manifest chỉ chạy khi build
+  Android (CI).
+
 ## Giới hạn
 
-- Ẩn app hay tắt màn bằng nút nguồn thì game vẫn dừng như trước: phần này chỉ giúp người chơi để màn mở mà ít tốn pin. Treo cả
+- Ẩn app hay tắt màn bằng nút nguồn thì game vẫn dừng như trước (Android: trừ khi thu nhỏ vào cửa sổ nổi, [PiP](#android-thu-nhỏ-pip)): phần này chỉ giúp người chơi để màn mở mà ít tốn pin. Treo cả
   khi tắt app cần server đánh hộ (chưa làm).
   - Vì sao rớt (05/12, đọc code, chưa đo trên máy): tắt màn thì Android gọi `onPause`, Unity dừng vòng chính (tự động, trận tự chơi,
     `NetSession.Pump` đều chạy ở đó); luồng Ping (`GameConnection.PingLoop`, 30 s trên bản đồ) còn chạy tới khi máy ngủ, rồi Doze chặn mạng.

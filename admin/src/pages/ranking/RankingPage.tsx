@@ -59,7 +59,11 @@ export function RankingPage() {
                   <span className="num">{v}</span>
                 ),
             },
-            { title: 'Nhân vật', dataIndex: 'name', render: (v: string, r) => <Link to={`/players/${r.id}`}>{v}</Link> },
+            {
+              title: current?.clans ? 'Sứ quân' : 'Nhân vật',
+              dataIndex: 'name',
+              render: (v: string, r) => <Link to={current?.clans ? `/clans/${r.id}` : `/players/${r.id}`}>{v}</Link>,
+            },
             {
               title: current?.column ?? 'Giá trị',
               dataIndex: 'value',
@@ -68,7 +72,7 @@ export function RankingPage() {
               render: (v: number) => <span className="num">{formatCount(v)}</span>,
             },
             { title: 'Đạt lúc', dataIndex: 'at', width: 170, render: (v: number) => (v ? formatTime(v) : '—') },
-            { title: '', key: 'on', width: 110, render: (_, r) => <OnlineTag online={r.online} /> },
+            { title: '', key: 'on', width: 110, render: (_, r) => (current?.clans ? null : <OnlineTag online={r.online} />) },
           ]}
         />
       </Space>

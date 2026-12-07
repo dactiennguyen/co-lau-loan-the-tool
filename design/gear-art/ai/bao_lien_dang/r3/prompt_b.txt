@@ -1,0 +1,22 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a flat magenta #FF00FF canvas with three real level-101 weapons of a 2D chibi mobile RPG along the TOP. Use them only for SIZE and PROPORTIONS (thick, chunky game weapons, a big ornate head, a gap where the hand holds the grip and a separate short handle end). Leave them unchanged.
+
+Draw a NEW weapon in the large EMPTY area below them, about as long as the canvas is wide minus margins, lying horizontally with the head pointing LEFT and the handle end to the RIGHT, tilted slightly so the head is a little lower.
+
+The new weapon is "Bảo Liên Đăng", a magic lotus lantern used as a battle staff, drawn as a STYLISED ornament, not a realistic flower. Its head, about 45% of the length, is a closed lotus BUD shaped like a big pointed spearhead (a long teardrop pointing left): a cage of 5 slender curved gold ribs meeting at a sharp gold bud-shaped tip on the left, with 4 big smooth crystal petal panels between the ribs, and a round glowing flame orb floating inside, visible through the petals. At the base of the bud a wide gold calyx ring with a row of round studs, and two big stylised lotus leaves curling back like wings, one above and one below, each a single smooth shape with a gold rim. Then a straight shaft with two gold rings and one round gem, up to an empty gap where the hand holds it. After the gap the separate handle end: a short shaft piece and a gold lotus-seed-pod knob (short drum with a few round seeds on its face).
+Palette "night lotus": petals lavender at the tips turning deep violet at the base, like amethyst crystal; the orb is a warm golden-white flame with an orange edge, glowing through the violet; the ribs, calyx and trim are rich gold; the shaft is dark indigo lacquer with gold rings; one golden topaz gem.
+The silhouette must read clearly at small size and must not look like a sword, a brush or a mace. Nothing hangs from the weapon: no tassels, chains, ribbons or dangling beads. Detail comes from smooth shading, not from lines: each shape has a darker side, a brighter side and one soft highlight. No vein lines, no hatching, no clusters of thin lines.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Magenta #FF00FF everywhere else; no ground shadow, no text, no frame, no sparkles outside the weapon.

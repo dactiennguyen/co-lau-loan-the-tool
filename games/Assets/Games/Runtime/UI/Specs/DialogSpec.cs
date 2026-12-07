@@ -65,18 +65,10 @@ namespace Games.UI.Specs
             public const int LabelFont = 18;
         }
 
+        /// <summary>Hộp chờ Sửa chữa, Rèn, Chế tạo (<c>UiKit.Loading</c>, <c>com.g.e.sqav</c>): khung và chữ như <see cref="Wait"/>, ô là búa đập đe (<c>SmithSpinnerSpec</c>).</summary>
         public static class Loading
         {
             public static string Text => L.T("common.text.loading");
-            public const float DimAlpha = 0.35f;
-            public static readonly Vector2 SpinnerSize = new Vector2(56, 56), SpinnerOffset = new Vector2(0, 16);
-            public const int Dots = 8;
-            public const float DotAlphaMin = 0.25f, DotAlphaRange = 0.75f;
-            public static readonly Vector2 DotSize = new Vector2(10, 10);
-            public const float DotRadius = 22;
-            public const int TextFont = 19;
-            public static readonly Vector2 TextSize = new Vector2(600, 30), TextOffset = new Vector2(0, -32);
-            public const float DegreesPerSecond = -360;
         }
     }
 }

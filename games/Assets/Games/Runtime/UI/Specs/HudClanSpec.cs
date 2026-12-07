@@ -122,6 +122,11 @@ namespace Games.UI.Specs
             public const float StatusY = 206, StatusH = 53;
             public static readonly Rect StatusTitle = new Rect(16, 214, 448, 20);
             public static readonly Rect StatusSub = new Rect(16, 234, 448, 18);
+            /// <summary>Thẻ lượt đang diễn ra (<c>sqar.a6</c>): dòng đầu ở <see cref="StatusTitle"/>, rồi Khởi binh, Còn, ải, trận của mình, lời
+            /// vào ải, mỗi dòng cách <see cref="StatusLineStep"/>; thẻ cao <see cref="StatusRunningH"/>, mục tiêu tuần dời xuống phần cao thêm.
+            /// Vị trí là của project (game gốc dựng bằng Table, chưa đo khoảng cách).</summary>
+            public const float StatusLineX = 16, StatusLineW = 448, StatusLineTop = 234, StatusLineStep = 19, StatusLineH = 18;
+            public const float StatusRunningH = 128;
             public static readonly Rect GoalsTitle = new Rect(4, 271, 472, 20);
             public const float GoalTop = 297, GoalStep = 50, GoalH = 46;
             public const float GoalIconX = 14, GoalIconDy = 9, GoalIconSize = 28;

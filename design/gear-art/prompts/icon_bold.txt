@@ -1,0 +1,9 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a new item icon on a flat magenta #FF00FF background. KEEP the item: same design idea, same parts, same angle, same position and same colours. It currently looks AI-generated: pale washed-out outlines, too many tiny feathers and strands, glow everywhere. Redraw it the way the game's own artist draws in Adobe Flash:
+- a THICK, DARK, even outer contour all around the item, dark cobalt navy on blue and white parts, dark brown on the small gold parts, never pure black, never pale;
+- BOLD, FEW, BIG shapes: merge each cluster of small feathers into 4 to 6 big clear feather shapes with simple pointed tips; no hair-thin strands, no tiny sparkles, no fuzzy glow, no lavender haze;
+- inner lines thinner than the contour, smooth and tapered, a few long strokes only;
+- each shape shaded with a simple smooth gradient: deep cobalt at the shadow edge, clear ice blue in the middle, white near the light side, and ONE long clean white gloss streak; gems with one bright highlight;
+- crisp clean vector edges, no grain, no noise, no blur, no specks.
+Make the item a little BIGGER so it fills the picture like a bag icon (it may touch the edges). Keep the flat magenta #FF00FF background; no frame, no text, no ground shadow.

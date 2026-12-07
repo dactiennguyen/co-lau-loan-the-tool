@@ -181,7 +181,7 @@ async fn player(
 /// Vào Đấu Trường bằng Vệ Binh rồi tới cạnh Lôi Đài Quan.
 async fn enter_arena(c: &mut Conn) {
     ask(c, c2s::TALK_NPC, &client::talk(111)).await;
-    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 0)).await;
+    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 1)).await;
     assert_eq!(client::map(find(&got, s2c::MAP)).unwrap().id, 29);
     let got = ask(c, c2s::MOVE, &client::move_to(800, 544)).await;
     assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));

@@ -39,6 +39,12 @@ namespace Games.Core.Smith
             /// <summary>Các món đã đặt ở lại cửa sổ sau kết quả <paramref name="r"/> (<see cref="SmithBench.AsksAfterResult"/>).</summary>
             public virtual bool KeepsPlaced(SmithResult r) => false;
 
+            /// <summary>
+            /// Món túi <paramref name="bag"/> có đặt được vào cửa sổ này không: tab Hành trang chỉ hiện các món này (chủ game đặt 07/12;
+            /// game gốc hiện cả túi [Đo J1]). Server vẫn kiểm lại ở lần hỏi giá.
+            /// </summary>
+            public abstract bool Accepts(SmithBench b, ItemStack bag);
+
             /// <summary>Đặt món; trả lỗi, hay <see cref="SmithError.None"/> khi đã đặt (người gọi tăng <see cref="Version"/>).</summary>
             public abstract SmithError Put(SmithBench b, int slot, ItemStack bag, int qty);
 
@@ -81,6 +87,16 @@ namespace Games.Core.Smith
             public override bool WantsPreviewAfterResult => Mode == SmithMode.Upgrade || Mode == SmithMode.Careful;
 
             SmithError Refuse() => Transmute ? SmithError.TransmuteNeed : SmithError.NotSuitable;
+
+            /// <summary>Nâng cấp: trang bị, đá, bùa. Chuyển hoá: trang bị, vật phẩm Chuyển hoá. Tách đá: trang bị đã +1 trở lên.</summary>
+            public override bool Accepts(SmithBench b, ItemStack bag)
+            {
+                int id = bag.ItemId;
+                if (b.IsGear(bag)) return !Split || bag.Plus > 0;
+                if (Split) return false;
+                if (Transmute) return IsTransmuter(id);
+                return ItemKinds.IsStone(id) || IsCharm(id);
+            }
 
             public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
             {
@@ -146,6 +162,8 @@ namespace Games.Core.Smith
 
             public override bool IsFuse => true;
 
+            public override bool Accepts(SmithBench b, ItemStack bag) => ItemKinds.IsStone(bag.ItemId);
+
             public override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
             {
                 SmithError error = b.PrepareGridPut(slot, bag);
@@ -173,6 +191,11 @@ namespace Games.Core.Smith
             }
 
             public override bool IsPair => true;
+
+            /// <summary>Đổi hệ: trang bị (trừ cánh: không có hệ) và Linh Châu. Ghép Nhẫn: nhẫn Luyện Ngục.</summary>
+            public override bool Accepts(SmithBench b, ItemStack bag) => Mode == SmithMode.Reelement
+                ? IsLinhChau(bag.ItemId) || b.IsGear(bag) && !b.IsWing(bag.ItemId)
+                : IsHellRing(bag.ItemId);
 
             public sealed override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)
             {
@@ -218,6 +241,9 @@ namespace Games.Core.Smith
             }
 
             public override bool IsSpirit => true;
+
+            /// <summary>Thú cưng, và (trừ Phóng sinh) vật phẩm không phải trang bị: mã Khai Linh Đan / Tẩy Linh Phù do server giữ.</summary>
+            public override bool Accepts(SmithBench b, ItemStack bag) => Role(b, bag.ItemId) >= 0;
 
             /// <summary>Khai Linh thành công: thú (đã +1) và chồng Khai Linh Đan vẫn ở đúng ô túi, để nguyên trong cửa sổ để nâng tiếp.</summary>
             public override bool KeepsPlaced(SmithResult r) => Mode == SmithMode.SpiritOpen && r.Success;

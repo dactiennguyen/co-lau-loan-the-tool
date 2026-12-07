@@ -47,6 +47,10 @@ namespace Games.UI.Screens
         public int[] Status = new int[0];
         public bool Arrow = true;
         public int[] NoZoneMaps;
+        /// <summary>Chữ thay "Khu N" trong hộp khu (doanh trại: tên sứ quân; bản đồ cố định khác: "Ải"); null ở bản đồ thường.</summary>
+        public string Label;
+        /// <summary>Bản đồ không đổi khu được: chạm hộp khu chỉ báo "Không thể đổi khu ở nơi này".</summary>
+        public bool Fixed;
     }
 
     /// <summary>Khung HUD: hàng nút nhanh đầy, cảnh đặc biệt (ẩn nút), ping.</summary>

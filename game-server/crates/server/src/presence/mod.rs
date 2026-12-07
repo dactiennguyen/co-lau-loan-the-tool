@@ -47,6 +47,8 @@ pub struct PlayerInfo {
     pub map: u16,
     /// Khu trong bản đồ (`docs/rules/zones.md`); chỉ người cùng bản đồ, cùng khu thấy nhau.
     pub zone: u8,
+    /// Ở Doanh Trại: mã sứ quân chủ khu (mỗi sứ quân một khu, `Pick::Camp`); 0 ở nơi khác.
+    pub camp: u32,
     pub x: u16,
     pub y: u16,
     pub battle: bool,
@@ -71,6 +73,7 @@ impl PlayerInfo {
             appearance: c.appearance,
             map: c.map,
             zone: 0,
+            camp: 0,
             x: c.x,
             y: c.y,
             battle,
@@ -88,16 +91,28 @@ pub(crate) struct Push {
     body: Arc<[u8]>,
 }
 
+#[cfg(test)]
+impl Push {
+    /// Mã gói và thân (test).
+    pub(crate) fn parts(&self) -> (u16, &[u8]) {
+        (self.opcode, &self.body)
+    }
+}
+
 pub(crate) enum Event {
     Push(Push),
     Kick(String),
     /// Bản `[gear]` vừa đổi (khoá `gear` của quản trị): phiên đọc lại nhân vật, gửi lại gói nhân vật, túi, đồ mặc
     /// (`handlers::gear::refresh`).
     Refresh,
+    /// Kiểm chỗ đứng theo sứ quân (`handlers::clan::raid::over`): lượt Tiễu phỉ đã kết thúc `return_secs` (người ở ải về
+    /// Doanh Trại), hay sứ quân của người này đổi (rời, bị trục xuất, giải tán: người ở Doanh Trại, ải về chỗ rời trại).
+    RaidOver,
 }
 
-/// Mã gói nội bộ trong hàng đợi (không ra mạng, không trùng mã gói nào): `Event::Refresh`.
+/// Mã gói nội bộ trong hàng đợi (không ra mạng, không trùng mã gói nào): `Event::Refresh`, `Event::RaidOver`.
 const REFRESH: u16 = u16::MAX;
+const RAID_OVER: u16 = u16::MAX - 1;
 
 struct Shown {
     me: PlayerInfo,
@@ -161,6 +176,17 @@ impl Drop for Session {
     fn drop(&mut self) {
         self.presence.remove(self.char_id, self.token);
     }
+}
+
+/// Chọn khu khi vào bản đồ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Pick {
+    /// Khu đầu còn chỗ (`zones::pick`).
+    Auto,
+    /// Đúng khu này (đổi khu); đầy thì từ chối.
+    Zone(u8),
+    /// Doanh Trại của sứ quân này: khu đang có người cùng sứ quân, không thì khu trống đầu tiên (docs/rules/clan.md#doanh-trại).
+    Camp(u32),
 }
 
 /// Kênh đầy thì đẩy người đó ra.
@@ -297,6 +323,19 @@ impl Presence {
     /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.
     pub(crate) fn refresh_all(&self) -> usize {
         send_all(&mut self.lock(), REFRESH, &Arc::from(&[][..]))
+    }
+
+    /// Còn khu cho `id` ở bản đồ chia khu theo sứ quân `map` (Doanh Trại, ải Tiễu phỉ) của sứ quân `clan`: khu có người
+    /// cùng sứ quân, hay một khu trống. Kiểm trước khi đưa người tới (hết khu thì `show` trả `ZonesError::CampFull`).
+    pub(crate) fn camp_has_room(&self, id: i64, map: u16, clan: u32) -> bool {
+        let players = self.lock();
+        let counts = zone_counts(&players, id, map);
+        camp_zone(&players, id, map, clan, &counts).is_some()
+    }
+
+    /// Những người này (đang online) nhận `Event::RaidOver`; trả số người.
+    pub(crate) fn raid_over(&self, ids: &[i64]) -> usize {
+        self.send_to(ids, RAID_OVER, &[])
     }
 
     pub(crate) fn send_in_room(&self, room: Room, opcode: u16, body: &[u8]) {
@@ -440,11 +479,11 @@ impl Presence {
 
     /// Vào một khu: `zone` có thì vào đúng khu đó (đầy thì `Err`), không thì khu đầu còn chỗ của bản đồ.
     /// Báo PlayerLeave cho khu cũ, PlayerEnter cho khu mới; trả khu và người ở khu mới, trừ mình.
-    fn show(
+    pub(crate) fn show(
         &self,
         s: &mut Session,
         mut me: PlayerInfo,
-        zone: Option<u8>,
+        zone: Pick,
         now: Instant,
     ) -> Result<(u8, Vec<PlayerInfo>), ZonesError> {
         let id = s.char_id;
@@ -452,23 +491,20 @@ impl Presence {
         if players.get(&id).is_none_or(|e| e.token != s.token) {
             return Ok((0, Vec::new()));
         }
-        let mut counts = vec![0u8; zones::ZONES as usize];
-        for (_, sh) in players
-            .iter()
-            .filter(|(&k, _)| k != id)
-            .filter_map(|(k, e)| e.shown.as_ref().map(|sh| (k, sh)))
-        {
-            if sh.me.map == me.map {
-                if let Some(c) = counts.get_mut(sh.me.zone as usize) {
-                    *c = c.saturating_add(1);
-                }
-            }
-        }
+        let counts = zone_counts(&players, id, me.map);
+        me.camp = match zone {
+            Pick::Camp(clan) => clan,
+            _ => 0,
+        };
         me.zone = match zone {
-            Some(z) if z >= zones::ZONES => return Err(ZonesError::NoSuchZone),
-            Some(z) if counts[z as usize] >= zones::ZONE_MAX => return Err(ZonesError::Full),
-            Some(z) => z,
-            None => zones::pick(&counts),
+            Pick::Zone(z) if z >= zones::ZONES => return Err(ZonesError::NoSuchZone),
+            Pick::Zone(z) if counts[z as usize] >= zones::ZONE_MAX => return Err(ZonesError::Full),
+            Pick::Zone(z) => z,
+            Pick::Auto => zones::pick(&counts),
+            Pick::Camp(clan) => match camp_zone(&players, id, me.map, clan, &counts) {
+                Some(z) => z,
+                None => return Err(ZonesError::CampFull),
+            },
         };
         let Some(e) = players.get_mut(&id) else {
             return Ok((0, Vec::new()));
@@ -647,6 +683,7 @@ pub(crate) async fn next(session: &mut Option<Session>) -> Event {
             }
             p = async { rx.as_mut().expect("có kênh").recv().await }, if rx.is_some() => match p {
                 Some(p) if p.opcode == REFRESH => return Event::Refresh,
+                Some(p) if p.opcode == RAID_OVER => return Event::RaidOver,
                 Some(p) if p.epoch.is_none_or(|e| e == *epoch) => return Event::Push(p),
                 Some(_) => {}
                 None => *rx = None,
@@ -660,7 +697,7 @@ pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> Sess
     match ev {
         Event::Push(p) => send(w, p.opcode, &p.body).await,
         // Vòng chính (`router::run`) tự xử lý; tới đây thì bỏ qua.
-        Event::Refresh => Ok(()),
+        Event::Refresh | Event::RaidOver => Ok(()),
         Event::Kick(reason) => {
             let _ = send(w, s2c::KICKED, &crate::packets::auth::reason_body(&reason)).await;
             Err(SessionError::Kicked(reason.to_string()))
@@ -677,12 +714,47 @@ pub(crate) async fn claim(shared: &Shared, conn: &mut Conn, char_id: i64) -> boo
 
 /// Vào bản đồ của `p` (sau khi đăng nhập, qua cổng, đổi khu): chọn khu, báo người khác. Gửi danh sách người bằng
 /// `send_players` sau gói Mobs của khu đó.
+/// Số người (trừ `id`) đang hiện ở từng khu của bản đồ `map`.
+fn zone_counts(players: &HashMap<i64, Entry>, id: i64, map: u16) -> Vec<u8> {
+    let mut counts = vec![0u8; zones::ZONES as usize];
+    for sh in players
+        .iter()
+        .filter(|(&k, _)| k != id)
+        .filter_map(|(_, e)| e.shown.as_ref())
+    {
+        if sh.me.map == map {
+            if let Some(c) = counts.get_mut(sh.me.zone as usize) {
+                *c = c.saturating_add(1);
+            }
+        }
+    }
+    counts
+}
+
+/// Khu của sứ quân `clan` ở bản đồ chia khu theo sứ quân: khu có người cùng sứ quân, không có thì khu trống đầu tiên;
+/// `None` khi hết khu.
+fn camp_zone(
+    players: &HashMap<i64, Entry>,
+    id: i64,
+    map: u16,
+    clan: u32,
+    counts: &[u8],
+) -> Option<u8> {
+    let mates = players
+        .iter()
+        .filter(|(&k, _)| k != id && clan != 0)
+        .filter_map(|(_, e)| e.shown.as_ref())
+        .find(|sh| sh.me.map == map && sh.me.camp == clan)
+        .map(|sh| sh.me.zone);
+    mates.or_else(|| (0..zones::ZONES).find(|&z| counts[z as usize] == 0))
+}
+
 pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
     c: &Character,
     look: Option<Look>,
-    zone: Option<u8>,
+    zone: Pick,
 ) -> Result<Vec<PlayerInfo>, ZonesError> {
     let battle = conn.in_battle();
     let Some(s) = conn.session.as_mut() else {
@@ -805,6 +877,8 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     }
     if channel == Channel::Clan {
         shared.presence.say_to(s, &mates, channel, &text);
+        let me = s.char_id;
+        crate::handlers::clan::said(shared, me, &text).await;
     } else {
         shared.presence.say(s, channel, &text);
     }

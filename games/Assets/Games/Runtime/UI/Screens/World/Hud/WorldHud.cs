@@ -72,7 +72,7 @@ namespace Games.UI.Screens
                 Topup = _windows.TopUp,
                 Menu = _windows.Menu,
                 Map = _windows.WorldMap,
-                Zone = _windows.Zone,
+                Zone = TapZone,
                 Events = _windows.Events,
                 Welfare = _windows.Welfare,
                 BaoDien = () => { if (State.Privilege.Enabled) _windows.Privilege(); else _windows.BaoDien(); },
@@ -391,6 +391,8 @@ namespace Games.UI.Screens
                 case "clan-members": _windows.Clan(Games.Core.Clan.ClanTab.Members); return true;
                 case "clan-applications": _windows.Clan(Games.Core.Clan.ClanTab.Applications); return true;
                 case "clan-log": _windows.Clan(Games.Core.Clan.ClanTab.Log); return true;
+                case "clan-logistics": _windows.Logistics(Games.Core.Clan.LogisticsTab.Tactics); return true;
+                case "clan-supplies": _windows.Logistics(Games.Core.Clan.LogisticsTab.Supplies); return true;
                 default: return _windows.OpenByName(name);
             }
         }

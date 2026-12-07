@@ -269,6 +269,10 @@ pub struct WingRules {
     pub lines: u8,
     pub pool: Vec<WingLine>,
     pub step: (u32, u32),
+    /// Trần cường hoá cánh theo **cấp nhân vật** (`max_level` là cấp nhân vật), thay `smith.plus_cap` (theo cấp món).
+    /// Trống thì cánh dùng `smith.plus_cap` như mọi món. Chủ game đặt 07/12: cấp 51 +8, 101 +12, 151 +16. Cánh đã quá
+    /// trần (đập trước khi đổi luật) giữ nguyên, chỉ không nâng tiếp.
+    pub plus_cap: Vec<crate::smith::PlusCap>,
 }
 
 impl Default for WingRules {
@@ -277,6 +281,7 @@ impl Default for WingRules {
             lines: 0,
             pool: Vec::new(),
             step: (1, 3),
+            plus_cap: Vec::new(),
         }
     }
 }
@@ -484,6 +489,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!(
             "gear.wing: step cần [nhỏ, lớn], lớn ≤ {PERCENT_MAX}"
         ));
+    }
+    if w.plus_cap
+        .windows(2)
+        .any(|c| c[1].max_level <= c[0].max_level || c[1].plus < c[0].plus)
+    {
+        out.push("gear.wing: plus_cap cần max_level tăng dần, plus không giảm".to_string());
+    }
+    if w.plus_cap.iter().any(|c| c.plus as usize > PLUS_MAX) {
+        out.push(format!("gear.wing: plus_cap tối đa +{PLUS_MAX}"));
     }
     let mut stats = HashSet::new();
     for r in &w.pool {

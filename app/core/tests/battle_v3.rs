@@ -10,8 +10,9 @@ use cllt_core::battle::{
     mob_move_odds, Board, Fighter, MobBlock, MobModel, Strategy, N, UNKNOWN,
 };
 use cllt_core::battle_actions::{
-    best_action, destroy_patterns, learnt_skills, plan_skill, saves_for, skill_effect, skill_worth,
-    sword_prior, Action, ActionOptions, Buffs, Potion, SkillEffect, Stat,
+    best_action, destroy_patterns, learnt_skills, plan_skill, preferred_now, saves_for,
+    skill_effect, skill_worth, sword_prior, Action, ActionOptions, Buffs, Potion, SkillEffect,
+    Stat, SAVE_FROM,
 };
 use cllt_core::bot::{
     Algorithm, Bot, BotOptions, FightSettings, Out, HP_POTION_SHARE, MP_POTION_SHARE,
@@ -571,6 +572,25 @@ fn a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores(
         Some(19),
         "100 not paid for: saved, no Băng Tiễn Thuật"
     );
+    assert_eq!(
+        turn(&preferred, 40.0),
+        turn(&base, 40.0),
+        "below half of 100: nothing saved yet, best_action as without it"
+    );
+    // Hàn Lưu Thánh Thủy (heal) as Chưởng ưu tiên at full HP: not wanted, best_action as without it.
+    let with_heal = RunnerOptions {
+        skills: Some(vec![effect(4000, 2), effect(4001, 1)]),
+        ..base.clone()
+    };
+    let heal = RunnerOptions {
+        preferred_skill: Some(4001),
+        ..with_heal.clone()
+    };
+    assert_eq!(
+        turn(&heal, 100.0),
+        turn(&with_heal, 100.0),
+        "full HP: not cast"
+    );
     // Độc Thủy Ám Thuật (sap, 75 nội lực) as Chưởng ưu tiên: cast once paid for, nothing saved for it before.
     let with_sap = RunnerOptions {
         skills: Some(vec![effect(4000, 2), effect(4005, 1), effect(4002, 1)]),
@@ -601,10 +621,40 @@ fn a_mana_potion_below_its_percent_and_the_preferred_skill_go_before_the_scores(
 #[test]
 fn only_a_damage_preferred_skill_has_its_mana_saved() {
     let skills = [effect(4000, 1), effect(4001, 1), effect(4002, 1)];
-    assert!(saves_for(4000, &skills), "Băng Tiễn Thuật deals damage");
-    assert!(!saves_for(4001, &skills), "Hàn Lưu Thánh Thủy heals");
-    assert!(!saves_for(4002, &skills), "Độc Thủy Ám Thuật saps");
-    assert!(!saves_for(4005, &skills), "not learnt");
+    assert!(
+        saves_for(4000, &skills, 20.0),
+        "Băng Tiễn Thuật deals damage"
+    );
+    assert!(!saves_for(4001, &skills, 40.0), "Hàn Lưu Thánh Thủy heals");
+    assert!(!saves_for(4002, &skills, 70.0), "Độc Thủy Ám Thuật saps");
+    assert!(!saves_for(4005, &skills, 90.0), "not learnt");
+    let long = [effect(4005, 1)];
+    let half = SAVE_FROM * long[0].cost as f64;
+    assert!(
+        !saves_for(4005, &long, half - 1.0),
+        "below half its cost: not saved"
+    );
+    assert!(saves_for(4005, &long, half), "from half its cost: saved");
+}
+
+#[test]
+fn a_heal_preferred_skill_waits_until_that_much_hp_is_lost() {
+    let heal = effect(4001, 1);
+    let gain = (heal.heal.unwrap() * 1000.0).floor();
+    assert!(gain > 0.0);
+    assert!(!preferred_now(&heal, 1000.0, 1000.0), "full HP");
+    assert!(
+        !preferred_now(&heal, 1000.0 - gain + 1.0, 1000.0),
+        "less lost than it heals"
+    );
+    assert!(
+        preferred_now(&heal, 1000.0 - gain, 1000.0),
+        "that much lost"
+    );
+    assert!(
+        preferred_now(&effect(4000, 1), 1000.0, 1000.0),
+        "not a heal"
+    );
 }
 
 #[test]

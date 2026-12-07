@@ -1,7 +1,9 @@
 //! Gói Sứ quân: `s2c` 250 Clan (`u8 loại` + thân), 251 ClanTags (docs/rules/clan.md#giao-thức; như `s2c/1265`,
 //! `s2c/1267` của game gốc).
 
-use game_core::clan::{self, Clan, ListPage, Tag};
+use game_core::clan::{
+    self, CampRules, Clan, ListPage, RaidStatus, RaidTurns, Supplies, TacticRow, Tag,
+};
 
 use crate::prelude::*;
 
@@ -13,8 +15,24 @@ pub(crate) mod kind {
     pub const MEMBERS: u8 = 11;
     pub const LOGS: u8 = 22;
     pub const ACTIVITY: u8 = 23;
+    /// Thẻ Binh pháp (lệnh 26); 27 là trả lời của Nghiên cứu, cùng thân.
+    pub const TACTICS: u8 = 26;
+    pub const RESEARCH: u8 = 27;
+    /// Thẻ Quân nhu (lệnh 28); 29 là trả lời của Mua, cùng thân.
+    pub const SUPPLIES: u8 = 28;
+    pub const BUY: u8 = 29;
     pub const CONFIG: u8 = 100;
     pub const INVITE: u8 = 102;
+    /// Lượt Tiễu phỉ đang diễn ra (như lệnh 103 `sqz` của game gốc).
+    pub const RAID: u8 = 103;
+    /// Mở bảng Hậu cần ở một thẻ (như lệnh 0x68 của game gốc).
+    pub const OPEN_LOGISTICS: u8 = 104;
+}
+
+/// Thẻ của bảng Hậu cần (`u8` của OpenLogistics; game gốc: `p == 1` là Quân nhu, khác là Binh pháp).
+pub(crate) mod tab {
+    pub const TACTICS: u8 = 0;
+    pub const SUPPLIES: u8 = 1;
 }
 
 fn u8_of(n: usize) -> u8 {
@@ -140,20 +158,57 @@ pub(crate) fn logs_body(c: &Clan) -> Vec<u8> {
 }
 
 /// Mục tiêu tuần: `(mã, tiến độ, mục tiêu, bạn góp)`.
-pub(crate) fn activity_body(goals: &[(u8, u64, u64, u64)]) -> Vec<u8> {
+pub(crate) fn activity_body(
+    goals: &[(u8, u64, u64, u64)],
+    turns: RaidTurns,
+    raid: Option<&RaidStatus>,
+) -> Vec<u8> {
     let goals = &goals[..goals.len().min(u8::MAX as usize)];
-    goals
-        .iter()
-        .fold(
-            Writer::new().u8(kind::ACTIVITY).u8(goals.len() as u8),
-            |w, &(id, progress, target, mine)| w.u8(id).u64(progress).u64(target).u64(mine),
-        )
-        .into_bytes()
+    let w = goals.iter().fold(
+        Writer::new().u8(kind::ACTIVITY).u8(goals.len() as u8),
+        |w, &(id, progress, target, mine)| w.u8(id).u64(progress).u64(target).u64(mine),
+    );
+    let w = w
+        .u8(turns.left)
+        .u8(turns.total)
+        .u8(turns.warlord_left)
+        .u8(turns.warlord_total);
+    raid_block(w, raid).into_bytes()
+}
+
+/// Lượt đang diễn ra (`sqz`): `u8 có lượt`; có thì `u8 loại, u8 ải, u32 còn, u32 tổng, u64 hết lúc (ms), u8 mình đã đánh,
+/// u8 tối đa, u8 số ải, str người khởi binh`.
+fn raid_block(w: Writer, raid: Option<&RaidStatus>) -> Writer {
+    match raid {
+        None => w.u8(0),
+        Some(r) => w
+            .u8(1)
+            .u8(r.kind.id())
+            .u8(r.stage)
+            .u32(r.left)
+            .u32(r.total)
+            .u64(r.ends_at)
+            .u8(r.fought)
+            .u8(r.max)
+            .u8(r.stages)
+            .str(&r.starter),
+    }
+}
+
+/// Raid (loại 103): lượt Tiễu phỉ đang diễn ra của sứ quân người nhận, gửi lúc khởi binh, mỗi lần ai đó thách đấu hay hạ
+/// một con, lúc vào ải và lúc kết thúc (không còn lượt) [Đo gói DP1].
+pub(crate) fn raid_body(raid: Option<&RaidStatus>) -> Vec<u8> {
+    raid_block(Writer::new().u8(kind::RAID), raid).into_bytes()
 }
 
 /// Số luật client cần để kiểm trước khi gửi (như `sqm`), gửi lúc vào game.
-pub(crate) fn config_body() -> Vec<u8> {
-    Writer::new()
+pub(crate) fn config_body(camp: &CampRules) -> Vec<u8> {
+    let mut fixed: Vec<u16> = camp.fixed_maps.clone();
+    if camp.enabled() && !fixed.contains(&camp.map) {
+        fixed.insert(0, camp.map);
+    }
+    fixed.truncate(u8::MAX as usize);
+    let w = Writer::new()
         .u8(kind::CONFIG)
         .u8(clan::FLAGS)
         .u32(clan::CREATE_FEE_LUONG as u32)
@@ -166,7 +221,61 @@ pub(crate) fn config_body() -> Vec<u8> {
         .u16(clan::NOTICE_MAX as u16)
         .u16(clan::MIN_LEVEL_LOW)
         .u16(clan::MIN_LEVEL_HIGH)
+        .u16(if camp.enabled() { camp.map } else { 0 })
+        .u8(fixed.len() as u8);
+    fixed.iter().fold(w, |w, &m| w.u16(m)).into_bytes()
+}
+
+/// Thẻ Binh pháp (như `sqah`): `kind` là [`kind::TACTICS`] hay [`kind::RESEARCH`]; dòng số rồi chữ (tên, mô tả, hiệu ứng
+/// từng cấp) theo `[[clan_camp.tactic]]`.
+pub(crate) fn tactics_body(kind: u8, rows: &[TacticRow], camp: &CampRules) -> Vec<u8> {
+    let rows = &rows[..rows.len().min(u8::MAX as usize)];
+    let w = rows
+        .iter()
+        .fold(Writer::new().u8(kind).u8(rows.len() as u8), |w, r| {
+            w.u8(r.id)
+                .u8(r.level)
+                .u8(r.max)
+                .u8(r.need)
+                .u64(r.cost)
+                .u8(r.active as u8)
+        });
+    let defs = &camp.tactics[..camp.tactics.len().min(u8::MAX as usize)];
+    defs.iter()
+        .fold(w.u8(defs.len() as u8), |w, t| {
+            let fx = &t.effects[..t.effects.len().min(u8::MAX as usize)];
+            fx.iter().fold(
+                w.u8(t.id).str(&t.name).str(&t.desc).u8(fx.len() as u8),
+                |w, e| w.str(e),
+            )
+        })
         .into_bytes()
+}
+
+/// Thẻ Quân nhu (như `sqaa`): `kind` là [`kind::SUPPLIES`] hay [`kind::BUY`]; quân công còn dùng được, các mục, số ngày ở
+/// sứ quân cần để mua.
+pub(crate) fn supplies_body(kind: u8, s: &Supplies, camp: &CampRules) -> Vec<u8> {
+    let rows = &s.rows[..s.rows.len().min(u8::MAX as usize)];
+    rows.iter()
+        .fold(
+            Writer::new().u8(kind).u64(s.merit).u8(rows.len() as u8),
+            |w, r| {
+                w.u32(r.row)
+                    .u32(r.item)
+                    .u32(r.price)
+                    .u8(r.bought)
+                    .u8(r.week)
+                    .u8(r.need)
+                    .u8(r.open as u8)
+            },
+        )
+        .u8(camp.stay_days.min(u8::MAX as u64) as u8)
+        .into_bytes()
+}
+
+/// Mở bảng Hậu cần ở thẻ `tab` ([`tab`]); client xin Mine và thẻ đó.
+pub(crate) fn open_logistics_body(tab: u8) -> Vec<u8> {
+    Writer::new().u8(kind::OPEN_LOGISTICS).u8(tab).into_bytes()
 }
 
 /// Lời mời (như `sqo`): sứ quân của người mời, tên người mời, số giây còn lại.
@@ -225,6 +334,64 @@ pub mod client {
     pub const UPGRADE: u8 = 21;
     pub const LOGS: u8 = 22;
     pub const ACTIVITY: u8 = 23;
+    pub const TACTICS: u8 = 26;
+    pub const RESEARCH: u8 = 27;
+    pub const SUPPLIES: u8 = 28;
+    pub const BUY: u8 = 29;
+    /// Lệnh 25 của game gốc: server từ chối "Hãy vào ải qua doanh trại." (vào ải chỉ qua Tiên Phong Trại).
+    pub const RAID_ENTER: u8 = 25;
+
+    /// Nghiên cứu Binh pháp `id`.
+    pub fn research(id: u8) -> Vec<u8> {
+        Writer::new().u8(RESEARCH).u8(id).into_bytes()
+    }
+
+    /// Mua `qty` món của mục Quân nhu `row` (client gốc luôn gửi 1).
+    pub fn buy(row: u32, qty: u8) -> Vec<u8> {
+        Writer::new().u8(BUY).u32(row).u8(qty).into_bytes()
+    }
+
+    /// Thẻ Binh pháp đã đọc: `(mã, cấp, tối đa, cấp sứ quân cần, giá, đang có tác dụng)` và tên từng mục.
+    #[allow(clippy::type_complexity)]
+    pub fn tactics(payload: &[u8]) -> Option<(Vec<(u8, u8, u8, u8, u64, bool)>, Vec<String>)> {
+        let mut rd = Reader::new(payload);
+        let k = rd.u8()?;
+        if k != kind::TACTICS && k != kind::RESEARCH {
+            return None;
+        }
+        let rows =
+            rd.list_u8(|r| Some((r.u8()?, r.u8()?, r.u8()?, r.u8()?, r.u64()?, r.u8()? == 1)))?;
+        let names = rd.list_u8(|r| {
+            let (_, name, _) = (r.u8()?, r.str()?, r.str()?);
+            r.list_u8(|r| r.str())?;
+            Some(name)
+        })?;
+        rd.done().then_some((rows, names))
+    }
+
+    /// Thẻ Quân nhu đã đọc: quân công, `(mục, vật phẩm, giá, đã mua, mỗi tuần, cấp cần, mở)`, số ngày ở sứ quân cần.
+    #[allow(clippy::type_complexity)]
+    pub fn supplies(payload: &[u8]) -> Option<(u64, Vec<(u32, u32, u32, u8, u8, u8, bool)>, u8)> {
+        let mut rd = Reader::new(payload);
+        let k = rd.u8()?;
+        if k != kind::SUPPLIES && k != kind::BUY {
+            return None;
+        }
+        let merit = rd.u64()?;
+        let rows = rd.list_u8(|r| {
+            Some((
+                r.u32()?,
+                r.u32()?,
+                r.u32()?,
+                r.u8()?,
+                r.u8()?,
+                r.u8()?,
+                r.u8()? == 1,
+            ))
+        })?;
+        let days = rd.u8()?;
+        rd.done().then_some((merit, rows, days))
+    }
 
     /// Lệnh không có trường (Mine, Applications, Members, Leave, CancelDisband, Upgrade, Logs, Activity).
     pub fn cmd(c: u8) -> Vec<u8> {
@@ -424,13 +591,53 @@ pub mod client {
         rd.done().then_some(v)
     }
 
+    /// Lượt đang diễn ra đã đọc: `(loại, ải, còn, tổng, hết lúc, đã đánh, tối đa, số ải, người khởi binh)`.
+    pub type Raid = (u8, u8, u32, u32, u64, u8, u8, u8, String);
+
+    fn raid_block(rd: &mut Reader) -> Option<Option<Raid>> {
+        Some(match rd.u8()? {
+            0 => None,
+            _ => Some((
+                rd.u8()?,
+                rd.u8()?,
+                rd.u32()?,
+                rd.u32()?,
+                rd.u64()?,
+                rd.u8()?,
+                rd.u8()?,
+                rd.u8()?,
+                rd.str()?,
+            )),
+        })
+    }
+
     pub fn activity(payload: &[u8]) -> Option<Vec<(u8, u64, u64, u64)>> {
+        activity_full(payload).map(|(goals, _, _)| goals)
+    }
+
+    /// Activity đủ: mục tiêu tuần, lượt `(TP còn, TP tổng, PT còn, PT tổng)`, lượt đang diễn ra.
+    #[allow(clippy::type_complexity)]
+    pub fn activity_full(
+        payload: &[u8],
+    ) -> Option<(Vec<(u8, u64, u64, u64)>, [u8; 4], Option<Raid>)> {
         let mut rd = Reader::new(payload);
         if rd.u8()? != kind::ACTIVITY {
             return None;
         }
         let v = rd.list_u8(|r| Some((r.u8()?, r.u64()?, r.u64()?, r.u64()?)))?;
-        rd.done().then_some(v)
+        let turns = [rd.u8()?, rd.u8()?, rd.u8()?, rd.u8()?];
+        let raid = raid_block(&mut rd)?;
+        rd.done().then_some((v, turns, raid))
+    }
+
+    /// Raid (loại 103).
+    pub fn raid(payload: &[u8]) -> Option<Option<Raid>> {
+        let mut rd = Reader::new(payload);
+        if rd.u8()? != kind::RAID {
+            return None;
+        }
+        let raid = raid_block(&mut rd)?;
+        rd.done().then_some(raid)
     }
 
     /// Invite: `(mã sứ quân, tên sứ quân, người mời, giây)`.

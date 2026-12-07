@@ -7,6 +7,7 @@ use crate::packets::character::{
     bag_body, bag_slots_body, durability_body, effects_body, equipment_body, info_body,
     skills_body, BAG_SLOTS_MAX,
 };
+use crate::packets::map::map_graph_body;
 use crate::packets::quests::{
     notice_body, npc_say_body, quest_done_body, quest_goals_body, quest_maps_body, quests_body,
 };
@@ -188,6 +189,8 @@ pub(crate) struct Conn {
     pub(crate) fight: Option<Fight>,
     /// Bản `[gear]` đổi lúc đang trong trận: gửi lại chỉ số khi trận xong (`handlers::gear::refresh`).
     pub(crate) gear_stale: bool,
+    /// Lượt Tiễu phỉ kết thúc lúc đang trong trận: về Doanh Trại khi trận xong (`handlers::clan::raid::over`).
+    pub(crate) raid_back: bool,
     pub(crate) login_fails: u32,
     /// Băm mật khẩu của tài khoản lúc đăng nhập hay đăng ký. EnterGame thấy khác (quản trị viên vừa đặt lại mật khẩu) thì
     /// bắt đăng nhập lại.
@@ -231,6 +234,12 @@ impl Conn {
     }
 }
 
+/// Quái và vé của một trận trong ải Tiễu phỉ.
+pub(crate) struct RaidFight {
+    pub(crate) mob: game_core::data::MobDef,
+    pub(crate) ticket: game_core::clan::RaidTicket,
+}
+
 pub(crate) struct Fight {
     pub(crate) battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
@@ -249,6 +258,9 @@ pub(crate) struct Fight {
     pub(crate) ready: Option<Instant>,
     /// Nhịp tay đã đo, ms (tối đa `alerts::PACE_SAMPLES`; luật cảnh báo `fast_actions`).
     pub(crate) reacts: Vec<u32>,
+    /// Trận ở ải Tiễu phỉ: quái mang cấp người đánh (`clan::raid::mob_for`), thưởng theo `[clan_raid]`; vé lúc thách
+    /// đấu (lượt, ải, quái) để trận thắng chỉ trừ đúng ải đã thách đấu.
+    pub(crate) raid: Option<Box<RaidFight>>,
 }
 
 impl Fight {
@@ -485,6 +497,8 @@ where
     if level_mail {
         crate::handlers::mail::level_up(shared, peer, id, from_level, p.character.level).await;
     }
+    // Điểm năng động vừa nhận: mục tiêu tuần 2 của sứ quân (docs/rules/clan.md#mục-tiêu-tuần).
+    crate::handlers::clan::activity(shared, id, out.activity).await;
     Ok(Some((p, out)))
 }
 
@@ -595,6 +609,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
             send(w, s2c::QUESTS, &quests_body(cat, p)).await?;
             send(w, s2c::QUEST_GOALS, &quest_goals_body(cat, p)).await?;
             send(w, s2c::QUEST_MAPS, &quest_maps_body(cat, p)).await?;
+            send(w, s2c::MAP_GRAPH, &map_graph_body(cat, p)).await?;
         }
         if out.bag_changed || out.equipment_changed || out.durability_changed {
             send(w, s2c::DURABILITY, &durability_body(cat, p)).await?;

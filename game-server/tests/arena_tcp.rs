@@ -90,9 +90,13 @@ async fn enter_arena(c: &mut Conn) {
     );
     assert_eq!(
         rows,
-        [(0, "Vào Đấu Trường".to_string()), (1, "Đóng".to_string())]
+        [
+            (0, "Vào doanh trại".to_string()),
+            (1, "Vào Đấu Trường".to_string()),
+            (2, "Đóng".to_string())
+        ]
     );
-    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 0)).await;
+    let got = ask(c, c2s::NPC_CHOOSE, &client::choose(111, 1)).await;
     assert_eq!(got[0].opcode, s2c::NPC_CLOSE);
     let map = client::map(find(&got, s2c::MAP)).unwrap();
     assert_eq!(

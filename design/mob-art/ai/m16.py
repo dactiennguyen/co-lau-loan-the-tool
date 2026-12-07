@@ -6,6 +6,7 @@ mây, đá trắng ngà" cho hợp cõi trời thì 5/7 con ra thân trắng nh�
 SPECS = {
     'tien_hac': dict(
         n=102070, base=100210, name='Tiên Hạc', prompt_name='Tien Hac (Celestial Crane)',
+        scale=0.75,  # 07/12 người dùng: quái to quá. Khuôn Gà Trống Yêu Tinh cao 106 (1,25 nhân vật) → ~80; chim gốc 42–59 (scale_out)
         desc='a chibi red-crowned crane standing on two long thin legs, pure white feathers with soft lavender-grey shading, '
              'black tail feathers and black neck, a bright red cap on its head, a long pale yellow-green beak, big fierce '
              'anime eyes, a small gold ribbon tied around its neck with a tiny jade pendant, a wisp of pink dawn cloud '
@@ -43,6 +44,7 @@ SPECS = {
         trail='orange-red and gold flame curls'),
     'thach_su': dict(
         n=102120, base=101010, name='Ngọc Sư Gác Cổng', prompt_name='Ngoc Su Gac Cong (Jade Lion Gate Guardian)',
+        scale=0.62,  # 07/12: khuôn boss Bạch Hổ cao 147,5 (to hơn mọi quái gốc) → ~91 như Voi Mập; quái thường không to bằng boss
         desc='a big chibi temple guardian lion standing on two legs like a brawler, its body made of glossy jade-green '
              'glazed ceramic with gold trim (not grey, not white stone), a big round curly mane of tight orange-gold spiral '
              'curls, big fierce anime eyes with gold irises, an open roaring mouth with small white fangs, a red silk sash '

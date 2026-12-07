@@ -28,8 +28,13 @@ namespace Games.Dev
         readonly List<ClanLogLine> _logs = new List<ClanLogLine>();
         readonly List<ClanGoal> _goals = new List<ClanGoal>();
         readonly ClanConfig _config = new ClanConfig();
+        readonly List<ClanTactic> _tactics = new List<ClanTactic>();
+        readonly ClanSupplies _supplies = new ClanSupplies();
         readonly long _now;
         ClanMine _mine;
+        /// <summary>Lượt tuần như sqg của DP1 trước khi khởi binh (Tiễu phỉ 2 / 2, Phỉ tướng 1 / 1).</summary>
+        readonly ClanRaidTurns _turns = new ClanRaidTurns { Left = 2, Total = 2, WarlordLeft = 1, WarlordTotal = 1 };
+        ClanRaid _raid;
 
         MockClanServer()
         {
@@ -111,6 +116,76 @@ namespace Games.Dev
             return s;
         }
 
+        /// <summary>
+        /// Đã vào sứ quân cấp 5 như gói thật của Doanh Trại (<c>captures/arena-2026-12-04/doanh.jsonl</c> dòng 164–172: Quân lương 16.011,
+        /// Quân công 216, Luyện binh cấp 1, Trận pháp cấp 2); <paramref name="unpaid"/>: sứ quân thiếu lương, binh pháp đã học tạm ngưng.
+        /// </summary>
+        public static MockClanServer Camp(ClanRole role, bool unpaid = false)
+        {
+            MockClanServer s = Joined(role);
+            s._mine.Level = 5;
+            s._mine.Capacity = Capacity(5);
+            s._mine.Fund = 16011;
+            s._mine.UnpaidWeeks = unpaid ? 1 : 0;
+            (int id, string name, string desc, int need, int level, string[] effects)[] rows =
+            {
+                (1, "Luyện binh", "Tăng EXP nhận được khi đánh quái cho mọi thành viên.", 2, 1, Levels("+{0}% EXP đánh quái", 2)),
+                (2, "Trận pháp", "Tăng sát thương và sinh lực khi đánh Tiễu phỉ, Phỉ tướng.", 3, 2, Levels("+{0}% sát thương, +{0}% sinh lực", 2)),
+                (3, "Tiếp tế", "Thêm lượt Tiễu phỉ mỗi tuần khi đạt cấp tối đa.", 4, 0,
+                    new[] { "Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "Chưa có tác dụng", "+1 lượt Tiễu phỉ mỗi tuần" }),
+                (4, "Lương thảo", "Tăng Xu khóa nhặt được trên bản đồ cho mọi thành viên.", 5, 0, Levels("+{0}% Xu khóa nhặt trên bản đồ", 1)),
+                (5, "Hiệu triệu", "Tăng quân công thưởng Phỉ tướng; cấp tối đa thêm một lượt Phỉ tướng mỗi tuần.", 6, 0, Levels("+{0}% quân công Phỉ tướng", 10)),
+                (6, "Hậu cần", "Tăng quân công và Xu khóa thưởng cuối lượt Tiễu phỉ.", 7, 0, Levels("+{0}% quân công và Xu khóa thưởng cuối Tiễu phỉ", 2)),
+                (7, "Uy danh", "Dấu hiệu uy danh của sứ quân (cờ hiệu viền vàng, danh hiệu Danh tướng cho Chủ soái).", 10, 0,
+                    new[] { "Chưa có tác dụng, phần hình sắp có" }),
+            };
+            foreach ((int id, string name, string desc, int need, int level, string[] effects) in rows)
+            {
+                var t = new ClanTactic { Id = id, Name = name, Description = desc, Need = need, Level = level, Max = effects.Length, Active = level > 0 && !unpaid };
+                t.Effects.AddRange(effects);
+                t.Cost = TacticCost(t);
+                s._tactics.Add(t);
+            }
+            s._supplies.Merit = 216;
+            // Mã vật phẩm của server (Trứng Gà, Trứng Linh Điểu: 10000 + mã game).
+            (uint item, uint price, int week, int need)[] goods =
+            {
+                (10003, 7, 7, 1), (21, 35, 10, 1), (10004, 29, 3, 2), (16, 110, 3, 3), (5, 77, 1, 5), (6, 230, 1, 8), (12, 550, 1, 9),
+            };
+            for (int i = 0; i < goods.Length; i++)
+                s._supplies.Rows.Add(new ClanSupply
+                {
+                    Row = (uint)(i + 1), Item = goods[i].item, Price = goods[i].price, Week = goods[i].week, Need = goods[i].need, Open = s._mine.Level >= goods[i].need,
+                });
+            return s;
+        }
+
+        /// <summary>
+        /// Sứ quân cấp 5 đang đánh Tiễu phỉ như gói 103 của DP1 (docs/app/events/23-danh-phi.md: ải 1 còn 19 / 20, mình đã đánh 1 / 12, người
+        /// khởi binh là Chủ soái); <paramref name="lair"/>: đã tới sào huyệt (Thủ lĩnh 1 / 1, mình đánh 9 / 12).
+        /// </summary>
+        public static MockClanServer Raiding(ClanRole role, bool lair = false)
+        {
+            MockClanServer s = Camp(role);
+            s._turns.Left = 1;
+            s._raid = new ClanRaid
+            {
+                Kind = ClanRaidKind.Bandits, Stage = lair ? 4 : 1, Left = lair ? 1u : 19u, Total = lair ? 1u : 20u, EndsAtMs = (ulong)(s._now + 47L * 60_000 + 30_000),
+                Fought = lair ? 9 : 1, Max = 12, Stages = 3, Starter = role == ClanRole.Leader ? Me : "NguoiChoiA",
+            };
+            return s;
+        }
+
+        static string[] Levels(string format, int step)
+        {
+            var list = new string[5];
+            for (int k = 0; k < 5; k++) list[k] = string.Format(format, step * (k + 1));
+            return list;
+        }
+
+        /// <summary>Giá lên cấp kế như <c>[[clan_camp.tactic]] costs</c> của server: 50.000 × 2^cấp, Uy danh 500.000; 0 khi đã tối đa.</summary>
+        static ulong TacticCost(ClanTactic t) => t.Level >= t.Max ? 0 : t.Id == 7 ? 500000UL : 50000UL << t.Level;
+
         /// <summary>Lời mời mẫu cho hộp "Lời mời".</summary>
         public static ClanInvite SampleInvite() => new ClanInvite
         {
@@ -162,6 +237,7 @@ namespace Games.Dev
             {
                 case ClanCommand.Mine: SendMine(); break;
                 case ClanCommand.List: SendList(q.Text, q.Page); break;
+                case ClanCommand.Detail: SendDetail(q.ClanId); break;
                 case ClanCommand.Create:
                     if (joined) Notice("Bạn đã ở trong một sứ quân");
                     else if (ClanRules.CheckName(q.Text, _config) != ClanError.None) Notice("Tên sứ quân không hợp lệ");
@@ -287,8 +363,56 @@ namespace Games.Dev
                     SendMine();
                     break;
                 case ClanCommand.Logs: Reply(new ClanReply { Kind = ClanKind.Logs, Logs = new List<ClanLogLine>(_logs) }); break;
-                case ClanCommand.Activity: Reply(new ClanReply { Kind = ClanKind.Activity, Goals = new List<ClanGoal>(_goals) }); break;
+                case ClanCommand.Activity: Reply(new ClanReply { Kind = ClanKind.Activity, Goals = new List<ClanGoal>(_goals), Turns = _turns, Raid = _raid }); break;
+                case ClanCommand.RaidEnter: Notice("Hãy vào ải qua doanh trại."); break;
+                case ClanCommand.Tactics: Reply(new ClanReply { Kind = ClanKind.Tactics, Tactics = new List<ClanTactic>(_tactics) }); break;
+                case ClanCommand.Research:
+                    ClanTactic tactic = _tactics.Find(x => x.Id == q.TacticId);
+                    if (tactic == null) break;
+                    if (!ClanCamp.ShowsResearch(me)) { Notice("Bạn không có quyền làm việc này"); break; }
+                    if (!ClanCamp.CanResearch(tactic, _mine.Level)) { Notice("Mở ở sứ quân cấp " + tactic.Need); break; }
+                    if (_mine.Fund < tactic.Cost) { Notice("Cần " + ClanText.Money(tactic.Cost) + " Xu quân lương"); break; }
+                    _mine.Fund -= tactic.Cost;
+                    tactic.Level++;
+                    tactic.Active = _mine.UnpaidWeeks == 0;
+                    tactic.Cost = TacticCost(tactic);
+                    Log(Me + " nghiên cứu " + tactic.Name + " lên cấp " + tactic.Level);
+                    Notice("Đã nghiên cứu " + tactic.Name + " cấp " + tactic.Level);
+                    SendMine();
+                    Reply(new ClanReply { Kind = ClanKind.Research, Tactics = new List<ClanTactic>(_tactics) });
+                    break;
+                case ClanCommand.Supplies: Reply(new ClanReply { Kind = ClanKind.Supplies, Supplies = _supplies }); break;
+                case ClanCommand.Buy:
+                    ClanSupply good = _supplies.Rows.Find(x => x.Row == q.SupplyRow);
+                    if (good == null || ClanCamp.Status(good, _supplies.Merit) != SupplyStatus.Ready) break;
+                    _supplies.Merit -= good.Price;
+                    good.Bought++;
+                    Notice("Đã mua 1 món, tiêu " + good.Price + " quân công");
+                    Reply(new ClanReply { Kind = ClanKind.Buy, Supplies = _supplies });
+                    break;
             }
+        }
+
+        /// <summary>Chi tiết một sứ quân của danh sách giả: hạng theo thứ tự danh sách, Thanh thế giả theo cấp, cáo thị ở sứ quân thứ 3.</summary>
+        void SendDetail(uint id)
+        {
+            int i = _clans.FindIndex(c => c.Id == id);
+            if (i < 0)
+            {
+                Notice("Không tìm thấy sứ quân này");
+                return;
+            }
+            ClanListRow c = _clans[i];
+            Reply(new ClanReply
+            {
+                Kind = ClanKind.Detail,
+                Detail = new ClanDetail
+                {
+                    Id = c.Id, Name = c.Name, Flag = c.Flag, Level = c.Level, Prestige = Prestige[Math.Min(c.Level, Prestige.Length - 1)] + 2062UL * (ulong)(i + 1),
+                    Members = c.Members, Capacity = c.Capacity, Admission = c.Admission, MinLevel = c.MinLevel, Leader = c.Leader,
+                    Notice = i == 2 ? "Tối nay 21:00 đánh Phỉ tướng, ae vào đủ nhé." : "", Applied = _mine.Applied.Contains(c.Id), Rank = i + 1,
+                },
+            });
         }
 
         void SendList(string search, int page)

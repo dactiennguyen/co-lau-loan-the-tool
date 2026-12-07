@@ -44,6 +44,9 @@ namespace Games
         /// <summary>Màn treo máy và giữ màn hình sáng khi tự động (docs/app/auto-power-saver.md).</summary>
         public PowerSaverOverlay PowerSaver { get; private set; }
 
+        /// <summary>Cửa sổ nổi của bản Android khi ra ngoài lúc tự động đang chạy.</summary>
+        public AndroidPip Pip { get; } = new AndroidPip();
+
         /// <summary>Thanh tin chạy trên màn bản đồ (trong trận không hiện: chủ game chọn).</summary>
         public NoticeTickerOverlay Notices { get; private set; }
 
@@ -138,7 +141,8 @@ namespace Games
             GameTicker.Main.Advance();
             Music.Tick(Time.unscaledDeltaTime);
             // Sau màn bản đồ: khung mở khoá, màn bản đồ vẫn thấy màn treo máy đang hiện nên không tạm dừng tự động.
-            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame());
+            Pip.Tick(AutoFarm.Active && !AutoFarm.Paused, Time.unscaledDeltaTime);
+            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned);
         }
 
         void OnDestroy()

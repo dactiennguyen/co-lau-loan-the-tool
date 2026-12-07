@@ -105,6 +105,14 @@ name = "clan_tcp"
 path = "clan_tcp.rs"
 
 [[test]]
+name = "clan_camp_tcp"
+path = "clan_camp_tcp.rs"
+
+[[test]]
+name = "clan_raid_tcp"
+path = "clan_raid_tcp.rs"
+
+[[test]]
 name = "social_tcp"
 path = "social_tcp.rs"
 

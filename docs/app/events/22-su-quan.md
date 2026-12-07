@@ -82,7 +82,7 @@ Các lệnh đã thấy gửi thật trên máy [Đo gói]:
 | `0x1b` | u8 id binh pháp (`sqah.a`) | `i(int)` 0x2305a64 | **Nghiên cứu** (`sqcs.run` 0x36aa99c, sau hộp `sqcp.a4`) |
 | `0x1c` | — | `j()` 0x2305eb0 | Doanh trại → tab **Quân nhu** |
 | `0x1d` | i32 id món (`sqab.a`), u8 số lượng | `c(int,int)` 0x2306128 | **Mua** (`sqci.run` 0x3683d14 luôn gửi số lượng **1**) |
-| `0x1e` | u8 châu | `j(int)` 0x2306578 | Hành động ở bảng 12 châu (`sqe.run` 0x3549c70), xem [Tranh hùng 12 châu](#tranh-hùng-12-châu) |
+| `0x1e` | u8 châu | `j(int)` 0x2306578 | Hành động ở bảng 12 châu (`sqe.run` 0x3549c70), xem [12 châu](#12-châu) |
 | `0x1f` | — | `k()` 0x23069c4 | Mở bảng **Tranh hùng 12 châu** (`com.g.r.sqb.a2` / `b1`) |
 
 Lệnh `0x1e` gửi `sqc.a(hành động, châu)` (0x22c1480). Hàm này trả châu khi hành động là 1 (Khởi binh) hoặc 2 (Đổi sang châu này), và trả **0** khi hành động là 3 (Huỷ khởi binh). Vậy `1e 00` = huỷ khởi binh, `1e <châu>` = khởi binh hoặc đổi châu. [Đo code: `rules.txt` mục sqc.a(i,x)]
@@ -200,15 +200,40 @@ i32 a id, str b tên, u8 c cờ, u8 d cấp, i64 e Thanh thế, u8 f quân số,
 u8 h cách nhận, i16 i cấp tối thiểu, str j Chủ soái, str k cáo thị, bool l đã xin, i16 m hạng
 ```
 
-Hộp `sqbg.b2` dùng các trường như sau [Đo code: trace `out/com.g.r.sqbg/b2.trace`]:
+Mở: chạm một dòng danh sách → `com.g.r.sqai.a(int)` (listener `sqcd`) → `sqct.a(int)` 0x36beefc dựng `sqx.a(I)` (lệnh
+0x02) và gửi. Trả lời: `sqct.b(sqv)` hiện `sqct.l().b(stage)`; trả lời sau đó (`sqct.a(sqv)`): hộp đang mở mà người chơi đã
+vào sứ quân thì đóng (`o_()`), không thì vẽ lại (`b()`). [Đo code]
 
-- `"Cấp " d`, rồi `", hạng " m`. Code đọc `m` hai lần, nên phần hạng nhiều khả năng chỉ hiện khi m > 0.
-- `"Chủ soái: " j`.
-- `"Quân số: " f " / " g`.
-- `"Thanh thế: " a(e)`.
-- `"Cách nhận người: " sql.a(h) ", từ cấp " i`.
-- `"Cáo thị: " k`; k rỗng thì `"Cáo thị: (chưa có)"`.
-- Nút **Xin vào** / **Huỷ đơn** theo `l` (`blue-bd-2-16`), nút **Đóng** (`btn-gray-bd-16`). Khi h = 2 (Đóng) có lẽ không có nút xin: CÒN MỞ.
+Chữ của hộp: giả lập `sqbg.b()` 0x3651dc4 với 12 tổ hợp `l` × `h` × (`m`, `k`) [Đo code: `captures/evidence-clan-detail/sqbg_b.py`
+→ `sqbg_b.out`; nhánh cáo thị có chữ: `sqbg_notice.py` → `sqbg_notice.out`]:
+
+| Dòng | Chữ |
+|---|---|
+| `e` 0 | tên `b` |
+| `e` 1 | `"Cấp " d`, thêm `", hạng " m` khi m > 0 |
+| `e` 2 | `"Chủ soái: " j` |
+| `f` 0 | `"Quân số: " f " / " g` |
+| `f` 1 | `"Thanh thế: "` + số có dấu chấm nghìn (`20.062`) |
+| `f` 2 | `"Cách nhận người: " sql.a(h) ", từ cấp " i` (`sql.f` = Tự duyệt / Xét duyệt / Đóng) |
+| `g` 0 | `"Cáo thị: " k` (kiểm `String.isEmpty`); k rỗng → `"Cáo thị: (chưa có)"` |
+
+Nút (`sqcj.a(chữ, kiểu, Runnable)`, mỗi nút cell 130 × 40, nút đầu `padRight 10`):
+
+| `l` (đã xin) | `h` (cách nhận) | Nút |
+|---|---|---|
+| 1 | bất kỳ | **Huỷ đơn** `btn-gray-bd-16` (`sqbh` → lệnh 0x05), **Đóng** `btn-gray-bd-16` (`sqbj`) |
+| 0 | 0, 1 | **Xin vào** `blue-bd-2-16` (`sqbi` → lệnh 0x04), **Đóng** |
+| 0 | 2 | chỉ **Đóng** (so `h` với 2 ở 0x36597fc) |
+
+Hộp không kiểm quân số: sứ quân đã đủ người vẫn có nút Xin vào. [Đo code]
+
+Bố cục [Đo code: jadx `com/g/r/sqbg` + `sqbb`, `sqcx.draw` 0x36df8d0 / `getPrefHeight` 0x36de940]: khung `sqbb` tiêu đề
+"Sứ quân", rộng 420; hàng 1 rộng 410 `padTop 6`: cờ `sqa(sqh.bz[cờ])` 64 × 80 `padRight 14` + `sqcx(330)` cao 80 ba dòng (dòng
+0 `chelthm18` màu `0b1b59`, dòng 1–2 `regular16` màu `26324f`); hàng 2 `sqcx(400)` 400 × 72 `padTop 4` ba dòng `regular16`
+`26324f`; hàng 3 `sqce` nền `row_card` (9-patch 14) `pad 4,10,4,10`, cell 420 × 64 `padTop 4`, trong là `sqcx(392)` một dòng
+xuống hàng; hàng 4 bảng nút cao 40 `padTop 10`; `sqbb` thêm hàng trống 12. `sqcx` xếp các dòng từ trên xuống, mỗi dòng cao
+`font.b()` (chelthm18 22, regular16 20), cả khối canh giữa theo chiều cao, canh trái; dòng không xuống hàng bị cắt "…". Toạ độ
+tính ra: bảng ở [hud-windows.md](../hud-windows.md#chi-tiết-sứ-quân-sqbg).
 
 Chưa có mẫu gói.
 
@@ -283,6 +308,9 @@ Tab Hoạt động (`com.g.r.sqar`) dùng các trường như sau [Đo code]:
 - Tên mục tiêu: 1 "Thắng trận đánh quái", 2 "Điểm năng động", 3 "Phá hết một lượt Tiễu phỉ". [Đo code]
 - `sqac.a(còn, tổng)` cho "Còn a / b lượt tuần này". Khi tổng = 0 thì cho "Sứ quân cấp 3 mới đánh được Phỉ tướng". [Đo code: `rules.txt`]
 - Bốn byte a–d của sqg ứng với dòng lượt nào: CÒN MỞ.
+- Mục tiêu 2 "Điểm năng động": mẫu `(2, 1830, 1680, 26)` cho thấy tiến độ **không bị chặn** ở mục tiêu (1.830 > 1.680) và
+  "Bạn góp" là điểm năng động của riêng người xem; đạt thì kênh sứ quân có dòng "Đạt mục tiêu tuần: Điểm năng động" (gói 295).
+  Mục tiêu 1.680 tính từ đâu (theo cấp, theo quân số): CÒN MỞ. [Đo gói 313, 295]
 
 ### sqz: lượt đang diễn ra (lệnh 25, 103, hoặc trong sqg)
 
@@ -449,9 +477,12 @@ bool a, u8 n, n × sqi { i64 thời gian, i32 id người gửi, str tên, u8 ch
 ```
 
 - Dòng hệ thống có id = 0, tên rỗng, chức 0.
-- Nghĩa của `a`: CÒN MỞ (=1 trong mẫu).
+- `a` = 1: **thay cả kênh sứ quân**. `com.mh.d.sqf.a` 0x1c3fbf0 (`a8`) thấy cờ thì gọi `this.f(3)` 0x1c3fe48 = `sqf.f(int)`
+  0x1c45218: xoá mảng kênh `k[3]` và các dòng kênh 3 trong kênh chung `k[0]`, rồi mới thêm các dòng của gói. `a` = 0: chỉ thêm.
+  Mỗi kênh giữ 50 dòng (`sqf.h = 50`). [Đo code]
 
-Mẫu guild.jsonl:295: 30 dòng, a = 1 [Đo gói]. Dòng của người chơi có dạng `(…, 513, 'tiheo1', 4, 'tieu phi di ae')`. Dòng hệ thống đã thấy:
+Mẫu guild.jsonl:295: 30 dòng, a = 1, đến lúc vào game [Đo gói]: server gốc gửi lại 30 dòng gần nhất của kênh sứ quân khi đăng
+nhập. Dòng của người chơi có dạng `(…, 513, 'tiheo1', 4, 'tieu phi di ae')`. Dòng hệ thống đã thấy:
 
 - "Sứ quân đứng hạng 1 Bạch Hổ hôm nay: Thanh thế +300, mỗi thành viên đã đánh nhận +5 quân công"
 - "X khởi binh Tiễu phỉ, bọn phỉ chiếm 3 ải và sào huyệt" · "Đã phá ải 1" · "Đã phá ải 2" · "Đã phá ải 3, tiến vào sào huyệt"
@@ -694,7 +725,6 @@ Doanh trại Hậu cần (`sqcl`) có hai tab **Binh pháp** (`0x1a`) và **Quâ
    - `sqg.a–d`;
    - `sqab.f` (có lẽ là cấp sứ quân cần);
    - `sqah.f`;
-   - `s2c/1266` cờ `a`;
    - lệnh 30, 104, 105 (u8);
    - toàn bộ `sqd` (lệnh 106).
 4. **Chưa có gói mẫu** cho: lệnh 1, 2, 25, 102, 103, 106, mọi lệnh có kết quả ≠ 0. Cũng chưa có chuỗi lỗi server cho từng lệnh.
@@ -709,4 +739,8 @@ Doanh trại Hậu cần (`sqcl`) có hai tab **Binh pháp** (`0x1a`) và **Quâ
    - hiệu ứng Binh pháp 5–7.
 
    Cách tìm: đọc thêm phần đuôi gói doanh.jsonl:168, hoặc bắt thêm gói.
-8. **Vị trí, cỡ và màu từng phần cửa sổ**: chưa REA. Cần làm theo `.claude/skills/mock-ui/REA.md` trước khi dựng UI.
+8. **Vị trí, cỡ và màu từng phần cửa sổ**: chưa REA, trừ hộp chi tiết `sqbg` (đã REA, xem [sqn](#sqn-chi-tiết-một-sứ-quân-lệnh-2)).
+   Cần làm theo `.claude/skills/mock-ui/REA.md` trước khi dựng UI.
+9. **Mục tiêu tuần 2**: luật ra số 1.680 của mẫu; điểm năng động nào được tính (mọi nguồn hay chỉ một số).
+10. **Lọc từ cấm** ở tên sứ quân, cáo thị, chat sứ quân: client gốc không lọc từ (`sqt.a` chỉ kiểm ký tự, chưa chạy được); server
+    gốc có lọc không thì chưa đo.

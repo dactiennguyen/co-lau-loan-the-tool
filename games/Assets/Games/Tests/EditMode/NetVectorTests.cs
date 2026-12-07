@@ -138,7 +138,7 @@ namespace Games.Tests
         [Test]
         public void Every_vector_has_a_client_case()
         {
-            CollectionAssert.AreEquivalent(Covered.Concat(MailMarketCovered).Concat(DuelCovered).Concat(WatchCovered).Concat(RankingCovered).Concat(ArenaCovered).Concat(ClanCovered).Concat(BossCovered), Vectors.Keys.ToArray());
+            CollectionAssert.AreEquivalent(Covered.Concat(MailMarketCovered).Concat(DuelCovered).Concat(WatchCovered).Concat(RankingCovered).Concat(ArenaCovered).Concat(ClanCovered).Concat(ClanInfoCovered).Concat(BossCovered), Vectors.Keys.ToArray());
         }
 
         [Test]

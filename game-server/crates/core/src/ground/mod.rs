@@ -371,11 +371,24 @@ pub fn grant(
     it: &GroundItem,
     out: &mut Outcome,
 ) -> Result<(), GameError> {
+    grant_with(cat, p, it, 0, out)
+}
+
+/// Như [`grant`], thêm `extra` tiền khi món là tiền (Lương thảo của sứ quân: Xu khóa thêm). Sự kiện nhặt Xu khóa (nhiệm vụ
+/// ngày) chỉ tính số gốc `it.qty`; lời báo ghi số đã nhận.
+pub fn grant_with(
+    cat: &Catalog,
+    p: &mut Player,
+    it: &GroundItem,
+    extra: u32,
+    out: &mut Outcome,
+) -> Result<(), GameError> {
     if let Some(cur) = Currency::of_item(it.item_id) {
-        if !wallet::fits(&p.character, cur, it.qty as u64) {
+        let total = it.qty as u64 + extra as u64;
+        if !wallet::fits(&p.character, cur, total) {
             return Err(wallet::over_cap(cur).into());
         }
-        wallet::gain(&mut p.character, cur, it.qty as u64);
+        wallet::gain(&mut p.character, cur, total);
         out.character_changed = true;
         if cur == Currency::XuKhoa {
             let picked = crate::events::GameEvent::XuKhoaPicked {
@@ -383,6 +396,8 @@ pub fn grant(
             };
             crate::events::apply(cat, p, &picked, out);
         }
+        out.notices
+            .push(received(cat, it.item_id, total.min(u32::MAX as u64) as u32));
     } else {
         let qty = it.qty.min(u16::MAX as u32) as u16;
         let g = Grant {
@@ -399,8 +414,8 @@ pub fn grant(
             return Err(GroundError::BagFull.into());
         }
         out.bag_changed = true;
+        out.notices.push(received(cat, it.item_id, it.qty));
     }
-    out.notices.push(received(cat, it.item_id, it.qty));
     Ok(())
 }
 

@@ -124,7 +124,7 @@ fn luyen_nguc_gates_are_sent_as_vortices() {
 #[test]
 fn map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels() {
     let cat = Catalog::builtin();
-    let (edges, levels) = client::map_graph(&map_graph_body(&cat)).unwrap();
+    let (edges, levels) = client::map_graph(&map_graph_body(&cat, &on_quest(170, 80))).unwrap();
     // Chỉ cổng kind = "map": không có biển "Bản đồ" (mã 1 ở M1), không có cổng đóng 2122, 2223 (M22, M23).
     assert!(edges
         .iter()
@@ -153,4 +153,47 @@ fn map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels() {
     assert!(levels.contains(&(3, 130)));
     assert!(levels.contains(&(16, 150)));
     assert!(levels.contains(&(17, 170)));
+}
+
+/// Nhân vật cấp `level` đang làm nhiệm vụ chính `quest` (đã xong mọi nhiệm vụ trước).
+fn on_quest(level: u16, quest: u32) -> Player {
+    Player {
+        character: Character {
+            level,
+            ..Default::default()
+        },
+        quests: (1..=quest)
+            .map(|id| game_core::model::QuestProgress {
+                quest_id: id,
+                step: 0,
+                progress: 0,
+                done: id < quest,
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+/// Người dùng 07/12: cấp 115 ở nhiệm vụ 37 (báo cáo Tướng Quân Lê Viễn, Rìa Hồng Giang) tìm đường từ Tiên Cốc đi qua
+/// Nguyệt Đàm (khoá tới nhiệm vụ 46) rồi bị chặn ở cổng. MapGraph riêng từng nhân vật: bản đồ còn khoá theo nhiệm vụ có cấp
+/// không ai đạt, nên BFS của client đi Cửu Phong.
+#[test]
+fn map_graph_marks_quest_locked_maps_unreachable_for_this_player() {
+    let cat = Catalog::builtin();
+    let (_, levels) = client::map_graph(&map_graph_body(&cat, &on_quest(115, 37))).unwrap();
+    assert!(
+        levels.contains(&(7, QUEST_LOCKED_LEVEL)),
+        "Nguyệt Đàm cần nhiệm vụ 46"
+    );
+    assert!(levels.contains(&(10, 30)), "Cửu Phong không khoá nhiệm vụ");
+    assert!(levels.contains(&(4, 20)), "Hồng Giang: nhiệm vụ 14 đã nhận");
+    assert!(
+        levels.contains(&(12, QUEST_LOCKED_LEVEL)),
+        "Tam Khê cần nhiệm vụ 38"
+    );
+    let (_, levels) = client::map_graph(&map_graph_body(&cat, &on_quest(115, 46))).unwrap();
+    assert!(
+        levels.contains(&(7, 100)),
+        "nhận nhiệm vụ 46 thì Nguyệt Đàm mở"
+    );
 }

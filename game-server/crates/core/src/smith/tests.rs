@@ -874,8 +874,8 @@ fn the_smith_refuses_pets() {
     assert_eq!(quote_split(&cat, &p, 0).text, no);
 }
 
-/// Cánh đập như Áo cùng cấp: cùng phí, Lượng, tỉ lệ, trần +16 và Tách đá; mỗi cấp thêm % vào một trong 3 dòng
-/// (docs/rules/smith.md, docs/rules/items.md#cánh).
+/// Cánh đập như Áo cùng cấp: cùng phí, Lượng, tỉ lệ và Tách đá (trần theo cấp nhân vật, nhân vật 151 tới +16); mỗi
+/// cấp thêm % vào một trong 3 dòng (docs/rules/smith.md, docs/rules/items.md#cánh).
 #[test]
 fn wings_upgrade_and_split_like_armor() {
     let cat = Catalog::builtin();
@@ -898,6 +898,7 @@ fn wings_upgrade_and_split_like_armor() {
     for plus in [0, 5, 12, 15] {
         let quote = |item| {
             let mut p = player(&cat);
+            p.character.level = 151;
             put(&mut p, 1, stone(5), 3, 0, true);
             put(&mut p, 0, item, 1, plus, false);
             p.bag[0].roll = 7;
@@ -1585,4 +1586,49 @@ fn unlocked(item: u32) -> ActionItem {
         locked: false,
         ..ActionItem::plain(item, 1)
     }
+}
+
+/// Cánh: trần cường hoá theo cấp nhân vật (`gear.wing.plus_cap`, chủ game đặt 07/12), không theo cấp món: cấp ≤ 100 +8,
+/// ≤ 150 +12, cao hơn +16. Cánh đã quá trần giữ nguyên số +, chỉ không nâng tiếp; chuyển + sang cánh khác cũng bị cắt.
+#[test]
+fn wing_plus_cap_follows_character_level() {
+    let cat = Catalog::builtin();
+    let wing = cat.item(396).unwrap();
+    assert_eq!(wing.equip.as_ref().unwrap().level, 51);
+    let caps = [50, 51, 100, 101, 150, 151, 200].map(|l| item_plus_cap(&cat, wing, l));
+    assert_eq!(caps, [8, 8, 8, 12, 12, 16, 16]);
+    // Món khác vẫn theo cấp món.
+    let ring = cat.item(354).unwrap();
+    assert_eq!(item_plus_cap(&cat, ring, 200), plus_cap(&cat.smith, 51));
+
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 2)],
+    };
+    let mut p = player(&cat);
+    p.character.level = 60;
+    put(&mut p, 1, stone(12), 3, 0, true);
+    put(&mut p, 0, 396, 1, 8, false);
+    p.bag[0].roll = 7;
+    let maxed = |cap| {
+        err(E::PlusMaxed {
+            item: "Cánh Quỷ".into(),
+            cap,
+        })
+    };
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(8));
+    assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_none());
+    // Cánh +14 (đập trước khi đổi luật) ở cấp 60: giữ +14, không nâng được.
+    p.bag[0].plus = 14;
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(8));
+    p.character.level = 101;
+    p.bag[0].plus = 11;
+    assert!(plan_upgrade(&cat, &p, &req).is_ok());
+    assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_some());
+    p.bag[0].plus = 12;
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(12));
+    p.character.level = 151;
+    assert!(plan_upgrade(&cat, &p, &req).is_ok());
 }

@@ -55,17 +55,19 @@ pub fn apply(cat: &Catalog, p: &mut Player, event: &GameEvent, out: &mut Outcome
             quests::battle_over(cat, p, mob.id, dealt, true, out);
             daily::battle_won(cat, p, mob, rewarded, out);
             let today = welfare::day_of(now);
-            activity::battle_won(&cat.activity, &mut p.welfare.activity, today, rewarded);
+            out.activity +=
+                activity::battle_won(&cat.activity, &mut p.welfare.activity, today, rewarded);
         }
         BattleLost { mob_id, dealt } => quests::battle_over(cat, p, mob_id, dealt, false, out),
         ItemUsed => daily::used_item(cat, p, out),
         XuKhoaPicked { amount } => daily::picked_xu_khoa(cat, p, amount, out),
         Upgraded => daily::upgraded(cat, p, out),
         DailyRewarded { today } => {
-            activity::quest_rewarded(&cat.activity, &mut p.welfare.activity, today);
+            out.activity += activity::quest_rewarded(&cat.activity, &mut p.welfare.activity, today);
         }
         BossJoined { today, level } => {
-            activity::boss_joined(&cat.activity, &mut p.welfare.activity, today, level);
+            out.activity +=
+                activity::boss_joined(&cat.activity, &mut p.welfare.activity, today, level);
         }
         PointsAdded => quests::added_points(cat, p, out),
         SkillLearned => quests::learned_skill(cat, p, out),

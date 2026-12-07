@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 26); // 24 bản đồ của game gốc + M16 Thiên Môn, M17 Mẫu Sơn vẽ mới
+    assert_eq!(cat.maps.len(), 28); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn vẽ mới
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -438,7 +438,12 @@ fn items_are_the_original_games() {
                         0
                     },
             );
-            bad("cấp mặc", e.level as u64 == g["level"].as_u64().unwrap());
+            // Cánh: game gốc cấp 101, chủ game đặt 51 (07/12, docs/rules/items.md#cánh).
+            let level = match slot {
+                Some(EquipSlot::Wing) => 51,
+                _ => g["level"].as_u64().unwrap(),
+            };
+            bad("cấp mặc", e.level as u64 == level);
             let gender = g["gender"].as_u64().unwrap();
             bad(
                 "giới tính",

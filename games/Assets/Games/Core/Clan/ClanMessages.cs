@@ -22,10 +22,16 @@ namespace Games.Core.Clan
         public ClanAdmission Admission;
         public int MinLevel;
         public uint Xu;
+        /// <summary>Mã Binh pháp (Research).</summary>
+        public int TacticId;
+        /// <summary>Mã mục Quân nhu và số lượng (Buy; client gốc luôn mua 1).</summary>
+        public uint SupplyRow;
+        public int Quantity;
 
         public static ClanRequest Mine() => new ClanRequest { Command = ClanCommand.Mine };
         public static ClanRequest List(string search, int page) => new ClanRequest { Command = ClanCommand.List, Text = search ?? "", Page = page };
         public static ClanRequest Create(string name, int flag) => new ClanRequest { Command = ClanCommand.Create, Text = name ?? "", Flag = flag };
+        public static ClanRequest Detail(uint clanId) => new ClanRequest { Command = ClanCommand.Detail, ClanId = clanId };
         public static ClanRequest Apply(uint clanId) => new ClanRequest { Command = ClanCommand.Apply, ClanId = clanId };
         public static ClanRequest CancelApply(uint clanId) => new ClanRequest { Command = ClanCommand.CancelApply, ClanId = clanId };
         public static ClanRequest Applications() => new ClanRequest { Command = ClanCommand.Applications };
@@ -47,6 +53,14 @@ namespace Games.Core.Clan
         public static ClanRequest Upgrade() => new ClanRequest { Command = ClanCommand.Upgrade };
         public static ClanRequest Logs() => new ClanRequest { Command = ClanCommand.Logs };
         public static ClanRequest Activity() => new ClanRequest { Command = ClanCommand.Activity };
+        public static ClanRequest RaidEnter() => new ClanRequest { Command = ClanCommand.RaidEnter };
+        public static ClanRequest Tactics() => new ClanRequest { Command = ClanCommand.Tactics };
+        public static ClanRequest Research(int tacticId) => new ClanRequest { Command = ClanCommand.Research, TacticId = tacticId };
+        public static ClanRequest Supplies() => new ClanRequest { Command = ClanCommand.Supplies };
+        public static ClanRequest Buy(uint row, int quantity = 1) => new ClanRequest { Command = ClanCommand.Buy, SupplyRow = row, Quantity = quantity };
+
+        /// <summary>Lệnh xin dữ liệu của một thẻ Hậu cần (<c>sqcl.a(I, Z)</c>: <c>1c</c> cho Quân nhu, <c>1a</c> cho thẻ khác).</summary>
+        public static ClanRequest ForTab(LogisticsTab tab) => tab == LogisticsTab.Supplies ? Supplies() : Tactics();
 
         /// <summary>Lệnh xin dữ liệu của một tab (<c>sqi.a(I,Z)</c>).</summary>
         public static ClanRequest ForTab(ClanTab tab) => tab switch
@@ -69,12 +83,23 @@ namespace Games.Core.Clan
         public List<ClanMember>? Members;
         public List<ClanLogLine>? Logs;
         public List<ClanGoal>? Goals;
+        /// <summary>Activity: lượt Tiễu phỉ / Phỉ tướng mỗi tuần còn lại.</summary>
+        public ClanRaidTurns? Turns;
+        /// <summary>Activity, Raid: lượt đang diễn ra; null khi không có.</summary>
+        public ClanRaid? Raid;
         public ClanConfig? Config;
         public ClanInvite? Invite;
+        public ClanDetail? Detail;
+        /// <summary>Tactics, Research.</summary>
+        public List<ClanTactic>? Tactics;
+        /// <summary>Supplies, Buy.</summary>
+        public ClanSupplies? Supplies;
+        /// <summary>OpenLogistics.</summary>
+        public LogisticsTab Tab;
     }
 
     /// <summary>
-    /// Gói Sứ quân: c2s 250 Clan, s2c 250 Clan, s2c 251 ClanTags (giao thức 9; game-server/docs/rules/clan.md). Mỗi chiều có cả hàm
+    /// Gói Sứ quân: c2s 250 Clan, s2c 250 Clan, s2c 251 ClanTags (giao thức 9, Hậu cần từ giao thức 10; game-server/docs/rules/clan.md). Mỗi chiều có cả hàm
     /// đọc lẫn ghi: client ghi lệnh, đọc trả lời; chiều ngược lại cho test vector và cho server giả của chế độ Offline
     /// (<c>Games.Dev.MockClanServer</c>). Vector byte: game-server/tests/vectors/protocol.txt.
     /// </summary>
@@ -88,6 +113,7 @@ namespace Games.Core.Clan
             {
                 case ClanCommand.List: w.Str(q.Text).U16(q.Page); break;
                 case ClanCommand.Create: w.Str(q.Text).U8(q.Flag); break;
+                case ClanCommand.Detail:
                 case ClanCommand.Apply:
                 case ClanCommand.CancelApply: w.U32(q.ClanId); break;
                 case ClanCommand.Approve:
@@ -101,6 +127,8 @@ namespace Games.Core.Clan
                 case ClanCommand.SetRole: w.U64(q.CharacterId).U8((int)q.Role); break;
                 case ClanCommand.SetAdmission: w.U8((int)q.Admission).U16(q.MinLevel); break;
                 case ClanCommand.Donate: w.U32(q.Xu); break;
+                case ClanCommand.Research: w.U8(q.TacticId); break;
+                case ClanCommand.Buy: w.U32(q.SupplyRow).U8(q.Quantity); break;
             }
             return w.ToArray();
         }
@@ -113,6 +141,7 @@ namespace Games.Core.Clan
             {
                 case ClanCommand.List: q.Text = r.Str(); q.Page = r.U16(); break;
                 case ClanCommand.Create: q.Text = r.Str(); q.Flag = r.U8(); break;
+                case ClanCommand.Detail:
                 case ClanCommand.Apply:
                 case ClanCommand.CancelApply: q.ClanId = r.U32(); break;
                 case ClanCommand.Approve:
@@ -126,6 +155,8 @@ namespace Games.Core.Clan
                 case ClanCommand.SetRole: q.CharacterId = r.U64(); q.Role = (ClanRole)r.U8(); break;
                 case ClanCommand.SetAdmission: q.Admission = (ClanAdmission)r.U8(); q.MinLevel = r.U16(); break;
                 case ClanCommand.Donate: q.Xu = r.U32(); break;
+                case ClanCommand.Research: q.TacticId = r.U8(); break;
+                case ClanCommand.Buy: q.SupplyRow = r.U32(); q.Quantity = r.U8(); break;
             }
             r.End();
             return q;
@@ -140,6 +171,7 @@ namespace Games.Core.Clan
             {
                 case ClanKind.Mine: reply.Mine = ReadMine(r); break;
                 case ClanKind.List: reply.List = ReadList(r); break;
+                case ClanKind.Detail: reply.Detail = ClanInfoMessages.ReadDetail(r); break;
                 case ClanKind.Applications:
                     reply.Applications = new List<ClanApplication>();
                     for (int i = r.U8(); i > 0; i--)
@@ -162,6 +194,11 @@ namespace Games.Core.Clan
                     reply.Goals = new List<ClanGoal>();
                     for (int i = r.U8(); i > 0; i--)
                         reply.Goals.Add(new ClanGoal { Kind = (ClanGoalKind)r.U8(), Progress = r.U64(), Target = r.U64(), Mine = r.U64() });
+                    reply.Turns = new ClanRaidTurns { Left = r.U8(), Total = r.U8(), WarlordLeft = r.U8(), WarlordTotal = r.U8() };
+                    reply.Raid = ReadRaid(r);
+                    break;
+                case ClanKind.Raid:
+                    reply.Raid = ReadRaid(r);
                     break;
                 case ClanKind.Config:
                     reply.Config = new ClanConfig
@@ -169,6 +206,26 @@ namespace Games.Core.Clan
                         Flags = r.U8(), CreateCost = r.U32(), CreateLevel = r.U16(), DonateMin = r.U32(), XuPerMerit = r.U32(), DonateMeritMax = r.U8(),
                         NameMin = r.U8(), NameMax = r.U8(), NoticeMax = r.U16(), MinLevelLow = r.U16(), MinLevelHigh = r.U16(),
                     };
+                    reply.Config.CampMap = r.U16();
+                    reply.Config.FixedMaps = new List<int>();
+                    for (int i = r.U8(); i > 0; i--) reply.Config.FixedMaps.Add(r.U16());
+                    break;
+                case ClanKind.Tactics:
+                case ClanKind.Research:
+                    reply.Tactics = ReadTactics(r);
+                    break;
+                case ClanKind.Supplies:
+                case ClanKind.Buy:
+                    reply.Supplies = new ClanSupplies { Merit = r.U64() };
+                    for (int i = r.U8(); i > 0; i--)
+                        reply.Supplies.Rows.Add(new ClanSupply
+                        {
+                            Row = r.U32(), Item = r.U32(), Price = r.U32(), Bought = r.U8(), Week = r.U8(), Need = r.U8(), Open = r.U8() != 0,
+                        });
+                    reply.Supplies.StayDays = r.U8();
+                    break;
+                case ClanKind.OpenLogistics:
+                    reply.Tab = r.U8() == (int)LogisticsTab.Supplies ? LogisticsTab.Supplies : LogisticsTab.Tactics;
                     break;
                 case ClanKind.Invite:
                     reply.Invite = new ClanInvite
@@ -191,6 +248,7 @@ namespace Games.Core.Clan
             {
                 case ClanKind.Mine: WriteMine(w, reply.Mine ?? new ClanMine()); break;
                 case ClanKind.List: WriteList(w, reply.List ?? new ClanListPage()); break;
+                case ClanKind.Detail: ClanInfoMessages.WriteDetail(w, reply.Detail ?? new ClanDetail()); break;
                 case ClanKind.Applications:
                     w.U8(Count(reply.Applications));
                     foreach (ClanApplication a in reply.Applications ?? new List<ClanApplication>()) w.U64(a.CharacterId).Str(a.Name).U16(a.Level).U64(a.AppliedAtMs);
@@ -207,11 +265,32 @@ namespace Games.Core.Clan
                 case ClanKind.Activity:
                     w.U8(Count(reply.Goals));
                     foreach (ClanGoal g in reply.Goals ?? new List<ClanGoal>()) w.U8((int)g.Kind).U64(g.Progress).U64(g.Target).U64(g.Mine);
+                    ClanRaidTurns t = reply.Turns ?? new ClanRaidTurns();
+                    w.U8(t.Left).U8(t.Total).U8(t.WarlordLeft).U8(t.WarlordTotal);
+                    WriteRaid(w, reply.Raid);
+                    break;
+                case ClanKind.Raid:
+                    WriteRaid(w, reply.Raid);
                     break;
                 case ClanKind.Config:
                     ClanConfig c = reply.Config ?? new ClanConfig();
                     w.U8(c.Flags).U32(c.CreateCost).U16(c.CreateLevel).U32(c.DonateMin).U32(c.XuPerMerit).U8(c.DonateMeritMax).U8(c.NameMin).U8(c.NameMax)
-                        .U16(c.NoticeMax).U16(c.MinLevelLow).U16(c.MinLevelHigh);
+                        .U16(c.NoticeMax).U16(c.MinLevelLow).U16(c.MinLevelHigh).U16(c.CampMap).U8(c.FixedMaps.Count);
+                    foreach (int m in c.FixedMaps) w.U16(m);
+                    break;
+                case ClanKind.Tactics:
+                case ClanKind.Research:
+                    WriteTactics(w, reply.Tactics ?? new List<ClanTactic>());
+                    break;
+                case ClanKind.Supplies:
+                case ClanKind.Buy:
+                    ClanSupplies s = reply.Supplies ?? new ClanSupplies();
+                    w.U64(s.Merit).U8(s.Rows.Count);
+                    foreach (ClanSupply x in s.Rows) w.U32(x.Row).U32(x.Item).U32(x.Price).U8(x.Bought).U8(x.Week).U8(x.Need).U8(x.Open ? 1 : 0);
+                    w.U8(s.StayDays);
+                    break;
+                case ClanKind.OpenLogistics:
+                    w.U8((int)reply.Tab);
                     break;
                 case ClanKind.Invite:
                     ClanInvite v = reply.Invite ?? new ClanInvite();
@@ -222,6 +301,63 @@ namespace Games.Core.Clan
         }
 
         static int Count<T>(List<T>? list) => list?.Count ?? 0;
+
+        /// <summary>
+        /// Lượt đang diễn ra (<c>sqz</c>): <c>u8 có</c>; có thì <c>u8 loại, u8 ải, u32 còn, u32 tổng, u64 hết lúc (ms), u8 mình đã đánh,
+        /// u8 tối đa, u8 số ải, str người khởi binh</c>. Game gốc không có <c>số ải</c> (game-server/docs/rules/clan.md#tiễu-phỉ).
+        /// </summary>
+        static ClanRaid? ReadRaid(PacketReader r)
+        {
+            if (r.U8() == 0) return null;
+            return new ClanRaid
+            {
+                Kind = (ClanRaidKind)r.U8(), Stage = r.U8(), Left = r.U32(), Total = r.U32(), EndsAtMs = r.U64(), Fought = r.U8(), Max = r.U8(),
+                Stages = r.U8(), Starter = r.Str(),
+            };
+        }
+
+        static void WriteRaid(PacketWriter w, ClanRaid? x)
+        {
+            if (x == null)
+            {
+                w.U8(0);
+                return;
+            }
+            w.U8(1).U8((int)x.Kind).U8(x.Stage).U32(x.Left).U32(x.Total).U64(x.EndsAtMs).U8(x.Fought).U8(x.Max).U8(x.Stages).Str(x.Starter);
+        }
+
+        /// <summary>
+        /// Thẻ Binh pháp: <c>u8 n, n × {u8 mã, u8 cấp, u8 tối đa, u8 cấp sứ quân cần, u64 giá, u8 có tác dụng}</c>, rồi chữ
+        /// <c>u8 m, m × {u8 mã, str tên, str mô tả, u8 k, k × str hiệu ứng}</c>; hai phần ghép theo mã, mục chỉ có chữ thì cấp 0.
+        /// </summary>
+        static List<ClanTactic> ReadTactics(PacketReader r)
+        {
+            var list = new List<ClanTactic>();
+            for (int i = r.U8(); i > 0; i--)
+                list.Add(new ClanTactic { Id = r.U8(), Level = r.U8(), Max = r.U8(), Need = r.U8(), Cost = r.U64(), Active = r.U8() != 0 });
+            for (int i = r.U8(); i > 0; i--)
+            {
+                int id = r.U8();
+                ClanTactic? t = list.Find(x => x.Id == id);
+                if (t == null) list.Add(t = new ClanTactic { Id = id });
+                t.Name = r.Str();
+                t.Description = r.Str();
+                for (int k = r.U8(); k > 0; k--) t.Effects.Add(r.Str());
+            }
+            return list;
+        }
+
+        static void WriteTactics(PacketWriter w, List<ClanTactic> list)
+        {
+            w.U8(list.Count);
+            foreach (ClanTactic t in list) w.U8(t.Id).U8(t.Level).U8(t.Max).U8(t.Need).U64(t.Cost).U8(t.Active ? 1 : 0);
+            w.U8(list.Count);
+            foreach (ClanTactic t in list)
+            {
+                w.U8(t.Id).Str(t.Name).Str(t.Description).U8(t.Effects.Count);
+                foreach (string e in t.Effects) w.Str(e);
+            }
+        }
 
         static ClanMine ReadMine(PacketReader r)
         {

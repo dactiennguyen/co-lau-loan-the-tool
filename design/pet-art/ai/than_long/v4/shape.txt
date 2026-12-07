@@ -1,0 +1,98 @@
+11: đáy như khung cũ; màu 72–180°: S 0.72->0.72, V 0.74->0.72; 22–72°: S 0.87->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+17: đáy như khung cũ; màu 72–180°: S 0.74->0.72, V 0.75->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+18: đáy như khung cũ; màu 72–180°: S 0.74->0.72, V 0.75->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -2°, giữ; ép bảng màu master
+19: đáy như khung cũ; màu 72–180°: S 0.71->0.72, V 0.72->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch +0°, giữ; ép bảng màu master
+20: đáy như khung cũ; màu 72–180°: S 0.71->0.72, V 0.72->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch +0°, giữ; ép bảng màu master
+21: đáy như khung cũ; màu 72–180°: S 0.72->0.72, V 0.72->0.72; 22–72°: S 0.85->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+22: đáy như khung cũ; màu 72–180°: S 0.72->0.72, V 0.72->0.72; 22–72°: S 0.77->0.83, V 0.98->0.96; sắc xoay +6°; ép bảng màu master
+23: đáy như khung cũ; màu 72–180°: S 0.73->0.72, V 0.67->0.72; 22–72°: S 0.77->0.83, V 0.98->0.96; sắc xoay +9°; ép bảng màu master
+24: đáy như khung cũ; màu 72–180°: S 0.72->0.72, V 0.72->0.72; 22–72°: S 0.79->0.83, V 0.96->0.96; sắc xoay +6°; ép bảng màu master
+27: đáy như khung cũ; màu 72–180°: S 0.73->0.72, V 0.74->0.72; 22–72°: S 0.89->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+31: đáy như khung cũ; màu 72–180°: S 0.77->0.72, V 0.76->0.72; 22–72°: S 0.87->0.83, V 0.98->0.96; sắc xoay -8°; ép bảng màu master
+32: đáy như khung cũ; màu 72–180°: S 0.77->0.72, V 0.75->0.72; 22–72°: S 0.86->0.83, V 0.98->0.96; sắc xoay -8°; ép bảng màu master
+33: đáy như khung cũ; màu 72–180°: S 0.77->0.72, V 0.75->0.72; 22–72°: S 0.86->0.83, V 0.98->0.96; sắc xoay -7°; ép bảng màu master
+34: đáy như khung cũ; màu 72–180°: S 0.75->0.72, V 0.74->0.72; 22–72°: S 0.85->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+35: đáy như khung cũ; màu 72–180°: S 0.75->0.72, V 0.75->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+36: đáy như khung cũ; màu 72–180°: S 0.75->0.72, V 0.75->0.72; 22–72°: S 0.85->0.83, V 0.97->0.96; sắc xoay -3°; ép bảng màu master
+37: đáy như khung cũ; màu 72–180°: S 0.77->0.72, V 0.75->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -0°, giữ; ép bảng màu master
+40: đáy như khung cũ; màu 72–180°: S 0.72->0.72, V 0.75->0.72; 22–72°: S 0.89->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+41: đáy như khung cũ; màu 72–180°: S 0.74->0.72, V 0.74->0.72; 22–72°: S 0.89->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+42: đáy như khung cũ; màu 72–180°: S 0.74->0.72, V 0.75->0.72; 22–72°: S 0.90->0.83, V 0.99->0.96; sắc xoay -3°; ép bảng màu master
+43: đáy như khung cũ; màu 72–180°: S 0.69->0.72, V 0.73->0.72; 22–72°: S 0.85->0.83, V 0.98->0.96; sắc lệch +1°, giữ; ép bảng màu master
+44: đáy như khung cũ; màu 72–180°: S 0.68->0.72, V 0.73->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch +1°, giữ; ép bảng màu master
+45: đáy như khung cũ; màu 72–180°: S 0.70->0.72, V 0.70->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -0°, giữ; ép bảng màu master
+46: đáy như khung cũ; màu 72–180°: S 0.70->0.72, V 0.72->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -2°, giữ; ép bảng màu master
+47: đáy như khung cũ; màu 72–180°: S 0.70->0.72, V 0.73->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+48: đáy như khung cũ; màu 72–180°: S 0.70->0.72, V 0.72->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+1: khoá theo 0, dời (0, 0); màu 72–180°: S 0.71->0.72, V 0.76->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -2°, giữ; ép bảng màu master
+2: khoá theo 0, dời (0, 0); màu 72–180°: S 0.71->0.72, V 0.76->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+3: khoá theo 0, dời (0, 0); màu 72–180°: S 0.71->0.72, V 0.75->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -2°, giữ; ép bảng màu master
+4: khoá theo 0, dời (0, 0); màu 72–180°: S 0.67->0.72, V 0.71->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -0°, giữ; ép bảng màu master
+5: khoá theo 0, dời (0, 0); màu 72–180°: S 0.67->0.72, V 0.71->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+6: khoá theo 0, dời (0, 0); màu 72–180°: S 0.67->0.72, V 0.71->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+7: khoá theo 0, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.75->0.72; 22–72°: S 0.88->0.83, V 0.97->0.96; sắc xoay -3°; ép bảng màu master
+8: khoá theo 0, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.75->0.72; 22–72°: S 0.87->0.83, V 0.96->0.96; sắc xoay -3°; ép bảng màu master
+9: khoá theo 0, dời (0, 0); màu 72–180°: S 0.73->0.72, V 0.75->0.72; 22–72°: S 0.88->0.83, V 0.97->0.96; sắc xoay -3°; ép bảng màu master
+10: khoá theo 0, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.75->0.72; 22–72°: S 0.86->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+12: khoá theo 11, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.75->0.72; 22–72°: S 0.87->0.83, V 0.98->0.96; sắc xoay -2°; ép bảng màu master
+13: khoá theo 11, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.73->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+14: khoá theo 11, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.73->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+15: khoá theo 11, dời (0, 0); màu 72–180°: S 0.72->0.72, V 0.73->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+16: khoá theo 11, dời (0, 0); màu 72–180°: S 0.71->0.72, V 0.77->0.72; 22–72°: S 0.84->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+25: khoá theo 24, dời (0, 0); màu 72–180°: S 0.73->0.72, V 0.73->0.72; 22–72°: S 0.88->0.83, V 0.98->0.96; sắc lệch -0°, giữ; ép bảng màu master
+26: khoá theo 24, dời (0, 0); màu 72–180°: S 0.73->0.72, V 0.73->0.72; 22–72°: S 0.88->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+28: khoá theo 27, dời (0, 0); màu 72–180°: S 0.66->0.72, V 0.72->0.72; 22–72°: S 0.82->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+29: khoá theo 27, dời (0, 0); màu 72–180°: S 0.67->0.72, V 0.72->0.72; 22–72°: S 0.82->0.83, V 0.98->0.96; sắc xoay -3°; ép bảng màu master
+30: khoá theo 27, dời (0, 0); màu 72–180°: S 0.67->0.72, V 0.72->0.72; 22–72°: S 0.81->0.83, V 0.98->0.96; sắc xoay -4°; ép bảng màu master
+38: khoá theo 37, dời (0, 0); màu 72–180°: S 0.77->0.72, V 0.75->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+39: khoá theo 37, dời (0, 0); màu 72–180°: S 0.78->0.72, V 0.75->0.72; 22–72°: S 0.83->0.83, V 0.98->0.96; sắc lệch -1°, giữ; ép bảng màu master
+
+khung  0: trùng dáng cũ 0.991
+khung  1: trùng dáng cũ 0.991
+khung  2: trùng dáng cũ 0.992
+khung  3: trùng dáng cũ 0.971
+khung  4: trùng dáng cũ 0.970
+khung  5: trùng dáng cũ 0.946
+khung  6: trùng dáng cũ 0.954
+khung  7: trùng dáng cũ 0.980
+khung  8: trùng dáng cũ 0.950
+khung  9: trùng dáng cũ 0.977
+khung 10: trùng dáng cũ 0.977
+khung 11: trùng dáng cũ 0.967
+khung 12: trùng dáng cũ 0.966
+khung 13: trùng dáng cũ 0.965
+khung 14: trùng dáng cũ 0.969
+khung 15: trùng dáng cũ 0.962
+khung 16: trùng dáng cũ 0.967
+khung 17: trùng dáng cũ 0.969
+khung 18: trùng dáng cũ 0.969
+khung 19: trùng dáng cũ 0.922
+khung 20: trùng dáng cũ 0.969
+khung 21: trùng dáng cũ 0.957
+khung 22: trùng dáng cũ 0.965
+khung 23: trùng dáng cũ 0.976
+khung 24: trùng dáng cũ 0.978
+khung 25: trùng dáng cũ 0.977
+khung 26: trùng dáng cũ 0.978
+khung 27: trùng dáng cũ 0.958
+khung 28: trùng dáng cũ 0.950
+khung 29: trùng dáng cũ 0.955
+khung 30: trùng dáng cũ 0.954
+khung 31: trùng dáng cũ 0.971
+khung 32: trùng dáng cũ 0.965
+khung 33: trùng dáng cũ 0.961
+khung 34: trùng dáng cũ 0.961
+khung 35: trùng dáng cũ 0.964
+khung 36: trùng dáng cũ 0.960
+khung 37: trùng dáng cũ 0.948
+khung 38: trùng dáng cũ 0.944
+khung 39: trùng dáng cũ 0.938
+khung 40: trùng dáng cũ 0.965
+khung 41: trùng dáng cũ 0.960
+khung 42: trùng dáng cũ 0.944
+khung 43: trùng dáng cũ 0.967
+khung 44: trùng dáng cũ 0.974
+khung 45: trùng dáng cũ 0.962
+khung 46: trùng dáng cũ 0.932
+khung 47: trùng dáng cũ 0.968
+khung 48: trùng dáng cũ 0.972

@@ -9,7 +9,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 ## Chung
 
 - **Không giữ cửa sổ**: game gốc đặt từng món vào một cửa sổ (`c2s/97`) rồi bấm Bắt đầu (`c2s/91`); ở đây mỗi gói (110–113, 116, 117) mang đủ món (ô túi, số viên). `việc` 0 **hỏi giá**: trả SmithQuote (tỉ lệ, phí, Lượng, món sẽ ra, sẵn sàng chưa và vì sao), không đổi gì. `việc` 1 **bắt đầu** với cùng tham số: server tính lại từ đầu, không tin số client gửi; trả SmithResult rồi CharacterInfo, BagSlots…; không làm được thì chỉ Notice. Mã việc: 0 Nâng cấp, 1 Luyện đá, 2 Tách đá, 3 Chuyển hoá, 4 Đổi hệ trang bị, 5 Ghép Nhẫn Luyện Ngục.
-- Thú cưng không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`). Cánh nâng tới +16 [Cẩm nang] và Tách đá **như Áo** (cột `fee_armor`, `need_armor`, `split.armor`; project đặt, số riêng của cánh chưa đo); mỗi cấp thêm % vào một trong 3 dòng ([Cánh](items.md#cánh)). Đổi hệ không nhận cánh (cánh không có hệ).
+- Thú cưng không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`). Cánh nâng và Tách đá **như Áo**, trần theo cấp nhân vật ([Cánh](items.md#cánh): ≤ 100 +8, ≤ 150 +12, từ 151 +16) (cột `fee_armor`, `need_armor`, `split.armor`; project đặt, số riêng của cánh chưa đo); mỗi cấp thêm % vào một trong 3 dòng ([Cánh](items.md#cánh)). Đổi hệ không nhận cánh (cánh không có hệ).
 - Món chỉ lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
 - Cùng một ô đá chọn nhiều lần thì cộng dồn số viên, như game gốc [Đo ST1].
 - **May rủi**: thành công khi số 0..100 rút từ bộ sinh số của kết nối nhỏ hơn tỉ lệ (100% luôn thành công). Server có seed cố định (test) thì kết nối mã k dùng `Rng::new(seed ^ k)`, test đoán trước được bằng `smith::roll`.
@@ -69,7 +69,7 @@ Bản alpha (31/10–02/11) thu phí khác: nhẫn 19, 49, 121, 280, 769, 2.910,
 
 R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%) và từ log app (+3, +4, bảng trên). Đoán: trần giảm 5 mỗi cấp tới 10%; từ +8 R gấp đôi, Lượng +5 mỗi cấp.
 
-- **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 (và cánh) tới +16.
+- **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 tới +16. Cánh theo cấp nhân vật (`[gear.wing] plus_cap`).
 - **Mọi viên đá đã đặt đều mất**, cả khi thừa [Đo J3]. Tối đa 18 viên một lần (`UPGRADE_STONES_MAX`: cửa sổ có 18 ô; mỗi ô một viên là đoán).
 - **Thành công**: +1 và món bị khoá giao dịch [Đo J1, J3]; nhiệm vụ ngày "Nâng cấp trang bị" cộng 1. **Thất bại**: mất đá, phí, Lượng; cấp về mốc gần nhất bên dưới trong +4, +8, +12, +14, dưới +4 giữ nguyên (+7 → +4) [Đo O1, Cẩm nang]; món không bị khoá thêm.
 - **Bùa bảo vệ** (`charm` của vật phẩm): sơ, trung, cao, siêu cấp (35–38) cho lần nâng tới +8, +12, +14, +16; có bùa thì thất bại **giữ cấp**; bùa mất cả khi thành công lẫn thất bại [Đo O1]. Bùa cấp cao dùng cho lần nâng thấp hơn được [Đoán].

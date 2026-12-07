@@ -29,6 +29,9 @@ where
         if conn.gear_stale && !conn.in_battle() {
             handlers::gear::refresh(w, shared, conn, peer).await?;
         }
+        if conn.raid_back && !conn.in_battle() {
+            handlers::clan::raid::over(w, shared, conn, peer).await?;
+        }
         let turn_at = conn.fight.as_ref().and_then(|f| f.deadline);
         let duel_at = handlers::arena::deadline(conn);
         let wake = [turn_at, duel_at, presence::due(conn)]
@@ -42,10 +45,10 @@ where
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
             ev = presence::next(&mut conn.session) => {
-                if matches!(ev, presence::Event::Refresh) {
-                    handlers::gear::refresh(w, shared, conn, peer).await?;
-                } else {
-                    presence::deliver(w, ev).await?;
+                match ev {
+                    presence::Event::Refresh => handlers::gear::refresh(w, shared, conn, peer).await?,
+                    presence::Event::RaidOver => handlers::clan::raid::over(w, shared, conn, peer).await?,
+                    ev => presence::deliver(w, ev).await?,
                 }
                 continue;
             }

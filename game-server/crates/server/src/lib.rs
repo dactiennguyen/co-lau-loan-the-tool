@@ -33,6 +33,9 @@ pub use tasks::history::days as history_days;
 /// online, tên boss, thả nhân vật xuống chỗ đứng được, câu đẩy ra. Đẩy ra và giữ chỗ là `Presence::kick`, `claim`.
 pub mod admin_support {
     pub use crate::handlers::boss::names as boss_names;
+    pub use crate::handlers::clan::admin::{
+        clan_admin, clan_get, clan_list, clan_ranking, clan_reload, ClanAdminAct,
+    };
     pub use crate::handlers::mail::push as push_mail;
     pub use crate::presence::{BUSY, KICK_ADMIN};
     pub use crate::session::land;

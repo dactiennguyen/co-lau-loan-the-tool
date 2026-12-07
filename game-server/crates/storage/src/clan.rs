@@ -3,6 +3,9 @@
 
 use game_core::action::GameError;
 use game_core::clan::{Charge, Clan};
+use game_core::data::Catalog;
+use game_core::items::Grant;
+use game_core::model::BagItem;
 
 use crate::{BoxFuture, StoreError};
 
@@ -30,4 +33,18 @@ pub trait ClanStore: Send + Sync {
     /// khi không đủ tiền (không ghi gì).
     fn clan_commit(&self, w: ClanWrite)
         -> BoxFuture<'_, Result<Result<(), GameError>, StoreError>>;
+    /// Mã cho sứ quân sắp lập: không bao giờ cấp lại một mã đã cấp, kể cả mã của sứ quân đã giải tán (PostgreSQL: sequence
+    /// `clan_id_seq`, migration 0053). Lập không thành thì mã bỏ trống.
+    fn clan_next_id(&self) -> BoxFuture<'_, Result<u32, StoreError>>;
+    /// Như `clan_commit`, thêm `items` vào túi của `character` trong cùng bước (Quân nhu, docs/rules/clan.md#quân-nhu).
+    /// `w.charge` trừ tiền như `clan_commit` nhưng chỉ của chính `character` (nhân vật khác: `StoreError`). `Ok(Err(_))`
+    /// khi túi không đủ chỗ hay không đủ tiền (không ghi gì); `Ok(Ok((túi trước, túi sau)))` khi xong.
+    #[allow(clippy::type_complexity)]
+    fn clan_commit_grant<'a>(
+        &'a self,
+        cat: &'a Catalog,
+        w: ClanWrite,
+        character: i64,
+        items: Vec<Grant>,
+    ) -> BoxFuture<'a, Result<Result<(Vec<BagItem>, Vec<BagItem>), GameError>, StoreError>>;
 }

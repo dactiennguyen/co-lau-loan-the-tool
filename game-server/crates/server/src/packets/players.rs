@@ -106,6 +106,7 @@ pub mod client {
             appearance,
             map: 0,
             zone: 0,
+            camp: 0,
             x: rd.u16()?,
             y: rd.u16()?,
             battle: rd.u8()? == 1,

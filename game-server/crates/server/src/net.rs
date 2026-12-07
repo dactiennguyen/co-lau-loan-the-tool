@@ -15,6 +15,7 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
         .await
         .map_err(|e| std::io::Error::other(format!("không nạp được sứ quân: {e:?}")))?;
     tokio::spawn(crate::handlers::clan::run(shared.clone()));
+    tokio::spawn(crate::handlers::clan::raid::run(shared.clone()));
     tokio::spawn(crate::tasks::boss::run(shared.clone()));
     tokio::spawn(crate::tasks::map_boss::run(shared.clone()));
     tokio::spawn(crate::tasks::ground::run(shared.clone()));

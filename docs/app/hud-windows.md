@@ -259,8 +259,9 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình
   của máy chủ (`sqm.a(com.mh.x.sqm)`), `squd.d` là mã bản đồ hiện tại, chuỗi đi kèm `sqai.d` = "Không thể đổi khu ở nơi này".
   Unity: `HudLogic.ZoneArrow(HudState.Frame.SpecialScene, HudState.Zone.NoZoneMaps, mã)` tính lại trong `WorldHud.Show` mỗi lần đổi bản đồ.
-  **Còn mở:** remake chưa có gói cấu hình nên `NoZoneMaps` trống (mũi tên bật mọi nơi) và `SpecialScene` (= `sqae.a().o()` khác null,
-  kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
+  Từ 07/12 (giao thức 10) `NoZoneMaps` lấy từ gói Config sứ quân (`ClanConfig.FixedMaps` + `CampMap`, = M26, M27, M28) trong
+  `WorldScreen.ApplyZoneLabel`; chữ trong hộp ở đó theo `sqai.a(sqm, map, zone, name)` ([21-doanh-trai](events/21-doanh-trai.md#hộp-khu)).
+  **Còn mở:** `SpecialScene` (= `sqae.a().o()` khác null, kiểu `com.mh.ad.sqd`) chưa có nguồn; nghĩa của `com.mh.ad.sqd` chưa đọc.
 - **Hàng sự kiện** (verify 02-56/57/60): số icon n = 4 mặc định, 5 khi cờ `P` = `com.mh.a.sqh.b()` bật (`sqh.d` khởi −1 ở clinit
   0x19ebc30, máy chủ đặt 1); ô bỏ là ô thứ năm (Tự động). Bề rộng `G.width` = 54n + 10 (226 với 4, 280 với 5): icon i ở
   x = W − 54 − (n − 1 − i)·54, nền (W − w, 82, w, 64), mũi tên thu (W − w − 26, 82, 26, 40), khoảng thu = w. Remake
@@ -860,7 +861,7 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 
 - **Mở từ:** Menu → Sứ quân (id 12). Remake: `HudWindows.Clan(ClanTab)`, `WorldHud.OpenClan`; tên mở cho mock `clan`, `clan-activity`,
   `clan-members`, `clan-applications`, `clan-log`.
-- **Nối server (06/12, giao thức 9, game-server/docs/rules/clan.md):** cửa sổ đọc `IClanService` (`Core/Clan/RemoteClan.cs`;
+- **Nối server (06/12, giao thức 9; chi tiết + lịch sử kênh 07/12, giao thức 10; game-server/docs/rules/clan.md):** cửa sổ đọc `IClanService` (`Core/Clan/RemoteClan.cs`;
   Online `Services.Clan`, Offline server giả `Dev/MockClan.cs` `MockClanServer` trả gói thật). Mở bảng gửi lệnh 0 (Mine); chưa vào thì
   là danh sách (lệnh 1); đã vào thì tab theo chức, mở tab gửi lệnh của tab (`0b / 06 / 16 / 17`, như `sqi.a(I,Z)`). Gói tới thì vẽ lại
   phần đang xem. Lời từ chối / thành công của server là Notice, đã hiện thành toast nên cửa sổ không báo thêm; client chỉ tự báo các
@@ -872,7 +873,7 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 - **Mock:** `hud-clan` (chưa vào, một đơn đã gửi: "Huỷ đơn"), `hud-clan-wait` (vừa rời, còn chờ), `hud-clan-create` (hộp Lập sứ
   quân), `hud-clan-member` (Tinh binh, 2 nút, so p13), `hud-clan-leader` (Chủ soái, 4 nút, so `sq1.png`), `hud-clan-disbanding`,
   `hud-clan-activity`, `hud-clan-members` (Chủ soái, chọn sẵn dòng 3), `hud-clan-applications` (so `sq-donxin.png`), `hud-clan-log`,
-  `hud-clan-invite` (hộp Lời mời). Tên là chỗ giữ chỗ.
+  `hud-clan-invite` (hộp Lời mời), `hud-clan-detail*` (hộp chi tiết, mục dưới). Tên là chỗ giữ chỗ.
 - **Khung:** 274,1…792,6 × 12,5…476,5; nội dung lùi 24,9, rộng 470,4 [Đo-ảnh p13].
 - **Tab:** thứ tự trên ảnh Chủ soái **Tổng quan, Hoạt động, Thành viên, (Đơn xin), Nhật ký**; Đơn xin chỉ khi chức ≥ Thống lĩnh (`sqy.b`,
   `sqi.n12`). 113,3 × 30,5, bước 118,2, từ (24,9; 50,3) [Đo-ảnh]. Năm tab rộng hơn khung nên hàng tab cuộn ngang (ảnh `sq1.png` thấy tab
@@ -894,11 +895,15 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
     tán: Huỷ giải tán, xanh). Bốn nút: x 31 / 147,7 / 265,3 / 384,3, rộng 104,6, y 385, cao 36 [Đo-ảnh `sq1.png`]. Nâng cấp xám khi đã
     cấp tối đa [Suy luận theo `setDisabled`].
 - **Hoạt động** [Đo-ảnh]: cuộn từ y 90, gồm các thẻ `row_card` 470,4 × 58,2:
-  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`). Server chưa có hai hoạt động này: dòng phụ là "Chức năng đang được cập
-    nhật." (chuỗi `sqct`) thay "Còn a / b lượt tuần này".
+  - Tiễu phỉ (`sq_act_raid`) và Phỉ tướng (`sq_act_boss`): dòng phụ "Còn a / b lượt tuần này" (`sqac.a`, bốn byte lượt của
+    Activity; tổng 0: "Sứ quân cấp 3 mới đánh được Phỉ tướng"); chưa nhận Activity thì "Chức năng đang được cập nhật." (`sqct`).
   - Tranh hùng 12 châu (`sq_tag_n`), dòng phụ "Công thành Chủ nhật 19:00 đến 21:00", nút "Xem" 87 × 31,5 (báo "Chức năng đang được cập
     nhật.").
   - Thẻ "Chưa có lượt nào đang diễn ra" / "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).".
+    Có lượt (`sqar.a6`): "<loại> đang diễn ra", "Khởi binh: X", "Còn …" (đếm mỗi giây như `sqar.a3`), rồi hai dòng của remake
+    "Ải g / n: còn h / i quân phỉ" (sào huyệt: "Sào huyệt: còn h / i Thủ lĩnh"), "Bạn đã đánh k / l trận" thay bảng `sqar.b/a(sqz)`
+    chưa đọc (CÒN MỞ), và "Vào ải qua NPC trong doanh trại" xanh; thẻ cao 128 [project đặt], mục tiêu tuần dời xuống
+    ([23-danh-phi](events/23-danh-phi.md#bản-làm-lại)).
   - "Mục tiêu tuần" (lệnh 23), rồi mỗi mục tiêu: `sq_goal_n`, tên (`sqac.b`), "Bạn góp n", "b / c" hay "Đã đạt" xanh `31934b`, thanh
     149,5 × 11.
 - **Thành viên** [Đo-ảnh]:
@@ -933,6 +938,36 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
   như hộp Khiêu chiến (`Windows/ClanDialogs.cs`), bố cục bên trong chưa REA (`HudClanSpec.Dialog`). Hộp xác nhận một câu dùng `UiKit.Ask`.
 - **Lời mời** (`sqbs`, gói Clan loại 102): hộp "Lời mời" trên HUD (không cần mở bảng): người mời, cờ + tên, "cấp d, e/f quân", đếm ngược
   "tự đóng sau N giây", **Đồng ý** / **Từ chối** gửi lệnh 10 [bố cục chưa REA].
+- **Lịch sử kênh sứ quân** (giao thức 10, S2C 252 `ClanChat`, như `s2c/1266`): lúc vào game và khi vào / rời sứ quân server gửi 30 dòng
+  gần nhất, cờ thay = 1 thì client xoá các dòng kênh Sứ quân rồi thêm lại (`sqf.f(3)`, docs/app/events/22-su-quan.md#s2c1266-kênh-sứ-quân).
+  Remake: `WorldHud.HearClanHistory` (`Screens/World/Hud/WorldHud.ClanChat.cs`), bỏ dòng của người bị chặn; các dòng này không đẩy
+  vào khung chat nhỏ trên HUD [project đặt].
+
+### Chi tiết sứ quân (sqbg)
+
+Hộp mở khi chạm một dòng danh sách (chưa vào sứ quân), gửi lệnh 2; chữ, nút, cách mở / đóng ở
+docs/app/events/22-su-quan.md#sqn-chi-tiết-một-sứ-quân-lệnh-2. Remake: `ClanDialogs.Detail` (`Windows/ClanDialogs.Detail.cs`), số ở
+`HudClanDetailSpec`; mock `hud-clan-detail` (dòng 1: Tự duyệt, chưa xin, hạng 1), `hud-clan-detail-applied` (dòng 3: đã xin, có cáo
+thị), `hud-clan-detail-closed` (dòng 5: Đóng, chỉ nút Đóng).
+
+Toạ độ trong nội dung của khung `sqbb` (gốc trên trái, y xuống; rộng 420, cao 280 + hàng trống 12) [Đo code: jadx `com/g/r/sqbg`,
+`sqcx.draw` 0x36df8d0, cỡ dòng `sqd.b()` qua `gdx_layout.py`]:
+
+| Phần | x | y | Rộng × cao | Ghi chú |
+|---|---:|---:|---|---|
+| Cờ `sq_banner_n` | 5 | 6 | 64 × 80 | `padRight 14` |
+| Tên (`chelthm18`, `0b1b59`) | 83 | 15 | 332 × 22 | khối 3 dòng 62 canh giữa trong 80 |
+| "Cấp d, hạng m" (`regular16`, `26324f`) | 83 | 37 | 332 × 20 | |
+| "Chủ soái: …" | 83 | 57 | 332 × 20 | |
+| "Quân số: f / g" | 10 | 96 | 400 × 20 | khối 3 dòng 60 canh giữa trong 72 (hàng ở y 90) |
+| "Thanh thế: …" | 10 | 116 | 400 × 20 | |
+| "Cách nhận người: …" | 10 | 136 | 400 × 20 | |
+| Ô cáo thị `row_card` | 0 | 166 | 420 × 64 | 9-patch 14 |
+| Chữ cáo thị | 14 | 170 | 392 × 56 | xuống hàng, khối canh giữa, 20 mỗi dòng |
+| Hai nút | 75 / 215 | 240 | 130 × 40 | cách 10; một nút (Đóng): x 145 |
+
+Khác game gốc: dòng không xuống hàng của game gốc bị cắt "…"; remake để chữ tràn ra ngoài khung rộng (tên dài nhất 14 ký tự vẫn
+vừa) [project đặt]. Chưa so trên máy (không dùng điện thoại).
 
 ## Màu và font theo code
 
@@ -2354,19 +2389,39 @@ bằng `com.c.sqf.b()`, chưa đọc xoá những gì, báo "…Vui lòng khởi
 | Thoát game, Xóa dữ liệu ở màn Đăng nhập | `sqam` | thêm 05/12 (trên) |
 | Hỏi khi đóng cửa sổ lúc Tự động (`QuitPrompt`) | chỉ remake | `UiKit.Ask` như `sqam` |
 | Hộp chờ "Vui lòng chờ..." (`UiWait`, `UiTimedWait`) | `sqjk`, `sqjk(sqjp)` | đúng từ trước ([loading-screen](loading-screen.md#hộp-chờ-comgesqjk)) |
-| Hộp chờ Sửa chữa, Rèn, Chế tạo (`UiKit.Loading`) | `sqav` | **Còn mở** (dưới) |
+| Hộp chờ Sửa chữa, Rèn, Chế tạo (`UiKit.Loading`) | `sqav` | sửa 07/12: cùng khung `sqjk` (`UiWait.Create`), ô là búa đập đe `sqz` ([dưới](#hình-búa-đập-đe-sqz)) |
 | Gửi / nhận khiêu chiến, Báo cáo | `com.g.m.sqj`, `sqf`, `com.g.d.sql` (lớp gốc `sqbb`) | REA riêng ở [player-menu-ui](player-menu-ui.md), không đổi |
 | Toast | `com.g.o.sqt` | đúng ([Toast](#toast-và-hộp-thông-báo)) |
 
 **Còn mở:**
-- **Hộp chờ `sqav`** (`com.f.sqa.q().a(lời, 15f)`, Sửa chữa). Khung giống `sqjk` (`Dialog default`, tiêu đề ẩn, lời `lb-white-18` tô
-  0b1b59, rộng 260, `padTop 12`, bảng `pad 6`, Dialog `pad 10`; jadx 1.1.2 `sqav.<init>`, 1.2.0 `sqaw`), chỉ khác vòng quay:
-  `com.g.t.sqz` (1.2.0 `com.g.v.sqz`) chứ không phải `sqbt`. `sqz.draw` (0x366faf0) vẽ một `com.mh.sqbj` bằng `sqbj.a(Batch, F, F)`;
-  `getPrefWidth` (0x366ed28) = `sqbj.m()`, không có `sqbj` thì 40 (hằng cao 43); `sqbj` lấy từ một hàm tĩnh (`cmethods 0`, 0x366c2d4
-  trong `sqz.a` 0x366ba90) mà trace tĩnh không ra tên lớp hay số tấm. Cần giả lập `sqz.a` hoặc Frida. Remake giữ `UiKit.Loading`
-  (nền tối + chấm quay của remake) cho Sửa chữa, Rèn, Chế tạo, để khỏi dựng khung đúng với vòng quay đoán.
 - Nút "Đóng" của `sqg` là TextButton `btn-gray-bd-16` thường (không phải `sqac` như nút của `sqam`): ảnh lúc nhấn của kiểu này chưa đọc
   từ skin; remake không đổi ảnh khi nhấn.
+
+## Hình búa đập đe (`sqz`)
+
+<a id="hình-búa-đập-đe-sqz"></a>Hộp chờ `com.g.e.sqav` (`com.f.sqa.q().a(lời, 15f)`: Sửa chữa, Rèn, Chế tạo) có khung như `sqjk`
+(`Dialog default`, tiêu đề ẩn, lời `lb-white-18` tô 0b1b59, rộng 260, `padTop 12`, bảng `pad 6`, Dialog `pad 10`; jadx 1.1.2
+`sqav.<init>`, 1.2.0 `sqaw`). Hàng 1 là `com.g.t.sqz` (1.2.0 `com.g.v.sqz`), không phải vòng sao `sqbt`. Đọc bằng giả lập 07/12
+(`scripts/jni/emu`, chạy thật `sqbj` clinit 0x7fd888, `sqbj.b` 0x7f7b4c, `sqz.act` 0x366d9f4, `sqz.draw` 0x366faf0, 130 nhịp) [Giả lập]:
+
+- `sqz.a()` 0x366ba90: `c = new com.mh.sqbj()`, `c.b()`, `e = 0`, `d = new sqdf()`. Hàm dựng Java `sqbj()` =
+  `sqbj(sqdw.a(9205), sqdw.a(9208))`: **búa + đe tấm 9205**, **đốm lửa tấm 9208**. Thiếu tấm thì dùng `blacksmith.png` (4 ô 40 × 43)
+  và `effblacksmith.png`, nên hằng 40 × 43 của `sqz` là cỡ lúc chưa có tấm.
+- `sqbj.b()`: `x = true`, `w = null`, `v = 40`, `b_(1)` (động tác 1), `g(0)`, `h(2)` (mỗi vị trí bảng nhịp đứng 2 lần `a_()`), `a(true)`.
+  Hai tấm không nằm trong `sqdw.d` nên chia 2.
+- `sqz.act`: `sqdf.a(delta, 0.04)` đủ 0,04 s thì `c.a_()` một lần.
+- Búa: bảng nhịp động tác 1 `[0, 1, 2, 3, 2, 3, 2, 1]` (đọc từ tấm), vòng 16 nhịp = 0,64 s; bước 3 (khung 3, búa chạm đe) ở vị trí 3 và 5.
+- Đốm lửa `w`: `sqbj.b_()` tạo ở nhịp 7 của vòng (vị trí 3 lần 2), tấm 9208 động tác 0, bảng nhịp `[0, 3, 1, 2]`; chỉ vẽ ở nhịp
+  10–15 (vị trí 0, 1, 2, mỗi vị trí 2 nhịp), nhịp 16 `c_()` xong thì `w = null`, vị trí 3 không vẽ.
+- Cỡ: `getPrefWidth` = `sqbj.m()` = `C` = 60, `getPrefHeight` = `n()` = `D` = 65 (khung động tác 120 × 130 chia 2).
+- Vẽ (`sqz.draw`): búa ở `x = getX + (getWidth − 60)/2`, đỉnh `floor(getY + (getHeight − 65)/2 + 65)` (y lên), tức góc trên trái ô;
+  đốm lửa vẽ sau búa (đè lên) ở góc búa + (`sqbj.a(W, w)` = W − w − w/2, `sqbj.b(H, h)` = (H − h)/2 + 5) với W × H = 60 × 65,
+  w × h = 32 × 32 (khung động tác 64 × 64 chia 2): **(12, 21)**; mỗi mảnh cộng dx/dy của tấm chia 2. Giả lập nhịp 12: búa (90, đáy 189)
+  57 × 52, đốm lửa (106, đáy 205) 24 × 24 với ô ở (90, đỉnh 254), tức đốm lửa ở (16, 25) trong ô.
+
+Remake: `UiWait.Create` dựng ô 60 × 65 (`SmithSpinner`, `SmithSpinnerSpec`), tấm 9205/9208 thêm vào `BattleArt.asset`; mock
+`busy` (nhịp 0) và `busy-spark` (nhịp 12); test `WaitSpinnerTests.Smith_busy_box_hammers_every_two_ticks_and_sparks_on_the_second_hit`.
+Trước 07/12 remake dùng nền tối + chấm trắng tự chế, rồi tạm vòng sao 9212.
 
 ## Hộp hỏi (`com.g.e.sqam`)
 
@@ -2391,7 +2446,7 @@ Dialog `default` (nền `window_bg`), modal, **tiêu đề ẩn**; lời `lb-reg
   TIMEOUT, WAIT, IDLE; `sqax.a(ZIFIF)` 0x2915d20 so `fcmp` thời gian với thời hạn). Cổng `bool`: `sqax.a(F)Z` (0x290ce80) trả `false`
   khi đã có hộp chờ đang chạy (trường `d` = true), lúc đó không gửi (giả lập 01/12). Remake: `UiKit.Loading` với `CloseAfter = 15`, đóng
   ngay khi có trả lời; không gửi khi `UiLoading.Active`. Hình hộp `sqav` (modal, không tiêu đề, `sqz` quay, chữ `lb-white-18` rộng 260, `padTop 12`, `pad 6`/`10`) remake
-  chưa dựng: Còn mở.
+  dựng từ 07/12 bằng khung `sqjk` (`UiWait.Create`) với búa đập đe `sqz` ([Hình búa đập đe](#hình-búa-đập-đe-sqz)).
 
 <a id="phím-enter-ở-bảng-chi-tiết"></a>
 ## Phím Enter ở bảng chi tiết (06/12, quy ước remake)

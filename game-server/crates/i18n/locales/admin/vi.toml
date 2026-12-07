@@ -103,6 +103,7 @@ batch_count = "Số mã cần 1–%{max}"
 batch_gone = "Lô vừa tạo không còn"
 batch_short = "Chỉ tạo được %{count} mã (lô %{id}): tăng độ dài phần ngẫu nhiên rồi tạo lô khác"
 no_batch = "Không có lô %{id}"
+no_clan = "Không có sứ quân %{id}"
 # Xếp hạng, lịch sử
 no_tab = "Không có tab %{tab}"
 no_source = "Không có nguồn %{source}"

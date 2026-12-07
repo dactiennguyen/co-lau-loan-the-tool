@@ -35,6 +35,9 @@ namespace Games.Core.Smith
         /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
         public const int PetType = 5;
 
+        /// <summary>Loại vật phẩm cánh (bảng it1: 4). Cánh không có hệ: Đổi hệ không nhận.</summary>
+        public const int WingType = 4;
+
         /// <summary>
         /// Số ô của lưới: <c>sqjf.m</c> = n &gt; 0 ? n : 18 (<c>sqjf.a(S,S,I)</c> 0x2d777b4), Nâng cấp và Chuyển hoá 18, Tách đá 0
         /// (<c>s2c/96</c> n = 0, không có lưới); Luyện đá 24 (<c>sqad</c>, <c>s2c/99</c>).

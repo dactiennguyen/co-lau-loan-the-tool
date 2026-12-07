@@ -145,6 +145,32 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Raid_comes_with_activity_and_alone_and_is_forgotten_on_reset()
+        {
+            var w = new Wire();
+            var kinds = new List<ClanKind>();
+            w.Clan.Changed += kinds.Add;
+            var raid = new ClanRaid { Kind = ClanRaidKind.Bandits, Stage = 2, Left = 30, Total = 30, EndsAtMs = 9, Fought = 12, Max = 12, Stages = 3, Starter = "tiheo1" };
+            w.Reply(new ClanReply
+            {
+                Kind = ClanKind.Activity, Goals = new List<ClanGoal>(), Turns = new ClanRaidTurns { Left = 1, Total = 2, WarlordLeft = 1, WarlordTotal = 1 }, Raid = raid,
+            });
+            Assert.AreEqual((1, 2), (w.Clan.Turns.Left, w.Clan.Turns.Total));
+            Assert.AreEqual(("tiheo1", 2, 30u), (w.Clan.Raid.Starter, w.Clan.Raid.Stage, w.Clan.Raid.Left));
+            w.Reply(new ClanReply { Kind = ClanKind.Raid, Raid = new ClanRaid { Stage = 4, Left = 1, Total = 1, Stages = 3, Max = 12 } });
+            Assert.IsTrue(w.Clan.Raid.InLair, "ải 4 sau 3 ải là sào huyệt");
+            Assert.AreEqual(1, w.Clan.Turns.Left, "Raid không đổi lượt tuần");
+            w.Reply(new ClanReply { Kind = ClanKind.Raid });
+            Assert.IsNull(w.Clan.Raid, "lượt kết thúc");
+            CollectionAssert.AreEqual(new[] { ClanKind.Activity, ClanKind.Raid, ClanKind.Raid }, kinds);
+            w.Reply(new ClanReply { Kind = ClanKind.Raid, Raid = raid });
+            w.Clan.Reset();
+            Assert.IsNull(w.Clan.Raid);
+            Assert.IsNull(w.Clan.Turns);
+            Assert.AreEqual(ClanCommand.RaidEnter, ClanMessages.ReadRequest(ClanMessages.Write(ClanRequest.RaidEnter())).Command);
+        }
+
+        [Test]
         public void Config_at_login_asks_for_mine_and_mine_builds_own_tag()
         {
             var w = new Wire();

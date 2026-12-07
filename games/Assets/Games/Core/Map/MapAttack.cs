@@ -35,6 +35,19 @@ namespace Games.Core.Map
             return -1;
         }
 
+        /// <summary>
+        /// Nhát chém của Tự động (remake): con đang nhắm <paramref name="prefer"/> chạm hộp thì lấy nó, không thì con đầu mảng chạm hộp
+        /// mà <paramref name="accepts"/> nhận (loại đã chọn); con khác chạm hộp thì coi như chém trượt.
+        /// </summary>
+        // docs/app/auto-fight-original.md#nhát-chém-tự-động
+        public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs, int prefer, Func<int, bool> accepts)
+        {
+            if (prefer >= 0 && prefer < mobs.Count && accepts(prefer) && Overlaps(box, MobBox(mobs[prefer]))) return prefer;
+            for (int i = 0; i < mobs.Count; i++)
+                if (accepts(i) && Overlaps(box, MobBox(mobs[i]))) return i;
+            return -1;
+        }
+
         public static int Target(float x, float y, bool facingRight, IReadOnlyList<MobWalker> mobs) => Target(Box(x, y, facingRight), mobs);
 
         public static int AutoSelect(float hitLeft, float hitTop, IReadOnlyList<MobWalker> mobs, int current)

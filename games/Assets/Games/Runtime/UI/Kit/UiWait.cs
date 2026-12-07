@@ -12,7 +12,8 @@ namespace Games.UI
     /// Hộp chờ như <c>com.g.e.sqjk</c> của game gốc: màn Đăng nhập hiện "Đang kết nối máy chủ..." khi bấm Đăng nhập lúc chưa
     /// nối xong server. Một hộp dùng chung như <c>sqjk.m</c>: gọi <see cref="Show"/> khi đang có hộp thì chỉ đổi chữ.
     /// Vòng quay <c>com.g.t.sqbt</c> (docs/app/loading-screen.md#vòng-quay): 4 ngôi sao tấm 9212 chạy vòng 9 ô
-    /// (<see cref="WaitSpinner"/>), bước mỗi 0,04 s.
+    /// (<see cref="WaitSpinner"/>), bước mỗi 0,04 s. Hộp <c>com.g.e.sqav</c> (<see cref="Create"/>) cùng khung nhưng ô quay là búa
+    /// đập đe <c>com.g.t.sqz</c> (<see cref="SmithSpinner"/>).
     /// </summary>
     public sealed class UiWait : MonoBehaviour
     {
@@ -21,6 +22,10 @@ namespace Games.UI
         readonly WaitSpinner _spin = new WaitSpinner();
         readonly List<FxView> _stars = new List<FxView>();
         FxAction _action;
+        SmithSpinner _smith;
+        FxView _hammer, _spark;
+        FxAction _hammerAction, _sparkAction;
+        float _cellW = Spec.Spinner, _cellH = Spec.Spinner;
 
         public RectTransform Spinner { get; private set; }
 
@@ -48,6 +53,17 @@ namespace Games.UI
             return _current;
         }
 
+        /// <summary>
+        /// Một hộp riêng, không phải hộp chung <see cref="Current"/>: hộp chờ <c>com.g.e.sqav</c> (Sửa chữa, Rèn, Chế tạo,
+        /// <see cref="UiLoading"/>) có cùng khung với <c>sqjk</c>, ô quay là búa đập đe <c>com.g.t.sqz</c> 60 × 65. Người gọi tự xoá nó.
+        /// </summary>
+        public static UiWait Create(Transform parent, string text)
+        {
+            UiWait w = Build(parent, true);
+            w.Message = text ?? Spec.Text;
+            return w;
+        }
+
         public static void Hide()
         {
             if (_current != null)
@@ -63,7 +79,7 @@ namespace Games.UI
             if (_current == this) _current = null;
         }
 
-        static UiWait Build(Transform parent)
+        static UiWait Build(Transform parent, bool smith = false)
         {
             // Modal nhưng không làm tối nền (Dialog của libGDX không có stageBackground ở kiểu default).
             Image block = UiKit.Image("Wait", UiKit.Overlay(parent), new Color(0, 0, 0, 0));
@@ -77,7 +93,8 @@ namespace Games.UI
             w.Spinner = UiKit.Node(frame.transform, "Spinner", 0, 0, Spec.Spinner, Spec.Spinner);
             w._label = UiKit.Txt(frame.transform, "Label", "", TextStyle.Heading(Spec.LabelFont, UiColor.Of(Palette.Navy), TextAnchor.UpperCenter).Wrapped(),
                 0, 0, Spec.LabelWidth, 0);
-            w.BuildSpinner();
+            if (smith) w.BuildSmith();
+            else w.BuildSpinner();
             return w;
         }
 
@@ -96,6 +113,50 @@ namespace Games.UI
             ShowSpinner();
         }
 
+        /// <summary>Búa tấm 9205 ở góc ô, đốm lửa 9208 ở <see cref="SmithSpinner.SparkOrigin"/>; ô = khung động tác búa / 2.</summary>
+        void BuildSmith()
+        {
+            IFxArt art = UiArt.Battle as IFxArt;
+            FxSheet hammer = art?.Fx(SmithSpinnerSpec.HammerSheet), spark = art?.Fx(SmithSpinnerSpec.SparkSheet);
+            Texture2D hammerTex = art?.Picture(SmithSpinnerSpec.HammerSheet), sparkTex = art?.Picture(SmithSpinnerSpec.SparkSheet);
+            _hammerAction = hammer?.Action(SmithSpinnerSpec.HammerAction);
+            _sparkAction = spark?.Action(SmithSpinnerSpec.SparkAction);
+            if (_hammerAction == null || hammerTex == null)
+            {
+                Debug.LogWarning($"Hộp chờ: thiếu tấm {SmithSpinnerSpec.HammerSheet} trong BattleArt, không có búa");
+                return;
+            }
+            _smith = new SmithSpinner();
+            _cellW = _hammerAction.Width / SmithSpinnerSpec.Divisor;
+            _cellH = _hammerAction.Height / SmithSpinnerSpec.Divisor;
+            _hammer = new FxView("Hammer", Spinner, hammer, hammerTex, HudStageSpec.Scale);
+            _hammer.Place(0, 0);
+            if (_sparkAction != null && sparkTex != null)
+            {
+                _spark = new FxView("Spark", Spinner, spark, sparkTex, HudStageSpec.Scale);
+                (int x, int y) = SmithSpinner.SparkOrigin((int)_cellW, (int)_cellH, _sparkAction.Width / SmithSpinnerSpec.Divisor,
+                    _sparkAction.Height / SmithSpinnerSpec.Divisor);
+                _spark.Place(x, y);
+            }
+            ShowSmith();
+        }
+
+        void ShowSmith()
+        {
+            _hammer.Show(_hammerAction, _hammerAction.Ticks[_smith.Hammer % _hammerAction.Ticks.Length], false);
+            if (_spark == null) return;
+            int i = _smith.Spark;
+            _spark.Show(_sparkAction, i >= 0 && i < _sparkAction.Ticks.Length ? _sparkAction.Ticks[i] : -1, false);
+        }
+
+        /// <summary>Cho ảnh mock: chạy búa đập đe thêm <paramref name="ticks"/> nhịp 0,04 s (đồng hồ mock đứng yên).</summary>
+        internal void StepSmith(int ticks)
+        {
+            if (_smith == null) return;
+            for (int i = 0; i < ticks; i++) _smith.Advance(SmithSpinnerSpec.Period);
+            ShowSmith();
+        }
+
         /// <summary>Ngôi sao i ở ô <c>(d + i) mod 9</c> quanh tâm, bước hình {0, 0, 1, 2}: sao cuối (to nhất) dẫn đầu.</summary>
         void ShowSpinner()
         {
@@ -110,21 +171,28 @@ namespace Games.UI
 
         void Update()
         {
-            if (_stars.Count == 0 || GameClock.Frozen) return; // GameClock đóng băng: ảnh mock đứng yên ở bước 0
+            if (GameClock.Frozen) return; // GameClock đóng băng: ảnh mock đứng yên ở bước 0
+            if (_smith != null)
+            {
+                _smith.Advance(GameClock.UnscaledDeltaTime);
+                ShowSmith();
+                return;
+            }
+            if (_stars.Count == 0) return;
             _spin.Advance(GameClock.UnscaledDeltaTime);
             ShowSpinner();
         }
 
-        /// <summary>Như <c>pack()</c>: rộng = 2 × (10 + 6) + max(45, 260), cao = 2 × (10 + 6) + 45 + 12 + cao chữ; đặt giữa màn.</summary>
+        /// <summary>Như <c>pack()</c>: rộng = 2 × (10 + 6) + max(ô, 260), cao = 2 × (10 + 6) + cao ô + 12 + cao chữ (ô 45 × 45, búa 60 × 65); đặt giữa màn.</summary>
         void Layout()
         {
             float inset = Spec.DialogPad + Spec.TablePad;
             float labelH = _label.preferredHeight / HudStageSpec.Scale; // cao chữ đo như pack() của libGDX
-            float contentW = Mathf.Max(Spec.Spinner, Spec.LabelWidth);
-            float w = contentW + inset * 2, h = Spec.Spinner + Spec.LabelTop + labelH + inset * 2;
+            float contentW = Mathf.Max(_cellW, Spec.LabelWidth);
+            float w = contentW + inset * 2, h = _cellH + Spec.LabelTop + labelH + inset * 2;
             UiKit.Put(_box, Edge.C, Mathf.Round((HudStageSpec.Width - w) / 2), Mathf.Round((HudStageSpec.Height - h) / 2), w, h);
-            UiKit.Put(Spinner, Edge.TL, inset + (contentW - Spec.Spinner) / 2, inset, Spec.Spinner, Spec.Spinner);
-            UiKit.Put(_label.rectTransform, Edge.TL, inset + (contentW - Spec.LabelWidth) / 2, inset + Spec.Spinner + Spec.LabelTop, Spec.LabelWidth, labelH);
+            UiKit.Put(Spinner, Edge.TL, inset + (contentW - _cellW) / 2, inset, _cellW, _cellH);
+            UiKit.Put(_label.rectTransform, Edge.TL, inset + (contentW - Spec.LabelWidth) / 2, inset + _cellH + Spec.LabelTop, Spec.LabelWidth, labelH);
         }
     }
 }

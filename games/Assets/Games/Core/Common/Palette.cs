@@ -54,6 +54,8 @@ namespace Games.Core.Common
             public const uint Slate = 0x26324F;
             public const uint Amber = 0xD06A10;
             public const uint OwnedGreen = 0x1F8A3A;
+            /// <summary>Chữ cảnh báo đỏ của bảng Hậu cần (<c>sqcj.e</c>).</summary>
+            public const uint Alert = 0xCC2F27;
             public const uint GuideBody = 0x3C3C3C;
             public const uint TitleStroke = 0x123A78;
         }

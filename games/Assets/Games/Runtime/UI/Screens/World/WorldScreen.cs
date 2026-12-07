@@ -350,7 +350,11 @@ namespace Games.UI.Screens
             {
                 // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
                 // Đổi nhân vật (đăng xuất rồi vào nick khác): không để tin riêng, thư đang soạn của nhân vật trước sót lại.
-                if (_filledBy != null) _hud.NewState();
+                if (_filledBy != null)
+                {
+                    _hud.NewState();
+                    ForgetClanHistory();
+                }
                 _filledBy = WorldSource;
                 _filledFor = who;
             }
@@ -364,6 +368,7 @@ namespace Games.UI.Screens
                 WorldElder.ApplyDaily(_hud.State, _elder.Daily?.Quest);
             }
             if (_players != null) ApplyZone();
+            ApplyClanHistory(); // sau NewState: lịch sử kênh Sứ quân nhận trước khi dựng bản đồ không bị xoá
             _hud.Show(me, map);
             RequestArenaStatus();
             // docs/app/battle-transition.md#hết-trận-và-về-bản-đồ: mỗi cảnh bản đồ mới hiện lại nhóm HUD chơi (sqir.r() 0xee3530:
@@ -821,6 +826,7 @@ namespace Games.UI.Screens
             HudState s = _hud.State;
             if (_players.ZoneCount > 0) s.Zone.Count = _players.ZoneCount;
             s.Zone.Current = _players.Zone;
+            ApplyZoneLabel();
             IReadOnlyList<ZoneRow> rows = _players.Zones;
             int n = s.Zone.Count;
             foreach (ZoneRow z in rows) n = Math.Max(n, z.Zone + 1);

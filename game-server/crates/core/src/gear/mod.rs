@@ -533,8 +533,9 @@ pub fn detail(
 pub fn upgrade_preview(cat: &Catalog, p: &crate::model::Player, slot: u8) -> Option<Detail> {
     crate::smith::near_smith(cat, p).ok()?;
     let b = crate::items::at(&p.bag, slot)?;
-    let eq = cat.item(b.item_id)?.equip.as_ref()?;
-    if b.plus >= crate::smith::plus_cap(&cat.smith, eq.level) {
+    let def = cat.item(b.item_id)?;
+    let eq = def.equip.as_ref()?;
+    if b.plus >= crate::smith::item_plus_cap(cat, def, p.character.level) {
         return None;
     }
     let plus = b.plus + 1;

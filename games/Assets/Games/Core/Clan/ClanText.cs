@@ -36,6 +36,32 @@ namespace Games.Core.Clan
         /// <summary>Tên mục tiêu tuần (<c>sqac.b</c>).</summary>
         public static string Goal(ClanGoalKind k) => Goals.TryGetValue((int)k, out string name) ? name : "";
 
+        /// <summary>Tên loại lượt (<c>sqac.c(f)</c>): 1 = "Phỉ tướng", số khác = "Tiễu phỉ".</summary>
+        public static string RaidKind(ClanRaidKind k) => L.T(k == ClanRaidKind.Warlord ? "clan.activity.boss" : "clan.activity.raid");
+
+        /// <summary>Dòng phụ của hàng Tiễu phỉ / Phỉ tướng (<c>sqac.a(left, total)</c>): "Còn a / b lượt tuần này", tổng 0 thì "Sứ quân cấp 3 mới
+        /// đánh được Phỉ tướng" (chữ cố định của game gốc).</summary>
+        public static string Turns(int left, int total) =>
+            total <= 0 ? L.T("clan.activity.warlord_locked") : L.F("clan.activity.turns", ("left", left), ("total", total));
+
+        /// <summary>Dòng đầu thẻ lượt (<c>sqar.a6</c>): "&lt;loại&gt; đang diễn ra".</summary>
+        public static string RaidTitle(ClanRaid r) => L.F("clan.activity.running", ("kind", RaidKind(r.Kind)));
+
+        /// <summary>"Khởi binh: &lt;tên&gt;" (<c>sqar.a6</c>).</summary>
+        public static string RaidStarter(ClanRaid r) => L.F("clan.activity.starter", ("name", r.Starter));
+
+        /// <summary>"Còn &lt;thời gian&gt;" (<c>sqar.a3</c>, cập nhật mỗi giây); hết giờ mà server chưa báo kết thúc thì "Còn dưới 1 phút".</summary>
+        public static string RaidLeft(ClanRaid r, long nowMs) => L.F("clan.activity.left", ("time", Remaining(r.EndsAtMs, nowMs)));
+
+        /// <summary>Dòng ải của remake (bảng <c>sqar.b/a(sqz)</c> của game gốc chưa đọc được): "Ải g / n: còn h / i quân phỉ", sào huyệt thì
+        /// "Sào huyệt: còn h / i Thủ lĩnh".</summary>
+        public static string RaidStage(ClanRaid r) => r.InLair
+            ? L.F("clan.activity.lair", ("left", r.Left), ("total", r.Total))
+            : L.F("clan.activity.stage", ("stage", r.Stage), ("stages", r.Stages), ("left", r.Left), ("total", r.Total));
+
+        /// <summary>"Bạn đã đánh k / l trận" (<c>sqz.k</c>, <c>sqz.l</c>; chữ của remake).</summary>
+        public static string RaidFought(ClanRaid r) => L.F("clan.activity.fought", ("fought", r.Fought), ("max", r.Max));
+
         /// <summary>"a / b" của thanh (<c>sql.b(JJ)</c>).</summary>
         public static string Ratio(ulong a, ulong b) => Money(a) + " / " + Money(b);
 
@@ -79,6 +105,50 @@ namespace Games.Core.Clan
             if (m.Disbanding) parts.Add(L.F("clan.overview.disband_in", ("time", Remaining(m.DisbandAtMs, nowMs))));
             return string.Join("  ", parts);
         }
+
+        /// <summary>Dòng 1 của hàng Binh pháp: tên + "  Cấp b / c" (<c>sqcp</c> dựng hàng 0x36ae544).</summary>
+        public static string TacticTitle(ClanTactic t) => L.F("clan.tactics.title", ("name", t.Name), ("level", t.Level), ("max", t.Max));
+
+        /// <summary>Dòng 2 của hàng Binh pháp (<c>sqac.d</c>), hay "Tạm ngưng: sứ quân thiếu lương" khi tạm ngưng.</summary>
+        public static string TacticNote(ClanTactic t, int clanLevel)
+        {
+            if (ClanCamp.Suspended(t)) return L.T("clan.tactics.suspended");
+            return ClanCamp.Line(t, clanLevel) switch
+            {
+                TacticLine.Locked => L.F("clan.tactics.locked", ("level", t.Need)),
+                TacticLine.Max => L.T("clan.tactics.max"),
+                _ => L.F("clan.tactics.next", ("level", t.Level + 1), ("cost", Money(t.Cost))),
+            };
+        }
+
+        /// <summary>Câu hỏi của nút Nghiên cứu (<c>sqcp.a(sqah)</c> 0x36b41f8).</summary>
+        public static string ResearchConfirm(ClanTactic t, ulong fund) =>
+            L.F("clan.tactics.confirm", ("name", t.Name), ("level", t.Level + 1), ("cost", Money(t.Cost)), ("fund", Money(fund)));
+
+        /// <summary>Dòng một cấp trong hộp chi tiết (<c>sqco</c>): "Cấp k: hiệu ứng", thêm " (đang có)" ở cấp hiện tại.</summary>
+        public static string TacticEffect(ClanTactic t, int level)
+        {
+            string effect = level >= 1 && level <= t.Effects.Count ? t.Effects[level - 1] : "";
+            return L.F(level == t.Level ? "clan.tactics.effect_now" : "clan.tactics.effect", ("level", level), ("effect", effect));
+        }
+
+        /// <summary>Dòng trạng thái của mục Quân nhu (<c>sqac.a(sqab, J)</c>); "" khi mua được.</summary>
+        public static string SupplyLine(ClanSupply s, ulong merit) => ClanCamp.Status(s, merit) switch
+        {
+            SupplyStatus.Locked => L.F("clan.supplies.locked", ("level", s.Need)),
+            SupplyStatus.WeekLimit => L.T("clan.supplies.week_limit"),
+            SupplyStatus.NeedMerit => L.F("clan.supplies.need_merit", ("price", Money(s.Price))),
+            _ => "",
+        };
+
+        /// <summary>Chữ trong hộp khu HUD (<c>sqai.a(sqm, map, zone, name)</c>): <paramref name="zoneText"/> ở bản đồ thường, tên sứ quân
+        /// (hay "Doanh trại") ở doanh trại, "Ải" ở bản đồ cố định khác.</summary>
+        public static string ZoneBox(ClanConfig config, int map, string zoneText, string? clanName) => ClanCamp.Label(config, map) switch
+        {
+            ZoneLabel.Camp => string.IsNullOrEmpty(clanName) ? L.T("zone.label.camp") : clanName!,
+            ZoneLabel.Pass => L.T("zone.label.pass"),
+            _ => zoneText,
+        };
 
         /// <summary>Dòng "Bạn vừa rời sứ quân, còn chờ …" của danh sách khi chưa vào; "" khi được vào ngay.</summary>
         public static string RejoinWait(ClanMine m, long nowMs) =>

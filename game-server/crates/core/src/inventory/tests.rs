@@ -694,7 +694,7 @@ fn others_see_the_hat_clothing_and_weapon_pictures_with_the_weapon_plus_and_elem
 }
 
 #[test]
-fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_101() {
+fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_51() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);
     p.bag.clear();
@@ -702,11 +702,11 @@ fn a_wing_goes_in_its_own_slot_next_to_the_pet_from_level_101() {
     assert_eq!(
         equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap_err(),
         GameError::from(E::LevelToWear {
-            level: 101,
+            level: 51,
             item: "Cánh Quỷ".into()
         })
     );
-    p.character.level = 101;
+    p.character.level = 51;
     p.character.appearance[0] = 1;
     equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
     let slot = p.bag.iter().find(|b| b.item_id == 424).unwrap().slot;

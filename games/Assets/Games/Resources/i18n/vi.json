@@ -290,7 +290,7 @@
       "potion_mp": "Dùng bình mana khi mana dưới",
       "potion_title": "Bình máu, mana",
       "repair": "Tự sửa đồ hỏng sau trận",
-      "skill_hint": "Đủ nội lực thì dùng chưởng đã chọn; chưởng đánh chưa đủ thì để dành nội lực cho nó. Chạm lại để bỏ chọn.",
+      "skill_hint": "Đủ nội lực thì dùng chưởng đã chọn (hồi máu: khi đã mất máu); chưởng đánh thì để dành từ nửa giá. Chạm lại để bỏ chọn.",
       "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
       "skill_title": "Chưởng ưu tiên",
       "title": "Tự động"
@@ -482,15 +482,24 @@
   "clan": {
     "activity": {
       "boss": "Phỉ tướng",
+      "enter_hint": "Vào ải qua NPC trong doanh trại",
+      "fought": "Bạn đã đánh {fought} / {max} trận",
       "goal_done": "Đã đạt",
       "goal_mine": "Bạn góp {mine}",
       "goals": "Mục tiêu tuần",
+      "lair": "Sào huyệt: còn {left} / {total} Thủ lĩnh",
+      "left": "Còn {time}",
       "raid": "Tiễu phỉ",
+      "running": "{kind} đang diễn ra",
+      "stage": "Ải {stage} / {stages}: còn {left} / {total} quân phỉ",
+      "starter": "Khởi binh: {name}",
       "status_hint": "Gặp NPC Quân Sư Trại trong doanh trại để khởi binh (Thống lĩnh trở lên).",
       "status_none": "Chưa có lượt nào đang diễn ra",
+      "turns": "Còn {left} / {total} lượt tuần này",
       "view": "Xem",
       "war": "Tranh hùng 12 châu",
-      "war_time": "Công thành Chủ nhật 19:00 đến 21:00"
+      "war_time": "Công thành Chủ nhật 19:00 đến 21:00",
+      "warlord_locked": "Sứ quân cấp 3 mới đánh được Phỉ tướng"
     },
     "info": {
       "leader": "Chủ soái: {name}",
@@ -605,6 +614,13 @@
       "donate_body": "Tối thiểu {min} Xu. Mỗi {per} Xu = 1 quân công (tối đa {max} / tuần). Góp là mất, không hoàn.",
       "upgrade": "Nâng Sứ quân {name} lên cấp {level}?\nCần {prestige} Thanh thế, tiêu {cost} Xu quân lương."
     },
+    "detail": {
+      "level": "Cấp {level}",
+      "level_rank": "Cấp {level}, hạng {rank}",
+      "members": "Quân số: {members} / {capacity}",
+      "prestige": "Thanh thế: {prestige}",
+      "admission": "Cách nhận người: {admission}, từ cấp {level}"
+    },
     "error": {
       "no_permission": "Bạn không có quyền làm việc này",
       "no_selection": "Hãy chọn một thành viên trước",
@@ -639,6 +655,41 @@
       "hours_minutes": "{h} giờ {m} phút",
       "minutes": "{m} phút",
       "under_minute": "dưới 1 phút"
+    },
+    "logistics": {
+      "title": "Hậu cần",
+      "tab": {
+        "tactics": "Binh pháp",
+        "supplies": "Quân nhu"
+      }
+    },
+    "tactics": {
+      "fund": "Quân lương: {fund} Xu",
+      "unpaid": "Sứ quân đang thiếu lương: binh pháp tạm ngưng tác dụng",
+      "title": "{name}  Cấp {level} / {max}",
+      "locked": "Mở ở sứ quân cấp {level}",
+      "max": "Đã đạt cấp tối đa",
+      "next": "Lên cấp {level}: {cost} Xu quân lương",
+      "suspended": "Tạm ngưng: sứ quân thiếu lương",
+      "research": "Nghiên cứu",
+      "confirm": "Nghiên cứu {name} cấp {level}?\nTiêu {cost} Xu quân lương (đang có {fund}).",
+      "detail_level": "Cấp hiện tại: {level} / {max}",
+      "no_description": "Chưa có mô tả.",
+      "effect": "Cấp {level}: {effect}",
+      "effect_now": "Cấp {level}: {effect} (đang có)",
+      "footer": "Có tác dụng khi sứ quân không thiếu lương duy trì."
+    },
+    "supplies": {
+      "merit": "Quân công: {merit}",
+      "merit_loading": "Quân công: ...",
+      "empty": "Quân nhu chưa có mục nào.",
+      "stay": "Cần ở sứ quân từ {days} ngày trở lên.",
+      "price": "{price} quân công, tuần này {bought} / {week}",
+      "locked": "Cần sứ quân cấp {level} để mở mục này",
+      "week_limit": "Đã đủ giới hạn tuần",
+      "need_merit": "Không đủ quân công, cần {price}",
+      "buy": "Mua",
+      "confirm": "Mua 1 {name} với {price} quân công?\nMón mua về khoá giao dịch."
     }
   },
   "community": {
@@ -1688,6 +1739,11 @@
     "window": {
       "current": "Khu vực: {zone}",
       "title": "Khu vực"
+    },
+    "label": {
+      "camp": "Doanh trại",
+      "pass": "Ải",
+      "fixed": "Không thể đổi khu ở nơi này"
     }
   }
 }

@@ -111,8 +111,16 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
         Ok(it) => it,
         Err(e) => return notice_with(w, &e).await,
     };
+    // Lương thảo của sứ quân: +% Xu khóa nhặt trên bản đồ (docs/rules/clan.md#binh-pháp); món về đất vẫn là số cũ,
+    // nhiệm vụ ngày "nhặt Xu khóa" chỉ tính số gốc.
+    let mut extra = 0;
+    if game_core::wallet::Currency::of_item(it.item_id) == Some(game_core::wallet::Currency::XuKhoa)
+    {
+        let bonus = super::clan::bonus(shared, who, game_core::clan::TacticEffect::MapXuKhoa).await;
+        extra = game_core::clan::camp::ration_extra(it.qty, bonus);
+    }
     let done = act(w, shared, conn, peer, |cat, p, out| {
-        ground::grant(cat, p, &it, out)
+        ground::grant_with(cat, p, &it, extra, out)
     })
     .await;
     match done {

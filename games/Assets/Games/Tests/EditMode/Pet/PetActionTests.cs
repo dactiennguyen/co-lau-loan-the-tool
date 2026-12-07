@@ -18,6 +18,10 @@ namespace Games.Tests
 
         static PetSheet Sheet(int id) => PetSheet.Parse(File(id));
 
+        // The real sheet without its remake `attack` state (the fallback path for art that has none, e.g. Kim Thiềm 9312).
+        static PetSheet WithoutAttack(int id) =>
+            PetSheet.Parse(System.Text.RegularExpressions.Regex.Replace(File(id), ",\"attack\":\\{[^{}]*\\}", ""));
+
         // An original file plus an attack state, as the art contract asks (docs/remake/pet-art.md).
         static PetSheet WithAttack(int id, string attack) => PetSheet.Parse(File(id).Replace("\"states\":{", "\"states\":{\"attack\":" + attack + ","));
 
@@ -62,7 +66,15 @@ namespace Games.Tests
         [Test]
         public void Sheet_reads_the_attack_state_and_whether_a_cooldown_was_written()
         {
-            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311, 9312 }) Assert.AreEqual(-1, Sheet(id).AttackIndex, id.ToString());
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+            {
+                PetSheet real = Sheet(id);
+                Assert.That(real.AttackIndex, Is.GreaterThanOrEqualTo(0), id + ": art has the remake attack state");
+                Assert.IsTrue(real.Answers(real.AttackIndex, PetSpec.Cue.OwnerAttack), id.ToString());
+                Assert.IsFalse(real.States[real.AttackIndex].Flavor, id + ": attack never plays on its own when idle");
+                Assert.AreEqual(-1, WithoutAttack(id).AttackIndex, id.ToString());
+            }
+            Assert.AreEqual(-1, Sheet(9312).AttackIndex, "Kim Thiềm has no attack art");
             PetSheet s = Mini("walk", MiniAttack);
             Assert.AreEqual("attack", s.States[s.AttackIndex].Name);
             Assert.IsFalse(s.States[s.AttackIndex].CooldownSet);
@@ -318,7 +330,7 @@ namespace Games.Tests
         public void Without_an_attack_state_a_walking_pet_pounces_on_its_jump_frame_and_a_flying_pet_on_its_move_frames()
         {
             MapLayout map = Flat();
-            Pet walk = Standing(Sheet(9300), 1, map, 10);
+            Pet walk = Standing(WithoutAttack(9300), 1, map, 10);
             Assert.IsTrue(walk.Lunge(1100, 460));
             int high = 480, ticks = 0;
             while (ticks++ < 40 && (ticks == 1 || walk.Act.Kind != PetActKind.None))
@@ -331,7 +343,7 @@ namespace Games.Tests
             Assert.That(high, Is.InRange(480 - PetSpec.Lunge.HopHeight, 480 - PetSpec.Lunge.HopHeight + 1), "hop of HopHeight over the dash");
             Assert.AreEqual(6 + PetSpec.Lunge.FallbackTicks, ticks, "6 dash ticks, then the fallback frame");
 
-            Pet fly = Standing(Sheet(9301), 1, map, 10);
+            Pet fly = Standing(WithoutAttack(9301), 1, map, 10);
             Assert.AreEqual((925, 460), (fly.X, fly.Y));
             Assert.IsTrue(fly.Lunge(1100, 300));
             for (int t = 0; t < 6; t++)

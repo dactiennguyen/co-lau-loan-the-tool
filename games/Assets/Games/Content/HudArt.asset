@@ -407,6 +407,20 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: d7b5c6f6817e94f2a8595172b604b822, type: 3}
   - key: ui/sq_icon_merit
     sprite: {fileID: 21300000, guid: 52b952630a2f749a385e7f5d74e2e50d, type: 3}
+  - key: ui/sq_tech_1
+    sprite: {fileID: 21300000, guid: dc5f0d3ddc161467b94c0675ba73154c, type: 3}
+  - key: ui/sq_tech_2
+    sprite: {fileID: 21300000, guid: 7801707ea926147c3bd388514ff35319, type: 3}
+  - key: ui/sq_tech_3
+    sprite: {fileID: 21300000, guid: 832c6ca0a350a4ce18b39c9dfd402c62, type: 3}
+  - key: ui/sq_tech_4
+    sprite: {fileID: 21300000, guid: 9fc27f46c40ab4366966baa9c9b09c50, type: 3}
+  - key: ui/sq_tech_5
+    sprite: {fileID: 21300000, guid: bf9fbb67d565348c2886eed56243e652, type: 3}
+  - key: ui/sq_tech_6
+    sprite: {fileID: 21300000, guid: aa5ca9285299a4416ba925d5e73e1047, type: 3}
+  - key: ui/sq_tech_7
+    sprite: {fileID: 21300000, guid: 807a66e7aa52e4d269687bacd03d54ed, type: 3}
   - key: ui/sq_icon_prestige
     sprite: {fileID: 21300000, guid: 62f0ee20bf852411f9fe90c8f48c91c1, type: 3}
   - key: ui/sq_act_raid

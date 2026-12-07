@@ -85,6 +85,21 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box()
+        {
+            // Dê (0) và Độc Hoa (1) đi sát nhau, cả hai chạm hộp chém; tự động chọn Độc Hoa (người dùng 07/12).
+            var mobs = new List<MobWalker> { Mob(320, 248), Mob(330, 248) };
+            var box = MapAttack.Box(300, 288, true);
+            Assert.AreEqual(0, MapAttack.Target(box, mobs), "nút chém: con đầu mảng như game gốc");
+            Assert.AreEqual(1, MapAttack.Target(box, mobs, 1, i => i == 1), "tự động: con đang nhắm");
+            Assert.AreEqual(1, MapAttack.Target(box, mobs, -1, i => i == 1), "không nhắm: bỏ Dê, lấy con loại đã chọn");
+            mobs[1].X = 900;
+            Assert.AreEqual(-1, MapAttack.Target(box, mobs, 1, i => i == 1), "con đang nhắm đi khỏi tầm: trượt, không chém Dê");
+            mobs.Add(Mob(325, 248));
+            Assert.AreEqual(2, MapAttack.Target(box, mobs, 1, i => i != 0), "con khác cùng loại đã chọn chạm hộp: lấy nó");
+        }
+
+        [Test]
         public void Auto_select_picks_and_keeps_inside_the_same_box()
         {
             MobWalker pig = Mob(2771, 432);

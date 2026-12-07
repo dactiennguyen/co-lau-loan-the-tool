@@ -362,6 +362,13 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
 - **Chém trượt** (nhát chém hết mà không trúng con nào, quái vừa đi khỏi tầm; 04/12): về tìm quái, **không** tính là thách đấu hỏng
   (`MapAutoFarm.SwingMissed`). Trước đó trượt cũng đếm, ba lần trượt liền là dừng hẳn tự động, mà Online quái tự đi nên trượt thường gặp.
   Trượt 3 lần liền cùng một con thì bỏ con đó 10 s.
+- <a id="nhát-chém-tự-động"></a>**Nhát chém trúng con nào** (sửa 07/12, người dùng báo "set auto con Độc Hoa nhưng vẫn chém vào con
+  Dê", hai con đi sát nhau). Nút chém lấy con **đầu mảng** chạm hộp chém như game gốc
+  ([06-map-mobs](events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém)), nên quái khác đi sát mà đứng trước trong mảng là bị chém
+  nhầm. Nhát chém của tự động (`MapView.Attack(prefer, accepts)` → `MapAttack.Target(box, mobs, prefer, accepts)`) lấy con đang nhắm
+  nếu nó chạm hộp, không thì con đầu mảng chạm hộp **thuộc loại đã chọn** (đang hiện, không ai đánh, không bị bỏ qua); chỉ quái loại
+  khác chạm hộp thì là chém trượt. Nút chém của người chơi giữ như game gốc. Test:
+  `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
   trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"; Online từ 04/12, [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại
   đang tích (Đồ, Đá, Xu, Xu khóa; xem dưới), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;

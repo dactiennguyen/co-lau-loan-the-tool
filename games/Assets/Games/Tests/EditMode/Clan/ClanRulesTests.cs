@@ -177,5 +177,24 @@ namespace Games.Tests
             Assert.AreEqual("Bạn vừa rời sứ quân, còn chờ 1 giờ 0 phút", ClanText.RejoinWait(new ClanMine { RejoinAtMs = (ulong)(now + hour) }, now));
             Assert.AreEqual("", ClanText.RejoinWait(new ClanMine { RejoinAtMs = (ulong)(now - hour) }, now));
         }
+
+        [Test]
+        public void Raid_texts()
+        {
+            const long now = 1_800_000_000_000;
+            Assert.AreEqual("Còn 1 / 2 lượt tuần này", ClanText.Turns(1, 2));
+            Assert.AreEqual("Sứ quân cấp 3 mới đánh được Phỉ tướng", ClanText.Turns(0, 0), "tổng 0 (sqac.a)");
+            var raid = new ClanRaid { Kind = ClanRaidKind.Bandits, Stage = 1, Left = 19, Total = 20, EndsAtMs = (ulong)(now + 47 * 60_000), Fought = 1, Max = 12, Stages = 3, Starter = "tiheo1" };
+            Assert.AreEqual("Tiễu phỉ đang diễn ra", ClanText.RaidTitle(raid));
+            Assert.AreEqual("Khởi binh: tiheo1", ClanText.RaidStarter(raid));
+            Assert.AreEqual("Còn 47 phút", ClanText.RaidLeft(raid, now));
+            Assert.AreEqual("Ải 1 / 3: còn 19 / 20 quân phỉ", ClanText.RaidStage(raid));
+            Assert.AreEqual("Bạn đã đánh 1 / 12 trận", ClanText.RaidFought(raid));
+            raid.Stage = 4;
+            raid.Left = raid.Total = 1;
+            Assert.AreEqual("Sào huyệt: còn 1 / 1 Thủ lĩnh", ClanText.RaidStage(raid));
+            raid.Kind = ClanRaidKind.Warlord;
+            Assert.AreEqual("Phỉ tướng đang diễn ra", ClanText.RaidTitle(raid));
+        }
     }
 }

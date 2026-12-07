@@ -17,7 +17,7 @@ use game_core::battle::{BattleError, BattleNotice};
 use game_core::boss::{BossError, BossNotice, BossText};
 use game_core::characters::{CharactersError, OptionRow};
 use game_core::chat::ChatError;
-use game_core::clan::{ClanError, ClanLog, ClanNotice, ClanSay, Role as ClanRole};
+use game_core::clan::{ClanError, ClanLog, ClanMail, ClanNotice, ClanSay, Role as ClanRole};
 use game_core::common::Gender;
 use game_core::common::Quality;
 use game_core::craft::{CraftError, CraftNotice};
@@ -85,6 +85,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<ClanNotice>(&mut v);
     each::<ClanLog>(&mut v);
     each::<ClanSay>(&mut v);
+    each::<ClanMail>(&mut v);
     each::<ClanRole>(&mut v);
     each::<FriendsError>(&mut v);
     each::<FriendsNotice>(&mut v);

@@ -277,28 +277,16 @@ namespace Games.UI
             return Mathf.Max(ToastSpec.Duration.Min, Mathf.Min(cap, ToastSpec.Duration.Base + ToastSpec.Duration.PerChar * text.Length));
         }
 
+        /// <summary>
+        /// Hộp chờ Sửa chữa, Rèn, Chế tạo như <c>com.g.e.sqav</c> của game gốc (docs/app/hud-windows.md#hình-búa-đập-đe-sqz):
+        /// cùng khung <c>window_bg</c> và chữ navy rộng 260 với hộp "Vui lòng chờ..." (<see cref="UiWait"/>), không làm tối nền;
+        /// ô quay là búa đập đe <c>com.g.t.sqz</c> (tấm 9205 + đốm lửa 9208) thay cho vòng sao.
+        /// </summary>
         public static UiLoading Loading(Transform parent, string text = null)
         {
-            text ??= DialogSpec.Loading.Text;
-            Image dim = Image("Loading", Overlay(parent), new Color(0, 0, 0, DialogSpec.Loading.DimAlpha));
-            Stretch(dim.rectTransform);
-
-            RectTransform spinner = Center(Node("Spinner", dim.transform), DialogSpec.Loading.SpinnerSize, DialogSpec.Loading.SpinnerOffset);
-            const int dots = DialogSpec.Loading.Dots;
-            for (int i = 0; i < dots; i++)
-            {
-                float a = i * Mathf.PI * 2 / dots;
-                Image dot = Image("Dot", spinner, new Color(1, 1, 1, DialogSpec.Loading.DotAlphaMin + DialogSpec.Loading.DotAlphaRange * i / (dots - 1)), Circle);
-                Center(dot.rectTransform, DialogSpec.Loading.DotSize, new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * DialogSpec.Loading.DotRadius);
-                dot.raycastTarget = false;
-            }
-            Text t = Label("Text", dim.transform, text, TextStyle.Body(DialogSpec.Loading.TextFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter));
-            Center(t.rectTransform, DialogSpec.Loading.TextSize, DialogSpec.Loading.TextOffset);
-
-            dim.gameObject.AddComponent<UiModal>();
-            UiLoading loading = dim.gameObject.AddComponent<UiLoading>();
-            loading.Spinner = spinner;
-            loading.Label = t;
+            UiWait box = UiWait.Create(parent, text ?? DialogSpec.Loading.Text);
+            UiLoading loading = box.gameObject.AddComponent<UiLoading>();
+            loading.Box = box;
             return loading;
         }
     }
@@ -555,8 +543,7 @@ namespace Games.UI
 
     public sealed class UiLoading : MonoBehaviour
     {
-        internal RectTransform Spinner;
-        internal Text Label;
+        internal UiWait Box;
         public float CloseAfter;
         float _age;
 
@@ -564,8 +551,8 @@ namespace Games.UI
 
         public string Message
         {
-            get => Label.text;
-            set => Label.text = value ?? "";
+            get => Box.Message;
+            set => Box.Message = value;
         }
 
         public void Close()
@@ -575,7 +562,6 @@ namespace Games.UI
 
         void Update()
         {
-            Spinner.Rotate(0, 0, DialogSpec.Loading.DegreesPerSecond * GameClock.UnscaledDeltaTime);
             _age += GameClock.UnscaledDeltaTime;
             if (CloseAfter > 0 && _age >= CloseAfter) Close();
         }

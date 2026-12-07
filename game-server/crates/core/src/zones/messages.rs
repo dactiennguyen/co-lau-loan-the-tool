@@ -11,6 +11,10 @@ pub enum ZonesError {
     Same,
     TooFast,
     NoSuchZone,
+    /// Bản đồ không đổi khu được (Doanh Trại, ải: `[clan_camp] fixed_maps`).
+    Fixed,
+    /// Doanh Trại không còn khu trống cho sứ quân mới vào.
+    CampFull,
     /// Gói ZoneSwitch trước khi đăng nhập (server đóng kết nối).
     NotLoggedIn,
     /// Gói ZoneSwitch khi tài khoản chưa có nhân vật (server đóng kết nối).
@@ -24,6 +28,8 @@ impl Msg for ZonesError {
             Self::Same => "zones.same",
             Self::TooFast => "zones.too_fast",
             Self::NoSuchZone => "zones.no_such_zone",
+            Self::Fixed => "zones.fixed",
+            Self::CampFull => "zones.camp_full",
             Self::NotLoggedIn => "zones.not_logged_in",
             Self::NoCharacter => "zones.no_character",
         }

@@ -725,9 +725,9 @@ Cài đặt đánh có dòng **Dùng bình trong trận**. Bấm ▾ để mở 
 Từ 06/12, sau khi `best_action` xếp điểm, `battle_actions::choose` (gọi từ `choose_action` của [runner_v3.rs](../../../app/core/src/runner_v3.rs)) lấy việc của lượt theo cài đặt, cùng luật như bản Unity ([auto-fight-levels](../auto-fight-levels.md#luật-của-người-chơi)):
 
 1. Việc đầu danh sách có điểm từ `URGENT` (5000, nửa cái chết 1e4: nước hạ được quái, kỹ năng hạ được quái một lần trong hai), hay là Hoàn Linh Dược.
-2. **Chưởng ưu tiên** (`FightSettings::preferred_skill`, thẻ Cài đặt đánh: một chip mỗi kỹ năng đã học, "Tự chọn" là không chọn) khi đủ nội lực. Chỉ tính khi đã học, server chưa từ chối trong trận và giá không quá 100.
+2. **Chưởng ưu tiên** (`FightSettings::preferred_skill`, thẻ Cài đặt đánh: một chip mỗi kỹ năng đã học, "Tự chọn" là không chọn) khi đủ nội lực. Chỉ tính khi đã học, server chưa từ chối trong trận và giá không quá 100; chưởng hồi máu chỉ khi máu đã mất ít nhất bằng phần nó hồi (`preferred_now`, 07/12).
 3. **Kim Đan Dược** khi Dùng bình mana bật, còn bình được uống trong trận và nội lực dưới `mp_potion_pct` % (mặc định 30, 1–100).
-4. Có chưởng ưu tiên gây sát thương (`saves_for`: Damage hay Fire) mà chưa đủ nội lực: việc tốt nhất không phải kỹ năng (để dành nội lực). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (07/12): đủ nội lực mới dùng, chưa đủ thì theo điểm.
+4. Có chưởng ưu tiên gây sát thương (`saves_for`: Damage hay Fire) mà chưa đủ nội lực: việc tốt nhất không phải kỹ năng (để dành nội lực), chỉ khi nội lực đã từ nửa giá chưởng (`SAVE_FROM` = 0,5, 07/12; dưới đó theo điểm). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (07/12): đủ nội lực mới dùng, chưa đủ thì theo điểm.
 5. Còn lại: việc điểm cao nhất (như trước).
 
 Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`mob_threat`) thì bỏ các luật 2–4, lấy việc điểm cao nhất (bình mana hay để dành nội lực không cứu được trận, hồi máu thì có).

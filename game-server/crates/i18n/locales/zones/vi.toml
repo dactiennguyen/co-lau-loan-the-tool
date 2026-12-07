@@ -9,3 +9,7 @@ too_fast = "Đổi khu quá nhanh, vui lòng chờ một lát"
 no_such_zone = "Không có khu vực này"
 not_logged_in = "Chưa đăng nhập"
 no_character = "Chưa có nhân vật"
+# [Đo code, `com.mh.ah.sqai.d`, chạm ô khu ở bản đồ trong `sqm.p`]
+fixed = "Không thể đổi khu ở nơi này"
+# [project]
+camp_full = "Doanh trại đang quá đông, hãy thử lại sau"

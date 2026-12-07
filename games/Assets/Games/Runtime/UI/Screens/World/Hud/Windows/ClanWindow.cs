@@ -24,7 +24,7 @@ namespace Games.UI.Screens
     /// lệnh của nó (<see cref="ClanRequest.ForTab"/>). Dữ liệu lấy từ <see cref="IClanService"/> (server hay server giả Offline); gói
     /// tới thì vẽ lại phần đang xem. Lời báo của server là Notice, đã hiện thành toast nên cửa sổ không báo lại.
     /// </summary>
-    sealed class ClanWindow : HudWindowBase
+    sealed partial class ClanWindow : HudWindowBase
     {
         readonly ClanDialogs _dialogs;
         readonly HashSet<ClanTab> _asked = new HashSet<ClanTab>();
@@ -100,11 +100,16 @@ namespace Games.UI.Screens
                 case ClanKind.Mine:
                 case ClanKind.List:
                     Draw();
+                    if (kind == ClanKind.Mine) RefreshDetail();
+                    break;
+                case ClanKind.Detail:
+                    ShowDetail();
                     break;
                 case ClanKind.Applications when _tab == ClanTab.Applications:
                 case ClanKind.Members when _tab == ClanTab.Members:
                 case ClanKind.Logs when _tab == ClanTab.Log:
                 case ClanKind.Activity when _tab == ClanTab.Activity:
+                case ClanKind.Raid when _tab == ClanTab.Activity:
                     DrawPage();
                     break;
             }
@@ -203,11 +208,9 @@ namespace Games.UI.Screens
             if (wait.Length > 0)
                 UiKit.Txt(f, "Wait", wait, TextStyle.Body(HudFontSpec.Size16, GdxRed, TextAnchor.MiddleCenter), ClanListSpec.Wait);
             ClanListPage page = Service.List;
-            if (!_listAsked)
-            {
-                _listAsked = true;
-                Service.Send(ClanRequest.List(_search, _listPage));
-            }
+            // Hỏi danh sách sau khi vẽ xong: máy chủ giả trả ngay trong Send, vẽ lại giữa chừng sẽ xoá các ô đang dựng.
+            bool ask = !_listAsked;
+            _listAsked = true;
             int n = page != null ? page.Rows.Count : 0;
             if (n == 0)
             {
@@ -230,6 +233,8 @@ namespace Games.UI.Screens
                 bool applied = c.Applied || mine.Applied.Contains(c.Id);
                 float by = (rowH - ClanListSpec.RowGap - ClanListSpec.JoinH) / 2;
                 uint id = c.Id;
+                // Chạm dòng: lệnh 2, hộp chi tiết (sqai.a(int) → sqct.a(int) 0x36beefc); nút Xin vào / Huỷ đơn của dòng vẫn bấm riêng.
+                UiKit.Click(row, () => Send(ClanRequest.Detail(id))).transition = Selectable.Transition.None;
                 if (applied)
                     ColorBtn(row.transform, L.T("clan.list.cancel"), CommonSpec.Button.Gray, w - ClanListSpec.JoinRight, by, ClanListSpec.JoinW, ClanListSpec.JoinH,
                         () => Service.Send(ClanRequest.CancelApply(id)), ClanListSpec.JoinSize);
@@ -247,6 +252,8 @@ namespace Games.UI.Screens
                 () => AskList(ClanRules.ClampPage(current + 1, pages)));
             ColorBtn(f, L.T("clan.list.zones"), CommonSpec.Button.Blue, l + w - ClanListSpec.ZonesRight, by2, ClanListSpec.ZonesW, bh, Soon);
             ColorBtn(f, L.T("clan.list.create"), CommonSpec.Button.Yellow, l + w - ClanListSpec.CreateRight, by2, ClanListSpec.CreateW, bh, AskCreate);
+            if (ask)
+                Service.Send(ClanRequest.List(_search, _listPage));
         }
 
         void AskList(int page)
@@ -401,17 +408,20 @@ namespace Games.UI.Screens
                 UiKit.Txt(c, name + " Sub", sub, TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.UpperLeft), ActivitySpec.TextX, y + ActivitySpec.SubDy,
                     ActivitySpec.TextW, ActivitySpec.SubH);
             }
-            // Tiễu phỉ, Phỉ tướng chưa có trên server (game-server/docs/rules/clan.md#chưa-có): dòng phụ là chữ "Chức năng đang được cập nhật." của game gốc.
-            Act("Raid", ActivitySpec.Raid, L.T("clan.activity.raid"), L.T("clan.window.soon"), ActivitySpec.RaidY);
-            Act("Boss", ActivitySpec.Boss, L.T("clan.activity.boss"), L.T("clan.window.soon"), ActivitySpec.BossY);
+            // Dòng phụ: lượt tuần còn lại (sqac.a); chưa nhận Activity thì chữ "Chức năng đang được cập nhật." như trước.
+            ClanRaidTurns turns = Service.Turns;
+            Act("Raid", ActivitySpec.Raid, L.T("clan.activity.raid"), turns == null ? L.T("clan.window.soon") : ClanText.Turns(turns.Left, turns.Total),
+                ActivitySpec.RaidY);
+            Act("Boss", ActivitySpec.Boss, L.T("clan.activity.boss"),
+                turns == null ? L.T("clan.window.soon") : ClanText.Turns(turns.WarlordLeft, turns.WarlordTotal), ActivitySpec.BossY);
             Act("War", HudClanSpec.TagPrefix + Mathf.Clamp(m.Flag, 0, HudClanSpec.MaxFlag), L.T("clan.activity.war"), L.T("clan.activity.war_time"),
                 ActivitySpec.WarY);
             ColorBtn(c, L.T("clan.activity.view"), CommonSpec.Button.Blue, ActivitySpec.View, Soon);
-            Box("Status", ActivitySpec.StatusY, ActivitySpec.StatusH);
-            UiKit.Txt(c, "Status Title", L.T("clan.activity.status_none"), TextStyle.Body(HudFontSpec.Size16, Ink, TextAnchor.UpperCenter), ActivitySpec.StatusTitle);
-            UiKit.Txt(c, "Status Sub", L.T("clan.activity.status_hint"), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.UpperCenter), ActivitySpec.StatusSub);
-            UiKit.Txt(c, "GoalsTitle", L.T("clan.activity.goals"), TextStyle.Body(HudFontSpec.Size16, Ink, TextAnchor.UpperLeft), ActivitySpec.GoalsTitle);
-            float y = ActivitySpec.GoalTop;
+            float shift = DrawRaidStatus(c, Service.Raid, Box) - ActivitySpec.StatusH;
+            Rect goalsTitle = ActivitySpec.GoalsTitle;
+            goalsTitle.y += shift;
+            UiKit.Txt(c, "GoalsTitle", L.T("clan.activity.goals"), TextStyle.Body(HudFontSpec.Size16, Ink, TextAnchor.UpperLeft), goalsTitle);
+            float y = ActivitySpec.GoalTop + shift;
             IReadOnlyList<ClanGoal> goals = Service.Goals ?? new ClanGoal[0];
             for (int i = 0; i < goals.Count; i++, y += ActivitySpec.GoalStep)
             {
@@ -435,6 +445,39 @@ namespace Games.UI.Screens
                 fill.fillAmount = Mathf.Clamp01(ClanText.Fill(g.Progress, g.Target));
             }
             ContentHeight(c, Mathf.Max(ActivitySpec.MinContentH, y + ActivitySpec.ContentPad));
+        }
+
+        /// <summary>
+        /// Thẻ lượt của tab Hoạt động (<c>sqar.a6</c>): không có lượt thì hai dòng "Chưa có lượt nào đang diễn ra" / "Gặp NPC Quân Sư Trại…";
+        /// có thì "&lt;loại&gt; đang diễn ra", "Khởi binh: X", "Còn …" (đếm mỗi giây như <c>sqar.a3</c>), dòng ải và số trận của remake (bảng
+        /// <c>sqar.b/a(sqz)</c> của game gốc CÒN MỞ), "Vào ải qua NPC trong doanh trại". Trả chiều cao thẻ.
+        /// </summary>
+        float DrawRaidStatus(RectTransform c, ClanRaid raid, Action<string, float, float> box)
+        {
+            if (raid == null)
+            {
+                box("Status", ActivitySpec.StatusY, ActivitySpec.StatusH);
+                UiKit.Txt(c, "Status Title", L.T("clan.activity.status_none"), TextStyle.Body(HudFontSpec.Size16, Ink, TextAnchor.UpperCenter),
+                    ActivitySpec.StatusTitle);
+                UiKit.Txt(c, "Status Sub", L.T("clan.activity.status_hint"), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.UpperCenter),
+                    ActivitySpec.StatusSub);
+                return ActivitySpec.StatusH;
+            }
+            box("Status", ActivitySpec.StatusY, ActivitySpec.StatusRunningH);
+            UiKit.Txt(c, "Status Title", ClanText.RaidTitle(raid), TextStyle.Body(HudFontSpec.Size16, Ink, TextAnchor.UpperCenter), ActivitySpec.StatusTitle);
+            int line = 0;
+            Text Line(string name, string text, Color ink) => UiKit.Txt(c, name, text, TextStyle.Body(HudFontSpec.Size14, ink, TextAnchor.UpperCenter),
+                ActivitySpec.StatusLineX, ActivitySpec.StatusLineTop + ActivitySpec.StatusLineStep * line++, ActivitySpec.StatusLineW, ActivitySpec.StatusLineH);
+            Line("Status Starter", ClanText.RaidStarter(raid), SlateInk);
+            Text left = Line("Status Left", ClanText.RaidLeft(raid, GameClock.UtcNowMs), SlateInk);
+            Line("Status Stage", ClanText.RaidStage(raid), Muted);
+            Line("Status Fought", ClanText.RaidFought(raid), Muted);
+            Line("Status Hint", L.T("clan.activity.enter_hint"), OwnedInk);
+            left.gameObject.AddComponent<ArenaMatchClock>().Begin(() =>
+            {
+                if (left != null) left.text = ClanText.RaidLeft(raid, GameClock.UtcNowMs);
+            }, null);
+            return ActivitySpec.StatusRunningH;
         }
 
         // ---- Thành viên ----

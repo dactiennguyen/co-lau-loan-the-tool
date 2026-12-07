@@ -22,10 +22,17 @@ SPECS = {
         s_max=0.64,     # Dơi thân S 0,38–0,42; bản 2 (0,50) bị chê nhạt, người dùng muốn đỏ + vàng có điểm nhấn
         pose=('the wings exactly where the bat\'s wings are, with the same span and the same angle, the body as big as '
               'the bat\'s body and in the same place, the tail plumes hanging below the body inside the wing span;'),
-        # 9301 Dơi: bỏ echo (sóng âm của dơi) và mọi emote
-        states=['stand0', 'blink', 'sleep', 'move'],
-        grids=[[1, 2, 3, 4, 5], [9, 10, 11, 12, 13, 14, 15, 16]],
-        lock={4: 1, 5: 2},
+        # 9301 Dơi: bỏ echo (sóng âm của dơi). 07/12 thêm biểu cảm của Dơi (nói, thả tim, khóc, choáng, đói, ăn) và `attack`
+        # (đánh cùng chủ, bản làm lại, docs/remake/pet-art.md mục 7) ở chỗ 3 khung echo bỏ (6–8)
+        states=['stand0', 'blink', 'sleep', 'move', 'chat', 'love', 'cry', 'dizzy', 'hungry', 'eat', 'attack'],
+        new_states={
+            'attack': {'group': 'emote', 'on': ['owner_attack'], 'frames': [6, 7, 8], 'hold': 4},
+        },
+        self_ph=[6, 7, 8],
+        ext_fix=(94, 76, 116, 20),  # khung chung của 14 khung cũ (lưới 0, 1 không đổi chỗ, cỡ)
+        grids=[[1, 2, 3, 4, 5], [9, 10, 11, 12, 13, 14, 15, 16],
+               [17, 18, 19, 20, 21, 22, 23], [24, 25, 26, 27, 28, 29, 30, 31], [32, 33, 34, 35, 36, 37, 38], [6, 7, 8]],
+        lock={4: 1, 5: 2, 25: 24, 26: 24, 27: 24, 36: 35, 37: 35, 38: 35},
         # ngủ 10–12 = khung 9 (Codex có vẽ zZ ở ô 10–12, lấy zZ của Dơi cho đúng nhịp)
         same={10: 9, 11: 9, 12: 9},
         # chữ zZ tím của Dơi (ô x 150–218, y 55–105 trên khung khuôn) dán cạnh đầu chim
@@ -49,6 +56,36 @@ SPECS = {
             14: 'flying to the RIGHT, body turned to the right, wings in the placeholder\'s position, tail behind',
             15: 'flying to the RIGHT, body turned to the right, wings in the placeholder\'s position, tail behind',
             16: 'flying to the RIGHT, body turned to the right, wings in the placeholder\'s position, tail behind',
+            # biểu cảm (khuôn: khung Dơi cùng số)
+            17: 'hovering, talking happily: beak open, bright eyes, wings in the placeholder\'s position',
+            18: 'hovering, body turned a little, talking: beak open, one wing lowered like the placeholder',
+            19: 'hovering, talking: beak half open, a small smile, wings in the placeholder\'s position',
+            20: 'hovering with both wings raised high, eyes closed in a happy smile, one small pink heart beside the head',
+            21: 'hovering, eyes closed in a happy smile, beak open, two small pink hearts floating up beside the head',
+            22: 'hovering, eyes closed in a happy smile, three small pink hearts floating higher beside the head',
+            23: 'hovering, eyes closed in a happy smile, two small pink hearts at the top fading away',
+            24: 'hovering low with the wings drooping, crying: eyes squeezed shut, big streams of light-blue tears, beak open wailing',
+            25: 'the same crying pose as {cell:24}, the tear streams change: more drops flying out to the sides',
+            26: 'the same crying pose as {cell:24}, the tear streams change: drops falling down',
+            27: 'the same crying pose as {cell:24}, the tear streams change: fewer drops',
+            28: 'dizzy, wings spread wide, eyes as white-and-dark spirals, two small yellow stars circling the head',
+            29: 'dizzy, swaying to the side, spiral eyes, small yellow stars circling the head',
+            30: 'dizzy, tilted the other way with one wing low like the placeholder, spiral eyes, small yellow stars',
+            31: 'dizzy, spiral eyes, one small yellow star drifting away to the right',
+            32: 'hovering, hungry and grumpy: half-closed annoyed eyes, a small white thought bubble beside the head with a red berry in it',
+            33: 'hungry, body turned a little with one wing low like the placeholder, annoyed eyes, the thought bubble with the red berry',
+            34: 'the same hungry pose as {cell:32}, the thought bubble with the red berry a little bigger',
+            35: 'hovering low, happily holding a big round red berry against the breast with both wings, eyes bright',
+            36: 'the same pose as {cell:35}, pecking the red berry, a few small red crumbs falling',
+            37: 'the same pose as {cell:35}, pecking the red berry, crumbs falling lower',
+            38: 'the same pose as {cell:35}, eyes closed in a happy smile while chewing, tiny crumbs',
+            # tấn công cùng chủ (bản làm lại)
+            6: ('ready to attack: the body leans back, both wings pulled back and up, the crest raised, fierce narrowed '
+                'eyes looking to the RIGHT'),
+            7: ('attacking: the bird dives forward to the RIGHT, wings swept back, beak forward, a burst of golden-red '
+                'flame feathers shooting out in front of the beak to the right, small gold sparks'),
+            8: ('after the attack: hovering again, wings half open, a confident look to the right, a small fading puff of '
+                'golden sparks in front of the beak'),
         },
     ),
     'than_long': dict(
@@ -71,9 +108,19 @@ SPECS = {
         s_max=0.66,     # Chồn thân S 0,67–0,69
         s_min=0.52,     # bản 2 xanh ngọc nhạt (0,48) bị chê "ít đẹp": xanh ngọc đậm hơn, gần Chồn
         pose='',
-        states=['stand0', 'stand1', 'rest0', 'move', 'jump', 'fly', 'hang'],
-        grids=[[1, 2, 17, 18, 19, 20, 21, 22, 23], [3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16]],
-        lock={1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11},
+        # 07/12 thêm biểu cảm của Chồn (nói, khóc, thả tim, ăn, đứng dậy, choáng, cảnh giác, giận) và `attack` (đánh cùng chủ,
+        # bản làm lại, docs/remake/pet-art.md mục 7) ở chỗ 4 khung Chồn bỏ (40–43: ị, đói, lơ, lắc đầu)
+        states=['stand0', 'stand1', 'rest0', 'move', 'jump', 'fly', 'hang',
+                'chat', 'cry', 'love', 'eat', 'rise', 'stunned', 'warn', 'alert', 'angry', 'attack'],
+        new_states={
+            'attack': {'group': 'emote', 'on': ['owner_attack'], 'frames': [40, 41, 42, 43], 'hold': 3},
+        },
+        self_ph=[40, 41, 42, 43],
+        ext_fix=(66, 76, 80, 32),   # khung chung của 24 khung cũ: tim bay (đỉnh 104) vẫn lọt lề PAD
+        grids=[[1, 2, 17, 18, 19, 20, 21, 22, 23], [3, 4, 5, 6, 7, 8, 9, 10], [11, 12, 13, 14, 15, 16],
+               [24, 25, 26, 27, 28, 29, 30, 45, 46], [31, 32, 33, 34, 35, 36, 44, 47, 48], [37, 38, 39, 40, 41, 42, 43]],
+        lock={1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0, 10: 0, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11,
+              25: 24, 26: 24, 28: 27, 29: 27, 30: 27, 38: 37, 39: 37},
         # vẫy đuôi 3–10: đuôi rồng nằm trong ô x < 74 của khung chung (190×160, neo 90,104)
         lock_zone={i: (0, 0, 73, 104) for i in range(3, 11)},
         lock_keep=None,  # bản 3: Codex vẽ vệt chuyển động (cung xám mờ) cạnh đuôi vẫy; chỉ giữ mảng liền lớn nhất
@@ -106,6 +153,38 @@ SPECS = {
             20: 'jumping to the right, legs tucked like the placeholder',
             21: 'floating in the air with legs dangling like the placeholder',
             22: 'floating in the air with legs dangling like the placeholder',
+            24: 'sitting like the placeholder, mouth closed, looking up a little as if listening',
+            25: 'the same pose as {cell:24}, mouth open talking, like the placeholder',
+            26: 'the same pose as {cell:24}, mouth small and round, like the placeholder',
+            27: ('sad and crying like the placeholder: worried brows, eyes full of big tears, small tear streams, a few small '
+                 'tear drops and splashes on the ground in the same places as the placeholder\'s'),
+            28: 'the same crying pose as {cell:27}; only the tears and drops change like the placeholder',
+            29: 'the same crying pose as {cell:27}; only the tears and drops change like the placeholder',
+            30: 'the same crying pose as {cell:27}; only the tears and drops change like the placeholder',
+            45: ('dazed like the placeholder: a dark bruise-grey patch over one eye, one eye shut, mouth open, a big pale-blue '
+                 'sweat drop above the head where the placeholder has it'),
+            46: 'crouching low and growling like the placeholder: angry slanted eyes, mouth open showing small fangs, mane bristling',
+            31: 'sitting like the placeholder, blushing pink cheeks, a small pink heart floating above the head like the placeholder',
+            32: 'the same pose, blushing, small pink hearts floating above like the placeholder',
+            33: 'the same pose, blushing strongly, the eyes turned into pink hearts, pink hearts floating above like the placeholder',
+            34: 'the same pose, blushing, happy half-closed eyes, pink hearts floating above like the placeholder',
+            35: 'the same pose, blushing, pink hearts floating higher like the placeholder',
+            36: 'the same pose, blushing lightly, two hearts fading away high above like the placeholder',
+            44: 'standing up on its hind legs like the placeholder, front paws up, tail on the ground, calm proud face',
+            47: 'sitting like the placeholder with a confident grin showing teeth, eyes half closed, alert ears and mane up',
+            48: 'furious like the placeholder: mane and horns bristling up, angry white eyes, mouth wide open roaring with fangs',
+            37: ('lying low on its belly eating like the placeholder, eyes closed happily, a small silver fish in its mouth, a '
+                 'few crumbs, same place and size as the placeholder'),
+            38: 'the same eating pose as {cell:37}, chewing, like the placeholder',
+            39: 'the same eating pose as {cell:37}, chewing, a few crumbs flying like the placeholder',
+            40: ('ATTACK wind-up: the same little dragon crouches low on all four legs, body pulled back to the LEFT, head '
+                 'down, eyes narrowed and determined, tail raised, ready to pounce to the RIGHT; same size as {cell:0}'),
+            41: ('ATTACK: the little dragon lunges to the RIGHT, body stretched forward, front claws out, mouth open breathing '
+                 'a short bright golden flame puff to the right (about half the body length), feet near the ground; same size'),
+            42: ('ATTACK follow-through: the same lunge, the golden flame puff bigger and curling, with a few small gold '
+                 'sparks; the dragon\'s body at the same place as {cell:41}'),
+            43: ('ATTACK recover: the little dragon lands back in its standing pose of {cell:0}, mouth closing, a tiny wisp '
+                 'of golden smoke at the mouth, proud face'),
             23: ('seen from BEHIND, hanging and climbing: the back of the big head with the golden mane and the curved horns on '
                  'top, the dorsal fins down the back, the back and tail hanging down, arms up holding on, exactly the placeholder\'s pose and size'),
         },
@@ -194,5 +273,26 @@ SPECS = {
             18: ('seen from BEHIND, clinging to a ladder: the round back of the toad with the two eye bulges on top, short '
                  'arms up holding on, legs hanging down, exactly the placeholder\'s pose and size'),
         },
+    ),
+    'kim_quy': dict(
+        id=9312, base=9302, name='Kim Quy', prompt_name='Kim Quy, the golden spirit turtle',
+        # 07/12: thay Kim Thiềm (người dùng chê xấu, chọn Rùa Thần). Phong cách chung art-style; khung chỉ ~76×62 điểm tấm
+        # nên hình phải to, ít mảng, viền đậm, hoa văn chỉ là vòng lớn trên mai
+        desc=('Kim Quy, a baby golden spirit turtle from Vietnamese legend, as a small round chibi pet standing on the '
+              'ground, about the size and roundness of the slime in stand_in.png. A big round domed shell in rich JADE '
+              'GREEN with polished GOLD rim and gold seams, the shell top carries ONE simple bronze-drum sun pattern '
+              '(a gold star in the middle and one or two gold rings), smooth green gradients dark at the bottom to bright '
+              'at the top, one soft highlight; a big round cute head (about half the shell size) in warm cream-gold skin '
+              'with pink cheeks, a tiny smile; short stubby legs; a tiny tail. The pet will be shown only about 76 pixels '
+              'wide, so keep FEW BIG SHAPES, a big head and big eyes, a bold clean outline, no small details. A cute pet, '
+              'not a statue.'),
+        ref_detail='clean gloss highlights and the eye construction',
+        detail_lines='the gold shell rim, the gold seams of the shell, the sun pattern rings, the toe lines',
+        eye=('the same eye construction as the slime in stand_in.png: big round eyes with a dark iris and two white '
+             'catchlights (one big, one small)'),
+        line='deep dark green (for the shell) and dark bronze (for the skin)',
+        pose='standing low and round like the slime, the same width and height, head on the RIGHT side;',
+        s_max=0.72,
+        states=['stand0', 'blink', 'sleep', 'move', 'jump', 'fly', 'hang'],
     ),
 }

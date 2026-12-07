@@ -77,8 +77,8 @@ Từ 06/12 (`game_core::admin::perms`, bảng đường dẫn `crates/admin/src/
 
 | Nhóm (`id`) | Xem | Sửa |
 |---|---|---|
-| Theo dõi (`watch`) | tổng quan, bản đồ (người đang đứng), người chơi và chi tiết, bạn bè, hòm thư, cảnh báo, bảng xếp hạng, báo cáo | ngưỡng cảnh báo (`config/alerts`) |
-| Lệnh (`commands`) | tin Chợ trời, thông báo hẹn giờ, giá Chợ trời | đẩy ra, sửa nhân vật, thêm/bỏ đồ, hoàn đồ, khoá/mở khoá/đặt lại mật khẩu tài khoản game, thư, thông báo (ngay, hẹn giờ), gỡ tin Chợ trời, xử lý cảnh báo (đổi trạng thái, Đã xem tất cả, quét) |
+| Theo dõi (`watch`) | tổng quan, bản đồ (người đang đứng), người chơi và chi tiết, bạn bè, hòm thư, cảnh báo, bảng xếp hạng, báo cáo, sứ quân | ngưỡng cảnh báo (`config/alerts`) |
+| Lệnh (`commands`) | tin Chợ trời, thông báo hẹn giờ, giá Chợ trời | đẩy ra, sửa nhân vật, thêm/bỏ đồ, hoàn đồ, khoá/mở khoá/đặt lại mật khẩu tài khoản game, thư, thông báo (ngay, hẹn giờ), gỡ tin Chợ trời, sửa cáo thị / đổi tên / giải tán sứ quân, xử lý cảnh báo (đổi trạng thái, Đã xem tất cả, quét) |
 | Cấu hình game (`config`) | danh sách mục cấu hình (`GET /config`), Xuất TOML, kiểm world.toml, mô phỏng trận | (không có) |
 | Thế giới (`world`) | mục `maps npcs portals mobs spawns quests drop_bands mob_drops drop_quality`, danh sách quái và xem trước đồ rơi, biểu đồ đồ rơi, nhiệm vụ kẹt | sửa các mục đó |
 | Kinh tế (`economy`) | mục `shops luong_exchange smith crafts open gear market`, NPC cửa hàng | sửa các mục đó |
@@ -255,7 +255,7 @@ Bảng `admin_audit` (migration 0018):
 | `id` | BIGSERIAL |
 | `at` | ms Unix |
 | `actor` | tên đăng nhập của admin (theo access token); lần đăng nhập sai ghi tên đã gõ (cắt 40 ký tự); `system` cho việc server tự làm (`admin.bootstrap`). Dòng cũ trước 01/12 có `token`, `session:<8 ký tự>` |
-| `action` | `admin.login`, `admin.refresh.reuse` (refresh token đã đổi bị dùng lại sau 30 giây: cả lần đăng nhập bị huỷ), `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `gift_batch.create`, `gift_batch.edit`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore`, `config.<mục>.keep`, `announcement.create`, `announcement.edit`, `announcement.delete`, `announcement.enable`, `announcement.disable`, `announcement.send` (Gửi ngay), `announcement.fire` (server tự gửi tới giờ, `actor` `system`), `announcement.mail` (xong lượt thư, `actor` `system`), `player.restore` ([Hoàn đồ](#hoàn-đồ); thử trước không ghi), `alert.update`, `alerts.seen` (Đã xem tất cả), `alerts.scan` ([Cảnh báo bất thường](#cảnh-báo-bất-thường)) |
+| `action` | `admin.login`, `admin.refresh.reuse` (refresh token đã đổi bị dùng lại sau 30 giây: cả lần đăng nhập bị huỷ), `admin.bootstrap`, `admin.password`, `admin.account.create`, `admin.account.lock`, `admin.account.unlock`, `admin.account.password`, `mail.send`, `player.kick`, `player.edit`, `player.items.add`, `player.items.remove`, `gift_batch.create`, `gift_batch.edit`, `account.lock`, `account.unlock`, `server.announce`, `market.remove`, `clan.notice`, `clan.rename`, `clan.disband`, `clan.kick`, `clan.leader`, `clan.adjust`, `clan.chat_clear` ([Sứ quân](#sứ-quân), `target` `clan:<mã>`), `boss.start`, `map_boss.edit`, `map_boss.respawn`, `events.set`, `events.schedule.add`, `events.schedule.edit`, `events.schedule.delete`, `config.<mục>.set`, `config.<mục>.reset`, `config.<mục>.restore`, `config.<mục>.keep`, `announcement.create`, `announcement.edit`, `announcement.delete`, `announcement.enable`, `announcement.disable`, `announcement.send` (Gửi ngay), `announcement.fire` (server tự gửi tới giờ, `actor` `system`), `announcement.mail` (xong lượt thư, `actor` `system`), `player.restore` ([Hoàn đồ](#hoàn-đồ); thử trước không ghi), `alert.update`, `alerts.seen` (Đã xem tất cả), `alerts.scan` ([Cảnh báo bất thường](#cảnh-báo-bất-thường)) |
 | `target` | `admin:phong`, `character:123`, `gift_batch:4`, `characters:5`, `all`, `account:abc`, `listing:9`, `spawn:6`, `config:shops`, `event:2`, `announcement:4` |
 | `request` | thân request (JSONB); không bao giờ có mật khẩu |
 | `result` | kết quả, hay `{status, error}` khi bị từ chối |
@@ -404,14 +404,36 @@ Chỉ đọc (`crates/admin/src/social.rs`).
 |---|---|
 | `GET /players/{id}/friends` | `[{id, name, level, online}]` cấp cao trước (kết bạn một chiều, [friends.md](friends.md)); 404 khi không có nhân vật |
 | `GET /players/{id}/mails` | `{inbox, sent}`: hòm thư `[{id, title, body, sender, sentAt, expiresAt, read, claimed, xu, xuKhoa, luong, items}]` và Thư đã gửi `[{id, to, title, body, sentAt, claimed, items}]`, mỗi bên tối đa 50, mới trước ([mail.md](mail.md)); món như ở `GET /players/{id}` |
-| `GET /ranking?tab=` | `{tabs: [{id, name, column, empty}], tab, rows: [{rank, id, name, value, at, online}]}`: top 100 như trong game ([ranking.md](ranking.md)); `empty` là tab server chưa có dữ liệu (Sứ quân, 12 châu); 400 khi tab lạ |
+| `GET /ranking?tab=` | `{tabs: [{id, name, column, empty, clans}], tab, rows: [{rank, id, name, value, at, online}]}`: top 100 như trong game ([ranking.md](ranking.md)); `empty` là tab server chưa có dữ liệu (12 châu); `clans` là tab Sứ quân: dòng là sứ quân (`id` mã sứ quân, `value` cấp, `at` lúc đạt cấp, `online` luôn `false`), lấy từ sổ sứ quân như người chơi thấy; 400 khi tab lạ |
 | `GET /gift-codes/usage` | `[{code, used}]`: số nhân vật đã nhận mỗi mã (đếm khoá `gift:` trong `mail_keys`, cả mã đã bỏ và người đã xoá thư) |
 | `GET /gift-codes/stats?days=` | `{totals, days, codes, batches}`, xem [Thống kê mã quà tặng](#thống-kê-mã-quà-tặng) |
 | `GET /gift-codes/{code}/players?limit=&offset=` | trang `{id, name, level, online}` theo mã nhân vật; mã không phân biệt hoa thường, `limit` tối đa 200 |
 | `GET /reports?limit=&offset=` | trang `{reporterId, reporter, targetId, target, reason, reasonName, count, at, targetOnline}`, lần báo gần nhất trước; một dòng mỗi cặp người báo, người bị báo (nút Báo cáo của menu người chơi, [social.md](social.md)); `limit` tối đa 100. Chỉ đọc, chưa có trang giao diện |
 | `GET /skills` | `[{id, name, element}]` (ô chọn kỹ năng của quái) |
 
-Trang nhân vật có thêm tab **Bạn bè** và **Thư** (Hòm thư, Thư đã gửi); menu có **Bảng xếp hạng**.
+Trang nhân vật có thêm tab **Bạn bè** và **Thư** (Hòm thư, Thư đã gửi); menu có **Bảng xếp hạng** (tab Sứ quân mở màn Sứ quân).
+
+## Sứ quân
+
+`crates/admin/src/clans.rs`, đọc và sửa sổ sứ quân của server đang chạy qua `admin_support::clan_*`
+(`crates/server/src/handlers/clan/admin.rs`); luật ở [clan.md](clan.md), `game_core::clan::Book::admin_*`. Trang: menu Theo dõi ›
+**Sứ quân** (`/clans`, `/clans/{id}`).
+
+| | Quyền | Request | Luật, lỗi | `data` |
+|---|---|---|---|---|
+| `GET /clans?q=&limit=&offset=` | Theo dõi (Xem) | | cả sứ quân đang giải tán; `q` tên chứa chữ (không phân biệt hoa thường) hay đúng mã, tối đa 50 ký tự; xếp cấp giảm, Thanh thế giảm, mã tăng | trang `{id, name, flag, level, prestige, fund, members, capacity, leaderId, leaderName, applications, createdAt, disbandAt}` (`members`, `applications` là số; `disbandAt` 0 khi không giải tán) |
+| `GET /clans/{id}` | Theo dõi (Xem) | | 404 `Không có sứ quân <mã>` | dòng trên + `{notice, admission (0 Tự duyệt, 1 Xét duyệt, 2 Đóng), minLevel, levelAt, prestigeNext, upgradeCost (0 ở cấp tối đa), upkeep, unpaidWeeks, rank (tab Sứ quân của BXH, 0 ngoài top), winsWeek, goalDone, activityWeek, activityDone, roster: [{id, name, level, role, roleName, joinedAt, meritWeek, meritTotal, winsWeek, activityWeek, meritLeft, raidWeek, online}], pending: [{id, name, level, at}], logs: [{at, text}], tactics: [{id, name, level, max, effect}], raid: {started, left, total, cleared, unpaid, current}, chat: [{at, from, name, text}]}`; thành viên chức cao trước, nhật ký mới trước. `meritLeft` quân công còn dùng ở Quân nhu, `raidWeek` lượt Tiễu phỉ phá hết có người này đánh; `tactics` mọi Binh pháp của dữ liệu với cấp của sứ quân (`effect` chữ hiệu ứng cấp đang có); `raid` lượt tuần này (`total` có Binh pháp), thư thưởng chờ gửi, `current` lượt đang đánh `{stage, stages, left, total, startedAt, endsAt, starter, fighters}` hay `null`; `chat` kênh sứ quân server giữ (cũ trước, tối đa 30, `from` 0 là dòng hệ thống). Đọc sổ như đang có (chưa sang tuần nếu việc nền chưa chạy) |
+| `POST /clans/{id}/notice` | Lệnh (Sửa) | `{notice}` | làm sạch như cáo thị của Chủ soái, tối đa 150 ký tự (400 với câu của game); rỗng là xoá. Nhật ký sứ quân "Quản trị sửa cáo thị", kênh sứ quân "Sứ quân có cáo thị mới" | chi tiết như `GET` |
+| `POST /clans/{id}/rename` | Lệnh (Sửa) | `{name}` | tên vi phạm: luật tên như lúc lập, không trùng sứ quân khác (400 `Tên sứ quân đã có người dùng`…). Nhật ký "Quản trị đổi tên sứ quân <cũ> thành <mới>"; thẻ trên đầu mọi thành viên online đổi ngay (ClanTags) | chi tiết như `GET` |
+| `POST /clans/{id}/kick` | Lệnh (Sửa) | `{characterId}` | mời ra (vi phạm, nick bị khoá): rời ngay, vào sứ quân khác được ngay (không chờ 24 giờ); Chủ soái thì trao chức trước (400 `Không mời Chủ soái ra được: đổi Chủ soái trước`); không ở sứ quân 400. Nhật ký "Quản trị mời … ra khỏi sứ quân", kênh sứ quân báo rời; người đó online nhận thẻ mới và bị đưa khỏi Doanh Trại, ải Tiễu phỉ | chi tiết như `GET` |
+| `POST /clans/{id}/leader` | Lệnh (Sửa) | `{characterId}` | trao chức Chủ soái (Chủ soái bỏ game): không cần ở đủ 3 ngày, Chủ soái cũ về Quân sĩ; đã là Chủ soái 400. Nhật ký "Quản trị trao chức Chủ soái từ … cho …" | chi tiết như `GET` |
+| `POST /clans/{id}/adjust` | Lệnh (Sửa) | `{prestige?, fund?, level?, note?}` | bù hay phạt: cộng (âm là trừ) Thanh thế, quân lương, đặt cấp 1–10. Từ chối (400): xuống dưới 0, cấp ngoài 1–10, cấp không đủ chỗ cho số người đang có, không đổi gì, `note` quá 200 ký tự. Không trả tiền nâng cấp, không đổi Binh pháp đã nghiên cứu; đổi cấp thì `levelAt` là lúc chỉnh (xếp BXH). `note` chỉ ghi vào lịch sử thao tác. Nhật ký "Quản trị chỉnh Thanh thế +…, quân lương −… Xu", "Quản trị đổi cấp sứ quân từ … thành …" | chi tiết như `GET` |
+| `POST /clans/{id}/clear-chat` | Lệnh (Sửa) | `{}` | xoá các dòng kênh sứ quân server giữ (lời vi phạm): thành viên đang online nhận lịch sử rỗng cờ thay (`ClanChat`, kênh sứ quân trên máy xoá ngay), người vào game sau thấy kênh rỗng. Kênh rỗng 400 `Không có gì thay đổi`. Nhật ký "Quản trị xoá lịch sử kênh sứ quân" | chi tiết như `GET` |
+| `POST /clans/{id}/disband` | Lệnh (Sửa) | `{}` | giải tán **ngay** (không chờ 24 giờ, kể cả sứ quân đang chờ giải tán); thành viên vào sứ quân khác được ngay; đơn xin, quân lương mất theo; thành viên online nhận thẻ mới và kênh sứ quân rỗng. Không hoàn tác | `{name, members}` |
+
+Mọi lệnh sửa ghi [lịch sử thao tác](#lịch-sử-thao-tác) (`clan.notice`, `clan.rename`, `clan.disband`, `clan.kick`, `clan.leader`, `clan.adjust`, `clan.chat_clear`, `target` `clan:<mã>`,
+`request` là thân request), cả lần bị từ chối. Ghi như lệnh của người chơi: database trước (`clan_commit`), sổ trong bộ nhớ đổi
+khi ghi được, rồi báo người đang online. Không có lọc từ cấm tự động ([clan.md](clan.md)): tên, cáo thị vi phạm thì sửa tay ở đây.
 
 ## Lô mã quà tặng
 

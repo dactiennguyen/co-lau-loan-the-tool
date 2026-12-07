@@ -24,6 +24,24 @@ namespace Games.Core.Clan
         IReadOnlyList<ClanLogLine>? Logs { get; }
         IReadOnlyList<ClanGoal>? Goals { get; }
 
+        /// <summary>Lượt đánh phỉ mỗi tuần còn lại (Activity); null khi chưa nhận.</summary>
+        ClanRaidTurns? Turns { get; }
+
+        /// <summary>Lượt đánh phỉ đang diễn ra (Activity, Raid); null khi không có hay chưa nhận.</summary>
+        ClanRaid? Raid { get; }
+
+        /// <summary>Chi tiết sứ quân gần nhất (lệnh 2); null khi chưa nhận.</summary>
+        ClanDetail? Detail { get; }
+
+        /// <summary>ClanChat gần nhất (màn thế giới gắn sau khi gói vào game đã tới thì đọc ở đây); null khi chưa nhận.</summary>
+        ClanChatHistory? History { get; }
+
+        /// <summary>Thẻ Binh pháp gần nhất (Tactics, Research); null khi chưa nhận.</summary>
+        IReadOnlyList<ClanTactic>? Tactics { get; }
+
+        /// <summary>Thẻ Quân nhu gần nhất (Supplies, Buy); null khi chưa nhận.</summary>
+        ClanSupplies? Supplies { get; }
+
         /// <summary>Thẻ sứ quân của một người chơi khác (ClanTags); null khi không có.</summary>
         ClanTag? TagOf(ulong characterId);
 
@@ -42,12 +60,18 @@ namespace Games.Core.Clan
         /// <summary>Thẻ đổi: các dòng ClanTags vừa tới (rỗng khi chỉ thẻ của mình đổi theo Mine).</summary>
         event Action<IReadOnlyList<ClanTagEntry>>? TagsChanged;
 
+        /// <summary>Server bảo mở bảng Hậu cần ở một thẻ (NPC Hậu Cần Trại, loại OpenLogistics).</summary>
+        event Action<LogisticsTab>? LogisticsOpened;
+
         /// <summary>Lời báo của server cần cửa sổ tự hiện (chỉ nguồn giả Offline; Online thì Notice đã hiện qua RemoteWorld).</summary>
         event Action<string>? Told;
+
+        /// <summary>Lịch sử kênh sứ quân (ClanChat, S2C 252): lúc vào game, khi vào hay rời sứ quân.</summary>
+        event Action<ClanChatHistory>? ChatHistory;
     }
 
     /// <summary>
-    /// Sứ quân qua gói c2s 250 Clan, s2c 250 Clan, s2c 251 ClanTags (game-server/docs/rules/clan.md). Mọi lời từ chối và báo thành
+    /// Sứ quân qua gói c2s 250 Clan, s2c 250 Clan, s2c 251 ClanTags, s2c 252 ClanChat (game-server/docs/rules/clan.md). Mọi lời từ chối và báo thành
     /// công là Notice: Online đã hiện toast qua RemoteWorld nên không báo lại (<see cref="Told"/> chỉ chạy khi dựng với
     /// <c>hearNotices</c>, cho server giả của Offline). Lúc nhận Config (server gửi lúc vào game) thì xin Mine để có thẻ của chính mình.
     /// </summary>
@@ -66,6 +90,7 @@ namespace Games.Core.Clan
             _send = send ?? throw new ArgumentNullException(nameof(send));
             r.On(Opcodes.S2C.Clan, f => Take(ClanMessages.Read(f.Payload)));
             r.On(Opcodes.S2C.ClanTags, f => TakeTags(ClanMessages.Tags(f.Payload)));
+            r.On(Opcodes.S2C.ClanChat, f => TakeHistory(ClanInfoMessages.ReadChat(f.Payload)));
             if (hearNotices) r.On(Opcodes.S2C.Notice, f => Told?.Invoke(WorldMessages.Notice(f.Payload)));
         }
 
@@ -76,6 +101,12 @@ namespace Games.Core.Clan
         public IReadOnlyList<ClanMember>? Members { get; private set; }
         public IReadOnlyList<ClanLogLine>? Logs { get; private set; }
         public IReadOnlyList<ClanGoal>? Goals { get; private set; }
+        public ClanRaidTurns? Turns { get; private set; }
+        public ClanRaid? Raid { get; private set; }
+        public ClanDetail? Detail { get; private set; }
+        public ClanChatHistory? History { get; private set; }
+        public IReadOnlyList<ClanTactic>? Tactics { get; private set; }
+        public ClanSupplies? Supplies { get; private set; }
         public int TagsVersion { get; private set; }
 
         /// <summary>Người chơi khác đang có trong khu (WorldScreen đặt theo RemotePlayers). Dòng ClanTags của mã không thuộc ai trong số
@@ -85,7 +116,9 @@ namespace Games.Core.Clan
         public event Action<ClanKind>? Changed;
         public event Action<ClanInvite>? InviteReceived;
         public event Action<IReadOnlyList<ClanTagEntry>>? TagsChanged;
+        public event Action<LogisticsTab>? LogisticsOpened;
         public event Action<string>? Told;
+        public event Action<ClanChatHistory>? ChatHistory;
 
         public ClanTag? TagOf(ulong characterId) => _tags.TryGetValue(characterId, out ClanTag t) ? t : null;
 
@@ -105,10 +138,16 @@ namespace Games.Core.Clan
                     }
                     break;
                 case ClanKind.List: List = reply.List; break;
+                case ClanKind.Detail: Detail = reply.Detail; break;
                 case ClanKind.Applications: Applications = reply.Applications; break;
                 case ClanKind.Members: Members = reply.Members; break;
                 case ClanKind.Logs: Logs = reply.Logs; break;
-                case ClanKind.Activity: Goals = reply.Goals; break;
+                case ClanKind.Activity:
+                    Goals = reply.Goals;
+                    Turns = reply.Turns;
+                    Raid = reply.Raid;
+                    break;
+                case ClanKind.Raid: Raid = reply.Raid; break;
                 case ClanKind.Config:
                     Config = reply.Config ?? new ClanConfig();
                     Send(ClanRequest.Mine());
@@ -116,8 +155,25 @@ namespace Games.Core.Clan
                 case ClanKind.Invite:
                     if (reply.Invite != null) InviteReceived?.Invoke(reply.Invite);
                     break;
+                case ClanKind.Tactics:
+                case ClanKind.Research:
+                    Tactics = reply.Tactics;
+                    break;
+                case ClanKind.Supplies:
+                case ClanKind.Buy:
+                    Supplies = reply.Supplies;
+                    break;
+                case ClanKind.OpenLogistics:
+                    LogisticsOpened?.Invoke(reply.Tab);
+                    break;
             }
             Changed?.Invoke(reply.Kind);
+        }
+
+        void TakeHistory(ClanChatHistory h)
+        {
+            History = h;
+            ChatHistory?.Invoke(h);
         }
 
         void TakeTags(List<ClanTagEntry> entries)
@@ -149,6 +205,12 @@ namespace Games.Core.Clan
             Members = null;
             Logs = null;
             Goals = null;
+            Turns = null;
+            Raid = null;
+            Detail = null;
+            History = null;
+            Tactics = null;
+            Supplies = null;
             _tags.Clear();
             TagsVersion++;
         }

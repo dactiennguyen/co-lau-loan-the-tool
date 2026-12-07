@@ -31,7 +31,8 @@ cổng trong game), phần lớn bước 3 (Online: chỉ số, túi đồ, đ�
 theo server, client chỉ hoạt cảnh); bước 6 có mã quà tặng (tab Giftcode của Phúc lợi), Hòm thư, Chợ trời, cửa hàng NPC,
 mở vật phẩm, bạn bè và chat riêng, Bảng xếp hạng, Lật hình may mắn, Pháp sư (nâng cấp, chuyển hoá, tách đá, luyện đá, chế tạo), Đổi
 lượng và Điểm năng động của Hương Lão, Sứ quân (06/12, giao thức 9: bảng Sứ quân, lời mời, chat kênh Sứ quân, thẻ trên đầu;
-`Core/Clan/RemoteClan.cs`, Offline là server giả `Dev/MockClan.cs`). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
+07/12, giao thức 10: Doanh Trại (hộp khu ghi tên sứ quân, không đổi khu) và bảng Hậu cần `LogisticsWindow` (Binh pháp, Quân nhu);
+`Core/Clan/RemoteClan.cs`, luật `Core/Clan/ClanCamp.cs`, Offline là server giả `Dev/MockClan.cs`). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
 ở cả hai chế độ cho tới khi xong bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |

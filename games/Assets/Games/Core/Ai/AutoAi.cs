@@ -237,7 +237,7 @@ namespace Games.Core.Ai
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
             int preferred = Preferred(cfg.Skill, learnt, mine);
-            ScoredAction a = AutoActions.Choose(all, preferred, mine.Hp <= AutoActions.MobThreat(theirs), SavesFor(preferred, learnt));
+            ScoredAction a = AutoActions.Choose(all, preferred, mine.Hp <= AutoActions.MobThreat(theirs), SavesFor(preferred, learnt, mine.Mana));
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -252,24 +252,29 @@ namespace Games.Core.Ai
         }
 
         // docs/app/auto-fight-levels.md#luật-của-người-chơi
-        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (<c>AutoPlayConfig.Skill</c>) khi dùng được trong trận này: đã học, máy chủ chưa
-        /// từ chối, thanh nội lực chứa nổi giá của nó; không thì không có (−1), tự đánh cân mọi kỹ năng như thường.</summary>
+        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (<c>AutoPlayConfig.Skill</c>) khi dùng được ở lượt này: đã học, máy chủ chưa
+        /// từ chối, thanh nội lực chứa nổi giá của nó, và với chưởng hồi máu thì máu đã mất ít nhất bằng phần nó hồi (đầy máu mà dùng
+        /// là phí nội lực và lượt; mô phỏng 07/12: 28,9 → 25,7 lượt); không thì không có (−1), tự đánh cân mọi kỹ năng như thường.</summary>
         public static int Preferred(int skill, IReadOnlyList<SkillEffect> learnt, in AiSide mine)
         {
             if (skill < 0 || learnt == null) return SkillTreeSpec.Auto.None;
             foreach (SkillEffect e in learnt)
-                if (e.Id == skill && e.Kind != SkillKind.Unknown && e.Cost <= mine.ManaMax) return skill;
+                if (e.Id == skill && e.Kind != SkillKind.Unknown && e.Cost <= mine.ManaMax &&
+                    (e.Kind != SkillKind.Heal || mine.HpMax - mine.Hp >= Math.Floor(e.Heal * mine.HpMax)))
+                    return skill;
             return SkillTreeSpec.Auto.None;
         }
 
         // docs/app/auto-fight-levels.md#luật-của-người-chơi
-        /// <summary>Có để dành nội lực cho chưởng ưu tiên khi chưa đủ không: chỉ chưởng đánh (gây sát thương, phá viên, Kiếm lửa). Chưởng
-        /// hồi máu, tăng chỉ số, triệt nội lực thì đủ nội lực mới dùng, chưa đủ thì tự đánh dùng kỹ năng khác như thường.</summary>
-        public static bool SavesFor(int skill, IReadOnlyList<SkillEffect> learnt)
+        /// <summary>Có để dành nội lực cho chưởng ưu tiên khi chưa đủ không: chỉ chưởng đánh (gây sát thương, phá viên, Kiếm lửa), và chỉ
+        /// khi <paramref name="mana"/> đã từ <see cref="AutoAiSpec.Actions.SaveFrom"/> giá của nó; ít hơn thì tự đánh dùng kỹ năng khác như
+        /// thường. Chưởng hồi máu, tăng chỉ số, triệt nội lực thì đủ nội lực mới dùng, không để dành.</summary>
+        public static bool SavesFor(int skill, IReadOnlyList<SkillEffect> learnt, double mana)
         {
             if (skill < 0 || learnt == null) return false;
             foreach (SkillEffect e in learnt)
-                if (e.Id == skill) return e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire;
+                if (e.Id == skill)
+                    return (e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire) && mana >= AutoAiSpec.Actions.SaveFrom * e.Cost;
             return false;
         }
 

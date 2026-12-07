@@ -1,6 +1,6 @@
 ---
 name: art-style
-description: The common art style for ALL new art of the Unity remake (wings, mobs, NPCs, pets, gear, weapons, maps, UI), chosen by the game owner on 07/12/2026 - bright clean casual mobile-RPG card art, bold outline, one saturated colour + gold trim, smooth gradients. Read it FIRST before any drawing brief, Codex art prompt or art review, and whenever the user says "vẽ", "vẽ lại", "style", "phong cách", "nhìn AI", "xấu", "đẹp như". Every other art skill (mob-art, map-art, weapon-art) and every design/*-art pipeline points here.
+description: The common art style for ALL new art of the Unity remake (wings, mobs, NPCs, pets, gear, weapons, maps, UI), chosen by the game owner on 07/12/2026 - bright clean casual mobile-RPG card art, bold outline, one saturated colour + gold trim, smooth gradients (small sprites such as pets: flat cel tones, judged at real phone size). Read it FIRST before any drawing brief, Codex art prompt or art review, and whenever the user says "vẽ", "vẽ lại", "style", "phong cách", "nhìn AI", "xấu", "đẹp như". Every other art skill (mob-art, map-art, weapon-art) and every design/*-art pipeline points here.
 ---
 
 # Phong cách vẽ chung (từ 07/12/2026)
@@ -31,7 +31,8 @@ trống đồng, ngọc, lửa, băng...).
    đêm...), đi cùng **viền/khớp vàng kim** (vàng sáng → cam vàng). Đồ cùng bộ dùng chung một kiểu khớp/hoa văn vàng.
    Cánh luôn có **khớp trang trí vàng ở giữa** (huy hiệu, xoắn, viên ngọc) nối hai bên.
 4. **Chuyển màu mượt trong từng mảng.** Đậm ở gốc → sáng ở đầu (ví dụ đỏ thẫm → cam → vàng ở mép lông). Mỗi mảng lớn
-   một vệt sáng mềm. Không đổ màu phẳng một tông, không vân, không hạt.
+   một vệt sáng mềm. Không đổ màu phẳng một tông, không vân, không hạt. **Riêng sprite nhỏ (thú, quái trên map) thì
+   tô mảng 2–3 tông phẳng**, xem mục "Sprite nhỏ" bên dưới.
 5. **Điểm nhấn ít và có chủ ý.** Cho phép vài ngôi sao lấp lánh 4 cánh, vài chấm sao (kiểu vũ trụ), ánh kim trên vàng.
    Không hạt bụi, không nhiễu, không mờ, không khói.
 6. **Khối tròn, mềm, dễ thương.** Nhân vật/quái/thú tỉ lệ chibi đầu to; góc bo tròn; mắt to sáng.
@@ -49,6 +50,29 @@ chủ game xem: phóng 3× soi viền, đặt cạnh ảnh mẫu và cạnh nhâ
 Sprite trong game nhỏ (cánh sau lưng, quái trên map): giữ viền đậm và ít mảng để vẫn rõ ở cỡ nhỏ; thu nhỏ bằng
 resample tốt rồi kiểm lại viền. Mọi kích thước, khung hình, điểm gốc, số frame vẫn theo file gốc (.fx, sheet) như
 các skill đã ghi; chỉ cách vẽ đổi.
+
+## Sprite nhỏ (thú cưng, quái trên map): tô mảng, không phun sơn (07/12 tối)
+
+Bài học từ Thần Long 9311 và Linh Điểu 9310. Hai con này rộng khoảng 110 điểm, trên điện thoại 1 điểm tấm ≈ 0,9 điểm
+màn hình.
+- **Bóng mượt kiểu phun sơn** (điểm 4 ở trên) hợp với icon và ảnh to. Thu về cỡ sprite thì các tông nhoè vào nhau:
+  chủ game thấy "mờ, nhìn như AI", kể cả bản Codex đồ lại thật sạch. Vân nhỏ (vảy, vân lông) cũng nhoè như vậy.
+- **Cách được duyệt:** cho Codex đồ lại ảnh gốc to: giữ y dáng và mọi bộ phận, bỏ vân nhỏ. Sau đó **tô mảng**: lọc
+  trung vị, gom thân thú về khoảng 28–40 tông phẳng (MEDIANCUT, không pha điểm), lọc mode cho ranh giới tông gọn. Kết
+  quả là mảng phẳng 2–3 tông có ranh giới rõ, viền đậm, giống thú gốc Chồn 9300. Thu nhỏ sau bước tô mảng.
+- **Khung động tác:** ép từng khung về đúng bảng màu của dáng đứng, để màu không nhảy giữa các khung. Hiệu ứng (lửa,
+  tim, nước mắt) giữ màu riêng.
+- Code: `design/pet-art/v3.py` (`MASTER`, `cel`, `palette`, `to_palette`; thư mục `ai/<key>/v4`).
+- **Không bao giờ đổi thiết kế gốc** để cho nét (người dùng: "ko được đổi hình của ảnh gốc"). Bản "vẽ lại to, ít chi
+  tiết" làm mất sừng cong và lông cánh, nên đã bị bỏ. Chỉ được đổi cách tô bóng, không đổi hình.
+
+**Duyệt ở cỡ thật, không duyệt bằng bảng phóng to.**
+- Bảng phóng 2–3× (cả NEAREST) cộng với Preview trên màn Retina phóng thêm 2× nên trông mờ hơn trong game. Chủ game
+  đã chê mờ vì những bảng như vậy.
+- Trước khi hỏi chủ game: dán sprite vào một ảnh chụp điện thoại 2400×1080 (ví dụ
+  `captures/arena-2026-12-05/p79.png`, mặt đất y ≈ 675), thu 0,9 lần, đặt cạnh nhân vật và một thú gốc. Lưu với
+  `dpi=(144, 144)` để Preview ở 100% hiện đúng 1 điểm ảnh = 1 điểm màn hình, rồi mở bằng `open -a Preview`.
+- Mỗi bản ghi nhãn ASCII: font mặc định của PIL không có dấu tiếng Việt.
 
 ## Câu style đưa vào brief Codex (tiếng Anh, chép nguyên)
 

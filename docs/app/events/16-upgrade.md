@@ -277,6 +277,8 @@ Mỗi cấp tăng cả chỉ số chính lẫn chỉ số phụ, khoảng +18–
 
 Cửa sổ "Nâng cấp [thường]" có hai tab: **Nâng cấp** (ô trang bị → ô kết quả, 18 ô đá, bảng chữ bên phải, nút Bắt đầu) và **Hành trang** (túi đồ). Dưới cùng là Xu, Xu khóa, Lượng đang có. Đổi tab, xem chi tiết một món hay đóng cửa sổ đều không gửi gói nào. Chạm một món của Hành trang thì hiện chi tiết với nút **Chọn**; bấm Chọn thì món vào cửa sổ. [Đo J1]
 
+**Bản làm lại (Unity, chủ game đặt 07/12, khác game gốc):** tab Hành trang của mọi cửa sổ Pháp sư chỉ hiện món cửa sổ đó nhận (`SmithBench.Accepts`): Nâng cấp [thường]/[cẩn thận] trang bị, đá, bùa; Chuyển hoá trang bị, vật phẩm Chuyển hoá; Tách đá trang bị từ +1; Luyện đá chỉ đá; Đổi hệ trang bị (trừ cánh), Linh Châu; Ghép Nhẫn nhẫn Luyện Ngục; Linh thú thú cưng và vật phẩm không phải trang bị (Phóng sinh chỉ thú). Thú cưng không hiện ở các cửa sổ trang bị. Món xếp liền theo thứ tự ô túi, ô trống lấp kín khung, không còn ô khoá; chồng đã đặt hết vẫn giữ chỗ (ô trống) nên các ô khác không dời. Server vẫn kiểm lại ở lần hỏi giá. Mock `smith-bag`.
+
 Mở hộp thoại trên máy: chạm NPC để chọn (tên hiện ở góc trên trái), rồi chạm bong bóng trên đầu NPC (J1) hoặc nút hành động hình thanh kiếm (P5, [cách mua](12-skills-items.md#cách-mua)). Nên đứng trên cùng bục với Pháp sư: J2 đứng dưới bục thì chạm bong bóng không mở gì, nhân vật chỉ đi về phía NPC rồi dừng. Bot TS đặt nhân vật cạnh Pháp sư bằng `c2s/1169` (740, 512) trước khi mở game trên máy. [Đo J1, J2]
 
 ```text
