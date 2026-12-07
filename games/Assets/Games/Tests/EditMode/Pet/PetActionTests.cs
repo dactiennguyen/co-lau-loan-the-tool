@@ -37,7 +37,7 @@ namespace Games.Tests
             "\"move\":{\"group\":\"move\",\"frames\":[2,3],\"hold\":2}," +
             "\"jump\":{\"group\":\"move\",\"frames\":[4]}," +
             "\"cheer\":{\"group\":\"emote\",\"on\":[\"player_level_up\",\"player_chat\"],\"chance\":1,\"cooldown\":100,\"loops\":2,\"frames\":[5,6],\"hold\":2}," +
-            "\"sulk\":{\"group\":\"emote\",\"on\":[\"player_dead\"],\"chance\":0,\"frames\":[7],\"hold\":5}" + extra + "}}");
+            "\"sulk\":{\"group\":\"emote\",\"on\":[\"pet_hungry\"],\"chance\":0,\"frames\":[7],\"hold\":5}" + extra + "}}");
 
         const string MiniAttack = ",\"attack\":{\"group\":\"emote\",\"on\":[\"owner_attack\"],\"hold\":2,\"frames\":[5,6,7]}";
 
@@ -115,7 +115,7 @@ namespace Games.Tests
         {
             MapLayout map = Flat();
             Pet pet = Standing(Mini("walk"), 77, map, 20);
-            Assert.IsFalse(pet.Cue(PetSpec.Cue.Dead), "chance 0");
+            Assert.IsFalse(pet.Cue(PetSpec.Cue.Hungry), "chance 0");
             Assert.IsFalse(pet.Cue(PetSpec.Cue.Fed), "no emote answers it");
             Assert.AreEqual(PetSpec.Mode.Base, pet.Animator.Mode);
             pet.Tick(Owner(1200, 1), map);
@@ -134,12 +134,72 @@ namespace Games.Tests
                 Pet pet = Standing(Sheet(9300), id, map, 3);
                 if (pet.Animator.Mode != PetSpec.Mode.Base) continue;
                 tries++;
-                if (!pet.Cue(PetSpec.Cue.Hit)) continue;
+                if (!pet.Cue(PetSpec.Cue.LevelUp)) continue;
                 fired++;
                 names.Add(pet.Sheet.States[pet.Animator.State].Name);
             }
-            CollectionAssert.AreEquivalent(new[] { "stunned", "warn", "angry" }, names);
-            Assert.AreEqual(0.35, fired / (double)tries, 0.08, "chance 0.35 of stunned, warn, angry");
+            CollectionAssert.AreEquivalent(new[] { "love", "alert" }, names);
+            Assert.AreEqual(0.3, fired / (double)tries, 0.08, "chance 0.3 of love, alert");
+        }
+
+        // Chủ game 07/12: chủ bị đánh hay ngã thì thú khóc, thắng trận thì múa vui, luôn luôn.
+        [Test]
+        public void Hit_and_fall_always_cry_and_a_win_always_cheers()
+        {
+            MapLayout map = Flat();
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+                for (long owner = 1; owner <= 30; owner++)
+                {
+                    foreach (string cue in new[] { PetSpec.Cue.Hit, PetSpec.Cue.Dead })
+                    {
+                        Pet p = Standing(Sheet(id), owner, map, 3);
+                        Assert.IsTrue(p.Cue(cue), $"{id} owner {owner} {cue}");
+                        Assert.AreEqual("cry", p.Sheet.States[p.Animator.State].Name, id.ToString());
+                        Assert.IsFalse(p.Cue(PetSpec.Cue.Hit), "already crying: not restarted");
+                        int ticks = 0;
+                        while (p.Animator.Mode == PetSpec.Mode.Emote && ticks++ < 500) p.Tick(Owner(1000), map);
+                        Assert.IsTrue(p.Cue(PetSpec.Cue.Hit), $"{id}: no cooldown for the next hit");
+                    }
+                    Pet w = Standing(Sheet(id), owner, map, 3);
+                    Assert.IsTrue(w.Cue(PetSpec.Cue.Win), $"{id} owner {owner} win");
+                    Assert.That(new[] { "love", "alert" }, Does.Contain(w.Sheet.States[w.Animator.State].Name), id.ToString());
+                }
+            Pet mini = Standing(Mini("walk"), 77, Flat(), 20);
+            Assert.IsFalse(mini.Cue(PetSpec.Cue.Hit), "no cry art: nothing plays");
+        }
+
+        // Chủ game 07/12: "chưa bị đánh đã khóc" — reaction emotes wait for their event on pets shown in the game.
+        [Test]
+        public void A_reactive_pet_never_cries_at_idle_but_a_bare_one_still_does()
+        {
+            MapLayout map = Flat();
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+            {
+                PetSheet sheet = Sheet(id);
+                var reactions = new HashSet<string>(sheet.Emotes.Select(e => sheet.States[e])
+                    .Where(st => PetSpec.Cue.EventOnly.Contains(st.Name)).Select(st => st.Name));
+                Assert.That(reactions, Does.Contain("cry"), id.ToString());
+                var reactive = new HashSet<string>();
+                var bare = new HashSet<string>();
+                for (long owner = 1; owner <= 6; owner++)
+                {
+                    var a = new Pet(sheet, owner);
+                    a.Animator.Reactive = true;
+                    var b = new Pet(sheet, owner);
+                    for (int t = 0; t < 12000; t++)
+                    {
+                        // A short step every 400 ticks keeps the pets awake.
+                        PetOwner o = Owner(1000 + (t / 400 % 2) * 6, t % 400 == 0 ? 1 : 0);
+                        a.Tick(o, map);
+                        b.Tick(o, map);
+                        if (a.Animator.Mode == PetSpec.Mode.Emote) reactive.Add(a.Sheet.States[a.Animator.State].Name);
+                        if (b.Animator.Mode == PetSpec.Mode.Emote) bare.Add(b.Sheet.States[b.Animator.State].Name);
+                    }
+                }
+                CollectionAssert.IsEmpty(reactive.Intersect(reactions), id + ": no cry at idle");
+                Assert.That(reactive.Count, Is.GreaterThan(0), id + ": the other emotes still play");
+                CollectionAssert.IsNotEmpty(bare.Intersect(reactions), id + ": a bare pet keeps the native idle pick");
+            }
         }
 
         [Test]
@@ -428,17 +488,43 @@ namespace Games.Tests
             Assert.AreEqual(PetSpec.Mode.Base, idle.Pet.Animator.Mode);
         }
 
+        // The win comes right after a killing blow, while the pet is still in its strike: it cheers once it is home.
+        [Test]
+        public void A_win_during_the_strike_plays_once_the_pet_is_home()
+        {
+            foreach (int id in new[] { 9300, 9301 })
+            {
+                (FighterMotion player, FighterMotion mob) = Fighters();
+                var b = new BattlePet(new Pet(Sheet(id), 0), 0, false);
+                b.Place(BattlePet.OwnerPoint(player.HomeX, player.W), player.HomeY);
+                player.StateSet += b.OwnerState;
+                Assert.IsTrue(b.StrikeWith());
+                player.Attack(mob, BattleFighterSpec.Flags.SwordHits - BattleFighterSpec.Spark.Trim, false, false, false, false, false);
+                Assert.AreEqual(BattlePetStrike.Out, b.Strike);
+                Assert.IsFalse(b.Cue(PetSpec.Cue.Win), "mid-strike: kept for later");
+                string played = null;
+                for (int t = 0; t < 120 && played == null; t++)
+                {
+                    player.Step();
+                    mob.Step();
+                    b.Step();
+                    if (b.Strike == BattlePetStrike.None && b.Pet.Animator.Mode == PetSpec.Mode.Emote) played = b.Pet.Sheet.States[b.Pet.Animator.State].Name;
+                }
+                Assert.That(new[] { "love", "alert" }, Does.Contain(played), id.ToString());
+            }
+        }
+
         [Test]
         public void The_battle_pet_answers_its_owner_being_hit_or_falling()
         {
-            PetSheet sheet = Mini("walk", ",\"ouch\":{\"group\":\"emote\",\"on\":[\"player_hit\"],\"chance\":1,\"frames\":[7],\"hold\":4}");
+            PetSheet sheet = Mini("walk", ",\"cry\":{\"group\":\"emote\",\"on\":[\"player_dead\"],\"chance\":0,\"frames\":[7],\"hold\":4}");
             (FighterMotion player, _) = Fighters();
             var b = new BattlePet(new Pet(sheet, 0), 0, false);
             b.Place(300, 420);
             player.StateSet += b.OwnerState;
             for (int t = 0; t < 5; t++) b.Step();
             player.Hit(false, false);
-            Assert.AreEqual("ouch", sheet.States[b.Pet.Animator.State].Name);
+            Assert.AreEqual("cry", sheet.States[b.Pet.Animator.State].Name, "a hit always cries, whatever the file's chance");
             Assert.AreEqual(PetSpec.Mode.Emote, b.Pet.Animator.Mode);
 
             var miss = new BattlePet(new Pet(sheet, 0), 0, false);

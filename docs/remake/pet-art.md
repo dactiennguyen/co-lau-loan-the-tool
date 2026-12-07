@@ -322,13 +322,17 @@ giữ đúng tên trường, client đọc như sau.
 - Thú chưa có `attack`: client tự lùi về khung `jump` (thú đi) hay `move` (thú bay), không lỗi, không biến mất.
 
 **Emote theo sự kiện** — emote nhóm `emote`, `on` liệt kê sự kiện; client chọn đều một emote hết cooldown có sự kiện đó, rồi tung
-`chance`. Thêm `idle_flavor` nếu muốn emote đó cũng chạy ngẫu nhiên lúc đứng chơi (như thú gốc).
+`chance`. Thêm `idle_flavor` nếu muốn emote đó cũng chạy ngẫu nhiên lúc đứng chơi (như thú gốc). **Ngoại lệ (chủ game chọn 07/12):**
+`player_hit`, `player_dead` luôn chạy trạng thái tên `cry`, `player_win` (thắng trận) luôn chạy `love` hoặc `alert`, không theo `on`
+và `chance` của tệp; `cry` không bao giờ tự chạy lúc đứng chơi dù ghi `idle_flavor`. Vậy thú mới cần có `cry` và `love` (hoặc
+`alert`) để có phản ứng ([character-sprites.md](../app/character-sprites.md#thú-cưng-làm-lại-thêm)).
 
 | Sự kiện | Khi nào | Gợi ý tranh |
 |---|---|---|
 | `player_level_up` | chủ lên cấp | mừng, nhảy cẫng |
-| `player_hit` | chủ bị trúng đòn trong trận | giận, choáng |
-| `player_dead` | chủ ngã trong trận | khóc |
+| `player_hit` | chủ bị trúng đòn trong trận | client luôn chạy `cry` |
+| `player_dead` | chủ ngã trong trận | client luôn chạy `cry` |
+| `player_win` | chủ thắng trận (không ghi vào `on`) | client luôn chạy `love` hoặc `alert` |
 | `pet_summon` | vừa mặc thú, hay lần đầu thấy sau khi vào game | chào, hiện ra |
 | `player_chat` | chủ nói (bóng chat) | nói theo, gật gù |
 | `pet_fed`, `pet_hungry` | chưa có nguồn trong bản làm lại, client bỏ | |

@@ -134,7 +134,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Remake-only event emote for this fighter's pet (<see cref="PetSpec.Cue"/>).</summary>
-        public void PetCue(string cue) => _pet?.Pet.Cue(cue);
+        public void PetCue(string cue) => _pet?.Cue(cue);
 
         public void Rehome(int x, int y)
         {

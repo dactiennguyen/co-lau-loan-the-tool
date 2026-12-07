@@ -280,6 +280,8 @@ namespace Games.UI.Screens
         {
             _view.End.Show(won);
             _view.Fighter(won ? 1 : 0).Die();
+            // Bản làm lại (chủ game chọn 07/12): thú của bên thắng múa vui. docs/app/character-sprites.md#thú-cưng-làm-lại-thêm
+            _view.Fighter(won ? 0 : 1).PetCue(Games.Core.Art.PetSpec.Cue.Win);
         }
 
         public void ShowNoMoves() => _view.Notice.Show(BattleBannerSpec.NoMove);

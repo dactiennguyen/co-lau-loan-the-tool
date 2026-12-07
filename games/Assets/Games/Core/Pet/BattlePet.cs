@@ -25,6 +25,8 @@ namespace Games.Core.Pet
 
         int _homeX, _homeY, _hopX, _ticks, _loops, _held;
         bool _hasAttack, _struck;
+        // An event that came while the pet was in its strike (e.g. the win after a killing blow): played once it is home.
+        string? _pending;
 
         public BattlePet(Pet pet, int side, bool wings)
         {
@@ -44,6 +46,7 @@ namespace Games.Core.Pet
             OwnerY = feetY;
             Placed = true;
             Strike = BattlePetStrike.None;
+            _pending = null;
             Pet.Animator.Release();
             PetFollow f = Pet.Follow;
             int d = f.Distance(Wings);
@@ -88,16 +91,27 @@ namespace Games.Core.Pet
                 case BattleFighterSpec.Hurt:
                 case BattleFighterSpec.Hurt2:
                     Cancel();
-                    Pet.Cue(PetSpec.Cue.Hit);
+                    Cue(PetSpec.Cue.Hit);
                     break;
                 case BattleFighterSpec.Down:
                     Cancel();
-                    Pet.Cue(PetSpec.Cue.Dead);
+                    Cue(PetSpec.Cue.Dead);
                     break;
                 case BattleFighterSpec.Dodge:
                     Cancel();
                     break;
             }
+        }
+
+        /// <summary>Remake-only event emote; one that comes mid-strike waits until the pet has hopped home.</summary>
+        public bool Cue(string cue)
+        {
+            if (Strike == BattlePetStrike.Out || Strike == BattlePetStrike.Hit || Strike == BattlePetStrike.Back)
+            {
+                _pending = cue;
+                return false;
+            }
+            return Pet.Cue(cue);
         }
 
         void Begin(BattlePetStrike phase)
@@ -137,6 +151,8 @@ namespace Games.Core.Pet
                 Pet.Follow.X = _homeX;
                 Pet.Follow.Y = _homeY;
                 Pet.Animator.Release();
+                if (_pending != null) Pet.Cue(_pending);
+                _pending = null;
                 return;
             }
             if (_ticks < PetSpec.Strike.HopTicks) Hop(++_ticks);

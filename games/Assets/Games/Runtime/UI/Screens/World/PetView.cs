@@ -26,6 +26,7 @@ namespace Games.UI.Screens
             _sheet = art != null ? art.PetSheet(petId, out texture) : null;
             if (_sheet == null || texture == null || _sheet.BaseIndex < 0 || _sheet.MoveIndex < 0) return;
             Model = new Pet(_sheet, ownerId);
+            Model.Animator.Reactive = true;
             _image = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage)).GetComponent<RawImage>();
             _image.rectTransform.SetParent(_root, false);
             _image.rectTransform.anchorMin = _image.rectTransform.anchorMax = _image.rectTransform.pivot = new Vector2(0, 1);

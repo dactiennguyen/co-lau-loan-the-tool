@@ -124,6 +124,18 @@ namespace Games.Core.Art
             public const string Chat = "player_chat", LevelUp = "player_level_up", Hit = "player_hit", Dead = "player_dead";
             public const string Summon = "pet_summon", Fed = "pet_fed", Hungry = "pet_hungry", OwnerAttack = "owner_attack";
             public const string AttackState = "attack";
+            // Chủ game chọn 07/12 (bản làm lại): chủ trúng đòn hay ngã thì thú khóc, chủ thắng trận thì múa vui. Các sự kiện này luôn
+            // chạy đúng emote đã định (không tung chance, không chờ cooldown; đang múa đúng emote đó thì không bắt đầu lại).
+            public const string Win = "player_win";
+            public static readonly Dictionary<string, string[]> Fixed = new Dictionary<string, string[]>
+            {
+                { Hit, new[] { "cry" } },
+                { Dead, new[] { "cry" } },
+                { Win, new[] { "love", "alert" } },
+            };
+            // Emote chỉ chạy theo sự kiện: không tự chạy lúc đứng chơi dù tệp gốc ghi idle_flavor (thú gốc "chưa bị đánh đã khóc").
+            // Chỉ bật cho thú hiện trong game (PetAnimator.Reactive); các emote khác vẫn chạy ngẫu nhiên như gốc.
+            public static readonly string[] EventOnly = { "cry" };
             // Muối riêng cho bộ sinh số của các động tác làm lại: không rút từ hai bộ gốc sqe.a(idChủ, mã) / sqe.a(~idChủ, mã).
             public const long Salt = 0x5045_5443_5545L;
         }

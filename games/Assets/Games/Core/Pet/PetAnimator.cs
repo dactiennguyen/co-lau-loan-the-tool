@@ -17,6 +17,19 @@ namespace Games.Core.Pet
         public long Ticks;
         public bool SleepBlocked;
 
+        /// <summary>
+        /// Remake-only (docs/app/character-sprites.md#thú-cưng-làm-lại-thêm): emotes named in <see cref="PetSpec.Cue.EventOnly"/>
+        /// never play at idle. Off by default so a bare animator runs the native 1.1.2 sequence; every pet shown in the game turns it on.
+        /// </summary>
+        public bool Reactive;
+
+        bool IdleEmote(int s)
+        {
+            PetState st = _sheet.States[s];
+            if (!st.Flavor) return false;
+            return !Reactive || Array.IndexOf(PetSpec.Cue.EventOnly, st.Name) < 0;
+        }
+
         public PetAnimator(PetSheet sheet, PetRandom random, int start, PetRandom? cue = null)
         {
             _sheet = sheet;
@@ -126,12 +139,14 @@ namespace Games.Core.Pet
 
         /// <summary>
         /// Remake-only event emote (<c>on</c> = <paramref name="cue"/>, never fired by 1.1.2): one eligible emote out of cooldown,
-        /// picked evenly, then <c>chance</c>, like the idle_flavor pick but from the remake stream. A moving pet ignores it
+        /// picked evenly, then <c>chance</c>, like the idle_flavor pick but from the remake stream. A <see cref="PetSpec.Cue.Fixed"/>
+        /// event plays its own emote instead. A moving pet ignores it
         /// (movement would cut it the same tick); a resting or sleeping pet wakes for it.
         /// </summary>
         public bool Cue(string cue)
         {
             if (Mode == PetSpec.Mode.Move || Mode == PetSpec.Mode.Act) return false;
+            if (PetSpec.Cue.Fixed.TryGetValue(cue, out string[] names)) return CueFixed(names);
             int eligible = 0;
             foreach (int s in _sheet.Emotes)
                 if (_sheet.Answers(s, cue) && _cooldownUntil[s] <= Ticks) eligible++;
@@ -197,17 +212,40 @@ namespace Games.Core.Pet
             SleepBlocked = false;
         }
 
+        // A fixed event: one of its named emotes, picked evenly, always (no chance, no cooldown); not restarted while it plays.
+        bool CueFixed(string[] names)
+        {
+            if (Mode == PetSpec.Mode.Emote && Array.IndexOf(names, _sheet.States[State].Name) >= 0) return false;
+            int eligible = 0;
+            foreach (int s in _sheet.Emotes)
+                if (Array.IndexOf(names, _sheet.States[s].Name) >= 0) eligible++;
+            if (eligible == 0) return false;
+            int pick = _cue.Below(eligible), chosen = -1;
+            foreach (int s in _sheet.Emotes)
+                if (Array.IndexOf(names, _sheet.States[s].Name) >= 0 && pick-- == 0)
+                {
+                    chosen = s;
+                    break;
+                }
+            PetState st = _sheet.States[chosen];
+            _cooldownUntil[chosen] = Ticks + st.Cooldown;
+            Enter(chosen, PetSpec.Mode.Emote, true);
+            Loops = _cue.Range(st.LoopsMin, st.LoopsMax);
+            SleepBlocked = false;
+            return true;
+        }
+
         bool TryEmote()
         {
             int eligible = 0;
             foreach (int s in _sheet.Emotes)
-                if (_sheet.States[s].Flavor && _cooldownUntil[s] <= Ticks) eligible++;
+                if (IdleEmote(s) && _cooldownUntil[s] <= Ticks) eligible++;
             if (eligible == 0) return false;
             int pick = _random.Below(eligible);
             int chosen = -1;
             foreach (int s in _sheet.Emotes)
             {
-                if (!_sheet.States[s].Flavor || _cooldownUntil[s] > Ticks) continue;
+                if (!IdleEmote(s) || _cooldownUntil[s] > Ticks) continue;
                 if (pick-- == 0)
                 {
                     chosen = s;

@@ -678,11 +678,26 @@ làm lại kích:
 | `player_level_up` | cấp nhân vật mình tăng (`PetWatch`, xét ở `WorldScreen` khi vào bản đồ, đổi đồ, gói nhân vật) | cấp trong gói Players tăng (`PlayerView`) |
 | `player_hit` | trong trận, chủ bị trúng đòn (`FighterMotion` vào `Hurt`/`Hurt2`; né, đỡ không tính). Trên bản đồ quái không đánh người nên không có | trong trận đang xem: đúng như mình (mọi `FighterView` có thú) |
 | `player_dead` | trong trận, chủ ngã (`Down`) | như trên |
+| `player_win` | **chỉ bản làm lại, không có trong tệp `.pet`**: hết trận, bên thắng (`BattleController.ShowEnd`, cùng lúc bên thua ngã) | trận đang xem: thú của bên thắng |
 | `pet_summon` | lần đầu thấy nhân vật có thú (vào game) và khi đổi sang thú khác | khi người đó mặc thú khác (`Restyle`); vào khu thì không, để cả khu không cùng múa |
 | `player_chat` | bóng chat hiện trên đầu chủ (`MapView.Say`), và chat trong trận (bên mình) | bóng chat của người đó |
 | `pet_fed`, `pet_hungry` | không có nguồn trong bản làm lại, bỏ | |
 
-Luật chọn như `sqd.e()` (`idle_flavor`): các emote có sự kiện đó và hết cooldown, chọn đều một cái, tung `chance`; trúng thì
+**Khóc khi bị đánh, múa khi thắng** (chủ game chọn 07/12, sau khi thấy thú "chưa bị đánh đã khóc"). Tệp `.pet` gốc của cả ba thú
+ghi `cry` với `on = [player_dead, idle_flavor]`, nên trong 1.1.2 thú tự khóc lúc đứng chơi (`sqd.e()`), cả trong trận. Bản làm lại:
+
+- **Sự kiện cố định** (`PetSpec.Cue.Fixed`): `player_hit` và `player_dead` → `cry`; `player_win` → `love` hoặc `alert` (chọn đều
+  trong những cái tệp có). Luôn chạy: không tung `chance`, không chờ `cooldown`; đang múa đúng emote đó thì không bắt đầu lại (trúng
+  đòn liên tiếp không làm giật khung). Không dùng `on` trong tệp cho ba sự kiện này, nên `stunned`/`warn`/`angry`/`dizzy` không còn
+  chạy khi bị đánh. Thú không có `cry` (Kim Thiềm 9312) thì không làm gì.
+- Trong trận, sự kiện đến lúc thú đang lao đánh (`BattlePet.Strike` = Out/Hit/Back, ví dụ thắng ngay sau đòn kết liễu) được giữ
+  lại và chạy ngay khi thú nhảy về chỗ (`BattlePet.Cue`); chỉ giữ sự kiện cuối.
+- **`cry` không tự chạy lúc đứng chơi** (`PetSpec.Cue.EventOnly`): thú hiện trong game (`PetView`, bản đồ lẫn trận) bật
+  `PetAnimator.Reactive`, nên `sqd.e()` bỏ qua `cry` dù tệp ghi `idle_flavor`. Mọi emote khác (`chat`, `love`, `alert`, `rise`,
+  `stunned`, `warn`, `angry`, `dizzy`, `eat`, `hungry`…) vẫn chạy ngẫu nhiên như gốc, cả trên bản đồ lẫn trong trận.
+- Tệp `.pet` không sửa, nên `Pet` tạo trần (test chuỗi native) vẫn chạy đúng 1.1.2.
+
+Các sự kiện còn lại (`player_level_up`, `pet_summon`, `player_chat`) theo `on` của tệp. Luật chọn như `sqd.e()` (`idle_flavor`): các emote có sự kiện đó và hết cooldown, chọn đều một cái, tung `chance`; trúng thì
 cooldown = bây giờ + `cooldown`, số vòng = ngẫuNhiên(`loops`), xong về base như emote. Thú đang đi bỏ qua (đi sẽ cắt ngay tick
 đó, như mọi emote); thú đang nghỉ/ngủ thì thức dậy múa. Hold, số vòng và khoảng nghỉ sau emote đều rút từ bộ riêng.
 
@@ -718,7 +733,7 @@ cooldown = bây giờ + `cooldown`, số vòng = ngẫuNhiên(`loops`), xong v�
   tick ở cuối; trong trận giữ 9 tick), thú bay dùng khung `move`.
 
 Hợp đồng tranh cho `attack` và emote: [pet-art.md](../remake/pet-art.md#7-động-tác-đánh-và-emote-theo-sự-kiện-bản-làm-lại).
-Test: `Tests/EditMode/Pet/PetActionTests.cs` (cũng chạy bằng `dotnet test`).
+Test: `Tests/EditMode/Pet/PetActionTests.cs` (cũng chạy bằng `dotnet test`), gồm `A_reactive_pet_never_cries_at_idle_but_a_bare_one_still_does` `Hit_and_fall_always_cry_and_a_win_always_cheers` và `A_win_during_the_strike_plays_once_the_pet_is_home`.
 
 <a id="thú-cưng-còn-mở"></a>
 
