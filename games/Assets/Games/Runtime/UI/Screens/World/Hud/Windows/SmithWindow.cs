@@ -294,30 +294,38 @@ namespace Games.UI.Screens
             return cell;
         }
 
+        /// <summary>
+        /// Tab Hành trang: chỉ các món cửa sổ đang mở nhận (<see cref="SmithBench.Accepts"/>, chủ game đặt 07/12; game gốc hiện cả túi
+        /// [Đo J1]), xếp liền theo thứ tự ô túi, ô trống lấp cho kín khung. Lọc theo món trong túi nên chồng đã đặt hết vẫn giữ chỗ (ô
+        /// trống), các ô khác không dời.
+        /// </summary>
         void SmithBag(RectTransform stack, SmithGeo g)
         {
             HudState s = Hud.State;
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
-            float inner = g.Stack.width - 2 * Spec.Bag.Inset;
-            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, g.Stack.height - 2 * Spec.Bag.Inset, out _);
-            int open = Math.Max(0, s.Items.BagOpen);
+            float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
+            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible, out _);
+            int open = Math.Min(Math.Max(0, s.Items.BagOpen), s.Items.Bag.Count);
+            var slots = new List<int>();
+            for (int i = 0; i < open; i++)
+                if (_smith.Accepts(s.Items.Bag[i])) slots.Add(i);
             int cols = g.Portrait ? SmithPortrait.BagColumns(g.ContentW) : Spec.Bag.Columns;
-            int rows = (open + cols - 1) / cols;
+            int fill = Math.Max(1, Mathf.FloorToInt((visible - Spec.Bag.Top) / Spec.Bag.Step));
+            int rows = Math.Max((slots.Count + cols - 1) / cols, fill);
             float x0 = (inner - (cols * Spec.Bag.Step - (Spec.Bag.Step - Spec.Bag.Size))) / 2;
             for (int i = 0; i < rows * cols; i++)
             {
                 float x = x0 + Spec.Bag.Step * (i % cols), y = Spec.Bag.Top + Spec.Bag.Step * (i / cols);
-                if (i >= open)
+                if (i >= slots.Count)
                 {
-                    UiKit.Img(list, "Locked " + i, HudListSpec.SlotLocked, x, y, Spec.Bag.Size, Spec.Bag.Size);
+                    SmithSlot(list, "Empty " + i, null, x, y, Spec.Bag.Size, null);
                     continue;
                 }
-                ItemStack raw = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
-                ItemStack shown = _smith.Shown(i, raw);
-                int slot = i;
-                SmithSlot(list, "Bag " + i, shown, x, y, Spec.Bag.Size, shown != null ? () => SmithBagInfo(slot) : (Action)null);
+                int slot = slots[i];
+                ItemStack shown = _smith.Shown(slot, s.Items.Bag[slot]);
+                SmithSlot(list, "Bag " + slot, shown, x, y, Spec.Bag.Size, shown != null ? () => SmithBagInfo(slot) : (Action)null);
             }
-            ContentHeight(list, Mathf.Max(g.Stack.height - 2 * Spec.Bag.Inset, Spec.Bag.Top + Spec.Bag.Step * rows));
+            ContentHeight(list, Mathf.Max(visible, Spec.Bag.Top + Spec.Bag.Step * rows));
         }
 
         ItemStack SmithBagItem(int slot)

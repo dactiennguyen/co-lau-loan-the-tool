@@ -119,6 +119,14 @@ namespace Games.Core.Smith
         bool IsEquipment(ItemStack it) => _def(it.ItemId)?.IsEquipment ?? false;
         bool IsPet(int id) => _def(id)?.type == SmithSpec.PetType;
 
+        /// <summary>Trang bị Pháp sư nhận (không phải thú cưng: server trả "Vật phẩm không phù hợp").</summary>
+        bool IsGear(ItemStack it) => IsEquipment(it) && !IsPet(it.ItemId);
+
+        bool IsWing(int id) => _def(id)?.type == SmithSpec.WingType;
+
+        /// <summary>Món túi đặt được vào cửa sổ đang mở: tab Hành trang chỉ hiện các món này (<see cref="WindowRules.Accepts"/>).</summary>
+        public bool Accepts(ItemStack? bag) => bag != null && _rules.Accepts(this, bag);
+
         /// <summary>Cửa sổ trống vẫn hỏi server (0 ô) để lấy lời lúc trống theo luật đang chạy: ba cửa sổ Linh thú.</summary>
         public bool AsksWhenEmpty => IsSpirit;
 

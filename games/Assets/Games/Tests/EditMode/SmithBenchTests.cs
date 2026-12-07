@@ -66,6 +66,45 @@ namespace Games.Tests
             Assert.AreEqual(previewAfter, b.WantsPreviewAfterResult);
         }
 
+        /// <summary>Món mẫu cho <see cref="SmithBench.Accepts"/>: mã 1000+ là trang bị (loại 1, áo), 423 thú cưng (loại 5), còn lại loại 22.</summary>
+        static SmithBench Kinds(SmithMode mode) => new SmithBench(mode,
+            id => new ItemDef { id = id, type = id >= 1000 ? 1 : id == 423 ? SmithSpec.PetType : 22, name = "x" });
+
+        // Cột: áo +0, áo +3, đá, bùa, vật phẩm Chuyển hoá, Linh Châu, nhẫn Luyện Ngục, thú cưng, Khai Linh Đan (717).
+        [TestCase(SmithMode.Upgrade, true, true, true, true, false, false, false, false, false)]
+        [TestCase(SmithMode.Careful, true, true, true, true, false, false, false, false, false)]
+        [TestCase(SmithMode.Transmute, true, true, false, false, true, false, false, false, false)]
+        [TestCase(SmithMode.Split, false, true, false, false, false, false, false, false, false)]
+        [TestCase(SmithMode.FuseLock, false, false, true, false, false, false, false, false, false)]
+        [TestCase(SmithMode.FuseXu, false, false, true, false, false, false, false, false, false)]
+        [TestCase(SmithMode.Reelement, true, true, false, false, false, true, false, false, false)]
+        [TestCase(SmithMode.RingMerge, false, false, false, false, false, false, true, false, false)]
+        [TestCase(SmithMode.SpiritOpen, false, false, true, true, true, true, true, true, true)]
+        [TestCase(SmithMode.SpiritRelease, false, false, false, false, false, false, false, true, false)]
+        public void The_bag_tab_lists_only_what_the_window_takes(SmithMode mode, bool gear0, bool gear3, bool stone, bool charm, bool transmuter,
+            bool linhChau, bool hellRing, bool pet, bool pill)
+        {
+            SmithBench b = Kinds(mode);
+            bool Takes(int id, int plus = 0) => b.Accepts(new ItemStack { ItemId = id, Plus = plus });
+            Assert.AreEqual(new[] { gear0, gear3, stone, charm, transmuter, linhChau, hellRing, pet, pill },
+                new[]
+                {
+                    Takes(1000), Takes(1000, 3), Takes(ItemSpec.StoneFirst), Takes(SmithSpec.CharmFirst), Takes(SmithSpec.TransmuterFirst),
+                    Takes(SmithSpec.LinhChauFirst), Takes(SmithSpec.RingTiers[0]), Takes(423), Takes(717),
+                });
+            Assert.IsFalse(b.Accepts(null));
+        }
+
+        [Test]
+        public void Wings_are_listed_for_upgrade_but_not_for_reelement()
+        {
+            static SmithBench Wing(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = SmithSpec.WingType, name = "x" });
+            var wing = new ItemStack { ItemId = 396, Plus = 2 };
+            Assert.IsTrue(Wing(SmithMode.Upgrade).Accepts(wing));
+            Assert.IsTrue(Wing(SmithMode.Split).Accepts(wing));
+            Assert.IsFalse(Wing(SmithMode.Reelement).Accepts(wing));
+        }
+
         [Test]
         public void An_unknown_mode_falls_back_to_plain_upgrade()
         {
