@@ -1,0 +1,15 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the grid layout: every figure stays inside its own cell, at exactly the same size as in in.png, with magenta between the cells. Nothing crosses from one cell into another.
+
+in.png is a sprite sheet of a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the ORIGINAL artwork of the pet, the purple bat. Keep the top-left cell exactly as it is.
+
+Every OTHER cell shows a copy of the same pet in the stand pose as a placeholder. Redraw each of them as THE SAME pet in a new pose (listed below): the same face, eyes, colours, shapes, proportions and the same size, so that the frames animate smoothly from the stand pose. The pet faces RIGHT. The feet stay on the same ground line as the top-left cell unless the cell says the pet is in the air.
+
+RENDERING: copy the drawing style of the top-left cell EXACTLY, it is the original artist's work: the same outline (thickness and colour), the same smooth cel shading, the same white gloss highlights, the same amount of detail. Do not restyle, do not add new patterns, gold trim or ornaments to the pet. Effects (slash arcs, sound waves, droplets, sparkles) are clean flat shapes with a thin outline in the same style. NO grain, NO noise, NO texture, NO blur, NO specks. No text. No shadow on the ground.
+
+THE CELLS, left to right, top to bottom:
+1. The original pet (keep exactly).
+2. Ready to attack: hovering, the wings pulled back and up, the body leaning back, small fangs bared, fierce narrowed eyes looking to the RIGHT.
+3. Attacking: the bat dives forward to the RIGHT with the wings swept back, the mouth wide open, two purple sound-wave rings shooting out of the mouth to the right.
+4. The same dive: three bigger purple sound-wave rings spreading out to the right in front of the mouth.
+5. After the attack: hovering again in almost the stand pose, wings half open, a smug grin, eyes looking right.
+Any cell after these: plain magenta, empty.

@@ -1,0 +1,13 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the exact canvas, the flat magenta #FF00FF background and the 2x2 grid layout: every figure stays inside its own cell, at exactly the same position and size as in in.png, with magenta between the cells. Nothing crosses from one cell into another. Empty cells stay plain magenta.
+
+in.png is a sprite sheet of the purple bat, a companion pet for a 2D chibi mobile game. The TOP-LEFT cell is the ORIGINAL artwork of the pet (an enlarged copy of a small sprite, so it is a little soft): keep the top-left cell as it is.
+
+The other cells are rough, low-resolution drafts of the pet's attack animation. Redraw each draft as a CRISP, clean, high-resolution drawing of the same pet, in the drawing style of the top-left cell (the original artist's Flash vector style: the same outline colour and thickness, smooth cel shading, white gloss highlights, the same face, colours and proportions, the same amount of detail; no new patterns or ornaments). Copy from the draft only the pose, the expression, the position and size in the cell, and the effect, redrawn as clean solid flat shapes with a thin outline: purple sound-wave rings, solid smooth purple rings with a thin darker outline.
+
+Edges sharp and clean like vector art. NO grain, NO noise, NO texture, NO blur, NO specks, NO dotted or broken lines. No text. No shadow on the ground.
+
+THE CELLS (left to right, top to bottom):
+1. The original pet (keep).
+2. Ready to attack: hovering, the wings pulled back and up, the body leaning back, small fangs bared, fierce narrowed eyes looking to the RIGHT.
+3. Attacking: the bat dives forward to the RIGHT with the wings swept back, the mouth wide open, two purple sound-wave rings shooting out of the mouth to the right.
+4. The same dive: three bigger purple sound-wave rings spreading out to the right in front of the mouth.

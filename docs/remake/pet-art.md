@@ -22,8 +22,11 @@ Công cụ ở [design/pet-art/](../../design/pet-art/):
 | `wire.py` | gắn vào game (`--icons`: cả icon túi) |
 | `mirror_check.sh`, `mirror_icons.py`, `mirror_board.py` | chụp trong bản sao Unity (`ICONS=1`: cả icon túi), bảng ảnh |
 | `codex_run.sh`, `prompts/` | gọi Codex (một lần chạy một lúc) |
+| `attack_orig.py` | trạng thái `attack` cho thú gốc 9300–9302 (mục 2c) |
+| `v3.py` | vẽ lại rồng/chim cho nét mà giữ y ảnh gốc (mục 2c) |
+| `v2.py` | cách "bản chuẩn ít chi tiết" đã bỏ; còn giữ vì các hàm chung (cắt lưới, thu nhỏ) |
 
-Ảnh làm việc ở `design/pet-art/ai/<khoá>/`. `check/`, `run_*/` và `ai/mirror*/` không đưa vào git (`.gitignore`).
+Ảnh làm việc ở `design/pet-art/ai/<khoá>/`. `check/`, `run_*/`, `g*_r*/` (lượt Codex; ảnh đã chọn chép ra `g<N>.png`) và `ai/mirror*/` không đưa vào git (`.gitignore`).
 
 ## 1. Ba con
 
@@ -126,6 +129,21 @@ Số đo (trung vị 24 khung, cũ → mới; Slime khung 0): ngắn 17,9 → 2,
 nhiễu 10,99 → 3,98 (4,30); viền V 0,17 S 1,00 dày 2. Thân V p50 0,75–0,77 → 0,75; p25 cao hơn 0,03–0,06 (bỏ nét mụn tối).
 Ảnh: `ai/kim_thiem/check/old_vs_new_3x.png` (+ `old_vs_new_numbers.txt`, GIF), trong game
 `ai/mirror_kim_simple/board_9312.png`, `stand_old_vs_new_2x.png`. Gắn: chép `ai/kim_thiem/out/pet_9312.png` (wire.py).
+
+## 2c. Thêm động tác + cho nét, không đổi hình ảnh gốc (07/12)
+
+- **Thêm động tác:** Thần Long có thêm nói, khóc, thả tim, ăn, đứng dậy, choáng, cảnh giác, giận, `attack` (49 khung, 24 khung cũ
+  giữ); Linh Điểu thêm biểu cảm của Dơi + `attack` (39 khung). Khai báo `new_states`, `self_ph`, `ext_fix` trong `pets.py`.
+- **Thú gốc** (Chồn, Dơi, Slime) chỉ thêm `attack` 4 khung bằng `attack_orig.py`: tấm gốc giữ từng điểm, 4 khung nối dưới tấm.
+  Lượt 1 (lưới cỡ khung) ra sạn, hiệu ứng đứt; lượt 2 lưới 2×2 phóng to (~4–5 điểm Codex cho một điểm khung) ra nét. Màu thân
+  từng khung kéo về dáng đứng gốc (Chồn vẽ lại sáng hơn ~11%), khung cuối là chính khung đứng gốc.
+- **Rồng, chim mờ hơn Chồn** (người dùng: "rất mờ"): lưới 10 dáng Codex chỉ ~1,8 điểm cho một điểm khung, và cách cắt cũ (BOX,
+  làm mịn mảng, tô nét trong) làm nhoè cả dáng đứng, dù ảnh gốc `ai/<khoá>/pick_stand.png` rất nét (~5,6 điểm/điểm khung).
+- **Không được đổi hình ảnh gốc** (người dùng 07/12). Bản `v2.py` (Codex vẽ lại "bản chuẩn ít chi tiết") đã đổi hình: rồng
+  mất sừng cong và vảy, chim mất lông cánh, màu tươi hơn; bỏ. `v3.py`: khung 0 = `pick_stand.png` thu bằng Lanczos
+  (premultiplied) + calm_greens + `tone.json` + chỉ tô viền ngoài; lưới 2×2 có ô 1 là chính ảnh gốc, Codex chép y thú sang dáng
+  của khung cũ; khung khoá (chớp mắt, vẫy đuôi) chỉ ghép phần đổi lên khung khoá mới; khung `same` lấy phần khác (zZ) y từ khung
+  cũ. Kiểm: `v3/check/board_1x.png` (cũ trên, mới dưới), `v3/shape.txt` (độ trùng dáng từng khung với khung cũ), GIF.
 
 ## 3. Số đo
 
@@ -267,8 +285,9 @@ rồi bỏ icon và trả bản sao như `games/` (`cmp` ItemArt.asset, ItemCata
 
 - **Bản 3 + icon chờ người dùng duyệt** (06/12).
 - **Icon túi:** đã vẽ 343–345, chưa gắn (mục 5a); trong game cả ba vẫn mượn i239.
-- **Emote:** chưa có cho cả ba con. Dơi có `echo`, Chồn và Slime có 6 emote; bản này bỏ theo yêu cầu. Animator chạy được vì thú
-  chỉ cần `base` và `move`.
+- **Emote:** Thần Long và Linh Điểu đã có (mục 2c, chưa gắn vào game); Kim Thiềm chưa (người dùng muốn thay bằng con khác,
+  Kim Quy: bản nháp bị chê, tạm dừng). `attack` của thú gốc 9300–9302 ở `ai/orig_<mã>/out`, chưa gắn.
+- **Rồng, chim bản nét (`v3.py`):** đang vẽ, chưa duyệt.
 - **Thần Ưng, Phượng Hoàng (628, 629):** chưa có hình.
 - **Chưa thử thật:** chưa chạy trong bản build thật, chưa có người chơi xem trên điện thoại (thú mới không có trong game gốc).
 - **`lift`:** cách client vẽ là phần việc của agent khác (`PetLiftTests.cs`). Ở đây chỉ chụp thấy cóc lên xuống đúng nhịp.

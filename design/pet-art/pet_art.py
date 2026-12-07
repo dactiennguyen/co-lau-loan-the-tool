@@ -136,6 +136,8 @@ def common(s):
     d, im, k = load(s['base'])
     hang = s.get('hang', [])
     ext = extents(d, [i for i in used_frames(s, d) if i not in hang], k)
+    if s.get('ext_fix'):                             # giữ khung chung cũ khi thêm khung mới (lưới cũ không đổi chỗ, cỡ)
+        ext = tuple(s['ext_fix'])
     for i in hang:                                   # khung treo phải lọt khung chung khi đặt sát mép trên: nới phần dưới
         need = round(d['frames'][i]['h'] * k) - ext[2] - PAD // 2
         ext = (ext[0], ext[1], ext[2], max(ext[3], need))
