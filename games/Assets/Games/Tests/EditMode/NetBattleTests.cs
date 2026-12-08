@@ -456,6 +456,120 @@ namespace Games.Tests
             Assert.AreEqual(new[] { "mob" }, events.ToArray(), "mình hết giờ: sang lượt quái");
         }
 
+        /// <summary>
+        /// App ở nền (tắt màn hình) giữa trận: server hết giờ lượt mình, bỏ lượt, cho quái đi, rồi lại hết giờ, nhiều lần; quay lại thì mọi
+        /// gói tới cùng lúc. Bỏ lượt phải chờ sau lượt quái tới trước nó: lượt mình chỉ mở sau lượt quái cuối, trên bàn đã diễn hết các
+        /// lượt đó (trước đây mở ngay sau lượt quái đầu, nước gửi đi lệch bàn server: Crashlytics "bàn lệch server" sau "app back to
+        /// foreground"). docs/app/battle-screen.md#bỏ-lượt-khi-app-ở-nền
+        /// </summary>
+        [Test]
+        public void Skips_that_piled_up_while_the_app_was_in_the_background_wait_behind_the_mob_turns_before_them()
+        {
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
+            var events = new List<string>();
+            int mobTurnsAsked = 0;
+            battle.Turn += mine =>
+            {
+                events.Add(mine ? "mine" : "mob");
+                // Như BattleFlow: tới lượt quái thì hỏi lượt quái kế.
+                if (!mine)
+                {
+                    mobTurnsAsked++;
+                    battle.RequestMobMove();
+                }
+            };
+            battle.Moved += r => events.Add("moved" + r.Side);
+            battle.TurnLost += () => events.Add("lost");
+            battle.Challenge(1);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual(new[] { "mine" }, events.ToArray());
+
+            events.Clear();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(3).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(5).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            for (int i = 0; i < 30; i++) battle.Tick();
+            Assert.AreEqual(new[] { "lost", "mob", "moved1", "mob", "moved1", "mob", "moved1", "mine" }, events.ToArray());
+            Assert.AreEqual(3, mobTurnsAsked);
+            Assert.AreEqual(BattleMessages.Turn(Vec("s2c BattleTurn(mob)")).Seq, battle.Seq, "nước kế mang seq của gói cuối");
+        }
+
+        /// <summary>
+        /// Quái đi lượt thêm rồi kết liễu: BattleEnd tới ngay sau khi lượt thêm vừa diễn (trước khi trao lượt kế). Lượt kế (của quái) vẫn
+        /// được trao để client hỏi và diễn nhát cuối đang giữ, trận không treo.
+        /// </summary>
+        [Test]
+        public void BattleEnd_right_after_a_mob_extra_turn_still_plays_the_final_blow()
+        {
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
+            byte[] mob = Vec("s2c BattleTurn(mob)");
+            // Byte bên đi tiếp đứng trước cờ xếp lại bàn (0), CRC và seq (u32 mỗi số).
+            byte[] extra = (byte[])mob.Clone(), last = (byte[])mob.Clone();
+            Assert.AreEqual(0, mob[mob.Length - 9], "không xếp lại bàn");
+            extra[mob.Length - 10] = 1;
+            last[mob.Length - 10] = 255;
+            var events = new List<string>();
+            bool ended = false;
+            battle.Turn += mine =>
+            {
+                events.Add(mine ? "mine" : "mob");
+                if (!mine) battle.RequestMobMove();
+            };
+            battle.Moved += r =>
+            {
+                events.Add("moved" + r.Side + (r.End ? "E" : ""));
+                if (ended) return;
+                ended = true;
+                router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd")));
+            };
+            battle.Challenge(1);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            events.Clear();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, extra));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, last));
+            for (int i = 0; i < 20; i++) battle.Tick();
+            Assert.AreEqual(new[] { "mob", "moved1", "mob", "moved1E" }, events.ToArray());
+        }
+
+        /// <summary>
+        /// Bỏ lượt tới đúng lúc kết quả quái vừa diễn mà lượt kế chưa trao (tick giữa Moved và Turn): cũng chờ, không trao lượt mình rồi
+        /// lấy lại ngay.
+        /// </summary>
+        [Test]
+        public void A_skip_right_after_a_mob_turn_is_played_does_not_open_the_turn_first()
+        {
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
+            var events = new List<string>();
+            battle.Turn += mine =>
+            {
+                events.Add(mine ? "mine" : "mob");
+                if (!mine) battle.RequestMobMove();
+            };
+            battle.Moved += r =>
+            {
+                events.Add("moved" + r.Side);
+                if (r.Side == 1) router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(9).ToArray()));
+            };
+            battle.TurnLost += () => events.Add("lost");
+            battle.Challenge(1);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            events.Clear();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            for (int i = 0; i < 10; i++) battle.Tick();
+            Assert.AreEqual(new[] { "lost", "mob", "moved1", "mob" }, events.Take(4).ToArray(), "không có \"mine\" giữa kết quả quái và bỏ lượt");
+        }
+
         [Test]
         public void Rejected_challenge_and_fleeing_swallow_the_rest()
         {
@@ -630,6 +744,92 @@ namespace Games.Tests
                 NetKit.Until(net, () => flow.Reward.Now.Exp != flow.Reward.Before.Exp || !flow.Won || flow.Reward.Exp == 0, "CharacterInfo sau trận");
                 TestContext.Out.WriteLine($"{(flow.Won ? "Thắng" : "Thua")}: +{end.Exp} EXP, +{end.Xu} Xu, {end.Drops.Count} món rơi; {moved} kết quả, {checks} lần so CRC, từ chối: {rejected[0]}");
                 Assert.IsTrue(net.Connected);
+            }
+        }
+
+        /// <summary>
+        /// App ở nền giữa trận (client không đọc gói, không chạy tick) qua hai lần hết giờ lượt: quay lại thì diễn đủ các lượt quái server
+        /// đã đi rồi mới mở lượt mình, bàn khớp CRC server, không lần nào lệch tới hết trận. Cần server có <c>turn_secs</c> ngắn (≤ 5),
+        /// không thì bỏ qua (chờ quá lâu). docs/app/battle-screen.md#bỏ-lượt-khi-app-ở-nền
+        /// </summary>
+        [Test]
+        public void A_battle_resumed_after_the_app_slept_through_two_turn_timeouts_stays_in_sync_with_the_server()
+        {
+            ServerUri uri = NetKit.LiveUri();
+            using (var net = new NetClient(uri))
+            {
+                var world = new RemoteWorld(net);
+                var character = new RemoteCharacter(net);
+                var battle = new RemoteBattleSession(net, () => character.Info);
+                var auth = new RemoteAuthService(net, "s1");
+                var crcs = new List<uint>();
+                int skips = 0;
+                net.Router.On(Opcodes.S2C.BattleTurn, f => crcs.Add(BattleMessages.Turn(f.Payload).Crc));
+                net.Router.On(Opcodes.S2C.BattleCast, f => crcs.Add(BattleMessages.Cast(f.Payload).Crc));
+                net.Router.On(Opcodes.S2C.BattleSkip, f => skips++);
+
+                NetKit.NewCharacterInGame(net, auth);
+                NetKit.Until(net, () => world.MapPayload != null && world.Mobs.Count > 0 && character.Info != null, "Map, Mobs, CharacterInfo");
+                MobInfo mob = WalkToNearestMob(net, world);
+
+                BattleStart start = null;
+                var rejected = new List<string>();
+                battle.Started += (s, _) => start = s;
+                battle.Rejected += t => rejected.Add(t);
+                Assert.IsTrue(battle.Challenge(mob.Spawn));
+                NetKit.Until(net, () =>
+                {
+                    battle.Tick();
+                    return start != null || rejected.Count > 0;
+                }, "BattleStart");
+                Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
+                if (start.TurnSeconds > 5) Assert.Ignore($"server có turn_secs = {start.TurnSeconds}: cần ≤ 5 để thử app ở nền");
+
+                var stage = new Stage(battle);
+                var flow = new BattleFlow(stage, start, new AutoAi(), new Random(3));
+                int moved = 0, desyncs = 0, checks = 0;
+                battle.Turn += flow.OnTurn;
+                battle.TurnLost += flow.LoseTurn;
+                battle.Moved += r =>
+                {
+                    moved++;
+                    flow.OnResult(r);
+                };
+                battle.Rejected += _ => flow.Reject();
+                flow.Desynced += (_, __) => desyncs++;
+                flow.Begin();
+                battle.Join();
+
+                NetKit.Until(net, () =>
+                {
+                    battle.Tick();
+                    flow.Tick();
+                    return flow.AcceptsInput;
+                }, "lượt đầu", 30);
+                // App ở nền: không đọc gói, không tick, qua hai lần hết giờ lượt.
+                Thread.Sleep((start.TurnSeconds * 2 + 1) * 1000);
+
+                NetKit.Until(net, () =>
+                {
+                    battle.Tick();
+                    flow.Tick();
+                    if (flow.AcceptsInput)
+                    {
+                        if (moved > 0 && moved <= crcs.Count)
+                        {
+                            Assert.AreEqual(crcs[moved - 1], BoardHash.Crc32(flow.Board), $"CRC sau kết quả thứ {moved} (đã bỏ {skips} lượt)");
+                            Assert.AreEqual(crcs.Count, moved, "lượt mình mở khi còn lượt quái chưa diễn");
+                            checks++;
+                        }
+                        flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
+                    }
+                    return flow.State == BattleState.Gone && flow.Ended;
+                }, "hết trận", 180);
+
+                Assert.GreaterOrEqual(skips, 2, "server đã bỏ lượt khi app ở nền");
+                Assert.Greater(checks, 0);
+                Assert.AreEqual(0, desyncs, "bàn không lệch server");
+                TestContext.Out.WriteLine($"{skips} lần bỏ lượt, {moved} kết quả, {checks} lần so CRC");
             }
         }
 

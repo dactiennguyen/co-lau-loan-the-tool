@@ -37,8 +37,24 @@ namespace Games.Core.Battle.Net
 
         readonly Func<int, byte[], bool> _send;
         readonly Func<CharacterInfo?> _info;
+        /// <summary>
+        /// Một gói của bên kia (lượt quái, đối thủ, hay cả hai bên khi xem trận) chờ client diễn: kết quả nước, hay BattleSkip / BattleItem tới
+        /// sau một kết quả còn chờ. Giữ đúng thứ tự gói: app ở nền (tắt màn hình) thì server cứ hết giờ lượt mình, bỏ lượt rồi cho quái đi,
+        /// lặp nhiều lần; quay lại thì mọi gói tới cùng lúc. BattleSkip mà trao lượt ngay thì lượt mình mở trên bàn chưa diễn các lượt quái
+        /// sau nó, nước gửi đi lệch bàn server (docs/app/battle-screen.md#bỏ-lượt-khi-app-ở-nền).
+        /// </summary>
+        sealed class Queued
+        {
+            /// <summary>Kết quả để diễn; null với BattleSkip.</summary>
+            public MoveResult? Result;
+            /// <summary>Lượt kế sau kết quả là của mình (BattleItem: tự đếm lượt thêm); null thì đọc <see cref="MoveResult.NextSide"/>.</summary>
+            public bool? NextMine;
+            /// <summary>BattleSkip: bên bị bỏ lượt.</summary>
+            public int SkipSide;
+        }
+
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
-        readonly Queue<MoveResult> _mob = new Queue<MoveResult>();
+        readonly Queue<Queued> _mob = new Queue<Queued>();
         readonly List<Action> _held = new List<Action>();
         Phase _state;
         int _now, _itemSlot = -1, _rejectAt = -1;
@@ -47,6 +63,8 @@ namespace Games.Core.Battle.Net
         uint _seq;
         string? _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
+        /// <summary>Đã nhả một kết quả của bên kia, chưa trao lượt kế (<see cref="AfterQueued"/> ở tick sau).</summary>
+        bool _afterQueued;
         BattleStartInfo? _offer, _info0;
         /// <summary>Trận khiêu chiến đang mời hay đang đánh (DuelStart); null với trận quái, NPC.</summary>
         DuelStartInfo? _duel;
@@ -276,13 +294,24 @@ namespace Games.Core.Battle.Net
             }
             if (_mobWanted && _mob.Count > 0)
             {
-                MoveResult r = _mob.Peek();
-                if (!r.End || _reward != null)
+                Queued q = _mob.Peek();
+                if (q.Result == null)
+                {
+                    // Bỏ lượt của bên kia ngay sau một bỏ lượt khác (hai bên cùng hết giờ khi khiêu chiến, xem trận).
+                    _mob.Dequeue();
+                    _mobWanted = false;
+                    PassTurn(q.SkipSide);
+                }
+                else if (!q.Result.End || _reward != null)
                 {
                     _mob.Dequeue();
                     _mobWanted = false;
-                    Moved?.Invoke(r);
-                    if (!r.End) Later(1, () => GiveTurn(r));
+                    if (!q.Result.End)
+                    {
+                        _afterQueued = true;
+                        Later(1, () => AfterQueued(q));
+                    }
+                    Moved?.Invoke(q.Result);
                 }
             }
             for (int i = 0; i < _due.Count; i++)
@@ -306,7 +335,7 @@ namespace Games.Core.Battle.Net
         {
             _due.Clear();
             _mob.Clear();
-            _pending = _mobWanted = false;
+            _pending = _mobWanted = _afterQueued = false;
             _rejectAt = -1;
             _rejectText = null;
             _final = null;
@@ -413,7 +442,7 @@ namespace Games.Core.Battle.Net
                 }
                 return;
             }
-            _mob.Enqueue(r);
+            _mob.Enqueue(new Queued { Result = r });
         }
 
         void OnItem(BattleItemInfo it)
@@ -428,8 +457,15 @@ namespace Games.Core.Battle.Net
             bool timed = _info0 != null && _info0.Kind == BattleFlowSpec.TimedKind;
             bool keep = timed || _bonus > 0;
             _bonus = keep && !timed ? _bonus - 1 : 0;
+            bool mine = keep == (it.Side == 0);
+            // Bình của đối thủ sau các nước còn chờ diễn của họ: diễn sau các nước đó.
+            if (it.Side != 0 && QueueBusy)
+            {
+                _mob.Enqueue(new Queued { Result = r, NextMine = mine });
+                return;
+            }
             Later(1, () => Moved?.Invoke(r));
-            Later(2, () => Turn?.Invoke(keep == (it.Side == 0)));
+            Later(2, () => Turn?.Invoke(mine));
         }
 
         /// <summary>Đếm lượt thêm sau một nước như <c>Battle::end_turn</c>: cộng lượt thêm của nước, đi tiếp thì bớt một, chuyển lượt (hay
@@ -456,6 +492,12 @@ namespace Games.Core.Battle.Net
             if (Held(() => OnSkip(s)) || _state != Phase.Fighting) return;
             _seq = s.seq;
             _bonus = 0;
+            // Còn lượt của bên kia chưa diễn (app vừa ở nền): bỏ lượt tới sau chúng, lượt mình chưa từng mở nên không có TurnLost.
+            if (QueueBusy && !_pending)
+            {
+                _mob.Enqueue(new Queued { SkipSide = s.side });
+                return;
+            }
             if (s.side == 0 && _watch == null) TurnLost?.Invoke();
             if (_pending)
             {
@@ -483,8 +525,8 @@ namespace Games.Core.Battle.Net
             _rewardOpen = _watch == null;
             MoveResult? last = _final;
             if (last == null)
-                foreach (MoveResult m in _mob)
-                    if (m.End) last = m;
+                foreach (Queued q in _mob)
+                    if (q.Result != null && q.Result.End) last = q.Result;
             if (last == null)
             {
                 // Hết trận không qua lượt cuối (vd. bị đá khỏi trận): một kết quả rỗng để client diễn cảnh hết trận.
@@ -549,6 +591,27 @@ namespace Games.Core.Battle.Net
             if (r.End || r.NextSide < 0) return;
             Turn?.Invoke(r.NextSide == 0);
         }
+
+        /// <summary>Kết quả của bên kia vừa diễn: BattleSkip xếp ngay sau nó thì bỏ lượt đó (lượt kế đã hết giờ ở server), không thì trao lượt.</summary>
+        void AfterQueued(Queued q)
+        {
+            _afterQueued = false;
+            // Không xét _state: BattleEnd có thể tới trước tick này (quái kết liễu ở lượt thêm), lượt kế vẫn phải trao để client hỏi
+            // và diễn kết quả cuối đang giữ (như GiveTurn).
+            if (_mob.Count > 0 && _mob.Peek().Result == null)
+            {
+                PassTurn(_mob.Dequeue().SkipSide);
+                return;
+            }
+            if (q.NextMine.HasValue) Turn?.Invoke(q.NextMine.Value);
+            else GiveTurn(q.Result!);
+        }
+
+        /// <summary>Còn gói của bên kia chưa diễn, hay vừa nhả một kết quả mà chưa trao lượt kế: gói mới phải xếp sau.</summary>
+        bool QueueBusy => _mob.Count > 0 || _afterQueued;
+
+        /// <summary>Bên <paramref name="side"/> mất lượt: lượt sang bên kia ở tick sau.</summary>
+        void PassTurn(int side) => Later(1, () => Turn?.Invoke(side != 0));
 
         void Later(int ticks, Action run) => _due.Add((_now + ticks, run));
     }

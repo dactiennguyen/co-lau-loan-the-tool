@@ -1237,6 +1237,21 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   `A_skip_closes_input_at_once_so_a_swipe_before_the_mob_turn_sends_nothing`,
   `Battle_packets_sent_before_an_offer_is_accepted_play_after_join`, và trận ghi lại (client gửi đúng từng byte,
   cả `seq`, server đã nhận).
+- <a id="bỏ-lượt-khi-app-ở-nền"></a>**Bỏ lượt khi app ở nền (sửa 08/12).** Crashlytics 05–08/12: "bàn lệch server" trên Android
+  0.1.115 và iOS build 10, mọi lần gần đây đều ngay sau "app to background" → "app back to foreground" giữa trận. App ở nền (tắt màn hình,
+  mở app khác) thì Unity không chạy tick, không đọc gói, nhưng server vẫn đếm giờ: hết giờ lượt mình → BattleSkip → các lượt quái → lượt
+  mình → hết giờ → BattleSkip → ..., lặp nhiều lần. Quay lại thì mọi gói tới trong một lần `Pump`. Trước đây BattleSkip trao lượt ngay
+  (`Later(1, Turn)`) còn lượt quái xếp hàng chờ client hỏi, nên lượt mình mở sau lượt quái **đầu tiên**, trên bàn chưa có các lượt quái
+  sau; nước gửi đi (có `seq` mới nhất nên server nhận) đi trên bàn server khác hẳn → CRC lệch, các lượt quái còn lại kẹt trong hàng.
+  Sửa (`RemoteBattleSession`): còn gói của bên kia chưa diễn, hay vừa nhả một kết quả mà chưa trao lượt kế (`QueueBusy`), thì
+  BattleSkip và BattleItem của đối thủ xếp vào cùng hàng `_mob` (`Queued`) theo đúng thứ tự gói. Diễn xong một kết quả mà gói kế là
+  BattleSkip thì bỏ lượt đó (lượt sang bên kia, không `TurnLost` vì lượt mình chưa mở) thay vì trao lượt; lượt mình chỉ mở sau kết quả
+  cuối. Bước trao lượt (`AfterQueued`) không xét pha trận: BattleEnd có thể tới trước nó khi quái kết liễu ở lượt thêm, kết quả cuối vẫn
+  phải được hỏi và diễn. Test: `Skips_that_piled_up_while_the_app_was_in_the_background_wait_behind_the_mob_turns_before_them`,
+  `A_skip_right_after_a_mob_turn_is_played_does_not_open_the_turn_first`,
+  `BattleEnd_right_after_a_mob_extra_turn_still_plays_the_final_blow`, và với server thật
+  `A_battle_resumed_after_the_app_slept_through_two_turn_timeouts_stays_in_sync_with_the_server` (cần server `turn_secs` ≤ 5, không thì
+  bỏ qua: client ngủ 2 lần hết giờ, quay lại khớp CRC mọi lượt; với code cũ test này hỏng).
 - <a id="bàn-client-lệch-bàn-server"></a>**Phát hiện lệch.** Server gửi CRC bàn sau mỗi nước (như `checkSumToSyncDataWithServer` của
   game gốc, `sqnc.a4`). Từ 03/12 `BattleFlow.CheckCrc` so CRC sau khi diễn xong mỗi kết quả (trừ nước xếp lại), lệch thì sự kiện
   `Desynced`; `BattleController` báo một lỗi non-fatal Crashlytics (`CrashReports.Report`, chữ `BattleViewSpec.DesyncLog`) ở lần lệch
