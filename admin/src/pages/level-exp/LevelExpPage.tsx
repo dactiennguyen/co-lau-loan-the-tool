@@ -7,6 +7,8 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import type { LevelExpRow } from '@/types'
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { CHART, chartProps } from '@/theme'
 
 /** Giới hạn của server (`core::tuning::levels`): tối đa 1000 cấp, tổng EXP ≤ `XU_MAX`; đổi quá 50% thì cảnh báo. */
 const LEVELS_MAX = 1000
@@ -41,6 +43,8 @@ export function LevelExpPage() {
   }, [rows, defaults])
   const total = data.length ? data[data.length - 1].start + data[data.length - 1].exp : 0
   const big = data.filter((r) => r.def != null && Math.abs(r.exp - r.def) > r.def * BIG_CHANGE).length
+  // Trục log: dòng EXP < 1 (đang sửa dở, bảng đã báo lỗi) bỏ khỏi biểu đồ thay vì làm hỏng trục.
+  const chart = useMemo(() => data.map((r) => ({ level: r.level, exp: r.exp >= 1 ? r.exp : null, def: r.def })), [data])
   const cheaper = data.filter((r) => r.def != null && r.exp < r.def).length
   const bad = data.some((r, i) => r.level !== i + 1 || r.exp < 1) || total > XU_MAX || rows.length > LEVELS_MAX
 
@@ -74,11 +78,12 @@ export function LevelExpPage() {
       render: (_, r) => <span className="num">{fmt(r.start)}</span>,
     },
     {
-      title: 'world.toml',
+      title: 'So với world.toml',
       key: 'def',
       render: (_, r) => {
         if (r.def == null) return <Hint>không có (cấp mới)</Hint>
-        if (r.def === r.exp) return <Typography.Text type="secondary">{fmt(r.def)}</Typography.Text>
+        // Giống mặc định thì để trống: chỉ dòng đã sửa mới nổi lên.
+        if (r.def === r.exp) return null
         const pct = Math.round((r.exp * 100) / r.def)
         const far = Math.abs(r.exp - r.def) > r.def * BIG_CHANGE
         return (
@@ -132,6 +137,25 @@ export function LevelExpPage() {
               .join(' · ')}
           />
         )}
+        <Card size="small" title="EXP cần mỗi cấp" extra={<Typography.Text type="secondary">trục dọc theo cấp số nhân (log)</Typography.Text>}>
+          <div style={{ width: '100%', height: 240 }}>
+            <ResponsiveContainer>
+              <LineChart data={chart} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+                <CartesianGrid {...chartProps.grid} />
+                <XAxis dataKey="level" type="number" domain={['dataMin', 'dataMax']} {...chartProps.axis} />
+                <YAxis {...chartProps.axis} width={64} scale="log" domain={['auto', 'auto']} allowDataOverflow tickFormatter={(v: number) => fmt(v)} />
+                <Tooltip
+                  {...chartProps.tooltip}
+                  labelFormatter={(l) => `Cấp ${l}`}
+                  formatter={(v, k) => [`${fmt(Number(v))} EXP`, k === 'exp' ? 'Bản đang sửa' : 'world.toml']}
+                />
+                <Legend formatter={(k) => (k === 'exp' ? 'Bản đang sửa' : 'world.toml')} wrapperStyle={{ fontSize: 12 }} />
+                <Line type="monotone" dataKey="def" stroke={CHART.series[1]} strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+                <Line type="monotone" dataKey="exp" stroke={CHART.series[0]} strokeWidth={2} dot={false} isAnimationActive={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
         {bad && <Alert type="error" showIcon title={`Mỗi cấp cần EXP ≥ 1, tối đa ${LEVELS_MAX} cấp, tổng EXP ≤ ${fmt(XU_MAX)}`} />}
         <Space wrap>
           <Typography.Text>Nhân EXP từ cấp</Typography.Text>

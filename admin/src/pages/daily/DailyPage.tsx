@@ -150,7 +150,24 @@ export function DailyPage() {
       </Card>
       {d && (
         <Row gutter={[16, 16]}>
-          <Col xs={24} xxl={10}>
+          {/* Bảng nhiệm vụ rộng (6 cột sửa được): để hết chiều ngang cho khỏi phải cuộn. */}
+          <Col xs={24}>
+            <Card size="small" title={`Nhiệm vụ (${quests.length})`}>
+              <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+                {dupIds.size > 0 && <Alert type="error" showIcon title={`Mã trùng: ${[...dupIds].join(', ')}`} />}
+                <Table<Keyed<DailyDef>> rowKey="_key" size="small" pagination={false} dataSource={keyed(quests)} columns={questCols} scroll={{ x: 'max-content' }} />
+                <Button
+                  size="small"
+                  icon={<PlusOutlined />}
+                  onClick={() => set((x) => void x.quest.push({ id: nextId(x.quest.map((q) => q.id)), name: 'Nhiệm vụ mới', text: 'Hoàn thành %d lần', kind: 'kill', count: 10, per_level: 0, enabled: true }))}
+                >
+                  Thêm nhiệm vụ
+                </Button>
+                <Hint>Mã 113 Nhặt xu, 116 Sử dụng vật phẩm là mã của game gốc; giữ nguyên mã của nhiệm vụ cũ.</Hint>
+              </Space>
+            </Card>
+          </Col>
+          <Col xs={24} xl={14} xxl={12}>
             <Card size="small" title="Thưởng theo cấp (mỗi nhiệm vụ)">
               <Space orientation="vertical" size={10} style={{ width: '100%' }}>
                 <Table<Keyed<DailyReward>> rowKey="_key" size="small" pagination={false} dataSource={keyed(d.rewards)} columns={rewardCols} scroll={{ x: 'max-content' }} />
@@ -168,22 +185,6 @@ export function DailyPage() {
                     )
                   })}
                 </div>
-              </Space>
-            </Card>
-          </Col>
-          <Col xs={24} xxl={14}>
-            <Card size="small" title={`Nhiệm vụ (${quests.length})`}>
-              <Space orientation="vertical" size={10} style={{ width: '100%' }}>
-                {dupIds.size > 0 && <Alert type="error" showIcon title={`Mã trùng: ${[...dupIds].join(', ')}`} />}
-                <Table<Keyed<DailyDef>> rowKey="_key" size="small" pagination={false} dataSource={keyed(quests)} columns={questCols} scroll={{ x: 'max-content' }} />
-                <Button
-                  size="small"
-                  icon={<PlusOutlined />}
-                  onClick={() => set((x) => void x.quest.push({ id: nextId(x.quest.map((q) => q.id)), name: 'Nhiệm vụ mới', text: 'Hoàn thành %d lần', kind: 'kill', count: 10, per_level: 0, enabled: true }))}
-                >
-                  Thêm nhiệm vụ
-                </Button>
-                <Hint>Mã 113 Nhặt xu, 116 Sử dụng vật phẩm là mã của game gốc; giữ nguyên mã của nhiệm vụ cũ.</Hint>
               </Space>
             </Card>
           </Col>

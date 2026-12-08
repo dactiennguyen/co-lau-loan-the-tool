@@ -1,10 +1,11 @@
 import { lazy, type ComponentType, type CSSProperties } from 'react'
 import {
+  AimOutlined,
   AlertOutlined,
   AppstoreOutlined,
   BankOutlined,
   BarChartOutlined,
-  BuildOutlined,
+  LineChartOutlined,
   CalendarOutlined,
   ControlOutlined,
   CrownOutlined,
@@ -12,6 +13,7 @@ import {
   EnvironmentOutlined,
   ExperimentOutlined,
   EyeOutlined,
+  FieldTimeOutlined,
   FileSearchOutlined,
   FireOutlined,
   FlagOutlined,
@@ -68,7 +70,6 @@ const QuestsPage = lazyPage(() => import('@/pages/world/QuestsPage'), 'QuestsPag
 const StuckQuestsPage = lazyPage(() => import('@/pages/quests/StuckQuestsPage'), 'StuckQuestsPage')
 const ShopsPage = lazyPage(() => import('@/pages/shops/ShopsPage'), 'ShopsPage')
 const SmithPage = lazyPage(() => import('@/pages/smith/SmithPage'), 'SmithPage')
-const CraftsPage = lazyPage(() => import('@/pages/crafts/CraftsPage'), 'CraftsPage')
 const OpenPage = lazyPage(() => import('@/pages/open/OpenPage'), 'OpenPage')
 const GearPage = lazyPage(() => import('@/pages/gear/GearPage'), 'GearPage')
 const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'WelfarePage')
@@ -79,6 +80,7 @@ const LevelExpPage = lazyPage(() => import('@/pages/level-exp/LevelExpPage'), 'L
 const LevelMailPage = lazyPage(() => import('@/pages/level-mail/LevelMailPage'), 'LevelMailPage')
 const EventsPage = lazyPage(() => import('@/pages/events/EventsPage'), 'EventsPage')
 const BossesPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'BossesPage')
+const WorldBossConfigPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'WorldBossConfigPage')
 const MapBossesPage = lazyPage(() => import('@/pages/bosses/MapBossesPage'), 'MapBossesPage')
 const BossHistoryPage = lazyPage(() => import('@/pages/bosses/BossHistoryPage'), 'BossHistoryPage')
 const OpsMetricsPage = lazyPage(() => import('@/pages/stats/OpsMetricsPage'), 'OpsMetricsPage')
@@ -90,6 +92,13 @@ const AuditLogsPage = lazyPage(() => import('@/pages/audit-logs/AuditLogsPage'),
 const DonationsPage = lazyPage(() => import('@/pages/donate/DonationsPage'), 'DonationsPage')
 const DonateStatsPage = lazyPage(() => import('@/pages/donate/DonateStatsPage'), 'DonateStatsPage')
 const DonateSettingsPage = lazyPage(() => import('@/pages/donate/DonateSettingsPage'), 'DonateSettingsPage')
+const BattleRulesPage = lazyPage(() => import('@/pages/rules/BattleRulesPage'), 'BattleRulesPage')
+const CharacterRulesPage = lazyPage(() => import('@/pages/rules/CharacterRulesPage'), 'CharacterRulesPage')
+const ActivityRulesPage = lazyPage(() => import('@/pages/rules/ActivityRulesPage'), 'ActivityRulesPage')
+const AutoRulesPage = lazyPage(() => import('@/pages/rules/AutoRulesPage'), 'AutoRulesPage')
+const ArenaRulesPage = lazyPage(() => import('@/pages/rules/ArenaRulesPage'), 'ArenaRulesPage')
+const ClanCampPage = lazyPage(() => import('@/pages/rules/ClanCampPage'), 'ClanCampPage')
+const ClanRaidPage = lazyPage(() => import('@/pages/rules/ClanRaidPage'), 'ClanRaidPage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 
 /**
@@ -194,17 +203,6 @@ export const MENU: MenuGroup[] = [
           { path: '/announce/scheduled', label: 'Hẹn giờ', title: 'Thông báo hẹn giờ', page: ScheduledAnnouncementsPage },
         ],
       },
-      {
-        path: '/market',
-        perm: 'commands.view',
-        label: 'Chợ trời',
-        icon: ShopOutlined,
-        tabs: [
-          { path: '/market', label: 'Rao bán', page: MarketPage },
-          { path: '/market/rules', perm: 'economy.view', label: 'Luật', title: 'Chợ trời: phí, thời gian bán, khoảng giá', page: MarketRulesPage, keys: ['market'] },
-          { path: '/market/prices', label: 'Giá', title: 'Giá Chợ trời', page: MarketPricesPage },
-        ],
-      },
     ],
   },
   {
@@ -246,6 +244,19 @@ export const MENU: MenuGroup[] = [
           { path: '/quests/stuck', label: 'Nhiệm vụ kẹt', title: 'Nhiệm vụ kẹt', page: StuckQuestsPage },
         ],
       },
+      // Bảng EXP là tiến trình nhân vật nên ở Thế giới; quyền vẫn là Phần thưởng như khoá `level_exp` của server.
+      { path: '/level', perm: 'rewards.view', label: 'Bảng EXP', title: 'Bảng EXP lên cấp, cấp tối đa', icon: LineChartOutlined, page: LevelExpPage, keys: ['level_exp'] },
+      {
+        path: '/battle',
+        perm: 'world.view',
+        label: 'Trận & nhân vật',
+        title: 'Luật trận',
+        icon: AimOutlined,
+        tabs: [
+          { path: '/battle', label: 'Luật trận', page: BattleRulesPage, keys: ['battle'] },
+          { path: '/battle/character', label: 'Chỉ số nhân vật', title: 'Chỉ số nhân vật', page: CharacterRulesPage, keys: ['character'] },
+        ],
+      },
     ],
   },
   {
@@ -254,6 +265,17 @@ export const MENU: MenuGroup[] = [
     icon: DollarOutlined,
     pages: [
       { path: '/shops', perm: 'economy.view', label: 'Cửa hàng & Đổi Lượng', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
+      {
+        path: '/market',
+        perm: 'commands.view',
+        label: 'Chợ trời',
+        icon: ShopOutlined,
+        tabs: [
+          { path: '/market', label: 'Rao bán', page: MarketPage },
+          { path: '/market/rules', perm: 'economy.view', label: 'Luật', title: 'Chợ trời: phí, thời gian bán, khoảng giá', page: MarketRulesPage, keys: ['market'] },
+          { path: '/market/prices', label: 'Giá', title: 'Giá Chợ trời', page: MarketPricesPage },
+        ],
+      },
       {
         path: '/smith',
         perm: 'economy.view',
@@ -268,21 +290,21 @@ export const MENU: MenuGroup[] = [
           { path: '/smith/reelement', label: 'Đổi hệ', title: 'Pháp sư: đổi hệ trang bị' },
           { path: '/smith/ring', label: 'Ghép Nhẫn', title: 'Pháp sư: ghép Nhẫn Luyện Ngục' },
           { path: '/smith/spirit', label: 'Linh thú', title: 'Pháp sư: Linh thú' },
+          { path: '/smith/crafts', label: 'Chế tạo', title: 'Pháp sư: chế tạo', keys: ['crafts'] },
         ],
       },
-      { path: '/crafts', perm: 'economy.view', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, keys: ['crafts'] },
       { path: '/open', perm: 'economy.view', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
       { path: '/gear', perm: 'economy.view', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },
       {
         path: '/donate',
         perm: 'economy.view',
         label: 'Donate',
-        title: 'Ủng hộ: giao dịch chuyển khoản',
+        title: 'Donate: giao dịch chuyển khoản',
         icon: BankOutlined,
         tabs: [
           { path: '/donate', label: 'Giao dịch', page: DonationsPage },
-          { path: '/donate/stats', label: 'Thống kê', title: 'Ủng hộ: thống kê', page: DonateStatsPage },
-          { path: '/donate/settings', label: 'Cài đặt', title: 'Ủng hộ: ngân hàng, nội dung, tỉ lệ Lượng', page: DonateSettingsPage, keys: ['donate'] },
+          { path: '/donate/stats', label: 'Thống kê', title: 'Donate: thống kê', page: DonateStatsPage },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, tỉ lệ Lượng', page: DonateSettingsPage, keys: ['donate'] },
         ],
       },
     ],
@@ -296,15 +318,16 @@ export const MENU: MenuGroup[] = [
       { path: '/daily', perm: 'rewards.view', label: 'Nhiệm vụ hằng ngày', icon: ScheduleOutlined, page: DailyPage, keys: ['daily'] },
       { path: '/lucky-flip', perm: 'rewards.view', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, keys: ['lucky_flip'] },
       { path: '/gift-codes', perm: 'rewards.view', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, keys: ['gift_codes'] },
+      { path: '/level/mail', perm: 'rewards.view', label: 'Quà lên cấp', icon: RiseOutlined, page: LevelMailPage, keys: ['level_mail'] },
       {
-        path: '/level',
+        path: '/activity',
         perm: 'rewards.view',
-        label: 'Lên cấp',
-        title: 'Bảng EXP lên cấp, cấp tối đa',
-        icon: RiseOutlined,
+        label: 'Năng động & tự động',
+        title: 'Điểm năng động',
+        icon: FieldTimeOutlined,
         tabs: [
-          { path: '/level', label: 'Bảng EXP', page: LevelExpPage, keys: ['level_exp'] },
-          { path: '/level/mail', label: 'Quà lên cấp', title: 'Quà lên cấp', page: LevelMailPage, keys: ['level_mail'] },
+          { path: '/activity', label: 'Điểm năng động', page: ActivityRulesPage, keys: ['activity'] },
+          { path: '/activity/auto', label: 'Giờ tự động', title: 'Giờ tự động đánh quái', page: AutoRulesPage, keys: ['auto'] },
         ],
       },
     ],
@@ -322,9 +345,23 @@ export const MENU: MenuGroup[] = [
         title: 'Boss thế giới',
         icon: FireOutlined,
         tabs: [
-          { path: '/bosses', label: 'Boss thế giới', page: BossesPage, keys: ['world_bosses'] },
+          { path: '/bosses', label: 'Boss thế giới', page: BossesPage },
+          { path: '/bosses/world', label: 'Cấu hình boss thế giới', title: 'Boss thế giới: lịch, máu, thưởng', page: WorldBossConfigPage, keys: ['world_bosses'] },
           { path: '/bosses/map', label: 'Boss bản đồ', title: 'Boss bản đồ', page: MapBossesPage, keys: ['map_bosses'] },
           { path: '/bosses/history', label: 'Lịch sử', title: 'Lịch sử boss thế giới', page: BossHistoryPage },
+        ],
+      },
+      { path: '/arena', perm: 'events.view', label: 'Đấu Trường', title: 'Đấu Trường: lịch, điểm, thưởng', icon: TrophyOutlined, page: ArenaRulesPage, keys: ['arena'] },
+      {
+        path: '/clan-rules',
+        perm: 'events.view',
+        // Khác mục "Sứ quân" ở Theo dõi (`/clans`: danh sách, thành viên): đây là luật Doanh Trại, Tiễu phỉ.
+        label: 'Luật Sứ quân',
+        title: 'Sứ quân: Doanh Trại',
+        icon: FlagOutlined,
+        tabs: [
+          { path: '/clan-rules', label: 'Doanh Trại', page: ClanCampPage, keys: ['clan_camp'] },
+          { path: '/clan-rules/raid', label: 'Tiễu phỉ', title: 'Sứ quân: Tiễu phỉ', page: ClanRaidPage, keys: ['clan_raid'] },
         ],
       },
     ],
@@ -376,6 +413,7 @@ export const REDIRECTS: Record<string, string> = {
   '/drops': '/mobs/drops',
   '/map-bosses': '/bosses/map',
   '/level-exp': '/level',
+  '/crafts': '/smith/crafts',
   '/level-mail': '/level/mail',
   '/stats/ops': '/stats',
   '/stats/actions': '/history',

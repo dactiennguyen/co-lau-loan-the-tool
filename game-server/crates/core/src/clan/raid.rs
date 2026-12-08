@@ -17,7 +17,7 @@ use super::{
 };
 use crate::action::{GameError, Outcome, Translate};
 use crate::common::time::{MINUTE_MS, SECOND_MS};
-use crate::data::{Catalog, MobDef, NAME_MAX};
+use crate::data::{Catalog, MobDef, NAME_MAX, REWARD_ITEMS_MAX, XU_MAX};
 use crate::events::{self, GameEvent};
 use crate::items::Grant;
 use crate::mail::{MailItem, MailText, NewMail};
@@ -33,6 +33,8 @@ pub const STARTER_ROLE: Role = Role::Commander;
 const BATTLES_MAX: u8 = 100;
 /// Phút một lượt tối đa (một ngày).
 const MINUTES_MAX: u32 = 24 * 60;
+/// Cấp chỉ số khai của quái ải tối đa (bằng cấp tối đa lớn nhất của bảng EXP).
+const BASE_LEVEL_MAX: u16 = 1000;
 
 /// Loại lượt (`sqz.f`; `sqac.c(1)` = "Phỉ tướng", số khác = "Tiễu phỉ"). [Đo code]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, EnumIter)]
@@ -231,6 +233,26 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     if r.exp_permille > 10_000 {
         out.push("clan_raid: exp_permille tối đa 10000".into());
+    }
+    if r.base_level > BASE_LEVEL_MAX {
+        out.push(format!("clan_raid: base_level tối đa {BASE_LEVEL_MAX}"));
+    }
+    if [r.stage_prestige, r.chief_prestige, r.chief_fund]
+        .iter()
+        .any(|&v| v > XU_MAX)
+    {
+        out.push(format!(
+            "clan_raid: stage_prestige, chief_prestige, chief_fund tối đa {XU_MAX}"
+        ));
+    }
+    if !(1..=super::MAX_LEVEL).contains(&r.warlord_clan_level) {
+        out.push(format!(
+            "clan_raid: warlord_clan_level cần 1–{}",
+            super::MAX_LEVEL
+        ));
+    }
+    if r.reward.len() > REWARD_ITEMS_MAX {
+        out.push(format!("clan_raid: quà tối đa {REWARD_ITEMS_MAX} món"));
     }
     for &(item, qty) in &r.reward {
         if cat.item(item).is_none() || qty == 0 {

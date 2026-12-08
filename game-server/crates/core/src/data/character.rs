@@ -1,6 +1,6 @@
 //! Hệ, công thức chỉ số chung và bảng EXP theo cấp. Luật: docs/rules/characters.md#chỉ-số
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 use crate::characters;
@@ -37,7 +37,9 @@ pub struct ElementDef {
     pub crit_agility_divisor: f64,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// `[character]`. Sửa lúc chạy bằng khoá `character` của trang quản trị (`tuning::CHARACTER`): chỉ số tính lại mỗi lần đọc
+/// nhân vật (người online nhận lại CharacterInfo), điểm mỗi cấp chỉ cho lần lên cấp sau.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CharacterRules {
     /// Mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, và Thể Lực tự cộng.

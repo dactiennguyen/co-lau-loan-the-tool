@@ -112,7 +112,11 @@ fn mob_peach() -> f64 {
     4.5
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// `[battle]`. Sửa lúc chạy bằng khoá `battle` của trang quản trị (`tuning::BATTLE`): server đọc mỗi lượt nên trận
+/// đang đánh theo bản mới từ lượt sau, trừ `turn_secs` (client nhận lúc bắt đầu trận nên mỗi trận giữ số lúc vào
+/// trận: `Fight::turn`, `Live::turn_secs` của Khiêu chiến); `rage_full`,
+/// `mob_skill_level` chỉ sửa trong world.toml (client Unity giữ cùng số, `RemoteBattleSpec`).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BattleRules {
     pub turn_secs: u8,
@@ -350,4 +354,31 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     if b.mob_skill_level == 0 {
         out.push("battle: mob_skill_level phải lớn hơn 0".into());
     }
+    // Số mũ lớn làm EXP quái, EXP mất khi thua tràn (cấp tối đa tới 1.000): 1.000 × 1.000^3 = 10^12.
+    if b.mob_exp_pow > POW_MAX || b.lose_exp_pow > POW_MAX {
+        out.push(format!("battle: mob_exp_pow, lose_exp_pow cần 0–{POW_MAX}"));
+    }
+    if b.mob_exp_mul > MUL_MAX || b.lose_exp_mul > MUL_MAX {
+        out.push(format!("battle: mob_exp_mul, lose_exp_mul cần 0–{MUL_MAX}"));
+    }
+    if b.crit_multiplier < 1.0 {
+        out.push("battle: crit_multiplier phải ≥ 1 (đòn chí mạng không nhỏ hơn đòn thường)".into());
+    }
+    if b.level_gap > 1.0 || b.exp_gap_penalty > 1.0 || b.exp_gap_bonus > 1.0 {
+        out.push(
+            "battle: level_gap, exp_gap_penalty, exp_gap_bonus cần 0–1 (mỗi cấp tối đa 100%)"
+                .into(),
+        );
+    }
+    if b.exp_bonus_levels > LEVEL_GAP_MAX || b.reward_max_gap > LEVEL_GAP_MAX {
+        out.push(format!(
+            "battle: exp_bonus_levels, reward_max_gap tối đa {LEVEL_GAP_MAX}"
+        ));
+    }
 }
+
+/// Số mũ, hệ số tối đa của công thức EXP quái và EXP mất khi thua (`check_battle`).
+const POW_MAX: f64 = 3.0;
+const MUL_MAX: f64 = 1000.0;
+/// Chênh cấp tối đa của `exp_bonus_levels`, `reward_max_gap` (cấp tối đa của bảng EXP là 1.000).
+const LEVEL_GAP_MAX: u16 = 1000;

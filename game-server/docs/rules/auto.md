@@ -65,7 +65,8 @@ giới hạn [game gốc: mô tả món]. Notice "Đã dùng Bùa Tự Động 1
 
 ## Cấu hình
 
-`[auto]` của `data/world.toml`:
+`[auto]` của `data/world.toml` (từ 08/12 sửa lúc chạy bằng khoá `auto`, màn Năng động & tự động › Giờ tự động,
+[admin.md](admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân)):
 
 | Khoá | Mặc định | Ý nghĩa |
 |---|---|---|

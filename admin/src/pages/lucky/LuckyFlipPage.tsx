@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Alert, Button, Card, Form, Space, Switch, Table, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Form, Space, Switch, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, LockOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
@@ -141,7 +141,10 @@ export function LuckyFlipPage() {
               <IntInput min={1} max={BATCH_MAX} width={80} value={r.batch} onChange={(v) => set((d) => void (d.batch = v))} />
             </Form.Item>
             <Form.Item label="Tối đa mỗi ngày" tooltip="Số lượt mỗi ngày (giờ Việt Nam); 0 là không giới hạn">
-              <IntInput width={110} max={1_000_000} value={r.daily_max} onChange={(v) => set((d) => void (d.daily_max = v))} />
+              <Space size={6} align="center">
+                <IntInput width={110} max={1_000_000} suffix="lượt" value={r.daily_max} onChange={(v) => set((d) => void (d.daily_max = v))} />
+                {r.daily_max === 0 && <Tag color="blue">không giới hạn</Tag>}
+              </Space>
             </Form.Item>
           </Form>
         )}
@@ -164,7 +167,7 @@ export function LuckyFlipPage() {
                 {ticketValue != null && ev > ticketValue ? ': trung bình người chơi lời' : ''}
               </span>
             }
-            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC; Xu, Xu khóa tính thẳng${luong ? `, 1 Lượng = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC tính 0.' : ''}`}
+            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu, Xu khóa tính thẳng${luong ? `, 1 Lượng = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
           />
         )}
         <ShareHint />

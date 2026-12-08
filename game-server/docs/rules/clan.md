@@ -230,7 +230,8 @@ Bản đồ M26 "Doanh Trại" (`data/maps/M26.bin` từ gói s2c/11 DT4, `[[map
 ## Tiễu phỉ
 
 Lượt đánh phỉ của cả sứ quân ở Sơn Trại M27. Số đo: [23-danh-phi.md](../../../docs/app/events/23-danh-phi.md) (DP1, DP2;
-một lượt thật của sứ quân cấp 5, hết giờ ở ải 2). Luật: `game_core::clan::raid`, số: `[clan_raid]` của `data/world.toml`;
+một lượt thật của sứ quân cấp 5, hết giờ ở ải 2). Luật: `game_core::clan::raid`, số: `[clan_raid]` của `data/world.toml` (từ 08/12 sửa lúc chạy bằng khoá `clan_raid`, trừ bản
+đồ, NPC, quái, số ải: [admin.md](admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân); `[clan_camp]` tương tự với khoá `clan_camp`);
 server: `handlers::clan::raid`, `fight::challenge` / `finish`. Client Unity: `ClanKind.Raid`, `ClanRaid`, `ClanRaidTurns` và tab
 Hoạt động của `ClanWindow` ([23-danh-phi.md#bản-làm-lại](../../../docs/app/events/23-danh-phi.md#bản-làm-lại)).
 

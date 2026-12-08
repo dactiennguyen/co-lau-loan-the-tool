@@ -26,10 +26,26 @@ export const share = (o: OpenDef, g: OpenGift) => {
   return t ? (g.weight * 100) / t : 0
 }
 
-/** Giá dùng để tính kỳ vọng: Lượng ra Xu theo Đổi Lượng, giá rẻ nhất của mỗi món ở cửa hàng NPC (Xu). */
+/**
+ * Giá dùng để tính kỳ vọng: Lượng ra Xu theo Đổi Lượng, giá rẻ nhất của mỗi món ở cửa hàng NPC (Xu), và giá trung vị
+ * Chợ trời 30 ngày (Xu mỗi cái) cho món không có giá nào khác. Server (`open::unit_value`) không dùng giá Chợ trời: đó là
+ * số tham khảo riêng của trang quản trị.
+ */
 export interface Prices {
   luong: number
   shop: Map<number, number>
+  market?: Map<number, number>
+}
+
+/** Nguồn giá của một món (để ghi bên cạnh số). */
+export type PriceSource = 'fixed' | 'sell' | 'shop' | 'market' | null
+
+export function priceSource(item: number, names: Map<number, ItemDef>, p: Prices): PriceSource {
+  if (item === 40 || item === 41 || item === 42) return 'fixed'
+  if ((names.get(item)?.sell ?? 0) > 0) return 'sell'
+  if (p.shop.has(item)) return 'shop'
+  if (p.market?.has(item)) return 'market'
+  return null
 }
 
 /** Giá rẻ nhất của mỗi món ở cửa hàng NPC, tính bằng Xu (Lượng theo `luong`), như `open::unit_value` của server. */
@@ -44,13 +60,13 @@ export function shopPrices(shops: ShopDef[], luong: number): Map<number, number>
 }
 
 /** Giá một đơn vị (Xu): Xu, Xu khóa tính thẳng; Lượng theo Đổi Lượng; món theo giá mua lại, không có thì giá rẻ nhất ở
- * cửa hàng NPC; `null` là chưa có giá nào. */
+ * cửa hàng NPC, không có nữa thì giá trung vị Chợ trời; `null` là chưa có giá nào. */
 export function unitValue(item: number, names: Map<number, ItemDef>, p: Prices): number | null {
   if (item === 40 || item === 41) return 1
   if (item === 42) return p.luong
   const sell = names.get(item)?.sell ?? 0
   if (sell > 0) return sell
-  return p.shop.get(item) ?? null
+  return p.shop.get(item) ?? p.market?.get(item) ?? null
 }
 
 /** Bảng trang bị của hộp cấp `level` (dòng cuối có `min_level` ≤ cấp), như server. */
@@ -73,7 +89,19 @@ export function giftValue(o: OpenDef, g: OpenGift, names: Map<number, ItemDef>, 
   return { value: ((g.min + g.max) / 2) * (v ?? 0), rough: v == null, unpriced: v == null }
 }
 
-/** Kỳ vọng mỗi lần mở (Xu): Σ % ra × giá trị trung bình, như `open::expected_value` của server. */
+/**
+ * Hộp có món tính theo giá Chợ trời. Server (`open::expected_value`, cảnh báo "kỳ vọng cao hơn phí" lúc lưu) coi món đó
+ * chưa có giá (tính 0), nên kỳ vọng của hộp này ở admin khác số server dùng để cảnh báo.
+ */
+export function usesMarket(o: OpenDef, names: Map<number, ItemDef>, p: Prices): boolean {
+  return o.gifts.some((g) => {
+    const ids = g.gear ? (gearPool(g, o.level)?.items ?? []) : g.item != null ? [g.item] : []
+    return ids.some((id) => priceSource(id, names, p) === 'market')
+  })
+}
+
+/** Kỳ vọng mỗi lần mở (Xu): Σ % ra × giá trị trung bình, như `open::expected_value` của server, trừ giá Chợ trời
+ * (server không có, xem `usesMarket`). */
 export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices): { value: number; rough: boolean } {
   const t = totalWeight(o)
   let value = 0

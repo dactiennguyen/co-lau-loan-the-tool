@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { App, Button, Card, Grid, Progress, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
+import { App, Button, Card, Progress, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { ThunderboltOutlined } from '@ant-design/icons'
 import { AdminEventsService } from '@/services/adminEvents.service'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
@@ -15,13 +15,25 @@ import { BOSS_PHASE } from '@/lib/bossHistory'
 
 const PHASE: Record<Boss['phase'], { label: string; color: string }> = BOSS_PHASE
 
-export function BossesPage() {
-  const { message, modal } = App.useApp()
-  const screens = Grid.useBreakpoint()
-  const queryClient = useQueryClient()
-  const { data, isLoading } = useQuery({ queryKey: ['admin-bosses'], queryFn: AdminEventsService.bosses, refetchInterval: LIVE_MS })
+const useBosses = () => useQuery({ queryKey: ['admin-bosses'], queryFn: AdminEventsService.bosses, refetchInterval: LIVE_MS })
+
+/** Tab "Cấu hình boss thế giới" (khoá `world_bosses`): lịch, máu, thưởng; bảng trạng thái chỉ để đối chiếu. */
+export function WorldBossConfigPage() {
+  const { data } = useBosses()
   const cfg = useConfigDraft<WorldBossDef[]>('world_bosses')
   useLeaveGuard(cfg.dirty)
+  return (
+    <Card>
+      <WorldBossConfig cfg={cfg} live={data} />
+    </Card>
+  )
+}
+
+/** Tab "Boss thế giới": trạng thái từng boss (tự làm mới), mở một dòng xem bảng sát thương, gọi boss ra ngoài lịch. */
+export function BossesPage() {
+  const { message, modal } = App.useApp()
+  const queryClient = useQueryClient()
+  const { data, isLoading } = useBosses()
   const start = useMutation({
     mutationFn: AdminEventsService.startBoss,
     onSettled: () => setTimeout(() => queryClient.invalidateQueries({ queryKey: ['admin-bosses'] }), 500),
@@ -94,41 +106,20 @@ export function BossesPage() {
   ]
 
   return (
-    <Card>
-      <Tabs
-        // Màn hẹp: bỏ dòng chú thích bên phải để hai thẻ không bị dồn vào menu "…".
-        tabBarExtraContent={screens.md ? <Typography.Text type="secondary">trạng thái tự làm mới mỗi 5 giây</Typography.Text> : undefined}
-        items={[
-          {
-            key: 'live',
-            label: 'Trạng thái',
-            children: (
-              <Table
-                rowKey="spawn"
-                columns={columns}
-                dataSource={data}
-                loading={isLoading}
-                pagination={false}
-                scroll={{ x: 1100 }}
-                // Mở một dòng: sát thương từng bậc của phiên, tự làm mới như bảng trên.
-                expandable={{
-                  expandedRowRender: (b) => <BossBoardPanel spawn={b.spawn} />,
-                  rowExpandable: (b) => b.session > 0,
-                }}
-                locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
-              />
-            ),
-          },
-          {
-            key: 'config',
-            label: (
-              <span>
-                Cấu hình {cfg.dirty ? <Tag color="blue">nháp</Tag> : cfg.info?.overridden ? <Tag color="gold">đã sửa</Tag> : null}
-              </span>
-            ),
-            children: <WorldBossConfig cfg={cfg} live={data} />,
-          },
-        ]}
+    <Card size="small" title="Trạng thái" extra={<Typography.Text type="secondary">tự làm mới mỗi 5 giây</Typography.Text>}>
+      <Table
+        rowKey="spawn"
+        columns={columns}
+        dataSource={data}
+        loading={isLoading}
+        pagination={false}
+        scroll={{ x: 1100 }}
+        // Mở một dòng: sát thương từng bậc của phiên, tự làm mới như bảng trên.
+        expandable={{
+          expandedRowRender: (b) => <BossBoardPanel spawn={b.spawn} />,
+          rowExpandable: (b) => b.session > 0,
+        }}
+        locale={{ emptyText: 'Dữ liệu thế giới không có boss' }}
       />
     </Card>
   )

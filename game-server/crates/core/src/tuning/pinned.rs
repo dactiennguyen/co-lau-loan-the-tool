@@ -1,0 +1,213 @@
+//! Ô chỉ sửa được trong `world.toml` của các mục thêm 08/12 (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân):
+//! mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC (server so dòng người chơi chọn với chữ này), số mà client Unity cũng
+//! giữ (`RemoteBattleSpec.RageFull`, `MobSkillLevel`, `ArenaSpec.DuelLevel`, `InviteSeconds`), mã và số cấp của Binh pháp,
+//! mã và món của Quân nhu, số ải Tiễu phỉ. Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
+//! áp dụng được khi world.toml đổi các ô đó; `PUT /config/{key}` gửi ô khác world.toml thì bị từ chối (`locked`).
+
+use super::{diff, Patch};
+use crate::activity::ActivityRules;
+use crate::arena::ArenaRules;
+use crate::clan::{CampRules, RaidRules};
+use crate::data::{BattleRules, Catalog};
+
+/// Số chấm "Hôm nay" tối đa client Unity vẽ (`ArenaRankedSpec.MaxPips`).
+const CLIENT_PIPS_MAX: u16 = 5;
+
+pub(super) fn battle(v: &BattleRules, d: &BattleRules) -> BattleRules {
+    BattleRules {
+        rage_full: d.rage_full,
+        mob_skill_level: d.mob_skill_level,
+        ..v.clone()
+    }
+}
+
+pub(super) fn activity(v: &ActivityRules, d: &ActivityRules) -> ActivityRules {
+    ActivityRules {
+        npc: d.npc,
+        label: d.label.clone(),
+        ..v.clone()
+    }
+}
+
+pub(super) fn arena(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
+    let mut out = ArenaRules {
+        map: d.map,
+        enter_x: d.enter_x,
+        enter_y: d.enter_y,
+        enter_npc: d.enter_npc,
+        enter_label: d.enter_label.clone(),
+        leave_npc: d.leave_npc,
+        leave_label: d.leave_label.clone(),
+        leave_map: d.leave_map,
+        leave_x: d.leave_x,
+        leave_y: d.leave_y,
+        judge_npc: d.judge_npc,
+        rules_label: d.rules_label.clone(),
+        reward_label: d.reward_label.clone(),
+        matches_label: d.matches_label.clone(),
+        duel_level: d.duel_level,
+        invite_secs: d.invite_secs,
+        ..v.clone()
+    };
+    let (k, dk) = (&mut out.ranked, &d.ranked);
+    k.signup_label = dk.signup_label.clone();
+    k.leave_label = dk.leave_label.clone();
+    k.points_label = dk.points_label.clone();
+    k.board_label = dk.board_label.clone();
+    out
+}
+
+/// Binh pháp, Quân nhu theo đúng danh sách của world.toml (mã, tên, hiệu ứng, số cấp; mục, món): chỉ lấy của bản sửa mô
+/// tả, chữ hiệu ứng, cấp sứ quân cần, giá từng cấp, % từng cấp (đủ số cấp), và giá, giới hạn tuần, cấp cần của Quân nhu.
+pub(super) fn camp(v: &CampRules, d: &CampRules) -> CampRules {
+    let mut out = d.clone();
+    out.stay_days = v.stay_days;
+    for t in &mut out.tactics {
+        let Some(x) = v.tactics.iter().find(|x| x.id == t.id) else {
+            continue;
+        };
+        t.desc = x.desc.clone();
+        t.clan_level = x.clan_level;
+        if x.costs.len() == t.costs.len() {
+            t.costs = x.costs.clone();
+        }
+        if x.effects.len() == t.effects.len() {
+            t.effects = x.effects.clone();
+        }
+        if x.bonus.len() == t.bonus.len() {
+            t.bonus = x.bonus.clone();
+        }
+    }
+    for s in &mut out.supplies {
+        if let Some(x) = v.supplies.iter().find(|x| x.row == s.row) {
+            s.price = x.price;
+            s.week = x.week;
+            s.clan_level = x.clan_level;
+        }
+    }
+    out
+}
+
+pub(super) fn raid(v: &RaidRules, d: &RaidRules) -> RaidRules {
+    RaidRules {
+        map: d.map,
+        enter_x: d.enter_x,
+        enter_y: d.enter_y,
+        start_npc: d.start_npc,
+        start_label: d.start_label.clone(),
+        gate_npc: d.gate_npc,
+        gate_label: d.gate_label.clone(),
+        mob: d.mob,
+        chief: d.chief,
+        stages: if v.stages.len() == d.stages.len() {
+            v.stages.clone()
+        } else {
+            d.stages.clone()
+        },
+        ..v.clone()
+    }
+}
+
+/// Bản sửa `p` đã thay các ô chỉ sửa trong world.toml bằng số của `default`; mục khác giữ nguyên.
+fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
+    Some(match p {
+        Patch::Battle(x) => Patch::Battle(Box::new(battle(x, &default.battle))),
+        Patch::Activity(x) => Patch::Activity(activity(x, &default.activity)),
+        Patch::Arena(x) => Patch::Arena(Box::new(arena(x, &default.arena))),
+        Patch::ClanCamp(x) => Patch::ClanCamp(Box::new(camp(x, &default.clan_camp))),
+        Patch::ClanRaid(x) => Patch::ClanRaid(Box::new(raid(x, &default.clan_raid))),
+        _ => return None,
+    })
+}
+
+/// Lỗi cho bản sửa gửi lên (`PUT /config/{key}`) có ô chỉ sửa được trong world.toml khác world.toml. Lúc khởi động hay
+/// quay lại bản cũ không gọi hàm này: các ô đó tự lấy theo world.toml (`Patch::apply`).
+pub fn locked(p: &Patch, default: &Catalog) -> Vec<String> {
+    let Some(pinned) = pin(p, default) else {
+        return Vec::new();
+    };
+    diff(&p.to_json(), &pinned.to_json())
+        .into_iter()
+        .map(|c| {
+            let want = c
+                .after
+                .map_or_else(|| "không có".to_string(), |v| v.to_string());
+            format!(
+                "{}: {} chỉ sửa được trong world.toml (world.toml: {want})",
+                p.key(),
+                c.path
+            )
+        })
+        .collect()
+}
+
+/// `character`: điểm mỗi cấp chỉ tính cho lần lên cấp sau; kỹ năng cần nội lực hơn thanh nội lực thì không dùng được.
+pub(super) fn character_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    let (r, d) = (&next.character, &default.character);
+    let mut out = Vec::new();
+    if (r.points_per_level, r.skill_points_per_level)
+        != (d.points_per_level, d.skill_points_per_level)
+    {
+        out.push(
+            "character: điểm tiềm năng, điểm kỹ năng mỗi cấp chỉ cộng cho lần lên cấp sau khi lưu; nhân vật đã lên cấp giữ số \
+             điểm cũ (kể cả khi Tẩy điểm)"
+                .to_string(),
+        );
+    }
+    let over: Vec<String> = next
+        .skills
+        .iter()
+        .filter(|k| k.mp.values().into_iter().max().unwrap_or(0) > r.mp_max)
+        .map(|k| format!("{} {}", k.id, k.name))
+        .collect();
+    if !over.is_empty() {
+        out.push(format!(
+            "character: thanh nội lực {} nhỏ hơn nội lực cần của kỹ năng {}: cấp đó không dùng được trong trận",
+            r.mp_max,
+            over.join(", ")
+        ));
+    }
+    out
+}
+
+/// `arena`: lời Luật, Thưởng là chữ viết tay (không tự theo số); client chỉ vẽ tối đa 5 chấm "Hôm nay".
+pub(super) fn arena_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    let (r, d) = (&next.arena, &default.arena);
+    let (k, dk) = (&r.ranked, &d.ranked);
+    let mut out = Vec::new();
+    let numbers = (
+        &k.days,
+        &k.start,
+        k.minutes,
+        k.daily_matches,
+        k.week_matches,
+        k.week_opponents,
+        &k.daily_rewards,
+        &k.weekly_rewards,
+        r.cooldown_secs,
+    ) != (
+        &dk.days,
+        &dk.start,
+        dk.minutes,
+        dk.daily_matches,
+        dk.week_matches,
+        dk.week_opponents,
+        &dk.daily_rewards,
+        &dk.weekly_rewards,
+        d.cooldown_secs,
+    );
+    if numbers && r.rules_text == d.rules_text && r.reward_text == d.reward_text {
+        out.push(
+            "arena: lịch, số trận hay phần thưởng đã đổi mà lời Luật, Thưởng của Lôi Đài Quan vẫn như world.toml: người \
+             chơi đọc số cũ"
+                .to_string(),
+        );
+    }
+    if k.daily_matches > CLIENT_PIPS_MAX {
+        out.push(format!(
+            "arena.ranked: daily_matches {} lớn hơn {CLIENT_PIPS_MAX}: client chỉ vẽ {CLIENT_PIPS_MAX} chấm \"Hôm nay\"",
+            k.daily_matches
+        ));
+    }
+    out
+}

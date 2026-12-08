@@ -12,8 +12,8 @@ import { errorMessage } from '@/lib/apiError'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
 import type { ItemDef, OpenDef, OpenGift } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { CURRENCIES, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight } from './openMath'
-import { usePrices } from './usePrices'
+import { CURRENCIES, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight, usesMarket } from './openMath'
+import { MARKET_DAYS, usePrices } from './usePrices'
 import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
 import { RollItems, gearPresets, useItemDefs } from '@/pages/drops/RollItems'
 import { GAME } from '@/theme'
@@ -25,6 +25,9 @@ const money = (v: number) => Math.round(v).toLocaleString('vi-VN')
 
 /** Mở hộp (khoá `open`): trứng, rương, Bình Huyết Linh (Đầy). Danh sách hộp ở trên, bấm một hộp để sửa phí và bảng quà. */
 /** Thiếu quyền đọc giá (Cửa hàng, Đổi Lượng): Lượng và giá cửa hàng NPC tính 0, nên kỳ vọng chỉ là ước, không kết luận lời/thu. */
+/** Ghi chú khi kỳ vọng có món tính theo giá Chợ trời (server không dùng giá này). */
+const MARKET_NOTE = `Có món tính theo giá trung vị Chợ trời ${MARKET_DAYS} ngày. Server không dùng giá này (coi món đó chưa có giá, tính 0), nên cảnh báo "kỳ vọng cao hơn phí" của server lúc lưu có thể khác số ở đây.`
+
 const withMissing = <T extends { rough: boolean }>(ev: T, missing: boolean): T => (missing ? { ...ev, rough: true } : ev)
 
 /**
@@ -120,8 +123,13 @@ export function OpenPage() {
               {money(ev.value)} Xu
             </span>
             {o.fee > 0 && fee > 0 && ev.rough && !over && (
-              <Tooltip title={missing ? 'Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC tính 0, chưa biết người chơi lời hay lỗ' : 'Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ'}>
+              <Tooltip title={missing ? 'Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời tính 0, chưa biết người chơi lời hay lỗ' : 'Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ'}>
                 <Tag>chưa so được ({pct((ev.value * 100) / fee)} phí trở lên)</Tag>
+              </Tooltip>
+            )}
+            {usesMarket(o, names, prices) && (
+              <Tooltip title={MARKET_NOTE}>
+                <Tag>có giá Chợ trời</Tag>
               </Tooltip>
             )}
             {o.fee > 0 && fee > 0 && !(ev.rough && !over) && (
@@ -239,12 +247,21 @@ export function OpenPage() {
         if (!box) return null
         const v = giftValue(box, g, names, prices)
         if (v.unpriced && !g.gear) return <Hint>chưa có giá</Hint>
+        // Quà trang bị: có món mẫu nào trong bảng của cấp hộp lấy giá Chợ trời (như `usesMarket` của cả hộp).
+        const fromMarket = usesMarket({ ...box, gifts: [g] }, names, prices)
         return (
-          <span className="num">
-            {v.rough ? 'ước ' : ''}
-            {money(v.value)}
-            {v.unpriced ? '+' : ''}
-          </span>
+          <Space orientation="vertical" size={0} style={{ alignItems: 'flex-end' }}>
+            <span className="num">
+              {v.rough ? 'ước ' : ''}
+              {money(v.value)}
+              {v.unpriced ? '+' : ''}
+            </span>
+            {fromMarket && (
+              <Tooltip title={`${g.gear ? 'Có món mẫu' : 'Món'} không có giá cửa hàng: lấy giá trung vị mỗi cái ở Chợ trời ${MARKET_DAYS} ngày qua (tab Chợ trời → Giá)`}>
+                <Hint>giá Chợ trời</Hint>
+              </Tooltip>
+            )}
+          </Space>
         )
       },
     },
@@ -283,6 +300,7 @@ export function OpenPage() {
 
   const ev = box ? withMissing(expectedValue(box, names, prices), missing) : null
   const fee = box ? feeValue(box, luong) : 0
+  const boxMarket = box ? usesMarket(box, names, prices) : false
   const jumps = box
     ? [...now.entries()].filter(([k, v]) => (before.has(k) ? v > before.get(k)! * RARE_JUMP : dflt != null))
     : []
@@ -380,15 +398,20 @@ export function OpenPage() {
                     <span>
                       Kỳ vọng mỗi lần mở: {ev.rough ? <b>ước </b> : ''}
                       <b>{money(ev.value)} Xu</b> theo giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC (Xu, Xu khóa
-                      tính thẳng{luong ? `, 1 Lượng = ${money(luong)} Xu theo Đổi Lượng` : ''})
+                      tính thẳng{luong ? `, 1 Lượng = ${money(luong)} Xu theo Đổi Lượng` : ''}; không có giá nào thì lấy trung vị Chợ trời {MARKET_DAYS} ngày)
                       {box.fee > 0 ? ` · phí ${money(fee)} Xu (${fee ? pct((ev.value * 100) / fee) : '—'})` : ' · không phí'}
                       {box.fee > 0 && ev.value > fee ? ' · kỳ vọng cao hơn phí' : ''}
                     </span>
                   }
                   description={
-                    ev.rough
-                      ? `Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC cũng tính 0.' : ''}`
-                      : undefined
+                    ev.rough || boxMarket ? (
+                      <>
+                        {ev.rough &&
+                          `Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời cũng tính 0.' : ''}`}
+                        {ev.rough && boxMarket && ' '}
+                        {boxMarket && MARKET_NOTE}
+                      </>
+                    ) : undefined
                   }
                 />
               )}

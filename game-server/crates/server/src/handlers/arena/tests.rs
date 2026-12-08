@@ -558,6 +558,7 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
     cb.fight = Some(crate::session::Fight {
         battle: duel.live().battle.clone(),
         deadline: None,
+        turn: Duration::from_secs(30),
         seq: 0,
         boss: None,
         map_boss: None,
@@ -698,6 +699,7 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
     cb.fight = Some(crate::session::Fight {
         battle,
         deadline: None,
+        turn: Duration::from_secs(30),
         seq: 0,
         boss: None,
         map_boss: None,

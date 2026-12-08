@@ -19,17 +19,26 @@ export const BRAND = {
   warning: '#FB923C',
   /** Đỏ son (chữ lỗi 6:1 trên nền thẻ; nút nguy hiểm dùng chữ onPrimary). */
   error: '#F87171',
-  bg: '#0B1020',
-  sider: '#090D1A',
-  surface: '#151C30',
-  surfaceAlt: '#11182A',
-  elevated: '#1C2540',
-  muted: '#232C47',
+  // Ba lớp nền tách nhau rõ (08/12: bản cũ thẻ/trang 1,12:1, ô nhập/thẻ 1,04:1 nên trang nhìn xỉn): trang tối nhất,
+  // thẻ sáng hơn hẳn, ô nhập lõm xuống (tối hơn thẻ), đầu thẻ/đầu bảng và nút nổi lên (sáng hơn thẻ).
+  bg: '#060913',
+  sider: '#05070F',
+  surface: '#1C2644',
+  /** Lõm: ô nhập, thanh lọc, rãnh thanh %. */
+  surfaceAlt: '#0E1529',
+  /** Thẻ nằm trong một thẻ khác (index.css `--surface-nested`): sáng hơn thẻ ngoài một bậc. */
+  surfaceNested: '#212C4D',
+  /** Nổi: đầu thẻ, đầu bảng, nhãn Descriptions. */
+  head: '#253154',
+  /** Nút thường. */
+  raised: '#2A365C',
+  elevated: '#222D4F',
+  muted: '#2C3859',
   text: '#F8FAFC',
   textSoft: '#CBD5E1',
   textMuted: '#94A3B8',
-  border: '#263150',
-  borderStrong: '#3B4870',
+  border: '#34416A',
+  borderStrong: '#4F5F90',
 } as const
 
 /** Nền mờ của một màu (thẻ, ô icon): `tint('#F2B13B', 0.14)`. */
@@ -69,7 +78,7 @@ export const MENU_TONES: Record<string, string> = {
 /** Màu dữ liệu cho biểu đồ, theo thứ tự dùng (phân biệt được cả khi mù màu đỏ-lục nhờ độ sáng khác nhau). */
 export const CHART = {
   series: ['#F2B13B', '#38BDF8', '#34D399', '#A78BFA', '#F87171'],
-  grid: '#263150',
+  grid: '#34416A',
   axis: '#94A3B8',
   tooltipBg: '#10172B',
 } as const
@@ -141,20 +150,23 @@ export const theme: ThemeConfig = {
       primaryShadow: 'none',
       defaultShadow: 'none',
       dangerShadow: 'none',
-      defaultBg: BRAND.surfaceAlt,
+      defaultBg: BRAND.raised,
+      defaultHoverBg: BRAND.muted,
       defaultBorderColor: BRAND.borderStrong,
       defaultBgDisabled: 'rgba(148,163,184,0.06)',
       borderColorDisabled: BRAND.border,
     },
     Card: {
-      headerBg: 'transparent',
+      // Đầu thẻ nổi trên thân thẻ, tiêu đề vàng nhạt như đầu bảng.
+      headerBg: BRAND.head,
+      colorTextHeading: BRAND.goldSoft,
       headerFontSize: 15,
       headerHeight: 48,
       bodyPadding: 16,
       boxShadowTertiary: 'none',
     },
     Table: {
-      headerBg: '#1A2238',
+      headerBg: BRAND.head,
       headerColor: BRAND.goldSoft,
       headerSplitColor: 'transparent',
       rowHoverBg: 'rgba(148,163,184,0.06)',
@@ -173,8 +185,8 @@ export const theme: ThemeConfig = {
     Progress: { defaultColor: BRAND.primary },
     Tabs: { itemSelectedColor: BRAND.primaryHover, inkBarColor: BRAND.primary, itemHoverColor: BRAND.text },
     Tag: { defaultBg: BRAND.muted, defaultColor: BRAND.textSoft },
-    Input: { activeShadow: `0 0 0 2px ${tint(BRAND.primary, 0.25)}` },
     Select: {
+      selectorBg: BRAND.surfaceAlt,
       optionSelectedBg: tint(BRAND.primary, 0.14),
       optionActiveBg: 'rgba(148,163,184,0.1)',
       // Ô đang mở (đang gõ tìm): viền vàng như ô nhập.
@@ -186,7 +198,11 @@ export const theme: ThemeConfig = {
     Tooltip: { colorBgSpotlight: CHART.tooltipBg, colorTextLightSolid: BRAND.text },
     Segmented: { itemSelectedBg: BRAND.muted, trackBg: BRAND.surfaceAlt },
     Alert: { withDescriptionPadding: '10px 14px' },
-    Descriptions: { labelBg: '#1A2238', labelColor: BRAND.goldSoft },
+    Descriptions: { labelBg: BRAND.head, labelColor: BRAND.goldSoft },
+    // Ô nhập lõm xuống: nền tối hơn thẻ để thấy ngay chỗ gõ được.
+    Input: { colorBgContainer: BRAND.surfaceAlt, activeBg: BRAND.surfaceAlt, hoverBg: BRAND.surfaceAlt, activeShadow: `0 0 0 2px ${tint(BRAND.primary, 0.25)}` },
+    InputNumber: { colorBgContainer: BRAND.surfaceAlt, activeBg: BRAND.surfaceAlt, hoverBg: BRAND.surfaceAlt },
+    DatePicker: { colorBgContainer: BRAND.surfaceAlt },
   },
 }
 

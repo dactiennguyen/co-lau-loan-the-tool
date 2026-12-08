@@ -10,6 +10,9 @@ use crate::welfare::Gift;
 
 use super::{Bracket, Weekday};
 
+/// Hạng cuối lớn nhất có thưởng tuần (kiểm dữ liệu).
+const WEEKLY_TOP_MAX: u32 = 100;
+
 /// Một mốc thưởng tuần: các hạng từ sau mốc trước tới `to`. Mỗi mảng theo bậc 1–4.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -214,8 +217,10 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let mut last = 0;
     for t in &r.weekly_rewards {
         let at = format!("arena.ranked: weekly_rewards to = {}", t.to);
-        if t.to <= last {
-            out.push(format!("{at}: các mốc phải tăng dần, từ 1"));
+        if t.to <= last || t.to > WEEKLY_TOP_MAX {
+            out.push(format!(
+                "{at}: các mốc phải tăng dần, từ 1, tới hạng {WEEKLY_TOP_MAX}"
+            ));
         }
         last = t.to;
         if t.xu.len() != Bracket::ALL.len() || t.items.len() != Bracket::ALL.len() {

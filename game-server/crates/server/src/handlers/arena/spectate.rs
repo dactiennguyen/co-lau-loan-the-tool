@@ -233,7 +233,7 @@ async fn start<W: AsyncWrite + Unpin>(
                     live.started.elapsed().as_secs().min(u32::MAX as u64) as u32,
                     turn_left,
                     &live.battle,
-                    cat.battle.turn_secs,
+                    live.turn_secs,
                 );
                 shared.presence.send_to(&[me], s2c::WATCH_START, &body);
                 Some(duel.done.subscribe())

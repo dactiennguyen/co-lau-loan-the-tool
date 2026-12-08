@@ -30,12 +30,19 @@ pub fn section(key: &str) -> &'static str {
         super::DAILY => "[daily]",
         super::WORLD_BOSSES => "[[world_boss]]",
         super::OPEN => "[[open]]",
-        super::GEAR => "[gear] (trừ [[gear.drop_quality]])",
+        super::GEAR => "[gear] (trừ [[gear.drop_quality]], gồm [gear.wing])",
         super::LEVEL_MAIL => "[[level_mail]]",
         super::LEVEL_EXP => "level_exp",
         super::MARKET => "[market]",
         super::ALERTS => "[alerts]",
         super::DONATE => "[donate]",
+        super::BATTLE => "[battle]",
+        super::CHARACTER => "[character]",
+        super::AUTO => "[auto]",
+        super::ACTIVITY => "[activity]",
+        super::ARENA => "[arena] (cả [arena.ranked])",
+        super::CLAN_CAMP => "[clan_camp]",
+        super::CLAN_RAID => "[clan_raid]",
         _ => "",
     }
 }
@@ -90,6 +97,13 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Market(x) => table("market", x),
         Patch::Alerts(x) => table("alerts", x),
         Patch::Donate(x) => table("donate", x),
+        Patch::Battle(x) => table("battle", x),
+        Patch::Character(x) => table("character", x),
+        Patch::Auto(x) => table("auto", x),
+        Patch::Activity(x) => table("activity", x),
+        Patch::Arena(x) => table("arena", x),
+        Patch::ClanCamp(x) => table("clan_camp", x),
+        Patch::ClanRaid(x) => table("clan_raid", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

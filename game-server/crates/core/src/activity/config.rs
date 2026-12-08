@@ -105,4 +105,11 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.cost_percent == 0 || r.cost_percent > PERCENT_MAX {
         out.push(format!("activity: cost_percent cần 1–{PERCENT_MAX}"));
     }
+    if r.boss_level > cat.max_level() {
+        out.push(format!(
+            "activity: boss_level {} cao hơn cấp tối đa {}",
+            r.boss_level,
+            cat.max_level()
+        ));
+    }
 }

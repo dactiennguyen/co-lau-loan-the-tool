@@ -105,6 +105,9 @@ struct Live {
     seq: u32,
     /// Hết giờ lượt của bên đang đi (mỗi lượt `[battle] turn_secs`, hết giờ chỉ mất lượt: DT2).
     deadline: Option<Instant>,
+    /// Giây mỗi lượt của trận này (`[battle] turn_secs` lúc mở trận, như `Fight::turn`): đổi giữa trận không làm
+    /// bên đang đi mất lượt sớm hơn đồng hồ hai client đã nhận.
+    turn_secs: u8,
     over: bool,
     /// Lúc mở trận: giây đã đánh của danh sách xem trận.
     started: Instant,
@@ -398,6 +401,7 @@ fn start(
             battle,
             seq: 0,
             deadline: Some(Instant::now() + Duration::from_secs(secs as u64)),
+            turn_secs: secs,
             over: false,
             started: Instant::now(),
             watchers: Vec::new(),
@@ -704,8 +708,8 @@ pub(crate) async fn battle<W: AsyncWrite + Unpin>(
     }
 }
 
-fn turn_secs(shared: &Shared) -> Duration {
-    super::fight::turn_time(shared)
+fn turn_time(live: &Live) -> Duration {
+    Duration::from_secs(live.turn_secs as u64)
 }
 
 async fn play<W: AsyncWrite + Unpin>(
@@ -730,7 +734,7 @@ async fn play<W: AsyncWrite + Unpin>(
             Err(e) => Err(e),
             Ok(t) => {
                 live.seq += 1;
-                live.deadline = Some(Instant::now() + turn_secs(shared));
+                live.deadline = Some(Instant::now() + turn_time(&live));
                 broadcast(shared, &duel, &live, Step::Turn(&t));
                 Ok(live.battle.result.is_some())
             }
@@ -804,7 +808,7 @@ async fn cast<W: AsyncWrite + Unpin>(
             Err(e) => Err(e),
             Ok(c) => {
                 live.seq += 1;
-                live.deadline = Some(Instant::now() + turn_secs(shared));
+                live.deadline = Some(Instant::now() + turn_time(&live));
                 let step = Step::Cast {
                     side,
                     k: &skill,
@@ -847,7 +851,7 @@ pub(crate) async fn timeout(shared: &Shared, conn: &Conn) {
         }
         let side = live.battle.skip();
         live.seq += 1;
-        live.deadline = Some(now + turn_secs(shared));
+        live.deadline = Some(now + turn_time(&live));
         broadcast(shared, &duel, &live, Step::Skip(side));
         match duel.ranked {
             Some(_) => {

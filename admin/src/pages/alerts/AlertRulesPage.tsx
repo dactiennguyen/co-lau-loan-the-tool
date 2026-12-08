@@ -1,7 +1,7 @@
 import { Alert, Card, Form, InputNumber, Select, Space, Switch, Typography } from 'antd'
 import { Link } from 'react-router-dom'
 import { ConfigBar } from '@/components/config/ConfigBar'
-import { IntInput } from '@/components/config/fields'
+import { Hint, IntInput } from '@/components/config/fields'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
@@ -59,7 +59,7 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     fields: [
       { key: 'lucky_window_hours', label: 'Khoảng (giờ)', min: 1, max: 24 * 60 },
       { key: 'lucky_min_rows', label: 'Ít nhất (lần)', min: 1 },
-      { key: 'lucky_max_p', label: 'Xác suất dưới', float: true, min: 0, max: 0.05 },
+      { key: 'lucky_max_p', label: 'Xác suất dưới', float: true, min: 0, max: 0.05, tip: 'Xác suất may được từng ấy lần trở lên; càng nhỏ càng ít báo' },
     ],
   },
   {
@@ -127,6 +127,8 @@ export function AlertRulesPage() {
                 <InputNumber<number>
                   min={1}
                   step={0.5}
+                  decimalSeparator=","
+                  suffix="lần"
                   value={r.high_multiple}
                   onChange={(v) => set((d) => void (d.high_multiple = Number(v ?? 1)))}
                   style={{ width: 100 }}
@@ -141,11 +143,28 @@ export function AlertRulesPage() {
                 <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', columnGap: 16 }}>
                   {g.fields.map((f) => (
                     <Form.Item key={f.key} label={f.label} tooltip={f.tip} style={{ marginBottom: 8 }}>
-                      {f.float ? (
+                      {f.key === 'lucky_max_p' ? (
+                        // Lưu là xác suất 0–0,05; hiện và gõ theo % cho dễ đọc, kèm "1 trong N".
+                        <Space orientation="vertical" size={0}>
+                          <InputNumber<number>
+                            min={0}
+                            max={(f.max ?? 0.05) * 100}
+                            step={0.001}
+                            precision={4}
+                            decimalSeparator=","
+                            suffix="%"
+                            value={Math.round(r[f.key] * 1e8) / 1e6}
+                            onChange={(v) => set((d) => void (d[f.key] = Number(v ?? 0) / 100))}
+                            style={{ width: 160 }}
+                          />
+                          {r[f.key] > 0 && <Hint>≈ 1 trong {Math.round(1 / r[f.key]).toLocaleString('vi-VN')}</Hint>}
+                        </Space>
+                      ) : f.float ? (
                         <InputNumber<number>
                           min={f.min}
                           max={f.max}
-                          step={f.key === 'lucky_max_p' ? 0.00001 : 0.5}
+                          step={0.5}
+                          decimalSeparator=","
                           value={r[f.key]}
                           onChange={(v) => set((d) => void (d[f.key] = Number(v ?? f.min ?? 0)))}
                           style={{ width: 160 }}

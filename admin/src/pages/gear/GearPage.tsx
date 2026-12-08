@@ -1,14 +1,15 @@
 import { useMemo } from 'react'
-import { Alert, Button, Card, Form, Select, Space, Table, Tabs, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Descriptions, Form, Select, Space, Table, Tabs, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { Explain } from '@/components/config/Explain'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
-import type { GearKind, GearPlusRow, GearSetTier, GearTuning, StatKey, StatRange } from '@/types'
+import type { GearKind, GearPlusRow, GearSetTier, GearTuning, StatKey, StatRange, WingRules } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { inclusion } from '@/lib/odds'
 import { formatPercent } from '@/lib/format'
@@ -362,7 +363,159 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
   )
 }
 
-/** Trang bị (khoá `gear`): % theo phẩm chất, phẩm chất đồ cửa hàng, % đúng hệ, bộ cùng hệ, cường hoá theo +, khoảng chỉ số. */
+/** Giới hạn kiểm của server cho cánh (`gear/config.rs`): trần một dòng, + tối đa. */
+const WING_CAP_MAX = 1000
+const LEVEL_MAX = 65535
+
+/**
+ * Cánh (`[gear.wing]` trong khoá `gear`): số dòng, bộ dòng bốc (khoảng gốc, trần, % bốc), mỗi lần nâng cộng bao nhiêu, trần
+ * cường hoá theo cấp nhân vật. Chỉ số cánh không lưu mà tính lại từ mã bốc của món mỗi lần (`gear::wing_lines`).
+ */
+function WingTab({ cfg, w }: { cfg: ConfigDraft<GearTuning>; w: WingRules }) {
+  const set = (fn: (d: WingRules) => void) => mutate(cfg, (d) => fn(d.wing!))
+  const pins = usePins()
+  const weights = w.pool.map((r) => r.weight)
+  const have = useMemo(() => inclusion(w.pool.map((r) => r.weight), w.lines), [w.pool, w.lines])
+  const [lo, hi] = w.step
+  const badLines = w.pool.length > 0 && (w.lines === 0 || w.lines > w.pool.length)
+  const badStep = lo > hi
+  const capBad = (i: number) => {
+    const c = w.plus_cap[i]
+    return c.plus > PLUS_MAX || (i > 0 && (c.max_level <= w.plus_cap[i - 1].max_level || c.plus < w.plus_cap[i - 1].plus))
+  }
+  const capOf = (level: number) => w.plus_cap.find((c) => level <= c.max_level)?.plus
+  const columns: TableColumnsType<Keyed<WingRules['pool'][number]>> = [
+    { title: 'Chỉ số', key: 'stat', width: 160, render: (_, r) => statLabel(r.stat) },
+    {
+      title: 'Gốc khi có cánh (bốc đều)',
+      key: 'range',
+      render: (_, r, i) => {
+        const bad = r.min > r.max || r.max > r.cap
+        return (
+          <Space orientation="vertical" size={2}>
+            <Space size={4}>
+              <IntInput size="small" aria-label={`${statLabel(r.stat)} ít nhất`} max={WING_CAP_MAX} width={70} suffix="%" value={r.min} status={bad ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].min = v))} />
+              <Typography.Text type="secondary">–</Typography.Text>
+              <IntInput size="small" aria-label={`${statLabel(r.stat)} nhiều nhất`} max={WING_CAP_MAX} width={70} suffix="%" value={r.max} status={bad ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].max = v))} />
+            </Space>
+            {bad && <Hint danger>ít nhất ≤ nhiều nhất ≤ trần</Hint>}
+          </Space>
+        )
+      },
+    },
+    {
+      title: 'Trần (cả phần cường hoá)',
+      key: 'cap',
+      width: 140,
+      render: (_, r, i) => (
+        <IntInput size="small" aria-label={`Trần ${statLabel(r.stat)}`} min={1} max={WING_CAP_MAX} width={80} suffix="%" value={r.cap} status={r.max > r.cap ? 'error' : undefined} onChange={(v) => set((d) => void (d.pool[i].cap = v))} />
+      ),
+    },
+    {
+      title: '% mỗi lần bốc',
+      key: 'weight',
+      render: (_, r, i) => (
+        <Space size={6}>
+          <ShareInput label={statLabel(r.stat)} weights={weights} index={i} pinned={pins.get('wing')} onPin={() => pins.toggle('wing', i)} onChange={(ws) => set((d) => ws.forEach((x, j) => void (d.pool[j].weight = x)))} />
+          {have?.[i] != null && (
+            <Tooltip title={`Phần cánh có dòng này, sau ${w.lines} lượt bốc không trùng`}>
+              <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
+                có trên {formatPercent(have[i])} cánh
+              </Tag>
+            </Tooltip>
+          )}
+        </Space>
+      ),
+    },
+  ]
+  return (
+    <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+      <Explain title="Cách tính">
+        Cánh sinh ra bốc <b>{w.lines}</b> dòng khác nhau trong bảng dưới (theo % bốc), mỗi dòng lấy một số gốc trong khoảng. Mỗi cấp
+        cường hoá +1, +2… cộng thêm{' '}
+        <b>
+          {lo}–{hi}%
+        </b>{' '}
+        vào một dòng ngẫu nhiên chưa chạm trần. Cánh không có hệ, không nhân % phẩm chất. Chỉ số cánh <b>không lưu</b> mà tính lại từ mã
+        bốc của món mỗi lần, nên đổi số dòng, bảng dòng hay mức cộng là đổi dòng chỉ số của <b>mọi cánh đã có</b> (server cảnh báo khi
+        Kiểm tra). Áp dụng xong người online nhận lại túi, đồ đang mặc và CharacterInfo; client chỉ vẽ dòng server gửi.
+      </Explain>
+      <Space wrap size={[24, 8]} align="start">
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>Số dòng mỗi cánh</Typography.Text>
+          <IntInput aria-label="Số dòng mỗi cánh" max={w.pool.length} width={90} value={w.lines} status={badLines ? 'error' : undefined} onChange={(v) => set((d) => void (d.lines = v))} />
+          {badLines && <Hint danger>1 tới số dòng của bảng ({w.pool.length})</Hint>}
+        </Space>
+        <Space orientation="vertical" size={2}>
+          <Typography.Text strong>Mỗi cấp + cộng thêm</Typography.Text>
+          <Space size={4}>
+            <IntInput aria-label="Cộng ít nhất" max={WING_CAP_MAX} width={80} suffix="%" value={lo} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [v, d.step[1]]))} />
+            <Typography.Text type="secondary">–</Typography.Text>
+            <IntInput aria-label="Cộng nhiều nhất" max={WING_CAP_MAX} width={80} suffix="%" value={hi} status={badStep ? 'error' : undefined} onChange={(v) => set((d) => void (d.step = [d.step[0], v]))} />
+          </Space>
+          {badStep && <Hint danger>ít nhất ≤ nhiều nhất</Hint>}
+        </Space>
+      </Space>
+      <Table<Keyed<WingRules['pool'][number]>> rowKey="_key" size="small" pagination={false} dataSource={keyed(w.pool)} columns={columns} scroll={{ x: 'max-content' }} />
+      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        Chỉ số của từng dòng theo bảng chỉ số của client (mã it0) nên không thêm, bớt dòng ở đây; muốn một dòng ít ra thì hạ % bốc.
+      </Typography.Text>
+      <Typography.Text strong>Trần cường hoá cánh theo cấp nhân vật</Typography.Text>
+      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        Nhân vật cấp ≤ mốc chỉ nâng cánh tới +n; dòng cuối áp cho mọi cấp cao hơn. Bảng rỗng thì cánh theo trần + của Pháp sư (theo cấp
+        món). Cánh đã quá trần (nâng trước khi đổi) giữ nguyên, chỉ không nâng tiếp.
+      </Typography.Text>
+      <Table<Keyed<WingRules['plus_cap'][number]>>
+        rowKey="_key"
+        size="small"
+        pagination={false}
+        dataSource={keyed(w.plus_cap)}
+        scroll={{ x: 'max-content' }}
+        columns={[
+          {
+            title: 'Cấp nhân vật ≤',
+            key: 'lv',
+            render: (_, c, i) => (
+              <Space orientation="vertical" size={2}>
+                <IntInput size="small" aria-label="Cấp nhân vật tới" min={1} max={LEVEL_MAX} width={100} value={c.max_level} status={capBad(i) ? 'error' : undefined} onChange={(v) => set((d) => void (d.plus_cap[i].max_level = v))} />
+                {capBad(i) && <Hint danger>cấp tăng dần, + không giảm, + tối đa {PLUS_MAX}</Hint>}
+              </Space>
+            ),
+          },
+          {
+            title: 'Nâng tới',
+            key: 'plus',
+            render: (_, c, i) => <IntInput size="small" aria-label="Nâng tới +" max={PLUS_MAX} width={80} prefix="+" value={c.plus} status={c.plus > PLUS_MAX ? 'error' : undefined} onChange={(v) => set((d) => void (d.plus_cap[i].plus = v))} />,
+          },
+          {
+            title: '',
+            key: 'del',
+            width: 44,
+            render: (_, __, i) => <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ mốc" onClick={() => set((d) => void d.plus_cap.splice(i, 1))} />,
+          },
+        ]}
+      />
+      <Button icon={<PlusOutlined />} onClick={() => set((d) => void d.plus_cap.push({ max_level: Math.min(LEVEL_MAX, (d.plus_cap[d.plus_cap.length - 1]?.max_level ?? 50) + 50), plus: PLUS_MAX }))} style={{ alignSelf: 'flex-start' }}>
+        Thêm mốc
+      </Button>
+      <Descriptions size="small" bordered column={1} title="Người chơi thấy">
+        <Descriptions.Item label="Cánh mới">
+          {w.lines} dòng, ví dụ {w.pool.slice(0, w.lines).map((r) => `${statLabel(r.stat)} +${r.min}–${r.max}%`).join(', ') || 'không có dòng'}
+        </Descriptions.Item>
+        <Descriptions.Item label="Mỗi lần nâng thành công">
+          một dòng chưa chạm trần +{lo}–{hi}% (thất bại rớt cấp thì các dòng về đúng số của cấp đó)
+        </Descriptions.Item>
+        <Descriptions.Item label="Trần +">
+          {w.plus_cap.length === 0
+            ? 'theo trần của Pháp sư'
+            : [50, 100, 150, 200].map((lv) => `cấp ${lv}: +${capOf(lv) ?? w.plus_cap[w.plus_cap.length - 1].plus}`).join(' · ')}
+        </Descriptions.Item>
+      </Descriptions>
+    </Space>
+  )
+}
+
+/** Trang bị (khoá `gear`): % theo phẩm chất, phẩm chất đồ cửa hàng, % đúng hệ, bộ cùng hệ, cường hoá theo +, khoảng chỉ số, cánh. */
 export function GearPage() {
   const cfg = useConfigDraft<GearTuning>('gear')
   useLeaveGuard(cfg.dirty)
@@ -373,6 +526,11 @@ export function GearPage() {
         { key: 'sets', label: `Bộ cùng hệ (${g.sets.length})`, children: <SetsTable cfg={cfg} rows={g.sets} /> },
         { key: 'plus', label: `Cường hoá theo + (${g.plus.length})`, children: <PlusTable cfg={cfg} rows={g.plus} /> },
         { key: 'kinds', label: `Khoảng chỉ số (${g.kinds.length})`, children: <KindsTable cfg={cfg} rows={g.kinds} /> },
+        {
+          key: 'wing',
+          label: 'Cánh',
+          children: g.wing ? <WingTab cfg={cfg} w={g.wing} /> : <Alert type="warning" showIcon title="Server chưa gửi [gear.wing]: cập nhật server rồi tải lại" />,
+        },
       ]
     : []
   return (
@@ -381,7 +539,7 @@ export function GearPage() {
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Chỉ số trang bị do server tính: chỉ số món đi trong bản ghi món, chỉ số nhân vật trong CharacterInfo, dòng "Đúng hệ" và "Bộ cùng hệ"
           trong gói GearBonus. Client không tự tính số nào ở đây (ItemCatalog.txt của client không có chỉ số), nên mọi ô đều sửa được; áp
-          dụng xong mọi người đang online nhận lại CharacterInfo, túi và đồ đang mặc. Tỉ lệ phẩm chất đồ rơi sửa ở trang Đồ rơi (khoá riêng).
+          dụng xong mọi người đang online nhận lại CharacterInfo, túi và đồ đang mặc. Tỉ lệ phẩm chất đồ rơi sửa ở trang Đồ rơi (khoá riêng); mức phẩm chất kích bộ cùng hệ chỉ sửa trong world.toml.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}

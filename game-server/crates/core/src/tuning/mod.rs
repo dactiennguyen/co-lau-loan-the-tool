@@ -1,25 +1,37 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
 //! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới,
-//! Mở hộp, `[gear]` (trừ `drop_quality`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời (`[market]`).
+//! Mở hộp, `[gear]` (trừ `drop_quality`, gồm `[gear.wing]`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời
+//! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
+//! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
-//! bằng `Catalog::problems` như lúc khởi động.
+//! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
+//! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
 
 use std::collections::BTreeMap;
 
 mod export;
 pub mod levels;
+mod pinned;
 pub use export::{export, section, toml_of};
 pub use levels::LevelExpRow;
+pub use pinned::locked;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::activity::ActivityRules;
 use crate::alerts::AlertRules;
+use crate::arena::ArenaRules;
+use crate::auto::AutoRules;
 use crate::boss::{MapBossDef, WorldBossDef};
+use crate::clan::{CampRules, RaidRules};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
-use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, SpawnDef};
+use crate::data::{
+    BattleRules, Catalog, CharacterRules, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef,
+    SpawnDef,
+};
 use crate::donate::DonateRules;
 use crate::gear::{GearTuning, QualityBand};
 use crate::giftcode::GiftCode;
@@ -58,11 +70,19 @@ pub const LEVEL_EXP: &str = "level_exp";
 pub const MARKET: &str = "market";
 pub const ALERTS: &str = "alerts";
 pub const DONATE: &str = "donate";
+pub const BATTLE: &str = "battle";
+pub const CHARACTER: &str = "character";
+pub const AUTO: &str = "auto";
+pub const ACTIVITY: &str = "activity";
+pub const ARENA: &str = "arena";
+pub const CLAN_CAMP: &str = "clan_camp";
+pub const CLAN_RAID: &str = "clan_raid";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
-/// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 26] = [
+/// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được. Bảy mục thêm 08/12 (`battle` … `clan_raid`) đi cuối: nhắc tới NPC,
+/// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại).
+pub const KEYS: [&str; 33] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -89,6 +109,13 @@ pub const KEYS: [&str; 26] = [
     MARKET,
     ALERTS,
     DONATE,
+    BATTLE,
+    CHARACTER,
+    AUTO,
+    ACTIVITY,
+    ARENA,
+    CLAN_CAMP,
+    CLAN_RAID,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -258,6 +285,20 @@ pub enum Patch {
     Alerts(AlertRules),
     /// Ủng hộ trên trang web (`[donate]`).
     Donate(DonateRules),
+    /// Luật trận (`[battle]`); `rage_full`, `mob_skill_level` theo world.toml (`pinned.rs`).
+    Battle(Box<BattleRules>),
+    /// Chỉ số nhân vật theo tiềm năng (`[character]`).
+    Character(CharacterRules),
+    /// Giờ tự động đánh quái (`[auto]`).
+    Auto(AutoRules),
+    /// Điểm năng động (`[activity]`); NPC và chữ dòng menu theo world.toml.
+    Activity(ActivityRules),
+    /// Đấu Trường cả `[arena.ranked]`; bản đồ, NPC, chỗ đứng, chữ dòng menu, cấp và giây client giữ theo world.toml.
+    Arena(Box<ArenaRules>),
+    /// Doanh Trại, Binh pháp, Quân nhu (`[clan_camp]`); bản đồ, NPC, chữ dòng menu, mã, hiệu ứng, số cấp theo world.toml.
+    ClanCamp(Box<CampRules>),
+    /// Tiễu phỉ (`[clan_raid]`); bản đồ, NPC, quái, số ải theo world.toml.
+    ClanRaid(Box<RaidRules>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -309,6 +350,13 @@ impl Patch {
             MARKET => Self::Market(read(value)?),
             ALERTS => Self::Alerts(read(value)?),
             DONATE => Self::Donate(read(value)?),
+            BATTLE => Self::Battle(Box::new(read(value)?)),
+            CHARACTER => Self::Character(read(value)?),
+            AUTO => Self::Auto(read(value)?),
+            ACTIVITY => Self::Activity(read(value)?),
+            ARENA => Self::Arena(Box::new(read(value)?)),
+            CLAN_CAMP => Self::ClanCamp(Box::new(read(value)?)),
+            CLAN_RAID => Self::ClanRaid(Box::new(read(value)?)),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -341,6 +389,13 @@ impl Patch {
             Self::Market(_) => MARKET,
             Self::Alerts(_) => ALERTS,
             Self::Donate(_) => DONATE,
+            Self::Battle(_) => BATTLE,
+            Self::Character(_) => CHARACTER,
+            Self::Auto(_) => AUTO,
+            Self::Activity(_) => ACTIVITY,
+            Self::Arena(_) => ARENA,
+            Self::ClanCamp(_) => CLAN_CAMP,
+            Self::ClanRaid(_) => CLAN_RAID,
         }
     }
 
@@ -372,6 +427,13 @@ impl Patch {
             Self::Market(x) => serde_json::to_value(x),
             Self::Alerts(x) => serde_json::to_value(x),
             Self::Donate(x) => serde_json::to_value(x),
+            Self::Battle(x) => serde_json::to_value(x),
+            Self::Character(x) => serde_json::to_value(x),
+            Self::Auto(x) => serde_json::to_value(x),
+            Self::Activity(x) => serde_json::to_value(x),
+            Self::Arena(x) => serde_json::to_value(x),
+            Self::ClanCamp(x) => serde_json::to_value(x),
+            Self::ClanRaid(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -472,12 +534,19 @@ impl Patch {
                 cat.world_bosses = list.clone();
             }
             Self::Open(x) => cat.opens = x.clone(),
-            Self::Gear(x) => x.put(&mut cat.gear),
+            Self::Gear(x) => x.put(&mut cat.gear, &default.gear),
             Self::LevelMail(x) => cat.level_mails = x.clone(),
             Self::LevelExp(rows) => cat.level_exp = levels::table_of(rows)?,
             Self::Market(x) => cat.market = x.clone(),
             Self::Alerts(x) => cat.alerts = x.clone(),
             Self::Donate(x) => cat.donate = x.clone(),
+            Self::Battle(x) => cat.battle = pinned::battle(x, &default.battle),
+            Self::Character(x) => cat.character = x.clone(),
+            Self::Auto(x) => cat.auto = x.clone(),
+            Self::Activity(x) => cat.activity = pinned::activity(x, &default.activity),
+            Self::Arena(x) => cat.arena = pinned::arena(x, &default.arena),
+            Self::ClanCamp(x) => cat.clan_camp = pinned::camp(x, &default.clan_camp),
+            Self::ClanRaid(x) => cat.clan_raid = pinned::raid(x, &default.clan_raid),
         }
         Ok(())
     }
@@ -521,6 +590,13 @@ impl Patch {
             MARKET => Self::Market(cat.market.clone()),
             ALERTS => Self::Alerts(cat.alerts.clone()),
             DONATE => Self::Donate(cat.donate.clone()),
+            BATTLE => Self::Battle(Box::new(cat.battle.clone())),
+            CHARACTER => Self::Character(cat.character.clone()),
+            AUTO => Self::Auto(cat.auto.clone()),
+            ACTIVITY => Self::Activity(cat.activity.clone()),
+            ARENA => Self::Arena(Box::new(cat.arena.clone())),
+            CLAN_CAMP => Self::ClanCamp(Box::new(cat.clan_camp.clone())),
+            CLAN_RAID => Self::ClanRaid(Box::new(cat.clan_raid.clone())),
             _ => return None,
         })
     }
@@ -628,6 +704,8 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         GEAR => crate::gear::tuning_warnings(&next.gear, &default.gear),
         LEVEL_EXP => levels::warnings(next, default, "mặc định"),
         MARKET => crate::market::warnings(&next.market, &default.market),
+        CHARACTER => pinned::character_warnings(next, default),
+        ARENA => pinned::arena_warnings(next, default),
         _ => Vec::new(),
     }
 }
@@ -740,7 +818,7 @@ pub struct Change {
     pub after: Option<Value>,
 }
 
-/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `code`, `level`, `min_level` hay `item` thì so theo
+/// Các ô khác nhau giữa hai JSON cùng dạng. Mảng các object có `id`, `slot`, `spawn`, `code`, `level`, `min_level`, `row` hay `item` thì so theo
 /// trường đó (thêm, bớt một dòng không làm các dòng sau thành "đổi"); mảng khác so theo vị trí.
 pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     let (mut a, mut b) = (BTreeMap::new(), BTreeMap::new());
@@ -770,7 +848,16 @@ pub fn diff(before: &Value, after: &Value) -> Vec<Change> {
     out
 }
 
-const ID_FIELDS: [&str; 7] = ["id", "slot", "spawn", "code", "level", "min_level", "item"];
+const ID_FIELDS: [&str; 8] = [
+    "id",
+    "slot",
+    "spawn",
+    "code",
+    "level",
+    "min_level",
+    "row",
+    "item",
+];
 
 fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
     let join = |k: &str| {
@@ -816,3 +903,5 @@ fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_world;

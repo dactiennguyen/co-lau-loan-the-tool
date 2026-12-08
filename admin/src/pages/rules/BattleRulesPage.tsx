@@ -1,0 +1,178 @@
+import { Card, Col, Descriptions, Form, Row, Space, Typography } from 'antd'
+import { Explain, Rate } from '@/components/config/Explain'
+import { Hint, IntInput, fmt } from '@/components/config/fields'
+import { useConfigDraft } from '@/hooks/useConfigDraft'
+import { mutate } from '@/pages/drops/BandsEditor'
+import type { BattleRules } from '@/types/rules'
+import { DecimalInput, PctInput, PinnedFields, RulesShell, num } from './parts'
+
+/** Giới hạn kiểm của server (`data/mobs.rs` `check_battle`). */
+const POW_MAX = 3
+const MUL_MAX = 1000
+const LEVEL_GAP_MAX = 1000
+const U8_MAX = 255
+const PER_ITEM_MAX = 1_000_000
+
+const mobExp = (b: BattleRules, lv: number) => Math.round(b.mob_exp_mul * lv ** b.mob_exp_pow)
+const loseExp = (b: BattleRules, lv: number) => Math.round(b.lose_exp_mul * lv ** b.lose_exp_pow)
+const missPct = (b: BattleRules, diff: number) => 100 / (1 + Math.exp(-diff / b.miss_scale))
+
+/** Luật trận (khoá `battle`, `[battle]` của world.toml): lượt, sát thương, EXP và Xu thắng trận, thua trận, độ bền. */
+export function BattleRulesPage() {
+  const cfg = useConfigDraft<BattleRules>('battle')
+  const set = (fn: (d: BattleRules) => void) => mutate(cfg, fn)
+  return (
+    <RulesShell
+      cfg={cfg}
+      intro={
+        <>
+          Mọi trận (quái, boss, Bạch Hổ, Đấu Trường, Tiễu phỉ) do server tính; client chỉ vẽ kết quả. Server đọc luật mỗi lượt nên số mới áp dụng <b>ngay từ lượt
+          sau, kể cả trận đang đánh</b>. Riêng giây mỗi lượt đi trong gói bắt đầu trận: trận mới theo ngay, không cần bản client
+          mới; trận đang đánh giữ số cũ tới hết trận (cả server lẫn đồng hồ trên màn hình), nên không ai mất lượt sớm. Nộ đầy và cấp kỹ năng của quái client Unity cũng giữ cố định nên chỉ sửa trong world.toml.
+        </>
+      }
+    >
+      {(b) => (
+        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+          <Explain title="Cách tính">
+            Đòn 3 kiếm = Tấn công × (1 + {num(b.level_gap * 100)}% × chênh cấp) × {num(b.defense_k)} / ({num(b.defense_k)} + P.Thủ). Hụt
+            theo Né tránh − Chính xác (thang {num(b.miss_scale)}). Chí mạng × {num(b.crit_multiplier)}. Thắng quái: EXP gốc của quái
+            (quái không khai EXP thì {num(b.mob_exp_mul, 3)} × cấp^{num(b.mob_exp_pow, 3)}), cao hơn quái mỗi cấp −
+            {num(b.exp_gap_penalty * 100)}%, thấp hơn mỗi cấp +{num(b.exp_gap_bonus * 100)}% (tối đa {b.exp_bonus_levels} cấp); thêm{' '}
+            {b.exp_per_drop} EXP mỗi giọt nước, {b.exp_per_star} EXP mỗi sao, {b.xu_per_gold} Xu mỗi thỏi vàng ăn được.
+          </Explain>
+          <Row gutter={[16, 16]}>
+            <Col xs={24} xl={12}>
+              <Card size="small" title="Lượt và quái">
+                <Form layout="vertical">
+                  <Form.Item label="Giây mỗi lượt của người chơi" extra="Hết giờ mất lượt. Gửi trong gói bắt đầu trận: client đếm theo số này">
+                    <IntInput min={1} max={U8_MAX} width={100} suffix="giây" value={b.turn_secs} onChange={(v) => set((d) => void (d.turn_secs = v))} />
+                  </Form.Item>
+                  <Form.Item label="Trận tính giờ: quái đánh mỗi" extra="Bạch Hổ, Sơn Tặc: bốc đều trong khoảng mỗi đòn" validateStatus={b.timed_blow_secs[0] > b.timed_blow_secs[1] ? 'error' : undefined}>
+                    <Space size={4}>
+                      <IntInput min={1} max={U8_MAX} width={80} value={b.timed_blow_secs[0]} onChange={(v) => set((d) => void (d.timed_blow_secs = [v, d.timed_blow_secs[1]]))} />
+                      <Typography.Text type="secondary">–</Typography.Text>
+                      <IntInput min={1} max={U8_MAX} width={80} value={b.timed_blow_secs[1]} onChange={(v) => set((d) => void (d.timed_blow_secs = [d.timed_blow_secs[0], v]))} />
+                      <Typography.Text type="secondary">giây</Typography.Text>
+                    </Space>
+                  </Form.Item>
+                  <Form.Item label="Quái dùng kỹ năng ở" extra="Phần lượt của quái có kỹ năng đủ nội lực (game gốc 50%, mọi cấp, cả boss)">
+                    <PctInput value={b.mob_skill_chance} onChange={(v) => set((d) => void (d.mob_skill_chance = v))} />
+                  </Form.Item>
+                  <Form.Item label="Hồi sinh (dòng của cánh) về" extra="% HP tối đa khi dòng Hồi sinh trúng, một lần mỗi trận" style={{ marginBottom: 0 }}>
+                    <IntInput min={1} max={100} width={100} suffix="%" value={b.revive_hp_percent} onChange={(v) => set((d) => void (d.revive_hp_percent = v))} />
+                  </Form.Item>
+                </Form>
+              </Card>
+            </Col>
+            <Col xs={24} xl={12}>
+              <Card size="small" title="Sát thương">
+                <Form layout="vertical">
+                  <Form.Item label="Mỗi cấp chênh đổi sát thương" extra="Đánh bên thấp cấp hơn thì tăng, cao hơn thì giảm (hệ số không dưới 0,1)">
+                    <PctInput tone={false} value={b.level_gap} onChange={(v) => set((d) => void (d.level_gap = v))} />
+                  </Form.Item>
+                  <Form.Item label="Hằng số phòng thủ" extra={`Sát thương × k / (k + P.Thủ): P.Thủ 100 còn ${num((b.defense_k / (b.defense_k + 100)) * 100)}%`}>
+                    <DecimalInput min={1} step={10} value={b.defense_k} onChange={(v) => set((d) => void (d.defense_k = v))} />
+                  </Form.Item>
+                  <Form.Item label="Thang hụt" extra="Càng lớn thì chênh Né tránh − Chính xác càng ít đổi tỉ lệ hụt">
+                    <DecimalInput min={1} step={10} value={b.miss_scale} onChange={(v) => set((d) => void (d.miss_scale = v))} />
+                  </Form.Item>
+                  <Form.Item label="Chí mạng nhân" extra="≥ 1" style={{ marginBottom: 0 }}>
+                    <DecimalInput min={1} max={100} step={0.1} value={b.crit_multiplier} onChange={(v) => set((d) => void (d.crit_multiplier = v))} />
+                  </Form.Item>
+                </Form>
+              </Card>
+            </Col>
+            <Col xs={24} xl={12}>
+              <Card size="small" title="Thắng trận: EXP và Xu">
+                <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', columnGap: 16 }}>
+                  <Form.Item label="EXP mỗi giọt nước">
+                    <IntInput max={PER_ITEM_MAX} width={110} value={b.exp_per_drop} onChange={(v) => set((d) => void (d.exp_per_drop = v))} />
+                  </Form.Item>
+                  <Form.Item label="EXP mỗi ngôi sao">
+                    <IntInput max={PER_ITEM_MAX} width={110} value={b.exp_per_star} onChange={(v) => set((d) => void (d.exp_per_star = v))} />
+                  </Form.Item>
+                  <Form.Item label="Xu mỗi thỏi vàng" tooltip="Quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng">
+                    <IntInput max={PER_ITEM_MAX} width={110} value={b.xu_per_gold} onChange={(v) => set((d) => void (d.xu_per_gold = v))} />
+                  </Form.Item>
+                  <Form.Item label="EXP quái: hệ số" tooltip="Quái không khai exp: EXP gốc = hệ số × cấp^mũ">
+                    <DecimalInput max={MUL_MAX} step={0.01} value={b.mob_exp_mul} onChange={(v) => set((d) => void (d.mob_exp_mul = v))} />
+                  </Form.Item>
+                  <Form.Item label="EXP quái: mũ">
+                    <DecimalInput max={POW_MAX} step={0.01} value={b.mob_exp_pow} onChange={(v) => set((d) => void (d.mob_exp_pow = v))} />
+                  </Form.Item>
+                  <Form.Item label="Cao hơn quái: mỗi cấp bớt" tooltip="EXP gốc; sao, giọt nước giữ nguyên">
+                    <PctInput tone={false} value={b.exp_gap_penalty} onChange={(v) => set((d) => void (d.exp_gap_penalty = v))} />
+                  </Form.Item>
+                  <Form.Item label="Thấp hơn quái: mỗi cấp thêm">
+                    <PctInput tone={false} value={b.exp_gap_bonus} onChange={(v) => set((d) => void (d.exp_gap_bonus = v))} />
+                  </Form.Item>
+                  <Form.Item label="Thêm tối đa (cấp)">
+                    <IntInput max={LEVEL_GAP_MAX} width={100} value={b.exp_bonus_levels} onChange={(v) => set((d) => void (d.exp_bonus_levels = v))} />
+                  </Form.Item>
+                  <Form.Item label="Cao hơn quái quá (cấp)" tooltip="Thắng không được EXP, Xu nào" style={{ marginBottom: 0 }}>
+                    <IntInput max={LEVEL_GAP_MAX} width={100} value={b.reward_max_gap} onChange={(v) => set((d) => void (d.reward_max_gap = v))} />
+                  </Form.Item>
+                </Form>
+              </Card>
+            </Col>
+            <Col xs={24} xl={12}>
+              <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+                <Card size="small" title="Thua trận">
+                  <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', columnGap: 16 }}>
+                    <Form.Item label="Hồi HP về" tooltip="% HP tối đa sau trận thua (game gốc: đầy)">
+                      <IntInput min={1} max={100} width={100} suffix="%" value={b.lose_hp_percent} onChange={(v) => set((d) => void (d.lose_hp_percent = v))} />
+                    </Form.Item>
+                    <Form.Item label="Mất EXP: hệ số" tooltip="Mất round(hệ số × cấp^mũ) EXP, không xuống cấp">
+                      <DecimalInput max={MUL_MAX} step={0.01} value={b.lose_exp_mul} onChange={(v) => set((d) => void (d.lose_exp_mul = v))} />
+                    </Form.Item>
+                    <Form.Item label="Mất EXP: mũ" style={{ marginBottom: 0 }}>
+                      <DecimalInput max={POW_MAX} step={0.01} value={b.lose_exp_pow} onChange={(v) => set((d) => void (d.lose_exp_pow = v))} />
+                    </Form.Item>
+                  </Form>
+                </Card>
+                <Card size="small" title="Độ bền trang bị">
+                  <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', columnGap: 16 }}>
+                    <Form.Item label="Vũ khí mòn mỗi lần dùng kỹ năng" style={{ marginBottom: 0 }}>
+                      <PctInput value={b.wear_skill_chance} onChange={(v) => set((d) => void (d.wear_skill_chance = v))} />
+                    </Form.Item>
+                    <Form.Item label="Món khác mòn mỗi lượt quái" style={{ marginBottom: 0 }}>
+                      <PctInput value={b.wear_hit_chance} onChange={(v) => set((d) => void (d.wear_hit_chance = v))} />
+                    </Form.Item>
+                  </Form>
+                </Card>
+              </Space>
+            </Col>
+          </Row>
+          <Descriptions size="small" bordered column={1} title="Người chơi thấy">
+            <Descriptions.Item label="EXP gốc quái không khai exp">
+              {[10, 30, 60, 100, 150].map((lv) => `cấp ${lv}: ${fmt(mobExp(b, lv))}`).join(' · ')}
+            </Descriptions.Item>
+            <Descriptions.Item label="Thua trận mất">
+              {[15, 40, 80, 115, 150].map((lv) => `cấp ${lv}: ${fmt(loseExp(b, lv))} EXP`).join(' · ')}
+            </Descriptions.Item>
+            <Descriptions.Item label="Tỉ lệ hụt theo Né tránh − Chính xác">
+              <Space size={[16, 2]} wrap>
+                {[-400, -300, -200, -100, 0].map((x) => (
+                  <span key={x}>
+                    {x}: <Rate pct={missPct(b, x)} />
+                  </span>
+                ))}
+              </Space>
+            </Descriptions.Item>
+            <Descriptions.Item label="Đánh quái thấp hơn mình 10 cấp">
+              sát thương × {num(Math.max(0.1, 1 + 10 * b.level_gap), 3)}, EXP gốc × {num(Math.max(0, 1 - 10 * b.exp_gap_penalty), 3)}
+              {10 > b.reward_max_gap && <Hint danger> (quá {b.reward_max_gap} cấp: không được gì)</Hint>}
+            </Descriptions.Item>
+          </Descriptions>
+          <PinnedFields
+            rows={[
+              { label: 'Nộ đầy', value: b.rage_full, why: 'client Unity giữ 100 (RemoteBattleSpec.RageFull) để vẽ thanh nộ' },
+              { label: 'Cấp kỹ năng của quái', value: b.mob_skill_level, why: 'client Unity giữ 1 (RemoteBattleSpec.MobSkillLevel) để vẽ đòn kỹ năng của quái' },
+            ]}
+          />
+        </Space>
+      )}
+    </RulesShell>
+  )
+}

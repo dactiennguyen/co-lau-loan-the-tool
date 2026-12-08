@@ -664,7 +664,14 @@ export type ConfigKey =
   | "level_exp"
   | "market"
   | "alerts"
-  | "donate";
+  | "donate"
+  | "battle"
+  | "character"
+  | "auto"
+  | "activity"
+  | "arena"
+  | "clan_camp"
+  | "clan_raid";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1699,7 +1706,26 @@ export interface GearSetTier {
   min_quality: number;
 }
 
-/** Khoá `gear`: `[gear]` trừ `drop_quality` (khoá riêng). */
+/** Một dòng cánh có thể bốc: gốc bốc đều `min..=max` (không nhân phẩm chất), cường hoá cộng vào không quá `cap`. */
+export interface WingLine {
+  stat: StatKey;
+  min: number;
+  max: number;
+  cap: number;
+  /** Phần khi bốc dòng (bốc theo weight, không trùng chỉ số). */
+  weight: number;
+}
+
+/** `[gear.wing]` (`core::gear::WingRules`): mỗi cánh `lines` dòng; mỗi cấp + cộng `step[0]..=step[1]` vào một dòng. */
+export interface WingRules {
+  lines: number;
+  pool: WingLine[];
+  step: [number, number];
+  /** Trần cường hoá cánh theo cấp NHÂN VẬT (`max_level` tăng dần); rỗng thì theo trần của Pháp sư. */
+  plus_cap: { max_level: number; plus: number }[];
+}
+
+/** Khoá `gear`: `[gear]` trừ `drop_quality` (khoá riêng) và `active_quality`; gồm `[gear.wing]`. */
 export interface GearTuning {
   quality_percent: [number, number, number, number];
   shop_quality: number;
@@ -1707,6 +1733,8 @@ export interface GearTuning {
   sets: GearSetTier[];
   plus: GearPlusRow[];
   kinds: GearKind[];
+  /** Bản sửa lưu trước 08/12 không có: server lấy cánh của world.toml. */
+  wing?: WingRules;
 }
 
 /** Một mốc quà lên cấp (khoá `level_mail`): lên tới `level` lúc chơi thì Hệ Thống gửi thư quà, mỗi mốc một lần. */

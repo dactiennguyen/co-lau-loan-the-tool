@@ -1,6 +1,7 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
 //! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
-//! `[gear]`, quà lên cấp, bảng EXP lên cấp, Chợ trời. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! `[gear]` (gồm cánh), quà lên cấp, bảng EXP lên cấp, Chợ trời, Ủng hộ, luật trận, chỉ số nhân vật, giờ tự động, Điểm năng
+//! động, Đấu Trường, Doanh Trại và Tiễu phỉ. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -53,6 +54,13 @@ pub fn label(key: &str) -> String {
         tuning::MARKET => T::ConfigMarket,
         tuning::ALERTS => T::ConfigAlerts,
         tuning::DONATE => T::ConfigDonate,
+        tuning::BATTLE => T::ConfigBattle,
+        tuning::CHARACTER => T::ConfigCharacter,
+        tuning::AUTO => T::ConfigAuto,
+        tuning::ACTIVITY => T::ConfigActivity,
+        tuning::ARENA => T::ConfigArena,
+        tuning::CLAN_CAMP => T::ConfigClanCamp,
+        tuning::CLAN_RAID => T::ConfigClanRaid,
         _ => return String::new(),
     };
     game_i18n::vi(&t)
@@ -154,7 +162,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -279,6 +287,9 @@ pub(crate) async fn apply(
         .map(|r| r.base_hash);
     let reset = matches!(next, Next::Reset);
     let keep = matches!(next, Next::Keep);
+    // Bản gửi lên: ô chỉ sửa trong world.toml (`tuning::locked`) phải giữ số world.toml. Quay lại bản cũ thì các ô đó tự
+    // lấy theo world.toml đang nạp (`Patch::apply`).
+    let strict = matches!(next, Next::Value(_));
     let r = async move {
         if let Some(v) = version.filter(|v| *v != current_version) {
             return Err(ApiError::new(
@@ -312,9 +323,12 @@ pub(crate) async fn apply(
             Next::Keep => Some(value_of(key, &cat, &def)),
         };
         let result = match &next {
-            Some(v) => Patch::from_json(key, v)
-                .map_err(|e| vec![e])
-                .and_then(|p| tuning::patched(&cat, &def, &p)),
+            Some(v) => Patch::from_json(key, v).map_err(|e| vec![e]).and_then(|p| {
+                match tuning::locked(&p, &def) {
+                    l if strict && !l.is_empty() => Err(l),
+                    _ => tuning::patched(&cat, &def, &p),
+                }
+            }),
             None => tuning::reset(&cat, &def, key)
                 .ok_or_else(|| vec![game_i18n::vi(&AdminError::ResetFailed)]),
         };
@@ -453,6 +467,10 @@ pub(crate) async fn apply(
         if key == tuning::MARKET {
             // Câu luật, phí, giờ trong MarketInfo: client giữ gói từ lần mở chợ trước, gửi lại cho mọi người online.
             game_server::admin_support::resend_market_info(&a.shared).await;
+        }
+        if key == tuning::CHARACTER {
+            // Chỉ số nhân vật tính lại theo `[character]`: mỗi người online nhận lại CharacterInfo (như `gear`).
+            game_server::admin_support::resend_character(&a.shared);
         }
         if key == tuning::GEAR {
             // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]`: mỗi người online nhận

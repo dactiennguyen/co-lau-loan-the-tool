@@ -304,7 +304,7 @@ pub struct GearRules {
     /// dòng bộ nào. Chủ game chọn 05/12: chỉ Sử Thi (3). Thưởng đúng hệ không xét mức này, chỉ theo `element_match_percent`
     /// (07/12: Quý cũng +5% như game gốc). Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
     pub active_quality: u8,
-    /// Chỉ số cánh. Không trong `GearTuning`: chỉ sửa ở `data/world.toml`.
+    /// Chỉ số cánh. Sửa lúc chạy trong `GearTuning::wing` (khoá `gear`).
     pub wing: WingRules,
 }
 
@@ -350,6 +350,9 @@ pub struct GearTuning {
     pub sets: Vec<SetTier>,
     pub plus: Vec<PlusRow>,
     pub kinds: Vec<GearKind>,
+    /// `[gear.wing]` (thêm 08/12). Bản sửa lưu trước đó không có trường này: giữ cánh của `world.toml` (`tuning::Patch::apply`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wing: Option<WingRules>,
 }
 
 impl GearTuning {
@@ -361,17 +364,19 @@ impl GearTuning {
             sets: g.sets.clone(),
             plus: g.plus.clone(),
             kinds: g.kinds.clone(),
+            wing: Some(g.wing.clone()),
         }
     }
 
-    /// Thay các trường này của `g`, giữ `drop_quality`.
-    pub fn put(&self, g: &mut GearRules) {
+    /// Thay các trường này của `g`, giữ `drop_quality`. `wing` trống (bản sửa cũ) thì lấy cánh của `default`.
+    pub fn put(&self, g: &mut GearRules, default: &GearRules) {
         g.quality_percent = self.quality_percent;
         g.shop_quality = self.shop_quality;
         g.element_match_percent = self.element_match_percent;
         g.sets = self.sets.clone();
         g.plus = self.plus.clone();
         g.kinds = self.kinds.clone();
+        g.wing = self.wing.clone().unwrap_or_else(|| default.wing.clone());
     }
 }
 
@@ -393,6 +398,18 @@ pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
     }
     if next.plus != default.plus {
         out.push("gear.plus khác mặc định: phần cường hoá của mọi món +1 trở lên đã có đổi theo bảng mới".to_string());
+    }
+    let (w, d) = (&next.wing, &default.wing);
+    if (w.lines, &w.pool, w.step) != (d.lines, &d.pool, d.step) {
+        out.push(
+            "gear.wing khác mặc định: dòng chỉ số của mọi cánh đã có (kể cả cánh đang đeo) bốc lại từ mã bốc theo bảng mới"
+                .to_string(),
+        );
+    }
+    if w.plus_cap != d.plus_cap {
+        out.push(
+            "gear.wing.plus_cap khác mặc định: cánh đã quá trần mới giữ nguyên cấp +, chỉ không nâng tiếp".to_string(),
+        );
     }
     out
 }
@@ -478,6 +495,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
     }
     let w = &g.wing;
+    if w.lines == 0 && !w.pool.is_empty() {
+        out.push("gear.wing: lines phải lớn hơn 0 khi có pool".to_string());
+    }
     if w.lines as usize > w.pool.len() {
         out.push(format!(
             "gear.wing: lines {} nhiều hơn pool {}",

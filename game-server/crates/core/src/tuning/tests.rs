@@ -183,6 +183,17 @@ fn exported_toml_reads_back() {
         *v += 7;
     }
     c.market.fee_percent = 9;
+    c.gear.wing.step = (2, 4);
+    c.gear.wing.pool[0].cap += 1;
+    c.battle.turn_secs = 25;
+    c.character.points_per_level = 5;
+    c.auto.free_minutes += 1;
+    c.activity.need += 1;
+    c.arena.ranked.k += 1;
+    c.arena.ranked.weekly_rewards[0].xu[0] += 1;
+    c.clan_camp.stay_days += 1;
+    c.clan_camp.tactics[0].costs[0] += 1;
+    c.clan_raid.weekly += 1;
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         if key == LEVEL_EXP {
@@ -214,6 +225,7 @@ fn exported_toml_reads_back() {
             WORLD_BOSSES => t["world_boss"].clone(),
             OPEN => t["open"].clone(),
             GEAR => t["gear"].clone(),
+            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),

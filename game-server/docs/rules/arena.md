@@ -386,6 +386,10 @@ bốn chữ dòng không rỗng. `[arena]` của world.toml ghi đủ các số 
 
 ## Cấu hình
 
+Từ 08/12 sửa lúc chạy bằng khoá `arena` (màn Đấu Trường, [admin.md](admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân)): bản đồ, NPC, chỗ, chữ dòng menu,
+`duel_level`, `invite_secs` (client Unity giữ 10 và 20) chỉ sửa trong world.toml; lời `rules_text`, `reward_text` phải sửa
+cùng lúc với số (cảnh báo khi chưa).
+
 ```toml
 [arena]
 map = 29

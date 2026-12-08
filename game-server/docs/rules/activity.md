@@ -67,8 +67,9 @@ cost_percent = 110           # Xu khóa cần = hạn mức × số này / 100 (
 ```
 
 Lúc khởi động và khi sửa dữ liệu, server kiểm (`activity::problems`, trong `Catalog::problems`): NPC có thật, `label` không
-trống, các số trong khoảng ở trên, điểm mỗi lần tối đa 1.000. Chưa có khoá cấu hình riêng trên trang quản trị (sửa
-world.toml rồi khởi động lại); trang người chơi của quản trị chưa hiện điểm năng động.
+trống, các số trong khoảng ở trên, điểm mỗi lần tối đa 1.000. Từ 08/12 sửa lúc chạy bằng khoá cấu hình `activity` (màn Năng động & tự động › Điểm năng động,
+[admin.md](admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân)); `npc`, `label` chỉ sửa trong world.toml. Trang người
+chơi của quản trị chưa hiện điểm năng động.
 
 ## Số project chốt (03/12/2026)
 

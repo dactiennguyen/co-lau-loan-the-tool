@@ -50,6 +50,12 @@ pub mod admin_support {
         shared.presence.refresh_all()
     }
 
+    /// Bản `[character]` vừa đổi: như `resend_gear`, mỗi người online đọc lại nhân vật và nhận CharacterInfo với chỉ số
+    /// tính theo công thức mới. Trả số người.
+    pub fn resend_character(shared: &crate::Shared) -> usize {
+        shared.presence.refresh_all()
+    }
+
     /// Bảng EXP vừa đổi (khoá `level_exp`): như `resend_gear`, mỗi người online đọc lại nhân vật, nhận CharacterInfo với
     /// EXP cần lên cấp mới; ai có EXP vượt mốc mới thì lên cấp ngay (`handlers::gear::refresh`). Trả số người.
     pub fn resend_level_exp(shared: &crate::Shared) -> usize {

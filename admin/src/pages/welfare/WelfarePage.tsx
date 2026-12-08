@@ -3,6 +3,8 @@ import { Alert, Button, Card, Space, Table, Tabs, Typography, type TableColumnsT
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, PrizeFields } from '@/components/config/fields'
+import { OneIn, Rate } from '@/components/config/Explain'
+import { formatPercent } from '@/lib/format'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { nextId } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
@@ -28,6 +30,17 @@ function DayTable({ cfg, rows }: { cfg: ConfigDraft<WelfareRules>; rows: Welfare
   const columns: TableColumnsType<Keyed<WelfareGift>> = [
     { title: '#', key: 'i', width: 50, render: (_, __, i) => <span className="num">{i}</span> },
     {
+      title: '% mỗi lần',
+      key: 'pct',
+      width: 120,
+      render: () => (
+        <Space orientation="vertical" size={0}>
+          <Rate pct={100 / rows.length} />
+          <OneIn p={1 / rows.length} unit="ngày" />
+        </Space>
+      ),
+    },
+    {
       title: 'Quà',
       key: 'gift',
       render: (_, g, i) => (
@@ -47,7 +60,8 @@ function DayTable({ cfg, rows }: { cfg: ConfigDraft<WelfareRules>; rows: Welfare
   return (
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        Mỗi lần điểm danh bốc đều một quà trong danh sách. Trống: không điểm danh được. Mọi món vào túi đã khoá giao dịch.
+        Mỗi lần điểm danh bốc đều một quà trong danh sách ({rows.length} quà: mỗi quà {formatPercent(1 / Math.max(1, rows.length))}).
+        Trống: không điểm danh được. Mọi món vào túi đã khoá giao dịch (ổ khoá vàng cạnh món).
       </Typography.Text>
       <Table<Keyed<WelfareGift>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />
       <Button icon={<PlusOutlined />} disabled={rows.length >= ROWS_MAX} onClick={() => set((d) => void d.push(emptyGift()))}>

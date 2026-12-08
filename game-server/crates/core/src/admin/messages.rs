@@ -773,6 +773,13 @@ pub enum AdminText {
     ConfigMarket,
     ConfigAlerts,
     ConfigDonate,
+    ConfigBattle,
+    ConfigCharacter,
+    ConfigAuto,
+    ConfigActivity,
+    ConfigArena,
+    ConfigClanCamp,
+    ConfigClanRaid,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -841,6 +848,13 @@ impl Msg for AdminText {
             Self::ConfigMarket => "admin.text.config.market",
             Self::ConfigAlerts => "admin.text.config.alerts",
             Self::ConfigDonate => "admin.text.config.donate",
+            Self::ConfigBattle => "admin.text.config.battle",
+            Self::ConfigCharacter => "admin.text.config.character",
+            Self::ConfigAuto => "admin.text.config.auto",
+            Self::ConfigActivity => "admin.text.config.activity",
+            Self::ConfigArena => "admin.text.config.arena",
+            Self::ConfigClanCamp => "admin.text.config.clan_camp",
+            Self::ConfigClanRaid => "admin.text.config.clan_raid",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -895,6 +909,13 @@ impl Msg for AdminText {
             | Self::ConfigMarket
             | Self::ConfigAlerts
             | Self::ConfigDonate
+            | Self::ConfigBattle
+            | Self::ConfigCharacter
+            | Self::ConfigAuto
+            | Self::ConfigActivity
+            | Self::ConfigArena
+            | Self::ConfigClanCamp
+            | Self::ConfigClanRaid
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

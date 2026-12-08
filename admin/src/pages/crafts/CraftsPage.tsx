@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
-import { Alert, App, Button, Card, Input, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, App, Button, Card, Input, Segmented, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain, RateLegend, rateInput } from '@/components/config/Explain'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { IntInput, XU_MAX } from '@/components/config/fields'
 import { useItemNames } from '@/components/config/ItemSelect'
-import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
+import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { nextId } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
@@ -17,11 +17,14 @@ import { CraftDetail, slotLabel } from './CraftDetail'
 const GROUPS = ['Trang bị', 'Cánh', 'Băng Kiếm']
 const GROUP_OPTIONS = GROUPS.map((label, value) => ({ value, label }))
 
+/** Loại để lọc bảng: trang bị theo ô (Nón, Áo…), còn lại theo nhóm (Cánh, Băng Kiếm). */
+const kindOf = (c: CraftDef) => (c.group === 0 && c.output.slot ? `slot:${c.output.slot}` : `group:${c.group}`)
+const kindLabel = (k: string) => (k.startsWith('slot:') ? slotLabel(k.slice(5) as CraftDef['output']['slot']) : GROUPS[Number(k.slice(6))] ?? k)
+
 /** Chế tạo ở Pháp sư (khoá `crafts`): mỗi dòng một công thức; mở dòng để sửa nguyên liệu, món ra, món mất khi thất bại. */
-export function CraftsPage() {
+/** Tab Chế tạo của Pháp sư (khoá `crafts`); bản nháp do SmithPage giữ để chuyển tab không mất. */
+export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
   const { modal } = App.useApp()
-  const cfg = useConfigDraft<CraftDef[]>('crafts')
-  useLeaveGuard(cfg.dirty)
   const rows = useMemo(() => cfg.draft ?? [], [cfg.draft])
   const [expanded, setExpanded] = useState<string[]>([])
   const names = useItemNames(rows.flatMap((c) => [...c.inputs.map((x) => x[0]), ...(c.output.slot == null ? [c.output.item] : [])]))
@@ -33,7 +36,15 @@ export function CraftsPage() {
     return dup
   }, [rows])
 
-  const set = (i: number, fn: (c: CraftDef) => void) => mutate(cfg, (d) => fn(d[i]))
+  const [kind, setKind] = useState('all')
+  const kinds = useMemo(() => [...new Set(rows.map(kindOf))], [rows])
+  // Đang lọc: `i` của bảng là vị trí trong danh sách lọc, `_key` là vị trí gốc trong bản nháp.
+  // Loại đang chọn không còn dòng nào (xoá hết, Hủy bản nháp) thì về Tất cả, kẻo bảng trống mà thanh lọc đã ẩn.
+  const shown = kind !== 'all' && kinds.includes(kind) ? kind : 'all'
+  const view = useMemo(() => keyed(rows).filter((c) => shown === 'all' || kindOf(c) === shown), [rows, shown])
+  const at = (i: number) => Number(view[i]?._key ?? i)
+  const setAt = (k: number, fn: (c: CraftDef) => void) => mutate(cfg, (d) => fn(d[k]))
+  const set = (i: number, fn: (c: CraftDef) => void) => setAt(at(i), fn)
   const itemName = (id: number) => nameOf(id, names.get(id)?.name)
 
   const columns: TableColumnsType<Keyed<CraftDef>> = [
@@ -53,7 +64,7 @@ export function CraftsPage() {
             status={dupIds.has(c.id) ? 'error' : undefined}
             onChange={(v) => set(i, (x) => void (x.id = v))}
           />
-          {!defaults.has(c.id) ? <Tag color="blue">mới</Tag> : defaults.get(c.id) !== JSON.stringify(rows[i]) ? <Tag color="gold">sửa</Tag> : null}
+          {!defaults.has(c.id) ? <Tag color="blue">mới</Tag> : defaults.get(c.id) !== JSON.stringify(rows[at(i)]) ? <Tag color="gold">sửa</Tag> : null}
         </Space>
       ),
     },
@@ -94,7 +105,6 @@ export function CraftsPage() {
               {(c.output.slot != null || c.output.roll) && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
               {(c.output.slot != null || c.output.roll) && c.quality < 3 && c.epic_rate > 0 && <Tag color={QUALITY_COLORS[3]}>{c.epic_rate}% {QUALITY_NAMES[3]}</Tag>}
               {c.locked && <Tag>khoá</Tag>}
-              {c.xu_khoa && <Tag>Xu khóa hoặc Xu</Tag>}
               {c.lock_from.length > 0 && <Tag>khoá theo nguyên liệu</Tag>}
             </div>
           )}
@@ -107,9 +117,16 @@ export function CraftsPage() {
       render: (_, c, i) => <IntInput size="small" aria-label="Cấp nhân vật cần" max={65535} width={64} value={c.level} onChange={(v) => set(i, (x) => void (x.level = v))} />,
     },
     {
-      title: 'Phí',
+      title: 'Phí mỗi lần',
       key: 'xu',
-      render: (_, c, i) => <IntInput size="small" aria-label="Phí Xu" max={XU_MAX} width={86} value={c.xu} onChange={(v) => set(i, (x) => void (x.xu = v))} />,
+      render: (_, c, i) => (
+        <Space orientation="vertical" size={0}>
+          <IntInput size="small" aria-label="Phí Xu" max={XU_MAX} width={86} value={c.xu} onChange={(v) => set(i, (x) => void (x.xu = v))} />
+          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+            {c.xu_khoa ? 'Xu khóa hoặc Xu' : 'Xu'}
+          </Typography.Text>
+        </Space>
+      ),
     },
     {
       title: 'Tỉ lệ',
@@ -144,7 +161,7 @@ export function CraftsPage() {
               okButtonProps: { danger: true },
               cancelText: 'Thôi',
               onOk: () => {
-                mutate(cfg, (d) => void d.splice(i, 1))
+                mutate(cfg, (d) => void d.splice(at(i), 1))
                 setExpanded([])
               },
             })
@@ -161,28 +178,38 @@ export function CraftsPage() {
           Mỗi lần chế trả phí rồi bốc theo <b>tỉ lệ</b>: thành công thì mất nguyên liệu và nhận món; thất bại thì mất phí và món
           ở ô “Thất bại thì mất” (trống: mất cả nguyên liệu). Tỉ lệ 50% là trung bình 2 lần mới ra 1 món, tức tốn gấp đôi phí và
           phần nguyên liệu mất khi thất bại. Trang bị ngẫu nhiên có thể ra Sử Thi theo % riêng (bốc sau khi thành công). Mở một
-          dòng để xem chi phí trung bình mỗi món.
+          dòng (dấu + bên trái) để sửa nguyên liệu, món ra, phẩm chất, khoá, món mất khi thất bại và xem chi phí trung bình mỗi
+          món. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
         </Explain>
         <RateLegend />
-        <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Công thức Chế tạo ở Pháp sư. Mở một dòng (dấu + bên trái) để sửa nguyên liệu, món ra, phẩm chất, khoá và món mất khi thất bại. Client
-          gửi mã công thức khi chế, nên giữ nguyên mã của công thức cũ; mã không được trùng. Số mặc định đo trên game gốc.
-        </Typography.Paragraph>
         <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} công thức</Typography.Text>} />
+        {kinds.length > 1 && (
+          <Segmented
+            value={shown}
+            onChange={(v) => {
+              setKind(v)
+              setExpanded([])
+            }}
+            options={[
+              { value: 'all', label: `Tất cả (${rows.length})` },
+              ...kinds.map((k) => ({ value: k, label: `${kindLabel(k)} (${rows.filter((c) => kindOf(c) === k).length})` })),
+            ]}
+          />
+        )}
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         {dupIds.size > 0 && <Alert type="error" showIcon title={`Mã trùng: ${[...dupIds].join(', ')}`} />}
         <Table<Keyed<CraftDef>>
           rowKey="_key"
           size="small"
           columns={columns}
-          dataSource={keyed(rows)}
+          dataSource={view}
           loading={cfg.query.isLoading}
           pagination={false}
           scroll={{ x: 'max-content' }}
           expandable={{
             expandedRowKeys: expanded,
             onExpand: (open, c) => setExpanded((e) => (open ? [...e, c._key] : e.filter((k) => k !== c._key))),
-            expandedRowRender: (c, i) => <CraftDetail craft={c} onChange={(fn) => set(i, fn)} />,
+            expandedRowRender: (c) => <CraftDetail craft={c} onChange={(fn) => setAt(Number(c._key), fn)} />,
           }}
           locale={{ emptyText: 'Chưa có công thức nào' }}
         />
@@ -208,6 +235,7 @@ export function CraftsPage() {
                 lock_from: [],
               }),
             )
+            setKind('all')
             setExpanded((e) => [...e, String(rows.length)])
           }}
         >

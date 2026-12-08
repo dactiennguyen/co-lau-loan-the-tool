@@ -173,9 +173,7 @@ export function SpiritTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
         Khai Linh luôn thành công: thú +1 và được thêm % một chỉ số bốc theo bảng dưới (trùng chỉ số thì cộng dồn). % mỗi lần tuỳ phẩm
         chất của thú. Tẩy Linh đưa thú về +0. Phóng sinh trả lại Khai Linh Đan theo cấp +.
       </Explain>
-      <Card size="small">
-        <SpiritJobs cfg={cfg} s={s} />
-      </Card>
+      <SpiritJobs cfg={cfg} s={s} />
     </Space>
   )
 }

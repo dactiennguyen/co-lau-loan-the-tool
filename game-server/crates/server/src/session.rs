@@ -247,6 +247,9 @@ pub(crate) struct Fight {
     pub(crate) battle: Battle,
     /// Hết giờ lượt của người chơi (chỉ có khi tới lượt người chơi).
     pub(crate) deadline: Option<Instant>,
+    /// Giây mỗi lượt của trận này (`[battle] turn_secs` lúc vào trận): client đếm theo số gửi trong BattleStart, nên
+    /// admin đổi `turn_secs` giữa trận thì trận đang đánh giữ số cũ, không mất lượt sớm hơn đồng hồ trên màn hình.
+    pub(crate) turn: Duration,
     /// Số thứ tự gói trận server gửi gần nhất (0 lúc BattleStart, +1 mỗi BattleTurn, BattleCast, BattleItem, BattleSkip);
     /// nước, kỹ năng, bình của người chơi phải gửi lại đúng số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
     pub(crate) seq: u32,

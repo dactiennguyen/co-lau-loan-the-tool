@@ -13,14 +13,13 @@ use crate::prelude::*;
 use crate::session::RaidFight;
 use crate::text::tr;
 
-/// Việc nền: lượt hết giờ, đưa người về (`[clan_raid] check_secs`).
+/// Việc nền: lượt hết giờ, đưa người về, mỗi `[clan_raid] check_secs` giây (đọc lại sau mỗi lần kiểm: quản trị sửa khoá
+/// `clan_raid` thì có hiệu lực từ lần chờ sau).
 pub(crate) async fn run(shared: Shared) {
-    let secs = shared.cat().clan_raid.check_secs.max(1);
-    let mut every = tokio::time::interval(Duration::from_secs(secs as u64));
-    every.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
-        every.tick().await;
         tick(&shared).await;
+        let secs = shared.cat().clan_raid.check_secs.max(1);
+        tokio::time::sleep(Duration::from_secs(secs as u64)).await;
     }
 }
 

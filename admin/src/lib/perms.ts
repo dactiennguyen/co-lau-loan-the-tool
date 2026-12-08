@@ -152,6 +152,13 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   world_bosses: 'events',
   map_bosses: 'events',
   alerts: 'watch',
+  battle: 'world',
+  character: 'world',
+  auto: 'rewards',
+  activity: 'rewards',
+  arena: 'events',
+  clan_camp: 'events',
+  clan_raid: 'events',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

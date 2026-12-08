@@ -1,10 +1,11 @@
-import { Button, Select, Space, Table, Typography } from 'antd'
+import { Button, Card, Form, Select, Space, Table, Typography } from 'antd'
 import { DeleteOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { addRow, removeRow } from '@/lib/rebalance'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
-import { rateInput } from '@/components/config/Explain'
+import { OneIn, RateLegend, ShareBar, barColor, rateInput } from '@/components/config/Explain'
+import { GAME } from '@/theme'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
@@ -263,136 +264,150 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const sp = s.spirit
   const pins = usePins()
+  const names = useItemNames(sp ? [sp.pill, sp.wash] : [])
   if (!sp) return null
   const weights = sp.pool.map((p) => p.weight)
+  const total = weights.reduce((a, w) => a + w, 0)
   const pinned = pins.get('spirit')
   const setWeights = (d: SmithRules, w: number[]) => d.spirit.pool.forEach((p, j) => void (p.weight = w[j]))
+  const pill = itemName(sp.pill, names.get(sp.pill)?.name)
+  const wash = itemName(sp.wash, names.get(sp.wash)?.name)
+  const statLabel = (k: StatKey) => STATS.find((x) => x.value === k)?.label ?? k
+  type PoolRow = SmithRules['spirit']['pool'][number]
   return (
-    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-      <Space size={6} align="center" wrap>
-        <Typography.Text type="secondary">Mỗi lần Khai Linh tốn</Typography.Text>
-        <IntInput
-          aria-label="Khai Linh: số Khai Linh Đan mỗi lần"
-          size="small"
-          min={1}
-          max={999}
-          width={70}
-          value={sp.cost}
-          onChange={(v) => set((d) => void (d.spirit.cost = v))}
-        />
-        <Typography.Text type="secondary">Khai Linh Đan, tối đa +</Typography.Text>
-        <IntInput
-          aria-label="Khai Linh: cấp + tối đa"
-          size="small"
-          min={1}
-          max={8}
-          width={60}
-          value={sp.max_level}
-          onChange={(v) => set((d) => void (d.spirit.max_level = v))}
-        />
-      </Space>
-      <Typography.Text strong>% mỗi lần Khai Linh theo phẩm chất của thú</Typography.Text>
-      <Space size={6} align="center" wrap>
-        {QUALITIES.map((q, i) => (
-          <Space key={q} size={4} align="center">
-            <Typography.Text type="secondary">{q}</Typography.Text>
-            <IntInput
-              aria-label={`Khai Linh: % mỗi lần, phẩm chất ${q}`}
-              size="small"
-              min={1}
-              max={100}
-              width={60}
-              value={sp.step[i]}
-              onChange={(v) => set((d) => void (d.spirit.step[i] = v))}
-            />
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Card size="small" title="Khai Linh">
+        <Form layout="vertical">
+          <Space wrap size={[32, 0]} align="start">
+            <Form.Item label={`Tốn mỗi lần (${pill})`} extra="Khai Linh luôn thành công" style={{ marginBottom: 12 }}>
+              <IntInput aria-label="Khai Linh: số Khai Linh Đan mỗi lần" min={1} max={999} width={100} suffix="viên" value={sp.cost} onChange={(v) => set((d) => void (d.spirit.cost = v))} />
+            </Form.Item>
+            <Form.Item label="Cấp + tối đa" extra="Thú tới mốc này thì không Khai Linh tiếp" style={{ marginBottom: 12 }}>
+              <IntInput aria-label="Khai Linh: cấp + tối đa" min={1} max={8} width={80} prefix="+" value={sp.max_level} onChange={(v) => set((d) => void (d.spirit.max_level = v))} />
+            </Form.Item>
+            <Form.Item label={`Phóng sinh trả lại (${pill})`} extra={`Mỗi cấp + của thú; thú +${sp.max_level} trả ${sp.release_refund * sp.max_level} viên`} style={{ marginBottom: 12 }}>
+              <IntInput aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi cấp +" min={0} max={99} width={100} suffix="viên" value={sp.release_refund} onChange={(v) => set((d) => void (d.spirit.release_refund = v))} />
+            </Form.Item>
           </Space>
-        ))}
-      </Space>
-      <Typography.Text strong>Bộ chỉ số của Khai Linh</Typography.Text>
-      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Mỗi lần Khai Linh ra đúng một chỉ số theo %: các dòng luôn cộng đủ 100% (dòng chỉ cho vài thú thì với thú khác % chia lại
-        trên các dòng còn lại). Sửa % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên
-        server (100% = 10.000).
-      </Typography.Text>
-      {sp.pool.map((p, i) => (
-        <Space key={i} size={6} align="center" wrap>
-          <Select<StatKey>
-            aria-label={`Chỉ số Khai Linh ${i + 1}`}
+          <Form.Item label="% chỉ số thêm mỗi lần Khai Linh, theo phẩm chất của thú" style={{ marginBottom: 0 }}>
+            <Space wrap size={[20, 8]}>
+              {QUALITIES.map((q, i) => (
+                <Space key={q} orientation="vertical" size={2}>
+                  <Space size={6} align="center">
+                    <Typography.Text strong style={{ color: GAME.quality[i], minWidth: 48, display: 'inline-block' }}>
+                      {q}
+                    </Typography.Text>
+                    <IntInput aria-label={`Khai Linh: % mỗi lần, phẩm chất ${q}`} min={1} max={100} width={80} suffix="%" value={sp.step[i]} onChange={(v) => set((d) => void (d.spirit.step[i] = v))} />
+                  </Space>
+                  <Hint>
+                    tới +{sp.max_level}: tổng +{sp.step[i] * sp.max_level}%
+                  </Hint>
+                </Space>
+              ))}
+            </Space>
+          </Form.Item>
+        </Form>
+      </Card>
+      <Card size="small" title="Chỉ số được cộng (bốc một dòng mỗi lần Khai Linh)">
+        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+          <Hint>
+            Các dòng luôn cộng đủ 100%. Dòng chỉ cho vài thú thì với thú khác % chia lại trên các dòng còn lại. Sửa % một dòng thì các
+            dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên server (100% = 10.000). Trùng chỉ số thì cộng dồn.
+          </Hint>
+          <RateLegend />
+          <ShareBar parts={sp.pool.map((p, i) => ({ key: i, label: statLabel(p.stat), value: p.weight, color: barColor(i) }))} />
+          <Table<Keyed<PoolRow>>
+            rowKey="_key"
             size="small"
-            style={{ width: 250 }}
-            value={p.stat}
-            options={STATS}
-            onChange={(v) => set((d) => void (d.spirit.pool[i].stat = v))}
-          />
-          <ShareInput
-            label={`Chỉ số Khai Linh ${i + 1}`}
-            weights={weights}
-            index={i}
-            pinned={pinned}
-            onPin={() => pins.toggle('spirit', i)}
-            onChange={(w) => set((d) => setWeights(d, w))}
-          />
-          <Select<number[]>
-            aria-label={`Chỉ số Khai Linh ${i + 1}: chỉ cho thú`}
-            mode="multiple"
-            size="small"
-            allowClear
-            placeholder="Mọi thú"
-            style={{ minWidth: 200 }}
-            value={p.pets ?? []}
-            options={PETS}
-            onChange={(v) =>
-              set((d) => {
-                if (v.length) d.spirit.pool[i].pets = v
-                else delete d.spirit.pool[i].pets
-              })
-            }
+            pagination={false}
+            dataSource={keyed(sp.pool)}
+            scroll={{ x: 'max-content' }}
+            columns={[
+              {
+                title: 'Chỉ số',
+                key: 'stat',
+                render: (_, p, i) => (
+                  <Select<StatKey> aria-label={`Chỉ số Khai Linh ${i + 1}`} size="small" style={{ width: 250 }} value={p.stat} options={STATS} onChange={(v) => set((d) => void (d.spirit.pool[i].stat = v))} />
+                ),
+              },
+              {
+                title: '% ra mỗi lần',
+                key: 'share',
+                render: (_, p, i) => (
+                  <Space orientation="vertical" size={0}>
+                    <ShareInput label={`Chỉ số Khai Linh ${i + 1}`} weights={weights} index={i} pinned={pinned} onPin={() => pins.toggle('spirit', i)} onChange={(w) => set((d) => setWeights(d, w))} />
+                    {/* Có dòng chỉ cho vài thú thì % thật của từng thú khác nhau: số ở đây là của thú có mọi dòng. */}
+                    {total > 0 && <OneIn p={p.weight / total} unit={sp.pool.some((x) => x.pets?.length) ? 'lần (thú có mọi dòng)' : 'lần'} />}
+                  </Space>
+                ),
+              },
+              {
+                title: 'Chỉ cho thú',
+                key: 'pets',
+                render: (_, p, i) => (
+                  <Select<number[]>
+                    aria-label={`Chỉ số Khai Linh ${i + 1}: chỉ cho thú`}
+                    mode="multiple"
+                    size="small"
+                    allowClear
+                    placeholder="Mọi thú"
+                    style={{ minWidth: 220 }}
+                    value={p.pets ?? []}
+                    options={PETS}
+                    onChange={(v) =>
+                      set((d) => {
+                        if (v.length) d.spirit.pool[i].pets = v
+                        else delete d.spirit.pool[i].pets
+                      })
+                    }
+                  />
+                ),
+              },
+              {
+                title: '',
+                key: 'del',
+                width: 44,
+                render: (_, __, i) => (
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    aria-label={`Xoá chỉ số Khai Linh ${i + 1}`}
+                    icon={<DeleteOutlined />}
+                    disabled={sp.pool.length <= 1}
+                    onClick={() => {
+                      set((d) => {
+                        const w = removeRow(d.spirit.pool.map((x) => x.weight), i, pinned)
+                        d.spirit.pool.splice(i, 1)
+                        setWeights(d, w)
+                      })
+                      pins.remove('spirit', i)
+                    }}
+                  />
+                ),
+              },
+            ]}
           />
           <Button
             size="small"
-            aria-label={`Xoá chỉ số Khai Linh ${i + 1}`}
-            icon={<DeleteOutlined />}
-            disabled={sp.pool.length <= 1}
-            onClick={() => {
+            type="dashed"
+            icon={<PlusOutlined />}
+            disabled={sp.pool.length >= SPIRIT_POOL_MAX}
+            style={{ alignSelf: 'flex-start' }}
+            onClick={() =>
               set((d) => {
-                const w = removeRow(d.spirit.pool.map((x) => x.weight), i, pinned)
-                d.spirit.pool.splice(i, 1)
+                const w = addRow(d.spirit.pool.map((x) => x.weight), pinned)
+                d.spirit.pool.push({ stat: 'defense_pct', weight: 0 })
                 setWeights(d, w)
               })
-              pins.remove('spirit', i)
-            }}
-          />
+            }
+          >
+            Thêm chỉ số
+          </Button>
         </Space>
-      ))}
-      <Button
-        size="small"
-        icon={<PlusOutlined />}
-        disabled={sp.pool.length >= SPIRIT_POOL_MAX}
-        onClick={() =>
-          set((d) => {
-            const w = addRow(d.spirit.pool.map((x) => x.weight), pinned)
-            d.spirit.pool.push({ stat: 'defense_pct', weight: 0 })
-            setWeights(d, w)
-          })
-        }
-      >
-        Thêm chỉ số
-      </Button>
-      <Space size={6} align="center">
-        <Typography.Text type="secondary">Phóng sinh trả lại</Typography.Text>
-        <IntInput
-          aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi cấp +"
-          min={0}
-          max={99}
-          width={80}
-          value={sp.release_refund}
-          onChange={(v) => set((d) => void (d.spirit.release_refund = v))}
-        />
-        <Typography.Text type="secondary">Khai Linh Đan mỗi cấp +</Typography.Text>
-      </Space>
+      </Card>
       <Hint>
-        Vật phẩm: Khai Linh Đan #{sp.pill}, Tẩy Linh Phù #{sp.wash}. Khai Linh 100%: thú +1, thêm % một chỉ số bốc theo trọng số, trùng chỉ
-        số thì cộng dồn. Tẩy Linh dùng 1 Tẩy Linh Phù đưa thú về +0. Bản gốc: thú Thường 3% mỗi cấp, tối đa +8 (đo từ ảnh); % của
+        Vật phẩm: {pill}, {wash}. Tẩy Linh dùng 1 {wash} đưa thú về +0. Bản gốc: thú Thường 3% mỗi cấp, tối đa +8 (đo từ ảnh); % của
         phẩm chất khác và trọng số là project đặt. Đổi thứ tự hay xoá chỉ số thì dòng của thú đã Khai Linh đổi theo.
       </Hint>
     </Space>

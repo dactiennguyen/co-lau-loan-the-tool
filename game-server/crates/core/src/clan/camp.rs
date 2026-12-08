@@ -243,6 +243,10 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             out.push(format!("{at}: clan_level cần 1–{}", super::MAX_LEVEL));
         }
     }
+    // Gói Quân nhu gửi số ngày bằng một byte (`ClanSupplies.StayDays` của client).
+    if r.stay_days > u8::MAX as u64 {
+        out.push(format!("clan_camp: stay_days tối đa {}", u8::MAX));
+    }
     let mut rows = std::collections::BTreeSet::new();
     for s in &r.supplies {
         let at = format!("clan_camp.supply {}", s.row);

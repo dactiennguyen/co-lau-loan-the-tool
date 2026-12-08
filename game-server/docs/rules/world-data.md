@@ -121,7 +121,7 @@ level_exp = [0, 50, 150, ...]   # mốc EXP tích luỹ bắt đầu mỗi cấp
                                 # cao nhất; cấp cao nhất = số mốc − 1. Không khai: 100 × cấp² mỗi cấp, tối đa cấp 150.
                                 # Trang quản trị sửa được (khoá level_exp, admin.md#bảng-exp-chợ-trời)
 
-[character]                     # không khai thì đúng các số này (F2)
+[character]                     # không khai thì đúng các số này (F2); trang quản trị sửa được (khoá character)
 points_per_level = 4            # mỗi lần lên cấp: điểm tiềm năng, điểm kỹ năng, Thể Lực tự cộng
 skill_points_per_level = 1
 vitality_per_level = 1
@@ -232,7 +232,8 @@ x = 800
 y = 400
 respawn_secs = 10     # mặc định 10
 
-[battle]              # không khai thì đúng các số này (số đo F2, F3)
+[battle]              # không khai thì đúng các số này (số đo F2, F3); trang quản trị sửa được (khoá battle) trừ
+                      # rage_full, mob_skill_level (client giữ 100, 1)
 turn_secs = 30        # thời gian mỗi lượt của người chơi
 rage_full = 100       # nộ đầy: đòn kiếm (hay phần kiếm của kỹ năng) kế tiếp gấp đôi, rồi nộ về 0
 level_gap = 0.0175

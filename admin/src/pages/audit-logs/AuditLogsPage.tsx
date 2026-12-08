@@ -47,6 +47,13 @@ const ACTION_GROUPS = [
   { value: 'config.welfare.', label: 'Cấu hình: Phúc lợi' },
   { value: 'config.daily.', label: 'Cấu hình: Nhiệm vụ hằng ngày' },
   { value: 'config.world_bosses.', label: 'Cấu hình: Boss thế giới' },
+  { value: 'config.battle.', label: 'Cấu hình: Luật trận' },
+  { value: 'config.character.', label: 'Cấu hình: Chỉ số nhân vật' },
+  { value: 'config.auto.', label: 'Cấu hình: Giờ tự động' },
+  { value: 'config.activity.', label: 'Cấu hình: Điểm năng động' },
+  { value: 'config.arena.', label: 'Cấu hình: Đấu Trường' },
+  { value: 'config.clan_camp.', label: 'Cấu hình: Doanh Trại sứ quân' },
+  { value: 'config.clan_raid.', label: 'Cấu hình: Tiễu phỉ' },
 ]
 
 const PAGE = 50
@@ -104,6 +111,13 @@ const CONFIG_NAME: Record<string, string> = {
   welfare: 'Phúc lợi',
   daily: 'Nhiệm vụ hằng ngày',
   world_bosses: 'Boss thế giới',
+  battle: 'Luật trận',
+  character: 'Chỉ số nhân vật',
+  auto: 'Giờ tự động',
+  activity: 'Điểm năng động',
+  arena: 'Đấu Trường',
+  clan_camp: 'Doanh Trại sứ quân',
+  clan_raid: 'Tiễu phỉ',
 }
 
 function actionName(v: string): string {

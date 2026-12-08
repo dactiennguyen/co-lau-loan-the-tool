@@ -73,6 +73,16 @@ import { dropsOf, isMoney, noneOf } from "@/lib/mobDrops";
 import { sampleStatsFetch } from "./sampleStats";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
+import {
+  ACTIVITY_DEFAULT,
+  ARENA_DEFAULT,
+  AUTO_DEFAULT,
+  BATTLE_DEFAULT,
+  CAMP_DEFAULT,
+  CHARACTER_DEFAULT,
+  RAID_DEFAULT,
+  WING_DEFAULT,
+} from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
@@ -1051,6 +1061,7 @@ const defaults: Record<ConfigKey, unknown> = {
         ],
       },
     ],
+    wing: WING_DEFAULT,
   } satisfies GearTuning,
   level_mail: (
     [
@@ -1076,6 +1087,13 @@ const defaults: Record<ConfigKey, unknown> = {
   } satisfies MarketRules,
   alerts: ALERT_RULES_DEFAULT,
   donate: DONATE_DEFAULT,
+  battle: BATTLE_DEFAULT,
+  character: CHARACTER_DEFAULT,
+  auto: AUTO_DEFAULT,
+  activity: ACTIVITY_DEFAULT,
+  arena: ARENA_DEFAULT,
+  clan_camp: CAMP_DEFAULT,
+  clan_raid: RAID_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1115,7 +1133,14 @@ const LABELS: Record<ConfigKey, string> = {
   level_exp: "Bảng EXP lên cấp",
   market: "Chợ trời",
   alerts: "Cảnh báo bất thường",
-  donate: "Ủng hộ",
+  donate: "Donate",
+  battle: "Luật trận",
+  character: "Chỉ số nhân vật",
+  auto: "Giờ tự động",
+  activity: "Điểm năng động",
+  arena: "Đấu Trường",
+  clan_camp: "Doanh Trại sứ quân",
+  clan_raid: "Tiễu phỉ",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [

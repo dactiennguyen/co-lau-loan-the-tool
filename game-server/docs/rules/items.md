@@ -290,8 +290,8 @@ Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dù
 ## Cấu hình
 
 Số trong `[gear]` của world.toml là mặc định, admin sửa được lúc chạy (04/12): khoá cấu hình `gear` thay `quality_percent`,
-`shop_quality`, `element_match_percent`, `[[gear.sets]]`, `[[gear.plus]]`, `[[gear.kinds]]` (không gồm
-`[[gear.drop_quality]]`, khoá `drop_quality`), màn **Trang bị** (`/gear`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)),
+`shop_quality`, `element_match_percent`, `[[gear.sets]]`, `[[gear.plus]]`, `[[gear.kinds]]`, `[gear.wing]` (từ 08/12, tab
+Cánh; không gồm `[[gear.drop_quality]]`, khoá `drop_quality`, và `active_quality`), màn **Trang bị** (`/gear`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)),
 kiểm như lúc khởi động.
 
 - Client Unity không tự tính số nào ở đây: `ItemCatalog` không có chỉ số; chỉ số món đi trong bản ghi món, chỉ số nhân vật

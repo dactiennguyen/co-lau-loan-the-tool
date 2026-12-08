@@ -81,10 +81,6 @@ fn stale(f: &Fight, seq: u32) -> bool {
     seq != f.seq
 }
 
-pub(crate) fn turn_time(shared: &Shared) -> Duration {
-    Duration::from_secs(shared.cat().battle.turn_secs as u64)
-}
-
 pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -435,6 +431,7 @@ async fn start<W: AsyncWrite + Unpin>(
     conn.fight = Some(Fight {
         battle,
         deadline: Some(Instant::now() + Duration::from_secs(secs as u64)),
+        turn: Duration::from_secs(rules.turn_secs as u64),
         seq: 0,
         boss: boss.map(|j| j.session),
         map_boss: map_boss.map(|j| j.gen),
@@ -539,7 +536,7 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     }
     // Trận tính giờ: đồng hồ là của đòn quái, nước của mình không đặt lại.
     if !f.battle.timed {
-        f.deadline = Some(Instant::now() + turn_time(shared));
+        f.deadline = Some(Instant::now() + f.turn);
     }
     f.ready();
     Ok(())

@@ -230,6 +230,12 @@ impl Catalog {
         if self.character.crit_base_max < self.character.crit_base {
             out.push("character: crit_base_max phải ≥ crit_base".into());
         }
+        if self.character.crit_base_max > 100.0 {
+            out.push("character: crit_base_max tối đa 100 (%)".into());
+        }
+        if self.character.mp_max == 0 {
+            out.push("character: mp_max phải lớn hơn 0".into());
+        }
         for e in &self.elements {
             if e.crit_agility_divisor <= 0.0 {
                 out.push(format!("hệ {}: crit_agility_divisor phải lớn hơn 0", e.id));

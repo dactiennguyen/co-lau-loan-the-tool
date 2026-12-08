@@ -85,6 +85,9 @@ const GOODS: [number, string, number][] = [
   [102, "Đá Cường Hóa 2", 4_500],
   [301, "Kiếm Gỗ", 30_000],
   [507, "Bình Máu Lớn", 800],
+  // Quà của Trứng Gà (Mở hộp): không có giá cửa hàng, nên Mở hộp lấy giá Chợ trời.
+  [10002, "Búa Sửa Chữa", 2_000],
+  [413, "Đá cấp 3", 900],
 ];
 
 function market(q: URLSearchParams): MarketStats {
