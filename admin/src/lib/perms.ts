@@ -142,6 +142,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   open: 'economy',
   gear: 'economy',
   market: 'economy',
+  donate: 'economy',
   welfare: 'rewards',
   daily: 'rewards',
   lucky_flip: 'rewards',

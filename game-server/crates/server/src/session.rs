@@ -64,6 +64,8 @@ pub struct Shared {
     pub alerts: Arc<crate::alerts::Scanner>,
     /// Sổ sứ quân và lời mời (`handlers/clan.rs`, docs/rules/clan.md); `serve` nạp từ database.
     pub(crate) clans: Arc<crate::handlers::clan::Clans>,
+    /// Webhook ủng hộ đang bật (API công khai đã có khoá `GAME_PUBLIC_DONATE_SECRET`); trang quản trị đọc để báo.
+    pub donate_webhook: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Shared {
@@ -105,6 +107,7 @@ impl Shared {
             duels: Arc::default(),
             alerts: Arc::default(),
             clans: Arc::default(),
+            donate_webhook: Arc::default(),
         }
     }
 

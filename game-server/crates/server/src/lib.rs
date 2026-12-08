@@ -5,6 +5,7 @@ pub mod alerts;
 pub mod catalog_cell;
 pub mod characters;
 pub mod client;
+pub mod donate;
 mod error;
 pub mod events;
 mod handlers;

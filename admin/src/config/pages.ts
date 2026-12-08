@@ -2,6 +2,7 @@ import { lazy, type ComponentType, type CSSProperties } from 'react'
 import {
   AlertOutlined,
   AppstoreOutlined,
+  BankOutlined,
   BarChartOutlined,
   BuildOutlined,
   CalendarOutlined,
@@ -85,6 +86,9 @@ const EconomyPage = lazyPage(() => import('@/pages/stats/EconomyPage'), 'Economy
 const ActionLogPage = lazyPage(() => import('@/pages/stats/ActionLogPage'), 'ActionLogPage')
 const LoginLogPage = lazyPage(() => import('@/pages/stats/LoginLogPage'), 'LoginLogPage')
 const AuditLogsPage = lazyPage(() => import('@/pages/audit-logs/AuditLogsPage'), 'AuditLogsPage')
+const DonationsPage = lazyPage(() => import('@/pages/donate/DonationsPage'), 'DonationsPage')
+const DonateStatsPage = lazyPage(() => import('@/pages/donate/DonateStatsPage'), 'DonateStatsPage')
+const DonateSettingsPage = lazyPage(() => import('@/pages/donate/DonateSettingsPage'), 'DonateSettingsPage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 
 /**
@@ -253,6 +257,18 @@ export const MENU: MenuGroup[] = [
       { path: '/crafts', perm: 'economy.view', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, keys: ['crafts'] },
       { path: '/open', perm: 'economy.view', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
       { path: '/gear', perm: 'economy.view', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },
+      {
+        path: '/donate',
+        perm: 'economy.view',
+        label: 'Donate',
+        title: 'Ủng hộ: giao dịch chuyển khoản',
+        icon: BankOutlined,
+        tabs: [
+          { path: '/donate', label: 'Giao dịch', page: DonationsPage },
+          { path: '/donate/stats', label: 'Thống kê', title: 'Ủng hộ: thống kê', page: DonateStatsPage },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Ủng hộ: ngân hàng, nội dung, tỉ lệ Lượng', page: DonateSettingsPage, keys: ['donate'] },
+        ],
+      },
     ],
   },
   {

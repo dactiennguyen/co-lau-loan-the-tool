@@ -766,6 +766,7 @@ pub enum AdminText {
     ConfigLevelExp,
     ConfigMarket,
     ConfigAlerts,
+    ConfigDonate,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -833,6 +834,7 @@ impl Msg for AdminText {
             Self::ConfigLevelExp => "admin.text.config.level_exp",
             Self::ConfigMarket => "admin.text.config.market",
             Self::ConfigAlerts => "admin.text.config.alerts",
+            Self::ConfigDonate => "admin.text.config.donate",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -886,6 +888,7 @@ impl Msg for AdminText {
             | Self::ConfigLevelExp
             | Self::ConfigMarket
             | Self::ConfigAlerts
+            | Self::ConfigDonate
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

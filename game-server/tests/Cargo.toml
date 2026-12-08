@@ -161,6 +161,10 @@ name = "public_http"
 path = "public_http.rs"
 
 [[test]]
+name = "donate_http"
+path = "donate_http.rs"
+
+[[test]]
 name = "admin_jwt_http"
 path = "admin_jwt_http.rs"
 

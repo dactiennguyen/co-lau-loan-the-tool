@@ -1,0 +1,483 @@
+//! Ủng hộ qua HTTP thật (docs/rules/donate.md): webhook SieuThiCode ghi giao dịch và gửi thư cảm ơn kèm Lượng, báo lại
+//! không gửi hai lần, giao dịch không khớp, dưới mức, tiền ra, tài khoản chưa có nhân vật; trang web đọc cấu hình và lịch
+//! sử của mình (không có Lượng); trang quản trị gán, gửi lại, bỏ qua và thống kê; trên bộ nhớ và PostgreSQL
+//! (`TEST_DATABASE_URL`).
+
+mod common;
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::Duration;
+
+use common::*;
+use game_admin::Admin;
+use game_core::data::Catalog;
+use game_core::donate::{BankInfo, BonusTier, DonateRules, DonationStatus};
+use game_protocol::c2s;
+use game_public::Public;
+use game_server::client;
+use game_server::{serve, Shared};
+use game_storage::{DonationFilter, MemoryStore, PgStore, Store};
+use serde_json::{json, Value};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+
+const HOOK: &str = "/api/v1/donate/webhook/sieuthicode";
+const HOOK_SECRET: &str = "khoa-webhook-sieuthicode";
+const SESSION: &[u8] = b"khoa-thu-phien-dang-nhap-du-32-byte!!";
+
+fn tag() -> String {
+    let ns = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    format!("{:08}", ns / 1000 % 100_000_000)
+}
+
+fn rules() -> DonateRules {
+    DonateRules {
+        enabled: true,
+        bank: BankInfo {
+            name: "MB Bank".into(),
+            bin: "970422".into(),
+            account_number: "0123456789".into(),
+            account_name: "NGUYEN VAN A".into(),
+        },
+        luong_per_thousand: 2,
+        bonus: vec![BonusTier {
+            min_amount: 100_000,
+            percent: 10,
+        }],
+        ..DonateRules::default()
+    }
+}
+
+/// Cổng game, cổng web và cổng quản trị dùng chung một `Shared`.
+async fn start_all(
+    store: Arc<dyn Store>,
+    hook: bool,
+    t: &str,
+) -> (SocketAddr, SocketAddr, AdminApi) {
+    let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let public = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (user, id, pwd) = test_admin(store.as_ref(), &format!("uh_{t}")).await;
+    let api = AdminApi {
+        addr: admin.local_addr().unwrap(),
+        user,
+        id,
+        pwd,
+    };
+    let addrs = (
+        game.local_addr().unwrap(),
+        public.local_addr().unwrap(),
+        api,
+    );
+    let mut cat = Catalog::sample();
+    cat.donate = rules();
+    let shared = Shared::with_today(store, fixed_day)
+        .with_walk_speed(u32::MAX)
+        .with_catalog(cat)
+        .with_seed(42);
+    tokio::spawn(serve(game, shared.clone()));
+    let a = Admin::new(shared.clone(), "bộ nhớ")
+        .with_iterations(1_000)
+        .with_jwt_secret(ADMIN_JWT_SECRET);
+    tokio::spawn(game_admin::serve(admin, a, None));
+    let mut p = Public::new(shared)
+        .with_requests_per_min(0)
+        .with_session_secret(SESSION);
+    if hook {
+        p = p.with_donate_secret(HOOK_SECRET);
+    }
+    tokio::spawn(game_public::serve(public, p));
+    addrs
+}
+
+/// HTTP/1.1 tối thiểu; trả mã và thân JSON (webhook không bọc envelope).
+async fn http(
+    addr: SocketAddr,
+    method: &str,
+    path: &str,
+    extra: &str,
+    body: &str,
+) -> (u16, Value, String) {
+    let mut s = TcpStream::connect(addr).await.unwrap();
+    let req = format!(
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1\r\n{extra}Content-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    s.write_all(req.as_bytes()).await.unwrap();
+    let mut raw = Vec::new();
+    tokio::time::timeout(Duration::from_secs(30), s.read_to_end(&mut raw))
+        .await
+        .expect("HTTP trả lời kịp")
+        .unwrap();
+    let text = String::from_utf8_lossy(&raw);
+    let (head, rest) = text.split_once("\r\n\r\n").expect("có phần thân");
+    let status: u16 = head.split(' ').nth(1).unwrap().parse().unwrap();
+    let body: Value =
+        serde_json::from_str(rest).unwrap_or_else(|_| panic!("không phải JSON: {rest}"));
+    (status, body, head.to_string())
+}
+
+async fn hook(web: SocketAddr, signature: Option<&str>, body: &Value) -> (u16, Value) {
+    let sig = signature.map_or(String::new(), |s| format!("signature: {s}\r\n"));
+    let (status, body, _) = http(
+        web,
+        "POST",
+        HOOK,
+        &format!("Content-Type: application/json\r\n{sig}"),
+        &body.to_string(),
+    )
+    .await;
+    (status, body)
+}
+
+/// Gọi API quản trị: thành công trả `data`, lỗi trả cả envelope.
+async fn admin(api: AdminApi, method: &str, path: &str, body: Option<Value>) -> (u16, Value) {
+    let body = body.map(|b| b.to_string()).unwrap_or_default();
+    let extra = format!(
+        "Authorization: {}\r\nContent-Type: application/json\r\n",
+        api.auth()
+    );
+    let (status, v, _) = http(
+        api.addr,
+        method,
+        &format!("/api/v1/admin{path}"),
+        &extra,
+        &body,
+    )
+    .await;
+    assert_eq!(v["status"], status, "envelope: {v}");
+    if v["success"] == true {
+        (status, v["data"].clone())
+    } else {
+        (status, v)
+    }
+}
+
+fn tx(id: &str, description: &str, amount: Value, kind: &str) -> Value {
+    json!({ "transactionID": id, "description": description, "amount": amount, "type": kind })
+}
+
+/// Đăng ký qua cổng game, không tạo nhân vật.
+async fn register_only(game: SocketAddr, user: &str) {
+    let (mut r, mut w) = connect(game).await;
+    call(&mut r, &mut w, c2s::HELLO, &client::hello()).await;
+    let f = call(
+        &mut r,
+        &mut w,
+        c2s::REGISTER,
+        &client::register(&form(user)),
+    )
+    .await;
+    assert!(matches!(client::result(&f.payload), Some(Ok(_))));
+}
+
+async fn row(store: &dyn Store, tx_id: &str) -> game_core::donate::Donation {
+    let f = DonationFilter {
+        search: Some(tx_id.into()),
+        ..DonationFilter::default()
+    };
+    let page = store.donations(&f, 10, 0).await.unwrap();
+    assert_eq!(page.total, 1, "{tx_id}");
+    page.rows[0].clone()
+}
+
+async fn web_login(web: SocketAddr, user: &str) -> String {
+    let (status, body, head) = http(
+        web,
+        "POST",
+        "/api/v1/account/login",
+        "Content-Type: application/json\r\n",
+        &json!({ "username": user, "password": "secret1" }).to_string(),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let line = head
+        .lines()
+        .find(|l| l.to_lowercase().starts_with("set-cookie:"))
+        .unwrap();
+    let cookie = line.split_once(':').unwrap().1.trim();
+    format!("Cookie: {}\r\n", cookie.split(';').next().unwrap())
+}
+
+async fn flow(store: Arc<dyn Store>, t: &str) {
+    let (game, web, api) = start_all(store.clone(), true, t).await;
+    // Tên có `_`: ngân hàng hay bỏ dấu này, server vẫn khớp.
+    let user = format!("uh_{t}");
+    let name = format!("Uh{}", &t[2..]);
+    let (_r, _w) = new_player(game, &user, &name).await;
+    let c = store.character(&user).await.unwrap().unwrap();
+    let lonely = format!("uhx_{t}");
+    register_only(game, &lonely).await;
+
+    // Sai hay thiếu chữ ký: 401, không ghi gì.
+    let one = json!({ "transactions": [tx(&format!("SAI{t}"), "AHLT x", json!(50000), "IN")] });
+    for sig in [None, Some("sai")] {
+        let (status, body) = hook(web, sig, &one).await;
+        assert_eq!((status, &body["status"]), (401, &json!(false)), "{body}");
+    }
+    let f = DonationFilter {
+        search: Some(format!("SAI{t}")),
+        ..DonationFilter::default()
+    };
+    assert_eq!(store.donations(&f, 10, 0).await.unwrap().total, 0);
+
+    let upper = user.replace('_', "").to_uppercase();
+    let batch = json!({ "transactions": [
+        tx(&format!("FT{t}A"), &format!("MBVCB.5512.123456.AHLT {upper}.CT tu 0123 NGUYEN VAN B"), json!(100000), "IN"),
+        tx(&format!("FT{t}B"), &format!("AHLT {user}"), json!("5000"), "IN"),
+        tx(&format!("FT{t}C"), "rut tien", json!(70000), "OUT"),
+        tx(&format!("FT{t}D"), "chuyen tien an trua", json!(20000), "IN"),
+        tx(&format!("FT{t}E"), &format!("Ủng hộ AHLT {lonely}"), json!(30000.0), "IN"),
+    ] });
+    let (status, body) = hook(web, Some(HOOK_SECRET), &batch).await;
+    assert_eq!(
+        (status, &body),
+        (200, &json!({ "status": true, "msg": "OK" }))
+    );
+
+    // 100.000 đồng × 2 Lượng mỗi nghìn = 200, bậc 100.000 thưởng 10% = 220.
+    let a = row(store.as_ref(), &format!("FT{t}A")).await;
+    assert_eq!(
+        (
+            a.status,
+            a.username.as_deref(),
+            a.character_id,
+            a.luong,
+            a.bonus_percent
+        ),
+        (
+            DonationStatus::Credited,
+            Some(user.as_str()),
+            Some(c.id),
+            220,
+            10
+        )
+    );
+    let mails = store.mails(c.id, 50).await.unwrap();
+    let thanks: Vec<_> = mails
+        .iter()
+        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .collect();
+    assert_eq!(thanks.len(), 1);
+    assert_eq!((thanks[0].luong, thanks[0].xu), (220, 0));
+    assert!(
+        thanks[0].body.contains("100.000 đồng"),
+        "{}",
+        thanks[0].body
+    );
+    assert_eq!(
+        row(store.as_ref(), &format!("FT{t}B")).await.status,
+        DonationStatus::BelowMin
+    );
+    let out = row(store.as_ref(), &format!("FT{t}C")).await;
+    assert_eq!(
+        (out.status, out.incoming, out.luong, out.amount),
+        (DonationStatus::Outgoing, false, 0, 70_000)
+    );
+    assert_eq!(
+        row(store.as_ref(), &format!("FT{t}D")).await.status,
+        DonationStatus::NoMatch
+    );
+    let e = row(store.as_ref(), &format!("FT{t}E")).await;
+    assert_eq!(
+        (e.status, e.username.as_deref(), e.amount),
+        (DonationStatus::NoCharacter, Some(lonely.as_str()), 30_000)
+    );
+
+    // Trường sai kiểu không làm hỏng cả lô; số tiền chuỗi kiểu Việt Nam; số tiền hỏng không giữ người nhận (không gửi
+    // lại thành thư 0 Lượng, không vào lịch sử của người chơi).
+    let odd = json!({ "transactions": [
+        { "transactionID": format!("ODD{t}A"), "description": null, "amount": 20000, "type": "IN" },
+        tx(&format!("ODD{t}B"), &format!("AHLT {lonely}"), json!("50.000"), "IN"),
+        tx(&format!("ODD{t}C"), &format!("AHLT {user}"), json!("100k"), "IN"),
+        { "transactionID": null, "amount": null },
+    ] });
+    let (status, body) = hook(web, Some(HOOK_SECRET), &odd).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        row(store.as_ref(), &format!("ODD{t}A")).await.status,
+        DonationStatus::NoMatch
+    );
+    let b = row(store.as_ref(), &format!("ODD{t}B")).await;
+    assert_eq!((b.status, b.amount), (DonationStatus::NoCharacter, 50_000));
+    let bad = row(store.as_ref(), &format!("ODD{t}C")).await;
+    assert_eq!(
+        (bad.status, bad.username, bad.character_id),
+        (DonationStatus::Failed, None, None)
+    );
+    let too_many = json!({ "transactions": vec![json!({}); game_public::WEBHOOK_TX_MAX + 1] });
+    assert_eq!(hook(web, Some(HOOK_SECRET), &too_many).await.0, 413);
+
+    // Báo lại cùng giao dịch: không ghi thêm, không gửi thư thứ hai.
+    let (status, _) = hook(web, Some(HOOK_SECRET), &batch).await;
+    assert_eq!(status, 200);
+    let again = row(store.as_ref(), &format!("FT{t}A")).await;
+    assert_eq!(again, a);
+    let n = store
+        .mails(c.id, 50)
+        .await
+        .unwrap()
+        .iter()
+        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .count();
+    assert_eq!(n, 1);
+
+    // Trang web: cấu hình không có tỉ lệ Lượng.
+    let (status, body, _) = http(web, "GET", "/api/v1/donate/config", "", "").await;
+    assert_eq!(status, 200);
+    let d = &body["data"];
+    assert_eq!(d["enabled"], true);
+    assert_eq!(d["bank"]["bin"], "970422");
+    assert_eq!(d["memoTemplate"], "AHLT {username}");
+    assert!(!body.to_string().to_lowercase().contains("luong"), "{body}");
+
+    // Lịch sử của mình: nội dung chuyển khoản, trạng thái người chơi thấy, không có Lượng.
+    let (status, _, _) = http(web, "GET", "/api/v1/donate/mine", "", "").await;
+    assert_eq!(status, 401);
+    let cookie = web_login(web, &user).await;
+    let (status, body, _) = http(web, "GET", "/api/v1/donate/mine", &cookie, "").await;
+    assert_eq!(status, 200, "{body}");
+    let d = &body["data"];
+    assert_eq!(d["memo"], format!("AHLT {user}"));
+    let rows = d["donations"].as_array().unwrap();
+    let pick = |amount: u64| rows.iter().find(|r| r["amount"] == amount).unwrap()["status"].clone();
+    assert_eq!(pick(100_000), "done");
+    assert_eq!(pick(5_000), "review");
+    assert_eq!(rows.len(), 2);
+    assert!(!body.to_string().to_lowercase().contains("luong"), "{body}");
+
+    // Quản trị: danh sách dòng cần xem (dưới mức, không khớp, chưa có nhân vật).
+    let q = format!("/donations?pending=true&search=FT{t}");
+    let (status, page) = admin(api, "GET", &q, None).await;
+    assert_eq!(status, 200, "{page}");
+    assert_eq!(page["total"], 3, "{page}");
+    let id_of = |tx_id: String| {
+        page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["txId"] == tx_id)
+            .unwrap_or_else(|| panic!("{tx_id}: {page}"))["id"]
+            .as_u64()
+            .unwrap()
+    };
+    let (d_id, e_id) = (id_of(format!("FT{t}D")), id_of(format!("FT{t}E")));
+    assert_eq!(page["webhook"], true);
+    let a_id = row(store.as_ref(), &format!("FT{t}A")).await.id;
+
+    // Gán dòng không khớp cho người chơi: Lượng tính theo cấu hình (20.000 × 2 / 1000 = 40), thư thứ hai.
+    let path = format!("/donations/{d_id}/assign");
+    let (status, d) = admin(
+        api,
+        "POST",
+        &path,
+        Some(json!({ "username": user, "note": "nhắn tin" })),
+    )
+    .await;
+    assert_eq!(status, 200, "{d}");
+    assert_eq!(
+        (d["status"].as_str(), d["luong"].as_u64()),
+        (Some("credited"), Some(40)),
+        "{d}"
+    );
+    assert_eq!(d["actor"], api.user);
+    // Gán lần hai: 409.
+    let (status, _) = admin(api, "POST", &path, Some(json!({ "username": user }))).await;
+    assert_eq!(status, 409);
+    let thanks: Vec<_> = store
+        .mails(c.id, 50)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .collect();
+    assert_eq!(thanks.iter().map(|m| m.luong).sum::<u64>(), 260);
+
+    // Tài khoản chưa có nhân vật: 400; tài khoản không có: 400; rồi bỏ qua.
+    let path = format!("/donations/{e_id}/assign");
+    let (status, _) = admin(api, "POST", &path, Some(json!({ "username": lonely }))).await;
+    assert_eq!(status, 400);
+    let (status, _) = admin(
+        api,
+        "POST",
+        &path,
+        Some(json!({ "username": format!("khong_co_{t}") })),
+    )
+    .await;
+    assert_eq!(status, 400);
+    let (status, e) = admin(
+        api,
+        "POST",
+        &format!("/donations/{e_id}/ignore"),
+        Some(json!({ "note": "trùng" })),
+    )
+    .await;
+    assert_eq!(
+        (status, e["status"].as_str()),
+        (200, Some("ignored")),
+        "{e}"
+    );
+    let (status, _) = admin(
+        api,
+        "POST",
+        &format!("/donations/{e_id}/ignore"),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(status, 409);
+
+    // Gửi lại chỉ cho dòng dở hay lỗi.
+    let (status, _) = admin(api, "POST", &format!("/donations/{a_id}/retry"), None).await;
+    assert_eq!(status, 409);
+
+    // Thống kê chỉ tính dòng đã gửi: 100.000 + 20.000 hôm nay, người chơi đứng đầu.
+    let (status, st) = admin(api, "GET", "/donations/stats", None).await;
+    assert_eq!(status, 200, "{st}");
+    assert!(st["today"]["amount"].as_u64().unwrap() >= 120_000, "{st}");
+    let top = st["top"].as_array().unwrap();
+    let me = top.iter().find(|d| d["username"] == user.as_str()).unwrap();
+    assert_eq!(
+        (
+            me["count"].as_u64(),
+            me["amount"].as_u64(),
+            me["luong"].as_u64()
+        ),
+        (Some(2), Some(120_000), Some(260))
+    );
+    assert_eq!(me["name"], name.as_str());
+    let (_, page) = admin(api, "GET", &q, None).await;
+    assert_eq!(page["total"], 1, "{page}");
+    drop_admin(store.as_ref(), api).await;
+}
+
+#[tokio::test]
+async fn donations_in_memory() {
+    flow(Arc::new(MemoryStore::default()), &tag()).await;
+}
+
+#[tokio::test]
+async fn donations_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    flow(pg, &tag()).await;
+}
+
+/// Chưa đặt khoá webhook: 503, không ghi gì.
+#[tokio::test]
+async fn the_webhook_is_off_without_a_secret() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let (_game, web, api) = start_all(store.clone(), false, &tag()).await;
+    let body = json!({ "transactions": [tx("FT1", "AHLT abcdef", json!(50000), "IN")] });
+    let (status, reply) = hook(web, Some("bat-ky"), &body).await;
+    assert_eq!((status, &reply["status"]), (503, &json!(false)));
+    assert_eq!(store.donation_last().await.unwrap(), None);
+    let (_, page) = admin(api, "GET", "/donations", None).await;
+    assert_eq!(page["webhook"], false, "{page}");
+}

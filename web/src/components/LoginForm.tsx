@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { ACCOUNT_PATH, callApi, LOGIN_URL, markLoggedIn } from "@/lib/session";
+import { ACCOUNT_PATH, callApi, LOGIN_URL, markLoggedIn, safeNext } from "@/lib/session";
 import { REGISTER_PATH } from "@/lib/game";
 
 /** Câu của game khi thiếu tên hay mật khẩu (`accounts::EMPTY_LOGIN`). */
@@ -37,7 +37,8 @@ export function LoginForm() {
     });
     if (r.data) {
       markLoggedIn(true);
-      router.push(ACCOUNT_PATH);
+      // `?next=` (ví dụ từ /ung-ho): chỉ về đường cùng trang; đọc lúc gửi để trang vẫn tĩnh (không cần useSearchParams).
+      router.push(safeNext(new URLSearchParams(window.location.search).get("next")) ?? ACCOUNT_PATH);
       return;
     }
     setSending(false);

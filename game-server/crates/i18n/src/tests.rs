@@ -145,6 +145,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<PointStat>(&mut v);
     each::<RankingLabel>(&mut v);
     each::<MarketMail>(&mut v);
+    each::<game_core::donate::DonateError>(&mut v);
+    each::<game_core::donate::DonateText>(&mut v);
+    each::<game_core::donate::DonationStatus>(&mut v);
     each::<GiftPart>(&mut v);
     v.extend(Stat::ALL.map(|s| Box::new(s) as Box<dyn Msg>));
     v.extend(Stat::ALL.map(|s| Box::new(StatLower(s)) as Box<dyn Msg>));

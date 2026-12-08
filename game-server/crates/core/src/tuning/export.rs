@@ -35,6 +35,7 @@ pub fn section(key: &str) -> &'static str {
         super::LEVEL_EXP => "level_exp",
         super::MARKET => "[market]",
         super::ALERTS => "[alerts]",
+        super::DONATE => "[donate]",
         _ => "",
     }
 }
@@ -88,6 +89,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         }
         Patch::Market(x) => table("market", x),
         Patch::Alerts(x) => table("alerts", x),
+        Patch::Donate(x) => table("donate", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

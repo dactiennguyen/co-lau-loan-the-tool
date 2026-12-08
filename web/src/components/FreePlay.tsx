@@ -93,7 +93,7 @@ export function Pledge() {
   );
 }
 
-/** Cảnh báo lừa đảo: game không bán gì, nên ai đòi tiền đều là giả mạo. */
+/** Cảnh báo lừa đảo: game không bán gì; chỉ chuyển khoản qua trang Donate trên web này là thật, ai đòi tiền cách khác đều là giả mạo. */
 export function ScamNotice({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   return (
     <div className={`scam ${compact ? "scam-compact" : ""} ${className}`} role="note" aria-label="Cảnh báo lừa đảo">
@@ -104,7 +104,7 @@ export function ScamNotice({ className = "", compact = false }: { className?: st
       </svg>
       <p>
         <strong>Cẩn thận lừa đảo.</strong> Ban quản trị không bao giờ bán Lượng, tài khoản hay mã quà, và không bao giờ hỏi mật khẩu
-        của bạn. Ai đòi chuyển tiền nhân danh game đều là giả mạo.
+        của bạn. Ngoài trang Donate trên web này, ai đòi chuyển tiền nhân danh game đều là giả mạo.
       </p>
     </div>
   );

@@ -36,9 +36,15 @@ Ba trang gọi API công khai của game-server cùng tên miền (`/api/v1/...`
 |---|---|
 | `/dang-ky` (`RegisterForm.tsx`) | 6 ô như form trong game; kiểm trước trên trình duyệt bằng `src/lib/account.ts` (cùng luật, cùng câu báo với `game-server/crates/core/src/rules/`, đổi luật thì đổi cả hai), lỗi server tô đúng ô (`details.field`); xong thì hiện nút tải game, Đăng nhập trên web và nhóm Zalo |
 | `/dang-nhap` (`LoginForm.tsx`) | tên + mật khẩu như trong game; server đặt cookie phiên HttpOnly (`Path=/api`, 7 ngày), trang không đọc được; xong thì sang `/tai-khoan` |
-| `/tai-khoan` (`AccountView.tsx`, `noindex`) | đọc `/api/v1/account/me`: thông tin tài khoản, nhân vật (cấp, hệ, tiền, bản đồ, đang trong game); 401 thì sang `/dang-nhap`; nút Đăng xuất |
+| `/tai-khoan` (`AccountView.tsx`, `noindex`) | đọc `/api/v1/account/me`: thông tin tài khoản, nhân vật (cấp, hệ, tiền, bản đồ, đang trong game); 401 thì sang `/dang-nhap`; nút Đăng xuất; dải Donate ở đầu trang (lời mời + nút tới `/ung-ho`, ẩn khi donate tắt) |
+| `/ung-ho` (`DonateView.tsx`, `noindex`) | Donate: đọc `/api/v1/donate/config` và `/donate/mine`; chọn số tiền (mức gợi ý hay số khác), mã VietQR (`img.vietqr.io`, `.svg` vì `.png` chuyển hướng không có CORS) có sẵn số tiền + nội dung chuyển khoản của tài khoản, nút Chép, Lưu ảnh QR; hiện mã thì hỏi lại `/mine` mỗi 5 s trong 10 phút (thẻ ẩn thì dừng, mở lại thì hỏi ngay), lần mới hay lần đang chờ chuyển sang "Đã nhận" thì hiện lời cảm ơn (mở trang khi lần vừa nhận chưa quá 15 phút cũng cảm ơn; đã cảm ơn thì nhớ trong `sessionStorage`). Số tiền 1 tỉ trở xuống; mức gợi ý không cần là bội của bước. Không hiện lịch sử donate. Chưa đăng nhập thì sang `/dang-nhap?next=/ung-ho`; tắt thì báo "Donate chưa mở". Trang chỉ gọi là donate, không nhắc tiền trong game |
 
-Thanh trên cùng hiện "Đăng nhập" + "Đăng ký", đã đăng nhập thì "Tài khoản". Trang vẫn tĩnh: chỉ khi trình duyệt có cờ
+Thanh trên cùng hiện "Đăng nhập" + "Đăng ký", đã đăng nhập thì "Donate" + "Tài khoản". Nút nổi góc phải có thêm
+Donate (trên Facebook, Zalo; không hiện ở chính `/ung-ho`). Nút Donate ở thanh trên, nút nổi và dải ở `/tai-khoan` chỉ hiện khi
+donate đang mở (`useDonateOpen.ts`: `/donate/config` gọi một lần cho cả trang). Nút Donate (`DonateButton.tsx`) và nút nổi có tim
+đập, vệt sáng lướt qua (tắt khi giảm chuyển động). `/dang-nhap?next=…` xong thì về `next` (chỉ đường tương đối cùng trang, kiểm cả
+kết quả sau khi gộp `.`/`..`, `safeNext` trong
+`src/lib/session.ts`), không có thì về `/tai-khoan`. Trang vẫn tĩnh: chỉ khi trình duyệt có cờ
 `ahlt_logged_in` (localStorage, không bí mật, `src/lib/session.ts`) mới gọi `/me` sau khi tải.
 
 Chạy thử trên máy: server có API công khai và khoá phiên (game-server/README.md mục "Server"), rồi `npm run dev`

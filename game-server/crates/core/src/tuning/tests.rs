@@ -217,6 +217,7 @@ fn exported_toml_reads_back() {
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),
+            DONATE => t["donate"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];

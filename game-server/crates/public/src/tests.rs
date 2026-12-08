@@ -35,8 +35,17 @@ fn config_defaults_and_checks() {
             session_secret: None,
             cookie_secure: true,
             login_fails: LOGIN_FAILS,
+            donate_secret: None,
         }
     );
+    let c = cfg(&[
+        ("GAME_PUBLIC_ADDR", "127.0.0.1:7781"),
+        ("GAME_PUBLIC_DONATE_SECRET", " khoa-sieuthicode "),
+    ])
+    .unwrap()
+    .unwrap();
+    assert_eq!(c.donate_secret, Some(Secret("khoa-sieuthicode".into())));
+    assert!(c.describe().contains("webhook ủng hộ bật"));
     assert!(cfg(&[("GAME_PUBLIC_ADDR", "0.0.0.0:7781")])
         .unwrap_err()
         .contains("127.0.0.1"));

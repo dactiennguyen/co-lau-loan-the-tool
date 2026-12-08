@@ -7,6 +7,7 @@ mod announce;
 mod arena;
 mod clan;
 mod config;
+mod donate;
 mod friends;
 mod gift;
 mod history;
@@ -46,6 +47,8 @@ pub struct MemoryStore {
     pub(crate) restores: Mutex<Vec<crate::RestoreRecord>>,
     /// Cảnh báo bất thường (`alerts.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) alerts: Mutex<Vec<game_core::alerts::Alert>>,
+    /// Giao dịch ủng hộ (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) donations: Mutex<Vec<game_core::donate::Donation>>,
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
     #[cfg(feature = "fail-points")]
     pub fail_arena_entries: std::sync::atomic::AtomicBool,

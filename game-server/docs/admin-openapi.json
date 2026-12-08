@@ -4336,6 +4336,572 @@
         }
       }
     },
+    "/donations": {
+      "get": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Giao dịch ủng hộ, mới trước.",
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Số dòng tối đa (mặc định 20, tối đa 200).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "Một trạng thái: `processing`, `credited`, `no_match`, `no_character`, `below_min`, `disabled`, `outgoing`,\n`failed`, `ignored`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "pending",
+            "in": "query",
+            "description": "`true`: chỉ giao dịch cần xem (chưa khớp, dưới mức, lúc tắt, dở, lỗi).",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "description": "Chuỗi con của mã giao dịch, nội dung hay tên tài khoản.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "ms Unix, `from ≤ thời gian < to`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DonationsPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Trạng thái lạ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/donations/stats": {
+      "get": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Thống kê ủng hộ đã gửi quà: hôm nay, tháng này, khoảng chọn (biểu đồ theo ngày hay tháng), người ủng hộ nhiều nhất.",
+        "operationId": "stats",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "ms Unix; mặc định 30 ngày gần nhất.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DonationStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/donations/{id}/assign": {
+      "post": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Gửi quà cho giao dịch chưa có người nhận (không khớp tài khoản, chưa có nhân vật, dưới mức, lúc tắt): chọn tài khoản,\nLượng (mặc định theo cài đặt), rồi gửi thư cảm ơn như webhook.",
+        "operationId": "assign",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã giao dịch",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DonationOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không có tài khoản, chưa có nhân vật, Lượng quá nhiều, ghi chú quá dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có giao dịch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Giao dịch đã có người nhận hay đã gửi",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/donations/{id}/ignore": {
+      "post": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Bỏ qua giao dịch chưa gửi quà (chuyển nhầm, đã hoàn tiền…): không gửi gì, không tính là đang chờ.",
+        "operationId": "ignore",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã giao dịch",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IgnoreReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DonationOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có giao dịch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Giao dịch đã gửi quà hay đã bỏ qua",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/donations/{id}/retry": {
+      "post": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Gửi lại giao dịch dở hay lỗi cho đúng nhân vật đã ghi (thư có khoá chống trùng, không gửi hai lần).",
+        "operationId": "retry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã giao dịch",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_DonationOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có giao dịch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Giao dịch không ở trạng thái gửi lại được",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events": {
       "get": {
         "tags": [
@@ -12797,6 +13363,332 @@
           }
         }
       },
+      "ApiResponse_DonationOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "id",
+              "txId",
+              "description",
+              "amount",
+              "incoming",
+              "status",
+              "statusName",
+              "luong",
+              "bonusPercent",
+              "createdAt",
+              "updatedAt",
+              "assignable",
+              "retryable"
+            ],
+            "properties": {
+              "actor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Quản trị viên đã gửi tay hay bỏ qua."
+              },
+              "amount": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Đồng.",
+                "minimum": 0
+              },
+              "assignable": {
+                "type": "boolean",
+                "description": "Chọn người nhận rồi gửi được."
+              },
+              "bonusPercent": {
+                "type": "integer",
+                "format": "int32",
+                "minimum": 0
+              },
+              "characterId": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64"
+              },
+              "createdAt": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "description": {
+                "type": "string"
+              },
+              "id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "incoming": {
+                "type": "boolean"
+              },
+              "luong": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Lượng đã gửi (hay sẽ gửi), gồm thưởng.",
+                "minimum": 0
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "retryable": {
+                "type": "boolean",
+                "description": "Gửi lại được (lần trước dở hay lỗi)."
+              },
+              "status": {
+                "type": "string",
+                "example": "credited"
+              },
+              "statusName": {
+                "type": "string"
+              },
+              "txId": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "username": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_DonationStats": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "bucket",
+              "from",
+              "to",
+              "today",
+              "thisMonth",
+              "range",
+              "pending",
+              "series",
+              "top"
+            ],
+            "properties": {
+              "bucket": {
+                "type": "string",
+                "description": "`day` hay `month`."
+              },
+              "from": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "pending": {
+                "$ref": "#/components/schemas/TotalsOut"
+              },
+              "range": {
+                "$ref": "#/components/schemas/TotalsOut"
+              },
+              "series": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SeriesOut"
+                }
+              },
+              "thisMonth": {
+                "$ref": "#/components/schemas/TotalsOut"
+              },
+              "to": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "today": {
+                "$ref": "#/components/schemas/TotalsOut",
+                "description": "Đã gửi quà, hôm nay và tháng này (giờ Việt Nam), và trong khoảng."
+              },
+              "top": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DonorOut"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_DonationsPage": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "items",
+              "total",
+              "limit",
+              "offset",
+              "statuses",
+              "pending",
+              "webhook",
+              "webhookPath"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DonationOut"
+                }
+              },
+              "lastAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Giờ giao dịch mới nhất (ms), null khi chưa có.",
+                "minimum": 0
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "offset": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pending": {
+                "$ref": "#/components/schemas/TotalsOut",
+                "description": "Tổng các giao dịch cần xem (cả bảng)."
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StatusName"
+                }
+              },
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "webhook": {
+                "type": "boolean",
+                "description": "API công khai có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`)."
+              },
+              "webhookPath": {
+                "type": "string",
+                "description": "Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web)."
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Done": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -18677,6 +19569,35 @@
           }
         }
       },
+      "AssignReq": {
+        "type": "object",
+        "required": [
+          "username"
+        ],
+        "properties": {
+          "luong": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Lượng gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).",
+            "minimum": 0
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "username": {
+            "type": "string",
+            "description": "Tên đăng nhập của người nhận.",
+            "example": "tieuho_99"
+          }
+        },
+        "additionalProperties": false
+      },
       "AuditOut": {
         "type": "object",
         "required": [
@@ -20056,6 +20977,224 @@
           }
         }
       },
+      "DonationOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "txId",
+          "description",
+          "amount",
+          "incoming",
+          "status",
+          "statusName",
+          "luong",
+          "bonusPercent",
+          "createdAt",
+          "updatedAt",
+          "assignable",
+          "retryable"
+        ],
+        "properties": {
+          "actor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Quản trị viên đã gửi tay hay bỏ qua."
+          },
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Đồng.",
+            "minimum": 0
+          },
+          "assignable": {
+            "type": "boolean",
+            "description": "Chọn người nhận rồi gửi được."
+          },
+          "bonusPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "characterId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "incoming": {
+            "type": "boolean"
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lượng đã gửi (hay sẽ gửi), gồm thưởng.",
+            "minimum": 0
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Gửi lại được (lần trước dở hay lỗi)."
+          },
+          "status": {
+            "type": "string",
+            "example": "credited"
+          },
+          "statusName": {
+            "type": "string"
+          },
+          "txId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "username": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "DonationStats": {
+        "type": "object",
+        "required": [
+          "bucket",
+          "from",
+          "to",
+          "today",
+          "thisMonth",
+          "range",
+          "pending",
+          "series",
+          "top"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "`day` hay `month`."
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "pending": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "range": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeriesOut"
+            }
+          },
+          "thisMonth": {
+            "$ref": "#/components/schemas/TotalsOut"
+          },
+          "to": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "today": {
+            "$ref": "#/components/schemas/TotalsOut",
+            "description": "Đã gửi quà, hôm nay và tháng này (giờ Việt Nam), và trong khoảng."
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DonorOut"
+            }
+          }
+        }
+      },
+      "DonationsPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "statuses",
+          "pending",
+          "webhook",
+          "webhookPath"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DonationOut"
+            }
+          },
+          "lastAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Giờ giao dịch mới nhất (ms), null khi chưa có.",
+            "minimum": 0
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pending": {
+            "$ref": "#/components/schemas/TotalsOut",
+            "description": "Tổng các giao dịch cần xem (cả bảng)."
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatusName"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "webhook": {
+            "type": "boolean",
+            "description": "API công khai có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`)."
+          },
+          "webhookPath": {
+            "type": "string",
+            "description": "Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web)."
+          }
+        }
+      },
       "Done": {
         "type": "object",
         "required": [
@@ -20065,6 +21204,40 @@
           "ok": {
             "type": "boolean",
             "example": true
+          }
+        }
+      },
+      "DonorOut": {
+        "type": "object",
+        "required": [
+          "username",
+          "name",
+          "count",
+          "amount",
+          "luong"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên nhân vật hiện tại (trống khi không còn)."
+          },
+          "username": {
+            "type": "string"
           }
         }
       },
@@ -21153,6 +22326,18 @@
             "minimum": 0
           }
         }
+      },
+      "IgnoreReq": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "IpAccountOut": {
         "type": "object",
@@ -24605,6 +25790,36 @@
           }
         }
       },
+      "SeriesOut": {
+        "type": "object",
+        "required": [
+          "date",
+          "count",
+          "amount",
+          "luong"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "date": {
+            "type": "string",
+            "description": "`yyyy-MM-dd` (theo ngày) hay `yyyy-MM` (theo tháng), giờ Việt Nam."
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "SetReq": {
         "type": "object",
         "required": [
@@ -25108,6 +26323,21 @@
           }
         }
       },
+      "StatusName": {
+        "type": "object",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "StillHeld": {
         "type": "object",
         "description": "Món tụt cấp còn trong túi hay đang mặc (cùng mã, mã bốc, cấp + sau): thư không đổi món đó; muốn bỏ thì xoá ở tab\nTúi đồ.",
@@ -25400,6 +26630,31 @@
           }
         }
       },
+      "TotalsOut": {
+        "type": "object",
+        "required": [
+          "count",
+          "amount",
+          "luong"
+        ],
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
       "TradePair": {
         "type": "object",
         "required": [
@@ -25633,6 +26888,9 @@
     },
     {
       "name": "Cảnh báo"
+    },
+    {
+      "name": "Ủng hộ"
     },
     {
       "name": "Cấu hình"

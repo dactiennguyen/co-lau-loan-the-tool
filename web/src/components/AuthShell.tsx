@@ -62,7 +62,7 @@ export function AuthShell({
 
       <footer className="footer">
         <p className="wrap footer-legal">
-          © {GAME.name}. Dự án phi thương mại, không thu phí người chơi dưới bất kỳ hình thức nào.
+          © {GAME.name}. Dự án phi thương mại.
         </p>
       </footer>
     </>

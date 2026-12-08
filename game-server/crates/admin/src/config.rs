@@ -52,6 +52,7 @@ pub fn label(key: &str) -> String {
         tuning::LEVEL_EXP => T::ConfigLevelExp,
         tuning::MARKET => T::ConfigMarket,
         tuning::ALERTS => T::ConfigAlerts,
+        tuning::DONATE => T::ConfigDonate,
         _ => return String::new(),
     };
     game_i18n::vi(&t)

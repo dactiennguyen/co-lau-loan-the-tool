@@ -74,6 +74,9 @@ services:
       GAME_PUBLIC_COOKIE_SECURE: ${GAME_PUBLIC_COOKIE_SECURE:-1}
       # Lần đăng nhập sai mỗi IP trong 15 phút (0 = không giới hạn).
       GAME_PUBLIC_LOGIN_FAILS: ${GAME_PUBLIC_LOGIN_FAILS:-10}
+      # Khoá webhook ủng hộ: SieuThiCode gửi ở header signature (game-server/docs/rules/donate.md#webhook). Trống thì
+      # webhook tắt (503). Trên máy chủ lấy từ secret GAME_PUBLIC_DONATE_SECRET của CI.
+      GAME_PUBLIC_DONATE_SECRET: ${GAME_PUBLIC_DONATE_SECRET:-}
     # API quản trị (7780) chỉ trong mạng của compose: trình duyệt và script đi qua service admin.
     expose:
       - "7780"
