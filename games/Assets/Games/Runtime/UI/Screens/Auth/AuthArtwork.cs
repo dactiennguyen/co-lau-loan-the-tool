@@ -30,7 +30,7 @@ namespace Games.UI.Screens
 
             GameTitle(root, app, art, portrait);
             Text version = ArtText("Version", root, L.F("auth.chrome.version", ("version", AppSpec.Version)), art.heading, Size16,
-                Color.white, TextAnchor.UpperRight);
+                Color.white, TextAnchor.UpperRight, true); // viền tối như FPS: nền B2 sáng, chữ trắng trơn của gốc không đọc được
             UiKit.Corner(version.rectTransform, new Vector2(1, 1), VersionSize, portrait ? Edges(LoginScreenSpec.Portrait.Edge) : UiSpec.Chrome.VersionMargin);
             Button quit = ArtButton(root, "Quit", L.T("auth.chrome.quit"), art.red, art, () => AuthChrome.AskQuit(root), Size16);
             UiKit.Corner((RectTransform)quit.transform, new Vector2(1, 1), UiSpec.Chrome.QuitSize, portrait

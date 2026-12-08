@@ -89,8 +89,8 @@ Label màu trắng thường được `setColor` sang màu khác ngay khi tạo,
 | "Máy chủ: …" + "CHỌN" | TextField `tf-14` (khoá) + TextButton `blue-bd-14` nền `btn-blue-2` (`sqh.cy`) (0xe3d158, 0xe3dbbc) | chelthm14 0b1b59; nút chelthmbd14 trắng viền đen | **remake không có** (30/11: game-server chỉ có một máy chủ, nên bỏ cả hàng máy chủ và nút CHỌN; game mở hộp `com.g.e.sqgj`) |
 | "ĐĂNG NHẬP" / "ĐĂNG KÝ" | TextButton `orange` / `green` (0xe3ee44, 0xe3f434) | chelthm 18 trắng viền đen | heading 21 → 22, viền 000000 |
 | Dòng đồng ý | 4 Label: `lb-regular-14`+BLACK, `lb-white-14`+BLUE, ×2 (0xe40b9c…0xe427e0) | "Tôi đã đọc và đồng ý với " + **"Điều khoản"** / " và " + **"Chính sách bảo mật."**; chữ thường đen, chữ đậm 0000ff | một Text chelthm_regular, liên kết 0000ff không đậm → các phần đặt nối tiếp, liên kết chelthm đậm |
-| "Xóa dữ liệu" | Label `lb-white-16` (0xe46860) | chelthm16 trắng | chelthm_regular 19 → chelthm 19 |
-| "Phiên bản: 1.1.2" | Label `lb-white-16` (0xe477c0) | chelthm16 trắng | chelthm_regular 19 → chelthm 19 |
+| "Xóa dữ liệu" | Label `lb-white-16` (0xe46860) | chelthm16 trắng | chelthm_regular 19 → chelthm 19; từ 08/12 thêm viền tối như dòng FPS (khác gốc có chủ ý: nền B2 sáng, chữ trắng trơn không đọc được) |
+| "Phiên bản: 1.1.2" | Label `lb-white-16` (0xe477c0) | chelthm16 trắng | chelthm_regular 19 → chelthm 19; từ 08/12 thêm viền tối như dòng FPS (khác gốc có chủ ý: nền B2 sáng, chữ trắng trơn không đọc được) |
 | "Thoát game" | `com.g.sqe.b(text, "btn-red-new-16")` (0xe4880c) | chelthm 16 trắng viền đen | 21 → 19 |
 | "Quên mật khẩu?" | `sqai.a(text, x, y, w, h, 16, sqao)` (0xe3c6d4) truyền style null (0x7b7128) → `com.g.sqe.d(text)` = `new Label(text, skin, "default")` (0x26a0a28) | chelthm14 0b1b59, căn phải (Align 16) | chưa có → đã dựng (chưa có hành động: hộp quên mật khẩu chưa đọc) |
 | Nền ô nhập | TextField `default`/`tf-14`: background `com.d.sqk.aH` = NinePatch(`khung-12` = `sqh.cu`, 10, 10, 10, 10) bọc `com.mh.q.sqk.a(…, 18, 18, 18, 18, 0.8)` (0x2438c88, 0x2438f6c); focus `aG` = `khung-10` | — | `input-tf-0` (giống mà không phải) → `khung-12` như màn đăng ký |

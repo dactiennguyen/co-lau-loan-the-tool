@@ -104,9 +104,9 @@ def logo(width=800):
     return fit(out.crop(out.getbbox()), width)
 
 def wide():
-    """một dòng cho màn đăng nhập ngang (ô 400 × 70 trên khung)"""
-    a = word('ANH HÙNG', 150, 4, 'red'); a = a.crop(a.getbbox())   # ANH HÙNG to hơn (chủ game 08/12)
-    b = word('LOẠN THẾ', 100, 6); b = b.crop(b.getbbox())
+    """một dòng, một màu vàng như LOẠN THẾ, cho màn đăng nhập ngang (ô 400 × 70 trên khung)"""
+    a = word('ANH HÙNG', 120, 4); a = a.crop(a.getbbox())   # bản ngang: một màu vàng, hai chữ bằng nhau (chủ game 08/12)
+    b = word('LOẠN THẾ', 120, 4); b = b.crop(b.getbbox())
     gap = -6
     out = Image.new('RGBA', (a.width + b.width + gap, max(a.height, b.height)), (0, 0, 0, 0))
     out.alpha_composite(a, (0, out.height - a.height)); out.alpha_composite(b, (a.width + gap, out.height - b.height))

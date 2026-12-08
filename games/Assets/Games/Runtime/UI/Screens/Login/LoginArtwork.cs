@@ -28,7 +28,7 @@ namespace Games.UI.Screens
             UiKit.Place((RectTransform)register.transform, ArtworkRect(LoginScreenSpec.RegisterButton));
             _agree = Agreement(panel, art, LoginScreenSpec.ArtworkAgreement);
 
-            Text clearText = ArtText("Clear", root, L.T("auth.clear.button"), art.heading, Size16, Color.white, TextAnchor.LowerRight);
+            Text clearText = ArtText("Clear", root, L.T("auth.clear.button"), art.heading, Size16, Color.white, TextAnchor.LowerRight, true); // viền tối như Phiên bản
             clearText.raycastTarget = true;
             Button clear = clearText.gameObject.AddComponent<Button>();
             clear.targetGraphic = clearText;
