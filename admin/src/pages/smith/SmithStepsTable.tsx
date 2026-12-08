@@ -1,26 +1,109 @@
-import { useState } from 'react'
-import { Segmented, Select, Space, Switch, Table, Tooltip, Typography, type TableColumnsType } from 'antd'
+import { useEffect, useState } from 'react'
+import { InputNumber, Select, Space, Switch, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
+import { QuestionCircleOutlined } from '@ant-design/icons'
 import { IntInput, fmt } from '@/components/config/fields'
+import { Rate, rateInput } from '@/components/config/Explain'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { SmithRules, SmithStep } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { GEAR_KINDS, STONE_MAX, needFor, rateFor, stoneValue, stonesText, valueForCap, type GearKind } from './smithMath'
+import {
+  FEE_KEY,
+  GEAR_KINDS,
+  NEED_KEY,
+  STONE_MAX,
+  failLevel,
+  needFor,
+  needForPercent,
+  stoneValue,
+  stonesForCap,
+  type GearKind,
+} from './smithMath'
 
 const FEE_MAX = 1_000_000_000
 const NEED_MAX = 2 ** 40
-const STONE_OPTIONS = Array.from({ length: STONE_MAX }, (_, i) => ({ value: i + 1, label: `Đá cấp ${i + 1}` }))
+export const STONE_OPTIONS = Array.from({ length: STONE_MAX }, (_, i) => ({ value: i + 1, label: `Đá cấp ${i + 1}` }))
 
-/** Bảng 16 lần nâng: R, trần, phí theo loại, Lượng Cẩn thận; cột xám tính sẵn theo công thức của server. */
-export function SmithStepsTable({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
-  const [stone, setStone] = useState(6)
-  const [kind, setKind] = useState<GearKind>('ring')
+const pct2 = (x: number) => Math.round(x * 100) / 100
+/** % 1 viên chưa chặn tối đa có thể quá 100 (đá cấp cao ở lần nâng dễ); không kẹp về 100 để rời ô không đổi độ khó. */
+const ONE_MAX = 1_000_000
+
+/**
+ * Ô % của 1 viên đá: gõ tự do, chỉ đổi ra độ khó R khi Enter, rời ô hay bấm mũi tên (đổi ra R làm tròn, nếu đổi mỗi phím thì
+ * số đang gõ bị viết lại).
+ */
+function OnePercentInput({
+  label,
+  raw,
+  status,
+  onCommit,
+}: {
+  label: string
+  raw: number
+  status?: 'warning'
+  onCommit: (pct: number) => void
+}) {
+  const shown = pct2(raw)
+  const [text, setText] = useState<number | null>(shown)
+  useEffect(() => setText(shown), [shown])
+  const commit = (x: number | null) => {
+    if (x == null || x <= 0 || pct2(x) === shown) setText(shown)
+    else onCommit(x)
+  }
+  return (
+    <InputNumber<number>
+      size="small"
+      aria-label={label}
+      min={0.01}
+      max={ONE_MAX}
+      step={1}
+      precision={2}
+      value={text}
+      suffix="%"
+      status={status}
+      {...rateInput(raw, { width: 118 })}
+      onChange={setText}
+      onBlur={() => commit(text)}
+      onPressEnter={() => commit(text)}
+      onStep={(x) => commit(x)}
+    />
+  )
+}
+
+function Head({ title, tip }: { title: string; tip: string }) {
+  return (
+    <Tooltip title={tip}>
+      <span>
+        {title} <QuestionCircleOutlined style={{ opacity: 0.55 }} />
+      </span>
+    </Tooltip>
+  )
+}
+
+/**
+ * Bảng 16 lần nâng nhìn theo người chơi: % một viên đá (sửa được, admin tự đổi ra độ khó R), số viên để đạt tỉ lệ tối đa,
+ * tỉ lệ tối đa, phí của loại món đang chọn, Lượng Cẩn thận. "Nâng cao" hiện các cột R và phí của cả ba loại.
+ */
+export function SmithStepsTable({
+  cfg,
+  kind,
+  stone,
+  advanced,
+}: {
+  cfg: ConfigDraft<SmithRules>
+  kind: GearKind
+  stone: number
+  advanced: boolean
+}) {
   const s = cfg.draft
   if (!s) return null
   const def = cfg.info?.default.steps
   const set = (i: number, fn: (st: SmithStep) => void) => mutate(cfg, (d) => fn(d.steps[i]))
   const changed = (i: number, k: keyof SmithStep) => def?.[i] != null && def[i][k] !== s.steps[i]?.[k]
-  const num = (k: Exclude<keyof SmithStep, 'typed'>, label: string, max: number, width = 78, min = 0) => ({
+  const v = stoneValue(stone)
+  const kindLabel = GEAR_KINDS.find((g) => g.kind === kind)!.label.toLowerCase()
+  const careful = (cap: number) => Math.min(100, Math.floor((cap * s.careful[0]) / Math.max(1, s.careful[1])))
+  const num = (k: Exclude<keyof SmithStep, 'typed'>, label: string, max: number, width = 96, min = 0) => ({
     title: label,
     key: k,
     width: width + 8,
@@ -33,7 +116,7 @@ export function SmithStepsTable({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
         width={width}
         value={st[k]}
         status={changed(i, k) ? 'warning' : undefined}
-        onChange={(v) => set(i, (x) => void (x[k] = v))}
+        onChange={(x) => set(i, (y) => void (y[k] = x))}
       />
     ),
   })
@@ -43,111 +126,173 @@ export function SmithStepsTable({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
       title: 'Lần nâng',
       key: 'n',
       fixed: 'left',
-      width: 76,
+      width: 84,
       render: (_, __, i) => (
         <Typography.Text strong className="num">
-          +{i}→+{i + 1}
+          +{i} → +{i + 1}
         </Typography.Text>
       ),
     },
-    num('need', 'R (nhẫn)', NEED_MAX, 96, 1),
     {
-      title: <Tooltip title="Bật: R của áo, nón, giày và vũ khí nhân theo hệ số bên dưới. Tắt: mọi loại cùng R.">Theo loại</Tooltip>,
-      key: 'typed',
-      width: 64,
-      render: (_, st, i) => (
-        <Switch size="small" aria-label={`R theo loại lần nâng +${i}`} checked={st.typed} onChange={(v) => set(i, (x) => void (x.typed = v))} />
+      title: (
+        <Head
+          title={`1 viên Đá cấp ${stone}`}
+          tip={`Tỉ lệ khi bỏ đúng 1 viên Đá cấp ${stone} vào ${kindLabel} (chưa chặn tỉ lệ tối đa). Sửa số này thì admin tự tính lại độ khó R của lần nâng${kind === 'ring' ? '' : ` (đặt R riêng cho ${kindLabel})`}. Nhiều viên thì cộng dồn: 2 viên gấp đôi. Game làm tròn xuống tổng %.`}
+        />
       ),
+      key: 'one',
+      width: 130,
+      render: (_, st, i) => {
+        const need = Math.max(1, needFor(s, st, kind))
+        const raw = (v * 100) / need
+        return (
+          <Space orientation="vertical" size={0}>
+            <OnePercentInput
+              label={`% một viên Đá cấp ${stone} lần nâng +${i}`}
+              raw={raw}
+              status={changed(i, NEED_KEY[kind]) ? 'warning' : undefined}
+              onCommit={(x) => set(i, (y) => void (y[NEED_KEY[kind]] = Math.min(NEED_MAX, needForPercent(v, x))))}
+            />
+            {raw >= st.cap && (
+              <Tooltip title={`1 viên Đá cấp ${stone} đã chạm tỉ lệ tối đa (${st.cap}%), nên trong game chỉ thấy ${st.cap}%. Chọn đá cấp thấp hơn ở thanh chọn để xem rõ độ khó dòng này.`}>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  1 viên đã đủ tối đa
+                </Typography.Text>
+              </Tooltip>
+            )}
+          </Space>
+        )
+      },
     },
-    num('need_armor', 'R áo (0: theo nhẫn)', NEED_MAX, 96),
-    num('need_weapon', 'R vũ khí (0: theo nhẫn)', NEED_MAX, 96),
     {
-      title: 'Trần %',
+      title: <Head title="Để đạt tối đa" tip={`Số viên Đá cấp ${stone} ít nhất để chạm tỉ lệ tối đa. Đỏ: nhiều hơn số đá được bỏ một lần (${s.upgrade_stones} viên), không bao giờ chạm tối đa bằng đá cấp này.`} />,
+      key: 'tocap',
+      className: 'col-computed',
+      width: 110,
+      render: (_, st) => {
+        const n = stonesForCap(s, st, kind, stone)
+        return n > s.upgrade_stones ? (
+          <Tooltip title={`Quá ${s.upgrade_stones} viên một lần: chọn đá cấp cao hơn để xem`}>
+            <Typography.Text type="danger" className="num">
+              {fmt(n)} viên
+            </Typography.Text>
+          </Tooltip>
+        ) : (
+          <span className="num">{fmt(n)} viên</span>
+        )
+      },
+    },
+    {
+      title: <Head title="Tỉ lệ tối đa" tip="Bỏ bao nhiêu đá cũng không vượt số này (Thường). Không được cao hơn dòng trên." />,
       key: 'cap',
-      width: 72,
+      width: 96,
       render: (_, st, i) => {
         const up = i > 0 && st.cap > s.steps[i - 1].cap
         return (
-          <Tooltip title={up ? 'Trần không được cao hơn dòng trên' : undefined}>
-            <IntInput
-              size="small"
-              aria-label={`Trần % lần nâng +${i}`}
-              min={1}
-              max={100}
-              width={58}
-              value={st.cap}
-              status={up ? 'error' : changed(i, 'cap') ? 'warning' : undefined}
-              onChange={(v) => set(i, (x) => void (x.cap = v))}
-            />
-          </Tooltip>
-        )
-      },
-    },
-    num('fee_ring', 'Phí nhẫn', FEE_MAX),
-    num('fee_armor', 'Phí áo', FEE_MAX),
-    num('fee_weapon', 'Phí vũ khí', FEE_MAX),
-    num('luong', 'Lượng Cẩn thận', FEE_MAX, 60),
-    {
-      title: 'R',
-      key: 'r',
-      className: 'col-computed',
-      render: (_, st) => <span className="num">{fmt(needFor(s, st, kind))}</span>,
-    },
-    {
-      title: <Tooltip title="Giá trị đá ít nhất (tính bằng Đá cấp 1) của loại món đang chọn để chạm trần: ⌈trần × R ÷ 100⌉. Rê chuột xem số viên ít nhất.">Đá cho trần</Tooltip>,
-      key: 'capv',
-      className: 'col-computed',
-      render: (_, st) => {
-        const v = valueForCap(s, st, kind)
-        return (
-          <Tooltip title={stonesText(v)}>
-            <span className="num">{fmt(v)}</span>
-          </Tooltip>
+          <IntInput
+            size="small"
+            aria-label={`Tỉ lệ tối đa lần nâng +${i}`}
+            min={1}
+            max={100}
+            width={80}
+            suffix="%"
+            {...rateInput(st.cap)}
+            value={st.cap}
+            status={up ? 'error' : changed(i, 'cap') ? 'warning' : undefined}
+            onChange={(x) => set(i, (y) => void (y.cap = x))}
+          />
         )
       },
     },
     {
-      title: <Tooltip title={`Tỉ lệ Thường khi bỏ đúng 1 viên Đá cấp ${stone}`}>1 viên cấp {stone}</Tooltip>,
-      key: 'one',
-      className: 'col-computed',
-      render: (_, st) => <span className="num">{rateFor(s, st, kind, stoneValue(stone))}%</span>,
-    },
-    {
-      title: <Tooltip title="Trần khi chọn Cẩn thận: trần × hệ số Cẩn thận, tối đa 100%">Cẩn thận</Tooltip>,
+      title: <Head title="Cẩn thận tối đa" tip={`Tỉ lệ tối đa khi chọn Cẩn thận: tỉ lệ × ${s.careful[0]}/${s.careful[1]}, không quá 100%`} />,
       key: 'careful',
       className: 'col-computed',
-      render: (_, st) => (
-        <span className="num">{Math.min(100, Math.floor((st.cap * s.careful[0]) / Math.max(1, s.careful[1])))}%</span>
-      ),
+      width: 96,
+      render: (_, st) => <Rate pct={careful(st.cap)} />,
+    },
+    advanced
+      ? { ...num('fee_ring', 'Phí nhẫn', FEE_MAX), title: 'Phí nhẫn' }
+      : {
+          ...num(FEE_KEY[kind], `Phí ${kindLabel}`, FEE_MAX, 110),
+          title: <Head title="Phí (Xu khóa)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Thiếu Xu khóa thì lấy cả Xu.`} />,
+        },
+    ...(advanced ? [num('fee_armor', 'Phí áo', FEE_MAX), num('fee_weapon', 'Phí vũ khí', FEE_MAX)] : []),
+    {
+      ...num('luong', 'Lượng Cẩn thận', FEE_MAX, 70),
+      title: <Head title="Lượng Cẩn thận" tip="Lượng tốn thêm khi chọn Cẩn thận" />,
+    },
+    {
+      title: <Head title="Thất bại về" tip="Thất bại không có bùa bảo vệ: món về mốc gần nhất bên dưới (+4, +8, +12, +14); dưới +4 giữ nguyên. Cố định trong code." />,
+      key: 'fail',
+      className: 'col-computed',
+      width: 90,
+      render: (_, __, i) => <span className="num">+{failLevel(i)}</span>,
     },
   ]
 
+  if (advanced)
+    columns.splice(
+      1,
+      0,
+      num('need', 'R nhẫn', NEED_MAX, 100, 1),
+      {
+        title: <Head title="Theo loại" tip="Bật: R áo, nón, giày và vũ khí = R nhẫn × hệ số ở mục Giới hạn (khi chưa đặt R riêng). Tắt: mọi loại cùng R." />,
+        key: 'typed',
+        width: 84,
+        render: (_, st, i) => (
+          <Switch size="small" aria-label={`R theo loại lần nâng +${i}`} checked={st.typed} onChange={(x) => set(i, (y) => void (y.typed = x))} />
+        ),
+      },
+      num('need_armor', 'R áo (0: theo nhẫn)', NEED_MAX, 100),
+      num('need_weapon', 'R vũ khí (0: theo nhẫn)', NEED_MAX, 100),
+    )
+
   return (
-    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-      <Space wrap size={8} style={{ justifyContent: 'space-between', width: '100%' }}>
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-          Tỉ lệ = min(trần, giá trị đá × 100 ÷ R), giá trị Đá cấp k = 4^(k−1) Đá cấp 1. Cột xám tính sẵn cho loại món đang chọn.
-          Ô viền vàng là khác mặc định.
-        </Typography.Text>
-        <Space size={8} wrap>
-          <Segmented<GearKind>
-            size="small"
-            value={kind}
-            onChange={setKind}
-            options={GEAR_KINDS.map((g) => ({ value: g.kind, label: g.label }))}
-          />
-          <Select size="small" aria-label="Cấp đá của cột %" value={stone} onChange={setStone} options={STONE_OPTIONS} style={{ width: 118 }} />
-        </Space>
-      </Space>
-      <Table<Keyed<SmithStep>>
-        rowKey="_key"
+    <Table<Keyed<SmithStep>>
+      rowKey="_key"
+      size="small"
+      pagination={false}
+      dataSource={keyed(s.steps)}
+      columns={columns}
+      scroll={{ x: 'max-content' }}
+      locale={{ emptyText: 'Bảng phải có đúng 16 dòng' }}
+    />
+  )
+}
+
+/** Thanh chọn của bảng: loại món, cấp đá tính %, bật cột nâng cao. */
+export function StepsToolbar({
+  kind,
+  setKind,
+  stone,
+  setStone,
+  advanced,
+  setAdvanced,
+}: {
+  kind: GearKind
+  setKind: (k: GearKind) => void
+  stone: number
+  setStone: (n: number) => void
+  advanced: boolean
+  setAdvanced: (v: boolean) => void
+}) {
+  return (
+    <Space size={12} wrap>
+      <Select<GearKind>
         size="small"
-        pagination={false}
-        dataSource={keyed(s.steps)}
-        columns={columns}
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: 'Bảng phải có đúng 16 dòng' }}
+        aria-label="Loại món"
+        value={kind}
+        onChange={setKind}
+        options={GEAR_KINDS.map((g) => ({ value: g.kind, label: g.label }))}
+        style={{ width: 160 }}
       />
+      <Select size="small" aria-label="Cấp đá tính %" value={stone} onChange={setStone} options={STONE_OPTIONS} style={{ width: 118 }} />
+      <Space size={6}>
+        <Switch size="small" checked={advanced} onChange={setAdvanced} aria-label="Hiện cột nâng cao" />
+        <Typography.Text type="secondary">Nâng cao (độ khó R, phí cả ba loại)</Typography.Text>
+      </Space>
+      <Tag color="gold">Ô viền vàng: khác mặc định</Tag>
     </Space>
   )
 }

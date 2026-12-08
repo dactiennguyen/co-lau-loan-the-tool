@@ -61,3 +61,41 @@ export const stonesText = (value: number) =>
   stonesFor(value)
     .map(([k, n]) => `${n} Đá cấp ${k}`)
     .join(', ')
+
+/** Trường R mà cột "% một viên" sửa cho từng loại: nhẫn sửa R chung, áo và vũ khí đặt R riêng. */
+export const NEED_KEY = { ring: 'need', armor: 'need_armor', weapon: 'need_weapon' } as const satisfies Record<GearKind, keyof SmithStep>
+/** Trường phí của từng loại (`smith::upgrade_fee`). */
+export const FEE_KEY = { ring: 'fee_ring', armor: 'fee_armor', weapon: 'fee_weapon' } as const satisfies Record<GearKind, keyof SmithStep>
+
+/** Số viên Đá cấp `k` ít nhất để chạm tỉ lệ tối đa (trần) của lần nâng. */
+export const stonesForCap = (s: SmithRules, st: SmithStep, kind: GearKind, k: number) =>
+  Math.ceil(valueForCap(s, st, kind) / stoneValue(k))
+
+/**
+ * R để `value` (giá trị đá, Đá cấp 1) ra đúng `pct`% (chưa chặn trần): R lớn nhất còn cho ⌊100 × value / R⌋ ≥ pct. Khi
+ * không R nguyên nào ra đúng `pct` (một viên cấp thấp, % lớn) thì kết quả cao hơn một chút; `rateFor` cho số thật.
+ */
+export const needForPercent = (value: number, pct: number) => Math.max(1, Math.floor((value * 100) / Math.max(1, pct)))
+
+/** Cấp + của món khi nâng thất bại không có bùa: về mốc gần nhất bên dưới trong +4, +8, +12, +14 (`smith::fail_level`). */
+export const failLevel = (plus: number) => [14, 12, 8, 4].find((m) => plus >= m) ?? plus
+
+/** Luyện đá: đá ra là cấp T nhỏ nhất có 4^(T−1) ≥ giá trị (`smith::fuse_target`); quá Đá cấp 12 thì null. */
+export function fuseTarget(value: number): number | null {
+  for (let t = 1; t <= STONE_MAX; t++) if (stoneValue(t) >= value) return t
+  return null
+}
+/** Tỉ lệ Luyện đá ra Đá cấp `t` (`smith::fuse_rate`). */
+export const fuseRate = (value: number, t: number) => Math.min(100, Math.floor((value * 100) / stoneValue(t)))
+/** Phí Luyện đá ra Đá cấp `t`: ⌈0,4 × 4^(t−1)⌉ (`smith::fuse_fee`, cố định trong code). */
+export const fuseFee = (t: number) => Math.ceil((stoneValue(t) * 2) / 5)
+
+/** Giá trị Tách đá (Đá cấp 1) của món +`plus` (`smith::split_value`): theo bảng, quá bảng mỗi cấp cộng ⌈R ÷ 2⌉. */
+export function splitValue(s: SmithRules, kind: GearKind, plus: number): number {
+  const table = s.split[kind]
+  const p = Math.min(plus, PLUS_MAX)
+  const to = Math.min(table.length, PLUS_MAX)
+  let v = Math.min(p, to) === 0 ? 0 : table[Math.min(p, to) - 1]
+  for (let k = to; k < p; k++) v += Math.ceil(needFor(s, s.steps[k], kind) / 2)
+  return v
+}

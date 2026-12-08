@@ -254,7 +254,22 @@ export const MENU: MenuGroup[] = [
     icon: DollarOutlined,
     pages: [
       { path: '/shops', perm: 'economy.view', label: 'Cửa hàng & Đổi Lượng', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
-      { path: '/smith', perm: 'economy.view', label: 'Pháp sư', title: 'Pháp sư: nâng cấp, luyện đá, tách đá', icon: ToolOutlined, page: SmithPage, keys: ['smith'] },
+      {
+        path: '/smith',
+        perm: 'economy.view',
+        label: 'Pháp sư',
+        icon: ToolOutlined,
+        page: SmithPage,
+        shared: true,
+        tabs: [
+          { path: '/smith', label: 'Nâng cấp', title: 'Pháp sư: nâng cấp', keys: ['smith'] },
+          { path: '/smith/fuse', label: 'Luyện đá', title: 'Pháp sư: luyện đá' },
+          { path: '/smith/split', label: 'Tách đá', title: 'Pháp sư: tách đá' },
+          { path: '/smith/reelement', label: 'Đổi hệ', title: 'Pháp sư: đổi hệ trang bị' },
+          { path: '/smith/ring', label: 'Ghép Nhẫn', title: 'Pháp sư: ghép Nhẫn Luyện Ngục' },
+          { path: '/smith/spirit', label: 'Linh thú', title: 'Pháp sư: Linh thú' },
+        ],
+      },
       { path: '/crafts', perm: 'economy.view', label: 'Chế tạo', icon: BuildOutlined, page: CraftsPage, keys: ['crafts'] },
       { path: '/open', perm: 'economy.view', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
       { path: '/gear', perm: 'economy.view', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },

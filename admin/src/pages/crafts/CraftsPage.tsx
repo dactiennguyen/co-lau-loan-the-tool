@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Alert, App, Button, Card, Input, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
+import { Explain, RateLegend, rateInput } from '@/components/config/Explain'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { IntInput, XU_MAX } from '@/components/config/fields'
 import { useItemNames } from '@/components/config/ItemSelect'
@@ -114,7 +115,14 @@ export function CraftsPage() {
       title: 'Tỉ lệ',
       key: 'rate',
       render: (_, c, i) => (
-        <IntInput size="small" aria-label="Tỉ lệ thành công" min={1} max={100} width={68} suffix="%" value={c.rate} onChange={(v) => set(i, (x) => void (x.rate = v))} />
+        <Space orientation="vertical" size={0}>
+          <IntInput size="small" aria-label="Tỉ lệ thành công" min={1} max={100} width={68} suffix="%" {...rateInput(c.rate)} value={c.rate} onChange={(v) => set(i, (x) => void (x.rate = v))} />
+          {c.rate < 100 && c.rate > 0 && (
+            <Typography.Text type="secondary" className="num" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+              TB {(100 / c.rate).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} lần/món
+            </Typography.Text>
+          )}
+        </Space>
       ),
     },
     {
@@ -149,6 +157,13 @@ export function CraftsPage() {
   return (
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+        <Explain title="Chế tạo tính thế nào">
+          Mỗi lần chế trả phí rồi bốc theo <b>tỉ lệ</b>: thành công thì mất nguyên liệu và nhận món; thất bại thì mất phí và món
+          ở ô “Thất bại thì mất” (trống: mất cả nguyên liệu). Tỉ lệ 50% là trung bình 2 lần mới ra 1 món, tức tốn gấp đôi phí và
+          phần nguyên liệu mất khi thất bại. Trang bị ngẫu nhiên có thể ra Sử Thi theo % riêng (bốc sau khi thành công). Mở một
+          dòng để xem chi phí trung bình mỗi món.
+        </Explain>
+        <RateLegend />
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Công thức Chế tạo ở Pháp sư. Mở một dòng (dấu + bên trái) để sửa nguyên liệu, món ra, phẩm chất, khoá và món mất khi thất bại. Client
           gửi mã công thức khi chế, nên giữ nguyên mã của công thức cũ; mã không được trùng. Số mặc định đo trên game gốc.

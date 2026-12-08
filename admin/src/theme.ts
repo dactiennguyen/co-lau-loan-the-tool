@@ -206,3 +206,24 @@ export const chartProps = {
     cursor: { fill: 'rgba(148,163,184,0.08)' },
   },
 } as const
+
+/** Màu của một tỉ lệ % (0–100) trong các bảng cấu hình: cao ngọc bích, vừa vàng chanh (khác hẳn cam), thấp cam, rất thấp đỏ son. */
+export function rateTone(pct: number): string {
+  if (pct >= 50) return BRAND.success
+  if (pct >= 20) return '#FDE047'
+  if (pct >= 5) return BRAND.warning
+  return BRAND.error
+}
+
+/** Màu thẻ trang bị theo bậc cấp (1, 21, 51, 101, 151+), như màu phẩm chất trong game. */
+const GEAR_TIERS: [number, string][] = [
+  [151, '#F472B6'],
+  [101, '#FB923C'],
+  [51, '#C084FC'],
+  [21, '#60A5FA'],
+  [0, '#CBD5E1'],
+]
+export const gearTierTone = (level: number) => GEAR_TIERS.find(([min]) => level >= min)![1]
+
+/** Màu các đoạn của thanh chia phần (Mở hộp, Lật hình, quái rơi một món): 10 màu khác hẳn nhau, lặp lại khi nhiều hơn. */
+export const BAR_COLORS = ['#F2B13B', '#38BDF8', '#34D399', '#A78BFA', '#F87171', '#F472B6', '#2DD4BF', '#FB923C', '#818CF8', '#A3E635']

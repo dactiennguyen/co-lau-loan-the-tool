@@ -13,6 +13,11 @@ import type { MobDrop, MobDropsMap, QualityBand } from '@/types'
 import { ChanceInput, UnlockedInput, UnlockedTitle, mutate } from './BandsEditor'
 import { dropsOf, entryOf, isMoney, noneOf, plainDrops, setUnlocked } from '@/lib/mobDrops'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
+import { noneChance } from '@/lib/dropGroups'
+import { eventChance } from '@/lib/odds'
+import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
+import { GAME } from '@/theme'
+import { EventChance, EventDropControl, type EventDrop } from './EventDrop'
 import { keyed, type Keyed } from '@/lib/keyed'
 
 export function useDropMobs() {
@@ -29,11 +34,15 @@ export function MobDropsEditor({
   cfg,
   mob,
   onMob,
+  event,
 }: {
   cfg: ConfigDraft<MobDropsMap>
   mob: number | null
   onMob: (id: number) => void
+  /** Tỉ lệ rơi sự kiện để tính (quái rơi một món không nhân sự kiện). */
+  event?: EventDrop
 }) {
+  const pct = event?.value ?? 100
   const mobs = useDropMobs()
   const map = cfg.draft ?? {}
   const current = mobs.data?.find((m) => m.id === mob)
@@ -65,6 +74,9 @@ export function MobDropsEditor({
     box.none = w[list.length] / SHARE_TOTAL
   }
   const dataSource: DropLine[] = rows ? [...rows, ...(one ? [{ item: 0, qty: 0, chance: none, nothing: true }] : [])] : []
+  /** `drop_one`: phần của dòng `i` trong cả bảng chọn (kể cả "Không rơi gì"). */
+  const oneTotal = (rows ?? []).reduce((a, x) => a + x.chance, 0) + none
+  const shareOf = (i: number) => (oneTotal > 0 ? (rows?.[i]?.chance ?? 0) / oneTotal : 0)
   const defaultText = (m: NonNullable<typeof current>) => {
     const total = m.dropOne ? m.defaultDrops.reduce((a, d) => a + d.chance, 0) + m.defaultNone : 1
     const share = (w: number) => formatPercent(total > 0 ? w / total : 0)
@@ -146,6 +158,16 @@ export function MobDropsEditor({
         </Space>
       ) : (
         <Space orientation="vertical" style={{ width: '100%' }}>
+          {one && rows.length > 0 && (
+            <ShareBar
+              parts={[
+                ...rows.map((x, j) => ({ key: j, label: itemName(x.item, names.get(x.item)?.name), value: x.chance, color: barColor(j) })),
+                { key: 'none', label: 'Không rơi gì', value: none, color: GAME.quality[0] },
+              ]}
+            />
+          )}
+          {!one && event && <EventDropControl event={event} />}
+          <RateLegend />
           <Table<Keyed<DropLine>>
             rowKey="_key"
             size="small"
@@ -158,28 +180,36 @@ export function MobDropsEditor({
                     title: '% ra (trong 1 món)',
                     width: 190,
                     render: (_, r, i) => (
-                      <ShareInput
-                        label={r.nothing ? 'Không rơi gì' : `Dòng ${i + 1}`}
-                        weights={weightsOf(rows, none)}
-                        index={i}
-                        pinned={pinned}
-                        min={0}
-                        onPin={() => (r.nothing ? pins.toggle(noneGroup, 0) : pins.toggle(group, i))}
-                        onChange={(w) => edit((list, box) => setWeights(list, box, w))}
-                        showRaw={false}
-                      />
+                      <Space orientation="vertical" size={0}>
+                        <ShareInput
+                          label={r.nothing ? 'Không rơi gì' : `Dòng ${i + 1}`}
+                          weights={weightsOf(rows, none)}
+                          index={i}
+                          pinned={pinned}
+                          min={0}
+                          onPin={() => (r.nothing ? pins.toggle(noneGroup, 0) : pins.toggle(group, i))}
+                          onChange={(w) => edit((list, box) => setWeights(list, box, w))}
+                          showRaw={false}
+                        />
+                        {!r.nothing && <OneIn p={shareOf(i)} unit="trận" />}
+                      </Space>
                     ),
                   }
                 : {
                     title: 'Tỉ lệ',
                     width: 130,
-                    render: (_, r, i) => <ChanceInput value={r.chance} onChange={(v) => edit((list) => void (list[i].chance = v))} />,
+                    render: (_, r, i) => (
+                      <Space orientation="vertical" size={2}>
+                        <ChanceInput value={r.chance} onChange={(v) => edit((list) => void (list[i].chance = v))} />
+                        <EventChance base={r.chance} items={[r.item]} pct={pct} />
+                      </Space>
+                    ),
                   },
               {
                 title: 'Món',
                 render: (_, r, i) =>
                   r.nothing ? (
-                    <Tag icon={<StopOutlined />}>Không rơi gì</Tag>
+                    <Tag color="red" icon={<StopOutlined />}>Không rơi gì</Tag>
                   ) : (
                     <ItemSelect
                       money
@@ -239,6 +269,13 @@ export function MobDropsEditor({
               },
             ]}
           />
+          {!one && rows.length > 0 && (
+            <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+              Riêng quái này: <b>{formatPercent(noneChance(rows.map((r) => ({ chance: eventChance(r.chance, pct, r.item === 41) }))))}</b>{' '}
+              trận thắng không ra dòng nào (tích của 1 − tỉ lệ từng dòng{pct !== 100 ? `, tỉ lệ rơi sự kiện ${pct}%` : ''}), rồi vẫn
+              bốc bảng nhóm cấp. Cộng cả hai nguồn xem ở ô Xem trước.
+            </Typography.Text>
+          )}
           <Space wrap>
             <Button
               size="small"
@@ -273,9 +310,10 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
         Phẩm chất của trang bị rơi theo cấp quái: dùng mốc lớn nhất không quá cấp quái, bốc theo trọng số. Để trống thì
-        phẩm chất lấy theo dòng rơi (mặc định Hiếm).
+        phẩm chất lấy theo dòng rơi (mặc định Hiếm). “1 trong N món” là trong số trang bị rơi ra, không phải số trận.
       </Typography.Paragraph>
       <ShareHint />
+      <RateLegend />
       <Table<Keyed<QualityBand>>
         rowKey="_key"
         size="small"
@@ -285,25 +323,63 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
         scroll={{ x: 'max-content' }}
         columns={[
           {
-            title: 'Từ cấp quái',
-            width: 120,
-            render: (_, r, i) => <InputNumber min={0} value={r.level} onChange={(v) => set((d) => void (d[i].level = Number(v ?? 0)))} />,
+            title: 'Cấp quái',
+            width: 150,
+            render: (_, r, i) => {
+              const next = rows.filter((x) => x.level > r.level).reduce((m, x) => Math.min(m, x.level), Infinity)
+              return (
+                <Space orientation="vertical" size={2}>
+                  <InputNumber min={0} prefix="từ" value={r.level} onChange={(v) => set((d) => void (d[i].level = Number(v ?? 0)))} style={{ width: 110 }} />
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {Number.isFinite(next) ? `tới cấp ${next - 1}` : 'trở lên'}
+                  </Typography.Text>
+                </Space>
+              )
+            },
           },
           ...QUALITY_NAMES.map((label, q) => ({
-            title: label,
-            width: 190,
-            render: (_: unknown, r: QualityBand, i: number) => (
-              <ShareInput
-                label={`Mốc ${r.level} ${label}`}
-                weights={r.weights}
-                index={q}
-                pinned={pins.get(`q${i}`)}
-                onPin={() => pins.toggle(`q${i}`, q)}
-                min={0}
-                onChange={(w) => set((d) => void (d[i].weights = w as QualityBand['weights']))}
-              />
-            ),
+            title: <span style={{ color: GAME.quality[q], fontWeight: 600 }}>{label}</span>,
+            width: 170,
+            render: (_: unknown, r: QualityBand, i: number) => {
+              const total = r.weights.reduce((a, w) => a + w, 0)
+              return (
+                <Space orientation="vertical" size={0}>
+                  <ShareInput
+                    label={`Mốc ${r.level} ${label}`}
+                    weights={r.weights}
+                    index={q}
+                    pinned={pins.get(`q${i}`)}
+                    onPin={() => pins.toggle(`q${i}`, q)}
+                    min={0}
+                    onChange={(w) => set((d) => void (d[i].weights = w as QualityBand['weights']))}
+                    showRaw={false}
+                  />
+                  <OneIn p={total > 0 ? r.weights[q] / total : 0} unit="món" />
+                </Space>
+              )
+            },
           })),
+          {
+            title: 'Chia phần',
+            width: 200,
+            render: (_: unknown, r: QualityBand) => {
+              const total = r.weights.reduce((a, w) => a + w, 0)
+              const high = total > 0 ? (r.weights[2] + r.weights[3]) / total : 0
+              return (
+                <Space orientation="vertical" size={2} style={{ width: 180 }}>
+                  <ShareBar
+                    sorted={false}
+                    legend={0}
+                    parts={QUALITY_NAMES.map((label, q) => ({ key: q, label, value: r.weights[q], color: GAME.quality[q] }))}
+                  />
+                  <Typography.Text style={{ fontSize: 12 }}>
+                    <span style={{ color: GAME.quality[2] }}>Quý trở lên</span>{' '}
+                    <span className="num">{formatPercent(high)}</span>
+                  </Typography.Text>
+                </Space>
+              )
+            },
+          },
           {
             title: '',
             width: 50,

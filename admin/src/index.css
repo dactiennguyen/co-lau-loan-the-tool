@@ -107,3 +107,7 @@ td.col-computed { background: rgba(148, 163, 184, 0.06); color: #CBD5E1; }
   border-radius: 10px;
   font-size: 20px;
 }
+
+/* Ô nhập tỉ lệ % tô màu theo độ cao (rateTone: xanh ≥ 50%, vàng ≥ 20%, cam ≥ 5%, đỏ < 5%): chữ và vạch trái. */
+.rate-input { border-left: 3px solid var(--rate) !important; }
+.rate-input input { color: var(--rate) !important; font-weight: 600; }

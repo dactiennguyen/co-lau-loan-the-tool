@@ -11,6 +11,7 @@ import { useDropMobs } from './MobDropsEditor'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { isMoney } from '@/lib/mobDrops'
 import { searchFilter } from '@/lib/text'
+import { Rate } from '@/components/config/Explain'
 
 const num = (v: number, digits = 2) => v.toLocaleString('vi-VN', { maximumFractionDigits: digits })
 
@@ -46,7 +47,7 @@ function ExpectRows({ e }: { e: Expect }) {
           width: 70,
           render: (v: string) => (v === 'mob' ? <Tag color="purple">quái</Tag> : <Tag>nhóm</Tag>),
         },
-        { title: 'Tỉ lệ', dataIndex: 'chance', width: 70, render: (v: number) => formatPercent(v) },
+        { title: 'Tỉ lệ', dataIndex: 'chance', width: 70, render: (v: number) => <Rate pct={v * 100} text={formatPercent(v)} /> },
         {
           title: 'Món',
           render: (_, r) =>

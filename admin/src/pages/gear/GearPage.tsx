@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Alert, Button, Card, Form, Input, Select, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
+import { useMemo } from 'react'
+import { Alert, Button, Card, Form, Select, Space, Table, Tabs, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput } from '@/components/config/fields'
@@ -10,6 +10,9 @@ import { errorMessage } from '@/lib/apiError'
 import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
 import type { GearKind, GearPlusRow, GearSetTier, GearTuning, StatKey, StatRange } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
+import { inclusion } from '@/lib/odds'
+import { formatPercent } from '@/lib/format'
+import { BRAND, GAME } from '@/theme'
 
 /** Giới hạn kiểm của server (`gear/config.rs`). */
 const PERCENT_MAX = 1000
@@ -71,6 +74,31 @@ function QualityRow({ value, onChange, min, suffix }: { value: number[]; onChang
   )
 }
 
+/** Ví dụ một dòng Tấn công 100 trong bảng (ở Hiếm, +0) ra bao nhiêu theo phẩm chất, và khi mặc đúng hệ. */
+function QualityExample({ quality, match }: { quality: number[]; match: number[] }) {
+  const at = (q: number) => Math.round(quality[q])
+  return (
+    <div style={{ marginTop: -8, marginBottom: 16, padding: '8px 12px', background: BRAND.surfaceAlt, border: `1px solid ${BRAND.border}`, borderRadius: 8 }}>
+      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+        Ví dụ dòng Tấn công ghi 100 trong bảng khoảng chỉ số (+0):
+      </Typography.Text>
+      <Space wrap size={[16, 2]} style={{ display: 'flex', marginTop: 2 }}>
+        {QUALITY_NAMES.map((q, i) => (
+          <span key={q} style={{ fontSize: 13 }}>
+            <span style={{ color: GAME.quality[i], fontWeight: 600 }}>{q}</span> <span className="num">{at(i)}</span>
+            {match[i] > 0 && (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                {' '}
+                (đúng hệ <span className="num">{Math.round((at(i) * (100 + match[i])) / 100)}</span>)
+              </Typography.Text>
+            )}
+          </span>
+        ))}
+      </Space>
+    </div>
+  )
+}
+
 function SetsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearSetTier[] }) {
   const set = (fn: (d: GearSetTier[]) => void) => mutate(cfg, (d) => fn(d.sets))
   const columns: TableColumnsType<Keyed<GearSetTier>> = [
@@ -129,29 +157,48 @@ function SetsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearSetT
   )
 }
 
-/** Ô nhập dãy số "1, 2, 3": giữ chữ đang gõ, đọc ra số khi hợp lệ. */
-function NumberList({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
-  const [text, setText] = useState<string | null>(null)
-  const bad = value.length === 0 || value.length > PLUS_MAX || value.some((v, i) => v > STAT_VALUE_MAX || (i > 0 && v < value[i - 1]))
+/**
+ * Bảng +1…+16 của một dòng cường hoá: mỗi ô một số (tổng cộng thêm ở +n). Server lưu 1–16 số; ô xám là phần tự nối theo
+ * bước cuối (không lưu), sửa ô xám thì lưu dài thêm tới ô đó.
+ */
+function PlusGrid({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   return (
-    <Space orientation="vertical" size={2}>
-      <Input
-        size="small"
-        aria-label="Cộng thêm theo +"
-        value={text ?? value.join(', ')}
-        status={bad ? 'error' : undefined}
-        onChange={(e) => {
-          setText(e.target.value)
-          const nums = e.target.value
-            .split(/[,\s]+/)
-            .filter(Boolean)
-            .map((x) => Number(x.replace(/\./g, '')))
-          if (nums.every((n) => Number.isInteger(n) && n >= 0)) onChange(nums)
-        }}
-        onBlur={() => setText(null)}
-        style={{ width: 420 }}
-      />
-      {bad && <Hint danger>1–{PLUS_MAX} số không giảm</Hint>}
+    <Space size={4} wrap={false}>
+      {Array.from({ length: PLUS_MAX }, (_, i) => {
+        const n = i + 1
+        const v = plusAt(value, n)
+        const stored = n <= value.length
+        const bad = stored && (v > STAT_VALUE_MAX || (i > 0 && v < plusAt(value, n - 1)))
+        return (
+          <Tooltip key={n} title={stored ? `+${n}: lưu trong bảng` : `+${n}: tự nối theo bước cuối; sửa thì lưu`}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 11, color: GAME.plus }}>+{n}</div>
+              <IntInput
+                size="small"
+                aria-label={`Cộng thêm ở +${n}`}
+                max={STAT_VALUE_MAX}
+                width={56}
+                controls={false}
+                value={v}
+                status={bad ? 'error' : undefined}
+                onChange={(x) => {
+                  const next = Array.from({ length: Math.max(value.length, n) }, (_, j) => plusAt(value, j + 1))
+                  next[i] = x
+                  onChange(next)
+                }}
+                style={stored ? undefined : { color: BRAND.textMuted, background: BRAND.surfaceAlt }}
+              />
+            </div>
+          </Tooltip>
+        )
+      })}
+      {value.length > 1 && (
+        <Tooltip title="Bỏ ô cuối đang lưu (từ đó tự nối theo bước cuối)">
+          <Button size="small" type="text" onClick={() => onChange(value.slice(0, -1))}>
+            −1 ô
+          </Button>
+        </Tooltip>
+      )}
     </Space>
   )
 }
@@ -161,8 +208,11 @@ function PlusTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearPlus
   const columns: TableColumnsType<Keyed<GearPlusRow>> = [
     { title: 'Bậc', key: 'tier', width: 70, render: (_, p) => <span className="num">{p.tier}</span> },
     { title: 'Chỉ số', key: 'stat', width: 150, render: (_, p) => statLabel(p.stat) },
-    { title: 'Tổng cộng thêm ở +1, +2, … (Hiếm; nhân % phẩm chất)', key: 'add', render: (_, p, i) => <NumberList value={p.add} onChange={(v) => set((d) => void (d[i].add = v))} /> },
-    { title: '+16', key: 'top', align: 'right', className: 'col-computed', render: (_, p) => <span className="num">{plusAt(p.add, PLUS_MAX).toLocaleString('vi-VN')}</span> },
+    {
+      title: 'Tổng cộng thêm ở +1 … +16 (Hiếm; nhân % phẩm chất). Ô xám: tự nối theo bước cuối',
+      key: 'add',
+      render: (_, p, i) => <PlusGrid value={p.add} onChange={(v) => set((d) => void (d[i].add = v))} />,
+    },
   ]
   return (
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
@@ -200,6 +250,19 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
   const pins = usePins()
   /** Dòng bốc theo weight (bỏ dòng "luôn có" và dòng trùng chỉ số chính, như `gear::stats`): % là phần ở mỗi lần bốc. */
   const drawn = (k: GearKind) => k.pool.flatMap((r, j) => (r.always || r.stat === k.main.stat ? [] : [j]))
+  /** Xác suất món có từng dòng "bốc" (sau mọi lượt bốc, `gear::stats`): số lượt = số dòng phụ − số dòng luôn có. */
+  // Tính một lần mỗi loại mỗi lần bảng đổi (đệ quy mũ theo số lượt bốc), ô từng dòng chỉ tra lại.
+  const haveByKind = useMemo(
+    () =>
+      rows.map((k) => {
+        const always = k.pool.filter((r) => r.always && r.stat !== k.main.stat).length
+        return inclusion(
+          drawn(k).map((j) => k.pool[j].weight),
+          Math.max(0, k.subs - always),
+        )
+      }),
+    [rows],
+  )
   const columns: TableColumnsType<Keyed<GearKind>> = [
     { title: 'Loại', key: 'slot', width: 100, render: (_, k) => slotLabel(k.slot) },
     { title: 'Bậc', key: 'tier', width: 60, render: (_, k) => <span className="num">{k.tier}</span> },
@@ -242,14 +305,26 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
               ) : r.stat === k.main.stat ? (
                 <Hint>trùng chỉ số chính, không bốc</Hint>
               ) : (
-                <ShareInput
-                  label={statLabel(r.stat)}
-                  weights={drawn(k).map((d) => k.pool[d].weight)}
-                  index={drawn(k).indexOf(j)}
-                  pinned={pins.get(`g${i}`)}
-                  onPin={() => pins.toggle(`g${i}`, drawn(k).indexOf(j))}
-                  onChange={(w) => set(i, (x) => drawn(x).forEach((d, n) => void (x.pool[d].weight = w[n])))}
-                />
+                <>
+                  <ShareInput
+                    label={statLabel(r.stat)}
+                    weights={drawn(k).map((d) => k.pool[d].weight)}
+                    index={drawn(k).indexOf(j)}
+                    pinned={pins.get(`g${i}`)}
+                    onPin={() => pins.toggle(`g${i}`, drawn(k).indexOf(j))}
+                    onChange={(w) => set(i, (x) => drawn(x).forEach((d, n) => void (x.pool[d].weight = w[n])))}
+                  />
+                  {(() => {
+                    const h = haveByKind[i]?.[drawn(k).indexOf(j)]
+                    return h == null ? null : (
+                      <Tooltip title="Phần món của loại này có dòng chỉ số này, sau mọi lượt bốc dòng phụ">
+                        <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
+                          có trên {formatPercent(h)} món
+                        </Tag>
+                      </Tooltip>
+                    )
+                  })()}
+                </>
               )}
               <Select
                 size="small"
@@ -318,6 +393,7 @@ export function GearPage() {
             <Form.Item label='"Đúng hệ nhân vật: +x% chỉ số trang bị" theo phẩm chất'>
               <QualityRow value={g.element_match_percent} min={0} suffix="%" onChange={(i, v) => set((d) => void (d.element_match_percent[i] = v))} />
             </Form.Item>
+            <QualityExample quality={g.quality_percent} match={g.element_match_percent} />
             <Form.Item label="Phẩm chất đồ mua ở cửa hàng NPC">
               <Select value={g.shop_quality} options={QUALITY_OPTIONS} onChange={(v) => set((d) => void (d.shop_quality = v))} style={{ width: 140 }} />
             </Form.Item>

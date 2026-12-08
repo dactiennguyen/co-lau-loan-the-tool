@@ -24,6 +24,7 @@ import { AdminEventsService } from '@/services/adminEvents.service'
 import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatTime } from '@/lib/format'
 import type { Events, Percents, ScheduledEvent, ScheduleReq } from '@/types'
+import { eventChance } from '@/lib/odds'
 import { BRAND } from '@/theme'
 import { Guarded, needTip } from '@/components/Guarded'
 import { useCan } from '@/hooks/usePerms'
@@ -57,6 +58,29 @@ function useSaveError() {
       })
     else message.error(errorMessage(e, title))
   }
+}
+
+const pctText = (p: number) => `${(p * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
+
+/** Ví dụ trước → sau cho một hệ số (khi khác 100%): Xu khóa mỗi đống, EXP mỗi trận, tỉ lệ vài dòng rơi (chặn 100%). */
+function PercentExample({ field, pct }: { field: keyof Percents; pct: number | null | undefined }) {
+  if (pct == null || pct === 100) return null
+  const style = { fontSize: 12, color: pct > 100 ? BRAND.success : BRAND.warning }
+  if (field === 'xuKhoaPercent')
+    return <div style={style}>Ví dụ: đống 100 Xu khóa → {Math.max(1, Math.floor(pct)).toLocaleString('vi-VN')} Xu khóa</div>
+  if (field === 'expPercent') return <div style={style}>Ví dụ: trận 1.000 EXP → {(pct * 10).toLocaleString('vi-VN')} EXP</div>
+  return (
+    <div style={style}>
+      Ví dụ dòng rơi:{' '}
+      {[0.01, 0.05, 0.2, 0.6]
+        .map((b) => {
+          const v = eventChance(b, pct, false)
+          return `${pctText(b)} → ${pctText(v)}${b * pct > 100 ? ' (chặn)' : ''}`
+        })
+        .join(' · ')}
+      . Dòng chỉ Xu khóa và quái rơi một món không đổi.
+    </div>
+  )
 }
 
 function EffectiveCard({ e }: { e?: Events }) {
@@ -167,9 +191,12 @@ function BaseCard({ e }: { e?: Events }) {
                     Nhập số từ {e?.min ?? 1} tới {e?.max ?? 1000}%
                   </Typography.Text>
                 ) : (
-                  <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                    {f.help}
-                  </Typography.Text>
+                  <>
+                    <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+                      {f.help}
+                    </Typography.Text>
+                    <PercentExample field={f.key} pct={value?.[f.key]} />
+                  </>
                 )}
               </Col>
             </Row>
@@ -286,8 +313,11 @@ function ScheduleModal({
         <Row gutter={12} style={{ marginTop: 8 }}>
           {FIELDS.map((f) => (
             <Col span={8} key={f.key}>
-              <Form.Item name={f.key} label={f.label}>
+              <Form.Item name={f.key} label={f.label} style={{ marginBottom: 4 }}>
                 <InputNumber min={e?.min ?? 1} max={e?.max ?? 1000} suffix="%" style={{ width: '100%' }} placeholder="không đổi" />
+              </Form.Item>
+              <Form.Item noStyle shouldUpdate={(a, b) => a[f.key] !== b[f.key]}>
+                {() => <PercentExample field={f.key} pct={form.getFieldValue(f.key)} />}
               </Form.Item>
             </Col>
           ))}

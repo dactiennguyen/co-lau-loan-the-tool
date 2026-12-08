@@ -10,6 +10,10 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import type { LuckyPrize, LuckyRules } from '@/types'
+import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
+import { itemName } from '@/lib/constants'
+import { unitValue } from '@/pages/open/openMath'
+import { usePrices } from '@/pages/open/usePrices'
 import { keyed, type Keyed } from '@/lib/keyed'
 
 /** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Lượng; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
@@ -33,22 +37,33 @@ export function LuckyFlipPage() {
   const pinned = pins.get('prizes')
   const weights = prizes.map((p) => p.weight)
   const setWeights = (d: LuckyRules, w: number[]) => d.prizes.forEach((p, j) => void (p.weight = w[j]))
+  const { prices, luong, missing } = usePrices()
+  const name = (id: number) => itemName(id, names.get(id)?.name)
+  // Kỳ vọng mỗi lượt (Xu), như Mở hộp: Σ % ra × số lượng trung bình × giá một cái; món chưa có giá tính 0 ("ước").
+  const values = prizes.map((p) => unitValue(p.item, names, prices))
+  const ev = total > 0 ? prizes.reduce((a, p, i) => a + (p.weight / total) * ((p.min + p.max) / 2) * (values[i] ?? 0), 0) : 0
+  const rough = values.some((v) => v == null)
+  const ticketValue = r ? unitValue(r.ticket, names, prices) : null
+  const xu = (v: number) => Math.round(v).toLocaleString('vi-VN')
 
   const columns: TableColumnsType<Keyed<LuckyPrize>> = [
     {
       title: '% ra',
       key: 'pct',
       width: 150,
-      render: (_, __, i) => (
-        <ShareInput
-          label={`Quà ${i + 1}`}
-          weights={weights}
-          index={i}
-          pinned={pinned}
-          onPin={() => pins.toggle('prizes', i)}
-          onChange={(w) => set((d) => setWeights(d, w))}
-          showRaw={false}
-        />
+      render: (_, p, i) => (
+        <Space orientation="vertical" size={0}>
+          <ShareInput
+            label={`Quà ${i + 1}`}
+            weights={weights}
+            index={i}
+            pinned={pinned}
+            onPin={() => pins.toggle('prizes', i)}
+            onChange={(w) => set((d) => setWeights(d, w))}
+            showRaw={false}
+          />
+          <OneIn p={total > 0 ? p.weight / total : 0} unit="lượt" />
+        </Space>
       ),
     },
     {
@@ -131,7 +146,30 @@ export function LuckyFlipPage() {
           </Form>
         )}
         {prizes.length > 0 && total === 0 && <Alert type="error" showIcon title="Tổng weight phải lớn hơn 0" />}
+        {r && total > 0 && (
+          <Alert
+            type={ticketValue != null && ev > ticketValue ? 'warning' : 'info'}
+            showIcon
+            title={
+              <span>
+                Kỳ vọng mỗi lượt: {rough || missing ? 'ước ' : ''}
+                <b>{xu(ev)} Xu</b> · Lật x{r.batch}: <b>{xu(ev * r.batch)} Xu</b>
+                {r.daily_max > 0 ? (
+                  <>
+                    {' '}
+                    · tối đa mỗi ngày ({r.daily_max} lượt): <b>{xu(ev * r.daily_max)} Xu</b>
+                  </>
+                ) : null}
+                {ticketValue != null ? ` · vé ${name(r.ticket)} giá ${xu(ticketValue)} Xu` : ''}
+                {ticketValue != null && ev > ticketValue ? ': trung bình người chơi lời' : ''}
+              </span>
+            }
+            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC; Xu, Xu khóa tính thẳng${luong ? `, 1 Lượng = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC tính 0.' : ''}`}
+          />
+        )}
         <ShareHint />
+        <RateLegend />
+        <ShareBar parts={prizes.map((p, i) => ({ key: i, label: `${name(p.item)}${p.min === p.max ? ` ×${fmt(p.min)}` : ` ×${fmt(p.min)}–${fmt(p.max)}`}`, value: p.weight, color: barColor(i) }))} />
         <Table<Keyed<LuckyPrize>>
           rowKey="_key"
           size="small"

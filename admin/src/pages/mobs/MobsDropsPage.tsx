@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, Col, Row, Space, Tag } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
@@ -9,6 +9,8 @@ import { BandsEditor } from '@/pages/drops/BandsEditor'
 import { CurveCard } from '@/pages/drops/CurveCard'
 import { MobDropsEditor, QualityEditor, useDropMobs } from '@/pages/drops/MobDropsEditor'
 import { PreviewCard } from '@/pages/drops/PreviewCard'
+import type { EventDrop } from '@/pages/drops/EventDrop'
+import { useEventRates } from '@/hooks/useEventRates'
 import type { DropBand, MobDropsMap, MobStats, QualityBand } from '@/types'
 import { MobStatsEditor, dropSummary } from './MobsPage'
 
@@ -32,6 +34,10 @@ export function MobsDropsPage() {
   const mobDrops = useConfigDraft<MobDropsMap>('mob_drops')
   const quality = useConfigDraft<QualityBand[]>('drop_quality')
   const mobs = useDropMobs()
+  // Tỉ lệ rơi sự kiện để tính các cột của bảng (null: theo mức đang chạy). Chỉ để xem, không đổi sự kiện.
+  const running = useEventRates()
+  const [dropPct, setDropPct] = useState<number | null>(null)
+  const event: EventDrop = { value: dropPct ?? running.drop, running: running.known ? running.drop : null, onChange: setDropPct }
   useLeaveGuard(stats.dirty || bands.dirty || mobDrops.dirty || quality.dirty, BASE)
 
   const mob = Number(sp.get('mob')) || null
@@ -67,19 +73,35 @@ export function MobsDropsPage() {
   }
 
   const draftOf = <T,>(c: ConfigDraft<T>) => (c.dirty ? (c.draft ?? undefined) : undefined)
-  const dropTab = (body: React.ReactNode) => (
-    <Row gutter={[16, 16]}>
-      <Col xs={24} xxl={16}>
-        <Card>{body}</Card>
-      </Col>
-      <Col xs={24} xxl={8}>
-        <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-          <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
-          <CurveCard bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
-        </Space>
-      </Col>
-    </Row>
-  )
+  const preview = <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
+  const curve = <CurveCard bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
+  /** `wide`: bảng rộng hết màn (Bảng rơi theo cấp nhiều cột), Xem trước và đường theo cấp xuống dưới. */
+  const dropTab = (body: React.ReactNode, wide = false) =>
+    wide ? (
+      <Row gutter={[16, 16]}>
+        <Col span={24}>
+          <Card>{body}</Card>
+        </Col>
+        <Col xs={24} xl={12}>
+          {preview}
+        </Col>
+        <Col xs={24} xl={12}>
+          {curve}
+        </Col>
+      </Row>
+    ) : (
+      <Row gutter={[16, 16]}>
+        <Col xs={24} xxl={16}>
+          <Card>{body}</Card>
+        </Col>
+        <Col xs={24} xxl={8}>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            {preview}
+            {curve}
+          </Space>
+        </Col>
+      </Row>
+    )
 
   return (
     <>
@@ -89,15 +111,16 @@ export function MobsDropsPage() {
         dropTab(
           <Space orientation="vertical" style={{ width: '100%' }} size={16}>
             <ConfigBar cfg={mobDrops} />
-            <MobDropsEditor cfg={mobDrops} mob={mob} onMob={setMob} />
+            <MobDropsEditor cfg={mobDrops} mob={mob} onMob={setMob} event={event} />
           </Space>,
         )}
       {tab === '/mobs/bands' &&
         dropTab(
           <Space orientation="vertical" style={{ width: '100%' }} size={16}>
             <ConfigBar cfg={bands} />
-            <BandsEditor cfg={bands} />
+            <BandsEditor cfg={bands} event={event} />
           </Space>,
+          true,
         )}
       {tab === '/mobs/quality' &&
         dropTab(
@@ -105,6 +128,7 @@ export function MobsDropsPage() {
             <ConfigBar cfg={quality} />
             <QualityEditor cfg={quality} />
           </Space>,
+          true,
         )}
     </>
   )

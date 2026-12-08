@@ -3,6 +3,7 @@ import { Button, InputNumber, Space, Tooltip, Typography } from 'antd'
 import { PushpinFilled, PushpinOutlined } from '@ant-design/icons'
 import { shares, setShare } from '@/lib/rebalance'
 import { fmt } from './fields'
+import { rateInput } from './Explain'
 
 /**
  * Ghim của các bảng chọn theo trọng số (chỉ trong trình duyệt, không lưu): mỗi bảng một nhóm, mỗi dòng một ô.
@@ -87,7 +88,7 @@ export function ShareInput({
           onPressEnter={() => commit(text)}
           onStep={(v) => commit(v)}
           suffix="%"
-          style={{ width: 96 }}
+          {...rateInput(share, { width: 96 })}
         />
       </Tooltip>
       <Tooltip title={locked ? 'Bỏ ghim' : 'Ghim: giữ % dòng này khi sửa dòng khác, thêm hay bỏ dòng'}>

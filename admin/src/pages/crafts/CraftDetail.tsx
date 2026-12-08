@@ -4,6 +4,9 @@ import { Hint, IntInput } from '@/components/config/fields'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
+import { craftPerSuccess } from '@/lib/odds'
+import { rateInput } from '@/components/config/Explain'
+import { GAME } from '@/theme'
 import type { CraftDef, CraftOutput, EquipSlotName } from '@/types'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -90,6 +93,44 @@ function LockFrom({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: Cra
   )
 }
 
+const avg = (v: number) => v.toLocaleString('vi-VN', { maximumFractionDigits: v < 10 ? 1 : 0 })
+
+/** "Mỗi món ra trung bình": số lần chế, phí, nguyên liệu (kể cả phần mất khi thất bại), món Sử Thi. */
+function PerSuccess({ craft }: { craft: CraftDef }) {
+  const names = useItemNames([...craft.inputs, ...craft.fail_lose].map((x) => x[0]))
+  const r = craftPerSuccess(craft.rate, craft.inputs, craft.fail_lose, craft.xu)
+  if (!r) return null
+  const random = craft.output.slot != null || craft.output.roll
+  const epic = random && craft.quality < 3 && craft.epic_rate > 0 ? craft.epic_rate : 0
+  return (
+    <div style={{ minWidth: 240 }}>
+      <Typography.Text strong>Mỗi món ra, trung bình</Typography.Text>
+      <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.7 }}>
+        <div>
+          <span className="num">{avg(r.tries)}</span> lần chế
+          {craft.rate < 100 ? <Typography.Text type="secondary"> (tỉ lệ {craft.rate}%)</Typography.Text> : null}
+        </div>
+        {craft.xu > 0 && (
+          <div>
+            Phí <span className="num" style={{ color: craft.xu_khoa ? GAME.currency.xuKhoa : GAME.currency.xu }}>{avg(r.fee)}</span>{' '}
+            {craft.xu_khoa ? 'Xu khóa hoặc Xu' : 'Xu'}
+          </div>
+        )}
+        {r.items.map(([id, q]) => (
+          <div key={id}>
+            <span className="num">{avg(q)}</span> × {itemName(id, names.get(id)?.name)}
+          </div>
+        ))}
+        {epic > 0 && (
+          <div style={{ color: GAME.quality[3] }}>
+            {QUALITY_NAMES[3]}: {epic}% mỗi món, trung bình {avg(100 / epic)} món ra mới có 1 (≈ {avg((100 / epic) * r.tries)} lần chế)
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** Phần mở rộng của một công thức: nguyên liệu, món ra, món mất khi thất bại. */
 export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
   return (
@@ -117,7 +158,7 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
           {(craft.output.slot != null || craft.output.roll) && craft.quality < 3 && (
             <Space size={6}>
               <Typography.Text type="secondary">Ra {QUALITY_NAMES[3]}</Typography.Text>
-              <IntInput size="small" aria-label="Tỉ lệ ra Sử Thi" min={0} max={100} width={80} suffix="%" value={craft.epic_rate} onChange={(v) => onChange((c) => void (c.epic_rate = v))} />
+              <IntInput size="small" aria-label="Tỉ lệ ra Sử Thi" min={0} max={100} width={80} suffix="%" {...rateInput(craft.epic_rate)} value={craft.epic_rate} onChange={(v) => onChange((c) => void (c.epic_rate = v))} />
             </Space>
           )}
           <Space size={6}>
@@ -144,6 +185,7 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
         </div>
         <Hint>Trống: thất bại mất cả nguyên liệu. Tỉ lệ 100% thì không bao giờ thất bại.</Hint>
       </div>
+      <PerSuccess craft={craft} />
     </div>
   )
 }

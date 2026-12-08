@@ -1,13 +1,20 @@
+import { useState } from 'react'
 import { Button, InputNumber, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
 import { CopyOutlined, DeleteOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { LockMark } from '@/components/config/LockMark'
-import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { useItemNames } from '@/components/config/ItemSelect'
 import { IndependentHint } from '@/components/config/ShareInput'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
-import { QUALITY_NAMES, itemName } from '@/lib/constants'
+import { QUALITY_NAMES } from '@/lib/constants'
 import type { DropBand, DropRoll } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { onlyMoney, setUnlocked } from '@/lib/mobDrops'
+import { PerHundred, RollItems, gearPresets, rollText, useItemDefs } from './RollItems'
+import { formatPercent } from '@/lib/format'
+import { noneChance } from '@/lib/dropGroups'
+import { Rate, RateLegend, rateInput } from '@/components/config/Explain'
+import { eventChance } from '@/lib/odds'
+import { EventChance, EventDropControl, onlyXuKhoa, type EventDrop } from './EventDrop'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
@@ -24,7 +31,8 @@ export function mutate<T>(cfg: ConfigDraft<T>, fn: (d: T) => void) {
 }
 
 /** Tỉ lệ 0..1 sửa dưới dạng %. */
-export function ChanceInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+/** `tone`: tô màu theo độ cao (tỉ lệ ra); tắt cho "% không khóa" (không phải độ hiếm). */
+export function ChanceInput({ value, onChange, tone = true }: { value: number; onChange: (v: number) => void; tone?: boolean }) {
   return (
     <InputNumber
       min={0}
@@ -34,7 +42,7 @@ export function ChanceInput({ value, onChange }: { value: number; onChange: (v: 
       value={Math.round(value * 100_000) / 1000}
       onChange={(v) => onChange(Math.min(1, Math.max(0, Number(v ?? 0) / 100)))}
       suffix="%"
-      style={{ width: 110 }}
+      {...(tone ? rateInput(value * 100, { width: 110 }) : { style: { width: 110 } })}
     />
   )
 }
@@ -60,7 +68,7 @@ export function UnlockedInput({ value, onChange, money }: { value: number; onCha
     )
   return (
     <Space size={6}>
-      <ChanceInput value={value} onChange={onChange} />
+      <ChanceInput value={value} onChange={onChange} tone={false} />
       <LockMark share={value} />
     </Space>
   )
@@ -71,22 +79,43 @@ function overlaps(bands: DropBand[], i: number) {
   return bands.some((o, j) => j !== i && o.min_level <= b.max_level && b.min_level <= o.max_level)
 }
 
-export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
+/** Đánh lại chỉ số các dòng đang mở "Sửa từng món" ("nhóm-dòng") sau khi xoá: dòng sau dòng bị xoá lùi lên một. */
+function shiftOpen(open: Set<string>, band: number, roll: number | null): Set<string> {
+  const out = new Set<string>()
+  for (const k of open) {
+    const [b, r] = k.split('-').map(Number)
+    if (roll == null) {
+      if (b !== band) out.add(`${b > band ? b - 1 : b}-${r}`)
+    } else if (b !== band || r !== roll) out.add(`${b}-${b === band && r > roll ? r - 1 : r}`)
+  }
+  return out
+}
+
+export function BandsEditor({ cfg, event }: { cfg: ConfigDraft<DropBand[]>; event?: EventDrop }) {
   const bands = cfg.draft ?? []
+  const pct = event?.value ?? 100
+  const eff = (r: DropRoll) => eventChance(r.chance, pct, onlyXuKhoa(r.items))
+  const [open, setOpen] = useState<Set<string>>(() => new Set())
   const names = useItemNames(bands.flatMap((b) => b.rolls.flatMap((r) => r.items)))
   const set = (fn: (d: DropBand[]) => void) => mutate(cfg, fn)
+  const defs = useItemDefs()
+  const presets = gearPresets(bands, defs)
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
         Mỗi nhóm áp cho quái có cấp trong khoảng; mỗi dòng bốc riêng theo tỉ lệ, ra thì lấy ngẫu nhiên một món trong danh
-        sách, số lượng đều trong khoảng. Xu khóa còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
+        sách, số lượng đều trong khoảng. Dòng trang bị một cấp hiện gọn “Trang bị cấp 21 (30 món)”; món nhiều phần ra nhiều
+        hơn (ví dụ Đá cấp 1 hai phần, Đá cấp 2 một phần = 67% / 33%). Cột “Mỗi 100 trận” là trung bình dòng đó ra trên 100
+        trận thắng. Xu khóa còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
       </Typography.Paragraph>
       <IndependentHint>
         Tỉ lệ từng dòng là độc lập: một trận có thể ra nhiều dòng hoặc không dòng nào, nên các tỉ lệ không cần cộng thành 100% và
         tăng dòng này không làm giảm dòng khác. “% không khóa” cũng riêng từng dòng: khi dòng ra một món không phải tiền, phần đó
         nhặt lên không khóa giao dịch.
       </IndependentHint>
+      {event && <EventDropControl event={event} />}
+      <RateLegend />
       <Table<Keyed<DropBand>>
         rowKey="_key"
         size="middle"
@@ -108,25 +137,35 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                     title: 'Tỉ lệ',
                     width: 130,
                     render: (_, r, ri) => (
-                      <ChanceInput value={r.chance} onChange={(v) => set((d) => void (d[bi].rolls[ri].chance = v))} />
+                      <Space orientation="vertical" size={2}>
+                        <ChanceInput value={r.chance} onChange={(v) => set((d) => void (d[bi].rolls[ri].chance = v))} />
+                        <EventChance base={r.chance} items={r.items} pct={pct} />
+                      </Space>
                     ),
                   },
                   {
                     title: 'Món (ra một trong số này)',
                     render: (_, r, ri) => (
-                      <ItemSelect
-                        mode="multiple"
-                        money
+                      <RollItems
+                        items={r.items}
+                        editing={open.has(`${bi}-${ri}`)}
+                        setEditing={(v) =>
+                          setOpen((o) => {
+                            const next = new Set(o)
+                            if (v) next.add(`${bi}-${ri}`)
+                            else next.delete(`${bi}-${ri}`)
+                            return next
+                          })
+                        }
                         names={names}
-                        value={r.items}
-                        status={r.items.length ? undefined : 'error'}
+                        defs={defs}
+                        presets={presets}
                         onChange={(v) =>
                           set((d) => {
                             d[bi].rolls[ri].items = v
                             if (onlyMoney(v)) setUnlocked(d[bi].rolls[ri], 0)
                           })
                         }
-                        style={{ width: 360 }}
                       />
                     ),
                   },
@@ -152,6 +191,11 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                         />
                       </Space>
                     ),
+                  },
+                  {
+                    title: 'Mỗi 100 trận',
+                    width: 130,
+                    render: (_, r) => <PerHundred roll={r} chance={eff(r)} />,
                   },
                   {
                     title: <UnlockedTitle />,
@@ -184,7 +228,10 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                         type="text"
                         danger
                         icon={<DeleteOutlined />}
-                        onClick={() => set((d) => void d[bi].rolls.splice(ri, 1))}
+                        onClick={() => {
+                          set((d) => void d[bi].rolls.splice(ri, 1))
+                          setOpen((o) => shiftOpen(o, bi, ri))
+                        }}
                       />
                     ),
                   },
@@ -222,14 +269,32 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
           },
           { title: 'Số dòng', render: (_, b) => b.rolls.length, width: 90, align: 'right' },
           {
+            title: (
+              <Tooltip title="Phần trận thắng của nhóm không ra món nào (các dòng bốc độc lập: tích của 1 − tỉ lệ từng dòng; không tính dòng chỉ ra tiền), theo tỉ lệ rơi sự kiện đang chọn ở trên. Dòng nhỏ: không ra gì cả, kể cả tiền. Chưa tính đồ rơi riêng của quái; ô Xem trước tính đủ.">
+                <span>
+                  Không ra món <QuestionCircleOutlined style={{ opacity: 0.6 }} />
+                </span>
+              </Tooltip>
+            ),
+            width: 150,
+            render: (_, b) => {
+              const rolls = b.rolls.map((r) => ({ ...r, chance: eff(r) }))
+              const none = noneChance(rolls, (r) => onlyMoney(r.items))
+              return (
+                <Space orientation="vertical" size={0}>
+                  <Rate pct={100 - none * 100} text={`${formatPercent(none)} trận`} />
+                  <Typography.Text type="secondary" className="num" style={{ fontSize: 12 }}>
+                    kể cả tiền: {formatPercent(noneChance(rolls))}
+                  </Typography.Text>
+                </Space>
+              )
+            },
+          },
+          {
             title: 'Tóm tắt',
             render: (_, b) => (
-              <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                {b.rolls
-                  .slice(0, 4)
-                  .map((r) => `${(r.chance * 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}% ${r.items.map((id) => itemName(id, names.get(id)?.name)).slice(0, 2).join('/')}${r.items.length > 2 ? '…' : ''}`)
-                  .join(' · ')}
-                {b.rolls.length > 4 ? ' · …' : ''}
+              <Typography.Text type="secondary" style={{ fontSize: 12.5, display: 'block', maxWidth: 620, whiteSpace: 'normal' }}>
+                {b.rolls.map((r) => rollText(r, defs, names)).join(' · ')}
               </Typography.Text>
             ),
           },
@@ -252,7 +317,16 @@ export function BandsEditor({ cfg }: { cfg: ConfigDraft<DropBand[]> }) {
                     })
                   }
                 />
-                <Button type="text" danger icon={<DeleteOutlined />} title="Xoá nhóm" onClick={() => set((d) => void d.splice(i, 1))} />
+                <Button
+                  type="text"
+                  danger
+                  icon={<DeleteOutlined />}
+                  title="Xoá nhóm"
+                  onClick={() => {
+                    set((d) => void d.splice(i, 1))
+                    setOpen((o) => shiftOpen(o, i, null))
+                  }}
+                />
               </Space>
             ),
           },

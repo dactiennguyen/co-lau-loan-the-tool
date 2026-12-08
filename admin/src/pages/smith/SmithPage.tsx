@@ -1,34 +1,49 @@
-import { Alert, Card, Space, Typography } from 'antd'
+import { useLocation } from 'react-router-dom'
+import { Alert, Space } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PageTabs, activeTab } from '@/components/PageTabs'
+import { MENU } from '@/config/pages'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { errorMessage } from '@/lib/apiError'
 import type { SmithRules } from '@/types'
 import { PLUS_MAX } from './smithMath'
-import { SmithStepsTable } from './SmithStepsTable'
-import { SmithRulesForm } from './SmithRulesForm'
+import { UpgradeTab } from './UpgradeTab'
+import { FuseTab, ReelementTab, RingTab, SplitTab, SpiritTab } from './OtherTabs'
 
-/** Pháp sư (khoá `smith`): bảng nâng cấp 16 dòng, hệ số theo loại, Cẩn thận, luyện đá, tách đá. */
+const BASE = '/smith'
+// Đọc lúc vẽ, không lúc nạp module: config/pages.ts nạp trang này trước khi MENU có giá trị.
+const page = () => MENU.flatMap((g) => g.pages).find((p) => p.path === BASE)!
+
+const TABS = {
+  '/smith': UpgradeTab,
+  '/smith/fuse': FuseTab,
+  '/smith/split': SplitTab,
+  '/smith/reelement': ReelementTab,
+  '/smith/ring': RingTab,
+  '/smith/spirit': SpiritTab,
+} as const
+
+/**
+ * Pháp sư (khoá `smith`): mỗi việc một tab (Nâng cấp, Luyện đá, Tách đá, Đổi hệ, Ghép Nhẫn, Linh thú). Cả sáu tab sửa chung
+ * một bản nháp nên chuyển tab không mất chỗ đang sửa; thanh cấu hình (Áp dụng, Xuất TOML…) ở mọi tab là của cả khoá.
+ */
 export function SmithPage() {
+  const { pathname } = useLocation()
+  const PAGE = page()
+  const tab = activeTab(PAGE, pathname) as keyof typeof TABS
   const cfg = useConfigDraft<SmithRules>('smith')
-  useLeaveGuard(cfg.dirty)
+  useLeaveGuard(cfg.dirty, BASE)
   const s = cfg.draft
+  const Body = TABS[tab] ?? UpgradeTab
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <Card>
-        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Nâng cấp, Luyện đá, Tách đá ở Pháp sư. Số mặc định đo trên game gốc (phí tới +6→+7, tách đá tới +7; cấp trên là ước
-            lượng theo cùng tỉ lệ). Áp dụng xong có hiệu lực ngay cho lần nâng tiếp theo; phí trả bằng Xu khóa, thiếu thì lấy cả Xu.
-          </Typography.Paragraph>
-          <ConfigBar cfg={cfg} />
-          {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
-          {s && s.steps.length !== PLUS_MAX && (
-            <Alert type="error" showIcon title={`Bảng nâng cấp cần đúng ${PLUS_MAX} dòng, đang có ${s.steps.length}`} />
-          )}
-          <SmithStepsTable cfg={cfg} />
-        </Space>
-      </Card>
-      <SmithRulesForm cfg={cfg} />
-    </Space>
+    <>
+      <PageTabs page={PAGE} />
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+        <ConfigBar cfg={cfg} />
+        {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
+        {s && s.steps.length !== PLUS_MAX && <Alert type="error" showIcon title={`Bảng nâng cấp cần đúng ${PLUS_MAX} dòng, đang có ${s.steps.length}`} />}
+        <Body cfg={cfg} />
+      </Space>
+    </>
   )
 }

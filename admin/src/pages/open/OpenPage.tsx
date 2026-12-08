@@ -1,20 +1,22 @@
 import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Form, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, App, Button, Card, Form, Select, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
 import { addRow, removeRow } from '@/lib/rebalance'
-import { CONFIG_KEY, useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
+import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
-import { AdminConfigService } from '@/services/adminConfig.service'
 import { errorMessage } from '@/lib/apiError'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
-import type { ExchangeRules, OpenDef, OpenGift, ShopDef } from '@/types'
+import type { ItemDef, OpenDef, OpenGift } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { CURRENCIES, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, shopPrices, totalWeight, type Prices } from './openMath'
+import { CURRENCIES, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight } from './openMath'
+import { usePrices } from './usePrices'
+import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
+import { RollItems, gearPresets, useItemDefs } from '@/pages/drops/RollItems'
+import { GAME } from '@/theme'
 
 const CURRENCY_OPTIONS = CURRENCIES.map((label, value) => ({ value, label }))
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -22,6 +24,23 @@ const pct = (v: number) => `${v.toLocaleString('vi-VN', { maximumFractionDigits:
 const money = (v: number) => Math.round(v).toLocaleString('vi-VN')
 
 /** Mở hộp (khoá `open`): trứng, rương, Bình Huyết Linh (Đầy). Danh sách hộp ở trên, bấm một hộp để sửa phí và bảng quà. */
+/**
+ * Ô "Sửa từng món" đang mở có khoá "hộp-quà-bảng". Bỏ phần tử thứ `index` ở tầng ngay sau `prefix` (bỏ hộp: [], bỏ quà:
+ * [hộp], bỏ bảng: [hộp, quà]) thì bỏ khoá của nó và lùi khoá các phần tử sau, để ô đang mở không nhảy sang dòng khác.
+ */
+function dropKey(open: Set<string>, prefix: number[], index: number): Set<string> {
+  const next = new Set<string>()
+  for (const k of open) {
+    const parts = k.split('-').map(Number)
+    if (prefix.some((v, d) => parts[d] !== v)) next.add(k)
+    else if (parts[prefix.length] !== index) {
+      if (parts[prefix.length] > index) parts[prefix.length]--
+      next.add(parts.join('-'))
+    }
+  }
+  return next
+}
+
 export function OpenPage() {
   const { modal } = App.useApp()
   const cfg = useConfigDraft<OpenDef[]>('open')
@@ -44,21 +63,10 @@ export function OpenPage() {
       o.gifts.push({ ...gift, weight: 0 })
       setWeights(o, w)
     })
-  // Lượng tính ra Xu theo Đổi Lượng đang chạy (như cảnh báo của server); không đọc được thì 0.
-  const exchange = useQuery({
-    queryKey: [CONFIG_KEY, 'luong_exchange'],
-    queryFn: () => AdminConfigService.get<ExchangeRules>('luong_exchange'),
-    staleTime: 60_000,
-  })
-  const ex = exchange.data?.value
-  const luong = ex && ex.luong > 0 ? ex.xu / ex.luong : 0
-  // Món không có giá mua lại tính theo giá rẻ nhất ở cửa hàng NPC đang chạy (như server).
-  const shops = useQuery({
-    queryKey: [CONFIG_KEY, 'shops'],
-    queryFn: () => AdminConfigService.get<ShopDef[]>('shops'),
-    staleTime: 60_000,
-  })
-  const prices: Prices = useMemo(() => ({ luong, shop: shopPrices(shops.data?.value ?? [], luong) }), [luong, shops.data])
+  const { prices, luong } = usePrices()
+  const defs = useItemDefs()
+  // Dòng trang bị đang mở "Sửa từng món": "hộp-quà-bảng" (giữ theo dòng, xoá quà thì dời theo).
+  const [openPools, setOpenPools] = useState<Set<string>>(() => new Set())
   const names = useItemNames(
     rows.flatMap((o) => [o.item, ...o.gifts.flatMap((g) => (g.gear ? g.gear.pools.flatMap((p) => p.items) : g.item != null ? [g.item] : []))]),
   )
@@ -108,13 +116,33 @@ export function OpenPage() {
               {ev.rough ? 'ước ' : ''}
               {money(ev.value)} Xu
             </span>
-            {o.fee > 0 && <Tag color={over ? 'gold' : 'default'}>{fee ? pct((ev.value * 100) / fee) : '—'} phí</Tag>}
+            {o.fee > 0 && fee > 0 && ev.rough && !over && (
+              <Tooltip title="Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ">
+                <Tag>chưa so được ({pct((ev.value * 100) / fee)} phí trở lên)</Tag>
+              </Tooltip>
+            )}
+            {o.fee > 0 && fee > 0 && !(ev.rough && !over) && (
+              <Tooltip title={over ? 'Trung bình người chơi được nhiều hơn phí bỏ ra' : 'Trung bình phí lớn hơn quà: server thu về'}>
+                <Tag color={over ? 'orange' : 'green'}>
+                  {over ? 'người chơi lời' : 'server thu'} {money(Math.abs(ev.value - fee))} Xu ({pct((ev.value * 100) / fee)} phí)
+                </Tag>
+              </Tooltip>
+            )}
           </Space>
         )
       },
     },
   ]
 
+  // "Trang bị cấp L" chép danh sách đang dùng ở các hộp khác (dòng đầu gặp), không có thì mọi trang bị của cấp.
+  const presets = gearPresets(
+    rows.map((o) => ({ min_level: 0, max_level: 0, rolls: o.gifts.flatMap((g) => (g.gear ? g.gear.pools.map((p) => ({ chance: 0, items: p.items, min: 1, max: 1, quality: 0 })) : [])) })),
+    defs,
+  )
+  const giftLabel = (g: OpenGift) =>
+    g.gear
+      ? `Trang bị +${g.gear.plus} ${QUALITY_NAMES[g.gear.quality] ?? ''}`
+      : `${itemName(g.item ?? 0)}${g.min === g.max ? ` ×${fmt(g.min)}` : ` ×${fmt(g.min)}–${fmt(g.max)}`}`
   const dflt = box ? defaults.get(box.item) : undefined
   const before = dflt ? shares(dflt) : new Map<string, number>()
   const now = box ? shares(box) : new Map<string, number>()
@@ -139,6 +167,7 @@ export function OpenPage() {
               onChange={(w) => set((o) => setWeights(o, w))}
               showRaw={false}
             />
+            {box && <OneIn p={share(box, g) / 100} unit="lần mở" />}
             {box && Math.abs(share(box, g) - (now.get(k) ?? 0)) > 0.005 && <Hint>cộng các dòng cùng quà: {pct(now.get(k) ?? 0)}</Hint>}
             {was != null && Math.abs((now.get(k) ?? 0) - was) > 0.005 && (
               <Typography.Text type={jump ? 'warning' : 'secondary'} style={{ fontSize: 12 }}>
@@ -163,7 +192,23 @@ export function OpenPage() {
       key: 'gift',
       render: (_, g, i) =>
         g.gear ? (
-          <GearGiftEditor gift={g} names={names} onChange={(fn) => setGift(i, (x) => fn(x.gear!))} />
+          <GearGiftEditor
+            gift={g}
+            names={names}
+            defs={defs}
+            presets={presets}
+            editing={(j) => openPools.has(`${at}-${i}-${j}`)}
+            setEditing={(j, v) =>
+              setOpenPools((o) => {
+                const next = new Set(o)
+                if (v) next.add(`${at}-${i}-${j}`)
+                else next.delete(`${at}-${i}-${j}`)
+                return next
+              })
+            }
+            onChange={(fn) => setGift(i, (x) => fn(x.gear!))}
+            onRemovePool={(j) => setOpenPools((o) => dropKey(o, [at, i], j))}
+          />
         ) : (
           <ItemSelect money names={names} value={g.item ?? null} onChange={(v) => setGift(i, (x) => void (x.item = v))} style={{ width: 260 }} />
         ),
@@ -226,6 +271,7 @@ export function OpenPage() {
               setWeights(o, w)
             })
             pins.remove(pinGroup, i)
+            setOpenPools((o) => dropKey(o, [at], i))
           }}
         />
       ),
@@ -298,6 +344,7 @@ export function OpenPage() {
                     cancelText: 'Thôi',
                     onOk: () => {
                       mutate(cfg, (d) => void d.splice(at, 1))
+                      setOpenPools((o) => dropKey(o, [], at))
                       setPicked(0)
                     },
                   })
@@ -350,6 +397,15 @@ export function OpenPage() {
                 />
               )}
               <ShareHint />
+              <RateLegend />
+              <ShareBar
+                parts={box.gifts.map((g, i) => ({
+                  key: i,
+                  label: giftLabel(g),
+                  value: g.weight,
+                  color: g.gear ? GAME.quality[g.gear.quality] ?? barColor(i) : barColor(i),
+                }))}
+              />
               <Table<Keyed<OpenGift>>
                 rowKey="_key"
                 size="small"
@@ -384,11 +440,21 @@ export function OpenPage() {
 function GearGiftEditor({
   gift,
   names,
+  defs,
+  presets,
+  editing,
+  setEditing,
   onChange,
+  onRemovePool,
 }: {
   gift: OpenGift
-  names: ReturnType<typeof useItemNames>
+  names: Map<number, ItemDef>
+  defs: ReturnType<typeof useItemDefs>
+  presets: Map<number, number[]>
+  editing: (pool: number) => boolean
+  setEditing: (pool: number, v: boolean) => void
   onChange: (fn: (g: NonNullable<OpenGift['gear']>) => void) => void
+  onRemovePool: (pool: number) => void
 }) {
   const g = gift.gear!
   return (
@@ -401,11 +467,22 @@ function GearGiftEditor({
       {g.pools.map((p, j) => (
         <Space key={j} wrap size={4} align="start">
           <IntInput size="small" aria-label="Từ cấp nhân vật" prefix="cấp ≥" max={OPEN_LIMITS.levelMax} width={104} value={p.min_level} onChange={(v) => onChange((x) => void (x.pools[j].min_level = v))} />
-          <ItemSelect mode="multiple" names={names} value={p.items} onChange={(v) => onChange((x) => void (x.pools[j].items = v))} style={{ width: 300 }} />
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            {p.items.length} món
-          </Typography.Text>
-          <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ bảng" disabled={g.pools.length <= 1} onClick={() => onChange((x) => void x.pools.splice(j, 1))} />
+          <RollItems
+            items={p.items}
+            names={names}
+            defs={defs}
+            presets={presets}
+            money={false}
+            width={300}
+            editing={editing(j)}
+            setEditing={(v) => setEditing(j, v)}
+            onChange={(v) => onChange((x) => void (x.pools[j].items = v))}
+          />
+          <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ bảng" disabled={g.pools.length <= 1} onClick={() => {
+              onChange((x) => void x.pools.splice(j, 1))
+              onRemovePool(j)
+            }}
+          />
         </Space>
       ))}
       <Button
