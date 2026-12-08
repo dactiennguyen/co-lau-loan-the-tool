@@ -70,6 +70,9 @@ import type {
 import { dropsOf, isMoney, noneOf } from "@/lib/mobDrops";
 import { sampleStatsFetch } from "./sampleStats";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
+import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
+import { rulesProblems } from "@/lib/donate";
+import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
 import { ApiError } from "@/lib/apiError";
@@ -960,6 +963,7 @@ const defaults: Record<ConfigKey, unknown> = {
     listings_max: 20,
   } satisfies MarketRules,
   alerts: ALERT_RULES_DEFAULT,
+  donate: DONATE_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -999,6 +1003,7 @@ const LABELS: Record<ConfigKey, string> = {
   level_exp: "Bảng EXP lên cấp",
   market: "Chợ trời",
   alerts: "Cảnh báo bất thường",
+  donate: "Ủng hộ",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1019,9 +1024,11 @@ saved.smith = [{ id: 3, at: now - 80 * H, actor: "token", note: "Tăng đá tố
 saved.smith[0].value = { ...(defaults.smith as SmithRules), upgrade_stones: 12 };
 // Nhiệm vụ hằng ngày: bản sửa lỗi lúc khởi động, đang chạy mặc định.
 saved.daily = [{ id: 5, at: now - 60 * H, actor: "quantri", note: null, reset: false, value: defaults.daily }];
+// Ủng hộ: chủ game đã mở và điền ngân hàng ở trang quản trị.
+saved.donate = [{ id: 7, at: now - 20 * H, actor: "quantri", note: "Mở ủng hộ, tài khoản MB", reset: false, value: DONATE_SAMPLE }];
 const invalidKeys: Partial<Record<ConfigKey, string[]>> = { daily: ["daily: món 912 không có trong [[item]]"] };
 /** Dấu world.toml của từng dòng (`base_hash` trên server): "now" world.toml đang nạp, "old" world.toml cũ, null không có. */
-const bases: Record<number, "now" | "old" | null> = { 2: "now", 4: "now", 5: "now", 6: "old", 3: null };
+const bases: Record<number, "now" | "old" | null> = { 2: "now", 4: "now", 5: "now", 6: "old", 3: null, 7: "now" };
 let versionSeq = 10;
 
 const latest = (key: ConfigKey) => saved[key]?.[0];
@@ -1093,6 +1100,7 @@ function applyConfig(
   };
   if (key === "shops" && (next as ShopDef[]).some((s) => !s.name.trim() || !s.rows.length))
     r.problems.push("cửa hàng: tên phải có, có ít nhất một dòng hàng");
+  if (key === "donate") r.problems.push(...rulesProblems(next as DonateRules).map((p) => `donate: ${p}`));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
     const was = (current(key) as WorldBossDef[]).find((b) => b.spawn === 6);
@@ -1782,6 +1790,11 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (stats !== undefined) return stats;
   const alerts = sampleAlertsFetch(method, p, q, body, { itemLog, actionLog });
   if (alerts !== undefined) return alerts;
+  const donate = sampleDonateFetch(method, p, q, body, {
+    rules: () => current("donate") as DonateRules,
+    accounts: rows.map((r) => ({ username: r.username, id: r.id, name: r.name })),
+  });
+  if (donate !== undefined) return donate;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
     return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };

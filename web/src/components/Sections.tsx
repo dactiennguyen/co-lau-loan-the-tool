@@ -264,7 +264,7 @@ export function Footer() {
         <ScamNotice compact />
       </div>
       <p className="wrap footer-legal">
-        {GAME.name} là dự án phi thương mại, không thu phí người chơi dưới bất kỳ hình thức nào. Hình ảnh và tài nguyên game thuộc
+        {GAME.name} là dự án phi thương mại. Hình ảnh và tài nguyên game thuộc
         quyền sở hữu của chủ dự án. <Link href={PRIVACY_PATH}>Chính sách quyền riêng tư</Link>
       </p>
     </footer>

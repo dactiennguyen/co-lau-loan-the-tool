@@ -1,0 +1,29 @@
+# Ủng hộ (docs/rules/donate.md). Từ chối của webhook và trang quản trị; thư cảm ơn dịch lúc tạo thư.
+[donate]
+webhook_off = "Server chưa bật nhận ủng hộ tự động"
+bad_signature = "Chữ ký không hợp lệ"
+no_donation = "Không có giao dịch %{id}"
+not_assignable = "Giao dịch đang ở trạng thái %{status}: không chọn người nhận khác được"
+not_retryable = "Giao dịch đang ở trạng thái %{status}: không gửi lại được"
+not_ignorable = "Giao dịch đang ở trạng thái %{status}: không bỏ qua được"
+maybe_sent = "Giao dịch lỗi lúc gửi quà, thư có thể đã tới: bấm Gửi lại (thư trùng không cộng Lượng hai lần)"
+no_account = "Không có tài khoản %{username}"
+no_character = "Tài khoản %{username} chưa tạo nhân vật"
+luong_too_much = "Lượng tối đa %{max} mỗi lần"
+note_too_long = "Ghi chú tối đa %{max} ký tự"
+
+[donate.mail]
+title = "Cảm ơn bạn đã ủng hộ"
+body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Ban quản trị gửi bạn món quà nhỏ này."
+
+# Trạng thái giao dịch (trang quản trị).
+[donate.status]
+processing = "Đang gửi quà"
+credited = "Đã gửi quà"
+no_match = "Không khớp tài khoản"
+no_character = "Chưa có nhân vật"
+below_min = "Dưới mức tối thiểu"
+disabled = "Lúc đang tắt"
+outgoing = "Tiền ra"
+failed = "Lỗi"
+ignored = "Đã bỏ qua"

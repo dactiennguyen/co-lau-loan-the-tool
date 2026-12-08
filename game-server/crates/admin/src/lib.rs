@@ -11,6 +11,7 @@ mod auth;
 mod bag;
 mod clans;
 mod config;
+mod donate;
 mod drops;
 mod economy;
 mod error;
@@ -273,6 +274,7 @@ impl Admin {
         (name = "Dữ liệu"),
         (name = "Lịch sử"),
         (name = "Cảnh báo"),
+        (name = "Ủng hộ"),
         (name = "Cấu hình"),
         (name = "Tài khoản quản trị"),
         (name = "Sứ quân"),
@@ -302,6 +304,11 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(alerts::patch))
         .routes(routes!(alerts::scan))
         .routes(routes!(alerts::seen))
+        .routes(routes!(donate::list))
+        .routes(routes!(donate::stats))
+        .routes(routes!(donate::assign))
+        .routes(routes!(donate::retry))
+        .routes(routes!(donate::ignore))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))

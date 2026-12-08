@@ -20,6 +20,7 @@ use crate::boss::{MapBossDef, WorldBossDef};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
 use crate::data::{Catalog, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef, SpawnDef};
+use crate::donate::DonateRules;
 use crate::gear::{GearTuning, QualityBand};
 use crate::giftcode::GiftCode;
 use crate::ground::DropBand;
@@ -56,11 +57,12 @@ pub const LEVEL_MAIL: &str = "level_mail";
 pub const LEVEL_EXP: &str = "level_exp";
 pub const MARKET: &str = "market";
 pub const ALERTS: &str = "alerts";
+pub const DONATE: &str = "donate";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
 /// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được.
-pub const KEYS: [&str; 25] = [
+pub const KEYS: [&str; 26] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -86,6 +88,7 @@ pub const KEYS: [&str; 25] = [
     LEVEL_MAIL,
     MARKET,
     ALERTS,
+    DONATE,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -253,6 +256,8 @@ pub enum Patch {
     Market(MarketRules),
     /// Ngưỡng cảnh báo bất thường (`[alerts]`).
     Alerts(AlertRules),
+    /// Ủng hộ trên trang web (`[donate]`).
+    Donate(DonateRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -303,6 +308,7 @@ impl Patch {
             LEVEL_EXP => Self::LevelExp(read(value)?),
             MARKET => Self::Market(read(value)?),
             ALERTS => Self::Alerts(read(value)?),
+            DONATE => Self::Donate(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -334,6 +340,7 @@ impl Patch {
             Self::LevelExp(_) => LEVEL_EXP,
             Self::Market(_) => MARKET,
             Self::Alerts(_) => ALERTS,
+            Self::Donate(_) => DONATE,
         }
     }
 
@@ -364,6 +371,7 @@ impl Patch {
             Self::LevelExp(x) => serde_json::to_value(x),
             Self::Market(x) => serde_json::to_value(x),
             Self::Alerts(x) => serde_json::to_value(x),
+            Self::Donate(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -469,6 +477,7 @@ impl Patch {
             Self::LevelExp(rows) => cat.level_exp = levels::table_of(rows)?,
             Self::Market(x) => cat.market = x.clone(),
             Self::Alerts(x) => cat.alerts = x.clone(),
+            Self::Donate(x) => cat.donate = x.clone(),
         }
         Ok(())
     }
@@ -511,6 +520,7 @@ impl Patch {
             LEVEL_EXP => Self::LevelExp(levels::rows_of(cat)),
             MARKET => Self::Market(cat.market.clone()),
             ALERTS => Self::Alerts(cat.alerts.clone()),
+            DONATE => Self::Donate(cat.donate.clone()),
             _ => return None,
         })
     }

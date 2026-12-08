@@ -611,7 +611,8 @@ export type ConfigKey =
   | "level_mail"
   | "level_exp"
   | "market"
-  | "alerts";
+  | "alerts"
+  | "donate";
 
 export interface ConfigInfo {
   key: ConfigKey;

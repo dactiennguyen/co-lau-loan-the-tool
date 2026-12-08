@@ -13,6 +13,35 @@ export const ACCOUNT_PATH = "/tai-khoan";
 
 const FLAG = "ahlt_logged_in";
 
+/**
+ * Trang về sau khi đăng nhập (`/dang-nhap?next=/donate`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),
+ * không nhận `//host`, `/\host`, `http:`…, kể cả sau khi gộp `.`/`..` (`/.//host`), không nhận ký tự điều khiển; sai thì
+ * `null` (đi Tài khoản như cũ).
+ */
+export function safeNext(raw: string | null | undefined): string | null {
+  if (!raw || raw.length > 512) return null;
+  if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  if (/[\u0000-\u001f\u007f\\]/.test(raw)) return null;
+  try {
+    const base = "https://same.invalid";
+    const u = new URL(raw, base);
+    if (u.origin !== base) return null;
+    const path = u.pathname;
+    if (path.startsWith("/api/") || path === LOGIN_PATH || path === `${LOGIN_PATH}/`) return null;
+    const out = `${path}${u.search}${u.hash}`;
+    // Kiểm lại kết quả: URL gộp `.`/`..` nên `/.//evil.com` thành `//evil.com` (đi trang khác) dù chuỗi gốc qua được kiểm ở trên.
+    if (out.startsWith("//") || out.startsWith("/\\") || new URL(out, base).origin !== base) return null;
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+/** Đường tới trang Đăng nhập, xong thì quay về `next`. */
+export function loginPathFor(next: string): string {
+  return `${LOGIN_PATH}?next=${encodeURIComponent(next)}`;
+}
+
 export type Character = {
   name: string;
   level: number;

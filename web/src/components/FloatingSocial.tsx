@@ -1,15 +1,17 @@
 import { SOCIALS } from "@/lib/game";
+import { FloatingDonate } from "./FloatingDonate";
 import { SocialGlyph } from "./InfoIcons";
 
 /**
- * Nút Zalo, Facebook nổi cố định ở góc phải dưới, trên mọi trang. Zalo nằm dưới cùng (gần ngón cái nhất) và có vòng sóng để
- * nổi bật; link chưa có thì không hiện nút đó.
+ * Nút nổi cố định ở góc phải dưới, trên mọi trang: Donate trên cùng (tim đập), rồi Facebook, Zalo nằm dưới cùng (gần ngón cái nhất)
+ * và có vòng sóng để nổi bật; link mạng xã hội chưa có thì không hiện nút đó. Donate (FloatingDonate) dẫn tới /donate
+ * (chưa đăng nhập thì trang đó chuyển sang Đăng nhập rồi quay lại), chỉ hiện khi donate đang mở.
  */
 export function FloatingSocial() {
   const links = SOCIALS.filter((s) => s.url);
-  if (links.length === 0) return null;
   return (
-    <ul className="float-social" aria-label="Cộng đồng">
+    <ul className="float-social" aria-label="Cộng đồng và donate">
+      <FloatingDonate />
       {[...links].reverse().map((s) => (
         <li key={s.key}>
           <a

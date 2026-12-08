@@ -234,6 +234,7 @@ level_mail = "Quà lên cấp"
 level_exp = "Bảng EXP lên cấp"
 market = "Chợ trời"
 alerts = "Cảnh báo bất thường"
+donate = "Ủng hộ"
 
 [admin.text.action_kind]
 upgrade = "Nâng cấp"

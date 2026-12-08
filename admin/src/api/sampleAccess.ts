@@ -40,6 +40,10 @@ const RULES: Rule[] = [
   ['GET', /^\/(config\/drops\/mobs|config\/drops\/preview|quests\/stuck)$/, ['world.view']],
   ['POST', /^\/config\/drops\/(preview|curve)$/, ['world.view']],
   ['GET', /^\/config\/shops\/npcs$/, ['economy.view']],
+  // Ủng hộ: xem là Kinh tế; gửi quà tay, gửi lại thêm Tặng đồ/tiền
+  ['GET', /^\/donations(\/stats)?$/, ['economy.view']],
+  ['POST', /^\/donations\/\d+\/(assign|retry)$/, ['economy.edit', 'gift']],
+  ['POST', /^\/donations\/\d+\/ignore$/, ['economy.edit']],
   // Khoá cấu hình
   ['GET', /^\/config\/([a-z_]+)(\/history)?$/, (m) => (m[1] in CONFIG_KEY_GROUP ? keyViewNeed(m[1] as ConfigKey) : ['config.view'])],
   [any, /^\/config\/([a-z_]+)(\/keep|\/restore\/\d+)?$/, (m) => (m[1] in CONFIG_KEY_GROUP ? keyEditNeed(m[1] as ConfigKey) : ['config.view'])],

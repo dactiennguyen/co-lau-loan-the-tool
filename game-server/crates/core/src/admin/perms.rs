@@ -343,7 +343,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::CRAFTS
         | tuning::OPEN
         | tuning::GEAR
-        | tuning::MARKET => Economy,
+        | tuning::MARKET
+        | tuning::DONATE => Economy,
         tuning::WELFARE
         | tuning::DAILY
         | tuning::LUCKY_FLIP

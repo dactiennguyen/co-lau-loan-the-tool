@@ -5,6 +5,7 @@
 
 mod account;
 mod api;
+mod donate;
 mod ip;
 mod register;
 pub mod session;
@@ -38,15 +39,20 @@ pub const REGISTER_PATH: &str = "/api/v1/account/register";
 pub const LOGIN_PATH: &str = "/api/v1/account/login";
 pub const ME_PATH: &str = "/api/v1/account/me";
 pub const LOGOUT_PATH: &str = "/api/v1/account/logout";
+pub const DONATE_CONFIG_PATH: &str = "/api/v1/donate/config";
+pub const DONATE_MINE_PATH: &str = "/api/v1/donate/mine";
+pub const DONATE_WEBHOOK_PATH: &str = "/api/v1/donate/webhook/sieuthicode";
+pub use donate::{WEBHOOK_BODY_MAX, WEBHOOK_TX_MAX};
 
 /// Biến môi trường của cổng này (README.md, mục "Biến môi trường").
-pub const ENV: [&str; 6] = [
+pub const ENV: [&str; 7] = [
     "GAME_PUBLIC_ADDR",
     "GAME_PUBLIC_TRUST_PROXY",
     "GAME_PUBLIC_REQUESTS_PER_MIN",
     "GAME_PUBLIC_SESSION_SECRET",
     "GAME_PUBLIC_COOKIE_SECURE",
     "GAME_PUBLIC_LOGIN_FAILS",
+    "GAME_PUBLIC_DONATE_SECRET",
 ];
 
 /// Cấu hình từ `GAME_PUBLIC_*`.
@@ -65,6 +71,9 @@ pub struct Config {
     pub cookie_secure: bool,
     /// `GAME_PUBLIC_LOGIN_FAILS`: lần đăng nhập sai mỗi IP trong 15 phút, 0 là không giới hạn.
     pub login_fails: u32,
+    /// `GAME_PUBLIC_DONATE_SECRET`: khoá SieuThiCode gửi ở header `signature` của webhook ủng hộ; không đặt thì webhook
+    /// trả 503 (docs/rules/donate.md#webhook).
+    pub donate_secret: Option<Secret>,
 }
 
 fn parse_bool(v: &str) -> Option<bool> {
@@ -130,6 +139,7 @@ impl Config {
                 format!("GAME_PUBLIC_COOKIE_SECURE phải là 0 hoặc 1, không phải {v:?}")
             })?,
         };
+        let donate_secret = set("GAME_PUBLIC_DONATE_SECRET").map(Secret);
         Ok(Some(Self {
             addr,
             trust_proxy,
@@ -137,6 +147,7 @@ impl Config {
             session_secret,
             cookie_secure,
             login_fails,
+            donate_secret,
         }))
     }
 
@@ -163,7 +174,12 @@ impl Config {
         } else {
             "đăng nhập web tắt (chưa đặt GAME_PUBLIC_SESSION_SECRET)".to_string()
         };
-        format!("{rate}; {ip}; {login}")
+        let donate = if self.donate_secret.is_some() {
+            "webhook ủng hộ bật"
+        } else {
+            "webhook ủng hộ tắt (chưa đặt GAME_PUBLIC_DONATE_SECRET)"
+        };
+        format!("{rate}; {ip}; {login}; {donate}")
     }
 }
 
@@ -177,6 +193,8 @@ pub struct Public {
     pub(crate) keys: Option<Keys>,
     pub(crate) cookie_secure: bool,
     pub(crate) fails: Arc<Fails>,
+    /// Khoá webhook ủng hộ; `None`: webhook tắt.
+    pub(crate) donate_secret: Option<Arc<str>>,
 }
 
 impl Public {
@@ -188,6 +206,7 @@ impl Public {
             keys: None,
             cookie_secure: true,
             fails: Arc::new(Fails::new(LOGIN_FAILS)),
+            donate_secret: None,
         }
     }
 
@@ -197,10 +216,23 @@ impl Public {
             .with_requests_per_min(cfg.requests_per_min)
             .with_cookie_secure(cfg.cookie_secure)
             .with_login_fails(cfg.login_fails);
+        let p = match &cfg.donate_secret {
+            Some(k) => p.with_donate_secret(&k.0),
+            None => p,
+        };
         match &cfg.session_secret {
             Some(k) => p.with_session_secret(k.0.as_bytes()),
             None => p,
         }
+    }
+
+    /// Bật webhook ủng hộ với khoá này (trang quản trị thấy qua `Shared::donate_webhook`).
+    pub fn with_donate_secret(mut self, secret: &str) -> Self {
+        self.donate_secret = Some(secret.into());
+        self.shared
+            .donate_webhook
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        self
     }
 
     /// Bật đăng nhập trên web với khoá ký này.
@@ -235,18 +267,26 @@ async fn health() -> Json<Value> {
 }
 
 /// Mọi đường dẫn của cổng này là API: không có thì 404 JSON, sai method 405 JSON, mọi response bọc envelope.
+/// Webhook ủng hộ nằm ngoài envelope (dịch vụ ngân hàng đọc `{status, msg}`) và có giới hạn thân riêng.
 pub fn router(p: Public) -> Router {
-    Router::new()
+    let api = Router::new()
         .route(HEALTH_PATH, get(health))
         .route(REGISTER_PATH, post(register::register))
         .route(LOGIN_PATH, post(account::login))
         .route(ME_PATH, get(account::me))
         .route(LOGOUT_PATH, post(account::logout))
+        .route(DONATE_CONFIG_PATH, get(donate::config))
+        .route(DONATE_MINE_PATH, get(donate::mine))
         .fallback(api::not_found)
         .layer(middleware::from_fn_with_state(p.clone(), ip::limit))
         .layer(DefaultBodyLimit::max(BODY_MAX))
+        .with_state(p.clone())
+        .layer(middleware::from_fn(api::envelope));
+    Router::new()
+        .route(DONATE_WEBHOOK_PATH, post(donate::webhook))
+        .layer(DefaultBodyLimit::max(WEBHOOK_BODY_MAX))
         .with_state(p)
-        .layer(middleware::from_fn(api::envelope))
+        .merge(api)
 }
 
 pub async fn serve(listener: TcpListener, p: Public) -> std::io::Result<()> {

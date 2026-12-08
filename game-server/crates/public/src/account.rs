@@ -145,7 +145,7 @@ pub(crate) async fn login(
 }
 
 /// Tài khoản của cookie phiên, đọc lại từ database. Lỗi kèm cookie xoá phiên khi token không còn dùng được.
-async fn session_account(p: &Public, headers: &HeaderMap) -> Result<Account, Response> {
+pub(crate) async fn session_account(p: &Public, headers: &HeaderMap) -> Result<Account, Response> {
     let keys = keys(p).map_err(IntoResponse::into_response)?;
     let clear = |status, msg: &dyn Msg| {
         with_cookie(

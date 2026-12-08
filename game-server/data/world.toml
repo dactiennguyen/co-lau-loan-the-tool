@@ -1186,6 +1186,25 @@ price_min = 1000
 price_max = 100000000
 listings_max = 20
 
+# Ủng hộ trên trang web (docs/rules/donate.md): chuyển khoản theo mã VietQR, nội dung có tên tài khoản, dịch vụ báo số
+# dư gọi webhook, server gửi thư cảm ơn kèm Lượng (trang web không nói Lượng). Tắt và chưa có ngân hàng cho tới khi chủ
+# game điền ở trang quản trị (khoá donate). luong_per_thousand: Lượng mỗi 1.000 đồng; bonus: bậc thưởng thêm theo số
+# tiền một lần chuyển. Số project đặt.
+[donate]
+enabled = false
+memo_template = "AHLT {username}"
+min_amount = 10000
+step_amount = 1000
+presets = [20000, 50000, 100000, 200000, 500000, 1000000]
+luong_per_thousand = 1
+bonus = []
+
+[donate.bank]
+name = ""
+bin = ""
+account_number = ""
+account_name = ""
+
 # Cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường): server quét mỗi scan_minutes phút,
 # số project đặt (game gốc không có). Ngưỡng 0 là tắt kiểm đó. Sửa lúc chạy ở trang Cấu hình (khoá alerts).
 [alerts]

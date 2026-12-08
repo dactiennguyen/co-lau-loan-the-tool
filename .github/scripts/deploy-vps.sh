@@ -113,6 +113,31 @@ add_session_secret() {
   echo "  .env: thêm GAME_PUBLIC_SESSION_SECRET ngẫu nhiên"
 }
 
+# Khoá webhook ủng hộ (GAME_PUBLIC_DONATE_SECRET, game-server/docs/rules/donate.md#webhook): SieuThiCode gửi khoá này ở
+# header `signature`. Lấy từ file donate-secret đi kèm (secret GAME_PUBLIC_DONATE_SECRET của CI); không có thì giữ giá trị
+# đang có trong .env (không có: webhook tắt, trả 503). Không in giá trị.
+donate=""
+if [ -s "$src/donate-secret" ]; then
+  donate="$(cat "$src/donate-secret")"
+  # .env không đặt trong nháy: `$`, ` #`, nháy hay xuống dòng làm docker compose đọc sai khoá (webhook trả 401 mãi).
+  if ! [[ $donate =~ ^[A-Za-z0-9._~+/=-]+$ ]]; then
+    echo "::error::GAME_PUBLIC_DONATE_SECRET chỉ được có chữ, số và . _ ~ + / = - (giữ khoá đang có trong .env)"
+    donate=""
+  fi
+fi
+set_donate_secret() {
+  local f="$1" cur
+  [ -n "$donate" ] || return 0
+  # So bằng sed để khoá không nằm trong argv (ps).
+  cur="$(sed -n 's/^GAME_PUBLIC_DONATE_SECRET=//p' "$f" | tail -1)"
+  [ "$cur" = "$donate" ] && return 0
+  sed -i '/^GAME_PUBLIC_DONATE_SECRET=/d' "$f"
+  ensure_nl "$f"
+  printf 'GAME_PUBLIC_DONATE_SECRET=%s\n' "$donate" >>"$f"
+  chmod 600 "$f"
+  echo "  .env: đặt GAME_PUBLIC_DONATE_SECRET theo secret của CI"
+}
+
 # Cổng game mở ra ngoài cho bản Unity (NetConfig: game.anhhungloanthe.com:7777, game-dev.anhhungloanthe.com:17777):
 # GAME_BIND_IP=0.0.0.0 và GAME_PORT theo môi trường, ghi đè giá trị cũ trong .env. Chưa có TLS: mật khẩu đi dạng chữ
 # thường (docs/remake/client-server-plan.md, bước 7).
@@ -192,6 +217,7 @@ deploy() {
   add_web "$dir/.env" "$web_port"
   add_jwt_secret "$dir/.env"
   add_session_secret "$dir/.env"
+  set_donate_secret "$dir/.env"
   open_game_port "$dir/.env" "$game_port"
   set_public_port "$dir/.env" "$public_port"
   # Nối bằng &&: bên trong "( … ) ||" bash bỏ qua set -e, viết từng dòng thì pull hay up lỗi vẫn chạy tiếp và báo xanh.

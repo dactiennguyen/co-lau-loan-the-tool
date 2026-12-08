@@ -59,7 +59,7 @@ export const FREE_TAGS = ["Miễn phí 100%", "Không nạp tiền", "Phi thươ
 
 export type PledgeIcon = "no-pay" | "no-ads" | "gift" | "fair";
 export const PLEDGES: { icon: PledgeIcon; title: string; text: string }[] = [
-  { icon: "no-pay", title: "Không nạp tiền", text: "Không có cổng nạp. Không bán Lượng, vật phẩm hay tài khoản dưới bất kỳ hình thức nào." },
+  { icon: "no-pay", title: "Không nạp tiền", text: "Không có cổng nạp." },
   { icon: "no-ads", title: "Không quảng cáo", text: "Không chen quảng cáo vào trận đấu hay trên trang. Bạn vào game chỉ để chơi." },
   {
     icon: "gift",
@@ -73,7 +73,7 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   {
     id: "hoi-mien-phi",
     q: "Vì sao game miễn phí?",
-    a: "Anh Hùng Loạn Thế là dự án phi thương mại, làm vì yêu thích một tựa game tuổi thơ. Chúng tôi không thu tiền nạp, không bán vật phẩm và không nhận tiền ủng hộ.",
+    a: "Anh Hùng Loạn Thế là dự án phi thương mại, làm vì yêu thích một tựa game tuổi thơ.",
   },
   {
     id: "hoi-luong",
@@ -98,7 +98,7 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   {
     id: "hoi-may-chu",
     q: "Ai trả tiền máy chủ?",
-    a: "Nhóm phát triển tự lo chi phí máy chủ. Vì không thu tiền của người chơi nên game không có gói trả phí nào, kể cả gói ủng hộ.",
+    a: "Nhóm phát triển tự lo chi phí máy chủ.",
   },
 ];
 

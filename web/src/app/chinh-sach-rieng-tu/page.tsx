@@ -97,6 +97,16 @@ export default function PrivacyPage() {
               bị đóng, khi đăng ký trên web), nhật ký này tự ghi đè sau một thời gian ngắn.
             </li>
           </ul>
+          <h3>Khi bạn donate</h3>
+          <p>
+            Donate là chuyển khoản ngân hàng tự nguyện ở trang Donate (cần đăng nhập). Ngân hàng báo giao dịch về qua một dịch vụ báo
+            giao dịch; máy chủ lưu mã giao dịch, số tiền, nội dung chuyển khoản ngân hàng gửi về (có ngân hàng tự thêm tên người
+            chuyển vào đây) và thời gian, rồi gắn với tài khoản có tên trong nội dung chuyển khoản. Ảnh mã QR được tạo bởi{" "}
+            <a href="https://vietqr.io" target="_blank" rel="noopener noreferrer">
+              VietQR (img.vietqr.io)
+            </a>{" "}
+            từ số tài khoản nhận, số tiền và nội dung chuyển khoản (có tên đăng nhập của bạn).
+          </p>
           <h3>Báo lỗi (chỉ bản Android và iOS)</h3>
           <p>
             Khi game gặp lỗi hay bị thoát đột ngột, báo cáo lỗi được gửi qua{" "}
@@ -136,6 +146,10 @@ export default function PrivacyPage() {
           </p>
           <ul>
             <li>Google Firebase Crashlytics nhận báo cáo lỗi như ở mục 1.</li>
+            <li>
+              Khi donate: VietQR (img.vietqr.io) nhận số tài khoản nhận, số tiền và nội dung chuyển khoản để vẽ mã QR; dịch vụ báo giao
+              dịch ngân hàng chuyển cho máy chủ giao dịch vào tài khoản nhận (mục 1).
+            </li>
             <li>Nhà cung cấp máy chủ nơi game chạy (chỉ lưu trữ, không dùng dữ liệu).</li>
             <li>Khi pháp luật hay cơ quan có thẩm quyền yêu cầu.</li>
           </ul>
@@ -192,7 +206,7 @@ export default function PrivacyPage() {
 
       <footer className="footer">
         <p className="wrap footer-legal">
-          © {GAME.name}. Dự án phi thương mại, không thu phí người chơi dưới bất kỳ hình thức nào.
+          © {GAME.name}. Dự án phi thương mại.
         </p>
       </footer>
     </>

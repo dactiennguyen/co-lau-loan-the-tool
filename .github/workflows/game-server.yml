@@ -343,6 +343,8 @@ jobs:
       VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
       # Mật khẩu tạm của tài khoản quản trị đầu tiên, chỉ dùng khi .env trên máy chủ chưa có GAME_ADMIN_USER.
       ADMIN_SEED: ${{ secrets.GAME_ADMIN_SEED_PASSWORD }}
+      # Khoá webhook ủng hộ (SieuThiCode gửi ở header signature); trống thì giữ giá trị trong .env trên máy chủ.
+      DONATE_SECRET: ${{ secrets.GAME_PUBLIC_DONATE_SECRET }}
     steps:
       - name: Có secret máy chủ không
         id: vps
@@ -377,9 +379,9 @@ jobs:
           case "$TARGET" in production | development) ;; *) echo "::error::Môi trường lạ: $TARGET"; exit 1 ;; esac
           seed="$RUNNER_TEMP/seed"
           mkdir -p "$seed" && chmod 700 "$seed"
-          ( umask 077; printf '%s' "$ADMIN_SEED" > "$seed/admin-seed" )
+          ( umask 077; printf '%s' "$ADMIN_SEED" > "$seed/admin-seed"; printf '%s' "$DONATE_SECRET" > "$seed/donate-secret" )
           tar czf - docker-compose.yml docker-compose.production.yml -C deploy Caddyfile -C ../.github/scripts deploy-vps.sh \
-            -C "$seed" admin-seed |
+            -C "$seed" admin-seed donate-secret |
             sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
               "$VPS_USER@$VPS_HOST" \
               'set -e; d=$(mktemp -d); trap "rm -rf $d" EXIT; tar xzf - -C "$d"; bash "$d/deploy-vps.sh" '"$TARGET"

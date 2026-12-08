@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callApi, LOGIN_PATH, LOGOUT_URL, markLoggedIn, ME_URL, type Character, type Me } from "@/lib/session";
+import { DonateButton } from "./DonateButton";
 import { StoreButtons } from "./InfoIcons";
+import { useDonateOpen } from "./useDonateOpen";
 
 type State = { kind: "loading" } | { kind: "ok"; me: Me } | { kind: "error"; message: string; locked?: boolean };
 
@@ -46,6 +48,21 @@ function CharacterCard({ c }: { c: Character }) {
         <Row label="Xu khóa">{nf.format(c.xuKhoa)}</Row>
         <Row label="Lượng">{nf.format(c.luong)}</Row>
       </dl>
+    </section>
+  );
+}
+
+/**
+ * Dải Donate ở đầu trang Tài khoản (chủ game chọn 08/12): lời mời ngắn và nút Donate. Không có lịch sử donate. Donate đang
+ * tắt hay không đọc được cấu hình thì không hiện (như nút đầu trang và nút nổi, useDonateOpen).
+ */
+function DonateStrip() {
+  const open = useDonateOpen();
+  if (!open) return null;
+  return (
+    <section className="acc-donate-top" aria-label="Donate">
+      <p>Quý game thì donate một chút giúp nhóm duy trì máy chủ và làm thêm nội dung mới nhé!</p>
+      <DonateButton />
     </section>
   );
 }
@@ -106,6 +123,7 @@ export function AccountView() {
   const { me } = state;
   return (
     <div className="acc-grid">
+      <DonateStrip />
       <section className="acc-card" aria-labelledby="acc-info">
         <div className="acc-card-head">
           <h2 id="acc-info">Thông tin tài khoản</h2>

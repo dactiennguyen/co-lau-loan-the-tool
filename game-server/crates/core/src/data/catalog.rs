@@ -101,6 +101,9 @@ pub struct Catalog {
     /// Ngưỡng cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường).
     #[serde(default)]
     pub alerts: crate::alerts::AlertRules,
+    /// Ủng hộ trên trang web: ngân hàng, mẫu nội dung, tỉ lệ Lượng (docs/rules/donate.md#cấu-hình).
+    #[serde(default)]
+    pub donate: crate::donate::DonateRules,
 }
 
 pub const BUILTIN: &str = include_str!("../../../../data/world.toml");
@@ -305,6 +308,7 @@ impl Catalog {
         crate::mail::level::problems(self, &mut out);
         crate::market::problems(self, &mut out);
         crate::alerts::problems(self, &mut out);
+        crate::donate::problems(self, &mut out);
         out
     }
 }

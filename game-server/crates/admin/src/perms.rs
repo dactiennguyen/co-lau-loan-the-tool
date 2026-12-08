@@ -181,6 +181,20 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/quests/stuck", All(&[WorldView])),
     // Kinh tế
     (Method::GET, "/config/shops/npcs", All(&[EconomyView])),
+    // Ủng hộ: xem là Kinh tế; gửi quà tay, gửi lại thêm Tặng đồ/tiền (handler kiểm)
+    (Method::GET, "/donations", All(&[EconomyView])),
+    (Method::GET, "/donations/stats", All(&[EconomyView])),
+    (
+        Method::POST,
+        "/donations/{id}/assign",
+        All(&[EconomyEdit, Gift]),
+    ),
+    (
+        Method::POST,
+        "/donations/{id}/retry",
+        All(&[EconomyEdit, Gift]),
+    ),
+    (Method::POST, "/donations/{id}/ignore", All(&[EconomyEdit])),
     // Phần thưởng: lô mã quà (mã chưa dùng là quà: xem, xuất cần Tặng đồ/tiền; mở lại lô thêm Tặng đồ/tiền trong handler)
     (Method::GET, "/gift-batches", All(&[RewardsView])),
     (Method::GET, "/gift-batches/{id}", All(&[RewardsView])),

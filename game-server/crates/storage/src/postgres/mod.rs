@@ -10,6 +10,7 @@ mod announce;
 mod arena;
 mod clan;
 mod config;
+mod donate;
 mod friends;
 mod gift;
 mod history;

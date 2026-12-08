@@ -7,6 +7,7 @@ mod announce;
 mod arena;
 mod clan;
 mod config;
+mod donate;
 mod friends;
 mod gift;
 mod history;
@@ -32,6 +33,10 @@ pub use announce::AnnounceStore;
 pub use arena::ArenaStore;
 pub use clan::{ClanStore, ClanWrite};
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
+pub use donate::{
+    vn_day_of, AccountMatch, DonateStore, DonationDay, DonationFilter, DonationSet, DonationTotals,
+    Donor, NewDonation,
+};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
 pub use gift::{
