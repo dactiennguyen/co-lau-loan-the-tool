@@ -4976,3 +4976,49 @@ async fn world_boss_history_lists_sessions_and_the_whole_board() {
     assert_eq!(r.status, StatusCode::NOT_FOUND);
     assert_eq!(r.error(), "Không có phiên boss 9999", "{}", r.text);
 }
+
+/// Khoá `ground`: lưu là `Ground` (giữ bản riêng) theo số mới ngay; khởi động lại thì nạp lại; `xu_khoa_percent` khác
+/// world.toml bị từ chối (sửa ở trang Sự kiện).
+#[tokio::test]
+async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let path = "/api/v1/admin/config/ground";
+    let cfg = get(&app, path).await;
+    assert_eq!(cfg.status, StatusCode::OK, "{}", cfg.text);
+    assert_eq!(cfg.json()["label"], "Đồ rơi trên đất");
+    let mut next = cfg.json()["value"].clone();
+    next["expire_secs"] = json!(120);
+    next["protect_secs"] = json!(20);
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": next, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.ground.rules().expire_secs, 120);
+    assert_eq!(shared.ground.rules().protect_secs, 20);
+
+    let mut xk = next.clone();
+    xk["xu_khoa_percent"] = json!(300);
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": xk }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(
+        r.text
+            .contains("xu_khoa_percent chỉ sửa được trong world.toml"),
+        "{}",
+        r.text
+    );
+
+    let again = shared_with(store.clone());
+    assert_eq!(
+        again.ground.rules().expire_secs,
+        Catalog::sample().ground.expire_secs
+    );
+    assert!(again.apply_saved().await.unwrap().is_empty());
+    assert_eq!(again.ground.rules().expire_secs, 120);
+    assert_eq!(again.ground.rules().protect_secs, 20);
+}

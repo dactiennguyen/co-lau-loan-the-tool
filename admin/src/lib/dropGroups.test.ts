@@ -1,7 +1,7 @@
 // Chạy: npm test (node --test). Không nằm trong bản build.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { expand, gearGroup, noneChance, gearLevels, gearOfLevel, perHundred, shares, withItems, type GearInfo } from './dropGroups.ts'
+import { convertibleLevel, expand, gearGroup, noneChance, gearLevels, gearOfLevel, perHundred, rollPool, shares, withItems, type GearInfo } from './dropGroups.ts'
 
 test('dropGroups: mã lặp ↔ số phần, giữ thứ tự', () => {
   assert.deepEqual(shares([411, 411, 412]), [
@@ -55,4 +55,22 @@ test('dropGroups: tỉ lệ không rơi gì = tích (1 − tỉ lệ)', () => {
   assert.equal(noneChance([{ chance: 1 }, { chance: 0.3 }]), 0)
   // Bỏ dòng tiền: chỉ tính dòng món.
   assert.ok(Math.abs(noneChance([{ chance: 0.44, m: 1 }, { chance: 0.2, m: 0 }], (r) => r.m === 1) - 0.8) < 1e-12)
+})
+
+test('dropGroups: dòng gear_level bốc mọi trang bị thường của cấp, như server', () => {
+  assert.deepEqual(rollPool({ items: [], gear_level: 21 }, all), [50, 59, 61])
+  assert.deepEqual(rollPool({ items: [411, 411] }, all), [411, 411])
+  // Thêm trang bị cấp 21 vào bảng món: dòng tự có món đó.
+  assert.deepEqual(rollPool({ items: [], gear_level: 21 }, [...all, g(70, 21, 'ring')]), [50, 59, 61, 70])
+  assert.deepEqual(rollPool({ items: [], gear_level: 7 }, all), [])
+})
+
+test('dropGroups: chỉ dòng đủ món mới đổi được sang tự cập nhật', () => {
+  assert.equal(convertibleLevel([61, 50, 59], defs, all), 21)
+  assert.equal(convertibleLevel([50, 59], defs, all), null, 'thiếu món')
+  assert.equal(convertibleLevel([411, 412], defs, all), null, 'không phải trang bị')
+})
+
+test('dropGroups: dòng gear_level (items rỗng) vẫn tính vào "không ra món"', () => {
+  assert.ok(Math.abs(noneChance([{ chance: 0.5, items: [], gear_level: 21 }, { chance: 0.2, items: [] }]) - 0.5) < 1e-12)
 })

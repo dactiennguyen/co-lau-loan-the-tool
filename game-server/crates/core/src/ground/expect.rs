@@ -45,8 +45,11 @@ pub struct ExpectRow {
     pub source: &'static str,
     /// Xác suất dòng này ra trong một trận thắng (đã nhân `drop_percent`).
     pub chance: f64,
-    /// Món có thể ra khi dòng này ra, mỗi món cùng xác suất.
+    /// Món có thể ra khi dòng này ra, mỗi món cùng xác suất (dòng `gear_level`: trang bị thường của cấp đó lúc tính).
     pub items: Vec<u32>,
+    /// Dòng bảng nhóm cấp rơi "trang bị cấp L" tự theo bảng vật phẩm (`DropRoll::gear_level`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gear_level: Option<u16>,
     pub min: u32,
     pub max: u32,
     /// Số lượng trung bình khi ra (Xu khóa đã nhân `xu_khoa_percent`).
@@ -137,6 +140,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                 0.0
             },
             items: vec![d.item],
+            gear_level: None,
             min: d.qty as u32,
             max: d.qty as u32,
             avg_qty: d.qty as f64,
@@ -146,12 +150,18 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     }
     let b = band(cat, mob.level).filter(|_| !mob.drop_one);
     if let Some(b) = b {
-        for r in b.rolls.iter().filter(|r| !r.items.is_empty()) {
-            let only_xk = r.items.iter().all(|&i| i == MONEY_XU_KHOA);
+        for r in &b.rolls {
+            // Như `roll_with`: dòng không có món nào (kể cả cấp `gear_level` không còn trang bị) thì bỏ qua.
+            let pool = r.pool(cat);
+            if pool.is_empty() {
+                continue;
+            }
+            let only_xk = pool.iter().all(|&i| i == MONEY_XU_KHOA);
             rows.push(ExpectRow {
                 source: "band",
                 chance: rates.chance(r.chance, only_xk),
-                items: r.items.clone(),
+                items: pool.into_owned(),
+                gear_level: r.gear_level,
                 min: r.min,
                 max: r.max,
                 avg_qty: if only_xk {

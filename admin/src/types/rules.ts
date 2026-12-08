@@ -1,4 +1,4 @@
-// Kiểu của các khoá cấu hình thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`
+// Kiểu của các khoá cấu hình thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`, `ground`
 // (game-server/crates/core/src/tuning/, docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân). Ô "chỉ sửa
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
@@ -206,4 +206,21 @@ export interface RaidRules {
   end_merit: number
   merit_every: number
   reward: ItemQty[]
+}
+
+/**
+ * `[ground]` (`core::ground::GroundRules`): đồ rơi trên đất. Server đọc lại mỗi lần dùng (`Ground::set_rules`), không cần
+ * khởi động lại. `xu_khoa_percent` chỉ sửa trong world.toml: mức gốc Xu khóa đang chạy do trang Sự kiện giữ.
+ */
+export interface GroundRules {
+  /** Giây đồ chỉ người đánh thắng nhặt được (tính từ lúc rơi). */
+  protect_secs: number
+  /** Giây đồ nằm trên đất rồi mất (tính từ lúc rơi). */
+  expire_secs: number
+  /** Số đống tối đa mỗi khu của một bản đồ; đủ thì đống cũ nhất mất. */
+  max_per_map: number
+  /** Đồ của một trận nằm cách nhau chừng này điểm ảnh theo chiều ngang. */
+  spacing: number
+  /** Chỉ sửa trong world.toml (trang Sự kiện sửa mức đang chạy). */
+  xu_khoa_percent: number
 }

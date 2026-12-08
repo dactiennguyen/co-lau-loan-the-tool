@@ -29,6 +29,7 @@ fn roll(item: u32, qty: u32) -> DropRoll {
     DropRoll {
         chance: 1.0,
         items: vec![item],
+        gear_level: None,
         min: qty,
         max: qty,
         quality: 1,

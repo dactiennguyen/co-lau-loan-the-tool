@@ -159,6 +159,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   arena: 'events',
   clan_camp: 'events',
   clan_raid: 'events',
+  ground: 'world',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

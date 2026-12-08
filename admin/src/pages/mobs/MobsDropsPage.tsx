@@ -6,12 +6,14 @@ import { PageTabs, activeTab } from '@/components/PageTabs'
 import { MENU } from '@/config/pages'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { BandsEditor } from '@/pages/drops/BandsEditor'
+import { GroundEditor } from '@/pages/drops/GroundEditor'
 import { CurveCard } from '@/pages/drops/CurveCard'
 import { MobDropsEditor, QualityEditor, useDropMobs } from '@/pages/drops/MobDropsEditor'
 import { PreviewCard } from '@/pages/drops/PreviewCard'
 import type { EventDrop } from '@/pages/drops/EventDrop'
 import { useEventRates } from '@/hooks/useEventRates'
 import type { DropBand, MobDropsMap, MobStats, QualityBand } from '@/types'
+import type { GroundRules } from '@/types/rules'
 import { MobStatsEditor, dropSummary } from './MobsPage'
 
 const BASE = '/mobs'
@@ -20,7 +22,7 @@ const page = () => MENU.flatMap((g) => g.pages).find((p) => p.path === BASE)!
 
 /**
  * Quái & đồ rơi (/mobs): tab Chỉ số quái (`mobs`), Đồ rơi riêng của quái (`mob_drops`), Bảng rơi theo cấp (`drop_bands`),
- * Phẩm chất đồ rơi (`drop_quality`). Bốn bản nháp nằm ở đây nên chuyển tab không mất nháp; mỗi tab một thanh cấu hình
+ * Phẩm chất đồ rơi (`drop_quality`), Trên đất (`ground`). Năm bản nháp nằm ở đây nên chuyển tab không mất nháp; mỗi tab một thanh cấu hình
  * (mỗi khoá lưu riêng). Quái đang xem đồ rơi nằm trên URL (`?mob=`): từ dòng quái ở tab Chỉ số bấm sang là đúng quái đó.
  */
 export function MobsDropsPage() {
@@ -33,12 +35,13 @@ export function MobsDropsPage() {
   const bands = useConfigDraft<DropBand[]>('drop_bands')
   const mobDrops = useConfigDraft<MobDropsMap>('mob_drops')
   const quality = useConfigDraft<QualityBand[]>('drop_quality')
+  const ground = useConfigDraft<GroundRules>('ground')
   const mobs = useDropMobs()
   // Tỉ lệ rơi sự kiện để tính các cột của bảng (null: theo mức đang chạy). Chỉ để xem, không đổi sự kiện.
   const running = useEventRates()
   const [dropPct, setDropPct] = useState<number | null>(null)
   const event: EventDrop = { value: dropPct ?? running.drop, running: running.known ? running.drop : null, onChange: setDropPct }
-  useLeaveGuard(stats.dirty || bands.dirty || mobDrops.dirty || quality.dirty, BASE)
+  useLeaveGuard(stats.dirty || bands.dirty || mobDrops.dirty || quality.dirty || ground.dirty, BASE)
 
   const mob = Number(sp.get('mob')) || null
   const setMob = useCallback(
@@ -70,6 +73,7 @@ export function MobsDropsPage() {
     '/mobs/drops': <span>Đồ rơi riêng của quái {dot(mobDrops as ConfigDraft<unknown>)}</span>,
     '/mobs/bands': <span>Bảng rơi theo cấp {dot(bands as ConfigDraft<unknown>)}</span>,
     '/mobs/quality': <span>Phẩm chất đồ rơi {dot(quality as ConfigDraft<unknown>)}</span>,
+    '/mobs/ground': <span>Trên đất {dot(ground as ConfigDraft<unknown>)}</span>,
   }
 
   const draftOf = <T,>(c: ConfigDraft<T>) => (c.dirty ? (c.draft ?? undefined) : undefined)
@@ -130,6 +134,14 @@ export function MobsDropsPage() {
           </Space>,
           true,
         )}
+      {tab === '/mobs/ground' && (
+        <Card>
+          <Space orientation="vertical" style={{ width: '100%' }} size={16}>
+            <ConfigBar cfg={ground} />
+            <GroundEditor cfg={ground} />
+          </Space>
+        </Card>
+      )}
     </>
   )
 }

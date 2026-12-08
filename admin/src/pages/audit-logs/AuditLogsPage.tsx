@@ -54,6 +54,7 @@ const ACTION_GROUPS = [
   { value: 'config.arena.', label: 'Cấu hình: Đấu Trường' },
   { value: 'config.clan_camp.', label: 'Cấu hình: Doanh Trại sứ quân' },
   { value: 'config.clan_raid.', label: 'Cấu hình: Tiễu phỉ' },
+  { value: 'config.ground.', label: 'Cấu hình: Đồ rơi trên đất' },
 ]
 
 const PAGE = 50
@@ -118,6 +119,7 @@ const CONFIG_NAME: Record<string, string> = {
   arena: 'Đấu Trường',
   clan_camp: 'Doanh Trại sứ quân',
   clan_raid: 'Tiễu phỉ',
+  ground: 'đồ rơi trên đất',
 }
 
 function actionName(v: string): string {

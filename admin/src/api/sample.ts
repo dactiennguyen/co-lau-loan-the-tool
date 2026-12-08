@@ -80,10 +80,13 @@ import {
   BATTLE_DEFAULT,
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
+  GROUND_DEFAULT,
   RAID_DEFAULT,
   WING_DEFAULT,
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
+import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
+import type { GroundRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -440,6 +443,23 @@ function sampleSlot(d: ItemDef): string | null {
   return guess.find(([re]) => re.test(n))?.[1] ?? "weapon";
 }
 
+/** Cả bảng món như `GET /items/all` (tiền trước khi xếp): ba loại tiền, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa,
+ * Dùng được, Khác, Tiền. Kỳ vọng rơi của mẫu dùng bảng này để mở rộng dòng `gear_level` như server. */
+let allCache: (ItemDef & GearInfo)[] | null = null;
+function allItems(): (ItemDef & GearInfo)[] {
+  if (allCache) return allCache;
+  const kinds = new Set(["Trang bị", "Đá", "Bùa", "Dùng được", "Tiền"]);
+  allCache = [...itemDefs, ...extraItems]
+    .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i && d.id !== 0)
+    .map((d) => {
+      // Trang bị có trong bảng gốc: cấp, giới tính như game.
+      const g = gameGear.find(([id]) => id === d.id);
+      const gear = g && d.kind === "Trang bị" ? { level: g[3], gender: g[4] } : {};
+      return { ...d, kind: kinds.has(d.kind) ? d.kind : "Khác", gender: d.gender ?? null, ...gear, slot: d.slot ?? sampleSlot(d) };
+    });
+  return allCache;
+}
+
 const mobs: MobDef[] = [
   { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, boss: false },
   { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, boss: false },
@@ -699,6 +719,8 @@ const defaults: Record<ConfigKey, unknown> = {
         // "Trang bị cấp 21 (30 món)".
         { chance: 0.21, items: [1203, 1203, 1204], min: 1, max: 1, quality: 1 },
         { chance: 0.039, items: [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705], min: 1, max: 1, quality: 1 },
+        // Dòng tự cập nhật: server lấy mọi trang bị thường cấp 51 (`gear_level`), trang hiện "Trang bị cấp 51 (tự cập nhật, N món)".
+        { chance: 0.02, items: [], gear_level: 51, min: 1, max: 1, quality: 1 },
       ],
     },
   ] satisfies DropBand[],
@@ -1094,6 +1116,7 @@ const defaults: Record<ConfigKey, unknown> = {
   arena: ARENA_DEFAULT,
   clan_camp: CAMP_DEFAULT,
   clan_raid: RAID_DEFAULT,
+  ground: GROUND_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1141,6 +1164,7 @@ const LABELS: Record<ConfigKey, string> = {
   arena: "Đấu Trường",
   clan_camp: "Doanh Trại sứ quân",
   clan_raid: "Tiễu phỉ",
+  ground: "Đồ rơi trên đất",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1238,6 +1262,8 @@ function applyConfig(
   if (key === "shops" && (next as ShopDef[]).some((s) => !s.name.trim() || !s.rows.length))
     r.problems.push("cửa hàng: tên phải có, có ít nhất một dòng hàng");
   if (key === "donate") r.problems.push(...rulesProblems(next as DonateRules).map((p) => `donate: ${p}`));
+  if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
+  if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
     const was = (current(key) as WorldBossDef[]).find((b) => b.spawn === 6);
@@ -1274,11 +1300,35 @@ const mobDrops = (): MobDrops[] =>
     };
   });
 
+/** Như `ground::problems` (phần `[ground]`) và ô `xu_khoa_percent` khoá theo world.toml (`tuning::locked`). */
+function groundProblems(g: GroundRules): string[] {
+  const out: string[] = [];
+  if (!(g.expire_secs >= 1 && g.expire_secs <= 86_400) || g.protect_secs > g.expire_secs)
+    out.push("ground: expire_secs phải từ 1 tới 86400, protect_secs không quá expire_secs");
+  if (!(g.max_per_map >= 1 && g.max_per_map <= 1000) || g.spacing > 1000) out.push("ground: max_per_map phải từ 1 tới 1000, spacing tối đa 1000");
+  if (g.xu_khoa_percent !== GROUND_DEFAULT.xu_khoa_percent)
+    out.push(`ground: xu_khoa_percent chỉ sửa được trong world.toml (world.toml: ${GROUND_DEFAULT.xu_khoa_percent})`);
+  return out;
+}
+
+/** Dòng `gear_level` của mẫu: không kèm `items`, cấp phải có trang bị thường (như `ground::problems`). */
+function gearLevelProblems(bands: DropBand[]): string[] {
+  const out: string[] = [];
+  for (const b of bands)
+    for (const r of b.rolls) {
+      if (r.gear_level == null) continue;
+      const at = `drop_band ${b.min_level}–${b.max_level}`;
+      if (r.items.length) out.push(`${at}: items và gear_level không dùng cùng lúc (gear_level ${r.gear_level})`);
+      if (!gearOfLevel(allItems(), r.gear_level).length) out.push(`${at}: gear_level ${r.gear_level}: không có trang bị thường nào cấp ${r.gear_level}`);
+    }
+  return out;
+}
+
 /** Kỳ vọng mỗi trận thắng (mẫu: tính thô từ bảng, không như core `ground::expect`). */
 function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
   const m = mobs.find((x) => x.id === mobId) ?? mobs[0];
   const band = bands.find((b) => m.level >= b.min_level && m.level <= b.max_level);
-  const named = (ids: number[]) => ids.map((id) => ({ id, name: itemDefs.find((i) => i.id === id)?.name ?? `#${id}` }));
+  const named = (ids: number[]) => ids.map((id) => ({ id, name: allItems().find((i) => i.id === id)?.name ?? `#${id}` }));
   const entry = map[m.id] ?? (defaults.mob_drops as MobDropsMap)[m.id];
   const one = DROP_ONE.has(m.id);
   const own = dropsOf(entry) ?? [];
@@ -1286,7 +1336,7 @@ function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
   const total = one ? own.reduce((a, d) => a + d.chance, 0) + none : 1;
   const rows = [
     ...own.map((d) => ({ source: "mob" as const, chance: one ? d.chance / total : d.chance, items: named([d.item]), min: d.qty, max: d.qty, avgQty: d.qty, quality: 1, unlocked: d.unlocked ?? 0 })),
-    ...(one ? [] : band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(r.items), min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality, unlocked: r.unlocked ?? 0 })),
+    ...(one ? [] : band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(rollPool(r, allItems())), gearLevel: r.gear_level, min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality, unlocked: r.unlocked ?? 0 })),
   ];
   const isXk = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 41;
   const xuKhoa = rows.filter(isXk).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuKhoaPercent / 100);
@@ -2111,16 +2161,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return itemDefs.filter((i) => ids.includes(i.id)).map((d) => ({ ...d, slot: sampleSlot(d) }));
   }
   if (p === "/items/all") {
-    // Như server: ba loại tiền đầu, rồi cả bảng theo mã; loại chỉ có Trang bị, Đá, Bùa, Dùng được, Khác, Tiền.
-    const kinds = new Set(["Trang bị", "Đá", "Bùa", "Dùng được", "Tiền"]);
-    const all = [...itemDefs, ...extraItems]
-      .filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i && d.id !== 0)
-      .map((d) => {
-        // Trang bị có trong bảng gốc: cấp, giới tính như game.
-        const g = gameGear.find(([id]) => id === d.id);
-        const gear = g && d.kind === "Trang bị" ? { level: g[3], gender: g[4] } : {};
-        return { ...d, kind: kinds.has(d.kind) ? d.kind : "Khác", gender: d.gender ?? null, ...gear, slot: d.slot ?? sampleSlot(d) };
-      });
+    const all = allItems();
     const money = all.filter((d) => d.kind === "Tiền").sort((a, b) => a.id - b.id);
     return [...money, ...all.filter((d) => d.kind !== "Tiền").sort((a, b) => a.id - b.id)];
   }

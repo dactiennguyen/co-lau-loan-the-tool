@@ -232,6 +232,7 @@ export const MENU: MenuGroup[] = [
           { path: '/mobs/drops', label: 'Đồ rơi riêng của quái', keys: ['mob_drops'] },
           { path: '/mobs/bands', label: 'Bảng rơi theo cấp', keys: ['drop_bands'] },
           { path: '/mobs/quality', label: 'Phẩm chất đồ rơi', keys: ['drop_quality'] },
+          { path: '/mobs/ground', label: 'Trên đất', title: 'Đồ rơi trên đất: giữ, hạn, số đống', keys: ['ground'] },
         ],
       },
       {

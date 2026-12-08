@@ -1,0 +1,220 @@
+//! Dòng rơi "trang bị cấp L" tự cập nhật (`DropRoll::gear_level`, docs/rules/drops.md#trang-bị-theo-cấp).
+
+use std::collections::BTreeMap;
+
+use super::*;
+use crate::rng::Rng;
+
+/// Các dòng trang bị của world.toml (từ 2 món, mọi món là trang bị thường cùng một cấp, như `gearGroup` của admin).
+fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
+    let mut out = Vec::new();
+    for b in &cat.drop_bands {
+        for (i, r) in b.rolls.iter().enumerate() {
+            let levels: Vec<Option<u16>> = r
+                .items
+                .iter()
+                .map(|&id| {
+                    let e = cat.item(id)?.equip.as_ref()?;
+                    gear_of_level(cat, e.level).contains(&id).then_some(e.level)
+                })
+                .collect();
+            if r.items.len() < 2 || levels.iter().any(Option::is_none) {
+                continue;
+            }
+            let level = levels[0].unwrap_or(0);
+            if levels.iter().all(|l| *l == Some(level)) {
+                let at = format!("drop_band {}–{} dòng {i}", b.min_level, b.max_level);
+                out.push((at, level, r.items.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// So danh sách mở rộng từ `gear_level` với từng dòng trang bị đang có trong world.toml (world.toml không đổi, nên server
+/// rơi y như trước). Khác biệt đã biết (08/12), giữ ở đây để biết khi dữ liệu đổi:
+/// - cấp 1: world.toml không có Kiếm gỗ (3), Áo vải (4): đồ mẫu của file, mua ở cửa hàng, không rơi;
+/// - cấp 51: world.toml không có Băng Kiếm (292): món chế ở Pháp sư (`[[craft]]` 15), không rơi.
+///
+/// Không dòng nào có món thừa, mọi danh sách đã xếp tăng dần như `gear_of_level`. Admin chỉ cho "Chuyển thành tự cập nhật"
+/// khi dòng đủ món (cấp 21), dòng cấp 1 và 51 vẫn ghi "thiếu N món".
+#[test]
+fn world_gear_rows_against_gear_level() {
+    let cat = Catalog::builtin();
+    let rows = gear_rows(&cat);
+    assert_eq!(rows.len(), 10, "{rows:?}");
+    let known: BTreeMap<u16, Vec<u32>> = [(1, vec![3, 4]), (21, vec![]), (51, vec![292])].into();
+    for (at, level, items) in &rows {
+        let want = gear_of_level(&cat, *level);
+        let missing: Vec<u32> = want
+            .iter()
+            .filter(|id| !items.contains(id))
+            .copied()
+            .collect();
+        let extra: Vec<u32> = items
+            .iter()
+            .filter(|id| !want.contains(id))
+            .copied()
+            .collect();
+        assert!(
+            extra.is_empty(),
+            "{at}: món không phải trang bị thường cấp {level}: {extra:?}"
+        );
+        assert!(
+            items.windows(2).all(|w| w[0] < w[1]),
+            "{at}: chưa xếp tăng dần"
+        );
+        assert_eq!(
+            Some(&missing),
+            known.get(level),
+            "{at}: trang bị thường cấp {level} không có trong dòng: {:?}",
+            missing
+                .iter()
+                .map(|&id| format!("{id} {}", cat.item_name(id)))
+                .collect::<Vec<_>>()
+        );
+    }
+    // Bảng tính sẵn khớp với tính lại.
+    for (level, pool) in &cat.gear_pools {
+        assert_eq!(pool, &gear_of_level(&cat, *level));
+    }
+}
+
+/// Cấp 21 (dòng đủ món): đổi sang `gear_level = 21` thì kỳ vọng và từng lần bốc y hệt danh sách cũ.
+#[test]
+fn gear_level_rolls_exactly_like_the_full_list() {
+    let old = Catalog::builtin();
+    let mut new = old.clone();
+    let (bi, ri) = new
+        .drop_bands
+        .iter()
+        .enumerate()
+        .find_map(|(bi, b)| {
+            (b.min_level == 21)
+                .then(|| {
+                    b.rolls
+                        .iter()
+                        .position(|r| r.items == gear_of_level(&old, 21))
+                })
+                .flatten()
+                .map(|ri| (bi, ri))
+        })
+        .expect("dòng trang bị cấp 21");
+    let r = &mut new.drop_bands[bi].rolls[ri];
+    r.items.clear();
+    r.gear_level = Some(21);
+    assert!(new.problems().is_empty(), "{:?}", new.problems());
+    let mob = old
+        .mobs
+        .iter()
+        .find(|m| (21..=30).contains(&m.level) && !m.drop_one && !m.boss)
+        .expect("quái cấp 21–30")
+        .clone();
+    let rates = Rates::of(&old);
+    let (a, b) = (expect(&old, &mob, rates), expect(&new, &mob, rates));
+    assert_eq!(a.items, b.items);
+    assert_eq!(a.gear_by_quality, b.gear_by_quality);
+    let row = b.rows.iter().find(|x| x.gear_level == Some(21)).unwrap();
+    assert_eq!(row.items, gear_of_level(&old, 21));
+    for seed in 0..200 {
+        let x = roll_with(&old, &mob, &mut Rng::new(seed), rates);
+        let y = roll_with(&new, &mob, &mut Rng::new(seed), rates);
+        assert_eq!(x, y, "seed {seed}");
+    }
+}
+
+/// Thêm trang bị thường cấp 51 vào bảng vật phẩm: dòng `gear_level = 51` có món đó sau khi tính lại, dòng danh sách thì không.
+#[test]
+fn a_new_item_of_the_level_joins_the_row() {
+    let mut cat = Catalog::builtin();
+    let model = gear_of_level(&cat, 51)[0];
+    let mut item = cat.item(model).unwrap().clone();
+    item.id = 99_990;
+    item.name = "Kiếm thử".into();
+    cat.items.push(item);
+    let roll = DropRoll {
+        chance: 1.0,
+        items: Vec::new(),
+        gear_level: Some(51),
+        min: 1,
+        max: 1,
+        quality: 1,
+        unlocked: 0.0,
+    };
+    // Chưa tính lại: bảng tính sẵn chưa có món mới.
+    assert!(!roll.pool(&cat).contains(&99_990));
+    cat.refresh_gear_pools();
+    assert!(roll.pool(&cat).contains(&99_990));
+    assert_eq!(roll.pool(&cat).len(), gear_of_level(&cat, 51).len());
+    // Cấp không có trang bị: bảng tính sẵn không có, tính ngay ra rỗng.
+    let none = DropRoll {
+        gear_level: Some(7),
+        ..roll.clone()
+    };
+    assert!(none.pool(&cat).is_empty());
+}
+
+/// Kiểm: không kèm `items`, cấp phải có trang bị, số lượng 1–999; `unlocked`, `quality` như dòng thường.
+#[test]
+fn gear_level_rows_are_checked() {
+    let base = Catalog::builtin();
+    let check = |f: &dyn Fn(&mut DropRoll)| {
+        let mut cat = base.clone();
+        let r = &mut cat.drop_bands[0].rolls[2];
+        r.items.clear();
+        r.gear_level = Some(1);
+        f(r);
+        cat.problems()
+    };
+    assert!(check(&|_| {}).is_empty());
+    assert!(check(&|r| r.unlocked = 0.4).is_empty());
+    let both = check(&|r| r.items = vec![48]);
+    assert!(
+        both.iter()
+            .any(|x| x.contains("items và gear_level không dùng cùng lúc")),
+        "{both:?}"
+    );
+    let empty = check(&|r| r.gear_level = Some(7));
+    assert!(
+        empty
+            .iter()
+            .any(|x| x.contains("gear_level 7: không có trang bị thường nào cấp 7")),
+        "{empty:?}"
+    );
+    let qty = check(&|r| r.max = 1000);
+    assert!(
+        qty.iter().any(|x| x.contains("cần 1 ≤ min ≤ max ≤ 999")),
+        "{qty:?}"
+    );
+    let q = check(&|r| r.quality = 4);
+    assert!(q.iter().any(|x| x.contains("phẩm chất 4")), "{q:?}");
+    let u = check(&|r| r.unlocked = 2.0);
+    assert!(
+        u.iter().any(|x| x.contains("unlocked 2 ngoài 0..1")),
+        "{u:?}"
+    );
+}
+
+/// JSON, TOML của dòng cũ không có `gear_level`; dòng mới có, `items` rỗng vẫn ghi ra; đọc lại được cả hai.
+#[test]
+fn old_rows_serialize_as_before() {
+    let cat = Catalog::builtin();
+    let r = &cat.drop_bands[0].rolls[2];
+    let v = serde_json::to_value(r).unwrap();
+    assert!(v.get("gear_level").is_none(), "{v}");
+    assert!(!toml::to_string(r).unwrap().contains("gear_level"));
+    let new = DropRoll {
+        items: Vec::new(),
+        gear_level: Some(21),
+        ..r.clone()
+    };
+    let v = serde_json::to_value(&new).unwrap();
+    assert_eq!(v["gear_level"], 21);
+    assert_eq!(v["items"], serde_json::json!([]));
+    assert_eq!(serde_json::from_value::<DropRoll>(v).unwrap(), new);
+    // Dòng chỉ có `gear_level` (không ghi `items`) cũng đọc được.
+    let short: DropRoll =
+        serde_json::from_value(serde_json::json!({"chance": 0.1, "gear_level": 21})).unwrap();
+    assert_eq!(short.gear_level, Some(21));
+    assert!(short.items.is_empty());
+}

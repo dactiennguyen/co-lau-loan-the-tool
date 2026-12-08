@@ -1,7 +1,7 @@
 // Dữ liệu mẫu (`npm run sample`) của các khoá thêm 08/12 và `[gear.wing]`: chép JSON `GET /config/<khoá>` của
 // world.toml lúc thêm.
 import type { WingRules } from '@/types'
-import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, RaidRules } from '@/types/rules'
+import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, GroundRules, RaidRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_multiplier": 1.5,
@@ -790,3 +790,6 @@ export const WING_DEFAULT: WingRules = {
     3
   ]
 }
+
+/** `[ground]` như world.toml. */
+export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_khoa_percent: 100 }

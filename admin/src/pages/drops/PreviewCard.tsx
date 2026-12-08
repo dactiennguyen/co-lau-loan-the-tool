@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Alert, Card, Descriptions, Select, Space, Table, Tabs, Tag, Typography } from 'antd'
+import { Alert, Card, Descriptions, Select, Space, Table, Tabs, Tag, Tooltip, Typography } from 'antd'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { useDebounce } from '@/hooks/useDebounce'
 import { errorMessage, errorProblems } from '@/lib/apiError'
@@ -8,6 +8,7 @@ import { formatPercent } from '@/lib/format'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/types'
 import { useDropMobs } from './MobDropsEditor'
+import { autoLabel } from './RollItems'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { isMoney } from '@/lib/mobDrops'
 import { searchFilter } from '@/lib/text'
@@ -57,7 +58,14 @@ function ExpectRows({ e }: { e: Expect }) {
               </Typography.Text>
             ) : (
               <span style={{ fontSize: 12.5 }}>
-                {r.items.map((i) => itemName(i.id, i.name)).join(' / ')}
+                {r.gearLevel != null ? (
+                  // Dòng tự cập nhật: server gửi đủ món của cấp lúc tính, ghi gọn như ở Bảng rơi theo cấp.
+                  <Tooltip title={r.items.map((i) => itemName(i.id, i.name)).join(', ')}>
+                    <span>{autoLabel(r.gearLevel, r.items.length)}</span>
+                  </Tooltip>
+                ) : (
+                  r.items.map((i) => itemName(i.id, i.name)).join(' / ')
+                )}
                 {r.min === r.max ? ` ×${num(r.min, 0)}` : ` ×${num(r.min, 0)}–${num(r.max, 0)}`}
                 {r.unlocked > 0 && r.items.some((i) => !isMoney(i.id)) && (
                   <Tag color="green" style={{ marginInlineStart: 6 }}>

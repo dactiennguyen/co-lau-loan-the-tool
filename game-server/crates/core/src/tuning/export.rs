@@ -43,6 +43,7 @@ pub fn section(key: &str) -> &'static str {
         super::ARENA => "[arena] (cả [arena.ranked])",
         super::CLAN_CAMP => "[clan_camp]",
         super::CLAN_RAID => "[clan_raid]",
+        super::GROUND => "[ground]",
         _ => "",
     }
 }
@@ -104,6 +105,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::Arena(x) => table("arena", x),
         Patch::ClanCamp(x) => table("clan_camp", x),
         Patch::ClanRaid(x) => table("clan_raid", x),
+        Patch::Ground(x) => table("ground", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

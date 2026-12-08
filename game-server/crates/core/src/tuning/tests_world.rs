@@ -1,5 +1,5 @@
-//! Các mục thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`, và `[gear.wing]` trong
-//! khoá `gear`.
+//! Các mục thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`, `ground`, và
+//! `[gear.wing]` trong khoá `gear`.
 
 use serde_json::json;
 
@@ -196,4 +196,101 @@ fn gear_patch_carries_the_wing_rules() {
     w["wing"]["lines"] = json!(9);
     let e = patched(&def, &def, &Patch::from_json(GEAR, &w).unwrap()).unwrap_err();
     assert!(e.iter().any(|x| x.contains("nhiều hơn pool")), "{e:?}");
+}
+
+/// Đồ rơi trên đất: bốn số sửa được, kiểm bằng `ground::problems`; `xu_khoa_percent` (mức gốc của trang Sự kiện) theo
+/// world.toml, gửi khác thì `locked` báo; bản đã lưu có số khác vẫn áp dụng (lấy số world.toml).
+#[test]
+fn ground_numbers_edit_and_xu_khoa_stays() {
+    let def = cat();
+    let mut v = Patch::current(GROUND, &def, &def).unwrap().to_json();
+    assert_eq!(
+        v,
+        json!({"protect_secs": 16, "expire_secs": 600, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
+    );
+    v["protect_secs"] = json!(30);
+    v["expire_secs"] = json!(300);
+    v["max_per_map"] = json!(150);
+    v["spacing"] = json!(40);
+    let p = Patch::from_json(GROUND, &v).unwrap();
+    assert!(locked(&p, &def).is_empty());
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(
+        (
+            next.ground.protect_secs,
+            next.ground.expire_secs,
+            next.ground.max_per_map,
+            next.ground.spacing
+        ),
+        (30, 300, 150, 40)
+    );
+    let w = warnings(GROUND, &next, &def);
+    assert_eq!(w.len(), 3, "{w:?}");
+    assert!(
+        w[0].contains("expire_secs 300 nhỏ hơn world.toml (600)"),
+        "{w:?}"
+    );
+
+    v["xu_khoa_percent"] = json!(200);
+    let p = Patch::from_json(GROUND, &v).unwrap();
+    let l = locked(&p, &def);
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(
+        l[0].starts_with("ground: xu_khoa_percent chỉ sửa được trong world.toml"),
+        "{l:?}"
+    );
+    assert_eq!(patched(&def, &def, &p).unwrap().ground.xu_khoa_percent, 100);
+
+    for (field, bad, want) in [
+        ("expire_secs", 0, "expire_secs phải từ 1 tới 86400"),
+        ("protect_secs", 601, "protect_secs không quá expire_secs"),
+        ("max_per_map", 0, "max_per_map phải từ 1 tới 1000"),
+        ("spacing", 1001, "spacing tối đa 1000"),
+    ] {
+        let mut b = Patch::current(GROUND, &def, &def).unwrap().to_json();
+        b[field] = json!(bad);
+        let e = patched(&def, &def, &Patch::from_json(GROUND, &b).unwrap()).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(want)), "{field}: {e:?}");
+    }
+    let mut odd = Patch::current(GROUND, &def, &def).unwrap().to_json();
+    odd["la"] = json!(1);
+    assert!(
+        Patch::from_json(GROUND, &odd).is_err(),
+        "deny_unknown_fields"
+    );
+    assert!(reset(&next, &def, GROUND).unwrap().ground == def.ground);
+}
+
+/// Bản `gear` đổi loại, bậc thì dòng `gear_level` tính lại món theo bản mới (`Patch::apply` gọi `refresh_gear_pools`); bản
+/// làm cấp đó hết trang bị thường bị từ chối.
+#[test]
+fn a_gear_patch_refreshes_gear_level_rows() {
+    let def = cat();
+    let mut c = def.clone();
+    c.drop_bands[0].rolls[2].items.clear();
+    c.drop_bands[0].rolls[2].gear_level = Some(1);
+    c.refresh_gear_pools();
+    assert!(c.problems().is_empty(), "{:?}", c.problems());
+    let level1 = crate::ground::gear_of_level(&c, 1);
+    assert!(!level1.is_empty());
+    let mut g = Patch::current(GEAR, &c, &def).unwrap().to_json();
+    // Bỏ mọi loại bậc 1: trang bị cấp 1 không còn bốc được chỉ số, nên không còn là trang bị thường.
+    let kinds = g["kinds"].as_array().unwrap().clone();
+    g["kinds"] = json!(kinds
+        .into_iter()
+        .filter(|k| k["tier"] != json!(1))
+        .collect::<Vec<_>>());
+    let p = Patch::from_json(GEAR, &g).unwrap();
+    let e = patched(&c, &def, &p).unwrap_err();
+    assert!(
+        e.iter()
+            .any(|x| x.contains("gear_level 1: không có trang bị thường nào cấp 1")),
+        "{e:?}"
+    );
+    let mut next = c.clone();
+    p.apply(&mut next, &def).unwrap();
+    assert!(
+        !next.gear_pools.contains_key(&1),
+        "bảng tính lại sau bản sửa"
+    );
 }

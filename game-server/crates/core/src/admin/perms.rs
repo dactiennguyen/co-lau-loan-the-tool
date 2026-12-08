@@ -338,7 +338,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::MOB_DROPS
         | tuning::DROP_QUALITY
         | tuning::BATTLE
-        | tuning::CHARACTER => World,
+        | tuning::CHARACTER
+        | tuning::GROUND => World,
         tuning::SHOPS
         | tuning::LUONG_EXCHANGE
         | tuning::SMITH
@@ -439,6 +440,7 @@ mod tests {
         assert_eq!(config_group("khong-co"), None);
         assert_eq!(config_group(tuning::MARKET), Some(PermGroup::Economy));
         assert_eq!(config_group(tuning::BATTLE), Some(PermGroup::World));
+        assert_eq!(config_group(tuning::GROUND), Some(PermGroup::World));
         assert_eq!(config_group(tuning::AUTO), Some(PermGroup::Rewards));
         assert_eq!(config_group(tuning::CLAN_RAID), Some(PermGroup::Events));
         assert!(config_grants(tuning::GIFT_CODES));

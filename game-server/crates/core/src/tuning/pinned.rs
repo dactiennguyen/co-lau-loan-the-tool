@@ -1,7 +1,7 @@
 //! Ô chỉ sửa được trong `world.toml` của các mục thêm 08/12 (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân):
 //! mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC (server so dòng người chơi chọn với chữ này), số mà client Unity cũng
 //! giữ (`RemoteBattleSpec.RageFull`, `MobSkillLevel`, `ArenaSpec.DuelLevel`, `InviteSeconds`), mã và số cấp của Binh pháp,
-//! mã và món của Quân nhu, số ải Tiễu phỉ. Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
+//! mã và món của Quân nhu, số ải Tiễu phỉ, `xu_khoa_percent` của `[ground]` (mức gốc Xu khóa do trang Sự kiện giữ). Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
 //! áp dụng được khi world.toml đổi các ô đó; `PUT /config/{key}` gửi ô khác world.toml thì bị từ chối (`locked`).
 
 use super::{diff, Patch};
@@ -9,6 +9,7 @@ use crate::activity::ActivityRules;
 use crate::arena::ArenaRules;
 use crate::clan::{CampRules, RaidRules};
 use crate::data::{BattleRules, Catalog};
+use crate::ground::GroundRules;
 
 /// Số chấm "Hôm nay" tối đa client Unity vẽ (`ArenaRankedSpec.MaxPips`).
 const CLIENT_PIPS_MAX: u16 = 5;
@@ -108,6 +109,15 @@ pub(super) fn raid(v: &RaidRules, d: &RaidRules) -> RaidRules {
     }
 }
 
+/// `xu_khoa_percent` chỉ là mức gốc lúc server chưa lưu cấu hình sự kiện (`server::events::Events::new`); mức đang chạy do
+/// trang Sự kiện sửa (`PUT /events`, lưu ở `config_versions` khoá `events`), nên bản sửa `ground` không đổi số này.
+pub(super) fn ground(v: &GroundRules, d: &GroundRules) -> GroundRules {
+    GroundRules {
+        xu_khoa_percent: d.xu_khoa_percent,
+        ..*v
+    }
+}
+
 /// Bản sửa `p` đã thay các ô chỉ sửa trong world.toml bằng số của `default`; mục khác giữ nguyên.
 fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
     Some(match p {
@@ -116,6 +126,7 @@ fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
         Patch::Arena(x) => Patch::Arena(Box::new(arena(x, &default.arena))),
         Patch::ClanCamp(x) => Patch::ClanCamp(Box::new(camp(x, &default.clan_camp))),
         Patch::ClanRaid(x) => Patch::ClanRaid(Box::new(raid(x, &default.clan_raid))),
+        Patch::Ground(x) => Patch::Ground(ground(x, &default.ground)),
         _ => return None,
     })
 }
@@ -207,6 +218,33 @@ pub(super) fn arena_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
         out.push(format!(
             "arena.ranked: daily_matches {} lớn hơn {CLIENT_PIPS_MAX}: client chỉ vẽ {CLIENT_PIPS_MAX} chấm \"Hôm nay\"",
             k.daily_matches
+        ));
+    }
+    out
+}
+
+/// `ground`: hạn và thời gian giữ tính lại cho cả đồ **đang nằm trên đất** (từ lúc rơi); hạ số đống tối đa thì lần rơi sau
+/// bỏ ngay các đống cũ nhất quá số mới.
+pub(super) fn ground_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    let (g, d) = (&next.ground, &default.ground);
+    let mut out = Vec::new();
+    if g.expire_secs < d.expire_secs {
+        out.push(format!(
+            "ground: expire_secs {} nhỏ hơn world.toml ({}): đồ đang nằm trên đất quá {} giây kể từ lúc rơi mất ngay sau khi lưu",
+            g.expire_secs, d.expire_secs, g.expire_secs
+        ));
+    }
+    if g.protect_secs != d.protect_secs {
+        out.push(format!(
+            "ground: protect_secs {} (world.toml {}): server theo số mới ngay, cả đống đang nằm trên đất; client nhận số giây \
+             giữ của mỗi đống lúc thấy nó nên đống đang hiện có thể tự nhặt theo số cũ (nhặt sớm thì server báo chưa nhặt được)",
+            g.protect_secs, d.protect_secs
+        ));
+    }
+    if g.max_per_map < d.max_per_map {
+        out.push(format!(
+            "ground: max_per_map {} nhỏ hơn world.toml ({}): lần rơi sau ở bản đồ đang có nhiều đống hơn bỏ ngay các đống cũ nhất",
+            g.max_per_map, d.max_per_map
         ));
     }
     out

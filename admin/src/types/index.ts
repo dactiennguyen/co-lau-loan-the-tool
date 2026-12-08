@@ -671,7 +671,8 @@ export type ConfigKey =
   | "activity"
   | "arena"
   | "clan_camp"
-  | "clan_raid";
+  | "clan_raid"
+  | "ground";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -721,7 +722,13 @@ export interface ConfigVersionRow {
 // Dạng JSON của world.toml (snake_case như file TOML, không đổi tên).
 export interface DropRoll {
   chance: number;
+  /** Rỗng khi dòng dùng `gear_level`. */
   items: number[];
+  /**
+   * Dòng "trang bị cấp L" tự cập nhật: server bốc trong mọi trang bị thường của cấp này (`ground::gear_of_level`, cùng luật
+   * với `gearOfLevel`), thêm món cấp đó vào world.toml là món tự vào dòng. Không có = dòng danh sách `items` như cũ.
+   */
+  gear_level?: number;
   min: number;
   max: number;
   quality: number;
@@ -784,7 +791,10 @@ export interface MobDrops {
 export interface ExpectRow {
   source: "mob" | "band";
   chance: number;
+  /** Dòng `gear_level`: trang bị thường của cấp đó lúc server tính. */
   items: { id: number; name: string }[];
+  /** Dòng "trang bị cấp L" tự cập nhật. */
+  gearLevel?: number;
   min: number;
   max: number;
   avgQty: number;

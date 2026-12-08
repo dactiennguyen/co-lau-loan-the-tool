@@ -116,6 +116,7 @@ fn band_catalog() -> Catalog {
             DropRoll {
                 chance: 1.0,
                 items: vec![41],
+                gear_level: None,
                 min: 121,
                 max: 148,
                 quality: 1,
@@ -124,6 +125,7 @@ fn band_catalog() -> Catalog {
             DropRoll {
                 chance: 1.0,
                 items: vec![4],
+                gear_level: None,
                 min: 1,
                 max: 1,
                 quality: 1,
@@ -132,6 +134,7 @@ fn band_catalog() -> Catalog {
             DropRoll {
                 chance: 0.0,
                 items: vec![1],
+                gear_level: None,
                 min: 1,
                 max: 1,
                 quality: 1,
@@ -328,6 +331,7 @@ fn bad_tables_are_reported() {
         rolls: vec![DropRoll {
             chance: 1.5,
             items: vec![77, 41],
+            gear_level: None,
             min: 0,
             max: 1,
             quality: 1,
@@ -378,6 +382,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
             DropRoll {
                 chance: 0.5,
                 items: vec![crate::wallet::MONEY_XU_KHOA],
+                gear_level: None,
                 min: 10,
                 max: 20,
                 quality: 1,
@@ -386,6 +391,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
             DropRoll {
                 chance: 0.25,
                 items: plain.clone(),
+                gear_level: None,
                 min: 1,
                 max: 1,
                 quality: 1,

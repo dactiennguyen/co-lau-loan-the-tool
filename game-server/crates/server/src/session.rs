@@ -82,7 +82,7 @@ impl Shared {
                 common::time::now_ms(),
             )),
             map_bosses: crate::tasks::map_boss::fresh(&catalog),
-            ground: Arc::new(game_core::ground::Ground::new(catalog.ground.clone())),
+            ground: Arc::new(game_core::ground::Ground::new(catalog.ground)),
             events: Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent)),
             store,
             today,
@@ -146,6 +146,8 @@ impl Shared {
     /// báo để ghi log.
     pub async fn apply_saved(&self) -> Result<Vec<String>, game_storage::StoreError> {
         let mut w = self.catalog.apply_saved(self.store.as_ref()).await?;
+        // `Ground` dựng từ world.toml trước khi có bản sửa: đưa về `[ground]` đang chạy (chưa có đồ nào trên đất).
+        self.ground.set_rules(self.cat().ground);
         // Boss thế giới dựng phiên từ world.toml trước khi có bản sửa: đưa về bản đang chạy (chưa ai vào game).
         let (_, errors) = self
             .bosses
@@ -170,7 +172,7 @@ impl Shared {
             common::time::now_ms(),
         ));
         self.map_bosses = crate::tasks::map_boss::fresh(&catalog);
-        self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground.clone()));
+        self.ground = Arc::new(game_core::ground::Ground::new(catalog.ground));
         self.events = Arc::new(crate::events::Events::new(catalog.ground.xu_khoa_percent));
         self.catalog = Arc::new(crate::CatalogCell::new(catalog));
         self

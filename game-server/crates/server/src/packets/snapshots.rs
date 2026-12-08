@@ -469,7 +469,7 @@ fn ground_item(id: u64, item_id: u32, qty: u32) -> GroundItem {
 #[test]
 fn ground_packets() {
     let cat = Catalog::sample();
-    let g = gr::Ground::new(cat.ground.clone());
+    let g = gr::Ground::new(cat.ground);
     let items = [ground_item(5, 1, 3), ground_item(6, 40, 1500)];
     check("GroundList", &items_body(&cat, &g, 2, &items), "00020002000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c0201000000000000000700000000000000000000000000000000060000002800025875000005dc0190012c02010000000000000007000000000000000000");
     check("GroundAdd", &items_body(&cat, &g, 2, &items[..1]), "00020001000000000000000500000001001042c3ac6e68206dc3a175206e68e1bb8f000000030190012c02010000000000000007000000000000000000");

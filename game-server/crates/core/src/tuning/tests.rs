@@ -194,6 +194,10 @@ fn exported_toml_reads_back() {
     c.clan_camp.stay_days += 1;
     c.clan_camp.tactics[0].costs[0] += 1;
     c.clan_raid.weekly += 1;
+    c.ground.expire_secs = 900;
+    // Dòng trang bị theo cấp: TOML có `gear_level`, `items = []`.
+    c.drop_bands[1].rolls[2].items.clear();
+    c.drop_bands[1].rolls[2].gear_level = Some(1);
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         if key == LEVEL_EXP {
@@ -225,7 +229,9 @@ fn exported_toml_reads_back() {
             WORLD_BOSSES => t["world_boss"].clone(),
             OPEN => t["open"].clone(),
             GEAR => t["gear"].clone(),
-            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID => t[key].clone(),
+            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | GROUND => {
+                t[key].clone()
+            }
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),
@@ -254,6 +260,8 @@ fn exported_toml_reads_back() {
     assert!(all.contains("mob_drops"));
     assert!(all.contains("map_bosses: thay [[map_boss]]"), "{all}");
     assert!(!all.contains("===== shops"));
+    assert!(all.contains("ground: thay [ground]"), "{all}");
+    assert!(all.contains("gear_level = 1"), "{all}");
     assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
 }
 

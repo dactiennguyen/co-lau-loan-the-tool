@@ -1,12 +1,18 @@
 //! Bảng `[ground]` và `[[drop_band]]` của `data/world.toml`. Luật: docs/rules/drops.md#cấu-hình
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
 use crate::common::Quality;
 use serde::{Deserialize, Serialize};
 
-use crate::data::Catalog;
+use crate::data::{Catalog, EquipSlot};
 use crate::wallet::Currency;
 
-#[derive(Debug, Clone, Deserialize)]
+/// `[ground]`, sửa lúc chạy qua khoá cấu hình `ground` (docs/rules/admin.md#đồ-rơi-trên-đất). `Ground` đọc bản đang chạy
+/// mỗi lần dùng (`Ground::set_rules`), trừ `xu_khoa_percent`: chỉ là mức gốc lúc server chưa có cấu hình sự kiện, sửa ở
+/// trang Sự kiện (`tuning::pinned`).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct GroundRules {
     pub protect_secs: u32,
@@ -30,12 +36,19 @@ impl Default for GroundRules {
     }
 }
 
-/// `quality` chỉ áp cho trang bị.
+/// `quality` chỉ áp cho trang bị. Món bốc đều trong `items`, hay (khi có `gear_level`) trong mọi trang bị thường của cấp
+/// đó (`gear_of_level`, docs/rules/drops.md#trang-bị-theo-cấp); dùng một trong hai.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DropRoll {
     pub chance: f64,
+    /// Rỗng khi dòng dùng `gear_level`. Luôn ghi ra (cả khi rỗng) để JSON của dòng cũ giữ y như trước.
+    #[serde(default)]
     pub items: Vec<u32>,
+    /// Trang bị thường cấp này, tự theo bảng vật phẩm: thêm trang bị cấp đó vào world.toml là món đó tự vào dòng. Không có
+    /// thì không ghi ra: JSON, TOML và dấu mặc định của dòng cũ giữ y như trước khi có trường.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gear_level: Option<u16>,
     #[serde(default = "one")]
     pub min: u32,
     #[serde(default = "one")]
@@ -62,6 +75,64 @@ pub(crate) fn check_unlocked(out: &mut Vec<String>, at: &str, unlocked: f64, mon
             "{at}: tiền không có khóa hay không khóa, unlocked phải là 0"
         ));
     }
+}
+
+impl DropRoll {
+    /// Món bốc đều của dòng: `items`, hay trang bị thường cấp `gear_level` lấy từ bảng tính sẵn của catalog
+    /// (`Catalog::refresh_gear_pools`, không tính lại mỗi lần bốc). Bảng chưa có cấp đó thì tính ngay.
+    pub fn pool<'a>(&'a self, cat: &'a Catalog) -> Cow<'a, [u32]> {
+        match self.gear_level {
+            None => Cow::Borrowed(&self.items),
+            Some(l) => match cat.gear_pools.get(&l) {
+                Some(v) => Cow::Borrowed(v),
+                None => Cow::Owned(gear_of_level(cat, l)),
+            },
+        }
+    }
+}
+
+/// Ô mặc của trang bị rơi từ quái theo cấp: cánh và thú cưng không rơi theo bảng này.
+const DROP_SLOTS: [EquipSlot; 6] = [
+    EquipSlot::Hat,
+    EquipSlot::Armor,
+    EquipSlot::Weapon,
+    EquipSlot::Ring,
+    EquipSlot::Shoes,
+    EquipSlot::Necklace,
+];
+
+/// Trang bị thường cấp `level`, mã tăng dần: món có `equip` cấp đó, ô nón/áo/vũ khí/nhẫn/giày/dây chuyền, bốc được chỉ số
+/// (`gear::rollable`: không phải món chỉ số cố định như nhẫn Luyện Ngục, có dòng loại và bậc trong `[gear]`). Cùng luật với
+/// `gearOfLevel` của trang quản trị (`admin/src/lib/dropGroups.ts`).
+pub fn gear_of_level(cat: &Catalog, level: u16) -> Vec<u32> {
+    let mut out: Vec<u32> = cat
+        .items
+        .iter()
+        .filter(|i| {
+            i.equip
+                .as_ref()
+                .is_some_and(|e| e.level == level && DROP_SLOTS.contains(&e.slot))
+                && crate::gear::rollable(cat, i.id)
+        })
+        .map(|i| i.id)
+        .collect();
+    out.sort_unstable();
+    out
+}
+
+/// Trang bị thường theo cấp, cho mọi cấp có ít nhất một món (`Catalog::gear_pools`).
+pub(crate) fn gear_pools(cat: &Catalog) -> BTreeMap<u16, Vec<u32>> {
+    let mut out: BTreeMap<u16, Vec<u32>> = BTreeMap::new();
+    for i in &cat.items {
+        let Some(e) = &i.equip else { continue };
+        if DROP_SLOTS.contains(&e.slot) && crate::gear::rollable(cat, i.id) {
+            out.entry(e.level).or_default().push(i.id);
+        }
+    }
+    for v in out.values_mut() {
+        v.sort_unstable();
+    }
+    out
 }
 
 fn one() -> u32 {
@@ -124,6 +195,29 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         for r in &b.rolls {
             if !(0.0..=1.0).contains(&r.chance) {
                 out.push(format!("{at}: chance {} ngoài 0..1", r.chance));
+            }
+            if let Some(level) = r.gear_level {
+                // Trang bị theo cấp: không kèm `items`; cấp phải có trang bị thường (tính lại, không dùng bảng tính sẵn).
+                if !r.items.is_empty() {
+                    out.push(format!(
+                        "{at}: items và gear_level không dùng cùng lúc (gear_level {level})"
+                    ));
+                }
+                if gear_of_level(cat, level).is_empty() {
+                    out.push(format!(
+                        "{at}: gear_level {level}: không có trang bị thường nào cấp {level}"
+                    ));
+                }
+                check_unlocked(out, &at, r.unlocked, false);
+                if !Quality::is_valid_id(r.quality) {
+                    out.push(format!("{at}: phẩm chất {} ngoài 0..=3", r.quality));
+                }
+                if r.min == 0 || r.min > r.max || r.max > QTY_MAX {
+                    out.push(format!(
+                        "{at}: trang bị cấp {level} cần 1 ≤ min ≤ max ≤ {QTY_MAX}"
+                    ));
+                }
+                continue;
             }
             if r.items.is_empty() {
                 out.push(format!("{at}: lần bốc không có món nào (items)"));

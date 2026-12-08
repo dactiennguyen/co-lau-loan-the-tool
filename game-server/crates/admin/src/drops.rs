@@ -109,6 +109,9 @@ pub struct ExpectRowOut {
     pub chance: f64,
     /// Món có thể ra, mỗi món cùng xác suất.
     pub items: Vec<NamedItem>,
+    /// Dòng "trang bị cấp L" tự theo bảng vật phẩm (`gear_level` của dòng rơi): `items` là trang bị thường cấp đó lúc tính.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gear_level: Option<u16>,
     pub min: u32,
     pub max: u32,
     /// Số lượng trung bình khi ra (Xu khóa đã nhân % sự kiện).
@@ -158,6 +161,7 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
                         name: super::view::item_name(cat, id),
                     })
                     .collect(),
+                gear_level: r.gear_level,
                 min: r.min,
                 max: r.max,
                 avg_qty: r.avg_qty,

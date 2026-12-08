@@ -94,12 +94,27 @@ rolls = [
   { chance = 0.10, items = [48, 99, 264, 306] },           # trang bị: hệ ngẫu nhiên, quality mặc định 1 (Hiếm)
   # unlocked = 0.1 thì 10% số lần dòng ra là món không khóa (mặc định 0, luôn khóa)
   { chance = 0.02, items = [10003] },                      # Trứng Gà
+  # { chance = 0.10, gear_level = 1 } thì bốc trong mọi trang bị thường cấp 1, tự cập nhật (xem Trang bị theo cấp)
 ]
 ```
 
-Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), `unlocked` trong 0..1 và 0 ở dòng chỉ ra tiền, `drop_none` trong 0..1 và chỉ với `drop_one`, tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000.
+Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), `unlocked` trong 0..1 và 0 ở dòng chỉ ra tiền, `drop_none` trong 0..1 và chỉ với `drop_one`, tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000. Dòng có `gear_level`: không kèm `items` (câu `items và gear_level không dùng cùng lúc`), cấp đó phải có ít nhất một trang bị thường (`gear_level 7: không có trang bị thường nào cấp 7`), `1 ≤ min ≤ max ≤ 999`, `quality` và `unlocked` như dòng món.
 
 Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái và phẩm chất đồ rơi lúc server đang chạy (màn Quái & đồ rơi, tab Đồ rơi riêng của quái, Bảng rơi theo cấp, Phẩm chất đồ rơi; `PUT /config/drop_bands`, `mob_drops`, `drop_quality`). world.toml là mặc định, bản sửa lưu trong database và có hiệu lực từ trận sau; cùng các phép kiểm trên. Sự kiện cả server nhân Xu khóa (`xuKhoaPercent`) và tỉ lệ rơi (`dropPercent`, chặn ở 100%, trừ dòng chỉ có Xu khóa) thay cho `xu_khoa_percent` cố định: xem [admin.md](admin.md#cấu-hình) và [Sự kiện](admin.md#sự-kiện).
+
+`[ground]` cũng sửa được lúc chạy (08/12, khoá `ground`, tab Trên đất; [admin.md](admin.md#đồ-rơi-trên-đất)): `protect_secs`, `expire_secs`, `max_per_map`, `spacing` có tác dụng ngay, không cần khởi động lại. Trước 08/12 kho đồ trên đất (`Ground`) đọc `[ground]` một lần lúc dựng và không bao giờ nhận bản sửa; nay `Ground` giữ luật trong một `RwLock`, mỗi lần rơi, nhặt, dọn đọc bản đang chạy (`Ground::rules`), admin lưu hay server khởi động lại với bản sửa thì gọi `Ground::set_rules`. Hạn và thời gian giữ tính từ lúc món rơi theo số mới, nên đồ đang nằm trên đất cũng theo số mới; hạ `max_per_map` thì khu đang nhiều hơn bỏ bớt món cũ nhất ở lần rơi kế tiếp. `xu_khoa_percent` chỉ là mức gốc của sự kiện (trang Sự kiện sửa mức đang chạy), nên bản sửa `ground` luôn giữ số của world.toml (`tuning/pinned.rs`).
+
+### Trang bị theo cấp
+
+`gear_level = L` (08/12) thay cho danh sách `items` của dòng trang bị: dòng bốc đều trong **mọi trang bị thường cấp L**, gồm món mới thêm vào bảng vật phẩm sau này, không phải sửa lại bảng rơi. Trang bị thường (`ground::gear_of_level`, cùng luật với `gearOfLevel` của trang quản trị): có `equip`, ô là Nón, Áo, Vũ khí, Nhẫn, Giày hay Dây chuyền (không cánh, thú), đúng cấp L, và bốc được chỉ số (`gear::rollable`: không phải món chỉ số cố định như nhẫn Luyện Ngục, loại và bậc có trong `[gear]`); xếp theo mã tăng dần.
+
+- Danh sách mở rộng tính sẵn một lần (`Catalog::gear_pools`, theo cấp) lúc nạp catalog và sau mỗi lần áp dụng bản sửa (`Patch::apply` gọi `Catalog::refresh_gear_pools`), không tính lại mỗi lần bốc. Trận dùng `DropRoll::pool`: dòng `items` trả chính danh sách, dòng `gear_level` trả danh sách tính sẵn.
+- Cùng thứ tự bốc với dòng `items` có đúng danh sách đó (một số cho tỉ lệ, một số chọn món, rồi số lượng, hệ, không khóa), nên đổi một dòng đủ món sang `gear_level` thì rơi y hệt (test `gear_level_rolls_exactly_like_the_full_list`, 200 lần bốc cùng hạt giống).
+- Kỳ vọng (`ground::expect`, Xem trước, Mỗi 100 trận, [Thống kê rơi](admin.md#thống-kê-rơi)) tính trên danh sách đã mở rộng; dòng kỳ vọng có thêm `gear_level`.
+- JSON, TOML: dòng cũ không ghi `gear_level` (`skip_serializing_if`), nên bản sửa đã lưu, dấu mặc định và Xuất TOML của dòng cũ không đổi. Dòng `gear_level` vẫn ghi `items = []`; đọc được cả khi thiếu `items`.
+- world.toml chưa dùng `gear_level` (sinh bằng `tools/items-from-data.py`, giữ danh sách đo được). So với danh sách mở rộng (test `world_gear_rows_against_gear_level`, 10 dòng trang bị): cấp 21 (bậc 21–30, 31–40, 41–50) khớp đúng; cấp 1 (bậc 1–10, 11–20) thiếu Kiếm gỗ (3), Áo vải (4), đồ mẫu mua ở cửa hàng; cấp 51 (bậc 51–60 tới 91–100) thiếu Băng Kiếm (292), món chế ở Pháp sư. Không dòng nào có món thừa. Đổi dòng cấp 1 hay 51 sang `gear_level` sẽ cho rơi thêm các món đó, nên trang quản trị chỉ đề nghị đổi dòng đủ món.
+- `tools/items-catalog.py` (`drop_levels`) đọc `items` của world.toml để biết cấp rơi của món; chưa hiểu `gear_level`, cần sửa khi world.toml bắt đầu dùng.
+- **Hạ server về bản trước 08/12:** bản cũ có `deny_unknown_fields` trên dòng rơi, nên bản sửa `drop_bands` có dòng `gear_level` bị báo lỗi và server chạy `[[drop_band]]` của world.toml (cả bảng). Trước khi hạ, quay `drop_bands` về một phiên bản không có `gear_level` (Lịch sử) hay về mặc định; xem [admin.md](admin.md#đồ-rơi-trên-đất).
 
 ## Thứ tự gói
 

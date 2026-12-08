@@ -4,7 +4,7 @@ use std::collections::{HashMap, VecDeque};
 
 use crate::zones::Room;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 
 mod config;
 mod expect;
@@ -160,11 +160,13 @@ pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Ve
     }
     if let Some(b) = band(cat, mob.level) {
         for r in &b.rolls {
-            let only_xk = r.items.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
-            if r.items.is_empty() || rng.next_f64() >= rates.chance(r.chance, only_xk) {
+            // `items`, hay trang bị thường cấp `gear_level` tính sẵn: dòng cũ bốc y như trước (cùng danh sách, cùng số ngẫu nhiên).
+            let pool = r.pool(cat);
+            let only_xk = pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
+            if pool.is_empty() || rng.next_f64() >= rates.chance(r.chance, only_xk) {
                 continue;
             }
-            let item = r.items[rng.below(r.items.len())];
+            let item = pool[rng.below(pool.len())];
             let span = r.max.saturating_sub(r.min) as usize + 1;
             let mut qty = r.min + rng.below(span) as u32;
             if item == crate::wallet::MONEY_XU_KHOA {
@@ -204,7 +206,9 @@ pub struct Placed {
 
 /// Một `Mutex` (không giữ qua `.await`); đồng hồ là giờ hệ thống cộng `skew` (test tua bằng `advance`).
 pub struct Ground {
-    pub rules: GroundRules,
+    /// `[ground]` đang chạy: server đặt lại sau khi nạp bản sửa đã lưu và mỗi lần admin lưu khoá `ground`
+    /// (`set_rules`); mọi phép tính đọc lại mỗi lần dùng.
+    rules: RwLock<GroundRules>,
     maps: Mutex<HashMap<Room, VecDeque<GroundItem>>>,
     next_id: AtomicU64,
     skew_ms: AtomicU64,
@@ -213,11 +217,21 @@ pub struct Ground {
 impl Ground {
     pub fn new(rules: GroundRules) -> Self {
         Self {
-            rules,
+            rules: RwLock::new(rules),
             maps: Mutex::new(HashMap::new()),
             next_id: AtomicU64::new(1),
             skew_ms: AtomicU64::new(0),
         }
+    }
+
+    pub fn rules(&self) -> GroundRules {
+        *self.rules.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Luật mới cho lần dùng sau: hạn, thời gian giữ của món **đã nằm trên đất** cũng tính theo số mới (từ lúc rơi), số
+    /// đống tối đa áp ở lần rơi sau.
+    pub fn set_rules(&self, rules: GroundRules) {
+        *self.rules.write().unwrap_or_else(|e| e.into_inner()) = rules;
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<Room, VecDeque<GroundItem>>> {
@@ -232,16 +246,20 @@ impl Ground {
         self.skew_ms.fetch_add(ms, Ordering::Relaxed);
     }
 
+    fn expired_by(rules: &GroundRules, it: &GroundItem, now: u64) -> bool {
+        now >= it.dropped_at + rules.expire_secs as u64 * 1000
+    }
+
     fn expired(&self, it: &GroundItem, now: u64) -> bool {
-        now >= it.dropped_at + self.rules.expire_secs as u64 * 1000
+        Self::expired_by(&self.rules(), it, now)
     }
 
     pub fn protect_left(&self, it: &GroundItem, now: u64) -> u64 {
-        (it.dropped_at + self.rules.protect_secs as u64 * 1000).saturating_sub(now)
+        (it.dropped_at + self.rules().protect_secs as u64 * 1000).saturating_sub(now)
     }
 
     pub fn expires_in(&self, it: &GroundItem, now: u64) -> u64 {
-        (it.dropped_at + self.rules.expire_secs as u64 * 1000).saturating_sub(now)
+        (it.dropped_at + self.rules().expire_secs as u64 * 1000).saturating_sub(now)
     }
 
     pub fn place(
@@ -253,18 +271,19 @@ impl Ground {
         drops: &[Drop],
     ) -> Placed {
         let now = self.now();
+        let rules = self.rules();
         let mut out = Placed::default();
         let mut maps = self.lock();
         let list = maps.entry(room).or_default();
         list.retain(|it| {
-            let gone = self.expired(it, now);
+            let gone = Self::expired_by(&rules, it, now);
             if gone {
                 out.removed.push((it.id, EXPIRED));
             }
             !gone
         });
         for (i, d) in drops.iter().enumerate() {
-            let dx = (self.rules.spacing as u32 * i as u32).min(u16::MAX as u32) as u16;
+            let dx = (rules.spacing as u32 * i as u32).min(u16::MAX as u32) as u16;
             let it = GroundItem {
                 id: self.next_id.fetch_add(1, Ordering::Relaxed),
                 item_id: d.item_id,
@@ -281,7 +300,7 @@ impl Ground {
             list.push_back(it);
             out.added.push(it);
         }
-        while list.len() > self.rules.max_per_map as usize {
+        while list.len() > rules.max_per_map as usize {
             if let Some(old) = list.pop_front() {
                 out.removed.push((old.id, EVICTED));
                 out.added.retain(|a| a.id != old.id);
@@ -293,9 +312,10 @@ impl Ground {
     /// Cũ trước.
     pub fn list(&self, room: Room) -> Vec<GroundItem> {
         let now = self.now();
+        let rules = self.rules();
         self.lock().get(&room).map_or_else(Vec::new, |l| {
             l.iter()
-                .filter(|it| !self.expired(it, now))
+                .filter(|it| !Self::expired_by(&rules, it, now))
                 .copied()
                 .collect()
         })
@@ -333,11 +353,12 @@ impl Ground {
 
     pub fn sweep(&self) -> Vec<(Room, u64)> {
         let now = self.now();
+        let rules = self.rules();
         let mut out = Vec::new();
         let mut maps = self.lock();
         for (&room, list) in maps.iter_mut() {
             list.retain(|it| {
-                let gone = self.expired(it, now);
+                let gone = Self::expired_by(&rules, it, now);
                 if gone {
                     out.push((room, it.id));
                 }
@@ -421,3 +442,5 @@ pub fn grant_with(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_gear;

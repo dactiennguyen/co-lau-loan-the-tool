@@ -3,7 +3,8 @@
 //!
 //! Ai cần dữ liệu thì gọi `Shared::cat()` (clone một `Arc`) rồi dùng bản đó tới hết việc đang làm: một lần mua, một gói
 //! xử lý, một bước trận luôn thấy một bản thống nhất. Bản sửa chỉ đổi đồ rơi, cửa hàng, Đổi Lượng, nên những thứ giữ
-//! lâu từ lúc khởi động (bản đồ, quái, lịch boss, `Ground`) không phải đọc lại.
+//! lâu từ lúc khởi động (bản đồ, quái, lịch boss) không phải đọc lại. `Ground` giữ bản `[ground]` riêng: server đặt lại
+//! bằng `Ground::set_rules` sau khi nạp bản sửa đã lưu và khi admin lưu khoá `ground`.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};

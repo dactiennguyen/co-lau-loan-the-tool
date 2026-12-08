@@ -3758,7 +3758,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid",
+            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, ground",
             "required": true,
             "schema": {
               "type": "string"
@@ -22230,6 +22230,15 @@
             "type": "number",
             "format": "double",
             "description": "Xác suất dòng này ra mỗi trận thắng (đã nhân % tỉ lệ rơi của sự kiện)."
+          },
+          "gearLevel": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Dòng \"trang bị cấp L\" tự theo bảng vật phẩm (`gear_level` của dòng rơi): `items` là trang bị thường cấp đó lúc tính.",
+            "minimum": 0
           },
           "items": {
             "type": "array",

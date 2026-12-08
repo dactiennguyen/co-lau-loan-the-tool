@@ -11,7 +11,7 @@ import { keyed, type Keyed } from '@/lib/keyed'
 import { onlyMoney, setUnlocked } from '@/lib/mobDrops'
 import { PerHundred, RollItems, gearPresets, rollText, useItemDefs } from './RollItems'
 import { formatPercent } from '@/lib/format'
-import { noneChance } from '@/lib/dropGroups'
+import { gearOfLevel, noneChance } from '@/lib/dropGroups'
 import { Rate, RateLegend, rateInput } from '@/components/config/Explain'
 import { eventChance } from '@/lib/odds'
 import { EventChance, EventDropControl, onlyXuKhoa, type EventDrop } from './EventDrop'
@@ -105,7 +105,9 @@ export function BandsEditor({ cfg, event }: { cfg: ConfigDraft<DropBand[]>; even
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
         Mỗi nhóm áp cho quái có cấp trong khoảng; mỗi dòng bốc riêng theo tỉ lệ, ra thì lấy ngẫu nhiên một món trong danh
-        sách, số lượng đều trong khoảng. Dòng trang bị một cấp hiện gọn “Trang bị cấp 21 (30 món)”; món nhiều phần ra nhiều
+        sách, số lượng đều trong khoảng. Dòng trang bị một cấp hiện gọn “Trang bị cấp 21 (30 món)”; dòng “tự cập nhật” (chọn
+        bằng “Trang bị theo cấp…”) không lưu danh sách: server lấy mọi trang bị thường của cấp đó, nên thêm trang bị cấp 51
+        vào world.toml là món đó tự rơi ở dòng cấp 51. Món nhiều phần ra nhiều
         hơn (ví dụ Đá cấp 1 hai phần, Đá cấp 2 một phần = 67% / 33%). Cột “Mỗi 100 trận” là trung bình dòng đó ra trên 100
         trận thắng. Xu khóa còn nhân % của sự kiện. Boss thế giới không rơi đồ theo bảng này.
       </Typography.Paragraph>
@@ -148,6 +150,20 @@ export function BandsEditor({ cfg, event }: { cfg: ConfigDraft<DropBand[]>; even
                     render: (_, r, ri) => (
                       <RollItems
                         items={r.items}
+                        gearLevel={r.gear_level}
+                        onGearLevel={(level) =>
+                          set((d) => {
+                            const row = d[bi].rolls[ri]
+                            if (level == null) {
+                              // Về danh sách mã: đúng các món server đang bốc của cấp đó.
+                              if (row.gear_level != null) row.items = gearOfLevel(defs.list, row.gear_level)
+                              delete row.gear_level
+                            } else {
+                              row.items = []
+                              row.gear_level = level
+                            }
+                          })
+                        }
                         editing={open.has(`${bi}-${ri}`)}
                         setEditing={(v) =>
                           setOpen((o) => {
@@ -163,6 +179,7 @@ export function BandsEditor({ cfg, event }: { cfg: ConfigDraft<DropBand[]>; even
                         onChange={(v) =>
                           set((d) => {
                             d[bi].rolls[ri].items = v
+                            delete d[bi].rolls[ri].gear_level
                             if (onlyMoney(v)) setUnlocked(d[bi].rolls[ri], 0)
                           })
                         }

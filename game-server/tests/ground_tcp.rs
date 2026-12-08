@@ -38,6 +38,7 @@ fn arena() -> Catalog {
     let roll = |item, qty| DropRoll {
         chance: 1.0,
         items: vec![item],
+        gear_level: None,
         min: qty,
         max: qty,
         quality: 1,

@@ -337,6 +337,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
             DropRoll {
                 chance: 1.0,
                 items: vec![41],
+                gear_level: None,
                 min: 137,
                 max: 137,
                 quality: 1,
@@ -345,6 +346,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
             DropRoll {
                 chance: 1.0,
                 items: vec![1],
+                gear_level: None,
                 min: 1,
                 max: 1,
                 quality: 1,

@@ -55,6 +55,11 @@ pub struct Catalog {
     pub ground: crate::ground::GroundRules,
     #[serde(default, rename = "drop_band")]
     pub drop_bands: Vec<crate::ground::DropBand>,
+    /// Trang bị thường theo cấp (`ground::gear_of_level`) cho dòng rơi `gear_level`, tính sẵn khi nạp (`parse`) và sau mỗi
+    /// bản sửa (`tuning::Patch::apply`), không tính lại mỗi lần bốc. Đổi `items` hay `gear` bằng tay thì gọi
+    /// `refresh_gear_pools`. Không có trong world.toml.
+    #[serde(skip)]
+    pub gear_pools: std::collections::BTreeMap<u16, Vec<u32>>,
     #[serde(default, rename = "shop")]
     pub shops: Vec<crate::shops::ShopDef>,
     #[serde(default)]
@@ -117,6 +122,7 @@ impl Catalog {
         if !Self::declares(text, "open") {
             cat.opens = crate::open::usable_defaults(&cat);
         }
+        cat.refresh_gear_pools();
         let problems = cat.problems();
         if problems.is_empty() {
             Ok(cat)
@@ -137,6 +143,11 @@ impl Catalog {
 
     pub fn builtin() -> Self {
         Self::parse(BUILTIN).expect("data/world.toml đi kèm phải hợp lệ (có test kiểm tra)")
+    }
+
+    /// Tính lại `gear_pools` theo bảng vật phẩm và `[gear]` đang có.
+    pub fn refresh_gear_pools(&mut self) {
+        self.gear_pools = crate::ground::gear_pools(self);
     }
 
     /// Test dựa vào nội dung cụ thể dùng file này để không đổi theo dữ liệu thật.

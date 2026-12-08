@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Alert, App, Button, Card, Input, Segmented, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain, RateLegend, rateInput } from '@/components/config/Explain'
@@ -13,16 +13,22 @@ import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constan
 import type { CraftDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { CraftDetail, slotLabel } from './CraftDetail'
+import { CraftGrid } from './CraftGrid'
 
 const GROUPS = ['Trang bị', 'Cánh', 'Băng Kiếm']
 const GROUP_OPTIONS = GROUPS.map((label, value) => ({ value, label }))
 
 /** Loại để lọc bảng: trang bị theo ô (Nón, Áo…), còn lại theo nhóm (Cánh, Băng Kiếm). */
 const kindOf = (c: CraftDef) => (c.group === 0 && c.output.slot ? `slot:${c.output.slot}` : `group:${c.group}`)
+/** Công thức nằm trong bảng món × bậc (trang bị ngẫu nhiên theo ô). */
+const inGrid = (c: CraftDef) => c.group === 0 && c.output.slot != null
+const OTHER = 'other'
 const kindLabel = (k: string) => (k.startsWith('slot:') ? slotLabel(k.slice(5) as CraftDef['output']['slot']) : GROUPS[Number(k.slice(6))] ?? k)
 
-/** Chế tạo ở Pháp sư (khoá `crafts`): mỗi dòng một công thức; mở dòng để sửa nguyên liệu, món ra, món mất khi thất bại. */
-/** Tab Chế tạo của Pháp sư (khoá `crafts`); bản nháp do SmithPage giữ để chuyển tab không mất. */
+/**
+ * Tab Chế tạo của Pháp sư (khoá `crafts`); bản nháp do SmithPage giữ để chuyển tab không mất. Trên cùng là bảng trang bị
+ * món × bậc (sửa nhanh tỉ lệ, phí); dưới là danh sách mọi công thức, mở dòng để sửa nguyên liệu, món ra, món mất khi thất bại.
+ */
 export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
   const { modal } = App.useApp()
   const rows = useMemo(() => cfg.draft ?? [], [cfg.draft])
@@ -36,16 +42,33 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
     return dup
   }, [rows])
 
-  const [kind, setKind] = useState('all')
+  // Mặc định danh sách chỉ hiện công thức ngoài bảng món × bậc (Cánh, Băng Kiếm, món cố định), vì trang bị đã ở bảng.
+  const [kind, setKind] = useState(OTHER)
   const kinds = useMemo(() => [...new Set(rows.map(kindOf))], [rows])
+  const others = useMemo(() => rows.filter((c) => !inGrid(c)).length, [rows])
+  const gridCount = rows.length - others
   // Đang lọc: `i` của bảng là vị trí trong danh sách lọc, `_key` là vị trí gốc trong bản nháp.
   // Loại đang chọn không còn dòng nào (xoá hết, Hủy bản nháp) thì về Tất cả, kẻo bảng trống mà thanh lọc đã ẩn.
-  const shown = kind !== 'all' && kinds.includes(kind) ? kind : 'all'
-  const view = useMemo(() => keyed(rows).filter((c) => shown === 'all' || kindOf(c) === shown), [rows, shown])
+  const shown = kind === OTHER ? (others > 0 && gridCount > 0 ? OTHER : 'all') : kind !== 'all' && kinds.includes(kind) ? kind : 'all'
+  const view = useMemo(
+    () => keyed(rows).filter((c) => shown === 'all' || (shown === OTHER ? !inGrid(c) : kindOf(c) === shown)),
+    [rows, shown],
+  )
   const at = (i: number) => Number(view[i]?._key ?? i)
   const setAt = (k: number, fn: (c: CraftDef) => void) => mutate(cfg, (d) => fn(d[k]))
   const set = (i: number, fn: (c: CraftDef) => void) => setAt(at(i), fn)
   const itemName = (id: number) => nameOf(id, names.get(id)?.name)
+  const mark = (c: CraftDef, k: number) =>
+    !defaults.has(c.id) ? <Tag color="blue">mới</Tag> : defaults.get(c.id) !== JSON.stringify(rows[k]) ? <Tag color="gold">sửa</Tag> : null
+  const listRef = useRef<HTMLDivElement>(null)
+  /** "Sửa đủ" ở bảng: lọc danh sách theo loại của công thức, mở dòng đó và cuộn tới. */
+  const open = (k: number) => {
+    const c = rows[k]
+    if (!c) return
+    setKind(kindOf(c))
+    setExpanded([String(k)])
+    requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
 
   const columns: TableColumnsType<Keyed<CraftDef>> = [
     {
@@ -64,7 +87,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
             status={dupIds.has(c.id) ? 'error' : undefined}
             onChange={(v) => set(i, (x) => void (x.id = v))}
           />
-          {!defaults.has(c.id) ? <Tag color="blue">mới</Tag> : defaults.get(c.id) !== JSON.stringify(rows[at(i)]) ? <Tag color="gold">sửa</Tag> : null}
+          {mark(c, at(i))}
         </Space>
       ),
     },
@@ -177,13 +200,17 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
         <Explain title="Chế tạo tính thế nào">
           Mỗi lần chế trả phí rồi bốc theo <b>tỉ lệ</b>: thành công thì mất nguyên liệu và nhận món; thất bại thì mất phí và món
           ở ô “Thất bại thì mất” (trống: mất cả nguyên liệu). Tỉ lệ 50% là trung bình 2 lần mới ra 1 món, tức tốn gấp đôi phí và
-          phần nguyên liệu mất khi thất bại. Trang bị ngẫu nhiên có thể ra Sử Thi theo % riêng (bốc sau khi thành công). Mở một
-          dòng (dấu + bên trái) để sửa nguyên liệu, món ra, phẩm chất, khoá, món mất khi thất bại và xem chi phí trung bình mỗi
-          món. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
+          phần nguyên liệu mất khi thất bại. Trang bị ngẫu nhiên có thể ra Sử Thi theo % riêng (bốc sau khi thành công). Bảng
+          món × bậc sửa nhanh tỉ lệ và phí; “Sửa đủ” hoặc mở một dòng ở danh sách (dấu + bên trái) để sửa nguyên liệu, món ra,
+          phẩm chất, khoá, món mất khi thất bại và xem chi phí trung bình mỗi món. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
         </Explain>
         <RateLegend />
         <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} công thức</Typography.Text>} />
-        {kinds.length > 1 && (
+        <Card size="small" title="Trang bị: món × bậc" extra={<Typography.Text type="secondary">Cánh, Băng Kiếm và món cố định ở danh sách dưới</Typography.Text>}>
+          <CraftGrid rows={rows} itemName={itemName} mark={mark} onSet={setAt} onOpen={open} />
+        </Card>
+        <div ref={listRef} />
+        {(kinds.length > 1 || shown === OTHER) && (
           <Segmented
             value={shown}
             onChange={(v) => {
@@ -191,6 +218,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
               setExpanded([])
             }}
             options={[
+              ...(others > 0 && gridCount > 0 ? [{ value: OTHER, label: `Ngoài bảng (${others})` }] : []),
               { value: 'all', label: `Tất cả (${rows.length})` },
               ...kinds.map((k) => ({ value: k, label: `${kindLabel(k)} (${rows.filter((c) => kindOf(c) === k).length})` })),
             ]}
