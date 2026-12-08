@@ -1,4 +1,4 @@
-"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn và M30 Tuyết Lĩnh vào game (docs/remake/mob-art.md mục 5).
+"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh và M31 Hỏa Diệm Sơn vào game (docs/remake/mob-art.md mục 5).
 
 Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
   1. Làn quái: lớp 3 của game-server/data/maps/M16.bin, M17.bin (và design/map-art/out/) đang toàn 1 (map vẽ mới chưa có quái).
@@ -8,8 +8,10 @@ Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
      giống tấm gốc (GUID cố định theo tên tệp). --write chạy tiếp `npm run export:entities` và kiểm MapEntityArt.asset có
      đủ tấm mới: màn đánh (FighterView) và map đều tìm hình quái ở đó, thiếu là quái không hiện (06/12 đã quên bước này).
   3. game-server/data/world.toml: [[mob]] và [[spawn]] (x = cột·32, y = (hàng + 1)·32 của ô sinh, hồi 15 s) giữa hai
-     dòng đánh dấu, mỗi khối trong BLOCKS một cặp (M16/M17: quái từ 288, ô sinh từ 628; M30: quái từ 313, ô sinh từ 697);
-     chạy lại thì thay khối cũ.
+     dòng đánh dấu, mỗi khối trong BLOCKS một cặp (M16/M17: quái từ 288, ô sinh từ 628; M30: quái từ 313, ô sinh từ 697;
+     M31: quái từ 323, ô sinh từ 731); chạy lại thì thay khối cũ.
+Con trong PENDING chưa có đủ 4 tệp out/ thì bỏ qua cả ba việc (không làn, không ảnh, không [[mob]]/[[spawn]]) nhưng vẫn giữ
+mã quái và mã ô sinh của nó; dựng xong out/ chạy lại đúng lệnh --write là con đó vào game, các mã khác không đổi.
 
 Chỉ số nội suy từ quái gốc cấp 140–209 (Ngưu Ma Thống Lĩnh 150, Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190):
 máu 4400 + 14·(cấp − 150), tấn công 850 + 6·(cấp − 150), phòng thủ 75 + (cấp − 150)/4, nhân theo kiểu con (nhanh: máu ×0,85,
@@ -69,19 +71,55 @@ WIRE = {
         # canh Băng Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 96–122), boss Hàn Băng Long đứng ô (111, 4) trên làn giữa
         ('han_binh', 102250, 'Hàn Binh Băng Giáp', 207, WATER, 'to', 3),
     ],
+    # M31 Hỏa Diệm Sơn (08/12): id quái 323–329 theo thứ tự này, cấp như M30 dời lên 20 (212–227, boss 330 cấp 228 viết tay).
+    # Mỗi loại một mặt đất riêng (ZONES); mặt đất 12–17 cột nên mỗi loại 2 làn, không 4 như M30.
+    31: [
+        ('hoa_ho', 102270, 'Hỏa Hồ', 212, FIRE, 'nhanh', 2),
+        ('nham_thach', 102280, 'Nham Thạch Quái', 214, THUNDER, 'trau', 2),
+        ('hoa_nha', 102290, 'Hỏa Nha', 216, FIRE, 'nhanh', 2),
+        ('xich_diem_xa', 102300, 'Xích Diệm Xà', 219, FIRE, 'vua', 2),
+        ('hac_diem_binh', 102310, 'Hắc Diệm Binh', 221, THUNDER, 'vua', 2),
+        ('dung_nham_te', 102320, 'Dung Nham Tê', 224, FIRE, 'trau', 2),
+        # canh Hỏa Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 50–73), boss Hắc Viêm Ma đứng trên làn giữa
+        ('hoa_mon_ve', 102330, 'Hỏa Môn Vệ', 227, FIRE, 'to', 3),
+    ],
 }
-GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
+# Thư mục con có thể chưa có khung (vd. Codex hết lượt): thêm tên vào đây để gắn các con còn lại trước, giữ chỗ mã của nó
+PENDING = set()
+GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123), 31: ('hoa_mon_ve', 4, 51, 74)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
 LEFT = 8                                  # chừa mép trái: biển Bản đồ (x 32) và chỗ vào map
 # Ô không cho làn quái đi qua: chỗ NPC đứng (cột x/32, hàng y/32 của [[npc]]) ± 2 cột, để quái không đè lên NPC.
 # M30 ít đất phẳng hơn M16/M17 (nhiều đảo 4 ô) nên mỗi loại quái thường chỉ 4 làn.
-AVOID = {30: {(r, c) for r, c0 in [(25, 5), (23, 33), (18, 66), (24, 138), (24, 134)] for c in range(c0 - 2, c0 + 3)}}
+AVOID = {30: {(r, c) for r, c0 in [(25, 5), (23, 33), (18, 66), (24, 138), (24, 134)] for c in range(c0 - 2, c0 + 3)},
+         # M31: chỗ để trống cho NPC (design/map-art/ai/m31/README.md; mặt đất hàng g → hàng làn g − 1): cổng + Tiền Đồn
+         # mặt 25 cột 3–9, thợ rèn mặt 22 cột 19–23, Hỏa Động mặt 21 cột 60–63, trại luyện võ mặt 21 cột 134–142, cộng
+         # NPC thật 184–188 ± 2 cột như M30: 184 cột 5, 185 cột 22, 186 cột 62, 188 cột 139, 187 cột 141
+         31: ({(r, c) for r, c0, c1 in [(24, 3, 9), (21, 19, 23), (20, 60, 63), (20, 134, 142)] for c in range(c0, c1 + 1)}
+              | {(r, c) for r, c0 in [(24, 5), (21, 22), (20, 62), (20, 139), (20, 141)] for c in range(c0 - 2, c0 + 3)})}
+# Mặt đất riêng của từng loại (hàng làn, cột đầu, cột cuối + 1[, ô cách]); có thì chỉ chia đúng đoạn đó thành `số con` làn
+# đều nhau cách 2 ô (hay `ô cách`), không chọn đoạn trên cả map như M16/M17/M30. Hỏa Hồ, Hỏa Nha còn 11 cột sau khi chừa
+# NPC 185, 186 ± 2 cột nên 2 làn cách 1 ô.
+ZONES = {31: {'hoa_ho': (21, 25, 36, 1), 'nham_thach': (24, 39, 56), 'hoa_nha': (20, 65, 76, 1),
+              'xich_diem_xa': (23, 79, 95), 'hac_diem_binh': (19, 99, 115), 'dung_nham_te': (22, 118, 132)}}
 # Mỗi khối: các map, id quái và id ô sinh đầu tiên, hai dòng đánh dấu trong world.toml, chỗ chèn lần đầu
 BLOCKS = [
     ([16, 17], 288, 628, '# --- Quái M16/M17 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M16/M17 ---',
      '\n# Boss bản đồ máu chung'),
     ([30], 313, 697, '# --- Quái M30 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M30 ---',
      '\n# ---- Chuỗi Tuyết Lĩnh: nhiệm vụ'),
+    # M31: sau boss Hàn Băng Long (322, spawn 730, map_boss), trước cổng M17 ↔ M30; boss Hắc Viêm Ma 330 viết tay sau khối
+    ([31], 323, 731, '# --- Quái M31 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M31 ---',
+     '\n# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh)'),
 ]
+
+
+def sheets(n):
+    return (f'{n}.png', f'{n + 9}.fx.bytes', f'{n + 8}.png', f'{n + 8}.fx.bytes')
+
+
+def ready(key, n):
+    """Con có đủ ảnh để gắn: mọi con ngoài PENDING bắt buộc có đủ (thiếu là lỗi ở copy_art)"""
+    return key not in PENDING or all((HERE / 'ai' / key / 'out' / name).exists() for name in sheets(n))
 
 
 def load(path):
@@ -153,6 +191,21 @@ def lanes(mid, types, rows, cols):
             placed.append(((gr, a, a + n), key))
         cands = [s for s in cands if not (s[0] == gr and s[1] < g1 and s[2] > g0)]
     rest = [p for p in plan if not guard or p[0] != guard[0]]
+    if mid in ZONES:
+        for p in rest:
+            if not ready(p[0], p[1]):                        # chờ khung: để trống mặt đất của nó
+                continue
+            r, z0, z1, *gap = ZONES[mid][p[0]]
+            gap = gap[0] if gap else 2
+            count = p[6]
+            n = (z1 - z0 - gap * (count - 1)) // count
+            assert n >= 5, (p[0], n)
+            for i in range(count):                           # chia đều mặt đất của loại này, cách `gap` ô, dư dồn cho làn cuối
+                a = z0 + i * (n + gap)
+                e = z1 if i == count - 1 else a + n
+                assert all(stand(types, cols, r, c) and (r, c) not in AVOID.get(mid, ()) for c in range(a, e)), (p[0], r, a, e)
+                placed.append(((r, a, e), p[0]))
+        return placed
     want = sum(p[6] for p in rest)
     picked = sorted(spread(cands, want, []), key=lambda s: ((s[1] + s[2]) / 2, s[0]))
     i = 0
@@ -216,6 +269,12 @@ def toml(all_placed, mob_id, spawn_id, begin, end):
     mobs, spawns = [begin], []
     for mid, placed in all_placed.items():
         for key, n, name, level, element, kind, count in WIRE[mid]:
+            if not ready(key, n):                            # chờ khung: giữ chỗ mã quái và mã ô sinh
+                mobs += [f'# M{mid} mã {mob_id} {name} (design/mob-art/ai/{key}): chờ khung, ô sinh {spawn_id}–'
+                         f'{spawn_id + count - 1} để dành', '']
+                mob_id += 1
+                spawn_id += count
+                continue
             hp, atk, df = stats(level, kind)
             mobs += [f'# M{mid}, design/mob-art/ai/{key}; chỉ số nội suy theo cấp, kiểu "{kind}"', '[[mob]]',
                      f'id = {mob_id}', f'name = "{name}"', f'level = {level}', f'element = {element}', f'sprite = {n}',
@@ -243,7 +302,9 @@ def copy_art(write):
     files = []
     for plan in WIRE.values():
         for key, n, *_ in plan:
-            for name in (f'{n}.png', f'{n + 9}.fx.bytes', f'{n + 8}.png', f'{n + 8}.fx.bytes'):
+            if not ready(key, n):
+                continue
+            for name in sheets(n):
                 src = HERE / 'ai' / key / 'out' / name
                 assert src.exists(), src
                 files.append(name)
@@ -262,7 +323,7 @@ def check_entity_art():
     """npm run export:entities rồi kiểm mỗi con có cả tấm trận n và tấm đi n+8 trong MapEntityArt.asset"""
     subprocess.run(['npm', 'run', 'export:entities'], cwd=ROOT, check=True, capture_output=True)
     have = set(map(int, re.findall(r'^  - id: (\d+)$', ENTITY_ART.read_text(), re.M)))
-    need = {s for rows in WIRE.values() for _, n, *_ in rows for s in (n, n + 8)}
+    need = {s for rows in WIRE.values() for k, n, *_ in rows if ready(k, n) for s in (n, n + 8)}
     miss = sorted(need - have)
     assert not miss, f'MapEntityArt.asset thiếu tấm {miss}'
     print(f'MapEntityArt.asset: đủ {len(need)} tấm quái mới')
@@ -277,7 +338,7 @@ def main():
         b, rows, cols = load(BINS[0] / f'M{mid}.bin')
         n = rows * cols
         placed = lanes(mid, b[15 + n:15 + 2 * n], rows, cols)
-        assert len(placed) == sum(p[6] for p in WIRE[mid]), (mid, len(placed))
+        assert len(placed) == sum(p[6] for p in WIRE[mid] if ready(p[0], p[1])), (mid, len(placed))
         all_placed[mid] = placed
         print(f'M{mid}: {len(placed)} làn')
         print(ascii(mid, placed))

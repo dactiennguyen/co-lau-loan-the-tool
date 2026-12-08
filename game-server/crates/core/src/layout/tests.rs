@@ -177,3 +177,63 @@ fn broken_files_are_refused() {
     v2[4] = 2;
     assert!(MapLayout::parse(&v2).is_err(), "phiên bản lạ");
 }
+
+/// Quái M31 Hỏa Diệm Sơn (design/mob-art/wire.py `ZONES`, `AVOID`): mỗi loại chỉ đi trên mặt đất riêng của nó (bảng ở
+/// design/map-art/ai/m31/README.md), Hỏa Môn Vệ và boss Hắc Viêm Ma trên đỉnh trước Hỏa Môn; NPC 184–188 và 2 cột mỗi bên
+/// không có làn quái.
+#[test]
+fn m31_mobs_walk_their_own_ground_and_leave_the_npc_spots_free() {
+    let cat = crate::data::Catalog::builtin();
+    let all = Layouts::builtin();
+    let m31 = all.get(31).unwrap();
+    // (quái, hàng mặt đất, cột đầu, cột cuối)
+    let zones: [(u32, u16, u16, u16); 8] = [
+        (323, 22, 25, 35),
+        (324, 25, 39, 55),
+        (325, 21, 65, 75),
+        (326, 24, 79, 94),
+        (327, 20, 99, 114),
+        (328, 23, 118, 131),
+        (329, 5, 50, 73),
+        (330, 5, 59, 72),
+    ];
+    let spawns: Vec<_> = cat.spawns.iter().filter(|s| s.map == 31).collect();
+    assert_eq!(
+        spawns.len(),
+        6 * 2 + 3 + 1,
+        "6 loại × 2 làn, 3 Hỏa Môn Vệ, 1 boss"
+    );
+    for s in spawns {
+        let &(_, ground, c0, c1) = zones
+            .iter()
+            .find(|z| z.0 == s.mob)
+            .unwrap_or_else(|| panic!("spawn {}: quái {} không thuộc M31", s.id, s.mob));
+        let (left, right) = m31.mob_lane(s.x, s.y);
+        assert_eq!(
+            s.y,
+            ground * 32,
+            "spawn {}: chân trên mặt đất hàng {ground}",
+            s.id
+        );
+        assert!(
+            c0 * 32 <= left && right <= (c1 + 1) * 32,
+            "spawn {} (quái {}): làn {left}–{right} ra ngoài cột {c0}–{c1}",
+            s.id,
+            s.mob
+        );
+    }
+    let npcs: Vec<_> = cat.npcs.iter().filter(|n| n.map == 31).collect();
+    assert_eq!(npcs.len(), 5, "NPC 184–188");
+    for n in npcs {
+        let (col, foot) = ((n.x + 16) / 32, n.y + 32);
+        for c in col - 2..=col + 2 {
+            assert_eq!(
+                m31.mob_lane(c * 32, foot),
+                (c * 32, c * 32),
+                "NPC {} {}: cột {c} (mặt y {foot}) có làn quái",
+                n.id,
+                n.name
+            );
+        }
+    }
+}

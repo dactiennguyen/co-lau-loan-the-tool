@@ -4503,7 +4503,7 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
-    // world.toml: quái tới cấp 208 (M30 Tuyết Lĩnh), quà lên cấp tới 200.
+    // world.toml: quái tới cấp 228 (boss M31 Hỏa Diệm Sơn), quà lên cấp tới 200.
     let top = def.mobs.iter().map(|m| m.level).max().unwrap();
     let new_max = 200;
     assert!(top > new_max, "có quái cấp {top} > {new_max}");
