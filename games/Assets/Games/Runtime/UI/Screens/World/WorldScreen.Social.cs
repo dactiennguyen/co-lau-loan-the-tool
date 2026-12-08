@@ -61,12 +61,7 @@ namespace Games.UI.Screens
             _hud.OpenPlayerMenu(target, () => _view != null && _view.TargetPlayer == id && _view.Roster?.Find(id) != null);
         }
 
-        // docs/app/player-menu-ui.md#chạm-người-chơi-trên-bản-đồ: chạm nhân vật chỉ để chọn mục tiêu.
-        void OnMapTapped(Vector2 stage)
-        {
-            if (_view == null) return;
-            int id = _view.PlayerAt(stage);
-            if (id >= 0) _view.SelectPlayer(id);
-        }
+        // docs/app/player-menu-ui.md#chạm-bản-đồ
+        void OnMapTapped(Vector2 stage) => _view?.TapAt(stage);
     }
 }

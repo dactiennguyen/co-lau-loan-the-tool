@@ -101,11 +101,19 @@ namespace Games.UI.Screens
                 Body.DropKeys();
                 Entities?.Talk(TargetNpc);
             }
-            else Body.WalkToward(MapAttack.WalkKey(heroLeft, left));
+            else
+            {
+                _walkDrop = null;
+                Body.WalkToward(MapAttack.WalkKey(heroLeft, left));
+            }
             return true;
         }
 
-        int? WalkGoal() => TargetNpc != null ? NpcPlacement.RecordLeft(TargetNpc.Place.x) : (int?)null;
+        bool WalkDone()
+        {
+            if (_walkDrop != null) return DropWalkDone();
+            return TargetNpc == null || MapAttack.WalkArrived(MapAttack.HeroLeft(Body.X), NpcPlacement.RecordLeft(TargetNpc.Place.x));
+        }
 
         internal void ShowAttackPose()
         {
@@ -150,9 +158,10 @@ namespace Games.UI.Screens
         // docs/app/quest-pathfind.md#quái-và-boss
         /// <summary>
         /// Tìm đường tới quái xong (<c>sqa.a(sqir, sqlp, sqc)</c> 0x1a5a9a4): chọn quái như chạm vào nó (<c>sqlp.a(quái)</c>) và quay
-        /// mặt về quái (<c>sqlp.g(4/8)</c> 0x125b0d0, chỉ gán hướng, không đánh).
+        /// mặt về quái (<c>sqlp.g(4/8)</c> 0x125b0d0, chỉ gán hướng, không đánh). Chạm quái trên bản đồ (<paramref name="faceRight"/> null)
+        /// chỉ chọn, không quay mặt.
         /// </summary>
-        public void SelectMob(int index, bool faceRight)
+        public void SelectMob(int index, bool? faceRight)
         {
             if (!MobShown(index)) return;
             if (TargetNpc != null) TargetNpc.Selected = false;
@@ -161,7 +170,7 @@ namespace Games.UI.Screens
             TargetDrop = null;
             Target = index;
             _manualTarget = true;
-            if (Body != null) Body.FacingRight = faceRight;
+            if (Body != null && faceRight.HasValue) Body.FacingRight = faceRight.Value;
             PlaceFocus();
             PlaceDropFocus();
         }
@@ -238,15 +247,14 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Người chơi khác dưới điểm chạm <paramref name="stage"/> (toạ độ sân khấu, y xuống), người đầu tiên theo thứ tự danh sách
-        /// như <c>sqis.g(II)</c> 0x1021a58; −1 khi không trúng ai. Quái, NPC chạm để chọn chưa làm.
+        /// Người chơi khác dưới điểm chạm (toạ độ bản đồ), người đầu tiên theo thứ tự danh sách như <c>sqis.g(II)</c> 0x1021a58;
+        /// −1 khi không trúng ai.
         /// </summary>
-        public int PlayerAt(Vector2 stage)
+        int PlayerAt(int x, int y)
         {
             if (Roster == null || Players == null) return -1;
-            Vector2 world = Camera + stage;
             foreach (MapPlayer p in Roster.List)
-                if (Players.Players.TryGetValue(p.Id, out PlayerView v) && MapAttack.PlayerTapHits(world.x, world.y, v.Feet.x, v.Feet.y))
+                if (Players.Players.TryGetValue(p.Id, out PlayerView v) && MapAttack.PlayerTapHits(x, y, v.Feet.x, v.Feet.y))
                     return p.Id;
             return -1;
         }

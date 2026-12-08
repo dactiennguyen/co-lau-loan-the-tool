@@ -40,7 +40,7 @@ namespace Games.UI.Screens
             viewport.gameObject.AddComponent<RectMask2D>();
             Image clear = UiKit.Image("Clear", viewport, Clear);
             UiKit.Stretch(clear.rectTransform);
-            // docs/app/player-menu-ui.md#chạm-người-chơi-trên-bản-đồ: nền dưới cùng nhận chạm/click trên cả bản đồ; NPC, đồ rơi nằm trên nên nhận trước
+            // docs/app/player-menu-ui.md#chạm-bản-đồ: nền dưới cùng nhận mọi chạm/click trên bản đồ (NPC, hòm không nhận raycast), MapView.TapAt xét theo thứ tự sqis.g
             clear.raycastTarget = true;
             clear.gameObject.AddComponent<TapCatcher>().Tapped = Tap;
             Texture2D farTexture = layout != null && art != null ? art.Texture(layout.far) : null;
@@ -85,7 +85,7 @@ namespace Games.UI.Screens
                 Body.FacingRight = pose.FacingRight;
                 Body.BeforeStep = WorldTick;
                 Body.AfterStep = HeroStepped;
-                Body.WalkGoal = WalkGoal;
+                Body.WalkDone = WalkDone;
                 Body.Sound = MapSounds.Play;
             }
             BuildDrops(world: _world);

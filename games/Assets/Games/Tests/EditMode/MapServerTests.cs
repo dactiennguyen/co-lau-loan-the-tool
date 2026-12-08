@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Map;
 using Games.UI;
 using Games.UI.Screens;
@@ -202,7 +203,7 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Npc_body_button_click_selects_through_the_map_target_and_clears_others()
+        public void Npc_body_tap_selects_through_the_map_target_and_clears_others()
         {
             WithView(OfflineMap(), new List<MobInfo> { Mob(1, "Gà Điên", 300) }, view =>
             {
@@ -213,40 +214,111 @@ namespace Games.Tests
                 typeof(MapView).GetProperty(nameof(MapView.Target)).SetValue(view, 0);
                 Assume.That(view.Target, Is.EqualTo(0));
 
-                a.Button.onClick.Invoke();
+                view.Entities.TapBody(a);
                 Assert.AreSame(a, view.TargetNpc, "sqlp.a(Object): H = NPC");
                 Assert.AreEqual(-1, view.Target, "chọn NPC bỏ quái đang nhắm (I)");
                 Assert.AreEqual(a.Place.name, view.TargetLabel);
                 Assert.IsTrue(a.Selected);
                 Assert.AreEqual(0, asked);
 
-                b.Button.onClick.Invoke();
+                view.Entities.TapBody(b);
                 Assert.AreSame(b, view.TargetNpc);
                 Assert.IsFalse(a.Selected, "chỉ một NPC được chọn");
                 Assert.IsTrue(b.Selected);
                 Assert.AreEqual(0, asked, "NPC khác chưa chọn: chỉ chọn");
-                a.Button.onClick.Invoke();
+                view.Entities.TapBody(a);
                 Assert.AreEqual(0, asked, "A đã bị bỏ chọn nên chạm lại chỉ chọn, không nói");
                 Assert.AreSame(a, view.TargetNpc);
                 NearNpc(view, a);
-                a.Button.onClick.Invoke();
+                view.Entities.TapBody(a);
                 Assert.AreEqual(1, asked, "chạm lần hai mới nói");
 
                 GroundDrop drop = view.AddDrop(new GroundDropRecord { Uid = "u", ItemId = 1, Seconds = 600, X = 300, Y = 600 }, 1);
                 view.SelectDrop(drop);
                 Assert.IsNull(view.TargetNpc);
                 Assert.IsFalse(a.Selected, "chọn đồ rơi bỏ chọn NPC");
-                b.Button.onClick.Invoke();
+                view.Entities.TapBody(b);
                 Assert.IsNull(view.TargetDrop, "chọn NPC bỏ đồ rơi (J)");
                 Assert.AreSame(b, view.TargetNpc);
 
                 view.SwitchTarget();
                 if (view.TargetNpc != b) Assert.IsFalse(b.Selected, "đổi mục tiêu sang thứ khác thì bỏ chọn NPC");
-                a.Button.onClick.Invoke();
+                view.Entities.TapBody(a);
                 Assume.That(view.TargetNpc, Is.SameAs(a));
                 view.KeyPressed(AttackSpec.Key.DropManual[0]);
                 Assert.IsNull(view.TargetNpc, "phím bỏ chọn tay: bỏ NPC");
                 foreach (MapEntityLayer.NpcView n in view.Entities.Npcs) Assert.IsFalse(n.Selected, "bỏ chọn: không NPC nào sáng");
+            });
+        }
+
+        static Vector2 RecordMiddle(MapPlace p)
+        {
+            (int l, int t, int w, int h) = PortalPlacement.Record(p);
+            return new Vector2(l + w / 2, t + h / 2);
+        }
+
+        static bool AnyNpcAt(MapView view, Vector2 at)
+        {
+            foreach (MapEntityLayer.NpcView n in view.Entities.Npcs)
+                if (n.Place.type == MapPlace.Npc && MapAttack.NpcTapHits((int)at.x, (int)at.y, n.Place)) return true;
+            return false;
+        }
+
+        // docs/app/player-menu-ui.md#chạm-bản-đồ: sqis.g(II) 0x1021a58 (giả lập 1.2.0, 08/12).
+        [Test]
+        public void Map_tap_checks_npc_records_before_drops_and_mobs()
+        {
+            WithView(OfflineMap(), new List<MobInfo>(), view =>
+            {
+                view.Camera = Vector2.zero;
+                MapEntityLayer.NpcView npc = view.Entities.Npcs.First(n => n.Place.type == MapPlace.Npc);
+                int asked = 0;
+                view.Entities.TalkOverride = n => { asked++; return true; };
+                Vector2 at = RecordMiddle(npc.Place);
+                GroundDrop drop = view.AddDrop(new GroundDropRecord { Uid = "u", ItemId = 1, Seconds = 600, X = (int)at.x - 19, Y = (int)at.y + 13 }, 1);
+                Assume.That(MapAttack.DropTapHits((int)at.x, (int)at.y, drop.X, drop.Y, drop.Width, drop.Height));
+
+                view.TapAt(at);
+                Assert.AreSame(npc, view.TargetNpc, "NPC đứng trước đồ rơi trong sqis.g");
+                Assert.IsNull(view.TargetDrop);
+                Assert.AreEqual(0, asked, "chạm NPC chưa chọn chỉ chọn");
+
+                NearNpc(view, npc);
+                view.TapAt(at);
+                Assert.AreEqual(1, asked, "chạm lại NPC đang chọn: sqis.G() nói chuyện trong tầm");
+
+                view.Body.Place(NpcPlacement.RecordLeft(npc.Place.x) + 400, NpcPlacement.RecordTop(npc.Place.y) + PhysicsSpec.Height);
+                Assume.That(npc.Selected);
+                Vector2 icon = new Vector2(npc.CenterX, npc.BubbleBottom - 1);
+                Assume.That(npc.SelectHitAt((int)icon.x, (int)icon.y));
+                view.TapAt(icon);
+                Assert.AreEqual(1, asked, "biểu tượng nói chuyện xa NPC: không nói");
+                Assert.IsTrue(view.WalkingTo, "biểu tượng nói chuyện xa NPC: tự đi tới (sqis.G)");
+            });
+        }
+
+        [Test]
+        public void Map_tap_selects_the_last_mob_hit_without_turning_the_hero()
+        {
+            WithView(OfflineMap(), new List<MobInfo> { Mob(1, "Gà Điên", 900), Mob(2, "Heo Mọi", 900) }, view =>
+            {
+                view.Camera = Vector2.zero;
+                Assume.That(view.Entities.Mobs.Count, Is.EqualTo(2));
+                MobWalker a = view.Entities.Mobs[0].Walker, b = view.Entities.Mobs[1].Walker;
+                var at = new Vector2(Mathf.Max(a.X, b.X), Mathf.Max(a.Y, b.Y));
+                Assume.That(MapAttack.MobTapHits((int)at.x, (int)at.y, a) && MapAttack.MobTapHits((int)at.x, (int)at.y, b));
+                Assume.That(AnyNpcAt(view, at), Is.False);
+                view.Body.FacingRight = at.x < view.Body.X;
+                bool facing = view.Body.FacingRight;
+
+                view.TapAt(at);
+                Assert.AreEqual(1, view.Target, "hai con cùng trúng: con sau cùng trong mảng");
+                Assert.AreEqual(facing, view.Body.FacingRight, "sqlr.a không quay mặt nhân vật");
+                Assert.AreEqual(-1, view.Fighting, "chạm quái chỉ chọn, không đánh");
+                StringAssert.StartsWith(view.Entities.Mobs[1].Kind.name, view.TargetLabel);
+
+                view.TapAt(new Vector2(-50, -50));
+                Assert.AreEqual(1, view.Target, "chạm chỗ trống: không bỏ chọn");
             });
         }
 

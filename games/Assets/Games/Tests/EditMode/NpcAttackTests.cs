@@ -56,6 +56,42 @@ namespace Games.Tests
             v.Follow();
         }
 
+        // docs/app/player-menu-ui.md#chạm-bản-đồ: chạm lại hòm đang chọn khi xa thì tự đi (sqcg.a(hòm)), tới nơi chỉ đứng lại.
+        [Test]
+        public void Retap_on_a_far_chosen_drop_walks_to_it_and_stands_without_asking()
+        {
+            WithView(view =>
+            {
+                Assume.That(view.Body, Is.Not.Null);
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                StandBeside(view, npc, 150);
+                Assume.That(view.Body.State, Is.EqualTo(MoveState.Stand));
+                int asked = 0;
+                view.DropTapped += _ => asked++;
+                // hòm trên đất của NPC, bên trái nhân vật (đường đi tới NPC đã thử ở test dưới)
+                GroundDrop drop = view.AddDrop(new GroundDropRecord { Uid = "w", ItemId = 1, Seconds = 600, X = Left(npc), Y = (int)(npc.Place.y * MapSpec.ClientPerServer) }, 1);
+                for (int i = 0; i < 30; i++) Step(view);
+                int heroLeft = MapAttack.HeroLeft(view.Body.X);
+                Assume.That(MapAttack.ReachDrop(heroLeft, MapAttack.HeroTop(view.Body.Y), drop.X, drop.Y, drop.Width, drop.Height),
+                    Is.EqualTo(MapAttack.DropReach.Walk));
+
+                view.TapDrop(drop);
+                Assert.AreSame(drop, view.TargetDrop);
+                Assert.IsFalse(view.WalkingTo, "chạm lần đầu chỉ chọn");
+                view.TapDrop(drop);
+                Assert.IsTrue(view.WalkingTo, "chạm lại hòm xa: tự đi");
+                Assert.IsTrue(view.Body.KeyFlag(AttackSpec.Key.Left), "hòm bên trái: bấm 97");
+                int ticks = 0;
+                while (view.WalkingTo && ticks++ < 120) Step(view);
+                Assert.IsFalse(view.WalkingTo);
+                Assert.IsTrue(MapAttack.WalkReachedDrop(MapAttack.HeroLeft(view.Body.X), drop.X, drop.Width), "dừng khi cắt ngang hộp hòm");
+                Assert.AreEqual(MoveState.Stand, view.Body.State);
+                Assert.AreEqual(0, asked, "tới nơi không tự hỏi nhặt");
+                Assert.AreSame(drop, view.TargetDrop, "vẫn chọn hòm");
+            });
+        }
+
         [Test]
         public void Reach_is_dx_under_60_and_dy_under_40_from_the_record_corner()
         {

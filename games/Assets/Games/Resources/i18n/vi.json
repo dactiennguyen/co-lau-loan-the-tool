@@ -330,6 +330,7 @@
       "escaped": "Tẩu thoát",
       "players": "{count} người",
       "page": "Trang {page}/{pages}",
+      "failed": "Không tải được, thử lại sau",
       "column": {
         "time": "Thời gian",
         "result": "Kết quả",

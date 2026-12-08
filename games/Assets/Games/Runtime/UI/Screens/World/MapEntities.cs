@@ -379,7 +379,6 @@ namespace Games.UI.Screens
             public readonly int Left, Top, CenterX;
             /// <summary>C × D của <c>sqkv</c>: hộp khung ÷ 2 (mũi tên nhiệm vụ đọc <c>m()</c>, <c>n()</c>).</summary>
             public readonly int Width, Height;
-            public readonly Button Button;
 
             public NpcView(MapEntityLayer layer, MapPlace p)
             {
@@ -402,14 +401,6 @@ namespace Games.UI.Screens
                     _sprite = new FxView("Sprite", node, fx, layer._art.Picture(Look.sheet), layer._unit);
                     _sprite.Place(Left, Top);
                 }
-                Image hit = UiKit.Image("Hit", node, new Color(0, 0, 0, 0));
-                hit.rectTransform.anchorMin = hit.rectTransform.anchorMax = hit.rectTransform.pivot = new Vector2(0, 1);
-                hit.rectTransform.anchoredPosition = new Vector2(Left, -Top) * layer._unit;
-                hit.rectTransform.sizeDelta = new Vector2(boxW, boxH) * (FxViewSpec.PixelScale * layer._unit);
-                Button = hit.gameObject.AddComponent<Button>();
-                Button.transition = Selectable.Transition.None;
-                Button.onClick.AddListener(() => layer.TapBody(this));
-
                 _name = layer.Label("Name", node, p.name, MapEntityViewSpec.NpcFontSize, UiColor.Of(Palette.Name.Gold));
                 layer.PutText(_name, CenterX, NpcPlacement.NameTop(Top));
                 _quest = layer.Icon("Quest " + p.id, layer._art != null ? layer._art.quest : null);
@@ -420,17 +411,8 @@ namespace Games.UI.Screens
                 _bubble = layer.Icon("Select " + p.id, layer._art != null ? layer._art.bubble : null);
                 _bubble.rectTransform.SetParent(node, false);
                 _bubble.enabled = false;
-                _selectHit = UiKit.Image("SelectHit " + p.id, node, new Color(0, 0, 0, 0));
-                _selectHit.rectTransform.anchorMin = _selectHit.rectTransform.anchorMax = new Vector2(0, 1);
-                _selectHit.rectTransform.pivot = new Vector2(0, 1);
-                Button select = _selectHit.gameObject.AddComponent<Button>();
-                select.transition = Selectable.Transition.None;
-                select.onClick.AddListener(() => { if (Selected) layer.Talk(this); });
-                _selectHit.gameObject.SetActive(false);
                 PlaceBubble();
             }
-
-            readonly Image _selectHit;
 
             bool _selected;
 
@@ -441,7 +423,6 @@ namespace Games.UI.Screens
                 {
                     _selected = value;
                     _bubble.enabled = value && _bubble.texture != null;
-                    _selectHit.gameObject.SetActive(value);
                 }
             }
 
@@ -461,9 +442,6 @@ namespace Games.UI.Screens
             void PlaceBubble()
             {
                 _bubble.rectTransform.anchoredPosition = new Vector2(CenterX, -BubbleBottom) * _layer._unit;
-                (int left, int top, int w, int h) = NpcPlacement.SelectHit(CenterX, BubbleBottom);
-                _selectHit.rectTransform.anchoredPosition = new Vector2(left, -top) * _layer._unit;
-                _selectHit.rectTransform.sizeDelta = new Vector2(w, h) * _layer._unit;
             }
 
             public bool SelectHitAt(int x, int y) => Selected && NpcPlacement.SelectHits(CenterX, BubbleBottom, x, y);

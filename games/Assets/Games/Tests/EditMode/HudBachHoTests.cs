@@ -68,12 +68,18 @@ namespace Games.Tests
 
             HudBachHo.LoadingHistory(h, 2);
             Assert.AreEqual(("Đã kết thúc 41 phiên", 2, 2), (h.Status, h.Page, h.Sessions.Count), "trang sau: giữ dòng cũ tới khi trang mới về");
+            HudBachHo.HistoryRefused(h, "Không có boss 7");
+            Assert.AreEqual(("Không có boss 7", 2), (h.Status, h.Sessions.Count), "server từ chối: lời của Notice, giữ dòng cũ");
 
             HudBachHo.ApplyHistory(h, BossMessages.History(V("s2c BossHistory(empty)", Opcodes.S2C.BossHistory).Bytes));
             Assert.AreEqual(("Chưa có phiên nào", 0, 0), (h.Status, h.Pages, h.Sessions.Count));
 
             HudBachHo.LoadingSession(h, 42);
             Assert.AreEqual((42ul, "Đang tải..."), (h.SessionId, h.Board.Status));
+            HudBachHo.SessionRefused(h, "Không tìm thấy phiên boss 42");
+            Assert.AreEqual((42ul, "Không tìm thấy phiên boss 42"), (h.SessionId, h.Board.Status), "server từ chối: hết \"Đang tải...\"");
+            HudBachHo.SessionRefused(h, "");
+            Assert.AreEqual("Không tải được, thử lại sau", h.Board.Status, "Notice rỗng: lời chung");
             HudBachHo.ApplySession(h, BossMessages.Session(V("s2c BossSession", Opcodes.S2C.BossSession).Bytes));
             Assert.AreEqual(("Boss đã bị tiêu diệt", "Phiên 23/11/2026 20:33", "Kết liễu: Hà (Bậc 2)  9.800"), (h.Board.Status, h.Board.Session, h.Board.Killer));
             Assert.AreEqual((1, "Bạn: Bậc 2, hạng 2 (chưa đạt ngưỡng)", "9.800"), (h.Board.Tier, h.Board.Mine, h.Board.MineValue), "về bậc của mình");

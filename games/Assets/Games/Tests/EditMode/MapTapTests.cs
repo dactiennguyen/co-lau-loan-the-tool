@@ -11,7 +11,7 @@ using UnityEngine.UI;
 
 namespace Games.Tests
 {
-    // docs/app/player-menu-ui.md#chạm-người-chơi-trên-bản-đồ: chạm/click ở đâu trên bản đồ cũng tới người chơi, NPC, đồ rơi.
+    // docs/app/player-menu-ui.md#chạm-bản-đồ: chạm/click ở đâu trên bản đồ cũng tới người chơi, NPC, đồ rơi, quái.
     public class MapTapTests
     {
         static MapData OfflineMap()
@@ -105,6 +105,7 @@ namespace Games.Tests
                 var view = new MapView(UiKit.Stretch(UiKit.Node("Map", viewport)), OfflineMap(), null, null, new List<MobInfo>());
                 var taps = new List<Vector2>();
                 view.Tapped += taps.Add;
+                view.Tapped += view.TapAt; // như WorldScreen.OnMapTapped
                 Image zone = UiKit.Image("Joystick", canvasGo.transform, new Color(0, 0, 0, 0));
                 UiKit.Stretch(zone.rectTransform);
                 // camera ban đầu ở góc bản đồ: nhìn vào NPC đầu tiên để nó nằm trong màn
@@ -114,12 +115,14 @@ namespace Games.Tests
                 Canvas.ForceUpdateCanvases();
 
                 var screen = new Rect(0, 0, Screen.width, Screen.height);
+                Transform world = Find(viewport, "World");
                 MapEntityLayer.NpcView npc = null;
                 Vector2 at = default;
                 foreach (MapEntityLayer.NpcView n in view.Entities.Npcs)
                 {
-                    var hit = (RectTransform)n.Button.transform;
-                    Vector2 p = hit.TransformPoint(hit.rect.center);
+                    if (n.Place.type != MapPlace.Npc) continue;
+                    (int l, int t, int w, int h) = PortalPlacement.Record(n.Place);
+                    Vector2 p = world.TransformPoint(new Vector2(l + w / 2f, -(t + h / 2f)) * HudStageSpec.Scale);
                     if (!screen.Contains(p)) continue;
                     npc = n;
                     at = p;
@@ -130,11 +133,13 @@ namespace Games.Tests
                 EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = at }, probe);
                 Assume.That(probe.Count, Is.GreaterThan(0), "môi trường test không raycast được");
                 Assert.AreSame(zone.gameObject, probe[0].gameObject, "vùng joystick nằm trên NPC");
+                Assert.AreEqual(2, probe.Count, "NPC, đồ rơi không nhận raycast: chỉ nền bản đồ ở dưới");
+                Assert.AreEqual("Clear", probe[1].gameObject.name);
 
                 Assert.IsTrue(UiKit.ClickBeneath(zone.gameObject, at));
-                Assert.IsTrue(npc.Selected, "chạm nhanh trên joystick tới NPC bên dưới (trước: chỉ tìm người chơi)");
+                Assert.AreEqual(1, taps.Count, "chạm nhanh trên joystick tới nền bản đồ");
+                Assert.IsTrue(npc.Selected, "sqis.g: điểm chạm trong hộp bản ghi NPC chọn NPC đó");
                 Assert.AreSame(npc, view.TargetNpc);
-                Assert.AreEqual(0, taps.Count);
 
                 Vector2 empty = screen.center;
                 bool onSomething = true;
@@ -147,7 +152,7 @@ namespace Games.Tests
                 }
                 Assume.That(onSomething, Is.False, "không tìm được chỗ trống");
                 Assert.IsTrue(UiKit.ClickBeneath(zone.gameObject, empty));
-                Assert.AreEqual(1, taps.Count, "chỗ trống: tới nền bản đồ, tìm người chơi");
+                Assert.AreEqual(2, taps.Count, "chỗ trống: tới nền bản đồ");
                 Assert.IsFalse(UiKit.ClickBeneath(null, empty));
             }
             finally

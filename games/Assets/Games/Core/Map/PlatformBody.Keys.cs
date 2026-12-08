@@ -63,7 +63,8 @@ namespace Games.Core.Map
         // docs/app/events/06-map-mobs.md#nút-chém-khi-chọn-npc
         public bool WalkingTo { get; private set; }
 
-        public Func<int?>? WalkGoal;
+        /// <summary>Mỗi tick chạy khi đang tự đi: true thì dừng (tới nơi, mất mục tiêu, kẹt). Chưa gán thì dừng ngay.</summary>
+        public Func<bool>? WalkDone;
 
         public void WalkToward(int code)
         {
@@ -77,8 +78,7 @@ namespace Games.Core.Map
         bool WalkStopped()
         {
             if (!WalkingTo || State != MoveState.Run) return false;
-            int? goal = WalkGoal?.Invoke();
-            if (goal.HasValue && !MapAttack.WalkArrived(MapAttack.HeroLeft(X), goal.Value)) return false;
+            if (WalkDone != null && !WalkDone()) return false;
             WalkingTo = false;
             ClearKeys();
             Set(MoveState.Stand);

@@ -9,6 +9,9 @@ namespace Games.UI.Screens
     {
         RemoteBoss _boss;
         bool _dirty, _pickTier, _historyDirty, _sessionDirty;
+        // Lời Notice khi server từ chối trang Lịch sử / bảng phiên (null: không có); mã phiên bị từ chối.
+        string _historyRefused, _sessionRefused;
+        ulong _refusedId;
 
         public WorldBachHo(WorldScreen host) => Host = host;
 
@@ -23,6 +26,8 @@ namespace Games.UI.Screens
                 _boss.HpChanged -= OnHp;
                 _boss.HistoryChanged -= MarkHistory;
                 _boss.SessionChanged -= MarkSession;
+                _boss.HistoryRefused -= OnHistoryRefused;
+                _boss.SessionRefused -= OnSessionRefused;
             }
             _boss = boss;
             Host._hud.BachHoHandler = _boss != null ? this : null;
@@ -32,6 +37,8 @@ namespace Games.UI.Screens
                 _boss.HpChanged += OnHp;
                 _boss.HistoryChanged += MarkHistory;
                 _boss.SessionChanged += MarkSession;
+                _boss.HistoryRefused += OnHistoryRefused;
+                _boss.SessionRefused += OnSessionRefused;
             }
         }
 
@@ -74,6 +81,14 @@ namespace Games.UI.Screens
 
         void MarkSession(BossPastSession s) => _sessionDirty = true;
 
+        void OnHistoryRefused(string text) => _historyRefused = text;
+
+        void OnSessionRefused(ulong id, string text)
+        {
+            _refusedId = id;
+            _sessionRefused = text;
+        }
+
         // RemoteBoss đã chép máu cùng phiên vào Board.Hp: vẽ lại dòng "Đang diễn ra - HP x%" của cửa sổ đang mở.
         void OnHp(BossHp h)
         {
@@ -108,6 +123,22 @@ namespace Games.UI.Screens
                     HudBachHo.ApplySession(h, _boss.Session);
                     history = true;
                 }
+            }
+            if (_historyRefused != null)
+            {
+                HudBachHo.HistoryRefused(h, _historyRefused);
+                _historyRefused = null;
+                history = true;
+            }
+            if (_sessionRefused != null)
+            {
+                // Chỉ phiên đang chọn (bấm sang dòng khác rồi thì bỏ qua).
+                if (_refusedId == h.SessionId)
+                {
+                    HudBachHo.SessionRefused(h, _sessionRefused);
+                    history = true;
+                }
+                _sessionRefused = null;
             }
             if (history) Host._hud.BachHoHistoryUpdated();
         }

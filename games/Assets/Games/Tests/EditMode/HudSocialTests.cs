@@ -70,6 +70,58 @@ namespace Games.Tests
             Assert.IsFalse(MapAttack.PlayerTapHits(left, top + PhysicsSpec.Height + 1, feetX, feetY));
         }
 
+        // docs/app/player-menu-ui.md#chạm-bản-đồ: hộp chạm NPC, hòm, quái của sqis.g (giả lập 1.2.0, 08/12).
+        [Test]
+        public void Npc_drop_and_mob_tap_boxes_follow_sqis_g()
+        {
+            var npc = new MapPlace { type = MapPlace.Npc, x = 400, y = 320 };
+            (int l, int t, int w, int h) = PortalPlacement.Record(npc);
+            Assert.AreEqual((48, 48), (w, h), "NPC 32 × 32 ô server: bản ghi 48 × 48");
+            Assert.IsTrue(MapAttack.NpcTapHits(l, t, npc));
+            Assert.IsTrue(MapAttack.NpcTapHits(l + w, t + h, npc), "hai đầu đều tính");
+            Assert.IsFalse(MapAttack.NpcTapHits(l - 1, t, npc));
+            Assert.IsFalse(MapAttack.NpcTapHits(l, t + h + 1, npc));
+
+            // Hòm A = 100, B = 200, 38 × 27: x ∈ [85, 153], y ∈ [192, 249].
+            Assert.IsTrue(MapAttack.DropTapHits(85, 192, 100, 200, 38, 27));
+            Assert.IsTrue(MapAttack.DropTapHits(153, 249, 100, 200, 38, 27));
+            Assert.IsFalse(MapAttack.DropTapHits(84, 220, 100, 200, 38, 27));
+            Assert.IsFalse(MapAttack.DropTapHits(154, 220, 100, 200, 38, 27));
+            Assert.IsFalse(MapAttack.DropTapHits(120, 191, 100, 200, 38, 27));
+            Assert.IsFalse(MapAttack.DropTapHits(120, 250, 100, 200, 38, 27));
+
+            var mobs = new List<MobWalker>
+            {
+                new MobWalker { X = 100, Y = 100, Width = 40, Height = 30 },
+                new MobWalker { X = 120, Y = 110, Width = 40, Height = 30 },
+                new MobWalker { X = 130, Y = 100, Width = 40, Height = 30 },
+            };
+            Assert.AreEqual(0, MapAttack.MobAt(100, 100, mobs, _ => true));
+            Assert.AreEqual(2, MapAttack.MobAt(135, 115, mobs, _ => true), "cả ba trúng: con sau cùng thắng");
+            Assert.AreEqual(1, MapAttack.MobAt(135, 115, mobs, i => i != 2), "con đang ẩn không tính");
+            Assert.AreEqual(-1, MapAttack.MobAt(99, 100, mobs, _ => true));
+            Assert.AreEqual(1, MapAttack.MobAt(160, 140, mobs, _ => true), "góc dưới phải tính");
+        }
+
+        // docs/app/player-menu-ui.md#chạm-bản-đồ: sqis.a(sqhk) 0x10113f4, hộp nhân vật 25 × 48 so hộp hòm, cắt hẳn mới tính.
+        [Test]
+        public void Retap_on_the_chosen_drop_picks_walks_or_does_nothing()
+        {
+            const int a = 100, b = 200, c = 38, d = 27;
+            Assert.AreEqual(MapAttack.DropReach.Pick, MapAttack.ReachDrop(110, 180, a, b, c, d));
+            Assert.AreEqual(MapAttack.DropReach.Walk, MapAttack.ReachDrop(75, 180, a, b, c, d), "chạm mép trái: không cắt ngang");
+            Assert.AreEqual(MapAttack.DropReach.Walk, MapAttack.ReachDrop(138, 0, a, b, c, d), "chạm mép phải, xa theo chiều dọc vẫn đi");
+            Assert.AreEqual(MapAttack.DropReach.Pick, MapAttack.ReachDrop(76, 153, a, b, c, d));
+            Assert.AreEqual(MapAttack.DropReach.None, MapAttack.ReachDrop(110, 152, a, b, c, d), "cắt ngang, đáy nhân vật chạm đỉnh hòm: thôi");
+            Assert.AreEqual(MapAttack.DropReach.None, MapAttack.ReachDrop(110, 400, a, b, c, d));
+
+            // Tự đi tới hòm x 300 rộng 38 (giả lập sqcp.a 0x9ecc7c): 275 chưa, 276…337 tới, 338 chưa.
+            Assert.IsFalse(MapAttack.WalkReachedDrop(275, 300, 38));
+            Assert.IsTrue(MapAttack.WalkReachedDrop(276, 300, 38));
+            Assert.IsTrue(MapAttack.WalkReachedDrop(337, 300, 38));
+            Assert.IsFalse(MapAttack.WalkReachedDrop(338, 300, 38));
+        }
+
         [Test]
         public void Menu_items_and_challenge_rules()
         {

@@ -108,6 +108,23 @@ namespace Games.UI.Screens
             Loading(h.Board);
         }
 
+        /// <summary>
+        /// Server từ chối trang Lịch sử vừa hỏi (Notice thay vì BossHistory): dòng trạng thái là lời của Notice thay cho "Đang tải...",
+        /// các dòng đang có giữ nguyên.
+        /// </summary>
+        public static void HistoryRefused(BachHoHistoryState h, string text) =>
+            h.Status = string.IsNullOrEmpty(text) ? L.T("bachho.history.failed") : text;
+
+        /// <summary>
+        /// Server từ chối bảng của phiên đang chọn (Notice thay vì BossSession, ví dụ mã phiên không còn): bảng trống, dòng trạng thái là
+        /// lời của Notice thay cho "Đang tải..." mãi. Bảng phiên tới sau (Notice khác chen giữa) vẫn đổ đè lên như thường.
+        /// </summary>
+        public static void SessionRefused(BachHoHistoryState h, string text)
+        {
+            Loading(h.Board);
+            h.Board.Status = string.IsNullOrEmpty(text) ? L.T("bachho.history.failed") : text;
+        }
+
         /// <summary>Bảng của phiên cũ (<see cref="BossPastSession"/>) đổ vào <see cref="BachHoHistoryState.Board"/>, về bậc của mình như lúc mở cửa sổ.</summary>
         public static void ApplySession(BachHoHistoryState h, BossPastSession s)
         {

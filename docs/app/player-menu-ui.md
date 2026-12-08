@@ -82,13 +82,44 @@ Liên quan:
 
 [Đo] kc-menu.png: mép trái khung akaito ≈ 415.
 
-## Chạm người chơi trên bản đồ
+## Chạm bản đồ
 
-`com.mh.sqis.g(II)` 0x1021a58, điểm chạm đã đổi sang toạ độ bản đồ [REA, chạy giả lập 04/12, scratchpad `pi/t_g84*.py`]:
-1. Đầu tiên hỏi mục tiêu đang chọn `sqlr.H` (`sqkx.c(II)`): chạm trúng mục tiêu hiện tại thì làm việc khác (chưa chạy tiếp nhánh này).
-2. Rồi đi lần lượt danh sách người chơi `sqjn.d` (theo thứ tự trong mảng). Người đầu tiên trúng thì chọn làm mục tiêu
-   (`sqlr.a(Object)`), không mở menu.
-3. Không trúng ai thì thử tiếp các mảng `sqjn.f`, `sqjn.i`, `sqjn.g` (quái, NPC, đồ rơi: chưa chạy).
+`com.mh.sqis.g(II)` 0x1021a58 (lib 1.2.0), điểm chạm đã đổi sang toạ độ bản đồ [REA, chạy giả lập 04/12 và 08/12, scratchpad
+`pi/t_g84*.py`, `rea-tap/t0–t21.py`]. Lớp 1.2.0: `sqis` cảnh bản đồ, `sqlr` người chơi, `sqkx` NPC, `sqkh` quái, `sqhk` đồ rơi.
+`sqlr` giữ bốn mục tiêu riêng: `G` người chơi, `H` NPC, `I` quái, `J` đồ rơi; `sqlr.a(Object)` gán một cái, xoá ba cái kia, bật
+`K = 1` (chọn tay), dựng nhãn `L` và báo khung mục tiêu (`sqlr.b`), **không gửi gói**. Thứ tự kiểm, thứ đầu tiên trúng thì dừng:
+
+1. **Biểu tượng nói chuyện trên NPC đang chọn** (`H != null && H.c(x, y)`, 0x1023560): gọi `G()` (0x1025708), cùng đường nút chém
+   ([06-map-mobs](events/06-map-mobs.md#nút-chém-khi-chọn-npc)): trong tầm (|Δa| ≤ 59, |Δb| ≤ 39) thì nói chuyện (c2s/13 + hộp chờ),
+   ngoài tầm thì tự đi tới. Hộp: giữa `A + C/2`, đáy `B − 15` (`B − 10 − cao dấu nhiệm vụ` khi dấu đang hiện), cỡ ảnh `sqh.p`.
+2. **Người chơi** `sqjn.d`, xuôi mảng, người đầu tiên trúng: `sqlr.a(p)` (0x10258a0). Chỉ chọn, chạm lại người đang chọn cũng vậy.
+3. **NPC** `sqjn.f` (mọi bản ghi chỗ, chỉ bản ghi loại 2 là NPC; cổng, vòng xoáy bỏ qua), xuôi mảng. Hộp trúng là **hộp bản ghi**
+   `(jp.d, jp.e, jp.f, jp.g)` (thường 48 × 48), không phải hộp hình. NPC chưa chọn: chỉ chọn (0x1028da4); đang chọn: `G()` như bước 1.
+4. **Đồ rơi** `sqjn.i`, xuôi mảng, hòm phải chạm được (`sqhk.a(d)` 0xe0af24, gọi ở 0x1026250: byte `a` == 1, chỉ ghi lúc tạo
+   hòm; `F` còn bật, tắt khi quá giây sống `u` của gói; còn trong `sqjn.i`). Hòm nằm yên vẫn chạm được; nháy giây cuối chỉ là vẽ. Hộp `sqcp.a(x, y, A, B + d(5), C, D, d(10))`
+   0x1026d3c = hộp hòm hạ 7 rồi nới 15 mỗi phía: x ∈ [A − 15, A + C + 15], y ∈ [B − 8, B + D + 22]. Hòm chưa chọn: chỉ chọn
+   (0x1028f84). Hòm đang chọn: `sqis.a(sqhk)` 0x10113f4 so hộp nhân vật 25 × 48 với hộp hòm (cắt hẳn, chạm mép không tính):
+   cắt cả hai chiều → dừng phím (`sqcg.b()`) rồi mở hộp Nhặt / Bỏ qua (`sqis.c`); không cắt theo chiều ngang → đi tới hòm
+   (`sqcg.a(hòm)` 0x98fa78: `h` = true, `i` = hòm, đặt lại bộ đếm kẹt; rồi phím 96 phải nếu `m.a < A`, không thì 97 trái); cắt
+   ngang mà không cắt dọc → không làm gì. Đang đi, mỗi tick (`sqcg.a(sqfl, sqt)` 0x923f94, theo thứ tự) dừng khi: `sqlr.J` khác
+   hòm; hòm hết chạm được; hộp nhân vật cắt hộp hòm **theo chiều ngang** (`sqcp.a(m.a, m.c, A, C)` 0x9ecc7c: `x1 < x2 + w2 &&
+   x1 + w1 > x2`, không xét dọc; hòm x 300 rộng 38: 275 chưa, 276…337 tới, 338 chưa); hay đứng một x quá 8 tick (`sqtz.a(I)`
+   0x19ed0c0, lần gọi thứ 9 cùng x). Dừng: xoá phím, đứng (`f(0)`), gửi vị trí (`sqnj.F()`, gói 1169); **không mở hộp nhặt**, hòm
+   vẫn được chọn, muốn nhặt thì chạm lại.
+5. **Quái** `sqjn.g`, xuôi mảng, quái phải đang hiện (`sqfl.F`). Hộp hình (A, B, C, D). **Không dừng khi trúng**: mỗi con trúng gọi
+   `sqlr.a(m)` (0x1028790) nên **con trúng sau cùng** thắng. Chỉ chọn: không thách đấu, không đi, không quay mặt.
+6. Không trúng gì: thôi (không bỏ chọn, không đi).
+
+Mọi hộp tính cả hai đầu. Chọn bằng chạm không giới hạn khoảng cách (giả lập: nhân vật cách 500). Chạm nhanh trên joystick
+(`sqcv.touchUp` → `sqlc.a` 0x111da1c) cũng đi tới `sqis.g` với điểm dưới tay.
+
+Bản làm lại (08/12): `MapView.TapAt` làm đúng thứ tự trên (`WorldScreen.OnMapTapped`); hộp ở `MapAttack.NpcTapHits`,
+`DropTapHits` (`AttackSpec.Drop.TapShift` = 7, `TapPad` = 15), `MobTapHits` / `MobAt`, `ReachDrop`; đi tới hòm `MapView.DropWalkDone`
+(`MapAttack.WalkReachedDrop`, `AttackSpec.Drop.WalkStuckTicks` = 8) qua `PlatformBody.WalkDone` (thay `WalkGoal`); biểu tượng nói chuyện
+`NpcView.SelectHitAt` rồi `MapView.TargetAct`. NPC và hòm **không còn nút riêng** nhận raycast (trước: nút NPC, hòm nằm trên nền nên
+ăn chạm trước cả người chơi đứng đè lên, biểu tượng nói chuyện mở thẳng hộp thoại không xét tầm, quái không chạm được).
+Chạm quái gọi `SelectMob(i, null)` (không quay mặt; tìm đường tới quái vẫn quay mặt). Test `HudSocialTests` (hộp),
+`MapServerTests.Map_tap_*` (thứ tự), `NpcAttackTests.Retap_on_a_far_chosen_drop_*`, `MapTapTests`.
 
 **Vùng trúng một người chơi** (quét điểm chạm quanh người đứng ở `sqlr.m` = `sqnq(a, b)`):
 - Tính so với góc trên trái hộp va chạm 25 × 48 của nhân vật: dx ∈ [−8, 25], dy ∈ [−16, 48] (y-down), **hai đầu đều tính**.
@@ -96,16 +127,16 @@ Liên quan:
 - Bốn góc (−8, −16), (25, −16), (−8, 48), (25, 48) trúng; (−9, 0), (26, 0), (0, −17), (0, 49) trượt.
 
 Bản làm lại: `MapAttack.PlayerTapHits`, `AttackSpec.Player.TapPadLeft` = 8, `TapPadTop` = 16; `MapView.PlayerAt` đi danh sách
-người chơi theo thứ tự rồi `SelectPlayer`. Bước 1 và bước 3 chưa làm (chỉ chạm người chơi).
+người chơi theo thứ tự rồi `SelectPlayer`.
 
 **Chạm/click ở đâu trên bản đồ** (sửa 07/12, trên PC click chuột cũng như chạm): trước đây chỉ vùng joystick (góc dưới trái,
 nửa trái trừ 85 × nửa dưới) nhận chạm bản đồ, nên click người chơi ở chỗ khác không chọn được, còn NPC đứng trong vùng joystick
 thì bị vùng đó che. Giờ:
 - Nền `Clear` của `MapView` (con đầu tiên của khung, nằm dưới mọi thứ) nhận chạm/click (`MapView.TapCatcher`: chuột trái, nhả
-  tại chỗ, lệch không quá `EventSystem.pixelDragThreshold`) → `MapView.Tap` → `WorldScreen.OnMapTapped` → `PlayerAt`.
-  NPC (`NpcView.Button`), ảnh chọn NPC, đồ rơi nằm trên nền nên nhận click trước như cũ.
-- Chạm nhanh trên vùng joystick (`VirtualJoystick.Tapped`) đi xuống thứ nằm ngay dưới vùng đó (`UiKit.ClickBeneath`): NPC,
-  đồ rơi hay nền bản đồ, giống game gốc chuyển điểm chạm nhanh xuống bản đồ ([06-map-mobs](events/06-map-mobs.md#joystick)).
+  tại chỗ, lệch không quá `EventSystem.pixelDragThreshold`) → `MapView.Tap` → `WorldScreen.OnMapTapped` → `MapView.TapAt`.
+  Từ 08/12 NPC, hòm không nhận raycast nữa, mọi chạm trên bản đồ đi qua nền.
+- Chạm nhanh trên vùng joystick (`VirtualJoystick.Tapped`) đi xuống thứ nằm ngay dưới vùng đó (`UiKit.ClickBeneath`): nền
+  bản đồ (hay bảng HUD nằm dưới vùng joystick), giống game gốc chuyển điểm chạm nhanh xuống bản đồ ([06-map-mobs](events/06-map-mobs.md#joystick)).
   Không có EventSystem thì vẫn đi `HudControls.MapTap` như trước.
 - Test `MapTapTests`.
 

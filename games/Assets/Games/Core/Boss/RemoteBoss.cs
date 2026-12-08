@@ -14,6 +14,10 @@ namespace Games.Core.Boss
     {
         readonly Func<int, byte[], bool> _send;
         readonly Dictionary<uint, BossHp> _hp = new Dictionary<uint, BossHp>();
+        // Đang chờ trả lời BossHistory / BossSession (mã phiên). Server từ chối (không có boss, không có phiên) bằng một Notice thay vì gói
+        // trả lời: Notice tới lúc đang chờ thì báo HistoryRefused / SessionRefused để cửa sổ không kẹt "Đang tải..." mãi.
+        bool _askingHistory;
+        ulong _askingSession;
 
         public RemoteBoss(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -36,13 +40,31 @@ namespace Games.Core.Boss
             });
             r.On(Opcodes.S2C.BossHistory, f =>
             {
+                _askingHistory = false;
                 History = BossMessages.History(f.Payload);
                 HistoryChanged?.Invoke(History);
             });
             r.On(Opcodes.S2C.BossSession, f =>
             {
+                _askingSession = 0;
                 Session = BossMessages.Session(f.Payload);
                 SessionChanged?.Invoke(Session);
+            });
+            r.On(Opcodes.S2C.Notice, f =>
+            {
+                if (!_askingHistory && _askingSession == 0) return;
+                string text = SessionMessages.Reason(f.Payload);
+                if (_askingHistory)
+                {
+                    _askingHistory = false;
+                    HistoryRefused?.Invoke(text);
+                }
+                if (_askingSession != 0)
+                {
+                    ulong id = _askingSession;
+                    _askingSession = 0;
+                    SessionRefused?.Invoke(id, text);
+                }
             });
         }
 
@@ -65,16 +87,30 @@ namespace Games.Core.Boss
         public event Action<BossBoard>? BoardChanged;
         public event Action<BossHistoryPage>? HistoryChanged;
         public event Action<BossPastSession>? SessionChanged;
+        /// <summary>Server từ chối trang Lịch sử vừa hỏi (Notice thay vì BossHistory): lời của Notice.</summary>
+        public event Action<string>? HistoryRefused;
+        /// <summary>Server từ chối bảng của phiên vừa hỏi (Notice thay vì BossSession, ví dụ mã phiên không còn): mã phiên, lời của Notice.</summary>
+        public event Action<ulong, string>? SessionRefused;
 
         /// <summary>Hỏi bảng của spawn; 0 (mặc định) là boss thế giới đã biết gần nhất, chưa biết thì để server chọn.</summary>
         public bool AskBoard(uint spawn = 0) => _send(Opcodes.C2S.BossBoard, BossMessages.AskBoard(spawn != 0 ? spawn : Board?.Spawn ?? 0));
 
         /// <summary>Hỏi một trang Lịch sử (từ 1) của cùng boss với <see cref="AskBoard"/>: spawn đã biết gần nhất, chưa biết thì 0.</summary>
-        public bool AskHistory(int page) =>
-            _send(Opcodes.C2S.BossHistory, BossMessages.AskHistory(Board?.Spawn ?? History?.Spawn ?? 0, Math.Max(1, Math.Min(page, ushort.MaxValue))));
+        public bool AskHistory(int page)
+        {
+            bool ok = _send(Opcodes.C2S.BossHistory,
+                BossMessages.AskHistory(Board?.Spawn ?? History?.Spawn ?? 0, Math.Max(1, Math.Min(page, ushort.MaxValue))));
+            _askingHistory |= ok;
+            return ok;
+        }
 
         /// <summary>Hỏi bảng đầy đủ của một phiên trong Lịch sử (<see cref="BossHistoryEntry.Id"/>).</summary>
-        public bool AskSession(ulong id) => _send(Opcodes.C2S.BossSession, BossMessages.AskSession(id));
+        public bool AskSession(ulong id)
+        {
+            bool ok = _send(Opcodes.C2S.BossSession, BossMessages.AskSession(id));
+            if (ok) _askingSession = id;
+            return ok;
+        }
 
         /// <summary>Đăng xuất, mất kết nối: quên máu, bảng và lịch sử của phiên cũ.</summary>
         public void Reset()
@@ -83,6 +119,8 @@ namespace Games.Core.Boss
             Board = null;
             History = null;
             Session = null;
+            _askingHistory = false;
+            _askingSession = 0;
         }
     }
 }

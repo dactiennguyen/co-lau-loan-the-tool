@@ -45,23 +45,71 @@ namespace Games.UI.Screens
             RawImage chest = node.gameObject.AddComponent<RawImage>();
             chest.texture = MapExtraArt.Load()?.chest;
             chest.color = chest.texture != null ? Color.white : new Color(0, 0, 0, 0);
-            Button b = node.gameObject.AddComponent<Button>();
-            b.transition = Selectable.Transition.None;
-            b.onClick.AddListener(() => TapDrop(drop));
+            chest.raycastTarget = false; // chạm đi qua MapView.TapAt theo thứ tự của sqis.g
             _drops.Add(new DropView(drop, node, chest));
             PlaceDrops();
             return drop;
         }
 
+        /// <summary>Chạm hòm: chưa chọn thì chỉ chọn; đang chọn thì <see cref="DropAct"/> (hỏi nhặt hoặc đi tới).</summary>
         public void TapDrop(GroundDrop drop)
         {
             if (drop == null || drop.Gone) return;
-            if (TargetDrop != drop)
+            if (TargetDrop != drop || !DropAct(drop)) SelectDrop(drop);
+        }
+
+        // docs/app/player-menu-ui.md#chạm-bản-đồ
+        /// <summary>
+        /// Chạm lại hòm đang chọn (<c>sqis.a(sqhk)</c> 0x10113f4): hộp nhân vật cắt hộp hòm thì dừng phím rồi hỏi nhặt; không cắt ngang
+        /// thì đi tới hòm (phím phải/trái); cắt ngang mà không cắt dọc thì thôi. false khi chưa có nhân vật.
+        /// </summary>
+        bool DropAct(GroundDrop drop)
+        {
+            if (Body == null) return false;
+            int heroLeft = MapAttack.HeroLeft(Body.X);
+            switch (MapAttack.ReachDrop(heroLeft, MapAttack.HeroTop(Body.Y), drop.X, drop.Y, drop.Width, drop.Height))
             {
-                SelectDrop(drop);
-                return;
+                case MapAttack.DropReach.Pick:
+                    Body.DropKeys();
+                    DropTapped?.Invoke(drop);
+                    break;
+                case MapAttack.DropReach.Walk:
+                    _walkDrop = drop;
+                    _walkStuckX = int.MinValue;
+                    _walkStuck = 0;
+                    Body.WalkToward(MapAttack.WalkKey(heroLeft, drop.X));
+                    break;
             }
-            DropTapped?.Invoke(drop);
+            return true;
+        }
+
+        GroundDrop _walkDrop;
+        int _walkStuckX, _walkStuck;
+
+        // docs/app/player-menu-ui.md#chạm-bản-đồ
+        /// <summary>
+        /// Tự đi tới hòm, mỗi tick chạy (<c>sqcg.a(sqfl, sqt)</c> 0x923f94, theo thứ tự): hòm thôi được chọn, hòm hết chạm được, hộp
+        /// nhân vật cắt hộp hòm theo chiều ngang (tới nơi, không xét dọc), hay đứng một x quá 8 tick (kẹt) thì dừng. Tới nơi chỉ đứng
+        /// lại, vẫn chọn hòm, không tự hỏi nhặt.
+        /// </summary>
+        bool DropWalkDone()
+        {
+            GroundDrop d = _walkDrop;
+            int left = MapAttack.HeroLeft(Body.X);
+            bool done = TargetDrop != d || !DropTappable(d) || MapAttack.WalkReachedDrop(left, d.X, d.Width) || WalkStuck(left);
+            if (done) _walkDrop = null;
+            return done;
+        }
+
+        bool WalkStuck(int left)
+        {
+            if (left != _walkStuckX)
+            {
+                _walkStuckX = left;
+                _walkStuck = 0;
+                return false;
+            }
+            return ++_walkStuck >= AttackSpec.Drop.WalkStuckTicks;
         }
 
         public void SelectDrop(GroundDrop drop)

@@ -351,6 +351,9 @@ game gốc không có.
 - **Unity**: cửa sổ Kết quả Bạch Hổ (`BachHoWindow`) có nút **Lịch sử** ở góc phải hàng nút → danh sách phiên (ngày giờ
   mở theo giờ Việt Nam, Bị tiêu diệt / Tẩu thoát, người kết liễu, số người; "<" "Trang x/y" ">") → chạm một phiên mở đúng
   bảng như cửa sổ đang mở, chỉ đọc, đầu bảng ghi giờ phiên; **Quay lại** về danh sách rồi về bảng đang mở. Ngang và dọc.
+  Server từ chối bằng Notice thay vì gói trả lời (mã phiên không còn, spawn không phải boss): `RemoteBoss` đang chờ trang
+  hay bảng thì báo `HistoryRefused` / `SessionRefused`, dòng trạng thái thành lời của Notice (rỗng thì "Không tải được, thử
+  lại sau") thay cho "Đang tải..." mãi; bảng phiên tới sau vẫn đổ đè như thường. Mất kết nối thì quên các lần đang chờ.
 - **Trang quản trị**: Boss → tab **Lịch sử** (`/bosses/history`): bảng phiên (giờ, boss, kết quả, kết liễu, hạng 1 từng bậc,
   số người), bấm một dòng mở ngăn kéo có cả bảng từng bậc (hạng, tên, cấp, sát thương, đủ ngưỡng).
 

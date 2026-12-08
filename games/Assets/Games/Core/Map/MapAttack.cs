@@ -111,6 +111,52 @@ namespace Games.Core.Map
                 && y >= top - AttackSpec.Player.TapPadTop && y <= top + PhysicsSpec.Height;
         }
 
+        /// <summary>Chạm trúng hộp bản ghi của NPC (<c>(jp.d, jp.e, jp.f, jp.g)</c>, không phải hộp hình), hai đầu đều tính.</summary>
+        // docs/app/player-menu-ui.md#chạm-bản-đồ
+        public static bool NpcTapHits(int x, int y, MapPlace p)
+        {
+            (int left, int top, int w, int h) = PortalPlacement.Record(p);
+            return x >= left && x <= left + w && y >= top && y <= top + h;
+        }
+
+        /// <summary>Chạm trúng hòm đồ rơi góc trên trái (<paramref name="a"/>, <paramref name="b"/>), cỡ <paramref name="c"/> × <paramref name="d"/>:
+        /// x ∈ [A − 15, A + C + 15], y ∈ [B − 8, B + D + 22], hai đầu đều tính.</summary>
+        public static bool DropTapHits(int x, int y, int a, int b, int c, int d)
+        {
+            int top = b + AttackSpec.Drop.TapShift, pad = AttackSpec.Drop.TapPad;
+            return x >= a - pad && x <= a + c + pad && y >= top - pad && y <= top + d + pad;
+        }
+
+        /// <summary>Chạm trúng quái: hộp hình (A, B, C, D) của nó, hai đầu đều tính.</summary>
+        public static bool MobTapHits(int x, int y, MobWalker w) =>
+            x >= w.X && x <= w.X + w.Width && y >= w.Y && y <= w.Y + w.Height;
+
+        /// <summary>Quái dưới điểm chạm: duyệt hết mảng, con trúng <b>sau cùng</b> thắng (<c>sqis.g</c> gọi <c>sqlr.a</c> mỗi lần trúng);
+        /// −1 khi không trúng con nào đang hiện.</summary>
+        public static int MobAt(int x, int y, IReadOnlyList<MobWalker> mobs, Func<int, bool> shown)
+        {
+            int hit = -1;
+            for (int i = 0; i < mobs.Count; i++)
+                if (shown(i) && MobTapHits(x, y, mobs[i])) hit = i;
+            return hit;
+        }
+
+        public enum DropReach { Pick, Walk, None }
+
+        /// <summary>
+        /// Chạm lại đồ rơi đang chọn (<c>sqis.a(sqhk)</c> 0x10113f4): hộp nhân vật 25 × 48 cắt hộp hòm (không tính chạm mép) thì hỏi nhặt;
+        /// không cắt theo chiều ngang thì đi tới; cắt ngang mà không cắt dọc thì không làm gì.
+        /// </summary>
+        public static DropReach ReachDrop(int heroLeft, int heroTop, int a, int b, int c, int d)
+        {
+            bool xs = WalkReachedDrop(heroLeft, a, c);
+            bool ys = heroTop < b + d && b < heroTop + (int)PhysicsSpec.Height;
+            return xs && ys ? DropReach.Pick : xs ? DropReach.None : DropReach.Walk;
+        }
+
+        /// <summary>Tự đi tới hòm đã tới: hộp nhân vật cắt hộp hòm theo chiều ngang (<c>sqcp.a</c> 0x9ecc7c, cắt hẳn, không xét dọc).</summary>
+        public static bool WalkReachedDrop(int heroLeft, int a, int c) => heroLeft < a + c && heroLeft + (int)PhysicsSpec.Width > a;
+
         public static int HeroLeft(float x) => (int)(x - PhysicsSpec.Width / 2);
         public static int HeroTop(float y) => (int)(y - PhysicsSpec.Height);
 

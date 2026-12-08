@@ -135,6 +135,42 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Remote_boss_reports_a_notice_that_answers_a_history_or_session_request_so_the_window_stops_loading()
+        {
+            var router = new PacketRouter();
+            var boss = new RemoteBoss(router, (op, data) => true);
+            var history = new List<string>();
+            var sessions = new List<(ulong id, string text)>();
+            boss.HistoryRefused += t => history.Add(t);
+            boss.SessionRefused += (id, t) => sessions.Add((id, t));
+            Frame Notice(string text) => new Frame(Opcodes.S2C.Notice, new PacketWriter().Str(text).ToArray());
+
+            router.Dispatch(Notice("Chưa lại gần NPC"));
+            Assert.AreEqual((0, 0), (history.Count, sessions.Count), "không chờ gì: Notice của việc khác không đụng Lịch sử");
+
+            Assert.IsTrue(boss.AskSession(42));
+            router.Dispatch(Notice("Không tìm thấy phiên boss 42"));
+            Assert.AreEqual(new[] { (42ul, "Không tìm thấy phiên boss 42") }, sessions.ToArray());
+            router.Dispatch(Notice("Lời khác"));
+            Assert.AreEqual(1, sessions.Count, "chỉ báo một lần cho mỗi lần hỏi");
+
+            Assert.IsTrue(boss.AskSession(42));
+            router.Dispatch(new Frame(Opcodes.S2C.BossSession, V("s2c BossSession", Opcodes.S2C.BossSession).Bytes));
+            router.Dispatch(Notice("Lời khác"));
+            Assert.AreEqual(1, sessions.Count, "BossSession đã về: Notice sau đó không phải lời từ chối");
+
+            Assert.IsTrue(boss.AskHistory(1));
+            router.Dispatch(Notice("Không có boss 7"));
+            Assert.AreEqual(new[] { "Không có boss 7" }, history.ToArray());
+
+            Assert.IsTrue(boss.AskHistory(1));
+            Assert.IsTrue(boss.AskSession(43));
+            boss.Reset();
+            router.Dispatch(Notice("Lời sau khi nối lại"));
+            Assert.AreEqual((1, 1), (history.Count, sessions.Count), "mất kết nối: quên các lần đang chờ");
+        }
+
+        [Test]
         public void Remote_boss_knows_world_boss_spawns_and_keeps_the_board_hp_fresh()
         {
             var router = new PacketRouter();
