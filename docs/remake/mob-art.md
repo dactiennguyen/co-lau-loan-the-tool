@@ -262,10 +262,38 @@ Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map
 | M16 Thiên Môn (mở cấp 150) | Tiên Hạc 150 Thủy nhanh, Đào Tiên Tinh 152 Lôi, Thiên Đăng Yêu 155 Hỏa nhanh, Ngọc Thố Thiên Tướng 158 Lôi, Hồ Tiên Kiếm 161 Thủy nhanh, Kỳ Lân Lửa 164 Hỏa trâu: 5 con mỗi loại; Ngọc Sư Gác Cổng 168 Lôi to: 3 con trên đảo có cổng | 33 |
 | M17 Mẫu Sơn (mở cấp 170) | Họa Mi Đào 170 Lôi nhanh, Khỉ Đá 172 Hỏa, Rắn Lục Sương 175 Thủy nhanh, Sơn Dương 178 Lôi, Heo Rừng Hồi 181 Hỏa trâu, Báo Gấm 185 Lôi nhanh, Gấu Ngựa 190 Thủy trâu: 5 con mỗi loại | 35 |
 | M30 Tuyết Lĩnh (mở cấp 190, 08/12) | Tuyết Hồ 192 Thủy nhanh, Băng Tước 194 Lôi nhanh, Sói Tuyết 196 Thủy, Tuyết Nhân 199 Lôi trâu, Băng Tinh 201 Thủy, Gấu Băng 204 Hỏa trâu: 4 con mỗi loại (ít đất phẳng); Hàn Binh Băng Giáp 207 Thủy to: 3 con trên đỉnh trước Băng Môn | 27 |
+| M31 Hỏa Diệm Sơn (mở cấp 210, 08/12) | Hỏa Hồ 212 Hỏa nhanh, Nham Thạch Quái 214 Lôi trâu, Hỏa Nha 216 Hỏa nhanh, Xích Diệm Xà 219 Hỏa, Hắc Diệm Binh 221 Lôi, Dung Nham Tê 224 Hỏa trâu: 2 con mỗi loại, mỗi loại một mặt đất 12–17 cột; Hỏa Môn Vệ 227 Hỏa to: 3 con trên đỉnh trước Hỏa Môn | 15 |
 
 M30 (08/12): tấm 102190–102250, boss Hàn Băng Long 102260 (`ai/m30.py`, `ai/m30_cel.py`; boss chép ảnh tay như Vệ Xích
 Hóa Ma, không qua `wire.py`). `wire.py` có thêm `BLOCKS` (mỗi khối map một cặp dòng đánh dấu và id đầu: M30 quái 313–319,
 ô sinh 697–723) và `AVOID` (ô NPC ± 2 cột không cho làn quái đi qua); khối M16/M17 ra y hệt từng byte.
+
+M31 Hỏa Diệm Sơn (08/12): tấm 102270–102330, boss Hắc Viêm Ma 102340 (`ai/m31.py`; boss viết tay trong `world.toml` sau
+khối wire như Hàn Băng Long). Khuôn: Hỏa Hồ cáo 100370, Nham Thạch Quái 101010 × 0,62 (như Tuyết Nhân), Hỏa Nha gà trống
+sừng 100200, Xích Diệm Xà rắn hổ mang 100280, Hắc Diệm Binh kiếm khách 100640, Dung Nham Tê heo rừng 100160, Hỏa Môn Vệ
+100480, boss `190750` = ma kiếm khách 100750 × 1,25 (`mob_sheets.SCALED`, như Vệ Xích Hóa Ma). Tuỳ chọn mới `soft_s` (đích
+S thân riêng thay `SOFT_S`): đỏ cam ở 0,48 thành hồng cá hồi (cáo, rắn, người đá nhìn hồng phấn), bộ lửa dùng 0,60; con khác
+không đặt nên không đổi. `wire.py` có thêm `ZONES` (M31: mỗi loại một mặt đất cho trước, chia đều thành `số con` làn cách
+2 ô, hay `ô cách` thứ tư: Hỏa Hồ, Hỏa Nha cách 1 ô vì chừa NPC 185, 186 ± 2 cột chỉ còn 11 cột) và khối thứ ba trong `BLOCKS`
+(quái 323–329, ô sinh 731–745, chèn sau boss Hàn Băng Long); khối M16/M17 và M30 ra y hệt từng byte. `AVOID` M31 = chỗ để
+trống cho NPC theo README map cộng NPC thật 184–188 ± 2 cột.
+
+Dáng đứng M31 qua ba bản (08/12). Bản 1 theo câu STYLE chung (skill art-style) bị chủ game chê "hơi AI": câu đó đòi "gold
+filigree ... cloud swirls" nên Codex rải xoắn vàng khắp thân đá, giáp, mũ, thêm huy hiệu, đĩa hoa văn vô nghĩa; Hắc Viêm Ma
+tối đục, khói tím mờ. Bản 2 dùng `STYLE` riêng của bộ (`ai/m31.py`, thay đoạn STYLE ở cả dáng đứng lẫn lưới qua
+`mob_job.with_style`): ít mảng to, vàng chỉ là dải trơn ở mép thật, cấm huy hiệu, hoa văn, khói; được khen đúng hướng nhưng
+"hơi trơn". Bản 3 (được duyệt) = bước mới `mob_job.py detail`: Codex sửa đè dáng đứng bản 2 (`stand_plain.png`, prompt
+`prompts/stand_detail.txt` + `detail` của từng con), giữ hình, chỉ thêm lớp sáng thứ hai, dải vàng có một nét khắc hay một
+hàng đinh tán, chất liệu riêng (túm lông, vết nứt dung nham, lông xếp lớp, đai vảy bụng, tấm giáp viền vàng). Codex vẽ bóng
+xám ô liu nhạt dưới Nham Thạch, Hắc Diệm Binh (cắt nền ăn lỗ chỗ) nên hai con này tả thêm bóng đặc màu tối (`_SHADOW`).
+Bảng so: `ai/m31_stands_v2.png`, `ai/m31_stands_v3.png` (`ai/m31_stands.py`).
+Khung cắt từ bản 3: bóng dưới thanh kiếm thấp của Hắc Diệm Binh lỗ chỗ khi tìm bóng theo dải tối, nên `shadow_runs` nhận
+thêm màu bóng của khuôn (100640 xám 98,98,98) rồi hợp bóng đi bộ; Hắc Viêm Ma thử màu khuôn (32,62,38) thì Codex để lại vệt
+bóng dưới kiếm nên giữ `True` (bóng ba khung đứng mờ, khuất dưới kiếm). Ô 0 của lưới Codex (dáng đứng) được dán lại từ
+`*_in.png` khi Codex vẽ lệch. `wire.py` có `PENDING`: tên thư mục trong đó mà chưa đủ 4 tệp `out/` thì bỏ qua làn, ảnh,
+`[[mob]]`/`[[spawn]]` nhưng vẫn giữ mã quái và mã ô sinh; có `out/` rồi chạy lại `--write` là vào game, mã khác không đổi
+(dùng khi Codex hết lượt giữa chừng; hiện để trống). Xem: `ai/m31_tong.png`, `ai/m31_dang_dung.png`, `ai/m31_xem/*.gif`
+(`ai/m31_board.py`).
 
 - Chỉ số: máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 + (cấp − 150)/4 (khớp Ngưu Ma Thống Lĩnh 150,
   Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190); nhanh máu ×0,85 đánh ×1,25, trâu máu ×1,2 đánh ×0,8, to ×1,5

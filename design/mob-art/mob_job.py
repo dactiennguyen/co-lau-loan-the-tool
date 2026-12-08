@@ -9,6 +9,8 @@ khai báo trong ai/<bộ>.py (SPECS: n, base, name, desc, trail). Các bước:
      hoặc quái giống một NPC đã duyệt (SPECS có npc, pose, line, h): `stand`, rồi
   python3 mob_job.py npcstrip <bộ> <khoá>   ai/<khoá>/strip_in.png: NPC đứng, chân dung NPC, khuôn tô xám (dáng), ô trống
   python3 mob_job.py stripcut <bộ> <khoá> <ảnh Codex>   ô 4 -> ai/<khoá>/stand_out.png theo bố cục `stand`
+  python3 mob_job.py detail <bộ> <khoá>     (tuỳ chọn, SPECS có detail) stand_plain.png + detail_prompt.txt
+     -> codex: stand_plain.png -> stand_out.png (thêm chi tiết, giữ hình)
   python3 mob_job.py standcut <bộ> <khoá>   stand.png (cắt + hậu kỳ như mọi khung) + in số đo
   python3 mob_job.py grids <bộ> <khoá>      battle_in/walk_in .png/.json + prompt_battle/prompt_walk.txt (ô 1 = stand.png)
      -> codex: battle_in.png -> codex_battle.png, walk_in.png -> codex_walk.png
@@ -175,10 +177,19 @@ def battle_text(base, cells, trail, over=None):
     return out
 
 
+def with_style(text, s):
+    """Thay đoạn STYLE chung (skill art-style) bằng `style` riêng của bộ nếu có. Bộ M31: câu chung đòi "gold filigree ...
+    cloud swirls" nên Codex rải xoắn vàng, huy hiệu khắp thân; chủ game chê "hơi AI", cần ít mảng to như bộ M30."""
+    if not s.get('style'):
+        return text
+    i, j = text.index('STYLE:'), text.index('flame, ice).') + len('flame, ice).')
+    return text[:i] + s['style'] + text[j:]
+
+
 def prompt(s, kind, lines=None):
-    head = (HERE / 'prompts' / 'common.txt').read_text().format(name=s['prompt_name'], desc=s['desc'])
+    head = with_style((HERE / 'prompts' / 'common.txt').read_text().format(name=s['prompt_name'], desc=s['desc']), s)
     if kind == 'stand':
-        return (HERE / 'prompts' / 'stand.txt').read_text().format(name=s['prompt_name'], desc=s['desc'])
+        return with_style((HERE / 'prompts' / 'stand.txt').read_text().format(name=s['prompt_name'], desc=s['desc']), s)
     if s.get('grid_note'):                  # chữ riêng của con cho lưới (Vệ Xích Hóa Ma: tím phải lệch xanh, không magenta)
         head += '\n\n' + s['grid_note']
     body = '\n'.join(lines)
@@ -196,6 +207,19 @@ def cmd_stand(s):
     g.save(s['dir'] / 'stand_in.png')
     json.dump(lay, open(s['dir'] / 'stand_lay.json', 'w'))
     (s['dir'] / 'stand_prompt.txt').write_text(prompt(s, 'stand'))
+
+
+def cmd_detail(s):
+    """Lượt thêm chi tiết (M31 bản 3): Codex sửa đè dáng đứng đã duyệt hình (stand_out.png -> stand_plain.png, chép một lần),
+    giữ dáng, bóng, màu, mặt; chỉ thêm loại chi tiết cho phép (lớp sáng thứ hai, dải vàng ở mép thật, chất liệu riêng của
+    con: SPECS `detail`)."""
+    plain = s['dir'] / 'stand_plain.png'
+    if not plain.exists():
+        plain.write_bytes((s['dir'] / 'stand_out.png').read_bytes())
+    t = (HERE / 'prompts' / 'stand_detail.txt').read_text().format(name=s['prompt_name'], detail=s['detail'])
+    if s.get('grid_note'):
+        t += '\n\n' + s['grid_note']
+    (s['dir'] / 'detail_prompt.txt').write_text(t)
 
 
 STRIP_CELL, STRIP_SCALE, STRIP_GROUND = 420, 2, 120     # dải mẫu: ô ×4 = 1680 × 1120 (3:2 như ảnh Codex ra)
@@ -759,8 +783,13 @@ if __name__ == '__main__':
     cmd, bundle, key = sys.argv[1:4]
     s = spec(bundle, key)
     s['key'] = key
+    if s.get('soft_s'):
+        # đích S thân riêng (M31 lửa, 08/12): đỏ cam kéo về 0,48 thành hồng cá hồi (như tóc Vệ Xích); con khác giữ SOFT_S
+        B.SOFT_S = s['soft_s']
     if cmd == 'stand':
         cmd_stand(s)
+    elif cmd == 'detail':
+        cmd_detail(s)
     elif cmd == 'standcut':
         cmd_standcut(s)
     elif cmd == 'strip':

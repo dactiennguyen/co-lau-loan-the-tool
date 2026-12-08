@@ -170,6 +170,32 @@ có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31
 | 187 Võ Sư Liệt Hỏa | 4512, 640 | mặt hàng 21 cột 141, trại luyện võ cuối map |
 | 188 Hỏa Vệ Thống Lĩnh | 4448, 640 | mặt hàng 21 cột 139, trại luyện võ (cặp tỷ thí với Liệt Hỏa) |
 
+### Quái M31 Hỏa Diệm Sơn (chưa có nhiệm vụ)
+
+M31 (cấp 210, tên tạm) nối sau Tuyết Lĩnh: khí đen cuối cùng của chuỗi trốn vào lòng núi lửa. Quái thường ở khối "Quái M31
+vẽ mới" của `world.toml` (`design/mob-art/wire.py`, hình `design/mob-art/ai/m31.py`), cấp như M30 dời lên 20, chỉ số cùng
+công thức. Mỗi loại một mặt đất riêng (`ZONES`, ghi theo hàng mặt đất): mặt đất chỉ 11–17 cột nên mỗi loại 2 làn (làn 5–8
+ô cách 2 ô; Hỏa Hồ, Hỏa Nha cách 1 ô), không 4 như M30. Làn tránh NPC 184–188 ± 2 cột và chỗ để trống quanh chúng (`AVOID`:
+mặt 25 cột 3–9, mặt 22 cột 19–24, mặt 21 cột 60–64, mặt 21 cột 134–143); test core
+`m31_mobs_walk_their_own_ground_and_leave_the_npc_spots_free`. Chưa có nhiệm vụ, tỷ thí, đồ rơi.
+
+| Quái | Cấp | Hệ | Kiểu | Mặt đất (hàng, cột) | Làn | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|---|
+| 323 Hỏa Hồ | 212 | Hỏa | nhanh | 22, 25–35 | 2 | 4.478 | 1.528 | 90 | 102270 |
+| 324 Nham Thạch Quái | 214 | Lôi | trau | 25, 39–55 | 2 | 6.355 | 987 | 91 | 102280 |
+| 325 Hỏa Nha | 216 | Hỏa | nhanh | 21, 65–75 | 2 | 4.525 | 1.558 | 92 | 102290 |
+| 326 Xích Diệm Xà | 219 | Hỏa | vua | 24, 79–94 | 2 | 5.366 | 1.264 | 92 | 102300 |
+| 327 Hắc Diệm Binh | 221 | Lôi | vua | 20, 99–114 | 2 | 5.394 | 1.276 | 93 | 102310 |
+| 328 Dung Nham Tê | 224 | Hỏa | trau | 23, 118–131 | 2 | 6.523 | 1.035 | 94 | 102320 |
+| 329 Hỏa Môn Vệ | 227 | Hỏa | to | đỉnh 5, 51–73 | 3 | 8.217 | 1.968 | 104 | 102330 |
+| 330 Hắc Viêm Ma (boss) | 228 | Hỏa | boss | đỉnh 5 | 1 | 280.000 | 3.120 | 45 | 102340 |
+
+Hỏa Môn Vệ canh Hỏa Môn trên đỉnh như Hàn Binh canh Băng Môn (3 làn chia đều cột 51–73: 51–56, 59–64, 67–72). Hắc Viêm
+Ma tính như Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5492/4960 = quái thường cấp 228/190, làm tròn chục nghìn),
+đánh ×2,37 quái thường cùng cấp, thủ 41 × 5492/4960; một chỗ (spawn 760) trên làn boss cột 59–72, đứng ô (63, 4) trên
+làn Hỏa Môn Vệ giữa (x 2016, y 160), hồi 60 s, boss bản đồ máu chung như 730. Ô sinh thường 731–745 (còn chỗ tới 759 nếu
+thêm làn).
+
 ## Nhiệm vụ tân thủ
 
 Nhiệm vụ đầu tiên của nhân vật mới trong game 1.2.0, đi kèm lớp hướng dẫn của client. "Trở Về Thanh Khê" chỉ mở khi

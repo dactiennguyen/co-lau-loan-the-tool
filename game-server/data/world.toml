@@ -12838,7 +12838,7 @@ x = 160
 y = 768
 text = "Khí đen trốn vào lòng núi lửa, Tiền Đồn này là chốt chặn cuối cùng."
 
-# M31, mặt hàng 22 bên trái Lò Rèn (lò ở cột 28–34, làn quái từ cột 24).
+# M31, mặt hàng 22 bên trái Lò Rèn (lò ở cột 28–34, làn quái từ cột 25).
 [[npc]]
 id = 185
 name = "Thợ Rèn Mạc Thiết"
@@ -12847,7 +12847,7 @@ x = 704
 y = 672
 text = "Lửa núi này rèn được thép tốt nhất thiên hạ, chỉ tiếc dạo này nó nóng quá mức."
 
-# M31, mặt hàng 21 trước cửa Hỏa Động (động ở cột 68–72, làn quái từ cột 64).
+# M31, mặt hàng 21 trước cửa Hỏa Động (động ở cột 68–72, làn quái từ cột 65).
 [[npc]]
 id = 186
 name = "Đạo Sĩ Xích Tùng"
@@ -12922,6 +12922,250 @@ respawn_secs = 60
 [[map_boss]]
 spawn = 730    # Hàn Băng Long, Tuyết Lĩnh
 spots = [[3552, 160]]
+
+# --- Quái M31 vẽ mới (design/mob-art/wire.py) ---
+# M31, design/mob-art/ai/hoa_ho; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 323
+name = "Hỏa Hồ"
+level = 212
+element = 1
+sprite = 102270
+hp = 4478
+attack = 1528
+defense = 90
+
+# M31, design/mob-art/ai/nham_thach; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 324
+name = "Nham Thạch Quái"
+level = 214
+element = 2
+sprite = 102280
+hp = 6355
+attack = 987
+defense = 91
+
+# M31, design/mob-art/ai/hoa_nha; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 325
+name = "Hỏa Nha"
+level = 216
+element = 1
+sprite = 102290
+hp = 4525
+attack = 1558
+defense = 92
+
+# M31, design/mob-art/ai/xich_diem_xa; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 326
+name = "Xích Diệm Xà"
+level = 219
+element = 1
+sprite = 102300
+hp = 5366
+attack = 1264
+defense = 92
+
+# M31, design/mob-art/ai/hac_diem_binh; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 327
+name = "Hắc Diệm Binh"
+level = 221
+element = 2
+sprite = 102310
+hp = 5394
+attack = 1276
+defense = 93
+
+# M31, design/mob-art/ai/dung_nham_te; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 328
+name = "Dung Nham Tê"
+level = 224
+element = 1
+sprite = 102320
+hp = 6523
+attack = 1035
+defense = 94
+
+# M31, design/mob-art/ai/hoa_mon_ve; chỉ số nội suy theo cấp, kiểu "to"
+[[mob]]
+id = 329
+name = "Hỏa Môn Vệ"
+level = 227
+element = 1
+sprite = 102330
+hp = 8217
+attack = 1968
+defense = 104
+
+# Hỏa Hồ, ô (27, 21), làn cột 25–29
+[[spawn]]
+id = 731
+mob = 323
+map = 31
+x = 864
+y = 704
+respawn_secs = 15
+
+# Hỏa Hồ, ô (33, 21), làn cột 31–35
+[[spawn]]
+id = 732
+mob = 323
+map = 31
+x = 1056
+y = 704
+respawn_secs = 15
+
+# Nham Thạch Quái, ô (42, 24), làn cột 39–45
+[[spawn]]
+id = 733
+mob = 324
+map = 31
+x = 1344
+y = 800
+respawn_secs = 15
+
+# Nham Thạch Quái, ô (51, 24), làn cột 48–55
+[[spawn]]
+id = 734
+mob = 324
+map = 31
+x = 1632
+y = 800
+respawn_secs = 15
+
+# Hỏa Nha, ô (67, 20), làn cột 65–69
+[[spawn]]
+id = 735
+mob = 325
+map = 31
+x = 2144
+y = 672
+respawn_secs = 15
+
+# Hỏa Nha, ô (73, 20), làn cột 71–75
+[[spawn]]
+id = 736
+mob = 325
+map = 31
+x = 2336
+y = 672
+respawn_secs = 15
+
+# Xích Diệm Xà, ô (82, 23), làn cột 79–85
+[[spawn]]
+id = 737
+mob = 326
+map = 31
+x = 2624
+y = 768
+respawn_secs = 15
+
+# Xích Diệm Xà, ô (91, 23), làn cột 88–94
+[[spawn]]
+id = 738
+mob = 326
+map = 31
+x = 2912
+y = 768
+respawn_secs = 15
+
+# Hắc Diệm Binh, ô (102, 19), làn cột 99–105
+[[spawn]]
+id = 739
+mob = 327
+map = 31
+x = 3264
+y = 640
+respawn_secs = 15
+
+# Hắc Diệm Binh, ô (111, 19), làn cột 108–114
+[[spawn]]
+id = 740
+mob = 327
+map = 31
+x = 3552
+y = 640
+respawn_secs = 15
+
+# Dung Nham Tê, ô (121, 22), làn cột 118–123
+[[spawn]]
+id = 741
+mob = 328
+map = 31
+x = 3872
+y = 736
+respawn_secs = 15
+
+# Dung Nham Tê, ô (129, 22), làn cột 126–131
+[[spawn]]
+id = 742
+mob = 328
+map = 31
+x = 4128
+y = 736
+respawn_secs = 15
+
+# Hỏa Môn Vệ, ô (54, 4), làn cột 51–56
+[[spawn]]
+id = 743
+mob = 329
+map = 31
+x = 1728
+y = 160
+respawn_secs = 15
+
+# Hỏa Môn Vệ, ô (62, 4), làn cột 59–64
+[[spawn]]
+id = 744
+mob = 329
+map = 31
+x = 1984
+y = 160
+respawn_secs = 15
+
+# Hỏa Môn Vệ, ô (70, 4), làn cột 67–72
+[[spawn]]
+id = 745
+mob = 329
+map = 31
+x = 2240
+y = 160
+respawn_secs = 15
+
+# --- hết quái M31 ---
+
+# Boss M31 Hỏa Diệm Sơn (chưa có nhiệm vụ): khí đen cuối cùng của Thiên Ấn trốn vào lòng núi lửa. Tính như Hàn Băng Long
+# (322): Vệ Xích Hóa Ma (310) nhân theo cấp, máu × 5492/4960 (quái thường cấp 228/190, làm tròn chục nghìn), thủ cùng tỉ
+# lệ, đánh ×2,37 quái thường cùng cấp. Hình riêng design/mob-art/ai/hac_viem_ma.
+[[mob]]
+id = 330
+name = "Hắc Viêm Ma"
+level = 228
+element = 1
+sprite = 102340
+hp = 280000
+attack = 3120
+defense = 45
+boss = true
+
+# Đỉnh Hỏa Diệm Sơn trước Hỏa Môn (mặt hàng 5, làn boss cột 59–72), trên làn Hỏa Môn Vệ giữa (cột 59–64), ô (63, 4).
+# Hồi như 730. Mã 760: ô sinh thường của M31 là 731–745, chừa chỗ nếu thêm làn.
+[[spawn]]
+id = 760
+mob = 330
+map = 31
+x = 2016
+y = 160
+respawn_secs = 60
+
+# Boss bản đồ máu chung như Hàn Băng Long (730): một chỗ đứng.
+[[map_boss]]
+spawn = 760    # Hắc Viêm Ma, Hỏa Diệm Sơn
+spots = [[2016, 160]]
 
 # Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh): M17 trại tàn quân (mặt hàng 23, cột 148) ↔ M30 cột 3.
 [[portal]]
