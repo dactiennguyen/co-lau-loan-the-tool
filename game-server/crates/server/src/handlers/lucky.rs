@@ -51,7 +51,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         (Some((p, out)), Some(f)) => {
             super::log_action(shared, conn, f.action(cat));
             send(w, s2c::LUCKY_RESULT, &result_body(cat, &f)).await?;
-            send_outcome(w, cat, &p, &out, true).await?;
+            send_outcome(w, (shared.clock)(), cat, &p, &out, true).await?;
         }
         _ => {
             let e = refused.unwrap_or_else(|| LuckyError::Failed.into());

@@ -10,6 +10,8 @@ namespace Games.Dev
     public sealed class MockPlayers : IPlayerFeed
     {
         public static int Count = MockPlayersSpec.DefaultCount;
+        /// <summary>Mock danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): true thì người thứ i đeo 723 + i % 4.</summary>
+        public static bool Titles;
 
         readonly MapData _map;
         readonly List<MapPlayer> _players = new List<MapPlayer>();
@@ -42,6 +44,7 @@ namespace Games.Dev
                 wing = MockPlayersSpec.Wing[i],
                 aura = MockPlayersSpec.Aura[i],
                 pet = MockPlayersSpec.Pet[i],
+                title = Titles ? 723 + i % 4 : 0,
             };
             look.appearance.gender = MockPlayersSpec.Gender[i];
             return new MapPlayer

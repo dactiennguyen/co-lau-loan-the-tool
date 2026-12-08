@@ -90,6 +90,8 @@ namespace Games.UI.Screens
             ClanConfig config = _clan?.Config;
             s.Zone.Fixed = config != null && ClanCamp.ZoneFixed(config, map);
             s.Zone.Label = config == null || ClanCamp.Label(config, map) == ZoneLabel.Zone ? null : ClanText.ZoneBox(config, map, "", _clan.Mine?.Name);
+            // Khu Công thành (số khu ≥ 100) ở bản đồ châu: đổi khu thì server từ chối bằng câu của game gốc.
+            s.Zone.Label = ClanSiege.ZoneLabel(s.Zone.Current) ?? s.Zone.Label;
             // Mũi tên hộp khu tắt ở bản đồ trong sqm.p (docs/app/hud-windows.md#mũi-tên-ô-khu): mảng lấy từ gói Config của sứ quân.
             if (config != null)
             {

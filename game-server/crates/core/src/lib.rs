@@ -45,6 +45,7 @@ pub mod sim;
 pub mod smith;
 pub mod social;
 pub mod stats;
+pub mod titles;
 pub mod travel;
 pub mod tuning;
 pub mod wallet;

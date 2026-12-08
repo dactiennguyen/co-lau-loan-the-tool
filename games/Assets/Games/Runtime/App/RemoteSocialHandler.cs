@@ -68,6 +68,8 @@ namespace Games
             Stat(L.T("self.stat.attack"), N(s.Attack));
             Stat(L.T("self.stat.accuracy"), N(s.Accuracy));
             Stat(L.T("self.stat.hp"), N(s.MaxHp));
+            // Danh vọng là dòng 6 cột trái (bảng chia đôi, nửa đầu bên trái): cột phải giữ đúng 5 dòng như game gốc [project đặt].
+            Stat(L.T("self.stat.fame"), N(s.Fame));
             Stat(L.T("self.stat.inner"), N(s.Total(2)));
             Stat(L.T("self.stat.vitality"), N(s.Total(3)));
             Stat(L.T("self.stat.defense"), N(s.Defense));

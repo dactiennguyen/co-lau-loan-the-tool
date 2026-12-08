@@ -87,6 +87,11 @@ pub enum RankedNotice {
         range: String,
         need: u32,
     },
+    /// Dòng thêm vào thư thưởng ngày, tuần: danh vọng đã cộng thẳng vào nhân vật lúc gửi thư [project đặt câu chữ;
+    /// docs/rules/arena.md#danh-vọng].
+    FameAdded {
+        fame: u32,
+    },
 }
 
 impl Msg for RankedNotice {
@@ -104,6 +109,7 @@ impl Msg for RankedNotice {
             Self::WeeklyTitle => "arena.ranked_weekly_title",
             Self::WeeklyBody { .. } => "arena.ranked_weekly_body",
             Self::WeeklyBodyLocked { .. } => "arena.ranked_weekly_body_locked",
+            Self::FameAdded { .. } => "arena.ranked_fame_added",
         }
     }
 
@@ -150,6 +156,7 @@ impl Msg for RankedNotice {
                 vec![("missed", missed.to_string()), ("limit", limit.to_string())]
             }
             Self::MailBody { matches } => vec![("matches", matches.to_string())],
+            Self::FameAdded { fame } => vec![("fame", fame.to_string())],
             Self::WeeklyBody { rank, range } => {
                 vec![("rank", rank.to_string()), ("range", range.clone())]
             }

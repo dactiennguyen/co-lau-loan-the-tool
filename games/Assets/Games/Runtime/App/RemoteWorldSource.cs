@@ -137,11 +137,14 @@ namespace Games
                 Stat(L.T("self.stat.attack"), N(info.Attack));
                 Stat(L.T("self.stat.accuracy"), N(info.Accuracy));
                 Stat(L.T("self.stat.hp"), N(info.MaxHp));
+                // Danh vọng là dòng 6 cột trái (bảng chia đôi, nửa đầu bên trái): cột phải giữ đúng 5 dòng như game gốc [project đặt].
+                Stat(L.T("self.stat.fame"), N(info.Fame));
                 Stat(L.T("self.stat.inner"), N(info.Attributes[2]));
                 Stat(L.T("self.stat.vitality"), N(info.Attributes[3]));
                 Stat(L.T("self.stat.defense"), N(info.Defense));
                 Stat(L.T("self.stat.dodge"), N(info.Evasion));
                 Stat(L.T("self.stat.crit"), N(info.Crit) + "%");
+                ApplyTitle(s, info);
                 if (c != null)
                 {
                     c.name = info.Character.Name;
@@ -149,6 +152,7 @@ namespace Games
                     c.element = info.Character.Element;
                     c.aura = info.Aura;
                     c.hideHat = info.HideHat;
+                    c.title = info.Title;
                 }
             }
             if (_ch.Skills != null)
@@ -182,6 +186,22 @@ namespace Games
             Dress(s, c);
             ApplyFees(s);
             ApplyEffects(s);
+        }
+
+        /// <summary>Sổ danh hiệu khi Online (giao thức 13): server giữ một danh hiệu còn hạn, nên sổ chỉ có dòng đó, đã có và đang đeo;
+        /// hạn còn lại tính bằng đồng hồ máy. Không có nút Đeo / Tháo: dùng thẻ là đeo ngay (game-server/docs/rules/arena.md#danh-hiệu).</summary>
+        public static void ApplyTitle(HudState s, CharacterInfo info)
+        {
+            s.Titles.Entries.Clear();
+            s.Titles.Worn = -1;
+            s.Titles.ReadOnly = true;
+            if (info.Title <= 0) return;
+            long left = Math.Max(1, info.TitleUntil - GameClock.UtcNowMs);
+            s.Titles.Entries.Add(new TitleState.TitleEntry
+            {
+                ItemId = info.Title, Group = TitleState.ArenaGroup, Owned = true, ExpiresMs = left, Source = L.T("titles.source.arena"),
+            });
+            s.Titles.Worn = info.Title;
         }
 
         /// <summary>Gói Effects mới (đăng nhập, dùng Tăng Kinh Nghiệm) thành danh sách của HUD, chỉ khi gói đổi: ngôi sao x2 dựng

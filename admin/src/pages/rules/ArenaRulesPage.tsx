@@ -2,11 +2,12 @@ import { Button, Card, Checkbox, Col, Descriptions, Form, Input, Row, Space, Tab
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain } from '@/components/config/Explain'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
+import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { Hint, IntInput, PrizeFields, XU_MAX, fmt } from '@/components/config/fields'
 import { useConfigDraft, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { keyed, type Keyed } from '@/lib/keyed'
-import type { ArenaRules, RankedRules, WeeklyTier } from '@/types/rules'
+import type { ArenaRules, RankedRules, TitleCard, WeeklyTier } from '@/types/rules'
 import { PinnedFields, RulesShell } from './parts'
 
 /** Bậc cấp của Đấu Trường xếp hạng (`arena::Bracket`): thưởng ngày, thưởng tuần theo thứ tự này. */
@@ -15,6 +16,9 @@ const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 
 /** Giới hạn kiểm của server (`arena/ranked/config.rs`). */
 const WEEKLY_TOP_MAX = 100
 const REWARD_ITEMS_MAX = 20
+/** Danh vọng một lần thưởng tối đa (`ranked/config.rs` FAME_GAIN_MAX), hạn thẻ danh hiệu tối đa (`titles::DAYS_MAX`). */
+const FAME_GAIN_MAX = 1_000_000
+const TITLE_DAYS_MAX = 3650
 /** Số chấm "Hôm nay" client Unity vẽ (`ArenaRankedSpec.MaxPips`). */
 const CLIENT_PIPS = 5
 
@@ -117,6 +121,14 @@ function DailyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules }) 
       <Typography.Text type="secondary">
         Đánh đủ {r.daily_matches} trận trong một phiên thì hết phiên nhận thư thưởng theo bậc cấp, mọi món khoá giao dịch.
       </Typography.Text>
+      <Card size="small" title="Danh vọng mỗi ngày (mọi bậc)">
+        <Space size={12} align="center" wrap>
+          <IntInput max={FAME_GAIN_MAX} width={120} aria-label="Danh vọng mỗi ngày" value={r.daily_fame} onChange={(v) => mutate(cfg, (d) => void (d.ranked.daily_fame = v))} />
+          <Typography.Text type="secondary">
+            cộng thẳng vào nhân vật khi gửi thư thưởng ngày (thư ghi thêm dòng “Danh vọng +{r.daily_fame}”); 0 là không cộng
+          </Typography.Text>
+        </Space>
+      </Card>
       {BRACKETS.map((b, i) => (
         <Card key={b} size="small" title={`Bậc ${b}`}>
           {r.daily_rewards[i] ? (
@@ -152,6 +164,14 @@ function WeeklyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules })
         )
       },
     },
+    {
+      title: 'Danh vọng',
+      key: 'fame',
+      width: 120,
+      render: (_, t, i) => (
+        <IntInput size="small" aria-label="Danh vọng" max={FAME_GAIN_MAX} width={100} value={t.fame ?? 0} onChange={(v) => set((d) => void (d[i].fame = v))} />
+      ),
+    },
     ...BRACKETS.map((b, bi) => ({
       title: `Bậc ${b}`,
       key: `b${bi}`,
@@ -173,17 +193,71 @@ function WeeklyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules })
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
         Chốt sau phiên cuối tuần: người đủ {r.week_matches} trận và gặp ít nhất {r.week_opponents} đối thủ khác nhau được xếp hạng. Hạng k nhận
-        Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số bằng Xu khóa. Vật phẩm vào thư, khoá giao dịch. Không có mốc
-        nào là không có thưởng tuần.
+        Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số bằng Xu khóa. Vật phẩm vào thư, khoá giao dịch (thẻ danh hiệu
+        đặt ở đây như món thường, hạn của thẻ ở tab Danh hiệu). Danh vọng cộng thẳng vào nhân vật khi gửi thư. Không có mốc nào là không
+        có thưởng tuần.
       </Typography.Text>
       <Table<Keyed<WeeklyTier>> rowKey="_key" size="small" pagination={false} dataSource={keyed(tiers)} columns={columns} scroll={{ x: 'max-content' }} />
       <Button
         icon={<PlusOutlined />}
         disabled={(tiers[tiers.length - 1]?.to ?? 0) >= WEEKLY_TOP_MAX}
         style={{ alignSelf: 'flex-start' }}
-        onClick={() => set((d) => void d.push({ to: Math.min(WEEKLY_TOP_MAX, (d[d.length - 1]?.to ?? 0) + 5), xu: BRACKETS.map(() => 0), items: BRACKETS.map(() => []) }))}
+        onClick={() => set((d) => void d.push({ to: Math.min(WEEKLY_TOP_MAX, (d[d.length - 1]?.to ?? 0) + 5), fame: 0, xu: BRACKETS.map(() => 0), items: BRACKETS.map(() => []) }))}
       >
         Thêm mốc hạng
+      </Button>
+    </Space>
+  )
+}
+
+function TitlesTab({ cfg, a }: { cfg: ConfigDraft<ArenaRules>; a: ArenaRules }) {
+  const cards = a.titles
+  const set = (fn: (t: TitleCard[]) => void) => mutate(cfg, (d) => fn(d.titles))
+  const names = useItemNames(cards.flatMap((c) => [c.item, c.title]))
+  const dup = (c: TitleCard, i: number) => cards.some((o, j) => j < i && o.item === c.item)
+  const columns: TableColumnsType<Keyed<TitleCard>> = [
+    {
+      title: 'Thẻ (món dùng)',
+      key: 'item',
+      render: (_, c, i) => (
+        <Space orientation="vertical" size={2}>
+          <ItemSelect names={names} aria-label="Thẻ" value={c.item || null} status={dup(c, i) ? 'error' : undefined} onChange={(v) => set((d) => void (d[i].item = v))} style={{ width: 280 }} />
+          {dup(c, i) && <Hint danger>trùng thẻ</Hint>}
+        </Space>
+      ),
+    },
+    {
+      title: 'Danh hiệu đeo',
+      key: 'title',
+      render: (_, c, i) => (
+        <ItemSelect names={names} aria-label="Danh hiệu" value={c.title || null} onChange={(v) => set((d) => void (d[i].title = v))} style={{ width: 280 }} />
+      ),
+    },
+    {
+      title: 'Số ngày',
+      key: 'days',
+      width: 120,
+      render: (_, c, i) => (
+        <IntInput size="small" aria-label="Số ngày" min={1} max={TITLE_DAYS_MAX} width={90} value={c.days} onChange={(v) => set((d) => void (d[i].days = v))} />
+      ),
+    },
+    {
+      title: '',
+      key: 'del',
+      width: 44,
+      render: (_, __, i) => <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ thẻ" onClick={() => set((d) => void d.splice(i, 1))} />,
+    },
+  ]
+  return (
+    <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+      <Typography.Text type="secondary">
+        Dùng thẻ trong túi thì thẻ mất và nhân vật đeo danh hiệu (hình trên đầu, dòng 3 của hộp VS) trong số ngày của thẻ. Đang đeo cùng
+        danh hiệu còn hạn thì cộng dồn ngày, danh hiệu khác thì thay. Mỗi nhân vật đeo một danh hiệu. Danh hiệu cần có hình trên đầu ở
+        client (723–726 có sẵn); thẻ mới cần có trong bảng vật phẩm của client mới hiện tên, icon.
+      </Typography.Text>
+      <Table<Keyed<TitleCard>> rowKey="_key" size="small" pagination={false} dataSource={keyed(cards)} columns={columns} scroll={{ x: 'max-content' }} />
+      <Button icon={<PlusOutlined />} style={{ alignSelf: 'flex-start' }} onClick={() => set((d) => void d.push({ item: 0, title: 0, days: 7 }))}>
+        Thêm thẻ
       </Button>
     </Space>
   )
@@ -228,6 +302,7 @@ export function ArenaRulesPage() {
           { key: 'schedule', label: 'Lịch, điểm, số trận', children: <ScheduleTab cfg={cfg} a={a} /> },
           { key: 'daily', label: 'Thưởng ngày', children: <DailyTab cfg={cfg} r={r} /> },
           { key: 'weekly', label: `Thưởng tuần (${r.weekly_rewards.length} mốc)`, children: <WeeklyTab cfg={cfg} r={r} /> },
+          { key: 'titles', label: `Danh hiệu (${a.titles.length} thẻ)`, children: <TitlesTab cfg={cfg} a={a} /> },
           { key: 'texts', label: 'Lời Luật, Thưởng', children: <TextsTab cfg={cfg} a={a} /> },
           {
             key: 'pinned',
@@ -271,6 +346,23 @@ export function ArenaRulesPage() {
                 {r.weekly_rewards.length === 0
                   ? 'không có'
                   : `top ${r.weekly_rewards[r.weekly_rewards.length - 1].to} mỗi bậc; hạng 1: ${r.weekly_rewards[0].xu.map((x, i) => `${BRACKETS[i]} ${fmt(x)} Xu`).join(' · ')}`}
+              </Descriptions.Item>
+              <Descriptions.Item label="Danh vọng">
+                {fmt(r.daily_fame)} mỗi ngày đủ trận
+                {r.weekly_rewards.length > 0 && (
+                  <>
+                    ; tuần:{' '}
+                    {r.weekly_rewards
+                      .map((t, i) => {
+                        const from = i === 0 ? 1 : r.weekly_rewards[i - 1].to + 1
+                        return `hạng ${from === t.to ? from : `${from}-${t.to}`} ${fmt(t.fame ?? 0)}`
+                      })
+                      .join(' · ')}
+                  </>
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="Thẻ danh hiệu">
+                {a.titles.length === 0 ? 'không có' : a.titles.map((t) => `${t.item} → ${t.title}: ${t.days} ngày`).join(' · ')}
               </Descriptions.Item>
             </Descriptions>
           </Space>

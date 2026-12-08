@@ -278,6 +278,9 @@ NPC_DIALOGS = {
     # Vệ Binh Lê Dũng (DT1, docs/app/events/20-dau-truong.md): game gốc còn dòng "Vào doanh trại" trước "Vào Đấu Trường";
     # bản này chưa có sứ quân nên bỏ dòng đó (game-server/docs/rules/arena.md). Hai dòng do `[arena]` làm.
     111: ('Ngươi muốn về doanh trại của sứ quân hay vào Đấu Trường?', ['Vào Đấu Trường', 'Đóng']),
+    # NPC châu của Tranh hùng 12 châu (`[clan_siege] chau.npc`, docs/rules/clan.md#12-châu): hai dòng do server làm.
+    **{npc: ('Sứ quân đã khởi binh châu này vào Công thành ở chỗ ta khi tới giờ.', ['Vào Công thành', 'Rời Công thành', 'Đóng'])
+       for npc in (131, 132, 133, 134, 147, 117, 136, 137, 138, 139, 118, 140)},
 }
 
 

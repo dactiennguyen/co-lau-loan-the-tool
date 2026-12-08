@@ -487,6 +487,13 @@ pub struct CharacterOut {
     pub points: u32,
     pub skill_points: u32,
     pub exp_x2_until: u64,
+    /// Danh vọng (docs/rules/arena.md#danh-vọng).
+    pub fame: u32,
+    /// Danh hiệu đã đặt (mã vật phẩm, 0 = không có) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.
+    pub title: u32,
+    pub title_name: String,
+    /// ms Unix.
+    pub title_until: u64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -553,6 +560,14 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             points: c.points,
             skill_points: c.skill_points,
             exp_x2_until: c.exp_x2_until,
+            fame: c.fame,
+            title: c.title,
+            title_name: if c.title != 0 {
+                cat.item_name(c.title)
+            } else {
+                String::new()
+            },
+            title_until: c.title_until,
         },
         online: false,
         live: None,

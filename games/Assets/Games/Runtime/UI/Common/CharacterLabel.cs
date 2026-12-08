@@ -17,6 +17,11 @@ namespace Games.UI
         readonly bool _honorFrame;
         ClanTag _clan;
         float _centerX, _frameTop;
+        // Danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): hình .fx của món danh hiệu, động tác 0.
+        FxView _title;
+        FxAction _titleAction;
+        int _titleItem;
+        long _titleSeed;
 
         public CharacterLabel(RectTransform parent, CharacterFxArt art, float unit)
         {
@@ -45,6 +50,42 @@ namespace Games.UI
         }
 
         public RectTransform Root => _root;
+
+        /// <summary>Mã món danh hiệu đang vẽ (0 khi không có hay thiếu hình).</summary>
+        public int Title => _title != null ? _titleItem : 0;
+
+        /// <summary>Đặt danh hiệu: <paramref name="item"/> là mã món danh hiệu (0 = không có), hình là <c>graphic</c> của món trong
+        /// bảng vật phẩm (9288…9291); <paramref name="seed"/> là mã nhân vật (lệch nhịp nhấp nháy như <c>sqls.a</c>).</summary>
+        public void ShowTitle(int item, long seed)
+        {
+            _titleSeed = seed;
+            if (item == _titleItem) return;
+            _titleItem = item;
+            if (_title != null)
+            {
+                if (Application.isPlaying) Object.Destroy(_title.Root.gameObject);
+                else Object.DestroyImmediate(_title.Root.gameObject);
+            }
+            _title = null;
+            _titleAction = null;
+            int graphic = item > 0 && ItemArt.Catalog?.Get(item) is Games.Core.Items.ItemDef d ? d.graphic : 0;
+            CharacterExtraArt extra = graphic > 0 ? CharacterExtraArt.Load() : null;
+            Texture2D image = null;
+            FxSheet sheet = extra != null ? extra.Fx(graphic, out image) : null;
+            if (sheet == null || image == null || sheet.Action(LabelSpec.TitleAction) is not FxAction action) return;
+            _title = new FxView("Title", _root, sheet, image, _unit);
+            _title.Root.SetAsFirstSibling();
+            _titleAction = action;
+            Layout();
+            Tick();
+        }
+
+        /// <summary>Bước hình danh hiệu theo tick 40 ms của game (gọi mỗi tick từ <see cref="CharacterRig"/>).</summary>
+        public void Tick()
+        {
+            if (_title == null) return;
+            _title.Show(_titleAction, CharacterLabelLayout.TitleStep(_titleAction, GameTicker.LogicTick, _titleSeed), false);
+        }
 
         Text MakeText(string label, TextAnchor align, Vector2 pivot)
         {
@@ -100,9 +141,10 @@ namespace Games.UI
             const int lh = LabelSpec.NameLineHeight;
             int nameTop = CharacterLabelLayout.NameTop(0, lh);
             Put(_name.rectTransform, _centerX, _frameTop - nameTop);
+            int rowTop = CharacterLabelLayout.RowTop(nameTop, lh);
+            PlaceTitle(CharacterLabelLayout.TitleBase(nameTop, rowTop, _clan != null));
             if (_clan == null) return;
             int width = Mathf.RoundToInt(_tagText.preferredWidth / _unit);
-            int rowTop = CharacterLabelLayout.RowTop(nameTop, lh);
             float iconLeft = CharacterLabelLayout.IconLeft(0, width) + _centerX;
             _tagIcon.rectTransform.sizeDelta = Vector2.one * (LabelSpec.IconSize * _unit);
             _tagIcon.rectTransform.anchoredPosition =
@@ -110,6 +152,16 @@ namespace Games.UI
             _tagFrame.rectTransform.sizeDelta = _tagIcon.rectTransform.sizeDelta;
             _tagFrame.rectTransform.anchoredPosition = _tagIcon.rectTransform.anchoredPosition;
             Put(_tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + _centerX, _frameTop - CharacterLabelLayout.TextTop(rowTop, lh));
+        }
+
+        /// <summary>Hình danh hiệu căn 33 (giữa ngang + đáy) ở (cx, <paramref name="baseY"/>), nửa cỡ tấm (<see cref="LabelSpec.TitleDivisor"/>);
+        /// <see cref="FxView"/> đã vẽ mỗi điểm ảnh tấm × 0,5 nên khung động tác cũng tính nửa cỡ. Hình không có hộp chữ nên không bù
+        /// <c>TextRaise</c>.</summary>
+        void PlaceTitle(int baseY)
+        {
+            if (_title == null) return;
+            (int x, int y) = _titleAction.Origin(0, baseY, LabelSpec.TitleDivisor);
+            _title.Root.anchoredPosition = new Vector2(_centerX + x, _frameTop - y) * _unit;
         }
 
         void Put(RectTransform rt, float x, float yAbove) => rt.anchoredPosition = new Vector2(x, yAbove + CharacterLabelSpec.TextRaise) * _unit;

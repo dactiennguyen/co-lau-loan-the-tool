@@ -9,8 +9,11 @@ pub(crate) fn character(w: Writer, c: &Character) -> Writer {
     c.appearance.iter().fold(w, |w, &v| w.u8(v))
 }
 
-pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+/// CharacterInfo; đuôi giao thức 13: `u32 danh vọng, u16 danh hiệu còn hạn (0 = không), u64 hạn (ms Unix, 0 khi không có)`
+/// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu.
+pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
     let c = &p.character;
+    let title = game_core::titles::active(c, now);
     let st = stats::of(cat, p);
     let w = character(Writer::new(), c)
         .u64(c.exp)
@@ -35,6 +38,9 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u64(c.luong)
         .u8(items::aura(cat, &p.equipment) as u8)
         .u8(c.hide_hat as u8)
+        .u32(c.fame)
+        .u16(u16::try_from(title).unwrap_or(0))
+        .u64(if title != 0 { c.title_until } else { 0 })
         .into_bytes()
 }
 
@@ -199,6 +205,9 @@ pub mod client {
         pub crit: u32,
         /// Loại hào quang 0..=4 (`items::aura`).
         pub aura: u8,
+        /// Danh hiệu còn hạn (0 = không) và hạn; danh vọng ở `character.fame`.
+        pub title: u16,
+        pub title_until: u64,
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {
@@ -232,11 +241,18 @@ pub mod client {
             evasion: rd.u32()?,
             crit: rd.u32()?,
             aura: 0,
+            title: 0,
+            title_until: 0,
         };
         info.character.xu_khoa = rd.u64()?;
         info.character.luong = rd.u64()?;
         info.aura = rd.u8()?;
         info.character.hide_hat = rd.u8()? == 1;
+        info.character.fame = rd.u32()?;
+        info.title = rd.u16()?;
+        info.title_until = rd.u64()?;
+        info.character.title = info.title as u32;
+        info.character.title_until = info.title_until;
         rd.done().then_some(info)
     }
 

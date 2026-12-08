@@ -298,6 +298,7 @@ async fn others_see_the_gear_on_entry_and_when_it_changes() {
         weapon_element: 4,
         hide_hat: true,
         pet: 9301,
+        title: 723,
     };
     let me = PlayerInfo {
         look: dressed,
@@ -309,13 +310,14 @@ async fn others_see_the_gear_on_entry_and_when_it_changes() {
         players_client::player_enter(&got[0].1),
         Some(PlayerInfo { map: 0, ..me })
     );
-    let tail = &got[0].1[got[0].1.len() - 25..];
+    let tail = &got[0].1[got[0].1.len() - 27..];
     assert_eq!(
         tail,
         [
             0x24, 0x55, 0, 1, 0x63, 0xdc, 0, 1, 0x16, 0x84, 0, 6, 0x1d, 0x3c, 0, 1, 0xfb, 0xd0, 0,
-            0, 0, 1, 12, 4, 1
-        ]
+            0, 0, 1, 12, 4, 1, 0x02, 0xd3
+        ],
+        "đuôi đồ: … ẩn nón, danh hiệu 723 (giao thức 13)"
     );
 
     let bare = Look {
@@ -329,7 +331,7 @@ async fn others_see_the_gear_on_entry_and_when_it_changes() {
     assert_eq!(got.len(), 1);
     assert_eq!(got[0].0, s2c::PLAYER_LOOK);
     assert_eq!(players_client::player_look(&got[0].1), Some((2, bare)));
-    assert_eq!(&got[0].1[got[0].1.len() - 3..], [0, 0xff, 1]);
+    assert_eq!(&got[0].1[got[0].1.len() - 5..], [0, 0xff, 1, 0x02, 0xd3]);
     assert!(drain(&mut c).is_empty());
     assert_eq!(
         p.on_map(1).iter().find(|o| o.id == 2).map(|o| o.look),

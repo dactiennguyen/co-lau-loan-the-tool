@@ -39,7 +39,15 @@ pub use opcodes::{c2s, s2c};
 /// khác game gốc, chủ game chọn 08/12).
 /// 12: ClanTags (s2c 251) mỗi dòng thêm `u8 danh` sau `u8 chức` (Uy danh của sứ quân đang có tác dụng); Phỉ tướng dùng
 /// khối lượt cũ với loại 1 (`docs/rules/clan.md#phỉ-tướng`, `#uy-danh`).
-pub const PROTOCOL_VERSION: u16 = 12;
+// ---- 13: danh hiệu + danh vọng Đấu Trường (khối riêng; bản 13 của 12 châu thêm khối của mình bên dưới) ----
+/// 13: Danh hiệu và danh vọng Đấu Trường: dáng nhân vật (Players, PlayerEnter, PlayerLook, đuôi dáng của PlayerInfo) thêm
+/// `u16 danh hiệu` ở cuối (0 là không đeo); CharacterInfo thêm `u32 danh vọng, u16 danh hiệu, u64 hạn (ms Unix)` ở cuối;
+/// PlayerInfo (s2c) thêm `u32 danh vọng` ở cuối (`docs/rules/arena.md#danh-hiệu`, `#danh-vọng`).
+// ---- 13: danh hiệu + danh vọng: hết ----
+// ---- 12 châu (giao thức 13) ----
+/// 13: 12 châu: c2s Clan lệnh 30 (`u8 châu`, 0 = huỷ khởi binh) và 31 (xin bảng); s2c Clan loại 31 (bảng 12 châu); khu
+/// Công thành là khu 100 trở lên (`docs/rules/clan.md#12-châu`).
+pub const PROTOCOL_VERSION: u16 = 13;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

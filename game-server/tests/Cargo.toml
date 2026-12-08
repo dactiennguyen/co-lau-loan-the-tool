@@ -113,6 +113,14 @@ name = "clan_raid_tcp"
 path = "clan_raid_tcp.rs"
 
 [[test]]
+name = "clan_rules_tcp"
+path = "clan_rules_tcp.rs"
+
+[[test]]
+name = "clan_siege_tcp"
+path = "clan_siege_tcp.rs"
+
+[[test]]
 name = "social_tcp"
 path = "social_tcp.rs"
 
@@ -223,3 +231,7 @@ path = "bot_signals_tcp.rs"
 [[test]]
 name = "arena_shop_tcp"
 path = "arena_shop_tcp.rs"
+
+[[test]]
+name = "arena_title_tcp"
+path = "arena_title_tcp.rs"

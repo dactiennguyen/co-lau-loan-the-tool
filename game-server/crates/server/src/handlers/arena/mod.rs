@@ -974,7 +974,7 @@ async fn finish(shared: &Shared, duel: &Arc<Duel>, quitter: Option<Side>) {
             .await;
         match (r, after) {
             (Ok(()), Some(p)) => {
-                let body = info_body(&cat, &p);
+                let body = info_body(&cat, &p, (shared.clock)());
                 shared.presence.send_to(&[id], s2c::CHARACTER_INFO, &body);
             }
             (Err(e), _) => tracing::error!("không lưu được thắng thua khiêu chiến của {id}: {e:?}"),

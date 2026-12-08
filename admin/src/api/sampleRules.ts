@@ -1,7 +1,7 @@
 // Dữ liệu mẫu (`npm run sample`) của các khoá thêm 08/12 và `[gear.wing]`: chép JSON `GET /config/<khoá>` của
 // world.toml lúc thêm.
 import type { WingRules } from '@/types'
-import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, GroundRules, RaidRules } from '@/types/rules'
+import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GroundRules, RaidRules, SiegeRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_multiplier": 1.5,
@@ -90,6 +90,7 @@ export const ARENA_DEFAULT: ArenaRules = {
   "matches_label": "Danh sách trận đấu",
   "ranked": {
     "board_label": "Bảng xếp hạng",
+    "daily_fame": 10,
     "daily_matches": 3,
     "daily_rewards": [
       {
@@ -153,6 +154,7 @@ export const ARENA_DEFAULT: ArenaRules = {
     "week_opponents": 5,
     "weekly_rewards": [
       {
+        "fame": 100,
         "items": [
           [
             [
@@ -166,23 +168,9 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               5,
               1
-            ]
-          ],
-          [
-            [
-              716,
-              40
             ],
             [
-              9,
-              3
-            ],
-            [
-              10,
-              3
-            ],
-            [
-              5,
+              723,
               1
             ]
           ],
@@ -202,6 +190,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               5,
               1
+            ],
+            [
+              723,
+              1
             ]
           ],
           [
@@ -219,6 +211,32 @@ export const ARENA_DEFAULT: ArenaRules = {
             ],
             [
               5,
+              1
+            ],
+            [
+              723,
+              1
+            ]
+          ],
+          [
+            [
+              716,
+              40
+            ],
+            [
+              9,
+              3
+            ],
+            [
+              10,
+              3
+            ],
+            [
+              5,
+              1
+            ],
+            [
+              723,
               1
             ]
           ]
@@ -232,6 +250,7 @@ export const ARENA_DEFAULT: ArenaRules = {
         ]
       },
       {
+        "fame": 60,
         "items": [
           [
             [
@@ -241,6 +260,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               9,
               2
+            ],
+            [
+              724,
+              1
             ]
           ],
           [
@@ -255,6 +278,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               10,
               2
+            ],
+            [
+              724,
+              1
             ]
           ],
           [
@@ -269,6 +296,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               10,
               2
+            ],
+            [
+              724,
+              1
             ]
           ],
           [
@@ -283,6 +314,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               10,
               2
+            ],
+            [
+              724,
+              1
             ]
           ]
         ],
@@ -295,6 +330,7 @@ export const ARENA_DEFAULT: ArenaRules = {
         ]
       },
       {
+        "fame": 40,
         "items": [
           [
             [
@@ -304,19 +340,9 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               9,
               1
-            ]
-          ],
-          [
-            [
-              716,
-              20
             ],
             [
-              9,
-              1
-            ],
-            [
-              10,
+              725,
               1
             ]
           ],
@@ -332,6 +358,10 @@ export const ARENA_DEFAULT: ArenaRules = {
             [
               10,
               1
+            ],
+            [
+              725,
+              1
             ]
           ],
           [
@@ -345,6 +375,28 @@ export const ARENA_DEFAULT: ArenaRules = {
             ],
             [
               10,
+              1
+            ],
+            [
+              725,
+              1
+            ]
+          ],
+          [
+            [
+              716,
+              20
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              10,
+              1
+            ],
+            [
+              725,
               1
             ]
           ]
@@ -358,29 +410,46 @@ export const ARENA_DEFAULT: ArenaRules = {
         ]
       },
       {
+        "fame": 30,
         "items": [
           [
             [
               716,
               15
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               15
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               15
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               15
+            ],
+            [
+              737,
+              1
             ]
           ]
         ],
@@ -393,29 +462,46 @@ export const ARENA_DEFAULT: ArenaRules = {
         ]
       },
       {
+        "fame": 20,
         "items": [
           [
             [
               716,
               10
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               10
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               10
+            ],
+            [
+              737,
+              1
             ]
           ],
           [
             [
               716,
               10
+            ],
+            [
+              737,
+              1
             ]
           ]
         ],
@@ -432,7 +518,34 @@ export const ARENA_DEFAULT: ArenaRules = {
   "reward_label": "Thưởng",
   "reward_text": "Thưởng ngày: đánh đủ 3 trận trong một phiên, hết phiên nhận qua thư:\n- Bậc 30-50: 800 Xu khóa, 3 Lệnh bài\n- Bậc 51-100: 1.300 Xu khóa, 3 Lệnh bài\n- Bậc 101-150: 2.000 Xu khóa, 3 Lệnh bài\n- Bậc 151+: 2.800 Xu khóa, 3 Lệnh bài\nMỗi ngày thêm 10 danh vọng.\n\nThưởng tuần: chốt sau phiên thứ Bảy, cần đủ 15 trận và gặp ít nhất 5 đối thủ khác nhau. Top 10 mỗi bậc nhận Xu theo hạng:\n- Bậc 30-50: hạng 1 30.000 Xu, hạng 2 25.000 Xu, hạng 3 20.000 Xu, hạng 4-5 15.000 Xu, hạng 6-10 10.000 Xu\n- Bậc 51-100: hạng 1 50.000 Xu, hạng 2 40.000 Xu, hạng 3 30.000 Xu, hạng 4-5 25.000 Xu, hạng 6-10 20.000 Xu\n- Bậc 101-150: hạng 1 80.000 Xu, hạng 2 60.000 Xu, hạng 3 50.000 Xu, hạng 4-5 40.000 Xu, hạng 6-10 30.000 Xu\n- Bậc 151+: hạng 1 100.000 Xu, hạng 2 80.000 Xu, hạng 3 70.000 Xu, hạng 4-5 60.000 Xu, hạng 6-10 50.000 Xu\nMọi bậc kèm Lệnh bài Lôi Đài và danh vọng:\n- Hạng 1: 40 Lệnh bài, 100 danh vọng\n- Hạng 2: 30 Lệnh bài, 60 danh vọng\n- Hạng 3: 20 Lệnh bài, 40 danh vọng\n- Hạng 4-5: 15 Lệnh bài, 30 danh vọng\n- Hạng 6-10: 10 Lệnh bài, 20 danh vọng\nHạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng, kèm thẻ danh hiệu Đấu trường 7 ngày.\nHạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa.\nLệnh bài đổi vật phẩm ở Thương nhân Lôi Đài.",
   "rules_label": "Luật",
-  "rules_text": "Trong Đấu Trường, từ cấp 10, chạm vào người chơi khác để khiêu chiến tự do. Trận cho xem sẽ được báo khắp nơi và hiện ở \"Danh sách trận đấu\".\nĐấu trường mở lúc 20:00-20:45 các ngày có phiên. Từ cấp 30, gặp Lôi Đài Quan để báo danh.\nGhép với người cùng bậc cấp (30-50, 51-100, 101-150, 151+), điểm gần nhau. Bậc theo cấp hiện tại: lên bậc giữa tuần thì điểm và số trận tuần tính lại từ đầu ở bậc mới.\nMỗi tuần bắt đầu 1.000 điểm, thắng cộng, thua trừ. Không dùng bình trong trận.\nKhông sẵn sàng hoặc treo máy là thua và ra khỏi hàng. Kết thúc sớm: bên thắng không được điểm.\nĐánh đủ 3 trận một phiên nhận Xu khóa và Lệnh bài. Đủ 15 trận một tuần được xếp hạng, top 10 mỗi bậc nhận thưởng.\nCần gặp ít nhất 5 đối thủ khác nhau trong tuần. Hạng k nhận Xu khi bậc có từ 2*k người được xếp hạng (Ví dụ để hạng 10 được nhận Xu thì phải có 2*10 = 20 người tham gia), ít hơn thì nhận Xu khóa."
+  "rules_text": "Trong Đấu Trường, từ cấp 10, chạm vào người chơi khác để khiêu chiến tự do. Trận cho xem sẽ được báo khắp nơi và hiện ở \"Danh sách trận đấu\".\nĐấu trường mở lúc 20:00-20:45 các ngày có phiên. Từ cấp 30, gặp Lôi Đài Quan để báo danh.\nGhép với người cùng bậc cấp (30-50, 51-100, 101-150, 151+), điểm gần nhau. Bậc theo cấp hiện tại: lên bậc giữa tuần thì điểm và số trận tuần tính lại từ đầu ở bậc mới.\nMỗi tuần bắt đầu 1.000 điểm, thắng cộng, thua trừ. Không dùng bình trong trận.\nKhông sẵn sàng hoặc treo máy là thua và ra khỏi hàng. Kết thúc sớm: bên thắng không được điểm.\nĐánh đủ 3 trận một phiên nhận Xu khóa và Lệnh bài. Đủ 15 trận một tuần được xếp hạng, top 10 mỗi bậc nhận thưởng.\nCần gặp ít nhất 5 đối thủ khác nhau trong tuần. Hạng k nhận Xu khi bậc có từ 2*k người được xếp hạng (Ví dụ để hạng 10 được nhận Xu thì phải có 2*10 = 20 người tham gia), ít hơn thì nhận Xu khóa.",
+  "titles": [
+    {
+      "days": 7,
+      "item": 723,
+      "title": 723
+    },
+    {
+      "days": 7,
+      "item": 724,
+      "title": 724
+    },
+    {
+      "days": 7,
+      "item": 725,
+      "title": 725
+    },
+    {
+      "days": 30,
+      "item": 726,
+      "title": 726
+    },
+    {
+      "days": 7,
+      "item": 737,
+      "title": 726
+    }
+  ]
 }
 
 export const CAMP_DEFAULT: CampRules = {
@@ -754,6 +867,47 @@ export const RAID_DEFAULT: RaidRules = {
   "weekly": 2
 }
 
+/** `[clan_siege]` của world.toml (Lính Thủ Thành 49010, Tướng Trấn Thành 49011; quà Chủ soái: Trứng Phượng Hoàng). */
+export const SIEGE_DEFAULT: SiegeRules = {
+  declare_days: [0, 1, 2, 3, 4, 5],
+  siege_day: 6,
+  start_minute: 1140,
+  end_minute: 1260,
+  enter_label: "Vào Công thành",
+  leave_label: "Rời Công thành",
+  soldier: 49010,
+  general: 49011,
+  soldier_points: 1,
+  general_points: 3,
+  min_points: 1,
+  base_level: 124,
+  hp_pow: 1.0398,
+  attack_pow: 1.3964,
+  defense_pow: 0.5256,
+  exp_permille: 500,
+  tax_xu: 10000,
+  tax_xu_per_level: 1000,
+  tax_prestige: 1000,
+  leader_reward: [[6, 1]],
+  stay_days: 3,
+  win_merit: 10,
+  check_secs: 5,
+  chau: [
+    { id: 1, name: "Hồng Giang", map: 4, npc: 131, level: 20, xu_khoa_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 2, name: "Cửu Phong", map: 10, npc: 132, level: 30, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
+    { id: 3, name: "Lạc Cốc", map: 5, npc: 133, level: 40, xu_khoa_percent: 4, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 4, name: "Bạch Nham", map: 8, npc: 134, level: 50, xu_khoa_percent: 0, stone_percent: 25, raid_turns: 0, warlord_turns: 0 },
+    { id: 5, name: "Phong Nguyên", map: 13, npc: 147, level: 60, xu_khoa_percent: 6, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 6, name: "Tiên Cốc", map: 11, npc: 117, level: 70, xu_khoa_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
+    { id: 7, name: "Tam Khê", map: 12, npc: 136, level: 80, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 0 },
+    { id: 8, name: "Huyền Hồ", map: 14, npc: 137, level: 90, xu_khoa_percent: 0, stone_percent: 30, raid_turns: 0, warlord_turns: 0 },
+    { id: 9, name: "Nguyệt Đàm", map: 7, npc: 138, level: 100, xu_khoa_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 10, name: "Tân Trạch", map: 6, npc: 139, level: 110, xu_khoa_percent: 8, stone_percent: 0, raid_turns: 0, warlord_turns: 0 },
+    { id: 11, name: "Lam Lĩnh", map: 9, npc: 118, level: 120, xu_khoa_percent: 0, stone_percent: 0, raid_turns: 1, warlord_turns: 1 },
+    { id: 12, name: "Cổ Phong", map: 3, npc: 140, level: 130, xu_khoa_percent: 0, stone_percent: 35, raid_turns: 0, warlord_turns: 0 },
+  ],
+}
+
 export const WING_DEFAULT: WingRules = {
   "lines": 3,
   "plus_cap": [
@@ -822,3 +976,21 @@ export const WING_DEFAULT: WingRules = {
 
 /** `[ground]` như world.toml. */
 export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_khoa_percent: 100 }
+
+export const CLAN_RULES_DEFAULT: ClanRules = {
+  "filter": {
+    "words": ["đm", "dm", "đmm", "vcl", "vkl", "địt", "dit", "đụ", "lồn", "cặc", "buồi", "đĩ", "óc chó", "súc vật"],
+    "fold_tones": false,
+    "joined": false
+  },
+  "boss": {
+    "prestige": 20,
+    "prestige_max": 400,
+    "fund": 1000,
+    "fund_max": 20000,
+    "merit": 3,
+    "lead_prestige": 200,
+    "reached_only": true,
+    "on_escape": false
+  }
+}

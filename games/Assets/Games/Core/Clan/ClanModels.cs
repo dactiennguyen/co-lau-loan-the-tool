@@ -224,4 +224,63 @@ namespace Games.Core.Clan
         /// <summary>Thẻ vẽ trên đầu; null khi không có sứ quân.</summary>
         public ClanTag? Tag => ClanId == 0 ? null : new ClanTag { id = (int)ClanId, name = Name, icon = Flag, role = (int)Role, honor = Honor };
     }
+
+    /// <summary>
+    /// Bảng Tranh hùng 12 châu (gói Clan loại 31; game gốc <c>sqa</c> = danh sách <c>sqb</c> + châu đang khởi binh, docs/app/events/22-su-quan.md#sqa--sqb-12-châu-lệnh-31).
+    /// Ngoài các trường của game gốc, server bản làm lại gửi thêm giai đoạn, giờ Công thành, điểm, mình có sứ quân / là Chủ soái và số
+    /// của quyền lợi (game gốc viết cứng trong <c>com.mh.ah.sqc</c>).
+    /// </summary>
+    public sealed class SiegeBoard
+    {
+        public SiegePhase Phase;
+        /// <summary>Giờ bắt đầu / kết thúc Công thành của tuần này, mili giây Unix (0 khi server không gửi).</summary>
+        public ulong StartAtMs, EndAtMs;
+        public List<SiegeChau> Rows = new List<SiegeChau>();
+        /// <summary>Châu sứ quân mình khởi binh tuần này (<c>sqa.b</c>); 0 = chưa.</summary>
+        public int Mine;
+        /// <summary>Điểm Công thành của sứ quân mình / của mình tuần này.</summary>
+        public uint ClanPoints, MyPoints;
+        /// <summary>Mình đang ở sứ quân / là Chủ soái (hai cờ <c>Z</c> của <c>sqc.a(sqa, châu, Z, Z, I)</c>, server gửi).</summary>
+        public bool InClan, Leader;
+        /// <summary>Thuế châu mỗi tuần: <see cref="TaxXu"/> + <see cref="TaxXuPerLevel"/> × cấp map Xu và <see cref="TaxPrestige"/> Thanh thế
+        /// (game gốc "10.000 + 1.000 x cấp map Xu và 1.000 Thanh thế").</summary>
+        public uint TaxXu = 10000, TaxXuPerLevel = 1000, TaxPrestige = 1000;
+        /// <summary>Quà Chủ soái mỗi tuần giữ châu (game gốc 1 Trứng Phượng Hoàng).</summary>
+        public List<SiegeGift> LeaderGifts = new List<SiegeGift>();
+        /// <summary>Số ngày ở sứ quân để có quyền lợi.</summary>
+        public int StayDays = 3;
+        /// <summary>Điểm mỗi trận thắng Lính / Tướng thủ thành.</summary>
+        public int SoldierPoints = 1, GeneralPoints = 3;
+
+        /// <summary>Châu mã <paramref name="id"/>; null khi không có.</summary>
+        public SiegeChau? Find(int id) => id == 0 ? null : Rows.Find(c => c.Id == id);
+    }
+
+    /// <summary>Một châu (<c>sqb</c>): mã, tên, cấp map, chủ châu, số sứ quân khởi binh (<c>f</c>), cộng số của bản làm lại.</summary>
+    public sealed class SiegeChau
+    {
+        public int Id;
+        public string Name = "";
+        /// <summary>Cấp map (<c>sqc.c(id)</c>): thuế châu và cấp quái thủ thành.</summary>
+        public int Level;
+        public int Map;
+        /// <summary>Mã sứ quân giữ châu (<c>sqb.d</c>); 0 = chưa có chủ.</summary>
+        public uint Holder;
+        public string HolderName = "";
+        public int HolderFlag;
+        /// <summary>Số sứ quân khởi binh tuần này (<c>sqb.f</c>).</summary>
+        public int Declared;
+        /// <summary>Điểm cao nhất của các sứ quân khởi binh châu này tuần này.</summary>
+        public uint Best;
+        /// <summary>Quyền lợi riêng (<c>sqc.d(id)</c>): +% Xu khóa nhặt được, % dòng Đá rơi (0 = như thường), lượt Tiễu phỉ / Phỉ tướng thêm.</summary>
+        public int XuKhoaPercent, StonePercent, RaidTurns, WarlordTurns;
+    }
+
+    /// <summary>Một món quà Chủ soái của châu (mã vật phẩm của server, số lượng, tên server gửi).</summary>
+    public sealed class SiegeGift
+    {
+        public uint Item;
+        public int Quantity;
+        public string Name = "";
+    }
 }

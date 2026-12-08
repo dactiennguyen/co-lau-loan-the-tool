@@ -20,7 +20,7 @@ namespace Games.EditorTools
         /// </summary>
         public static readonly string[] SocialScreens =
         {
-            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-loading", "social-info-item", "social-report", "social-report-pick",
+            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-loading", "social-info-item", "social-report", "social-report-pick",
         };
 
         static async Task<bool> SocialAt(GameApp app, LocalAuthService auth, string name)
@@ -38,10 +38,18 @@ namespace Games.EditorTools
             switch (name)
             {
                 case "social-info":
+                case "social-info-fame":
                 case "social-info-loading":
                 case "social-info-item":
                     run.Invoke(hud, new object[] { PlayerAction.ViewInfo, target });
-                    if (name != "social-info-loading") hud.ShowPlayerSheet(1001, Sheet(other));
+                    SocialState.PlayerSheet sheet = Sheet(other);
+                    // Danh Vọng dòng 6 cột trái như RemoteSocialHandler.Sheet (giao thức 13); người đó đeo danh hiệu 723.
+                    if (name == "social-info-fame")
+                    {
+                        sheet.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
+                        sheet.Look.title = 723;
+                    }
+                    if (name != "social-info-loading") hud.ShowPlayerSheet(1001, sheet);
                     if (name == "social-info-item")
                         foreach (Button b in UnityEngine.Object.FindObjectsOfType<Button>())
                             if (b.name == "Worn 4") b.onClick.Invoke();

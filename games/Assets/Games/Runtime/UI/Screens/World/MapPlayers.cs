@@ -68,7 +68,7 @@ namespace Games.UI.Screens
             if (_rig == null) return;
             CharacterLook l = _look = CharacterRig.Look(look, options);
             _rig.Show(l, options.Get(CharacterOptionSet.HairColor, look.appearance.hairTint), options.Get(CharacterOptionSet.Skin, look.appearance.skin), HudPrefs.OtherWeaponFx);
-            _rig.ShowLabel(look.name, false, look.clan);
+            _rig.ShowLabel(look.name, false, look.clan, look.title, Id);
         }
 
         void ShowPet(int id, MapLayout layout)

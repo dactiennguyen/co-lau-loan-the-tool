@@ -42,6 +42,7 @@ tính lại `items::look_of` từ đồ đang mặc và Ẩn Nón; khác bản �
 | hào quang | `items::aura`: món thứ 4 cao nhất đạt +8, +12, +14, +16 ([items.md](items.md#hào-quang)) |
 | cường hoá, hệ vũ khí | `plus`, `element` của vũ khí đang cầm; không cầm thì 0 và −1 (game gốc gửi 255) |
 | Ẩn Nón | `characters.hide_hat`, đổi bằng HideHat ([items.md](items.md#ẩn-nón)) |
+| danh hiệu | `characters.title` khi `title_until` còn hạn (`titles::active`), đổi khi dùng thẻ danh hiệu ([arena.md](arena.md#danh-hiệu)); giao thức 13 |
 
 Ô 3 của game gốc (−1 hay 0, mọi bộ đọc bỏ qua) không gửi. Game gốc chỉ có cấp cường hoá và hệ khi cờ tính năng bit 3 của `s2c/1259`
 bật; project luôn gửi. **Trận với người chơi** (chưa có) cần cùng các trường này trong bản ghi đối thủ (`sqpv.e` của game gốc đọc

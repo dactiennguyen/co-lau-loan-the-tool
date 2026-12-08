@@ -16,6 +16,13 @@ impl ClanStore for MemoryStore {
         &self,
         now: u64,
     ) -> BoxFuture<'_, Result<(Vec<Clan>, Vec<(i64, u64)>), StoreError>> {
+        #[cfg(feature = "fail-points")]
+        if self
+            .fail_clan_load
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            return Box::pin(async { Err(StoreError::Backend("thử lỗi".into())) });
+        }
         let m = self.inner.lock().unwrap();
         let alive = |id: i64| m.characters.iter().any(|c| c.id == id);
         let clans = m
@@ -40,6 +47,12 @@ impl ClanStore for MemoryStore {
         &self,
         w: ClanWrite,
     ) -> BoxFuture<'_, Result<Result<(), GameError>, StoreError>> {
+        let fail = self.clan_fail();
+        if fail == 1 {
+            return Box::pin(async {
+                Err(StoreError::Backend("thử lỗi trước khi ghi".into()))
+            });
+        }
         let mut m = self.inner.lock().unwrap();
         let result = (|| {
             if let Some((id, charge)) = w.charge {
@@ -55,6 +68,7 @@ impl ClanStore for MemoryStore {
             write(&mut m, w);
             Ok(Ok(()))
         })();
+        let result = lost(result, fail);
         Box::pin(async move { result })
     }
 
@@ -73,6 +87,12 @@ impl ClanStore for MemoryStore {
         character: i64,
         grant: Vec<Grant>,
     ) -> BoxFuture<'a, Result<Result<(Vec<BagItem>, Vec<BagItem>), GameError>, StoreError>> {
+        let fail = self.clan_fail();
+        if fail == 1 {
+            return Box::pin(async {
+                Err(StoreError::Backend("thử lỗi trước khi ghi".into()))
+            });
+        }
         let mut m = self.inner.lock().unwrap();
         let result = (|| {
             let Some(c) = m.characters.iter().find(|c| c.id == character) else {
@@ -104,7 +124,37 @@ impl ClanStore for MemoryStore {
             write(&mut m, w);
             Ok(Ok((before, bag)))
         })();
+        let result = lost(result, fail);
         Box::pin(async move { result })
+    }
+}
+
+impl MemoryStore {
+    /// Xoá nhân vật `id` (test, `fail-points`): như nhân vật bị xoá, `clan_load` bỏ thành viên đó.
+    #[cfg(feature = "fail-points")]
+    pub fn forget_character(&self, id: i64) {
+        self.inner.lock().unwrap().characters.retain(|c| c.id != id);
+    }
+
+    /// Lần ghi này có thử lỗi không (`fail_clan_commit`, dùng một lần); 0 khi không bật `fail-points`.
+    fn clan_fail(&self) -> u8 {
+        #[cfg(feature = "fail-points")]
+        {
+            self.fail_clan_commit
+                .swap(0, std::sync::atomic::Ordering::SeqCst)
+        }
+        #[cfg(not(feature = "fail-points"))]
+        {
+            0
+        }
+    }
+}
+
+/// Thử lỗi 2: đã ghi nhưng trả lỗi kết nối.
+fn lost<T>(r: Result<T, StoreError>, fail: u8) -> Result<T, StoreError> {
+    match r {
+        Ok(_) if fail == 2 => Err(StoreError::Backend("thử mất trả lời sau khi ghi".into())),
+        r => r,
     }
 }
 

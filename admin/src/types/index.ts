@@ -175,6 +175,12 @@ export interface Character {
   points: number;
   skillPoints: number;
   expX2Until: number;
+  /** Danh vọng (Đấu Trường: thưởng ngày, thưởng tuần). */
+  fame: number;
+  /** Danh hiệu đã đặt (mã vật phẩm danh hiệu, 0 = không có), tên; còn tác dụng khi `titleUntil` (ms Unix) chưa qua. */
+  title: number;
+  titleName: string;
+  titleUntil: number;
 }
 
 export interface Stats {
@@ -539,6 +545,12 @@ export interface EditReq {
   xu?: number;
   xuKhoa?: number;
   luong?: number;
+  /** Danh vọng 0…2.000.000.000. */
+  fame?: number;
+  /** Mã danh hiệu (một `title` của thẻ danh hiệu Đấu Trường), 0 là bỏ danh hiệu; khác 0 thì cần `titleUntil`. */
+  title?: number;
+  /** Hạn danh hiệu, ms Unix. */
+  titleUntil?: number;
   kick?: boolean;
 }
 
@@ -672,8 +684,10 @@ export type ConfigKey =
   | "arena"
   | "clan_camp"
   | "clan_raid"
+  | "clan_siege"
   | "ground"
-  | "luyen_nguc";
+  | "luyen_nguc"
+  | "clan_rules";
 
 export interface ConfigInfo {
   key: ConfigKey;

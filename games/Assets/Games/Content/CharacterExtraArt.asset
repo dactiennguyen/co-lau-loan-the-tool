@@ -37,6 +37,18 @@ MonoBehaviour:
   - id: 9112
     image: {fileID: 2800000, guid: 0b7edc89eaba64c3cbd5bdbf5b1c5e5a, type: 3}
     fx: {fileID: 4900000, guid: 5cf3c692af778436181ca0fbbf5e629d, type: 3}
+  - id: 9288
+    image: {fileID: 2800000, guid: e0383e4840dae4381aff17e160f4f8d3, type: 3}
+    fx: {fileID: 4900000, guid: 46e62284ba4544699860e89916370e19, type: 3}
+  - id: 9289
+    image: {fileID: 2800000, guid: e6d6f965bb8bb4e4ea4fbc2a48e0eb77, type: 3}
+    fx: {fileID: 4900000, guid: 6b56cedf1197a4d09ae9102183e82fd4, type: 3}
+  - id: 9290
+    image: {fileID: 2800000, guid: 81acb7411339c4446861277bbf289aba, type: 3}
+    fx: {fileID: 4900000, guid: 4d64033fdb809487b9307717ff875afb, type: 3}
+  - id: 9291
+    image: {fileID: 2800000, guid: bfa33aeb4972b4e749ab723d332352bc, type: 3}
+    fx: {fileID: 4900000, guid: 86520a43c0bff4517bfa71aba721276b, type: 3}
   pets:
   - id: 9300
     image: {fileID: 2800000, guid: 3c3d3db7b2ee14394bb4e269d993dec4, type: 3}

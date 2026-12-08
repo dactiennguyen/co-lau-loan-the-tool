@@ -39,6 +39,9 @@ namespace Games.Core.Players
         /// <summary>Hệ của vũ khí (1, 2, 4; 0 không hệ), −1 khi không cầm vũ khí.</summary>
         public int WeaponElement = -1;
         public bool HideHat;
+        /// <summary>Danh hiệu còn hạn: mã vật phẩm danh hiệu (723…726), 0 là không có (giao thức 13,
+        /// game-server/docs/rules/arena.md#danh-hiệu).</summary>
+        public int Title;
     }
 
     /// <summary>Một tin chat server gửi (S2C 55).</summary>
@@ -94,12 +97,12 @@ namespace Games.Core.Players
         internal static PlayerLook ReadLook(PacketReader r) => new PlayerLook
         {
             Pet = r.U16(), Hat = (int)r.U32(), Clothing = (int)r.U32(), Weapon = (int)r.U32(), Wing = (int)r.U32(), Aura = (int)r.U32(),
-            WeaponPlus = r.U8(), WeaponElement = (sbyte)r.U8(), HideHat = r.U8() == 1,
+            WeaponPlus = r.U8(), WeaponElement = (sbyte)r.U8(), HideHat = r.U8() == 1, Title = r.U16(),
         };
 
         internal static PacketWriter WriteLook(PacketWriter w, PlayerLook l) =>
             w.U16(l.Pet).U32((uint)l.Hat).U32((uint)l.Clothing).U32((uint)l.Weapon).U32((uint)l.Wing).U32((uint)l.Aura).U8(l.WeaponPlus)
-                .U8(l.WeaponElement).U8(l.HideHat ? 1 : 0);
+                .U8(l.WeaponElement).U8(l.HideHat ? 1 : 0).U16(l.Title);
 
         internal static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
             WriteLook(w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
@@ -107,7 +110,7 @@ namespace Games.Core.Players
 
         /// <summary>Players (S2C 50): <c>u16 n</c>, n người (<c>u64 mã, str tên, u16 cấp, u8 hệ, 6 × u8 ngoại hình, u16 x,
         /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng</c>, rồi đồ như PlayerLook: <c>u16 thú cưng, i32 nón, i32 áo, i32 vũ khí,
-        /// i32 cánh, i32 hào quang, u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón</c>). Cả danh sách người trong khu lúc vào bản đồ,
+        /// i32 cánh, i32 hào quang, u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón, u16 danh hiệu</c>). Cả danh sách người trong khu lúc vào bản đồ,
         /// qua cổng, đổi khu (không có mình).</summary>
         public static List<PlayerInfo> Players(byte[] payload)
         {

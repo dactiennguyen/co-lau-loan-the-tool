@@ -1,7 +1,7 @@
 import http from '@/api/http'
 import { PAGE_SIZE } from '@/lib/constants'
 import type { Page } from '@/types'
-import type { ClanAdjust, ClanDetail, ClanDisbanded, ClanRow } from '@/types/clans'
+import type { ClanAdjust, ClanDetail, ClanDisbanded, ClanRefund, ClanRow, ClanTacticSet } from '@/types/clans'
 
 /** Màn Sứ quân (docs/rules/admin.md#sứ-quân). */
 export const AdminClansService = {
@@ -36,6 +36,18 @@ export const AdminClansService = {
   },
   async clearChat(id: number): Promise<ClanDetail> {
     const { data } = await http.post<ClanDetail>(`/clans/${id}/clear-chat`, {})
+    return data
+  },
+  async refundRaid(id: number, body: ClanRefund): Promise<ClanDetail> {
+    const { data } = await http.post<ClanDetail>(`/clans/${id}/refund-raid`, body)
+    return data
+  },
+  async cancelDisband(id: number): Promise<ClanDetail> {
+    const { data } = await http.post<ClanDetail>(`/clans/${id}/cancel-disband`, {})
+    return data
+  },
+  async setTactic(id: number, body: ClanTacticSet): Promise<ClanDetail> {
+    const { data } = await http.post<ClanDetail>(`/clans/${id}/tactic`, body)
     return data
   },
   async disband(id: number): Promise<ClanDisbanded> {

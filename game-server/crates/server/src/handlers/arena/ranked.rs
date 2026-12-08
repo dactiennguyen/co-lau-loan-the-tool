@@ -792,6 +792,7 @@ async fn pay_daily(
     match shared.store.send_mail(id, m, (shared.clock)()).await {
         Ok(Some(m)) => {
             crate::handlers::mail::push(shared, id, &m);
+            grant_fame(shared, cat, id, rk::daily_fame(&cat.arena.ranked)).await;
             Ok(true)
         }
         Ok(None) => Ok(false),
@@ -799,6 +800,35 @@ async fn pay_daily(
             tracing::error!("không gửi được thư thưởng Đấu Trường cho {id}: {e:?}");
             Err(e)
         }
+    }
+}
+
+/// Danh vọng của thư thưởng vừa gửi (docs/rules/arena.md#danh-vọng): cộng thẳng vào nhân vật (cùng một lần với thư, vì thư có khoá
+/// chỉ gửi được một lần); người online nhận lại CharacterInfo. Lỗi database chỉ ghi log: thư đã gửi, danh vọng lần đó mất.
+async fn grant_fame(shared: &Shared, cat: &Catalog, id: i64, fame: u32) {
+    if fame == 0 {
+        return;
+    }
+    let mut after = None;
+    let r = shared
+        .store
+        .update_player(
+            id,
+            Box::new(|p| {
+                game_core::titles::add_fame(&mut p.character, fame);
+                after = Some(p.clone());
+            }),
+        )
+        .await;
+    match (r, after) {
+        (Ok(()), Some(p)) => {
+            let body = crate::packets::character::info_body(cat, &p, (shared.clock)());
+            shared.presence.send_to(&[id], s2c::CHARACTER_INFO, &body);
+        }
+        (Err(e), _) => {
+            tracing::error!("không cộng được {fame} danh vọng Đấu Trường cho {id}: {e:?}")
+        }
+        _ => {}
     }
 }
 
@@ -1061,6 +1091,7 @@ pub(super) async fn pay_week(shared: &Shared, cat: &Catalog, week: i64) -> (usiz
         match shared.store.send_mail(w.id, m, (shared.clock)()).await {
             Ok(Some(m)) => {
                 crate::handlers::mail::push(shared, w.id, &m);
+                grant_fame(shared, cat, w.id, rk::weekly_fame(r, w.rank)).await;
                 paid += 1;
             }
             Ok(None) => {}

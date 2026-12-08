@@ -195,6 +195,8 @@ fn exported_toml_reads_back() {
     c.clan_camp.tactics[0].costs[0] += 1;
     c.clan_raid.weekly += 1;
     c.ground.expire_secs = 900;
+    c.clan_rules.boss.merit += 1;
+    c.clan_rules.filter.words.push("tu cam".into());
     // Dòng trang bị theo cấp: TOML có `gear_level`, `items = []`.
     c.drop_bands[1].rolls[2].items.clear();
     c.drop_bands[1].rolls[2].gear_level = Some(1);
@@ -229,8 +231,9 @@ fn exported_toml_reads_back() {
             WORLD_BOSSES => t["world_boss"].clone(),
             OPEN => t["open"].clone(),
             GEAR => t["gear"].clone(),
-            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | GROUND
-            | LUYEN_NGUC => t[key].clone(),
+            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | CLAN_SIEGE
+            | GROUND | LUYEN_NGUC => t[key].clone(),
+            CLAN_RULES => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),

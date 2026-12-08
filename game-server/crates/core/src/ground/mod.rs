@@ -111,6 +111,18 @@ pub fn roll(cat: &Catalog, mob: &MobDef, rng: &mut Rng) -> Vec<Drop> {
 /// Như `roll`, với hệ số của sự kiện đang chạy (server đổi được lúc chạy, docs/rules/admin.md#sự-kiện). Hệ số chỉ
 /// đổi ngưỡng so, không đổi số lần bốc ngẫu nhiên.
 pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Vec<Drop> {
+    roll_stones(cat, mob, rng, rates, 0)
+}
+
+/// Như [`roll_with`], dòng bốc đá (mọi món của dòng là đá luyện, `stone > 0`) rơi ít nhất `stone_percent`% (quyền lợi giữ
+/// châu "Đá rơi 25% (thường 20%)", docs/rules/clan.md#12-châu); 0 là như [`roll_with`]. Không đổi số lần bốc ngẫu nhiên.
+pub fn roll_stones(
+    cat: &Catalog,
+    mob: &MobDef,
+    rng: &mut Rng,
+    rates: Rates,
+    stone_percent: u32,
+) -> Vec<Drop> {
     let mut out = Vec::new();
     if mob.drop_one {
         // "Không rơi gì" (`drop_none`) nằm sau mọi món: trọng số 0 thì tổng và món bốc ra y như trước khi có trường.
@@ -165,7 +177,16 @@ pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Ve
             // `items`, hay trang bị thường cấp `gear_level` tính sẵn: dòng cũ bốc y như trước (cùng danh sách, cùng số ngẫu nhiên).
             let pool = r.pool(cat);
             let only_xk = pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
-            let chance = crate::luyen_nguc::scale_chance(rates.chance(r.chance, only_xk), band_pct);
+            let stones = stone_percent > 0
+                && pool
+                    .iter()
+                    .all(|&i| cat.item(i).is_some_and(|it| it.stone > 0));
+            let base = if stones {
+                r.chance.max(stone_percent.min(100) as f64 / 100.0)
+            } else {
+                r.chance
+            };
+            let chance = crate::luyen_nguc::scale_chance(rates.chance(base, only_xk), band_pct);
             if pool.is_empty() || rng.next_f64() >= chance {
                 continue;
             }

@@ -33,6 +33,9 @@ namespace Games.Core.Common
         public int wing, aura, pet;
         public bool flies;
         public ClanTag? clan;
+        /// <summary>Mã món danh hiệu đang đeo, còn hạn (0 = không có): vẽ trên đầu, dòng 3 của hộp VS (giao thức 13,
+        /// game-server/docs/rules/arena.md#danh-hiệu).</summary>
+        public int title;
 
         public CharacterRecord Clone()
         {

@@ -2,7 +2,7 @@
 //! `s2c/1267` của game gốc).
 
 use game_core::clan::{
-    self, CampRules, Clan, ListPage, RaidStatus, RaidTurns, Supplies, TacticRow, Tag,
+    self, CampRules, Clan, ListPage, RaidStatus, RaidTurns, SiegeBoard, Supplies, TacticRow, Tag,
 };
 
 use crate::prelude::*;
@@ -27,6 +27,9 @@ pub(crate) mod kind {
     pub const RAID: u8 = 103;
     /// Mở bảng Hậu cần ở một thẻ (như lệnh 0x68 của game gốc).
     pub const OPEN_LOGISTICS: u8 = 104;
+    // ---- 12 châu (giao thức 13) ----
+    /// Bảng 12 châu (lệnh 31 `sqb` của game gốc); cũng là trả lời của Khởi binh (lệnh 30).
+    pub const BOARD: u8 = 31;
 }
 
 /// Thẻ của bảng Hậu cần (`u8` của OpenLogistics; game gốc: `p == 1` là Quân nhu, khác là Binh pháp).
@@ -273,6 +276,66 @@ pub(crate) fn supplies_body(kind: u8, s: &Supplies, camp: &CampRules) -> Vec<u8>
         .into_bytes()
 }
 
+// ---- 12 châu (giao thức 13) ----
+
+/// Bảng 12 châu (loại 31, docs/rules/clan.md#12-châu): `u8 31, u8 giai đoạn, u64 bắt đầu, u64 kết thúc, u8 n, n × {u8 mã,
+/// str tên, u16 cấp, u16 bản đồ, u32 sứ quân giữ (0 = chưa có), str tên, u8 cờ, u8 số sứ quân khởi binh, u32 điểm cao
+/// nhất, u8 % Xu khóa, u8 % đá, u8 lượt Tiễu phỉ, u8 lượt Phỉ tướng}, u8 châu mình khởi binh, u32 điểm sứ quân, u32 điểm
+/// mình, u8 có sứ quân, u8 là Chủ soái, u32 thuế Xu, u32 thuế Xu mỗi cấp, u32 Thanh thế, u8 m, m × {u32 món, u16 số, str
+/// tên} (quà Chủ soái), u8 số ngày ở sứ quân cần, u16 điểm Lính, u16 điểm Tướng`.
+pub(crate) fn board_body(b: &SiegeBoard, cat: &Catalog) -> Vec<u8> {
+    let r = &cat.clan_siege;
+    let rows = &b.rows[..b.rows.len().min(u8::MAX as usize)];
+    let pct = |v: u32| v.min(u8::MAX as u32) as u8;
+    let w = rows.iter().fold(
+        Writer::new()
+            .u8(kind::BOARD)
+            .u8(b.phase.id())
+            .u64(b.start_at)
+            .u64(b.end_at)
+            .u8(rows.len() as u8),
+        |w, row| {
+            w.u8(row.id)
+                .str(&row.name)
+                .u16(row.level)
+                .u16(row.map)
+                .u32(row.holder)
+                .str(&row.holder_name)
+                .u8(row.holder_flag)
+                .u8(row.declared)
+                .u32(row.best)
+                .u8(pct(row.xu_khoa_percent))
+                .u8(pct(row.stone_percent))
+                .u8(row.raid_turns)
+                .u8(row.warlord_turns)
+        },
+    );
+    let clamp32 = |v: u64| v.min(u32::MAX as u64) as u32;
+    let gifts = &r.leader_reward[..r.leader_reward.len().min(u8::MAX as usize)];
+    gifts
+        .iter()
+        .fold(
+            w.u8(b.mine)
+                .u32(b.clan_points)
+                .u32(b.my_points)
+                .u8(b.in_clan as u8)
+                .u8(b.leader as u8)
+                .u32(clamp32(r.tax_xu))
+                .u32(clamp32(r.tax_xu_per_level))
+                .u32(clamp32(r.tax_prestige))
+                .u8(gifts.len() as u8),
+            |w, &(item, qty)| {
+                w.u32(item)
+                    .u16(qty)
+                    .str(cat.item(item).map_or("", |i| i.name.as_str()))
+            },
+        )
+        .u8(r.stay_days.min(u8::MAX as u64) as u8)
+        .u16(r.soldier_points.min(u16::MAX as u32) as u16)
+        .u16(r.general_points.min(u16::MAX as u32) as u16)
+        .into_bytes()
+}
+
 /// Mở bảng Hậu cần ở thẻ `tab` ([`tab`]); client xin Mine và thẻ đó.
 pub(crate) fn open_logistics_body(tab: u8) -> Vec<u8> {
     Writer::new().u8(kind::OPEN_LOGISTICS).u8(tab).into_bytes()
@@ -346,6 +409,98 @@ pub mod client {
     pub const BUY: u8 = 29;
     /// Lệnh 25 của game gốc: server từ chối "Hãy vào ải qua doanh trại." (vào ải chỉ qua Tiên Phong Trại).
     pub const RAID_ENTER: u8 = 25;
+    // ---- 12 châu (giao thức 13) ----
+    /// Khởi binh châu `u8` (0 = huỷ khởi binh), như lệnh 0x1e `sqc.a(i,x)` của game gốc.
+    pub const SIEGE_DECLARE: u8 = 30;
+    /// Xin bảng 12 châu, như lệnh 0x1f của game gốc.
+    pub const SIEGE_BOARD: u8 = 31;
+
+    pub fn siege_declare(chau: u8) -> Vec<u8> {
+        Writer::new().u8(SIEGE_DECLARE).u8(chau).into_bytes()
+    }
+
+    /// Một dòng bảng 12 châu đã đọc.
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
+    pub struct BoardRow {
+        pub id: u8,
+        pub name: String,
+        pub level: u16,
+        pub map: u16,
+        pub holder: u32,
+        pub holder_name: String,
+        pub holder_flag: u8,
+        pub declared: u8,
+        pub best: u32,
+        pub xu_khoa_percent: u8,
+        pub stone_percent: u8,
+        pub raid_turns: u8,
+        pub warlord_turns: u8,
+    }
+
+    /// Bảng 12 châu (loại 31) đã đọc.
+    #[derive(Debug, Clone, Default, PartialEq, Eq)]
+    pub struct Board {
+        pub phase: u8,
+        pub start_at: u64,
+        pub end_at: u64,
+        pub rows: Vec<BoardRow>,
+        pub mine: u8,
+        pub clan_points: u32,
+        pub my_points: u32,
+        pub in_clan: bool,
+        pub leader: bool,
+        pub tax_xu: u32,
+        pub tax_xu_per_level: u32,
+        pub tax_prestige: u32,
+        pub gifts: Vec<(u32, u16, String)>,
+        pub stay_days: u8,
+        pub soldier_points: u16,
+        pub general_points: u16,
+    }
+
+    pub fn board(payload: &[u8]) -> Option<Board> {
+        let mut rd = Reader::new(payload);
+        if rd.u8()? != kind::BOARD {
+            return None;
+        }
+        let (phase, start_at, end_at) = (rd.u8()?, rd.u64()?, rd.u64()?);
+        let rows = rd.list_u8(|r| {
+            Some(BoardRow {
+                id: r.u8()?,
+                name: r.str()?,
+                level: r.u16()?,
+                map: r.u16()?,
+                holder: r.u32()?,
+                holder_name: r.str()?,
+                holder_flag: r.u8()?,
+                declared: r.u8()?,
+                best: r.u32()?,
+                xu_khoa_percent: r.u8()?,
+                stone_percent: r.u8()?,
+                raid_turns: r.u8()?,
+                warlord_turns: r.u8()?,
+            })
+        })?;
+        let b = Board {
+            phase,
+            start_at,
+            end_at,
+            rows,
+            mine: rd.u8()?,
+            clan_points: rd.u32()?,
+            my_points: rd.u32()?,
+            in_clan: rd.u8()? == 1,
+            leader: rd.u8()? == 1,
+            tax_xu: rd.u32()?,
+            tax_xu_per_level: rd.u32()?,
+            tax_prestige: rd.u32()?,
+            gifts: rd.list_u8(|r| Some((r.u32()?, r.u16()?, r.str()?)))?,
+            stay_days: rd.u8()?,
+            soldier_points: rd.u16()?,
+            general_points: rd.u16()?,
+        };
+        rd.done().then_some(b)
+    }
 
     /// Nghiên cứu Binh pháp `id`.
     pub fn research(id: u8) -> Vec<u8> {

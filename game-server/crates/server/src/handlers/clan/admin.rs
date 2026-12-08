@@ -1,11 +1,13 @@
 //! Sứ quân cho trang quản trị (`game-admin`, docs/rules/admin.md#sứ-quân): đọc sổ trong bộ nhớ, sửa cáo thị, đổi tên, giải
-//! tán ngay, mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân. Ghi như lệnh của người chơi (`clan_commit` rồi đổi sổ, báo thành viên đang online). Dùng qua
-//! `admin_support`.
+//! tán ngay, mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân, trả lại
+//! lượt Tiễu phỉ / Phỉ tướng tuần này, huỷ giải tán đang chờ, đặt cấp Binh pháp. Ghi như lệnh của người chơi
+//! (`write::commit` rồi đổi sổ, báo thành viên đang online). Dùng qua `admin_support`.
 
 use game_core::action::GameError;
-use game_core::clan::{Adjust, Clan, Plan};
+use game_core::clan::{Adjust, Clan, Plan, RaidKind};
 use game_storage::{ClanWrite, StoreError};
 
+use super::write::Wrote;
 use crate::packets::clan_info::chat_history_body;
 use crate::prelude::s2c;
 use crate::Shared;
@@ -27,6 +29,12 @@ pub enum ClanAdminAct {
     Adjust(Adjust),
     /// Xoá lịch sử kênh sứ quân.
     ClearChat,
+    /// Trả lại một lượt Tiễu phỉ / Phỉ tướng đã khởi binh tuần này.
+    Refund(RaidKind),
+    /// Huỷ giải tán đang chờ.
+    CancelDisband,
+    /// Đặt cấp Binh pháp `tactic` thành `level` (0 là bỏ).
+    Tactic { tactic: u8, level: u8 },
 }
 
 /// Nạp lại sổ sứ quân từ database (như lúc server khởi động): dữ liệu đã sửa thẳng trong database, test. Ghi các đổi trong
@@ -63,32 +71,60 @@ pub async fn clan_admin(
     act: ClanAdminAct,
 ) -> Result<Result<Option<Clan>, GameError>, StoreError> {
     let now = (shared.clock)();
+    let cat = shared.cat();
     let mut book = shared.clans.book.lock().await;
     let plan: Result<Plan, GameError> = match &act {
-        ClanAdminAct::Notice(t) => book.admin_notice(id, t, now),
-        ClanAdminAct::Rename(n) => book.admin_rename(id, n, now),
+        ClanAdminAct::Notice(t) => cat
+            .clan_rules
+            .check_notice(t)
+            .map_err(GameError::from)
+            .and_then(|_| book.admin_notice(id, t, now)),
+        ClanAdminAct::Rename(n) => cat
+            .clan_rules
+            .check_name(n)
+            .map_err(GameError::from)
+            .and_then(|_| book.admin_rename(id, n, now)),
         ClanAdminAct::Disband => book.admin_disband(id),
         ClanAdminAct::Kick(who) => book.admin_kick(id, *who, now),
         ClanAdminAct::Leader(who) => book.admin_leader(id, *who, now),
         ClanAdminAct::Adjust(a) => book.admin_adjust(id, *a, now),
         ClanAdminAct::ClearChat => book.admin_clear_chat(id, now),
+        ClanAdminAct::Refund(kind) => book.admin_refund(id, *kind, now),
+        ClanAdminAct::CancelDisband => book.admin_cancel_disband(id, now),
+        ClanAdminAct::Tactic { tactic, level } => {
+            book.admin_tactic(&cat.clan_camp, id, *tactic, *level, now)
+        }
     };
     let plan = match plan {
         Ok(p) => p,
         Err(e) => return Ok(Err(e)),
     };
-    let write = ClanWrite {
+    let cw = ClanWrite {
         charge: None,
         save: plan.save.clone(),
         delete: plan.delete.clone(),
         waits: plan.waits.clone(),
         now,
     };
-    if let Err(e) = shared.store.clan_commit(write).await? {
-        return Ok(Err(e));
+    match super::write::commit(shared, &mut book, &plan, "quản trị", now, || {
+        shared.store.clan_commit(cw)
+    })
+    .await
+    {
+        Wrote::Done(_) => {}
+        Wrote::Refused(e) => return Ok(Err(e)),
+        Wrote::Failed { unsure } => {
+            return Err(StoreError::Backend(Wrote::<()>::failed_text(unsure).into()))
+        }
     }
-    book.apply(&plan);
     super::fan_out(shared, &mut book, &plan, 0, now);
+    if let ClanAdminAct::Refund(_) = act {
+        // Tab Hoạt động của thành viên đang online: lượt tuần còn lại.
+        for m in book.clan(id).map(|c| c.members.clone()).unwrap_or_default() {
+            let body = super::raid::activity_of(&book, &cat, m.id, now);
+            shared.presence.send_to(&[m.id], s2c::CLAN, &body);
+        }
+    }
     if act == ClanAdminAct::ClearChat {
         // Lịch sử rỗng cờ thay (`s2c/1266` cờ 1): máy đang mở xoá kênh sứ quân ngay.
         if let Some(c) = book.clan(id) {

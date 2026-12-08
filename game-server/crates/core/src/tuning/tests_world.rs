@@ -112,6 +112,58 @@ fn arena_rewards_edit_and_menu_rows_stay() {
     assert!(e.iter().any(|x| x.contains("tăng dần")), "{e:?}");
 }
 
+/// Bản sửa `arena` lưu trước khi có danh hiệu, danh vọng (không có `titles`, `fame` của mốc tuần, thẻ trong món): chạy với
+/// thẻ, danh vọng và thẻ thưởng tuần của world.toml; lưu lại vẫn không có các khoá đó; không bị báo khác world.toml.
+#[test]
+fn an_old_arena_patch_without_titles_or_fame_takes_world_toml() {
+    let def = cat();
+    assert!(!def.arena.titles.is_empty());
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v.as_object_mut().unwrap().remove("titles");
+    let cards: Vec<u32> = def.arena.titles.iter().map(|c| c.item).collect();
+    for t in v["ranked"]["weekly_rewards"].as_array_mut().unwrap() {
+        t.as_object_mut().unwrap().remove("fame");
+        for items in t["items"].as_array_mut().unwrap() {
+            items
+                .as_array_mut()
+                .unwrap()
+                .retain(|x| !cards.contains(&(x[0].as_u64().unwrap() as u32)));
+        }
+    }
+    v["ranked"]["weekly_rewards"][0]["xu"][0] = json!(31_000);
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.titles, def.arena.titles);
+    assert_eq!(next.arena.ranked.weekly_rewards, {
+        let mut w = def.arena.ranked.weekly_rewards.clone();
+        w[0].xu[0] = 31_000;
+        w
+    });
+    assert!(!next.arena.missing.any());
+}
+
+/// Bản sửa mới có `titles: []`, `fame: 0`: admin chọn như vậy, giữ nguyên.
+#[test]
+fn a_new_arena_patch_with_empty_titles_and_zero_fame_is_kept() {
+    let def = cat();
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v["titles"] = json!([]);
+    for t in v["ranked"]["weekly_rewards"].as_array_mut().unwrap() {
+        t["fame"] = json!(0);
+    }
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert_eq!(p.to_json(), v);
+    let next = patched(&def, &def, &p).unwrap();
+    assert!(next.arena.titles.is_empty());
+    assert!(next.arena.ranked.weekly_rewards.iter().all(|t| t.fame == 0));
+    assert_eq!(
+        next.arena.ranked.weekly_rewards[0].items, def.arena.ranked.weekly_rewards[0].items,
+        "món (cả thẻ) giữ như bản sửa"
+    );
+}
+
 /// Doanh Trại: giá, % từng cấp, Quân nhu sửa được; mã, số cấp, món theo world.toml; số ngày gửi bằng một byte.
 #[test]
 fn clan_camp_numbers_edit_and_rows_stay() {
@@ -169,6 +221,36 @@ fn clan_raid_edits_and_every_new_key_resets() {
             "{key}"
         );
     }
+}
+
+/// 12 châu: lịch, điểm, thuế, số của từng châu sửa được; mã, tên, bản đồ, NPC của châu và quái thủ thành theo world.toml.
+#[test]
+fn clan_siege_edits_numbers_and_pins_the_world() {
+    let def = cat();
+    assert_eq!(def.clan_siege.chaus.len(), 12);
+    let mut v = Patch::current(CLAN_SIEGE, &def, &def).unwrap().to_json();
+    v["start_minute"] = json!(1080);
+    v["general_points"] = json!(5);
+    v["chau"][3]["stone_percent"] = json!(40);
+    v["chau"][3]["name"] = json!("Đổi tên");
+    v["soldier"] = json!(def.clan_siege.general);
+    let p = Patch::from_json(CLAN_SIEGE, &v).unwrap();
+    let errs = locked(&p, &def);
+    assert!(
+        errs.iter().any(|e| e.starts_with("clan_siege: soldier")),
+        "{errs:?}"
+    );
+    assert!(errs.iter().any(|e| e.contains("name")), "{errs:?}");
+    let next = patched(&def, &def, &p).unwrap();
+    let r = &next.clan_siege;
+    assert_eq!((r.start_minute, r.general_points), (1080, 5));
+    assert_eq!(r.chaus[3].stone_percent, 40);
+    assert_eq!(r.chaus[3].name, def.clan_siege.chaus[3].name);
+    assert_eq!(r.soldier, def.clan_siege.soldier);
+    assert_eq!(
+        Patch::current(CLAN_SIEGE, &reset(&next, &def, CLAN_SIEGE).unwrap(), &def),
+        Patch::current(CLAN_SIEGE, &def, &def)
+    );
 }
 
 /// `[gear.wing]` trong khoá `gear`: bản sửa cũ không có `wing` giữ cánh của world.toml; có thì thay, kiểm, cảnh báo.

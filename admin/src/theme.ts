@@ -60,6 +60,9 @@ export const GAME = {
   /** Số cường hoá (+N), Khai Linh. */
   plus: '#4ADE80',
   spirit: '#F0ABFC',
+  /** Danh vọng, danh hiệu Đấu Trường. */
+  fame: '#FCD34D',
+  title: '#FDA4AF',
 } as const
 
 /** Màu icon của từng nhóm menu (theo `MenuGroupId` của config/pages.ts): icon nhóm và icon các mục trong nhóm. */

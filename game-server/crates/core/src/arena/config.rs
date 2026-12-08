@@ -41,6 +41,29 @@ pub struct ArenaRules {
     pub cooldown_secs: u32,
     /// Đấu Trường xếp hạng (`[arena.ranked]`): lịch phiên, điểm, ghép, thưởng ngày.
     pub ranked: super::ranked::RankedRules,
+    /// Thẻ danh hiệu (`[[arena.titles]]`, docs/rules/arena.md#danh-hiệu): món nào đeo danh hiệu nào, bao nhiêu ngày. Rỗng: không
+    /// thẻ nào dùng được.
+    pub titles: Vec<crate::titles::TitleCard>,
+    /// Khoá mà bản sửa `arena` đã lưu không có (bản lưu trước 08/12): không đọc, không ghi, chỉ đặt ở `ArenaRules::from_patch_json`;
+    /// `tuning::pinned::arena` lấy các ô đó theo world.toml (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân).
+    #[serde(skip)]
+    pub missing: ArenaMissing,
+}
+
+/// Khoá mới (08/12) không có trong JSON của một bản sửa `arena`. Có khoá mà rỗng / 0 (`titles: []`, `fame: 0`) là admin chọn
+/// như vậy, không tính là thiếu.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ArenaMissing {
+    /// Không có `titles`.
+    pub titles: bool,
+    /// Vị trí các mốc `ranked.weekly_rewards` không có `fame`.
+    pub tier_fame: Vec<usize>,
+}
+
+impl ArenaMissing {
+    pub fn any(&self) -> bool {
+        self.titles || !self.tier_fame.is_empty()
+    }
 }
 
 impl Default for ArenaRules {
@@ -66,11 +89,53 @@ impl Default for ArenaRules {
             invite_secs: 20,
             cooldown_secs: 30,
             ranked: Default::default(),
+            titles: Vec::new(),
+            missing: ArenaMissing::default(),
         }
     }
 }
 
 impl ArenaRules {
+    /// Đọc JSON của bản sửa `arena`, ghi lại khoá mới nào không có (`missing`).
+    pub fn from_patch_json(v: &serde_json::Value) -> Result<Self, serde_json::Error> {
+        let mut r: ArenaRules = serde_json::from_value(v.clone())?;
+        r.missing.titles = v.get("titles").is_none();
+        if let Some(tiers) = v
+            .get("ranked")
+            .and_then(|k| k.get("weekly_rewards"))
+            .and_then(|w| w.as_array())
+        {
+            r.missing.tier_fame = tiers
+                .iter()
+                .enumerate()
+                .filter(|(_, t)| t.get("fame").is_none())
+                .map(|(i, _)| i)
+                .collect();
+        }
+        Ok(r)
+    }
+
+    /// JSON của bản sửa, không có lại các khoá bản lưu không có (`missing`), để lưu lại hay so vẫn như bản gốc.
+    pub fn to_patch_json(&self) -> serde_json::Result<serde_json::Value> {
+        let mut v = serde_json::to_value(self)?;
+        if self.missing.titles {
+            if let Some(o) = v.as_object_mut() {
+                o.remove("titles");
+            }
+        }
+        if let Some(tiers) = v
+            .get_mut("ranked")
+            .and_then(|k| k.get_mut("weekly_rewards"))
+            .and_then(|w| w.as_array_mut())
+        {
+            for &i in &self.missing.tier_fame {
+                if let Some(o) = tiers.get_mut(i).and_then(|t| t.as_object_mut()) {
+                    o.remove("fame");
+                }
+            }
+        }
+        Ok(v)
+    }
     pub fn enabled(&self) -> bool {
         self.map != 0
     }

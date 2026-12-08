@@ -104,6 +104,22 @@ pub enum ClanError {
         level: u8,
     },
     WarlordNoTurns,
+    /// Tranh hùng 12 châu (docs/rules/clan.md#12-châu).
+    SiegeNeedLeader,
+    SiegeClosed,
+    SiegeNotDeclared,
+    SiegeAlready {
+        chau: String,
+    },
+    NoSuchChau,
+    SiegeNotRunning,
+    SiegeNotHere {
+        chau: String,
+    },
+    SiegeWrongMob,
+    SiegeNotInside,
+    SiegeNoZoneSwitch,
+    SiegeSettling,
     /// Trang quản trị (docs/rules/admin.md#sứ-quân).
     AdminKickLeader,
     AlreadyLeader,
@@ -115,6 +131,23 @@ pub enum ClanError {
         members: usize,
     },
     AdminNothing,
+    /// Quản trị trả lượt: tuần này chưa khởi binh lượt Tiễu phỉ / Phỉ tướng nào.
+    AdminNoRaidUsed,
+    AdminNoWarlordUsed,
+    /// Quản trị đặt cấp Binh pháp quá cấp tối đa của dữ liệu.
+    AdminTacticLevel {
+        max: u8,
+    },
+    /// Tên sứ quân, cáo thị có từ cấm (docs/rules/clan.md#lọc-từ-cấm): `word` là đoạn bị cấm như người chơi gõ.
+    NameBanned {
+        word: String,
+    },
+    NoticeBanned {
+        word: String,
+    },
+    /// Lần ghi trước của sứ quân này mất kết nối giữa chừng, server chưa đọc lại được database
+    /// (docs/rules/clan.md#ghi-và-mất-kết-nối).
+    Unsure,
 }
 
 impl Msg for ClanError {
@@ -172,12 +205,29 @@ impl Msg for ClanError {
             Self::RaidEnterViaCamp => "clan.raid_enter_via_camp",
             Self::WarlordClanLevel { .. } => "clan.warlord_clan_level",
             Self::WarlordNoTurns => "clan.warlord_no_turns",
+            Self::SiegeNeedLeader => "clan.siege.need_leader",
+            Self::SiegeClosed => "clan.siege.closed",
+            Self::SiegeNotDeclared => "clan.siege.not_declared",
+            Self::SiegeAlready { .. } => "clan.siege.already",
+            Self::NoSuchChau => "clan.siege.no_such_chau",
+            Self::SiegeNotRunning => "clan.siege.not_running",
+            Self::SiegeNotHere { .. } => "clan.siege.not_here",
+            Self::SiegeWrongMob => "clan.siege.wrong_mob",
+            Self::SiegeNotInside => "clan.siege.not_inside",
+            Self::SiegeNoZoneSwitch => "clan.siege.no_zone_switch",
+            Self::SiegeSettling => "clan.siege.settling",
             Self::AdminKickLeader => "clan.admin_kick_leader",
             Self::AlreadyLeader => "clan.already_leader",
             Self::AdminBelowZero => "clan.admin_below_zero",
             Self::AdminBadLevel { .. } => "clan.admin_bad_level",
             Self::AdminLevelTooSmall { .. } => "clan.admin_level_too_small",
             Self::AdminNothing => "clan.admin_nothing",
+            Self::AdminNoRaidUsed => "clan.admin_no_raid_used",
+            Self::AdminNoWarlordUsed => "clan.admin_no_warlord_used",
+            Self::AdminTacticLevel { .. } => "clan.admin_tactic_level",
+            Self::NameBanned { .. } => "clan.name_banned",
+            Self::NoticeBanned { .. } => "clan.notice_banned",
+            Self::Unsure => "clan.unsure",
         }
     }
 
@@ -210,8 +260,16 @@ impl Msg for ClanError {
                 vec![("level", level.to_string())]
             }
             Self::StayTooShort { days } => vec![("days", days.to_string())],
+            Self::SiegeAlready { chau } | Self::SiegeNotHere { chau } => {
+                vec![("chau", chau.clone())]
+            }
             Self::RaidBattlesFull { max } => vec![("max", max.to_string())],
-            Self::AdminBadLevel { max } => vec![("max", max.to_string())],
+            Self::AdminBadLevel { max } | Self::AdminTacticLevel { max } => {
+                vec![("max", max.to_string())]
+            }
+            Self::NameBanned { word } | Self::NoticeBanned { word } => {
+                vec![("word", word.clone())]
+            }
             Self::AdminLevelTooSmall { members } => vec![("members", members.to_string())],
             _ => Vec::new(),
         }
@@ -221,31 +279,95 @@ impl Msg for ClanError {
 /// Báo sau một lệnh làm được.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ClanNotice {
-    Created { name: String },
-    Applied { name: String },
-    Joined { name: String },
-    Cancelled { name: String },
-    Approved { name: String },
-    Rejected { name: String },
-    Invited { name: String },
-    InviteDeclined { name: String },
-    Kicked { name: String },
-    RoleSet { name: String, role: Role },
-    Transferred { name: String },
-    Left { name: String },
+    Created {
+        name: String,
+    },
+    Applied {
+        name: String,
+    },
+    Joined {
+        name: String,
+    },
+    Cancelled {
+        name: String,
+    },
+    Approved {
+        name: String,
+    },
+    Rejected {
+        name: String,
+    },
+    Invited {
+        name: String,
+    },
+    InviteDeclined {
+        name: String,
+    },
+    Kicked {
+        name: String,
+    },
+    RoleSet {
+        name: String,
+        role: Role,
+    },
+    Transferred {
+        name: String,
+    },
+    Left {
+        name: String,
+    },
     DisbandSet,
     DisbandCancelled,
     NoticeSaved,
     AdmissionSaved,
-    Donated { xu: u64, merit: u32 },
-    Upgraded { level: u8 },
-    Researched { tactic: String, level: u8 },
-    Bought { qty: u8, item: String, merit: u64 },
+    Donated {
+        xu: u64,
+        merit: u32,
+    },
+    Upgraded {
+        level: u8,
+    },
+    Researched {
+        tactic: String,
+        level: u8,
+    },
+    Bought {
+        qty: u8,
+        item: String,
+        merit: u64,
+    },
     RaidStarted,
-    RaidCalled { name: String },
-    RaidOver { secs: u32 },
+    RaidCalled {
+        name: String,
+    },
+    RaidOver {
+        secs: u32,
+    },
     WarlordStarted,
-    WarlordCalled { name: String },
+    WarlordCalled {
+        name: String,
+    },
+    /// Tin kênh hệ thống sau phiên boss thế giới: sứ quân có tổng sát thương lớn nhất.
+    BossLead {
+        name: String,
+    },
+    /// 12 châu: khởi binh / huỷ khởi binh, vào / rời khu Công thành, hết giờ, trận thắng tính điểm.
+    SiegeDeclared {
+        chau: String,
+    },
+    SiegeCancelled {
+        chau: String,
+    },
+    SiegeEntered {
+        chau: String,
+    },
+    SiegeLeft,
+    SiegeOver,
+    SiegeScored {
+        points: u32,
+        total: u32,
+        mine: u32,
+    },
 }
 
 impl Msg for ClanNotice {
@@ -276,6 +398,13 @@ impl Msg for ClanNotice {
             Self::RaidOver { .. } => "clan.raid_over",
             Self::WarlordStarted => "clan.warlord_started",
             Self::WarlordCalled { .. } => "clan.warlord_called",
+            Self::BossLead { .. } => "clan.boss_lead",
+            Self::SiegeDeclared { .. } => "clan.siege.declared",
+            Self::SiegeCancelled { .. } => "clan.siege.cancelled",
+            Self::SiegeEntered { .. } => "clan.siege.entered",
+            Self::SiegeLeft => "clan.siege.left",
+            Self::SiegeOver => "clan.siege.over",
+            Self::SiegeScored { .. } => "clan.siege.scored",
         }
     }
 
@@ -294,8 +423,21 @@ impl Msg for ClanNotice {
             | Self::Transferred { name }
             | Self::Left { name }
             | Self::RaidCalled { name }
-            | Self::WarlordCalled { name } => vec![("name", name.clone())],
+            | Self::WarlordCalled { name }
+            | Self::BossLead { name } => vec![("name", name.clone())],
             Self::RaidOver { secs } => vec![("secs", secs.to_string())],
+            Self::SiegeDeclared { chau }
+            | Self::SiegeCancelled { chau }
+            | Self::SiegeEntered { chau } => vec![("chau", chau.clone())],
+            Self::SiegeScored {
+                points,
+                total,
+                mine,
+            } => vec![
+                ("points", points.to_string()),
+                ("total", thousands(*total as u64)),
+                ("mine", thousands(*mine as u64)),
+            ],
             Self::Donated { xu, merit } => {
                 vec![("xu", thousands(*xu)), ("merit", merit.to_string())]
             }
@@ -313,7 +455,9 @@ impl Msg for ClanNotice {
             | Self::NoticeSaved
             | Self::AdmissionSaved
             | Self::RaidStarted
-            | Self::WarlordStarted => Vec::new(),
+            | Self::WarlordStarted
+            | Self::SiegeLeft
+            | Self::SiegeOver => Vec::new(),
         }
     }
 
@@ -436,6 +580,57 @@ pub enum ClanLog {
         fund: u64,
     },
     WarlordFailed,
+    /// Thưởng sau phiên boss thế giới (docs/rules/clan.md#thưởng-bạch-hổ): số người được tính, Thanh thế, quân lương.
+    Boss {
+        boss: String,
+        members: u32,
+        prestige: u64,
+        fund: u64,
+    },
+    /// Sứ quân dẫn đầu phiên boss thế giới: Thanh thế thêm.
+    BossLead {
+        boss: String,
+        prestige: u64,
+    },
+    /// Quản trị trả lại một lượt Tiễu phỉ / Phỉ tướng của tuần này, huỷ giải tán, đặt cấp Binh pháp.
+    AdminRaidRefund,
+    AdminWarlordRefund,
+    AdminDisbandCancelled,
+    AdminTactic {
+        tactic: String,
+        from: u8,
+        to: u8,
+    },
+    /// 12 châu: khởi binh, huỷ, chiếm, giữ, mất, không chiếm được, thuế châu.
+    SiegeDeclared {
+        name: String,
+        chau: String,
+    },
+    SiegeCancelled {
+        name: String,
+        chau: String,
+    },
+    SiegeWon {
+        chau: String,
+        points: u32,
+    },
+    SiegeKept {
+        chau: String,
+        points: u32,
+    },
+    SiegeLost {
+        chau: String,
+        by: String,
+    },
+    SiegeFailed {
+        chau: String,
+        points: u32,
+    },
+    SiegeTax {
+        chau: String,
+        xu: u64,
+        prestige: u64,
+    },
 }
 
 impl Msg for ClanLog {
@@ -471,6 +666,19 @@ impl Msg for ClanLog {
             Self::RaidCleared { .. } => "clan.log.raid_cleared",
             Self::WarlordDown { .. } => "clan.log.warlord_down",
             Self::WarlordFailed => "clan.log.warlord_failed",
+            Self::Boss { .. } => "clan.log.boss",
+            Self::BossLead { .. } => "clan.log.boss_lead",
+            Self::AdminRaidRefund => "clan.log.admin_raid_refund",
+            Self::AdminWarlordRefund => "clan.log.admin_warlord_refund",
+            Self::AdminDisbandCancelled => "clan.log.admin_disband_cancelled",
+            Self::AdminTactic { .. } => "clan.log.admin_tactic",
+            Self::SiegeDeclared { .. } => "clan.log.siege_declared",
+            Self::SiegeCancelled { .. } => "clan.log.siege_cancelled",
+            Self::SiegeWon { .. } => "clan.log.siege_won",
+            Self::SiegeKept { .. } => "clan.log.siege_kept",
+            Self::SiegeLost { .. } => "clan.log.siege_lost",
+            Self::SiegeFailed { .. } => "clan.log.siege_failed",
+            Self::SiegeTax { .. } => "clan.log.siege_tax",
         }
     }
 
@@ -502,7 +710,31 @@ impl Msg for ClanLog {
             ],
             Self::UpkeepPaid { xu } | Self::UpkeepMissed { xu } => vec![("xu", thousands(*xu))],
             Self::Goal { prestige } => vec![("prestige", thousands(*prestige))],
-            Self::AdminNotice | Self::AdminChatCleared | Self::WarlordFailed => Vec::new(),
+            Self::AdminNotice
+            | Self::AdminChatCleared
+            | Self::WarlordFailed
+            | Self::AdminRaidRefund
+            | Self::AdminWarlordRefund
+            | Self::AdminDisbandCancelled => Vec::new(),
+            Self::Boss {
+                boss,
+                members,
+                prestige,
+                fund,
+            } => vec![
+                ("boss", boss.clone()),
+                ("members", members.to_string()),
+                ("prestige", thousands(*prestige)),
+                ("fund", thousands(*fund)),
+            ],
+            Self::BossLead { boss, prestige } => {
+                vec![("boss", boss.clone()), ("prestige", thousands(*prestige))]
+            }
+            Self::AdminTactic { tactic, from, to } => vec![
+                ("tactic", tactic.clone()),
+                ("from", from.to_string()),
+                ("to", to.to_string()),
+            ],
             Self::WarlordDown { prestige, fund } => vec![
                 ("prestige", thousands(*prestige)),
                 ("fund", thousands(*fund)),
@@ -536,6 +768,21 @@ impl Msg for ClanLog {
                 ("stages", stages.to_string()),
                 ("prestige", thousands(*prestige)),
                 ("fund", thousands(*fund)),
+            ],
+            Self::SiegeDeclared { name, chau } | Self::SiegeCancelled { name, chau } => {
+                vec![("name", name.clone()), ("chau", chau.clone())]
+            }
+            Self::SiegeWon { chau, points }
+            | Self::SiegeKept { chau, points }
+            | Self::SiegeFailed { chau, points } => vec![
+                ("chau", chau.clone()),
+                ("points", thousands(*points as u64)),
+            ],
+            Self::SiegeLost { chau, by } => vec![("chau", chau.clone()), ("by", by.clone())],
+            Self::SiegeTax { chau, xu, prestige } => vec![
+                ("chau", chau.clone()),
+                ("xu", thousands(*xu)),
+                ("prestige", thousands(*prestige)),
             ],
         }
     }
@@ -594,6 +841,50 @@ pub enum ClanSay {
     WarlordDown,
     WarlordEnded,
     WarlordFailed,
+    /// Thưởng sau phiên boss thế giới; sứ quân dẫn đầu.
+    Boss {
+        boss: String,
+        members: u32,
+        prestige: u64,
+        merit: u32,
+    },
+    BossLead {
+        boss: String,
+        prestige: u64,
+    },
+    /// 12 châu: khởi binh, huỷ, bắt đầu, chiếm, giữ, mất, không chiếm được, thuế châu.
+    SiegeDeclared {
+        name: String,
+        chau: String,
+    },
+    SiegeCancelled {
+        name: String,
+        chau: String,
+    },
+    SiegeStarted {
+        chau: String,
+    },
+    SiegeWon {
+        chau: String,
+        points: u32,
+    },
+    SiegeKept {
+        chau: String,
+        points: u32,
+    },
+    SiegeLost {
+        chau: String,
+        by: String,
+    },
+    SiegeFailed {
+        chau: String,
+        points: u32,
+    },
+    SiegeTax {
+        chau: String,
+        xu: u64,
+        prestige: u64,
+    },
 }
 
 impl Msg for ClanSay {
@@ -617,6 +908,16 @@ impl Msg for ClanSay {
             Self::WarlordDown => "clan.say.warlord_down",
             Self::WarlordEnded => "clan.say.warlord_ended",
             Self::WarlordFailed => "clan.say.warlord_failed",
+            Self::Boss { .. } => "clan.say.boss",
+            Self::BossLead { .. } => "clan.say.boss_lead",
+            Self::SiegeDeclared { .. } => "clan.say.siege_declared",
+            Self::SiegeCancelled { .. } => "clan.say.siege_cancelled",
+            Self::SiegeStarted { .. } => "clan.say.siege_started",
+            Self::SiegeWon { .. } => "clan.say.siege_won",
+            Self::SiegeKept { .. } => "clan.say.siege_kept",
+            Self::SiegeLost { .. } => "clan.say.siege_lost",
+            Self::SiegeFailed { .. } => "clan.say.siege_failed",
+            Self::SiegeTax { .. } => "clan.say.siege_tax",
         }
     }
 
@@ -636,6 +937,36 @@ impl Msg for ClanSay {
             Self::RaidEnded { stages } | Self::RaidCleared { stages } => {
                 vec![("stages", stages.to_string())]
             }
+            Self::Boss {
+                boss,
+                members,
+                prestige,
+                merit,
+            } => vec![
+                ("boss", boss.clone()),
+                ("members", members.to_string()),
+                ("prestige", thousands(*prestige)),
+                ("merit", merit.to_string()),
+            ],
+            Self::BossLead { boss, prestige } => {
+                vec![("boss", boss.clone()), ("prestige", thousands(*prestige))]
+            }
+            Self::SiegeStarted { chau } => vec![("chau", chau.clone())],
+            Self::SiegeDeclared { name, chau } | Self::SiegeCancelled { name, chau } => {
+                vec![("name", name.clone()), ("chau", chau.clone())]
+            }
+            Self::SiegeWon { chau, points }
+            | Self::SiegeKept { chau, points }
+            | Self::SiegeFailed { chau, points } => vec![
+                ("chau", chau.clone()),
+                ("points", thousands(*points as u64)),
+            ],
+            Self::SiegeLost { chau, by } => vec![("chau", chau.clone()), ("by", by.clone())],
+            Self::SiegeTax { chau, xu, prestige } => vec![
+                ("chau", chau.clone()),
+                ("xu", thousands(*xu)),
+                ("prestige", thousands(*prestige)),
+            ],
             Self::NewNotice
             | Self::Goal
             | Self::GoalActivity
@@ -662,6 +993,14 @@ pub enum ClanMail {
         clan: String,
         merit: u32,
     },
+    /// Quà Chủ soái mỗi tuần giữ châu [project đặt theo mẫu "Thưởng Tiễu phỉ"].
+    SiegeTitle,
+    SiegeBody {
+        clan: String,
+        chau: String,
+        xu: u64,
+        prestige: u64,
+    },
 }
 
 impl Msg for ClanMail {
@@ -671,12 +1010,25 @@ impl Msg for ClanMail {
             Self::RaidBody { .. } => "clan.mail.raid_body",
             Self::WarlordTitle => "clan.mail.warlord_title",
             Self::WarlordBody { .. } => "clan.mail.warlord_body",
+            Self::SiegeTitle => "clan.mail.siege_title",
+            Self::SiegeBody { .. } => "clan.mail.siege_body",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::RaidTitle | Self::WarlordTitle => Vec::new(),
+            Self::RaidTitle | Self::WarlordTitle | Self::SiegeTitle => Vec::new(),
+            Self::SiegeBody {
+                clan,
+                chau,
+                xu,
+                prestige,
+            } => vec![
+                ("clan", clan.clone()),
+                ("chau", chau.clone()),
+                ("xu", thousands(*xu)),
+                ("prestige", thousands(*prestige)),
+            ],
             Self::WarlordBody { clan, merit } => {
                 vec![("clan", clan.clone()), ("merit", merit.to_string())]
             }
@@ -689,6 +1041,33 @@ impl Msg for ClanMail {
                 ("stages", stages.to_string()),
                 ("merit", merit.to_string()),
             ],
+        }
+    }
+}
+
+/// Chữ ghép của 12 châu (docs/rules/clan.md#12-châu) [project đặt].
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ClanLabel {
+    /// Một dòng tab "12 châu" của Bảng xếp hạng: châu và sứ quân giữ.
+    SiegeRankRow { chau: String, clan: String },
+    /// Dòng của châu chưa có chủ [Đo RK1: "Hồng Giang: chưa có chủ"].
+    SiegeRankEmpty { chau: String },
+}
+
+impl Msg for ClanLabel {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::SiegeRankRow { .. } => "clan.label.siege_rank_row",
+            Self::SiegeRankEmpty { .. } => "clan.label.siege_rank_empty",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::SiegeRankRow { chau, clan } => {
+                vec![("chau", chau.clone()), ("clan", clan.clone())]
+            }
+            Self::SiegeRankEmpty { chau } => vec![("chau", chau.clone())],
         }
     }
 }

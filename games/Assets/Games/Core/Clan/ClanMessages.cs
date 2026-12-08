@@ -27,6 +27,8 @@ namespace Games.Core.Clan
         /// <summary>Mã mục Quân nhu và số lượng (Buy; client gốc luôn mua 1).</summary>
         public uint SupplyRow;
         public int Quantity;
+        /// <summary>Mã châu của lệnh SiegeDeclare (1–12; 0 = huỷ khởi binh).</summary>
+        public int Chau;
 
         public static ClanRequest Mine() => new ClanRequest { Command = ClanCommand.Mine };
         public static ClanRequest List(string search, int page) => new ClanRequest { Command = ClanCommand.List, Text = search ?? "", Page = page };
@@ -58,6 +60,12 @@ namespace Games.Core.Clan
         public static ClanRequest Research(int tacticId) => new ClanRequest { Command = ClanCommand.Research, TacticId = tacticId };
         public static ClanRequest Supplies() => new ClanRequest { Command = ClanCommand.Supplies };
         public static ClanRequest Buy(uint row, int quantity = 1) => new ClanRequest { Command = ClanCommand.Buy, SupplyRow = row, Quantity = quantity };
+        /// <summary>Xin bảng Tranh hùng 12 châu (<c>1f</c>).</summary>
+        public static ClanRequest SiegeBoard() => new ClanRequest { Command = ClanCommand.SiegeBoard };
+        /// <summary>Khởi binh châu <paramref name="chau"/>, hay đổi sang châu đó khi đã khởi binh châu khác (<c>1e châu</c>).</summary>
+        public static ClanRequest SiegeDeclare(int chau) => new ClanRequest { Command = ClanCommand.SiegeDeclare, Chau = chau };
+        /// <summary>Huỷ khởi binh (<c>1e 00</c>).</summary>
+        public static ClanRequest SiegeCancel() => SiegeDeclare(0);
 
         /// <summary>Lệnh xin dữ liệu của một thẻ Hậu cần (<c>sqcl.a(I, Z)</c>: <c>1c</c> cho Quân nhu, <c>1a</c> cho thẻ khác).</summary>
         public static ClanRequest ForTab(LogisticsTab tab) => tab == LogisticsTab.Supplies ? Supplies() : Tactics();
@@ -96,6 +104,8 @@ namespace Games.Core.Clan
         public ClanSupplies? Supplies;
         /// <summary>OpenLogistics.</summary>
         public LogisticsTab Tab;
+        /// <summary>SiegeBoard.</summary>
+        public SiegeBoard? Board;
     }
 
     /// <summary>
@@ -129,6 +139,7 @@ namespace Games.Core.Clan
                 case ClanCommand.Donate: w.U32(q.Xu); break;
                 case ClanCommand.Research: w.U8(q.TacticId); break;
                 case ClanCommand.Buy: w.U32(q.SupplyRow).U8(q.Quantity); break;
+                case ClanCommand.SiegeDeclare: w.U8(q.Chau); break;
             }
             return w.ToArray();
         }
@@ -157,6 +168,7 @@ namespace Games.Core.Clan
                 case ClanCommand.Donate: q.Xu = r.U32(); break;
                 case ClanCommand.Research: q.TacticId = r.U8(); break;
                 case ClanCommand.Buy: q.SupplyRow = r.U32(); q.Quantity = r.U8(); break;
+                case ClanCommand.SiegeDeclare: q.Chau = r.U8(); break;
             }
             r.End();
             return q;
@@ -227,6 +239,9 @@ namespace Games.Core.Clan
                 case ClanKind.OpenLogistics:
                     reply.Tab = r.U8() == (int)LogisticsTab.Supplies ? LogisticsTab.Supplies : LogisticsTab.Tactics;
                     break;
+                case ClanKind.SiegeBoard:
+                    reply.Board = ReadBoard(r);
+                    break;
                 case ClanKind.Invite:
                     reply.Invite = new ClanInvite
                     {
@@ -291,6 +306,9 @@ namespace Games.Core.Clan
                     break;
                 case ClanKind.OpenLogistics:
                     w.U8((int)reply.Tab);
+                    break;
+                case ClanKind.SiegeBoard:
+                    WriteBoard(w, reply.Board ?? new SiegeBoard());
                     break;
                 case ClanKind.Invite:
                     ClanInvite v = reply.Invite ?? new ClanInvite();
@@ -357,6 +375,49 @@ namespace Games.Core.Clan
                 w.U8(t.Id).Str(t.Name).Str(t.Description).U8(t.Effects.Count);
                 foreach (string e in t.Effects) w.Str(e);
             }
+        }
+
+        /// <summary>
+        /// Bảng 12 châu (loại 31): <c>u8 giai đoạn, u64 bắt đầu, u64 kết thúc, u8 n, n × {u8 mã, str tên, u16 cấp map, u16 bản đồ,
+        /// u32 mã chủ châu, str tên chủ châu, u8 cờ chủ châu, u8 số khởi binh, u32 điểm cao nhất, u8 % Xu khóa, u8 % đá rơi, u8 + lượt
+        /// Tiễu phỉ, u8 + lượt Phỉ tướng}, u8 châu của mình, u32 điểm sứ quân, u32 điểm của mình, u8 có sứ quân, u8 Chủ soái, u32 thuế
+        /// Xu, u32 thuế Xu mỗi cấp, u32 thuế Thanh thế, u8 m, m × {u32 vật phẩm, u16 số lượng, str tên}, u8 số ngày, u16 điểm Lính,
+        /// u16 điểm Tướng</c> (game-server <c>packets/clan.rs</c> <c>board_body</c>).
+        /// </summary>
+        static SiegeBoard ReadBoard(PacketReader r)
+        {
+            var b = new SiegeBoard { Phase = (SiegePhase)r.U8(), StartAtMs = r.U64(), EndAtMs = r.U64() };
+            for (int i = r.U8(); i > 0; i--)
+                b.Rows.Add(new SiegeChau
+                {
+                    Id = r.U8(), Name = r.Str(), Level = r.U16(), Map = r.U16(), Holder = r.U32(), HolderName = r.Str(), HolderFlag = r.U8(), Declared = r.U8(),
+                    Best = r.U32(), XuKhoaPercent = r.U8(), StonePercent = r.U8(), RaidTurns = r.U8(), WarlordTurns = r.U8(),
+                });
+            b.Mine = r.U8();
+            b.ClanPoints = r.U32();
+            b.MyPoints = r.U32();
+            b.InClan = r.U8() != 0;
+            b.Leader = r.U8() != 0;
+            b.TaxXu = r.U32();
+            b.TaxXuPerLevel = r.U32();
+            b.TaxPrestige = r.U32();
+            for (int i = r.U8(); i > 0; i--) b.LeaderGifts.Add(new SiegeGift { Item = r.U32(), Quantity = r.U16(), Name = r.Str() });
+            b.StayDays = r.U8();
+            b.SoldierPoints = r.U16();
+            b.GeneralPoints = r.U16();
+            return b;
+        }
+
+        static void WriteBoard(PacketWriter w, SiegeBoard b)
+        {
+            w.U8((int)b.Phase).U64(b.StartAtMs).U64(b.EndAtMs).U8(b.Rows.Count);
+            foreach (SiegeChau c in b.Rows)
+                w.U8(c.Id).Str(c.Name).U16(c.Level).U16(c.Map).U32(c.Holder).Str(c.HolderName).U8(c.HolderFlag).U8(c.Declared).U32(c.Best).U8(c.XuKhoaPercent)
+                    .U8(c.StonePercent).U8(c.RaidTurns).U8(c.WarlordTurns);
+            w.U8(b.Mine).U32(b.ClanPoints).U32(b.MyPoints).U8(b.InClan ? 1 : 0).U8(b.Leader ? 1 : 0).U32(b.TaxXu).U32(b.TaxXuPerLevel).U32(b.TaxPrestige)
+                .U8(b.LeaderGifts.Count);
+            foreach (SiegeGift g in b.LeaderGifts) w.U32(g.Item).U16(g.Quantity).Str(g.Name);
+            w.U8(b.StayDays).U16(b.SoldierPoints).U16(b.GeneralPoints);
         }
 
         static ClanMine ReadMine(PacketReader r)

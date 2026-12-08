@@ -55,6 +55,14 @@ pub struct MemoryStore {
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
     #[cfg(feature = "fail-points")]
     pub fail_arena_entries: std::sync::atomic::AtomicBool,
+    /// Thử ghi sứ quân mất kết nối (test, docs/rules/clan.md#ghi-và-mất-kết-nối): lần `clan_commit` /
+    /// `clan_commit_grant` tới trả `StoreError::Backend` — 1 trước khi ghi, 2 sau khi đã ghi (mất trả lời của `COMMIT`); dùng
+    /// xong về 0.
+    #[cfg(feature = "fail-points")]
+    pub fail_clan_commit: std::sync::atomic::AtomicU8,
+    /// Thử lỗi database (test): bật thì `clan_load` trả `StoreError::Backend`.
+    #[cfg(feature = "fail-points")]
+    pub fail_clan_load: std::sync::atomic::AtomicBool,
 }
 
 #[derive(Default)]

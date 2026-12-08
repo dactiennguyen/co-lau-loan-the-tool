@@ -1,9 +1,10 @@
 //! Sứ quân (`docs/rules/admin.md#sứ-quân`, luật ở `docs/rules/clan.md`): danh sách và tìm, chi tiết (thành viên, chức, Quân
 //! lương, Thanh thế, cấp, nhật ký, Binh pháp, Tiễu phỉ, kênh sứ quân), sửa cáo thị, đổi tên vi phạm, giải tán ngay, mời
-//! thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân. Đọc sổ sứ quân trong
-//! bộ nhớ của server (`admin_support::clan_list`); lệnh ghi qua `admin_support::clan_admin` (ghi database rồi đổi sổ, báo
-//! thành viên online), mỗi lệnh một dòng lịch sử thao tác (`clan.notice`, `clan.rename`, `clan.disband`, `clan.kick`,
-//! `clan.leader`, `clan.adjust`, `clan.chat_clear`, đích `clan:<mã>`).
+//! thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân, trả lại lượt Tiễu
+//! phỉ / Phỉ tướng tuần này, huỷ giải tán đang chờ, đặt cấp Binh pháp. Đọc sổ sứ quân trong bộ nhớ của server
+//! (`admin_support::clan_list`); lệnh ghi qua `admin_support::clan_admin` (ghi database rồi đổi sổ, báo thành viên
+//! online), mỗi lệnh một dòng lịch sử thao tác (`clan.notice`, `clan.rename`, `clan.disband`, `clan.kick`, `clan.leader`,
+//! `clan.adjust`, `clan.chat_clear`, `clan.raid_refund`, `clan.disband_cancel`, `clan.tactic`, đích `clan:<mã>`).
 
 use axum::extract::State;
 use axum::{Extension, Json};
@@ -624,17 +625,14 @@ pub(crate) async fn adjust(
     Body(req): Body<AdjustReq>,
 ) -> ApiResult<ClanOut> {
     let request = serde_json::to_value(&req).unwrap_or_default();
-    let act = if req.note.chars().count() > super::config::NOTE_MAX {
-        Err(ApiError::invalid(AdminError::NoteTooLong {
-            max: super::config::NOTE_MAX as u64,
-        }))
-    } else {
-        Ok(ClanAdminAct::Adjust(Adjust {
+    let act = noted(
+        &req.note,
+        ClanAdminAct::Adjust(Adjust {
             prestige: req.prestige,
             fund: req.fund,
             level: req.level,
-        }))
-    };
+        }),
+    );
     edit(&a, &actor, id, "clan.adjust", act, request).await
 }
 
@@ -661,4 +659,120 @@ pub(crate) async fn clear_chat(
         serde_json::Value::Null,
     )
     .await
+}
+
+/// Loại lượt trả lại.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum RaidKindReq {
+    /// Tiễu phỉ.
+    Bandits,
+    /// Phỉ tướng.
+    Warlord,
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct RefundReq {
+    kind: RaidKindReq,
+    /// Lý do (chỉ ghi vào lịch sử thao tác), tối đa 200 ký tự.
+    #[serde(default)]
+    note: String,
+}
+
+/// Lý do quá dài thì lỗi, không thì `act`.
+fn noted(note: &str, act: ClanAdminAct) -> Result<ClanAdminAct, ApiError> {
+    if note.chars().count() > super::config::NOTE_MAX {
+        return Err(ApiError::invalid(AdminError::NoteTooLong {
+            max: super::config::NOTE_MAX as u64,
+        }));
+    }
+    Ok(act)
+}
+
+/// Trả lại một lượt Tiễu phỉ / Phỉ tướng đã khởi binh tuần này (lỗi server làm hỏng lượt): lượt đã khởi binh của tuần
+/// giảm 1, nhật ký sứ quân "Quản trị trả lại một lượt …". Lượt đang đánh (nếu có) vẫn đánh tiếp.
+#[utoipa::path(post, path = "/clans/{id}/refund-raid", tag = "Sứ quân", request_body = RefundReq,
+    params(("id" = u32, Path, description = "Mã sứ quân")),
+    responses(
+        (status = 200, body = ApiResponse<ClanOut>),
+        (status = 400, description = "Tuần này chưa khởi binh lượt nào, lý do quá dài", body = ApiErrorBody),
+        (status = 404, description = "Không có sứ quân", body = ApiErrorBody),
+    ))]
+pub(crate) async fn refund_raid(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<u32>,
+    Body(req): Body<RefundReq>,
+) -> ApiResult<ClanOut> {
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    let kind = match req.kind {
+        RaidKindReq::Bandits => gc::RaidKind::Bandits,
+        RaidKindReq::Warlord => gc::RaidKind::Warlord,
+    };
+    let act = noted(&req.note, ClanAdminAct::Refund(kind));
+    edit(&a, &actor, id, "clan.raid_refund", act, request).await
+}
+
+/// Huỷ giải tán đang chờ (Chủ soái lỡ tay): như Chủ soái bấm huỷ, nhật ký "Quản trị huỷ giải tán sứ quân".
+#[utoipa::path(post, path = "/clans/{id}/cancel-disband", tag = "Sứ quân",
+    params(("id" = u32, Path, description = "Mã sứ quân")),
+    responses(
+        (status = 200, body = ApiResponse<ClanOut>),
+        (status = 400, description = "Sứ quân không đang chờ giải tán", body = ApiErrorBody),
+        (status = 404, description = "Không có sứ quân", body = ApiErrorBody),
+    ))]
+pub(crate) async fn cancel_disband(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<u32>,
+) -> ApiResult<ClanOut> {
+    let act = Ok(ClanAdminAct::CancelDisband);
+    edit(
+        &a,
+        &actor,
+        id,
+        "clan.disband_cancel",
+        act,
+        serde_json::Value::Null,
+    )
+    .await
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub(crate) struct TacticReq {
+    /// Mã Binh pháp (`[clan_camp] tactics`).
+    tactic: u8,
+    /// Cấp mới, 0 tới cấp tối đa của Binh pháp đó (0 là bỏ).
+    level: u8,
+    /// Lý do (chỉ ghi vào lịch sử thao tác), tối đa 200 ký tự.
+    #[serde(default)]
+    note: String,
+}
+
+/// Đặt cấp một Binh pháp (bù, phạt, sửa lỗi): không trừ hay trả quân lương, không cần cấp sứ quân; nhật ký "Quản trị đặt
+/// … từ cấp … thành cấp …". Uy danh đổi thì thẻ trên đầu thành viên đổi theo.
+#[utoipa::path(post, path = "/clans/{id}/tactic", tag = "Sứ quân", request_body = TacticReq,
+    params(("id" = u32, Path, description = "Mã sứ quân")),
+    responses(
+        (status = 200, body = ApiResponse<ClanOut>),
+        (status = 400, description = "Không có Binh pháp, cấp quá tối đa, không đổi gì, lý do quá dài", body = ApiErrorBody),
+        (status = 404, description = "Không có sứ quân", body = ApiErrorBody),
+    ))]
+pub(crate) async fn tactic(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<u32>,
+    Body(req): Body<TacticReq>,
+) -> ApiResult<ClanOut> {
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    let act = noted(
+        &req.note,
+        ClanAdminAct::Tactic {
+            tactic: req.tactic,
+            level: req.level,
+        },
+    );
+    edit(&a, &actor, id, "clan.tactic", act, request).await
 }

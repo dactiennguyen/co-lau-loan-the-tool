@@ -18,5 +18,9 @@ namespace Games.Core.Art
         public const uint HonorColor = Palette.Opaque | Palette.Name.Gold;
         public const int HonorFrame = 2;
         public const uint ShadowColor = 0xBF000000;
+        // Danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu, sqls.a 0x12bcca0 [Đo code]): hình .fx của món danh hiệu
+        // (graphic 9288…9291), động tác 0, vẽ ở (cx, đỉnh hàng thẻ − 2) căn 33 (giữa ngang + đáy), nửa cỡ tấm; bước =
+        // Ticks[(tick / hold + mã nhân vật) % số bước].
+        public const int TitleGap = 2, TitleAction = 0, TitleDivisor = 2;
     }
 }

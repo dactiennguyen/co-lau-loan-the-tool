@@ -354,3 +354,115 @@ fn tactics_show_every_tactic_of_the_data_with_the_clan_level() {
         .iter()
         .all(|t| t["level"] == 0 && t["effect"] == ""));
 }
+
+/// Trả lượt Tiễu phỉ / Phỉ tướng, huỷ giải tán, đặt Binh pháp: ghi database, nhật ký, lịch sử thao tác.
+#[tokio::test]
+async fn raid_turns_disband_and_tactics_are_managed() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    // Đồng hồ cùng tuần với `seed` (không sang tuần lúc nạp: lượt đã khởi binh giữ nguyên).
+    let shared = Shared::with_today(store.clone(), day)
+        .with_catalog(Catalog::builtin())
+        .with_clock(|| 1_796_187_600_000);
+    let app = app_with(shared.clone(), None);
+    let (long, _, _, _) = seed(store.as_ref(), &shared).await;
+    let url = |what: &str| format!("/api/v1/admin/clans/{long}/{what}");
+    let saved = |s: &Arc<dyn Store>| {
+        let (all, _) = ready(s.clan_load(0)).unwrap();
+        all.into_iter().find(|c| c.id == long).unwrap()
+    };
+    let put = |s: &Arc<dyn Store>, c| {
+        ready(s.clan_commit(ClanWrite {
+            save: vec![c],
+            now: 1_796_187_600_000,
+            ..ClanWrite::default()
+        }))
+        .unwrap()
+        .unwrap();
+    };
+
+    // Chưa khởi binh lượt nào: từ chối với câu của game.
+    for (kind, error) in [
+        (
+            "bandits",
+            "Tuần này sứ quân chưa khởi binh lượt Tiễu phỉ nào",
+        ),
+        (
+            "warlord",
+            "Tuần này sứ quân chưa khởi binh lượt Phỉ tướng nào",
+        ),
+    ] {
+        let r = post(&app, &url("refund-raid"), json!({ "kind": kind })).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+        assert_eq!(r.error(), error);
+    }
+    let r = post(&app, &url("refund-raid"), json!({ "kind": "khac" })).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
+    // Đã khởi binh 2 lượt Tiễu phỉ, 1 lượt Phỉ tướng (ghi thẳng database rồi nạp lại).
+    let mut c = saved(&store);
+    c.raid.started = 2;
+    c.raid.warlord_started = 1;
+    put(&store, c);
+    game_server::admin_support::clan_reload(&shared)
+        .await
+        .unwrap();
+    let r = post(
+        &app,
+        &url("refund-raid"),
+        json!({ "kind": "bandits", "note": "lỗi server" }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["raid"]["started"], 1);
+    let r = post(&app, &url("refund-raid"), json!({ "kind": "warlord" })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["raid"]["warlordStarted"], 0);
+    let c = saved(&store);
+    assert_eq!((c.raid.started, c.raid.warlord_started), (1, 0));
+
+    // Huỷ giải tán: chỉ khi đang chờ.
+    let r = post(&app, &url("cancel-disband"), json!(null)).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    let mut c = saved(&store);
+    c.disband_at = u64::MAX / 2;
+    put(&store, c);
+    game_server::admin_support::clan_reload(&shared)
+        .await
+        .unwrap();
+    let r = post(&app, &url("cancel-disband"), json!(null)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["disbandAt"], 0);
+    assert_eq!(saved(&store).disband_at, 0);
+
+    // Binh pháp: đặt cấp, cấp quá tối đa, không đổi gì.
+    let cat = Catalog::builtin();
+    let t = cat.clan_camp.tactics[0].clone();
+    let r = post(&app, &url("tactic"), json!({ "tactic": t.id, "level": 2 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["tactics"][0]["level"], 2);
+    assert_eq!(saved(&store).tactics.get(&t.id), Some(&2));
+    for (body, error) in [
+        (
+            json!({ "tactic": t.id, "level": t.max() + 1 }),
+            format!("Cấp Binh pháp từ 0 tới {}", t.max()),
+        ),
+        (
+            json!({ "tactic": t.id, "level": 2 }),
+            "Không có gì thay đổi".to_string(),
+        ),
+    ] {
+        let r = post(&app, &url("tactic"), body).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+        assert_eq!(r.error(), error);
+    }
+
+    let rows = get(&app, "/api/v1/admin/logs?action=clan.").await.json()["items"].clone();
+    let actions: Vec<&str> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["action"].as_str().unwrap())
+        .collect();
+    for want in ["clan.raid_refund", "clan.disband_cancel", "clan.tactic"] {
+        assert!(actions.contains(&want), "{actions:?}");
+    }
+}

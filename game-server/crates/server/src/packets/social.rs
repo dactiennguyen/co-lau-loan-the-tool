@@ -18,8 +18,9 @@ pub(crate) fn info_missing_body(id: i64) -> Vec<u8> {
 /// u64 kinh nghiệm, u64 kinh nghiệm lên cấp`, `4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng` (Cường Lực, Thân Pháp, Nội
 /// Lực, Thể Lực), `u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng`, đuôi đồ của PlayerInfo
 /// (thú cưng, hình đồ mặc, Ẩn Nón), rồi đồ đang mặc như Equipment, độ bền đồ đang mặc ([`worn_durability`]) và thưởng
-/// đúng hệ, bộ cùng hệ của đồ đang mặc ([`worn_bonus`]).
-pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
+/// đúng hệ, bộ cùng hệ của đồ đang mặc ([`worn_bonus`]), rồi `u32 danh vọng` (giao thức 13; danh hiệu ở đuôi đồ,
+/// docs/rules/arena.md#danh-vọng). `now`: đồng hồ của `Shared` (ms Unix), xét hạn danh hiệu.
+pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
     let c = &p.character;
     let st = stats::of(cat, p);
     let base = stats::base_potentials(cat, p);
@@ -39,10 +40,11 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .u32(st.accuracy)
         .u32(st.evasion)
         .u32(st.crit);
-    let mut out = write_look(w, &items::look_of(cat, p)).into_bytes();
+    let mut out = write_look(w, &items::look_of(cat, p, now)).into_bytes();
     out.extend(equipment_body(cat, p));
     out.extend(worn_durability(cat, p));
     out.extend(worn_bonus(cat, p));
+    out.extend(c.fame.to_be_bytes());
     out
 }
 
@@ -151,6 +153,9 @@ pub mod client {
         pub durability: Vec<(u8, u32, u32)>,
         /// Thưởng đồ đang mặc `(ô, % đúng hệ, đúng hệ đang cộng, số bậc bộ)`.
         pub bonus: Vec<(u8, u16, bool, u8)>,
+        /// Danh hiệu còn hạn (đuôi đồ) và danh vọng (giao thức 13).
+        pub title: u16,
+        pub fame: u32,
     }
 
     /// `(mã, có)` của PlayerInfo.
@@ -180,7 +185,7 @@ pub mod client {
         for _ in 0..4 {
             rd.u32()?;
         }
-        // Đuôi đồ: u16 thú, 5 × i32 hình, u8 cường hoá, i8 hệ, u8 Ẩn Nón.
+        // Đuôi đồ: u16 thú, 5 × i32 hình, u8 cường hoá, i8 hệ, u8 Ẩn Nón, u16 danh hiệu.
         rd.u16()?;
         for _ in 0..5 {
             rd.u32()?;
@@ -188,6 +193,7 @@ pub mod client {
         for _ in 0..3 {
             rd.u8()?;
         }
+        let title = rd.u16()?;
         let items = rd.list_u8(|rd| {
             let (slot, _item, _name) = (rd.u8()?, rd.u32()?, rd.str()?);
             for _ in 0..4 {
@@ -216,6 +222,7 @@ pub mod client {
             rd.u8()?;
             Some((slot, percent, active, tiers.len() as u8))
         })?;
+        let fame = rd.u32()?;
         if !rd.done() {
             return None;
         }
@@ -230,6 +237,8 @@ pub mod client {
             worn,
             durability,
             bonus,
+            title,
+            fame,
         })
     }
 
@@ -263,12 +272,12 @@ mod tests {
     fn info_carries_worn_durability() {
         let cat = Catalog::sample();
         let mut p = player(&cat);
-        let info = client::player_info_of(&info_body(&cat, &p)).unwrap();
+        let info = client::player_info_of(&info_body(&cat, &p, 0)).unwrap();
         let max = cat.max_durability(3);
         assert!(max > 0);
         assert_eq!((info.worn, info.durability), (1, vec![(0, 55, max)]));
         p.equipment[0].item_id = 1;
-        let info = client::player_info_of(&info_body(&cat, &p)).unwrap();
+        let info = client::player_info_of(&info_body(&cat, &p, 0)).unwrap();
         assert_eq!(
             info.durability,
             vec![],

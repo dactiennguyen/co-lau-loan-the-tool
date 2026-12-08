@@ -705,6 +705,10 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: a078f9fd32ef546a6b703578f2b0c097, type: 3}
   - key: ui/ic_action_info
     sprite: {fileID: 21300000, guid: c1e6140e7049d48c286cbdf9ec8293f0, type: 3}
+  - key: vfx/battle/9290
+    sprite: {fileID: 21300000, guid: 81acb7411339c4446861277bbf289aba, type: 3}
+  - key: vfx/battle/9291
+    sprite: {fileID: 21300000, guid: bfa33aeb4972b4e749ab723d332352bc, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

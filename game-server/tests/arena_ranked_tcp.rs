@@ -603,8 +603,16 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         assert_eq!(gifts.len(), 1, "{who}");
         let m = &gifts[0];
         assert_eq!(m.sender, "Hệ Thống");
-        assert_eq!(m.body, "Bạn đã hoàn thành 3 trận Đấu trường hôm nay");
+        assert_eq!(
+            m.body,
+            "Bạn đã hoàn thành 3 trận Đấu trường hôm nay\nDanh vọng +10 (đã cộng vào nhân vật)"
+        );
         assert_eq!(m.xu_khoa, 800);
+        assert_eq!(
+            fame_of(store.as_ref(), who, 10).await,
+            10,
+            "+10 danh vọng ngày"
+        );
         let items: Vec<(u32, u32, bool)> = m
             .items
             .iter()
@@ -760,8 +768,16 @@ async fn restart_flow(store: Arc<dyn Store>, tag: &str) {
         .into_iter()
         .find(|m| m.title == "Quà Đấu trường")
         .unwrap();
-    assert_eq!(m.body, "Bạn đã hoàn thành 3 trận Đấu trường hôm nay");
+    assert_eq!(
+        m.body,
+        "Bạn đã hoàn thành 3 trận Đấu trường hôm nay\nDanh vọng +10 (đã cộng vào nhân vật)"
+    );
     assert_eq!(m.xu_khoa, 800);
+    assert_eq!(
+        fame_of(store.as_ref(), a, 10).await,
+        10,
+        "+10 danh vọng ngày"
+    );
     // Server 3 (lên lại lần nữa, hôm sau): không gửi lần hai; B, C không có thư.
     CLOCK2.store(MON_20 + DAY + 60 * MIN, Ordering::SeqCst);
     start(store.clone(), catalog(), fixed_day, |s| {
@@ -827,6 +843,19 @@ async fn weekly_gifts(store: &dyn Store, who: i64, want: usize) -> Vec<game_core
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     got
+}
+
+/// Danh vọng của nhân vật `who` trong kho, chờ tới khi bằng `want` (server cộng ngay sau khi gửi thư, docs/rules/arena.md#danh-vọng).
+async fn fame_of(store: &dyn Store, who: i64, want: u32) -> u32 {
+    let mut fame = 0;
+    for _ in 0..60 {
+        fame = store.player(who).await.unwrap().unwrap().1.character.fame;
+        if fame == want {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    fame
 }
 
 fn mail_items(m: &game_core::mail::Mail) -> Vec<(u32, u32, bool)> {
@@ -898,23 +927,35 @@ async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
     let a = weekly_gifts(store.as_ref(), ids[0], 1).await;
     assert_eq!(a.len(), 1);
     assert_eq!(a[0].sender, "Hệ Thống");
-    assert_eq!(a[0].body, "Bạn đứng hạng 1 bậc 30-50 Đấu trường tuần qua");
+    assert_eq!(
+        a[0].body,
+        "Bạn đứng hạng 1 bậc 30-50 Đấu trường tuần qua\nDanh vọng +100 (đã cộng vào nhân vật)"
+    );
     assert_eq!((a[0].xu, a[0].xu_khoa), (30_000, 0));
     assert_eq!(
         mail_items(&a[0]),
-        [(716, 40, true), (9, 3, true), (5, 1, true)]
+        [(716, 40, true), (9, 3, true), (5, 1, true), (723, 1, true)]
     );
+    assert_eq!(fame_of(store.as_ref(), ids[0], 100).await, 100);
     // B hạng 2 cần 4 người được xếp hạng, bậc chỉ có 3: Xu khóa.
     let b = weekly_gifts(store.as_ref(), ids[1], 1).await;
     assert_eq!(
         b[0].body,
-        "Bạn đứng hạng 2 bậc 30-50 Đấu trường tuần qua. Bậc chưa có đủ 4 người được xếp hạng nên phần Xu nhận bằng Xu khóa"
+        "Bạn đứng hạng 2 bậc 30-50 Đấu trường tuần qua. Bậc chưa có đủ 4 người được xếp hạng nên phần Xu nhận bằng Xu khóa\nDanh vọng +60 (đã cộng vào nhân vật)"
     );
     assert_eq!((b[0].xu, b[0].xu_khoa), (0, 25_000));
-    assert_eq!(mail_items(&b[0]), [(716, 30, true), (9, 2, true)]);
+    assert_eq!(
+        mail_items(&b[0]),
+        [(716, 30, true), (9, 2, true), (724, 1, true)]
+    );
+    assert_eq!(fame_of(store.as_ref(), ids[1], 60).await, 60);
     let c = weekly_gifts(store.as_ref(), ids[2], 1).await;
     assert_eq!((c[0].xu, c[0].xu_khoa), (0, 20_000));
-    assert_eq!(mail_items(&c[0]), [(716, 20, true), (9, 1, true)]);
+    assert_eq!(
+        mail_items(&c[0]),
+        [(716, 20, true), (9, 1, true), (725, 1, true)]
+    );
+    assert_eq!(fame_of(store.as_ref(), ids[2], 40).await, 40);
     let f = weekly_gifts(store.as_ref(), ids[5], 1).await;
     assert_eq!(
         f[0].body.split('.').next().unwrap(),
@@ -923,7 +964,13 @@ async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!((f[0].xu, f[0].xu_khoa), (0, 50_000));
     assert_eq!(
         mail_items(&f[0]),
-        [(716, 40, true), (9, 3, true), (10, 3, true), (5, 1, true)]
+        [
+            (716, 40, true),
+            (9, 3, true),
+            (10, 3, true),
+            (5, 1, true),
+            (723, 1, true)
+        ]
     );
     // Dấu "tuần đã trả" ghi sau thư cuối.
     let mut paid = false;

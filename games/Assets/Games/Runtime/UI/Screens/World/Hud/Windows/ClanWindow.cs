@@ -27,6 +27,7 @@ namespace Games.UI.Screens
     sealed partial class ClanWindow : HudWindowBase
     {
         readonly ClanDialogs _dialogs;
+        readonly ClanSiegeDialog _siege;
         readonly HashSet<ClanTab> _asked = new HashSet<ClanTab>();
         IClanService _service;
         RectTransform _body, _page;
@@ -37,10 +38,17 @@ namespace Games.UI.Screens
         bool _listAsked;
         ulong _selected;
 
-        public ClanWindow(HudWindows host) : base(host) => _dialogs = new ClanDialogs(() => Host.HudRoot, HudToast);
+        public ClanWindow(HudWindows host) : base(host)
+        {
+            _dialogs = new ClanDialogs(() => Host.HudRoot, HudToast);
+            _siege = new ClanSiegeDialog(() => Host.HudRoot, Send);
+        }
 
         /// <summary>Hộp nhập / chọn đang mở (test, mock).</summary>
         internal ClanDialogs Dialogs => _dialogs;
+
+        /// <summary>Bảng Tranh hùng 12 châu (test, mock).</summary>
+        internal ClanSiegeDialog Siege => _siege;
 
         /// <summary>Tab đang xem (test).</summary>
         internal ClanTab Tab => _tab;
@@ -89,6 +97,7 @@ namespace Games.UI.Screens
                 _service.Told -= HudToast;
             }
             _dialogs.Close();
+            _siege.Close();
             _body = _page = null;
         }
 
@@ -100,7 +109,15 @@ namespace Games.UI.Screens
                 case ClanKind.Mine:
                 case ClanKind.List:
                     Draw();
-                    if (kind == ClanKind.Mine) RefreshDetail();
+                    if (kind == ClanKind.Mine)
+                    {
+                        RefreshDetail();
+                        _siege.Refresh();
+                    }
+                    break;
+                case ClanKind.SiegeBoard:
+                    _siege.BoardArrived();
+                    if (_tab == ClanTab.Activity) DrawPage();
                     break;
                 case ClanKind.Detail:
                     ShowDetail();
@@ -250,7 +267,7 @@ namespace Games.UI.Screens
                 l + ClanListSpec.PageDx, by2, ClanListSpec.PageW, bh);
             ColorBtn(f, ">", CommonSpec.Button.Blue, l + ClanListSpec.NextDx, by2, ClanListSpec.NavSize, ClanListSpec.NavSize,
                 () => AskList(ClanRules.ClampPage(current + 1, pages)));
-            ColorBtn(f, L.T("clan.list.zones"), CommonSpec.Button.Blue, l + w - ClanListSpec.ZonesRight, by2, ClanListSpec.ZonesW, bh, Soon);
+            ColorBtn(f, L.T("clan.list.zones"), CommonSpec.Button.Blue, l + w - ClanListSpec.ZonesRight, by2, ClanListSpec.ZonesW, bh, OpenSiege);
             ColorBtn(f, L.T("clan.list.create"), CommonSpec.Button.Yellow, l + w - ClanListSpec.CreateRight, by2, ClanListSpec.CreateW, bh, AskCreate);
             if (ask)
                 Service.Send(ClanRequest.List(_search, _listPage));
@@ -262,7 +279,13 @@ namespace Games.UI.Screens
             Service.Send(ClanRequest.List(_search, page));
         }
 
-        void Soon() => HudToast(L.T("clan.window.soon"));
+        /// <summary>Nút "12 châu" (danh sách) và "Xem" (khối Tranh hùng 12 châu): mở bảng 12 châu, gửi lệnh 31 (<c>sqx.k()</c>).</summary>
+        void OpenSiege()
+        {
+            _dialogs.Close();
+            _siege.Open(Service);
+            Send(ClanRequest.SiegeBoard());
+        }
 
         void AskCreate()
         {
@@ -414,9 +437,9 @@ namespace Games.UI.Screens
                 ActivitySpec.RaidY);
             Act("Boss", ActivitySpec.Boss, L.T("clan.activity.boss"),
                 turns == null ? L.T("clan.window.soon") : ClanText.Turns(turns.WarlordLeft, turns.WarlordTotal), ActivitySpec.BossY);
-            Act("War", HudClanSpec.TagPrefix + Mathf.Clamp(m.Flag, 0, HudClanSpec.MaxFlag), L.T("clan.activity.war"), L.T("clan.activity.war_time"),
-                ActivitySpec.WarY);
-            ColorBtn(c, L.T("clan.activity.view"), CommonSpec.Button.Blue, ActivitySpec.View, Soon);
+            Act("War", HudClanSpec.TagPrefix + Mathf.Clamp(m.Flag, 0, HudClanSpec.MaxFlag), L.T("clan.activity.war"),
+                ClanSiege.WarTime(Service.Board, TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow)), ActivitySpec.WarY);
+            ColorBtn(c, L.T("clan.activity.view"), CommonSpec.Button.Blue, ActivitySpec.View, OpenSiege);
             float shift = DrawRaidStatus(c, Service.Raid, Box) - ActivitySpec.StatusH;
             Rect goalsTitle = ActivitySpec.GoalsTitle;
             goalsTitle.y += shift;

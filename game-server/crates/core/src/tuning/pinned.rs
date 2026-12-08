@@ -7,7 +7,7 @@
 use super::{diff, Patch};
 use crate::activity::ActivityRules;
 use crate::arena::ArenaRules;
-use crate::clan::{CampRules, RaidRules};
+use crate::clan::{CampRules, ChauDef, RaidRules, SiegeRules};
 use crate::data::{BattleRules, Catalog};
 use crate::ground::GroundRules;
 use crate::luyen_nguc::LuyenNgucRules;
@@ -57,6 +57,46 @@ pub(super) fn arena(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
     k.points_label = dk.points_label.clone();
     k.board_label = dk.board_label.clone();
     out
+}
+
+/// `arena` rồi lấy theo world.toml các khoá mới bản sửa không có (`fill_missing`): luật đang chạy. `pin` / `locked` dùng
+/// `arena` (giữ `missing`), nên bản lưu cũ không bị báo khác world.toml ở các khoá nó không có.
+pub(super) fn arena_applied(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
+    let mut out = arena(v, d);
+    fill_missing(&mut out, d);
+    out
+}
+
+/// Bản sửa lưu trước khi có danh hiệu, danh vọng (08/12) không có `titles`, `fame` của mốc tuần: lấy theo world.toml thay vì
+/// rỗng / 0 (không thì thẻ 726 đã bán không dùng được, thưởng tuần không có danh vọng, thẻ). Mốc thiếu `fame` lấy `fame` của
+/// mốc cùng `to` (không có thì cùng vị trí) của world.toml và thêm thẻ danh hiệu của mốc đó vào món từng bậc nếu chưa có.
+/// Khoá có mà rỗng / 0 thì giữ (admin chọn).
+fn fill_missing(out: &mut ArenaRules, d: &ArenaRules) {
+    let missing = std::mem::take(&mut out.missing);
+    if missing.titles {
+        out.titles = d.titles.clone();
+    }
+    let dt = &d.ranked.weekly_rewards;
+    for i in missing.tier_fame {
+        let Some(t) = out.ranked.weekly_rewards.get_mut(i) else {
+            continue;
+        };
+        let Some(src) = dt.iter().find(|x| x.to == t.to).or_else(|| dt.get(i)) else {
+            continue;
+        };
+        t.fame = src.fame;
+        for (b, items) in t.items.iter_mut().enumerate() {
+            let Some(from) = src.items.get(b) else {
+                continue;
+            };
+            for &(item, qty) in from {
+                let card = d.titles.iter().any(|c| c.item == item);
+                if card && !items.iter().any(|&(x, _)| x == item) {
+                    items.push((item, qty));
+                }
+            }
+        }
+    }
 }
 
 /// Binh pháp, Quân nhu theo đúng danh sách của world.toml (mã, tên, hiệu ứng, số cấp; mục, món): chỉ lấy của bản sửa mô
@@ -115,6 +155,33 @@ pub(super) fn raid(v: &RaidRules, d: &RaidRules) -> RaidRules {
     }
 }
 
+/// 12 châu: chữ hai dòng NPC châu, quái Lính / Tướng (có `[[spawn]]` ở bản đồ châu) và mã, tên, bản đồ, NPC của từng châu
+/// theo world.toml; bảng châu sửa được số (cấp, quyền lợi) của châu đã có, không thêm, bớt châu.
+pub(super) fn siege(v: &SiegeRules, d: &SiegeRules) -> SiegeRules {
+    let chaus = d
+        .chaus
+        .iter()
+        .map(|c| match v.chaus.iter().find(|x| x.id == c.id) {
+            Some(x) => ChauDef {
+                id: c.id,
+                name: c.name.clone(),
+                map: c.map,
+                npc: c.npc,
+                ..x.clone()
+            },
+            None => c.clone(),
+        })
+        .collect();
+    SiegeRules {
+        enter_label: d.enter_label.clone(),
+        leave_label: d.leave_label.clone(),
+        soldier: d.soldier,
+        general: d.general,
+        chaus,
+        ..v.clone()
+    }
+}
+
 /// `xu_khoa_percent` chỉ là mức gốc lúc server chưa lưu cấu hình sự kiện (`server::events::Events::new`); mức đang chạy do
 /// trang Sự kiện sửa (`PUT /events`, lưu ở `config_versions` khoá `events`), nên bản sửa `ground` không đổi số này.
 pub(super) fn ground(v: &GroundRules, d: &GroundRules) -> GroundRules {
@@ -140,6 +207,7 @@ fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
         Patch::Arena(x) => Patch::Arena(Box::new(arena(x, &default.arena))),
         Patch::ClanCamp(x) => Patch::ClanCamp(Box::new(camp(x, &default.clan_camp))),
         Patch::ClanRaid(x) => Patch::ClanRaid(Box::new(raid(x, &default.clan_raid))),
+        Patch::ClanSiege(x) => Patch::ClanSiege(Box::new(siege(x, &default.clan_siege))),
         Patch::Ground(x) => Patch::Ground(ground(x, &default.ground)),
         Patch::LuyenNguc(x) => Patch::LuyenNguc(luyen_nguc(x, &default.luyen_nguc)),
         _ => return None,

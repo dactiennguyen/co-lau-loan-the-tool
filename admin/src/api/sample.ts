@@ -80,13 +80,15 @@ import {
   BATTLE_DEFAULT,
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
+  CLAN_RULES_DEFAULT,
   GROUND_DEFAULT,
   RAID_DEFAULT,
+  SIEGE_DEFAULT,
   WING_DEFAULT,
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { GroundRules, LuyenNgucRules } from "@/types/rules";
+import type { ClanRules, GroundRules, LuyenNgucRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -194,6 +196,10 @@ const detail = (id: number): PlayerDetail => {
       points: 3,
       skillPoints: 1,
       expX2Until: 0,
+      fame: 1_234,
+      title: 726,
+      titleName: "Võ sĩ Lôi Đài",
+      titleUntil: Date.now() + 12 * 86_400_000,
     },
     online: r.online,
     live: r.online ? { id: r.id, name: r.name, level: r.level, x: 431, y: 512, battle: false } : null,
@@ -396,6 +402,7 @@ const itemDefs: ItemDef[] = [
   { id: 419, name: "Đá cấp 9", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 592, name: "Da Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 593, name: "Da Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 716, name: "Lệnh bài Lôi Đài", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 594, name: "Da Bậc 3", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 598, name: "Quặng Bậc 1", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
   { id: 599, name: "Quặng Bậc 2", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
@@ -696,6 +703,7 @@ const npcs: ShopNpc[] = [
   { id: 106, name: "Lái Buôn", map: 1, mapName: "Làng Khởi Đầu", shops: 2 },
   { id: 120, name: "Thợ Rèn", map: 3, mapName: "Bờ Sông", shops: 1 },
   { id: 131, name: "Đổi Lượng", map: 12, mapName: "Tam Khê", shops: 0 },
+  { id: 169, name: "Thương nhân Lôi Đài", map: 29, mapName: "Lôi Đài", shops: 1 },
 ];
 
 /** `[luyen_nguc]` mặc định của world.toml (`LuyenNgucRules::default`). */
@@ -762,6 +770,19 @@ const defaults: Record<ConfigKey, unknown> = {
       ],
     },
     { id: 9, npc: 120, name: "Bùa", currency: 2, rows: [{ slot: 1, item: 90, price: 20 }, { slot: 2, item: 52, price: 300, currency: 0 }] },
+    // Trả bằng vật phẩm 716 (Lệnh bài Lôi Đài), giới hạn mỗi tuần như world.toml.
+    {
+      id: 14,
+      npc: 169,
+      name: "Cửa hàng Lôi Đài",
+      currency: 0,
+      pay_item: 716,
+      rows: [
+        { slot: 1000000003, item: 415, price: 3, week: 3 },
+        { slot: 1000000012, item: 416, price: 10, week: 3 },
+        { slot: 1000000004, item: 21, price: 10, week: 10 },
+      ],
+    },
   ] satisfies ShopDef[],
   luong_exchange: { npc: 131, luong: 1, xu: 10_000, xu_khoa: 12_000 } satisfies ExchangeRules,
   map_bosses: [
@@ -777,6 +798,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 106, name: "Lái Buôn", map: 1, x: 760, y: 560, shop: [] },
     { id: 120, name: "Thợ Rèn", map: 3, x: 900, y: 640, shop: [] },
     { id: 131, name: "Đổi Lượng", map: 12, x: 1500, y: 700, shop: [] },
+    { id: 169, name: "Thương nhân Lôi Đài", map: 29, x: 1568, y: 544, shop: [] },
   ] satisfies NpcDef[],
   portals: [
     { id: 1, name: "Rừng Tre", map: 1, x: 1560, y: 560, to_map: 2, to_x: 60, to_y: 560, min_level: 0 },
@@ -1124,8 +1146,10 @@ const defaults: Record<ConfigKey, unknown> = {
   arena: ARENA_DEFAULT,
   clan_camp: CAMP_DEFAULT,
   clan_raid: RAID_DEFAULT,
+  clan_siege: SIEGE_DEFAULT,
   ground: GROUND_DEFAULT,
   luyen_nguc: LUYEN_NGUC_DEFAULT,
+  clan_rules: CLAN_RULES_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1173,8 +1197,10 @@ const LABELS: Record<ConfigKey, string> = {
   arena: "Đấu Trường",
   clan_camp: "Doanh Trại sứ quân",
   clan_raid: "Tiễu phỉ",
+  clan_siege: "12 châu",
   ground: "Đồ rơi trên đất",
   luyen_nguc: "Luyện Ngục",
+  clan_rules: "Từ cấm, thưởng Bạch Hổ sứ quân",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1274,6 +1300,7 @@ function applyConfig(
   if (key === "donate") r.problems.push(...rulesProblems(next as DonateRules).map((p) => `donate: ${p}`));
   if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
+  if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -1319,6 +1346,25 @@ function luyenNgucProblems(r: LuyenNgucRules): string[] {
   if (!(r.band_drop_percent >= 0 && r.band_drop_percent <= 10_000)) out.push("luyen_nguc: band_drop_percent cần 0–10000");
   if (JSON.stringify(r.floors) !== JSON.stringify(LUYEN_NGUC_DEFAULT.floors))
     out.push(`luyen_nguc: floors chỉ sửa được trong world.toml (world.toml: ${JSON.stringify(LUYEN_NGUC_DEFAULT.floors)})`);
+  return out;
+}
+
+/** Như `clan::rules::problems` (`[clan_rules]`): số từ, độ dài, từ trùng, số thưởng tối đa. */
+function clanRulesProblems(r: ClanRules): string[] {
+  const out: string[] = [];
+  const w = r.filter.words;
+  if (w.length > 500) out.push("clan_rules.filter: tối đa 500 từ cấm");
+  const seen = new Set<string>();
+  for (const x of w) {
+    const norm = x.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).join(" ");
+    if (!norm || [...x].length > 30) out.push(`clan_rules.filter: từ cấm "${x}" phải có chữ cái hay chữ số, tối đa 30 ký tự`);
+    else if (seen.has(norm)) out.push(`clan_rules.filter: từ cấm "${x}" bị trùng`);
+    seen.add(norm);
+  }
+  const b = r.boss;
+  for (const [k, v] of Object.entries({ prestige: b.prestige, prestige_max: b.prestige_max, fund: b.fund, fund_max: b.fund_max, lead_prestige: b.lead_prestige }))
+    if (v > 1_000_000_000_000) out.push(`clan_rules.boss: ${k} tối đa 1000000000000`);
+  if (b.merit > 1_000_000) out.push("clan_rules.boss: merit tối đa 1000000");
   return out;
 }
 
@@ -2315,17 +2361,53 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const k = (q.get("q") ?? "").trim().toLowerCase();
     return page(sampleClans.filter((c) => !k || String(c.id) === k || c.name.toLowerCase().includes(k)), q);
   }
-  m = p.match(/^\/clans\/(\d+)(\/(notice|rename|disband|kick|leader|adjust|clear-chat))?$/);
+  m = p.match(/^\/clans\/(\d+)(\/(notice|rename|disband|kick|leader|adjust|clear-chat|refund-raid|cancel-disband|tactic))?$/);
   if (m) {
     const i = sampleClans.findIndex((c) => c.id === Number(m![1]));
     if (i < 0) throw new Error(`Không có sứ quân ${m[1]}`);
     const c = sampleClans[i];
-    const b = (body ?? {}) as { notice?: string; name?: string; characterId?: number; prestige?: number; fund?: number; level?: number };
+    const b = (body ?? {}) as { notice?: string; name?: string; characterId?: number; prestige?: number; fund?: number; level?: number; kind?: string; tactic?: number };
+    const banned = (text: string) => {
+      const words = (defaults.clan_rules as ClanRules).filter.words;
+      const toks = text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      return words.find((w) => {
+        const ws = w.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+        return ws.length > 0 && toks.some((_, i) => ws.every((x, j) => toks[i + j] === x));
+      });
+    };
     if (m[3] === "disband") {
       sampleClans.splice(i, 1);
       return { name: c.name, members: c.members };
     }
+    if (m[3] === "refund-raid") {
+      // Như game_core::clan::Book::admin_refund.
+      const bandits = b.kind === "bandits";
+      if (b.kind !== "bandits" && b.kind !== "warlord") throw new Error("kind phải là bandits hay warlord");
+      const what = bandits ? "Tiễu phỉ" : "Phỉ tướng";
+      const used = bandits ? c.raid.started : c.raid.warlordStarted;
+      if (used === 0) throw new Error(`Tuần này sứ quân chưa khởi binh lượt ${what} nào`);
+      if (bandits) Object.assign(c.raid, { started: used - 1, left: c.raid.left + 1 });
+      else Object.assign(c.raid, { warlordStarted: used - 1, warlordLeft: c.raid.warlordLeft + 1 });
+      c.logs.unshift({ at: Date.now(), text: `Quản trị trả lại một lượt ${what} tuần này` });
+    }
+    if (m[3] === "cancel-disband") {
+      if (!c.disbandAt) throw new Error("Sứ quân không trong lúc giải tán");
+      c.disbandAt = 0;
+      c.logs.unshift({ at: Date.now(), text: "Quản trị huỷ giải tán sứ quân" });
+    }
+    if (m[3] === "tactic") {
+      // Như game_core::clan::Book::admin_tactic.
+      const t = c.tactics.find((x) => x.id === b.tactic);
+      if (!t) throw new Error("Không có Binh pháp này");
+      const level = b.level ?? 0;
+      if (level < 0 || level > t.max) throw new Error(`Cấp Binh pháp từ 0 tới ${t.max}`);
+      if (level === t.level) throw new Error("Không có gì thay đổi");
+      c.logs.unshift({ at: Date.now(), text: `Quản trị đặt ${t.name} từ cấp ${t.level} thành cấp ${level}` });
+      Object.assign(t, { level, effect: level ? `Hiệu ứng cấp ${level}` : "" });
+    }
     if (m[3] === "notice") {
+      const bad = banned(String(b.notice ?? ""));
+      if (bad) throw new Error(`Cáo thị có từ không được dùng: ${bad}`);
       c.notice = String(b.notice ?? "").trim();
       c.logs.unshift({ at: Date.now(), text: "Quản trị sửa cáo thị" });
     }
@@ -2371,6 +2453,8 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     if (m[3] === "rename") {
       const name = String(b.name ?? "").trim();
       if (name.length < 4) throw new Error("Tên sứ quân phải từ 4 đến 14 chữ");
+      const bad = banned(name);
+      if (bad) throw new Error(`Tên sứ quân có từ không được dùng: ${bad}`);
       c.logs.unshift({ at: Date.now(), text: `Quản trị đổi tên sứ quân ${c.name} thành ${name}` });
       c.name = name;
     }

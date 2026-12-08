@@ -65,6 +65,12 @@ pub struct Character {
     /// Số trận Khiêu chiến tự do đã thắng, đã thua (đầu hàng, rớt mạng là thua); hiện trong lời mời (docs/rules/arena.md).
     pub duel_wins: u32,
     pub duel_losses: u32,
+    /// Danh vọng (docs/rules/arena.md#danh-vọng): cộng khi nhận thưởng ngày, thưởng tuần Đấu Trường xếp hạng; chỉ để hiện.
+    pub fame: u32,
+    /// Danh hiệu đang đeo: mã vật phẩm danh hiệu (723 Vô địch Đấu trường…), 0 là không có (docs/rules/arena.md#danh-hiệu).
+    pub title: u32,
+    /// ms Unix; danh hiệu hết tác dụng từ lúc này (`titles::active`).
+    pub title_until: u64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -22,13 +22,24 @@ import {
 } from 'antd'
 import { DeleteOutlined, HolderOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
-import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
+import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { Currency, ExchangeRules, ShopDef, ShopNpc, ShopRowDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { searchFilter } from '@/lib/text'
+import {
+  PAY_ITEM_PRICE_MAX,
+  PRICE_MAX,
+  SHOP_NAME_MAX,
+  WEEK_MAX,
+  priceEffect,
+  setPayItem,
+  setWeek,
+  shopProblems,
+  weekEffect,
+} from '@/lib/shops'
 
 const CURRENCIES: { value: Currency; label: string; color: string }[] = [
   { value: 0, label: 'Xu', color: 'gold' },
@@ -37,11 +48,17 @@ const CURRENCIES: { value: Currency; label: string; color: string }[] = [
 ]
 const currencyOf = (c: number) => CURRENCIES.find((x) => x.value === c) ?? CURRENCIES[0]
 const num = (v: number) => v.toLocaleString('vi-VN')
-/** Giá tối đa khi trả bằng vật phẩm (core `shops::PAY_ITEM_PRICE_MAX`). */
-const PAY_ITEM_PRICE_MAX = 999
 /** Mã 65535 dành cho danh sách cửa hàng của NPC (core `NPC_LIST_SHOP`). */
 const SHOP_ID_MAX = 65534
-const PRICE_MAX = 1_000_000_000_000
+/** Ô "Trả bằng" chọn vật phẩm (không phải `currency`). */
+const PAY_ITEM = -1
+/** Vật phẩm gợi ý khi chuyển sang trả bằng vật phẩm: Lệnh bài Lôi Đài (cửa hàng 14 của world.toml). */
+const DEFAULT_PAY_ITEM = 716
+const dots = (v: number | string | undefined) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const undots = (v: string | undefined) => Number((v ?? '').replace(/\./g, ''))
+
+/** Tên vật phẩm trả (đã tải) hay "Vật phẩm #id". */
+const payName = (names: Map<number, { name: string }>, id: number) => names.get(id)?.name ?? `Vật phẩm #${id}`
 
 function useNpcs() {
   return useQuery({ queryKey: ['admin-config', 'shop-npcs'], queryFn: AdminConfigService.shopNpcs, staleTime: 5 * 60_000 })
@@ -68,6 +85,7 @@ function ShopTree({
   filterItem: number | null
   defaults: ShopDef[]
 }) {
+  const payNames = useItemNames(shops.flatMap((s) => (s.pay_item ? [s.pay_item] : [])))
   const treeData = useMemo(() => {
     const shown = filterItem == null ? shops : shops.filter((s) => s.rows.some((r) => r.item === filterItem))
     const byNpc = new Map<number, ShopDef[]>()
@@ -94,7 +112,7 @@ function ShopTree({
                 </span>
                 {s.pay_item ? (
                   <Tag color="purple" style={{ marginInlineEnd: 0 }}>
-                    Vật phẩm #{s.pay_item}
+                    {payName(payNames, s.pay_item)}
                   </Tag>
                 ) : (
                   <Tag color={currencyOf(s.currency).color} style={{ marginInlineEnd: 0 }}>
@@ -107,7 +125,7 @@ function ShopTree({
           }
         }),
       }))
-  }, [shops, npcs, filterItem, defaults])
+  }, [shops, npcs, filterItem, defaults, payNames])
 
   if (!treeData.length) return <Empty description={filterItem == null ? 'Chưa có cửa hàng' : 'Không cửa hàng nào bán món này'} />
   return (
@@ -137,8 +155,15 @@ function ShopEditor({
 }) {
   const { modal } = App.useApp()
   const set = (fn: (s: ShopDef) => void) => mutate(cfg, (d) => fn(d[index]))
-  const names = useItemNames(shop.rows.map((r) => r.item))
+  const names = useItemNames([...shop.rows.map((r) => r.item), ...(shop.pay_item ? [shop.pay_item] : [])])
+  const all = useAllItems()
   const defaults = cfg.info?.default.find((d) => d.id === shop.id)
+  // Kiểm như server (`shops::config::problems`); món có thật chỉ kiểm khi đã tải cả bảng vật phẩm.
+  const known = useMemo(() => (all.data ? new Set(all.data.map((d) => d.id)) : null), [all.data])
+  const exists = known ? (id: number) => known.has(id) : undefined
+  const problems = shopProblems(shop, (id) => names.get(id), exists)
+  const pay = shop.pay_item ? payName(names, shop.pay_item) : ''
+  const slotW = Math.max(62, 30 + 9 * Math.max(...shop.rows.map((r) => String(r.slot).length), 1))
   const dupSlots = useMemo(() => {
     const seen = new Set<number>()
     const dup = new Set<number>()
@@ -160,7 +185,7 @@ function ShopEditor({
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
       <Space wrap align="end">
         <Form.Item label="Tên" style={{ margin: 0 }} validateStatus={shop.name.trim() ? undefined : 'error'}>
-          <Input value={shop.name} maxLength={100} onChange={(e) => set((s) => void (s.name = e.target.value))} style={{ width: 220 }} />
+          <Input value={shop.name} maxLength={SHOP_NAME_MAX} onChange={(e) => set((s) => void (s.name = e.target.value))} style={{ width: 220 }} />
         </Form.Item>
         <Form.Item label="NPC" style={{ margin: 0 }}>
           <Select
@@ -171,14 +196,33 @@ function ShopEditor({
             options={(npcs ?? []).map((n) => ({ value: n.id, label: `${n.name} · ${n.mapName} · #${n.id}` }))}
           />
         </Form.Item>
-        <Form.Item label="Tiền" style={{ margin: 0 }}>
-          <Select
-            value={shop.currency}
-            onChange={(v) => set((s) => void (s.currency = v))}
-            style={{ width: 120 }}
-            options={CURRENCIES.map(({ value, label }) => ({ value, label }))}
+        <Form.Item label="Trả bằng" style={{ margin: 0 }}>
+          <Select<number>
+            value={shop.pay_item ? PAY_ITEM : shop.currency}
+            onChange={(v) =>
+              set((s) => {
+                if (v === PAY_ITEM) setPayItem(s, s.pay_item || defaults?.pay_item || DEFAULT_PAY_ITEM)
+                else {
+                  setPayItem(s, 0)
+                  s.currency = v as Currency
+                }
+              })
+            }
+            style={{ width: 130 }}
+            options={[...CURRENCIES.map(({ value, label }) => ({ value, label })), { value: PAY_ITEM, label: 'Vật phẩm' }]}
           />
         </Form.Item>
+        {!!shop.pay_item && (
+          <Form.Item label="Vật phẩm trả" style={{ margin: 0 }} validateStatus={exists && !exists(shop.pay_item) ? 'error' : undefined}>
+            <ItemSelect
+              aria-label="Vật phẩm trả"
+              names={names}
+              value={shop.pay_item}
+              onChange={(v) => set((s) => setPayItem(s, v))}
+              style={{ width: 240 }}
+            />
+          </Form.Item>
+        )}
         <Button
           danger
           icon={<DeleteOutlined />}
@@ -253,14 +297,15 @@ function ShopEditor({
           },
           {
             title: 'Ô',
-            width: 76,
+            width: slotW + 14,
+            // Ô của Cửa hàng Lôi Đài là 1000000000 + n (đo DS1): ô số rộng theo số dài nhất.
             render: (_, r, i) => (
               <InputNumber
                 min={0}
                 value={r.slot}
                 status={dupSlots.has(r.slot) ? 'error' : undefined}
                 onChange={(v) => set((s) => void (s.rows[i].slot = Number(v ?? 0)))}
-                style={{ width: 62 }}
+                style={{ width: slotW }}
               />
             ),
           },
@@ -277,24 +322,27 @@ function ShopEditor({
               const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.price
               const sell = names.get(r.item)?.sell
               const low = !shop.pay_item && sell != null && (r.currency ?? shop.currency) === 0 && r.price < sell
+              const bad = r.price < 1 || r.price > (shop.pay_item ? PAY_ITEM_PRICE_MAX : PRICE_MAX)
               return (
                 <Space orientation="vertical" size={0}>
                   <InputNumber
                     min={1}
-                    max={shop.pay_item ? PAY_ITEM_PRICE_MAX : PRICE_MAX}
                     value={r.price}
-                    status={r.price < 1 || low ? 'error' : undefined}
-                    formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
-                    parser={(v) => Number((v ?? '').replace(/\./g, ''))}
+                    status={bad || low ? 'error' : undefined}
+                    formatter={dots}
+                    parser={undots}
                     onChange={(v) => set((s) => void (s.rows[i].price = Number(v ?? 0)))}
                     style={{ width: 136 }}
                   />
+                  <Typography.Text type={bad ? 'danger' : undefined} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                    {priceEffect(shop, r, pay, currencyOf(r.currency ?? shop.currency).label)}
+                  </Typography.Text>
                   {before != null && before !== r.price && (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
                       mặc định {num(before)}
                     </Typography.Text>
                   )}
-                  {sell != null && sell > 0 && (
+                  {!shop.pay_item && sell != null && sell > 0 && (
                     <Typography.Text type={low ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
                       NPC mua lại {num(sell)} Xu
                     </Typography.Text>
@@ -304,12 +352,14 @@ function ShopEditor({
             },
           },
           {
-            title: shop.pay_item ? `Tiền: vật phẩm #${shop.pay_item}` : 'Tiền',
+            title: 'Tiền',
             width: 150,
             render: (_, r, i) =>
               shop.pay_item ? (
-                // Cửa hàng trả bằng vật phẩm (Lôi Đài): sửa pay_item, week trong world.toml.
-                <span>{r.week ? `${r.week} / tuần` : 'không giới hạn tuần'}</span>
+                // Cả cửa hàng trả bằng vật phẩm: `currency` của dòng không dùng tới.
+                <Tag color="purple" style={{ marginInlineEnd: 0 }}>
+                  {pay}
+                </Tag>
               ) : (
                 <Select
                   value={r.currency ?? -1}
@@ -327,6 +377,37 @@ function ShopEditor({
                   ]}
                 />
               ),
+          },
+          {
+            title: 'Giới hạn tuần',
+            width: 150,
+            render: (_, r, i) => {
+              const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.week ?? 0
+              const week = r.week ?? 0
+              return (
+                <Space orientation="vertical" size={0}>
+                  <InputNumber
+                    min={0}
+                    max={WEEK_MAX}
+                    precision={0}
+                    value={week}
+                    aria-label={`Giới hạn tuần ô ${r.slot}`}
+                    formatter={dots}
+                    parser={undots}
+                    onChange={(v) => set((s) => setWeek(s.rows[i], Number(v ?? 0)))}
+                    style={{ width: 110 }}
+                  />
+                  <Typography.Text type={week ? undefined : 'secondary'} style={{ fontSize: 12 }}>
+                    {weekEffect(r)}
+                  </Typography.Text>
+                  {defaults && before !== week && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      mặc định {before ? num(before) : 'không giới hạn'}
+                    </Typography.Text>
+                  )}
+                </Space>
+              )
+            },
           },
           {
             title: '',
@@ -348,11 +429,32 @@ function ShopEditor({
       >
         Thêm dòng hàng
       </Button>
-      {dupSlots.size > 0 && <Alert type="error" showIcon title={`Ô trùng: ${[...dupSlots].join(', ')}`} />}
+      {problems.length > 0 && (
+        <Alert
+          type="error"
+          showIcon
+          title="Server sẽ từ chối bản này"
+          description={
+            <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+              {problems.map((p, k) => (
+                <li key={k}>{p}</li>
+              ))}
+            </ul>
+          }
+        />
+      )}
+      {!!shop.pay_item && (
+        <Alert
+          type="info"
+          showIcon
+          title={`Mọi dòng trả bằng ${pay} lấy trong túi (chồng khoá trừ trước); món mua về bị khoá giao dịch. Giá 1–${PAY_ITEM_PRICE_MAX}, không so với giá NPC mua lại.`}
+        />
+      )}
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
         Ô là số gửi khi mua (không phải mã món), lấy từ game gốc; giữ nguyên ô của món cũ. Kéo dòng (hay phím mũi tên ở tay
-        nắm) để đổi thứ tự hiện trong cửa hàng, ô không đổi. Đổi cửa hàng lúc người chơi đang mở thì lần mua đó bị từ chối và
-        họ nhận cửa hàng mới, nên không ai mua nhầm.
+        nắm) để đổi thứ tự hiện trong cửa hàng, ô không đổi. Giới hạn tuần là số món mỗi nhân vật mua được mỗi tuần (làm mới 0
+        giờ thứ Hai), 0 là không giới hạn; cửa hàng có dòng giới hạn thì ô hàng trong game ghi còn/giới hạn. Đổi cửa hàng lúc
+        người chơi đang mở thì lần mua đó bị từ chối và họ nhận cửa hàng mới, nên không ai mua nhầm.
       </Typography.Text>
     </Space>
   )
@@ -479,8 +581,8 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
         min={0}
         max={PRICE_MAX}
         value={e[key]}
-        formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
-        parser={(v) => Number((v ?? '').replace(/\./g, ''))}
+        formatter={dots}
+        parser={undots}
         onChange={(v) => set((d) => void (d[key] = Number(v ?? 0)))}
         style={{ width: 220 }}
       />

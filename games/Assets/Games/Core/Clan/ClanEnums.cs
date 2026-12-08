@@ -56,6 +56,10 @@ namespace Games.Core.Clan
         Supplies = 28,
         /// <summary>Mua một mục Quân nhu (<c>1d mục số_lượng</c>).</summary>
         Buy = 29,
+        /// <summary>Khởi binh, đổi châu hay huỷ khởi binh (<c>0x1e u8 châu</c>, <c>sqe.run</c>): châu 1–12, 0 là huỷ.</summary>
+        SiegeDeclare = 30,
+        /// <summary>Xin bảng Tranh hùng 12 châu (<c>0x1f</c>, <c>sqx.k()</c>).</summary>
+        SiegeBoard = 31,
     }
 
     /// <summary>Loại của gói s2c 250 Clan.</summary>
@@ -74,6 +78,8 @@ namespace Games.Core.Clan
         Supplies = 28,
         /// <summary>Thẻ Quân nhu sau khi mua (cùng bố cục với <see cref="Supplies"/>).</summary>
         Buy = 29,
+        /// <summary>Bảng Tranh hùng 12 châu (<c>sqa</c> + <c>sqb</c> của game gốc, thêm số của bản làm lại; giao thức 13).</summary>
+        SiegeBoard = 31,
         Config = 100,
         Invite = 102,
         /// <summary>Lượt đánh phỉ đang diễn ra của sứ quân mình (<c>sqz</c>, lệnh <c>0x67</c>): lúc khởi binh, thách đấu, hạ một con, vào ải, kết thúc.</summary>
@@ -166,5 +172,26 @@ namespace Games.Core.Clan
         SetRole,
         Transfer,
         Kick,
+    }
+
+    /// <summary>Giai đoạn của tuần Công thành (byte <c>phase</c> của gói SiegeBoard; game gốc không gửi).</summary>
+    public enum SiegePhase
+    {
+        /// <summary>Thứ Hai đến thứ Bảy: khởi binh được.</summary>
+        Declare = 0,
+        /// <summary>Chủ nhật trước giờ Công thành: đã chốt danh sách.</summary>
+        Waiting = 1,
+        Running = 2,
+        Ended = 3,
+    }
+
+    /// <summary>Nút của bảng 12 châu (<c>sqc.a(sqa, châu, Z, Z, I)</c> 0x22c06bc): 0 không có nút, 1 Khởi binh, 2 Đổi sang châu này,
+    /// 3 Huỷ khởi binh.</summary>
+    public enum SiegeAction
+    {
+        None = 0,
+        Declare = 1,
+        Switch = 2,
+        Cancel = 3,
     }
 }

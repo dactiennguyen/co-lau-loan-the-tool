@@ -116,7 +116,9 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     let mut extra = 0;
     if game_core::wallet::Currency::of_item(it.item_id) == Some(game_core::wallet::Currency::XuKhoa)
     {
-        let bonus = super::clan::bonus(shared, who, game_core::clan::TacticEffect::MapXuKhoa).await;
+        let bonus = super::clan::bonus(shared, who, game_core::clan::TacticEffect::MapXuKhoa);
+        // Giữ châu: +% Xu khóa nhặt được (docs/rules/clan.md#12-châu), cộng với Lương thảo.
+        let bonus = bonus.saturating_add(super::clan::siege::perks(shared, who).xu_khoa_percent);
         extra = game_core::clan::camp::ration_extra(it.qty, bonus);
     }
     let done = act(w, shared, conn, peer, |cat, p, out| {
@@ -126,7 +128,7 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     match done {
         Ok(Some((p, out))) => {
             picked(w, shared, who, map, &it, PICKED).await?;
-            send_outcome(w, &shared.cat(), &p, &out, true).await
+            send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await
         }
         // Từ chối (đã báo): món về chỗ cũ; vừa hết hạn thì báo mất.
         Ok(None) => {

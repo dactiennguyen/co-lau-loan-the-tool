@@ -71,7 +71,14 @@ async fn player_info<W: AsyncWrite + Unpin>(
         return send(w, s2c::PLAYER_INFO, &info_missing_body(id)).await;
     }
     match shared.store.player(id).await {
-        Ok(Some((_, p))) => send(w, s2c::PLAYER_INFO, &info_body(&shared.cat(), &p)).await,
+        Ok(Some((_, p))) => {
+            send(
+                w,
+                s2c::PLAYER_INFO,
+                &info_body(&shared.cat(), &p, (shared.clock)()),
+            )
+            .await
+        }
         Ok(None) => send(w, s2c::PLAYER_INFO, &info_missing_body(id)).await,
         Err(e) => db_error(w, peer, e).await,
     }

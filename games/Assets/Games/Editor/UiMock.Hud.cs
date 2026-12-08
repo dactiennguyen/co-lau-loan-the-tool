@@ -21,11 +21,12 @@ namespace Games.EditorTools
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
-            "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
+            "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
             "hud-clan-logistics-unpaid", "hud-clan-tactic-detail", "hud-clan-research-confirm", "hud-clan-supplies", "hud-clan-supplies-end", "hud-clan-buy-confirm",
-            "hud-clan-camp-zone", "hud-clan-activity-raid", "hud-clan-activity-lair", "hud-clan-activity-warlord", "hud-privilege", "hud-privilege-loading", "hud-logout",
+            "hud-clan-camp-zone", "hud-clan-activity-raid", "hud-clan-activity-lair", "hud-clan-activity-warlord", "hud-clan-siege", "hud-clan-siege-switch", "hud-clan-siege-confirm", "hud-clan-siege-fresh",
+            "hud-clan-siege-member", "hud-clan-siege-none", "hud-clan-siege-running", "hud-clan-siege-zone", "hud-privilege", "hud-privilege-loading", "hud-logout",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)
@@ -80,6 +81,14 @@ namespace Games.EditorTools
             hud.Refresh();
             // Nhãn FPS | Ping tự đổi mỗi 0,5 s; ảnh mock chụp ngay nên đổi luôn theo Ping giả vừa đặt.
             FindDeep(screen.Root, "Fps")?.GetComponent<Games.UI.FpsPingLabel>()?.Refresh();
+            // Danh vọng, danh hiệu (game-server/docs/rules/arena.md#danh-hiệu, giao thức 13): dòng Danh Vọng thứ 6 cột trái như
+            // RemoteWorldSource; sổ danh hiệu Online một dòng 726 còn 29 ngày, không Đeo / Tháo.
+            if (name == "hud-self-stats-fame") s.Character.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
+            if (name == "hud-titles-online")
+            {
+                RemoteWorldSource.ApplyTitle(s, new Games.Core.Character.CharacterInfo { Title = 726, TitleUntil = GameClock.UtcNowMs + 29L * 86_400_000 + 5 * 3_600_000 });
+                AfterShot.Add(() => s.Titles.ReadOnly = false); // HUD dùng chung giữa các màn mock
+            }
             if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {
                 var a = new HudState();
@@ -98,6 +107,8 @@ namespace Games.EditorTools
                 part = "privilege";
             }
             if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
+            if (part == "self-stats-fame") part = "self-stats";
+            if (part == "titles-online") part = "titles";
             // Phúc lợi như game thật đang chạy: chưa có nạp, tab Nạp đầu ẩn (docs/app/hud-windows.md#nút-nạp-ẩn).
             if (part == "welfare-notopup") { s.TopUp.Enabled = false; part = "welfare"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
@@ -248,9 +259,14 @@ namespace Games.EditorTools
             foreach ((string, int) c in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
                 clans.Rows.Add(new RankingState.RankRow { Rank = clans.Rows.Count + 1, Name = c.Item1, Value = c.Item2 });
             s.Ranking.Lists.Add(clans);
-            var chau = new RankingState.RankList();
-            foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
-                chau.Rows.Add(new RankingState.RankRow { Rank = chau.Rows.Count + 1, Name = n + ": chưa có chủ" });
+            // Tab 12 châu như server gửi (handlers/clan.rs siege_ranking): châu có chủ một dòng "Châu: Sứ quân", giá trị là cấp map.
+            var chau = new RankingState.RankList { MyRank = 2, MyValue = 70, MyReachedAt = 1795440780000 };
+            foreach ((string n, string clan, int level, long id) in new[] { ("Bạch Nham", "SuQuanB", 50, 1002L), ("Tiên Cốc", "SuQuanA", 70, 1001L),
+                         ("Cổ Phong", "SuQuanC", 130, 1003L) })
+                chau.Rows.Add(new RankingState.RankRow
+                {
+                    Rank = chau.Rows.Count + 1, Id = id, Name = n + ": " + clan, Value = level, ReachedAt = 1795440780000 - 86_400_000L * chau.Rows.Count,
+                });
             s.Ranking.Lists.Add(chau);
             s.Ranking.TabIndex = 0;
             s.Chat.Lines.Clear();

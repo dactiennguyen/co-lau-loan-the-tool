@@ -89,7 +89,10 @@ namespace Games.EditorTools
             if (values.TryGetValue("wing", out float wing)) app.Character.wing = (int)wing;
             if (values.TryGetValue("aura", out float aura)) app.Character.aura = (int)aura;
             if (values.TryGetValue("pet", out float pet)) app.Character.pet = (int)pet;
-            Games.Dev.WorldPoses.SetPlayers(values.TryGetValue("players", out float players) ? (int)players : 0);
+            // Danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): title=726 cho mình, ptitle=1 cho người khác (723…726).
+            if (values.TryGetValue("title", out float title)) app.Character.title = (int)title;
+            Games.Dev.WorldPoses.SetPlayers(values.TryGetValue("players", out float players) ? (int)players : 0,
+                values.TryGetValue("ptitle", out float ptitle) && ptitle != 0);
             WorldScreen screen = app.Get<WorldScreen>();
             if (_selfOpened)
             {

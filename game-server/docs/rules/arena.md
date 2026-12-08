@@ -14,8 +14,8 @@ chiến, **DT3** lời mời lạ, hết hạn, chờ mời lại, **CS1** và *
 thưởng ngày; mục "Khiêu chiến tự do" có trong bản của nhánh chính, 04/12). Nhãn: **[Đo]** đo trên game gốc, **[Code]** đọc từ binary client 1.2.0, **[Suy luận]**, **[Chưa đo]** / **[Chưa đo
 đủ]**; "project đặt" là luật riêng của server này.
 
-Không có: thẻ danh hiệu (Võ sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), danh vọng; "Vào doanh trại" của Vệ Binh (cần sứ
-quân, bản làm lại chưa có). Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [Thưởng tuần](#thưởng-tuần). Kế hoạch:
+Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [Thưởng tuần](#thưởng-tuần); từ đợt 3 (08/12, giao thức 13):
+[Danh hiệu](#danh-hiệu) (Võ sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), [Danh vọng](#danh-vọng). Kế hoạch:
 [arena-ranked-plan](../../../docs/remake/arena-ranked-plan.md).
 
 ## Map và NPC
@@ -151,7 +151,8 @@ Lôi Đài Quan, DT1), **[Suy luận]**, **project đặt**.
 | Đóng phiên | lúc đóng: `0x69` (trong hàng = 0, giờ mở/đóng của **phiên kế**), tin chạy "Đấu trường đã đóng, hẹn gặp lại ở phiên sau", thư mới [Đo DT5] | hàng chờ bỏ hết, không ghép nữa; tin chạy cùng chữ (kênh server); ArenaStatus mang giờ phiên kế cho người vừa trong hàng và người ở Đấu Trường |
 | Trận đang đánh lúc đóng | [Chưa đo] | đánh tiếp, hết thì vẫn tính điểm và số trận của phiên đó; đủ trận thì thư thưởng gửi ngay lúc trận hết [project đặt]. Trận hết sát lúc đóng: ghi điểm (`settle`) và thư lúc đóng (`pay_session`) cùng giữ khoá `results`; `settle` đọc lại giờ sau khi lưu, nên một trong hai luôn trả thư, khoá thư chống trùng |
 | Mở phiên | [Chưa đo] | ArenaStatus cho người đang ở Đấu Trường [project đặt] |
-| Thưởng ngày | đủ 3 trận một phiên: hết phiên thư "Quà Đấu trường" từ "Hệ Thống", "Bạn đã hoàn thành 3 trận Đấu trường hôm nay", Xu khóa theo bậc (800 / 1.300 / 2.000 / 2.800) + 3 Lệnh bài Lôi Đài (716), đều khoá; 6 trận vẫn một thư, số trong thư vẫn là 3 [Đo DT5, Thưởng] | `daily_matches`, `daily_rewards` theo bậc của trận cuối trong phiên (bậc của dòng điểm đã lưu, `Standing::bracket`) [project đặt]; một thư mỗi người mỗi ngày phiên (khoá thư `arena:daily:<ngày của phiên>`, số ngày từ 1970-01-01 giờ Việt Nam: sửa lịch giữa phiên hay trả bù không gửi hai lần); "+10 danh vọng" của Thưởng: chưa có. Server không chạy lúc đóng phiên: nhịp đầu sau khi lên lại trả thư còn sót của các phiên đóng trong 7 ngày (`CATCH_UP_DAYS`), cùng khoá thư nên không gửi hai lần. Lỗi database lúc trả (đóng phiên, trả bù, trận hết sau lúc đóng): phiên vào danh sách thử lại, 5 giây một lần, tới khi trả xong hay phiên đã đóng quá 7 ngày [project đặt] |
+| Thưởng ngày | đủ 3 trận một phiên: hết phiên thư "Quà Đấu trường" từ "Hệ Thống", "Bạn đã hoàn thành 3 trận Đấu trường hôm nay", Xu khóa theo bậc (800 / 1.300 / 2.000 / 2.800) + 3 Lệnh bài Lôi Đài (716), đều khoá; 6 trận vẫn một thư, số trong thư vẫn là 3 [Đo DT5, Thưởng] | `daily_matches`, `daily_rewards` theo bậc của trận cuối trong phiên (bậc của dòng điểm đã lưu, `Standing::bracket`) [project đặt]; một thư mỗi người mỗi ngày phiên (khoá thư `arena:daily:<ngày của phiên>`, số ngày từ 1970-01-01 giờ Việt Nam: sửa lịch giữa phiên hay trả bù không gửi hai lần); "+10 danh vọng" của Thưởng: `daily_fame`, cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +10 (đã cộng
+vào nhân vật)" ([Danh vọng](#danh-vọng)). Server không chạy lúc đóng phiên: nhịp đầu sau khi lên lại trả thư còn sót của các phiên đóng trong 7 ngày (`CATCH_UP_DAYS`), cùng khoá thư nên không gửi hai lần. Lỗi database lúc trả (đóng phiên, trả bù, trận hết sau lúc đóng): phiên vào danh sách thử lại, 5 giây một lần, tới khi trả xong hay phiên đã đóng quá 7 ngày [project đặt] |
 | Thưởng tuần | chốt sau phiên thứ Bảy; cần 15 trận và 5 đối thủ khác nhau; top 10 mỗi bậc, Xu theo hạng, Lệnh bài, Kim Thạch, Huyết Thạch, trứng; luật 2k người [Thưởng] | [mục dưới](#thưởng-tuần) |
 | Khiêu chiến tự do | vẫn chạy trong và sau phiên [Đo DT5] | không đổi: không điểm, không lỡ lượt, không cờ xếp hạng |
 
@@ -169,7 +170,8 @@ Lôi Đài Quan, DT1), **[Suy luận]**, **project đặt**.
 | Luật 2k | "Hạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa" [Thưởng] | như vậy (`Winner::xu_locked`: số người được xếp hạng của bậc < 2 × hạng); Xu không khoá, Xu khóa khi thiếu người |
 | Lệnh bài | 40 / 30 / 20 / 15 / 10 [Thưởng] | như vậy, món khoá [project đặt: khoá như thư thưởng ngày] |
 | Kim Thạch, Huyết Thạch, trứng | "Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng" [Thưởng], số lượng chưa đo | Kim Thạch (9) hạng 1 / 2 / 3: 3 / 2 / 1; Huyết Thạch (10) cùng số từ bậc 51-100; trứng Thần Ưng (5) × 1 cho hạng 1 mọi bậc; đều khoá [project đặt] |
-| Danh vọng, thẻ danh hiệu 7 ngày | [Thưởng] | chưa có (bản làm lại chưa có danh vọng, danh hiệu) |
+| Danh vọng | hạng 1 / 2 / 3 / 4-5 / 6-10: 100 / 60 / 40 / 30 / 20 [Thưởng] | `fame` của mốc, như vậy; cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +N (đã cộng vào nhân vật)" ([Danh vọng](#danh-vọng)) |
+| Thẻ danh hiệu 7 ngày | "Top 10 có thẻ danh hiệu Đấu trường 7 ngày" [Thưởng]; bảng vật phẩm chỉ có thẻ hạng 1–3: 723 Vô địch, 724 Á quân, 725 Hạng ba Đấu trường [Mô tả game] | 723 / 724 / 725 cho hạng 1 / 2 / 3; hạng 4–10: thẻ 737 "Võ sĩ Lôi Đài (7 ngày)" (đeo danh hiệu 726 7 ngày) [project đặt: game gốc không có thẻ hạng 4–10]. Thẻ là một dòng ở cuối `items` của mốc, vào thư như món thường, khoá ([Danh hiệu](#danh-hiệu)) |
 | Thư | [Chưa đo] | một thư "Thưởng tuần Đấu trường" từ "Hệ Thống": "Bạn đứng hạng K bậc 30-50 Đấu trường tuần qua", khi Xu thành Xu khóa thêm ". Bậc chưa có đủ N người được xếp hạng nên phần Xu nhận bằng Xu khóa" [project đặt] |
 | Một lần | — | khoá thư `arena:weekly:<tuần>` (một thư mỗi người mỗi tuần, cả khi đổi bậc) và dấu tuần đã trả `arena_weeks_paid` (migration 0054): trả xong mọi thư thì ghi dấu; trả bù, tuần hết hay đóng phiên lại thấy dấu thì bỏ qua, không tính hạng lại từ điểm đã bị tuần mới ghi đè. Admin **thêm** phiên sau khi tuần đã trả (thêm Chủ nhật sau phiên thứ Bảy): trận của phiên đó vẫn tính điểm, Elo, thưởng ngày như thường, nhưng thưởng tuần đã chốt, không trả lại hay trả thêm [project đặt] |
 | Trả bù, thử lại | — | như thưởng ngày: nhịp đầu sau khi server lên xét các phiên đóng trong 7 ngày (`recent_closed`), phiên cuối tuần nào chưa có dấu thì trả; lỗi database (đọc điểm, gửi thư) thì `RankedState::unpaid_weeks` thử lại sau `RETRY_MS`, bỏ khi phiên đã đóng quá `CATCH_UP_DAYS` [project đặt]. Dòng điểm tuần bị tuần mới ghi đè khi người đó đánh trận đầu tuần sau, nên trả bù sau thứ Hai có thể thiếu người đã đánh tuần mới |
@@ -180,17 +182,19 @@ week_opponents = 5          # đối thủ khác nhau để được xếp hạn
 
 [[arena.ranked.weekly_rewards]]   # hạng từ (to của bậc trên) + 1 tới `to`; tăng dần
 to = 1
+fame = 100                                   # danh vọng, cộng thẳng vào nhân vật (0–1.000.000)
 xu = [30000, 50000, 80000, 100000]           # theo bậc 1–4
-items = [                                    # theo bậc 1–4, [mã, số], món khoá
-  [[716, 40], [9, 3], [5, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1]],
+items = [                                    # theo bậc 1–4, [mã, số], món khoá; thẻ danh hiệu ở cuối
+  [[716, 40], [9, 3], [5, 1], [723, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
+  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
 ]
 # … to = 2, 3, 5, 10 như bảng trên (world.toml)
 ```
 
-Kiểm lúc nạp: `to` tăng dần từ 1, đúng 4 số Xu (≤ `XU_MAX`) và 4 danh sách món (món có thật, số > 0) mỗi mức. Test:
+Kiểm lúc nạp: `to` tăng dần từ 1, đúng 4 số Xu (≤ `XU_MAX`) và 4 danh sách món (món có thật, số > 0) mỗi mức, `fame` ≤
+1.000.000 (`FAME_GAIN_MAX`). Test:
 `crates/core/src/arena/ranked/tests.rs` (`the_week_closes_after_its_last_session_from_the_schedule`,
 `weekly_winners_need_15_matches_and_5_opponents_and_rank_like_the_board`, `weekly_mail_pays_the_tier_of_the_rank`,
 `bad_weekly_config_is_reported`), `crates/server/src/handlers/arena/tests.rs`
@@ -212,14 +216,15 @@ Thương nhân Lôi Đài (169) dòng 0, `[[shop]] id = 14` của world.toml; lu
 | Băng Tâm (21) | 10 | 10 | 1000000004 |
 | Bình Huyết Linh (Rỗng) (16) | 20 | 3 | 1000000005 |
 | Tăng Kinh Nghiệm (7) | 36 | 1 | 1000000008 |
+| Võ sĩ Lôi Đài (726) | 30 | 1 | 1000000011 |
 
 Deploy: bản sửa màn Cửa hàng của admin (`PUT /config/shops`, lưu trong database) **thay cả danh sách** `[[shop]]`
 (`tuning::Override::Shops`), nên server production đã có bản sửa đó thì không thấy cửa hàng 14 mới của world.toml: mở màn Cửa
 hàng, xoá bản sửa (về mặc định) rồi sửa lại, hay thêm cửa hàng 14 vào bản sửa. Không tự gộp cửa hàng world.toml vào bản sửa:
 cửa hàng admin đã xoá sẽ hiện lại.
 
-Giá, giới hạn, ô [Đo DT1, DS1]. Võ sĩ Lôi Đài (726, 30 Lệnh bài, 1 mỗi tuần) không bán: chưa có danh hiệu. Mã cửa hàng 14 [project
-đặt] (game gốc 0, trùng Vũ khí [Xu]). Mua: Lệnh bài khoá trừ trước, món mua về khoá, trả túi → Shop mới → "Đã mua Đá cấp 5" [Đo
+Giá, giới hạn, ô [Đo DT1, DS1]; Võ sĩ Lôi Đài (726): 30 Lệnh bài, 1 mỗi tuần [Đo DT1, DS1], ô 1000000011 [project đặt: số ô của
+game gốc chưa đo], bán từ 08/12 ([Danh hiệu](#danh-hiệu)). Mã cửa hàng 14 [project đặt] (game gốc 0, trùng Vũ khí [Xu]). Mua: Lệnh bài khoá trừ trước, món mua về khoá, trả túi → Shop mới → "Đã mua Đá cấp 5" [Đo
 DS1]; hết lượt "Đã hết lượt mua tuần này" [Code 1.2.0]; lượt về đầy 0 giờ thứ Hai [project đặt; game gốc "sáng thứ Hai"].
 
 Client Unity (`ShopWindow`, `ShopRules`, REA ở [hud-windows.md](../../../docs/app/hud-windows.md#cửa-hàng-lôi-đài-giới-hạn-tuần)):
@@ -230,6 +235,89 @@ tối đi (×0,45), bấm Mua chỉ báo "Đã hết lượt mua tuần này". �
 (xanh đậm), "Làm mới lượt mua: sáng thứ Hai" (xám). Hộp số lượng không xét số Lệnh bài (như game gốc, server kiểm), chỉ cắt theo
 chồng và lượt còn. Sau khi mua, Shop mới vẽ lại cửa sổ, giữ dòng đang chọn. Vật phẩm trả khác 716 dùng icon của chính nó [project
 đặt; game gốc chỉ có 716].
+
+### Danh hiệu
+
+Đợt 3 (08/12, giao thức 13). Luật thuần `crates/core/src/titles/` (`TitleCard`, `wear`, `active`, `days_left`), dùng thẻ ở
+`inventory/use_item.rs`, dáng nhân vật `items::look_of`; `[[arena.titles]]` của world.toml (khoá tuning `arena`, admin sửa được).
+
+| Luật | Game gốc | Server |
+|---|---|---|
+| Thẻ | 723 Vô địch Đấu trường, 724 Á quân, 725 Hạng ba (thưởng tuần hạng 1–3, "Hạn 7 ngày"), 726 Võ sĩ Lôi Đài (Cửa hàng Lôi Đài, "Hạn 30 ngày kể từ lúc mua"); loại 7, hình `vfx/battle/9288…9291` [Mô tả game, bảng `it1`] | `[[arena.titles]]`: `item` (món dùng) → `title` (mã danh hiệu = mã vật phẩm danh hiệu) trong `days` ngày: 723→723, 724→724, 725→725 7 ngày; 726→726 30 ngày; 737→726 7 ngày (thẻ hạng 4–10 thưởng tuần) [project đặt: 737] |
+| Dùng thẻ | [Chưa đo] | UseItem như món dùng được: thẻ mất 1, nhân vật đeo danh hiệu, báo "Đã dùng <thẻ>: đeo danh hiệu <tên>, còn N ngày" (N làm tròn lên) [project đặt] |
+| Hạn | 726: "kể từ lúc mua" [Mô tả game] | **từ lúc dùng thẻ** [project đặt, chủ game 08/12: "dùng thì có danh hiệu 30 ngày"]; thẻ trong túi không hết hạn |
+| Đang đeo cùng danh hiệu | [Chưa đo] | cộng thêm `days` ngày vào hạn còn lại [project đặt] |
+| Đang đeo danh hiệu khác | [Chưa đo] | thay: danh hiệu mới, hạn tính từ lúc dùng; báo "Đã dùng <thẻ>: thay danh hiệu <cũ> bằng <mới>, còn N ngày" [project đặt] |
+| Số danh hiệu | Sổ danh hiệu `com.g.r.sqa` có nhiều danh hiệu, nút Đeo / Tháo [Code 1.2.0] | **một** danh hiệu đang đeo mỗi nhân vật (`characters.title`, `title_until`, migration 0057), không có sổ, không có Đeo / Tháo trên server [project đặt] |
+| Hết hạn | [Chưa đo] | `titles::active` = 0 khi `now ≥ title_until`: dáng nhân vật, CharacterInfo, PlayerInfo gửi 0. Dáng người khác chỉ cập nhật ở lần đổi dáng, đổi bản đồ hay đăng nhập sau giờ hết hạn (không có việc chạy nền) [project đặt] |
+| Hiện ở đâu | trên đầu (`sqls.a`), dòng 3 hộp VS ("Đại Hiệp" ở `p45`) [Code 1.2.0, ảnh DT5] | trên đầu (CharacterLabel), dòng 3 hộp VS (tên món danh hiệu) cho cả hai bên khi có, Sổ danh hiệu chỉ một dòng đang đeo ([Client Unity](#client-unity-danh-hiệu)) |
+
+Kiểm lúc nạp (`titles::problems`): `item`, `title` có trong bảng vật phẩm, `days` 1–3650 (`DAYS_MAX`), không trùng `item`, món
+thẻ không có `use` khác.
+
+```toml
+[[arena.titles]]
+item = 726        # món dùng
+title = 726       # danh hiệu đeo (mã vật phẩm danh hiệu, hình graphic của bảng vật phẩm client)
+days = 30
+```
+
+<a id="client-unity-danh-hiệu"></a>
+
+**Client Unity.** `CharacterRecord.title` (người khác: đuôi đồ của Players / PlayerEnter / PlayerLook, `RemotePlayerFeed.Look`;
+mình: CharacterInfo). `CharacterLabel.ShowTitle` vẽ hình `.fx` của món danh hiệu (`graphic` 9288…9291 trong
+`CharacterExtraArt.asset`), động tác 0, căn 33 (giữa + đáy) ở (cx, đỉnh hàng thẻ sứ quân − 2), không có thẻ thì đỉnh tên − 2, nửa
+cỡ tấm, bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
+[character-sprites.md#danh-hiệu-trên-đầu](../../../docs/app/character-sprites.md#danh-hiệu-trên-đầu)). Hộp VS: dòng 3 là tên món danh
+hiệu (`VsDialogView.TitleLine`). Sổ danh hiệu khi Online: một dòng danh hiệu đang đeo (nhóm Chung, hạn còn lại theo đồng hồ máy),
+không có nút Đeo / Tháo (`TitleState.ReadOnly`).
+
+### Danh vọng
+
+`characters.fame` (migration 0057), `titles::add_fame` (trần 2.000.000.000, `FAME_MAX`).
+
+| Luật | Game gốc | Server |
+|---|---|---|
+| Thưởng ngày | "+10 danh vọng mỗi ngày" [Thưởng] | `daily_fame` = 10, mọi bậc |
+| Thưởng tuần | 100 / 60 / 40 / 30 / 20 theo hạng [Thưởng] | `fame` của mốc thưởng tuần |
+| Cộng lúc nào | [Chưa đo] | ngay sau khi thư thưởng vào hòm (lần đầu của khoá thư, nên trả bù hay gửi lại không cộng hai lần), không phải lúc nhận quà trong thư; thư ghi thêm dòng "Danh vọng +N (đã cộng vào nhân vật)". Người đang online nhận CharacterInfo mới [project đặt] |
+| Hiện ở đâu | BXH "Xếp hạng Danh vọng" có trong chuỗi của client (`com.mh.sqcu`) [Code 1.2.0]; chỗ hiện trong bảng nhân vật chưa đo | dòng "Danh Vọng" cuối bảng chỉ số của Bản thân (CharacterInfo) và Xem thông tin (PlayerInfo) [project đặt]; chưa có BXH danh vọng |
+| Dùng làm gì | [Chưa đo] | chưa dùng vào việc gì (chỉ hiện) |
+
+Rủi ro: server tắt giữa lúc thư vào hòm và lúc cộng danh vọng thì mất phần danh vọng của lần đó (thư đã có, khoá thư chặn gửi lại);
+lỗi database lúc cộng ghi log `danh vọng`.
+
+**Bản sửa `arena` lưu trước 08/12** (không có `titles`, `fame` của mốc tuần, thẻ trong món): server lấy các khoá thiếu theo
+world.toml (`ArenaRules::missing`, `tuning::pinned::arena_applied`): `titles` của world.toml; mốc thiếu `fame` lấy `fame` của mốc
+cùng `to` (không có thì cùng vị trí) và thêm thẻ danh hiệu của mốc đó vào món từng bậc nếu chưa có. Khoá có mà rỗng / 0
+(`titles: []`, `fame: 0`) là admin chọn, giữ nguyên. Lưu lại bản cũ vẫn không có các khoá đó. Test
+`an_old_arena_patch_without_titles_or_fame_takes_world_toml`, `a_new_arena_patch_with_empty_titles_and_zero_fame_is_kept`.
+
+### Còn mở (danh hiệu, danh vọng)
+
+- Danh vọng có thể mất giữa lúc gửi thư (`send_mail`) và lúc cộng danh vọng: hai transaction riêng (xem Rủi ro ở trên).
+- Hết hạn danh hiệu không được đẩy cho ai: người khác và chính mình chỉ thấy mất danh hiệu ở lần đổi dáng, đổi bản đồ, đăng nhập hay
+  CharacterInfo kế tiếp. Hạn còn lại trong Sổ danh hiệu (`ExpiresMs`) tính bằng đồng hồ máy người chơi.
+- Nguồn chữ "Đại Hiệp" dòng 3 hộp VS chưa lần; chỗ game gốc hiện danh vọng chưa đo; chưa có BXH danh vọng; Sổ danh hiệu đầy đủ
+  (nhiều danh hiệu, Đeo / Tháo) chưa có; mô tả 726 của game gốc ghi "kể từ lúc mua" (bản làm lại: lúc dùng).
+
+### Gói (danh hiệu, danh vọng, giao thức 13)
+
+| Gói | Thêm ở cuối |
+|---|---|
+| S2C Players / PlayerEnter / PlayerLook | dáng nhân vật (`packets/players.rs`): `u16 danh hiệu` (0 không đeo hoặc hết hạn) sau đuôi đồ |
+| S2C CharacterInfo | `u32 danh vọng, u16 danh hiệu, u64 hạn danh hiệu` (ms Unix, 0 khi không đeo) |
+| S2C PlayerInfo (Xem thông tin) | đuôi đồ có `u16 danh hiệu` như trên, rồi `u32 danh vọng` ở cuối gói |
+
+Không có gói mới: dùng thẻ là UseItem cũ. Giao thức 13 (README.md, Hello), vector `tests/vectors/protocol.txt` viết lại; deploy
+server và Game publish cùng lúc.
+
+### Khác game gốc có chủ ý (danh hiệu, danh vọng)
+
+- Hạn danh hiệu tính từ lúc **dùng** thẻ, không phải lúc mua (chủ game 08/12).
+- Thẻ 737 "Võ sĩ Lôi Đài (7 ngày)" cho hạng 4–10 thưởng tuần (game gốc ghi "Top 10 có thẻ" mà bảng vật phẩm chỉ có thẻ hạng 1–3).
+- Một danh hiệu mỗi nhân vật, không có Sổ danh hiệu đầy đủ, không Đeo / Tháo.
+- Danh vọng cộng ngay khi thư vào hòm, thư có thêm dòng báo.
 
 ### Gói
 
@@ -281,6 +369,7 @@ gap_max = 1000
 requeue_secs = 5
 miss_limit = 3
 daily_matches = 3
+daily_fame = 10            # danh vọng mỗi ngày đủ trận (0–1.000.000), xem Danh vọng
 week_matches = 15
 week_opponents = 5         # thưởng tuần: đối thủ khác nhau, xem Thưởng tuần
 daily_rewards = [          # bậc 1–4

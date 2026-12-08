@@ -11,7 +11,7 @@ Số đo của game gốc: [20-dau-truong](../app/events/20-dau-truong.md) (phi�
 | Cộng/trừ điểm | Elo K = 20 (project đặt). 6 trận DT5 khớp khi đoán điểm đối thủ; gói cấu hình `0x64` có số 20. Phiên 07/12 đo thêm để kiểm |
 | Đợt 1 | Lõi + thưởng ngày: báo danh, hàng chờ, ghép, trận, điểm, BXH 4 tab, tab "Đấu" trên bảng nhiệm vụ, thẻ VS, thư thưởng ngày, tin chạy đóng phiên |
 | Đợt 2 | Thưởng tuần (top 10, luật 2k người), cửa hàng Lôi Đài (tiền là vật phẩm 716, giới hạn tuần) |
-| Bỏ qua | Thẻ danh hiệu, Võ sĩ Lôi Đài (726), +danh vọng: remake chưa có hệ danh hiệu/danh vọng. Ghi vào "Còn mở" |
+| Đợt 3 (08/12) | Thẻ danh hiệu (723–726, 737 cho hạng 4–10), Võ sĩ Lôi Đài (726) ở cửa hàng, danh vọng ngày/tuần, danh hiệu trên đầu và dòng 3 hộp VS (giao thức 13; [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)) |
 | Cách làm | Worktree dưới `.claude/worktrees/`, merge vào main sau khi phiên đổi luật tên nhân vật commit |
 
 ## Luật đợt 1
@@ -73,4 +73,5 @@ Giao thức 10 (chưa phát hành, gộp cùng Sứ quân đợt 2), migration 0
 - Đo phiên 07/12: điểm đối thủ trước mỗi trận (mở BXH) để kiểm Elo K = 20; luật ghép; trận dở lúc 20:45.
 - Đợt 2 chưa đo: thư thưởng tuần thật (tiêu đề, lời, số Kim Thạch / Huyết Thạch / trứng, có khoá không), giờ làm mới lượt mua
   (game gốc ghi "sáng thứ Hai"), mua quá lượt, thiếu Lệnh bài, mua nhiều món một lần.
-- Sau nữa: danh hiệu (Võ sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), danh vọng.
+- Đợt 3 còn mở: nguồn chữ "Đại Hiệp" ở dòng 3 hộp VS, Sổ danh hiệu đầy đủ (nhiều danh hiệu, Đeo / Tháo), chỗ game gốc hiện danh
+  vọng, BXH danh vọng.

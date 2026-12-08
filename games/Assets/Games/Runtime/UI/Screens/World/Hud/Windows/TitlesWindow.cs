@@ -147,7 +147,7 @@ namespace Games.UI.Screens
                 Text desc = UiKit.Txt(right, "Desc", body, TextStyle.Body(HudFontSpec.Size14, SlateInk, TextAnchor.UpperLeft).Wrapped(), TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
                 bool worn = e.ItemId == s.Titles.Worn;
-                if (e.Owned && e.ExpiresMs >= 0)
+                if (e.Owned && e.ExpiresMs >= 0 && !s.Titles.ReadOnly)
                     ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                         TitlesSpec.WearX + (TitlesSpec.WearBoxW - TitlesSpec.WearW) / 2, TitlesSpec.WearY, TitlesSpec.WearW, TitlesSpec.WearH, () =>
                     {
@@ -208,7 +208,7 @@ namespace Games.UI.Screens
             UiKit.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
             bool worn = e.ItemId == s.Titles.Worn;
-            if (e.Owned && e.ExpiresMs >= 0)
+            if (e.Owned && e.ExpiresMs >= 0 && !s.Titles.ReadOnly)
                 ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                     detail.x + (cw - TitlesSpec.WearW) / 2, TitlesPortrait.WearY(cw), TitlesSpec.WearW, TitlesSpec.WearH, () =>
                 {

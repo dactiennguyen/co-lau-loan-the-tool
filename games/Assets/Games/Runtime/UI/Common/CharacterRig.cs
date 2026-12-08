@@ -173,10 +173,12 @@ namespace Games.UI
 
         public int WeaponFxCode => _fxCode;
 
-        public CharacterLabel ShowLabel(string name, bool self, ClanTag clan)
+        /// <param name="title">mã món danh hiệu đang đeo (0 = không có), vẽ trên tên/thẻ; <paramref name="seed"/> là mã nhân vật.</param>
+        public CharacterLabel ShowLabel(string name, bool self, ClanTag clan, int title = 0, long seed = 0)
         {
             if (_label == null) _label = new CharacterLabel(_parent, CharacterFxArt.Load(), StageUnit);
             _label.Show(name, self, clan);
+            _label.ShowTitle(title, seed);
             PlaceLabel();
             return _label;
         }
@@ -234,6 +236,7 @@ namespace Games.UI
         void Animate()
         {
             _decor?.Tick(GameClock.UnscaledTimeAsDouble);
+            _label?.Tick();
             int next = TickSource != null ? StepAtTick(_table, TickSource() - _startTick, _loop) : CharacterMotion.Step(_table, GameClock.UnscaledTimeAsDouble - _startedAt, _loop);
             if (next != _step)
             {

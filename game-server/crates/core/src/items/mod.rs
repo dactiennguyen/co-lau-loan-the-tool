@@ -302,6 +302,8 @@ pub struct Look {
     pub weapon_element: i8,
     /// Ẩn Nón của nhân vật (`Character::hide_hat`): người khác vẽ tóc thay cho nón.
     pub hide_hat: bool,
+    /// Danh hiệu đang đeo còn hạn (`titles::active`, mã vật phẩm danh hiệu), 0 là không có (giao thức 13).
+    pub title: u16,
 }
 
 impl Look {
@@ -315,6 +317,7 @@ impl Look {
         weapon_plus: 0,
         weapon_element: -1,
         hide_hat: false,
+        title: 0,
     };
 }
 
@@ -347,10 +350,11 @@ pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
     }
 }
 
-/// `look` của nhân vật, cộng Ẩn Nón.
-pub fn look_of(cat: &Catalog, p: &Player) -> Look {
+/// `look` của nhân vật, cộng Ẩn Nón và danh hiệu còn hạn lúc `now` (ms Unix).
+pub fn look_of(cat: &Catalog, p: &Player, now: u64) -> Look {
     Look {
         hide_hat: p.character.hide_hat,
+        title: u16::try_from(crate::titles::active(&p.character, now)).unwrap_or(0),
         ..look(cat, &p.equipment)
     }
 }

@@ -58,7 +58,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     super::log_action(shared, conn, d.action());
                     send(w, s2c::OPEN_RESULT, &crate::packets::open::result_body(&d)).await?;
                 }
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
                 if out.auto_changed {
                     super::auto::changed(w, shared, conn, &p.welfare.auto).await?;
                 }

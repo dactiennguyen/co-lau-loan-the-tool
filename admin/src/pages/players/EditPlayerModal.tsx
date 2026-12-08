@@ -1,5 +1,11 @@
 import { useEffect } from 'react'
-import { App, Alert, Checkbox, Col, Divider, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
+import { App, Alert, Checkbox, Col, DatePicker, Divider, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
+import dayjs, { type Dayjs } from 'dayjs'
+import { useQuery } from '@tanstack/react-query'
+import { CONFIG_KEY } from '@/hooks/useConfigDraft'
+import { AdminConfigService } from '@/services/adminConfig.service'
+import { useItemNames } from '@/components/config/ItemSelect'
+import type { ArenaRules } from '@/types/rules'
 import { useEditPlayer } from '@/hooks/usePlayerQueries'
 import { useMaps } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
@@ -20,7 +26,13 @@ const CHANGE_LABELS: Record<string, string> = {
   xuKhoa: 'Xu khóa',
   luong: 'Lượng',
   quest: 'nhiệm vụ',
+  fame: 'danh vọng',
+  title: 'danh hiệu',
+  titleUntil: 'danh hiệu',
 }
+
+/** Trần danh vọng của server (`titles::FAME_MAX`). */
+const FAME_MAX = 2_000_000_000
 
 interface Values {
   level: number
@@ -31,6 +43,10 @@ interface Values {
   xu: number
   xuKhoa: number
   luong: number
+  fame: number
+  /** 0 = không có danh hiệu. */
+  title: number
+  titleUntil?: Dayjs | null
   questId?: number
   questStep?: number
   questProgress?: number
@@ -45,7 +61,15 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   const maps = useMaps(false)
   const values = Form.useWatch([], form) as Values | undefined
   const kick = Form.useWatch('kick', form)
-  const initial: Partial<Values> = { level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, kick: false }
+  const initialUntil = c.title && c.titleUntil ? dayjs(c.titleUntil) : null
+  const initial: Partial<Values> = {
+    level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, fame: c.fame, title: c.title, titleUntil: initialUntil, kick: false,
+  }
+  // Danh hiệu đặt được: `title` của các thẻ danh hiệu Đấu Trường (khoá cấu hình `arena`), server chỉ nhận các mã này.
+  const arena = useQuery({ queryKey: [CONFIG_KEY, 'arena'], queryFn: () => AdminConfigService.get<ArenaRules>('arena'), enabled: open })
+  const titleIds = [...new Set([...(arena.data?.value.titles ?? []).map((t) => t.title), ...(c.title ? [c.title] : [])])]
+  const titleNames = useItemNames(titleIds)
+  const title = Form.useWatch('title', form)
   // Mỗi lần mở: điền lại số đang có của nhân vật. `initialValues` thôi chưa đủ: cùng một instance `form` giữ số cũ
   // trong store (rc-field-form gộp store cũ đè lên initialValues mới), nên sau khi Lưu, mở lại vẫn hiện cấp, Xu trước khi sửa.
   useEffect(() => {
@@ -61,6 +85,15 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     if (v.xu !== c.xu) b.xu = v.xu
     if (v.xuKhoa !== c.xuKhoa) b.xuKhoa = v.xuKhoa
     if (v.luong !== c.luong) b.luong = v.luong
+    if (v.fame !== c.fame) b.fame = v.fame
+    const until = v.title && v.titleUntil ? v.titleUntil.valueOf() : 0
+    // Chỉ gửi ô đã đổi: chỉ đổi hạn thì không gửi `title`, để danh hiệu không còn trong thẻ Đấu Trường vẫn lưu được.
+    if (v.title !== c.title) {
+      b.title = v.title
+      if (v.title) b.titleUntil = until
+    } else if (v.title && until !== c.titleUntil) {
+      b.titleUntil = until
+    }
     if (v.questId != null) b.quest = { id: v.questId, step: v.questStep ?? 0, progress: v.questProgress ?? 0 }
     if (player.online) b.kick = v.kick
     return b
@@ -152,6 +185,31 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
               </Typography.Text>
             </Col>
           )}
+        </Row>
+        <Divider titlePlacement="start" plain style={{ margin: '4px 0 12px' }}>
+          Đấu Trường
+        </Divider>
+        <Row gutter={12}>
+          <Col xs={24} sm={6}>{num('fame', 'Danh vọng', { ...numberInputProps, max: FAME_MAX })}</Col>
+          <Col xs={24} sm={9}>
+            <Form.Item name="title" label="Danh hiệu" tooltip="Danh hiệu trên đầu nhân vật. Chỉ chọn được danh hiệu của thẻ danh hiệu Đấu Trường">
+              <Select
+                options={[
+                  { value: 0, label: 'Không có' },
+                  ...titleIds.map((id) => ({ value: id, label: `${id} · ${titleNames.get(id)?.name ?? `Vật phẩm #${id}`}` })),
+                ]}
+              />
+            </Form.Item>
+          </Col>
+          <Col xs={24} sm={9}>
+            <Form.Item
+              name="titleUntil"
+              label="Hết hạn lúc"
+              rules={[{ validator: (_, v: Dayjs | null) => (!title || v ? Promise.resolve() : Promise.reject(new Error('Cần hạn danh hiệu'))) }]}
+            >
+              <DatePicker showTime format="HH:mm DD/MM/YYYY" style={{ width: '100%' }} disabled={!title} />
+            </Form.Item>
+          </Col>
         </Row>
         <Divider titlePlacement="start" plain style={{ margin: '4px 0 12px' }}>
           Nhiệm vụ (để trống nếu không sửa)

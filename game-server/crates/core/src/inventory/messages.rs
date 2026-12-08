@@ -218,6 +218,19 @@ pub enum InventoryNotice {
         hours: u64,
         minutes: u64,
     },
+    /// Dùng thẻ danh hiệu (`titles::wear`): danh hiệu và số ngày còn lại (docs/rules/arena.md#danh-hiệu).
+    TitleWorn {
+        item: String,
+        title: String,
+        days: u32,
+    },
+    /// Như `TitleWorn`, thay danh hiệu khác đang đeo.
+    TitleReplaced {
+        item: String,
+        before: String,
+        title: String,
+        days: u32,
+    },
     Healed {
         item: String,
         hp: u32,
@@ -272,6 +285,8 @@ impl Msg for InventoryNotice {
             Self::SkillsReset { .. } => "inventory.skills_reset",
             Self::AutoTime { .. } => "inventory.auto_time",
             Self::ExpX2 { .. } => "inventory.exp_x2",
+            Self::TitleWorn { .. } => "inventory.title_worn",
+            Self::TitleReplaced { .. } => "inventory.title_replaced",
             Self::Healed { .. } => "inventory.healed",
             Self::Repaired { .. } => "inventory.repaired",
             Self::Dropped { .. } => "inventory.dropped",
@@ -311,6 +326,22 @@ impl Msg for InventoryNotice {
                 ("item", item.clone()),
                 ("hours", hours.to_string()),
                 ("minutes", format!("{minutes:02}")),
+            ],
+            Self::TitleWorn { item, title, days } => vec![
+                ("item", item.clone()),
+                ("title", title.clone()),
+                ("days", days.to_string()),
+            ],
+            Self::TitleReplaced {
+                item,
+                before,
+                title,
+                days,
+            } => vec![
+                ("item", item.clone()),
+                ("before", before.clone()),
+                ("title", title.clone()),
+                ("days", days.to_string()),
             ],
             Self::Healed { item, hp } => vec![("item", item.clone()), ("hp", hp.to_string())],
             Self::Repaired { item, max } => vec![("item", item.clone()), ("max", max.to_string())],

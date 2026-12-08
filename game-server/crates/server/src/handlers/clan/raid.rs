@@ -8,6 +8,7 @@ use game_core::clan::{
 use game_storage::ClanWrite;
 
 use super::fan_out;
+use super::write::{self, Wrote};
 use crate::packets::clan::{activity_body, raid_body};
 use crate::packets::quests::notice_body;
 use crate::prelude::*;
@@ -67,7 +68,7 @@ pub(crate) async fn tick(shared: &Shared) {
     pay(shared, now).await;
 }
 
-fn members(book: &Book, clan: u32) -> Vec<i64> {
+pub(super) fn members(book: &Book, clan: u32) -> Vec<i64> {
     book.clan(clan)
         .map(|c| c.members.iter().map(|m| m.id).collect())
         .unwrap_or_default()
@@ -83,27 +84,29 @@ async fn persist(shared: &Shared, book: &mut Book, ids: &[u32], now: u64) -> boo
     if save.is_empty() {
         return false;
     }
-    let write = ClanWrite {
+    let cw = ClanWrite {
         charge: None,
         save: save.clone(),
         delete: Vec::new(),
         waits: Vec::new(),
         now,
     };
-    match shared.store.clan_commit(write).await {
-        Ok(Ok(())) => {
-            book.apply(&Plan {
-                save,
-                ..Plan::default()
-            });
-            true
-        }
-        Ok(Err(e)) => {
+    let plan = Plan {
+        save,
+        ..Plan::default()
+    };
+    match write::commit(shared, book, &plan, "Tiễu phỉ", now, || {
+        shared.store.clan_commit(cw)
+    })
+    .await
+    {
+        Wrote::Done(_) => true,
+        Wrote::Refused(e) => {
             tracing::error!("Tiễu phỉ: ghi sứ quân bị từ chối: {e:?}");
             false
         }
-        Err(e) => {
-            tracing::error!("Tiễu phỉ: không ghi được sứ quân: {e:?}; việc nền ghi sau");
+        Wrote::Failed { .. } => {
+            tracing::error!("Tiễu phỉ: không ghi được sứ quân; việc nền ghi sau");
             false
         }
     }
@@ -203,26 +206,29 @@ pub(crate) async fn start<W: AsyncWrite + Unpin>(
                 return notice_with(w, &e).await;
             }
         };
-        let write = ClanWrite {
+        let cw = ClanWrite {
             charge: None,
             save: plan.save.clone(),
             delete: Vec::new(),
             waits: Vec::new(),
             now,
         };
-        match shared.store.clan_commit(write).await {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => {
+        match write::commit(shared, &mut book, &plan, "khởi binh", now, || {
+            shared.store.clan_commit(cw)
+        })
+        .await
+        {
+            Wrote::Done(_) => {}
+            Wrote::Refused(e) => {
                 drop(book);
                 return notice_with(w, &e).await;
             }
-            Err(e) => {
+            Wrote::Failed { .. } => {
                 drop(book);
-                tracing::error!("[{peer}] lỗi database (Tiễu phỉ): {e:?}");
+                tracing::error!("[{peer}] lỗi database (Tiễu phỉ)");
                 return fail_with(w, &CommonError::ServerError).await;
             }
         }
-        book.apply(&plan);
         fan_out(shared, &mut book, &plan, me, now);
         let clan = book.clan_of(me).map_or(0, |c| c.id);
         broadcast(shared, &book, clan);
@@ -306,18 +312,27 @@ pub(crate) async fn fight(
     let me = p.character.id;
     let mut book = shared.clans.book.lock().await;
     let c = book.raid_fight(&cat, me, mob, p.character.level, now)?;
-    let write = ClanWrite {
+    let cw = ClanWrite {
         charge: None,
         save: c.plan.save.clone(),
         delete: Vec::new(),
         waits: Vec::new(),
         now,
     };
-    match shared.store.clan_commit(write).await {
-        Ok(Ok(())) => book.apply(&c.plan),
-        Ok(Err(e)) => return Err(e),
-        Err(e) => {
-            tracing::error!("[{peer}] lỗi database (thách đấu Tiễu phỉ): {e:?}");
+    match write::commit(
+        shared,
+        &mut book,
+        &c.plan,
+        "thách đấu Tiễu phỉ",
+        now,
+        || shared.store.clan_commit(cw),
+    )
+    .await
+    {
+        Wrote::Done(_) => {}
+        Wrote::Refused(e) => return Err(e),
+        Wrote::Failed { .. } => {
+            tracing::error!("[{peer}] lỗi database (thách đấu Tiễu phỉ)");
             return Err(CommonError::ServerError.into());
         }
     }
@@ -328,7 +343,7 @@ pub(crate) async fn fight(
     Ok((
         RaidFight {
             mob: c.mob,
-            ticket: c.ticket,
+            ticket: crate::session::ClanTicket::Raid(c.ticket),
         },
         power,
     ))
@@ -379,6 +394,10 @@ pub(crate) async fn over<W: AsyncWrite + Unpin>(
     let (Some(me), Some(here)) = (conn.character_id, conn.pos.map(|p| p.map)) else {
         return Ok(());
     };
+    // Khu Công thành của 12 châu (docs/rules/clan.md#12-châu).
+    if super::siege::over(w, shared, conn, peer, me, here).await? {
+        return Ok(());
+    }
     let cat = shared.cat();
     let (in_raid, in_camp) = (cat.clan_raid.is_raid(here), cat.clan_camp.is_camp(here));
     if !in_raid && !in_camp {

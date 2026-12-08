@@ -239,10 +239,17 @@ impl Conn {
     }
 }
 
-/// Quái và vé của một trận trong ải Tiễu phỉ.
+/// Quái và vé của một trận trong ải Tiễu phỉ hay ở khu Công thành (12 châu).
 pub(crate) struct RaidFight {
     pub(crate) mob: game_core::data::MobDef,
-    pub(crate) ticket: game_core::clan::RaidTicket,
+    pub(crate) ticket: ClanTicket,
+}
+
+/// Vé của trận sứ quân: ải Tiễu phỉ / Phỉ tướng hay quái thủ thành của 12 châu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ClanTicket {
+    Raid(game_core::clan::RaidTicket),
+    Siege(game_core::clan::SiegeTicket),
 }
 
 pub(crate) struct Fight {
@@ -500,7 +507,7 @@ where
             ..pos
         }
     });
-    let look = items::look_of(&shared.cat(), &p);
+    let look = items::look_of(&shared.cat(), &p, (shared.clock)());
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
@@ -528,7 +535,7 @@ where
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
 {
     if let Some((p, out)) = act(w, shared, conn, peer, f).await? {
-        send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
@@ -564,9 +571,11 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
     send(w, s2c::BAG, &bag_body(cat, cap, bag)).await
 }
 
-/// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật.
+/// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật. `now`: đồng hồ của
+/// `Shared` (hạn danh hiệu trong CharacterInfo).
 pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     w: &mut W,
+    now: u64,
     cat: &Catalog,
     p: &Player,
     out: &Outcome,
@@ -607,7 +616,7 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     }
     if resend {
         if out.character_changed {
-            send(w, s2c::CHARACTER_INFO, &info_body(cat, p)).await?;
+            send(w, s2c::CHARACTER_INFO, &info_body(cat, p, now)).await?;
         }
         if out.bag_changed {
             let cap = items::capacity(&p.character);

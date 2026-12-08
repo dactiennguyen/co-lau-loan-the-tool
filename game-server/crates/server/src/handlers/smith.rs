@@ -161,7 +161,7 @@ where
         super::log_action(shared, conn, d.log.clone());
         let d = d.map_text(|t| tr(&t));
         send(w, s2c::SMITH_RESULT, &result_body(&shared.cat(), job, &d)).await?;
-        send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
@@ -206,7 +206,7 @@ where
         })
         .await?;
         if let Some((p, out)) = r {
-            send_outcome(w, &shared.cat(), &p, &out, true).await?;
+            send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
         } else if changed {
             luong_menu(w, shared, conn, peer, npc).await?;
         }
@@ -302,7 +302,7 @@ where
             if limited {
                 // DS1: túi, rồi cả bảng với số còn mua được mới, rồi "Đã mua …".
                 let notices = std::mem::take(&mut out.notices);
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
                 // Gói Shop và phiên bản cùng một bản dữ liệu, như `open_shop`: Buy sau đó so với đúng bảng client vừa nhận.
                 let (snap, version) = shared.catalog.load_versioned();
                 send(
@@ -316,7 +316,7 @@ where
                     notice_with(w, n).await?;
                 }
             } else {
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
             }
         } else if changed {
             open_shop(w, shared, conn, peer, npc).await?;

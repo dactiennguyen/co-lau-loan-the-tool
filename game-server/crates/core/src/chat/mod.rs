@@ -6,7 +6,9 @@ use unicode_normalization::UnicodeNormalization;
 
 use crate::action::GameError;
 
+pub mod filter;
 mod messages;
+pub use filter::WordFilter;
 pub use messages::ChatError;
 
 /// Sau khi làm sạch.

@@ -42,6 +42,9 @@ namespace Games.Core.Clan
         /// <summary>Thẻ Quân nhu gần nhất (Supplies, Buy); null khi chưa nhận.</summary>
         ClanSupplies? Supplies { get; }
 
+        /// <summary>Bảng Tranh hùng 12 châu gần nhất (loại SiegeBoard); null khi chưa nhận.</summary>
+        SiegeBoard? Board { get; }
+
         /// <summary>Thẻ sứ quân của một người chơi khác (ClanTags); null khi không có.</summary>
         ClanTag? TagOf(ulong characterId);
 
@@ -113,6 +116,7 @@ namespace Games.Core.Clan
         public ClanChatHistory? History { get; private set; }
         public IReadOnlyList<ClanTactic>? Tactics { get; private set; }
         public ClanSupplies? Supplies { get; private set; }
+        public SiegeBoard? Board { get; private set; }
         public int TagsVersion { get; private set; }
 
         /// <summary>Người chơi khác đang có trong khu (WorldScreen đặt theo RemotePlayers). Dòng ClanTags của mã không thuộc ai trong số
@@ -174,6 +178,9 @@ namespace Games.Core.Clan
                 case ClanKind.OpenLogistics:
                     LogisticsOpened?.Invoke(reply.Tab);
                     break;
+                case ClanKind.SiegeBoard:
+                    Board = reply.Board;
+                    break;
             }
             Changed?.Invoke(reply.Kind);
         }
@@ -220,6 +227,7 @@ namespace Games.Core.Clan
             History = null;
             Tactics = null;
             Supplies = null;
+            Board = null;
             _tags.Clear();
             _honorByClan.Clear();
             TagsVersion++;

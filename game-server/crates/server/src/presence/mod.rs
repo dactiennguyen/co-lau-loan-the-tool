@@ -187,6 +187,9 @@ pub(crate) enum Pick {
     Zone(u8),
     /// Doanh Trại của sứ quân này: khu đang có người cùng sứ quân, không thì khu trống đầu tiên (docs/rules/clan.md#doanh-trại).
     Camp(u32),
+    /// Khu Công thành của sứ quân này ở bản đồ của một châu (docs/rules/clan.md#12-châu): khu Công thành đang có người cùng
+    /// sứ quân, không thì khu Công thành trống đầu tiên.
+    Siege(u32),
 }
 
 /// Kênh đầy thì đẩy người đó ra.
@@ -493,7 +496,7 @@ impl Presence {
         }
         let counts = zone_counts(&players, id, me.map);
         me.camp = match zone {
-            Pick::Camp(clan) => clan,
+            Pick::Camp(clan) | Pick::Siege(clan) => clan,
             _ => 0,
         };
         me.zone = match zone {
@@ -502,6 +505,10 @@ impl Presence {
             Pick::Zone(z) => z,
             Pick::Auto => zones::pick(&counts),
             Pick::Camp(clan) => match camp_zone(&players, id, me.map, clan, &counts) {
+                Some(z) => z,
+                None => return Err(ZonesError::CampFull),
+            },
+            Pick::Siege(clan) => match siege_zone(&players, id, me.map, clan) {
                 Some(z) => z,
                 None => return Err(ZonesError::CampFull),
             },
@@ -749,6 +756,25 @@ fn camp_zone(
     mates.or_else(|| (0..zones::ZONES).find(|&z| counts[z as usize] == 0))
 }
 
+/// Khu Công thành của sứ quân `clan` ở bản đồ `map`: khu Công thành có người cùng sứ quân, không thì khu Công thành
+/// trống đầu tiên; `None` khi hết khu.
+fn siege_zone(players: &HashMap<i64, Entry>, id: i64, map: u16, clan: u32) -> Option<u8> {
+    let here: Vec<&PlayerInfo> = players
+        .iter()
+        .filter(|(&k, _)| k != id)
+        .filter_map(|(_, e)| e.shown.as_ref())
+        .map(|sh| &sh.me)
+        .filter(|me| me.map == map && zones::is_siege_zone(me.zone))
+        .collect();
+    let mates = here
+        .iter()
+        .find(|me| clan != 0 && me.camp == clan)
+        .map(|me| me.zone);
+    mates.or_else(|| {
+        (zones::SIEGE_ZONE_FIRST..=u8::MAX).find(|&z| here.iter().all(|me| me.zone != z))
+    })
+}
+
 pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
@@ -876,6 +902,8 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
         return notice_with(w, &ChatError::TooFast).await;
     }
     if channel == Channel::Clan {
+        // Từ cấm thay bằng `*` từng ký tự (docs/rules/clan.md#lọc-từ-cấm): cả người gửi và lịch sử kênh thấy bản đã che.
+        let text = shared.cat().clan_rules.mask_chat(&text);
         shared.presence.say_to(s, &mates, channel, &text);
         let me = s.char_id;
         crate::handlers::clan::said(shared, me, &text).await;

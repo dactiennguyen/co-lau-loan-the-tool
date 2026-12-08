@@ -259,8 +259,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let c = &p.character;
             conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
             send(w, s2c::ENTER_RESULT, &[1]).await?;
-            send(w, s2c::CHARACTER_INFO, &info_body(cat, &p)).await?;
-            let look = items::look_of(cat, &p);
+            send(w, s2c::CHARACTER_INFO, &info_body(cat, &p, now)).await?;
+            let look = items::look_of(cat, &p, now);
             let others = super::clan::join(shared, conn, &p.character, look).await;
             let room = (p.character.map, presence::zone(conn));
             send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
@@ -286,7 +286,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 let body = crate::packets::daily::news_body(cat, &daily::News::Quest(q));
                 send(w, s2c::DAILY_QUEST, &body).await?;
             }
-            send_outcome(w, cat, &p, &out, false).await?;
+            send_outcome(w, (shared.clock)(), cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
             super::welfare::enter(w, shared, conn, &p).await?;
             super::clan::arrived(w, shared, c.id, &others).await?;

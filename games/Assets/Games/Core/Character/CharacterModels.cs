@@ -22,6 +22,11 @@ namespace Games.Core.Character
         /// <summary>Loại hào quang 0–4 theo cấp cường hoá đồ đang mặc.</summary>
         public int Aura;
         public bool HideHat;
+        /// <summary>Danh vọng; danh hiệu còn hạn (mã vật phẩm, 0 = không có) và hạn ms Unix (giao thức 13,
+        /// game-server/docs/rules/arena.md#danh-hiệu).</summary>
+        public uint Fame;
+        public int Title;
+        public long TitleUntil;
     }
 
     /// <summary>Một ô túi hay một món đang mặc (Bag, BagSlots, Equipment): mã, tên, số lượng và thuộc tính món.</summary>

@@ -27,7 +27,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             })
             .await?
             {
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
                 // Hộp thoại client đang hiện là gói NpcSay cuối: menu gốc khi NPC chỉ chào, không thì lời nhiệm vụ với nút OK.
                 conn.npc_menu = if out.greeted.is_some() {
                     out.greeted.map(|npc| Open::at(npc, Some(Vec::new())))
@@ -185,7 +185,7 @@ pub(crate) async fn arrive<W: AsyncWrite + Unpin>(
     p: &Player,
     out: &Outcome,
 ) -> SessionResult {
-    let look = items::look_of(&shared.cat(), p);
+    let look = items::look_of(&shared.cat(), p, (shared.clock)());
     let others = super::clan::join(shared, conn, &p.character, look).await;
     let room = (p.character.map, presence::zone(conn));
     send(
@@ -199,7 +199,7 @@ pub(crate) async fn arrive<W: AsyncWrite + Unpin>(
     presence::send_players(w, &others).await?;
     super::clan::arrived(w, shared, p.character.id, &others).await?;
     super::ground::send_list(w, shared, room).await?;
-    send_outcome(w, &shared.cat(), p, out, true).await
+    send_outcome(w, (shared.clock)(), &shared.cat(), p, out, true).await
 }
 
 /// NpcChoose (`docs/rules/npc-menu.md`): chỉ làm nút của hộp thoại đang mở (đúng NPC, đúng mã dòng). Lần nào cũng trả

@@ -12,6 +12,8 @@ use super::{Bracket, Weekday};
 
 /// Hạng cuối lớn nhất có thưởng tuần (kiểm dữ liệu).
 const WEEKLY_TOP_MAX: u32 = 100;
+/// Danh vọng một lần thưởng tối đa (kiểm dữ liệu) [project đặt].
+const FAME_GAIN_MAX: u32 = 1_000_000;
 
 /// Một mốc thưởng tuần: các hạng từ sau mốc trước tới `to`. Mỗi mảng theo bậc 1–4.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -21,8 +23,12 @@ pub struct WeeklyTier {
     pub to: u32,
     /// Xu theo bậc [Thưởng]; hạng k chỉ nhận Xu khi bậc có từ 2k người được xếp hạng, không thì cùng số bằng Xu khóa (Luật).
     pub xu: Vec<u64>,
-    /// Vật phẩm theo bậc, vào thư đã khoá: Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt].
+    /// Vật phẩm theo bậc, vào thư đã khoá: Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt],
+    /// thẻ danh hiệu 7 ngày (723–725 hạng 1–3 [Mô tả game], 737 hạng 4–10 [project đặt]; docs/rules/arena.md#danh-hiệu).
     pub items: Vec<Vec<(u32, u16)>>,
+    /// Danh vọng cộng thẳng vào nhân vật khi gửi thư (Thưởng: 100/60/40/30/20, mọi bậc; docs/rules/arena.md#danh-vọng).
+    #[serde(default)]
+    pub fame: u32,
 }
 
 /// Lịch rỗng (`days = []`) là tắt: các dòng xếp hạng của Lôi Đài Quan báo "chưa mở" như mọi việc chưa có.
@@ -53,6 +59,8 @@ pub struct RankedRules {
     pub week_matches: u16,
     /// Thưởng ngày theo bậc 1–4 (Thưởng: 800/1.300/2.000/2.800 Xu khóa + 3 Lệnh bài 716, đều khoá).
     pub daily_rewards: Vec<Gift>,
+    /// Danh vọng của thưởng ngày, mọi bậc, cộng thẳng vào nhân vật khi gửi thư (Thưởng: "+10 danh vọng mỗi ngày").
+    pub daily_fame: u32,
     /// Số đối thủ khác nhau tối thiểu trong tuần để được xếp hạng tuần (Luật: "Cần gặp ít nhất 5 đối thủ khác nhau trong tuần").
     pub week_opponents: u16,
     /// Thưởng tuần theo mốc hạng, mốc nhỏ trước (Thưởng: top 10 mỗi bậc; hạng 1, 2, 3, 4-5, 6-10). Rỗng: không có thưởng tuần.
@@ -84,6 +92,7 @@ impl Default for RankedRules {
             daily_matches: 3,
             week_matches: 15,
             daily_rewards: vec![gift(800), gift(1300), gift(2000), gift(2800)],
+            daily_fame: 10,
             week_opponents: 5,
             weekly_rewards: default_weekly(),
             signup_label: "Báo danh".into(),
@@ -95,34 +104,38 @@ impl Default for RankedRules {
 }
 
 /// Thưởng tuần mặc định (như `[arena.ranked] weekly_rewards` của world.toml). Xu, Lệnh bài [Thưởng]; Kim Thạch (9) hạng 1–3,
-/// Huyết Thạch (10) hạng 1–3 từ bậc 51-100, trứng Thần Ưng (5) hạng 1 [Thưởng có, món và số lượng project đặt].
+/// Huyết Thạch (10) hạng 1–3 từ bậc 51-100, trứng Thần Ưng (5) hạng 1 [Thưởng có, món và số lượng project đặt]; danh vọng
+/// 100/60/40/30/20 [Thưởng]; thẻ danh hiệu 7 ngày 723/724/725 hạng 1–3 [Mô tả game], 737 hạng 4–10 [project đặt].
 fn default_weekly() -> Vec<WeeklyTier> {
-    let tier = |to, xu: [u64; 4], tokens: u16, stones: u16, egg: bool| WeeklyTier {
-        to,
-        xu: xu.to_vec(),
-        items: Bracket::ALL
-            .iter()
-            .map(|b| {
-                let mut v = vec![(716, tokens)];
-                if stones > 0 {
-                    v.push((9, stones));
-                    if *b != Bracket::From30 {
-                        v.push((10, stones));
+    let tier =
+        |to, xu: [u64; 4], tokens: u16, stones: u16, egg: bool, fame: u32, card: u32| WeeklyTier {
+            to,
+            fame,
+            xu: xu.to_vec(),
+            items: Bracket::ALL
+                .iter()
+                .map(|b| {
+                    let mut v = vec![(716, tokens)];
+                    if stones > 0 {
+                        v.push((9, stones));
+                        if *b != Bracket::From30 {
+                            v.push((10, stones));
+                        }
                     }
-                }
-                if egg {
-                    v.push((5, 1));
-                }
-                v
-            })
-            .collect(),
-    };
+                    if egg {
+                        v.push((5, 1));
+                    }
+                    v.push((card, 1));
+                    v
+                })
+                .collect(),
+        };
     vec![
-        tier(1, [30_000, 50_000, 80_000, 100_000], 40, 3, true),
-        tier(2, [25_000, 40_000, 60_000, 80_000], 30, 2, false),
-        tier(3, [20_000, 30_000, 50_000, 70_000], 20, 1, false),
-        tier(5, [15_000, 25_000, 40_000, 60_000], 15, 0, false),
-        tier(10, [10_000, 20_000, 30_000, 50_000], 10, 0, false),
+        tier(1, [30_000, 50_000, 80_000, 100_000], 40, 3, true, 100, 723),
+        tier(2, [25_000, 40_000, 60_000, 80_000], 30, 2, false, 60, 724),
+        tier(3, [20_000, 30_000, 50_000, 70_000], 20, 1, false, 40, 725),
+        tier(5, [15_000, 25_000, 40_000, 60_000], 15, 0, false, 30, 737),
+        tier(10, [10_000, 20_000, 30_000, 50_000], 10, 0, false, 20, 737),
     ]
 }
 
@@ -198,6 +211,9 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
             Bracket::ALL.len()
         ));
     }
+    if r.daily_fame > FAME_GAIN_MAX {
+        out.push(format!("arena.ranked: daily_fame tối đa {FAME_GAIN_MAX}"));
+    }
     for (i, g) in r.daily_rewards.iter().enumerate() {
         if g.xu_khoa > XU_MAX || g.items.len() > REWARD_ITEMS_MAX {
             out.push(format!(
@@ -229,6 +245,9 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 Bracket::ALL.len(),
                 Bracket::ALL.len()
             ));
+        }
+        if t.fame > FAME_GAIN_MAX {
+            out.push(format!("{at}: fame tối đa {FAME_GAIN_MAX}"));
         }
         if t.xu.iter().any(|&x| x > XU_MAX) {
             out.push(format!("{at}: Xu tối đa {XU_MAX}"));

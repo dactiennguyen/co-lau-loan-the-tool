@@ -78,15 +78,18 @@ pub const ACTIVITY: &str = "activity";
 pub const ARENA: &str = "arena";
 pub const CLAN_CAMP: &str = "clan_camp";
 pub const CLAN_RAID: &str = "clan_raid";
+pub const CLAN_SIEGE: &str = "clan_siege";
 pub const GROUND: &str = "ground";
 pub const LUYEN_NGUC: &str = "luyen_nguc";
+pub const CLAN_RULES: &str = "clan_rules";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
 /// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được. Bảy mục thêm 08/12 (`battle` … `clan_raid`) đi cuối: nhắc tới NPC,
 /// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại). `ground` (thêm 08/12
-/// tối) và `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) không nhắc tới mục nào.
-pub const KEYS: [&str; 35] = [
+/// tối), `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) và `clan_rules` (từ cấm, thưởng Bạch Hổ của sứ quân)
+/// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ).
+pub const KEYS: [&str; 37] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -120,8 +123,10 @@ pub const KEYS: [&str; 35] = [
     ARENA,
     CLAN_CAMP,
     CLAN_RAID,
+    CLAN_SIEGE,
     GROUND,
     LUYEN_NGUC,
+    CLAN_RULES,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -305,10 +310,14 @@ pub enum Patch {
     ClanCamp(Box<CampRules>),
     /// Tiễu phỉ (`[clan_raid]`); bản đồ, NPC, quái, số ải theo world.toml.
     ClanRaid(Box<RaidRules>),
+    /// 12 châu (`[clan_siege]`); chữ dòng NPC châu, quái thủ thành, mã / tên / bản đồ / NPC từng châu theo world.toml.
+    ClanSiege(Box<crate::clan::SiegeRules>),
     /// Đồ rơi trên đất (`[ground]`); `xu_khoa_percent` theo world.toml (sửa ở trang Sự kiện, `pinned.rs`).
     Ground(GroundRules),
     /// Luyện Ngục (`[luyen_nguc]`): % EXP, % Xu, % bảng rơi theo cấp; tầng (`floors`) theo world.toml.
     LuyenNguc(crate::luyen_nguc::LuyenNgucRules),
+    /// Từ cấm và thưởng Bạch Hổ của sứ quân (`[clan_rules]`); sửa hết được.
+    ClanRules(Box<crate::clan::ClanRules>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -364,11 +373,15 @@ impl Patch {
             CHARACTER => Self::Character(read(value)?),
             AUTO => Self::Auto(read(value)?),
             ACTIVITY => Self::Activity(read(value)?),
-            ARENA => Self::Arena(Box::new(read(value)?)),
+            ARENA => Self::Arena(Box::new(
+                ArenaRules::from_patch_json(value).map_err(|e| format!("Sai dạng: {e}"))?,
+            )),
             CLAN_CAMP => Self::ClanCamp(Box::new(read(value)?)),
             CLAN_RAID => Self::ClanRaid(Box::new(read(value)?)),
+            CLAN_SIEGE => Self::ClanSiege(Box::new(read(value)?)),
             GROUND => Self::Ground(read(value)?),
             LUYEN_NGUC => Self::LuyenNguc(read(value)?),
+            CLAN_RULES => Self::ClanRules(Box::new(read(value)?)),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -408,8 +421,10 @@ impl Patch {
             Self::Arena(_) => ARENA,
             Self::ClanCamp(_) => CLAN_CAMP,
             Self::ClanRaid(_) => CLAN_RAID,
+            Self::ClanSiege(_) => CLAN_SIEGE,
             Self::Ground(_) => GROUND,
             Self::LuyenNguc(_) => LUYEN_NGUC,
+            Self::ClanRules(_) => CLAN_RULES,
         }
     }
 
@@ -445,11 +460,13 @@ impl Patch {
             Self::Character(x) => serde_json::to_value(x),
             Self::Auto(x) => serde_json::to_value(x),
             Self::Activity(x) => serde_json::to_value(x),
-            Self::Arena(x) => serde_json::to_value(x),
+            Self::Arena(x) => x.to_patch_json(),
             Self::ClanCamp(x) => serde_json::to_value(x),
             Self::ClanRaid(x) => serde_json::to_value(x),
+            Self::ClanSiege(x) => serde_json::to_value(x),
             Self::Ground(x) => serde_json::to_value(x),
             Self::LuyenNguc(x) => serde_json::to_value(x),
+            Self::ClanRules(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -567,11 +584,13 @@ impl Patch {
             Self::Character(x) => cat.character = x.clone(),
             Self::Auto(x) => cat.auto = x.clone(),
             Self::Activity(x) => cat.activity = pinned::activity(x, &default.activity),
-            Self::Arena(x) => cat.arena = pinned::arena(x, &default.arena),
+            Self::Arena(x) => cat.arena = pinned::arena_applied(x, &default.arena),
             Self::ClanCamp(x) => cat.clan_camp = pinned::camp(x, &default.clan_camp),
             Self::ClanRaid(x) => cat.clan_raid = pinned::raid(x, &default.clan_raid),
+            Self::ClanSiege(x) => cat.clan_siege = pinned::siege(x, &default.clan_siege),
             Self::Ground(x) => cat.ground = pinned::ground(x, &default.ground),
             Self::LuyenNguc(x) => cat.luyen_nguc = pinned::luyen_nguc(x, &default.luyen_nguc),
+            Self::ClanRules(x) => cat.clan_rules = (**x).clone(),
         }
         Ok(())
     }
@@ -622,8 +641,10 @@ impl Patch {
             ARENA => Self::Arena(Box::new(cat.arena.clone())),
             CLAN_CAMP => Self::ClanCamp(Box::new(cat.clan_camp.clone())),
             CLAN_RAID => Self::ClanRaid(Box::new(cat.clan_raid.clone())),
+            CLAN_SIEGE => Self::ClanSiege(Box::new(cat.clan_siege.clone())),
             GROUND => Self::Ground(cat.ground),
             LUYEN_NGUC => Self::LuyenNguc(cat.luyen_nguc.clone()),
+            CLAN_RULES => Self::ClanRules(Box::new(cat.clan_rules.clone())),
             _ => return None,
         })
     }

@@ -35,6 +35,8 @@ namespace Games.Dev
         /// <summary>Lượt tuần như sqg của DP1 trước khi khởi binh (Tiễu phỉ 2 / 2, Phỉ tướng 1 / 1).</summary>
         readonly ClanRaidTurns _turns = new ClanRaidTurns { Left = 2, Total = 2, WarlordLeft = 1, WarlordTotal = 1 };
         ClanRaid _raid;
+        /// <summary>Bảng 12 châu giả; <see cref="SiegeBoard.InClan"/>, <see cref="SiegeBoard.Leader"/> lấy theo Mine lúc trả.</summary>
+        readonly SiegeBoard _board;
 
         MockClanServer()
         {
@@ -53,6 +55,83 @@ namespace Games.Dev
                     Admission = rows[i].admission, MinLevel = 10, Leader = leaders[i],
                 });
             _mine = new ClanMine { Joined = false };
+            _board = SampleBoard(_now);
+        }
+
+        /// <summary>
+        /// 12 châu như bảng <c>sqc.b/c/d(i)</c> của game gốc (docs/app/events/22-su-quan.md#12-châu); Bạch Nham do SuQuanB giữ, Tiên Cốc do
+        /// SuQuanA giữ, Phong Nguyên và Huyền Hồ mỗi châu có một sứ quân khác khởi binh (như gói mẫu guild.jsonl:327). Giờ Công thành là
+        /// Chủ nhật 19:00–21:00 (giờ Việt Nam) của tuần có <paramref name="now"/>.
+        /// </summary>
+        static SiegeBoard SampleBoard(long now)
+        {
+            var vn = TimeSpan.FromHours(7);
+            DateTimeOffset today = DateTimeOffset.FromUnixTimeMilliseconds(now).ToOffset(vn);
+            int toSunday = ((int)DayOfWeek.Sunday - (int)today.DayOfWeek + 7) % 7;
+            var start = new DateTimeOffset(today.Year, today.Month, today.Day, 19, 0, 0, vn).AddDays(toSunday);
+            var b = new SiegeBoard
+            {
+                StartAtMs = (ulong)start.ToUnixTimeMilliseconds(), EndAtMs = (ulong)start.AddHours(2).ToUnixTimeMilliseconds(),
+            };
+            b.LeaderGifts.Add(new SiegeGift { Item = 10_402, Quantity = 1, Name = "Trứng Phượng Hoàng" });
+            (string name, int xu, int stone, int raid, int warlord)[] rows =
+            {
+                ("Hồng Giang", 4, 0, 0, 0), ("Cửu Phong", 0, 0, 1, 0), ("Lạc Cốc", 4, 0, 0, 0), ("Bạch Nham", 0, 25, 0, 0), ("Phong Nguyên", 6, 0, 0, 0),
+                ("Tiên Cốc", 0, 30, 0, 0), ("Tam Khê", 0, 0, 1, 0), ("Huyền Hồ", 0, 30, 0, 0), ("Nguyệt Đàm", 8, 0, 0, 0), ("Tân Trạch", 8, 0, 0, 0),
+                ("Lam Lĩnh", 0, 0, 1, 1), ("Cổ Phong", 0, 35, 0, 0),
+            };
+            for (int i = 0; i < rows.Length; i++)
+                b.Rows.Add(new SiegeChau
+                {
+                    Id = i + 1, Name = rows[i].name, Level = 20 + 10 * i, Map = 4 + i, XuKhoaPercent = rows[i].xu, StonePercent = rows[i].stone,
+                    RaidTurns = rows[i].raid, WarlordTurns = rows[i].warlord,
+                });
+            b.Rows[3].Holder = 1002;
+            b.Rows[3].HolderName = "SuQuanB";
+            b.Rows[3].HolderFlag = 1;
+            b.Rows[5].Holder = 1001;
+            b.Rows[5].HolderName = "SuQuanA";
+            b.Rows[4].Declared = 1;
+            b.Rows[7].Declared = 1;
+            b.Rows[7].Best = 42;
+            return b;
+        }
+
+        /// <summary>
+        /// Đã vào SuQuanA với chức <paramref name="role"/>; sứ quân đã khởi binh châu <paramref name="declared"/> (0 = chưa);
+        /// <paramref name="phase"/>: giai đoạn của tuần (đang / đã Công thành thì có điểm giả).
+        /// </summary>
+        public static MockClanServer Siege(ClanRole role, int declared, SiegePhase phase = SiegePhase.Declare)
+        {
+            MockClanServer s = Joined(role);
+            s._board.Phase = phase;
+            if (declared != 0) s.Declare(declared);
+            if (phase >= SiegePhase.Running && declared != 0)
+            {
+                s._board.ClanPoints = 37;
+                s._board.MyPoints = 9;
+                SiegeChau mine = s._board.Find(declared);
+                if (mine != null) mine.Best = 42;
+            }
+            return s;
+        }
+
+        /// <summary>Khởi binh châu <paramref name="chau"/> (0 = huỷ): bỏ lượt khởi binh cũ, cộng vào châu mới.</summary>
+        void Declare(int chau)
+        {
+            SiegeChau old = _board.Find(_board.Mine);
+            if (old != null) old.Declared = Math.Max(0, old.Declared - 1);
+            _board.Mine = chau;
+            SiegeChau now = _board.Find(chau);
+            if (now != null) now.Declared++;
+        }
+
+        void SendBoard()
+        {
+            _board.InClan = _mine.Joined;
+            _board.Leader = _mine.Joined && _mine.MyRole == ClanRole.Leader;
+            if (!_mine.Joined) _board.Mine = 0;
+            Reply(new ClanReply { Kind = ClanKind.SiegeBoard, Board = _board });
         }
 
         /// <summary>Phía client: đưa vào <see cref="Games.UI.Screens.WorldHud.ClanService"/> hay đăng ký Offline.</summary>
@@ -403,6 +482,18 @@ namespace Games.Dev
                     good.Bought++;
                     Notice("Đã mua 1 món, tiêu " + good.Price + " quân công");
                     Reply(new ClanReply { Kind = ClanKind.Buy, Supplies = _supplies });
+                    break;
+                case ClanCommand.SiegeBoard: SendBoard(); break;
+                case ClanCommand.SiegeDeclare:
+                    if (!joined) { Notice("Gia nhập một sứ quân để tranh châu"); break; }
+                    if (me != ClanRole.Leader) { Notice("Chỉ Chủ soái mới khởi binh được"); break; }
+                    if (_board.Phase != SiegePhase.Declare) { Notice("Chỉ khởi binh được từ thứ Hai đến thứ Bảy"); break; }
+                    SiegeChau target = _board.Find(q.Chau);
+                    if (q.Chau != 0 && target == null) break;
+                    Declare(q.Chau);
+                    Notice(target == null ? "Đã huỷ khởi binh" : "Đã khởi binh châu " + target.Name);
+                    SendMine();
+                    SendBoard();
                     break;
             }
         }

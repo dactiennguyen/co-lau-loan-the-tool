@@ -222,7 +222,7 @@ Trình tự trong `sqlp.b`, đơn vị stage, y hướng xuống:
    - nếu `u` = true: vẽ luôn với màu đang đặt (trắng).
    - Frida 30/11 đọc `u` của mọi `sqlp` trên Làng Thanh Khê: đúng một nhân vật có `u` = false, là nhân vật của mình (tên trùng HUD); mọi người khác `u` = true. Ảnh chụp: tên của mình màu (0, 254, 254). [Đo Frida]
 5. `y3 = this.c(g, cx, y2)`: vẽ thẻ sứ quân, trả đỉnh hàng thẻ.
-6. `y4 = sqls.a(g, this.x, sqcc.e, cx, y3)`: danh hiệu (`sqls` có chuỗi "PlayerTitle"). Trả `Integer.MIN_VALUE` khi không có danh hiệu. [Chưa đọc thân hàm]
+6. `y4 = sqls.a(g, this.x, sqcc.e, cx, y3)`: danh hiệu (`sqls` có chuỗi "PlayerTitle"). Trả `Integer.MIN_VALUE` khi không có danh hiệu. Thân hàm: [Danh hiệu trên đầu](#danh-hiệu-trên-đầu) [Đo code 08/12]
 7. Nếu `sqlp.G.equals(this)` (nhân vật của mình): vẽ `sqh.q` = ảnh `iconfocus` (18 × 13) bằng `sqj.b(g, ảnh, cx, y, 0x21)`. Khi `y4` = MIN, y = kết quả của `c()` − 5 + `q.c`; không thì y = `y4`. 19 ảnh chụp của mình đều không thấy ảnh này, nên còn điều kiện khác. [Chưa rõ]
 
 Phông `sqey.p` là "chelthmsd14", dựng trong constructor `sqey` (jadx):
@@ -304,6 +304,28 @@ Chủ soái". Game gốc không vẽ phần này nên mọi số dưới đây l
     (`CharacterLabelLayout.TagText`, chiều rộng tính cả hậu tố). Không thêm hàng nên không đè tên nhân vật hay danh hiệu phía trên.
 - `honor` = 0: thẻ y hệt trước (không khung, FFD660, chỉ tên sứ quân).
 - Mock: `world:M1+tag=0` (không Uy danh), `world:M1+tag=0+honor=1+role=1` (Tinh binh), `world:M1+tag=0+honor=1+role=4` (Chủ soái).
+
+<a id="danh-hiệu-trên-đầu"></a>
+
+### Danh hiệu trên đầu (`com.mh.sqls`)
+
+Bước 6 của `sqlp.b`: `sqls.a(g, x, kind, cx, y3)` (native `a4` 0x12bcca0, 5196 byte; giả lập JNI 08/12) [Đo code]:
+
+| Việc | Giá trị | Nguồn |
+|---|---|---|
+| Có danh hiệu không | mã danh hiệu của nhân vật (mã vật phẩm danh hiệu); 0 thì trả `Integer.MIN_VALUE`, không vẽ | `a4` |
+| Hình | `sqlv.g.b(mã)` → `sqdx` (sheet `.fx` theo `graphic` của vật phẩm: 723 → 9288, 724 → 9289, 725 → 9290, 726 → 9291), `sqdu.d(0)` = động tác 0 | `a4` 0x12bcfb0, 0x12bd670 |
+| Chỗ vẽ | (cx, y3 − 2): y3 là đỉnh hàng thẻ sứ quân (bước 5), không có thẻ thì đỉnh tên | `a4` |
+| Căn, cỡ | căn 33 (giữa ngang + đáy) như `sqj.b(…, 0x21)`, nửa cỡ tấm (sheet bản ×2) | `a4` 0x12bde54 `sql.a(…, IIIIII)` |
+| Bước | `Ticks[(tick / hold + mã nhân vật) % số bước]`; tick là đồng hồ 40 ms chung (`sqls.c` J), `hold` = `Extra >> 8`, `Ticks` = mảng `k` của động tác | `a5` 0x12be0ec (đọc `k`, `f`), `a6` 0x12bec78 |
+| Trả | đỉnh hình danh hiệu (y4), để vẽ `iconfocus` phía trên | `a4` |
+
+Remake: `LabelSpec.TitleGap` = 2, `TitleAction` = 0, `TitleDivisor` = 2; `CharacterLabelLayout.TitleBase`, `TitleStep`;
+`CharacterLabel.ShowTitle` (FxView "Title", con đầu của nhãn nên vẽ dưới tên), `Tick()` mỗi khung theo `GameTicker.LogicTick`.
+Mã danh hiệu: `CharacterRecord.title` (server gửi trong đuôi đồ, giao thức 13,
+[arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)). Hình 9288–9291 trong `Content/CharacterExtraArt.asset`.
+Mock: `world:M29+title=726` (không thẻ sứ quân), `world:M29+title=726+tag=0+honor=1+role=4` (có thẻ),
+`world:M1+cx=0+cy=604+x=400+y=672+players=3+ptitle=1+title=724` (người khác đeo 723…725); chưa so với ảnh game gốc có danh hiệu trên đầu.
 
 <a id="hiệu-ứng-vũ-khí"></a>
 
@@ -1028,7 +1050,7 @@ Bản Unity (`CharacterCreateSpec`): `FeetOffset` = (−166 + 79,5; 250 − 316)
 - Điểm đặt nhân vật trên bệ đá ở màn rộng khác 1068 (đã đo ở 1068: [Nền, bệ đá và nhân vật](#nền-bệ-đá-và-nhân-vật-commhsqda)).
 - Công thức nối các mốc thành dải 256 ô ([Dải màu](#dải-màu)). Không ảnh hưởng màn tạo nhân vật: mọi màu trong bộ lựa chọn đã có dải đo từ game.
 - Hiệu ứng vũ khí: `bodyHold` (`sqj.h`) dùng vào đâu; tỉ lệ `s11 / s10` khi vẽ trên bản đồ và trong trận (sao không theo tỉ lệ này, Unity đang lấy 1/`artScale`); chân dung HUD đã đọc: `sqci` đứng gắn `sqcc`, 4 lớp, không hiệu ứng ([Khung nhân vật](hud-windows.md#khung-nhân-vật-góc-trên-trái)); hộp thoại nào trong `sqbo`/`sqca`/`sqfa` là cửa sổ Bản thân; chưa so điểm ảnh với ảnh chụp (không dùng điện thoại); cài đặt `sqlr.l()` cho người khác nay nối ở `PlayerView` (`HudPrefs.OtherWeaponFx`, [Người chơi khác](map-players.md)).
-- Danh hiệu `sqls.a`, điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
+- Điều kiện vẽ `iconfocus`, cách `sqg.a` đặt nét chữ theo y (bù `TextRaise` của Unity), shader msdf có nhân lệch bóng với tỉ lệ phông không, game dùng `kind` (`sqbm.f`) vào việc gì.
 - Hệ số phóng khi vẽ nhân vật trên bản đồ và trong trận. Ở màn tạo nhân vật là ×0,5 vì tấm là bản ×2; trên bản đồ có lẽ cũng vậy nhưng chưa đo.
 - Tên và thời gian của động tác 2–9.
 - Đội mũ có vẽ tóc hay đồ sự kiện che đầu thì lớp tóc (và mặt) có bị ẩn không.

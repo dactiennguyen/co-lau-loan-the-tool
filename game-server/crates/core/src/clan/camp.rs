@@ -300,14 +300,24 @@ pub fn enter(cat: &Catalog, p: &mut Player, out: &mut Outcome) -> Result<(), Gam
 /// % (hay số lượt) của Binh pháp có `effect` của sứ quân `c`: tổng các Binh pháp cùng hiệu ứng ở cấp đã nghiên cứu (cấp
 /// lớn hơn cấp tối đa của dữ liệu hiện tại thì lấy cấp tối đa); 0 khi thiếu lương.
 pub fn tactic_bonus(r: &CampRules, c: &super::Clan, effect: TacticEffect) -> u32 {
-    if c.unpaid_weeks > 0 || effect == TacticEffect::None {
+    bonus_of(r, &c.tactics, c.unpaid_weeks, effect)
+}
+
+/// Như [`tactic_bonus`] từ cấp Binh pháp `tactics` và số tuần thiếu lương (bảng đọc không khoá, `sync::view_bonus`).
+pub fn bonus_of(
+    r: &CampRules,
+    tactics: &std::collections::BTreeMap<u8, u8>,
+    unpaid_weeks: u8,
+    effect: TacticEffect,
+) -> u32 {
+    if unpaid_weeks > 0 || effect == TacticEffect::None {
         return 0;
     }
     r.tactics
         .iter()
         .filter(|t| t.effect == effect)
         .filter_map(|t| {
-            let level = (*c.tactics.get(&t.id)?).min(t.max());
+            let level = (*tactics.get(&t.id)?).min(t.max());
             t.bonus.get(level.checked_sub(1)? as usize).copied()
         })
         .sum()

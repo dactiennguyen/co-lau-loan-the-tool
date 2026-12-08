@@ -17,7 +17,7 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { useCan } from '@/hooks/usePerms'
 import { Guarded } from '@/components/Guarded'
@@ -165,6 +165,8 @@ export function PlayerDetailPage() {
             }),
             { title: 'HP', value: `${formatCount(c.hp)} / ${formatCount(d.stats.maxHp)}`, icon: <HeartFilled />, tone: GAME.stat.hp, colorValue: false },
             { title: 'Thư chưa đọc', value: d.unreadMail, icon: <MailFilled />, tone: BRAND.info, colorValue: false },
+            { title: 'Danh vọng', value: c.fame, icon: <StarFilled />, tone: GAME.fame, colorValue: true },
+            { title: 'Danh hiệu', value: titleText(c), icon: <CrownFilled />, tone: GAME.title, colorValue: false },
           ] as const
         ).map((x) => (
           <Col key={x.title} xs={12} md={8} xxl={4}>
@@ -414,4 +416,11 @@ function DailyTab({ d }: { d: PlayerDetail }) {
       )}
     </Row>
   )
+}
+
+/** Ô "Danh hiệu": tên và hạn (còn tác dụng khi hạn chưa qua, như `titles::active` của server). */
+function titleText(c: PlayerDetail['character']): string {
+  if (!c.title) return 'Không có'
+  const name = c.titleName || `#${c.title}`
+  return c.titleUntil > Date.now() ? `${name} · tới ${formatTime(c.titleUntil)}` : `${name} (hết hạn)`
 }

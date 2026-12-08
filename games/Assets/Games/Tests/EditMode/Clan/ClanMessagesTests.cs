@@ -270,5 +270,152 @@ namespace Games.Tests
             online.Router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str("x").ToArray()));
             Assert.IsNull(heard, "Online: Notice đã hiện qua RemoteWorld, không báo lại");
         }
+
+        // ---- Tranh hùng 12 châu (lệnh 30 / 31, gói loại 31) ----
+
+        static readonly TimeSpan Vn = TimeSpan.FromHours(7);
+
+        /// <summary>Chủ nhật 13/12/2026 19:00 giờ Việt Nam (ms Unix).</summary>
+        const ulong SundayEvening = 1797163200000;
+
+        /// <summary>Bảng mẫu: Hồng Giang trống, Bạch Nham do sứ quân 1002 giữ (2 sứ quân khởi binh), Huyền Hồ, Lam Lĩnh; sứ quân mình 1001.</summary>
+        static SiegeBoard Board(bool inClan = true, bool leader = true, int mine = 0)
+        {
+            var b = new SiegeBoard { StartAtMs = SundayEvening, EndAtMs = SundayEvening + 2 * 3_600_000UL, InClan = inClan, Leader = leader, Mine = mine };
+            b.Rows.Add(new SiegeChau { Id = 1, Name = "Hồng Giang", Level = 20, XuKhoaPercent = 4 });
+            b.Rows.Add(new SiegeChau { Id = 4, Name = "Bạch Nham", Level = 50, Holder = 1002, HolderName = "SuQuanB", Declared = 2, StonePercent = 25 });
+            b.Rows.Add(new SiegeChau { Id = 8, Name = "Huyền Hồ", Level = 90, Holder = 1001, HolderName = "SuQuanA", StonePercent = 30, Declared = mine == 8 ? 1 : 0 });
+            b.Rows.Add(new SiegeChau { Id = 11, Name = "Lam Lĩnh", Level = 120, RaidTurns = 1, WarlordTurns = 1 });
+            b.LeaderGifts.Add(new SiegeGift { Item = 10402, Quantity = 1, Name = "Trứng Phượng Hoàng" });
+            return b;
+        }
+
+        [Test]
+        public void Siege_requests_have_the_documented_bytes()
+        {
+            Assert.AreEqual("1F", Hex(ClanMessages.Write(ClanRequest.SiegeBoard())));
+            Assert.AreEqual("1E-04", Hex(ClanMessages.Write(ClanRequest.SiegeDeclare(4))));
+            Assert.AreEqual("1E-00", Hex(ClanMessages.Write(ClanRequest.SiegeCancel())));
+            Assert.AreEqual(12, RoundTrip(ClanRequest.SiegeDeclare(12)).Chau);
+        }
+
+        [Test]
+        public void Siege_board_reads_back_and_is_kept_until_reset()
+        {
+            SiegeBoard b = Board(mine: 8);
+            b.Phase = SiegePhase.Running;
+            b.ClanPoints = 37;
+            b.MyPoints = 9;
+            SiegeBoard back = Again(new ClanReply { Kind = ClanKind.SiegeBoard, Board = b }).Board;
+            Assert.AreEqual((SiegePhase.Running, 4, 8, 37u, 9u, true, true), (back.Phase, back.Rows.Count, back.Mine, back.ClanPoints, back.MyPoints, back.InClan,
+                back.Leader));
+            SiegeChau held = back.Find(4);
+            Assert.AreEqual(("Bạch Nham", 1002u, "SuQuanB", 2, 25), (held.Name, held.Holder, held.HolderName, held.Declared, held.StonePercent));
+            Assert.AreEqual("Trứng Phượng Hoàng", back.LeaderGifts[0].Name);
+            Assert.IsNull(back.Find(0));
+
+            var w = new Wire();
+            ClanKind? changed = null;
+            w.Clan.Changed += k => changed = k;
+            w.Reply(new ClanReply { Kind = ClanKind.SiegeBoard, Board = b });
+            Assert.AreEqual(ClanKind.SiegeBoard, changed);
+            Assert.AreEqual(8, w.Clan.Board.Mine);
+            w.Clan.Reset();
+            Assert.IsNull(w.Clan.Board);
+        }
+
+        [Test]
+        public void Siege_action_follows_clan_leader_and_declared_chau()
+        {
+            Assert.AreEqual(SiegeAction.Declare, ClanSiege.Action(Board(), 4), "Chủ soái chưa khởi binh");
+            Assert.AreEqual(SiegeAction.Cancel, ClanSiege.Action(Board(mine: 8), 8), "đúng châu đang khởi binh");
+            Assert.AreEqual(SiegeAction.Switch, ClanSiege.Action(Board(mine: 8), 4), "đang khởi binh châu khác");
+            Assert.AreEqual(SiegeAction.None, ClanSiege.Action(Board(leader: false, mine: 8), 4), "không phải Chủ soái");
+            Assert.AreEqual(SiegeAction.None, ClanSiege.Action(Board(inClan: false, leader: false), 4), "chưa có sứ quân");
+            SiegeBoard running = Board(mine: 8);
+            running.Phase = SiegePhase.Running;
+            Assert.AreEqual(SiegeAction.None, ClanSiege.Action(running, 4), "ngoài giai đoạn Khởi binh server trả SiegeClosed");
+            Assert.AreEqual("Đã chốt danh sách khởi binh tuần này", ClanSiege.Reason(running));
+
+            Assert.AreEqual("Chỉ Chủ soái mới khởi binh được", ClanSiege.Reason(Board(leader: false)));
+            Assert.AreEqual("Gia nhập một sứ quân để tranh châu", ClanSiege.Reason(Board(inClan: false, leader: false)));
+            Assert.AreEqual(("Khởi binh", "Đổi sang châu này", "Huỷ khởi binh", ""), (ClanSiege.Button(SiegeAction.Declare), ClanSiege.Button(SiegeAction.Switch),
+                ClanSiege.Button(SiegeAction.Cancel), ClanSiege.Button(SiegeAction.None)));
+            Assert.IsTrue(ClanSiege.RedButton(SiegeAction.Cancel));
+            Assert.IsFalse(ClanSiege.RedButton(SiegeAction.Switch));
+
+            Assert.AreEqual("Khởi binh châu Bạch Nham? Công thành Chủ nhật 19:00 đến 21:00.", ClanSiege.Confirm(SiegeAction.Declare, Board(), 4, Vn));
+            Assert.AreEqual("Đổi khởi binh từ châu Huyền Hồ sang châu Bạch Nham?", ClanSiege.Confirm(SiegeAction.Switch, Board(mine: 8), 4, Vn));
+            Assert.AreEqual("Huỷ khởi binh châu Bạch Nham?", ClanSiege.Confirm(SiegeAction.Cancel, Board(mine: 4), 4, Vn));
+
+            Assert.AreEqual("1E-04", Hex(ClanMessages.Write(ClanSiege.Request(SiegeAction.Switch, 4))));
+            Assert.AreEqual("1E-00", Hex(ClanMessages.Write(ClanSiege.Request(SiegeAction.Cancel, 8))), "huỷ gửi châu 0");
+            Assert.IsNull(ClanSiege.Request(SiegeAction.None, 4));
+        }
+
+        [Test]
+        public void Siege_rows_and_head_use_the_original_texts()
+        {
+            SiegeBoard b = Board(mine: 4);
+            Assert.AreEqual("4. Bạch Nham", ClanSiege.RowTitle(b.Find(4)));
+            Assert.AreEqual("Cấp 50, Chủ châu: SuQuanB", ClanSiege.RowInfo(b.Find(4)));
+            Assert.AreEqual("Cấp 20, Chưa có chủ", ClanSiege.RowInfo(b.Find(1)));
+            Assert.AreEqual("Khởi binh: 2", ClanSiege.RowDeclared(b.Find(4)));
+            Assert.AreEqual("Đang giữ", ClanSiege.RowStatus(b, b.Find(8), 1001), "sứ quân mình giữ châu");
+            Assert.AreEqual("Đã khởi binh", ClanSiege.RowStatus(b, b.Find(4), 1001));
+            Assert.AreEqual("", ClanSiege.RowStatus(b, b.Find(1), 1001));
+            Assert.AreEqual("", ClanSiege.RowStatus(b, b.Find(8), 0), "chưa có sứ quân thì không có châu nào Đang giữ");
+
+            Assert.AreEqual("Đã khởi binh châu Bạch Nham", ClanSiege.Status(b));
+            Assert.AreEqual("Chưa khởi binh châu nào", ClanSiege.Status(Board()));
+            Assert.AreEqual("Bạn chưa ở sứ quân nào", ClanSiege.Status(Board(inClan: false, leader: false)));
+
+            const string schedule = "Khởi binh từ thứ Hai đến thứ Bảy. Công thành Chủ nhật 19:00 đến 21:00.";
+            Assert.AreEqual(schedule, ClanSiege.Schedule(b, Vn), "giờ từ gói");
+            Assert.AreEqual(schedule, ClanSiege.Schedule(new SiegeBoard(), Vn), "chưa có giờ: lịch của game gốc");
+            Assert.AreEqual(schedule, ClanSiege.PhaseLine(b, Vn), "giai đoạn Khởi binh: lịch như game gốc");
+            Assert.AreEqual("Công thành Chủ nhật 19:00 đến 21:00", ClanSiege.WarTime(null, Vn));
+            b.Phase = SiegePhase.Running;
+            b.ClanPoints = 1200;
+            b.MyPoints = 9;
+            Assert.AreEqual("Đang Công thành đến 21:00. Điểm sứ quân: 1.200, của bạn: 9.", ClanSiege.PhaseLine(b, Vn));
+            Assert.AreEqual("Công thành tuần này đã kết thúc.", ClanSiege.PhaseLine(new SiegeBoard { Phase = SiegePhase.Ended }, Vn), "chưa khởi binh: không có điểm");
+        }
+
+        [Test]
+        public void Siege_perks_and_benefits_follow_the_server_numbers()
+        {
+            SiegeBoard b = Board();
+            Assert.AreEqual("+4% Xu khóa nhặt được", ClanSiege.Perk(b.Find(1)));
+            Assert.AreEqual("Đá rơi 25% (thường 20%)", ClanSiege.Perk(b.Find(4)));
+            Assert.AreEqual("+1 lượt Tiễu phỉ và +1 lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)", ClanSiege.Perk(b.Find(11)));
+            Assert.AreEqual("+1 lượt Tiễu phỉ mỗi tuần", ClanSiege.Perk(new SiegeChau { RaidTurns = 1 }));
+            Assert.AreEqual("", ClanSiege.Perk(new SiegeChau()));
+
+            IReadOnlyList<string> lines = ClanSiege.Benefits(b, b.Find(4));
+            Assert.AreEqual("Thuế châu vào quỹ: 10.000 + 1.000 x cấp map Xu và 1.000 Thanh thế", lines[0]);
+            Assert.AreEqual("Chủ soái nhận 1 Trứng Phượng Hoàng", lines[1]);
+            Assert.AreEqual("Dành cho thành viên ở sứ quân từ 3 ngày, từ trước giờ chốt danh sách", lines[2]);
+            Assert.AreEqual(4, lines.Count, "chưa có điểm cao nhất thì không có dòng đó");
+            b.Find(4).Best = 42;
+            StringAssert.EndsWith("42", ClanSiege.Benefits(b, b.Find(4))[4]);
+        }
+
+        [Test]
+        public void Siege_selection_keeps_current_then_declared_then_first()
+        {
+            Assert.AreEqual(4, ClanSiege.Selected(Board(mine: 8), 4));
+            Assert.AreEqual(8, ClanSiege.Selected(Board(mine: 8), 0));
+            Assert.AreEqual(1, ClanSiege.Selected(Board(), 99), "châu đã mất khỏi bảng");
+            Assert.AreEqual(0, ClanSiege.Selected(new SiegeBoard(), 4));
+        }
+
+        [Test]
+        public void Siege_zone_shows_cong_thanh_in_the_zone_box()
+        {
+            Assert.AreEqual("Công thành", ClanSiege.ZoneLabel(100));
+            Assert.AreEqual("Công thành", ClanSiege.ZoneLabel(107));
+            Assert.IsNull(ClanSiege.ZoneLabel(3));
+        }
     }
 }

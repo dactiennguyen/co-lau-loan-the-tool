@@ -120,6 +120,17 @@ admin_bad_level = "Cấp sứ quân từ 1 tới %{max}"
 admin_level_too_small = "Sứ quân có %{members} người, cấp này không đủ chỗ"
 # [project]
 admin_nothing = "Không có gì thay đổi"
+# [project]
+admin_no_raid_used = "Tuần này sứ quân chưa khởi binh lượt Tiễu phỉ nào"
+# [project]
+admin_no_warlord_used = "Tuần này sứ quân chưa khởi binh lượt Phỉ tướng nào"
+# [project]
+admin_tactic_level = "Cấp Binh pháp từ 0 tới %{max}"
+# [project] lọc từ cấm (docs/rules/clan.md#lọc-từ-cấm)
+unsure = "Sứ quân đang đọc lại dữ liệu, thử lại sau ít phút"
+name_banned = "Tên sứ quân có từ không được dùng: %{word}"
+# [project]
+notice_banned = "Cáo thị có từ không được dùng: %{word}"
 
 # [project]
 created = "Đã lập sứ quân %{name}"
@@ -171,6 +182,41 @@ raid_over = "Lượt đánh phỉ đã kết thúc, sau %{secs} giây sẽ về 
 warlord_started = "Khởi binh Phỉ tướng thành công, vào doanh trại gặp Tiên Phong Trại để xuất trận"
 # [project] theo mẫu lệnh 105 của Tiễu phỉ
 warlord_called = "%{name} khởi binh đánh Phỉ tướng, vào doanh trại gặp Tiên Phong Trại để xuất trận"
+# [Đo gói BH2, s2c/45 sau tin Bạch Hổ bị tiêu diệt]
+boss_lead = "Sứ quân %{name} dẫn đầu Bạch Hổ hôm nay"
+
+# Tranh hùng 12 châu (docs/rules/clan.md#12-châu). Chữ `sqc` của game gốc [Đo code] trừ chỗ ghi [project].
+[clan.siege]
+# [Đo code, `sqc.b`]
+need_leader = "Chỉ Chủ soái mới khởi binh được"
+# [project] (game gốc chỉ có lịch "Khởi binh từ thứ Hai đến thứ Bảy. Công thành Chủ nhật 19:00 đến 21:00.")
+closed = "Hôm nay không khởi binh được, hoặc đã tới giờ Công thành"
+# [Đo code, `sqc.a(sqa, Z, I)`]
+not_declared = "Chưa khởi binh châu nào"
+# [project]
+already = "Đã khởi binh châu %{chau}"
+# [project]
+no_such_chau = "Không có châu này"
+# [project]
+not_running = "Chưa tới giờ Công thành"
+# [project]
+not_here = "Sứ quân chưa khởi binh châu %{chau}"
+# [project]
+wrong_mob = "Chỉ đánh được quân thủ thành ở Công thành"
+# [project]
+not_inside = "Bạn không ở trong Công thành"
+# [Đo code, chuỗi `sqc`]
+no_zone_switch = "Đang trong Công thành, không thể đổi khu. Gặp NPC châu chọn \"Rời Công thành\" để về khu thường"
+# [project] tuần trước chưa chốt (server tắt qua giờ kết thúc), việc nền chốt trong vài giây
+settling = "Đang chốt Công thành tuần trước, thử lại sau ít giây"
+# [project] theo chữ hộp xác nhận `sqc.a(hành động, …)`
+declared = "Đã khởi binh châu %{chau}. Công thành vào giờ đã hẹn"
+cancelled = "Đã huỷ khởi binh châu %{chau}"
+# [project]
+entered = "Vào Công thành châu %{chau}"
+left = "Đã về khu thường"
+over = "Công thành đã kết thúc, về khu thường"
+scored = "+%{points} điểm Công thành (sứ quân %{total}, bạn %{mine})"
 
 [clan.role]
 # [Đo code, `sqy.a(I)`]
@@ -231,6 +277,26 @@ raid_cleared = "Tiễu phỉ: phá %{stages} ải, hạ Thủ lĩnh, Thanh thế
 # [Đo gói, guild.jsonl:321, SQ1]
 warlord_down = "Phỉ tướng: đã hạ, Thanh thế +%{prestige}, quân lương +%{fund} Xu"
 warlord_failed = "Phỉ tướng: không hạ được"
+# [project] thưởng sứ quân sau phiên boss thế giới (docs/rules/clan.md#thưởng-bạch-hổ)
+boss = "%{boss}: %{members} người tham gia, Thanh thế +%{prestige}, quân lương +%{fund} Xu"
+# [project]
+boss_lead = "Dẫn đầu %{boss}, Thanh thế +%{prestige}"
+# [project] quản trị (docs/rules/admin.md#sứ-quân)
+admin_raid_refund = "Quản trị trả lại một lượt Tiễu phỉ tuần này"
+# [project]
+admin_warlord_refund = "Quản trị trả lại một lượt Phỉ tướng tuần này"
+# [project]
+admin_disband_cancelled = "Quản trị huỷ giải tán sứ quân"
+# [project]
+admin_tactic = "Quản trị đặt %{tactic} từ cấp %{from} thành cấp %{to}"
+# 12 châu [project] (game gốc: nhật ký thuế châu "Thuế châu … +60.000" Đo gói 321, câu đầy đủ chưa thấy)
+siege_declared = "%{name} khởi binh châu %{chau}"
+siege_cancelled = "%{name} huỷ khởi binh châu %{chau}"
+siege_won = "Công thành: chiếm châu %{chau} với %{points} điểm"
+siege_kept = "Công thành: giữ châu %{chau} với %{points} điểm"
+siege_lost = "Châu %{chau} bị sứ quân %{by} chiếm"
+siege_failed = "Công thành: không chiếm được châu %{chau} (%{points} điểm)"
+siege_tax = "Thuế châu %{chau}: quân lương +%{xu} Xu, Thanh thế +%{prestige}"
 
 # Dòng hệ thống trên kênh sứ quân. [Đo gói, guild.jsonl:295] trừ chỗ ghi khác.
 [clan.say]
@@ -259,6 +325,19 @@ warlord_down = "Đã hạ Phỉ tướng"
 warlord_ended = "Đánh Phỉ tướng kết thúc: đã hạ Phỉ tướng"
 # [project] theo mẫu "Đánh Phỉ tướng kết thúc: đã hạ Phỉ tướng"
 warlord_failed = "Đánh Phỉ tướng kết thúc: không hạ được Phỉ tướng"
+# [project] thưởng sứ quân sau phiên boss thế giới
+boss = "%{boss}: %{members} người tham gia, Thanh thế +%{prestige}, mỗi người quân công +%{merit}"
+# [project]
+boss_lead = "Sứ quân dẫn đầu %{boss} hôm nay, Thanh thế +%{prestige}"
+# 12 châu [project]
+siege_declared = "%{name} khởi binh châu %{chau}, Công thành vào giờ đã hẹn"
+siege_cancelled = "%{name} huỷ khởi binh châu %{chau}"
+siege_started = "Công thành châu %{chau} đã bắt đầu, gặp NPC châu để vào"
+siege_won = "Đã chiếm châu %{chau} với %{points} điểm"
+siege_kept = "Giữ vững châu %{chau} với %{points} điểm"
+siege_lost = "Châu %{chau} đã bị sứ quân %{by} chiếm"
+siege_failed = "Không chiếm được châu %{chau} (%{points} điểm)"
+siege_tax = "Thuế châu %{chau}: quân lương +%{xu} Xu, Thanh thế +%{prestige}"
 
 # Thư thưởng Tiễu phỉ của "Hệ Thống" [Đo gói DP2, s2c/1216].
 [clan.mail]
@@ -267,3 +346,12 @@ raid_body = "Sứ quân %{clan} phá %{stages} ải. Phần thưởng của bạ
 # [project] theo mẫu thư Tiễu phỉ
 warlord_title = "Thưởng Phỉ tướng"
 warlord_body = "Sứ quân %{clan} đã hạ Phỉ tướng. Phần thưởng của bạn kèm theo thư, quân công +%{merit}"
+# [project] theo mẫu thư Tiễu phỉ; chữ quyền lợi theo `sqc.e` [Đo code]
+siege_title = "Thưởng giữ châu"
+siege_body = "Sứ quân %{clan} giữ châu %{chau} tuần này. Thuế châu vào quỹ: %{xu} Xu và %{prestige} Thanh thế. Chủ soái nhận quà kèm theo thư"
+
+[clan.label]
+# [project đặt] dòng tab "12 châu" của Bảng xếp hạng
+siege_rank_row = "%{chau}: %{clan}"
+# [Đo RK1]
+siege_rank_empty = "%{chau}: chưa có chủ"

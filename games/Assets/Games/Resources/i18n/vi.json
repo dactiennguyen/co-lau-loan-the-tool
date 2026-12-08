@@ -515,7 +515,7 @@
       "turns": "Còn {left} / {total} lượt tuần này",
       "view": "Xem",
       "war": "Tranh hùng 12 châu",
-      "war_time": "Công thành Chủ nhật 19:00 đến 21:00",
+      "war_time": "Công thành {day} {from} đến {to}",
       "warlord_locked": "Sứ quân cấp 3 mới đánh được Phỉ tướng",
       "warlord_spirit": "Phỉ tướng: còn {left} / {total} khí lực"
     },
@@ -711,6 +711,73 @@
       "need_merit": "Không đủ quân công, cần {price}",
       "buy": "Mua",
       "confirm": "Mua 1 {name} với {price} quân công?\nMón mua về khoá giao dịch."
+    },
+    "siege": {
+      "schedule": "Khởi binh từ thứ Hai đến thứ Bảy. {war}.",
+      "failed": "Chưa tải được thông tin châu.",
+      "points": "Điểm sứ quân: {clan}, của bạn: {mine}.",
+      "day": {
+        "sun": "Chủ nhật",
+        "mon": "thứ Hai",
+        "tue": "thứ Ba",
+        "wed": "thứ Tư",
+        "thu": "thứ Năm",
+        "fri": "thứ Sáu",
+        "sat": "thứ Bảy"
+      },
+      "phase": {
+        "waiting": "Đã chốt danh sách khởi binh. {war}.",
+        "running": "Đang Công thành đến {to}.",
+        "ended": "Công thành tuần này đã kết thúc."
+      },
+      "status": {
+        "no_clan": "Bạn chưa ở sứ quân nào",
+        "none": "Chưa khởi binh châu nào",
+        "declared": "Đã khởi binh châu {name}"
+      },
+      "row": {
+        "title": "{id}. {name}",
+        "holder": "Cấp {level}, Chủ châu: {holder}",
+        "free": "Cấp {level}, Chưa có chủ",
+        "declared": "Khởi binh: {count}",
+        "holding": "Đang giữ",
+        "mine": "Đã khởi binh"
+      },
+      "detail": {
+        "title": "Quyền lợi giữ châu (một tuần): {name}",
+        "perk": "- Riêng châu: {perk}",
+        "line": "- {text}"
+      },
+      "perk": {
+        "xu": "+{n}% Xu khóa nhặt được",
+        "stone": "Đá rơi {n}% (thường {normal}%)",
+        "raid": "+{n} lượt Tiễu phỉ mỗi tuần",
+        "warlord": "+{n} lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)",
+        "raid_warlord": "+{raid} lượt Tiễu phỉ và +{warlord} lượt Phỉ tướng mỗi tuần (sứ quân cấp 3 trở lên)"
+      },
+      "benefit": {
+        "tax": "Thuế châu vào quỹ: {xu} + {per} x cấp map Xu và {prestige} Thanh thế",
+        "gift": "Chủ soái nhận {gifts}",
+        "gift_item": "{qty} {name}",
+        "stay": "Dành cho thành viên ở sứ quân từ {days} ngày, từ trước giờ chốt danh sách",
+        "points": "Công thành: thắng Lính +{soldier} điểm, thắng Tướng +{general} điểm",
+        "best": "Điểm cao nhất tuần này: {best}"
+      },
+      "button": {
+        "declare": "Khởi binh",
+        "switch": "Đổi sang châu này",
+        "cancel": "Huỷ khởi binh"
+      },
+      "reason": {
+        "no_clan": "Gia nhập một sứ quân để tranh châu",
+        "not_leader": "Chỉ Chủ soái mới khởi binh được",
+        "closed": "Đã chốt danh sách khởi binh tuần này"
+      },
+      "confirm": {
+        "declare": "Khởi binh châu {name}? {war}.",
+        "switch": "Đổi khởi binh từ châu {from} sang châu {to}?",
+        "cancel": "Huỷ khởi binh châu {name}?"
+      }
     }
   },
   "community": {
@@ -1311,7 +1378,8 @@
       "hp": "Sinh Lực",
       "inner": "Nội Lực",
       "strength": "Cường Lực",
-      "vitality": "Thể Lực"
+      "vitality": "Thể Lực",
+      "fame": "Danh Vọng"
     },
     "stats": {
       "potential_title": "ĐIỂM TIỀM NĂNG",
@@ -1645,6 +1713,9 @@
     },
     "window": {
       "title": "Sổ danh hiệu"
+    },
+    "source": {
+      "arena": "Thẻ danh hiệu Đấu Trường (Cửa hàng Lôi Đài, thưởng tuần Đấu Trường xếp hạng)."
     }
   },
   "topup": {
@@ -1769,7 +1840,8 @@
     "label": {
       "camp": "Doanh trại",
       "pass": "Ải",
-      "fixed": "Không thể đổi khu ở nơi này"
+      "fixed": "Không thể đổi khu ở nơi này",
+      "siege": "Công thành"
     }
   }
 }

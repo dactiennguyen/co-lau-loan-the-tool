@@ -52,7 +52,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     if let (Some((p, out)), Some(d)) = (r, done) {
         super::log_action(shared, conn, d.log.clone());
         send(w, s2c::CRAFT_RESULT, &result_body(&d)).await?;
-        send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }

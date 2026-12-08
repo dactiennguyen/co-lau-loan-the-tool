@@ -144,7 +144,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         conn.welfare.since = credited;
     }
     let cat = &shared.cat();
-    send_outcome(w, cat, &p, &out, true).await?;
+    send_outcome(w, (shared.clock)(), cat, &p, &out, true).await?;
     if let Some(d) = &done {
         send(w, s2c::WELFARE_RESULT, &result_body(d)).await?;
     }

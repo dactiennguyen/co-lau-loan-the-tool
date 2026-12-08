@@ -162,6 +162,18 @@ pub enum AdminError {
     MoneyTooLarge {
         currency: String,
     },
+    /// Danh vọng quá `titles::FAME_MAX`.
+    FameRange {
+        max: u64,
+    },
+    /// Mã danh hiệu không phải `title` của thẻ nào trong `[[arena.titles]]` (0 là bỏ danh hiệu).
+    NoTitle {
+        id: u64,
+    },
+    /// Đặt danh hiệu khác 0 mà không gửi hạn.
+    NeedTitleUntil,
+    /// Hạn danh hiệu lớn hơn số database giữ được (i64 ms).
+    TitleUntilTooLarge,
     OutsideMap,
     // Túi đồ
     QtyRange {
@@ -455,6 +467,10 @@ impl Msg for AdminError {
             Self::QuestSteps { .. } => "admin.quest_steps",
             Self::ProgressMax { .. } => "admin.progress_max",
             Self::MoneyTooLarge { .. } => "admin.money_too_large",
+            Self::FameRange { .. } => "admin.fame_range",
+            Self::NoTitle { .. } => "admin.no_title",
+            Self::NeedTitleUntil => "admin.need_title_until",
+            Self::TitleUntilTooLarge => "admin.title_until_too_large",
             Self::OutsideMap => "admin.outside_map",
             Self::QtyRange { .. } => "admin.qty_range",
             Self::NotGearNoStats { .. } => "admin.not_gear_no_stats",
@@ -585,6 +601,8 @@ impl Msg for AdminError {
             }
             Self::ProgressMax { max } => vec![("max", max.to_string())],
             Self::MoneyTooLarge { currency } => vec![("currency", currency.to_string())],
+            Self::FameRange { max } => vec![("max", max.to_string())],
+            Self::NoTitle { id } => vec![("id", id.to_string())],
             Self::QtyRange { max } => vec![("max", max.to_string())],
             Self::NotGearNoStats { item } => vec![("item", item.to_string())],
             Self::PetPlus { item } => vec![("item", item.to_string())],
@@ -701,6 +719,8 @@ impl Msg for AdminError {
             | Self::NoRecipients
             | Self::NeedAnnouncement
             | Self::NothingToEdit
+            | Self::NeedTitleUntil
+            | Self::TitleUntilTooLarge
             | Self::NeedXY
             | Self::OutsideMap
             | Self::BagElement
@@ -780,8 +800,10 @@ pub enum AdminText {
     ConfigArena,
     ConfigClanCamp,
     ConfigClanRaid,
+    ConfigClanSiege,
     ConfigGround,
     ConfigLuyenNguc,
+    ConfigClanRules,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -857,8 +879,10 @@ impl Msg for AdminText {
             Self::ConfigArena => "admin.text.config.arena",
             Self::ConfigClanCamp => "admin.text.config.clan_camp",
             Self::ConfigClanRaid => "admin.text.config.clan_raid",
+            Self::ConfigClanSiege => "admin.text.config.clan_siege",
             Self::ConfigGround => "admin.text.config.ground",
             Self::ConfigLuyenNguc => "admin.text.config.luyen_nguc",
+            Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -920,8 +944,10 @@ impl Msg for AdminText {
             | Self::ConfigArena
             | Self::ConfigClanCamp
             | Self::ConfigClanRaid
+            | Self::ConfigClanSiege
             | Self::ConfigGround
             | Self::ConfigLuyenNguc
+            | Self::ConfigClanRules
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

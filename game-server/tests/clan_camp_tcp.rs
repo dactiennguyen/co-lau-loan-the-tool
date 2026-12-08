@@ -115,6 +115,7 @@ fn clan(id: u32, name: &str, level: u8, fund: u64, members: Vec<Member>, now: u6
         chat: Vec::new(),
         tactics: Default::default(),
         raid: Default::default(),
+        siege: Default::default(),
     }
 }
 

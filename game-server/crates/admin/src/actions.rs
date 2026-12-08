@@ -690,6 +690,12 @@ pub(crate) struct EditReq {
     xu: Option<u64>,
     xu_khoa: Option<u64>,
     luong: Option<u64>,
+    /// Danh vọng (docs/rules/arena.md#danh-vọng), 0…2.000.000.000.
+    fame: Option<u32>,
+    /// Danh hiệu đang đeo: mã danh hiệu của một thẻ `[[arena.titles]]`, 0 là bỏ danh hiệu (docs/rules/arena.md#danh-hiệu).
+    title: Option<u32>,
+    /// Hạn danh hiệu, ms Unix (cần khi đặt `title` khác 0).
+    title_until: Option<u64>,
     /// Đang online thì đẩy ra rồi sửa (không có thì trả 409).
     #[serde(default)]
     kick: bool,
@@ -715,6 +721,9 @@ pub(crate) struct Summary {
     xu: u64,
     xu_khoa: u64,
     luong: u64,
+    fame: u32,
+    title: u32,
+    title_until: u64,
     quest: Option<QuestSummary>,
 }
 
@@ -736,6 +745,9 @@ fn summary(p: &Player, quest: Option<u32>) -> Summary {
         xu: c.xu,
         xu_khoa: c.xu_khoa,
         luong: c.luong,
+        fame: c.fame,
+        title: c.title,
+        title_until: c.title_until,
         quest: quest.and_then(|id| {
             p.quests
                 .iter()
@@ -760,7 +772,10 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
         || r.quest.is_some()
         || r.xu.is_some()
         || r.xu_khoa.is_some()
-        || r.luong.is_some();
+        || r.luong.is_some()
+        || r.fame.is_some()
+        || r.title.is_some()
+        || r.title_until.is_some();
     if !any {
         return Err(ApiError::invalid(AdminError::NothingToEdit));
     }
@@ -813,6 +828,22 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
                 }));
             }
         }
+    }
+    if r.fame.is_some_and(|f| f > game_core::titles::FAME_MAX) {
+        return Err(ApiError::invalid(AdminError::FameRange {
+            max: game_core::titles::FAME_MAX.into(),
+        }));
+    }
+    if let Some(t) = r.title.filter(|&t| t != 0) {
+        if !game_core::titles::is_title(cat, t) {
+            return Err(ApiError::invalid(AdminError::NoTitle { id: t.into() }));
+        }
+        if r.title_until.is_none() {
+            return Err(ApiError::invalid(AdminError::NeedTitleUntil));
+        }
+    }
+    if r.title_until.is_some_and(|u| u > i64::MAX as u64) {
+        return Err(ApiError::invalid(AdminError::TitleUntilTooLarge));
     }
     for (v, c) in [
         (r.xu, Currency::Xu),
@@ -871,6 +902,18 @@ pub(crate) fn apply_edit(
     }
     if let Some(v) = r.luong {
         c.luong = v;
+    }
+    if let Some(v) = r.fame {
+        c.fame = v;
+    }
+    match r.title {
+        Some(0) => (c.title, c.title_until) = (0, 0),
+        Some(t) => (c.title, c.title_until) = (t, r.title_until.unwrap_or(0)),
+        None => {
+            if let Some(u) = r.title_until {
+                c.title_until = u;
+            }
+        }
     }
     if let Some(q) = r.quest {
         let row = game_core::model::QuestProgress {

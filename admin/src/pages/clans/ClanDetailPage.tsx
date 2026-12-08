@@ -2,14 +2,14 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Card, Descriptions, Input, InputNumber, Modal, Result, Select, Skeleton, Space, Table, Tabs, Tag, Typography, type TableColumnsType } from 'antd'
-import { ArrowLeftOutlined, ClearOutlined, CrownOutlined, DeleteOutlined, EditOutlined, LogoutOutlined, ReloadOutlined, SlidersOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, ClearOutlined, CrownOutlined, DeleteOutlined, EditOutlined, LogoutOutlined, ReloadOutlined, RollbackOutlined, SlidersOutlined, UndoOutlined } from '@ant-design/icons'
 import { AdminClansService } from '@/services/adminClans.service'
 import { Guarded } from '@/components/Guarded'
 import { Money, OnlineTag, ToneTag } from '@/components/GameCells'
 import { errorMessage } from '@/lib/apiError'
 import { detailView } from '@/lib/queryState'
 import { formatCount, formatTime } from '@/lib/format'
-import type { ClanAdjust, ClanApplication, ClanChatLine, ClanDetail, ClanMember, ClanTactic } from '@/types/clans'
+import type { ClanAdjust, ClanApplication, ClanChatLine, ClanDetail, ClanMember, ClanRefund, ClanTactic, ClanTacticSet } from '@/types/clans'
 import { BRAND } from '@/theme'
 
 /** Cáo thị dài nhất (game_core::clan::NOTICE_MAX), tên sứ quân dài nhất (luật tên lúc lập). */
@@ -24,10 +24,13 @@ const EMPTY_ADJUST: ClanAdjust = { prestige: 0, fund: 0, note: '' }
 const ADMISSION = ['Tự duyệt', 'Xét duyệt', 'Đóng']
 
 type Edit = { kind: 'notice' | 'rename'; value: string } | null
+/** Đang đặt cấp một Binh pháp (`name`, `from`, `max` để hiện). */
+type TacticEdit = ClanTacticSet & { name: string; from: number; max: number }
 
 /**
  * Một sứ quân: thành viên, chức, Quân lương, Thanh thế, nhật ký, Binh pháp, Tiễu phỉ, kênh sứ quân; sửa cáo thị, đổi tên vi
- * phạm, mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh, giải tán ngay.
+ * phạm, mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh, giải tán ngay, huỷ giải
+ * tán đang chờ, trả lại lượt Tiễu phỉ / Phỉ tướng tuần này, đặt cấp Binh pháp.
  */
 export function ClanDetailPage() {
   const { id } = useParams()
@@ -37,6 +40,7 @@ export function ClanDetailPage() {
   const queryClient = useQueryClient()
   const [edit, setEdit] = useState<Edit>(null)
   const [adjusting, setAdjusting] = useState<ClanAdjust | null>(null)
+  const [tactic, setTactic] = useState<TacticEdit | null>(null)
   const q = useQuery({ queryKey: ['admin-clan', clanId], queryFn: () => AdminClansService.get(clanId), enabled: Number.isFinite(clanId) })
   const done = (d: ClanDetail) => {
     queryClient.setQueryData(['admin-clan', clanId], d)
@@ -49,6 +53,9 @@ export function ClanDetailPage() {
   const leader = useMutation({ mutationFn: (who: number) => AdminClansService.leader(clanId, who), onSuccess: done })
   const adjust = useMutation({ mutationFn: (body: ClanAdjust) => AdminClansService.adjust(clanId, body), onSuccess: done })
   const clearChat = useMutation({ mutationFn: () => AdminClansService.clearChat(clanId), onSuccess: done })
+  const refund = useMutation({ mutationFn: (body: ClanRefund) => AdminClansService.refundRaid(clanId, body), onSuccess: done })
+  const cancelDisband = useMutation({ mutationFn: () => AdminClansService.cancelDisband(clanId), onSuccess: done })
+  const setLevel = useMutation({ mutationFn: (body: ClanTacticSet) => AdminClansService.setTactic(clanId, body), onSuccess: done })
 
   if (q.isLoading)
     return (
@@ -154,6 +161,54 @@ export function ClanDetailPage() {
     })
   }
 
+  function confirmRefund(kind: ClanRefund['kind']) {
+    const bandits = kind === 'bandits'
+    const what = bandits ? 'Tiễu phỉ' : 'Phỉ tướng'
+    const started = bandits ? c?.raid.started : c?.raid.warlordStarted
+    modal.confirm({
+      title: `Trả lại 1 lượt ${what}?`,
+      content: `Tuần này đã khởi binh ${started ?? 0} lượt ${what}; sau khi trả còn ${(started ?? 1) - 1}. Dùng khi lượt bị hỏng vì lỗi server. Lượt đang đánh (nếu có) vẫn đánh tiếp. Nhật ký sứ quân ghi "Quản trị trả lại một lượt ${what} tuần này".`,
+      okText: 'Trả lại lượt',
+      cancelText: 'Huỷ',
+      onOk: async () => {
+        try {
+          await refund.mutateAsync({ kind, note: '' })
+          message.success(`Đã trả lại 1 lượt ${what}`)
+        } catch (err) {
+          message.error(errorMessage(err, 'Trả lượt thất bại'))
+        }
+      },
+    })
+  }
+
+  function confirmCancelDisband(d: ClanDetail) {
+    modal.confirm({
+      title: 'Huỷ giải tán sứ quân?',
+      content: `${d.name} đang chờ giải tán lúc ${formatTime(d.disbandAt)}. Huỷ thì sứ quân ở lại như Chủ soái bấm huỷ; nhật ký sứ quân ghi "Quản trị huỷ giải tán sứ quân".`,
+      okText: 'Huỷ giải tán',
+      cancelText: 'Đóng',
+      onOk: async () => {
+        try {
+          await cancelDisband.mutateAsync()
+          message.success('Đã huỷ giải tán')
+        } catch (err) {
+          message.error(errorMessage(err, 'Huỷ giải tán thất bại'))
+        }
+      },
+    })
+  }
+
+  async function saveTactic() {
+    if (!tactic) return
+    try {
+      await setLevel.mutateAsync({ tactic: tactic.tactic, level: tactic.level, note: tactic.note })
+      message.success(`Đã đặt ${tactic.name} cấp ${tactic.level}`)
+      setTactic(null)
+    } catch (err) {
+      message.error(errorMessage(err, 'Đặt Binh pháp thất bại'))
+    }
+  }
+
   const memberCols: TableColumnsType<ClanMember> = [
     { title: 'Nhân vật', dataIndex: 'name', render: (v: string, m) => <Link to={`/players/${m.id}`}>{v}</Link> },
     { title: 'Cấp', dataIndex: 'level', width: 70, align: 'right', render: (v: number) => <span className="num">{v}</span> },
@@ -188,6 +243,18 @@ export function ClanDetailPage() {
     { title: 'Binh pháp', dataIndex: 'name' },
     { title: 'Cấp', key: 'lv', width: 90, align: 'right', render: (_, t) => <span className="num">{`${t.level} / ${t.max}`}</span> },
     { title: 'Hiệu ứng', dataIndex: 'effect', render: (v: string) => v || <Typography.Text type="secondary">Chưa nghiên cứu</Typography.Text> },
+    {
+      title: '',
+      key: 'act',
+      width: 110,
+      render: (_, t) => (
+        <Guarded need="commands.edit">
+          <Button size="small" icon={<SlidersOutlined />} onClick={() => setTactic({ tactic: t.id, level: t.level, note: '', name: t.name, from: t.level, max: t.max })}>
+            Đặt cấp
+          </Button>
+        </Guarded>
+      ),
+    },
   ]
   const chatCols: TableColumnsType<ClanChatLine> = [
     { title: 'Lúc', dataIndex: 'at', width: 170, render: (v: number) => <span className="num">{formatTime(v)}</span> },
@@ -236,6 +303,13 @@ export function ClanDetailPage() {
                 Chỉnh Thanh thế, quân lương, cấp
               </Button>
             </Guarded>
+            {c.disbandAt > 0 && (
+              <Guarded need="commands.edit">
+                <Button icon={<UndoOutlined />} onClick={() => confirmCancelDisband(c)}>
+                  Huỷ giải tán
+                </Button>
+              </Guarded>
+            )}
             <Guarded need="commands.edit">
               <Button danger icon={<DeleteOutlined />} onClick={() => confirmDisband(c)}>
                 Giải tán ngay
@@ -316,6 +390,17 @@ export function ClanDetailPage() {
               key: 'raid',
               label: run ? (warlordRun ? 'Tiễu phỉ, Phỉ tướng (đang đánh Phỉ tướng)' : 'Tiễu phỉ, Phỉ tướng (đang đánh Tiễu phỉ)') : 'Tiễu phỉ, Phỉ tướng',
               children: (
+                <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+                <Guarded need="commands.edit">
+                  <Space wrap>
+                    <Button size="small" icon={<RollbackOutlined />} disabled={raid.started === 0} onClick={() => confirmRefund('bandits')}>
+                      Trả lại 1 lượt Tiễu phỉ
+                    </Button>
+                    <Button size="small" icon={<RollbackOutlined />} disabled={raid.warlordStarted === 0} onClick={() => confirmRefund('warlord')}>
+                      Trả lại 1 lượt Phỉ tướng
+                    </Button>
+                  </Space>
+                </Guarded>
                 <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3 }}>
                   <Descriptions.Item label="Lượt tuần này">
                     <span className="num">{`Đã khởi binh ${raid.started}, còn ${raid.left} / ${raid.total}`}</span>
@@ -349,6 +434,7 @@ export function ClanDetailPage() {
                     <Descriptions.Item label="Đang đánh">Không có lượt nào</Descriptions.Item>
                   )}
                 </Descriptions>
+                </Space>
               ),
             },
             {
@@ -436,6 +522,45 @@ export function ClanDetailPage() {
               type="info"
               showIcon
               title="Số âm là trừ. Đổi cấp không trừ tiền nâng cấp, không đổi Binh pháp đã nghiên cứu; quân số tối đa và duy trì mỗi tuần theo cấp mới. Nhật ký sứ quân ghi việc chỉnh."
+            />
+          </Space>
+        )}
+      </Modal>
+      <Modal
+        open={tactic != null}
+        title={tactic ? `Đặt cấp ${tactic.name}` : ''}
+        okText="Lưu"
+        cancelText="Huỷ"
+        okButtonProps={{ disabled: !tactic || tactic.level === tactic.from }}
+        confirmLoading={setLevel.isPending}
+        onOk={() => void saveTactic()}
+        onCancel={() => setTactic(null)}
+        destroyOnHidden
+      >
+        {tactic && (
+          <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+            <Space wrap align="center">
+              <Typography.Text style={{ width: 150, display: 'inline-block' }}>Cấp</Typography.Text>
+              <Select
+                style={{ width: 180 }}
+                value={tactic.level}
+                onChange={(v: number) => setTactic({ ...tactic, level: v })}
+                options={Array.from({ length: tactic.max + 1 }, (_, lv) => ({ value: lv, label: lv === 0 ? 'Bỏ (cấp 0)' : `Cấp ${lv}` }))}
+              />
+              <Typography.Text type="secondary" className="num">{`${tactic.from} → ${tactic.level}`}</Typography.Text>
+            </Space>
+            <Input.TextArea
+              placeholder="Lý do (ghi vào lịch sử thao tác)"
+              value={tactic.note}
+              maxLength={NOTE_MAX}
+              showCount
+              autoSize={{ minRows: 2, maxRows: 4 }}
+              onChange={(e) => setTactic({ ...tactic, note: e.target.value })}
+            />
+            <Alert
+              type="info"
+              showIcon
+              title="Không trừ hay trả quân lương, không cần cấp sứ quân. Có tác dụng ngay với mọi thành viên (Luyện binh, Lương thảo… từ trận, lần nhặt sau; Uy danh đổi thẻ trên đầu). Nhật ký sứ quân ghi cấp cũ và mới."
             />
           </Space>
         )}

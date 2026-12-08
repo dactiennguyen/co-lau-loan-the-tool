@@ -132,7 +132,9 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
         | Action::CampSupplies
         | Action::RaidStart
         | Action::WarlordStart
-        | Action::RaidEnter => {
+        | Action::RaidEnter
+        | Action::SiegeEnter
+        | Action::SiegeLeave => {
             return super::clan::npc(w, shared, conn, peer, action).await;
         }
         Action::ArenaEnter
@@ -188,7 +190,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             })
             .await?;
             if let Some((p, out)) = r {
-                send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
                 // Hoàn thành nhiệm vụ không có lời báo (game gốc NP1): NpcClose tắt hộp chờ.
                 if out.notices.is_empty() {
                     send(w, s2c::NPC_CLOSE, &[]).await?;
@@ -212,7 +214,7 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                     .await?
                 };
                 if let Some((p, out)) = r {
-                    send_outcome(w, &shared.cat(), &p, &out, true).await?;
+                    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
                 }
                 Ok(())
             }

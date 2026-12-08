@@ -199,7 +199,8 @@ async fn save_character(db: &mut PgConnection, id: i64, c: &Character) -> Result
          map_id = $6, x = $7, y = $8, points = $9, skill_points = $10,
          p_power = $11, p_agility = $12, p_inner = $13, p_vitality = $14,
          exp_x2_until = $15, xu_khoa = $16, luong = $17, bag_extra = $18, hide_hat = $19,
-         keep_spot = $20, duel_wins = $21, duel_losses = $22 WHERE id = $1",
+         keep_spot = $20, duel_wins = $21, duel_losses = $22, fame = $23, title = $24,
+         title_until = $25 WHERE id = $1",
     )
     .bind(id)
     .bind(c.level as i32)
@@ -223,6 +224,9 @@ async fn save_character(db: &mut PgConnection, id: i64, c: &Character) -> Result
     .bind(c.keep_spot)
     .bind(int(c.duel_wins))
     .bind(int(c.duel_losses))
+    .bind(c.fame as i64)
+    .bind(int(c.title))
+    .bind(big(c.title_until))
     .execute(db)
     .await
     .map_err(backend)?;

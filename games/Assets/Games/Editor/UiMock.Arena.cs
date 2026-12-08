@@ -23,7 +23,7 @@ namespace Games.EditorTools
         /// </summary>
         public static readonly string[] ArenaScreens =
         {
-            "arena-p20", "arena-p22", "arena-queued", "arena-p76", "arena-loading", "arena-under", "arena-vs", "arena-matches", "arena-ranking",
+            "arena-p20", "arena-p22", "arena-queued", "arena-p76", "arena-loading", "arena-under", "arena-vs", "arena-vs-title", "arena-matches", "arena-ranking",
         };
 
         // Thứ Bảy 05/12/2026 20:00 giờ Việt Nam; phiên 45 phút.
@@ -60,6 +60,7 @@ namespace Games.EditorTools
                     break;
                 case "arena-p22":
                 case "arena-vs":
+                case "arena-vs-title":
                     status = ArenaP22();
                     now = ArenaSat20 + 9 * ArenaMinute + 14_000; // "còn 35:46"
                     break;
@@ -106,7 +107,7 @@ namespace Games.EditorTools
 
             if (name == "arena-matches") hud.ArenaMatchesListed(true, ArenaMockMatches);
             else if (name == "arena-ranking") ArenaMockRanking(hud);
-            else if (name == "arena-vs") ArenaMockVs(app, screen, hud);
+            else if (name == "arena-vs" || name == "arena-vs-title") ArenaMockVs(app, screen, hud, name == "arena-vs-title");
             return true;
         }
 
@@ -149,11 +150,17 @@ namespace Games.EditorTools
 
         /// <summary>Hộp VS của trận xếp hạng (<c>p45</c>: đối thủ "o0oBaoThano0o" cấp 150 ở tấm trên, mình ở tấm dưới, HUD vẫn hiện, tên đủ)
         /// sau 5 tick (đã trượt xong).</summary>
-        static void ArenaMockVs(GameApp app, WorldScreen screen, WorldHud hud)
+        static void ArenaMockVs(GameApp app, WorldScreen screen, WorldHud hud, bool titles = false)
         {
             CharacterRecord foe = BattlePoses.Rival();
             foe.name = "o0oBaoThano0o";
             foe.level = 150;
+            // arena-vs-title: dòng 3 là tên danh hiệu đang đeo (giao thức 13, docs/app/hud-windows.md): đối thủ 723, mình 726.
+            if (titles)
+            {
+                foe.title = 723;
+                app.Character.title = 726;
+            }
             var target = new BattleTarget { MobId = "duel1", Name = foe.name, Level = foe.level, Element = foe.element, Button = false, Rival = foe };
             // HUD vẫn hiện, tên đủ như p45 (WorldAttack.StartTransition với immediate).
             (int w, int h) = StageSize.Current();

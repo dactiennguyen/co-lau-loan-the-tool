@@ -16,6 +16,14 @@ pub const ZONE_MAX: u8 = 20;
 /// làm ngập gói PlayerLeave/PlayerEnter của hai khu]
 pub const SWITCH_GAP: std::time::Duration = std::time::Duration::from_secs(3);
 
+/// Khu Công thành của 12 châu (docs/rules/clan.md#12-châu) [project đặt]: khu từ [`ZONES`] trở lên, mỗi sứ quân khởi binh
+/// một khu ở bản đồ của châu; không có trong danh sách khu, không đổi khu tới được, boss bản đồ / thế giới không xuất hiện.
+pub const SIEGE_ZONE_FIRST: u8 = ZONES;
+
+pub fn is_siege_zone(zone: u8) -> bool {
+    zone >= SIEGE_ZONE_FIRST
+}
+
 /// Một bản đồ và một khu: nơi người chơi thấy nhau, đánh cùng quái, nhặt cùng đồ.
 pub type Room = (u16, u8);
 

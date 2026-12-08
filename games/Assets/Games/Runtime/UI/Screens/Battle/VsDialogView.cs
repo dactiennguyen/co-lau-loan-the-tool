@@ -24,7 +24,7 @@ namespace Games.UI.Screens
         public readonly VsDialogModel Model = new VsDialogModel();
 
         /// <param name="fullNames">trận xếp hạng: tên đủ như ảnh DT5 <c>p45</c>, thu nhỏ chữ khi tràn tấm thay vì cắt "..."
-        /// (<see cref="BattleVsSpec.NameEdge"/>); không có dòng danh hiệu vì remake chưa có danh hiệu.</param>
+        /// (<see cref="BattleVsSpec.NameEdge"/>). Dòng 3 dưới tên là tên danh hiệu đang đeo (như "Đại Hiệp" ở <c>p45</c>), không có thì bỏ.</param>
         public VsDialogView(Transform parent, int width, int height, CharacterRecord player, CharacterOptionSet options, BattleTarget target, int mobSheet = -1,
             bool fullNames = false)
         {
@@ -42,13 +42,13 @@ namespace Games.UI.Screens
             if (!mineTop) theirs.SetAsLastSibling();
 
             _rig = Hero(mine, BoxX(mineTop), player, options, mineTop);
-            Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, null, fullNames);
+            Texts(mine, mineTop, player?.name ?? "", player?.element ?? -1, player?.level ?? 1, TitleLine(player), fullNames);
             // Khiêu chiến: đối thủ là người chơi, vẽ như mình (đứng, quay về phía mình), không có dòng IQ [Chưa đo: hộp VS của game gốc
             // khi khiêu chiến chưa chụp].
             if (target.Rival != null)
             {
                 _rival = Hero(theirs, BoxX(!mineTop), target.Rival, options, !mineTop);
-                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, null, fullNames);
+                Texts(theirs, !mineTop, target.Name, target.Element, target.Level, TitleLine(target.Rival), fullNames);
             }
             else
             {
@@ -63,6 +63,10 @@ namespace Games.UI.Screens
                 _sparks[i] = UiKit.SpriteImg(_root, "Spark " + i, null, 0, 0, BattleSparkSpec.Size, BattleSparkSpec.Size);
             Present();
         }
+
+        /// <summary>Dòng 3 của tấm người chơi: tên món danh hiệu đang đeo (<see cref="CharacterRecord.title"/>, giao thức 13); null khi không có.</summary>
+        internal static string TitleLine(CharacterRecord c) =>
+            c != null && c.title > 0 && ItemArt.Catalog.Get(c.title) is Games.Core.Items.ItemDef d && !string.IsNullOrEmpty(d.name) ? d.name : null;
 
         static int BoxX(bool top) => top ? BattleVsSpec.PortraitInset : BattleVsSpec.OpponentPortraitX;
 

@@ -433,7 +433,8 @@ Kết quả: 3 tab ở 260 và 240: Chính (30, 55), Phụ (89, 48), Đấu trư
   3. hiện bằng `com.f.sqa.a(sqfh, false)`, rồi `w()`;
   4. gọi ngay `sqdn.i()`, nên `B` = true từ đầu.
 - Thời gian theo bảng 1.1.2: trượt 3 tick, `A` đếm 20 tick, đóng ở tick 22 (khoảng 0,9 s, tick 40 ms), rồi mở bàn cờ. `K` = 2000 là hạn chờ. Không có chạm nào đóng hộp: hộp tự đóng theo tick.
-- Dòng 3 dưới tên là danh hiệu ("Đại Hiệp" ở `p45`). Tên lấy từ `D.b` / `C.c`, cắt ở 100.
+- Dòng 3 dưới tên là danh hiệu ("Đại Hiệp" ở `p45`). Tên lấy từ `D.b` / `C.c`, cắt ở 100. Nguồn chữ "Đại Hiệp" chưa lần (không
+  phải tên món 723–726); remake ghi tên món danh hiệu đang đeo (`VsDialogView.TitleLine`), không đeo thì không có dòng 3.
 - Nơi gọi: `com.f.sqa.b(sqcd, sqcd, Z, [B, [B, [B, I, B, B)` (`b47` 0x25dbc60, lối vào trận). Hàm này gọi `sqlh.a(sqcd, sqcd, Z)` ở 0x25dd154, còn nhánh kia gọi bản 9 tham số ở 0x25dd430. Vậy thẻ được tạo **lúc nhận gói vào trận `s2c/22`**, không phải trước đó (DT5 cũng có: `s2c/22` 20:28:00.045, ảnh `p45` 20:28:05). Điều kiện rẽ nhánh chưa chốt (Còn mở).
 
 **Khiên ở dòng Danh sách trận** (`com.g.m.sqm.b(sqe)` `b5` 0x33dc08c, gọi `com.mh.u.sqj.a(sqe)` `a4` 0x1fbc6d8; giả lập 05/12):
@@ -487,7 +488,8 @@ Kết quả: 3 tab ở 260 và 240: Chính (30, 55), Phụ (89, 48), Đấu trư
   mở vẫn hiện** (`WorldAttack.StartTransition` không gọi `SetPlayVisible(false)` khi `immediate`); thời gian của hộp như trận thường
   (22 tick). [Suy luận] Lý do: `p45` chụp 5 giây sau `s2c/22` vẫn thấy HUD; nguồn của `z` chưa lần.
 - Tên trên hộp VS trận xếp hạng: tên đủ, không cắt "..."; tràn mép tấm (cách mép 8) thì thu nhỏ chữ, nhỏ nhất cỡ 10
-  (`VsDialogView.NameFontFor`, `BattleVsSpec.NameEdge`, `NameFontMin`). Không có dòng danh hiệu vì remake chưa có danh hiệu.
+  (`VsDialogView.NameFontFor`, `BattleVsSpec.NameEdge`, `NameFontMin`). Dòng danh hiệu (dòng 3) có từ giao thức 13 khi người đó đeo
+  danh hiệu ([arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).
   [Suy luận] Lý do: `p45` hiện đủ "o0oBaoThano0o" (13 ký tự); game gốc cắt ở 100 theo phông của nó, phông remake rộng hơn nên cắt ở
   100 đã thành "o0oBaoT...".
 - Khiêu chiến tự do giữ hộp VS cũ (chờ 10 tick, ẩn HUD, tên cắt ở 100). [Suy luận] Lý do: chưa có ảnh hộp VS khiêu chiến tự do trên máy.
@@ -815,7 +817,10 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 - **Dữ liệu:** sổ `com.mh.ae.sqa(int đangĐeo, sqb[])`. Mỗi danh hiệu `com.mh.ae.sqb(int mãVậtPhẩm, int nhóm, bool đãCó, long hạn,
   String cáchLấy)`. Gói đọc: `com.g.r.sqi.a(sqm, int)`, opcode [Chưa rõ].
 - **Tên, mô tả, icon, hình:** remake lấy ở `TitleEntry`, thiếu thì tra `ItemArt.Catalog`. Hình danh hiệu chỉ có trong HudArt cho
-  9260–9264, 9276, 9288, 9289; muốn thêm thì chạy `hudart-add.py vfx/battle/<id>`.
+  9260–9264, 9276, 9288–9291 (9290, 9291 thêm 08/12 cho danh hiệu Đấu Trường); muốn thêm thì chạy `hudart-add.py vfx/battle/<id>`.
+- **Online (giao thức 13):** server chỉ có một danh hiệu đang đeo (`CharacterInfo`), nên sổ có đúng một dòng ở nhóm Chung (hạn còn
+  lại tính bằng đồng hồ máy), không có nút Đeo / Tháo (`TitleState.ReadOnly`), không đeo thì sổ rỗng
+  (`RemoteWorldSource.ApplyTitle`, [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).
 - **Dữ liệu giả** `HudState.titles`: nhóm Chung như ảnh (427, 428, 429, 430, 723, 724, đều chưa có), nhóm Sứ quân / Châu có 658
   (đã có, còn 3 ngày).
 

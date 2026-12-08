@@ -22,6 +22,7 @@ Mẫu là game gốc ([08-server-map-zone](../../../docs/app/events/08-server-ma
 | Đổi khu | Trong cùng bản đồ, giữ nguyên chỗ đứng. Khu đầy: "Khu vực này đã đủ người"; đang ở khu đó: "Bạn đang ở khu vực này"; khu không có: "Không có khu vực này"; đổi tiếp trong vòng 3 giây: "Đổi khu quá nhanh, vui lòng chờ một lát" | gói [Đo]; câu và 3 giây chờ: project |
 | Trong trận | Không đổi khu ("Đang trong trận"); xem danh sách được | project |
 | Boss thế giới | Một thanh máu chung cả bản đồ (không chia khu); khi boss ra hay chết, mỗi khu có người nhận Mobs của khu mình | project |
+| Khu Công thành (giao thức 13) | Khu 100–255 (`SIEGE_ZONE_FIRST`) ở bản đồ của 12 châu, mỗi sứ quân khởi binh một khu, chỉ vào / ra qua NPC châu; không có trong ZoneList, không đổi khu được ("Đang trong Công thành, không thể đổi khu…"), chỉ có quái thủ thành, boss không ra ([12 châu](clan.md#12-châu)) | câu [Đo code `sqc`]; khu: project |
 
 Sau khi đổi khu server gửi: Zone, Mobs (của khu mới), Players (người trong khu mới), GroundList (khi khu có đồ). Người ở
 khu cũ nhận PlayerLeave, người ở khu mới nhận PlayerEnter. Lúc vào game và sau khi qua cổng, gói Zone đi ngay sau Map.

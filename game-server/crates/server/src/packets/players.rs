@@ -28,7 +28,8 @@ impl PlayerInfo {
 }
 
 /// Đuôi của PlayerInfo và PlayerLook: `u16 thú cưng, i32 nón, i32 áo, i32 vũ khí, i32 cánh, i32 hào quang,
-/// u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón`.
+/// u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón, u16 danh hiệu` (danh hiệu từ giao thức 13: mã vật phẩm danh hiệu còn hạn,
+/// 0 = không có; docs/rules/arena.md#danh-hiệu).
 pub(crate) fn write_look(w: Writer, l: &Look) -> Writer {
     w.u16(l.pet)
         .u32(l.hat as u32)
@@ -39,6 +40,7 @@ pub(crate) fn write_look(w: Writer, l: &Look) -> Writer {
         .u8(l.weapon_plus)
         .u8(l.weapon_element as u8)
         .u8(l.hide_hat as u8)
+        .u16(l.title)
 }
 
 pub(crate) fn body(w: Writer) -> Arc<[u8]> {
@@ -127,6 +129,7 @@ pub mod client {
             weapon_plus: rd.u8()?,
             weapon_element: rd.u8()? as i8,
             hide_hat: rd.u8()? == 1,
+            title: rd.u16()?,
         })
     }
 

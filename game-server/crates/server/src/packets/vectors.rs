@@ -113,6 +113,11 @@ fn frame(opcode: u16, payload: &[u8]) -> Vec<u8> {
 fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let cat = Catalog::sample();
     let p = player(&cat);
+    // Danh vọng, danh hiệu (giao thức 13): CharacterInfo lúc giờ cố định trước hạn.
+    let mut titled = p.clone();
+    titled.character.fame = 1234;
+    titled.character.title = 726;
+    titled.character.title_until = 1_800_000_000_000;
     let mut hidden = p.clone();
     hidden.character.hide_hat = true;
     let layouts = Layouts::builtin();
@@ -156,6 +161,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             weapon_plus: 12,
             weapon_element: 4,
             hide_hat: false,
+            title: 726,
         },
     };
     let other_battle = PlayerInfo {
@@ -274,13 +280,19 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "CharacterInfo",
             s2c::CHARACTER_INFO,
-            info_body(&cat, &p),
+            info_body(&cat, &p, 1_700_000_000_000),
         ),
         (
             "s2c",
             "CharacterInfo(hide hat)",
             s2c::CHARACTER_INFO,
-            info_body(&cat, &hidden),
+            info_body(&cat, &hidden, 1_700_000_000_000),
+        ),
+        (
+            "s2c",
+            "CharacterInfo(title)",
+            s2c::CHARACTER_INFO,
+            info_body(&cat, &titled, 1_700_000_000_000),
         ),
         // Bản đồ (bước 2).
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
@@ -949,7 +961,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "PlayerInfo",
             s2c::PLAYER_INFO,
-            player_info_body(&cat, &p),
+            player_info_body(&cat, &p, 1_700_000_000_000),
         ),
         (
             "s2c",
@@ -1084,7 +1096,119 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     v.extend(boss_vectors());
     v.extend(clan_vectors());
     v.extend(clan_info_vectors());
+    v.extend(clan_siege_vectors(&cat));
     v
+}
+
+// ---- 12 châu (giao thức 13) ----
+
+/// 12 châu (giao thức 13, docs/rules/clan.md#12-châu): lệnh 30, 31 và bảng (loại 31) đang Khởi binh, đủ dòng có chủ, chưa
+/// có chủ, đang khởi binh.
+fn clan_siege_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
+    use super::clan::board_body;
+    use super::clan::client as cc;
+    use game_core::clan::{ChauDef, SiegeBoard, SiegeBoardRow, SiegePhase};
+    let mut cat = cat.clone();
+    let gift = cat.items.first().map_or(0, |i| i.id);
+    let r = &mut cat.clan_siege;
+    r.leader_reward = vec![(gift, 1)];
+    r.chaus = vec![ChauDef {
+        id: 4,
+        name: "Bạch Nham".into(),
+        map: 8,
+        npc: 134,
+        level: 50,
+        xu_khoa_percent: 0,
+        stone_percent: 25,
+        raid_turns: 0,
+        warlord_turns: 0,
+    }];
+    let row = |id: u8, name: &str, level: u16, map: u16| SiegeBoardRow {
+        id,
+        name: name.into(),
+        level,
+        map,
+        holder: 0,
+        holder_name: String::new(),
+        holder_flag: 0,
+        declared: 0,
+        best: 0,
+        xu_khoa_percent: 0,
+        stone_percent: 0,
+        raid_turns: 0,
+        warlord_turns: 0,
+    };
+    let board = SiegeBoard {
+        phase: SiegePhase::Declare,
+        start_at: 1_700_000_000_000,
+        end_at: 1_700_007_200_000,
+        rows: vec![
+            SiegeBoardRow {
+                xu_khoa_percent: 4,
+                ..row(1, "Hồng Giang", 20, 4)
+            },
+            SiegeBoardRow {
+                holder: 7,
+                holder_name: "Hắc Long".into(),
+                holder_flag: 3,
+                declared: 2,
+                best: 0,
+                stone_percent: 25,
+                ..row(4, "Bạch Nham", 50, 8)
+            },
+            SiegeBoardRow {
+                declared: 1,
+                raid_turns: 1,
+                warlord_turns: 1,
+                ..row(11, "Lam Lĩnh", 120, 9)
+            },
+        ],
+        mine: 4,
+        clan_points: 12,
+        my_points: 5,
+        in_clan: true,
+        leader: true,
+    };
+    vec![
+        (
+            "c2s",
+            "Clan(siege board)",
+            c2s::CLAN,
+            cc::cmd(cc::SIEGE_BOARD),
+        ),
+        (
+            "c2s",
+            "Clan(siege declare)",
+            c2s::CLAN,
+            cc::siege_declare(4),
+        ),
+        ("c2s", "Clan(siege cancel)", c2s::CLAN, cc::siege_declare(0)),
+        (
+            "s2c",
+            "Clan(siege board)",
+            s2c::CLAN,
+            board_body(&board, &cat),
+        ),
+        (
+            "s2c",
+            "Clan(siege board empty)",
+            s2c::CLAN,
+            board_body(
+                &SiegeBoard {
+                    phase: SiegePhase::Running,
+                    start_at: 0,
+                    end_at: 0,
+                    rows: Vec::new(),
+                    mine: 0,
+                    clan_points: 0,
+                    my_points: 0,
+                    in_clan: false,
+                    leader: false,
+                },
+                &cat,
+            ),
+        ),
+    ]
 }
 
 /// `[clan_camp]` mẫu của vector: hai Binh pháp (chữ của game gốc, DT4), Doanh Trại M26, ải M27, M28.
@@ -1212,6 +1336,7 @@ fn clan_sample() -> game_core::clan::Clan {
         chat: Vec::new(),
         tactics: [(1, 1), (2, 2)].into_iter().collect(),
         raid: Default::default(),
+        siege: Default::default(),
     }
 }
 

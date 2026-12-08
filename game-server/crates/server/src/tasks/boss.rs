@@ -79,6 +79,13 @@ pub(crate) async fn run(shared: Shared) {
             for ev in events {
                 announce(&shared, spawn, &ev);
                 if let Event::Ended { record, .. } = ev {
+                    // Thưởng sứ quân (docs/rules/clan.md#thưởng-bạch-hổ), ngoài khoá boss như ghi lịch sử.
+                    let run =
+                        crate::handlers::clan::boss::run_of(&record, names(&shared.cat(), spawn).0);
+                    let s = shared.clone();
+                    tokio::spawn(async move {
+                        crate::handlers::clan::boss::reward(&s, &run).await;
+                    });
                     tokio::spawn(save(shared.clone(), record));
                 }
             }

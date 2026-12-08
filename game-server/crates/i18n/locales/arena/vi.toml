@@ -58,4 +58,5 @@ ranked_mail_body = "Bạn đã hoàn thành %{matches} trận Đấu trường h
 # Thư thưởng tuần (top 10 mỗi bậc, docs/rules/arena.md#thưởng-tuần): câu chữ project đặt theo kiểu thư thưởng ngày.
 ranked_weekly_title = "Thưởng tuần Đấu trường"
 ranked_weekly_body = "Bạn đứng hạng %{rank} bậc %{range} Đấu trường tuần qua"
+ranked_fame_added = "Danh vọng +%{fame} (đã cộng vào nhân vật)"
 ranked_weekly_body_locked = "Bạn đứng hạng %{rank} bậc %{range} Đấu trường tuần qua. Bậc chưa có đủ %{need} người được xếp hạng nên phần Xu nhận bằng Xu khóa"

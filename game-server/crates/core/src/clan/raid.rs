@@ -372,6 +372,10 @@ pub struct RaidWeek {
     /// Thư "Thưởng Tiễu phỉ" / "Thưởng Phỉ tướng" chưa gửi được (quân công đã cộng trong sổ): server chỉ gửi sau khi sổ
     /// đã ghi, gửi được thì bỏ.
     pub unpaid: Vec<RaidMail>,
+    /// Phiên boss thế giới đã thưởng sứ quân (docs/rules/clan.md#thưởng-bạch-hổ): lúc mở phiên mới nhất theo spawn. Không
+    /// đặt lại khi sang tuần; nằm ở đây cùng các hoạt động khác của sứ quân.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub boss_paid: BTreeMap<u32, u64>,
 }
 
 /// Một thư thưởng cuối lượt còn chờ gửi.
@@ -516,10 +520,14 @@ pub(super) fn clan_bonus(cat: &Catalog, c: &Clan, effect: TacticEffect) -> u32 {
 fn turns(cat: &Catalog, c: &Clan) -> RaidTurns {
     let r = &cat.clan_raid;
     let extra = clan_bonus(cat, c, TacticEffect::RaidTurns).min(u8::MAX as u32) as u8;
-    let total = r.weekly.saturating_add(extra);
+    // Châu đang giữ (Cửu Phong, Tam Khê, Lam Lĩnh): +lượt mỗi tuần (docs/rules/clan.md#12-châu).
+    let (chau_raid, chau_warlord) = super::siege::extra_turns(cat, c);
+    let total = r.weekly.saturating_add(extra).saturating_add(chau_raid);
     let warlord = if c.level >= r.warlord_clan_level {
         let extra = super::camp::warlord_turns(&cat.clan_camp, c).min(u8::MAX as u32) as u8;
-        r.warlord_weekly.saturating_add(extra)
+        r.warlord_weekly
+            .saturating_add(extra)
+            .saturating_add(chau_warlord)
     } else {
         0
     };
@@ -939,10 +947,8 @@ impl Book {
     ) -> Option<RaidWin> {
         let r = &cat.clan_raid;
         let id = *self.index.get(&character)?;
+        self.settle_in_place(id, now);
         let c = self.clans.get_mut(&id)?;
-        if c.settle(now) {
-            self.dirty.insert(id);
-        }
         let raid = c.raid.current.as_mut().filter(|x| {
             x.running()
                 && x.started_at == ticket.started_at
@@ -1010,12 +1016,13 @@ impl Book {
         let back_ms = cat.clan_raid.return_secs as u64 * SECOND_MS;
         let mut events = Vec::new();
         let mut says = Vec::new();
+        let mut settled = false;
         for c in self.clans.values_mut() {
             let Some(x) = c.raid.current.as_ref() else {
                 continue;
             };
             if x.running() && now >= x.ends_at {
-                c.settle(now);
+                settled |= c.settle(now);
                 if let Some((end, s)) = c.end_raid(cat, now) {
                     says.extend(s.into_iter().map(|s| (c.id, s)));
                     events.push(RaidEvent::Ended(end));
@@ -1026,6 +1033,9 @@ impl Book {
                 events.push(RaidEvent::Return { clan: c.id });
                 self.dirty.insert(c.id);
             }
+        }
+        if settled {
+            self.publish();
         }
         (events, says)
     }

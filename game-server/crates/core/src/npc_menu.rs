@@ -89,6 +89,10 @@ pub enum Action {
     /// Dòng `warlord_label` của `[clan_raid] start_npc` khi có Phỉ tướng (`warlord` ≠ 0): khởi binh Phỉ tướng
     /// (docs/rules/clan.md#phỉ-tướng); không có thì dòng báo "chưa mở" như việc chưa làm.
     WarlordStart,
+    /// Dòng `enter_label` / `leave_label` của NPC châu (`[clan_siege] chau.npc`): vào / rời khu Công thành của bản đồ châu
+    /// (docs/rules/clan.md#12-châu).
+    SiegeEnter,
+    SiegeLeave,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -276,6 +280,15 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
         }
         if r.warlord_enabled() && r.start_npc == npc_id && label == r.warlord_label {
             return Some(Action::WarlordStart);
+        }
+    }
+    let g = &cat.clan_siege;
+    if g.enabled() && g.chaus.iter().any(|c| c.npc == npc_id) {
+        if label == g.enter_label {
+            return Some(Action::SiegeEnter);
+        }
+        if label == g.leave_label {
+            return Some(Action::SiegeLeave);
         }
     }
     if label == CLOSE_LABEL {

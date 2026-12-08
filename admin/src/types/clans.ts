@@ -122,6 +122,19 @@ export interface ClanDetail extends ClanRow {
   chat: ClanChatLine[]
 }
 
+/** POST /clans/{id}/refund-raid: trả lại một lượt đã khởi binh tuần này. */
+export interface ClanRefund {
+  kind: 'bandits' | 'warlord'
+  note: string
+}
+
+/** POST /clans/{id}/tactic: đặt cấp một Binh pháp (0 là bỏ). */
+export interface ClanTacticSet {
+  tactic: number
+  level: number
+  note: string
+}
+
 /** POST /clans/{id}/adjust: cộng (âm là trừ) Thanh thế, quân lương; đặt cấp. */
 export interface ClanAdjust {
   prestige: number

@@ -100,6 +100,12 @@ pub struct Catalog {
     /// Tiễu phỉ: lượt đánh phỉ của sứ quân ở Sơn Trại M27 (docs/rules/clan.md#tiễu-phỉ).
     #[serde(default)]
     pub clan_raid: crate::clan::RaidRules,
+    /// Từ cấm (tên, cáo thị, chat sứ quân) và thưởng sứ quân sau boss thế giới (docs/rules/clan.md#lọc-từ-cấm).
+    #[serde(default)]
+    pub clan_rules: crate::clan::ClanRules,
+    /// Tranh hùng 12 châu: khởi binh, Công thành đánh quái thủ thành, quyền lợi giữ châu (docs/rules/clan.md#12-châu).
+    #[serde(default)]
+    pub clan_siege: crate::clan::SiegeRules,
     /// Chợ trời: phí, thời gian bán, phí chợ, khoảng giá (docs/rules/market.md#cấu-hình).
     #[serde(default)]
     pub market: crate::market::MarketRules,
@@ -314,8 +320,11 @@ impl Catalog {
         crate::auto::problems(self, &mut out);
         crate::luyen_nguc::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
+        crate::titles::problems(self, &mut out);
         crate::clan::camp::problems(self, &mut out);
         crate::clan::raid::problems(self, &mut out);
+        crate::clan::rules::problems(self, &mut out);
+        crate::clan::siege::problems(self, &mut out);
         crate::mail::level::problems(self, &mut out);
         crate::market::problems(self, &mut out);
         crate::alerts::problems(self, &mut out);

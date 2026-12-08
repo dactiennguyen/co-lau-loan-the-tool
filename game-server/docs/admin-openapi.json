@@ -2595,6 +2595,100 @@
         }
       }
     },
+    "/clans/{id}/cancel-disband": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Huỷ giải tán đang chờ (Chủ soái lỡ tay): như Chủ soái bấm huỷ, nhật ký \"Quản trị huỷ giải tán sứ quân\".",
+        "operationId": "cancel_disband",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sứ quân không đang chờ giải tán",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clans/{id}/clear-chat": {
       "post": {
         "tags": [
@@ -3095,6 +3189,110 @@
         }
       }
     },
+    "/clans/{id}/refund-raid": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Trả lại một lượt Tiễu phỉ / Phỉ tướng đã khởi binh tuần này (lỗi server làm hỏng lượt): lượt đã khởi binh của tuần\ngiảm 1, nhật ký sứ quân \"Quản trị trả lại một lượt …\". Lượt đang đánh (nếu có) vẫn đánh tiếp.",
+        "operationId": "refund_raid",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tuần này chưa khởi binh lượt nào, lý do quá dài",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/clans/{id}/rename": {
       "post": {
         "tags": [
@@ -3138,6 +3336,110 @@
           },
           "400": {
             "description": "Tên sai luật hay đã có",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có sứ quân",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clans/{id}/tactic": {
+      "post": {
+        "tags": [
+          "Sứ quân"
+        ],
+        "summary": "Đặt cấp một Binh pháp (bù, phạt, sửa lỗi): không trừ hay trả quân lương, không cần cấp sứ quân; nhật ký \"Quản trị đặt\n… từ cấp … thành cấp …\". Uy danh đổi thì thẻ trên đầu thành viên đổi theo.",
+        "operationId": "tactic",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã sứ quân",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TacticReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_ClanOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không có Binh pháp, cấp quá tối đa, không đổi gì, lý do quá dài",
             "content": {
               "application/json": {
                 "schema": {
@@ -3758,7 +4060,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, ground, luyen_nguc",
+            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules",
             "required": true,
             "schema": {
               "type": "string"
@@ -20696,7 +20998,11 @@
           "y",
           "points",
           "skillPoints",
-          "expX2Until"
+          "expX2Until",
+          "fame",
+          "title",
+          "titleName",
+          "titleUntil"
         ],
         "properties": {
           "element": {
@@ -20720,6 +21026,12 @@
           "expX2Until": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "fame": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Danh vọng (docs/rules/arena.md#danh-vọng).",
             "minimum": 0
           },
           "hp": {
@@ -20760,6 +21072,21 @@
           "skillPoints": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "title": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Danh hiệu đã đặt (mã vật phẩm, 0 = không có) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.",
+            "minimum": 0
+          },
+          "titleName": {
+            "type": "string"
+          },
+          "titleUntil": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ms Unix.",
             "minimum": 0
           },
           "x": {
@@ -25337,6 +25664,14 @@
           }
         }
       },
+      "RaidKindReq": {
+        "type": "string",
+        "description": "Loại lượt trả lại.",
+        "enum": [
+          "bandits",
+          "warlord"
+        ]
+      },
       "RaidNowOut": {
         "type": "object",
         "required": [
@@ -25635,6 +25970,22 @@
             "minimum": 0
           }
         }
+      },
+      "RefundReq": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/RaidKindReq"
+          },
+          "note": {
+            "type": "string",
+            "description": "Lý do (chỉ ghi vào lịch sử thao tác), tối đa 200 ký tự."
+          }
+        },
+        "additionalProperties": false
       },
       "RemoveReq": {
         "type": "object",
@@ -27081,12 +27432,20 @@
           "y",
           "xu",
           "xuKhoa",
-          "luong"
+          "luong",
+          "fame",
+          "title",
+          "titleUntil"
         ],
         "properties": {
           "exp": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "fame": {
+            "type": "integer",
+            "format": "int32",
             "minimum": 0
           },
           "level": {
@@ -27113,6 +27472,16 @@
                 "$ref": "#/components/schemas/QuestSummary"
               }
             ]
+          },
+          "title": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "titleUntil": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           },
           "x": {
             "type": "integer",
@@ -27202,6 +27571,32 @@
             "type": "string"
           }
         }
+      },
+      "TacticReq": {
+        "type": "object",
+        "required": [
+          "tactic",
+          "level"
+        ],
+        "properties": {
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cấp mới, 0 tới cấp tối đa của Binh pháp đó (0 là bỏ).",
+            "minimum": 0
+          },
+          "note": {
+            "type": "string",
+            "description": "Lý do (chỉ ghi vào lịch sử thao tác), tối đa 200 ký tự."
+          },
+          "tactic": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã Binh pháp (`[clan_camp] tactics`).",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
       },
       "TemplateIn": {
         "type": "object",

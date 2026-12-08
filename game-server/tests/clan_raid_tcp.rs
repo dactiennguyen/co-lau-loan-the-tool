@@ -213,6 +213,7 @@ fn clan(id: u32, name: &str, members: Vec<Member>, now: u64) -> Clan {
         chat: Vec::new(),
         tactics: Default::default(),
         raid: Default::default(),
+        siege: Default::default(),
     }
 }
 

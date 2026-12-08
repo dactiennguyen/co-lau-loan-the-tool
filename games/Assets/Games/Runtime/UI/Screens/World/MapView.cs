@@ -126,7 +126,7 @@ namespace Games.UI.Screens
         public void ShowHero(CharacterRecord character, CharacterOptionSet options)
         {
             _hero?.Show(character, options);
-            _hero?.ShowLabel(character.name, true, character.clan);
+            _hero?.ShowLabel(character.name, true, character.clan, character.title);
             Body?.Apply(character);
             Players.Options = options;
             Players.ShowHeroPet(character.pet, Feet, _hero == null || _hero.FacingRight, Body != null ? HeroFlies : PlatformBody.Flies(character));
@@ -138,7 +138,7 @@ namespace Games.UI.Screens
         /// <summary>Thẻ sứ quân của chính mình vừa đổi (gói Clan Mine): vẽ lại tên + thẻ trên đầu và màu bóng chat cùng sứ quân, không dựng lại hình.</summary>
         public void ShowHeroClan(CharacterRecord character)
         {
-            _hero?.ShowLabel(character.name, true, character.clan);
+            _hero?.ShowLabel(character.name, true, character.clan, character.title);
             _heroClan = character.clan?.id ?? 0;
         }
 

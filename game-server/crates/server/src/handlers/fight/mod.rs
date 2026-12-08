@@ -129,6 +129,18 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
     if let Err(e) = game_core::luyen_nguc::check(&cat, &p, sp.map) {
         return notice_with(w, &e).await;
     }
+    // Quái thủ thành của 12 châu: chỉ ở khu Công thành của sứ quân mình, mang cấp map của châu; khu Công thành chỉ có
+    // quái thủ thành (gói Mobs không gửi quái khác, gói tự chế cũng không đánh được) (docs/rules/clan.md#12-châu).
+    let zone = presence::zone(conn);
+    if game_core::zones::is_siege_zone(zone) && !cat.clan_siege.is_guard(sp.mob) {
+        return notice_with(w, &game_core::clan::ClanError::SiegeWrongMob).await;
+    }
+    if cat.clan_siege.is_guard(sp.mob) {
+        return match super::clan::siege::fight(shared, &p, zone, sp.mob).await {
+            Ok(fight) => begin_with(w, shared, conn, peer, &p, spawn_id, fight, 0).await,
+            Err(e) => notice_with(w, &e).await,
+        };
+    }
     // Ải Tiễu phỉ: mỗi người đánh bản riêng của con quái, mang cấp của mình; tính trận ngay khi thách đấu
     // (docs/rules/clan.md#tiễu-phỉ).
     if cat.clan_raid.is_raid(sp.map) {
@@ -138,7 +150,6 @@ pub(crate) async fn challenge<W: AsyncWrite + Unpin>(
         };
     }
     if MapBosses::is_map_boss(&cat, spawn_id) {
-        let zone = presence::zone(conn);
         let joined = shared
             .map_bosses
             .lock()
@@ -664,7 +675,7 @@ pub(crate) async fn use_item<W: AsyncWrite + Unpin>(
     let seq = next_seq(f);
     let body = item_body(item, &name, hp, mp, &f.battle, seq);
     send(w, s2c::BATTLE_ITEM, &body).await?;
-    send_outcome(w, &shared.cat(), &p, &out, true).await?;
+    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     next(w, shared, conn, peer).await
 }
 
@@ -804,23 +815,25 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     let won = result == BattleResult::Won && boss.is_none() && !battle.no_reward;
     let rates = shared.events.rates();
-    // Ải Tiễu phỉ: không rơi đồ, không Xu khóa [Đo gói DP1].
+    // Ải Tiễu phỉ: không rơi đồ, không Xu khóa [Đo gói DP1]; quái thủ thành cũng vậy [project đặt].
     let rolled =
         won && !in_raid && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
     let drops = if rolled {
-        game_core::ground::roll_with(&cat, &mob, &mut battle.rng, rates)
+        // Giữ châu: dòng bốc đá rơi ít nhất % của châu (docs/rules/clan.md#12-châu).
+        let stone = super::clan::siege::perks(shared, id).stone_percent;
+        game_core::ground::roll_stones(&cat, &mob, &mut battle.rng, rates, stone)
     } else {
         Vec::new()
     };
     let extra_wear = battle.roll_wear(&cat.battle);
     let mut rewards = Rewards::default();
     // Luyện binh của sứ quân: +% EXP trận thắng quái, nhân cùng hệ số sự kiện (docs/rules/clan.md#binh-pháp).
-    let drill = super::clan::bonus(shared, id, game_core::clan::TacticEffect::MobExp).await;
+    let drill = super::clan::bonus(shared, id, game_core::clan::TacticEffect::MobExp);
     let exp_percent = game_core::clan::camp::drill_exp_percent(shared.events.exp_percent(), drill);
-    let exp_permille = if in_raid {
-        cat.clan_raid.exp_permille
-    } else {
-        PERMILLE
+    let exp_permille = match ticket {
+        Some(ClanTicket::Raid(_)) => cat.clan_raid.exp_permille,
+        Some(ClanTicket::Siege(_)) => cat.clan_siege.exp_permille,
+        None => PERMILLE,
     };
     let done = act(w, shared, conn, peer, |cat, p, out| {
         rewards = apply_result_scaled(
@@ -842,8 +855,10 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     };
     if won {
         super::clan::battle_won(shared, id).await;
-        if let Some(ticket) = ticket {
-            super::clan::raid::won(shared, id, ticket).await;
+        match ticket {
+            Some(ClanTicket::Raid(t)) => super::clan::raid::won(shared, id, t).await,
+            Some(ClanTicket::Siege(t)) => super::clan::siege::won(shared, id, t).await,
+            None => {}
         }
     }
     shared.history.battle(game_storage::BattleRow {
@@ -889,7 +904,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     )
     .await?;
     super::ground::dropped(w, shared, conn, &drops).await?;
-    send_outcome(w, &cat, &p, &out, true).await?;
+    send_outcome(w, (shared.clock)(), &cat, &p, &out, true).await?;
     send_mobs(w, shared, (p.character.map, zone)).await?;
     tracing::info!(
         "[{peer}] {} {} {} (+{} EXP, +{} Xu)",

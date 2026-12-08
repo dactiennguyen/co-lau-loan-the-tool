@@ -635,23 +635,67 @@ fn weekly_mail_pays_the_tier_of_the_rank() {
     assert_eq!((m.xu, m.xu_khoa), (80_000, 0));
     assert_eq!(
         items(&m),
-        [(716, 40, true), (9, 3, true), (10, 3, true), (5, 1, true)]
+        [
+            (716, 40, true),
+            (9, 3, true),
+            (10, 3, true),
+            (5, 1, true),
+            (723, 1, true)
+        ]
     );
     assert!(m.title.starts_with("arena.ranked_weekly_title"));
     let m = weekly_mail(&cat, From30, 9, &win(2, false), tr()).unwrap();
     assert_eq!(m.xu, 25_000);
     assert_eq!(
         items(&m),
-        [(716, 30, true), (9, 2, true)],
+        [(716, 30, true), (9, 2, true), (724, 1, true)],
         "30-50 không có Huyết Thạch"
     );
     let m = weekly_mail(&cat, From151, 9, &win(4, true), tr()).unwrap();
     assert_eq!((m.xu, m.xu_khoa), (0, 60_000), "luật 2k: Xu khóa");
     assert!(m.body.starts_with("arena.ranked_weekly_body_locked"));
-    assert_eq!(items(&m), [(716, 15, true)]);
+    assert_eq!(items(&m), [(716, 15, true), (737, 1, true)]);
     let m = weekly_mail(&cat, From51, 9, &win(10, false), tr()).unwrap();
-    assert_eq!((m.xu, items(&m)), (20_000, vec![(716, 10, true)]));
+    assert_eq!(
+        (m.xu, items(&m)),
+        (20_000, vec![(716, 10, true), (737, 1, true)])
+    );
     assert!(weekly_mail(&cat, From51, 9, &win(11, false), tr()).is_none());
+}
+
+#[test]
+fn fame_of_daily_and_weekly_rewards_and_its_mail_line() {
+    let mut cat = Catalog::builtin();
+    let r = &cat.arena.ranked;
+    assert_eq!(daily_fame(r), 10, "+10 danh vọng mỗi ngày [Thưởng]");
+    let weekly: Vec<u32> = (1..=11).map(|k| weekly_fame(r, k)).collect();
+    assert_eq!(weekly, [100, 60, 40, 30, 30, 20, 20, 20, 20, 20, 0]);
+    let tr = crate::action::test_translate;
+    let m = daily_mail(&cat, From30, 9, tr()).unwrap();
+    let last = m.body.lines().last().unwrap();
+    assert!(
+        m.body.lines().count() == 2
+            && last.starts_with("arena.ranked_fame_added")
+            && last.contains("\"10\""),
+        "{}",
+        m.body
+    );
+    let w = Winner {
+        id: 1,
+        rank: 2,
+        ranked: 20,
+        xu_locked: false,
+    };
+    let m = weekly_mail(&cat, From51, 9, &w, tr()).unwrap();
+    let last = m.body.lines().last().unwrap();
+    assert!(
+        last.starts_with("arena.ranked_fame_added") && last.contains("\"60\""),
+        "{}",
+        m.body
+    );
+    cat.arena.ranked.daily_fame = 0;
+    let m = daily_mail(&cat, From30, 9, tr()).unwrap();
+    assert!(!m.body.contains("fame_added"), "0 thì không có dòng");
 }
 
 #[test]

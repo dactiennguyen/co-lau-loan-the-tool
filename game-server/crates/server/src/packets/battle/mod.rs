@@ -66,10 +66,18 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
     let cat = &shared.cat();
     let now = Instant::now();
     let now_ms = common::time::now_ms();
+    // 12 châu: khu Công thành (khu từ `zones::ZONES` trở lên ở bản đồ của châu) chỉ có quái thủ thành, mang cấp map của
+    // châu; khu thường không có quái thủ thành (docs/rules/clan.md#12-châu).
+    let siege = &cat.clan_siege;
+    let chau_level = siege
+        .chau_of_map(map)
+        .filter(|_| siege.enabled() && game_core::zones::is_siege_zone(zone))
+        .map(|c| c.level);
     let here: Vec<_> = cat
         .spawns
         .iter()
         .filter(|s| s.map == map)
+        .filter(|s| siege.is_guard(s.mob) == chau_level.is_some())
         .filter_map(|s| Some((s, cat.mob(s.mob)?)))
         .collect();
     let mut body = Writer::new().u16(here.len() as u16);
@@ -85,7 +93,7 @@ pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
             .u32(s.id)
             .u32(m.id)
             .str(&m.name)
-            .u16(m.level)
+            .u16(chau_level.unwrap_or(m.level))
             .u8(m.element)
             .u32(m.sprite)
             .u16(x)

@@ -33,6 +33,9 @@ namespace Games.Core.Character
             c.Luong = r.U64();
             c.Aura = r.U8();
             c.HideHat = r.U8() == 1;
+            c.Fame = r.U32();
+            c.Title = r.U16();
+            c.TitleUntil = (long)r.U64();
             r.End();
             return c;
         }
@@ -45,7 +48,7 @@ namespace Games.Core.Character
             w.U32(c.SkillPoints);
             foreach (uint a in c.Attributes) w.U32(a);
             return w.U32(c.Attack).U32(c.Defense).U32(c.Accuracy).U32(c.Evasion).U32(c.Crit).U64(c.XuLock).U64(c.Luong)
-                .U8(c.Aura).U8(c.HideHat ? 1 : 0).ToArray();
+                .U8(c.Aura).U8(c.HideHat ? 1 : 0).U32(c.Fame).U16(c.Title).U64((ulong)c.TitleUntil).ToArray();
         }
 
         /// <summary>Một món như Bag sau <c>u8 ô</c>: <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.</summary>

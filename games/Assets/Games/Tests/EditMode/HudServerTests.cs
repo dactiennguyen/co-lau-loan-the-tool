@@ -51,6 +51,36 @@ namespace Games.Tests
         };
 
         [Test]
+        public void Fame_and_title_fill_the_stats_and_the_read_only_title_book()
+        {
+            // docs/rules/arena.md#danh-hiệu (giao thức 13): danh vọng dòng 6 cột trái, sổ danh hiệu một dòng đang đeo, không Đeo / Tháo.
+            var rig = new Rig();
+            CharacterInfo info = Info();
+            info.Fame = 1234;
+            info.Title = 726;
+            info.TitleUntil = GameClock.UtcNowMs + 3L * 86_400_000;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            var s = new HudState();
+            var c = new CharacterRecord { name = "cũ", level = 1, appearance = new Appearance() };
+            rig.Source.Apply(s, c);
+            Assert.AreEqual(11, s.Character.Stats.Count);
+            Assert.AreEqual(new KeyValuePair<string, string>("Danh Vọng", "1234"), s.Character.Stats[5]);
+            Assert.AreEqual(new KeyValuePair<string, string>("Chí Mạng", "6%"), s.Character.Stats[10], "cột phải giữ 5 dòng");
+            Assert.AreEqual(726, c.title, "danh hiệu trên đầu của mình");
+            Assert.AreEqual((1, 726, true), (s.Titles.Entries.Count, s.Titles.Worn, s.Titles.ReadOnly));
+            TitleState.TitleEntry e = s.Titles.Entries[0];
+            Assert.AreEqual((726, TitleState.ArenaGroup, true), (e.ItemId, e.Group, e.Owned));
+            Assert.That(e.ExpiresMs, Is.InRange(3L * 86_400_000 - 60_000, 3L * 86_400_000));
+
+            info.Fame = 0;
+            info.Title = 0;
+            info.TitleUntil = 0;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            rig.Source.Apply(s, c);
+            Assert.AreEqual((0, 0, -1), (c.title, s.Titles.Entries.Count, s.Titles.Worn), "hết danh hiệu: sổ rỗng, trên đầu không có");
+        }
+
+        [Test]
         public void Server_sheet_bag_and_gear_fill_the_hud()
         {
             Assume.That(ItemArt.Catalog, Is.Not.Null);

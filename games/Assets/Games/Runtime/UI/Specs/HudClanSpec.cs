@@ -164,6 +164,39 @@ namespace Games.UI.Specs
             public const float TextX = 26, TextW = 428, TimeDy = 5, TimeH = 18, TextDy = 22, TextH = 20;
         }
 
+        /// <summary>
+        /// Bảng Tranh hùng 12 châu (<c>com.g.r.sqb extends sqbb</c>, jadx + trace JNI <c>sqb.a(sqa, sqb, I)</c> / <c>sqb.h()</c>): nội dung rộng
+        /// <c>sqi.c</c> = 480, bảng canh trên; hàng đầu <c>sqcx</c> 472 × 46 padTop 2; danh sách <c>sqcb</c> 480 × (<c>sqi.d</c> 386 − 236 = 150)
+        /// padTop 4; ô chi tiết ScrollPane <c>inventory-no-bar</c> (nền <c>panel_list</c>, lề 14) 472 × 126 padTop 4; hàng nút cao 40 padTop 6
+        /// padBottom 4; <c>sqbb</c> thêm hàng trống 12. Toạ độ trong nội dung, gốc trên trái, y xuống.
+        /// </summary>
+        public static class Siege
+        {
+            public const float W = 480, ContentH = 382, Spacer = 12;
+            /// <summary>Hàng đầu: dòng lịch regular14 <c>sqcj.c</c> (17) + dòng trạng thái chelthm16 <c>sqcj.a</c> (20), khối 37 canh giữa trong 46.</summary>
+            public const float HeadX = 4, HeadW = 472, HeadY = 2, HeadH = 46, HeadLine1H = 17, HeadLine2H = 20;
+            /// <summary>Danh sách <c>sqcb</c> (nền <c>panel_list</c>); vùng cuộn trừ lề 14 trên, dưới như bảng Hậu cần.</summary>
+            public static readonly Rect List = new Rect(0, 52, 480, 150);
+            public static readonly Rect Rows = new Rect(0, 66, 480, 122);
+            /// <summary>Hàng <c>sqce</c>: pad (4, 10, 4, 10), cao 42 + 8, padLeft/Right 16, padBottom 6 trong <c>sqcb</c> (padTop 6).</summary>
+            public const int RowTop = 6, RowStep = 56, ContentPad = 12, MinContentH = 122;
+            public const float RowX = 16, RowW = 448, RowH = 50;
+            /// <summary>Ô chữ trái <c>sqcx(8, f − 172)</c> = 308 × 42: tên chelthm16 <c>sqcj.a</c> (20) + "Cấp …" regular14 <c>sqcj.c</c> (17).</summary>
+            public const float LeftX = 10, LeftW = 308, CellY = 4, CellH = 42, NameH = 20, InfoH = 17;
+            /// <summary>Ô chữ phải <c>sqcx(16, 120)</c> canh phải: "Khởi binh: f" regular14 <c>sqcj.b</c> + trạng thái regular14 <c>sqcj.f</c>.</summary>
+            public const float RightX = 318, RightW = 120, RightLineH = 17;
+            /// <summary>"Đang tải..." / "Chưa tải được thông tin châu." giữa danh sách [project đặt vị trí].</summary>
+            public static readonly Rect Empty = new Rect(0, 50, 480, 22);
+            /// <summary>Ô chi tiết: nền 472 × 126; vùng cuộn trừ lề 14 trên, dưới; bảng con pad (6, 12, 6, 12) trong lề 14 của nền.</summary>
+            public static readonly Rect Detail = new Rect(4, 206, 472, 126);
+            public static readonly Rect DetailRows = new Rect(4, 220, 472, 98);
+            public const float DetailTextX = 26, DetailTextTop = 6, DetailTextW = 420, DetailTitleH = 20, DetailLineH = 17, DetailPad = 6;
+            /// <summary>Hàng nút: nút <c>sqcj.a(chữ, kiểu, sqd)</c> size 200 × 40 giữa hàng; không có nút thì <c>sqcx(8, f − 8)</c> 472 × 40 chữ
+            /// regular14 <c>sqcj.e</c>.</summary>
+            public const float ButtonRowY = 338, ButtonW = 200, ButtonH = 40, ButtonFont = 16;
+            public static readonly Rect Reason = new Rect(4, 338, 472, 40);
+        }
+
         /// <summary>Khi dọc (docs/remake/portrait-mode.md): <c>com.g.p.sqi</c> kế thừa <c>com.g.e.sqba</c>, <c>sqba.a(FF)</c> 0x2925b68 gọi
         /// <c>sqat.a(Window, Stage, khung)</c> 0x28f6634 (không cờ dọc); không hàm native nào của <c>sqi</c>/<c>sqba</c> đọc <c>sqo</c>/<c>squ</c>,
         /// nên khung giữ 520 × 462 (treewalk 30/11) và thu min(1, W/520) như khung Dialog dọc dùng chung.</summary>

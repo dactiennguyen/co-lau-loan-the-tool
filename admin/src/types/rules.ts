@@ -1,4 +1,5 @@
-// Kiểu của các khoá cấu hình thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`, `ground`
+// Kiểu của các khoá cấu hình thêm 08/12: `battle`, `character`, `auto`, `activity`, `arena`, `clan_camp`, `clan_raid`, `ground`,
+// `clan_siege`
 // (game-server/crates/core/src/tuning/, docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân). Ô "chỉ sửa
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
@@ -72,11 +73,19 @@ export interface ActivityRules {
   cost_percent: number
 }
 
-/** Một mốc thưởng tuần: hạng từ sau mốc trước tới `to`; `xu`, `items` theo bậc 1–4. */
+/** Một mốc thưởng tuần: hạng từ sau mốc trước tới `to`; `xu`, `items` theo bậc 1–4; `fame` danh vọng cộng thẳng vào nhân vật. */
 export interface WeeklyTier {
   to: number
+  fame: number
   xu: number[]
   items: ItemQty[][]
+}
+
+/** Thẻ danh hiệu (`[[arena.titles]]`, `core::titles::TitleCard`): dùng món `item` thì đeo danh hiệu `title` (mã vật phẩm) `days` ngày. */
+export interface TitleCard {
+  item: number
+  title: number
+  days: number
 }
 
 /** `[arena.ranked]` (`core::arena::ranked::RankedRules`). Bốn `*_label` chỉ sửa trong world.toml. */
@@ -94,6 +103,8 @@ export interface RankedRules {
   daily_matches: number
   week_matches: number
   daily_rewards: WelfareGift[]
+  /** Danh vọng mỗi ngày đủ trận (cộng thẳng vào nhân vật khi gửi thư thưởng ngày). */
+  daily_fame: number
   week_opponents: number
   weekly_rewards: WeeklyTier[]
   signup_label: string
@@ -103,7 +114,7 @@ export interface RankedRules {
 }
 
 /**
- * `[arena]` (`core::arena::ArenaRules`). Sửa được: `rules_text`, `reward_text`, `cooldown_secs`, `ranked` trừ chữ dòng menu.
+ * `[arena]` (`core::arena::ArenaRules`). Sửa được: `rules_text`, `reward_text`, `cooldown_secs`, `ranked` trừ chữ dòng menu, `titles`.
  * Còn lại chỉ sửa trong world.toml (bản đồ, NPC, chỗ đứng, chữ dòng menu; `duel_level`, `invite_secs` client cũng giữ).
  */
 export interface ArenaRules {
@@ -127,6 +138,8 @@ export interface ArenaRules {
   invite_secs: number
   cooldown_secs: number
   ranked: RankedRules
+  /** Thẻ danh hiệu Đấu Trường (sửa được hết). */
+  titles: TitleCard[]
 }
 
 export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
@@ -224,6 +237,73 @@ export interface RaidRules {
 }
 
 /**
+ * Một châu của `[clan_siege]` (`core::clan::siege::ChauDef`). Chỉ sửa trong world.toml: mã, tên, bản đồ, NPC châu.
+ */
+export interface ChauDef {
+  /** Mã châu 1–12 theo thứ tự bảng của game gốc. */
+  id: number
+  name: string
+  /** Bản đồ của châu (Công thành đánh ở khu riêng của bản đồ này). */
+  map: number
+  /** NPC châu (dòng "Vào Công thành" / "Rời Công thành") đứng ở `map`. */
+  npc: number
+  /** Cấp map: thuế châu và cấp quái thủ thành. */
+  level: number
+  /** +% Xu khóa nhặt được của thành viên. */
+  xu_khoa_percent: number
+  /** Tỉ lệ ra dòng Đá của bảng rơi (%) cho thành viên; 0 là như thường (20%). */
+  stone_percent: number
+  /** Lượt Tiễu phỉ, Phỉ tướng thêm mỗi tuần của sứ quân giữ châu. */
+  raid_turns: number
+  warlord_turns: number
+}
+
+/**
+ * `[clan_siege]` (`core::clan::siege::SiegeRules`): tranh hùng 12 châu (Công thành, đánh quái thủ thành). Chỉ sửa trong
+ * world.toml: chữ hai dòng NPC châu, quái Lính / Tướng, mã, tên, bản đồ, NPC của từng châu (cấp, quyền lợi sửa được).
+ */
+export interface SiegeRules {
+  /** Ngày khởi binh được, 0 = thứ Hai … 6 = Chủ nhật; mọi ngày phải trước `siege_day`. */
+  declare_days: number[]
+  /** Ngày Công thành (0 = thứ Hai … 6 = Chủ nhật). */
+  siege_day: number
+  /** Giờ Công thành: phút trong ngày, giờ Việt Nam (1140 = 19:00). */
+  start_minute: number
+  end_minute: number
+  /** Chỉ sửa trong world.toml. */
+  enter_label: string
+  leave_label: string
+  /** Quái thủ thành Lính, Tướng (0: tắt): chỉ sửa trong world.toml. */
+  soldier: number
+  general: number
+  /** Điểm mỗi trận thắng Lính, Tướng. */
+  soldier_points: number
+  general_points: number
+  /** Điểm tối thiểu để chiếm châu. */
+  min_points: number
+  /** Quái mang cấp map của châu: chỉ số khai ở `base_level` nhân `(cấp / base_level)^…_pow`. */
+  base_level: number
+  hp_pow: number
+  attack_pow: number
+  defense_pow: number
+  /** ‰ EXP trận thắng quái thủ thành so với quái thường cùng cấp. */
+  exp_permille: number
+  /** Thuế châu mỗi tuần vào quỹ: `tax_xu + tax_xu_per_level × cấp map` Xu quân lương và `tax_prestige` Thanh thế. */
+  tax_xu: number
+  tax_xu_per_level: number
+  tax_prestige: number
+  /** Quà Chủ soái mỗi tuần giữ châu (thư, khoá giao dịch). */
+  leader_reward: ItemQty[]
+  /** Ngày ở sứ quân tối thiểu để có quyền lợi. */
+  stay_days: number
+  /** Quân công cho mỗi người có điểm của sứ quân chiếm (giữ) được châu. */
+  win_merit: number
+  /** Server kiểm giờ mỗi bấy nhiêu giây. */
+  check_secs: number
+  chau: ChauDef[]
+}
+
+/**
  * `[ground]` (`core::ground::GroundRules`): đồ rơi trên đất. Server đọc lại mỗi lần dùng (`Ground::set_rules`), không cần
  * khởi động lại. `xu_khoa_percent` chỉ sửa trong world.toml: mức gốc Xu khóa đang chạy do trang Sự kiện giữ.
  */
@@ -253,4 +333,35 @@ export interface LuyenNgucRules {
   xu_percent: number
   /** % tỉ lệ ra mỗi dòng của bảng rơi theo cấp với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
   band_drop_percent: number
+}
+
+/**
+ * `[clan_rules]` (`core::clan::ClanRules`, docs/rules/clan.md#lọc-từ-cấm): từ cấm của tên sứ quân, cáo thị, chat sứ quân và
+ * thưởng sứ quân sau mỗi phiên boss thế giới. Sửa hết được; server đọc lại mỗi lần dùng.
+ */
+export interface ClanRules {
+  filter: WordFilter
+  boss: BossReward
+}
+
+/** Danh sách từ cấm và cách so (`core::chat::WordFilter`). */
+export interface WordFilter {
+  /** Một từ hay nhiều từ cách nhau bằng dấu cách; so cả từ, không phân biệt hoa thường. */
+  words: string[]
+  /** Bỏ dấu tiếng Việt trước khi so. */
+  fold_tones: boolean
+  /** So thêm sau khi bỏ mọi dấu cách, dấu chấm ("v.c.l"). */
+  joined: boolean
+}
+
+/** Thưởng sứ quân sau một phiên boss thế giới (`core::clan::BossReward`). Max 0 là không chặn. */
+export interface BossReward {
+  prestige: number
+  prestige_max: number
+  fund: number
+  fund_max: number
+  merit: number
+  lead_prestige: number
+  reached_only: boolean
+  on_escape: boolean
 }

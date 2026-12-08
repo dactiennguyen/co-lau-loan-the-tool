@@ -176,7 +176,27 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         bag_before: (p.bag == bag).then(|| bag_before.to_vec()),
         ..Default::default()
     };
-    send_outcome(w, &shared.cat(), &p, &out, true).await
+    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await
+}
+
+/// Như [`refresh`] khi không biết túi trước (ghi biết được nhờ đọc lại database): gửi lại cả túi.
+pub(crate) async fn refresh_all<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    note: Option<Notice>,
+) -> SessionResult {
+    let Some((p, _)) = act(w, shared, conn, peer, |_, _, _| Ok(())).await? else {
+        return Ok(());
+    };
+    let out = Outcome {
+        notices: note.into_iter().collect(),
+        character_changed: true,
+        bag_changed: true,
+        ..Default::default()
+    };
+    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await
 }
 
 /// Thư quà đạt cấp của các mốc vừa vượt khi lên từ `from` tới `to` (docs/rules/mail.md#thư-quà-đạt-cấp). Khoá

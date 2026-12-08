@@ -794,6 +794,7 @@
   {"id":733,"name":"Thú cưng Kim Thiềm","desc":"Thú cưng đồng hành, tăng sinh lực, phòng thủ và cản đòn.","type":5,"icon":345,"graphic":9312,"elementBits":7,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":734,"name":"Cánh Phượng Hoàng","desc":"","type":4,"icon":341,"graphic":130200,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
   {"id":735,"name":"Cánh Thanh Long","desc":"","type":4,"icon":342,"graphic":130300,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
-  {"id":736,"name":"Cánh Tinh Hà","desc":"","type":4,"icon":346,"graphic":130400,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5}
+  {"id":736,"name":"Cánh Tinh Hà","desc":"","type":4,"icon":346,"graphic":130400,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":737,"name":"Võ sĩ Lôi Đài (7 ngày)","desc":"Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.","type":7,"icon":335,"graphic":9291,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0}
  ]
 }

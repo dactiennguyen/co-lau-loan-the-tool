@@ -117,12 +117,13 @@ namespace Games
             c.weaponLevel = l.WeaponPlus;
             c.weaponElement = l.WeaponElement;
             c.hideHat = l.HideHat;
+            c.title = Math.Max(0, l.Title);
             return c;
         }
 
         public static bool SameLook(CharacterRecord a, CharacterRecord b) =>
-            (a.pet, a.hat, a.clothing, a.weapon, a.wing, a.aura, a.weaponLevel, a.weaponElement, a.hideHat)
-            == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat);
+            (a.pet, a.hat, a.clothing, a.weapon, a.wing, a.aura, a.weaponLevel, a.weaponElement, a.hideHat, a.title)
+            == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat, b.title);
 
         static MapPlayer Make(PlayerInfo p, int x, int y) =>
             new MapPlayer { Id = (int)p.Id, Look = Look(p), X = x, Y = y, State = p.State, FacingRight = p.FacingRight };

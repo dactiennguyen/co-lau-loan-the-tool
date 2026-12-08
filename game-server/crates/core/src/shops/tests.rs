@@ -407,8 +407,9 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
             (1_000_000_004, 21, 10, 10),
             (1_000_000_005, 16, 20, 3),
             (1_000_000_008, 7, 36, 1),
+            (1_000_000_011, 726, 30, 1),
         ],
-        "DT1, DS1; không bán 726"
+        "DT1, DS1; 726 Võ sĩ Lôi Đài [project đặt: giá, lượt]"
     );
     assert!(shop.rows.iter().all(|r| r.pay == Pay::Item(716)));
     assert_eq!(Pay::Item(716).wire_id(), PAY_ITEM_WIRE);

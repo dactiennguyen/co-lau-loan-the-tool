@@ -636,7 +636,7 @@ pub fn daily_mail(
     let mut m = NewMail::system(
         text(&MailText::Sender),
         text(&RankedNotice::MailTitle),
-        text(&body),
+        with_fame(text(&body), r.daily_fame, text),
     )
     .with_key(daily_key(day));
     m.xu_khoa = g.xu_khoa;
@@ -705,6 +705,24 @@ pub fn weekly_winners(
 }
 
 /// Khoá chống trùng của thư thưởng tuần: một thư mỗi người mỗi tuần (một nhân vật chỉ có một dòng điểm, ở một bậc).
+/// Nội dung thư cộng dòng danh vọng (`FameAdded`) khi `fame` > 0.
+fn with_fame(body: String, fame: u32, text: crate::action::Translate) -> String {
+    if fame == 0 {
+        return body;
+    }
+    format!("{body}\n{}", text(&RankedNotice::FameAdded { fame }))
+}
+
+/// Danh vọng của thưởng ngày (`daily_fame`): server cộng thẳng vào nhân vật khi vừa gửi được thư (docs/rules/arena.md#danh-vọng).
+pub fn daily_fame(r: &RankedRules) -> u32 {
+    r.daily_fame
+}
+
+/// Danh vọng của thưởng tuần cho hạng `rank` (`fame` của mốc), cộng như `daily_fame`.
+pub fn weekly_fame(r: &RankedRules, rank: u32) -> u32 {
+    r.weekly_tier(rank).map_or(0, |t| t.fame)
+}
+
 pub fn weekly_key(week: i64) -> String {
     format!("arena:weekly:{week}")
 }
@@ -740,7 +758,7 @@ pub fn weekly_mail(
     let mut m = NewMail::system(
         text(&MailText::Sender),
         text(&RankedNotice::WeeklyTitle),
-        body,
+        with_fame(body, t.fame, text),
     )
     .with_key(weekly_key(week));
     if w.xu_locked {

@@ -564,9 +564,15 @@ namespace Games.Dev
             foreach ((string, int) cl in new[] { ("SuQuanA", 11), ("SuQuanB", 9), ("SuQuanC", 8), ("SuQuanD", 5) })
                 clans.Rows.Add(new RankingState.RankRow { Rank = clans.Rows.Count + 1, Name = cl.Item1, Value = cl.Item2 });
             s.Ranking.Lists.Add(clans);
-            var chau = new RankingState.RankList();
-            foreach (string n in new[] { "Hồng Giang", "Vân Sơn", "Thanh Khê", "Lạc Cốc", "Luyện Ngục", "Bạch Nham" })
-                chau.Rows.Add(new RankingState.RankRow { Rank = chau.Rows.Count + 1, Name = n + ": chưa có chủ" });
+            // Tab 12 châu như server gửi (game-server handlers/clan.rs siege_ranking): mỗi châu có chủ một dòng "Châu: Sứ quân", giá trị
+            // là cấp map, mốc là lúc chiếm; châu chưa có chủ không có dòng.
+            var chau = new RankingState.RankList { MyRank = 2, MyValue = 70, MyReachedAt = 1795440780000 };
+            foreach ((string n, string clan, int level, long id) in new[] { ("Bạch Nham", "SuQuanB", 50, 1002L), ("Tiên Cốc", "SuQuanA", 70, 1001L),
+                         ("Cổ Phong", "SuQuanC", 130, 1003L) })
+                chau.Rows.Add(new RankingState.RankRow
+                {
+                    Rank = chau.Rows.Count + 1, Id = id, Name = n + ": " + clan, Value = level, ReachedAt = 1795440780000 - 86_400_000L * chau.Rows.Count,
+                });
             s.Ranking.Lists.Add(chau);
             s.Ranking.TabIndex = 0;
         }

@@ -73,7 +73,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
     };
     let cat = shared.cat();
     // Notice lên cấp, nhiệm vụ vừa xong (không gửi lại gói nào: các gói đó gửi đủ ngay dưới).
-    send_outcome(w, &cat, &p, &out, false).await?;
+    send_outcome(w, (shared.clock)(), &cat, &p, &out, false).await?;
     if out.quests_changed {
         let (quests, goals) = (quests_body(&cat, &p), quest_goals_body(&cat, &p));
         send(w, s2c::QUESTS, &quests).await?;
@@ -81,7 +81,12 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         send(w, s2c::QUEST_MAPS, &quest_maps_body(&cat, &p)).await?;
         send(w, s2c::MAP_GRAPH, &map_graph_body(&cat, &p)).await?;
     }
-    send(w, s2c::CHARACTER_INFO, &info_body(&cat, &p)).await?;
+    send(
+        w,
+        s2c::CHARACTER_INFO,
+        &info_body(&cat, &p, (shared.clock)()),
+    )
+    .await?;
     send(w, s2c::EQUIPMENT, &equipment_body(&cat, &p)).await?;
     let cap = game_core::items::capacity(&p.character);
     send(w, s2c::BAG, &bag_body(&cat, cap, &p.bag)).await?;

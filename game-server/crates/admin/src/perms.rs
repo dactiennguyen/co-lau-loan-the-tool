@@ -73,6 +73,17 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::POST, "/clans/{id}/leader", All(&[CommandsEdit])),
     (Method::POST, "/clans/{id}/adjust", All(&[CommandsEdit])),
     (Method::POST, "/clans/{id}/clear-chat", All(&[CommandsEdit])),
+    (
+        Method::POST,
+        "/clans/{id}/refund-raid",
+        All(&[CommandsEdit]),
+    ),
+    (
+        Method::POST,
+        "/clans/{id}/cancel-disband",
+        All(&[CommandsEdit]),
+    ),
+    (Method::POST, "/clans/{id}/tactic", All(&[CommandsEdit])),
     (Method::GET, "/reports", All(&[WatchView])),
     // Lệnh: xem
     (Method::GET, "/market/listings", All(&[CommandsView])),

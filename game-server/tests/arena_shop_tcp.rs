@@ -120,7 +120,7 @@ async fn shop_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let tab = shop(&got);
     assert_eq!(
         (tab.name.as_str(), tab.pay_item, tab.rows.len()),
-        ("Cửa hàng Lôi Đài", TOKEN, 5)
+        ("Cửa hàng Lôi Đài", TOKEN, 6)
     );
     assert_eq!(
         tab.rows
@@ -132,10 +132,11 @@ async fn shop_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (416, 3, 10),
             (21, 3, 10),
             (16, 3, 20),
-            (7, 3, 36)
+            (7, 3, 36),
+            (726, 3, 30)
         ]
     );
-    assert_eq!(tab.left, [(3, 3), (3, 3), (10, 10), (3, 3), (1, 1)]);
+    assert_eq!(tab.left, [(3, 3), (3, 3), (10, 10), (3, 3), (1, 1), (1, 1)]);
 
     // Mua 1 Đá cấp 5: 3 Lệnh bài khoá trừ trước, đá bị khoá; túi, rồi Shop mới, rồi lời báo.
     let buy = |slot, qty| client::buy(NPC, SHOP, slot, qty);

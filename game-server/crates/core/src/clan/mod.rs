@@ -17,19 +17,31 @@ use crate::wallet::Currency;
 
 mod admin;
 pub use admin::Adjust;
+mod boss;
+pub use boss::{BossHit, BossPayout, BossRun};
 pub mod camp;
 mod chat;
 mod detail;
 mod messages;
 pub mod raid;
+pub mod rules;
+pub use rules::{BossReward, ClanRules};
+pub mod siege;
+pub mod sync;
 pub use camp::{CampRules, Supplies, SupplyDef, SupplyRow, TacticDef, TacticEffect, TacticRow};
 pub use chat::{ChatLine, ChatText, CHAT_KEEP};
 pub use detail::Detail;
-pub use messages::{thousands, ClanError, ClanLog, ClanMail, ClanNotice, ClanSay};
+pub use messages::{thousands, ClanError, ClanLabel, ClanLog, ClanMail, ClanNotice, ClanSay};
 pub use raid::{
     Raid, RaidChallenge, RaidEnd, RaidEvent, RaidKind, RaidMail, RaidRules, RaidStatus, RaidTicket,
     RaidTurns, RaidWeek, RaidWin, GOAL_RAID,
 };
+pub use siege::{
+    Board as SiegeBoard, BoardRow as SiegeBoardRow, ChauDef, Hold, Perks as SiegePerks,
+    SiegeChallenge, SiegeMail, SiegePhase, SiegeRules, SiegeState, SiegeTick, SiegeTicket,
+    SiegeWin,
+};
+pub use sync::{view_bonus, SharedView, TacticView};
 
 /// Phí lập sứ quân (Lượng) và cấp cần. [Đo code + gói, `sqm.e/f`]
 pub const CREATE_FEE_LUONG: u64 = 500;
@@ -273,6 +285,9 @@ pub struct Clan {
     /// Tiễu phỉ tuần này và lượt đang đánh (docs/rules/clan.md#tiễu-phỉ).
     #[serde(default)]
     pub raid: RaidWeek,
+    /// Tranh hùng 12 châu: khởi binh tuần này, điểm, châu đang giữ (docs/rules/clan.md#12-châu).
+    #[serde(default)]
+    pub siege: SiegeState,
 }
 
 /// Quân số tối đa ở `level`: 20 + 5 × (cấp − 1). [cấp 5 Đo gói 307, cấp 3 Đo ảnh p13; công thức project đặt]
@@ -539,6 +554,10 @@ pub struct Book {
     dirty: BTreeSet<u32>,
     /// Sứ quân có Uy danh đang có tác dụng ở lần [`Book::renown_sync`] trước (để biết thẻ của ai phải gửi lại).
     renown: BTreeSet<u32>,
+    /// Bảng Binh pháp server đọc không khoá (`sync.rs`), chép lại mỗi lần [`Book::reindex`].
+    view: sync::ViewSlot,
+    /// Sứ quân chưa rõ đã ghi hay chưa sau lỗi kết nối (`sync.rs`): không ghi đè tới khi [`Book::resync`].
+    suspect: BTreeSet<u32>,
 }
 
 /// Tên sau khi làm sạch: dạng NFC, bỏ cách hai đầu; 4–14 ký tự chữ hay số, một dấu cách giữa hai từ.
@@ -584,6 +603,7 @@ impl Book {
             .values()
             .flat_map(|c| c.members.iter().map(move |m| (m.id, c.id)))
             .collect();
+        self.publish();
     }
 
     pub fn clans(&self) -> impl Iterator<Item = &Clan> {
@@ -692,6 +712,10 @@ impl Book {
     pub fn tick(&self, now: u64) -> Plan {
         let mut plan = Plan::default();
         for c in self.clans.values() {
+            // Chưa rõ database đang giữ bản nào: không ghi đè, không xoá (`sync.rs`).
+            if self.suspect.contains(&c.id) {
+                continue;
+            }
             if c.disbanding() && c.disband_at <= now {
                 plan.delete.push(c.id);
                 plan.tags.extend(c.members.iter().map(|m| m.id));
@@ -725,11 +749,11 @@ impl Book {
     /// Trả dòng chat khi vừa đạt mục tiêu tuần.
     pub fn battle_won(&mut self, character: i64, now: u64) -> Option<(u32, ClanSay)> {
         let id = *self.index.get(&character)?;
-        let c = self.clans.get_mut(&id)?;
-        if c.disbanding() {
+        if self.clans.get(&id)?.disbanding() {
             return None;
         }
-        c.settle(now);
+        self.settle_in_place(id, now);
+        let c = self.clans.get_mut(&id)?;
         self.dirty.insert(id);
         let m = c.member_mut(character)?;
         m.wins_week += 1;
@@ -788,11 +812,11 @@ impl Book {
     /// chat khi vừa đạt mục tiêu.
     pub fn activity(&mut self, character: i64, points: u32, now: u64) -> Option<(u32, ClanSay)> {
         let id = *self.index.get(&character)?;
-        let c = self.clans.get_mut(&id)?;
-        if c.disbanding() || points == 0 {
+        if self.clans.get(&id)?.disbanding() || points == 0 {
             return None;
         }
-        c.settle(now);
+        self.settle_in_place(id, now);
+        let c = self.clans.get_mut(&id)?;
         self.dirty.insert(id);
         c.member_mut(character)?.activity_week += points as u64;
         c.activity_week += points as u64;
@@ -965,6 +989,7 @@ impl Book {
             chat: Vec::new(),
             tactics: BTreeMap::new(),
             raid: RaidWeek::default(),
+            siege: SiegeState::default(),
         };
         c.add_member(a, Role::Leader, now);
         c.log(
@@ -1444,6 +1469,12 @@ mod tests_2b;
 /// Tiễu phỉ.
 #[cfg(test)]
 mod tests_raid;
+/// Từ cấm, thưởng Bạch Hổ, quản trị trả lượt / huỷ giải tán / Binh pháp, bảng Binh pháp, ghi mơ hồ.
+#[cfg(test)]
+mod tests_rules;
+/// 12 châu.
+#[cfg(test)]
+mod tests_siege;
 /// Phỉ tướng, Hiệu triệu, Uy danh.
 #[cfg(test)]
 mod tests_warlord;

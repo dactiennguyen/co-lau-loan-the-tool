@@ -319,7 +319,11 @@ pub fn waits_for_level(cat: &Catalog, p: &Player) -> bool {
 pub fn level_step_mob(cat: &Catalog, p: &Player) -> Option<(u32, Vec<u16>)> {
     let mut found: Vec<(&MobDef, Vec<u16>)> = Vec::new();
     for s in &cat.spawns {
-        let Some(m) = cat.mob(s.mob).filter(|m| !m.boss) else {
+        // Quái thủ thành của 12 châu chỉ có ở khu Công thành: không gợi ý.
+        let Some(m) = cat
+            .mob(s.mob)
+            .filter(|m| !m.boss && !cat.clan_siege.is_guard(m.id))
+        else {
             continue;
         };
         if !crate::travel::can_enter(cat, p, s.map) {

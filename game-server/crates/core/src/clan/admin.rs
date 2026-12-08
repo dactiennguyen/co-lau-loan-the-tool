@@ -1,11 +1,14 @@
 //! Việc của trang quản trị với một sứ quân (`docs/rules/admin.md#sứ-quân`): sửa cáo thị, đổi tên vi phạm, giải tán ngay,
-//! mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân.
+//! mời thành viên ra, trao chức Chủ soái, chỉnh Thanh thế / quân lương / cấp, xoá lịch sử kênh sứ quân, trả lại lượt Tiễu
+//! phỉ / Phỉ tướng tuần này, huỷ giải tán đang chờ, đặt cấp Binh pháp.
 //! Không cần chức trong sứ quân; trả [`Plan`] như lệnh của người chơi (server ghi rồi mới đổi sổ, báo thành viên).
 
 use crate::action::GameError;
 
+use super::camp::CampRules;
 use super::{
-    capacity, clean_name, Book, ClanError, ClanLog, ClanSay, Plan, Role, MAX_LEVEL, NOTICE_MAX,
+    capacity, clean_name, Book, ClanError, ClanLog, ClanSay, Plan, RaidKind, Role, MAX_LEVEL,
+    NOTICE_MAX,
 };
 
 /// Chỉnh của quản trị: cộng (âm là trừ) Thanh thế, quân lương; đặt cấp (`None` giữ nguyên).
@@ -175,6 +178,83 @@ impl Book {
         c.chat.clear();
         c.log(now, ClanLog::AdminChatCleared);
         Ok(Plan::saving(c))
+    }
+
+    /// Trả lại một lượt `kind` đã khởi binh tuần này (lỗi server, lượt bị hỏng): số lượt đã khởi binh của tuần giảm 1.
+    /// Lượt đang đánh (nếu có) vẫn đánh tiếp; lượt trả lại khởi binh được khi lượt đó xong. [project đặt]
+    pub fn admin_refund(&self, id: u32, kind: RaidKind, now: u64) -> Result<Plan, GameError> {
+        let mut c = self.admin_clan(id, now)?;
+        let (used, empty, line) = match kind {
+            RaidKind::Bandits => (
+                &mut c.raid.started,
+                ClanError::AdminNoRaidUsed,
+                ClanLog::AdminRaidRefund,
+            ),
+            RaidKind::Warlord => (
+                &mut c.raid.warlord_started,
+                ClanError::AdminNoWarlordUsed,
+                ClanLog::AdminWarlordRefund,
+            ),
+        };
+        if *used == 0 {
+            return Err(empty.into());
+        }
+        *used -= 1;
+        c.log(now, line);
+        let mut plan = Plan::saving(c.clone());
+        // Thành viên đang online nhận lại Mine; server gửi thêm Activity (lượt còn).
+        plan.tags.extend(c.members.iter().map(|m| m.id));
+        Ok(plan)
+    }
+
+    /// Huỷ giải tán đang chờ (Chủ soái lỡ tay, tranh chấp): như Chủ soái huỷ, nhật ký "Quản trị huỷ giải tán". [project đặt]
+    pub fn admin_cancel_disband(&self, id: u32, now: u64) -> Result<Plan, GameError> {
+        let mut c = self.admin_clan(id, now)?;
+        if !c.disbanding() {
+            return Err(ClanError::NotDisbanding.into());
+        }
+        c.disband_at = 0;
+        c.log(now, ClanLog::AdminDisbandCancelled);
+        let mut plan = Plan::saving(c.clone());
+        plan.tags.extend(c.members.iter().map(|m| m.id));
+        Ok(plan)
+    }
+
+    /// Đặt cấp Binh pháp `tactic` thành `level` (0 là bỏ; bù, phạt, sửa lỗi): không trừ hay trả quân lương, không cần cấp
+    /// sứ quân. Uy danh đổi thì thẻ trên đầu thành viên đổi theo (`Book::renown_sync`). [project đặt]
+    pub fn admin_tactic(
+        &self,
+        r: &CampRules,
+        id: u32,
+        tactic: u8,
+        level: u8,
+        now: u64,
+    ) -> Result<Plan, GameError> {
+        let mut c = self.admin_clan(id, now)?;
+        let t = r.tactic(tactic).ok_or(ClanError::NoSuchTactic)?;
+        if level > t.max() {
+            return Err(ClanError::AdminTacticLevel { max: t.max() }.into());
+        }
+        let from = c.tactics.get(&tactic).copied().unwrap_or(0);
+        if from == level {
+            return Err(ClanError::AdminNothing.into());
+        }
+        if level == 0 {
+            c.tactics.remove(&tactic);
+        } else {
+            c.tactics.insert(tactic, level);
+        }
+        c.log(
+            now,
+            ClanLog::AdminTactic {
+                tactic: t.name.clone(),
+                from,
+                to: level,
+            },
+        );
+        let mut plan = Plan::saving(c.clone());
+        plan.tags.extend(c.members.iter().map(|m| m.id));
+        Ok(plan)
     }
 
     /// Giải tán ngay (không chờ [`super::DISBAND_MS`]); thành viên không phải chờ để vào sứ quân khác. [project đặt]

@@ -24,6 +24,10 @@ namespace Games.EditorTools
         /// ở doanh trại (tên sứ quân). Tiễu phỉ (docs/app/events/23-danh-phi.md#bản-làm-lại): <c>hud-clan-activity-raid</c> tab Hoạt động khi
         /// sứ quân đang đánh ải 1 (Chủ soái khởi binh), <c>hud-clan-activity-lair</c> Tinh binh xem lúc đã tới sào huyệt,
         /// <c>hud-clan-activity-warlord</c> Tinh binh xem lượt Phỉ tướng (khí lực còn / tổng).
+        /// Tranh hùng 12 châu (docs/app/events/22-su-quan.md#12-châu, mở bằng nút Xem của tab Hoạt động): <c>hud-clan-siege</c> Chủ soái đã khởi
+        /// binh Huyền Hồ (nút Huỷ đỏ), <c>-switch</c> chọn Nguyệt Đàm (Đổi sang châu này), <c>-confirm</c> hộp hỏi đổi, <c>-fresh</c> Chủ soái
+        /// chưa khởi binh (Khởi binh), <c>-member</c> Quân sĩ (lý do Chỉ Chủ soái), <c>-none</c> chưa vào sứ quân (nút 12 châu của danh sách),
+        /// <c>-running</c> đang Công thành (điểm), <c>hud-clan-siege-zone</c> hộp khu ở khu Công thành.
         /// Trả tên để <see cref="WorldHud.Open"/> mở (null: không mở cửa sổ) và việc làm sau khi mở.
         /// </summary>
         static (string part, Action<WorldHud> after) ClanAt(WorldHud hud, string part)
@@ -41,6 +45,11 @@ namespace Games.EditorTools
                 "clan-activity-raid" => MockClanServer.Raiding(ClanRole.Leader),
                 "clan-activity-lair" => MockClanServer.Raiding(ClanRole.Soldier, lair: true),
                 "clan-activity-warlord" => MockClanServer.Warlord(ClanRole.Elite),
+                "clan-siege" or "clan-siege-switch" or "clan-siege-confirm" => MockClanServer.Siege(ClanRole.Leader, 8),
+                "clan-siege-fresh" => MockClanServer.Siege(ClanRole.Leader, 0),
+                "clan-siege-member" => MockClanServer.Siege(ClanRole.Soldier, 8),
+                "clan-siege-running" => MockClanServer.Siege(ClanRole.Leader, 8, SiegePhase.Running),
+                "clan-siege-none" or "clan-siege-zone" => MockClanServer.NotJoined(),
                 _ => MockClanServer.Joined(ClanRole.Leader),
             };
             hud.ClanService = server.Client;
@@ -50,8 +59,9 @@ namespace Games.EditorTools
                 hud.ClanService = null;
                 // Hộp chi tiết Binh pháp, hộp hỏi Nghiên cứu / Mua nằm trên lớp phủ của HUD.
                 foreach (Transform t in UiKit.Overlay(hud.Windows.HudRoot))
-                    if (t.name == "Ask" || t.name == "Tactic Detail") UnityEngine.Object.DestroyImmediate(t.gameObject);
+                    if (t.name == "Ask" || t.name == "Tactic Detail" || t.name == "Clan Siege") UnityEngine.Object.DestroyImmediate(t.gameObject);
                 hud.State.Zone.Label = null;
+                hud.State.Zone.Current = 0;
                 hud.State.Zone.Fixed = false;
                 hud.State.Zone.Arrow = true;
             });
@@ -96,6 +106,30 @@ namespace Games.EditorTools
                 case "clan-activity-lair":
                 case "clan-activity-warlord":
                     return ("clan-activity", null);
+                case "clan-siege":
+                case "clan-siege-fresh":
+                case "clan-siege-member":
+                case "clan-siege-running":
+                    return ("clan-activity", h => OpenSiege(h));
+                case "clan-siege-switch":
+                    return ("clan-activity", h => ClickDeep(FindDeep(OpenSiege(h), "Rows"), "Row 8"));
+                case "clan-siege-confirm":
+                    return ("clan-activity", h =>
+                    {
+                        Transform board = OpenSiege(h);
+                        ClickDeep(FindDeep(board, "Rows"), "Row 8");
+                        ClickDeep(board, L.T("clan.siege.button.switch"));
+                    });
+                case "clan-siege-none":
+                    return ("clan", h =>
+                    {
+                        ClickDeep(h.Windows.CurrentRoot, L.T("clan.list.zones"));
+                    });
+                case "clan-siege-zone":
+                    hud.State.Zone.Current = ClanSiege.ZoneBase + 1;
+                    hud.State.Zone.Label = ClanSiege.ZoneLabel(hud.State.Zone.Current);
+                    hud.Refresh();
+                    return (null, null);
                 case "clan-wait":
                 case "clan-member":
                 case "clan-leader":
@@ -104,6 +138,13 @@ namespace Games.EditorTools
                 default:
                     return (part, null);
             }
+        }
+
+        /// <summary>Bấm Xem của khối Tranh hùng 12 châu (tab Hoạt động); trả gốc bảng 12 châu.</summary>
+        static Transform OpenSiege(WorldHud h)
+        {
+            ClickDeep(h.Windows.CurrentRoot, L.T("clan.activity.view"));
+            return h.Windows.ClanWindow.Siege.Current.transform;
         }
 
         /// <summary>Cuộn danh sách của bảng đang mở xuống cuối (ảnh dt-16, dt-18).</summary>

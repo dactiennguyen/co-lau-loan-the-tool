@@ -23,6 +23,7 @@ namespace Games.Tests
             "c2s Clan(tactics)", "c2s Clan(research)", "c2s Clan(supplies)", "c2s Clan(buy)",
             "s2c Clan(tactics)", "s2c Clan(research)", "s2c Clan(supplies)", "s2c Clan(open logistics)",
             "s2c Clan(activity no raid)", "s2c Clan(raid)", "s2c Clan(raid none)", "c2s Clan(raid enter)",
+            "c2s Clan(siege board)", "c2s Clan(siege declare)", "c2s Clan(siege cancel)", "s2c Clan(siege board)", "s2c Clan(siege board empty)",
         };
 
         /// <summary>Đọc lệnh trong vector, kiểm số lệnh, dựng lại bằng hàm của client từ chính giá trị đọc được.</summary>
@@ -60,6 +61,11 @@ namespace Games.Tests
             ClanRequest buy = ClanC2S("buy", ClanCommand.Buy, q => ClanRequest.Buy(q.SupplyRow));
             Assert.AreEqual(1, buy.Quantity, "client gốc luôn mua 1");
             ClanC2S("raid enter", ClanCommand.RaidEnter, _ => ClanRequest.RaidEnter());
+            ClanC2S("siege board", ClanCommand.SiegeBoard, _ => ClanRequest.SiegeBoard());
+            ClanRequest declare = ClanC2S("siege declare", ClanCommand.SiegeDeclare, q => ClanRequest.SiegeDeclare(q.Chau));
+            Assert.AreEqual(4, declare.Chau, "khởi binh Bạch Nham");
+            ClanRequest cancel = ClanC2S("siege cancel", ClanCommand.SiegeDeclare, _ => ClanRequest.SiegeCancel());
+            Assert.AreEqual(0, cancel.Chau, "châu 0 là huỷ");
 
             byte[] chat = V("c2s Chat(clan)", Opcodes.C2S.Chat).Bytes;
             Assert.AreEqual(ChatMessage.Clan, chat[0], "kênh Sứ quân là 3");
@@ -128,6 +134,22 @@ namespace Games.Tests
             ClanInvite invite = ClanS2C("invite", ClanKind.Invite).Invite;
             Assert.AreNotEqual(0u, invite.ClanId);
             Assert.Greater(invite.Seconds, 0);
+
+            SiegeBoard board = ClanS2C("siege board", ClanKind.SiegeBoard).Board;
+            Assert.AreEqual(SiegePhase.Declare, board.Phase);
+            Assert.AreEqual((1700000000000UL, 1700007200000UL), (board.StartAtMs, board.EndAtMs));
+            CollectionAssert.AreEqual(new[] { 1, 4, 11 }, board.Rows.ConvertAll(c => c.Id));
+            SiegeChau held = board.Find(4);
+            Assert.AreEqual(("Bạch Nham", 50, 7u, 3, 2, 25), (held.Name, held.Level, held.Holder, held.HolderFlag, held.Declared, held.StonePercent));
+            Assert.IsNotEmpty(held.HolderName);
+            Assert.AreEqual((4, 0, 0), (board.Find(1).XuKhoaPercent, board.Find(1).StonePercent, board.Find(1).RaidTurns));
+            Assert.AreEqual((1, 1), (board.Find(11).RaidTurns, board.Find(11).WarlordTurns), "Lam Lĩnh: +1 Tiễu phỉ, +1 Phỉ tướng");
+            Assert.AreEqual((4, 12u, 5u, true, true), (board.Mine, board.ClanPoints, board.MyPoints, board.InClan, board.Leader));
+            Assert.AreEqual((10000u, 1000u, 1000u), (board.TaxXu, board.TaxXuPerLevel, board.TaxPrestige));
+            Assert.AreEqual(1, board.LeaderGifts.Count);
+            Assert.AreEqual((3, 1, 3), (board.StayDays, board.SoldierPoints, board.GeneralPoints));
+            SiegeBoard empty = ClanS2C("siege board empty", ClanKind.SiegeBoard).Board;
+            Assert.AreEqual((SiegePhase.Running, 0, 0, false, false), (empty.Phase, empty.Rows.Count, empty.Mine, empty.InClan, empty.Leader));
 
             byte[] tagBytes = V("s2c ClanTags", Opcodes.S2C.ClanTags).Bytes;
             List<ClanTagEntry> tags = ClanMessages.Tags(tagBytes);

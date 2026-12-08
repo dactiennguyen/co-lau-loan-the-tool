@@ -769,3 +769,4 @@ I	733	5	345	9312	7	1	2	1	0	Thú cưng Kim Thiềm	Thú cưng đồng hành, tăn
 I	734	4	341	130200	7	101	2	1	300	Cánh Phượng Hoàng		5
 I	735	4	342	130300	7	101	2	1	300	Cánh Thanh Long		5
 I	736	4	346	130400	7	101	2	1	300	Cánh Tinh Hà		5
+I	737	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài (7 ngày)	Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.	0

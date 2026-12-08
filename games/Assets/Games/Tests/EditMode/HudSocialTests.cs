@@ -292,6 +292,48 @@ namespace Games.Tests
             });
         }
 
+        /// <summary>
+        /// Dấu cộng của tiềm năng chỉ ở thẻ Chỉ số của chính mình (Bản thân, <c>sqax</c> nhánh của mình); bảng Thông tin của người khác không
+        /// có, kể cả khi mở ngay sau Bản thân đang ở thẻ Chỉ số, ngang và dọc (docs/app/player-menu-ui.md#bảng-chỉ-số-sqax, ảnh máy 05/12).
+        /// </summary>
+        [TestCase(2307, 1080)]
+        [TestCase(1080, 2307)]
+        public void Stat_plus_buttons_show_only_for_your_own_character(int w, int h)
+        {
+            Vector2Int? old = StageSize.ScreenOverride;
+            try
+            {
+                StageSize.ScreenOverride = new Vector2Int(w, h);
+                WithHud((root, hud) =>
+                {
+                    hud.Show(new CharacterRecord { name = "NhanVat", element = (int)Element.Fire, level = 40 }, null);
+                    hud.State.Character.Potential = 5;
+                    HudWindows win = hud.Windows;
+                    hud.OpenSelf(0);
+                    win.SelfTabButton(SelfWindow.StatsTab).GetComponent<Button>().onClick.Invoke();
+                    Assert.IsNotNull(win.SelfStatPlus(0), "Bản thân, thẻ Chỉ số: có dấu cộng");
+
+                    hud.SocialHandler = new FakeSocial();
+                    hud.RunPlayerAction(PlayerAction.ViewInfo, Target());
+                    hud.ShowPlayerSheet(1001, Sheet(30));
+                    Assert.IsFalse(win.PlayerInfoView.Loading);
+                    Assert.IsNull(win.SelfStatPlus(0), "Bản thân đã đóng");
+                    string[] plus = root.GetComponentsInChildren<Transform>(true).Select(t => t.name)
+                        .Where(n => AttributeSpec.Names.Any(a => n == a + " Plus")).ToArray();
+                    CollectionAssert.IsEmpty(plus, "bảng Thông tin của người khác: không có dấu cộng tiềm năng");
+                    Assert.IsNull(Find(root, "Potential"), "người khác: không có số điểm cạnh ĐIỂM TIỀM NĂNG");
+
+                    hud.OpenSelf(0);
+                    win.SelfTabButton(SelfWindow.StatsTab).GetComponent<Button>().onClick.Invoke();
+                    Assert.IsNotNull(win.SelfStatPlus(3), "mở lại Bản thân: dấu cộng về như cũ");
+                });
+            }
+            finally
+            {
+                StageSize.ScreenOverride = old;
+            }
+        }
+
         [Test]
         public void Player_info_portrait_fits_the_stage_like_sqfe()
         {
@@ -430,7 +472,7 @@ namespace Games.Tests
             var s = new PlayerSheet
             {
                 Id = 7, Found = true, Character = new CharacterBlock { Name = "Kiếm Khách", Element = 1, Level = 12 }, Hp = 200, MaxHp = 132, Exp = 350, ExpNext = 700,
-                Base = new uint[] { 24, 13, 12, 22 }, Gear = new uint[] { 1, 2, 3, 4 }, Attack = 27, Crit = 6,
+                Base = new uint[] { 24, 13, 12, 22 }, Gear = new uint[] { 1, 2, 3, 4 }, Attack = 27, Crit = 6, Fame = 1234,
             };
             SocialState.PlayerSheet v = RemoteSocialHandler.Sheet(s);
             CollectionAssert.AreEqual(new[] { 24, 12, 13, 22 }, v.Base, "server CL, TP, NL, TL → HUD CL, NL, TP, TL");
@@ -439,7 +481,8 @@ namespace Games.Tests
             Assert.AreEqual(132, (int)v.MaxHp);
             Assert.AreEqual(50f, v.ExpPercent, 0.001f);
             Assert.AreEqual(("Kiếm Khách", 12), (v.Look.name, v.Look.level));
-            Assert.AreEqual(10, v.Stats.Count);
+            Assert.AreEqual(11, v.Stats.Count, "10 chỉ số + Danh Vọng (giao thức 13)");
+            Assert.AreEqual(new KeyValuePair<string, string>("Danh Vọng", "1234"), v.Stats[5], "Danh Vọng dòng 6 cột trái, cột phải giữ 5 dòng");
             Assert.AreEqual("6%", v.Stats.Last().Value);
             Assert.IsNull(RemoteSocialHandler.Sheet(new PlayerSheet { Id = 7 }), "không có người đó");
         }

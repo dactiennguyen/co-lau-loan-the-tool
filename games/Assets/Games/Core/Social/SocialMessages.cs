@@ -83,6 +83,8 @@ namespace Games.Core.Social
         public List<DurabilityRow> Durability = new List<DurabilityRow>();
         /// <summary>Thưởng đúng hệ, bộ cùng hệ của món đang mặc có dòng nào đó, tính theo người được xem (ô như <see cref="Equipment"/>).</summary>
         public List<GearBonusRow> Bonus = new List<GearBonusRow>();
+        /// <summary>Danh vọng (giao thức 13, game-server/docs/rules/arena.md#danh-vọng); danh hiệu ở <see cref="PlayerLook.Title"/>.</summary>
+        public uint Fame;
 
         /// <summary>Tiềm năng tổng (gốc + đồ) của ô <paramref name="server"/> theo thứ tự server.</summary>
         public uint Total(int server) => Base[server] + Gear[server];
@@ -111,7 +113,7 @@ namespace Games.Core.Social
         /// <c>u32 máu, u32 máu tối đa, u64 kinh nghiệm, u64 kinh nghiệm lên cấp, 4 × u32 tiềm năng gốc, 4 × u32 phần đồ cộng,
         /// u32 tấn công, u32 phòng thủ, u32 chính xác, u32 né tránh, u32 chí mạng</c>, đuôi đồ như PlayerLook, đồ đang mặc như
         /// Equipment, rồi <c>u8 n, n × {u8 ô, u32 độ bền, u32 độ bền tối đa}</c>, rồi <c>u8 n, n ×</c> GearBonus của đồ đang mặc
-        /// (từ giao thức 6).
+        /// (từ giao thức 6), rồi <c>u32 danh vọng</c> (giao thức 13; danh hiệu ở đuôi đồ).
         /// </summary>
         public static PlayerSheet PlayerInfo(byte[] payload)
         {
@@ -137,6 +139,7 @@ namespace Games.Core.Social
                 for (int i = 0; i < n; i++) s.Durability.Add(new DurabilityRow(DurabilityRow.Worn, r.U8(), r.U32(), r.U32()));
                 n = r.U8();
                 for (int i = 0; i < n; i++) s.Bonus.Add(CharacterMessages.ReadGearBonus(r));
+                s.Fame = r.U32();
             }
             r.End();
             return s;
@@ -155,7 +158,7 @@ namespace Games.Core.Social
             foreach (DurabilityRow d in s.Durability) w.U8(d.Slot).U32(d.Current).U32(d.Max);
             w.U8(s.Bonus.Count);
             foreach (GearBonusRow b in s.Bonus) CharacterMessages.WriteGearBonus(w, b);
-            return w.ToArray();
+            return w.U32(s.Fame).ToArray();
         }
 
         /// <summary>ChatBlock (C2S 231): <c>u8 lệnh</c>; chặn, bỏ chặn thêm <c>u64 mã nhân vật</c>.</summary>

@@ -26,8 +26,12 @@ namespace Games.Core.Net
         /// mỗi bậc của BossBoard gửi tới 255 dòng (trước 64).
         /// 12: Uy danh trên thẻ sứ quân: mỗi dòng ClanTags (S2C 251) thêm <c>u8 danh</c> sau <c>u8 chức</c> (1 = Uy danh đang có tác dụng;
         /// game-server/docs/rules/clan.md); khối lượt Phỉ tướng dùng lại định dạng Raid (loại 103).
+        /// 13 (danh hiệu, danh vọng; game-server/docs/rules/arena.md#danh-hiệu): đuôi đồ (PlayerLook, Players, PlayerInfo) thêm
+        /// <c>u16 danh hiệu</c>; CharacterInfo thêm <c>u32 danh vọng, u16 danh hiệu, u64 hạn</c>; PlayerInfo thêm <c>u32 danh vọng</c> ở cuối.
+        /// 13: 12 châu (khối riêng): Clan C2S lệnh 30 <c>u8 châu</c> (0 = huỷ khởi binh), 31 xin bảng; Clan S2C loại 31 bảng 12 châu;
+        /// khu Công thành là khu 100 trở lên (game-server/docs/rules/clan.md#12-châu).
         /// </summary>
-        public const int ProtocolVersion = 12;
+        public const int ProtocolVersion = 13;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

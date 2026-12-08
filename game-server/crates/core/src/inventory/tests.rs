@@ -761,11 +761,11 @@ fn the_aura_follows_the_fourth_highest_plus_of_the_worn_gear() {
 fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);
-    assert!(!items::look_of(&cat, &p).hide_hat);
+    assert!(!items::look_of(&cat, &p, 0).hide_hat);
     let mut out = Outcome::default();
     hide_hat(&mut p, true, &mut out).unwrap();
     assert!(out.character_changed && p.character.hide_hat);
-    assert!(items::look_of(&cat, &p).hide_hat);
+    assert!(items::look_of(&cat, &p, 0).hide_hat);
     hide_hat(&mut p, false, &mut Outcome::default()).unwrap();
-    assert!(!items::look_of(&cat, &p).hide_hat);
+    assert!(!items::look_of(&cat, &p, 0).hide_hat);
 }

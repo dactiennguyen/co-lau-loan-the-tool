@@ -108,7 +108,7 @@ namespace Games.Tests
             "c2s Hello", "s2c Welcome", "c2s Ping", "s2c Pong", "s2c Error", "s2c Kicked", "frame Login",
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
-            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)",
+            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)",
             "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
@@ -387,6 +387,12 @@ namespace Games.Tests
             Assert.AreEqual((0, true), (hidden.Aura, hidden.HideHat));
             Same(hiddenBytes, CharacterMessages.Info(hidden), "CharacterInfo(hide hat) mã hoá lại");
             Same(V("c2s HideHat", Opcodes.C2S.HideHat).Bytes, CharacterMessages.HideHat(true), "HideHat");
+            // Danh hiệu + danh vọng (giao thức 13): thẻ 726 còn hạn, danh vọng 1234.
+            byte[] titledBytes = V("s2c CharacterInfo(title)", Opcodes.S2C.CharacterInfo).Bytes;
+            CharacterInfo titled = CharacterMessages.Info(titledBytes);
+            Assert.AreEqual((1234u, 726, 1_800_000_000_000L), (titled.Fame, titled.Title, titled.TitleUntil));
+            Assert.AreEqual((0u, 0, 0L), (info.Fame, info.Title, info.TitleUntil), "chưa có danh hiệu");
+            Same(titledBytes, CharacterMessages.Info(titled), "CharacterInfo(title) mã hoá lại");
 
             byte[] bagBytes = V("s2c Bag", Opcodes.S2C.Bag).Bytes;
             (int cap, List<ItemRow> bag) = CharacterMessages.Bag(bagBytes);
@@ -439,6 +445,7 @@ namespace Games.Tests
             PlayerLook look = a.Look;
             Assert.AreEqual((91100, 71300, 400700, 130000, 1), (look.Hat, look.Clothing, look.Weapon, look.Wing, look.Aura));
             Assert.AreEqual((12, 4, false), (look.WeaponPlus, look.WeaponElement, look.HideHat));
+            Assert.AreEqual(726, look.Title, "danh hiệu đang đeo (giao thức 13)");
             PlayerInfo b = list[1];
             Assert.AreEqual((1002ul, "Bạn Đồng Hành", true, 0, false), (b.Id, b.Name, b.Battle, b.State, b.FacingRight));
             Same(listBytes, PlayerMessages.Players(list), "Players mã hoá lại");

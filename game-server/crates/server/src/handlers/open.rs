@@ -60,7 +60,7 @@ async fn open_batch<W: AsyncWrite + Unpin>(
     if let (Some((p, out)), Some(b)) = (r, done) {
         super::log_action(shared, conn, b.action());
         send(w, s2c::OPEN_BATCH, &batch_body(&b)).await?;
-        send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
@@ -83,7 +83,7 @@ async fn open_slot<W: AsyncWrite + Unpin>(
     if let (Some((p, out)), Some(d)) = (r, done) {
         super::log_action(shared, conn, d.action());
         send(w, s2c::OPEN_RESULT, &result_body(&d)).await?;
-        send_outcome(w, &shared.cat(), &p, &out, true).await?;
+        send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
     }
     Ok(())
 }
