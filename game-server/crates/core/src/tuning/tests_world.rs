@@ -294,3 +294,51 @@ fn a_gear_patch_refreshes_gear_level_rows() {
         "bảng tính lại sau bản sửa"
     );
 }
+
+/// Luyện Ngục: % EXP, % Xu, % bảng rơi theo cấp sửa được (docs/rules/luyen-nguc.md#cấu-hình); tầng theo world.toml,
+/// gửi khác thì `locked` báo và bản đã lưu vẫn chạy tầng của world.toml.
+#[test]
+fn luyen_nguc_percents_edit_and_floors_stay() {
+    let def = cat();
+    let mut v = Patch::current(LUYEN_NGUC, &def, &def).unwrap().to_json();
+    assert_eq!(
+        (&v["exp_percent"], &v["xu_percent"], &v["band_drop_percent"]),
+        (&json!(200), &json!(100), &json!(100))
+    );
+    v["exp_percent"] = json!(300);
+    v["xu_percent"] = json!(150);
+    v["band_drop_percent"] = json!(0);
+    let p = Patch::from_json(LUYEN_NGUC, &v).unwrap();
+    assert!(locked(&p, &def).is_empty());
+    let next = patched(&def, &def, &p).unwrap();
+    let r = &next.luyen_nguc;
+    assert_eq!(
+        (r.exp_percent, r.xu_percent, r.band_drop_percent),
+        (300, 150, 0)
+    );
+    assert_eq!(r.floors, def.luyen_nguc.floors);
+
+    v["floors"] = json!([[18, 1]]);
+    let p = Patch::from_json(LUYEN_NGUC, &v).unwrap();
+    let l = locked(&p, &def);
+    assert!(
+        l.iter().all(|x| x.starts_with("luyen_nguc: floors")) && !l.is_empty(),
+        "{l:?}"
+    );
+    assert_eq!(
+        patched(&def, &def, &p).unwrap().luyen_nguc.floors,
+        def.luyen_nguc.floors
+    );
+
+    for (field, bad, want) in [
+        ("exp_percent", 0, "exp_percent cần 1–10000"),
+        ("xu_percent", 10_001, "xu_percent cần 0–10000"),
+        ("band_drop_percent", 10_001, "band_drop_percent cần 0–10000"),
+    ] {
+        let mut b = Patch::current(LUYEN_NGUC, &def, &def).unwrap().to_json();
+        b[field] = json!(bad);
+        let e = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(want)), "{field}: {e:?}");
+    }
+    assert!(reset(&next, &def, LUYEN_NGUC).unwrap().luyen_nguc == def.luyen_nguc);
+}

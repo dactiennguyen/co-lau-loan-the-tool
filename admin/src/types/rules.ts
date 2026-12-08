@@ -239,3 +239,18 @@ export interface GroundRules {
   /** Chỉ sửa trong world.toml (trang Sự kiện sửa mức đang chạy). */
   xu_khoa_percent: number
 }
+
+/**
+ * `[luyen_nguc]` (`core::luyen_nguc::LuyenNgucRules`): Luyện Ngục 1–4. `floors` (bản đồ nào cần nhẫn tầng nào) chỉ sửa
+ * trong world.toml; ba % sửa được, có tác dụng từ trận sau.
+ */
+export interface LuyenNgucRules {
+  /** `[bản đồ, tầng]`. */
+  floors: [number, number][]
+  /** % EXP thắng trận với quái ở tầng (200 = x2), trước Tăng Kinh Nghiệm và sự kiện. 1–10.000. */
+  exp_percent: number
+  /** % Xu thắng trận với quái ở tầng (Xu của quái và viên vàng). 0–10.000. */
+  xu_percent: number
+  /** % tỉ lệ ra mỗi dòng của bảng rơi theo cấp với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
+  band_drop_percent: number
+}

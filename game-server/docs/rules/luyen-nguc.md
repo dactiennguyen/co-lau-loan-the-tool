@@ -51,7 +51,24 @@ Luyện Ngục nữa.
 
 Thắng quái đứng ở M18–M21: EXP nhân `exp_percent`% (mặc định **200**, x2 so với quái ngoài; người dùng 04/12)
 [project đặt]. Nhân trên EXP của trận (EXP gốc theo chênh cấp, sao, giọt), trước % của thú cưng, x2 của Tăng Kinh
-Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Xu và đồ rơi không đổi. Trận với quái của NPC không tính.
+Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Trận với quái của NPC không tính.
+
+<a id="xu"></a>
+
+## Xu
+
+Thắng quái đứng ở M18–M21: Xu của trận (Xu của quái cộng viên vàng) nhân `xu_percent`% (mặc định **100**, như quái
+ngoài; chủ game 08/12, [project đặt]), làm tròn xuống. Tính theo bản đồ của chỗ đứng như EXP.
+
+<a id="đồ-rơi"></a>
+
+## Đồ rơi
+
+Đồ riêng của từng con (`drops` của `[[mob]]`) rơi như quái ngoài. Bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện
+Ngục: tỉ lệ ra mỗi dòng nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
+bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt]). Bốc đồ chỉ biết loại quái nên "quái Luyện Ngục" là quái
+có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 13 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
+của trang quản trị (`ground::expect`) tính cùng luật.
 
 ## Cấu hình
 
@@ -60,10 +77,17 @@ Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Xu và �
 ```toml
 [luyen_nguc]
 floors = [[18, 1], [19, 2], [20, 3], [21, 4]]   # [bản đồ, tầng]
-exp_percent = 200
+exp_percent = 200          # % EXP
+xu_percent = 100           # % Xu
+band_drop_percent = 100    # % tỉ lệ bảng rơi theo cấp, 0 = không bốc
 ```
 
-Kiểm lúc khởi động: `exp_percent` 1–10.000, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
+Sửa lúc chạy: khoá `luyen_nguc` của trang quản trị (08/12, quyền Thế giới; tab **Luyện Ngục** của Quái & đồ rơi,
+`/mobs/luyen-nguc`): ba % sửa được, có tác dụng từ trận sau; `floors` chỉ sửa trong world.toml (`tuning/pinned.rs`, gửi
+khác thì bị từ chối) vì đi cùng bản đồ và nhẫn của Ghép Nhẫn. Tab có danh sách quái Luyện Ngục (EXP, Xu trước và sau %,
+đồ rơi riêng) và nút sang tab Chỉ số quái đã lọc sẵn "Chỉ quái Luyện Ngục" (`?ln=1`) để sửa chỉ số, EXP, Xu từng con.
+
+Kiểm lúc khởi động và lúc lưu: `exp_percent` 1–10.000, `xu_percent` và `band_drop_percent` 0–10.000, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
 tầng của `smith.ring_tiers` (hay để trống để tắt Ghép Nhẫn) thì phải bớt `floors` theo, không thì cấu hình bị từ chối.
 
 ## Chưa đo

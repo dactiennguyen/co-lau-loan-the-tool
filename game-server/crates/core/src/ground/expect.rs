@@ -148,7 +148,9 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             unlocked: d.unlocked,
         });
     }
-    let b = band(cat, mob.level).filter(|_| !mob.drop_one);
+    // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc (như `roll_with`).
+    let band_pct = crate::luyen_nguc::band_drop_percent(cat, mob.id);
+    let b = band(cat, mob.level).filter(|_| !mob.drop_one && band_pct > 0);
     if let Some(b) = b {
         for r in &b.rolls {
             // Như `roll_with`: dòng không có món nào (kể cả cấp `gear_level` không còn trang bị) thì bỏ qua.
@@ -159,7 +161,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             let only_xk = pool.iter().all(|&i| i == MONEY_XU_KHOA);
             rows.push(ExpectRow {
                 source: "band",
-                chance: rates.chance(r.chance, only_xk),
+                chance: crate::luyen_nguc::scale_chance(rates.chance(r.chance, only_xk), band_pct),
                 items: pool.into_owned(),
                 gear_level: r.gear_level,
                 min: r.min,

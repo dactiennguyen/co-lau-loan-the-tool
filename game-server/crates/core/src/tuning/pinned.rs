@@ -10,6 +10,7 @@ use crate::arena::ArenaRules;
 use crate::clan::{CampRules, RaidRules};
 use crate::data::{BattleRules, Catalog};
 use crate::ground::GroundRules;
+use crate::luyen_nguc::LuyenNgucRules;
 
 /// Số chấm "Hôm nay" tối đa client Unity vẽ (`ArenaRankedSpec.MaxPips`).
 const CLIENT_PIPS_MAX: u16 = 5;
@@ -123,6 +124,14 @@ pub(super) fn ground(v: &GroundRules, d: &GroundRules) -> GroundRules {
     }
 }
 
+/// Tầng (bản đồ nào cần nhẫn nào) theo world.toml: đi cùng bản đồ, nhẫn của Ghép Nhẫn.
+pub(super) fn luyen_nguc(v: &LuyenNgucRules, d: &LuyenNgucRules) -> LuyenNgucRules {
+    LuyenNgucRules {
+        floors: d.floors.clone(),
+        ..v.clone()
+    }
+}
+
 /// Bản sửa `p` đã thay các ô chỉ sửa trong world.toml bằng số của `default`; mục khác giữ nguyên.
 fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
     Some(match p {
@@ -132,6 +141,7 @@ fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
         Patch::ClanCamp(x) => Patch::ClanCamp(Box::new(camp(x, &default.clan_camp))),
         Patch::ClanRaid(x) => Patch::ClanRaid(Box::new(raid(x, &default.clan_raid))),
         Patch::Ground(x) => Patch::Ground(ground(x, &default.ground)),
+        Patch::LuyenNguc(x) => Patch::LuyenNguc(luyen_nguc(x, &default.luyen_nguc)),
         _ => return None,
     })
 }

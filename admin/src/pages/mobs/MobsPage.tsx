@@ -236,22 +236,29 @@ export function MobStatsEditor({
   cfg,
   drops,
   onDrops,
+  luyenNguc,
+  onlyLuyenNguc = false,
 }: {
   cfg: ConfigDraft<MobStats[]>
   drops: (id: number) => MobDropSummary
   onDrops: (id: number) => void
+  /** Mã quái đứng ở tầng Luyện Ngục: có thì hiện nút lọc "Chỉ quái Luyện Ngục" và nhãn LN. */
+  luyenNguc?: Set<number>
+  /** Bật sẵn lọc Luyện Ngục (từ tab Luyện Ngục, `?ln=1`). */
+  onlyLuyenNguc?: boolean
 }) {
   const [search, setSearch] = useState('')
   const [edited, setEdited] = useState(false)
+  const [ln, setLn] = useState(onlyLuyenNguc)
   const [open, setOpen] = useState<number | null>(null)
   const q = useDebounce(fold(search))
   const defaults = cfg.info?.default
   const rows = useMemo(() => {
     const all = (cfg.draft ?? []).map((m, index) => ({ ...m, index, changed: !same(defaults?.find((d) => d.id === m.id), m) }))
     return all.filter(
-      (m) => (!q || fold(m.name).includes(q) || String(m.id) === q) && (!edited || m.changed),
+      (m) => (!q || fold(m.name).includes(q) || String(m.id) === q) && (!edited || m.changed) && (!ln || !!luyenNguc?.has(m.id)),
     )
-  }, [cfg.draft, defaults, q, edited])
+  }, [cfg.draft, defaults, q, edited, ln, luyenNguc])
 
   const columns: TableColumnsType<(typeof rows)[number]> = [
     { title: 'Mã', dataIndex: 'id', width: 70, sorter: (a, b) => a.id - b.id },
@@ -262,6 +269,7 @@ export function MobStatsEditor({
         <Space size={4}>
           <Typography.Text strong>{v}</Typography.Text>
           {r.boss && <Tag color="red">boss</Tag>}
+          {luyenNguc?.has(r.id) && <Tag color="purple">Luyện Ngục</Tag>}
           {r.changed && <Tag color="gold">sửa</Tag>}
         </Space>
       ),
@@ -307,6 +315,11 @@ export function MobStatsEditor({
             style={{ width: 260 }}
           />
           <Switch checked={edited} onChange={setEdited} /> <span>Chỉ quái đã sửa</span>
+          {luyenNguc && (
+            <>
+              <Switch checked={ln} onChange={setLn} /> <span>Chỉ quái Luyện Ngục</span>
+            </>
+          )}
         </Space>
         <Table
           rowKey="id"

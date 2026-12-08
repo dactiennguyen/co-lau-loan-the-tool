@@ -86,7 +86,7 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { GroundRules } from "@/types/rules";
+import type { GroundRules, LuyenNgucRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -698,6 +698,14 @@ const npcs: ShopNpc[] = [
   { id: 131, name: "Đổi Lượng", map: 12, mapName: "Tam Khê", shops: 0 },
 ];
 
+/** `[luyen_nguc]` mặc định của world.toml (`LuyenNgucRules::default`). */
+const LUYEN_NGUC_DEFAULT: LuyenNgucRules = {
+  floors: [[18, 1], [19, 2], [20, 3], [21, 4]],
+  exp_percent: 200,
+  xu_percent: 100,
+  band_drop_percent: 100,
+};
+
 const defaults: Record<ConfigKey, unknown> = {
   drop_bands: [
     {
@@ -1117,6 +1125,7 @@ const defaults: Record<ConfigKey, unknown> = {
   clan_camp: CAMP_DEFAULT,
   clan_raid: RAID_DEFAULT,
   ground: GROUND_DEFAULT,
+  luyen_nguc: LUYEN_NGUC_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1165,6 +1174,7 @@ const LABELS: Record<ConfigKey, string> = {
   clan_camp: "Doanh Trại sứ quân",
   clan_raid: "Tiễu phỉ",
   ground: "Đồ rơi trên đất",
+  luyen_nguc: "Luyện Ngục",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1263,6 +1273,7 @@ function applyConfig(
     r.problems.push("cửa hàng: tên phải có, có ít nhất một dòng hàng");
   if (key === "donate") r.problems.push(...rulesProblems(next as DonateRules).map((p) => `donate: ${p}`));
   if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
+  if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -1299,6 +1310,17 @@ const mobDrops = (): MobDrops[] =>
       band: band ? [band.min_level, band.max_level] : null,
     };
   });
+
+/** Như `luyen_nguc::problems` và `floors` khoá theo world.toml (`tuning::locked`). */
+function luyenNgucProblems(r: LuyenNgucRules): string[] {
+  const out: string[] = [];
+  if (!(r.exp_percent >= 1 && r.exp_percent <= 10_000)) out.push("luyen_nguc: exp_percent cần 1–10000");
+  if (!(r.xu_percent >= 0 && r.xu_percent <= 10_000)) out.push("luyen_nguc: xu_percent cần 0–10000");
+  if (!(r.band_drop_percent >= 0 && r.band_drop_percent <= 10_000)) out.push("luyen_nguc: band_drop_percent cần 0–10000");
+  if (JSON.stringify(r.floors) !== JSON.stringify(LUYEN_NGUC_DEFAULT.floors))
+    out.push(`luyen_nguc: floors chỉ sửa được trong world.toml (world.toml: ${JSON.stringify(LUYEN_NGUC_DEFAULT.floors)})`);
+  return out;
+}
 
 /** Như `ground::problems` (phần `[ground]`) và ô `xu_khoa_percent` khoá theo world.toml (`tuning::locked`). */
 function groundProblems(g: GroundRules): string[] {

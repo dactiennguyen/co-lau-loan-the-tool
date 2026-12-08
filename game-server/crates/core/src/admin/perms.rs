@@ -339,7 +339,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::DROP_QUALITY
         | tuning::BATTLE
         | tuning::CHARACTER
-        | tuning::GROUND => World,
+        | tuning::GROUND
+        | tuning::LUYEN_NGUC => World,
         tuning::SHOPS
         | tuning::LUONG_EXCHANGE
         | tuning::SMITH

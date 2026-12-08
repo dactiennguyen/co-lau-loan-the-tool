@@ -2472,6 +2472,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigClanCamp), "Doanh Trại sứ quân"),
         (Box::new(T::ConfigClanRaid), "Tiễu phỉ"),
         (Box::new(T::ConfigGround), "Đồ rơi trên đất"),
+        (Box::new(T::ConfigLuyenNguc), "Luyện Ngục"),
         (Box::new(T::KindMoney), "Tiền"),
         (Box::new(T::KindGear), "Trang bị"),
         (Box::new(T::KindStone), "Đá"),

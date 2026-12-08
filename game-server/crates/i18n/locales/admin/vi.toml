@@ -243,6 +243,7 @@ arena = "Đấu Trường"
 clan_camp = "Doanh Trại sứ quân"
 clan_raid = "Tiễu phỉ"
 ground = "Đồ rơi trên đất"
+luyen_nguc = "Luyện Ngục"
 donate = "Donate"
 
 [admin.text.action_kind]

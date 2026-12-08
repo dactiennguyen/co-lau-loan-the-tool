@@ -158,12 +158,15 @@ pub fn roll_with(cat: &Catalog, mob: &MobDef, rng: &mut Rng, rates: Rates) -> Ve
             ));
         }
     }
-    if let Some(b) = band(cat, mob.level) {
+    // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc (docs/rules/luyen-nguc.md#đồ-rơi).
+    let band_pct = crate::luyen_nguc::band_drop_percent(cat, mob.id);
+    if let Some(b) = band(cat, mob.level).filter(|_| band_pct > 0) {
         for r in &b.rolls {
             // `items`, hay trang bị thường cấp `gear_level` tính sẵn: dòng cũ bốc y như trước (cùng danh sách, cùng số ngẫu nhiên).
             let pool = r.pool(cat);
             let only_xk = pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA);
-            if pool.is_empty() || rng.next_f64() >= rates.chance(r.chance, only_xk) {
+            let chance = crate::luyen_nguc::scale_chance(rates.chance(r.chance, only_xk), band_pct);
+            if pool.is_empty() || rng.next_f64() >= chance {
                 continue;
             }
             let item = pool[rng.below(pool.len())];

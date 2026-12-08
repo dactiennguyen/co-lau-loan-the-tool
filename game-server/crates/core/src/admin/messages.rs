@@ -781,6 +781,7 @@ pub enum AdminText {
     ConfigClanCamp,
     ConfigClanRaid,
     ConfigGround,
+    ConfigLuyenNguc,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -857,6 +858,7 @@ impl Msg for AdminText {
             Self::ConfigClanCamp => "admin.text.config.clan_camp",
             Self::ConfigClanRaid => "admin.text.config.clan_raid",
             Self::ConfigGround => "admin.text.config.ground",
+            Self::ConfigLuyenNguc => "admin.text.config.luyen_nguc",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -919,6 +921,7 @@ impl Msg for AdminText {
             | Self::ConfigClanCamp
             | Self::ConfigClanRaid
             | Self::ConfigGround
+            | Self::ConfigLuyenNguc
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

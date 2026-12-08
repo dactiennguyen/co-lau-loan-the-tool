@@ -672,7 +672,8 @@ export type ConfigKey =
   | "arena"
   | "clan_camp"
   | "clan_raid"
-  | "ground";
+  | "ground"
+  | "luyen_nguc";
 
 export interface ConfigInfo {
   key: ConfigKey;

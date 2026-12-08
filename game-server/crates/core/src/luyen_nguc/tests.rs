@@ -147,3 +147,67 @@ fn luyen_nguc_mobs_give_double_exp() {
     assert!(elsewhere > 0);
     assert_eq!(here, elsewhere * 2);
 }
+
+/// docs/rules/luyen-nguc.md#xu: `xu_percent` nhân Xu thắng trận với quái đứng ở tầng; quái ngoài không đổi.
+#[test]
+fn xu_percent_scales_the_win_xu_on_a_floor_only() {
+    let mut cat = Catalog::builtin();
+    let sp = cat.spawns.iter().find(|s| s.map == 18).unwrap().clone();
+    let mut mob = cat.mob(sp.mob).unwrap().clone();
+    mob.xu = 100;
+    cat.luyen_nguc.xu_percent = 250;
+    let xu_of = |cat: &Catalog, spawn_id: u32| {
+        let f = Fighter {
+            hp: 100,
+            max_hp: 100,
+            level: mob.level,
+            ..Fighter::default()
+        };
+        let mut b = Battle::new(spawn_id, &mob, f, Rng::new(1));
+        b.result = Some(BattleResult::Won);
+        let mut p = hero(18, Some((375, 10)));
+        p.character.level = mob.level;
+        apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default()).xu
+    };
+    assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), (250, 100));
+    cat.luyen_nguc.xu_percent = 0;
+    assert_eq!(xu_of(&cat, sp.id), 0);
+}
+
+/// docs/rules/luyen-nguc.md#đồ-rơi: `band_drop_percent` chỉ nhân bảng rơi theo cấp của quái Luyện Ngục, 0 là không bốc
+/// bảng cấp; đồ riêng của quái và quái ngoài không đổi.
+#[test]
+fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
+    use crate::ground::{expect, Rates};
+    let mut cat = Catalog::builtin();
+    let ln = cat.spawns.iter().find(|s| s.map == 18).unwrap().mob;
+    let outside = cat
+        .spawns
+        .iter()
+        .find(|s| floor(&cat, s.map).is_none() && cat.mob(s.mob).is_some_and(|m| !m.boss))
+        .unwrap()
+        .mob;
+    assert!(floor_mob(&cat, ln) && !floor_mob(&cat, outside));
+    let band = |cat: &Catalog, id: u32| {
+        let m = cat.mob(id).unwrap();
+        expect(cat, m, Rates::of(cat))
+            .rows
+            .iter()
+            .filter(|r| r.source == "band")
+            .map(|r| r.chance)
+            .collect::<Vec<_>>()
+    };
+    let (ln_before, out_before) = (band(&cat, ln), band(&cat, outside));
+    assert!(!ln_before.is_empty());
+    cat.luyen_nguc.band_drop_percent = 200;
+    let doubled: Vec<f64> = ln_before.iter().map(|c| (c * 2.0).min(1.0)).collect();
+    assert_eq!(band(&cat, ln), doubled);
+    assert_eq!(band(&cat, outside), out_before);
+    cat.luyen_nguc.band_drop_percent = 0;
+    assert!(band(&cat, ln).is_empty());
+    // Bốc thật: không còn món nào của bảng cấp (quái Luyện Ngục không có đồ riêng trong world.toml).
+    let m = cat.mob(ln).unwrap().clone();
+    assert!(m.drops.is_empty());
+    let mut rng = Rng::new(3);
+    assert!((0..200).all(|_| crate::ground::roll(&cat, &m, &mut rng).is_empty()));
+}

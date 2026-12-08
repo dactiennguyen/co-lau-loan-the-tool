@@ -22,6 +22,11 @@ pub struct LuyenNgucRules {
     /// % EXP thắng trận với quái ở các bản đồ trên, trước Tăng Kinh Nghiệm và sự kiện. [project đặt] 200 = x2 so với
     /// quái ngoài (người dùng 04/12).
     pub exp_percent: u32,
+    /// % Xu thắng trận với quái ở các bản đồ trên (Xu của quái và viên vàng). 100 = như quái ngoài (chủ game 08/12).
+    pub xu_percent: u32,
+    /// % tỉ lệ ra của mỗi dòng bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện Ngục ([`floor_mob`]), sau % sự kiện,
+    /// không quá 100 %; 0 là không bốc bảng cấp, chỉ rơi đồ riêng của quái. Đồ riêng của quái không đổi (chủ game 08/12).
+    pub band_drop_percent: u32,
 }
 
 impl Default for LuyenNgucRules {
@@ -29,11 +34,15 @@ impl Default for LuyenNgucRules {
         LuyenNgucRules {
             floors: vec![(18, 1), (19, 2), (20, 3), (21, 4)],
             exp_percent: 200,
+            xu_percent: 100,
+            band_drop_percent: 100,
         }
     }
 }
 
 const EXP_PERCENT_MAX: u32 = 10_000;
+/// Trần của `xu_percent`, `band_drop_percent`.
+const PERCENT_MAX: u32 = 10_000;
 
 /// Tầng Luyện Ngục của bản đồ `map`, nếu có.
 pub fn floor(cat: &Catalog, map: u16) -> Option<u8> {
@@ -84,10 +93,51 @@ pub fn exp_percent(cat: &Catalog, map: u16) -> u32 {
     }
 }
 
+/// % Xu thắng trận với quái đứng ở bản đồ `map` (100 ngoài Luyện Ngục).
+pub fn xu_percent(cat: &Catalog, map: u16) -> u32 {
+    if floor(cat, map).is_some() {
+        cat.luyen_nguc.xu_percent
+    } else {
+        100
+    }
+}
+
+/// Quái Luyện Ngục: có chỗ đứng (`[[spawn]]`) ở một tầng. Bốc đồ chỉ biết loại quái, nên bảng rơi theo cấp xét loại quái
+/// thay vì chỗ đứng (quái Luyện Ngục chỉ đứng ở M18–M21).
+pub fn floor_mob(cat: &Catalog, mob: u32) -> bool {
+    cat.spawns
+        .iter()
+        .any(|s| s.mob == mob && floor(cat, s.map).is_some())
+}
+
+/// % tỉ lệ ra của bảng rơi theo cấp cho quái `mob` (100 với quái ngoài Luyện Ngục).
+pub fn band_drop_percent(cat: &Catalog, mob: u32) -> u32 {
+    if cat.luyen_nguc.band_drop_percent != 100 && floor_mob(cat, mob) {
+        cat.luyen_nguc.band_drop_percent
+    } else {
+        100
+    }
+}
+
+/// Nhân tỉ lệ `chance` với `percent`%, không quá 1 (100 thì giữ nguyên số).
+pub fn scale_chance(chance: f64, percent: u32) -> f64 {
+    if percent == 100 {
+        chance
+    } else {
+        (chance * percent as f64 / 100.0).min(1.0)
+    }
+}
+
 pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let r = &cat.luyen_nguc;
     if r.exp_percent == 0 || r.exp_percent > EXP_PERCENT_MAX {
         out.push(format!("luyen_nguc: exp_percent cần 1–{EXP_PERCENT_MAX}"));
+    }
+    if r.xu_percent > PERCENT_MAX {
+        out.push(format!("luyen_nguc: xu_percent cần 0–{PERCENT_MAX}"));
+    }
+    if r.band_drop_percent > PERCENT_MAX {
+        out.push(format!("luyen_nguc: band_drop_percent cần 0–{PERCENT_MAX}"));
     }
     let tiers = cat.smith.ring_tiers.len();
     // Không đòi bản đồ phải có: dữ liệu mẫu của test không có M18–M21, khai thừa thì không chặn gì.

@@ -141,6 +141,13 @@ pub fn apply_result_scaled(
                 as u64;
         }
         r.xu = mob.xu + b.xu;
+        // Xu của quái Luyện Ngục (theo bản đồ của spawn như EXP), docs/rules/luyen-nguc.md#xu.
+        let xu_pct = cat
+            .spawn(b.spawn_id)
+            .map_or(100, |s| crate::luyen_nguc::xu_percent(cat, s.map));
+        if xu_pct != 100 {
+            r.xu = r.xu.saturating_mul(xu_pct as u64) / 100;
+        }
     } else {
         out.notices.push(BattleNotice::NoReward {
             mob: mob.name.clone(),

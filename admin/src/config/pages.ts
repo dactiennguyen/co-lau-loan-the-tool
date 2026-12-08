@@ -233,6 +233,7 @@ export const MENU: MenuGroup[] = [
           { path: '/mobs/bands', label: 'Bảng rơi theo cấp', keys: ['drop_bands'] },
           { path: '/mobs/quality', label: 'Phẩm chất đồ rơi', keys: ['drop_quality'] },
           { path: '/mobs/ground', label: 'Trên đất', title: 'Đồ rơi trên đất: giữ, hạn, số đống', keys: ['ground'] },
+          { path: '/mobs/luyen-nguc', label: 'Luyện Ngục', title: 'Luyện Ngục: EXP, Xu, đồ rơi riêng', keys: ['luyen_nguc'] },
         ],
       },
       {

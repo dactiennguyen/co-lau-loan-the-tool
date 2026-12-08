@@ -229,9 +229,8 @@ fn exported_toml_reads_back() {
             WORLD_BOSSES => t["world_boss"].clone(),
             OPEN => t["open"].clone(),
             GEAR => t["gear"].clone(),
-            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | GROUND => {
-                t[key].clone()
-            }
+            BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | GROUND
+            | LUYEN_NGUC => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),

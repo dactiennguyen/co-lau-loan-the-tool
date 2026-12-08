@@ -79,13 +79,14 @@ pub const ARENA: &str = "arena";
 pub const CLAN_CAMP: &str = "clan_camp";
 pub const CLAN_RAID: &str = "clan_raid";
 pub const GROUND: &str = "ground";
+pub const LUYEN_NGUC: &str = "luyen_nguc";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
 /// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được. Bảy mục thêm 08/12 (`battle` … `clan_raid`) đi cuối: nhắc tới NPC,
 /// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại). `ground` (thêm 08/12
-/// tối) không nhắc tới mục nào.
-pub const KEYS: [&str; 34] = [
+/// tối) và `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) không nhắc tới mục nào.
+pub const KEYS: [&str; 35] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -120,6 +121,7 @@ pub const KEYS: [&str; 34] = [
     CLAN_CAMP,
     CLAN_RAID,
     GROUND,
+    LUYEN_NGUC,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -305,6 +307,8 @@ pub enum Patch {
     ClanRaid(Box<RaidRules>),
     /// Đồ rơi trên đất (`[ground]`); `xu_khoa_percent` theo world.toml (sửa ở trang Sự kiện, `pinned.rs`).
     Ground(GroundRules),
+    /// Luyện Ngục (`[luyen_nguc]`): % EXP, % Xu, % bảng rơi theo cấp; tầng (`floors`) theo world.toml.
+    LuyenNguc(crate::luyen_nguc::LuyenNgucRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -364,6 +368,7 @@ impl Patch {
             CLAN_CAMP => Self::ClanCamp(Box::new(read(value)?)),
             CLAN_RAID => Self::ClanRaid(Box::new(read(value)?)),
             GROUND => Self::Ground(read(value)?),
+            LUYEN_NGUC => Self::LuyenNguc(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -404,6 +409,7 @@ impl Patch {
             Self::ClanCamp(_) => CLAN_CAMP,
             Self::ClanRaid(_) => CLAN_RAID,
             Self::Ground(_) => GROUND,
+            Self::LuyenNguc(_) => LUYEN_NGUC,
         }
     }
 
@@ -443,6 +449,7 @@ impl Patch {
             Self::ClanCamp(x) => serde_json::to_value(x),
             Self::ClanRaid(x) => serde_json::to_value(x),
             Self::Ground(x) => serde_json::to_value(x),
+            Self::LuyenNguc(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -564,6 +571,7 @@ impl Patch {
             Self::ClanCamp(x) => cat.clan_camp = pinned::camp(x, &default.clan_camp),
             Self::ClanRaid(x) => cat.clan_raid = pinned::raid(x, &default.clan_raid),
             Self::Ground(x) => cat.ground = pinned::ground(x, &default.ground),
+            Self::LuyenNguc(x) => cat.luyen_nguc = pinned::luyen_nguc(x, &default.luyen_nguc),
         }
         Ok(())
     }
@@ -615,6 +623,7 @@ impl Patch {
             CLAN_CAMP => Self::ClanCamp(Box::new(cat.clan_camp.clone())),
             CLAN_RAID => Self::ClanRaid(Box::new(cat.clan_raid.clone())),
             GROUND => Self::Ground(cat.ground),
+            LUYEN_NGUC => Self::LuyenNguc(cat.luyen_nguc.clone()),
             _ => return None,
         })
     }
