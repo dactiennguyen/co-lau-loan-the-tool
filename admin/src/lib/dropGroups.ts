@@ -74,7 +74,10 @@ export function perHundred(chance: number, min: number, max: number): { times: n
   return { times, qty: (times * (min + max)) / 2 }
 }
 
-/** Phần trận không dòng nào ra: các dòng bốc độc lập nên = tích (1 − tỉ lệ từng dòng). `skip` bỏ dòng (ví dụ dòng tiền). */
-export function noneChance<T extends { chance: number }>(rows: T[], skip: (r: T) => boolean = () => false): number {
-  return rows.reduce((p, r) => (skip(r) ? p : p * (1 - Math.min(1, Math.max(0, r.chance)))), 1)
+/**
+ * Phần trận không dòng nào ra: các dòng bốc độc lập nên = tích (1 − tỉ lệ từng dòng). `skip` bỏ dòng (ví dụ dòng tiền);
+ * dòng chưa có món nào cũng bỏ, vì server bỏ qua dòng đó (`ground::roll_with`).
+ */
+export function noneChance<T extends { chance: number; items?: readonly unknown[] }>(rows: T[], skip: (r: T) => boolean = () => false): number {
+  return rows.reduce((p, r) => (skip(r) || r.items?.length === 0 ? p : p * (1 - Math.min(1, Math.max(0, r.chance)))), 1)
 }

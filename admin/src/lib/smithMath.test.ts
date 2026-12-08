@@ -28,6 +28,8 @@ test('smithMath: % từ R và R từ % (số đo O1: Đá 5 ở +5 ra 50%, ở +
   assert.equal(rateFor(rules, rules.steps[6], 'ring', stoneValue(5)), 25)
   assert.equal(needForPercent(stoneValue(5), 25), 1024)
   assert.equal(needForPercent(stoneValue(5), 50), 512)
+  // Dưới 1% không bị nâng lên 1%: 1 Đá cấp 1 ra 0,5% thì R = 200.
+  assert.equal(needForPercent(1, 0.5), 200)
   // Sửa % rồi đọc lại ra đúng % đó.
   for (const pct of [1, 7, 20, 33, 64]) assert.equal(rateFor(rules, step(needForPercent(256, pct), 100), 'ring', 256), pct)
   // Cẩn thận ×1,5, tối đa 100.

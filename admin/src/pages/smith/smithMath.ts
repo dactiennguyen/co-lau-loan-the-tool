@@ -75,7 +75,7 @@ export const stonesForCap = (s: SmithRules, st: SmithStep, kind: GearKind, k: nu
  * R để `value` (giá trị đá, Đá cấp 1) ra đúng `pct`% (chưa chặn trần): R lớn nhất còn cho ⌊100 × value / R⌋ ≥ pct. Khi
  * không R nguyên nào ra đúng `pct` (một viên cấp thấp, % lớn) thì kết quả cao hơn một chút; `rateFor` cho số thật.
  */
-export const needForPercent = (value: number, pct: number) => Math.max(1, Math.floor((value * 100) / Math.max(1, pct)))
+export const needForPercent = (value: number, pct: number) => Math.max(1, Math.floor((value * 100) / Math.max(0.01, pct)))
 
 /** Cấp + của món khi nâng thất bại không có bùa: về mốc gần nhất bên dưới trong +4, +8, +12, +14 (`smith::fail_level`). */
 export const failLevel = (plus: number) => [14, 12, 8, 4].find((m) => plus >= m) ?? plus

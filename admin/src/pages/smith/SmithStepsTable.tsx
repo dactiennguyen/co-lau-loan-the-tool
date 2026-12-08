@@ -47,8 +47,9 @@ function OnePercentInput({
   const [text, setText] = useState<number | null>(shown)
   useEffect(() => setText(shown), [shown])
   const commit = (x: number | null) => {
-    if (x == null || x <= 0 || pct2(x) === shown) setText(shown)
-    else onCommit(x)
+    // Luôn về số thật: R mới đổi thì effect cập nhật tiếp; R không đổi (kẹp R = 1, làm tròn ra cùng R) thì giữ số cũ.
+    setText(shown)
+    if (x != null && x > 0 && pct2(x) !== shown) onCommit(x)
   }
   return (
     <InputNumber<number>

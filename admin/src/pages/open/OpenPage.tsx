@@ -24,6 +24,9 @@ const pct = (v: number) => `${v.toLocaleString('vi-VN', { maximumFractionDigits:
 const money = (v: number) => Math.round(v).toLocaleString('vi-VN')
 
 /** Mở hộp (khoá `open`): trứng, rương, Bình Huyết Linh (Đầy). Danh sách hộp ở trên, bấm một hộp để sửa phí và bảng quà. */
+/** Thiếu quyền đọc giá (Cửa hàng, Đổi Lượng): Lượng và giá cửa hàng NPC tính 0, nên kỳ vọng chỉ là ước, không kết luận lời/thu. */
+const withMissing = <T extends { rough: boolean }>(ev: T, missing: boolean): T => (missing ? { ...ev, rough: true } : ev)
+
 /**
  * Ô "Sửa từng món" đang mở có khoá "hộp-quà-bảng". Bỏ phần tử thứ `index` ở tầng ngay sau `prefix` (bỏ hộp: [], bỏ quà:
  * [hộp], bỏ bảng: [hộp, quà]) thì bỏ khoá của nó và lùi khoá các phần tử sau, để ô đang mở không nhảy sang dòng khác.
@@ -63,7 +66,7 @@ export function OpenPage() {
       o.gifts.push({ ...gift, weight: 0 })
       setWeights(o, w)
     })
-  const { prices, luong } = usePrices()
+  const { prices, luong, missing } = usePrices()
   const defs = useItemDefs()
   // Dòng trang bị đang mở "Sửa từng món": "hộp-quà-bảng" (giữ theo dòng, xoá quà thì dời theo).
   const [openPools, setOpenPools] = useState<Set<string>>(() => new Set())
@@ -107,7 +110,7 @@ export function OpenPage() {
       align: 'right',
       className: 'col-computed',
       render: (_, o) => {
-        const ev = expectedValue(o, names, prices)
+        const ev = withMissing(expectedValue(o, names, prices), missing)
         const fee = feeValue(o, luong)
         const over = o.fee > 0 && ev.value > fee
         return (
@@ -117,7 +120,7 @@ export function OpenPage() {
               {money(ev.value)} Xu
             </span>
             {o.fee > 0 && fee > 0 && ev.rough && !over && (
-              <Tooltip title="Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ">
+              <Tooltip title={missing ? 'Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC tính 0, chưa biết người chơi lời hay lỗ' : 'Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ'}>
                 <Tag>chưa so được ({pct((ev.value * 100) / fee)} phí trở lên)</Tag>
               </Tooltip>
             )}
@@ -278,7 +281,7 @@ export function OpenPage() {
     },
   ]
 
-  const ev = box ? expectedValue(box, names, prices) : null
+  const ev = box ? withMissing(expectedValue(box, names, prices), missing) : null
   const fee = box ? feeValue(box, luong) : 0
   const jumps = box
     ? [...now.entries()].filter(([k, v]) => (before.has(k) ? v > before.get(k)! * RARE_JUMP : dflt != null))
@@ -384,7 +387,7 @@ export function OpenPage() {
                   }
                   description={
                     ev.rough
-                      ? 'Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).'
+                      ? `Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng: Lượng và giá cửa hàng NPC cũng tính 0.' : ''}`
                       : undefined
                   }
                 />
