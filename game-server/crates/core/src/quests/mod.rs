@@ -3,7 +3,7 @@
 //! Hàm chỉ đổi `Player` và `Outcome`; server chạy chúng trong `Store::update_player` (một transaction).
 
 use crate::characters;
-use crate::data::{Catalog, Panel, QuestDef, Step};
+use crate::data::{Catalog, MobDef, Panel, QuestDef, Step};
 use crate::items;
 use crate::model::{Player, QuestProgress};
 
@@ -297,6 +297,47 @@ pub fn entered_map(cat: &Catalog, p: &mut Player, map: u16, x: u16, y: u16, out:
         out.character_changed = true;
     }
     refresh(cat, p, out);
+}
+
+/// Bước "Đạt cấp N" gợi ý quái cao hơn cấp nhân vật tối đa ngần này cấp ([`level_step_mob`]).
+pub const LEVEL_STEP_MOB_ABOVE: u16 = 2;
+
+/// Đang chờ bước "Đạt cấp N" ở một nhiệm vụ: lên cấp thì quái gợi ý ([`level_step_mob`]) có thể đổi, server gửi lại đích.
+pub fn waits_for_level(cat: &Catalog, p: &Player) -> bool {
+    p.quests.iter().filter(|q| !q.done).any(|q| {
+        cat.quest(q.quest_id)
+            .and_then(|d| d.steps.get(q.step as usize))
+            .is_some_and(|s| matches!(s, Step::Level { .. }))
+    })
+}
+
+/// Quái gợi ý cho bước "Đạt cấp N" và các bản đồ có nó mà nhân vật vào được (theo thứ tự `[[spawn]]`), để bấm nhiệm vụ thì
+/// tự tìm đường tới đó đánh lên cấp (bản làm lại, khác gốc có chủ ý 08/12: game gốc báo "Bước này không tự tìm đường được").
+/// Xét quái thường (không boss) có ô sinh ở bản đồ vào được ([`crate::travel::can_enter`]); lấy con cấp cao nhất không quá
+/// cấp nhân vật + [`LEVEL_STEP_MOB_ABOVE`] (cùng cấp: mã nhỏ hơn), không có con nào thì con cấp thấp nhất. Không có quái
+/// nào: `None`. docs/rules/quests.md#bước-đạt-cấp
+pub fn level_step_mob(cat: &Catalog, p: &Player) -> Option<(u32, Vec<u16>)> {
+    let mut found: Vec<(&MobDef, Vec<u16>)> = Vec::new();
+    for s in &cat.spawns {
+        let Some(m) = cat.mob(s.mob).filter(|m| !m.boss) else {
+            continue;
+        };
+        if !crate::travel::can_enter(cat, p, s.map) {
+            continue;
+        }
+        match found.iter_mut().find(|(f, _)| f.id == m.id) {
+            Some((_, maps)) if !maps.contains(&s.map) => maps.push(s.map),
+            Some(_) => {}
+            None => found.push((m, vec![s.map])),
+        }
+    }
+    let cap = p.character.level.saturating_add(LEVEL_STEP_MOB_ABOVE);
+    let pick = found
+        .iter()
+        .filter(|(m, _)| m.level <= cap)
+        .max_by_key(|(m, _)| (m.level, std::cmp::Reverse(m.id)))
+        .or_else(|| found.iter().min_by_key(|(m, _)| (m.level, m.id)))?;
+    Some((pick.0.id, pick.1.clone()))
 }
 
 #[cfg(test)]

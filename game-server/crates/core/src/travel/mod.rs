@@ -25,6 +25,14 @@ pub fn has_quest(p: &Player, quest: u32) -> bool {
     quest == 0 || p.quests.iter().any(|s| s.quest_id == quest)
 }
 
+/// Nhân vật vào được bản đồ thuộc một vùng của Bản đồ thế giới không (vùng mở, đủ cấp của vùng, đã nhận nhiệm vụ mở vùng),
+/// cùng luật với [`use_portal`] và [`enter_region`]. Bản đồ không thuộc vùng nào: không.
+pub fn can_enter(cat: &Catalog, p: &Player, map: u16) -> bool {
+    cat.world_map
+        .region(map)
+        .is_some_and(|r| refusal(cat, p, map, r.level).is_none())
+}
+
 /// Thứ tự kiểm như game gốc: chưa mở, rồi cấp, rồi nhiệm vụ (S3 cấp 79 nhận lời cấp 80 của Tam Khê dù chưa tới nhiệm vụ;
 /// MP1 cấp 98 nhận lời cấp 100 của Nguyệt Đàm; HB1 nhận "chưa mở" ở M16, M17). `level` là cấp phải đạt: `min_level` của
 /// cổng khi đi bằng cổng, cấp của dòng khi đi bằng Bản đồ thế giới (dữ liệu bắt hai số bằng nhau).

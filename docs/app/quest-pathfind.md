@@ -79,10 +79,11 @@ gửi byte 0 = 0x7f (bật); một gói cũ có 0x03 (tắt). Đây là mặt n�
 `sqn.out`). Các mẫu s2c/39 đã bắt dừng ngay sau `npcId`, nên **máy chủ thật có điền `h` không: còn mở** (NV15).
 
 Bản làm lại gửi `u8 loại, u32 đích` sau `chỗ` trong QuestGoals: nói chuyện / giao đồ / tỷ thí → 1 + mã NPC, diệt quái → 2 + mã quái,
-diệt boss (quái có `boss = true`) và gây sát thương boss → 3 + mã quái (05/12, như q59 bước 3), tới bản đồ → 4 + mã bản đồ, còn lại
-0 + `ffffffff` (`packets::quests::goal`). Danh sách `h` đi trong gói riêng **QuestMaps (S2C 31)**, ngay sau mỗi QuestGoals: `u16 n`, mỗi
+diệt boss (quái có `boss = true`) và gây sát thương boss → 3 + mã quái (05/12, như q59 bước 3), tới bản đồ → 4 + mã bản đồ, đạt cấp →
+2 + mã quái gợi ý để lên cấp (khác gốc có chủ ý 08/12, [quests.md](../../game-server/docs/rules/quests.md#bước-đạt-cấp)),
+còn lại 0 + `ffffffff` (`packets::quests::goal`, `level_goal`). Danh sách `h` đi trong gói riêng **QuestMaps (S2C 31)**, ngay sau mỗi QuestGoals: `u16 n`, mỗi
 nhiệm vụ `u32 mã, u8 số bước`, mỗi bước `u8 m, m × u16 mã bản đồ` (`packets::quests::step_maps`: NPC → bản đồ của NPC; diệt quái,
-sát thương → các bản đồ có ô sinh của quái, theo thứ tự `[[spawn]]`; tới bản đồ → chính nó; còn lại rỗng). Bản làm lại dùng mã quái
+sát thương → các bản đồ có ô sinh của quái, theo thứ tự `[[spawn]]`; tới bản đồ → chính nó; đạt cấp → các bản đồ vào được có quái gợi ý; còn lại rỗng). Bản làm lại dùng mã quái
 và mã bản đồ của mình (từ 1), không dùng loại quái / chỉ số bản đồ từ 0 của game gốc.
 
 ## Bấm bảng nhiệm vụ

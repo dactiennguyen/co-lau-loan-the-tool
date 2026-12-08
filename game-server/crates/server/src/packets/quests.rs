@@ -80,6 +80,16 @@ pub fn step_maps(cat: &Catalog, step: &Step) -> Vec<u16> {
     }
 }
 
+/// Bước "Đạt cấp N" của nhân vật này: quái gợi ý để lên cấp và bản đồ của nó ([`game_core::quests::level_step_mob`]), gửi
+/// như bước diệt quái (loại 2) để bấm nhiệm vụ thì tự tìm đường tới quái (khác gốc có chủ ý: gốc gửi loại 0, "Bước này không
+/// tự tìm đường được"). Bước khác: `None`.
+fn level_goal(cat: &Catalog, p: &Player, s: &Step) -> Option<(u32, Vec<u16>)> {
+    if !matches!(s, Step::Level { .. }) {
+        return None;
+    }
+    game_core::quests::level_step_mob(cat, p)
+}
+
 fn active<'a>(cat: &'a Catalog, p: &'a Player) -> Vec<(&'a QuestProgress, &'a QuestDef)> {
     p.quests
         .iter()
@@ -117,7 +127,8 @@ pub(crate) fn quest_goals_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     for (_, def) in active {
         w = w.u32(def.id).u8(def.steps.len() as u8);
         w = def.steps.iter().fold(w, |w, s| {
-            let (kind, target) = goal(cat, s);
+            let (kind, target) =
+                level_goal(cat, p, s).map_or_else(|| goal(cat, s), |(mob, _)| (GOAL_MOB, mob));
             w.u32(s.npc().unwrap_or(NO_PLACE)).u8(kind).u32(target)
         });
     }
@@ -133,7 +144,7 @@ pub(crate) fn quest_maps_body(cat: &Catalog, p: &Player) -> Vec<u8> {
     for (_, def) in active {
         w = w.u32(def.id).u8(def.steps.len() as u8);
         w = def.steps.iter().fold(w, |w, s| {
-            let maps = step_maps(cat, s);
+            let maps = level_goal(cat, p, s).map_or_else(|| step_maps(cat, s), |(_, maps)| maps);
             maps.iter().fold(w.u8(maps.len() as u8), |w, m| w.u16(*m))
         });
     }
@@ -351,5 +362,34 @@ mod tests {
                 assert_eq!(g.kind == GOAL_NONE, m.is_empty(), "{g:?} {m:?}");
             }
         }
+    }
+
+    /// Người chơi thử 08/12: cấp 5 ở nhiệm vụ 5 bước "Đạt cấp độ 6" bấm nhiệm vụ thì báo "Bước này không tự tìm đường được".
+    /// Giờ bước chờ cấp đi như bước diệt quái: Heo Mọi (mã 1, cấp 7) ở M1; M2 có Heo Mọi nhưng cần cấp 10 nên không gửi.
+    #[test]
+    fn a_level_step_is_sent_as_a_mob_goal_on_a_map_the_player_can_enter() {
+        let cat = Catalog::builtin();
+        let p = Player {
+            character: Character {
+                level: 5,
+                ..Default::default()
+            },
+            quests: (1..=5)
+                .map(|id| QuestProgress {
+                    quest_id: id,
+                    step: 0,
+                    progress: 0,
+                    done: id < 5,
+                })
+                .collect(),
+            ..Default::default()
+        };
+        let goals = client::quest_goals(&quest_goals_body(&cat, &p)).unwrap();
+        let maps = client::quest_maps(&quest_maps_body(&cat, &p)).unwrap();
+        assert_eq!((goals[0].0, maps[0].0), (5, 5));
+        assert_eq!((goals[0].1[0].kind, goals[0].1[0].target), (GOAL_MOB, 1));
+        assert_eq!(maps[0].1[0], [1]);
+        // Bước sau (nói chuyện với Vệ Binh Lê Dũng) không đổi.
+        assert_eq!(goals[0].1[1].kind, GOAL_NPC);
     }
 }

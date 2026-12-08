@@ -458,6 +458,12 @@ where
                     }
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
+                    // Lên cấp giữa bước "Đạt cấp N": quái gợi ý có thể đổi, gửi lại đích (docs/rules/quests.md#bước-đạt-cấp).
+                    if p.character.level != before.character.level
+                        && game_core::quests::waits_for_level(cat, p)
+                    {
+                        out.quests_changed = true;
+                    }
                     // EXP của trận đã ở lịch sử trận; lên cấp vẫn ghi.
                     let with_exp = source != crate::history::BATTLE;
                     journal = history::journal(cat, &before, p, with_exp, Some(&out));

@@ -461,3 +461,28 @@ fn a_full_bag_keeps_the_reward_waiting() {
     assert_eq!(out.completed.len(), 1);
     assert_eq!(p.character.level, 2);
 }
+
+/// docs/rules/quests.md#bước-đạt-cấp: cấp 5 chờ "Đạt cấp độ 6" (nhiệm vụ 5) được gợi ý Heo Mọi ở M1 (M2 cần cấp 10 nên bỏ);
+/// cấp 1 chỉ có Gà Điên; cấp 10 vào được Trại Vân Sơn nên lấy Sói Xám cấp 11 ở M2.
+#[test]
+fn a_level_step_points_at_a_mob_the_character_can_reach_and_beat() {
+    let cat = Catalog::builtin();
+    let mut p = player();
+    p.quests = (1..=5)
+        .map(|id| QuestProgress {
+            quest_id: id,
+            step: 0,
+            progress: 0,
+            done: id < 5,
+        })
+        .collect();
+    p.character.level = 5;
+    assert!(waits_for_level(&cat, &p));
+    assert_eq!(level_step_mob(&cat, &p), Some((1, vec![1])));
+    p.character.level = 1;
+    assert_eq!(level_step_mob(&cat, &p), Some((0, vec![1])));
+    p.character.level = 10;
+    assert_eq!(level_step_mob(&cat, &p), Some((4, vec![2])));
+    p.quests[4].step = 1;
+    assert!(!waits_for_level(&cat, &p), "bước nói chuyện");
+}

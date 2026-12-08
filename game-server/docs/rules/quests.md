@@ -212,6 +212,22 @@ Lớp hướng dẫn (lời chào, ba màn giới thiệu, bàn tay chỉ) chạ
 Quái tỷ thí không được đứng trên bản đồ: thắng quái đó ở đâu cũng tính là thắng tỷ thí (và ngược lại tính vào bước
 diệt quái).
 
+<a id="bước-đạt-cấp"></a>
+
+## Bước đạt cấp: tìm đường tới quái gợi ý
+
+Khác gốc có chủ ý (người chơi thử 08/12: cấp 5 chờ "Đạt cấp độ 6" bấm nhiệm vụ thì chỉ được "Bước này không tự tìm đường
+được", không biết đi đâu). Game gốc gửi bước `level` là loại 0 (không tự tìm đường); bản làm lại gửi như bước diệt quái
+(QuestGoals loại 2 + mã quái, QuestMaps là bản đồ của quái), nên bấm nhiệm vụ thì tự đi tới quái để đánh lên cấp.
+
+- Quái: quái thường (không boss) có ô sinh ở bản đồ nhân vật vào được (vùng Bản đồ thế giới mở, đủ cấp, đã nhận nhiệm vụ
+  mở vùng: `travel::can_enter`); lấy con cấp cao nhất không quá cấp nhân vật + 2 (`LEVEL_STEP_MOB_ABOVE`; cùng cấp lấy mã
+  nhỏ hơn), không có thì con cấp thấp nhất (`quests::level_step_mob`). Cấp 5: Heo Mọi (cấp 7) ở M1; cấp 10: Sói Xám
+  (cấp 11) ở M2.
+- Bản đồ gửi đi chỉ gồm bản đồ vào được, theo thứ tự `[[spawn]]`.
+- Lên cấp giữa bước này (chưa đủ cấp) thì server gửi lại Quests, QuestGoals, QuestMaps, MapGraph để quái gợi ý theo cấp mới.
+- Chỉ đổi server, không đổi giao thức: client đã phát hành đọc được.
+
 ## Cách tính
 
 Server quyết định hết; client chỉ báo việc mình làm (TalkNpc, UsePortal, OpenPanel), không bao giờ báo "đã xong".
