@@ -6,7 +6,7 @@ import { DONATE_PATH } from "@/lib/donate";
 
 /**
  * Donate cho game (`GET /api/v1/donate/config`, `/donate/mine`, game-server/docs/rules/public-api.md#ủng-hộ): cần đăng nhập
- * vì nội dung chuyển khoản có tên tài khoản; chưa đăng nhập thì sang /dang-nhap?next=/ung-ho.
+ * vì nội dung chuyển khoản có tên tài khoản; chưa đăng nhập thì sang /dang-nhap?next=/donate.
  */
 export const metadata: Metadata = {
   title: `Donate | ${GAME.name}`,

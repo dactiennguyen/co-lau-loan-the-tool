@@ -2751,7 +2751,7 @@ a.social:hover svg {
 }
 
 /* ======================================================================
-   Donate (/ung-ho, DonateView.tsx; nút DonateButton.tsx ở thanh trên và đầu trang Tài khoản, nút nổi)
+   Donate (/donate, DonateView.tsx; nút DonateButton.tsx ở thanh trên và đầu trang Tài khoản, nút nổi)
    ====================================================================== */
 .donate-cta {
   position: relative;

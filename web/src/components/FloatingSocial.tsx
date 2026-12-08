@@ -4,7 +4,7 @@ import { SocialGlyph } from "./InfoIcons";
 
 /**
  * Nút nổi cố định ở góc phải dưới, trên mọi trang: Donate trên cùng (tim đập), rồi Facebook, Zalo nằm dưới cùng (gần ngón cái nhất)
- * và có vòng sóng để nổi bật; link mạng xã hội chưa có thì không hiện nút đó. Donate (FloatingDonate) dẫn tới /ung-ho
+ * và có vòng sóng để nổi bật; link mạng xã hội chưa có thì không hiện nút đó. Donate (FloatingDonate) dẫn tới /donate
  * (chưa đăng nhập thì trang đó chuyển sang Đăng nhập rồi quay lại), chỉ hiện khi donate đang mở.
  */
 export function FloatingSocial() {

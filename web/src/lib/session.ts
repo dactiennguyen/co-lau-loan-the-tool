@@ -14,7 +14,7 @@ export const ACCOUNT_PATH = "/tai-khoan";
 const FLAG = "ahlt_logged_in";
 
 /**
- * Trang về sau khi đăng nhập (`/dang-nhap?next=/ung-ho`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),
+ * Trang về sau khi đăng nhập (`/dang-nhap?next=/donate`): chỉ nhận đường tương đối cùng trang (bắt đầu bằng một `/`),
  * không nhận `//host`, `/\host`, `http:`…, kể cả sau khi gộp `.`/`..` (`/.//host`), không nhận ký tự điều khiển; sai thì
  * `null` (đi Tài khoản như cũ).
  */

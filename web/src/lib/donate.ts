@@ -1,12 +1,12 @@
 /**
- * Donate trên web (`/ung-ho`, game-server/docs/rules/public-api.md#ủng-hộ): trang chỉ gọi là "donate", không nói tới
+ * Donate trên web (`/donate`, game-server/docs/rules/public-api.md#ủng-hộ): trang chỉ gọi là "donate", không nói tới
  * tiền trong game và không hiện lịch sử donate. Người chơi chuyển khoản theo mã VietQR với nội dung có tên tài khoản; server nhận tin ngân hàng báo về
  * rồi ghi nhận cho tài khoản đó.
  */
 
 import { callApi } from "./session";
 
-export const DONATE_PATH = "/ung-ho";
+export const DONATE_PATH = "/donate";
 export const DONATE_CONFIG_URL = "/api/v1/donate/config";
 export const DONATE_MINE_URL = "/api/v1/donate/mine";
 

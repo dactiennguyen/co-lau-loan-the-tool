@@ -3,7 +3,7 @@ import { DONATE_PATH } from "@/lib/donate";
 
 /**
  * Nút Donate có hiệu ứng (tim đập, vệt sáng lướt qua; tắt khi người dùng chọn giảm chuyển động). Dùng ở thanh đầu trang
- * (`size="sm"`) và đầu trang Tài khoản. Chưa đăng nhập thì /ung-ho tự chuyển sang Đăng nhập rồi quay lại.
+ * (`size="sm"`) và đầu trang Tài khoản. Chưa đăng nhập thì /donate tự chuyển sang Đăng nhập rồi quay lại.
  */
 export function DonateButton({
   size = "md",

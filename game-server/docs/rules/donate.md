@@ -1,6 +1,6 @@
 # Ủng hộ (donate)
 
-Người chơi chuyển khoản ủng hộ qua VietQR ở trang web `/ung-ho` (phải đăng nhập; trên web gọi là "Donate"). Ngân hàng báo giao dịch qua
+Người chơi chuyển khoản ủng hộ qua VietQR ở trang web `/donate` (phải đăng nhập; trên web gọi là "Donate"). Ngân hàng báo giao dịch qua
 SieuThiCode (webhook), server ghi lại và gửi thư cảm ơn kèm Lượng vào [hòm thư](mail.md) của nhân vật. **Trang web chỉ
 nói "Donate", không nói Lượng và không hiện lịch sử donate**: `/donate/config` và `/donate/mine` không có tỉ lệ hay số Lượng, chỉ thư trong game và
 trang quản trị có. Luồng lấy mẫu từ phần nạp tiền của project ola (`/Volumes/D/ola`), không có trong game gốc.
@@ -100,11 +100,11 @@ có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở Si
 | `GET /api/v1/donate/config` | `{enabled, bank: {name, bin, accountNumber, accountName} \| null, memoTemplate, minAmount, stepAmount, presets}`; `enabled` chỉ đúng khi bật và có ngân hàng |
 | `GET /api/v1/donate/mine` (cookie phiên) | `{username, memo, donations: [{id, amount, status, at}]}`, 20 lần gần nhất, chỉ tiền vào; `status` như cột "Người chơi thấy" |
 
-Trang `/ung-ho` dựng ảnh QR qua `img.vietqr.io` từ BIN, số tài khoản, số tiền và `memo`. Web không hiện lịch sử donate
+Trang `/donate` dựng ảnh QR qua `img.vietqr.io` từ BIN, số tài khoản, số tiền và `memo`. Web không hiện lịch sử donate
 (chủ game chọn 08/12): `donations` chỉ dùng để biết lần đã nhận mà hiện lời cảm ơn (lần mới, lần đang chờ chuyển sang
 `done`, hay lần `done` chưa quá 15 phút lúc mở trang). Ô số tiền nhận tới 1.000.000.000 (trên mức đó server ghi `failed`).
 Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhập), dải ở đầu `/tai-khoan`, nút nổi góc màn hình (không có ở
-`/ung-ho`); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
+`/donate`); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
 
 ## Trang quản trị
 

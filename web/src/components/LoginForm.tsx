@@ -37,7 +37,7 @@ export function LoginForm() {
     });
     if (r.data) {
       markLoggedIn(true);
-      // `?next=` (ví dụ từ /ung-ho): chỉ về đường cùng trang; đọc lúc gửi để trang vẫn tĩnh (không cần useSearchParams).
+      // `?next=` (ví dụ từ /donate): chỉ về đường cùng trang; đọc lúc gửi để trang vẫn tĩnh (không cần useSearchParams).
       router.push(safeNext(new URLSearchParams(window.location.search).get("next")) ?? ACCOUNT_PATH);
       return;
     }
