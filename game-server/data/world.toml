@@ -4446,11 +4446,11 @@ attack = 1868
 defense = 39
 boss = true
 
-# đo 23 trận; hình đo 23 trận
+# đo 23 trận; cấp 154 của game gốc hạ còn 133 (chủ game 08/12); hình đo 23 trận
 [[mob]]
 id = 83
 name = "Heo Tinh"
-level = 154
+level = 133
 element = 4
 sprite = 100470
 hp = 4377
@@ -4470,66 +4470,66 @@ attack = 200
 defense = 100
 boss = true
 
-# đo 21 trận; mã của project; hình đo 21 trận
+# đo 21 trận; mã của project; cấp 167 của game gốc hạ còn 135 (chủ game 08/12); hình đo 21 trận
 [[mob]]
 id = 277
 name = "Thỏ Tím"
-level = 167
+level = 135
 element = 2
 sprite = 100500
 hp = 4785
 attack = 734
 defense = 80
 
-# đo 26 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 26 trận
+# đo 26 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 185 của game gốc hạ còn 137 (chủ game 08/12); hình đo 26 trận
 [[mob]]
 id = 278
 name = "Tê Giác Tinh"
-level = 185
+level = 137
 element = 4
 sprite = 100510
 hp = 4842
 attack = 1302
 defense = 83
 
-# đo 23 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 23 trận
+# đo 23 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 190 của game gốc hạ còn 139 (chủ game 08/12); hình đo 23 trận
 [[mob]]
 id = 279
 name = "Thủy Linh"
-level = 190
+level = 139
 element = 2
 sprite = 100270
 hp = 5169
 attack = 559
 defense = 84
 
-# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 1 trận
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 202 của game gốc hạ còn 141 (chủ game 08/12); hình đo 1 trận
 [[mob]]
 id = 280
 name = "Tê Giác Yêu Vương"
-level = 202
+level = 141
 element = 4
 sprite = 100510
 hp = 5097
 attack = 1058
 defense = 87
 
-# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 1 trận
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 205 của game gốc hạ còn 143 (chủ game 08/12); hình đo 1 trận
 [[mob]]
 id = 281
 name = "Hỏa Linh Chiến Binh"
-level = 205
+level = 143
 element = 1
 sprite = 100650
 hp = 6733
 attack = 669
 defense = 88
 
-# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 1 trận
+# đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 209 của game gốc hạ còn 146 (chủ game 08/12); hình đo 1 trận
 [[mob]]
 id = 282
 name = "Độc Xà"
-level = 209
+level = 146
 element = 2
 sprite = 100520
 hp = 5485
@@ -12445,6 +12445,583 @@ steps = [
 reward = { exp = 30890, xu = 12560 }
 
 # ---- Chuỗi Thiên Môn – Mẫu Sơn: hết ----
+
+# --- Quái M30 vẽ mới (design/mob-art/wire.py) ---
+# M30, design/mob-art/ai/tuyet_ho; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 313
+name = "Tuyết Hồ"
+level = 192
+element = 4
+sprite = 102190
+hp = 4240
+attack = 1378
+defense = 86
+
+# M30, design/mob-art/ai/bang_tuoc; chỉ số nội suy theo cấp, kiểu "nhanh"
+[[mob]]
+id = 314
+name = "Băng Tước"
+level = 194
+element = 2
+sprite = 102200
+hp = 4264
+attack = 1392
+defense = 86
+
+# M30, design/mob-art/ai/soi_tuyet; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 315
+name = "Sói Tuyết"
+level = 196
+element = 4
+sprite = 102210
+hp = 5044
+attack = 1126
+defense = 86
+
+# M30, design/mob-art/ai/tuyet_nhan; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 316
+name = "Tuyết Nhân"
+level = 199
+element = 2
+sprite = 102220
+hp = 6103
+attack = 915
+defense = 87
+
+# M30, design/mob-art/ai/bang_tinh; chỉ số nội suy theo cấp, kiểu "vua"
+[[mob]]
+id = 317
+name = "Băng Tinh"
+level = 201
+element = 4
+sprite = 102230
+hp = 5114
+attack = 1156
+defense = 88
+
+# M30, design/mob-art/ai/gau_bang; chỉ số nội suy theo cấp, kiểu "trau"
+[[mob]]
+id = 318
+name = "Gấu Băng"
+level = 204
+element = 1
+sprite = 102240
+hp = 6187
+attack = 939
+defense = 88
+
+# M30, design/mob-art/ai/han_binh; chỉ số nội suy theo cấp, kiểu "to"
+[[mob]]
+id = 319
+name = "Hàn Binh Băng Giáp"
+level = 207
+element = 4
+sprite = 102250
+hp = 7797
+attack = 1788
+defense = 99
+
+# Tuyết Hồ, ô (11, 25), làn cột 8–16
+[[spawn]]
+id = 697
+mob = 313
+map = 30
+x = 352
+y = 832
+respawn_secs = 15
+
+# Tuyết Hồ, ô (17, 6), làn cột 14–21
+[[spawn]]
+id = 698
+mob = 313
+map = 30
+x = 544
+y = 224
+respawn_secs = 15
+
+# Tuyết Hồ, ô (22, 23), làn cột 19–25
+[[spawn]]
+id = 699
+mob = 313
+map = 30
+x = 704
+y = 768
+respawn_secs = 15
+
+# Tuyết Hồ, ô (41, 20), làn cột 38–45
+[[spawn]]
+id = 700
+mob = 313
+map = 30
+x = 1312
+y = 672
+respawn_secs = 15
+
+# Băng Tước, ô (45, 8), làn cột 42–48
+[[spawn]]
+id = 701
+mob = 314
+map = 30
+x = 1440
+y = 288
+respawn_secs = 15
+
+# Băng Tước, ô (49, 4), làn cột 47–51
+[[spawn]]
+id = 702
+mob = 314
+map = 30
+x = 1568
+y = 160
+respawn_secs = 15
+
+# Băng Tước, ô (49, 13), làn cột 47–51
+[[spawn]]
+id = 703
+mob = 314
+map = 30
+x = 1568
+y = 448
+respawn_secs = 15
+
+# Băng Tước, ô (54, 10), làn cột 51–58
+[[spawn]]
+id = 704
+mob = 314
+map = 30
+x = 1728
+y = 352
+respawn_secs = 15
+
+# Sói Tuyết, ô (58, 18), làn cột 55–63
+[[spawn]]
+id = 705
+mob = 315
+map = 30
+x = 1856
+y = 608
+respawn_secs = 15
+
+# Sói Tuyết, ô (71, 13), làn cột 69–73
+[[spawn]]
+id = 706
+mob = 315
+map = 30
+x = 2272
+y = 448
+respawn_secs = 15
+
+# Sói Tuyết, ô (73, 8), làn cột 70–75
+[[spawn]]
+id = 707
+mob = 315
+map = 30
+x = 2336
+y = 288
+respawn_secs = 15
+
+# Sói Tuyết, ô (79, 21), làn cột 76–81
+[[spawn]]
+id = 708
+mob = 315
+map = 30
+x = 2528
+y = 704
+respawn_secs = 15
+
+# Tuyết Nhân, ô (81, 4), làn cột 78–83
+[[spawn]]
+id = 709
+mob = 316
+map = 30
+x = 2592
+y = 160
+respawn_secs = 15
+
+# Tuyết Nhân, ô (88, 8), làn cột 85–90
+[[spawn]]
+id = 710
+mob = 316
+map = 30
+x = 2816
+y = 288
+respawn_secs = 15
+
+# Tuyết Nhân, ô (90, 11), làn cột 87–92
+[[spawn]]
+id = 711
+mob = 316
+map = 30
+x = 2880
+y = 384
+respawn_secs = 15
+
+# Tuyết Nhân, ô (103, 23), làn cột 100–105
+[[spawn]]
+id = 712
+mob = 316
+map = 30
+x = 3296
+y = 768
+respawn_secs = 15
+
+# Băng Tinh, ô (112, 13), làn cột 110–114
+[[spawn]]
+id = 713
+mob = 317
+map = 30
+x = 3584
+y = 448
+respawn_secs = 15
+
+# Băng Tinh, ô (119, 20), làn cột 116–125
+[[spawn]]
+id = 714
+mob = 317
+map = 30
+x = 3808
+y = 672
+respawn_secs = 15
+
+# Băng Tinh, ô (128, 6), làn cột 126–130
+[[spawn]]
+id = 715
+mob = 317
+map = 30
+x = 4096
+y = 224
+respawn_secs = 15
+
+# Băng Tinh, ô (129, 10), làn cột 126–132
+[[spawn]]
+id = 716
+mob = 317
+map = 30
+x = 4128
+y = 352
+respawn_secs = 15
+
+# Gấu Băng, ô (138, 12), làn cột 135–141
+[[spawn]]
+id = 717
+mob = 318
+map = 30
+x = 4416
+y = 416
+respawn_secs = 15
+
+# Gấu Băng, ô (141, 5), làn cột 139–143
+[[spawn]]
+id = 718
+mob = 318
+map = 30
+x = 4512
+y = 192
+respawn_secs = 15
+
+# Gấu Băng, ô (144, 24), làn cột 141–149
+[[spawn]]
+id = 719
+mob = 318
+map = 30
+x = 4608
+y = 800
+respawn_secs = 15
+
+# Gấu Băng, ô (147, 11), làn cột 144–149
+[[spawn]]
+id = 720
+mob = 318
+map = 30
+x = 4704
+y = 384
+respawn_secs = 15
+
+# Hàn Binh Băng Giáp, ô (100, 4), làn cột 97–103
+[[spawn]]
+id = 721
+mob = 319
+map = 30
+x = 3200
+y = 160
+respawn_secs = 15
+
+# Hàn Binh Băng Giáp, ô (109, 4), làn cột 106–112
+[[spawn]]
+id = 722
+mob = 319
+map = 30
+x = 3488
+y = 160
+respawn_secs = 15
+
+# Hàn Binh Băng Giáp, ô (118, 4), làn cột 115–121
+[[spawn]]
+id = 723
+mob = 319
+map = 30
+x = 3776
+y = 160
+respawn_secs = 15
+
+# --- hết quái M30 ---
+
+# ---- Chuỗi Tuyết Lĩnh: nhiệm vụ 81–88 (viết tay, project đặt 08/12; game-server/docs/rules/quests.md) ----
+# Sau nhiệm vụ 80: Thiên Ấn về Thiên Môn nhưng khí đen của ấn trốn lên phương bắc, đánh thức Hàn Băng Long bị phong dưới
+# Băng Môn, cả Tuyết Lĩnh (M30, cấp 190) đóng băng. M30 không có ô trên Bản đồ thế giới (17 ô đã dùng hết): chỉ vào bằng
+# cổng ở M17, khoá theo cấp của cổng.
+# Quái thường 313–319 và chỗ sinh của chúng ở khối "Quái M30" (design/mob-art/wire.py); NPC 179–183, quái tỷ thí 320–321,
+# boss 322 và cổng ở đây. NPC: chỗ (x, y) là góc trên-trái ô, chân (x + 16, y + 32) trên ô Ground của M30.bin, ngoài làn quái.
+
+# M30 Tuyết Lĩnh: lưới 30 × 150 ô (design/map-art/layout_m30.py, seed 352), tileset 20, nền 10061 / 10062.
+[[map]]
+id = 30
+name = "Tuyết Lĩnh"
+width = 4800
+height = 960
+
+# M30, mặt đất hàng 26 trước Trạm Biên, cạnh vòng xoáy về Mẫu Sơn (chỗ đến từ M17).
+[[npc]]
+id = 179
+name = "Đồn Trưởng Tạ Băng"
+map = 30
+x = 160
+y = 800
+text = "Đồn biên Tuyết Lĩnh là chốt cuối cùng của phương bắc."
+
+# M30, mặt hàng 24 bên phải Hàn Sơn Tự (chùa ở cột 25–31).
+[[npc]]
+id = 180
+name = "Sư Cô Tịnh Tuyết"
+map = 30
+x = 1056
+y = 736
+text = "A Di Đà Phật. Tuyết lạnh không bằng lòng người lạnh."
+
+# M30, trại thợ săn trên cao nguyên giữa map (mặt hàng 19, cột 64–71 để trống).
+[[npc]]
+id = 181
+name = "Thợ Săn Lạc Hồ"
+map = 30
+x = 2112
+y = 576
+text = "Ta săn trên núi này bốn mươi năm, chưa thấy mùa đông nào dữ như năm nay."
+
+# M30, trại luyện quân cuối map (mặt hàng 25, cột 133–141 để trống).
+[[npc]]
+id = 182
+name = "Đô Úy Bạch Phong"
+map = 30
+x = 4416
+y = 768
+text = "Quân biên ải chỉ phục kẻ mạnh."
+
+[[npc]]
+id = 183
+name = "Hộ Quân Tuyết Lĩnh"
+map = 30
+x = 4288
+y = 768
+text = "Muốn qua trại, hãy thắng ta trước."
+
+# Quái tỷ thí (không có [[spawn]], hình lính 100660 / tướng 101060 như tỷ thí của chuỗi 63–80): chỉ số = quái thường cùng
+# cấp của design/mob-art/wire.py nhân tỉ lệ Lính / Tướng Quân Lam Lĩnh (máu ×0,90 / ×0,905, đánh ×1,45 / ×1,48).
+[[mob]]
+id = 320
+name = "Hộ Quân Tuyết Lĩnh"
+level = 203
+element = 4
+sprite = 100660
+hp = 4628
+attack = 1694
+defense = 88
+
+[[mob]]
+id = 321
+name = "Đô Úy Bạch Phong"
+level = 204
+element = 4
+sprite = 101060
+hp = 4666
+attack = 1738
+defense = 88
+
+# Boss của nhiệm vụ 88: Vệ Xích Hóa Ma (310) nhân theo cấp: máu × 5212/4960 (quái thường cấp 208/190), đánh ×2,37 quái
+# thường cùng cấp. Hình riêng design/mob-art/ai/han_bang_long.
+[[mob]]
+id = 322
+name = "Hàn Băng Long"
+level = 208
+element = 4
+sprite = 102260
+hp = 270000
+attack = 2840
+defense = 43
+boss = true
+
+# Đỉnh Tuyết Lĩnh trước Băng Môn (mặt hàng 5), trên làn Hàn Binh Băng Giáp, ô (111, 4). Hồi như 696.
+[[spawn]]
+id = 730
+mob = 322
+map = 30
+x = 3552
+y = 160
+respawn_secs = 60
+
+# Boss bản đồ máu chung như Vệ Xích Hóa Ma (696): một chỗ đứng.
+[[map_boss]]
+spawn = 730    # Hàn Băng Long, Tuyết Lĩnh
+spots = [[3552, 160]]
+
+# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh): M17 trại tàn quân (mặt hàng 23, cột 148) ↔ M30 cột 3.
+[[portal]]
+id = 102717
+name = "Tuyết Lĩnh"
+map = 17
+x = 4736
+y = 704
+to_map = 30
+to_x = 176
+to_y = 832
+min_level = 190
+look = "vortex"
+
+[[portal]]
+id = 102630
+name = "Mẫu Sơn"
+map = 30
+x = 96
+y = 800
+to_map = 17
+to_x = 4656
+to_y = 736
+min_level = 170
+look = "vortex"
+
+# Biển "Bản đồ" của M30 (như 1616 của M16): mở Bản đồ thế giới, M30 không có ô trên đó.
+[[portal]]
+id = 3030
+name = "Bản đồ"
+map = 30
+x = 32
+y = 816
+kind = "world_map"
+
+[[quest]]
+id = 81
+name = "Hơi Lạnh Phương Bắc"
+description = "Thiên Ấn đã về Thiên Môn nhưng lạnh như băng. Tiên Ông cảm thấy khí đen của ấn chưa tan mà đã bay về phương bắc."
+giver = 171
+requires = { quest = 80 }
+steps = [
+  { kind = "level", level = 192, text = "Đạt cấp độ 192" },
+  { kind = "reach", map = 30, text = "Đến vùng đất Tuyết Lĩnh", say = "Bạn đã tới Tuyết Lĩnh" },
+  { kind = "talk", npc = 179, text = "Gặp Đồn Trưởng Tạ Băng", say = "Từ ngày khí đen bay tới, tuyết rơi không ngớt.\nĐồn biên của ta sắp không giữ nổi nữa.\nNgươi tới thật đúng lúc." },
+]
+reward = { exp = 13610, xu = 5520 }
+
+[[quest]]
+id = 82
+name = "Cáo Tuyết Trộm Lửa"
+description = "Đàn Tuyết Hồ đêm nào cũng lẻn vào đồn biên dập tắt bếp lửa. Không có lửa, lính gác sẽ chết cóng."
+giver = 179
+requires = { quest = 81 }
+steps = [
+  { kind = "level", level = 194, text = "Đạt cấp độ 194" },
+  { kind = "kill", mob = 313, count = 20, text = "Tiêu diệt Tuyết Hồ" },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Bếp lửa đã cháy lại.\nNhưng mắt lũ cáo xanh lè như băng, chúng không còn là thú thường." },
+]
+reward = { exp = 13790, xu = 5580 }
+
+[[quest]]
+id = 83
+name = "Bầy Thú Hóa Băng"
+description = "Băng Tước che kín trời, Sói Tuyết vây các lối mòn. Mọi con thú trên núi đều nhiễm hàn khí của khí đen."
+giver = 179
+requires = { quest = 82 }
+steps = [
+  { kind = "level", level = 196, text = "Đạt cấp độ 196" },
+  { kind = "kill", mob = 314, count = 20, text = "Tiêu diệt Băng Tước" },
+  { kind = "kill", mob = 315, count = 20, text = "Tiêu diệt Sói Tuyết" },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Lối mòn thông rồi.\nHàn Sơn Tự trên sườn núi đã lâu không đánh chuông, hãy lên đó xem sao." },
+]
+reward = { exp = 13970, xu = 5640 }
+
+[[quest]]
+id = 84
+name = "Chuông Chùa Hàn Sơn"
+description = "Chuông Hàn Sơn Tự im bặt từ ngày tuyết dữ. Đồn Trưởng lo sư cô giữ chùa đã gặp chuyện."
+giver = 179
+requires = { quest = 83 }
+steps = [
+  { kind = "level", level = 198, text = "Đạt cấp độ 198" },
+  { kind = "talk", npc = 180, text = "Gặp Sư Cô Tịnh Tuyết", say = "Tuyết Nhân phá cổng chùa, đập vỡ cả chuông đồng.\nBần ni chỉ còn biết tụng kinh giữ lửa." },
+  { kind = "kill", mob = 316, count = 20, text = "Tiêu diệt Tuyết Nhân" },
+  { kind = "talk", npc = 180, text = "Báo cho Sư Cô Tịnh Tuyết", say = "Đa tạ thí chủ.\nKinh cổ của chùa chép rằng dưới Băng Môn có một con rồng băng bị phong ấn từ thời Hùng Vương." },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Rồng băng ư...\nNếu khí đen đánh thức nó thì cả phương bắc sẽ thành băng giá." },
+]
+reward = { exp = 14150, xu = 5700 }
+
+[[quest]]
+id = 85
+name = "Tinh Thể Ma Băng"
+description = "Băng Tinh mọc khắp sườn núi, hút hơi ấm của mọi thứ quanh nó. Thợ săn Lạc Hồ biết chúng từ đâu tới."
+giver = 179
+requires = { quest = 84 }
+steps = [
+  { kind = "level", level = 201, text = "Đạt cấp độ 201" },
+  { kind = "kill", mob = 317, count = 20, text = "Tiêu diệt Băng Tinh" },
+  { kind = "talk", npc = 181, text = "Gặp Thợ Săn Lạc Hồ", say = "Băng Tinh mọc theo dòng khí đen chảy xuống từ đỉnh núi.\nĐường lên Băng Môn chỉ có quân biên ải mới đi qua được." },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Muốn lên Băng Môn phải qua trại Đô Úy Bạch Phong.\nHắn chỉ cho người mạnh hơn quân của hắn đi qua." },
+]
+reward = { exp = 14330, xu = 5760 }
+
+[[quest]]
+id = 86
+name = "Thử Thách Biên Ải"
+description = "Đô Úy Bạch Phong giữ trại cuối cùng trước đỉnh núi. Muốn qua, phải thắng quân của hắn."
+giver = 179
+requires = { quest = 85 }
+steps = [
+  { kind = "level", level = 203, text = "Đạt cấp độ 203" },
+  { kind = "duel", npc = 183, mob = 320, count = 3, text = "Đánh bại Hộ Quân Tuyết Lĩnh" },
+  { kind = "duel", npc = 182, mob = 321, text = "Đánh bại Đô Úy Bạch Phong", say = "Tốt lắm!\nĐã lâu không ai thắng được quân biên ải.\nNgươi đủ sức lên Băng Môn." },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Bạch Phong đã cho qua.\nNhưng Gấu Băng giữ hang Băng Động, chặn đường lên đỉnh." },
+]
+reward = { exp = 14510, xu = 5820 }
+
+[[quest]]
+id = 87
+name = "Gấu Băng Giữ Động"
+description = "Gấu Băng mặc giáp băng ngủ đông trong Băng Động, nay bị khí đen đánh thức và hung dữ khác thường."
+giver = 179
+requires = { quest = 86 }
+steps = [
+  { kind = "level", level = 205, text = "Đạt cấp độ 205" },
+  { kind = "kill", mob = 318, count = 20, text = "Tiêu diệt Gấu Băng" },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Đường lên đỉnh đã mở.\nTrên đó Hàn Binh canh giữ Băng Môn, chúng là quân của rồng băng." },
+]
+reward = { exp = 14690, xu = 5880 }
+
+[[quest]]
+id = 88
+name = "Băng Môn"
+description = "Hàn Băng Long đã tỉnh dưới Băng Môn, khí đen của Thiên Ấn quấn quanh mình rồng. Hãy hạ nó để phương bắc hết băng giá."
+giver = 179
+requires = { quest = 87 }
+steps = [
+  { kind = "level", level = 208, text = "Đạt cấp độ 208" },
+  { kind = "kill", mob = 319, count = 3, text = "Tiêu diệt Hàn Binh Băng Giáp" },
+  { kind = "kill", mob = 322, count = 1, text = "Đánh bại Hàn Băng Long" },
+  { kind = "talk", npc = 179, text = "Báo cáo với Đồn Trưởng Tạ Băng", say = "Tuyết đã ngừng rơi, mặt trời lại lên trên Tuyết Lĩnh.\nĐồn biên đời đời ghi công ngươi.\nHãy báo tin cho Tiên Ông." },
+  { kind = "talk", npc = 171, text = "Báo tin cho Bạch Vân Tiên Ông", say = "Khí đen cuối cùng của Thiên Ấn đã tan.\nThiên Ấn ấm trở lại rồi.\nThiên Môn nợ ngươi một lần nữa." },
+]
+reward = { exp = 34200, xu = 13660 }
+
+# ---- Chuỗi Tuyết Lĩnh: hết ----
 
 # ---- Bản đồ thế giới, khoá bản đồ, cổng đặc biệt (viết tay; docs/app/map-travel.md, docs/rules/movement.md#khoá-bản-đồ) ----
 # Như s2c/11 "M99" của game gốc: mỗi bản đồ một dòng, dòng = mã bản đồ − 1 (M1 dòng 0 … M25 dòng 24); client vẽ 17 dòng đầu.

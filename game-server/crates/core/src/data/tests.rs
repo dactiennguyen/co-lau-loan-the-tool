@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 28); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn vẽ mới
+    assert_eq!(cat.maps.len(), 29); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh vẽ mới
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -17,8 +17,8 @@ fn the_bundled_data_is_valid() {
     );
     assert_eq!(
         cat.quests.iter().map(|q| q.id).collect::<Vec<_>>(),
-        (1..=80).collect::<Vec<_>>(),
-        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn của project"
+        (1..=88).collect::<Vec<_>>(),
+        "1 là Nhiệm vụ tân thủ; 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh của project"
     );
     assert!(cat.inside(cat.start.map, cat.start.x, cat.start.y));
     assert!(cat.spawns.iter().all(|s| cat.inside(s.map, s.x, s.y)));
@@ -497,12 +497,13 @@ fn items_are_the_original_games() {
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::builtin();
-    // 25 dòng, 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn vẽ mới), 2 cổng ra bị chặn (docs/app/map-travel.md).
+    // 25 dòng, 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh vẽ mới), 2 cổng ra bị chặn
+    // (docs/app/map-travel.md). M30 không có vùng trên Bản đồ thế giới nên số dòng vẫn 25.
     assert_eq!(cat.world_map.rows(), 25);
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (15, 2)
+        (16, 2)
     );
     assert_eq!(
         cat.world_map

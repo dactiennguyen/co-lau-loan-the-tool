@@ -117,6 +117,13 @@ SỐ ĐO: xem mục 6.
 Client tìm tấm và chân dung NPC theo id trong `MapEntities.json` (gói Map của server không mang số tấm), nên **không cần deploy
 server**, chỉ cần **Game publish**. `MapEntityArt.asset` thuộc nhóm Addressables GameArt, tấm mới đi theo nó.
 
+### M30 Tuyết Lĩnh (08/12, đã gắn)
+
+5 NPC 179–183 (`npcs_m30.py`, `m30.py`): Đồn Trưởng Tạ Băng 110480, Sư Cô Tịnh Tuyết 110490, Thợ Săn Lạc Hồ 110500,
+Đô Úy Bạch Phong 110510, Hộ Quân Tuyết Lĩnh 110520. Đồn biên đỏ son-vàng, quân biên ải xanh băng-bạc. Gắn bằng tay: chép
+`out/` vào `games/Assets/GameAssets/npcs/`, thêm 5 dòng `REMAKE_NPCS`, `npm run export:entities` (MapEntityArt.asset thêm
+10 tấm). Bảng duyệt `ai/m30/review_phone.png`. Còn để ý: Lạc Hồ mặt hơi hài (mũi đỏ); chân dung Tạ Băng lưỡi kích cạnh đầu.
+
 ## 6. Số đo và còn khác gốc
 
 Số `npc_check.py numbers` (khung 0 tấm ×2, `ai/numbers.txt`; chân dung trong tệp). Đoạn ngắn = đoạn nét trong ≤ 12 điểm trên

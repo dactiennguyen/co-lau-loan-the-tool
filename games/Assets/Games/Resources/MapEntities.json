@@ -745,6 +745,61 @@
     "OK"
    ],
    "measured": false
+  },
+  {
+   "id": 179,
+   "name": "Đồn Trưởng Tạ Băng",
+   "sheet": 110480,
+   "portrait": 110481,
+   "text": "Đồn biên Tuyết Lĩnh là chốt cuối cùng của phương bắc.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 180,
+   "name": "Sư Cô Tịnh Tuyết",
+   "sheet": 110490,
+   "portrait": 110491,
+   "text": "A Di Đà Phật. Tuyết lạnh không bằng lòng người lạnh.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 181,
+   "name": "Thợ Săn Lạc Hồ",
+   "sheet": 110500,
+   "portrait": 110501,
+   "text": "Ta săn trên núi này bốn mươi năm, chưa thấy mùa đông nào dữ như năm nay.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 182,
+   "name": "Đô Úy Bạch Phong",
+   "sheet": 110510,
+   "portrait": 110511,
+   "text": "Quân biên ải chỉ phục kẻ mạnh.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 183,
+   "name": "Hộ Quân Tuyết Lĩnh",
+   "sheet": 110520,
+   "portrait": 110521,
+   "text": "Muốn qua trại, hãy thắng ta trước.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
   }
  ],
  "maps": [

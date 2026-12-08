@@ -9,7 +9,8 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Suy luận]**, **[Đoán]**; "pro
 ## Dữ liệu
 
 Bộ hiện có là **Nhiệm vụ tân thủ (1)**, **nhiệm vụ chính 2–62** (Trở Về Thanh Khê … Công Thành Cổ Phong) và
-**chuỗi 63–80 Thiên Môn – Mẫu Sơn** của project ([dưới](#chuỗi-thiên-môn--mẫu-sơn-6380)). 2–50, 59–62 của game gốc,
+**chuỗi 63–80 Thiên Môn – Mẫu Sơn** của project ([dưới](#chuỗi-thiên-môn--mẫu-sơn-6380)), **chuỗi 81–88 Tuyết
+Lĩnh** ([dưới](#chuỗi-tuyết-lĩnh-8188)). 2–50, 59–62 của game gốc,
 51–58 có phần điền (dưới), dựng lại từ dữ liệu đã ghi:
 
 - `tools/quests-from-logs.py` đọc mọi gói `s2c/39` trong `captures/` và `test/fixtures*.ts` (tên, mô tả, các bước với
@@ -104,6 +105,58 @@ Xích 620. Hình tạm 101050 (Vệ Xích gốc) tới khi art riêng (102140, `
 
 **Cần xem:** Hỏa Linh Chiến Binh (cấp 205) và Độc Xà (209) của 63, 66 cao hơn nhiều so với cấp nhiệm vụ (137, 146): giữ như bảng
 người dùng duyệt, chưa thử nhân vật cấp đó đánh được không.
+
+## Chuỗi Tuyết Lĩnh (81–88)
+
+Project đặt (chủ game 08/12, "vẽ 2 map"): sau nhiệm vụ 80 khí đen của Thiên Ấn trốn lên phương bắc, đánh thức **Hàn Băng
+Long** bị phong dưới Băng Môn, cả **Tuyết Lĩnh** (M30, cấp 190) đóng băng. M28 đã dành cho ải Phỉ tướng
+(`[clan_camp] fixed_maps`), nên map mới là M30. Dữ liệu ở khối "Chuỗi Tuyết Lĩnh" của `world.toml` (viết tay), quái thường ở
+khối "Quái M30 vẽ mới" do `design/mob-art/wire.py` ghi.
+
+- Khuôn như 63–80: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con (Hàn Binh 3, boss 1), bước cuối về Đồn Trưởng Tạ Băng.
+  Thưởng nối từ 79 (+180 EXP, +60 Xu khóa mỗi nhiệm vụ), 88 hạ boss ×2,3.
+- M30 **không có ô trên Bản đồ thế giới** (17 ô của client đã dùng hết), nên không khoá theo nhiệm vụ được: chỉ vào bằng
+  cổng xoáy ở M17, khoá cấp 190. Biển "Bản đồ" 3030 ở mép trái M30 vẫn mở Bản đồ thế giới.
+
+| Cổng | Ở | Chỗ (x, y) | Hình | Tới | Chỗ tới | Cấp |
+|---|---|---|---|---|---|---|
+| 102717 Tuyết Lĩnh | M17 Mẫu Sơn | 4736, 704 (trại tàn quân, mép phải) | vòng xoáy | M30 | 176, 832 (cạnh Tạ Băng) | 190 |
+| 102630 Mẫu Sơn | M30 Tuyết Lĩnh | 96, 800 (giữa biển Bản đồ và Tạ Băng) | vòng xoáy | M17 | 4656, 736 | 170 |
+
+Mã cổng mới 1027 → Tuyết Lĩnh. NPC: 179 Đồn Trưởng Tạ Băng (Trạm Biên), 180 Sư Cô Tịnh Tuyết (Hàn Sơn Tự), 181 Thợ Săn
+Lạc Hồ (trại thợ săn), 182 Đô Úy Bạch Phong và 183 Hộ Quân Tuyết Lĩnh (trại tỷ thí, mép phải); hình 110480–110520
+(`design/npc-art/npcs_m30.py`).
+
+| # | Cấp | Tên | Người giao | Các bước (sau bước cấp) | Thưởng EXP / Xu khóa |
+|---|---|---|---|---|---|
+| 81 | 192 | Hơi Lạnh Phương Bắc | Tiên Ông (171) | đến Tuyết Lĩnh (M30) → Đồn Trưởng Tạ Băng (179) | 13.610 / 5.520 |
+| 82 | 194 | Cáo Tuyết Trộm Lửa | Tạ Băng (179) | Tuyết Hồ ×20 → Tạ Băng | 13.790 / 5.580 |
+| 83 | 196 | Bầy Thú Hóa Băng | Tạ Băng | Băng Tước ×20, Sói Tuyết ×20 → Tạ Băng | 13.970 / 5.640 |
+| 84 | 198 | Chuông Chùa Hàn Sơn | Tạ Băng | Sư Cô Tịnh Tuyết (180) → Tuyết Nhân ×20 → Sư Cô → Tạ Băng | 14.150 / 5.700 |
+| 85 | 201 | Tinh Thể Ma Băng | Tạ Băng | Băng Tinh ×20 → Thợ Săn Lạc Hồ (181) → Tạ Băng | 14.330 / 5.760 |
+| 86 | 203 | Thử Thách Biên Ải | Tạ Băng | tỷ thí Hộ Quân Tuyết Lĩnh (183, 320) ×3, Đô Úy Bạch Phong (182, 321) → Tạ Băng | 14.510 / 5.820 |
+| 87 | 205 | Gấu Băng Giữ Động | Tạ Băng | Gấu Băng ×20 → Tạ Băng | 14.690 / 5.880 |
+| 88 | 208 | Băng Môn | Tạ Băng | Hàn Binh Băng Giáp ×3, hạ Hàn Băng Long (322) → Tạ Băng → Tiên Ông (lời kết) | 34.200 / 13.660 |
+
+Quái thường (`wire.py`, chỉ số theo công thức ở trên, "làn" = số chỗ sinh; mỗi loại 4 vì M30 nhiều đảo 4 ô, ít đất phẳng;
+Hàn Binh canh Băng Môn trên đỉnh như Ngọc Sư Gác Cổng của M16). Tỷ thí và boss viết tay như 304–310:
+
+| Quái | Cấp | Hệ | Kiểu | Làn | Máu | Tấn công | P.Thủ | Hình |
+|---|---|---|---|---|---|---|---|---|
+| 313 Tuyết Hồ | 192 | Thủy | nhanh | 4 | 4.240 | 1.378 | 86 | 102190 |
+| 314 Băng Tước | 194 | Lôi | nhanh | 4 | 4.264 | 1.392 | 86 | 102200 |
+| 315 Sói Tuyết | 196 | Thủy | vua | 4 | 5.044 | 1.126 | 86 | 102210 |
+| 316 Tuyết Nhân | 199 | Lôi | trau | 4 | 6.103 | 915 | 87 | 102220 |
+| 317 Băng Tinh | 201 | Thủy | vua | 4 | 5.114 | 1.156 | 88 | 102230 |
+| 318 Gấu Băng | 204 | Hỏa | trau | 4 | 6.187 | 939 | 88 | 102240 |
+| 319 Hàn Binh Băng Giáp | 207 | Thủy | to | 3 | 7.797 | 1.788 | 99 | 102250 |
+| 320 Hộ Quân Tuyết Lĩnh | 203 | Thủy | tỷ thí | – | 4.628 | 1.694 | 88 | 100660 |
+| 321 Đô Úy Bạch Phong | 204 | Thủy | tỷ thí | – | 4.666 | 1.738 | 88 | 101060 |
+| 322 Hàn Băng Long (boss) | 208 | Thủy | boss | 1 | 270.000 | 2.840 | 43 | 102260 |
+
+Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5212/4960 = quái thường cấp 208/190), đánh ×2,37 quái thường cùng
+cấp; một chỗ (spawn 730) trước Băng Môn trên đỉnh (x 3552, y 160, trên làn Hàn Binh giữa), hồi 60 s, boss bản đồ máu chung
+như 696. Test: core `the_main_chain_runs_from_1_to_88`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
 
 ## Nhiệm vụ tân thủ
 

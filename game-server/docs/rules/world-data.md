@@ -45,6 +45,12 @@ Bộ hiện có là **thế giới thật của game gốc**:
   Điên 70 như `s2c/43` gốc (HB1 02/12) mà bản riêng mã 302 Cá Sấu cấp 120 và 303 Voi Điên cấp 122, cùng hình, cùng hệ; chỉ
   số = công thức theo cấp của `tools/world-from-data.py` nhân tỉ lệ đo của con gốc. M4, M13 và nhiệm vụ 16, 29 vẫn dùng mã
   10, 219. Chạy lại công cụ thì phải thêm lại phần này (công cụ đã lệch `world.toml` từ trước: đồ có `graphic`, quái M16/M17).
+- Khác game gốc (08/12, chủ game chọn): 7 quái thường của M3 Cổ Phong hạ cấp, giữ Máu, Tấn công, P.Thủ như đo: Heo Tinh
+  154 → 133, Thỏ Tím 167 → 135, Tê Giác Tinh 185 → 137, Thủy Linh 190 → 139, Tê Giác Yêu Vương 202 → 141, Hỏa Linh Chiến
+  Binh 205 → 143, Độc Xà 209 → 146. Game gốc gửi cấp 154–209 cho quái mà nhiệm vụ 60–63, 66 (cấp 131–146) bắt đánh: chênh
+  23–72 cấp, người chơi chỉ còn ×0,10 sát thương, quái đánh ×2 (`level_gap`), nhiệm vụ 61 trở đi gần như không thắng nổi.
+  Chỉ số của chính các con này vốn ngang quái cấp 140–150. Nay chênh với cấp nhiệm vụ +2 tới +9 như các bản đồ khác; EXP
+  mỗi con theo cấp mới; đồ rơi không đổi (một bậc 121–250). Công cụ có sẵn (`REMAKE_LEVEL` của `tools/world-from-data.py`).
 - Khác game gốc (06/12, chủ game yêu cầu "map 100 nâng quái lv70 lên 100, làm lại quái và nhiệm vụ"): M7 Nguyệt Đàm không dùng
   Dơi Tím 71 và Quái Điểu 80 mà bản riêng mã 311 Dơi Tím cấp 100 và 312 Quái Điểu cấp 98 (cùng hình, cùng hệ, chỉ số như M9);
   dải quái M7 thành 95–120. Nhiệm vụ 46 "Đường Vào Nguyệt Đàm" (đến M7 rồi diệt 20 Dơi Tím, 15 Quái Điểu) trỏ sang 311, 312;

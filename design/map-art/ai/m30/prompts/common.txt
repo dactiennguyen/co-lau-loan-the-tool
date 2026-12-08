@@ -1,0 +1,10 @@
+in.png is a finished asset from a 2D side-view Vietnamese fantasy mobile RPG, on a flat magenta #FF00FF background.
+TASK: use the image generation tool in EDIT mode with in.png as the input image, and draw a NEW asset (described below) for the snow-mountain map "Tuyết Lĩnh", drawn in the SAME rendering as in.png so both look like one game.
+STYLE: bright, clean casual mobile-RPG art. One smooth, even outline around every shape in a dark shade of the fill colour (dark navy-blue on snow and ice, dark brown on wood, dark red-brown on red lacquer, dark grey-blue on stone, dark green on leaves) - never pure black - with thinner inner lines. Clean, simple, readable shapes with the detail inside the big shapes (roof tile rows, carved beams, lattice, lanterns, leaf and needle tufts, icicles). Smooth gradients inside every shape (darker at the bottom/root, brighter toward the top), one soft highlight per big shape, light from the top-left. Snow is soft white with pale ice-blue shading (not flat white, not grey); ice is clear cyan-blue with clean white highlight shapes. Warm accents: red lanterns, red ribbons, a little polished gold trim.
+RENDERING:
+- Lines: crisp, smooth vector outlines, never fuzzy, sketchy or broken; outer silhouette about 3-4 px, inner lines 1-2 px, smooth tapered ends.
+- ABSOLUTELY NO TEXTURE: no grain, no noise, no speckles, no paper texture, no brush strokes, no watercolour, no dirt, no scratches, no cracks, no blur, no falling-snow dots. Every surface smooth and clean like in.png.
+- Brightness and saturation like in.png: clear mid-tones; no washed-out pastel, no neon glow, no realistic lighting, no 3D render.
+- Same camera: straight side/front view, same stroke size as in.png.
+Keep the background a perfectly flat magenta #FF00FF (no shadow, no gradient, no ground beyond what is described). No text or letters anywhere.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

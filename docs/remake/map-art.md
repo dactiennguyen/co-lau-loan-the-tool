@@ -247,6 +247,13 @@ Code chung (05/12): `layout_ai.py` (Spec: mặt đất, nhà, đỉnh, seed; sin
 cây rải, vật cố định; dựng tileset, đặt nhà, rải cây, lưu .bin, ảnh toàn map). Mỗi map chỉ còn cấu hình:
 `layout_m16.py` + `m16_ai.py`, `layout_m17.py` + `m17_ai.py`. Tách ra xong dựng lại M16 ra y hệt từng byte.
 
+#### M30 Tuyết Lĩnh (08/12)
+
+Map tuyết cấp 190 sau chuỗi Thiên Ấn, cùng cách M17 bản 2 (Codex sửa ảnh, dáng ô bộ 3). Tileset 20, nền 10061 / 10062,
+`layout_m30.py` + `m30_ai.py`; cách làm, chỗ đặt nhà và cổng ở [design/map-art/ai/m30/README.md](../../design/map-art/ai/m30/README.md).
+Chủ game duyệt 08/12. Biển nhỏ (Trạm Biên, Hàn Sơn Tự) phải vẽ chữ ở 4× rồi thu: ở cỡ thật dấu chỉ cao 1–2 px, viền 1 px che
+mất. Soát "nhìn AI" 08/12: ô đá thân đất còn mảnh vỡ ở chỗ nối, cây trơ cành treo băng viền răng cưa: chưa sửa.
+
 #### M17 Mẫu Sơn (05/12, cùng cách và kiểu nét)
 
 Núi mẹ lạnh, sương, đào hồng, người Dao. Thư mục làm việc như M16; prompt nhà = common + `house_rules.txt` + mô tả.

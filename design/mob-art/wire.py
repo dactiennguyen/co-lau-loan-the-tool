@@ -1,4 +1,4 @@
-"""Gắn quái mới của M16 Thiên Môn và M17 Mẫu Sơn vào game (docs/remake/mob-art.md mục 5).
+"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn và M30 Tuyết Lĩnh vào game (docs/remake/mob-art.md mục 5).
 
 Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
   1. Làn quái: lớp 3 của game-server/data/maps/M16.bin, M17.bin (và design/map-art/out/) đang toàn 1 (map vẽ mới chưa có quái).
@@ -7,8 +7,9 @@ Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
   2. Ảnh: out/<n>.png, <n+9>.fx.bytes, <n+8>.png, <n+8>.fx.bytes của mỗi con → games/Assets/GameAssets/mobs/ với .meta
      giống tấm gốc (GUID cố định theo tên tệp). --write chạy tiếp `npm run export:entities` và kiểm MapEntityArt.asset có
      đủ tấm mới: màn đánh (FighterView) và map đều tìm hình quái ở đó, thiếu là quái không hiện (06/12 đã quên bước này).
-  3. game-server/data/world.toml: [[mob]] (id từ 288) và [[spawn]] (id từ 628, x = cột·32, y = (hàng + 1)·32 của ô sinh,
-     hồi 15 s) giữa hai dòng đánh dấu; chạy lại thì thay khối cũ.
+  3. game-server/data/world.toml: [[mob]] và [[spawn]] (x = cột·32, y = (hàng + 1)·32 của ô sinh, hồi 15 s) giữa hai
+     dòng đánh dấu, mỗi khối trong BLOCKS một cặp (M16/M17: quái từ 288, ô sinh từ 628; M30: quái từ 313, ô sinh từ 697);
+     chạy lại thì thay khối cũ.
 
 Chỉ số nội suy từ quái gốc cấp 140–209 (Ngưu Ma Thống Lĩnh 150, Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190):
 máu 4400 + 14·(cấp − 150), tấn công 850 + 6·(cấp − 150), phòng thủ 75 + (cấp − 150)/4, nhân theo kiểu con (nhanh: máu ×0,85,
@@ -57,12 +58,30 @@ WIRE = {
         ('bao_gam', 102020, 'Báo Gấm Mẫu Sơn', 185, THUNDER, 'nhanh', 5),
         ('gau_ngua', 102060, 'Gấu Ngựa Mẫu Sơn', 190, WATER, 'trau', 5),
     ],
+    # M30 Tuyết Lĩnh (08/12): id quái 313–319 theo thứ tự này (nhiệm vụ 82–88 trỏ vào), cấp theo nhiệm vụ 192–208
+    30: [
+        ('tuyet_ho', 102190, 'Tuyết Hồ', 192, WATER, 'nhanh', 4),
+        ('bang_tuoc', 102200, 'Băng Tước', 194, THUNDER, 'nhanh', 4),
+        ('soi_tuyet', 102210, 'Sói Tuyết', 196, WATER, 'vua', 4),
+        ('tuyet_nhan', 102220, 'Tuyết Nhân', 199, THUNDER, 'trau', 4),
+        ('bang_tinh', 102230, 'Băng Tinh', 201, WATER, 'vua', 4),
+        ('gau_bang', 102240, 'Gấu Băng', 204, FIRE, 'trau', 4),
+        # canh Băng Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 96–122), boss Hàn Băng Long đứng ô (111, 4) trên làn giữa
+        ('han_binh', 102250, 'Hàn Binh Băng Giáp', 207, WATER, 'to', 3),
+    ],
 }
-GUARD = {16: ('thach_su', 5, 120, 143)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
+GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
 LEFT = 8                                  # chừa mép trái: biển Bản đồ (x 32) và chỗ vào map
-MOB_ID, SPAWN_ID = 288, 628
-BEGIN = '# --- Quái M16/M17 vẽ mới (design/mob-art/wire.py) ---'
-END = '# --- hết quái M16/M17 ---'
+# Ô không cho làn quái đi qua: chỗ NPC đứng (cột x/32, hàng y/32 của [[npc]]) ± 2 cột, để quái không đè lên NPC.
+# M30 ít đất phẳng hơn M16/M17 (nhiều đảo 4 ô) nên mỗi loại quái thường chỉ 4 làn.
+AVOID = {30: {(r, c) for r, c0 in [(25, 5), (23, 33), (18, 66), (24, 138), (24, 134)] for c in range(c0 - 2, c0 + 3)}}
+# Mỗi khối: các map, id quái và id ô sinh đầu tiên, hai dòng đánh dấu trong world.toml, chỗ chèn lần đầu
+BLOCKS = [
+    ([16, 17], 288, 628, '# --- Quái M16/M17 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M16/M17 ---',
+     '\n# Boss bản đồ máu chung'),
+    ([30], 313, 697, '# --- Quái M30 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M30 ---',
+     '\n# ---- Chuỗi Tuyết Lĩnh: nhiệm vụ'),
+]
 
 
 def load(path):
@@ -78,17 +97,17 @@ def stand(types, cols, r, c):
     return bool(flat) and not here & (GROUND | LADDER) and here & 0x41 != 0x41 and here & 0x42 != 0x42
 
 
-def segments(types, rows, cols, rng):
+def segments(types, rows, cols, rng, avoid=frozenset()):
     """Mọi đoạn ứng viên (hàng, cột đầu, cột cuối + 1): dãy ô làn liền nhau cắt thành đoạn 6–10 ô, cách nhau 2–3 ô."""
     out = []
     for r in range(1, rows - 1):
         c = LEFT
         while c < cols:
-            if not stand(types, cols, r, c):
+            if not stand(types, cols, r, c) or (r, c) in avoid:
                 c += 1
                 continue
             e = c
-            while e < cols and stand(types, cols, r, e):
+            while e < cols and stand(types, cols, r, e) and (r, e) not in avoid:
                 e += 1
             a = c
             while e - a >= 5:
@@ -119,7 +138,7 @@ def spread(cands, want, taken):
 
 def lanes(mid, types, rows, cols):
     rng = random.Random(mid * 1009)
-    cands = segments(types, rows, cols, rng)
+    cands = segments(types, rows, cols, rng, AVOID.get(mid, frozenset()))
     plan = WIRE[mid]
     guard = GUARD.get(mid)
     placed = []                                              # (đoạn, thư mục)
@@ -152,6 +171,8 @@ def spawn_col(s):
 def patch(mid, placed, write):
     for d in BINS:
         path = d / f'M{mid}.bin'
+        if not path.exists():                                # design/map-art/out/ bị gitignore, worktree mới không có
+            continue
         b, rows, cols = load(path)
         n = rows * cols
         base = 15 + 2 * n
@@ -191,9 +212,8 @@ def stats(level, kind):
     return round((4400 + 14 * d) * hm), round((850 + 6 * d) * am), round(75 + d / 4) + dp
 
 
-def toml(all_placed):
-    mobs, spawns = [BEGIN], []
-    mob_id, spawn_id = MOB_ID, SPAWN_ID
+def toml(all_placed, mob_id, spawn_id, begin, end):
+    mobs, spawns = [begin], []
     for mid, placed in all_placed.items():
         for key, n, name, level, element, kind, count in WIRE[mid]:
             hp, atk, df = stats(level, kind)
@@ -208,16 +228,14 @@ def toml(all_placed):
                            f'mob = {mob_id}', f'map = {mid}', f'x = {col * 32}', f'y = {(row + 1) * 32}', 'respawn_secs = 15', '']
                 spawn_id += 1
             mob_id += 1
-    return '\n'.join(mobs + spawns + [END])
+    return '\n'.join(mobs + spawns + [end])
 
 
-def put_toml(block):
-    text = WORLD.read_text()
-    if BEGIN in text:
-        a, e = text.index(BEGIN), text.index(END) + len(END)
+def put_toml(text, block, begin, end, anchor):
+    if begin in text:
+        a, e = text.index(begin), text.index(end) + len(end)
         return text[:a] + block + text[e:]
-    anchor = '\n# Boss bản đồ máu chung'                   # sau [[spawn]] cuối, trước khối boss bản đồ
-    i = text.index(anchor)
+    i = text.index(anchor)                                   # lần đầu: chèn ngay trước dòng anchor
     return text[:i] + '\n' + block + '\n' + text[i:]
 
 
@@ -254,6 +272,8 @@ def main():
     write = '--write' in sys.argv
     all_placed = {}
     for mid in WIRE:
+        if not (ROOT / 'game-server/data/maps' / f'M{mid}.bin').exists():
+            sys.exit(f'thiếu M{mid}.bin')
         b, rows, cols = load(BINS[0] / f'M{mid}.bin')
         n = rows * cols
         placed = lanes(mid, b[15 + n:15 + 2 * n], rows, cols)
@@ -262,14 +282,19 @@ def main():
         print(f'M{mid}: {len(placed)} làn')
         print(ascii(mid, placed))
         patch(mid, placed, write)
-    block = toml(all_placed)
+    text = WORLD.read_text()
+    blocks = []
+    for maps, mob_id, spawn_id, begin, end, anchor in BLOCKS:
+        block = toml({m: all_placed[m] for m in maps}, mob_id, spawn_id, begin, end)
+        blocks.append(block)
+        text = put_toml(text, block, begin, end, anchor)
     files = copy_art(write)
     if write:
-        WORLD.write_text(put_toml(block))
-        print(f'ghi: {len(files)} tệp ảnh, M16/M17.bin, world.toml')
+        WORLD.write_text(text)
+        print(f'ghi: {len(files)} tệp ảnh, ' + ', '.join(f'M{m}.bin' for m in WIRE) + ', world.toml')
         check_entity_art()
     else:
-        print(block)
+        print('\n\n'.join(blocks))
 
 
 if __name__ == '__main__':

@@ -261,6 +261,11 @@ Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map
 |---|---|---|
 | M16 Thiên Môn (mở cấp 150) | Tiên Hạc 150 Thủy nhanh, Đào Tiên Tinh 152 Lôi, Thiên Đăng Yêu 155 Hỏa nhanh, Ngọc Thố Thiên Tướng 158 Lôi, Hồ Tiên Kiếm 161 Thủy nhanh, Kỳ Lân Lửa 164 Hỏa trâu: 5 con mỗi loại; Ngọc Sư Gác Cổng 168 Lôi to: 3 con trên đảo có cổng | 33 |
 | M17 Mẫu Sơn (mở cấp 170) | Họa Mi Đào 170 Lôi nhanh, Khỉ Đá 172 Hỏa, Rắn Lục Sương 175 Thủy nhanh, Sơn Dương 178 Lôi, Heo Rừng Hồi 181 Hỏa trâu, Báo Gấm 185 Lôi nhanh, Gấu Ngựa 190 Thủy trâu: 5 con mỗi loại | 35 |
+| M30 Tuyết Lĩnh (mở cấp 190, 08/12) | Tuyết Hồ 192 Thủy nhanh, Băng Tước 194 Lôi nhanh, Sói Tuyết 196 Thủy, Tuyết Nhân 199 Lôi trâu, Băng Tinh 201 Thủy, Gấu Băng 204 Hỏa trâu: 4 con mỗi loại (ít đất phẳng); Hàn Binh Băng Giáp 207 Thủy to: 3 con trên đỉnh trước Băng Môn | 27 |
+
+M30 (08/12): tấm 102190–102250, boss Hàn Băng Long 102260 (`ai/m30.py`, `ai/m30_cel.py`; boss chép ảnh tay như Vệ Xích
+Hóa Ma, không qua `wire.py`). `wire.py` có thêm `BLOCKS` (mỗi khối map một cặp dòng đánh dấu và id đầu: M30 quái 313–319,
+ô sinh 697–723) và `AVOID` (ô NPC ± 2 cột không cho làn quái đi qua); khối M16/M17 ra y hệt từng byte.
 
 - Chỉ số: máu 4400 + 14·(cấp − 150), đánh 850 + 6·(cấp − 150), thủ 75 + (cấp − 150)/4 (khớp Ngưu Ma Thống Lĩnh 150,
   Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190); nhanh máu ×0,85 đánh ×1,25, trâu máu ×1,2 đánh ×0,8, to ×1,5

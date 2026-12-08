@@ -38,6 +38,11 @@ OLD_MAPS = ('M1', 'M2', 'M25', 'M4', 'M10', 'M5', 'M8', 'M13', 'M11', 'M12', 'M1
 # Trận của hoangbt ngày 02/12 (captures/hb1-2026-12-02/mob-stats.json, công thức của tools/mobs-from-battles.ts; không có
 # trong cllt.db nên không ở data/mobs.json). Luyện Ngục thua ngay lượt đầu (nhẫn hết độ bền): chỉ có HP, hệ; Tấn công,
 # P.Thủ ước lượng theo cấp như quái chưa đo. P.Thủ của M9 ít mẫu, lệch nhiều: cũng ước lượng theo cấp.
+# Cấp bản làm lại của quái M3 Cổ Phong (chủ game chọn 08/12, khác game gốc): game gốc gửi cấp 154–209 cho quái mà nhiệm vụ
+# 60–63, 66 (cấp 131–146) bắt đánh, chênh 23–72 cấp nên người chơi chỉ còn ×0,10 sát thương (level_gap). Chỉ hạ cấp,
+# Máu, Tấn công, P.Thủ giữ như đo (vốn ngang quái cấp 140–150); chênh với cấp nhiệm vụ còn +2 tới +9 như các bản đồ khác.
+REMAKE_LEVEL = {'Heo Tinh': 133, 'Thỏ Tím': 135, 'Tê Giác Tinh': 137, 'Thủy Linh': 139, 'Tê Giác Yêu Vương': 141,
+                'Hỏa Linh Chiến Binh': 143, 'Độc Xà': 146}
 MEASURED_EXTRA = {
     'Khỉ Đầu Đàn': (5, 137, 4900, 1, 768, 4, 54, 7), 'Báo Xanh': (6, 143, 3917, 4, 1225, 4, 52, 2),
     'Nguyễn Bá Dực': (3, 135, 185000, 2, 1809, 17, 32, 3),
@@ -420,6 +425,9 @@ def mob_table(maps, quests):
         mid = project_id[name]
         if types.get(name) != mid:
             notes.append('mã của project')
+        if name in REMAKE_LEVEL:
+            notes.append(f'cấp {lv} của game gốc hạ còn {REMAKE_LEVEL[name]} (chủ game 08/12)')
+            lv = REMAKE_LEVEL[name]
         rows.append((mid, name, lv, el, hp, atk, df, boss, '; '.join(notes)))
     return rows
 

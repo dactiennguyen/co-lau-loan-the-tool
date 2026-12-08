@@ -142,8 +142,8 @@ fn stat_skill_damage_and_duel_steps() {
 }
 
 #[test]
-/// 1–62 của game gốc, 63–80 chuỗi Thiên Môn – Mẫu Sơn của project.
-fn the_main_chain_runs_from_1_to_80() {
+/// 1–62 của game gốc, 63–80 chuỗi Thiên Môn – Mẫu Sơn, 81–88 chuỗi Tuyết Lĩnh của project.
+fn the_main_chain_runs_from_1_to_88() {
     let cat = Catalog::builtin();
     for female in [false, true] {
         let mut p = player();
@@ -155,6 +155,7 @@ fn the_main_chain_runs_from_1_to_80() {
         let mut gifts: Vec<(u32, Vec<Notice>)> = Vec::new();
         let mut duels_53 = 0;
         let mut camp_duels = 0;
+        let mut snow_duels = 0;
         for _ in 0..3000 {
             let Some(i) = p.quests.iter().position(|s| !s.done) else {
                 break;
@@ -193,6 +194,9 @@ fn the_main_chain_runs_from_1_to_80() {
                     if *npc == 178 {
                         camp_duels += 1;
                     }
+                    if *npc == 183 {
+                        snow_duels += 1;
+                    }
                     battle_over(&cat, &mut p, *mob, 0, true, &mut out);
                 }
                 Step::Stat { .. } => added_points(&cat, &mut p, &mut out),
@@ -208,7 +212,7 @@ fn the_main_chain_runs_from_1_to_80() {
             .filter(|s| s.done)
             .map(|s| s.quest_id)
             .collect();
-        assert_eq!(done, (1..=80).collect::<Vec<_>>(), "nữ: {female}");
+        assert_eq!(done, (1..=88).collect::<Vec<_>>(), "nữ: {female}");
         assert_eq!(
             duels_53, 3,
             "nhiệm vụ 53: thắng Lính Tân Trạch 3 lần (count = 3)"
@@ -216,7 +220,13 @@ fn the_main_chain_runs_from_1_to_80() {
         assert_eq!(camp_duels, 3, "nhiệm vụ 78: thắng Tàn Binh Vệ Xích 3 lần");
         let q80 = &gifts.iter().find(|g| g.0 == 80).unwrap().1;
         assert_eq!(&q80[..2], [exp(30_890), xu(12_560)]);
-        assert_eq!(p.character.map, 25, "nhiệm vụ 80 kết ở Tướng Quân Lê Viễn");
+        assert_eq!(snow_duels, 3, "nhiệm vụ 86: thắng Hộ Quân Tuyết Lĩnh 3 lần");
+        let q88 = &gifts.iter().find(|g| g.0 == 88).unwrap().1;
+        assert_eq!(&q88[..2], [exp(34_200), xu(13_660)]);
+        assert_eq!(
+            p.character.map, 16,
+            "nhiệm vụ 88 kết ở Bạch Vân Tiên Ông (M16)"
+        );
         let q2 = &gifts.iter().find(|g| g.0 == 2).unwrap().1;
         assert_eq!(&q2[..2], [exp(88), xu(630)]);
         assert_eq!(q2.len(), 3, "một vũ khí: {q2:?}");

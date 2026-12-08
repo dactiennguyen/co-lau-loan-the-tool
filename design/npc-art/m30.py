@@ -1,0 +1,16 @@
+"""npc_art.py / npc_check.py cho NPC M30 (npcs_m30.py) mà không sửa npcs.py:
+  python3 m30.py npc_art <lệnh> <khoá> ...      như npc_art.py
+  python3 m30.py npc_check <lệnh> ...           như npc_check.py"""
+import runpy
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import npcs  # noqa: E402
+from npcs_m30 import SPECS_M30  # noqa: E402
+
+npcs.SPECS.update(SPECS_M30)
+tool = sys.argv[1]
+sys.argv = [str(HERE / f'{tool}.py')] + sys.argv[2:]
+runpy.run_path(str(HERE / f'{tool}.py'), run_name='__main__')

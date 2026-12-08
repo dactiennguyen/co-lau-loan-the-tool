@@ -305,7 +305,29 @@ mod tests {
                 .map(|p| p.map)
                 .collect::<Vec<_>>()
         };
-        assert_eq!((into(16), into(17)), (vec![3, 17], vec![16]));
+        assert_eq!((into(16), into(17)), (vec![3, 17], vec![16, 30]));
+        assert_eq!(into(30), [17]);
+    }
+
+    /// Chuỗi Tuyết Lĩnh (81–88): mọi bước có đích đều có bản đồ; boss Hàn Băng Long là loại 3 ở M30, chỉ vào M30 bằng cổng
+    /// xoáy ở M17.
+    #[test]
+    fn the_tuyet_linh_chain_has_maps_for_every_goal() {
+        let cat = Catalog::builtin();
+        for id in 81..=88 {
+            for (i, s) in cat.quest(id).unwrap().steps.iter().enumerate() {
+                let (kind, _) = goal(&cat, s);
+                assert_eq!(
+                    kind == GOAL_NONE,
+                    step_maps(&cat, s).is_empty(),
+                    "nhiệm vụ {id} bước {i}"
+                );
+            }
+        }
+        assert_eq!(goal(&cat, step(&cat, 88, 2)), (GOAL_BOSS, 322));
+        assert_eq!(step_maps(&cat, step(&cat, 88, 2)), [30]);
+        assert_eq!(goal(&cat, step(&cat, 81, 1)), (GOAL_MAP, 30));
+        assert_eq!(step_maps(&cat, step(&cat, 82, 1)), [30]);
     }
 
     #[test]

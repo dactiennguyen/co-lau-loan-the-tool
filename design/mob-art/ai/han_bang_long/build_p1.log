@@ -1,0 +1,25 @@
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/han_bang_long/codex_battle.png nhỏ hơn tấm (0.86×), khung bị phóng to nên mềm hơn
+cảnh báo: /Volumes/D/TEST/co-lau-loan-the/design/mob-art/ai/han_bang_long/codex_battle.png nhỏ hơn tấm (0.86×), khung bị phóng to nên mềm hơn
+walk_fit 0.99: hệ số từng ô [0.898, 0.906, 0.874, 0.895, 0.873, 0.904, 0.884, 0.901]
+chỉnh cả tấm trận: S ×1.0, V sáng ×1.0, V gamma 1.0, S viền ×1.0, đậm vùng tối k 0.75
+xóa chấm tối lẻ: [0, 0, 0, 0, 2, 0, 0, 1, 1, 1, 4, 5, 5, 2, 3, 0, 0]
+màu so dáng đứng: trận (1.016, 1.0, 0.986, 1) đi (0.98, 1.0, 0.971, 1)
+khung            cỡ       viền V  S   | thân V  S   | tối  | màu  | bóng a | lệch
+trận breathe1    263x249  0.42 0.73 | 0.80 0.49 | 0.02 | 5475 |   255  | colours
+trận breathe2    263x248  0.42 0.74 | 0.80 0.49 | 0.02 | 5498 |   255  | colours
+trận cell0       263x250  0.42 0.75 | 0.80 0.49 | 0.02 | 5464 |   255  | colours
+trận cell1       334x263  0.58 0.61 | 0.96 0.43 | 0.02 | 6042 |   255  | fill_v colours
+trận cell2       313x248  0.43 0.73 | 0.78 0.48 | 0.04 | 5497 |   255  | colours
+trận cell3       239x269  0.44 0.77 | 0.80 0.48 | 0.04 | 5427 |   255  | colours
+trận cell4       276x254  0.42 0.75 | 0.80 0.48 | 0.04 | 5584 |   255  | colours
+trận cell5       363x248  0.47 0.75 | 0.79 0.49 | 0.05 | 5736 |   255  | colours
+trận cell6       235x247  0.45 0.74 | 0.80 0.45 | 0.06 | 5363 |   255  | colours
+đi 0             225x232  0.39 0.78 | 0.78 0.49 | 0.05 | 4637 |   255  | colours
+đi 1             229x236  0.41 0.76 | 0.79 0.49 | 0.05 | 4699 |   255  | colours
+đi 2             217x229  0.42 0.75 | 0.80 0.50 | 0.05 | 4743 |   255  | colours
+đi 3             229x237  0.40 0.78 | 0.80 0.49 | 0.05 | 4674 |   255  | colours
+đi 4             223x230  0.39 0.79 | 0.80 0.50 | 0.05 | 4432 |   255  | colours
+đi 5             225x237  0.41 0.77 | 0.80 0.50 | 0.05 | 4850 |   255  | colours
+đi 6             224x231  0.42 0.76 | 0.81 0.49 | 0.06 | 4691 |   255  | colours
+đi 7             228x240  0.40 0.78 | 0.80 0.50 | 0.05 | 4703 |   255  | colours
+han_bang_long khung lệch: 17

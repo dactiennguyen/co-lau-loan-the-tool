@@ -4421,7 +4421,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     }
 }
 
-/// Khởi động: bản sửa bảng EXP hạ cấp tối đa chỉ hợp lệ khi bản sửa quái (đi sau trong `KEYS`) đã hạ cấp quái cao;
+/// Khởi động: bản sửa bảng EXP hạ cấp tối đa chỉ hợp lệ khi bản sửa quái và nhiệm vụ (đi sau trong `KEYS`) đã hạ cấp;
 /// lần thử lại sau các mục khác áp dụng được cả hai.
 #[tokio::test]
 async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
@@ -4429,7 +4429,7 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     let shared = Shared::with_today(store.clone(), day).with_catalog(Catalog::builtin());
     let app = app_with(shared.clone(), None);
     let def = shared.cat();
-    // world.toml: quái tới cấp 209, quà lên cấp tới 200.
+    // world.toml: quái tới cấp 208 (M30 Tuyết Lĩnh), quà lên cấp tới 200.
     let top = def.mobs.iter().map(|m| m.level).max().unwrap();
     let new_max = 200;
     assert!(top > new_max, "có quái cấp {top} > {new_max}");
@@ -4445,6 +4445,23 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
         Method::PUT,
         "/api/v1/admin/config/mobs",
         Some(json!({ "value": mobs })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
+    // Bước "đạt cấp" của nhiệm vụ cũng phải nằm trong 1..=cấp tối đa (chuỗi Tuyết Lĩnh đòi tới cấp 208).
+    let mut quests = get(&app, "/api/v1/admin/config/quests").await.json()["value"].clone();
+    for q in quests.as_array_mut().unwrap() {
+        for s in q["steps"].as_array_mut().unwrap() {
+            if s["level"].as_u64().is_some_and(|l| l > new_max as u64) {
+                s["level"] = json!(new_max);
+            }
+        }
+    }
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/quests",
+        Some(json!({ "value": quests })),
     )
     .await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);

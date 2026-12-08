@@ -118,6 +118,11 @@ const REMAKE_NPCS = [
   { id: 176, name: 'Thợ Săn A Sương', sheet: 110450, text: 'Rừng Mẫu Sơn ta thuộc từng lối mòn.' },
   { id: 177, name: 'Phó Tướng Hắc Sơn', sheet: 110460, text: 'Kẻ nào dám tới trại của chủ tướng Vệ Xích?' },
   { id: 178, name: 'Tàn Binh Vệ Xích', sheet: 110470, text: 'Lui ra! Đây là trại của chủ tướng Vệ Xích.' },
+  { id: 179, name: 'Đồn Trưởng Tạ Băng', sheet: 110480, text: 'Đồn biên Tuyết Lĩnh là chốt cuối cùng của phương bắc.' },
+  { id: 180, name: 'Sư Cô Tịnh Tuyết', sheet: 110490, text: 'A Di Đà Phật. Tuyết lạnh không bằng lòng người lạnh.' },
+  { id: 181, name: 'Thợ Săn Lạc Hồ', sheet: 110500, text: 'Ta săn trên núi này bốn mươi năm, chưa thấy mùa đông nào dữ như năm nay.' },
+  { id: 182, name: 'Đô Úy Bạch Phong', sheet: 110510, text: 'Quân biên ải chỉ phục kẻ mạnh.' },
+  { id: 183, name: 'Hộ Quân Tuyết Lĩnh', sheet: 110520, text: 'Muốn qua trại, hãy thắng ta trước.' },
 ];
 for (const n of REMAKE_NPCS)
   if (!npcs.has(n.id))
