@@ -688,6 +688,10 @@ fn texts_unchanged() {
             "Không có boss thế giới 7",
         ),
         (
+            Box::new(BossError::NoSuchSession { id: 12 }),
+            "Không tìm thấy phiên boss 12",
+        ),
+        (
             Box::new(BossError::NotHere {
                 boss: s("Thủ Lĩnh Mẫu"),
             }),
@@ -2399,6 +2403,10 @@ fn texts_unchanged_admin() {
         (Box::new(E::DaysRange { max: 3 }), "Số ngày cần 1–3"),
         (Box::new(E::BadMobList), "mobs: mã quái cách nhau dấu phẩy"),
         (Box::new(E::NoBoss { spawn: 3 }), "Không có boss ở spawn 3"),
+        (
+            Box::new(E::NoBossSession { id: 12 }),
+            "Không có phiên boss 12",
+        ),
         (Box::new(E::BossOpen), "Boss đang mở rồi"),
         (Box::new(E::NoWorldFile), "Server không chạy từ file world.toml (dữ liệu đi kèm)"),
         (Box::new(E::SimElement), "Hệ cần 1 (Hỏa), 2 (Lôi) hay 4 (Thủy)"),

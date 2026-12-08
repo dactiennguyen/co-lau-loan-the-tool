@@ -346,6 +346,58 @@ export interface BossBoardTier {
   rows: { rank: number; id: number; name: string; level: number; damage: number }[];
 }
 
+/**
+ * Một phiên boss thế giới đã xong (GET /bosses/history): server giữ mãi mọi phiên (khác game gốc, chủ game chọn 08/12).
+ * `id` là mã lịch sử (duy nhất); `session` là số phiên của lần chạy server (đếm lại sau khi server khởi động lại).
+ */
+export interface BossSession {
+  id: number;
+  spawn: number;
+  bossName: string;
+  mapName: string;
+  session: number;
+  started: number;
+  ended: number;
+  outcome: "killed" | "escaped";
+  /** Máu còn lúc hết phiên (0 khi bị hạ) và máu tối đa. */
+  hp: number;
+  maxHp: number;
+  /** Mọi người đã vào (kể cả 0 sát thương). */
+  participants: number;
+  killer: { id: number; name: string; tier: number; damage: number } | null;
+  /** Hạng 1 của mỗi bậc có người, bậc tăng dần. */
+  leaders: BossSessionLeader[];
+}
+
+export interface BossSessionLeader {
+  tier: number;
+  minLevel: number;
+  /** 0: không giới hạn trên. */
+  maxLevel: number;
+  id: number;
+  name: string;
+  level: number;
+  damage: number;
+}
+
+/** Chi tiết một phiên (GET /bosses/history/{id}): mọi bậc, mọi dòng (không cắt 64 như bảng đang mở). */
+export interface BossSessionDetail extends BossSession {
+  tiers: BossSessionTier[];
+}
+
+export interface BossSessionTier {
+  tier: number;
+  minLevel: number;
+  /** 0: không giới hạn trên. */
+  maxLevel: number;
+  threshold: number;
+  /** Số dòng có hạng. */
+  count: number;
+  reached: number;
+  totalDamage: number;
+  rows: { rank: number; id: number; name: string; level: number; damage: number; reached: boolean }[];
+}
+
 // ---- Boss bản đồ máu chung (GET /map-bosses, mục cấu hình `map_bosses`) ----
 
 /** Một dòng `[[map_boss]]` (cùng dạng `/config/map_bosses`). */

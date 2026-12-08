@@ -10,7 +10,7 @@ use tower::ServiceExt;
 use game_core::common::Date;
 use game_core::data::Catalog;
 use game_core::rules::RegisterForm;
-use game_storage::{MemoryStore, Store};
+use game_storage::{BossStore, MemoryStore, Store};
 
 use super::*;
 use game_server::Shared;
@@ -1729,7 +1729,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 112, "{ops:#?}");
+    assert_eq!(ops.len(), 114, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -4876,4 +4876,86 @@ async fn world_boss_board_lists_damage_per_tier_live() {
         get(&app, "/api/v1/admin/bosses/9999/board").await.status,
         StatusCode::NOT_FOUND
     );
+}
+
+#[tokio::test]
+async fn world_boss_history_lists_sessions_and_the_whole_board() {
+    use game_core::boss::Event;
+    let store = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let spawn = shared.bosses.spawns()[0];
+    let r = get(&app, "/api/v1/admin/bosses/history").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["total"], 0);
+    // Một phiên bị tiêu diệt (máu 300): 70 người mỗi người 1 sát thương (bảng đang mở chỉ có 64 dòng), người 70 kết liễu.
+    let record = {
+        let now = game_core::common::time::now_ms();
+        let mut pool = shared.bosses.get(spawn).unwrap();
+        let session = pool.join(1, "Nv1", 40, now).unwrap().session;
+        for id in 1..=70 {
+            pool.join(id, &format!("Nv{id}"), 40, now).unwrap();
+            pool.hit(session, id, 1, now);
+        }
+        let left = pool.hp as u64;
+        pool.hit(session, 70, left, now);
+        let (events, _) = pool.tick(now);
+        events
+            .into_iter()
+            .find_map(|e| match e {
+                Event::Ended { record, .. } => Some(record),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let id = store.boss_session_insert(&record).await.unwrap();
+    let r = get(
+        &app,
+        &format!("/api/v1/admin/bosses/history?spawn={spawn}&limit=5"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    assert_eq!(
+        (p["total"].as_u64(), p["limit"].as_u64()),
+        (Some(1), Some(5))
+    );
+    let s = &p["items"][0];
+    assert_eq!(s["id"], id);
+    assert_eq!(s["outcome"], "killed");
+    assert_eq!(s["participants"], 70);
+    assert_eq!(s["killer"]["id"], 70);
+    assert_eq!(s["bossName"], "Hổ Trắng");
+    assert_eq!(s["leaders"][0]["id"], 70, "{s}");
+    assert_eq!(
+        get(&app, "/api/v1/admin/bosses/history?spawn=9999")
+            .await
+            .json()["total"],
+        0
+    );
+    let d = get(&app, &format!("/api/v1/admin/bosses/history/{id}"))
+        .await
+        .json();
+    assert_eq!(d["id"], id);
+    let tier = d["tiers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["count"] == 70)
+        .unwrap_or_else(|| panic!("{d}"));
+    let rows = tier["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 70, "cả bảng, không cắt ở 64");
+    assert_eq!(
+        (rows[0]["rank"].as_u64(), rows[0]["id"].as_i64()),
+        (Some(1), Some(70))
+    );
+    let threshold = tier["threshold"].as_u64().unwrap();
+    let reached = rows.iter().filter(|r| r["reached"] == true).count() as u64;
+    assert_eq!(tier["reached"].as_u64(), Some(reached));
+    assert!(rows
+        .iter()
+        .all(|r| (r["damage"].as_u64().unwrap() >= threshold) == (r["reached"] == true)));
+    let r = get(&app, "/api/v1/admin/bosses/history/9999").await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+    assert_eq!(r.error(), "Không có phiên boss 9999", "{}", r.text);
 }

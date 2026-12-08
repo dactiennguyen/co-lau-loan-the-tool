@@ -2,16 +2,16 @@
 
 use tokio::sync::watch;
 
-use game_core::boss::{BossError, Pool, Snapshot};
+use game_core::boss::{BossError, Pool, Snapshot, HISTORY_PAGE};
 
-use crate::packets::boss::{board_body, hp_body};
+use crate::packets::boss::{board_body, history_body, hp_body, session_body};
 use crate::prelude::*;
 
 pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     conn: &mut Conn,
-    _peer: SocketAddr,
+    peer: SocketAddr,
     opcode: u16,
     payload: &[u8],
 ) -> SessionResult {
@@ -27,6 +27,41 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 s => s,
             };
             board(w, shared, conn, spawn).await?;
+        }
+        c2s::BOSS_HISTORY => {
+            let (Some(spawn), Some(page)) = (rd.u32(), rd.u16()) else {
+                return bad_layout(w, "BossHistory").await;
+            };
+            if !rd.done() {
+                return bad_layout(w, "BossHistory").await;
+            }
+            let spawn = match spawn {
+                0 => shared.bosses.spawns().first().copied().unwrap_or(0),
+                s => s,
+            };
+            history(w, shared, peer, spawn, page.max(1)).await?;
+        }
+        c2s::BOSS_SESSION => {
+            let Some(id) = rd.u64().filter(|_| rd.done()) else {
+                return bad_layout(w, "BossSession").await;
+            };
+            let viewer = conn.character_id.unwrap_or(0);
+            let r = match shared.store.boss_session(id).await {
+                Ok(r) => r,
+                Err(e) => {
+                    tracing::error!("[{peer}] lỗi database (lịch sử boss): {e:?}");
+                    return fail_with(w, &CommonError::ServerError).await;
+                }
+            };
+            let Some(r) = r else {
+                return notice_with(w, &BossError::NoSuchSession { id }).await;
+            };
+            send(
+                w,
+                s2c::BOSS_SESSION,
+                &session_body(r.id, r.ended, &r.board(viewer)),
+            )
+            .await?;
         }
         other => return unknown_opcode(w, other).await,
     }
@@ -91,6 +126,39 @@ pub(crate) async fn board<W: AsyncWrite + Unpin>(
         board_body(&pool.board(spawn, id))
     };
     send(w, s2c::BOSS_BOARD, &body).await
+}
+
+/// Một trang lịch sử phiên của boss `spawn` (spawn không phải boss thế giới: Notice như BossBoard).
+async fn history<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    peer: SocketAddr,
+    spawn: u32,
+    page: u16,
+) -> SessionResult {
+    if !shared.bosses.is_boss(spawn) {
+        return notice_with(w, &BossError::NoSuchBoss { spawn }).await;
+    }
+    let offset = (page as usize - 1) * HISTORY_PAGE;
+    let p = match shared
+        .store
+        .boss_sessions(Some(spawn), HISTORY_PAGE, offset)
+        .await
+    {
+        Ok(p) => p,
+        Err(e) => {
+            tracing::error!("[{peer}] lỗi database (lịch sử boss): {e:?}");
+            return fail_with(w, &CommonError::ServerError).await;
+        }
+    };
+    let pages = p.total.div_ceil(HISTORY_PAGE as u64).min(u16::MAX as u64) as u16;
+    let total = p.total.min(u32::MAX as u64) as u32;
+    send(
+        w,
+        s2c::BOSS_HISTORY,
+        &history_body(spawn, page, pages, total, &p.rows),
+    )
+    .await
 }
 
 /// "21:00" (giờ Việt Nam) của mốc `ms` Unix.

@@ -234,6 +234,52 @@ async fn players_share_one_boss_hp_until_it_dies() {
         client::notice(find(&got, s2c::NOTICE)).as_deref(),
         Some("Không ở trong trận")
     );
+
+    // Lịch sử phiên (docs/rules/boss.md#lịch-sử-phiên): server ghi ngoài khoá boss ngay sau khi phiên hết.
+    let (r, w) = &mut ps[0];
+    let mut page = None;
+    for _ in 0..50 {
+        let got = exchange(r, w, c2s::BOSS_HISTORY, &boss::ask_history(0, 1)).await;
+        let p = boss::history(find(&got, s2c::BOSS_HISTORY)).unwrap();
+        if p.4.len() == 1 {
+            page = Some(p);
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let (spawn, n, pages, total, rows) = page.expect("phiên vừa hết có trong lịch sử");
+    assert_eq!((spawn, n, pages, total), (BOSS, 1, 1, 1));
+    let s = &rows[0];
+    assert_eq!(s.end, game_core::boss::End::Killed);
+    assert_eq!(
+        s.killer.as_ref().map(|k| k.name.as_str()),
+        Some(killer.name.as_str())
+    );
+    assert_eq!(s.leaders.len(), 1);
+    assert_eq!(s.leaders[0].row, b.tiers[0].rows[0]);
+    assert!(s.started > 0 && s.ended >= s.started);
+    let got = exchange(r, w, c2s::BOSS_SESSION, &boss::ask_session(s.id)).await;
+    let (id, ended, past) = boss::session(find(&got, s2c::BOSS_SESSION)).unwrap();
+    assert_eq!((id, ended), (s.id, s.ended));
+    assert_eq!(
+        (past.state, past.next_open, past.hp, past.max_hp),
+        (1, 0, 0, 300)
+    );
+    assert_eq!(past.tiers, b.tiers, "cùng bảng như lúc phiên hết");
+    assert_eq!(past.killer, b.killer);
+    assert_eq!(past.me, b.me, "dòng của người xem");
+    let got = exchange(r, w, c2s::BOSS_SESSION, &boss::ask_session(999_999)).await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Không tìm thấy phiên boss 999999")
+    );
+    let got = exchange(r, w, c2s::BOSS_HISTORY, &boss::ask_history(BOSS, 2)).await;
+    let (_, n, pages, total, rows) = boss::history(find(&got, s2c::BOSS_HISTORY)).unwrap();
+    assert_eq!(
+        (n, pages, total, rows.len()),
+        (2, 1, 1, 0),
+        "trang sau trang cuối: trống"
+    );
 }
 
 #[tokio::test]
@@ -356,5 +402,28 @@ async fn joining_sends_the_shared_hp_and_board_zero_means_the_world_boss() {
         (b.spawn, b.state, b.hp),
         (BOSS, 0, 300),
         "spawn 0: boss thế giới đầu tiên"
+    );
+    let got = exchange(
+        &mut a.0,
+        &mut a.1,
+        c2s::BOSS_HISTORY,
+        &boss::ask_history(0, 0),
+    )
+    .await;
+    assert_eq!(
+        boss::history(find(&got, s2c::BOSS_HISTORY)),
+        Some((BOSS, 1, 0, 0, vec![])),
+        "chưa có phiên nào hết; trang 0 coi như 1"
+    );
+    let got = exchange(
+        &mut a.0,
+        &mut a.1,
+        c2s::BOSS_HISTORY,
+        &boss::ask_history(77, 1),
+    )
+    .await;
+    assert_eq!(
+        client::notice(find(&got, s2c::NOTICE)).as_deref(),
+        Some("Không có boss thế giới 77")
     );
 }

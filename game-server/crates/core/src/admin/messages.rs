@@ -283,6 +283,10 @@ pub enum AdminError {
     NoBoss {
         spawn: u64,
     },
+    /// Lịch sử phiên boss thế giới: không có phiên mang mã này.
+    NoBossSession {
+        id: u64,
+    },
     BossOpen,
     NoWorldFile,
     SimElement,
@@ -489,6 +493,7 @@ impl Msg for AdminError {
             Self::BadCurrency { .. } => "admin.bad_currency",
             Self::StatRange { .. } => "admin.stat_range",
             Self::NoBoss { .. } => "admin.no_boss",
+            Self::NoBossSession { .. } => "admin.no_boss_session",
             Self::BossOpen => "admin.boss_open",
             Self::NoWorldFile => "admin.no_world_file",
             Self::SimElement => "admin.sim_element",
@@ -647,6 +652,7 @@ impl Msg for AdminError {
                 ("options", options.clone()),
             ],
             Self::NoBoss { spawn } => vec![("spawn", spawn.to_string())],
+            Self::NoBossSession { id } => vec![("id", id.to_string())],
             Self::NotGear { id } => vec![("id", id.to_string())],
             Self::NoSkill { id } => vec![("id", id.to_string())],
             Self::RunsRange { max } => vec![("max", max.to_string())],

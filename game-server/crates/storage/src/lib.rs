@@ -5,6 +5,7 @@ mod admin;
 mod alerts;
 mod announce;
 mod arena;
+mod boss;
 mod clan;
 mod config;
 mod donate;
@@ -31,6 +32,7 @@ pub use admin::{
 pub use alerts::{AlertCounts, AlertFilter, AlertStore, Recorded};
 pub use announce::AnnounceStore;
 pub use arena::ArenaStore;
+pub use boss::{BossStore, BOSS_PAGE_MAX};
 pub use clan::{ClanStore, ClanWrite};
 pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use donate::{

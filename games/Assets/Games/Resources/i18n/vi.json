@@ -321,6 +321,22 @@
       "unranked": "Bạn: Bậc {tier}",
       "below": " (chưa đạt ngưỡng)"
     },
+    "history": {
+      "title": "Lịch sử Bạch Hổ",
+      "button": "Lịch sử",
+      "back": "Quay lại",
+      "total": "Đã kết thúc {total} phiên",
+      "killed": "Bị tiêu diệt",
+      "escaped": "Tẩu thoát",
+      "players": "{count} người",
+      "page": "Trang {page}/{pages}",
+      "column": {
+        "time": "Thời gian",
+        "result": "Kết quả",
+        "killer": "Kết liễu",
+        "players": "Số người"
+      }
+    },
     "loading": "Đang tải..."
   },
   "bao_dien": {

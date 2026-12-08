@@ -151,9 +151,9 @@ namespace Games.UI.Screens
             _crystals.Add(c);
         }
 
-        public void Spray(float x, float y, GemTarget box, int sheetIndex)
+        public void Spray(float x, float y, GemTarget box, int sheetIndex, int delay = BattleParticleSpec.Burst.Delay)
         {
-            var p = new GemSpray { Burst = new GemBurst((int)x, (int)y, box, _rng.Next, () => _rng.Next(int.MinValue, int.MaxValue)), Action = Gem.Action(sheetIndex) };
+            var p = new GemSpray { Burst = new GemBurst((int)x, (int)y, box, _rng.Next, () => _rng.Next(int.MinValue, int.MaxValue), delay), Action = Gem.Action(sheetIndex) };
             for (int i = 0; i < p.Burst.Bits.Length; i++)
             {
                 var v = new SheetView(_root, "Gem Bit", BattleParticleSpec.CrystalSheet, BattleViewSpec.SheetDivisor);

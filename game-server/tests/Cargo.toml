@@ -197,6 +197,10 @@ name = "arena_store"
 path = "arena_store.rs"
 
 [[test]]
+name = "boss_history_store"
+path = "boss_history_store.rs"
+
+[[test]]
 name = "arena_tcp"
 path = "arena_tcp.rs"
 

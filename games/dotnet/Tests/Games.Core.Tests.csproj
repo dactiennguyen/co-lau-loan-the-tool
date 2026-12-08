@@ -141,6 +141,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/LogisticsWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Clan/ClanDetailChatTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ShopWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/MapTapTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />

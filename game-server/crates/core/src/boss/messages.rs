@@ -22,6 +22,10 @@ pub enum BossError {
     NoSuchBoss {
         spawn: u32,
     },
+    /// Lịch sử phiên (BossSession): không có phiên mang mã này.
+    NoSuchSession {
+        id: u64,
+    },
     /// Boss bản đồ không có con nào ở khu này.
     NotHere {
         boss: String,
@@ -34,6 +38,7 @@ impl Msg for BossError {
             Self::NotOpen { .. } => "boss.not_open",
             Self::TooLow { .. } => "boss.too_low",
             Self::NoSuchBoss { .. } => "boss.no_such_boss",
+            Self::NoSuchSession { .. } => "boss.no_such_session",
             Self::NotHere { .. } => "boss.not_here",
         }
     }
@@ -45,6 +50,7 @@ impl Msg for BossError {
                 vec![("level", level.to_string()), ("boss", boss.clone())]
             }
             Self::NoSuchBoss { spawn } => vec![("spawn", spawn.to_string())],
+            Self::NoSuchSession { id } => vec![("id", id.to_string())],
             Self::NotHere { boss } => vec![("boss", boss.clone())],
         }
     }

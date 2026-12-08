@@ -4,6 +4,8 @@
 not_open = "%{boss} chưa xuất hiện (lần tới lúc %{at})"
 too_low = "Cần đạt cấp %{level} để đánh %{boss}"
 no_such_boss = "Không có boss thế giới %{spawn}"
+# Lịch sử phiên (khác game gốc, chủ game chọn 08/12).
+no_such_session = "Không tìm thấy phiên boss %{id}"
 not_here = "%{boss} chưa xuất hiện ở khu này"
 
 escaped = "%{boss} đã tẩu thoát"

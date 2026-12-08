@@ -133,6 +133,7 @@ namespace Games.UI.Screens
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
         public void BachHoChanged() => _bachHo.Changed();
+        public void BachHoHistoryChanged() => _bachHo.HistoryChanged();
         public void BaoDien() => _baoDien.Open();
         public void Clan(Games.Core.Clan.ClanTab tab = Games.Core.Clan.ClanTab.Overview) => _clan.Open(tab);
         /// <summary>Bảng Sứ quân (test, mock).</summary>

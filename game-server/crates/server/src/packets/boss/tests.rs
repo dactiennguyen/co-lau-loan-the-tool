@@ -66,3 +66,76 @@ fn board_reads_back() {
     };
     assert_eq!(client::board(&board_body(&b)), Some(b));
 }
+
+#[test]
+fn history_and_session_read_back() {
+    use game_core::boss::{End, Leader, Summary};
+    let row = Row {
+        rank: 1,
+        id: 2,
+        name: "Dũng".into(),
+        level: 40,
+        damage: 60,
+    };
+    let s = Summary {
+        id: 9,
+        spawn: 6,
+        session: 0,
+        started: 1_000,
+        ended: 2_000,
+        end: End::Killed,
+        hp: 0,
+        max_hp: 0,
+        participants: 4,
+        killer: Some(Killer {
+            id: 0,
+            name: "Dũng".into(),
+            tier: 2,
+            damage: 0,
+        }),
+        leaders: vec![Leader {
+            tier: 2,
+            min_level: 30,
+            max_level: 0,
+            row: row.clone(),
+        }],
+    };
+    let escaped = Summary {
+        id: 8,
+        end: End::Escaped,
+        killer: None,
+        leaders: vec![],
+        ..s.clone()
+    };
+    let rows = vec![s, escaped];
+    assert_eq!(
+        client::history(&history_body(6, 2, 3, 41, &rows)),
+        Some((6, 2, 3, 41, rows))
+    );
+    let b = Board {
+        spawn: 6,
+        state: 2,
+        session: 3,
+        started: 1_000,
+        next_open: 0,
+        hp: 50,
+        max_hp: 100,
+        killer: None,
+        tiers: vec![TierBoard {
+            tier: 2,
+            min_level: 30,
+            max_level: 0,
+            threshold: 10,
+            count: 1,
+            rows: vec![row],
+        }],
+        me: None,
+    };
+    let body = session_body(9, 2_000, &b);
+    assert_eq!(client::session(&body), Some((9, 2_000, b.clone())));
+    assert_eq!(
+        &body[16..],
+        &board_body(&b)[..],
+        "đuôi đúng bố cục BossBoard"
+    );
+}

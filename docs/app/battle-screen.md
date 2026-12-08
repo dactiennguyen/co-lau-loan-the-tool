@@ -788,7 +788,7 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
   cùng bật. `sqmb.q` = `sqm.a(B)B` mặc định 0 (0x18b11e4), đọc sau đuôi `1e 00` của gói (0x18b12c8 → 0x18b14d8); gói 641 byte đã bắt
   không còn byte đó nên `q` = false. `U` = 0 với người chơi, 1 với quái (dump `07-auto-battle`). Remake: `BattleNumbers.Shows`
   (`hpChange < 0 && dam ≥ 1`), `BattleController.ApplyUnits` (REA tĩnh 03/12, checklist 04 G2). Hồi máu,
-  nội lực, nộ **không** có số nổi, chỉ đẩy thanh qua `sqll.a(hp, mana, power, tên, 0)` (0x14ac960) [bin-native].
+  nội lực, nộ **không** có số nổi, chỉ đẩy thanh qua `sqll.a(hp, mana, power, tên, 0)` (0x14ac960) [bin-native]; bình thì thêm chùm hạt bay vào thanh ([Dùng bình](#dùng-bình-trong-trận)).
 - **Màu.** `sqmx.a63` (0x144b1f8) chọn hàng màu từ: `flags[2]` của `s2c/19` (`sqpv.a50` 0x18c5c10 lưu vào `sqsz.C`; `sqnc.a8`
   0x14c0050, bảng 0x5c853c: 1 → `sqjr.d`, 2 → `sqjr.a`, 3 → `sqjr.g`, 4 → `sqjr.h`), cờ "nộ đầy" của bên ra đòn chụp trước khi áp
   (`sqce.p()` 0x8d658c = `sqcc.x ≥ sqcc.w`) và dấu của số (0x144d128…0x144dc8c) [bin-native]:
@@ -832,6 +832,56 @@ Remake: `EndBannerView` (`Frame`, `Box`), `BattleEndBanner.Frame(bước)`. Th�
   - Remake: `FighterText` (`Set(…, replace)`, `Step`, `DrawY`), `FighterView.OnText`; `BattleFighterSpec.Fx.TextTicks` = 20. Trước 02/12
     remake sống 10, tính neo lại từ người mỗi khung và luôn thay chữ cũ.
   - "Đỡ đòn" chỉ có ở nhánh đỡ của `sqeb.a(ZZ)` (quái không có nhánh này), xem [battle-fighters](battle-fighters.md#bị-đánh). Âm `atk_miss`, `atk_block`, `atk_hit`, `atk_hit_heavy`, `atk_revive` (`sqfp`) [bin-native].
+
+### Dùng bình trong trận
+
+REA 08/12 trên `libgdx-flashds.so` 1.1.2, giả lập JNI; script và kết quả trong `captures/evidence-potion-fx/` (`d60.py`, `b52.py`,
+`f53.py`, `mxb.py`, `kt.py`, `a61.py`, `o0.py` và `*.out`). Bản 1.2.0 (máy đang chạy) có cùng bảng mã ở `com.mh.sqne.f()` 0x1594224
+(lớp đổi tên `sqnc` → `sqne`; `native.py find` hằng 199000079) [bin-native].
+
+Game gốc **không** có số nổi "+HP" hay chữ khi uống bình. Thứ hiện ra là **chùm hạt bay vào thanh** (như ăn viên tim/âm dương),
+thanh chạy lên, **âm `ui_item_use`**, rồi trận **dừng 15 tick** [bin-native].
+
+- **Đường gói.** `s2c/44` → `sqpv.c` (0x1804f88) dựng `new sqsz(seq, 4)` rồi đọc `k` (long), `f` (i32), `g` (i32) (`pvop.py` với
+  `OP=44`, trong `captures/evidence-extra-turn/s/`). `f` là **mã vật phẩm** (A1: Kim Đan Dược `f = 1`, gói `s2c/44` trong
+  `captures/v111-2026-11-22/human-trace2.jsonl` nội lực +25 mỗi lần; P5: Hoàn Linh Dược `f = 0`), `g` là ô túi. `sqnc.w()` đưa mục
+  loại 4 cho **`sqnc.d(sqsz)`** (`d60` 0x15474a0).
+- **`sqnc.d(sqsz)`** (`d60.out`): log `"--------------- process use item  turnModel.owner = …"`; `sqmb.g == 1` (trận tính giờ) thì thêm
+  `sqla.c().e(15000)` và `sqjr.b(Z)` (`d60_g1.out`); rồi `this.a(sqsz, true)` (`a8` 0x14c002c, áp dòng unit như kết quả nước: thanh chạy
+  tới giá trị mới, máu tăng nên **không có số nổi**, xem [Chữ nổi](#chữ-nổi-sát-thương-hồi-máu)); `a([B)` cho bàn; **`this.b(bên, f, g)`**
+  (bên = `sqnc.a(tên)`); `y = sqsz`; `sqmx.k()` (`k46` 0x14309e0: `sqdg.d(false)`, tắt vòng chờ 9 chấm); `o = seq`.
+- **`sqnc.b(III)`** (`b52` 0x1536b88): `n = sqnc.f(mã)` (tĩnh, `f53` 0x1537454). `n ≠ 0` thì `sqmx.b(bên, n)` rồi `sqkc.a()`
+  (= `sqnj.a("ui_item_use")`, 0x1040a24); luôn `d(19)` (`b52_kind0.out`, `b52_kind1.out`). Trạng thái 19 đặt `E = 15` rồi về 15
+  ([Máy trạng thái](#máy-trạng-thái-sqnc)).
+- **`sqnc.f(mã)`** (`f53.out`): 0, 199000009, 199000059 → **1**; 1, 199000019, 199000069 → **2**; 199000079 → **3**; khác → 0 (không
+  hạt, không âm, vẫn `d(19)`). `n` là mã viên của `sqkt.a(n)` (`kt.out`): 1 tim (tấm 1, động tác 10), 2 âm dương (tấm 2, động tác 11),
+  3 đào (tấm 3, động tác 12).
+- **`sqmx.b(bên, n)`** (`b62` 0x1447a38, `mxb.out`): lấy thanh `sqll` theo `n` (1 → `a()`/`b()` máu, 2 → `d()`/`e()` nội lực, 3 →
+  `f()`/`g()` nộ, bên 0/1), đích `sqno(x + w/2, y + h/2, w − 2, h − 2)` như [chùm khi ăn viên](#chùm-6-hạt-commhsqld), rồi **9 lần**
+  `sqmx.a61(sx, sy, đích, sqkt.a(n), 0, false)` → `sqld.a(sx, sy, đích, kt.i, 0, false)` (`a61.out`): 9 chùm × 6 hạt, **chờ 0 tick**
+  (ăn viên chờ 4). Chỗ xuất phát, với `(x, y, w)` của thanh và `i = 0…8`:
+
+  | `i` | `sx` | `sy` |
+  |---|---|---|
+  | 0 và 8 | `x + w + 60` | `y − 50 + 12i` |
+  | 1…7 | `x + w + 30` | `y − 50 + 12i` |
+
+  Ví dụ 1068×500, máu trái `(136, 109, 177, 12)`: (373, 59), (343, 71)…(343, 143), (373, 155); nội lực trái `(135, 128, 179, 10)`:
+  (374, 78)…(374, 174); máu phải `(755, 109, 177, 12)`: (992, 59)… Bên phải **không lật**: cột vẫn ở bên phải thanh. Đổi `w` 177 → 100
+  thì `sx` đổi đúng 77 (`mxb_w100.out`), không phụ thuộc `h`.
+- **Nhánh `com.f.sqa.j`.** `sqmx.b` có nhánh khác khi byte tĩnh `com.f.sqa.j` = 1 (hàng ngang trên thanh, `mxb_j1.out`). `com.f.sqa.o()`
+  (0x24b0d74, `o0.out`) chỉ đặt `j = 1` khi màn rất nhỏ (rộng `sqfr.e` < 230, hay rộng > cao ≤ 309); 1068×500, 500×1068, 1300×600 đều
+  `j = 0`. Bản làm lại chỉ dùng nhánh `j = 0`.
+- **Không có** số nổi, chữ, toast, hình riêng trên người: `d60`, `b52`, `b62` không gọi `sqeu`, `sqnn`, `sqmx.a(String, …)` [bin-native].
+
+Remake (08/12): `BattleWireMapper.ItemResult` / `OfflineBattle.PlayerItem` đặt `MoveResult.ItemUsed` và `ItemBar`;
+`BattleController.SprayPotion` vẽ 9 `EffectsLayer.Spray(…, Potion.Delay = 0)` từ `PotionSpray.Sources` (thanh `SidePanelView.HpRect`,
+`ManaRect`, `PowerRect`) rồi phát `ui_item_use`; `BattleFlow` áp xong vào `BattleState.Item` (19), chờ `BattleFlowSpec.ItemWait` = 15
+rồi về Idle. Hằng `BattleParticleSpec.Potion`. **Khác gốc:** mã vật phẩm bản làm lại khác game gốc (Kim Đan Dược là 10001, mã 1/2 là bình
+mẫu của server), nên thanh chọn theo thứ bình hồi (`PotionBars.Of`: hồi máu → máu, không thì hồi nội lực → nội lực), không tra bảng
+`sqnc.f`; với Hoàn Linh Dược, Kim Đan Dược kết quả như gốc. Màn dọc có thanh nội lực/nộ dựng đứng: vẫn dùng công thức trên với hình chữ
+nhật thanh của remake. Thử: `BattleGemTests.A_potion_sprays_nine_bursts_…`, `A_potion_burst_flies_on_the_first_tick`,
+`BattleWireMapperTests.A_potion_result_names_the_bar_it_refills`, `BattleFlowTests.An_item_result_holds_state_19_for_15_ticks_…`.
 
 ### Biểu tượng trạng thái
 
@@ -1084,7 +1134,7 @@ hồ); `t = false`; switch; `f = s` (0x14c9bb4); `sqmx.a(s == 11)` (0x14cb5e0).
 | 11 | `this.a(u, O, Q, R, S, T)` (áp kỹ năng) | — | `sqjr.j ≥ 1` → 5, không → 3 (0x14b40a8) | `a45` ("receive skill affect") |
 | 15 | `sqmx.b(true)`, `sqmx.l()`; `sqmb.g ≠ 1` thì `sqmx.m()` (ẩn con trỏ); **luôn** ẩn `sqv`/`sqm` với mọi `g` (giả lập `d(15)` 0x14c4cf0 với g = 0, 1, 9: `captures/evidence-static-rea/sr-board/s/d9_15.py`, 03/12) | — | xử lý gói chờ `y` (`sqsz`): cờ `J`, `sqjr.d.f()`, `w()`… | tick 0, 2, 19; `sqma.c()`, `sqma.c13` (15 s), `a46`, `d39` |
 | 16 | — | **15** (0x14c83a8) | `sqma.b()` (`b12`, gọi `o()`) | tick 9 |
-| 19 | — | **15** (0x14c8900) | → 15 (0x14b18f8) | `b52` |
+| 19 | — | **15** (0x14c8900) | → 15 (0x14b18f8) | `b52` sau mỗi kết quả bình ([Dùng bình](#dùng-bình-trong-trận)); remake `BattleState.Item` |
 | 20 | `U = true`, `sqmx.p()` | **20** (0x14c87b0) | → 10 (0x14b2418) | không thấy lời gọi hằng 20 |
 
 Trạng thái 6, 12, 13, 14, 17, 18 rơi vào nhánh mặc định của cả hai bảng (không làm gì).

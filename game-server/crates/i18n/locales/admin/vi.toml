@@ -113,6 +113,7 @@ bad_currency = "currency cần xu, xuKhoa hay luong (đã gửi %{value})"
 stat_range = "%{field} cần %{min}–%{max}"
 # Boss, sự kiện, mô phỏng
 no_boss = "Không có boss ở spawn %{spawn}"
+no_boss_session = "Không có phiên boss %{id}"
 boss_open = "Boss đang mở rồi"
 no_world_file = "Server không chạy từ file world.toml (dữ liệu đi kèm)"
 sim_element = "Hệ cần 1 (Hỏa), 2 (Lôi) hay 4 (Thủy)"

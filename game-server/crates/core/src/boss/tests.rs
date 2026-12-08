@@ -489,3 +489,135 @@ fn set_def_opens_inside_the_new_window_and_keeps_a_finished_session() {
     assert_eq!(p.set_def(&harder, NINE_PM - 39 * MIN, false), Ok(true));
     assert_eq!(p.next_open, NINE_PM - 39 * MIN + 30_000);
 }
+
+fn ended_record(events: &[Event]) -> Record {
+    events
+        .iter()
+        .find_map(|e| match e {
+            Event::Ended { record, .. } => Some((**record).clone()),
+            _ => None,
+        })
+        .expect("có Event::Ended")
+}
+
+#[test]
+fn an_ended_session_keeps_the_whole_board_for_history() {
+    let mut p = open_pool(1_000_000);
+    // 70 người bậc 1 (nhiều hơn BOARD_ROWS), một người bậc 2, một người vào mà chưa đánh.
+    for id in 1..=70 {
+        p.join(id, &format!("P{id}"), 10, NINE_PM).unwrap();
+        p.hit(1, id, id as u64, NINE_PM);
+    }
+    p.join(100, "Cao", 60, NINE_PM).unwrap();
+    p.hit(1, 100, 10, NINE_PM);
+    p.join(200, "Ngoi", 10, NINE_PM).unwrap();
+    assert_eq!(p.board(9, 0).tiers[0].rows.len(), BOARD_ROWS);
+    let left = p.hp as u64;
+    p.hit(1, 100, left, NINE_PM + MIN);
+    let (events, _) = p.tick(NINE_PM + MIN);
+    let rec = ended_record(&events);
+    assert_eq!((rec.id, rec.spawn, rec.session), (0, 9, 1));
+    assert_eq!((rec.started, rec.ended), (NINE_PM, NINE_PM + MIN));
+    assert_eq!((rec.end, rec.hp, rec.max_hp), (End::Killed, 0, 1_000_000));
+    assert_eq!(rec.participants, 72, "kể cả người chưa gây sát thương");
+    let k = rec.killer.clone().unwrap();
+    assert_eq!((k.id, k.tier, k.damage), (100, 2, 10 + left));
+    let t1 = &rec.tiers[0];
+    assert_eq!(
+        (t1.count, t1.rows.len()),
+        (70, 70),
+        "cả bảng, không cắt ở 64"
+    );
+    assert_eq!((t1.rows[0].id, t1.rows[0].rank), (70, 1));
+    assert_eq!((t1.rows[69].id, t1.rows[69].rank), (1, 70));
+    assert!(t1.reached(&t1.rows[0]) && !t1.reached(&t1.rows[69]));
+
+    let s = rec.summary();
+    let leaders: Vec<(u8, i64)> = s.leaders.iter().map(|l| (l.tier, l.row.id)).collect();
+    assert_eq!(leaders, [(1, 70), (2, 100)]);
+    assert_eq!(s.killer, rec.killer);
+
+    let b = rec.board(5);
+    assert_eq!((b.state, b.next_open, b.started), (1, 0, NINE_PM));
+    assert_eq!(b.tiers[0].rows.len(), 70);
+    assert_eq!(
+        b.me,
+        Some(Mine {
+            tier: 1,
+            rank: 66,
+            damage: 5,
+            reached: false
+        })
+    );
+    assert_eq!(rec.board(200).me, None, "vào mà chưa đánh: không có dòng");
+}
+
+#[test]
+fn an_escaped_session_is_recorded_without_a_killer() {
+    let mut d = def(1_000);
+    d.daily = Some("21:00".into());
+    let mut p = Pool::new(d, 30, NINE_PM);
+    p.join(1, "An", 10, NINE_PM).unwrap();
+    p.hit(1, 1, 40, NINE_PM);
+    let (events, _) = p.tick(NINE_PM + 60 * MIN);
+    let rec = ended_record(&events);
+    assert_eq!(
+        (rec.end, rec.hp, rec.killer.clone()),
+        (End::Escaped, 960, None)
+    );
+    assert_eq!(rec.ended, NINE_PM + 60 * MIN);
+    assert_eq!(rec.board(1).state, 2);
+    assert_eq!(
+        rec.board(1).me.map(|m| (m.rank, m.reached)),
+        Some((1, true))
+    );
+    assert_eq!(End::from_id(End::Escaped.id()), Some(End::Escaped));
+    assert_eq!(End::from_id(0), None);
+}
+
+#[test]
+fn a_session_board_fits_one_frame() {
+    let row = |rank: u32| Row {
+        rank,
+        id: rank as i64,
+        name: "abcdefghijklmno".into(),
+        level: 99,
+        damage: 1_000 - rank as u64,
+    };
+    let tier = |tier: u8, n: u32| TierBoard {
+        tier,
+        min_level: 1,
+        max_level: 0,
+        threshold: 1,
+        count: n,
+        rows: (1..=n).map(row).collect(),
+    };
+    let rec = |tiers: Vec<TierBoard>| Record {
+        id: 1,
+        spawn: 9,
+        session: 1,
+        started: 0,
+        ended: 0,
+        end: End::Killed,
+        hp: 0,
+        max_hp: 1,
+        participants: 0,
+        killer: None,
+        tiers,
+    };
+    let one = rec(vec![tier(1, 300)]).board(300);
+    assert_eq!(one.tiers[0].rows.len(), HISTORY_ROWS);
+    assert_eq!(one.tiers[0].count, 300);
+    assert_eq!(
+        one.me.map(|m| m.rank),
+        Some(300),
+        "dòng của mình tính trên cả bảng"
+    );
+    let many = rec((1..=8).map(|t| tier(t, 255)).collect()).board(0);
+    let rows: usize = many.tiers.iter().map(|t| t.rows.len()).sum();
+    assert!(rows * 39 <= HISTORY_ROW_BYTES, "{rows} dòng");
+    assert!(many
+        .tiers
+        .iter()
+        .all(|t| t.rows.len() == many.tiers[0].rows.len()));
+}

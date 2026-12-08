@@ -86,10 +86,11 @@ namespace Games.Core.Battle.Presentation
         }
 
         public readonly Bit[] Bits = new Bit[BattleParticleSpec.Burst.Count];
-        public int Wait { get; private set; } = BattleParticleSpec.Burst.Delay;
+        public int Wait { get; private set; }
 
-        public GemBurst(int x, int y, GemTarget box, Func<int, int> next, Func<int> any)
+        public GemBurst(int x, int y, GemTarget box, Func<int, int> next, Func<int> any, int delay = BattleParticleSpec.Burst.Delay)
         {
+            Wait = delay;
             for (int i = 0; i < Bits.Length; i++)
             {
                 var b = new Bit
@@ -132,6 +133,24 @@ namespace Games.Core.Battle.Presentation
                 b.Age++;
                 if (Gem.Toward(ref b.X, ref b.Y, b.Tx, b.Ty, b.Vx, b.Vy)) b.Visible = false;
             }
+        }
+    }
+
+    // docs/app/battle-screen.md#dùng-bình-trong-trận
+    public static class PotionSpray
+    {
+        /// <summary>Chỗ xuất phát của <see cref="BattleParticleSpec.Potion.Sprays"/> chùm, từ hình chữ nhật thanh (x, y, w): một cột bên
+        /// phải thanh, từ <c>y − 50</c> xuống mỗi chùm 12, hai đầu lùi ra xa hơn.</summary>
+        public static (int x, int y)[] Sources(int x, int y, int w)
+        {
+            var at = new (int x, int y)[BattleParticleSpec.Potion.Sprays];
+            for (int i = 0; i < at.Length; i++)
+            {
+                bool end = i == 0 || i == at.Length - 1;
+                at[i] = (x + w + (end ? BattleParticleSpec.Potion.EdgeX : BattleParticleSpec.Potion.InnerX),
+                    y - BattleParticleSpec.Potion.Rise + i * BattleParticleSpec.Potion.StepY);
+            }
+            return at;
         }
     }
 

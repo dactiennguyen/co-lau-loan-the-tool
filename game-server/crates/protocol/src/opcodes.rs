@@ -45,6 +45,10 @@ pub mod c2s {
     pub const DAILY_MENU: u16 = 60;
     pub const DAILY_ACTION: u16 = 61;
     pub const BOSS_BOARD: u16 = 70;
+    /// Lịch sử phiên boss thế giới (`docs/rules/boss.md#lịch-sử-phiên`; khác game gốc, chủ game chọn 08/12): danh sách
+    /// `u32 mã spawn (0: boss thế giới đầu tiên), u16 trang (từ 1)`; một phiên `u64 mã phiên`. Dùng được trong trận.
+    pub const BOSS_HISTORY: u16 = 73;
+    pub const BOSS_SESSION: u16 = 74;
     pub const MAIL_LIST: u16 = 80;
     pub const MAIL_OPEN: u16 = 81;
     pub const MAIL_CLAIM: u16 = 82;
@@ -211,6 +215,14 @@ pub mod s2c {
     pub const BOSS_HP: u16 = 70;
     pub const BOSS_BOARD: u16 = 71;
     pub const BOSS_REWARD: u16 = 72;
+    /// Lịch sử phiên, mới trước: `u32 mã spawn, u16 trang, u16 số trang, u32 số phiên, u8 n, n × {u64 mã phiên, u64 lúc mở,
+    /// u64 lúc hết (ms), u8 kết quả (1 bị tiêu diệt, 2 tẩu thoát), str người kết liễu ("" không có), u8 bậc của người kết
+    /// liễu, u32 người tham gia, u8 m, m × {u8 bậc, u16 cấp từ, u16 cấp đến (0 không giới hạn), u64 mã nhân vật, str tên,
+    /// u16 cấp, u64 sát thương}}` (người đứng đầu mỗi bậc có người đánh).
+    pub const BOSS_HISTORY: u16 = 73;
+    /// Một phiên đã hết, chỉ đọc: `u64 mã phiên, u64 lúc hết (ms)` rồi đúng bố cục BossBoard (trạng thái 1 hay 2, giờ mở
+    /// tới 0, mỗi bậc tối đa 255 dòng, dòng của người xem tính trên cả bảng).
+    pub const BOSS_SESSION: u16 = 74;
     pub const MAIL_LIST: u16 = 80;
     pub const MAIL_CONTENT: u16 = 81;
     pub const MAIL_CLAIMED: u16 = 82;

@@ -334,6 +334,26 @@ Cao nhãn theo `gdx_layout.py` + `game-assets/fonts/msdf/chelthm_regular.fnt`: 1
 - `sqa.f()` được gọi lúc nào (đóng cả hai hộp: rời trận? đổi map?).
 - Kích thước khung [Tính] chưa so với ảnh chụp thật.
 
+## Bản làm lại: Lịch sử phiên (khác game gốc, chủ game chọn 08/12)
+
+Game gốc chỉ có phiên gần nhất: hộp "Kết quả Bạch Hổ" (`s2c/1275`) và bảng công trạng mất khi phiên sau mở. Bản làm lại
+giữ **mọi phiên** đã hết (bị tiêu diệt hay tẩu thoát), **cả bảng** (mọi bậc, mọi dòng), **mãi mãi**, xem được trong game và
+trên trang quản trị, ví dụ để biết phiên nào ai đứng đầu mỗi bậc, ai kết liễu. Đây là tính năng chủ game chọn ngày 08/12,
+game gốc không có.
+
+- **Server** ([boss.md](../../../game-server/docs/rules/boss.md#lịch-sử-phiên)): lúc phiên hết, `Pool` dựng cả bảng
+  (`boss::Record`) và gửi kèm `Event::Ended`; việc chạy nền boss ghi vào database **ngoài khoá boss** (migration 0056:
+  `boss_sessions`, `boss_session_tiers`, `boss_session_rows`), lỗi database thì thử lại mỗi 5 giây (tối đa 120 lần), ghi lại
+  không thành hai dòng (khoá spawn + lúc mở). Phiên đang mở lúc server dừng thì mất (như trước).
+- **Gói** (giao thức 11): c2s/s2c 73 BossHistory (danh sách, mới trước, 20 phiên một trang: lúc mở, lúc hết, kết quả, người
+  kết liễu, số người tham gia, người đứng đầu mỗi bậc), c2s/s2c 74 BossSession (một phiên: mã, lúc hết, rồi đúng bố cục
+  BossBoard, mỗi bậc tối đa 255 dòng, dòng "của mình" tính trên cả bảng). Bố cục: README của game-server, bảng Giao thức.
+- **Unity**: cửa sổ Kết quả Bạch Hổ (`BachHoWindow`) có nút **Lịch sử** ở góc phải hàng nút → danh sách phiên (ngày giờ
+  mở theo giờ Việt Nam, Bị tiêu diệt / Tẩu thoát, người kết liễu, số người; "<" "Trang x/y" ">") → chạm một phiên mở đúng
+  bảng như cửa sổ đang mở, chỉ đọc, đầu bảng ghi giờ phiên; **Quay lại** về danh sách rồi về bảng đang mở. Ngang và dọc.
+- **Trang quản trị**: Boss → tab **Lịch sử** (`/bosses/history`): bảng phiên (giờ, boss, kết quả, kết liễu, hạng 1 từng bậc,
+  số người), bấm một dòng mở ngăn kéo có cả bảng từng bậc (hạng, tên, cấp, sát thương, đủ ngưỡng).
+
 ## Chưa rõ, cần đo thật
 
 - Ý nghĩa thật của trạng thái 0 và 1 (2 đã thấy ngoài giờ, BH1), của hai số trước tên trong mỗi dòng, và của số cuối. Cần một `s2c/1252` trong giờ, khi đã có người đánh.

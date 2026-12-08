@@ -71,6 +71,23 @@ namespace Games.Core.Battle.Rules
         public bool Potion;
     }
 
+    /// <summary>Thanh mà chùm hạt của bình bay tới; số là mã viên tim, âm dương, đào mà <c>sqnc.f</c> trả.</summary>
+    // docs/app/battle-screen.md#dùng-bình-trong-trận
+    public enum PotionBar
+    {
+        None = 0,
+        Hp = 1,
+        Mana = 2,
+        Power = 3,
+    }
+
+    public static class PotionBars
+    {
+        /// <summary>Thanh của bình theo thứ nó hồi: mã vật phẩm bản làm lại khác game gốc nên không tra bảng mã của <c>sqnc.f</c>.</summary>
+        public static PotionBar Of(int hpGained, int manaGained) =>
+            hpGained > 0 ? PotionBar.Hp : manaGained > 0 ? PotionBar.Mana : PotionBar.None;
+    }
+
     public sealed class BattleStart
     {
         public string Uuid = "";
@@ -116,6 +133,9 @@ namespace Games.Core.Battle.Rules
         public int Skill;
         public int SkillArg = NoArg;
         public int Item = -1;
+        /// <summary>Kết quả dùng bình (của bên nào cũng vậy): áp xong thì trận dừng ở <see cref="BattleState.Item"/>.</summary>
+        public bool ItemUsed;
+        public PotionBar ItemBar;
         public readonly List<int> Targets = new List<int>();
         public readonly List<int> Cells = new List<int>();
         public bool Fire;

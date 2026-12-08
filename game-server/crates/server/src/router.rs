@@ -126,6 +126,8 @@ where
                 | c2s::DAILY_MENU
                 | c2s::DAILY_ACTION
                 | c2s::BOSS_BOARD
+                | c2s::BOSS_HISTORY
+                | c2s::BOSS_SESSION
                 | c2s::PICK_UP
                 | c2s::SMITH_UPGRADE..=c2s::SMITH_SPIRIT
         ) || (c2s::MAIL_LIST..=c2s::MARKET_SEARCH).contains(&frame.opcode)
@@ -269,7 +271,7 @@ where
                 handlers::daily::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
             }
-            c2s::BOSS_BOARD => {
+            c2s::BOSS_BOARD | c2s::BOSS_HISTORY | c2s::BOSS_SESSION => {
                 handlers::boss::packet(w, shared, conn, peer, frame.opcode, &frame.payload).await?;
             }
             c2s::PICK_UP => {

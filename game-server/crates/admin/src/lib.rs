@@ -9,6 +9,7 @@ mod announcements;
 pub mod api;
 mod auth;
 mod bag;
+mod boss_history;
 mod clans;
 mod config;
 mod donate;
@@ -352,6 +353,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(events::bosses))
         .routes(routes!(events::boss_start))
         .routes(routes!(events::boss_board))
+        .routes(routes!(boss_history::list))
+        .routes(routes!(boss_history::detail))
         .routes(routes!(map_bosses::list))
         .routes(routes!(map_bosses::edit))
         .routes(routes!(map_bosses::respawn))

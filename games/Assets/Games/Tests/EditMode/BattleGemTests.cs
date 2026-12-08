@@ -60,6 +60,27 @@ namespace Games.Tests
             Assert.IsFalse(first.Visible);
         }
 
+        // docs/app/battle-screen.md#dùng-bình-trong-trận (giả lập sqmx.b(II) 0x1447a38, bar trái 1068×500)
+        [Test]
+        public void A_potion_sprays_nine_bursts_from_a_column_right_of_the_bar()
+        {
+            CollectionAssert.AreEqual(new[] { (373, 59), (343, 71), (343, 83), (343, 95), (343, 107), (343, 119), (343, 131), (343, 143), (373, 155) },
+                PotionSpray.Sources(136, 109, 177));
+            CollectionAssert.AreEqual(new[] { (374, 78), (344, 90), (344, 102), (344, 114), (344, 126), (344, 138), (344, 150), (344, 162), (374, 174) },
+                PotionSpray.Sources(135, 128, 179));
+            Assert.AreEqual((296, 59), PotionSpray.Sources(136, 109, 100)[0]);
+            Assert.AreEqual((992, 59), PotionSpray.Sources(755, 109, 177)[0], "bên phải cũng ra bên phải thanh, không lật");
+        }
+
+        [Test]
+        public void A_potion_burst_flies_on_the_first_tick()
+        {
+            var b = new GemBurst(343, 71, new GemTarget(224, 115, 175, 10), n => 0, () => 0, BattleParticleSpec.Potion.Delay);
+            Assert.IsTrue(b.Shown);
+            b.Tick();
+            Assert.AreNotEqual((343, 71), (b.Bits[0].X, b.Bits[0].Y));
+        }
+
         [Test]
         public void Bar_targets_are_the_centre_and_trimmed_size()
         {

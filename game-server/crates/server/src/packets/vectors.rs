@@ -20,7 +20,10 @@ use super::battle::{
     blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
 };
 use super::boss::client as boss_client;
-use super::boss::{board_body as boss_board_body, hp_body as boss_hp_body};
+use super::boss::{
+    board_body as boss_board_body, history_body as boss_history_body, hp_body as boss_hp_body,
+    session_body as boss_session_body,
+};
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
@@ -1578,7 +1581,7 @@ fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
 }
 
 fn boss_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
-    use game_core::boss::{Board, Killer, Mine, Row, Snapshot, TierBoard};
+    use game_core::boss::{Board, End, Killer, Mine, Record, Row, Snapshot, TierBoard};
     let tier =
         |tier: u8, min_level: u16, max_level: u16, threshold: u64, rows: Vec<Row>| TierBoard {
             tier,
@@ -1651,6 +1654,35 @@ fn boss_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         tiers: vec![tier(1, 30, 0, 3_000, vec![])],
         me: None,
     };
+    // Lịch sử: phiên bị tiêu diệt (người xem 1002 là người kết liễu, hạng 2 bậc 2) và phiên tẩu thoát không ai đánh.
+    let killed_rec = Record {
+        id: 42,
+        spawn: 6,
+        session: 3,
+        started: 1_795_440_780_000,
+        ended: 1_795_441_500_000,
+        end: End::Killed,
+        hp: 0,
+        max_hp: 5_400_000,
+        participants: 5,
+        killer: killed.killer.clone(),
+        tiers: open.tiers.clone(),
+    };
+    let escaped_rec = Record {
+        id: 41,
+        session: 2,
+        started: 1_795_354_380_000,
+        ended: 1_795_357_980_000,
+        end: End::Escaped,
+        hp: 5_400_000,
+        participants: 0,
+        killer: None,
+        tiers: vec![
+            tier(1, 30, 50, 3_000, vec![]),
+            tier(4, 151, 0, 30_000, vec![]),
+        ],
+        ..killed_rec.clone()
+    };
     let hp = Snapshot {
         session: 3,
         hp: 4_050_000,
@@ -1684,6 +1716,42 @@ fn boss_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "BossBoard(none)",
             s2c::BOSS_BOARD,
             boss_board_body(&none),
+        ),
+        (
+            "c2s",
+            "BossHistory",
+            c2s::BOSS_HISTORY,
+            boss_client::ask_history(6, 2),
+        ),
+        (
+            "c2s",
+            "BossSession",
+            c2s::BOSS_SESSION,
+            boss_client::ask_session(42),
+        ),
+        (
+            "s2c",
+            "BossHistory",
+            s2c::BOSS_HISTORY,
+            boss_history_body(6, 1, 3, 41, &[killed_rec.summary(), escaped_rec.summary()]),
+        ),
+        (
+            "s2c",
+            "BossHistory(empty)",
+            s2c::BOSS_HISTORY,
+            boss_history_body(6, 1, 0, 0, &[]),
+        ),
+        (
+            "s2c",
+            "BossSession",
+            s2c::BOSS_SESSION,
+            boss_session_body(42, killed_rec.ended, &killed_rec.board(1002)),
+        ),
+        (
+            "s2c",
+            "BossSession(escaped)",
+            s2c::BOSS_SESSION,
+            boss_session_body(41, escaped_rec.ended, &escaped_rec.board(7)),
         ),
     ]
 }

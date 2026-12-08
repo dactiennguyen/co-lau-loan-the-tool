@@ -73,6 +73,17 @@ namespace Games.Core.Battle.Presentation
             public const int Count = 6, Delay = 4, StartJitter = 13, StepX = 30, StepY = 40, Phase = 13;
             public const int BarTrim = 2, FighterShrink = 2;
         }
+
+        // docs/app/battle-screen.md#dùng-bình-trong-trận
+        public static class Potion
+        {
+            /// <summary>Số chùm (<c>sqmx.b(II)</c>), mỗi chùm <see cref="Burst.Count"/> hạt, không chờ.</summary>
+            public const int Sprays = 9, Delay = 0;
+            /// <summary>Cột chỗ xuất phát bên phải thanh: hai đầu cách mép phải <see cref="EdgeX"/>, giữa <see cref="InnerX"/>.</summary>
+            public const int EdgeX = 60, InnerX = 30;
+            public const int Rise = 50, StepY = 12;
+            public const string Sound = "ui_item_use";
+        }
     }
 
     // docs/app/battle-screen.md#thanh-chạy-commhsqoy

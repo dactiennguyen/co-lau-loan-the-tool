@@ -21,6 +21,8 @@ namespace Games.Core.Battle.Rules
         Skill = 11,
         Idle = 15,
         Leave = 16,
+        /// <summary>Vừa áp kết quả dùng bình (<c>sqnc.b(III)</c> gọi <c>d(19)</c>): chờ rồi về <see cref="Idle"/>.</summary>
+        Item = 19,
         NoMove = 20,
     }
 }

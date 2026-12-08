@@ -35,7 +35,9 @@ pub use opcodes::{c2s, s2c};
 /// 10 (cùng đợt): Cửa hàng Lôi Đài: Shop thêm `u32 vật phẩm làm tiền` sau tên mỗi cửa hàng, loại tiền 3 (vật phẩm) và đuôi
 /// `u16 k` + k × `(u16 còn mua, u16 giới hạn tuần)` sau các dòng (`docs/rules/shops.md#giới-hạn-tuần`). Bản 10 chưa phát
 /// hành: phát hành cùng lúc, không tăng số.
-pub const PROTOCOL_VERSION: u16 = 10;
+/// 11: Lịch sử phiên boss thế giới: BossHistory 73, BossSession 74 (c2s và s2c; `docs/rules/boss.md#lịch-sử-phiên`,
+/// khác game gốc, chủ game chọn 08/12).
+pub const PROTOCOL_VERSION: u16 = 11;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

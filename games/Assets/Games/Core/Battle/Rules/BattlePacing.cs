@@ -78,6 +78,7 @@ namespace Games.Core.Battle.Rules
                 case BattleState.Turn: return BattleState.Input;
                 case BattleState.NewBoard: return BattleState.Fill;
                 case BattleState.NoMove: return BattleState.NewBoard;
+                case BattleState.Item: return BattleState.Idle;
                 default: return null;
             }
         }

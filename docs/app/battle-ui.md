@@ -124,7 +124,8 @@ Hằng `a = 48`, `b = 5`, `c = 6`, `d = 60` [bin-Java]. `sqco.a(Array)` (`a3` 0x
 
 Remake: nút Túi đồ chỉ mở khi tới lượt (như Kỹ năng, `sqdk.b` [battle-skills](battle-skills.md#nút-và-hộp-kỹ-năng));
 `IBattleSource.UseItem(ô)`; `BattleFlow.TryItem` chờ kết quả như kỹ năng; nguồn offline hồi ⌊25 % HP tối đa⌋ (Hoàn Linh Dược, đo
-344/344) hoặc +25 nội lực (Kim Đan Dược, A1) rồi trao lượt. Hết trận (trạng thái 9) thì `BattleScreen.ClosePick` đóng hộp Túi đồ hoặc Kỹ năng
+344/344) hoặc +25 nội lực (Kim Đan Dược, A1) rồi trao lượt. Kết quả bình hiện chùm hạt bay vào thanh, âm `ui_item_use` và dừng 15 tick, không có số nổi
+([battle-screen](battle-screen.md#dùng-bình-trong-trận)). Hết trận (trạng thái 9) thì `BattleScreen.ClosePick` đóng hộp Túi đồ hoặc Kỹ năng
 (`BattleController.Ended`). Sửa 01/12 (checklist 03 #110): chạm lần hai chỉ gọi `use` (`sqm.d7` 0x285d538 chỉ gọi listener), không tự
 đóng; `BattleFlow.Entered` vào trạng thái 15 (Idle, mọi `sqmb.g`) hoặc 9 thì `BattleController.DialogsHidden` → `ClosePick` (`sqnc.d9`). Tự chơi uống bình đầu tiên có cờ `BattleItem.Potion` (nguồn đặt; luật
 chọn món của `sqa.a(Array)` còn mở, xem [battle-skills](battle-skills.md#tab-kỹ-năng-còn-mở)).

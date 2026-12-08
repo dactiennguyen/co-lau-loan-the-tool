@@ -17,6 +17,8 @@ namespace Games.Core.Battle.Rules
         public const int TurnWaitPlayer = 5;
         public const int ClearBoardWait = 22;
         public const int NoMoveWait = 20;
+        // docs/app/battle-screen.md#dùng-bình-trong-trận
+        public const int ItemWait = 15;
 
         public const int HintMs = 10000;
         public static readonly IReadOnlyList<int> NoBannerKinds = new int[] { 1, 9 };

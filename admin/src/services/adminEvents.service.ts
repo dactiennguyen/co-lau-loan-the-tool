@@ -1,5 +1,22 @@
 import http from '@/api/http'
-import type { Boss, BossBoard, Events, MapBossesStatus, MobDef, Percents, ScheduleReq, SimReq, SimResult, Validate } from '@/types'
+import type {
+  Boss,
+  BossBoard,
+  BossSession,
+  BossSessionDetail,
+  Events,
+  MapBossesStatus,
+  MobDef,
+  Page,
+  Percents,
+  ScheduleReq,
+  SimReq,
+  SimResult,
+  Validate,
+} from '@/types'
+
+/** Số phiên mỗi trang của tab Lịch sử (server: mặc định 20, tối đa 100). */
+export const BOSS_HISTORY_PAGE = 20
 
 export const AdminEventsService = {
   async bosses(): Promise<Boss[]> {
@@ -13,6 +30,19 @@ export const AdminEventsService = {
   /** Bảng sát thương từng bậc của phiên đang mở hay vừa hết. */
   async bossBoard(spawn: number): Promise<BossBoard> {
     const { data } = await http.get<BossBoard>(`/bosses/${spawn}/board`)
+    return data
+  },
+  /** Các phiên đã xong, mới nhất trước (server giữ mãi); `spawn` để lọc một boss. */
+  async bossHistory(params: { spawn?: number; page?: number }): Promise<Page<BossSession>> {
+    const { page = 1, spawn } = params
+    const { data } = await http.get<Page<BossSession>>('/bosses/history', {
+      params: { spawn, limit: BOSS_HISTORY_PAGE, offset: (page - 1) * BOSS_HISTORY_PAGE },
+    })
+    return data
+  },
+  /** Một phiên đã xong: mọi bậc, mọi dòng. */
+  async bossSession(id: number): Promise<BossSessionDetail> {
+    const { data } = await http.get<BossSessionDetail>(`/bosses/history/${id}`)
     return data
   },
   /** Boss bản đồ: cấu hình đang chạy và trạng thái sống từng con. Sửa thì qua mục cấu hình `map_bosses`. */

@@ -22,8 +22,10 @@ namespace Games.Core.Net
         /// Config thêm <c>u16 bản đồ doanh trại, u8 n, n × u16 bản đồ không đổi khu</c> (game-server/docs/rules/clan.md#doanh-trại).
         /// 10 (cùng đợt): Tiễu phỉ: Activity (loại 23) thêm <c>u8 × 4</c> lượt tuần và khối lượt đang diễn ra ở cuối, loại 103
         /// Raid, lệnh 25 vào ải (game-server/docs/rules/clan.md#tiễu-phỉ). Bản 10 chưa phát hành nên không tăng số.
+        /// 11: Lịch sử Bạch Hổ (C2S BossHistory 73, BossSession 74; S2C BossHistory 73, BossSession 74; game-server/docs/rules/boss.md);
+        /// mỗi bậc của BossBoard gửi tới 255 dòng (trước 64).
         /// </summary>
-        public const int ProtocolVersion = 10;
+        public const int ProtocolVersion = 11;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -68,6 +70,10 @@ namespace Games.Core.Net
             public const int DailyMenu = 60;
             public const int DailyAction = 61;
             public const int BossBoard = 70;
+            /// <summary>Lịch sử Bạch Hổ, một trang 20 phiên: <c>u32 spawn, u16 trang</c>.</summary>
+            public const int BossHistory = 73;
+            /// <summary>Bảng đầy đủ của một phiên trong lịch sử: <c>u64 mã</c>.</summary>
+            public const int BossSession = 74;
             public const int MailList = 80;
             public const int MailOpen = 81;
             public const int MailClaim = 82;
@@ -196,6 +202,8 @@ namespace Games.Core.Net
             public const int BossHp = 70;
             public const int BossBoard = 71;
             public const int BossReward = 72;
+            public const int BossHistory = 73;
+            public const int BossSession = 74;
             public const int MailList = 80;
             public const int MailContent = 81;
             public const int MailClaimed = 82;

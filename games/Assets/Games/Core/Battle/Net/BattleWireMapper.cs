@@ -104,7 +104,14 @@ namespace Games.Core.Battle.Net
         /// túi của bình mình vừa dùng (bình của quái: −1).</summary>
         public static MoveResult ItemResult(BattleItemInfo it, int bagSlot)
         {
-            var r = new MoveResult { Side = it.Side, Item = it.Side == 0 ? bagSlot : -1, Skill = 0 };
+            var r = new MoveResult
+            {
+                Side = it.Side,
+                Item = it.Side == 0 ? bagSlot : -1,
+                Skill = 0,
+                ItemUsed = true,
+                ItemBar = PotionBars.Of((int)it.Hp, (int)it.Mp),
+            };
             r.Units.Add(new UnitChange(it.Side == 0 ? PlayerId : MobId, UnitChange.Same, (int)it.Player.Hp, (int)it.Player.Mp, (int)it.Player.Rage));
             return r;
         }

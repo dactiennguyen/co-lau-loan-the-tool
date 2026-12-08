@@ -80,6 +80,7 @@ const LevelMailPage = lazyPage(() => import('@/pages/level-mail/LevelMailPage'),
 const EventsPage = lazyPage(() => import('@/pages/events/EventsPage'), 'EventsPage')
 const BossesPage = lazyPage(() => import('@/pages/bosses/BossesPage'), 'BossesPage')
 const MapBossesPage = lazyPage(() => import('@/pages/bosses/MapBossesPage'), 'MapBossesPage')
+const BossHistoryPage = lazyPage(() => import('@/pages/bosses/BossHistoryPage'), 'BossHistoryPage')
 const OpsMetricsPage = lazyPage(() => import('@/pages/stats/OpsMetricsPage'), 'OpsMetricsPage')
 const DropStatsPage = lazyPage(() => import('@/pages/stats/DropStatsPage'), 'DropStatsPage')
 const EconomyPage = lazyPage(() => import('@/pages/stats/EconomyPage'), 'EconomyPage')
@@ -308,6 +309,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/bosses', label: 'Boss thế giới', page: BossesPage, keys: ['world_bosses'] },
           { path: '/bosses/map', label: 'Boss bản đồ', title: 'Boss bản đồ', page: MapBossesPage, keys: ['map_bosses'] },
+          { path: '/bosses/history', label: 'Lịch sử', title: 'Lịch sử boss thế giới', page: BossHistoryPage },
         ],
       },
     ],

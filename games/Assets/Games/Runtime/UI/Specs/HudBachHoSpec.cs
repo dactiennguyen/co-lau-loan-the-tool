@@ -32,6 +32,32 @@ namespace Games.UI.Specs
             public static readonly Rect Damage = new Rect(418, 0, 100, 31.3f);
         }
 
+        /// <summary>
+        /// Lịch sử (khác game gốc, chủ game chọn 08/12): game gốc không có, số đặt theo bố cục bảng ở trên. Nút Lịch sử nằm góc phải hàng
+        /// nút (nút Làm mới gốc giữ chỗ); trên danh sách và bảng phiên cũ chỗ đó là nút Quay lại. Danh sách dùng đáy của danh sách bảng
+        /// (160 + 218) và kéo lên chỗ dòng kết liễu, tab bậc; nút trang giữa hàng nút như Làm mới.
+        /// </summary>
+        public static class History
+        {
+            public static readonly Rect Button = new Rect(448, 410, 109, 31);
+            public static readonly Rect Header = new Rect(18.6f, 84, 561, 18);
+            public static readonly Rect List = new Rect(18.6f, 104, 561, 274);
+            public const float HeaderSize = 14, PageSize = 16;
+            /// <summary>Nút trang trước / sau và chữ "Trang x/y" quanh tâm nút Làm mới (244 + 109 / 2).</summary>
+            public static readonly Rect Prev = new Rect(203, 410, 36, 31), Page = new Rect(243, 410, 111, 31), Next = new Rect(358, 410, 36, 31);
+
+            /// <summary>Một phiên: khung và màu như dòng bảng (<see cref="HudBachHoSpec.Row"/>), cột trong dòng.</summary>
+            public static class Row
+            {
+                public const float Top = 4, Size = 16;
+                public static readonly Rect Time = new Rect(10, 0, 140, 31.3f);
+                public static readonly Rect Result = new Rect(152, 0, 100, 31.3f);
+                /// <summary>Cột co lại khi dọc (danh sách hẹp hơn); cột số người giữ khoảng cách tới mép phải.</summary>
+                public static readonly Rect Killer = new Rect(256, 0, 170, 31.3f);
+                public static readonly Rect Players = new Rect(426, 0, 95, 31.3f);
+            }
+        }
+
         /// <summary>Khi dọc (giả lập <c>sqjv.a</c> 0x2ddedd4, <c>sqo.g</c> đúng, <c>sqo.f()</c> = 1068 như máy thật): rộng
         /// <c>sqat.a(sqo.f()/2, nền)</c> = min(534, W − 40) = 460 cho danh sách <c>sqbn</c> và hàng của mình (ngang 534); danh sách cao 380
         /// (<c>mov w8, 0x17c</c> 0x2de0128; ngang 220 ở 0x2de04f4). <c>sqjv.a(FF)</c> 0x2e017e8 → <c>sqat.a(W, S, khung)</c> 0x28f6634: khung

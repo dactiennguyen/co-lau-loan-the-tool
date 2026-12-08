@@ -131,10 +131,11 @@ namespace Games.Dev
             BattleItem it = Start.Items.Find(x => x.Slot == slot);
             if (it == null || it.Quantity <= 0) return null;
             Fighter p = Start.Player;
+            int hp = p.Hp, mana = p.Mana;
             if (it.ItemId == OfflineBattleSpec.Items.Heal) p.Hp = Math.Min(p.HpMax, p.Hp + p.HpMax * OfflineBattleSpec.Items.HealPercent / 100);
             else if (it.ItemId == OfflineBattleSpec.Items.Mana) p.Mana = Math.Min(p.ManaMax, p.Mana + OfflineBattleSpec.Items.ManaGain);
             else return null;
-            var r = new MoveResult { Seq = ++_seq, Side = 0, Item = slot };
+            var r = new MoveResult { Seq = ++_seq, Side = 0, Item = slot, ItemUsed = true, ItemBar = PotionBars.Of(p.Hp - hp, p.Mana - mana) };
             r.Units.Add(new UnitChange(p.Id, OfflineBattleSpec.Items.NoDamage, p.Hp, p.Mana, p.Power));
             // Bình tốn một lượt: còn lượt thêm thì bớt một và đi tiếp (game-server/docs/rules/battle.md#thêm-lượt).
             Finish(r, 0);

@@ -456,6 +456,8 @@ MonoBehaviour:
     clip: {fileID: 8300000, guid: b85c828ac29cf406fb312faca726494c, type: 3}
   - key: ui_level_up
     clip: {fileID: 8300000, guid: 6d9d1da62a9da4be19877d07376a388b, type: 3}
+  - key: ui_item_use
+    clip: {fileID: 8300000, guid: 6a200b377a3784397a7c82edff5a4f06, type: 3}
   - key: skill_slash_fire
     clip: {fileID: 8300000, guid: a8748a305db244120bbd15270ef5c745, type: 3}
   - key: skill_slash_lightning

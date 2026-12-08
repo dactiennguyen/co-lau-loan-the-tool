@@ -21,6 +21,8 @@ import type {
   BattleLog,
   Boss,
   BossBoard,
+  BossSession,
+  BossSessionDetail,
   CurveRow,
   DropStats,
   GroupStats,
@@ -515,6 +517,112 @@ const bosses: Boss[] = [
   },
 ];
 
+// ---- Lịch sử boss thế giới (GET /bosses/history, /bosses/history/{id}): phiên đã xong, tên giả ----
+const bossHistory: BossSessionDetail[] = (() => {
+  const tiersDef = [
+    { tier: 1, minLevel: 30, maxLevel: 50, threshold: 3_000, level: 42 },
+    { tier: 2, minLevel: 51, maxLevel: 100, threshold: 12_000, level: 78 },
+    { tier: 3, minLevel: 101, maxLevel: 150, threshold: 30_000, level: 128 },
+    { tier: 4, minLevel: 151, maxLevel: 0, threshold: 30_000, level: 156 },
+  ];
+  const first = ["Kiếm", "Phong", "Long", "Hổ", "Vân", "Tuyết", "Lôi", "Nguyệt", "Thiên", "Hắc", "Bạch", "Ngọc"];
+  const last = ["Khách", "Vũ", "Ảnh", "Tử", "Hiệp", "Sát", "Nhi", "Vương", "Phi", "Dạ", "Lang"];
+  const rand = (seed: number) => {
+    const x = Math.sin(seed * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  // [spawn, giờ trước, bị hạ?, số người mỗi bậc, phần máu mất khi tẩu thoát, người vào mà không gây sát thương]
+  const plan: [number, number, boolean, number[], number, number][] = [
+    [6, 24, true, [3, 9, 22, 6], 1, 4],
+    [7, 33, true, [0, 4, 12, 3], 1, 1],
+    [6, 48, false, [2, 5, 14, 0], 0.72, 3],
+    [6, 72, true, [4, 11, 19, 7], 1, 6],
+    [7, 81, false, [0, 2, 6, 1], 0.38, 0],
+    [6, 96, true, [1, 8, 21, 5], 1, 2],
+    [6, 120, false, [0, 0, 3, 0], 0.09, 2],
+    [7, 129, true, [2, 6, 10, 2], 1, 1],
+    [6, 144, true, [5, 10, 18, 4], 1, 5],
+    [6, 168, false, [0, 0, 0, 0], 0, 3],
+    [6, 192, true, [3, 7, 20, 6], 1, 4],
+    [7, 201, false, [1, 3, 8, 0], 0.55, 2],
+    [6, 216, true, [2, 9, 17, 3], 1, 3],
+    [6, 240, true, [4, 12, 22, 8], 1, 7],
+    [6, 264, false, [1, 4, 9, 2], 0.81, 1],
+    [7, 273, true, [0, 5, 11, 4], 1, 2],
+    [6, 288, true, [2, 8, 16, 5], 1, 3],
+    [6, 312, true, [3, 10, 19, 6], 1, 4],
+    [7, 321, false, [0, 1, 4, 0], 0.27, 1],
+    [6, 336, true, [2, 7, 15, 3], 1, 2],
+    [6, 360, true, [4, 11, 21, 7], 1, 5],
+    [6, 384, false, [1, 2, 7, 1], 0.64, 0],
+  ];
+  const sessionNo: Record<number, number> = { 6: 12, 7: 4 };
+  return plan.map(([spawn, hoursAgo, killed, counts, lost, idle], i) => {
+    const boss = bosses.find((b) => b.spawn === spawn)!;
+    const maxHp = boss.maxHp;
+    const started = now - hoursAgo * H;
+    const ended = started + (killed ? 18 + Math.round(rand(i + 1) * 30) : spawn === 6 ? 60 : 30) * 60_000;
+    const target = Math.round(maxHp * lost);
+    // Trọng số từng người, chia lại cho đủ phần máu boss mất.
+    const raw = tiersDef.map((t) =>
+      Array.from({ length: counts[t.tier - 1] }, (_, k) => ({ k, w: (t.tier + 1) * (0.2 + rand(i * 97 + t.tier * 13 + k)) ** 2 })),
+    );
+    const sum = raw.flat().reduce((a, r) => a + r.w, 0) || 1;
+    const tiers = tiersDef
+      .map((t, ti) => {
+        const rows = raw[ti]
+          .map(({ k, w }) => ({
+            id: 2000 + t.tier * 100 + ((k * 7 + i * 3) % 60),
+            name: `${first[(k + i + ti) % first.length]}${last[(k * 3 + ti + i * 2) % last.length]}${t.tier}${k}`,
+            level: Math.max(t.minLevel, t.level + Math.round((rand(i * 31 + k + ti) - 0.5) * 16)),
+            damage: Math.max(1, Math.round((w / sum) * target)),
+          }))
+          .sort((a, b) => b.damage - a.damage)
+          .map((r, rank) => ({ rank: rank + 1, ...r, reached: r.damage >= t.threshold }));
+        return {
+          tier: t.tier,
+          minLevel: t.minLevel,
+          maxLevel: t.maxLevel,
+          threshold: t.threshold,
+          count: rows.length,
+          reached: rows.filter((r) => r.reached).length,
+          totalDamage: rows.reduce((a, r) => a + r.damage, 0),
+          rows,
+        };
+      })
+      .filter((t) => t.count > 0);
+    const dealt = tiers.reduce((a, t) => a + t.totalDamage, 0);
+    // Người kết liễu: một người bất kỳ của bậc đông nhất (không phải lúc nào cũng là hạng 1).
+    const big = tiers.reduce<(typeof tiers)[number] | undefined>((a, t) => (!a || t.count > a.count ? t : a), undefined);
+    const hit = killed && big ? big.rows[Math.floor(rand(i + 7) * big.rows.length)] : undefined;
+    sessionNo[spawn] -= 1;
+    return {
+      id: 140 - i,
+      spawn,
+      bossName: boss.name,
+      mapName: boss.mapName,
+      session: Math.max(1, sessionNo[spawn]),
+      started,
+      ended,
+      outcome: killed ? "killed" : "escaped",
+      hp: killed ? 0 : Math.max(1, maxHp - dealt),
+      maxHp,
+      participants: tiers.reduce((a, t) => a + t.count, 0) + idle,
+      killer: hit && big ? { id: hit.id, name: hit.name, tier: big.tier, damage: hit.damage } : null,
+      leaders: tiers.map((t) => ({
+        tier: t.tier,
+        minLevel: t.minLevel,
+        maxLevel: t.maxLevel,
+        id: t.rows[0].id,
+        name: t.rows[0].name,
+        level: t.rows[0].level,
+        damage: t.rows[0].damage,
+      })),
+      tiers,
+    };
+  });
+})();
+
 // ---- Sự kiện: mức gốc và lịch, như GET /events ----
 let eventsVersion = 3;
 const schedule: Omit<Events["schedule"][number], "status" | "summary">[] = [
@@ -577,6 +685,10 @@ const defaults: Record<ConfigKey, unknown> = {
       rolls: [
         { chance: 1, items: [41], min: 300, max: 600, quality: 1 },
         { chance: 0.05, items: [305], min: 1, max: 1, quality: 2 },
+        // Đá chia phần (mã lặp = nhiều phần) và một dòng trang bị cấp 21 như world.toml: trang Bảng rơi hiện "67% / 33%" và
+        // "Trang bị cấp 21 (30 món)".
+        { chance: 0.21, items: [1203, 1203, 1204], min: 1, max: 1, quality: 1 },
+        { chance: 0.039, items: [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705], min: 1, max: 1, quality: 1 },
       ],
     },
   ] satisfies DropBand[],
@@ -2017,6 +2129,23 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   }
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
   if (p === "/bosses") return bosses;
+  if (p === "/bosses/history") {
+    const spawn = q.get("spawn");
+    const limit = Math.min(100, Number(q.get("limit") ?? 20) || 20);
+    const offset = Number(q.get("offset") ?? 0) || 0;
+    const all: BossSession[] = bossHistory
+      .filter((s) => spawn == null || s.spawn === Number(spawn))
+      .map(({ tiers: _tiers, ...s }) => s);
+    return { items: all.slice(offset, offset + limit), total: all.length, limit, offset } satisfies Page<BossSession>;
+  }
+  {
+    const m = /^\/bosses\/history\/(\d+)$/.exec(p);
+    if (m) {
+      const s = bossHistory.find((x) => x.id === Number(m[1]));
+      if (!s) throw new ApiError(404, `Không có phiên ${m[1]}`, undefined, "not_found");
+      return s;
+    }
+  }
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
   {
     const m = /^\/bosses\/(\d+)\/board$/.exec(p);

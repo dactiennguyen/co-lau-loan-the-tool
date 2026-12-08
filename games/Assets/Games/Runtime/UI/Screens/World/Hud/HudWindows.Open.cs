@@ -42,6 +42,9 @@ namespace Games.UI.Screens
                 case "market-sell": Market(); return Press("Frame/Content/" + L.T("market.tab.sell"));
                 case "market-selling": Market(); return Press("Frame/Content/" + L.T("market.tab.selling"));
                 case "ranking": Ranking(); return true;
+                // Bạch Hổ › Lịch sử, rồi chạm phiên đầu danh sách (dữ liệu đặt sẵn trong HudState.BachHoHistory).
+                case "bachho-history": BachHo(); return Press(BachHoWindow.HistoryButtonPath);
+                case "bachho-session": BachHo(); return Press(BachHoWindow.HistoryButtonPath) && Press(BachHoWindow.HistoryRowPath(0));
                 case "guide": Guide(); return true;
                 case "worldmap-select": WorldMap(); return Press("Scroll/Content/" + HudWorldMapSpec.Regions[2].Name);
             }

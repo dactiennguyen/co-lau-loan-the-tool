@@ -593,6 +593,42 @@ namespace Games.Tests
             Assert.Greater(stage.Requests, 0, "lượt quái phải hỏi nước của quái");
         }
 
+        // docs/app/battle-screen.md#dùng-bình-trong-trận
+        [Test]
+        public void An_item_result_holds_state_19_for_15_ticks_before_the_mob_turn()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(11);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Hp = 40;
+            int slot = start.Items[0].Slot;
+            Assert.IsTrue(flow.TryItem(slot));
+            MoveResult r = battle.PlayerItem(slot);
+            Assert.AreEqual((true, PotionBar.Hp), (r.ItemUsed, r.ItemBar));
+            flow.OnResult(r);
+            flow.OnTurn(false);
+            int guard = 0;
+            while (flow.State != BattleState.Item && guard++ < 3) flow.Tick();
+            Assert.AreEqual(BattleState.Item, flow.State);
+            Assert.AreEqual(1, stage.Units);
+            Run(flow, BattleFlowSpec.ItemWait);
+            Assert.AreEqual(BattleState.Item, flow.State, "sqnc.d(19): E = 15");
+            Assert.AreEqual(0, stage.Requests);
+            flow.Tick();
+            Assert.AreEqual(BattleState.Idle, flow.State);
+            Run(flow, BattleFlowSpec.TurnWaitMob + 40);
+            Assert.Greater(stage.Requests, 0, "hết chờ thì sang lượt quái");
+        }
+
+        [Test]
+        public void The_offline_mana_potion_flies_to_the_mana_bar()
+        {
+            (OfflineBattle battle, BattleStart start) = Open(12);
+            BattleItem mana = start.Items.Find(x => x.ItemId == OfflineBattleSpec.Items.Mana);
+            MoveResult r = battle.PlayerItem(mana.Slot);
+            Assert.AreEqual((true, PotionBar.Mana), (r.ItemUsed, r.ItemBar));
+        }
+
         [Test]
         public void The_offline_bag_holds_both_potions_and_refuses_an_empty_slot_or_the_mob_turn()
         {

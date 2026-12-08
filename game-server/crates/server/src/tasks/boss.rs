@@ -5,7 +5,7 @@ use std::ops::Deref;
 
 use tokio::sync::watch;
 
-use game_core::boss::{self as wb, Award, BossNotice, BossText, End, Event};
+use game_core::boss::{self as wb, Award, BossNotice, BossText, End, Event, Record};
 
 use crate::handlers::boss::{names, push_hp};
 use crate::handlers::mail::push;
@@ -78,6 +78,9 @@ pub(crate) async fn run(shared: Shared) {
             };
             for ev in events {
                 announce(&shared, spawn, &ev);
+                if let Event::Ended { record, .. } = ev {
+                    tokio::spawn(save(shared.clone(), record));
+                }
             }
             for (session, id, award) in due {
                 pay(&shared, spawn, session, id, award).await;
@@ -128,6 +131,31 @@ fn announce(shared: &Shared, spawn: u32, ev: &Event) {
             shared.presence.send_in_room((map, zone), s2c::MOBS, &body);
         }
     }
+}
+
+/// Lần thử ghi lịch sử phiên tối đa (mỗi `PAYOUT_RETRY_MS`, chừng 10 phút) khi database lỗi.
+const SAVE_TRIES: u32 = 120;
+
+/// Ghi lịch sử phiên (docs/rules/boss.md#lịch-sử-phiên) ngoài khoá boss; database lỗi thì thử lại, ghi lại không thành
+/// hai dòng (khoá spawn + lúc mở).
+async fn save(shared: Shared, record: Box<Record>) {
+    let (spawn, session) = (record.spawn, record.session);
+    for n in 1..=SAVE_TRIES {
+        match shared.store.boss_session_insert(&record).await {
+            Ok(id) => {
+                tracing::info!("lịch sử boss: spawn {spawn} phiên {session} ghi mã {id}");
+                return;
+            }
+            Err(e) if n == 1 || n == SAVE_TRIES => {
+                tracing::error!(
+                    "không ghi được lịch sử boss (spawn {spawn}, phiên {session}, lần {n}): {e:?}"
+                );
+            }
+            Err(_) => {}
+        }
+        tokio::time::sleep(Duration::from_millis(game_core::boss::PAYOUT_RETRY_MS)).await;
+    }
+    tracing::error!("bỏ lịch sử boss (spawn {spawn}, phiên {session}) sau {SAVE_TRIES} lần thử");
 }
 
 pub(crate) fn reward_body(cat: &Catalog, spawn: u32, award: &Award, lines: &[String]) -> Vec<u8> {

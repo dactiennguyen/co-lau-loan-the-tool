@@ -6,11 +6,11 @@ import { AdminEventsService } from '@/services/adminEvents.service'
 import { LIVE_MS } from '@/hooks/useStatusQueries'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount } from '@/lib/format'
-import type { BossBoardTier } from '@/types'
+import { tierRange } from '@/lib/bossHistory'
+import type { BossBoardTier, BossSessionTier } from '@/types'
 
-type Row = BossBoardTier['rows'][number]
-
-const levels = (t: BossBoardTier) => (t.maxLevel ? `Cấp ${t.minLevel}–${t.maxLevel}` : `Cấp ${t.minLevel}+`)
+/** Dòng của bảng đang mở (không có `reached`, so với ngưỡng) hay của một phiên trong Lịch sử (server ghi `reached`). */
+type Row = BossBoardTier['rows'][number] & { reached?: boolean }
 
 /**
  * Sát thương từng bậc của một boss thế giới (`GET /bosses/{spawn}/board`), tự làm mới mỗi 5 giây khi đang mở. Mỗi bậc một thẻ, bảng
@@ -61,20 +61,25 @@ export function BossBoardPanel({ spawn }: { spawn: number }) {
   )
 }
 
-function TierTable({ tier }: { tier: BossBoardTier }) {
+/**
+ * Một bậc: dòng tóm tắt (khoảng cấp, ngưỡng, số người, đủ ngưỡng, tổng) rồi bảng hạng. Dùng cho bảng đang mở và cho chi tiết
+ * một phiên ở tab Lịch sử (`BossHistoryPage`: mọi dòng, không cắt 64).
+ */
+export function TierTable({ tier, scrollY = 360 }: { tier: BossBoardTier | BossSessionTier; scrollY?: number }) {
+  const rows: Row[] = tier.rows
   return (
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        {levels(tier)} · ngưỡng {formatCount(tier.threshold)} · {formatCount(tier.count)} người gây sát thương, {formatCount(tier.reached)}{' '}
+        {tierRange(tier)} · ngưỡng {formatCount(tier.threshold)} · {formatCount(tier.count)} người gây sát thương, {formatCount(tier.reached)}{' '}
         đủ ngưỡng · tổng {formatCount(tier.totalDamage)}
-        {tier.count > tier.rows.length && ` (bảng có ${tier.rows.length} người đầu)`}
+        {tier.count > rows.length && ` (bảng có ${rows.length} người đầu)`}
       </Typography.Text>
       <Table<Row>
         rowKey="id"
         size="small"
         pagination={false}
-        scroll={{ y: 360 }}
-        dataSource={tier.rows}
+        scroll={{ y: scrollY }}
+        dataSource={rows}
         locale={{ emptyText: 'Chưa có ai trong bậc này' }}
         columns={[
           { title: 'Hạng', dataIndex: 'rank', width: 70, align: 'right' },
@@ -85,9 +90,9 @@ function TierTable({ tier }: { tier: BossBoardTier }) {
             dataIndex: 'damage',
             width: 260,
             align: 'right',
-            render: (v: number) => (
+            render: (v: number, r) => (
               <span style={{ whiteSpace: 'nowrap' }}>
-                {formatCount(v)} {v < tier.threshold && <Tag style={{ marginInlineStart: 6 }}>chưa đủ ngưỡng</Tag>}
+                {formatCount(v)} {!(r.reached ?? v >= tier.threshold) && <Tag style={{ marginInlineStart: 6 }}>chưa đủ ngưỡng</Tag>}
               </span>
             ),
           },

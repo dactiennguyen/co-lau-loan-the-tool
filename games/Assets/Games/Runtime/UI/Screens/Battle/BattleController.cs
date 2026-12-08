@@ -254,6 +254,19 @@ namespace Games.UI.Screens
                 FighterMotion hit = _view.Fighter(side).Motion;
                 _view.Effects.Damage(side, BattleNumbers.Damage(dam), BattleNumbers.ColorRow(r.ColorFlag, full, -dam), () => (hit.X, hit.Y - hit.H, hit.W));
             }
+            if (r.ItemUsed) SprayPotion(r.Side, r.ItemBar);
+        }
+
+        // docs/app/battle-screen.md#dùng-bình-trong-trận
+        void SprayPotion(int side, PotionBar bar)
+        {
+            if (bar == PotionBar.None) return;
+            SidePanelView panel = _view.Panel(side);
+            (int x, int y, int w, int h) rect = bar == PotionBar.Hp ? panel.HpRect : bar == PotionBar.Mana ? panel.ManaRect : panel.PowerRect;
+            GemTarget target = GemTarget.Bar(rect.x, rect.y, rect.w, rect.h);
+            foreach ((int x, int y) in PotionSpray.Sources(rect.x, rect.y, rect.w))
+                _view.Effects.Spray(x, y, target, (int)bar, BattleParticleSpec.Potion.Delay);
+            BattleSound.Play(BattleParticleSpec.Potion.Sound);
         }
 
         void SpendItem(int slot)

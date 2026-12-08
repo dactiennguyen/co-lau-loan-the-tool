@@ -414,7 +414,17 @@ namespace Games.Core.Battle.Rules
                 return;
             }
             _casting = false;
-            if (_active != null && !ApplyActive()) return;
+            if (_active != null)
+            {
+                bool item = _active.ItemUsed;
+                if (!ApplyActive()) return;
+                // docs/app/battle-screen.md#dùng-bình-trong-trận
+                if (item)
+                {
+                    Change(BattleState.Item);
+                    return;
+                }
+            }
             NextAfterResult();
         }
 
@@ -646,6 +656,9 @@ namespace Games.Core.Battle.Rules
                     break;
                 case BattleState.Leave:
                     Wait = BattleFlowSpec.End.LeaveTicks;
+                    break;
+                case BattleState.Item:
+                    Wait = BattleFlowSpec.ItemWait;
                     break;
                 case BattleState.Skill:
                     Wait = BattlePacing.CastWait(_active!.Skill, _stage.CastSkill(_active));

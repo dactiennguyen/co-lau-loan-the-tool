@@ -11,13 +11,9 @@ import { WorldBossConfig } from './WorldBossConfig'
 import { BossBoardPanel } from './BossBoardPanel'
 import { BRAND } from '@/theme'
 import { Guarded } from '@/components/Guarded'
+import { BOSS_PHASE } from '@/lib/bossHistory'
 
-const PHASE: Record<Boss['phase'], { label: string; color: string }> = {
-  waiting: { label: 'Chờ giờ', color: 'default' },
-  open: { label: 'Đang mở', color: 'green' },
-  killed: { label: 'Đã bị hạ', color: 'gold' },
-  escaped: { label: 'Tẩu thoát', color: 'red' },
-}
+const PHASE: Record<Boss['phase'], { label: string; color: string }> = BOSS_PHASE
 
 export function BossesPage() {
   const { message, modal } = App.useApp()

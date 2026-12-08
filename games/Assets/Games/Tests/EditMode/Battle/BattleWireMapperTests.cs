@@ -111,6 +111,22 @@ namespace Games.Tests
             Assert.AreEqual((1, -1, BattleWireMapper.MobId), (mob.Side, mob.Item, mob.Units[0].Id));
         }
 
+        // docs/app/battle-screen.md#dùng-bình-trong-trận
+        [Test]
+        public void A_potion_result_names_the_bar_it_refills()
+        {
+            Assert.AreEqual((true, PotionBar.Hp), Bar(new BattleItemInfo { Hp = 36 }));
+            Assert.AreEqual((true, PotionBar.Mana), Bar(new BattleItemInfo { Mp = 25 }));
+            Assert.AreEqual((true, PotionBar.Hp), Bar(new BattleItemInfo { Hp = 1, Mp = 25 }));
+            Assert.AreEqual((true, PotionBar.None), Bar(new BattleItemInfo { Side = 1 }));
+        }
+
+        static (bool, PotionBar) Bar(BattleItemInfo it)
+        {
+            MoveResult r = BattleWireMapper.ItemResult(it, 0);
+            return (r.ItemUsed, r.ItemBar);
+        }
+
         [Test]
         public void A_blow_is_a_mob_result_with_the_next_delay()
         {

@@ -5,10 +5,12 @@ use std::collections::HashMap;
 use std::sync::{Mutex, MutexGuard};
 
 mod config;
+mod history;
 mod map;
 mod messages;
 
 pub use config::*;
+pub use history::*;
 pub use map::*;
 pub use messages::{BossError, BossNotice, BossText};
 
@@ -70,6 +72,8 @@ pub enum Event {
         killer: Option<String>,
         /// Người đứng đầu mỗi bậc (`BossText::Leader…`).
         leaders: Vec<BossText>,
+        /// Cả bảng của phiên để ghi lịch sử (server ghi ngoài khoá boss).
+        record: Box<Record>,
     },
 }
 
@@ -413,6 +417,7 @@ impl Pool {
                 Some(leader(top.name.clone(), tier))
             })
             .collect();
+        let record = Box::new(self.record(now));
         self.events.push(Event::Ended {
             session: self.session,
             end,
@@ -420,6 +425,7 @@ impl Pool {
                 .and_then(|k| self.parts.get(&k))
                 .map(|p| p.name.clone()),
             leaders,
+            record,
         });
         self.ended = self.session;
         if let Some(f) = &self.on_end {
@@ -612,7 +618,32 @@ impl Pool {
             .collect()
     }
 
+    /// Cả bảng của phiên vừa hết (gọi trong `end`, sau khi đặt `phase`, `killer`).
+    fn record(&self, now: u64) -> Record {
+        let board = self.board_rows(self.def.spawn, 0, usize::MAX);
+        Record {
+            id: 0,
+            spawn: self.def.spawn,
+            session: self.session,
+            started: self.started,
+            ended: now,
+            end: match self.phase {
+                Phase::Over(e) => e,
+                _ => End::Escaped,
+            },
+            hp: self.hp,
+            max_hp: self.def.hp,
+            participants: self.parts.len().min(u32::MAX as usize) as u32,
+            killer: board.killer,
+            tiers: board.tiers,
+        }
+    }
+
     pub fn board(&self, spawn: u32, viewer: i64) -> Board {
+        self.board_rows(spawn, viewer, BOARD_ROWS)
+    }
+
+    fn board_rows(&self, spawn: u32, viewer: i64, limit: usize) -> Board {
         let state = match self.phase {
             Phase::Open => 0,
             Phase::Over(End::Killed) => 1,
@@ -639,7 +670,7 @@ impl Pool {
                     count: all.len() as u32,
                     rows: all
                         .iter()
-                        .take(BOARD_ROWS)
+                        .take(limit)
                         .enumerate()
                         .map(|(k, p)| Row {
                             rank: k as u32 + 1,

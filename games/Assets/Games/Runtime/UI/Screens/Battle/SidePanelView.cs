@@ -214,13 +214,20 @@ namespace Games.UI.Screens
             ? HitSpark.Edge(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h, Right, _manaNow, _manaMax)
             : HitSpark.Edge(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.ManaY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH, Right, _manaNow, _manaMax);
 
-        public GemTarget HpTarget => GemTarget.Bar(_x + SideLayout.HpX, _y + SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
-        public GemTarget ManaTarget => _vertical
-            ? GemTarget.Bar(_manaFill.x, _manaFill.y, _manaFill.w, _manaFill.h)
-            : GemTarget.Bar(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.ManaY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
-        public GemTarget PowerTarget => _vertical
-            ? GemTarget.Bar(_powerFill.x, _powerFill.y, _powerFill.w, _powerFill.h)
-            : GemTarget.Bar(_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.PowerY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
+        /// <summary>Hình chữ nhật ba thanh (<c>sqll.q[0..2]</c> bên trái, <c>q[3..5]</c> bên phải).</summary>
+        public (int x, int y, int w, int h) HpRect => (_x + SideLayout.HpX, _y + SideLayout.HpY + _shift, SideLayout.HpW, SideLayout.HpH);
+        public (int x, int y, int w, int h) ManaRect => _vertical
+            ? _manaFill
+            : (_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.ManaY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
+        public (int x, int y, int w, int h) PowerRect => _vertical
+            ? _powerFill
+            : (_x + SideLayout.TroughX + SideLayout.FillInset, _y + SideLayout.PowerY + SideLayout.FillInset, SideLayout.FillW, SideLayout.FillH);
+
+        public GemTarget HpTarget => Target(HpRect);
+        public GemTarget ManaTarget => Target(ManaRect);
+        public GemTarget PowerTarget => Target(PowerRect);
+
+        static GemTarget Target((int x, int y, int w, int h) r) => GemTarget.Bar(r.x, r.y, r.w, r.h);
 
         public void Set(Fighter f, bool instant = false)
         {

@@ -12,7 +12,9 @@ namespace Games.Tests
     public partial class NetVectorTests
     {
         static readonly string[] BossCovered =
-            { "c2s BossBoard", "c2s BossBoard(any)", "s2c BossHp", "s2c BossBoard", "s2c BossBoard(killed)", "s2c BossBoard(none)" };
+            { "c2s BossBoard", "c2s BossBoard(any)", "s2c BossHp", "s2c BossBoard", "s2c BossBoard(killed)", "s2c BossBoard(none)",
+            "c2s BossHistory", "c2s BossSession", "s2c BossHistory", "s2c BossHistory(empty)", "s2c BossSession", "s2c BossSession(escaped)",
+        };
 
         [Test]
         public void Boss_packets()
@@ -48,6 +50,88 @@ namespace Games.Tests
             BossBoard n = BossMessages.Board(noneBytes);
             Assert.AreEqual((BossState.NoSession, 0u, 1), (n.State, n.Session, n.Tiers.Count));
             Same(noneBytes, BossMessages.Board(n), "BossBoard(none) mã hoá lại");
+        }
+
+        [Test]
+        public void Boss_history_packets()
+        {
+            Same(V("c2s BossHistory", Opcodes.C2S.BossHistory).Bytes, BossMessages.AskHistory(6, 2), "BossHistory");
+            Same(V("c2s BossSession", Opcodes.C2S.BossSession).Bytes, BossMessages.AskSession(42), "BossSession");
+
+            byte[] pageBytes = V("s2c BossHistory", Opcodes.S2C.BossHistory).Bytes;
+            BossHistoryPage p = BossMessages.History(pageBytes);
+            Assert.AreEqual((6u, 1, 3, 41u, 2), (p.Spawn, p.Page, p.Pages, p.Total, p.Sessions.Count));
+            BossHistoryEntry killed = p.Sessions[0];
+            Assert.AreEqual((42ul, 1795440780000ul, 1795441500000ul, BossState.Killed, "Hà", 2, 5u, true),
+                (killed.Id, killed.Started, killed.Ended, killed.Outcome, killed.KillerName, killed.KillerTier, killed.Participants, killed.HasKiller));
+            Assert.AreEqual(1, killed.Leaders.Count);
+            BossHistoryLeader l = killed.Leaders[0];
+            Assert.AreEqual((2, 51, 100, 1001ul, CharName, 68, 15_261ul), (l.Tier, l.MinLevel, l.MaxLevel, l.CharacterId, l.Name, l.Level, l.Damage));
+            BossHistoryEntry escaped = p.Sessions[1];
+            Assert.AreEqual((41ul, BossState.Escaped, false, 0, 0u, 0), (escaped.Id, escaped.Outcome, escaped.HasKiller, escaped.KillerTier, escaped.Participants,
+                escaped.Leaders.Count));
+            Same(pageBytes, BossMessages.History(p), "BossHistory mã hoá lại");
+
+            byte[] emptyBytes = V("s2c BossHistory(empty)", Opcodes.S2C.BossHistory).Bytes;
+            BossHistoryPage e = BossMessages.History(emptyBytes);
+            Assert.AreEqual((6u, 1, 0, 0u, 0), (e.Spawn, e.Page, e.Pages, e.Total, e.Sessions.Count));
+            Same(emptyBytes, BossMessages.History(e), "BossHistory(empty) mã hoá lại");
+
+            byte[] sessionBytes = V("s2c BossSession", Opcodes.S2C.BossSession).Bytes;
+            BossPastSession s = BossMessages.Session(sessionBytes);
+            BossBoard b = s.Board;
+            Assert.AreEqual((42ul, 1795441500000ul), (s.Id, s.Ended));
+            Assert.AreEqual((6u, BossState.Killed, 3u, 1795440780000ul, 0ul, 0u), (b.Spawn, b.State, b.Session, b.Started, b.NextOpen, b.Hp));
+            Assert.AreEqual((1002ul, "Hà", 2, 9_800ul), (b.KillerId, b.KillerName, b.KillerTier, b.KillerDamage));
+            Assert.AreEqual(4, b.Tiers.Count);
+            Assert.AreEqual(2, b.Tiers[1].Rows.Count);
+            Assert.AreEqual((2, 2u, 9_800ul, false), (b.MyTier, b.MyRank, b.MyDamage, b.MyReached));
+            Same(sessionBytes, BossMessages.Session(s), "BossSession mã hoá lại");
+
+            byte[] escapedBytes = V("s2c BossSession(escaped)", Opcodes.S2C.BossSession).Bytes;
+            BossPastSession x = BossMessages.Session(escapedBytes);
+            Assert.AreEqual((41ul, 1795357980000ul, BossState.Escaped, 2u, 100, false), (x.Id, x.Ended, x.Board.State, x.Board.Session, x.Board.Percent, x.Board.HasKiller));
+            Assert.AreEqual(2, x.Board.Tiers.Count);
+            Assert.IsTrue(x.Board.Tiers[1].Open);
+            Assert.AreEqual(0, x.Board.MyTier, "người xem chưa đánh phiên này");
+            Same(escapedBytes, BossMessages.Session(x), "BossSession(escaped) mã hoá lại");
+        }
+
+        [Test]
+        public void Remote_boss_asks_history_of_the_known_spawn_and_keeps_the_last_page_and_session()
+        {
+            var router = new PacketRouter();
+            var sent = new List<(int op, byte[] data)>();
+            var boss = new RemoteBoss(router, (op, data) =>
+            {
+                sent.Add((op, data));
+                return true;
+            });
+            Assert.IsTrue(boss.AskHistory(1));
+            Assert.AreEqual(Opcodes.C2S.BossHistory, sent[0].op);
+            Same(new byte[] { 0, 0, 0, 0, 0, 1 }, sent[0].data, "chưa biết spawn: hỏi 0, trang 1");
+            Assert.IsTrue(boss.AskHistory(0));
+            Same(new byte[] { 0, 0, 0, 0, 0, 1 }, sent[1].data, "trang dưới 1 thành 1");
+
+            BossHistoryPage got = null;
+            boss.HistoryChanged += p => got = p;
+            router.Dispatch(new Frame(Opcodes.S2C.BossHistory, V("s2c BossHistory", Opcodes.S2C.BossHistory).Bytes));
+            Assert.AreEqual(2, got.Sessions.Count);
+            Assert.AreSame(got, boss.History);
+            Assert.IsTrue(boss.AskHistory(2));
+            Same(V("c2s BossHistory", Opcodes.C2S.BossHistory).Bytes, sent[2].data, "spawn của trang đã nhận");
+
+            Assert.IsTrue(boss.AskSession(42));
+            Assert.AreEqual(Opcodes.C2S.BossSession, sent[3].op);
+            BossPastSession session = null;
+            boss.SessionChanged += s => session = s;
+            router.Dispatch(new Frame(Opcodes.S2C.BossSession, V("s2c BossSession", Opcodes.S2C.BossSession).Bytes));
+            Assert.AreEqual(42ul, session.Id);
+            Assert.IsNull(boss.Board, "bảng phiên cũ không thay bảng đang diễn ra");
+
+            boss.Reset();
+            Assert.IsNull(boss.History);
+            Assert.IsNull(boss.Session);
         }
 
         [Test]

@@ -89,7 +89,7 @@ Xong mục 1 và 2 là chơi được vòng nhiệm vụ mẫu từ đầu đế
 Đã có: `[[spawn]]` trong `world.toml`, gói Mobs, thách đấu khi đứng gần, một người một con, hồi sinh. Còn:
 
 - Báo cho người khác cùng bản đồ khi quái bị đánh, chết, hồi sinh (cần mục 6; hiện chỉ người đánh nhận gói Mobs mới).
-- Boss nhiều người đánh: **server xong 30/11** (`[[world_boss]]`, `game-server/crates/core/src/boss/`, `crates/server/src/tasks/boss.rs`; [README](../../game-server/docs/rules/boss.md)). Mọi người đánh một thanh máu chung, mỗi người một trận match-3; boss chết thì trận của mọi người thắng, quà theo sát thương (bậc, ngưỡng, top, kết liễu đo từ BH2); lịch 21:00 hay hồi sinh sau khi chết. Còn: Bạch Hổ thật (Hang Bạch Hổ M24 qua Luyện Ngục M15, chỉ số trận của boss cấp 155 chưa đo), hòm thư cho quà, Bình Huyết Linh, thanh máu và bảng công trạng bên Unity.
+- Boss nhiều người đánh: **server xong 30/11** (`[[world_boss]]`, `game-server/crates/core/src/boss/`, `crates/server/src/tasks/boss.rs`; [README](../../game-server/docs/rules/boss.md)). Mọi người đánh một thanh máu chung, mỗi người một trận match-3; boss chết thì trận của mọi người thắng, quà theo sát thương (bậc, ngưỡng, top, kết liễu đo từ BH2); lịch 21:00 hay hồi sinh sau khi chết. Lịch sử phiên (khác game gốc, chủ game chọn 08/12; giao thức 11, gói 73–74, migration 0056): mọi phiên đã hết, cả bảng, giữ mãi, xem trong cửa sổ Kết quả Bạch Hổ (nút Lịch sử) và tab Lịch sử của màn Boss trên trang quản trị ([boss.md](../../game-server/docs/rules/boss.md#lịch-sử-phiên)). Còn: Bạch Hổ thật (Hang Bạch Hổ M24 qua Luyện Ngục M15, chỉ số trận của boss cấp 155 chưa đo), hòm thư cho quà, Bình Huyết Linh, thanh máu và bảng công trạng bên Unity.
 
 ### 5. Nhân vật, túi đồ, trang bị (M–L)
 

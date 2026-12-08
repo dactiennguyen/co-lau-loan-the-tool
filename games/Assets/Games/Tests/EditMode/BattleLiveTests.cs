@@ -263,7 +263,8 @@ namespace Games.Tests
         public void Every_fighter_sound_key_has_a_clip()
         {
             foreach (string key in new[] { BattleFighterSpec.Fx.Dash, BattleFighterSpec.Fx.Swing, BattleFighterSpec.Fx.HitMiss, BattleFighterSpec.Fx.HitBlock,
-                         BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.Roar, SkillFxSpec.Icons.UpSound, SkillFxSpec.Icons.DownSound })
+                         BattleFighterSpec.Fx.HitHeavy, BattleFighterSpec.Fx.Hit, BattleFighterSpec.Fx.Roar, SkillFxSpec.Icons.UpSound, SkillFxSpec.Icons.DownSound,
+                         BattleParticleSpec.Potion.Sound, BattleResultSpec.LevelUpSound })
                 Assert.IsNotNull(BattleArt.Load().Sound(key), key);
         }
 

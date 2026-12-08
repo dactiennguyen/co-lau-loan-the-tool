@@ -65,6 +65,33 @@ Người vừa vào trận nhận một BossHp ngay sau BattleStart (client dự
 
 Kết nối giữ phiên boss đã vào đánh (kênh `watch` của boss): vòng chính chờ cả kênh này, nên boss chết thì trận đang đánh kết thúc ngay dù người đó đang chờ tới lượt. Khoá của boss có thể giữ khi đẩy gói vào kênh của người khác (để máu đi đúng thứ tự); `presence` không lấy khoá của boss.
 
+## Lịch sử phiên
+
+**Khác game gốc, chủ game chọn 08/12.** Game gốc (`s2c/1275`, BossBoard 71 của bản làm lại) chỉ có phiên gần nhất. Bản làm
+lại giữ mọi phiên đã hết, cả bảng, mãi mãi ([17-bach-ho.md](../../../docs/app/events/17-bach-ho.md#bản-làm-lại-lịch-sử-phiên-khác-game-gốc-chủ-game-chọn-0812)).
+
+- Lúc phiên hết (bị tiêu diệt hay tẩu thoát), `Pool::end` dựng `boss::Record` (spawn, số phiên của lần chạy server, lúc mở,
+  lúc hết, kết quả, máu còn và máu tối đa, số người đã vào đánh kể cả 0 sát thương, người kết liễu với bậc và sát thương, mỗi
+  bậc: khung cấp, ngưỡng, số người, **mọi dòng** đã xếp hạng, không cắt ở `BOARD_ROWS`) và gửi kèm `Event::Ended`.
+- Việc chạy nền boss (`tasks/boss.rs`) lấy sự kiện khi đã nhả khoá boss rồi `tokio::spawn` một lần ghi
+  (`BossStore::boss_session_insert`, một transaction). Lỗi database: thử lại mỗi `PAYOUT_RETRY_MS` (5 giây), tối đa 120 lần
+  (chừng 10 phút), ghi log lần đầu và lần cuối. Khoá `UNIQUE (spawn, started_at)`: ghi lại một phiên đã ghi trả mã cũ,
+  không thành hai dòng.
+- Phiên **còn mở** lúc server dừng thì mất (trạng thái boss chỉ ở bộ nhớ, [Đồng hồ và bộ nhớ](#đồng-hồ-và-bộ-nhớ)); phiên đã
+  hết mà chưa kịp ghi (dừng trong lúc ghi hay đang chờ thử lại) cũng mất.
+- Bảng (migration 0056): `boss_sessions` (một dòng mỗi phiên; `outcome` 1 bị tiêu diệt, 2 tẩu thoát; `killer_*` NULL khi
+  tẩu thoát), `boss_session_tiers` (mỗi bậc), `boss_session_rows` (mỗi dòng: hạng, mã nhân vật, tên và cấp như lúc vào
+  đánh, sát thương, đủ ngưỡng). Tên lưu theo lúc đánh, nên đổi tên sau đó không đổi lịch sử.
+- Trong game (dùng được cả trong trận): c2s BossHistory `u32 spawn (0: boss thế giới đầu tiên), u16 trang` → s2c
+  BossHistory, 20 phiên một trang (`HISTORY_PAGE`), mới trước (lúc mở giảm dần), mỗi phiên kèm người đứng đầu mỗi bậc có
+  người đánh; spawn không phải boss thế giới: Notice như BossBoard; trang quá trang cuối: danh sách trống. c2s BossSession
+  `u64 mã` → s2c BossSession: mã, lúc hết rồi đúng bố cục BossBoard (trạng thái 1 hay 2, giờ mở tới 0). Mỗi bậc tối đa
+  255 dòng (`HISTORY_ROWS`, số dòng vẫn là `u8`), và các dòng của cả gói không quá `HISTORY_ROW_BYTES` (56.000 byte, chia đều
+  cho các bậc) để vừa một khung 64 KiB; `count` vẫn là số người của cả bậc. Dòng "của mình" tìm trên cả bảng. Mã không có:
+  Notice "Không tìm thấy phiên boss N" (khoá `boss.no_such_session`). Lỗi database khi đọc: như Bảng xếp hạng, gửi lỗi máy
+  chủ và đóng kết nối.
+- Trang quản trị: `GET /bosses/history`, `GET /bosses/history/{id}` (mọi dòng, không cắt), [admin.md](admin.md).
+
 ## Boss bản đồ
 
 Boss `boss = true` có khai trong `[[map_boss]]` (luật ở `crates/core/src/boss/map.rs`, đồng hồ `crates/server/src/tasks/map_boss.rs`) là **boss máu chung**: mỗi con đứng ở một khu, ai ở khu đó cũng đánh vào cùng một thanh máu. Boss không khai thì vẫn như quái thường (một người một con, mỗi trận đầy máu).

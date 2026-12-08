@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Games.Core.Auth;
 using Games.Core.AutoFarm;
+using Games.Core.Boss;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Welfare;
@@ -19,7 +20,7 @@ namespace Games.EditorTools
         public static readonly string[] HudScreens =
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
-            "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-todo",
+            "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
@@ -59,6 +60,7 @@ namespace Games.EditorTools
                 ("NguoiChoiE", 133, 680202L), ("NguoiChoiF", 114, 570695L) })
                 s.BachHo.Tiers[2].Add(new BachHoState.BossRow { Name = r.Item1, Level = r.Item2, Damage = r.Item3 });
             s.BachHo.Mine = "Bạn: Bậc 3, hạng 18"; s.BachHo.MineValue = "178.747";
+            MockBachHoHistory(s.BachHoHistory);
             FillHudLists(s);
             hud.CloseAll();
             if (name.StartsWith("hud-auto"))
@@ -183,6 +185,41 @@ namespace Games.EditorTools
             for (int i = 0; i < levels.Length; i++)
                 info.Rows.Add(new WorldMapRow(levels[i], locked != null ? locked.Contains(i + 1) : i > 0));
             WorldGate.ApplyWorldMap(s, info, 1);
+        }
+
+        /// <summary>
+        /// Lịch sử Bạch Hổ mẫu (khác game gốc, chủ game chọn 08/12): trang 1/3 các phiên 21:00 mỗi tối, mới nhất trước, và bảng của
+        /// phiên đầu. Đổ qua HudBachHo như gói server để chữ, giờ đúng như khi chạy thật.
+        /// </summary>
+        static void MockBachHoHistory(BachHoHistoryState h)
+        {
+            var page = new BossHistoryPage { Spawn = 6, Page = 1, Pages = 3, Total = 47 };
+            string[] killers = { "NguoiChoiG", "", "NguoiChoiA", "NguoiChoiB", "", "NguoiChoiC", "NguoiChoiD", "NguoiChoiA", "NguoiChoiE", "" };
+            ulong day = 86_400_000, start = 1_795_960_800_000; // 29/11/2026 21:00 giờ Việt Nam
+            for (int i = 0; i < killers.Length; i++)
+            {
+                ulong started = start - day * (ulong)i;
+                bool killed = killers[i].Length > 0;
+                page.Sessions.Add(new BossHistoryEntry
+                {
+                    Id = (ulong)(47 - i), Started = started, Ended = started + (killed ? 720_000ul : 1_800_000ul),
+                    Outcome = killed ? BossState.Killed : BossState.Escaped, KillerName = killers[i], KillerTier = killed ? 3 : 0,
+                    Participants = (uint)(26 + (i * 7) % 19),
+                });
+            }
+            HudBachHo.ApplyHistory(h, page);
+            var board = new BossBoard
+            {
+                Spawn = 6, State = BossState.Killed, Session = 47, Started = start, Hp = 0, MaxHp = 5_400_000, KillerId = 1007, KillerName = "NguoiChoiG",
+                KillerTier = 3, KillerDamage = 199_821, MyTier = 3, MyRank = 18, MyDamage = 178_747, MyReached = true,
+            };
+            int[][] ranges = { new[] { 30, 50 }, new[] { 51, 100 }, new[] { 101, 150 }, new[] { 151, 0 } };
+            for (int t = 0; t < ranges.Length; t++)
+                board.Tiers.Add(new BossTier { Tier = t + 1, MinLevel = ranges[t][0], MaxLevel = ranges[t][1], Threshold = 3_000ul * (ulong)(t + 1) * 2, Count = 26 });
+            foreach ((string, int, ulong) r in new[] { ("NguoiChoiA", 145, 1572602ul), ("NguoiChoiB", 124, 1021406ul), ("NguoiChoiC", 120, 847303ul),
+                ("NguoiChoiD", 131, 715932ul), ("NguoiChoiE", 133, 680202ul), ("NguoiChoiF", 114, 570695ul) })
+                board.Tiers[2].Rows.Add(new BossBoardRow { Rank = (uint)board.Tiers[2].Rows.Count + 1, Name = r.Item1, Level = r.Item2, Damage = r.Item3 });
+            HudBachHo.ApplySession(h, new BossPastSession { Id = 47, Ended = start + 720_000, Board = board });
         }
 
         static void FillHudLists(HudState s)
