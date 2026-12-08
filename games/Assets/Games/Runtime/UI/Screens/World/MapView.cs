@@ -22,6 +22,7 @@ namespace Games.UI.Screens
 
         readonly RectTransform _viewport, _world, _stage;
         readonly Backdrop _far, _near;
+        readonly AmbientLayer _ambient;
         readonly Image _sky;
         readonly CharacterRig _hero;
         public readonly MapEntityLayer Entities;
@@ -52,6 +53,8 @@ namespace Games.UI.Screens
 
             _far = new Backdrop("Far", viewport, layout != null && art != null ? art.Texture(layout.far) : null);
             _near = new Backdrop("Near", viewport, layout != null && art != null ? art.Texture(layout.near) : null);
+            var ambient = AmbientSpec.For(map.id);
+            if (ambient != null) _ambient = AmbientLayer.Create(viewport, ambient);
             SetBackdropTint(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, true));
 
             _world = UiKit.Node("World", viewport);
@@ -329,6 +332,7 @@ namespace Games.UI.Screens
             float scale = FarScale(view.y);
             _far.Place(view.x, FarTop(view.y, _far.Size.y, scale), 0, scale);
             _near.Place(view.x, NearTop(view.y, _near.Size.y, scale), Camera.x * MapViewSpec.NearDrift, scale);
+            _ambient?.Place(view, Camera, _far.Tint, GameClock.UnscaledTimeAsDouble);
         }
     }
 }

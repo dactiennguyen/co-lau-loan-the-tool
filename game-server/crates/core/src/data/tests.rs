@@ -4,7 +4,7 @@ use crate::match3::AiWeights;
 #[test]
 fn the_bundled_data_is_valid() {
     let cat = Catalog::parse(BUILTIN).unwrap();
-    assert_eq!(cat.maps.len(), 29); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh vẽ mới
+    assert_eq!(cat.maps.len(), 30); // 26 bản đồ của game gốc (kể cả M26 Doanh Trại, M27 Sơn Trại) + M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn vẽ mới
     assert_eq!(
         cat.maps[..2]
             .iter()
@@ -497,13 +497,13 @@ fn items_are_the_original_games() {
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::builtin();
-    // 25 dòng, 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh vẽ mới), 2 cổng ra bị chặn
-    // (docs/app/map-travel.md). M30 không có vùng trên Bản đồ thế giới nên số dòng vẫn 25.
+    // 25 dòng, 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn vẽ mới), 2 cổng ra bị chặn
+    // (docs/app/map-travel.md). M30, M31 không có vùng trên Bản đồ thế giới nên số dòng vẫn 25.
     assert_eq!(cat.world_map.rows(), 25);
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (16, 2)
+        (17, 2)
     );
     assert_eq!(
         cat.world_map

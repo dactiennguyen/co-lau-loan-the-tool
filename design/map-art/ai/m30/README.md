@@ -37,3 +37,26 @@ Mã: tileset **20** (768×2784, mã ô tới 225), nền xa **10061**, nền g�
 
 Làn quái đề xuất (mặt đất phẳng, tránh thang, dốc, chỗ NPC): hàng 24 cột 20–29, hàng 21 cột 40–49, hàng 19 cột 55–62,
 hàng 22 cột 77–86, hàng 24 cột 97–106, hàng 21 cột 117–126, hàng 25 cột 142–149; boss: hàng 5 cột 107–116.
+
+## Đất bản 2 (08/12 tối)
+
+Chủ game chê bản đầu giống map cũ (cỏ + đá cuội), rồi chê các bản vẽ bằng code. Bản này để Codex vẽ lại cả mảng đất theo
+`prompts/terrain.txt`: không cỏ, không đá cuội, thân là khối lớn góc cạnh (M31 đá đỏ nâu có vệt dung nham, M30 khối băng).
+Khuôn `in.png`/`grid.json` giữ như job `ground`; `style.png` = nhà + vật đã duyệt (không dùng đất map khác).
+Cắt ô: `TONE=0.62,0.98 CLEAN_SNOW=0 python3.13 scripts/ground_cells.py . terrain.png 640 200 576 44` rồi `ladder_cells.py`.
+
+## Đất bản 3 chi tiết (08/12 khuya, đã duyệt)
+
+Như M31 (xem ai/m31/README.md): cả mảng theo `prompts/terrain.txt`, tấm thân riêng `prompts/terrain_body.txt`, T ở vùng
+êm nhất (tránh cả đá xám tối), biến thể ở vùng nhiều chi tiết. Chủ game bảo giảm màu chút.
+Cắt ô: `BODY_ONLY=21 SOFT_LINES=0.5 BODY_SRC=<tấm thân> TONE=0.54,0.90 CLEAN_SNOW=0 python3.13 scripts/ground_cells.py . terrain.png 640 200 576 44`
+rồi `ladder_cells.py`.
+
+Nét tối giữa các khối băng nhạt bớt (chủ game bảo nét đen đậm quá): `SOFT_LINES=0.5` kéo pixel tối hơn vùng quanh nó (ô 9 px)
+về màu trung bình quanh đó một nửa, chỉ trong ô, trước viền ngoài. 0.9 thì nhoè. Đừng đặt tên biến là `LINES`: zsh coi đó là số dòng
+màn hình (số nguyên), 0.5 thành 0.
+
+Chủ game chọn ô biến thể 21 (khối băng lớn trong, lấy ở (1048, 568) của tấm thân) và bảo dùng cả thân đất bằng kiểu băng đó:
+`BODY_ONLY=21` chép ô 21 sang mọi mã thân (19–22, 27–29), giữ bóng từng mã, làm SAU TONE (TONE đo cả sheet; sheet toàn ô
+sáng bị kéo tối hơn bản đã duyệt). Ô 21 khâu mép về T nên tự lặp liền. Đã thử lấy T + 3 biến thể "giống ô 21 nhất" trên tấm thân:
+vẫn có cục tối lặp mỗi 96 px, bỏ.

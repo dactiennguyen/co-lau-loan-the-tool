@@ -1,0 +1,7 @@
+in.png is an ORIGINAL hand-painted parallax background layer from a 2D side-scrolling Vietnamese fantasy mobile RPG.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and paint a NEW background layer (content below) that looks painted by the SAME artist in the SAME batch.
+RENDERING MUST MATCH in.png: same soft painterly brushwork with no outlines, same low contrast and haze, same level of detail, same brightness/saturation range (soft mid-tones, no neon, no pure white), same perspective and horizon height. It must not look like AI art or vector art.
+The image is a horizontally repeating parallax layer: the left edge and the right edge must continue into each other seamlessly (same horizon line, same band heights at both edges).
+Same aspect ratio as in.png. No text, no people, no characters, no ember dots, no birds.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
+NEW CONTENT (far sky layer of the volcano map "Hỏa Diệm Sơn", a warm bright late afternoon): soft gradient sky from warm clear blue at the very top through peach to soft golden-orange near the horizon (bright, not dark, not red-black), a few long soft streaks of pink-gold clouds, a low band of warm haze at the same height as in.png, and along the horizon a range of distant mountains in soft dusty mauve-rose with one larger distant volcano cone with a thin soft pale smoke plume leaning sideways, hazy and low contrast.

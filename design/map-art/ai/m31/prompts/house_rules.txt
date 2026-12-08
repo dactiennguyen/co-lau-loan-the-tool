@@ -1,0 +1,6 @@
+HOUSE RULES (AI-looking houses had lines that were too black, too thick and too regular; avoid exactly that):
+- LINE COLOUR: each outline is a dark warm shade of the colour it surrounds (dark brown on wood, dark red-brown on red, dark plum-grey on stone), never darker than about 35% brightness. No black or charcoal lines, no thick dark sticker outline around the whole building.
+- LINE WEIGHT: like in.png, about 3 px for the silhouette and 1-2 px inside. Big shapes are separated mostly by colour and shading.
+- HAND-DRAWN, NOT RIGID: lines gently wobble and swell; walls bulge slightly, pillars lean and taper a little, roof edges sag and swing upward in soft uneven curves, roof tiles vary a bit in size and spacing. Left and right halves are NOT mirror copies. Nothing ruler-straight, no copy-pasted ornaments.
+- PROPORTIONS: chunky, squat, friendly cartoon proportions like in.png (big soft roof, short rounded body).
+- COLOURS: warm wood, terracotta and red accents; no pure red, pure yellow or pure gold; no glossy plastic shine.

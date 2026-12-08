@@ -4465,6 +4465,21 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     )
     .await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
+    // Cấp tối thiểu của cổng cũng vậy (cổng xoáy M30 → M31 Hỏa Diệm Sơn đòi cấp 210).
+    let mut portals = get(&app, "/api/v1/admin/config/portals").await.json()["value"].clone();
+    for p in portals.as_array_mut().unwrap() {
+        if p["min_level"].as_u64().is_some_and(|l| l > new_max as u64) {
+            p["min_level"] = json!(new_max);
+        }
+    }
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/portals",
+        Some(json!({ "value": portals })),
+    )
+    .await;
+    assert_eq!(r.json()["applied"], true, "{}", r.text);
     let rows = get(&app, "/api/v1/admin/config/level_exp").await.json()["value"].clone();
     let short = rows.as_array().unwrap()[..new_max as usize].to_vec();
     let r = call(

@@ -12910,6 +12910,46 @@ x = 32
 y = 816
 kind = "world_map"
 
+# M31 Hỏa Diệm Sơn (cấp 210, tên tạm): lưới 30 × 150 ô (design/map-art/layout_m31.py, seed 19), tileset 21, nền 10063 / 10064.
+# Mới nối bản đồ + cổng; chưa có quái, NPC, nhiệm vụ.
+[[map]]
+id = 31
+name = "Hỏa Diệm Sơn"
+width = 4800
+height = 960
+# Cổng (mã biển mới 1028 → Hỏa Diệm Sơn): M30 trại luyện binh (mặt hàng 25, cột 140: giữa Đô Úy Bạch Phong cột 138 và làn quái
+# cột 141–149) ↔ M31 cột 3 (mặt hàng 25, trước Tiền Đồn).
+[[portal]]
+id = 102830
+name = "Hỏa Diệm Sơn"
+map = 30
+x = 4480
+y = 768
+to_map = 31
+to_x = 176
+to_y = 800
+min_level = 210
+look = "vortex"
+[[portal]]
+id = 102731
+name = "Tuyết Lĩnh"
+map = 31
+x = 96
+y = 768
+to_map = 30
+to_x = 4448
+to_y = 800
+min_level = 190
+look = "vortex"
+# Biển "Bản đồ" của M31 (như 3030 của M30): mở Bản đồ thế giới, M31 không có ô trên đó.
+[[portal]]
+id = 3131
+name = "Bản đồ"
+map = 31
+x = 32
+y = 784
+kind = "world_map"
+
 [[quest]]
 id = 81
 name = "Hơi Lạnh Phương Bắc"

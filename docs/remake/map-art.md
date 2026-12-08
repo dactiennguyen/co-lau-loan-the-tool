@@ -338,3 +338,27 @@ phải M3 (cột 149, hàng mặt đất 14, tường thành phía đông Vệ X
 (3, 26), giữa biển "Bản đồ" và NPC đầu; vòng xoáy 102616 ở M16 ô (134, 6) dưới vòm Cổng Thiên Môn (cột 129–136), Mạc Uy
 cột 127. Vòng xoáy đứng như NPC (chân (x + 16, y + 32) trên Ground, ngoài làn quái), biển ở mép với y = hàng · 32 − 16
 (test `new_portals_stand_on_ground`). Vẽ lại lưới thì chạy test đó và dời cổng nếu hỏng.
+
+### M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn
+
+M31 (cấp 210, tên tạm) đã nối vào game: tileset 21, nền 10063 / 10064 trong `MapArt.asset`, `game-server/data/maps/M31.bin`,
+`[[map]] id = 31` trong `world.toml`. Vòng xoáy 102830 ở M30 ô (140, 25), giữa Đô Úy Bạch Phong (cột 138) và làn quái cột
+141–149, cần cấp 210; về bằng 102731 ở M31 ô (3, 25) trước Tiền Đồn; biển "Bản đồ" 3131. Chưa có quái, NPC, nhiệm vụ.
+
+Đất của cả hai map vẽ lại lần ba theo chất liệu (cách cắt ô ở `design/map-art/ai/m3x/README.md`): Codex vẽ cả mảng, rồi vẽ
+thêm một tấm thân đất kín khung. Ô thân lặp (T) lấy ở vùng êm nhất của tấm, 3 ô biến thể ở vùng nhiều chi tiết nhất. Đất nhiều
+chi tiết mà chỉ một ô T lặp thì lộ lưới: vệt dung nham chữ V, hòn đá xám cứ 96 px một hòn.
+
+M30 sau đó chủ game chọn một ô (khối băng lớn, trong) cho cả thân đất (`BODY_ONLY=21`, thay sau bước giảm màu) và bảo nét tối
+giữa các khối nhạt bớt (`SOFT_LINES=0.5`). Lấy thêm "các ô giống ô đó" trên tấm thân thì có cục tối lặp mỗi 96 px, đã bỏ.
+
+### Hạt bay
+
+Không có ở game gốc. Chủ game chọn (08/12): bản đồ vẽ mới có hạt bay trước nền, sau đất; bản đồ cũ giữ nguyên.
+
+- `AmbientSpec.For(mã bản đồ)`: M30 tuyết hai lớp (bông nhỏ xa, bông to gần), M31 tàn lửa bay lên nhấp nháy + tro rơi. Bản
+  đồ không có dòng thì MapView không tạo node `Ambient`.
+- `AmbientLayer`: một mesh, nằm giữa `Near` và `World` trong viewport nên sau đất, NPC, quái, người chơi. Trôi theo camera
+  0.38–0.55 (nền gần 0.29), quấn vòng trong màn + 24 đơn vị mỗi phía, nhuộm theo màu ngày/đêm của nền. Vị trí chỉ tính từ
+  `GameClock` + camera + hạt giống của từng hạt, nên UiMock (đồng hồ đứng yên) chụp lần nào cũng giống.
+- Test `MapViewTests.Ambient_particles_*`.

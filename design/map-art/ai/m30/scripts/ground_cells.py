@@ -11,6 +11,7 @@ Không trộn mờ ở mép ô (trộn làm khối đất bị cắt đôi, có 
 Ra sheet 768 px: mã bộ 3 giữ nguyên chỗ (1–32), thang 33–37 (ladder_cells.py dán sau); ô không dùng để trống."""
 import colorsys
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -69,6 +70,12 @@ def nearest_fill(im, bad, ok):
     return im
 
 
+# 08/12 bản đất thứ hai (không cỏ, không đá cuội): thân có vệt dung nham vàng cam (M31) / vệt sáng trắng trên băng (M30)
+# là chủ ý, không xoá: CLEAN_YELLOW=0 / CLEAN_SNOW=0
+CLEAN_YELLOW = os.environ.get('CLEAN_YELLOW', '1') == '1'
+CLEAN_SNOW = os.environ.get('CLEAN_SNOW', '1') == '1'
+
+
 def clean(sc, sa):
     """Magenta lọt trong bóng và vệt vàng (rễ, sỏi) trong đất dưới dải cỏ -> màu đất gần nhất."""
     p, pa = sc.load(), sa.load()
@@ -93,7 +100,7 @@ def clean(sc, sa):
     marks = set()
     for y in range(H):
         for x in range(W):
-            if pa[x, y] and depth[y][x] > DEEP + 8 and (yellow(x, y) or snow(x, y)):
+            if pa[x, y] and depth[y][x] > DEEP + 8 and ((CLEAN_YELLOW and yellow(x, y)) or (CLEAN_SNOW and snow(x, y))):
                 marks.add((x, y))
     grown = {(x + dx, y + dy) for x, y in marks for dx in range(-3, 4) for dy in range(-3, 4)}
     bad = lambda x, y: pa[x, y] and (mag(p[x, y]) or (x, y) in grown)
@@ -240,6 +247,52 @@ def variant(sc, box, T):
     return cell
 
 
+def body_source(path, sc, sa, painted):
+    """08/12 đất chi tiết: Codex vẽ riêng một tấm thân đất kín khung (BODY_SRC). Chỉnh màu tấm về đúng trung bình/độ lệch
+    của thân trong cảnh, rồi lấy T ở vùng ÊM nhất (mép ô T lặp ở mọi ô thân nên không được có vệt nổi) và 3 ô biến thể ở
+    vùng NHIỀU chi tiết nhất (giữa ô khác nhau, mép khâu về T)."""
+    import numpy as np
+    from scipy import ndimage
+    a = np.asarray(sc.convert('RGB')).astype(float)
+    m = np.asarray(sa.convert('L')) > 0
+    pm = np.array(painted)
+    depth = ndimage.distance_transform_edt(m)
+    sel = m & pm & (depth > DEEP + 10)
+    ref = a[sel]
+    b = np.asarray(Image.open(path).convert('RGB')).astype(float)
+    src = b.reshape(-1, 3)
+    b = (b - src.mean(0)) / (src.std(0) + 1e-6) * ref.std(0) + ref.mean(0)
+    bs = Image.fromarray(b.clip(0, 255).astype('uint8'), 'RGB')
+    L = b @ [0.3, 0.59, 0.11]
+    e = np.hypot(*np.gradient(L))
+    hot = ((b[..., 0] > 200) & (b[..., 1] > 150) & (b[..., 2] < 120)).astype(float)    # vệt dung nham vàng
+    odd = (np.abs(L - np.median(L)) > 0.3 * np.median(L)).astype(float)               # khối tối/sáng lạ (đá xám trong băng)
+    ener = ndimage.uniform_filter(e, 24) + 60 * ndimage.uniform_filter(hot, 24) + 60 * ndimage.uniform_filter(odd, 24)
+    H, W = L.shape
+    n = CELL + O
+    best, tx, ty = None, 0, 0
+    for y in range(8, H - n - 8, 16):
+        for x in range(8, W - n - 8, 16):
+            # T: mép (dải O ở bốn phía của ô 96) phải êm, giữa cũng không quá nổi
+            win = ener[y:y + n, x:x + n]
+            s = win.max() + win.mean()
+            if best is None or s < best:
+                best, tx, ty = s, x, y
+    T = make_T(bs, tx, ty)
+    boxes, taken = [], [(tx, ty, tx + n, ty + n)]
+    cand = sorted(((ener[y + 24:y + 72, x + 24:x + 72].mean(), x, y) for y in range(8, H - CELL - 8, 16)
+                   for x in range(8, W - CELL - 8, 16)), reverse=True)
+    for _, x, y in cand:
+        bx = (x, y, x + CELL, y + CELL)
+        if all(bx[2] <= t[0] or t[2] <= bx[0] or bx[3] <= t[1] or t[3] <= bx[1] for t in taken):
+            boxes.append(bx)
+            taken.append(bx)
+        if len(boxes) == 3:
+            break
+    print('BODY_SRC: T ở', (tx, ty), 'biến thể', boxes)
+    return bs, T, boxes
+
+
 def rim(cell, a, colour, width=2.0, shade=7):
     """Viền theo mép bóng trong ô (mép ô bỏ qua: ô bên cạnh nối tiếp) và dải tối nhẹ phía trong như Codex vẽ."""
     p, pa = cell.load(), a.load()
@@ -281,6 +334,9 @@ def soft_alpha(a):
 
 
 S_TARGET, V_TARGET = None, None      # M30: tuyết + đá băng Codex vẽ đã đúng tông; None = không chỉnh (đo in ra để so)
+# 08/12 bản băng thứ hai Codex vẽ quá chói (S 0.84, V 0.98): TONE=0.6,0.88 hạ về gần nền
+if os.environ.get('TONE'):
+    S_TARGET, V_TARGET = (float(v) for v in os.environ['TONE'].split(','))
 
 
 def tone_to(im, s_t, v_t):
@@ -300,6 +356,21 @@ def tone_to(im, s_t, v_t):
     return im
 
 
+# Nét tối giữa các khối (khe, viền khối) nhạt bớt: SOFT_LINES=k (0..1) kéo pixel tối hơn vùng quanh nó về màu trung bình
+# quanh đó một phần k; chỉ trong ô, trước khi vẽ viền ngoài (rim), nên viền mép đất giữ nguyên.
+SOFT_LINES = float(os.environ.get('SOFT_LINES', '0'))
+
+
+def soften_lines(cell, k):
+    import numpy as np
+    from scipy.ndimage import uniform_filter
+    a = np.asarray(cell.convert('RGB')).astype(float)
+    m = np.stack([uniform_filter(a[..., c], 9, mode='wrap') for c in range(3)], -1)
+    lum = a @ [0.3, 0.59, 0.11]
+    dark = np.clip((m @ [0.3, 0.59, 0.11] - lum) / 40, 0, 1)[..., None]
+    return Image.fromarray((a + k * dark * (m - a)).round().clip(0, 255).astype(np.uint8), 'RGB')
+
+
 def build(d, tx, ty, gx):
     d = Path(d)
     get = GS.cells()
@@ -315,12 +386,18 @@ def build(d, tx, ty, gx):
     k = 0.34 * 255 / max(colour)                    # nét gốc không tối hơn V≈0.26–0.30: nâng viền lên V 0.34 (sau tone ~0.31)
     colour = tuple(min(255, int(c * k)) for c in colour) if k > 1 else colour
     T = make_T(sc, tx, ty)
+    body = os.environ.get('BODY_SRC')
+    if body:
+        bs, T, boxes = body_source(body, sc, sa, painted)
     lo = max(46, DEEP + 4)
     G = make_G(sc, T, gx, CELL, lo, min(CELL - 2, lo + 38))
     cells = {6: G, 2: G, **{k: T for k in BODY}}
-    boxes = body_squares(painted, sa, (tx, ty, tx + CELL + O, ty + CELL + O), 3)
-    print('ô thân khác lấy ở', boxes)
-    srcs = [(sc, box) for box in boxes]
+    if body:
+        srcs = [(bs, box) for box in boxes]
+    else:
+        boxes = body_squares(painted, sa, (tx, ty, tx + CELL + O, ty + CELL + O), 3)
+        print('ô thân khác lấy ở', boxes)
+        srcs = [(sc, box) for box in boxes]
     for dx, dy in ((48, 48), (48, 0)):              # cảnh thiếu thân đặc: T dời pha + lật ngang, mép khâu về T
         if len(srcs) < 3:
             r = ImageChops.offset(T, dx, dy).transpose(Image.FLIP_LEFT_RIGHT)
@@ -337,6 +414,8 @@ def build(d, tx, ty, gx):
     sheet = Image.new('RGBA', (8 * CELL, 5 * CELL), (0, 0, 0, 0))
     for code, cell in cells.items():
         a = GS.alpha(19 if code == 22 else code, get(19 if code == 22 else code))   # 22 gốc có hang: dùng bóng 19
+        if SOFT_LINES:
+            cell = soften_lines(cell, SOFT_LINES)
         out = rim(cell, a, colour).convert('RGBA')
         out.putalpha(soft_alpha(a))
         i = code - 1
@@ -353,5 +432,17 @@ if __name__ == '__main__':
     before = stats(sheet)
     if S_TARGET is not None:
         sheet = tone_to(sheet, S_TARGET, V_TARGET)
+    only = os.environ.get('BODY_ONLY')
+    if only:
+        # cả thân đất dùng đúng một ô (mép ô biến thể khâu về T nên tự lặp liền), giữ bóng (alpha) từng mã. Thay sau TONE:
+        # TONE đo trên cả sheet, sheet toàn ô sáng sẽ bị kéo tối hơn bản chủ game đã duyệt
+        def box(code):
+            i = code - 1
+            return ((i % 8) * CELL, (i // 8) * CELL, (i % 8 + 1) * CELL, (i // 8 + 1) * CELL)
+        src = sheet.crop(box(int(only)))
+        for k in BODY:
+            c = src.copy()
+            c.putalpha(sheet.crop(box(k)).getchannel('A'))
+            sheet.paste(c, box(k)[:2])
     sheet.save(dst)
     print('màu viền', colour, '| trước', before, '| sau', stats(sheet), '->', dst, sheet.size)

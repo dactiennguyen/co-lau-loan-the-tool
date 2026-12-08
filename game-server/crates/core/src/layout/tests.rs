@@ -131,7 +131,7 @@ fn new_portals_stand_on_ground() {
     use crate::movement::drop_to_ground;
     let cat = crate::data::Catalog::builtin();
     let all = Layouts::builtin();
-    for id in [102503, 101016, 102616, 102517] {
+    for id in [102503, 101016, 102616, 102517, 102830, 102731] {
         let p = cat.portal(id).unwrap();
         let l = all.get(p.map).unwrap();
         let fx = p.x + 16;

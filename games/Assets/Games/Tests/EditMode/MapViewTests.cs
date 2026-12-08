@@ -57,6 +57,61 @@ namespace Games.Tests
             finally { Object.DestroyImmediate(go); }
         }
 
+        [Test]
+        public void Ambient_particles_only_on_maps_with_a_spec_between_the_near_backdrop_and_the_world()
+        {
+            TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
+            Assume.That(offline, Is.Not.Null);
+            foreach (int id in new[] { 1, 17, 30, 31 })
+            {
+                MapData map = MapPacket.Read(offline.bytes);
+                map.id = id;
+                var go = new GameObject("Viewport", typeof(RectTransform));
+                try
+                {
+                    var rt = (RectTransform)go.transform;
+                    rt.sizeDelta = new Vector2(1068, 500) * HudStageSpec.Scale;
+                    var view = new MapView(rt, map, null, null);
+                    view.Layout();
+                    Transform ambient = rt.Find("Ambient");
+                    if (AmbientSpec.For(id) == null)
+                    {
+                        Assert.IsNull(ambient, $"bản đồ {id} không có hạt bay");
+                        continue;
+                    }
+                    Assert.IsNotNull(ambient, $"bản đồ {id} có hạt bay");
+                    Assert.Greater(ambient.GetSiblingIndex(), rt.Find("Near").GetSiblingIndex(), "hạt trước nền gần");
+                    Assert.Less(ambient.GetSiblingIndex(), rt.Find("World").GetSiblingIndex(), "hạt sau đất, quái, nhân vật");
+                }
+                finally { Object.DestroyImmediate(go); }
+            }
+            Assert.IsNull(AmbientSpec.For(1));
+            Assert.IsNotNull(AmbientSpec.For(30));
+            Assert.IsNotNull(AmbientSpec.For(31));
+        }
+
+        [Test]
+        public void Ambient_particles_depend_only_on_time_and_camera_and_stay_inside_the_wrapped_view()
+        {
+            var view = new Vector2(1068, 500);
+            foreach (int id in new[] { 30, 31 })
+            {
+                IReadOnlyList<AmbientSpec.Group> groups = AmbientSpec.For(id);
+                for (int g = 0; g < groups.Count; g++)
+                {
+                    int n = AmbientLayer.Count(groups[g], view);
+                    Assert.That(n, Is.InRange(1, AmbientSpec.MaxPerGroup));
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector2 a = AmbientLayer.Position(groups[g], g, i, view, new Vector2(1200, 300), 1234.5);
+                        Assert.AreEqual(a, AmbientLayer.Position(groups[g], g, i, view, new Vector2(1200, 300), 1234.5));
+                        Assert.That(a.x, Is.InRange(-AmbientSpec.Margin, view.x + AmbientSpec.Margin));
+                        Assert.That(a.y, Is.InRange(-AmbientSpec.Margin, view.y + AmbientSpec.Margin));
+                    }
+                }
+            }
+        }
+
         static T WithView<T>(System.Func<MapView, T> body)
         {
             TextAsset offline = Resources.Load<TextAsset>(WorldScreenSpec.OfflineMap);
