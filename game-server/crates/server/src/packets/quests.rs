@@ -317,7 +317,7 @@ mod tests {
                 .collect::<Vec<_>>()
         };
         assert_eq!((into(16), into(17)), (vec![3, 17], vec![16, 30]));
-        assert_eq!(into(30), [17]);
+        assert_eq!(into(30), [17, 31]);
     }
 
     /// Chuỗi Tuyết Lĩnh (81–88): mọi bước có đích đều có bản đồ; boss Hàn Băng Long là loại 3 ở M30, chỉ vào M30 bằng cổng

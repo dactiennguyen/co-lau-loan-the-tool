@@ -800,6 +800,61 @@
     "OK"
    ],
    "measured": false
+  },
+  {
+   "id": 184,
+   "name": "Đồn Trưởng Lý Viêm",
+   "sheet": 110530,
+   "portrait": 110531,
+   "text": "Khí đen trốn vào lòng núi lửa, Tiền Đồn này là chốt chặn cuối cùng.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 185,
+   "name": "Thợ Rèn Mạc Thiết",
+   "sheet": 110540,
+   "portrait": 110541,
+   "text": "Lửa núi này rèn được thép tốt nhất thiên hạ, chỉ tiếc dạo này nó nóng quá mức.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 186,
+   "name": "Đạo Sĩ Xích Tùng",
+   "sheet": 110550,
+   "portrait": 110551,
+   "text": "Bùa của ta chỉ giữ được cửa động thêm ít ngày nữa thôi.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 187,
+   "name": "Võ Sư Liệt Hỏa",
+   "sheet": 110560,
+   "portrait": 110561,
+   "text": "Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
+  },
+  {
+   "id": 188,
+   "name": "Hỏa Vệ Thống Lĩnh",
+   "sheet": 110570,
+   "portrait": 110571,
+   "text": "Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
   }
  ],
  "maps": [

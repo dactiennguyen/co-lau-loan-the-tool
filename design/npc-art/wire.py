@@ -1,9 +1,11 @@
 """Gắn NPC mới vào game (docs/remake/npc-art.md mục Gắn). Chưa chạy --write cho tới khi người dùng duyệt hình.
 
-  python3 wire.py              (mặc định) ghi .meta cạnh tệp trong ai/<khoá>/out/ + in việc sẽ làm, không đụng games/
-  python3 wire.py --write      chép n.png, (n+1).png, (n+9).fx.bytes + .meta vào games/Assets/GameAssets/npcs/, đổi `sheet`
-                               trong REMAKE_NPCS (src/cli/export-map-entities.ts) sang số tấm mới, chạy npm run export:entities,
-                               kiểm MapEntityArt.asset có n và n+1 của cả 8 NPC
+  python3 wire.py [m31]          (mặc định) ghi .meta cạnh tệp trong ai/<khoá>/out/ + in việc sẽ làm, không đụng games/
+  python3 wire.py [m31] --write  chép n.png, (n+1).png, (n+9).fx.bytes + .meta vào games/Assets/GameAssets/npcs/, đổi `sheet`
+                                 trong REMAKE_NPCS (src/cli/export-map-entities.ts) sang số tấm mới (NPC chưa có dòng thì thêm
+                                 dòng, tên và lời lấy ở world.toml), chạy npm run export:entities, kiểm MapEntityArt.asset có
+                                 n và n+1 của mọi NPC trong nhóm
+Nhóm: mặc định 8 NPC M16/M17 (171–178); `m31` = 5 NPC M31 (184–188, npcs_m31.py).
 
 .meta chép của tấm gốc 110160 (png) / 110169 (.fx.bytes), GUID = md5('cllt-npc-<tên tệp>') (cố định, như quái: cllt-mob-)."""
 import hashlib
@@ -19,10 +21,15 @@ NPCS = ROOT / 'games' / 'Assets' / 'GameAssets' / 'npcs'
 EXPORT = ROOT / 'src' / 'cli' / 'export-map-entities.ts'
 sys.path.insert(0, str(HERE))
 from npcs import SPECS  # noqa: E402
+from npcs_m31 import IDS_M31, SPECS_M31  # noqa: E402
 
+SPECS.update(SPECS_M31)
+WORLD = ROOT / 'game-server' / 'data' / 'world.toml'
 # id NPC (game-server/data/world.toml, chuỗi nhiệm vụ 63–80) -> khoá trong npcs.py
 IDS = {171: 'bach_van', 172: 'mac_uy', 173: 'han_quang', 174: 'linh_thien_mon',
        175: 'gia_lang', 176: 'a_suong', 177: 'hac_son', 178: 'tan_binh'}
+if 'm31' in sys.argv:
+    IDS = IDS_M31
 
 
 def files(key):
@@ -58,8 +65,12 @@ def write():
     src = EXPORT.read_text()
     for nid, key in IDS.items():
         src, k = re.subn(rf"(\{{ id: {nid}, name: '[^']*', sheet: )\d+", rf"\g<1>{SPECS[key]['n']}", src)
-        if k != 1:
-            raise SystemExit(f'REMAKE_NPCS: không thấy id {nid}')
+        if k == 0:
+            name, text = world_npc(nid)
+            end = '\n];\nfor (const n of REMAKE_NPCS)'
+            src = src.replace(end, f"\n  {{ id: {nid}, name: '{name}', sheet: {SPECS[key]['n']}, text: '{text}' }},{end}", 1)
+        elif k != 1:
+            raise SystemExit(f'REMAKE_NPCS: id {nid} có {k} dòng')
     EXPORT.write_text(src)
     subprocess.run(['npm', 'run', 'export:entities'], cwd=ROOT, check=True)
     asset = (ROOT / 'games' / 'Assets' / 'Games' / 'Content' / 'MapEntityArt.asset').read_text()
@@ -68,7 +79,16 @@ def write():
         for i in (n, n + 1):
             if f'  - id: {i}\n' not in asset:
                 raise SystemExit(f'MapEntityArt.asset thiếu tấm {i}')
-    print('xong: 8 NPC trỏ tấm mới; cần Game publish (không cần deploy server: server không gửi số tấm)')
+    print(f'xong: {len(IDS)} NPC trỏ tấm mới; cần Game publish (server không gửi số tấm; NPC mới trong world.toml thì '
+          'deploy server cùng lúc)')
+
+
+def world_npc(nid):
+    """Tên và lời của NPC nid trong world.toml (cho dòng REMAKE_NPCS mới)."""
+    m = re.search(rf'^\[\[npc\]\]\nid = {nid}\nname = "([^"]*)"\n(?:.*\n)*?text = "([^"]*)"', WORLD.read_text(), re.M)
+    if not m:
+        raise SystemExit(f'world.toml: không thấy NPC {nid}')
+    return m.group(1), m.group(2)
 
 
 def plan():

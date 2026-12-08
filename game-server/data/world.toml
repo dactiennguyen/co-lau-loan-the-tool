@@ -12827,6 +12827,52 @@ x = 4288
 y = 768
 text = "Muốn qua trại, hãy thắng ta trước."
 
+# NPC M31 Hỏa Diệm Sơn (design/npc-art/npcs_m31.py): chân (x + 16, y + 32) trên ô Ground của M31.bin, ngoài làn quái.
+# M31, mặt hàng 25 trước Tiền Đồn, cạnh vòng xoáy từ Tuyết Lĩnh (cột 3).
+[[npc]]
+id = 184
+name = "Đồn Trưởng Lý Viêm"
+map = 31
+x = 160
+y = 768
+text = "Khí đen trốn vào lòng núi lửa, Tiền Đồn này là chốt chặn cuối cùng."
+
+# M31, mặt hàng 22 bên trái Lò Rèn (lò ở cột 28–34, làn quái từ cột 24).
+[[npc]]
+id = 185
+name = "Thợ Rèn Mạc Thiết"
+map = 31
+x = 704
+y = 672
+text = "Lửa núi này rèn được thép tốt nhất thiên hạ, chỉ tiếc dạo này nó nóng quá mức."
+
+# M31, mặt hàng 21 trước cửa Hỏa Động (động ở cột 68–72, làn quái từ cột 64).
+[[npc]]
+id = 186
+name = "Đạo Sĩ Xích Tùng"
+map = 31
+x = 1984
+y = 640
+text = "Bùa của ta chỉ giữ được cửa động thêm ít ngày nữa thôi."
+
+# M31, trại luyện võ cuối map (mặt hàng 21, cột 134–142 để trống, trại ở cột 143–148); cột 139 và 141, tránh đảo nổi
+# phía sau cột 135–137.
+[[npc]]
+id = 187
+name = "Võ Sư Liệt Hỏa"
+map = 31
+x = 4512
+y = 640
+text = "Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ."
+
+[[npc]]
+id = 188
+name = "Hỏa Vệ Thống Lĩnh"
+map = 31
+x = 4448
+y = 640
+text = "Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi."
+
 # Quái tỷ thí (không có [[spawn]], hình lính 100660 / tướng 101060 như tỷ thí của chuỗi 63–80): chỉ số = quái thường cùng
 # cấp của design/mob-art/wire.py nhân tỉ lệ Lính / Tướng Quân Lam Lĩnh (máu ×0,90 / ×0,905, đánh ×1,45 / ×1,48).
 [[mob]]
@@ -12911,7 +12957,7 @@ y = 816
 kind = "world_map"
 
 # M31 Hỏa Diệm Sơn (cấp 210, tên tạm): lưới 30 × 150 ô (design/map-art/layout_m31.py, seed 19), tileset 21, nền 10063 / 10064.
-# Mới nối bản đồ + cổng; chưa có quái, NPC, nhiệm vụ.
+# Mới nối bản đồ, cổng và NPC 184–188; chưa có quái, nhiệm vụ.
 [[map]]
 id = 31
 name = "Hỏa Diệm Sơn"

@@ -158,6 +158,18 @@ Hàn Băng Long: Vệ Xích Hóa Ma nhân theo cấp (máu × 5212/4960 = quái 
 cấp; một chỗ (spawn 730) trước Băng Môn trên đỉnh (x 3552, y 160, trên làn Hàn Binh giữa), hồi 60 s, boss bản đồ máu chung
 như 696. Test: core `the_main_chain_runs_from_1_to_88`, server `the_tuyet_linh_chain_has_maps_for_every_goal`.
 
+**M31 Hỏa Diệm Sơn (cấp 210, chưa có chuỗi nhiệm vụ).** Khí đen cuối cùng của chuỗi Tuyết Lĩnh trốn vào lòng núi lửa. Đã
+có map, cổng (102830 ở trại luyện binh M30 ↔ 102731 cột 3 của M31) và 5 NPC (hình 110530–110570,
+`design/npc-art/npcs_m31.py`, tên tạm); chân đứng trên đất, ngoài làn quái (test core `npcs_of_the_new_maps_stand_on_ground`):
+
+| NPC | Chỗ (x, y) | Ở |
+|---|---|---|
+| 184 Đồn Trưởng Lý Viêm | 160, 768 | mặt hàng 25 cột 5, trước Tiền Đồn, cạnh vòng xoáy từ M30 (người giao nhiệm vụ) |
+| 185 Thợ Rèn Mạc Thiết | 704, 672 | mặt hàng 22 cột 22, bên trái Lò Rèn |
+| 186 Đạo Sĩ Xích Tùng | 1984, 640 | mặt hàng 21 cột 62, trước cửa Hỏa Động |
+| 187 Võ Sư Liệt Hỏa | 4512, 640 | mặt hàng 21 cột 141, trại luyện võ cuối map |
+| 188 Hỏa Vệ Thống Lĩnh | 4448, 640 | mặt hàng 21 cột 139, trại luyện võ (cặp tỷ thí với Liệt Hỏa) |
+
 ## Nhiệm vụ tân thủ
 
 Nhiệm vụ đầu tiên của nhân vật mới trong game 1.2.0, đi kèm lớp hướng dẫn của client. "Trở Về Thanh Khê" chỉ mở khi

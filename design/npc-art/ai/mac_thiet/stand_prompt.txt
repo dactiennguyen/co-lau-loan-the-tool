@@ -1,0 +1,28 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is a strip of four equal cells on a flat pure green #00FF00 background. Cells 1, 2 and 3 (from the left) hold three DIFFERENT old non-player characters from a 2D Vietnamese chibi wuxia mobile game. They are SIZE and PROPORTION REFERENCES ONLY (height, chibi proportions, ground line). Cell 4 (the right quarter) is empty.
+
+Keep cells 1-3 exactly as they are. Draw ONE NEW character, "Thợ Rèn Mạc Thiết", in the empty cell 4: standing on the same ground line as the references, about as tall as the left reference, in the same 3/4 view facing the viewer's LEFT.
+
+The new character is a NEW PERSON. Do NOT copy the face, hair, beard, headwear, costume, colours, pose or weapon of any reference, and do NOT copy their rendering style either.
+
+The art style:
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+ALSO:
+- The same chibi proportions as the references: a big head (about 40 % of the height), a short body, chunky hands and feet.
+- No shadow on the ground. Flat pure green #00FF00 everywhere outside the characters. No text, no frame, no cell borders.
+
+THE NEW CHARACTER: a gruff but kind-hearted old master blacksmith who forges weapons with the heat of the volcano. a short, BROAD, strong OLD blacksmith with big muscular forearms, a bald head with a few grey hairs at the sides drawn as one shape, a big bushy WHITE moustache and thick white eyebrows drawn as ONE simple shape each, a round nose, a grumpy-kind face. A rolled COBALT-BLUE cloth headband around his bald head. A sleeveless cream shirt, a big thick dark-brown LEATHER APRON with a gold rivet at each corner, cobalt-blue trousers tucked into brown boots, thick leather wrist guards. He carries a BIG forging hammer (dark iron head with a gold band, wooden handle) resting on his right shoulder, and holds a pair of long iron tongs down in his left hand. Keep it SIMPLE like a clean card character: a few big smooth shapes, 2-3 soft tones per shape, at most 1-2 inner lines per fold, hair and fur as a few big smooth shapes (no strands, no fur hairs, no wrinkles, no scales).
+
+It must read clearly at small size, its role clear at a glance.
