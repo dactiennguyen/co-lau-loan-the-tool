@@ -273,9 +273,14 @@ và bảng số project đặt ở [game-server/docs/rules/clan.md#tiễu-phỉ]
 | Thưởng | Thanh thế +200 mỗi ải (+500, +10.000 quân lương khi hạ Thủ lĩnh); người đã đánh +5 quân công (Hậu cần thêm %) và thư "Thưởng Tiễu phỉ" kèm 1 Trứng Gà khoá; mục tiêu tuần 3 | như DP1, DP2; phần Thủ lĩnh [project đặt] |
 | Tab Hoạt động | dòng phụ Tiễu phỉ / Phỉ tướng "Còn a / b lượt tuần này" (tổng 0: "Sứ quân cấp 3 mới đánh được Phỉ tướng"); thẻ lượt "Tiễu phỉ đang diễn ra", "Khởi binh: X", "Còn …" (đếm mỗi giây), dòng ải "Ải g / n: còn h / i quân phỉ" (sào huyệt: "Sào huyệt: còn h / i Thủ lĩnh"), "Bạn đã đánh k / l trận", "Vào ải qua NPC trong doanh trại"; thẻ cao 128, mục tiêu tuần dời xuống | chữ dòng 1–3 và lời vào ải [Đo code `sqar.a6`, `sqac.a`]; dòng ải, dòng trận, vị trí, cỡ thẻ [project đặt]: bảng `sqar.b(sqz)` / `sqar.a(sqz, I)` của gốc chưa đọc |
 | Gói | Activity (23) = mục tiêu, `u8 × 4` lượt, khối lượt; Raid (103) = khối lượt; khối lượt thêm `u8 số ải` trước tên người khởi binh | khối lượt của gốc không có `số ải`; Activity của gốc là lệnh 24 không có byte "có lượt" riêng |
-| Phỉ tướng | chưa làm: dòng NPC báo "chưa mở", Activity vẫn gửi số lượt 1 / 1 (sứ quân cấp ≥ 3) | khác gốc có chủ ý |
+| Phỉ tướng | server (giao thức 12): dòng NPC "Phỉ tướng" khởi binh, đánh Phỉ Tướng 49005 ở M27, khí lực chung, thưởng khi hạ ([clan.md#phỉ-tướng](../../../game-server/docs/rules/clan.md#phỉ-tướng)); khối lượt loại 1, quái còn / quái của ải = khí lực, số ải 0 | mọi số [project đặt], gốc ở M28 chưa đo |
 
-Mock: `hud-clan-activity-raid` (Chủ soái, ải 1 còn 19 / 20), `hud-clan-activity-lair` (Tinh binh, sào huyệt).
+Mock: `hud-clan-activity-raid` (Chủ soái, ải 1 còn 19 / 20), `hud-clan-activity-lair` (Tinh binh, sào huyệt), `hud-clan-activity-warlord`
+(Tinh binh, lượt Phỉ tướng).
+
+Thẻ lượt Phỉ tướng (khối Raid loại 1, ải 1, số ải 0; quái còn / của ải là khí lực còn / tổng của Phỉ tướng, cả sứ quân đánh chung, mỗi trận
+thắng trừ 1; game-server/docs/rules/clan.md): dòng ải thành "Phỉ tướng: còn h / i khí lực" (khoá `clan.activity.warlord_spirit`, `ClanText.RaidStage`),
+các dòng khác như Tiễu phỉ. [project đặt]
 
 ### CÒN MỞ của bản làm lại
 

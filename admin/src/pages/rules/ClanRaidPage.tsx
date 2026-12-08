@@ -16,7 +16,9 @@ const CLAN_LEVEL_MAX = 10
 const REWARD_ITEMS_MAX = 20
 const U8_MAX = 255
 
-/** Tiễu phỉ (khoá `clan_raid`, `[clan_raid]` của world.toml): ải, sức quái, lượt, thưởng. */
+const WARLORD_HITS_MAX = 100_000
+
+/** Tiễu phỉ và Phỉ tướng (khoá `clan_raid`, `[clan_raid]` của world.toml): ải, sức quái, lượt, thưởng. */
 export function ClanRaidPage() {
   const cfg = useConfigDraft<RaidRules>('clan_raid')
   const set = (fn: (d: RaidRules) => void) => mutate(cfg, fn)
@@ -25,7 +27,7 @@ export function ClanRaidPage() {
       cfg={cfg}
       intro={
         <>
-          Tiễu phỉ của sứ quân. Server tính hết (quái, lượt, thưởng); client vẽ số trong gói của server nên không cần bản mới. Lưu xong:
+          Tiễu phỉ và Phỉ tướng của sứ quân. Server tính hết (quái, lượt, thưởng); client vẽ số trong gói của server nên không cần bản mới. Lưu xong:
           phút mỗi lượt cho lượt <b>khởi binh sau</b> (lượt đang đánh giữ giờ hết đã định); số quái mỗi ải cho ải mở sau (ải đang đánh
           giữ số cũ); sức quái, EXP, quân công, Thanh thế, quà theo số mới từ trận, lần trả sau; giây kiểm hết giờ đổi ở vòng kiểm sau
           (không cần khởi động lại).
@@ -41,6 +43,15 @@ export function ClanRaidPage() {
               {r.battles} trận mỗi lượt, {r.weekly} lượt mỗi tuần. Quái mang cấp người đánh: chỉ số của quái nhân (cấp / {r.base_level})^mũ.
               Mỗi ải phá được +{fmt(r.stage_prestige)} Thanh thế; hạ Thủ lĩnh +{fmt(r.chief_prestige)} Thanh thế, +{fmt(r.chief_fund)} quân lương.
               Hết lượt (phá được ít nhất một ải) mỗi người đã đánh +{r.end_merit} quân công và thư quà.
+              {r.warlord !== 0 && (
+                <>
+                  {' '}
+                  Phỉ tướng (sứ quân cấp {r.warlord_clan_level} trở lên, {r.warlord_weekly} lượt mỗi tuần, không chạy cùng lúc với Tiễu phỉ): cả
+                  sứ quân trừ chung {fmt(r.warlord_hits)} khí lực trong {r.warlord_minutes} phút, mỗi trận thắng −1, mỗi người {r.warlord_battles}{' '}
+                  trận. Hạ được: +{fmt(r.warlord_prestige)} Thanh thế, +{fmt(r.warlord_fund)} quân lương, mỗi người đã đánh +{r.warlord_merit} quân
+                  công (Hiệu triệu thêm %) và thư quà; hết giờ chưa hạ thì không thưởng.
+                </>
+              )}
             </Explain>
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={12}>
@@ -67,13 +78,39 @@ export function ClanRaidPage() {
                     <Form.Item label="Server kiểm hết giờ mỗi (giây)">
                       <IntInput min={1} max={60} width={100} value={r.check_secs} onChange={(v) => set((d) => void (d.check_secs = v))} />
                     </Form.Item>
-                    <Form.Item label="Phỉ tướng: lượt mỗi tuần" tooltip="Chỉ để hiện ở tab Hoạt động (Phỉ tướng chưa làm)">
+                  </Form>
+                </Card>
+                <Card size="small" title="Phỉ tướng" style={{ marginTop: 16 }}>
+                  <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', columnGap: 16 }}>
+                    <Form.Item label="Lượt mỗi tuần" tooltip="Cộng thêm lượt của Binh pháp Hiệu triệu">
                       <IntInput max={U8_MAX} width={100} value={r.warlord_weekly} onChange={(v) => set((d) => void (d.warlord_weekly = v))} />
                     </Form.Item>
-                    <Form.Item label="Phỉ tướng: cấp sứ quân" tooltip="Chỉ để hiện ở tab Hoạt động" style={{ marginBottom: 0 }}>
+                    <Form.Item label="Cấp sứ quân cần">
                       <IntInput min={1} max={CLAN_LEVEL_MAX} width={100} value={r.warlord_clan_level} onChange={(v) => set((d) => void (d.warlord_clan_level = v))} />
                     </Form.Item>
+                    <Form.Item label="Khí lực (trận thắng cần)" tooltip="Cả sứ quân trừ chung; lượt đang đánh giữ số cũ">
+                      <IntInput min={1} max={WARLORD_HITS_MAX} width={100} value={r.warlord_hits} onChange={(v) => set((d) => void (d.warlord_hits = v))} />
+                    </Form.Item>
+                    <Form.Item label="Phút mỗi lượt" tooltip="Từ lúc khởi binh; lượt đang đánh giữ giờ hết cũ">
+                      <IntInput min={1} max={MINUTES_MAX} width={100} value={r.warlord_minutes} onChange={(v) => set((d) => void (d.warlord_minutes = v))} />
+                    </Form.Item>
+                    <Form.Item label="Trận mỗi người mỗi lượt">
+                      <IntInput min={1} max={BATTLES_MAX} width={100} value={r.warlord_battles} onChange={(v) => set((d) => void (d.warlord_battles = v))} />
+                    </Form.Item>
+                    <Form.Item label="Hạ được: Thanh thế">
+                      <IntInput max={XU_MAX} width={130} value={r.warlord_prestige} onChange={(v) => set((d) => void (d.warlord_prestige = v))} />
+                    </Form.Item>
+                    <Form.Item label="Hạ được: quân lương">
+                      <IntInput max={XU_MAX} width={130} value={r.warlord_fund} onChange={(v) => set((d) => void (d.warlord_fund = v))} />
+                    </Form.Item>
+                    <Form.Item label="Hạ được: quân công mỗi người" tooltip="Binh pháp Hiệu triệu thêm %">
+                      <IntInput max={1_000_000} width={100} value={r.warlord_merit} onChange={(v) => set((d) => void (d.warlord_merit = v))} />
+                    </Form.Item>
                   </Form>
+                  <Typography.Text strong>Quà trong thư “Thưởng Phỉ tướng” (khoá giao dịch)</Typography.Text>
+                  <div style={{ marginTop: 6 }}>
+                    <ItemQtyList value={r.warlord_reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} locked onChange={(v) => set((d) => void (d.warlord_reward = v))} />
+                  </div>
                 </Card>
               </Col>
               <Col xs={24} xl={12}>
@@ -137,6 +174,7 @@ export function ClanRaidPage() {
                 { label: 'Vào ải', value: `NPC ${r.gate_npc}: “${r.gate_label}”`, why: 'server so dòng người chơi chọn với chữ này' },
                 { label: 'Quái, Thủ lĩnh', value: `${r.mob}, ${r.chief || 'không có'}`, why: 'mã quái theo bảng quái và hình của client' },
                 { label: 'Số ải', value: r.stages.length, why: 'thêm, bớt ải phải sửa bản đồ ải; số quái mỗi ải sửa ở trên' },
+                { label: 'Phỉ tướng', value: r.warlord === 0 ? 'tắt' : `quái ${r.warlord}, NPC ${r.start_npc}: “${r.warlord_label}”`, why: 'mã quái theo bảng quái; server so dòng người chơi chọn với chữ này' },
               ]}
             />
           </Space>

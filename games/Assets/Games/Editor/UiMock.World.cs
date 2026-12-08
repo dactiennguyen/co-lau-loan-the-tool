@@ -79,7 +79,13 @@ namespace Games.EditorTools
             if (values.TryGetValue("skin", out float sk)) app.Character.appearance.skin = (int)sk;
             if (values.TryGetValue("plus", out float plus)) app.Character.weaponLevel = (int)plus;
             if (values.TryGetValue("wel", out float wel)) app.Character.weaponElement = (int)wel;
-            if (values.TryGetValue("tag", out float tag)) app.Character.clan = new ClanTag { id = 1, name = "SuQuanA", icon = (int)tag };
+            if (values.TryGetValue("tag", out float tag))
+                app.Character.clan = new ClanTag
+                {
+                    id = 1, name = "SuQuanA", icon = (int)tag,
+                    role = values.TryGetValue("role", out float role) ? (int)role : 0,
+                    honor = values.TryGetValue("honor", out float honor) && honor != 0,
+                };
             if (values.TryGetValue("wing", out float wing)) app.Character.wing = (int)wing;
             if (values.TryGetValue("aura", out float aura)) app.Character.aura = (int)aura;
             if (values.TryGetValue("pet", out float pet)) app.Character.pet = (int)pet;

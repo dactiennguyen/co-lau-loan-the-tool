@@ -22,7 +22,8 @@ namespace Games.EditorTools
         /// <c>-unpaid</c> sứ quân thiếu lương, <c>hud-clan-tactic-detail</c> hộp chi tiết Luyện binh, <c>hud-clan-research-confirm</c> hỏi
         /// nghiên cứu, <c>hud-clan-supplies</c> / <c>-end</c> Quân nhu, <c>hud-clan-buy-confirm</c> hỏi mua, <c>hud-clan-camp-zone</c> hộp khu
         /// ở doanh trại (tên sứ quân). Tiễu phỉ (docs/app/events/23-danh-phi.md#bản-làm-lại): <c>hud-clan-activity-raid</c> tab Hoạt động khi
-        /// sứ quân đang đánh ải 1 (Chủ soái khởi binh), <c>hud-clan-activity-lair</c> Tinh binh xem lúc đã tới sào huyệt.
+        /// sứ quân đang đánh ải 1 (Chủ soái khởi binh), <c>hud-clan-activity-lair</c> Tinh binh xem lúc đã tới sào huyệt,
+        /// <c>hud-clan-activity-warlord</c> Tinh binh xem lượt Phỉ tướng (khí lực còn / tổng).
         /// Trả tên để <see cref="WorldHud.Open"/> mở (null: không mở cửa sổ) và việc làm sau khi mở.
         /// </summary>
         static (string part, Action<WorldHud> after) ClanAt(WorldHud hud, string part)
@@ -39,6 +40,7 @@ namespace Games.EditorTools
                 "clan-logistics-leader" or "clan-research-confirm" or "clan-camp-zone" => MockClanServer.Camp(ClanRole.Leader),
                 "clan-activity-raid" => MockClanServer.Raiding(ClanRole.Leader),
                 "clan-activity-lair" => MockClanServer.Raiding(ClanRole.Soldier, lair: true),
+                "clan-activity-warlord" => MockClanServer.Warlord(ClanRole.Elite),
                 _ => MockClanServer.Joined(ClanRole.Leader),
             };
             hud.ClanService = server.Client;
@@ -92,6 +94,7 @@ namespace Games.EditorTools
                     return (null, null);
                 case "clan-activity-raid":
                 case "clan-activity-lair":
+                case "clan-activity-warlord":
                     return ("clan-activity", null);
                 case "clan-wait":
                 case "clan-member":

@@ -13429,8 +13429,11 @@ stay_days = 3
 # costs (Quân lương lên cấp 1, 2, 3…): cấp 1 = 50.000, cấp 2 = 100.000, cấp 3 = 200.000 [Đo gói 168 + nhật ký guild.jsonl:321];
 # Uy danh cấp 1 = 500.000 [Đo gói 168]; cấp 4 = 400.000, cấp 5 = 800.000 (gấp đôi mỗi cấp) [project đặt].
 # effect / bonus: Luyện binh, Lương thảo có tác dụng ngay; Trận pháp, Tiếp tế, Hậu cần dùng ở Tiễu phỉ (`[clan_raid]`,
-# bonus theo chữ hiệu ứng đo được; Hậu cần chỉ cộng quân công vì bản làm lại không có Xu khóa cuối lượt); Hiệu triệu chỉ
-# lưu cấp (Phỉ tướng chưa có).
+# bonus theo chữ hiệu ứng đo được; Hậu cần chỉ cộng quân công vì bản làm lại không có Xu khóa cuối lượt); Trận pháp cả ở
+# Phỉ tướng. Hiệu triệu (`warlord_merit`): % quân công thưởng khi hạ Phỉ tướng, `warlord_turns` lượt Phỉ tướng thêm mỗi
+# tuần từng cấp [Đo gói 168: +10…50%, cấp 5 +1 lượt]. Uy danh (`renown`, bonus > 0 là có): thẻ sứ quân trên đầu có cờ
+# viền vàng, Chủ soái có danh hiệu Danh tướng [project đặt theo mô tả gốc; game gốc "Chưa có tác dụng, phần hình sắp có"].
+# Cả ba tạm ngưng khi sứ quân thiếu lương như các mục khác.
 [[clan_camp.tactic]]
 id = 1
 name = "Luyện binh"
@@ -13478,6 +13481,9 @@ desc = "Tăng quân công thưởng Phỉ tướng; cấp tối đa thêm một 
 clan_level = 6
 costs = [50000, 100000, 200000, 400000, 800000]
 effects = ["+10% quân công Phỉ tướng", "+20% quân công Phỉ tướng", "+30% quân công Phỉ tướng", "+40% quân công Phỉ tướng", "+50% quân công Phỉ tướng, +1 lượt Phỉ tướng mỗi tuần"]
+effect = "warlord_merit"
+bonus = [10, 20, 30, 40, 50]
+warlord_turns = [0, 0, 0, 0, 1]
 
 [[clan_camp.tactic]]
 id = 6
@@ -13495,7 +13501,9 @@ name = "Uy danh"
 desc = "Dấu hiệu uy danh của sứ quân (cờ hiệu viền vàng, danh hiệu Danh tướng cho Chủ soái)."
 clan_level = 10
 costs = [500000]
-effects = ["Chưa có tác dụng, phần hình sắp có"]
+effects = ["Cờ hiệu viền vàng trên thẻ sứ quân, Chủ soái có danh hiệu Danh tướng"]
+effect = "renown"
+bonus = [1]
 
 # Quân nhu: mã mục, vật phẩm (mã game của gói: client gốc tra tên `com.mh.sqfs.L.get(b)`), giá quân công, giới hạn
 # mỗi tuần, cấp sứ quân cần [Đo gói doanh.jsonl:172, REA 07/12]. Trứng Gà (mã game 3), Trứng Linh Điểu (4) mang mã server
@@ -13585,6 +13593,21 @@ hp = 7851
 attack = 765
 defense = 69
 
+# Phỉ Tướng của lượt Phỉ tướng (docs/rules/clan.md#phỉ-tướng): game gốc chưa đo (không bấm ở DP1), mọi số [project đặt,
+# chủ game chọn tự đặt 08/12]. Chỉ số khai ở cấp 124 như Sơn Tặc: HP ≈ 2 × Thủ Lĩnh Phỉ, tấn công ≈ 1,2 ×, phòng thủ ≈ 1,5 ×;
+# trong trận mang cấp người đánh như quái ải. Hình 102180 (tướng cướp chột mắt cầm chuỳ gai của "Phó Tướng Hắc Sơn", vẽ
+# theo phong cách chung 06/12): hợp "tướng phỉ" hơn hình tướng triều đình 101050/101060, khác Thủ lĩnh (100070).
+# Không khai boss: mỗi người đánh bản riêng, trận thắng trừ khí lực chung của cả sứ quân.
+[[mob]]
+id = 49005
+name = "Phỉ Tướng"
+level = 124
+element = 1
+sprite = 102180
+hp = 15702
+attack = 918
+defense = 104
+
 # Sơn Tặc đứng ở ô sinh (15, 20) cạnh chỗ vào, Thủ lĩnh ở ô sinh (19, 20) cùng bậc [project đặt: game gốc một bản ghi
 # `mob49003`, ô (-1, -1)]. Mã spawn 49003 cho id "mob49003" như game gốc.
 [[spawn]]
@@ -13603,6 +13626,15 @@ x = 608
 y = 672
 respawn_secs = 15
 
+# Phỉ Tướng đứng ở ô sinh (11, 20), cùng làn với chỗ vào (cột 1–19 của hàng 20, đi bộ tới được) [project đặt].
+[[spawn]]
+id = 49005
+mob = 49005
+map = 27
+x = 352
+y = 672
+respawn_secs = 15
+
 # Tiễu phỉ (docs/rules/clan.md#tiễu-phỉ). Đo gói DP1 / DP2 (docs/app/events/23-danh-phi.md) trừ chỗ ghi [project đặt]:
 # - map 27, chỗ vào (104, 672) = chỗ đứng (96, 640) của s2c/11 M27 + (8, 32) như Doanh Trại.
 # - start_npc 165 "Tiễu phỉ" (khởi binh ngay, không hỏi lại), gate_npc 166 "Vào ải".
@@ -13616,6 +13648,12 @@ respawn_secs = 15
 #   "phá 3 ải, hạ Thủ lĩnh, Thanh thế +1.100, quân lương +10.000 Xu" = 3 × 200 + 500].
 # - end_merit 5 [Đo gói DP2: thư "quân công +5"]; merit_every 6 [project đặt: +2 quân công sau 12 trận, nguồn CÒN MỞ].
 # - reward: 1 Trứng Gà khoá (mã server 10003 = mã game 3) [Đo gói DP2].
+# Phỉ tướng (docs/rules/clan.md#phỉ-tướng), dòng `warlord_label` của Quân Sư Trại [Đo gói DP1 "Phỉ tướng"]; tạm đánh ở M27
+# (M28 của game gốc chưa có) [chủ game chọn 08/12]:
+# - warlord 49005 "Phỉ Tướng"; warlord_hits 40 (khí lực chung, mỗi trận thắng −1), warlord_minutes 30, warlord_battles 6
+#   [project đặt].
+# - warlord_prestige 800, warlord_fund 8.000 [Đo gói nhật ký SQ1 "Phỉ tướng: đã hạ, Thanh thế +800, quân lương +8.000 Xu"].
+# - warlord_merit 10 quân công mỗi người đã đánh (Hiệu triệu thêm %), warlord_reward 2 Trứng Gà khoá [project đặt].
 [clan_raid]
 map = 27
 enter_x = 104
@@ -13636,6 +13674,15 @@ battles = 12
 weekly = 2
 warlord_weekly = 1
 warlord_clan_level = 3
+warlord = 49005
+warlord_label = "Phỉ tướng"
+warlord_hits = 40
+warlord_minutes = 30
+warlord_battles = 6
+warlord_prestige = 800
+warlord_fund = 8000
+warlord_merit = 10
+warlord_reward = [[10003, 2]]
 return_secs = 10
 check_secs = 5
 exp_permille = 278

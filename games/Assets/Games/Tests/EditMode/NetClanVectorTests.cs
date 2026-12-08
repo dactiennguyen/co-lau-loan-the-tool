@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Text;
 using Games.Core.Clan;
+using Games.Core.Common;
 using Games.Core.Net;
 using Games.Core.Players;
 using NUnit.Framework;
@@ -80,12 +81,13 @@ namespace Games.Tests
         {
             ClanMine none = ClanS2C("mine none", ClanKind.Mine).Mine;
             Assert.IsFalse(none.Joined);
-            Assert.IsNull(none.Tag, "chưa vào thì không có thẻ");
+            Assert.IsNull(none.TagWith(false), "chưa vào thì không có thẻ");
 
             ClanMine mine = ClanS2C("mine", ClanKind.Mine).Mine;
             Assert.IsTrue(mine.Joined);
             Assert.IsNotEmpty(mine.Name);
-            Assert.AreEqual(((int)mine.Id, mine.Name, mine.Flag, (int)mine.MyRole), (mine.Tag.id, mine.Tag.name, mine.Tag.icon, mine.Tag.role), "thẻ của mình từ Mine");
+            ClanTag own = mine.TagWith(false);
+            Assert.AreEqual(((int)mine.Id, mine.Name, mine.Flag, (int)mine.MyRole), (own.id, own.name, own.icon, own.role), "thẻ của mình từ Mine");
 
             ClanListPage list = ClanS2C("list", ClanKind.List).List;
             Assert.GreaterOrEqual(list.Pages, 1);
@@ -131,6 +133,10 @@ namespace Games.Tests
             List<ClanTagEntry> tags = ClanMessages.Tags(tagBytes);
             Assert.IsNotEmpty(tags);
             Same(tagBytes, ClanMessages.Tags(tags), "ClanTags ghi lại");
+            // Dòng 1: Chủ soái của sứ quân có Uy danh (danh = 1); dòng 2: bỏ thẻ (danh 0).
+            Assert.AreEqual((ClanRole.Leader, true), (tags[0].Role, tags[0].Honor), "byte danh sau chức (giao thức 12)");
+            Assert.IsTrue(tags[0].Tag.HonoredLeader);
+            Assert.IsFalse(tags[1].Honor);
         }
     }
 }

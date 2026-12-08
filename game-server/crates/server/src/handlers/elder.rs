@@ -131,6 +131,7 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
         | Action::CampTactics
         | Action::CampSupplies
         | Action::RaidStart
+        | Action::WarlordStart
         | Action::RaidEnter => {
             return super::clan::npc(w, shared, conn, peer, action).await;
         }

@@ -211,6 +211,24 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Honor_tag_is_gold_and_leader_gets_the_title()
+        {
+            var plain = new ClanTag { id = 3, name = "SuQuanA", icon = 0, role = 4 };
+            Assert.AreEqual(LabelSpec.TagColor, CharacterLabelLayout.TagColor(plain), "không Uy danh: sqlp.af như gốc");
+            Assert.AreEqual("SuQuanA", CharacterLabelLayout.TagText(plain));
+            Assert.IsFalse(plain.HonoredLeader);
+
+            var member = new ClanTag { id = 3, name = "SuQuanA", icon = 0, role = 1, honor = true };
+            Assert.AreEqual(0xFFFFD700u, CharacterLabelLayout.TagColor(member), "Uy danh: Color.GOLD");
+            Assert.AreEqual("SuQuanA", CharacterLabelLayout.TagText(member), "thành viên thường: không có danh hiệu");
+
+            var leader = new ClanTag { id = 3, name = "SuQuanA", icon = 0, role = 4, honor = true };
+            Assert.IsTrue(leader.HonoredLeader);
+            Assert.AreEqual("SuQuanA · Danh tướng", CharacterLabelLayout.TagText(leader));
+            Assert.AreEqual(true, new CharacterRecord { clan = leader }.Clone().clan.honor, "Clone giữ Uy danh");
+        }
+
+        [Test]
         public void Recolour_channel_follows_the_slot_not_the_sheet()
         {
             Assert.AreEqual(1, CharacterLook.RecolorChannel(0));

@@ -198,7 +198,7 @@ fn admin_notice_rename_disband() {
     let plan = b.admin_rename(1, "Ten Moi", NOW).unwrap();
     assert_eq!(plan.tags, vec![1, 2]);
     b.apply(&plan);
-    assert_eq!(b.tag(2).unwrap().name, "Ten Moi");
+    assert_eq!(b.tag(&CampRules::default(), 2).unwrap().name, "Ten Moi");
     assert_eq!(
         b.clan(1).unwrap().logs[0].line,
         ClanLog::AdminRename {
@@ -215,7 +215,7 @@ fn admin_notice_rename_disband() {
         (vec![1], vec![1, 2], vec![])
     );
     b.apply(&plan);
-    assert!(b.clan(1).is_none() && b.tag(2).is_none());
+    assert!(b.clan(1).is_none() && b.tag(&CampRules::default(), 2).is_none());
     assert_eq!(b.wait_until(2, NOW), 0);
     assert_eq!(b.admin_disband(1), Err(ClanError::NoSuchClan.into()));
 }
@@ -263,7 +263,7 @@ fn admin_kick_and_leader() {
         )]
     );
     b.apply(&plan);
-    assert!(b.tag(1).is_none());
+    assert!(b.tag(&CampRules::default(), 1).is_none());
     assert_eq!(b.wait_until(1, NOW), 0);
     assert_eq!(
         b.clan(1).unwrap().logs[0].line,

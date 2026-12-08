@@ -21,8 +21,8 @@ const BONUS_TURNS_MAX: u32 = 10;
 /// Mẫu số của %.
 const PERCENT: u64 = 100;
 
-/// Binh pháp làm gì ở bản này. Trận pháp, Tiếp tế, Hậu cần dùng ở Tiễu phỉ; Hiệu triệu chỉ lưu cấp (Phỉ tướng chưa có);
-/// Uy danh không có tác dụng (game gốc: "Chưa có tác dụng, phần hình sắp có").
+/// Binh pháp làm gì ở bản này. Trận pháp, Tiếp tế, Hậu cần dùng ở Tiễu phỉ; Trận pháp, Hiệu triệu ở Phỉ tướng; Uy danh là
+/// dấu trên thẻ sứ quân (game gốc chưa làm: "Chưa có tác dụng, phần hình sắp có").
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TacticEffect {
@@ -38,6 +38,10 @@ pub enum TacticEffect {
     RaidTurns,
     /// +`bonus`% quân công cuối lượt Tiễu phỉ (Hậu cần).
     RaidMerit,
+    /// +`bonus`% quân công thưởng khi hạ Phỉ tướng (Hiệu triệu); lượt Phỉ tướng thêm ở `warlord_turns`.
+    WarlordMerit,
+    /// `bonus` > 0: thẻ sứ quân trên đầu thành viên có cờ viền vàng, Chủ soái có danh hiệu Danh tướng (Uy danh).
+    Renown,
 }
 
 /// Một mục Binh pháp (`sqah` của game gốc).
@@ -58,6 +62,9 @@ pub struct TacticDef {
     /// % của `effect` ở từng cấp (rỗng khi `effect` là `none`).
     #[serde(default)]
     pub bonus: Vec<u32>,
+    /// Lượt Phỉ tướng thêm mỗi tuần ở từng cấp (rỗng: không thêm; Hiệu triệu cấp 5: +1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warlord_turns: Vec<u32>,
 }
 
 impl TacticDef {
@@ -239,6 +246,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 t.costs.len()
             ));
         }
+        let turns_ok = t.warlord_turns.is_empty()
+            || (t.warlord_turns.len() == t.costs.len()
+                && t.warlord_turns.iter().all(|&b| b <= BONUS_TURNS_MAX));
+        if !turns_ok {
+            out.push(format!(
+                "{at}: warlord_turns phải rỗng hay đúng {} số 0–{BONUS_TURNS_MAX}",
+                t.costs.len()
+            ));
+        }
         if !(1..=super::MAX_LEVEL).contains(&t.clan_level) {
             out.push(format!("{at}: clan_level cần 1–{}", super::MAX_LEVEL));
         }
@@ -295,6 +311,25 @@ pub fn tactic_bonus(r: &CampRules, c: &super::Clan, effect: TacticEffect) -> u32
             t.bonus.get(level.checked_sub(1)? as usize).copied()
         })
         .sum()
+}
+
+/// Lượt Phỉ tướng thêm mỗi tuần của sứ quân `c` (`warlord_turns` của các Binh pháp ở cấp đã nghiên cứu); 0 khi thiếu lương.
+pub fn warlord_turns(r: &CampRules, c: &super::Clan) -> u32 {
+    if c.unpaid_weeks > 0 {
+        return 0;
+    }
+    r.tactics
+        .iter()
+        .filter_map(|t| {
+            let level = (*c.tactics.get(&t.id)?).min(t.max());
+            t.warlord_turns.get(level.checked_sub(1)? as usize).copied()
+        })
+        .sum()
+}
+
+/// Uy danh đang có tác dụng (đã nghiên cứu, sứ quân không thiếu lương): thẻ sứ quân có `danh` = 1.
+pub fn renown(r: &CampRules, c: &super::Clan) -> bool {
+    tactic_bonus(r, c, TacticEffect::Renown) > 0
 }
 
 /// Luyện binh: % EXP trận thắng quái từ % của sự kiện `event_percent` và `drill` % của Binh pháp (nhân nhau).

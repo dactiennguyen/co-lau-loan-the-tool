@@ -19,9 +19,11 @@ const EFFECT: Record<TacticEffect, string> = {
   none: 'chưa có tác dụng (chỉ lưu cấp)',
   mob_exp: '+% EXP trận thắng quái',
   map_xu_khoa: '+% Xu khóa nhặt trên bản đồ',
-  raid_power: '+% sát thương, sinh lực ở Tiễu phỉ',
+  raid_power: '+% sát thương, sinh lực ở Tiễu phỉ, Phỉ tướng',
   raid_turns: '+ lượt Tiễu phỉ mỗi tuần',
   raid_merit: '+% quân công, Xu khóa cuối Tiễu phỉ',
+  warlord_merit: '+% quân công khi hạ Phỉ tướng (+ lượt Phỉ tướng ở cột lượt)',
+  renown: 'cờ viền vàng trên thẻ sứ quân, Chủ soái có danh hiệu Danh tướng (số > 0 là có)',
 }
 
 function TacticLevels({ t, onChange }: { t: TacticDef; onChange: (fn: (x: TacticDef) => void) => void }) {
@@ -43,6 +45,18 @@ function TacticLevels({ t, onChange }: { t: TacticDef; onChange: (fn: (x: Tactic
               suffix={turns ? 'lượt' : '%'}
               value={t.bonus[k] ?? 0}
               onChange={(v) => onChange((x) => void (x.bonus[k] = v))}
+            />
+          )}
+          {t.warlord_turns && t.warlord_turns.length > 0 && (
+            <IntInput
+              size="small"
+              aria-label={`Lượt Phỉ tướng thêm cấp ${k + 1}`}
+              max={BONUS_TURNS_MAX}
+              width={150}
+              prefix="Phỉ tướng +"
+              suffix="lượt"
+              value={t.warlord_turns[k] ?? 0}
+              onChange={(v) => onChange((x) => void (x.warlord_turns![k] = v))}
             />
           )}
           <Input

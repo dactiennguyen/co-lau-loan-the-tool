@@ -130,7 +130,10 @@ fn apply_review_approve() {
     let plan = b.approve(1, 2, NOW).unwrap();
     assert_eq!(plan.tags, vec![2]);
     b.apply(&plan);
-    assert_eq!(b.tag(2).map(|t| (t.clan, t.role)), Some((1, Role::Soldier)));
+    assert_eq!(
+        b.tag(&CampRules::default(), 2).map(|t| (t.clan, t.role)),
+        Some((1, Role::Soldier))
+    );
     assert!(b.clan(1).unwrap().applications.is_empty());
     assert_eq!(b.mates(2).len(), 3);
 }
@@ -228,8 +231,8 @@ fn roles_transfer_and_limits() {
     );
     let plan = b.transfer(1, 5, NOW + 3 * DAY_MS).unwrap();
     b.apply(&plan);
-    assert_eq!(b.tag(5).unwrap().role, Role::Leader);
-    assert_eq!(b.tag(1).unwrap().role, Role::Soldier);
+    assert_eq!(b.tag(&CampRules::default(), 5).unwrap().role, Role::Leader);
+    assert_eq!(b.tag(&CampRules::default(), 1).unwrap().role, Role::Soldier);
 }
 
 #[test]
@@ -393,7 +396,7 @@ fn invites() {
         .accept_invite(&actor(3, 10), 1, "NguoiChoi1", NOW)
         .unwrap();
     b.apply(&plan);
-    assert_eq!(b.tag(3).unwrap().clan, 1);
+    assert_eq!(b.tag(&CampRules::default(), 3).unwrap().clan, 1);
     assert_eq!(
         b.check_invite(1, &actor(3, 10), NOW).map(|c| c.id),
         Err(err(ClanError::TargetInClan))

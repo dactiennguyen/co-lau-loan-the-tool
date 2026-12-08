@@ -54,10 +54,15 @@ namespace Games.Core.Clan
         public static string RaidLeft(ClanRaid r, long nowMs) => L.F("clan.activity.left", ("time", Remaining(r.EndsAtMs, nowMs)));
 
         /// <summary>Dòng ải của remake (bảng <c>sqar.b/a(sqz)</c> của game gốc chưa đọc được): "Ải g / n: còn h / i quân phỉ", sào huyệt thì
-        /// "Sào huyệt: còn h / i Thủ lĩnh".</summary>
-        public static string RaidStage(ClanRaid r) => r.InLair
-            ? L.F("clan.activity.lair", ("left", r.Left), ("total", r.Total))
-            : L.F("clan.activity.stage", ("stage", r.Stage), ("stages", r.Stages), ("left", r.Left), ("total", r.Total));
+        /// "Sào huyệt: còn h / i Thủ lĩnh". Phỉ tướng không có ải (số ải 0): h / i là khí lực còn / tổng của Phỉ tướng, "Phỉ tướng: còn h / i
+        /// khí lực" (game-server/docs/rules/clan.md).</summary>
+        public static string RaidStage(ClanRaid r)
+        {
+            if (r.Kind == ClanRaidKind.Warlord) return L.F("clan.activity.warlord_spirit", ("left", r.Left), ("total", r.Total));
+            return r.InLair
+                ? L.F("clan.activity.lair", ("left", r.Left), ("total", r.Total))
+                : L.F("clan.activity.stage", ("stage", r.Stage), ("stages", r.Stages), ("left", r.Left), ("total", r.Total));
+        }
 
         /// <summary>"Bạn đã đánh k / l trận" (<c>sqz.k</c>, <c>sqz.l</c>; chữ của remake).</summary>
         public static string RaidFought(ClanRaid r) => L.F("clan.activity.fought", ("fought", r.Fought), ("max", r.Max));

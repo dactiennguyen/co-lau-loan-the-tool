@@ -429,13 +429,14 @@ namespace Games.Core.Clan
                 w.U32(c.Id).Str(c.Name).U8(c.Flag).U8(c.Level).U8(c.Members).U8(c.Capacity).U8((int)c.Admission).U16(c.MinLevel).Str(c.Leader).U8(c.Applied ? 1 : 0);
         }
 
-        /// <summary>ClanTags (S2C 251): <c>u16 n, n × {u64 mã nhân vật, u32 mã sứ quân, str tên, u8 cờ, u8 chức}</c>.</summary>
+        /// <summary>ClanTags (S2C 251): <c>u16 n, n × {u64 mã nhân vật, u32 mã sứ quân, str tên, u8 cờ, u8 chức, u8 danh}</c> (danh = 1: Uy danh
+        /// đang có tác dụng, giao thức 12).</summary>
         public static List<ClanTagEntry> Tags(byte[] payload)
         {
             var r = new PacketReader(payload);
             var list = new List<ClanTagEntry>();
             for (int i = r.U16(); i > 0; i--)
-                list.Add(new ClanTagEntry { CharacterId = r.U64(), ClanId = r.U32(), Name = r.Str(), Flag = r.U8(), Role = (ClanRole)r.U8() });
+                list.Add(new ClanTagEntry { CharacterId = r.U64(), ClanId = r.U32(), Name = r.Str(), Flag = r.U8(), Role = (ClanRole)r.U8(), Honor = r.U8() != 0 });
             r.End();
             return list;
         }
@@ -443,7 +444,7 @@ namespace Games.Core.Clan
         public static byte[] Tags(IReadOnlyList<ClanTagEntry> tags)
         {
             PacketWriter w = new PacketWriter().U16(tags.Count);
-            foreach (ClanTagEntry t in tags) w.U64(t.CharacterId).U32(t.ClanId).Str(t.Name).U8(t.Flag).U8((int)t.Role);
+            foreach (ClanTagEntry t in tags) w.U64(t.CharacterId).U32(t.ClanId).Str(t.Name).U8(t.Flag).U8((int)t.Role).U8(t.Honor ? 1 : 0);
             return w.ToArray();
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.Clan;
+using Games.Core.Common;
 using Games.Core.Net;
 using NUnit.Framework;
 
@@ -89,7 +90,8 @@ namespace Games.Tests
 
             ClanMine m = Again(new ClanReply { Kind = ClanKind.Mine, Mine = Joined() }).Mine;
             Assert.AreEqual(("SuQuanA", 2, ClanRole.Leader, "NguoiChoiA", 2), (m.Name, m.Flag, m.MyRole, m.LeaderName, m.PendingApplications));
-            Assert.AreEqual((1001, "SuQuanA", 2, 4), (m.Tag.id, m.Tag.name, m.Tag.icon, m.Tag.role));
+            ClanTag own = m.TagWith(true);
+            Assert.AreEqual((1001, "SuQuanA", 2, 4, true), (own.id, own.name, own.icon, own.role, own.honor));
 
             var page = new ClanListPage { Page = 2, Pages = 3 };
             page.Rows.Add(new ClanListRow { Id = 1001, Name = "SuQuanA", Flag = 1, Level = 5, Members = 11, Capacity = 40, Admission = ClanAdmission.Auto, MinLevel = 10, Leader = "NguoiChoiA", Applied = true });
@@ -117,13 +119,15 @@ namespace Games.Tests
         {
             var rows = new List<ClanTagEntry>
             {
-                new ClanTagEntry { CharacterId = 100000002, ClanId = 1001, Name = "SuQuanA", Flag = 3, Role = ClanRole.Commander },
+                new ClanTagEntry { CharacterId = 100000002, ClanId = 1001, Name = "SuQuanA", Flag = 3, Role = ClanRole.Commander, Honor = true },
                 new ClanTagEntry { CharacterId = 100000003, ClanId = 0 },
             };
             byte[] bytes = ClanMessages.Tags(rows);
+            Assert.AreEqual(2 + (8 + 4 + 2 + 7 + 3) + (8 + 4 + 2 + 3), bytes.Length, "mỗi dòng: … u8 cờ, u8 chức, u8 danh");
             List<ClanTagEntry> back = ClanMessages.Tags(bytes);
             Assert.AreEqual(Hex(bytes), Hex(ClanMessages.Tags(back)));
-            Assert.AreEqual((1001, "SuQuanA", 3, 2), (back[0].Tag.id, back[0].Tag.name, back[0].Tag.icon, back[0].Tag.role));
+            Assert.AreEqual((1001, "SuQuanA", 3, 2, true), (back[0].Tag.id, back[0].Tag.name, back[0].Tag.icon, back[0].Tag.role, back[0].Tag.honor));
+            Assert.IsFalse(back[0].Tag.HonoredLeader, "Thống lĩnh: Uy danh nhưng không có danh hiệu");
             Assert.IsNull(back[1].Tag);
         }
 
@@ -191,8 +195,37 @@ namespace Games.Tests
             Assert.AreEqual(1, tagEvents, "Mine giống hệt: thẻ không đổi");
             w.Reply(new ClanReply { Kind = ClanKind.Mine, Mine = new ClanMine() });
             Assert.AreEqual(2, tagEvents, "rời sứ quân: bỏ thẻ");
-            Assert.IsNull(w.Clan.Mine.Tag);
+            Assert.IsNull(w.Clan.MyTag);
             CollectionAssert.AreEqual(new[] { ClanKind.Config, ClanKind.Mine, ClanKind.Mine, ClanKind.Mine }, kinds);
+        }
+
+        [Test]
+        public void Own_tag_takes_honor_from_the_clan_tags_row_of_own_clan()
+        {
+            var w = new Wire();
+            int tagEvents = 0;
+            w.Clan.TagsChanged += _ => tagEvents++;
+            w.Reply(new ClanReply { Kind = ClanKind.Mine, Mine = Joined(ClanRole.Leader) });
+            Assert.IsFalse(w.Clan.MyTag.honor, "chưa có dòng ClanTags: chưa có Uy danh");
+
+            // Dòng của chính mình (mã lạ) và của sứ quân khác: chỉ dòng cùng mã sứ quân với Mine quyết định Uy danh của mình.
+            w.Tags(new ClanTagEntry { CharacterId = 7, ClanId = 1002, Name = "SuQuanB", Role = ClanRole.Leader, Honor = true });
+            Assert.IsFalse(w.Clan.MyTag.honor);
+            w.Tags(new ClanTagEntry { CharacterId = 8, ClanId = 1001, Name = "SuQuanA", Role = ClanRole.Leader, Honor = true });
+            ClanTag mine = w.Clan.MyTag;
+            Assert.IsTrue(mine.honor);
+            Assert.IsTrue(mine.HonoredLeader, "Chủ soái + Uy danh: Danh tướng");
+            Assert.IsFalse(RemoteClan.SameTag(mine, w.Clan.Mine.TagWith(false)), "Uy danh đổi là thẻ đổi");
+
+            int events = tagEvents;
+            w.Reply(new ClanReply { Kind = ClanKind.Mine, Mine = Joined(ClanRole.Soldier) });
+            Assert.AreEqual(events + 1, tagEvents, "đổi chức: thẻ đổi");
+            Assert.IsTrue(w.Clan.MyTag.honor && !w.Clan.MyTag.HonoredLeader, "Quân sĩ vẫn có Uy danh, không có danh hiệu");
+
+            w.Tags(new ClanTagEntry { CharacterId = 8, ClanId = 1001, Name = "SuQuanA", Role = ClanRole.Leader, Honor = false });
+            Assert.IsFalse(w.Clan.MyTag.honor, "Uy danh hết tác dụng");
+            w.Clan.Reset();
+            Assert.IsNull(w.Clan.MyTag);
         }
 
         [Test]

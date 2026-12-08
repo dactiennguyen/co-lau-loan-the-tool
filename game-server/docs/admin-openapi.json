@@ -25340,6 +25340,7 @@
       "RaidNowOut": {
         "type": "object",
         "required": [
+          "kind",
           "stage",
           "stages",
           "left",
@@ -25360,16 +25361,22 @@
             "description": "Số người đã đánh ít nhất một trận.",
             "minimum": 0
           },
+          "kind": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0 Tiễu phỉ, 1 Phỉ tướng.",
+            "minimum": 0
+          },
           "left": {
             "type": "integer",
             "format": "int32",
-            "description": "Quái còn lại và quái của ải đang đánh.",
+            "description": "Quái còn lại và quái của ải đang đánh (Phỉ tướng: khí lực còn / tổng).",
             "minimum": 0
           },
           "stage": {
             "type": "integer",
             "format": "int32",
-            "description": "Ải đang đánh, từ 1; `stages + 1` là sào huyệt.",
+            "description": "Ải đang đánh, từ 1; `stages + 1` là sào huyệt (Phỉ tướng: 1 / 0).",
             "minimum": 0
           },
           "stages": {
@@ -25399,6 +25406,9 @@
           "left",
           "total",
           "cleared",
+          "warlordStarted",
+          "warlordLeft",
+          "warlordTotal",
           "unpaid"
         ],
         "properties": {
@@ -25438,6 +25448,22 @@
           "unpaid": {
             "type": "integer",
             "description": "Thư thưởng chờ gửi.",
+            "minimum": 0
+          },
+          "warlordLeft": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "warlordStarted": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Lượt Phỉ tướng đã khởi binh, còn, tổng tuần này (tổng có Hiệu triệu; 0 khi sứ quân chưa đủ cấp).",
+            "minimum": 0
+          },
+          "warlordTotal": {
+            "type": "integer",
+            "format": "int32",
             "minimum": 0
           }
         }

@@ -24,8 +24,10 @@ namespace Games.Core.Net
         /// Raid, lệnh 25 vào ải (game-server/docs/rules/clan.md#tiễu-phỉ). Bản 10 chưa phát hành nên không tăng số.
         /// 11: Lịch sử Bạch Hổ (C2S BossHistory 73, BossSession 74; S2C BossHistory 73, BossSession 74; game-server/docs/rules/boss.md);
         /// mỗi bậc của BossBoard gửi tới 255 dòng (trước 64).
+        /// 12: Uy danh trên thẻ sứ quân: mỗi dòng ClanTags (S2C 251) thêm <c>u8 danh</c> sau <c>u8 chức</c> (1 = Uy danh đang có tác dụng;
+        /// game-server/docs/rules/clan.md); khối lượt Phỉ tướng dùng lại định dạng Raid (loại 103).
         /// </summary>
-        public const int ProtocolVersion = 11;
+        public const int ProtocolVersion = 12;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

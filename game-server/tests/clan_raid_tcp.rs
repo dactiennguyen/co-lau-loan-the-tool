@@ -5,6 +5,10 @@
 //! phỉ" đúng một lần, Notice cho người ở ải, về M26 sau `return_secs`. Lượt hai: người bị trục xuất ở ải về M1; chưa hết
 //! `return_secs` thì chưa khởi binh lại; hết giờ (đồng hồ của server chạy tới), hết lượt tuần; vào lại game ở ải khi không
 //! còn lượt thì về Doanh Trại. Chạy trên bộ nhớ và PostgreSQL.
+//!
+//! Phỉ tướng (`docs/rules/clan.md#phỉ-tướng`): thẻ có Uy danh; khởi binh ở dòng "Phỉ tướng" của Quân Sư Trại (lượt có
+//! Hiệu triệu cấp 5); trong lượt chỉ đánh được Phỉ Tướng; khí lực chung; hạ được thì nhật ký, quân công có Hiệu triệu,
+//! thư "Thưởng Phỉ tướng", không tính mục tiêu tuần 3; về Doanh Trại sau `return_secs`.
 
 mod common;
 
@@ -27,6 +31,8 @@ const MINUTE_MS: u64 = 60_000;
 /// Spawn Sơn Tặc và Thủ lĩnh ở M27 (world.toml).
 const BANDIT: u32 = 49_003;
 const CHIEF: u32 = 49_004;
+/// Spawn Phỉ Tướng ở M27 (world.toml).
+const WARLORD: u32 = 49_005;
 
 /// Đồng hồ của server mỗi test (cộng thêm để cho lượt hết giờ).
 static SHIFT_MEM: AtomicU64 = AtomicU64::new(0);
@@ -151,7 +157,10 @@ fn catalog() -> Catalog {
     r.return_secs = 1;
     r.check_secs = 1;
     // Quái ải yếu, không kỹ năng: nhân vật cấp 1 không đồ cũng thắng chắc.
-    for id in [BANDIT, CHIEF] {
+    // Phỉ tướng nhỏ: 2 khí lực, 3 trận mỗi người.
+    r.warlord_hits = 2;
+    r.warlord_battles = 3;
+    for id in [BANDIT, CHIEF, WARLORD] {
         let m = cat.mobs.iter_mut().find(|m| m.id == id).unwrap();
         (m.hp, m.attack, m.defense) = (200, 1, 0);
         m.skills = Some(Vec::new());
@@ -522,6 +531,205 @@ async fn flow(
     // y ở mép trên bản đồ như mọi lần vào game (client rơi xuống mặt đứng, `session::enter`).
     let c = &info.character;
     assert_eq!((c.map, c.x), (26, 392));
+}
+
+/// Phỉ tướng: sứ quân cấp 5 có Hiệu triệu cấp 5 (+50% quân công, +1 lượt) và Uy danh.
+async fn warlord_flow(store: Arc<dyn Store>, tag: &str, id: u32, clock: fn() -> u64) {
+    let s = store.as_ref();
+    let first = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(clock)).await;
+    let users: Vec<String> = ["a", "b"].iter().map(|x| format!("pt_{x}_{tag}")).collect();
+    let names: Vec<String> = ["A", "B"]
+        .iter()
+        .map(|x| format!("Tuong{x}{tag}"))
+        .collect();
+    let mut ids = Vec::new();
+    for (u, n) in users.iter().zip(&names) {
+        drop(new_player(first, u, n).await);
+        ids.push(s.character(u).await.unwrap().unwrap().id);
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let now = clock();
+    let mut c = clan(
+        id,
+        &format!("Tuong{tag}"),
+        vec![
+            member(ids[0], &names[0], Role::Leader, now - 10 * DAY_MS),
+            member(ids[1], &names[1], Role::Soldier, now - DAY_MS),
+        ],
+        now,
+    );
+    // Hiệu triệu (5) cấp 5, Uy danh (7) cấp 1.
+    c.tactics = [(5, 5), (7, 1)].into_iter().collect();
+    s.clan_commit(ClanWrite {
+        charge: None,
+        save: vec![c],
+        delete: Vec::new(),
+        waits: Vec::new(),
+        now,
+    })
+    .await
+    .unwrap()
+    .unwrap();
+    let addr = start(store.clone(), catalog(), fixed_day, |s| s.with_clock(clock)).await;
+    let (mut lead, _) = back(addr, &users[0]).await;
+    let (mut soldier, _) = back(addr, &users[1]).await;
+
+    // Thẻ sứ quân có Uy danh: danh = 1 (giao thức 12).
+    ask(&mut lead, c2s::TALK_NPC, &client::talk(111)).await;
+    let got = ask(&mut lead, c2s::NPC_CHOOSE, &client::choose(111, 0)).await;
+    let tags: Vec<cc::TagRow> = all(&got, s2c::CLAN_TAGS)
+        .into_iter()
+        .flat_map(|p| cc::tags(p).unwrap())
+        .collect();
+    let mine = tags.iter().find(|t| t.0 == ids[0]).expect("thẻ của mình");
+    assert_eq!((mine.1, mine.4, mine.5), (id, Role::Leader.id(), 1));
+    enter_camp(&mut soldier).await;
+
+    // Quân sĩ không khởi binh được.
+    let got = npc_row(&mut soldier, 165, 800, 1).await;
+    assert_eq!(notice_of(&got), "Thống lĩnh trở lên mới được khởi binh");
+
+    // Khởi binh: Notice, Activity (Tiễu phỉ 2 / 2, Phỉ tướng còn 1 / 2), Raid loại 1 (khí lực 2 / 2, 0 ải, 3 trận).
+    let got = npc_row(&mut lead, 165, 800, 1).await;
+    assert_eq!(got[0].opcode, s2c::NPC_CLOSE, "{:?}", opcodes(&got));
+    assert_eq!(
+        notice_of(&got),
+        "Khởi binh Phỉ tướng thành công, vào doanh trại gặp Tiên Phong Trại để xuất trận"
+    );
+    let (_, turns, raid) = cc::activity_full(clan_of(&got, cc::ACTIVITY)).unwrap();
+    assert_eq!(turns, [2, 2, 1, 2]);
+    let raid = raid.unwrap();
+    let ends = raid.4;
+    assert_eq!(raid, (1, 1, 2, 2, ends, 0, 3, 0, names[0].clone()));
+    assert!(
+        ends.abs_diff(clock() + 30 * MINUTE_MS) < 5_000,
+        "hết lượt sau 30 phút"
+    );
+    assert_eq!(
+        says(&got),
+        [format!(
+            "{} khởi binh đánh Phỉ tướng, cả sứ quân cùng xuất trận",
+            names[0]
+        )]
+    );
+    let got = drain(&mut soldier).await;
+    assert_eq!(raid_of(&got).unwrap().0, 1);
+    assert_eq!(
+        notice_of(&got),
+        format!(
+            "{} khởi binh đánh Phỉ tướng, vào doanh trại gặp Tiên Phong Trại để xuất trận",
+            names[0]
+        )
+    );
+    // Chung chỗ lượt với Tiễu phỉ.
+    let got = npc_row(&mut lead, 165, 800, 0).await;
+    assert_eq!(notice_of(&got), "Sứ quân đang có lượt đánh phỉ");
+
+    enter_raid(&mut lead).await;
+    enter_raid(&mut soldier).await;
+    drain(&mut lead).await;
+
+    // Trong lượt Phỉ tướng chỉ đánh Phỉ Tướng.
+    let got = ask(&mut lead, c2s::CHALLENGE, &client::challenge(BANDIT)).await;
+    assert_eq!(notice_of(&got), "Quái này không ở ải đang đánh");
+    assert!(all(&got, s2c::BATTLE_START).is_empty());
+
+    // Mỗi trận thắng trừ một khí lực chung; người thứ hai hạ Phỉ tướng.
+    let (b, got) = fight(&mut lead, WARLORD).await;
+    assert_eq!((b.name.as_str(), b.level), ("Phỉ Tướng", 1));
+    let r = raid_of(&got).unwrap();
+    assert_eq!((r.0, r.2, r.3, r.5), (1, 1, 2, 1));
+    drain(&mut soldier).await;
+    let (_, got) = fight(&mut soldier, WARLORD).await;
+    assert_eq!(
+        says(&got),
+        [
+            "Đã hạ Phỉ tướng",
+            "Đánh Phỉ tướng kết thúc: đã hạ Phỉ tướng"
+        ]
+    );
+    assert_eq!(raid_of(&got), None);
+
+    // Nhật ký, quân lương, quân công 10 + 50%; mục tiêu tuần 3 không đổi.
+    let got = ask(&mut lead, c2s::CLAN, &cc::cmd(cc::LOGS)).await;
+    let logs = cc::logs(clan_of(&got, cc::LOGS)).unwrap();
+    assert!(
+        logs.iter()
+            .any(|l| l.contains("Phỉ tướng: đã hạ, Thanh thế +800, quân lương +8.000 Xu")),
+        "{logs:?}"
+    );
+    let got = ask(&mut lead, c2s::CLAN, &cc::cmd(cc::MINE)).await;
+    let m = cc::mine(clan_of(&got, cc::MINE)).unwrap();
+    assert_eq!((m.merit_week, m.fund), (15, 8_000));
+    let got = ask(&mut lead, c2s::CLAN, &cc::cmd(cc::ACTIVITY)).await;
+    let (goals, turns, raid) = cc::activity_full(clan_of(&got, cc::ACTIVITY)).unwrap();
+    assert_eq!(goals[2], (3, 0, 1, 0));
+    assert_eq!(turns, [2, 2, 1, 2]);
+    assert_eq!(raid, None);
+
+    // Thư "Thưởng Phỉ tướng": 2 Trứng Gà khoá cho mỗi người đã đánh, một lần.
+    tokio::time::sleep(Duration::from_millis(2_500)).await;
+    for &who in &ids {
+        let mails = s.mails(who, 10).await.unwrap();
+        let paid: Vec<_> = mails
+            .iter()
+            .filter(|m| m.title == "Thưởng Phỉ tướng")
+            .collect();
+        assert_eq!(paid.len(), 1, "{mails:?}");
+        let m = paid[0];
+        assert_eq!(m.sender, "Hệ Thống");
+        assert_eq!(
+            m.body,
+            format!(
+                "Sứ quân Tuong{tag} đã hạ Phỉ tướng. Phần thưởng của bạn kèm theo thư, quân công +15"
+            )
+        );
+        assert_eq!(
+            m.items
+                .iter()
+                .map(|i| (i.item_id, i.qty, i.locked))
+                .collect::<Vec<_>>(),
+            [(10_003, 2, true)]
+        );
+    }
+
+    // Về Doanh Trại như Tiễu phỉ.
+    for c in [&mut lead, &mut soldier] {
+        let got = wait_for(c, s2c::MAP, |p| client::map(p).is_some_and(|m| m.id == 26)).await;
+        let map = client::map(&got.last().unwrap().payload).unwrap();
+        assert_eq!((map.x, map.y), (392, 544));
+    }
+}
+
+#[tokio::test]
+async fn warlord_over_tcp() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    warlord_flow(store, "m", 2, now_ms).await;
+}
+
+#[tokio::test]
+async fn warlord_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let store = Arc::new(PgStore::connect(&url).await.unwrap());
+    let pg: Arc<dyn Store> = store.clone();
+    let n = (now_ms() % 100_000) as u32;
+    let tag = format!("{n}");
+    let id = 960_000 + n;
+    warlord_flow(pg, &tag, id, now_ms).await;
+    sqlx::query("DELETE FROM clans WHERE id = $1")
+        .bind(id as i32)
+        .execute(store.pool())
+        .await
+        .unwrap();
+    let users: Vec<String> = ["a", "b"].iter().map(|x| format!("pt_{x}_{tag}")).collect();
+    sqlx::query("DELETE FROM accounts WHERE username = ANY($1)")
+        .bind(&users)
+        .execute(store.pool())
+        .await
+        .unwrap();
 }
 
 #[tokio::test]

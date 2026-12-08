@@ -618,7 +618,13 @@ export const CAMP_DEFAULT: CampRules = {
       "name": "Lương thảo"
     },
     {
-      "bonus": [],
+      "bonus": [
+        10,
+        20,
+        30,
+        40,
+        50
+      ],
       "clan_level": 6,
       "costs": [
         50000,
@@ -628,7 +634,7 @@ export const CAMP_DEFAULT: CampRules = {
         800000
       ],
       "desc": "Tăng quân công thưởng Phỉ tướng; cấp tối đa thêm một lượt Phỉ tướng mỗi tuần.",
-      "effect": "none",
+      "effect": "warlord_merit",
       "effects": [
         "+10% quân công Phỉ tướng",
         "+20% quân công Phỉ tướng",
@@ -637,7 +643,14 @@ export const CAMP_DEFAULT: CampRules = {
         "+50% quân công Phỉ tướng, +1 lượt Phỉ tướng mỗi tuần"
       ],
       "id": 5,
-      "name": "Hiệu triệu"
+      "name": "Hiệu triệu",
+      "warlord_turns": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
     },
     {
       "bonus": [
@@ -668,15 +681,17 @@ export const CAMP_DEFAULT: CampRules = {
       "name": "Hậu cần"
     },
     {
-      "bonus": [],
+      "bonus": [
+        1
+      ],
       "clan_level": 10,
       "costs": [
         500000
       ],
       "desc": "Dấu hiệu uy danh của sứ quân (cờ hiệu viền vàng, danh hiệu Danh tướng cho Chủ soái).",
-      "effect": "none",
+      "effect": "renown",
       "effects": [
-        "Chưa có tác dụng, phần hình sắp có"
+        "Cờ hiệu viền vàng trên thẻ sứ quân, Chủ soái có danh hiệu Danh tướng"
       ],
       "id": 7,
       "name": "Uy danh"
@@ -720,7 +735,21 @@ export const RAID_DEFAULT: RaidRules = {
   ],
   "start_label": "Tiễu phỉ",
   "start_npc": 165,
+  "warlord": 49005,
+  "warlord_battles": 6,
   "warlord_clan_level": 3,
+  "warlord_fund": 8000,
+  "warlord_hits": 40,
+  "warlord_label": "Phỉ tướng",
+  "warlord_merit": 10,
+  "warlord_minutes": 30,
+  "warlord_prestige": 800,
+  "warlord_reward": [
+    [
+      10003,
+      2
+    ]
+  ],
   "warlord_weekly": 1,
   "weekly": 2
 }

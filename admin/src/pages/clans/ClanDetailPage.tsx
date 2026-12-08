@@ -196,6 +196,7 @@ export function ClanDetailPage() {
   ]
   const raid = c.raid
   const run = raid.current
+  const warlordRun = run?.kind === 1
   const appCols: TableColumnsType<ClanApplication> = [
     { title: 'Nhân vật', dataIndex: 'name', render: (v: string, a) => <Link to={`/players/${a.id}`}>{v}</Link> },
     { title: 'Cấp', dataIndex: 'level', width: 70, align: 'right', render: (v: number) => <span className="num">{v}</span> },
@@ -313,7 +314,7 @@ export function ClanDetailPage() {
             },
             {
               key: 'raid',
-              label: run ? 'Tiễu phỉ (đang đánh)' : 'Tiễu phỉ',
+              label: run ? (warlordRun ? 'Tiễu phỉ, Phỉ tướng (đang đánh Phỉ tướng)' : 'Tiễu phỉ, Phỉ tướng (đang đánh Tiễu phỉ)') : 'Tiễu phỉ, Phỉ tướng',
               children: (
                 <Descriptions size="small" column={{ xs: 1, sm: 2, lg: 3 }}>
                   <Descriptions.Item label="Lượt tuần này">
@@ -322,13 +323,20 @@ export function ClanDetailPage() {
                   <Descriptions.Item label="Lượt phá hết">
                     <span className="num">{formatCount(raid.cleared)}</span>
                   </Descriptions.Item>
+                  <Descriptions.Item label="Phỉ tướng tuần này">
+                    <span className="num">
+                      {raid.warlordTotal > 0 ? `Đã khởi binh ${raid.warlordStarted}, còn ${raid.warlordLeft} / ${raid.warlordTotal}` : 'Sứ quân chưa đủ cấp'}
+                    </span>
+                  </Descriptions.Item>
                   <Descriptions.Item label="Thư thưởng chờ gửi">
                     {raid.unpaid > 0 ? <Tag color="orange">{raid.unpaid}</Tag> : <span className="num">0</span>}
                   </Descriptions.Item>
                   {run ? (
                     <>
-                      <Descriptions.Item label="Đang đánh">{run.stage > run.stages ? 'Sào huyệt (Thủ lĩnh phỉ)' : `Ải ${run.stage} / ${run.stages}`}</Descriptions.Item>
-                      <Descriptions.Item label="Quái còn">
+                      <Descriptions.Item label="Đang đánh">
+                        {warlordRun ? 'Phỉ tướng' : run.stage > run.stages ? 'Sào huyệt (Thủ lĩnh phỉ)' : `Ải ${run.stage} / ${run.stages}`}
+                      </Descriptions.Item>
+                      <Descriptions.Item label={warlordRun ? 'Khí lực còn' : 'Quái còn'}>
                         <span className="num">{`${run.left} / ${run.total}`}</span>
                       </Descriptions.Item>
                       <Descriptions.Item label="Người đã đánh">

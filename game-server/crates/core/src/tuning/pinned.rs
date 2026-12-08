@@ -59,7 +59,7 @@ pub(super) fn arena(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
 }
 
 /// Binh pháp, Quân nhu theo đúng danh sách của world.toml (mã, tên, hiệu ứng, số cấp; mục, món): chỉ lấy của bản sửa mô
-/// tả, chữ hiệu ứng, cấp sứ quân cần, giá từng cấp, % từng cấp (đủ số cấp), và giá, giới hạn tuần, cấp cần của Quân nhu.
+/// tả, chữ hiệu ứng, cấp sứ quân cần, giá từng cấp, % và lượt Phỉ tướng thêm từng cấp (đủ số cấp), và giá, giới hạn tuần, cấp cần của Quân nhu.
 pub(super) fn camp(v: &CampRules, d: &CampRules) -> CampRules {
     let mut out = d.clone();
     out.stay_days = v.stay_days;
@@ -77,6 +77,9 @@ pub(super) fn camp(v: &CampRules, d: &CampRules) -> CampRules {
         }
         if x.bonus.len() == t.bonus.len() {
             t.bonus = x.bonus.clone();
+        }
+        if x.warlord_turns.len() == t.warlord_turns.len() {
+            t.warlord_turns = x.warlord_turns.clone();
         }
     }
     for s in &mut out.supplies {
@@ -100,6 +103,8 @@ pub(super) fn raid(v: &RaidRules, d: &RaidRules) -> RaidRules {
         gate_label: d.gate_label.clone(),
         mob: d.mob,
         chief: d.chief,
+        warlord: d.warlord,
+        warlord_label: d.warlord_label.clone(),
         stages: if v.stages.len() == d.stages.len() {
             v.stages.clone()
         } else {

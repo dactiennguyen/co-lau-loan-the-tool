@@ -103,6 +103,11 @@ raid_battles_full = "Bạn đã đánh đủ %{max} trận trong lượt này"
 raid_wrong_mob = "Quái này không ở ải đang đánh"
 # [Đo gói DP1, lệnh 25]
 raid_enter_via_camp = "Hãy vào ải qua doanh trại."
+# Phỉ tướng (docs/rules/clan.md#phỉ-tướng).
+# [Đo code, `sqac.a(còn, tổng)` khi tổng = 0; dùng làm lời từ chối là project]
+warlord_clan_level = "Sứ quân cấp %{level} mới đánh được Phỉ tướng"
+# [project]
+warlord_no_turns = "Sứ quân đã hết lượt Phỉ tướng tuần này"
 # [project] trang quản trị (docs/rules/admin.md#sứ-quân)
 admin_kick_leader = "Không mời Chủ soái ra được: đổi Chủ soái trước"
 # [project]
@@ -162,6 +167,10 @@ raid_started = "Khởi binh Tiễu phỉ thành công, vào doanh trại gặp T
 raid_called = "%{name} khởi binh Tiễu phỉ, vào doanh trại gặp Tiên Phong Trại để xuất trận"
 # [Đo gói DP1, s2c/1256]
 raid_over = "Lượt đánh phỉ đã kết thúc, sau %{secs} giây sẽ về doanh trại"
+# [project] theo mẫu Tiễu phỉ (lệnh 24 khi khởi binh Phỉ tướng chưa đo)
+warlord_started = "Khởi binh Phỉ tướng thành công, vào doanh trại gặp Tiên Phong Trại để xuất trận"
+# [project] theo mẫu lệnh 105 của Tiễu phỉ
+warlord_called = "%{name} khởi binh đánh Phỉ tướng, vào doanh trại gặp Tiên Phong Trại để xuất trận"
 
 [clan.role]
 # [Đo code, `sqy.a(I)`]
@@ -219,6 +228,9 @@ research = "%{name} nghiên cứu %{tactic} lên cấp %{level}, tiêu %{cost} X
 raid = "Tiễu phỉ: phá %{stages} ải, Thanh thế +%{prestige}"
 # [Đo gói guild.jsonl, nhật ký cũ]
 raid_cleared = "Tiễu phỉ: phá %{stages} ải, hạ Thủ lĩnh, Thanh thế +%{prestige}, quân lương +%{fund} Xu"
+# [Đo gói, guild.jsonl:321, SQ1]
+warlord_down = "Phỉ tướng: đã hạ, Thanh thế +%{prestige}, quân lương +%{fund} Xu"
+warlord_failed = "Phỉ tướng: không hạ được"
 
 # Dòng hệ thống trên kênh sứ quân. [Đo gói, guild.jsonl:295] trừ chỗ ghi khác.
 [clan.say]
@@ -241,8 +253,17 @@ raid_ended = "Tiễu phỉ kết thúc: phá %{stages} ải"
 raid_cleared = "Tiễu phỉ kết thúc: phá %{stages} ải, hạ Thủ lĩnh phỉ"
 # [project] theo mẫu "Đạt mục tiêu tuần: Điểm năng động"
 goal_raid = "Đạt mục tiêu tuần: Phá hết một lượt Tiễu phỉ"
+# [Đo gói, guild.jsonl:295]
+warlord_started = "%{name} khởi binh đánh Phỉ tướng, cả sứ quân cùng xuất trận"
+warlord_down = "Đã hạ Phỉ tướng"
+warlord_ended = "Đánh Phỉ tướng kết thúc: đã hạ Phỉ tướng"
+# [project] theo mẫu "Đánh Phỉ tướng kết thúc: đã hạ Phỉ tướng"
+warlord_failed = "Đánh Phỉ tướng kết thúc: không hạ được Phỉ tướng"
 
 # Thư thưởng Tiễu phỉ của "Hệ Thống" [Đo gói DP2, s2c/1216].
 [clan.mail]
 raid_title = "Thưởng Tiễu phỉ"
 raid_body = "Sứ quân %{clan} phá %{stages} ải. Phần thưởng của bạn kèm theo thư, quân công +%{merit}"
+# [project] theo mẫu thư Tiễu phỉ
+warlord_title = "Thưởng Phỉ tướng"
+warlord_body = "Sứ quân %{clan} đã hạ Phỉ tướng. Phần thưởng của bạn kèm theo thư, quân công +%{merit}"

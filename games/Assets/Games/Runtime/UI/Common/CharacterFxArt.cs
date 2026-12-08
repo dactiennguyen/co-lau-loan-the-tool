@@ -37,6 +37,14 @@ namespace Games.UI
         public Sprite glint;
         [Tooltip("Games/UI Weapon Star")]
         public Shader starShader;
+        [Tooltip("Games/UI Silhouette: viền vàng Uy danh ôm theo hình cờ")]
+        public Shader silhouetteShader;
+
+        Material _silhouette;
+
+        /// <summary>Vật liệu tô đặc theo alpha (dùng chung mọi nhãn); null khi asset chưa gắn shader.</summary>
+        public Material Silhouette => _silhouette != null ? _silhouette
+            : silhouetteShader != null ? _silhouette = new Material(silhouetteShader) { name = "Silhouette" } : null;
 
         Dictionary<int, Weapon> _byId;
         readonly Dictionary<int, WfxSheet> _parsed = new Dictionary<int, WfxSheet>();

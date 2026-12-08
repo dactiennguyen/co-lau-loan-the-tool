@@ -37,7 +37,9 @@ pub use opcodes::{c2s, s2c};
 /// hành: phát hành cùng lúc, không tăng số.
 /// 11: Lịch sử phiên boss thế giới: BossHistory 73, BossSession 74 (c2s và s2c; `docs/rules/boss.md#lịch-sử-phiên`,
 /// khác game gốc, chủ game chọn 08/12).
-pub const PROTOCOL_VERSION: u16 = 11;
+/// 12: ClanTags (s2c 251) mỗi dòng thêm `u8 danh` sau `u8 chức` (Uy danh của sứ quân đang có tác dụng); Phỉ tướng dùng
+/// khối lượt cũ với loại 1 (`docs/rules/clan.md#phỉ-tướng`, `#uy-danh`).
+pub const PROTOCOL_VERSION: u16 = 12;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

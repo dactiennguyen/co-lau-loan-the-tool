@@ -399,6 +399,7 @@ impl Clan {
         self.activity_done = false;
         // Lượt đang đánh qua tuần mới vẫn đánh tiếp và tính vào tuần mới.
         self.raid.started = 0;
+        self.raid.warlord_started = 0;
         self.raid.cleared = 0;
         self.raid.cleared_done = false;
         let fee = upkeep(self.level);
@@ -517,13 +518,15 @@ pub struct RankRow {
     pub level_at: u64,
 }
 
-/// Thẻ sứ quân trên đầu một nhân vật (`s2c/1267`).
+/// Thẻ sứ quân trên đầu một nhân vật (`s2c/1267`). `renown`: Uy danh của sứ quân đang có tác dụng (client vẽ cờ viền vàng,
+/// Chủ soái có danh hiệu Danh tướng; docs/rules/clan.md#uy-danh).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Tag {
     pub clan: u32,
     pub name: String,
     pub flag: u8,
     pub role: Role,
+    pub renown: bool,
 }
 
 /// Mọi sứ quân, thời gian chờ sau khi rời, chỉ mục nhân vật → sứ quân.
@@ -534,6 +537,8 @@ pub struct Book {
     index: HashMap<i64, u32>,
     /// Sứ quân đổi trong bộ nhớ mà chưa ghi (trận thắng, cấp thành viên): việc nền ghi định kỳ.
     dirty: BTreeSet<u32>,
+    /// Sứ quân có Uy danh đang có tác dụng ở lần [`Book::renown_sync`] trước (để biết thẻ của ai phải gửi lại).
+    renown: BTreeSet<u32>,
 }
 
 /// Tên sau khi làm sạch: dạng NFC, bỏ cách hai đầu; 4–14 ký tự chữ hay số, một dấu cách giữa hai từ.
@@ -600,7 +605,8 @@ impl Book {
             .unwrap_or_default()
     }
 
-    pub fn tag(&self, character: i64) -> Option<Tag> {
+    /// Thẻ trên đầu `character` (`None` khi không ở sứ quân nào); Uy danh theo Binh pháp của `r`.
+    pub fn tag(&self, r: &CampRules, character: i64) -> Option<Tag> {
         let c = self.clan_of(character)?;
         let m = c.member(character)?;
         Some(Tag {
@@ -608,7 +614,28 @@ impl Book {
             name: c.name.clone(),
             flag: c.flag,
             role: m.role,
+            renown: camp::renown(r, c),
         })
+    }
+
+    /// So Uy danh đang có tác dụng của mọi sứ quân với lần gọi trước (nghiên cứu Uy danh, thiếu lương, trả lại duy trì,
+    /// quản trị đổi cấp): trả mã thành viên của các sứ quân vừa đổi để server gửi lại thẻ. Server gọi một lần lúc nạp sổ
+    /// (bỏ kết quả) rồi sau mỗi lần sổ đổi.
+    pub fn renown_sync(&mut self, r: &CampRules) -> Vec<i64> {
+        let now: BTreeSet<u32> = self
+            .clans
+            .values()
+            .filter(|c| camp::renown(r, c))
+            .map(|c| c.id)
+            .collect();
+        let changed: Vec<i64> = self
+            .clans
+            .values()
+            .filter(|c| now.contains(&c.id) != self.renown.contains(&c.id))
+            .flat_map(|c| c.members.iter().map(|m| m.id))
+            .collect();
+        self.renown = now;
+        changed
     }
 
     /// Lúc hết chờ sau khi rời (ms), 0 khi không phải chờ.
@@ -1417,3 +1444,6 @@ mod tests_2b;
 /// Tiễu phỉ.
 #[cfg(test)]
 mod tests_raid;
+/// Phỉ tướng, Hiệu triệu, Uy danh.
+#[cfg(test)]
+mod tests_warlord;

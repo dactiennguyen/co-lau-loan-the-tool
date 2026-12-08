@@ -1136,6 +1136,7 @@ fn clan_camp_sample() -> game_core::clan::CampRules {
                 effects: vec!["+2% EXP đánh quái".into(), "+4% EXP đánh quái".into()],
                 effect: TacticEffect::MobExp,
                 bonus: vec![2, 4],
+                warlord_turns: Vec::new(),
             },
             TacticDef {
                 id: 7,
@@ -1146,6 +1147,7 @@ fn clan_camp_sample() -> game_core::clan::CampRules {
                 effects: vec!["Chưa có tác dụng, phần hình sắp có".into()],
                 effect: TacticEffect::None,
                 bonus: Vec::new(),
+                warlord_turns: Vec::new(),
             },
         ],
         ..CampRules::default()
@@ -1424,6 +1426,7 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         name: c.name.clone(),
                         flag: 3,
                         role: Role::Leader,
+                        renown: true,
                     }),
                 ),
                 (1002, None),

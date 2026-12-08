@@ -176,6 +176,20 @@ namespace Games.Dev
             return s;
         }
 
+        /// <summary>Lượt Phỉ tướng như server gửi (game-server/docs/rules/clan.md): ải 1, số ải 0, quái còn / của ải là khí lực còn / tổng
+        /// của Phỉ tướng (số giữ chỗ 37 / 50), mình đã đánh 2 / 5.</summary>
+        public static MockClanServer Warlord(ClanRole role)
+        {
+            MockClanServer s = Camp(role);
+            s._turns.WarlordLeft = 0;
+            s._raid = new ClanRaid
+            {
+                Kind = ClanRaidKind.Warlord, Stage = 1, Left = 37, Total = 50, EndsAtMs = (ulong)(s._now + 47L * 60_000 + 30_000),
+                Fought = 2, Max = 5, Stages = 0, Starter = "NguoiChoiA",
+            };
+            return s;
+        }
+
         static string[] Levels(string format, int step)
         {
             var list = new string[5];

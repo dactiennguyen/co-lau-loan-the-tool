@@ -160,7 +160,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
         (1, 20, an.as_str())
     );
     let id = m.id;
-    assert!(tags(&got).contains(&(ia, id, name.clone(), 3, 4)));
+    assert!(tags(&got).contains(&(ia, id, name.clone(), 3, 4, 0)));
     assert_eq!(money(s, &ua).await, (100_000, 500));
     let got = clan(&mut a, &cc::create(&name, 1)).await;
     assert_eq!(notice_of(&got), "Bạn đã ở một sứ quân");
@@ -199,7 +199,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     let got = clan(&mut b, &cc::cmd(cc::MEMBERS)).await;
     let m = mine(&got);
     assert!(m.joined && m.role == 0);
-    assert!(tags(&got).contains(&(ib, id, name.clone(), 3, 0)));
+    assert!(tags(&got).contains(&(ib, id, name.clone(), 3, 0, 0)));
 
     // Chat kênh 3: chỉ thành viên nhận, kèm mã, tên người gửi.
     let got = ask(&mut b, c2s::CHAT, &client::chat(3, "  chào   cả nhà ")).await;
@@ -247,7 +247,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     assert_eq!(notice_of(&got), "Chức không hợp lệ");
     let got = clan(&mut a, &cc::set_role(ib, 3)).await;
     assert_eq!(notice_of(&got), format!("{bn} giờ là Quân sư"));
-    assert!(tags(&got).contains(&(ib, id, name.clone(), 3, 3)));
+    assert!(tags(&got).contains(&(ib, id, name.clone(), 3, 3, 0)));
     let got = clan(&mut b, &cc::cmd(cc::UPGRADE)).await;
     assert_eq!(notice_of(&got), "Cần 1.000 Thanh thế");
 
@@ -294,7 +294,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     assert_eq!(notice_of(&got), format!("Đã rời sứ quân {name}"));
     let m = mine(&got);
     assert!(!m.joined && m.rejoin_at > 0);
-    assert!(tags(&got).contains(&(ic, 0, String::new(), 0, 0)));
+    assert!(tags(&got).contains(&(ic, 0, String::new(), 0, 0, 0)));
     assert_eq!(history(&got), (true, Vec::new()));
     let got = clan(&mut c, &cc::with_clan(cc::APPLY, id)).await;
     assert!(notice_of(&got).starts_with("Vừa rời sứ quân, còn 2"));

@@ -1390,7 +1390,8 @@ function sampleClan(id: number, name: string, level: number, prestige: number, f
     }),
     raid: {
       started: id === 3 ? 1 : 0, left: id === 3 ? 1 : 2, total: 2, cleared: 0, unpaid: 0,
-      current: id === 3 ? { stage: 2, stages: 3, left: 17, total: 30, startedAt: Date.now() - 20 * 60_000, endsAt: Date.now() + 40 * 60_000, starter: roster[0].name, fighters: 4 } : null,
+      warlordStarted: id === 1 ? 1 : 0, warlordLeft: 0, warlordTotal: 1,
+      current: id === 3 ? { kind: 0, stage: 2, stages: 3, left: 17, total: 30, startedAt: Date.now() - 20 * 60_000, endsAt: Date.now() + 40 * 60_000, starter: roster[0].name, fighters: 4 } : null,
     },
     chat: [
       { at: Date.now() - 50 * 60_000, from: 0, name: "", text: `${roster[roster.length - 1].name} đã gia nhập sứ quân` },

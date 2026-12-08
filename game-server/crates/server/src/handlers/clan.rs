@@ -8,7 +8,8 @@ use std::sync::Mutex;
 use game_core::action::Notice;
 use game_core::chat::Channel;
 use game_core::clan::{
-    camp, Actor, Admission, Book, ClanError, ClanNotice, Plan, Role, TacticEffect, INVITE_SECONDS,
+    camp, Actor, Admission, Book, ClanError, ClanNotice, Plan, RaidKind, Role, TacticEffect,
+    INVITE_SECONDS,
 };
 use game_core::npc_menu::Action;
 use game_storage::{ClanWrite, StoreError};
@@ -48,7 +49,10 @@ pub(crate) async fn load(shared: &Shared) -> Result<(), StoreError> {
     let now = (shared.clock)();
     let (clans, waits) = shared.store.clan_load(now).await?;
     tracing::info!("Sứ quân: nạp {} sứ quân", clans.len());
-    *shared.clans.book.lock().await = Book::load(clans, waits);
+    let mut book = Book::load(clans, waits);
+    // Mốc Uy danh lúc nạp: chưa ai online nên không gửi thẻ nào.
+    book.renown_sync(&shared.cat().clan_camp);
+    *shared.clans.book.lock().await = book;
     Ok(())
 }
 
@@ -180,13 +184,15 @@ pub(crate) async fn npc<W: AsyncWrite + Unpin>(
         | Action::CampTactics
         | Action::CampSupplies
         | Action::RaidStart
+        | Action::WarlordStart
         | Action::RaidEnter
             if !member =>
         {
             send(w, s2c::NPC_CLOSE, &[]).await?;
             notice_with(w, &ClanError::NotInClan).await
         }
-        Action::RaidStart => raid::start(w, shared, me, peer).await,
+        Action::RaidStart => raid::start(w, shared, me, peer, RaidKind::Bandits).await,
+        Action::WarlordStart => raid::start(w, shared, me, peer, RaidKind::Warlord).await,
         Action::RaidEnter => raid::enter(w, shared, conn, peer, me).await,
         Action::CampEnter | Action::CampLeave => {
             let enter = action == Action::CampEnter;
@@ -229,12 +235,14 @@ pub(crate) async fn arrived<W: AsyncWrite + Unpin>(
     me: i64,
     others: &[presence::PlayerInfo],
 ) -> SessionResult {
+    let cat = shared.cat();
+    let camp = &cat.clan_camp;
     let (mine, list) = {
         let book = shared.clans.book.lock().await;
-        let mine = book.tag(me);
+        let mine = book.tag(camp, me);
         let mut list: Vec<_> = others
             .iter()
-            .filter_map(|o| book.tag(o.id).map(|t| (o.id, Some(t))))
+            .filter_map(|o| book.tag(camp, o.id).map(|t| (o.id, Some(t))))
             .collect();
         if let Some(t) = &mine {
             list.insert(0, (me, Some(t.clone())));
@@ -310,9 +318,23 @@ pub(crate) async fn mates(shared: &Shared, character: i64) -> Vec<i64> {
 
 /// Sau khi sổ đổi: dòng chat hệ thống (cả vào lịch sử), thẻ mới cho người cùng khu, Mine cho người bị đổi đang online (trừ
 /// `actor`, người làm nhận riêng), lịch sử kênh sứ quân cho người bị đổi (cả `actor`). Người bị đổi đang ở Doanh Trại hay
-/// ải Tiễu phỉ mà không còn sứ quân (rời, bị trục xuất, giải tán) thì về chỗ rời trại (`raid::over`).
+/// ải Tiễu phỉ mà không còn sứ quân (rời, bị trục xuất, giải tán) thì về chỗ rời trại (`raid::over`). Sứ quân vừa đổi Uy
+/// danh (nghiên cứu, thiếu lương, trả lại duy trì): thẻ mới của mọi thành viên đang online cho người cùng khu.
 fn fan_out(shared: &Shared, book: &mut Book, plan: &Plan, actor: i64, now: u64) {
+    let cat = shared.cat();
+    let camp = &cat.clan_camp;
     book.heard(&plan.says, now);
+    for id in book.renown_sync(camp) {
+        if plan.tags.contains(&id) {
+            continue;
+        }
+        if let Some(info) = shared.presence.info(id) {
+            let body = tags_body(&[(id, book.tag(camp, id))]);
+            shared
+                .presence
+                .send_in_room(info.room(), s2c::CLAN_TAGS, &body);
+        }
+    }
     for (id, say) in &plan.says {
         if let Some(c) = book.clan(*id) {
             let ids: Vec<i64> = c.members.iter().map(|m| m.id).collect();
@@ -324,7 +346,7 @@ fn fan_out(shared: &Shared, book: &mut Book, plan: &Plan, actor: i64, now: u64) 
         let Some(info) = shared.presence.info(id) else {
             continue;
         };
-        let body = tags_body(&[(id, book.tag(id))]);
+        let body = tags_body(&[(id, book.tag(camp, id))]);
         shared
             .presence
             .send_in_room(info.room(), s2c::CLAN_TAGS, &body);

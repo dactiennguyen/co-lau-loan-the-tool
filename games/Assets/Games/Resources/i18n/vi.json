@@ -516,7 +516,8 @@
       "view": "Xem",
       "war": "Tranh hùng 12 châu",
       "war_time": "Công thành Chủ nhật 19:00 đến 21:00",
-      "warlord_locked": "Sứ quân cấp 3 mới đánh được Phỉ tướng"
+      "warlord_locked": "Sứ quân cấp 3 mới đánh được Phỉ tướng",
+      "warlord_spirit": "Phỉ tướng: còn {left} / {total} khí lực"
     },
     "info": {
       "leader": "Chủ soái: {name}",
@@ -573,6 +574,9 @@
       "leader": "Chủ soái",
       "soldier": "Quân sĩ",
       "strategist": "Quân sư"
+    },
+    "tag": {
+      "honored_leader": "{clan} · Danh tướng"
     },
     "tab": {
       "activity": "Hoạt động",

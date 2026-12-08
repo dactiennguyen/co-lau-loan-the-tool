@@ -1,8 +1,9 @@
-//! Tiễu phỉ (docs/rules/clan.md#tiễu-phỉ): khởi binh ở Quân Sư Trại, vào ải ở Tiên Phong Trại, trận trong ải, việc nền hết
-//! giờ và đưa người về Doanh Trại. Luật ở `game_core::clan::raid`.
+//! Tiễu phỉ, Phỉ tướng (docs/rules/clan.md#tiễu-phỉ, #phỉ-tướng): khởi binh ở Quân Sư Trại, vào ải ở Tiên Phong Trại, trận
+//! trong ải, việc nền hết giờ và đưa người về Doanh Trại. Luật ở `game_core::clan::raid`.
 
 use game_core::clan::{
-    camp, raid as rules, Book, ClanError, ClanNotice, Plan, RaidEnd, RaidEvent, RaidTicket,
+    camp, raid as rules, Book, ClanError, ClanNotice, Plan, RaidEnd, RaidEvent, RaidKind,
+    RaidTicket,
 };
 use game_storage::ClanWrite;
 
@@ -135,9 +136,10 @@ fn tell_end(shared: &Shared, book: &Book, end: &RaidEnd) {
     }
 }
 
-/// Thư "Thưởng Tiễu phỉ" còn chờ (`RaidWeek::unpaid`; quân công đã cộng trong sổ, thư chỉ ghi lại) [Đo gói DP2]: chỉ gửi
-/// khi sổ của sứ quân đã ghi (khởi động lại không mất quân công mà thư đã đi), mỗi thư một khoá
-/// `clan-raid:{sứ quân}:{lúc khởi binh}:{nhân vật}` nên gửi lại không thành hai thư; gửi được thì bỏ khỏi danh sách.
+/// Thư "Thưởng Tiễu phỉ" / "Thưởng Phỉ tướng" còn chờ (`RaidWeek::unpaid`; quân công đã cộng trong sổ, thư chỉ ghi lại)
+/// [Đo gói DP2]: chỉ gửi khi sổ của sứ quân đã ghi (khởi động lại không mất quân công mà thư đã đi), mỗi thư một khoá
+/// `clan-raid:…` / `clan-warlord:{sứ quân}:{lúc khởi binh}:{nhân vật}` nên gửi lại không thành hai thư; gửi được thì bỏ
+/// khỏi danh sách.
 async fn pay(shared: &Shared, now: u64) {
     let cat = shared.cat();
     let pending = shared.clans.book.lock().await.raid_unpaid();
@@ -151,8 +153,8 @@ async fn pay(shared: &Shared, now: u64) {
         }
         let mut paid = Vec::new();
         for m in mails {
-            let mail = rules::reward_mail(&cat, &name, m.stages, m.merit, crate::text::translate())
-                .with_key(m.key(clan));
+            let mail =
+                rules::mail_of(&cat, &name, &m, crate::text::translate()).with_key(m.key(clan));
             match shared.store.send_mail(m.character, mail, now).await {
                 Ok(Some(sent)) => {
                     super::super::mail::push(shared, m.character, &sent);
@@ -175,20 +177,26 @@ pub(crate) async fn running(shared: &Shared, character: i64) -> bool {
     shared.clans.book.lock().await.raid_running(character)
 }
 
-/// Dòng "Tiễu phỉ" của Quân Sư Trại: khởi binh ngay, không hỏi lại [Đo gói DP1]. Người làm nhận Notice và Activity; cả
-/// sứ quân nhận Raid và dòng kênh; người khác đang online nhận "X khởi binh Tiễu phỉ…" (lệnh 105 của game gốc).
+/// Dòng "Tiễu phỉ" / "Phỉ tướng" của Quân Sư Trại: khởi binh ngay, không hỏi lại [Đo gói DP1]. Người làm nhận Notice và
+/// Activity; cả sứ quân nhận Raid và dòng kênh; người khác đang online nhận "X khởi binh Tiễu phỉ…" / "X khởi binh đánh Phỉ
+/// tướng…" (lệnh 105 của game gốc).
 pub(crate) async fn start<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
     me: i64,
     peer: SocketAddr,
+    kind: RaidKind,
 ) -> SessionResult {
     send(w, s2c::NPC_CLOSE, &[]).await?;
     let cat = shared.cat();
     let now = (shared.clock)();
-    let activity = {
+    let (activity, notice) = {
         let mut book = shared.clans.book.lock().await;
-        let plan = match book.start_raid(&cat, me, now) {
+        let started = match kind {
+            RaidKind::Bandits => book.start_raid(&cat, me, now),
+            RaidKind::Warlord => book.start_warlord(&cat, me, now),
+        };
+        let plan = match started {
             Ok(p) => p,
             Err(e) => {
                 drop(book);
@@ -223,7 +231,11 @@ pub(crate) async fn start<W: AsyncWrite + Unpin>(
             .and_then(|c| c.member(me))
             .map(|m| m.name.clone())
             .unwrap_or_default();
-        let called = notice_body(&tr(&ClanNotice::RaidCalled { name }));
+        let called = match kind {
+            RaidKind::Bandits => ClanNotice::RaidCalled { name },
+            RaidKind::Warlord => ClanNotice::WarlordCalled { name },
+        };
+        let called = notice_body(&tr(&called));
         let others: Vec<i64> = members(&book, clan)
             .into_iter()
             .filter(|&id| id != me)
@@ -235,9 +247,11 @@ pub(crate) async fn start<W: AsyncWrite + Unpin>(
                 .presence
                 .send_to(&[id], s2c::CLAN, &activity_of(&book, &cat, id, now));
         }
-        activity_of(&book, &cat, me, now)
+        (activity_of(&book, &cat, me, now), plan.notice)
     };
-    notice_with(w, &ClanNotice::RaidStarted).await?;
+    if let Some(n) = &notice {
+        notice_with(w, n).await?;
+    }
     send(w, s2c::CLAN, &activity).await
 }
 

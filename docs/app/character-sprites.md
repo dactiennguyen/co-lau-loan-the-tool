@@ -283,6 +283,28 @@ Unity:
 - `CharacterRig.ShowLabel(tên, củaMình, sứQuân)` đặt nhãn theo giữa khung và hướng quay. `MapView.ShowHero` gọi nó cho nhân vật của mình.
 - Bản ghi: `CharacterRecord.clan` (`ClanTag`). Ảnh và phông: `Resources/CharacterFxArt.asset`.
 
+<a id="uy-danh-trên-thẻ-remake"></a>
+
+#### Uy danh trên thẻ (remake) [project đặt]
+
+Game gốc chỉ ghi ở Binh pháp Uy danh "Chưa có tác dụng, phần hình sắp có"; mô tả của gốc là "cờ hiệu viền vàng, danh hiệu Danh tướng cho
+Chủ soái". Game gốc không vẽ phần này nên mọi số dưới đây là của remake (khác gốc có chủ ý), không đo từ binary.
+
+- Dữ liệu: giao thức 12, mỗi dòng ClanTags (`s2c` 251) thêm `u8 danh` sau `u8 chức` (1 = sứ quân có Uy danh đang có tác dụng);
+  `ClanTagEntry.Honor` → `ClanTag.honor`. Thẻ của mình dựng từ Mine (Mine không có Uy danh): `RemoteClan.MyTag` lấy byte danh của dòng
+  ClanTags gần nhất cùng mã sứ quân (server luôn gửi dòng của chính mình khi vào khu và khi thẻ đổi).
+- Khi `honor` = 1:
+  - viền vàng `LabelSpec.HonorColor` = `Color.GOLD` (FFD700, `Palette.Name.Gold`) ôm theo hình cờ, dày `LabelSpec.HonorFrame` = 2 đơn vị,
+    nằm dưới cờ; cờ, chữ giữ nguyên chỗ. Cách vẽ: Image `TagFrame` cùng sprite, cùng ô với cờ, vật liệu shader `Games/UI Silhouette`
+    (`Runtime/UI/Shaders/UiSilhouette.shader`: màu = màu đỉnh, alpha = alpha ảnh × alpha đỉnh, nên tô đặc vàng theo alpha, không nhân
+    màu đỏ của cờ) và hiệu ứng lưới `SilhouetteRing` (tám bản lệch đều trên vòng bán kính 2 đơn vị, rồi bản gốc). Shader vào bản build qua
+    trường `silhouetteShader` của `Content/CharacterFxArt.asset`, như các shader vũ khí; thiếu shader thì bỏ viền;
+  - tên sứ quân màu GOLD thay `sqlp.af` (FFD660);
+  - Chủ soái (chức 4) thêm hậu tố cùng hàng: "Tên sứ quân · Danh tướng" (khoá `clan.tag.honored_leader`), căn giữa như tên sứ quân
+    (`CharacterLabelLayout.TagText`, chiều rộng tính cả hậu tố). Không thêm hàng nên không đè tên nhân vật hay danh hiệu phía trên.
+- `honor` = 0: thẻ y hệt trước (không khung, FFD660, chỉ tên sứ quân).
+- Mock: `world:M1+tag=0` (không Uy danh), `world:M1+tag=0+honor=1+role=1` (Tinh binh), `world:M1+tag=0+honor=1+role=4` (Chủ soái).
+
 <a id="hiệu-ứng-vũ-khí"></a>
 
 ### Hiệu ứng vũ khí

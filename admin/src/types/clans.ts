@@ -51,16 +51,22 @@ export interface ClanTactic {
   effect: string
 }
 
-/** Tiễu phỉ tuần này. */
+/** Tiễu phỉ và Phỉ tướng tuần này. */
 export interface ClanRaid {
   started: number
   left: number
   total: number
   cleared: number
+  /** Lượt Phỉ tướng đã khởi binh, còn, tổng (có Hiệu triệu; 0 / 0 khi sứ quân chưa đủ cấp). */
+  warlordStarted: number
+  warlordLeft: number
+  warlordTotal: number
   /** Thư thưởng chờ gửi. */
   unpaid: number
   current: {
-    /** Ải đang đánh, từ 1; stages + 1 là sào huyệt. */
+    /** 0 Tiễu phỉ, 1 Phỉ tướng. */
+    kind: number
+    /** Ải đang đánh, từ 1; stages + 1 là sào huyệt (Phỉ tướng: 1 / 0, left / total là khí lực). */
     stage: number
     stages: number
     left: number

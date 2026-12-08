@@ -10,9 +10,11 @@ namespace Games.UI
     {
         readonly RectTransform _root;
         readonly Text _name, _tagText;
-        readonly Image _tagIcon;
+        readonly Image _tagIcon, _tagFrame;
         readonly CharacterFxArt _art;
         readonly float _unit;
+        /// <summary>Có vật liệu tô đặc: không có thì bỏ viền (Image thường sẽ vẽ lại cờ màu nhân vàng).</summary>
+        readonly bool _honorFrame;
         ClanTag _clan;
         float _centerX, _frameTop;
 
@@ -24,12 +26,21 @@ namespace Games.UI
             _root.anchorMin = _root.anchorMax = _root.pivot = new Vector2(0.5f, 0.5f);
             _root.sizeDelta = Vector2.zero;
             _name = MakeText("Name", TextAnchor.UpperCenter, new Vector2(0.5f, 1));
+            // Viền vàng Uy danh dưới cờ: chính sprite cờ tô đặc vàng theo alpha, tám bản lệch HonorFrame quanh vòng (SilhouetteRing), nên
+            // viền ôm theo hình khiên (docs/app/character-sprites.md#uy-danh-trên-thẻ-remake).
+            _tagFrame = UiKit.Image("TagFrame", _root, Rgb(LabelSpec.HonorColor));
+            _tagFrame.raycastTarget = false;
+            Material silhouette = art != null ? art.Silhouette : null;
+            _honorFrame = silhouette != null;
+            _tagFrame.material = silhouette;
+            _tagFrame.gameObject.AddComponent<SilhouetteRing>().Distance = LabelSpec.HonorFrame * unit;
+            _tagFrame.rectTransform.anchorMin = _tagFrame.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            _tagFrame.rectTransform.pivot = new Vector2(0, 1);
             _tagIcon = UiKit.Image("TagIcon", _root, Color.white);
             _tagIcon.raycastTarget = false;
             _tagIcon.rectTransform.anchorMin = _tagIcon.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
             _tagIcon.rectTransform.pivot = new Vector2(0, 1);
             _tagText = MakeText("TagText", TextAnchor.UpperLeft, new Vector2(0, 1));
-            _tagText.color = Rgb(LabelSpec.TagColor);
             Show("", true, null);
         }
 
@@ -63,7 +74,10 @@ namespace Games.UI
             Sprite icon = _clan != null && _art != null ? _art.Tag(_clan.icon) : null;
             _tagIcon.sprite = icon;
             _tagIcon.enabled = _clan != null && icon != null;
-            _tagText.text = _clan != null ? _clan.name : "";
+            _tagFrame.sprite = icon;
+            _tagFrame.enabled = _honorFrame && _tagIcon.enabled && _clan.honor;
+            _tagText.text = _clan != null ? CharacterLabelLayout.TagText(_clan) : "";
+            _tagText.color = Rgb(_clan != null ? CharacterLabelLayout.TagColor(_clan) : LabelSpec.TagColor);
             _tagText.enabled = _clan != null;
             Layout();
         }
@@ -93,6 +107,8 @@ namespace Games.UI
             _tagIcon.rectTransform.sizeDelta = Vector2.one * (LabelSpec.IconSize * _unit);
             _tagIcon.rectTransform.anchoredPosition =
                 new Vector2(iconLeft, _frameTop - CharacterLabelLayout.IconTop(rowTop, lh)) * _unit;
+            _tagFrame.rectTransform.sizeDelta = _tagIcon.rectTransform.sizeDelta;
+            _tagFrame.rectTransform.anchoredPosition = _tagIcon.rectTransform.anchoredPosition;
             Put(_tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + _centerX, _frameTop - CharacterLabelLayout.TextTop(rowTop, lh));
         }
 

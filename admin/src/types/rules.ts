@@ -129,9 +129,12 @@ export interface ArenaRules {
   ranked: RankedRules
 }
 
-export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit'
+export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
 
-/** Một Binh pháp. Sửa được: `desc`, `clan_level`, `costs`, `effects`, `bonus` (giữ số cấp); còn lại theo world.toml. */
+/**
+ * Một Binh pháp. Sửa được: `desc`, `clan_level`, `costs`, `effects`, `bonus`, `warlord_turns` (giữ số cấp); còn lại theo
+ * world.toml.
+ */
 export interface TacticDef {
   id: number
   name: string
@@ -141,6 +144,8 @@ export interface TacticDef {
   effects: string[]
   effect: TacticEffect
   bonus: number[]
+  /** Lượt Phỉ tướng thêm mỗi tuần từng cấp (Hiệu triệu); không có ở Binh pháp khác. */
+  warlord_turns?: number[]
 }
 
 /** Một mục Quân nhu. Sửa được: `price`, `week`, `clan_level`; `row`, `item` theo world.toml. */
@@ -197,6 +202,16 @@ export interface RaidRules {
   weekly: number
   warlord_weekly: number
   warlord_clan_level: number
+  /** Quái Phỉ tướng (0: tắt) và chữ dòng khởi binh: chỉ sửa trong world.toml. */
+  warlord: number
+  warlord_label: string
+  warlord_hits: number
+  warlord_minutes: number
+  warlord_battles: number
+  warlord_prestige: number
+  warlord_fund: number
+  warlord_merit: number
+  warlord_reward: [number, number][]
   return_secs: number
   check_secs: number
   exp_permille: number

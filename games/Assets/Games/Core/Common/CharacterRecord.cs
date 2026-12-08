@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Clan;
 using Games.Core.Text;
 
 namespace Games.Core.Common
@@ -37,7 +38,7 @@ namespace Games.Core.Common
         {
             var c = (CharacterRecord)MemberwiseClone();
             c.appearance = appearance?.Clone();
-            if (clan != null) c.clan = new ClanTag { id = clan.id, name = clan.name, icon = clan.icon, role = clan.role };
+            if (clan != null) c.clan = new ClanTag { id = clan.id, name = clan.name, icon = clan.icon, role = clan.role, honor = clan.honor };
             return c;
         }
     }
@@ -49,6 +50,9 @@ namespace Games.Core.Common
         public string name = "";
         public int icon;
         public int role;
+        /// <summary>Sứ quân có Uy danh đang có tác dụng (byte danh của ClanTags, giao thức 12): cờ viền vàng, tên vàng; Chủ soái thêm
+        /// danh hiệu "Danh tướng". Chỉ có ở remake (docs/app/character-sprites.md#uy-danh-trên-thẻ-remake).</summary>
+        public bool honor;
 
         // docs/app/character-sprites.md#tên-và-thẻ-sứ-quân-trên-đầu
         public static readonly IReadOnlyList<string> RoleNames =
@@ -57,5 +61,8 @@ namespace Games.Core.Common
         public bool Visible => id > 0;
 
         public string RoleName => role >= 0 && role < RoleNames.Count ? RoleNames[role] : "";
+
+        /// <summary>Chủ soái của sứ quân có Uy danh: thẻ thêm danh hiệu "Danh tướng".</summary>
+        public bool HonoredLeader => honor && role == (int)ClanRole.Leader;
     }
 }

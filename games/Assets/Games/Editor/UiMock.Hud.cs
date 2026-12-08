@@ -25,7 +25,7 @@ namespace Games.EditorTools
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
             "hud-clan-logistics-unpaid", "hud-clan-tactic-detail", "hud-clan-research-confirm", "hud-clan-supplies", "hud-clan-supplies-end", "hud-clan-buy-confirm",
-            "hud-clan-camp-zone", "hud-clan-activity-raid", "hud-clan-activity-lair", "hud-privilege", "hud-privilege-loading", "hud-logout",
+            "hud-clan-camp-zone", "hud-clan-activity-raid", "hud-clan-activity-lair", "hud-clan-activity-warlord", "hud-privilege", "hud-privilege-loading", "hud-logout",
         };
 
         static async Task<bool> HudAt(GameApp app, LocalAuthService auth, string name)

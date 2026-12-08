@@ -67,7 +67,7 @@ namespace Games.UI.Screens
         {
             ClanMine mine = _clan?.Mine;
             if (mine == null || App == null || App.Character == null) return;
-            ClanTag tag = mine.Tag;
+            ClanTag tag = _clan.MyTag;
             if (RemoteClan.SameTag(App.Character.clan, tag)) return;
             App.Character.clan = tag;
             _view?.ShowHeroClan(App.Character);

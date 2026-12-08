@@ -196,5 +196,22 @@ namespace Games.Tests
             raid.Kind = ClanRaidKind.Warlord;
             Assert.AreEqual("Phỉ tướng đang diễn ra", ClanText.RaidTitle(raid));
         }
+
+        [Test]
+        public void Warlord_turn_shows_spirit_not_lair()
+        {
+            const long now = 1_800_000_000_000;
+            // Khối lượt Phỉ tướng của server: ải 1, số ải 0, quái còn / của ải = khí lực còn / tổng (clan.md).
+            var raid = new ClanRaid { Kind = ClanRaidKind.Warlord, Stage = 1, Left = 37, Total = 50, EndsAtMs = (ulong)(now + 90 * 60_000), Fought = 2, Max = 5, Stages = 0, Starter = "NguoiChoiA" };
+            Assert.IsFalse(raid.InLair, "số ải 0: không có sào huyệt");
+            Assert.AreEqual("Phỉ tướng: còn 37 / 50 khí lực", ClanText.RaidStage(raid));
+            Assert.AreEqual("Phỉ tướng đang diễn ra", ClanText.RaidTitle(raid));
+            Assert.AreEqual("Khởi binh: NguoiChoiA", ClanText.RaidStarter(raid));
+            Assert.AreEqual("Còn 1 giờ 30 phút", ClanText.RaidLeft(raid, now));
+            Assert.AreEqual("Bạn đã đánh 2 / 5 trận", ClanText.RaidFought(raid));
+            // Phỉ tướng luôn ghi khí lực, kể cả khi ải lớn hơn số ải (không rơi vào nhánh sào huyệt).
+            raid.Stage = 2;
+            Assert.AreEqual("Phỉ tướng: còn 37 / 50 khí lực", ClanText.RaidStage(raid));
+        }
     }
 }

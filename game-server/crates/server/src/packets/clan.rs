@@ -293,15 +293,21 @@ pub(crate) fn invite_body(c: &Clan, inviter: &str, seconds: u16) -> Vec<u8> {
         .into_bytes()
 }
 
-/// ClanTags: `u16 n, n × {u64 mã nhân vật, u32 mã sứ quân (0 = bỏ thẻ), str tên, u8 cờ, u8 chức}`.
+/// ClanTags: `u16 n, n × {u64 mã nhân vật, u32 mã sứ quân (0 = bỏ thẻ), str tên, u8 cờ, u8 chức, u8 danh}`; `danh` = 1
+/// khi Uy danh của sứ quân đang có tác dụng (giao thức 12).
 pub(crate) fn tags_body(tags: &[(i64, Option<Tag>)]) -> Vec<u8> {
     let tags = &tags[..tags.len().min(u16::MAX as usize)];
     tags.iter()
         .fold(Writer::new().u16(tags.len() as u16), |w, (id, t)| {
             let w = w.u64(*id as u64);
             match t {
-                Some(t) => w.u32(t.clan).str(&t.name).u8(t.flag).u8(t.role.id()),
-                None => w.u32(0).str("").u8(0).u8(0),
+                Some(t) => w
+                    .u32(t.clan)
+                    .str(&t.name)
+                    .u8(t.flag)
+                    .u8(t.role.id())
+                    .u8(t.renown as u8),
+                None => w.u32(0).str("").u8(0).u8(0).u8(0),
             }
         })
         .into_bytes()
@@ -655,12 +661,21 @@ pub mod client {
         rd.done().then_some(v)
     }
 
-    /// ClanTags: `[(mã nhân vật, mã sứ quân, tên, cờ, chức)]`.
-    pub type TagRow = (i64, u32, String, u8, u8);
+    /// ClanTags: `[(mã nhân vật, mã sứ quân, tên, cờ, chức, danh)]`.
+    pub type TagRow = (i64, u32, String, u8, u8, u8);
 
     pub fn tags(payload: &[u8]) -> Option<Vec<TagRow>> {
         let mut rd = Reader::new(payload);
-        let v = rd.list_u16(|r| Some((r.u64()? as i64, r.u32()?, r.str()?, r.u8()?, r.u8()?)))?;
+        let v = rd.list_u16(|r| {
+            Some((
+                r.u64()? as i64,
+                r.u32()?,
+                r.str()?,
+                r.u8()?,
+                r.u8()?,
+                r.u8()?,
+            ))
+        })?;
         rd.done().then_some(v)
     }
 }

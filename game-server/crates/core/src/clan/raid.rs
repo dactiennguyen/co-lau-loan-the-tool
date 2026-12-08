@@ -1,5 +1,6 @@
-//! Tiễu phỉ: lượt đánh phỉ của cả sứ quân ở Sơn Trại M27 (docs/rules/clan.md#tiễu-phỉ). `[clan_raid]` của
-//! `data/world.toml`. Số đo của game gốc: docs/app/events/23-danh-phi.md (DP1, DP2).
+//! Tiễu phỉ và Phỉ tướng: lượt đánh phỉ của cả sứ quân ở Sơn Trại M27 (docs/rules/clan.md#tiễu-phỉ,
+//! docs/rules/clan.md#phỉ-tướng). `[clan_raid]` của `data/world.toml`. Số đo của game gốc: docs/app/events/23-danh-phi.md
+//! (DP1, DP2); Phỉ tướng chỉ có câu nhật ký, kênh (22-su-quan.md), số là project đặt.
 //!
 //! Lượt đang chạy nằm trong tài liệu sứ quân ([`RaidWeek::current`]). Khởi binh và thách đấu đi qua [`Plan`] (ghi rồi
 //! mới đổi sổ: khởi động lại server không cho đánh quá `battles` trận); trận thắng, hết giờ đổi sổ trong bộ nhớ như trận
@@ -35,13 +36,15 @@ const BATTLES_MAX: u8 = 100;
 const MINUTES_MAX: u32 = 24 * 60;
 /// Cấp chỉ số khai của quái ải tối đa (bằng cấp tối đa lớn nhất của bảng EXP).
 const BASE_LEVEL_MAX: u16 = 1000;
+/// Khí lực Phỉ tướng tối đa (kiểm dữ liệu).
+const WARLORD_HITS_MAX: u32 = 100_000;
 
 /// Loại lượt (`sqz.f`; `sqac.c(1)` = "Phỉ tướng", số khác = "Tiễu phỉ"). [Đo code]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, EnumIter)]
 pub enum RaidKind {
     #[default]
     Bandits = 0,
-    /// Phỉ tướng: chưa làm (dòng của Quân Sư Trại báo "chưa mở").
+    /// Phỉ tướng: một "ải" là khí lực chung của Phỉ tướng (docs/rules/clan.md#phỉ-tướng).
     Warlord = 1,
 }
 
@@ -82,9 +85,23 @@ pub struct RaidRules {
     pub battles: u8,
     /// Lượt Tiễu phỉ mỗi tuần (thêm Binh pháp `raid_turns`).
     pub weekly: u8,
-    /// Lượt Phỉ tướng mỗi tuần và cấp sứ quân cần (chỉ để hiện ở tab Hoạt động: Phỉ tướng chưa làm).
+    /// Lượt Phỉ tướng mỗi tuần (thêm Binh pháp `warlord_turns`) và cấp sứ quân cần.
     pub warlord_weekly: u8,
     pub warlord_clan_level: u8,
+    /// Phỉ tướng: quái (0: tắt, dòng `warlord_label` của `start_npc` báo "chưa mở") và chữ dòng khởi binh.
+    pub warlord: u32,
+    pub warlord_label: String,
+    /// Khí lực chung của Phỉ tướng: mỗi trận thắng của cả sứ quân trừ 1, về 0 là hạ.
+    pub warlord_hits: u32,
+    /// Phút một lượt Phỉ tướng, trận mỗi người một lượt (thách đấu là tính).
+    pub warlord_minutes: u32,
+    pub warlord_battles: u8,
+    /// Hạ Phỉ tướng: Thanh thế, quân lương của sứ quân; quân công mỗi người đã đánh (thêm % Binh pháp `warlord_merit`).
+    pub warlord_prestige: u64,
+    pub warlord_fund: u64,
+    pub warlord_merit: u32,
+    /// Quà trong thư "Thưởng Phỉ tướng": `[mã vật phẩm, số lượng]`, khoá giao dịch.
+    pub warlord_reward: Vec<(u32, u16)>,
     /// Hết lượt: sau bấy nhiêu giây người còn ở ải về doanh trại.
     pub return_secs: u32,
     /// Server kiểm hết giờ mỗi bấy nhiêu giây.
@@ -125,6 +142,15 @@ impl Default for RaidRules {
             weekly: 2,
             warlord_weekly: 1,
             warlord_clan_level: 3,
+            warlord: 0,
+            warlord_label: "Phỉ tướng".into(),
+            warlord_hits: 40,
+            warlord_minutes: 30,
+            warlord_battles: 6,
+            warlord_prestige: 800,
+            warlord_fund: 8_000,
+            warlord_merit: 10,
+            warlord_reward: vec![(10003, 2)],
             return_secs: 10,
             check_secs: 5,
             exp_permille: 278,
@@ -150,6 +176,28 @@ impl RaidRules {
     /// Số ải (không kể sào huyệt).
     pub fn stage_count(&self) -> u8 {
         self.stages.len().min(u8::MAX as usize - 1) as u8
+    }
+
+    /// Có Phỉ tướng (dòng `warlord_label` của Quân Sư Trại khởi binh được).
+    pub fn warlord_enabled(&self) -> bool {
+        self.enabled() && self.warlord != 0
+    }
+
+    /// Trận mỗi người một lượt loại `kind`.
+    pub fn battles_of(&self, kind: RaidKind) -> u8 {
+        match kind {
+            RaidKind::Bandits => self.battles,
+            RaidKind::Warlord => self.warlord_battles,
+        }
+    }
+
+    /// Quái thách đấu được của lượt `x`: Phỉ tướng; Sơn Tặc ở các ải, Thủ lĩnh ở sào huyệt.
+    fn target(&self, x: &Raid) -> u32 {
+        match x.kind {
+            RaidKind::Warlord => self.warlord,
+            RaidKind::Bandits if x.at_lair(self.stage_count()) => self.chief,
+            RaidKind::Bandits => self.mob,
+        }
     }
 }
 
@@ -186,6 +234,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     for (what, label) in [
         ("start_label", &r.start_label),
         ("gate_label", &r.gate_label),
+        ("warlord_label", &r.warlord_label),
     ] {
         if label.trim().is_empty() || label.chars().count() > NAME_MAX {
             out.push(format!(
@@ -199,7 +248,16 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.chief != 0 && cat.mob(r.chief).is_none() {
         out.push(format!("clan_raid: Thủ lĩnh {} không có", r.chief));
     }
-    for (what, mob) in [("mob", r.mob), ("chief", r.chief)] {
+    if r.warlord != 0 && cat.mob(r.warlord).is_none() {
+        out.push(format!("clan_raid: Phỉ tướng {} không có", r.warlord));
+    }
+    if r.warlord != 0 && [r.mob, r.chief].contains(&r.warlord) {
+        out.push("clan_raid: warlord phải khác mob, chief".into());
+    }
+    if r.warlord_label == r.start_label {
+        out.push("clan_raid: warlord_label phải khác start_label".into());
+    }
+    for (what, mob) in [("mob", r.mob), ("chief", r.chief), ("warlord", r.warlord)] {
         if mob != 0 && !cat.spawns.iter().any(|s| s.map == r.map && s.mob == mob) {
             out.push(format!(
                 "clan_raid: {what} {mob} cần ít nhất một spawn ở bản đồ {}",
@@ -228,6 +286,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if !(1..=BATTLES_MAX).contains(&r.battles) {
         out.push(format!("clan_raid: battles cần 1–{BATTLES_MAX}"));
     }
+    if !(1..=MINUTES_MAX).contains(&r.warlord_minutes) {
+        out.push(format!("clan_raid: warlord_minutes cần 1–{MINUTES_MAX}"));
+    }
+    if !(1..=BATTLES_MAX).contains(&r.warlord_battles) {
+        out.push(format!("clan_raid: warlord_battles cần 1–{BATTLES_MAX}"));
+    }
+    if !(1..=WARLORD_HITS_MAX).contains(&r.warlord_hits) {
+        out.push(format!("clan_raid: warlord_hits cần 1–{WARLORD_HITS_MAX}"));
+    }
     if r.check_secs == 0 || r.check_secs > 60 || r.return_secs > 600 {
         out.push("clan_raid: check_secs cần 1–60, return_secs tối đa 600".into());
     }
@@ -237,12 +304,18 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.base_level > BASE_LEVEL_MAX {
         out.push(format!("clan_raid: base_level tối đa {BASE_LEVEL_MAX}"));
     }
-    if [r.stage_prestige, r.chief_prestige, r.chief_fund]
-        .iter()
-        .any(|&v| v > XU_MAX)
+    if [
+        r.stage_prestige,
+        r.chief_prestige,
+        r.chief_fund,
+        r.warlord_prestige,
+        r.warlord_fund,
+    ]
+    .iter()
+    .any(|&v| v > XU_MAX)
     {
         out.push(format!(
-            "clan_raid: stage_prestige, chief_prestige, chief_fund tối đa {XU_MAX}"
+            "clan_raid: stage_prestige, chief_prestige, chief_fund, warlord_prestige, warlord_fund tối đa {XU_MAX}"
         ));
     }
     if !(1..=super::MAX_LEVEL).contains(&r.warlord_clan_level) {
@@ -251,12 +324,18 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             super::MAX_LEVEL
         ));
     }
-    if r.reward.len() > REWARD_ITEMS_MAX {
-        out.push(format!("clan_raid: quà tối đa {REWARD_ITEMS_MAX} món"));
-    }
-    for &(item, qty) in &r.reward {
-        if cat.item(item).is_none() || qty == 0 {
-            out.push(format!("clan_raid: quà {item} không có hay số lượng 0"));
+    for (what, reward) in [("reward", &r.reward), ("warlord_reward", &r.warlord_reward)] {
+        if reward.len() > REWARD_ITEMS_MAX {
+            out.push(format!(
+                "clan_raid: {what}: quà tối đa {REWARD_ITEMS_MAX} món"
+            ));
+        }
+        for &(item, qty) in reward {
+            if cat.item(item).is_none() || qty == 0 {
+                out.push(format!(
+                    "clan_raid: {what}: quà {item} không có hay số lượng 0"
+                ));
+            }
         }
     }
 }
@@ -283,13 +362,15 @@ pub fn mob_for(r: &RaidRules, mob: &MobDef, level: u16) -> MobDef {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct RaidWeek {
-    /// Lượt Tiễu phỉ đã khởi binh tuần này.
+    /// Lượt Tiễu phỉ, Phỉ tướng đã khởi binh tuần này.
     pub started: u8,
+    pub warlord_started: u8,
     /// Lượt phá hết (mọi ải và Thủ lĩnh) tuần này; đã thưởng mục tiêu 3 chưa.
     pub cleared: u64,
     pub cleared_done: bool,
     pub current: Option<Raid>,
-    /// Thư "Thưởng Tiễu phỉ" chưa gửi được (quân công đã cộng trong sổ): server chỉ gửi sau khi sổ đã ghi, gửi được thì bỏ.
+    /// Thư "Thưởng Tiễu phỉ" / "Thưởng Phỉ tướng" chưa gửi được (quân công đã cộng trong sổ): server chỉ gửi sau khi sổ
+    /// đã ghi, gửi được thì bỏ.
     pub unpaid: Vec<RaidMail>,
 }
 
@@ -301,12 +382,19 @@ pub struct RaidMail {
     pub stages: u8,
     /// Lúc khởi binh của lượt (cùng mã sứ quân và mã nhân vật làm khoá thư).
     pub started_at: u64,
+    /// Thư Tiễu phỉ hay Phỉ tướng (tài liệu cũ không có: Tiễu phỉ).
+    #[serde(default)]
+    pub kind: RaidKind,
 }
 
 impl RaidMail {
-    /// Khoá thư: mỗi người một thư mỗi lượt.
+    /// Khoá thư: mỗi người một thư mỗi lượt; Phỉ tướng khoá riêng.
     pub fn key(&self, clan: u32) -> String {
-        format!("clan-raid:{clan}:{}:{}", self.started_at, self.character)
+        let what = match self.kind {
+            RaidKind::Bandits => "clan-raid",
+            RaidKind::Warlord => "clan-warlord",
+        };
+        format!("{what}:{clan}:{}:{}", self.started_at, self.character)
     }
 }
 
@@ -331,9 +419,9 @@ pub struct RaidChallenge {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Raid {
     pub kind: RaidKind,
-    /// Ải đang đánh, từ 1; `số ải + 1` là sào huyệt (Thủ lĩnh phỉ).
+    /// Ải đang đánh, từ 1; `số ải + 1` là sào huyệt (Thủ lĩnh phỉ). Phỉ tướng: luôn 1.
     pub stage: u8,
-    /// Quái còn lại và quái của ải đang đánh.
+    /// Quái còn lại và quái của ải đang đánh (Phỉ tướng: khí lực còn / tổng).
     pub left: u32,
     pub total: u32,
     pub started_at: u64,
@@ -341,7 +429,7 @@ pub struct Raid {
     pub ends_at: u64,
     /// Tên người khởi binh.
     pub starter: String,
-    /// Số ải đã phá; đã hạ Thủ lĩnh chưa.
+    /// Số ải đã phá; đã hạ Thủ lĩnh (Phỉ tướng: đã hạ Phỉ tướng) chưa.
     pub broken: u8,
     pub chief_down: bool,
     /// Trận đã đánh (thách đấu là tính) và trận thắng của từng người trong lượt.
@@ -390,9 +478,12 @@ pub struct RaidStatus {
 pub struct RaidEnd {
     pub clan: u32,
     pub clan_name: String,
+    pub kind: RaidKind,
     pub stages: u8,
+    /// Hạ Thủ lĩnh (Phỉ tướng: hạ Phỉ tướng).
     pub chief: bool,
-    /// Người đã đánh trong lượt và quân công cuối lượt của mỗi người (rỗng khi không phá được ải nào).
+    /// Người đã đánh trong lượt và quân công cuối lượt của mỗi người (rỗng khi không phá được ải nào, hay không hạ
+    /// được Phỉ tướng).
     pub rewarded: Vec<(i64, u32)>,
 }
 
@@ -427,14 +518,15 @@ fn turns(cat: &Catalog, c: &Clan) -> RaidTurns {
     let extra = clan_bonus(cat, c, TacticEffect::RaidTurns).min(u8::MAX as u32) as u8;
     let total = r.weekly.saturating_add(extra);
     let warlord = if c.level >= r.warlord_clan_level {
-        r.warlord_weekly
+        let extra = super::camp::warlord_turns(&cat.clan_camp, c).min(u8::MAX as u32) as u8;
+        r.warlord_weekly.saturating_add(extra)
     } else {
         0
     };
     RaidTurns {
         left: total.saturating_sub(c.raid.started),
         total,
-        warlord_left: warlord,
+        warlord_left: warlord.saturating_sub(c.raid.warlord_started),
         warlord_total: warlord,
     }
 }
@@ -482,6 +574,34 @@ pub fn reward_mail(cat: &Catalog, clan: &str, stages: u8, merit: u32, text: Tran
     m.clamped()
 }
 
+/// Thư "Thưởng Phỉ tướng" của Hệ Thống [project đặt theo mẫu "Thưởng Tiễu phỉ"]: quân công đã cộng, quà khoá giao dịch.
+pub fn warlord_mail(cat: &Catalog, clan: &str, merit: u32, text: Translate) -> NewMail {
+    let body = ClanMail::WarlordBody {
+        clan: clan.to_string(),
+        merit,
+    };
+    let mut m = NewMail::system(
+        text(&MailText::Sender),
+        text(&ClanMail::WarlordTitle),
+        text(&body),
+    );
+    m.items = cat
+        .clan_raid
+        .warlord_reward
+        .iter()
+        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .collect();
+    m.clamped()
+}
+
+/// Thư thưởng của `m` (Tiễu phỉ hay Phỉ tướng).
+pub fn mail_of(cat: &Catalog, clan: &str, m: &RaidMail, text: Translate) -> NewMail {
+    match m.kind {
+        RaidKind::Bandits => reward_mail(cat, clan, m.stages, m.merit, text),
+        RaidKind::Warlord => warlord_mail(cat, clan, m.merit, text),
+    }
+}
+
 impl Clan {
     /// Lượt đang đánh (chưa kết thúc).
     pub fn raid_running(&self) -> Option<&Raid> {
@@ -493,20 +613,20 @@ impl Clan {
         turns(cat, self)
     }
 
-    /// Kết thúc lượt đang đánh: Thanh thế, quân lương, nhật ký, quân công cuối lượt, mục tiêu tuần 3. Trả `None` khi
-    /// không có lượt đang đánh.
+    /// Kết thúc lượt đang đánh: Thanh thế, quân lương, nhật ký, quân công cuối lượt, mục tiêu tuần 3 (Phỉ tướng:
+    /// [`Clan::end_warlord`]). Trả `None` khi không có lượt đang đánh.
     fn end_raid(&mut self, cat: &Catalog, now: u64) -> Option<(RaidEnd, Vec<ClanSay>)> {
         let r = &cat.clan_raid;
         let logistics = clan_bonus(cat, self, TacticEffect::RaidMerit);
+        let rally = clan_bonus(cat, self, TacticEffect::WarlordMerit);
         let raid = self.raid.current.as_mut().filter(|x| x.running())?;
         raid.over_at = now.max(1);
         let (stages, chief, started_at) = (raid.broken, raid.chief_down, raid.started_at);
-        let fighters: Vec<i64> = raid
-            .fights
-            .iter()
-            .filter(|(_, &n)| n > 0)
-            .map(|(&id, _)| id)
-            .collect();
+        if raid.kind == RaidKind::Warlord {
+            let fighters = fighters(raid);
+            return Some(self.end_warlord(r, rally, chief, started_at, &fighters, now));
+        }
+        let fighters = fighters(raid);
         let prestige = r.stage_prestige * stages as u64 + if chief { r.chief_prestige } else { 0 };
         let fund = if chief { r.chief_fund } else { 0 };
         self.prestige = self.prestige.saturating_add(prestige);
@@ -527,7 +647,7 @@ impl Clan {
             says.push(ClanSay::RaidEnded { stages });
         }
         // Làm tròn: Hậu cần 10% của 5 quân công là 6 [project đặt].
-        let merit = ((r.end_merit as u64 * (100 + logistics as u64) + 50) / 100) as u32;
+        let merit = with_percent(r.end_merit, logistics);
         let mut rewarded = Vec::new();
         if stages > 0 {
             for &id in &fighters {
@@ -545,6 +665,7 @@ impl Clan {
                 merit,
                 stages,
                 started_at,
+                kind: RaidKind::Bandits,
             }));
         if chief {
             self.raid.cleared += 1;
@@ -568,12 +689,78 @@ impl Clan {
         let end = RaidEnd {
             clan: self.id,
             clan_name: self.name.clone(),
+            kind: RaidKind::Bandits,
             stages,
             chief,
             rewarded,
         };
         Some((end, says))
     }
+
+    /// Kết thúc lượt Phỉ tướng: hạ được thì Thanh thế, quân lương, quân công (Hiệu triệu thêm `rally` %) và thư cho mọi
+    /// người đã đánh; không hạ được thì chỉ nhật ký. Không tính mục tiêu tuần 3.
+    fn end_warlord(
+        &mut self,
+        r: &RaidRules,
+        rally: u32,
+        down: bool,
+        started_at: u64,
+        fighters: &[i64],
+        now: u64,
+    ) -> (RaidEnd, Vec<ClanSay>) {
+        let mut says = Vec::new();
+        let mut rewarded = Vec::new();
+        if down {
+            let (prestige, fund) = (r.warlord_prestige, r.warlord_fund);
+            self.prestige = self.prestige.saturating_add(prestige);
+            self.fund = self.fund.saturating_add(fund);
+            self.log(now, ClanLog::WarlordDown { prestige, fund });
+            says.push(ClanSay::WarlordEnded);
+            let merit = with_percent(r.warlord_merit, rally);
+            for &id in fighters {
+                if let Some(m) = self.member_mut(id) {
+                    m.merit_week = m.merit_week.saturating_add(merit);
+                    m.merit_total = m.merit_total.saturating_add(merit as u64);
+                    rewarded.push((id, merit));
+                }
+            }
+            self.raid
+                .unpaid
+                .extend(rewarded.iter().map(|&(character, merit)| RaidMail {
+                    character,
+                    merit,
+                    stages: 0,
+                    started_at,
+                    kind: RaidKind::Warlord,
+                }));
+        } else {
+            self.log(now, ClanLog::WarlordFailed);
+            says.push(ClanSay::WarlordFailed);
+        }
+        let end = RaidEnd {
+            clan: self.id,
+            clan_name: self.name.clone(),
+            kind: RaidKind::Warlord,
+            stages: 0,
+            chief: down,
+            rewarded,
+        };
+        (end, says)
+    }
+}
+
+/// Người đã thách đấu trong lượt (kể cả thua).
+fn fighters(raid: &Raid) -> Vec<i64> {
+    raid.fights
+        .iter()
+        .filter(|(_, &n)| n > 0)
+        .map(|(&id, _)| id)
+        .collect()
+}
+
+/// `base` thêm `percent` %, làm tròn nửa lên (Hậu cần 10% của 5 quân công là 6) [project đặt].
+fn with_percent(base: u32, percent: u32) -> u32 {
+    ((base as u64 * (100 + percent as u64) + 50) / 100).min(u32::MAX as u64) as u32
 }
 
 impl Book {
@@ -596,8 +783,11 @@ impl Book {
             total: x.total,
             ends_at: x.ends_at,
             fought: x.fights.get(&character).copied().unwrap_or(0),
-            max: cat.clan_raid.battles,
-            stages: cat.clan_raid.stage_count(),
+            max: cat.clan_raid.battles_of(x.kind),
+            stages: match x.kind {
+                RaidKind::Bandits => cat.clan_raid.stage_count(),
+                RaidKind::Warlord => 0,
+            },
             starter: x.starter.clone(),
         })
     }
@@ -617,8 +807,25 @@ impl Book {
     /// Khởi binh Tiễu phỉ (dòng `start_label` của `start_npc`): Thống lĩnh trở lên, không có lượt đang đánh, còn lượt
     /// tuần. Không hỏi lại [Đo gói DP1: chọn dòng là khởi binh].
     pub fn start_raid(&self, cat: &Catalog, actor: i64, now: u64) -> Result<Plan, GameError> {
+        self.start(cat, actor, RaidKind::Bandits, now)
+    }
+
+    /// Khởi binh Phỉ tướng (dòng `warlord_label` của `start_npc`): như Tiễu phỉ, thêm sứ quân cấp ≥ `warlord_clan_level`;
+    /// lượt Phỉ tướng đếm riêng, nhưng không chạy cùng lúc với một lượt Tiễu phỉ (chung một chỗ [`RaidWeek::current`]).
+    pub fn start_warlord(&self, cat: &Catalog, actor: i64, now: u64) -> Result<Plan, GameError> {
+        self.start(cat, actor, RaidKind::Warlord, now)
+    }
+
+    fn start(
+        &self,
+        cat: &Catalog,
+        actor: i64,
+        kind: RaidKind,
+        now: u64,
+    ) -> Result<Plan, GameError> {
         let r = &cat.clan_raid;
-        if !r.enabled() {
+        let warlord = kind == RaidKind::Warlord;
+        if !r.enabled() || (warlord && !r.warlord_enabled()) {
             return Err(ClanError::NotYet.into());
         }
         let (mut c, role) = self.mine(actor, now)?;
@@ -628,40 +835,58 @@ impl Book {
         if c.disbanding() {
             return Err(ClanError::Disbanding.into());
         }
+        if warlord && c.level < r.warlord_clan_level {
+            return Err(ClanError::WarlordClanLevel {
+                level: r.warlord_clan_level,
+            }
+            .into());
+        }
         // Cả trong `return_secs` chờ về sau khi kết thúc: lượt mới chờ lượt cũ đưa người về và xoá.
         if c.raid.current.is_some() {
             return Err(ClanError::RaidRunning.into());
         }
-        if turns(cat, &c).left == 0 {
+        let t = turns(cat, &c);
+        if warlord && t.warlord_left == 0 {
+            return Err(ClanError::WarlordNoTurns.into());
+        }
+        if !warlord && t.left == 0 {
             return Err(ClanError::RaidNoTurns.into());
         }
         let name = c.member(actor).map(|m| m.name.clone()).unwrap_or_default();
-        let first = r.stages.first().copied().unwrap_or(1);
-        c.raid.started = c.raid.started.saturating_add(1);
+        let (first, minutes) = if warlord {
+            c.raid.warlord_started = c.raid.warlord_started.saturating_add(1);
+            (r.warlord_hits.max(1), r.warlord_minutes)
+        } else {
+            c.raid.started = c.raid.started.saturating_add(1);
+            (r.stages.first().copied().unwrap_or(1), r.minutes)
+        };
         c.raid.current = Some(Raid {
-            kind: RaidKind::Bandits,
+            kind,
             stage: 1,
             left: first,
             total: first,
             started_at: now,
-            ends_at: now.saturating_add(r.minutes as u64 * MINUTE_MS),
+            ends_at: now.saturating_add(minutes as u64 * MINUTE_MS),
             starter: name.clone(),
             ..Raid::default()
         });
         let id = c.id;
         let mut plan = Plan::saving(c);
-        plan.says.push((
-            id,
-            ClanSay::RaidStarted {
-                name,
-                stages: r.stage_count(),
-            },
-        ));
-        Ok(plan.notice(ClanNotice::RaidStarted))
+        let (say, notice) = if warlord {
+            (ClanSay::WarlordStarted { name }, ClanNotice::WarlordStarted)
+        } else {
+            let stages = r.stage_count();
+            (
+                ClanSay::RaidStarted { name, stages },
+                ClanNotice::RaidStarted,
+            )
+        };
+        plan.says.push((id, say));
+        Ok(plan.notice(notice))
     }
 
-    /// Thách đấu quái `mob` trong ải: còn lượt đang đánh, đúng quái của ải (Sơn Tặc ở các ải, Thủ lĩnh ở sào huyệt),
-    /// chưa đủ `battles` trận. Tính trận ngay lúc thách đấu [Đo gói DP1: `sqz.k` tăng khi thách đấu]: trả sổ phải ghi
+    /// Thách đấu quái `mob` trong ải: còn lượt đang đánh, đúng quái của ải (Sơn Tặc ở các ải, Thủ lĩnh ở sào huyệt; lượt
+    /// Phỉ tướng chỉ Phỉ tướng), chưa đủ `battles` (Phỉ tướng: `warlord_battles`) trận. Tính trận ngay lúc thách đấu [Đo gói DP1: `sqz.k` tăng khi thách đấu]: trả sổ phải ghi
     /// trước khi mở trận, quái mang cấp `level` của người đánh và vé của trận cho [`Book::raid_won`].
     pub fn raid_fight(
         &self,
@@ -681,13 +906,13 @@ impl Book {
             .as_mut()
             .filter(|x| x.running() && now < x.ends_at)
             .ok_or(ClanError::RaidNone)?;
-        let lair = raid.at_lair(r.stage_count());
-        if mob != if lair { r.chief } else { r.mob } {
+        if mob != r.target(raid) {
             return Err(ClanError::RaidWrongMob.into());
         }
+        let max = r.battles_of(raid.kind);
         let n = raid.fights.entry(character).or_insert(0);
-        if *n >= r.battles {
-            return Err(ClanError::RaidBattlesFull { max: r.battles }.into());
+        if *n >= max {
+            return Err(ClanError::RaidBattlesFull { max }.into());
         }
         *n += 1;
         let ticket = RaidTicket {
@@ -702,8 +927,8 @@ impl Book {
         })
     }
 
-    /// Một trận thắng trong ải của `character` thách đấu bằng `ticket`: trừ một con của ải, phá ải, quân công theo
-    /// `merit_every`; hạ Thủ lĩnh thì lượt kết thúc. `None` (trận không tính, chỉ có EXP như trận dở) khi lượt đã kết thúc
+    /// Một trận thắng trong ải của `character` thách đấu bằng `ticket`: trừ một con của ải (Phỉ tướng: một khí lực), phá
+    /// ải, quân công theo `merit_every`; hạ Thủ lĩnh (Phỉ tướng hết khí lực) thì lượt kết thúc. `None` (trận không tính, chỉ có EXP như trận dở) khi lượt đã kết thúc
     /// trong lúc đánh, khi là trận của lượt khác, hay khi ải đã đổi từ lúc thách đấu (người khác phá ải trước).
     pub fn raid_won(
         &mut self,
@@ -722,12 +947,7 @@ impl Book {
             x.running()
                 && x.started_at == ticket.started_at
                 && x.stage == ticket.stage
-                && ticket.mob
-                    == if x.at_lair(r.stage_count()) {
-                        r.chief
-                    } else {
-                        r.mob
-                    }
+                && ticket.mob == r.target(x)
         })?;
         self.dirty.insert(id);
         let mut win = RaidWin {
@@ -741,7 +961,11 @@ impl Book {
         let mut done = false;
         if raid.left == 0 {
             win.broke = true;
-            if raid.at_lair(r.stage_count()) {
+            if raid.kind == RaidKind::Warlord {
+                raid.chief_down = true;
+                win.says.push(ClanSay::WarlordDown);
+                done = true;
+            } else if raid.at_lair(r.stage_count()) {
                 raid.chief_down = true;
                 win.says.push(ClanSay::ChiefDown);
                 done = true;

@@ -49,8 +49,9 @@ namespace Games.Core.Clan
 
         public bool MaxLevel => PrestigeNext == 0;
 
-        /// <summary>Thẻ trên đầu của chính mình (client không biết mã nhân vật của mình nên dựng từ Mine); null khi chưa vào.</summary>
-        public ClanTag? Tag => Joined ? new ClanTag { id = (int)Id, name = Name, icon = Flag, role = (int)MyRole } : null;
+        /// <summary>Thẻ trên đầu của chính mình (client không biết mã nhân vật của mình nên dựng từ Mine); null khi chưa vào. Mine không có
+        /// Uy danh: <paramref name="honor"/> lấy từ dòng ClanTags của sứ quân mình (<see cref="RemoteClan.MyTag"/>).</summary>
+        public ClanTag? TagWith(bool honor) => Joined ? new ClanTag { id = (int)Id, name = Name, icon = Flag, role = (int)MyRole, honor = honor } : null;
     }
 
     /// <summary>Một trang danh sách sứ quân (List, như <c>sqp</c>).</summary>
@@ -209,7 +210,8 @@ namespace Games.Core.Clan
         public int Seconds;
     }
 
-    /// <summary>Một dòng ClanTags (S2C 251): thẻ của một nhân vật; mã sứ quân 0 là bỏ thẻ.</summary>
+    /// <summary>Một dòng ClanTags (S2C 251): thẻ của một nhân vật; mã sứ quân 0 là bỏ thẻ. <see cref="Honor"/>: sứ quân có Uy danh đang có
+    /// tác dụng (giao thức 12).</summary>
     public sealed class ClanTagEntry
     {
         public ulong CharacterId;
@@ -217,8 +219,9 @@ namespace Games.Core.Clan
         public string Name = "";
         public int Flag;
         public ClanRole Role;
+        public bool Honor;
 
         /// <summary>Thẻ vẽ trên đầu; null khi không có sứ quân.</summary>
-        public ClanTag? Tag => ClanId == 0 ? null : new ClanTag { id = (int)ClanId, name = Name, icon = Flag, role = (int)Role };
+        public ClanTag? Tag => ClanId == 0 ? null : new ClanTag { id = (int)ClanId, name = Name, icon = Flag, role = (int)Role, honor = Honor };
     }
 }

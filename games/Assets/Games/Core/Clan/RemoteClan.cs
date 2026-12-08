@@ -45,6 +45,10 @@ namespace Games.Core.Clan
         /// <summary>Thẻ sứ quân của một người chơi khác (ClanTags); null khi không có.</summary>
         ClanTag? TagOf(ulong characterId);
 
+        /// <summary>Thẻ trên đầu của chính mình: dựng từ Mine (client không biết mã nhân vật của mình), Uy danh lấy từ dòng ClanTags gần
+        /// nhất của sứ quân mình; null khi chưa nhận Mine hay chưa vào.</summary>
+        ClanTag? MyTag { get; }
+
         /// <summary>Tăng mỗi lần thẻ của ai đó đổi (ClanTags, hay Mine đổi thẻ của mình).</summary>
         int TagsVersion { get; }
 
@@ -79,6 +83,8 @@ namespace Games.Core.Clan
     {
         readonly Func<int, byte[], bool> _send;
         readonly Dictionary<ulong, ClanTag> _tags = new Dictionary<ulong, ClanTag>();
+        /// <summary>Byte danh (Uy danh) của dòng ClanTags gần nhất theo mã sứ quân; Mine không có trường này nên thẻ của mình đọc ở đây.</summary>
+        readonly Dictionary<uint, bool> _honorByClan = new Dictionary<uint, bool>();
         static readonly IReadOnlyList<ClanTagEntry> NoEntries = new ClanTagEntry[0];
 
         public RemoteClan(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
@@ -122,6 +128,8 @@ namespace Games.Core.Clan
 
         public ClanTag? TagOf(ulong characterId) => _tags.TryGetValue(characterId, out ClanTag t) ? t : null;
 
+        public ClanTag? MyTag => Mine?.TagWith(Mine.Joined && _honorByClan.TryGetValue(Mine.Id, out bool honor) && honor);
+
         public bool Send(ClanRequest request) => _send(Opcodes.C2S.Clan, ClanMessages.Write(request ?? throw new ArgumentNullException(nameof(request))));
 
         void Take(ClanReply reply)
@@ -129,9 +137,9 @@ namespace Games.Core.Clan
             switch (reply.Kind)
             {
                 case ClanKind.Mine:
-                    ClanTag? before = Mine?.Tag;
+                    ClanTag? before = MyTag;
                     Mine = reply.Mine;
-                    if (!SameTag(before, Mine?.Tag))
+                    if (!SameTag(before, MyTag))
                     {
                         TagsVersion++;
                         TagsChanged?.Invoke(NoEntries);
@@ -184,6 +192,7 @@ namespace Games.Core.Clan
                 ClanTag? tag = e.Tag;
                 if (tag == null) _tags.Remove(e.CharacterId);
                 else _tags[e.CharacterId] = tag;
+                if (e.ClanId != 0) _honorByClan[e.ClanId] = e.Honor;
                 if (IsOtherPlayer == null || !IsOtherPlayer(e.CharacterId)) maybeMine = true;
             }
             TagsVersion++;
@@ -191,9 +200,9 @@ namespace Games.Core.Clan
             if (maybeMine && IsOtherPlayer != null) Send(ClanRequest.Mine());
         }
 
-        /// <summary>Hai thẻ vẽ giống nhau (cùng có/không, cùng mã, tên, cờ, chức).</summary>
+        /// <summary>Hai thẻ vẽ giống nhau (cùng có/không, cùng mã, tên, cờ, chức, Uy danh).</summary>
         public static bool SameTag(ClanTag? a, ClanTag? b) =>
-            a == null ? b == null : b != null && (a.id, a.name, a.icon, a.role) == (b.id, b.name, b.icon, b.role);
+            a == null ? b == null : b != null && (a.id, a.name, a.icon, a.role, a.honor) == (b.id, b.name, b.icon, b.role, b.honor);
 
         /// <summary>Đăng xuất, mất kết nối: quên dữ liệu của phiên cũ.</summary>
         public void Reset()
@@ -212,6 +221,7 @@ namespace Games.Core.Clan
             Tactics = null;
             Supplies = null;
             _tags.Clear();
+            _honorByClan.Clear();
             TagsVersion++;
         }
     }

@@ -99,6 +99,11 @@ pub enum ClanError {
     },
     RaidWrongMob,
     RaidEnterViaCamp,
+    /// Phỉ tướng (docs/rules/clan.md#phỉ-tướng): sứ quân chưa đủ cấp, hết lượt tuần.
+    WarlordClanLevel {
+        level: u8,
+    },
+    WarlordNoTurns,
     /// Trang quản trị (docs/rules/admin.md#sứ-quân).
     AdminKickLeader,
     AlreadyLeader,
@@ -165,6 +170,8 @@ impl Msg for ClanError {
             Self::RaidBattlesFull { .. } => "clan.raid_battles_full",
             Self::RaidWrongMob => "clan.raid_wrong_mob",
             Self::RaidEnterViaCamp => "clan.raid_enter_via_camp",
+            Self::WarlordClanLevel { .. } => "clan.warlord_clan_level",
+            Self::WarlordNoTurns => "clan.warlord_no_turns",
             Self::AdminKickLeader => "clan.admin_kick_leader",
             Self::AlreadyLeader => "clan.already_leader",
             Self::AdminBelowZero => "clan.admin_below_zero",
@@ -197,7 +204,9 @@ impl Msg for ClanError {
             Self::NeedPrestige { need } | Self::NeedFund { need } | Self::NeedMerit { need } => {
                 vec![("need", thousands(*need))]
             }
-            Self::TacticLocked { level } | Self::SupplyLocked { level } => {
+            Self::TacticLocked { level }
+            | Self::SupplyLocked { level }
+            | Self::WarlordClanLevel { level } => {
                 vec![("level", level.to_string())]
             }
             Self::StayTooShort { days } => vec![("days", days.to_string())],
@@ -235,6 +244,8 @@ pub enum ClanNotice {
     RaidStarted,
     RaidCalled { name: String },
     RaidOver { secs: u32 },
+    WarlordStarted,
+    WarlordCalled { name: String },
 }
 
 impl Msg for ClanNotice {
@@ -263,6 +274,8 @@ impl Msg for ClanNotice {
             Self::RaidStarted => "clan.raid_started",
             Self::RaidCalled { .. } => "clan.raid_called",
             Self::RaidOver { .. } => "clan.raid_over",
+            Self::WarlordStarted => "clan.warlord_started",
+            Self::WarlordCalled { .. } => "clan.warlord_called",
         }
     }
 
@@ -280,7 +293,8 @@ impl Msg for ClanNotice {
             | Self::RoleSet { name, .. }
             | Self::Transferred { name }
             | Self::Left { name }
-            | Self::RaidCalled { name } => vec![("name", name.clone())],
+            | Self::RaidCalled { name }
+            | Self::WarlordCalled { name } => vec![("name", name.clone())],
             Self::RaidOver { secs } => vec![("secs", secs.to_string())],
             Self::Donated { xu, merit } => {
                 vec![("xu", thousands(*xu)), ("merit", merit.to_string())]
@@ -298,7 +312,8 @@ impl Msg for ClanNotice {
             | Self::DisbandCancelled
             | Self::NoticeSaved
             | Self::AdmissionSaved
-            | Self::RaidStarted => Vec::new(),
+            | Self::RaidStarted
+            | Self::WarlordStarted => Vec::new(),
         }
     }
 
@@ -415,6 +430,12 @@ pub enum ClanLog {
         prestige: u64,
         fund: u64,
     },
+    /// Lượt Phỉ tướng kết thúc: đã hạ / không hạ được.
+    WarlordDown {
+        prestige: u64,
+        fund: u64,
+    },
+    WarlordFailed,
 }
 
 impl Msg for ClanLog {
@@ -448,6 +469,8 @@ impl Msg for ClanLog {
             Self::Research { .. } => "clan.log.research",
             Self::Raid { .. } => "clan.log.raid",
             Self::RaidCleared { .. } => "clan.log.raid_cleared",
+            Self::WarlordDown { .. } => "clan.log.warlord_down",
+            Self::WarlordFailed => "clan.log.warlord_failed",
         }
     }
 
@@ -479,7 +502,11 @@ impl Msg for ClanLog {
             ],
             Self::UpkeepPaid { xu } | Self::UpkeepMissed { xu } => vec![("xu", thousands(*xu))],
             Self::Goal { prestige } => vec![("prestige", thousands(*prestige))],
-            Self::AdminNotice | Self::AdminChatCleared => Vec::new(),
+            Self::AdminNotice | Self::AdminChatCleared | Self::WarlordFailed => Vec::new(),
+            Self::WarlordDown { prestige, fund } => vec![
+                ("prestige", thousands(*prestige)),
+                ("fund", thousands(*fund)),
+            ],
             Self::AdminFunds { prestige, fund } => {
                 vec![("prestige", signed(*prestige)), ("fund", signed(*fund))]
             }
@@ -560,6 +587,13 @@ pub enum ClanSay {
         stages: u8,
     },
     GoalRaid,
+    /// Phỉ tướng: khởi binh, hạ Phỉ tướng, kết thúc (đã hạ / không hạ được).
+    WarlordStarted {
+        name: String,
+    },
+    WarlordDown,
+    WarlordEnded,
+    WarlordFailed,
 }
 
 impl Msg for ClanSay {
@@ -579,12 +613,18 @@ impl Msg for ClanSay {
             Self::RaidEnded { .. } => "clan.say.raid_ended",
             Self::RaidCleared { .. } => "clan.say.raid_cleared",
             Self::GoalRaid => "clan.say.goal_raid",
+            Self::WarlordStarted { .. } => "clan.say.warlord_started",
+            Self::WarlordDown => "clan.say.warlord_down",
+            Self::WarlordEnded => "clan.say.warlord_ended",
+            Self::WarlordFailed => "clan.say.warlord_failed",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::Joined { name } | Self::Left { name } => vec![("name", name.clone())],
+            Self::Joined { name } | Self::Left { name } | Self::WarlordStarted { name } => {
+                vec![("name", name.clone())]
+            }
             Self::Donated { name, xu } => vec![("name", name.clone()), ("xu", thousands(*xu))],
             Self::LevelUp { level } => vec![("level", level.to_string())],
             Self::RaidStarted { name, stages } => {
@@ -600,18 +640,26 @@ impl Msg for ClanSay {
             | Self::Goal
             | Self::GoalActivity
             | Self::ChiefDown
-            | Self::GoalRaid => Vec::new(),
+            | Self::GoalRaid
+            | Self::WarlordDown
+            | Self::WarlordEnded
+            | Self::WarlordFailed => Vec::new(),
         }
     }
 }
 
-/// Thư thưởng Tiễu phỉ của Hệ Thống [Đo gói DP2].
+/// Thư thưởng Tiễu phỉ của Hệ Thống [Đo gói DP2]; thư thưởng Phỉ tướng theo cùng mẫu [project đặt].
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ClanMail {
     RaidTitle,
     RaidBody {
         clan: String,
         stages: u8,
+        merit: u32,
+    },
+    WarlordTitle,
+    WarlordBody {
+        clan: String,
         merit: u32,
     },
 }
@@ -621,12 +669,17 @@ impl Msg for ClanMail {
         match self {
             Self::RaidTitle => "clan.mail.raid_title",
             Self::RaidBody { .. } => "clan.mail.raid_body",
+            Self::WarlordTitle => "clan.mail.warlord_title",
+            Self::WarlordBody { .. } => "clan.mail.warlord_body",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::RaidTitle => Vec::new(),
+            Self::RaidTitle | Self::WarlordTitle => Vec::new(),
+            Self::WarlordBody { clan, merit } => {
+                vec![("clan", clan.clone()), ("merit", merit.to_string())]
+            }
             Self::RaidBody {
                 clan,
                 stages,

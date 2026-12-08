@@ -157,10 +157,12 @@ pub(crate) struct TacticOut {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RaidNowOut {
-    /// Ải đang đánh, từ 1; `stages + 1` là sào huyệt.
+    /// 0 Tiễu phỉ, 1 Phỉ tướng.
+    kind: u8,
+    /// Ải đang đánh, từ 1; `stages + 1` là sào huyệt (Phỉ tướng: 1 / 0).
     stage: u8,
     stages: u8,
-    /// Quái còn lại và quái của ải đang đánh.
+    /// Quái còn lại và quái của ải đang đánh (Phỉ tướng: khí lực còn / tổng).
     left: u32,
     total: u32,
     started_at: u64,
@@ -179,6 +181,10 @@ pub(crate) struct RaidOut {
     total: u8,
     /// Lượt phá hết tuần này.
     cleared: u64,
+    /// Lượt Phỉ tướng đã khởi binh, còn, tổng tuần này (tổng có Hiệu triệu; 0 khi sứ quân chưa đủ cấp).
+    warlord_started: u8,
+    warlord_left: u8,
+    warlord_total: u8,
     /// Thư thưởng chờ gửi.
     unpaid: usize,
     /// Lượt đang đánh, không có thì `null`.
@@ -274,10 +280,17 @@ fn raid(cat: &Catalog, c: &Clan) -> RaidOut {
         left: turns.left,
         total: turns.total,
         cleared: c.raid.cleared,
+        warlord_started: c.raid.warlord_started,
+        warlord_left: turns.warlord_left,
+        warlord_total: turns.warlord_total,
         unpaid: c.raid.unpaid.len(),
         current: c.raid_running().map(|x| RaidNowOut {
+            kind: x.kind.id(),
             stage: x.stage,
-            stages: cat.clan_raid.stage_count(),
+            stages: match x.kind {
+                gc::RaidKind::Bandits => cat.clan_raid.stage_count(),
+                gc::RaidKind::Warlord => 0,
+            },
             left: x.left,
             total: x.total,
             started_at: x.started_at,

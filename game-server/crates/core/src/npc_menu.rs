@@ -86,6 +86,9 @@ pub enum Action {
     /// (docs/rules/clan.md#tiễu-phỉ).
     RaidStart,
     RaidEnter,
+    /// Dòng `warlord_label` của `[clan_raid] start_npc` khi có Phỉ tướng (`warlord` ≠ 0): khởi binh Phỉ tướng
+    /// (docs/rules/clan.md#phỉ-tướng); không có thì dòng báo "chưa mở" như việc chưa làm.
+    WarlordStart,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
@@ -270,6 +273,9 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
             if n == npc_id && label == l {
                 return Some(a);
             }
+        }
+        if r.warlord_enabled() && r.start_npc == npc_id && label == r.warlord_label {
+            return Some(Action::WarlordStart);
         }
     }
     if label == CLOSE_LABEL {
