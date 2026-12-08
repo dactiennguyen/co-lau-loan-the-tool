@@ -91,8 +91,9 @@ fn every_spawn_walks_a_lane_around_its_cell() {
     }
 }
 
-/// NPC của M16 Thiên Môn, M17 Mẫu Sơn (chuỗi 63–80, đặt tay): chân (x + 16, y + 32) đứng đúng trên mặt đất của lưới,
-/// không đứng trên làn quái (lớp 3 không mở). Vẽ lại map thì kiểm lại chỗ NPC trong world.toml.
+/// NPC của M16 Thiên Môn, M17 Mẫu Sơn (chuỗi 63–80), M30 Tuyết Lĩnh (chuỗi 81–88) và M31 Hỏa Diệm Sơn (đặt tay):
+/// chân (x + 16, y + 32) đứng đúng trên mặt đất của lưới, không đứng trên làn quái (lớp 3 không mở). Vẽ lại map thì kiểm
+/// lại chỗ NPC trong world.toml.
 #[test]
 fn npcs_of_the_new_maps_stand_on_ground() {
     let cat = crate::data::Catalog::builtin();
@@ -100,9 +101,9 @@ fn npcs_of_the_new_maps_stand_on_ground() {
     let npcs: Vec<_> = cat
         .npcs
         .iter()
-        .filter(|n| matches!(n.map, 16 | 17))
+        .filter(|n| matches!(n.map, 16 | 17 | 30 | 31))
         .collect();
-    assert_eq!(npcs.len(), 8);
+    assert_eq!(npcs.len(), 18);
     for n in npcs {
         let l = all.get(n.map).unwrap();
         let (fx, fy) = (n.x + 16, n.y + 32);

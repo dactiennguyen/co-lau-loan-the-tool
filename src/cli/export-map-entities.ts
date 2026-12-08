@@ -123,6 +123,11 @@ const REMAKE_NPCS = [
   { id: 181, name: 'Thợ Săn Lạc Hồ', sheet: 110500, text: 'Ta săn trên núi này bốn mươi năm, chưa thấy mùa đông nào dữ như năm nay.' },
   { id: 182, name: 'Đô Úy Bạch Phong', sheet: 110510, text: 'Quân biên ải chỉ phục kẻ mạnh.' },
   { id: 183, name: 'Hộ Quân Tuyết Lĩnh', sheet: 110520, text: 'Muốn qua trại, hãy thắng ta trước.' },
+  { id: 184, name: 'Đồn Trưởng Lý Viêm', sheet: 110530, text: 'Khí đen trốn vào lòng núi lửa, Tiền Đồn này là chốt chặn cuối cùng.' },
+  { id: 185, name: 'Thợ Rèn Mạc Thiết', sheet: 110540, text: 'Lửa núi này rèn được thép tốt nhất thiên hạ, chỉ tiếc dạo này nó nóng quá mức.' },
+  { id: 186, name: 'Đạo Sĩ Xích Tùng', sheet: 110550, text: 'Bùa của ta chỉ giữ được cửa động thêm ít ngày nữa thôi.' },
+  { id: 187, name: 'Võ Sư Liệt Hỏa', sheet: 110560, text: 'Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ.' },
+  { id: 188, name: 'Hỏa Vệ Thống Lĩnh', sheet: 110570, text: 'Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi.' },
 ];
 for (const n of REMAKE_NPCS)
   if (!npcs.has(n.id))

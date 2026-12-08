@@ -124,6 +124,26 @@ server**, chỉ cần **Game publish**. `MapEntityArt.asset` thuộc nhóm Addre
 `out/` vào `games/Assets/GameAssets/npcs/`, thêm 5 dòng `REMAKE_NPCS`, `npm run export:entities` (MapEntityArt.asset thêm
 10 tấm). Bảng duyệt `ai/m30/review_phone.png`. Còn để ý: Lạc Hồ mặt hơi hài (mũi đỏ); chân dung Tạ Băng lưỡi kích cạnh đầu.
 
+### M31 Hỏa Diệm Sơn (đã gắn)
+
+5 NPC 184–188 (`npcs_m31.py`, chạy qua `m30.py` như M30; tên tạm): map đá nâu đỏ, dung nham nên NPC lấy màu nổi trên nền đỏ.
+
+| NPC | Tấm | Khuôn (cỡ) | Mẫu nét | Nhân vật |
+|---|---|---|---|---|
+| 184 Đồn Trưởng Lý Viêm | 110530 | 110170 | 110160, 110080, 110370 | nữ chỉ huy Tiền Đồn, tóc đuôi ngựa cao, giáp xanh ngọc viền vàng, kiếm bên hông, cuộn bản đồ |
+| 185 Thợ Rèn Mạc Thiết | 110540 | 110060 (h 170) | 110050, 110230, 110300 | thợ rèn già lùn, đầu hói khăn lam, ria trắng, tạp dề da nâu, búa rèn vác vai, kìm |
+| 186 Đạo Sĩ Xích Tùng | 110550 | 110120 (h 180) | 110160, 110290, 110010 | đạo sĩ trung niên, búi tóc mão sen vàng, râu dê đen, áo trắng viền đỏ son, phất trần, bùa vàng, hồ lô |
+| 187 Võ Sư Liệt Hỏa | 110560 | 110340 | 110060, 110290, 110120 | võ sư trẻ cơ bắp, búi tóc khăn cam bay, áo võ đen cổ cam, côn đỏ đai vàng |
+| 188 Hỏa Vệ Thống Lĩnh | 110570 | 110330 | 110370, 110300, 110050 | lính trưởng, mũ sắt đen chóp lửa vàng, giáp hắc diện thạch đen tím, váy cam, rìu chiến |
+
+Mỗi NPC một bản Codex (stand1, portrait1), đều dùng được ngay. Gắn bằng `wire.py m31 --write` (`wire.py` thêm nhóm `m31`:
+NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `world.toml`); `MapEntityArt.asset` thêm 10 tấm. Chỗ đứng:
+[quests.md](../../game-server/docs/rules/quests.md) mục M31. Bảng duyệt cỡ thật (`m31_board.py`): `ai/m31/review_world.png`
+(M31 quanh từng NPC, phóng 2 như màn 2400×1080, NPC gốc 110170 cạnh Lý Viêm để so cỡ), `ai/m31/review_talk.png` (khung
+đứng 0/1 và chân dung). Chưa chạy bản sao Unity (`mirror_npc.py` chỉ biết M16/M17).
+Số đo (`m30.py npc_art report`): viền V 0,19–0,23, sạn đứng 2,9–6,9 (gốc ≤ 7,7); đoạn ngắn đứng 2,6–6,9, riêng Xích Tùng
+**8,4** (trên max gốc 7,6: chữ trên bùa vàng và hoa văn viền áo), chân dung 1,5–4,4.
+
 ## 6. Số đo và còn khác gốc
 
 Số `npc_check.py numbers` (khung 0 tấm ×2, `ai/numbers.txt`; chân dung trong tệp). Đoạn ngắn = đoạn nét trong ≤ 12 điểm trên
