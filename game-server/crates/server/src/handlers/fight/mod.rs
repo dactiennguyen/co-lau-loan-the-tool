@@ -412,7 +412,7 @@ async fn start<W: AsyncWrite + Unpin>(
         .is_some_and(|s| game_core::luyen_nguc::floor(cat, s.map).is_some());
     battle.timed = boss.is_some() || (map_boss.is_none() && luyen_nguc);
     if let Some(j) = boss {
-        battle.world_boss(j.hp, j.max_hp);
+        battle.world_boss(&j);
     }
     if let Some(j) = map_boss {
         battle.mob.hp = j.hp;

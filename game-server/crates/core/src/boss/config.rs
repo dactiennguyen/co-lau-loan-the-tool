@@ -42,15 +42,60 @@ impl Prize {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
-#[serde(deny_unknown_fields)]
+#[serde(from = "TierInput")]
 pub struct BossTier {
     pub min_level: u16,
     /// Không khai: không giới hạn trên.
-    #[serde(default = "no_cap")]
     pub max_level: u16,
     pub threshold: u64,
-    #[serde(default = "participation")]
     pub reward: Prize,
+    /// Tấn công, P.Thủ của boss trong trận của người bậc này (thay chỉ số của `[[mob]]`). Không khai: theo
+    /// [`tier_stats`] của `min_level`. docs/rules/boss.md#luật
+    pub attack: u32,
+    pub defense: u32,
+}
+
+/// Dạng khai của [`BossTier`] (`data/world.toml`, bản sửa của quản trị viên lưu trước khi có Tấn công, P.Thủ).
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TierInput {
+    min_level: u16,
+    #[serde(default = "no_cap")]
+    max_level: u16,
+    threshold: u64,
+    #[serde(default = "participation")]
+    reward: Prize,
+    #[serde(default)]
+    attack: Option<u32>,
+    #[serde(default)]
+    defense: Option<u32>,
+}
+
+impl From<TierInput> for BossTier {
+    fn from(t: TierInput) -> Self {
+        let (attack, defense) = tier_stats(t.min_level);
+        BossTier {
+            min_level: t.min_level,
+            max_level: t.max_level,
+            threshold: t.threshold,
+            reward: t.reward,
+            attack: t.attack.unwrap_or(attack),
+            defense: t.defense.unwrap_or(defense),
+        }
+    }
+}
+
+/// Tấn công, P.Thủ mặc định của boss thế giới cho bậc bắt đầu từ cấp `min_level` (chủ game 08/12: Bạch Hổ "như bao
+/// cát", cho đánh đau theo cấp). Tấn công gần Tấn công của boss bản đồ cùng khung cấp; P.Thủ giữ 100 như 05/12 để
+/// tốc độ gây sát thương vào máu chung không đổi. Số project đặt, sửa ở trang admin Boss.
+pub fn tier_stats(min_level: u16) -> (u32, u32) {
+    let attack = match min_level {
+        ..=50 => 250,
+        51..=100 => 550,
+        101..=150 => 1200,
+        _ => 2000,
+    };
+    (attack, 100)
 }
 
 fn no_cap() -> u16 {
@@ -96,11 +141,16 @@ fn top() -> u8 {
 }
 
 pub fn bach_ho_tiers() -> Vec<BossTier> {
-    let t = |min_level, max_level, threshold| BossTier {
-        min_level,
-        max_level,
-        threshold,
-        reward: participation(),
+    let t = |min_level, max_level, threshold| {
+        let (attack, defense) = tier_stats(min_level);
+        BossTier {
+            min_level,
+            max_level,
+            threshold,
+            reward: participation(),
+            attack,
+            defense,
+        }
     };
     vec![
         t(30, 50, 3_000),

@@ -1546,6 +1546,9 @@ export interface BossTier {
   max_level: number;
   threshold: number;
   reward: BossPrize;
+  /** Tấn công, P.Thủ của boss trong trận người bậc này (server điền mặc định theo cấp khi chưa khai). */
+  attack: number;
+  defense: number;
 }
 
 export interface WorldBossDef {

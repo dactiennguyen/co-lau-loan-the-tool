@@ -80,6 +80,17 @@ function TiersTable({ tiers, onChange }: { tiers: BossTier[]; onChange: (fn: (t:
       ),
     },
     {
+      title: <Tooltip title="Chỉ số của boss khi người chơi bậc này vào đánh; boss đánh như cùng cấp với người chơi">Boss Tấn công / P.Thủ</Tooltip>,
+      key: 'stats',
+      width: 170,
+      render: (_, t, i) => (
+        <Space size={4}>
+          <IntInput size="small" aria-label="Tấn công của boss" min={0} width={76} value={t.attack} onChange={(v) => onChange((d) => void (d[i].attack = v))} />
+          <IntInput size="small" aria-label="P.Thủ của boss" min={0} width={76} value={t.defense} onChange={(v) => onChange((d) => void (d[i].defense = v))} />
+        </Space>
+      ),
+    },
+    {
       title: 'Quà tham gia',
       key: 'reward',
       render: (_, t, i) => <PrizeFields withXu value={t.reward} onChange={(v) => onChange((d) => void (d[i].reward = v))} />,
@@ -104,7 +115,7 @@ function TiersTable({ tiers, onChange }: { tiers: BossTier[]; onChange: (fn: (t:
             const last = d[d.length - 1]
             const from = last ? (last.max_level === LEVEL_ANY ? last.min_level + 50 : last.max_level + 1) : 1
             if (last && last.max_level === LEVEL_ANY) last.max_level = from - 1
-            d.push({ min_level: from, max_level: LEVEL_ANY, threshold: last?.threshold ?? 0, reward: last ? structuredClone(last.reward) : emptyPrize() })
+            d.push({ min_level: from, max_level: LEVEL_ANY, threshold: last?.threshold ?? 0, reward: last ? structuredClone(last.reward) : emptyPrize(), attack: last?.attack ?? 250, defense: last?.defense ?? 100 })
           })
         }
       >

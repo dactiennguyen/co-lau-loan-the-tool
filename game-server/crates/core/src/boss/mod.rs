@@ -191,6 +191,9 @@ pub struct Joined {
     pub session: u32,
     pub hp: u32,
     pub max_hp: u32,
+    /// Tấn công, P.Thủ của boss theo bậc của người vào ([`BossTier`]).
+    pub attack: u32,
+    pub defense: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -481,10 +484,17 @@ impl Pool {
             fighting: false,
         });
         p.fighting = true;
+        let (attack, defense) = self
+            .def
+            .tiers
+            .get((tier as usize).wrapping_sub(1))
+            .map_or_else(|| config::tier_stats(level), |t| (t.attack, t.defense));
         Ok(Joined {
             session: self.session,
             hp: self.hp,
             max_hp: self.def.hp,
+            attack,
+            defense,
         })
     }
 

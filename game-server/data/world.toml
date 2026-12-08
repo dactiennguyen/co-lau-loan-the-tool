@@ -4457,8 +4457,9 @@ hp = 4377
 attack = 1393
 defense = 64
 
-# đo 81 trận; mã của project; hình đo 273 trận. Tấn công, P.Thủ do chủ game chỉnh (05/12: "nhiều máu, dame yếu, thủ yếu";
-# trước là 1962 / 2315); trận Bạch Hổ không tính chênh cấp (docs/rules/boss.md#luật). Máu chung ở [[world_boss]].
+# đo 81 trận; mã của project; hình đo 273 trận. Tấn công, P.Thủ ở đây không dùng trong trận Bạch Hổ: từ 08/12 theo bậc
+# (attack, defense của [[world_boss.tier]], chủ game: "như bao cát"); trước là 1962 / 2315, 05/12 là 200 / 100. Trận Bạch Hổ
+# không tính chênh cấp (docs/rules/boss.md#luật). Máu chung ở [[world_boss]].
 [[mob]]
 id = 283
 name = "Bạch Hổ Thống Lĩnh"

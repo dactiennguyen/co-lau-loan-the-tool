@@ -66,20 +66,26 @@ fn world_boss_fights_without_the_level_gap() {
     };
     let mut b = Battle::new(1, boss, p, Rng::new(1));
     let (far_hit, far_blow) = (hit3(&b.player, &b.mob, r), hit3(&b.mob, &b.player, r));
-    b.world_boss(5_000_000, 5_400_000);
+    let (attack, defense) = crate::boss::tier_stats(51);
+    b.world_boss(&crate::boss::Joined {
+        session: 1,
+        hp: 5_000_000,
+        max_hp: 5_400_000,
+        attack,
+        defense,
+    });
     assert_eq!(
         (b.mob.hp, b.mob.max_hp, b.mob.heart),
         (5_000_000, 5_400_000, 0.0)
     );
     assert_eq!(b.mob.level, 68);
+    assert_eq!((b.mob.attack, b.mob.defense), (550, 100));
     let (hit, blow) = (hit3(&b.player, &b.mob, r), hit3(&b.mob, &b.player, r));
-    assert!(
-        hit > far_hit && blow < far_blow,
-        "{far_hit} {far_blow} → {hit} {blow}"
-    );
-    // Game gốc (BH2, cấp 68): khoảng 130 mỗi nước, boss đánh 239. Bản làm lại cho đánh mạnh hơn, boss đánh nhẹ hơn.
+    assert!(hit > far_hit, "{far_hit} → {hit}");
+    // Game gốc (BH2, cấp 68): khoảng 130 mỗi nước, boss đánh 239. Bản làm lại: người đánh mạnh hơn, và từ 08/12 boss
+    // bậc 51–100 đánh đau hơn gốc (chủ game: "như bao cát"): 550 × 200 / 240 ≈ 458.
     assert!((150.0..300.0).contains(&hit), "{hit}");
-    assert!((100.0..239.0).contains(&blow), "{blow}");
+    assert!((400.0..500.0).contains(&blow), "{far_blow} → {blow}");
 }
 
 fn sword_board() -> Board {

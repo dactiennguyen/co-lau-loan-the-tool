@@ -22,6 +22,8 @@ fn def(hp: u32) -> WorldBossDef {
                     xu_khoa: 0,
                     items: vec![(1, 1)],
                 },
+                attack: 250,
+                defense: 100,
             },
             BossTier {
                 min_level: 51,
@@ -32,6 +34,8 @@ fn def(hp: u32) -> WorldBossDef {
                     xu_khoa: 0,
                     items: Vec::new(),
                 },
+                attack: 550,
+                defense: 90,
             },
         ],
         top_reward: Prize {
@@ -60,10 +64,14 @@ fn hits_clamp_at_zero_and_the_boss_dies_once() {
         Joined {
             session: 1,
             hp: 100,
-            max_hp: 100
+            max_hp: 100,
+            attack: 250,
+            defense: 100,
         }
     );
-    p.join(2, "Bình", 60, NINE_PM).unwrap();
+    // Bậc 51+: Tấn công, P.Thủ của bậc đó.
+    let b = p.join(2, "Bình", 60, NINE_PM).unwrap();
+    assert_eq!((b.attack, b.defense), (550, 90));
     let h = p.hit(1, 1, 70, NINE_PM);
     assert_eq!((h.credited, h.hp, h.killed, h.over), (70, 30, false, None));
     let h = p.hit(1, 2, 45, NINE_PM + 1);
@@ -620,4 +628,20 @@ fn a_session_board_fits_one_frame() {
         .tiers
         .iter()
         .all(|t| t.rows.len() == many.tiers[0].rows.len()));
+}
+
+/// docs/rules/boss.md#luật (Sức đánh): bậc không khai Tấn công, P.Thủ (world.toml, bản sửa của quản trị viên lưu trước 08/12)
+/// lấy số mặc định theo `min_level`; khai thì giữ số đã khai.
+#[test]
+fn a_tier_without_boss_stats_takes_the_level_default() {
+    let t: BossTier = serde_json::from_str(r#"{"min_level":101,"threshold":5}"#).unwrap();
+    assert_eq!((t.attack, t.defense, t.max_level), (1_200, 100, u16::MAX));
+    let t: BossTier =
+        serde_json::from_str(r#"{"min_level":1,"threshold":5,"attack":7,"defense":8}"#).unwrap();
+    assert_eq!((t.attack, t.defense), (7, 8));
+    assert!(serde_json::from_str::<BossTier>(r#"{"min_level":1,"threshold":5,"atk":7}"#).is_err());
+    assert_eq!(
+        bach_ho_tiers().iter().map(|t| t.attack).collect::<Vec<_>>(),
+        [250, 550, 1_200, 2_000]
+    );
 }

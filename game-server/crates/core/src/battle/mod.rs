@@ -475,14 +475,16 @@ impl Battle {
         }
     }
 
-    /// Boss thế giới (Bạch Hổ): máu trong trận là máu chung, tim không hồi máu chung, và đánh như cùng cấp với người
-    /// chơi (không hệ số chênh cấp hai chiều) vì người cấp 30–155 cùng đánh một con cấp 155
-    /// (docs/rules/boss.md#luật).
-    pub fn world_boss(&mut self, hp: u32, max_hp: u32) {
-        self.mob.hp = hp;
-        self.mob.max_hp = max_hp;
+    /// Boss thế giới (Bạch Hổ): máu trong trận là máu chung, tim không hồi máu chung, đánh như cùng cấp với người
+    /// chơi (không hệ số chênh cấp hai chiều) vì người cấp 30–155 cùng đánh một con cấp 155, và Tấn công, P.Thủ theo
+    /// bậc của người chơi (`Joined`, docs/rules/boss.md#luật).
+    pub fn world_boss(&mut self, j: &crate::boss::Joined) {
+        self.mob.hp = j.hp;
+        self.mob.max_hp = j.max_hp;
         self.mob.heart = 0.0;
         self.mob.level = self.player.level;
+        self.mob.attack = j.attack;
+        self.mob.defense = j.defense;
     }
 
     /// Cùng trận nhìn từ bên kia: đổi chỗ hai bên, hiệu ứng, lượt và thắng thua. Server gửi gói trận cho người được mời
