@@ -50,7 +50,9 @@ namespace Games.UI.Screens
         /// <param name="accepts">Tự động: chỉ con được nhận mới tính trúng (null: mọi con).</param>
         public bool Attack(int prefer = -1, Func<int, bool> accepts = null)
         {
-            if (Body == null || Fighting >= 0 || TargetAct() || !Body.StartAttack()) return false;
+            // Tự động (accepts khác null) không nói chuyện với NPC tự chọn khi đi ngang: chỉ chém quái.
+            bool act = accepts == null || !AutoNpc;
+            if (Body == null || Fighting >= 0 || (act && TargetAct()) || !Body.StartAttack()) return false;
             _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             _boxSteps = Body.Steps;
             _swingHit = false;
@@ -219,13 +221,15 @@ namespace Games.UI.Screens
             if (Entities == null) return;
             uint target = Target >= 0 && Target < Entities.Mobs.Count ? Entities.Mobs[Target].Spawn : 0;
             uint fighting = Fighting >= 0 && Fighting < Entities.Mobs.Count ? Entities.Mobs[Fighting].Spawn : 0;
+            bool hadMob = Target >= 0;
             Entities.SetServerMobs(mobs, fighting);
             Target = IndexOfSpawn(target);
             Fighting = fighting != 0 ? IndexOfSpawn(fighting) : Fighting;
             if (!MobShown(Target))
             {
                 Target = -1;
-                _manualTarget = false;
+                // Chỉ bỏ chọn tay khi mục tiêu là quái: NPC, người chơi, đồ rơi chọn tay giữ nguyên qua gói Mobs.
+                if (hadMob) _manualTarget = false;
             }
             PlaceFocus();
         }
@@ -243,7 +247,40 @@ namespace Games.UI.Screens
             if (Body == null || Entities == null || Fighting >= 0 || !MapAttack.SelectTick(GameTicker.Main.MapTicks.Frame)) return;
             if (_manualTarget && !ManualOnScreen()) DropManualTarget();
             if (!_manualTarget)
+            {
                 Target = MapAttack.AutoSelect(Body.X - PhysicsSpec.Width / 2, Body.Y - PhysicsSpec.Height, Walkers(), Target);
+                MapEntityLayer.NpcView npc = Target < 0 ? NpcInReach() : null;
+                if (npc != TargetNpc)
+                {
+                    if (TargetNpc != null) TargetNpc.Selected = false;
+                    TargetNpc = npc;
+                }
+            }
+        }
+
+        /// <summary>
+        /// NPC tự chọn (khác game gốc, chủ game chọn 08/12): không có quái trong khung tự chọn mà đứng trong tầm nói chuyện của một
+        /// NPC (như nút chém, <see cref="MapAttack.InActReach"/>) thì NPC đó thành mục tiêu, hiện tam giác mục tiêu trên đầu, bấm chém
+        /// là nói chuyện (<see cref="TargetAct"/>). Không bật ảnh chọn (<see cref="MapEntityLayer.NpcView.Selected"/>); đi ra khỏi tầm
+        /// thì bỏ. Chọn tay (chạm, nút đổi mục tiêu) vẫn như cũ.
+        /// </summary>
+        public bool AutoNpc => TargetNpc != null && !TargetNpc.Selected;
+
+        MapEntityLayer.NpcView NpcInReach()
+        {
+            if (Body == null || Entities == null) return null;
+            int heroLeft = MapAttack.HeroLeft(Body.X), heroTop = MapAttack.HeroTop(Body.Y);
+            MapEntityLayer.NpcView best = null;
+            int bestDx = int.MaxValue;
+            foreach (MapEntityLayer.NpcView n in Entities.Npcs)
+            {
+                if (n.Place.type != MapPlace.Npc) continue;
+                int left = NpcPlacement.RecordLeft(n.Place.x), top = NpcPlacement.RecordTop(n.Place.y);
+                if (!MapAttack.InActReach(heroLeft, heroTop, left, top)) continue;
+                int dx = Math.Abs(heroLeft - left);
+                if (dx < bestDx) { bestDx = dx; best = n; }
+            }
+            return best;
         }
 
         /// <summary>
@@ -322,7 +359,7 @@ namespace Games.UI.Screens
 
         void PlaceFocus()
         {
-            bool show = MobShown(Target);
+            bool show = MobShown(Target) || AutoNpc;
             if (!show)
             {
                 if (_focus != null) _focus.enabled = false;
@@ -340,8 +377,13 @@ namespace Games.UI.Screens
             }
             _focus.enabled = true;
             _focus.rectTransform.SetAsLastSibling();
-            MapEntityLayer.MobView m = Entities.Mobs[Target];
-            (float x, float bottom) = FocusBottom(m.DrawnA, m.DrawnB, m.Walker.Width);
+            float x, bottom;
+            if (MobShown(Target))
+            {
+                MapEntityLayer.MobView m = Entities.Mobs[Target];
+                (x, bottom) = FocusBottom(m.DrawnA, m.DrawnB, m.Walker.Width);
+            }
+            else (x, bottom) = (TargetNpc.CenterX, TargetNpc.BubbleBottom);
             float left = x - AttackViewSpec.FocusSize.x / 2, top = bottom + MapEntitySpec.Drop - AttackViewSpec.FocusSize.y;
             _focus.rectTransform.anchoredPosition = new Vector2(left, -top) * HudStageSpec.Scale;
         }

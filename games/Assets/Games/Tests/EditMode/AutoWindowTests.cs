@@ -434,6 +434,11 @@ namespace Games.Tests
                 bao.onClick.Invoke();
                 Assert.IsFalse(hud.State.Auto.Mobs[1].Selected, "chạm lại thì bỏ");
                 Assert.IsFalse(hud.State.Auto.Mobs[0].Selected);
+                bao.onClick.Invoke();
+                Find<Button>(content, "MobRow Hổ Vằn (Lv.51)").onClick.Invoke();
+                Find<Button>(content, "MobRow Voi Mập (Lv.53)").onClick.Invoke();
+                Assert.IsTrue(hud.State.Auto.Mobs[0].Selected && hud.State.Auto.Mobs[1].Selected && hud.State.Auto.Mobs[2].Selected,
+                    "tích được nhiều loại cùng lúc");
             }
             finally
             {
@@ -610,6 +615,15 @@ namespace Games.Tests
                 }
             }
             Assert.Fail("không thấy nút " + nameOrLabel);
+        }
+
+        // Gà Điên (M1) là quái 0 của server: mã 0 vẫn là mã thật, không đổi sang tấm hình (server báo "Quái đã chọn không có ở bản đồ này").
+        [Test]
+        public void Server_mob_id_zero_is_kept_and_offline_kinds_use_the_sprite()
+        {
+            Assert.AreEqual(0, WorldAuto.MobId(new MapEntityArt.Mob { id = 0, sprite = 100100, fromServer = true }));
+            Assert.AreEqual(210, WorldAuto.MobId(new MapEntityArt.Mob { id = 210, sprite = 100440, fromServer = true }));
+            Assert.AreEqual(100100, WorldAuto.MobId(new MapEntityArt.Mob { sprite = 100100 }), "Offline: không có mã");
         }
 
         static T Find<T>(Transform root, string name) where T : Component

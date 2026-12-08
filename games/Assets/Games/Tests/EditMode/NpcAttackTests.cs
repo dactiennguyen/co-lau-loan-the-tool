@@ -240,5 +240,72 @@ namespace Games.Tests
                 Assert.AreEqual(MoveState.Attack, view.Body.State);
             });
         }
+
+        // Khác game gốc (chủ game chọn 08/12): đứng trong tầm nói chuyện của NPC, không có quái gần, thì NPC tự thành mục tiêu (tam
+        // giác trên đầu) và bấm chém là nói chuyện; đi xa thì bỏ.
+        [Test]
+        public void Npc_in_reach_is_picked_without_a_tap_and_attack_talks()
+        {
+            WithView(view =>
+            {
+                Assume.That(view.Body, Is.Not.Null);
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                Assume.That(npc.Place.type, Is.EqualTo(MapPlace.Npc));
+                var asked = new List<uint>();
+                view.Entities.TalkOverride = n => { asked.Add(n.Place.id); return true; };
+                StandBeside(view, npc, 20);
+                for (int i = 0; i < 8; i++) Step(view);
+                Assume.That(MapAttack.InActReach(MapAttack.HeroLeft(view.Body.X), MapAttack.HeroTop(view.Body.Y), Left(npc), Top(npc)), Is.True);
+                Assert.AreSame(npc, view.TargetNpc, "trong tầm: tự chọn NPC");
+                Assert.IsTrue(view.AutoNpc);
+                Assert.IsFalse(npc.Selected, "tự chọn không bật ảnh chọn, chỉ tam giác");
+                Assert.AreEqual(npc.Place.name, view.TargetLabel);
+
+                Assert.IsFalse(view.Attack(), "bấm chém: nói chuyện, không chém");
+                Assert.AreEqual(new List<uint> { npc.Place.id }, asked);
+                Assert.AreNotEqual(MoveState.Attack, view.Body.State);
+                Assert.IsTrue(npc.Selected, "nói chuyện thì thành chọn tay như chạm NPC");
+                Assert.IsFalse(view.AutoNpc);
+            });
+        }
+
+        [Test]
+        public void Auto_picked_npc_is_dropped_out_of_reach()
+        {
+            WithView(view =>
+            {
+                Assume.That(view.Body, Is.Not.Null);
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                StandBeside(view, npc, 20);
+                for (int i = 0; i < 8; i++) Step(view);
+                Assume.That(view.TargetNpc, Is.SameAs(npc));
+                StandBeside(view, npc, 150);
+                for (int i = 0; i < 8; i++) Step(view);
+                Assert.IsNull(view.TargetNpc, "ra khỏi tầm thì bỏ");
+                Assert.IsFalse(npc.Selected);
+                Assert.IsFalse(view.TargetAct());
+            });
+        }
+
+        [Test]
+        public void Auto_fight_swing_ignores_an_auto_picked_npc()
+        {
+            WithView(view =>
+            {
+                Assume.That(view.Body, Is.Not.Null);
+                Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                int asked = 0;
+                view.Entities.TalkOverride = n => { asked++; return true; };
+                StandBeside(view, npc, 20);
+                for (int i = 0; i < 8; i++) Step(view);
+                Assume.That(view.AutoNpc, Is.True);
+                Assert.IsTrue(view.Attack(-1, _ => true), "Tự động chém như thường");
+                Assert.AreEqual(0, asked, "Tự động không mở lời NPC đi ngang");
+                Assert.AreEqual(MoveState.Attack, view.Body.State);
+            });
+        }
     }
 }

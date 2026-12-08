@@ -166,8 +166,9 @@ namespace Games.UI.Screens
             return list;
         }
 
-        /// <summary>Mã loại quái: của server (Online); Offline không có mã nên dùng tấm hình (mỗi loại một tấm).</summary>
-        internal static int MobId(MapEntityArt.Mob k) => k.id != 0 ? k.id : k.sprite;
+        /// <summary>Mã loại quái: của server (Online, kể cả mã 0 như Gà Điên M1); Offline không có mã nên dùng tấm hình (mỗi loại
+        /// một tấm).</summary>
+        internal static int MobId(MapEntityArt.Mob k) => k.fromServer ? k.id : k.sprite;
 
         string OnAutoStart(AutoSettings s)
         {

@@ -40,7 +40,7 @@ namespace Games.UI.Screens
                         Id = v.Place.id, X = v.Left - Camera.x, Y = v.Top - Camera.y, Width = v.Width, Height = v.Height,
                         MarkHeight = MapEntitySpec.Npc.QuestHeight,
                     };
-                    selected = v.Selected;
+                    selected = v.Selected || v == TargetNpc;
                     break;
                 }
             Vector2 feet = DrawnFeet;

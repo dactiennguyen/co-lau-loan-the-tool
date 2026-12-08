@@ -304,6 +304,7 @@ namespace Games.UI.Screens
                 kind = art?.kind ?? 0,
                 iq = art?.iq ?? 0,
                 id = (int)m.MobId,
+                fromServer = true,
             };
         }
 
