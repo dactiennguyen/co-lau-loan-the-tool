@@ -58,6 +58,20 @@ pub fn item_plus_cap(cat: &Catalog, def: &ItemDef, char_level: u16) -> u8 {
     plus_cap(&cat.smith, equip_level(def))
 }
 
+/// Cánh đang tới trần theo cấp nhân vật `char_level`: cấp nhân vật nhỏ nhất có trần cao hơn (`max_level` của dòng trước dòng
+/// có `plus` lớn hơn, cộng 1). `None`: không phải cánh có bảng riêng, hay đã ở dòng cao nhất.
+pub fn wing_next_level(cat: &Catalog, def: &ItemDef, char_level: u16) -> Option<u16> {
+    let wing = &cat.gear.wing.plus_cap;
+    if equip_slot(def) != EquipSlot::Wing || def.equip.is_none() || wing.is_empty() {
+        return None;
+    }
+    let cap = cap_in(wing, char_level);
+    let at = wing.iter().position(|c| char_level <= c.max_level)?;
+    (at + 1..wing.len())
+        .find(|&j| wing[j].plus > cap)
+        .map(|j| wing[j - 1].max_level.saturating_add(1))
+}
+
 pub fn tier_name(level: u16) -> &'static str {
     match level {
         0..=20 => "0",
@@ -534,9 +548,10 @@ pub fn plan_upgrade(
     let (item, def) = gear_at(cat, p, r.item)?;
     let cap = item_plus_cap(cat, def, p.character.level);
     if item.plus >= cap {
-        return Err(SmithError::PlusMaxed {
-            item: def.name.clone(),
-            cap,
+        let item = def.name.clone();
+        return Err(match wing_next_level(cat, def, p.character.level) {
+            Some(level) => SmithError::PlusLevelCap { item, cap, level },
+            None => SmithError::PlusMaxed { item, cap },
         }
         .into());
     }

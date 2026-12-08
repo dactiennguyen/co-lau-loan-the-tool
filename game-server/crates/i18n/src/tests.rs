@@ -1456,6 +1456,14 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             "Nhẫn Thái Cực đã đạt cấp cường hoá tối đa (+8)",
         ),
         (
+            Box::new(E::PlusLevelCap {
+                item: s("Cánh Quỷ"),
+                cap: 8,
+                level: 101,
+            }),
+            "Cánh Quỷ: nhân vật cần cấp 101 để nâng quá +8",
+        ),
+        (
             Box::new(E::CharmTooLow {
                 item: s("Bùa bảo vệ sơ cấp"),
                 max: 8,

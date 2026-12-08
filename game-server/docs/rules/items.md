@@ -422,7 +422,9 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - **Trần cường hoá cánh theo cấp nhân vật** (`[gear.wing] plus_cap`, `smith::item_plus_cap`; chủ game đặt 07/12, game gốc
   cánh cấp 101 tới +16 [Cẩm nang]): nhân vật cấp ≤ 100 tới +8, 101–150 tới +12, từ 151 tới +16. Áp ở Nâng cấp, bản xem
   trước (`upgrade_preview`) và Chuyển cấp sang cánh khác. Cánh đã quá trần (đập trước khi đổi luật) giữ nguyên số +, chỉ
-  không nâng tiếp tới khi nhân vật lên cấp.
+  không nâng tiếp tới khi nhân vật lên cấp. Nâng cánh đã tới trần mà bảng còn dòng cao hơn thì lời từ chối báo cấp cần
+  (`smith.plus_level_cap`, `smith::wing_next_level` = `max_level` của dòng trước dòng có trần cao hơn, cộng 1): "Cánh Quỷ: nhân
+  vật cần cấp 101 để nâng quá +8"; ở dòng cao nhất vẫn là "đã đạt cấp cường hoá tối đa (+16)" (08/12, chủ game).
 
 <a id="hào-quang"></a>
 

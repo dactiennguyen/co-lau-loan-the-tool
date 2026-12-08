@@ -268,12 +268,14 @@ namespace Games.UI.Screens
             t.verticalOverflow = VerticalWrapMode.Truncate;
         }
 
-        /// <summary>Chữ của bảng phải: "|n|" đổi màu theo <see cref="SmithSpec.TextColors"/> (<c>com.a.sqd</c>, tách ở 0x6c5054).</summary>
+        /// <summary>Chữ của bảng phải: "|n|" đổi màu theo <see cref="SmithSpec.TextColors"/> (<c>com.a.sqd</c>, tách ở 0x6c5054); số ở
+        /// màu mặc định tô theo <see cref="SmithNumbers"/>.</summary>
         internal static string SmithRich(string text)
         {
-            text = NoTags(text);
+            text = NoTags(SmithNumbers.Mark(text));
             var sb = new StringBuilder();
             bool open = false;
+            int pending = -1; // màu chỉ mở khi có chữ theo sau: "|0|" cuối chuỗi không để lại thẻ rỗng
             int i = 0;
             while (i < text.Length)
             {
@@ -281,10 +283,16 @@ namespace Games.UI.Screens
                 if (end > i + 1 && int.TryParse(text.Substring(i + 1, end - i - 1), out int c) && c >= 0 && c < SmithSpec.TextColors.Count)
                 {
                     if (open) sb.Append("</color>");
-                    sb.Append("<color=#").Append(SmithSpec.TextColors[c].ToString("X6")).Append('>');
-                    open = true;
+                    open = false;
+                    pending = c;
                     i = end + 1;
                     continue;
+                }
+                if (pending >= 0)
+                {
+                    sb.Append("<color=#").Append(SmithSpec.TextColors[pending].ToString("X6")).Append('>');
+                    open = true;
+                    pending = -1;
                 }
                 sb.Append(text[i]);
                 i++;

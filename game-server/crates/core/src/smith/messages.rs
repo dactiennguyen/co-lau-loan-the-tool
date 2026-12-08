@@ -49,6 +49,12 @@ pub enum SmithError {
         item: String,
         cap: u8,
     },
+    /// Cánh tới trần theo cấp nhân vật: cấp `level` trở lên mới nâng quá +`cap`.
+    PlusLevelCap {
+        item: String,
+        cap: u8,
+        level: u16,
+    },
     CharmTooLow {
         item: String,
         max: u8,
@@ -149,6 +155,7 @@ impl Msg for SmithError {
             Self::NoXu => "smith.no_xu",
             Self::NoCurrency { .. } => "smith.no_currency",
             Self::PlusMaxed { .. } => "smith.plus_maxed",
+            Self::PlusLevelCap { .. } => "smith.plus_level_cap",
             Self::CharmTooLow { .. } => "smith.charm_too_low",
             Self::TooManyStones { .. } => "smith.too_many_stones",
             Self::ReelementPrompt => "smith.pair.reelement_prompt",
@@ -183,6 +190,11 @@ impl Msg for SmithError {
             Self::FuseRateTooLow { rate } => vec![("rate", rate.to_string())],
             Self::NoCurrency { .. } => Vec::new(),
             Self::PlusMaxed { item, cap } => vec![("item", item.clone()), ("cap", cap.to_string())],
+            Self::PlusLevelCap { item, cap, level } => vec![
+                ("item", item.clone()),
+                ("cap", cap.to_string()),
+                ("level", level.to_string()),
+            ],
             Self::TooManyStones { max } => vec![("max", max.to_string())],
             Self::ReelementNeed {
                 item,

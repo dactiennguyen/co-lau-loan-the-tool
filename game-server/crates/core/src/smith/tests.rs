@@ -1612,23 +1612,38 @@ fn wing_plus_cap_follows_character_level() {
     put(&mut p, 1, stone(12), 3, 0, true);
     put(&mut p, 0, 396, 1, 8, false);
     p.bag[0].roll = 7;
-    let maxed = |cap| {
-        err(E::PlusMaxed {
+    // Chưa tới dòng cao nhất: báo cấp nhân vật cần để nâng tiếp.
+    let need = |cap, level| {
+        err(E::PlusLevelCap {
             item: "Cánh Quỷ".into(),
             cap,
+            level,
         })
     };
-    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(8));
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), need(8, 101));
     assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_none());
     // Cánh +14 (đập trước khi đổi luật) ở cấp 60: giữ +14, không nâng được.
     p.bag[0].plus = 14;
-    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(8));
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), need(8, 101));
+    p.character.level = 100;
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), need(8, 101));
     p.character.level = 101;
     p.bag[0].plus = 11;
     assert!(plan_upgrade(&cat, &p, &req).is_ok());
     assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_some());
     p.bag[0].plus = 12;
-    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), maxed(12));
+    assert_eq!(plan_upgrade(&cat, &p, &req).unwrap_err(), need(12, 151));
     p.character.level = 151;
     assert!(plan_upgrade(&cat, &p, &req).is_ok());
+    // Dòng cao nhất: hết đường nâng, báo trần như mọi món.
+    p.bag[0].plus = 16;
+    assert_eq!(
+        plan_upgrade(&cat, &p, &req).unwrap_err(),
+        err(E::PlusMaxed {
+            item: "Cánh Quỷ".into(),
+            cap: 16
+        })
+    );
+    // Món không phải cánh không có cấp cần.
+    assert_eq!(wing_next_level(&cat, ring, 60), None);
 }

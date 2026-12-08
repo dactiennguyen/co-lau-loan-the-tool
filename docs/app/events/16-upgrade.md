@@ -122,6 +122,14 @@ Lời nhắc của từng cửa sổ (`s2c/96`, `s2c/99`) [Đo]:
 - Chế tạo cánh: "Cánh Tiên (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\nKim Thạch: 0/100\nHuyết Thạch: 1/100\nThất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch".
 - Chế tạo Băng Kiếm: "Băng Kiếm: 100% thành công\nBăng Tâm: 1/20\nKim Thạch: 0/30\nHuyết Thạch: 1/30\nMỗi loại cần đủ số trong một ô, mặc Băng Kiếm vào thì khoá giao dịch". Số "1/20" là số symap đang có trong túi.
 
+### Màu số trong bảng chữ
+
+Bản làm lại (chủ game 08/12, khác gốc có chủ ý: game gốc để chữ đen, chỉ câu kết quả có màu `|n|`): bảng chữ bên phải của mọi cửa
+sổ Pháp sư (Nâng cấp, Cẩn thận, Chuyển hoá, Tách đá, Luyện đá, Đổi hệ, Ghép Nhẫn Luyện Ngục, Linh thú) và Chế tạo tô màu số ở màu
+mặc định (`SmithNumbers.Mark`, gọi trong `SmithWindow.SmithRich`), dùng bảng màu `|n|` sẵn có: tỉ lệ "70%" xanh lá (2), "đang
+có/cần" như "2/2" xanh lá khi đủ, "1/2" đỏ (1) khi thiếu, số khác ("+8", "Tầng 2", phí, số viên) xanh dương (3). Số dính chữ phía
+trước ("M29") không tô; chữ server đã tô màu (`|2|Nâng cấp thành công…`) giữ nguyên. Server không đổi.
+
 <a id="gói"></a>
 
 ## Gói

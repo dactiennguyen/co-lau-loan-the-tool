@@ -391,7 +391,22 @@ namespace Games.Tests
         {
             Assert.AreEqual("<color=#228B22>Nâng cấp thành công</color>", SmithWindow.SmithRich(SmithSpec.UpgradeOk));
             Assert.AreEqual("<color=#FF0000>Kết hợp thất bại</color>", SmithWindow.SmithRich(SmithSpec.FuseFail));
-            Assert.AreEqual("Tỉ lệ |x| 5", SmithWindow.SmithRich("Tỉ lệ |x| 5"));
+            Assert.AreEqual("Tỉ lệ |x| <color=#0000FF>5</color>", SmithWindow.SmithRich("Tỉ lệ |x| 5"));
+        }
+
+        // docs/app/events/16-upgrade.md#màu-số-trong-bảng-chữ
+        [Test]
+        public void Numbers_in_default_text_are_coloured_by_kind()
+        {
+            Assert.AreEqual("Ghép: |2|70%|0| thành công\nNhẫn: |2|2/2|0|", SmithNumbers.Mark("Ghép: 70% thành công\nNhẫn: 2/2"));
+            Assert.AreEqual("Nhẫn: |1|1/2|0|", SmithNumbers.Mark("Nhẫn: 1/2"), "thiếu: đỏ");
+            Assert.AreEqual("Đá cấp |3|12|0|: |2|1.000/999|0|", SmithNumbers.Mark("Đá cấp 12: 1.000/999"), "phân cách nghìn so theo giá trị");
+            Assert.AreEqual("Thất bại: về |3|+4|0|, tỉ lệ |2|0,5%|0|", SmithNumbers.Mark("Thất bại: về +4, tỉ lệ 0,5%"));
+            Assert.AreEqual("|2|Nâng cấp thành công! Áo +5\n|0|Cần |3|3|0| viên", SmithNumbers.Mark("|2|Nâng cấp thành công! Áo +5\n|0|Cần 3 viên"),
+                "chữ đã có màu của server giữ nguyên, sau |0| mới tô");
+            Assert.AreEqual("Bản đồ M29", SmithNumbers.Mark("Bản đồ M29"), "số dính chữ không tô");
+            Assert.AreEqual("", SmithNumbers.Mark(null));
+            Assert.AreEqual("<color=#228B22>Nâng cấp thành công</color>", SmithWindow.SmithRich(SmithSpec.UpgradeOk), "không có số: như cũ");
         }
 
         [Test]
