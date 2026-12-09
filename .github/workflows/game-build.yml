@@ -1,0 +1,233 @@
+name: Game build
+
+# Phần build của workflow "Game" (game.yml), gọi hai lần: flavor production và flavor dev. Tách ra để job Release của bản
+# production không phải chờ ba bản dev build xong (games/README.md mục "Build trên CI").
+#   - build: GameCI build Android, Windows, macOS cho một flavor; artifact game-<nền tảng>-<flavor>, bản production thêm
+#     content-<nền tảng> (dữ liệu tải sau) và symbols-Android-production.
+#   - mac: ký ad-hoc bản macOS của flavor đó trên runner macOS; artifact game-macOS-signed-<flavor>.
+# Secret lấy của workflow gọi (secrets: inherit). VERSION phải giống game.yml: cùng github.run_number của lần chạy gọi.
+
+on:
+  workflow_call:
+    inputs:
+      flavor:
+        description: "production hoặc dev"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VERSION: "0.1.${{ github.run_number }}"
+  ARTIFACT: AnhHungLoanThe
+  # Hậu tố tên file và server theo flavor (biến GAME_SERVER_URI_PRODUCTION / GAME_SERVER_URI_DEV của repo).
+  SUFFIX: ${{ inputs.flavor == 'dev' && '-Dev' || '' }}
+  SERVER_URI: ${{ inputs.flavor == 'dev' && (vars.GAME_SERVER_URI_DEV || 'tcp://game-dev.anhhungloanthe.com:17777') || (vars.GAME_SERVER_URI_PRODUCTION || 'tcp://game.anhhungloanthe.com:7777') }}
+
+jobs:
+  build:
+    name: "Build: ${{ matrix.name }} ${{ inputs.flavor }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [Android, Windows, macOS]
+        include:
+          - { name: Android, platform: Android }
+          - { name: Windows, platform: StandaloneWindows64 }
+          - { name: macOS, platform: StandaloneOSX }
+    steps:
+      - name: Free disk space
+        # Image Unity cho Android nặng; Unity mang SDK/NDK riêng nên bỏ được Android SDK của runner.
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          large-packages: false
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Library cache
+        uses: actions/cache@v4
+        with:
+          path: games/Library
+          key: Library-${{ matrix.platform }}-${{ hashFiles('games/Assets/**', 'games/Packages/**', 'games/ProjectSettings/**') }}
+          restore-keys: Library-${{ matrix.platform }}-
+
+      - name: Khoá dữ liệu tải sau
+        # Khoá AES của gói dữ liệu (ContentCrypto) lấy từ secret GAME_CONTENT_KEY (32 ký tự hex), sinh vào code trước khi
+        # Unity chạy: Editor mã hoá gói và bản cài giải mã cùng một khoá. File này không commit (games/.gitignore).
+        env:
+          KEY: ${{ secrets.GAME_CONTENT_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "Chưa có secret GAME_CONTENT_KEY: dùng khoá dev"; exit 0; fi
+          [[ "$KEY" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "GAME_CONTENT_KEY phải là đúng 32 ký tự hex"; exit 1; }
+          {
+            echo 'namespace Games { public static partial class ContentCrypto { static partial void BuildKey(byte[] key) {'
+            for i in $(seq 0 15); do echo "key[$i] = 0x${KEY:$((i*2)):2};"; done
+            echo '} } }'
+          } > games/Assets/Games/Runtime/App/ContentKey.Build.cs
+
+      - name: Firebase (Crashlytics)
+        # Bản thường Android có Crashlytics: google-services.json lấy từ secret GAME_FIREBASE_ANDROID_JSON (games/README.md
+        # mục "Báo crash"), không commit. Bản dev (bundle id .dev chưa đăng ký) và bản PC (Crashlytics không chạy) không có.
+        if: matrix.platform == 'Android' && inputs.flavor == 'production'
+        env:
+          JSON: ${{ secrets.GAME_FIREBASE_ANDROID_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$JSON" ]; then echo "::warning::Chưa có secret GAME_FIREBASE_ANDROID_JSON: bản Android không có Crashlytics"; exit 0; fi
+          printf '%s' "$JSON" > games/Assets/google-services.json
+          jq -e '.client[] | select(.client_info.android_client_info.package_name == "com.anh.hung.loan.the.org")' \
+            games/Assets/google-services.json > /dev/null || { echo "google-services.json không có app com.anh.hung.loan.the.org"; exit 1; }
+
+      - name: Build
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: games
+          targetPlatform: ${{ matrix.platform }}
+          buildName: ${{ env.ARTIFACT }}
+          buildMethod: Games.EditorTools.CiBuild.Build
+          customParameters: -flavor ${{ inputs.flavor }} -serverUri ${{ env.SERVER_URI }}
+          versioning: Custom
+          version: ${{ env.VERSION }}
+          androidVersionCode: ${{ github.run_number }}
+          androidExportType: androidPackage
+          androidKeystoreName: ahlt-game-release.jks
+          androidKeystoreBase64: ${{ secrets.GAME_ANDROID_KEYSTORE_B64 }}
+          androidKeystorePass: ${{ secrets.GAME_ANDROID_KEYSTORE_PASSWORD }}
+          androidKeyaliasName: ${{ secrets.GAME_ANDROID_KEY_ALIAS }}
+          androidKeyaliasPass: ${{ secrets.GAME_ANDROID_KEY_PASSWORD }}
+
+      - name: Đóng gói
+        id: pack
+        run: |
+          set -euo pipefail
+          out="build/${{ matrix.platform }}"
+          sudo chown -R "$(id -u):$(id -g)" build
+          mkdir -p dist
+          case "${{ matrix.name }}" in
+            Android)
+              f="dist/$ARTIFACT${{ env.SUFFIX }}-Android-$VERSION.apk"
+              cp "$out/$ARTIFACT.apk" "$f"
+              ;;
+            Windows)
+              f="dist/$ARTIFACT${{ env.SUFFIX }}-Windows-$VERSION.zip"
+              # Thư mục *_DoNotShip (ký hiệu debug của Burst / IL2CPP) không đưa cho người chơi.
+              (cd "$out" && zip -qr -9 "$GITHUB_WORKSPACE/$f" . -x '*_DoNotShip/*')
+              # Bộ cài .exe (NSIS; icoutils lấy icon của game cho bộ cài).
+              sudo apt-get update -qq
+              sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq nsis icoutils > /dev/null
+              games/installer/build-windows.sh "$out" "dist/$ARTIFACT${{ env.SUFFIX }}-Windows-Setup-$VERSION.exe" \
+                "$VERSION" "${{ inputs.flavor }}"
+              ;;
+            macOS)
+              # Chưa nén: job mac ký rồi mới nén (ditto giữ quyền chạy và chữ ký).
+              f="dist/$ARTIFACT${{ env.SUFFIX }}-macOS-unsigned.tar"
+              tar -C "$out" -cf "$f" "$ARTIFACT.app"
+              ;;
+          esac
+          ls -la dist
+          # Dữ liệu tải sau (Addressables, games/README.md mục "Dữ liệu tải sau"): CiBuild build ra games/ServerData/<nền
+          # tảng>. Chỉ lấy của bản thường: bản -Dev có cùng dữ liệu, đọc chung một chỗ.
+          if [ "${{ inputs.flavor }}" = production ]; then
+            sudo chown -R "$(id -u):$(id -g)" games/ServerData
+            mkdir -p content
+            tar -C "games/ServerData/${{ matrix.platform }}" -cf "content/content-${{ matrix.platform }}.tar" .
+            ls -la "games/ServerData/${{ matrix.platform }}"
+          fi
+
+      - name: "Crashlytics: tải symbols"
+        # File symbols IL2CPP (CiBuild, *.symbols.zip cạnh APK) lên Crashlytics để crash native có tên hàm. Cần secret
+        # GAME_FIREBASE_SERVICE_ACCOUNT (khoá JSON của service account có quyền Firebase Crashlytics); chưa có thì bỏ qua.
+        if: matrix.platform == 'Android' && inputs.flavor == 'production'
+        env:
+          SA: ${{ secrets.GAME_FIREBASE_SERVICE_ACCOUNT }}
+          JSON: ${{ secrets.GAME_FIREBASE_ANDROID_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SA" ] || [ -z "$JSON" ]; then echo "::warning::Chưa có secret GAME_FIREBASE_SERVICE_ACCOUNT: không tải symbols lên Crashlytics"; exit 0; fi
+          zip=$(ls build/Android/*.symbols.zip 2>/dev/null | head -1 || true)
+          if [ -z "$zip" ]; then echo "::warning::Không thấy file *.symbols.zip"; exit 0; fi
+          app=$(jq -r '.client[] | select(.client_info.android_client_info.package_name == "com.anh.hung.loan.the.org") | .client_info.mobilesdk_app_id' <<<"$JSON")
+          mkdir -p symbols
+          unzip -q "$zip" -d symbols
+          printf '%s' "$SA" > "$RUNNER_TEMP/firebase-sa.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase-sa.json" npx -y firebase-tools crashlytics:symbols:upload --app="$app" symbols
+          rm -f "$RUNNER_TEMP/firebase-sa.json"
+
+      - name: "Artifact: symbols Android"
+        # Giữ *.symbols.zip để dịch địa chỉ crash libunity.so/libil2cpp.so ra tên hàm (libunity trong APK được link lại lúc
+        # build, file symbols của Unity phát hành không khớp). Không cần secret.
+        if: matrix.platform == 'Android' && inputs.flavor == 'production'
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-Android-${{ inputs.flavor }}
+          path: build/Android/*.symbols.zip
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-${{ matrix.name }}-${{ inputs.flavor }}
+          # Windows có hai file (.zip và bộ cài .exe), nền tảng khác một.
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: "Artifact: dữ liệu tải sau"
+        if: inputs.flavor == 'production'
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-${{ matrix.platform }}
+          path: content/content-${{ matrix.platform }}.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  mac:
+    name: "macOS: ký ad-hoc ${{ inputs.flavor }}"
+    needs: [build]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: game-macOS-${{ inputs.flavor }}
+
+      - name: Ký và nén
+        run: |
+          set -euo pipefail
+          tar -xf "$ARTIFACT${{ env.SUFFIX }}-macOS-unsigned.tar"
+          app="$ARTIFACT.app"
+          plist="$app/Contents/Info.plist"
+          # Unity đặt tên file chạy theo tên game có dấu ("Anh Hùng Loạn Thế"): codesign ký ra gói báo "sealed resource
+          # is missing or invalid" (và có lúc Bus error). Đổi file chạy sang tên không dấu; tên hiện trên Dock và menu
+          # lấy từ CFBundleName nên vẫn có dấu.
+          exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$plist")
+          if [ "$exe" != "$ARTIFACT" ]; then
+            mv "$app/Contents/MacOS/$exe" "$app/Contents/MacOS/$ARTIFACT"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable $ARTIFACT" "$plist"
+          fi
+          chmod +x "$app/Contents/MacOS/$ARTIFACT"
+          xattr -cr "$app"
+          # Ký ad-hoc (không cần tài khoản Apple): máy Apple silicon không chạy file arm64 chưa ký.
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          lipo -archs "$app/Contents/MacOS/$ARTIFACT"
+          mkdir -p dist
+          ditto -c -k --keepParent "$app" "dist/$ARTIFACT${{ env.SUFFIX }}-macOS-$VERSION.zip"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game-macOS-signed-${{ inputs.flavor }}
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 7
