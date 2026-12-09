@@ -469,12 +469,14 @@ nhân vật › **Độ khôn quái** (`/battle/mob-ai`, `admin/src/pages/rules/
   Xuất TOML in cả `[[ai_tier]]` lẫn `[ai_boss]`.
 - **Màn**: mỗi bậc một dòng "Cấp a–b" (từ = bậc trước + 1; ô "tới cấp"; bậc cuối là "trở lên"), một thanh **độ khôn 0–100%**,
   số quái thường đang theo bậc đó (không kể boss và quái tự đặt), nút tách đôi bậc và bỏ bậc (quái sang bậc sau); dòng Boss bản đồ.
-  Kéo thanh hay gõ % thì trang gọi `POST /config/mob-ai/weights` với bộ đang có và % muốn: server nhân cả bộ một hệ số (giữ "tính
-  cách": thích kiếm hơn tim bao nhiêu…) cho độ khôn gần nhất (`match3::with_smartness`); trên mức tính cách đó đạt được (bậc tới
-  cấp 29 khoảng 80%) thì dùng bộ chấm đúng thước đo. Số % hiện trên trang lấy từ `POST /config/mob-ai/smartness`. "Trọng số chi
+  Kéo thanh hay gõ % thì trang gọi `POST /config/mob-ai/weights` với **tính cách mặc định** và % muốn: server nhân cả bộ một hệ
+  số (giữ "tính cách": thích kiếm hơn tim bao nhiêu…) cho độ khôn gần nhất (`match3::with_smartness`); trên mức tính cách đó đạt
+  được (bậc tới cấp 29 khoảng 80%) thì dùng bộ chấm đúng thước đo. Tính cách mặc định (`personalityOf`, `admin/src/lib/mobAi.ts`)
+  là của world.toml: boss theo `[ai_boss]`, bậc theo bậc mặc định chứa cấp đầu của nó (bậc tách thêm cũng vậy). Không nhân từ bộ
+  đang có: kéo về 0% thì bộ đó toàn 0 và kéo lên lại vẫn 0, kéo trên ~80% thì nó đã thành bộ chấm đều (lỗi đã sửa 09/12). Số % hiện trên trang lấy từ `POST /config/mob-ai/smartness`. "Trọng số chi
   tiết" chỉ xem; sửa tay trọng số trong world.toml.
 - **Độ khôn riêng một quái**: màn Quái › Chỉ số quái, ngăn sửa quái, mục Độ khôn: "Theo bậc / dòng Boss (N%)" hay "Tự đặt" (chép
-  bộ đang theo rồi kéo thanh như trên). Lưu vào ô `ai` của khoá `mobs`; "Về mặc định" của quái bỏ ô này.
+  bộ đang theo rồi kéo thanh như trên, nhân từ tính cách mặc định của bậc hay boss của quái). Lưu vào ô `ai` của khoá `mobs`; "Về mặc định" của quái bỏ ô này.
 - **Mặc định world.toml** (09/12): bậc 1–9 khôn 20% (chủ game chọn cho người mới, khác game gốc), 10–29 40%, 30–46 48%, 47–83 60%,
   từ 84 75%, boss 78% (bốn bậc sau và boss fit trên quái game gốc, [battle.md](battle.md#quái-chọn-nước)).
 

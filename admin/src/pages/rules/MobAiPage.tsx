@@ -6,7 +6,7 @@ import { Explain } from '@/components/config/Explain'
 import { IntInput } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
 import { errorMessage } from '@/lib/apiError'
-import { LEVEL_TOP, mobAiErrors, removeTier, splitTier, tierLabel, tierOf, tierRange } from '@/lib/mobAi'
+import { LEVEL_TOP, mobAiErrors, personalityOf, removeTier, splitTier, tierLabel, tierOf, tierRange } from '@/lib/mobAi'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { AdminMobAiService } from '@/services/adminMobAi.service'
 import type { MobStats } from '@/types'
@@ -31,30 +31,28 @@ export function useSmartness(list: AiWeights[]) {
 const MARKS = { 0: '0%', 20: '20', 40: '40', 60: '60', 80: '80', 100: '100%' }
 
 /**
- * Thanh độ khôn của một bộ trọng số: kéo xong thì server tìm bộ cùng tính cách có độ khôn đó (`POST /config/mob-ai/weights`)
- * rồi gọi `onChange`. `fallback` là tính cách dùng khi bộ đang có toàn 0 (chọn bừa, không có tính cách để nhân).
+ * Thanh độ khôn của một bộ trọng số: kéo xong thì server nhân tính cách `base` cho độ khôn đó (`POST /config/mob-ai/weights`)
+ * rồi gọi `onChange`. `base` là tính cách mặc định ([`personalityOf`]), không phải `value`: `value` có thể toàn 0 (vừa kéo về 0%)
+ * hay là bộ chấm đều (vừa kéo trên ~80%), nhân tiếp từ nó thì kẹt ở 0 hay mất tính cách.
  */
 export function SmartControl({
-  value,
   smart,
-  fallback,
+  base,
   onChange,
   width = 320,
 }: {
-  value: AiWeights
   smart: number | undefined
-  fallback: AiWeights
+  base: AiWeights
   onChange: (ai: AiWeights) => void
   width?: number
 }) {
   const { message } = App.useApp()
   const [drag, setDrag] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
-  const zero = value.piece.every((v) => v === 0) && !value.cascade && !value.extra_turn && !value.first_found
   const apply = async (v: number) => {
     setBusy(true)
     try {
-      const r = await AdminMobAiService.weights(zero ? fallback : value, v)
+      const r = await AdminMobAiService.weights(base, v)
       onChange(r.ai)
       if (Math.abs(r.smart - v) >= 1) message.info(`Gần nhất làm được: ${r.smart}%`)
     } catch (e) {
@@ -144,6 +142,7 @@ export function MobAiPage() {
     >
       {(d) => {
         const err = mobAiErrors(d)
+        const def = cfg.info?.default ?? d
         const all = mobs.draft ?? []
         const rows: Row[] = [
           ...d.tiers.map((t, i) => ({
@@ -193,9 +192,8 @@ export function MobAiPage() {
             key: 'smart',
             render: (_, row) => (
               <SmartControl
-                value={row.ai}
                 smart={row.smart}
-                fallback={d.tiers[0].ai}
+                base={personalityOf(def, row.index === 'boss' ? 'boss' : tierRange(d, row.index).from)}
                 onChange={(ai) =>
                   set((x) => {
                     if (row.index === 'boss') x.boss = ai
@@ -251,8 +249,9 @@ export function MobAiPage() {
             <Explain title="Cách tính">
               Độ khôn đo như đã đo quái game gốc: điểm mỗi nước = số viên kiếm, tim, âm dương, đào của đợt đầu, cộng 10 nếu được thêm
               lượt; độ khôn = nước quái chọn hơn trung bình bao nhiêu so với nước tốt nhất. Game gốc: quái cấp 7–29 khôn 33–45%, 30–46
-              khoảng 50%, 47–83 khoảng 64%, từ 85 khoảng 80%, boss 80–86%. Kéo thanh thì giữ "tính cách" của bậc (thích kiếm hơn tim bao
-              nhiêu…), chỉ đổi độ chắc tay; trên khoảng 80% thì quái chuyển sang chấm đúng theo thước đo.
+              khoảng 50%, 47–83 khoảng 64%, từ 85 khoảng 80%, boss 80–86%. Kéo thanh thì giữ "tính cách" mặc định của bậc (thích kiếm hơn tim
+              bao nhiêu…, theo world.toml), chỉ đổi độ chắc tay; trên khoảng 80% thì quái chuyển sang chấm đúng theo thước đo, kéo về thấp
+              lại có tính cách cũ.
             </Explain>
             {smart.error && <Typography.Text type="danger">{errorMessage(smart.error, 'Không tính được độ khôn')}</Typography.Text>}
             <Card size="small" title="Bậc theo cấp quái">

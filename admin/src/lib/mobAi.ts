@@ -23,6 +23,15 @@ export function tierOf(r: MobAiRules, level: number): number {
   return i < 0 ? r.tiers.length - 1 : i
 }
 
+/**
+ * Tính cách để thanh % nhân lên (`POST /config/mob-ai/weights`): luôn lấy từ bản mặc định world.toml (`def`), boss theo boss mặc
+ * định, quái thường theo bậc mặc định chứa cấp `level`. Không lấy từ số đang có: kéo về 0% thì số đó toàn 0 (hết tính cách, kéo
+ * lên lại vẫn 0), kéo trên ~80% thì server đã thay bằng bộ chấm đều (kéo về thấp không lấy lại tính cách cũ).
+ */
+export function personalityOf(def: MobAiRules, level: number | 'boss'): AiWeights {
+  return level === 'boss' ? def.boss : def.tiers[tierOf(def, level)].ai
+}
+
 /** Lỗi theo bậc (chỉ số bậc → câu), như `check_battle` của server: phải có bậc, `max_level` tăng dần, ≥ 1. */
 export function mobAiErrors(r: MobAiRules): Record<number, string> {
   const out: Record<number, string> = {}

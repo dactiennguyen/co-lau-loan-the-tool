@@ -33,7 +33,7 @@ import { fold, searchFilter } from '@/lib/text'
 import { itemName } from '@/lib/constants'
 import type { MobDrop, MobDrops, MobDropsMap, MobStats, SpawnDef } from '@/types'
 import type { MobAiRules } from '@/types/rules'
-import { tierLabel, tierOf } from '@/lib/mobAi'
+import { personalityOf, tierLabel, tierOf } from '@/lib/mobAi'
 import { SmartControl, useSmartness } from '@/pages/rules/MobAiPage'
 import { dropsOf, entryOf, plainDrops } from '@/lib/mobDrops'
 
@@ -91,6 +91,8 @@ function MobDrawer({
   const rules = mobAi.draft
   const tier = rules && m && !m.boss ? tierOf(rules, m.level) : null
   const inherited = rules && m ? (m.boss ? rules.boss : rules.tiers[tier ?? 0].ai) : null
+  // Thanh % nhân từ tính cách mặc định (world.toml), không từ số đang có (xem `personalityOf`).
+  const personality = rules && m ? personalityOf(mobAi.info?.default ?? rules, m.boss ? 'boss' : m.level) : null
   const smart = useSmartness(inherited ? [inherited, ...(m?.ai ? [m.ai] : [])] : [])
   const def = cfg.info?.default.find((d) => d.id === m?.id)
   const set = (fn: (x: MobStats) => void) => index != null && mutate(cfg, (d) => fn(d[index]))
@@ -182,9 +184,9 @@ function MobDrawer({
             { value: 'own', label: 'Tự đặt' },
           ]}
         />
-        {m.ai && inherited && (
+        {m.ai && personality && (
           <div style={{ marginBottom: 12 }}>
-            <SmartControl value={m.ai} smart={smart.data?.[1]} fallback={inherited} onChange={(ai) => set((x) => void (x.ai = ai))} width={300} />
+            <SmartControl smart={smart.data?.[1]} base={personality} onChange={(ai) => set((x) => void (x.ai = ai))} width={300} />
           </div>
         )}
         {mobAi.query.error && <Typography.Text type="danger">{errorMessage(mobAi.query.error, 'Không đọc được Độ khôn quái')}</Typography.Text>}

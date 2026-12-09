@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { AiWeights, MobAiRules } from '@/types/rules'
-import { LEVEL_TOP, mobAiErrors, mobAiProblems, removeTier, sampleSmartness, sampleWeights, splitTier, tierLabel, tierOf } from './mobAi.ts'
+import { LEVEL_TOP, mobAiErrors, mobAiProblems, personalityOf, removeTier, sampleSmartness, sampleWeights, splitTier, tierLabel, tierOf } from './mobAi.ts'
 
 const w = (extra_turn: number): AiWeights => ({ piece: [0.5, 0.4, 0.3, 0.2, 0, 0, 0], cascade: -0.05, extra_turn, first_found: 1 })
 const rules = (): MobAiRules => ({
@@ -51,4 +51,14 @@ test('dữ liệu mẫu: độ khôn tăng theo trọng số, tìm lại đượ
   assert.equal(sampleSmartness({ ...w(0), piece: [0, 0, 0, 0, 0, 0, 0], first_found: 0, cascade: 0 }), 0)
   const r = sampleWeights(w(1.5), 20)
   assert.ok(Math.abs(r.smart - 20) < 1, String(r.smart))
+})
+
+test('personalityOf: tính cách cho thanh % lấy từ mặc định, không từ số đang có', () => {
+  const def = rules()
+  assert.equal(personalityOf(def, 'boss'), def.boss)
+  assert.deepEqual([1, 9, 10, 29, 30, 150].map((l) => personalityOf(def, l)), [0, 0, 1, 1, 2, 2].map((i) => def.tiers[i].ai))
+  // Bậc tách thêm (cấp 15–29) vẫn nhân từ bậc mặc định chứa cấp đầu của nó.
+  const cur = rules()
+  splitTier(cur, 1)
+  assert.equal(personalityOf(def, cur.tiers[1].max_level + 1), def.tiers[1].ai)
 })
