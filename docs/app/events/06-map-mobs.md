@@ -597,7 +597,8 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     Server không đổi (`movement::check_winged` cho qua). Bộ tìm đường chạy cùng `PlatformBody` nên tự theo.
   - <a id="cánh-xuyên-nền"></a>**Cánh: giữ xuống để xuyên nền** (project đặt 05/12, sửa 06/12, **khác game gốc**): game gốc bay xuống
     dừng ở nền đầu tiên (ô `(chân + d(8), cột giữa)` là đất không phải thang thì `f(0)`, ở trên) và đứng trên đất bấm xuống thì đứng
-    yên, nên không xuống dưới một bục được bằng cánh. Remake có hai lối xuyên, cả hai chỉ khi giữ **chỉ** xuống (không kèm trái/phải):
+    yên, nên không xuống dưới một bục được bằng cánh. Remake có hai lối xuyên khi giữ **chỉ** xuống (không kèm trái/phải); từ 09/12 đang
+    bay chéo xuống chạm nền cũng xuyên ([cánh chéo xuyên nền](#cánh-chéo-xuyên-nền)):
     - **Đang bay xuống** (trạng thái chạy, k = 2) mà chạm nền: xuyên ngay tick đó (`PlatformBody.Fly`, nhánh `dy > 0 && GroundBelow`),
       không có tick đứng, không chậm lại (mỗi tick vẫn xuống đúng một bước chạy), rồi bay tiếp; giữ mãi thì qua mọi nền và chỉ đáp ở
       khối nền đáy của cột. Sửa 06/12 theo người dùng: "đeo cánh bay đi xuống chạm 1 mảng nó giật 1 cái đứng rồi mới xuống tiếp; sửa
@@ -606,9 +607,13 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
       Giữ lại 8 tick ở đây để chạm xuống ngắn không rơi khỏi bục ngoài ý muốn; người giữ liên tục từ trên không thì không gặp nhánh này.
 
     Xuyên khối nền ở cột giữa (`PlatformBody.PassUntil`: các hàng đất liền nhau, không tính thang); đã bắt đầu thì đi hết khối dù nhả
-    cần (khỏi lơ lửng giữa đất). Khối nền chạm đáy bản đồ (dưới nó cột giữa không còn nền) thì không xuyên: đáp như game gốc. Chéo xuống
-    (k = 6, 10) chạm nền vẫn đáp như game gốc (để hạ xuống bục khi lượn; bản đo `c_fly_ul_dl`, `r_fly_j_d_r`). Nhả cần giữa trời vẫn đứng
-    giữa trời như game gốc; muốn đáp xuống một bục giữa thì nhả đúng lúc nền ngay dưới chân (`PlatformBody.GroundJustBelow`), bước ĐÁP của
+    cần (khỏi lơ lửng giữa đất). Khối nền chạm đáy bản đồ (dưới nó cột giữa không còn nền) thì không xuyên: đáp như game gốc. Ô đặc chặn
+    cả hai bên (không đất, không thang, không bit cho qua; ô `00`) nằm liền dưới đất cũng thuộc khối (`PlatformBody.BlockTile`, 09/12):
+    trước đó xuyên mép bục có trụ đặc bên dưới (M8 hàng 24–26 cột 39: `1a` / `00` / `1b`) là "ra khỏi khối" ngay trong ô `00`, bay tiếp
+    xuống đáp trong tường, bước ngang kế bị dồn ra mép 29,5 đơn vị; giờ cột đó tính cả trụ, dưới trụ không còn nền thì là khối đáy (đáp
+    trên bục), còn nền thì xuyên hết cả trụ. Quét 30 bản đồ, giữ xuống 90 tick từ 145 811 điểm: kết thúc với chân trong ô đặc 1713 →
+    1086 (số còn lại là điểm xuất phát nằm sẵn trong tường). Test `Winged_hero_does_not_stop_inside_a_solid_tile_under_a_ledge`. Nhả cần
+    giữa trời vẫn đứng giữa trời như game gốc; muốn đáp xuống một bục giữa thì nhả đúng lúc nền ngay dưới chân (`PlatformBody.GroundJustBelow`), bước ĐÁP của
     bộ tìm đường làm vậy ([quest-pathfind](../quest-pathfind.md#bay-khi-đeo-cánh)). Thang không đổi:
     ô thang không tính là nền. Server không phải đổi (`movement::check_winged` cho qua mọi gói trạng thái 0, 1 khi đeo cánh; tốc độ và biên
     kiểm ở chỗ khác, xuyên vẫn đi một bước chạy mỗi tick). Test `Winged_hero_flying_down_passes_every_platform_until_the_bottom_one`,
@@ -616,6 +621,43 @@ Object quái là `com.mh.sqiz`, kế thừa `com.mh.sqfb`:
     native bay xuống chạm lại nền M7 2600/576 (`c_fly_down_land`, `r_fly_j_then_d`, `p_jd_then_u`): game gốc đáp, remake sẽ xuyên vì dưới
     576 cột đó còn nền, nên test chạy ba ca này với nền dưới khối 576 ở cột giữa bị bỏ (`Case.BottomFloor`); thân native không xuống dưới
     khối đó nên bản đo không đổi và vẫn so đủ từng tick.
+  - <a id="cánh-chéo-xuyên-nền"></a>**Cánh: đang bay chéo xuống chạm nền thì xuyên như bay thẳng xuống** (người dùng 09/12: "bay thẳng
+    xuống thì qua địa hình còn bay chéo thì bị mắc", chọn "Xuyên nền như bay thẳng"; **khác game gốc**): game gốc bay chéo xuống (k = 6,
+    10) chạm nền thì đáp (`f(0)`; bản đo `c_fly_ul_dl`, `r_fly_j_d_r`), và còn giữ chéo xuống thì đổi đứng ↔ bay mỗi tick tại chỗ. Bản
+    phát hành tới v0.1.116 giữ đúng như vậy: quét 30 bản đồ (145 811 điểm xuất phát, giữ chéo xuống 90 tick, cấp 104) có 124 510 /
+    125 020 lượt (trái / phải, 85%) kết thúc nhấp nháy tại chỗ trên nền đầu tiên. Remake (`PlatformBody.Fly`, nhánh `dy > 0 &&
+    GroundBelow`, và `PlatformBody.PassStep`): chạm nền mà cột giữa còn nền bên dưới (`PassUntil`) thì xuyên ngay tick đó, **vẫn đi
+    chéo** (mỗi tick một bước chạy cả ngang lẫn dọc, phần ngang chặn tường như [trượt mép](#cánh-trượt-mép)), tới khối nền đáy mới đáp;
+    đáp rồi còn giữ chéo xuống thì đi ngang trên nền ([dưới đây](#cánh-chéo-xuống-trên-nền)). Trong lúc xuyên:
+    - còn giữ chéo xuống thì đi kèm phần ngang; cột mới có khối dày hơn thì xuyên hết khối đó; cột mới là khối đáy (dưới không còn nền)
+      thì bỏ phần ngang, xuống thẳng trong cột cũ, khỏi chui ngang vào đất mà không ra được;
+    - nhả cần hay đổi hướng giữa chừng thì xuống thẳng tới hết khối rồi mới theo cần (như bay thẳng: khỏi lơ lửng giữa đất).
+
+    Hệ quả đã báo người dùng: không còn hạ xuống một bục giữa bằng cách lượn chéo; muốn đứng trên bục đó thì nhả cần đúng lúc nền ngay
+    dưới chân, hoặc bay ngang sát mặt bục. Đứng / đi trên nền mà giữ chéo xuống vẫn là đi ngang (không xuyên), nhưng bước hụt khỏi mép
+    bục là bay chéo xuống và xuyên các nền bên dưới. Quét lại 30 bản đồ: nhấp nháy tại chỗ 124 510 / 125 020 → 0; lùi ngược hướng giữ
+    124 / 97 (bản 07/12: 128 / 129, đều là dồn ra mép theo luật đi bộ); kết thúc với chân trong ô đặc 636 / 996 → 440 / 770. Bộ tìm
+    đường dựng cạnh bằng chính `PlatformBody` nên tự theo; bước ĐÁP (giữ chỉ xuống, nhả khi `GroundJustBelow`) không đổi. Server không
+    đổi (`movement::check_winged`). Test `Winged_hero_flying_diagonally_down_passes_every_platform_like_straight_down`; hai ca native
+    `c_fly_ul_dl`, `r_fly_j_d_r` chạy với khối 576 ở cột đáp là nền đáy (`Case.BottomFloor` + `Case.LandLeft`), bản đo giữ nguyên.
+  - <a id="cánh-chéo-xuống-trên-nền"></a>**Cánh: trên nền giữ chéo xuống thì đi như giữ ngang** (người dùng 07/12, video `error-fly`
+    ở M1 chân dốc cột 21–22, **khác game gốc**): game gốc đứng trên nền giữ chéo xuống (k = 6, 10) thì nhánh đứng bắt đầu bay ngang
+    (`sqlp.d(1, …)`, chưa đi), tick sau có phần xuống mà ô `(chân + d(8), cột giữa)` là đất nên `f(0)` đáp lại, rồi lại bắt đầu bay:
+    trạng thái đổi 0 ↔ 1 mỗi tick tại chỗ, hình đổi dáng đứng dang cánh ↔ dáng bay ngang ("quay quay"), không leo dốc (ca native
+    `fly_stand_dr` M7: `0 1 0 1 0 1` cùng toạ độ). Đứng trên dốc thì nhánh đứng chọn bay xuống (ô dốc không có bit đất) và cắm vào dốc.
+    Remake (`PlatformBody.Fly`): tick trước không có phần xuống (`_dirBits`) mà đang ở trên nền (`GroundBelow` hoặc `FeetOnGround`, tính
+    cả dốc) thì bỏ phần xuống, đi như giữ ngang ([cánh đi sát đất](#cánh-đi-sát-đất): leo dốc, chặn tường, hết đất thì bay chéo xuống
+    tiếp); thân đang lún dưới mặt đất ở cột giữa (≤ `Snap`, đáp lún như game gốc) thì đặt lên mặt trước. Nhánh đứng: chéo xuống mà
+    `FeetOnGround` thì bắt đầu ngang, không bay xuống. Đang bay chéo xuống (tick trước có phần xuống) chạm **khối nền đáy** vẫn đáp như
+    game gốc (một tick đứng), tick sau bắt đầu ngang rồi đi tiếp; chạm nền còn nền bên dưới thì xuyên (09/12,
+    [cánh chéo xuyên nền](#cánh-chéo-xuyên-nền)). Bước ĐÁP của bộ tìm đường không đổi. Quét 28 bản đồ (mọi chỗ đứng, giữ
+    chéo xuống trái/phải 30 tick, cấp 104; 20 034 lượt mỗi loại): đứng trên nền giật S/R tại chỗ 20 030 → 0; bay chéo xuống từ cao 40
+    đáp rồi giật 19 401 → 0; tick lún dưới mặt đất 624 → 586; còn 71 lượt đứng yên khi giữ ngang thì đi được, đều là bay chéo xuống hết
+    đất tới đáy/biên bản đồ (33) hoặc xuyên vào dốc mặt hở rồi chặn ở tường sau dốc (luật bay sẵn có, như game gốc). Test
+    `Winged_hero_on_the_floor_holding_diagonal_down_walks_like_holding_sideways`,
+    `Winged_hero_flying_diagonally_down_lands_on_the_bottom_floor_then_walks_on`; ca native `fly_stand_dr` giữ bản đo, so với
+    `Case.Remake`; `Winged_hero_flying_into_a_ledge_corner_never_jerks_back` cho qua bước đặt lên mặt đất / dồn ra mép theo luật đi
+    bộ (≤ một bước chạy). Server không đổi (`movement::check_winged`).
   - **Cờ lên `sqcf.e[0]` và nhảy chéo**: bấm lên (hoặc nút nhảy) đặt cờ, nhả xoá cờ (`sqcf.a(int)` 0x93d550), nhấn xuống cũng xoá
     (0x93c3b0), nhảy xoá cờ (lời gọi ở 0x8f54fc, về 0x8f5500; từ chạy 0x90a7f4); bám thang **không** xoá (sửa vòng 6: ghi chép trước ghi
     “nhảy hoặc bám thang”, sai; [cờ phím](#cờ-phím)); trên không phím trái/phải vẫn đẩy `m.a` (`sqcf.a(sqlp, sqno, sqss, sqt)` 0x933078: `m.a += b[4|8]·i`), nên lên + trái/phải là nhảy chéo. Lỗi của Unity (30/11): cờ nhảy chỉ sống trong khung hình được bấm; ở 60 khung/s hơn nửa số khung không có tick 40 ms nên lần bấm bị mất, nhảy và nhảy chéo lúc được lúc không. Nay cờ giữ tới tick sau như `sqcf.e[0]`. Sửa vòng 4 (02/12): nhả lên thì bỏ chốt **trước** tick, vì nhả `sqcf.a(int)` chạy trước tick `sqcf.a(sqfk, sqt)` và xoá `e[0]` ở 0x93e2ac; lần bấm ngắn hơn một tick vẫn nhảy nhờ đệm `sqcf.l` (nhấn gọi `sqmi.a()` ở 0x93cdbc, b = 6), nhưng không bay ([cờ lên khi bay](#cờ-lên-khi-bay)). Chế độ 4 nút của HUD chỉ giữ một hướng một lúc (`HudControls`, chưa sửa vì không thuộc phần này), nên chưa giữ được lên + phải cùng lúc ở chế độ đó; game thì mỗi nút là một phím riêng. [Đo code; phần HUD là quan sát code Unity]
