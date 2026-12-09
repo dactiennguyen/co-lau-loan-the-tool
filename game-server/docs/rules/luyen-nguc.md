@@ -57,8 +57,9 @@ Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Trận v
 
 ## Xu
 
-Thắng quái đứng ở M18–M21: Xu của trận (Xu của quái cộng viên vàng) nhân `xu_percent`% (mặc định **100**, như quái
-ngoài; chủ game 08/12, [project đặt]), làm tròn xuống. Tính theo bản đồ của chỗ đứng như EXP.
+Thắng quái đứng ở M18–M21: Xu của trận (Xu gốc của quái) và điểm [thanh vàng](gold-bar.md) của trận (thỏi vàng ăn được ×
+`points_per_gold`) cùng nhân `xu_percent`% (mặc định **100**, như quái ngoài; chủ game 08/12, [project đặt]), mỗi số làm
+tròn xuống. Tính theo bản đồ của chỗ đứng như EXP. Trước khi có thanh vàng, thỏi vàng trả Xu và % này nhân vào Xu đó.
 
 <a id="đồ-rơi"></a>
 

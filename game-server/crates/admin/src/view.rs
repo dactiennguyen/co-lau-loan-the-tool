@@ -494,6 +494,8 @@ pub struct CharacterOut {
     pub title_name: String,
     /// ms Unix.
     pub title_until: u64,
+    /// Điểm thanh vàng đang có (docs/rules/gold-bar.md); chỉ đọc.
+    pub gold_bar: u64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -568,6 +570,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
                 String::new()
             },
             title_until: c.title_until,
+            gold_bar: c.gold_bar,
         },
         online: false,
         live: None,

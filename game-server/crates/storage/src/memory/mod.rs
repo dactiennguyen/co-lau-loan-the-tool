@@ -11,6 +11,7 @@ mod config;
 mod donate;
 mod friends;
 mod gift;
+mod gold_bar;
 mod history;
 mod mail;
 mod market;
@@ -50,6 +51,8 @@ pub struct MemoryStore {
     pub(crate) restores: Mutex<Vec<crate::RestoreRecord>>,
     /// Cảnh báo bất thường (`alerts.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) alerts: Mutex<Vec<game_core::alerts::Alert>>,
+    /// Thanh vàng (`gold_bar.rs`): ngày nhận thưởng lần đầu của tài khoản, lịch sử đổi. Thứ tự khoá: `inner` → `gold_bar`.
+    pub(crate) gold_bar: Mutex<gold_bar::MemoryGoldBar>,
     /// Giao dịch ủng hộ (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donations: Mutex<Vec<game_core::donate::Donation>>,
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
@@ -179,35 +182,43 @@ impl Store for MemoryStore {
         character_id: i64,
         f: Update<'a>,
     ) -> BoxFuture<'a, Result<(), StoreError>> {
-        // Giữ khoá suốt lúc chạy `f`, như transaction của PgStore.
-        let mut m = self.inner.lock().unwrap();
-        let r = match m.characters.iter().position(|c| c.id == character_id) {
-            None => Err(StoreError::Backend(format!(
-                "không có nhân vật {character_id}"
-            ))),
-            Some(i) => {
-                let mut p = Player {
-                    character: m.characters[i].clone(),
-                    bag: m.bags.get(&character_id).cloned().unwrap_or_default(),
-                    quests: m.quests.get(&character_id).cloned().unwrap_or_default(),
-                    equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
-                    skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
-                    daily: m.daily.get(&character_id).copied().unwrap_or_default(),
-                    welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
-                };
-                let level = p.character.level;
-                f(&mut p);
-                ranking::stamp(&mut m.stamps, level, &p);
-                m.characters[i] = p.character;
-                m.bags.insert(character_id, p.bag);
-                m.quests.insert(character_id, p.quests);
-                m.equipment.insert(character_id, p.equipment);
-                m.skills.insert(character_id, p.skills);
-                m.daily.insert(character_id, p.daily);
-                m.welfare.insert(character_id, p.welfare);
-                Ok(())
-            }
-        };
+        let r = self.with_player(character_id, f);
         Box::pin(async move { r })
+    }
+}
+
+impl MemoryStore {
+    /// Đọc người chơi, chạy `f`, ghi lại; giữ khoá `inner` suốt lúc chạy `f`, như transaction của PgStore.
+    pub(crate) fn with_player(
+        &self,
+        character_id: i64,
+        f: impl FnOnce(&mut Player),
+    ) -> Result<(), StoreError> {
+        let mut m = self.inner.lock().unwrap();
+        let Some(i) = m.characters.iter().position(|c| c.id == character_id) else {
+            return Err(StoreError::Backend(format!(
+                "không có nhân vật {character_id}"
+            )));
+        };
+        let mut p = Player {
+            character: m.characters[i].clone(),
+            bag: m.bags.get(&character_id).cloned().unwrap_or_default(),
+            quests: m.quests.get(&character_id).cloned().unwrap_or_default(),
+            equipment: m.equipment.get(&character_id).cloned().unwrap_or_default(),
+            skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
+            daily: m.daily.get(&character_id).copied().unwrap_or_default(),
+            welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
+        };
+        let level = p.character.level;
+        f(&mut p);
+        ranking::stamp(&mut m.stamps, level, &p);
+        m.characters[i] = p.character;
+        m.bags.insert(character_id, p.bag);
+        m.quests.insert(character_id, p.quests);
+        m.equipment.insert(character_id, p.equipment);
+        m.skills.insert(character_id, p.skills);
+        m.daily.insert(character_id, p.daily);
+        m.welfare.insert(character_id, p.welfare);
+        Ok(())
     }
 }

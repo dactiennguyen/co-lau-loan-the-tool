@@ -11,6 +11,7 @@ mod config;
 mod donate;
 mod friends;
 mod gift;
+mod gold_bar;
 mod history;
 mod mail;
 mod market;
@@ -45,6 +46,7 @@ pub use gift::{
     stat_key, vn_day, BatchCode, Claimed, GiftBatch, GiftClaim, GiftKeyStat, GiftStats, GiftStore,
     BATCH_KEY, GIFT_KEY,
 };
+pub use gold_bar::{GoldBarFilter, GoldBarRow, GoldBarStore, GoldBarUpdate};
 pub use history::{
     ActionFilter, ActionRow, ActionStat, BattleRow, DropRow, DropStat, HistoryBatch, HistoryPage,
     HistoryStore, IpAccount, ItemRow, ItemStat, JournalRow, LoginFilter, LoginRow, LoginUpdate,

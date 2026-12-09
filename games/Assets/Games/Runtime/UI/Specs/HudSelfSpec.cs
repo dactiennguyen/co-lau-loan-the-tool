@@ -51,9 +51,9 @@ namespace Games.UI.Specs
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Bar
         {
-            public const string HpIcon = "unclassified/i-heart", ExpIcon = "unclassified/i-star", StaminaIcon = "unclassified/i-bean";
-            public const string HpFill = "ui/x1/hud_bar_hp", StaminaFill = "ui/x1/hud_bar_gold";
-            public static readonly Vector2 HpIconSize = new Vector2(24, 22) * BatchScale, ExpIconSize = new Vector2(23, 22) * BatchScale, StaminaIconSize = new Vector2(23, 22) * BatchScale;
+            public const string HpIcon = "unclassified/i-heart", ExpIcon = "unclassified/i-star", GoldBarIcon = "unclassified/i-bean";
+            public const string HpFill = "ui/x1/hud_bar_hp", GoldBarFill = "ui/x1/hud_bar_gold";
+            public static readonly Vector2 HpIconSize = new Vector2(24, 22) * BatchScale, ExpIconSize = new Vector2(23, 22) * BatchScale, GoldBarIconSize = new Vector2(23, 22) * BatchScale;
             public const float IconBatchX = 132, BatchX = 158, TroughBatchY = 152, BatchStep = 24, TroughBatchH = 22, FillBatchH = 20, BatchW = 202;
             public const float IconX = IconBatchX * BatchScale - BoxX, X = BatchX * BatchScale - BoxX, W = BatchW * BatchScale, TroughH = TroughBatchH * BatchScale, H = FillBatchH * BatchScale;
             public const float HpTroughY = HudStageSpec.Height - (TroughBatchY + TroughBatchH) * BatchScale - BoxY, Step = BatchStep * BatchScale;
@@ -164,7 +164,7 @@ namespace Games.UI.Specs
             {
                 public const float IconX = PanelX + EquipW + 8, X = PanelX + EquipW + 34, W = 202, TroughH = 22, H = 20;
                 public const float HpTroughY = PanelTopY + 29, Step = 24, FillDy = 1, TextH = 17, TextSize = 14;
-                public static readonly Vector2 HpIconSize = new Vector2(24, 22), ExpIconSize = new Vector2(23, 22), StaminaIconSize = new Vector2(23, 22);
+                public static readonly Vector2 HpIconSize = new Vector2(24, 22), ExpIconSize = new Vector2(23, 22), GoldBarIconSize = new Vector2(23, 22);
             }
 
             // Frida P-char.tw.log CheckBox (242, 286): Image 26 × 26, Label 47 × 16 ở (272, 291).

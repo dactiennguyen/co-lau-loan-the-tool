@@ -850,9 +850,11 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         Ok(())
     })
     .await;
-    let Some((p, out)) = done? else {
+    let Some((mut p, mut out)) = done? else {
         return Ok(());
     };
+    // Thanh vàng đầy thì đổi thưởng ngay (docs/rules/gold-bar.md#đổi-thưởng).
+    super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;
     if won {
         super::clan::battle_won(shared, id).await;
         match ticket {
@@ -907,7 +909,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     send_outcome(w, (shared.clock)(), &cat, &p, &out, true).await?;
     send_mobs(w, shared, (p.character.map, zone)).await?;
     tracing::info!(
-        "[{peer}] {} {} {} (+{} EXP, +{} Xu)",
+        "[{peer}] {} {} {} (+{} EXP, +{} Xu, +{} điểm thanh vàng)",
         p.character.name,
         match result {
             BattleResult::Won => "thắng",
@@ -916,7 +918,8 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         },
         mob.name,
         rewards.exp,
-        rewards.xu
+        rewards.xu,
+        rewards.gold_bar
     );
     Ok(())
 }

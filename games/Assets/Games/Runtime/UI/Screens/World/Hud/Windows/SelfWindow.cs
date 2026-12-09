@@ -185,12 +185,12 @@ namespace Games.UI.Screens
 
         static string HideHatKey(CharacterRecord c) => c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off;
 
-        /// <summary>Thanh HP (0), EXP (1), Thể lực (2): phần đầy và chữ.</summary>
+        /// <summary>Thanh HP (0), EXP (1), thanh vàng (2): phần đầy (kẹp 0…1 lúc vẽ; thanh vàng có thể vượt mức đầy) và chữ.</summary>
         static (float ratio, string text) BarValue(HudState s, int row) => row switch
         {
             0 => (s.Character.MaxHp > 0 ? (float)s.Character.Hp / s.Character.MaxHp : 0, $"{s.Character.Hp}/{s.Character.MaxHp}"),
             1 => (s.Character.ExpPercent / 100f, HudInfo.Percent(s.Character.ExpPercent)),
-            _ => (s.Character.MaxStamina > 0 ? (float)s.Character.Stamina / s.Character.MaxStamina : 0, $"{s.Character.Stamina}/{s.Character.MaxStamina}"),
+            _ => (s.Character.GoldBarCap > 0 ? Mathf.Clamp01((float)s.Character.GoldBar / s.Character.GoldBarCap) : 0, $"{s.Character.GoldBar}/{s.Character.GoldBarCap}"),
         };
 
         /// <summary>Ô tiền Xu (0), Xu khoá (1), Lượng (2).</summary>
@@ -257,7 +257,7 @@ namespace Games.UI.Screens
             v.Rig = rig;
             v.Bars[0] = StatBar(f, "Hp", SelfSpec.Bar.HpIcon, g.HpIconSize, SelfSpec.Bar.HpFill, 0, BarValue(s, 0));
             v.Bars[1] = StatBar(f, "Exp", SelfSpec.Bar.ExpIcon, g.ExpIconSize, HudCommonSpec.BarExp, 1, BarValue(s, 1));
-            v.Bars[2] = StatBar(f, "Stamina", SelfSpec.Bar.StaminaIcon, g.StaminaIconSize, SelfSpec.Bar.StaminaFill, 2, BarValue(s, 2));
+            v.Bars[2] = StatBar(f, "GoldBar", SelfSpec.Bar.GoldBarIcon, g.GoldBarIconSize, SelfSpec.Bar.GoldBarFill, 2, BarValue(s, 2));
             Image hide = UiKit.Img(f, "HideHat", HideHatKey(c), g.HideHatBox);
             v.HideHat = hide;
             UiKit.Txt(f, "HideHatLabel", L.T("self.hide_hat"), TextStyle.Heading(g.HideHatLabelSize, Ink, TextAnchor.MiddleLeft), g.HideHatLabel);
@@ -319,7 +319,7 @@ namespace Games.UI.Screens
             public bool Portrait;
             public Rect Panel, Element, Name, Id, Copy, CharacterFoot, HideHatBox, HideHatLabel, Page;
             public float NameSize, IdSize, HideHatLabelSize;
-            public Vector2 HpIconSize, ExpIconSize, StaminaIconSize;
+            public Vector2 HpIconSize, ExpIconSize, GoldBarIconSize;
             public float TabX, TabStep, TabY, TabW, TabH;
             public float SkillScale;
             public Rect SkillText, SkillTree, SkillDetail, SkillPoints, SkillView, SkillHint, SkillUpgrade;
@@ -335,7 +335,7 @@ namespace Games.UI.Screens
                     Panel = SelfSpec.LeftPanel, Element = SelfSpec.ElementRect, Name = SelfSpec.Name, Id = SelfSpec.Id, Copy = SelfSpec.CopyRect,
                     CharacterFoot = SelfSpec.CharacterFoot, HideHatBox = SelfSpec.HideHat.Box, HideHatLabel = SelfSpec.HideHat.Label, Page = SelfSpec.Page,
                     NameSize = SelfSpec.NameSize, IdSize = SelfSpec.IdSize, HideHatLabelSize = SelfSpec.HideHat.LabelSize,
-                    HpIconSize = SelfSpec.Bar.HpIconSize, ExpIconSize = SelfSpec.Bar.ExpIconSize, StaminaIconSize = SelfSpec.Bar.StaminaIconSize,
+                    HpIconSize = SelfSpec.Bar.HpIconSize, ExpIconSize = SelfSpec.Bar.ExpIconSize, GoldBarIconSize = SelfSpec.Bar.GoldBarIconSize,
                     TabX = SelfSpec.TabX, TabStep = SelfSpec.TabStep, TabY = SelfSpec.TabY, TabW = SelfSpec.TabW, TabH = SelfSpec.TabH,
                     SkillScale = SkillTab.BatchScale, SkillText = SkillTab.Text, SkillTree = SelfSpec.Skills.Tree, SkillDetail = SelfSpec.Skills.Detail,
                     SkillPoints = SelfSpec.Skills.Points, SkillView = SkillTab.View, SkillHint = SelfSpec.Skills.Hint, SkillUpgrade = SkillTab.Upgrade,
@@ -347,7 +347,7 @@ namespace Games.UI.Screens
                 CharacterFoot = SelfPortrait.CharacterFoot, HideHatBox = SelfPortrait.HideHat.Box, HideHatLabel = SelfPortrait.HideHat.Label,
                 Page = new Rect(0, 0, SelfPortrait.W, SelfPortrait.H),
                 NameSize = SelfPortrait.NameSize, IdSize = SelfPortrait.IdSize, HideHatLabelSize = SelfPortrait.HideHat.LabelSize,
-                HpIconSize = SelfPortrait.Bar.HpIconSize, ExpIconSize = SelfPortrait.Bar.ExpIconSize, StaminaIconSize = SelfPortrait.Bar.StaminaIconSize,
+                HpIconSize = SelfPortrait.Bar.HpIconSize, ExpIconSize = SelfPortrait.Bar.ExpIconSize, GoldBarIconSize = SelfPortrait.Bar.GoldBarIconSize,
                 TabX = SelfPortrait.TabX, TabStep = SelfPortrait.TabStep, TabY = SelfPortrait.TabY, TabW = SelfPortrait.TabW, TabH = SelfPortrait.TabH,
                 SkillScale = 1, SkillText = SelfPortrait.Skills.Text, SkillTree = SelfPortrait.Skills.Tree, SkillDetail = SelfPortrait.Skills.Detail,
                 SkillPoints = SelfPortrait.Skills.Points, SkillView = SelfPortrait.Skills.View, SkillHint = SelfPortrait.Skills.Hint, SkillUpgrade = SelfPortrait.Skills.Upgrade,

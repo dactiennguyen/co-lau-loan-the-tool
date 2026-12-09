@@ -258,7 +258,7 @@ pub(crate) fn end_body(
             .str(&crate::text::item_name(cat, d.item_id))
             .u16(qty);
     }
-    body.into_bytes()
+    body.u64(rewards.gold_bar).into_bytes()
 }
 
 pub(crate) fn item_body(item: u32, name: &str, hp: u32, mp: u32, b: &Battle, seq: u32) -> Vec<u8> {
@@ -683,14 +683,25 @@ pub mod client {
         board.crc32() == t.crc
     }
 
-    /// BattleEnd: `(kết quả 0 thua / 1 thắng / 2 bỏ chạy, EXP, Xu, [(mã, tên, số lượng)])`.
+    /// BattleEnd: `(kết quả 0 thua / 1 thắng / 2 bỏ chạy, EXP, Xu, [(mã, tên, số lượng)])`; điểm thanh vàng ở cuối gói
+    /// đọc bằng [`battle_end_gold`].
     pub type BattleEnd = (u8, u64, u64, Vec<(u32, String, u16)>);
 
     pub fn battle_end(payload: &[u8]) -> Option<BattleEnd> {
+        end(payload).map(|(e, _)| e)
+    }
+
+    /// Điểm thanh vàng của BattleEnd (giao thức 14; 0 khi thua, bỏ chạy, trận với người).
+    pub fn battle_end_gold(payload: &[u8]) -> Option<u64> {
+        end(payload).map(|(_, gold)| gold)
+    }
+
+    fn end(payload: &[u8]) -> Option<(BattleEnd, u64)> {
         let mut rd = Reader::new(payload);
         let (result, exp, xu) = (rd.u8()?, rd.u64()?, rd.u64()?);
         let items = rd.list_u8(|rd| Some((rd.u32()?, rd.str()?, rd.u16()?)))?;
-        rd.done().then_some((result, exp, xu, items))
+        let gold = rd.u64()?;
+        rd.done().then_some(((result, exp, xu, items), gold))
     }
 }
 

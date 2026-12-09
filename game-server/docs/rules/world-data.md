@@ -240,9 +240,8 @@ level_gap = 0.0175
 defense_k = 200.0
 miss_scale = 130.0
 crit_multiplier = 1.5
-exp_per_drop = 2      # EXP mỗi giọt nước, mỗi sao; Xu mỗi thỏi vàng
+exp_per_drop = 2      # EXP mỗi giọt nước, mỗi sao (thỏi vàng: [gold_bar], gold-bar.md)
 exp_per_star = 4
-xu_per_gold = 2
 mob_exp_mul = 1.113
 mob_exp_pow = 1.522
 exp_gap_penalty = 0.01     # d > 0: giảm mỗi cấp
@@ -298,7 +297,7 @@ Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, 
 Mỗi phần có tài liệu và hàm kiểm của module mình: `[daily]` ([daily.md](daily.md)), `[[world_boss]]`
 ([boss.md](boss.md)), `[ground]` và `[[drop_band]]` ([drops.md](drops.md)), `[[shop]]` và `[luong_exchange]`
 ([shops.md](shops.md)), `[market]` ([market.md](market.md#cấu-hình)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)), `[[gift_code]]` ([giftcode.md](giftcode.md)), `[luyen_nguc]`
-([luyen-nguc.md](luyen-nguc.md)).
+([luyen-nguc.md](luyen-nguc.md)), `[gold_bar]` ([gold-bar.md](gold-bar.md#cấu-hình)).
 
 ## Kiểm tra lúc khởi động
 

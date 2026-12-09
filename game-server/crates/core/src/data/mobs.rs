@@ -112,6 +112,16 @@ fn mob_peach() -> f64 {
     4.5
 }
 
+/// Ô đã bỏ của một mục cấu hình: đọc được mọi giá trị rồi bỏ đi, không ghi ra (`skip_serializing` ở trường dùng nó).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Dropped;
+
+impl<'de> Deserialize<'de> for Dropped {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        serde::de::IgnoredAny::deserialize(d).map(|_| Dropped)
+    }
+}
+
 /// `[battle]`. Sửa lúc chạy bằng khoá `battle` của trang quản trị (`tuning::BATTLE`): server đọc mỗi lượt nên trận
 /// đang đánh theo bản mới từ lượt sau, trừ `turn_secs` (client nhận lúc bắt đầu trận nên mỗi trận giữ số lúc vào
 /// trận: `Fight::turn`, `Live::turn_secs` của Khiêu chiến); `rage_full`,
@@ -127,7 +137,10 @@ pub struct BattleRules {
     pub crit_multiplier: f64,
     pub exp_per_drop: u64,
     pub exp_per_star: u64,
-    pub xu_per_gold: u64,
+    /// Ô đã bỏ (thỏi vàng nay cộng điểm thanh vàng: `[gold_bar] points_per_gold`): còn đọc để bản sửa `battle` lưu
+    /// trước đó vẫn áp dụng được, không ghi ra.
+    #[serde(skip_serializing)]
+    pub xu_per_gold: Dropped,
     pub mob_exp_mul: f64,
     pub mob_exp_pow: f64,
     /// Theo `d = cấp mình − cấp quái`: `d > 0` giảm mỗi cấp; `d < 0` thêm, tối đa `exp_bonus_levels` cấp.
@@ -162,7 +175,7 @@ impl Default for BattleRules {
             crit_multiplier: 1.5,
             exp_per_drop: 2,
             exp_per_star: 4,
-            xu_per_gold: 2,
+            xu_per_gold: Dropped,
             mob_exp_mul: 1.113,
             mob_exp_pow: 1.522,
             exp_gap_penalty: 0.01,

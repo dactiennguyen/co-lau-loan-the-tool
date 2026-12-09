@@ -147,6 +147,7 @@ namespace Games.Tests
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
+            Assert.AreEqual(14, version, "giao thức 14: thanh vàng");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));
@@ -381,16 +382,19 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 4, 3, 2, 1 }, info.Allocated);
             Assert.AreEqual(2u, info.SkillPoints);
             Assert.AreEqual((0, false), (info.Aura, info.HideHat));
+            Assert.AreEqual((8650ul, 10_000ul), (info.GoldBar, info.GoldBarCap), "thanh vàng và mức đầy ở cuối gói (giao thức 14)");
             Same(infoBytes, CharacterMessages.Info(info), "CharacterInfo mã hoá lại");
             byte[] hiddenBytes = V("s2c CharacterInfo(hide hat)", Opcodes.S2C.CharacterInfo).Bytes;
             CharacterInfo hidden = CharacterMessages.Info(hiddenBytes);
             Assert.AreEqual((0, true), (hidden.Aura, hidden.HideHat));
+            Assert.AreEqual((8650ul, 10_000ul), (hidden.GoldBar, hidden.GoldBarCap));
             Same(hiddenBytes, CharacterMessages.Info(hidden), "CharacterInfo(hide hat) mã hoá lại");
             Same(V("c2s HideHat", Opcodes.C2S.HideHat).Bytes, CharacterMessages.HideHat(true), "HideHat");
             // Danh hiệu + danh vọng (giao thức 13): thẻ 726 còn hạn, danh vọng 1234.
             byte[] titledBytes = V("s2c CharacterInfo(title)", Opcodes.S2C.CharacterInfo).Bytes;
             CharacterInfo titled = CharacterMessages.Info(titledBytes);
             Assert.AreEqual((1234u, 726, 1_800_000_000_000L), (titled.Fame, titled.Title, titled.TitleUntil));
+            Assert.AreEqual((8650ul, 10_000ul), (titled.GoldBar, titled.GoldBarCap), "thanh vàng đứng sau hạn danh hiệu");
             Assert.AreEqual((0u, 0, 0L), (info.Fame, info.Title, info.TitleUntil), "chưa có danh hiệu");
             Same(titledBytes, CharacterMessages.Info(titled), "CharacterInfo(title) mã hoá lại");
 

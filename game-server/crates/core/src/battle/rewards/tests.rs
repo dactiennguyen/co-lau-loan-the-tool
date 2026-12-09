@@ -51,13 +51,13 @@ fn battle_with(cat: &Catalog, result: BattleResult, hp: u32) -> Battle {
     };
     let mut b = Battle::new(1, mob, f, Rng::new(1));
     b.exp = 10;
-    b.xu = 4;
+    b.gold = 2;
     b.result = Some(result);
     b
 }
 
 #[test]
-fn a_win_pays_exp_and_xu_but_drops_stay_off_the_bag() {
+fn a_win_pays_exp_and_gold_points_but_drops_stay_off_the_bag() {
     let cat = Catalog::sample();
     let mob = cat.mob(1).unwrap().clone();
     let mut p = player(1, 100);
@@ -68,14 +68,16 @@ fn a_win_pays_exp_and_xu_but_drops_stay_off_the_bag() {
         r,
         Rewards {
             exp: 11,
-            xu: 4,
-            lost_exp: 0
+            xu: 0,
+            lost_exp: 0,
+            gold_bar: 4
         }
     );
     assert_eq!(
         (p.character.exp, p.character.xu, p.character.hp),
-        (11, 4, 42)
+        (11, 0, 42)
     );
+    assert_eq!((p.character.gold_bar, out.gold_bar), (4, 4));
     assert_eq!(crate::items::count(&p.bag, 1), 10);
     assert!(out.character_changed && !out.bag_changed);
 }
@@ -92,7 +94,7 @@ fn the_level_gap_scales_the_base_exp() {
         let mut p = player(level, 50);
         let mut out = Outcome::default();
         let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
-        (r.exp, r.xu, out.notices)
+        (r.exp, r.gold_bar, out.notices)
     };
     assert_eq!(exp_at(40).0, 305 + 10);
     assert_eq!(exp_at(45).0, 290 + 10, "cao hơn 5 cấp: 95%");
@@ -103,8 +105,9 @@ fn the_level_gap_scales_the_base_exp() {
         366 + 10,
         "thấp hơn 12 cấp: chỉ tính 8 cấp, 120%"
     );
-    let (exp, xu, notices) = exp_at(61);
-    assert_eq!((exp, xu), (0, 0), "cao hơn quá 20 cấp: không được gì");
+    assert_eq!(exp_at(60).1, 4);
+    let (exp, gold, notices) = exp_at(61);
+    assert_eq!((exp, gold), (0, 0), "cao hơn quá 20 cấp: không được gì");
     assert_eq!(
         notices,
         [Notice::from(BattleNotice::NoReward {
@@ -135,6 +138,7 @@ fn a_loss_refills_hp_and_costs_exp() {
         (p.character.hp, p.character.exp, p.character.xu),
         (186, 59, 0)
     );
+    assert_eq!((p.character.gold_bar, out.gold_bar), (0, 0));
     assert_eq!(
         out.notices,
         [Notice::from(BattleNotice::LostExp { exp: 41 })]
@@ -228,6 +232,7 @@ steps = [{ kind = "damage", mob = 3, amount = 100, text = "Gây 100 sát thươn
     let r = apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
     assert_eq!(r, Rewards::default(), "không EXP, Xu dù đã ăn sao, vàng");
     assert_eq!((p.character.exp, p.character.xu), (100, 0));
+    assert_eq!(p.character.gold_bar, 0);
     assert!(
         p.quests[0].done || p.quests[0].step == 1,
         "đủ 100 sát thương"
@@ -236,7 +241,7 @@ steps = [{ kind = "damage", mob = 3, amount = 100, text = "Gây 100 sát thươn
 }
 
 #[test]
-fn exp_x2_doubles_the_exp_but_not_the_xu() {
+fn exp_x2_doubles_the_exp_but_not_the_gold_points() {
     let cat = Catalog::sample();
     let mut mob = cat.mob(1).unwrap().clone();
     mob.level = 40;
@@ -247,8 +252,11 @@ fn exp_x2_doubles_the_exp_but_not_the_xu() {
         p.character.exp_x2_until = until;
         apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default())
     };
-    assert_eq!((win(0).exp, win(0).xu), (305 + 10, 4));
-    assert_eq!((win(now + 1).exp, win(now + 1).xu), (2 * (305 + 10), 4));
+    assert_eq!((win(0).exp, win(0).gold_bar), (305 + 10, 4));
+    assert_eq!(
+        (win(now + 1).exp, win(now + 1).gold_bar),
+        (2 * (305 + 10), 4)
+    );
     assert_eq!(win(now).exp, 305 + 10, "vừa hết hạn");
 }
 
@@ -301,7 +309,11 @@ fn exp_percent_of_an_event_multiplies_the_win_exp_only() {
     let b = battle_with(&cat, BattleResult::Won, 42);
     let mut p = player(1, 100);
     let r = apply_result_with(&cat, &mut p, &b, &mob, 0, 200, &mut Outcome::default());
-    assert_eq!((r.exp, r.xu), (22, 4), "EXP gấp đôi, Xu như cũ");
+    assert_eq!(
+        (r.exp, r.gold_bar),
+        (22, 4),
+        "EXP gấp đôi, điểm vàng như cũ"
+    );
     let mut p = player(1, 100);
     let r = apply_result_with(&cat, &mut p, &b, &mob, 0, 100, &mut Outcome::default());
     assert_eq!(r.exp, 11);
@@ -419,4 +431,42 @@ reward = { exp = 5000 }
     );
     let a = p.welfare.activity;
     assert_eq!((a.wins, a.points), (1, cat.activity.win_points));
+}
+
+/// docs/rules/gold-bar.md#cộng-điểm: thỏi vàng × `points_per_gold` vào thanh khi thắng; Xu chỉ còn Xu gốc của quái.
+#[test]
+fn gold_pieces_fill_the_gold_bar_and_no_longer_pay_xu() {
+    let mut cat = Catalog::sample();
+    cat.gold_bar.points_per_gold = 7;
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.xu = 30;
+    let mut p = player(1, 100);
+    p.character.gold_bar = 100;
+    let mut b = battle_with(&cat, BattleResult::Won, 42);
+    b.gold = 6;
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+    assert_eq!((r.xu, r.gold_bar), (30, 42));
+    assert_eq!((p.character.xu, p.character.gold_bar), (30, 142));
+    assert_eq!(out.gold_bar, 42);
+    assert!(
+        out.notices.is_empty(),
+        "đổi thưởng là việc của server sau trận"
+    );
+
+    // Thua, bỏ chạy, đầu hàng: không điểm nào.
+    for result in [BattleResult::Lost, BattleResult::Fled] {
+        let mut p = player(1, 100);
+        let mut b = battle_with(&cat, result, 10);
+        b.gold = 6;
+        let mut out = Outcome::default();
+        let r = apply_result(&cat, &mut p, &b, &mob, &mut out);
+        assert_eq!((r.gold_bar, p.character.gold_bar, out.gold_bar), (0, 0, 0));
+        assert_eq!(p.character.xu, 0);
+    }
+    // 0 điểm mỗi thỏi: thỏi vàng không cho gì.
+    cat.gold_bar.points_per_gold = 0;
+    let mut p = player(1, 100);
+    let r = apply_result(&cat, &mut p, &b, &mob, &mut Outcome::default());
+    assert_eq!((r.gold_bar, p.character.gold_bar), (0, 0));
 }

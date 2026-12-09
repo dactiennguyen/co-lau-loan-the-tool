@@ -123,6 +123,7 @@ Còn:
 - Đồ rơi, Xu khóa, hòm thư, Chợ trời: **xong 30/11** ([README](../../game-server/docs/rules/drops.md)).
 - Gửi thư kèm đồ giữa người chơi (6 món, phí 1.000 Xu, Thư đã gửi): **server xong 01/12** ([mail.md](../../game-server/docs/rules/mail.md#gửi-thư)).
 - Túi vải mở thêm ô (42 → 90, theo thứ tự cấp), Tẩy Tủy Đan, Tẩy Kinh Đan, bán ở Cửa hàng [Lượng]: **server xong 01/12** ([items.md](../../game-server/docs/rules/items.md#túi-vải), [characters.md](../../game-server/docs/rules/characters.md#tẩy-điểm), migration 0022). Unity: vẽ ô khoá theo sức chứa của gói Bag.
+- Thanh vàng: **xong 09/12** (giao thức 14; thiết kế riêng của bản làm lại, dùng lại thanh thứ ba của cửa sổ Bản thân và hộp Thưởng của game gốc). Viên vàng phá được trong trận đánh quái không còn trả Xu mà cộng điểm thanh vàng khi thắng; thanh đầy thì server tự đổi lấy thưởng (trừ một mức đầy, phần dư giữ lại) và báo bằng Notice. Unity: CharacterInfo thêm `u64 thanh vàng, u64 mức đầy`, BattleEnd thêm `u64 điểm thanh vàng` ([games/README.md › Thanh vàng](../../games/README.md#thanh-vàng)). Server: điểm mỗi thỏi vàng (mặc định 2), mức đầy (10.000), lần đổi đầu tiên của tài khoản trong tuần hay tháng thưởng riêng (10 Lượng), các lần sau 10.000 Xu, mọi số sửa ở trang quản trị (Phần thưởng › Thanh vàng) kèm lịch sử đổi thưởng; migration 0058 ([gold-bar.md](../../game-server/docs/rules/gold-bar.md)). Chưa thử trên server thật; **deploy server và Game publish phải cùng lúc**.
 - Còn: Trứng Gà (đập ra món ngẫu nhiên).
 
 ### 9. Nhiệm vụ mở rộng (S–M)

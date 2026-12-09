@@ -119,15 +119,18 @@ namespace Games.Core.Battle.Net
         public bool Revived;
     }
 
-    /// <summary>BattleEnd (S2C 20).</summary>
+    /// <summary>BattleEnd (S2C 20): <c>u8 kết quả, u64 EXP, u64 Xu, u8 n, n × {u32 mã, str tên, u16 số lượng}, u64 điểm thanh vàng</c>.</summary>
     public sealed class BattleEndInfo
     {
         public const int Lost = 0, Won = 1, Fled = 2;
 
         public int Result;
+        /// <summary>EXP được nhận; Xu riêng của quái (hầu hết quái là 0; viên vàng không trả Xu mà cộng <see cref="GoldBar"/>).</summary>
         public ulong Exp, Xu;
         /// <summary>Món vừa rơi xuống đất (không vào túi; sau đó là GroundAdd).</summary>
         public List<(uint item, string name, int qty)> Drops = new List<(uint, string, int)>();
+        /// <summary>Điểm thanh vàng trận này cộng (viên vàng đã phá khi thắng quái); 0 khi thua, bỏ chạy, đấu người, trận không thưởng.</summary>
+        public ulong GoldBar;
     }
 
     /// <summary>
@@ -292,6 +295,7 @@ namespace Games.Core.Battle.Net
             var e = new BattleEndInfo { Result = r.U8(), Exp = r.U64(), Xu = r.U64() };
             int n = r.U8();
             for (int i = 0; i < n; i++) e.Drops.Add((r.U32(), r.Str(), r.U16()));
+            e.GoldBar = r.U64();
             r.End();
             return e;
         }

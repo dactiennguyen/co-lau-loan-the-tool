@@ -42,6 +42,7 @@ Thay mục "Database" của README cũ, cùng đoạn "mỗi thao tác chạy tr
 - 0036 ([Đăng nhập quản trị](admin.md#bảo-mật)): `admin_refresh_tokens` (`account_id` → `admin_accounts` xoá theo, `family` = một lần đăng nhập, `token_hash` sha256 hex duy nhất, `created_at`, `expires_at`, `used_at`), refresh token của trang quản trị; access token là JWT không lưu.
 - 0037 ([Vào bản đồ](movement.md#đáy-bản-đồ-vào-bản-đồ)): `characters.keep_spot` (BOOLEAN, mặc định FALSE), bật khi quản trị viên dời chỗ, lần đăng nhập kế tiếp đứng đúng chỗ đó rồi tắt.
 - 0038 ([Số liệu vận hành](admin.md#số-liệu-vận-hành)): bảng `player_days` (ngày giờ Việt Nam, tài khoản, `signup`, `active`; khoá (day, username), xoá theo tài khoản; tài khoản có trước được thêm dòng đăng ký theo `created_at`) và `online_samples` (mốc ms, số người online; giữ 90 ngày).
+- 0058 ([Thanh vàng](gold-bar.md)): `characters.gold_bar` (BIGINT ≥ 0, điểm của thanh, đọc và ghi cùng các cột khác của `characters` trong `update_player`); `gold_bar_accounts` (`username` khoá chính → `accounts` xoá theo, `first_day` DATE: ngày giờ Việt Nam tài khoản nhận thưởng lần đầu gần nhất, NULL là chưa; dòng này cũng là khoá của tài khoản lúc đổi thưởng); `gold_bar_log` (mỗi lần đổi một dòng, giữ mãi: `at` ms, `username`, `character_id`, `period_start` DATE, `tier` 1–2, `currency` 0–2, `amount`, `cap`, `bar_before`, `bar_after`; chỉ mục theo `at`, theo nhân vật, theo tài khoản). Chỉ trang quản trị đọc `gold_bar_log`.
 
 Số ghi vào cột INTEGER, SMALLINT, BIGINT lớn quá thì bị chặn ở mức tối đa thay vì quấn thành số âm (`int`, `small`, `big`).
 
@@ -61,11 +62,13 @@ PostgreSQL, ở mọi đường có cả hai:
 2. Rồi dòng thư (`FOR UPDATE`, theo `id` giảm dần) hay dòng món đang bán (`FOR UPDATE`).
 3. Rồi dòng `sent_mails` (nhận quà đặt `claimed`); gửi thư chỉ thêm dòng mới.
 
+Đổi thưởng thanh vàng (`GoldBarStore::gold_bar_exchange`, [gold-bar.md](gold-bar.md#lưu-và-khoá)): dòng nhân vật (`FOR UPDATE`, như `update_player`) rồi dòng `gold_bar_accounts` của tài khoản (`FOR UPDATE`); không đường nào khoá theo thứ tự ngược lại.
+
 `FOR NO KEY UPDATE` chặn `update_player` và đường khác của cùng nhân vật như nhau, nhưng không chặn khoá ngoại (`KEY SHARE`) của thư mới gửi tới nhân vật đó. Nhờ vậy người mua (giữ dòng mình rồi dòng món) gửi thư tiền cho người bán đang thu hồi chính món đó (giữ dòng người bán, chờ dòng món) không thành khoá vòng; hai người gửi thư cho nhau cùng lúc (mỗi người giữ dòng mình, thư mới lấy `KEY SHARE` dòng người kia) cũng vậy.
 
 Trả món hết hạn chỉ khoá dòng món, bằng `FOR UPDATE SKIP LOCKED` (món đang có người mua hay thu hồi thì để lần quét sau), mỗi lần 100 món một transaction; thư trả món chỉ lấy `KEY SHARE` trên dòng người bán.
 
-`MemoryStore`: `inner` (nhân vật, trong `update_player`) → `market` → `mail`. Gửi thư đi qua `update_player` để nhân vật không có thì báo lỗi như khoá ngoại của PostgreSQL. Gửi thư giữa người chơi tìm người nhận (khoá `inner` rồi thả) trước khi vào `update_player` của người gửi; Thư đã gửi nằm trong `mail`.
+`MemoryStore`: `inner` (nhân vật, trong `update_player`) → `market` → `mail`; đổi thưởng thanh vàng: `inner` → `gold_bar`. Gửi thư đi qua `update_player` để nhân vật không có thì báo lỗi như khoá ngoại của PostgreSQL. Gửi thư giữa người chơi tìm người nhận (khoá `inner` rồi thả) trước khi vào `update_player` của người gửi; Thư đã gửi nằm trong `mail`.
 
 ## Không nhận, không bán hai lần
 

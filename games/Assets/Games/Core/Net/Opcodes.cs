@@ -30,8 +30,10 @@ namespace Games.Core.Net
         /// <c>u16 danh hiệu</c>; CharacterInfo thêm <c>u32 danh vọng, u16 danh hiệu, u64 hạn</c>; PlayerInfo thêm <c>u32 danh vọng</c> ở cuối.
         /// 13: 12 châu (khối riêng): Clan C2S lệnh 30 <c>u8 châu</c> (0 = huỷ khởi binh), 31 xin bảng; Clan S2C loại 31 bảng 12 châu;
         /// khu Công thành là khu 100 trở lên (game-server/docs/rules/clan.md#12-châu).
+        /// 14 (thanh vàng): CharacterInfo thêm <c>u64 thanh vàng, u64 mức đầy</c> ở cuối; BattleEnd thêm <c>u64 điểm thanh vàng</c> ở cuối,
+        /// <c>u64 Xu</c> của nó chỉ còn Xu riêng của quái (viên vàng không còn trả Xu).
         /// </summary>
-        public const int ProtocolVersion = 13;
+        public const int ProtocolVersion = 14;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

@@ -219,6 +219,8 @@ pub fn session_end(r: &crate::error::SessionResult) -> (SessionEnd, Option<Strin
 pub const BATTLE: &str = "battle";
 /// Nguồn của việc quản trị viên làm.
 pub const ADMIN: &str = "admin";
+/// Nguồn của thưởng đổi khi thanh vàng đầy (`handlers/gold_bar.rs`); không gói nào của client có nguồn này.
+pub const GOLD_BAR: &str = "gold_bar";
 
 /// Nguồn của một thao tác theo gói đang xử lý.
 pub fn source(op: u16) -> &'static str {
@@ -285,6 +287,7 @@ pub const SOURCES: &[&str] = &[
     "zone",
     "login",
     "clan",
+    "gold_bar",
     "admin",
     "other",
 ];

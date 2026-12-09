@@ -378,7 +378,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     let got = fight_to_the_end(&mut r, &mut w, board).await;
     let (result, _, xu, _) = client::battle_end(find(&got, s2c::BATTLE_END)).unwrap();
     assert_eq!(result, 1);
-    assert!(xu >= 5, "quái cho 5 Xu, cộng thỏi vàng");
+    assert_eq!(xu, 5, "quái cho 5 Xu; thỏi vàng không còn trả Xu");
     assert!(quest_news(&got).is_empty(), "Xu của trận không tính");
     let (_, rows) = client::ground_items(find(&got, s2c::GROUND_ADD)).unwrap();
     assert_eq!(

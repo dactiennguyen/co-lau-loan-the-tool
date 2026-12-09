@@ -27,6 +27,7 @@ use game_core::daily::{DailyError, DailyNotice};
 use game_core::friends::{FriendsError, FriendsNotice};
 use game_core::gear::{Stat, StatLower};
 use game_core::giftcode::{GiftCodeError, GiftCodeNotice};
+use game_core::gold_bar::GoldBarNotice;
 use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::PointStat;
 use game_core::inventory::{InventoryError, InventoryNotice};
@@ -117,6 +118,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<WelfareNotice>(&mut v);
     each::<ActivityError>(&mut v);
     each::<ActivityNotice>(&mut v);
+    each::<GoldBarNotice>(&mut v);
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
     each::<QuestNotice>(&mut v);
@@ -1222,6 +1224,7 @@ fn texts_unchanged() {
         .chain(daily_texts())
         .chain(welfare_texts())
         .chain(activity_texts())
+        .chain(gold_bar_texts())
         .chain(lucky_texts())
         .chain(quest_texts())
         .chain(movement_texts());
@@ -1982,6 +1985,34 @@ fn welfare_texts() -> Cases {
     ]
 }
 
+fn gold_bar_texts() -> Cases {
+    use GoldBarNotice as N;
+    let s = String::from;
+    vec![
+        (
+            Box::new(N::Exchanged {
+                amount: s("10"),
+                currency: Currency::Luong,
+            }),
+            "Thanh vàng đã đầy, bạn nhận được 10 Lượng.",
+        ),
+        (
+            Box::new(N::ExchangedMany {
+                times: 3,
+                amount: s("30.000"),
+                currency: Currency::Xu,
+            }),
+            "Thanh vàng đầy 3 lần, bạn nhận được 30.000 Xu.",
+        ),
+        (
+            Box::new(N::WalletFull {
+                currency: Currency::XuKhoa,
+            }),
+            "Thanh vàng đã đầy nhưng Xu khóa đã tới mức tối đa nên chưa đổi được.",
+        ),
+    ]
+}
+
 fn activity_texts() -> Cases {
     use ActivityError as E;
     use ActivityNotice as N;
@@ -2476,6 +2507,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigClanRaid), "Tiễu phỉ"),
         (Box::new(T::ConfigGround), "Đồ rơi trên đất"),
         (Box::new(T::ConfigLuyenNguc), "Luyện Ngục"),
+        (Box::new(T::ConfigGoldBar), "Thanh vàng"),
         (Box::new(T::KindMoney), "Tiền"),
         (Box::new(T::KindGear), "Trang bị"),
         (Box::new(T::KindStone), "Đá"),

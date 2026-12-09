@@ -391,7 +391,8 @@ pub struct Battle {
     pub turn: Side,
     /// Chỉ nhận khi thắng.
     pub exp: u64,
-    pub xu: u64,
+    /// Số thỏi vàng người chơi đã ăn: thắng thì thành điểm thanh vàng (docs/rules/gold-bar.md).
+    pub gold: u64,
     pub dealt: u64,
     pub effects: Vec<Effect>,
     pub casts: u32,
@@ -435,7 +436,7 @@ impl Battle {
             player,
             turn: Side::Player,
             exp: 0,
-            xu: 0,
+            gold: 0,
             dealt: 0,
             effects: Vec::new(),
             casts: 0,
@@ -461,7 +462,7 @@ impl Battle {
             mob: b,
             turn: first,
             exp: 0,
-            xu: 0,
+            gold: 0,
             dealt: 0,
             effects: Vec::new(),
             casts: 0,
@@ -624,7 +625,7 @@ impl Battle {
             self.dealt += damage as u64;
             self.exp += o.count(piece::DROP) as u64 * rules.exp_per_drop
                 + o.count(piece::STAR) as u64 * rules.exp_per_star;
-            self.xu += o.count(piece::GOLD) as u64 * rules.xu_per_gold;
+            self.gold += o.count(piece::GOLD) as u64;
         }
         Gains {
             damage,

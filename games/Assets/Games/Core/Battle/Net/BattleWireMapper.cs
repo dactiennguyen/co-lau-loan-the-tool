@@ -140,8 +140,9 @@ namespace Games.Core.Battle.Net
         }
 
         /// <summary>
-        /// Hộp kết quả: EXP, Xu của BattleEnd; chỉ số trước trận là CharacterInfo lúc thách đấu. Server tính EXP theo cấp (về 0 khi lên
-        /// cấp, mốc là "EXP lên cấp"), nên chỉ có một mốc (0, EXP lên cấp). EXP bị trừ khi thua server không gửi.
+        /// Hộp kết quả: EXP và điểm thanh vàng của BattleEnd (dòng hạt đậu, <see cref="BattleReward.Money"/>); chỉ số trước trận là
+        /// CharacterInfo lúc thách đấu. Server tính EXP theo cấp (về 0 khi lên cấp, mốc là "EXP lên cấp"), nên chỉ có một mốc
+        /// (0, EXP lên cấp). EXP bị trừ khi thua server không gửi. Xu riêng của quái (<see cref="BattleEndInfo.Xu"/>) hộp không có dòng.
         /// </summary>
         public static BattleReward Reward(BattleEndInfo e, CharacterInfo? before)
         {
@@ -150,7 +151,7 @@ namespace Games.Core.Battle.Net
             {
                 Won = won,
                 Exp = (int)Math.Min(e.Exp, int.MaxValue),
-                Money = (int)Math.Min(e.Xu, int.MaxValue),
+                Money = (int)Math.Min(e.GoldBar, int.MaxValue),
                 From = new[] { 0 },
                 To = new[] { before != null ? (int)Math.Min(before.ExpNext, int.MaxValue) : 0 },
                 Before = before != null ? Stats(before) : default,
@@ -159,13 +160,23 @@ namespace Games.Core.Battle.Net
             return w;
         }
 
-        /// <summary>Chỉ số của hộp kết quả từ CharacterInfo (trước trận, hay CharacterInfo tới sau BattleEnd).</summary>
+        /// <summary>
+        /// CharacterInfo tới sau BattleEnd: chỉ số mới của hộp kết quả, và số thật của thanh vàng sau trận
+        /// (<see cref="BattleReward.PointsEnd"/>) để thanh chạy tới đúng số của server kể cả khi server vừa đổi thanh lấy thưởng.
+        /// </summary>
+        public static void Settle(BattleReward w, CharacterInfo now)
+        {
+            w.Now = Stats(now);
+            w.PointsEnd = w.Now.Points;
+        }
+
+        /// <summary>Chỉ số của hộp kết quả từ CharacterInfo (trước trận, hay CharacterInfo tới sau BattleEnd); thanh thứ ba là thanh vàng.</summary>
         public static ResultStats Stats(CharacterInfo c) => new ResultStats
         {
             Level = c.Character != null ? c.Character.Level : 0,
             Exp = (long)Math.Min(c.Exp, long.MaxValue),
-            Points = RemoteBattleSpec.Stamina,
-            PointsMax = RemoteBattleSpec.Stamina,
+            Points = (long)Math.Min(c.GoldBar, long.MaxValue),
+            PointsMax = (long)Math.Min(c.GoldBarCap, long.MaxValue),
             Hp = c.Hp,
             HpMax = c.MaxHp,
         };

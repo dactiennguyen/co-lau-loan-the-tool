@@ -49,9 +49,9 @@ fn code_of<T: Copy>(
 }
 
 /// Chuỗi tìm, tên, IP tối đa chừng này ký tự (như `GET /players?q=`).
-const SEARCH_MAX: usize = 50;
+pub(crate) const SEARCH_MAX: usize = 50;
 
-fn range(from: Option<u64>, to: Option<u64>) -> Result<(), ApiError> {
+pub(crate) fn range(from: Option<u64>, to: Option<u64>) -> Result<(), ApiError> {
     match (from, to) {
         (Some(f), Some(t)) if f >= t => Err(ApiError::invalid(AdminError::FromBeforeTo)),
         _ => Ok(()),
@@ -68,7 +68,7 @@ fn since(a: &Admin, days: Option<u64>) -> Result<(u64, u64), ApiError> {
     Ok((days, a.now().saturating_sub(days * DAY_MS)))
 }
 
-fn limit_of(limit: Option<usize>) -> usize {
+pub(crate) fn limit_of(limit: Option<usize>) -> usize {
     limit.unwrap_or(20).clamp(1, HISTORY_PAGE_MAX)
 }
 

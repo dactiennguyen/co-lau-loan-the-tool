@@ -180,12 +180,13 @@ namespace Games.Tests
             Assert.AreEqual((0, 6u), BattleMessages.Skip(V("s2c BattleSkip", Opcodes.S2C.BattleSkip).Bytes));
 
             BattleEndInfo e = BattleMessages.End(V("s2c BattleEnd", Opcodes.S2C.BattleEnd).Bytes);
-            Assert.AreEqual((BattleEndInfo.Won, 12ul, 7ul), (e.Result, e.Exp, e.Xu));
+            Assert.AreEqual((BattleEndInfo.Won, 12ul, 7ul, 9ul), (e.Result, e.Exp, e.Xu, e.GoldBar));
             Assert.AreEqual(new[] { (41u, 5), (1u, 1) }, e.Drops.Select(d => (d.item, d.qty)).ToArray());
             Assert.IsTrue(e.Drops.All(d => d.name.Length > 0));
 
             BattleEndInfo fled = BattleMessages.End(V("s2c BattleEnd(fled)", Opcodes.S2C.BattleEnd).Bytes);
             Assert.AreEqual((BattleEndInfo.Fled, 0ul, 0, 0), (fled.Result, fled.Exp, (int)fled.Xu, fled.Drops.Count));
+            Assert.AreEqual(0ul, fled.GoldBar, "bỏ chạy không cộng thanh vàng");
         }
     }
 }

@@ -14,6 +14,7 @@ mod config;
 mod donate;
 mod friends;
 mod gift;
+mod gold_bar;
 mod history;
 mod mail;
 mod market;
@@ -34,7 +35,7 @@ use crate::{BoxFuture, Store, StoreError, Update};
 const CHARACTER_COLUMNS: &str =
     "id, username, name, element, level, exp, hp, xu, xu_khoa, luong, map_id, x, y, appearance, \
      points, skill_points, p_power, p_agility, p_inner, p_vitality, exp_x2_until, bag_extra, hide_hat, \
-     keep_spot, duel_wins, duel_losses, fame, title, title_until";
+     keep_spot, duel_wins, duel_losses, fame, title, title_until, gold_bar";
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
     "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason";
@@ -141,6 +142,7 @@ pub(crate) fn character_row(r: &PgRow) -> Result<Character, StoreError> {
         fame: r.get::<i64, _>("fame").clamp(0, u32::MAX as i64) as u32,
         title: r.get::<i32, _>("title").max(0) as u32,
         title_until: r.get::<i64, _>("title_until").max(0) as u64,
+        gold_bar: r.get::<i64, _>("gold_bar").max(0) as u64,
     })
 }
 

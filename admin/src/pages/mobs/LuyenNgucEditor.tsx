@@ -118,7 +118,7 @@ export function LuyenNgucEditor({
         <Form.Item label="% EXP" extra={`= ${times(r.exp_percent)}; 100 là như quái ngoài, 1–${num(PERCENT_MAX, 0)}`}>
           <IntInput min={1} max={PERCENT_MAX} width={130} suffix="%" value={r.exp_percent} onChange={(v) => set((d) => void (d.exp_percent = v))} />
         </Form.Item>
-        <Form.Item label="% Xu" extra={`= ${times(r.xu_percent)}; Xu của quái và viên vàng, 0 là không có Xu`}>
+        <Form.Item label="% Xu" extra={`= ${times(r.xu_percent)}; Xu của quái và điểm Thanh vàng của thỏi vàng, 0 là không có Xu, không có điểm`}>
           <IntInput max={PERCENT_MAX} width={130} suffix="%" value={r.xu_percent} onChange={(v) => set((d) => void (d.xu_percent = v))} />
         </Form.Item>
         <Form.Item

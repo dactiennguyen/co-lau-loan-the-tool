@@ -23,6 +23,7 @@ import type {
   BossBoard,
   BossSession,
   BossSessionDetail,
+  GoldBarExchange,
   CurveRow,
   DropStats,
   GroupStats,
@@ -81,14 +82,16 @@ import {
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
   CLAN_RULES_DEFAULT,
+  GOLD_BAR_DEFAULT,
   GROUND_DEFAULT,
   RAID_DEFAULT,
   SIEGE_DEFAULT,
   WING_DEFAULT,
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
+import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { ClanRules, GroundRules, LuyenNgucRules } from "@/types/rules";
+import type { ClanRules, GoldBarRules, GroundRules, LuyenNgucRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -197,6 +200,7 @@ const detail = (id: number): PlayerDetail => {
       skillPoints: 1,
       expX2Until: 0,
       fame: 1_234,
+      goldBar: 4_180 + (r.id % 7) * 815,
       title: 726,
       titleName: "Võ sĩ Lôi Đài",
       titleUntil: Date.now() + 12 * 86_400_000,
@@ -659,6 +663,52 @@ const bossHistory: BossSessionDetail[] = (() => {
     };
   });
 })();
+
+// ---- Thanh vàng: lịch sử đổi (GET /gold-bar/history) theo luật mặc định, tên giả ----
+const goldBarHistory: GoldBarExchange[] = (() => {
+  const { cap, period, first, next } = GOLD_BAR_DEFAULT;
+  const COUNT = 64;
+  const taken = new Set<string>();
+  const out: GoldBarExchange[] = [];
+  // Cũ trước, rải trong khoảng 5 tuần: lần đầu của tài khoản trong kỳ là `first`, các lần sau là `next`.
+  for (let i = 0; i < COUNT; i++) {
+    const at = now - (COUNT - i) * 13 * H - (i % 5) * 7 * 60_000;
+    const who = rows[i % 3 === 0 ? 0 : (i * 7) % rows.length];
+    const start = periodStart(period, at);
+    const key = `${who.username}|${start}`;
+    const tier = taken.has(key) ? "next" : "first";
+    taken.add(key);
+    const before = cap + ((i * 37) % 60) * 2;
+    out.push({
+      id: 5000 + i,
+      at,
+      username: who.username,
+      characterId: who.id,
+      // Một nhân vật đã bị xoá: server trả tên rỗng.
+      name: i === 20 ? "" : who.name,
+      periodStart: start,
+      tier,
+      ...(tier === "first" ? first : next),
+      cap,
+      before,
+      after: before - cap,
+    });
+  }
+  return out.reverse();
+})();
+
+/** Bộ lọc của GET /gold-bar/history: mã nhân vật, tiền tố tên nhân vật, tiền tố tài khoản, `from` ≤ lúc đổi < `to`. */
+function goldBarMatch(r: GoldBarExchange, q: URLSearchParams): boolean {
+  const n = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
+  const [name, username] = [q.get("name") ?? "", q.get("username") ?? ""];
+  return (
+    (n("characterId") == null || r.characterId === n("characterId")) &&
+    (!name || startsWithFolded(r.name, name)) &&
+    (!username || r.username.toLowerCase().startsWith(username.trim().toLowerCase())) &&
+    (n("from") == null || r.at >= (n("from") ?? 0)) &&
+    (n("to") == null || r.at < (n("to") ?? 0))
+  );
+}
 
 // ---- Sự kiện: mức gốc và lịch, như GET /events ----
 let eventsVersion = 3;
@@ -1150,6 +1200,7 @@ const defaults: Record<ConfigKey, unknown> = {
   ground: GROUND_DEFAULT,
   luyen_nguc: LUYEN_NGUC_DEFAULT,
   clan_rules: CLAN_RULES_DEFAULT,
+  gold_bar: GOLD_BAR_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1201,6 +1252,7 @@ const LABELS: Record<ConfigKey, string> = {
   ground: "Đồ rơi trên đất",
   luyen_nguc: "Luyện Ngục",
   clan_rules: "Từ cấm, thưởng Bạch Hổ sứ quân",
+  gold_bar: "Thanh vàng",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1301,6 +1353,7 @@ function applyConfig(
   if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
+  if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -1524,6 +1577,12 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
     restored: i === 5 && qty < 0 ? { at: now - 2 * H, actor: "quantri", reason: "Lỗi server lúc nâng cấp", mailId: 4321 } : null,
   };
 });
+
+// Thưởng đổi Thanh vàng vào ví với nguồn `gold_bar`: lần đầu trong kỳ (Lượng) rồi một lần sau (Xu).
+itemLog.unshift(
+  { id: 9002, at: now - 30_000, item: 40, name: "Xu", qty: 10_000, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 135_000, restored: null },
+  { id: 9001, at: now - 30_000, item: 42, name: "Lượng", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
+);
 
 // Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).
 const LABELS_HISTORY: HistoryLabels = {
@@ -2175,7 +2234,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return page(journalLog.filter((r) => !kind || r.kind === kind), q);
   }
   if (p === "/history/sources")
-    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "other"], recorder: dropStats(7).recorder };
+    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "other"], recorder: dropStats(7).recorder };
   if (p === "/stats/drops") {
     const ids = (q.get("mobs") ?? "").split(",").filter(Boolean).map(Number);
     const s = dropStats(Number(q.get("days") ?? 7) || 7);
@@ -2280,6 +2339,12 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       if (!s) throw new ApiError(404, `Không có phiên ${m[1]}`, undefined, "not_found");
       return s;
     }
+  }
+  if (p === "/gold-bar/history") {
+    const limit = Math.min(200, Number(q.get("limit") ?? 20) || 20);
+    const offset = Number(q.get("offset") ?? 0) || 0;
+    const all = goldBarHistory.filter((r) => goldBarMatch(r, q));
+    return { items: all.slice(offset, offset + limit), total: all.length, limit, offset } satisfies Page<GoldBarExchange>;
   }
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
   {

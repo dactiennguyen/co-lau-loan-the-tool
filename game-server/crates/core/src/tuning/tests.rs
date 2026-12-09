@@ -197,6 +197,8 @@ fn exported_toml_reads_back() {
     c.ground.expire_secs = 900;
     c.clan_rules.boss.merit += 1;
     c.clan_rules.filter.words.push("tu cam".into());
+    c.gold_bar.cap += 1;
+    c.gold_bar.period = crate::gold_bar::Period::Month;
     // Dòng trang bị theo cấp: TOML có `gear_level`, `items = []`.
     c.drop_bands[1].rolls[2].items.clear();
     c.drop_bands[1].rolls[2].gear_level = Some(1);
@@ -233,7 +235,7 @@ fn exported_toml_reads_back() {
             GEAR => t["gear"].clone(),
             BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | CLAN_SIEGE
             | GROUND | LUYEN_NGUC => t[key].clone(),
-            CLAN_RULES => t[key].clone(),
+            CLAN_RULES | GOLD_BAR => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),
@@ -970,4 +972,68 @@ fn mob_drops_carry_the_none_weight_and_old_lists_stay_the_same() {
         &json!({ boss.id.to_string(): { "drops": [], "khac": 1 } }),
     );
     assert!(bad.unwrap_err().starts_with("Sai dạng"));
+}
+
+#[test]
+fn gold_bar_patch_replaces_the_rules_and_checks() {
+    use crate::gold_bar::{GoldBarRules, Period};
+    let def = cat();
+    assert_eq!(def.gold_bar, GoldBarRules::default());
+    let mut v = Patch::current(GOLD_BAR, &def, &def).unwrap().to_json();
+    assert_eq!(
+        v,
+        json!({ "points_per_gold": 2, "cap": 10000, "period": "week",
+            "first": { "currency": 2, "amount": 10 }, "next": { "currency": 0, "amount": 10000 } })
+    );
+    v["cap"] = json!(100_000);
+    v["period"] = json!("month");
+    v["next"] = json!({ "currency": 1, "amount": 500 });
+    let next = patched(&def, &def, &Patch::from_json(GOLD_BAR, &v).unwrap()).unwrap();
+    assert_eq!(
+        (next.gold_bar.cap, next.gold_bar.period),
+        (100_000, Period::Month)
+    );
+    assert_eq!(
+        (next.gold_bar.next.currency, next.gold_bar.next.amount),
+        (1, 500)
+    );
+    let d = diff(
+        &Patch::current(GOLD_BAR, &def, &def).unwrap().to_json(),
+        &Patch::current(GOLD_BAR, &next, &def).unwrap().to_json(),
+    );
+    let mut paths: Vec<&str> = d.iter().map(|c| c.path.as_str()).collect();
+    paths.sort();
+    assert_eq!(
+        paths,
+        ["cap", "next.amount", "next.currency", "period"],
+        "{d:?}"
+    );
+    // Về mặc định.
+    assert_eq!(
+        reset(&next, &def, GOLD_BAR).unwrap().gold_bar,
+        GoldBarRules::default()
+    );
+
+    v["cap"] = json!(99);
+    let e = patched(&def, &def, &Patch::from_json(GOLD_BAR, &v).unwrap()).unwrap_err();
+    assert_eq!(e, ["gold_bar: cap cần 100–1000000000"]);
+    v["period"] = json!("day");
+    assert!(Patch::from_json(GOLD_BAR, &v)
+        .unwrap_err()
+        .starts_with("Sai dạng"));
+}
+
+/// `[battle] xu_per_gold` đã bỏ (thỏi vàng cộng điểm thanh vàng): bản sửa `battle` đã lưu còn ô này vẫn đọc và áp dụng
+/// được, ô bị bỏ qua.
+#[test]
+fn a_saved_battle_patch_with_the_dropped_xu_per_gold_still_applies() {
+    let def = cat();
+    let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    assert!(v.get("xu_per_gold").is_none(), "{v}");
+    v["xu_per_gold"] = json!(2);
+    v["exp_per_star"] = json!(9);
+    let p = Patch::from_json(BATTLE, &v).unwrap();
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.battle.exp_per_star, 9);
+    assert!(p.to_json().get("xu_per_gold").is_none());
 }

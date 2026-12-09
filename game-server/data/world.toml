@@ -747,13 +747,13 @@ areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10
 
 # Quái: hệ (chỉ để hiện), Tấn công và P.Thủ tính sát thương như người chơi; accuracy, evasion là chính xác và né
 # tránh (quái game gốc: né tránh −400…−130, chính xác 150…400); heart, yin, peach là HP, nội lực, nộ mỗi viên tim,
-# âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (cộng thêm giọt nước,
-# sao, vàng người chơi ăn trong trận). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
+# âm dương, đào; crit mặc định 0 (quái game gốc không chí mạng). exp, xu là thưởng khi thắng (EXP cộng thêm giọt nước,
+# sao người chơi ăn trong trận; thỏi vàng cộng điểm thanh vàng, xem [gold_bar]). ai (không bắt buộc): trọng số chọn nước (kiếm, tim, âm dương, đào, giọt,
 # sao, vàng), như MobAiWeights bên Unity. drops: đồ rơi riêng của quái (xuống đất, thêm vào bảng [[drop_band]]),
 # chance là xác suất 0..1.
 # Quái của các bản đồ thật ở cuối file (tools/world-from-data.py). Không khai exp thì EXP gốc theo cấp quái
 # (mob_exp_mul, mob_exp_pow trong [battle]); không khai ai thì chọn nước theo bậc cấp (ai_tier, mặc định trong
-# crates/core/src/data/, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss. Xu chỉ từ thỏi vàng.
+# crates/core/src/data/, fit trên quái thật: cấp càng cao càng khôn); boss = true thì theo ai_boss.
 # skills: mã các kỹ năng quái dùng trong trận; không khai thì mọi kỹ năng cùng hệ (như game gốc: quái mang cả cây
 # kỹ năng của hệ), [] là không dùng kỹ năng.
 # Luật trận đấu (không khai thì dùng mặc định trong crates/core/src/data/). Số đo trên game gốc (F2 và các trận đã ghi).
@@ -768,7 +768,6 @@ miss_scale = 130.0
 crit_multiplier = 1.5
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
-xu_per_gold = 2         # Xu mỗi thỏi vàng (quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng)
 mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)
 mob_exp_pow = 1.522
 exp_gap_penalty = 0.01   # cao hơn quái mỗi cấp: EXP gốc giảm 1% (sao, giọt nước giữ nguyên)
@@ -781,6 +780,17 @@ lose_exp_pow = 1.36
 mob_skill_chance = 0.5   # quái có kỹ năng đủ nội lực thì dùng ở 50% số lượt (game gốc, mọi cấp, cả boss)
 mob_skill_level = 1      # cấp kỹ năng của quái: game gốc quái cấp 7–105 đều đánh 3W + 11 (kỹ năng gốc cấp 1)
 revive_hp_percent = 30   # dòng hồi sinh của cánh: HP về 0 thì bốc x%, trúng thì sống lại với 30% HP tối đa, 1 lần mỗi trận (Cẩm nang)
+
+# Thanh vàng (docs/rules/gold-bar.md; khác game gốc): thỏi vàng ăn được trong trận thắng quái không trả Xu mà cộng điểm
+# vào thanh vàng của nhân vật; thanh đủ cap điểm thì tự đổi thưởng, trừ đúng cap, phần dư giữ lại. Lần đổi đầu tiên của
+# tài khoản trong kỳ (mọi nhân vật của tài khoản chung nhau) nhận first, các lần sau trong kỳ nhận next. Sang kỳ mới
+# chỉ tính lại "lần đầu"; điểm trong thanh giữ nguyên. Trang quản trị sửa được (khoá gold_bar).
+[gold_bar]
+points_per_gold = 2     # điểm mỗi thỏi vàng (0: thỏi vàng không cho điểm)
+cap = 10000             # thanh đầy ở chừng này điểm
+period = "week"         # "week": từ 00:00 thứ Hai; "month": từ 00:00 ngày 1 (giờ Việt Nam)
+first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Lượng
+next = { currency = 0, amount = 10000 }
 
 # Nhiệm vụ hằng ngày như game gốc (docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): nhận ở Hương Lão Trần Bá (102),
 # tối đa 3 lượt mỗi ngày (hủy vẫn tính lượt), sang ngày mới lúc 0 giờ giờ Việt Nam; làm xong về Hương Lão chọn

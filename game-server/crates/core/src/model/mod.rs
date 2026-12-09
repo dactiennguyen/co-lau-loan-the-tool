@@ -71,6 +71,8 @@ pub struct Character {
     pub title: u32,
     /// ms Unix; danh hiệu hết tác dụng từ lúc này (`titles::active`).
     pub title_until: u64,
+    /// Điểm của thanh vàng (`crate::gold_bar`, docs/rules/gold-bar.md): cộng khi thắng quái, trừ `cap` mỗi lần tự đổi.
+    pub gold_bar: u64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

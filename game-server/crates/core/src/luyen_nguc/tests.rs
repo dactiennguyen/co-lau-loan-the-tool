@@ -148,9 +148,10 @@ fn luyen_nguc_mobs_give_double_exp() {
     assert_eq!(here, elsewhere * 2);
 }
 
-/// docs/rules/luyen-nguc.md#xu: `xu_percent` nhân Xu thắng trận với quái đứng ở tầng; quái ngoài không đổi.
+/// docs/rules/luyen-nguc.md#xu: `xu_percent` nhân Xu và điểm thanh vàng thắng trận với quái đứng ở tầng; quái ngoài
+/// không đổi.
 #[test]
-fn xu_percent_scales_the_win_xu_on_a_floor_only() {
+fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
     let mut cat = Catalog::builtin();
     let sp = cat.spawns.iter().find(|s| s.map == 18).unwrap().clone();
     let mut mob = cat.mob(sp.mob).unwrap().clone();
@@ -165,13 +166,17 @@ fn xu_percent_scales_the_win_xu_on_a_floor_only() {
         };
         let mut b = Battle::new(spawn_id, &mob, f, Rng::new(1));
         b.result = Some(BattleResult::Won);
+        // 11 thỏi vàng × 2 điểm = 22 điểm thanh vàng trước % Luyện Ngục.
+        b.gold = 11;
         let mut p = hero(18, Some((375, 10)));
         p.character.level = mob.level;
-        apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default()).xu
+        let r = apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default());
+        assert_eq!(p.character.gold_bar, r.gold_bar);
+        (r.xu, r.gold_bar)
     };
-    assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), (250, 100));
+    assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), ((250, 55), (100, 22)));
     cat.luyen_nguc.xu_percent = 0;
-    assert_eq!(xu_of(&cat, sp.id), 0);
+    assert_eq!(xu_of(&cat, sp.id), (0, 0));
 }
 
 /// docs/rules/luyen-nguc.md#đồ-rơi: `band_drop_percent` chỉ nhân bảng rơi theo cấp của quái Luyện Ngục, 0 là không bốc

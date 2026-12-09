@@ -5,6 +5,7 @@ use crate::action::{CommonNotice, Outcome};
 use crate::characters;
 use crate::data::{Catalog, MobDef};
 use crate::events::{self, GameEvent};
+use crate::gold_bar;
 use crate::inventory;
 use crate::items;
 use crate::model::Player;
@@ -14,8 +15,11 @@ use crate::stats;
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Rewards {
     pub exp: u64,
+    /// Xu gốc của quái (`MobDef::xu`); thỏi vàng không còn ra Xu.
     pub xu: u64,
     pub lost_exp: u64,
+    /// Điểm thanh vàng từ thỏi vàng đã ăn (docs/rules/gold-bar.md).
+    pub gold_bar: u64,
 }
 
 pub fn apply_result(
@@ -140,13 +144,15 @@ pub fn apply_result_scaled(
             r.exp = (r.exp as u128 * exp_permille as u128 / PERMILLE as u128).min(u64::MAX as u128)
                 as u64;
         }
-        r.xu = mob.xu + b.xu;
-        // Xu của quái Luyện Ngục (theo bản đồ của spawn như EXP), docs/rules/luyen-nguc.md#xu.
+        r.xu = mob.xu;
+        r.gold_bar = gold_bar::points(&cat.gold_bar, b.gold);
+        // Xu và điểm thanh vàng của quái Luyện Ngục (theo bản đồ của spawn như EXP), docs/rules/luyen-nguc.md#xu.
         let xu_pct = cat
             .spawn(b.spawn_id)
             .map_or(100, |s| crate::luyen_nguc::xu_percent(cat, s.map));
         if xu_pct != 100 {
             r.xu = r.xu.saturating_mul(xu_pct as u64) / 100;
+            r.gold_bar = r.gold_bar.saturating_mul(xu_pct as u64) / 100;
         }
     } else {
         out.notices.push(BattleNotice::NoReward {
@@ -155,6 +161,8 @@ pub fn apply_result_scaled(
         });
     }
     c.xu = c.xu.saturating_add(r.xu);
+    gold_bar::gain(c, r.gold_bar);
+    out.gold_bar += r.gold_bar;
     if characters::gain_exp(c, r.exp, cat) > 0 {
         out.notices.push(CommonNotice::LevelUp {
             level: p.character.level,

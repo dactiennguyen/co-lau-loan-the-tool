@@ -140,22 +140,150 @@ namespace Games.Tests
             Assert.AreEqual((true, -1, BattleFighterSpec.Flags.Miss), (end.End, end.NextSide, end.ColorFlag));
         }
 
-        [Test]
-        public void The_reward_takes_exp_and_xu_and_the_stats_before_the_battle()
+        static CharacterInfo Info(ulong goldBar, ulong goldBarCap = 10_000)
         {
-            var before = new CharacterInfo { Exp = 123, ExpNext = 900, Hp = 50, MaxHp = 80 };
-            before.Character.Level = 7;
-            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, Exp = 40, Xu = ulong.MaxValue }, before);
-            Assert.AreEqual((true, 40, int.MaxValue), (w.Won, w.Exp, w.Money));
+            var c = new CharacterInfo { Exp = 123, ExpNext = 900, Hp = 50, MaxHp = 80, GoldBar = goldBar, GoldBarCap = goldBarCap };
+            c.Character.Level = 7;
+            return c;
+        }
+
+        static ResultDialogModel Dialog(BattleReward w) => new ResultDialogModel(w, ResultLayout.At(1068, 500), BattleResultSpec.LevelSparkLine);
+
+        /// <summary>Hộp kết quả chạy hết phần đếm; trả số nhỏ nhất và lớn nhất thanh thứ ba từng hiện.</summary>
+        static (long min, long max) Run(ResultDialogModel m)
+        {
+            long min = m.PointsValue, max = m.PointsValue;
+            for (int i = 0; i < BattleResultSpec.Delay + BattleResultSpec.EaseTicks + 10; i++)
+            {
+                m.Step();
+                min = System.Math.Min(min, m.PointsValue);
+                max = System.Math.Max(max, m.PointsValue);
+                Assert.That(m.PointsWidth, Is.InRange(0, m.Trough), "tick " + m.StepCount);
+            }
+            return (min, max);
+        }
+
+        [Test]
+        public void The_reward_takes_exp_and_gold_points_and_the_stats_before_the_battle()
+        {
+            CharacterInfo before = Info(8650);
+            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, Exp = 40, Xu = 7, GoldBar = 9 }, before);
+            Assert.AreEqual((true, 40, 9), (w.Won, w.Exp, w.Money), "dòng hạt đậu là điểm thanh vàng; Xu riêng của quái không có dòng");
             CollectionAssert.AreEqual(new[] { 0 }, w.From);
             CollectionAssert.AreEqual(new[] { 900 }, w.To);
-            Assert.AreEqual((7, 123L, RemoteBattleSpec.Stamina, 50L, 80L), (w.Before.Level, w.Before.Exp, w.Before.Points, w.Before.Hp, w.Before.HpMax));
+            Assert.AreEqual((7, 123L, 50L, 80L), (w.Before.Level, w.Before.Exp, w.Before.Hp, w.Before.HpMax));
+            Assert.AreEqual((8650L, 10_000L), (w.Before.Points, w.Before.PointsMax), "thanh thứ ba là thanh vàng của CharacterInfo");
             Assert.AreEqual(w.Before, w.Now);
+            Assert.IsNull(w.PointsEnd, "chưa có CharacterInfo sau trận");
+            Assert.AreEqual(int.MaxValue, BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = ulong.MaxValue }, before).Money);
 
             BattleReward lost = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Lost }, null);
             Assert.IsFalse(lost.Won);
+            Assert.AreEqual(0, lost.Money);
             CollectionAssert.AreEqual(new[] { 0 }, lost.To);
             Assert.AreEqual(default(ResultStats), lost.Before);
+        }
+
+        [Test]
+        public void The_stats_take_the_gold_bar_and_its_cap()
+        {
+            ResultStats s = BattleWireMapper.Stats(Info(8650, 12_000));
+            Assert.AreEqual((7, 123L, 8650L, 12_000L, 50L, 80L), (s.Level, s.Exp, s.Points, s.PointsMax, s.Hp, s.HpMax));
+            ResultStats huge = BattleWireMapper.Stats(Info(ulong.MaxValue, ulong.MaxValue));
+            Assert.AreEqual((long.MaxValue, long.MaxValue), (huge.Points, huge.PointsMax));
+        }
+
+        [Test]
+        public void The_character_info_after_the_battle_settles_the_gold_bar()
+        {
+            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, Exp = 40, GoldBar = 9 }, Info(8650));
+            BattleWireMapper.Settle(w, Info(8659));
+            Assert.AreEqual((8650L, 8659L, (long?)8659L), (w.Before.Points, w.Now.Points, w.PointsEnd));
+
+            ResultDialogModel m = Dialog(w);
+            Assert.AreEqual((9, 8650L, "8.650/10.000"), (m.MoneyGain, m.PointsValue, m.PointsText));
+            (long min, long max) = Run(m);
+            Assert.AreEqual((8650L, 8659L, 8659L), (min, max, m.PointsValue));
+            Assert.AreEqual((0, "8.659/10.000"), (m.MoneyShown, m.PointsText));
+            Assert.IsNull(m.PointsSpark, "chưa đầy: không lấp lánh");
+        }
+
+        [Test]
+        public void A_bar_the_server_traded_in_wraps_once_and_ends_at_the_server_value()
+        {
+            // 9.950 + 120 = 10.070: server đổi một lần (trừ 10.000), còn 70.
+            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 120 }, Info(9950));
+            BattleWireMapper.Settle(w, Info(70));
+            ResultDialogModel m = Dialog(w);
+            (long min, long max) = Run(m);
+            Assert.AreEqual(70L, m.PointsValue, "dừng ở số của server");
+            Assert.That(min, Is.GreaterThanOrEqualTo(0L));
+            Assert.That(max, Is.LessThan(10_000L), "thanh không vượt mức đầy");
+            Assert.IsNotNull(m.PointsSpark, "lấp lánh lúc thanh đầy rồi quấn");
+            Assert.AreEqual("70/10.000", m.PointsText);
+        }
+
+        [Test]
+        public void A_bar_traded_in_several_times_still_ends_at_the_server_value()
+        {
+            // 9.000 + 25.500 = 34.500: server đổi ba lần, còn 4.500.
+            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 25_500 }, Info(9000));
+            BattleWireMapper.Settle(w, Info(4500));
+            ResultDialogModel m = Dialog(w);
+            (long min, long max) = Run(m);
+            Assert.AreEqual((4500L, true, true), (m.PointsValue, min >= 0, max < 10_000));
+        }
+
+        [Test]
+        public void A_bar_the_server_could_not_trade_in_stays_above_its_cap_and_draws_full()
+        {
+            // Ví tiền đã chạm trần: server giữ nguyên điểm, thanh lớn hơn mức đầy.
+            BattleReward w = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 150 }, Info(9900));
+            BattleWireMapper.Settle(w, Info(10_050));
+            ResultDialogModel m = Dialog(w);
+            (long min, long max) = Run(m);
+            Assert.AreEqual((9900L, 10_050L, 10_050L), (min, max, m.PointsValue), "không quấn: server chưa đổi");
+            Assert.AreEqual((m.Trough, "10.050/10.000"), (m.PointsWidth, m.PointsText), "thanh đầy, chữ vẫn là số thật");
+            Assert.IsNull(m.PointsSpark);
+
+            // Trận sau vẫn chưa đổi được: bắt đầu đã vượt mức đầy.
+            BattleReward next = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 30 }, Info(10_050));
+            BattleWireMapper.Settle(next, Info(10_080));
+            ResultDialogModel still = Dialog(next);
+            Assert.AreEqual((still.Trough, "10.050/10.000"), (still.PointsWidth, still.PointsText));
+            Run(still);
+            Assert.AreEqual((10_080L, still.Trough), (still.PointsValue, still.PointsWidth));
+
+            // Trận sau nữa đổi được (ví có chỗ): 10.080 + 20 − 10.000 = 100.
+            BattleReward freed = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 20 }, Info(10_080));
+            BattleWireMapper.Settle(freed, Info(100));
+            ResultDialogModel after = Dialog(freed);
+            (long low, _) = Run(after);
+            Assert.AreEqual((100L, true), (after.PointsValue, low >= 0));
+        }
+
+        [Test]
+        public void A_lost_battle_or_a_changed_cap_still_ends_at_the_server_value()
+        {
+            // Thua: không cộng điểm, thanh đứng yên.
+            BattleReward lost = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Lost }, Info(8650));
+            BattleWireMapper.Settle(lost, Info(8650));
+            ResultDialogModel still = Dialog(lost);
+            Assert.AreEqual((8650L, 8650L), Run(still));
+
+            // Mức đầy đổi giữa chừng (admin): số server trừ không còn là bội của mức đầy mới, tick cuối vẫn về số thật.
+            BattleReward changed = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 500 }, Info(9800));
+            BattleWireMapper.Settle(changed, Info(300, 4000));
+            ResultDialogModel m = Dialog(changed);
+            (long min, _) = Run(m);
+            Assert.AreEqual((300L, true, "300/4.000"), (m.PointsValue, min >= 0, m.PointsText));
+
+            // Số trước trận đã cũ (server báo nhiều hơn trước + điểm): không quấn, tick cuối lên đúng số server.
+            BattleReward stale = BattleWireMapper.Reward(new BattleEndInfo { Result = BattleEndInfo.Won, GoldBar = 10 }, Info(100));
+            BattleWireMapper.Settle(stale, Info(500));
+            ResultDialogModel late = Dialog(stale);
+            Run(late);
+            Assert.AreEqual(500L, late.PointsValue);
         }
     }
 }

@@ -1,0 +1,7 @@
+# Thanh vàng (docs/rules/gold-bar.md). Thông báo: core::gold_bar::GoldBarNotice. [project đặt] game gốc không có.
+[gold-bar]
+exchanged = "Thanh vàng đã đầy, bạn nhận được %{amount} %{currency}."
+# Nhiều lần đổi cùng mức thưởng sau một trận; `amount` là tổng.
+exchanged_many = "Thanh vàng đầy %{times} lần, bạn nhận được %{amount} %{currency}."
+# Thanh đầy mà tiền thưởng đã ở mức tối đa: điểm giữ trong thanh, đổi ở trận thắng sau khi ví còn chỗ.
+wallet_full = "Thanh vàng đã đầy nhưng %{currency} đã tới mức tối đa nên chưa đổi được."

@@ -359,7 +359,8 @@ HUD vì `sqdn` vẽ bằng `sql` trước `Stage.draw`, đổi nút lệnh HUD t
   `ad = i` (cấp), `K = m[0]`, `L = n[0]` (bảng mốc bắt đầu từ cấp hiện tại), tiêu đề `o ? "Thưởng" : "Điểm Phạt"`, hình `sqdw.a(o ? 9213 : 9214)`.
 - HP và mức tối đa thanh 3 lấy từ `sqin.f` lúc dựng hộp (`sqcc.t`, `s`, `O`).
 
-Remake: `BattleReward` (`Exp` = i32 thứ 1, `Money` = thứ 2, `Bonus` = thứ 3, `Extra` = `z`, `From`/`To`, `Before`, `Now`), đọc gói bằng
+Remake: `BattleReward` (`Exp` = i32 thứ 1, `Money` = thứ 2, `Bonus` = thứ 3, `Extra` = `z`, `From`/`To`, `Before`, `Now`; Online: `Money` =
+điểm thanh vàng của BattleEnd, `PointsEnd` = thanh vàng sau trận, xem [Đếm dần](#đếm-dần-commhsqeh)), đọc gói bằng
 `BattleMessages.Reward(won, PacketReader)`, `Gain` = `sqdn.k`; hộp lấy nó từ `BattleFlow.Reward` lúc lấy gói hết trận (tick T,
 [dòng thời gian](battle-screen.md#hết-trận-dòng-thời-gian)) qua `BattleController.Reward`. Bản offline:
 `Dev/OfflineReward.cs` (số của trận run4: +8 EXP, +4, bảng (150, 300)…).
@@ -377,6 +378,22 @@ rồi tick ba lấp lánh. `sqeh.a(n)` (hằng `a = b = 25`): 0 tới tick 25, r
   `aa = max(K, min(MAX_INT, v))`. Giả lập `a6chk*.py`, `kcb.py` (`captures/evidence-fix789/08-result-*.out`).
 - `b(long v)` (0xaa9200), thanh 3: `O = sqcc.O`; `O ≥ 1` và `v ≥ O` thì `v %= O` (250/100 → 50), và chỉ lần quấn đầu (khi `ag` null) dựng
   và `a()` lấp lánh `ag` (giữa thanh 3); `ab = max(0, v)`. Giả lập `b7chk.py`.
+
+Remake, chế độ Online (khác game gốc có chủ ý): thanh 3 là **thanh vàng** của server
+([games/README.md › Thanh vàng](../../games/README.md#thanh-vàng)). `X` = thanh vàng trước trận, `Z` = điểm thanh vàng của BattleEnd
+(`BattleReward.Money`, cũng là số của dòng hạt đậu), `O` = mức đầy trong CharacterInfo tới sau trận. Server tự đổi thanh đầy lấy
+thưởng nên số sau trận có thể nhỏ hơn `X + Z` (đã trừ một hay nhiều lần mức đầy), hoặc lớn hơn mức đầy (chưa đổi được vì ví tiền
+đã chạm trần). Khi đã có CharacterInfo sau trận (`BattleReward.PointsEnd`), `ResultDialogModel.SetServerPoints` thay cho phép
+chia dư của `b(long v)`:
+
+- số lần quấn tối đa = `(X + Z − số sau trận) / O` (số lần server đã đổi); thanh chạy `v` như game gốc, mỗi lần `v` qua một mức
+  đầy thì trừ một mức đầy cho tới khi hết số lần đó, lần quấn đầu dựng lấp lánh `ag` như game gốc;
+- server không đổi thì không quấn: số vượt mức đầy vẫn hiện nguyên (`10.050/10.000`), phần đầy kẹp trong rãnh
+  (`ResultBars.Clamped`, tính 64 bit, không gập `w %= 202` và không tràn 32 bit của `sqdn.b`);
+- tick cuối của phần đếm (‰ = 1000) đặt đúng số server báo, kể cả khi mức đầy vừa đổi hay số trước trận đã cũ.
+
+`PointsEnd` rỗng (Offline, gói của game gốc, CharacterInfo chưa tới lúc hộp mở): giữ nguyên `b(long v)` và phép tính bề rộng của
+game gốc ở trên.
 
 ### Bố cục hộp
 

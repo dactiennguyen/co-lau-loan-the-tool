@@ -6,7 +6,7 @@ use game_core::admin::perms::{Perm, PermSet, Role};
 use strum::IntoEnumIterator;
 
 /// Quyền kiểu "Vận hành": xem Theo dõi, Nhật ký, làm Lệnh.
-fn operator() -> PermSet {
+pub(super) fn operator() -> PermSet {
     use Perm::*;
     [WatchView, CommandsEdit, LogsView]
         .into_iter()
@@ -33,7 +33,12 @@ fn balance() -> PermSet {
 
 /// Tạo tài khoản quản trị `user` loại `role` (bằng tài khoản `ADMIN`), tích `perms` nếu có, rồi đăng nhập; trả
 /// `Bearer …` và mã.
-async fn as_role(app: &Router, user: &str, role: &str, perms: Option<PermSet>) -> (String, u64) {
+pub(super) async fn as_role(
+    app: &Router,
+    user: &str,
+    role: &str,
+    perms: Option<PermSet>,
+) -> (String, u64) {
     let pw = "mat-khau-vai-tro-1";
     let r = post(
         app,
@@ -56,7 +61,7 @@ async fn as_role(app: &Router, user: &str, role: &str, perms: Option<PermSet>) -
     (signed_in(app, user, pw).await.0, id)
 }
 
-fn need(r: &Res) -> Vec<String> {
+pub(super) fn need(r: &Res) -> Vec<String> {
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.text);
     assert_eq!(r.code(), "forbidden");
     r.raw()["details"]["need"]
