@@ -1,4 +1,4 @@
-import { createDecipheriv } from 'node:crypto';
+import { createCipheriv, createDecipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ProtocolError, Reader } from './protocol.ts';
 
@@ -87,5 +87,13 @@ export function decodeAsset(data: Uint8Array, { padding = true } = {}): Buffer {
   });
   const out = tries.find(o => o?.subarray(0, 8).equals(PNG)) ?? tries.find(o => o);
   if (!out) throw new Error('asset does not decode under any known key');
+  return out;
+}
+
+/** The inverse of decodeAsset under the 1.1.0 key: new art of the remake (wfx of the 151 weapons) is stored like the game's. */
+export function encodeAsset(data: Uint8Array): Buffer {
+  const c = createCipheriv('aes-128-ecb', ASSET_KEYS[0], null);
+  const out = Buffer.concat([c.update(data), c.final()]);
+  out.subarray(0, ASSET_REVERSED).reverse();
   return out;
 }
