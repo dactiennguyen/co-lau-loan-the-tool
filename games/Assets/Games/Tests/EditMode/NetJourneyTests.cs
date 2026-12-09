@@ -170,6 +170,18 @@ namespace Games.Tests
             {
                 QuestInfo quest = _world.Quests.Where(x => x.Id <= 62).OrderBy(x => x.Id).FirstOrDefault();
                 if (quest == null || quest.Id > lastQuest) break;
+                // QuestDone tới trước gói Quests: danh sách còn nhiệm vụ vừa xong. Chờ nó cập nhật, đừng nói chuyện lại với NPC (lần
+                // nào QuestMoved cũng đúng ngay nên vòng lặp quay 25 lần trong một giây rồi báo kẹt).
+                if (_done.Contains(quest.Id))
+                {
+                    uint doneId = quest.Id;
+                    if (!TryUntil(() => !_world.Quests.Any(x => x.Id == doneId), 5))
+                    {
+                        Issue($"Xong nhiệm vụ {doneId} mà danh sách nhiệm vụ không bỏ nó");
+                        break;
+                    }
+                    continue;
+                }
                 string key = $"{quest.Id}/{quest.Step}/{quest.Progress}/{Level}";
                 stuck = key == lastKey ? stuck + 1 : 0;
                 lastKey = key;
