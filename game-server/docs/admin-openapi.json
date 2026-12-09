@@ -22183,6 +22183,13 @@
               "null"
             ]
           },
+          "luyen_nguc": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Luyện Ngục (bảng rơi riêng, % bảng cấp): cho xem trước quái Luyện Ngục."
+          },
           "mob_drops": {
             "type": [
               "object",

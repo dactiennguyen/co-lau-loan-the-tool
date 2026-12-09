@@ -14,6 +14,7 @@ import type {
   QualityBand,
   ShopNpc,
 } from '@/types'
+import type { LuyenNgucRules } from '@/types/rules'
 
 export interface ApplyOptions {
   version?: number
@@ -71,7 +72,7 @@ export const AdminConfigService = {
   },
   async preview(
     mob: number,
-    draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap; drop_quality?: QualityBand[] },
+    draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap; drop_quality?: QualityBand[]; luyen_nguc?: LuyenNgucRules },
   ): Promise<DropPreview> {
     const { data } = draft
       ? await http.post<DropPreview>('/config/drops/preview', { mob, draft })

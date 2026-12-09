@@ -3,7 +3,7 @@
 
 use serde::Serialize;
 
-use super::band;
+use super::band_of;
 use crate::data::{Catalog, MobDef};
 use crate::wallet::{Currency, MONEY_XU_KHOA};
 
@@ -150,7 +150,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     }
     // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc (như `roll_with`).
     let band_pct = crate::luyen_nguc::band_drop_percent(cat, mob.id);
-    let b = band(cat, mob.level).filter(|_| !mob.drop_one && band_pct > 0);
+    let b = band_of(cat, mob).filter(|_| !mob.drop_one && band_pct > 0);
     if let Some(b) = b {
         for r in &b.rolls {
             // Như `roll_with`: dòng không có món nào (kể cả cấp `gear_level` không còn trang bị) thì bỏ qua.

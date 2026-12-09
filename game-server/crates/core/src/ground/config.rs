@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use crate::common::Quality;
 use serde::{Deserialize, Serialize};
 
-use crate::data::{Catalog, EquipSlot};
+use crate::data::{Catalog, EquipSlot, MobDef};
 use crate::wallet::Currency;
 
 /// `[ground]`, sửa lúc chạy qua khoá cấu hình `ground` (docs/rules/admin.md#đồ-rơi-trên-đất). `Ground` đọc bản đang chạy
@@ -152,9 +152,24 @@ pub struct DropBand {
 }
 
 pub fn band(cat: &Catalog, level: u16) -> Option<&DropBand> {
-    cat.drop_bands
+    band_in(&cat.drop_bands, level)
+}
+
+fn band_in(bands: &[DropBand], level: u16) -> Option<&DropBand> {
+    bands
         .iter()
         .find(|b| (b.min_level..=b.max_level).contains(&level))
+}
+
+/// Bậc rơi theo cấp của quái `mob`: quái Luyện Ngục dùng bảng riêng `[[luyen_nguc.drop_bands]]` khi bảng đó có ít nhất
+/// một bậc (cấp không nằm trong bậc nào thì không bốc), còn lại theo `[[drop_band]]`
+/// (docs/rules/luyen-nguc.md#bảng-rơi-riêng).
+pub fn band_of<'a>(cat: &'a Catalog, mob: &MobDef) -> Option<&'a DropBand> {
+    if crate::luyen_nguc::own_bands(cat, mob.id) {
+        band_in(&cat.luyen_nguc.drop_bands, mob.level)
+    } else {
+        band(cat, mob.level)
+    }
 }
 
 const MONEY_MAX: u32 = 1_000_000;
@@ -171,21 +186,26 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if !(1..=1000).contains(&g.max_per_map) || g.spacing > 1000 {
         out.push("ground: max_per_map phải từ 1 tới 1000, spacing tối đa 1000".into());
     }
-    let mut bands: Vec<&DropBand> = cat.drop_bands.iter().collect();
+    bands_problems(cat, &cat.drop_bands, "drop_band", out);
+    if !(1..=1_000).contains(&cat.ground.xu_khoa_percent) {
+        out.push("ground: xu_khoa_percent cần 1–1000".into());
+    }
+}
+
+/// Kiểm một bảng rơi theo cấp; `name` là tên bảng trong câu báo lỗi (`drop_band`, `luyen_nguc.drop_bands`).
+pub(crate) fn bands_problems(cat: &Catalog, list: &[DropBand], name: &str, out: &mut Vec<String>) {
+    let mut bands: Vec<&DropBand> = list.iter().collect();
     bands.sort_by_key(|b| b.min_level);
     for w in bands.windows(2) {
         if w[1].min_level <= w[0].max_level {
             out.push(format!(
-                "drop_band {}–{} chồng lên {}–{}",
+                "{name} {}–{} chồng lên {}–{}",
                 w[1].min_level, w[1].max_level, w[0].min_level, w[0].max_level
             ));
         }
     }
-    if !(1..=1_000).contains(&cat.ground.xu_khoa_percent) {
-        out.push("ground: xu_khoa_percent cần 1–1000".into());
-    }
-    for b in &cat.drop_bands {
-        let at = format!("drop_band {}–{}", b.min_level, b.max_level);
+    for b in list {
+        let at = format!("{name} {}–{}", b.min_level, b.max_level);
         if b.min_level == 0 || b.min_level > b.max_level {
             out.push(format!("{at}: cần 1 ≤ min_level ≤ max_level"));
         }

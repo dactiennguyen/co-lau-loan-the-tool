@@ -3465,16 +3465,16 @@ hp = 656
 attack = 80
 defense = 31
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 259
 name = "Ma Binh Nhất Cấp"
 level = 30
 element = 1
 sprite = 100680
-hp = 786
-attack = 84
-defense = 32
+hp = 627
+attack = 80
+defense = 25
 
 # đo 28 trận; mã của project; hình đo 28 trận
 [[mob]]
@@ -3543,16 +3543,16 @@ hp = 1080
 attack = 102
 defense = 26
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 260
 name = "Ma Binh Nhị Cấp"
 level = 40
 element = 2
 sprite = 100710
-hp = 820
-attack = 126
-defense = 37
+hp = 870
+attack = 132
+defense = 28
 
 # đo 26 trận; mã của project; hình đo 26 trận
 [[mob]]
@@ -3588,16 +3588,16 @@ hp = 1270
 attack = 125
 defense = 31
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 261
 name = "Ma Tướng Nhất Cấp"
 level = 50
 element = 4
 sprite = 100690
-hp = 1030
-attack = 172
-defense = 42
+hp = 1263
+attack = 168
+defense = 49
 
 # đo 2017 trận; mã của project; hình đo 2017 trận
 [[mob]]
@@ -3710,16 +3710,16 @@ hp = 1362
 attack = 181
 defense = 63
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 262
 name = "Ma Binh Tam Cấp"
 level = 60
 element = 1
 sprite = 100720
-hp = 1802
-attack = 222
-defense = 46
+hp = 1436
+attack = 248
+defense = 55
 
 # đo 750 trận; mã của project; hình đo 764 trận
 [[mob]]
@@ -3788,16 +3788,16 @@ hp = 1583
 attack = 211
 defense = 64
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 263
 name = "Ma Binh Tứ Cấp"
 level = 70
 element = 2
 sprite = 100730
-hp = 1615
-attack = 275
-defense = 50
+hp = 1712
+attack = 315
+defense = 54
 
 # đo 312 trận; mã của project; hình đo 2280 trận
 [[mob]]
@@ -3959,16 +3959,16 @@ hp = 1671
 attack = 465
 defense = 48
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 264
 name = "Ma Tướng Nhị Cấp"
 level = 80
 element = 4
 sprite = 100700
-hp = 1686
-attack = 331
-defense = 54
+hp = 1840
+attack = 401
+defense = 52
 
 # đo 7048 trận; mã của project; hình đo 10835 trận
 [[mob]]
@@ -4092,16 +4092,16 @@ hp = 1914
 attack = 518
 defense = 49
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 265
 name = "Ác Ma Nhất Cấp"
 level = 90
 element = 2
 sprite = 100750
-hp = 2022
-attack = 391
-defense = 57
+hp = 1956
+attack = 426
+defense = 53
 
 # đo 12 trận; mã của project; hình đo 19 trận
 [[mob]]
@@ -4192,16 +4192,16 @@ hp = 2164
 attack = 807
 defense = 60
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 266
 name = "Ác Ma Nhị Cấp"
 level = 100
 element = 4
 sprite = 100760
-hp = 2164
-attack = 452
-defense = 60
+hp = 2346
+attack = 390
+defense = 61
 
 # đo 4417 trận; mã của project; hình đo 32092 trận
 [[mob]]
@@ -4281,16 +4281,16 @@ hp = 2284
 attack = 844
 defense = 53
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 267
 name = "Hỏa Hồng Trư"
 level = 110
 element = 1
 sprite = 100470
-hp = 3169
-attack = 517
-defense = 63
+hp = 2608
+attack = 673
+defense = 54
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; đoán theo hình: chó đen ba đầu, tấm chưa loại nào dùng
 [[mob]]
@@ -4373,16 +4373,16 @@ attack = 1279
 defense = 37
 boss = true
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 268
 name = "Ác Ma Tam Cấp"
 level = 120
 element = 2
 sprite = 100770
-hp = 2617
-attack = 584
-defense = 66
+hp = 3365
+attack = 747
+defense = 60
 
 # đo 19 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 19 trận
 [[mob]]
@@ -4429,16 +4429,16 @@ attack = 1462
 defense = 38
 boss = true
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 269
 name = "Ác Ma Tứ Cấp"
 level = 130
 element = 4
 sprite = 100780
-hp = 3722
-attack = 653
-defense = 69
+hp = 4123
+attack = 939
+defense = 68
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: tấm đi trên bản đồ 100620, mọi loại đã đo có hình trận bằng tấm đi
 [[mob]]
@@ -4485,16 +4485,16 @@ hp = 4900
 attack = 768
 defense = 71
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 272
 name = "Đại Địa Cự Hùng"
 level = 140
 element = 1
 sprite = 100290
-hp = 4966
-attack = 724
-defense = 72
+hp = 5087
+attack = 906
+defense = 81
 
 # đo 6 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 6 trận
 [[mob]]
@@ -4507,16 +4507,16 @@ hp = 3917
 attack = 1225
 defense = 73
 
-# đo 2 trận; Tấn công suy luận; P.Thủ ước lượng theo cấp; mã của project; hình đo 2 trận
+# [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
 [[mob]]
 id = 274
 name = "Ngưu Ma Thống Lĩnh"
 level = 150
 element = 1
 sprite = 100220
-hp = 5491
-attack = 797
-defense = 75
+hp = 4356
+attack = 869
+defense = 79
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 1 trận
 [[mob]]

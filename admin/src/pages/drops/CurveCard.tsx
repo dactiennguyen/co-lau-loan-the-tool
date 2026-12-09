@@ -7,6 +7,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { errorMessage } from '@/lib/apiError'
 import { CHART, chartProps } from '@/theme'
 import type { CurveRow, DropBand, MobDropsMap, QualityBand } from '@/types'
+import type { LuyenNgucRules } from '@/types/rules'
 
 type Metric = 'xuKhoa' | 'items'
 
@@ -17,15 +18,21 @@ export function CurveCard({
   bands,
   mobDrops,
   quality,
+  luyenNguc,
 }: {
   bands?: DropBand[]
   mobDrops?: MobDropsMap
   quality?: QualityBand[]
+  /** Bản nháp Luyện Ngục (bảng rơi riêng, % bảng cấp). */
+  luyenNguc?: LuyenNgucRules
 }) {
   const [metric, setMetric] = useState<Metric>('xuKhoa')
   const draft = useMemo(
-    () => (bands || mobDrops || quality ? { drop_bands: bands, mob_drops: mobDrops, drop_quality: quality } : undefined),
-    [bands, mobDrops, quality],
+    () =>
+      bands || mobDrops || quality || luyenNguc
+        ? { drop_bands: bands, mob_drops: mobDrops, drop_quality: quality, luyen_nguc: luyenNguc }
+        : undefined,
+    [bands, mobDrops, quality, luyenNguc],
   )
   const debounced = useDebounce(draft, 500)
   const q = useQuery({
