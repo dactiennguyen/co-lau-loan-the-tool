@@ -1,5 +1,5 @@
 //! Túi vải, Tẩy Tủy Đan, Tẩy Kinh Đan qua TCP (`docs/rules/items.md#túi-vải`,
-//! `docs/rules/characters.md#tẩy-điểm`): mua bằng Lượng, dùng theo thứ tự cấp, ô 42+ dùng được, trần 90 ô, tẩy điểm,
+//! `docs/rules/characters.md#tẩy-điểm`): mua bằng Ken, dùng theo thứ tự cấp, ô 42+ dùng được, trần 90 ô, tẩy điểm,
 //! không dùng trong trận; cả trên PostgreSQL.
 
 mod common;
@@ -95,7 +95,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
     assert_eq!(notices(&got), ["Phải dùng Túi vải cấp 1 trước"]);
 
-    // Mua 2 Túi vải cấp 1 ở Cửa hàng [Lượng] (ô 307, 10 Lượng): vào ô 41, ô cuối của 42 ô.
+    // Mua 2 Túi vải cấp 1 ở Cửa hàng [Ken] (ô 307, 10 Ken): vào ô 41, ô cuối của 42 ô.
     let got = exchange(
         &mut r,
         &mut w,
@@ -139,7 +139,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = use_at(&mut r, &mut w, 41).await;
     assert_eq!(notices(&got), ["Đã dùng Túi vải cấp 1 rồi"]);
 
-    // Ô 42 dùng được: Tẩy Tủy Đan mua bằng Lượng (ô 305, 30 Lượng) vào đó.
+    // Ô 42 dùng được: Tẩy Tủy Đan mua bằng Ken (ô 305, 30 Ken) vào đó.
     let got = exchange(
         &mut r,
         &mut w,

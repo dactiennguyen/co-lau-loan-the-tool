@@ -64,7 +64,7 @@ namespace Games.Core.Shop
 
         /// <summary>
         /// Tiền đang có theo loại tiền của dòng (<c>sqhy.a(IJJJ)</c>; 1.2.0 <c>com.g.e.sqid.a(IJJJ)</c> 0x2e075c8): Xu, Xu khóa,
-        /// Lượng; dòng trả bằng vật phẩm là số món đó trong túi (<paramref name="payItems"/>, <see cref="PayCount"/>; game gốc trả −1).
+        /// Ken; dòng trả bằng vật phẩm là số món đó trong túi (<paramref name="payItems"/>, <see cref="PayCount"/>; game gốc trả −1).
         /// </summary>
         public static long Money(ShopCurrency currency, long xu, long xuLock, long luong, long payItems = 0) => currency switch
         {

@@ -9,7 +9,7 @@ namespace Games.Dev
     /// <summary>
     /// Hương Lão Trần Bá của chế độ Offline, theo luật của server (game-server/docs/rules/npc-menu.md, activity.md, daily.md;
     /// <c>[luong_exchange]</c>, <c>[activity]</c>, <c>[daily]</c> của data/world.toml): Mã quà tặng mở tab Giftcode của Phúc lợi;
-    /// Đổi lượng trừ Lượng và cộng Xu hay Xu khóa của <see cref="HudState"/> ngay; Nhiệm vụ hàng ngày nhận, hủy nhiệm vụ Sử dụng
+    /// Đổi Ken trừ Ken và cộng Xu hay Xu khóa của <see cref="HudState"/> ngay; Nhiệm vụ hàng ngày nhận, hủy nhiệm vụ Sử dụng
     /// vật phẩm (tab Phụ của khung nhiệm vụ, tối đa 3 lượt, hủy vẫn tính; Offline không có tiến độ nên không có Hoàn thành);
     /// Điểm năng động hiện điểm <see cref="Points"/> (mặc định 0, tuần mới) và cấp của nhân vật, Đổi Xu theo cùng luật.
     /// </summary>
@@ -19,7 +19,7 @@ namespace Games.Dev
         public const int Need = 100, Slots = 500, LineMax = 56;
 
         public const string ExchangeText = "Con muốn đổi gì.";
-        public static readonly string[] ExchangeRows = { "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa" };
+        public static readonly string[] ExchangeRows = { "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa" };
         public static readonly string[] ActivityRows = { "Đổi Xu", "Cách tính điểm", "Đóng" };
 
         /// <summary>Chữ "Cách tính điểm" của game gốc (<c>s2c/0</c>, G1), như <c>activity::help</c> của server.</summary>
@@ -78,7 +78,7 @@ namespace Games.Dev
                     DailyTaken = taken;
                     s.Quest.SideTitle = s.Quest.SideGoal = "";
                     return new ElderReply { Toast = "Hủy nhiệm vụ thành công" };
-                case "Đổi lượng":
+                case "Đổi Ken":
                     return new ElderReply { Text = ExchangeText, Rows = ExchangeRows };
                 case "Điểm năng động":
                     return new ElderReply { Text = ActivityText(level), Rows = ActivityRows };
@@ -91,7 +91,7 @@ namespace Games.Dev
             }
             int row = System.Array.IndexOf(ExchangeRows, label);
             if (row < 0) return null;
-            if (s.Money.Luong < Luong) return new ElderReply { Toast = "Không đủ Lượng để thực hiện" };
+            if (s.Money.Luong < Luong) return new ElderReply { Toast = "Không đủ Ken để thực hiện" };
             s.Money.Luong -= Luong;
             if (row == 0) s.Money.Xu += Xu;
             else s.Money.XuLock += XuLock;

@@ -45,7 +45,7 @@ namespace Games.UI.Specs
         /// (dexdump <c>&lt;init&gt;</c>): đầu 78, 3 cột rộng min(150, (w − 32)/3), cách clamp((w − 20 − 3r)/2, 6, 24), cao
         /// clamp((h − 102 − 6(hàng − 1))/hàng, 272, 316); ô (u + cột·(r + t), 88 + hàng·(s + 6)) (<c>sqai.a(I)</c> 0x302b4fc,
         /// <c>b(I)</c> 0x302c258). Đầu: "Số dư:" (0, 4) rộng 108, số ở x 118, ghi chú giữa ở y 58 (<c>sqag.a(Batch,String,Z)</c>
-        /// 0x300af90). Thẻ: số Lượng ở <c>sqai.a(F)</c> 0x302dcd8, nút giá ở h − <c>b(F)</c> − <c>c(F)</c> (16, 44).</summary>
+        /// 0x300af90). Thẻ: số Ken ở <c>sqai.a(F)</c> 0x302dcd8, nút giá ở h − <c>b(F)</c> − <c>c(F)</c> (16, 44).</summary>
         public static class Portrait
         {
             public const float FrameX = 6, FrameTrim = 12, AvailTop = 42, AvailTrim = 48, Chrome = 64;
@@ -56,7 +56,7 @@ namespace Games.UI.Specs
             public const float HaveValueX = 118, NoteMid = 58;
             public const float TroughInset = 2;
 
-            /// <summary>Tâm số Lượng trong thẻ cao h: <c>sqai.a(F)</c> 0x302dcd8 giả lập 200…400 (272 → 167,9, 316 → 184,84, 332 → 190,28).</summary>
+            /// <summary>Tâm số Ken trong thẻ cao h: <c>sqai.a(F)</c> 0x302dcd8 giả lập 200…400 (272 → 167,9, 316 → 184,84, 332 → 190,28).</summary>
             public static float AmountMid(float h) => h > 290 ? 0.34f * h + 77.4f : 0.45f * h + 45.5f;
             /// <summary>Lề đáy và chiều cao nút giá: <c>sqai.b(F)</c> 0x302de64 (16, 13 khi h ≤ 282), <c>c(F)</c> 0x302dfc8 (44, 40 khi h ≤ 290).</summary>
             public static float PriceBottom(float h) => h > 282 ? 16 : 13;

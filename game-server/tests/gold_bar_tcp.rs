@@ -229,7 +229,7 @@ fn date(day: u32) -> Date {
     }
 }
 
-/// Thanh đầy thì đổi ngay sau trận thắng: lần đầu của tuần 10 Lượng, các lần sau 10.000 Xu, dồn 4 lần một lúc, tuần mới
+/// Thanh đầy thì đổi ngay sau trận thắng: lần đầu của tuần 10 Ken, các lần sau 10.000 Xu, dồn 4 lần một lúc, tuần mới
 /// lại có lần đầu. `clock` là đồng hồ của server (`shared.clock`).
 async fn exchange_flow(
     store: Arc<dyn Store>,
@@ -241,14 +241,14 @@ async fn exchange_flow(
     let (mut r, mut w) = new_player(addr, user, name).await;
     let id = store.character(user).await.unwrap().unwrap().id;
 
-    // Lần đầu của tuần: 10 Lượng, trừ đúng 10.000 điểm, phần dư ở lại.
+    // Lần đầu của tuần: 10 Ken, trừ đúng 10.000 điểm, phần dư ở lại.
     set_bar(&store, user, CAP - 1).await;
     let a = battle(&mut r, &mut w).await;
     assert_eq!(a.result, 1);
     assert!(a.gold >= 6, "điểm thanh vàng {}", a.gold);
     assert_eq!(
         bar_notices(&a),
-        ["Thanh vàng đã đầy, bạn nhận được 10 Lượng."]
+        ["Thanh vàng đã đầy, bạn nhận được 10 Ken."]
     );
     assert_eq!(
         (
@@ -289,14 +289,14 @@ async fn exchange_flow(
     );
     assert_eq!(store.gold_bar_first_day(user).await.unwrap(), Some(date(9)));
 
-    // Tuần mới (thứ Tư 16/12): lần đầu lại là 10 Lượng, lần thứ hai trong cùng trận là 10.000 Xu; điểm dư mang sang.
+    // Tuần mới (thứ Tư 16/12): lần đầu lại là 10 Ken, lần thứ hai trong cùng trận là 10.000 Xu; điểm dư mang sang.
     clock.fetch_add(7 * DAY_MS, Ordering::Relaxed);
     set_bar(&store, user, 2 * CAP - 1).await;
     let d = battle(&mut r, &mut w).await;
     assert_eq!(
         bar_notices(&d),
         [
-            "Thanh vàng đã đầy, bạn nhận được 10 Lượng.",
+            "Thanh vàng đã đầy, bạn nhận được 10 Ken.",
             "Thanh vàng đã đầy, bạn nhận được 10.000 Xu."
         ]
     );
@@ -385,7 +385,7 @@ async fn exchange_flow(
         }
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    assert_eq!(sums, (20, 60_000), "Lượng, Xu có nguồn gold_bar");
+    assert_eq!(sums, (20, 60_000), "Ken, Xu có nguồn gold_bar");
 }
 
 #[tokio::test]

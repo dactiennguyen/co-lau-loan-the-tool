@@ -87,7 +87,7 @@ export function RollItems({
   /** Đang mở "Sửa từng món" của dòng trang bị: chỗ gọi giữ theo dòng (xoá dòng phía trên không làm ô nhảy sang dòng khác). */
   editing: boolean
   setEditing: (v: boolean) => void
-  /** Cho chọn tiền (Xu, Xu khóa, Lượng). */
+  /** Cho chọn tiền (Xu, Xu khóa, Ken). */
   money?: boolean
   width?: number
 }) {

@@ -31,7 +31,7 @@ export const PAGE_SIZE = 50
 export const QUALITY_NAMES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
 
 /** Mã vật phẩm của tiền (game-server `wallet`): rơi trên đất, nằm trong lịch sử đồ như một món, nhưng không có trong bảng vật phẩm. */
-export const MONEY_ITEMS: Record<number, string> = { 40: 'Xu', 41: 'Xu khóa', 42: 'Lượng' }
+export const MONEY_ITEMS: Record<number, string> = { 40: 'Xu', 41: 'Xu khóa', 42: 'Ken' }
 
 /** Tên một món theo mã: tiền (40–42) theo `MONEY_ITEMS`, rồi tên server gửi, cuối cùng "Vật phẩm #id". */
 export function itemName(id: number, name?: string | null): string {

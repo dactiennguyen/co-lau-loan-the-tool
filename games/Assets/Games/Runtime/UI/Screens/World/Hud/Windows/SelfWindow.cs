@@ -193,7 +193,7 @@ namespace Games.UI.Screens
             _ => (s.Character.GoldBarCap > 0 ? Mathf.Clamp01((float)s.Character.GoldBar / s.Character.GoldBarCap) : 0, $"{s.Character.GoldBar}/{s.Character.GoldBarCap}"),
         };
 
-        /// <summary>Ô tiền Xu (0), Xu khoá (1), Lượng (2).</summary>
+        /// <summary>Ô tiền Xu (0), Xu khoá (1), Ken (2).</summary>
         static long MoneyValue(HudState s, int slot) => slot == 0 ? s.Money.Xu : slot == 1 ? s.Money.XuLock : s.Money.Luong;
 
         static string AttrValue(HudState s, int i) => s.Character.Attributes.Length > i ? s.Character.Attributes[i].ToString() : "0";
@@ -273,7 +273,7 @@ namespace Games.UI.Screens
 
             v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUp.Enabled);
             v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUp.Enabled);
-            v.Money[2] = Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false);
+            v.Money[2] = Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false, SelfSpec.Money.KenIcon);
 
             string[] names = { L.T("self.tab.gear"), L.T("self.tab.stats"), L.T("self.tab.skills") };
             TabStrip tabs = null;
@@ -395,15 +395,17 @@ namespace Games.UI.Screens
 
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         /// <returns>chữ số tiền.</returns>
-        Text Money(RectTransform f, string name, string iconKey, Vector2 icon, int slot, long value, bool plus)
+        Text Money(RectTransform f, string name, string iconKey, Vector2 icon, int slot, long value, bool plus, Vector2? drawn = null)
         {
             bool p = StageMode.Portrait;
             float k = p ? 1 : SelfSpec.BatchScale, y = p ? SelfPortrait.Money.Y : SelfSpec.Money.Y, h = p ? SelfPortrait.Money.BoxH : SelfSpec.Money.H;
             float w = p ? SelfPortrait.Money.W : SelfSpec.Money.W;
             float x = p ? SelfPortrait.Money.X + SelfPortrait.Money.Step * slot : SelfSpec.Money.X + SelfSpec.Money.Step * slot;
             UiKit.Nine(f, name, HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, x, y, w, h);
-            float iconTop = y + (SelfSpec.Money.BoxBatchH - (int)(SelfSpec.Money.BoxBatchH - icon.y) / 2 - icon.y) * k;
-            UiKit.Img(f, name + " Icon", iconKey, x + SelfSpec.Money.IconDx * k, iconTop, icon.x * k, icon.y * k);
+            // drawn: cỡ vẽ khác ô icon của game gốc (đồng Ken trong ô m-gold): vẽ giữa ô theo chiều ngang, chữ vẫn theo ô gốc.
+            Vector2 d = drawn ?? icon;
+            float iconTop = y + (SelfSpec.Money.BoxBatchH - (int)(SelfSpec.Money.BoxBatchH - d.y) / 2 - d.y) * k;
+            UiKit.Img(f, name + " Icon", iconKey, x + (SelfSpec.Money.IconDx + (icon.x - d.x) / 2) * k, iconTop, d.x * k, d.y * k);
             float vx = (SelfSpec.Money.IconDx + icon.x + SelfSpec.Money.ValueGap) * k;
             Text valueText = UiKit.Txt(f, name + " Value", Dots(value), TextStyle.Body(p ? SelfPortrait.Money.ValueSize : SelfSpec.Money.ValueSize, Color.black, TextAnchor.MiddleLeft), x + vx, y + SelfSpec.Money.ValueDy * k, w - vx, SelfSpec.Money.ValueBox * k);
             if (!plus) return valueText;

@@ -274,7 +274,7 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
         }
         if crate::wallet::Currency::of_item(it.id).is_some() {
             out.push(format!(
-                "{at}: mã 40–42 dành cho Xu, Xu khóa, Lượng trong thư và đồ trên đất"
+                "{at}: mã 40–42 dành cho Xu, Xu khóa, Ken trong thư và đồ trên đất"
             ));
         }
         if it.stone > STONE_MAX {

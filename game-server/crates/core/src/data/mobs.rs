@@ -291,7 +291,7 @@ pub(crate) fn check_mobs(cat: &Catalog, out: &mut Vec<String>) {
         }
         for d in &m.drops {
             let money = crate::wallet::Currency::of_item(d.item).is_some();
-            // Tiền (Xu 40, Xu khóa 41, Lượng 42) không có trong bảng vật phẩm: nhặt lên là cộng vào ví, như bậc rớt.
+            // Tiền (Xu 40, Xu khóa 41, Ken 42) không có trong bảng vật phẩm: nhặt lên là cộng vào ví, như bậc rớt.
             if cat.item(d.item).is_none() && !money {
                 out.push(format!("{at}: đồ rơi vật phẩm {} không có", d.item));
             }

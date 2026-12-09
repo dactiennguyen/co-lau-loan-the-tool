@@ -1,6 +1,6 @@
-//! Ủng hộ qua HTTP thật (docs/rules/donate.md): webhook SieuThiCode ghi giao dịch và gửi thư cảm ơn kèm Lượng, báo lại
+//! Ủng hộ qua HTTP thật (docs/rules/donate.md): webhook SieuThiCode ghi giao dịch và gửi thư cảm ơn kèm Ken, báo lại
 //! không gửi hai lần, giao dịch không khớp, dưới mức, tiền ra, tài khoản chưa có nhân vật; trang web đọc cấu hình và lịch
-//! sử của mình (không có Lượng); trang quản trị gán, gửi lại, bỏ qua và thống kê; trên bộ nhớ và PostgreSQL
+//! sử của mình (không có Ken); trang quản trị gán, gửi lại, bỏ qua và thống kê; trên bộ nhớ và PostgreSQL
 //! (`TEST_DATABASE_URL`).
 
 mod common;
@@ -239,7 +239,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
         (200, &json!({ "status": true, "msg": "OK" }))
     );
 
-    // 100.000 đồng × 2 Lượng mỗi nghìn = 200, bậc 100.000 thưởng 10% = 220.
+    // 100.000 đồng × 2 Ken mỗi nghìn = 200, bậc 100.000 thưởng 10% = 220.
     let a = row(store.as_ref(), &format!("FT{t}A")).await;
     assert_eq!(
         (
@@ -289,7 +289,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     );
 
     // Trường sai kiểu không làm hỏng cả lô; số tiền chuỗi kiểu Việt Nam; số tiền hỏng không giữ người nhận (không gửi
-    // lại thành thư 0 Lượng, không vào lịch sử của người chơi).
+    // lại thành thư 0 Ken, không vào lịch sử của người chơi).
     let odd = json!({ "transactions": [
         { "transactionID": format!("ODD{t}A"), "description": null, "amount": 20000, "type": "IN" },
         tx(&format!("ODD{t}B"), &format!("AHLT {lonely}"), json!("50.000"), "IN"),
@@ -326,7 +326,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
         .count();
     assert_eq!(n, 1);
 
-    // Trang web: cấu hình không có tỉ lệ Lượng.
+    // Trang web: cấu hình không có tỉ lệ Ken.
     let (status, body, _) = http(web, "GET", "/api/v1/donate/config", "", "").await;
     assert_eq!(status, 200);
     let d = &body["data"];
@@ -335,7 +335,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(d["memoTemplate"], "AHLT {username}");
     assert!(!body.to_string().to_lowercase().contains("luong"), "{body}");
 
-    // Lịch sử của mình: nội dung chuyển khoản, trạng thái người chơi thấy, không có Lượng.
+    // Lịch sử của mình: nội dung chuyển khoản, trạng thái người chơi thấy, không có Ken.
     let (status, _, _) = http(web, "GET", "/api/v1/donate/mine", "", "").await;
     assert_eq!(status, 401);
     let cookie = web_login(web, &user).await;
@@ -369,7 +369,7 @@ async fn flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(page["webhook"], true);
     let a_id = row(store.as_ref(), &format!("FT{t}A")).await.id;
 
-    // Gán dòng không khớp cho người chơi: Lượng tính theo cấu hình (20.000 × 2 / 1000 = 40), thư thứ hai.
+    // Gán dòng không khớp cho người chơi: Ken tính theo cấu hình (20.000 × 2 / 1000 = 40), thư thứ hai.
     let path = format!("/donations/{d_id}/assign");
     let (status, d) = admin(
         api,

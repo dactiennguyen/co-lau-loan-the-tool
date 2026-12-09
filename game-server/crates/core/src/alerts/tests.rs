@@ -53,7 +53,7 @@ fn money_fires_on_game_sources_and_transfers_separately() {
         net(3, MONEY_XU, "market", 0, 25_000_000),
         // 4: bình thường.
         net(4, MONEY_XU, "battle", 100_000, 900_000),
-        // 5: Lượng 20.000 trong ngày: gấp 4 lần ngưỡng ngày → Cao.
+        // 5: Ken 20.000 trong ngày: gấp 4 lần ngưỡng ngày → Cao.
         net(5, MONEY_LUONG, "welfare", 0, 20_000),
     ];
     let found = money(&r, &rows);

@@ -24,7 +24,7 @@ const pct = (v: number) => `${v.toLocaleString('vi-VN', { maximumFractionDigits:
 const money = (v: number) => Math.round(v).toLocaleString('vi-VN')
 
 /** Mở hộp (khoá `open`): trứng, rương, Bình Huyết Linh (Đầy). Danh sách hộp ở trên, bấm một hộp để sửa phí và bảng quà. */
-/** Thiếu quyền đọc giá (Cửa hàng, Đổi Lượng): Lượng và giá cửa hàng NPC tính 0, nên kỳ vọng chỉ là ước, không kết luận lời/thu. */
+/** Thiếu quyền đọc giá (Cửa hàng, Đổi Ken): Ken và giá cửa hàng NPC tính 0, nên kỳ vọng chỉ là ước, không kết luận lời/thu. */
 /** Ghi chú khi kỳ vọng có món tính theo giá Chợ trời (server không dùng giá này). */
 const MARKET_NOTE = `Có món tính theo giá trung vị Chợ trời ${MARKET_DAYS} ngày. Server không dùng giá này (coi món đó chưa có giá, tính 0), nên cảnh báo "kỳ vọng cao hơn phí" của server lúc lưu có thể khác số ở đây.`
 
@@ -123,7 +123,7 @@ export function OpenPage() {
               {money(ev.value)} Xu
             </span>
             {o.fee > 0 && fee > 0 && ev.rough && !over && (
-              <Tooltip title={missing ? 'Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời tính 0, chưa biết người chơi lời hay lỗ' : 'Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ'}>
+              <Tooltip title={missing ? 'Thiếu quyền xem Cửa hàng/Đổi Ken/Chợ trời: Ken, giá cửa hàng NPC hay giá Chợ trời tính 0, chưa biết người chơi lời hay lỗ' : 'Có quà chưa có giá (tính 0) nên kỳ vọng thật cao hơn: chưa biết người chơi lời hay lỗ'}>
                 <Tag>chưa so được ({pct((ev.value * 100) / fee)} phí trở lên)</Tag>
               </Tooltip>
             )}
@@ -398,7 +398,7 @@ export function OpenPage() {
                     <span>
                       Kỳ vọng mỗi lần mở: {ev.rough ? <b>ước </b> : ''}
                       <b>{money(ev.value)} Xu</b> theo giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC (Xu, Xu khóa
-                      tính thẳng{luong ? `, 1 Lượng = ${money(luong)} Xu theo Đổi Lượng` : ''}; không có giá nào thì lấy trung vị Chợ trời {MARKET_DAYS} ngày)
+                      tính thẳng{luong ? `, 1 Ken = ${money(luong)} Xu theo Đổi Ken` : ''}; không có giá nào thì lấy trung vị Chợ trời {MARKET_DAYS} ngày)
                       {box.fee > 0 ? ` · phí ${money(fee)} Xu (${fee ? pct((ev.value * 100) / fee) : '—'})` : ' · không phí'}
                       {box.fee > 0 && ev.value > fee ? ' · kỳ vọng cao hơn phí' : ''}
                     </span>
@@ -407,7 +407,7 @@ export function OpenPage() {
                     ev.rough || boxMarket ? (
                       <>
                         {ev.rough &&
-                          `Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời cũng tính 0.' : ''}`}
+                          `Ước: món chưa có giá nào (đá, nguyên liệu, trứng…) tính 0 nên kỳ vọng thật cao hơn; quà trang bị tính theo giá trung bình của các món mẫu trong bảng của cấp hộp (chưa tính +, phẩm chất).${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Ken/Chợ trời: Ken, giá cửa hàng NPC hay giá Chợ trời cũng tính 0.' : ''}`}
                         {ev.rough && boxMarket && ' '}
                         {boxMarket && MARKET_NOTE}
                       </>

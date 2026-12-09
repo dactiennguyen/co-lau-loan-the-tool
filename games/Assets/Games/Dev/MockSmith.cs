@@ -132,7 +132,7 @@ namespace Games.Dev
             ItemStack charm = At(q.Charm);
             if (!q.Start)
             {
-                string text = $"Cần: {fee} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {luong} Lượng\nTỉ lệ thành công: {rate}%";
+                string text = $"Cần: {fee} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {luong} Ken\nTỉ lệ thành công: {rate}%";
                 bool ready = v > 0;
                 if (!ready) text = SmithSpecText.NeedItem;
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, FeeCurrency = 1, Luong = (ulong)luong });
@@ -140,7 +140,7 @@ namespace Games.Dev
                 return null;
             }
             if (v <= 0) return SmithSpecText.NeedItem;
-            if (_s.Money.Luong < luong) return "Không đủ Lượng để thực hiện";
+            if (_s.Money.Luong < luong) return "Không đủ Ken để thực hiện";
             if (_s.Money.XuLock + _s.Money.Xu < fee) return "Không đủ Xu khóa và Xu để thực hiện";
             _s.Money.Luong -= luong;
             Pay(fee);

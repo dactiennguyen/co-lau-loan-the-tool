@@ -25,7 +25,7 @@ namespace Games.Tests
             Assert.AreEqual(0, ShopRules.ShopId("Vũ khí\n[Xu]"));
             Assert.AreEqual(7, ShopRules.ShopId("Vũ khí\n[Xu khóa]"));
             Assert.AreEqual(6, ShopRules.ShopId("Dược phẩm"));
-            Assert.AreEqual(8, ShopRules.ShopId("Cửa hàng [Lượng]"));
+            Assert.AreEqual(8, ShopRules.ShopId("Cửa hàng [Ken]"));
             Assert.AreEqual(2, ShopRules.ShopId("Nón Nữ\r\n[Xu]"));
             Assert.AreEqual(13, ShopRules.ShopId("Nhẫn\n[Xu khóa]"));
             Assert.AreEqual(5, ShopRules.ShopId("Trang sức\n[Xu]"), "open beta: Nhẫn đổi tên Trang sức");

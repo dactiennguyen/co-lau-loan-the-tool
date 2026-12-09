@@ -28,7 +28,7 @@ import {
 import { BRAND, GAME } from '@/theme'
 import type { DonateRules } from '@/types/donate'
 
-/** Số tiền ví dụ cho bảng "Tính Lượng" (thêm các mức gợi ý, mốc thưởng). */
+/** Số tiền ví dụ cho bảng "Tính Ken" (thêm các mức gợi ý, mốc thưởng). */
 const SAMPLE_AMOUNTS = [50_000, 100_000, 500_000]
 const SAMPLE_ROWS_MAX = 12
 
@@ -40,7 +40,7 @@ function Section({ title, children, extra }: { title: string; children: ReactNod
   )
 }
 
-/** Donate › Cài đặt (khoá `donate`): ngân hàng nhận, nội dung chuyển khoản, mức tiền, tỉ lệ Lượng và bậc thưởng. */
+/** Donate › Cài đặt (khoá `donate`): ngân hàng nhận, nội dung chuyển khoản, mức tiền, tỉ lệ Ken và bậc thưởng. */
 export function DonateSettingsPage() {
   const cfg = useConfigDraft<DonateRules>('donate')
   useLeaveGuard(cfg.dirty)
@@ -60,9 +60,9 @@ export function DonateSettingsPage() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Trang Ủng hộ của web hiện ngân hàng, mã VietQR, nội dung chuyển khoản (có tên tài khoản của người chơi) và các mức
-          chọn nhanh. Mỗi giao dịch khớp tài khoản được đổi ra Lượng theo tỉ lệ và bậc thưởng bên dưới rồi gửi trong thư cảm ơn;
-          <b> trang web không bao giờ hiện Lượng</b>. Lưu xong có hiệu lực ngay cho trang web và giao dịch tới sau đó; giao dịch
-          đã ghi giữ số Lượng đã tính.
+          chọn nhanh. Mỗi giao dịch khớp tài khoản được đổi ra Ken theo tỉ lệ và bậc thưởng bên dưới rồi gửi trong thư cảm ơn;
+          <b> trang web không bao giờ hiện Ken</b>. Lưu xong có hiệu lực ngay cho trang web và giao dịch tới sau đó; giao dịch
+          đã ghi giữ số Ken đã tính.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
@@ -232,12 +232,12 @@ export function DonateSettingsPage() {
                   </Space>
                 </Section>
 
-                <Section title="Lượng gửi kèm (chỉ quản trị thấy)">
+                <Section title="Ken gửi kèm (chỉ quản trị thấy)">
                   <Form layout="vertical">
                     <Form.Item
-                      label="Lượng mỗi 1.000 đ"
-                      tooltip="Làm tròn xuống: 1 Lượng mỗi 1.000 đ thì 50.000 đ được 50 Lượng"
-                      extra={`50.000 đ → ${formatCount(quote({ luong_per_thousand: r.luong_per_thousand, bonus: [] }, 50_000).luong)} Lượng (chưa tính thưởng)`}
+                      label="Ken mỗi 1.000 đ"
+                      tooltip="Làm tròn xuống: 1 Ken mỗi 1.000 đ thì 50.000 đ được 50 Ken"
+                      extra={`50.000 đ → ${formatCount(quote({ luong_per_thousand: r.luong_per_thousand, bonus: [] }, 50_000).luong)} Ken (chưa tính thưởng)`}
                     >
                       <IntInput
                         max={LUONG_PER_THOUSAND_MAX}
@@ -249,7 +249,7 @@ export function DonateSettingsPage() {
                   </Form>
                   <Typography.Text type="secondary">
                     Bậc thưởng theo số tiền một lần chuyển (tối đa {BONUS_TIERS_MAX}): đạt nhiều bậc thì lấy bậc có mốc cao nhất,
-                    thưởng = Lượng gốc × % (làm tròn xuống).
+                    thưởng = Ken gốc × % (làm tròn xuống).
                   </Typography.Text>
                   <Table
                     size="small"
@@ -382,11 +382,11 @@ export function DonateSettingsPage() {
                   </Descriptions.Item>
                 </Descriptions>
                 <div style={{ marginTop: 6 }}>
-                  <Hint>Trang web không hiện Lượng, tỉ lệ hay bậc thưởng; người chơi chỉ nhận thư cảm ơn trong game.</Hint>
+                  <Hint>Trang web không hiện Ken, tỉ lệ hay bậc thưởng; người chơi chỉ nhận thư cảm ơn trong game.</Hint>
                 </div>
               </Section>
 
-              <Section title="Tính Lượng (chỉ quản trị thấy)">
+              <Section title="Tính Ken (chỉ quản trị thấy)">
                 {samples.length ? (
                   <Table
                     size="small"
@@ -405,7 +405,7 @@ export function DonateSettingsPage() {
                         ),
                       },
                       {
-                        title: 'Lượng gốc',
+                        title: 'Ken gốc',
                         key: 'base',
                         align: 'right',
                         render: (_, a) => (
@@ -427,7 +427,7 @@ export function DonateSettingsPage() {
                         align: 'right',
                         render: (_, a) => (
                           <span className="num" style={{ color: a < r.min_amount ? BRAND.textMuted : GAME.currency.luong, fontWeight: 600 }}>
-                            {formatCount(quote(r, a).luong)} Lượng
+                            {formatCount(quote(r, a).luong)} Ken
                           </span>
                         ),
                       },

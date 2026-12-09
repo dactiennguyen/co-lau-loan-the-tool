@@ -43,7 +43,7 @@ số tự đặt vì client gốc không có (luật nằm ở server gốc): c�
 
 | Luật | Giá trị | Nguồn |
 |---|---|---|
-| Lập sứ quân | 500 Lượng, nhân vật cấp ≥ 30, chưa ở sứ quân nào, hết thời gian chờ | [Đo code + gói] `sqm.e/f` |
+| Lập sứ quân | 500 Ken, nhân vật cấp ≥ 30, chưa ở sứ quân nào, hết thời gian chờ | [Đo code + gói] `sqm.e/f` |
 | Cờ | 8 cờ (0–7) | [Đo gói] `sqm.d` |
 | Tên | 4–14 ký tự; chữ (kể cả có dấu), số, một dấu cách giữa hai từ; không trùng (không phân biệt hoa thường) | độ dài và câu [Đo code] `sqm.k/l`, `sqt`; bộ lọc ký tự [project đặt] (`sqt.a` chưa chạy được) |
 | Quân số tối đa | 20 + 5 × (cấp − 1): cấp 1 20, cấp 3 30, cấp 5 40, cấp 10 65 | cấp 5 = 40 [Đo gói 307]; cấp 3 = 30 [Đo ảnh p13]; công thức [project đặt] |
@@ -131,7 +131,7 @@ Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan`, 251 `ClanTags` (giao thức 9) và 25
 | 26, 27 | Tactics, Research | `u8 n, n × {u8 mã, u8 cấp, u8 cấp tối đa, u8 cấp sứ quân cần, u64 Quân lương lên cấp kế (0 = tối đa), u8 đang có tác dụng}`, rồi chữ `u8 m, m × {u8 mã, str tên, str mô tả, u8 k, k × str hiệu ứng cấp 1…k}` (như `sqah`); 27 là trả lời của lệnh 27 |
 | 28, 29 | Supplies, Buy | `u64 quân công còn dùng được, u8 n, n × {u32 mã mục, u32 mã vật phẩm, u32 giá quân công, u8 đã mua tuần này, u8 giới hạn tuần, u8 cấp sứ quân cần, u8 đã mở}, u8 số ngày phải ở sứ quân` (như `sqaa`, `sqab`); 29 là trả lời của lệnh 29 |
 | 31 | Board | Bảng 12 châu (giao thức 13): `u8 giai đoạn (0 Khởi binh, 1 Chờ, 2 Đang Công thành, 3 Đã kết thúc), u64 bắt đầu, u64 kết thúc (ms Unix, tuần này), u8 n, n × {u8 mã, str tên, u16 cấp map, u16 bản đồ, u32 sứ quân giữ (0 = chưa có chủ), str tên sứ quân giữ, u8 cờ, u8 số sứ quân khởi binh tuần này, u32 điểm cao nhất tuần này, u8 % Xu khóa, u8 % đá rơi, u8 + lượt Tiễu phỉ, u8 + lượt Phỉ tướng}, u8 châu mình khởi binh (0 = chưa), u32 điểm sứ quân, u32 điểm của mình, u8 có sứ quân, u8 là Chủ soái, u32 thuế Xu, u32 thuế Xu mỗi cấp map, u32 thuế Thanh thế, u8 m, m × {u32 vật phẩm, u16 số, str tên} (quà Chủ soái), u8 số ngày phải ở sứ quân, u16 điểm Lính, u16 điểm Tướng`. Game gốc (`sqa`/`sqb` [Đo gói 327]) chỉ có `{u8 mã, str tên, i32 c, i32 chủ, str tên chủ, u8 số khởi binh, u8 g}, u8 châu mình`; bản làm lại gửi thêm số để client không giữ bảng châu riêng |
-| 100 | Config | `u8 số cờ, u32 phí Lượng, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất, u16 bản đồ doanh trại (0 = tắt), u8 n, n × u16 bản đồ không đổi khu` (như `sqm`, `sqm.p`), gửi lúc vào game ngay sau Durability (client xin Mine khi nhận) |
+| 100 | Config | `u8 số cờ, u32 phí Ken, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất, u16 bản đồ doanh trại (0 = tắt), u8 n, n × u16 bản đồ không đổi khu` (như `sqm`, `sqm.p`), gửi lúc vào game ngay sau Durability (client xin Mine khi nhận) |
 | 102 | Invite | `u32 mã sứ quân, str tên, u8 cờ, u8 cấp, u8 quân số, u8 tối đa, str người mời, u16 giây còn lại` (như `sqo`) |
 | 104 | OpenLogistics | `u8 thẻ` (0 Binh pháp, 1 Quân nhu): mở bảng Hậu cần (như `s2c/1265` lệnh `0x68`, byte `p`) |
 
@@ -175,7 +175,7 @@ Danh sách và cách so ở `[clan_rules.filter]` của `data/world.toml` (khoá
 | So | chữ đưa về NFC (tên gõ dạng tách dấu cũng bắt; cáo thị, chat làm sạch như chat) và từ cấm cùng về chữ thường; so **cả từ** (chuỗi chữ cái, chữ số liền nhau): "vcl" khớp "ôi VCL!" nhưng không khớp "vcla"; từ cấm nhiều từ ("óc chó") phải khớp liền nhau |
 | `fold_tones` (mặc định tắt) | bỏ dấu tiếng Việt cả hai bên trước khi so (đ → d): "dit" bắt cả "địt" nhưng "đĩ" cũng bắt "đi"; vì vậy danh sách mặc định ghi cả dạng có dấu và không dấu (bật lên thì hai dạng trùng nhau, không phải lỗi) |
 | `joined` (mặc định tắt) | so thêm trên chuỗi chữ đã bỏ mọi dấu cách, dấu chấm ("v.c.l", "v c l"); đoạn khớp phải từ đầu một từ tới cuối một từ khác, qua ít nhất hai từ: không bắt "lồn" trong "lồng", "dm" trong "admin", "cc" trong "chiếc cốc"; vẫn có thể bắt nhầm hai từ lành ngắn liền nhau |
-| Tên sứ quân (lập; quản trị đổi tên) | có từ cấm thì Notice "Tên sứ quân có từ không được dùng: X" (X là đoạn như người chơi gõ), kiểm trước khi lấy mã sứ quân và trước luật tên; không tốn Lượng |
+| Tên sứ quân (lập; quản trị đổi tên) | có từ cấm thì Notice "Tên sứ quân có từ không được dùng: X" (X là đoạn như người chơi gõ), kiểm trước khi lấy mã sứ quân và trước luật tên; không tốn Ken |
 | Cáo thị (Chủ soái, Quân sư; quản trị) | "Cáo thị có từ không được dùng: X"; cáo thị cũ giữ nguyên |
 | Chat sứ quân | mỗi ký tự của đoạn có từ cấm (cả các từ chồng nhau, cả dấu cách ở giữa) thành `*`, như game gốc che bằng `*`: lời không dài thêm, không vượt giới hạn độ dài chat; lời vẫn gửi |
 | Kiểm dữ liệu | tối đa 500 từ, mỗi từ 1–30 ký tự và có chữ cái hay chữ số, không trùng (so chữ thường, giữ dấu) |
@@ -513,7 +513,7 @@ mỗi châu một dòng ([12 châu](#12-châu)).
 `clans (id, name_key UNIQUE, data JSONB, updated_at)`: cả sứ quân (thành viên, đơn, nhật ký, mục tiêu tuần) là một tài liệu
 JSON (cả 30 dòng lịch sử kênh); `clan_members (character_id PK, clan_id)`: mỗi nhân vật một sứ quân (khoá chính chặn vào hai nơi), xoá nhân vật thì xoá
 dòng; `clan_waits (character_id PK, until_ms)`: thời gian chờ sau khi rời. Server nạp hết lúc khởi động vào sổ trong bộ nhớ
-(`Shared::clans`), mọi thay đổi ghi trong **một** transaction cùng tiền của người làm (lập: Lượng; góp: Xu), sổ chỉ đổi khi
+(`Shared::clans`), mọi thay đổi ghi trong **một** transaction cùng tiền của người làm (lập: Ken; góp: Xu), sổ chỉ đổi khi
 ghi được. Mã sứ quân mới lấy từ `clan_id_seq` (migration 0053, bắt đầu từ mã lớn nhất + 1): mã đã dùng (kể cả của sứ
 quân đã giải tán) không bao giờ cấp lại.
 

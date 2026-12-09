@@ -115,7 +115,7 @@ pub struct Catalog {
     /// Ngưỡng cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường).
     #[serde(default)]
     pub alerts: crate::alerts::AlertRules,
-    /// Ủng hộ trên trang web: ngân hàng, mẫu nội dung, tỉ lệ Lượng (docs/rules/donate.md#cấu-hình).
+    /// Ủng hộ trên trang web: ngân hàng, mẫu nội dung, tỉ lệ Ken (docs/rules/donate.md#cấu-hình).
     #[serde(default)]
     pub donate: crate::donate::DonateRules,
 }

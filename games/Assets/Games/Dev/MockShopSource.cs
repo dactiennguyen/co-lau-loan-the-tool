@@ -16,7 +16,7 @@ namespace Games.Dev
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Register() => OfflineMocks.Registered.Shop = new MockShopSource();
 
-        static readonly string[] MoneyNames = { "Xu", "Xu khóa", "Lượng" };
+        static readonly string[] MoneyNames = { "Xu", "Xu khóa", "Ken" };
 
         /// <summary>Cửa hàng Lôi Đài giả (Đấu Trường xếp hạng đợt 2): NPC, mã cửa hàng, tên, vật phẩm trả (Lệnh bài Lôi Đài).</summary>
         public const uint ArenaNpc = 169;

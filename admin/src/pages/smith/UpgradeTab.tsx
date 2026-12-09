@@ -81,7 +81,7 @@ function Calculator({ s }: { s: SmithRules }) {
             </Typography.Text>
           </Descriptions.Item>
           <Descriptions.Item label="Tốn">
-            {fmt(fee)} Xu khóa{careful ? ` + ${fmt(st.luong)} Lượng` : ''} + {count} viên đá
+            {fmt(fee)} Xu khóa{careful ? ` + ${fmt(st.luong)} Ken` : ''} + {count} viên đá
           </Descriptions.Item>
           <Descriptions.Item label="Thành công">
             <span style={{ color: BRAND.success }}>Lên +{plus + 1}</span>, món bị khoá giao dịch
@@ -124,7 +124,7 @@ export function UpgradeTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
           </>
         )}
         <br />
-        <b>Cẩn thận</b>: tỉ lệ × {ratioText(s.careful)} (tối đa 100%), tốn thêm Lượng. Thất bại: mất đá và phí, món về +4/+8/+12/+14
+        <b>Cẩn thận</b>: tỉ lệ × {ratioText(s.careful)} (tối đa 100%), tốn thêm Ken. Thất bại: mất đá và phí, món về +4/+8/+12/+14
         (dưới +4 giữ nguyên); có bùa bảo vệ thì giữ cấp. Bảng dưới: sửa cột <b>“1 viên Đá cấp …”</b> để chỉnh độ khó bằng %, đổi loại
         món và cấp đá ở thanh chọn.
       </Explain>

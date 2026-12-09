@@ -16,7 +16,7 @@ namespace Games.Tests
             Assert.AreEqual(12, OpenBatch.Max(12, 500, OpenFeeSpec.CurrencyXuLock, 0, 1_000_000));
             // Trả bằng Xu thì xét Xu, không xét Xu khóa.
             Assert.AreEqual(2, OpenBatch.Max(12, 5_000, OpenFeeSpec.CurrencyXu, 10_000, 1_000_000));
-            // Rương phí 0, món ngoài bảng phí (−1) hay Lượng: không giới hạn theo tiền, kẹp ở 100 một gói.
+            // Rương phí 0, món ngoài bảng phí (−1) hay Ken: không giới hạn theo tiền, kẹp ở 100 một gói.
             Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, 0, OpenFeeSpec.CurrencyXu, 0, 0));
             Assert.AreEqual(OpenBatch.MaxBatch, OpenBatch.Max(250, -1, -1, 0, 0));
             Assert.AreEqual(7, OpenBatch.Max(7, 10, 2, 0, 0));
@@ -44,7 +44,7 @@ namespace Games.Tests
             Assert.AreEqual("Tốn 2.500 Xu khóa", OpenBatch.FeeLine(500, OpenFeeSpec.CurrencyXuLock, 5));
             Assert.AreEqual("Tốn 15.000 Xu", OpenBatch.FeeLine(5_000, OpenFeeSpec.CurrencyXu, 3));
             Assert.AreEqual("", OpenBatch.FeeLine(0, OpenFeeSpec.CurrencyXu, 3), "rương phí 0");
-            Assert.AreEqual("", OpenBatch.FeeLine(10, 2, 3), "Lượng: client không hỏi");
+            Assert.AreEqual("", OpenBatch.FeeLine(10, 2, 3), "Ken: client không hỏi");
             Assert.AreEqual("Mở hết", OpenBatch.All);
         }
     }

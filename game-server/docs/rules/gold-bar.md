@@ -40,7 +40,7 @@ trong khi thanh ≥ cap:
   `characters_one_per_account`; dấu "đã nhận lần đầu" vẫn lưu theo tên tài khoản.)
 - **Kỳ** (`period`): `week` là từ 00:00 thứ Hai giờ Việt Nam (như [Điểm năng động](activity.md)), `month` là từ 00:00 ngày 1
   giờ Việt Nam. Sang kỳ mới chỉ tính lại "đã nhận lần đầu"; **điểm trong thanh giữ nguyên**, không có việc chạy lúc 0 giờ.
-- Mỗi thưởng là một cặp loại tiền (Xu, Xu khóa hay Lượng) và số: `first` mặc định **10 Lượng**, `next` mặc định
+- Mỗi thưởng là một cặp loại tiền (Xu, Xu khóa hay Ken) và số: `first` mặc định **10 Ken**, `next` mặc định
   **10.000 Xu**.
 - Điểm một trận đủ nhiều lần `cap` thì đổi nhiều lần liền nhau (lần đầu rồi các lần sau), tối đa `EXCHANGES_MAX` = 100 lần
   mỗi trận; phần còn lại đổi ở trận thắng sau (chỉ gặp khi `cap` vừa bị hạ thấp).
@@ -55,7 +55,7 @@ Lời cho người chơi (gói Notice, sau BattleEnd, như các lời khác củ
 
 | Khoá | Câu |
 |---|---|
-| `gold-bar.exchanged` | Thanh vàng đã đầy, bạn nhận được 10 Lượng. |
+| `gold-bar.exchanged` | Thanh vàng đã đầy, bạn nhận được 10 Ken. |
 | `gold-bar.exchanged_many` | Thanh vàng đầy 4 lần, bạn nhận được 40.000 Xu. |
 | `gold-bar.wallet_full` | Thanh vàng đã đầy nhưng Xu đã tới mức tối đa nên chưa đổi được. |
 
@@ -80,7 +80,7 @@ sổ lịch sử trong game.
 ## Lịch sử
 
 Chỉ trang quản trị đọc. Mỗi lần đổi một dòng `gold_bar_log` (migration 0060), giữ mãi: lúc đổi (ms Unix), tài khoản, nhân
-vật, ngày đầu của kỳ, mức thưởng (1 lần đầu, 2 các lần sau), loại tiền (0 Xu, 1 Xu khóa, 2 Lượng), số, `cap` đã dùng, điểm
+vật, ngày đầu của kỳ, mức thưởng (1 lần đầu, 2 các lần sau), loại tiền (0 Xu, 1 Xu khóa, 2 Ken), số, `cap` đã dùng, điểm
 của thanh trước và sau lần đổi. API: `GET /gold-bar/history` ([admin.md](admin.md#thanh-vàng)).
 
 <a id="cấu-hình"></a>
@@ -92,7 +92,7 @@ của thanh trước và sau lần đổi. API: `GET /gold-bar/history` ([admin.
 points_per_gold = 2     # điểm mỗi thỏi vàng; 0–1.000 (0: thỏi vàng không cho điểm)
 cap = 10000             # mức đầy; 100–1.000.000.000
 period = "week"         # "week" hay "month"
-first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Lượng; amount 1–1.000.000.000
+first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Ken; amount 1–1.000.000.000
 next = { currency = 0, amount = 10000 }
 ```
 

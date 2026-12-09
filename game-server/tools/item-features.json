@@ -552,13 +552,13 @@
    },
    {
     "what": "Giá",
-    "value": "open beta: cấp 1, 2, 4: 10 Lượng (ô 307, 403, 569), cấp 5: 20 Lượng (ô 570) ở Cửa hàng [Lượng], game gốc không bán cấp 3; bản alpha: cấp 1: 10, cấp 2: 12 Lượng",
+    "value": "open beta: cấp 1, 2, 4: 10 Ken (ô 307, 403, 569), cấp 5: 20 Ken (ô 570) ở Cửa hàng [Ken], game gốc không bán cấp 3; bản alpha: cấp 1: 10, cấp 2: 12 Ken",
     "label": "[Đo]",
-    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11; docs/app/events/15-shops.md dòng 201–202"
+    "evidence": "s2c/1190 Cửa hàng [Ken], nick cấp 121 30/11; docs/app/events/15-shops.md dòng 201–202"
    },
    {
-    "what": "Mua ô bằng Lượng (đường khác)",
-    "value": "client có hộp 'Mua Ô Trống': 'Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là … lượng' (com.mh.sqhe); số Lượng không là hằng trong code, chưa tìm thấy",
+    "what": "Mua ô bằng Ken (đường khác)",
+    "value": "client có hộp 'Mua Ô Trống': 'Bạn có chắc muốn mua thêm ô trống rương đồ không? Phí mua 1 ô trống là … Ken' (com.mh.sqhe); số Ken không là hằng trong code, chưa tìm thấy",
     "label": "[Code]",
     "evidence": "captures/apk-1.1.2-vc9/lib/libgdx-flashds.so bảng chuỗi com_mh_sqhe_179 chỉ số 50, 60, 63"
    },
@@ -570,7 +570,7 @@
    },
    {
     "what": "Trên server",
-    "value": "dùng được (c2s UseItem, ngoài trận): sức chứa lưu theo nhân vật (42 + ô mở thêm, migration 0022), cấp 1–4 mỗi cấp một lần theo thứ tự (cấp k khi túi đúng 42 + 6 × (k − 1) ô), cấp 5 dùng lại tới 90; câu báo và luật cấp 1–4 chỉ dùng một lần do project đặt; bán ở Cửa hàng [Lượng] theo giá open beta, thêm cấp 3 giá 10 Lượng ở ô 567 (03/12: người dùng chọn bán vì game gốc không có nguồn cấp 3 đã thấy)",
+    "value": "dùng được (c2s UseItem, ngoài trận): sức chứa lưu theo nhân vật (42 + ô mở thêm, migration 0022), cấp 1–4 mỗi cấp một lần theo thứ tự (cấp k khi túi đúng 42 + 6 × (k − 1) ô), cấp 5 dùng lại tới 90; câu báo và luật cấp 1–4 chỉ dùng một lần do project đặt; bán ở Cửa hàng [Ken] theo giá open beta, thêm cấp 3 giá 10 Ken ở ô 567 (03/12: người dùng chọn bán vì game gốc không có nguồn cấp 3 đã thấy)",
     "label": "[project đặt]",
     "evidence": "docs/rules/items.md#túi-vải"
    }
@@ -587,7 +587,7 @@
    },
    {
     "what": "Giá",
-    "value": "30 Lượng mỗi viên (ô 305, ô 488)",
+    "value": "30 Ken mỗi viên (ô 305, ô 488)",
     "label": "[Đo]",
     "evidence": "15-shops.md"
    },
@@ -599,7 +599,7 @@
    },
    {
     "what": "Trên server",
-    "value": "dùng được (c2s UseItem, ngoài trận): 47 trả mọi điểm đã cộng về điểm tiềm năng, giữ Thể Lực tự cộng theo cấp; 645 xoá mọi kỹ năng đã học, trả đủ điểm đã tốn cho từng cấp; không có gì để trả thì từ chối, không mất món; câu báo do project đặt; bán ở Cửa hàng [Lượng] 30 Lượng",
+    "value": "dùng được (c2s UseItem, ngoài trận): 47 trả mọi điểm đã cộng về điểm tiềm năng, giữ Thể Lực tự cộng theo cấp; 645 xoá mọi kỹ năng đã học, trả đủ điểm đã tốn cho từng cấp; không có gì để trả thì từ chối, không mất món; câu báo do project đặt; bán ở Cửa hàng [Ken] 30 Ken",
     "label": "[project đặt]",
     "evidence": "docs/rules/characters.md#tẩy-điểm"
    }
@@ -622,7 +622,7 @@
    },
    {
     "what": "Giá",
-    "value": "chỉ biết bán ở cửa hàng Lượng ('Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.'); số Lượng chưa tìm thấy",
+    "value": "chỉ biết bán ở cửa hàng Ken ('Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Ken.'); số Ken chưa tìm thấy",
     "label": "[Code]",
     "evidence": "com.mh.a.sqf f6817e"
    }
@@ -707,7 +707,7 @@
   "features": [
    {
     "what": "Giá",
-    "value": "10 / 45 / 150 / 350 Lượng",
+    "value": "10 / 45 / 150 / 350 Ken",
     "label": "[Đo]",
     "evidence": "15-shops.md"
    }
@@ -740,7 +740,7 @@
    "Quyền lợi giữ châu cho 12 châu (Xu khóa +4/6/8%, Đá rơi 25/30/35%, lượt Tiễu phỉ/Phỉ tướng), cấp map 20–130, Chủ soái nhận Trứng Phượng Hoàng, thuế 10.000 + 1.000 × cấp map Xu [Code]",
    "Cánh cấp 2 / 3 là quà VIP 9 / 10 (sửa 'VIP 11' trong item-meanings.json) [Mô tả game]",
    "Cửa hàng Lôi Đài: tiền 716, giới hạn lượt mua theo tuần, làm mới sáng thứ Hai; dữ liệu mẫu 8 món [Code]",
-   "Hộp 'Mua Ô Trống' bằng Lượng có trong client [Code]",
+   "Hộp 'Mua Ô Trống' bằng Ken có trong client [Code]",
    "Nguồn mới của Kim Thạch, Huyết Thạch, Băng Tâm: Trứng Gà, Trứng Linh Điểu [Đo]"
   ],
   "not_found": [
@@ -780,20 +780,20 @@
    },
    {
     "what": "Giá",
-    "value": "15 Lượng (7 ngày), 50 Lượng (30 ngày) ở Cửa hàng [Lượng]",
+    "value": "15 Ken (7 ngày), 50 Ken (30 ngày) ở Cửa hàng [Ken]",
     "label": "[Đo]",
-    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11"
+    "evidence": "s2c/1190 Cửa hàng [Ken], nick cấp 121 30/11"
    }
   ]
  },
- "Cửa hàng [Lượng] (30/11)": {
-  "name": "23 dòng hàng, giá Lượng",
+ "Cửa hàng [Ken] (30/11)": {
+  "name": "23 dòng hàng, giá Ken",
   "features": [
    {
     "what": "Giá",
     "value": "Tăng Kinh Nghiệm 7; Tẩy Tủy Đan 30; Tẩy Kinh Đan 30; Khai Linh Đan 30; Tẩy Linh Phù 50; Bùa Tự Động 1 giờ 1; Ẩn Binh Phù 7 ngày 15, 30 ngày 50; Bùa bảo vệ sơ / trung / cao / siêu cấp 10 / 45 / 75 / 250; Vé may mắn 5; Túi vải cấp 1, 2, 4: 10; cấp 5: 20 (cấp 3 không bán); Chuyển hoá sơ / trung / cao cấp 30 / 75 / 250; Hỏa / Lôi / Thủy Linh Châu 30",
     "label": "[Đo]",
-    "evidence": "s2c/1190 Cửa hàng [Lượng], nick cấp 121 30/11 (chỉ mở xem)"
+    "evidence": "s2c/1190 Cửa hàng [Ken], nick cấp 121 30/11 (chỉ mở xem)"
    }
   ]
  }

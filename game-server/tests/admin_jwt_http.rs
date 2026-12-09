@@ -414,7 +414,7 @@ async fn api_errors_are_json_and_strict() {
         [
             (40, "Xu".to_string()),
             (41, "Xu khóa".into()),
-            (42, "Lượng".into())
+            (42, "Ken".into())
         ]
     );
     let _ = std::fs::remove_dir_all(

@@ -5074,7 +5074,7 @@
         "tags": [
           "Ủng hộ"
         ],
-        "summary": "Gửi quà cho giao dịch chưa có người nhận (không khớp tài khoản, chưa có nhân vật, dưới mức, lúc tắt): chọn tài khoản,\nLượng (mặc định theo cài đặt), rồi gửi thư cảm ơn như webhook.",
+        "summary": "Gửi quà cho giao dịch chưa có người nhận (không khớp tài khoản, chưa có nhân vật, dưới mức, lúc tắt): chọn tài khoản,\nKen (mặc định theo cài đặt), rồi gửi thư cảm ơn như webhook.",
         "operationId": "assign",
         "parameters": [
           {
@@ -5111,7 +5111,7 @@
             }
           },
           "400": {
-            "description": "Không có tài khoản, chưa có nhân vật, Lượng quá nhiều, ghi chú quá dài",
+            "description": "Không có tài khoản, chưa có nhân vật, Ken quá nhiều, ghi chú quá dài",
             "content": {
               "application/json": {
                 "schema": {
@@ -7071,7 +7071,7 @@
         "tags": [
           "Dữ liệu"
         ],
-        "summary": "Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Lượng) đứng đầu: ô chọn món của admin tải một lần rồi lọc,\ntìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).",
+        "summary": "Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Ken) đứng đầu: ô chọn món của admin tải một lần rồi lọc,\ntìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).",
         "operationId": "items_all",
         "responses": {
           "200": {
@@ -9128,7 +9128,7 @@
           {
             "name": "item",
             "in": "query",
-            "description": "Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Lượng).",
+            "description": "Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Ken).",
             "required": false,
             "schema": {
               "type": "integer",
@@ -14139,7 +14139,7 @@
               "luong": {
                 "type": "integer",
                 "format": "int64",
-                "description": "Lượng đã gửi (hay sẽ gửi), gồm thưởng.",
+                "description": "Ken đã gửi (hay sẽ gửi), gồm thưởng.",
                 "minimum": 0
               },
               "note": {
@@ -16836,7 +16836,7 @@
                     "currency": {
                       "type": "integer",
                       "format": "int32",
-                      "description": "0 Xu, 1 Xu khóa, 2 Lượng.",
+                      "description": "0 Xu, 1 Xu khóa, 2 Ken.",
                       "minimum": 0
                     },
                     "id": {
@@ -20579,7 +20579,7 @@
               "null"
             ],
             "format": "int64",
-            "description": "Lượng gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).",
+            "description": "Ken gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).",
             "minimum": 0
           },
           "note": {
@@ -22202,7 +22202,7 @@
           "luong": {
             "type": "integer",
             "format": "int64",
-            "description": "Lượng đã gửi (hay sẽ gửi), gồm thưởng.",
+            "description": "Ken đã gửi (hay sẽ gửi), gồm thưởng.",
             "minimum": 0
           },
           "note": {
@@ -23421,7 +23421,7 @@
           "currency": {
             "type": "integer",
             "format": "int32",
-            "description": "0 Xu, 1 Xu khóa, 2 Lượng.",
+            "description": "0 Xu, 1 Xu khóa, 2 Ken.",
             "minimum": 0
           },
           "id": {

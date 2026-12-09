@@ -171,7 +171,7 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
 }
 
 /// Đá (tính bằng Đá cấp 1) ít nhất trung bình để đập món loại `slot` từ +0 lên +`plus`. Mỗi lần nâng có Cẩn thận
-/// (tỉ lệ = giá trị đá × 100 / R × `careful`) trung bình tốn ít nhất R × mẫu / tử; chưa tính phí, Lượng và lần thất bại
+/// (tỉ lệ = giá trị đá × 100 / R × `careful`) trung bình tốn ít nhất R × mẫu / tử; chưa tính phí, Ken và lần thất bại
 /// lùi cấp.
 pub fn upgrade_value_floor(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     let (num, den) = s.careful;
@@ -180,7 +180,7 @@ pub fn upgrade_value_floor(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
         .sum()
 }
 
-/// Xu khóa và Lượng (Cẩn thận) của các lần nâng từ +0 lên +`plus`.
+/// Xu khóa và Ken (Cẩn thận) của các lần nâng từ +0 lên +`plus`.
 fn upgrade_costs(s: &SmithRules, slot: EquipSlot, plus: u8) -> (u64, u64) {
     (0..plus.min(PLUS_MAX)).fold((0, 0), |(xu, luong), k| {
         let luong_k = s.steps.get(k as usize).map_or(0, |st| st.luong);
@@ -189,8 +189,8 @@ fn upgrade_costs(s: &SmithRules, slot: EquipSlot, plus: u8) -> (u64, u64) {
 }
 
 /// Cảnh báo (không chặn) khi bản sửa làm "đập rồi tách" sinh đá dễ hơn mặc định: Tách đá ở +p trả nhiều hơn
-/// `upgrade_value_floor`, và so với `default` thì phần lãi đá lớn hơn hay phí Xu khóa, Lượng tới +p thấp hơn. Số đo game
-/// gốc vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn +4…+6 khi dùng Cẩn thận), bù bằng phí, Lượng và món bị mất, nên chỉ
+/// `upgrade_value_floor`, và so với `default` thì phần lãi đá lớn hơn hay phí Xu khóa, Ken tới +p thấp hơn. Số đo game
+/// gốc vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn +4…+6 khi dùng Cẩn thận), bù bằng phí, Ken và món bị mất, nên chỉ
 /// so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`; mỗi loại món một dòng, ở cấp đầu tiên.
 pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
     let margin = |s: &SmithRules, slot, p| {
@@ -228,7 +228,7 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
                 r.push(format!("phí {xu} Xu khóa (mặc định {dxu})"));
             }
             if luong < dluong {
-                r.push(format!("Lượng Cẩn thận {luong} (mặc định {dluong})"));
+                r.push(format!("Ken Cẩn thận {luong} (mặc định {dluong})"));
             }
             (!r.is_empty()).then(|| r.join(", "))
         };

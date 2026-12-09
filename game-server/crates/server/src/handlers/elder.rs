@@ -1,4 +1,4 @@
-//! Dòng menu NPC server tự làm (`docs/rules/npc-menu.md#dòng-server-tự-làm`): Mã quà tặng, Đổi lượng, Nhiệm vụ hàng
+//! Dòng menu NPC server tự làm (`docs/rules/npc-menu.md#dòng-server-tự-làm`): Mã quà tặng, Đổi Ken, Nhiệm vụ hàng
 //! ngày và Điểm năng động của Hương Lão Trần Bá, như `s2c/57` của game gốc: menu con trong cùng hộp thoại, chọn là làm
 //! ngay, không hỏi lại; Mã quà tặng mở tab Giftcode (như `s2c/1224`). `world::choose` đã kiểm đúng NPC, cùng bản đồ và
 //! khoảng cách; mỗi lần bấm vẫn có một gói tắt hộp chờ của client (NpcSay, Notice hay NpcClose; đổi được thì Notice rồi

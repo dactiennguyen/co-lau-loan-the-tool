@@ -18,7 +18,7 @@ function Money({ g }: { g: GiftMoney }) {
   const parts = [
     g.xu ? `${formatCount(g.xu)} Xu` : '',
     g.xuKhoa ? `${formatCount(g.xuKhoa)} Xu khóa` : '',
-    g.luong ? `${formatCount(g.luong)} Lượng` : '',
+    g.luong ? `${formatCount(g.luong)} Ken` : '',
     g.items ? `${formatCount(g.items)} món` : '',
   ].filter(Boolean)
   return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="secondary">—</Typography.Text>
@@ -98,7 +98,7 @@ export function GiftStatsTab() {
           {[
             ['Xu', t?.given.xu],
             ['Xu khóa', t?.given.xuKhoa],
-            ['Lượng', t?.given.luong],
+            ['Ken', t?.given.luong],
             ['Vật phẩm', t?.given.items],
           ].map(([title, v]) => (
             <Col key={title as string} xs={12} md={6}>

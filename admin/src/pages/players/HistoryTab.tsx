@@ -26,7 +26,7 @@ const RESULT: Record<BattleLog['result'], { label: string; color: string }> = {
 const MONEY_FILTER = [
   { value: 40, label: 'Xu' },
   { value: 41, label: 'Xu khóa' },
-  { value: 42, label: 'Lượng' },
+  { value: 42, label: 'Ken' },
 ]
 
 function signed(v: number) {

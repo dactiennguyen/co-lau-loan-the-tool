@@ -2,7 +2,7 @@
 //! docs/rules/admin.md#cấu-hình).
 //!
 //! Ai cần dữ liệu thì gọi `Shared::cat()` (clone một `Arc`) rồi dùng bản đó tới hết việc đang làm: một lần mua, một gói
-//! xử lý, một bước trận luôn thấy một bản thống nhất. Bản sửa chỉ đổi đồ rơi, cửa hàng, Đổi Lượng, nên những thứ giữ
+//! xử lý, một bước trận luôn thấy một bản thống nhất. Bản sửa chỉ đổi đồ rơi, cửa hàng, Đổi Ken, nên những thứ giữ
 //! lâu từ lúc khởi động (bản đồ, quái, lịch boss) không phải đọc lại. `Ground` giữ bản `[ground]` riêng: server đặt lại
 //! bằng `Ground::set_rules` sau khi nạp bản sửa đã lưu và khi admin lưu khoá `ground`.
 
@@ -18,7 +18,7 @@ pub struct CatalogCell {
     /// `world.toml`, không đổi.
     default: Arc<Catalog>,
     /// Bản đang chạy và phiên bản cửa hàng của nó, đổi cùng nhau dưới một khoá: phiên bản tăng mỗi lần cửa hàng hay
-    /// Đổi Lượng đổi; Buy so với bản lúc gửi gói Shop (`load_versioned`).
+    /// Đổi Ken đổi; Buy so với bản lúc gửi gói Shop (`load_versioned`).
     cur: RwLock<(Arc<Catalog>, u64)>,
     /// Bản sửa đã lưu mà không áp dụng được lúc khởi động, theo `key`.
     invalid: Mutex<BTreeMap<String, Vec<String>>>,

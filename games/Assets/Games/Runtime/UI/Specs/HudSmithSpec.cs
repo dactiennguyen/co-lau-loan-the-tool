@@ -37,7 +37,7 @@ namespace Games.UI.Specs
         {
             public const float X = 20, Y = 339, W = 160, H = 32, Step = 170;
             public const float IconX = 6, IconGap = 3;
-            public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(29, 18);
+            public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Ken tròn, cỡ như Xu
             /// <summary>regular16 (<c>sqey.I</c>) BLACK. Đỉnh dòng = 16 + <c>sqey.I.b()</c> (OPEN): chữ đặt giữa ô.</summary>
             public const float ValueSize = 16;
         }

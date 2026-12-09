@@ -46,7 +46,7 @@ function Preview({ p }: { p: RestoreResult }) {
   const money = [
     p.xu ? `${formatCount(p.xu)} Xu` : '',
     p.xuKhoa ? `${formatCount(p.xuKhoa)} Xu khóa` : '',
-    p.luong ? `${formatCount(p.luong)} Lượng` : '',
+    p.luong ? `${formatCount(p.luong)} Ken` : '',
   ].filter(Boolean)
   return (
     <Descriptions size="small" bordered column={1}>
@@ -143,7 +143,7 @@ export function RestoreModal({ playerId, target, onClose }: { playerId: number; 
           </Typography.Text>
           {action && (
             <Checkbox checked={refundCost} onChange={(e) => setRefundCost(e.target.checked)}>
-              Hoàn cả tiền đã trả (Xu, Xu khóa, Lượng của lần này)
+              Hoàn cả tiền đã trả (Xu, Xu khóa, Ken của lần này)
             </Checkbox>
           )}
           {preview.isFetching && !p && <Spin />}

@@ -25,8 +25,8 @@ namespace Games.UI.Specs
     {
         // docs/app/hud-windows.md#phúc-lợi-bản-làm-lại: project đặt 05/12: khung ui/x1 thay gift_* (người dùng chọn), rồi vẽ lại bằng Codex từ
         // chính ảnh ui/x1 (design/ui-art/gift/, PNG 2× cỡ vẽ, viền 9 mảnh dưới đây = nửa số px của PNG). Mỗi vai khung một dòng
-        // (Phúc lợi, Nạp đầu, Nạp Lượng); ảnh minh hoạ (rương, đống Lượng, icon, dấu tích) giữ nguyên ở spec từng cửa sổ.
-        // Chỉ vai vòng (Ring) và nhãn Nạp Lượng được để null (bỏ ảnh); các vai còn lại là khung chứa nội dung, null sẽ lỗi.
+        // (Phúc lợi, Nạp đầu, Nạp Ken); ảnh minh hoạ (rương, đống Ken, icon, dấu tích) giữ nguyên ở spec từng cửa sổ.
+        // Chỉ vai vòng (Ring) và nhãn Nạp Ken được để null (bỏ ảnh); các vai còn lại là khung chứa nội dung, null sẽ lỗi.
         public static class Frames
         {
             static readonly Vector4 Card = new Vector4(22, 22, 22, 22), Label = new Vector4(20, 20, 0, 0), Column = new Vector4(28, 28, 28, 28),
@@ -47,7 +47,7 @@ namespace Games.UI.Specs
             /// <summary>Cột Nạp đầu (PNG 492 × 718) và tấm giá "20K" đè mép trên cột (PNG 376 × 86).</summary>
             public static readonly GiftArt FirstChargeColumn = new GiftArt("ui/gift_column_red", Column),
                 FirstChargePrice = new GiftArt("ui/gift_price_tab", Price);
-            /// <summary>Thẻ gói Nạp Lượng (PNG 292 × 660, dải đầu xanh/vàng/xám cho chữ "Gói N"): thường, HOT, đã mua; dải "HOT"
+            /// <summary>Thẻ gói Nạp Ken (PNG 292 × 660, dải đầu xanh/vàng/xám cho chữ "Gói N"): thường, HOT, đã mua; dải "HOT"
             /// (PNG 132 × 44, khía bên phải), tấm "+N" (PNG 208 × 52). Vòng HOT, tấm "Gói N": khoá null = không vẽ (thẻ có sẵn dải đầu).</summary>
             public static readonly GiftArt TopUpPack = new GiftArt("unclassified/iap_card", Pack),
                 TopUpPackHot = new GiftArt("unclassified/iap_card_hot", Pack),
@@ -56,7 +56,7 @@ namespace Games.UI.Specs
                 TopUpLabel = new GiftArt(null, Label),
                 TopUpRibbon = new GiftArt("unclassified/iap_ribbon", Ribbon),
                 TopUpBonus = new GiftArt("unclassified/iap_bonus", Bonus);
-            /// <summary>Nhãn đầu mục (PNG 322 × 60): vàng ("Quà hôm nay", "Quà thăng cấp:", "Danh sách mã quà", tháng, "Lượng hiện có:"),
+            /// <summary>Nhãn đầu mục (PNG 322 × 60): vàng ("Quà hôm nay", "Quà thăng cấp:", "Danh sách mã quà", tháng, "Ken hiện có:"),
             /// xanh ("Quà online:").</summary>
             public static readonly GiftArt HeaderGold = new GiftArt("ui/gift_label_gold", Label), HeaderBlue = new GiftArt("ui/gift_label_blue", Label);
             /// <summary>Dòng mã quà (PNG 944 × 144, đã nhập thì xám) và ô nhập mã (PNG 660 × 108).</summary>

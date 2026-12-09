@@ -2615,7 +2615,7 @@ fn lucky_sample() -> game_core::lucky::Flipped {
 fn smith_quote() -> Quote<String> {
     Quote {
         ready: true,
-        text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Lượng\nTỉ lệ thành công: 96%"
+        text: "Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Ken\nTỉ lệ thành công: 96%"
             .into(),
         rate: 96,
         fee: 83,

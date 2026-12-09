@@ -1,4 +1,4 @@
-//! Dòng tiền server (docs/rules/admin.md#dòng-tiền-server): mỗi ngày bao nhiêu Xu, Xu khóa, Lượng được tạo ra và mất
+//! Dòng tiền server (docs/rules/admin.md#dòng-tiền-server): mỗi ngày bao nhiêu Xu, Xu khóa, Ken được tạo ra và mất
 //! đi, theo nguồn của lịch sử đồ (`item_log`), và ai lãi, lỗ nhiều nhất. Đọc lịch sử đồ nên chỉ có `GAME_LOG_DAYS` ngày.
 
 use std::collections::BTreeMap;

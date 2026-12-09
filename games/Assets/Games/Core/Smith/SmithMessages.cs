@@ -214,7 +214,7 @@ namespace Games.Core.Smith
         static PacketWriter WriteItem(PacketWriter w, ItemRow it) => CharacterMessages.WriteItem(w, it);
 
         /// <summary>
-        /// SmithQuote (S2C 110): <c>u8 việc, u8 sẵn sàng, str chữ, u8 tỉ lệ, u64 phí, u8 tiền phí, u64 Lượng, u8 n</c>, n món sẽ ra
+        /// SmithQuote (S2C 110): <c>u8 việc, u8 sẵn sàng, str chữ, u8 tỉ lệ, u64 phí, u8 tiền phí, u64 Ken, u8 n</c>, n món sẽ ra
         /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.
         /// </summary>
         public static SmithQuote Quote(byte[] payload)

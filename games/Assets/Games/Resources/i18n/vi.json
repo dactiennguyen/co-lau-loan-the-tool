@@ -264,7 +264,7 @@
       "title": "Đang treo máy"
     },
     "status": {
-      "buy": "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.",
+      "buy": "Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Ken.",
       "free": "Miễn phí hôm nay: {used} / {max} (đặt lại lúc 0:00)",
       "time_prefix": "Giờ tự động còn: "
     },
@@ -486,7 +486,7 @@
       "near": "Nhập để chat lân cận",
       "private": "Chọn một tin riêng để trả lời",
       "system": "Kênh Hệ thống chỉ để xem; chọn một kênh để chat",
-      "world": "Chat thế giới mất {price} lượng / tin"
+      "world": "Chat thế giới mất {price} Ken / tin"
     },
     "window": {
       "empty": "Chưa có tin nhắn nào.",
@@ -612,7 +612,7 @@
     "create": {
       "title": "Lập sứ quân",
       "name_hint": "Tên sứ quân",
-      "fee": "{cost} Lượng, cần cấp {level}",
+      "fee": "{cost} Ken, cần cấp {level}",
       "ok": "Lập"
     },
     "dialog": {
@@ -1220,7 +1220,7 @@
       "ranking": "BXH",
       "settings": "Cài đặt",
       "titles": "Danh hiệu",
-      "topup": "Nạp Lượng",
+      "topup": "Nạp Ken",
       "world": "Thế Giới"
     },
     "title": "Menu",
@@ -1265,13 +1265,13 @@
   "privilege": {
     "progress": {
       "prefix": "Đã nạp ",
-      "suffix": " Lượng"
+      "suffix": " Ken"
     },
     "row": {
       "claim": "Nhận",
       "claimed": "Đã nhận",
       "not_reached": "Chưa đạt",
-      "suffix": " Lượng"
+      "suffix": " Ken"
     },
     "tab": {
       "bao_dien": "Bảo Điển",
@@ -1726,11 +1726,11 @@
       "no_price": "Chưa có giá"
     },
     "closed": "Cửa hàng nạp tạm đóng, vui lòng quay lại sau.",
-    "have": "Lượng hiện có:",
+    "have": "Ken hiện có:",
     "loading": "Đang tải danh sách gói...",
-    "note": "Lượng được gửi vào hộp thư sau khi thanh toán.",
-    "pending": "{count} giao dịch đang xử lý, Lượng sẽ về hộp thư.",
-    "title": "Nạp Lượng"
+    "note": "Ken được gửi vào hộp thư sau khi thanh toán.",
+    "pending": "{count} giao dịch đang xử lý, Ken sẽ về hộp thư.",
+    "title": "Nạp Ken"
   },
   "version": {
     "later": "Để sau",

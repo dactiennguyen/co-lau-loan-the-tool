@@ -34,7 +34,7 @@ pub struct Step {
     pub fee_armor: u64,
     /// Vũ khí.
     pub fee_weapon: u64,
-    /// Lượng tốn thêm của [Cẩn thận].
+    /// Ken tốn thêm của [Cẩn thận].
     pub luong: u64,
 }
 
@@ -323,7 +323,7 @@ fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
             .iter()
             .any(|&f| f > FEE_MAX)
         {
-            out.push(format!("{at}: phí, Lượng tối đa {FEE_MAX}"));
+            out.push(format!("{at}: phí, Ken tối đa {FEE_MAX}"));
         }
     }
     for w in s.steps.windows(2) {

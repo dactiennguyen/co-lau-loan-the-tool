@@ -54,7 +54,7 @@ export const REGISTER_PATH = "/dang-ky";
 /** Nút "Nhận mã quà": mã đăng ở nhóm Zalo. */
 export const GIFT_URL = SOCIALS[0].url;
 
-/** Game miễn phí, phi thương mại: không có nạp tiền (server không có cổng nạp; Lượng chỉ đến qua thư quà). */
+/** Game miễn phí, phi thương mại: không có nạp tiền (server không có cổng nạp; Ken chỉ đến qua thư quà). */
 export const FREE_TAGS = ["Miễn phí 100%", "Không nạp tiền", "Phi thương mại"];
 
 export type PledgeIcon = "no-pay" | "no-ads" | "gift" | "fair";
@@ -63,8 +63,8 @@ export const PLEDGES: { icon: PledgeIcon; title: string; text: string }[] = [
   { icon: "no-ads", title: "Không quảng cáo", text: "Không chen quảng cáo vào trận đấu hay trên trang. Bạn vào game chỉ để chơi." },
   {
     icon: "gift",
-    title: "Lượng có trong game",
-    text: "Lượng được tặng qua thư: mã quà tặng và quà ban quản trị gửi trong các dịp sự kiện. Phúc lợi hằng ngày tặng thêm Xu khóa và vật phẩm.",
+    title: "Ken có trong game",
+    text: "Ken được tặng qua thư: mã quà tặng và quà ban quản trị gửi trong các dịp sự kiện. Phúc lợi hằng ngày tặng thêm Xu khóa và vật phẩm.",
   },
   { icon: "fair", title: "Ai cũng như nhau", text: "Không VIP, không đặc quyền mua bằng tiền. Mạnh lên nhờ luyện cấp, cường hoá và bạn đồng hành." },
 ];
@@ -77,8 +77,8 @@ export const FAQ: { id: string; q: string; a: string }[] = [
   },
   {
     id: "hoi-luong",
-    q: "Không nạp thì lấy Lượng ở đâu?",
-    a: "Lượng đến qua hòm thư trong game: nhập mã quà tặng, hoặc nhận quà ban quản trị gửi trong các dịp sự kiện. Lượng dùng ở cửa hàng Lượng, nâng cấp trang bị và đổi ra Xu.",
+    q: "Không nạp thì lấy Ken ở đâu?",
+    a: "Ken đến qua hòm thư trong game: nhập mã quà tặng, hoặc nhận quà ban quản trị gửi trong các dịp sự kiện. Ken dùng ở cửa hàng Ken, nâng cấp trang bị và đổi ra Xu.",
   },
   {
     id: "hoi-ma-qua",

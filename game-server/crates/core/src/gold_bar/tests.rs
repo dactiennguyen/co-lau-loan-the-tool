@@ -249,7 +249,7 @@ fn a_full_wallet_keeps_the_points_in_the_bar() {
     c.xu = XU_MAX - 5_000;
     let (mut first, mut out) = (None, Outcome::default());
     let done = settle(&r, &mut c, &mut first, today, &mut out);
-    // Lần đầu (Lượng) vẫn đổi; lần sau (10.000 Xu) không còn chỗ nên dừng.
+    // Lần đầu (Ken) vẫn đổi; lần sau (10.000 Xu) không còn chỗ nên dừng.
     assert_eq!(done.len(), 1);
     assert_eq!((c.gold_bar, c.luong, c.xu), (15_000, 10, XU_MAX - 5_000));
     assert_eq!(
@@ -353,7 +353,7 @@ fn bad_numbers_are_reported() {
         [
             "gold_bar: points_per_gold cần 0–1000",
             "gold_bar: cap cần 100–1000000000",
-            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Lượng)",
+            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Ken)",
             "gold_bar: first.amount cần 1–1000000000",
             "gold_bar: next.amount cần 1–1000000000",
         ]

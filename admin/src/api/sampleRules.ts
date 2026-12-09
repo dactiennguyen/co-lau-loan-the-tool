@@ -974,7 +974,7 @@ export const WING_DEFAULT: WingRules = {
 }
 
 /** `[ground]` như world.toml. */
-/** `[gold_bar]` mặc định: 2 điểm mỗi thỏi vàng, đầy ở 10.000, lần đầu trong tuần 10 Lượng, các lần sau 10.000 Xu. */
+/** `[gold_bar]` mặc định: 2 điểm mỗi thỏi vàng, đầy ở 10.000, lần đầu trong tuần 10 Ken, các lần sau 10.000 Xu. */
 export const GOLD_BAR_DEFAULT: GoldBarRules = {
   points_per_gold: 2,
   cap: 10_000,

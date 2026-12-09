@@ -69,7 +69,7 @@ label = "Nón"
    |---|---|
    | Có menu con | Gửi NpcSay với lời của menu con (không khai thì lời cha) và các nút mới; nhớ menu con |
    | OK | Đóng menu, gửi NpcClose |
-   | Việc server tự làm (Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động) | Menu con server dựng theo người chơi, hay mở cửa sổ, xem [dưới](#dòng-server-tự-làm) |
+   | Việc server tự làm (Mã quà tặng, Đổi Ken, Nhiệm vụ hàng ngày, Điểm năng động) | Menu con server dựng theo người chơi, hay mở cửa sổ, xem [dưới](#dòng-server-tự-làm) |
    | Việc của NPC (cửa hàng, cửa sổ Pháp sư, Chợ trời…) | Chưa nối: Notice "‹nhãn›: chức năng này chưa mở.", đóng menu |
 
 6. Không dùng trong trận ("Đang trong trận"). NpcChoose của menu khai trong dữ liệu không đổi gì của nhân vật, nên không
@@ -86,7 +86,7 @@ sổ (Mã quà tặng). Menu đang mở nhớ thêm loại menu con đó (`Open:
 
 | Dòng | Nhận ra khi | Menu con | Chọn |
 |---|---|---|---|
-| Đổi lượng | chữ "Đổi lượng", NPC là `npc` của `[luong_exchange]` | "Con muốn đổi gì." với một nút mỗi lựa chọn của `[luong_exchange]` ("50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa"), như `shops::exchange_menu` | đổi ngay, không hỏi lại (game gốc J3, G1): Notice "Bạn vừa nhận được 50.000 Xu" rồi CharacterInfo; thiếu Lượng, ví đầy: Notice. Admin đổi tỉ giá sau khi menu mở: "Cửa hàng vừa cập nhật, hãy mở lại", không đổi. Menu đóng sau khi chọn, như game gốc |
+| Đổi Ken | chữ "Đổi Ken", NPC là `npc` của `[luong_exchange]` | "Con muốn đổi gì." với một nút mỗi lựa chọn của `[luong_exchange]` ("50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa"), như `shops::exchange_menu` | đổi ngay, không hỏi lại (game gốc J3, G1): Notice "Bạn vừa nhận được 50.000 Xu" rồi CharacterInfo; thiếu Ken, ví đầy: Notice. Admin đổi tỉ giá sau khi menu mở: "Cửa hàng vừa cập nhật, hãy mở lại", không đổi. Menu đóng sau khi chọn, như game gốc |
 | Điểm năng động | chữ `label`, NPC là `npc` của `[activity]` | lời điểm tuần, hạn mức, suất, với Đổi Xu, Cách tính điểm, Đóng ([activity.md](activity.md)) | Đổi Xu: Notice (rồi CharacterInfo khi đổi được); Cách tính điểm: NpcSay chữ cách tính với nút OK; Đóng: NpcClose |
 | Mã quà tặng | chữ "Mã quà tặng", NPC nào cũng được (GiftCode gửi ở đâu cũng được, không cần NPC) | không có: server gửi GiftCodeOpen (S2C 124, rỗng) rồi NpcClose, đóng menu. Client đóng hộp thoại, mở cửa sổ Phúc lợi ở tab Giftcode; nhập mã là GiftCode như cũ ([giftcode.md](giftcode.md)) | — |
 | Nhiệm vụ hàng ngày | chữ "Nhiệm vụ hàng ngày", NPC là `npc` của `[daily]` | "Hôm nay con đã nhận N/3 nhiệm vụ hàng ngày." với các nút của `daily::menu`: Nhận nhiệm vụ; hay Hủy nhiệm vụ hiện tại; đủ tiến độ thì Hoàn thành nhiệm vụ, Hủy nhiệm vụ hiện tại ([daily.md](daily.md)) | làm ngay (`daily::act`), không hỏi lại, menu đóng (game gốc G1, NP1). Nhận: Notice "Nhận nhiệm vụ hàng ngày thành công." rồi DailyQuest; Hủy: Notice "Hủy nhiệm vụ thành công" rồi DailyQuest không giữ; Hoàn thành: DailyQuest vừa trả, CharacterInfo, rồi NpcClose (game gốc không có lời báo); không làm được (đã đủ 3/3…): Notice |
@@ -98,7 +98,7 @@ sổ (Mã quà tặng). Menu đang mở nhớ thêm loại menu con đó (`Open:
 Game gốc chỉ gửi `s2c/1224` cho Mã quà tặng; NpcClose theo sau là của bản làm lại, để client chưa biết GiftCodeOpen không
 kẹt hộp chờ. Tương tự, Hoàn thành nhiệm vụ của game gốc không có `s2c/1256`, nên server thêm NpcClose khi việc không có
 Notice nào. Gói DailyMenu 60 / DailyAction 61 vẫn còn cho client nào muốn cửa sổ riêng; client Unity đi qua NpcChoose.
-Menu khai sẵn trong dữ liệu thì giữ như khai (bộ mẫu `tests/sample-world.toml` khai menu con tĩnh cho Đổi lượng và không có
+Menu khai sẵn trong dữ liệu thì giữ như khai (bộ mẫu `tests/sample-world.toml` khai menu con tĩnh cho Đổi Ken và không có
 `[luong_exchange]`). Gói LuongMenu 114 / LuongExchange 115 vẫn còn cho client nào muốn cửa sổ riêng.
 
 ## Client
@@ -114,7 +114,7 @@ Theo game gốc, đọc ở bản 1.1.2 vc9 (`captures/evidence-npcmenu-0212/REA
 | Mất kết nối | `com.f.sqa.a()` tắt hộp chờ | `GameApp.OnNetworkClosed` tắt hộp chờ, về màn Đăng nhập |
 | Chạm ngoài hộp thoại, hay nền hàng nút | Chỉ đóng (`sqg.a()`; `sqlf.z()` rỗng): không gửi gói, không hộp chờ | Như vậy |
 | Server bảo mở cửa sổ | `s2c/1224` (Mã quà tặng): mở Phúc lợi → Mã quà tặng | GiftCodeOpen: tắt hộp chờ, đóng hộp thoại, mở Phúc lợi ở tab Giftcode (`WorldScreen.OpenGiftTab`) |
-| Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động trong cùng hộp thoại, Mã quà tặng mở tab Giftcode) |
+| Offline | — | Không có server: bấm nút chỉ đóng, trừ các nút client tự làm (cửa hàng giả, Pháp sư, Hương Lão: `MockElder` dựng Đổi Ken, Nhiệm vụ hàng ngày, Điểm năng động trong cùng hộp thoại, Mã quà tặng mở tab Giftcode) |
 
 Còn mở:
 
@@ -134,9 +134,9 @@ Còn mở:
 
 | NPC | Lời | Menu |
 |---|---|---|
-| 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Mã quà tặng, Đổi lượng, Nhiệm vụ hàng ngày, Điểm năng động |
+| 102 Hương Lão Trần Bá | "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta." | Mã quà tặng, Đổi Ken, Nhiệm vụ hàng ngày, Điểm năng động |
 | 103 Bà Tư Hạnh | "Nếu con cần mua trang phục hãy tới tìm ta." | Nón → Nón Nam/Nữ [Xu], Nón Nam/Nữ [Xu khóa]; Giáp → 4 như Nón; Trang sức → [Xu], [Xu khóa] ("Nhẫn" ở bản alpha, đổi tên từ open beta, đo 03/12) |
-| 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → [Xu], [Xu khóa]; Dược phẩm; Cửa hàng [Lượng] |
+| 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → [Xu], [Xu khóa]; Dược phẩm; Cửa hàng [Ken] |
 | 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → [Xu khóa], [Xu]; Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú ("Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh) (theo CR1 03/12; [craft.md](craft.md), [smith.md](smith.md#linh-thú)) |
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán |
 | NPC khác | "Xin chào" | OK |

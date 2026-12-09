@@ -70,7 +70,7 @@ nhận `text: Translate` từ biên (server `crate::text::translate()`, admin `g
 
 Đã chuyển: `CommonError` (gồm lỗi máy chủ, túi đầy, thiếu tiền, tiền đầy, đi gặp NPC), `CommonNotice` (lên cấp, kinh
 nghiệm, chức năng chưa mở), `ProtocolError` (gồm opcode lạ), inventory, smith, gear (`Stat`, `StatLower`), mail, giftcode,
-friends, chat, zones, shops (gồm tên cửa hàng, menu Đổi lượng), market (gồm lỗi, thư, storage `market::Done`), craft, ground,
+friends, chat, zones, shops (gồm tên cửa hàng, menu Đổi Ken), market (gồm lỗi, thư, storage `market::Done`), craft, ground,
 open, ranking (gồm tên tab), battle/fight, boss, luyen_nguc, auto, mobs, daily, welfare, activity, lucky, quests, travel,
 movement, helper dùng chung (`wallet`, `items`, `model::STATS`, `npc_menu::reach`), accounts và đăng ký/đăng nhập
 (`AccountError`, `WebError` của `crates/public`), tạo nhân vật (`CharactersError`, tiêu đề hàng `OptionRow`), API quản trị

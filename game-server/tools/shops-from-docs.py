@@ -23,14 +23,14 @@ BEGIN = '# ---- Cửa hàng của game gốc: sinh bằng tools/shops-from-docs.
 END = '# ---- Cửa hàng của game gốc: hết ----'
 
 # (mã cửa hàng, NPC, tên như dòng menu, bảng trong 15-shops.md, cột giá: 'xu', 'khoa' hay None = bảng vật phẩm).
-# Thứ tự như menu của NPC: Lái Buôn 106 → Vũ khí [Xu], [Xu khóa], Dược phẩm, Cửa hàng [Lượng]; Bà Tư Hạnh 103 → Nón,
+# Thứ tự như menu của NPC: Lái Buôn 106 → Vũ khí [Xu], [Xu khóa], Dược phẩm, Cửa hàng [Ken]; Bà Tư Hạnh 103 → Nón,
 # Giáp, Trang sức, mỗi loại [Xu] rồi [Xu khóa]. Giáp và Trang sức theo bảng open beta (đo 03/12: Giày trong Giáp, Dây
 # chuyền và Luyện Ngục Tầng 1 trong Trang sức, menu "Nhẫn" đổi tên "Trang sức"); Vũ khí, Nón vẫn bảng alpha.
 SHOPS = [
     (0, 106, 'Vũ khí [Xu]', 'Vũ Khí', 'xu'),
     (7, 106, 'Vũ khí [Xu khóa]', 'Vũ Khí', 'khoa'),
     (6, 106, 'Dược phẩm', 'Vật Phẩm 6', None),
-    (8, 106, 'Cửa hàng [Lượng]', 'Vật Phẩm 8', None),
+    (8, 106, 'Cửa hàng [Ken]', 'Vật Phẩm 8', None),
     (1, 103, 'Nón Nam [Xu]', 'Nón Nam', 'xu'),
     (9, 103, 'Nón Nam [Xu khóa]', 'Nón Nam', 'khoa'),
     (2, 103, 'Nón Nữ [Xu]', 'Nón Nữ', 'xu'),
@@ -48,7 +48,7 @@ GEAR = ['Vũ Khí', 'Nón Nam', 'Nón Nữ', 'Giáp Nam, open beta', 'Giáp Nữ
 SLOTS = {0: ('hat', 'defense'), 1: ('armor', 'defense'), 2: ('weapon', 'attack'), 3: ('ring', 'attack'),
          8: ('shoes', 'defense'), 9: ('necklace', 'attack')}
 STAT_NAMES = {'sức tấn công': 'attack', 'phòng thủ': 'defense', 'sinh lực': 'hp'}
-CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}
+CURRENCY = {'Xu': 0, 'Xu khóa': 1, 'Lượng': 2}      # chữ trong docs/app (game gốc gọi Ken là Lượng)
 # Mã của game -> mã trên server (hai món trùng mã bình mẫu 1, 2 thì lấy 10000 + mã game, xem world.toml).
 SERVER_ID = {1: 10001, 2: 10002}
 # Món server chưa có công dụng: Bình Huyết Linh (Rỗng) và Băng Tâm (Bạch Hổ, chế Băng Kiếm), Khai Linh,
@@ -59,7 +59,7 @@ SKIP = {16: 'Bình Huyết Linh (Rỗng)', 21: 'Băng Tâm', 727: 'Bùa Tự Đ�
         732: 'Ẩn Binh Phù 30 ngày'}
 
 # Giá open beta [Đo], thay giá alpha của 15-shops.md (docs/rules/shops.md#giá-open-beta):
-#   - Cửa hàng [Lượng]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.
+#   - Cửa hàng [Ken]: đủ 23 dòng (ô, mã game, giá) của s2c/1190 đọc 30/11 (nick cấp 121), thứ tự như game.
 #   - Dược phẩm [Xu khóa] (log app 20–25/11): Hoàn Linh Dược, Kim Đan Dược 1.000; Búa Sửa Chữa 500.
 #   - Trang bị cấp 51 [Xu khóa] (log app 21–24/11, 48 lần): giá theo loại, mọi món cùng loại cùng giá.
 BETA_LUONG = [
@@ -69,7 +69,7 @@ BETA_LUONG = [
     (494, 19, 30), (495, 20, 30),
 ]
 # Dòng thêm của project, không có trong s2c/1190 của game gốc: (ô, mã game, giá, đứng sau dòng của mã này).
-#   - Túi vải cấp 3 (619), 10 Lượng như cấp 1, 2, 4, ngay sau cấp 2 [project đặt, 03/12: người dùng chọn bán vì game
+#   - Túi vải cấp 3 (619), 10 Ken như cấp 1, 2, 4, ngay sau cấp 2 [project đặt, 03/12: người dùng chọn bán vì game
 #     gốc không có nguồn cấp 3 đã thấy]. Ô 567 là chỗ trống giữa ô 566 và 568 của bảng open beta (không dòng nào khác
 #     dùng); game gốc để gì ở ô đó thì chưa biết (docs/rules/shops.md#giá-open-beta).
 PROJECT_LUONG = [(567, 619, 10, 433)]
@@ -149,7 +149,7 @@ def main():
     skipped = []
     shop_count = row_count = 0
     out += ['# Cửa hàng: id là mã cửa hàng của game gốc (byte đầu của s2c/1190), slot là ô cửa hàng (số gửi trong c2s/1190),',
-            '# currency 0 Xu, 1 Xu khóa (món mua bị khoá giao dịch), 2 Lượng; dòng có currency riêng thì theo dòng.', '']
+            '# currency 0 Xu, 1 Xu khóa (món mua bị khoá giao dịch), 2 Ken; dòng có currency riêng thì theo dòng.', '']
     for code, npc, name, title, col in SHOPS:
         rows = []
         if col:

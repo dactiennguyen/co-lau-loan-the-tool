@@ -1,5 +1,5 @@
 //! Giao dịch ủng hộ (migration 0055, docs/rules/donate.md): mỗi giao dịch ngân hàng một dòng, mã giao dịch không trùng.
-//! Luật (trạng thái, số Lượng): `core::donate`; gửi thư và đổi trạng thái theo thứ tự: `game_server::donate`.
+//! Luật (trạng thái, số Ken): `core::donate`; gửi thư và đổi trạng thái theo thứ tự: `game_server::donate`.
 
 use game_core::donate::{Donation, DonationStatus};
 
@@ -104,7 +104,7 @@ impl DonationFilter {
     }
 }
 
-/// Tổng số giao dịch, tiền (đồng) và Lượng.
+/// Tổng số giao dịch, tiền (đồng) và Ken.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct DonationTotals {
     pub count: u64,

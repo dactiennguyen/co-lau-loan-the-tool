@@ -12,9 +12,9 @@ export const OPEN_LIMITS = {
   poolItemsMax: 200,
 } as const
 
-/** Tiền: 40 Xu, 41 Xu khóa, 42 Lượng. */
+/** Tiền: 40 Xu, 41 Xu khóa, 42 Ken. */
 export const MONEY = new Set([40, 41, 42])
-export const CURRENCIES = ['Xu', 'Xu khóa', 'Lượng']
+export const CURRENCIES = ['Xu', 'Xu khóa', 'Ken']
 /** % ra của một quà tăng quá bấy nhiêu lần so với mặc định thì tô vàng (như cảnh báo của server). */
 export const RARE_JUMP = 3
 
@@ -27,7 +27,7 @@ export const share = (o: OpenDef, g: OpenGift) => {
 }
 
 /**
- * Giá dùng để tính kỳ vọng: Lượng ra Xu theo Đổi Lượng, giá rẻ nhất của mỗi món ở cửa hàng NPC (Xu), và giá trung vị
+ * Giá dùng để tính kỳ vọng: Ken ra Xu theo Đổi Ken, giá rẻ nhất của mỗi món ở cửa hàng NPC (Xu), và giá trung vị
  * Chợ trời 30 ngày (Xu mỗi cái) cho món không có giá nào khác. Server (`open::unit_value`) không dùng giá Chợ trời: đó là
  * số tham khảo riêng của trang quản trị.
  */
@@ -48,7 +48,7 @@ export function priceSource(item: number, names: Map<number, ItemDef>, p: Prices
   return null
 }
 
-/** Giá rẻ nhất của mỗi món ở cửa hàng NPC, tính bằng Xu (Lượng theo `luong`), như `open::unit_value` của server. */
+/** Giá rẻ nhất của mỗi món ở cửa hàng NPC, tính bằng Xu (Ken theo `luong`), như `open::unit_value` của server. */
 export function shopPrices(shops: ShopDef[], luong: number): Map<number, number> {
   const m = new Map<number, number>()
   for (const s of shops)
@@ -59,7 +59,7 @@ export function shopPrices(shops: ShopDef[], luong: number): Map<number, number>
   return m
 }
 
-/** Giá một đơn vị (Xu): Xu, Xu khóa tính thẳng; Lượng theo Đổi Lượng; món theo giá mua lại, không có thì giá rẻ nhất ở
+/** Giá một đơn vị (Xu): Xu, Xu khóa tính thẳng; Ken theo Đổi Ken; món theo giá mua lại, không có thì giá rẻ nhất ở
  * cửa hàng NPC, không có nữa thì giá trung vị Chợ trời; `null` là chưa có giá nào. */
 export function unitValue(item: number, names: Map<number, ItemDef>, p: Prices): number | null {
   if (item === 40 || item === 41) return 1
@@ -115,7 +115,7 @@ export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices
   return { value, rough }
 }
 
-/** Phí mở tính bằng Xu (Lượng theo Đổi Lượng). */
+/** Phí mở tính bằng Xu (Ken theo Đổi Ken). */
 export const feeValue = (o: OpenDef, luong: number) => (o.currency === 2 ? o.fee * luong : o.fee)
 
 /** Khoá so sánh một quà với mặc định: mã món, hay `gear:<+>:<phẩm chất>`. */

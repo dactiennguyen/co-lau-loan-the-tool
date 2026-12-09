@@ -1,4 +1,4 @@
-//! Lời của cửa hàng NPC và Đổi lượng. Câu: `crates/i18n/locales/shops/vi.toml`.
+//! Lời của cửa hàng NPC và Đổi Ken. Câu: `crates/i18n/locales/shops/vi.toml`.
 
 use strum::EnumIter;
 
@@ -21,7 +21,7 @@ pub enum ShopsError {
         npc: String,
     },
     NoOption,
-    /// Admin vừa đổi cửa hàng hay Đổi Lượng sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới mà
+    /// Admin vừa đổi cửa hàng hay Đổi Ken sau lúc client mở (gói Buy không có giá, nên không mua theo giá mới mà
     /// người chơi chưa thấy).
     Stale,
     /// Dòng giới hạn tuần đã mua hết [câu của client gốc `com.mh.s.sqv`: "Đã hết lượt mua tuần này"; server gốc chưa đo].
@@ -79,7 +79,7 @@ impl Msg for ShopsError {
     }
 }
 
-/// Thông báo, và chữ trong gói (tên cửa hàng, lời và nút của menu Đổi lượng).
+/// Thông báo, và chữ trong gói (tên cửa hàng, lời và nút của menu Đổi Ken).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ShopsNotice {
     Bought {
@@ -102,9 +102,9 @@ pub enum ShopsNotice {
     },
     /// Tên cửa hàng `shop = [...]` của NPC (gói ShopList).
     NpcShopName,
-    /// Lời NPC của menu Đổi lượng.
+    /// Lời NPC của menu Đổi Ken.
     ExchangeText,
-    /// Nút một dòng đổi của menu Đổi lượng; `amount` đã viết thành chữ (`wallet::amount_text`).
+    /// Nút một dòng đổi của menu Đổi Ken; `amount` đã viết thành chữ (`wallet::amount_text`).
     ExchangeLabel {
         luong: u64,
         amount: String,

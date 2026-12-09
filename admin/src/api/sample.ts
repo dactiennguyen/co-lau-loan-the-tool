@@ -391,7 +391,7 @@ const itemDefs: ItemDef[] = [
   { id: 301, name: "Kiếm Đồng", kind: "Trang bị", stack: 1, level: 10, rollable: true, sell: 300 },
   { id: 305, name: "Kiếm Băng", kind: "Trang bị", stack: 1, level: 30, rollable: true, sell: 1_200 },
   { id: 331, name: "Giáp Da", kind: "Trang bị", stack: 1, level: 5, rollable: true, sell: 250 },
-  { id: 42, name: "Lượng", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
+  { id: 42, name: "Ken", kind: "Tiền", stack: 1, level: 0, rollable: false, sell: 0 },
   { id: 0, name: "Hoàn Linh Dược", kind: "Dùng được", stack: 999, level: 0, rollable: false },
   { id: 7, name: "Tăng Kinh Nghiệm", kind: "Dùng được", stack: 999, level: 0, rollable: false },
   { id: 9, name: "Kim Thạch", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
@@ -759,7 +759,7 @@ const npcs: ShopNpc[] = [
   { id: 101, name: "Trưởng Làng", map: 1, mapName: "Làng Khởi Đầu", shops: 0 },
   { id: 106, name: "Lái Buôn", map: 1, mapName: "Làng Khởi Đầu", shops: 2 },
   { id: 120, name: "Thợ Rèn", map: 3, mapName: "Bờ Sông", shops: 1 },
-  { id: 131, name: "Đổi Lượng", map: 12, mapName: "Tam Khê", shops: 0 },
+  { id: 131, name: "Đổi Ken", map: 12, mapName: "Tam Khê", shops: 0 },
   { id: 169, name: "Thương nhân Lôi Đài", map: 29, mapName: "Lôi Đài", shops: 1 },
 ];
 
@@ -854,7 +854,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 101, name: "Trưởng Làng", map: 1, x: 420, y: 560, shop: [] },
     { id: 106, name: "Lái Buôn", map: 1, x: 760, y: 560, shop: [] },
     { id: 120, name: "Thợ Rèn", map: 3, x: 900, y: 640, shop: [] },
-    { id: 131, name: "Đổi Lượng", map: 12, x: 1500, y: 700, shop: [] },
+    { id: 131, name: "Đổi Ken", map: 12, x: 1500, y: 700, shop: [] },
     { id: 169, name: "Thương nhân Lôi Đài", map: 29, x: 1568, y: 544, shop: [] },
   ] satisfies NpcDef[],
   portals: [
@@ -1228,7 +1228,7 @@ const LABELS: Record<ConfigKey, string> = {
   mob_drops: "Đồ rơi riêng của quái",
   drop_quality: "Phẩm chất đồ rơi",
   shops: "Cửa hàng NPC",
-  luong_exchange: "Đổi Lượng",
+  luong_exchange: "Đổi Ken",
   map_bosses: "Boss bản đồ",
   maps: "Tên bản đồ",
   npcs: "NPC",
@@ -1595,10 +1595,10 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
   };
 });
 
-// Thưởng đổi Thanh vàng vào ví với nguồn `gold_bar`: lần đầu trong kỳ (Lượng) rồi một lần sau (Xu).
+// Thưởng đổi Thanh vàng vào ví với nguồn `gold_bar`: lần đầu trong kỳ (Ken) rồi một lần sau (Xu).
 itemLog.unshift(
   { id: 9002, at: now - 30_000, item: 40, name: "Xu", qty: 10_000, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 135_000, restored: null },
-  { id: 9001, at: now - 30_000, item: 42, name: "Lượng", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
+  { id: 9001, at: now - 30_000, item: 42, name: "Ken", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
 );
 
 // Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).

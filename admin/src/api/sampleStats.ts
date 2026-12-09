@@ -18,7 +18,7 @@ const noise = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 const CURRENCY: Record<CurrencyKey, { item: number; name: string; scale: number }> = {
   xu: { item: 40, name: "Xu", scale: 400_000 },
   xuKhoa: { item: 41, name: "Xu khóa", scale: 250_000 },
-  luong: { item: 42, name: "Lượng", scale: 3_000 },
+  luong: { item: 42, name: "Ken", scale: 3_000 },
 };
 const FLOW_SOURCES: Record<CurrencyKey, [string, number][]> = {
   xu: [["battle", 1], ["sell", 0.4], ["market", -0.3], ["smith", -0.6], ["shop", -0.35], ["quest", 0.2], ["admin", 0.05]],

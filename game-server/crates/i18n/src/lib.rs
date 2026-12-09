@@ -43,7 +43,7 @@ pub fn translate_vi() -> Translate<'static> {
     &any
 }
 
-/// Tên món như người chơi thấy (đồ rơi, đồ trên đất, lật thẻ): món 40 Xu, 41 Xu khóa, 42 Lượng (`wallet::MONEY_*`) là
+/// Tên món như người chơi thấy (đồ rơi, đồ trên đất, lật thẻ): món 40 Xu, 41 Xu khóa, 42 Ken (`wallet::MONEY_*`) là
 /// tên tiền `names.currency.*`, món khác là tên trong world.toml.
 pub fn item_name(locale: &str, cat: &Catalog, id: u32) -> String {
     match Currency::of_item(id) {

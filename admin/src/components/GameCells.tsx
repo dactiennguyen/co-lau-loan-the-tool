@@ -143,7 +143,7 @@ export type MoneyKind = 'xu' | 'xuKhoa' | 'luong'
 export const MONEY: Record<MoneyKind, { label: string; tone: string; icon: ComponentType<{ style?: CSSProperties }> }> = {
   xu: { label: 'Xu', tone: GAME.currency.xu, icon: DollarCircleFilled },
   xuKhoa: { label: 'Xu khóa', tone: GAME.currency.xuKhoa, icon: LockFilled },
-  luong: { label: 'Lượng', tone: GAME.currency.luong, icon: GoldFilled },
+  luong: { label: 'Ken', tone: GAME.currency.luong, icon: GoldFilled },
 }
 
 /** Một số tiền: icon và số cùng màu loại tiền; `label` thêm tên tiền sau số. */

@@ -68,7 +68,7 @@ namespace Games.Tests
             SmithQuote q = SmithMessages.Quote(bytes);
             Assert.AreEqual(SmithJob.Upgrade, q.Job);
             Assert.IsTrue(q.Ready);
-            Assert.AreEqual("Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Lượng\nTỉ lệ thành công: 96%", q.Text);
+            Assert.AreEqual("Cần: 83 Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: 5 Ken\nTỉ lệ thành công: 96%", q.Text);
             Assert.AreEqual(96, q.Rate);
             Assert.AreEqual(83UL, q.Fee);
             Assert.AreEqual(1, q.FeeCurrency);

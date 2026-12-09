@@ -53,7 +53,7 @@ export function ChanceInput({ value, onChange, tone = true }: { value: number; o
 /** Tiêu đề cột "% không khóa" (Đồ rơi riêng, Bảng rơi theo cấp). */
 export function UnlockedTitle() {
   return (
-    <Tooltip title="Phần số lần dòng này ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời). 0% là luôn khóa như trước. Tỉ lệ riêng của từng dòng, không cộng với dòng khác. Tiền (Xu, Xu khóa, Lượng) bỏ qua.">
+    <Tooltip title="Phần số lần dòng này ra mà món nhặt lên không khóa giao dịch (bán được ở Chợ trời). 0% là luôn khóa như trước. Tỉ lệ riêng của từng dòng, không cộng với dòng khác. Tiền (Xu, Xu khóa, Ken) bỏ qua.">
       <span>
         % không khóa <QuestionCircleOutlined style={{ opacity: 0.6 }} />
       </span>

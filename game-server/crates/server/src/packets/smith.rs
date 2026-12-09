@@ -1,4 +1,4 @@
-//! Gói Pháp sư, Đổi lượng, cửa hàng (README.md, bảng giao thức).
+//! Gói Pháp sư, Đổi Ken, cửa hàng (README.md, bảng giao thức).
 
 use game_core::common::Date;
 use game_core::model::ShopWeek;
@@ -294,7 +294,7 @@ pub mod client {
         rd.done().then_some(r)
     }
 
-    /// LuongMenu: lựa chọn là `(số chọn, chữ, Lượng, loại tiền nhận, số nhận)`.
+    /// LuongMenu: lựa chọn là `(số chọn, chữ, Ken, loại tiền nhận, số nhận)`.
     #[derive(Debug, Clone, PartialEq, Eq)]
     pub struct LuongMenuInfo {
         pub npc: u32,

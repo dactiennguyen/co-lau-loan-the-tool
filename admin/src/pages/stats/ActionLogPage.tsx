@@ -276,7 +276,7 @@ function StatsTab() {
       responsive: ['lg'],
       render: (_, g) => (
         <Typography.Text type="secondary" className="num" style={{ whiteSpace: 'nowrap' }}>
-          {[g.xu ? `${formatCount(g.xu)} Xu` : '', g.xuKhoa ? `${formatCount(g.xuKhoa)} Xu khóa` : '', g.luong ? `${formatCount(g.luong)} Lượng` : '']
+          {[g.xu ? `${formatCount(g.xu)} Xu` : '', g.xuKhoa ? `${formatCount(g.xuKhoa)} Xu khóa` : '', g.luong ? `${formatCount(g.luong)} Ken` : '']
             .filter(Boolean)
             .join(' · ') || '—'}
         </Typography.Text>

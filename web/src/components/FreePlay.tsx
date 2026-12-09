@@ -25,7 +25,7 @@ export function FreeTags({ className = "" }: { className?: string }) {
   );
 }
 
-/** Hộp quà: thẻ "Lượng có trong game" và nút "Nhận mã quà" ở hero. */
+/** Hộp quà: thẻ "Ken có trong game" và nút "Nhận mã quà" ở hero. */
 export function GiftIcon({ size }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
@@ -103,7 +103,7 @@ export function ScamNotice({ className = "", compact = false }: { className?: st
         <circle cx="12" cy="16.6" r="1.4" fill="var(--ink)" />
       </svg>
       <p>
-        <strong>Cẩn thận lừa đảo.</strong> Ban quản trị không bao giờ bán Lượng, tài khoản hay mã quà, và không bao giờ hỏi mật khẩu
+        <strong>Cẩn thận lừa đảo.</strong> Ban quản trị không bao giờ bán Ken, tài khoản hay mã quà, và không bao giờ hỏi mật khẩu
         của bạn. Ngoài trang Donate trên web này, ai đòi chuyển tiền nhân danh game đều là giả mạo.
       </p>
     </div>

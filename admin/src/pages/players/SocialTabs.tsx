@@ -32,7 +32,7 @@ export function FriendsTab({ id }: { id: number }) {
 }
 
 function Gifts({ xu = 0, xuKhoa = 0, luong = 0, items }: { xu?: number; xuKhoa?: number; luong?: number; items: Item[] }) {
-  const money = [xu ? `${formatCount(xu)} Xu` : '', xuKhoa ? `${formatCount(xuKhoa)} Xu khóa` : '', luong ? `${formatCount(luong)} Lượng` : ''].filter(Boolean)
+  const money = [xu ? `${formatCount(xu)} Xu` : '', xuKhoa ? `${formatCount(xuKhoa)} Xu khóa` : '', luong ? `${formatCount(luong)} Ken` : ''].filter(Boolean)
   if (!money.length && !items.length) return <Typography.Text type="secondary">—</Typography.Text>
   return (
     <Space orientation="vertical" size={2}>

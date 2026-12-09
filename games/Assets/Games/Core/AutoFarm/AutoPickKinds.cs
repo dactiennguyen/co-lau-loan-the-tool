@@ -21,7 +21,7 @@ namespace Games.Core.AutoFarm
         /// <summary>Thứ tự ô trong cửa sổ: Đồ, Đá, Xu, Xu khóa.</summary>
         public static readonly IReadOnlyList<AutoPickKind> Order = new[] { AutoPickKind.Item, AutoPickKind.Stone, AutoPickKind.Xu, AutoPickKind.XuKhoa };
 
-        /// <summary>Xu và Lượng → Xu; Xu khóa; đá cấp 1…12 → Đá; còn lại là Đồ.</summary>
+        /// <summary>Xu và Ken → Xu; Xu khóa; đá cấp 1…12 → Đá; còn lại là Đồ.</summary>
         public static AutoPickKind Of(int itemId)
         {
             if (itemId == ItemSpec.XuKhoa) return AutoPickKind.XuKhoa;

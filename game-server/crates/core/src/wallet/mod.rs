@@ -1,4 +1,4 @@
-//! Ba loại tiền: Xu, Xu khóa, Lượng (vật phẩm `#40`–`#42` trong thư và đồ trên đất). Luật: docs/rules/items.md#tiền
+//! Ba loại tiền: Xu, Xu khóa, Ken (vật phẩm `#40`–`#42` trong thư và đồ trên đất). Luật: docs/rules/items.md#tiền
 
 use strum::EnumIter;
 
@@ -65,7 +65,7 @@ pub fn balance(c: &Character, cur: Currency) -> u64 {
     }
 }
 
-/// Nơi nhận tiền từ một nguồn sẽ mất (thư, đồ trên đất, đổi Lượng) phải hỏi trước, để không mất phần vượt mức.
+/// Nơi nhận tiền từ một nguồn sẽ mất (thư, đồ trên đất, đổi Ken) phải hỏi trước, để không mất phần vượt mức.
 pub fn fits(c: &Character, cur: Currency, amount: u64) -> bool {
     balance(c, cur).saturating_add(amount) <= XU_MAX
 }

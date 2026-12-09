@@ -165,7 +165,7 @@ fn elder_rows_are_routed_to_the_server() {
         labels,
         [
             "Mã quà tặng",
-            "Đổi lượng",
+            "Đổi Ken",
             "Nhiệm vụ hàng ngày",
             "Điểm năng động"
         ]
@@ -189,7 +189,7 @@ fn elder_rows_are_routed_to_the_server() {
     );
     assert_eq!(choose(&cat, elder, &root, 4), None);
     // Cùng chữ ở NPC khác, hay tắt trong cấu hình: không định tuyến. Mã quà tặng không cần NPC nên NPC nào cũng mở.
-    assert_eq!(action(&cat, 106, "Đổi lượng"), None);
+    assert_eq!(action(&cat, 106, "Đổi Ken"), None);
     assert_eq!(action(&cat, 106, "Nhiệm vụ hàng ngày"), None);
     assert_eq!(action(&cat, 106, "Mã quà tặng"), Some(Action::GiftCode));
     let mut off = cat.clone();
@@ -204,7 +204,7 @@ fn elder_rows_are_routed_to_the_server() {
         choose(&off, off.npc(102).unwrap(), &root, 2),
         Some(Picked::Unavailable("Nhiệm vụ hàng ngày".into()))
     );
-    assert_eq!(action(&off, 102, "Đổi lượng"), None);
+    assert_eq!(action(&off, 102, "Đổi Ken"), None);
     // Pháp sư không có việc server tự làm.
     assert_eq!(
         choose(&cat, &wizard(), &open(&[]), 1),

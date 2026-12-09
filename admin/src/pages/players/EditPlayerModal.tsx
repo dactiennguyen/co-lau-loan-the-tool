@@ -26,7 +26,7 @@ const CHANGE_LABELS: Record<string, string> = {
   y: 'vị trí',
   xu: 'Xu',
   xuKhoa: 'Xu khóa',
-  luong: 'Lượng',
+  luong: 'Ken',
   quest: 'nhiệm vụ',
   fame: 'danh vọng',
   title: 'danh hiệu đang đeo',
@@ -180,7 +180,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
           )}
           <Col xs={24} sm={8}>{num('xu', 'Xu', money)}</Col>
           <Col xs={24} sm={8}>{num('xuKhoa', 'Xu khóa', money)}</Col>
-          <Col xs={24} sm={8}>{num('luong', 'Lượng', money)}</Col>
+          <Col xs={24} sm={8}>{num('luong', 'Ken', money)}</Col>
           {moneyHelp && (
             <Col span={24}>
               <Typography.Text type="secondary" style={{ display: 'block', marginTop: -12, marginBottom: 12, fontSize: 12 }}>

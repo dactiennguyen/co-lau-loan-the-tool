@@ -36,7 +36,7 @@ impl Open {
 /// Menu con server dựng (docs/rules/npc-menu.md#dòng-server-tự-làm).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Dynamic {
-    /// Đổi lượng: lựa chọn (`shops::Exchange::option`) của từng nút theo mã dòng, và tỉ giá lúc gửi menu (admin đổi
+    /// Đổi Ken: lựa chọn (`shops::Exchange::option`) của từng nút theo mã dòng, và tỉ giá lúc gửi menu (admin đổi
     /// xen giữa thì không đổi theo tỉ giá người chơi chưa thấy).
     Luong {
         options: Vec<u8>,
@@ -52,7 +52,7 @@ pub enum Dynamic {
 /// Dòng lá server tự làm thay cho báo "chưa mở".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
-    /// "Đổi lượng" của NPC trong `[luong_exchange]`: menu con là các dòng đổi, chọn là đổi ngay.
+    /// "Đổi Ken" của NPC trong `[luong_exchange]`: menu con là các dòng đổi, chọn là đổi ngay.
     Luong,
     /// Dòng `label` của NPC trong `[activity]`: menu Điểm năng động.
     Activity,
@@ -100,8 +100,8 @@ pub enum Action {
 // Ba chữ dưới đây là chữ của dòng `[[npc.menu]]` trong world.toml (nội dung game) mà `action` so để nhận ra việc server
 // tự làm, không phải lời server ghép: không vào i18n (docs/rules/i18n.md#không-đưa-vào-i18n).
 
-/// Chữ của dòng Đổi lượng (game gốc, J1).
-pub const LUONG_LABEL: &str = "Đổi lượng";
+/// Chữ của dòng Đổi Ken (game gốc: "Đổi lượng", J1; tiền Lượng của game gốc ở bản này tên là Ken).
+pub const LUONG_LABEL: &str = "Đổi Ken";
 /// Chữ của dòng Mã quà tặng (game gốc, G1).
 pub const GIFT_LABEL: &str = "Mã quà tặng";
 /// Chữ của dòng Nhiệm vụ hàng ngày (game gốc, G1).

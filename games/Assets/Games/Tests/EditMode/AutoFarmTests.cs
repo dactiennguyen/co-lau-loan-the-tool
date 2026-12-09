@@ -47,7 +47,7 @@ namespace Games.Tests.EditMode
             Assert.AreEqual("Miễn phí hôm nay: 0:00:04 / 1:00:00 (đặt lại lúc 0:00)", c.Line2(4000));
             c.Set(false, 10_000, 0, 0, 10, 1000);
             Assert.AreEqual(10_000, c.Left(99_000), "không chạy thì không đếm");
-            Assert.AreEqual("Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Lượng.", c.Line2(0));
+            Assert.AreEqual("Mua thêm giờ: Bùa Tự Động 1 giờ ở cửa hàng Ken.", c.Line2(0));
         }
 
         [Test]
@@ -137,7 +137,7 @@ namespace Games.Tests.EditMode
         {
             Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(40));
             Assert.AreEqual(AutoPickKind.XuKhoa, AutoPickKinds.Of(41));
-            Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(42), "Lượng tính vào ô Xu");
+            Assert.AreEqual(AutoPickKind.Xu, AutoPickKinds.Of(42), "Ken tính vào ô Xu");
             Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(411));
             Assert.AreEqual(AutoPickKind.Stone, AutoPickKinds.Of(422));
             Assert.AreEqual(AutoPickKind.Item, AutoPickKinds.Of(423));

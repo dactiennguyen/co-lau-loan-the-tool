@@ -7,7 +7,7 @@ export const CHARM_TIERS = [8, 12, 14, 16]
 
 export type ClimbOpts = { kind: GearKind; stone: number; careful: boolean; protect: boolean }
 
-/** Kỳ vọng tới một mức +: số lần nâng, số đá (quy ra Đá cấp `stone` của ClimbOpts), Xu khóa, Lượng, bùa theo bậc (`CHARM_TIERS`). */
+/** Kỳ vọng tới một mức +: số lần nâng, số đá (quy ra Đá cấp `stone` của ClimbOpts), Xu khóa, Ken, bùa theo bậc (`CHARM_TIERS`). */
 export type ClimbCost = { tries: number; stones: number; fee: number; luong: number; charms: number[] }
 
 /** Đá cho một lần nâng: cấp thấp nhất mà không quá số viên được bỏ vẫn chạm tỉ lệ tối đa (ít dư nhất); không cấp nào đủ thì bỏ tối đa Đá cấp cao nhất. */

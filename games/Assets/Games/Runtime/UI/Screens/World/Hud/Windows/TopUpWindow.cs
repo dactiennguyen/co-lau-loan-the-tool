@@ -49,7 +49,7 @@ namespace Games.UI.Screens
                 TopUpCard(w, s.TopUp.Packs[i], i, TopUpSpec.SlotX + TopUpSpec.SlotStep * i, TopUpSpec.SlotY, TopUpSpec.SlotW, TopUpSpec.SlotH);
         }
 
-        /// <summary>Nạp Lượng khi dọc (<see cref="TopUpPortrait"/>): khung <c>sqf.d(FF)</c> co theo nội dung, đầu hai dòng, thẻ 3 cột.</summary>
+        /// <summary>Nạp Ken khi dọc (<see cref="TopUpPortrait"/>): khung <c>sqf.d(FF)</c> co theo nội dung, đầu hai dòng, thẻ 3 cột.</summary>
         void TopUpPortraitPage(RectTransform root, HudState s)
         {
             (int sw, int sh) = StageSize.Current();
@@ -91,7 +91,7 @@ namespace Games.UI.Screens
             ContentHeight(page, Mathf.Max(ch, TopUpPortrait.ContentH(ch, n)));
         }
 
-        /// <param name="portrait">dọc: thẻ thấp hơn (316), số Lượng và nút giá dời theo <c>sqai.a(F)</c>, <c>b(F)</c>, <c>c(F)</c>.</param>
+        /// <param name="portrait">dọc: thẻ thấp hơn (316), số Ken và nút giá dời theo <c>sqai.a(F)</c>, <c>b(F)</c>, <c>c(F)</c>.</param>
         static void TopUpCard(RectTransform page, TopUpState.TopUpPack p, int i, float slotX, float slotY, float slotW, float slotH, bool portrait = false)
         {
             float amountShift = portrait ? TopUpPortrait.AmountMid(slotH) - TopUpPortrait.AmountMid(TopUpSpec.SlotH) : 0;

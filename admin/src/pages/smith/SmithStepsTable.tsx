@@ -83,7 +83,7 @@ function Head({ title, tip }: { title: string; tip: string }) {
 
 /**
  * Bảng 16 lần nâng nhìn theo người chơi: % một viên đá (sửa được, admin tự đổi ra độ khó R), số viên để đạt tỉ lệ tối đa,
- * tỉ lệ tối đa, phí của loại món đang chọn, Lượng Cẩn thận. "Nâng cao" hiện các cột R và phí của cả ba loại.
+ * tỉ lệ tối đa, phí của loại món đang chọn, Ken Cẩn thận. "Nâng cao" hiện các cột R và phí của cả ba loại.
  */
 export function SmithStepsTable({
   cfg,
@@ -220,8 +220,8 @@ export function SmithStepsTable({
         },
     ...(advanced ? [num('fee_armor', 'Phí áo', FEE_MAX), num('fee_weapon', 'Phí vũ khí', FEE_MAX)] : []),
     {
-      ...num('luong', 'Lượng Cẩn thận', FEE_MAX, 70),
-      title: <Head title="Lượng Cẩn thận" tip="Lượng tốn thêm khi chọn Cẩn thận" />,
+      ...num('luong', 'Ken Cẩn thận', FEE_MAX, 70),
+      title: <Head title="Ken Cẩn thận" tip="Ken tốn thêm khi chọn Cẩn thận" />,
     },
     {
       title: <Head title="Thất bại về" tip="Thất bại không có bùa bảo vệ: món về mốc gần nhất bên dưới (+4, +8, +12, +14); dưới +4 giữ nguyên. Cố định trong code." />,

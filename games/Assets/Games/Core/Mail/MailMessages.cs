@@ -144,7 +144,7 @@ namespace Games.Core.Mail
             ItemStatLines.Write(w.U32(it.ItemId).Str(it.Name).U16(it.Quantity).U8(it.Locked ? 1 : 0).U8(it.Plus).U8(it.Element).U8((int)it.Quality), it.Stats);
 
         /// <summary>MailContent 81: <c>u64 mã, str tiêu đề, str nội dung, str người gửi, u8 đã nhận, u8 hết hạn, u64 Xu, u64 Xu khóa,
-        /// u64 Lượng, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + chỉ số món
+        /// u64 Ken, u8 n</c>, n món <c>u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ, u8 phẩm chất</c> + chỉ số món
         /// (<see cref="ItemStatLines"/>).</summary>
         public static MailContent MailContent(byte[] payload)
         {

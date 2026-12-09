@@ -44,7 +44,7 @@ import {
 const CURRENCIES: { value: Currency; label: string; color: string }[] = [
   { value: 0, label: 'Xu', color: 'gold' },
   { value: 1, label: 'Xu khóa', color: 'green' },
-  { value: 2, label: 'Lượng', color: 'magenta' },
+  { value: 2, label: 'Ken', color: 'magenta' },
 ]
 const currencyOf = (c: number) => CURRENCIES.find((x) => x.value === c) ?? CURRENCIES[0]
 const num = (v: number) => v.toLocaleString('vi-VN')
@@ -591,7 +591,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={16}>
       <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-        Đổi Lượng lấy Xu hay Xu khóa ở một NPC. Số 0 là tắt lựa chọn đó; NPC 0 là tắt hẳn.
+        Đổi Ken lấy Xu hay Xu khóa ở một NPC. Số 0 là tắt lựa chọn đó; NPC 0 là tắt hẳn.
       </Typography.Paragraph>
       <ConfigBar cfg={cfg} />
       <Form layout="vertical" style={{ maxWidth: 520 }}>
@@ -603,7 +603,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
             options={[{ value: 0, label: 'Không có (tắt)' }, ...(npcs.data ?? []).map((n) => ({ value: n.id, label: `${n.name} · ${n.mapName} · #${n.id}` }))]}
           />
         </Form.Item>
-        {field('luong', 'Số Lượng mỗi lần đổi', 'Người chơi trả bấy nhiêu Lượng')}
+        {field('luong', 'Số Ken mỗi lần đổi', 'Người chơi trả bấy nhiêu Ken')}
         {field('xu', 'Nhận Xu', '0 là không cho đổi ra Xu')}
         {field('xu_khoa', 'Nhận Xu khóa', '0 là không cho đổi ra Xu khóa')}
       </Form>
@@ -611,7 +611,7 @@ function ExchangeTab({ cfg }: { cfg: ConfigDraft<ExchangeRules> }) {
         <Alert
           type="info"
           showIcon
-          title={`1 Lượng = ${[e.xu ? `${num(Math.round(e.xu / e.luong))} Xu` : '', e.xu_khoa ? `${num(Math.round(e.xu_khoa / e.luong))} Xu khóa` : '']
+          title={`1 Ken = ${[e.xu ? `${num(Math.round(e.xu / e.luong))} Xu` : '', e.xu_khoa ? `${num(Math.round(e.xu_khoa / e.luong))} Xu khóa` : '']
             .filter(Boolean)
             .join(' hay ')}`}
         />
@@ -637,7 +637,7 @@ export function ShopsPage() {
           },
           {
             key: 'exchange',
-            label: <span>Đổi Lượng {dot(exchange.dirty, exchange.info?.overridden)}</span>,
+            label: <span>Đổi Ken {dot(exchange.dirty, exchange.info?.overridden)}</span>,
             children: <ExchangeTab cfg={exchange} />,
           },
         ]}

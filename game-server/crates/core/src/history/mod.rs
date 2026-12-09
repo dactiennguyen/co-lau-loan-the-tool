@@ -1,5 +1,5 @@
 //! Lịch sử nhận, mất đồ của người chơi (docs/rules/admin.md#lịch-sử-trận-và-đồ): so đồ đang có trước và sau một thao
-//! tác, ra từng dòng được, mất. Túi đồ và đồ đang mặc tính chung (mặc, tháo đồ không ra dòng nào); Xu, Xu khóa, Lượng
+//! tác, ra từng dòng được, mất. Túi đồ và đồ đang mặc tính chung (mặc, tháo đồ không ra dòng nào); Xu, Xu khóa, Ken
 //! là món `wallet::MONEY_*`. Cùng chỗ: dòng Lịch sử đập, mở (`Action`), đăng nhập (`LoginResult`…), Nhật ký nhân vật
 //! (`journal`).
 

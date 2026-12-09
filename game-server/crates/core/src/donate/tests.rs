@@ -206,7 +206,7 @@ fn unmatched_outgoing_and_odd_transactions_are_only_recorded() {
         let d = decide(&r, &tx(amount), &me);
         assert_eq!(d.status, DonationStatus::Failed, "{amount}");
         assert_eq!(d.quote.luong, 0);
-        // Không giữ người nhận: dòng này không được gửi lại thành thư 0 Lượng.
+        // Không giữ người nhận: dòng này không được gửi lại thành thư 0 Ken.
         assert_eq!((d.username, d.character_id), (None, None), "{amount}");
     }
 }

@@ -84,7 +84,7 @@ Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đ�
 ## Nội dung
 
 Game miễn phí, phi thương mại: nhãn ở hero, phần Cam kết (`PLEDGES`), cảnh báo lừa đảo và Hỏi đáp (`FAQ`) ở
-`src/lib/game.ts`, giao diện ở `src/components/FreePlay.tsx`. Nội dung bám đúng server: không có cổng nạp, Lượng chỉ đến qua
+`src/lib/game.ts`, giao diện ở `src/components/FreePlay.tsx`. Nội dung bám đúng server: không có cổng nạp, Ken chỉ đến qua
 thư quà (mã quà tặng, thư ban quản trị), Phúc lợi tặng Xu khóa và vật phẩm.
 
 Số liệu (13 vùng đất, 82 loại quái, 44 nhiệm vụ chính, 326 vật phẩm, 13 boss bản đồ) và mô tả ba hệ lấy từ
