@@ -152,7 +152,8 @@ pub fn apply_result_scaled(
             .map_or(100, |s| crate::luyen_nguc::xu_percent(cat, s.map));
         if xu_pct != 100 {
             r.xu = r.xu.saturating_mul(xu_pct as u64) / 100;
-            r.gold_bar = r.gold_bar.saturating_mul(xu_pct as u64) / 100;
+            // Làm tròn gần nhất (không xuống): điểm thanh vàng nhỏ (2 điểm mỗi thỏi), tròn xuống thì 1 thỏi ở 40% thành 0.
+            r.gold_bar = r.gold_bar.saturating_mul(xu_pct as u64).saturating_add(50) / 100;
         }
     } else {
         out.notices.push(BattleNotice::NoReward {

@@ -114,6 +114,9 @@ test('unreachable: chỉ khi có giới hạn ngày; mốc vượt số ngày ×
 test('nextId, newMilestone, sortByNeed', () => {
   assert.equal(nextId([]), 1)
   assert.equal(nextId([ms(7, 5), ms(3, 50)]), 8)
+  assert.equal(nextId([ms(1, 5)], 3), 4, 'mốc 2, 3 đã xoá: không lấy lại id 2 hay 3')
+  assert.equal(nextId([ms(9, 5)], 3), 10)
+  assert.equal(newMilestone([ms(1, 5)], 3).id, 4)
   assert.deepEqual(newMilestone([]), { id: 1, need: 10, items: [{ item: 41, qty: 1_000, locked: true }] })
   assert.deepEqual(newMilestone([ms(2, 40), ms(5, 25)]).need, 50)
   const list = [ms(3, 50), ms(1, 20), ms(2, 20)]

@@ -2,6 +2,7 @@
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
 import type { Restored } from "./alerts";
+import type { AiWeights } from "./rules";
 
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
 export interface ApiResponse<T> {
@@ -748,7 +749,8 @@ export type ConfigKey =
   | "ground"
   | "luyen_nguc"
   | "clan_rules"
-  | "gold_bar";
+  | "gold_bar"
+  | "mob_ai";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1295,6 +1297,8 @@ export interface MobStats {
   xu: number;
   /** `null`: mọi kỹ năng cùng hệ; `[]`: không dùng kỹ năng. */
   skills: number[] | null;
+  /** Độ khôn riêng (trọng số chọn nước); không có hay `null` thì theo bậc cấp hay boss của khoá `mob_ai`. */
+  ai?: AiWeights | null;
 }
 
 export interface SpawnDef {
@@ -1577,6 +1581,10 @@ export interface LuckyRules {
   /** Đợt sự kiện của thưởng mốc, ms Unix; cả hai 0 là không đặt đợt (mốc tắt). Chỉ lượt lật trong [start, end) được đếm. */
   event_start: number;
   event_end: number;
+  /** Mã đợt: server tự đặt khi lưu (sửa giờ đợt chưa kết thúc giữ mã, nên giữ tiến độ người chơi). Server cũ không có. */
+  event_id?: number;
+  /** Id mốc lớn nhất từng có (cả mốc đã xoá): mốc mới lấy số lớn hơn. Server giữ khi lưu. Server cũ không có. */
+  milestone_seq?: number;
   milestones: LuckyMilestone[];
 }
 

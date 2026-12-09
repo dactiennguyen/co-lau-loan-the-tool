@@ -129,18 +129,31 @@ x = Σ piece[k] × số viên loại k của đợt đầu + cascade × số vi�
 rồi quái bốc thăm với xác suất tỉ lệ e^x (như `MobAiWeights` bên C#). Thứ tự quét: hàng trên xuống, trong hàng trái
 sang, thử ô dưới trước ô bên phải.
 
-**Quái khôn theo cấp** (`Catalog::mob_ai`): quái không khai `ai` chọn nước theo bậc cấp `[[ai_tier]]`, boss
-(`boss = true`) theo `ai_boss`. Trọng số mặc định fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game
-gốc (`npm run mob-ai`,
-[07-auto-battle](../../../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)) [Đo]:
+**Quái khôn theo cấp** (`Catalog::mob_ai`): quái khai `ai` (độ khôn riêng) theo số của nó; không khai thì quái thường theo
+bậc đầu của `[[ai_tier]]` có `max_level` ≥ cấp quái (quá bậc cuối thì bậc cuối), boss (`boss = true`) theo `ai_boss`.
+Trang quản trị sửa được cả ba (khoá `mob_ai` và ô `ai` của `mobs`, [admin.md](admin.md#độ-khôn-quái)). Trọng số bốn bậc từ
+cấp 10 và boss fit trên 626.043 nước đổi viên của quái trong 78.625 trận của game gốc (`npm run mob-ai`,
+[07-auto-battle](../../../docs/app/events/07-auto-battle.md#quái-khôn-theo-cấp-boss-khôn-nhất-2811)) [Đo]; bậc 1–9 do chủ
+game thêm 09/12 cho người mới (tính cách bậc tới 29 nhân nhỏ lại cho độ khôn 20%; game gốc không có, quái game gốc nhỏ nhất
+đo được là cấp 7):
 
-| Bậc | Cấp quái | Kiếm | Tim | Thêm lượt | Độ khôn đo được |
-|---|---|---:|---:|---:|---:|
-| 1 | ≤ 29 | 0,54 | 0,43 | 1,47 | 42% |
-| 2 | 30–46 | 0,58 | 0,45 | 1,86 | 52% |
-| 3 | 47–83 | 0,83 | 0,64 | 2,39 | 64% |
-| 4 | ≥ 84 | 1,30 | 0,99 | 3,70 | 79% |
-| boss | mọi cấp | 1,56 | 1,12 | 4,20 | 84% |
+| Bậc | Cấp quái | Kiếm | Tim | Thêm lượt | Độ khôn (`match3::smartness`) | Game gốc đo được |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | 1–9 | 0,26 | 0,21 | 0,71 | 20% | (không có bậc riêng) |
+| 2 | 10–29 | 0,54 | 0,43 | 1,47 | 40% | 33–45% |
+| 3 | 30–46 | 0,58 | 0,45 | 1,86 | 48% | 50–53% |
+| 4 | 47–83 | 0,83 | 0,64 | 2,39 | 60% | 62–66% |
+| 5 | ≥ 84 | 1,30 | 0,99 | 3,70 | 75% | 79–81% |
+| boss | mọi cấp | 1,56 | 1,12 | 4,20 | 78% | 80–86% |
+
+<a id="độ-khôn"></a>**Độ khôn** (`match3::smartness`, `crates/core/src/match3/smart.rs`): đo như script trên đo quái game gốc.
+Điểm mỗi nước = số viên kiếm, tim, âm dương, đào của đợt đầu, cộng 10 nếu được thêm lượt; độ khôn một bàn = (điểm kỳ vọng
+của nước quái chọn − điểm trung bình các nước) / (điểm cao nhất − điểm trung bình); 0 là chọn bừa, 1 là luôn chọn nước điểm
+cao nhất. Server tính kỳ vọng thẳng từ xác suất chọn của từng nước trên 300 bàn mới cố định (mầm cố định), nên cùng trọng
+số luôn ra cùng số; ra thấp hơn số đo trên trận thật vài điểm (bàn trận thật có viên đặc biệt và đã qua nhiều lượt) nhưng
+giữ đúng thứ tự. `match3::with_smartness(base, %)` tìm hệ số nhân cả bộ `base` (giữ tính cách) cho độ khôn gần nhất; tính
+cách của quái gốc không nhắm đúng thước đo nên nhân mãi cũng chỉ tới một mức (bậc tới cấp 29 khoảng 80%), xin cao hơn thì
+dùng bộ chấm đúng thước đo (kiếm, tim, âm dương, đào mỗi viên 1, thêm lượt 10). Trọng số làm tròn 3 số lẻ.
 
 Mô phỏng 1000 trận mỗi ô, nhân vật cấp 1 chưa cộng điểm, chọn nước khôn và dùng kỹ năng 25 nội lực ngay khi đủ:
 

@@ -202,8 +202,9 @@ pub struct Welfare {
     pub lucky_day: Option<Date>,
     /// Số lượt đã lật trong `lucky_day`.
     pub lucky_flips: u32,
-    /// Đợt thưởng mốc Lật hình đang đếm, nhận diện bằng `event_start` của `[lucky_flip]` (0: chưa đếm đợt nào); khác
-    /// đợt hiện tại thì coi như 0 lượt, chưa gửi mốc nào (`crate::lucky::event_progress`).
+    /// Đợt thưởng mốc Lật hình đang đếm, nhận diện bằng `LuckyRules::event_key` của `[lucky_flip]` (`event_id`, bản cũ là
+    /// `event_start`; 0: chưa đếm đợt nào); khác đợt hiện tại thì coi như 0 lượt, chưa gửi mốc nào
+    /// (`crate::lucky::event_progress`).
     pub lucky_event: u64,
     /// Số lượt lật thành công trong đợt `lucky_event`.
     pub lucky_event_flips: u32,

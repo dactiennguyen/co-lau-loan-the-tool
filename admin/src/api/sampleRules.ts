@@ -1,7 +1,7 @@
 // Dữ liệu mẫu (`npm run sample`) của các khoá thêm 08/12 và `[gear.wing]`: chép JSON `GET /config/<khoá>` của
 // world.toml lúc thêm.
 import type { WingRules } from '@/types'
-import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, RaidRules, SiegeRules } from '@/types/rules'
+import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, MobAiRules, RaidRules, SiegeRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_multiplier": 1.5,
@@ -981,6 +981,18 @@ export const GOLD_BAR_DEFAULT: GoldBarRules = {
   period: 'week',
   first: { currency: 2, amount: 10 },
   next: { currency: 0, amount: 10_000 },
+}
+
+/** `[[ai_tier]]` + `[ai_boss]` như world.toml: bậc 1–9 (20%, chủ game thêm 09/12) và bốn bậc fit trên quái game gốc. */
+export const MOB_AI_DEFAULT: MobAiRules = {
+  tiers: [
+    { max_level: 9, ai: { piece: [0.262, 0.209, 0.161, 0.114, 0.027, 0.016, 0.012], cascade: -0.023, extra_turn: 0.714, first_found: 0.508 } },
+    { max_level: 29, ai: { piece: [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024], cascade: -0.048, extra_turn: 1.47, first_found: 1.045 } },
+    { max_level: 46, ai: { piece: [0.582, 0.446, 0.282, 0.217, -0.055, -0.024, -0.053], cascade: -0.073, extra_turn: 1.856, first_found: 0.754 } },
+    { max_level: 83, ai: { piece: [0.827, 0.641, 0.496, 0.362, 0.005, 0.002, 0.008], cascade: -0.085, extra_turn: 2.385, first_found: 0.965 } },
+    { max_level: 65535, ai: { piece: [1.3, 0.988, 0.666, 0.497, 0.084, 0.103, 0.065], cascade: -0.104, extra_turn: 3.695, first_found: 1.211 } },
+  ],
+  boss: { piece: [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045], cascade: -0.118, extra_turn: 4.199, first_found: 1.459 },
 }
 
 export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_khoa_percent: 100 }

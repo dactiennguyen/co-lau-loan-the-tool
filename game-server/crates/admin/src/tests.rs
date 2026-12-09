@@ -1922,7 +1922,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 118, "{ops:#?}");
+    assert_eq!(ops.len(), 120, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -5364,4 +5364,154 @@ async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
     assert!(again.apply_saved().await.unwrap().is_empty());
     assert_eq!(again.ground.rules().expire_secs, 120);
     assert_eq!(again.ground.rules().protect_secs, 20);
+}
+
+/// Lưu `lucky_flip`: server đặt mã đợt và id mốc lớn nhất theo bản đang chạy (docs/rules/lucky.md#mã-đợt-và-mã-mốc):
+/// sửa giờ đợt đang chạy giữ mã, xoá mốc không làm giảm `milestone_seq`, mốc mang lại id đã xoá thì cảnh báo.
+#[tokio::test]
+async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let now = (shared.clock)();
+    let start = now - 3_600_000;
+    let ms = |id: u32, need: u32| json!({ "id": id, "need": need, "items": [{ "item": 41, "qty": 100 }] });
+    let mut value = serde_json::to_value(&shared.cat().lucky_flip).unwrap();
+    value["event_start"] = json!(start);
+    value["event_end"] = json!(start + 7 * 86_400_000);
+    value["event_id"] = json!(999);
+    value["milestones"] = json!([ms(1, 10), ms(2, 20)]);
+    let put = |value: Value| {
+        let app = app.clone();
+        async move {
+            call(
+                &app,
+                Method::PUT,
+                "/api/v1/admin/config/lucky_flip",
+                Some(json!({ "value": value })),
+            )
+            .await
+        }
+    };
+    let r = put(value.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let l = shared.cat().lucky_flip.clone();
+    assert_eq!(
+        (l.event_id, l.milestone_seq),
+        (start, 2),
+        "mã gửi lên bị bỏ qua"
+    );
+
+    // Dời giờ bắt đầu sớm hơn, xoá mốc id 2: cùng đợt, seq vẫn 2.
+    value["event_start"] = json!(start - 3_600_000);
+    value["milestones"] = json!([ms(1, 10)]);
+    let r = put(value.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let l = shared.cat().lucky_flip.clone();
+    assert_eq!((l.event_id, l.milestone_seq), (start, 2));
+
+    // Thêm lại id 2: lưu được nhưng cảnh báo.
+    value["milestones"] = json!([ms(1, 10), ms(2, 200)]);
+    let r = put(value).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let w = r.json()["warnings"].to_string();
+    assert!(w.contains("id 2"), "{}", r.text);
+
+    // Về mặc định: `world.toml` không đặt đợt; vẫn lưu thành một bản giữ mã đợt và id mốc lớn nhất, để sau khi khởi động
+    // lại không thành đợt khác.
+    let r = call(
+        &app,
+        Method::DELETE,
+        "/api/v1/admin/config/lucky_flip",
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let l = shared.cat().lucky_flip.clone();
+    assert_eq!((l.event_start, l.event_id, l.milestone_seq), (0, start, 2));
+    let saved = shared.store.config_latest().await.unwrap();
+    let row = saved.iter().find(|r| r.key == "lucky_flip").unwrap();
+    let v: Value = serde_json::from_str(row.value.as_deref().unwrap()).unwrap();
+    assert_eq!(
+        (v["event_id"].clone(), v["milestone_seq"].clone()),
+        (json!(start), json!(2))
+    );
+}
+
+/// Độ khôn quái (docs/rules/admin.md#độ-khôn-quái): % của từng bộ trọng số, và bộ cùng tính cách cho một %; sửa bậc qua
+/// `PUT /config/mob_ai` thì quái theo bậc mới.
+#[tokio::test]
+async fn mob_ai_smartness_dials_and_saves() {
+    let shared = Shared::new(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let tiers: Vec<Value> = cat
+        .ai_tiers
+        .iter()
+        .map(|t| serde_json::to_value(&t.ai).unwrap())
+        .collect();
+    let r = post(
+        &app,
+        "/api/v1/admin/config/mob-ai/smartness",
+        json!({ "weights": tiers }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let smart: Vec<f64> = serde_json::from_value(r.json()["smart"].clone()).unwrap();
+    assert_eq!(smart.len(), cat.ai_tiers.len());
+    assert!((smart[0] - 20.0).abs() < 1.0, "bậc 1–9: {smart:?}");
+    assert!(smart.windows(2).all(|w| w[0] < w[1]), "{smart:?}");
+
+    let r = post(
+        &app,
+        "/api/v1/admin/config/mob-ai/smartness",
+        json!({ "weights": [] }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    let r = post(
+        &app,
+        "/api/v1/admin/config/mob-ai/weights",
+        json!({ "base": tiers[1], "smart": 101 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+
+    let r = post(
+        &app,
+        "/api/v1/admin/config/mob-ai/weights",
+        json!({ "base": tiers[1], "smart": 10 }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert!(
+        (r.json()["smart"].as_f64().unwrap() - 10.0).abs() < 1.0,
+        "{}",
+        r.text
+    );
+    let easy = r.json()["ai"].clone();
+
+    let mut v = game_core::tuning::Patch::current("mob_ai", &cat, &cat)
+        .unwrap()
+        .to_json();
+    v["tiers"][1]["ai"] = easy.clone();
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/mob_ai",
+        Some(json!({ "value": v, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let mut mob = shared
+        .cat()
+        .mobs
+        .iter()
+        .find(|m| !m.boss && m.ai.is_none())
+        .unwrap()
+        .clone();
+    mob.level = 20;
+    assert_eq!(
+        serde_json::to_value(shared.cat().mob_ai(&mob)).unwrap(),
+        easy
+    );
 }

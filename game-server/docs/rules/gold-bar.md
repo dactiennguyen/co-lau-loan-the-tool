@@ -16,7 +16,7 @@ cộng điểm trong `battle::rewards::apply_result_scaled`, đổi thưởng �
 | Thỏi vàng tính | như trước khi có thanh: viên vàng bên người chơi ăn, kể cả viên bị kỹ năng phá hay rơi theo chuỗi ([battle.md](battle.md#kỹ-năng)); viên quái ăn không tính |
 | Trận có điểm | đúng các trận trước đây trả Xu của thỏi vàng: thắng, còn cho thưởng (không cao hơn quái quá `reward_max_gap` cấp), không phải boss thế giới hay boss bản đồ người khác hạ. Ải Tiễu phỉ, quái thủ thành tính như quái thường |
 | Không có điểm | thua, bỏ chạy, trận với người (Khiêu chiến, Đấu Trường xếp hạng: trận `Battle::pvp` không đếm thỏi vàng) |
-| Luyện Ngục | điểm nhân `xu_percent`% của tầng, làm tròn xuống, đúng chỗ trước đây nhân Xu của thỏi vàng ([luyen-nguc.md](luyen-nguc.md#xu)) |
+| Luyện Ngục | điểm nhân `xu_percent`% của tầng, làm tròn gần nhất (1 thỏi = 2 điểm ở 40% là 1 điểm, tròn xuống thì mất trắng), đúng chỗ trước đây nhân Xu của thỏi vàng ([luyen-nguc.md](luyen-nguc.md#xu)) |
 | Xu của trận | chỉ còn Xu gốc của quái (`mob.xu`, cũng nhân `xu_percent` ở Luyện Ngục) |
 | Của ai | từng nhân vật |
 | Mức đầy | `cap` (mặc định **10.000**) |

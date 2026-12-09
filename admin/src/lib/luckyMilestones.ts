@@ -114,15 +114,23 @@ export function unreachable(r: EventFields & Pick<LuckyRules, 'daily_max'>): { m
   return list.length > 0 ? { most, days, list } : null
 }
 
-/** Mã cho mốc mới: lớn nhất + 1 (mã không đổi khi sửa `need`, để server không gửi lại mốc đã gửi). */
-export function nextId(list: LuckyMilestone[]): number {
-  return list.reduce((a, m) => Math.max(a, m.id), 0) + 1
+/** Id mốc lớn nhất từng có: `milestone_seq` (server giữ, cả mốc đã xoá) hay id lớn nhất đang có. */
+export function topId(list: LuckyMilestone[], seq = 0): number {
+  return list.reduce((a, m) => Math.max(a, m.id), seq)
+}
+
+/**
+ * Mã cho mốc mới: lớn hơn mọi id từng có (`seq` = `milestone_seq`), không bao giờ dùng lại id của mốc đã xoá: người đã
+ * nhận mốc cũ sẽ không nhận mốc mang lại id đó. Mã không đổi khi sửa `need`, để server không gửi lại mốc đã gửi.
+ */
+export function nextId(list: LuckyMilestone[], seq = 0): number {
+  return topId(list, seq) + 1
 }
 
 /** Mốc mới: `need` gợi ý = mốc lớn nhất + 10 (hay 10), một món Xu khóa ×1.000. */
-export function newMilestone(list: LuckyMilestone[]): LuckyMilestone {
+export function newMilestone(list: LuckyMilestone[], seq = 0): LuckyMilestone {
   const top = list.reduce((a, m) => Math.max(a, m.need), 0)
-  return { id: nextId(list), need: Math.min(top + 10, MILESTONE_LIMITS.needMax), items: [{ item: 41, qty: 1_000, locked: true }] }
+  return { id: nextId(list, seq), need: Math.min(top + 10, MILESTONE_LIMITS.needMax), items: [{ item: 41, qty: 1_000, locked: true }] }
 }
 
 /** Bản sao xếp tăng theo `need` (cùng `need` thì theo `id`), không đổi mảng gốc. */

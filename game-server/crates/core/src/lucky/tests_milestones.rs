@@ -37,6 +37,8 @@ fn cat_with(daily_max: u32) -> Catalog {
         }],
         event_start: START,
         event_end: END,
+        event_id: 0,
+        milestone_seq: 0,
         milestones: vec![
             milestone(2, 12, vec![item(416, 2, false), item(42, 5, true)]),
             milestone(
@@ -450,4 +452,169 @@ fn settle_only_while_the_event_runs_and_only_for_the_current_event() {
     assert!(!settle_due(&cat.lucky_flip, &p.welfare, next + 1));
     assert!(settle_event(&cat, &mut p, next + 1, test_translate()).is_empty());
     assert_eq!(p, before);
+}
+
+/// docs/rules/lucky.md#mã-đợt-và-mã-mốc: sửa giờ của đợt đang chạy giữ mã đợt (bản cũ chưa có mã: mã là `event_start`
+/// cũ), nên số lượt và mốc đã gửi không mất, không gửi lại thư.
+#[test]
+fn editing_the_running_event_times_keeps_progress_and_sent_milestones() {
+    let mut cat = cat_with(0);
+    let mut p = player(30);
+    for _ in 0..5 {
+        flip_at(&cat, &mut p, SINGLE, T);
+    }
+    assert_eq!(p.outbox.len(), 1, "mốc 3 lượt đã gửi");
+    p.outbox.clear();
+    let cur = cat.lucky_flip.clone();
+    let mut next = cur.clone();
+    next.event_start = START - 3_600_000;
+    next.event_end = END + DAY_MS;
+    carry(&cur, &mut next, T);
+    assert_eq!(next.event_id, START, "giữ mã cũ (event_start cũ)");
+    cat.lucky_flip = next;
+    assert_eq!(event_progress(&cat.lucky_flip, &p.welfare), (5, &[1][..]));
+    flip_at(&cat, &mut p, SINGLE, T + 1);
+    assert!(p.outbox.is_empty(), "không gửi lại mốc 3 lượt");
+    assert_eq!(event_progress(&cat.lucky_flip, &p.welfare), (6, &[1][..]));
+    // Sửa lần nữa: vẫn mã đó.
+    let cur = cat.lucky_flip.clone();
+    let mut next = cur.clone();
+    next.event_start = START;
+    carry(&cur, &mut next, T + 2);
+    assert_eq!(next.event_id, START);
+    // Đủ mốc 12: khoá thư theo mã đợt.
+    cat.lucky_flip = next;
+    for _ in 0..6 {
+        flip_at(&cat, &mut p, SINGLE, T + 3);
+    }
+    assert_eq!(
+        p.outbox
+            .iter()
+            .map(|q| q.mail.key.clone())
+            .collect::<Vec<_>>(),
+        [Some(mail_key(START, 2))]
+    );
+}
+
+/// Mã đợt: đợt đã hết mà đợt mới bắt đầu từ giờ kết thúc cũ trở đi là đợt mới (mã = giờ bắt đầu mới, luôn lớn hơn mã cũ);
+/// kéo dài đợt đã hết là cùng đợt; bỏ đợt thì giữ mã cuối; trước đó không có đợt thì mã là giờ bắt đầu.
+#[test]
+fn carry_starts_a_new_event_only_after_the_old_one_ended() {
+    let cur = cat_with(0).lucky_flip;
+    let next_of = |start: u64, end: u64, now: u64| {
+        let mut n = cur.clone();
+        n.event_start = start;
+        n.event_end = end;
+        carry(&cur, &mut n, now);
+        n.event_id
+    };
+    let later = END + DAY_MS;
+    assert_eq!(
+        next_of(later, later + DAY_MS, END),
+        later,
+        "đợt cũ đã hết: đợt mới"
+    );
+    assert_eq!(
+        next_of(END, later, END + 1),
+        END,
+        "bắt đầu đúng lúc đợt cũ hết: đợt mới"
+    );
+    assert_eq!(
+        next_of(START, later, END + 1),
+        START,
+        "kéo dài đợt đã hết: cùng đợt"
+    );
+    assert_eq!(
+        next_of(later, later + DAY_MS, T),
+        START,
+        "đợt chưa hết: dời sang sau vẫn là đợt đó"
+    );
+    assert_eq!(next_of(0, 0, T), START, "bỏ đợt: giữ mã cuối");
+    let mut off = cur.clone();
+    off.event_start = 0;
+    off.event_end = 0;
+    let mut n = cur.clone();
+    n.event_start = later;
+    carry(&off, &mut n, T);
+    assert_eq!(n.event_id, later, "trước đó không có đợt");
+    // Đợt cũ đã có mã: giữ đúng mã đó.
+    let mut coded = cur.clone();
+    coded.event_id = 42;
+    let mut n = coded.clone();
+    n.event_start = START + 1;
+    carry(&coded, &mut n, T);
+    assert_eq!(n.event_id, 42);
+    // Đợt cũ bị dời sớm hơn (mã START, giờ [START − 2 ngày, START − 1 ngày)), đã hết; đợt mới bắt đầu đúng START: mã lớn
+    // hơn mã cũ, không trùng.
+    let mut moved = cur.clone();
+    moved.event_id = START;
+    moved.event_start = START - 2 * DAY_MS;
+    moved.event_end = START - DAY_MS;
+    let mut n = moved.clone();
+    n.event_start = START;
+    n.event_end = END;
+    carry(&moved, &mut n, START - DAY_MS);
+    assert_eq!(n.event_id, START + 1);
+    // Bỏ đợt (giữ mã START), rồi đặt đợt bắt đầu sớm hơn START: vẫn lấy mã lớn hơn START.
+    let mut cleared = cur.clone();
+    cleared.event_id = START;
+    cleared.event_start = 0;
+    cleared.event_end = 0;
+    let mut n = cur.clone();
+    n.event_start = START - DAY_MS;
+    carry(&cleared, &mut n, T);
+    assert_eq!(n.event_id, START + 1);
+    assert_eq!(
+        cleared.event_state(T),
+        EventState::Off,
+        "bỏ đợt mà còn mã: vẫn tắt"
+    );
+}
+
+/// `milestone_seq` giữ id mốc lớn nhất từng có, không giảm khi xoá mốc; mốc mang lại id của mốc đã xoá (cùng đợt) thì
+/// cảnh báo.
+#[test]
+fn milestone_seq_never_shrinks_and_reused_ids_warn() {
+    let cur = cat_with(0).lucky_flip;
+    assert_eq!(cur.top_milestone_id(), 2);
+    // Xoá mốc id 2 (cao nhất): seq vẫn 2.
+    let mut next = cur.clone();
+    next.milestones.retain(|m| m.id != 2);
+    carry(&cur, &mut next, T);
+    assert_eq!(next.milestone_seq, 2);
+    assert!(save_warnings(&cur, &next, T).is_empty());
+    // Bản sau đó thêm lại id 2 (như admin cũ lấy lớn nhất + 1): cảnh báo.
+    let cur = next;
+    let mut next = cur.clone();
+    next.milestones
+        .push(milestone(2, 200, vec![item(41, 10, true)]));
+    carry(&cur, &mut next, T);
+    assert_eq!(next.milestone_seq, 2);
+    let w = save_warnings(&cur, &next, T);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("id 2"), "{w:?}");
+    // Id mới thật (3): không cảnh báo, seq lên 3.
+    let mut next = cur.clone();
+    next.milestones
+        .push(milestone(3, 200, vec![item(41, 10, true)]));
+    carry(&cur, &mut next, T);
+    assert_eq!(next.milestone_seq, 3);
+    assert!(save_warnings(&cur, &next, T).is_empty());
+    // Đợt mới: id cũ dùng lại không sao (mốc đã gửi được quên).
+    let mut next = cur.clone();
+    next.event_start = END + DAY_MS;
+    next.event_end = END + 2 * DAY_MS;
+    next.milestones
+        .push(milestone(2, 200, vec![item(41, 10, true)]));
+    carry(&cur, &mut next, END);
+    assert!(save_warnings(&cur, &next, END).is_empty());
+    // Bỏ đợt chưa kết thúc: cảnh báo; đợt đã hết thì không.
+    let mut off = cur.clone();
+    off.event_start = 0;
+    off.event_end = 0;
+    carry(&cur, &mut off, T);
+    let w = save_warnings(&cur, &off, T);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("đếm lại từ 0"), "{w:?}");
+    assert!(save_warnings(&cur, &off, END).is_empty());
 }

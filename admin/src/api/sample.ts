@@ -83,6 +83,7 @@ import {
   CHARACTER_DEFAULT,
   CLAN_RULES_DEFAULT,
   GOLD_BAR_DEFAULT,
+  MOB_AI_DEFAULT,
   GROUND_DEFAULT,
   RAID_DEFAULT,
   SIEGE_DEFAULT,
@@ -90,8 +91,9 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
+import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { ClanRules, GoldBarRules, GroundRules, LuyenNgucRules } from "@/types/rules";
+import type { AiWeights, ClanRules, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -1218,6 +1220,7 @@ const defaults: Record<ConfigKey, unknown> = {
   luyen_nguc: LUYEN_NGUC_DEFAULT,
   clan_rules: CLAN_RULES_DEFAULT,
   gold_bar: GOLD_BAR_DEFAULT,
+  mob_ai: MOB_AI_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1270,6 +1273,7 @@ const LABELS: Record<ConfigKey, string> = {
   luyen_nguc: "Luyện Ngục",
   clan_rules: "Từ cấm, thưởng Bạch Hổ sứ quân",
   gold_bar: "Thanh vàng",
+  mob_ai: "Độ khôn quái",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1371,6 +1375,7 @@ function applyConfig(
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
+  if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -2270,6 +2275,11 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return s;
   }
   if (p === "/config/drops/curve") return curve(!!(body as { draft?: unknown } | undefined)?.draft);
+  if (p === "/config/mob-ai/smartness") return { smart: (body as { weights: AiWeights[] }).weights.map(sampleSmartness) };
+  if (p === "/config/mob-ai/weights") {
+    const b = body as { base: AiWeights; smart: number };
+    return sampleWeights(b.base, b.smart);
+  }
   if (p === "/config/export") {
     const changed = (Object.keys(LABELS) as ConfigKey[]).filter((k) => info(k).overridden);
     const toml = changed.length

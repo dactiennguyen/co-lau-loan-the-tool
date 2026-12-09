@@ -97,6 +97,13 @@ pub struct LuckyRules {
     /// Đợt sự kiện của thưởng mốc, ms Unix, `[event_start, event_end)`; cả hai 0 là không đặt đợt (mốc tắt).
     pub event_start: u64,
     pub event_end: u64,
+    /// Mã của đợt (`event_key`): server tự đặt mỗi lần lưu (`carry`), sửa tay vô ích. Sửa giờ của đợt chưa kết thúc giữ
+    /// mã, nên số lượt và các mốc đã gửi của người chơi không mất; bỏ đợt vẫn giữ mã cuối để đợt sau lấy mã lớn hơn; 0 (bản
+    /// cũ, `world.toml`) thì mã là `event_start`.
+    pub event_id: u64,
+    /// Id mốc lớn nhất từng có (kể cả mốc đã xoá): server giữ khi lưu (`carry`), admin cấp mốc mới bằng số lớn hơn, để
+    /// mốc mới không mang id của mốc đã xoá (người đã nhận mốc cũ sẽ không bao giờ nhận mốc mới).
+    pub milestone_seq: u32,
     /// Thưởng mốc lượt lật trong đợt; trống thì mốc tắt.
     pub milestones: Vec<Milestone>,
 }
@@ -110,6 +117,8 @@ impl Default for LuckyRules {
             prizes: Vec::new(),
             event_start: 0,
             event_end: 0,
+            event_id: 0,
+            milestone_seq: 0,
             milestones: Vec::new(),
         }
     }
@@ -141,6 +150,24 @@ impl LuckyRules {
         }
     }
 
+    /// Mã nhận diện đợt: người chơi lưu mã này (`Welfare::lucky_event`), khoá thư mốc cũng theo mã này. Khác mã nhân vật
+    /// đang đếm là đợt mới: đếm lại từ 0, quên các mốc đã gửi.
+    pub fn event_key(&self) -> u64 {
+        if self.event_id > 0 {
+            self.event_id
+        } else {
+            self.event_start
+        }
+    }
+
+    /// Id mốc lớn nhất từng có: lớn hơn `milestone_seq` và mọi id đang có.
+    pub fn top_milestone_id(&self) -> u32 {
+        self.milestones
+            .iter()
+            .map(|m| m.id)
+            .fold(self.milestone_seq, u32::max)
+    }
+
     /// Các mốc theo `need` tăng dần.
     pub fn milestones_by_need(&self) -> Vec<&Milestone> {
         let mut v: Vec<&Milestone> = self.milestones.iter().collect();
@@ -155,6 +182,56 @@ impl LuckyRules {
         }
         (vn_day(self.event_end - 1) - vn_day(self.event_start) + 1).max(0) as u64
     }
+}
+
+/// Lưu `lucky_flip` từ trang quản trị lúc `now`: đặt `event_id`, `milestone_seq` của bản mới `next` theo bản đang chạy
+/// `cur` (docs/rules/lucky.md#mã-đợt-và-mã-mốc), bất kể bản gửi lên ghi gì.
+/// - Đợt đang chạy chưa kết thúc, hay đợt mới bắt đầu trước giờ kết thúc của đợt đang chạy (sửa giờ, kéo dài đợt đã hết):
+///   cùng đợt, giữ mã (`event_key` của `cur`, cả khi `cur` là bản cũ chưa có mã).
+/// - Không đặt đợt: giữ mã cuối (`event_key` của `cur`), để đợt đặt sau đó lấy mã lớn hơn.
+/// - Còn lại (đợt cũ đã kết thúc và đợt mới bắt đầu từ giờ kết thúc cũ trở đi, hay trước đó không có đợt): đợt mới, mã là
+///   `event_start` của nó nhưng luôn lớn hơn mã cuối, nên không bao giờ trùng mã một đợt cũ (đợt cũ bị dời giờ sớm hơn
+///   thì mã của nó lớn hơn giờ bắt đầu của nó).
+/// - `milestone_seq`: lớn nhất của id mọi mốc từng có ở cả hai bản, không bao giờ giảm.
+pub fn carry(cur: &LuckyRules, next: &mut LuckyRules, now: u64) {
+    next.milestone_seq = cur.top_milestone_id().max(next.top_milestone_id());
+    let last = cur.event_key();
+    next.event_id = if next.event_start == 0
+        || (cur.event_start > 0 && (now < cur.event_end || next.event_start < cur.event_end))
+    {
+        last
+    } else {
+        next.event_start.max(last.saturating_add(1))
+    };
+}
+
+/// Cảnh báo (không chặn) khi lưu `lucky_flip` lúc `now`, sau `carry`:
+/// - bỏ đợt chưa kết thúc: đợt đặt sau đó là đợt mới, người chơi đếm lại từ 0 và nhận lại quà mốc;
+/// - cùng đợt mà có mốc mang lại id của mốc đã xoá (như khi đem lại một bản cũ): người đã nhận mốc đó sẽ không nhận lại.
+pub fn save_warnings(cur: &LuckyRules, next: &LuckyRules, now: u64) -> Vec<String> {
+    let mut out = Vec::new();
+    if cur.events_on() && now < cur.event_end && next.event_start == 0 {
+        out.push(
+            "Bỏ đợt thưởng mốc chưa kết thúc: đặt giờ lại sau đó là đợt mới, người chơi đếm lại từ 0 và nhận lại quà mốc"
+                .to_string(),
+        );
+    }
+    if next.event_start == 0 || cur.event_start == 0 || next.event_key() != cur.event_key() {
+        return out;
+    }
+    let top = cur.top_milestone_id();
+    out.extend(
+        next.milestones_by_need()
+            .into_iter()
+            .filter(|m| m.id <= top && !cur.milestones.iter().any(|c| c.id == m.id))
+            .map(|m| {
+                format!(
+                    "Mốc {} lượt mang lại id {} của một mốc đã xoá trong đợt này: ai đã nhận mốc cũ sẽ không nhận mốc này",
+                    m.need, m.id
+                )
+            }),
+    );
+    out
 }
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {

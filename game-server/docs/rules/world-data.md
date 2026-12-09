@@ -256,7 +256,11 @@ mob_skill_level = 1
 wear_skill_chance = 0.1
 wear_hit_chance = 0.04
 
-[[ai_tier]]           # không khai thì bốn bậc mặc định; bậc đầu có max_level ≥ cấp quái
+[[ai_tier]]           # không khai thì năm bậc mặc định (như world.toml); bậc đầu có max_level ≥ cấp quái
+max_level = 9
+ai = { piece = [0.262, 0.209, 0.161, 0.114, 0.027, 0.016, 0.012], cascade = -0.023, extra_turn = 0.714, first_found = 0.508 }
+
+[[ai_tier]]
 max_level = 29
 ai = { piece = [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024], cascade = -0.048, extra_turn = 1.47, first_found = 1.045 }
 
@@ -267,8 +271,10 @@ extra_turn = 4.199
 first_found = 1.459
 ```
 
-`piece` theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng. Bậc mặc định: tới cấp 29, 46, 83, và trên 83. Ý nghĩa
-và số đo: [battle.md](battle.md).
+`piece` theo thứ tự kiếm, tim, âm dương, đào, giọt, sao, vàng. Bậc mặc định (world.toml ghi đủ, code giữ cùng số khi không
+khai): tới cấp 9 (20%, chủ game thêm 09/12), 29, 46, 83, và trên 83. Ý nghĩa, độ khôn và số đo:
+[battle.md](battle.md#quái-chọn-nước). Trang quản trị sửa cả `[[ai_tier]]` lẫn `[ai_boss]` (khoá `mob_ai`) và `ai` từng quái
+(khoá `mobs`): [admin.md](admin.md#độ-khôn-quái).
 
 ## Nhiệm vụ
 

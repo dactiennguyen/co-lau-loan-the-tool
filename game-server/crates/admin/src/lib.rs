@@ -26,6 +26,7 @@ mod logs;
 mod map_bosses;
 mod market_stats;
 mod metrics;
+mod mob_ai;
 mod perms;
 mod restore;
 mod server_events;
@@ -380,6 +381,8 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(drops::preview, drops::preview_draft))
         .routes(routes!(shops::npcs))
         .routes(routes!(drops::curve))
+        .routes(routes!(mob_ai::smartness))
+        .routes(routes!(mob_ai::weights))
         .routes(routes!(history::battles))
         .routes(routes!(history::items))
         .routes(routes!(history::sources))

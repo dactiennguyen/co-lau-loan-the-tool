@@ -157,7 +157,7 @@ fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
     let mut mob = cat.mob(sp.mob).unwrap().clone();
     mob.xu = 100;
     cat.luyen_nguc.xu_percent = 250;
-    let xu_of = |cat: &Catalog, spawn_id: u32| {
+    let gold_of = |cat: &Catalog, spawn_id: u32, gold: u64| {
         let f = Fighter {
             hp: 100,
             max_hp: 100,
@@ -166,17 +166,23 @@ fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
         };
         let mut b = Battle::new(spawn_id, &mob, f, Rng::new(1));
         b.result = Some(BattleResult::Won);
-        // 11 thỏi vàng × 2 điểm = 22 điểm thanh vàng trước % Luyện Ngục.
-        b.gold = 11;
+        // Mặc định 11 thỏi vàng × 2 điểm = 22 điểm thanh vàng trước % Luyện Ngục.
+        b.gold = gold;
         let mut p = hero(18, Some((375, 10)));
         p.character.level = mob.level;
         let r = apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default());
         assert_eq!(p.character.gold_bar, r.gold_bar);
         (r.xu, r.gold_bar)
     };
+    let xu_of = |cat: &Catalog, spawn_id: u32| gold_of(cat, spawn_id, 11);
     assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), ((250, 55), (100, 22)));
     cat.luyen_nguc.xu_percent = 0;
     assert_eq!(xu_of(&cat, sp.id), (0, 0));
+    // Điểm thanh vàng làm tròn gần nhất: 1 thỏi (2 điểm) ở 40% là 0,8 → 1 (tròn xuống thì mất trắng), ở 20% là 0,4 → 0.
+    cat.luyen_nguc.xu_percent = 40;
+    assert_eq!(gold_of(&cat, sp.id, 1).1, 1);
+    cat.luyen_nguc.xu_percent = 20;
+    assert_eq!(gold_of(&cat, sp.id, 1).1, 0);
 }
 
 /// docs/rules/luyen-nguc.md#đồ-rơi: `band_drop_percent` chỉ nhân bảng rơi theo cấp của quái Luyện Ngục, 0 là không bốc

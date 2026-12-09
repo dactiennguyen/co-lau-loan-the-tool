@@ -392,3 +392,27 @@ export interface BossReward {
   reached_only: boolean
   on_escape: boolean
 }
+
+/**
+ * Trọng số chọn nước của quái (`match3::AiWeights`, docs/rules/battle.md#quái-chọn-nước): mỗi nước có điểm = Σ `piece[k]` × số
+ * viên loại k của đợt đầu + `cascade` × số viên các đợt sau + `extra_turn` nếu được thêm lượt + `first_found` nếu là nước đầu
+ * tiên khi quét; quái bốc thăm theo e^điểm. `piece`: kiếm, tim, âm dương, đào, giọt, sao, vàng.
+ */
+export interface AiWeights {
+  piece: [number, number, number, number, number, number, number]
+  cascade: number
+  extra_turn: number
+  first_found: number
+}
+
+/** Một bậc độ khôn: quái thường cấp ≤ `max_level` (và lớn hơn bậc trước) chọn nước theo `ai`. */
+export interface AiTier {
+  max_level: number
+  ai: AiWeights
+}
+
+/** Khoá `mob_ai` (`[[ai_tier]]` + `[ai_boss]` của world.toml): bậc cấp tăng dần và độ khôn của boss bản đồ. */
+export interface MobAiRules {
+  tiers: AiTier[]
+  boss: AiWeights
+}

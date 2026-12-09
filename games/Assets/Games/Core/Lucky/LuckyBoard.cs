@@ -95,12 +95,16 @@ namespace Games.Core.Lucky
             /// <summary>Có đợt để hiện (chưa bắt đầu, đang diễn ra, đã kết thúc) và có mốc.</summary>
             public bool Shown => State != LuckyEventState.Off && Milestones.Count > 0;
 
-            /// <summary>Đã đủ lượt (hay server đã gửi, kể cả khi mốc bị hạ số lượt).</summary>
-            public bool Reached(Milestone m) => m != null && (m.Sent || Flips >= m.Need);
+            /// <summary>
+            /// Server đã gửi quà mốc, hay đợt chưa kết thúc mà đã đủ lượt (server gửi ngay khi lật, vào game, mở cửa sổ). Đợt đã kết
+            /// thúc thì chỉ mốc đã gửi: quản trị hạ số lượt hay thêm mốc sau khi đợt hết thì server không gửi nữa, rương phải đóng.
+            /// </summary>
+            public bool Reached(Milestone m) => m != null && (m.Sent || (State != LuckyEventState.Ended && Flips >= m.Need));
 
             /// <summary>
             /// Phần đã đầy của thanh tiến độ (0–1). Rương đứng cách đều trên thanh (rương i ở (i + 1) / n), nên thanh đầy theo từng
-            /// đoạn: giữa mốc trước và mốc kế thì đầy theo tỉ lệ lượt trong đoạn đó.
+            /// đoạn: giữa mốc trước và mốc kế thì đầy theo tỉ lệ lượt trong đoạn đó. Thanh dừng ở rương đầu tiên chưa đạt
+            /// (<see cref="Reached"/>): đợt đã kết thúc mà mốc đủ lượt chưa gửi thì thanh không đi qua rương đóng đó.
             /// </summary>
             public float Progress()
             {
@@ -110,7 +114,7 @@ namespace Games.Core.Lucky
                 for (int i = 0; i < n; i++)
                 {
                     int need = Milestones[i].Need;
-                    if (Flips < need)
+                    if (Flips < need || !Reached(Milestones[i]))
                     {
                         float part = need > prev ? (float)(Flips - prev) / (need - prev) : 0;
                         return (i + Math.Max(0, Math.Min(1, part))) / n;

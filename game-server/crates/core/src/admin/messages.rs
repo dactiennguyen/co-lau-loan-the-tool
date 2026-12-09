@@ -814,6 +814,7 @@ pub enum AdminText {
     ConfigLuyenNguc,
     ConfigGoldBar,
     ConfigClanRules,
+    ConfigMobAi,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -894,6 +895,7 @@ impl Msg for AdminText {
             Self::ConfigLuyenNguc => "admin.text.config.luyen_nguc",
             Self::ConfigGoldBar => "admin.text.config.gold_bar",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
+            Self::ConfigMobAi => "admin.text.config.mob_ai",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -960,6 +962,7 @@ impl Msg for AdminText {
             | Self::ConfigLuyenNguc
             | Self::ConfigGoldBar
             | Self::ConfigClanRules
+            | Self::ConfigMobAi
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

@@ -32,6 +32,9 @@ import { formatCount, formatPercent } from '@/lib/format'
 import { fold, searchFilter } from '@/lib/text'
 import { itemName } from '@/lib/constants'
 import type { MobDrop, MobDrops, MobDropsMap, MobStats, SpawnDef } from '@/types'
+import type { MobAiRules } from '@/types/rules'
+import { personalityOf, tierLabel, tierOf } from '@/lib/mobAi'
+import { SmartControl, useSmartness } from '@/pages/rules/MobAiPage'
 import { dropsOf, entryOf, plainDrops } from '@/lib/mobDrops'
 
 /** Đồ rơi riêng của một quái trong bản nháp `mob_drops` (không sửa riêng thì của world.toml), kèm cờ `drop_one`. */
@@ -82,8 +85,15 @@ function MobDrawer({
 }) {
   const skills = useQuery({ queryKey: ['admin-skills'], queryFn: AdminWorldService.skills, staleTime: 5 * 60_000 })
   const spawns = useConfigDraft<SpawnDef[]>('spawns')
+  const mobAi = useConfigDraft<MobAiRules>('mob_ai')
   const refs = useWorldRefs()
   const m = index != null ? cfg.draft?.[index] : undefined
+  const rules = mobAi.draft
+  const tier = rules && m && !m.boss ? tierOf(rules, m.level) : null
+  const inherited = rules && m ? (m.boss ? rules.boss : rules.tiers[tier ?? 0].ai) : null
+  // Thanh % nhân từ tính cách mặc định (world.toml), không từ số đang có (xem `personalityOf`).
+  const personality = rules && m ? personalityOf(mobAi.info?.default ?? rules, m.boss ? 'boss' : m.level) : null
+  const smart = useSmartness(inherited ? [inherited, ...(m?.ai ? [m.ai] : [])] : [])
   const def = cfg.info?.default.find((d) => d.id === m?.id)
   const set = (fn: (x: MobStats) => void) => index != null && mutate(cfg, (d) => fn(d[index]))
   if (!m) return <Drawer open={false} />
@@ -112,7 +122,15 @@ function MobDrawer({
       size={620}
       extra={
         def && !same(def, m) ? (
-          <Button icon={<UndoOutlined />} onClick={() => set((x) => Object.assign(x, structuredClone(def)))}>
+          <Button
+            icon={<UndoOutlined />}
+            onClick={() =>
+              set((x) => {
+                delete x.ai
+                Object.assign(x, structuredClone(def))
+              })
+            }
+          >
             Về mặc định
           </Button>
         ) : null
@@ -145,6 +163,33 @@ function MobDrawer({
         <Form.Item label="Boss" extra="Chọn nước như boss; người chơi thua không mất EXP" style={{ marginBottom: 12 }}>
           <Switch checked={m.boss} onChange={(v) => set((x) => void (x.boss = v))} />
         </Form.Item>
+        <Typography.Title level={5}>Độ khôn</Typography.Title>
+        <Radio.Group
+          value={m.ai ? 'own' : 'auto'}
+          onChange={(e) =>
+            set((x) => {
+              if (e.target.value === 'auto') delete x.ai
+              else if (inherited) x.ai = structuredClone(inherited)
+            })
+          }
+          disabled={!inherited}
+          style={{ marginBottom: 8 }}
+          options={[
+            {
+              value: 'auto',
+              label: `Theo ${m.boss ? 'dòng Boss' : rules && tier != null ? tierLabel(rules, tier).toLowerCase() : 'bậc cấp'}${
+                smart.data?.[0] != null ? ` (${smart.data[0]}%)` : ''
+              }`,
+            },
+            { value: 'own', label: 'Tự đặt' },
+          ]}
+        />
+        {m.ai && personality && (
+          <div style={{ marginBottom: 12 }}>
+            <SmartControl smart={smart.data?.[1]} base={personality} onChange={(ai) => set((x) => void (x.ai = ai))} width={300} />
+          </div>
+        )}
+        {mobAi.query.error && <Typography.Text type="danger">{errorMessage(mobAi.query.error, 'Không đọc được Độ khôn quái')}</Typography.Text>}
         <Typography.Title level={5}>Thưởng</Typography.Title>
         <Space wrap align="start">
           <Form.Item label="EXP" extra="Trống là theo công thức của cấp" style={{ marginBottom: 12 }}>
