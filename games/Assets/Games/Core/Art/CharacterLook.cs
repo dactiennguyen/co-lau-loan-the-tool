@@ -11,6 +11,9 @@ namespace Games.Core.Art
         public int WeaponLevel, WeaponElement;
         public int Wing, Aura;
 
+        /// <summary>Đang đeo cánh (<c>sqcc.ak</c>): đổi hình thân (<see cref="WingPose"/>) kể cả khi không vẽ cánh (chân dung HUD, hộp VS).</summary>
+        public bool Winged;
+
         public int WingMeta => Wing != WingSpec.None ? Wing + WingSpec.MetaOffset : 0;
 
         public int[] AuraMetas()

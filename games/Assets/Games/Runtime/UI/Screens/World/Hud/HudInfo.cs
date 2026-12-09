@@ -187,6 +187,7 @@ namespace Games.UI.Screens
             }
             _rig.Root.gameObject.SetActive(true);
             CharacterLook look = CharacterRig.Look(c, options);
+            // Không vẽ cánh, nhưng giữ Winged: có cánh thì chụp động tác 3 bước 1 (docs/app/character-sprites.md#hình-khi-có-cánh).
             look.Wing = WingSpec.None;
             look.Aura = AuraSpec.None;
             _rig.Show(look, options.Get(CharacterOptionSet.HairColor, c.appearance.hairTint), options.Get(CharacterOptionSet.Skin, c.appearance.skin), false);

@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Map;
 using Games.UI;
+using Games.UI.Specs;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
@@ -26,6 +28,34 @@ namespace Games.Tests
             var body = new PlatformBody(Floor(), 100, 6 * 48);
             for (int frame = 0; frame < 3; frame++) body.Update(1f, 1, 0, false, false);
             Assert.AreEqual(3 * PhysicsSpec.MaxTicksPerFrame, body.Steps, "khung giật chỉ bước tối đa 2 tick");
+        }
+
+        // docs/app/character-sprites.md#hình-khi-có-cánh
+        [Test]
+        public void Rig_with_wings_draws_the_jump_frame_standing_and_still_legs_running()
+        {
+            var go = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                long tick = 0;
+                var rig = new CharacterRig((RectTransform)go.transform, null, 1) { TickSource = () => tick };
+                rig.Show(new CharacterLook { Winged = true }, null, null);
+                Assert.AreEqual((MotionSpec.JumpMotion, 1), (rig.DrawnMotion, rig.DrawnStep), "cửa sổ chưa Play: đứng có cánh = động tác 3 bước 1");
+                rig.Play(CharacterRigSpec.Run, MotionSpec.RunSteps);
+                Assert.AreEqual((MotionSpec.RunMotion, 0), (rig.DrawnMotion, rig.DrawnStep));
+                rig.Pose(CharacterRigSpec.Run, 4);
+                Assert.AreEqual((MotionSpec.RunMotion, 0), (rig.DrawnMotion, rig.DrawnStep), "lao trong trận cũng giữ bước 0");
+                rig.Hold(MotionSpec.SlashMotion, 2);
+                Assert.AreEqual((MotionSpec.SlashMotion, 2), (rig.DrawnMotion, rig.DrawnStep), "chém không đổi");
+                rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
+                Assert.AreEqual((MotionSpec.JumpMotion, 1), (rig.DrawnMotion, rig.DrawnStep));
+                rig.Show(new CharacterLook(), null, null);
+                Assert.AreEqual((MotionSpec.StandMotion, 0), (rig.DrawnMotion, rig.DrawnStep), "tháo cánh: về đứng thường");
+                rig.Pose(MotionSpec.StandMotion, 1);
+                rig.Show(new CharacterLook { Winged = true }, null, null);
+                Assert.AreEqual((MotionSpec.JumpMotion, 1), (rig.DrawnMotion, rig.DrawnStep), "chân dung HUD: Pose rồi mới Show");
+            }
+            finally { Object.DestroyImmediate(go); }
         }
     }
 }

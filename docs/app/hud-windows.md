@@ -47,6 +47,9 @@ và `scratchpad/hudart/ink.py` (màu chữ). Mock so ảnh: `captures/ui2-2026-1
   áo. **Không có vũ khí.** Hiệu ứng vũ khí chỉ dựng khi số lớp ≥ 5 (`cmp w21, 5` ở 0x95b578; với 4 không đọc `O`, `N`, không gọi
   `af.sqi.a`). Cánh (`sqci.w`) và hào quang (`sqci.v`) vẽ ở `sqci.a_` (0x951314), không ở đường này: không hàm nào trên đường chụp
   đọc hai trường đó.
+- **Đeo cánh** (REA 09/12): `sqlp.e` dựng bằng `sqbr.a18` có cánh nên `G = 3`, hàng `{1}` (khung nhảy bước 1, kiếm dọc: [Hình khi có
+  cánh](character-sprites.md#hình-khi-có-cánh)). `sqci.a(sql, x, y)` rẽ nhánh riêng khi `G = 3` (`cmp w8, 3` 0x95a280) và `sqs.a/b` dời ô chụp
+  (26,5; −7). Remake: `HudInfo` bỏ vẽ cánh (`Wing = None`) nhưng giữ `CharacterLook.Winged`, nên rig chân dung chụp động tác 3 bước 1.
 - Màu tóc, da: theo lớp như mọi `sqci` (0x95b030 tô màu theo ô), nên mũ và tóc ăn màu tóc.
 - Đọc lại điểm ảnh (`Pixmap.createFromFrameBuffer(0, 0, n, n)`), `sqs.a(byte[], n, sqs.d(n))` (0x1cf1cb4): lật hàng (ảnh GL ngược)
   và nhân cả 4 kênh với `clamp(r + 0,5 − d, 0, 1)`, `d` = khoảng cách từ tâm ô (n/2) tới tâm điểm ảnh, `r = sqs.d(n) = n·27/56`
