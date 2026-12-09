@@ -246,10 +246,20 @@ Từ 04/12 (trước đó Online không vẽ, không nhặt được đồ rơi)
 GroundAdd, GroundRemove) mỗi lần màn bản đồ dựng xong và mỗi lần server đổi danh sách (`GroundChanged`): bản ghi `(món, giây còn lại =
 ms còn tới khi mất / 1000, x · 1,5, y · 1,5)` như `sqir.a71` (A = x, đáy ở y, hướng ±1 ngẫu nhiên); món server đã xoá thì bỏ khỏi bản đồ.
 "Nhặt" (tay hay tự động) gửi PickUp; hòm chỉ mất khi server trả GroundRemove (nhặt được, người khác nhặt, hết hạn). Server cho nhặt ở
-đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline.
+đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline, trừ đồ trận
+mình vừa đánh (xem dưới).
 
-Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng (server từ chối "Không thể nhặt vật phẩm của người khác"). Client không biết
-mã nhân vật của mình, nên món giữ riêng được coi là của mình khi nó chưa có trên đất lúc vào trận (`RememberGroundBeforeFight`).
+Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng (server từ chối "Không thể nhặt vật phẩm của người khác"). Server không
+gửi mã nhân vật của mình cho client, nên món giữ riêng được coi là của mình khi nó chưa có trên đất lúc vào trận (`RememberGroundBeforeFight`),
+hay khi người làm rơi (`Owner` của GroundAdd) trùng mã đã học: sau mỗi trận, các rương mới rơi của trận mình (định nghĩa dưới) mà chỉ
+có **một** người làm rơi thì đó là mình (`ServerGround.SoleOwner`, `WorldGround.LearnSelf`; hai người khác nhau thì không đoán,
+giữ mã cũ; đổi nhân vật thì mã cũ bỏ). Nhờ vậy rương của mình còn sót từ trận trước (còn giữ riêng) vẫn được nhặt ở trận sau (09/12).
+
+"Rương mới rơi của trận mình" là món không có trên đất lúc vào trận, còn giữ riêng, nằm đúng chỗ server thả đồ trận: server đặt món thứ i
+ở (x + spacing·i, y) của chỗ đứng lúc thách đấu (vị trí Move gửi ngay trước Challenge), nên client nhớ chỗ đó lúc vào trận (đơn vị server)
+và so x, y của GroundAdd (`ServerGround.AtFightSpot`: cùng y ±2, x từ −2 tới +640 = 32 × 20 món). Tự động nhặt các món này **bất kể
+khoảng cách** (server cho nhặt ở đâu cũng được), các món khác vẫn trong ±200 × ±120. Hai trường hợp trước đó bị sót (09/12): trận rơi từ
+6 món (món thứ 6 ở +240 client), và đứng lơ lửng lúc thách đấu (cánh, nhảy: rương rơi xuống đất cách chân hơn 120).
 
 ### Đồ rơi trong bản offline
 

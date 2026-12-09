@@ -26,6 +26,10 @@ namespace Games.UI.Screens
         long _afterAt = -1;
         // Lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
         long _doneAt = -1;
+        // Lúc xin nhặt rương gần nhất sau trận (chờ server trả lời tới PickWaitMs); −1: chưa xin.
+        long _lastPickAt = -1;
+        // Đã học mã người làm rơi của mình từ rương trận này (WorldGround.LearnSelf).
+        bool _learned;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
 
@@ -89,8 +93,8 @@ namespace Games.UI.Screens
         /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="Attach"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
         internal void UnlinkSend() => _autoTransport.Linked = false;
 
-        /// <summary>Trận vừa xong: hai mốc chờ sau trận (đóng hộp kết quả, tìm quái) đếm lại từ đầu.</summary>
-        internal void BattleLeft() => _afterAt = _doneAt = -1;
+        /// <summary>Trận vừa xong: các mốc chờ sau trận (đóng hộp kết quả, chờ nhặt, tìm quái) đếm lại từ đầu.</summary>
+        internal void BattleLeft() => ResetAfter();
 
         /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
         internal void ChallengeFailed() => AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
@@ -182,7 +186,7 @@ namespace Games.UI.Screens
             if (Host.PathDriver.Path.Active) Host.PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;
-            _doneAt = -1;
+            ResetAfter();
             AutoFarm.Begin(s, MapId, ZoneNow);
             return null;
         }
@@ -193,7 +197,7 @@ namespace Games.UI.Screens
         {
             _seek.Reset();
             _challengeKey = -1;
-            _doneAt = _afterAt = -1;
+            ResetAfter();
             AutoFarm.Restore(resume, MapId, ZoneNow);
         }
 
@@ -354,35 +358,74 @@ namespace Games.UI.Screens
                 Host.CloseResult();
             }
             HudState s = Host._hud.State;
+            if (!_learned)
+            {
+                _learned = true;
+                Host.LearnSelfFromDrops();
+            }
+            // Mỗi tick một rương (PickNearby), kể cả trong lúc chờ đi tiếp (rương về muộn); xin nhặt xong thì chờ server trả lời (rương
+            // mất khỏi đất) tối đa PickWaitMs rồi mới đi, như NetAutoMapTests.
+            if (s.Auto.PickChest)
+            {
+                if (PickNearby(s.Auto.PickKinds))
+                {
+                    _lastPickAt = now;
+                    _doneAt = -1;
+                    return;
+                }
+                if (PickPending() && now - _lastPickAt < FarmLoop.PickWaitMs) return;
+            }
             if (_doneAt < 0)
             {
-                if (s.Auto.PickChest && PickNearby(s.Auto.PickKinds)) return;
                 if (s.Auto.Repair) RepairBroken(s.Auto.RepairMask);
                 _doneAt = now;
             }
             if (now - _doneAt < FarmLoop.SeekDelayMs) return;
-            _afterAt = _doneAt = -1;
+            ResetAfter();
             _repaired.Clear();
-            _picked.Clear();
             _seek.Reset();
             AutoFarm.Phase = AutoFarmPhase.Seeking;
         }
 
-        /// <summary>Nhặt một rương trong tầm mỗi tick (mỗi rương một lần), chỉ các loại đang tích trong <paramref name="kinds"/>
-        /// (<see cref="AutoState.PickKinds"/>); true khi vừa nhặt.</summary>
+        /// <summary>Nhặt một rương mỗi tick (mỗi rương một lần): rương trong tầm quanh chân, hay đồ trận mình vừa đánh ở bất kỳ đâu
+        /// (<see cref="WorldScreen.FromMyFight"/>: trận rơi nhiều món, đứng lơ lửng lúc thách đấu); chỉ các loại đang tích trong
+        /// <paramref name="kinds"/> (<see cref="AutoState.PickKinds"/>). True khi vừa nhặt.</summary>
         bool PickNearby(int kinds)
         {
             if (Host._view == null) return false;
             foreach (GroundDrop d in Host._view.Drops)
             {
-                if (d.Gone || _picked.Contains(d.Uid) || Mathf.Abs(d.X - Host._view.Feet.x) > FarmLoop.PickRangeX || Mathf.Abs(d.Y - Host._view.Feet.y) > FarmLoop.PickRangeY)
-                    continue;
-                if (!AutoPickKinds.Allows(kinds, d.ItemId) || !Host.MayAutoPick(d)) continue;
+                if (d.Gone || _picked.Contains(d.Uid) || !AutoPickKinds.Allows(kinds, d.ItemId)) continue;
+                if (!InPickRange(d) && !Host.FromMyFight(d)) continue;
+                if (!Host.MayAutoPick(d)) continue;
                 _picked.Add(d.Uid);
                 Host.Pick(d);
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Rương trong tầm nhặt quanh chân (±<see cref="AutoFarmSpec.Loop.PickRangeX"/> × ±<see cref="AutoFarmSpec.Loop.PickRangeY"/>).</summary>
+        bool InPickRange(GroundDrop d)
+        {
+            Vector2 feet = Host._view.Feet;
+            return Mathf.Abs(d.X - feet.x) <= FarmLoop.PickRangeX && Mathf.Abs(d.Y - feet.y) <= FarmLoop.PickRangeY;
+        }
+
+        /// <summary>Còn rương đã xin nhặt mà server chưa trả lời (chưa mất khỏi đất).</summary>
+        bool PickPending()
+        {
+            if (Host._view == null || _picked.Count == 0) return false;
+            foreach (GroundDrop d in Host._view.Drops)
+                if (!d.Gone && _picked.Contains(d.Uid)) return true;
+            return false;
+        }
+
+        void ResetAfter()
+        {
+            _afterAt = _doneAt = _lastPickAt = -1;
+            _learned = false;
+            _picked.Clear();
         }
 
         void RepairBroken(int mask)

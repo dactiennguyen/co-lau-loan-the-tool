@@ -68,6 +68,9 @@ namespace Games.Core.AutoFarm
             public const int ChallengeTries = 3;
             /// <summary>Nhặt rương trong tầm: cách nhân vật tối đa chừng này (đơn vị client) theo x và y.</summary>
             public const float PickRangeX = 200, PickRangeY = 120;
+            /// <summary>Sau lần xin nhặt cuối, chờ server trả lời (rương mất khỏi đất) tối đa chừng này ms rồi mới đi tiếp; trong lúc
+            /// chờ vẫn quét rương trong tầm (rương về muộn).</summary>
+            public const long PickWaitMs = 1500;
             /// <summary>Tìm lại đường tới quái sau chừng này tick dù đường cũ chưa hết (quái tự đi), ở chỗ đứng yên kế tiếp trên
             /// đường (không nhả phím giữa chừng).</summary>
             public const int ReplanTicks = 25;

@@ -16,6 +16,11 @@ namespace Games.UI.Screens
         readonly Dictionary<ulong, (long seenMs, uint protectMs)> _groundSeen = new Dictionary<ulong, (long, uint)>();
         /// <summary>Các món đã nằm trên đất lúc mình vào trận: món giữ riêng không có ở đây là đồ trận mình vừa rơi.</summary>
         readonly HashSet<ulong> _groundBeforeFight = new HashSet<ulong>();
+        /// <summary>Mã người làm rơi của mình (<see cref="ServerGround.SoleOwner"/>), học được cho nhân vật <see cref="_selfName"/>; 0: chưa biết.</summary>
+        ulong _selfOwner;
+        string _selfName;
+        /// <summary>Chỗ mình đứng lúc vào trận (đơn vị server); null: chưa vào trận nào.</summary>
+        (int x, int y)? _fightSpot;
 
         public WorldGround(WorldScreen host) => Host = host;
 
@@ -57,18 +62,52 @@ namespace Games.UI.Screens
             return true;
         }
 
+        /// <summary>Lúc vào trận: các món đang trên đất, và chỗ mình đứng (đơn vị server, như Move vừa gửi) là nơi server sẽ thả đồ
+        /// trận này.</summary>
         internal void RememberBeforeFight()
         {
             _groundBeforeFight.Clear();
             if (Host._players != null)
                 foreach (ulong id in Host._players.Ground.Keys) _groundBeforeFight.Add(id);
+            _fightSpot = Host._view != null ? (RemoteWorld.ToServer(Host._view.Feet.x), RemoteWorld.ToServer(Host._view.Feet.y)) : ((int, int)?)null;
         }
 
         /// <summary>Tự nhặt có nên thử món này (<see cref="ServerGround.MayAutoPick"/>); Offline luôn được.</summary>
         internal bool MayAutoPick(GroundDrop drop)
         {
             if (Host._players == null || !ServerGround.TryId(drop.Uid, out ulong id) || !_groundSeen.TryGetValue(id, out var seen)) return true;
-            return ServerGround.MayAutoPick(seen.protectMs, seen.seenMs, GroundNowMs, _groundBeforeFight.Contains(id));
+            bool mine = Host._players.Ground.TryGetValue(id, out GroundItemInfo it) && IsSelf(it.Owner);
+            return ServerGround.MayAutoPick(seen.protectMs, seen.seenMs, GroundNowMs, _groundBeforeFight.Contains(id), mine);
+        }
+
+        string SelfName => Host.Game?.Character?.name;
+
+        bool IsSelf(ulong owner) => _selfOwner != 0 && owner == _selfOwner && _selfName == SelfName;
+
+        /// <summary>Món mới rơi (không có lúc vào trận), còn giữ riêng, nằm ở chỗ server thả đồ trận mình (<see cref="ServerGround.AtFightSpot"/>).</summary>
+        bool FightDrop(GroundDrop d, out GroundItemInfo it)
+        {
+            it = null;
+            return Host._players != null && _fightSpot is (int x, int y) && ServerGround.TryId(d.Uid, out ulong id) && !_groundBeforeFight.Contains(id)
+                && Host._players.Ground.TryGetValue(id, out it) && it.ProtectMs > 0 && ServerGround.AtFightSpot(it, x, y);
+        }
+
+        /// <summary>Đồ trận mình vừa đánh (<see cref="FightDrop"/>; đã biết mã của mình thì người làm rơi phải là mình): tự nhặt lấy bất
+        /// kể khoảng cách.</summary>
+        internal bool FromMyFight(GroundDrop d) => FightDrop(d, out GroundItemInfo it) && (_selfOwner == 0 || _selfName != SelfName || IsSelf(it.Owner));
+
+        /// <summary>Sau trận: đồ trận mình (<see cref="FightDrop"/>) cho biết mã người làm rơi của mình (<see cref="ServerGround.SoleOwner"/>).
+        /// Không rõ (không có món, hay hai người) thì giữ mã đã biết.</summary>
+        internal void LearnSelf()
+        {
+            if (Host._view == null) return;
+            var owners = new List<ulong>();
+            foreach (GroundDrop d in Host._view.Drops)
+                if (!d.Gone && FightDrop(d, out GroundItemInfo it)) owners.Add(it.Owner);
+            ulong owner = ServerGround.SoleOwner(owners);
+            if (owner == 0) return;
+            _selfOwner = owner;
+            _selfName = SelfName;
         }
     }
 }

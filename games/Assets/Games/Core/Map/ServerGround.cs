@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 
 namespace Games.Core.Map
@@ -26,11 +27,44 @@ namespace Games.Core.Map
 
         /// <summary>
         /// Tự nhặt có nên thử món này: món không giữ riêng, hay đã hết giữ riêng (<paramref name="protectMs"/> tính từ lúc client thấy
-        /// nó, <paramref name="seenMs"/>), thì được; còn giữ riêng thì chỉ khi món chưa có trên đất lúc mình vào trận (đồ trận mình vừa
-        /// rơi; client không biết mã nhân vật của mình để so với người làm rơi). Món người khác còn giữ riêng thì server từ chối "Không
-        /// thể nhặt vật phẩm của người khác".
+        /// nó, <paramref name="seenMs"/>), thì được; còn giữ riêng thì khi món chưa có trên đất lúc mình vào trận (đồ trận mình vừa
+        /// rơi), hay người làm rơi là chính mình (<paramref name="mine"/>: rương trận trước còn sót, xem <see cref="SoleOwner"/>). Món
+        /// người khác còn giữ riêng thì server từ chối "Không thể nhặt vật phẩm của người khác".
         /// </summary>
-        public static bool MayAutoPick(uint protectMs, long seenMs, long nowMs, bool beforeFight) =>
-            protectMs == 0 || nowMs - seenMs >= protectMs || !beforeFight;
+        public static bool MayAutoPick(uint protectMs, long seenMs, long nowMs, bool beforeFight, bool mine = false) =>
+            protectMs == 0 || nowMs - seenMs >= protectMs || !beforeFight || mine;
+
+        /// <summary>Lệch tối đa (đơn vị server) giữa chỗ server đặt món và chỗ mình đứng lúc thách đấu: làm tròn khi đổi đơn vị, y = cao − 1
+        /// ở đáy bản đồ.</summary>
+        public const int FightSpotSlack = 2;
+        /// <summary>Món của trận nằm tới chừng này bên phải chỗ đứng (đơn vị server): server xếp món thứ i ở x + spacing·i, spacing mặc
+        /// định 32 (game-server ground.spacing), tối đa 20 món một trận (REWARD_ITEMS_MAX).</summary>
+        public const int FightDropSpan = 32 * 20;
+
+        /// <summary>
+        /// Món nằm đúng chỗ server thả đồ trận của mình: server đặt đồ rơi ở chỗ đứng lúc thách đấu (<paramref name="fightX"/>,
+        /// <paramref name="fightY"/>, đơn vị server, như Move gửi đi), món thứ i lệch sang phải spacing·i, cùng y. Tự nhặt lấy món này
+        /// bất kể nhân vật giờ ở đâu (server cho nhặt ở đâu cũng được): trận rơi nhiều món (món sau ra ngoài ±200), hay đứng lơ lửng
+        /// lúc thách đấu (rương rơi xuống đất xa chân).
+        /// </summary>
+        public static bool AtFightSpot(GroundItemInfo it, int fightX, int fightY) =>
+            Math.Abs(it.Y - fightY) <= FightSpotSlack && it.X >= fightX - FightSpotSlack && it.X <= fightX + FightDropSpan;
+
+        /// <summary>
+        /// Mã người làm rơi chung của các rương mới rơi ở chỗ thả đồ trận mình (<see cref="AtFightSpot"/>, không có trên đất lúc vào
+        /// trận, còn giữ riêng): đó là mã nhân vật của mình, vì server không gửi mã đó cho chính mình. 0 khi không có rương nào, hay có
+        /// hai người làm rơi khác nhau (người khác cũng vừa đánh đúng chỗ đó): không đoán.
+        /// </summary>
+        public static ulong SoleOwner(IEnumerable<ulong> owners)
+        {
+            ulong one = 0;
+            foreach (ulong o in owners)
+            {
+                if (o == 0) continue;
+                if (one == 0) one = o;
+                else if (one != o) return 0;
+            }
+            return one;
+        }
     }
 }

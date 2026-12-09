@@ -370,8 +370,10 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   khác chạm hộp thì là chém trượt. Nút chém của người chơi giữ như game gốc. Test:
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
-  trong ±200 × ±120 quanh nhân vật (khi tích "Tự nhặt rương"; Online từ 04/12, [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại
-  đang tích (Đồ, Đá, Xu, Xu khóa; xem dưới), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
+  trong ±200 × ±120 quanh nhân vật, đồ trận mình vừa đánh thì bất kể khoảng cách (khi tích "Tự nhặt rương"; Online từ 04/12,
+  [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại đang tích (Đồ, Đá, Xu, Xu khóa; xem dưới), mỗi tick một rương; xin nhặt xong thì chờ server trả lời (rương mất khỏi đất) tối đa
+  1,5 s (`Loop.PickWaitMs`) và vẫn quét rương trong tầm suốt lúc chờ, kể cả trong 0,5 s chờ đi tiếp (09/12: trước đó chỉ quét một lượt,
+  rương về muộn bị bỏ lại), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
   Offline không sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
 - **Loại đồ nhặt** (04/12, người dùng chốt): bốn ô Đồ / Đá / Xu / Xu khóa dưới "Tự nhặt", mặc định tích cả bốn, lưu prefs
   `auto_pick_kinds` (mặt nạ bit theo `AutoPickKind`). Phân theo mã món rơi (`AutoPickKinds.Of`): 40 Xu và 42 Lượng → Xu, 41 Xu khóa,

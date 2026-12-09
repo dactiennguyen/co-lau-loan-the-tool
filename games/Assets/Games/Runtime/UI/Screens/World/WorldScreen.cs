@@ -165,6 +165,8 @@ namespace Games.UI.Screens
         internal bool PickOnline(GroundDrop drop) => _ground.PickOnline(drop);
         internal void RememberGroundBeforeFight() => _ground.RememberBeforeFight();
         internal bool MayAutoPick(GroundDrop drop) => _ground.MayAutoPick(drop);
+        internal void LearnSelfFromDrops() => _ground.LearnSelf();
+        internal bool FromMyFight(GroundDrop drop) => _ground.FromMyFight(drop);
 
         void AttachLucky(RemoteLuckyFlip lucky) => _lucky.Attach(lucky);
 

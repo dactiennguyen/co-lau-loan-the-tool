@@ -29,6 +29,27 @@ namespace Games.Tests
             Assert.IsTrue(ServerGround.MayAutoPick(16_000, 1_000, 5_000, false), "mới rơi sau lúc mình vào trận: đồ trận mình");
             Assert.IsFalse(ServerGround.MayAutoPick(16_000, 1_000, 5_000, true), "có từ trước trận, còn giữ riêng: của người khác");
             Assert.IsTrue(ServerGround.MayAutoPick(16_000, 1_000, 17_000, true), "hết 16 s giữ riêng: nhặt được");
+            Assert.IsTrue(ServerGround.MayAutoPick(16_000, 1_000, 5_000, true, mine: true), "rương mình còn sót từ trận trước: nhặt được");
+        }
+
+        [Test]
+        public void A_drop_at_the_fight_spot_is_from_my_fight_wherever_i_stand_now()
+        {
+            // Server: món thứ i ở (x + 32·i, y) của chỗ đứng lúc thách đấu (game-server ground::place).
+            for (int i = 0; i < 20; i++)
+                Assert.IsTrue(ServerGround.AtFightSpot(new GroundItemInfo { X = 400 + 32 * i, Y = 300 }, 400, 300), $"món thứ {i + 1}, cả món ngoài ±200 client");
+            Assert.IsTrue(ServerGround.AtFightSpot(new GroundItemInfo { X = 399, Y = 301 }, 400, 300), "lệch làm tròn");
+            Assert.IsFalse(ServerGround.AtFightSpot(new GroundItemInfo { X = 400, Y = 360 }, 400, 300), "khác bục: không phải chỗ thả");
+            Assert.IsFalse(ServerGround.AtFightSpot(new GroundItemInfo { X = 300, Y = 300 }, 400, 300), "server chỉ xếp sang phải");
+            Assert.IsFalse(ServerGround.AtFightSpot(new GroundItemInfo { X = 400 + ServerGround.FightDropSpan + 1, Y = 300 }, 400, 300), "quá xa");
+        }
+
+        [Test]
+        public void The_own_owner_id_is_learned_only_from_one_dropper()
+        {
+            Assert.AreEqual(77UL, ServerGround.SoleOwner(new ulong[] { 77, 77, 0 }), "các rương mới rơi của trận mình: một người làm rơi");
+            Assert.AreEqual(0UL, ServerGround.SoleOwner(new ulong[] { 77, 88 }), "hai người làm rơi: không đoán");
+            Assert.AreEqual(0UL, ServerGround.SoleOwner(new ulong[0]), "không có rương: chưa biết");
         }
     }
 }
