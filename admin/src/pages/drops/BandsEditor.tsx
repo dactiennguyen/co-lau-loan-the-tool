@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Button, InputNumber, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
-import { CopyOutlined, DeleteOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
+import { Alert, Button, InputNumber, Popconfirm, Select, Space, Table, Tag, Tooltip, Typography } from 'antd'
+import { CopyOutlined, DeleteOutlined, GiftOutlined, PlusOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 import { LockMark } from '@/components/config/LockMark'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { IndependentHint } from '@/components/config/ShareInput'
@@ -11,7 +11,10 @@ import { keyed, type Keyed } from '@/lib/keyed'
 import { onlyMoney, setUnlocked } from '@/lib/mobDrops'
 import { PerHundred, RollItems, gearPresets, rollText, useItemDefs } from './RollItems'
 import { formatPercent } from '@/lib/format'
-import { gearOfLevel, noneChance } from '@/lib/dropGroups'
+import { gearGroup, gearOfLevel, noneChance, shares } from '@/lib/dropGroups'
+import { chestOdds as oddsOf, chestSummary, groupPool, matchGroup, moneyOnly, toChests } from '@/lib/dropChests'
+import { itemName } from '@/lib/constants'
+import { ChestsEditor, chestText, newChest, useChestCtx } from './ChestsEditor'
 import { Rate, RateLegend, rateInput } from '@/components/config/Explain'
 import { eventChance } from '@/lib/odds'
 import { EventChance, EventDropControl, onlyXuKhoa, type EventDrop } from './EventDrop'
@@ -41,8 +44,10 @@ export function ChanceInput({ value, onChange, tone = true }: { value: number; o
       min={0}
       max={100}
       step={0.5}
-      precision={3}
       value={Math.round(value * 100_000) / 1000}
+      // Dấu phẩy thập phân, không thêm số 0 thừa: "60", "3,9" (trước đây "60.000" dễ đọc thành sáu mươi nghìn).
+      formatter={(v) => (v == null || String(v) === '' ? '' : String(Math.round(Number(v) * 1000) / 1000).replace('.', ','))}
+      parser={(t) => Number((t ?? '').replace(/\s/g, '').replace(',', '.'))}
       onChange={(v) => onChange(Math.min(1, Math.max(0, Number(v ?? 0) / 100)))}
       suffix="%"
       {...(tone ? rateInput(value * 100, { width: 110 }) : { style: { width: 110 } })}
@@ -103,6 +108,32 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
   const set = (fn: (d: DropBand[]) => void) => mutate(cfg, fn)
   const defs = useItemDefs()
   const presets = gearPresets(bands, defs)
+  const ctx = useChestCtx(bands)
+  const isChests = (b: DropBand) => (b.chests?.length ?? 0) > 0
+  /** Tên nhóm khi đổi một dòng sang rương: nhóm vật phẩm, trang bị theo cấp, hay tên món. */
+  const rollName = (r: DropRoll) => {
+    if (r.gear_level != null) return `Trang bị cấp ${r.gear_level}`
+    const g = gearGroup(r.items, defs.map, defs.list)
+    if (g) return `Trang bị cấp ${g.level}`
+    const named = matchGroup(r.items, ctx.groups)
+    if (named) return named.name
+    const s = shares(r.items)
+    const name = (id: number) => itemName(id, names.get(id)?.name ?? defs.map.get(id)?.name)
+    return s.slice(0, 2).map((x) => name(x.id)).join(' / ') + (s.length > 2 ? ` …` : '')
+  }
+  /** Đổi các dòng của nhóm sang hai rương (Rương đồ, Rương tiền), theo `toChests`. */
+  const convert = (d: DropBand) => {
+    d.chests = toChests(d.rolls, (r) => rollName(r as DropRoll), ctx.groups)
+    d.rolls = []
+    if (!d.chests.length) delete d.chests
+  }
+  /** Tỉ lệ ra thật và phần nhóm của các rương (theo % sự kiện đang chọn). */
+  const chestOdds = (b: DropBand) =>
+    (b.chests ?? []).map((c) => {
+      const pools = c.groups.map((g) => groupPool(g, ctx.groups, (l) => gearOfLevel(defs.list, l)))
+      return { ...oddsOf(c, pools, pct), money: pools.map(moneyOnly) }
+    })
+  const legacy = bands.filter((b) => !isChests(b) && b.rolls.length > 0).length
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
@@ -119,6 +150,27 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
         tăng dòng này không làm giảm dòng khác. “% không khóa” cũng riêng từng dòng: khi dòng ra một món không phải tiền, phần đó
         nhặt lên không khóa giao dịch.
       </IndependentHint>
+      <Alert
+        type="info"
+        showIcon
+        icon={<GiftOutlined />}
+        message="Kiểu rương"
+        description={
+          <span>
+            Nhóm kiểu rương: mỗi trận thắng mỗi rương bốc tỉ lệ <b>Ra</b> một lần (còn lại là <b>Tạch</b>); ra thì bốc đúng một
+            nhóm theo phần, rồi một món trong nhóm. Một trận rơi tối đa bằng số rương (thường 2: Rương đồ và Rương tiền). “Chuyển
+            sang rương” gộp các dòng cũ: dòng có món vào Rương đồ, dòng chỉ ra tiền vào Rương tiền; tỉ lệ Ra = 1 − tích (1 − tỉ
+            lệ cũ), phần của nhóm = tỉ lệ cũ, nên phần trận không ra gì giữ như cũ nhưng mỗi rương chỉ còn một món.
+          </span>
+        }
+        action={
+          legacy > 0 && (
+            <Popconfirm title={`Chuyển ${legacy} nhóm kiểu dòng sang rương?`} description="Xem lại rồi mới bấm Lưu; chưa lưu thì Huỷ thay đổi là về như cũ." onConfirm={() => set((d) => d.forEach((b) => !isChests(b) && b.rolls.length > 0 && convert(b)))}>
+              <Button icon={<GiftOutlined />}>Chuyển mọi nhóm sang rương</Button>
+            </Popconfirm>
+          )
+        }
+      />
       {event && <EventDropControl event={event} />}
       <RateLegend />
       <Table<Keyed<DropBand>>
@@ -129,7 +181,10 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
         scroll={{ x: 'max-content' }}
         expandable={{
           defaultExpandedRowKeys: bands.length <= 3 ? bands.map((_, i) => `band-${i}`) : [],
-          expandedRowRender: (b, bi) => (
+          expandedRowRender: (b, bi) =>
+            isChests(b) ? (
+              <ChestsEditor band={b} pctEvent={pct} set={(fn) => set((d) => fn(d[bi]))} />
+            ) : (
             <Space orientation="vertical" style={{ width: '100%' }}>
               <Table<Keyed<DropRoll>>
                 rowKey="_key"
@@ -257,9 +312,16 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
                   },
                 ]}
               />
-              <Button size="small" icon={<PlusOutlined />} onClick={() => set((d) => void d[bi].rolls.push(newRoll()))}>
-                Thêm dòng rơi
-              </Button>
+              <Space>
+                <Button size="small" icon={<PlusOutlined />} onClick={() => set((d) => void d[bi].rolls.push(newRoll()))}>
+                  Thêm dòng rơi
+                </Button>
+                <Tooltip title="Gộp các dòng thành Rương đồ và Rương tiền (mỗi rương tối đa một món mỗi trận); xem lại rồi bấm Lưu">
+                  <Button size="small" icon={<GiftOutlined />} disabled={!b.rolls.length} onClick={() => set((d) => convert(d[bi]))}>
+                    Chuyển sang rương
+                  </Button>
+                </Tooltip>
+              </Space>
             </Space>
           ),
         }}
@@ -287,7 +349,11 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
               </Space>
             ),
           },
-          { title: 'Số dòng', render: (_, b) => b.rolls.length, width: 90, align: 'right' },
+          {
+            title: 'Kiểu',
+            width: 110,
+            render: (_, b) => (isChests(b) ? <Tag color="gold">{b.chests!.length} rương</Tag> : <Tag>{b.rolls.length} dòng</Tag>),
+          },
           {
             title: (
               <Tooltip title="Phần trận thắng của nhóm không ra món nào (các dòng bốc độc lập: tích của 1 − tỉ lệ từng dòng; không tính dòng chỉ ra tiền), theo tỉ lệ rơi sự kiện đang chọn ở trên. Dòng nhỏ: không ra gì cả, kể cả tiền. Chưa tính đồ rơi riêng của quái; ô Xem trước tính đủ.">
@@ -298,6 +364,20 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
             ),
             width: 150,
             render: (_, b) => {
+              if (isChests(b)) {
+                const sum = chestSummary(chestOdds(b))
+                return (
+                  <Space orientation="vertical" size={0}>
+                    <Rate pct={100 - sum.noItem * 100} text={`${formatPercent(sum.noItem)} trận`} />
+                    <Typography.Text type="secondary" className="num" style={{ fontSize: 12 }}>
+                      kể cả tiền: {formatPercent(sum.nothing)}
+                    </Typography.Text>
+                    <Typography.Text type="secondary" className="num" style={{ fontSize: 12 }}>
+                      TB {sum.perFight.toLocaleString('vi-VN', { maximumFractionDigits: 2 })} món/trận
+                    </Typography.Text>
+                  </Space>
+                )
+              }
               const rolls = b.rolls.map((r) => ({ ...r, chance: eff(r) }))
               const none = noneChance(rolls, (r) => onlyMoney(r.items))
               return (
@@ -314,7 +394,7 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
             title: 'Tóm tắt',
             render: (_, b) => (
               <Typography.Text type="secondary" style={{ fontSize: 12.5, display: 'block', maxWidth: 620, whiteSpace: 'normal' }}>
-                {b.rolls.map((r) => rollText(r, defs, names)).join(' · ')}
+                {isChests(b) ? b.chests!.map((c) => chestText(c, ctx)).join(' / ') : b.rolls.map((r) => rollText(r, defs, names)).join(' · ')}
               </Typography.Text>
             ),
           },
@@ -357,7 +437,9 @@ export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: 
         onClick={() =>
           set((d) => {
             const top = d.length ? Math.max(...d.map((x) => x.max_level)) : 0
-            d.push({ min_level: top + 1, max_level: top + 10, rolls: [newRoll()] })
+            const money = newChest('Rương tiền')
+            money.groups = [{ name: 'Xu khóa', weight: 100, items: [41], min: 100, max: 150, quality: 1 }]
+            d.push({ min_level: top + 1, max_level: top + 10, rolls: [], chests: [newChest('Rương đồ'), money] })
           })
         }
       >

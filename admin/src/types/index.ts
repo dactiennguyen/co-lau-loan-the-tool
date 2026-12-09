@@ -840,10 +840,59 @@ export interface DropRoll {
   unlocked?: number;
 }
 
+/** Một món của nhóm trong rương có phần, số lượng, phần không khóa riêng (`ground::ChestEntry`). */
+export interface ChestEntry {
+  item: number;
+  /** Phần của món trong nhóm, ≥ 0 (so với tổng phần các món). */
+  weight: number;
+  min: number;
+  max: number;
+  /** Phần ra không khóa (0..1); tiền luôn 0 (chọn Xu hay Xu khóa bằng mã). */
+  unlocked?: number;
+}
+
+/**
+ * Một nhóm trong rương (`ground::ChestGroup`): rương ra thì bốc đúng một nhóm theo `weight` (so với tổng các nhóm của
+ * rương), rồi một món trong nhóm. Món: `items`, `gear_level`, `item_group` (bốc đều) hay `entries` (theo phần từng món).
+ */
+export interface ChestGroup {
+  /** Tên hiện ở admin ("Đá", "Thuốc"); không ảnh hưởng cách bốc. Rỗng thì không ghi. */
+  name?: string;
+  /** Phần của nhóm trong rương, ≥ 0 (không cần cộng thành 100). */
+  weight: number;
+  items: number[];
+  gear_level?: number;
+  /** Mã nhóm vật phẩm (`[[item_group]]`, `GET /items/groups`): server bốc trong món của nhóm đó lúc rơi. */
+  item_group?: string;
+  min: number;
+  max: number;
+  quality: number;
+  unlocked?: number;
+  /** Món có phần, số lượng, phần không khóa riêng; có thì không dùng `items`, `gear_level`, `item_group`, `min`, `max`, `unlocked`. */
+  entries?: ChestEntry[];
+}
+
+/** Một rương (`ground::DropChest`): mỗi trận thắng bốc `chance` một lần, ra thì đúng một món từ một nhóm. */
+export interface DropChest {
+  name?: string;
+  chance: number;
+  groups: ChestGroup[];
+}
+
 export interface DropBand {
   min_level: number;
   max_level: number;
+  /** Kiểu cũ: mỗi dòng bốc độc lập. Rỗng khi nhóm dùng `chests`. */
   rolls: DropRoll[];
+  /** Kiểu rương: có rương thì `rolls` rỗng (server từ chối dùng cả hai). Không có = kiểu dòng. */
+  chests?: DropChest[];
+}
+
+/** Nhóm vật phẩm đặt tên (`GET /items/groups`, sửa trong world.toml). */
+export interface ItemGroup {
+  key: string;
+  name: string;
+  items: number[];
 }
 
 export interface MobDrop {
@@ -905,6 +954,8 @@ export interface ExpectRow {
   quality: number;
   /** Phần món (không tính tiền) của dòng ra không khóa. */
   unlocked: number;
+  /** Nhóm của rương thứ mấy (từ 0): dòng cùng rương loại trừ nhau. Không có = dòng bốc độc lập. */
+  chest?: number;
 }
 
 export interface Expect {

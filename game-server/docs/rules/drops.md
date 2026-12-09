@@ -24,7 +24,9 @@ Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi 
 
 ## Bảng đồ rơi
 
-`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái Luyện Ngục nhân tỉ lệ bảng cấp theo `band_drop_percent` (0 = không bốc, [luyen-nguc.md](luyen-nguc.md#đồ-rơi)) và bốc bảng riêng `luyen_nguc.drop_bands` thay cho `[[drop_band]]` khi bảng đó có bậc ([luyen-nguc.md](luyen-nguc.md#bảng-rơi-riêng)); quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), hay không gì nếu có `drop_none` ([Không rơi gì](#không-rơi-gì)), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Ken 42) dù không có trong bảng vật phẩm.
+`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py --drops` (đừng sửa tay). Từ 09/12 world.toml dùng **kiểu rương** ([Rương rơi](#rương-rơi)): mỗi bậc có Rương đồ và Rương tiền, một trận thắng rơi tối đa 2 món theo bảng cấp. Kiểu cũ (`rolls`, mỗi dòng bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items`, mã lặp lại để ra đúng tỉ lệ đo, số lượng bốc đều trong `min..=max`) vẫn đọc được và vẫn dùng được trong bản sửa của admin. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái Luyện Ngục nhân tỉ lệ bảng cấp theo `band_drop_percent` (0 = không bốc, [luyen-nguc.md](luyen-nguc.md#đồ-rơi)) và bốc bảng riêng `luyen_nguc.drop_bands` thay cho `[[drop_band]]` khi bảng đó có bậc ([luyen-nguc.md](luyen-nguc.md#bảng-rơi-riêng)); quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), hay không gì nếu có `drop_none` ([Không rơi gì](#không-rơi-gì)), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Ken 42) dù không có trong bảng vật phẩm.
+
+Bảng dưới là **số đo** của game gốc (các món bốc độc lập). world.toml đổi các số đo này sang rương như mục [Rương rơi](#rương-rơi) ghi.
 
 Hai nguồn đo:
 
@@ -58,6 +60,45 @@ Hai nguồn đo:
 - Bảng trước 30/11: đoán từ cấp 46 (Xu khóa cấp 80–99 đoán 1.300–1.620, Đá tới cấp 8, nguyên liệu 30% từ 31, trang bị cấp 1 mọi bậc), rồi bảng theo F3 (thấp hơn thật vì thiếu các lần nhặt bị ghi nhầm và lẫn trận chênh > 20 cấp): đều đã thay.
 - Món rơi: Da, Quặng, Gỗ, Linh Thạch Bậc 1–3 (mã 592–594, 598–600, 604–606, 610–612), Trứng Gà (10003), Trứng Linh Điểu (10004; mã game 3, 4 trùng mã bộ mẫu nên 10000 + mã), Bình Huyết Linh (Rỗng) (16). Trứng đập được ([open.md](open.md)); Bình Huyết Linh chưa dùng được (Bạch Hổ thật), nguyên liệu chưa có Chế tạo: xem [item-catalog.md](item-catalog.md).
 
+## Rương rơi
+
+Kiểu rương (09/12, [project đặt]: chủ game thấy bảng cũ khó hiểu và một trận rơi tới 5 đống). Một bậc `[[drop_band]]` có `chests` thay cho `rolls`:
+
+- Mỗi trận thắng, mỗi rương bốc `chance` **một lần** (phần còn lại là Tạch). Ra thì bốc **đúng một nhóm** trong `groups` theo `weight` (phần của nhóm so với tổng `weight` các nhóm, không cần cộng thành 100), rồi một món đều trong nhóm, số lượng đều trong `min..=max`, như một dòng `rolls`. Món của nhóm: `items` (mã lặp lại là nhiều phần hơn), `gear_level` ([Trang bị theo cấp](#trang-bị-theo-cấp)) hay `item_group` ([Nhóm vật phẩm](#nhóm-vật-phẩm)), dùng một trong ba; hoặc `entries`.
+- `entries` (09/12): danh sách món của nhóm, mỗi món `{ item, weight, min, max, unlocked }`: bốc một món theo `weight` của nó (so với tổng phần các món), số lượng đều trong `min..=max` và phần không khóa của **món đó**; nhóm có `entries` thì không dùng `items`, `gear_level`, `item_group`, và `unlocked` của nhóm phải là 0 (`min`, `max` của nhóm bỏ qua). Tối đa 100 món mỗi nhóm. Tiền không có khóa hay không khóa: chọn Xu (40) hay Xu khóa (41) bằng mã món. Trang quản trị lưu nhóm danh sách món sang `entries` khi sửa thanh kéo, số lượng hay % không khóa của một món; nhóm cũ (`items` lặp mã) đọc như `entries` mỗi mã một phần.
+- Các rương bốc độc lập, nên **một trận rơi tối đa bằng số rương** (world.toml: 2). Thứ tự số ngẫu nhiên mỗi rương: một số có ra không, ra thì một số chọn nhóm, một số chọn món, số lượng, rồi hệ, phẩm chất, không khóa như dòng.
+- `name` của rương và nhóm chỉ để hiện ở trang quản trị.
+- % tỉ lệ rơi của sự kiện (`dropPercent`) và `band_drop_percent` của Luyện Ngục nhân **tỉ lệ ra của rương** (chặn 100%), phần các nhóm giữ nguyên; rương chỉ có Xu khóa không nhân % sự kiện (như dòng chỉ có Xu khóa). `xu_khoa_percent` vẫn nhân số Xu khóa mỗi đống.
+- Quyền lợi giữ châu "Đá rơi ít nhất 25%" ([clan.md](clan.md#12-châu)): nếu tỉ lệ ra × phần các nhóm toàn đá của một rương thấp hơn mức đó, phần đá tăng tới đúng mức, các nhóm khác giữ xác suất mỗi trận (tỉ lệ ra của rương tăng theo; chạm 100% thì các nhóm khác giảm đều). `ground::chest_odds`.
+- Kỳ vọng (`ground::expect`, Xem trước, Thống kê rơi): mỗi nhóm một dòng (nhóm `entries`: mỗi món một dòng, tỉ lệ = tỉ lệ rương × phần nhóm × phần món) với tỉ lệ = tỉ lệ rương × phần nhóm và `chest` = số thứ tự rương; các dòng cùng rương loại trừ nhau khi tính "có ít nhất một món" và "không rơi gì".
+- Kiểm: `rolls` và `chests` không dùng cùng lúc; tối đa 5 rương, mỗi rương 1–20 nhóm; `chance` trong 0..1; `weight` ≥ 0 và tổng > 0; món, số lượng, phẩm chất, `unlocked` như dòng; `item_group` phải có trong `[[item_group]]`; `entries`: phần mỗi món ≥ 0 và tổng > 0, món phải có, số lượng như dòng, `unlocked` như dòng theo từng món.
+- JSON, TOML: bậc kiểu dòng không ghi `chests`, nên bản sửa đã lưu, dấu mặc định và Xuất TOML của bảng cũ không đổi; bậc kiểu rương vẫn ghi `rolls = []`, đọc được cả khi thiếu `rolls`.
+
+**Đổi từ bảng đo sang rương** (world.toml qua `tools/items-from-data.py --drops`, admin qua nút "Chuyển sang rương", cùng luật `toChests` trong `admin/src/lib/dropChests.ts`): các dòng có món không phải tiền vào Rương đồ, dòng chỉ ra tiền vào Rương tiền. `chance` của rương = 1 − tích (1 − tỉ lệ) các dòng gộp vào, `weight` của mỗi nhóm = tỉ lệ cũ (%). Vì vậy phần trận rương không ra gì giữ y như cũ, nhóm hay ra hơn vẫn ra nhiều hơn, nhưng trận trước ra nhiều dòng cùng lúc nay chỉ còn một món mỗi rương: tổng món mỗi trận giảm. Dòng đúng một nhóm vật phẩm (Nguyên liệu Bậc N) thành `item_group`.
+
+| Bậc (world.toml) | Rương đồ | Rương tiền (Xu khóa) | Món mỗi trận: đo → rương |
+|---|---|---|---|
+| 1–10, 11–20 | 29,4%: Đá 62,5%, Trang bị cấp 1 31,2%, Trứng Gà 6,2% | 44% | 0,76 → 0,73 |
+| 21–30 | 77,2%: Nguyên liệu Bậc 1 71,2%, Đá 21,7%, Trang bị cấp 21 4%, Trứng Gà 3,1% | 40% | 1,37 → 1,17 |
+| 51–60 | 76,3%: Nguyên liệu Bậc 2 73,6%, Đá 20,3%, Trứng Gà 3,1%, Trang bị cấp 51 1,8%, … | 39% | 1,33 → 1,15 |
+
+Bảng của production (bản sửa trong database) không tự đổi: bấm "Chuyển mọi nhóm sang rương" ở tab Bảng rơi theo cấp, xem lại rồi Lưu. Test: `crates/core/src/ground/tests_chest.rs` (mỗi rương tối đa một món và tần suất đúng tỉ lệ, kỳ vọng loại trừ trong rương, % sự kiện và % Luyện Ngục, quyền lợi đá, nhóm vật phẩm, kiểm lỗi, JSON/TOML, world.toml tối đa 2 món); `admin/src/lib/dropChests.test.ts`.
+
+**Hạ server về bản trước 09/12:** bản cũ có `deny_unknown_fields` trên bậc và catalog, nên world.toml mới (`[[item_group]]`, `chests`) không đọc được, và bản sửa `drop_bands` có rương bị báo lỗi. Hạ server phải hạ cả world.toml, và quay `drop_bands` về một phiên bản không có rương (Lịch sử) hay về mặc định.
+
+### Nhóm vật phẩm
+
+`[[item_group]]` (09/12): nhóm món đặt tên để nhóm trong rương trỏ tới bằng `item_group = "mã"`. Sửa danh sách ở world.toml là mọi rương trỏ tới đổi theo (như `gear_level` cho trang bị). Trang quản trị đọc danh sách qua `GET /items/groups` (ô "Nhóm vật phẩm…" của nhóm trong rương), chưa sửa được trên admin.
+
+```toml
+[[item_group]]
+key = "nguyen_lieu_1"          # mã, không trùng
+name = "Nguyên liệu Bậc 1"
+items = [592, 598, 604, 610]   # mã lặp lại là món đó nhiều phần hơn
+```
+
+Có sẵn: `nguyen_lieu_1` … `nguyen_lieu_6` (Da, Quặng, Gỗ, Linh Thạch mỗi bậc), `trung_thu` (Trứng Gà, Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long), `thuoc` (Bình máu nhỏ, Bình nội lực nhỏ, Hoàn Linh Dược, Kim Đan Dược), `bua_bao_ve`, `chuyen_hoa`, `linh_chau`, `bao_ruong`, `tien` (Xu khóa, Xu). Kiểm: mã không rỗng, không trùng, có ít nhất một món, món có thật (hay là tiền).
+
 ## Không rơi gì
 
 Quái `drop_one = true` (boss lang thang) mặc định luôn rớt đúng một món. `drop_none` của `[[mob]]` là trọng số của dòng "không rơi gì", cùng đơn vị với `chance` của `drops`: bốc một số trong `[0, tổng chance + drop_none)`, rơi vào phần của món nào thì ra món đó, rơi vào phần cuối thì trận không rơi gì. Ví dụ ba món trọng số 1 và `drop_none = 1`: mỗi món 25%, không rơi gì 25%. [project đặt: chủ game cần để boss có lúc không rơi]
@@ -69,7 +110,7 @@ Quái `drop_one = true` (boss lang thang) mặc định luôn rớt đúng một
 
 ## Không khóa
 
-Mỗi dòng rơi (`drops` của `[[mob]]`, `rolls` của `[[drop_band]]`) có `unlocked` 0..1, mặc định 0: khi dòng đó ra một món, bốc thêm một số, dưới `unlocked` thì món nằm trên đất với cờ không khóa và nhặt lên vào túi **không khóa giao dịch** (bán được ở Chợ trời, `items::Grant::new` thay cho `Grant::locked`). [project đặt]
+Mỗi dòng rơi (`drops` của `[[mob]]`, `rolls` và nhóm trong rương `chests[].groups` của `[[drop_band]]`) có `unlocked` 0..1, mặc định 0: khi dòng đó ra một món, bốc thêm một số, dưới `unlocked` thì món nằm trên đất với cờ không khóa và nhặt lên vào túi **không khóa giao dịch** (bán được ở Chợ trời, `items::Grant::new` thay cho `Grant::locked`). [project đặt]
 
 - `unlocked` = 0 thì không bốc thêm số nào: mọi chuỗi ngẫu nhiên cũ giữ nguyên. 1 là luôn không khóa.
 - Tiền (40 Xu, 41 Xu khóa, 42 Ken) không có khóa hay không khóa: chính loại tiền đã là cờ khóa. Món ra là tiền thì không bốc, không đổi gì. Kiểm dữ liệu từ chối `unlocked` khác 0 ở dòng chỉ ra được tiền (dòng `drops` là tiền, dòng `rolls` mà mọi món là tiền); dòng `rolls` trộn tiền và món thì chỉ món mới bốc.
@@ -85,17 +126,36 @@ expire_secs = 600         # món mất sau 600 s
 max_per_map = 200         # tối đa mỗi bản đồ, quá thì bỏ món cũ nhất
 spacing = 32              # khoảng cách giữa các món của một trận
 
-[[drop_band]]
+[[drop_band]]               # kiểu rương (Rương rơi)
 min_level = 1
 max_level = 10
-rolls = [
-  { chance = 0.44, items = [41], min = 121, max = 148 },   # 41: Xu khóa, vào ví lúc nhặt
-  { chance = 0.20, items = [411, 411, 412] },              # Đá cấp 1 : cấp 2 = 2 : 1 (mã lặp lại)
-  { chance = 0.10, items = [48, 99, 264, 306] },           # trang bị: hệ ngẫu nhiên, quality mặc định 1 (Hiếm)
-  # unlocked = 0.1 thì 10% số lần dòng ra là món không khóa (mặc định 0, luôn khóa)
-  { chance = 0.02, items = [10003] },                      # Trứng Gà
-  # { chance = 0.10, gear_level = 1 } thì bốc trong mọi trang bị thường cấp 1, tự cập nhật (xem Trang bị theo cấp)
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.2944             # mỗi trận bốc một lần
+groups = [
+  { name = "Đá", weight = 20, items = [411, 411, 412] },    # Đá cấp 1 : cấp 2 = 2 : 1 (mã lặp lại)
+  { name = "Trang bị cấp 1", weight = 10, items = [48, 99, 264, 306] },  # hay gear_level = 1
+  { name = "Trứng Gà", weight = 2, items = [10003] },       # unlocked = 0.1: 10% số lần ra là món không khóa
+  # { name = "Nguyên liệu", weight = 70, item_group = "nguyen_lieu_1", min = 2, max = 6 }
+  # { name = "Đá", weight = 20, entries = [{ item = 411, weight = 70, min = 1, max = 3, unlocked = 0.1 }, { item = 412, weight = 30 }] }
 ]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.44
+groups = [
+  { name = "Xu khóa", weight = 44, items = [41], min = 121, max = 148 },   # 41: Xu khóa, vào ví lúc nhặt
+]
+
+# Kiểu dòng cũ (vẫn đọc được): mỗi dòng bốc độc lập
+# [[drop_band]]
+# min_level = 1
+# max_level = 10
+# rolls = [
+#   { chance = 0.44, items = [41], min = 121, max = 148 },
+#   { chance = 0.10, gear_level = 1 },   # mọi trang bị thường cấp 1, tự cập nhật (Trang bị theo cấp)
+# ]
 ```
 
 Lúc khởi động server kiểm: các bậc không chồng nhau, `1 ≤ min_level ≤ max_level`, `chance` trong 0..1, vật phẩm có thật (hoặc là tiền 40–42), `quality` 0–3, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền), `unlocked` trong 0..1 và 0 ở dòng chỉ ra tiền, `drop_none` trong 0..1 và chỉ với `drop_one`, tối đa 20 lần bốc mỗi bậc, `expire_secs` 1–86.400 và không nhỏ hơn `protect_secs`, `max_per_map` 1–1.000, `spacing` tối đa 1.000. Dòng có `gear_level`: không kèm `items` (câu `items và gear_level không dùng cùng lúc`), cấp đó phải có ít nhất một trang bị thường (`gear_level 7: không có trang bị thường nào cấp 7`), `1 ≤ min ≤ max ≤ 999`, `quality` và `unlocked` như dòng món.
@@ -112,8 +172,8 @@ Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái v�
 - Cùng thứ tự bốc với dòng `items` có đúng danh sách đó (một số cho tỉ lệ, một số chọn món, rồi số lượng, hệ, không khóa), nên đổi một dòng đủ món sang `gear_level` thì rơi y hệt (test `gear_level_rolls_exactly_like_the_full_list`, 200 lần bốc cùng hạt giống).
 - Kỳ vọng (`ground::expect`, Xem trước, Mỗi 100 trận, [Thống kê rơi](admin.md#thống-kê-rơi)) tính trên danh sách đã mở rộng; dòng kỳ vọng có thêm `gear_level`.
 - JSON, TOML: dòng cũ không ghi `gear_level` (`skip_serializing_if`), nên bản sửa đã lưu, dấu mặc định và Xuất TOML của dòng cũ không đổi. Dòng `gear_level` vẫn ghi `items = []`; đọc được cả khi thiếu `items`.
-- world.toml chưa dùng `gear_level` (sinh bằng `tools/items-from-data.py`, giữ danh sách đo được). So với danh sách mở rộng (test `world_gear_rows_against_gear_level`, 10 dòng trang bị): cấp 21 (bậc 21–30, 31–40, 41–50) khớp đúng; cấp 1 (bậc 1–10, 11–20) thiếu Kiếm gỗ (3), Áo vải (4), đồ mẫu mua ở cửa hàng; cấp 51 (bậc 51–60 tới 91–100) thiếu Băng Kiếm (292), món chế ở Pháp sư. Không dòng nào có món thừa. Đổi dòng cấp 1 hay 51 sang `gear_level` sẽ cho rơi thêm các món đó, nên trang quản trị chỉ đề nghị đổi dòng đủ món.
-- `tools/items-catalog.py` (`drop_levels`) đọc `items` của world.toml để biết cấp rơi của món; chưa hiểu `gear_level`, cần sửa khi world.toml bắt đầu dùng.
+- world.toml chưa dùng `gear_level` (sinh bằng `tools/items-from-data.py`, giữ danh sách đo được; từ 09/12 là nhóm "Trang bị cấp L" trong Rương đồ). So với danh sách mở rộng (test `world_gear_rows_against_gear_level`, 10 nhóm trang bị): cấp 21 (bậc 21–30, 31–40, 41–50) khớp đúng; cấp 1 (bậc 1–10, 11–20) thiếu Kiếm gỗ (3), Áo vải (4), đồ mẫu mua ở cửa hàng; cấp 51 (bậc 51–60 tới 91–100) thiếu Băng Kiếm (292), món chế ở Pháp sư. Không dòng nào có món thừa. Đổi dòng cấp 1 hay 51 sang `gear_level` sẽ cho rơi thêm các món đó, nên trang quản trị chỉ đề nghị đổi dòng đủ món.
+- `tools/items-catalog.py` (`drop_levels`) đọc `items` của dòng và nhóm trong rương (kể cả `item_group`) của world.toml để biết cấp rơi của món; chưa hiểu `gear_level`, cần sửa khi world.toml bắt đầu dùng.
 - **Hạ server về bản trước 08/12:** bản cũ có `deny_unknown_fields` trên dòng rơi, nên bản sửa `drop_bands` có dòng `gear_level` bị báo lỗi và server chạy `[[drop_band]]` của world.toml (cả bảng). Trước khi hạ, quay `drop_bands` về một phiên bản không có `gear_level` (Lịch sử) hay về mặc định; xem [admin.md](admin.md#đồ-rơi-trên-đất).
 
 ## Thứ tự gói

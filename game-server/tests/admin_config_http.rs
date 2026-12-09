@@ -56,6 +56,7 @@ fn arena() -> Catalog {
     cat.drop_bands = vec![DropBand {
         min_level: 1,
         max_level: 30,
+        chests: Vec::new(),
         rolls: vec![roll(41, 137)],
     }];
     cat

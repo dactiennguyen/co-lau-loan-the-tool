@@ -1339,174 +1339,377 @@ xu_khoa_percent = 100
 
 # ---- Bảng đồ rơi: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----
 
-# Bảng đồ rơi theo cấp quái. Mỗi lần bốc (rolls) độc lập: với xác suất chance rơi một món bốc đều trong items
-# (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong min..max (mặc định 1). Mã 41 là Xu khóa (vào ví
-# lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc định 1 Hiếm), đã khoá giao dịch khi
-# nhặt. drops riêng của [[mob]] rơi thêm. Không rơi gì khi thua, bỏ chạy, tỷ thí, boss thế giới, hay khi cao
-# hơn quái quá reward_max_gap (20) cấp.
-# Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: Xu khóa 44%, Đá 20%, trang bị 10%, Trứng Gà 2%); 21 trở lên
-# theo log app 01–27/11 (~120.000 trận thắng; tỉ lệ là phần trận có món đó). Từ cấp 21 gần như không đổi:
-# Xu khóa 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp 21, 51–100
-# đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5. Nguyên liệu
-# từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh (Rỗng)
-# từ cấp 31. Xem docs/rules/drops.md.
+# Nhóm vật phẩm đặt tên (crates/core/src/ground/config.rs ItemGroup, docs/rules/drops.md#nhóm-vật-phẩm): một
+# nhóm trong rương trỏ tới bằng item_group = "mã"; sửa danh sách ở đây là mọi rương trỏ tới đổi theo. Mã lặp lại
+# là món đó nhiều phần hơn.
+
+[[item_group]]
+key = "nguyen_lieu_1"
+name = "Nguyên liệu Bậc 1"
+items = [592, 598, 604, 610]
+
+[[item_group]]
+key = "nguyen_lieu_2"
+name = "Nguyên liệu Bậc 2"
+items = [593, 599, 605, 611]
+
+[[item_group]]
+key = "nguyen_lieu_3"
+name = "Nguyên liệu Bậc 3"
+items = [594, 600, 606, 612]
+
+[[item_group]]
+key = "nguyen_lieu_4"
+name = "Nguyên liệu Bậc 4"
+items = [595, 601, 607, 613]
+
+[[item_group]]
+key = "nguyen_lieu_5"
+name = "Nguyên liệu Bậc 5"
+items = [596, 602, 608, 614]
+
+[[item_group]]
+key = "nguyen_lieu_6"
+name = "Nguyên liệu Bậc 6"
+items = [597, 603, 609, 615]
+
+[[item_group]]
+key = "trung_thu"
+name = "Trứng thú"
+items = [10003, 10004, 5, 6, 12]
+
+[[item_group]]
+key = "thuoc"
+name = "Thuốc"
+items = [1, 2, 0, 10001]
+
+[[item_group]]
+key = "bua_bao_ve"
+name = "Bùa bảo vệ"
+items = [35, 36, 37, 38]
+
+[[item_group]]
+key = "chuyen_hoa"
+name = "Chuyển hoá trang bị"
+items = [616, 617, 618]
+
+[[item_group]]
+key = "linh_chau"
+name = "Linh Châu"
+items = [18, 19, 20]
+
+[[item_group]]
+key = "bao_ruong"
+name = "Bảo rương"
+items = [720, 721, 722, 730, 642]
+
+[[item_group]]
+key = "tien"
+name = "Tiền"
+items = [41, 40]
+
+# Bảng đồ rơi theo cấp quái, kiểu rương (docs/rules/drops.md#rương-rơi). Mỗi nhóm cấp có hai rương: Rương đồ
+# (đá, trang bị, trứng, nguyên liệu, bình) và Rương tiền (Xu khóa). Mỗi trận thắng mỗi rương bốc chance một
+# lần; ra thì bốc đúng một nhóm theo weight (so với tổng weight của rương), rồi một món đều trong nhóm (items,
+# mã lặp lại để ra đúng tỉ lệ đo; hay item_group), số lượng đều trong min..max (mặc định 1). Một trận rơi tối
+# đa 2 món. Mã 41 là Xu khóa (vào ví lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc
+# định 1 Hiếm), đã khoá giao dịch khi nhặt. drops riêng của [[mob]] rơi thêm. Không rơi gì khi thua, bỏ chạy,
+# tỷ thí, boss thế giới, hay khi cao hơn quái quá reward_max_gap (20) cấp.
+# Đổi từ bảng đo (các dòng bốc độc lập): chance của rương = 1 − tích (1 − tỉ lệ đo) các dòng gộp vào, weight của
+# nhóm = tỉ lệ đo (%), nên phần trận rương không ra gì giữ y như đo, nhưng trận ra nhiều dòng cùng lúc nay chỉ
+# còn một món mỗi rương. Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: Xu khóa 44%, Đá 20%, trang bị 10%, Trứng
+# Gà 2%); 21 trở lên theo log app 01–27/11 (~120.000 trận thắng; tỉ lệ là phần trận có món đó). Từ cấp 21 gần
+# như không đổi: Xu khóa 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp
+# 21, 51–100 đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5.
+# Nguyên liệu từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh
+# (Rỗng) từ cấp 31. Xem docs/rules/drops.md.
 
 [[drop_band]]
 min_level = 1
 max_level = 10
-rolls = [
-  { chance = 0.44, items = [41], min = 121, max = 148 },
-  { chance = 0.2, items = [411, 411, 412] },
-  { chance = 0.1, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
-  { chance = 0.02, items = [10003] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.2944
+groups = [
+  { name = "Đá", weight = 20, items = [411, 411, 412] },
+  { name = "Trang bị cấp 1", weight = 10, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
+  { name = "Trứng Gà", weight = 2, items = [10003] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.44
+groups = [
+  { name = "Xu khóa", weight = 44, items = [41], min = 121, max = 148 },
 ]
 
 [[drop_band]]
 min_level = 11
 max_level = 20
-rolls = [
-  { chance = 0.44, items = [41], min = 204, max = 250 },
-  { chance = 0.2, items = [412, 412, 412, 413] },
-  { chance = 0.1, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
-  { chance = 0.02, items = [10003] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.2944
+groups = [
+  { name = "Đá", weight = 20, items = [412, 412, 412, 413] },
+  { name = "Trang bị cấp 1", weight = 10, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
+  { name = "Trứng Gà", weight = 2, items = [10003] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.44
+groups = [
+  { name = "Xu khóa", weight = 44, items = [41], min = 204, max = 250 },
 ]
 
 [[drop_band]]
 min_level = 21
 max_level = 30
-rolls = [
-  { chance = 0.4, items = [41], min = 292, max = 357 },
-  { chance = 0.21, items = [413, 413, 413, 413, 413, 414, 414] },
-  { chance = 0.039, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { chance = 0.03, items = [10003] },
-  { chance = 0.69, items = [592, 598, 604, 610], min = 2, max = 6 },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7717
+groups = [
+  { name = "Đá", weight = 21, items = [413, 413, 413, 413, 413, 414, 414] },
+  { name = "Trang bị cấp 21", weight = 3.9, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
+  { name = "Nguyên liệu Bậc 1", weight = 69, item_group = "nguyen_lieu_1", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 292, max = 357 },
 ]
 
 [[drop_band]]
 min_level = 31
 max_level = 40
-rolls = [
-  { chance = 0.4, items = [41], min = 379, max = 464 },
-  { chance = 0.21, items = [414, 414, 413] },
-  { chance = 0.046, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { chance = 0.033, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [592, 598, 604, 610], min = 2, max = 6 },
-  { chance = 0.016, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7855
+groups = [
+  { name = "Đá", weight = 21, items = [414, 414, 413] },
+  { name = "Trang bị cấp 21", weight = 4.6, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
+  { name = "Nguyên liệu Bậc 1", weight = 70, item_group = "nguyen_lieu_1", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 3.3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.6, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 379, max = 464 },
 ]
 
 [[drop_band]]
 min_level = 41
 max_level = 50
-rolls = [
-  { chance = 0.4, items = [41], min = 467, max = 571 },
-  { chance = 0.2, items = [414, 415] },
-  { chance = 0.038, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { chance = 0.031, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.71, items = [592, 598, 604, 610], min = 2, max = 6 },
-  { chance = 0.014, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7874
+groups = [
+  { name = "Đá", weight = 20, items = [414, 415] },
+  { name = "Trang bị cấp 21", weight = 3.8, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
+  { name = "Nguyên liệu Bậc 1", weight = 71, item_group = "nguyen_lieu_1", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 3.1, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 467, max = 571 },
 ]
 
 [[drop_band]]
 min_level = 51
 max_level = 60
-rolls = [
-  { chance = 0.39, items = [41], min = 554, max = 678 },
-  { chance = 0.19, items = [415, 415, 415, 415, 414] },
-  { chance = 0.017, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { chance = 0.029, items = [10003] },
-  { chance = 0.002, items = [10004] },
-  { chance = 0.69, items = [593, 599, 605, 611], min = 2, max = 6 },
-  { chance = 0.01, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7632
+groups = [
+  { name = "Đá", weight = 19, items = [415, 415, 415, 415, 414] },
+  { name = "Trang bị cấp 51", weight = 1.7, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
+  { name = "Nguyên liệu Bậc 2", weight = 69, item_group = "nguyen_lieu_2", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.9, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.2, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.39
+groups = [
+  { name = "Xu khóa", weight = 39, items = [41], min = 554, max = 678 },
 ]
 
 [[drop_band]]
 min_level = 61
 max_level = 70
-rolls = [
-  { chance = 0.4, items = [41], min = 642, max = 785 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.016, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { chance = 0.028, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [593, 599, 605, 611], min = 2, max = 6 },
-  { chance = 0.012, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7739
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Trang bị cấp 51", weight = 1.6, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
+  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.8, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.2, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 642, max = 785 },
 ]
 
 [[drop_band]]
 min_level = 71
 max_level = 80
-rolls = [
-  { chance = 0.4, items = [41], min = 729, max = 891 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.018, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { chance = 0.027, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.71, items = [593, 599, 605, 611], min = 2, max = 6 },
-  { chance = 0.014, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7821
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Trang bị cấp 51", weight = 1.8, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
+  { name = "Nguyên liệu Bậc 2", weight = 71, item_group = "nguyen_lieu_2", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.7, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 729, max = 891 },
 ]
 
 [[drop_band]]
 min_level = 81
 max_level = 90
-rolls = [
-  { chance = 0.4, items = [41], min = 817, max = 998 },
-  { chance = 0.19, items = [415] },
-  { chance = 0.01, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { chance = 0.031, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [593, 599, 605, 611], min = 2, max = 6 },
-  { chance = 0.017, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7715
+groups = [
+  { name = "Đá", weight = 19, items = [415] },
+  { name = "Trang bị cấp 51", weight = 1, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
+  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 3.1, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.7, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 817, max = 998 },
 ]
 
 [[drop_band]]
 min_level = 91
 max_level = 100
-rolls = [
-  { chance = 0.4, items = [41], min = 904, max = 1105 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.011, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { chance = 0.029, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [593, 599, 605, 611], min = 2, max = 6 },
-  { chance = 0.014, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7734
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Trang bị cấp 51", weight = 1.1, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
+  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.9, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 904, max = 1105 },
 ]
 
 [[drop_band]]
 min_level = 101
 max_level = 110
-rolls = [
-  { chance = 0.4, items = [41], min = 992, max = 1212 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.029, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [594, 600, 606, 612], min = 2, max = 6 },
-  { chance = 0.015, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7711
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.9, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 992, max = 1212 },
 ]
 
 [[drop_band]]
 min_level = 111
 max_level = 120
-rolls = [
-  { chance = 0.4, items = [41], min = 1079, max = 1319 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.029, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [594, 600, 606, 612], min = 2, max = 6 },
-  { chance = 0.015, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7711
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.9, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 1079, max = 1319 },
 ]
 
 [[drop_band]]
 min_level = 121
 max_level = 250
-rolls = [
-  { chance = 0.4, items = [41], min = 1166, max = 1426 },
-  { chance = 0.2, items = [415] },
-  { chance = 0.029, items = [10003] },
-  { chance = 0.003, items = [10004] },
-  { chance = 0.7, items = [594, 600, 606, 612], min = 2, max = 6 },
-  { chance = 0.015, items = [16] },
+
+[[drop_band.chests]]
+name = "Rương đồ"
+chance = 0.7711
+groups = [
+  { name = "Đá", weight = 20, items = [415] },
+  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
+  { name = "Trứng Gà", weight = 2.9, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
+]
+
+[[drop_band.chests]]
+name = "Rương tiền"
+chance = 0.4
+groups = [
+  { name = "Xu khóa", weight = 40, items = [41], min = 1166, max = 1426 },
 ]
 
 # ---- Bảng đồ rơi: hết ----

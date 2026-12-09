@@ -157,7 +157,7 @@ fn exported_toml_reads_back() {
     let def = cat();
     let mut c = def.clone();
     c.mobs[0].drops = vec![crate::data::Drop {
-        item: c.drop_bands[0].rolls[0].items[0],
+        item: c.drop_bands[0].chests[0].groups[0].items[0],
         qty: 2,
         chance: 0.25,
         unlocked: 0.0,
@@ -202,9 +202,9 @@ fn exported_toml_reads_back() {
     c.ai_tiers[0].max_level = 8;
     c.ai_boss.extra_turn += 1.0;
     c.mobs[1].ai = Some(c.ai_boss.clone());
-    // Dòng trang bị theo cấp: TOML có `gear_level`, `items = []`.
-    c.drop_bands[1].rolls[2].items.clear();
-    c.drop_bands[1].rolls[2].gear_level = Some(1);
+    // Nhóm trang bị theo cấp trong rương: TOML có `gear_level`, `items = []`.
+    c.drop_bands[1].chests[0].groups[1].items.clear();
+    c.drop_bands[1].chests[0].groups[1].gear_level = Some(1);
     for key in KEYS {
         let text = toml_of(key, &c, &def).unwrap();
         if key == LEVEL_EXP {

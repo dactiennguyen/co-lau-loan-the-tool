@@ -1078,6 +1078,35 @@ pub(crate) async fn items_all(State(a): State<Admin>) -> Json<Vec<ItemDefOut>> {
     )
 }
 
+/// Một nhóm vật phẩm đặt tên (`[[item_group]]`).
+#[derive(Serialize, ToSchema)]
+pub struct ItemGroupOut {
+    /// Mã nhóm, ghi vào `item_group` của nhóm trong rương.
+    pub key: String,
+    pub name: String,
+    /// Món của nhóm; mã lặp lại là món đó nhiều phần hơn.
+    pub items: Vec<u32>,
+}
+
+/// Nhóm vật phẩm đặt tên cho rương rơi (Nguyên liệu Bậc 1, Trứng thú…), sửa trong world.toml
+/// (docs/rules/drops.md#nhóm-vật-phẩm).
+#[utoipa::path(get, path = "/items/groups", tag = "Dữ liệu",
+    responses((status = 200, body = ApiResponse<Vec<ItemGroupOut>>)))]
+pub(crate) async fn item_groups(State(a): State<Admin>) -> Json<Vec<ItemGroupOut>> {
+    Json(
+        a.shared
+            .cat()
+            .item_groups
+            .iter()
+            .map(|g| ItemGroupOut {
+                key: g.key.clone(),
+                name: g.name.clone(),
+                items: g.items.clone(),
+            })
+            .collect(),
+    )
+}
+
 #[derive(Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct MobOut {

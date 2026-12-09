@@ -119,6 +119,9 @@ pub struct ExpectRowOut {
     pub quality: u8,
     /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
     pub unlocked: f64,
+    /// Nhóm của rương thứ mấy (từ 0) của nhóm cấp: các dòng cùng rương loại trừ nhau (mỗi rương tối đa một món).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chest: Option<u8>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -167,6 +170,7 @@ fn expect_out(cat: &Catalog, e: Expect) -> ExpectOut {
                 avg_qty: r.avg_qty,
                 quality: r.quality,
                 unlocked: r.unlocked,
+                chest: r.chest,
             })
             .collect(),
         xu_khoa: e.xu_khoa,

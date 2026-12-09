@@ -38,6 +38,7 @@ import type {
   ConfigKey,
   ConfigVersionRow,
   DropBand,
+  ItemGroup,
   Events,
   ExchangeRules,
   CraftDef,
@@ -836,6 +837,24 @@ const defaults: Record<ConfigKey, unknown> = {
         { chance: 0.02, items: [], gear_level: 51, min: 1, max: 1, quality: 1 },
       ],
     },
+    // Kiểu rương (như world.toml): Rương đồ (Đá, Nguyên liệu theo nhóm vật phẩm, trang bị cấp 51) và Rương tiền.
+    {
+      min_level: 61,
+      max_level: 100,
+      rolls: [],
+      chests: [
+        {
+          name: "Rương đồ",
+          chance: 0.77,
+          groups: [
+            { name: "Đá", weight: 20, items: [1203, 1203, 1204], min: 1, max: 1, quality: 1 },
+            { name: "Nguyên liệu Bậc 2", weight: 70, items: [], item_group: "nguyen_lieu_2", min: 2, max: 6, quality: 1 },
+            { name: "Trang bị cấp 51", weight: 1.6, items: [], gear_level: 51, min: 1, max: 1, quality: 1 },
+          ],
+        },
+        { name: "Rương tiền", chance: 0.4, groups: [{ name: "Xu khóa", weight: 40, items: [41], min: 642, max: 785, quality: 1 }] },
+      ],
+    },
   ] satisfies DropBand[],
   mob_drops: {
     "800": [{ item: 90, qty: 1, chance: 0.3, unlocked: 0.5 }],
@@ -1513,6 +1532,27 @@ function gearLevelProblems(bands: DropBand[], name = "drop_band"): string[] {
   return out;
 }
 
+/** Nhóm vật phẩm mẫu (`GET /items/groups`). */
+const SAMPLE_ITEM_GROUPS: ItemGroup[] = [
+  { key: "nguyen_lieu_1", name: "Nguyên liệu Bậc 1", items: [592, 598, 604, 610] },
+  { key: "nguyen_lieu_2", name: "Nguyên liệu Bậc 2", items: [593, 599, 605, 611] },
+  { key: "trung_thu", name: "Trứng thú", items: [10003, 10004] },
+  { key: "tien", name: "Tiền", items: [41, 40] },
+];
+
+/** Dòng kỳ vọng của các rương (tỉ lệ rương × phần nhóm), như `ground::expect`. */
+function chestRows(band: DropBand | undefined) {
+  return (band?.chests ?? []).flatMap((c, ci) => {
+    const total = c.groups.reduce((a, g) => a + Math.max(0, g.weight), 0);
+    return total > 0
+      ? c.groups.map((g) => {
+          const pool = g.item_group ? SAMPLE_ITEM_GROUPS.find((x) => x.key === g.item_group)?.items ?? [] : rollPool(g, allItems());
+          return { chance: (c.chance * Math.max(0, g.weight)) / total, pool, g, ci };
+        })
+      : [];
+  });
+}
+
 /** Kỳ vọng mỗi trận thắng (mẫu: tính thô từ bảng, không như core `ground::expect`). */
 function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
   const m = mobs.find((x) => x.id === mobId) ?? mobs[0];
@@ -1526,6 +1566,7 @@ function expect(mobId: number, bands: DropBand[], map: MobDropsMap): Expect {
   const rows = [
     ...own.map((d) => ({ source: "mob" as const, chance: one ? d.chance / total : d.chance, items: named([d.item]), min: d.qty, max: d.qty, avgQty: d.qty, quality: 1, unlocked: d.unlocked ?? 0 })),
     ...(one ? [] : band?.rolls ?? []).map((r) => ({ source: "band" as const, chance: r.chance, items: named(rollPool(r, allItems())), gearLevel: r.gear_level, min: r.min, max: r.max, avgQty: (r.min + r.max) / 2, quality: r.quality, unlocked: r.unlocked ?? 0 })),
+    ...(one ? [] : chestRows(band)).map(({ chance, pool, g, ci }) => ({ source: "band" as const, chance, items: named(pool), gearLevel: g.gear_level, min: g.min, max: g.max, avgQty: (g.min + g.max) / 2, quality: g.quality, unlocked: g.unlocked ?? 0, chest: ci })),
   ];
   const isXk = (r: (typeof rows)[number]) => r.items.length === 1 && r.items[0].id === 41;
   const xuKhoa = rows.filter(isXk).reduce((a, r) => a + r.chance * r.avgQty, 0) * (events().effective.xuKhoaPercent / 100);
@@ -2389,6 +2430,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const ids = q.get("ids")!.split(",").map(Number);
     return itemDefs.filter((i) => ids.includes(i.id)).map((d) => ({ ...d, slot: sampleSlot(d) }));
   }
+  if (p === "/items/groups") return SAMPLE_ITEM_GROUPS;
   if (p === "/items/all") {
     const all = allItems();
     const money = all.filter((d) => d.kind === "Tiền").sort((a, b) => a.id - b.id);

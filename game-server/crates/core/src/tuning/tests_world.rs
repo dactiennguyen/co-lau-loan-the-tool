@@ -349,8 +349,9 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
 fn a_gear_patch_refreshes_gear_level_rows() {
     let def = cat();
     let mut c = def.clone();
-    c.drop_bands[0].rolls[2].items.clear();
-    c.drop_bands[0].rolls[2].gear_level = Some(1);
+    // Nhóm "Trang bị cấp 1" của Rương đồ.
+    c.drop_bands[0].chests[0].groups[1].items.clear();
+    c.drop_bands[0].chests[0].groups[1].gear_level = Some(1);
     c.refresh_gear_pools();
     assert!(c.problems().is_empty(), "{:?}", c.problems());
     let level1 = crate::ground::gear_of_level(&c, 1);

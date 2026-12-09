@@ -333,6 +333,7 @@ async fn coins_from_a_won_battle_count_for_the_coin_quest() {
     cat.drop_bands = vec![DropBand {
         min_level: 1,
         max_level: 10,
+        chests: Vec::new(),
         rolls: vec![
             DropRoll {
                 chance: 1.0,

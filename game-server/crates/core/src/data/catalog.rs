@@ -55,6 +55,9 @@ pub struct Catalog {
     pub ground: crate::ground::GroundRules,
     #[serde(default, rename = "drop_band")]
     pub drop_bands: Vec<crate::ground::DropBand>,
+    /// Nhóm vật phẩm đặt tên cho rương rơi (docs/rules/drops.md#nhóm-vật-phẩm).
+    #[serde(default, rename = "item_group")]
+    pub item_groups: Vec<crate::ground::ItemGroup>,
     /// Trang bị thường theo cấp (`ground::gear_of_level`) cho dòng rơi `gear_level`, tính sẵn khi nạp (`parse`) và sau mỗi
     /// bản sửa (`tuning::Patch::apply`), không tính lại mỗi lần bốc. Đổi `items` hay `gear` bằng tay thì gọi
     /// `refresh_gear_pools`. Không có trong world.toml.

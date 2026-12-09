@@ -301,7 +301,7 @@ Các loại bước (`level`, `talk`, `give`, `kill`, `reach`, `stat`, `skill`, 
 ## Phần của các tính năng khác
 
 Mỗi phần có tài liệu và hàm kiểm của module mình: `[daily]` ([daily.md](daily.md)), `[[world_boss]]`
-([boss.md](boss.md)), `[ground]` và `[[drop_band]]` ([drops.md](drops.md)), `[[shop]]` và `[luong_exchange]`
+([boss.md](boss.md)), `[ground]`, `[[drop_band]]` và `[[item_group]]` ([drops.md](drops.md), [rương rơi](drops.md#rương-rơi)), `[[shop]]` và `[luong_exchange]`
 ([shops.md](shops.md)), `[market]` ([market.md](market.md#cấu-hình)), `[smith]` ([smith.md](smith.md)), `[welfare]` ([welfare.md](welfare.md)), `[[gift_code]]` ([giftcode.md](giftcode.md)), `[luyen_nguc]`
 ([luyen-nguc.md](luyen-nguc.md)), `[gold_bar]` ([gold-bar.md](gold-bar.md#cấu-hình)).
 

@@ -112,6 +112,7 @@ fn band_catalog() -> Catalog {
     cat.drop_bands = vec![DropBand {
         min_level: 1,
         max_level: 10,
+        chests: Vec::new(),
         rolls: vec![
             DropRoll {
                 chance: 1.0,
@@ -328,6 +329,7 @@ fn bad_tables_are_reported() {
     cat.drop_bands.push(DropBand {
         min_level: 10,
         max_level: 12,
+        chests: Vec::new(),
         rolls: vec![DropRoll {
             chance: 1.5,
             items: vec![77, 41],
@@ -378,6 +380,7 @@ fn expect_matches_a_small_table_worked_out_by_hand() {
     cat.drop_bands = vec![DropBand {
         min_level: 1,
         max_level: 500,
+        chests: Vec::new(),
         rolls: vec![
             DropRoll {
                 chance: 0.5,

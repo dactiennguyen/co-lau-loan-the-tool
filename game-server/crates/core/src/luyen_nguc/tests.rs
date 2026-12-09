@@ -210,9 +210,13 @@ fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
     };
     let (ln_before, out_before) = (band(&cat, ln), band(&cat, outside));
     assert!(!ln_before.is_empty());
-    cat.luyen_nguc.band_drop_percent = 200;
-    let doubled: Vec<f64> = ln_before.iter().map(|c| (c * 2.0).min(1.0)).collect();
-    assert_eq!(band(&cat, ln), doubled);
+    // Nửa: mọi dòng của bảng cấp (cả nhóm trong rương: tỉ lệ rương nhân %, phần nhóm giữ nguyên) còn một nửa.
+    cat.luyen_nguc.band_drop_percent = 50;
+    let halved = band(&cat, ln);
+    assert_eq!(halved.len(), ln_before.len());
+    for (h, b) in halved.iter().zip(&ln_before) {
+        assert!((h - b / 2.0).abs() < 1e-12, "{h} {b}");
+    }
     assert_eq!(band(&cat, outside), out_before);
     cat.luyen_nguc.band_drop_percent = 0;
     assert!(band(&cat, ln).is_empty());
@@ -254,6 +258,7 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
     let own = |min_level, max_level| DropBand {
         min_level,
         max_level,
+        chests: Vec::new(),
         rolls: vec![DropRoll {
             chance: 0.4,
             items: vec![stone],

@@ -131,7 +131,7 @@ pub fn warnings(cat: &Catalog) -> Vec<String> {
     cat.mobs
         .iter()
         .filter(|m| floor_mob(cat, m.id))
-        .filter(|m| crate::ground::band_of(cat, m).is_none_or(|b| b.rolls.is_empty()))
+        .filter(|m| crate::ground::band_of(cat, m).is_none_or(|b| b.is_empty()))
         .map(|m| {
             format!(
                 "luyen_nguc.drop_bands: quái {} {} (cấp {}) không có lần bốc nào trong bảng riêng: không rơi đồ theo cấp",

@@ -1691,6 +1691,9 @@ async fn items_market_bosses_events_and_sim() {
             .collect::<Vec<_>>(),
         [40, 41, 42]
     );
+    // Nhóm vật phẩm cho rương rơi.
+    let groups = get(&app, "/api/v1/admin/items/groups").await.json();
+    assert_eq!(groups.as_array().unwrap().len(), cat.item_groups.len());
 
     let r = get(&app, "/api/v1/admin/market/listings").await;
     assert_eq!(r.json()["total"], 0);
@@ -1922,7 +1925,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 121, "{ops:#?}");
+    assert_eq!(ops.len(), 122, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -2971,7 +2974,8 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
     assert_eq!(r.json()["keys"], json!([]));
 
     let mut bands = serde_json::to_value(&cat.drop_bands).unwrap();
-    bands[0]["rolls"][0]["chance"] = json!(1.0);
+    // Bảng world.toml kiểu rương: Rương đồ của nhóm đầu luôn ra.
+    bands[0]["chests"][0]["chance"] = json!(1.0);
     let r = post(
         &app,
         "/api/v1/admin/config/drops/curve",
@@ -3000,6 +3004,7 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
     let r = get(&app, "/api/v1/admin/config/export").await;
     let t = r.json()["toml"].as_str().unwrap().to_string();
     assert!(t.contains("[[drop_band]]"), "{t}");
+    assert!(t.contains("chests"), "{t}");
     assert_eq!(r.json()["keys"], json!(["drop_bands"]));
 }
 

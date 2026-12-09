@@ -20,9 +20,14 @@ phụ. Bậc 101 chưa có khoảng: lấy đúng mẫu đo (một mẫu mỗi m
 Món đã khai ở chỗ khác của world.toml giữ nguyên. Ghi đè vùng giữa hai dòng đánh dấu (không có thì thêm vào cuối):
 
     python3 game-server/tools/items-from-data.py
+
+Chỉ viết lại vùng bảng đồ rơi và nhóm vật phẩm (vùng vật phẩm đã được sửa tay sau lần sinh cuối, chạy cả file sẽ đè mất):
+
+    python3 game-server/tools/items-from-data.py --drops
 """
 import json
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -179,7 +184,29 @@ BANDS = [
     # để quái M3 Cổ Phong (125–209, 02/12) cũng có bảng; giữ một bậc vì chưa đo [Đoán].
     (121, 250, (0.40, 1166, 1426), (0.20, [415]), None, 0.029, 0.003, (0.70, 3), 0.015),
 ]
-MATERIALS = {1: [592, 598, 604, 610], 2: [593, 599, 605, 611], 3: [594, 600, 606, 612]}
+MATERIALS = {n: [591 + n, 597 + n, 603 + n, 609 + n] for n in range(1, 7)}
+
+# [[item_group]]: nhóm vật phẩm đặt tên cho rương rơi (docs/rules/drops.md#nhóm-vật-phẩm): (mã nhóm, tên, các mã).
+ITEM_GROUPS = [
+    *((f'nguyen_lieu_{n}', f'Nguyên liệu Bậc {n}', MATERIALS[n]) for n in range(1, 7)),
+    ('trung_thu', 'Trứng thú', [10003, 10004, 5, 6, 12]),
+    ('thuoc', 'Thuốc', [1, 2, 0, 10001]),
+    ('bua_bao_ve', 'Bùa bảo vệ', [35, 36, 37, 38]),
+    ('chuyen_hoa', 'Chuyển hoá trang bị', [616, 617, 618]),
+    ('linh_chau', 'Linh Châu', [18, 19, 20]),
+    ('bao_ruong', 'Bảo rương', [720, 721, 722, 730, 642]),
+    ('tien', 'Tiền', [41, 40]),
+]
+
+
+def chest(name, rows):
+    """Một rương từ các dòng đo độc lập (tỉ lệ, tên nhóm, phần TOML của món): ra = 1 − tích (1 − tỉ lệ), nhóm giữ tỉ lệ
+    đo làm phần (weight, %), nên trong rương nhóm hay ra hơn vẫn ra nhiều hơn và trận không ra gì của rương giữ y như đo."""
+    none = 1.0
+    for c, _, _ in rows:
+        none *= 1 - c
+    groups = [f'  {{ name = "{n}", weight = {round(c * 100, 2):g}, {what} }},' for c, n, what in rows]
+    return ['[[drop_band.chests]]', f'name = "{name}"', f'chance = {round(1 - none, 4):g}', 'groups = [', *groups, ']', '']
 
 
 def drops_block(game) -> str:
@@ -187,32 +214,42 @@ def drops_block(game) -> str:
     for it in game:
         if it['type'] in SLOT and not dead(it) and it['id'] not in NO_DROP:
             tiers.setdefault(it['level'], []).append(sid(it['id']))
+    ids = lambda xs: ', '.join(map(str, xs))
     out = [DROPS_BEGIN, '',
-           '# Bảng đồ rơi theo cấp quái. Mỗi lần bốc (rolls) độc lập: với xác suất chance rơi một món bốc đều trong items',
-           '# (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong min..max (mặc định 1). Mã 41 là Xu khóa (vào ví',
-           '# lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc định 1 Hiếm), đã khoá giao dịch khi',
-           '# nhặt. drops riêng của [[mob]] rơi thêm. Không rơi gì khi thua, bỏ chạy, tỷ thí, boss thế giới, hay khi cao',
-           '# hơn quái quá reward_max_gap (20) cấp.',
-           '# Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: Xu khóa 44%, Đá 20%, trang bị 10%, Trứng Gà 2%); 21 trở lên',
-           '# theo log app 01–27/11 (~120.000 trận thắng; tỉ lệ là phần trận có món đó). Từ cấp 21 gần như không đổi:',
-           '# Xu khóa 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp 21, 51–100',
-           '# đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5. Nguyên liệu',
-           '# từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh (Rỗng)',
-           '# từ cấp 31. Xem docs/rules/drops.md.', '']
+           '# Nhóm vật phẩm đặt tên (crates/core/src/ground/config.rs ItemGroup, docs/rules/drops.md#nhóm-vật-phẩm): một',
+           '# nhóm trong rương trỏ tới bằng item_group = "mã"; sửa danh sách ở đây là mọi rương trỏ tới đổi theo. Mã lặp lại',
+           '# là món đó nhiều phần hơn.', '']
+    for key, name, items in ITEM_GROUPS:
+        out += ['[[item_group]]', f'key = "{key}"', f'name = "{name}"', f'items = [{ids(items)}]', '']
+    out += ['# Bảng đồ rơi theo cấp quái, kiểu rương (docs/rules/drops.md#rương-rơi). Mỗi nhóm cấp có hai rương: Rương đồ',
+            '# (đá, trang bị, trứng, nguyên liệu, bình) và Rương tiền (Xu khóa). Mỗi trận thắng mỗi rương bốc chance một',
+            '# lần; ra thì bốc đúng một nhóm theo weight (so với tổng weight của rương), rồi một món đều trong nhóm (items,',
+            '# mã lặp lại để ra đúng tỉ lệ đo; hay item_group), số lượng đều trong min..max (mặc định 1). Một trận rơi tối',
+            '# đa 2 món. Mã 41 là Xu khóa (vào ví lúc nhặt). Trang bị rơi ra có hệ ngẫu nhiên và phẩm chất quality (mặc',
+            '# định 1 Hiếm), đã khoá giao dịch khi nhặt. drops riêng của [[mob]] rơi thêm. Không rơi gì khi thua, bỏ chạy,',
+            '# tỷ thí, boss thế giới, hay khi cao hơn quái quá reward_max_gap (20) cấp.',
+            '# Đổi từ bảng đo (các dòng bốc độc lập): chance của rương = 1 − tích (1 − tỉ lệ đo) các dòng gộp vào, weight của',
+            '# nhóm = tỉ lệ đo (%), nên phần trận rương không ra gì giữ y như đo, nhưng trận ra nhiều dòng cùng lúc nay chỉ',
+            '# còn một món mỗi rương. Số đo: 1–20 theo G1 (93 trận thắng ở M1, M2: Xu khóa 44%, Đá 20%, trang bị 10%, Trứng',
+            '# Gà 2%); 21 trở lên theo log app 01–27/11 (~120.000 trận thắng; tỉ lệ là phần trận có món đó). Từ cấp 21 gần',
+            '# như không đổi: Xu khóa 40%, Đá 20%, nguyên liệu 70%. Trang bị đúng bậc: quái 1–20 rơi đồ cấp 1, 21–50 đồ cấp',
+            '# 21, 51–100 đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5.',
+            '# Nguyên liệu từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh',
+            '# (Rỗng) từ cấp 31. Xem docs/rules/drops.md.', '']
     for lo, hi, xu, stone, equip, egg, egg2, mat, flask in BANDS:
-        rolls = [f'  {{ chance = {xu[0]}, items = [41], min = {xu[1]}, max = {xu[2]} }},',
-                 f'  {{ chance = {stone[0]}, items = [{", ".join(map(str, stone[1]))}] }},']
+        rows = [(stone[0], 'Đá', f'items = [{ids(stone[1])}]')]
         if equip:
-            rolls.append(f'  {{ chance = {equip[0]}, items = [{", ".join(map(str, tiers[equip[1]]))}] }},')
-        rolls.append(f'  {{ chance = {egg}, items = [10003] }},')
-        if egg2:
-            rolls.append(f'  {{ chance = {egg2}, items = [10004] }},')
+            rows.append((equip[0], f'Trang bị cấp {equip[1]}', f'items = [{ids(tiers[equip[1]])}]'))
         if mat:
-            rolls.append(f'  {{ chance = {mat[0]}, items = [{", ".join(map(str, MATERIALS[mat[1]]))}], min = 2, '
-                         f'max = 6 }},')
+            rows.append((mat[0], f'Nguyên liệu Bậc {mat[1]}', f'item_group = "nguyen_lieu_{mat[1]}", min = 2, max = 6'))
+        rows.append((egg, 'Trứng Gà', 'items = [10003]'))
+        if egg2:
+            rows.append((egg2, 'Trứng Linh Điểu', 'items = [10004]'))
         if flask:
-            rolls.append(f'  {{ chance = {flask}, items = [16] }},')
-        out += ['[[drop_band]]', f'min_level = {lo}', f'max_level = {hi}', 'rolls = [', *rolls, ']', '']
+            rows.append((flask, 'Bình Huyết Linh', 'items = [16]'))
+        out += ['[[drop_band]]', f'min_level = {lo}', f'max_level = {hi}', '']
+        out += chest('Rương đồ', rows)
+        out += chest('Rương tiền', [(xu[0], 'Xu khóa', f'items = [41], min = {xu[1]}, max = {xu[2]}')])
     out.append(DROPS_END)
     return '\n'.join(out)
 
@@ -349,6 +386,11 @@ def replace(text: str, begin: str, end: str, block: str, old_start: str | None =
 def main():
     raw = json.loads((ROOT / 'data/items.json').read_text())
     game = raw['items']
+    if '--drops' in sys.argv:
+        # Chỉ viết lại vùng bảng đồ rơi (vùng vật phẩm đã sửa tay sau khi sinh: chạy cả file sẽ đè mất).
+        WORLD.write_text(replace(WORLD.read_text(), DROPS_BEGIN, DROPS_END, drops_block(game)))
+        print(f'{len(BANDS)} bậc đồ rơi, {len(ITEM_GROUPS)} nhóm vật phẩm')
+        return
     obs = json.loads((TOOLS / 'item-stats-observed.json').read_text())
     text = WORLD.read_text()
     have = defined_ids(text)

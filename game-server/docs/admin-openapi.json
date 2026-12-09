@@ -7289,6 +7289,67 @@
         }
       }
     },
+    "/items/groups": {
+      "get": {
+        "tags": [
+          "Dữ liệu"
+        ],
+        "summary": "Nhóm vật phẩm đặt tên cho rương rơi (Nguyên liệu Bậc 1, Trứng thú…), sửa trong world.toml\n(docs/rules/drops.md#nhóm-vật-phẩm).",
+        "operationId": "item_groups",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Vec_ItemGroupOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/logins": {
       "get": {
         "tags": [
@@ -20431,6 +20492,72 @@
           }
         }
       },
+      "ApiResponse_Vec_ItemGroupOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "Một nhóm vật phẩm đặt tên (`[[item_group]]`).",
+              "required": [
+                "key",
+                "name",
+                "items"
+              ],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  },
+                  "description": "Món của nhóm; mã lặp lại là món đó nhiều phần hơn."
+                },
+                "key": {
+                  "type": "string",
+                  "description": "Mã nhóm, ghi vào `item_group` của nhóm trong rương."
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Vec_MapRow": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -23456,6 +23583,15 @@
             "format": "double",
             "description": "Xác suất dòng này ra mỗi trận thắng (đã nhân % tỉ lệ rơi của sự kiện)."
           },
+          "chest": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Nhóm của rương thứ mấy (từ 0) của nhóm cấp: các dòng cùng rương loại trừ nhau (mỗi rương tối đa một món).",
+            "minimum": 0
+          },
           "gearLevel": {
             "type": [
               "integer",
@@ -24353,6 +24489,33 @@
               "$ref": "#/components/schemas/SaleOut"
             },
             "description": "Mới nhất trước, tối đa 50."
+          }
+        }
+      },
+      "ItemGroupOut": {
+        "type": "object",
+        "description": "Một nhóm vật phẩm đặt tên (`[[item_group]]`).",
+        "required": [
+          "key",
+          "name",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Món của nhóm; mã lặp lại là món đó nhiều phần hơn."
+          },
+          "key": {
+            "type": "string",
+            "description": "Mã nhóm, ghi vào `item_group` của nhóm trong rương."
+          },
+          "name": {
+            "type": "string"
           }
         }
       },
