@@ -853,9 +853,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some((mut p, mut out)) = done? else {
         return Ok(());
     };
-    // Thanh vàng đầy thì đổi thưởng ngay (docs/rules/gold-bar.md#đổi-thưởng).
-    super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;
     if won {
+        // Thanh vàng đầy thì đổi thưởng ngay (docs/rules/gold-bar.md#đổi-thưởng).
+        super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;
         super::clan::battle_won(shared, id).await;
         match ticket {
             Some(ClanTicket::Raid(t)) => super::clan::raid::won(shared, id, t).await,

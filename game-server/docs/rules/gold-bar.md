@@ -26,7 +26,8 @@ cộng điểm trong `battle::rewards::apply_result_scaled`, đổi thưởng �
 
 ## Đổi thưởng
 
-Ngay sau khi cộng điểm của một trận thắng, **tự động**, không cần người chơi bấm gì:
+Ngay sau mỗi trận thắng quái (kể cả trận không cộng điểm nào, để thanh còn đầy từ trước vẫn được đổi), **tự động**,
+không cần người chơi bấm gì:
 
 ```text
 trong khi thanh ≥ cap:

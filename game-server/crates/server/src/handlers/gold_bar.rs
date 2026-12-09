@@ -5,7 +5,8 @@ use game_core::history::{self, Holdings};
 
 use crate::prelude::*;
 
-/// Gọi sau `act` của trận thắng: thanh đã đủ điểm thì đổi trong một transaction riêng (khoá dòng nhân vật rồi khoá trạng
+/// Gọi sau `act` của trận thắng, kể cả trận không cộng điểm nào (thanh còn đầy vì lần đổi trước lỗi, ví đầy hay admin
+/// vừa hạ giới hạn): thanh đã đủ điểm thì đổi trong một transaction riêng (khoá dòng nhân vật rồi khoá trạng
 /// thái của tài khoản, `GoldBarStore::gold_bar_exchange`), sửa `p` và thêm lời báo vào `out`. Lỗi database thì chỉ ghi
 /// log: điểm còn nguyên trong thanh, trận thắng sau đổi tiếp.
 pub(crate) async fn settle(
@@ -16,7 +17,7 @@ pub(crate) async fn settle(
     out: &mut Outcome,
 ) {
     let cat = shared.cat();
-    if out.gold_bar == 0 || !gold_bar::due(&cat.gold_bar, &p.character) {
+    if !gold_bar::due(&cat.gold_bar, &p.character) {
         return;
     }
     let id = p.character.id;
