@@ -343,6 +343,9 @@ Dữ liệu: 78.625 trận theo lượt (`battle_data` của `captures/f3-2026-1
 - Trọng số fit riêng từng nhóm (cùng đặc trưng như bảng trên): kiếm 0,34–0,45 ở quái cấp thấp, khoảng 0,85 ở bậc 51–83, 1,25–1,38 ở bậc 85+, 1,45–1,96 ở boss; thêm lượt từ 1,1–1,7 lên 3,5–4,5. Bộ trọng số chung khớp tốt quái cấp ≤ 46 (fit riêng chỉ hơn 0,003–0,02 log-likelihood mỗi nước), nhưng kém ở quái cấp 85+ (hơn 0,2) và boss (hơn 0,26–0,33). [Đo]
 - **Kỹ năng như nhau ở mọi quái:** khi đủ nội lực (từ 25–26), quái dùng kỹ năng ở 47–57% số lượt, kể cả boss. Boss dùng nhiều kỹ năng mỗi trận hơn (0,8–1,6 so với 0,1–0,35) chỉ vì trận dài hơn. [Đo]
 - Boss tính giờ (Sơn Tặc, Bạch Hổ) không đổi viên nên không có trong bảng.
+- Server remake dùng các bậc này (`[[ai_tier]]`, `[ai_boss]`), thêm bậc 1–9 dễ hơn (20%, chủ game chọn 09/12, khác game gốc)
+  và cho trang quản trị kéo độ khôn từng bậc, từng quái: [battle.md](../../../game-server/docs/rules/battle.md#quái-chọn-nước),
+  [admin.md](../../../game-server/docs/rules/admin.md#độ-khôn-quái).
 
 ### Quái dùng kỹ năng (29/11)
 

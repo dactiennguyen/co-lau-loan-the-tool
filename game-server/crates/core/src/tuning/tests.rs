@@ -199,6 +199,9 @@ fn exported_toml_reads_back() {
     c.clan_rules.filter.words.push("tu cam".into());
     c.gold_bar.cap += 1;
     c.gold_bar.period = crate::gold_bar::Period::Month;
+    c.ai_tiers[0].max_level = 8;
+    c.ai_boss.extra_turn += 1.0;
+    c.mobs[1].ai = Some(c.ai_boss.clone());
     // Dòng trang bị theo cấp: TOML có `gear_level`, `items = []`.
     c.drop_bands[1].rolls[2].items.clear();
     c.drop_bands[1].rolls[2].gear_level = Some(1);
@@ -217,6 +220,14 @@ fn exported_toml_reads_back() {
                 "{text}"
             );
             assert!(text.contains(&format!("hp = {}", c.mobs[1].hp)), "{text}");
+            assert!(text.contains("ai = {"), "{text}");
+            continue;
+        }
+        if key == MOB_AI {
+            let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+            let v = serde_json::json!({ "tiers": t["ai_tier"], "boss": t["ai_boss"] });
+            let back = Patch::from_json(key, &v).unwrap();
+            assert_eq!(back, Patch::current(key, &c, &def).unwrap(), "{key}");
             continue;
         }
         let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{key}: {e}\n{text}"));
@@ -266,6 +277,10 @@ fn exported_toml_reads_back() {
     assert!(!all.contains("===== shops"));
     assert!(all.contains("ground: thay [ground]"), "{all}");
     assert!(all.contains("gear_level = 1"), "{all}");
+    assert!(
+        all.contains("mob_ai: thay [[ai_tier]] và [ai_boss]"),
+        "{all}"
+    );
     assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
 }
 
@@ -1036,4 +1051,72 @@ fn a_saved_battle_patch_with_the_dropped_xu_per_gold_still_applies() {
     let next = patched(&def, &def, &p).unwrap();
     assert_eq!(next.battle.exp_per_star, 9);
     assert!(p.to_json().get("xu_per_gold").is_none());
+}
+
+/// Độ khôn quái (`mob_ai`): thay cả bậc cấp lẫn boss; bậc sai thứ tự bị từ chối; quái theo bậc mới.
+#[test]
+fn mob_ai_patch_replaces_the_tiers_and_the_boss() {
+    let def = cat();
+    let mut v = Patch::current(MOB_AI, &def, &def).unwrap().to_json();
+    assert_eq!(
+        v["tiers"][0]["max_level"],
+        json!(9),
+        "bậc 1–9 có sẵn trong world.toml"
+    );
+    assert_eq!(v["tiers"].as_array().unwrap().len(), 5);
+    let mut mob = def
+        .mobs
+        .iter()
+        .find(|m| !m.boss && m.ai.is_none())
+        .unwrap()
+        .clone();
+    mob.level = 5;
+    v["tiers"][0]["max_level"] = json!(4);
+    v["tiers"][0]["ai"]["extra_turn"] = json!(9.5);
+    v["boss"]["extra_turn"] = json!(0.0);
+    let next = patched(&def, &def, &Patch::from_json(MOB_AI, &v).unwrap()).unwrap();
+    assert_eq!(next.ai_tiers[0].max_level, 4);
+    assert_eq!(next.ai_boss.extra_turn, 0.0);
+    assert_eq!(
+        next.mob_ai(&mob),
+        &next.ai_tiers[1].ai,
+        "cấp 5 sang bậc tới 29"
+    );
+    mob.level = 3;
+    assert_eq!(next.mob_ai(&mob).extra_turn, 9.5);
+
+    let mut bad = v.clone();
+    bad["tiers"][1]["max_level"] = json!(2);
+    let err = patched(&def, &def, &Patch::from_json(MOB_AI, &bad).unwrap()).unwrap_err();
+    assert!(
+        err.iter().any(|e| e.contains("max_level tăng dần")),
+        "{err:?}"
+    );
+    bad["tiers"] = json!([]);
+    assert!(patched(&def, &def, &Patch::from_json(MOB_AI, &bad).unwrap()).is_err());
+
+    let mut huge = v.clone();
+    huge["boss"]["piece"][0] = json!(1e300);
+    let err = patched(&def, &def, &Patch::from_json(MOB_AI, &huge).unwrap()).unwrap_err();
+    assert!(err.iter().any(|e| e.contains("±1000")), "{err:?}");
+}
+
+/// Ô độ khôn riêng của quái trong `mobs`: không có thì JSON không có ô `ai` (dấu mặc định không đổi), có thì quái dùng.
+#[test]
+fn mobs_patch_carries_a_mob_own_ai() {
+    let def = cat();
+    let v = Patch::current(MOBS, &def, &def).unwrap().to_json();
+    assert!(v.as_array().unwrap().iter().all(|m| m.get("ai").is_none()));
+    let mut v2 = v.clone();
+    v2[0]["ai"] =
+        json!({ "piece": [0, 0, 0, 0, 0, 0, 0], "cascade": 0, "extra_turn": 0, "first_found": 0 });
+    let next = patched(&def, &def, &Patch::from_json(MOBS, &v2).unwrap()).unwrap();
+    let id = v[0]["id"].as_u64().unwrap() as u32;
+    let m = next.mob(id).unwrap();
+    assert_eq!(next.mob_ai(m), &crate::match3::AiWeights::default());
+    let back = patched(&next, &def, &Patch::from_json(MOBS, &v).unwrap()).unwrap();
+    assert!(
+        back.mob(id).unwrap().ai.is_none(),
+        "bỏ ô ai thì về theo bậc"
+    );
 }

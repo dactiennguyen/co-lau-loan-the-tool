@@ -338,6 +338,7 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::MOB_DROPS
         | tuning::DROP_QUALITY
         | tuning::BATTLE
+        | tuning::MOB_AI
         | tuning::CHARACTER
         | tuning::GROUND
         | tuning::LUYEN_NGUC => World,

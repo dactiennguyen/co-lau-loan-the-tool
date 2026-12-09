@@ -195,7 +195,7 @@ impl Default for BattleRules {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AiTier {
     pub max_level: u16,
@@ -211,9 +211,28 @@ pub(crate) fn ai(piece: [f64; 7], cascade: f64, extra_turn: f64, first_found: f6
     }
 }
 
+/// Mục cấu hình `mob_ai` (trang quản trị › Độ khôn quái): các bậc cấp `[[ai_tier]]` và boss `[ai_boss]` của world.toml.
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MobAiRules {
+    pub tiers: Vec<AiTier>,
+    pub boss: AiWeights,
+}
+
+/// Bậc 1–9 (chủ game chọn 09/12, khác game gốc): tính cách bậc ≤ 29 nhân nhỏ lại cho độ khôn 20%
+/// ([`crate::match3::with_smartness`]), cho người mới. Bốn bậc sau fit trên quái game gốc.
 pub(crate) fn default_ai_tiers() -> Vec<AiTier> {
     let t = |max_level, a| AiTier { max_level, ai: a };
     vec![
+        t(
+            9,
+            ai(
+                [0.262, 0.209, 0.161, 0.114, 0.027, 0.016, 0.012],
+                -0.023,
+                0.714,
+                0.508,
+            ),
+        ),
         t(
             29,
             ai(
@@ -321,6 +340,9 @@ pub(crate) fn check_mobs(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
+/// Trị tuyệt đối lớn nhất của một trọng số chọn nước (bộ mạnh nhất thanh % tạo ra cỡ 640).
+const AI_WEIGHT_MAX: f64 = 1000.0;
+
 pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     if cat.ai_tiers.is_empty()
         || cat
@@ -330,17 +352,18 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     {
         out.push("ai_tier: phải có ít nhất một bậc, max_level tăng dần".into());
     }
+    // Có giới hạn để tổng điểm một nước không tràn ra vô hạn (softmax ra NaN).
+    let ok = |v: &f64| v.is_finite() && v.abs() <= AI_WEIGHT_MAX;
     let finite = |a: &AiWeights| {
-        a.piece.iter().all(|v| v.is_finite())
-            && [a.cascade, a.extra_turn, a.first_found]
-                .iter()
-                .all(|v| v.is_finite())
+        a.piece.iter().all(ok) && [a.cascade, a.extra_turn, a.first_found].iter().all(ok)
     };
     if !cat.ai_tiers.iter().all(|t| finite(&t.ai))
         || !finite(&cat.ai_boss)
         || !cat.mobs.iter().all(|m| m.ai.as_ref().is_none_or(finite))
     {
-        out.push("ai: trọng số phải là số hữu hạn".into());
+        out.push(format!(
+            "ai: trọng số phải là số hữu hạn, trong ±{AI_WEIGHT_MAX}"
+        ));
     }
     let b = &cat.battle;
     if b.timed_blow_secs.0 == 0 || b.timed_blow_secs.0 > b.timed_blow_secs.1 {

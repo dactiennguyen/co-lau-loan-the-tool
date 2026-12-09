@@ -3978,6 +3978,168 @@
         }
       }
     },
+    "/config/mob-ai/smartness": {
+      "post": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Độ khôn (% 0–100) của từng bộ trọng số: 0% chọn bừa, 100% luôn chọn nước điểm cao nhất (đo như quái game gốc,\n`match3::smartness`).",
+        "operationId": "smartness",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmartnessReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SmartnessOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không có bộ nào hay quá 64 bộ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/config/mob-ai/weights": {
+      "post": {
+        "tags": [
+          "Cấu hình"
+        ],
+        "summary": "Bộ trọng số cùng tính cách với `base` có độ khôn gần `smart` nhất (cho thanh kéo %).",
+        "operationId": "weights",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeightsReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_WeightsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Độ khôn ngoài 0–100",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/config/shops/npcs": {
       "get": {
         "tags": [
@@ -4060,7 +4222,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar",
+            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai",
             "required": true,
             "schema": {
               "type": "string"
@@ -18938,6 +19100,58 @@
           }
         }
       },
+      "ApiResponse_SmartnessOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Độ khôn từng bộ, cùng thứ tự: % 0–100, một số lẻ.",
+            "required": [
+              "smart"
+            ],
+            "properties": {
+              "smart": {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "format": "double"
+                }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_SourcesOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -20465,6 +20679,59 @@
                 "stepText": {
                   "type": "string"
                 }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_WeightsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "description": "Bộ trọng số mới và độ khôn thật của nó (có khi thấp hơn số xin nếu bộ gốc không lên được tới đó).",
+            "required": [
+              "ai",
+              "smart"
+            ],
+            "properties": {
+              "ai": {
+                "type": "object"
+              },
+              "smart": {
+                "type": "number",
+                "format": "double"
               }
             }
           },
@@ -27541,6 +27808,38 @@
         },
         "additionalProperties": false
       },
+      "SmartnessOut": {
+        "type": "object",
+        "description": "Độ khôn từng bộ, cùng thứ tự: % 0–100, một số lẻ.",
+        "required": [
+          "smart"
+        ],
+        "properties": {
+          "smart": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "double"
+            }
+          }
+        }
+      },
+      "SmartnessReq": {
+        "type": "object",
+        "required": [
+          "weights"
+        ],
+        "properties": {
+          "weights": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "Các bộ trọng số (dạng `ai` của `[[ai_tier]]`: `piece`, `cascade`, `extra_turn`, `first_found`), tối đa 64."
+          }
+        },
+        "additionalProperties": false
+      },
       "SourceFlow": {
         "type": "object",
         "required": [
@@ -28375,6 +28674,42 @@
             "description": "Bản đã lưu (`null` khi `reset`)."
           }
         }
+      },
+      "WeightsOut": {
+        "type": "object",
+        "description": "Bộ trọng số mới và độ khôn thật của nó (có khi thấp hơn số xin nếu bộ gốc không lên được tới đó).",
+        "required": [
+          "ai",
+          "smart"
+        ],
+        "properties": {
+          "ai": {
+            "type": "object"
+          },
+          "smart": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "WeightsReq": {
+        "type": "object",
+        "required": [
+          "base",
+          "smart"
+        ],
+        "properties": {
+          "base": {
+            "type": "object",
+            "description": "Bộ đang có: giữ tính cách của nó, chỉ nhân lên hay nhỏ lại. Toàn 0 thì không có tính cách: trả lại y nguyên."
+          },
+          "smart": {
+            "type": "number",
+            "format": "double",
+            "description": "Độ khôn muốn có, % 0–100."
+          }
+        },
+        "additionalProperties": false
       },
       "WelfareOut": {
         "type": "object",

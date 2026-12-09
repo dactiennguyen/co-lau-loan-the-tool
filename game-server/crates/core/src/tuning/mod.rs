@@ -4,7 +4,7 @@
 //! Mở hộp, `[gear]` (trừ `drop_quality`, gồm `[gear.wing]`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
-//! đất (`[ground]`), thanh vàng (`[gold_bar]`).
+//! đất (`[ground]`), thanh vàng (`[gold_bar]`), độ khôn quái (`[[ai_tier]]` + `[ai_boss]`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
 //! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
@@ -30,8 +30,8 @@ use crate::clan::{CampRules, RaidRules};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
 use crate::data::{
-    BattleRules, Catalog, CharacterRules, Drop, MapDef, MobDef, NpcDef, PortalDef, QuestDef,
-    SpawnDef,
+    BattleRules, Catalog, CharacterRules, Drop, MapDef, MobAiRules, MobDef, NpcDef, PortalDef,
+    QuestDef, SpawnDef,
 };
 use crate::donate::DonateRules;
 use crate::gear::{GearTuning, QualityBand};
@@ -40,6 +40,7 @@ use crate::ground::{DropBand, GroundRules};
 use crate::lucky::LuckyRules;
 use crate::mail::level::LevelMail;
 use crate::market::MarketRules;
+use crate::match3::AiWeights;
 use crate::open::OpenDef;
 use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
@@ -83,6 +84,7 @@ pub const GROUND: &str = "ground";
 pub const LUYEN_NGUC: &str = "luyen_nguc";
 pub const CLAN_RULES: &str = "clan_rules";
 pub const GOLD_BAR: &str = "gold_bar";
+pub const MOB_AI: &str = "mob_ai";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -90,8 +92,8 @@ pub const GOLD_BAR: &str = "gold_bar";
 /// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại). `ground` (thêm 08/12
 /// tối), `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) và `clan_rules` (từ cấm, thưởng Bạch Hổ của sứ quân)
 /// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ). `gold_bar` (thanh vàng)
-/// không nhắc tới mục nào.
-pub const KEYS: [&str; 38] = [
+/// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào.
+pub const KEYS: [&str; 39] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -130,10 +132,10 @@ pub const KEYS: [&str; 38] = [
     LUYEN_NGUC,
     CLAN_RULES,
     GOLD_BAR,
+    MOB_AI,
 ];
 
-/// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
-/// quái theo mã.
+/// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`). Không thêm, bớt quái: client vẽ quái theo mã.
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct MobStats {
@@ -156,6 +158,10 @@ pub struct MobStats {
     pub xu: u64,
     /// `null`: mọi kỹ năng cùng hệ; `[]`: không dùng kỹ năng.
     pub skills: Option<Vec<u32>>,
+    /// Độ khôn riêng của quái này; không có thì theo bậc cấp hay boss (mục `mob_ai`). Không ghi khi không có, để JSON
+    /// của bản sửa cũ và dấu mặc định (`default_canonical`) không đổi.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai: Option<AiWeights>,
 }
 
 impl MobStats {
@@ -178,6 +184,7 @@ impl MobStats {
             exp: m.exp,
             xu: m.xu,
             skills: m.skills.clone(),
+            ai: m.ai.clone(),
         }
     }
 
@@ -198,6 +205,7 @@ impl MobStats {
         m.exp = self.exp;
         m.xu = self.xu;
         m.skills = self.skills.clone();
+        m.ai = self.ai.clone();
     }
 }
 
@@ -323,6 +331,8 @@ pub enum Patch {
     ClanRules(Box<crate::clan::ClanRules>),
     /// Thanh vàng (`[gold_bar]`): điểm mỗi thỏi vàng, mức đầy, kỳ, thưởng lần đầu và các lần sau.
     GoldBar(crate::gold_bar::GoldBarRules),
+    /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
+    MobAi(MobAiRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -388,6 +398,7 @@ impl Patch {
             LUYEN_NGUC => Self::LuyenNguc(read(value)?),
             CLAN_RULES => Self::ClanRules(Box::new(read(value)?)),
             GOLD_BAR => Self::GoldBar(read(value)?),
+            MOB_AI => Self::MobAi(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -432,6 +443,7 @@ impl Patch {
             Self::LuyenNguc(_) => LUYEN_NGUC,
             Self::ClanRules(_) => CLAN_RULES,
             Self::GoldBar(_) => GOLD_BAR,
+            Self::MobAi(_) => MOB_AI,
         }
     }
 
@@ -475,6 +487,7 @@ impl Patch {
             Self::LuyenNguc(x) => serde_json::to_value(x),
             Self::ClanRules(x) => serde_json::to_value(x),
             Self::GoldBar(x) => serde_json::to_value(x),
+            Self::MobAi(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -600,6 +613,10 @@ impl Patch {
             Self::LuyenNguc(x) => cat.luyen_nguc = pinned::luyen_nguc(x, &default.luyen_nguc),
             Self::ClanRules(x) => cat.clan_rules = (**x).clone(),
             Self::GoldBar(x) => cat.gold_bar = x.clone(),
+            Self::MobAi(x) => {
+                cat.ai_tiers = x.tiers.clone();
+                cat.ai_boss = x.boss.clone();
+            }
         }
         Ok(())
     }
@@ -655,6 +672,10 @@ impl Patch {
             LUYEN_NGUC => Self::LuyenNguc(cat.luyen_nguc.clone()),
             CLAN_RULES => Self::ClanRules(Box::new(cat.clan_rules.clone())),
             GOLD_BAR => Self::GoldBar(cat.gold_bar.clone()),
+            MOB_AI => Self::MobAi(MobAiRules {
+                tiers: cat.ai_tiers.clone(),
+                boss: cat.ai_boss.clone(),
+            }),
             _ => return None,
         })
     }
