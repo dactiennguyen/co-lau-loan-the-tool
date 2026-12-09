@@ -122,6 +122,25 @@ pub fn own_bands(cat: &Catalog, mob: u32) -> bool {
     !cat.luyen_nguc.drop_bands.is_empty() && floor_mob(cat, mob)
 }
 
+/// Cảnh báo (không chặn) khi lưu `luyen_nguc`: bảng riêng có bậc mà một quái Luyện Ngục không rơi được gì từ nó (cấp
+/// không nằm trong nhóm nào, hay nhóm của nó không có lần bốc). Quái đó không quay về bảng chung.
+pub fn warnings(cat: &Catalog) -> Vec<String> {
+    if cat.luyen_nguc.drop_bands.is_empty() {
+        return Vec::new();
+    }
+    cat.mobs
+        .iter()
+        .filter(|m| floor_mob(cat, m.id))
+        .filter(|m| crate::ground::band_of(cat, m).is_none_or(|b| b.rolls.is_empty()))
+        .map(|m| {
+            format!(
+                "luyen_nguc.drop_bands: quái {} {} (cấp {}) không có lần bốc nào trong bảng riêng: không rơi đồ theo cấp",
+                m.id, m.name, m.level
+            )
+        })
+        .collect()
+}
+
 /// % tỉ lệ ra của bảng rơi theo cấp cho quái `mob` (100 với quái ngoài Luyện Ngục).
 pub fn band_drop_percent(cat: &Catalog, mob: u32) -> u32 {
     if cat.luyen_nguc.band_drop_percent != 100 && floor_mob(cat, mob) {

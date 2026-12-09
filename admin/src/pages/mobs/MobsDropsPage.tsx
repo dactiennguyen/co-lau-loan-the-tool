@@ -74,10 +74,13 @@ export function MobsDropsPage() {
     const first = mobs.data.filter((m) => lnMobs.has(m.id)).sort((a, b) => a.level - b.level || a.id - b.id)[0]
     if (first) setMob(first.id)
   }, [tab, lnMobs, mobs.data, mob, setMob])
-  // Chưa chọn quái: lấy quái thường đầu tiên có nhóm cấp (như màn Đồ rơi cũ).
+  // Chưa chọn quái: lấy quái thường đầu tiên có nhóm cấp (như màn Đồ rơi cũ). Tab Luyện Ngục có quái của nó thì để
+  // effect ở trên chọn: hai lần đổi `?mob=` trong cùng một lượt thì lần sau đè lần trước.
   useEffect(() => {
-    if (mob == null && tab !== BASE && mobs.data?.length) setMob((mobs.data.find((m) => !m.boss && m.band) ?? mobs.data[0]).id)
-  }, [mob, tab, mobs.data, setMob])
+    if (mob != null || tab === BASE || !mobs.data?.length) return
+    if (tab === LN_TAB && lnMobs.size) return
+    setMob((mobs.data.find((m) => !m.boss && m.band) ?? mobs.data[0]).id)
+  }, [mob, tab, mobs.data, lnMobs, setMob])
 
   const drops = useCallback(
     (id: number) => dropSummary(id, mobDrops.draft, mobs.data?.find((m) => m.id === id)),

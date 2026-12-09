@@ -259,6 +259,18 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
     assert_eq!(rows(&cat, ln), vec![(vec![stone], 0.4, 1.0)]);
     assert_eq!(rows(&cat, outside), out_shared);
 
+    // Bảng riêng chỉ phủ cấp của một quái: các quái Luyện Ngục khác được cảnh báo, quái ngoài thì không.
+    let warned = warnings(&cat);
+    let others = cat
+        .mobs
+        .iter()
+        .filter(|m| floor_mob(&cat, m.id) && m.level != level)
+        .count();
+    assert!(others > 0 && warned.len() == others, "{warned:?}");
+    assert!(warned
+        .iter()
+        .all(|w| !w.contains(&format!("(cấp {level})"))));
+
     cat.luyen_nguc.band_drop_percent = 200;
     assert_eq!(rows(&cat, ln), vec![(vec![stone], 0.8, 1.0)]);
     cat.luyen_nguc.band_drop_percent = 100;
