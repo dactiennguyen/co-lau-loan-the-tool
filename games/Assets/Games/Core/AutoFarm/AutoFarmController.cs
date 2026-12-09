@@ -115,19 +115,17 @@ namespace Games.Core.AutoFarm
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>
-        /// Bấm "Bắt đầu" / "Tiếp tục" (<c>sqa.j()</c>): tạm dừng thì chạy tiếp; đang chạy thì thôi; chưa chọn quái, thiếu cấp,
-        /// hết giờ thì trả lỗi (chữ ở <see cref="AutoFarmErrorText"/>). Trả <see cref="AutoFarmError.None"/> khi qua hết (người gọi lưu cài
-        /// đặt, gọi <see cref="Begin"/>, đóng cửa sổ), <see cref="AutoFarmError.Handled"/> khi đã xử lý xong không cần báo.
+        /// Bấm "Bắt đầu" / "Tiếp tục" (<c>sqa.j()</c>): đang chạy thì thôi; chưa chọn quái, thiếu cấp, hết giờ thì trả lỗi (chữ ở
+        /// <see cref="AutoFarmErrorText"/>). Trả <see cref="AutoFarmError.None"/> khi qua hết (người gọi lưu cài đặt, gọi
+        /// <see cref="Begin"/> hay khi đang tạm dừng thì <see cref="ResumeWith"/>, đóng cửa sổ), <see cref="AutoFarmError.Handled"/> khi
+        /// không cần làm gì. Tạm dừng thì chỉ kiểm đã chọn quái: game gốc chạy tiếp ngay với cài đặt cũ, bản làm lại lấy cài đặt mới
+        /// của cửa sổ để đổi được quái (chủ game 09/12). Tạm dừng mà đã sang bản đồ khác thì kiểm đủ như lần chạy mới.
         /// </summary>
         public AutoFarmError StartPressed(AutoSettings s, int level, int map, int zone, long now)
         {
-            if (Paused)
-            {
-                Resume(map, zone, now);
-                return AutoFarmError.Handled;
-            }
-            if (Active) return AutoFarmError.Handled;
-            if (s == null || s.Mobs.Count == 0) return AutoFarmError.PickMob;
+            if (s == null || s.Mobs.Count == 0) return Active && !Paused ? AutoFarmError.Handled : AutoFarmError.PickMob;
+            if (Paused && map == Map) return AutoFarmError.None;
+            if (Active && !Paused) return AutoFarmError.Handled;
             if (level < Clock.Level) return AutoFarmError.LevelTooLow;
             if (Clock.Known && !Clock.Unlimited && Clock.Left(now) <= 0) return AutoFarmError.OutOfTime;
             return AutoFarmError.None;
@@ -221,6 +219,29 @@ namespace Games.Core.AutoFarm
             if (!Paused) return;
             if (map != Map || Running == null) StopWith(FarmText.LeftMap, now);
             else Send(Running, map, zone);
+        }
+
+        /// <summary>Tiếp tục từ cửa sổ Tự động khi đang tạm dừng: chạy tiếp với cài đặt <paramref name="s"/> (quái mới chọn), giữ số
+        /// trận và số thua như <see cref="Resume"/>. Đã sang bản đồ khác thì là lần chạy mới (<see cref="Begin"/>); giới hạn thua mới
+        /// đã chạm thì dừng có lời ngay.</summary>
+        public void ResumeWith(AutoSettings s, int map, int zone, long now)
+        {
+            if (!Paused) return;
+            if (s != null && s.Mobs.Count > 0)
+            {
+                if (map != Map)
+                {
+                    Begin(s, map, zone);
+                    return;
+                }
+                Running = s.Copy();
+                if (Running.LossLimit > 0 && Losses >= Running.LossLimit)
+                {
+                    StopWith(FarmText.Lost(Losses), now);
+                    return;
+                }
+            }
+            Resume(map, zone, now);
         }
 
         /// <summary>Nút "Tự chơi" trong trận (<c>sqa.h()</c> → <c>sqb.i()</c>): gửi <c>[2][2]</c>, rồi <c>j()</c>.</summary>

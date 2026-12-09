@@ -437,8 +437,8 @@ namespace Games.Tests
                 bao.onClick.Invoke();
                 Find<Button>(content, "MobRow Hổ Vằn (Lv.51)").onClick.Invoke();
                 Find<Button>(content, "MobRow Voi Mập (Lv.53)").onClick.Invoke();
-                Assert.IsTrue(hud.State.Auto.Mobs[0].Selected && hud.State.Auto.Mobs[1].Selected && hud.State.Auto.Mobs[2].Selected,
-                    "tích được nhiều loại cùng lúc");
+                Assert.IsTrue(hud.State.Auto.Mobs[2].Selected, "loại chạm sau cùng được chọn");
+                Assert.IsFalse(hud.State.Auto.Mobs[0].Selected || hud.State.Auto.Mobs[1].Selected, "chỉ chọn một loại: loại khác tự bỏ");
             }
             finally
             {

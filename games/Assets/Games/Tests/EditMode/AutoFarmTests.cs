@@ -193,8 +193,11 @@ namespace Games.Tests.EditMode
             Assert.AreEqual((AutoFarmPhase.Paused, AutoFarmSpec.Text.Paused), (_farm.Phase, _farm.StatusText));
             Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopPlain), (_io.Sent[1].kind, _io.Sent[1].extra));
             Assert.IsFalse(_farm.Pause(), "đang tạm dừng");
-            Assert.AreEqual(AutoFarmError.Handled, _farm.StartPressed(Mobs(), 1, 5, 0, 0), "Tiếp tục bỏ qua mọi kiểm");
-            Assert.AreEqual((AutoFarmPhase.Waiting, AutoMessages.Start), (_farm.Phase, _io.Sent[2].kind), "chạy tiếp gửi lại gói bắt đầu với cài đặt cũ");
+            Assert.AreEqual(AutoFarmError.PickMob, _farm.StartPressed(Mobs(), 1, 5, 0, 0), "Tiếp tục mà bỏ chọn hết quái");
+            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(7), 1, 5, 0, 0), "Tiếp tục chỉ kiểm đã chọn quái");
+            Assert.AreEqual(AutoFarmPhase.Paused, _farm.Phase, "StartPressed không tự chạy tiếp");
+            _farm.Resume(5, 0, 0);
+            Assert.AreEqual((AutoFarmPhase.Waiting, AutoMessages.Start), (_farm.Phase, _io.Sent[2].kind), "thanh: chạy tiếp gửi lại gói bắt đầu với cài đặt cũ");
             CollectionAssert.AreEqual(new[] { 7 }, _io.Sent[2].mobs);
             _farm.OnStatus(St(AutoMessages.Start, true), 0);
             _farm.Pause();
@@ -202,6 +205,64 @@ namespace Games.Tests.EditMode
             _farm.UserStop(0);
             Assert.AreEqual(AutoFarmPhase.Off, _farm.Phase);
             Assert.IsEmpty(_io.Sent, "đã gửi [2][0] lúc tạm dừng");
+        }
+
+        [Test]
+        public void Resume_from_the_window_uses_the_new_mob_and_keeps_the_losses()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.EnteredBattle();
+            _farm.LeftBattle(true, 0);
+            _farm.Phase = AutoFarmPhase.Seeking;
+            _farm.TargetMob = 42;
+            Assert.IsTrue(_farm.Pause());
+            _io.Payloads.Clear();
+            _farm.ResumeWith(Mobs(9), 5, 0, 0);
+            Assert.AreEqual((AutoFarmPhase.Waiting, AutoMessages.Start), (_farm.Phase, _io.Sent[0].kind));
+            CollectionAssert.AreEqual(new[] { 9 }, _io.Sent[0].mobs, "gửi quái mới chọn, không phải quái cũ");
+            CollectionAssert.AreEqual(new[] { 9 }, _farm.Running.Mobs);
+            Assert.AreEqual(BattleFlowSpec.AutoStop.NoTarget, _farm.TargetMob, "quên con đang nhắm");
+            Assert.AreEqual(1, _farm.Losses, "chạy tiếp giữ số trận thua");
+
+            _io.Payloads.Clear();
+            _farm.ResumeWith(Mobs(3), 5, 0, 0);
+            Assert.IsEmpty(_io.Sent, "không tạm dừng thì không làm gì");
+        }
+
+        [Test]
+        public void Resume_from_the_window_on_another_map_starts_a_new_run_there()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.EnteredBattle();
+            _farm.LeftBattle(true, 0);
+            _farm.Phase = AutoFarmPhase.Seeking;
+            Assert.IsTrue(_farm.Pause());
+            Assert.AreEqual(AutoFarmError.LevelTooLow, _farm.StartPressed(Mobs(9), 9, 6, 0, 0), "bản đồ khác: kiểm cấp như lần chạy mới");
+            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(9), 10, 6, 0, 0));
+            _io.Payloads.Clear();
+            _farm.ResumeWith(Mobs(9), 6, 1, 0);
+            Assert.AreEqual((AutoFarmPhase.Waiting, 6, 1), (_farm.Phase, _farm.Map, _farm.Zone));
+            CollectionAssert.AreEqual(new[] { 9 }, _io.Sent[0].mobs);
+            Assert.AreEqual(0, _farm.Losses, "lần chạy mới đếm thua lại từ 0");
+            Assert.IsEmpty(_io.Toasts, "không báo rời bản đồ");
+        }
+
+        [Test]
+        public void Resume_from_the_window_with_a_loss_limit_already_reached_stops()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.EnteredBattle();
+            _farm.LeftBattle(true, 0);
+            _farm.Phase = AutoFarmPhase.Seeking;
+            Assert.IsTrue(_farm.Pause());
+            AutoSettings s = Mobs(9);
+            s.LossLimit = 1;
+            _farm.ResumeWith(s, 5, 0, 0);
+            Assert.AreEqual(AutoFarmPhase.Off, _farm.Phase);
+            CollectionAssert.AreEqual(new[] { AutoFarmSpec.Text.Lost(1) }, _io.Toasts);
         }
 
         [Test]

@@ -143,7 +143,8 @@ namespace Games.UI.Screens
         {
             _autoTransport.Send(AutoMessages.OpenWindow());
             HudState s = Host._hud.State;
-            AutoSettings saved = AutoFarm.Active ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
+            // Tạm dừng rồi sang bản đồ khác: cài đặt đang chạy là của bản đồ cũ, lấy cài đặt đã lưu của bản đồ này.
+            AutoSettings saved = AutoFarm.Active && AutoFarm.Map == MapId ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
             saved?.Apply(AutoFarm.Play);
             s.Auto.LossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
             s.Auto.LoadPieces();
@@ -163,10 +164,17 @@ namespace Games.UI.Screens
                 if (list.Exists(a => a.Id == id)) continue;
                 list.Add(new AutoState.AutoMob
                 {
-                    Name = k.name, Level = k.level, Id = id, Selected = saved != null && saved.Mobs.Contains(id), Element = k.element,
-                    Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
+                    Name = k.name, Level = k.level, Id = id, Element = k.element, Sprite = k.mapSprite > 0 ? k.mapSprite : k.sprite,
                 });
             }
+            // Chỉ đánh một loại (chủ game 09/12): cài đặt cũ lưu nhiều loại thì giữ loại đầu tiên còn trên bản đồ.
+            if (saved != null)
+                foreach (int id in saved.Mobs)
+                    if (list.Find(a => a.Id == id) is AutoState.AutoMob first)
+                    {
+                        first.Selected = true;
+                        break;
+                    }
             return list;
         }
 
@@ -177,6 +185,7 @@ namespace Games.UI.Screens
         string OnAutoStart(AutoSettings s)
         {
             long now = AutoNow;
+            bool resume = AutoFarm.Paused;
             AutoFarmError error = AutoFarm.StartPressed(s, Level, MapId, ZoneNow, now);
             if (error != AutoFarmError.None) return AutoFarmErrorText.Of(error, AutoFarm.Clock.Level);
             HudPrefs.SaveAutoSettings(MapId, s.Write());
@@ -187,7 +196,9 @@ namespace Games.UI.Screens
             _seek.Reset();
             _challengeKey = -1;
             ResetAfter();
-            AutoFarm.Begin(s, MapId, ZoneNow);
+            // Tạm dừng rồi Tiếp tục: chạy với quái vừa chọn, quên con đang nhắm của lần trước.
+            if (resume) AutoFarm.ResumeWith(s, MapId, ZoneNow, now);
+            else AutoFarm.Begin(s, MapId, ZoneNow);
             return null;
         }
 

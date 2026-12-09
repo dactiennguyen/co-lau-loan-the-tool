@@ -19,6 +19,14 @@ namespace Games.UI.Screens
             _owner = owner;
         }
 
+        /// <summary>Chạm dòng quái <paramref name="mob"/>: chọn loại đó và bỏ các loại khác (chỉ đánh một loại, chủ game 09/12; game gốc
+        /// cho tích nhiều loại); chạm lại loại đang chọn thì bỏ chọn.</summary>
+        public void PickMob(AutoMob mob)
+        {
+            bool on = !mob.Selected;
+            foreach (AutoMob m in Mobs) m.Selected = on && m == mob;
+        }
+
         public sealed class AutoMob
         {
             public string Name = "";

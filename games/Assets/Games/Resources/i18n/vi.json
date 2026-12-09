@@ -279,7 +279,7 @@
       "default_order": "Đang dùng thứ tự mặc định.",
       "level_help": "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
       "level_title": "Mức tự đánh",
-      "mobs_hint": "Quái của bản đồ đang đứng, tích để chọn.",
+      "mobs_hint": "Quái của bản đồ đang đứng, chọn một loại để đánh.",
       "mobs_title": "Quái đánh",
       "no_mobs": "Bản đồ này không có quái thường.",
       "pick_chest": "Tự nhặt rương rơi trong tầm",

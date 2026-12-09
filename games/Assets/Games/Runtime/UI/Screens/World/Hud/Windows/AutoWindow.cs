@@ -154,8 +154,14 @@ namespace Games.UI.Screens
                 const float viewH = RowSpec.ViewH;
                 RectTransform list = Scroll(cur, "MobList", 0, mobs + RowSpec.Pad, w, viewH, out _);
                 float total = RowSpec.Step * s.Auto.Mobs.Count - RowSpec.Gap, first = Mathf.Max(0, (viewH - total) / 2);
+                var checks = new List<Image>();
+                void Pick(AutoState.AutoMob m)
+                {
+                    s.Auto.PickMob(m);
+                    for (int i = 0; i < checks.Count; i++) UiKit.SetSprite(checks[i], s.Auto.Mobs[i].Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                }
                 for (int i = 0; i < s.Auto.Mobs.Count; i++)
-                    MobRow(list, s.Auto.Mobs[i], first + RowSpec.Step * i, w);
+                    checks.Add(MobRow(list, s.Auto.Mobs[i], first + RowSpec.Step * i, w, Pick));
                 ContentHeight(list, Mathf.Max(viewH, total));
             }
 
@@ -398,8 +404,9 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
-        /// <summary>Một dòng quái: nền trong suốt cả dòng là nút (chạm đâu cũng tích / bỏ), trên đó ô tích, icon hệ, hình quái, tên.</summary>
-        static void MobRow(RectTransform list, AutoState.AutoMob m, float top, float w)
+        /// <summary>Một dòng quái: nền trong suốt cả dòng là nút (chạm đâu cũng chọn / bỏ, qua <paramref name="pick"/>), trên đó ô tích,
+        /// icon hệ, hình quái, tên. Trả ô tích để cửa sổ vẽ lại khi chọn loại khác.</summary>
+        static Image MobRow(RectTransform list, AutoState.AutoMob m, float top, float w, Action<AutoState.AutoMob> pick)
         {
             string label = $"{m.Name} (Lv.{m.Level})";
             Image row = UiKit.Image("MobRow " + label, list, new Color(1, 1, 1, 0));
@@ -418,11 +425,8 @@ namespace Games.UI.Screens
             Text name = UiKit.Txt(r, "Name", label, TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.MiddleLeft), RowSpec.NameX - x0,
                 (RowSpec.H - LineSpec.Check) / 2 + TextDy.Check, w - RowSpec.NameX - AutoSpec.MobX, LineSpec.Check);
             name.raycastTarget = false;
-            UiKit.Click(row, () =>
-            {
-                m.Selected = !m.Selected;
-                UiKit.SetSprite(check, m.Selected ? AutoSpec.CheckOn : AutoSpec.CheckOff);
-            }).transition = Selectable.Transition.None;
+            UiKit.Click(row, () => pick(m)).transition = Selectable.Transition.None;
+            return check;
         }
 
         /// <summary>Hình quái: bước đầu của động tác 0 tấm đi (<c>sprite + 1</c>; thiếu thì tấm cục theo hệ, như hộp VS), thu vừa ô
