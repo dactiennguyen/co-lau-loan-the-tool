@@ -77,6 +77,11 @@ pub mod social {
     pub use crate::packets::social::client::*;
 }
 
+/// Kiểm tra thiết bị (DeviceCheck, DeviceReport; docs/rules/device.md).
+pub mod device {
+    pub use crate::packets::device::client::*;
+}
+
 /// Sổ danh hiệu (giao thức 14).
 pub mod titles {
     pub use crate::packets::titles::client::*;

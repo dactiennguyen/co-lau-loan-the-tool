@@ -24,6 +24,8 @@ const RULES: [AlertRule, string][] = [
   ["fast_actions", "Đi nước nhanh như máy"],
   ["move_reject", "Đi quá tốc, sai luật đi"],
   ["nonstop", "Đánh liền nhiều giờ"],
+  ["device_tamper", "Công cụ can thiệp vào game"],
+  ["device_rooted", "Máy root, jailbreak, giả lập"],
 ];
 const SEVERITIES: [AlertSeverity, string][] = [
   ["low", "Thấp"],
@@ -71,6 +73,7 @@ export const ALERT_RULES_DEFAULT: AlertRules = {
   move_min_rejects: 60,
   nonstop_hours: 8,
   nonstop_gap_minutes: 10,
+  device_checks: true,
 };
 
 function row(
@@ -107,6 +110,18 @@ function row(
 }
 
 const alerts: AlertRow[] = [
+  row(14, "device_tamper", 105, "Bot Một", "high", "new", 2 * 60_000, {
+    platform: "android", flags: ["root", "frida", "hook"], checked: ["root", "emulator", "frida", "hook", "debugger", "system_debuggable"],
+    appVersion: "0.1.118", model: "Xiaomi Redmi Note 12",
+    evidence: ["su:/sbin/su", "maps:frida-agent-64.so", "thread:gum-js-loop", "port:27042", "libc:open trampoline"],
+    at: Date.now() - 2 * 60_000,
+  }, 2),
+  row(13, "device_rooted", 105, "Bot Một", "low", "new", 2 * 60_000, {
+    platform: "android", flags: ["root", "frida", "hook"], checked: ["root", "emulator", "frida", "hook", "debugger", "system_debuggable"],
+    appVersion: "0.1.118", model: "Xiaomi Redmi Note 12",
+    evidence: ["su:/sbin/su", "maps:frida-agent-64.so", "thread:gum-js-loop", "port:27042", "libc:open trampoline"],
+    at: Date.now() - 2 * 60_000,
+  }, 2),
   row(12, "fast_actions", 105, "Bot Một", "high", "new", 3 * 60_000, {
     hours: 24, battles: 212, fast: 198, regular: 40, auto: 0, fastMs: 300, regularSdMs: 25, minBattles: 10, minActions: 5,
     bestMedianMs: 12, avgMedianMs: 31, minMs: 4, lastAt: Date.now() - 4 * 60_000,

@@ -1293,6 +1293,9 @@ move_min_rejects = 60
 # hết một đoạn; 0 là tắt.
 nonstop_hours = 8
 nonstop_gap_minutes = 10
+# Kiểm tra thiết bị (docs/rules/device.md): client kiểm root, Frida, hook, debugger… lúc vào game và báo server (cảnh báo
+# device_tamper, device_rooted). false: lần vào game sau client không kiểm nữa, server bỏ báo cáo đang tới.
+device_checks = true
 
 # Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10) và phút miễn
 # phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi

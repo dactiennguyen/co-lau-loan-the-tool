@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   Alert,
   App,
@@ -27,6 +27,8 @@ import { EQUIP_SLOTS } from '@/lib/constants'
 import { ElementTag, ItemElementCell, ItemKindCell, ItemLinesCell, ItemNameCell, LockedTag, MONEY, OnlineTag, ToneTag, statColor } from '@/components/GameCells'
 import { StatCard } from '@/components/StatCard'
 import { timeLeft } from '@/lib/titleBook'
+import { cleanFlags, deviceLine, foundFlags } from '@/lib/device'
+import { DeviceFlags } from '@/components/DeviceFlags'
 import type { Item, OwnedTitle, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
@@ -208,6 +210,11 @@ export function PlayerDetailPage() {
             // Lịch sử trận, đồ, đập, đăng nhập thuộc Nhật ký: không có quyền thì ẩn tab.
             ...(canLogs ? [{ key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> }] : []),
             {
+              key: 'device',
+              label: deviceTabLabel(d.device?.flags.map((f) => f.code) ?? []),
+              children: <DeviceTab d={d} />,
+            },
+            {
               key: 'account',
               label: 'Tài khoản',
               children: (
@@ -230,6 +237,76 @@ export function PlayerDetailPage() {
       <LockAccountModal open={lockOpen} player={d} onClose={() => setLockOpen(false)} />
       <ResetPasswordModal open={passwordOpen} player={d} onClose={() => setPasswordOpen(false)} />
       <EditPlayerModal open={editOpen} player={d} onClose={() => setEditOpen(false)} />
+    </Space>
+  )
+}
+
+/** Nhãn tab Thiết bị: đếm dấu vết, không đếm cờ chỉ để biết (`check_crashed`). */
+function deviceTabLabel(codes: readonly string[]): string {
+  const found = foundFlags(codes).length
+  return found ? `Thiết bị (${found})` : 'Thiết bị'
+}
+
+/** Báo cáo thiết bị mới nhất (game-server/docs/rules/device.md). */
+function DeviceTab({ d }: { d: PlayerDetail }) {
+  const v = d.device
+  if (!v)
+    return <Alert type="info" showIcon title="Chưa có báo cáo thiết bị: người chơi chưa vào game bằng bản có kiểm tra thiết bị." />
+  const names = Object.fromEntries([...v.flags, ...v.checked].map((f) => [f.code, f.name]))
+  const codes = v.flags.map((f) => f.code)
+  const clean = cleanFlags(
+    codes,
+    v.checked.map((f) => f.code),
+  )
+  return (
+    <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+      <Descriptions bordered column={{ xs: 1, md: 2 }} size="small">
+        <Descriptions.Item label="Thiết bị" span={2}>
+          {deviceLine(v.platform, v.model, v.appVersion)}
+        </Descriptions.Item>
+        <Descriptions.Item label="Hệ điều hành">{v.os || '—'}</Descriptions.Item>
+        <Descriptions.Item label="Mã máy (đã băm)">
+          {v.deviceId ? (
+            <Space size={8} wrap>
+              <Link to={`/history/logins?device=${v.deviceId}`}>
+                <span className="num">{v.deviceId.slice(0, 12)}…</span>
+              </Link>
+              <Link to={`/history/logins?devicesOf=${encodeURIComponent(d.account.username)}`}>Nick khác cùng máy</Link>
+            </Space>
+          ) : (
+            'không rõ'
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Thấy" span={2}>
+          <Space size={4} wrap>
+            {foundFlags(codes).length === 0 && <ToneTag tone={BRAND.success}>Không thấy gì</ToneTag>}
+            {codes.length > 0 && <DeviceFlags codes={codes} names={names} />}
+          </Space>
+        </Descriptions.Item>
+        <Descriptions.Item label="Đã kiểm, không thấy" span={2}>
+          {clean.map((c) => names[c] ?? c).join(', ') || '—'}
+        </Descriptions.Item>
+        <Descriptions.Item label="Bằng chứng" span={2}>
+          {v.evidence.length ? (
+            <Space orientation="vertical" size={2}>
+              {v.evidence.map((x) => (
+                <Typography.Text key={x} code>
+                  {x}
+                </Typography.Text>
+              ))}
+            </Space>
+          ) : (
+            '—'
+          )}
+        </Descriptions.Item>
+        <Descriptions.Item label="Báo lần đầu">{formatTime(v.firstAt)}</Descriptions.Item>
+        <Descriptions.Item label="Báo gần nhất">{formatTime(v.at)}</Descriptions.Item>
+        <Descriptions.Item label="Số báo cáo">{formatCount(v.reports)}</Descriptions.Item>
+      </Descriptions>
+      <Typography.Text type="secondary">
+        Client tự kiểm rồi báo khi vào game và khi lần kiểm lại thấy điều mới; người sửa client có thể giấu hay giả. Cảnh
+        báo ở trang Cảnh báo (loại Công cụ can thiệp, Máy root).
+      </Typography.Text>
     </Space>
   )
 }

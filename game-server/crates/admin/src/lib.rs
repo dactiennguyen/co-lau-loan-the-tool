@@ -396,6 +396,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(logs::logins))
         .routes(routes!(logs::player_logins))
         .routes(routes!(logs::login_ips))
+        .routes(routes!(logs::login_devices))
         .routes(routes!(logs::journal))
         .routes(routes!(logs::history_labels))
         .route_layer(middleware::from_fn_with_state(admin.clone(), auth::require));

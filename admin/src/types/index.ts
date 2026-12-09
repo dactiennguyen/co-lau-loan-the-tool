@@ -263,6 +263,32 @@ export interface PlayerDetail {
   account: Account;
   /** Luật lên cấp, để form Sửa xem trước ô Cộng EXP (cùng phép tính `characters::gain_exp` của máy chủ). */
   leveling: Leveling;
+  /** Báo cáo thiết bị mới nhất (game-server/docs/rules/device.md); null khi client chưa gửi (bản cũ). */
+  device: DeviceInfo | null;
+}
+
+export interface DeviceFlagName {
+  code: string;
+  name: string;
+}
+
+/** Ô "Thiết bị": DeviceReport mới nhất client gửi (client tự báo, không tin tuyệt đối). */
+export interface DeviceInfo {
+  platform: string;
+  platformName: string;
+  appVersion: string;
+  model: string;
+  os: string;
+  /** Mã máy đã băm (32 hex); rỗng: client không đọc được. */
+  deviceId: string;
+  /** Cờ thấy; rỗng là không thấy gì trong các cờ đã kiểm. */
+  flags: DeviceFlagName[];
+  /** Cờ client kiểm được (cờ không có ở đây là chưa biết). */
+  checked: DeviceFlagName[];
+  evidence: string[];
+  firstAt: number;
+  at: number;
+  reports: number;
 }
 
 export interface Leveling {
@@ -1159,12 +1185,26 @@ export interface LoginLog {
   endReason: SessionEnd | null;
   endReasonName: string | null;
   endNote: string | null;
+  /** Máy đã vào game (client báo); null: client cũ, chưa vào nhân vật. */
+  device: LoginDevice | null;
+}
+
+/** Máy của một lần vào game (client tự báo, không tin tuyệt đối). */
+export interface LoginDevice {
+  platform: string;
+  platformName: string;
+  model: string;
+  os: string;
+  /** Mã máy đã băm (32 hex); rỗng: client không đọc được. */
+  id: string;
 }
 
 export interface LoginFilter {
   q?: string;
   username?: string;
   ip?: string;
+  /** Mã máy đã băm. */
+  device?: string;
   result?: string;
   channel?: string;
   from?: number;
@@ -1176,6 +1216,20 @@ export interface SharedIps {
   days: number;
   since: number;
   ips: { ip: string; others: number; accounts: { username: string; count: number; lastAt: number }[] }[];
+}
+
+export interface SharedDevices {
+  username: string;
+  days: number;
+  since: number;
+  /** Các máy tài khoản đã vào game, máy có tài khoản khác trước. model, os: của lần vào mới nhất từ máy đó. */
+  devices: {
+    id: string;
+    model: string;
+    os: string;
+    others: number;
+    accounts: { username: string; count: number; lastAt: number }[];
+  }[];
 }
 
 export type JournalKind =

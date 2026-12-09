@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Alert, Button, Segmented, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
-import { ApartmentOutlined, ReloadOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, MobileOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { AdminHistoryService, SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
@@ -304,7 +304,7 @@ function Actions({ id }: { id: number }) {
   )
 }
 
-/** Đăng nhập của tài khoản sở hữu nhân vật, cùng IP với tài khoản khác. */
+/** Đăng nhập của tài khoản sở hữu nhân vật, cùng IP / cùng máy với tài khoản khác. */
 function Logins({ id }: { id: number }) {
   const [page, setPage] = useState(1)
   const [result, setResult] = useState<string | undefined>()
@@ -330,11 +330,18 @@ function Logins({ id }: { id: number }) {
           options={(labels.data?.loginResults ?? []).map((l) => ({ value: l.code, label: l.name }))}
         />
         {user && (
-          <Link to={`/history/logins?ipsOf=${encodeURIComponent(user)}`}>
-            <Button size="small" icon={<ApartmentOutlined />}>
-              Cùng IP với tài khoản khác
-            </Button>
-          </Link>
+          <Space>
+            <Link to={`/history/logins?ipsOf=${encodeURIComponent(user)}`}>
+              <Button size="small" icon={<ApartmentOutlined />}>
+                Cùng IP với tài khoản khác
+              </Button>
+            </Link>
+            <Link to={`/history/logins?devicesOf=${encodeURIComponent(user)}`}>
+              <Button size="small" icon={<MobileOutlined />}>
+                Cùng máy với tài khoản khác
+              </Button>
+            </Link>
+          </Space>
         )}
       </Space>
       {q.error && <Alert type="error" showIcon title={errorMessage(q.error, 'Không đọc được lịch sử đăng nhập')} />}

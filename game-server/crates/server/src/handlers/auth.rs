@@ -282,7 +282,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             super::effects::seen(conn, &p.character, now);
             super::titles::seen(conn, &p);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
-            // Sứ quân (giao thức 9): Config ngay sau Durability (client xin Mine khi nhận); thẻ gửi sau cùng.
+            // Kiểm tra thiết bị (docs/rules/device.md): client cũ bỏ qua; client mới chỉ gửi DeviceReport sau gói này.
+            super::device::invite(w, shared, conn).await?;
+            // Sứ quân (giao thức 9): Config ngay sau DeviceCheck (client xin Mine khi nhận); thẻ gửi sau cùng.
             super::clan::enter(w, shared, c).await?;
             if let Some(q) = p.daily.quest {
                 let body = crate::packets::daily::news_body(cat, &daily::News::Quest(q));

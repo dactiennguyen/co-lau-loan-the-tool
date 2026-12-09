@@ -182,13 +182,15 @@ export function LoginsTable({
   pagination,
   onIp,
   onUser,
+  onDevice,
 }: {
   rows?: LoginLog[]
   loading: boolean
   pagination: TablePaginationConfig | false
-  /** Bấm IP / tên: lọc theo đó (trang cả server). */
+  /** Bấm IP / tên / máy: lọc theo đó (trang cả server). */
   onIp?: (ip: string) => void
   onUser?: (u: string) => void
+  onDevice?: (id: string) => void
 }) {
   const cols: TableColumnsType<LoginLog> = [
     { title: 'Lúc', dataIndex: 'at', width: 150, render: time },
@@ -227,6 +229,30 @@ export function LoginsTable({
         ) : (
           <span className="num">{v}</span>
         ),
+    },
+    {
+      title: 'Máy',
+      key: 'device',
+      width: 170,
+      render: (_, r) => {
+        const d = r.device
+        if (!d) return <Typography.Text type="secondary">—</Typography.Text>
+        const name = d.model || d.platformName
+        return (
+          <Tooltip
+            title={
+              <>
+                {d.platformName}
+                {d.os && <> · {d.os}</>}
+                <br />
+                Mã máy: {d.id ? <span className="num">{d.id}</span> : 'không rõ'}
+              </>
+            }
+          >
+            {onDevice && d.id ? <Typography.Link onClick={() => onDevice(d.id)}>{name}</Typography.Link> : <span>{name}</span>}
+          </Tooltip>
+        )
+      },
     },
     {
       title: 'Giao thức',

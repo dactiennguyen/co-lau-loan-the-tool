@@ -43,6 +43,11 @@ pub enum AlertRule {
     MoveReject,
     /// Đánh tay liền nhiều giờ không nghỉ (không kể trận lúc bật tự động của game).
     NonStop,
+    /// Client báo công cụ can thiệp: Frida, hook, debugger, thư viện lạ, công cụ gian lận (`crate::device`). Ghi ngay khi
+    /// nhận DeviceReport, không qua lần quét.
+    DeviceTamper,
+    /// Client báo máy đã mở khoá: root, jailbreak, giả lập, tắt SIP (`crate::device`). Ghi ngay khi nhận DeviceReport.
+    DeviceRooted,
 }
 
 impl AlertRule {
@@ -56,6 +61,8 @@ impl AlertRule {
             Self::FastActions => "fast_actions",
             Self::MoveReject => "move_reject",
             Self::NonStop => "nonstop",
+            Self::DeviceTamper => "device_tamper",
+            Self::DeviceRooted => "device_rooted",
         }
     }
 
@@ -78,6 +85,7 @@ impl AlertRule {
             Self::FastActions => r.fast_window_hours as u64 * HOUR_MS,
             Self::MoveReject => r.move_window_hours as u64 * HOUR_MS,
             Self::NonStop => NONSTOP_WINDOW_MS,
+            Self::DeviceTamper | Self::DeviceRooted => crate::device::ALERT_SPAN_MS,
         }
     }
 }
@@ -93,6 +101,8 @@ impl Msg for AlertRule {
             Self::FastActions => "admin.text.alert_rule.fast_actions",
             Self::MoveReject => "admin.text.alert_rule.move_reject",
             Self::NonStop => "admin.text.alert_rule.nonstop",
+            Self::DeviceTamper => "admin.text.alert_rule.device_tamper",
+            Self::DeviceRooted => "admin.text.alert_rule.device_rooted",
         }
     }
 }
@@ -250,6 +260,9 @@ pub struct AlertRules {
     pub nonstop_hours: u32,
     /// Nghỉ giữa hai trận tay quá chừng này phút (1–240) là hết một đoạn liền.
     pub nonstop_gap_minutes: u32,
+    /// Kiểm tra thiết bị (`crate::device`, docs/rules/device.md): tắt thì DeviceCheck lúc vào game báo client không kiểm, và
+    /// server bỏ DeviceReport (công tắc từ xa, không cần bản client mới). Không theo `enabled` (đó chỉ là lần quét).
+    pub device_checks: bool,
 }
 
 impl Default for AlertRules {
@@ -288,6 +301,7 @@ impl Default for AlertRules {
             move_min_rejects: 60,
             nonstop_hours: 8,
             nonstop_gap_minutes: 10,
+            device_checks: true,
         }
     }
 }

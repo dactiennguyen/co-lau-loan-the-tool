@@ -11,6 +11,7 @@ mod arena;
 mod boss;
 mod clan;
 mod config;
+mod device;
 mod donate;
 mod friends;
 mod gift;

@@ -7,7 +7,9 @@ import type {
   HistoryLabels,
   JournalLog,
   LoginLog,
+  SharedDevices,
   SharedIps,
+  LoginDevice,
   ApplyResult,
   GiftBatch,
   GiftCode,
@@ -362,8 +364,44 @@ const detail = (id: number): PlayerDetail => {
       pointsPerLevel: 4,
       skillPointsPerLevel: 1,
     },
+    device: sampleDevice(r.id),
   };
 };
+
+/** Thiết bị mẫu: 105 có Frida trên máy root, 104 máy sạch, 101 chưa gửi (bản cũ). */
+/** Máy mẫu (mã máy đã băm giả) của lịch sử đăng nhập và ô Thiết bị. */
+const SAMPLE_DEVICES: LoginDevice[] = [
+  { platform: "android", platformName: "Android", model: "Xiaomi Redmi Note 12", os: "Android OS 13 / API-33", id: "3f9a0c7e51b24d68a1e0c4b79d2f6a15" },
+  { platform: "android", platformName: "Android", model: "Samsung Galaxy A54", os: "Android OS 14 / API-34", id: "8c21d4e0f7a94b3c9e6d1a2b5f0c7e48" },
+  { platform: "ios", platformName: "iOS", model: "iPhone14,5", os: "iOS 17.5.1", id: "b07e6f19c3d54a28e9f1047d6c2b8a93" },
+  { platform: "windows", platformName: "Windows", model: "System Product Name (ASUS)", os: "Windows 11 (10.0.22631) 64bit", id: "" },
+];
+
+function sampleDevice(id: number): PlayerDetail["device"] {
+  const flag = (code: string, name: string) => ({ code, name });
+  const checked = [
+    flag("root", "Root"),
+    flag("emulator", "Giả lập"),
+    flag("frida", "Frida"),
+    flag("hook", "Hook"),
+    flag("debugger", "Debugger"),
+    flag("system_debuggable", "Hệ điều hành bản debug"),
+  ];
+  if (id === 105)
+    return {
+      platform: "android", platformName: "Android", appVersion: "0.1.118", model: "Xiaomi Redmi Note 12",
+      os: "Android OS 13 / API-33", deviceId: SAMPLE_DEVICES[0].id,
+      flags: [flag("root", "Root"), flag("frida", "Frida"), flag("hook", "Hook")], checked,
+      evidence: ["su:/sbin/su", "maps:frida-agent-64.so", "thread:gum-js-loop", "port:27042", "libc:open trampoline"],
+      firstAt: Date.now() - 26 * 3_600_000, at: Date.now() - 2 * 60_000, reports: 7,
+    };
+  if (id === 101) return null;
+  return {
+    platform: "android", platformName: "Android", appVersion: "0.1.118", model: "Samsung Galaxy A54",
+    os: "Android OS 14 / API-34", deviceId: SAMPLE_DEVICES[1].id,
+    flags: [], checked, evidence: [], firstAt: Date.now() - 50 * 3_600_000, at: Date.now() - 30 * 60_000, reports: 1,
+  };
+}
 
 const stuck: StuckRow[] = [
   { questId: 19, name: "Đến Cửu Phong", step: 2, stepText: "Tiêu diệt 20 Sói Xám", players: 41 },
@@ -1887,8 +1925,30 @@ const loginLog: LoginLog[] = Array.from({ length: 60 }, (_, i) => {
     endReason: i % 9 === 4 ? null : reason,
     endReasonName: i % 9 === 4 || reason == null ? null : label(LABELS_HISTORY.sessionEnds, reason),
     endNote: reason === "kicked" ? "Tài khoản đăng nhập ở nơi khác" : null,
+    // Tài khoản 1 và 2 dùng chung máy đầu (nhiều nick một máy); bản game cũ, web, chưa vào nhân vật: không có máy.
+    device: ok && i % 9 !== 4 && i % 7 !== 6 ? SAMPLE_DEVICES[i % 5 === 1 ? 0 : (i % 5) % SAMPLE_DEVICES.length] : null,
   };
 });
+
+function sharedDevices(username: string, days: number): SharedDevices {
+  const recent = loginLog.filter((r) => r.username && r.device?.id && r.at >= now - days * 24 * H);
+  const mine = new Set(recent.filter((r) => r.username === username).map((r) => r.device!.id));
+  const devices = [...mine].map((id) => {
+    const rowsOf = recent.filter((x) => x.device!.id === id);
+    const by = new Map<string, { username: string; count: number; lastAt: number }>();
+    for (const r of rowsOf) {
+      const a = by.get(r.username) ?? { username: r.username, count: 0, lastAt: 0 };
+      a.count += 1;
+      a.lastAt = Math.max(a.lastAt, r.at);
+      by.set(r.username, a);
+    }
+    const accounts = [...by.values()].sort((a, b) => b.lastAt - a.lastAt);
+    const last = rowsOf.reduce((a, b) => (b.at > a.at ? b : a)).device!;
+    return { id, model: last.model, os: last.os, others: accounts.filter((a) => a.username !== username).length, accounts };
+  });
+  devices.sort((a, b) => b.others - a.others);
+  return { username, days, since: now - days * 24 * H, devices };
+}
 
 const journalLog: JournalLog[] = [
   { kind: "level", detail: { from: 41, to: 42 }, source: "quest" },
@@ -1934,6 +1994,7 @@ function loginMatch(r: LoginLog, q: URLSearchParams): boolean {
     (!s || startsWithFolded(r.username, s) || startsWithFolded(r.characterName ?? "", s)) &&
     (!q.get("username") || r.username === q.get("username")) &&
     (!q.get("ip") || r.ip === q.get("ip")) &&
+    (!q.get("device") || r.device?.id === q.get("device")?.toLowerCase()) &&
     (!q.get("result") || r.result === q.get("result")) &&
     (!q.get("channel") || r.channel === q.get("channel"))
   );
@@ -2258,6 +2319,11 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const u = (q.get("username") ?? "").trim().toLowerCase();
     if (!u) throw new Error("Cần tên tài khoản (username)");
     return sharedIps(u, Number(q.get("days") ?? 7) || 7);
+  }
+  if (p === "/logins/devices") {
+    const u = (q.get("username") ?? "").trim().toLowerCase();
+    if (!u) throw new Error("Cần tên tài khoản (username)");
+    return sharedDevices(u, Number(q.get("days") ?? 7) || 7);
   }
   if (/^\/players\/\d+\/journal$/.test(p)) {
     const kind = q.get("kind");

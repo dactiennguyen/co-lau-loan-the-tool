@@ -122,6 +122,8 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::MAP_GRAPH,
         s2c::EFFECTS,
         s2c::DURABILITY,
+        // Mời kiểm thiết bị (docs/rules/device.md).
+        s2c::DEVICE_CHECK,
         // Config của Sứ quân (giao thức 9).
         s2c::CLAN,
     ] {

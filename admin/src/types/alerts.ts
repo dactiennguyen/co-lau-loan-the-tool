@@ -61,6 +61,8 @@ export type AlertRule =
   | 'fast_actions'
   | 'move_reject'
   | 'nonstop'
+  | 'device_tamper'
+  | 'device_rooted'
 export type AlertSeverity = 'low' | 'medium' | 'high'
 export type AlertStatus = 'new' | 'seen' | 'ignored'
 
@@ -145,6 +147,17 @@ export interface AlertEvidence {
   to?: number
   minHours?: number
   gapMinutes?: number
+  // device_tamper, device_rooted (game-server/docs/rules/device.md): mã cờ (`frida`, `root`…), dòng bằng chứng client gửi
+  platform?: string
+  flags?: string[]
+  checked?: string[]
+  appVersion?: string
+  model?: string
+  os?: string
+  /** Mã máy đã băm (32 hex); rỗng: client không đọc được. */
+  deviceId?: string
+  evidence?: string[]
+  at?: number
 }
 
 export interface AlertRow {
@@ -240,4 +253,6 @@ export interface AlertRules {
   move_min_rejects: number
   nonstop_hours: number
   nonstop_gap_minutes: number
+  /** Kiểm tra thiết bị (DeviceCheck lúc vào game): tắt là công tắc từ xa, client không kiểm và server bỏ DeviceReport. */
+  device_checks: boolean
 }

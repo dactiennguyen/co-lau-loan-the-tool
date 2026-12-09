@@ -123,6 +123,9 @@ export function AlertRulesPage() {
               <Form.Item label="Mỗi (phút)">
                 <IntInput min={1} max={1440} width={100} value={r.scan_minutes} onChange={(v) => set((d) => void (d.scan_minutes = v))} />
               </Form.Item>
+              <Form.Item label="Kiểm tra thiết bị" tooltip="Client kiểm root, giả lập, Frida, hook, debugger, công cụ gian lận rồi báo về. Tắt thì người vào game sau đó không bị kiểm.">
+                <Switch checked={r.device_checks} onChange={(v) => set((d) => void (d.device_checks = v))} />
+              </Form.Item>
               <Form.Item label="Lên một mức khi gấp">
                 <InputNumber<number>
                   min={1}

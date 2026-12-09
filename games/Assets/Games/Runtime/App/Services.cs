@@ -89,6 +89,8 @@ namespace Games
         public RemoteClan Clan { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
+        /// <summary>Kiểm tra thiết bị (game-server/docs/rules/device.md); null ở Offline, Editor, bản Development và bản Dev.</summary>
+        public Games.Core.Device.RemoteDevice Device { get; private set; }
 
         /// <summary>Nguồn giả của chế độ Offline (Games.Dev); các ô null khi bản build không có Games.Dev.</summary>
         public OfflineMocks Offline { get; set; } = new OfflineMocks();
@@ -139,6 +141,7 @@ namespace Games
                 RemoteArenaRanked arenaRanked = services.ArenaRanked;
                 services.Battle.UseArena(arenaRanked);
                 services.Auth = services.RemoteAuth = new RemoteAuthService(network.Client, services.Server.id);
+                services.Device = DeviceChecks.Create(network.Client);
                 services.MailMarket = new RemoteMailMarket(new RemoteMail(network.Client), new RemoteMarket(network.Client), services.RemoteCharacter);
             }
             else

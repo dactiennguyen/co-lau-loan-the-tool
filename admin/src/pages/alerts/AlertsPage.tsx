@@ -25,6 +25,8 @@ import { AdminAlertsService } from '@/services/adminAlerts.service'
 import { SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
+import { cleanFlags, deviceLine, flagLabel } from '@/lib/device'
+import { DeviceFlags } from '@/components/DeviceFlags'
 import { BRAND, tint } from '@/theme'
 import type { AlertEvidence, AlertFilter, AlertRow, AlertSeverity, AlertStatus } from '@/types/alerts'
 import { Guarded, needTip } from '@/components/Guarded'
@@ -130,6 +132,14 @@ function summary(a: AlertRow): ReactNode {
           <Typography.Text type="secondary"> / ngưỡng {e.minHours} giờ</Typography.Text>
         </span>
       )
+    case 'device_tamper':
+    case 'device_rooted':
+      return (
+        <span>
+          <DeviceFlags codes={e.flags ?? []} />
+          <Typography.Text type="secondary">{deviceLine(e.platform, e.model, e.appVersion)}</Typography.Text>
+        </span>
+      )
   }
 }
 
@@ -226,6 +236,48 @@ function Evidence({ a }: { a: AlertRow }) {
         <Descriptions.Item label="Bản đồ">{(e.maps ?? []).map((m) => `M${m}`).join(', ')}</Descriptions.Item>
         <Descriptions.Item label="Lần gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
       </Descriptions>
+    )
+  if (a.rule === 'device_tamper' || a.rule === 'device_rooted')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label="Thiết bị">{deviceLine(e.platform, e.model, e.appVersion)}</Descriptions.Item>
+          {e.os && <Descriptions.Item label="Hệ điều hành">{e.os}</Descriptions.Item>}
+          {e.deviceId && (
+            <Descriptions.Item label="Mã máy (đã băm)">
+              <Link to={`/history/logins?device=${e.deviceId}`}>
+                <span className="num">{e.deviceId}</span>
+              </Link>
+            </Descriptions.Item>
+          )}
+          <Descriptions.Item label="Thấy">
+            <DeviceFlags codes={e.flags ?? []} />
+          </Descriptions.Item>
+          <Descriptions.Item label="Đã kiểm, không thấy">
+            {cleanFlags(e.flags ?? [], e.checked ?? [])
+              .map(flagLabel)
+              .join(', ') || '—'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Bằng chứng">
+            {(e.evidence ?? []).length ? (
+              <Space orientation="vertical" size={2}>
+                {(e.evidence ?? []).map((x) => (
+                  <Typography.Text key={x} code>
+                    {x}
+                  </Typography.Text>
+                ))}
+              </Space>
+            ) : (
+              '—'
+            )}
+          </Descriptions.Item>
+          <Descriptions.Item label="Báo lúc">{e.at ? formatTime(e.at) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Client tự kiểm rồi báo (người sửa client có thể giấu hay giả). Chỉ báo cho quản trị viên, không tự khoá. Công cụ
+          can thiệp thì người chơi thấy một lời nhắc chung mỗi phiên; máy root, jailbreak, giả lập thì không.
+        </Typography.Text>
+      </Space>
     )
   if (a.rule === 'nonstop')
     return (

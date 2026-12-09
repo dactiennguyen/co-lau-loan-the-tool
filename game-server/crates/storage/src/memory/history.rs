@@ -79,9 +79,7 @@ impl HistoryStore for MemoryStore {
             h.logins.push(l);
         }
         for u in batch.login_updates {
-            let session = match &u {
-                LoginUpdate::Enter { session, .. } | LoginUpdate::End { session, .. } => *session,
-            };
+            let session = u.session();
             for l in h.logins.iter_mut().filter(|l| l.session == Some(session)) {
                 match &u {
                     LoginUpdate::Enter {
@@ -101,6 +99,7 @@ impl HistoryStore for MemoryStore {
                         l.end_reason = Some(*reason);
                         l.end_note = note.clone();
                     }
+                    LoginUpdate::Device { device, .. } => l.device = Some(device.clone()),
                 }
             }
         }
@@ -322,6 +321,11 @@ impl HistoryStore for MemoryStore {
                 })
             })
             .filter(|r| f.ip.as_deref().is_none_or(|ip| r.ip == ip))
+            .filter(|r| {
+                f.device_id
+                    .as_deref()
+                    .is_none_or(|id| r.device.as_ref().is_some_and(|d| d.id == id))
+            })
             .filter(|r| f.result.is_none_or(|x| r.result == x))
             .filter(|r| f.channel.is_none_or(|x| r.channel == x))
             .filter(|r| f.from.is_none_or(|t| r.at >= t))
@@ -360,6 +364,53 @@ impl HistoryStore for MemoryStore {
             .collect();
         // Như PostgreSQL: theo IP, rồi lần cuối mới trước, rồi tên.
         out.sort_by(|a, b| (&a.ip, b.last_at, &a.username).cmp(&(&b.ip, a.last_at, &b.username)));
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn login_devices<'a>(
+        &'a self,
+        username: &'a str,
+        since: u64,
+    ) -> BoxFuture<'a, Result<Vec<DeviceAccount>, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let id_of = |r: &LoginRow| {
+            r.device
+                .as_ref()
+                .map(|d| d.id.clone())
+                .filter(|id| !id.is_empty())
+        };
+        let recent = || h.logins.iter().filter(|r| r.at >= since);
+        let mine: Vec<String> = recent()
+            .filter(|r| r.username == username)
+            .filter_map(id_of)
+            .collect();
+        let mut acc: BTreeMap<(String, String), DeviceAccount> = BTreeMap::new();
+        for r in recent().filter(|r| !r.username.is_empty()) {
+            let (Some(id), Some(d)) = (id_of(r).filter(|id| mine.contains(id)), &r.device) else {
+                continue;
+            };
+            let e = acc
+                .entry((id.clone(), r.username.clone()))
+                .or_insert_with(|| DeviceAccount {
+                    device_id: id,
+                    username: r.username.clone(),
+                    count: 0,
+                    last_at: 0,
+                    model: String::new(),
+                    os: String::new(),
+                });
+            e.count += 1;
+            if r.at >= e.last_at {
+                e.last_at = r.at;
+                e.model = d.model.clone();
+                e.os = d.os.clone();
+            }
+        }
+        let mut out: Vec<DeviceAccount> = acc.into_values().collect();
+        // Như PostgreSQL: theo mã máy, rồi lần cuối mới trước, rồi tên.
+        out.sort_by(|a, b| {
+            (&a.device_id, b.last_at, &a.username).cmp(&(&b.device_id, a.last_at, &b.username))
+        });
         Box::pin(async move { Ok(out) })
     }
 

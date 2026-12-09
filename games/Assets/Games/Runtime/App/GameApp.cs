@@ -135,6 +135,7 @@ namespace Games
         void Update()
         {
             Services.Network?.Pump();
+            Services.Device?.Tick((long)(Time.realtimeSinceStartupAsDouble * 1000));
             Games.UI.FrameRate.Tick();
             Screens.Tick();
             Notices.Tick(Time.unscaledDeltaTime);
@@ -329,6 +330,7 @@ namespace Games
             Services.Smith?.Reset();
             Services.Craft?.Reset();
             Services.Clan?.Reset();
+            Services.Device?.Reset();
         }
 
         void OnNetworkClosed(string reason)

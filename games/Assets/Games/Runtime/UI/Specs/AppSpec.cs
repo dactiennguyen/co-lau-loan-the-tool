@@ -25,6 +25,10 @@ namespace Games.UI.Specs
             public const string LastPassword = "lastPassword";
             /// <summary>Bước đang làm khi app ở tiền cảnh (<c>CrashReports.Step</c>); xoá khi app vào nền.</summary>
             public const string LastStep = "crash.step";
+            /// <summary>Chốt chặn crash của Kiểm tra thiết bị (<c>Games.Core.Device.DeviceCrashPolicy</c>): số lần chết giữa lúc kiểm của bản
+            /// app trong <see cref="DeviceCheckVersion"/>. Cờ "đang kiểm" là file <c>dev_chk_running</c>, không nằm trong PlayerPrefs.</summary>
+            public const string DeviceCheckCrashes = "dev_chk_crashes";
+            public const string DeviceCheckVersion = "dev_chk_version";
         }
 
         public static class Freeze

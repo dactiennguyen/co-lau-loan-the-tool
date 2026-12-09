@@ -387,7 +387,17 @@ async fn enter_seeing(
     assert_eq!(f.opcode, s2c::DURABILITY);
     client::durability(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
-    assert_eq!(f.opcode, s2c::CLAN, "Config của Sứ quân sau Durability");
+    assert_eq!(
+        f.opcode,
+        s2c::DEVICE_CHECK,
+        "mời kiểm thiết bị sau Durability"
+    );
+    assert_eq!(
+        client::device::device_check(&f.payload),
+        Some((true, game_core::device::RECHECK_SECS))
+    );
+    let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::CLAN, "Config của Sứ quân sau DeviceCheck");
     (info, rows, quests, players, goals)
 }
 

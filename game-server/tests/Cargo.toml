@@ -243,3 +243,7 @@ path = "gold_bar_tcp.rs"
 [[test]]
 name = "title_book_store"
 path = "title_book_store.rs"
+
+[[test]]
+name = "device_tcp"
+path = "device_tcp.rs"

@@ -156,6 +156,11 @@ pub mod c2s {
     /// Sứ quân (`docs/rules/clan.md#giao-thức`; như `c2s/1265` của game gốc, giữ số lệnh): `u8 lệnh` + trường của lệnh.
     /// Trả Clan và Notice. Dùng được trong trận.
     pub const CLAN: u16 = 250;
+    /// Kết quả kiểm thiết bị (`docs/rules/device.md`) [project đặt]: `u8 nền tảng, u32 cờ, u32 cờ đã kiểm, str phiên bản app,
+    /// str máy, str hệ điều hành, str mã máy đã băm (32 hex hay rỗng), u8 n, n × str bằng chứng`. Client chỉ gửi sau khi nhận DeviceCheck (server cũ không gửi gói đó, nên client
+    /// mới không bao giờ gửi gói lạ tới server cũ). Không trả lời; có công cụ can thiệp thì một Notice mỗi phiên. Dùng được
+    /// trong trận. Không đổi giao thức (client cũ không gửi).
+    pub const DEVICE_REPORT: u16 = 260;
 }
 
 pub mod s2c {
@@ -346,4 +351,8 @@ pub mod s2c {
     /// (`docs/rules/clan.md#lịch-sử-chat`).
     pub const CLAN_CHAT: u16 = 252;
     pub const ERROR: u16 = 255;
+    /// Mời client kiểm thiết bị (`docs/rules/device.md`) [project đặt], gửi lúc vào game ngay sau Durability: `u8 bật,
+    /// u16 giây kiểm lại` (0: chỉ kiểm một lần). Bật thì client quét rồi trả DeviceReport; tắt thì client chỉ gửi một
+    /// DeviceReport có thông tin máy (cờ đã kiểm = 0). Client cũ không đăng ký nên bỏ qua.
+    pub const DEVICE_CHECK: u16 = 260;
 }

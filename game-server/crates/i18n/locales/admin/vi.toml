@@ -330,6 +330,8 @@ same_ip = "Cùng IP giao dịch"
 fast_actions = "Đi nước nhanh như máy"
 move_reject = "Đi quá tốc, sai luật đi"
 nonstop = "Đánh liền nhiều giờ"
+device_tamper = "Công cụ can thiệp vào game"
+device_rooted = "Máy root, jailbreak, giả lập"
 
 [admin.text.severity]
 low = "Thấp"
@@ -340,3 +342,25 @@ high = "Cao"
 new = "Mới"
 seen = "Đã xem"
 ignored = "Bỏ qua"
+
+# Kiểm tra thiết bị (docs/rules/device.md): cờ client báo, nền tảng.
+[admin.text.device_flag]
+root = "Root"
+jailbreak = "Jailbreak"
+emulator = "Giả lập"
+frida = "Frida"
+hook = "Hook"
+debugger = "Debugger"
+injected_lib = "Thư viện lạ"
+cheat_process = "Công cụ gian lận"
+sip_off = "Tắt SIP"
+system_debuggable = "Hệ điều hành bản debug"
+check_crashed = "Lần kiểm trước bị dừng giữa chừng"
+
+[admin.text.device_platform]
+unknown = "Không rõ"
+android = "Android"
+ios = "iOS"
+windows = "Windows"
+macos = "macOS"
+linux = "Linux"

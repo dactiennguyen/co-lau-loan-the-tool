@@ -177,6 +177,18 @@ pub struct LoginRow {
     pub end_reason: Option<SessionEnd>,
     /// Câu đã gửi client khi bị từ chối hay đẩy ra (cho người vận hành).
     pub end_note: Option<String>,
+    /// Máy đã vào game (DeviceReport đầu tiên của phiên, migration 0063); `None`: client cũ, chưa vào nhân vật, dòng cũ.
+    pub device: Option<LoginDevice>,
+}
+
+/// Máy của một lần vào game.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LoginDevice {
+    pub platform: game_core::device::Platform,
+    pub model: String,
+    pub os: String,
+    /// Mã máy đã băm (`core::device::device_id`); rỗng: client không đọc được.
+    pub id: String,
 }
 
 /// Ghi thêm vào dòng đăng nhập có `session`.
@@ -194,6 +206,18 @@ pub enum LoginUpdate {
         reason: SessionEnd,
         note: Option<String>,
     },
+    /// Máy client báo trong DeviceReport đầu tiên của phiên.
+    Device { session: i64, device: LoginDevice },
+}
+
+impl LoginUpdate {
+    pub fn session(&self) -> i64 {
+        match self {
+            Self::Enter { session, .. }
+            | Self::End { session, .. }
+            | Self::Device { session, .. } => *session,
+        }
+    }
 }
 
 /// Lọc lịch sử đăng nhập; `from ≤ at < to`.
@@ -205,6 +229,8 @@ pub struct LoginFilter {
     pub query: Option<String>,
     /// Đúng IP.
     pub ip: Option<String>,
+    /// Đúng mã máy đã băm.
+    pub device_id: Option<String>,
     pub result: Option<LoginResult>,
     pub channel: Option<LoginChannel>,
     pub from: Option<u64>,
@@ -218,6 +244,17 @@ pub struct IpAccount {
     pub username: String,
     pub count: u64,
     pub last_at: u64,
+}
+
+/// Một tài khoản đã vào game từ một máy (mã máy đã băm): số lần, lần cuối, tên máy và hệ điều hành của lần cuối.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceAccount {
+    pub device_id: String,
+    pub username: String,
+    pub count: u64,
+    pub last_at: u64,
+    pub model: String,
+    pub os: String,
 }
 
 /// Một dòng Nhật ký nhân vật; `detail` JSON theo `kind` (`core::history::JournalKind`).
@@ -319,6 +356,13 @@ pub trait HistoryStore: Send + Sync {
         username: &'a str,
         since: u64,
     ) -> BoxFuture<'a, Result<Vec<IpAccount>, StoreError>>;
+    /// Mọi tài khoản đã vào game (có tên) từ các máy mà `username` dùng từ `since`, cả chính nó; theo mã máy rồi lần cuối
+    /// mới trước. Dòng không có mã máy không tính.
+    fn login_devices<'a>(
+        &'a self,
+        username: &'a str,
+        since: u64,
+    ) -> BoxFuture<'a, Result<Vec<DeviceAccount>, StoreError>>;
     /// Nhật ký một nhân vật, mới trước; `from ≤ at < to`.
     fn journal_log<'a>(
         &'a self,

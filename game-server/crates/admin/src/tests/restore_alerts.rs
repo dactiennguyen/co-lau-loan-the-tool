@@ -424,6 +424,7 @@ fn login(user: &str, ip: &str, at: u64) -> LoginRow {
         ended_at: None,
         end_reason: None,
         end_note: None,
+        device: None,
     }
 }
 
@@ -658,6 +659,8 @@ async fn each_rule_fires_on_crafted_data_and_stays_quiet_on_normal_data() {
             { "rule": "fast_actions", "count": 0 },
             { "rule": "move_reject", "count": 0 },
             { "rule": "nonstop", "count": 0 },
+            { "rule": "device_tamper", "count": 0 },
+            { "rule": "device_rooted", "count": 0 },
         ])
     );
     let r = get(&app, "/api/v1/admin/alerts?status=seen").await;

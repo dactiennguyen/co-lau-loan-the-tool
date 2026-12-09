@@ -8,6 +8,7 @@ mod arena;
 mod boss;
 mod clan;
 mod config;
+mod device;
 mod donate;
 mod friends;
 mod gift;
@@ -55,6 +56,8 @@ pub struct MemoryStore {
     pub(crate) gold_bar: Mutex<gold_bar::MemoryGoldBar>,
     /// Giao dịch ủng hộ (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donations: Mutex<Vec<game_core::donate::Donation>>,
+    /// Báo cáo thiết bị mới nhất theo nhân vật (`device.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) devices: Mutex<HashMap<i64, game_core::device::DeviceRecord>>,
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
     #[cfg(feature = "fail-points")]
     pub fail_arena_entries: std::sync::atomic::AtomicBool,

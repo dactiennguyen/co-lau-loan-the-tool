@@ -158,6 +158,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<game_core::donate::DonateText>(&mut v);
     each::<game_core::donate::DonationStatus>(&mut v);
     each::<GiftPart>(&mut v);
+    each::<game_core::device::DeviceNotice>(&mut v);
+    each::<game_core::device::DeviceFlag>(&mut v);
+    each::<game_core::device::Platform>(&mut v);
     v.extend(Stat::ALL.map(|s| Box::new(s) as Box<dyn Msg>));
     v.extend(Stat::ALL.map(|s| Box::new(StatLower(s)) as Box<dyn Msg>));
     v.push(Box::new(LuckyRow::default()));

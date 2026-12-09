@@ -16,6 +16,7 @@ pub mod common;
 pub mod craft;
 pub mod daily;
 pub mod data;
+pub mod device;
 pub mod donate;
 pub mod events;
 pub mod friends;

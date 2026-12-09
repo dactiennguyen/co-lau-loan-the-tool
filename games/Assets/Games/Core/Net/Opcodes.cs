@@ -161,6 +161,9 @@ namespace Games.Core.Net
             public const int TitleWear = 244;
             /// <summary>Lệnh Sứ quân (như <c>c2s/1265</c>): <c>u8 lệnh</c> + trường (<c>Games.Core.Clan.ClanMessages</c>).</summary>
             public const int Clan = 250;
+            /// <summary>Báo cáo thiết bị (game-server/docs/rules/device.md): chỉ gửi sau S2C DeviceCheck bật; bố cục ở
+            /// <c>Games.Core.Device.DeviceMessages</c>. Server không trả lời.</summary>
+            public const int DeviceReport = 260;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -293,6 +296,9 @@ namespace Games.Core.Net
             /// <summary>Lịch sử kênh sứ quân (như <c>s2c/1266</c>): lúc vào game, khi vào hay rời sứ quân.</summary>
             public const int ClanChat = 252;
             public const int Error = 255;
+            /// <summary>Mời kiểm thiết bị lúc vào game, ngay sau Durability: <c>u8 bật, u16 giây kiểm lại</c> (bật = 0 là công tắc từ xa tắt).
+            /// Client cũ bỏ qua (không đăng ký), không đổi số giao thức.</summary>
+            public const int DeviceCheck = 260;
         }
     }
 }

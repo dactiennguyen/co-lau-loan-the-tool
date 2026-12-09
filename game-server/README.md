@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -414,6 +414,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 243 | Titles | rỗng: xin Sổ danh hiệu (game gốc đọc sổ lúc mở `com.g.r.sqa`, mã gói chưa rõ). Trả Titles. Dùng được cả trong trận. Xem [Danh hiệu](docs/rules/arena.md#danh-hiệu) |
 | 244 | TitleWear | `u16 danh hiệu` (mã vật phẩm danh hiệu trong sổ; 0 = Tháo, danh hiệu ở lại sổ). Trả Notice ("Đã đeo danh hiệu …", "Đã tháo danh hiệu …", hay lý do từ chối); được thì thêm CharacterInfo, Titles, và PlayerLook cho người cùng khu. Không dùng được trong trận |
 | 250 | Clan | Sứ quân (như `c2s/1265`, giữ số lệnh của game gốc): `u8 lệnh` + trường (0 Mine, 1 List, 2 Detail, 3 Create, 4 Apply, 5 Cancel, 6 Applications, 7 Approve, 8 Reject, 9 Invite, 10 InviteAnswer, 11 Members, 12 Kick, 13 SetRole, 14 Transfer, 15 Leave, 16 Disband, 17 CancelDisband, 18 Notice, 19 Admission, 20 Donate, 21 Upgrade, 22 Logs, 23 Activity, 25 vào ải (chỉ trả "Hãy vào ải qua doanh trại."), 26 Tactics, 27 Research, 28 Supplies, 29 Buy; 24, 30, 31 chưa làm: Notice "Chức năng đang được cập nhật."). Trả Clan và Notice; lập trừ Ken, góp trừ Xu (kèm CharacterInfo). Dùng được trong trận. Xem [Sứ quân](docs/rules/clan.md#giao-thức) |
+| 260 | DeviceReport | `u8 nền tảng (0 khác, 1 Android, 2 iOS, 3 Windows, 4 macOS, 5 Linux), u32 cờ thấy, u32 cờ đã kiểm, str phiên bản app, str máy, u8 n (≤ 16), n × str bằng chứng`; cờ là bit của `core::device::DeviceFlag` (0 root, 1 jailbreak, 2 giả lập, 3 Frida, 4 hook, 5 debugger, 6 thư viện lạ, 7 công cụ gian lận, 8 tắt SIP, 9 hệ điều hành bản debug, 10 lần kiểm trước bị dừng giữa chừng: chỉ lưu, không cảnh báo); bit lạ bị bỏ. Chỉ gửi sau DeviceCheck bật; công tắc `[alerts] device_checks` tắt thì server bỏ gói; cần đã vào game; dùng được trong trận. Không trả lời; báo cáo đầu tiên có công cụ can thiệp trong phiên thì một Notice chung. Cách lần trước dưới 60 giây hay quá 30 lần mỗi phiên: bỏ. Sai bố cục hay quá 16 dòng bằng chứng: Error. Không đổi giao thức (client cũ không gửi). Xem [Kiểm tra thiết bị](docs/rules/device.md) |
 
 ### Server → Client
 
@@ -423,7 +424,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 2 | RegisterResult | thành công: `u8 1, str tên đăng nhập, str họ và tên`; không: `u8 0, str câu báo lỗi`. Thành công thì kết nối coi như đã đăng nhập |
 | 3 | LoginResult | như RegisterResult |
 | 4 | Pong | `u32` số của Ping |
-| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, (GroundList nếu bản đồ có đồ rơi), Bag, Equipment, Skills, Quests, Effects, Durability, Clan (Config, từ giao thức 9), ClanChat (lịch sử kênh sứ quân khi có dòng, từ giao thức 10); ClanTags (khi mình hay người cùng khu có sứ quân) sau cùng |
+| 5 | EnterResult | `u8 0`: chưa có nhân vật (client mở màn tạo nhân vật). `u8 1`: có, và server gửi tiếp CharacterInfo, Map, Mobs, Players, (GroundList nếu bản đồ có đồ rơi), Bag, Equipment, Skills, Quests, Effects, Durability, DeviceCheck (mời kiểm thiết bị, client cũ bỏ qua), Clan (Config, từ giao thức 9), ClanChat (lịch sử kênh sứ quân khi có dòng, từ giao thức 10); ClanTags (khi mình hay người cùng khu có sứ quân) sau cùng |
 | 6 | CharacterOptions | `u8 số hàng` (6); mỗi hàng: `str tiêu đề, u8 số lựa chọn`; mỗi lựa chọn: `str tên, u8 số màu, u32×n màu ARGB` |
 | 7 | CreateResult | thành công: `u8 1`, khối nhân vật; không: `u8 0, str câu báo lỗi`. Tạo xong thì client gửi EnterGame |
 | 8 | CharacterInfo | khối nhân vật, rồi `u64 EXP, u64 EXP lên cấp, u32 HP, u32 HP tối đa, u64 Xu, u16 bản đồ, u16 x, u16 y, u32 điểm tiềm năng còn, u16×4 điểm đã cộng, u32 điểm kỹ năng, u32×4 tiềm năng, u32 tấn công, u32 P.Thủ, u32 chính xác, u32 né tránh, u32 chí mạng (%), u64 Xu khóa, u64 Ken, u8 hào quang (0–4), u8 Ẩn Nón, u32 danh vọng, u16 danh hiệu, u64 hạn danh hiệu, u64 điểm thanh vàng, u64 mức đầy của thanh vàng` (danh vọng, danh hiệu, hạn từ giao thức 13; danh hiệu 0 và hạn 0 khi không đeo hay đã hết hạn, hạn là ms Unix: [Danh hiệu](docs/rules/arena.md#danh-hiệu); hai số thanh vàng từ giao thức 15: [Thanh vàng](docs/rules/gold-bar.md#gói-tin)). Tiềm năng theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực, đã gồm khởi đầu của hệ, Thể Lực theo cấp và đồ. Các chỉ số đã tính cả đồ đang mặc. Nội lực không có ở đây vì không giữ qua trận |
@@ -524,6 +525,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 251 | ClanTags | thẻ sứ quân trên đầu (như `s2c/1267`, thêm byte Uy danh từ giao thức 12). Xem [Sứ quân](docs/rules/clan.md#s2c-251-clantags) |
 | 252 | ClanChat | lịch sử kênh sứ quân (như `s2c/1266`): `u8 thay, u8 n, n × {u64 lúc, u64 mã người gửi, str tên, u8 chức, str chữ}`; lúc vào game và khi vào / rời sứ quân. Xem [Sứ quân](docs/rules/clan.md#s2c-252-clanchat-giao-thức-10) |
 | 255 | Error | `str lý do`. Server đóng kết nối ngay sau gói này |
+| 260 | DeviceCheck | `u8 bật (0: không kiểm, ngừng kiểm lại), u16 giây kiểm lại` (0: chỉ kiểm một lần; server gửi 300): mời client kiểm thiết bị; bật = `[alerts] device_checks` (công tắc từ xa, sửa được trong admin Cấu hình → Cảnh báo, không cần bản client mới), gửi lúc vào game ngay sau Durability. Client cũ không đăng ký nên bỏ qua; client mới chỉ gửi DeviceReport sau gói này, nên client mới không gửi gói lạ tới server cũ. Không đổi giao thức. Xem [Kiểm tra thiết bị](docs/rules/device.md) |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
@@ -580,6 +582,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |
 | Tự động đánh quái: giờ miễn phí mỗi ngày, Bùa Tự Động, cấp mở, đếm giờ khi chạy | [auto.md](docs/rules/auto.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
+| Kiểm tra thiết bị: root, jailbreak, giả lập, Frida, hook, debugger, công cụ gian lận; client báo, server lưu và mở cảnh báo, nhắc người chơi một lần mỗi phiên | [device.md](docs/rules/device.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |
 | Quy tắc viết code: tầng, enum lời, số là enum, hàm dùng chung, test | [code.md](docs/rules/code.md) |

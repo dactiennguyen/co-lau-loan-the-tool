@@ -1922,7 +1922,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 120, "{ops:#?}");
+    assert_eq!(ops.len(), 121, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -4905,6 +4905,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
             ended_at: None,
             end_reason: None,
             end_note: None,
+            device: None,
         }
     };
     store
@@ -4929,6 +4930,25 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
                     at: now - 3500,
                     reason: SessionEnd::Kicked,
                     note: Some("Đăng nhập nơi khác".into()),
+                },
+                // Hai tài khoản cùng một máy.
+                game_storage::LoginUpdate::Device {
+                    session: 77,
+                    device: game_storage::LoginDevice {
+                        platform: game_core::device::Platform::Android,
+                        model: "Pixel 7".into(),
+                        os: "Android OS 14".into(),
+                        id: "0123456789abcdef0123456789abcdef".into(),
+                    },
+                },
+                game_storage::LoginUpdate::Device {
+                    session: 78,
+                    device: game_storage::LoginDevice {
+                        platform: game_core::device::Platform::Android,
+                        model: "Pixel 7".into(),
+                        os: "Android OS 15".into(),
+                        id: "0123456789abcdef0123456789abcdef".into(),
+                    },
                 },
             ],
             journal: vec![
@@ -5035,6 +5055,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         "/api/v1/admin/logins?channel=vo",
         "/api/v1/admin/logins/ips",
         "/api/v1/admin/logins/ips?username=dapmo1&days=0",
+        "/api/v1/admin/logins/devices?username=dapmo1&days=0",
     ] {
         let r = get(&app, bad).await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
@@ -5146,6 +5167,33 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
         "lần cuối mới trước, bỏ dòng tên rỗng"
     );
     assert_eq!(list[1]["others"], 0);
+
+    // Cùng máy: hai tài khoản, tên máy và hệ điều hành của lần vào mới nhất; dòng đăng nhập có máy, lọc được theo máy.
+    let r = get(&app, "/api/v1/admin/logins/devices?username=DapMo1&days=7").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let d = r.json();
+    let list = d["devices"].as_array().unwrap();
+    assert_eq!(list.len(), 1, "{d}");
+    assert_eq!(list[0]["id"], "0123456789abcdef0123456789abcdef");
+    assert_eq!(
+        (list[0]["model"].as_str(), list[0]["os"].as_str()),
+        (Some("Pixel 7"), Some("Android OS 15"))
+    );
+    assert_eq!(list[0]["others"], 1);
+    assert_eq!(list[0]["accounts"][0]["username"], "dapmo2");
+    let r = get(&app, "/api/v1/admin/logins/devices?username=khac&days=7").await;
+    assert_eq!(r.json()["devices"], json!([]));
+    let r = get(&app, "/api/v1/admin/logins/devices?days=7").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "thiếu tên");
+    let r = get(
+        &app,
+        "/api/v1/admin/logins?device=0123456789ABCDEF0123456789ABCDEF",
+    )
+    .await;
+    let rows = r.json();
+    assert_eq!(rows["total"], 2, "mã máy không phân biệt hoa thường");
+    assert_eq!(rows["items"][1]["device"]["platform"], "android");
+    assert_eq!(rows["items"][1]["device"]["os"], "Android OS 14");
 
     // Nhật ký: mới nhất trước, có tên nhiệm vụ, lọc loại.
     let r = get(&app, &format!("/api/v1/admin/players/{id}/journal")).await;

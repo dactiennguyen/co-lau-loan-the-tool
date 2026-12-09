@@ -459,6 +459,21 @@ pub struct LoginOut {
     pub end_reason_name: Option<String>,
     /// Câu đã gửi client lúc từ chối hay đẩy ra.
     pub end_note: Option<String>,
+    /// Máy đã vào game (client báo); `null`: client cũ, chưa vào nhân vật.
+    pub device: Option<LoginDeviceOut>,
+}
+
+/// Máy của một lần vào game (client tự báo, không tin tuyệt đối).
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginDeviceOut {
+    #[schema(example = "android")]
+    pub platform: &'static str,
+    pub platform_name: String,
+    pub model: String,
+    pub os: String,
+    /// Mã máy đã băm (32 hex); rỗng: client không đọc được.
+    pub id: String,
 }
 
 fn login_out(r: LoginRow) -> LoginOut {
@@ -480,6 +495,13 @@ fn login_out(r: LoginRow) -> LoginOut {
         end_reason: r.end_reason.map(SessionEnd::code),
         end_reason_name: r.end_reason.map(|e| game_i18n::vi(&e)),
         end_note: r.end_note,
+        device: r.device.map(|d| LoginDeviceOut {
+            platform: d.platform.code(),
+            platform_name: game_i18n::vi(&d.platform),
+            model: d.model,
+            os: d.os,
+            id: d.id,
+        }),
     }
 }
 
@@ -496,6 +518,8 @@ pub(crate) struct LoginsQ {
     username: Option<String>,
     /// Đúng IP.
     ip: Option<String>,
+    /// Đúng mã máy đã băm (32 hex).
+    device: Option<String>,
     /// `ok`, `register`, `empty`, `wrong`, `locked`, `server_error`, `old_client`, `bad_protocol`.
     result: Option<String>,
     /// `game`, `web`.
@@ -512,7 +536,12 @@ fn trimmed(v: Option<&str>) -> Option<String> {
 
 fn login_filter(q: &LoginsQ) -> Result<LoginFilter, ApiError> {
     range(q.from, q.to)?;
-    for (field, v) in [("q", &q.q), ("username", &q.username), ("ip", &q.ip)] {
+    for (field, v) in [
+        ("q", &q.q),
+        ("username", &q.username),
+        ("ip", &q.ip),
+        ("device", &q.device),
+    ] {
         if v.as_ref().is_some_and(|s| s.chars().count() > SEARCH_MAX) {
             return Err(ApiError::invalid(AdminError::FieldTooLong {
                 field: field.to_string(),
@@ -524,6 +553,7 @@ fn login_filter(q: &LoginsQ) -> Result<LoginFilter, ApiError> {
         username: trimmed(q.username.as_deref()).map(|u| game_core::rules::normalize_username(&u)),
         query: trimmed(q.q.as_deref()),
         ip: trimmed(q.ip.as_deref()),
+        device_id: trimmed(q.device.as_deref()).map(|d| d.to_ascii_lowercase()),
         result: code_of(
             "result",
             q.result.as_deref(),
@@ -676,6 +706,90 @@ pub(crate) async fn login_ips(
         days,
         since,
         ips,
+    }))
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceAccountOut {
+    pub username: String,
+    pub count: u64,
+    pub last_at: u64,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedDeviceOut {
+    /// Mã máy đã băm.
+    pub id: String,
+    /// Tên máy, hệ điều hành của lần vào game mới nhất từ máy này.
+    pub model: String,
+    pub os: String,
+    /// Mọi tài khoản đã vào game từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước.
+    pub accounts: Vec<DeviceAccountOut>,
+    /// Số tài khoản khác tài khoản đang xem.
+    pub others: usize,
+}
+
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct SharedDevicesOut {
+    pub username: String,
+    pub days: u64,
+    pub since: u64,
+    /// Các máy tài khoản đã dùng, máy có tài khoản khác trước.
+    pub devices: Vec<SharedDeviceOut>,
+}
+
+/// Cùng máy: các máy (mã máy đã băm client báo lúc vào game) mà một tài khoản đã dùng trong N ngày, và mọi tài khoản khác
+/// đã vào game từ các máy đó. Chỉ có từ bản game có Kiểm tra thiết bị; mã máy đổi khi cài lại hệ điều hành, khôi phục máy,
+/// và trên iOS khi gỡ hết app của nhà phát hành.
+#[utoipa::path(get, path = "/logins/devices", tag = "Lịch sử", params(IpsQ),
+    responses(
+        (status = 200, body = ApiResponse<SharedDevicesOut>),
+        (status = 400, description = "Thiếu tên, số ngày sai", body = ApiErrorBody),
+    ))]
+pub(crate) async fn login_devices(
+    State(a): State<Admin>,
+    QueryArg(q): QueryArg<IpsQ>,
+) -> ApiResult<SharedDevicesOut> {
+    let Some(user) = trimmed(q.username.as_deref()) else {
+        return Err(ApiError::invalid(AdminError::NeedUsername));
+    };
+    let user = game_core::rules::normalize_username(&user);
+    let (days, since) = since(&a, q.days)?;
+    let rows = a.shared.store.login_devices(&user, since).await?;
+    let mut devices: Vec<SharedDeviceOut> = Vec::new();
+    for r in rows {
+        if devices.last().is_none_or(|g| g.id != r.device_id) {
+            devices.push(SharedDeviceOut {
+                id: r.device_id.clone(),
+                model: String::new(),
+                os: String::new(),
+                accounts: Vec::new(),
+                others: 0,
+            });
+        }
+        if let Some(g) = devices.last_mut() {
+            // Dòng đầu mỗi máy là lần cuối mới nhất (store xếp lần cuối mới trước).
+            if g.accounts.is_empty() {
+                g.model = r.model;
+                g.os = r.os;
+            }
+            g.others += usize::from(r.username != user);
+            g.accounts.push(DeviceAccountOut {
+                username: r.username,
+                count: r.count,
+                last_at: r.last_at,
+            });
+        }
+    }
+    devices.sort_by_key(|g| std::cmp::Reverse(g.others));
+    Ok(Json(SharedDevicesOut {
+        username: user,
+        days,
+        since,
+        devices,
     }))
 }
 

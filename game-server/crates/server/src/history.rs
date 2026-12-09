@@ -199,6 +199,7 @@ pub fn login_row(
         ended_at: None,
         end_reason: None,
         end_note: None,
+        device: None,
     }
 }
 

@@ -314,6 +314,24 @@ gửi quà mốc vào Hòm thư. Luật, đợt và bảng mốc do server giữ
   `hud-events-milestones`, `hud-events-milestones-next`, `hud-events-milestones-many`, `hud-events-milestones-gift` (chạm ô
   quà đầu, bảng chi tiết món mở), `hud-events-milestones-x10`.
 
+### Kiểm tra thiết bị
+
+Không đổi giao thức (vẫn 16). Server gửi S2C 260 DeviceCheck lúc vào game (`u8 bật, u16 giây kiểm lại`); bật thì client quét
+máy trên luồng nền (root, jailbreak, giả lập, Frida, hook, debugger, thư viện lạ, công cụ gian lận) và gửi C2S 260 DeviceReport.
+Chỉ báo cho admin, không khoá ai; lời nhắc chung cho người chơi là Notice của server. Luật, bố cục, từng nền tảng làm được gì:
+[device.md](../game-server/docs/rules/device.md).
+
+- **Code**: `Core/Device/` (cờ `DeviceFlag`, `DeviceReport`/`DeviceScan`, gói `DeviceMessages`, dấu vết `DeviceSignatures`, chốt
+  chặn crash `DeviceCrashPolicy`, phiên `RemoteDevice`), phần quét `Runtime/App/DeviceProbe.cs` (`DeviceChecks.Create` dựng ở
+  `Services.Create`, `GameApp.Update` gọi `Tick` sau `Network.Pump`, `ResetServices` gọi `Reset`), plugin
+  `Assets/Plugins/Android/GamesDevice.cpp` (IL2CPP biên dịch, `[DllImport("__Internal")]`) và `Assets/Plugins/iOS/GamesDevice.mm`.
+- **Không kiểm** ở Editor, bản Development và bản Dev (`CLLT_MOCK`).
+- **Chốt chặn crash**: PlayerPrefs `dev_chk_running` = 1 trong lúc phần native chạy; mở game mà còn 1 thì phiên đó bỏ native, chỉ
+  đọc file bằng C#, báo cờ `check_crashed`; chết 2 lần ở cùng bản app thì thôi native tới bản sau.
+- **Công tắc từ xa**: `[alerts] device_checks` của server (admin: Ngưỡng cảnh báo → Kiểm tra thiết bị), không cần bản mới.
+- Test: `Tests/EditMode/Device/` (gom cờ, làm sạch bằng chứng, dấu vết, phiên, công tắc, chốt chặn crash), vector `NetVectorTests`
+  (`s2c DeviceCheck`, `s2c DeviceCheck(off)`, `c2s DeviceReport`).
+
 ## Build trên CI
 
 Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push lên `main` có đổi `games/Assets`,

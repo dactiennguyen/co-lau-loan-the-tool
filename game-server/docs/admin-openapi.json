@@ -1081,7 +1081,7 @@
           {
             "name": "rule",
             "in": "query",
-            "description": "Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,\n`move_reject`, `nonstop`.",
+            "description": "Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,\n`move_reject`, `nonstop`, `device_tamper`, `device_rooted`.",
             "required": false,
             "schema": {
               "type": "string"
@@ -7344,6 +7344,15 @@
             }
           },
           {
+            "name": "device",
+            "in": "query",
+            "description": "Đúng mã máy đã băm (32 hex).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "result",
             "in": "query",
             "description": "`ok`, `register`, `empty`, `wrong`, `locked`, `server_error`, `old_client`, `bad_protocol`.",
@@ -7395,6 +7404,99 @@
           },
           "400": {
             "description": "Tham số sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/logins/devices": {
+      "get": {
+        "tags": [
+          "Lịch sử"
+        ],
+        "summary": "Cùng máy: các máy (mã máy đã băm client báo lúc vào game) mà một tài khoản đã dùng trong N ngày, và mọi tài khoản khác\nđã vào game từ các máy đó. Chỉ có từ bản game có Kiểm tra thiết bị; mã máy đổi khi cài lại hệ điều hành, khôi phục máy,\nvà trên iOS khi gỡ hết app của nhà phát hành.",
+        "operationId": "login_devices",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "description": "Tên tài khoản.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "Số ngày gần nhất (1–`GAME_LOG_DAYS`, mặc định 7).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SharedDevicesOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu tên, số ngày sai",
             "content": {
               "application/json": {
                 "schema": {
@@ -8686,7 +8788,7 @@
         "tags": [
           "Người chơi"
         ],
-        "summary": "Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc.",
+        "summary": "Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc, thiết bị.",
         "operationId": "player",
         "parameters": [
           {
@@ -9910,6 +10012,15 @@
             "name": "ip",
             "in": "query",
             "description": "Đúng IP.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "device",
+            "in": "query",
+            "description": "Đúng mã máy đã băm (32 hex).",
             "required": false,
             "schema": {
               "type": "string"
@@ -17497,6 +17608,17 @@
                         "null"
                       ]
                     },
+                    "device": {
+                      "oneOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "$ref": "#/components/schemas/LoginDeviceOut",
+                          "description": "Máy đã vào game (client báo); `null`: client cũ, chưa vào nhân vật."
+                        }
+                      ]
+                    },
                     "durationMs": {
                       "type": [
                         "integer",
@@ -18099,6 +18221,17 @@
               },
               "daily": {
                 "$ref": "#/components/schemas/DailyOut"
+              },
+              "device": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DeviceOut",
+                    "description": "Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ)."
+                  }
+                ]
               },
               "equipment": {
                 "type": "array",
@@ -18843,6 +18976,73 @@
                 "type": "integer",
                 "description": "Số người đang online nhận ở kênh chat Hệ Thống.",
                 "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_SharedDevicesOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "username",
+              "days",
+              "since",
+              "devices"
+            ],
+            "properties": {
+              "days": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "devices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SharedDeviceOut"
+                },
+                "description": "Các máy tài khoản đã dùng, máy có tài khoản khác trước."
+              },
+              "since": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "username": {
+                "type": "string"
               }
             }
           },
@@ -22385,6 +22585,123 @@
           }
         }
       },
+      "DeviceAccountOut": {
+        "type": "object",
+        "required": [
+          "username",
+          "count",
+          "lastAt"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "lastAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceFlagOut": {
+        "type": "object",
+        "description": "Mã và tên hiển thị của một cờ thiết bị.",
+        "required": [
+          "code",
+          "name"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "frida"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceOut": {
+        "type": "object",
+        "description": "Ô \"Thiết bị\" của trang người chơi: bản DeviceReport mới nhất client gửi (dữ liệu client tự báo, không tin tuyệt đối).",
+        "required": [
+          "platform",
+          "platformName",
+          "appVersion",
+          "model",
+          "os",
+          "deviceId",
+          "flags",
+          "checked",
+          "evidence",
+          "firstAt",
+          "at",
+          "reports"
+        ],
+        "properties": {
+          "appVersion": {
+            "type": "string"
+          },
+          "at": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "checked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceFlagOut"
+            },
+            "description": "Cờ client kiểm được (cờ không có ở đây là chưa biết)."
+          },
+          "deviceId": {
+            "type": "string",
+            "description": "Mã máy đã băm (32 hex); rỗng: client không đọc được."
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "firstAt": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Lần đầu, lần mới nhất nhận báo cáo (ms Unix), số báo cáo.",
+            "minimum": 0
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceFlagOut"
+            },
+            "description": "Cờ thấy; rỗng là không thấy gì trong các cờ đã kiểm."
+          },
+          "model": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string",
+            "description": "Hệ điều hành client báo."
+          },
+          "platform": {
+            "type": "string",
+            "example": "android"
+          },
+          "platformName": {
+            "type": "string"
+          },
+          "reports": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
       "Disbanded": {
         "type": "object",
         "required": [
@@ -24785,6 +25102,36 @@
           }
         }
       },
+      "LoginDeviceOut": {
+        "type": "object",
+        "description": "Máy của một lần vào game (client tự báo, không tin tuyệt đối).",
+        "required": [
+          "platform",
+          "platformName",
+          "model",
+          "os",
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Mã máy đã băm (32 hex); rỗng: client không đọc được."
+          },
+          "model": {
+            "type": "string"
+          },
+          "os": {
+            "type": "string"
+          },
+          "platform": {
+            "type": "string",
+            "example": "android"
+          },
+          "platformName": {
+            "type": "string"
+          }
+        }
+      },
       "LoginOut": {
         "type": "object",
         "required": [
@@ -24821,6 +25168,17 @@
             "type": [
               "string",
               "null"
+            ]
+          },
+          "device": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LoginDeviceOut",
+                "description": "Máy đã vào game (client báo); `null`: client cũ, chưa vào nhân vật."
+              }
             ]
           },
           "durationMs": {
@@ -25966,6 +26324,17 @@
           },
           "daily": {
             "$ref": "#/components/schemas/DailyOut"
+          },
+          "device": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DeviceOut",
+                "description": "Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ)."
+              }
+            ]
           },
           "equipment": {
             "type": "array",
@@ -27532,6 +27901,72 @@
           }
         },
         "additionalProperties": false
+      },
+      "SharedDeviceOut": {
+        "type": "object",
+        "required": [
+          "id",
+          "model",
+          "os",
+          "accounts",
+          "others"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeviceAccountOut"
+            },
+            "description": "Mọi tài khoản đã vào game từ máy này trong khoảng (cả tài khoản đang xem), lần cuối mới trước."
+          },
+          "id": {
+            "type": "string",
+            "description": "Mã máy đã băm."
+          },
+          "model": {
+            "type": "string",
+            "description": "Tên máy, hệ điều hành của lần vào game mới nhất từ máy này."
+          },
+          "os": {
+            "type": "string"
+          },
+          "others": {
+            "type": "integer",
+            "description": "Số tài khoản khác tài khoản đang xem.",
+            "minimum": 0
+          }
+        }
+      },
+      "SharedDevicesOut": {
+        "type": "object",
+        "required": [
+          "username",
+          "days",
+          "since",
+          "devices"
+        ],
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "devices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedDeviceOut"
+            },
+            "description": "Các máy tài khoản đã dùng, máy có tài khoản khác trước."
+          },
+          "since": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "username": {
+            "type": "string"
+          }
+        }
       },
       "SharedIpOut": {
         "type": "object",

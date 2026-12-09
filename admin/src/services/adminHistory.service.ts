@@ -17,6 +17,7 @@ import type {
   MobDropsMap,
   Page,
   QualityBand,
+  SharedDevices,
   SharedIps,
 } from '@/types'
 import type { LuyenNgucRules } from '@/types/rules'
@@ -73,6 +74,11 @@ export const AdminHistoryService = {
   /** Cùng IP: các IP của tài khoản và tài khoản khác dùng chung. */
   async loginIps(username: string, days: number): Promise<SharedIps> {
     const { data } = await http.get<SharedIps>('/logins/ips', { params: { username, days } })
+    return data
+  },
+  /** Cùng máy: các máy (mã máy đã băm) tài khoản đã vào game và tài khoản khác dùng chung. */
+  async loginDevices(username: string, days: number): Promise<SharedDevices> {
+    const { data } = await http.get<SharedDevices>('/logins/devices', { params: { username, days } })
     return data
   },
   async journal(id: number, page: number, f: { kind?: string; from?: number; to?: number }, limit = 20): Promise<Page<JournalLog>> {

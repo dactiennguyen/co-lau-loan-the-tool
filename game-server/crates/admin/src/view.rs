@@ -534,6 +534,69 @@ pub struct PlayerOut {
     pub unread_mail: usize,
     pub account: AccountOut,
     pub leveling: LevelingOut,
+    /// Báo cáo thiết bị mới nhất (docs/rules/device.md); null khi client chưa gửi (bản cũ).
+    pub device: Option<DeviceOut>,
+}
+
+/// Mã và tên hiển thị của một cờ thiết bị.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceFlagOut {
+    #[schema(example = "frida")]
+    pub code: &'static str,
+    pub name: String,
+}
+
+/// Ô "Thiết bị" của trang người chơi: bản DeviceReport mới nhất client gửi (dữ liệu client tự báo, không tin tuyệt đối).
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceOut {
+    #[schema(example = "android")]
+    pub platform: &'static str,
+    pub platform_name: String,
+    pub app_version: String,
+    pub model: String,
+    /// Hệ điều hành client báo.
+    pub os: String,
+    /// Mã máy đã băm (32 hex); rỗng: client không đọc được.
+    pub device_id: String,
+    /// Cờ thấy; rỗng là không thấy gì trong các cờ đã kiểm.
+    pub flags: Vec<DeviceFlagOut>,
+    /// Cờ client kiểm được (cờ không có ở đây là chưa biết).
+    pub checked: Vec<DeviceFlagOut>,
+    pub evidence: Vec<String>,
+    /// Lần đầu, lần mới nhất nhận báo cáo (ms Unix), số báo cáo.
+    pub first_at: u64,
+    pub at: u64,
+    pub reports: u32,
+}
+
+fn device_flags(bits: u32) -> Vec<DeviceFlagOut> {
+    game_core::device::DeviceFlag::of(bits)
+        .into_iter()
+        .map(|f| DeviceFlagOut {
+            code: f.code(),
+            name: game_i18n::vi(&f),
+        })
+        .collect()
+}
+
+pub fn device_out(d: game_core::device::DeviceRecord) -> DeviceOut {
+    let r = d.report;
+    DeviceOut {
+        platform: r.platform.code(),
+        platform_name: game_i18n::vi(&r.platform),
+        app_version: r.app_version,
+        model: r.model,
+        os: r.os,
+        device_id: r.device_id,
+        flags: device_flags(r.flags),
+        checked: device_flags(r.checked),
+        evidence: r.evidence,
+        first_at: d.first_at,
+        at: d.at,
+        reports: d.reports,
+    }
 }
 
 /// Luật lên cấp để form Sửa xem trước ô "Cộng EXP" (cùng phép tính `characters::gain_exp`).
@@ -688,10 +751,11 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         unread_mail: 0,
         account: account_out(a, now),
         leveling: leveling_out(cat),
+        device: None,
     }
 }
 
-/// Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc.
+/// Đủ một nhân vật: chỉ số, túi, trang bị, kỹ năng, nhiệm vụ, tài khoản (email che), thư chưa đọc, thiết bị.
 #[utoipa::path(get, path = "/players/{id}", tag = "Người chơi",
     params(("id" = i64, Path, description = "Mã nhân vật")),
     responses(
@@ -723,6 +787,7 @@ pub(crate) async fn player(
         });
     let mails = a.shared.store.mails(id, game_core::mail::LIST_MAX).await?;
     out.unread_mail = mails.iter().filter(|m| !m.read).count();
+    out.device = a.shared.store.device_report(id).await?.map(device_out);
     Ok(Json(out))
 }
 

@@ -15,6 +15,7 @@ use super::{backend, big, PgStore};
 use crate::history::*;
 use crate::like_folded;
 use crate::{BoxFuture, StoreError};
+use game_core::device::Platform;
 
 const BATTLE_COLUMNS: &str =
     "id, at, character_id, mob_id, spawn, map, level, mob_level, result, turns, ms, exp, \
@@ -107,7 +108,7 @@ const ACTION_COLUMNS: &str =
      a.materials::text AS materials, a.received::text AS received, a.recipe, a.item_roll, a.item_locked";
 const LOGIN_COLUMNS: &str =
     "id, at, username, channel, result, ip, protocol, session, character_id, character_name, entered_at, \
-     ended_at, end_reason, end_note";
+     ended_at, end_reason, end_note, platform, device_model, device_os, device_id";
 const JOURNAL_COLUMNS: &str = "id, at, character_id, kind, source, detail::text AS detail";
 
 fn s8(r: &PgRow, col: &str) -> u8 {
@@ -179,6 +180,18 @@ fn login_row(r: &PgRow) -> Option<LoginRow> {
             .get::<Option<&str>, _>("end_reason")
             .and_then(SessionEnd::from_code),
         end_note: r.get("end_note"),
+        device: r
+            .get::<Option<String>, _>("device_model")
+            .map(|model| LoginDevice {
+                platform: Platform::from_id(
+                    r.get::<Option<i16>, _>("platform")
+                        .unwrap_or(0)
+                        .clamp(0, 255) as u8,
+                ),
+                model,
+                os: r.get::<Option<String>, _>("device_os").unwrap_or_default(),
+                id: r.get::<Option<String>, _>("device_id").unwrap_or_default(),
+            }),
     })
 }
 
@@ -352,6 +365,8 @@ async fn update_logins(
     let (mut es, mut eat, mut eid, mut ename) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let (mut xs, mut xat, mut xreason, mut xnote) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut ds, mut dplat, mut dmodel, mut dos, mut did) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for u in rows {
         match u {
             LoginUpdate::Enter {
@@ -375,6 +390,13 @@ async fn update_logins(
                 xat.push(big(*at));
                 xreason.push(reason.code());
                 xnote.push(note.as_deref());
+            }
+            LoginUpdate::Device { session, device } => {
+                ds.push(*session);
+                dplat.push(device.platform.id() as i16);
+                dmodel.push(device.model.as_str());
+                dos.push(device.os.as_str());
+                did.push((!device.id.is_empty()).then_some(device.id.as_str()));
             }
         }
     }
@@ -402,6 +424,22 @@ async fn update_logins(
         .bind(&xat)
         .bind(&xreason)
         .bind(&xnote)
+        .execute(&mut **tx)
+        .await
+        .map_err(backend)?;
+    }
+    if !ds.is_empty() {
+        sqlx::query(
+            "UPDATE login_log l SET platform = t.platform, device_model = t.model, device_os = t.os, device_id = t.id
+             FROM UNNEST($1::bigint[], $2::smallint[], $3::text[], $4::text[], $5::text[])
+                 AS t(session, platform, model, os, id)
+             WHERE l.session = t.session",
+        )
+        .bind(&ds)
+        .bind(&dplat)
+        .bind(&dmodel)
+        .bind(&dos)
+        .bind(&did)
         .execute(&mut **tx)
         .await
         .map_err(backend)?;
@@ -875,7 +913,8 @@ impl HistoryStore for PgStore {
                  AND ($2::text IS NULL OR admin_fold(username) LIKE $2 OR admin_fold(character_name) LIKE $2)
                  AND ($3::text IS NULL OR ip = $3) AND ($4::text IS NULL OR result = $4)
                  AND ($5::text IS NULL OR channel = $5)
-                 AND ($6::bigint IS NULL OR at >= $6) AND ($7::bigint IS NULL OR at < $7)";
+                 AND ($6::bigint IS NULL OR at >= $6) AND ($7::bigint IS NULL OR at < $7)
+                 AND ($8::text IS NULL OR device_id = $8)";
             let query = f.query.as_deref().map(like_folded);
             let result = f.result.map(|r| r.code());
             let channel = f.channel.map(|c| c.code());
@@ -890,12 +929,13 @@ impl HistoryStore for PgStore {
             .bind(channel)
             .bind(from)
             .bind(to)
+            .bind(&f.device_id)
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
             let rows = sqlx::query(&format!(
                 "SELECT {LOGIN_COLUMNS} FROM login_log WHERE {WHERE}
-                 ORDER BY at DESC, id DESC LIMIT $8 OFFSET $9"
+                 ORDER BY at DESC, id DESC LIMIT $9 OFFSET $10"
             ))
             .bind(&f.username)
             .bind(&query)
@@ -904,6 +944,7 @@ impl HistoryStore for PgStore {
             .bind(channel)
             .bind(from)
             .bind(to)
+            .bind(&f.device_id)
             .bind(limit.min(HISTORY_PAGE_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
@@ -941,6 +982,41 @@ impl HistoryStore for PgStore {
                     username: r.get("username"),
                     count: u(r, "n"),
                     last_at: u(r, "last_at"),
+                })
+                .collect())
+        })
+    }
+
+    fn login_devices<'a>(
+        &'a self,
+        username: &'a str,
+        since: u64,
+    ) -> BoxFuture<'a, Result<Vec<DeviceAccount>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "WITH mine AS (SELECT DISTINCT device_id FROM login_log
+                     WHERE username = $1 AND at >= $2 AND device_id IS NOT NULL)
+                 SELECT l.device_id, l.username, count(*) AS n, max(l.at) AS last_at,
+                     (array_agg(l.device_model ORDER BY l.at DESC))[1] AS model,
+                     (array_agg(l.device_os ORDER BY l.at DESC))[1] AS os
+                 FROM login_log l JOIN mine ON mine.device_id = l.device_id
+                 WHERE l.at >= $2 AND l.username <> ''
+                 GROUP BY 1, 2 ORDER BY 1, 4 DESC, 2",
+            )
+            .bind(username)
+            .bind(big(since))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| DeviceAccount {
+                    device_id: r.get("device_id"),
+                    username: r.get("username"),
+                    count: u(r, "n"),
+                    last_at: u(r, "last_at"),
+                    model: r.get::<Option<String>, _>("model").unwrap_or_default(),
+                    os: r.get::<Option<String>, _>("os").unwrap_or_default(),
                 })
                 .collect())
         })

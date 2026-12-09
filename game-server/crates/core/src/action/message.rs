@@ -6,6 +6,7 @@ use crate::boss::BossNotice;
 use crate::clan::ClanNotice;
 use crate::craft::CraftNotice;
 use crate::daily::DailyNotice;
+use crate::device::DeviceNotice;
 use crate::friends::FriendsNotice;
 use crate::giftcode::GiftCodeNotice;
 use crate::gold_bar::GoldBarNotice;
@@ -93,6 +94,7 @@ pub enum Notice {
     Clan(ClanNotice),
     GoldBar(GoldBarNotice),
     Titles(TitlesNotice),
+    Device(DeviceNotice),
 }
 
 impl Notice {
@@ -131,6 +133,7 @@ impl Msg for Notice {
             Self::Clan(n) => n.key(),
             Self::GoldBar(n) => n.key(),
             Self::Titles(n) => n.key(),
+            Self::Device(n) => n.key(),
         }
     }
 
@@ -159,6 +162,7 @@ impl Msg for Notice {
             Self::Clan(n) => n.args(),
             Self::GoldBar(n) => n.args(),
             Self::Titles(n) => n.args(),
+            Self::Device(n) => n.args(),
         }
     }
 
@@ -429,5 +433,11 @@ impl From<ClanNotice> for Notice {
 impl From<TitlesNotice> for Notice {
     fn from(n: TitlesNotice) -> Self {
         Self::Titles(n)
+    }
+}
+
+impl From<DeviceNotice> for Notice {
+    fn from(n: DeviceNotice) -> Self {
+        Self::Device(n)
     }
 }

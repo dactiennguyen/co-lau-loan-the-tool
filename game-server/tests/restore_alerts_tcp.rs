@@ -359,6 +359,7 @@ fn login(user: &str, ip: &str, at: u64) -> LoginRow {
         ended_at: None,
         end_reason: None,
         end_note: None,
+        device: None,
     }
 }
 

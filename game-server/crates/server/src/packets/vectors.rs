@@ -30,6 +30,8 @@ use super::character::{
     skills_body,
 };
 use super::daily::news_body as daily_news_body;
+use super::device::check_body as device_check_body;
+use super::device::client as device_client;
 use super::friends::client as friends_client;
 use super::friends::{friends_body, whisper_body};
 use super::gear::detail_body;
@@ -788,6 +790,36 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "LuckyMilestones(off)",
             s2c::LUCKY_MILESTONES,
             lucky_milestones_sample(&cat, false),
+        ),
+        // Kiểm tra thiết bị (docs/rules/device.md).
+        (
+            "s2c",
+            "DeviceCheck",
+            s2c::DEVICE_CHECK,
+            device_check_body(true, game_core::device::RECHECK_SECS),
+        ),
+        (
+            "s2c",
+            "DeviceCheck(off)",
+            s2c::DEVICE_CHECK,
+            device_check_body(false, game_core::device::RECHECK_SECS),
+        ),
+        (
+            "c2s",
+            "DeviceReport",
+            c2s::DEVICE_REPORT,
+            device_client::device_report(
+                1,
+                0b1001,
+                0x7ff,
+                "0.1.118",
+                device_client::Machine {
+                    model: "Pixel 7",
+                    os: "Android OS 14 / API-34",
+                    id: "0123456789abcdef0123456789abcdef",
+                },
+                &["su:/system/xbin/su", "maps:frida-agent"],
+            ),
         ),
         ("c2s", "AutoOpen", c2s::AUTO, auto_client::open()),
         (

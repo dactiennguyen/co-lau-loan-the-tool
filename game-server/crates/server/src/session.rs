@@ -231,6 +231,8 @@ pub(crate) struct Conn {
     pub(crate) watch: Option<crate::handlers::arena::Viewing>,
     /// Bước đi bị chặn chưa ghi Nhật ký (`handlers::world::rejected`).
     pub(crate) rejects: movement::Rejects,
+    /// Kiểm tra thiết bị của phiên vào game đang dùng (`handlers::device`): nhịp DeviceReport, cờ đã ghi cảnh báo, đã nhắc.
+    pub(crate) device: game_core::device::Guard,
 }
 
 impl Conn {
