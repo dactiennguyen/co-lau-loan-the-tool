@@ -51,7 +51,7 @@ namespace Games.UI.Specs
         // thanh. Phần trên (tới EventTop(n)) là quà của mốc, hay tên và mô tả thẻ.
 
         /// <summary>
-        /// Thanh tiến độ mảnh 10 gần hết bề rộng khung (mép phải chừa nửa rương đang chọn cộng vầng sáng), hai đầu tròn giữ tỉ lệ của
+        /// Thanh tiến độ mảnh 10 gần hết bề rộng khung (mép phải chừa nửa rương đang chọn cộng viền), hai đầu tròn giữ tỉ lệ của
         /// ảnh: máng là rãnh bạc sáng viền tối (<c>chau_flag_bar_fill</c>, 208 × 16), phần đầy vàng cam viền nâu của thanh Điểm danh
         /// (<c>checkin_bar_fill</c>, 400 × 36). Phần đầy theo <see cref="Games.Core.Lucky.LuckyBoard.MilestoneEvent.Progress"/>; mỗi mốc
         /// một vạch vàng (<c>slider_mark</c>) trên thanh.
@@ -73,18 +73,24 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Rương mốc (rương nhỏ của Điểm danh, ảnh 62 × 60) ngồi trên thanh, tâm ở điểm mốc, đáy lấn xuống thanh <see cref="ChestSit"/>;
-        /// rộng tối đa <see cref="ChestMaxW"/> (ít mốc), hẹp lại khi nhiều mốc. Đã đạt: rương mở, sáng; đã gửi thêm tích xanh nhỏ ở góc
-        /// trên phải (trong rương). Chưa đạt: rương đóng, xám. Đang chọn: lớn thêm <see cref="ChestPick"/> (không quá chỗ của rương) và
-        /// có vầng sáng vàng (<c>slotfx_glow_t4</c>) lùi ra <see cref="GlowPad"/>.
+        /// rộng tối đa <see cref="ChestMaxW"/> (ít mốc), hẹp lại khi nhiều mốc. Đã đạt: rương mở, sáng (không thêm dấu tích).
+        /// Chưa đạt: rương đóng, xám. Đang chọn: lớn thêm <see cref="ChestPick"/> (không quá chỗ của rương) và
+        /// có viền vàng sáng ôm theo hình rương (<see cref="PickRim"/>, <see cref="PickRimInk"/>; không dùng ảnh vầng sáng vuông của ô
+        /// món); trên rương chừa <see cref="PickPad"/>.
         /// </summary>
-        public const string Chest = HudCheckinSpec.Portrait.ChestSmall, ChestOpen = "unclassified/checkin_chest_open", Check = "ui/x1/checkbox_on";
-        public const string Glow = "unclassified/slotfx_glow_t4";
-        public const float ChestMaxW = 32, ChestAspect = 60f / 62, ChestGap = 2, ChestSit = 3, ChestPick = 1.1f, CheckK = 0.4f, CheckMax = 11, GlowPad = 3;
+        public const string Chest = HudCheckinSpec.Portrait.ChestSmall, ChestOpen = "unclassified/checkin_chest_open";
+        public const float ChestMaxW = 32, ChestAspect = 60f / 62, ChestGap = 2, ChestSit = 3, ChestPick = 1.1f, PickPad = 3;
+        /// <summary>Viền của rương đang chọn: bóng chữ <c>Outline</c> của uGUI lệch <see cref="PickRim"/> đơn vị theo bốn góc, màu vàng
+        /// sáng (ARGB), nhân với độ trong của rương.</summary>
+        public const float PickRim = 1;
+        public const uint PickRimInk = 0xF2FFD54A;
         /// <summary>Vùng chạm của một rương: rộng tối đa chừng này (hẹp hơn khi mốc dày), từ đỉnh rương tới đáy pill.</summary>
         public const float ChestHitW = 34;
-        /// <summary>Rương, vầng sáng, pill, dòng cuối cách mép trái, phải của khung chi tiết ít nhất chừng này (viền khung).</summary>
+        /// <summary>Rương (cả viền khi đang chọn), pill, dòng cuối cách mép trái, phải của khung chi tiết ít nhất chừng này (viền khung).</summary>
         public const float ChestEdge = 6;
         public static readonly Color ChestDim = new Color(0.62f, 0.62f, 0.62f, 0.75f);
+        /// <summary>Rương chưa đạt đang chọn: xám như <see cref="ChestDim"/> nhưng đặc, để viền vàng sau rương không lộ qua thân rương.</summary>
+        public static readonly Color ChestDimPicked = new Color(ChestDim.r, ChestDim.g, ChestDim.b, 1);
 
         /// <summary>
         /// Số lượt của mốc trong pill nhỏ dưới thanh (xanh nhạt viền xanh <c>list_selection</c>; chữ tối khi đã đạt, xám khi chưa,
@@ -96,9 +102,9 @@ namespace Games.UI.Specs
         public const float PillY = 199, PillH = 13, PillSize = 10, PillPad = 4, PillMinW = 18, PillGap = 2;
         public const uint PillInk = 0x3A2A1A, PillInkDim = 0x8A8A8A, PillInkPicked = 0xC85A00;
 
-        /// <summary>Đỉnh cụm mốc khi có <paramref name="n"/> mốc: trên rương đang chọn (lớn nhất) và vầng sáng của nó một chút. Ít mốc thì
+        /// <summary>Đỉnh cụm mốc khi có <paramref name="n"/> mốc: trên rương đang chọn (lớn nhất) và viền của nó một chút. Ít mốc thì
         /// rương to, cụm cao; nhiều mốc thì rương nhỏ, phần trên rộng ra.</summary>
-        public static float EventTop(int n) => ChestRect(0, Mathf.Max(1, n), true).y - GlowPad - 1;
+        public static float EventTop(int n) => ChestRect(0, Mathf.Max(1, n), true).y - PickPad - 1;
 
         /// <summary>Có đợt: mô tả thẻ chỉ dùng phần trên cụm mốc.</summary>
         public static Rect InfoDescShort(int n) => new Rect(InfoDesc.x, InfoDesc.y, InfoDesc.width, Mathf.Max(0, EventTop(n) - 2 - InfoDesc.y));
@@ -161,15 +167,8 @@ namespace Games.UI.Specs
             return new Rect(cx - w / 2, EventBar.y + ChestSit - h, w, h);
         }
 
-        /// <summary>Vầng sáng sau rương đang chọn: lùi ra <see cref="GlowPad"/> quanh <paramref name="chest"/>.</summary>
-        public static Rect GlowRect(Rect chest) => new Rect(chest.x - GlowPad, chest.y - GlowPad, chest.width + 2 * GlowPad, chest.height + 2 * GlowPad);
-
-        /// <summary>Tích xanh trong góc trên phải của rương <paramref name="chest"/>.</summary>
-        public static Rect CheckRect(Rect chest)
-        {
-            float c = Mathf.Min(CheckMax, chest.width * CheckK);
-            return new Rect(chest.xMax - c, chest.y, c, c);
-        }
+        /// <summary>Chỗ rương đang chọn chiếm kể cả viền: lùi ra <see cref="PickRim"/> quanh <paramref name="chest"/>.</summary>
+        public static Rect PickRect(Rect chest) => new Rect(chest.x - PickRim, chest.y - PickRim, chest.width + 2 * PickRim, chest.height + 2 * PickRim);
 
         /// <summary>Pill rộng <paramref name="w"/> giữa ở <paramref name="cx"/>, kẹp trong khung chi tiết (cách viền <see cref="ChestEdge"/>).</summary>
         public static Rect PillRect(float cx, float w)

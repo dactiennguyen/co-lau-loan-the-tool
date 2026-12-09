@@ -232,8 +232,8 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Cụm mốc ở phần dưới khung chi tiết, từ trên xuống: hàng rương ngồi trên thanh ở đúng điểm mốc (đã đạt: mở, sáng, đã gửi có
-        /// tích xanh; chưa đạt: đóng, xám; đang chọn: lớn hơn, có vầng sáng), thanh tiến độ dài (ảnh thanh Điểm danh) có vạch mỗi mốc,
+        /// Cụm mốc ở phần dưới khung chi tiết, từ trên xuống: hàng rương ngồi trên thanh ở đúng điểm mốc (đã đạt: mở, sáng, không dấu
+        /// tích; chưa đạt: đóng, xám; đang chọn: lớn hơn, viền vàng), thanh tiến độ dài (ảnh thanh Điểm danh) có vạch mỗi mốc,
         /// hàng pill số mốc (không chồng nhau), rồi dòng "Đã lật 23/50 lượt · Kết thúc …". Chạm rương: khung hiện quà.
         /// </summary>
         void Milestones(RectTransform f, LuckyBoard board)
@@ -256,13 +256,13 @@ namespace Games.UI.Screens
                 (float cx, float slot) = Spec.ChestAt(i, n);
                 bool reached = e.Reached(m), picked = board.Chest == i;
                 Rect r = Spec.ChestRect(i, n, picked);
-                if (picked) UiKit.Img(f, "ChestGlow", Spec.Glow, Spec.GlowRect(r));
                 Image chest = UiKit.Img(f, "Chest " + i, reached ? Spec.ChestOpen : Spec.Chest, r);
-                if (!reached && chest.sprite != null) chest.color = Spec.ChestDim;
-                if (m.Sent)
+                if (!reached && chest.sprite != null) chest.color = picked ? Spec.ChestDimPicked : Spec.ChestDim;
+                if (picked && chest.sprite != null)
                 {
-                    Rect c = Spec.CheckRect(r);
-                    UiKit.Img(chest.transform, "Check", Spec.Check, c.x - r.x, c.y - r.y, c.width, c.height);
+                    Outline rim = chest.gameObject.AddComponent<Outline>();
+                    rim.effectColor = UiKit.FromArgb(Spec.PickRimInk);
+                    rim.effectDistance = new Vector2(Spec.PickRim, -Spec.PickRim) * HudStageSpec.Scale;
                 }
                 // Vùng chạm: cả chỗ của rương, từ đỉnh rương lớn nhất tới đáy pill.
                 Rect big = Spec.ChestRect(i, n, true);

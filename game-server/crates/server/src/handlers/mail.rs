@@ -218,6 +218,33 @@ pub(crate) async fn level_up(shared: &Shared, peer: SocketAddr, id: i64, from: u
     }
 }
 
+/// Thư vừa vào hòm thư cùng transaction của `p` (`Player::outbox`, thưởng mốc Lật hình): đọc lại từng thư theo khoá chống
+/// trùng để có mã thư, gửi MailNew (Hòm thư đang mở tự thêm thư) rồi MailUnread. Thư có `sent_at` khác giờ gửi là thư cũ
+/// cùng khoá (lần này không chèn) nên bỏ qua. Outbox rỗng thì không gửi gì.
+pub(crate) async fn send_outbox<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    peer: SocketAddr,
+    p: &Player,
+) -> SessionResult {
+    if p.outbox.is_empty() {
+        return Ok(());
+    }
+    let me = p.character.id;
+    let now = (shared.clock)();
+    for q in &p.outbox {
+        let Some(key) = q.mail.key.as_deref() else {
+            continue;
+        };
+        if let Some(m) = db(w, peer, shared.store.mail_by_key(me, key).await).await? {
+            if m.sent_at == q.at {
+                send(w, s2c::MAIL_NEW, &new_body(&m, now)).await?;
+            }
+        }
+    }
+    send(w, s2c::MAIL_UNREAD, &unread_body(true)).await
+}
+
 pub fn push(shared: &Shared, to: i64, m: &Mail) {
     let pr = &shared.presence;
     pr.send_to(&[to], s2c::MAIL_NEW, &new_body(m, common::time::now_ms()));

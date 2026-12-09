@@ -290,7 +290,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send_outcome(w, (shared.clock)(), cat, &p, &out, false).await?;
             super::mail::send_unread(w, shared, c.id, peer, false).await?;
             super::welfare::enter(w, shared, conn, &p).await?;
-            super::lucky::enter(w, shared, &p).await?;
+            super::lucky::enter(w, shared, conn, peer, &p).await?;
             super::clan::arrived(w, shared, c.id, &others).await?;
             tracing::info!("[{peer}] {user} vào game với {}", c.name);
         }

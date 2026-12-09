@@ -96,15 +96,13 @@ namespace Games.Tests
                     Assert.AreEqual(bar.x + bar.width * (i + 1) / n, cx, 1e-3, $"{n} rương: rương {i} khớp thanh");
                     foreach (bool picked in new[] { false, true })
                     {
-                        Rect r = HudEventsSpec.ChestRect(i, n, picked), g = picked ? HudEventsSpec.GlowRect(r) : r;
+                        Rect r = HudEventsSpec.ChestRect(i, n, picked), g = picked ? HudEventsSpec.PickRect(r) : r;
                         Assert.AreEqual(cx, r.center.x, 1e-3);
                         Assert.LessOrEqual(r.width, slot, $"{n} rương: rương {i} trong chỗ của nó");
-                        Assert.GreaterOrEqual(g.x, info.x + edge, $"{n} rương: rương {i} (cả vầng sáng) trong mép trái khung");
-                        Assert.LessOrEqual(g.xMax, info.xMax - edge + 1e-3, $"{n} rương: rương {i} (cả vầng sáng) trong mép phải khung");
+                        Assert.GreaterOrEqual(g.x, info.x + edge, $"{n} rương: rương {i} (cả viền) trong mép trái khung");
+                        Assert.LessOrEqual(g.xMax, info.xMax - edge + 1e-3, $"{n} rương: rương {i} (cả viền) trong mép phải khung");
                         Assert.Greater(g.y, top, "rương dưới đỉnh cụm mốc");
                         Assert.Greater(r.yMax, bar.y, "rương ngồi trên thanh (đáy lấn xuống thanh)");
-                        Rect c = HudEventsSpec.CheckRect(r);
-                        Assert.IsTrue(c.xMin >= r.xMin && c.xMax <= r.xMax + 1e-3 && c.yMin >= r.yMin, "tích trong rương");
                     }
                 }
             }
@@ -153,13 +151,21 @@ namespace Games.Tests
                     Rect info = HudEventsSpec.Info;
                     float edge = HudEventsSpec.ChestEdge, eps = 0.05f, top = HudEventsSpec.EventTop(needs.Length);
                     List<Rect> chests = live.Where(t => t.parent == content && t.name.StartsWith("Chest ") && !t.name.StartsWith("Chest Hit")).Select(Box).ToList();
-                    List<Rect> pills = Named("Pill "), glow = Named("ChestGlow");
+                    List<Rect> pills = Named("Pill ");
+                    List<RectTransform> rimmed = live.Where(t => t.parent == content && t.GetComponent<Outline>() != null).ToList();
+                    List<Rect> rim = rimmed.Select(t => HudEventsSpec.PickRect(Box(t))).ToList();
                     Rect status = Named("EventStatus")[0], bar = Named("EventBar")[0];
                     Assert.AreEqual(needs.Length, chests.Count, at);
                     Assert.GreaterOrEqual(pills.Count, 1, at);
-                    Assert.AreEqual(chest >= 0 ? 1 : 0, glow.Count, $"{at}: vầng sáng chỉ sau rương đang chọn");
-                    IEnumerable<Rect> parts = chests.Concat(pills).Concat(glow).Concat(Named("Tick ")).Concat(Named("EventBar")).Append(status)
-                        .Concat(gift).Concat(live.Where(t => t.name == "Check").Select(Box));
+                    Assert.AreEqual(chest >= 0 ? 1 : 0, rim.Count, $"{at}: viền chỉ ở rương đang chọn");
+                    if (chest >= 0)
+                    {
+                        Assert.AreEqual("Chest " + chest, rimmed[0].name, $"{at}: viền ở rương đang chọn");
+                        Assert.AreEqual(1, rimmed[0].GetComponent<Image>().color.a, 1e-3, $"{at}: rương đang chọn đặc, viền không lộ qua thân");
+                    }
+                    Assert.IsFalse(live.Any(t => t.name == "ChestGlow"), $"{at}: không có vầng sáng vuông sau rương");
+                    IEnumerable<Rect> parts = chests.Concat(pills).Concat(rim).Concat(Named("Tick ")).Concat(Named("EventBar")).Append(status)
+                        .Concat(gift);
                     foreach (Rect r in parts)
                     {
                         Assert.GreaterOrEqual(r.xMin, info.xMin + edge - eps, $"{at}: {r} lố mép trái khung");
@@ -175,10 +181,10 @@ namespace Games.Tests
                     {
                         for (int j = i + 1; j < pills.Count; j++)
                             Assert.IsFalse(Overlap(pills[i], pills[j]), $"{at}: pill chồng pill");
-                        foreach (Rect c in chests.Concat(glow)) Assert.IsFalse(Overlap(pills[i], c), $"{at}: pill chồng rương");
+                        foreach (Rect c in chests.Concat(rim)) Assert.IsFalse(Overlap(pills[i], c), $"{at}: pill chồng rương");
                         Assert.IsFalse(Overlap(pills[i], status), $"{at}: pill chồng dòng cuối");
                     }
-                    foreach (Rect c in chests.Concat(glow)) Assert.IsFalse(Overlap(status, c), $"{at}: dòng cuối chồng rương");
+                    foreach (Rect c in chests.Concat(rim)) Assert.IsFalse(Overlap(status, c), $"{at}: dòng cuối chồng rương");
                     Assert.IsFalse(Overlap(status, bar), $"{at}: dòng cuối chồng thanh");
                     Text statusText = live.Select(t => t.GetComponent<Text>()).Last(t => t != null && t.name == "EventStatus");
                     Assert.LessOrEqual(statusText.preferredWidth / HudStageSpec.Scale, status.width + 0.5f, $"{at}: dòng cuối vừa ô ({statusText.text})");
@@ -195,7 +201,7 @@ namespace Games.Tests
                     foreach (Rect g in gift)
                     {
                         Assert.LessOrEqual(g.yMax, top + eps, $"{at}: khối quà ở trên cụm mốc");
-                        foreach (Rect c in chests.Concat(glow)) Assert.IsFalse(Overlap(g, c), $"{at}: khối quà chồng rương");
+                        foreach (Rect c in chests.Concat(rim)) Assert.IsFalse(Overlap(g, c), $"{at}: khối quà chồng rương");
                     }
                     Assert.AreEqual(items, live.Count(t => t.parent == block && t.name.StartsWith("Gift ")), at);
                     float above = title.yMin - info.yMin, below = top - nameBox.yMax;

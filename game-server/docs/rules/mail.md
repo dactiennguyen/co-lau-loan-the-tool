@@ -2,7 +2,7 @@
 
 Thay mục "Hòm thư" của README cũ. Luật thuần ở `crates/core/src/mail/` (gửi thư giữa người chơi ở `mail/send/`), lưu trữ (transaction, khoá dòng) ở `crates/storage/src/mail.rs`, `memory/mail/`, `postgres/mail.rs`, gói ở `crates/server/src/handlers/mail.rs`, `handlers/mailsend.rs` và `crates/server/src/packets/mail/`, `packets/mailsend.rs` (gói 80–87).
 
-Mẫu là Hòm thư của game gốc ([14-npc](../../../docs/app/events/14-npc.md#hòm-thư), [11-panels](../../../docs/app/events/11-panels.md)). Server gửi thư của "Hệ Thống": quà boss thế giới, tiền Chợ trời, món Chợ trời hết hạn hay thu hồi lúc túi đầy, mã quà tặng. Người chơi gửi thư kèm món cho nhau ([Gửi thư](#gửi-thư)). Thư gửi được cho nhân vật offline; người đang online nhận MailNew và MailUnread ngay.
+Mẫu là Hòm thư của game gốc ([14-npc](../../../docs/app/events/14-npc.md#hòm-thư), [11-panels](../../../docs/app/events/11-panels.md)). Server gửi thư của "Hệ Thống": quà boss thế giới, tiền Chợ trời, món Chợ trời hết hạn hay thu hồi lúc túi đầy, mã quà tặng, thưởng mốc Lật hình may mắn ([lucky.md](lucky.md#thưởng-mốc)). Người chơi gửi thư kèm món cho nhau ([Gửi thư](#gửi-thư)). Thư gửi được cho nhân vật offline; người đang online nhận MailNew và MailUnread ngay.
 
 ## Luật
 

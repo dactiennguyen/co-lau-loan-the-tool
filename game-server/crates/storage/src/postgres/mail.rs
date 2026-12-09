@@ -268,6 +268,25 @@ impl MailStore for PgStore {
         })
     }
 
+    fn mail_by_key<'a>(
+        &'a self,
+        character_id: i64,
+        key: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Mail>, StoreError>> {
+        Box::pin(async move {
+            let mut c = self.pool().acquire().await.map_err(db)?;
+            let rows = sqlx::query(&format!(
+                "SELECT {MAIL_COLUMNS} FROM mails WHERE character_id = $1 AND dedup_key = $2"
+            ))
+            .bind(character_id)
+            .bind(key)
+            .fetch_all(&mut *c)
+            .await
+            .map_err(db)?;
+            Ok(with_items(&mut c, rows).await?.pop())
+        })
+    }
+
     fn open_mail(
         &self,
         character_id: i64,

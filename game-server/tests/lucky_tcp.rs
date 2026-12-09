@@ -267,8 +267,10 @@ fn milestone_world() -> Catalog {
     cat
 }
 
+/// LuckyMilestones cuối cùng: gói của lúc vào game có thể còn nằm trước gói vừa xin.
 fn milestones(got: &[Frame]) -> lc::LuckyMilestones {
-    lc::lucky_milestones(find(got, s2c::LUCKY_MILESTONES)).unwrap()
+    let last = *all(got, s2c::LUCKY_MILESTONES).last().unwrap();
+    lc::lucky_milestones(last).unwrap()
 }
 
 const REACHED_2: &str = "Đạt mốc 2 lượt: quà đã gửi vào Hòm thư";
@@ -323,6 +325,8 @@ async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     );
     let mails = store.mails(id, 50).await.unwrap();
     assert_eq!(mails.len(), 1);
+    // MailNew mang mã thư đã lưu: Hòm thư đang mở tự thêm thư.
+    assert_eq!(mail_news(&got), [(mails[0].id, mails[0].title.clone())]);
     assert_eq!(mails[0].title, "Thưởng mốc 2 lượt Lật hình may mắn");
     assert_eq!(mails[0].sender, "Hệ Thống");
     assert_eq!((mails[0].xu, mails[0].xu_khoa, mails[0].luong), (0, 500, 0));
@@ -343,6 +347,7 @@ async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let mails = store.mails(id, 50).await.unwrap();
     assert_eq!(mails.len(), 2);
     assert_eq!(mails[0].title, "Thưởng mốc 10 lượt Lật hình may mắn");
+    assert_eq!(mail_news(&got), [(mails[0].id, mails[0].title.clone())]);
     assert_eq!(
         mails[0]
             .items
@@ -352,8 +357,10 @@ async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         [(1, 3, true)]
     );
 
-    // Hỏi lại: 12 lượt, cả hai mốc đã gửi; đã lưu trong nhân vật.
-    let m = milestones(&exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await);
+    // Hỏi lại: 12 lượt, cả hai mốc đã gửi; đã lưu trong nhân vật. Không có mốc mới: không thư, không lời.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await;
+    assert!(all(&got, s2c::MAIL_NEW).is_empty() && notices(&got).is_empty());
+    let m = milestones(&got);
     assert_eq!(m.flips, 12);
     assert!(m.rows.iter().all(|x| x.sent));
     let mut seen = (0, 0, Vec::new());
@@ -395,6 +402,107 @@ async fn milestones_on_postgres() {
         .as_millis()
         % 100_000_000;
     milestone_flow(Arc::new(pg), &format!("lm_{tag}"), &format!("Moc{tag}")).await;
+}
+
+/// `(mã thư, tiêu đề)` của các MailNew theo thứ tự nhận.
+fn mail_news(got: &[Frame]) -> Vec<(u64, String)> {
+    all(got, s2c::MAIL_NEW)
+        .into_iter()
+        .map(|p| {
+            let h = client::mail_new(p).unwrap();
+            (h.id, h.title)
+        })
+        .collect()
+}
+
+/// Đặt tiến độ đợt của nhân vật như sau khi quản trị sửa mốc: `flips` lượt trong đợt, đã gửi `sent`.
+async fn set_progress(store: &Arc<dyn Store>, id: i64, start: u64, flips: u32, sent: Vec<u32>) {
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                let wf = &mut p.welfare;
+                (wf.lucky_event, wf.lucky_event_flips, wf.lucky_sent) = (start, flips, sent);
+            }),
+        )
+        .await
+        .unwrap();
+}
+
+async fn settle_flow(store: Arc<dyn Store>, user: &str, name: &str) {
+    let cat = milestone_world();
+    let start_at = cat.lucky_flip.event_start;
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, user, name).await;
+    let id = store.character(user).await.unwrap().unwrap().id;
+
+    // Mở cửa sổ khi mốc 10 lượt đã đến hạn mà chưa gửi (quản trị hạ need): gửi ngay, không cần lật.
+    set_progress(&store, id, start_at, 12, vec![4]).await;
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await;
+    assert_eq!(notices(&got), [REACHED_10]);
+    let m = milestones(&got);
+    assert_eq!(m.flips, 12);
+    assert!(m.rows.iter().all(|x| x.sent));
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].title, "Thưởng mốc 10 lượt Lật hình may mắn");
+    assert_eq!(mail_news(&got), [(mails[0].id, mails[0].title.clone())]);
+    assert_eq!(
+        client::mail_unread(find(&got, s2c::MAIL_UNREAD)),
+        Some(true)
+    );
+    // Mở lại: không gửi lại.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await;
+    assert!(all(&got, s2c::MAIL_NEW).is_empty() && notices(&got).is_empty());
+    assert_eq!(store.mails(id, 50).await.unwrap().len(), 1);
+
+    // Vào game khi mốc 2 lượt đến hạn mà chưa gửi (quản trị thêm mốc): gửi lúc vào game.
+    drop((r, w));
+    set_progress(&store, id, start_at, 12, vec![5]).await;
+    let (mut r, mut w) = login(addr, user).await;
+    let got = exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert!(notices(&got).contains(&REACHED_2.to_string()));
+    let m = milestones(&got);
+    assert_eq!(m.flips, 12);
+    assert!(m.rows.iter().all(|x| x.sent));
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 2);
+    assert_eq!(mails[0].title, "Thưởng mốc 2 lượt Lật hình may mắn");
+    assert_eq!(mail_news(&got), [(mails[0].id, mails[0].title.clone())]);
+    let mut seen = Vec::new();
+    store
+        .update_player(id, Box::new(|p| seen = p.welfare.lucky_sent.clone()))
+        .await
+        .unwrap();
+    assert_eq!(seen, [5, 4]);
+
+    // Vào lại khi không có mốc đến hạn: không thư mới.
+    drop((r, w));
+    let (mut r, mut w) = login(addr, user).await;
+    let got = exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert!(all(&got, s2c::MAIL_NEW).is_empty());
+    assert_eq!(milestones(&got).flips, 12);
+}
+
+#[tokio::test]
+async fn due_milestones_are_mailed_on_open_and_on_enter() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    settle_flow(store, "lucky_04", "LatBu").await;
+}
+
+#[tokio::test]
+async fn due_milestones_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    settle_flow(Arc::new(pg), &format!("ls_{tag}"), &format!("Bu{tag}")).await;
 }
 
 #[tokio::test]

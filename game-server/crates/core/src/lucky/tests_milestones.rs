@@ -388,3 +388,66 @@ fn warns_when_daily_max_makes_a_milestone_unreachable() {
     assert!(warnings(&cat_with(2).lucky_flip).is_empty());
     assert!(warnings(&cat_with(0).lucky_flip).is_empty());
 }
+
+#[test]
+fn settle_mails_milestones_lowered_or_added_mid_event() {
+    let mut cat = cat_with(0);
+    let mut p = player(30);
+    for _ in 0..5 {
+        flip_at(&cat, &mut p, SINGLE, T);
+    }
+    p.outbox.clear();
+    // Không có mốc nào đến hạn: không đổi gì (server khỏi ghi).
+    let before = p.clone();
+    assert!(!settle_due(&cat.lucky_flip, &p.welfare, T));
+    assert!(settle_event(&cat, &mut p, T, test_translate()).is_empty());
+    assert_eq!(p, before);
+    // Quản trị hạ mốc 2 từ 12 xuống 4 và thêm mốc 3 cần 5 lượt: gửi ngay, không cộng lượt.
+    cat.lucky_flip.milestones[0].need = 4;
+    cat.lucky_flip
+        .milestones
+        .push(milestone(3, 5, vec![item(41, 10, true)]));
+    assert!(settle_due(&cat.lucky_flip, &p.welfare, T + 1));
+    let n = settle_event(&cat, &mut p, T + 1, test_translate());
+    assert_eq!(n, reached(&[4, 5]));
+    assert_eq!(
+        event_progress(&cat.lucky_flip, &p.welfare),
+        (5, &[1, 2, 3][..])
+    );
+    assert_eq!(
+        p.outbox
+            .iter()
+            .map(|q| q.mail.key.clone())
+            .collect::<Vec<_>>(),
+        [Some(mail_key(START, 2)), Some(mail_key(START, 3))]
+    );
+    assert!(p.outbox.iter().all(|q| q.at == T + 1));
+    // Lần sau không gửi lại.
+    p.outbox.clear();
+    assert!(!settle_due(&cat.lucky_flip, &p.welfare, T + 2));
+    assert!(settle_event(&cat, &mut p, T + 2, test_translate()).is_empty());
+    assert!(p.outbox.is_empty());
+}
+
+#[test]
+fn settle_only_while_the_event_runs_and_only_for_the_current_event() {
+    let mut cat = cat_with(0);
+    let mut p = player(30);
+    for _ in 0..5 {
+        flip_at(&cat, &mut p, SINGLE, T);
+    }
+    p.outbox.clear();
+    cat.lucky_flip.milestones[0].need = 4;
+    // Đợt đã kết thúc: không gửi.
+    let before = p.clone();
+    assert!(!settle_due(&cat.lucky_flip, &p.welfare, END));
+    assert!(settle_event(&cat, &mut p, END, test_translate()).is_empty());
+    assert_eq!(p, before);
+    // Đợt mới: số lượt của đợt cũ không tính, không gửi gì và không đổi gì.
+    let next = END + DAY_MS;
+    cat.lucky_flip.event_start = next;
+    cat.lucky_flip.event_end = next + 7 * DAY_MS;
+    assert!(!settle_due(&cat.lucky_flip, &p.welfare, next + 1));
+    assert!(settle_event(&cat, &mut p, next + 1, test_translate()).is_empty());
+    assert_eq!(p, before);
+}

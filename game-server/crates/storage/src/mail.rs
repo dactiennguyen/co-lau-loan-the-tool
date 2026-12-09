@@ -24,6 +24,13 @@ pub trait MailStore: Send + Sync {
         character_id: i64,
         mail_id: u64,
     ) -> BoxFuture<'_, Result<Option<Mail>, StoreError>>;
+    /// Thư của nhân vật có khoá chống trùng `key` (`NewMail::key`); `None` khi không có hay đã xoá. Server đọc lại thư
+    /// vừa gửi cùng transaction nhân vật (`Player::outbox`) để có mã thư cho MailNew.
+    fn mail_by_key<'a>(
+        &'a self,
+        character_id: i64,
+        key: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Mail>, StoreError>>;
     fn has_unread(&self, character_id: i64) -> BoxFuture<'_, Result<bool, StoreError>>;
     /// Nhận quà (`claim`) trong một transaction với khoá dòng nhân vật và các dòng thư; thư người chơi gửi thì
     /// Thư đã gửi của người gửi thành "đã nhận" trong cùng transaction.

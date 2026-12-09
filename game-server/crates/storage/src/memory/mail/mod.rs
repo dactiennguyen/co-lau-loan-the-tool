@@ -123,6 +123,19 @@ impl MailStore for MemoryStore {
         Box::pin(async move { Ok(found) })
     }
 
+    fn mail_by_key<'a>(
+        &'a self,
+        character_id: i64,
+        key: &'a str,
+    ) -> BoxFuture<'a, Result<Option<Mail>, StoreError>> {
+        let book = self.mail.lock().unwrap();
+        let found = book
+            .keys
+            .get(&(character_id, key.to_string()))
+            .and_then(|&(_, id)| book.mail(character_id, id).cloned());
+        Box::pin(async move { Ok(found) })
+    }
+
     fn has_unread(&self, character_id: i64) -> BoxFuture<'_, Result<bool, StoreError>> {
         let any = self
             .mail

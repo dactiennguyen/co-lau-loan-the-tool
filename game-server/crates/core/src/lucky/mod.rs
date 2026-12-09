@@ -210,12 +210,42 @@ pub fn milestone_mail(cat: &Catalog, start: u64, m: &Milestone, text: Translate)
     mail.clamped()
 }
 
-/// Cộng `n` lượt lật thành công lúc `now` vào đợt đang diễn ra (ngoài `[event_start, event_end)` không đếm); đợt mới
-/// thì đếm lại từ 0 và quên các mốc đã gửi. Mọi mốc đã đủ lượt mà chưa gửi được gửi thư (vào `p.outbox`, cùng
-/// transaction) và đánh dấu đã gửi. Trả `LuckyNotice::Milestone` của các mốc vừa gửi, need tăng dần.
+/// Cộng `n` lượt lật thành công lúc `now` vào đợt đang diễn ra (ngoài `[event_start, event_end)` không đếm) rồi gửi
+/// các mốc đã đủ lượt (`award`). Trả `LuckyNotice::Milestone` của các mốc vừa gửi, need tăng dần.
 fn count_event(cat: &Catalog, p: &mut Player, now: u64, n: u32, text: Translate) -> Vec<Notice> {
+    if n == 0 {
+        return Vec::new();
+    }
+    award(cat, p, now, n, text)
+}
+
+/// Có mốc đã đủ lượt mà chưa gửi lúc `now` (đợt đang diễn ra): chỉ đọc, server hỏi trước khi mở transaction cho
+/// `settle_event`.
+pub fn settle_due(r: &LuckyRules, w: &Welfare, now: u64) -> bool {
+    if r.event_state(now) != EventState::Running {
+        return false;
+    }
+    let (flips, sent) = event_progress(r, w);
+    r.milestones
+        .iter()
+        .any(|m| m.need <= flips && !sent.contains(&m.id))
+}
+
+/// Gửi ngay các mốc đã đủ lượt mà chưa gửi, không cộng lượt: quản trị hạ `need` hay thêm mốc mà người chơi đã vượt
+/// giữa đợt. Server gọi lúc vào game và khi mở cửa sổ (LuckyMilestones), sau `settle_due`. Không có mốc nào đến hạn
+/// thì không đổi gì. Trả `LuckyNotice::Milestone` của các mốc vừa gửi, need tăng dần.
+pub fn settle_event(cat: &Catalog, p: &mut Player, now: u64, text: Translate) -> Vec<Notice> {
+    if !settle_due(&cat.lucky_flip, &p.welfare, now) {
+        return Vec::new();
+    }
+    award(cat, p, now, 0, text)
+}
+
+/// Phần chung của `count_event` và `settle_event`: đợt đang diễn ra thì cộng `n` lượt (đợt mới thì đếm lại từ 0 và quên
+/// các mốc đã gửi); mọi mốc đã đủ lượt mà chưa gửi được gửi thư (vào `p.outbox`, cùng transaction) và đánh dấu đã gửi.
+fn award(cat: &Catalog, p: &mut Player, now: u64, n: u32, text: Translate) -> Vec<Notice> {
     let r = &cat.lucky_flip;
-    if n == 0 || r.event_state(now) != EventState::Running {
+    if r.event_state(now) != EventState::Running {
         return Vec::new();
     }
     let w = &mut p.welfare;

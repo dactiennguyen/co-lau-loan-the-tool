@@ -295,8 +295,8 @@ gửi quà mốc vào Hòm thư. Luật, đợt và bảng mốc do server giữ
 
 - **Giao diện** (`EventsWindow.Milestones`, số trong `HudEventsSpec`): khi có đợt (trạng thái khác tắt và có mốc), nửa dưới
   khung chi tiết bên phải có từ trên xuống: các rương đứng trên thanh đúng điểm mốc (rương i ở (i+1)/n, rộng tới 32 đơn vị khi
-  ít mốc, nhỏ lại khi mốc dày; đã đạt: rương mở, đã gửi có tích xanh; chưa đạt: rương đóng xám; đang chọn: lớn hơn và có vầng
-  sáng `slotfx_glow_t4` phía sau), một thanh tiến độ mảnh gần hết bề ngang khung (rãnh bạc sáng, phần đầy vàng cam của thanh
+  ít mốc, nhỏ lại khi mốc dày; đã đạt: rương mở, không dấu tích; chưa đạt: rương đóng xám; đang chọn: lớn hơn và có viền
+  vàng ôm theo hình rương), một thanh tiến độ mảnh gần hết bề ngang khung (rãnh bạc sáng, phần đầy vàng cam của thanh
   Điểm danh, nội suy từng đoạn giữa các rương, mỗi mốc một vạch), số lượt trong pill dưới thanh (mốc dày thì chỉ hiện các pill
   không chồng nhau, ưu tiên rương đang chọn, mốc kế, mốc cuối), dưới cùng một dòng "Đã lật 23/50 lượt · Kết thúc: HH:mm dd/MM"
   (`lucky.event.progress`; số lượt màu cam; không vừa thì xuống 2 dòng `lucky.event.progress_wrap`, rồi chữ nhỏ dần; giờ Việt
