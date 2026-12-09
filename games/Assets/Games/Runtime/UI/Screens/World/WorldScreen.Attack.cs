@@ -263,6 +263,7 @@ namespace Games.UI.Screens
             _watching = false;
             if (!watched)
             {
+                Host.RememberFightResult(battle.Lost);
                 AutoFarm.LeftBattle(battle.Lost, Host.AutoNow);
                 Host.AutoBattleLeft();
             }

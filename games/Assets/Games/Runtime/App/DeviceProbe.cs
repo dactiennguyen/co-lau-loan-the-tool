@@ -86,12 +86,15 @@ namespace Games
     /// <summary>
     /// Cờ "đang kiểm" là một file rỗng trong persistentDataPath (<see cref="DeviceCrashPolicy"/>); số lần chết và bản app nằm trong
     /// PlayerPrefs. Dùng file vì <see cref="End"/> chạy trên luồng quét, nơi không gọi được PlayerPrefs: app bị đưa xuống nền giữa lúc
-    /// kiểm thì luồng chính dừng, nhưng cờ vẫn được xoá khi quét xong.
+    /// kiểm thì luồng chính dừng, nhưng cờ vẫn được xoá khi quét xong. Mất focus (xuống nền) giữa lúc kiểm thì ghi đè cờ thành
+    /// <see cref="Backgrounded"/>: hệ điều hành giết app nền (iOS, Android thiếu RAM) không tính là chết vì phần kiểm.
     /// </summary>
     sealed class DeviceCrashGuard : IDeviceCrashGuard
     {
         const string RunningFile = "dev_chk_running";
+        const byte Foreground = 1, Backgrounded = 2;
         readonly string _running = "";
+        volatile bool _scanning;
 
         public DeviceCrashGuard(string appVersion)
         {
@@ -99,7 +102,7 @@ namespace Games
             {
                 _running = Path.Combine(Application.persistentDataPath, RunningFile);
                 bool versionChanged = PlayerPrefs.GetString(AppSpec.Prefs.DeviceCheckVersion, "") != appVersion;
-                bool leftRunning = File.Exists(_running);
+                bool leftRunning = LeftRunningInForeground(_running);
                 int crashes = PlayerPrefs.GetInt(AppSpec.Prefs.DeviceCheckCrashes, 0);
                 DeviceCrashVerdict v = DeviceCrashPolicy.Decide(leftRunning, crashes, versionChanged);
                 NativeAllowed = v.NativeAllowed;
@@ -109,6 +112,7 @@ namespace Games
                 PlayerPrefs.Save();
                 File.Delete(_running);
                 if (leftRunning) Debug.LogWarning($"DeviceChecks: last native check did not finish ({v.Crashes}), native off this run");
+                Application.focusChanged += OnFocusChanged;
             }
             catch (Exception)
             {
@@ -124,13 +128,38 @@ namespace Games
         public void Begin()
         {
             if (_running.Length == 0) throw new InvalidOperationException("no data path");
-            File.WriteAllBytes(_running, new byte[] { 1 });
+            File.WriteAllBytes(_running, new[] { Foreground });
+            _scanning = true;
         }
 
         /// <summary>Xoá file cờ; chạy trên luồng quét (chỉ dùng System.IO).</summary>
         public void End()
         {
+            _scanning = false;
             if (_running.Length > 0) File.Delete(_running);
+        }
+
+        /// <summary>Xuống nền giữa lúc kiểm: đánh dấu cờ. Chạy đua với <see cref="End"/> thì có thể để lại file <see cref="Backgrounded"/>,
+        /// lần mở sau không tính là chết và xoá đi.</summary>
+        void OnFocusChanged(bool focused)
+        {
+            if (focused || !_scanning) return;
+            try
+            {
+                File.WriteAllBytes(_running, new[] { Backgrounded });
+            }
+            catch (Exception)
+            {
+                // Không ghi được thì lần mở sau coi như chết giữa lúc kiểm, như trước.
+            }
+        }
+
+        /// <summary>Lần trước để lại cờ mà app không xuống nền giữa lúc kiểm: chết vì phần kiểm.</summary>
+        static bool LeftRunningInForeground(string path)
+        {
+            if (!File.Exists(path)) return false;
+            byte[] b = File.ReadAllBytes(path);
+            return b.Length == 0 || b[0] != Backgrounded;
         }
     }
 

@@ -28,7 +28,7 @@ namespace Games.UI.Screens
         long _doneAt = -1;
         // Lúc xin nhặt rương gần nhất sau trận (chờ server trả lời tới PickWaitMs); −1: chưa xin.
         long _lastPickAt = -1;
-        // Đã học mã người làm rơi của mình từ rương trận này (WorldGround.LearnSelf).
+        // Đã xét xong mã người làm rơi của mình từ rương trận này (WorldGround.LearnSelf); chưa thì thử lại mỗi tick (rương về muộn).
         bool _learned;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
@@ -369,11 +369,7 @@ namespace Games.UI.Screens
                 Host.CloseResult();
             }
             HudState s = Host._hud.State;
-            if (!_learned)
-            {
-                _learned = true;
-                Host.LearnSelfFromDrops();
-            }
+            if (!_learned) _learned = Host.LearnSelfFromDrops();
             // Mỗi tick một rương (PickNearby), kể cả trong lúc chờ đi tiếp (rương về muộn); xin nhặt xong thì chờ server trả lời (rương
             // mất khỏi đất) tối đa PickWaitMs rồi mới đi, như NetAutoMapTests.
             if (s.Auto.PickChest)

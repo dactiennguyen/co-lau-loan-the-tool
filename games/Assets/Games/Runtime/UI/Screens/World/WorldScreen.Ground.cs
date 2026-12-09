@@ -19,8 +19,14 @@ namespace Games.UI.Screens
         /// <summary>Mã người làm rơi của mình (<see cref="ServerGround.SoleOwner"/>), học được cho nhân vật <see cref="_selfName"/>; 0: chưa biết.</summary>
         ulong _selfOwner;
         string _selfName;
-        /// <summary>Chỗ mình đứng lúc vào trận (đơn vị server); null: chưa vào trận nào.</summary>
-        (int x, int y)? _fightSpot;
+        /// <summary>Chỗ mình đứng lúc vào trận (đơn vị server), ở bản đồ và khu nào; null: chưa vào trận nào.</summary>
+        (int x, int y, int map, int zone)? _fightSpot;
+        /// <summary>Trận gần nhất thua (thua thì không rơi đồ, không học mã từ đồ quanh chỗ đánh).</summary>
+        bool _fightLost;
+        /// <summary>Đếm số trận đã vào; mã người làm rơi khác mã đã biết phải thấy ở hai trận khác nhau mới đổi.</summary>
+        int _fight;
+        ulong _candidate;
+        int _candidateFight = -1;
 
         public WorldGround(WorldScreen host) => Host = host;
 
@@ -69,8 +75,17 @@ namespace Games.UI.Screens
             _groundBeforeFight.Clear();
             if (Host._players != null)
                 foreach (ulong id in Host._players.Ground.Keys) _groundBeforeFight.Add(id);
-            _fightSpot = Host._view != null ? (RemoteWorld.ToServer(Host._view.Feet.x), RemoteWorld.ToServer(Host._view.Feet.y)) : ((int, int)?)null;
+            _fight++;
+            _fightLost = false;
+            _fightSpot = Host._view?.Map != null
+                ? (RemoteWorld.ToServer(Host._view.Feet.x), RemoteWorld.ToServer(Host._view.Feet.y), Host._view.Map.id, Zone)
+                : ((int, int, int, int)?)null;
         }
+
+        /// <summary>Ra khỏi trận: thua thì trận không rơi đồ.</summary>
+        internal void RememberFightResult(bool lost) => _fightLost = lost;
+
+        int Zone => Host._hud != null ? Host._hud.State.Zone.Current : 0;
 
         /// <summary>Tự nhặt có nên thử món này (<see cref="ServerGround.MayAutoPick"/>); Offline luôn được.</summary>
         internal bool MayAutoPick(GroundDrop drop)
@@ -88,26 +103,41 @@ namespace Games.UI.Screens
         bool FightDrop(GroundDrop d, out GroundItemInfo it)
         {
             it = null;
-            return Host._players != null && _fightSpot is (int x, int y) && ServerGround.TryId(d.Uid, out ulong id) && !_groundBeforeFight.Contains(id)
+            // Đổi bản đồ hay khu sau trận thì chỗ đánh cũ không còn nghĩa.
+            return Host._players != null && _fightSpot is (int x, int y, int map, int zone) && Host._view?.Map != null && Host._view.Map.id == map
+                && Zone == zone && ServerGround.TryId(d.Uid, out ulong id) && !_groundBeforeFight.Contains(id)
                 && Host._players.Ground.TryGetValue(id, out it) && it.ProtectMs > 0 && ServerGround.AtFightSpot(it, x, y);
         }
 
         /// <summary>Đồ trận mình vừa đánh (<see cref="FightDrop"/>; đã biết mã của mình thì người làm rơi phải là mình): tự nhặt lấy bất
-        /// kể khoảng cách.</summary>
-        internal bool FromMyFight(GroundDrop d) => FightDrop(d, out GroundItemInfo it) && (_selfOwner == 0 || _selfName != SelfName || IsSelf(it.Owner));
+        /// kể khoảng cách. Trận thua không rơi đồ: không có món nào là của trận mình.</summary>
+        internal bool FromMyFight(GroundDrop d) => !_fightLost && FightDrop(d, out GroundItemInfo it) && (_selfOwner == 0 || _selfName != SelfName || IsSelf(it.Owner));
 
-        /// <summary>Sau trận: đồ trận mình (<see cref="FightDrop"/>) cho biết mã người làm rơi của mình (<see cref="ServerGround.SoleOwner"/>).
-        /// Không rõ (không có món, hay hai người) thì giữ mã đã biết.</summary>
-        internal void LearnSelf()
+        /// <summary>Sau trận thắng: đồ trận mình (<see cref="FightDrop"/>) cho biết mã người làm rơi của mình
+        /// (<see cref="ServerGround.SoleOwner"/>). Trận mình có thể không rơi gì mà đồ người khác lại rơi quanh chỗ đánh, nên mã khác mã đã
+        /// biết phải thấy ở hai trận khác nhau mới đổi. Trả true khi đã xét xong trận này (thua, hay đã thấy một mã); false khi chưa có
+        /// món nào (rương về muộn): gọi lại tick sau.</summary>
+        internal bool LearnSelf()
         {
-            if (Host._view == null) return;
+            if (_fightLost) return true;
+            if (Host._view == null) return false;
             var owners = new List<ulong>();
             foreach (GroundDrop d in Host._view.Drops)
                 if (!d.Gone && FightDrop(d, out GroundItemInfo it)) owners.Add(it.Owner);
             ulong owner = ServerGround.SoleOwner(owners);
-            if (owner == 0) return;
+            if (owner == 0) return false;
+            bool known = _selfOwner != 0 && _selfName == SelfName;
+            if (known && owner != _selfOwner && !(owner == _candidate && _candidateFight != _fight))
+            {
+                _candidate = owner;
+                _candidateFight = _fight;
+                return true;
+            }
             _selfOwner = owner;
             _selfName = SelfName;
+            _candidate = 0;
+            _candidateFight = -1;
+            return true;
         }
     }
 }

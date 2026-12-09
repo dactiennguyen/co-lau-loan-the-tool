@@ -254,7 +254,9 @@ Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng 
 gửi mã nhân vật của mình cho client, nên món giữ riêng được coi là của mình khi nó chưa có trên đất lúc vào trận (`RememberGroundBeforeFight`),
 hay khi người làm rơi (`Owner` của GroundAdd) trùng mã đã học: sau mỗi trận, các rương mới rơi của trận mình (định nghĩa dưới) mà chỉ
 có **một** người làm rơi thì đó là mình (`ServerGround.SoleOwner`, `WorldGround.LearnSelf`; hai người khác nhau thì không đoán,
-giữ mã cũ; đổi nhân vật thì mã cũ bỏ). Nhờ vậy rương của mình còn sót từ trận trước (còn giữ riêng) vẫn được nhặt ở trận sau (09/12).
+giữ mã cũ; đổi nhân vật thì mã cũ bỏ). Trận thua không học. Trận mình có thể không rơi gì mà rương người đứng gần lại rơi trong dải
+đó, nên một mã khác mã đã biết phải thấy ở hai trận khác nhau mới đổi. Rương về muộn nên sau trận thử học lại mỗi tick tới khi thấy
+một mã. Đổi bản đồ hay khu thì chỗ đánh cũ bỏ (sửa review 09/12). Nhờ vậy rương của mình còn sót từ trận trước (còn giữ riêng) vẫn được nhặt ở trận sau (09/12).
 
 "Rương mới rơi của trận mình" là món không có trên đất lúc vào trận, còn giữ riêng, nằm đúng chỗ server thả đồ trận: server đặt món thứ i
 ở (x + spacing·i, y) của chỗ đứng lúc thách đấu (vị trí Move gửi ngay trước Challenge), nên client nhớ chỗ đó lúc vào trận (đơn vị server)

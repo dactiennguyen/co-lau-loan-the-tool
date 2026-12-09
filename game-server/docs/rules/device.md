@@ -134,8 +134,9 @@ chỉ đọc như chữ để biết quyền của vùng chứa một con trỏ 
 ### Chốt chặn crash
 
 Trước khi chạy phần native, client tạo file `dev_chk_running` trong thư mục dữ liệu của app; phần native xong thì chính luồng quét
-xoá file (không chờ luồng chính, nên app bị đưa xuống nền giữa lúc kiểm rồi bị tắt không bị tính). Mở game mà file còn (lần
-trước chết giữa lúc kiểm): lần này bỏ phần native, chỉ chạy phần đọc file bằng C#, báo thêm cờ `check_crashed`. Chết 2 lần ở cùng bản
+xoá file (không chờ luồng chính). App mất focus (xuống nền) giữa lúc kiểm thì file được ghi đè thành "đã xuống nền": hệ điều hành
+giết app nền (iOS, Android thiếu RAM) trước khi quét xong không bị tính. Mở game mà file còn và không phải "đã xuống nền" (lần
+trước chết giữa lúc kiểm khi đang mở): lần này bỏ phần native, chỉ chạy phần đọc file bằng C#, báo thêm cờ `check_crashed`. Chết 2 lần ở cùng bản
 app (PlayerPrefs `dev_chk_crashes`, `dev_chk_version`) thì thôi native hẳn tới bản app sau (`DeviceCrashPolicy`). Người chơi tắt app đúng lúc đang
 kiểm (dưới một giây) cũng bị tính một lần: chỉ mất phần native một phiên và một cờ `check_crashed` không cảnh báo.
 
