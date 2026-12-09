@@ -446,6 +446,27 @@ Xem bảng [Kiểm lại bằng binary](#kiểm-lại-bằng-binary-3011-tối):
     `azukibd16` (`com.a.sqd.n`) căn giữa huy hiệu; **tên** font `chelthmbd14` (`com.a.sqd.t`), `WHITE`, ô rộng **135**, tại
     `x + 68` căn trái (`Align` 8) bên trái, `x + 4` căn phải (`Align` 16) bên phải, cắt đuôi khi dài. Cấp ≥ 1 mà không có ảnh huy
     hiệu thì tên thành `"Lv." + cấp + " " + tên`.
+
+<a id="icon-hệ-trước-tên-remake"></a>
+
+#### Icon hệ trước tên (remake) [project đặt]
+
+Game gốc chỉ vẽ huy hiệu cấp và tên trên khung hai bên. Chủ game chọn thêm icon hệ trước tên của cả hai bên trận (mình, người chơi
+hay quái đối diện). Đây là khác gốc có chủ ý, không đo từ binary. Ngoài bản đồ không có icon này.
+
+- Hệ lấy từ `Fighter.Element`, theo mã server: 1 Hỏa, 2 Lôi, 4 Thủy (`characters::ELEMENT_IDS`, `kinds.rs Element::from_id`; quái
+  trong `world.toml` cũng 1/2/4, 0 là không hệ). Người chơi mã 0 là chưa có hệ.
+  - Dữ liệu quái của gốc trong `MapEntities.json` ghi lửa là 0 (0/2/4, nhãn quái dùng `kh.c >> 1`). Trận Offline đổi về mã server
+    bằng `OfflineBattle.MobElement` (0 → 1) trước khi đặt `Fighter.Element`.
+- Ô: `SideNameLayout.ElementIcon` = hệ >> 1 (ô lửa, sét, nước của `unclassified/elementsicon`, như hộp VS `sqds.c`), chỉ với 1, 2, 4.
+  Hệ khác thì không vẽ, ô tên như gốc.
+- Chỗ đặt: cỡ `BattleLayoutSpec.Side.ElementIconSize` = 15, khoảng cách `ElementIconGap` = 2 (bằng `BattleVsSpec.IconSize/IconGap`).
+  Icon nằm sát huy hiệu cấp như hộp VS: bên trái ở **x + 68** rồi tên từ x + 85; bên phải ở **x + 124** (cuối ô tên), tên căn phải
+  trong ô x + 4 … x + 122. Tâm dọc ở y + 13 như tên. Ô tên hẹp lại 17 (135 → 118), nên tên dài xuống dòng/cắt trong ô đó, không đè
+  icon hay huy hiệu. Màn dọc dùng cùng khung nên cùng chỗ.
+- Mock: `battle` (mình Hỏa, Gà Điên Thủy), `battle-pvp:0` (mình Hỏa, NguoiChoiA Lôi), `battle-watch` (NguoiChoiB Thủy, NguoiChoiA Lôi);
+  màn dọc `CLLT_MOCK_SIZE=1206x2622`.
+
 #### Thanh máu và lớp thưởng
 
 Sửa vùng A (02/12). `o.sqa.a3(sql, x, y, w, P)` (0x1c93e48) vẽ thanh máu; giả lập `captures/evidence-audit-battle/r2/A-claude/s/hpfill.py`

@@ -31,6 +31,11 @@ namespace Games.UI.Screens
 
         public readonly bool Right;
 
+        /// <summary>Icon hệ trước tên (docs/app/battle-screen.md#icon-hệ-trước-tên-remake); null khi bên này không có hệ hay thiếu ảnh.</summary>
+        internal Image ElementIcon { get; }
+
+        internal Text NameText => _name;
+
         public SidePanelView(Transform parent, int x, int y, bool right, Fighter f, bool portrait = false)
         {
             Right = right;
@@ -62,8 +67,15 @@ namespace Games.UI.Screens
             _level = UiKit.Txt(_root, "Level", f.Level.ToString(), TextStyle.Heading(BattleViewSpec.Side.LevelFont, Color.white, TextAnchor.MiddleCenter).WithFont(UiArt.Title).Outlined(HudFontSpec.Outline),
                 badgeX - SideLayout.BadgeW / 2f, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.BadgeW, SideLayout.BadgeH);
             string name = badge.sprite != null || f.Level < 1 ? f.Name : BattleViewSpec.Side.LevelPrefix + f.Level + " " + f.Name;
+            int cell = SideNameLayout.ElementIcon(f.Element);
+            Sprite elementSprite = cell >= 0 && cell < HudCommonSpec.ElementCells && HudArt.Current != null
+                ? HudArt.Current.Cell(HudCommonSpec.Elements, HudCommonSpec.ElementCells, cell) : null;
+            bool icon = elementSprite != null;
+            if (icon)
+                ElementIcon = UiKit.SpriteImg(_root, "Element", elementSprite, SideNameLayout.IconX(right), SideNameLayout.IconY,
+                    SideLayout.ElementIconSize, SideLayout.ElementIconSize);
             _name = UiKit.Txt(_root, "Name", name, TextStyle.Heading(BattleViewSpec.Side.NameFont, Color.white, right ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft).WithFont(UiArt.Heading).Outlined(HudFontSpec.Outline),
-                right ? SideLayout.NameRightX : SideLayout.NameLeftX, SideLayout.LineY - SideLayout.BadgeH / 2f, SideLayout.NameW, SideLayout.BadgeH);
+                SideNameLayout.NameX(right, icon), SideLayout.LineY - SideLayout.BadgeH / 2f, SideNameLayout.NameWidth(icon), SideLayout.BadgeH);
             if (portrait)
             {
                 _name.color = UiColor.Of(PortraitView.NameInk);

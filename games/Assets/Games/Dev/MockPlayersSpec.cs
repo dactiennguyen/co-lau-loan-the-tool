@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace Games.Dev
 {
     // docs/app/map-players.md#người-chơi-giả-trong-dev
@@ -20,6 +22,8 @@ namespace Games.Dev
         public static readonly int[] Weapon = { 83100, 80000, 400300, 0 };
         public static readonly int[] WeaponPlus = { 12, 5, 16, 0 };
         public static readonly int[] WeaponElement = { 2, 1, 4, -1 };
+        // Hệ nhân vật (1 Hỏa, 2 Lôi, 4 Thủy, 0 chưa có): đủ ba hệ và một người chưa có hệ; mã khác là sai.
+        public static readonly IReadOnlyList<int> Element = new[] { 2, 4, 0, 1 };
         public static readonly bool[] Walks = { false, true, false, false };
         public const int WalkRange = 96, WalkStep = 12, MoveEveryMs = 100;
     }

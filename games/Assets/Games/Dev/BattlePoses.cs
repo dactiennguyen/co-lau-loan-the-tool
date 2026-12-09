@@ -26,7 +26,7 @@ namespace Games.Dev
         {
             var look = new CharacterRecord
             {
-                name = MockPlayersSpec.Names[index], level = MockPlayersSpec.Level[index], element = 1 + index % 3,
+                name = MockPlayersSpec.Names[index], level = MockPlayersSpec.Level[index], element = MockPlayersSpec.Element[index],
                 hat = MockPlayersSpec.Hat[index], clothing = MockPlayersSpec.Clothing[index], weapon = MockPlayersSpec.Weapon[index],
                 wing = MockPlayersSpec.Wing[index], aura = MockPlayersSpec.Aura[index],
             };

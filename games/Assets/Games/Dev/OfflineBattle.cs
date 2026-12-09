@@ -66,7 +66,7 @@ namespace Games.Dev
                 Opponent = new Fighter
                 {
                     Id = target.MobId, Name = target.Name, Level = target.Level, IsMob = true, Sprite = target.Sprite,
-                    Element = target.Element > 0 ? (Element)target.Element : Element.None, Iq = target.Iq, Skills = MobSkills(mobElement),
+                    Element = target.Element >= 0 ? (Element)mobElement : Element.None, Iq = target.Iq, Skills = MobSkills(mobElement),
                     Hp = OfflineBattleSpec.MobHp, HpMax = OfflineBattleSpec.MobHp,
                     ManaMax = OfflineBattleSpec.ManaMax, PowerMax = OfflineBattleSpec.PowerMax,
                 },
