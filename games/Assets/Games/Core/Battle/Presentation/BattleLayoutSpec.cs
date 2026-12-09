@@ -42,6 +42,9 @@ namespace Games.Core.Battle.Presentation
             public const int NameLeftX = 68, NameRightX = 4, NameW = 135;
             public const float FlipCenter = 103.5f;
             public const int HpTextX = 103, HpTextMid = 34, HpTextW = 160, HpTextH = 20;
+            // Icon hệ trước tên (chỉ có ở remake, docs/app/battle-screen.md#icon-hệ-trước-tên-remake): ô elementsicon hệ >> 1 như hộp VS
+            // (sqds.c), cùng cỡ và khoảng cách với icon trong hộp VS, sát huy hiệu cấp ở cả hai bên.
+            public const int ElementIconSize = BattleVsSpec.IconSize, ElementIconGap = BattleVsSpec.IconGap, ElementCellShift = 1;
         }
 
         // docs/app/battle-screen.md#hai-bên-chân-dung-tên-thanh

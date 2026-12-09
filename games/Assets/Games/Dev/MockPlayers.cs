@@ -35,7 +35,7 @@ namespace Games.Dev
             {
                 name = MockPlayersSpec.Names[i],
                 level = MockPlayersSpec.Level[i],
-                element = 1 + i % 3,
+                element = MockPlayersSpec.Element[i],
                 hat = MockPlayersSpec.Hat[i],
                 clothing = MockPlayersSpec.Clothing[i],
                 weapon = MockPlayersSpec.Weapon[i],
