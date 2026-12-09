@@ -71,6 +71,55 @@ bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt])
 có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 13 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
 của trang quản trị (`ground::expect`) tính cùng luật.
 
+<a id="bảng-rơi-riêng"></a>
+
+### Bảng rơi riêng
+
+`drop_bands` của `[luyen_nguc]` là bảng rơi theo cấp riêng của quái Luyện Ngục, cùng dạng và cùng phép kiểm với
+`[[drop_band]]` ([drops.md](drops.md#cấu-hình)): mỗi bậc một khoảng cấp, mỗi dòng có tỉ lệ, món (hay `gear_level`), số
+lượng, phẩm chất và `unlocked` (phần không khóa, [drops.md](drops.md#không-khóa)). [project đặt]
+
+- **Rỗng (mặc định)**: quái Luyện Ngục bốc `[[drop_band]]` chung với quái ngoài, như trước khi có trường.
+- **Có ít nhất một bậc**: quái Luyện Ngục chỉ bốc bảng này (`ground::band_of`); `[[drop_band]]` không còn áp cho chúng, sửa
+  bảng nào cũng không đổi bên kia. Cấp của quái không nằm trong bậc nào của bảng riêng thì không bốc bảng cấp, không lấy
+  lại bảng chung (như một khoảng cấp trống của `[[drop_band]]`).
+- `band_drop_percent` và % sự kiện vẫn nhân tỉ lệ mỗi dòng của bảng đang dùng; quyền lợi giữ châu "Đá rơi" cũng vậy.
+- Đồ riêng của từng con (`drops` của `[[mob]]`) không đổi. Quái ngoài Luyện Ngục không đổi.
+- Câu báo lỗi mang tên bảng: `luyen_nguc.drop_bands 30–40: ...`.
+
+Test: `own_drop_bands_replace_the_level_band_for_floor_mobs_only`.
+
+<a id="chỉ-số-quái"></a>
+
+## Chỉ số quái
+
+**Khác game gốc, chủ game đặt** [project đặt]: Máu, Tấn công, P.Thủ của 13 quái Luyện Ngục lấy theo quái thường ngoài
+Luyện Ngục cùng tầm cấp, không theo số đo của game gốc (game gốc chỉ đo được Máu, hai chỉ số kia từng là số ước theo cấp).
+
+Cách tính, cho quái Luyện Ngục cấp `L`: lấy mọi quái thường ngoài Luyện Ngục của world.toml (có chỗ đứng, không phải boss,
+không `drop_one`, không phải quái của Sứ quân) có cấp `l` trong `L − 5 … L + 5`; mỗi chỉ số là trung bình của
+`chỉ số × L / l`, làm tròn. Số tính một lần trên world.toml lúc đặt và ghi thẳng vào `[[mob]]` (bảng `REMAKE_STATS` của
+`tools/world-from-data.py`), không tự đổi khi quái ngoài đổi.
+
+| Mã | Quái | Cấp | Trước (Máu / Tấn công / P.Thủ) | Đang dùng | Số quái ngoài lấy trung bình |
+|---|---|---|---|---|---|
+| 259 | Ma Binh Nhất Cấp | 30 | 786 / 84 / 32 | **627 / 80 / 25** | 4 |
+| 260 | Ma Binh Nhị Cấp | 40 | 820 / 126 / 37 | **870 / 132 / 28** | 3 |
+| 261 | Ma Tướng Nhất Cấp | 50 | 1030 / 172 / 42 | **1263 / 168 / 49** | 5 |
+| 262 | Ma Binh Tam Cấp | 60 | 1802 / 222 / 46 | **1436 / 248 / 55** | 6 |
+| 263 | Ma Binh Tứ Cấp | 70 | 1615 / 275 / 50 | **1712 / 315 / 54** | 7 |
+| 264 | Ma Tướng Nhị Cấp | 80 | 1686 / 331 / 54 | **1840 / 401 / 52** | 7 |
+| 265 | Ác Ma Nhất Cấp | 90 | 2022 / 391 / 57 | **1956 / 426 / 53** | 7 |
+| 266 | Ác Ma Nhị Cấp | 100 | 2164 / 452 / 60 | **2346 / 390 / 61** | 6 |
+| 267 | Hỏa Hồng Trư | 110 | 3169 / 517 / 63 | **2608 / 673 / 54** | 3 |
+| 268 | Ác Ma Tam Cấp | 120 | 2617 / 584 / 66 | **3365 / 747 / 60** | 5 |
+| 269 | Ác Ma Tứ Cấp | 130 | 3722 / 653 / 69 | **4123 / 939 / 68** | 5 |
+| 272 | Đại Địa Cự Hùng | 140 | 4966 / 724 / 72 | **5087 / 906 / 81** | 7 |
+| 274 | Ngưu Ma Thống Lĩnh | 150 | 5491 / 797 / 75 | **4356 / 869 / 79** | 4 |
+
+Sửa lúc chạy như mọi quái: tab Chỉ số quái của trang quản trị, lọc "Chỉ quái Luyện Ngục" (khoá `mobs`). Bản sửa `mobs` đã
+lưu trên server thì vẫn chạy số đã lưu cho những con có trong bản sửa; trang báo world.toml đã đổi (`defaultChanged`).
+
 ## Cấu hình
 
 `[luyen_nguc]` của `data/world.toml` (không khai thì dùng mặc định):
@@ -81,17 +130,27 @@ floors = [[18, 1], [19, 2], [20, 3], [21, 4]]   # [bản đồ, tầng]
 exp_percent = 200          # % EXP
 xu_percent = 100           # % Xu
 band_drop_percent = 100    # % tỉ lệ bảng rơi theo cấp, 0 = không bốc
+
+# Bảng rơi riêng (không khai: dùng chung [[drop_band]])
+[[luyen_nguc.drop_bands]]
+min_level = 30
+max_level = 60
+rolls = [
+  { chance = 0.2, items = [52], min = 1, max = 1, quality = 0, unlocked = 0.5 },
+]
 ```
 
 Sửa lúc chạy: khoá `luyen_nguc` của trang quản trị (08/12, quyền Thế giới; tab **Luyện Ngục** của Quái & đồ rơi,
-`/mobs/luyen-nguc`): ba % sửa được, có tác dụng từ trận sau; `floors` chỉ sửa trong world.toml (`tuning/pinned.rs`, gửi
+`/mobs/luyen-nguc`): ba % và bảng rơi riêng sửa được, có tác dụng từ trận sau; `floors` chỉ sửa trong world.toml (`tuning/pinned.rs`, gửi
 khác thì bị từ chối) vì đi cùng bản đồ và nhẫn của Ghép Nhẫn. Tab có danh sách quái Luyện Ngục (EXP, Xu trước và sau %,
-đồ rơi riêng) và nút sang tab Chỉ số quái đã lọc sẵn "Chỉ quái Luyện Ngục" (`?ln=1`) để sửa chỉ số, EXP, Xu từng con.
+đồ rơi riêng, đang dùng bậc nào của bảng riêng), mục "Bảng rơi theo cấp riêng của Luyện Ngục" (nút chép các bậc của bảng chung
+có quái Luyện Ngục sang để sửa, cùng ô sửa với tab Bảng rơi theo cấp, cảnh báo quái không nằm trong bậc nào, nút bỏ bảng
+riêng), ô Xem trước tính cả bản nháp của tab (`draft.luyen_nguc` của `/config/drops/preview`) và nút sang tab Chỉ số quái đã lọc sẵn "Chỉ quái Luyện Ngục" (`?ln=1`) để sửa chỉ số, EXP, Xu từng con.
 
-Kiểm lúc khởi động và lúc lưu: `exp_percent` 1–10.000, `xu_percent` và `band_drop_percent` 0–10.000, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
+Kiểm lúc khởi động và lúc lưu: `exp_percent` 1–10.000, `xu_percent` và `band_drop_percent` 0–10.000, `drop_bands` như `[[drop_band]]`, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
 tầng của `smith.ring_tiers` (hay để trống để tắt Ghép Nhẫn) thì phải bớt `floors` theo, không thì cấu hình bị từ chối.
 
 ## Chưa đo
 
-Tấn công, P.Thủ của 13 loại quái (đang ước theo cấp), EXP và đồ rơi ở game gốc, độ bền nhẫn mất mỗi trận ở game gốc:
+Tấn công, P.Thủ của 13 loại quái ở game gốc (bản làm lại dùng số của chủ game, [Chỉ số quái](#chỉ-số-quái)), EXP và đồ rơi ở game gốc, độ bền nhẫn mất mỗi trận ở game gốc:
 cần nhân vật đeo nhẫn còn độ bền ([mob-paths](../../../docs/app/mob-paths.md#còn-cần-bot)).

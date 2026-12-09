@@ -170,9 +170,9 @@ pub fn roll_stones(
             ));
         }
     }
-    // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc (docs/rules/luyen-nguc.md#đồ-rơi).
+    // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc; bảng riêng nếu có (docs/rules/luyen-nguc.md#đồ-rơi).
     let band_pct = crate::luyen_nguc::band_drop_percent(cat, mob.id);
-    if let Some(b) = band(cat, mob.level).filter(|_| band_pct > 0) {
+    if let Some(b) = band_of(cat, mob).filter(|_| band_pct > 0) {
         for r in &b.rolls {
             // `items`, hay trang bị thường cấp `gear_level` tính sẵn: dòng cũ bốc y như trước (cùng danh sách, cùng số ngẫu nhiên).
             let pool = r.pool(cat);

@@ -52,6 +52,25 @@ MEASURED_EXTRA = {
     'Ác Ma Tam Cấp': (2, 120, 2617, 2), 'Ác Ma Tứ Cấp': (2, 130, 3722, 4), 'Đại Địa Cự Hùng': (2, 140, 4966, 1),
     'Ngưu Ma Thống Lĩnh': (2, 150, 5491, 1),
 }
+# Máu, Tấn công, P.Thủ bản làm lại của 13 quái Luyện Ngục (chủ game chọn, khác game gốc; docs/rules/luyen-nguc.md#chỉ-số-quái):
+# trung bình của quái thường ngoài Luyện Ngục (có chỗ đứng, không phải boss) trong ±5 cấp, mỗi con nhân cấp quái Luyện
+# Ngục / cấp của nó, làm tròn. Số tính trên world.toml lúc đặt (gồm cả quái viết tay ngoài vùng sinh), nên ghi thẳng ở đây
+# thay vì tính lại; Máu đo của game gốc vẫn ở MEASURED_EXTRA.
+REMAKE_STATS = {
+    'Ma Binh Nhất Cấp': (627, 80, 25),
+    'Ma Binh Nhị Cấp': (870, 132, 28),
+    'Ma Tướng Nhất Cấp': (1263, 168, 49),
+    'Ma Binh Tam Cấp': (1436, 248, 55),
+    'Ma Binh Tứ Cấp': (1712, 315, 54),
+    'Ma Tướng Nhị Cấp': (1840, 401, 52),
+    'Ác Ma Nhất Cấp': (1956, 426, 53),
+    'Ác Ma Nhị Cấp': (2346, 390, 61),
+    'Hỏa Hồng Trư': (2608, 673, 54),
+    'Ác Ma Tam Cấp': (3365, 747, 60),
+    'Ác Ma Tứ Cấp': (4123, 939, 68),
+    'Đại Địa Cự Hùng': (5087, 906, 81),
+    'Ngưu Ma Thống Lĩnh': (4356, 869, 79),
+}
 # Bạch Hổ Thống Lĩnh (docs/app/events/17-bach-ho.md, docs/rules/boss.md): (bản đồ, tên, cột, hàng, máu chung). Đến trong
 # s2c/43 với ô (−1, −1): client đặt vào ô 2 còn trống, M24 chỉ có (17, 10) [Đo BH2, docs/app/mob-paths.md#m24]. Máu thật
 # bị giấu (s2c/21 gửi −1, s2c/1275 phần nghìn): 5,4 triệu là tổng sát thương ước từ bảng công trạng phiên 21/11 (bậc 1:
@@ -428,6 +447,10 @@ def mob_table(maps, quests):
         mid = project_id[name]
         if types.get(name) != mid:
             notes.append('mã của project')
+        if name in REMAKE_STATS:
+            hp, atk, df = REMAKE_STATS[name]
+            notes = ['[project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ'
+                     ' cấp (docs/rules/luyen-nguc.md#chỉ-số-quái)'] + [n for n in notes if n == 'mã của project']
         if name in REMAKE_LEVEL:
             notes.append(f'cấp {lv} của game gốc hạ còn {REMAKE_LEVEL[name]} (chủ game 08/12)')
             lv = REMAKE_LEVEL[name]

@@ -2296,6 +2296,116 @@ async fn drops_list_mobs_and_preview_the_running_table_against_a_draft() {
     assert_eq!(row["defaultDrops"][0]["qty"], mob.drops[0].qty);
 }
 
+/// docs/rules/luyen-nguc.md#bảng-rơi-riêng: bảng rơi riêng của Luyện Ngục qua bản nháp xem trước và qua lưu thật; quái
+/// ngoài không đổi, danh sách quái báo bậc của bảng riêng.
+#[tokio::test]
+async fn luyen_nguc_own_drop_bands_preview_and_save() {
+    let shared =
+        Shared::with_today(Arc::new(MemoryStore::default()), day).with_catalog(Catalog::builtin());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let ln = cat
+        .mobs
+        .iter()
+        .find(|m| game_core::luyen_nguc::floor_mob(&cat, m.id))
+        .unwrap()
+        .clone();
+    let outside = cat
+        .mobs
+        .iter()
+        .find(|m| {
+            !m.boss
+                && !game_core::luyen_nguc::floor_mob(&cat, m.id)
+                && game_core::ground::band(&cat, m.level).is_some()
+        })
+        .unwrap()
+        .clone();
+    let stone = cat.items.iter().find(|i| i.stone > 0).unwrap().id;
+    let mut value = serde_json::to_value(&cat.luyen_nguc).unwrap();
+    assert!(value.get("drop_bands").is_none());
+    value["drop_bands"] = json!([{ "min_level": ln.level, "max_level": ln.level,
+        "rolls": [{ "chance": 0.25, "items": [stone], "min": 1, "max": 1, "quality": 0, "unlocked": 1.0 }] }]);
+    let band_rows = |p: &Value| -> Vec<Value> {
+        p["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|r| r["source"] == "band")
+            .cloned()
+            .collect()
+    };
+
+    let path = "/api/v1/admin/config/drops/preview";
+    let r = post(
+        &app,
+        path,
+        json!({ "mob": ln.id, "draft": { "luyen_nguc": value } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = r.json();
+    assert!(band_rows(&p["current"]).len() > 1, "{}", p["current"]);
+    let rows = band_rows(&p["draft"]);
+    assert_eq!(rows.len(), 1, "{}", p["draft"]);
+    assert_eq!(
+        (
+            rows[0]["chance"].clone(),
+            rows[0]["unlocked"].clone(),
+            rows[0]["items"][0]["id"].clone()
+        ),
+        (json!(0.25), json!(1.0), json!(stone))
+    );
+    assert_eq!(p["draft"]["band"], json!([ln.level, ln.level]));
+    let r = post(
+        &app,
+        path,
+        json!({ "mob": outside.id, "draft": { "luyen_nguc": value } }),
+    )
+    .await;
+    let p = r.json();
+    assert_eq!(band_rows(&p["draft"]), band_rows(&p["current"]));
+
+    let mut bad = value.clone();
+    bad["drop_bands"][0]["rolls"][0]["chance"] = json!(2.0);
+    let r = post(
+        &app,
+        path,
+        json!({ "mob": ln.id, "draft": { "luyen_nguc": bad } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert!(
+        r.raw()["details"]["problems"][0]
+            .as_str()
+            .unwrap()
+            .contains("luyen_nguc.drop_bands"),
+        "{}",
+        r.text
+    );
+
+    let r = call(
+        &app,
+        Method::PUT,
+        "/api/v1/admin/config/luyen_nguc",
+        Some(json!({ "value": value })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().luyen_nguc.drop_bands.len(), 1);
+    let list = get(&app, "/api/v1/admin/config/drops/mobs").await.json();
+    let band_of = |id: u32| {
+        list.as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == id)
+            .unwrap()["band"]
+            .clone()
+    };
+    assert_eq!(band_of(ln.id), json!([ln.level, ln.level]));
+    let b = game_core::ground::band(&cat, outside.level).unwrap();
+    assert_eq!(band_of(outside.id), json!([b.min_level, b.max_level]));
+}
+
 /// Boss `drop_one`: dòng "không rơi gì" (`none`) và phần không khóa (`unlocked`) đi qua bản nháp, lưu, danh sách quái.
 #[tokio::test]
 async fn drop_one_none_weight_and_unlocked_shares_preview_and_save() {

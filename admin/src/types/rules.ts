@@ -3,7 +3,7 @@
 // (game-server/crates/core/src/tuning/, docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân). Ô "chỉ sửa
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
-import type { Currency, ItemQty, WelfareGift } from '.'
+import type { Currency, DropBand, ItemQty, WelfareGift } from '.'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
 export interface BattleRules {
@@ -332,6 +332,11 @@ export interface LuyenNgucRules {
   xu_percent: number
   /** % tỉ lệ ra mỗi dòng của bảng rơi theo cấp với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
   band_drop_percent: number
+  /**
+   * Bảng rơi theo cấp riêng của quái Luyện Ngục (cùng dạng `drop_bands`). Không có hay rỗng: dùng chung Bảng rơi theo cấp.
+   * Có ít nhất một nhóm: quái Luyện Ngục chỉ bốc bảng này. Server không gửi trường khi rỗng, nên xoá hết thì bỏ trường.
+   */
+  drop_bands?: DropBand[]
 }
 
 /** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 1 Xu khóa, 2 Lượng) và số, 1–1.000.000.000. */

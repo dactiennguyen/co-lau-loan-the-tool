@@ -13,7 +13,7 @@ mod messages;
 pub use messages::{LuyenNgucError, LuyenNgucNotice};
 
 /// `[luyen_nguc]` của `data/world.toml`.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LuyenNgucRules {
     /// `[bản đồ, tầng]`: đánh quái ở bản đồ này cần Nhẫn Luyện Ngục tầng ≥ tầng, còn độ bền
@@ -27,6 +27,12 @@ pub struct LuyenNgucRules {
     /// % tỉ lệ ra của mỗi dòng bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện Ngục ([`floor_mob`]), sau % sự kiện,
     /// không quá 100 %; 0 là không bốc bảng cấp, chỉ rơi đồ riêng của quái. Đồ riêng của quái không đổi (chủ game 08/12).
     pub band_drop_percent: u32,
+    /// Bảng rơi theo cấp riêng của quái Luyện Ngục ([`floor_mob`]), cùng dạng `[[drop_band]]`. Rỗng: dùng chung
+    /// `[[drop_band]]` với quái ngoài. Có ít nhất một bậc: quái Luyện Ngục chỉ bốc bảng này (cấp không nằm trong bậc nào
+    /// thì không bốc), `[[drop_band]]` không còn áp cho chúng; `band_drop_percent` vẫn nhân tỉ lệ mỗi dòng. Rỗng thì không
+    /// ghi ra: JSON, TOML và dấu mặc định của bản sửa cũ giữ y như trước khi có trường.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub drop_bands: Vec<crate::ground::DropBand>,
 }
 
 impl Default for LuyenNgucRules {
@@ -36,6 +42,7 @@ impl Default for LuyenNgucRules {
             exp_percent: 200,
             xu_percent: 100,
             band_drop_percent: 100,
+            drop_bands: Vec::new(),
         }
     }
 }
@@ -110,6 +117,30 @@ pub fn floor_mob(cat: &Catalog, mob: u32) -> bool {
         .any(|s| s.mob == mob && floor(cat, s.map).is_some())
 }
 
+/// Quái `mob` bốc bảng rơi theo cấp riêng của Luyện Ngục (`drop_bands` có bậc và `mob` là quái Luyện Ngục).
+pub fn own_bands(cat: &Catalog, mob: u32) -> bool {
+    !cat.luyen_nguc.drop_bands.is_empty() && floor_mob(cat, mob)
+}
+
+/// Cảnh báo (không chặn) khi lưu `luyen_nguc`: bảng riêng có bậc mà một quái Luyện Ngục không rơi được gì từ nó (cấp
+/// không nằm trong nhóm nào, hay nhóm của nó không có lần bốc). Quái đó không quay về bảng chung.
+pub fn warnings(cat: &Catalog) -> Vec<String> {
+    if cat.luyen_nguc.drop_bands.is_empty() {
+        return Vec::new();
+    }
+    cat.mobs
+        .iter()
+        .filter(|m| floor_mob(cat, m.id))
+        .filter(|m| crate::ground::band_of(cat, m).is_none_or(|b| b.rolls.is_empty()))
+        .map(|m| {
+            format!(
+                "luyen_nguc.drop_bands: quái {} {} (cấp {}) không có lần bốc nào trong bảng riêng: không rơi đồ theo cấp",
+                m.id, m.name, m.level
+            )
+        })
+        .collect()
+}
+
 /// % tỉ lệ ra của bảng rơi theo cấp cho quái `mob` (100 với quái ngoài Luyện Ngục).
 pub fn band_drop_percent(cat: &Catalog, mob: u32) -> u32 {
     if cat.luyen_nguc.band_drop_percent != 100 && floor_mob(cat, mob) {
@@ -139,6 +170,7 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.band_drop_percent > PERCENT_MAX {
         out.push(format!("luyen_nguc: band_drop_percent cần 0–{PERCENT_MAX}"));
     }
+    crate::ground::bands_problems(cat, &r.drop_bands, "luyen_nguc.drop_bands", out);
     let tiers = cat.smith.ring_tiers.len();
     // Không đòi bản đồ phải có: dữ liệu mẫu của test không có M18–M21, khai thừa thì không chặn gì.
     for (i, &(map, f)) in r.floors.iter().enumerate() {
