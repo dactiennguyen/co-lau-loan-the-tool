@@ -245,8 +245,9 @@ xoay thêm qua đồ rơi sau quái. Còn mở (không đoán):
 Từ 04/12 (trước đó Online không vẽ, không nhặt được đồ rơi): `WorldScreen.Ground.cs` dựng hòm theo `RemotePlayers.Ground` (GroundList,
 GroundAdd, GroundRemove) mỗi lần màn bản đồ dựng xong và mỗi lần server đổi danh sách (`GroundChanged`): bản ghi `(món, giây còn lại =
 ms còn tới khi mất / 1000, x · 1,5, y · 1,5)` như `sqir.a71` (A = x, đáy ở y, hướng ±1 ngẫu nhiên); món server đã xoá thì bỏ khỏi bản đồ.
-"Nhặt" (tay hay tự động) gửi PickUp; hòm chỉ mất khi server trả GroundRemove (nhặt được, người khác nhặt, hết hạn). Server cho nhặt ở
-đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline, trừ đồ trận
+"Nhặt" (tay hay tự động) gửi PickUp; hòm chỉ mất khi server trả GroundRemove (nhặt được, người khác nhặt, hết hạn; từ 09/12 cả khi
+nhặt món server không còn). Gói Zone (vào bản đồ, đổi khu) bỏ hết đồ trên đất của khu cũ, vì khu mới không có món thì server không gửi
+GroundList (trước 09/12 hòm khu cũ nằm lại, nhặt không được). Server cho nhặt ở đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline, trừ đồ trận
 mình vừa đánh (xem dưới).
 
 Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng (server từ chối "Không thể nhặt vật phẩm của người khác"). Server không

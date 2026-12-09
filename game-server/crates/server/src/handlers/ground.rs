@@ -1,6 +1,6 @@
 //! Đồ rơi trên kết nối; người khác cùng bản đồ nhận qua kênh của `presence` (`docs/rules/drops.md`).
 
-use game_core::ground::{self, Drop, GroundItem, EXPIRED, PER_PACKET, PICKED};
+use game_core::ground::{self, Drop, GroundError, GroundItem, EXPIRED, PER_PACKET, PICKED};
 
 use crate::packets::ground::{items_body, remove_body};
 use crate::prelude::*;
@@ -109,6 +109,11 @@ pub(crate) async fn pick_up<W: AsyncWrite + Unpin>(
     let map = (pos.map, presence::zone(conn));
     let it = match shared.ground.take(map, id, who) {
         Ok(it) => it,
+        // Món không còn ở khu này mà client vẫn vẽ (lỡ gói, danh sách cũ): bảo riêng người nhặt bỏ đi, kẻo hòm nằm mãi.
+        Err(e @ GroundError::Gone) => {
+            send(w, s2c::GROUND_REMOVE, &remove_body(map.0, id, EXPIRED)).await?;
+            return notice_with(w, &e).await;
+        }
         Err(e) => return notice_with(w, &e).await,
     };
     // Lương thảo của sứ quân: +% Xu khóa nhặt trên bản đồ (docs/rules/clan.md#binh-pháp); món về đất vẫn là số cũ,

@@ -195,6 +195,11 @@ async fn two_players(store: Arc<dyn Store>, tag: &str) {
     );
     let got = pick(&mut ra, &mut wa, xu.id).await;
     assert_eq!(notices(&got), [GONE], "nhặt rồi thì hết");
+    assert_eq!(
+        removed(&got),
+        [(2, xu.id, EXPIRED)],
+        "món không còn: bảo client bỏ hòm"
+    );
 
     ground.advance(16_001);
     let got = pick(&mut rb, &mut wb, gear.id).await;
@@ -276,9 +281,13 @@ async fn racing_for_an_item_only_one_gets_it() {
                 "{got:?}"
             );
             assert_eq!(got.iter().filter(|n| *n == GONE).count(), 1, "{got:?}");
-            for g in [&ga, &gb] {
-                assert_eq!(removed(g), [(2, it.id, PICKED)]);
-            }
+            // Người nhặt được: một PICKED. Người chậm chân: PICKED của người kia, thêm một gói bỏ hòm (EXPIRED) vì món không còn.
+            let mut both: Vec<_> = removed(&ga).into_iter().chain(removed(&gb)).collect();
+            both.sort();
+            assert_eq!(
+                both,
+                [(2, it.id, PICKED), (2, it.id, PICKED), (2, it.id, EXPIRED)]
+            );
         }
     }
 }
@@ -317,6 +326,7 @@ async fn items_expire_after_600_seconds() {
     }
     let got = pick(&mut ra, &mut wa, rows[1].id).await;
     assert_eq!(notices(&got), [GONE]);
+    assert_eq!(removed(&got), [(2, rows[1].id, EXPIRED)]);
     let (mut rc, mut wc) = login(addr, "het_han_b1").await;
     assert!(enter_list(&mut rc, &mut wc).await.is_empty());
 }

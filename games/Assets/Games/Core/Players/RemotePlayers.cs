@@ -83,9 +83,14 @@ namespace Games.Core.Players
                 Zones = ZoneMessages.Zones(f.Payload);
                 ZonesReceived?.Invoke(Zones);
             });
+            // Vào khu (sau Map, hay đổi khu cùng bản đồ): đồ của khu cũ hết hiệu lực. Khu mới không có món thì server không gửi
+            // GroundList, nên phải bỏ ở đây, kẻo hòm khu cũ nằm lại mà nhặt không được.
             r.On(Opcodes.S2C.Zone, f =>
             {
                 (Map, Zone, ZoneCount) = ZoneMessages.Zone(f.Payload);
+                bool hadGround = _ground.Count > 0;
+                _ground.Clear();
+                if (hadGround) GroundChanged?.Invoke();
                 ZoneChanged?.Invoke(Zone);
             });
             r.On(Opcodes.S2C.GroundList, f =>

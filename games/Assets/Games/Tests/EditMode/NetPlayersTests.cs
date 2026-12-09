@@ -79,6 +79,11 @@ namespace Games.Tests
             Assert.AreEqual(2, players.Ground.Count);
             router.Dispatch(new Frame(Opcodes.S2C.GroundRemove, GroundMessages.Remove(2, 77, GroundMessages.Picked)));
             CollectionAssert.AreEqual(new[] { 78ul }, players.Ground.Keys);
+            // Đổi sang khu không có đồ: server không gửi GroundList, gói Zone phải bỏ hòm khu cũ.
+            int groundEvents = 0;
+            players.GroundChanged += () => groundEvents++;
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 5, 100)));
+            Assert.AreEqual((0, 1), (players.Ground.Count, groundEvents));
 
             players.Reset();
             Assert.AreEqual((-1, 0, 0), (players.Map, players.Ground.Count, players.Zones.Count));

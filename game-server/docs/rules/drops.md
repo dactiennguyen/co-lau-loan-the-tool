@@ -118,4 +118,4 @@ Quản trị viên sửa được `[[drop_band]]`, `drops` của từng quái v�
 
 ## Thứ tự gói
 
-Thắng: BattleEnd (liệt kê món rơi), GroundAdd, rồi Notice, CharacterInfo, Quests, Durability, Mobs; người cùng bản đồ nhận GroundAdd. Nhặt được: GroundRemove, Notice, CharacterInfo hoặc BagSlots và Durability, DailyQuest; người cùng bản đồ nhận GroundRemove. Mỗi gói GroundList/GroundAdd có số bản ghi tối đa để gói vẫn dưới 64 KB với tên dài nhất 100 ký tự. Test tua đồng hồ của kho bằng `Ground::advance` thay vì chờ 16 s, 600 s.
+Thắng: BattleEnd (liệt kê món rơi), GroundAdd, rồi Notice, CharacterInfo, Quests, Durability, Mobs; người cùng bản đồ nhận GroundAdd. Nhặt được: GroundRemove, Notice, CharacterInfo hoặc BagSlots và Durability, DailyQuest; người cùng bản đồ nhận GroundRemove. Nhặt món không còn ở khu đang đứng (người khác nhặt trước, hết hạn, client còn giữ danh sách cũ): Notice "Không thể thực hiện" và GroundRemove lý do 1 cho riêng người nhặt, để hòm client đang vẽ mất đi (09/12). Mỗi gói GroundList/GroundAdd có số bản ghi tối đa để gói vẫn dưới 64 KB với tên dài nhất 100 ký tự. Test tua đồng hồ của kho bằng `Ground::advance` thay vì chờ 16 s, 600 s.
