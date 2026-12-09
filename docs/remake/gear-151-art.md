@@ -216,7 +216,11 @@ Bản thực tế khác bảng trên theo góp ý người dùng:
 | Nhuyễn Tiên | `nhuyen_tien` | 89700 / 89799 | Tiên Kiếm 89100 | r3 b "Ngũ Hành" (mỗi đốt một màu, không đầu rồng), dài ×1,0; roi quất dựng bằng code; vệt 3 |
 | Băng Long Kiếm | `kiem_rong` | 89800 / 89899 | Tiên Kiếm 89100 | r2 f (lưỡi pha lê băng, rồng vàng cuộn ngọc băng, cánh lam), ×1,0; vệt 2; icon a |
 
-Cả 5 món chưa gắn vào game. Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
+**Đã chép vào assets game (07/12, `design/gear-art/install_weapons.py`)**: tấm + `.meta.bytes` vào `GameAssets/characters`, ảnh quầng/độ gần/lửa/sét/băng + `wfx_<tấm+99>.dat.bytes` (JSON mã hoá như file gốc bằng `wfx_encode.ts`) vào `GameAssets/vfx/world`, icon túi `i347`–`i351` (Phán Quan Bút, Bảo Liên Đăng, Nhật Nguyệt Luân, Nhuyễn Tiên, Băng Long Kiếm) vào `GameAssets/items` + `data/icons/*.webp`; chạy `export:characters`, `export-character-fx.ts`, `export:items` (chỉ thêm dòng). Chụp bản sao Unity với số tấm thật (không thay tạm khuôn): cả 5 món đứng +16 băng và chém +15 lửa đều đúng.
+
+**Chưa làm, chủ game làm sau** (07/12: "chưa cần công thức"): món trong `data/items.json` (tên, loại 2, `graphic` = tấm, icon 347–351, cấp 151, hệ), chỉ số, công thức chế tạo Bậc IV ở Thợ rèn trong `world.toml`, rồi deploy server + Game publish. Chưa có món thì người chơi chưa thấy vũ khí.
+
+Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
 `anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.
 
 **Các bước cho mỗi món** (như [mục 4](#4-plan-vẽ-đồ-151), chỉ phần vũ khí):
