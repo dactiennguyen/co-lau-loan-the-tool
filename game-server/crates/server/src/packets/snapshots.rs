@@ -1011,6 +1011,8 @@ fn lucky_packets() {
     let r = LuckyRules {
         event_start: 1_000,
         event_end: 9_000,
+        event_id: 0,
+        milestone_seq: 0,
         milestones: vec![Milestone {
             id: 3,
             need: 10,

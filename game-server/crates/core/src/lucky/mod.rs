@@ -168,28 +168,28 @@ fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), GameError> {
 }
 
 /// Số lượt đã lật trong đợt hiện tại của `r` và id các mốc đã gửi: nhân vật đang đếm đợt khác (`lucky_event` khác
-/// `event_start`) thì 0 lượt, chưa gửi mốc nào.
+/// `LuckyRules::event_key`) thì 0 lượt, chưa gửi mốc nào.
 pub fn event_progress<'a>(r: &LuckyRules, w: &'a Welfare) -> (u32, &'a [u32]) {
-    if r.event_start > 0 && w.lucky_event == r.event_start {
+    if r.event_start > 0 && w.lucky_event == r.event_key() {
         (w.lucky_event_flips, &w.lucky_sent)
     } else {
         (0, &[])
     }
 }
 
-/// Khoá chống trùng của thư mốc `id` trong đợt bắt đầu lúc `start`: thêm một lớp sau `lucky_sent`.
-pub fn mail_key(start: u64, id: u32) -> String {
-    format!("lucky:{start}:{id}")
+/// Khoá chống trùng của thư mốc `id` trong đợt mã `event` (`LuckyRules::event_key`): thêm một lớp sau `lucky_sent`.
+pub fn mail_key(event: u64, id: u32) -> String {
+    format!("lucky:{event}:{id}")
 }
 
-/// Thư Hệ Thống của mốc `m` trong đợt `start`: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
-pub fn milestone_mail(cat: &Catalog, start: u64, m: &Milestone, text: Translate) -> NewMail {
+/// Thư Hệ Thống của mốc `m` trong đợt mã `event`: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
+pub fn milestone_mail(cat: &Catalog, event: u64, m: &Milestone, text: Translate) -> NewMail {
     let mut mail = NewMail::system(
         text(&MailText::Sender),
         text(&LuckyText::MilestoneTitle { need: m.need }),
         text(&LuckyText::MilestoneBody { need: m.need }),
     )
-    .with_key(mail_key(start, m.id));
+    .with_key(mail_key(event, m.id));
     for it in &m.items {
         let qty = it.qty as u64;
         match Currency::of_item(it.item) {
@@ -249,8 +249,8 @@ fn award(cat: &Catalog, p: &mut Player, now: u64, n: u32, text: Translate) -> Ve
         return Vec::new();
     }
     let w = &mut p.welfare;
-    if w.lucky_event != r.event_start {
-        w.lucky_event = r.event_start;
+    if w.lucky_event != r.event_key() {
+        w.lucky_event = r.event_key();
         w.lucky_event_flips = 0;
         w.lucky_sent.clear();
     }
@@ -263,7 +263,7 @@ fn award(cat: &Catalog, p: &mut Player, now: u64, n: u32, text: Translate) -> Ve
         w.lucky_sent.push(m.id);
         p.outbox.push(Queued {
             at: now,
-            mail: milestone_mail(cat, r.event_start, m, text),
+            mail: milestone_mail(cat, r.event_key(), m, text),
         });
         reached.push(LuckyNotice::Milestone { need: m.need }.into());
     }

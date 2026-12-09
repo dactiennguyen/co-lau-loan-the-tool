@@ -211,6 +211,13 @@ namespace Games.Tests
             Assert.AreEqual(0f, Event(LuckyEventState.Running, 5).Progress(), "không có mốc");
             Assert.IsTrue(Event(LuckyEventState.Running, 3, (20, true)).Reached(Event(LuckyEventState.Running, 3, (20, true)).Milestones[0]),
                 "server đã gửi (mốc bị hạ số lượt) thì coi như đạt");
+            LuckyBoard.MilestoneEvent ended = Event(LuckyEventState.Ended, 30, (20, true), (25, false));
+            Assert.AreEqual((true, false), (ended.Reached(ended.Milestones[0]), ended.Reached(ended.Milestones[1])),
+                "đợt đã kết thúc: đủ lượt mà server chưa gửi (mốc sửa sau khi hết đợt) thì rương đóng");
+            Assert.AreEqual(1f, ended.Progress(), 1e-5, "thanh dừng ở rương đóng (rương cuối), không lố");
+            LuckyBoard.MilestoneEvent endedMid = Event(LuckyEventState.Ended, 30, (10, true), (20, false), (25, true));
+            Assert.AreEqual(2f / 3, endedMid.Progress(), 1e-5, "thanh dừng ở rương 20 chưa gửi");
+            Assert.AreEqual(20, endedMid.Next().Need);
         }
 
         [Test]

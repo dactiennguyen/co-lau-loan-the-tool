@@ -16,6 +16,7 @@ import {
   milestoneValue,
   needError,
   newMilestone,
+  topId,
   qtyMax,
   unreachable,
   type EventStatus,
@@ -154,7 +155,13 @@ export function LuckyMilestones({
       key: 'del',
       width: 44,
       render: (_, { i }) => (
-        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ mốc" onClick={() => set((d) => void d.milestones.splice(i, 1))} />
+        <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label="Bỏ mốc" onClick={() =>
+            set((d) => {
+              // Giữ id lớn nhất trước khi xoá: mốc thêm sau đó không lấy lại id của mốc này.
+              d.milestone_seq = topId(d.milestones, d.milestone_seq ?? 0)
+              d.milestones.splice(i, 1)
+            })
+          } />
       ),
     },
   ]
@@ -194,6 +201,10 @@ export function LuckyMilestones({
           </Hint>
         )}
       </Space>
+      <Hint>
+        Sửa giờ của đợt chưa kết thúc, hay kéo dài đợt đã hết, vẫn là đợt đó: người chơi giữ số lượt và các mốc đã nhận. Đợt mới (đếm
+        lại từ 0) là đợt đặt sau khi đợt cũ hết, bắt đầu từ giờ kết thúc cũ trở đi.
+      </Hint>
       {evError && <Alert type="error" showIcon title={evError} />}
       {!evError && list.length > 0 && r.event_start === 0 && (
         <Alert type="info" showIcon title="Chưa đặt đợt sự kiện: các mốc đang tắt, lượt lật không được đếm" />
@@ -216,7 +227,13 @@ export function LuckyMilestones({
         scroll={{ x: 'max-content' }}
         locale={{ emptyText: 'Chưa có mốc: thưởng mốc đang tắt' }}
       />
-      <Button icon={<PlusOutlined />} disabled={list.length >= MILESTONE_LIMITS.milestonesMax} onClick={() => set((d) => void d.milestones.push(newMilestone(d.milestones)))}>
+      <Button icon={<PlusOutlined />} disabled={list.length >= MILESTONE_LIMITS.milestonesMax} onClick={() =>
+          set((d) => {
+            const m = newMilestone(d.milestones, d.milestone_seq ?? 0)
+            d.milestones.push(m)
+            d.milestone_seq = m.id
+          })
+        }>
         Thêm mốc
       </Button>
     </Space>

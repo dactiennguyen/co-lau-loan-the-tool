@@ -1577,6 +1577,10 @@ export interface LuckyRules {
   /** Đợt sự kiện của thưởng mốc, ms Unix; cả hai 0 là không đặt đợt (mốc tắt). Chỉ lượt lật trong [start, end) được đếm. */
   event_start: number;
   event_end: number;
+  /** Mã đợt: server tự đặt khi lưu (sửa giờ đợt chưa kết thúc giữ mã, nên giữ tiến độ người chơi). Server cũ không có. */
+  event_id?: number;
+  /** Id mốc lớn nhất từng có (cả mốc đã xoá): mốc mới lấy số lớn hơn. Server giữ khi lưu. Server cũ không có. */
+  milestone_seq?: number;
   milestones: LuckyMilestone[];
 }
 

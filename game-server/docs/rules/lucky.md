@@ -37,13 +37,13 @@ Toàn bộ là **project đặt** (game gốc không có), chủ game chốt thi
 | Luật | Server |
 |---|---|
 | Đợt | `[event_start, event_end)` (ms Unix) của `[lucky_flip]`; cả hai 0 là không đặt đợt. Thưởng mốc bật khi có đợt hợp lệ và có mốc; tắt thì trò lật chạy như cũ |
-| Đếm | chỉ lượt lật **thành công** có giờ của lần bấm trong đợt (Lật x10 dừng giữa chừng vì túi đầy chỉ đếm lượt đã lật thật; lần bấm bị từ chối không đếm); lưu theo nhân vật: đợt đang đếm (nhận diện bằng `event_start`), số lượt trong đợt, id các mốc đã gửi (`character_welfare.lucky_event`, `lucky_event_flips`, `lucky_sent`, migration 0062) |
-| Đợt mới | `event_start` khác đợt nhân vật đang đếm: đếm lại từ 0, quên các mốc đã gửi |
-| Gửi quà | ngay trong lần lật làm số lượt vượt mốc (Lật x10 có thể vượt nhiều mốc), mọi mốc đủ lượt mà chưa gửi được gửi thư Hệ Thống (mốc thấp trước), người gửi "Hệ Thống", tiêu đề "Thưởng mốc N lượt Lật hình may mắn"; món theo `locked` của mốc, tiền 40–42 vào tiền của thư (bỏ qua khoá); thư không hết hạn. Đánh dấu đã gửi và thêm thư trong **cùng transaction** của lần lật (`Player::outbox`, [storage.md](storage.md#một-thao-tác-một-transaction)): không mất thư, không gửi trùng; thêm khoá thư `lucky:<event_start>:<id>` chống trùng một lớp nữa. Không bao giờ chặn lượt lật vì quà mốc (thư không cần chỗ trong túi) |
+| Đếm | chỉ lượt lật **thành công** có giờ của lần bấm trong đợt (Lật x10 dừng giữa chừng vì túi đầy chỉ đếm lượt đã lật thật; lần bấm bị từ chối không đếm); lưu theo nhân vật: đợt đang đếm (nhận diện bằng mã đợt, [dưới](#mã-đợt-và-mã-mốc)), số lượt trong đợt, id các mốc đã gửi (`character_welfare.lucky_event`, `lucky_event_flips`, `lucky_sent`, migration 0062) |
+| Đợt mới | mã đợt khác đợt nhân vật đang đếm: đếm lại từ 0, quên các mốc đã gửi |
+| Gửi quà | ngay trong lần lật làm số lượt vượt mốc (Lật x10 có thể vượt nhiều mốc), mọi mốc đủ lượt mà chưa gửi được gửi thư Hệ Thống (mốc thấp trước), người gửi "Hệ Thống", tiêu đề "Thưởng mốc N lượt Lật hình may mắn"; món theo `locked` của mốc, tiền 40–42 vào tiền của thư (bỏ qua khoá); thư không hết hạn. Đánh dấu đã gửi và thêm thư trong **cùng transaction** của lần lật (`Player::outbox`, [storage.md](storage.md#một-thao-tác-một-transaction)): không mất thư, không gửi trùng; thêm khoá thư `lucky:<mã đợt>:<id>` chống trùng một lớp nữa. Không bao giờ chặn lượt lật vì quà mốc (thư không cần chỗ trong túi) |
 | Sửa giữa đợt | đã gửi tính theo `id` của mốc: sửa `need` không gửi lại; hạ `need` xuống dưới số đã lật, hay thêm mốc mới đã đủ lượt, thì gửi sớm, không chờ lần lật kế tiếp: lúc vào game và khi client xin LuckyMilestones (mở cửa sổ), nếu đợt đang diễn ra (`lucky::settle_event`: cùng vòng lặp với lúc lật nhưng không cộng lượt). Vào game: server hỏi trước bằng `lucky::settle_due` (chỉ đọc) và chỉ mở transaction khi có mốc đến hạn; mở cửa sổ: gói vốn đã đọc nhân vật trong một transaction, không có mốc đến hạn thì transaction đó không ghi gì. Có mốc vừa gửi: Notice "Đạt mốc N lượt: quà đã gửi vào Hòm thư" mỗi mốc, LuckyMilestones theo trạng thái mới, rồi MailNew + MailUnread như dưới |
 | Chữ kết quả | chữ của LuckyResult thêm mỗi mốc vừa gửi một dòng sau `\n`: "Đạt mốc 20 lượt: quà đã gửi vào Hòm thư" |
 | Báo thư | sau khi transaction commit, server đọc lại từng thư mốc theo khoá chống trùng (`MailStore::mail_by_key`, bỏ thư cũ cùng khoá có giờ gửi khác) để có mã thư, gửi MailNew từng thư (Hòm thư đang mở tự thêm thư) rồi MailUnread (bật chấm đỏ Hòm thư); chung cho lúc lật, vào game và mở cửa sổ (`handlers::mail::send_outbox`) |
-| Client | LuckyMilestones (giao thức 16): xin khi mở cửa sổ; server tự gửi sau mỗi LuckyResult được và lúc vào game khi có đợt. Client hiện số lượt trong đợt, thanh tiến độ, rương mốc (mờ: chưa đạt, ✓: đã gửi), giờ kết thúc; chạm rương xem quà của mốc |
+| Client | LuckyMilestones (giao thức 16): xin khi mở cửa sổ; server tự gửi sau mỗi LuckyResult được và lúc vào game khi có đợt. Client hiện số lượt trong đợt, thanh tiến độ, rương mốc (mở: đã gửi, hay đợt chưa kết thúc mà đủ lượt; đóng, mờ: còn lại, kể cả đủ lượt mà chưa gửi khi đợt đã hết), giờ kết thúc; chạm rương xem quà của mốc |
 
 ### Giao thức 16
 
@@ -53,6 +53,21 @@ Toàn bộ là **project đặt** (game gốc không có), chủ game chốt thi
 | s2c | 201 | LuckyMilestones | `u8 trạng thái (0 tắt, 1 chưa bắt đầu, 2 đang diễn ra, 3 đã kết thúc), u64 bắt đầu, u64 kết thúc (ms Unix; 0 khi tắt), u32 đã lật trong đợt, u8 n, n × mốc` theo số lượt tăng dần; **mốc** `u32 mã, u32 số lượt cần, u8 đã gửi, u8 m, m × thẻ` (thẻ như LuckyResult: `u32 mã món (tiền 40–42), str tên, u32 số lượng, u8 khoá`; tiền luôn khoá 0) |
 
 Không gói cũ nào đổi byte (LuckyResult chỉ có thêm dòng trong `str chữ`).
+
+### Mã đợt và mã mốc
+
+Người chơi lưu đợt đang đếm và id các mốc đã gửi, nên hai mã này phải ổn định qua các lần sửa ở trang quản trị. Cả hai
+do server đặt mỗi lần lưu `lucky_flip` (`lucky::carry`, theo bản đang chạy), bản gửi lên ghi gì cũng bỏ qua:
+
+| Mã | Luật |
+|---|---|
+| Mã đợt (`event_id`, `LuckyRules::event_key`) | bản đang chạy có đợt **chưa kết thúc**, hay đợt mới bắt đầu **trước giờ kết thúc** của đợt đang chạy (sửa giờ, kéo dài đợt đã hết): cùng đợt, giữ mã cũ, người chơi giữ số lượt và mốc đã nhận, không thư nào gửi lại. Không đặt đợt: giữ mã cuối (đợt tắt, không đếm gì). Còn lại (đợt cũ đã hết và đợt mới bắt đầu từ giờ kết thúc cũ trở đi, hay đặt đợt sau khi đã bỏ đợt): đợt mới, mã là `event_start` của nó nhưng luôn lớn hơn mã cuối, nên không trùng mã một đợt cũ (đợt từng bị dời giờ sớm hơn có mã lớn hơn giờ bắt đầu của nó). `event_id` 0 (bản cũ, `world.toml`) thì mã là `event_start`, nên bản đầu tiên có mã giữ đúng đợt đang chạy |
+| Mã mốc lớn nhất (`milestone_seq`) | lớn nhất của id mọi mốc từng có, cả mốc đã xoá; không bao giờ giảm. Trang quản trị cấp mốc mới bằng số lớn hơn, nên xoá mốc cao nhất rồi thêm mốc không lấy lại id cũ (người đã nhận mốc cũ sẽ không bao giờ nhận mốc mới). Cùng đợt mà bản lưu có mốc mang lại id của mốc đã xoá (đem lại một bản cũ) thì cảnh báo, không chặn (`lucky::save_warnings`) |
+
+Muốn mở đợt mới khi đợt cũ chưa hết: bỏ đợt (xoá giờ) và lưu, rồi đặt giờ mới. Lưu bản bỏ một đợt chưa kết thúc thì cảnh
+báo (không chặn): đặt giờ lại sau đó là đợt mới, người chơi đếm lại từ 0 và nhận lại quà mốc. "Về mặc định" của
+`lucky_flip` vẫn lưu thành một bản sửa (số của `world.toml` cộng hai mã trên), không xoá bản sửa như các mục khác: `world.toml`
+không có hai mã này, khởi động lại mà mất mã thì đợt đang chạy thành đợt khác và quà mốc gửi lại.
 
 ## Cấu hình
 
@@ -67,6 +82,8 @@ prizes = [
 ]
 event_start = 1796180400000   # đợt thưởng mốc, ms Unix [event_start, event_end); cả hai 0 (mặc định) là không đặt đợt
 event_end = 1796785200000
+event_id = 1796180400000      # mã đợt, server tự đặt khi lưu ở trang quản trị; 0 (mặc định) là theo event_start
+milestone_seq = 2             # id mốc lớn nhất từng có, server tự giữ khi lưu
 milestones = [
   { id = 1, need = 20, items = [{ item = 41, qty = 5000 }, { item = 415, qty = 2 }] },  # qty mặc định 1, locked mặc định true
   { id = 2, need = 50, items = [{ item = 416, qty = 1, locked = false }] },

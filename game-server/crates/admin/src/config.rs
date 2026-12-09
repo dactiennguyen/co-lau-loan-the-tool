@@ -316,6 +316,9 @@ pub(crate) async fn apply(
                 kept_base = edit_base;
                 Some(v)
             }
+            // Lật hình về mặc định vẫn lưu thành một bản: mã đợt, id mốc lớn nhất (`lucky::carry`) phải còn sau khi khởi
+            // động lại (`world.toml` không có hai mã này, đợt đang chạy sẽ thành đợt khác, quà mốc gửi lại).
+            Next::Reset if key == tuning::LUCKY_FLIP => Some(value_of(key, &def, &def)),
             Next::Reset => None,
             Next::Edit(f) => {
                 kept_base = edit_base;
@@ -370,6 +373,14 @@ pub(crate) async fn apply(
             }
             r => r,
         };
+        // Lật hình: mã đợt và id mốc lớn nhất do server đặt theo bản đang chạy (docs/rules/lucky.md#mã-đợt-và-mã-mốc).
+        let result = match result {
+            Ok(mut n) if key == tuning::LUCKY_FLIP => {
+                game_core::lucky::carry(&cat.lucky_flip, &mut n.lucky_flip, a.now());
+                Ok(n)
+            }
+            r => r,
+        };
         // Không qua kiểm tra vẫn trả khác biệt (so bản gửi lên, hay `world.toml` khi về mặc định), để màn "So với mặc
         // định" không báo "giống hệt" chỉ vì bản đó đang bị chặn (boss đang mở phiên, bản sửa khác tham chiếu tới…).
         let cur_value = value_of(key, &cat, &def);
@@ -391,6 +402,15 @@ pub(crate) async fn apply(
                         warnings.push(w);
                     }
                 }
+            }
+        }
+        if let Ok(n) = &result {
+            if key == tuning::LUCKY_FLIP {
+                warnings.extend(game_core::lucky::save_warnings(
+                    &cat.lucky_flip,
+                    &n.lucky_flip,
+                    a.now(),
+                ));
             }
         }
         let mut out = ApplyOut {
