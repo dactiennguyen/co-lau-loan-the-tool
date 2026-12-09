@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use common::*;
 use game_core::data::Catalog;
-use game_core::lucky::{self, Card, LuckyPrize, LuckyRules, BATCH, SINGLE, TICKET};
+use game_core::lucky::{
+    self, Card, LuckyPrize, LuckyRules, Milestone, MilestoneItem, BATCH, SINGLE, TICKET,
+};
 use game_core::model::BagItem;
 use game_core::rng::Rng;
 use game_protocol::{c2s, s2c, Frame};
@@ -53,6 +55,7 @@ fn world() -> Catalog {
                 locked: true,
             },
         ],
+        ..Default::default()
     };
     cat
 }
@@ -236,6 +239,162 @@ async fn tickets_flip_on_postgres() {
         .as_millis()
         % 100_000_000;
     flip_flow(Arc::new(pg), &format!("lk_{tag}"), &format!("Lat{tag}")).await;
+}
+
+/// Thưởng mốc: đợt quanh giờ thật (đồng hồ của server test là giờ máy), mốc 2 lượt (Xu khóa 500, Bình máu nhỏ ×2 không
+/// khoá) và mốc 10 lượt (Bình máu nhỏ ×3 khoá); không giới hạn ngày.
+fn milestone_world() -> Catalog {
+    let mut cat = world();
+    let now = game_core::common::time::now_ms();
+    let r = &mut cat.lucky_flip;
+    r.daily_max = 0;
+    r.event_start = now - 3_600_000;
+    r.event_end = now + 86_400_000;
+    let item = |item, qty, locked| MilestoneItem { item, qty, locked };
+    r.milestones = vec![
+        Milestone {
+            id: 5,
+            need: 10,
+            items: vec![item(1, 3, true)],
+        },
+        Milestone {
+            id: 4,
+            need: 2,
+            items: vec![item(41, 500, true), item(1, 2, false)],
+        },
+    ];
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    cat
+}
+
+fn milestones(got: &[Frame]) -> lc::LuckyMilestones {
+    lc::lucky_milestones(find(got, s2c::LUCKY_MILESTONES)).unwrap()
+}
+
+const REACHED_2: &str = "Đạt mốc 2 lượt: quà đã gửi vào Hòm thư";
+const REACHED_10: &str = "Đạt mốc 10 lượt: quà đã gửi vào Hòm thư";
+
+async fn milestone_flow(store: Arc<dyn Store>, user: &str, name: &str) {
+    let cat = milestone_world();
+    let addr = start(store.clone(), cat.clone(), fixed_day, |s| s).await;
+    let (mut r, mut w) = new_player(addr, user, name).await;
+    give(&store, user, 15).await;
+    let id = store.character(user).await.unwrap().unwrap().id;
+
+    // Mở cửa sổ: đợt đang diễn ra, chưa lật, hai mốc theo số lượt tăng dần, chưa gửi.
+    let m = milestones(&exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await);
+    assert_eq!(
+        (m.state, m.start, m.end, m.flips),
+        (2, cat.lucky_flip.event_start, cat.lucky_flip.event_end, 0)
+    );
+    assert_eq!(
+        m.rows
+            .iter()
+            .map(|x| (x.id, x.need, x.sent))
+            .collect::<Vec<_>>(),
+        [(4, 2, false), (5, 10, false)]
+    );
+    assert_eq!(
+        m.rows[0].items,
+        [
+            (41, "Xu khóa".to_string(), 500, false),
+            (1, cat.item_name(1), 2, false)
+        ]
+    );
+
+    // Lượt 1: chưa tới mốc.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 0)).await;
+    assert!(!result(&got).text.contains('\n'));
+    assert_eq!(milestones(&got).flips, 1);
+    assert!(all(&got, s2c::MAIL_UNREAD).is_empty());
+
+    // Lượt 2: đạt mốc 2, thư vào hòm thư cùng lúc, chấm đỏ hòm thư.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(SINGLE, 0)).await;
+    assert!(result(&got).text.ends_with(&format!("\n{REACHED_2}")));
+    let m = milestones(&got);
+    assert_eq!(m.flips, 2);
+    assert_eq!(
+        m.rows.iter().map(|x| x.sent).collect::<Vec<_>>(),
+        [true, false]
+    );
+    assert_eq!(
+        client::mail_unread(find(&got, s2c::MAIL_UNREAD)),
+        Some(true)
+    );
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 1);
+    assert_eq!(mails[0].title, "Thưởng mốc 2 lượt Lật hình may mắn");
+    assert_eq!(mails[0].sender, "Hệ Thống");
+    assert_eq!((mails[0].xu, mails[0].xu_khoa, mails[0].luong), (0, 500, 0));
+    assert_eq!(
+        mails[0]
+            .items
+            .iter()
+            .map(|i| (i.item_id, i.qty, i.locked))
+            .collect::<Vec<_>>(),
+        [(1, 2, false)]
+    );
+
+    // Lật x10: 12 lượt, vượt mốc 10; mốc 2 không gửi lại.
+    let got = exchange(&mut r, &mut w, c2s::LUCKY_FLIP, &lc::lucky_flip(BATCH, 0)).await;
+    let text = result(&got).text;
+    assert!(text.ends_with(&format!("\n{REACHED_10}")), "{text}");
+    assert!(!text.contains(REACHED_2));
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails.len(), 2);
+    assert_eq!(mails[0].title, "Thưởng mốc 10 lượt Lật hình may mắn");
+    assert_eq!(
+        mails[0]
+            .items
+            .iter()
+            .map(|i| (i.item_id, i.qty, i.locked))
+            .collect::<Vec<_>>(),
+        [(1, 3, true)]
+    );
+
+    // Hỏi lại: 12 lượt, cả hai mốc đã gửi; đã lưu trong nhân vật.
+    let m = milestones(&exchange(&mut r, &mut w, c2s::LUCKY_MILESTONES, &[]).await);
+    assert_eq!(m.flips, 12);
+    assert!(m.rows.iter().all(|x| x.sent));
+    let mut seen = (0, 0, Vec::new());
+    store
+        .update_player(
+            id,
+            Box::new(|p| {
+                let wf = &p.welfare;
+                seen = (wf.lucky_event, wf.lucky_event_flips, wf.lucky_sent.clone());
+            }),
+        )
+        .await
+        .unwrap();
+    assert_eq!(seen, (cat.lucky_flip.event_start, 12, vec![4, 5]));
+
+    // Vào lại game: server gửi LuckyMilestones ngay vì có đợt.
+    drop((r, w));
+    let (mut r, mut w) = login(addr, user).await;
+    let got = exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(milestones(&got).flips, 12);
+}
+
+#[tokio::test]
+async fn milestones_mail_their_gift_once() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    milestone_flow(store, "lucky_03", "LatMoc").await;
+}
+
+#[tokio::test]
+async fn milestones_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    milestone_flow(Arc::new(pg), &format!("lm_{tag}"), &format!("Moc{tag}")).await;
 }
 
 #[tokio::test]

@@ -30,6 +30,56 @@ namespace Games.Core.Lucky
         public string Text = "";
     }
 
+    /// <summary>Trạng thái đợt thưởng mốc (byte đầu của LuckyMilestones).</summary>
+    public enum LuckyEventState
+    {
+        /// <summary>Không có đợt (hay không có mốc): cửa sổ không hiện gì về mốc.</summary>
+        Off = 0,
+        Upcoming = 1,
+        Running = 2,
+        Ended = 3,
+    }
+
+    /// <summary>Một mốc của đợt: lật đủ <see cref="Need"/> lượt trong đợt thì server gửi các món vào Hòm thư.</summary>
+    public sealed class LuckyMilestone
+    {
+        public readonly uint Id, Need;
+        public readonly bool Sent;
+        public readonly IReadOnlyList<LuckyCard> Items;
+
+        public LuckyMilestone(uint id, uint need, bool sent, IReadOnlyList<LuckyCard>? items)
+        {
+            Id = id;
+            Need = need;
+            Sent = sent;
+            Items = items ?? new LuckyCard[0];
+        }
+    }
+
+    /// <summary>LuckyMilestones đã đọc: đợt, số lượt đã lật trong đợt, các mốc theo số lượt tăng dần.</summary>
+    public sealed class LuckyEventInfo
+    {
+        public readonly LuckyEventState State;
+
+        /// <summary>ms Unix; 0 khi tắt.</summary>
+        public readonly ulong StartMs, EndMs;
+
+        public readonly uint Flips;
+        public readonly IReadOnlyList<LuckyMilestone> Milestones;
+
+        public LuckyEventInfo(LuckyEventState state, ulong startMs, ulong endMs, uint flips, IReadOnlyList<LuckyMilestone>? milestones)
+        {
+            State = state;
+            StartMs = startMs;
+            EndMs = endMs;
+            Flips = flips;
+            Milestones = milestones ?? new LuckyMilestone[0];
+        }
+
+        /// <summary>Chưa có gói nào: tắt.</summary>
+        public static readonly LuckyEventInfo Off = new LuckyEventInfo(LuckyEventState.Off, 0, 0, 0, null);
+    }
+
     /// <summary>
     /// Gói Lật hình may mắn (game-server/docs/rules/lucky.md; như <c>c2s/1189</c>, <c>s2c/1189</c> của game gốc, bằng chứng
     /// captures/evidence-luckyflip-0212). Vector byte: game-server/tests/vectors/protocol.txt.
@@ -76,13 +126,52 @@ namespace Games.Core.Lucky
             return w.Str(v.Text ?? "").ToArray();
         }
 
+        /// <summary>LuckyMilestones (C2S 201, giao thức 16): rỗng, gửi khi mở cửa sổ.</summary>
+        public static byte[] MilestonesRequest() => new byte[0];
+
+        /// <summary>
+        /// LuckyMilestones (S2C 201, giao thức 16): <c>u8 trạng thái, u64 bắt đầu, u64 kết thúc, u32 đã lật trong đợt, u8 n, n × mốc</c>;
+        /// mốc <c>u32 mã, u32 số lượt cần, u8 đã gửi, u8 m, m × thẻ</c> (thẻ như LuckyResult). Trạng thái lạ coi như tắt.
+        /// </summary>
+        public static LuckyEventInfo Milestones(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            int state = r.U8();
+            ulong start = r.U64(), end = r.U64();
+            uint flips = r.U32();
+            int n = r.U8();
+            var list = new List<LuckyMilestone>(n);
+            for (int i = 0; i < n; i++)
+            {
+                uint id = r.U32(), need = r.U32();
+                bool sent = r.U8() != 0;
+                var items = new List<LuckyCard>();
+                Cards(r, items);
+                list.Add(new LuckyMilestone(id, need, sent, items));
+            }
+            r.End();
+            var s = state >= (int)LuckyEventState.Off && state <= (int)LuckyEventState.Ended ? (LuckyEventState)state : LuckyEventState.Off;
+            return new LuckyEventInfo(s, start, end, flips, list);
+        }
+
+        public static byte[] Milestones(LuckyEventInfo v)
+        {
+            var w = new PacketWriter().U8((int)v.State).U64(v.StartMs).U64(v.EndMs).U32(v.Flips).U8(v.Milestones.Count);
+            foreach (LuckyMilestone m in v.Milestones)
+            {
+                w.U32(m.Id).U32(m.Need).U8(m.Sent ? 1 : 0);
+                Cards(w, m.Items);
+            }
+            return w.ToArray();
+        }
+
         static void Cards(PacketReader r, List<LuckyCard> into)
         {
             int n = r.U8();
             for (int i = 0; i < n; i++) into.Add(new LuckyCard(r.U32(), r.Str(), r.U32(), r.U8() != 0));
         }
 
-        static void Cards(PacketWriter w, List<LuckyCard> list)
+        static void Cards(PacketWriter w, IReadOnlyList<LuckyCard> list)
         {
             w.U8(list.Count);
             foreach (LuckyCard c in list) w.U32(c.ItemId).Str(c.Name ?? "").U32(c.Quantity).U8(c.Locked ? 1 : 0);

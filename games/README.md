@@ -36,7 +36,8 @@ Ken và Điểm năng động của Hương Lão, Sứ quân (06/12, giao thức
 gói Titles của server, Đeo / Tháo gửi TitleWear, sổ đang mở vẽ lại khi gói về; `Core/Character/RemoteCharacter.cs`,
 `RemoteWorldSource.ApplyTitle`),
 thanh vàng (09/12, giao thức 15:
-thanh thứ ba của Bản thân và của hộp Thưởng theo server, xem [Thanh vàng](#thanh-vàng)). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
+thanh thứ ba của Bản thân và của hộp Thưởng theo server, xem [Thanh vàng](#thanh-vàng)), thưởng mốc lượt lật của Lật hình (giao
+thức 16: thanh mốc và rương trong cửa sổ Sự kiện, quà gửi Hòm thư, xem [Thưởng mốc lượt lật](#thưởng-mốc-lượt-lật)). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
 ở cả hai chế độ cho tới khi xong bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |
@@ -224,7 +225,7 @@ trong `GameApp`, gắn vào HUD trong `WorldScreen`; Offline chạy bản giả 
 |---|---|---|
 | Cửa hàng NPC | bấm dòng cửa hàng của NPC (Lái Buôn, Bà Tư Hạnh…; server trả "chưa mở" cho NpcChoose nên `MapEntityLayer.PickOverride` chặn lại) → OpenShop 18; Shop 22 mở `ShopWindow` (theo `com.g.e.sqhr`); Mua: trang bị 1 cái, món chồng hỏi số lượng, gửi Buy 19, hộp chờ 10 s tới Notice. Sell 20 chỉ có gói (game gốc không có cửa sổ bán cho NPC) | `MockShopSource` chép hàng từ world.toml |
 | Mở vật phẩm | `RemoteOpen` hỏi OpenFees 141 một lần mỗi phiên; nút Mở của `ItemInfoWindow` hỏi phí như `com.mh.i.sqa` rồi gửi OpenItem 140; hộp chờ `UiTimedWait` ("Vui lòng chờ...", quá 10 s toast "Máy chủ chưa phản hồi") tắt khi có OpenResult hay Notice | `MockWorld.Open` trên dữ liệu giả |
-| Lật hình may mắn (Sự kiện) | `EventsWindow` theo `com.g.e.sqcp`: chọn một ô rồi Chọn (1 lượt) hay Lật x10 (10 lượt) gửi LuckyFlip 200, LuckyResult 200 lật ô và hiện quà; mỗi lượt tốn 1 Vé may mắn (cửa hàng Ken bán 5 Ken). Luật và bảng quà tạm: [lucky.md](../game-server/docs/rules/lucky.md) | `MockLuckyFlip` |
+| Lật hình may mắn (Sự kiện) | `EventsWindow` theo `com.g.e.sqcp`: chọn một ô rồi Chọn (1 lượt) hay Lật x10 (10 lượt) gửi LuckyFlip 200, LuckyResult 200 lật ô và hiện quà; mỗi lượt tốn 1 Vé may mắn (cửa hàng Ken bán 5 Ken). Có đợt sự kiện thì nửa dưới khung chi tiết hiện thanh mốc lượt lật (LuckyMilestones 201, [Thưởng mốc lượt lật](#thưởng-mốc-lượt-lật)). Luật và bảng quà tạm: [lucky.md](../game-server/docs/rules/lucky.md) | `MockLuckyFlip` |
 | Pháp sư | nút lá của menu NPC Pháp sư mở `SmithWindow` ở client (`WorldScreen.HookSmith`): Nâng cấp [Thường]/[Cẩn thận], Chuyển hoá, Tách đá (`com.g.e.sqjf`), Luyện đá (`com.g.e.sqad`); mỗi lần đặt / bỏ món gửi lại đủ ô (110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151 | `MockSmith` |
 | Chế tạo (Pháp sư) | `RemoteCraft` hỏi CraftList 160 một lần mỗi phiên (khi nói chuyện với Pháp sư hay chọn Chế tạo); `WorldScreen.HookCraft` bắt nút lá: Nón/Áo/Vũ khí/Nhẫn hiện menu bậc "Bậc I (Lv 21)"…, Đổi Băng Tâm hiện menu "Đổi 1 bình / 5 bình / hết" (lời như `s2c/57` game gốc), bậc, Chế tạo cánh, Chế Băng Kiếm mở `CraftWindow` (`com.g.e.sqad` n = 2 / 3 ô): đặt cả chồng ở Hành trang, chữ công thức và cờ sẵn sàng do client tính (`CraftBench`), Kết hợp gửi Craft 161; CraftResult 161 hay Notice (từ chối khi kết quả không về sau 0,75 s); nút đổi gửi Craft (16, 1 / 5 / 0) ngay | `MockCraft` chép công thức từ world.toml |
 | Bảng xếp hạng | `RemoteRanking`: mở cửa sổ BXH gửi RankingOpen 130 (server trả RankingTabs 130 rồi RankingList 131 của tab 0; đang ở tab khác thì xin thêm tab đó), bấm tab gửi RankingTab 131. `WorldScreen` (`WorldRanking`) đổ bảng vào `HudState` bằng `HudRanking.Apply` rồi vẽ lại cửa sổ đang mở; tab chưa về hiện "Đang tải..." (bảng mẫu của nguồn giả không hiện), tab đã tải lần trước hiện ngay trong lúc chờ số mới. Hạng của mình 0 của server là "Bạn chưa có tên trong bảng". Danh sách tab là của server: RankingTabs khác hàng tab đang vẽ thì cửa sổ dựng lại hàng tab, nên tab server thêm (11 "Danh vọng") hiện ngay; tab Đấu Trường là mã 7–10. Luật: [ranking.md](../game-server/docs/rules/ranking.md) | `MockWorld.Ranking` (bảng mẫu) |
@@ -280,6 +281,38 @@ cửa sổ lịch sử. Luật của server (điểm mỗi viên, mức đầy, 
   ([battle-ui](../docs/app/battle-ui.md#đếm-dần-commhsqeh)).
 - Test: `Character/CharacterMessagesTests`, `Battle/BattleMessagesTests`, `Battle/BattleWireMapperTests`, `BattleResultTests`
   (`dotnet test`), vector `NetVectorTests`, `NetBattleVectorTests`, `NetBattleTests`, và `HudServerTests` (Unity).
+
+### Thưởng mốc lượt lật
+
+Giao thức 16 (deploy server và Game publish cùng lúc). Trong một đợt sự kiện Lật hình, lật đủ số lượt của một mốc thì server
+gửi quà mốc vào Hòm thư. Luật, đợt và bảng mốc do server giữ: [lucky.md](../game-server/docs/rules/lucky.md).
+
+| Gói | Nội dung | Client |
+|---|---|---|
+| c2s LuckyMilestones 201 | rỗng | `RemoteLuckyFlip.RequestMilestones`, gửi mỗi lần mở cửa sổ Sự kiện (`WorldHud.LuckyOpened`) |
+| s2c LuckyMilestones 201 | `u8 trạng thái (0 tắt, 1 sắp mở, 2 đang chạy, 3 đã hết), u64 bắt đầu, u64 kết thúc (ms, 0 khi tắt), u32 lượt đã lật trong đợt, u8 n, n × {u32 id, u32 số lượt cần, u8 đã gửi, u8 m, m × thẻ}`; thẻ như LuckyResult (`u32 món, str tên, u32 số lượng, u8 khoá`). Server gửi khi được hỏi, sau mỗi LuckyResult thành công và lúc vào game nếu có đợt | `LuckyMessages.Milestones` → `RemoteLuckyFlip.Event` + `MilestonesChanged`; `WorldScreen.Lucky` đổi id món sang client (`Event`) rồi `LuckyBoard.SetEvent`. Gói về trước khi HUD gắn thì giữ ở `Event` và áp lúc gắn |
+| LuckyResult 200 | chữ có thể thêm dòng `Đạt mốc N lượt: quà đã gửi vào Hòm thư`; MailUnread(true) theo sau khi có thư | dòng chữ kết quả đã xuống dòng và tự cao lên |
+
+- **Giao diện** (`EventsWindow.Milestones`, số trong `HudEventsSpec`): khi có đợt (trạng thái khác tắt và có mốc), nửa dưới
+  khung chi tiết bên phải có từ trên xuống: các rương đứng trên thanh đúng điểm mốc (rương i ở (i+1)/n, rộng tới 32 đơn vị khi
+  ít mốc, nhỏ lại khi mốc dày; đã đạt: rương mở, đã gửi có tích xanh; chưa đạt: rương đóng xám; đang chọn: lớn hơn và có vầng
+  sáng `slotfx_glow_t4` phía sau), một thanh tiến độ mảnh gần hết bề ngang khung (rãnh bạc sáng, phần đầy vàng cam của thanh
+  Điểm danh, nội suy từng đoạn giữa các rương, mỗi mốc một vạch), số lượt trong pill dưới thanh (mốc dày thì chỉ hiện các pill
+  không chồng nhau, ưu tiên rương đang chọn, mốc kế, mốc cuối), dưới cùng một dòng "Đã lật 23/50 lượt · Kết thúc: HH:mm dd/MM"
+  (`lucky.event.progress`; số lượt màu cam; không vừa thì xuống 2 dòng `lucky.event.progress_wrap`, rồi chữ nhỏ dần; giờ Việt
+  Nam, hay "Chưa bắt đầu, mở lúc …", "Đợt sự kiện đã kết thúc"). Phần chữ mô tả phía trên thu ngắn lại cho vừa. Khi ô đang
+  chọn chưa có món (mới mở cửa sổ), khung chi tiết hiện quà của mốc kế chưa đạt (đạt hết thì mốc cuối); bấm một rương thì hiện
+  quà của rương đó: "Quà mốc N lượt" (số màu cam; hay "…: đã gửi vào Hòm thư"), các ô quà (5 ô một hàng, hai hàng thì ô nhỏ
+  lại; chạm ô mở bảng chi tiết món `Host.ItemInfo`) và ngay dưới là tên các món "tên x số lượng" (chữ nhỏ dần, không vừa thì
+  bớt món cuối và thêm "…"); cả khối quà nằm giữa khoảng từ mép trên khung tới cụm rương. Bấm lại rương hay chọn một ô thẻ có
+  món thì về mô tả quà thẻ. Không có đợt thì cửa sổ như trước.
+- **Offline**: `MockLuckyFlip` tạo một đợt đang chạy (từ hôm qua tới 6 ngày sau, mốc 20 / 50 / 100) khi mở cửa sổ, mỗi lượt lật
+  cộng vào đợt và thêm dòng "Đạt mốc…" khi chạm mốc.
+- Test: `NetLuckyTests` (bàn giữ đợt và rương chọn, thanh nội suy từng đoạn, giờ UTC+7, Remote giữ gói mới nhất), vector
+  `NetVectorTests` (`c2s LuckyMilestones`, `s2c LuckyMilestones`, `s2c LuckyMilestones(off)`, `s2c LuckyResult(milestone)`),
+  `LuckyWindowTests` (Unity: mock đếm lượt vào mốc, rương vừa nửa dưới khung, các phần không chồng nhau). Mock:
+  `hud-events-milestones`, `hud-events-milestones-next`, `hud-events-milestones-many`, `hud-events-milestones-gift` (chạm ô
+  quà đầu, bảng chi tiết món mở), `hud-events-milestones-x10`.
 
 ## Build trên CI
 

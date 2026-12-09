@@ -344,7 +344,7 @@ Năm mục thêm 03/12 ([plan đợt 2](../../../docs/remake/admin-config-plan.m
 |---|---|---|---|
 | `smith` | cả `[smith]` | các số trong code có mặc định đúng số đo, world.toml chép đủ (sinh bằng `tools/smith-to-toml.py`, [smith.md](smith.md#dữ-liệu)); số mới hiện ở lần hỏi giá sau | Pháp sư |
 | `crafts` | cả `[[craft]]` | giữ `id` (client gửi mã công thức); kiểm như lúc khởi động ([craft.md](craft.md#cấu-hình)); `CraftList` mở sau đó thấy bảng mới | Pháp sư › Chế tạo (`/smith/crafts`) |
-| `lucky_flip` | cả `[lucky_flip]` | ([lucky.md](lucky.md#cấu-hình)) | Lật hình may mắn |
+| `lucky_flip` | cả `[lucky_flip]` | ([lucky.md](lucky.md#cấu-hình)) | Lật hình may mắn (gồm đợt sự kiện và thưởng mốc; cảnh báo mốc không đạt được vì giới hạn ngày) |
 | `welfare` | cả `[welfare]` | ([welfare.md](welfare.md#cấu-hình)) | Phúc lợi |
 | `daily` | cả `[daily]` kể cả `[[daily.quest]]` | ([daily.md](daily.md#cấu-hình)) | Nhiệm vụ hằng ngày |
 | `world_bosses` | cả `[[world_boss]]` | không thêm, bớt, đổi `spawn` (đồng hồ boss dựng phiên lúc khởi động); boss **đang mở phiên** mà bản sửa đổi boss đó thì bị từ chối (`Boss đang mở phiên, chờ phiên kết thúc rồi sửa`, cả khi thử) | Boss › Cấu hình boss thế giới (`/bosses/world`) |

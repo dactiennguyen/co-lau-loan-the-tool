@@ -45,5 +45,137 @@ namespace Games.UI.Specs
         /// <summary>Khung chi tiết khi chọn ô có món: tên đậm, mô tả dưới (cách vẽ <c>sqcn</c> CÒN MỞ).</summary>
         public static readonly Rect InfoName = new Rect(234, 60, 227, 40);
         public static readonly Rect InfoDesc = new Rect(234, 104, 227, 130);
+
+        // Thưởng mốc lượt lật (project đặt, giao thức 16; game-server/docs/rules/lucky.md#thưởng-mốc): có đợt thì phần dưới khung chi
+        // tiết là cụm mốc, xếp từ đáy lên: dòng "Đã lật 23/50 lượt · Kết thúc …", hàng pill số mốc, thanh dài, hàng rương ngồi trên
+        // thanh. Phần trên (tới EventTop(n)) là quà của mốc, hay tên và mô tả thẻ.
+
+        /// <summary>
+        /// Thanh tiến độ mảnh 10 gần hết bề rộng khung (mép phải chừa nửa rương đang chọn cộng vầng sáng), hai đầu tròn giữ tỉ lệ của
+        /// ảnh: máng là rãnh bạc sáng viền tối (<c>chau_flag_bar_fill</c>, 208 × 16), phần đầy vàng cam viền nâu của thanh Điểm danh
+        /// (<c>checkin_bar_fill</c>, 400 × 36). Phần đầy theo <see cref="Games.Core.Lucky.LuckyBoard.MilestoneEvent.Progress"/>; mỗi mốc
+        /// một vạch vàng (<c>slider_mark</c>) trên thanh.
+        /// </summary>
+        public static readonly Rect EventBar = new Rect(236, 185, 208, 10);
+        public const string BarTrack = "unclassified/chau_flag_bar_fill", BarFill = "unclassified/checkin_bar_fill";
+        public const string Tick = "ui/x1/slider_mark";
+        public const float TickW = 3, TickH = 10;
+
+        /// <summary>
+        /// Dòng cuối: "Đã lật 23/50 lượt · Kết thúc: 09:00 09/12" (số lượt màu nhấn); không vừa một dòng thì xuống hai dòng, chữ nhỏ
+        /// dần tới <see cref="StatusMinSize"/>.
+        /// </summary>
+        public static readonly Rect Status = new Rect(231, 214, 234, 28);
+        public const float StatusSize = 12, StatusMinSize = 9;
+        public const uint StatusInk = 0x1A1A1A;
+        public const string AccentHex = "C85A00";
+        public const float EventTextSize = 14;
+
+        /// <summary>
+        /// Rương mốc (rương nhỏ của Điểm danh, ảnh 62 × 60) ngồi trên thanh, tâm ở điểm mốc, đáy lấn xuống thanh <see cref="ChestSit"/>;
+        /// rộng tối đa <see cref="ChestMaxW"/> (ít mốc), hẹp lại khi nhiều mốc. Đã đạt: rương mở, sáng; đã gửi thêm tích xanh nhỏ ở góc
+        /// trên phải (trong rương). Chưa đạt: rương đóng, xám. Đang chọn: lớn thêm <see cref="ChestPick"/> (không quá chỗ của rương) và
+        /// có vầng sáng vàng (<c>slotfx_glow_t4</c>) lùi ra <see cref="GlowPad"/>.
+        /// </summary>
+        public const string Chest = HudCheckinSpec.Portrait.ChestSmall, ChestOpen = "unclassified/checkin_chest_open", Check = "ui/x1/checkbox_on";
+        public const string Glow = "unclassified/slotfx_glow_t4";
+        public const float ChestMaxW = 32, ChestAspect = 60f / 62, ChestGap = 2, ChestSit = 3, ChestPick = 1.1f, CheckK = 0.4f, CheckMax = 11, GlowPad = 3;
+        /// <summary>Vùng chạm của một rương: rộng tối đa chừng này (hẹp hơn khi mốc dày), từ đỉnh rương tới đáy pill.</summary>
+        public const float ChestHitW = 34;
+        /// <summary>Rương, vầng sáng, pill, dòng cuối cách mép trái, phải của khung chi tiết ít nhất chừng này (viền khung).</summary>
+        public const float ChestEdge = 6;
+        public static readonly Color ChestDim = new Color(0.62f, 0.62f, 0.62f, 0.75f);
+
+        /// <summary>
+        /// Số lượt của mốc trong pill nhỏ dưới thanh (xanh nhạt viền xanh <c>list_selection</c>; chữ tối khi đã đạt, xám khi chưa,
+        /// cam khi rương đang chọn), giữa ở điểm mốc, kẹp trong khung. Mốc dày quá thì chỉ hiện pill không chồng nhau, ưu tiên rương
+        /// đang chọn, mốc kế, mốc cuối, rồi từ trái sang (rương nào cũng chạm được, đầu khung quà ghi số lượt).
+        /// </summary>
+        public const string Pill = "ui/x1/list_selection";
+        public static readonly Vector4 PillSlice = new Vector4(6, 6, 6, 6);
+        public const float PillY = 199, PillH = 13, PillSize = 10, PillPad = 4, PillMinW = 18, PillGap = 2;
+        public const uint PillInk = 0x3A2A1A, PillInkDim = 0x8A8A8A, PillInkPicked = 0xC85A00;
+
+        /// <summary>Đỉnh cụm mốc khi có <paramref name="n"/> mốc: trên rương đang chọn (lớn nhất) và vầng sáng của nó một chút. Ít mốc thì
+        /// rương to, cụm cao; nhiều mốc thì rương nhỏ, phần trên rộng ra.</summary>
+        public static float EventTop(int n) => ChestRect(0, Mathf.Max(1, n), true).y - GlowPad - 1;
+
+        /// <summary>Có đợt: mô tả thẻ chỉ dùng phần trên cụm mốc.</summary>
+        public static Rect InfoDescShort(int n) => new Rect(InfoDesc.x, InfoDesc.y, InfoDesc.width, Mathf.Max(0, EventTop(n) - 2 - InfoDesc.y));
+
+        /// <summary>
+        /// Quà của mốc ở phần trên (rương đang chọn, không thì mốc kế chưa đạt): đầu khung (số mốc màu nhấn), ô món (5 ô mỗi hàng, tối
+        /// đa 2 hàng; một hàng ô 42, hai hàng ô nhỏ lại 26), rồi tên các món "tên x số lượng" chữ nhỏ màu tối ngay dưới ô
+        /// (<see cref="GiftNamesGap"/>), xuống dòng. Chữ không vừa thì nhỏ dần tới <see cref="GiftNamesMinSize"/>, rồi bớt món ở cuối và
+        /// thêm "…" (chạm ô món vẫn xem được tên và mô tả). Cả khối (đầu khung, ô, tên) nằm giữa theo chiều dọc phần trên cụm mốc.
+        /// </summary>
+        public static readonly Rect GiftTitle = new Rect(234, 47, 227, 17);
+        public const float GiftCell = 42, GiftStep = 48, GiftRowStep = 44;
+        public const float GiftCellSmall = 26, GiftStepSmall = 32, GiftRowStepSmall = 28;
+        public const float GiftY = 66;
+        public const int GiftPerRow = 5;
+        public const float GiftLeft = 224.5f, GiftWidth = 246.5f;
+        public const float GiftNamesX = 236, GiftNamesW = 223, GiftNamesGap = 3, GiftNamesSize = 11, GiftNamesMinSize = 9;
+        /// <summary>Đo tên quà (và dòng cuối) với ô hẹp hơn (phần này của bề rộng) và thấp hơn <see cref="FitSlackH"/> rồi vẽ ở ô đủ:
+        /// canvas thật dựng chữ ở cỡ điểm ảnh khác nên chữ rộng, cao hơn chút, thiếu chỗ thì dòng cuối bị cắt. Tên quà nhiều dòng hơn
+        /// nên cần dư <see cref="FitRoomH"/>: vừa khi chữ đo được cộng chừng đó không quá chỗ có, ô vẽ cao đúng chừng đó.</summary>
+        public const float FitWidth = 0.9f, FitSlackH = 2, FitRoomH = 4;
+        public const uint GiftNamesInk = 0x3A2A1A;
+
+        /// <summary>Ô món của quà mốc khi có <paramref name="count"/> món: cỡ ô, bước ngang, bước hàng, số hàng.</summary>
+        public static (float cell, float step, float rowStep, int rows) GiftGrid(int count)
+        {
+            int rows = count > GiftPerRow ? 2 : count > 0 ? 1 : 0;
+            return rows == 2 ? (GiftCellSmall, GiftStepSmall, GiftRowStepSmall, 2) : (GiftCell, GiftStep, GiftRowStep, rows);
+        }
+
+        /// <summary>Chỗ tối đa cho tên các món dưới hàng ô khi quà có <paramref name="count"/> món và đợt có <paramref name="n"/> mốc
+        /// (đáy trên cụm mốc).</summary>
+        public static Rect GiftNames(int count, int n)
+        {
+            (float cell, _, float rowStep, int rows) = GiftGrid(count);
+            float top = GiftY + (rows > 0 ? (rows - 1) * rowStep + cell : 0) + GiftNamesGap;
+            return new Rect(GiftNamesX, top, GiftNamesW, Mathf.Max(0, EventTop(n) - top));
+        }
+
+        /// <summary>Dòng "Đạt mốc N lượt: quà đã gửi vào Hòm thư" sau một lần lật (chữ LuckyResult sau <c>\n</c>): chữ xanh, ngay trên
+        /// cụm mốc, cao theo số dòng, tối đa tới đáy tên thẻ (<see cref="InfoName"/>); mô tả thẻ co lại phía trên.</summary>
+        public const float ReachedSize = 12, ReachedW = 227, ReachedX = 234;
+        public const uint ReachedInk = 0x1C8C2C;
+
+        /// <summary>Tâm ngang và bề rộng chỗ của rương <paramref name="i"/> trong <paramref name="n"/> rương: tâm ở điểm (i + 1) / n của
+        /// thanh, nên khớp đúng chỗ thanh đầy tới khi đạt mốc đó (<see cref="Games.Core.Lucky.LuckyBoard.MilestoneEvent.Progress"/>).</summary>
+        public static (float center, float slot) ChestAt(int i, int n)
+        {
+            float slot = EventBar.width / Mathf.Max(1, n);
+            return (EventBar.x + slot * (i + 1), slot);
+        }
+
+        /// <summary>Khung ảnh rương <paramref name="i"/> trong <paramref name="n"/> rương (đang chọn thì lớn hơn), đáy lấn xuống thanh.</summary>
+        public static Rect ChestRect(int i, int n, bool picked)
+        {
+            (float cx, float slot) = ChestAt(i, n);
+            float w = Mathf.Min(ChestMaxW, slot - ChestGap);
+            if (picked) w = Mathf.Min(w * ChestPick, slot);
+            float h = w * ChestAspect;
+            return new Rect(cx - w / 2, EventBar.y + ChestSit - h, w, h);
+        }
+
+        /// <summary>Vầng sáng sau rương đang chọn: lùi ra <see cref="GlowPad"/> quanh <paramref name="chest"/>.</summary>
+        public static Rect GlowRect(Rect chest) => new Rect(chest.x - GlowPad, chest.y - GlowPad, chest.width + 2 * GlowPad, chest.height + 2 * GlowPad);
+
+        /// <summary>Tích xanh trong góc trên phải của rương <paramref name="chest"/>.</summary>
+        public static Rect CheckRect(Rect chest)
+        {
+            float c = Mathf.Min(CheckMax, chest.width * CheckK);
+            return new Rect(chest.xMax - c, chest.y, c, c);
+        }
+
+        /// <summary>Pill rộng <paramref name="w"/> giữa ở <paramref name="cx"/>, kẹp trong khung chi tiết (cách viền <see cref="ChestEdge"/>).</summary>
+        public static Rect PillRect(float cx, float w)
+        {
+            float lo = Info.x + ChestEdge, hi = Info.xMax - ChestEdge;
+            return new Rect(Mathf.Clamp(cx - w / 2, lo, hi - w), PillY, w, PillH);
+        }
     }
 }

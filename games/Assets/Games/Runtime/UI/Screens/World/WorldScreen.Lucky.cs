@@ -19,17 +19,38 @@ namespace Games.UI.Screens
         internal void Attach(RemoteLuckyFlip lucky)
         {
             if (_lucky == lucky) return;
-            if (_lucky != null) _lucky.Result -= OnLuckyResult;
+            if (_lucky != null)
+            {
+                _lucky.Result -= OnLuckyResult;
+                _lucky.MilestonesChanged -= OnMilestones;
+            }
             _lucky = lucky;
             Host._hud.LuckyHandler = null;
+            Host._hud.LuckyOpened = null;
             if (_lucky == null) return;
             if (_luckyGeneration != _lucky.Generation) Host._hud.State.Lucky.Drop(); // phiên mới: bỏ lần chờ của phiên cũ
             _luckyGeneration = _lucky.Generation;
             _lucky.Result += OnLuckyResult;
+            _lucky.MilestonesChanged += OnMilestones;
             RemoteLuckyFlip l = _lucky;
             Host._hud.LuckyHandler = (mode, cell) => l.Send(mode, cell) ? "" : RemoteWorldSource.Lost;
+            Host._hud.LuckyOpened = () => l.RequestMilestones();
             LuckyResult missed = _lucky.TakeResult();
             if (missed != null) OnLuckyResult(missed);
+            OnMilestones(_lucky.Event); // gói lúc vào game tới trước khi màn bản đồ nghe
+        }
+
+        void OnMilestones(LuckyEventInfo e) => Host._hud.State.Lucky.SetEvent(Event(e));
+
+        /// <summary>Thưởng mốc của server → mã món của client.</summary>
+        internal static LuckyBoard.MilestoneEvent Event(LuckyEventInfo e)
+        {
+            if (e == null || e.State == LuckyEventState.Off) return LuckyBoard.MilestoneEvent.None;
+            var list = new List<LuckyBoard.Milestone>(e.Milestones.Count);
+            foreach (LuckyMilestone m in e.Milestones)
+                list.Add(new LuckyBoard.Milestone((int)System.Math.Min(m.Id, int.MaxValue), (int)System.Math.Min(m.Need, int.MaxValue), m.Sent, Cards(m.Items)));
+            long Ms(ulong v) => (long)System.Math.Min(v, long.MaxValue);
+            return new LuckyBoard.MilestoneEvent(e.State, Ms(e.StartMs), Ms(e.EndMs), (int)System.Math.Min(e.Flips, int.MaxValue), list);
         }
 
         void OnLuckyResult(LuckyResult r)
@@ -39,7 +60,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Thẻ của server → mã của client (<see cref="ServerItemIds.ClientItemId"/>).</summary>
-        static List<LuckyBoard.Card> Cards(List<LuckyCard> list)
+        static List<LuckyBoard.Card> Cards(IReadOnlyList<LuckyCard> list)
         {
             var cards = new List<LuckyBoard.Card>(list.Count);
             foreach (LuckyCard c in list)

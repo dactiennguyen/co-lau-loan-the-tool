@@ -171,6 +171,7 @@ pub fn new_character(
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        outbox: Vec::new(),
     };
     crate::stats::refill(cat, &mut p);
     Ok(p.character)

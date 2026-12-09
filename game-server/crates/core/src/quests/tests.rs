@@ -55,6 +55,7 @@ fn player() -> Player {
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        outbox: Vec::new(),
     }
 }
 

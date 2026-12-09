@@ -189,6 +189,7 @@ pub(crate) async fn load_player(
         daily: daily_row(&mut *db, character_id).await?,
         welfare: welfare::load(&mut *db, character_id).await?,
         titles: title_rows(&mut *db, character_id).await?,
+        outbox: Vec::new(),
     }))
 }
 
@@ -215,6 +216,10 @@ pub(crate) async fn save_player(
         welfare::save(&mut *db, id, &after.welfare).await?;
     }
     save_titles(&mut *db, id, &before.titles, &after.titles).await?;
+    // Thư gửi cùng transaction (thưởng mốc Lật hình): cùng commit với phần nhân vật vừa ghi.
+    for q in &after.outbox {
+        super::mail::insert_mail(&mut *db, id, q.mail.clone(), q.at).await?;
+    }
     Ok(())
 }
 

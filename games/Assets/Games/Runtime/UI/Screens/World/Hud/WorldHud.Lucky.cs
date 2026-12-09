@@ -11,6 +11,10 @@ namespace Games.UI.Screens
         /// null: Offline.</summary>
         public Func<int, int, string> LuckyHandler;
 
+        /// <summary>Chế độ Online: mở cửa sổ Lật hình thì xin thông tin thưởng mốc (LuckyMilestones); trả về
+        /// <see cref="HudState.Lucky"/> khi gói về. null: Offline (<see cref="OfflineMocks.LuckyEvent"/>).</summary>
+        public Action LuckyOpened;
+
         /// <summary>Lật ngay trên máy (chế độ Offline, <see cref="OfflineMocks.Lucky"/>). Trả kết quả, hay null khi từ chối (lời ở
         /// <c>error</c>).</summary>
         public delegate LuckyOutcome OfflineLuckyFlip(HudState s, int mode, int cell, out string error);

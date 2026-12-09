@@ -17,6 +17,8 @@ namespace Games.Core.Lucky
     /// <item>Kết quả (<c>sqk.a(int, Array, sqs)</c> → <c>sqcp.a(int)</c>): lưới 9 thẻ, chọn ô đã lật, chữ "Bạn nhận được: …",
     /// quà; nút Chọn đổi thành "Tiếp tục".</item>
     /// <item>Số lượt còn lại là số Vé may mắn (món 39) trong túi (<c>sqin.a(39)</c>).</item>
+    /// <item>Thưởng mốc (project đặt, giao thức 16): <see cref="Event"/> là đợt, số lượt đã lật trong đợt và các mốc (gói
+    /// LuckyMilestones); chạm rương chọn một mốc (<see cref="Chest"/>) để khung chi tiết hiện quà của mốc.</item>
     /// </list>
     /// </summary>
     public sealed class LuckyBoard
@@ -54,6 +56,80 @@ namespace Games.Core.Lucky
             public static readonly Card None = new Card(-1, "", 0, false);
         }
 
+        /// <summary>Một mốc (mã món của client): lật đủ <see cref="Need"/> lượt trong đợt thì quà vào Hòm thư.</summary>
+        public sealed class Milestone
+        {
+            public readonly int Id, Need;
+            public readonly bool Sent;
+            public readonly IReadOnlyList<Card> Items;
+
+            public Milestone(int id, int need, bool sent, IReadOnlyList<Card> items)
+            {
+                Id = id;
+                Need = need;
+                Sent = sent;
+                Items = items ?? new Card[0];
+            }
+        }
+
+        /// <summary>Đợt thưởng mốc nhìn từ nhân vật: trạng thái, giờ (ms Unix), số lượt đã lật trong đợt, mốc theo số lượt tăng dần.</summary>
+        public sealed class MilestoneEvent
+        {
+            public readonly LuckyEventState State;
+            public readonly long StartMs, EndMs;
+            public readonly int Flips;
+            public readonly IReadOnlyList<Milestone> Milestones;
+
+            public MilestoneEvent(LuckyEventState state, long startMs, long endMs, int flips, IReadOnlyList<Milestone> milestones)
+            {
+                State = state;
+                StartMs = startMs;
+                EndMs = endMs;
+                Flips = flips;
+                Milestones = milestones ?? new Milestone[0];
+            }
+
+            /// <summary>Không có đợt: cửa sổ không hiện gì về mốc.</summary>
+            public static readonly MilestoneEvent None = new MilestoneEvent(LuckyEventState.Off, 0, 0, 0, null);
+
+            /// <summary>Có đợt để hiện (chưa bắt đầu, đang diễn ra, đã kết thúc) và có mốc.</summary>
+            public bool Shown => State != LuckyEventState.Off && Milestones.Count > 0;
+
+            /// <summary>Đã đủ lượt (hay server đã gửi, kể cả khi mốc bị hạ số lượt).</summary>
+            public bool Reached(Milestone m) => m != null && (m.Sent || Flips >= m.Need);
+
+            /// <summary>
+            /// Phần đã đầy của thanh tiến độ (0–1). Rương đứng cách đều trên thanh (rương i ở (i + 1) / n), nên thanh đầy theo từng
+            /// đoạn: giữa mốc trước và mốc kế thì đầy theo tỉ lệ lượt trong đoạn đó.
+            /// </summary>
+            public float Progress()
+            {
+                int n = Milestones.Count;
+                if (n == 0) return 0;
+                int prev = 0;
+                for (int i = 0; i < n; i++)
+                {
+                    int need = Milestones[i].Need;
+                    if (Flips < need)
+                    {
+                        float part = need > prev ? (float)(Flips - prev) / (need - prev) : 0;
+                        return (i + Math.Max(0, Math.Min(1, part))) / n;
+                    }
+                    prev = need;
+                }
+                return 1;
+            }
+
+            /// <summary>Mốc kế chưa đạt; đạt hết thì mốc cuối; null khi không có mốc.</summary>
+            public Milestone Next()
+            {
+                if (Milestones.Count == 0) return null;
+                foreach (Milestone m in Milestones)
+                    if (!Reached(m)) return m;
+                return Milestones[Milestones.Count - 1];
+            }
+        }
+
         readonly Card[] _cards = new Card[Cells];
         readonly List<Card> _rewards = new List<Card>();
 
@@ -85,13 +161,109 @@ namespace Games.Core.Lucky
         bool _waiting;
         DateTime _waitSince;
 
-        /// <summary>Chữ kết quả (<c>sqk.bA</c>); "" thì ẩn.</summary>
+        /// <summary>Chữ kết quả (<c>sqk.bA</c>), chỉ dòng đầu "Bạn nhận được: …"; "" thì ẩn.</summary>
         public string Text { get; private set; } = "";
+
+        /// <summary>Các dòng sau <c>\n</c> của chữ LuckyResult (giao thức 16): "Đạt mốc N lượt: quà đã gửi vào Hòm thư", hiện trong
+        /// khung chi tiết (trên dòng "Đã lật trong đợt") để chữ kết quả dưới lưới giữ nguyên số dòng như game gốc.</summary>
+        public IReadOnlyList<string> MilestoneLines => _milestoneLines;
+
+        readonly List<string> _milestoneLines = new List<string>();
 
         /// <summary>Tăng mỗi lần trạng thái đổi: cửa sổ vẽ lại.</summary>
         public int Version { get; private set; }
 
         public IReadOnlyList<Card> Cards => _cards;
+
+        /// <summary>Thưởng mốc của đợt (gói LuckyMilestones); <see cref="MilestoneEvent.None"/> khi không có đợt.</summary>
+        public MilestoneEvent Event { get; private set; } = MilestoneEvent.None;
+
+        /// <summary>Rương mốc đang chọn (chỉ số trong <see cref="MilestoneEvent.Milestones"/>), −1 khi không chọn: khung chi tiết hiện
+        /// quà của mốc thay cho thẻ của ô.</summary>
+        public int Chest { get; private set; } = -1;
+
+        /// <summary>Mốc của rương đang chọn, null khi không chọn.</summary>
+        public Milestone ChosenMilestone => Chest >= 0 && Chest < Event.Milestones.Count ? Event.Milestones[Chest] : null;
+
+        /// <summary>
+        /// Mốc mà khung chi tiết hiện quà: rương đang chọn; không chọn rương và ô đang chọn chưa có món (hay chưa chọn ô) thì mốc kế
+        /// chưa đạt (đạt hết thì mốc cuối). null khi không có đợt, hay ô đang chọn có món (khung hiện thẻ của ô).
+        /// </summary>
+        public Milestone ShownMilestone
+        {
+            get
+            {
+                if (!Event.Shown) return null;
+                Milestone chosen = ChosenMilestone;
+                if (chosen != null) return chosen;
+                return Selected >= 0 && !_cards[Selected].Empty ? null : Event.Next();
+            }
+        }
+
+        /// <summary>Server (hay nguồn giả) gửi thông tin mốc mới.</summary>
+        public void SetEvent(MilestoneEvent e)
+        {
+            Event = e ?? MilestoneEvent.None;
+            if (Chest >= Event.Milestones.Count) Chest = -1;
+            Version++;
+        }
+
+        /// <summary>Chạm rương <paramref name="index"/>: chọn mốc đó; chạm lại rương đang chọn thì bỏ chọn.</summary>
+        public void SelectChest(int index)
+        {
+            if (index < 0 || index >= Event.Milestones.Count) return;
+            Chest = index == Chest ? -1 : index;
+            Version++;
+        }
+
+        /// <summary>"23/50": đã lật trong đợt / số lượt của mốc kế (đạt hết thì của mốc cuối).</summary>
+        public string FlipCount
+        {
+            get
+            {
+                Milestone next = Event.Next();
+                return next == null ? Amount(Event.Flips) : L.F("lucky.event.count", ("n", Amount(Event.Flips)), ("need", Amount(next.Need)));
+            }
+        }
+
+        /// <summary>
+        /// Dòng cuối của cụm mốc: "Đã lật 23/50 lượt · Kết thúc: 09:00 09/12", hay hai dòng khi <paramref name="wrap"/>.
+        /// <paramref name="count"/> thay <see cref="FlipCount"/> (cửa sổ tô màu nhấn).
+        /// </summary>
+        public string StatusLine(bool wrap, string count = null) =>
+            L.F(wrap ? "lucky.event.progress_wrap" : "lucky.event.progress", ("count", count ?? FlipCount), ("time", TimeLine));
+
+        /// <summary>Dòng giờ dưới rương: giờ mở (chưa bắt đầu), giờ kết thúc (đang diễn ra), hay "đã kết thúc"; giờ Việt Nam.</summary>
+        public string TimeLine => Event.State switch
+        {
+            LuckyEventState.Upcoming => L.F("lucky.event.starts", ("time", VnTime(Event.StartMs))),
+            LuckyEventState.Running => L.F("lucky.event.ends", ("time", VnTime(Event.EndMs))),
+            LuckyEventState.Ended => L.T("lucky.event.ended"),
+            _ => "",
+        };
+
+        /// <summary>Đầu khung quà của một mốc: "Quà mốc 20 lượt", đã gửi thì thêm "đã gửi vào Hòm thư".</summary>
+        public static string GiftTitle(Milestone m, string need = null) =>
+            L.F(m.Sent ? "lucky.event.gift_sent" : "lucky.event.gift", ("need", need ?? Amount(m.Need)));
+
+        /// <summary>Chữ LuckyResult → (dòng đầu, các dòng mốc sau <c>\n</c>, bỏ dòng trống).</summary>
+        public static (string first, string[] rest) SplitResult(string text)
+        {
+            string[] parts = (text ?? "").Split('\n');
+            var rest = new List<string>(parts.Length);
+            for (int i = 1; i < parts.Length; i++)
+                if (parts[i].Trim().Length > 0) rest.Add(parts[i].Trim());
+            return (parts[0].TrimEnd('\r'), rest.ToArray());
+        }
+
+        /// <summary>Dòng thêm vào chữ kết quả khi lần lật vượt mốc (server gửi sẵn; nguồn giả Offline ghép bằng khoá này).</summary>
+        public static string MailedLine(int need) => L.F("lucky.text.milestone_mailed", ("need", Amount(need)));
+
+        const long MinUnixMs = -62135596800000L, MaxUnixMs = 253402300799999L - 7 * 3600_000L;
+
+        /// <summary>Giờ Việt Nam (UTC+7) <c>HH:mm dd/MM</c> của <paramref name="ms"/> (ms Unix).</summary>
+        public static string VnTime(long ms) =>
+            DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(ms, MinUnixMs, MaxUnixMs)).ToOffset(TimeSpan.FromHours(7)).ToString("HH:mm dd/MM", CultureInfo.InvariantCulture);
         public IReadOnlyList<Card> Rewards => _rewards;
 
         /// <summary>Chữ nút đầu (<c>sqcp.u</c>).</summary>
@@ -100,8 +272,9 @@ namespace Games.Core.Lucky
         /// <summary>Chạm một ô: chọn ô đó (khung chi tiết hiện thẻ của ô).</summary>
         public void Select(int cell)
         {
-            if (cell < 0 || cell >= Cells || cell == Selected) return;
+            if (cell < 0 || cell >= Cells || (cell == Selected && Chest < 0)) return;
             Selected = cell;
+            Chest = -1;
             Version++;
         }
 
@@ -134,7 +307,10 @@ namespace Games.Core.Lucky
             for (int i = 0; i < Cells; i++) _cards[i] = board != null && i < board.Count ? board[i] : Card.None;
             _rewards.Clear();
             if (rewards != null) _rewards.AddRange(rewards);
-            Text = text ?? "";
+            var (first, lines) = SplitResult(text);
+            Text = first;
+            _milestoneLines.Clear();
+            _milestoneLines.AddRange(lines);
             Selected = cell >= 0 && cell < Cells ? cell : -1;
             Shown = true;
         }
@@ -145,15 +321,18 @@ namespace Games.Core.Lucky
             for (int i = 0; i < Cells; i++) _cards[i] = Card.None;
             _rewards.Clear();
             Text = "";
+            _milestoneLines.Clear();
             Selected = -1;
+            Chest = -1;
             Shown = false;
             Version++;
         }
 
-        /// <summary>Mất kết nối, đăng xuất: hết chờ và đặt lại.</summary>
+        /// <summary>Mất kết nối, đăng xuất: hết chờ, đặt lại, quên thông tin mốc của phiên cũ.</summary>
         public void Drop()
         {
             Waiting = false;
+            Event = MilestoneEvent.None;
             Reset();
         }
 
@@ -173,10 +352,18 @@ namespace Games.Core.Lucky
         /// </summary>
         public static string ReceivedText(IEnumerable<Card> rewards)
         {
+            string list = ItemList(rewards);
+            return list.Length == 0 ? "" : Received + list;
+        }
+
+        /// <summary>"Đá cấp 5 x2, Xu khóa x1.500": phần sau "Bạn nhận được: " của <see cref="ReceivedText"/> (cùng tên thì gộp), dùng cả
+        /// cho tên quà của mốc. Không có món thì "".</summary>
+        public static string ItemList(IEnumerable<Card> items)
+        {
             var names = new List<string>();
             var sums = new List<long>();
-            if (rewards != null)
-                foreach (Card c in rewards)
+            if (items != null)
+                foreach (Card c in items)
                 {
                     int i = names.IndexOf(c.Name ?? "");
                     if (i < 0)
@@ -189,7 +376,7 @@ namespace Games.Core.Lucky
             if (names.Count == 0) return "";
             var parts = new string[names.Count];
             for (int i = 0; i < names.Count; i++) parts[i] = names[i] + " x" + Amount(sums[i]);
-            return Received + string.Join(", ", parts);
+            return string.Join(", ", parts);
         }
 
         /// <summary>Số có dấu chấm ngăn nghìn: 5 → "5", 1500 → "1.500".</summary>

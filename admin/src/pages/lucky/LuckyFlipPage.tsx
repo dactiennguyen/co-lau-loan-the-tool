@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Alert, Button, Card, Form, Space, Switch, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { Alert, Button, Card, Divider, Form, Space, Switch, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, LockOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
@@ -15,6 +15,8 @@ import { itemName } from '@/lib/constants'
 import { unitValue } from '@/pages/open/openMath'
 import { usePrices } from '@/pages/open/usePrices'
 import { keyed, type Keyed } from '@/lib/keyed'
+import { eventOn, milestonesValue } from '@/lib/luckyMilestones'
+import { LuckyMilestones } from './LuckyMilestones'
 
 /** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Ken; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
 const MONEY = new Set([40, 41, 42])
@@ -23,15 +25,31 @@ const QTY_MAX = 999
 const BATCH_MAX = 10
 const PRIZES_MAX = 100
 
-/** Lật hình may mắn (khoá `lucky_flip`): vé, Lật x10, giới hạn ngày, bảng quà theo weight. */
+/** Lật hình may mắn (khoá `lucky_flip`): vé, Lật x10, giới hạn ngày, bảng quà theo weight, đợt sự kiện và thưởng mốc lượt lật. */
 export function LuckyFlipPage() {
   const cfg = useConfigDraft<LuckyRules>('lucky_flip')
   useLeaveGuard(cfg.dirty)
   const r = cfg.draft
   const prizes = useMemo(() => r?.prizes ?? [], [r])
-  const names = useItemNames([...prizes.map((p) => p.item), ...(r ? [r.ticket] : [])])
+  // Cấu hình từ server cũ có thể thiếu ba trường của thưởng mốc: coi như không đặt.
+  const rules = useMemo(
+    () => (r ? { ...r, event_start: r.event_start ?? 0, event_end: r.event_end ?? 0, milestones: r.milestones ?? [] } : null),
+    [r],
+  )
+  const milestones = useMemo(() => rules?.milestones ?? [], [rules])
+  const names = useItemNames([
+    ...prizes.map((p) => p.item),
+    ...(r ? [r.ticket] : []),
+    ...milestones.flatMap((m) => m.items.map((it) => it.item)),
+  ])
   const total = prizes.reduce((s, p) => s + p.weight, 0)
-  const set = (fn: (d: LuckyRules) => void) => mutate(cfg, fn)
+  const set = (fn: (d: LuckyRules) => void) =>
+    mutate(cfg, (d) => {
+      d.event_start ??= 0
+      d.event_end ??= 0
+      d.milestones ??= []
+      fn(d)
+    })
   const setPrize = (i: number, fn: (p: LuckyPrize) => void) => set((d) => fn(d.prizes[i]))
   const pins = usePins()
   const pinned = pins.get('prizes')
@@ -45,6 +63,10 @@ export function LuckyFlipPage() {
   const rough = values.some((v) => v == null)
   const ticketValue = r ? unitValue(r.ticket, names, prices) : null
   const xu = (v: number) => Math.round(v).toLocaleString('vi-VN')
+  const price = (id: number) => unitValue(id, names, prices)
+  // Quà mốc khi lật đủ mốc cao nhất của đợt (chỉ khi đợt bật).
+  const topNeed = milestones.reduce((a, m) => Math.max(a, m.need), 0)
+  const bonus = rules && eventOn(rules) ? milestonesValue(milestones, topNeed, price) : null
 
   const columns: TableColumnsType<Keyed<LuckyPrize>> = [
     {
@@ -165,6 +187,13 @@ export function LuckyFlipPage() {
                 ) : null}
                 {ticketValue != null ? ` · vé ${name(r.ticket)} giá ${xu(ticketValue)} Xu` : ''}
                 {ticketValue != null && ev > ticketValue ? ': trung bình người chơi lời' : ''}
+                {bonus && bonus.count > 0 ? (
+                  <>
+                    {' '}
+                    · lật đủ {fmt(topNeed)} lượt (mốc cao nhất): thêm ~{bonus.rough ? 'ước ' : ''}
+                    <b>{xu(bonus.xu)} Xu</b> từ quà mốc (~{xu(ev + bonus.xu / topNeed)} Xu mỗi lượt)
+                  </>
+                ) : null}
               </span>
             }
             description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu, Xu khóa tính thẳng${luong ? `, 1 Ken = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Ken/Chợ trời: Ken, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
@@ -196,6 +225,8 @@ export function LuckyFlipPage() {
         >
           Thêm quà
         </Button>
+        <Divider style={{ margin: '4px 0' }} />
+        {rules && <LuckyMilestones r={rules} set={set} names={names} value={price} />}
       </Space>
     </Card>
   )

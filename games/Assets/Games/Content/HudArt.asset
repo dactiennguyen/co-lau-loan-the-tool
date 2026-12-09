@@ -205,6 +205,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 599f89cccdf1d41a599f80927c1e26fe, type: 3}
   - key: unclassified/checkin_chest_big
     sprite: {fileID: 21300000, guid: f26a9b7273d454411b41918159a11b4d, type: 3}
+  - key: unclassified/checkin_chest_open
+    sprite: {fileID: 21300000, guid: 1d56d3cf6c20446ddadf3ba9a88a480a, type: 3}
+  - key: unclassified/chau_flag_bar_fill
+    sprite: {fileID: 21300000, guid: 53177600203a54b25a78bb77f9ba5050, type: 3}
+  - key: unclassified/checkin_bar_fill
+    sprite: {fileID: 21300000, guid: 482fe9b684acb4741baebc0b0bd4fea7, type: 3}
+  - key: ui/x1/slider_mark
+    sprite: {fileID: 21300000, guid: 3438296c4032a41d5852a7aab0fd9dbe, type: 3}
   - key: unclassified/cal_check
     sprite: {fileID: 21300000, guid: 07a7d7945497743b0a6b79b403fc19bb, type: 3}
   - key: ui/gift_cal_cell

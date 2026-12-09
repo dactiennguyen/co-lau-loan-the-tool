@@ -1,10 +1,11 @@
 //! `[lucky_flip]` của `data/world.toml` (mục `lucky_flip` của trang quản trị): vé, số lượt của Lật x10, giới hạn ngày,
-//! bảng quà. Luật: docs/rules/lucky.md#cấu-hình
+//! bảng quà, đợt sự kiện và thưởng mốc lượt lật. Luật: docs/rules/lucky.md#cấu-hình
 
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
 
+use crate::common::time::vn_day;
 use crate::data::Catalog;
 use crate::wallet::Currency;
 
@@ -12,6 +13,10 @@ const PRIZES_MAX: usize = 100;
 const QTY_MAX: u32 = 999;
 const MONEY_MAX: u32 = 1_000_000;
 const BATCH_MAX: u8 = 10;
+/// Thưởng mốc: số mốc, số món mỗi mốc (vừa một thư, `mail::ITEMS_MAX`), số lượt lớn nhất của một mốc.
+pub const MILESTONES_MAX: usize = 20;
+pub const MILESTONE_ITEMS_MAX: usize = 10;
+pub const NEED_MAX: u32 = 1_000_000;
 
 fn one() -> u32 {
     1
@@ -36,6 +41,48 @@ pub struct LuckyPrize {
     pub locked: bool,
 }
 
+/// Một món của thưởng mốc (tiền 40–42 vào thư dưới dạng tiền, bỏ qua `locked`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MilestoneItem {
+    pub item: u32,
+    #[serde(default = "one")]
+    pub qty: u32,
+    #[serde(default = "yes")]
+    pub locked: bool,
+}
+
+/// Một mốc: lật đủ `need` lượt trong đợt thì Hệ Thống gửi thư mang mọi món của mốc. `id` cố định (admin sinh khi thêm):
+/// người chơi lưu id mốc đã gửi, nên sửa `need` giữa đợt không gửi lại.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Milestone {
+    pub id: u32,
+    pub need: u32,
+    pub items: Vec<MilestoneItem>,
+}
+
+/// Trạng thái đợt sự kiện của thưởng mốc lúc `now` (byte trạng thái của gói LuckyMilestones).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EventState {
+    /// Không đặt đợt hay không có mốc.
+    Off,
+    Upcoming,
+    Running,
+    Ended,
+}
+
+impl EventState {
+    pub fn id(self) -> u8 {
+        match self {
+            Self::Off => 0,
+            Self::Upcoming => 1,
+            Self::Running => 2,
+            Self::Ended => 3,
+        }
+    }
+}
+
 /// Bảng quà trống thì trò lật hình tắt.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
@@ -47,6 +94,11 @@ pub struct LuckyRules {
     /// Số lượt tối đa mỗi ngày (giờ Việt Nam), 0 là không giới hạn.
     pub daily_max: u32,
     pub prizes: Vec<LuckyPrize>,
+    /// Đợt sự kiện của thưởng mốc, ms Unix, `[event_start, event_end)`; cả hai 0 là không đặt đợt (mốc tắt).
+    pub event_start: u64,
+    pub event_end: u64,
+    /// Thưởng mốc lượt lật trong đợt; trống thì mốc tắt.
+    pub milestones: Vec<Milestone>,
 }
 
 impl Default for LuckyRules {
@@ -56,6 +108,9 @@ impl Default for LuckyRules {
             batch: BATCH_MAX,
             daily_max: 0,
             prizes: Vec::new(),
+            event_start: 0,
+            event_end: 0,
+            milestones: Vec::new(),
         }
     }
 }
@@ -67,6 +122,38 @@ impl LuckyRules {
 
     pub fn total_weight(&self) -> u64 {
         self.prizes.iter().map(|p| p.weight as u64).sum()
+    }
+
+    /// Thưởng mốc bật: có đợt hợp lệ và có mốc.
+    pub fn events_on(&self) -> bool {
+        self.event_start > 0 && self.event_end > self.event_start && !self.milestones.is_empty()
+    }
+
+    pub fn event_state(&self, now: u64) -> EventState {
+        if !self.events_on() {
+            EventState::Off
+        } else if now < self.event_start {
+            EventState::Upcoming
+        } else if now < self.event_end {
+            EventState::Running
+        } else {
+            EventState::Ended
+        }
+    }
+
+    /// Các mốc theo `need` tăng dần.
+    pub fn milestones_by_need(&self) -> Vec<&Milestone> {
+        let mut v: Vec<&Milestone> = self.milestones.iter().collect();
+        v.sort_by_key(|m| (m.need, m.id));
+        v
+    }
+
+    /// Số ngày lịch (giờ Việt Nam) đợt chạm tới, tính cả ngày đầu và ngày cuối; 0 khi không đặt đợt.
+    pub fn event_days(&self) -> u64 {
+        if self.event_start == 0 || self.event_end <= self.event_start {
+            return 0;
+        }
+        (vn_day(self.event_end - 1) - vn_day(self.event_start) + 1).max(0) as u64
     }
 }
 
@@ -102,4 +189,72 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             out.push(format!("{at} khai hai lần"));
         }
     }
+    milestone_problems(cat, out);
+}
+
+/// Đợt và thưởng mốc: kiểm cả khi trò lật tắt (bảng quà trống), để bản sửa sai không chờ tới lúc bật mới lộ.
+fn milestone_problems(cat: &Catalog, out: &mut Vec<String>) {
+    let r = &cat.lucky_flip;
+    let set = (r.event_start, r.event_end) != (0, 0);
+    if set && (r.event_start == 0 || r.event_end <= r.event_start) {
+        out.push("lucky_flip: event_end phải sau event_start (cả hai 0 là không đặt đợt)".into());
+    }
+    if r.milestones.len() > MILESTONES_MAX {
+        out.push(format!("lucky_flip: tối đa {MILESTONES_MAX} mốc"));
+    }
+    let mut ids = HashSet::new();
+    let mut needs = HashSet::new();
+    for m in &r.milestones {
+        let at = format!("lucky_flip: mốc {}", m.id);
+        if !ids.insert(m.id) {
+            out.push(format!("{at}: id trùng"));
+        }
+        if m.need == 0 || m.need > NEED_MAX {
+            out.push(format!("{at}: need cần 1–{NEED_MAX}"));
+        } else if !needs.insert(m.need) {
+            out.push(format!("{at}: need {} trùng mốc khác", m.need));
+        }
+        if m.items.is_empty() || m.items.len() > MILESTONE_ITEMS_MAX {
+            out.push(format!("{at}: cần 1–{MILESTONE_ITEMS_MAX} món"));
+        }
+        let mut seen = HashSet::new();
+        for it in &m.items {
+            let money = Currency::of_item(it.item).is_some();
+            let most = if money {
+                MONEY_MAX
+            } else if cat.item(it.item).is_some() {
+                QTY_MAX
+            } else {
+                out.push(format!("{at}: món {} không có", it.item));
+                continue;
+            };
+            if it.qty == 0 || it.qty > most {
+                out.push(format!("{at}: món {} cần 1 ≤ qty ≤ {most}", it.item));
+            }
+            // Tiền bỏ qua khoá: cùng mã là trùng.
+            if !seen.insert((it.item, money || it.locked)) {
+                out.push(format!("{at}: món {} khai hai lần", it.item));
+            }
+        }
+    }
+}
+
+/// Cảnh báo (không chặn) khi lưu `lucky_flip`: có giới hạn ngày mà một mốc cần nhiều lượt hơn số lượt lật được trong
+/// cả đợt (số ngày của đợt × `daily_max`).
+pub fn warnings(r: &LuckyRules) -> Vec<String> {
+    if r.daily_max == 0 || !r.events_on() {
+        return Vec::new();
+    }
+    let days = r.event_days();
+    let most = days.saturating_mul(r.daily_max as u64);
+    r.milestones_by_need()
+        .into_iter()
+        .filter(|m| m.need as u64 > most)
+        .map(|m| {
+            format!(
+                "lucky_flip: mốc {} ({} lượt) không đạt được: đợt {days} ngày × tối đa {} lượt mỗi ngày = {most} lượt",
+                m.id, m.need, r.daily_max
+            )
+        })
+        .collect()
 }

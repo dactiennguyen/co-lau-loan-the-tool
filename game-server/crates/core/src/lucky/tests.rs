@@ -1,4 +1,5 @@
 use super::*;
+use crate::action::test_translate;
 use crate::items::BAG_CAPACITY;
 use crate::model::{BagItem, Character};
 use crate::welfare::DAY_MS;
@@ -14,6 +15,7 @@ fn cat_with(prizes: Vec<LuckyPrize>, daily_max: u32) -> Catalog {
         batch: 10,
         daily_max,
         prizes,
+        ..Default::default()
     };
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
     cat
@@ -91,7 +93,17 @@ fn single_flip_costs_one_ticket_and_gives_the_chosen_card() {
     let mut rng = Rng::new(5);
     let mut again = rng.clone();
     let want = deal(&cat.lucky_flip, &mut again);
-    let f = flip(&cat, &mut p, SINGLE, 4, T, &mut rng, &mut out).unwrap();
+    let f = flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        4,
+        T,
+        &mut rng,
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(f.board, want);
     assert_eq!(f.rewards, vec![want[4]]);
     assert_eq!(count(&p, TICKET), 2);
@@ -121,7 +133,17 @@ fn batch_flips_ten_times_on_the_same_cell() {
     let mut rng = Rng::new(9);
     let mut again = rng.clone();
     let boards: Vec<Vec<Card>> = (0..10).map(|_| deal(&cat.lucky_flip, &mut again)).collect();
-    let f = flip(&cat, &mut p, BATCH, 8, T, &mut rng, &mut out).unwrap();
+    let f = flip(
+        &cat,
+        &mut p,
+        BATCH,
+        8,
+        T,
+        &mut rng,
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(f.rewards.len(), 10);
     assert_eq!(f.board, boards[9]);
     for (r, b) in f.rewards.iter().zip(&boards) {
@@ -174,6 +196,7 @@ fn not_enough_tickets_is_refused_without_change() {
             0,
             T,
             &mut Rng::new(1),
+            test_translate(),
             &mut Outcome::default(),
         )
         .unwrap_err();
@@ -188,16 +211,46 @@ fn bad_cell_mode_and_closed_event() {
     let mut p = player(5);
     let mut out = Outcome::default();
     assert_eq!(
-        flip(&cat, &mut p, SINGLE, 9, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        flip(
+            &cat,
+            &mut p,
+            SINGLE,
+            9,
+            T,
+            &mut Rng::new(1),
+            test_translate(),
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(LuckyError::Pick)
     );
     assert_eq!(
-        flip(&cat, &mut p, 2, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        flip(
+            &cat,
+            &mut p,
+            2,
+            0,
+            T,
+            &mut Rng::new(1),
+            test_translate(),
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(LuckyError::BadMode)
     );
     let closed = cat_with(Vec::new(), 0);
     assert_eq!(
-        flip(&closed, &mut p, SINGLE, 0, T, &mut Rng::new(1), &mut out).unwrap_err(),
+        flip(
+            &closed,
+            &mut p,
+            SINGLE,
+            0,
+            T,
+            &mut Rng::new(1),
+            test_translate(),
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(LuckyError::Closed)
     );
     assert_eq!(count(&p, TICKET), 5);
@@ -222,6 +275,7 @@ fn full_bag_refuses_the_first_flip_and_stops_a_batch() {
         0,
         T,
         &mut Rng::new(1),
+        test_translate(),
         &mut Outcome::default(),
     )
     .unwrap_err();
@@ -231,7 +285,17 @@ fn full_bag_refuses_the_first_flip_and_stops_a_batch() {
     // Còn một ô trống: Đá cấp 5 chồng lên nhau nên cả 10 lượt vào một ô.
     p.bag.retain(|b| b.slot != 41);
     let mut out = Outcome::default();
-    let f = flip(&cat, &mut p, BATCH, 0, T, &mut Rng::new(1), &mut out).unwrap();
+    let f = flip(
+        &cat,
+        &mut p,
+        BATCH,
+        0,
+        T,
+        &mut Rng::new(1),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(f.rewards.len(), 10);
     assert_eq!(count(&p, 415), 10);
     assert!(out.notices.is_empty());
@@ -250,7 +314,17 @@ fn batch_stops_when_items_stop_fitting() {
         ..Default::default()
     }));
     let mut out = Outcome::default();
-    let f = flip(&cat, &mut p, BATCH, 2, T, &mut Rng::new(3), &mut out).unwrap();
+    let f = flip(
+        &cat,
+        &mut p,
+        BATCH,
+        2,
+        T,
+        &mut Rng::new(3),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(f.rewards.len(), 3);
     assert_eq!(count(&p, TICKET), 7);
     assert_eq!(count(&p, 48), 3);
@@ -275,6 +349,7 @@ fn money_prizes_go_to_the_wallet() {
         0,
         T,
         &mut Rng::new(1),
+        test_translate(),
         &mut Outcome::default(),
     )
     .unwrap();
@@ -298,15 +373,65 @@ fn daily_limit_counts_vietnam_days() {
     let cat = cat_with(vec![prize(1, 415, 1, 1)], 3);
     let mut p = player(30);
     let mut out = Outcome::default();
-    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(1), &mut out).unwrap();
-    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(2), &mut out).unwrap();
+    flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        T,
+        &mut Rng::new(1),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
+    flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        T,
+        &mut Rng::new(2),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(
-        flip(&cat, &mut p, BATCH, 0, T, &mut Rng::new(3), &mut out).unwrap_err(),
+        flip(
+            &cat,
+            &mut p,
+            BATCH,
+            0,
+            T,
+            &mut Rng::new(3),
+            test_translate(),
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(LuckyError::DailyFull { max: 3 })
     );
-    flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(4), &mut out).unwrap();
+    flip(
+        &cat,
+        &mut p,
+        SINGLE,
+        0,
+        T,
+        &mut Rng::new(4),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(
-        flip(&cat, &mut p, SINGLE, 0, T, &mut Rng::new(5), &mut out).unwrap_err(),
+        flip(
+            &cat,
+            &mut p,
+            SINGLE,
+            0,
+            T,
+            &mut Rng::new(5),
+            test_translate(),
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(LuckyError::DailyFull { max: 3 })
     );
     // 00:00 giờ Việt Nam hôm sau: về 0.
@@ -320,6 +445,7 @@ fn daily_limit_counts_vietnam_days() {
         0,
         tomorrow + DAY_MS / 2,
         &mut Rng::new(6),
+        test_translate(),
         &mut out,
     )
     .unwrap();

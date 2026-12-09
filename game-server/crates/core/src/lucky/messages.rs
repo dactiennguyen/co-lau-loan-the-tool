@@ -3,6 +3,7 @@
 use strum::EnumIter;
 
 use crate::action::{GameError, List, Msg, Name};
+use crate::wallet::amount_text;
 
 /// `ticket`: tên của vé trong world.toml.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
@@ -56,6 +57,8 @@ pub enum LuckyNotice {
     Received { list: List<LuckyRow> },
     /// Lật x10 dừng giữa chừng: `reason` là lỗi của lượt không nhận được, `after` số lượt đã lật.
     Stopped { reason: Box<GameError>, after: u32 },
+    /// Dòng thêm vào chữ kết quả khi lần lật vượt một mốc của đợt: quà đã gửi vào Hòm thư (project đặt).
+    Milestone { need: u32 },
 }
 
 impl Msg for LuckyNotice {
@@ -63,6 +66,7 @@ impl Msg for LuckyNotice {
         match self {
             Self::Received { .. } => "lucky.received",
             Self::Stopped { .. } => "lucky.stopped",
+            Self::Milestone { .. } => "lucky.milestone",
         }
     }
 
@@ -70,6 +74,7 @@ impl Msg for LuckyNotice {
         match self {
             Self::Received { .. } => Vec::new(),
             Self::Stopped { after, .. } => vec![("after", after.to_string())],
+            Self::Milestone { need } => vec![("need", amount_text(*need as u64))],
         }
     }
 
@@ -77,6 +82,7 @@ impl Msg for LuckyNotice {
         match self {
             Self::Stopped { reason, .. } => vec![("reason", Box::new(reason.as_ref()))],
             Self::Received { list } => vec![("list", Box::new(list))],
+            Self::Milestone { .. } => Vec::new(),
         }
     }
 }
@@ -99,5 +105,29 @@ impl Msg for LuckyRow {
 
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         vec![("name", Box::new(&self.name))]
+    }
+}
+
+/// Chữ của thư thưởng mốc (ghi vào database lúc gửi, dịch qua `Translate`; người gửi là `MailText::Sender`).
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum LuckyText {
+    MilestoneTitle { need: u32 },
+    MilestoneBody { need: u32 },
+}
+
+impl Msg for LuckyText {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::MilestoneTitle { .. } => "lucky.milestone_title",
+            Self::MilestoneBody { .. } => "lucky.milestone_body",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::MilestoneTitle { need } | Self::MilestoneBody { need } => {
+                vec![("need", amount_text(*need as u64))]
+            }
+        }
     }
 }

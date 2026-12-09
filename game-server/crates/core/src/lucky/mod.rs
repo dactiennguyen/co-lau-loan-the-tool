@@ -1,18 +1,20 @@
 //! Lật hình may mắn (nút Sự kiện): chọn 1 trong 9 ô, mỗi lượt tốn một Vé may mắn, quà của ô vào túi; Lật x10 lật liền
 //! `batch` lượt trên cùng ô. Luật: docs/rules/lucky.md
-//! Hàm chỉ đổi `Player` (túi, ví, `Player::welfare` cho số lượt trong ngày); server chạy trong `Store::update_player`
-//! nên trừ vé, nhận quà và đếm lượt nằm trong một transaction (khoá dòng nhân vật).
+//! Hàm chỉ đổi `Player` (túi, ví, `Player::welfare` cho số lượt trong ngày và trong đợt, `Player::outbox` cho thư
+//! thưởng mốc); server chạy trong `Store::update_player` nên trừ vé, nhận quà, đếm lượt và gửi thư mốc nằm trong một
+//! transaction (khoá dòng nhân vật).
 
 mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{LuckyError, LuckyNotice, LuckyRow};
+pub use messages::{LuckyError, LuckyNotice, LuckyRow, LuckyText};
 
-use crate::action::{GameError, List, Name, Notice, Outcome};
+use crate::action::{GameError, List, Name, Notice, Outcome, Translate};
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind};
 use crate::items::{self, Grant};
+use crate::mail::{MailItem, MailText, NewMail, Queued};
 use crate::model::{Player, Welfare};
 use crate::rng::Rng;
 use crate::wallet::{self, amount_text, Currency};
@@ -43,6 +45,8 @@ pub struct Flipped {
     pub rewards: Vec<Card>,
     /// `LuckyNotice::Received`; server dịch khi ghi gói.
     pub text: Notice,
+    /// `LuckyNotice::Milestone` của các mốc vừa gửi thư (need tăng dần): server thêm mỗi lời một dòng sau `text`.
+    pub milestones: Vec<Notice>,
 }
 
 impl Flipped {
@@ -163,9 +167,129 @@ fn take_one(cat: &Catalog, p: &mut Player, c: &Card) -> Result<(), GameError> {
     Ok(())
 }
 
+/// Số lượt đã lật trong đợt hiện tại của `r` và id các mốc đã gửi: nhân vật đang đếm đợt khác (`lucky_event` khác
+/// `event_start`) thì 0 lượt, chưa gửi mốc nào.
+pub fn event_progress<'a>(r: &LuckyRules, w: &'a Welfare) -> (u32, &'a [u32]) {
+    if r.event_start > 0 && w.lucky_event == r.event_start {
+        (w.lucky_event_flips, &w.lucky_sent)
+    } else {
+        (0, &[])
+    }
+}
+
+/// Khoá chống trùng của thư mốc `id` trong đợt bắt đầu lúc `start`: thêm một lớp sau `lucky_sent`.
+pub fn mail_key(start: u64, id: u32) -> String {
+    format!("lucky:{start}:{id}")
+}
+
+/// Thư Hệ Thống của mốc `m` trong đợt `start`: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
+pub fn milestone_mail(cat: &Catalog, start: u64, m: &Milestone, text: Translate) -> NewMail {
+    let mut mail = NewMail::system(
+        text(&MailText::Sender),
+        text(&LuckyText::MilestoneTitle { need: m.need }),
+        text(&LuckyText::MilestoneBody { need: m.need }),
+    )
+    .with_key(mail_key(start, m.id));
+    for it in &m.items {
+        let qty = it.qty as u64;
+        match Currency::of_item(it.item) {
+            Some(Currency::Xu) => mail.xu = mail.xu.saturating_add(qty),
+            Some(Currency::XuKhoa) => mail.xu_khoa = mail.xu_khoa.saturating_add(qty),
+            Some(Currency::Luong) => mail.luong = mail.luong.saturating_add(qty),
+            None => {
+                let qty = it.qty.min(u16::MAX as u32) as u16;
+                let g = if it.locked {
+                    Grant::locked(it.item, qty)
+                } else {
+                    Grant::new(it.item, qty)
+                };
+                mail.items.push(MailItem::grant(cat, g));
+            }
+        }
+    }
+    mail.clamped()
+}
+
+/// Cộng `n` lượt lật thành công lúc `now` vào đợt đang diễn ra (ngoài `[event_start, event_end)` không đếm); đợt mới
+/// thì đếm lại từ 0 và quên các mốc đã gửi. Mọi mốc đã đủ lượt mà chưa gửi được gửi thư (vào `p.outbox`, cùng
+/// transaction) và đánh dấu đã gửi. Trả `LuckyNotice::Milestone` của các mốc vừa gửi, need tăng dần.
+fn count_event(cat: &Catalog, p: &mut Player, now: u64, n: u32, text: Translate) -> Vec<Notice> {
+    let r = &cat.lucky_flip;
+    if n == 0 || r.event_state(now) != EventState::Running {
+        return Vec::new();
+    }
+    let w = &mut p.welfare;
+    if w.lucky_event != r.event_start {
+        w.lucky_event = r.event_start;
+        w.lucky_event_flips = 0;
+        w.lucky_sent.clear();
+    }
+    w.lucky_event_flips = w.lucky_event_flips.saturating_add(n);
+    let mut reached = Vec::new();
+    for m in r.milestones_by_need() {
+        if m.need > w.lucky_event_flips || w.lucky_sent.contains(&m.id) {
+            continue;
+        }
+        w.lucky_sent.push(m.id);
+        p.outbox.push(Queued {
+            at: now,
+            mail: milestone_mail(cat, r.event_start, m, text),
+        });
+        reached.push(LuckyNotice::Milestone { need: m.need }.into());
+    }
+    reached
+}
+
+/// Một mốc trong gói LuckyMilestones.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MilestoneRow<'a> {
+    pub milestone: &'a Milestone,
+    pub sent: bool,
+}
+
+/// Thưởng mốc nhìn từ một nhân vật lúc `now` (gói LuckyMilestones). Tắt thì giờ, số lượt là 0 và không có mốc.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventView<'a> {
+    pub state: EventState,
+    pub start: u64,
+    pub end: u64,
+    pub flips: u32,
+    /// Theo `need` tăng dần.
+    pub rows: Vec<MilestoneRow<'a>>,
+}
+
+pub fn event_view<'a>(r: &'a LuckyRules, w: &Welfare, now: u64) -> EventView<'a> {
+    let state = r.event_state(now);
+    if state == EventState::Off {
+        return EventView {
+            state,
+            start: 0,
+            end: 0,
+            flips: 0,
+            rows: Vec::new(),
+        };
+    }
+    let (flips, sent) = event_progress(r, w);
+    EventView {
+        state,
+        start: r.event_start,
+        end: r.event_end,
+        flips,
+        rows: r
+            .milestones_by_need()
+            .into_iter()
+            .map(|m| MilestoneRow {
+                milestone: m,
+                sent: sent.contains(&m.id),
+            })
+            .collect(),
+    }
+}
+
 /// Lật `mode` (SINGLE một lượt, BATCH `batch` lượt) ở ô `cell`. Cần đủ vé cho mọi lượt trước khi lật; Lật x10 dừng ở
 /// lượt đầu không nhận được quà (túi hay ví đầy), giữ các lượt trước. Lượt đầu đã không nhận được thì từ chối, không
-/// mất vé.
+/// mất vé. Lượt đã lật thật trong đợt sự kiện được đếm cho thưởng mốc (`count_event`); `text` dịch chữ của thư mốc.
+#[allow(clippy::too_many_arguments)]
 pub fn flip(
     cat: &Catalog,
     p: &mut Player,
@@ -173,6 +297,7 @@ pub fn flip(
     cell: u8,
     now: u64,
     rng: &mut Rng,
+    text: Translate,
     out: &mut Outcome,
 ) -> Result<Flipped, GameError> {
     let r = &cat.lucky_flip;
@@ -212,6 +337,7 @@ pub fn flip(
         board = cards;
     }
     count_flips(&mut p.welfare, now, rewards.len() as u32);
+    let milestones = count_event(cat, p, now, rewards.len() as u32, text);
     out.bag_changed = true;
     out.character_changed = true;
     Ok(Flipped {
@@ -223,8 +349,11 @@ pub fn flip(
         }
         .into(),
         rewards,
+        milestones,
     })
 }
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_milestones;

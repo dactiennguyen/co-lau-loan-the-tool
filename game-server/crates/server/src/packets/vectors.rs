@@ -38,7 +38,10 @@ use super::giftcode::result_body as gift_result_body;
 use super::ground::client as ground_client;
 use super::ground::{items_body, remove_body};
 use super::lucky::client as lucky_client;
-use super::lucky::{refused_body as lucky_refused_body, result_body as lucky_result_body};
+use super::lucky::{
+    milestones_body as lucky_milestones_body, refused_body as lucky_refused_body,
+    result_body as lucky_result_body,
+};
 use super::mail::client as mail_client;
 use super::mail::{
     content_body, list_body, new_body, result_body as mail_result_body, unread_body,
@@ -746,6 +749,25 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "LuckyResult(refused)",
             s2c::LUCKY_RESULT,
             lucky_refused_body(1, 8, "Cần ít nhất 10 Vé may mắn để lật x10"),
+        ),
+        (
+            "s2c",
+            "LuckyResult(milestone)",
+            s2c::LUCKY_RESULT,
+            lucky_result_body(&cat, &lucky_milestone_sample()),
+        ),
+        ("c2s", "LuckyMilestones", c2s::LUCKY_MILESTONES, Vec::new()),
+        (
+            "s2c",
+            "LuckyMilestones",
+            s2c::LUCKY_MILESTONES,
+            lucky_milestones_sample(&cat, true),
+        ),
+        (
+            "s2c",
+            "LuckyMilestones(off)",
+            s2c::LUCKY_MILESTONES,
+            lucky_milestones_sample(&cat, false),
         ),
         ("c2s", "AutoOpen", c2s::AUTO, auto_client::open()),
         (
@@ -2608,7 +2630,51 @@ fn lucky_sample() -> game_core::lucky::Flipped {
         rewards: vec![board[4]],
         board,
         text: "Bạn nhận được: Bình nội lực nhỏ x1".into(),
+        milestones: Vec::new(),
     }
+}
+
+/// Lật x10 vượt mốc 20 lượt: chữ kết quả có thêm một dòng.
+fn lucky_milestone_sample() -> game_core::lucky::Flipped {
+    use game_core::lucky::LuckyNotice;
+    game_core::lucky::Flipped {
+        milestones: vec![LuckyNotice::Milestone { need: 20 }.into()],
+        ..lucky_sample()
+    }
+}
+
+/// Thưởng mốc mẫu: đợt đang diễn ra, đã lật 23 lượt, mốc 20 (Xu khóa ×5.000, Đá cấp 5 ×2 khoá) đã gửi, mốc 50 (Bình
+/// nội lực nhỏ ×3 không khoá, Ken ×10) chưa; `on = false`: tắt.
+fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
+    use game_core::lucky::{event_view, Milestone, MilestoneItem};
+    let start = 1_796_180_400_000;
+    let mut r = cat.lucky_flip.clone();
+    r.event_start = start;
+    r.event_end = start + 7 * 86_400_000;
+    let item = |item, qty, locked| MilestoneItem { item, qty, locked };
+    r.milestones = if on {
+        vec![
+            Milestone {
+                id: 2,
+                need: 50,
+                items: vec![item(2, 3, false), item(42, 10, true)],
+            },
+            Milestone {
+                id: 1,
+                need: 20,
+                items: vec![item(41, 5000, true), item(415, 2, true)],
+            },
+        ]
+    } else {
+        Vec::new()
+    };
+    let w = game_core::model::Welfare {
+        lucky_event: start,
+        lucky_event_flips: 23,
+        lucky_sent: vec![1],
+        ..Default::default()
+    };
+    lucky_milestones_body(cat, &event_view(&r, &w, start + 3_600_000))
 }
 
 /// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).

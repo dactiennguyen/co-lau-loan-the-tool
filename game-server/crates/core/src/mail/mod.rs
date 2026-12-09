@@ -134,6 +134,14 @@ impl NewMail {
     }
 }
 
+/// Một thư chờ gửi trong `Player::outbox`: store thêm vào hòm thư trong cùng transaction với nhân vật, `at` là giờ gửi
+/// (ms Unix). Khoá `NewMail::key` vẫn chống trùng như `send_mail`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Queued {
+    pub at: u64,
+    pub mail: NewMail,
+}
+
 fn cut(s: &mut String, max: usize) {
     if let Some((i, _)) = s.char_indices().nth(max) {
         s.truncate(i);

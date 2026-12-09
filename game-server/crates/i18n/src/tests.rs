@@ -32,7 +32,7 @@ use game_core::ground::{GroundError, GroundNotice};
 use game_core::inventory::PointStat;
 use game_core::inventory::{InventoryError, InventoryNotice};
 use game_core::lucky::LuckyRow;
-use game_core::lucky::{LuckyError, LuckyNotice};
+use game_core::lucky::{LuckyError, LuckyNotice, LuckyText};
 use game_core::luyen_nguc::{LuyenNgucError, LuyenNgucNotice};
 use game_core::mail::{MailError, MailNotice, MailText};
 use game_core::market::MarketMail;
@@ -124,6 +124,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<GoldBarNotice>(&mut v);
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
+    each::<LuckyText>(&mut v);
     each::<QuestNotice>(&mut v);
     each::<TravelError>(&mut v);
     each::<AccountError>(&mut v);
@@ -2121,6 +2122,18 @@ fn lucky_texts() -> Cases {
                 after: 3,
             }),
             "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa. Đã dừng sau 3 lượt",
+        ),
+        (
+            Box::new(N::Milestone { need: 1000 }),
+            "Đạt mốc 1.000 lượt: quà đã gửi vào Hòm thư",
+        ),
+        (
+            Box::new(LuckyText::MilestoneTitle { need: 20 }),
+            "Thưởng mốc 20 lượt Lật hình may mắn",
+        ),
+        (
+            Box::new(LuckyText::MilestoneBody { need: 20 }),
+            "Chúc mừng bạn đã lật đủ 20 lượt Lật hình may mắn trong đợt sự kiện! Bấm nhận để lấy quà.",
         ),
     ]
 }

@@ -923,6 +923,14 @@ const defaults: Record<ConfigKey, unknown> = {
       { weight: 30, item: 35, min: 1, max: 1, locked: true },
       { weight: 30, item: 39, min: 1, max: 1, locked: true },
     ],
+    // Đợt 7 ngày bắt đầu từ 00:00 (giờ Việt Nam) hai ngày trước: trang hiện "Đang diễn ra".
+    event_start: Math.floor((Date.now() + 7 * 3_600_000) / 86_400_000 - 2) * 86_400_000 - 7 * 3_600_000,
+    event_end: Math.floor((Date.now() + 7 * 3_600_000) / 86_400_000 + 5) * 86_400_000 - 7 * 3_600_000,
+    milestones: [
+      { id: 1, need: 20, items: [{ item: 41, qty: 20_000, locked: true }, { item: 415, qty: 2, locked: true }] },
+      { id: 2, need: 50, items: [{ item: 416, qty: 2, locked: true }, { item: 35, qty: 1, locked: true }] },
+      { id: 3, need: 100, items: [{ item: 42, qty: 20, locked: true }, { item: 417, qty: 1, locked: false }] },
+    ],
   } satisfies LuckyRules,
   smith: {
     npc: 120,

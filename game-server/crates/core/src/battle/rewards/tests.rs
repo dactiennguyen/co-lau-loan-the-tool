@@ -28,6 +28,7 @@ fn player(level: u16, hp: u32) -> Player {
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        outbox: Vec::new(),
     }
 }
 

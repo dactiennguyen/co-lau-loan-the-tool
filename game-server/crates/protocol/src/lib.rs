@@ -54,7 +54,10 @@ pub use opcodes::{c2s, s2c};
 /// 15: Thanh vàng: CharacterInfo thêm `u64 điểm thanh vàng, u64 mức đầy` ở cuối; BattleEnd thêm `u64 điểm thanh vàng`
 /// sau danh sách đồ rơi, và `u64 Xu` của nó chỉ còn Xu gốc của quái (thỏi vàng không trả Xu nữa;
 /// `docs/rules/gold-bar.md#gói-tin`).
-pub const PROTOCOL_VERSION: u16 = 15;
+/// 16: Thưởng mốc lượt Lật hình may mắn: LuckyMilestones (c2s và s2c 201: đợt, số lượt đã lật trong đợt, các mốc và quà,
+/// cờ đã gửi); chữ của LuckyResult có thêm dòng "Đạt mốc N lượt: …" sau `\n` khi lần lật vượt mốc; quà mốc đi qua Hòm
+/// thư. Không gói cũ nào đổi byte (`docs/rules/lucky.md#thưởng-mốc`).
+pub const PROTOCOL_VERSION: u16 = 16;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

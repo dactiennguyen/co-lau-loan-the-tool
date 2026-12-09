@@ -202,6 +202,13 @@ pub struct Welfare {
     pub lucky_day: Option<Date>,
     /// Số lượt đã lật trong `lucky_day`.
     pub lucky_flips: u32,
+    /// Đợt thưởng mốc Lật hình đang đếm, nhận diện bằng `event_start` của `[lucky_flip]` (0: chưa đếm đợt nào); khác
+    /// đợt hiện tại thì coi như 0 lượt, chưa gửi mốc nào (`crate::lucky::event_progress`).
+    pub lucky_event: u64,
+    /// Số lượt lật thành công trong đợt `lucky_event`.
+    pub lucky_event_flips: u32,
+    /// Id các mốc của đợt `lucky_event` đã gửi thư.
+    pub lucky_sent: Vec<u32>,
     /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
     pub activity: Activity,
     /// Giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md).
@@ -260,6 +267,9 @@ pub struct Player {
     /// Sổ danh hiệu: mỗi danh hiệu một dòng, kể cả danh hiệu đang đeo (`Character::title`); dòng hết hạn bị bỏ ở lần đổi sổ
     /// kế tiếp (`titles::expire`).
     pub titles: Vec<OwnedTitle>,
+    /// Thư Hệ Thống gửi cùng transaction của `update_player` (thưởng mốc Lật hình): store thêm vào hòm thư khi ghi
+    /// nhân vật, cùng commit; không đọc từ database (luôn rỗng khi tải).
+    pub outbox: Vec<crate::mail::Queued>,
 }
 
 pub fn name_key(name: &str) -> String {

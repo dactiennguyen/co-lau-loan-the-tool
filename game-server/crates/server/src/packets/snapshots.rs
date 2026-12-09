@@ -148,6 +148,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        outbox: Vec::new(),
     }
 }
 
@@ -996,12 +997,41 @@ fn lucky_packets() {
         board: vec![c(415, 1); 9],
         rewards: vec![c(415, 1)],
         text: "Bạn nhận được: Đá cấp 5 x1".into(),
+        milestones: Vec::new(),
     };
     check("LuckyResult", &result_body(&cat, &f), "010002090000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa570203500000001010000019f000cc490c3a12063e1baa57020350000000101010000019f000cc490c3a12063e1baa57020350000000101002642e1baa16e206e68e1baad6e20c491c6b0e1bba3633a20c490c3a12063e1baa5702035207831");
     check(
         "LuckyResult(refused)",
         &refused_body(0, 9, "Vui lòng chọn 1 ô để lật"),
         "00000900000021567569206cc3b26e67206368e1bb8d6e203120c3b420c491e1bb83206ce1baad74",
+    );
+    // Giao thức 16: thưởng mốc, đợt đang diễn ra, đã lật 12 lượt, mốc 10 lượt (Xu khóa ×500) đã gửi.
+    use super::lucky::milestones_body;
+    use game_core::lucky::{event_view, LuckyRules, Milestone, MilestoneItem};
+    let r = LuckyRules {
+        event_start: 1_000,
+        event_end: 9_000,
+        milestones: vec![Milestone {
+            id: 3,
+            need: 10,
+            items: vec![MilestoneItem {
+                item: 41,
+                qty: 500,
+                locked: true,
+            }],
+        }],
+        ..Default::default()
+    };
+    let w = game_core::model::Welfare {
+        lucky_event: 1_000,
+        lucky_event_flips: 12,
+        lucky_sent: vec![3],
+        ..Default::default()
+    };
+    check(
+        "LuckyMilestones",
+        &milestones_body(&cat, &event_view(&r, &w, 2_000)),
+        "0200000000000003e800000000000023280000000c01000000030000000a01010000002900085875206b68c3b361000001f400",
     );
 }
 

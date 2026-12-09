@@ -121,7 +121,8 @@ namespace Games.Tests
             "c2s OpenShop", "c2s Buy", "c2s Sell", "s2c Shop", "s2c ShopWeekly",
             "c2s OpenItem", "c2s OpenFees", "s2c OpenFees", "s2c OpenResult", "s2c OpenResult(item)", "c2s OpenItem(many)", "s2c OpenBatch",
             "c2s FriendList", "c2s FriendAdd", "c2s FriendRemove", "c2s Whisper", "s2c Friends", "s2c Friends(empty)", "s2c Whisper",
-            "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)",
+            "c2s LuckyFlip", "s2c LuckyResult", "s2c LuckyResult(refused)", "s2c LuckyResult(milestone)",
+            "c2s LuckyMilestones", "s2c LuckyMilestones", "s2c LuckyMilestones(off)",
             "c2s AutoOpen", "c2s AutoStart", "c2s AutoStop", "s2c AutoStatus", "s2c AutoStatus(refused)",
             "c2s SmithUpgrade", "c2s SmithUpgrade(start)", "c2s SmithFuse", "c2s SmithSplit", "c2s SmithTransmute", "c2s SmithReelement", "c2s SmithRingMerge", "c2s SmithSpirit",
             "s2c SmithQuote", "s2c SmithQuote(fuse)", "s2c SmithResult", "s2c SmithResult(fail)", "s2c UpgradePreview",
@@ -147,7 +148,7 @@ namespace Games.Tests
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
-            Assert.AreEqual(15, version, "giao thức 15: thanh vàng");
+            Assert.AreEqual(16, version, "giao thức 16: thưởng mốc Lật hình");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));
@@ -748,6 +749,39 @@ namespace Games.Tests
             Assert.AreEqual((false, LuckyMessages.Batch, 8, 0, 0), (no.Ok, no.Mode, no.Cell, no.Board.Count, no.Rewards.Count));
             Assert.AreEqual("Cần ít nhất 10 Vé may mắn để lật x10", no.Text);
             Same(refused, LuckyMessages.Result(no), "LuckyResult không được");
+
+            byte[] reached = V("s2c LuckyResult(milestone)", Opcodes.S2C.LuckyResult).Bytes;
+            LuckyResult m = LuckyMessages.Result(reached);
+            Assert.AreEqual(r.Text + "\nĐạt mốc 20 lượt: quà đã gửi vào Hòm thư", m.Text, "dòng mốc sau \\n");
+            Assert.AreEqual(m.Text, r.Text + "\n" + LuckyBoard.MailedLine(20), "client ghép dòng mốc như server (nguồn giả)");
+            Same(reached, LuckyMessages.Result(m), "LuckyResult vượt mốc");
+        }
+
+        [Test]
+        public void Lucky_milestone_packets()
+        {
+            byte[] ask = V("c2s LuckyMilestones", Opcodes.C2S.LuckyMilestones).Bytes;
+            Same(ask, LuckyMessages.MilestonesRequest(), "LuckyMilestones (C2S, rỗng)");
+
+            byte[] on = V("s2c LuckyMilestones", Opcodes.S2C.LuckyMilestones).Bytes;
+            LuckyEventInfo e = LuckyMessages.Milestones(on);
+            const ulong start = 1_796_180_400_000;
+            Assert.AreEqual((LuckyEventState.Running, start, start + 7 * 86_400_000UL, 23u), (e.State, e.StartMs, e.EndMs, e.Flips));
+            Assert.AreEqual(2, e.Milestones.Count);
+            LuckyMilestone first = e.Milestones[0], second = e.Milestones[1];
+            Assert.AreEqual((1u, 20u, true, 2), (first.Id, first.Need, first.Sent, first.Items.Count), "mốc theo số lượt tăng dần");
+            Assert.AreEqual((41u, "Xu khóa", 5000u, false), (first.Items[0].ItemId, first.Items[0].Name, first.Items[0].Quantity, first.Items[0].Locked),
+                "tiền luôn khoá 0");
+            Assert.AreEqual((415u, 2u, true), (first.Items[1].ItemId, first.Items[1].Quantity, first.Items[1].Locked));
+            Assert.AreEqual((2u, 50u, false), (second.Id, second.Need, second.Sent));
+            Assert.AreEqual((2u, 3u, false), (second.Items[0].ItemId, second.Items[0].Quantity, second.Items[0].Locked));
+            Assert.AreEqual((42u, 10u, false), (second.Items[1].ItemId, second.Items[1].Quantity, second.Items[1].Locked));
+            Same(on, LuckyMessages.Milestones(e), "LuckyMilestones");
+
+            byte[] off = V("s2c LuckyMilestones(off)", Opcodes.S2C.LuckyMilestones).Bytes;
+            LuckyEventInfo none = LuckyMessages.Milestones(off);
+            Assert.AreEqual((LuckyEventState.Off, 0ul, 0ul, 0u, 0), (none.State, none.StartMs, none.EndMs, none.Flips, none.Milestones.Count));
+            Same(off, LuckyMessages.Milestones(LuckyEventInfo.Off), "LuckyMilestones tắt");
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4

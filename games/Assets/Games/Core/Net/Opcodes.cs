@@ -35,8 +35,12 @@ namespace Games.Core.Net
         /// đổi (dùng thẻ, Đeo, Tháo, hết hạn). Không gói cũ nào đổi byte.
         /// 15 (thanh vàng): CharacterInfo thêm <c>u64 thanh vàng, u64 mức đầy</c> ở cuối; BattleEnd thêm <c>u64 điểm thanh vàng</c> ở cuối,
         /// <c>u64 Xu</c> của nó chỉ còn Xu riêng của quái (viên vàng không còn trả Xu).
+        /// 16 (thưởng mốc Lật hình may mắn; game-server/docs/rules/lucky.md#thưởng-mốc): C2S LuckyMilestones 201 (rỗng, gửi khi mở
+        /// cửa sổ); S2C LuckyMilestones 201 (<c>u8 trạng thái, u64 bắt đầu, u64 kết thúc, u32 đã lật trong đợt, u8 n, n × mốc</c>),
+        /// server gửi sau mỗi LuckyResult được và lúc vào game khi có đợt; chữ LuckyResult có thể thêm dòng "Đạt mốc N lượt…". Không gói
+        /// cũ nào đổi byte.
         /// </summary>
-        public const int ProtocolVersion = 15;
+        public const int ProtocolVersion = 16;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -132,6 +136,7 @@ namespace Games.Core.Net
             public const int ZoneList = 180;
             public const int ZoneSwitch = 181;
             public const int LuckyFlip = 200;
+            public const int LuckyMilestones = 201;
             public const int Auto = 210;
             public const int DuelInvite = 220;
             public const int DuelAnswer = 221;
@@ -260,6 +265,7 @@ namespace Games.Core.Net
             public const int Zones = 180;
             public const int Zone = 181;
             public const int LuckyResult = 200;
+            public const int LuckyMilestones = 201;
             public const int AutoStatus = 210;
             public const int DuelInvited = 220;
             public const int DuelRefused = 221;

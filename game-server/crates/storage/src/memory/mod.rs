@@ -211,6 +211,7 @@ impl MemoryStore {
             daily: m.daily.get(&character_id).copied().unwrap_or_default(),
             welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
             titles: m.titles.get(&character_id).cloned().unwrap_or_default(),
+            outbox: Vec::new(),
         };
         let before = (p.character.level, p.character.fame);
         f(&mut p);
@@ -225,6 +226,13 @@ impl MemoryStore {
         // Như PostgreSQL: đọc lại theo thứ tự mã danh hiệu.
         p.titles.sort_by_key(|t| t.title);
         m.titles.insert(character_id, p.titles);
+        // Thư gửi cùng "transaction" (thưởng mốc Lật hình), khoá thư sau khoá nhân vật như `send_mail`.
+        if !p.outbox.is_empty() {
+            let mut book = self.mail.lock().unwrap();
+            for q in p.outbox {
+                book.insert(character_id, q.mail, q.at);
+            }
+        }
         Ok(())
     }
 }

@@ -1554,12 +1554,30 @@ export interface LuckyPrize {
   locked: boolean;
 }
 
+/** Một món của mốc lượt lật; tiền (40–42) bỏ qua `locked`. */
+export interface LuckyMilestoneItem {
+  item: number;
+  qty: number;
+  locked: boolean;
+}
+
+/** Mốc lượt lật trong đợt: đạt `need` lượt thì server gửi mọi món vào Hòm thư. `id` cố định (sửa `need` không phát lại). */
+export interface LuckyMilestone {
+  id: number;
+  need: number;
+  items: LuckyMilestoneItem[];
+}
+
 export interface LuckyRules {
   ticket: number;
   batch: number;
   /** 0 là không giới hạn. */
   daily_max: number;
   prizes: LuckyPrize[];
+  /** Đợt sự kiện của thưởng mốc, ms Unix; cả hai 0 là không đặt đợt (mốc tắt). Chỉ lượt lật trong [start, end) được đếm. */
+  event_start: number;
+  event_end: number;
+  milestones: LuckyMilestone[];
 }
 
 export interface WelfareGift {

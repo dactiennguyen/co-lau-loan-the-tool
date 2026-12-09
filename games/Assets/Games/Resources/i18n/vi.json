@@ -1042,8 +1042,19 @@
     "error": {
       "pick": "Vui lòng chọn 1 ô để lật"
     },
+    "event": {
+      "count": "{n}/{need}",
+      "ended": "Đợt sự kiện đã kết thúc",
+      "ends": "Kết thúc: {time}",
+      "gift": "Quà mốc {need} lượt",
+      "gift_sent": "Quà mốc {need} lượt: đã gửi vào Hòm thư",
+      "progress": "Đã lật {count} lượt · {time}",
+      "progress_wrap": "Đã lật {count} lượt\n{time}",
+      "starts": "Chưa bắt đầu, mở lúc {time}"
+    },
     "text": {
       "flips": "Số lượt lật còn lại của bạn là: ",
+      "milestone_mailed": "Đạt mốc {need} lượt: quà đã gửi vào Hòm thư",
       "received": "Bạn nhận được: "
     }
   },

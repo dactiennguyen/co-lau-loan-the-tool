@@ -749,7 +749,8 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
 /// (`smith::split_warnings`), Mở hộp (`open::warnings`: quà hiếm ra nhiều hơn, kỳ vọng vượt phí), `[gear]`
 /// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), bảng EXP (`levels::warnings`: cấp tối đa đổi, cấp đổi quá
 /// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), Luyện Ngục
-/// (`luyen_nguc::warnings`: quái không rơi được gì từ bảng riêng), và với
+/// (`luyen_nguc::warnings`: quái không rơi được gì từ bảng riêng), Lật hình may mắn (`lucky::warnings`: mốc không đạt
+/// được trong đợt vì giới hạn ngày), và với
 /// cửa hàng chỉ xét các dòng khác `world.toml`:
 /// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
@@ -767,6 +768,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         ARENA => pinned::arena_warnings(next, default),
         GROUND => pinned::ground_warnings(next, default),
         LUYEN_NGUC => crate::luyen_nguc::warnings(next),
+        LUCKY_FLIP => crate::lucky::warnings(&next.lucky_flip),
         _ => Vec::new(),
     }
 }

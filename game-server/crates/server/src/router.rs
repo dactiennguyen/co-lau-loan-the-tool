@@ -141,7 +141,7 @@ where
             || (c2s::FRIEND_LIST..=c2s::WHISPER).contains(&frame.opcode)
             || frame.opcode == c2s::GIFT_CODE
             || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode)
-            || frame.opcode == c2s::LUCKY_FLIP
+            || matches!(frame.opcode, c2s::LUCKY_FLIP | c2s::LUCKY_MILESTONES)
             || frame.opcode == c2s::AUTO
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
@@ -335,6 +335,9 @@ where
             }
             c2s::LUCKY_FLIP => {
                 handlers::lucky::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::LUCKY_MILESTONES => {
+                handlers::lucky::milestones(w, shared, conn, peer, &frame.payload).await?;
             }
             c2s::AUTO => {
                 handlers::auto::packet(w, shared, conn, peer, &frame.payload).await?;

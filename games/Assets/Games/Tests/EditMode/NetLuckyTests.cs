@@ -127,6 +127,126 @@ namespace Games.Tests
             Assert.AreEqual(generation + 1, lucky.Generation);
         }
 
+        static LuckyBoard.MilestoneEvent Event(LuckyEventState state, int flips, params (int need, bool sent)[] rows)
+        {
+            var list = rows.Select((r, i) => new LuckyBoard.Milestone(i + 1, r.need, r.sent, new[] { C(415, "Đá cấp 5", 2) })).ToList();
+            return new LuckyBoard.MilestoneEvent(state, 1_796_176_800_000, 1_796_781_600_000, flips, list);
+        }
+
+        [Test]
+        public void Board_keeps_the_milestone_event_and_the_chosen_chest()
+        {
+            var board = new LuckyBoard();
+            Assert.IsFalse(board.Event.Shown, "chưa có gói: không hiện gì");
+            Assert.IsNull(board.ChosenMilestone);
+
+            int version = board.Version;
+            board.SetEvent(Event(LuckyEventState.Running, 23, (20, true), (50, false), (100, false)));
+            Assert.Greater(board.Version, version);
+            Assert.IsTrue(board.Event.Shown);
+            Assert.AreEqual("23/50", board.FlipCount, "đã lật / mốc kế");
+            Assert.AreEqual("Đã lật 23/50 lượt · Kết thúc: 09:00 09/12", board.StatusLine(false));
+            Assert.AreEqual("Đã lật 23/50 lượt\nKết thúc: 09:00 09/12", board.StatusLine(true));
+            Assert.AreEqual(50, board.ShownMilestone.Need, "chưa chọn ô, chưa chạm rương: khung hiện quà mốc kế chưa đạt");
+            Assert.AreEqual("Kết thúc: 09:00 09/12", board.TimeLine, "giờ Việt Nam");
+            Assert.AreEqual((true, false), (board.Event.Reached(board.Event.Milestones[0]), board.Event.Reached(board.Event.Milestones[1])));
+
+            board.Select(4);
+            Assert.AreEqual(50, board.ShownMilestone?.Need, "ô úp đang chọn (chưa có món): vẫn quà mốc kế");
+            board.SelectChest(1);
+            Assert.AreEqual((1, 50), (board.Chest, board.ChosenMilestone.Need));
+            board.SelectChest(2);
+            Assert.AreEqual(100, board.ShownMilestone.Need, "chạm rương: quà của rương đó");
+            board.SelectChest(2);
+            board.Result(true, 4, Enumerable.Range(0, LuckyBoard.Cells).Select(i => new LuckyBoard.Card(415, "Đá cấp 5", 1, true)).ToArray(), null, "");
+            Assert.IsNull(board.ShownMilestone, "ô đang chọn có món: khung hiện thẻ của ô");
+            board.SelectChest(1);
+            Assert.AreEqual(50, board.ShownMilestone.Need, "chạm rương thắng thẻ của ô");
+            board.Reset();
+            board.SetEvent(Event(LuckyEventState.Running, 120, (20, true), (50, true), (100, true)));
+            Assert.AreEqual((100, "120/100"), (board.ShownMilestone.Need, board.FlipCount), "đạt hết: mốc cuối");
+            board.SetEvent(Event(LuckyEventState.Running, 23, (20, true), (50, false), (100, false)));
+            board.Select(4);
+            board.SelectChest(1);
+            Assert.AreEqual((1, 50), (board.Chest, board.ChosenMilestone.Need));
+            Assert.AreEqual("Quà mốc 50 lượt", LuckyBoard.GiftTitle(board.ChosenMilestone));
+            Assert.AreEqual("Quà mốc 20 lượt: đã gửi vào Hòm thư", LuckyBoard.GiftTitle(board.Event.Milestones[0]));
+            board.Select(4);
+            Assert.AreEqual((-1, 4), (board.Chest, board.Selected), "chạm lại ô đang chọn: khung về thẻ của ô");
+            board.SelectChest(0);
+            board.SelectChest(0);
+            Assert.AreEqual(-1, board.Chest, "chạm lại rương đang chọn: bỏ chọn");
+            board.SelectChest(7);
+            Assert.AreEqual(-1, board.Chest, "rương không có");
+
+            board.SelectChest(2);
+            board.SetEvent(Event(LuckyEventState.Running, 23, (20, true)));
+            Assert.AreEqual(-1, board.Chest, "mốc bị bỏ: thôi chọn");
+            board.SelectChest(0);
+            board.Reset();
+            Assert.AreEqual(-1, board.Chest, "đặt lại cửa sổ: thôi chọn rương, giữ đợt");
+            Assert.IsTrue(board.Event.Shown);
+
+            board.SetEvent(Event(LuckyEventState.Upcoming, 0, (20, false)));
+            Assert.AreEqual("Chưa bắt đầu, mở lúc 09:00 02/12", board.TimeLine);
+            board.SetEvent(Event(LuckyEventState.Ended, 5, (20, false)));
+            Assert.AreEqual("Đợt sự kiện đã kết thúc", board.TimeLine);
+            Assert.IsFalse(Event(LuckyEventState.Off, 0, (20, false)).Shown, "trạng thái tắt: không hiện");
+            Assert.IsFalse(Event(LuckyEventState.Running, 0).Shown, "không có mốc: không hiện");
+
+            board.Drop();
+            Assert.IsFalse(board.Event.Shown, "mất kết nối: quên đợt của phiên cũ");
+            board.SetEvent(null);
+            Assert.AreSame(LuckyBoard.MilestoneEvent.None, board.Event);
+        }
+
+        [Test]
+        public void Progress_fills_piecewise_between_evenly_spaced_chests()
+        {
+            Assert.AreEqual(0f, Event(LuckyEventState.Running, 0, (20, false), (50, false)).Progress());
+            Assert.AreEqual(0.25f, Event(LuckyEventState.Running, 10, (20, false), (50, false)).Progress(), 1e-5, "nửa đoạn đầu");
+            Assert.AreEqual(0.5f, Event(LuckyEventState.Running, 20, (20, true), (50, false)).Progress(), 1e-5, "đúng rương đầu");
+            Assert.AreEqual(0.75f, Event(LuckyEventState.Running, 35, (20, true), (50, false)).Progress(), 1e-5);
+            Assert.AreEqual(1f, Event(LuckyEventState.Running, 80, (20, true), (50, true)).Progress());
+            Assert.AreEqual(0f, Event(LuckyEventState.Running, 5).Progress(), "không có mốc");
+            Assert.IsTrue(Event(LuckyEventState.Running, 3, (20, true)).Reached(Event(LuckyEventState.Running, 3, (20, true)).Milestones[0]),
+                "server đã gửi (mốc bị hạ số lượt) thì coi như đạt");
+        }
+
+        [Test]
+        public void Vn_time_is_utc_plus_seven()
+        {
+            Assert.AreEqual("09:00 02/12", LuckyBoard.VnTime(1_796_176_800_000));
+            Assert.AreEqual("00:00 01/01", LuckyBoard.VnTime(1_798_736_400_000), "17:00 UTC 31/12 là 0 giờ hôm sau ở Việt Nam");
+        }
+
+        [Test]
+        public void Remote_keeps_the_latest_milestones_and_asks_for_them()
+        {
+            var router = new PacketRouter();
+            var sent = new List<(int op, byte[] payload)>();
+            var lucky = new RemoteLuckyFlip(router, (op, payload) => { sent.Add((op, payload)); return true; });
+            Assert.AreSame(LuckyEventInfo.Off, lucky.Event);
+            Assert.IsTrue(lucky.RequestMilestones());
+            Assert.AreEqual(Opcodes.C2S.LuckyMilestones, sent[0].op);
+            Assert.IsEmpty(sent[0].payload);
+
+            var info = new LuckyEventInfo(LuckyEventState.Running, 1000, 9000, 12,
+                new[] { new LuckyMilestone(3, 10, true, new[] { new LuckyCard(41, "Xu khóa", 500, false) }) });
+            router.Dispatch(new Frame(Opcodes.S2C.LuckyMilestones, LuckyMessages.Milestones(info)));
+            Assert.AreEqual((LuckyEventState.Running, 12u, 1), (lucky.Event.State, lucky.Event.Flips, lucky.Event.Milestones.Count), "giữ cả khi chưa ai nghe (gói lúc vào game)");
+
+            var heard = new List<LuckyEventInfo>();
+            lucky.MilestonesChanged += heard.Add;
+            router.Dispatch(new Frame(Opcodes.S2C.LuckyMilestones, LuckyMessages.Milestones(LuckyEventInfo.Off)));
+            Assert.AreEqual(1, heard.Count);
+            Assert.AreEqual(LuckyEventState.Off, lucky.Event.State);
+
+            router.Dispatch(new Frame(Opcodes.S2C.LuckyMilestones, LuckyMessages.Milestones(info)));
+            lucky.Reset();
+            Assert.AreSame(LuckyEventInfo.Off, lucky.Event, "phiên mới: quên đợt cũ");
+        }
+
         /// <summary>
         /// Nhân vật mới được tặng 11 Vé may mắn qua API quản trị (đẩy ra rồi vào lại), Chọn ô 4 nhận một quà, Lật x10 nhận mười quà,
         /// rồi hết vé (trừ khi trúng vé).

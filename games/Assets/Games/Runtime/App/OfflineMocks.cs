@@ -49,6 +49,9 @@ namespace Games
         /// <summary>Lật hình may mắn ngay trên máy; null: báo chưa nối máy chủ.</summary>
         public WorldHud.OfflineLuckyFlip Lucky;
 
+        /// <summary>Thưởng mốc giả của Lật hình: mở cửa sổ thì đặt đợt giả vào <see cref="HudState.Lucky"/>; null: không có đợt.</summary>
+        public Action<HudState> LuckyEvent;
+
         /// <summary>Sứ quân giả (server giả trả lời bằng gói thật); null: báo chưa nối máy chủ.</summary>
         public Func<IClanService> Clan;
     }
