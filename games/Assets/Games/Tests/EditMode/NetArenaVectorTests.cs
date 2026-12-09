@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Arena;
+using Games.Core.Character;
 using Games.Core.Net;
 using Games.Core.Ranking;
 using NUnit.Framework;
@@ -14,7 +15,29 @@ namespace Games.Tests
         {
             "c2s ArenaStatus", "c2s ArenaLeaveQueue", "c2s ArenaSignup", "s2c ArenaStatus", "s2c ArenaStatus(closed)", "s2c ArenaMatchFound", "s2c WatchMatch(ranked)",
             "c2s RankingTab(arena)", "s2c RankingTabs(arena)", "s2c RankingList(arena)",
+            "c2s Titles", "c2s TitleWear", "c2s TitleWear(off)", "s2c Titles", "s2c Titles(empty)",
         };
+
+        /// <summary>Sổ danh hiệu (giao thức 14: C2S 243–244, S2C 243): cùng giá trị mẫu với vectors.rs.</summary>
+        [Test]
+        public void Title_book_packets()
+        {
+            Same(V("c2s Titles", Opcodes.C2S.Titles).Bytes, new byte[0], "Titles");
+            Same(V("c2s TitleWear", Opcodes.C2S.TitleWear).Bytes, CharacterMessages.TitleWear(726), "TitleWear");
+            Same(V("c2s TitleWear(off)", Opcodes.C2S.TitleWear).Bytes, CharacterMessages.TitleWear(0), "TitleWear tháo");
+
+            byte[] bytes = V("s2c Titles", Opcodes.S2C.Titles).Bytes;
+            TitleBook book = CharacterMessages.Titles(bytes, 42);
+            Assert.AreEqual((1_700_000_000_000L, 726, 2, 42L), (book.ServerNowMs, book.Worn, book.Rows.Count, book.ReceivedMs));
+            Assert.AreEqual((723, 1_700_600_000_000L), (book.Rows[0].Title, book.Rows[0].UntilMs));
+            Assert.AreEqual((726, 1_800_000_000_000L), (book.Rows[1].Title, book.Rows[1].UntilMs));
+            Same(bytes, CharacterMessages.Titles(book), "Titles mã hoá lại");
+
+            byte[] emptyBytes = V("s2c Titles(empty)", Opcodes.S2C.Titles).Bytes;
+            TitleBook empty = CharacterMessages.Titles(emptyBytes);
+            Assert.AreEqual((1_700_000_000_000L, 0, 0), (empty.ServerNowMs, empty.Worn, empty.Rows.Count));
+            Same(emptyBytes, CharacterMessages.Titles(empty), "Titles rỗng mã hoá lại");
+        }
 
         [Test]
         public void Arena_ranked_packets()

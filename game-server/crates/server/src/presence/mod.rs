@@ -867,6 +867,15 @@ pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, look:
     }
 }
 
+/// Danh hiệu đang đeo hết hạn lúc đang trong trận (`handlers::titles::watch`): bỏ khỏi dáng đang hiện, cả khu nhận PlayerLook;
+/// đồ, thú cưng giữ nguyên như lần báo gần nhất.
+pub(crate) fn drop_title(shared: &Shared, conn: &mut Conn) {
+    let Some(look) = conn.session.as_ref().map(|s| Look { title: 0, ..s.look }) else {
+        return;
+    };
+    update(shared, conn, None, Some(look));
+}
+
 pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,

@@ -204,6 +204,12 @@ const detail = (id: number): PlayerDetail => {
       title: 726,
       titleName: "Võ sĩ Lôi Đài",
       titleUntil: Date.now() + 12 * 86_400_000,
+      titles: [
+        { title: 723, name: "Vô địch Đấu trường", until: Date.now() + 3 * 86_400_000 + 5 * 3_600_000, worn: false, expired: false },
+        { title: 725, name: "Hạng ba Đấu trường", until: Date.now() - 3_600_000, worn: false, expired: true },
+        { title: 726, name: "Võ sĩ Lôi Đài", until: Date.now() + 12 * 86_400_000, worn: true, expired: false },
+      ],
+      now: Date.now(),
     },
     online: r.online,
     live: r.online ? { id: r.id, name: r.name, level: r.level, x: 431, y: 512, battle: false } : null,
@@ -2428,9 +2434,12 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       { id: 4, name: "Hỏa", column: "Cấp độ", empty: false },
       { id: 5, name: "Lôi", column: "Cấp độ", empty: false },
       { id: 6, name: "Thủy", column: "Cấp độ", empty: false },
+      { id: 11, name: "Danh vọng", column: "Danh vọng", empty: false },
     ];
     if (tab === 1) return { tabs, tab, rows: sampleClans.filter((c) => !c.disbandAt).map((c, i) => ({ rank: i + 1, id: c.id, name: c.name, value: c.level, at: c.createdAt, online: false })) };
-    const list = tabs[tab]?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
+    // Danh vọng (tab 11): chỉ người có danh vọng, nhiều trước; thưởng ngày +10, thưởng tuần tới +100 (docs/rules/arena.md).
+    if (tab === 11) return { tabs, tab, rows: rows.slice(0, 6).map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: [1_234, 860, 410, 410, 120, 10][i], at: now - (i + 1) * 7 * H, online: r.online })) };
+    const list = tabs.find((t) => t.id === tab)?.empty ? [] : [...rows].sort((a, b) => b.level - a.level).filter((_, i) => tab < 4 || i % 3 === tab - 4);
     return { tabs, tab, rows: list.map((r, i) => ({ rank: i + 1, id: r.id, name: r.name, value: tab === 3 ? 30 - i * 2 : r.level, at: now - (i + 1) * 5 * H, online: r.online })) };
   }
   if (p === "/clans") {

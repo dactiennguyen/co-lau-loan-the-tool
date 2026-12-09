@@ -14,7 +14,33 @@ namespace Games.UI.Screens
 {
     sealed class TitlesWindow : HudWindowBase
     {
+        const string Name = "Titles";
+
+        /// <summary>Vẽ lại danh sách và khung chi tiết của sổ đang mở từ <see cref="HudState.Titles"/>, giữ tab và dòng đang chọn.</summary>
+        System.Action _redraw;
+
         public TitlesWindow(HudWindows host) : base(host) { }
+
+        /// <summary>Sổ vừa đổi (gói của server: dùng thẻ, Đeo, Tháo, hết hạn): vẽ lại tại chỗ nếu đang mở.</summary>
+        public void ServerUpdated()
+        {
+            if (Current == Name) _redraw?.Invoke();
+        }
+
+        protected internal override void OnHide() => _redraw = null;
+
+        /// <summary>Đeo (hay Tháo khi <paramref name="title"/> ≤ 0) qua nguồn dữ liệu của phiên; HUD dựng trần (mock, test) thì đổi tại chỗ.</summary>
+        void Wear(HudState s, int title)
+        {
+            IWorldDataSource source = Hud.WorldSource;
+            if (source == null)
+            {
+                s.Titles.Worn = title > 0 ? title : -1;
+                return;
+            }
+            string error = source.WearTitle(s, title);
+            HudToast(error);
+        }
 
         public static string ExpiryText(long ms)
         {
@@ -70,6 +96,7 @@ namespace Games.UI.Screens
         public void Open()
         {
             HudState s = Hud.State;
+            Hud.WorldSource?.OpenTitles(s);
             TitlesGeo g = TitlesLayout();
             bool portrait = g.Portrait;
             float sc = g.Scale, cw = g.ContentW;
@@ -79,30 +106,38 @@ namespace Games.UI.Screens
             Rect rowState = new Rect(TitlesSpec.RowState.x, TitlesSpec.RowState.y, TitlesSpec.RowState.width + textGrow, TitlesSpec.RowState.height);
             float listMinH = g.ListMinH;
             Rect emptyRect = g.Empty;
-            RectTransform f = Win("Titles", L.T("titles.window.title"), box, sc);
+            RectTransform f = Win(Name, L.T("titles.window.title"), box, sc);
             string[] groups = { L.T("titles.group.general"), L.T("titles.group.clan"), L.T("titles.group.event"), L.T("titles.group.season") };
             float[] tx = TitlesSpec.TabX, tw = TitlesSpec.TabW;
             TabStrip tabs = null;
             Panel(f, "List", listRect);
             RectTransform list = Scroll(f, "Rows", listRect, out _);
             RectTransform right = UiKit.Node(f, "Right", rightRect);
-            int selected = -1;
+            int selected = -1, group = 0;
             var shown = new List<TitleState.TitleEntry>();
+
+            // Dòng chọn sẵn: `keep` nếu còn trong nhóm, không thì danh hiệu đang đeo, không thì dòng đầu.
+            void Collect(int keep)
+            {
+                shown.Clear();
+                foreach (TitleState.TitleEntry e in s.Titles.Entries) if (e.Group == group) shown.Add(e);
+                selected = shown.Count > 0 ? 0 : -1;
+                for (int i = 0; i < shown.Count; i++) if (shown[i].ItemId == s.Titles.Worn) selected = i;
+                for (int i = 0; i < shown.Count; i++) if (shown[i].ItemId == keep) selected = i;
+            }
 
             void ShowGroup(int g)
             {
+                group = g;
                 tabs.Select(g);
-                shown.Clear();
-                foreach (TitleState.TitleEntry e in s.Titles.Entries) if (e.Group == g) shown.Add(e);
-                selected = shown.Count > 0 ? 0 : -1;
-                for (int i = 0; i < shown.Count; i++) if (shown[i].ItemId == s.Titles.Worn) selected = i;
+                Collect(-1);
                 DrawList();
                 DrawDetail();
             }
 
             void DrawList()
             {
-                list.ClearChildren();
+                list.ClearChildren(immediateOutsidePlay: true);
                 if (shown.Count == 0)
                     UiKit.Txt(list, "Empty", L.T("titles.list.empty"), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.MiddleCenter), emptyRect);
                 for (int i = 0; i < shown.Count; i++)
@@ -128,7 +163,7 @@ namespace Games.UI.Screens
                     TitlesDetailPortrait(right, s, shown, selected, cw, () => { DrawList(); DrawDetail(); });
                     return;
                 }
-                right.ClearChildren();
+                right.ClearChildren(immediateOutsidePlay: true);
                 Panel(right, "Detail", TitlesSpec.Detail);
                 if (selected < 0) return;
                 TitleState.TitleEntry e = shown[selected];
@@ -147,15 +182,22 @@ namespace Games.UI.Screens
                 Text desc = UiKit.Txt(right, "Desc", body, TextStyle.Body(HudFontSpec.Size14, SlateInk, TextAnchor.UpperLeft).Wrapped(), TitlesSpec.Desc);
                 desc.lineSpacing = TitlesSpec.DescLineHeight / (HudFontSpec.Size14 * CommonSpec.LineFactor);
                 bool worn = e.ItemId == s.Titles.Worn;
-                if (e.Owned && e.ExpiresMs >= 0 && !s.Titles.ReadOnly)
+                if (e.Owned && e.ExpiresMs >= 0)
                     ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                         TitlesSpec.WearX + (TitlesSpec.WearBoxW - TitlesSpec.WearW) / 2, TitlesSpec.WearY, TitlesSpec.WearW, TitlesSpec.WearH, () =>
                     {
-                        s.Titles.Worn = worn ? -1 : e.ItemId;
+                        Wear(s, worn ? -1 : e.ItemId);
                         DrawList();
                         DrawDetail();
                     });
             }
+
+            _redraw = () =>
+            {
+                Collect(selected >= 0 && selected < shown.Count ? shown[selected].ItemId : -1);
+                DrawList();
+                DrawDetail();
+            };
 
             Transform tabParent = f;
             if (portrait)
@@ -178,7 +220,7 @@ namespace Games.UI.Screens
         /// <summary>Khung phải khi dọc (<see cref="TitlesPortrait"/>): hình, khung chi tiết cuộn (tên, trạng thái, mô tả) và nút Đeo / Tháo.</summary>
         void TitlesDetailPortrait(RectTransform right, HudState s, List<TitleState.TitleEntry> shown, int selected, float cw, System.Action redraw)
         {
-            right.ClearChildren();
+            right.ClearChildren(immediateOutsidePlay: true);
             Rect detail = TitlesPortrait.Detail(cw), art = TitlesPortrait.Art(cw);
             Panel(right, "Detail", detail);
             if (selected < 0) return;
@@ -208,11 +250,11 @@ namespace Games.UI.Screens
             UiKit.Put(desc.rectTransform, x, TitlesPortrait.DescDy, w, dh);
             ContentHeight(body, Mathf.Max(detail.height, TitlesPortrait.DescDy + dh + TitlesPortrait.DescBottom));
             bool worn = e.ItemId == s.Titles.Worn;
-            if (e.Owned && e.ExpiresMs >= 0 && !s.Titles.ReadOnly)
+            if (e.Owned && e.ExpiresMs >= 0)
                 ColorBtn(right, worn ? L.T("titles.button.remove") : L.T("titles.button.wear"), worn ? CommonSpec.Button.Red : CommonSpec.Button.Yellow,
                     detail.x + (cw - TitlesSpec.WearW) / 2, TitlesPortrait.WearY(cw), TitlesSpec.WearW, TitlesSpec.WearH, () =>
                 {
-                    s.Titles.Worn = worn ? -1 : e.ItemId;
+                    Wear(s, worn ? -1 : e.ItemId);
                     redraw();
                 });
         }

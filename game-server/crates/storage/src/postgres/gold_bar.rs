@@ -1,4 +1,4 @@
-//! Thanh vàng của `PgStore` (`crate::gold_bar`, migration 0058). Thứ tự khoá: dòng `characters` → dòng
+//! Thanh vàng của `PgStore` (`crate::gold_bar`, migration 0060). Thứ tự khoá: dòng `characters` → dòng
 //! `gold_bar_accounts` của tài khoản.
 
 use sqlx::postgres::PgRow;

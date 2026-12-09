@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { App, Alert, Checkbox, Col, DatePicker, Divider, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
+import { App, Alert, Button, Checkbox, Col, DatePicker, Divider, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useQuery } from '@tanstack/react-query'
 import { CONFIG_KEY } from '@/hooks/useConfigDraft'
@@ -14,6 +15,7 @@ import { numberInputProps } from '@/lib/format'
 import type { EditReq, PlayerDetail } from '@/types'
 import { searchFilter } from '@/lib/text'
 import { previewLevel } from '@/lib/leveling'
+import { timeLeft, titleChanges, wornAfterRemove } from '@/lib/titleBook'
 
 /** Tên tiếng Việt của các trường gửi lên `PATCH /players/{id}` (dòng "Sẽ sửa"). */
 const CHANGE_LABELS: Record<string, string> = {
@@ -27,8 +29,9 @@ const CHANGE_LABELS: Record<string, string> = {
   luong: 'Lượng',
   quest: 'nhiệm vụ',
   fame: 'danh vọng',
-  title: 'danh hiệu',
-  titleUntil: 'danh hiệu',
+  title: 'danh hiệu đang đeo',
+  grantTitles: 'Sổ danh hiệu',
+  removeTitles: 'Sổ danh hiệu',
 }
 
 /** Trần danh vọng của server (`titles::FAME_MAX`). */
@@ -44,9 +47,10 @@ interface Values {
   xuKhoa: number
   luong: number
   fame: number
-  /** 0 = không có danh hiệu. */
+  /** Sổ danh hiệu: mỗi dòng một danh hiệu và hạn của nó. */
+  book: { title?: number; until?: Dayjs | null }[]
+  /** Danh hiệu đang đeo (một dòng của sổ); 0 = không đeo. */
   title: number
-  titleUntil?: Dayjs | null
   questId?: number
   questStep?: number
   questProgress?: number
@@ -61,15 +65,19 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   const maps = useMaps(false)
   const values = Form.useWatch([], form) as Values | undefined
   const kick = Form.useWatch('kick', form)
-  const initialUntil = c.title && c.titleUntil ? dayjs(c.titleUntil) : null
   const initial: Partial<Values> = {
-    level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, fame: c.fame, title: c.title, titleUntil: initialUntil, kick: false,
+    level: c.level, map: c.map, x: c.x, y: c.y, xu: c.xu, xuKhoa: c.xuKhoa, luong: c.luong, fame: c.fame,
+    book: c.titles.map((t) => ({ title: t.title, until: dayjs(t.until) })), title: c.title, kick: false,
   }
-  // Danh hiệu đặt được: `title` của các thẻ danh hiệu Đấu Trường (khoá cấu hình `arena`), server chỉ nhận các mã này.
+  // Danh hiệu cấp được: `title` của các thẻ danh hiệu Đấu Trường (khoá cấu hình `arena`), server chỉ nhận các mã này;
+  // danh hiệu đang có trong sổ mà thẻ đã bị bỏ khỏi cấu hình vẫn hiện để đổi hạn hay bỏ.
   const arena = useQuery({ queryKey: [CONFIG_KEY, 'arena'], queryFn: () => AdminConfigService.get<ArenaRules>('arena'), enabled: open })
-  const titleIds = [...new Set([...(arena.data?.value.titles ?? []).map((t) => t.title), ...(c.title ? [c.title] : [])])]
+  const titleIds = [...new Set([...(arena.data?.value.titles ?? []).map((t) => t.title), ...c.titles.map((t) => t.title)])]
   const titleNames = useItemNames(titleIds)
-  const title = Form.useWatch('title', form)
+  const titleLabel = (id: number) => `${id} · ${titleNames.get(id)?.name ?? c.titles.find((t) => t.title === id)?.name ?? `Vật phẩm #${id}`}`
+  const bookRows = (v: Values) =>
+    (v.book ?? []).flatMap((r) => (r?.title && r.until ? [{ title: r.title, until: r.until.valueOf() }] : []))
+  const inBook = new Set((values?.book ?? []).map((r) => r?.title).filter((t): t is number => !!t))
   // Mỗi lần mở: điền lại số đang có của nhân vật. `initialValues` thôi chưa đủ: cùng một instance `form` giữ số cũ
   // trong store (rc-field-form gộp store cũ đè lên initialValues mới), nên sau khi Lưu, mở lại vẫn hiện cấp, Xu trước khi sửa.
   useEffect(() => {
@@ -86,14 +94,9 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
     if (v.xuKhoa !== c.xuKhoa) b.xuKhoa = v.xuKhoa
     if (v.luong !== c.luong) b.luong = v.luong
     if (v.fame !== c.fame) b.fame = v.fame
-    const until = v.title && v.titleUntil ? v.titleUntil.valueOf() : 0
-    // Chỉ gửi ô đã đổi: chỉ đổi hạn thì không gửi `title`, để danh hiệu không còn trong thẻ Đấu Trường vẫn lưu được.
-    if (v.title !== c.title) {
-      b.title = v.title
-      if (v.title) b.titleUntil = until
-    } else if (v.title && until !== c.titleUntil) {
-      b.titleUntil = until
-    }
+    // Chỉ gửi phần đổi của sổ: dòng bỏ, dòng mới hay đổi hạn, danh hiệu đang đeo (lib/titleBook.ts).
+    // `book` chưa có khi form vừa dựng: chưa so, kẻo cả sổ bị coi là đã bỏ.
+    if (v.book) Object.assign(b, titleChanges(c.titles, c.title, bookRows(v), v.title ?? 0))
     if (v.questId != null) b.quest = { id: v.questId, step: v.questStep ?? 0, progress: v.questProgress ?? 0 }
     if (player.online) b.kick = v.kick
     return b
@@ -190,27 +193,80 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
           Đấu Trường
         </Divider>
         <Row gutter={12}>
-          <Col xs={24} sm={6}>{num('fame', 'Danh vọng', { ...numberInputProps, max: FAME_MAX })}</Col>
-          <Col xs={24} sm={9}>
-            <Form.Item name="title" label="Danh hiệu" tooltip="Danh hiệu trên đầu nhân vật. Chỉ chọn được danh hiệu của thẻ danh hiệu Đấu Trường">
-              <Select
-                options={[
-                  { value: 0, label: 'Không có' },
-                  ...titleIds.map((id) => ({ value: id, label: `${id} · ${titleNames.get(id)?.name ?? `Vật phẩm #${id}`}` })),
-                ]}
-              />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={9}>
+          <Col xs={24} sm={8}>{num('fame', 'Danh vọng', { ...numberInputProps, max: FAME_MAX })}</Col>
+          <Col xs={24} sm={16}>
             <Form.Item
-              name="titleUntil"
-              label="Hết hạn lúc"
-              rules={[{ validator: (_, v: Dayjs | null) => (!title || v ? Promise.resolve() : Promise.reject(new Error('Cần hạn danh hiệu'))) }]}
+              name="title"
+              label="Danh hiệu đang đeo"
+              tooltip="Danh hiệu trên đầu nhân vật: một dòng của Sổ danh hiệu bên dưới. Không đeo thì sổ vẫn giữ nguyên"
+              rules={[{ validator: (_, v: number) => (!v || inBook.has(v) ? Promise.resolve() : Promise.reject(new Error('Danh hiệu đang đeo phải có trong sổ'))) }]}
             >
-              <DatePicker showTime format="HH:mm DD/MM/YYYY" style={{ width: '100%' }} disabled={!title} />
+              <Select options={[{ value: 0, label: 'Không đeo' }, ...[...inBook].map((id) => ({ value: id, label: titleLabel(id) }))]} />
             </Form.Item>
           </Col>
         </Row>
+        <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+          Sổ danh hiệu
+        </Typography.Text>
+        <Form.List name="book">
+          {(fields, { add, remove }) => (
+            <>
+              {fields.map((f) => {
+                const row = values?.book?.[f.name]
+                return (
+                  <Row gutter={12} key={f.key} align="top">
+                    <Col xs={24} sm={10}>
+                      <Form.Item
+                        name={[f.name, 'title']}
+                        rules={[
+                          { required: true, message: 'Chọn danh hiệu' },
+                          {
+                            validator: (_, v?: number) =>
+                              !v || (values?.book ?? []).filter((r) => r?.title === v).length < 2
+                                ? Promise.resolve()
+                                : Promise.reject(new Error('Danh hiệu này đã có trong sổ')),
+                          },
+                        ]}
+                      >
+                        <Select placeholder="Danh hiệu" options={titleIds.map((id) => ({ value: id, label: titleLabel(id) }))} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={24} sm={8}>
+                      <Form.Item name={[f.name, 'until']} rules={[{ required: true, message: 'Cần hạn danh hiệu' }]}>
+                        <DatePicker showTime format="HH:mm DD/MM/YYYY" placeholder="Hết hạn lúc" style={{ width: '100%' }} />
+                      </Form.Item>
+                    </Col>
+                    <Col xs={18} sm={4} style={{ paddingTop: 5 }}>
+                      <Typography.Text strong>{row?.until ? timeLeft(row.until.valueOf(), c.now) : ''}</Typography.Text>
+                    </Col>
+                    <Col xs={6} sm={2}>
+                      <Button
+                        danger
+                        type="text"
+                        icon={<DeleteOutlined />}
+                        aria-label="Bỏ danh hiệu khỏi sổ"
+                        onClick={() => {
+                          // Bỏ dòng đang đeo thì tháo luôn (server cũng làm vậy), trừ khi còn dòng khác cùng danh hiệu.
+                          const book: Values['book'] = form.getFieldValue('book') ?? []
+                          form.setFieldValue('title', wornAfterRemove(book, f.name, form.getFieldValue('title') ?? 0))
+                          remove(f.name)
+                        }}
+                      />
+                    </Col>
+                  </Row>
+                )
+              })}
+              <Button
+                type="dashed"
+                icon={<PlusOutlined />}
+                onClick={() => add({ until: dayjs(c.now).add(30, 'day') })}
+                style={{ marginBottom: 12 }}
+              >
+                Thêm danh hiệu
+              </Button>
+            </>
+          )}
+        </Form.List>
         <Divider titlePlacement="start" plain style={{ margin: '4px 0 12px' }}>
           Nhiệm vụ (để trống nếu không sửa)
         </Divider>

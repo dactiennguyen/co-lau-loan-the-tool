@@ -21,8 +21,12 @@ namespace Games.Core.Ranking
         /// <summary>Mã tab đầu của BXH Đấu Trường (7 "Đấu 30+" … 10 "Đấu 151+", chỉ mở từ dòng "Bảng xếp hạng" của Lôi Đài Quan).</summary>
         public const int ArenaFirstTab = 7;
 
+        /// <summary>Mã tab cuối của BXH Đấu Trường. Mã sau đó là tab của BXH chung (11 "Danh vọng",
+        /// game-server/docs/rules/ranking.md).</summary>
+        public const int ArenaLastTab = 10;
+
         /// <summary>Tab của BXH Đấu Trường (game-server/docs/rules/arena.md#đấu-trường-xếp-hạng).</summary>
-        public static bool IsArenaTab(int tab) => tab >= ArenaFirstTab;
+        public static bool IsArenaTab(int tab) => tab >= ArenaFirstTab && tab <= ArenaLastTab;
 
         public RemoteRanking(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 

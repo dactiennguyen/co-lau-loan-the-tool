@@ -10,7 +10,7 @@ pub(crate) fn character(w: Writer, c: &Character) -> Writer {
 }
 
 /// CharacterInfo; đuôi giao thức 13: `u32 danh vọng, u16 danh hiệu còn hạn (0 = không), u64 hạn (ms Unix, 0 khi không có)`
-/// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu. Đuôi giao thức 14:
+/// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu. Đuôi giao thức 15:
 /// `u64 điểm thanh vàng, u64 mức đầy` (docs/rules/gold-bar.md#gói-tin).
 pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
     let c = &p.character;

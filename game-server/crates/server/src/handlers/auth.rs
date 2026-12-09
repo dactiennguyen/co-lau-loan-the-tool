@@ -279,6 +279,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let now = common::time::now_ms();
             send(w, s2c::EFFECTS, &effects_body(&p.character, now)).await?;
             super::effects::seen(conn, &p.character, now);
+            super::titles::seen(conn, &p);
             send(w, s2c::DURABILITY, &durability_body(cat, &p)).await?;
             // Sứ quân (giao thức 9): Config ngay sau Durability (client xin Mine khi nhận); thẻ gửi sau cùng.
             super::clan::enter(w, shared, c).await?;

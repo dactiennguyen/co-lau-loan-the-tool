@@ -22,6 +22,8 @@ pub struct Outcome {
     pub effects_changed: bool,
     /// Giờ tự động đổi (Bùa Tự Động): server gửi AutoStatus (docs/rules/auto.md#bùa-tự-động).
     pub auto_changed: bool,
+    /// Sổ danh hiệu đổi (dùng thẻ, Đeo, Tháo, hết hạn): server gửi Titles (docs/rules/arena.md#danh-hiệu).
+    pub titles_changed: bool,
     /// Bước tỷ thí: `(mã NPC, mã quái)`.
     pub duel: Option<(u32, u32)>,
     pub daily: Vec<crate::daily::News>,

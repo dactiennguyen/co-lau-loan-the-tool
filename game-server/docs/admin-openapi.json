@@ -10154,7 +10154,7 @@
           {
             "name": "tab",
             "in": "query",
-            "description": "Mã tab (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy). Mặc định 0.",
+            "description": "Mã tab (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy, 11 Danh vọng). Mặc định 0.",
             "required": false,
             "schema": {
               "type": "integer",
@@ -21288,7 +21288,9 @@
           "title",
           "titleName",
           "titleUntil",
-          "goldBar"
+          "goldBar",
+          "titles",
+          "now"
         ],
         "properties": {
           "element": {
@@ -21356,6 +21358,12 @@
           "name": {
             "type": "string"
           },
+          "now": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Giờ máy chủ lúc trả lời, ms Unix: trang quản trị tính hạn còn lại theo giờ này.",
+            "minimum": 0
+          },
           "points": {
             "type": "integer",
             "format": "int32",
@@ -21369,7 +21377,7 @@
           "title": {
             "type": "integer",
             "format": "int32",
-            "description": "Danh hiệu đã đặt (mã vật phẩm, 0 = không có) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.",
+            "description": "Danh hiệu đang đeo (mã vật phẩm, 0 = không đeo) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.",
             "minimum": 0
           },
           "titleName": {
@@ -21380,6 +21388,13 @@
             "format": "int64",
             "description": "ms Unix.",
             "minimum": 0
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleOut"
+            },
+            "description": "Sổ danh hiệu (docs/rules/arena.md#danh-hiệu): mọi dòng đang lưu theo mã, kể cả dòng đã hết hạn mà server chưa bỏ."
           },
           "x": {
             "type": "integer",
@@ -27814,7 +27829,8 @@
           "luong",
           "fame",
           "title",
-          "titleUntil"
+          "titleUntil",
+          "titles"
         ],
         "properties": {
           "exp": {
@@ -27855,12 +27871,20 @@
           "title": {
             "type": "integer",
             "format": "int32",
+            "description": "Danh hiệu đang đeo và hạn của nó.",
             "minimum": 0
           },
           "titleUntil": {
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TitleEdit"
+            },
+            "description": "Sổ danh hiệu (mọi dòng đang lưu, kể cả đã hết hạn chưa bị bỏ)."
           },
           "x": {
             "type": "integer",
@@ -28099,6 +28123,65 @@
             "type": "integer",
             "format": "int64",
             "minimum": 0
+          }
+        }
+      },
+      "TitleEdit": {
+        "type": "object",
+        "description": "Một dòng Sổ danh hiệu trong lệnh sửa và trong tóm tắt trước / sau (docs/rules/arena.md#danh-hiệu).",
+        "required": [
+          "title",
+          "until"
+        ],
+        "properties": {
+          "title": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã danh hiệu: `title` của một thẻ `[[arena.titles]]`.",
+            "minimum": 0
+          },
+          "until": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn, ms Unix.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "TitleOut": {
+        "type": "object",
+        "description": "Một danh hiệu trong Sổ danh hiệu của nhân vật.",
+        "required": [
+          "title",
+          "name",
+          "until",
+          "worn",
+          "expired"
+        ],
+        "properties": {
+          "expired": {
+            "type": "boolean",
+            "description": "Đã hết hạn lúc `now` (người chơi không còn thấy; server bỏ dòng ở lần đổi sổ kế tiếp)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Mã vật phẩm danh hiệu.",
+            "minimum": 0
+          },
+          "until": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn, ms Unix.",
+            "minimum": 0
+          },
+          "worn": {
+            "type": "boolean",
+            "description": "Đang đeo."
           }
         }
       },

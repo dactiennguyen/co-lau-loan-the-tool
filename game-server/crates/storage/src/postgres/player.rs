@@ -1,8 +1,8 @@
-//! Đọc và ghi một người chơi (nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi) trong transaction
-//! của `update_player` (`docs/rules/storage.md#một-thao-tác-một-transaction`).
+//! Đọc và ghi một người chơi (nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi, Sổ danh hiệu) trong
+//! transaction của `update_player` (`docs/rules/storage.md#một-thao-tác-một-transaction`).
 //!
-//! Túi, đồ đang mặc, kỹ năng chỉ ghi phần đổi: xoá các ô không còn, thêm hay sửa các ô mới hoặc khác, mỗi bảng tối đa
-//! hai câu lệnh dù đổi bao nhiêu ô.
+//! Túi, đồ đang mặc, kỹ năng, Sổ danh hiệu chỉ ghi phần đổi: xoá các ô không còn, thêm hay sửa các ô mới hoặc khác, mỗi
+//! bảng tối đa hai câu lệnh dù đổi bao nhiêu ô. Sổ danh hiệu đọc bằng câu lệnh riêng sau khi khoá dòng nhân vật (`title_rows`).
 
 use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
@@ -11,7 +11,7 @@ use sqlx::{PgConnection, Row};
 
 use game_core::common::Date;
 use game_core::model::{
-    BagItem, Character, Daily, DailyQuest, Equipped, Player, QuestProgress, SkillLevel,
+    BagItem, Character, Daily, DailyQuest, Equipped, OwnedTitle, Player, QuestProgress, SkillLevel,
 };
 
 use super::{backend, big, character_row, int, small, welfare, CHARACTER_COLUMNS};
@@ -142,7 +142,30 @@ async fn daily_row(db: &mut PgConnection, character_id: i64) -> Result<Daily, St
     })
 }
 
-/// Nhân vật với túi, trang bị, kỹ năng, nhiệm vụ, hằng ngày, Phúc lợi; `for_update` thì khoá dòng nhân vật.
+/// Sổ danh hiệu (`character_titles`) của nhân vật, theo mã danh hiệu. Đọc bằng câu lệnh riêng **sau** câu khoá dòng nhân vật,
+/// như túi và kỹ năng: đọc bằng truy vấn con ngay trong câu `SELECT … FOR UPDATE` thì khi câu đó phải chờ khoá, dòng nhân vật
+/// được đọc lại bản mới nhưng truy vấn con vẫn thấy sổ của lúc bắt đầu chờ (READ COMMITTED), và `save_titles` ghi theo sổ cũ.
+async fn title_rows(
+    db: &mut PgConnection,
+    character_id: i64,
+) -> Result<Vec<OwnedTitle>, StoreError> {
+    let rows = sqlx::query(
+        "SELECT title, until_ms FROM character_titles WHERE character_id = $1 ORDER BY title",
+    )
+    .bind(character_id)
+    .fetch_all(db)
+    .await
+    .map_err(backend)?;
+    Ok(rows
+        .into_iter()
+        .map(|r| OwnedTitle {
+            title: r.get::<i32, _>("title").max(0) as u32,
+            until: r.get::<i64, _>("until_ms").max(0) as u64,
+        })
+        .collect())
+}
+
+/// Nhân vật với túi, trang bị, kỹ năng, nhiệm vụ, hằng ngày, Phúc lợi, Sổ danh hiệu; `for_update` thì khoá dòng nhân vật.
 pub(crate) async fn load_player(
     db: &mut PgConnection,
     character_id: i64,
@@ -165,6 +188,7 @@ pub(crate) async fn load_player(
         skills: skill_rows(&mut *db, character_id).await?,
         daily: daily_row(&mut *db, character_id).await?,
         welfare: welfare::load(&mut *db, character_id).await?,
+        titles: title_rows(&mut *db, character_id).await?,
     }))
 }
 
@@ -190,6 +214,7 @@ pub(crate) async fn save_player(
     if after.welfare != before.welfare {
         welfare::save(&mut *db, id, &after.welfare).await?;
     }
+    save_titles(&mut *db, id, &before.titles, &after.titles).await?;
     Ok(())
 }
 
@@ -362,6 +387,40 @@ async fn save_skills(
     .bind(character_id)
     .bind(put.iter().map(|k| int(k.skill_id)).collect::<Vec<_>>())
     .bind(put.iter().map(|k| k.level as i16).collect::<Vec<_>>())
+    .execute(db)
+    .await
+    .map_err(backend)?;
+    Ok(())
+}
+
+/// Sổ danh hiệu đổi từ `before` thành `after`: xoá dòng không còn (hết hạn, quản trị bỏ), thêm hay sửa hạn dòng mới hoặc khác.
+async fn save_titles(
+    db: &mut PgConnection,
+    character_id: i64,
+    before: &[OwnedTitle],
+    after: &[OwnedTitle],
+) -> Result<(), StoreError> {
+    let (gone, put) = changes(before, after, |t| t.title);
+    delete_keys(
+        &mut *db,
+        "character_titles",
+        "title",
+        character_id,
+        gone,
+        int,
+    )
+    .await?;
+    if put.is_empty() {
+        return Ok(());
+    }
+    sqlx::query(
+        "INSERT INTO character_titles (character_id, title, until_ms)
+         SELECT $1, * FROM UNNEST($2::int4[], $3::int8[])
+         ON CONFLICT (character_id, title) DO UPDATE SET until_ms = EXCLUDED.until_ms",
+    )
+    .bind(character_id)
+    .bind(put.iter().map(|t| int(t.title)).collect::<Vec<_>>())
+    .bind(put.iter().map(|t| big(t.until)).collect::<Vec<_>>())
     .execute(db)
     .await
     .map_err(backend)?;

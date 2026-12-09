@@ -12,7 +12,8 @@ namespace Games.Core.Ranking
         /// <summary>Tab Sứ quân và 12 châu (mã tab của RankingTabs, như <c>s2c/1254</c>): dòng là sứ quân, châu chứ không phải người.</summary>
         public const int LordsTab = 1, ProvincesTab = 2;
 
-        /// <summary>Tab mà cột số là cấp nhân vật (Cao thủ, Hỏa, Lôi, Thủy).</summary>
+        /// <summary>Tab mà cột số là cấp nhân vật (Cao thủ, Hỏa, Lôi, Thủy). Tab Cường hoá (3) và Danh vọng (11) là tab người chơi
+        /// nhưng cột số không phải cấp.</summary>
         static readonly int[] LevelTabs = { 0, 4, 5, 6 };
 
         static readonly PlayerAction[] Actions = { PlayerAction.ViewInfo, PlayerAction.AddFriend };

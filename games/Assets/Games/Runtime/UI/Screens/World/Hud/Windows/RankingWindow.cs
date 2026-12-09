@@ -98,18 +98,46 @@ namespace Games.UI.Screens
                     RankCells(mine.transform, data.MyRank, Hud.Character != null ? Hud.Character.name : "", data.MyReachedAt, data.MyValue, dw);
             }
 
-            string[] names = new string[s.Ranking.Tabs.Count];
-            for (int i = 0; i < names.Length; i++) names[i] = s.Ranking.Tabs[i].Name;
-            int start = Mathf.Clamp(s.Ranking.TabIndex, 0, Mathf.Max(0, names.Length - 1));
-            Rect tabs = RankSpec.Tabs;
-            TabRow(f, "Tabs", names, start, tabs.x, tabs.y, tabs.width + dw, tabs.height, RankSpec.TabW, RankSpec.TabGap, k =>
+            string built = null;
+            int BuildTabs()
             {
-                Fill(k);
-                Hud.RankingTabPicked(k);
-            });
-            _refill = () => Fill(s.Ranking.TabIndex);
+                Transform old = f.Find("Tabs");
+                if (old != null)
+                {
+                    old.SetParent(null, false);
+                    UnityEngine.Object.Destroy(old.gameObject);
+                }
+                string[] names = new string[s.Ranking.Tabs.Count];
+                for (int i = 0; i < names.Length; i++) names[i] = s.Ranking.Tabs[i].Name;
+                int at = Mathf.Clamp(s.Ranking.TabIndex, 0, Mathf.Max(0, names.Length - 1));
+                Rect tabs = RankSpec.Tabs;
+                TabRow(f, "Tabs", names, at, tabs.x, tabs.y, tabs.width + dw, tabs.height, RankSpec.TabW, RankSpec.TabGap, k =>
+                {
+                    Fill(k);
+                    Hud.RankingTabPicked(k);
+                });
+                built = TabsKey(s.Ranking.Tabs);
+                return at;
+            }
+
+            int start = BuildTabs();
+            _refill = () =>
+            {
+                // Danh sách tab là của server (RankingTabs tới sau khi cửa sổ đã mở bằng tab của client): khác hàng tab đang vẽ
+                // (tab server thêm như 11 "Danh vọng") thì dựng lại hàng tab.
+                if (TabsKey(s.Ranking.Tabs) != built) BuildTabs();
+                Fill(s.Ranking.TabIndex);
+            };
             Fill(start);
             if (!arena) Hud.RankingOpened(start);
+        }
+
+        /// <summary>Mã và tên các tab, để biết hàng tab đang vẽ còn khớp <see cref="RankingState.Tabs"/> không.</summary>
+        static string TabsKey(System.Collections.Generic.List<RankingState.RankTab> tabs)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (RankingState.RankTab t in tabs) sb.Append(t.Id).Append(':').Append(t.Name).Append('\n');
+            return sb.ToString();
         }
 
         /// <summary>

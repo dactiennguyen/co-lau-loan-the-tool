@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Gói CharacterInfo (S2C 8): đuôi gói của giao thức 14 là thanh vàng và mức đầy.</summary>
+    /// <summary>Gói CharacterInfo (S2C 8): đuôi gói của giao thức 15 là thanh vàng và mức đầy.</summary>
     public class CharacterMessagesTests
     {
         static CharacterInfo Info() => new CharacterInfo
@@ -62,7 +62,7 @@ namespace Games.Tests
             byte[] bytes = CharacterMessages.Info(Info());
             var old = new byte[bytes.Length - 16];
             Array.Copy(bytes, old, old.Length);
-            Assert.Throws<FormatException>(() => CharacterMessages.Info(old), "thiếu hai u64 của giao thức 14");
+            Assert.Throws<FormatException>(() => CharacterMessages.Info(old), "thiếu hai u64 của giao thức 15");
             var extra = new byte[bytes.Length + 1];
             Array.Copy(bytes, extra, bytes.Length);
             Assert.Throws<FormatException>(() => CharacterMessages.Info(extra));

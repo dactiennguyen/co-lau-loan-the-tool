@@ -5,10 +5,16 @@ use game_core::ranking::{Mine, RankingLabel, Row, TABS};
 
 use crate::prelude::*;
 
-/// RankingTabs: `u8 n, n × {u8 tab, str tên, str cột}` (kiểu 0 của `s2c/1254`).
+/// RankingTabs: `u8 n, n × {u8 tab, str tên, str cột}` (kiểu 0 của `s2c/1254`). BXH chung: 7 tab của game gốc rồi tab
+/// Danh vọng (mã 11).
 pub(crate) fn tabs_body() -> Vec<u8> {
-    TABS.iter()
-        .fold(Writer::new().u8(TABS.len() as u8), |w, (id, name, col)| {
+    tabs_of(&TABS)
+}
+
+/// RankingTabs của một danh sách tab bất kỳ (vector byte giữ mẫu 7 tab của game gốc).
+pub(crate) fn tabs_of(tabs: &[(u8, RankingLabel, RankingLabel)]) -> Vec<u8> {
+    tabs.iter()
+        .fold(Writer::new().u8(tabs.len() as u8), |w, (id, name, col)| {
             w.u8(*id)
                 .str(&crate::text::tr(name))
                 .str(&crate::text::tr(col))

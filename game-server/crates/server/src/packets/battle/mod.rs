@@ -691,7 +691,7 @@ pub mod client {
         end(payload).map(|(e, _)| e)
     }
 
-    /// Điểm thanh vàng của BattleEnd (giao thức 14; 0 khi thua, bỏ chạy, trận với người).
+    /// Điểm thanh vàng của BattleEnd (giao thức 15; 0 khi thua, bỏ chạy, trận với người).
     pub fn battle_end_gold(payload: &[u8]) -> Option<u64> {
         end(payload).map(|(_, gold)| gold)
     }

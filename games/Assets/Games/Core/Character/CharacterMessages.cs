@@ -218,6 +218,27 @@ namespace Games.Core.Character
         public static byte[] UseItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
         public static byte[] DropItem(int bagSlot) => new PacketWriter().U8(bagSlot).ToArray();
 
+        /// <summary>Titles (S2C 243): <c>u64 giờ máy chủ (ms), u16 đang đeo, u16 n</c>; mỗi dòng <c>u16 danh hiệu, u64 hạn (ms)</c>.</summary>
+        public static TitleBook Titles(byte[] payload, long receivedMs = 0)
+        {
+            var r = new PacketReader(payload);
+            var book = new TitleBook { ServerNowMs = (long)r.U64(), Worn = r.U16(), ReceivedMs = receivedMs };
+            int n = r.U16();
+            for (int i = 0; i < n; i++) book.Rows.Add(new TitleRow { Title = r.U16(), UntilMs = (long)r.U64() });
+            r.End();
+            return book;
+        }
+
+        public static byte[] Titles(TitleBook book)
+        {
+            PacketWriter w = new PacketWriter().U64((ulong)book.ServerNowMs).U16(book.Worn).U16(book.Rows.Count);
+            foreach (TitleRow t in book.Rows) w.U16(t.Title).U64((ulong)t.UntilMs);
+            return w.ToArray();
+        }
+
+        /// <summary>TitleWear (C2S 244): <c>u16 danh hiệu</c>, 0 = Tháo.</summary>
+        public static byte[] TitleWear(int title) => new PacketWriter().U16(title).ToArray();
+
         /// <summary>HideHat (C2S 25): <c>u8 ẩn</c>.</summary>
         public static byte[] HideHat(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
 

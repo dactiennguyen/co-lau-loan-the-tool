@@ -1,4 +1,4 @@
-//! Thanh vàng (migration 0058, docs/rules/gold-bar.md): đổi thưởng khi thanh đầy trong một transaction, và lịch sử đổi
+//! Thanh vàng (migration 0060, docs/rules/gold-bar.md): đổi thưởng khi thanh đầy trong một transaction, và lịch sử đổi
 //! thưởng của trang quản trị. Luật đổi ở `core::gold_bar::settle`.
 
 use game_core::common::Date;

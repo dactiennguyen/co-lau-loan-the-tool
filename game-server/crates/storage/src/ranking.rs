@@ -1,5 +1,6 @@
 //! Bảng xếp hạng trong `Store` (`docs/rules/ranking.md`). Chỉ đọc; mốc "đạt lúc" do `update_player` ghi
-//! (cấp đổi, tổng cấp cường hoá đồ đang mặc đổi), nên mọi đường lên cấp hay đổi đồ đều có mốc đúng.
+//! (cấp đổi, tổng cấp cường hoá đồ đang mặc đổi, danh vọng đổi), nên mọi đường lên cấp, đổi đồ hay cộng danh vọng đều có
+//! mốc đúng.
 
 use game_core::ranking::{Mine, Row, Source};
 

@@ -208,6 +208,8 @@ pub(crate) struct Conn {
     pub(crate) welfare: crate::handlers::welfare::Watch,
     /// Hạn x2 EXP client đang đếm (`handlers::effects`).
     pub(crate) effects: crate::handlers::effects::Watch,
+    /// Hạn sớm nhất trong Sổ danh hiệu (`handlers::titles`): tới hạn thì báo hết hạn ngay.
+    pub(crate) titles: crate::handlers::titles::Watch,
     /// Đoạn tự động đang chạy (`handlers::auto`); None khi tắt hay tạm dừng.
     pub(crate) auto: Option<crate::handlers::auto::Run>,
     pub(crate) gift: game_core::giftcode::Guard,
@@ -387,6 +389,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.effects = Default::default();
+    conn.titles = Default::default();
     crate::handlers::auto::leave(shared, conn, peer).await;
     conn.character_id = None;
     conn.pos = None;
@@ -511,6 +514,7 @@ where
     presence::update(shared, conn, Some(c.level), Some(look));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
+    crate::handlers::titles::seen(conn, &p);
     if let Some(e) = refused {
         notice_with(w, &e).await?;
         return Ok(None);
@@ -572,7 +576,7 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
 }
 
 /// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật. `now`: đồng hồ của
-/// `Shared` (hạn danh hiệu trong CharacterInfo).
+/// `Shared` (hạn danh hiệu trong CharacterInfo, giờ máy chủ và các hạn trong Titles).
 pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     w: &mut W,
     now: u64,
@@ -617,6 +621,10 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
     if resend {
         if out.character_changed {
             send(w, s2c::CHARACTER_INFO, &info_body(cat, p, now)).await?;
+        }
+        if out.titles_changed {
+            let body = crate::packets::titles::titles_body(p, now);
+            send(w, s2c::TITLES, &body).await?;
         }
         if out.bag_changed {
             let cap = items::capacity(&p.character);

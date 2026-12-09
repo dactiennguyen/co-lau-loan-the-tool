@@ -238,19 +238,22 @@ chồng và lượt còn. Sau khi mua, Shop mới vẽ lại cửa sổ, giữ d
 
 ### Danh hiệu
 
-Đợt 3 (08/12, giao thức 13). Luật thuần `crates/core/src/titles/` (`TitleCard`, `wear`, `active`, `days_left`), dùng thẻ ở
-`inventory/use_item.rs`, dáng nhân vật `items::look_of`; `[[arena.titles]]` của world.toml (khoá tuning `arena`, admin sửa được).
+Đợt 3 (08/12, giao thức 13): danh hiệu, danh vọng. Đợt 4 (09/12, giao thức 14): Sổ danh hiệu (nhiều danh hiệu, Đeo / Tháo,
+hết hạn báo ngay). Luật thuần `crates/core/src/titles/` (`TitleCard`, `grant`, `wear`, `unwear`, `expire_now`, `book`, `active`,
+`days_left`), dùng thẻ ở `inventory/use_item.rs`, dáng nhân vật `items::look_of`, gói và đồng hồ hết hạn ở
+`crates/server/src/handlers/titles.rs`; `[[arena.titles]]` của world.toml (khoá tuning `arena`, admin sửa được).
 
 | Luật | Game gốc | Server |
 |---|---|---|
 | Thẻ | 723 Vô địch Đấu trường, 724 Á quân, 725 Hạng ba (thưởng tuần hạng 1–3, "Hạn 7 ngày"), 726 Võ sĩ Lôi Đài (Cửa hàng Lôi Đài, "Hạn 30 ngày kể từ lúc mua"); loại 7, hình `vfx/battle/9288…9291` [Mô tả game, bảng `it1`] | `[[arena.titles]]`: `item` (món dùng) → `title` (mã danh hiệu = mã vật phẩm danh hiệu) trong `days` ngày: 723→723, 724→724, 725→725 7 ngày; 726→726 30 ngày; 737→726 7 ngày (thẻ hạng 4–10 thưởng tuần) [project đặt: 737] |
-| Dùng thẻ | [Chưa đo] | UseItem như món dùng được: thẻ mất 1, nhân vật đeo danh hiệu, báo "Đã dùng <thẻ>: đeo danh hiệu <tên>, còn N ngày" (N làm tròn lên) [project đặt] |
+| Dùng thẻ | [Chưa đo] | UseItem như món dùng được: thẻ mất 1, danh hiệu **vào Sổ danh hiệu và được đeo ngay**, báo "Đã dùng <thẻ>: đeo danh hiệu <tên>, còn N ngày" (N làm tròn lên); server gửi Notice, CharacterInfo, BagSlots, Titles [project đặt] |
 | Hạn | 726: "kể từ lúc mua" [Mô tả game] | **từ lúc dùng thẻ** [project đặt, chủ game 08/12: "dùng thì có danh hiệu 30 ngày"]; thẻ trong túi không hết hạn |
-| Đang đeo cùng danh hiệu | [Chưa đo] | cộng thêm `days` ngày vào hạn còn lại [project đặt] |
-| Đang đeo danh hiệu khác | [Chưa đo] | thay: danh hiệu mới, hạn tính từ lúc dùng; báo "Đã dùng <thẻ>: thay danh hiệu <cũ> bằng <mới>, còn N ngày" [project đặt] |
-| Số danh hiệu | Sổ danh hiệu `com.g.r.sqa` có nhiều danh hiệu, nút Đeo / Tháo [Code 1.2.0] | **một** danh hiệu đang đeo mỗi nhân vật (`characters.title`, `title_until`, migration 0057), không có sổ, không có Đeo / Tháo trên server [project đặt] |
-| Hết hạn | [Chưa đo] | `titles::active` = 0 khi `now ≥ title_until`: dáng nhân vật, CharacterInfo, PlayerInfo gửi 0. Dáng người khác chỉ cập nhật ở lần đổi dáng, đổi bản đồ hay đăng nhập sau giờ hết hạn (không có việc chạy nền) [project đặt] |
-| Hiện ở đâu | trên đầu (`sqls.a`), dòng 3 hộp VS ("Đại Hiệp" ở `p45`) [Code 1.2.0, ảnh DT5] | trên đầu (CharacterLabel), dòng 3 hộp VS (tên món danh hiệu) cho cả hai bên khi có, Sổ danh hiệu chỉ một dòng đang đeo ([Client Unity](#client-unity-danh-hiệu)) |
+| Sổ đã có danh hiệu đó, còn hạn | [Chưa đo] | cộng thêm `days` ngày vào hạn còn lại, dù đang đeo hay không; dòng đã quá hạn thì tính lại từ lúc dùng [project đặt] |
+| Đang đeo danh hiệu khác | [Chưa đo] | danh hiệu của thẻ được đeo, danh hiệu cũ **ở lại trong sổ** với hạn của nó; báo "Đã dùng <thẻ>: đeo danh hiệu <mới>, còn N ngày; danh hiệu <cũ> vẫn ở trong Sổ danh hiệu" [project đặt] |
+| Số danh hiệu | Sổ danh hiệu `com.g.r.sqa` có nhiều danh hiệu, nút Đeo / Tháo; dữ liệu `sqa(đangĐeo, sqb[])`, mỗi dòng `sqb(mã, nhóm, đãCó, hạn, cáchLấy)` [Code 1.2.0, [hud-windows.md](../../../docs/app/hud-windows.md#sổ-danh-hiệu-comgrsqa)] | Sổ là bảng `character_titles` (nhân vật, danh hiệu, hạn; migration 0059), mỗi danh hiệu một dòng. Đang đeo ở `characters.title` (0 = không đeo); `characters.title_until` là bản chép hạn của dòng đang đeo, để dáng nhân vật, CharacterInfo, PlayerInfo không phải đọc sổ [project đặt] |
+| Đeo / Tháo | nút "Đeo" / "Tháo" trong sổ [Code 1.2.0]; gói gửi lên [Chưa rõ] | TitleWear. Đeo: danh hiệu có trong sổ, còn hạn ("Đã đeo danh hiệu <tên>"). Tháo (mã 0): danh hiệu ở lại sổ ("Đã tháo danh hiệu <tên>"). Không đổi hạn. Từ chối bằng Notice: chưa có "Bạn chưa có danh hiệu <tên>", mã không phải danh hiệu của `[[arena.titles]]` "Không có danh hiệu này", Tháo khi không đeo "Bạn đang không đeo danh hiệu nào", trong trận "Đang trong trận" (như mặc đồ) [project đặt] |
+| Hết hạn | [Chưa đo] | `titles::active` = 0 khi `now ≥ hạn`: dáng nhân vật, CharacterInfo, PlayerInfo gửi 0. Đang online thì server tự báo ngay lúc tới hạn ([Hết hạn báo ngay](#hết-hạn-báo-ngay)); offline thì ở lần vào game kế tiếp. Dòng quá hạn bị xoá khỏi sổ và không bao giờ có trong gói Titles [project đặt] |
+| Hiện ở đâu | trên đầu (`sqls.a`), dòng 3 hộp VS ("Đại Hiệp" ở `p45`) [Code 1.2.0, ảnh DT5] | trên đầu (CharacterLabel), dòng 3 hộp VS (tên món danh hiệu) cho cả hai bên khi có, Sổ danh hiệu ([Client Unity](#client-unity-danh-hiệu)) |
 
 Kiểm lúc nạp (`titles::problems`): `item`, `title` có trong bảng vật phẩm, `days` 1–3650 (`DAYS_MAX`), không trùng `item`, món
 thẻ không có `use` khác.
@@ -262,6 +265,28 @@ title = 726       # danh hiệu đeo (mã vật phẩm danh hiệu, hình graphi
 days = 30
 ```
 
+<a id="hết-hạn-báo-ngay"></a>
+
+**Hết hạn báo ngay** [project đặt]. Mỗi kết nối giữ `handlers::titles::Watch`: `next` là hạn gần nhất trong sổ, tính lại sau mỗi
+thao tác của nhân vật (`session::act_with`) và lúc vào game. Vòng phiên (`router::run`) tự thức dậy đúng lúc đó như Effects và Phúc
+lợi: không quét cả server, không có task nền, không giữ khoá qua `.await`. Tới hạn thì một thao tác (`titles::expire_now`) xoá mọi
+dòng quá hạn trong một transaction:
+
+- Danh hiệu đang đeo hết hạn: người đeo nhận Notice "Danh hiệu <tên> đã hết hạn", CharacterInfo (danh hiệu 0, hạn 0), Titles; người
+  cùng khu nhận PlayerLook không còn danh hiệu.
+- Danh hiệu không đeo hết hạn: chỉ gói Titles (sổ đang mở tự vẽ lại), không Notice, dáng không đổi.
+- Đang trong trận: người cùng khu nhận PlayerLook ngay (`presence::drop_title`); Notice, CharacterInfo, Titles và việc xoá dòng chờ
+  tới lượt vòng phiên đầu tiên sau trận (CharacterInfo không gửi giữa trận, như `gear::refresh`). Xin sổ (Titles) giữa trận vẫn được
+  và không có dòng quá hạn.
+- Hết hạn lúc offline: CharacterInfo của lần vào game đã không có danh hiệu; ngay sau chuỗi gói vào game là Notice, CharacterInfo,
+  Titles và dòng bị xoá.
+- Chỉ báo một lần: sau thao tác, `next` tính lại từ sổ đã bỏ dòng quá hạn. Đổi khu, đổi bản đồ không đụng `Watch`; rời game
+  (`leave_game`) thì đặt lại.
+- Quản trị chỉ sửa sổ khi người chơi offline (hay sau khi đẩy ra), nên hạn mới có hiệu lực từ lần vào game kế tiếp.
+
+Test: `tests/arena_title_tcp.rs` (đồng hồ giả: hết hạn không đeo, đang đeo, lúc offline, giữa trận đánh quái, giữa trận
+Khiêu chiến), `handlers/titles.rs`.
+
 <a id="client-unity-danh-hiệu"></a>
 
 **Client Unity.** `CharacterRecord.title` (người khác: đuôi đồ của Players / PlayerEnter / PlayerLook, `RemotePlayerFeed.Look`;
@@ -269,8 +294,14 @@ mình: CharacterInfo). `CharacterLabel.ShowTitle` vẽ hình `.fx` của món da
 `CharacterExtraArt.asset`), động tác 0, căn 33 (giữa + đáy) ở (cx, đỉnh hàng thẻ sứ quân − 2), không có thẻ thì đỉnh tên − 2, nửa
 cỡ tấm, bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
 [character-sprites.md#danh-hiệu-trên-đầu](../../../docs/app/character-sprites.md#danh-hiệu-trên-đầu)). Hộp VS: dòng 3 là tên món danh
-hiệu (`VsDialogView.TitleLine`). Sổ danh hiệu khi Online: một dòng danh hiệu đang đeo (nhóm Chung, hạn còn lại theo đồng hồ máy),
-không có nút Đeo / Tháo (`TitleState.ReadOnly`).
+hiệu (`VsDialogView.TitleLine`). Sổ danh hiệu khi Online (giao thức 14): mở cửa sổ thì gửi Titles
+(`IWorldDataSource.OpenTitles`), hiện ngay bản đang có rồi vẽ lại khi gói về. Mỗi dòng của gói là một danh hiệu đã có, xếp vào nhóm
+Chung (`TitleState.ArenaGroup`) với "Cách lấy" là chữ của client (`titles.source.arena`): gói không mang nhóm và cách lấy. Hạn còn
+lại = hạn − (giờ máy chủ trong gói + thời gian đã trôi trên máy từ lúc nhận gói) (`TitleBook.LeftMs`), nên đồng hồ máy sai vẫn
+đúng. Nút Đeo / Tháo gửi TitleWear (`WearTitle`); sổ chỉ đổi khi gói của server về (`RemoteCharacter.Changed` →
+`WorldHud.ServerUpdated` → `TitlesWindow.ServerUpdated`, giữ tab và dòng đang chọn): dùng thẻ, Đeo, Tháo, hết hạn đều vẽ lại sổ
+đang mở. Chưa có gói Titles (vừa vào game) thì sổ tạm có dòng đang đeo của CharacterInfo. Offline: sổ giả, Đeo / Tháo đổi tại chỗ
+(`MockWorldSource.WearTitle`). Bố cục cửa sổ không đổi.
 
 ### Danh vọng
 
@@ -281,7 +312,7 @@ không có nút Đeo / Tháo (`TitleState.ReadOnly`).
 | Thưởng ngày | "+10 danh vọng mỗi ngày" [Thưởng] | `daily_fame` = 10, mọi bậc |
 | Thưởng tuần | 100 / 60 / 40 / 30 / 20 theo hạng [Thưởng] | `fame` của mốc thưởng tuần |
 | Cộng lúc nào | [Chưa đo] | ngay sau khi thư thưởng vào hòm (lần đầu của khoá thư, nên trả bù hay gửi lại không cộng hai lần), không phải lúc nhận quà trong thư; thư ghi thêm dòng "Danh vọng +N (đã cộng vào nhân vật)". Người đang online nhận CharacterInfo mới [project đặt] |
-| Hiện ở đâu | BXH "Xếp hạng Danh vọng" có trong chuỗi của client (`com.mh.sqcu`) [Code 1.2.0]; chỗ hiện trong bảng nhân vật chưa đo | dòng "Danh Vọng" cuối bảng chỉ số của Bản thân (CharacterInfo) và Xem thông tin (PlayerInfo) [project đặt]; chưa có BXH danh vọng |
+| Hiện ở đâu | BXH "Xếp hạng Danh vọng" có trong chuỗi của client (`com.mh.sqcu`) [Code 1.2.0]; chỗ hiện trong bảng nhân vật và chỗ mở BXH đó chưa đo | dòng "Danh Vọng" cuối bảng chỉ số của Bản thân (CharacterInfo) và Xem thông tin (PlayerInfo) [project đặt]; tab **Danh vọng** (mã 11) của BXH chung, sau Thủy: nhân vật có danh vọng từ 1, nhiều trước, bằng nhau thì ai đạt trước xếp trên [project đặt] ([ranking.md](ranking.md#tab-danh-vọng)) |
 | Dùng làm gì | [Chưa đo] | chưa dùng vào việc gì (chỉ hiện) |
 
 Rủi ro: server tắt giữa lúc thư vào hòm và lúc cộng danh vọng thì mất phần danh vọng của lần đó (thư đã có, khoá thư chặn gửi lại);
@@ -296,10 +327,14 @@ cùng `to` (không có thì cùng vị trí) và thêm thẻ danh hiệu của m
 ### Còn mở (danh hiệu, danh vọng)
 
 - Danh vọng có thể mất giữa lúc gửi thư (`send_mail`) và lúc cộng danh vọng: hai transaction riêng (xem Rủi ro ở trên).
-- Hết hạn danh hiệu không được đẩy cho ai: người khác và chính mình chỉ thấy mất danh hiệu ở lần đổi dáng, đổi bản đồ, đăng nhập hay
-  CharacterInfo kế tiếp. Hạn còn lại trong Sổ danh hiệu (`ExpiresMs`) tính bằng đồng hồ máy người chơi.
-- Nguồn chữ "Đại Hiệp" dòng 3 hộp VS chưa lần; chỗ game gốc hiện danh vọng chưa đo; chưa có BXH danh vọng; Sổ danh hiệu đầy đủ
-  (nhiều danh hiệu, Đeo / Tháo) chưa có; mô tả 726 của game gốc ghi "kể từ lúc mua" (bản làm lại: lúc dùng).
+- Nguồn chữ "Đại Hiệp" dòng 3 hộp VS chưa lần; chỗ game gốc hiện danh vọng và chỗ mở "Xếp hạng Danh vọng" chưa đo (BXH Danh vọng
+  của bản làm lại là tab 11 của BXH chung, tự đặt: [ranking.md](ranking.md#tab-danh-vọng));
+  mô tả 726 của game gốc ghi "kể từ lúc mua" (bản làm lại: lúc dùng).
+- Sổ danh hiệu: gói đọc sổ của game gốc (`com.g.r.sqi.a`) chưa rõ mã và bố cục, gói Đeo / Tháo chưa lần, nên Titles / TitleWear là
+  gói của bản làm lại. Sổ của server chỉ có danh hiệu đã có: danh hiệu chưa có (dòng "Chưa có" của game gốc) không hiện khi Online.
+  Game gốc có chữ "Đang tải..." / "Chưa tải được Sổ danh hiệu." lúc mở sổ; bản làm lại hiện ngay bản đang có, chưa có hai trạng
+  thái đó.
+- Hạn còn lại trong cửa sổ Danh hiệu là chữ tĩnh: tính lúc mở và mỗi lần có gói của server, không tự đếm từng phút khi để mở.
 
 ### Gói (danh hiệu, danh vọng, giao thức 13)
 
@@ -312,12 +347,30 @@ cùng `to` (không có thì cùng vị trí) và thêm thẻ danh hiệu của m
 Không có gói mới: dùng thẻ là UseItem cũ. Giao thức 13 (README.md, Hello), vector `tests/vectors/protocol.txt` viết lại; deploy
 server và Game publish cùng lúc.
 
+<a id="gói-sổ-danh-hiệu"></a>
+
+### Gói (Sổ danh hiệu, giao thức 14)
+
+| Gói | Bố cục |
+|---|---|
+| C2S 243 Titles | rỗng: xin Sổ danh hiệu. Trả Titles. Dùng được cả trong trận |
+| C2S 244 TitleWear | `u16 danh hiệu` (mã vật phẩm danh hiệu; 0 = Tháo). Trả Notice; được thì thêm CharacterInfo, Titles, và PlayerLook cho người cùng khu. Trong trận: Notice "Đang trong trận" |
+| S2C 243 Titles | `u64 giờ máy chủ (ms Unix), u16 đang đeo (0 = không đeo), u16 n`, n × `u16 danh hiệu, u64 hạn (ms Unix)`, theo mã tăng dần, chỉ dòng còn hạn. Trả lời Titles; server tự gửi (sau CharacterInfo nếu có) mỗi khi sổ đổi: dùng thẻ, Đeo, Tháo, hết hạn |
+
+**Không gói cũ nào đổi một byte.** Chỉ số phiên bản trong Hello / Welcome thành 14; `tests/vectors/protocol.txt` đổi đúng hai dòng
+đó (`000d` → `000e`) và thêm 5 dòng (`c2s Titles`, `c2s TitleWear`, `c2s TitleWear(off)`, `s2c Titles`, `s2c Titles(empty)`) của Sổ danh hiệu,
+cùng một dòng `s2c RankingTabs(fame)` (8 tab của BXH chung, [ranking.md](ranking.md#tab-danh-vọng)). Mã
+gói [project đặt], trong dải Đấu Trường 240–249 (gói của game gốc chưa rõ). Gói sai bố cục (thừa, thiếu byte): Error rồi đóng kết
+nối như mọi gói; mã danh hiệu lạ chỉ là Notice. Client giao thức 13 bị từ chối ở Hello: deploy server và Game publish cùng lúc.
+
 ### Khác game gốc có chủ ý (danh hiệu, danh vọng)
 
 - Hạn danh hiệu tính từ lúc **dùng** thẻ, không phải lúc mua (chủ game 08/12).
 - Thẻ 737 "Võ sĩ Lôi Đài (7 ngày)" cho hạng 4–10 thưởng tuần (game gốc ghi "Top 10 có thẻ" mà bảng vật phẩm chỉ có thẻ hạng 1–3).
-- Một danh hiệu mỗi nhân vật, không có Sổ danh hiệu đầy đủ, không Đeo / Tháo.
+- Sổ danh hiệu của server chỉ có danh hiệu đã có, còn hạn; sổ game gốc có cả dòng chưa có (`đãCó` = false) và chữ "Cách lấy"
+  trong dữ liệu. Nhóm (Chung) và "Cách lấy" do client đặt.
 - Danh vọng cộng ngay khi thư vào hòm, thư có thêm dòng báo.
+- BXH Danh vọng là một tab của BXH chung (mã 11); game gốc có chuỗi "Xếp hạng Danh vọng" nhưng chưa đo chỗ hiện.
 
 ### Gói
 
@@ -350,7 +403,7 @@ Bố cục và số đo REA: [hud-windows.md#tab-đấu](../../../docs/app/hud-w
 - Số chấm "Hôm nay" theo trận mỗi ngày server gửi (tối đa 5) [Suy luận].
 - Dòng Danh sách trận vẽ khiên `ld_kind_free` (tự do) hay `ld_rank_<bậc>` (xếp hạng), từ hai byte cuối của dòng.
 - RankingTabs toàn tab 7–10 không thay tab chung: RankingList đầu tiên sau đó mở cửa sổ BXH ở tab đó, chỉ 4 tab, hàng tab cuộn cho
-  tab đó nằm trọn; nút cúp vẫn gửi RankingOpen với tab 0–6. Cột số mọi tab nhóm nghìn "1.012" [Suy luận].
+  tab đó nằm trọn; nút cúp vẫn gửi RankingOpen với tab chung (0–6 và 11 Danh vọng, [ranking.md](ranking.md#tab-danh-vọng)). Cột số mọi tab nhóm nghìn "1.012" [Suy luận].
 
 Các giá trị client chọn khi binary và ảnh máy chưa chốt: [hud-windows.md#suy-luận-tab-đấu](../../../docs/app/hud-windows.md#suy-luận-tab-đấu).
 
@@ -467,7 +520,7 @@ bốn chữ dòng không rỗng. `[arena]` của world.toml ghi đủ các số 
   báo danh / rời / báo danh lại, ghép hai người bậc 30-50 với ArenaMatchFound trước DuelStart và tin chạy, lỡ lượt (báo lượt 2, thua
   lượt 3) và Elo ±10, tự vào lại hàng sau 5 giây (người treo máy thì không), đầu hàng hai chiều (một lần ngay trước lượt đầu: vẫn
   là bỏ trận; bên ở lại 0 điểm, trận không tính cho bên bỏ), trận 4 hết bình thường tính cho cả hai và rời hàng giữa trận thì không tự vào lại, BXH tab 7–10
-  và RankingTab, BXH chung vẫn 0–6, khiêu chiến tự do trong phiên không đổi, danh sách trận có cờ xếp hạng và bậc 2, đóng phiên:
+  và RankingTab, BXH chung vẫn 0–6 và 11 (Danh vọng), khiêu chiến tự do trong phiên không đổi, danh sách trận có cờ xếp hạng và bậc 2, đóng phiên:
   tin chạy, trạng thái mang phiên kế, đúng một thư cho người đủ 3 trận, không thư cho người 1 trận, trận dở lúc đóng vẫn tính,
   hết phiên không vào lại hàng; giây đã chờ: 0 lúc vào hàng, 7 sau 7 giây, 0 khi đã ghép, 0 khi tự vào lại hàng; trả bù thư
   sau khi lên lại (server không thấy đóng phiên, server lên sau 20:45 trả đúng một thư, lên lại lần nữa không gửi lại, người 2 trận

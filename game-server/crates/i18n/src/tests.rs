@@ -45,6 +45,7 @@ use game_core::rules::{AccountError, WebError};
 use game_core::shops::{ShopsError, ShopsNotice};
 use game_core::smith::{SmithDone, SmithError, SmithLine};
 use game_core::social::SocialError;
+use game_core::titles::{TitlesError, TitlesNotice};
 use game_core::travel::TravelError;
 use game_core::wallet::Currency;
 use game_core::welfare::GiftPart;
@@ -110,6 +111,8 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<ArenaText>(&mut v);
     each::<RankedError>(&mut v);
     each::<RankedNotice>(&mut v);
+    each::<TitlesError>(&mut v);
+    each::<TitlesNotice>(&mut v);
     each::<AutoError>(&mut v);
     each::<DailyError>(&mut v);
     each::<DailyNotice>(&mut v);
@@ -2643,6 +2646,8 @@ fn texts_unchanged_helpers() {
         (Box::new(R::LevelColumn), "Cấp độ"),
         (Box::new(R::LevelShortColumn), "Cấp"),
         (Box::new(R::PlusColumn), "Tổng cấp"),
+        (Box::new(R::Fame), "Danh vọng"),
+        (Box::new(R::FameColumn), "Danh vọng"),
         // mail::SYSTEM
         (Box::new(MailText::Sender), "Hệ Thống"),
         // market

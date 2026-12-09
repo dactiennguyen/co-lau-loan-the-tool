@@ -218,14 +218,15 @@ pub enum InventoryNotice {
         hours: u64,
         minutes: u64,
     },
-    /// Dùng thẻ danh hiệu (`titles::wear`): danh hiệu và số ngày còn lại (docs/rules/arena.md#danh-hiệu).
+    /// Dùng thẻ danh hiệu (`titles::grant`): danh hiệu vào Sổ danh hiệu và được đeo, số ngày còn lại
+    /// (docs/rules/arena.md#danh-hiệu).
     TitleWorn {
         item: String,
         title: String,
         days: u32,
     },
-    /// Như `TitleWorn`, thay danh hiệu khác đang đeo.
-    TitleReplaced {
+    /// Như `TitleWorn` khi đang đeo danh hiệu khác: danh hiệu cũ `before` ở lại trong sổ với hạn của nó.
+    TitleSwitched {
         item: String,
         before: String,
         title: String,
@@ -286,7 +287,7 @@ impl Msg for InventoryNotice {
             Self::AutoTime { .. } => "inventory.auto_time",
             Self::ExpX2 { .. } => "inventory.exp_x2",
             Self::TitleWorn { .. } => "inventory.title_worn",
-            Self::TitleReplaced { .. } => "inventory.title_replaced",
+            Self::TitleSwitched { .. } => "inventory.title_switched",
             Self::Healed { .. } => "inventory.healed",
             Self::Repaired { .. } => "inventory.repaired",
             Self::Dropped { .. } => "inventory.dropped",
@@ -332,7 +333,7 @@ impl Msg for InventoryNotice {
                 ("title", title.clone()),
                 ("days", days.to_string()),
             ],
-            Self::TitleReplaced {
+            Self::TitleSwitched {
                 item,
                 before,
                 title,

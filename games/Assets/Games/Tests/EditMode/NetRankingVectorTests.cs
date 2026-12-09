@@ -12,7 +12,9 @@ namespace Games.Tests
     public partial class NetVectorTests
     {
         static readonly string[] RankingCovered =
-            { "c2s RankingOpen", "c2s RankingTab", "s2c RankingTabs", "s2c RankingList", "s2c RankingList(unranked)" };
+        {
+            "c2s RankingOpen", "c2s RankingTab", "s2c RankingTabs", "s2c RankingTabs(fame)", "s2c RankingList", "s2c RankingList(unranked)",
+        };
 
         [Test]
         public void Ranking_packets()
@@ -27,6 +29,14 @@ namespace Games.Tests
             Assert.AreEqual((3, "Cường hoá", "Tổng cấp"), (tabs[3].Id, tabs[3].Name, tabs[3].Column));
             Assert.AreEqual((6, "Thủy"), (tabs[6].Id, tabs[6].Name));
             Same(tabsBytes, RankingMessages.Tabs(tabs), "RankingTabs mã hoá lại");
+
+            // Gói server gửi thật từ 09/12: 8 tab, tab cuối là Danh vọng (mã 11, không phải tab Đấu Trường).
+            byte[] fameBytes = V("s2c RankingTabs(fame)", Opcodes.S2C.RankingTabs).Bytes;
+            List<RankingTab> fame = RankingMessages.Tabs(fameBytes);
+            Assert.AreEqual(8, fame.Count);
+            Assert.AreEqual((6, "Thủy"), (fame[6].Id, fame[6].Name));
+            Assert.AreEqual((11, "Danh vọng", "Danh vọng"), (fame[7].Id, fame[7].Name, fame[7].Column));
+            Same(fameBytes, RankingMessages.Tabs(fame), "RankingTabs 8 tab mã hoá lại");
 
             byte[] listBytes = V("s2c RankingList", Opcodes.S2C.RankingList).Bytes;
             RankingBoard b = RankingMessages.List(listBytes);

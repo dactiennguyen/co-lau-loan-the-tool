@@ -64,7 +64,18 @@ namespace Games.Core.Character
                 Changed?.Invoke();
             });
             r.On(Opcodes.S2C.GearBonus, f => BonusArrived?.Invoke(CharacterMessages.GearBonus(f.Payload)));
+            r.On(Opcodes.S2C.Titles, f =>
+            {
+                Titles = CharacterMessages.Titles(f.Payload, Now());
+                Changed?.Invoke();
+            });
         }
+
+        /// <summary>Đồng hồ máy (ms Unix), ghi giờ nhận gói Titles.</summary>
+        public Func<long> Now = () => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+
+        /// <summary>Sổ danh hiệu gần nhất (gói Titles); null khi chưa nhận trong phiên này.</summary>
+        public TitleBook? Titles { get; private set; }
 
         /// <summary>CharacterInfo gần nhất; null khi chưa vào game.</summary>
         public CharacterInfo? Info { get; private set; }
@@ -100,6 +111,7 @@ namespace Games.Core.Character
             Durability = Array.Empty<DurabilityRow>();
             Effects = Array.Empty<EffectRow>();
             Skills = null;
+            Titles = null;
         }
 
         /// <summary>Độ bền hiện tại của món ở (nơi, ô); null khi món không có độ bền.</summary>
@@ -119,6 +131,10 @@ namespace Games.Core.Character
         public bool LearnSkill(int skill) => _send(Opcodes.C2S.LearnSkill, CharacterMessages.LearnSkill(skill));
         public bool OpenPanel(int panel) => _send(Opcodes.C2S.OpenPanel, CharacterMessages.OpenPanel(panel));
         public bool HideHat(bool hide) => _send(Opcodes.C2S.HideHat, CharacterMessages.HideHat(hide));
+        /// <summary>Xin Sổ danh hiệu; trả lời là gói Titles (<see cref="Titles"/>, <see cref="Changed"/>).</summary>
+        public bool RequestTitles() => _send(Opcodes.C2S.Titles, Array.Empty<byte>());
+        /// <summary>Đeo danh hiệu <paramref name="title"/> của sổ; 0 = Tháo. Kết quả về bằng Notice, CharacterInfo, Titles.</summary>
+        public bool WearTitle(int title) => _send(Opcodes.C2S.TitleWear, CharacterMessages.TitleWear(title));
         public bool Repair(int place, int slot) => _send(Opcodes.C2S.Repair, CharacterMessages.Repair(place, slot));
 
         /// <summary>Hỏi chỉ số và thưởng đúng hệ, bộ cùng hệ của món ở (nơi, ô); trả lời về <see cref="BonusArrived"/>.</summary>

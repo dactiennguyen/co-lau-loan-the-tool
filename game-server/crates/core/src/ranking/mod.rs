@@ -1,4 +1,5 @@
-//! Bảng xếp hạng: 7 tab, giá trị của từng tab, thứ tự (hoà điểm thì ai đạt trước xếp trên), top 100.
+//! Bảng xếp hạng: 7 tab của game gốc và tab Danh vọng, giá trị của từng tab, thứ tự (hoà điểm thì ai đạt trước xếp
+//! trên), top 100.
 //! Luật: docs/rules/ranking.md
 
 use std::cmp::Ordering;
@@ -18,9 +19,11 @@ pub const PLUS: u8 = 3;
 pub const FIRE: u8 = 4;
 pub const THUNDER: u8 = 5;
 pub const WATER: u8 = 6;
+/// Tab Danh vọng [project đặt]: mã 11 vì 7–10 là bốn tab Đấu Trường (`arena::ranked::board_tab`, chỉ mở từ Lôi Đài Quan).
+pub const FAME: u8 = 11;
 
-/// `(mã tab, tên tab, tên cột số)` theo thứ tự client vẽ.
-pub const TABS: [(u8, RankingLabel, RankingLabel); 7] = {
+/// `(mã tab, tên tab, tên cột số)` theo thứ tự client vẽ: 7 tab của game gốc rồi Danh vọng.
+pub const TABS: [(u8, RankingLabel, RankingLabel); 8] = {
     use RankingLabel as L;
     [
         (MASTERS, L::Masters, L::LevelColumn),
@@ -30,6 +33,7 @@ pub const TABS: [(u8, RankingLabel, RankingLabel); 7] = {
         (FIRE, L::Fire, L::LevelColumn),
         (THUNDER, L::Thunder, L::LevelColumn),
         (WATER, L::Water, L::LevelColumn),
+        (FAME, L::Fame, L::FameColumn),
     ]
 };
 
@@ -40,6 +44,8 @@ pub enum Source {
     Level(Option<u8>),
     /// Tổng cấp cường hoá của đồ đang mặc; chỉ nhân vật có tổng từ 1.
     Plus,
+    /// Danh vọng (`Character::fame`, docs/rules/arena.md#danh-vọng); chỉ nhân vật có danh vọng từ 1.
+    Fame,
     /// Không đọc bảng nhân vật: tab Sứ quân (`server::handlers::clan::ranking`) và tab 12 châu
     /// (`server::handlers::clan::siege_ranking`) lấy từ sổ sứ quân.
     Empty,
@@ -54,6 +60,7 @@ pub fn source(tab: u8) -> Option<Source> {
         FIRE => Source::Level(Some(1)),
         THUNDER => Source::Level(Some(2)),
         WATER => Source::Level(Some(4)),
+        FAME => Source::Fame,
         _ => return None,
     })
 }
@@ -70,6 +77,9 @@ pub struct Entry {
     pub plus: u32,
     /// Lúc tổng cấp cường hoá đổi lần cuối.
     pub plus_at: u64,
+    pub fame: u32,
+    /// Lúc danh vọng đổi lần cuối (0: có danh vọng từ trước khi có mốc).
+    pub fame_at: u64,
 }
 
 impl Entry {
@@ -81,6 +91,7 @@ impl Entry {
                 (self.element == e).then_some((self.level as u32, self.level_at))
             }
             Source::Plus => (self.plus > 0).then_some((self.plus, self.plus_at)),
+            Source::Fame => (self.fame > 0).then_some((self.fame, self.fame_at)),
             Source::Empty => None,
         }
     }

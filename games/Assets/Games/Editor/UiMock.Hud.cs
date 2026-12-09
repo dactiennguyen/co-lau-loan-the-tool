@@ -81,13 +81,16 @@ namespace Games.EditorTools
             hud.Refresh();
             // Nhãn FPS | Ping tự đổi mỗi 0,5 s; ảnh mock chụp ngay nên đổi luôn theo Ping giả vừa đặt.
             FindDeep(screen.Root, "Fps")?.GetComponent<Games.UI.FpsPingLabel>()?.Refresh();
-            // Danh vọng, danh hiệu (game-server/docs/rules/arena.md#danh-hiệu, giao thức 13): dòng Danh Vọng thứ 6 cột trái như
-            // RemoteWorldSource; sổ danh hiệu Online một dòng 726 còn 29 ngày, không Đeo / Tháo.
+            // Danh vọng, danh hiệu (game-server/docs/rules/arena.md#danh-hiệu, giao thức 14): dòng Danh Vọng thứ 6 cột trái như
+            // RemoteWorldSource; sổ danh hiệu Online như gói Titles: 726 đang đeo còn 29 ngày, 723 đã có còn 6 ngày, có nút Đeo / Tháo.
             if (name == "hud-self-stats-fame") s.Character.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
             if (name == "hud-titles-online")
             {
-                RemoteWorldSource.ApplyTitle(s, new Games.Core.Character.CharacterInfo { Title = 726, TitleUntil = GameClock.UtcNowMs + 29L * 86_400_000 + 5 * 3_600_000 });
-                AfterShot.Add(() => s.Titles.ReadOnly = false); // HUD dùng chung giữa các màn mock
+                long now = GameClock.UtcNowMs, until = now + 29L * 86_400_000 + 5 * 3_600_000;
+                var book = new Games.Core.Character.TitleBook { ServerNowMs = now, ReceivedMs = now, Worn = 726 };
+                book.Rows.Add(new Games.Core.Character.TitleRow { Title = 723, UntilMs = now + 6L * 86_400_000 });
+                book.Rows.Add(new Games.Core.Character.TitleRow { Title = 726, UntilMs = until });
+                RemoteWorldSource.ApplyTitle(s, new Games.Core.Character.CharacterInfo { Title = 726, TitleUntil = until }, book, now);
             }
             if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {

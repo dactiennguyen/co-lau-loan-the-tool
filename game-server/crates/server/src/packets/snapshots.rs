@@ -147,6 +147,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         skills,
         daily: Default::default(),
         welfare: Default::default(),
+        titles: Vec::new(),
     }
 }
 
@@ -733,9 +734,21 @@ fn daily_packets() {
 
 #[test]
 fn ranking_packets() {
-    use super::ranking::{list_body, tabs_body};
-    use game_core::ranking::{Mine, Row};
-    check("RankingTabs", &tabs_body(), "0700000943616f207468e1bba7000b43e1baa57020c491e1bb9901000a53e1bba9207175c3a26e000543e1baa5700200083132206368c3a275000543e1baa57003000d43c6b0e1bb9d6e6720686fc3a1000c54e1bb956e672063e1baa57004000548e1bb8f61000b43e1baa57020c491e1bb990500044cc3b469000b43e1baa57020c491e1bb990600065468e1bba779000b43e1baa57020c491e1bb99");
+    use super::ranking::{list_body, tabs_body, tabs_of};
+    use game_core::ranking::{Mine, Row, TABS};
+    // 7 tab của game gốc: từng byte như trước khi có tab Danh vọng.
+    let original = "0700000943616f207468e1bba7000b43e1baa57020c491e1bb9901000a53e1bba9207175c3a26e000543e1baa5700200083132206368c3a275000543e1baa57003000d43c6b0e1bb9d6e6720686fc3a1000c54e1bb956e672063e1baa57004000548e1bb8f61000b43e1baa57020c491e1bb990500044cc3b469000b43e1baa57020c491e1bb990600065468e1bba779000b43e1baa57020c491e1bb99";
+    check("RankingTabs", &tabs_of(&TABS[..7]), original);
+    // Server gửi thêm tab Danh vọng (mã 11) ở cuối danh sách: số tab 8, 7 tab đầu y nguyên, thêm một dòng
+    // `0b, "Danh vọng", "Danh vọng"`. Dạng gói không đổi.
+    let body = tabs_body();
+    assert_eq!(body[0], 8);
+    assert_eq!(hex(&body[1..original.len() / 2]), original[2..]);
+    check(
+        "RankingTabs(danh vọng)",
+        &body[original.len() / 2..],
+        "0b000b44616e682076e1bb8d6e67000b44616e682076e1bb8d6e67",
+    );
     let rows = [
         Row {
             rank: 1,
@@ -990,4 +1003,52 @@ fn lucky_packets() {
         &refused_body(0, 9, "Vui lòng chọn 1 ô để lật"),
         "00000900000021567569206cc3b26e67206368e1bb8d6e203120c3b420c491e1bb83206ce1baad74",
     );
+}
+
+#[test]
+fn title_packets() {
+    use super::titles::client::{title_wear, titles, Book};
+    use super::titles::titles_body;
+    use game_core::model::OwnedTitle;
+    let mut p = player(&Catalog::builtin());
+    (p.character.title, p.character.title_until) = (726, 1_800_000_000_000);
+    p.titles = vec![
+        OwnedTitle {
+            title: 723,
+            until: 1_700_600_000_000,
+        },
+        OwnedTitle {
+            title: 726,
+            until: 1_800_000_000_000,
+        },
+    ];
+    // giờ máy chủ, đang đeo 726, hai dòng theo mã.
+    let body = titles_body(&p, 1_700_000_000_000);
+    check(
+        "Titles",
+        &body,
+        "0000018bcfe5680002d6000202d30000018bf3a8ae0002d6000001a3185c5000",
+    );
+    assert_eq!(
+        titles(&body),
+        Some(Book {
+            now: 1_700_000_000_000,
+            worn: 726,
+            rows: vec![(723, 1_700_600_000_000), (726, 1_800_000_000_000)],
+        })
+    );
+    // 723 hết hạn đúng lúc gửi: không còn trong gói dù chưa bị bỏ khỏi `Player::titles`.
+    check(
+        "Titles(một dòng hết hạn)",
+        &titles_body(&p, 1_700_600_000_000),
+        "0000018bf3a8ae0002d6000102d6000001a3185c5000",
+    );
+    // Danh hiệu đang đeo hết hạn: đang đeo 0, sổ rỗng.
+    check(
+        "Titles(hết hạn cả)",
+        &titles_body(&p, 1_800_000_000_000),
+        "000001a3185c500000000000",
+    );
+    assert_eq!(hex(&title_wear(726)), "02d6");
+    assert_eq!(hex(&title_wear(0)), "0000");
 }

@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Gói BattleEnd (S2C 20): cuối gói của giao thức 14 là điểm thanh vàng của trận.</summary>
+    /// <summary>Gói BattleEnd (S2C 20): cuối gói của giao thức 15 là điểm thanh vàng của trận.</summary>
     public class BattleMessagesTests
     {
         static PacketWriter End(int result, ulong exp, ulong xu, params (uint item, string name, int qty)[] drops)

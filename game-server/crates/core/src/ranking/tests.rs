@@ -9,6 +9,15 @@ fn entry(id: i64, element: u8, level: u16, level_at: u64, plus: u32, plus_at: u6
         level_at,
         plus,
         plus_at,
+        ..Default::default()
+    }
+}
+
+fn famed(id: i64, fame: u32, fame_at: u64) -> Entry {
+    Entry {
+        fame,
+        fame_at,
+        ..entry(id, 1, 1, 1, 0, 0)
     }
 }
 
@@ -17,7 +26,7 @@ fn ids(rows: &[Row]) -> Vec<i64> {
 }
 
 #[test]
-fn seven_tabs_as_the_original() {
+fn seven_tabs_as_the_original_then_fame() {
     use RankingLabel::*;
     let names: Vec<_> = TABS.iter().map(|t| (t.0, t.1, t.2)).collect();
     assert_eq!(
@@ -30,13 +39,46 @@ fn seven_tabs_as_the_original() {
             (4, Fire, LevelColumn),
             (5, Thunder, LevelColumn),
             (6, Water, LevelColumn),
+            (11, Fame, FameColumn),
         ]
     );
     for (tab, _, _) in TABS {
         assert!(source(tab).is_some());
     }
-    assert_eq!(source(7), None);
-    assert_eq!(source(255), None);
+    // 7–10 là tab Đấu Trường (`arena::ranked::tab_bracket`), không phải tab của bảng nhân vật.
+    for tab in [7, 8, 9, 10, 12, 255] {
+        assert_eq!(source(tab), None, "{tab}");
+    }
+    assert_eq!(source(FAME), Some(Source::Fame));
+    assert!(crate::arena::ranked::tab_bracket(FAME).is_none());
+}
+
+#[test]
+fn fame_tab_skips_zero_and_ties_go_to_who_got_there_first() {
+    let all = [
+        famed(1, 0, 0),
+        famed(2, 110, 800),
+        famed(3, 110, 700),
+        famed(4, 30, 100),
+        // Có danh vọng từ trước khi có mốc (mốc 0): cùng danh vọng thì đứng trước người có mốc, rồi theo mã.
+        famed(6, 110, 0),
+        famed(5, 110, 0),
+        entry(7, 1, 150, 1, 96, 1),
+    ];
+    assert_eq!(ids(&top(Source::Fame, &all, TOP)), vec![5, 6, 3, 2, 4]);
+    assert_eq!(mine(Source::Fame, &all, 1), Mine::default());
+    assert_eq!(mine(Source::Fame, &all, 7), Mine::default());
+    assert_eq!(
+        mine(Source::Fame, &all, 2),
+        Mine {
+            rank: 4,
+            value: 110,
+            at: 800
+        }
+    );
+    assert_eq!(mine(Source::Fame, &all, 4).rank, 5);
+    // Tab khác không đổi vì danh vọng.
+    assert_eq!(ids(&top(Source::Level(None), &all, 1)), vec![7]);
 }
 
 #[test]

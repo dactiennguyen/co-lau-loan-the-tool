@@ -28,12 +28,16 @@ pub enum RankingLabel {
     Fire,
     Thunder,
     Water,
+    /// Tab "Danh vọng" (`ranking::FAME`) [project đặt].
+    Fame,
     /// Cột "Cấp độ".
     LevelColumn,
     /// Cột "Cấp".
     LevelShortColumn,
     /// Cột "Tổng cấp" (cường hoá).
     PlusColumn,
+    /// Cột "Danh vọng" của tab Danh vọng.
+    FameColumn,
     /// Tab Đấu Trường của bậc có cấp thấp nhất `min` ("Đấu 30+", DT5; chỉ mở từ Lôi Đài Quan).
     Arena {
         min: u16,
@@ -52,9 +56,11 @@ impl Msg for RankingLabel {
             Self::Fire => "ranking.tab.fire",
             Self::Thunder => "ranking.tab.thunder",
             Self::Water => "ranking.tab.water",
+            Self::Fame => "ranking.tab.fame",
             Self::LevelColumn => "ranking.column.level",
             Self::LevelShortColumn => "ranking.column.level_short",
             Self::PlusColumn => "ranking.column.plus",
+            Self::FameColumn => "ranking.column.fame",
             Self::Arena { .. } => "ranking.tab.arena",
             Self::PointsColumn => "ranking.column.points",
         }

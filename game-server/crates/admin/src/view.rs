@@ -489,13 +489,32 @@ pub struct CharacterOut {
     pub exp_x2_until: u64,
     /// Danh vọng (docs/rules/arena.md#danh-vọng).
     pub fame: u32,
-    /// Danh hiệu đã đặt (mã vật phẩm, 0 = không có) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.
+    /// Danh hiệu đang đeo (mã vật phẩm, 0 = không đeo) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.
     pub title: u32,
     pub title_name: String,
     /// ms Unix.
     pub title_until: u64,
     /// Điểm thanh vàng đang có (docs/rules/gold-bar.md); chỉ đọc.
     pub gold_bar: u64,
+    /// Sổ danh hiệu (docs/rules/arena.md#danh-hiệu): mọi dòng đang lưu theo mã, kể cả dòng đã hết hạn mà server chưa bỏ.
+    pub titles: Vec<TitleOut>,
+    /// Giờ máy chủ lúc trả lời, ms Unix: trang quản trị tính hạn còn lại theo giờ này.
+    pub now: u64,
+}
+
+/// Một danh hiệu trong Sổ danh hiệu của nhân vật.
+#[derive(Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TitleOut {
+    /// Mã vật phẩm danh hiệu.
+    pub title: u32,
+    pub name: String,
+    /// Hạn, ms Unix.
+    pub until: u64,
+    /// Đang đeo.
+    pub worn: bool,
+    /// Đã hết hạn lúc `now` (người chơi không còn thấy; server bỏ dòng ở lần đổi sổ kế tiếp).
+    pub expired: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -571,6 +590,17 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             },
             title_until: c.title_until,
             gold_bar: c.gold_bar,
+            titles: game_core::titles::book(p, 0)
+                .into_iter()
+                .map(|t| TitleOut {
+                    title: t.title,
+                    name: cat.item_name(t.title),
+                    until: t.until,
+                    worn: t.title == c.title,
+                    expired: t.until <= now,
+                })
+                .collect(),
+            now,
         },
         online: false,
         live: None,

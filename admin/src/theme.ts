@@ -65,6 +65,8 @@ export const GAME = {
   title: '#FDA4AF',
   /** Điểm Thanh vàng của nhân vật. */
   goldBar: '#F59E0B',
+  /** Cúp hạng 1, 2, 3 của Bảng xếp hạng: vàng, bạc, đồng. */
+  medal: ['#D4A017', '#9E9E9E', '#B06D3B'],
 } as const
 
 /** Màu icon của từng nhóm menu (theo `MenuGroupId` của config/pages.ts): icon nhóm và icon các mục trong nhóm. */

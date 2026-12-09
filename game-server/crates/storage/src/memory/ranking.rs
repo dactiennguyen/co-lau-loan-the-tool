@@ -9,12 +9,14 @@ use game_core::ranking::{self, Entry, Mine, Row, Source};
 use super::{Memory, MemoryStore};
 use crate::{BoxFuture, RankingStore, StoreError};
 
-/// Mốc của một nhân vật, như các cột `level_reached_at`, `equip_plus`, `plus_reached_at` (migration 0016).
+/// Mốc của một nhân vật, như các cột `level_reached_at`, `equip_plus`, `plus_reached_at` (migration 0016) và
+/// `fame_reached_at` (migration 0058).
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Stamps {
     level_at: u64,
     plus: u32,
     plus_at: u64,
+    fame_at: u64,
 }
 
 pub(crate) fn created(stamps: &mut HashMap<i64, Stamps>, id: i64) {
@@ -27,12 +29,16 @@ pub(crate) fn created(stamps: &mut HashMap<i64, Stamps>, id: i64) {
     );
 }
 
-/// Sau `update_player`: cấp đổi thì ghi lúc đạt cấp, tổng cấp cường hoá đổi thì ghi lúc đổi.
-pub(crate) fn stamp(stamps: &mut HashMap<i64, Stamps>, level_before: u16, after: &Player) {
+/// Sau `update_player`: cấp đổi thì ghi lúc đạt cấp, tổng cấp cường hoá đổi thì ghi lúc đổi, danh vọng đổi thì ghi
+/// lúc đổi. `before` là `(cấp, danh vọng)` trước khi sửa.
+pub(crate) fn stamp(stamps: &mut HashMap<i64, Stamps>, before: (u16, u32), after: &Player) {
     let s = stamps.entry(after.character.id).or_default();
     let now = now_ms();
-    if after.character.level != level_before {
+    if after.character.level != before.0 {
         s.level_at = now;
+    }
+    if after.character.fame != before.1 {
+        s.fame_at = now;
     }
     let plus = ranking::total_plus(&after.equipment);
     if plus != s.plus {
@@ -53,6 +59,8 @@ fn entries(m: &Memory) -> Vec<Entry> {
                 level_at: s.level_at,
                 plus: s.plus,
                 plus_at: s.plus_at,
+                fame: c.fame,
+                fame_at: s.fame_at,
             }
         })
         .collect()

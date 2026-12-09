@@ -26,7 +26,8 @@ import { formatCount, formatDay, formatLockUntil, formatTime } from '@/lib/forma
 import { EQUIP_SLOTS } from '@/lib/constants'
 import { ElementTag, ItemElementCell, ItemKindCell, ItemLinesCell, ItemNameCell, LockedTag, MONEY, OnlineTag, ToneTag, statColor } from '@/components/GameCells'
 import { StatCard } from '@/components/StatCard'
-import type { Item, PlayerDetail, Quest } from '@/types'
+import { timeLeft } from '@/lib/titleBook'
+import type { Item, OwnedTitle, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
@@ -200,6 +201,7 @@ export function PlayerDetailPage() {
               ),
             },
             { key: 'quests', label: 'Nhiệm vụ', children: <QuestsTab quests={d.quests} /> },
+            { key: 'titles', label: `Sổ danh hiệu (${c.titles.length})`, children: <TitlesTab c={c} /> },
             { key: 'daily', label: 'Hằng ngày và Phúc lợi', children: <DailyTab d={d} /> },
             { key: 'friends', label: 'Bạn bè', children: <FriendsTab id={c.id} /> },
             { key: 'mails', label: `Thư${d.unreadMail ? ` (${d.unreadMail} chưa đọc)` : ''}`, children: <MailsTab id={c.id} /> },
@@ -419,9 +421,43 @@ function DailyTab({ d }: { d: PlayerDetail }) {
   )
 }
 
-/** Ô "Danh hiệu": tên và hạn (còn tác dụng khi hạn chưa qua, như `titles::active` của server). */
+/** Ô "Danh hiệu": danh hiệu đang đeo và hạn còn lại theo giờ máy chủ (còn tác dụng khi hạn chưa qua, như `titles::active`). */
 function titleText(c: PlayerDetail['character']): string {
-  if (!c.title) return 'Không có'
+  if (!c.title) return 'Không đeo'
   const name = c.titleName || `#${c.title}`
-  return c.titleUntil > Date.now() ? `${name} · tới ${formatTime(c.titleUntil)}` : `${name} (hết hạn)`
+  return c.titleUntil > c.now ? `${name} · còn ${timeLeft(c.titleUntil, c.now)}` : `${name} (hết hạn)`
+}
+
+/** Sổ danh hiệu: mọi danh hiệu nhân vật đang giữ, hạn còn lại (số nổi nhất) theo giờ máy chủ, dòng nào đang đeo. */
+function TitlesTab({ c }: { c: PlayerDetail['character'] }) {
+  return (
+    <Table<OwnedTitle>
+      rowKey="title"
+      size="small"
+      pagination={false}
+      dataSource={c.titles}
+      locale={{ emptyText: 'Sổ danh hiệu trống' }}
+      columns={[
+        { title: 'Mã', dataIndex: 'title', width: 80, align: 'right' },
+        { title: 'Danh hiệu', dataIndex: 'name', render: (v: string, t) => <span style={{ color: GAME.title }}>{v || `#${t.title}`}</span> },
+        {
+          title: 'Còn lại',
+          key: 'left',
+          width: 200,
+          align: 'right',
+          sorter: (a, b) => a.until - b.until,
+          render: (_, t) => (
+            <b style={{ fontSize: 16, color: t.expired ? BRAND.error : BRAND.text }}>{timeLeft(t.until, c.now)}</b>
+          ),
+        },
+        { title: 'Hết hạn lúc', dataIndex: 'until', width: 180, render: (v: number) => <Typography.Text type="secondary">{formatTime(v)}</Typography.Text> },
+        {
+          title: '',
+          key: 'worn',
+          width: 110,
+          render: (_, t) => (t.worn ? <ToneTag tone={GAME.title}>Đang đeo</ToneTag> : t.expired ? <ToneTag tone={BRAND.error}>Hết hạn</ToneTag> : ''),
+        },
+      ]}
+    />
+  )
 }

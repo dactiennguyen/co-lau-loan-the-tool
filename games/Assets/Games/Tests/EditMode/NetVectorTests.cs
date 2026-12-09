@@ -147,7 +147,7 @@ namespace Games.Tests
             Same(V("c2s Hello", Opcodes.C2S.Hello).Bytes, SessionMessages.Hello(), "Hello");
             (int version, string name) = SessionMessages.Welcome(V("s2c Welcome", Opcodes.S2C.Welcome).Bytes);
             Assert.AreEqual(Opcodes.ProtocolVersion, version);
-            Assert.AreEqual(14, version, "giao thức 14: thanh vàng");
+            Assert.AreEqual(15, version, "giao thức 15: thanh vàng");
             Assert.AreEqual("game-server", name);
             Same(V("c2s Ping", Opcodes.C2S.Ping).Bytes, SessionMessages.Ping(0xDEADBEEF), "Ping");
             Assert.AreEqual(0xDEADBEEF, SessionMessages.Pong(V("s2c Pong", Opcodes.S2C.Pong).Bytes));
@@ -382,7 +382,7 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 4, 3, 2, 1 }, info.Allocated);
             Assert.AreEqual(2u, info.SkillPoints);
             Assert.AreEqual((0, false), (info.Aura, info.HideHat));
-            Assert.AreEqual((8650ul, 10_000ul), (info.GoldBar, info.GoldBarCap), "thanh vàng và mức đầy ở cuối gói (giao thức 14)");
+            Assert.AreEqual((8650ul, 10_000ul), (info.GoldBar, info.GoldBarCap), "thanh vàng và mức đầy ở cuối gói (giao thức 15)");
             Same(infoBytes, CharacterMessages.Info(info), "CharacterInfo mã hoá lại");
             byte[] hiddenBytes = V("s2c CharacterInfo(hide hat)", Opcodes.S2C.CharacterInfo).Bytes;
             CharacterInfo hidden = CharacterMessages.Info(hiddenBytes);

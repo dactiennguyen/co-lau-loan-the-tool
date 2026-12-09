@@ -50,6 +50,12 @@ namespace Games.Dev
         public void OpenedPanel(int panel) { }
         public void HideHat(CharacterRecord c) { }
         public string Sell(HudState s, int slot, int quantity, long price) => MockWorld.Sell(s, slot, quantity, price);
+        public void OpenTitles(HudState s) { }
+        public string WearTitle(HudState s, int title)
+        {
+            s.Titles.Worn = title > 0 ? title : -1;
+            return "";
+        }
         public IPlayerFeed Players(MapData map) => MockPlayers.Count > 0 ? new MockPlayers(map) : null;
     }
 }

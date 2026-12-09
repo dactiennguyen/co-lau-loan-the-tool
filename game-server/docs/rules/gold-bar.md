@@ -79,7 +79,7 @@ sổ lịch sử trong game.
 
 ## Lịch sử
 
-Chỉ trang quản trị đọc. Mỗi lần đổi một dòng `gold_bar_log` (migration 0058), giữ mãi: lúc đổi (ms Unix), tài khoản, nhân
+Chỉ trang quản trị đọc. Mỗi lần đổi một dòng `gold_bar_log` (migration 0060), giữ mãi: lúc đổi (ms Unix), tài khoản, nhân
 vật, ngày đầu của kỳ, mức thưởng (1 lần đầu, 2 các lần sau), loại tiền (0 Xu, 1 Xu khóa, 2 Lượng), số, `cap` đã dùng, điểm
 của thanh trước và sau lần đổi. API: `GET /gold-bar/history` ([admin.md](admin.md#thanh-vàng)).
 
@@ -102,7 +102,7 @@ còn dòng này vẫn đọc được, giá trị bị bỏ qua.
 
 <a id="gói-tin"></a>
 
-## Gói tin (giao thức 14)
+## Gói tin (giao thức 15)
 
 | Gói | Thêm |
 |---|---|
@@ -110,7 +110,7 @@ còn dòng này vẫn đọc được, giá trị bị bỏ qua.
 | BattleEnd (s2c 20) | sau danh sách đồ rơi: `u64 điểm thanh vàng` vừa cộng (0 khi thua, bỏ chạy, trận với người). `u64 Xu` chỉ còn Xu gốc của quái |
 
 Sau trận thắng server gửi BattleEnd, các Notice (kể cả lời đổi thưởng) rồi CharacterInfo đã có thanh sau khi đổi. Client
-vẽ thanh = điểm / mức đầy. **Server (giao thức 14) và bản Game phải lên cùng lúc**: client cũ không vào được server mới và
+vẽ thanh = điểm / mức đầy. **Server (giao thức 15) và bản Game phải lên cùng lúc**: client cũ không vào được server mới và
 ngược lại.
 
 ## Test

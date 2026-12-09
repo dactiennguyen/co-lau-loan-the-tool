@@ -32,7 +32,10 @@ theo server, client chỉ hoạt cảnh); bước 6 có mã quà tặng (tab Gif
 mở vật phẩm, bạn bè và chat riêng, Bảng xếp hạng, Lật hình may mắn, Pháp sư (nâng cấp, chuyển hoá, tách đá, luyện đá, chế tạo), Đổi
 lượng và Điểm năng động của Hương Lão, Sứ quân (06/12, giao thức 9: bảng Sứ quân, lời mời, chat kênh Sứ quân, thẻ trên đầu;
 07/12, giao thức 10: Doanh Trại (hộp khu ghi tên sứ quân, không đổi khu) và bảng Hậu cần `LogisticsWindow` (Binh pháp, Quân nhu);
-`Core/Clan/RemoteClan.cs`, luật `Core/Clan/ClanCamp.cs`, Offline là server giả `Dev/MockClan.cs`), thanh vàng (09/12, giao thức 14:
+`Core/Clan/RemoteClan.cs`, luật `Core/Clan/ClanCamp.cs`, Offline là server giả `Dev/MockClan.cs`), Sổ danh hiệu (09/12, giao thức 14: cửa sổ Danh hiệu theo
+gói Titles của server, Đeo / Tháo gửi TitleWear, sổ đang mở vẽ lại khi gói về; `Core/Character/RemoteCharacter.cs`,
+`RemoteWorldSource.ApplyTitle`),
+thanh vàng (09/12, giao thức 15:
 thanh thứ ba của Bản thân và của hộp Thưởng theo server, xem [Thanh vàng](#thanh-vàng)). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
 ở cả hai chế độ cho tới khi xong bước 6.
 
@@ -149,7 +152,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | HUD | Online |
 |---|---|
 | Thanh HP/EXP, tiền, cửa sổ Bản thân (chỉ số, tiềm năng, điểm) | CharacterInfo 8. Tiềm năng của server theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực; client là Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`RemoteWorldSource` đổi) |
-| Thanh vàng (thanh thứ ba của Bản thân) | hai trường cuối của CharacterInfo 8, `u64 thanh vàng, u64 mức đầy` (giao thức 14) → `HudState.Character.GoldBar` / `GoldBarCap` ([Thanh vàng](#thanh-vàng)) |
+| Thanh vàng (thanh thứ ba của Bản thân) | hai trường cuối của CharacterInfo 8, `u64 thanh vàng, u64 mức đầy` (giao thức 15) → `HudState.Character.GoldBar` / `GoldBarCap` ([Thanh vàng](#thanh-vàng)) |
 | Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), không hình; độ bền tối đa lấy của server |
 | Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
@@ -224,7 +227,7 @@ trong `GameApp`, gắn vào HUD trong `WorldScreen`; Offline chạy bản giả 
 | Lật hình may mắn (Sự kiện) | `EventsWindow` theo `com.g.e.sqcp`: chọn một ô rồi Chọn (1 lượt) hay Lật x10 (10 lượt) gửi LuckyFlip 200, LuckyResult 200 lật ô và hiện quà; mỗi lượt tốn 1 Vé may mắn (cửa hàng Lượng bán 5 Lượng). Luật và bảng quà tạm: [lucky.md](../game-server/docs/rules/lucky.md) | `MockLuckyFlip` |
 | Pháp sư | nút lá của menu NPC Pháp sư mở `SmithWindow` ở client (`WorldScreen.HookSmith`): Nâng cấp [Thường]/[Cẩn thận], Chuyển hoá, Tách đá (`com.g.e.sqjf`), Luyện đá (`com.g.e.sqad`); mỗi lần đặt / bỏ món gửi lại đủ ô (110–113, bắt đầu = 1), nhận SmithQuote 110, SmithResult 111, UpgradePreview 151 | `MockSmith` |
 | Chế tạo (Pháp sư) | `RemoteCraft` hỏi CraftList 160 một lần mỗi phiên (khi nói chuyện với Pháp sư hay chọn Chế tạo); `WorldScreen.HookCraft` bắt nút lá: Nón/Áo/Vũ khí/Nhẫn hiện menu bậc "Bậc I (Lv 21)"…, Đổi Băng Tâm hiện menu "Đổi 1 bình / 5 bình / hết" (lời như `s2c/57` game gốc), bậc, Chế tạo cánh, Chế Băng Kiếm mở `CraftWindow` (`com.g.e.sqad` n = 2 / 3 ô): đặt cả chồng ở Hành trang, chữ công thức và cờ sẵn sàng do client tính (`CraftBench`), Kết hợp gửi Craft 161; CraftResult 161 hay Notice (từ chối khi kết quả không về sau 0,75 s); nút đổi gửi Craft (16, 1 / 5 / 0) ngay | `MockCraft` chép công thức từ world.toml |
-| Bảng xếp hạng | `RemoteRanking`: mở cửa sổ BXH gửi RankingOpen 130 (server trả RankingTabs 130 rồi RankingList 131 của tab 0; đang ở tab khác thì xin thêm tab đó), bấm tab gửi RankingTab 131. `WorldScreen` (`WorldRanking`) đổ bảng vào `HudState` bằng `HudRanking.Apply` rồi vẽ lại cửa sổ đang mở; tab chưa về hiện "Đang tải..." (bảng mẫu của nguồn giả không hiện), tab đã tải lần trước hiện ngay trong lúc chờ số mới. Hạng của mình 0 của server là "Bạn chưa có tên trong bảng". Luật: [ranking.md](../game-server/docs/rules/ranking.md) | `MockWorld.Ranking` (bảng mẫu) |
+| Bảng xếp hạng | `RemoteRanking`: mở cửa sổ BXH gửi RankingOpen 130 (server trả RankingTabs 130 rồi RankingList 131 của tab 0; đang ở tab khác thì xin thêm tab đó), bấm tab gửi RankingTab 131. `WorldScreen` (`WorldRanking`) đổ bảng vào `HudState` bằng `HudRanking.Apply` rồi vẽ lại cửa sổ đang mở; tab chưa về hiện "Đang tải..." (bảng mẫu của nguồn giả không hiện), tab đã tải lần trước hiện ngay trong lúc chờ số mới. Hạng của mình 0 của server là "Bạn chưa có tên trong bảng". Danh sách tab là của server: RankingTabs khác hàng tab đang vẽ thì cửa sổ dựng lại hàng tab, nên tab server thêm (11 "Danh vọng") hiện ngay; tab Đấu Trường là mã 7–10. Luật: [ranking.md](../game-server/docs/rules/ranking.md) | `MockWorld.Ranking` (bảng mẫu) |
 | Hương Lão: Đổi lượng, Điểm năng động | không có gói riêng, không có cửa sổ (như game gốc: menu con `s2c/57`): server dựng menu con cho NpcChoose của hai dòng này và làm việc khi chọn (Notice, CharacterInfo), client vẽ NpcSay như mọi menu NPC. Đổi lượng: "Con muốn đổi gì." với hai dòng đổi, chọn là đổi ngay. Điểm năng động: lời điểm tuần / hạn mức / suất, Đổi Xu, Cách tính điểm (lời với nút OK), Đóng. Luật: [activity.md](../game-server/docs/rules/activity.md) | `MockElder` qua `WorldScreen.AttachElder` (`HookElder`, chỉ Offline): đổi trên ví giả, điểm tĩnh `MockElder.Points` (0) |
 
 Phía Unity: `NetConfig` (chế độ, URI), `NetSession` (bọc `NetClient`, ghi log; `Pump()` mỗi khung hình trong
@@ -255,7 +258,7 @@ thư, chợ của server vào `HudState`, việc của cửa sổ thành gói, O
 
 ### Thanh vàng
 
-Giao thức 14 (`Opcodes.ProtocolVersion`; server và client phải cùng số, nên deploy server và Game publish cùng lúc). Viên vàng
+Giao thức 15 (`Opcodes.ProtocolVersion`; server và client phải cùng số, nên deploy server và Game publish cùng lúc). Viên vàng
 phá được trong trận đánh quái không còn trả Xu: thắng trận thì cộng điểm vào thanh vàng của nhân vật. Thanh đầy thì server tự
 đổi lấy thưởng (trừ một mức đầy, phần dư giữ lại) và báo bằng một Notice thường; người chơi không bấm gì, trong game không có
 cửa sổ lịch sử. Luật của server (điểm mỗi viên, mức đầy, thưởng lần đầu trong kỳ và các lần sau, lịch sử cho quản trị):

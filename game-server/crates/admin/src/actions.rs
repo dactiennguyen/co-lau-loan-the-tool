@@ -675,6 +675,16 @@ pub(crate) struct QuestEdit {
     progress: u32,
 }
 
+/// Một dòng Sổ danh hiệu trong lệnh sửa và trong tóm tắt trước / sau (docs/rules/arena.md#danh-hiệu).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TitleEdit {
+    /// Mã danh hiệu: `title` của một thẻ `[[arena.titles]]`.
+    title: u32,
+    /// Hạn, ms Unix.
+    until: u64,
+}
+
 /// Chỉ gửi trường cần đổi. Đổi bản đồ thì cần cả `x`, `y`.
 #[derive(Debug, Default, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
@@ -692,10 +702,17 @@ pub(crate) struct EditReq {
     luong: Option<u64>,
     /// Danh vọng (docs/rules/arena.md#danh-vọng), 0…2.000.000.000.
     fame: Option<u32>,
-    /// Danh hiệu đang đeo: mã danh hiệu của một thẻ `[[arena.titles]]`, 0 là bỏ danh hiệu (docs/rules/arena.md#danh-hiệu).
+    /// Danh hiệu đang đeo (docs/rules/arena.md#danh-hiệu): mã danh hiệu của một thẻ `[[arena.titles]]`; 0 là tháo (danh
+    /// hiệu ở lại trong Sổ danh hiệu). Khác 0: có `titleUntil` thì danh hiệu vào sổ với hạn đó (cấp mới hay đổi hạn) rồi
+    /// được đeo; không có `titleUntil` thì sổ phải đang có danh hiệu đó.
     title: Option<u32>,
-    /// Hạn danh hiệu, ms Unix (cần khi đặt `title` khác 0).
+    /// Hạn, ms Unix, của danh hiệu `title`; không gửi `title` thì là hạn của danh hiệu đang đeo.
     title_until: Option<u64>,
+    /// Cấp hay đổi hạn các danh hiệu trong Sổ danh hiệu, không đổi danh hiệu đang đeo (đang đeo đúng danh hiệu đó thì hạn
+    /// đang đeo đổi theo). Làm sau `removeTitles`, trước `title`.
+    grant_titles: Option<Vec<TitleEdit>>,
+    /// Bỏ các danh hiệu khỏi Sổ danh hiệu; đang đeo thì tháo. Làm trước `grantTitles`, `title`.
+    remove_titles: Option<Vec<u32>>,
     /// Đang online thì đẩy ra rồi sửa (không có thì trả 409).
     #[serde(default)]
     kick: bool,
@@ -722,8 +739,11 @@ pub(crate) struct Summary {
     xu_khoa: u64,
     luong: u64,
     fame: u32,
+    /// Danh hiệu đang đeo và hạn của nó.
     title: u32,
     title_until: u64,
+    /// Sổ danh hiệu (mọi dòng đang lưu, kể cả đã hết hạn chưa bị bỏ).
+    titles: Vec<TitleEdit>,
     quest: Option<QuestSummary>,
 }
 
@@ -748,6 +768,13 @@ fn summary(p: &Player, quest: Option<u32>) -> Summary {
         fame: c.fame,
         title: c.title,
         title_until: c.title_until,
+        titles: game_core::titles::book(p, 0)
+            .into_iter()
+            .map(|t| TitleEdit {
+                title: t.title,
+                until: t.until,
+            })
+            .collect(),
         quest: quest.and_then(|id| {
             p.quests
                 .iter()
@@ -775,7 +802,9 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
         || r.luong.is_some()
         || r.fame.is_some()
         || r.title.is_some()
-        || r.title_until.is_some();
+        || r.title_until.is_some()
+        || r.grant_titles.as_ref().is_some_and(|v| !v.is_empty())
+        || r.remove_titles.as_ref().is_some_and(|v| !v.is_empty());
     if !any {
         return Err(ApiError::invalid(AdminError::NothingToEdit));
     }
@@ -834,16 +863,19 @@ pub(crate) fn check_edit(cat: &game_core::data::Catalog, r: &EditReq) -> Result<
             max: game_core::titles::FAME_MAX.into(),
         }));
     }
-    if let Some(t) = r.title.filter(|&t| t != 0) {
-        if !game_core::titles::is_title(cat, t) {
-            return Err(ApiError::invalid(AdminError::NoTitle { id: t.into() }));
-        }
-        if r.title_until.is_none() {
+    // Mã danh hiệu kiểm ở `apply_titles`: cần sổ của nhân vật (danh hiệu đang có mà thẻ đã bị bỏ khỏi cấu hình vẫn sửa được).
+    let grants = r.grant_titles.as_deref().unwrap_or_default();
+    for u in r
+        .title_until
+        .into_iter()
+        .chain(grants.iter().map(|g| g.until))
+    {
+        if u == 0 {
             return Err(ApiError::invalid(AdminError::NeedTitleUntil));
         }
-    }
-    if r.title_until.is_some_and(|u| u > i64::MAX as u64) {
-        return Err(ApiError::invalid(AdminError::TitleUntilTooLarge));
+        if u > i64::MAX as u64 {
+            return Err(ApiError::invalid(AdminError::TitleUntilTooLarge));
+        }
     }
     for (v, c) in [
         (r.xu, Currency::Xu),
@@ -866,6 +898,7 @@ pub(crate) fn apply_edit(
     p: &mut Player,
     r: &EditReq,
 ) -> Result<(), ApiError> {
+    apply_titles(cat, p, r)?;
     let c = &mut p.character;
     if let Some(l) = r.level {
         if l > c.level {
@@ -906,15 +939,6 @@ pub(crate) fn apply_edit(
     if let Some(v) = r.fame {
         c.fame = v;
     }
-    match r.title {
-        Some(0) => (c.title, c.title_until) = (0, 0),
-        Some(t) => (c.title, c.title_until) = (t, r.title_until.unwrap_or(0)),
-        None => {
-            if let Some(u) = r.title_until {
-                c.title_until = u;
-            }
-        }
-    }
     if let Some(q) = r.quest {
         let row = game_core::model::QuestProgress {
             quest_id: q.id,
@@ -932,6 +956,62 @@ pub(crate) fn apply_edit(
         game_core::stats::refill(cat, p);
     }
     game_core::stats::clamp(cat, p);
+    Ok(())
+}
+
+/// Phần Sổ danh hiệu của lệnh sửa, theo thứ tự: bỏ (`removeTitles`), cấp hay đổi hạn (`grantTitles`), rồi danh hiệu đang
+/// đeo (`title`, `titleUntil`). Sổ và danh hiệu đang đeo luôn khớp nhau (`game_core::titles`).
+///
+/// Mã cấp hay đeo phải là `title` của một thẻ `[[arena.titles]]`, hoặc đang có trong sổ của nhân vật (thẻ đã bị bỏ khỏi cấu
+/// hình thì danh hiệu đang có vẫn đổi hạn, đeo được).
+fn apply_titles(
+    cat: &game_core::data::Catalog,
+    p: &mut Player,
+    r: &EditReq,
+) -> Result<(), ApiError> {
+    use game_core::titles;
+    for &t in r.remove_titles.as_deref().unwrap_or_default() {
+        if !titles::remove(p, t) {
+            return Err(ApiError::invalid(AdminError::TitleNotInBook {
+                id: t.into(),
+            }));
+        }
+    }
+    let known = |p: &Player, t: u32| {
+        titles::is_title(cat, t) || titles::book(p, 0).iter().any(|row| row.title == t)
+    };
+    for g in r.grant_titles.as_deref().unwrap_or_default() {
+        if !known(p, g.title) {
+            return Err(ApiError::invalid(AdminError::NoTitle {
+                id: g.title.into(),
+            }));
+        }
+        titles::set_until(p, g.title, g.until);
+    }
+    match (r.title, r.title_until) {
+        (Some(0), _) => {
+            titles::set_worn(p, 0);
+        }
+        (Some(t), until) => {
+            if !known(p, t) {
+                return Err(ApiError::invalid(AdminError::NoTitle { id: t.into() }));
+            }
+            if let Some(u) = until {
+                titles::set_until(p, t, u);
+            }
+            if !titles::set_worn(p, t) {
+                return Err(ApiError::invalid(AdminError::NeedTitleUntil));
+            }
+        }
+        (None, Some(u)) => {
+            let worn = p.character.title;
+            if worn == 0 {
+                return Err(ApiError::invalid(AdminError::NoWornTitle));
+            }
+            titles::set_until(p, worn, u);
+        }
+        (None, None) => {}
+    }
     Ok(())
 }
 

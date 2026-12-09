@@ -24,9 +24,8 @@ namespace Games.UI.Screens
         /// <summary>Nhóm (tab) của danh hiệu Đấu Trường: Chung, như sổ mẫu của game gốc (723, 724 ở nhóm 0).</summary>
         public const int ArenaGroup = 0;
 
+        /// <summary>Mã danh hiệu đang đeo; −1 khi không đeo.</summary>
         public int Worn = -1;
-        /// <summary>Online: sổ chỉ xem, không có nút Đeo / Tháo (server đeo danh hiệu khi dùng thẻ).</summary>
-        public bool ReadOnly;
         public List<TitleEntry> Entries = new List<TitleEntry>();
     }
 }

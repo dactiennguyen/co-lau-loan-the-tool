@@ -32,14 +32,14 @@ pub fn use_item_at(
     let it = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
     let def = cat.item(it.item_id).ok_or(CommonError::ItemGone)?;
     if let Some(card) = crate::titles::card(cat, it.item_id) {
-        let worn = crate::titles::wear(&mut p.character, card, now);
+        let got = crate::titles::grant(p, card, now);
         let (item, title) = (def.name.clone(), cat.item_name(card.title));
-        let days = crate::titles::days_left(&p.character, now);
+        let days = crate::titles::days_until(got.until, now);
         out.notices
-            .push(if worn.before != 0 && worn.before != card.title {
-                InventoryNotice::TitleReplaced {
+            .push(if got.before != 0 && got.before != card.title {
+                InventoryNotice::TitleSwitched {
                     item,
-                    before: cat.item_name(worn.before),
+                    before: cat.item_name(got.before),
                     title,
                     days,
                 }
@@ -47,6 +47,7 @@ pub fn use_item_at(
                 InventoryNotice::TitleWorn { item, title, days }
             });
         out.character_changed = true;
+        out.titles_changed = true;
         return consume(p, slot, out);
     }
     let effect = def.use_effect.as_ref().ok_or(InventoryError::NotUsable {

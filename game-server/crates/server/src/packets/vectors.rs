@@ -62,6 +62,7 @@ use super::quests::{
 use super::ranking::client as ranking_client;
 use super::ranking::{
     arena_tabs_body, list_body as ranking_list_body, tabs_body as ranking_tabs_body,
+    tabs_of as ranking_tabs_of,
 };
 use super::smith::client as smith_client;
 use super::smith::shop_body;
@@ -69,6 +70,8 @@ use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
 use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
+use super::titles::client as titles_client;
+use super::titles::titles_body;
 use super::zones::client as zones_client;
 use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
@@ -118,6 +121,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     titled.character.fame = 1234;
     titled.character.title = 726;
     titled.character.title_until = 1_800_000_000_000;
+    // Sổ danh hiệu (giao thức 14): hai danh hiệu, đang đeo 726; `titled` giữ nguyên byte của CharacterInfo(title).
+    let mut booked = titled.clone();
+    booked.titles = vec![
+        game_core::model::OwnedTitle {
+            title: 723,
+            until: 1_700_600_000_000,
+        },
+        game_core::model::OwnedTitle {
+            title: 726,
+            until: 1_800_000_000_000,
+        },
+    ];
     let mut hidden = p.clone();
     hidden.character.hide_hat = true;
     let layouts = Layouts::builtin();
@@ -883,6 +898,33 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::ARENA_MATCH_FOUND,
             match_found_body(3, &other, 1274, 995),
         ),
+        // ---- 14: Sổ danh hiệu ----
+        ("c2s", "Titles", c2s::TITLES, Vec::new()),
+        (
+            "c2s",
+            "TitleWear",
+            c2s::TITLE_WEAR,
+            titles_client::title_wear(726),
+        ),
+        (
+            "c2s",
+            "TitleWear(off)",
+            c2s::TITLE_WEAR,
+            titles_client::title_wear(0),
+        ),
+        (
+            "s2c",
+            "Titles",
+            s2c::TITLES,
+            titles_body(&booked, 1_700_000_000_000),
+        ),
+        (
+            "s2c",
+            "Titles(empty)",
+            s2c::TITLES,
+            titles_body(&p, 1_700_000_000_000),
+        ),
+        // ---- 14: Sổ danh hiệu: hết ----
         (
             "s2c",
             "WatchMatch(ranked)",
@@ -1658,7 +1700,14 @@ fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             c2s::RANKING_TAB,
             ranking_client::ranking_tab(game_core::ranking::PLUS),
         ),
-        ("s2c", "RankingTabs", s2c::RANKING_TABS, ranking_tabs_body()),
+        // Mẫu là 7 tab của game gốc: dạng gói không đổi khi server thêm tab Danh vọng (mã 11) vào danh sách, nên vector
+        // (và test C# đọc nó) giữ nguyên từng byte.
+        (
+            "s2c",
+            "RankingTabs",
+            s2c::RANKING_TABS,
+            ranking_tabs_of(&game_core::ranking::TABS[..7]),
+        ),
         (
             "s2c",
             "RankingList",
@@ -1684,6 +1733,13 @@ fn ranking_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "RankingTab(arena)",
             c2s::RANKING_TAB,
             ranking_client::ranking_tab(9),
+        ),
+        // Đúng gói server gửi cho BXH chung từ 09/12: 8 tab, tab cuối là Danh vọng (mã 11).
+        (
+            "s2c",
+            "RankingTabs(fame)",
+            s2c::RANKING_TABS,
+            ranking_tabs_body(),
         ),
         (
             "s2c",

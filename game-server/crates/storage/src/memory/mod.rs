@@ -25,8 +25,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use game_core::model::{
-    name_key, Account, BagItem, Character, Daily, Equipped, Player, QuestProgress, SkillLevel,
-    Welfare,
+    name_key, Account, BagItem, Character, Daily, Equipped, OwnedTitle, Player, QuestProgress,
+    SkillLevel, Welfare,
 };
 
 use crate::{BoxFuture, Store, StoreError, Update};
@@ -80,6 +80,8 @@ struct Memory {
     /// Mốc của Bảng xếp hạng (`ranking.rs`).
     stamps: HashMap<i64, ranking::Stamps>,
     welfare: HashMap<i64, Welfare>,
+    /// Sổ danh hiệu (bảng `character_titles`), theo mã danh hiệu.
+    titles: HashMap<i64, Vec<OwnedTitle>>,
     /// Điểm tuần Đấu Trường xếp hạng (`arena.rs`).
     arena: HashMap<i64, game_core::arena::ranked::Standing>,
     /// Tuần đã trả xong thư thưởng tuần Đấu Trường.
@@ -208,10 +210,11 @@ impl MemoryStore {
             skills: m.skills.get(&character_id).cloned().unwrap_or_default(),
             daily: m.daily.get(&character_id).copied().unwrap_or_default(),
             welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
+            titles: m.titles.get(&character_id).cloned().unwrap_or_default(),
         };
-        let level = p.character.level;
+        let before = (p.character.level, p.character.fame);
         f(&mut p);
-        ranking::stamp(&mut m.stamps, level, &p);
+        ranking::stamp(&mut m.stamps, before, &p);
         m.characters[i] = p.character;
         m.bags.insert(character_id, p.bag);
         m.quests.insert(character_id, p.quests);
@@ -219,6 +222,9 @@ impl MemoryStore {
         m.skills.insert(character_id, p.skills);
         m.daily.insert(character_id, p.daily);
         m.welfare.insert(character_id, p.welfare);
+        // Như PostgreSQL: đọc lại theo thứ tự mã danh hiệu.
+        p.titles.sort_by_key(|t| t.title);
+        m.titles.insert(character_id, p.titles);
         Ok(())
     }
 }

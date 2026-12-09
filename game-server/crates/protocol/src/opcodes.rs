@@ -145,6 +145,11 @@ pub mod c2s {
     /// như dòng Báo danh của Lôi Đài Quan (đứng ở Đấu Trường, cấp ≥ 30, phiên đang mở, không trong trận) trừ khoảng cách tới
     /// NPC. Trả ArenaStatus rồi Notice như dòng đó; ngoài Đấu Trường chỉ Notice "Chỉ báo danh được trong Đấu Trường".
     pub const ARENA_SIGNUP: u16 = 242;
+    /// Sổ danh hiệu (giao thức 14, docs/rules/arena.md#danh-hiệu) [project đặt]: xin sổ (rỗng), trả Titles.
+    pub const TITLES: u16 = 243;
+    /// Đeo một danh hiệu trong sổ, hay tháo danh hiệu đang đeo: `u16 danh hiệu` (0 = Tháo). Trả Notice, CharacterInfo, Titles;
+    /// người cùng khu nhận PlayerLook.
+    pub const TITLE_WEAR: u16 = 244;
     /// Sứ quân (`docs/rules/clan.md#giao-thức`; như `c2s/1265` của game gốc, giữ số lệnh): `u8 lệnh` + trường của lệnh.
     /// Trả Clan và Notice. Dùng được trong trận.
     pub const CLAN: u16 = 250;
@@ -316,6 +321,10 @@ pub mod s2c {
     /// Ghép được trận xếp hạng (như `s2c/1112`; dữ liệu cho thẻ VS client hiện lúc vào trận), gửi từng bên ngay trước DuelStart:
     /// `u8 bậc`, đối thủ như một người của Players, `u32 điểm của đối thủ, u32 điểm của mình`.
     pub const ARENA_MATCH_FOUND: u16 = 241;
+    /// Sổ danh hiệu (giao thức 14) [project đặt]: `u64 giờ máy chủ (ms Unix), u16 đang đeo (0 = không đeo), u16 n, n × {u16
+    /// danh hiệu, u64 hạn (ms Unix)}`, chỉ danh hiệu còn hạn, theo mã. Trả Titles (c2s), và server tự gửi khi sổ đổi: dùng thẻ
+    /// danh hiệu, Đeo, Tháo, một danh hiệu hết hạn.
+    pub const TITLES: u16 = 243;
     /// Sứ quân (như `s2c/1265`): `u8 loại` (0 Mine, 1 List, 6 Applications, 11 Members, 22 Logs, 23 Activity, 100 Config,
     /// 102 Invite) + thân (`docs/rules/clan.md#s2c-250-clan-u8-loại--thân`). Config gửi lúc vào game; Invite tới người được mời.
     pub const CLAN: u16 = 250;

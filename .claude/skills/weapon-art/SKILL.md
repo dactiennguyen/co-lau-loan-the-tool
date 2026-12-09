@@ -138,8 +138,11 @@ sheets, `gear_wfx.py`, `mirror_gear.py`). Worked example: `design/gear-art/ai/ph
 
 ## Status (07/12)
 
-Done, art only, **not wired**: Phán Quan Bút 89400, Bảo Liên Đăng 89500, Nhật Nguyệt Luân 89600, Nhuyễn Tiên 89700,
-Băng Long Kiếm 89800.
+Done: Phán Quan Bút 89400, Bảo Liên Đăng 89500, Nhật Nguyệt Luân 89600, Nhuyễn Tiên 89700, Băng Long Kiếm 89800.
+Assets are in the game (07/12): `design/gear-art/install_weapons.py` copies sheet, wfx pages, encoded `wfx_*.dat.bytes`
+(`wfx_encode.ts`) and icon (i347–i351) into `games/Assets/GameAssets` with hand-made `.meta` (GUID = md5), then run
+`export:characters`, `src/cli/export-character-fx.ts`, `export:items`. A new weapon: add it to `WEAPONS` there.
+Not done (the user will do it): items in `data/items.json`, stats, the Bậc IV recipe in `world.toml`.
 
 ## Finishing a weapon: tidy, then commit (only when the user says commit)
 
