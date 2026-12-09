@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png, on a flat magenta #FF00FF background:
+- LEFT: a chibi MAN from a 2D mobile RPG in his standing pose (facing left, empty hands), wearing an old level-101 outfit;
+- MIDDLE: a chibi WOMAN from the same game in the same pose, wearing the female version of that old outfit{weapon_in}
+
+TASK: redraw both characters wearing a brand-new level-151 outfit, the set "{name}" ({en}){weapon_task}. Remove the old headpiece (with its hair) and the old armour completely: no part, colour or motif of the old outfit may remain. The new set is the NEXT TIER above the old one: bigger headpiece, more layered armour, a clear dramatic silhouette, richer than the old outfit.
+
+DESIGN OF THE NEW SET:
+{design}
+
+Palette for both: {palette}. The man's and the woman's outfits are clearly the same set ({same}), cut differently.
+
+HAIR AND FACE (important): the hair is short and neat and part of the headpiece. It never falls below the shoulder blades, the fringe stays ABOVE the eyebrows, both eyes and the whole face stay fully visible, and nothing (no cheek guard, no lock, no feather) covers the face. Every lock ends in its own tapered tip.
+
+KEEP EXACTLY for each character: the chibi proportions (big head, small body), the face and eyes, skin colour, the pose, the facing direction, the arms and hands (empty, in the same position), the legs and feet position, the overall size and the place on the canvas. The headpiece sits on the head where the old one was and INCLUDES the hair (the head is bald underneath, so draw all the hair that shows). The armour covers the same body: torso, arms, legs, boots.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the fill colour: {outline}; never pure black), thinner inner lines only where parts meet. Few, big, simple shapes with a clear silhouette. Detail comes from shading, not from lines: each part has a darker area on its lower side, a mid tone, a bright area on top and one clean white highlight shape; smooth dark-to-light gradient inside every shape. {material} A few deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO rows of tiny scales, NO thin filigree clusters, NO tiny symbols or glyphs, NO realistic proportions.
+
+{weapon_keep}Do not put a weapon in the characters' hands. Flat magenta #FF00FF background everywhere else, with no gradient and no glow; no ground shadow, no text, no frame.

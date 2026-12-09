@@ -1,0 +1,40 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is 1536 x 1024 on a flat magenta #FF00FF background (no lines between cells):
+- LEFT third: two reference figures from a 2D chibi mobile RPG wearing the approved NEW level-151 outfit "Dạ Liên (Night Lotus)": a man (top) and a woman (bottom). They are the reference for the DESIGN and COLOURS of the new set. Leave both figures unchanged.
+- RIGHT two thirds: a 3 x 3 grid of square cells. Eight cells hold OLD inventory items of the same game, enlarged, each alone on magenta; the ninth cell (bottom right) is empty. Numbered left to right, top to bottom: 1 men's headpiece, 2 women's headpiece, 3 men's armour, 4 women's armour, 5 men's boots, 6 women's boots, 7 ring, 8 necklace.
+
+Redraw each of the eight old items as the matching item of the NEW set, so that the eight items and the two figures clearly belong to ONE set:
+1. men's headpiece: the gold lotus-bud crown of the man: a tall closed lotus bud of three big amethyst-violet petals (deep violet root, pink-lilac tip) held in a gold rib cage with a small golden flame on its point, on a gold forehead band with one round topaz. Two small jade-green lotus leaves sit at the base of the bud.
+2. women's headpiece: the lotus tiara of the woman: a smaller lotus bud with the golden flame on a gold circlet with the round topaz, and one open violet lotus flower with a topaz centre at the side. Two small jade-green lotus leaves sit at the base of the bud.
+3. men's armour: the layered violet sage robe of the man: deep violet robe with an indigo crossed collar, the hem and sleeves cut into big lotus petals in three tiers (violet, amethyst, pink-lilac tips) with gold rims, the indigo sash with the gold lotus buckle and topaz, lotus-petal shoulder guards, the thin violet silk ribbon floating behind. Jade-green lotus-leaf collar and sash, a layer of big jade-green leaves under the lowest petals, jade-green silk ribbons; petal tips fade to pink-white. The inner robe and the trousers are very dark indigo.
+4. women's armour: the lotus dress of the woman: fitted violet bodice with the gold lotus buckle and topaz, the long skirt of big overlapping lotus petals in three tiers with gold rims, lotus-petal shoulder guards, the floating violet ribbon behind. Jade-green lotus-leaf collar and sash, a layer of big jade-green leaves under the lowest petals, jade-green silk ribbons; petal tips fade to pink-white. The bodice lining under the petals is very dark indigo.
+5. men's boots: a pair of indigo boots with gold toe caps and a small violet lotus petal on each ankle. A small jade-green leaf under each lotus ornament. The boots are very dark indigo, almost black-violet.
+6. women's boots: a pair of slim indigo boots with gold toe caps and a tiny violet lotus at each ankle. A small jade-green leaf under each lotus ornament. The boots are very dark indigo, almost black-violet.
+7. ring: a gold ring whose top is a closed amethyst lotus bud in a gold rib cage with a tiny golden flame. Two small jade-green lotus leaves hold the bud.
+8. necklace: a gold chain necklace whose pendant is an open violet lotus flower with a round topaz in the centre. Two small jade-green lotus leaves under the flower.
+
+How each kind of item is shown (same as the old items):
+- headpiece: the crown or helm ALONE, seen from the front, NO hair, no head, no face, no neck;
+- armour: the garment ALONE as if on an invisible body, seen from the front: no head, no hands, no skin; it copies what the figure wears;
+- boots: a pair, the two boots overlapping a little, turned three-quarter;
+- ring: one ring seen three-quarter from above, the ornament in front;
+- necklace: the chain as a closed loop with the pendant at the bottom centre.
+
+Rules for every cell:
+- the new item sits in the same cell, centred where the old item is, and is about as big as the old item (it may be a different shape, but it must stay well inside its own cell with clear magenta all round and never touch a neighbouring cell);
+- it is a NEW design taken from the reference figures: do not keep the shapes, ornaments or colours of the old item, only its kind, viewing angle and size;
+- these icons are shown very small (96 pixels), so use FEW, BIG, chunky shapes and a thicker outline than on the figures: no fine filigree, no engraving, no tiny scales, no thin chains (chain links are big and few).
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Leave the two figures and the empty cell unchanged; flat magenta #FF00FF everywhere else; no frames, no boxes, no grid lines, no text, no numbers, no shadows on the background.

@@ -1,0 +1,40 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is 1536 x 1024 on a flat magenta #FF00FF background (no lines between cells):
+- LEFT third: two reference figures from a 2D chibi mobile RPG wearing the approved NEW level-151 outfit "Long Khải (ice dragon knight)": a man (top) and a woman (bottom). They are the reference for the DESIGN and COLOURS of the new set. Leave both figures unchanged.
+- RIGHT two thirds: a 3 x 3 grid of square cells. Eight cells hold OLD inventory items of the same game, enlarged, each alone on magenta; the ninth cell (bottom right) is empty. Numbered left to right, top to bottom: 1 men's headpiece, 2 women's headpiece, 3 men's armour, 4 women's armour, 5 men's boots, 6 women's boots, 7 ring, 8 necklace.
+
+Redraw each of the eight old items as the matching item of the NEW set, so that the eight items and the two figures clearly belong to ONE set:
+1. men's headpiece: the open-faced gold dragon crown of the man: gold dragon-head crest holding a round ice pearl, two large swept-back ice-crystal horns, sapphire fin plates at the sides
+2. women's headpiece: the tiara of the woman: slimmer gold dragon crest with the ice pearl, two slim crystal horns, small sapphire fin plates
+3. men's armour: the sapphire plate cuirass of the man with gold edging, the big ice pearl in a gold dragon-claw setting on the chest, the wing-fin shoulder guards, the gold dragon belt, the two tails of the ice-blue cape showing behind, and the armoured legs
+4. women's armour: the sapphire armoured dress of the woman: fitted cuirass with the chest pearl, small wing-fin shoulder guards, the skirt of big overlapping plate petals, the two cape tails behind
+5. men's boots: a pair of heavy sapphire plate boots with gold cuffs and an ice-cyan dragon fin at each heel
+6. women's boots: a pair of slim high sapphire boots with gold cuffs, a small ice-cyan fin at each heel
+7. ring: a thick gold ring whose top is a gold dragon head holding a round ice pearl, a small sapphire fin on each side
+8. necklace: a gold chain necklace whose pendant is a gold dragon claw gripping a round ice pearl, with two sapphire wing fins
+
+How each kind of item is shown (same as the old items):
+- headpiece: the crown or helm ALONE, seen from the front, NO hair, no head, no face, no neck;
+- armour: the garment ALONE as if on an invisible body, seen from the front: no head, no hands, no skin; it copies what the figure wears;
+- boots: a pair, the two boots overlapping a little, turned three-quarter;
+- ring: one ring seen three-quarter from above, the ornament in front;
+- necklace: the chain as a closed loop with the pendant at the bottom centre.
+
+Rules for every cell:
+- the new item sits in the same cell, centred where the old item is, and is about as big as the old item (it may be a different shape, but it must stay well inside its own cell with clear magenta all round and never touch a neighbouring cell);
+- it is a NEW design taken from the reference figures: do not keep the shapes, ornaments or colours of the old item, only its kind, viewing angle and size;
+- these icons are shown very small (96 pixels), so use FEW, BIG, chunky shapes and a thicker outline than on the figures: no fine filigree, no engraving, no tiny scales, no thin chains (chain links are big and few).
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Leave the two figures and the empty cell unchanged; flat magenta #FF00FF everywhere else; no frames, no boxes, no grid lines, no text, no numbers, no shadows on the background.

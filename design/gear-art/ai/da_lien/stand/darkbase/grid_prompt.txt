@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png shows two approved chibi characters (a man and a woman) of a 2D mobile RPG wearing the level-151 set "Dạ Liên" (violet and gold with jade-green leaves and ribbons), plus its weapon at the top right, on flat magenta #FF00FF.
+
+The set is approved in shape and colours, but next to the old sets of the game it looks too bright and glossy: the old sets always have ONE BIG DARK AREA (black armour, dark hair) under the gold and the bright colour, so the bright parts pop and the figure reads clearly at small size. TASK: add that dark base and remove clutter, changing nothing else.
+
+1. DARK BASE: the inner robe / bodice under the petals, the inner side of the sleeves, the trousers and the boots become VERY DARK INDIGO (almost black-violet, with a dark blue-grey highlight); the woman's hair becomes very dark violet. This dark area is large and clearly visible (about 25-30 % of the outfit), flat and clean, with a soft highlight, never black-and-white, never textured.
+2. LESS CLUTTER: only two gems stay: the forehead topaz and the buckle topaz; every other small gem becomes plain gold. Hair is drawn as 4 to 6 big clean locks with one highlight each, never many thin strands.
+3. LINES: one bold, even outline around every shape in a very dark shade of its fill (dark brown around gold, near-black of the hue elsewhere), clearly thicker than the inner lines.
+
+Keep EXACTLY the pose, face, proportions, silhouette, sizes, positions and the main colours of every other part; keep the accent colours. Same style: smooth gradients, one clean highlight per big shape, NO grain, NO noise, NO texture, NO sparkle dust. Leave the weapon unchanged. Flat magenta #FF00FF background everywhere else, with no gradient and no glow; no text, no shadow.

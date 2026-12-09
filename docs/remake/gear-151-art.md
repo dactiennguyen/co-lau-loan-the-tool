@@ -1,7 +1,8 @@
 # Đồ cấp 151: điều tra đồ 51 / 101 và plan vẽ
 
 Điều tra ngày 06/12 trên tấm gốc trong `games/Assets/GameAssets/` (characters, weapons, items) và `data/items.json`. Hai bộ
-thử (Thiên Ấn, Phượng băng) đã vẽ rồi xoá theo yêu cầu người dùng (06/12); plan hiện tại là 5 vũ khí mới ở [mục 5](#5-plan-5-vũ-khí-151-0612).
+thử (Thiên Ấn, Phượng băng) đã vẽ rồi xoá theo yêu cầu người dùng (06/12). Đã vẽ: 5 vũ khí (mục 5, 6) và 3 bộ Băng Long
+(mục 7). Plan hiện tại: 4 bộ khác màu ở [mục 8](#8-plan-4-bộ-khác-màu-0912).
 
 Ảnh ghép không giữ trong repo (là hình gốc của game, xem lại thì sinh ra): `python3 design/gear-art/study_boards.py` ra
 `design/gear-art/study/` (thư mục bị bỏ qua khi commit):
@@ -320,3 +321,207 @@ như khi Codex vẽ lại từng khung (lỗi của hai bộ thử). Ảnh hệ 
 4. Vẽ tay (Codex theo lưới, hình gốc làm mẫu) khung 2.1, 2.2 với vệt theo chủ đề, và khung xiên nếu khuôn có.
 5. Icon: phóng phần đầu của hình gốc theo kiểu 101, đặt chéo trên nền be.
 6. Ghép 10 động tác với nhân vật, GIF, so 3× với vũ khí 101; rồi wfx (mục 5 bước 4) và bản sao Unity.
+
+## 7. Ba bộ nón + áo 151 "Băng Long" (09/12)
+
+Đi cùng Băng Long Kiếm (89800). Ba kiểu, mỗi kiểu nam + nữ, người dùng duyệt cả ba (dáng đứng → tấm → icon).
+Thư mục hình `design/gear-art/ai/bang_long/`; công cụ dùng chung cho mọi bộ 151 ở `design/gear-art/set151/`, bảng bộ
+`SET151` trong `design/gear-art/sets.py` (khoá bộ: `a`, `b`, `c`, `hoa_phuong`, `da_lien`, `lac_hong`).
+
+**Sau đó (09/12) người dùng chỉ giữ a Long Khải trong game**: ba bộ cùng một bảng màu (mục 8). Hình b, c còn nguyên ở
+`ai/bang_long`, đã gỡ khỏi `games/`.
+
+| Bộ | Kiểu | Nón nam / nữ | Áo nam / nữ | Khuôn áo 101 | Icon (nón nam, nón nữ, áo nam, áo nữ, giày nam, giày nữ, nhẫn, dây chuyền) |
+|---|---|---|---|---|---|
+| **a Long Khải** (trong game) | kỵ sĩ rồng băng: vương miện rồng vàng, giáp lam, áo choàng băng hai đuôi | 94400 / 98400 | 74400 / 78400 | Thần Long 74300 / 78300 | `i352`–`i359` |
+| b Băng Tinh | đạo sĩ rồng băng: mão pha lê / sừng hươu băng, áo bào, rồng vàng quấn eo | 94500 / 98500 | 74500 / 78500 | Tiên 74000 / 78000 | đã gỡ (từng là `i360`–`i367`) |
+| c Hàn Long | chiến tướng: mũ đầu rồng xanh đen sừng vàng (mặt hở), giáp lõi băng | 94600 / 98600 | 74600 / 78600 | Tử Thần 74200 / 78200 | đã gỡ (từng là `i368`–`i375`) |
+
+Cả 6 nón dùng khuôn nón Thần Long nam **94300** (12 khung; nam nữ chung thân nên dùng được cho nữ), `kind` 0, tóc vẽ sẵn,
+**không có mặt nạ `m<tấm>.png`**.
+
+### 7.1 Vì sao cách cũ hỏng, cách mới ra sao
+
+Các lần thử trước để Codex vẽ lại từng khung: mỗi khung một nét khác nhau, ghép lại là rung và "nhìn AI". Cách mới chỉ vẽ
+**dáng gốc** rồi sinh khung còn lại bằng phép biến hình của chính khuôn:
+
+1. **Dáng đứng** (`set151/stand_grid.py <bộ>`, `set151/stand_cut.py <lần> <bộ>`): nam + nữ bộ 101 cùng khuôn ×4 trên
+   magenta, vũ khí đi cùng làm mẫu màu; mô tả trong `stand/design.txt` của bộ (Băng Long: `stand/design_<a|b|c>.txt`), 4
+   dòng: nón nam, áo nam, nón nữ, áo nữ. Người dùng duyệt.
+2. **Dáng gốc của khuôn** (`set151/views.py <tấm> [IoU]`): gom các khung của tấm khuôn thành nhóm cùng một hình (lật, xoay
+   −48…48°, co giãn theo khung bao, so IoU). Nón 94300: 12 khung = **5 dáng gốc** `[0, 1, 2, 3, 7]` (IoU 0,8). Áo: 22–26
+   dáng gốc trên 27 khung (IoU 0,88; Ma 74100: 23, 78100: 27). Kết quả ở `set151/views/<tấm>.json`.
+3. **Lưới Codex** (`set151/hat_grid.py <bộ> <nam|nu> <lần dáng đứng>`, `set151/armour_grid.py` cùng tham số): lưới 3 × 2 ô 512 (1536 × 1024). Ô 1 = dáng đứng đã
+   duyệt (nón: cắt 62 % trên; áo: cả người) làm mẫu thiết kế + màu; 5 ô sau = dáng gốc của khuôn phóng ×2,6–3. Prompt
+   `set151/prompts/hat.txt`, `armour.txt` (màu viền và chất liệu lấy từ bảng bộ). Nón 1 lưới, áo 5–6 lưới; chạy `codex_run.sh`, 5 lưới song song được.
+4. **Đóng tấm** (`set151/build.py <bộ> <non|ao> <nam|nu> <lần> [g2=<lần> …]`; khuôn và số tấm mới lấy từ bảng bộ): tách nền từng ô, sinh các
+   khung không phải dáng gốc bằng đúng phép lật / xoay / co giãn của khuôn ở cỡ lớn, thu nhỏ **một lần**, xếp tấm và ghi
+   `.meta` v3 vào `sheet/out/`.
+5. **Kiểm** (`set151/board.py <bộ> <nam|nu>`): bảng 10 động tác, hàng trên bộ 101 khuôn, hàng dưới bộ mới, + GIF. Xem thêm ở ×2–3:
+   mặt không bị che, tóc không bị cắt phẳng, khung quay lưng, chân đúng vạch.
+6. **Icon** (`set151/icon_grid.py <bộ>`, `set151/icon_cut.py <bộ> <lần>`; mô tả 8 món ở `icons/items.json` của bộ): một lưới cho 8 món. Cột trái = hai dáng đứng
+   đã duyệt, bên phải 3 × 3 ô chứa hình món của icon 101 cùng loại (bỏ khung nền, ×3) làm khuôn bố cục. Cắt, thu về cỡ món
+   cũ, đặt lên khung nền gốc theo loại (đốm ở viền khung trống được lọc bằng trung vị dọc mép).
+7. **Bản sao Unity** (`set151/mirror.py <thư mục ra> [real] <bộ> …`, `CLLT_MOCK_PROJECT=/Volumes/D/TEST/unity-mirror-maps`):
+   thay tạm tấm 101 khuôn bằng tấm mới, hoặc `real` = mặc số tấm thật sau khi đã chép vào `games/`. Hai bộ chung khuôn thì
+   script tự chia thành hai lượt chạy Unity.
+
+### 7.2 Lỗi đã gặp
+
+- Codex chép **vết cắt phẳng** ở đáy ô mẫu (ô 1 là ảnh cận cảnh bị cắt) vào tóc: prompt phải nói mỗi lọn tóc kết thúc bằng
+  ngọn nhọn nằm trong ô.
+- Một lần Codex trả **nền loang tím xanh có quầng sáng** thay vì magenta phẳng: không tách được, chạy lại.
+- Tóc dài và dày (nữ c bản đầu) che gần hết áo khi chạy và che một bên mắt: người dùng chọn vẽ lại gọn (tóc tới bả vai,
+  mái trên lông mày). Tóc đi cứng theo đầu vì cả tấm chỉ có 5 dáng nón: tóc càng dài càng lộ.
+- Thay tạm lên nón khuôn `kind` 2 (94000, 94200, 98000, 98200) trong bản sao: `CharacterSheets.asset` vẫn trỏ mặt nạ tóc
+  `m<khuôn>.png`, tóc mới bị tô sọc / đổi màu. `mirror.py` thay mặt nạ bằng ảnh đen; bản thật không có mặt nạ nên không bị.
+
+### 7.3 Đã chép vào assets game (09/12, nay là `design/gear-art/install_set151.py <bộ>`)
+
+12 tấm + `.meta.bytes` vào `GameAssets/characters`, 24 icon vào `GameAssets/items` + `data/icons/*.webp`; chạy
+`export:characters` (131 tấm, 12 dòng mới, `mask: {fileID: 0}`) và `export:items` (376 icon). Chụp bản sao Unity với số tấm
+thật: cả 6 nhân vật đúng ở M24 (+16 băng) và M1 (`ai/bang_long/mirror_real/board_unity.png`).
+
+**Gỡ b, c (09/12, cùng ngày):** xoá 8 tấm + 16 icon của hai bộ khỏi `games/` và `data/icons`, chạy lại hai lệnh export:
+còn 123 tấm (4 dòng mới của Long Khải) và 360 icon (`i352`–`i359`). Muốn cài lại: đặt `icon0` cho bộ trong `sets.py` rồi
+chạy `install_set151.py`.
+
+**Chưa làm, chủ game làm sau:** 8 món của Long Khải trong `data/items.json` (tên, loại, `graphic` = tấm, icon, cấp 151, giới tính, hệ),
+chỉ số, công thức Bậc IV, rồi deploy server + Game publish. Nhẫn, dây chuyền, giày chỉ có icon (giày trên người là của
+tấm áo).
+
+## 8. Plan 4 bộ khác màu (09/12)
+
+**Vì sao.** Ba bộ Băng Long chung một bảng màu (lam + vàng kim + trắng băng): đứng cạnh nhau như ba biến thể của một bộ.
+Bậc 101 thì mỗi bộ một cặp màu, nhìn xa là phân biệt được. Người dùng chốt 09/12: bậc 151 có **4 bộ, mỗi bộ một màu**,
+mỗi bộ đi cùng một vũ khí lẻ đã vẽ. Giữ **a Long Khải** làm bộ băng (b, c gỡ khỏi game, giữ hình), vẽ thêm 3 bộ.
+
+### 8.1 Bốn bộ
+
+| Bộ | Màu chính | Tóc | Nón | Áo | Vũ khí đi cùng |
+|---|---|---|---|---|---|
+| Long Khải (đã có) | lam + trắng băng | trắng băng | vương miện rồng vàng, sừng pha lê | giáp lam, áo choàng băng | Băng Long Kiếm 89800 |
+| **Hỏa Phượng** | đỏ son → cam → vàng ở ngọn | nam cam lửa dựng ngắn; nữ đỏ búi cao | miện đầu phượng vàng, 3 lông đỏ cam to vuốt ra sau, ngọc đỏ | nam giáp đỏ son, vai cánh phượng, hai lông đuôi dài thay áo choàng; nữ váy giáp 4–5 cánh lông | Phán Quan Bút 89400 |
+| **Dạ Liên** | tím thạch anh + chàm, ngọn cánh ngả hồng tím | nam chàm đen búi trên đỉnh; nữ tím búi thấp cài sen | mão nụ sen: gọng vàng, cánh thạch anh, ngọn lửa vàng | áo bào cánh sen xếp 3 lớp, đai chàm, dải lụa tím | Bảo Liên Đăng 89500 |
+| **Lạc Hồng** | xanh ngọc đậm + đồng | đen: nam ngắn; nữ búi cài ngọc | mũ đồng, mào chim Lạc, 3 lông ngọc to dựng | giáp đồng, đĩa sao trống đồng trước ngực, váy vảy ngọc to, khăn lông ngắn | Nhuyễn Tiên 89700 |
+
+Nhuyễn Tiên có năm màu nên chỉ hợp vừa phải với Lạc Hồng; Nhật Nguyệt Luân 89600 bốn màu, đi với bộ nào cũng được.
+
+**Luật màu, đo được trên dáng đứng** (`stand_cut.py tier`: đỉnh biểu đồ hue, ô 10°, của điểm ảnh S ≥ 0,5; bỏ dải
+20–60° là vàng kim, đồng và da. Trung bình hue không dùng được: đồng kéo xanh lục về vàng):
+
+- Hỏa Phượng khoảng 5–30°, Lạc Hồng 150–165°, Băng Long 200–220°, Dạ Liên 270–285°. Hai bộ bất kỳ cách nhau ≥ 40°.
+- Ba bộ mới **không có mảng lam hay xanh băng**. Vàng kim là điểm chung của cả bậc (viền, khớp), không quá 1/4 diện tích.
+- Xanh của Lạc Hồng là xanh ngọc đậm ngả lục, không xanh chuối, không neon (luật màu chung).
+- Khác cả bóng dáng, không chỉ màu: phượng = lông xoè ra sau; sen = nụ nhọn trên đỉnh đầu; Lạc = mào + lông dựng; Băng
+  Long = sừng pha lê.
+
+**Số tấm và icon:**
+
+| Bộ | Thư mục `design/gear-art/ai/` | Nón nam / nữ | Áo nam / nữ | Khuôn áo 101 | Icon |
+|---|---|---|---|---|---|
+| Hỏa Phượng | `hoa_phuong` | 94700 / 98700 | 74700 / 78700 | Thần Long 74300 / 78300 | `i360`–`i367` |
+| Dạ Liên | `da_lien` | 94800 / 98800 | 74800 / 78800 | Tiên 74000 / 78000 | `i368`–`i375` |
+| Lạc Hồng | `lac_hong` | 94900 / 98900 | 74900 / 78900 | Ma 74100 / 78100 (đã đo: 23 và 27 dáng gốc) | `i376`–`i383` |
+
+Nón: cả 6 dùng khuôn 94300 như Băng Long (5 dáng gốc, 1 lưới mỗi nón), `kind` 0, không mặt nạ. Số icon là số tiếp theo
+sau khi gỡ b, c (icon lớn nhất đang là `i359`); lúc cài phải kiểm lại vì phiên khác có thể đã thêm icon, rồi mới đặt `icon0`
+trong `sets.py`.
+
+### 8.2 Các bước
+
+Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
+
+0. **Công cụ dùng chung: xong 09/12.** Script của Băng Long (ghi cứng `a|b|c`) chuyển thành `design/gear-art/set151/`,
+   mọi script nhận khoá bộ và đọc `SET151` trong `sets.py` (thư mục, bộ 101 khuôn, số tấm, icon khuôn, vũ khí, màu viền,
+   chất liệu, cách tách nền); `install_bang_long.py` thành `install_set151.py`.
+   - Ba bộ mới tách nền bằng **loang từ mép** (`common.key_flood`, bài học Bảo Liên Đăng): mảng tím, hồng, đỏ nằm trong
+     viền không bị ăn như cách tách theo màu.
+   - Đã kiểm không đổi kết quả cũ: đóng lại 4 tấm Long Khải, dựng lại lưới icon và cắt lại 8 icon, tất cả **giống từng
+     byte** với file đang nằm trong `games/`.
+   - Lạc Hồng không đưa Nhuyễn Tiên vào lưới dáng đứng (roi năm màu sẽ kéo bộ về năm màu).
+1. **Dáng đứng 3 bộ**: 1 lưới mỗi bộ, nam + nữ, không cầm vũ khí, vũ khí đi cùng làm mẫu màu; mô tả 4 dòng trong
+   `stand/design.txt` của từng bộ. Bảng duyệt: 4 bộ đứng cạnh nhau ở cỡ thật và ×3, cạnh 4 bộ 101, kèm số hue đo được.
+   **Cổng 1: người dùng duyệt kiểu và màu.**
+2. **Tấm nhân vật**: `views.py` cho 74100 / 78100; mỗi bộ 2 lưới nón + khoảng 10 lưới áo (cả 3 bộ khoảng 36 lưới, chạy 5
+   lưới song song); `build.py`; `board.py` 10 động tác + GIF + bảng tổng quan. **Cổng 2: duyệt tấm.**
+3. **Icon**: 1 lưới mỗi bộ cho 8 món, khuôn bố cục là icon 101 cùng khuôn áo. **Cổng 3: duyệt icon.**
+4. **Bản sao Unity** (thay tạm tấm khuôn): M24 với +16 và hệ hợp màu từng bộ, M1; mỗi bộ cầm vũ khí đi cùng. Không chạy
+   Unity trong `games/`.
+5. **Chép vào game khi người dùng bảo**: cài theo bảng, `export:characters`, `export:items`, chụp lại bản sao với số tấm thật.
+6. **Dọn nháp và commit khi người dùng bảo**: nháp chuyển ra `/Volumes/D/TEST/gear-art-drafts/<bộ>/`, soát bí mật trong
+   diff (repo công khai).
+
+### 8.3 Kiểm ở mỗi cổng
+
+- Bảng 4 bộ ở **cỡ thật trong game**: không đọc chữ vẫn gọi được tên từng bộ bằng màu.
+- ×3 cạnh bộ 101 cùng khuôn: viền màu đậm của chính mảng (không đen), ít mảng to, không sạn, không nét gợn.
+- Mặt: mái trên lông mày, không che mắt ở cả 10 động tác (đo phần lớp mặt bị nón / áo che so với khuôn).
+- Tóc: tới bả vai là cùng, mỗi lọn kết bằng ngọn nhọn nằm trong ô; tóc đi cứng theo đầu nên tóc dài sẽ lộ.
+- Khung quay lưng của áo không có trang trí ngực; chân đúng vạch đất của khuôn; không gì bị khung cắt.
+- Lưới Codex nền loang hay có quầng sáng: bỏ, chạy lại lưới đó.
+
+### 8.4 Đã chốt và còn mở
+
+- Đã chốt 09/12: giữ **a Long Khải** (rồng vàng ôm ngọc băng, vây lam: cùng mô típ với Băng Long Kiếm); gỡ b, c khỏi
+  `games/`, giữ hình ở `design/`.
+- Đã chốt 09/12: dáng đứng Hỏa Phượng lần 2, Dạ Liên lần 2, Lạc Hồng lần 3 (cổng 1); 12 tấm (cổng 2) và 24 icon (cổng 3)
+  duyệt cả, chép vào game.
+- Còn mở: tên chính thức của từng bộ và từng món.
+
+### 8.4a Kết quả (09/12)
+
+- Lưới tấm và icon: cả 40 lưới lấy lần 4 (một lượt Codex), trừ nón nam Lạc Hồng lấy lần 5. Lần 4 mặt sau chỉ còn ba
+  chóp lông vì prompt nón chung ghi "chỉ thấy chóp trang trí ở mặt sau" (hợp vương miện, sai với chùm lông dựng cao).
+  Lưới đó đã thêm một câu riêng (chùm lông cao phải thấy đủ từ sau lưng, mỏ chim ló một bên); prompt cũ giữ ở
+  `grid_prompt_r4.txt`. Bộ sau có món dựng cao trên đỉnh đầu thì viết câu này vào prompt từ đầu.
+- Bản sao Unity: Hỏa Phượng `wel=1` (lửa), Dạ Liên `wel=2` (sét), Lạc Hồng mặc định 4 (băng); khoá `wel` trong `SET151`.
+  Hệ: 1 lửa, 2 sét, 4 băng.
+- Đã cài vào `games/`: `icon0` 360 / 368 / 376 (đã kiểm `main`, worktree và `data/icons` không dùng `i360`–`i383`),
+  `install_set151.py hoa_phuong da_lien lac_hong`; `export:characters` ra 135 tấm, `export:items` ra 384 icon; chụp lại
+  bản sao với số tấm thật, giống lúc thay tạm. Chưa commit.
+- **Vẽ lại vì một màu (09/12 khuya).** Người dùng: dáng ổn nhưng "1 màu quá", đồ khác luôn điểm 1–2 màu cho nổi. Luật
+  "không có màu khác" ở 8.1 bỏ, thay bằng: màu chính khoảng 70 %, **1–2 màu điểm** 15–25 %, đặt theo mảng nguyên (ngọn
+  lông, lót, đai, ngọc), không sọc chấm. Cách làm: `set151/accent.py <bộ> <phương án> <lần>` cho Codex tô lại dáng đứng
+  đã duyệt, giữ nguyên hình. Lần đầu tô nhạt quá (vũ khí che người), phải ghi "BOLD" và nói rõ mảng nào đổi.
+  Đã chọn: Hỏa Phượng **14** (ngọn lông trắng ngà, lót ngà, ngọc lam ngọc), Dạ Liên **13** (lá sen + dải lụa xanh ngọc,
+  ngọn cánh trắng hồng), Lạc Hồng **11** (băng đô đỏ son, ngọn lông mào đỏ, tay áo + đai đỏ, mặt trời kem giữa đĩa sao).
+  `palette` trong `sets.py`, câu `ACCENTS` trong `stand/design.txt` (bản cũ `design_v1.txt`) và `icons/items.json` (bản
+  cũ `items_v1.json`) đã sửa theo; `prompts/hat.txt` thêm câu "mào / chùm lông / nụ cao trên đầu vẫn thấy đủ từ sau
+  lưng". Tấm và icon bản một màu chuyển ra `/Volumes/D/TEST/gear-art-drafts/set151_v1/`; 37 lưới tấm + 3 lưới icon vẽ
+  lại từ dáng đứng mới. Bản trong `games/` vẫn là bản một màu cho tới khi cài lại.
+- **So với combo cũ, sửa độ "AI" (09/12 chiều).** Chụp trong bản sao (M1, cùng khung) 5 bộ 51, 4 bộ 101, Long Khải,
+  bản một màu và bản màu điểm; đo trên tấm (điểm đặc, V < 0.3 = "tối", S > 0.75 và V > 0.6 = "rực", cạnh = chênh màu
+  > 60 với điểm bên phải):
+
+  | | S | V | rực | tối | cạnh |
+  |---|---|---|---|---|---|
+  | Đồ gốc 51 / 101 | 0.27–0.68 | 0.37–0.58 | 1–22 % | **20–46 %** | 15–32 % |
+  | Long Khải | 0.62 | 0.81 | 30 % | 5.6 % | 44 % |
+  | Hỏa Phượng màu điểm | 0.71 | 0.84 | 47 % | 0.3 % | 33 % |
+  | Dạ Liên màu điểm | 0.73 | 0.63 | 21 % | 13.9 % | 35 % |
+
+  Chỗ lạc, nặng trước: (1) không có mảng tối lớn (đồ gốc luôn có giáp đen / tóc đậm dưới vàng và màu chính), nên sáng
+  đều, bóng, nhựa; (2) viền mảnh cùng màu mảng, đồ gốc viền nâu đen dày; (3) chi tiết vụn: nhiều ngọc nhỏ, tóc nhiều sợi,
+  gai băng nhỏ; (4) chuyển màu mượt mọi chỗ (đồ gốc 2–3 tông; giữ vì là phong cách chọn 07/12). Hạ sáng cả hình thì màu
+  đục, vàng ngả ô liu: không dùng. Người dùng chọn cả hai cách sửa:
+  - **Viền tối**: `set151/outline.py`, `build.py` cho mọi khung qua `outline.darken` (viền ngoài 2 điểm × 0.32 độ sáng,
+    nét trong × 0.6, giữ màu mảng). Riêng bước này đưa "tối" lên 14–24 %.
+  - **Nền tối**: `set151/darkbase.py text <bộ>` thêm câu `DARK BASE` vào `design*.txt` / `items.json` (bản trước
+    `*_v2`), `darkbase.py stand <bộ> <lần>` cho Codex thêm lớp lót tối vào dáng đứng màu điểm, giữ hình: Hỏa Phượng đỏ
+    rượu sẫm (lót ngà bỏ, ngọn lông vẫn ngà; ngọc lam chỉ còn ở khoá đai), Dạ Liên chàm tím than, Lạc Hồng nâu đồng
+    sẫm, Long Khải xanh than; mỗi bộ chỉ giữ 2–3 viên ngọc, tóc 4–6 lọn to. Rồi vẽ lại cả lưới tấm (cả Long Khải) và
+    icon ba bộ mới; icon Long Khải giữ.
+  Kết quả (09/12 tối, bản v3, đã cài vào games/): dáng đứng chọn Hỏa Phượng 15, Dạ Liên 14, Lạc Hồng 13, Long Khải 2
+  (`stand_pick`); "tối" trên tấm Hỏa Phượng 26 %, Dạ Liên 36 %, Lạc Hồng 47 %, Long Khải 31 %, nằm trong dải đồ gốc.
+  Mỗi lưới có thể ra ở lần Codex khác nhau (hết lượt giữa chừng), nên dựng bằng `build.py <bộ> <lớp> <giới> <lần g1>
+  g2=<lần> …`. Bản màu điểm v2 cất ở `/Volumes/D/TEST/gear-art-drafts/set151_v2/`.
+  Bộ sau: từ đầu ghi mảng tối lớn (25–30 %) và giới hạn số ngọc vào thiết kế, đo bảng trên trước khi đưa duyệt.
+- Lưu ý `export:items`: lệnh này ghi lại `ItemCatalog.txt` từ `data/items.json`, mà đợt đổi tên Ken chỉ sửa
+  `ItemCatalog.txt` nên chạy lại sẽ đổi "Ken" (món 42) về "Lượng". Lần này đã trả file về bản HEAD; sửa gốc là đổi tên
+  món 42 trong `data/items.json`.
+
+### 8.5 Ngoài plan vẽ (chủ game làm)
+
+Món trong `data/items.json`: 4 bộ × 8 = 32 món đồ + 5 vũ khí, chỉ số, công thức
+Bậc IV, deploy server và phát hành Game.

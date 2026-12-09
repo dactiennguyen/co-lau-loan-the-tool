@@ -1,0 +1,24 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is 1536 x 1024 on a flat magenta #FF00FF background (no lines between cells):
+- LEFT third: two reference figures from a 2D chibi mobile RPG wearing the approved NEW level-151 outfit "{name}": a man (top) and a woman (bottom). They are the reference for the DESIGN and COLOURS of the new set. Leave both figures unchanged.
+- RIGHT two thirds: a 3 x 3 grid of square cells. Eight cells hold OLD inventory items of the same game, enlarged, each alone on magenta; the ninth cell (bottom right) is empty. Numbered left to right, top to bottom: 1 men's headpiece, 2 women's headpiece, 3 men's armour, 4 women's armour, 5 men's boots, 6 women's boots, 7 ring, 8 necklace.
+
+Redraw each of the eight old items as the matching item of the NEW set, so that the eight items and the two figures clearly belong to ONE set:
+{items}
+
+How each kind of item is shown (same as the old items):
+- headpiece: the crown or helm ALONE, seen from the front, NO hair, no head, no face, no neck;
+- armour: the garment ALONE as if on an invisible body, seen from the front: no head, no hands, no skin; it copies what the figure wears;
+- boots: a pair, the two boots overlapping a little, turned three-quarter;
+- ring: one ring seen three-quarter from above, the ornament in front;
+- necklace: the chain as a closed loop with the pendant at the bottom centre.
+
+Rules for every cell:
+- the new item sits in the same cell, centred where the old item is, and is about as big as the old item (it may be a different shape, but it must stay well inside its own cell with clear magenta all round and never touch a neighbouring cell);
+- it is a NEW design taken from the reference figures: do not keep the shapes, ornaments or colours of the old item, only its kind, viewing angle and size;
+- these icons are shown very small (96 pixels), so use FEW, BIG, chunky shapes and a thicker outline than on the figures: no fine filigree, no engraving, no tiny scales, no thin chains (chain links are big and few).
+
+{style}
+
+Leave the two figures and the empty cell unchanged; flat magenta #FF00FF everywhere else; no frames, no boxes, no grid lines, no text, no numbers, no shadows on the background.
