@@ -441,6 +441,8 @@ cao 17 là đúng. Toạ độ y-up trong `sqp`, đổi sang y xuống (cao − 
 
 Hình nhân vật là actor con của `sqp` (vẽ qua `Group.draw`, không qua đoạn trên), cờ `r` không đổi nó: lấy chỗ như Bản thân dọc
 (`HudSelfSpec.Portrait.CharacterFoot`, x = s / 2).
+Hình đó dựng bằng `sqfa.c` → `sqbr.a(sqcc, false)` (`a29` 0x87863c → `a18`), quay phải `e(2)`: người đeo cánh đứng khung nhảy bước 1, kiếm dựng dọc
+(REA 09/12, [Hình khi có cánh](character-sprites.md#hình-khi-có-cánh)); remake `CharacterRig` qua `CharacterLook.Winged`.
 
 Bản làm lại: `PlayerInfoWindow.SheetColumn`, `HudPlayerMenuSpec.Sheet`. Chân hình nhân vật khi ngang (125, 211) chưa đo.
 

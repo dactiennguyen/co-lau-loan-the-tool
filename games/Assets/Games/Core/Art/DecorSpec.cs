@@ -20,6 +20,10 @@ namespace Games.Core.Art
 
         public static bool Restarts(int current, int next) => current != Base || next != Base;
 
+        // docs/app/character-sprites.md#hình-khi-có-cánh
+        public const int StandMotion = MotionSpec.JumpMotion;
+        public static readonly IReadOnlyList<int> StandSteps = new int[] { 1 }, RunSteps = new int[] { 0 }, CopySteps = new int[] { 0, 0, 0, 1 };
+
         // docs/app/character-sprites.md#nhún-khi-có-cánh
         public const int BobHold = 10;
         public static readonly IReadOnlyList<int> BobSteps = new int[] { -1, 1 };

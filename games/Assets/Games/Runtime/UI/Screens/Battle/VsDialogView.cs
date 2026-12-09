@@ -99,7 +99,10 @@ namespace Games.UI.Screens
             CharacterLook look = CharacterRig.Look(player, set);
             look.Wing = WingSpec.None;
             rig.Show(look, set.Get(CharacterOptionSet.HairColor, player.appearance.hairTint), set.Get(CharacterOptionSet.Skin, player.appearance.skin));
-            rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
+            // Bản sao sqci.g() chép G và bảng m của hình đứng, không chép hàng: có cánh thì chạy {0,0,0} rồi giữ bước 1
+            // (docs/app/character-sprites.md#hình-khi-có-cánh).
+            if (look.Winged) rig.Play(WingSpec.StandMotion, WingSpec.CopySteps, false);
+            else rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
             return rig;
         }
 

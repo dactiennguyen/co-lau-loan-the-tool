@@ -65,6 +65,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 23 | Chân dung HUD: lớp nào | `Runtime/UI/Screens/World/Hud/HudInfo.cs:87-94`: 4 lớp, bỏ cánh, bỏ hào quang, tắt hiệu ứng vũ khí | `sqci.a(sql, x, y)` gọi lệnh vẽ lớp với số lớp **4**, không lật; hiệu ứng vũ khí chỉ khi số lớp ≥ 5; đường này không đọc `w`, `v` | `sqci.a8` 0x959d60, lời gọi 0x95a88c (`x6=0`, `x7=4`); `cmp w21, 5` 0x95b578 | trace + r2 | ✅ |
 | 24 | Chân dung Bản thân: lớp nào | `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs:32-36` `rig.Show(c)`: 5 lớp, hiệu ứng vũ khí, hào quang, cánh (nếu `wing`); **không có bóng** | `sqca.a5` dựng `sqci` (`sqbr.a(sqcc, false)`), gắn `sql.a(ap)` và `sqew.a(sqcc)`; `com.g.e.sqci.run` vẽ **bóng `com.mh.sqcg.a(sql, sqci, x, y)`** rồi `sqci.a_` (cánh → 5 lớp → hào quang) | `sqca.a5` 0x29fd09c, 0x29fd9b4, 0x29fdf08; `com.g.e.sqci.run` 0x29dc514 (bóng), 0x29dcecc (`a_`) | trace | ❌ |
 | 25 | Hướng nhân vật ở Bản thân | `SelfWindow.cs:35` `FacingRight = true` | `sqbr.a(sqcc, false)`: nghĩa cờ Z chưa đọc | 0x29fd09c | — | ✅ (03/12) |
+| 76 | Hình thân khi đeo cánh (đứng / bay) | `Core/Art/WingPose.cs` + `CharacterRig` theo `CharacterLook.Winged`: đứng → động tác 3 bước {1}; chạy/bay → giữ bước {0}; VS `WingSpec.CopySteps` | `sqbr.a18` có `ak`: `G` 3, bảng `sqhq.g` `{{0,0,0},{1}}` hàng 1; `b19` hàng 1 = `{0}`; `c20…f23` hàng 1 = hàng 0 | 0x842b10, 0x846948, clinit `sqhq` 0xe22e4c | giả lập `fighters.py` từng bộ dựng, `ak` 0/1 | ✅ (09/12; sửa ghi sai 07/12 "chân chạy") |
 
 ## 3. Cường hoá vũ khí +0…+16 (bản đồ và trận)
 
@@ -142,16 +143,16 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 
 ## Đếm
 
-75 dòng (72 dòng gốc, thêm #73–#75), theo cột "Khớp?" sau đợt [REA tĩnh 03/12](#rea-tĩnh-0312):
+76 dòng (72 dòng gốc, thêm #73–#76), theo cột "Khớp?" sau đợt [REA tĩnh 03/12](#rea-tĩnh-0312):
 
 - ✅: 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 15, 16, 17, 22, 23, 25, 26, 27, 28, 29, 30, 32, 34, 35, 36, 37, 39, 40, 41, 42, 43,
-  44, 45, 46, 47, 53, 55, 57, 58, 59, 64, 70, 72, 73, 74, 75 → **48**
+  44, 45, 46, 47, 53, 55, 57, 58, 59, 64, 70, 72, 73, 74, 75, 76 → **49**
 - ❌: 8, 14, 18, 19, 20, 21, 24, 31, 33, 38, 48, 49, 50, 51, 52, 54, 56, 60, 61, 62, 63, 65, 67, 68, 69, 71 → **26** (đã sửa trừ
   **#48**: túi trong trận thiếu cường hoá, khoá, uid, độ bền vì `BattleItem` chỉ có mã + số lượng; cần sửa giao thức `s2c/22` và
   `BagDialog`, thuộc nhóm mạng/trận)
 - ❓: 66 → **1**
 
-Tổng 48 + 26 + 1 = 75. Lần đếm đầu (72 dòng): ✅ 38, ❌ 20, ❓ 14.
+Tổng 49 + 26 + 1 = 76. Lần đếm đầu (72 dòng): ✅ 38, ❌ 20, ❓ 14.
 
 ## Danh sách ❌ và cách sửa
 

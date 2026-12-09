@@ -35,6 +35,10 @@ namespace Games.UI
         int _motion;
         IReadOnlyList<int> _table = MotionSpec.Stand;
         bool _loop = true;
+        // Động tác người gọi xin; _motion/_table là hình thân thật vẽ (đổi theo cánh, docs/app/character-sprites.md#hình-khi-có-cánh).
+        int _asked = MotionSpec.StandMotion;
+        IReadOnlyList<int> _askedSteps = MotionSpec.Stand;
+        bool _askedLoop = true, _winged;
         double _startedAt;
         long _startTick;
         int _step = -1;
@@ -139,6 +143,7 @@ namespace Games.UI
                 WeaponLevel = c.weaponLevel,
                 WeaponElement = c.weaponElement,
                 Wing = c.wing,
+                Winged = c.wing != WingSpec.None,
                 Aura = c.aura,
             };
         }
@@ -155,8 +160,18 @@ namespace Games.UI
             }
             SetWeaponFx(look.FxCode(fxEnabled));
             _decor.Set(look);
+            if (look.Winged != _winged)
+            {
+                _winged = look.Winged;
+                Start(WingPose.Motion(_asked, _winged), WingPose.Steps(_asked, _askedSteps, _winged), _askedLoop, _asked);
+            }
             Place(Mathf.Max(_step, 0));
         }
+
+        /// <summary>Động tác thân đang vẽ (khác động tác đã xin khi có cánh).</summary>
+        public int DrawnMotion => _motion;
+
+        public int DrawnStep => Mathf.Max(_step, 0);
 
         public void SetWeaponFx(int code)
         {
@@ -195,25 +210,36 @@ namespace Games.UI
 
         public void Play(int motion, IReadOnlyList<int> steps, bool loop = true)
         {
-            if (motion == _motion && steps == _table) return;
-            _motion = motion;
-            _table = steps;
+            (_asked, _askedSteps, _askedLoop) = (motion, steps, loop);
+            int body = WingPose.Motion(motion, _winged);
+            IReadOnlyList<int> table = WingPose.Steps(motion, steps, _winged);
+            if (body == _motion && table == _table) return;
+            Start(body, table, loop, motion);
+        }
+
+        void Start(int body, IReadOnlyList<int> table, bool loop, int asked)
+        {
+            _motion = body;
+            _table = table;
             _loop = loop;
             _startedAt = GameClock.UnscaledTimeAsDouble;
             _startTick = TickSource?.Invoke() ?? 0;
             _step = -1;
-            _decor?.Motion(motion);
+            _decor?.Motion(asked);
             Animate();
         }
 
         public void Hold(int motion, int step)
         {
-            IReadOnlyList<int> table = CharacterMotion.Single(step);
-            if (motion != _motion)
+            IReadOnlyList<int> single = CharacterMotion.Single(step);
+            if (WingPose.Motion(motion, _winged) != _motion)
             {
-                Play(motion, table, false);
+                Play(motion, single, false);
                 return;
             }
+            (_asked, _askedSteps, _askedLoop) = (motion, single, false);
+            _decor?.Motion(motion);
+            IReadOnlyList<int> table = WingPose.Steps(motion, single, _winged);
             if (table == _table) return;
             _table = table;
             _loop = false;

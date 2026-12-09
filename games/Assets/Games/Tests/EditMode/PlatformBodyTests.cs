@@ -483,10 +483,119 @@ namespace Games.Tests
             for (int t = 0; t < 20; t++) hover.Step(0, 0, false);
             Assert.AreEqual((MoveState.Stand, at), (hover.State, hover.Y), "nhả cần giữa trời: lơ lửng tại chỗ như game gốc");
 
-            // Chéo xuống chạm nền vẫn đáp như game gốc.
-            PlatformBody diag = Wing(2 * tile);
-            for (int t = 0; t < 40 && !(t > 1 && diag.State == MoveState.Stand); t++) diag.Step(1, 1, false);
-            Assert.AreEqual((MoveState.Stand, 4), (diag.State, FeetRow(diag)), "chéo xuống: đáp ở bục đầu");
+        }
+
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuyên-nền
+        [Test]
+        public void Winged_hero_flying_diagonally_down_passes_every_platform_like_straight_down()
+        {
+            // Ba bục một hàng (hàng 4, 8, 12), dưới hàng 12 không còn nền: bục đáy. Từ cột 30, bục hàng 8 và 12 hết: ở đó bục hàng 4 là
+            // nền đáy của cột.
+            const int rows = 15, cols = 40;
+            byte[] types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            foreach (int r in new[] { 4, 8, 12 })
+                for (int c = 0; c < (r == 4 ? cols : 30); c++) types[r * cols + c] = 27;
+            var l = new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+            float tile = MapSpec.ClientTile;
+            int FeetRow(PlatformBody b) => (int)((b.Y + PlatformBody.Server(PhysicsSpec.BelowProbe)) / tile);
+            PlatformBody Wing(float x, float y)
+            {
+                var b = PlatformBody.Spawn(l, x, y, MoveState.Stand);
+                b.SetLevel(33);
+                b.Flying = true;
+                return b;
+            }
+
+            foreach (int dir in new[] { 1, -1 })
+            {
+                // Giữ chéo xuống từ trên bục đầu: không tick nào đứng, mỗi tick đi đúng một bước chạy cả ngang lẫn dọc, tới bục đáy mới đáp.
+                PlatformBody b = Wing(dir > 0 ? 4 * tile : 20 * tile, 2 * tile);
+                b.Step(dir, 1, false);
+                Assert.AreEqual(MoveState.Run, b.State, "tick bắt đầu bay chỉ đổi trạng thái");
+                for (int t = 0; t < 400; t++)
+                {
+                    float x = b.X, y = b.Y;
+                    b.Step(dir, 1, false);
+                    if (b.State == MoveState.Stand) break;
+                    Assert.AreEqual((MoveState.Run, x + dir * b.RunSpeed, y + b.RunSpeed), (b.State, b.X, b.Y), "chéo xuống không đứng, không lệch khi xuyên (tick " + t + ")");
+                }
+                Assert.AreEqual((MoveState.Stand, 12), (b.State, FeetRow(b)), "chỉ đáp ở bục đáy");
+                // Đáp ở bục đáy rồi còn giữ chéo xuống: đi ngang trên nền (#cánh-chéo-xuống-trên-nền), không nhấp nháy đứng ↔ bay.
+                b.Step(dir, 1, false);
+                for (int t = 0; t < 6; t++)
+                {
+                    float x = b.X;
+                    b.Step(dir, 1, false);
+                    Assert.AreEqual((MoveState.Run, x + dir * b.RunSpeed), (b.State, b.X), "đi tiếp trên nền đáy (tick " + t + ")");
+                }
+            }
+
+            // Nhả cần giữa lúc xuyên chéo: xuống thẳng hết bục rồi lơ lửng ngay dưới, không kẹt giữa bục.
+            PlatformBody let = Wing(4 * tile, 2 * tile);
+            for (int t = 0; t < 400 && FeetRow(let) < 4; t++) let.Step(1, 1, false);
+            let.Step(1, 1, false);
+            float at = let.X;
+            for (int t = 0; t < 20; t++) let.Step(0, 0, false);
+            Assert.AreEqual((MoveState.Stand, 5, at), (let.State, FeetRow(let), let.X), "nhả cần: ra khỏi bục đầu, hết đi ngang");
+
+            // Chạm bục hàng 4 ở cột mà nó là nền đáy (cột 30 trở đi): đáp như game gốc.
+            PlatformBody bottom = Wing(32 * tile, 2 * tile);
+            for (int t = 0; t < 400 && !(t > 1 && bottom.State == MoveState.Stand); t++) bottom.Step(1, 1, false);
+            Assert.AreEqual((MoveState.Stand, 4), (bottom.State, FeetRow(bottom)), "nền đáy của cột: đáp");
+
+            // Đang xuyên chéo bục hàng 4 thì giữa thân tới cột 30 (ở đó bục này là nền đáy): không lách ngang qua nền đáy, xuống thẳng
+            // hết bục trong cột 29 rồi mới bay chéo tiếp. Thử mọi chỗ bắt đầu quanh mép để có lượt đổi cột đúng lúc đang ở trong bục.
+            int held = 0;
+            for (float x = 27 * tile; x < 30 * tile; x += 5)
+            {
+                PlatformBody edge = Wing(x, 2 * tile);
+                edge.Step(1, 1, false);
+                for (int t = 0; t < 60; t++)
+                {
+                    float px = edge.X, py = edge.Y;
+                    int rowBefore = FeetRow(edge);
+                    edge.Step(1, 1, false);
+                    if (edge.State == MoveState.Stand || py + edge.RunSpeed > rows * tile) break;
+                    Assert.AreEqual(py + edge.RunSpeed, edge.Y, "luôn xuống một bước chạy (x đầu " + x + ", tick " + t + ")");
+                    Assert.GreaterOrEqual(edge.X, px, "không lùi (x đầu " + x + ", tick " + t + ")");
+                    if (rowBefore == 4 && edge.X == px)
+                    {
+                        held++;
+                        Assert.AreEqual(29, (int)(edge.X / tile), "bỏ phần ngang ở cột 29, sát cột nền đáy");
+                    }
+                }
+                if (edge.State == MoveState.Stand) Assert.AreEqual(4, FeetRow(edge), "đáp thì chỉ đáp trên bục hàng 4 ở cột nền đáy (x đầu " + x + ")");
+                else Assert.Greater(edge.Y, 5 * tile, "đã qua bục hàng 4 (x đầu " + x + ")");
+            }
+            Assert.Greater(held, 0, "có lượt đổi cột đúng lúc đang trong bục");
+        }
+
+        // docs/app/events/06-map-mobs.md#cánh-xuyên-nền
+        [Test]
+        public void Winged_hero_does_not_stop_inside_a_solid_tile_under_a_ledge()
+        {
+            // Mép trái bục (cột 4) có trụ đặc (ô 0, chặn hai bên) xuống tới nền đáy; mép phải (cột 8) có trụ một ô, dưới trụ trống rồi
+            // tới nền đáy. Ô đặc thuộc khối nền: cột 4 là khối đáy (đáp trên bục, không dừng giữa trụ); cột 8 xuyên hết bục lẫn trụ.
+            const int rows = 12, cols = 12;
+            byte[] types = new byte[rows * cols];
+            for (int i = 0; i < types.Length; i++) types[i] = 15;
+            for (int c = 4; c < 9; c++) types[4 * cols + c] = 27;
+            for (int r = 5; r < 8; r++) types[r * cols + 4] = 0;
+            types[5 * cols + 8] = 0;
+            for (int c = 0; c < cols; c++) types[8 * cols + c] = 27;
+            var l = new MapLayout { tileset = 1, rows = rows, cols = cols, tiles = new byte[rows * cols], types = types, extra = new byte[rows * cols] };
+            float tile = MapSpec.ClientTile;
+            int FeetRow(PlatformBody b) => (int)((b.Y + PlatformBody.Server(PhysicsSpec.BelowProbe)) / tile);
+            foreach ((int dir, float x, int land) in new[] { (0, 4.5f, 4), (0, 6.5f, 8), (0, 8.5f, 8), (1, 2f, 4) })
+            {
+                var b = PlatformBody.Spawn(l, x * tile, 2 * tile, MoveState.Stand);
+                b.SetLevel(33);
+                b.Flying = true;
+                for (int t = 0; t < 200 && !(t > 1 && b.State == MoveState.Stand); t++) b.Step(dir, 1, false);
+                Assert.AreEqual((MoveState.Stand, land), (b.State, FeetRow(b)), "giữ (" + dir + ", 1) từ cột " + x);
+                Assert.AreNotEqual(0, l.Type((int)((b.Y - 1) / tile), (int)(b.X / tile)), "không dừng trong ô đặc (giữ (" + dir + ", 1) từ cột " + x + ")");
+            }
         }
 
         [Test]
@@ -526,6 +635,53 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuống-trên-nền
+        [Test]
+        public void Winged_hero_on_the_floor_holding_diagonal_down_walks_like_holding_sideways()
+        {
+            // Video error-fly 07/12: M1 chân dốc cột 21–22 (phải của Lái Buôn), giữ chéo xuống phải: đổi đứng ↔ bay mỗi tick, đứng tại chỗ.
+            foreach ((MapLayout l, float x, float y, int dir) in new[] { (Floor(), 300f, 6 * 48f, 1), (Floor(), 300f, 6 * 48f, -1), (Map("M1"), 1013f, 672f, 1) })
+            {
+                var diagonal = new PlatformBody(l, x, y) { Flying = true };
+                var sideways = new PlatformBody(l, x, y) { Flying = true };
+                for (int t = 0; t < 24; t++)
+                {
+                    diagonal.Step(dir, 1, false);
+                    sideways.Step(dir, 0, false);
+                    Assert.AreEqual((sideways.State, sideways.X, sideways.Y), (diagonal.State, diagonal.X, diagonal.Y), "trên nền giữ chéo xuống = giữ ngang (tick " + t + ")");
+                }
+                Assert.AreNotEqual(x, diagonal.X, "đã đi");
+            }
+        }
+
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuống-trên-nền
+        [Test]
+        public void Winged_hero_flying_diagonally_down_lands_on_the_bottom_floor_then_walks_on()
+        {
+            // Floor(): một nền, dưới không còn nền để đáp (khối đáy) nên chéo xuống vẫn đáp như game gốc; nền còn nền bên dưới thì xuyên
+            // (Winged_hero_flying_diagonally_down_passes_every_platform_like_straight_down).
+            var b = new PlatformBody(Floor(), 300, 6 * 48) { Flying = true };
+            b.Place(300, 6 * 48 - 60);
+            b.Step(1, 1, false);
+            Assert.AreEqual(MoveState.Run, b.State, "bắt đầu bay");
+            int landed = -1;
+            for (int t = 0; t < 12 && landed < 0; t++)
+            {
+                b.Step(1, 1, false);
+                if (b.State == MoveState.Stand) landed = t;
+            }
+            Assert.GreaterOrEqual(landed, 0, "chạm nền thì đáp như game gốc");
+            float x = b.X;
+            b.Step(1, 1, false);
+            Assert.AreEqual((MoveState.Run, x), (b.State, b.X), "tick sau bắt đầu bay ngang (game gốc)");
+            for (int t = 0; t < 6; t++)
+            {
+                b.Step(1, 1, false);
+                Assert.AreEqual(MoveState.Run, b.State, "không đáp lại mỗi tick (tick " + t + ")");
+                Assert.AreEqual(x + (t + 1) * b.RunSpeed, b.X, 0.001, "đi ngang trên nền");
+            }
+        }
+
         // docs/app/events/06-map-mobs.md#cánh-trượt-mép
         [Test]
         public void Winged_hero_flying_into_a_ledge_corner_never_jerks_back()
@@ -545,8 +701,14 @@ namespace Games.Tests
                             for (int t = 0; t < 30; t++)
                             {
                                 b.Step(dx, dy, false);
+                                // Trên nền giữ chéo xuống thì đi như giữ ngang theo luật đi bộ (#cánh-chéo-xuống-trên-nền): thân lún vào cạnh
+                                // khối được đặt lên mặt đất (≤ Snap), đáp sát tường thì dồn ra mép (≤ một bước chạy), như giữ ngang ở đó.
+                                float inset = PhysicsSpec.Width / 2 - PhysicsSpec.GroundInset;
+                                bool walksOnFloor = dy > 0 && b.State == MoveState.Run
+                                    && new[] { b.X, b.X - inset, b.X + inset }.Any(px => b.Surface(px, b.Y - PhysicsSpec.SurfaceEps, b.Y + PhysicsSpec.SurfaceEps).HasValue)
+                                    && y - b.Y <= PhysicsSpec.Snap && Math.Abs(b.X - x) <= b.RunSpeed + PhysicsSpec.SurfaceEps;
                                 if (t >= 3)
-                                    Assert.IsFalse(Math.Sign(b.X - x) == -dx || Math.Sign(b.Y - y) == -dy,
+                                    Assert.IsFalse(!walksOnFloor && (Math.Sign(b.X - x) == -dx || Math.Sign(b.Y - y) == -dy),
                                         $"{map} ({feetX},{feetY}) giữ ({dx},{dy}) tick {t}: ({x},{y}) → ({b.X},{b.Y}) lùi ngược hướng giữ");
                                 x = b.X;
                                 y = b.Y;
@@ -584,18 +746,24 @@ namespace Games.Tests
             /// 06/12). Thân native không xuống dưới khối đó nên bản đo không đổi.
             /// </summary>
             public readonly bool BottomFloor;
+            /// <summary>Remake cố ý khác game gốc ở ca này: dãy tick của remake (bản đo native giữ nguyên trong <see cref="Native"/>).</summary>
+            public readonly string Remake;
 
-            public Case(string name, string map, int left, int top, bool wings, int wingsAt, string keys, string native, bool bottomFloor = false)
+            /// <summary>Mép trái thân ở chỗ đáp khi khác chỗ đứng đầu (bay chéo xuống): <see cref="BottomFloor"/> bỏ nền ở cột này. −1: chỗ đứng đầu.</summary>
+            public readonly int LandLeft;
+
+            public Case(string name, string map, int left, int top, bool wings, int wingsAt, string keys, string native, bool bottomFloor = false,
+                string remake = null, int landLeft = -1)
             {
                 Name = name; MapCode = map; Left = left; Top = top; Wings = wings; WingsAt = wingsAt; Keys = keys; Native = native;
-                BottomFloor = bottomFloor;
+                BottomFloor = bottomFloor; Remake = remake; LandLeft = landLeft;
             }
         }
 
         static MapLayout WithoutFloorBelow(MapLayout l, Case c)
         {
             float tile = MapSpec.ClientTile;
-            int col = (int)Math.Floor((c.Left + PhysicsSpec.Width / 2) / tile);
+            int col = (int)Math.Floor(((c.LandLeft >= 0 ? c.LandLeft : c.Left) + PhysicsSpec.Width / 2) / tile);
             int r = (int)((c.Top + PhysicsSpec.Height + PlatformBody.Server(PhysicsSpec.BelowProbe)) / tile);
             while (r < l.rows && (l.Type(r, col) & TileSpec.Ground) != 0) r++;
             byte air = (byte)l.AirType();
@@ -632,7 +800,9 @@ namespace Games.Tests
             new Case("fly_hover_dl", "M7", 677, 288, true, -1, "U U U U - - DL DL DL DL",
                 "1/677,288 1/677,275 1/677,262 1/677,249 0/677,249 0/677,249 1/677,249 1/664,262 1/651,275 1/638,288"),
             new Case("fly_stand_dr", "M7", 677, 288, true, -1, "- DR DR DR DR DR",
-                "0/677,288 1/677,288 0/677,288 1/677,288 0/677,288 1/677,288"),
+                "0/677,288 1/677,288 0/677,288 1/677,288 0/677,288 1/677,288",
+                // Game gốc đổi đứng ↔ bay mỗi tick tại chỗ; remake trên nền giữ chéo xuống = giữ ngang (#cánh-chéo-xuống-trên-nền, 07/12).
+                remake: "0/677,288 1/677,288 1/690,288 1/703,288 1/716,288 1/729,288"),
             new Case("land_fly_hold", "M7", 677, 288, false, 3, "U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
                 "5/677,288 5/677,264 5/677,242 5/677,221 5/677,201 5/677,183 5/677,167 5/677,152 5/677,138 5/677,126 5/677,116 5/677,107 5/677,99 5/677,93 5/677,89 5/677,86 6/677,84 6/677,85 6/677,89 6/677,96 6/677,106 6/677,119 6/677,135 6/677,154 6/677,176 6/677,200 6/677,224 6/677,248 6/677,272 7/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288 0/677,288"),
             new Case("land_fly_repress", "M7", 677, 288, false, 3, "U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U - - U U U U U U U U",
@@ -656,8 +826,11 @@ namespace Games.Tests
             // đứng trên nền giữ xuống cũng không xuyên.
             new Case("c_fly_down_land", "M7", 2600, 576, true, -1, "U U U U D D D D D D D D D D",
                 "1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,550 1/2600,563 1/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576", true),
+            // Chéo xuống chạm nền: game gốc đáp, remake xuyên khi dưới còn nền (#cánh-chéo-xuyên-nền, người dùng 09/12), nên ca chạy với
+            // khối 576 ở cột đáp (2470) là nền đáy.
             new Case("c_fly_ul_dl", "M7", 2600, 576, true, -1, "UL UL UL UL UL UL DL DL DL DL DL DL - - - -",
-                "1/2600,576 1/2587,563 1/2574,550 1/2561,537 1/2548,524 1/2535,511 1/2522,524 1/2509,537 1/2496,550 1/2483,563 1/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576"),
+                "1/2600,576 1/2587,563 1/2574,550 1/2561,537 1/2548,524 1/2535,511 1/2522,524 1/2509,537 1/2496,550 1/2483,563 1/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576 0/2470,576",
+                true, landLeft: 2470),
             new Case("c_fly_land_tap", "M7", 2600, 576, false, 6, "U - - - - - - - - - - - - - - - - - - - - - - - - - - - - - U - - - - - - - - -",
                 "5/2600,576 5/2600,552 5/2600,530 5/2600,509 5/2600,489 5/2600,471 5/2600,455 5/2600,440 5/2600,426 5/2600,414 5/2600,404 5/2600,395 5/2600,387 5/2600,381 5/2600,377 5/2600,374 6/2600,372 6/2600,373 6/2600,377 6/2600,384 6/2600,394 6/2600,407 6/2600,423 6/2600,442 6/2600,464 6/2600,488 6/2600,512 6/2600,536 6/2600,560 7/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576 0/2600,576"),
             new Case("d_jump_repress_hold", "M7", 3000, 576, false, -1, "U - - - - - - - U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U U",
@@ -689,8 +862,10 @@ namespace Games.Tests
                 "0/2600,576 0/2600,576 0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 1/2600,511 0/2600,511 0/2600,511 0/2600,511 0/2600,511 0/2600,511"),
             new Case("r_fly_jd_hover", "M7", 2600, 576, true, -1, "- J J J J J JD JD JD J J J - - - -",
                 "0/2600,576 1/2600,576 1/2600,563 1/2600,550 1/2600,537 1/2600,524 1/2600,537 1/2600,550 1/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563 0/2600,563"),
+            // Chéo xuống chạm nền 576 ở cột 2665, như c_fly_ul_dl (BottomFloor ở cột đáp).
             new Case("r_fly_j_d_r", "M7", 2600, 576, true, -1, "- J J JR JR JDR JDR JDR JDR JR JR JR JR JR JR JR",
-                "0/2600,576 1/2600,576 1/2600,563 1/2613,550 1/2626,537 1/2639,550 1/2652,563 1/2665,576 0/2665,576 1/2665,576 1/2678,576 1/2691,576 1/2704,576 1/2717,576 1/2730,576 1/2743,576"),
+                "0/2600,576 1/2600,576 1/2600,563 1/2613,550 1/2626,537 1/2639,550 1/2652,563 1/2665,576 0/2665,576 1/2665,576 1/2678,576 1/2691,576 1/2704,576 1/2717,576 1/2730,576 1/2743,576",
+                true, landLeft: 2665),
             new Case("r_walk_j_air_d", "M7", 3000, 576, false, -1, "J - - - - - - - - - - - - - J J JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD JD - - - - - -",
                 "5/3000,576 5/3000,552 5/3000,530 5/3000,509 5/3000,489 5/3000,471 5/3000,455 5/3000,440 5/3000,426 5/3000,414 5/3000,404 5/3000,395 5/3000,387 5/3000,381 5/3000,377 5/3000,374 6/3000,372 6/3000,373 6/3000,377 6/3000,384 6/3000,394 6/3000,407 6/3000,423 7/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432 0/3000,432"),
             new Case("r_two99_fly", "M7", 2600, 576, true, -1, "- J J JU JU J J J J J J J",
@@ -746,7 +921,7 @@ namespace Games.Tests
         {
             foreach (Case c in Native)
             {
-                string want = string.Join(" ", c.Native.Split(' ').Select(t => t.Replace(',', '/')));
+                string want = string.Join(" ", (c.Remake ?? c.Native).Split(' ').Select(t => t.Replace(',', '/')));
                 MapLayout layout = Map(c.MapCode);
                 Assert.AreEqual(want, Run(c, c.BottomFloor ? WithoutFloorBelow(layout, c) : layout), "native " + c.Name + " (sqcf.a 0x8da148 qua phím 0x938f14 / 0x93d550; remake qua KeyFeed + KeyDown/KeyUp + Step như WorldScreen)");
             }

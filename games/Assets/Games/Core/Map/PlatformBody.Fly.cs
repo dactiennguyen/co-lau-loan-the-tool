@@ -24,20 +24,66 @@ namespace Games.Core.Map
         int _passUntil = -1, _downHold;
 
         /// <summary>
-        /// Hàng đầu tiên dưới khối nền ở cột giữa (các hàng đất liền nhau, không tính thang), chỉ khi dưới đó còn nền để đáp: không xuyên
-        /// xuống tận đáy bản đồ. Dùng cho cả hai lối xuyên: đang bay giữ chỉ xuống chạm nền (xuyên ngay) và đứng trên nền giữ chỉ xuống
+        /// Hàng đầu tiên dưới khối nền ở cột giữa (các hàng đất liền nhau, không tính thang; ô đặc chặn cả hai bên ngay dưới đất, như
+        /// trụ đỡ dưới mép bục, cũng thuộc khối, khỏi dừng giữa tường), chỉ khi dưới đó còn nền để đáp: không xuyên xuống tận đáy bản
+        /// đồ. Dùng cho mọi lối xuyên: đang bay giữ xuống hay chéo xuống chạm nền (xuyên ngay) và đứng trên nền giữ chỉ xuống
         /// <see cref="PhysicsSpec.FlyPassHoldTicks"/> tick.
         /// </summary>
         // docs/app/events/06-map-mobs.md#cánh-xuyên-nền
-        int? PassUntil()
+        int? PassUntil() => PassUntil(X, Y);
+
+        bool FloorTile(int row, int col) => Is(row, col, TileSpec.Ground) && !Is(row, col, TileSpec.Ladder);
+
+        /// <summary>Ô thuộc khối nền khi xuyên: đất, hoặc ô đặc (không đất, không thang) chặn cả hai bên.</summary>
+        bool BlockTile(int row, int col)
         {
-            int col = Col(X), rows = (int)(_height / MapSpec.ClientTile);
-            bool Floor(int r) => Is(r, col, TileSpec.Ground) && !Is(r, col, TileSpec.Ladder);
-            int until = Row(Y + Server(PhysicsSpec.BelowProbe));
-            while (until < rows && Floor(until)) until++;
+            if (FloorTile(row, col)) return true;
+            if (row < 0 || col < 0 || row >= _layout.rows || col >= _layout.cols) return false;
+            int t = TypeAt(row, col);
+            return (t & TileSpec.Ladder) == 0 && WallLeft(t) && WallRight(t);
+        }
+
+        int? PassUntil(float x, float y)
+        {
+            int col = Col(x), rows = (int)(_height / MapSpec.ClientTile);
+            int until = Row(y + Server(PhysicsSpec.BelowProbe));
+            while (until < rows && BlockTile(until, col)) until++;
             for (int r = until + 1; r < rows; r++)
-                if (Floor(r)) return until;
+                if (FloorTile(r, col)) return until;
             return null;
+        }
+
+        /// <summary>
+        /// Một tick xuyên nền: xuống đúng một bước chạy. Còn giữ chéo xuống thì đi kèm phần ngang (chặn tường như bay chéo,
+        /// <see cref="DiagonalFlyX"/>). Phần ngang đưa giữa thân sang cột khác thì xét lại theo cột mới: ở đó không còn trong khối
+        /// (hàng dò trống) là đã ra khỏi khối, hết xuyên; khối ở đó xuyên được thì xuyên hết khối đó; khối ở đó là khối nền đáy (dưới
+        /// không còn nền để đáp) thì bỏ phần ngang, xuống thẳng trong cột cũ. Nhả cần hay đổi hướng giữa chừng: xuống thẳng tới hết khối.
+        /// </summary>
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuyên-nền
+        void PassStep(int k)
+        {
+            int side = DiagonalDown(k) ? k : PhysicsSpec.DirDown;
+            float nextY = Math.Min(Y + RunSpeed, _height);
+            if (side != PhysicsSpec.DirDown)
+            {
+                float half = PhysicsSpec.Width / 2;
+                float nextX = Math.Max(half, Math.Min(_width - half, DiagonalFlyX(PhysicsSpec.FlyDirX[side], nextY)));
+                if (Col(nextX) == Col(X)) X = nextX;
+                else if (!BlockTile(Row(nextY + Server(PhysicsSpec.BelowProbe)), Col(nextX)))
+                {
+                    X = nextX;
+                    _passUntil = -1;
+                }
+                else if (PassUntil(nextX, nextY) is int deeper)
+                {
+                    X = nextX;
+                    _passUntil = deeper;
+                }
+                else side = PhysicsSpec.DirDown;
+            }
+            _dirBits = FlyDir = side;
+            Y = nextY;
+            Set(MoveState.Run);
         }
 
         /// <summary>Ô ngay dưới chân (chân + d(8), cột giữa) là đất không phải thang: bay xuống tới đây thì game gốc đáp.</summary>
@@ -114,6 +160,26 @@ namespace Games.Core.Map
             }
         }
 
+        /// <summary>
+        /// Giữ chéo xuống (k = 6, 10) khi đã ở trên nền hay dốc. Game gốc: tick này chạm nền lại đáp, tick sau nhánh đứng lại bắt đầu bay
+        /// ngang, nên hình đổi đứng ↔ bay mỗi tick, đứng tại chỗ; đứng trên dốc (ô dốc không có bit đất) thì bắt đầu bay xuống, cắm vào
+        /// dốc. Remake (người dùng 07/12, video error-fly): bỏ phần xuống, đi như giữ ngang. Đang bay chéo xuống (tick trước có phần
+        /// xuống) chạm nền thì xuyên như bay thẳng xuống (người dùng 09/12), chỉ đáp ở khối nền đáy.
+        /// </summary>
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuống-trên-nền
+        static bool DiagonalDown(int k) =>
+            (k & PhysicsSpec.DirDown) != 0 && (k & (PhysicsSpec.DirLeft | PhysicsSpec.DirRight)) != 0;
+
+        bool OnFloor() => GroundBelow() || FeetOnGround();
+
+        /// <summary>Bắt đầu đi trên nền thay cho bay chéo xuống: thân đang lún dưới mặt đất ở cột giữa (≤ Snap, đáp lún như game gốc) thì đặt lên mặt.</summary>
+        // docs/app/events/06-map-mobs.md#cánh-chéo-xuống-trên-nền
+        int SidewaysOnFloor(int k)
+        {
+            if (Surface(X, Y - PhysicsSpec.Snap, Y) is float s && s < Y) Y = s;
+            return k & (PhysicsSpec.DirLeft | PhysicsSpec.DirRight);
+        }
+
         // docs/app/events/06-map-mobs.md#cờ-lên-khi-bay
         void Fly(int dir, int vertical)
         {
@@ -123,9 +189,8 @@ namespace Games.Core.Map
                 // Đã bắt đầu xuyên thì đi hết khối nền dù nhả cần, khỏi lơ lửng giữa đất.
                 if (Row(Y + Server(PhysicsSpec.BelowProbe)) < _passUntil)
                 {
-                    FlyDir = PhysicsSpec.DirDown;
-                    Y = Math.Min(Y + RunSpeed, _height);
-                    Set(MoveState.Run);
+                    if (DiagonalDown(k)) FacingRight = dir > 0;
+                    PassStep(k);
                     return;
                 }
                 _passUntil = -1;
@@ -152,7 +217,7 @@ namespace Games.Core.Map
                     return;
                 }
                 int start = (k & PhysicsSpec.DirUp) != 0 ? PhysicsSpec.DirUp
-                    : (k & PhysicsSpec.DirDown) != 0 && !GroundBelow() ? PhysicsSpec.DirDown
+                    : (k & PhysicsSpec.DirDown) != 0 && !GroundBelow() && !(DiagonalDown(k) && FeetOnGround()) ? PhysicsSpec.DirDown
                     : k & (PhysicsSpec.DirLeft | PhysicsSpec.DirRight);
                 FlyDir = start;
                 if (start == 0) return;
@@ -160,6 +225,7 @@ namespace Games.Core.Map
                 Set(MoveState.Run);
                 return;
             }
+            if (DiagonalDown(k) && (_dirBits & PhysicsSpec.DirDown) == 0 && OnFloor()) k = SidewaysOnFloor(k);
             if ((k == PhysicsSpec.DirLeft || k == PhysicsSpec.DirRight) && (_dirBits & k) == 0)
             {
                 _dirBits = FlyDir = k;
@@ -174,14 +240,13 @@ namespace Games.Core.Map
             int dx = PhysicsSpec.FlyDirX[k], dy = PhysicsSpec.FlyDirY[k];
             if (dy > 0 && GroundBelow())
             {
-                // Game gốc: bay xuống chạm nền thì đáp. Remake (project đặt 06/12): đang bay mà giữ chỉ xuống thì xuyên luôn ngay tick
-                // này, không đứng, không chậm lại; chỉ đáp ở khối nền chạm đáy bản đồ (PassUntil null). Chéo xuống vẫn đáp như game gốc.
-                if (k == PhysicsSpec.DirDown && PassUntil() is int through)
+                // Game gốc: bay xuống chạm nền thì đáp. Remake (project đặt 06/12): đang bay mà giữ xuống thì xuyên luôn ngay tick này,
+                // không đứng, không chậm lại; chỉ đáp ở khối nền chạm đáy bản đồ (PassUntil null). Chéo xuống cũng xuyên, vẫn đi chéo
+                // (người dùng 09/12, #cánh-chéo-xuyên-nền); trước đó chéo xuống đáp như game gốc.
+                if (PassUntil() is int through)
                 {
                     _passUntil = through;
-                    FlyDir = PhysicsSpec.DirDown;
-                    Y = Math.Min(Y + RunSpeed, _height);
-                    Set(MoveState.Run);
+                    PassStep(k);
                     return;
                 }
                 FlyDir = 0;

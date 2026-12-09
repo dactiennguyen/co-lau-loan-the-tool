@@ -510,14 +510,35 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
     tick 1–10 giữ −33, tick 11 thành −34, tick 22 về −33; chu kỳ 22 tick (880 ms). Trạng thái khác (chạy/bay đi, chém, thang…) và không có
     cánh: `ai`, `aq`, `ap` đứng nguyên (giả lập `j` = 1, 3, 4 với `aq = 5`), nên dừng bay giữa nhịp thì nhún đếm tiếp.
   - Vẽ: `sqlp.a_(sql, x, y)` (0x1237ff4) gọi `sqlp.b(sql, x + m.a, y + m.b + ai)` (giả lập: `ai` −33 → y 2063, −34 → 2062), và `sqlp.b`
-    vẽ thân, cánh, hào quang, vũ khí, tên. Cả hình nhích **lên 1 đơn vị** rồi về; `sqlp.f` không đổi hình theo `t` (đứng: hình `e` + cánh
-    động tác 0; bay đi: hình `U` + cánh động tác 1, giả lập có/không cánh giống hệt).
-  - Chân lúc bay (giả lập 07/12): có cánh, giữ bất kỳ hướng nào (cả lên/xuống thẳng, trên không hay sát đất) đều là trạng thái 1, `sqlp.f(1)` đặt `d = U`
-    (hình chạy, `sqci.e(0)`), và `sqlp.a_()` mỗi tick gọi `d.a_()` tăng bước: chân **chạy** như đi bộ, có hay không cánh bước tăng giống hệt.
-    Đứng (trạng thái 0) thì `d = e`. Unity: `PlatformBody.Fly` đặt `MoveState.Run` → `MapView.PoseHero` / `PlayerTrack.Motion` chơi hình chạy.
+    vẽ thân, cánh, hào quang, vũ khí, tên. Cả hình nhích **lên 1 đơn vị** rồi về. `sqlp.f` chỉ chọn hình `e` (đứng, cánh động tác 0)
+    hay `U` (bay/đi, cánh động tác 1); hình thân khi có cánh khác đi là do lúc **dựng** hình: xem [Hình khi có cánh](#hình-khi-có-cánh).
+  - Lúc bay: có cánh, giữ bất kỳ hướng nào (cả lên/xuống thẳng, trên không hay sát đất) đều là trạng thái 1, `sqlp.f(1)` đặt `d = U`.
+    Unity: `PlatformBody.Fly` đặt `MoveState.Run` → `MapView.PoseHero` / `PlayerTrack.Motion` chơi hình chạy.
+    ~~Chân chạy như đi bộ~~ (ghi 07/12) là **sai**: giả lập `hero_world.py` dựng hình giả `l = 0`, bỏ qua bộ dựng. Đúng là chân đứng yên, xem dưới.
   - Người chơi khác: `sqlp.a(sqt)` (0x1261110) gọi `this.a_()` đầu mỗi tick (giả lập: `aq` 10 → toggle), nên người đeo cánh đứng cũng nhún.
   - Unity: `WingBob` (Core/Art, hằng `WingSpec.BobHold`, `BobSteps`); nhân vật mình `MapView.DrawnBody` (đếm trong `HeroStepped`), người
     khác `PlayerView` (đếm trong `Tick` theo trạng thái đang hiện). Mũi tên nhiệm vụ, thú, camera vẫn theo chân. Test `WingBobTests`.
+- <a id="hình-khi-có-cánh"></a>**Hình khi có cánh: kiếm dựng dọc, chân đứng yên** (REA 09/12, giả lập unicorn các bộ dựng thật của 1.1.2 qua
+  `jni/emu/game/fighters.py`; 1.2.0 `sqfe.c10` giống hệt 1.1.2 `sqfa.c`):
+  - Cờ: `sqcc.ak` = có cánh. Nhân vật mình: `sqcc.b()` đặt lại `ak` từ món đang mặc có loại 4 (gọi trong `sqew.a(sqcc)`); người khác: `trangBị[4] ≠ 0`.
+  - Bộ dựng trong `sqbr` chọn **hàng 1** của bảng động tác khi `ak`, hàng 0 khi không (`l` của `sqfa`). Giả lập từng bộ dựng với `ak` = 0 / 1:
+
+    | Bộ dựng | Không cánh (G, hàng) | Có cánh (G, hàng) | Thấy gì |
+    |---|---|---|---|
+    | `a18` đứng (0x842b10) | 0, bảng đứng 18 ô | **3**, bảng `com.mh.sqhq.g` = `{{0,0,0},{1}}` hàng 1 → giữ bước **1** | khung "nhảy lên" bước 1: kiếm dựng dọc, tay dang (ảnh Thông tin game gốc, Hỏa Kiếm 401100) |
+    | `b19` chạy `U` (0x846948) | 1, hàng 0 (0…5, mỗi bước 3 tick) | 1, hàng 1 = `{0}` → giữ bước **0** | bay/đi: chân **không chạy**, cánh vẫn vỗ |
+    | `c20` chém, `d21`, `e22`, `f23` | G 2 / 9 / 7 / 8 | hàng 1 giống hệt hàng 0 | không đổi |
+
+    `sqhq` là lớp con của `sqci` (clinit 0xe22e4c dựng `g`, `b_()` riêng 0xe22664). `sqlp.f` đổi `d` giữa các hình đã dựng, không đặt lại hàng, nên hình đứng/chạy giữ như trên suốt.
+    Lỗi giả lập phải tránh: `a18` gọi `sqcc.b()` xoá `ak`, phải giữ cờ bằng dict ép `ak`; `hero_world.py` dùng hình giả nên không thấy khác biệt.
+  - Ở đâu: mọi chỗ dùng `a18` đều đứng kiếm dọc: bản đồ (mình `sqlp.a(sqcc)`, người khác `sqlp.b(sqcc)`), hộp Thông tin / Bản thân (`sqfa.c` →
+    `sqbr.a(sqcc,false)` = `a29` 0x87863c → `a18`, `e(2)` quay phải), trận lúc chờ (`sqll.c6`), chân dung HUD (`sqr.a` chụp hình đứng; `cmp G,3`
+    0x95a280). Hộp VS (`sqbr.b(sqcc,Z)`, `b30/b31`): `sqci.g()` chép `G` và `m` của hình đứng, chạy bảng từ hàng 0 nên ra `{0,0,0,1}` không lặp.
+  - Remake (người dùng chọn 09/12 "giống game gốc" cả đứng lẫn bay): `CharacterLook.Winged` (= có cánh, giữ cả khi không vẽ cánh như chân dung HUD,
+    hộp VS) → `CharacterRig` đổi qua `WingPose`: động tác đứng 0 → `WingSpec.StandMotion` (3) bước `StandSteps` {1}; động tác chạy 1 → bước
+    `RunSteps` {0}; động tác khác giữ nguyên. Cánh vẫn theo động tác được hỏi (`RigDecor.Motion(asked)`), không theo hình thân. `Show` đổi cờ
+    giữa chừng thì dựng lại hình đang hỏi. Hộp VS: `rig.Play(WingSpec.StandMotion, WingSpec.CopySteps, false)`. Test `WingPoseTests`,
+    `CharacterRigTests.Rig_with_wings_draws_the_jump_frame_standing_and_still_legs_running`.
 
 <a id="cánh-trong-trận"></a>
 
