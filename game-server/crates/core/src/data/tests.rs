@@ -318,7 +318,7 @@ fn numbers_too_big_for_the_database_are_rejected() {
             [character]
             mp_max = 2000000
             [battle]
-            xu_per_gold = 2000000000000
+            exp_per_star = 2000000000000
             [[map]]
             id = 1
             name = "A"
@@ -343,7 +343,7 @@ fn numbers_too_big_for_the_database_are_rejected() {
         "vật phẩm 3000000000: price = 2000000000000 lớn hơn 1000000000000",
         "quái 1: hp = 1000001 lớn hơn 1000000",
         "character: mp_max = 2000000 lớn hơn 1000000",
-        "battle: xu_per_gold = 2000000000000 lớn hơn 1000000000000",
+        "battle: exp_per_star = 2000000000000 lớn hơn 1000000000000",
     ] {
         assert!(err.contains(want), "thiếu \"{want}\" trong:\n{err}");
     }

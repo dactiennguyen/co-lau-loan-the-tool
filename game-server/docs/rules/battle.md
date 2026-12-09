@@ -65,7 +65,8 @@ bên vừa đi, kể cả viên bị nổ:
 | tim | hồi `heart` HP mỗi viên (người chơi: 0,35/3 × Thể Lực) |
 | âm dương | thêm `yin` nội lực mỗi viên (người chơi: 1,86/3 × √Nội Lực), tới 100 |
 | đào | thêm `peach` nộ mỗi viên (người chơi: (12,4 + Cường Lực / 10,3) / 3), tối đa 100; cộng sau phần sát thương của chính lượt đó |
-| giọt nước, sao, vàng | chỉ người chơi: 2 EXP, 4 EXP, 2 Xu mỗi viên, nhận khi thắng |
+| giọt nước, sao | chỉ người chơi: 2 EXP, 4 EXP mỗi viên, nhận khi thắng |
+| vàng | chỉ người chơi: 2 điểm [thanh vàng](gold-bar.md) mỗi viên, nhận khi thắng (game gốc: 2 Xu mỗi viên [Đo]; khác game gốc, chủ game đặt) |
 
 ```text
 Đòn 3 kiếm  H = Tấn công × (1 + 0,0175 × (cấp bên đánh − cấp bên bị đánh)) × 200 / (200 + P.Thủ bên bị đánh)
@@ -176,7 +177,7 @@ Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Th�
 [07-auto-battle](../../../docs/app/events/07-auto-battle.md#kỹ-năng-phá-quân-2911)) [Đo]:
 
 - **Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được.** Âm dương cho nội lực, tim hồi máu, đào thêm nộ, giọt
-  nước, sao, vàng cho EXP, Xu. Kiếm lửa bị phá cũng nổ 3×3 [Đo Q5].
+  nước, sao cho EXP, vàng cho điểm thanh vàng. Kiếm lửa bị phá cũng nổ 3×3 [Đo Q5].
 - **Kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`.** Số kiếm gồm cả kiếm bị phá và kiếm rơi theo chuỗi. Nộ đầy
   thì phần kiếm gấp đôi (K thì không). Không hụt, không chí mạng.
 - **Kỹ năng không có K** (Hỏa Kiếm Thuật) không tự đánh. Kiếm rơi theo chuỗi sau nó đánh như nước đi thường: có thể
@@ -224,14 +225,15 @@ Cả 27 kỹ năng đều dùng được trong trận, người chơi lẫn quá
 
 ### Thắng
 
-EXP, Xu, tiến độ bước nhiệm vụ diệt quái; đồ rơi xuống đất chỗ mình đứng, phải nhặt mới vào túi ([drops.md](drops.md)). Cách tính như game gốc, đo trên 66.807 trận thắng (bộ F3, 01–22/11) [Đo]:
+EXP, Xu, điểm [thanh vàng](gold-bar.md), tiến độ bước nhiệm vụ diệt quái; đồ rơi xuống đất chỗ mình đứng, phải nhặt mới vào túi ([drops.md](drops.md)). EXP tính như game gốc, đo trên 66.807 trận thắng (bộ F3, 01–22/11) [Đo]; thỏi vàng thì khác game gốc (chủ game đặt): không trả Xu mà cộng điểm thanh vàng:
 
 ```text
 d   = cấp mình − cấp quái
 EXP = EXP gốc của quái × f(d) + 2 × giọt nước + 4 × sao      (phần sao, giọt không đổi theo cấp)
 f(d)= 1 − 1% × d khi d > 0;  1 + 2,5% × min(−d, 8) khi d ≤ 0
-Xu  = 2 × thỏi vàng                                           (quái không cho Xu gốc)
-d > 20: không được EXP, Xu nào                               (2.847/2.847 trận ở d = 21 đều 0)
+Xu  = Xu gốc của quái                                         (quái game gốc không cho Xu gốc: 0)
+Điểm thanh vàng = 2 × thỏi vàng                               (points_per_gold; game gốc: Xu = 2 × thỏi vàng [Đo])
+d > 20: không được EXP, Xu, điểm thanh vàng nào              (2.847/2.847 trận ở d = 21 đều 0)
 EXP gốc (quái không khai exp) = round(1,113 × cấp quái^1,522) (cấp 10: 37, cấp 46: 378, cấp 95: 1.141)
 ```
 
@@ -311,7 +313,7 @@ mời, cả hai là người chơi vào trận với máu đầy.
 
 - Đòn 3 kiếm theo `pvp::pvp_hit3` (`crates/core/src/battle/pvp.rs`, [Chưa đo đủ]), không theo `hit3`: công thức đánh quái không
   khớp hai trận đo ([arena.md](arena.md#sát-thương)). Hụt, chí mạng, nộ, kỹ năng, hiệu ứng như trận quái.
-- Không cộng % sát thương lên quái (`vs_mob`), không tích EXP, Xu từ viên giọt nước, sao, vàng.
+- Không cộng % sát thương lên quái (`vs_mob`), không tích EXP, điểm thanh vàng từ viên giọt nước, sao, vàng.
 - Mỗi người nhận gói trận nhìn từ phía mình: `Battle::mirrored` đổi hai bên (cả lượt, hiệu ứng, bên vừa đi), bàn giữ nguyên.
 
 ## Thách đấu

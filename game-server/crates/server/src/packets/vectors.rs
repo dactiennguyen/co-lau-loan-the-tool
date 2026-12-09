@@ -2276,6 +2276,7 @@ fn battle_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8
         exp: 12,
         xu: 7,
         lost_exp: 0,
+        gold_bar: 9,
     };
     let drops = [
         game_core::ground::Drop {

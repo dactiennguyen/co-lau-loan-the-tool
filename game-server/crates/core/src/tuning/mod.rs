@@ -4,7 +4,7 @@
 //! Mở hộp, `[gear]` (trừ `drop_quality`, gồm `[gear.wing]`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
-//! đất (`[ground]`).
+//! đất (`[ground]`), thanh vàng (`[gold_bar]`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
 //! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
@@ -82,14 +82,16 @@ pub const CLAN_SIEGE: &str = "clan_siege";
 pub const GROUND: &str = "ground";
 pub const LUYEN_NGUC: &str = "luyen_nguc";
 pub const CLAN_RULES: &str = "clan_rules";
+pub const GOLD_BAR: &str = "gold_bar";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
 /// tối đa, thêm NPC hay chỗ đứng mới vẫn áp dụng được. Bảy mục thêm 08/12 (`battle` … `clan_raid`) đi cuối: nhắc tới NPC,
 /// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại). `ground` (thêm 08/12
 /// tối), `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) và `clan_rules` (từ cấm, thưởng Bạch Hổ của sứ quân)
-/// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ).
-pub const KEYS: [&str; 37] = [
+/// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ). `gold_bar` (thanh vàng)
+/// không nhắc tới mục nào.
+pub const KEYS: [&str; 38] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -127,6 +129,7 @@ pub const KEYS: [&str; 37] = [
     GROUND,
     LUYEN_NGUC,
     CLAN_RULES,
+    GOLD_BAR,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`, và `ai`). Không thêm, bớt quái: client vẽ
@@ -318,6 +321,8 @@ pub enum Patch {
     LuyenNguc(crate::luyen_nguc::LuyenNgucRules),
     /// Từ cấm và thưởng Bạch Hổ của sứ quân (`[clan_rules]`); sửa hết được.
     ClanRules(Box<crate::clan::ClanRules>),
+    /// Thanh vàng (`[gold_bar]`): điểm mỗi thỏi vàng, mức đầy, kỳ, thưởng lần đầu và các lần sau.
+    GoldBar(crate::gold_bar::GoldBarRules),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -382,6 +387,7 @@ impl Patch {
             GROUND => Self::Ground(read(value)?),
             LUYEN_NGUC => Self::LuyenNguc(read(value)?),
             CLAN_RULES => Self::ClanRules(Box::new(read(value)?)),
+            GOLD_BAR => Self::GoldBar(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -425,6 +431,7 @@ impl Patch {
             Self::Ground(_) => GROUND,
             Self::LuyenNguc(_) => LUYEN_NGUC,
             Self::ClanRules(_) => CLAN_RULES,
+            Self::GoldBar(_) => GOLD_BAR,
         }
     }
 
@@ -467,6 +474,7 @@ impl Patch {
             Self::Ground(x) => serde_json::to_value(x),
             Self::LuyenNguc(x) => serde_json::to_value(x),
             Self::ClanRules(x) => serde_json::to_value(x),
+            Self::GoldBar(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -591,6 +599,7 @@ impl Patch {
             Self::Ground(x) => cat.ground = pinned::ground(x, &default.ground),
             Self::LuyenNguc(x) => cat.luyen_nguc = pinned::luyen_nguc(x, &default.luyen_nguc),
             Self::ClanRules(x) => cat.clan_rules = (**x).clone(),
+            Self::GoldBar(x) => cat.gold_bar = x.clone(),
         }
         Ok(())
     }
@@ -645,6 +654,7 @@ impl Patch {
             GROUND => Self::Ground(cat.ground),
             LUYEN_NGUC => Self::LuyenNguc(cat.luyen_nguc.clone()),
             CLAN_RULES => Self::ClanRules(Box::new(cat.clan_rules.clone())),
+            GOLD_BAR => Self::GoldBar(cat.gold_bar.clone()),
             _ => return None,
         })
     }
@@ -738,7 +748,8 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
 /// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
 /// (`smith::split_warnings`), Mở hộp (`open::warnings`: quà hiếm ra nhiều hơn, kỳ vọng vượt phí), `[gear]`
 /// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), bảng EXP (`levels::warnings`: cấp tối đa đổi, cấp đổi quá
-/// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), và với
+/// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), Luyện Ngục
+/// (`luyen_nguc::warnings`: quái không rơi được gì từ bảng riêng), và với
 /// cửa hàng chỉ xét các dòng khác `world.toml`:
 /// - giá dưới 50% hay trên 200% giá mặc định của cùng ô;
 /// - bán bằng Xu khóa rẻ hơn mức thấp nhất của `world.toml` so với giá Xu của chính món đó (game gốc vốn bán bằng Xu
@@ -755,6 +766,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         CHARACTER => pinned::character_warnings(next, default),
         ARENA => pinned::arena_warnings(next, default),
         GROUND => pinned::ground_warnings(next, default),
+        LUYEN_NGUC => crate::luyen_nguc::warnings(next),
         _ => Vec::new(),
     }
 }

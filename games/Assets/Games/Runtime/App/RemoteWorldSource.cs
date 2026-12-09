@@ -122,6 +122,8 @@ namespace Games
                 s.Character.Hp = info.Hp;
                 s.Character.MaxHp = info.MaxHp;
                 s.Character.ExpPercent = info.ExpNext > 0 ? (float)(info.Exp * 100.0 / info.ExpNext) : 0;
+                s.Character.GoldBar = (long)Math.Min(info.GoldBar, long.MaxValue);
+                s.Character.GoldBarCap = (long)Math.Min(info.GoldBarCap, long.MaxValue);
                 s.Money.Xu = (long)info.Xu;
                 s.Money.XuLock = (long)info.XuLock;
                 s.Money.Luong = (long)info.Luong;

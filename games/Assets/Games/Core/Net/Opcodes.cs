@@ -33,8 +33,10 @@ namespace Games.Core.Net
         /// 14 (Sổ danh hiệu; game-server/docs/rules/arena.md#danh-hiệu): C2S Titles 243 (xin sổ), TitleWear 244 (<c>u16 danh hiệu</c>,
         /// 0 = Tháo); S2C Titles 243 (<c>u64 giờ máy chủ, u16 đang đeo, u16 n, n × {u16 danh hiệu, u64 hạn}</c>), server tự gửi khi sổ
         /// đổi (dùng thẻ, Đeo, Tháo, hết hạn). Không gói cũ nào đổi byte.
+        /// 15 (thanh vàng): CharacterInfo thêm <c>u64 thanh vàng, u64 mức đầy</c> ở cuối; BattleEnd thêm <c>u64 điểm thanh vàng</c> ở cuối,
+        /// <c>u64 Xu</c> của nó chỉ còn Xu riêng của quái (viên vàng không còn trả Xu).
         /// </summary>
-        public const int ProtocolVersion = 14;
+        public const int ProtocolVersion = 15;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

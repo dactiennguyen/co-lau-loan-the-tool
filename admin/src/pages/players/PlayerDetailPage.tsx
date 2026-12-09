@@ -17,7 +17,7 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ArrowLeftOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
+import { ArrowLeftOutlined, CrownFilled, DeleteOutlined, EditOutlined, HeartFilled, KeyOutlined, LockOutlined, LogoutOutlined, MailFilled, MoneyCollectFilled, PlusOutlined, StarFilled, UnlockOutlined } from '@ant-design/icons'
 import { useKickPlayer, usePlayerDetail, useUnlockAccount } from '@/hooks/usePlayerQueries'
 import { useCan } from '@/hooks/usePerms'
 import { Guarded } from '@/components/Guarded'
@@ -167,6 +167,7 @@ export function PlayerDetailPage() {
             { title: 'HP', value: `${formatCount(c.hp)} / ${formatCount(d.stats.maxHp)}`, icon: <HeartFilled />, tone: GAME.stat.hp, colorValue: false },
             { title: 'Thư chưa đọc', value: d.unreadMail, icon: <MailFilled />, tone: BRAND.info, colorValue: false },
             { title: 'Danh vọng', value: c.fame, icon: <StarFilled />, tone: GAME.fame, colorValue: true },
+            { title: 'Thanh vàng', value: c.goldBar, icon: <MoneyCollectFilled />, tone: GAME.goldBar, colorValue: true },
             { title: 'Danh hiệu', value: titleText(c), icon: <CrownFilled />, tone: GAME.title, colorValue: false },
           ] as const
         ).map((x) => (

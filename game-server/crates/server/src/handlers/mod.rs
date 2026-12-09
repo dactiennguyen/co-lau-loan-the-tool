@@ -14,6 +14,7 @@ pub(crate) mod fight;
 pub(crate) mod friends;
 pub(crate) mod gear;
 pub(crate) mod giftcode;
+pub(crate) mod gold_bar;
 pub(crate) mod ground;
 pub(crate) mod items;
 pub(crate) mod lucky;

@@ -494,6 +494,8 @@ pub struct CharacterOut {
     pub title_name: String,
     /// ms Unix.
     pub title_until: u64,
+    /// Điểm thanh vàng đang có (docs/rules/gold-bar.md); chỉ đọc.
+    pub gold_bar: u64,
     /// Sổ danh hiệu (docs/rules/arena.md#danh-hiệu): mọi dòng đang lưu theo mã, kể cả dòng đã hết hạn mà server chưa bỏ.
     pub titles: Vec<TitleOut>,
     /// Giờ máy chủ lúc trả lời, ms Unix: trang quản trị tính hạn còn lại theo giờ này.
@@ -587,6 +589,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
                 String::new()
             },
             title_until: c.title_until,
+            gold_bar: c.gold_bar,
             titles: game_core::titles::book(p, 0)
                 .into_iter()
                 .map(|t| TitleOut {

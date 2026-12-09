@@ -91,6 +91,9 @@ pub struct Catalog {
     /// Luyện Ngục 1–4: nhẫn theo tầng, EXP (docs/rules/luyen-nguc.md).
     #[serde(default)]
     pub luyen_nguc: crate::luyen_nguc::LuyenNgucRules,
+    /// Thanh vàng: điểm mỗi thỏi vàng, mức đầy, kỳ, thưởng (docs/rules/gold-bar.md).
+    #[serde(default)]
+    pub gold_bar: crate::gold_bar::GoldBarRules,
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
@@ -319,6 +322,7 @@ impl Catalog {
         crate::activity::problems(self, &mut out);
         crate::auto::problems(self, &mut out);
         crate::luyen_nguc::problems(self, &mut out);
+        crate::gold_bar::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
         crate::titles::problems(self, &mut out);
         crate::clan::camp::problems(self, &mut out);

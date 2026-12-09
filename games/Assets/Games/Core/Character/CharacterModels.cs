@@ -54,6 +54,9 @@ namespace Games.Core.Character
         public uint Fame;
         public int Title;
         public long TitleUntil;
+        /// <summary>Thanh vàng (giao thức 15): điểm đang có và mức đầy đang áp dụng (&gt; 0). Server tự đổi thưởng khi đầy; điểm chỉ
+        /// lớn hơn mức đầy khi server chưa đổi được (ví tiền đã chạm trần).</summary>
+        public ulong GoldBar, GoldBarCap;
     }
 
     /// <summary>Một ô túi hay một món đang mặc (Bag, BagSlots, Equipment): mã, tên, số lượng và thuộc tính món.</summary>

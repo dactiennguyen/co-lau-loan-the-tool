@@ -10,7 +10,8 @@ pub(crate) fn character(w: Writer, c: &Character) -> Writer {
 }
 
 /// CharacterInfo; đuôi giao thức 13: `u32 danh vọng, u16 danh hiệu còn hạn (0 = không), u64 hạn (ms Unix, 0 khi không có)`
-/// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu.
+/// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu. Đuôi giao thức 15:
+/// `u64 điểm thanh vàng, u64 mức đầy` (docs/rules/gold-bar.md#gói-tin).
 pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
     let c = &p.character;
     let title = game_core::titles::active(c, now);
@@ -41,6 +42,8 @@ pub(crate) fn info_body(cat: &Catalog, p: &Player, now: u64) -> Vec<u8> {
         .u32(c.fame)
         .u16(u16::try_from(title).unwrap_or(0))
         .u64(if title != 0 { c.title_until } else { 0 })
+        .u64(c.gold_bar)
+        .u64(cat.gold_bar.cap)
         .into_bytes()
 }
 
@@ -208,6 +211,8 @@ pub mod client {
         /// Danh hiệu còn hạn (0 = không) và hạn; danh vọng ở `character.fame`.
         pub title: u16,
         pub title_until: u64,
+        /// Mức đầy của thanh vàng; điểm đang có ở `character.gold_bar`.
+        pub gold_bar_cap: u64,
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {
@@ -243,6 +248,7 @@ pub mod client {
             aura: 0,
             title: 0,
             title_until: 0,
+            gold_bar_cap: 0,
         };
         info.character.xu_khoa = rd.u64()?;
         info.character.luong = rd.u64()?;
@@ -253,6 +259,8 @@ pub mod client {
         info.title_until = rd.u64()?;
         info.character.title = info.title as u32;
         info.character.title_until = info.title_until;
+        info.character.gold_bar = rd.u64()?;
+        info.gold_bar_cap = rd.u64()?;
         rd.done().then_some(info)
     }
 

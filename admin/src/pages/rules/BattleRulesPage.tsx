@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Card, Col, Descriptions, Form, Row, Space, Typography } from 'antd'
 import { Explain, Rate } from '@/components/config/Explain'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
@@ -39,7 +40,8 @@ export function BattleRulesPage() {
             theo Né tránh − Chính xác (thang {num(b.miss_scale)}). Chí mạng × {num(b.crit_multiplier)}. Thắng quái: EXP gốc của quái
             (quái không khai EXP thì {num(b.mob_exp_mul, 3)} × cấp^{num(b.mob_exp_pow, 3)}), cao hơn quái mỗi cấp −
             {num(b.exp_gap_penalty * 100)}%, thấp hơn mỗi cấp +{num(b.exp_gap_bonus * 100)}% (tối đa {b.exp_bonus_levels} cấp); thêm{' '}
-            {b.exp_per_drop} EXP mỗi giọt nước, {b.exp_per_star} EXP mỗi sao, {b.xu_per_gold} Xu mỗi thỏi vàng ăn được.
+            {b.exp_per_drop} EXP mỗi giọt nước, {b.exp_per_star} EXP mỗi sao ăn được. Thỏi vàng không cho Xu: mỗi thỏi cộng điểm vào Thanh
+            vàng của nhân vật (sửa ở <Link to="/gold-bar">Phần thưởng › Thanh vàng</Link>).
           </Explain>
           <Row gutter={[16, 16]}>
             <Col xs={24} xl={12}>
@@ -91,9 +93,6 @@ export function BattleRulesPage() {
                   </Form.Item>
                   <Form.Item label="EXP mỗi ngôi sao">
                     <IntInput max={PER_ITEM_MAX} width={110} value={b.exp_per_star} onChange={(v) => set((d) => void (d.exp_per_star = v))} />
-                  </Form.Item>
-                  <Form.Item label="Xu mỗi thỏi vàng" tooltip="Quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng">
-                    <IntInput max={PER_ITEM_MAX} width={110} value={b.xu_per_gold} onChange={(v) => set((d) => void (d.xu_per_gold = v))} />
                   </Form.Item>
                   <Form.Item label="EXP quái: hệ số" tooltip="Quái không khai exp: EXP gốc = hệ số × cấp^mũ">
                     <DecimalInput max={MUL_MAX} step={0.01} value={b.mob_exp_mul} onChange={(v) => set((d) => void (d.mob_exp_mul = v))} />

@@ -21,6 +21,7 @@ pub mod events;
 pub mod friends;
 pub mod gear;
 pub mod giftcode;
+pub mod gold_bar;
 pub mod ground;
 pub mod history;
 pub mod inventory;

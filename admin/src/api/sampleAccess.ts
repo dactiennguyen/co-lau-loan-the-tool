@@ -50,6 +50,7 @@ const RULES: Rule[] = [
   // Phần thưởng
   ['GET', /^\/gift-batches\/\d+\/(codes|export)$/, ['rewards.view', 'gift']],
   ['GET', /^\/(gift-batches(\/\d+)?|gift-codes\/.+)$/, ['rewards.view']],
+  ['GET', /^\/gold-bar\/history$/, ['rewards.view']],
   ['POST', /^\/gift-batches$/, ['rewards.edit', 'gift']],
   ['PATCH', /^\/gift-batches\/\d+$/, (_, b) => (b.disabled === false ? ['rewards.edit', 'gift'] : ['rewards.edit'])],
   // Sự kiện & Boss

@@ -31,4 +31,6 @@ pub struct Outcome {
     pub bag_before: Option<Vec<crate::model::BagItem>>,
     /// Điểm năng động vừa nhận (`events::apply`): server cộng vào mục tiêu tuần 2 của sứ quân (docs/rules/clan.md).
     pub activity: u32,
+    /// Điểm thanh vàng vừa cộng (trận thắng quái): server xét đổi thưởng khi thanh đầy (docs/rules/gold-bar.md).
+    pub gold_bar: u64,
 }

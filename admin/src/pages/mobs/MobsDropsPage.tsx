@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, Col, Row, Space, Tag } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
@@ -18,6 +18,7 @@ import { LuyenNgucEditor, useLuyenNgucMobs } from './LuyenNgucEditor'
 import { MobStatsEditor, dropSummary } from './MobsPage'
 
 const BASE = '/mobs'
+const LN_TAB = '/mobs/luyen-nguc'
 // Đọc lúc vẽ, không lúc nạp module: config/pages.ts nạp trang này trước khi MENU có giá trị.
 const page = () => MENU.flatMap((g) => g.pages).find((p) => p.path === BASE)!
 
@@ -59,10 +60,27 @@ export function MobsDropsPage() {
       ),
     [setSp],
   )
-  // Chưa chọn quái: lấy quái thường đầu tiên có nhóm cấp (như màn Đồ rơi cũ).
+  // Vừa vào tab Luyện Ngục mà ô Xem trước đang ở quái ngoài: chuyển sang quái Luyện Ngục cấp thấp nhất. Chỉ một lần mỗi
+  // lần vào tab, để sau đó vẫn chọn được quái khác trong ô Xem trước.
+  const enteredLn = useRef(false)
   useEffect(() => {
-    if (mob == null && tab !== BASE && mobs.data?.length) setMob((mobs.data.find((m) => !m.boss && m.band) ?? mobs.data[0]).id)
-  }, [mob, tab, mobs.data, setMob])
+    if (tab !== LN_TAB) {
+      enteredLn.current = false
+      return
+    }
+    if (enteredLn.current || !lnMobs.size || !mobs.data?.length) return
+    enteredLn.current = true
+    if (mob != null && lnMobs.has(mob)) return
+    const first = mobs.data.filter((m) => lnMobs.has(m.id)).sort((a, b) => a.level - b.level || a.id - b.id)[0]
+    if (first) setMob(first.id)
+  }, [tab, lnMobs, mobs.data, mob, setMob])
+  // Chưa chọn quái: lấy quái thường đầu tiên có nhóm cấp (như màn Đồ rơi cũ). Tab Luyện Ngục có quái của nó thì để
+  // effect ở trên chọn: hai lần đổi `?mob=` trong cùng một lượt thì lần sau đè lần trước.
+  useEffect(() => {
+    if (mob != null || tab === BASE || !mobs.data?.length) return
+    if (tab === LN_TAB && lnMobs.size) return
+    setMob((mobs.data.find((m) => !m.boss && m.band) ?? mobs.data[0]).id)
+  }, [mob, tab, mobs.data, lnMobs, setMob])
 
   const drops = useCallback(
     (id: number) => dropSummary(id, mobDrops.draft, mobs.data?.find((m) => m.id === id)),
@@ -77,12 +95,14 @@ export function MobsDropsPage() {
     '/mobs/bands': <span>Bảng rơi theo cấp {dot(bands as ConfigDraft<unknown>)}</span>,
     '/mobs/quality': <span>Phẩm chất đồ rơi {dot(quality as ConfigDraft<unknown>)}</span>,
     '/mobs/ground': <span>Trên đất {dot(ground as ConfigDraft<unknown>)}</span>,
-    '/mobs/luyen-nguc': <span>Luyện Ngục {dot(luyenNguc as ConfigDraft<unknown>)}</span>,
+    [LN_TAB]: <span>Luyện Ngục {dot(luyenNguc as ConfigDraft<unknown>)}</span>,
   }
 
   const draftOf = <T,>(c: ConfigDraft<T>) => (c.dirty ? (c.draft ?? undefined) : undefined)
-  const preview = <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
-  const curve = <CurveCard bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} />
+  const preview = (
+    <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} luyenNguc={draftOf(luyenNguc)} />
+  )
+  const curve = <CurveCard bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} luyenNguc={draftOf(luyenNguc)} />
   /** `wide`: bảng rộng hết màn (Bảng rơi theo cấp nhiều cột), Xem trước và đường theo cấp xuống dưới. */
   const dropTab = (body: React.ReactNode, wide = false) =>
     wide ? (
@@ -148,19 +168,29 @@ export function MobsDropsPage() {
           </Space>
         </Card>
       )}
-      {tab === '/mobs/luyen-nguc' && (
-        <Card>
-          <Space orientation="vertical" style={{ width: '100%' }} size={16}>
-            <ConfigBar cfg={luyenNguc} />
-            <LuyenNgucEditor
-              cfg={luyenNguc}
-              mobs={stats.draft}
-              drops={drops}
-              onStats={() => navigate('/mobs?ln=1')}
-              onDrops={(id) => navigate(`/mobs/drops?mob=${id}`)}
-            />
-          </Space>
-        </Card>
+      {tab === LN_TAB && (
+        <Row gutter={[16, 16]}>
+          <Col span={24}>
+            <Card>
+              <Space orientation="vertical" style={{ width: '100%' }} size={16}>
+                <ConfigBar cfg={luyenNguc} />
+                <LuyenNgucEditor
+                  cfg={luyenNguc}
+                  mobs={stats.draft}
+                  drops={drops}
+                  shared={bands.draft}
+                  event={event}
+                  onStats={() => navigate('/mobs?ln=1')}
+                  onDrops={(id) => navigate(`/mobs/drops?mob=${id}`)}
+                  onPreview={setMob}
+                />
+              </Space>
+            </Card>
+          </Col>
+          <Col xs={24} xl={12}>
+            {preview}
+          </Col>
+        </Row>
       )}
     </>
   )

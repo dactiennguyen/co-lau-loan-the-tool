@@ -271,6 +271,42 @@ namespace Games.Tests
             Assert.AreEqual(w, m.PointsWidth);
         }
 
+        [TestCase(40, 1000, 8)]
+        [TestCase(999, 1000, 201)]
+        [TestCase(1000, 1000, 202)]
+        [TestCase(2500, 1000, 202)]
+        [TestCase(20000000, 30000000, 134)]
+        [TestCase(-5, 7, 0)]
+        [TestCase(404, 0, 0)]
+        [TestCase(404, -3, 0)]
+        [TestCase(4000000000000000000, 8000000000000000000, 101)]
+        public void A_server_bar_fills_in_64_bits_and_stops_at_the_trough(long value, long max, int w)
+        {
+            Assert.AreEqual(w, ResultBars.Clamped(value, max));
+            var m = new ResultDialogModel(new BattleReward { Now = new ResultStats { PointsMax = max }, PointsEnd = value }, ResultLayout.At(1068, 500), BattleResultSpec.LevelSparkLine);
+            m.PointsValue = value;
+            Assert.AreEqual(w, m.PointsWidth, "số của server: không tràn 32 bit, không gập quá rãnh như sqdn.b");
+        }
+
+        [Test]
+        public void A_server_bar_wraps_only_as_often_as_the_server_traded_it_in()
+        {
+            // 40 + 250 = 290 với mức đầy 100: game gốc chia dư còn 90; server báo 190 thì chỉ quấn một lần.
+            BattleReward r = Reward(0, 250, 176, 40, 100);
+            r.PointsEnd = 190;
+            var m = new ResultDialogModel(r, ResultLayout.At(1068, 500), BattleResultSpec.TitleLine);
+            long top = 0;
+            for (int i = 0; i < 80; i++)
+            {
+                m.Step();
+                top = System.Math.Max(top, m.PointsValue);
+            }
+            Assert.AreEqual((190L, 190L), (m.PointsValue, top), "quấn một lần lúc tới 100 rồi chạy tiếp tới số server");
+            Assert.IsNotNull(m.PointsSpark);
+            Assert.AreEqual(BattleResultSpec.TroughW, m.PointsWidth, "190/100: thanh đầy");
+            Assert.AreEqual("190/100", m.PointsText);
+        }
+
         [Test]
         public void Bars_scale_by_the_trough_texture_width()
         {

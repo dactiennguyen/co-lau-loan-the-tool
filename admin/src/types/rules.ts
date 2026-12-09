@@ -3,7 +3,7 @@
 // (game-server/crates/core/src/tuning/, docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân). Ô "chỉ sửa
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
-import type { ItemQty, WelfareGift } from '.'
+import type { Currency, DropBand, ItemQty, WelfareGift } from '.'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
 export interface BattleRules {
@@ -16,7 +16,6 @@ export interface BattleRules {
   crit_multiplier: number
   exp_per_drop: number
   exp_per_star: number
-  xu_per_gold: number
   mob_exp_mul: number
   mob_exp_pow: number
   exp_gap_penalty: number
@@ -329,10 +328,38 @@ export interface LuyenNgucRules {
   floors: [number, number][]
   /** % EXP thắng trận với quái ở tầng (200 = x2), trước Tăng Kinh Nghiệm và sự kiện. 1–10.000. */
   exp_percent: number
-  /** % Xu thắng trận với quái ở tầng (Xu của quái và viên vàng). 0–10.000. */
+  /** % Xu thắng trận với quái ở tầng (Xu của quái) và điểm Thanh vàng của viên vàng. 0–10.000. */
   xu_percent: number
   /** % tỉ lệ ra mỗi dòng của bảng rơi theo cấp với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
   band_drop_percent: number
+  /**
+   * Bảng rơi theo cấp riêng của quái Luyện Ngục (cùng dạng `drop_bands`). Không có hay rỗng: dùng chung Bảng rơi theo cấp.
+   * Có ít nhất một nhóm: quái Luyện Ngục chỉ bốc bảng này. Server không gửi trường khi rỗng, nên xoá hết thì bỏ trường.
+   */
+  drop_bands?: DropBand[]
+}
+
+/** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 1 Xu khóa, 2 Lượng) và số, 1–1.000.000.000. */
+export interface GoldBarReward {
+  currency: Currency
+  amount: number
+}
+
+/**
+ * `[gold_bar]`: Thanh vàng. Thỏi vàng ăn được trong trận thắng quái cộng điểm vào thanh của nhân vật; đủ `cap` thì server
+ * tự trừ `cap` và trả thưởng. Sửa hết được, có tác dụng từ trận thắng sau.
+ */
+export interface GoldBarRules {
+  /** Điểm mỗi thỏi vàng, 0–1.000 (0 = thỏi vàng không cộng điểm). */
+  points_per_gold: number
+  /** Mức đầy, 100–1.000.000.000. */
+  cap: number
+  /** Kỳ tính "lần đầu": tuần (từ 00:00 thứ Hai) hay tháng (từ 00:00 ngày 1), giờ Việt Nam. Sang kỳ mới điểm giữ nguyên. */
+  period: 'week' | 'month'
+  /** Thưởng lần đổi đầu tiên của tài khoản trong kỳ. */
+  first: GoldBarReward
+  /** Thưởng các lần đổi sau trong cùng kỳ. */
+  next: GoldBarReward
 }
 
 /**

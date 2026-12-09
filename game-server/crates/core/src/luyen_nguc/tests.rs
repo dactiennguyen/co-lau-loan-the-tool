@@ -148,9 +148,10 @@ fn luyen_nguc_mobs_give_double_exp() {
     assert_eq!(here, elsewhere * 2);
 }
 
-/// docs/rules/luyen-nguc.md#xu: `xu_percent` nhân Xu thắng trận với quái đứng ở tầng; quái ngoài không đổi.
+/// docs/rules/luyen-nguc.md#xu: `xu_percent` nhân Xu và điểm thanh vàng thắng trận với quái đứng ở tầng; quái ngoài
+/// không đổi.
 #[test]
-fn xu_percent_scales_the_win_xu_on_a_floor_only() {
+fn xu_percent_scales_the_win_xu_and_gold_points_on_a_floor_only() {
     let mut cat = Catalog::builtin();
     let sp = cat.spawns.iter().find(|s| s.map == 18).unwrap().clone();
     let mut mob = cat.mob(sp.mob).unwrap().clone();
@@ -165,13 +166,17 @@ fn xu_percent_scales_the_win_xu_on_a_floor_only() {
         };
         let mut b = Battle::new(spawn_id, &mob, f, Rng::new(1));
         b.result = Some(BattleResult::Won);
+        // 11 thỏi vàng × 2 điểm = 22 điểm thanh vàng trước % Luyện Ngục.
+        b.gold = 11;
         let mut p = hero(18, Some((375, 10)));
         p.character.level = mob.level;
-        apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default()).xu
+        let r = apply_result_at(cat, &mut p, &b, &mob, 0, &mut Outcome::default());
+        assert_eq!(p.character.gold_bar, r.gold_bar);
+        (r.xu, r.gold_bar)
     };
-    assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), (250, 100));
+    assert_eq!((xu_of(&cat, sp.id), xu_of(&cat, 0)), ((250, 55), (100, 22)));
     cat.luyen_nguc.xu_percent = 0;
-    assert_eq!(xu_of(&cat, sp.id), 0);
+    assert_eq!(xu_of(&cat, sp.id), (0, 0));
 }
 
 /// docs/rules/luyen-nguc.md#đồ-rơi: `band_drop_percent` chỉ nhân bảng rơi theo cấp của quái Luyện Ngục, 0 là không bốc
@@ -210,4 +215,100 @@ fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
     assert!(m.drops.is_empty());
     let mut rng = Rng::new(3);
     assert!((0..200).all(|_| crate::ground::roll(&cat, &m, &mut rng).is_empty()));
+}
+
+/// docs/rules/luyen-nguc.md#bảng-rơi-riêng: bảng riêng rỗng thì quái Luyện Ngục bốc `[[drop_band]]` như cũ; có bậc thì
+/// chỉ bốc bảng riêng (món, tỉ lệ, phần không khóa của bảng đó, `band_drop_percent` vẫn nhân), cấp ngoài mọi bậc thì không
+/// bốc; quái ngoài không đổi.
+#[test]
+fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
+    use crate::ground::{expect, roll, DropBand, DropRoll, Rates};
+    let mut cat = Catalog::builtin();
+    let ln = cat.spawns.iter().find(|s| s.map == 18).unwrap().mob;
+    let outside = cat
+        .spawns
+        .iter()
+        .find(|s| floor(&cat, s.map).is_none() && cat.mob(s.mob).is_some_and(|m| !m.boss))
+        .unwrap()
+        .mob;
+    let rows = |cat: &Catalog, id: u32| {
+        let m = cat.mob(id).unwrap();
+        expect(cat, m, Rates::of(cat))
+            .rows
+            .iter()
+            .filter(|r| r.source == "band")
+            .map(|r| (r.items.clone(), r.chance, r.unlocked))
+            .collect::<Vec<_>>()
+    };
+    let (ln_shared, out_shared) = (rows(&cat, ln), rows(&cat, outside));
+    assert!(!own_bands(&cat, ln) && !ln_shared.is_empty());
+
+    let level = cat.mob(ln).unwrap().level;
+    let stone = cat.items.iter().find(|i| i.stone > 0).unwrap().id;
+    let own = |min_level, max_level| DropBand {
+        min_level,
+        max_level,
+        rolls: vec![DropRoll {
+            chance: 0.4,
+            items: vec![stone],
+            gear_level: None,
+            min: 1,
+            max: 1,
+            quality: 0,
+            unlocked: 1.0,
+        }],
+    };
+    cat.luyen_nguc.drop_bands = vec![own(level, level)];
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    assert!(own_bands(&cat, ln) && !own_bands(&cat, outside));
+    assert_eq!(rows(&cat, ln), vec![(vec![stone], 0.4, 1.0)]);
+    assert_eq!(rows(&cat, outside), out_shared);
+
+    // Bảng riêng chỉ phủ cấp của một quái: các quái Luyện Ngục khác được cảnh báo, quái ngoài thì không.
+    let warned = warnings(&cat);
+    let others = cat
+        .mobs
+        .iter()
+        .filter(|m| floor_mob(&cat, m.id) && m.level != level)
+        .count();
+    assert!(others > 0 && warned.len() == others, "{warned:?}");
+    assert!(warned
+        .iter()
+        .all(|w| !w.contains(&format!("(cấp {level})"))));
+
+    cat.luyen_nguc.band_drop_percent = 200;
+    assert_eq!(rows(&cat, ln), vec![(vec![stone], 0.8, 1.0)]);
+    cat.luyen_nguc.band_drop_percent = 100;
+
+    // Bốc thật: chỉ ra món của bảng riêng, luôn không khóa.
+    let m = cat.mob(ln).unwrap().clone();
+    assert!(m.drops.is_empty());
+    let mut rng = Rng::new(7);
+    let got: Vec<_> = (0..400).flat_map(|_| roll(&cat, &m, &mut rng)).collect();
+    assert!(!got.is_empty());
+    assert!(got.iter().all(|d| d.item_id == stone && d.unlocked));
+
+    // Cấp của quái không nằm trong bậc nào của bảng riêng: không bốc bảng cấp, không rơi lại về `[[drop_band]]`.
+    cat.luyen_nguc.drop_bands = vec![own(level + 1, level + 1)];
+    assert!(rows(&cat, ln).is_empty());
+    let mut rng = Rng::new(7);
+    assert!((0..200).all(|_| roll(&cat, &m, &mut rng).is_empty()));
+
+    // Kiểm dữ liệu như `[[drop_band]]`, câu báo mang tên bảng.
+    cat.luyen_nguc.drop_bands = vec![own(level, level), own(level, level + 3)];
+    cat.luyen_nguc.drop_bands[1].rolls[0].unlocked = 2.0;
+    let e = cat.problems();
+    assert!(
+        e.iter()
+            .any(|x| x.starts_with("luyen_nguc.drop_bands") && x.contains("chồng lên")),
+        "{e:?}"
+    );
+    assert!(
+        e.iter()
+            .any(|x| x.starts_with("luyen_nguc.drop_bands") && x.contains("unlocked 2 ngoài 0..1")),
+        "{e:?}"
+    );
+
+    cat.luyen_nguc.drop_bands.clear();
+    assert_eq!(rows(&cat, ln), ln_shared);
 }

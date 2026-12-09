@@ -167,7 +167,6 @@ impl Catalog {
         }
         x("battle: exp_per_drop".into(), b.exp_per_drop);
         x("battle: exp_per_star".into(), b.exp_per_star);
-        x("battle: xu_per_gold".into(), b.xu_per_gold);
         for (at, n, max) in values {
             if n > max {
                 out.push(format!("{at} = {n} lớn hơn {max}"));

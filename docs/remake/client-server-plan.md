@@ -161,6 +161,13 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   khi bấm tab; RankingTabs 130, RankingList 131 đổ vào `HudState` (`HudRanking.Apply`), cửa sổ vẽ lại tab đang xem, tab chưa về hiện
   "Đang tải...". Server không đổi (gói có từ 30/11), không đổi giao thức. Test: vector `ranking_vectors` (`NetRankingVectorTests`),
   `Ranking/HudRankingTests`. **Còn:** Sứ quân, 12 châu rỗng tới khi có bang hội, châu.
+- **Thanh vàng xong 09/12** (giao thức 15; chưa thử bằng tay trong Play mode, chưa chạy với server thật): CharacterInfo thêm
+  `u64 thanh vàng, u64 mức đầy` ở cuối, BattleEnd thêm `u64 điểm thanh vàng` ở cuối (`u64 Xu` chỉ còn Xu riêng của quái). Thanh
+  thứ ba của cửa sổ Bản thân (trước là số giả "thể lực" 10000/10000) và của hộp Thưởng nay là thanh vàng của server; dòng hạt
+  đậu của hộp Thưởng là điểm thanh vàng của trận. Server tự đổi thưởng khi thanh đầy và báo bằng Notice; client không có nút
+  hay cửa sổ lịch sử. Hộp Thưởng chỉ quấn thanh đúng số lần server đã đổi và dừng ở số server báo. Chi tiết:
+  [games/README.md › Thanh vàng](../../games/README.md#thanh-vàng). **Deploy server và Game publish phải cùng lúc** (kiểm phiên bản
+  ở Hello: lệch số là không vào được game).
 - **Bước 6 còn lại** (vẫn dữ liệu giả hoặc "Chưa nối máy chủ"): nhiệm vụ ngày, tab Tri ân / Mua chung / Nạp đầu của Phúc lợi,
   bảng boss / Bạch Hổ, chỉ số riêng của từng món (ItemDetail). Menu NPC: server
   vẫn trả "chưa mở" cho dòng cửa hàng / Pháp sư, client chặn lại và tự mở cửa sổ; nên chuyển sang server định tuyến các

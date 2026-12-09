@@ -1,7 +1,7 @@
 // Dữ liệu mẫu (`npm run sample`) của các khoá thêm 08/12 và `[gear.wing]`: chép JSON `GET /config/<khoá>` của
 // world.toml lúc thêm.
 import type { WingRules } from '@/types'
-import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GroundRules, RaidRules, SiegeRules } from '@/types/rules'
+import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, RaidRules, SiegeRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_multiplier": 1.5,
@@ -29,8 +29,7 @@ export const BATTLE_DEFAULT: BattleRules = {
   ],
   "turn_secs": 30,
   "wear_hit_chance": 0.04,
-  "wear_skill_chance": 0.1,
-  "xu_per_gold": 2
+  "wear_skill_chance": 0.1
 }
 
 export const CHARACTER_DEFAULT: CharacterRules = {
@@ -975,6 +974,15 @@ export const WING_DEFAULT: WingRules = {
 }
 
 /** `[ground]` như world.toml. */
+/** `[gold_bar]` mặc định: 2 điểm mỗi thỏi vàng, đầy ở 10.000, lần đầu trong tuần 10 Lượng, các lần sau 10.000 Xu. */
+export const GOLD_BAR_DEFAULT: GoldBarRules = {
+  points_per_gold: 2,
+  cap: 10_000,
+  period: 'week',
+  first: { currency: 2, amount: 10 },
+  next: { currency: 0, amount: 10_000 },
+}
+
 export const GROUND_DEFAULT: GroundRules = { protect_secs: 16, expire_secs: 600, max_per_map: 200, spacing: 32, xu_khoa_percent: 100 }
 
 export const CLAN_RULES_DEFAULT: ClanRules = {

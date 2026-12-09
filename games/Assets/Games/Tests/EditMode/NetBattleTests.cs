@@ -55,7 +55,7 @@ namespace Games.Tests
             {
                 sent.Add((op, p));
                 return true;
-            }, () => new CharacterInfo { Exp = 5, ExpNext = 100, Hp = 60, MaxHp = 80, Character = new CharacterBlock { Level = 1 } });
+            }, () => new CharacterInfo { Exp = 5, ExpNext = 100, Hp = 60, MaxHp = 80, GoldBar = 9995, GoldBarCap = 10_000, Character = new CharacterBlock { Level = 1 } });
             return (battle, router, sent);
         }
 
@@ -300,15 +300,20 @@ namespace Games.Tests
             Assert.IsTrue(flow.Won);
             Assert.AreEqual(true, stage.Ended);
             Assert.IsNotNull(flow.Reward);
-            Assert.AreEqual((true, 12, 7), (flow.Reward.Won, flow.Reward.Exp, flow.Reward.Money));
-            Assert.AreEqual((1, 5L), (flow.Reward.Before.Level, flow.Reward.Before.Exp));
+            Assert.AreEqual((true, 12, 9), (flow.Reward.Won, flow.Reward.Exp, flow.Reward.Money), "dòng hạt đậu là điểm thanh vàng của BattleEnd, không phải Xu 7");
+            Assert.AreEqual((1, 5L, 9995L, 10_000L), (flow.Reward.Before.Level, flow.Reward.Before.Exp, flow.Reward.Before.Points, flow.Reward.Before.PointsMax));
             CollectionAssert.AreEqual(new[] { 100 }, flow.Reward.To);
+            Assert.IsNull(flow.Reward.PointsEnd, "chưa có CharacterInfo sau trận");
             Assert.IsFalse(battle.InBattle);
 
-            // CharacterInfo sau BattleEnd: chỉ số mới cho hộp kết quả.
-            var after = new CharacterInfo { Exp = 17, ExpNext = 100, Hp = 50, MaxHp = 80, Character = new CharacterBlock { Name = "A", Level = 1 } };
+            // CharacterInfo sau BattleEnd: chỉ số mới cho hộp kết quả; thanh vàng 9995 + 9 đã đầy, server đổi một lần, còn 4.
+            var after = new CharacterInfo
+            {
+                Exp = 17, ExpNext = 100, Hp = 50, MaxHp = 80, GoldBar = 4, GoldBarCap = 10_000, Character = new CharacterBlock { Name = "A", Level = 1 },
+            };
             router.Dispatch(new Frame(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(after)));
             Assert.AreEqual((17L, 50L), (flow.Reward.Now.Exp, flow.Reward.Now.Hp));
+            Assert.AreEqual((4L, 10_000L, (long?)4L), (flow.Reward.Now.Points, flow.Reward.Now.PointsMax, flow.Reward.PointsEnd));
         }
 
         /// <summary>

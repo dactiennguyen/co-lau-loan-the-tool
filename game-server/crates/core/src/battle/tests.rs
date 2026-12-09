@@ -904,7 +904,7 @@ fn pvp_battle_has_no_mob_bonus_no_exp_and_mirrors() {
             break;
         }
     }
-    assert_eq!((b.exp, b.xu, b.dealt), (0, 0, 0));
+    assert_eq!((b.exp, b.gold, b.dealt), (0, 0, 0));
     b.apply(Side::Player, 1, BuffStat::Attack, 5, 2);
     b.result = Some(BattleResult::Won);
     let m = b.mirrored();
@@ -994,4 +994,44 @@ fn revive_brings_the_fighter_back_once_per_battle() {
         "nước làm đối thủ sống lại mang cờ"
     );
     assert_eq!(b.mob.hp, 30);
+}
+
+/// Bàn không có hàng nào, hàng trên cùng có hai thỏi vàng và một thỏi ở ngay dưới ô thứ ba: đổi hai ô đó là ăn ba thỏi.
+fn gold_board() -> (Board, Move) {
+    let mut board = Board::empty();
+    for r in 0..match3::SIZE {
+        for c in 0..match3::SIZE {
+            board.set(r, c, ((c + 2 * r) % 5) as i16);
+        }
+    }
+    board.set(0, 0, piece::GOLD);
+    board.set(0, 1, piece::GOLD);
+    board.set(1, 2, piece::GOLD);
+    assert!(!match3::has_run(&board));
+    (board, Move::new(1, 2, 0, 2))
+}
+
+/// docs/rules/gold-bar.md#cộng-điểm: chỉ thỏi vàng người chơi ăn trong trận với quái được đếm.
+#[test]
+fn only_the_players_gold_pieces_in_a_mob_battle_are_counted() {
+    let cat = Catalog::sample();
+    let rules = BattleRules::default();
+    let (board, mv) = gold_board();
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(3));
+    b.mob.hp = 1_000_000;
+    b.board = board.clone();
+    b.play(Side::Player, mv, &rules).unwrap();
+    assert!(b.gold >= 3, "{}", b.gold);
+
+    let mut b = Battle::new(1, cat.mob(1).unwrap(), player(), Rng::new(3));
+    b.player.hp = 1_000_000;
+    b.board = board.clone();
+    b.turn = Side::Mob;
+    b.play(Side::Mob, mv, &rules).unwrap();
+    assert_eq!(b.gold, 0, "thỏi vàng quái ăn không tính");
+
+    let mut b = Battle::pvp(player(), player(), Side::Player, Rng::new(3));
+    b.board = board;
+    b.play(Side::Player, mv, &rules).unwrap();
+    assert_eq!(b.gold, 0, "Khiêu chiến không tích thỏi vàng");
 }

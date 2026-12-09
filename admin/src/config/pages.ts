@@ -23,6 +23,7 @@ import {
   HeartOutlined,
   HistoryOutlined,
   MailOutlined,
+  MoneyCollectOutlined,
   NotificationOutlined,
   ProfileOutlined,
   RiseOutlined,
@@ -97,6 +98,8 @@ const CharacterRulesPage = lazyPage(() => import('@/pages/rules/CharacterRulesPa
 const ActivityRulesPage = lazyPage(() => import('@/pages/rules/ActivityRulesPage'), 'ActivityRulesPage')
 const AutoRulesPage = lazyPage(() => import('@/pages/rules/AutoRulesPage'), 'AutoRulesPage')
 const ArenaRulesPage = lazyPage(() => import('@/pages/rules/ArenaRulesPage'), 'ArenaRulesPage')
+const GoldBarRulesPage = lazyPage(() => import('@/pages/gold-bar/GoldBarRulesPage'), 'GoldBarRulesPage')
+const GoldBarHistoryPage = lazyPage(() => import('@/pages/gold-bar/GoldBarHistoryPage'), 'GoldBarHistoryPage')
 const ClanCampPage = lazyPage(() => import('@/pages/rules/ClanCampPage'), 'ClanCampPage')
 const ClanRaidPage = lazyPage(() => import('@/pages/rules/ClanRaidPage'), 'ClanRaidPage')
 const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'ClanRulesPage')
@@ -332,6 +335,17 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/activity', label: 'Điểm năng động', page: ActivityRulesPage, keys: ['activity'] },
           { path: '/activity/auto', label: 'Giờ tự động', title: 'Giờ tự động đánh quái', page: AutoRulesPage, keys: ['auto'] },
+        ],
+      },
+      {
+        path: '/gold-bar',
+        perm: 'rewards.view',
+        label: 'Thanh vàng',
+        title: 'Thanh vàng: điểm, mức đầy, thưởng',
+        icon: MoneyCollectOutlined,
+        tabs: [
+          { path: '/gold-bar', label: 'Cài đặt', page: GoldBarRulesPage, keys: ['gold_bar'] },
+          { path: '/gold-bar/history', label: 'Lịch sử đổi', title: 'Thanh vàng: lịch sử đổi thưởng', page: GoldBarHistoryPage },
         ],
       },
     ],

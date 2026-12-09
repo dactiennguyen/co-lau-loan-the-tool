@@ -61,7 +61,7 @@ namespace Games.Dev
         {
             s.Character.Id = 100012345;
             s.Character.Hp = 1240; s.Character.MaxHp = 1240; s.Character.ExpPercent = 37.4f;
-            s.Character.Stamina = 8650; s.Character.MaxStamina = 10000;
+            s.Character.GoldBar = 8650; s.Character.GoldBarCap = 10000;
             s.Money.Xu = 125430; s.Money.XuLock = 2350000; s.Money.Luong = 120;
             s.Character.Potential = 4; s.Character.SkillPoints = 2;
             s.Character.Attributes = element == 1 ? new[] { 160, 10, 20, 26 } : element == 2 ? new[] { 10, 20, 160, 26 } : new[] { 10, 160, 20, 26 };

@@ -19,6 +19,7 @@ import type {
   QualityBand,
   SharedIps,
 } from '@/types'
+import type { LuyenNgucRules } from '@/types/rules'
 
 /** Bỏ giá trị rỗng để không gửi `?kind=` lên server (server coi rỗng là không lọc, nhưng URL gọn hơn). */
 function clean<T extends object>(f: T): Partial<T> {
@@ -94,7 +95,7 @@ export const AdminHistoryService = {
     })
     return data
   },
-  async curve(draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap; drop_quality?: QualityBand[] }): Promise<CurveRow[]> {
+  async curve(draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap; drop_quality?: QualityBand[]; luyen_nguc?: LuyenNgucRules }): Promise<CurveRow[]> {
     const { data } = await http.post<CurveRow[]>('/config/drops/curve', { draft })
     return data
   },
@@ -125,6 +126,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   daily: 'Hằng ngày',
   welfare: 'Phúc lợi',
   giftcode: 'Mã quà tặng',
+  gold_bar: 'Thanh vàng',
   clan: 'Sứ quân',
   skill: 'Kỹ năng',
   equip: 'Mặc, tháo',

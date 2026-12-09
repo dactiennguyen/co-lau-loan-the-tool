@@ -163,6 +163,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   ground: 'world',
   luyen_nguc: 'world',
   clan_rules: 'events',
+  gold_bar: 'rewards',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

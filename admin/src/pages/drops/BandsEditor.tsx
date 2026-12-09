@@ -20,8 +20,11 @@ const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
 export const newRoll = (): DropRoll => ({ chance: 0.1, items: [], min: 1, max: 1, quality: 1 })
 
+/** Phần của `ConfigDraft` mà ô sửa cần: bản nháp và hàm đặt. Cho phép sửa một nhánh của mục khác (bảng rơi của Luyện Ngục). */
+export type DraftOf<T> = Pick<ConfigDraft<T>, 'draft' | 'setDraft'>
+
 /** Sửa bản nháp theo kiểu đột biến trên một bản sao. */
-export function mutate<T>(cfg: ConfigDraft<T>, fn: (d: T) => void) {
+export function mutate<T>(cfg: DraftOf<T>, fn: (d: T) => void) {
   cfg.setDraft((d) => {
     if (d == null) return d
     const next = structuredClone(d)
@@ -91,7 +94,7 @@ function shiftOpen(open: Set<string>, band: number, roll: number | null): Set<st
   return out
 }
 
-export function BandsEditor({ cfg, event }: { cfg: ConfigDraft<DropBand[]>; event?: EventDrop }) {
+export function BandsEditor({ cfg, event }: { cfg: DraftOf<DropBand[]>; event?: EventDrop }) {
   const bands = cfg.draft ?? []
   const pct = event?.value ?? 100
   const eff = (r: DropRoll) => eventChance(r.chance, pct, onlyXuKhoa(r.items))

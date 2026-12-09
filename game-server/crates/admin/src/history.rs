@@ -447,8 +447,11 @@ pub(crate) async fn drop_stats(
     {
         total += s.battles;
         mobs.entry(s.mob_id).or_default().add(&cat, s);
-        let level = cat.mob(s.mob_id).map_or(0, |m| m.level);
-        let band = ground::band(&cat, level).map_or((level, level), |b| (b.min_level, b.max_level));
+        let mob = cat.mob(s.mob_id);
+        let level = mob.map_or(0, |m| m.level);
+        let band = mob
+            .and_then(|m| ground::band_of(&cat, m))
+            .map_or((level, level), |b| (b.min_level, b.max_level));
         bands.entry(band).or_default().add(&cat, s);
     }
     let by_band = bands

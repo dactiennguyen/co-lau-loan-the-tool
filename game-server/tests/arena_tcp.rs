@@ -265,6 +265,12 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
         Some((1, 0, 0, vec![]))
     );
     assert!(!all(&got_a, s2c::CHARACTER_INFO).is_empty());
+    // Trận với người không cộng điểm thanh vàng, kể cả cho người thắng (docs/rules/gold-bar.md).
+    for got in [&got_a, &got_b] {
+        assert_eq!(client::battle_end_gold(find(got, s2c::BATTLE_END)), Some(0));
+        let info = client::character_info(all(got, s2c::CHARACTER_INFO).last().unwrap()).unwrap();
+        assert_eq!(info.character.gold_bar, 0);
+    }
     // Hết trận: nói chuyện NPC lại được.
     let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
     assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));

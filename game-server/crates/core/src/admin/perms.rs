@@ -356,7 +356,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::LEVEL_MAIL
         | tuning::GIFT_CODES
         | tuning::AUTO
-        | tuning::ACTIVITY => Rewards,
+        | tuning::ACTIVITY
+        | tuning::GOLD_BAR => Rewards,
         tuning::WORLD_BOSSES
         | tuning::MAP_BOSSES
         | tuning::ARENA

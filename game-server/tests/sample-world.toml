@@ -684,7 +684,6 @@ miss_scale = 130.0
 crit_multiplier = 1.5
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
-xu_per_gold = 2         # Xu mỗi thỏi vàng (quái game gốc không cho Xu gốc, Xu chỉ từ thỏi vàng)
 mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)
 mob_exp_pow = 1.522
 exp_gap_penalty = 0.01   # cao hơn quái mỗi cấp: EXP gốc giảm 1% (sao, giọt nước giữ nguyên)

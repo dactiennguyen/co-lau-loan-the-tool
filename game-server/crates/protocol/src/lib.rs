@@ -51,7 +51,10 @@ pub use opcodes::{c2s, s2c};
 /// 14: Sổ danh hiệu: Titles, TitleWear (c2s 243, 244), Titles (s2c 243): nhân vật giữ nhiều danh hiệu, Đeo / Tháo, server báo
 /// ngay khi một danh hiệu hết hạn. Không gói cũ nào đổi byte (`docs/rules/arena.md#danh-hiệu`).
 // ---- 14: Sổ danh hiệu: hết ----
-pub const PROTOCOL_VERSION: u16 = 14;
+/// 15: Thanh vàng: CharacterInfo thêm `u64 điểm thanh vàng, u64 mức đầy` ở cuối; BattleEnd thêm `u64 điểm thanh vàng`
+/// sau danh sách đồ rơi, và `u64 Xu` của nó chỉ còn Xu gốc của quái (thỏi vàng không trả Xu nữa;
+/// `docs/rules/gold-bar.md#gói-tin`).
+pub const PROTOCOL_VERSION: u16 = 15;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;
 

@@ -64,6 +64,7 @@ pub fn label(key: &str) -> String {
         tuning::CLAN_SIEGE => T::ConfigClanSiege,
         tuning::GROUND => T::ConfigGround,
         tuning::LUYEN_NGUC => T::ConfigLuyenNguc,
+        tuning::GOLD_BAR => T::ConfigGoldBar,
         tuning::CLAN_RULES => T::ConfigClanRules,
         _ => return String::new(),
     };
@@ -166,7 +167,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),

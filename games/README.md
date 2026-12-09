@@ -34,7 +34,9 @@ lượng và Điểm năng động của Hương Lão, Sứ quân (06/12, giao t
 07/12, giao thức 10: Doanh Trại (hộp khu ghi tên sứ quân, không đổi khu) và bảng Hậu cần `LogisticsWindow` (Binh pháp, Quân nhu);
 `Core/Clan/RemoteClan.cs`, luật `Core/Clan/ClanCamp.cs`, Offline là server giả `Dev/MockClan.cs`), Sổ danh hiệu (09/12, giao thức 14: cửa sổ Danh hiệu theo
 gói Titles của server, Đeo / Tháo gửi TitleWear, sổ đang mở vẽ lại khi gói về; `Core/Character/RemoteCharacter.cs`,
-`RemoteWorldSource.ApplyTitle`). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
+`RemoteWorldSource.ApplyTitle`),
+thanh vàng (09/12, giao thức 15:
+thanh thứ ba của Bản thân và của hộp Thưởng theo server, xem [Thanh vàng](#thanh-vàng)). Các hệ thống còn lại (nhiệm vụ ngày, điểm danh, boss…) vẫn là dữ liệu giả
 ở cả hai chế độ cho tới khi xong bước 6.
 
 | Chế độ | Dữ liệu | Khi nào |
@@ -150,6 +152,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 | HUD | Online |
 |---|---|
 | Thanh HP/EXP, tiền, cửa sổ Bản thân (chỉ số, tiềm năng, điểm) | CharacterInfo 8. Tiềm năng của server theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực; client là Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`RemoteWorldSource` đổi) |
+| Thanh vàng (thanh thứ ba của Bản thân) | hai trường cuối của CharacterInfo 8, `u64 thanh vàng, u64 mức đầy` (giao thức 15) → `HudState.Character.GoldBar` / `GoldBarCap` ([Thanh vàng](#thanh-vàng)) |
 | Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), không hình; độ bền tối đa lấy của server |
 | Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
@@ -169,7 +172,7 @@ viên rơi server gửi (`ListRefill`) trên cùng luật match-3, nên bàn cli
 | BattleMove 12, BattleSkill 22, UseItem 14 → BattleTurn 18, BattleCast 25, BattleItem 23 | đổi viên, kỹ năng, uống bình (ô túi bên server; bình máu mã 0, 1, bình nội lực 10001, 2). Server gửi lượt mình và mọi lượt quái liền một lúc; lượt quái được giữ và đưa ra từng lượt khi `BattleFlow` xin (`RequestMobMove`), để hoạt cảnh đi đúng thứ tự. Server từ chối (chỉ có Notice; Notice tới lúc chờ chỉ tính là từ chối nếu sau khoảng 0,75 s kết quả chưa về, vì Notice khác như thư thưởng boss cũng tới giữa trận) thì `BattleFlow.Reject()`: đổi viên trả về chỗ cũ, tự đánh không thử lại kỹ năng/bình trong lượt đó |
 | BattleSkip 19 | hết giờ lượt: lượt sang bên kia. Mọi gói trận mang `seq`; nước, kỹ năng, bình gửi lại `seq` mới nhất (`RemoteBattleSession.Seq`). BattleSkip tới khi nước của mình đang chờ: server sẽ bỏ nước đó, client trả nước lại ngay ([số thứ tự gói trận](../docs/app/battle-screen.md#số-thứ-tự-gói-trận)) |
 | Flee 13 → BattleEnd 20 | Đầu hàng gửi Flee, bỏ các lượt còn lại |
-| BattleEnd 20, CharacterInfo 8 | kết quả trận giữ lại tới BattleEnd để có EXP, Xu, đồ rơi; hộp Thưởng lấy cấp/EXP mới từ CharacterInfo server gửi sau trận. Về bản đồ không rắc đồ rơi giả (đồ trên đất của server, bước 5) |
+| BattleEnd 20, CharacterInfo 8 | kết quả trận giữ lại tới BattleEnd để có EXP, điểm thanh vàng, đồ rơi; hộp Thưởng lấy cấp/EXP/thanh vàng mới từ CharacterInfo server gửi sau trận ([Thanh vàng](#thanh-vàng)). Về bản đồ không rắc đồ rơi giả (đồ trên đất của server, bước 5) |
 
 Server chưa có: chat trong trận, điểm phạt khi thua (server không gửi EXP bị trừ), đồng hồ lượt theo giờ server (client
 đếm 30 s từ lúc nhận gói nên chậm hơn server một chút).
@@ -252,6 +255,31 @@ quản trị, gửi thư kèm món cho nhau, Xóa hết không xoá thư còn qu
 thư, chợ của server vào `HudState`, việc của cửa sổ thành gói, Offline trên dữ liệu giả. `NetShopTests`, `NetOpenTests`,
 `NetFriendsTests`, `NetLuckyTests`, `NetSmithTests` chạy trên server thật cùng cách (cổng quản trị đặt tiền, chỗ đứng, bỏ
 đồ vào túi rồi mở cửa hàng, mua bán, đập trứng, kết bạn và chat riêng hai nhân vật, lật hình, nâng cấp, luyện đá).
+
+### Thanh vàng
+
+Giao thức 15 (`Opcodes.ProtocolVersion`; server và client phải cùng số, nên deploy server và Game publish cùng lúc). Viên vàng
+phá được trong trận đánh quái không còn trả Xu: thắng trận thì cộng điểm vào thanh vàng của nhân vật. Thanh đầy thì server tự
+đổi lấy thưởng (trừ một mức đầy, phần dư giữ lại) và báo bằng một Notice thường; người chơi không bấm gì, trong game không có
+cửa sổ lịch sử. Luật của server (điểm mỗi viên, mức đầy, thưởng lần đầu trong kỳ và các lần sau, lịch sử cho quản trị):
+[game-server/docs/rules/gold-bar.md](../game-server/docs/rules/gold-bar.md).
+
+| Gói | Trường mới (ở cuối gói) | Client |
+|---|---|---|
+| CharacterInfo 8 | `u64 thanh vàng, u64 mức đầy` sau `u64 hạn danh hiệu` (`CharacterInfo.GoldBar`, `GoldBarCap`; mức đầy > 0) | `RemoteWorldSource.Apply` đổ vào `HudState.Character.GoldBar` / `GoldBarCap`; cửa sổ Bản thân vẽ thanh thứ ba (`SelfWindow`, hình `hud_bar_gold`, biểu tượng hạt đậu) với chữ `điểm/mức đầy`. Gói tới lúc vào game và sau mỗi trận nên thanh tự cập nhật |
+| BattleEnd 20 | `u64 điểm thanh vàng` sau danh sách đồ rơi (`BattleEndInfo.GoldBar`; 0 khi thua, bỏ chạy, đấu người, trận không thưởng). `u64 Xu` chỉ còn Xu riêng của quái (hầu hết là 0) | `BattleWireMapper.Reward`: dòng hạt đậu của hộp Thưởng (`BattleReward.Money`) là điểm thanh vàng; Xu riêng của quái không có dòng trong hộp |
+| Notice 13 | câu báo đổi thưởng, server đã dịch | toast như mọi Notice; tới lúc màn trận còn hiện thì giữ lại và hiện khi về bản đồ (`RemoteWorld.TakeBacklog`) |
+
+- **Điểm lớn hơn mức đầy.** Server chưa đổi được (ví tiền đã chạm trần) thì giữ nguyên điểm: phần đầy của thanh kẹp ở đầy,
+  chữ vẫn là số thật (`10050/10000`). `HudState` chưa có dữ liệu server (Offline, mock) giữ mức đầy mặc định 10000 để thanh vẫn vẽ.
+- **Hộp Thưởng.** Thanh thứ ba chạy từ thanh vàng trước trận (CharacterInfo lúc thách đấu) thêm điểm của BattleEnd, như thanh
+  thứ ba của game gốc. CharacterInfo tới sau BattleEnd cho số thật sau trận (`BattleWireMapper.Settle` → `BattleReward.PointsEnd`):
+  thanh chỉ quấn đúng số lần server đã đổi (trước + điểm − sau, chia mức đầy), không đổi thì không quấn dù vượt mức đầy (thanh
+  đầy), và tick cuối luôn dừng ở số của server (kể cả khi mức đầy vừa đổi). Phần đầy tính 64 bit, kẹp trong rãnh. Chưa có
+  CharacterInfo sau trận lúc hộp mở (hay Offline, gói của game gốc) thì `PointsEnd` rỗng: quấn theo phép chia dư của game gốc
+  ([battle-ui](../docs/app/battle-ui.md#đếm-dần-commhsqeh)).
+- Test: `Character/CharacterMessagesTests`, `Battle/BattleMessagesTests`, `Battle/BattleWireMapperTests`, `BattleResultTests`
+  (`dotnet test`), vector `NetVectorTests`, `NetBattleVectorTests`, `NetBattleTests`, và `HudServerTests` (Unity).
 
 ## Build trên CI
 

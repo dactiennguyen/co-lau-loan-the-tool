@@ -18,6 +18,12 @@ namespace Games.Core.Battle.Rules
         public int Exp, Money, Bonus, Extra;
         public int[] From = new int[0], To = new int[0];
         public ResultStats Before, Now;
+        /// <summary>
+        /// Số của thanh thứ ba sau trận do server báo (thanh vàng trong CharacterInfo tới sau BattleEnd). Có thì hộp chạy tới đúng số
+        /// này: mỗi lần server đã đổi thanh (trừ một mức đầy) là một lần quấn, không đổi thì không quấn dù số vượt mức đầy. null (gói
+        /// của game gốc, Offline, CharacterInfo chưa tới): quấn theo phép chia dư của <c>sqdn.b(J)</c>.
+        /// </summary>
+        public long? PointsEnd;
 
         public int Gain => Won ? Exp - Bonus : 0;
     }
@@ -134,6 +140,10 @@ namespace Games.Core.Battle.Rules
         readonly long _expAdd;
         /// <summary>Third bar amount it runs up by: money + extra (<c>sqdn.Z</c>).</summary>
         readonly long _pointsAdd;
+        /// <summary>Third bar value the server reported after the battle (<see cref="BattleReward.PointsEnd"/>); null = wrap like <c>sqdn.b(J)</c>.</summary>
+        readonly long? _pointsEnd;
+        /// <summary>Times the server took one full bar away during this battle: the only wraps the bar makes when <see cref="_pointsEnd"/> is known.</summary>
+        readonly long _pointsTrades;
         readonly ResultLayout _layout;
         readonly int _levelLine;
         int _index;
@@ -185,6 +195,8 @@ namespace Games.Core.Battle.Rules
             Hp = r.Now.Hp;
             HpMax = r.Now.HpMax;
             PointsMax = r.Now.PointsMax;
+            _pointsEnd = r.PointsEnd;
+            if (_pointsEnd is long end && PointsMax >= 1) _pointsTrades = Math.Max(0, (_pointsStart + _pointsAdd - end) / PointsMax);
         }
 
         public string Title => Won ? BattleResultSpec.Text.Reward : BattleResultSpec.Text.Penalty;
@@ -226,17 +238,45 @@ namespace Games.Core.Battle.Rules
 
         void SetPoints(long v)
         {
+            if (_pointsEnd is long end)
+            {
+                SetServerPoints(v, end);
+                return;
+            }
             if (PointsMax >= 1 && v >= PointsMax)
             {
-                if (PointsSpark == null)
-                {
-                    PointsSpark = new ResultSparkle(_layout.PointsSpark.x, _layout.PointsSpark.y);
-                    PointsSpark.Start();
-                }
-                Wraps++;
+                WrapPoints();
                 v %= PointsMax;
             }
             PointsValue = Math.Max(0, v);
+        }
+
+        // docs/app/battle-ui.md#đếm-dần-commhsqeh
+        /// <summary>
+        /// Thanh chạy lên như game gốc nhưng chỉ quấn đúng số lần server đã đổi thanh, và dừng ở đúng số server báo: số vượt mức
+        /// đầy mà server chưa đổi thì giữ nguyên (thanh đầy), mức đầy vừa đổi hay số trước trận đã cũ thì tick cuối vẫn về số thật.
+        /// </summary>
+        void SetServerPoints(long v, long end)
+        {
+            if (ResultEase.Progress(StepCount) >= BattleResultSpec.PerMille)
+            {
+                if (_pointsTrades > 0) WrapPoints();
+                PointsValue = Math.Max(0, end);
+                return;
+            }
+            long trades = PointsMax >= 1 ? Math.Min(_pointsTrades, v / PointsMax) : 0;
+            if (trades > 0) WrapPoints();
+            PointsValue = Math.Max(0, v - trades * PointsMax);
+        }
+
+        void WrapPoints()
+        {
+            if (PointsSpark == null)
+            {
+                PointsSpark = new ResultSparkle(_layout.PointsSpark.x, _layout.PointsSpark.y);
+                PointsSpark.Start();
+            }
+            Wraps++;
         }
 
         // docs/app/battle-ui.md#khi-mức-tối-đa-bằng-0
@@ -246,7 +286,10 @@ namespace Games.Core.Battle.Rules
         public int ExpPerMille => ResultBars.PerMille(ExpValue, LevelExpFrom, LevelExpTo);
         public int HpWidth => ResultBars.Width32(Hp, HpMax, Trough);
         public int ExpWidth => unchecked(Trough * ExpPerMille) / BattleResultSpec.PerMille;
-        public int PointsWidth => ResultBars.Wrap(ResultBars.Width32(PointsValue, PointsMax, Trough), Trough);
+        /// <summary>Số của server (<see cref="BattleReward.PointsEnd"/>): phần đầy kẹp trong rãnh; không có thì phép tính 32 bit của game gốc.</summary>
+        public int PointsWidth => _pointsEnd != null
+            ? ResultBars.Clamped(PointsValue, PointsMax, Trough)
+            : ResultBars.Wrap(ResultBars.Width32(PointsValue, PointsMax, Trough), Trough);
         public string HpText => ResultText.Group(Hp) + BattleResultSpec.Text.Slash + ResultText.Group(HpMax);
         public string ExpText => ResultText.Percent(ExpPerMille);
         public string PointsText => ResultText.Group(PointsValue) + BattleResultSpec.Text.Slash + ResultText.Group(PointsMax);
@@ -272,6 +315,14 @@ namespace Games.Core.Battle.Rules
         }
 
         public static int Wrap(int w, int trough = BattleResultSpec.TroughW) => w > trough ? w % trough : w;
+
+        /// <summary>Bề rộng phần đầy kẹp trong 0…<paramref name="trough"/> (số lớn hơn mức đầy vẫn là thanh đầy, mức đầy ≤ 0 là thanh rỗng).</summary>
+        public static int Clamped(long value, long max, int trough = BattleResultSpec.TroughW)
+        {
+            if (max <= 0 || value <= 0) return 0;
+            if (value >= max) return trough;
+            return value <= long.MaxValue / trough ? (int)(value * trough / max) : (int)(value / (max / trough));
+        }
     }
 
     // docs/app/battle-ui.md#bố-cục-hộp

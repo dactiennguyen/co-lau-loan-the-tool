@@ -422,5 +422,25 @@ fn luyen_nguc_percents_edit_and_floors_stay() {
         let e = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap_err();
         assert!(e.iter().any(|x| x.contains(want)), "{field}: {e:?}");
     }
+    // Bảng rơi riêng: rỗng thì không có trong JSON (bản sửa cũ và dấu mặc định giữ nguyên); gửi lên thì lưu, sai thì
+    // từ chối như `drop_bands`.
+    let mut b = Patch::current(LUYEN_NGUC, &def, &def).unwrap().to_json();
+    assert!(b.get("drop_bands").is_none());
+    b["drop_bands"] = json!([{ "min_level": 100, "max_level": 110,
+        "rolls": [{ "chance": 0.2, "items": [41], "min": 10, "max": 20, "quality": 0 }] }]);
+    let own = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap();
+    assert_eq!(own.luyen_nguc.drop_bands.len(), 1);
+    assert_eq!(
+        Patch::current(LUYEN_NGUC, &own, &def).unwrap().to_json()["drop_bands"],
+        b["drop_bands"]
+    );
+    b["drop_bands"][0]["rolls"][0]["unlocked"] = json!(0.5);
+    let e = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap_err();
+    assert!(
+        e.iter()
+            .any(|x| x.starts_with("luyen_nguc.drop_bands 100–110")
+                && x.contains("unlocked phải là 0")),
+        "{e:?}"
+    );
     assert!(reset(&next, &def, LUYEN_NGUC).unwrap().luyen_nguc == def.luyen_nguc);
 }

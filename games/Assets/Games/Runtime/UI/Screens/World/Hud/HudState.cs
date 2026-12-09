@@ -20,12 +20,14 @@ namespace Games.UI.Screens
         public EffectState Effects { get; } = new EffectState();
     }
 
-    /// <summary>Thanh máu, EXP, thể lực, điểm chưa cộng và chỉ số của nhân vật.</summary>
+    /// <summary>Thanh máu, EXP, thanh vàng, điểm chưa cộng và chỉ số của nhân vật.</summary>
     public sealed class CharacterState
     {
         public long Hp = 100, MaxHp = 100;
         public float ExpPercent;
-        public long Stamina = 10000, MaxStamina = 10000;
+        /// <summary>Thanh vàng: điểm đang có và mức đầy (CharacterInfo của server; điểm có thể lớn hơn mức đầy khi server chưa đổi
+        /// được thưởng). Mức mặc định chỉ để màn chưa có dữ liệu server vẫn vẽ được thanh.</summary>
+        public long GoldBar, GoldBarCap = 10000;
         public long Id;
         public int Potential, SkillPoints;
         public int[] Attributes = { 0, 0, 0, 0 };

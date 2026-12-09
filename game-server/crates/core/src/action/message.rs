@@ -8,6 +8,7 @@ use crate::craft::CraftNotice;
 use crate::daily::DailyNotice;
 use crate::friends::FriendsNotice;
 use crate::giftcode::GiftCodeNotice;
+use crate::gold_bar::GoldBarNotice;
 use crate::ground::GroundNotice;
 use crate::inventory::InventoryNotice;
 use crate::lucky::LuckyNotice;
@@ -90,6 +91,7 @@ pub enum Notice {
     Quest(QuestNotice),
     Common(CommonNotice),
     Clan(ClanNotice),
+    GoldBar(GoldBarNotice),
     Titles(TitlesNotice),
 }
 
@@ -127,6 +129,7 @@ impl Msg for Notice {
             Self::Quest(n) => n.key(),
             Self::Common(n) => n.key(),
             Self::Clan(n) => n.key(),
+            Self::GoldBar(n) => n.key(),
             Self::Titles(n) => n.key(),
         }
     }
@@ -154,6 +157,7 @@ impl Msg for Notice {
             Self::Quest(n) => n.args(),
             Self::Common(n) => n.args(),
             Self::Clan(n) => n.args(),
+            Self::GoldBar(n) => n.args(),
             Self::Titles(n) => n.args(),
         }
     }
@@ -167,6 +171,7 @@ impl Msg for Notice {
             Self::Inventory(n) => n.nested(),
             Self::Ground(n) => n.nested(),
             Self::Clan(n) => n.nested(),
+            Self::GoldBar(n) => n.nested(),
             _ => Vec::new(),
         }
     }
@@ -253,6 +258,12 @@ impl From<DailyNotice> for Notice {
 impl From<WelfareNotice> for Notice {
     fn from(n: WelfareNotice) -> Self {
         Self::Welfare(n)
+    }
+}
+
+impl From<GoldBarNotice> for Notice {
+    fn from(n: GoldBarNotice) -> Self {
+        Self::GoldBar(n)
     }
 }
 

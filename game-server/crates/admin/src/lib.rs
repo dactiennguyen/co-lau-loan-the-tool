@@ -19,6 +19,7 @@ mod error;
 mod events;
 mod gift_batches;
 mod gift_stats;
+mod gold_bar;
 mod history;
 pub mod jwt;
 mod logs;
@@ -332,6 +333,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gift_batches::get, gift_batches::edit))
         .routes(routes!(gift_batches::codes))
         .routes(routes!(gift_batches::export))
+        .routes(routes!(gold_bar::history))
         .routes(routes!(social::skills))
         .routes(routes!(social::reports))
         .routes(routes!(actions::kick))

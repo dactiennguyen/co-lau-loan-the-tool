@@ -41,7 +41,7 @@ namespace Games.EditorTools
             HudState s = hud.State;
             s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dot = true;
             s.Quest.Title = "Chúa Tể Nguyệt Đàm"; s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
-            s.Character.Id = 100005016; s.Money.Xu = 5943; s.Money.XuLock = 9392274; s.Money.Luong = 0; s.Character.Stamina = 9842; s.Character.MaxStamina = 10000;
+            s.Character.Id = 100005016; s.Money.Xu = 5943; s.Money.XuLock = 9392274; s.Money.Luong = 0; s.Character.GoldBar = 9842; s.Character.GoldBarCap = 10000;
             s.Character.Potential = 0; s.Character.Attributes = new[] { 10, 20, 490, 130 }; s.Items.BagOpen = 42; s.Frame.Ping = 28; s.Character.SkillPoints = 0;
             s.Character.Stats.Clear();
             foreach ((string, string) kv in new[] { ("Cường Lực", "10"), ("Thân Pháp", "615"), ("Tấn Công", "655"), ("Chính Xác", "1845"), ("Sinh Lực", "1003"),

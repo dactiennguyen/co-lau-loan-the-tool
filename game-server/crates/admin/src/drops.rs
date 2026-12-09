@@ -85,7 +85,7 @@ pub(crate) async fn mobs(State(a): State<Admin>) -> Json<Vec<MobDropsOut>> {
                     drop_one: m.drop_one,
                     none: m.drop_none,
                     default_none,
-                    band: ground::band(&cat, m.level).map(|b| [b.min_level, b.max_level]),
+                    band: ground::band_of(&cat, m).map(|b| [b.min_level, b.max_level]),
                 }
             })
             .collect(),
@@ -220,6 +220,9 @@ pub(crate) struct DropsDraft {
     mob_drops: Option<Value>,
     #[schema(value_type = Option<Object>)]
     drop_quality: Option<Value>,
+    /// Luyện Ngục (bảng rơi riêng, % bảng cấp): cho xem trước quái Luyện Ngục.
+    #[schema(value_type = Option<Object>)]
+    luyen_nguc: Option<Value>,
 }
 
 #[derive(Debug, Deserialize, ToSchema)]
@@ -239,6 +242,7 @@ fn draft_catalog(a: &Admin, d: &DropsDraft) -> Result<Catalog, ApiError> {
         (tuning::DROP_BANDS, &d.drop_bands),
         (tuning::MOB_DROPS, &d.mob_drops),
         (tuning::DROP_QUALITY, &d.drop_quality),
+        (tuning::LUYEN_NGUC, &d.luyen_nguc),
     ] {
         let Some(v) = v else { continue };
         match Patch::from_json(key, v)

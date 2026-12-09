@@ -23,6 +23,7 @@ import type {
   BossBoard,
   BossSession,
   BossSessionDetail,
+  GoldBarExchange,
   CurveRow,
   DropStats,
   GroupStats,
@@ -81,14 +82,16 @@ import {
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
   CLAN_RULES_DEFAULT,
+  GOLD_BAR_DEFAULT,
   GROUND_DEFAULT,
   RAID_DEFAULT,
   SIEGE_DEFAULT,
   WING_DEFAULT,
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
+import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { ClanRules, GroundRules, LuyenNgucRules } from "@/types/rules";
+import type { ClanRules, GoldBarRules, GroundRules, LuyenNgucRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -197,6 +200,7 @@ const detail = (id: number): PlayerDetail => {
       skillPoints: 1,
       expX2Until: 0,
       fame: 1_234,
+      goldBar: 4_180 + (r.id % 7) * 815,
       title: 726,
       titleName: "Võ sĩ Lôi Đài",
       titleUntil: Date.now() + 12 * 86_400_000,
@@ -477,6 +481,7 @@ const mobs: MobDef[] = [
   { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, boss: false },
   { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, boss: false },
   { id: 14, name: "Hổ Vằn", level: 42, element: 1, hp: 3_900, boss: false },
+  { id: 259, name: "Ma Binh Nhất Cấp", level: 30, element: 1, hp: 627, boss: false },
   { id: 800, name: "Bạch Hổ", level: 60, element: 4, hp: 1_000_000, boss: true },
   { id: 950, name: "Hổ Tinh", level: 45, element: 1, hp: 60_000, boss: true },
 ];
@@ -666,6 +671,52 @@ const bossHistory: BossSessionDetail[] = (() => {
   });
 })();
 
+// ---- Thanh vàng: lịch sử đổi (GET /gold-bar/history) theo luật mặc định, tên giả ----
+const goldBarHistory: GoldBarExchange[] = (() => {
+  const { cap, period, first, next } = GOLD_BAR_DEFAULT;
+  const COUNT = 64;
+  const taken = new Set<string>();
+  const out: GoldBarExchange[] = [];
+  // Cũ trước, rải trong khoảng 5 tuần: lần đầu của tài khoản trong kỳ là `first`, các lần sau là `next`.
+  for (let i = 0; i < COUNT; i++) {
+    const at = now - (COUNT - i) * 13 * H - (i % 5) * 7 * 60_000;
+    const who = rows[i % 3 === 0 ? 0 : (i * 7) % rows.length];
+    const start = periodStart(period, at);
+    const key = `${who.username}|${start}`;
+    const tier = taken.has(key) ? "next" : "first";
+    taken.add(key);
+    const before = cap + ((i * 37) % 60) * 2;
+    out.push({
+      id: 5000 + i,
+      at,
+      username: who.username,
+      characterId: who.id,
+      // Một nhân vật đã bị xoá: server trả tên rỗng.
+      name: i === 20 ? "" : who.name,
+      periodStart: start,
+      tier,
+      ...(tier === "first" ? first : next),
+      cap,
+      before,
+      after: before - cap,
+    });
+  }
+  return out.reverse();
+})();
+
+/** Bộ lọc của GET /gold-bar/history: mã nhân vật, tiền tố tên nhân vật, tiền tố tài khoản, `from` ≤ lúc đổi < `to`. */
+function goldBarMatch(r: GoldBarExchange, q: URLSearchParams): boolean {
+  const n = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
+  const [name, username] = [q.get("name") ?? "", q.get("username") ?? ""];
+  return (
+    (n("characterId") == null || r.characterId === n("characterId")) &&
+    (!name || startsWithFolded(r.name, name)) &&
+    (!username || r.username.toLowerCase().startsWith(username.trim().toLowerCase())) &&
+    (n("from") == null || r.at >= (n("from") ?? 0)) &&
+    (n("to") == null || r.at < (n("to") ?? 0))
+  );
+}
+
 // ---- Sự kiện: mức gốc và lịch, như GET /events ----
 let eventsVersion = 3;
 const schedule: Omit<Events["schedule"][number], "status" | "summary">[] = [
@@ -815,6 +866,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 1, name: "Thỏ Rừng", level: 1, element: 0, hp: 60, attack: 8, defense: 0, accuracy: 250, evasion: -250, crit: 0, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 5, skills: null },
     { id: 7, name: "Sói Xám", level: 18, element: 2, hp: 820, attack: 64, defense: 12, accuracy: 250, evasion: -250, crit: 3, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 40, skills: null },
     { id: 14, name: "Hổ Vằn", level: 42, element: 1, hp: 3_900, attack: 210, defense: 60, accuracy: 250, evasion: -250, crit: 5, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: 1_200, xu: 150, skills: [] },
+    { id: 259, name: "Ma Binh Nhất Cấp", level: 30, element: 1, hp: 627, attack: 80, defense: 25, accuracy: 250, evasion: -250, crit: 4, heart: 5, yin: 2.5, peach: 4.5, boss: false, exp: null, xu: 90, skills: null },
     { id: 800, name: "Bạch Hổ", level: 60, element: 4, hp: 1_000_000, attack: 900, defense: 300, accuracy: 400, evasion: -100, crit: 10, heart: 8, yin: 3, peach: 6, boss: true, exp: 50_000, xu: 20_000, skills: [21, 22] },
     { id: 950, name: "Hổ Tinh", level: 45, element: 1, hp: 60_000, attack: 420, defense: 120, accuracy: 300, evasion: -150, crit: 8, heart: 6, yin: 3, peach: 5, boss: true, exp: 9_000, xu: 2_000, skills: null },
   ] satisfies MobStats[],
@@ -824,6 +876,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { id: 3, mob: 7, map: 2, x: 900, y: 600, respawn_secs: 15 },
     { id: 4, mob: 14, map: 5, x: 1300, y: 700, respawn_secs: 30 },
     { id: 34, mob: 800, map: 12, x: 2000, y: 760, respawn_secs: 60 },
+    { id: 500, mob: 259, map: 18, x: 800, y: 600, respawn_secs: 20 },
   ] satisfies SpawnDef[],
   quests: [
     {
@@ -1156,6 +1209,7 @@ const defaults: Record<ConfigKey, unknown> = {
   ground: GROUND_DEFAULT,
   luyen_nguc: LUYEN_NGUC_DEFAULT,
   clan_rules: CLAN_RULES_DEFAULT,
+  gold_bar: GOLD_BAR_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1207,6 +1261,7 @@ const LABELS: Record<ConfigKey, string> = {
   ground: "Đồ rơi trên đất",
   luyen_nguc: "Luyện Ngục",
   clan_rules: "Từ cấm, thưởng Bạch Hổ sứ quân",
+  gold_bar: "Thanh vàng",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1307,6 +1362,7 @@ function applyConfig(
   if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
+  if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -1328,7 +1384,7 @@ const mobDrops = (): MobDrops[] =>
     const defEntry = (defaults.mob_drops as MobDropsMap)[m.id];
     const def = dropsOf(defEntry) ?? [];
     const named = (d: MobDrop) => ({ ...d, unlocked: d.unlocked ?? 0, name: itemDefs.find((i) => i.id === d.item)?.name ?? `#${d.item}` });
-    const band = (current("drop_bands") as DropBand[]).find((b) => m.level >= b.min_level && m.level <= b.max_level);
+    const band = bandsOf(m.id, current("drop_bands") as DropBand[], current("luyen_nguc") as LuyenNgucRules).find((b) => m.level >= b.min_level && m.level <= b.max_level);
     return {
       id: m.id,
       name: m.name,
@@ -1352,7 +1408,15 @@ function luyenNgucProblems(r: LuyenNgucRules): string[] {
   if (!(r.band_drop_percent >= 0 && r.band_drop_percent <= 10_000)) out.push("luyen_nguc: band_drop_percent cần 0–10000");
   if (JSON.stringify(r.floors) !== JSON.stringify(LUYEN_NGUC_DEFAULT.floors))
     out.push(`luyen_nguc: floors chỉ sửa được trong world.toml (world.toml: ${JSON.stringify(LUYEN_NGUC_DEFAULT.floors)})`);
+  out.push(...gearLevelProblems(r.drop_bands ?? [], "luyen_nguc.drop_bands"));
   return out;
+}
+
+/** Quái Luyện Ngục có bảng riêng thì bốc bảng đó, không thì bảng chung (`ground::band_of`). */
+function bandsOf(mobId: number, bands: DropBand[], ln: LuyenNgucRules): DropBand[] {
+  const floors = new Set(ln.floors.map(([m]) => m));
+  const here = (current("spawns") as SpawnDef[]).some((s) => s.mob === mobId && floors.has(s.map));
+  return here && ln.drop_bands?.length ? ln.drop_bands : bands;
 }
 
 /** Như `clan::rules::problems` (`[clan_rules]`): số từ, độ dài, từ trùng, số thưởng tối đa. */
@@ -1386,12 +1450,12 @@ function groundProblems(g: GroundRules): string[] {
 }
 
 /** Dòng `gear_level` của mẫu: không kèm `items`, cấp phải có trang bị thường (như `ground::problems`). */
-function gearLevelProblems(bands: DropBand[]): string[] {
+function gearLevelProblems(bands: DropBand[], name = "drop_band"): string[] {
   const out: string[] = [];
   for (const b of bands)
     for (const r of b.rolls) {
       if (r.gear_level == null) continue;
-      const at = `drop_band ${b.min_level}–${b.max_level}`;
+      const at = `${name} ${b.min_level}–${b.max_level}`;
       if (r.items.length) out.push(`${at}: items và gear_level không dùng cùng lúc (gear_level ${r.gear_level})`);
       if (!gearOfLevel(allItems(), r.gear_level).length) out.push(`${at}: gear_level ${r.gear_level}: không có trang bị thường nào cấp ${r.gear_level}`);
     }
@@ -1530,6 +1594,12 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
     restored: i === 5 && qty < 0 ? { at: now - 2 * H, actor: "quantri", reason: "Lỗi server lúc nâng cấp", mailId: 4321 } : null,
   };
 });
+
+// Thưởng đổi Thanh vàng vào ví với nguồn `gold_bar`: lần đầu trong kỳ (Lượng) rồi một lần sau (Xu).
+itemLog.unshift(
+  { id: 9002, at: now - 30_000, item: 40, name: "Xu", qty: 10_000, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 135_000, restored: null },
+  { id: 9001, at: now - 30_000, item: 42, name: "Lượng", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
+);
 
 // Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).
 const LABELS_HISTORY: HistoryLabels = {
@@ -2181,7 +2251,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return page(journalLog.filter((r) => !kind || r.kind === kind), q);
   }
   if (p === "/history/sources")
-    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "other"], recorder: dropStats(7).recorder };
+    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "other"], recorder: dropStats(7).recorder };
   if (p === "/stats/drops") {
     const ids = (q.get("mobs") ?? "").split(",").filter(Boolean).map(Number);
     const s = dropStats(Number(q.get("days") ?? 7) || 7);
@@ -2286,6 +2356,12 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       if (!s) throw new ApiError(404, `Không có phiên ${m[1]}`, undefined, "not_found");
       return s;
     }
+  }
+  if (p === "/gold-bar/history") {
+    const limit = Math.min(200, Number(q.get("limit") ?? 20) || 20);
+    const offset = Number(q.get("offset") ?? 0) || 0;
+    const all = goldBarHistory.filter((r) => goldBarMatch(r, q));
+    return { items: all.slice(offset, offset + limit), total: all.length, limit, offset } satisfies Page<GoldBarExchange>;
   }
   if (/^\/bosses\/\d+\/start$/.test(p)) return { spawn: 7, queued: true };
   {
@@ -2528,9 +2604,10 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     ];
   if (p === "/config/drops/mobs") return mobDrops();
   if (p === "/config/drops/preview") {
-    const b = body as { mob: number; draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap } } | undefined;
+    const b = body as { mob: number; draft?: { drop_bands?: DropBand[]; mob_drops?: MobDropsMap; luyen_nguc?: LuyenNgucRules } } | undefined;
     const mob = b?.mob ?? Number(q.get("mob"));
     const bands = current("drop_bands") as DropBand[];
+    const ln = current("luyen_nguc") as LuyenNgucRules;
     const map = current("mob_drops") as MobDropsMap;
     const mm = mobs.find((x) => x.id === mob) ?? mobs[0];
     const e = events().effective;
@@ -2540,8 +2617,8 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       level: mm.level,
       rates: { xuKhoaPercent: e.xuKhoaPercent, dropPercent: e.dropPercent },
       rewardMaxGap: 20,
-      current: expect(mob, bands, map),
-      draft: b?.draft ? expect(mob, b.draft.drop_bands ?? bands, b.draft.mob_drops ?? map) : null,
+      current: expect(mob, bandsOf(mob, bands, ln), map),
+      draft: b?.draft ? expect(mob, bandsOf(mob, b.draft.drop_bands ?? bands, b.draft.luyen_nguc ?? ln), b.draft.mob_drops ?? map) : null,
     };
   }
   if (p === "/config/shops/npcs") {

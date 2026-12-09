@@ -7,6 +7,7 @@ import { errorMessage, errorProblems } from '@/lib/apiError'
 import { formatPercent } from '@/lib/format'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import type { DropBand, Expect, ExpectRow, MobDropsMap, QualityBand } from '@/types'
+import type { LuyenNgucRules } from '@/types/rules'
 import { useDropMobs } from './MobDropsEditor'
 import { autoLabel } from './RollItems'
 import { keyed, type Keyed } from '@/lib/keyed'
@@ -95,19 +96,25 @@ export function PreviewCard({
   bands,
   mobDrops,
   quality,
+  luyenNguc,
   mob,
   onMob,
 }: {
   bands?: DropBand[]
   mobDrops?: MobDropsMap
   quality?: QualityBand[]
+  /** Bản nháp Luyện Ngục (bảng rơi riêng, % bảng cấp). */
+  luyenNguc?: LuyenNgucRules
   mob: number | null
   onMob: (id: number) => void
 }) {
   const mobs = useDropMobs()
   const draft = useMemo(
-    () => (bands || mobDrops || quality ? { drop_bands: bands, mob_drops: mobDrops, drop_quality: quality } : undefined),
-    [bands, mobDrops, quality],
+    () =>
+      bands || mobDrops || quality || luyenNguc
+        ? { drop_bands: bands, mob_drops: mobDrops, drop_quality: quality, luyen_nguc: luyenNguc }
+        : undefined,
+    [bands, mobDrops, quality, luyenNguc],
   )
   const debounced = useDebounce(draft, 400)
   const q = useQuery({

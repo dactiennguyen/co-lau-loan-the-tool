@@ -136,7 +136,7 @@ namespace Games.EditorTools
             await Shot(app, w.Name + "-hop-ket-qua");
             var after = await _admin.Char(p.Id);
             string r = rw == null ? "Reward null" : $"thắng {rw.Won}, Exp {rw.Exp}, Money {rw.Money}, Bonus {rw.Bonus}, Extra {rw.Extra}, trước(cấp {rw.Before.Level}, exp {rw.Before.Exp}, HP {rw.Before.Hp}/{rw.Before.HpMax}) " +
-                $"sau(cấp {rw.Now.Level}, exp {rw.Now.Exp}, HP {rw.Now.Hp}/{rw.Now.HpMax}), rơi [{string.Join(",", rw.From)}]→[{string.Join(",", rw.To)}]";
+                $"sau(cấp {rw.Now.Level}, exp {rw.Now.Exp}, HP {rw.Now.Hp}/{rw.Now.HpMax}), thanh vàng {rw.Before.Points}/{rw.Before.PointsMax}→{rw.Now.Points}/{rw.Now.PointsMax}, rơi [{string.Join(",", rw.From)}]→[{string.Join(",", rw.To)}]";
             Log($"[{w.Name}] HỘP KẾT QUẢ: {box}");
             Log($"[{w.Name}] Reward: {r}");
             Log($"[{w.Name}] server trước: cấp {before.level} exp {before.exp} HP {before.hp} Xu {before.xu} Xu khóa {before.xuKhoa}; sau: cấp {after.level} exp {after.exp} HP {after.hp} Xu {after.xu} Xu khóa {after.xuKhoa}");
@@ -148,9 +148,11 @@ namespace Games.EditorTools
                 bool hpOk = rw.Now.Hp == after.hp;
                 bool levelOk = rw.Now.Level == after.level;
                 bool nowExpOk = rw.Now.Exp == after.exp;
-                bool moneyOk = rw.Money == dXu || rw.Money == dXuKhoa;
+                // Money là điểm thanh vàng của BattleEnd: thanh sau trận = trước + điểm, trừ đi số nguyên lần mức đầy server đã đổi.
+                long traded = rw.Before.Points + rw.Money - rw.Now.Points;
+                bool moneyOk = traded >= 0 && (rw.Now.PointsMax > 0 ? traded % rw.Now.PointsMax == 0 : traded == 0);
                 string v = expOk && hpOk && levelOk && nowExpOk && moneyOk ? "PASS" : "FAIL";
-                Verdict($"{w.Name}: hộp kết quả so với server {v}: EXP hộp {rw.Exp} / server +{dExp} (cấp {before.level}→{after.level}); Xu hộp {rw.Money} / server Xu +{dXu}, Xu khóa +{dXuKhoa}; " +
+                Verdict($"{w.Name}: hộp kết quả so với server {v}: EXP hộp {rw.Exp} / server +{dExp} (cấp {before.level}→{after.level}); điểm thanh vàng hộp {rw.Money} / thanh {rw.Before.Points}→{rw.Now.Points} (mức đầy {rw.Now.PointsMax}, server đã đổi {traded}); server Xu +{dXu}, Xu khóa +{dXuKhoa}; " +
                         $"HP hộp {rw.Now.Hp} / server {after.hp}; exp sau hộp {rw.Now.Exp} / server {after.exp}");
             }
             for (int i = 0; i < 4 && (world.Result != null || await CloseNotice(app)); i++)

@@ -177,6 +177,8 @@ export interface Character {
   expX2Until: number;
   /** Danh vọng (Đấu Trường: thưởng ngày, thưởng tuần). */
   fame: number;
+  /** Điểm đang có trên Thanh vàng của nhân vật (khoá `gold_bar`); chỉ xem, không sửa ở đây. */
+  goldBar: number;
   /** Danh hiệu đang đeo (mã vật phẩm danh hiệu, 0 = không đeo), tên; còn tác dụng khi `titleUntil` (ms Unix) chưa qua. */
   title: number;
   titleName: string;
@@ -401,6 +403,40 @@ export interface BossSessionLeader {
   name: string;
   level: number;
   damage: number;
+}
+
+/**
+ * Một lần đổi Thanh vàng (GET /gold-bar/history): thanh của nhân vật đủ `cap` điểm thì server tự trừ `cap` và trả thưởng.
+ * Lần đầu của tài khoản trong kỳ là `first`, các lần sau là `next` (khoá `gold_bar`).
+ */
+export interface GoldBarExchange {
+  id: number;
+  /** ms Unix. */
+  at: number;
+  /** Tài khoản. */
+  username: string;
+  characterId: number;
+  /** Tên nhân vật; rỗng khi nhân vật đã bị xoá. */
+  name: string;
+  /** `YYYY-MM-DD`: ngày đầu của kỳ (tuần hay tháng, giờ Việt Nam) lần đổi này tính vào. */
+  periodStart: string;
+  tier: "first" | "next";
+  currency: Currency;
+  amount: number;
+  /** Mức đầy dùng cho lần đổi này. */
+  cap: number;
+  /** Điểm trên thanh trước và sau lần đổi (`after` = `before` − `cap`). */
+  before: number;
+  after: number;
+}
+
+/** Bộ lọc của GET /gold-bar/history: `name`, `username` là tiền tố không phân biệt hoa thường; `from` ≤ lúc đổi < `to` (ms Unix). */
+export interface GoldBarHistoryFilter {
+  characterId?: number;
+  name?: string;
+  username?: string;
+  from?: number;
+  to?: number;
 }
 
 /** Chi tiết một phiên (GET /bosses/history/{id}): mọi bậc, mọi dòng (không cắt 64 như bảng đang mở). */
@@ -711,7 +747,8 @@ export type ConfigKey =
   | "clan_siege"
   | "ground"
   | "luyen_nguc"
-  | "clan_rules";
+  | "clan_rules"
+  | "gold_bar";
 
 export interface ConfigInfo {
   key: ConfigKey;

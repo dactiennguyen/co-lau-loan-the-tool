@@ -24,7 +24,7 @@ Món đã lấy ra khỏi đất mà không nhận được (túi đầy, lỗi 
 
 ## Bảng đồ rơi
 
-`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái Luyện Ngục nhân tỉ lệ bảng cấp theo `band_drop_percent` (0 = không bốc, [luyen-nguc.md](luyen-nguc.md#đồ-rơi)); quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), hay không gì nếu có `drop_none` ([Không rơi gì](#không-rơi-gì)), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Lượng 42) dù không có trong bảng vật phẩm.
+`[[drop_band]]`, theo cấp quái, sinh bằng `tools/items-from-data.py` (đừng sửa tay). Mỗi lần bốc độc lập: với xác suất `chance` rơi một món bốc đều trong `items` (mã lặp lại để ra đúng tỉ lệ đo), số lượng bốc đều trong `min..=max`. Trang bị rơi ra có hệ bốc đều (Hỏa, Lôi, Thủy) và phẩm chất `quality` (mặc định 1 Hiếm); món khác không hệ, phẩm chất 0. `drops` riêng của `[[mob]]` vẫn rơi thêm; quái Luyện Ngục nhân tỉ lệ bảng cấp theo `band_drop_percent` (0 = không bốc, [luyen-nguc.md](luyen-nguc.md#đồ-rơi)) và bốc bảng riêng `luyen_nguc.drop_bands` thay cho `[[drop_band]]` khi bảng đó có bậc ([luyen-nguc.md](luyen-nguc.md#bảng-rơi-riêng)); quái `drop_one = true` thì chỉ rớt đúng một món của `drops` (bốc theo trọng số `chance`), hay không gì nếu có `drop_none` ([Không rơi gì](#không-rơi-gì)), không bốc bậc ([boss.md](boss.md#boss-lang-thang)). `drops` được có tiền (Xu 40, Xu khóa 41, Lượng 42) dù không có trong bảng vật phẩm.
 
 Hai nguồn đo:
 
@@ -74,7 +74,7 @@ Mỗi dòng rơi (`drops` của `[[mob]]`, `rolls` của `[[drop_band]]`) có `u
 - `unlocked` = 0 thì không bốc thêm số nào: mọi chuỗi ngẫu nhiên cũ giữ nguyên. 1 là luôn không khóa.
 - Tiền (40 Xu, 41 Xu khóa, 42 Lượng) không có khóa hay không khóa: chính loại tiền đã là cờ khóa. Món ra là tiền thì không bốc, không đổi gì. Kiểm dữ liệu từ chối `unlocked` khác 0 ở dòng chỉ ra được tiền (dòng `drops` là tiền, dòng `rolls` mà mọi món là tiền); dòng `rolls` trộn tiền và món thì chỉ món mới bốc.
 - Cờ nằm ở `ground::Drop` và `GroundItem` (bộ nhớ của server), không có trong gói đồ trên đất (GroundList, GroundAdd) hay BattleEnd: client không cần đổi gì. Sau khi nhặt, BagSlots gửi cờ khoá của ô như mọi món khác. Món chung loại mà khác cờ khoá thì không chung ô (items.md).
-- Admin: cột "% không khóa" ở Đồ rơi riêng và Bảng rơi theo cấp, mỗi dòng riêng, không tính vào % của bảng chọn; xem trước có "Món không khóa" (số món không khóa trung bình mỗi trận).
+- Admin: cột "% không khóa" ở Đồ rơi riêng, Bảng rơi theo cấp và bảng rơi riêng của Luyện Ngục (tab Luyện Ngục), mỗi dòng riêng, không tính vào % của bảng chọn; xem trước có "Món không khóa" (số món không khóa trung bình mỗi trận).
 
 ## Cấu hình
 

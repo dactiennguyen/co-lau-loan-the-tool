@@ -578,12 +578,12 @@ namespace Games.Core.Battle.Net
             }
         }
 
-        // CharacterInfo tới sau BattleEnd: chỉ số mới (cấp, EXP, HP) cho hộp kết quả.
+        // CharacterInfo tới sau BattleEnd: chỉ số mới (cấp, EXP, HP, thanh vàng) cho hộp kết quả.
         void OnCharacter(CharacterInfo c)
         {
             if (!_rewardOpen || _reward == null || c == null) return;
             _rewardOpen = false;
-            _reward.Now = BattleWireMapper.Stats(c);
+            BattleWireMapper.Settle(_reward, c);
         }
 
         void GiveTurn(MoveResult r)

@@ -73,6 +73,8 @@ pub struct Character {
     /// ms Unix; danh hiệu đang đeo hết tác dụng từ lúc này (`titles::active`). Bản chép hạn của dòng đang đeo trong sổ, để dáng
     /// nhân vật và CharacterInfo chỉ cần `Character` (các hàm của `titles` giữ hai chỗ khớp nhau).
     pub title_until: u64,
+    /// Điểm của thanh vàng (`crate::gold_bar`, docs/rules/gold-bar.md): cộng khi thắng quái, trừ `cap` mỗi lần tự đổi.
+    pub gold_bar: u64,
 }
 
 /// Một danh hiệu trong Sổ danh hiệu của nhân vật (bảng `character_titles`, docs/rules/arena.md#danh-hiệu).
