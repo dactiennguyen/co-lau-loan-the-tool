@@ -818,9 +818,10 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
   String cáchLấy)`. Gói đọc: `com.g.r.sqi.a(sqm, int)`, opcode [Chưa rõ].
 - **Tên, mô tả, icon, hình:** remake lấy ở `TitleEntry`, thiếu thì tra `ItemArt.Catalog`. Hình danh hiệu chỉ có trong HudArt cho
   9260–9264, 9276, 9288–9291 (9290, 9291 thêm 08/12 cho danh hiệu Đấu Trường); muốn thêm thì chạy `hudart-add.py vfx/battle/<id>`.
-- **Online (giao thức 13):** server chỉ có một danh hiệu đang đeo (`CharacterInfo`), nên sổ có đúng một dòng ở nhóm Chung (hạn còn
-  lại tính bằng đồng hồ máy), không có nút Đeo / Tháo (`TitleState.ReadOnly`), không đeo thì sổ rỗng
-  (`RemoteWorldSource.ApplyTitle`, [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).
+- **Online (giao thức 14, gói của bản làm lại):** mở sổ thì xin gói Titles; mỗi danh hiệu đã có, còn hạn là một dòng ở nhóm Chung
+  (gói không mang nhóm, cách lấy và dòng chưa có), hạn còn lại tính theo giờ máy chủ trong gói, nút Đeo / Tháo gửi TitleWear và sổ
+  vẽ lại khi gói của server về; không có danh hiệu nào thì sổ rỗng (`RemoteWorldSource.ApplyTitle`, `TitlesWindow.ServerUpdated`,
+  [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).
 - **Dữ liệu giả** `HudState.titles`: nhóm Chung như ảnh (427, 428, 429, 430, 723, 724, đều chưa có), nhóm Sứ quân / Châu có 658
   (đã có, còn 3 ngày).
 
@@ -1479,6 +1480,10 @@ cùng luật (bỏ dấu, giá mỗi cái).
 | Gói | `c2s/1254 00` → tab + tab 0; đổi tab `c2s/1254 01 <tab>` (11-panels.md) | [Đo] |
 
 Ảnh có thanh cuộn dọc bên phải danh sách: remake vẽ bằng `HudWindows.VBar` (`scroll_track_v` / `scroll_knob_v`, rà 03/12).
+
+Tab Danh vọng (remake, 09/12) [project đặt]: server gửi thêm tab mã 11 "Danh vọng" (cột "Danh vọng") sau Thủy; cửa sổ dựng lại hàng
+tab khi danh sách tab của server tới (`RankingWindow`), bố cục dòng như các tab khác. Game gốc chỉ có chuỗi "Xếp hạng Danh vọng"
+(`com.mh.sqcu`), chưa đo chỗ hiện ([ranking.md](../../game-server/docs/rules/ranking.md#tab-danh-vọng)).
 
 #### Chạm dòng BXH
 

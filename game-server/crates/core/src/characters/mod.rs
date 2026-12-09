@@ -170,6 +170,7 @@ pub fn new_character(
         skills: Vec::new(),
         daily: Default::default(),
         welfare: Default::default(),
+        titles: Vec::new(),
     };
     crate::stats::refill(cat, &mut p);
     Ok(p.character)

@@ -73,5 +73,7 @@ Giao thức 10 (chưa phát hành, gộp cùng Sứ quân đợt 2), migration 0
 - Đo phiên 07/12: điểm đối thủ trước mỗi trận (mở BXH) để kiểm Elo K = 20; luật ghép; trận dở lúc 20:45.
 - Đợt 2 chưa đo: thư thưởng tuần thật (tiêu đề, lời, số Kim Thạch / Huyết Thạch / trứng, có khoá không), giờ làm mới lượt mua
   (game gốc ghi "sáng thứ Hai"), mua quá lượt, thiếu Lệnh bài, mua nhiều món một lần.
-- Đợt 3 còn mở: nguồn chữ "Đại Hiệp" ở dòng 3 hộp VS, Sổ danh hiệu đầy đủ (nhiều danh hiệu, Đeo / Tháo), chỗ game gốc hiện danh
-  vọng, BXH danh vọng.
+- Đợt 3 còn mở: nguồn chữ "Đại Hiệp" ở dòng 3 hộp VS, chỗ game gốc hiện danh vọng và "Xếp hạng Danh vọng", gói đọc Sổ danh hiệu
+  và gói Đeo / Tháo của game gốc. BXH Danh vọng của bản làm lại đã có 09/12: tab 11 của BXH chung, tự đặt
+  ([ranking.md](../../game-server/docs/rules/ranking.md#tab-danh-vọng)). Sổ danh hiệu (nhiều danh hiệu, Đeo / Tháo, hết hạn báo
+  ngay) đã có 09/12, giao thức 14, gói tự đặt ([arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).

@@ -51,9 +51,9 @@ namespace Games.Tests
         };
 
         [Test]
-        public void Fame_and_title_fill_the_stats_and_the_read_only_title_book()
+        public void Fame_and_title_fill_the_stats_and_the_worn_row_before_the_book_arrives()
         {
-            // docs/rules/arena.md#danh-hiệu (giao thức 13): danh vọng dòng 6 cột trái, sổ danh hiệu một dòng đang đeo, không Đeo / Tháo.
+            // docs/rules/arena.md#danh-hiệu: danh vọng dòng 6 cột trái; chưa có gói Titles thì sổ tạm có dòng đang đeo của CharacterInfo.
             var rig = new Rig();
             CharacterInfo info = Info();
             info.Fame = 1234;
@@ -67,7 +67,7 @@ namespace Games.Tests
             Assert.AreEqual(new KeyValuePair<string, string>("Danh Vọng", "1234"), s.Character.Stats[5]);
             Assert.AreEqual(new KeyValuePair<string, string>("Chí Mạng", "6%"), s.Character.Stats[10], "cột phải giữ 5 dòng");
             Assert.AreEqual(726, c.title, "danh hiệu trên đầu của mình");
-            Assert.AreEqual((1, 726, true), (s.Titles.Entries.Count, s.Titles.Worn, s.Titles.ReadOnly));
+            Assert.AreEqual((1, 726), (s.Titles.Entries.Count, s.Titles.Worn));
             TitleState.TitleEntry e = s.Titles.Entries[0];
             Assert.AreEqual((726, TitleState.ArenaGroup, true), (e.ItemId, e.Group, e.Owned));
             Assert.That(e.ExpiresMs, Is.InRange(3L * 86_400_000 - 60_000, 3L * 86_400_000));
@@ -78,6 +78,115 @@ namespace Games.Tests
             rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
             rig.Source.Apply(s, c);
             Assert.AreEqual((0, 0, -1), (c.title, s.Titles.Entries.Count, s.Titles.Worn), "hết danh hiệu: sổ rỗng, trên đầu không có");
+        }
+
+        const long Day = 86_400_000, Hour = 3_600_000;
+
+        static TitleBook Book(long serverNow, int worn, params (int title, long until)[] rows)
+        {
+            var book = new TitleBook { ServerNowMs = serverNow, Worn = worn };
+            foreach ((int title, long until) in rows) book.Rows.Add(new TitleRow { Title = title, UntilMs = until });
+            return book;
+        }
+
+        static (int id, long left)[] Rows(HudState s) => s.Titles.Entries.ConvertAll(e => (e.ItemId, e.ExpiresMs)).ToArray();
+
+        [Test]
+        public void Title_book_lists_every_owned_title_with_time_left_by_the_server_clock()
+        {
+            // Giao thức 14: mỗi dòng của gói Titles là một danh hiệu đã có; hạn còn lại theo giờ máy chủ trong gói, đồng hồ máy sai cũng đúng.
+            const long server = 1_800_000_000_000, device = 5_000_000;
+            var rig = new Rig();
+            rig.Character.Now = () => device;
+            CharacterInfo info = Info();
+            info.Title = 726;
+            info.TitleUntil = server + 30 * Day;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(server, 726, (723, server + 7 * Day), (726, server + 30 * Day))));
+            Assert.AreEqual(device, rig.Character.Titles.ReceivedMs);
+
+            var s = new HudState();
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device + Hour);
+            CollectionAssert.AreEqual(new[] { (723, 7 * Day - Hour), (726, 30 * Day - Hour) }, Rows(s));
+            Assert.AreEqual(726, s.Titles.Worn);
+            Assert.IsTrue(s.Titles.Entries.TrueForAll(e => e.Owned && e.Group == TitleState.ArenaGroup && e.Source == Games.Core.Text.L.T("titles.source.arena")));
+
+            // Dòng quá hạn trên máy trước khi gói mới của server tới: không hiện.
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device + 7 * Day);
+            CollectionAssert.AreEqual(new[] { (726, 23 * Day) }, Rows(s));
+
+            // Tháo: CharacterInfo không còn danh hiệu, gói Titles giữ đủ hai dòng, không dòng nào đang đeo.
+            info.Title = 0;
+            info.TitleUntil = 0;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(server, 0, (723, server + 7 * Day), (726, server + 30 * Day))));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            Assert.AreEqual((2, -1), (s.Titles.Entries.Count, s.Titles.Worn));
+
+            // Đeo 723: CharacterInfo về trước, gói Titles cũ (chưa dòng nào đang đeo) còn đó. Sổ giữ đủ hai dòng, chỉ đổi dòng đang đeo.
+            info.Title = 723;
+            info.TitleUntil = server + 7 * Day;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            CollectionAssert.AreEqual(new[] { (723, 7 * Day), (726, 30 * Day) }, Rows(s));
+            Assert.AreEqual(723, s.Titles.Worn);
+
+            // Tháo: CharacterInfo không còn danh hiệu, gói Titles cũ còn ghi đang đeo 723. Sổ giữ đủ hai dòng, không dòng nào đang đeo.
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(server, 723, (723, server + 7 * Day), (726, server + 30 * Day))));
+            info.Title = 0;
+            info.TitleUntil = 0;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            CollectionAssert.AreEqual(new[] { (723, 7 * Day), (726, 30 * Day) }, Rows(s));
+            Assert.AreEqual(-1, s.Titles.Worn);
+
+            // Dùng thẻ 725: CharacterInfo đã đeo 725, gói Titles cũ chưa có dòng đó. Thêm dòng theo CharacterInfo, đúng thứ tự mã.
+            info.Title = 725;
+            info.TitleUntil = server + 3 * Day;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            CollectionAssert.AreEqual(new[] { (723, 7 * Day), (725, 3 * Day), (726, 30 * Day) }, Rows(s));
+            Assert.AreEqual(725, s.Titles.Worn);
+
+            // Hết hạn giữa trận: gói Titles mới không còn dòng 725, CharacterInfo cũ còn ghi đang đeo. Không hiện lại dòng đã hết hạn.
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(server + 3 * Day, 0, (723, server + 7 * Day), (726, server + 30 * Day))));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            CollectionAssert.AreEqual(new[] { (723, 4 * Day), (726, 27 * Day) }, Rows(s));
+            Assert.AreEqual(-1, s.Titles.Worn);
+
+            // Sổ rỗng.
+            info.Title = 0;
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(info));
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(server, 0)));
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device);
+            Assert.AreEqual((0, -1), (s.Titles.Entries.Count, s.Titles.Worn));
+
+            // Đăng xuất: quên sổ của nhân vật cũ.
+            rig.Character.Reset();
+            Assert.IsNull(rig.Character.Titles);
+        }
+
+        [Test]
+        public void Opening_the_title_book_asks_the_server_and_wear_or_remove_send_title_wear()
+        {
+            var rig = new Rig();
+            int changed = 0;
+            rig.Character.Changed += () => changed++;
+            var s = new HudState();
+            rig.Source.OpenTitles(s);
+            Assert.AreEqual(1, rig.Sent.Count);
+            Assert.AreEqual((Opcodes.C2S.Titles, 0), (rig.Sent[0].op, rig.Sent[0].payload.Length));
+
+            Assert.AreEqual("", rig.Source.WearTitle(s, 726));
+            Assert.AreEqual(Opcodes.C2S.TitleWear, rig.Sent[1].op);
+            CollectionAssert.AreEqual(new byte[] { 0x02, 0xd6 }, rig.Sent[1].payload);
+            Assert.AreEqual("", rig.Source.WearTitle(s, -1), "Tháo");
+            CollectionAssert.AreEqual(new byte[] { 0, 0 }, rig.Sent[2].payload);
+            Assert.AreEqual(-1, s.Titles.Worn, "Online không đổi tại chỗ: chờ gói của server");
+
+            // Gói Titles về: báo Changed để màn bản đồ đổ lại HUD và vẽ lại sổ đang mở.
+            rig.Push(Opcodes.S2C.Titles, CharacterMessages.Titles(Book(1, 0)));
+            Assert.AreEqual(1, changed);
         }
 
         [Test]

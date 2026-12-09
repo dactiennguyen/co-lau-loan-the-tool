@@ -29,7 +29,8 @@ namespace Games.UI.Screens
         /// </summary>
         public static void Apply(RankingState s, RemoteRanking r)
         {
-            // BXH Đấu Trường chỉ có tab 7–10 (Lôi Đài Quan); BXH chung giữ tab 0–6 của RankingOpen hay của client.
+            // BXH Đấu Trường chỉ có tab 7–10 (Lôi Đài Quan); BXH chung lấy tab của RankingOpen (0–6 và tab server thêm sau như 11
+            // "Danh vọng"), chưa nhận thì giữ tab 0–6 của client.
             IReadOnlyList<RankingTab> tabs = s.Arena ? r.ArenaTabs : r.Tabs;
             if (tabs.Count > 0)
             {

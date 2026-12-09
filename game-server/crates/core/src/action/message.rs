@@ -17,6 +17,7 @@ use crate::market::MarketNotice;
 use crate::open::OpenNotice;
 use crate::quests::QuestNotice;
 use crate::shops::ShopsNotice;
+use crate::titles::TitlesNotice;
 use crate::welfare::WelfareNotice;
 
 /// Lời hiển thị: khoá i18n (`<thư mục>.<tên>`, ví dụ `inventory.repaired`) và tham số (`%{tên}` trong câu).
@@ -89,6 +90,7 @@ pub enum Notice {
     Quest(QuestNotice),
     Common(CommonNotice),
     Clan(ClanNotice),
+    Titles(TitlesNotice),
 }
 
 impl Notice {
@@ -125,6 +127,7 @@ impl Msg for Notice {
             Self::Quest(n) => n.key(),
             Self::Common(n) => n.key(),
             Self::Clan(n) => n.key(),
+            Self::Titles(n) => n.key(),
         }
     }
 
@@ -151,6 +154,7 @@ impl Msg for Notice {
             Self::Quest(n) => n.args(),
             Self::Common(n) => n.args(),
             Self::Clan(n) => n.args(),
+            Self::Titles(n) => n.args(),
         }
     }
 
@@ -408,5 +412,11 @@ impl From<CommonNotice> for Notice {
 impl From<ClanNotice> for Notice {
     fn from(n: ClanNotice) -> Self {
         Self::Clan(n)
+    }
+}
+
+impl From<TitlesNotice> for Notice {
+    fn from(n: TitlesNotice) -> Self {
+        Self::Titles(n)
     }
 }

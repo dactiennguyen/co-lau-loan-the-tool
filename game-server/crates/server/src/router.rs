@@ -25,6 +25,7 @@ where
         handlers::welfare::watch(w, shared, conn).await?;
         let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;
+        handlers::titles::watch(w, shared, conn, peer).await?;
         handlers::auto::watch(w, shared, conn, peer).await?;
         if conn.gear_stale && !conn.in_battle() {
             handlers::gear::refresh(w, shared, conn, peer).await?;
@@ -41,6 +42,7 @@ where
         let wake = handlers::welfare::due(shared, conn).map_or(wake, |t| wake.min(t));
         let wake = handlers::effects::due(conn, now_ms).map_or(wake, |t| wake.min(t));
         let wake = handlers::auto::due(shared, conn).map_or(wake, |t| wake.min(t));
+        let wake = handlers::titles::due(shared, conn).map_or(wake, |t| wake.min(t));
         let got = tokio::select! {
             // Gói của người khác ghi ra trước khi xử lý gói mới của client.
             biased;
@@ -145,6 +147,7 @@ where
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
             || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode)
             || (c2s::ARENA_STATUS..=c2s::ARENA_SIGNUP).contains(&frame.opcode)
+            || matches!(frame.opcode, c2s::TITLES | c2s::TITLE_WEAR)
             || frame.opcode == c2s::CLAN;
         let needs_login = in_game
             || matches!(
@@ -194,6 +197,7 @@ where
                     | c2s::DUEL_ANSWER
                     | c2s::WATCH_START
                     | c2s::ARENA_SIGNUP
+                    | c2s::TITLE_WEAR
             );
         if blocked_in_battle && conn.in_battle() {
             notice_with(w, &CommonError::InBattle).await?;
@@ -241,6 +245,10 @@ where
                     &frame.payload,
                 )
                 .await?;
+            }
+            c2s::TITLES | c2s::TITLE_WEAR => {
+                handlers::titles::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
             }
             c2s::DUEL_INVITE | c2s::DUEL_ANSWER => {
                 handlers::arena::packet(w, shared, conn, peer, frame.opcode, &frame.payload)

@@ -7,8 +7,10 @@ import { OnlineTag } from '@/components/GameCells'
 import { AdminWorldService } from '@/services/adminWorld.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
+import { GAME } from '@/theme'
 
-const MEDAL = ['#d4a017', '#9e9e9e', '#b06d3b']
+/** Mã tab Danh vọng của server (`ranking::FAME`, docs/rules/ranking.md). */
+const FAME_TAB = 11
 
 /** Bảng xếp hạng như người chơi thấy trong game (top 100 mỗi tab). */
 export function RankingPage() {
@@ -52,7 +54,7 @@ export function RankingPage() {
               render: (v: number) =>
                 v <= 3 ? (
                   <Space size={4}>
-                    <TrophyOutlined style={{ color: MEDAL[v - 1] }} aria-hidden />
+                    <TrophyOutlined style={{ color: GAME.medal[v - 1] }} aria-hidden />
                     <strong>{v}</strong>
                   </Space>
                 ) : (
@@ -69,7 +71,14 @@ export function RankingPage() {
               dataIndex: 'value',
               width: 120,
               align: 'right',
-              render: (v: number) => <span className="num">{formatCount(v)}</span>,
+              render: (v: number) =>
+                current?.id === FAME_TAB ? (
+                  <strong className="num" style={{ color: GAME.fame }}>
+                    {formatCount(v)}
+                  </strong>
+                ) : (
+                  <span className="num">{formatCount(v)}</span>
+                ),
             },
             { title: 'Đạt lúc', dataIndex: 'at', width: 170, render: (v: number) => (v ? formatTime(v) : '—') },
             { title: '', key: 'on', width: 110, render: (_, r) => (current?.clans ? null : <OnlineTag online={r.online} />) },

@@ -30,8 +30,11 @@ namespace Games.Core.Net
         /// <c>u16 danh hiệu</c>; CharacterInfo thêm <c>u32 danh vọng, u16 danh hiệu, u64 hạn</c>; PlayerInfo thêm <c>u32 danh vọng</c> ở cuối.
         /// 13: 12 châu (khối riêng): Clan C2S lệnh 30 <c>u8 châu</c> (0 = huỷ khởi binh), 31 xin bảng; Clan S2C loại 31 bảng 12 châu;
         /// khu Công thành là khu 100 trở lên (game-server/docs/rules/clan.md#12-châu).
+        /// 14 (Sổ danh hiệu; game-server/docs/rules/arena.md#danh-hiệu): C2S Titles 243 (xin sổ), TitleWear 244 (<c>u16 danh hiệu</c>,
+        /// 0 = Tháo); S2C Titles 243 (<c>u64 giờ máy chủ, u16 đang đeo, u16 n, n × {u16 danh hiệu, u64 hạn}</c>), server tự gửi khi sổ
+        /// đổi (dùng thẻ, Đeo, Tháo, hết hạn). Không gói cũ nào đổi byte.
         /// </summary>
-        public const int ProtocolVersion = 13;
+        public const int ProtocolVersion = 14;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S
@@ -143,6 +146,10 @@ namespace Games.Core.Net
             /// <summary>Báo danh từ tab "Đấu" (như <c>c2s/57 (0, "M29", 168)</c> của game gốc, không cần đứng cạnh NPC): rỗng; server trả
             /// ArenaStatus rồi Notice như dòng Báo danh của Lôi Đài Quan.</summary>
             public const int ArenaSignup = 242;
+            /// <summary>Xin Sổ danh hiệu (như lúc mở sổ <c>com.g.r.sqa</c> của game gốc, mã gói gốc chưa rõ): rỗng, server trả Titles.</summary>
+            public const int Titles = 243;
+            /// <summary>Đeo một danh hiệu trong sổ hay Tháo: <c>u16 danh hiệu</c> (0 = Tháo); server trả Notice, CharacterInfo, Titles.</summary>
+            public const int TitleWear = 244;
             /// <summary>Lệnh Sứ quân (như <c>c2s/1265</c>): <c>u8 lệnh</c> + trường (<c>Games.Core.Clan.ClanMessages</c>).</summary>
             public const int Clan = 250;
         }
@@ -265,6 +272,8 @@ namespace Games.Core.Net
             public const int ArenaStatus = 240;
             /// <summary>Ghép được trận xếp hạng (thẻ VS), ngay trước DuelStart.</summary>
             public const int ArenaMatchFound = 241;
+            /// <summary>Sổ danh hiệu: các danh hiệu đã có còn hạn, danh hiệu đang đeo, giờ máy chủ; trả lời Titles và tự gửi khi sổ đổi.</summary>
+            public const int Titles = 243;
             /// <summary>Trả lời Sứ quân (như <c>s2c/1265</c>): <c>u8 loại</c> + thân.</summary>
             public const int Clan = 250;
             /// <summary>Thẻ sứ quân trên đầu người chơi (như <c>s2c/1267</c>).</summary>

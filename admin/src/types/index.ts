@@ -177,10 +177,27 @@ export interface Character {
   expX2Until: number;
   /** Danh vọng (Đấu Trường: thưởng ngày, thưởng tuần). */
   fame: number;
-  /** Danh hiệu đã đặt (mã vật phẩm danh hiệu, 0 = không có), tên; còn tác dụng khi `titleUntil` (ms Unix) chưa qua. */
+  /** Danh hiệu đang đeo (mã vật phẩm danh hiệu, 0 = không đeo), tên; còn tác dụng khi `titleUntil` (ms Unix) chưa qua. */
   title: number;
   titleName: string;
   titleUntil: number;
+  /** Sổ danh hiệu: mọi dòng đang lưu theo mã, kể cả dòng đã hết hạn mà server chưa bỏ. */
+  titles: OwnedTitle[];
+  /** Giờ máy chủ lúc trả lời (ms Unix): hạn còn lại tính theo giờ này, không theo đồng hồ của trình duyệt. */
+  now: number;
+}
+
+/** Một danh hiệu trong Sổ danh hiệu của nhân vật. */
+export interface OwnedTitle {
+  /** Mã vật phẩm danh hiệu. */
+  title: number;
+  name: string;
+  /** Hạn, ms Unix. */
+  until: number;
+  /** Đang đeo. */
+  worn: boolean;
+  /** Đã hết hạn lúc `now` (người chơi không còn thấy). */
+  expired: boolean;
 }
 
 export interface Stats {
@@ -547,10 +564,17 @@ export interface EditReq {
   luong?: number;
   /** Danh vọng 0…2.000.000.000. */
   fame?: number;
-  /** Mã danh hiệu (một `title` của thẻ danh hiệu Đấu Trường), 0 là bỏ danh hiệu; khác 0 thì cần `titleUntil`. */
+  /**
+   * Danh hiệu đang đeo: 0 là tháo (sổ giữ nguyên); khác 0 mà không có `titleUntil` thì đeo một danh hiệu đã có trong sổ
+   * (sau `grantTitles`), có `titleUntil` thì đặt hạn của nó trong sổ rồi đeo.
+   */
   title?: number;
-  /** Hạn danh hiệu, ms Unix. */
+  /** Hạn danh hiệu, ms Unix; gửi một mình là đổi hạn của danh hiệu đang đeo. */
   titleUntil?: number;
+  /** Cấp hay đổi hạn các danh hiệu trong sổ (mã phải là `title` của một thẻ danh hiệu Đấu Trường). */
+  grantTitles?: { title: number; until: number }[];
+  /** Bỏ các danh hiệu khỏi sổ; đang đeo thì tháo. */
+  removeTitles?: number[];
   kick?: boolean;
 }
 

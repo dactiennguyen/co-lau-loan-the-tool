@@ -1,4 +1,4 @@
-//! Bảng xếp hạng của `PgStore` (migration 0016): đọc một bảng `characters`, thứ tự như
+//! Bảng xếp hạng của `PgStore` (migration 0016, 0058): đọc một bảng `characters`, thứ tự như
 //! `game_core::ranking::order` (giá trị giảm dần, đạt lúc tăng dần, mã tăng dần), mỗi tab một index.
 
 use sqlx::{PgConnection, Row as _};
@@ -20,6 +20,7 @@ fn columns(src: Source) -> Option<(&'static str, &'static str, &'static str)> {
         Source::Level(None) => Some(("level", "level_reached_at", "true")),
         Source::Level(Some(_)) => Some(("level", "level_reached_at", "element = $1")),
         Source::Plus => Some(("equip_plus", "plus_reached_at", "equip_plus > 0")),
+        Source::Fame => Some(("fame", "fame_reached_at", "fame > 0")),
         Source::Empty => None,
     }
 }
@@ -41,6 +42,15 @@ pub(crate) async fn stamp(
     let now = now_ms().min(i64::MAX as u64) as i64;
     if after.character.level != before.character.level {
         sqlx::query("UPDATE characters SET level_reached_at = $2 WHERE id = $1")
+            .bind(id)
+            .bind(now)
+            .execute(&mut *tx)
+            .await
+            .map_err(db)?;
+    }
+    // Mọi đường đổi danh vọng (thư thưởng Đấu Trường, admin sửa) đều qua `update_player`.
+    if after.character.fame != before.character.fame {
+        sqlx::query("UPDATE characters SET fame_reached_at = $2 WHERE id = $1")
             .bind(id)
             .bind(now)
             .execute(&mut *tx)

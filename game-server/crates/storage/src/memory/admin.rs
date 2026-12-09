@@ -103,6 +103,7 @@ impl AdminStore for MemoryStore {
                 skills: m.skills.get(&id).cloned().unwrap_or_default(),
                 daily: m.daily.get(&id).copied().unwrap_or_default(),
                 welfare: m.welfare.get(&id).cloned().unwrap_or_default(),
+                titles: m.titles.get(&id).cloned().unwrap_or_default(),
             };
             Some((a, p))
         });

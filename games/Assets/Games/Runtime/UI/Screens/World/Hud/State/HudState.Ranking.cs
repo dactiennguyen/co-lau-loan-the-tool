@@ -38,7 +38,8 @@ namespace Games.UI.Screens
 
         public List<RankTab> Tabs = DefaultTabs();
 
-        /// <summary>Tab chung của client (cùng mã, cùng tên với RankingTabs của server) dùng khi chưa nhận RankingTabs.</summary>
+        /// <summary>Tab chung của client (cùng mã, cùng tên với 7 tab đầu của RankingTabs) dùng khi chưa nhận RankingTabs. Tab server
+        /// thêm sau (11 "Danh vọng") chỉ có khi server gửi: cửa sổ đang mở dựng lại hàng tab (<c>RankingWindow</c>).</summary>
         public static List<RankTab> DefaultTabs() => new List<RankTab>
         {
             new RankTab { Id = 0, Name = L.T("ranking.tab.master"), Column = L.T("ranking.column.level_full") },

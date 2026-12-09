@@ -235,3 +235,7 @@ path = "arena_shop_tcp.rs"
 [[test]]
 name = "arena_title_tcp"
 path = "arena_title_tcp.rs"
+
+[[test]]
+name = "title_book_store"
+path = "title_book_store.rs"

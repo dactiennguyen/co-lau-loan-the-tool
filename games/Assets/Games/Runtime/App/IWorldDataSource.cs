@@ -49,6 +49,12 @@ namespace Games
         /// <summary>Ô Ẩn Nón của Bản thân vừa đổi (<see cref="CharacterRecord.hideHat"/> đã đổi trên máy).</summary>
         void HideHat(CharacterRecord c);
         string Sell(HudState s, int slot, int quantity, long price);
+        /// <summary>Sổ danh hiệu sắp mở: Online tính lại hạn còn lại theo giờ máy chủ và xin sổ mới (gói về thì HUD vẽ lại);
+        /// Offline không làm gì.</summary>
+        void OpenTitles(HudState s);
+        /// <summary>Đeo danh hiệu <paramref name="title"/> (mã vật phẩm) của sổ, hay Tháo khi <paramref name="title"/> ≤ 0. Online gửi
+        /// server, sổ đổi khi gói về; Offline đổi ngay. Trả lời báo lỗi, rỗng khi không có.</summary>
+        string WearTitle(HudState s, int title);
         IPlayerFeed Players(MapData map);
     }
 }

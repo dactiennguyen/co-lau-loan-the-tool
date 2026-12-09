@@ -77,6 +77,11 @@ pub mod social {
     pub use crate::packets::social::client::*;
 }
 
+/// Sổ danh hiệu (giao thức 14).
+pub mod titles {
+    pub use crate::packets::titles::client::*;
+}
+
 pub mod zones {
     pub use crate::packets::zones::client::*;
 }

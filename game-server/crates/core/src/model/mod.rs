@@ -67,10 +67,21 @@ pub struct Character {
     pub duel_losses: u32,
     /// Danh vọng (docs/rules/arena.md#danh-vọng): cộng khi nhận thưởng ngày, thưởng tuần Đấu Trường xếp hạng; chỉ để hiện.
     pub fame: u32,
-    /// Danh hiệu đang đeo: mã vật phẩm danh hiệu (723 Vô địch Đấu trường…), 0 là không có (docs/rules/arena.md#danh-hiệu).
+    /// Danh hiệu đang đeo: mã vật phẩm danh hiệu (723 Vô địch Đấu trường…), 0 là không đeo (docs/rules/arena.md#danh-hiệu).
+    /// Danh hiệu này cũng nằm trong Sổ danh hiệu (`Player::titles`).
     pub title: u32,
-    /// ms Unix; danh hiệu hết tác dụng từ lúc này (`titles::active`).
+    /// ms Unix; danh hiệu đang đeo hết tác dụng từ lúc này (`titles::active`). Bản chép hạn của dòng đang đeo trong sổ, để dáng
+    /// nhân vật và CharacterInfo chỉ cần `Character` (các hàm của `titles` giữ hai chỗ khớp nhau).
     pub title_until: u64,
+}
+
+/// Một danh hiệu trong Sổ danh hiệu của nhân vật (bảng `character_titles`, docs/rules/arena.md#danh-hiệu).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct OwnedTitle {
+    /// Mã vật phẩm danh hiệu.
+    pub title: u32,
+    /// ms Unix; hết hạn từ lúc này.
+    pub until: u64,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -244,6 +255,9 @@ pub struct Player {
     pub skills: Vec<SkillLevel>,
     pub daily: Daily,
     pub welfare: Welfare,
+    /// Sổ danh hiệu: mỗi danh hiệu một dòng, kể cả danh hiệu đang đeo (`Character::title`); dòng hết hạn bị bỏ ở lần đổi sổ
+    /// kế tiếp (`titles::expire`).
+    pub titles: Vec<OwnedTitle>,
 }
 
 pub fn name_key(name: &str) -> String {

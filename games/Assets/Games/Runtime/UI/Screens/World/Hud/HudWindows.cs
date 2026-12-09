@@ -237,6 +237,8 @@ namespace Games.UI.Screens
         /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
         public void RefreshSmith() => _smith.ServerUpdated();
         public void Titles() => _titles.Open();
+        /// <summary>Sổ danh hiệu vừa đổi (gói của server): vẽ lại cửa sổ Danh hiệu nếu đang mở.</summary>
+        public void RefreshTitles() => _titles.ServerUpdated();
         public void Todo(string title) => _todo.Open(title);
         public void TopUp() => _topUp.Open();
         public void Welfare() => _welfare.Open();

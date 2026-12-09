@@ -166,12 +166,18 @@ pub enum AdminError {
     FameRange {
         max: u64,
     },
-    /// Mã danh hiệu không phải `title` của thẻ nào trong `[[arena.titles]]` (0 là bỏ danh hiệu).
+    /// Mã danh hiệu không phải `title` của thẻ nào trong `[[arena.titles]]` (0 là tháo danh hiệu đang đeo).
     NoTitle {
         id: u64,
     },
-    /// Đặt danh hiệu khác 0 mà không gửi hạn.
+    /// Đeo hay cấp một danh hiệu Sổ danh hiệu của nhân vật chưa có mà không gửi hạn (hay hạn 0).
     NeedTitleUntil,
+    /// Chỉ gửi `titleUntil` (đổi hạn danh hiệu đang đeo) mà nhân vật không đeo danh hiệu nào.
+    NoWornTitle,
+    /// Bỏ một danh hiệu Sổ danh hiệu của nhân vật không có.
+    TitleNotInBook {
+        id: u64,
+    },
     /// Hạn danh hiệu lớn hơn số database giữ được (i64 ms).
     TitleUntilTooLarge,
     OutsideMap,
@@ -470,6 +476,8 @@ impl Msg for AdminError {
             Self::FameRange { .. } => "admin.fame_range",
             Self::NoTitle { .. } => "admin.no_title",
             Self::NeedTitleUntil => "admin.need_title_until",
+            Self::NoWornTitle => "admin.no_worn_title",
+            Self::TitleNotInBook { .. } => "admin.title_not_in_book",
             Self::TitleUntilTooLarge => "admin.title_until_too_large",
             Self::OutsideMap => "admin.outside_map",
             Self::QtyRange { .. } => "admin.qty_range",
@@ -602,7 +610,7 @@ impl Msg for AdminError {
             Self::ProgressMax { max } => vec![("max", max.to_string())],
             Self::MoneyTooLarge { currency } => vec![("currency", currency.to_string())],
             Self::FameRange { max } => vec![("max", max.to_string())],
-            Self::NoTitle { id } => vec![("id", id.to_string())],
+            Self::NoTitle { id } | Self::TitleNotInBook { id } => vec![("id", id.to_string())],
             Self::QtyRange { max } => vec![("max", max.to_string())],
             Self::NotGearNoStats { item } => vec![("item", item.to_string())],
             Self::PetPlus { item } => vec![("item", item.to_string())],
@@ -720,6 +728,7 @@ impl Msg for AdminError {
             | Self::NeedAnnouncement
             | Self::NothingToEdit
             | Self::NeedTitleUntil
+            | Self::NoWornTitle
             | Self::TitleUntilTooLarge
             | Self::NeedXY
             | Self::OutsideMap

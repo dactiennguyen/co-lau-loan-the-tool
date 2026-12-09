@@ -63,6 +63,8 @@ export const GAME = {
   /** Danh vọng, danh hiệu Đấu Trường. */
   fame: '#FCD34D',
   title: '#FDA4AF',
+  /** Cúp hạng 1, 2, 3 của Bảng xếp hạng: vàng, bạc, đồng. */
+  medal: ['#D4A017', '#9E9E9E', '#B06D3B'],
 } as const
 
 /** Màu icon của từng nhóm menu (theo `MenuGroupId` của config/pages.ts): icon nhóm và icon các mục trong nhóm. */

@@ -1,4 +1,4 @@
-//! Bảng xếp hạng qua TCP, trên bộ nhớ và PostgreSQL: thứ tự, hoà điểm theo lúc đạt, tab theo hệ, Cường hoá,
+//! Bảng xếp hạng qua TCP, trên bộ nhớ và PostgreSQL: thứ tự, hoà điểm theo lúc đạt, tab theo hệ, Cường hoá, Danh vọng,
 //! tab rỗng, hạng của mình, top 100 giữ trong bộ nhớ đệm mà hạng của mình vẫn mới.
 
 mod common;
@@ -58,6 +58,10 @@ async fn set(store: &dyn Store, id: i64, f: impl FnOnce(&mut Player) + Send) {
 
 async fn level(store: &dyn Store, id: i64, level: u16) {
     set(store, id, move |p| p.character.level = level).await;
+}
+
+async fn fame(store: &dyn Store, id: i64, fame: u32) {
+    set(store, id, move |p| p.character.fame = fame).await;
 }
 
 /// Mặc đủ sáu ô trang bị với tổng cấp cường hoá `plus` (mỗi món tối đa +16).
@@ -235,9 +239,57 @@ async fn flow(
         assert!(e.rows.is_empty());
         assert_eq!(e.mine, Mine::default());
     }
-    // Tab không có: như game gốc (7–10 là tab Đấu Trường, `arena_ranked_tcp.rs`).
-    let got = ask(&mut a, c2s::RANKING_TAB, &[11]).await;
+    // Tab không có: như game gốc (7–10 là tab Đấu Trường, `arena_ranked_tcp.rs`; 11 là Danh vọng).
+    let got = ask(&mut a, c2s::RANKING_TAB, &[12]).await;
     assert_eq!(client::notice(find(&got, s2c::NOTICE)).unwrap(), BAD_TAB);
+
+    // Danh vọng (tab 11): chưa ai có danh vọng thì không ai có tên; bằng danh vọng thì ai đạt trước đứng trên.
+    let board = tab(&mut a, ranking::FAME).await;
+    assert!(!board.rows.iter().any(|r| [ia, ib, ic, id].contains(&r.id)));
+    assert_eq!(board.mine, Mine::default());
+    // Số lớn theo `base`: trên PostgreSQL dùng chung, nhân vật của kịch bản vẫn nằm trong top 100.
+    let high = 1_000_000 + base as u32 * 100;
+    fame(s, ib, high).await;
+    fame(s, ia, high).await;
+    fame(s, ic, high - 10).await;
+    let board = tab(&mut a, ranking::FAME).await;
+    in_order(&board, &[ib, ia, ic]);
+    assert!(
+        !board.rows.iter().any(|r| r.id == id),
+        "D chưa có danh vọng"
+    );
+    mine_matches_row(&board, ia);
+    assert_eq!(board.mine.value, high);
+    assert!(board.mine.at > 0);
+    assert_eq!(
+        tab(&mut b, ranking::FAME).await.mine.rank + 1,
+        board.mine.rank,
+        "bằng danh vọng, B đạt trước: hai hạng liền nhau"
+    );
+    assert_eq!(tab(&mut d, ranking::FAME).await.mine, Mine::default());
+    if exact {
+        assert_eq!(ids(&board), [ib, ia, ic]);
+        assert_eq!(board.mine.rank, 2);
+    }
+    // Sửa thứ khác (danh vọng giữ nguyên) thì mốc giữ nguyên.
+    let before = board.mine;
+    set(s, ia, |p| p.character.xu += 1).await;
+    assert_eq!(tab(&mut a, ranking::FAME).await.mine, before);
+    // Cộng thêm như thư thưởng Đấu Trường (`titles::add_fame`): vượt B, mốc mới.
+    set(s, ia, |p| game_core::titles::add_fame(&mut p.character, 10)).await;
+    let board = tab(&mut a, ranking::FAME).await;
+    in_order(&board, &[ia, ib, ic]);
+    mine_matches_row(&board, ia);
+    assert_eq!(board.mine.value, high + 10);
+    assert!(board.mine.at > before.at);
+    // Về 0 (admin sửa): mất tên trong bảng.
+    fame(s, ia, 0).await;
+    let board = tab(&mut a, ranking::FAME).await;
+    in_order(&board, &[ib, ic]);
+    assert!(!board.rows.iter().any(|r| r.id == ia));
+    assert_eq!(board.mine, Mine::default());
+    // Danh vọng không đụng tới tab cấp.
+    mine_matches_row(&tab(&mut a, ranking::MASTERS).await, ia);
 
     // B lên cấp: vượt A, mốc mới.
     level(s, ib, base + 2).await;
@@ -271,17 +323,33 @@ async fn the_top_hundred_is_cached_but_my_rank_is_fresh() {
     let (ia, ib) = (id_of(s, "bo_dem_a").await, id_of(s, "bo_dem_b").await);
     level(s, ia, 5).await;
     level(s, ib, 3).await;
+    fame(s, ia, 50).await;
+    fame(s, ib, 30).await;
     let first = tab(&mut b, ranking::MASTERS).await;
     assert_eq!(ids(&first), [ia, ib]);
     assert_eq!(first.mine.rank, 2);
+    let first_fame = tab(&mut b, ranking::FAME).await;
+    assert_eq!(ids(&first_fame), [ia, ib]);
+    assert_eq!((first_fame.mine.rank, first_fame.mine.value), (2, 30));
 
     level(s, ib, 9).await;
+    fame(s, ib, 90).await;
     let cached = tab(&mut b, ranking::MASTERS).await;
     assert_eq!(cached.rows, first.rows, "top 100 chưa đọc lại");
     assert_eq!((cached.mine.rank, cached.mine.value), (1, 9));
+    // Tab Danh vọng giữ như tab Cao thủ: dòng trong top còn số cũ, dòng của mình đã mới.
+    let cached = tab(&mut b, ranking::FAME).await;
+    assert_eq!(
+        cached.rows, first_fame.rows,
+        "top 100 danh vọng chưa đọc lại"
+    );
+    assert_eq!((cached.mine.rank, cached.mine.value), (1, 90));
 
     tokio::time::sleep(Duration::from_millis(1600)).await;
     let fresh = tab(&mut b, ranking::MASTERS).await;
+    assert_eq!(ids(&fresh), [ib, ia]);
+    mine_matches_row(&fresh, ib);
+    let fresh = tab(&mut b, ranking::FAME).await;
     assert_eq!(ids(&fresh), [ib, ia]);
     mine_matches_row(&fresh, ib);
 }

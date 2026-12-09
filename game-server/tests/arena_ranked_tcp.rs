@@ -481,7 +481,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     assert_eq!((rows[1].0, rows[1].1, rows[1].3), (2, loser_id, 1000));
     assert_eq!(rows.len(), 2);
     assert_eq!((board.mine.rank, board.mine.value), (2, 980));
-    // Đổi tab Đấu Trường bằng RankingTab; BXH chung vẫn 7 tab 0–6.
+    // Đổi tab Đấu Trường bằng RankingTab; BXH chung vẫn 7 tab 0–6 và tab Danh vọng (11), không có tab Đấu Trường.
     let got = ask(first, c2s::RANKING_TAB, &rc::ranking_tab(8)).await;
     let other = rc::ranking_list(find(&got, s2c::RANKING_LIST)).unwrap();
     assert_eq!((other.tab, other.rows.len(), other.mine.rank), (8, 0, 0));
@@ -489,7 +489,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let tabs = rc::ranking_tabs(find(&got, s2c::RANKING_TABS)).unwrap();
     assert_eq!(
         tabs.iter().map(|t| t.0).collect::<Vec<_>>(),
-        [0, 1, 2, 3, 4, 5, 6]
+        [0, 1, 2, 3, 4, 5, 6, 11]
     );
 
     // Trận 4: người thua trận 1 đầu hàng sau lượt đầu, người kia đủ 3 trận hôm nay. Cả hai bấm Rời hàng giữa trận: hết trận
@@ -982,6 +982,28 @@ async fn weekly_flow(store: Arc<dyn Store>, tag: &str) {
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
     assert!(paid);
+    // Mọi thư tuần đã gửi xong: danh vọng của thư vào BXH Danh vọng (tab 11, docs/rules/ranking.md) có mốc lúc cộng. A và F
+    // cùng 100 (hạng 1 hai bậc), A được cộng trước nên đứng trên; D, E không có thưởng nên không có tên.
+    assert_eq!(fame_of(store.as_ref(), ids[5], 100).await, 100);
+    {
+        use game_core::ranking::{Mine, Source, TOP};
+        let top = store.ranking_top(Source::Fame, TOP).await.unwrap();
+        let pos = |who: i64| top.iter().position(|r| r.id == who);
+        let order = [ids[0], ids[5], ids[1], ids[2]].map(pos);
+        assert!(
+            order[0].is_some() && order.windows(2).all(|w| w[0] < w[1]),
+            "{order:?}"
+        );
+        assert_eq!((pos(ids[3]), pos(ids[4])), (None, None));
+        let mine = store.ranking_mine(Source::Fame, ids[1]).await.unwrap();
+        assert_eq!(mine.value, 60);
+        assert_eq!(mine.rank as usize, order[2].unwrap() + 1);
+        assert!(mine.at > 0, "mốc ghi lúc cộng danh vọng");
+        assert_eq!(
+            store.ranking_mine(Source::Fame, ids[3]).await.unwrap(),
+            Mine::default()
+        );
+    }
 
     // Server 3 (lên lại lần nữa, hôm sau): không gửi lần hai; D, E không có thư.
     CLOCK3.store(SAT_20_NEXT + 24 * 60 * MIN, Ordering::SeqCst);

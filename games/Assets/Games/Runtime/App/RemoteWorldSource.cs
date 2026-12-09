@@ -144,7 +144,7 @@ namespace Games
                 Stat(L.T("self.stat.defense"), N(info.Defense));
                 Stat(L.T("self.stat.dodge"), N(info.Evasion));
                 Stat(L.T("self.stat.crit"), N(info.Crit) + "%");
-                ApplyTitle(s, info);
+                ApplyTitle(s, info, _ch.Titles, GameClock.UtcNowMs);
                 if (c != null)
                 {
                     c.name = info.Character.Name;
@@ -188,21 +188,51 @@ namespace Games
             ApplyEffects(s);
         }
 
-        /// <summary>Sổ danh hiệu khi Online (giao thức 13): server giữ một danh hiệu còn hạn, nên sổ chỉ có dòng đó, đã có và đang đeo;
-        /// hạn còn lại tính bằng đồng hồ máy. Không có nút Đeo / Tháo: dùng thẻ là đeo ngay (game-server/docs/rules/arena.md#danh-hiệu).</summary>
-        public static void ApplyTitle(HudState s, CharacterInfo info)
+        /// <summary>
+        /// Sổ danh hiệu khi Online (giao thức 14, game-server/docs/rules/arena.md#danh-hiệu): mỗi dòng của gói Titles là một danh hiệu đã
+        /// có, hạn còn lại tính theo giờ máy chủ trong gói (<see cref="TitleBook.LeftMs"/>). Dòng vừa quá hạn mà gói mới của server chưa
+        /// tới thì không hiện. Danh hiệu đang đeo lấy theo CharacterInfo: server gửi CharacterInfo trước Titles, hai gói có thể rơi vào
+        /// hai khung hình, nên sổ đang mở giữ nguyên các dòng và chỉ đổi dòng đang đeo (danh hiệu vừa dùng thẻ mà gói cũ chưa có thì thêm
+        /// một dòng theo CharacterInfo). Chưa có gói (vừa vào game): sổ tạm chỉ có dòng đang đeo của CharacterInfo, hạn theo đồng hồ máy.
+        /// </summary>
+        public static void ApplyTitle(HudState s, CharacterInfo info, TitleBook book, long nowMs)
         {
             s.Titles.Entries.Clear();
             s.Titles.Worn = -1;
-            s.Titles.ReadOnly = true;
-            if (info.Title <= 0) return;
-            long left = Math.Max(1, info.TitleUntil - GameClock.UtcNowMs);
-            s.Titles.Entries.Add(new TitleState.TitleEntry
+            TitleState.TitleEntry Row(int title, long left) => new TitleState.TitleEntry
             {
-                ItemId = info.Title, Group = TitleState.ArenaGroup, Owned = true, ExpiresMs = left, Source = L.T("titles.source.arena"),
-            });
+                ItemId = title, Group = TitleState.ArenaGroup, Owned = true, ExpiresMs = left, Source = L.T("titles.source.arena"),
+            };
+            if (book == null)
+            {
+                if (info.Title <= 0) return;
+                s.Titles.Entries.Add(Row(info.Title, Math.Max(1, info.TitleUntil - nowMs)));
+                s.Titles.Worn = info.Title;
+                return;
+            }
+            foreach (TitleRow t in book.Rows)
+            {
+                long left = book.LeftMs(t.UntilMs, nowMs);
+                if (left > 0) s.Titles.Entries.Add(Row(t.Title, left));
+            }
+            // Đang đeo mà đã quá hạn theo giờ máy chủ (hết hạn giữa trận, CharacterInfo mới chưa về): coi như không đeo.
+            long worn = info.Title > 0 ? book.LeftMs(info.TitleUntil, nowMs) : 0;
+            if (worn <= 0) return;
+            if (!s.Titles.Entries.Exists(e => e.ItemId == info.Title))
+            {
+                int at = s.Titles.Entries.FindIndex(e => e.ItemId > info.Title);
+                s.Titles.Entries.Insert(at < 0 ? s.Titles.Entries.Count : at, Row(info.Title, worn));
+            }
             s.Titles.Worn = info.Title;
         }
+
+        public void OpenTitles(HudState s)
+        {
+            if (_ch.Info != null) ApplyTitle(s, _ch.Info, _ch.Titles, GameClock.UtcNowMs);
+            _ch.RequestTitles();
+        }
+
+        public string WearTitle(HudState s, int title) => _ch.WearTitle(Math.Max(0, title)) ? "" : Lost;
 
         /// <summary>Gói Effects mới (đăng nhập, dùng Tăng Kinh Nghiệm) thành danh sách của HUD, chỉ khi gói đổi: ngôi sao x2 dựng
         /// lại với ms của gói như <c>s2c/84</c> → <c>sqir.a(sqho[])</c> của game gốc (docs/app/hud-windows.md#ngôi-sao-x2-exp).</summary>

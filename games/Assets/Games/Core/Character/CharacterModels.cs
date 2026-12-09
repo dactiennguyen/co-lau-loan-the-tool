@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Auth;
 using Games.Core.Common;
@@ -5,6 +6,32 @@ using Games.Core.Items;
 
 namespace Games.Core.Character
 {
+    /// <summary>Một dòng của gói Titles: danh hiệu đã có (mã vật phẩm danh hiệu) và hạn theo giờ máy chủ (ms Unix).</summary>
+    public sealed class TitleRow
+    {
+        public int Title;
+        public long UntilMs;
+    }
+
+    /// <summary>
+    /// Gói Titles (S2C 243): Sổ danh hiệu của nhân vật. Server chỉ gửi danh hiệu đã có còn hạn; nhóm (tab) và "Cách lấy" do client đặt
+    /// (game-server/docs/rules/arena.md#danh-hiệu).
+    /// </summary>
+    public sealed class TitleBook
+    {
+        /// <summary>Giờ máy chủ lúc gửi (ms Unix).</summary>
+        public long ServerNowMs;
+        /// <summary>Danh hiệu đang đeo; 0 = không đeo.</summary>
+        public int Worn;
+        public List<TitleRow> Rows = new List<TitleRow>();
+        /// <summary>Giờ máy lúc nhận gói: hạn còn lại đếm tiếp từ đây, không phụ thuộc đồng hồ máy đúng hay sai.</summary>
+        public long ReceivedMs;
+
+        /// <summary>Ms còn lại của hạn <paramref name="untilMs"/> lúc đồng hồ máy chỉ <paramref name="nowMs"/>: so với giờ máy chủ trong gói
+        /// cộng thời gian đã trôi trên máy từ lúc nhận.</summary>
+        public long LeftMs(long untilMs, long nowMs) => untilMs - (ServerNowMs + Math.Max(0, nowMs - ReceivedMs));
+    }
+
     /// <summary>Gói CharacterInfo (S2C 8): khối nhân vật rồi chỉ số. Thứ tự tiềm năng: Cường Lực, Thân Pháp, Nội Lực, Thể Lực.</summary>
     public sealed class CharacterInfo
     {

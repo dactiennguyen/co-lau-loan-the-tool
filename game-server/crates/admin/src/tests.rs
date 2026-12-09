@@ -709,19 +709,196 @@ fn emails_keep_two_letters_and_the_domain() {
 }
 
 #[tokio::test]
-async fn players_can_be_searched_read_mailed_edited_and_locked() {
+async fn fame_and_the_title_book_can_be_edited() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    // Thế giới mẫu thêm thẻ danh hiệu Võ sĩ Lôi Đài (726) của world.toml để sửa danh hiệu (docs/rules/arena.md#danh-hiệu).
+    // Thế giới mẫu thêm các thẻ danh hiệu 723–726 của world.toml để sửa Sổ danh hiệu (docs/rules/arena.md#danh-hiệu).
     let mut cat = Catalog::sample();
     let full = Catalog::builtin();
-    cat.items.extend(full.item(726).cloned());
+    cat.items
+        .extend((723..=726).filter_map(|i| full.item(i).cloned()));
     cat.arena.titles = full
         .arena
         .titles
         .iter()
-        .filter(|c| c.item == 726)
+        .filter(|c| (723..=726).contains(&c.item))
         .cloned()
         .collect();
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let app = app_with(
+        Shared::with_today(store.clone(), day).with_catalog(cat.clone()),
+        None,
+    );
+    // Danh vọng, Sổ danh hiệu (docs/rules/arena.md#danh-hiệu): cấp + đeo, xem cả sổ ở chi tiết, cấp không đeo, đổi danh hiệu
+    // đang đeo, đổi hạn, tháo, bỏ; mã không phải danh hiệu, thiếu hạn, quá trần, bỏ dòng sổ không có.
+    let url = format!("/api/v1/admin/players/{id}");
+    let until = 1_900_000_000_000u64;
+    let r = patch(
+        &app,
+        &url,
+        json!({ "fame": 1234, "title": 726, "titleUntil": until }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        (
+            r.json()["after"]["fame"].as_u64(),
+            r.json()["after"]["title"].as_u64(),
+            r.json()["after"]["titleUntil"].as_u64()
+        ),
+        (Some(1234), Some(726), Some(until))
+    );
+    assert_eq!(r.json()["before"]["titles"], json!([]));
+    assert_eq!(
+        r.json()["after"]["titles"],
+        json!([{ "title": 726, "until": until }])
+    );
+    // Cấp 723 (đã hết hạn theo giờ máy chủ) và 724 mà không đổi danh hiệu đang đeo.
+    let r = patch(
+        &app,
+        &url,
+        json!({ "grantTitles": [{ "title": 723, "until": 5 }, { "title": 724, "until": until + 1 }] }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let c = &get(&app, &url).await.json()["character"];
+    assert_eq!(
+        (
+            c["fame"].as_u64(),
+            c["title"].as_u64(),
+            c["titleName"].as_str()
+        ),
+        (Some(1234), Some(726), Some("Võ sĩ Lôi Đài"))
+    );
+    assert!(c["now"].as_u64().unwrap() > 5);
+    let rows: Vec<(u64, &str, u64, bool, bool)> = c["titles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| {
+            (
+                t["title"].as_u64().unwrap(),
+                t["name"].as_str().unwrap(),
+                t["until"].as_u64().unwrap(),
+                t["worn"].as_bool().unwrap(),
+                t["expired"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            (723, "Vô địch Đấu trường", 5, false, true),
+            (724, "Á quân Đấu trường", until + 1, false, false),
+            (726, "Võ sĩ Lôi Đài", until, true, false),
+        ]
+    );
+    for (body, err) in [
+        (
+            json!({ "title": 48 }),
+            "Không có danh hiệu 48 trong thẻ danh hiệu Đấu Trường",
+        ),
+        (
+            json!({ "grantTitles": [{ "title": 48, "until": 9 }] }),
+            "Không có danh hiệu 48 trong thẻ danh hiệu Đấu Trường",
+        ),
+        (
+            // 725 chưa có trong sổ: đeo thì cần hạn.
+            json!({ "title": 725 }),
+            "Đặt danh hiệu thì cần hạn (ngày giờ hết hạn)",
+        ),
+        (
+            json!({ "grantTitles": [{ "title": 725, "until": 0 }] }),
+            "Đặt danh hiệu thì cần hạn (ngày giờ hết hạn)",
+        ),
+        (
+            json!({ "fame": 2_000_000_001u64 }),
+            "Danh vọng từ 0 tới 2000000000",
+        ),
+        (
+            json!({ "title": 726, "titleUntil": u64::MAX }),
+            "Hạn danh hiệu quá lớn",
+        ),
+        (
+            json!({ "removeTitles": [725] }),
+            "Sổ danh hiệu của nhân vật không có danh hiệu 725",
+        ),
+        // Nửa đúng nửa sai: phần đúng (bỏ 723, đổi danh vọng, đeo 724) cũng không được ghi.
+        (
+            json!({ "removeTitles": [723], "grantTitles": [{ "title": 48, "until": 9 }] }),
+            "Không có danh hiệu 48 trong thẻ danh hiệu Đấu Trường",
+        ),
+        (
+            json!({ "fame": 7, "title": 724, "removeTitles": [723, 725] }),
+            "Sổ danh hiệu của nhân vật không có danh hiệu 725",
+        ),
+    ] {
+        let r = patch(&app, &url, body).await;
+        assert_eq!(
+            (r.status, r.error()),
+            (StatusCode::BAD_REQUEST, err.to_string())
+        );
+    }
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!((p.character.fame, p.character.title), (1234, 726));
+    assert_eq!(
+        p.titles
+            .iter()
+            .map(|t| (t.title, t.until))
+            .collect::<Vec<_>>(),
+        [(723, 5), (724, until + 1), (726, until)],
+        "lệnh bị từ chối không đổi gì"
+    );
+    // Đeo 724 đang có trong sổ (không cần hạn), rồi đổi hạn danh hiệu đang đeo.
+    let r = patch(&app, &url, json!({ "title": 724 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = patch(&app, &url, json!({ "titleUntil": until + 7 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!(
+        (p.character.title, p.character.title_until),
+        (724, until + 7)
+    );
+    assert_eq!(
+        p.titles
+            .iter()
+            .map(|t| (t.title, t.until))
+            .collect::<Vec<_>>(),
+        [(723, 5), (724, until + 7), (726, until)]
+    );
+    // Tháo: sổ giữ nguyên. Không đeo gì thì `titleUntil` một mình bị từ chối.
+    let r = patch(&app, &url, json!({ "title": 0 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    let c = &p.character;
+    assert_eq!((c.fame, c.title, c.title_until), (1234, 0, 0));
+    assert_eq!(p.titles.len(), 3, "tháo không bỏ khỏi sổ");
+    let r = patch(&app, &url, json!({ "titleUntil": until })).await;
+    assert_eq!(
+        (r.status, r.error()),
+        (
+            StatusCode::BAD_REQUEST,
+            "Nhân vật không đeo danh hiệu nào (gửi kèm mã danh hiệu)".to_string()
+        )
+    );
+    // Bỏ khỏi sổ: danh hiệu đang đeo bị bỏ thì tháo luôn.
+    let r = patch(&app, &url, json!({ "title": 726 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = patch(&app, &url, json!({ "removeTitles": [723, 726] })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["after"]["title"].as_u64(), Some(0));
+    assert_eq!(
+        r.json()["after"]["titles"],
+        json!([{ "title": 724, "until": until + 7 }])
+    );
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!((p.character.title, p.character.title_until), (0, 0));
+    assert_eq!(p.titles.len(), 1);
+}
+
+#[tokio::test]
+async fn players_can_be_searched_read_mailed_edited_and_locked() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
     let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
     new_player(store.as_ref(), &cat, "khac0001", "TranHung").await;
     let app = app_with(
@@ -862,67 +1039,6 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST);
     assert!(r.error().starts_with("EXP cộng thêm cần 1–"), "{}", r.text);
-    // Danh vọng, danh hiệu (docs/rules/arena.md#danh-hiệu): đặt, xem ở chi tiết, bỏ; mã không phải danh hiệu, thiếu hạn, quá trần.
-    let until = 1_900_000_000_000u64;
-    let r = patch(
-        &app,
-        &format!("/api/v1/admin/players/{id}"),
-        json!({ "fame": 1234, "title": 726, "titleUntil": until }),
-    )
-    .await;
-    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(
-        (
-            r.json()["after"]["fame"].as_u64(),
-            r.json()["after"]["title"].as_u64(),
-            r.json()["after"]["titleUntil"].as_u64()
-        ),
-        (Some(1234), Some(726), Some(until))
-    );
-    let c = &get(&app, &format!("/api/v1/admin/players/{id}"))
-        .await
-        .json()["character"];
-    assert_eq!(
-        (
-            c["fame"].as_u64(),
-            c["title"].as_u64(),
-            c["titleName"].as_str()
-        ),
-        (Some(1234), Some(726), Some("Võ sĩ Lôi Đài"))
-    );
-    for (body, err) in [
-        (
-            json!({ "title": 48 }),
-            "Không có danh hiệu 48 trong thẻ danh hiệu Đấu Trường",
-        ),
-        (
-            json!({ "title": 726 }),
-            "Đặt danh hiệu thì cần hạn (ngày giờ hết hạn)",
-        ),
-        (
-            json!({ "fame": 2_000_000_001u64 }),
-            "Danh vọng từ 0 tới 2000000000",
-        ),
-        (
-            json!({ "title": 726, "titleUntil": u64::MAX }),
-            "Hạn danh hiệu quá lớn",
-        ),
-    ] {
-        let r = patch(&app, &format!("/api/v1/admin/players/{id}"), body).await;
-        assert_eq!(
-            (r.status, r.error()),
-            (StatusCode::BAD_REQUEST, err.to_string())
-        );
-    }
-    let r = patch(
-        &app,
-        &format!("/api/v1/admin/players/{id}"),
-        json!({ "title": 0 }),
-    )
-    .await;
-    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    let c = store.player(id).await.unwrap().unwrap().1.character;
-    assert_eq!((c.fame, c.title, c.title_until), (1234, 0, 0));
     // Chi tiết người chơi kèm luật lên cấp để form Sửa xem trước ô Cộng EXP.
     let lv = &get(&app, &format!("/api/v1/admin/players/{id}"))
         .await
@@ -3465,9 +3581,34 @@ async fn friends_mails_ranking_and_gift_usage_are_readable() {
 
     let r = get(&app, "/api/v1/admin/ranking?tab=0").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(r.json()["tabs"].as_array().unwrap().len(), 7);
+    assert_eq!(r.json()["tabs"].as_array().unwrap().len(), 8);
     assert_eq!(r.json()["rows"].as_array().unwrap().len(), 2);
     assert_eq!(r.json()["rows"][0]["rank"], 1);
+    // Tab Danh vọng (mã 11): chỉ nhân vật có danh vọng, nhiều trước.
+    assert_eq!(
+        r.json()["tabs"][7],
+        json!({ "id": 11, "name": "Danh vọng", "column": "Danh vọng", "empty": false, "clans": false })
+    );
+    let r = get(&app, "/api/v1/admin/ranking?tab=11").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(r.json()["rows"], json!([]));
+    for (who, fame) in [(a, 40), (b, 110)] {
+        store
+            .update_player(who, Box::new(move |p| p.character.fame = fame))
+            .await
+            .unwrap();
+    }
+    let r = get(&app, "/api/v1/admin/ranking?tab=11").await;
+    let rows = r.json()["rows"].clone();
+    assert_eq!(
+        (&rows[0]["name"], &rows[0]["value"], &rows[0]["rank"]),
+        (&json!("TranHung"), &json!(110), &json!(1))
+    );
+    assert_eq!(
+        (&rows[1]["name"], &rows[1]["value"]),
+        (&json!("LyCongUan"), &json!(40))
+    );
+    assert!(rows[0]["at"].as_u64().unwrap() > 0);
     assert_eq!(
         get(&app, "/api/v1/admin/ranking?tab=9").await.status,
         StatusCode::BAD_REQUEST

@@ -412,6 +412,7 @@ namespace Games.UI.Screens
             _windows.RefreshFromServer();
             _windows.RefreshSmith();
             _windows.RefreshCraft();
+            _windows.RefreshTitles();
             AppearanceChanged?.Invoke();
         }
 

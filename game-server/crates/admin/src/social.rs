@@ -172,7 +172,7 @@ pub(crate) async fn mails(
 #[into_params(parameter_in = Query)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RankingQ {
-    /// Mã tab (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy). Mặc định 0.
+    /// Mã tab (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy, 11 Danh vọng). Mặc định 0.
     #[serde(default)]
     tab: u8,
 }

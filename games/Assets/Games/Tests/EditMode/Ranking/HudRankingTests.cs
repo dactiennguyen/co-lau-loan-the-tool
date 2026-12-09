@@ -118,6 +118,98 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Tab Danh vọng của server (game-server/docs/rules/ranking.md): mã 11, sau bốn tab Đấu Trường 7–10.</summary>
+        const int FameTab = 11;
+
+        static RankingTab[] ServerTabs() => new[]
+        {
+            new RankingTab { Id = 0, Name = "Cao thủ", Column = "Cấp độ" }, new RankingTab { Id = 1, Name = "Sứ quân", Column = "Cấp" },
+            new RankingTab { Id = 2, Name = "12 châu", Column = "Cấp" }, new RankingTab { Id = 3, Name = "Cường hoá", Column = "Tổng cấp" },
+            new RankingTab { Id = 4, Name = "Hỏa", Column = "Cấp độ" }, new RankingTab { Id = 5, Name = "Lôi", Column = "Cấp độ" },
+            new RankingTab { Id = 6, Name = "Thủy", Column = "Cấp độ" }, new RankingTab { Id = FameTab, Name = "Danh vọng", Column = "Danh vọng" },
+        };
+
+        [Test]
+        public void Fame_tab_is_a_main_tab_not_an_arena_tab()
+        {
+            Assert.AreEqual((false, true, true, false), (RemoteRanking.IsArenaTab(6), RemoteRanking.IsArenaTab(7), RemoteRanking.IsArenaTab(10),
+                RemoteRanking.IsArenaTab(FameTab)));
+            RemoteRanking r = Remote(out PacketRouter router);
+            int arenaOpened = 0;
+            r.ArenaOpened += _ => arenaOpened++;
+            byte[] bytes = RankingMessages.Tabs(ServerTabs());
+            CollectionAssert.AreEqual(bytes, RankingMessages.Tabs(RankingMessages.Tabs(bytes)), "8 tab: cùng dạng gói RankingTabs");
+            router.Dispatch(new Frame(Opcodes.S2C.RankingTabs, bytes));
+            Receive(router, new RankingBoard { Tab = FameTab, MyRank = 3, MyValue = 110 });
+            Assert.AreEqual(8, r.Tabs.Count);
+            Assert.IsEmpty(r.ArenaTabs, "tab 11 nằm trong BXH chung");
+            Assert.AreEqual(0, arenaOpened);
+
+            var s = new HudState();
+            HudRanking.Apply(s.Ranking, r);
+            Assert.AreEqual((8, FameTab, "Danh vọng", "Danh vọng"),
+                (s.Ranking.Tabs.Count, s.Ranking.Tabs[7].Id, s.Ranking.Tabs[7].Name, s.Ranking.Tabs[7].Column));
+            Assert.AreEqual((3, 110, false), (s.Ranking.Lists[7].MyRank, s.Ranking.Lists[7].MyValue, s.Ranking.Lists[7].Loading));
+            Assert.IsTrue(RankingMenu.Opens(FameTab, 1001, "Kiếm Khách", "Hà"), "dòng là người chơi");
+            Assert.AreEqual(0, RankingMenu.LevelOf(FameTab, 110), "cột số là danh vọng, không phải cấp");
+        }
+
+        [Test]
+        public void Open_window_takes_the_fame_tab_when_the_server_list_arrives()
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt, vẽ lại bằng Object.Destroy trong EditMode
+            try
+            {
+                var root = new GameObject("Hud", typeof(RectTransform));
+                root.transform.SetParent(canvas.transform, false);
+                var hud = new WorldHud((RectTransform)root.transform, null);
+                var fake = new FakeRanking();
+                hud.RankingHandler = fake;
+                RemoteRanking r = Remote(out PacketRouter router);
+                HudRanking.Apply(hud.State.Ranking, r);
+
+                Assert.IsTrue(hud.Open("ranking"));
+                Assert.IsNull(Find(root.transform, "Danh vọng"), "chưa có RankingTabs: 7 tab của client");
+
+                router.Dispatch(new Frame(Opcodes.S2C.RankingTabs, RankingMessages.Tabs(ServerTabs())));
+                Receive(router, Masters());
+                HudRanking.Apply(hud.State.Ranking, r);
+                hud.RankingUpdated();
+                Transform fame = Find(Find(root.transform, "Tabs"), "Danh vọng");
+                Assert.IsNotNull(fame, "RankingTabs tới: hàng tab dựng lại, có tab Danh vọng");
+                Assert.AreEqual(8, Find(Find(root.transform, "Tabs"), "Content").childCount);
+                Assert.IsNotNull(Find(root.transform, "Row 1"), "tab đang xem vẫn vẽ");
+
+                fame.GetComponent<Button>().onClick.Invoke();
+                CollectionAssert.AreEqual(new[] { "opening False", "open 0", "tab 11" }, fake.Calls);
+                Assert.AreEqual("Danh vọng", Find(root.transform, "HeadValue").GetComponent<Text>().text);
+                Assert.AreEqual(L("common.text.loading"), Find(root.transform, "Empty").GetComponent<Text>().text);
+
+                Receive(router, new RankingBoard
+                {
+                    Tab = FameTab,
+                    Rows = { new RankingRow { Rank = 1, Id = 1001, Name = "Kiếm Khách", Value = 1234567, ReachedAt = 1795440780000 } },
+                });
+                HudRanking.Apply(hud.State.Ranking, r);
+                hud.RankingUpdated();
+                Assert.AreEqual("1.234.567", Find(Find(root.transform, "Row 0"), "Value").GetComponent<Text>().text, "nhóm nghìn");
+                Assert.IsNotNull(Find(Find(root.transform, "Mine"), "None"), "danh vọng 0: Bạn chưa có tên trong bảng");
+                Assert.AreSame(fame, Find(Find(root.transform, "Tabs"), "Danh vọng"), "bảng tới, tab không đổi: hàng tab giữ nguyên");
+
+                // Mở lại: vẫn 8 tab của server, vẫn ở tab Danh vọng (mã 11 không bị coi là tab Đấu Trường).
+                Assert.IsTrue(hud.Open("ranking"));
+                Assert.AreEqual((8, 7), (hud.State.Ranking.Tabs.Count, hud.State.Ranking.TabIndex));
+                Assert.IsNotNull(Find(Find(root.transform, "Tabs"), "Danh vọng"));
+                CollectionAssert.AreEqual(new[] { "opening False", "open 11" }, fake.Calls.GetRange(3, 2));
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
         [Test]
         public void Row_menu_opens_only_for_other_players_on_player_tabs()
         {
