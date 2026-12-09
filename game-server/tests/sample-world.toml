@@ -218,12 +218,12 @@ text = "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tì
 [[npc.menu]]
 label = "Mã quà tặng"
 [[npc.menu]]
-label = "Đổi lượng"
+label = "Đổi Ken"
 text = "Con muốn đổi gì."
 [[npc.menu.menu]]
-label = "50 lượng nhận 50.000 Xu"
+label = "50 Ken nhận 50.000 Xu"
 [[npc.menu.menu]]
-label = "50 lượng nhận 55.000 Xu khóa"
+label = "50 Ken nhận 55.000 Xu khóa"
 
 [[npc]]
 id = 3

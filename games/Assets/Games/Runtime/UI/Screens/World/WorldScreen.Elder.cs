@@ -5,7 +5,7 @@ using Games.Core.Map;
 namespace Games.UI.Screens
 {
     /// <summary>
-    /// Hương Lão Trần Bá (NPC 102), như game gốc (docs/app/events/14-npc.md#hương-lão): Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng
+    /// Hương Lão Trần Bá (NPC 102), như game gốc (docs/app/events/14-npc.md#hương-lão): Đổi Ken, Nhiệm vụ hàng ngày và Điểm năng
     /// động là menu con trong hộp thoại NPC (<c>s2c/57</c>); Mã quà tặng mở cửa sổ Phúc lợi ở tab Giftcode (<c>s2c/1224</c>).
     /// Online: server dựng menu con và làm việc khi chọn (NpcSay, Notice, NpcClose; game-server/docs/rules/npc-menu.md), gửi
     /// GiftCodeOpen cho Mã quà tặng và DailyQuest cho nhiệm vụ ngày (tab Phụ của khung nhiệm vụ). Offline: <see cref="OfflineMocks.Elder"/>

@@ -18,7 +18,7 @@ namespace Games.Core.Open
 
         /// <summary>
         /// Số món "Mở hết": min(số món cùng mã trong túi, số món đủ phí, <see cref="MaxBatch"/>). Phí và loại tiền theo mã của client
-        /// như <see cref="ItemSlotRules.OpenCheck"/> (phí 0, Lượng hay chưa biết số dư: không giới hạn theo tiền, server kiểm lại).
+        /// như <see cref="ItemSlotRules.OpenCheck"/> (phí 0, Ken hay chưa biết số dư: không giới hạn theo tiền, server kiểm lại).
         /// Chỗ trong túi không tính ở đây: quà chưa biết trước (nhiều quà vào chồng có sẵn hay là Xu khóa), server dừng khi túi đầy.
         /// </summary>
         public static int Max(int have, int fee, int currency, long xu, long xuLock)

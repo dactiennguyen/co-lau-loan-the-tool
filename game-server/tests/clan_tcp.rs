@@ -1,4 +1,4 @@
-//! Sứ quân qua TCP, trên bộ nhớ và PostgreSQL (`docs/rules/clan.md`): lập (trừ Lượng), xin và duyệt, mời, chat kênh 3,
+//! Sứ quân qua TCP, trên bộ nhớ và PostgreSQL (`docs/rules/clan.md`): lập (trừ Ken), xin và duyệt, mời, chat kênh 3,
 //! thẻ trên đầu, đổi chức, góp (trừ Xu), rời và thời gian chờ, trục xuất, nhật ký, BXH Sứ quân, giải tán, nạp lại sổ khi
 //! server khởi động lại.
 
@@ -72,7 +72,7 @@ fn tags(got: &[Frame]) -> Vec<cc::TagRow> {
         .collect()
 }
 
-/// Nhân vật cấp 40 có `xu` Xu, `luong` Lượng, đã vào game lại (cấp mới có ở server).
+/// Nhân vật cấp 40 có `xu` Xu, `luong` Ken, đã vào game lại (cấp mới có ở server).
 async fn player(
     store: &dyn Store,
     addr: std::net::SocketAddr,
@@ -141,9 +141,9 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) -> u
     let got = ask(&mut c, c2s::CHAT, &client::chat(3, "alo")).await;
     assert_eq!(notice_of(&got), "Bạn chưa ở sứ quân nào");
 
-    // Lập: trừ 500 Lượng, Mine, thẻ của mình; tên trùng, đã ở sứ quân bị từ chối.
+    // Lập: trừ 500 Ken, Mine, thẻ của mình; tên trùng, đã ở sứ quân bị từ chối.
     let got = clan(&mut c, &cc::create(&name, 3)).await;
-    assert_eq!(notice_of(&got), "Không đủ Lượng để thực hiện");
+    assert_eq!(notice_of(&got), "Không đủ Ken để thực hiện");
     let got = clan(&mut a, &cc::create("ab", 3)).await;
     assert!(notice_of(&got).starts_with("Tên sứ quân dài 4–14 ký tự"));
     let got = clan(&mut a, &cc::create(&name, 3)).await;

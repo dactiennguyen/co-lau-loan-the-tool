@@ -43,7 +43,7 @@ pub use siege::{
 };
 pub use sync::{view_bonus, SharedView, TacticView};
 
-/// Phí lập sứ quân (Lượng) và cấp cần. [Đo code + gói, `sqm.e/f`]
+/// Phí lập sứ quân (Ken) và cấp cần. [Đo code + gói, `sqm.e/f`]
 pub const CREATE_FEE_LUONG: u64 = 500;
 pub const CREATE_LEVEL: u16 = 30;
 /// Số cờ chọn được khi lập (0…7). [Đo gói, `sqm.d`]

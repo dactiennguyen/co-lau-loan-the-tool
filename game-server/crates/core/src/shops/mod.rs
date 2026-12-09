@@ -1,4 +1,4 @@
-//! Cửa hàng NPC (`[[shop]]` và `shop = [...]` của NPC) và Đổi lượng. Luật: docs/rules/shops.md
+//! Cửa hàng NPC (`[[shop]]` và `shop = [...]` của NPC) và Đổi Ken. Luật: docs/rules/shops.md
 
 mod config;
 mod messages;
@@ -27,7 +27,7 @@ pub enum Pay {
 }
 
 impl Pay {
-    /// Mã loại tiền trong gói Shop: 0 Xu, 1 Xu khóa, 2 Lượng, 3 vật phẩm làm tiền của cửa hàng.
+    /// Mã loại tiền trong gói Shop: 0 Xu, 1 Xu khóa, 2 Ken, 3 vật phẩm làm tiền của cửa hàng.
     pub fn wire_id(self) -> u8 {
         match self {
             Pay::Wallet(c) => c as u8,

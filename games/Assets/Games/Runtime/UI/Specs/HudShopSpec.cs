@@ -99,7 +99,7 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Hàng tiền <c>com.g.t.sqdn.a(Batch, x, y)</c>: ô ui/box_money (lề 12) 160 × 32, x = khung + 20 + 170·i, đỉnh 403 (= đáy khung
-        /// − 46: <c>sqhr.draw</c> vẽ ở y + 20 của bảng <c>o</c>, không cộng 6 của contentTable; ảnh máy 402,8). Ô Lượng chỉ vẽ khi
+        /// − 46: <c>sqhr.draw</c> vẽ ở y + 20 của bảng <c>o</c>, không cộng 6 của contentTable; ảnh máy 402,8). Ô Ken chỉ vẽ khi
         /// <c>iap.sqa.b()</c> sai.
         /// </summary>
         public const float MoneyX = 20, MoneyStep = 170, MoneyBottom = 46, MoneyW = 160, MoneyH = 32;
@@ -108,7 +108,7 @@ namespace Games.UI.Specs
         public const float MoneyIconX = 6, MoneyTextGap = 3, MoneySize = 16;
 
         /// <summary>Icon tiền <c>sqh.E</c> m-xu 21 × 20, <c>sqh.F</c> m-xu-lock 24 × 20, <c>sqh.D</c> m-gold 29 × 18.</summary>
-        public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(29, 18);
+        public static readonly Vector2 XuIcon = new Vector2(21, 20), XuLockIcon = new Vector2(24, 20), GoldIcon = new Vector2(21, 21);     // gốc m-gold 29 × 18; đồng Ken tròn, cỡ như Xu
 
         /// <summary>
         /// Icon sau chữ "Giá mua: N" ở x + rộng chữ + 2 (1.2.0 <c>com.g.a.sqm.a2</c> 0x28455bc: <c>sqdr.b(Batch, loại, x + w + 2, y)</c>,

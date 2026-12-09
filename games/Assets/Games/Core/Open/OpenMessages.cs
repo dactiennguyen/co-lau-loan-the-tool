@@ -3,7 +3,7 @@ using Games.Core.Net;
 
 namespace Games.Core.Open
 {
-    /// <summary>Một dòng bảng phí đập (OpenFees, S2C 140). Loại tiền theo mã của server: 0 Xu, 1 Xu khóa, 2 Lượng.</summary>
+    /// <summary>Một dòng bảng phí đập (OpenFees, S2C 140). Loại tiền theo mã của server: 0 Xu, 1 Xu khóa, 2 Ken.</summary>
     public readonly struct OpenFeeRow
     {
         public const int Xu = 0, XuLock = 1, Luong = 2;

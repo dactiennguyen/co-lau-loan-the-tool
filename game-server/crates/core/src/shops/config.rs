@@ -15,7 +15,7 @@ pub struct ShopDef {
     pub id: u16,
     pub npc: u32,
     pub name: String,
-    /// 0 Xu, 1 Xu khóa, 2 Lượng.
+    /// 0 Xu, 1 Xu khóa, 2 Ken.
     #[serde(default)]
     pub currency: u8,
     /// Mã vật phẩm dùng làm tiền (0: không, giá theo `currency`). Có thì mọi dòng trả bằng món này lấy trong túi, món mua
@@ -91,7 +91,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             }
             if Currency::from_u8(r.currency.unwrap_or(s.currency)).is_none() {
                 out.push(format!(
-                    "{row}: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Lượng)"
+                    "{row}: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Ken)"
                 ));
             }
             if cat.item(r.item).is_none() {

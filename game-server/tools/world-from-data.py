@@ -279,13 +279,13 @@ FEMALE = {'Áo Lụa': 198, 'Giày Lụa': 672, 'Khăn Vòng': 99}
 # con). Nút không có nút con là việc chưa có ở bản này. NPC không có ở đây nói "Xin chào" với một nút OK.
 NPC_DIALOGS = {
     102: ('Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.',
-          ['Mã quà tặng', 'Đổi lượng', 'Nhiệm vụ hàng ngày', 'Điểm năng động']),
+          ['Mã quà tặng', 'Đổi Ken', 'Nhiệm vụ hàng ngày', 'Điểm năng động']),
     103: ('Nếu con cần mua trang phục hãy tới tìm ta.',
           [('Nón', None, ['Nón Nam\n[Xu]', 'Nón Nữ\n[Xu]', 'Nón Nam\n[Xu khóa]', 'Nón Nữ\n[Xu khóa]']),
            ('Giáp', None, ['Giáp Nam\n[Xu]', 'Giáp Nữ\n[Xu]', 'Giáp Nam\n[Xu khóa]', 'Giáp Nữ\n[Xu khóa]']),
            ('Trang sức', None, ['Trang sức\n[Xu]', 'Trang sức\n[Xu khóa]'])]),
     106: ('Ở chỗ ta có rất nhiều món đồ tốt.',
-          [('Vũ khí', None, ['Vũ khí\n[Xu]', 'Vũ khí\n[Xu khóa]']), 'Dược phẩm', 'Cửa hàng [Lượng]']),
+          [('Vũ khí', None, ['Vũ khí\n[Xu]', 'Vũ khí\n[Xu khóa]']), 'Dược phẩm', 'Cửa hàng [Ken]']),
     161: ('Cậu muốn ta giúp việc gì.',
           [('Nâng cấp', None, ['Nâng cấp [Thường]', 'Nâng cấp [Cẩn thận]', 'Chuyển hoá trang bị']),
            ('Luyện đá', None, ['Luyện đá [Xu khóa]', 'Luyện đá [Xu]']),

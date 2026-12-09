@@ -29,7 +29,7 @@ export function rowProblems(s: ShopDef, r: ShopRowDef, lookup: Lookup, exists?: 
   if (r.price < 1 || r.price > PRICE_MAX) out.push(`giá phải trong 1..=${PRICE_MAX}`)
   if (paysWithItem(s) && r.price > PAY_ITEM_PRICE_MAX) out.push(`giá bằng vật phẩm tối đa ${PAY_ITEM_PRICE_MAX}`)
   const c = rowCurrency(s, r)
-  if (c !== 0 && c !== 1 && c !== 2) out.push('currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Lượng)')
+  if (c !== 0 && c !== 1 && c !== 2) out.push('currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Ken)')
   // Mua bằng Xu rẻ hơn giá NPC mua lại thì mua bán vòng sinh Xu mãi (không so khi trả bằng vật phẩm).
   const sell = lookup(r.item)?.sell ?? 0
   if (!paysWithItem(s) && c === 0 && r.price < sell) out.push(`giá ${r.price} thấp hơn giá cửa hàng mua lại (${sell})`)

@@ -16,7 +16,7 @@ import { unitValue } from '@/pages/open/openMath'
 import { usePrices } from '@/pages/open/usePrices'
 import { keyed, type Keyed } from '@/lib/keyed'
 
-/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Lượng; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
+/** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Ken; số lượng tới `MONEY_MAX`, bỏ qua khoá. */
 const MONEY = new Set([40, 41, 42])
 const MONEY_MAX = 1_000_000
 const QTY_MAX = 999
@@ -167,7 +167,7 @@ export function LuckyFlipPage() {
                 {ticketValue != null && ev > ticketValue ? ': trung bình người chơi lời' : ''}
               </span>
             }
-            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu, Xu khóa tính thẳng${luong ? `, 1 Lượng = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Lượng/Chợ trời: Lượng, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
+            description={`Giá như Mở hộp: giá cửa hàng mua lại, không có thì giá rẻ nhất ở cửa hàng NPC, không có nữa thì trung vị Chợ trời 30 ngày; Xu, Xu khóa tính thẳng${luong ? `, 1 Ken = ${xu(luong)} Xu` : ''}.${rough ? ' Ước: món chưa có giá nào tính 0, nên số thật cao hơn.' : ''}${missing ? ' Thiếu quyền xem Cửa hàng/Đổi Ken/Chợ trời: Ken, giá cửa hàng NPC hay giá Chợ trời tính 0.' : ''}`}
           />
         )}
         <ShareHint />

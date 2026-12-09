@@ -2,7 +2,7 @@
 //!
 //! Đo được (ảnh của người dùng 04/12, Chợ trời CT1): thú cưng có 2 dòng % mặc định theo loài, không tăng theo +N; thú lên
 //! tới +8, mỗi cấp thêm đúng 3% vào một chỉ số ngẫu nhiên (ba con +8 đều có dòng thêm cộng lại 24%), trúng lại chỉ số cũ
-//! thì cộng dồn; mọi thú trên Chợ trời CT1 đều phẩm chất Thường. Người dùng cho biết: Khai Linh Đan (30 Lượng) nâng thú
+//! thì cộng dồn; mọi thú trên Chợ trời CT1 đều phẩm chất Thường. Người dùng cho biết: Khai Linh Đan (30 Ken) nâng thú
 //! +1, mất 1 viên mỗi lần, luôn thành công; Tẩy Linh đưa thú về +0 bằng Tẩy Linh Phù; bộ chỉ số ngẫu nhiên là phòng thủ,
 //! sức tấn công, kinh nghiệm, sát thương đánh thường và kỹ năng lên quái, sinh lực, đánh xuyên giáp (chỉ Slime và Dơi).
 //! Cửa sổ (số ô, lời) và % của phẩm chất trên Thường là **project đặt**: client 1.2.0 không có chữ của các cửa sổ này.

@@ -153,7 +153,7 @@ pub(crate) struct ItemsLogQ {
     offset: Option<usize>,
     /// Lọc theo nguồn (`GET /history/sources`).
     source: Option<String>,
-    /// Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Lượng).
+    /// Lọc theo mã món (40 Xu, 41 Xu khóa, 42 Ken).
     item: Option<u32>,
 }
 

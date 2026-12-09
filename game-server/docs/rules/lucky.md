@@ -10,7 +10,7 @@ Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), *
 |---|---|---|
 | Cửa sổ | Nút Sự kiện mở cửa sổ "Lật hình may mắn" (`com.g.e.sqcp`): lưới 3 × 3 ô (`sqfs`, ô 48), khung chi tiết món bên phải, hai hàng quà (5 món một hàng), chữ kết quả, dòng "Số lượt lật còn lại của bạn là: N", nút **Chọn** và **Lật x10** [Code] | |
 | Số lượt | N là số Vé may mắn (món **39**) trong túi (`com.mh.sqin.a(39)`); client không có lượt miễn phí [Code] | mỗi lượt trừ một món `ticket` (39) trong túi, khoá hay không đều được |
-| Mua vé | Cửa hàng [Lượng] ô 306: Vé may mắn 5 Lượng (docs/app/events/15-shops.md) | dòng `slot = 306` của shop 8 |
+| Mua vé | Cửa hàng [Ken] ô 306: Vé may mắn 5 Ken (docs/app/events/15-shops.md) | dòng `slot = 306` của shop 8 |
 | Chọn ô | Chưa chọn ô: cả hai nút chỉ báo "Vui lòng chọn 1 ô để lật", không gửi gì [Code] | ô ngoài 0–8: từ chối cùng chữ |
 | Nút | Chọn gửi `c2s/1189 u8 0, i32 ô`, Lật x10 gửi `u8 1, i32 ô`, rồi hiện màn chờ; client **không** kiểm số vé [Code] | LuckyFlip `u8 chế độ, u8 ô` |
 | Kết quả | `s2c/1189`: `u8 trạng thái, i32 ô, i32 n, n × {i32 món, i32, bool}` (9 thẻ), rồi nếu còn byte `i16 m, m × {i32 món, i32 số lượng, bool}` (quà); trạng thái ≠ 0 thì client bỏ qua cả gói, màn chờ không tắt [Code] | LuckyResult (bảng Giao thức); không được thì vẫn trả LuckyResult `u8 0` kèm lời để client tắt màn chờ |

@@ -27,7 +27,7 @@ export interface DonationOut {
   statusName: string
   username: string | null
   characterId: number | null
-  /** Lượng đã gửi (hay sẽ gửi), gồm thưởng. */
+  /** Ken đã gửi (hay sẽ gửi), gồm thưởng. */
   luong: number
   bonusPercent: number
   note: string | null
@@ -128,7 +128,7 @@ export interface DonateRules {
   min_amount: number
   step_amount: number
   presets: number[]
-  /** Lượng mỗi 1.000 đồng (làm tròn xuống). Không hiện trên trang web. */
+  /** Ken mỗi 1.000 đồng (làm tròn xuống). Không hiện trên trang web. */
   luong_per_thousand: number
   /** Bậc thưởng thêm; lấy bậc cao nhất đạt được. Không hiện trên trang web. */
   bonus: BonusTier[]

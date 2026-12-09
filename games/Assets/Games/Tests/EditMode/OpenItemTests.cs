@@ -61,7 +61,7 @@ namespace Games.Tests
             Assert.AreEqual((500, ItemActionSpec.OpenFee.CurrencyXuLock), (s.Items.OpenFees[3].Fee, s.Items.OpenFees[3].Currency), "10003 của server = Trứng Gà 3");
             Assert.AreEqual((5000, ItemActionSpec.OpenFee.CurrencyXu), (s.Items.OpenFees[5].Fee, s.Items.OpenFees[5].Currency));
             Assert.AreEqual(ItemActionSpec.OpenFee.Free, Games.Core.Items.ItemSlotRules.OpenCheck(s.Items.OpenFees[642].Fee, s.Items.OpenFees[642].Currency, 0, 0),
-                "Lượng: game gốc không có, không hỏi (server tự kiểm)");
+                "Ken: game gốc không có, không hỏi (server tự kiểm)");
 
             var fresh = new HudState();
             rig.Source.Apply(fresh, null);

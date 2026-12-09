@@ -1,4 +1,4 @@
-//! Hương Lão Trần Bá qua TCP (`docs/rules/activity.md`, `docs/rules/npc-menu.md#dòng-server-tự-làm`): Đổi lượng và Điểm
+//! Hương Lão Trần Bá qua TCP (`docs/rules/activity.md`, `docs/rules/npc-menu.md#dòng-server-tự-làm`): Đổi Ken và Điểm
 //! năng động là menu con của hộp thoại NPC, chọn là làm ngay; Đổi Xu một lần mỗi tuần, cả server tối đa `slots` người;
 //! vào trận boss thế giới được điểm một lần mỗi ngày. Cả trên PostgreSQL.
 
@@ -79,7 +79,7 @@ async fn open(c: &mut Io, row: u8) -> Vec<Frame> {
         buttons,
         rows(&[
             "Mã quà tặng",
-            "Đổi lượng",
+            "Đổi Ken",
             "Nhiệm vụ hàng ngày",
             "Điểm năng động"
         ])
@@ -118,12 +118,12 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     })
     .await;
 
-    // Đổi lượng: menu con "Con muốn đổi gì.", chọn là đổi ngay.
+    // Đổi Ken: menu con "Con muốn đổi gì.", chọn là đổi ngay.
     let (text, buttons) = say(&open(&mut a, 1).await);
     assert_eq!(text, "Con muốn đổi gì.");
     assert_eq!(
         buttons,
-        rows(&["50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa"])
+        rows(&["50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa"])
     );
     let got = choose(&mut a, 0).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::CHARACTER_INFO]);
@@ -132,14 +132,14 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!((info.character.luong, info.character.xu), (70, 50_000));
     // Menu đã đóng: bấm lại chỉ NpcClose, không đổi lần nữa.
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
-    // Dòng Xu khóa; rồi thiếu Lượng.
+    // Dòng Xu khóa; rồi thiếu Ken.
     say(&open(&mut a, 1).await);
     let got = choose(&mut a, 1).await;
     assert_eq!(notice(&got), "Bạn vừa nhận được 55.000 Xu khóa");
     say(&open(&mut a, 1).await);
     let got = choose(&mut a, 0).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
-    assert_eq!(notice(&got), "Không đủ Lượng để thực hiện");
+    assert_eq!(notice(&got), "Không đủ Ken để thực hiện");
     let c = store.character(&ua).await.unwrap().unwrap();
     assert_eq!((c.luong, c.xu, c.xu_khoa), (20, 50_000, 65_000));
     // Nút ngoài menu con: NpcClose, menu vẫn mở.

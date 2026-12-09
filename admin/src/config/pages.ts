@@ -271,7 +271,7 @@ export const MENU: MenuGroup[] = [
     label: 'Kinh tế',
     icon: DollarOutlined,
     pages: [
-      { path: '/shops', perm: 'economy.view', label: 'Cửa hàng & Đổi Lượng', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
+      { path: '/shops', perm: 'economy.view', label: 'Cửa hàng & Đổi Ken', icon: ShoppingCartOutlined, page: ShopsPage, keys: ['shops', 'luong_exchange'] },
       {
         path: '/market',
         perm: 'commands.view',
@@ -311,7 +311,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/donate', label: 'Giao dịch', page: DonationsPage },
           { path: '/donate/stats', label: 'Thống kê', title: 'Donate: thống kê', page: DonateStatsPage },
-          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, tỉ lệ Lượng', page: DonateSettingsPage, keys: ['donate'] },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, tỉ lệ Ken', page: DonateSettingsPage, keys: ['donate'] },
         ],
       },
     ],

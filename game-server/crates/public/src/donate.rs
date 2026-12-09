@@ -1,6 +1,6 @@
 //! Ủng hộ trên trang web (`docs/rules/public-api.md#ủng-hộ`, luật: docs/rules/donate.md):
-//! - `GET /donate/config`: ngân hàng, mẫu nội dung, các mức gợi ý cho trang web `/donate` (không có tỉ lệ Lượng).
-//! - `GET /donate/mine`: nội dung chuyển khoản của người đang đăng nhập và các lần ủng hộ của họ (không có Lượng).
+//! - `GET /donate/config`: ngân hàng, mẫu nội dung, các mức gợi ý cho trang web `/donate` (không có tỉ lệ Ken).
+//! - `GET /donate/mine`: nội dung chuyển khoản của người đang đăng nhập và các lần ủng hộ của họ (không có Ken).
 //! - `POST /donate/webhook/sieuthicode`: SieuThiCode báo giao dịch ngân hàng; header `signature` là khoá
 //!   `GAME_PUBLIC_DONATE_SECRET`. Không bọc envelope: trả `{status, msg}` như dịch vụ chờ.
 

@@ -76,7 +76,7 @@ pub struct ListedDay {
 pub const SALES_MAX: usize = 20_000;
 
 pub trait StatsStore: Send + Sync {
-    /// Món `item_id` (40 Xu, 41 Xu khóa, 42 Lượng) từ `since`: theo (ngày, nguồn), `top` người lãi và lỗ nhiều nhất, Xu
+    /// Món `item_id` (40 Xu, 41 Xu khóa, 42 Ken) từ `since`: theo (ngày, nguồn), `top` người lãi và lỗ nhiều nhất, Xu
     /// thưởng trận theo ngày.
     fn economy(
         &self,

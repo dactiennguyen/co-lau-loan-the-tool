@@ -75,6 +75,8 @@ namespace Games.UI.Specs
             public const float X = BoxBatchX * BatchScale - BoxX, Y = HudStageSpec.Height - (BoxBatchY + BoxBatchH) * BatchScale - BoxY;
             public const float W = BoxBatchW * BatchScale, H = BoxBatchH * BatchScale, Step = BatchStep * BatchScale;
             public static readonly Vector2 XuIcon = new Vector2(24, 23), XuLockIcon = new Vector2(26, 25), GoldIcon = new Vector2(33, 19);
+            /// <summary>Đồng Ken vẽ giữa ô icon <see cref="GoldIcon"/> của game gốc (m-gold 33 × 19), cỡ như Xu; chữ số tiền giữ chỗ gốc [project đặt, 09/12].</summary>
+            public static readonly Vector2 KenIcon = new Vector2(24, 24);
             public const float IconDx = 6, ValueGap = 3, ValueDy = 6, ValueBox = 20, ValueSize = 16 * BatchScale;
             public const string Plus = "ui/btn_coin_plus";
             // Người dùng 04/12: ảnh + nằm gọn trong ô, cách mép phải bằng cách trên/dưới (4); gốc đặt tâm ở phải ô − 6 nên thò ra 6.

@@ -45,7 +45,7 @@ const STATUS_COLOR: Record<AlertStatus, string> = {
   ignored: 'default',
 }
 
-const CURRENCY: Record<string, string> = { xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Lượng' }
+const CURRENCY: Record<string, string> = { xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Ken' }
 
 function SeverityTag({ s, name }: { s: AlertSeverity; name: string }) {
   const c = SEVERITY_COLOR[s]

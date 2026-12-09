@@ -904,7 +904,7 @@ pub struct ItemDefOut {
     pub slot: Option<&'static str>,
 }
 
-/// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Lượng
+/// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Ken
 /// (`wallet::MONEY_*`), không có trong bảng vật phẩm.
 pub(crate) fn item_name(cat: &Catalog, id: u32) -> String {
     match (cat.item(id), Currency::of_item(id)) {
@@ -996,7 +996,7 @@ fn item_def(cat: &Catalog, i: &game_core::data::ItemDef) -> ItemDefOut {
     }
 }
 
-/// Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Lượng) đứng đầu: ô chọn món của admin tải một lần rồi lọc,
+/// Cả bảng vật phẩm, ba loại tiền (40 Xu, 41 Xu khóa, 42 Ken) đứng đầu: ô chọn món của admin tải một lần rồi lọc,
 /// tìm trong trình duyệt (không giới hạn 50 món như `GET /items?q=`).
 #[utoipa::path(get, path = "/items/all", tag = "Dữ liệu",
     responses((status = 200, body = ApiResponse<Vec<ItemDefOut>>)))]

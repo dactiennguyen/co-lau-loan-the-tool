@@ -95,7 +95,7 @@ export function DonateStatsPage() {
       ),
     },
     {
-      title: 'Lượng đã gửi',
+      title: 'Ken đã gửi',
       dataIndex: 'luong',
       align: 'right',
       render: (v: number) => <Luong v={v} />,
@@ -195,7 +195,7 @@ export function DonateStatsPage() {
                 formatter={(v, n, item) => {
                   if (n === 'Số tiền') {
                     const luong = (item?.payload as DonationSeries | undefined)?.luong ?? 0
-                    return [`${vnd(Number(v))} · ${formatCount(luong)} Lượng`, n]
+                    return [`${vnd(Number(v))} · ${formatCount(luong)} Ken`, n]
                   }
                   return [formatCount(Number(v)), n]
                 }}
@@ -225,7 +225,7 @@ export function DonateStatsPage() {
           <Empty description="Chưa có giao dịch nào được gửi quà trong khoảng này" />
         )}
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          Chỉ tính giao dịch đã gửi quà (thư cảm ơn kèm <span style={{ color: GAME.currency.luong }}>Lượng</span>), ngày
+          Chỉ tính giao dịch đã gửi quà (thư cảm ơn kèm <span style={{ color: GAME.currency.luong }}>Ken</span>), ngày
           giờ Việt Nam. Khoảng dài hơn 62 ngày thì gom theo tháng. Đang chờ là mọi giao dịch cần xem, không theo khoảng
           chọn.
         </Typography.Text>

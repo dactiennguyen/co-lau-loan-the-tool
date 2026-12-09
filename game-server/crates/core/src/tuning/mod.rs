@@ -1,6 +1,6 @@
 //! Bản sửa của quản trị viên cho một mục của `world.toml` (docs/rules/admin.md#cấu-hình): tên bản đồ, NPC, cổng, chỉ số
 //! quái, chỗ quái đứng, nhiệm vụ, đồ rơi theo nhóm cấp quái, đồ rơi riêng từng quái, tỉ lệ phẩm chất đồ rơi, cửa hàng,
-//! Đổi Lượng, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới,
+//! Đổi Ken, boss bản đồ, mã quà tặng, Lật hình may mắn, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới,
 //! Mở hộp, `[gear]` (trừ `drop_quality`, gồm `[gear.wing]`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
@@ -799,7 +799,7 @@ fn quest_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
 fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     use crate::shops::ShopRowDef;
     use crate::wallet::Currency;
-    // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Xu khóa, Lượng; so riêng theo mã vật phẩm trả.
+    // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Xu khóa, Ken; so riêng theo mã vật phẩm trả.
     let currency = |s: &ShopDef, r: &ShopRowDef| -> u32 {
         if s.pay_item != 0 {
             0x100 + s.pay_item

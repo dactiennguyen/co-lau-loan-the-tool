@@ -121,7 +121,7 @@ type Props = {
   style?: React.CSSProperties
   status?: 'error' | 'warning'
   placeholder?: string
-  /** Cho chọn cả tiền (40 Xu, 41 Xu khóa, 42 Lượng): chỉ những bảng server nhận tiền như món (đồ rơi, Mở hộp, Lật hình). */
+  /** Cho chọn cả tiền (40 Xu, 41 Xu khóa, 42 Ken): chỉ những bảng server nhận tiền như món (đồ rơi, Mở hộp, Lật hình). */
   money?: boolean
   disabled?: boolean
   'aria-label'?: string

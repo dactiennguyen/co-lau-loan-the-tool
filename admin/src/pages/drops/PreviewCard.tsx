@@ -154,7 +154,7 @@ export function PreviewCard({
             </Typography.Text>
             <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
               Mọi số tính trên một trận thắng được rơi đồ: người chơi cao hơn quái quá {p.rewardMaxGap} cấp, boss thế giới, tỷ
-              thí không rơi gì. “Không ra món nào” không tính tiền (Xu, Xu khóa, Lượng); món, tiền đều là đồ thả ra đất.
+              thí không rơi gì. “Không ra món nào” không tính tiền (Xu, Xu khóa, Ken); món, tiền đều là đồ thả ra đất.
             </Typography.Text>
             <Descriptions size="small" column={1} bordered>
               <Descriptions.Item label="Xu khóa">

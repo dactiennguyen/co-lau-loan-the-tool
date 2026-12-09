@@ -1,4 +1,4 @@
-//! `[donate]` của `data/world.toml`: ngân hàng nhận, mẫu nội dung chuyển khoản, mức tiền, tỉ lệ Lượng và bậc thưởng.
+//! `[donate]` của `data/world.toml`: ngân hàng nhận, mẫu nội dung chuyển khoản, mức tiền, tỉ lệ Ken và bậc thưởng.
 //! Luật: docs/rules/donate.md#cấu-hình. Sửa lúc chạy bằng khoá `donate` của trang quản trị (`tuning::DONATE`).
 
 use serde::{Deserialize, Serialize};
@@ -11,7 +11,7 @@ pub const USERNAME_SLOT: &str = "{username}";
 pub const AMOUNT_MAX: u64 = 1_000_000_000;
 /// Thưởng thêm cao nhất của một bậc, %.
 pub const BONUS_PERCENT_MAX: u32 = 1_000;
-/// Lượng cho mỗi 1.000 đồng, cao nhất.
+/// Ken cho mỗi 1.000 đồng, cao nhất.
 pub const LUONG_PER_THOUSAND_MAX: u64 = 1_000_000;
 /// Số mức gợi ý trên trang web, nhiều nhất.
 pub const PRESETS_MAX: usize = 12;
@@ -33,7 +33,7 @@ pub struct BankInfo {
     pub account_name: String,
 }
 
-/// Một bậc thưởng: chuyển từ `min_amount` đồng trở lên thì thêm `percent`% Lượng.
+/// Một bậc thưởng: chuyển từ `min_amount` đồng trở lên thì thêm `percent`% Ken.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct BonusTier {
@@ -56,7 +56,7 @@ pub struct DonateRules {
     pub step_amount: u64,
     /// Các mức chọn nhanh trên trang web (đồng).
     pub presets: Vec<u64>,
-    /// Lượng cho mỗi 1.000 đồng (làm tròn xuống). Không hiện trên trang web.
+    /// Ken cho mỗi 1.000 đồng (làm tròn xuống). Không hiện trên trang web.
     pub luong_per_thousand: u64,
     /// Bậc thưởng thêm theo số tiền một lần chuyển; lấy bậc cao nhất đạt được. Không hiện trên trang web.
     pub bonus: Vec<BonusTier>,

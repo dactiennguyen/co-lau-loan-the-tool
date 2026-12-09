@@ -1,5 +1,5 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
-//! Lượng, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
+//! Ken, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
 //! `[gear]` (gồm cánh), quà lên cấp, bảng EXP lên cấp, Chợ trời, Ủng hộ, luật trận, chỉ số nhân vật, giờ tự động, Điểm năng
 //! động, Đấu Trường, Doanh Trại, Tiễu phỉ và đồ rơi trên đất. `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.

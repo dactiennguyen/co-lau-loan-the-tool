@@ -28,7 +28,7 @@ export function useDonationStats(from?: number, to?: number) {
   })
 }
 
-/** Cài đặt đang chạy (khoá `donate`, cùng khoá react-query với `useConfigDraft`): tính Lượng mặc định khi gửi tay. */
+/** Cài đặt đang chạy (khoá `donate`, cùng khoá react-query với `useConfigDraft`): tính Ken mặc định khi gửi tay. */
 export function useDonateRules() {
   const can = useCanViewKey('donate')
   return useQuery({

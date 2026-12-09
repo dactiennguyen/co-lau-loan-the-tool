@@ -1,4 +1,4 @@
-//! Pháp sư, Đổi lượng, cửa hàng; mỗi gói mang đủ món, server không giữ cửa sổ (`docs/rules/smith.md`).
+//! Pháp sư, Đổi Ken, cửa hàng; mỗi gói mang đủ món, server không giữ cửa sổ (`docs/rules/smith.md`).
 
 use game_core::shops;
 use game_core::smith::{self as sm, Job};
@@ -185,10 +185,10 @@ where
         Some(0)
     };
     let (Some(npc), Some(option)) = (npc, option) else {
-        return bad_layout(w, "Đổi lượng").await;
+        return bad_layout(w, "Đổi Ken").await;
     };
     if !rd.done() {
-        return bad_layout(w, "Đổi lượng").await;
+        return bad_layout(w, "Đổi Ken").await;
     }
     if op == c2s::LUONG_EXCHANGE {
         let Some(seen) = seen(shared, conn) else {
@@ -215,7 +215,7 @@ where
     luong_menu(w, shared, conn, peer, npc).await
 }
 
-/// Bản dữ liệu ứng với cửa hàng client đang thấy; `None` khi admin đã đổi cửa hàng hay Đổi Lượng sau lúc client mở.
+/// Bản dữ liệu ứng với cửa hàng client đang thấy; `None` khi admin đã đổi cửa hàng hay Đổi Ken sau lúc client mở.
 /// Chưa mở lần nào (0) thì lấy bản đang chạy.
 fn seen(shared: &Shared, conn: &Conn) -> Option<Arc<Catalog>> {
     let (cat, version) = shared.catalog.load_versioned();

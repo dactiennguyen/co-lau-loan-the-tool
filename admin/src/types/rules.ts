@@ -339,7 +339,7 @@ export interface LuyenNgucRules {
   drop_bands?: DropBand[]
 }
 
-/** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 1 Xu khóa, 2 Lượng) và số, 1–1.000.000.000. */
+/** Thưởng một lần đổi Thanh vàng: loại tiền (0 Xu, 1 Xu khóa, 2 Ken) và số, 1–1.000.000.000. */
 export interface GoldBarReward {
   currency: Currency
   amount: number

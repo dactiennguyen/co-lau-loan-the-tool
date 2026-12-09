@@ -62,7 +62,7 @@ fn the_real_shops_follow_the_original_menus() {
             (0, Some("Vũ khí [Xu]".to_string()), 26),
             (7, Some("Vũ khí [Xu khóa]".to_string()), 26),
             (6, Some("Dược phẩm".to_string()), 6),
-            (8, Some("Cửa hàng [Lượng]".to_string()), 21),
+            (8, Some("Cửa hàng [Ken]".to_string()), 21),
         ]
     );
     assert_eq!(names(103).len(), 10);
@@ -75,7 +75,7 @@ fn the_real_shops_follow_the_original_menus() {
     let total = rows(103) + rows(106);
     assert_eq!(
         total, 262,
-        "262 dòng: Cửa hàng [Lượng] theo 23 dòng của open beta trừ 3 món server chưa dùng được, thêm Túi vải cấp 3; \
+        "262 dòng: Cửa hàng [Ken] theo 23 dòng của open beta trừ 3 món server chưa dùng được, thêm Túi vải cấp 3; \
          Giáp và Trang sức theo open beta (Giày, Dây chuyền, Luyện Ngục Tầng 1)"
     );
     // Open beta (đo 03/12): Giày trong Giáp theo giới, Dây chuyền trong Trang sức (tên cũ "Nhẫn").
@@ -316,7 +316,7 @@ fn bad_shop_data_is_reported() {
         );
     let e = Catalog::parse(&text).unwrap_err();
     for want in [
-        "cửa hàng 1, ô 1: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Lượng)",
+        "cửa hàng 1, ô 1: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Ken)",
         "cửa hàng 1, ô 1: giá phải trong 1..=",
         "cửa hàng 1, ô 1: ô trùng",
         "cửa hàng 1, ô 1: vật phẩm 77 không có",

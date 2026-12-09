@@ -1,7 +1,7 @@
 # Điểm năng động (Hương Lão Trần Bá)
 
 Luật thuần ở `crates/core/src/activity/` (bảng `[activity]`, cộng điểm, đổi Xu, lời của menu), menu trong hộp thoại NPC ở
-`crates/server/src/handlers/elder.rs` (cùng Đổi lượng, [npc-menu.md](npc-menu.md#dòng-server-tự-làm)). Điểm của từng nhân
+`crates/server/src/handlers/elder.rs` (cùng Đổi Ken, [npc-menu.md](npc-menu.md#dòng-server-tự-làm)). Điểm của từng nhân
 vật nằm trong Phúc lợi (`Welfare::activity`, cột `activity_*` của `character_welfare`, migration 0031). Client Unity: không có
 gói riêng, hộp thoại NPC vẽ NpcSay của server; Offline: `games/Assets/Games/Dev/MockElder.cs`.
 
@@ -23,7 +23,7 @@ Nhãn: **[Đo]** từ game gốc (docs/app/events/14-npc.md#điểm-năng-độn
 | Ngày | | giờ Việt Nam; nhiệm vụ ngày, Bạch Hổ, menu và Đổi Xu theo ngày của server (`Shared::today`), trận thắng theo giờ lúc trận kết thúc |
 | Hạn mức | cấp 31: 3.000 Xu, cần 3.300 Xu khóa; cấp 79: 7.000 / 7.700; cấp 105: 10.000 / 11.000 [Đo] | ⌊cấp / 10⌋ × `xu_per_10_levels` Xu, Xu khóa cần × `cost_percent` / 100 [Suy luận từ 3 lần đo]; cấp dưới 10 hạn mức 0: "Cần đạt cấp 10 để đổi." (project đặt) |
 | Đổi Xu chưa đủ điểm | `s2c/1256` "Chưa đủ 100 điểm năng động (đang có 12).", hộp thoại đóng, không tốn gì [Đo G1] | Notice cùng chữ, đóng menu |
-| Đổi Xu đủ điểm | **chưa đo** | trừ Xu khóa cần, cộng Xu bằng hạn mức, đánh dấu đã đổi tuần này; điểm **không** bị trừ; Notice "Bạn vừa nhận được 7.000 Xu" (cùng câu với Đổi lượng; project đặt) rồi CharacterInfo |
+| Đổi Xu đủ điểm | **chưa đo** | trừ Xu khóa cần, cộng Xu bằng hạn mức, đánh dấu đã đổi tuần này; điểm **không** bị trừ; Notice "Bạn vừa nhận được 7.000 Xu" (cùng câu với Đổi Ken; project đặt) rồi CharacterInfo |
 | Đã đổi tuần này | "đổi … một lần mỗi tuần" [Đo chữ], câu báo chưa đo | Notice "Tuần này con đã đổi rồi." (project đặt) |
 | Suất | "Mỗi tuần chỉ 500 người đổi đầu tiên có suất." [Đo chữ] | `slots` người mỗi tuần, cả server; hết suất: "Tuần này đã hết suất đổi." (project đặt) |
 | Thiếu Xu khóa | **chưa đo** | "Không đủ Xu khóa để thực hiện" (câu chung của ví) |

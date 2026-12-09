@@ -948,7 +948,7 @@ fn texts_unchanged() {
             "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.",
         ),
         (Box::new(Quality::Rare), "Hiếm"),
-        // Cửa hàng NPC, Đổi lượng.
+        // Cửa hàng NPC, Đổi Ken.
         (Box::new(ShopsError::NoShop), "Không có cửa hàng này"),
         (Box::new(ShopsError::NoRow), "Cửa hàng không có món này"),
         (Box::new(ShopsError::BadQty), "Số lượng không chính xác!"),
@@ -966,7 +966,7 @@ fn texts_unchanged() {
             Box::new(ShopsError::NoExchange {
                 npc: s("Bà Tư Hạnh"),
             }),
-            "Bà Tư Hạnh không đổi lượng",
+            "Bà Tư Hạnh không đổi Ken",
         ),
         (
             Box::new(ShopsError::ComeCloser {
@@ -1449,7 +1449,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             Box::new(E::NoStoneItem),
             "Không có Đá cấp này trong dữ liệu",
         ),
-        (Box::new(E::NoLuong), "Không đủ Lượng để thực hiện"),
+        (Box::new(E::NoLuong), "Không đủ Ken để thực hiện"),
         (Box::new(E::NoXu), "Không đủ Xu khóa và Xu để thực hiện"),
         (
             Box::new(E::NoCurrency {
@@ -1604,7 +1604,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             }),
             "Cần: 2 Xu",
         ),
-        (Box::new(L::Luong { luong: 0 }), "Cần: 0 Lượng"),
+        (Box::new(L::Luong { luong: 0 }), "Cần: 0 Ken"),
         (Box::new(L::Rate { rate: 16 }), "Tỉ lệ thành công: 16%"),
         (Box::new(L::FailTo { plus: 4 }), "Thất bại: về +4"),
         (Box::new(L::FuseTarget { level: 2 }), "Luyện thành Đá cấp 2"),
@@ -1812,7 +1812,7 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
 #[test]
 fn smith_quote_lines_join_like_before() {
     use game_core::smith::QuoteLine;
-    // Báo giá Luyện đá và Nâng cấp (thiếu Lượng) như câu `format!` cũ: các dòng nối bằng "\n".
+    // Báo giá Luyện đá và Nâng cấp (thiếu Ken) như câu `format!` cũ: các dòng nối bằng "\n".
     let lines: Vec<QuoteLine> = vec![
         SmithLine::FuseTargetLocked { level: 3 }.into(),
         SmithLine::FeeXuKhoa { fee: 7 }.into(),
@@ -1823,7 +1823,7 @@ fn smith_quote_lines_join_like_before() {
     let text: Vec<String> = lines.iter().map(vi).collect();
     assert_eq!(
         text.join("\n"),
-        "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%\nKhông đủ Lượng để \
+        "Luyện thành Đá cấp 3 Khóa\nCần: 7 Xu khóa (không đủ sẽ sử dụng cả Xu)\nTỉ lệ thành công: 100%\nKhông đủ Ken để \
          thực hiện\ncâu cũ"
     );
 }
@@ -1997,7 +1997,7 @@ fn gold_bar_texts() -> Cases {
                 amount: s("10"),
                 currency: Currency::Luong,
             }),
-            "Thanh vàng đã đầy, bạn nhận được 10 Lượng.",
+            "Thanh vàng đã đầy, bạn nhận được 10 Ken.",
         ),
         (
             Box::new(N::ExchangedMany {
@@ -2481,7 +2481,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigMobDrops), "Đồ rơi riêng từng quái"),
         (Box::new(T::ConfigDropQuality), "Phẩm chất đồ rơi"),
         (Box::new(T::ConfigShops), "Cửa hàng"),
-        (Box::new(T::ConfigLuongExchange), "Đổi Lượng"),
+        (Box::new(T::ConfigLuongExchange), "Đổi Ken"),
         (Box::new(T::ConfigMapBosses), "Boss bản đồ"),
         (Box::new(T::ConfigMaps), "Tên bản đồ"),
         (Box::new(T::ConfigNpcs), "NPC"),
@@ -2545,7 +2545,7 @@ fn texts_unchanged_helpers() {
         // wallet
         (Box::new(Currency::Xu), "Xu"),
         (Box::new(Currency::XuKhoa), "Xu khóa"),
-        (Box::new(Currency::Luong), "Lượng"),
+        (Box::new(Currency::Luong), "Ken"),
         (
             Box::new(CommonError::NoMoney {
                 currency: Currency::Xu,
@@ -2556,7 +2556,7 @@ fn texts_unchanged_helpers() {
             Box::new(CommonError::NoMoney {
                 currency: Currency::Luong,
             }),
-            "Không đủ Lượng để thực hiện",
+            "Không đủ Ken để thực hiện",
         ),
         (
             Box::new(CommonError::MoneyFull {
@@ -2625,7 +2625,7 @@ fn texts_unchanged_helpers() {
                 amount: s("50.000"),
                 currency: Currency::Xu,
             }),
-            "50 lượng nhận 50.000 Xu",
+            "50 Ken nhận 50.000 Xu",
         ),
         (
             Box::new(ShopsNotice::ExchangeLabel {
@@ -2633,7 +2633,7 @@ fn texts_unchanged_helpers() {
                 amount: s("55.000"),
                 currency: Currency::XuKhoa,
             }),
-            "50 lượng nhận 55.000 Xu khóa",
+            "50 Ken nhận 55.000 Xu khóa",
         ),
         // ranking::TABS
         (Box::new(R::Masters), "Cao thủ"),
@@ -2730,7 +2730,7 @@ fn texts_unchanged_helpers() {
                 name: Name::Money(Currency::Luong),
                 qty: s("20"),
             }),
-            "Lượng x20",
+            "Ken x20",
         ),
         (
             Box::new(List::from(vec![
@@ -2778,7 +2778,7 @@ fn texts_unchanged_helpers() {
         Box::new(SmithError::NoCurrency {
             currency: Currency::Luong,
         }),
-        "Không đủ Lượng để thực hiện",
+        "Không đủ Ken để thực hiện",
     ));
     for (m, want) in cases {
         assert_eq!(vi(m.as_ref()), want, "{}", m.key());

@@ -76,7 +76,7 @@ async fn open(c: &mut Io, row: u8) -> Vec<Frame> {
         buttons,
         rows(&[
             "Mã quà tặng",
-            "Đổi lượng",
+            "Đổi Ken",
             "Nhiệm vụ hàng ngày",
             "Điểm năng động"
         ])

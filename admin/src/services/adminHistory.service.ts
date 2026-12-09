@@ -112,7 +112,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   shop: 'Mua cửa hàng',
   sell: 'Bán cho NPC',
   smith: 'Pháp sư',
-  exchange: 'Đổi Lượng',
+  exchange: 'Đổi Ken',
   craft: 'Chế tạo',
   open: 'Mở vật phẩm',
   lucky: 'Lật hình may mắn',

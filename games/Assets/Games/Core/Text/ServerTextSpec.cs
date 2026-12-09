@@ -30,7 +30,7 @@ namespace Games.Core.Text
         {
             public static readonly IReadOnlyDictionary<string, int> MenuShops = new Dictionary<string, int>(StringComparer.Ordinal)
             {
-                ["Vũ khí [Xu]"] = 0, ["Vũ khí [Xu khóa]"] = 7, ["Dược phẩm"] = 6, ["Cửa hàng [Lượng]"] = 8,
+                ["Vũ khí [Xu]"] = 0, ["Vũ khí [Xu khóa]"] = 7, ["Dược phẩm"] = 6, ["Cửa hàng [Ken]"] = 8,
                 ["Nón Nam [Xu]"] = 1, ["Nón Nữ [Xu]"] = 2, ["Giáp Nam [Xu]"] = 3, ["Giáp Nữ [Xu]"] = 4, ["Nhẫn [Xu]"] = 5,
                 ["Nón Nam [Xu khóa]"] = 9, ["Nón Nữ [Xu khóa]"] = 10, ["Giáp Nam [Xu khóa]"] = 11, ["Giáp Nữ [Xu khóa]"] = 12, ["Nhẫn [Xu khóa]"] = 13,
                 // Open beta (đo 03/12, docs/app/events/15-shops.md): dòng "Nhẫn" đổi tên "Trang sức" (thêm Dây chuyền); giữ tên cũ
@@ -38,6 +38,8 @@ namespace Games.Core.Text
                 ["Trang sức [Xu]"] = 5, ["Trang sức [Xu khóa]"] = 13,
                 // Đấu Trường xếp hạng đợt 2: NPC 169, trả bằng Lệnh bài Lôi Đài 716 (game-server/docs/rules/arena.md).
                 ["Cửa hàng Lôi Đài"] = 14,
+                // Tiền Lượng đổi tên Ken (09/12, game-server/docs/rules/shops.md#ken): giữ tên cũ cho server chưa cập nhật.
+                ["Cửa hàng [Lượng]"] = 8,
             };
         }
 

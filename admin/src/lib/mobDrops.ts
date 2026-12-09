@@ -25,7 +25,7 @@ export function entryOf(drops: MobDrop[], none: number): MobDropEntry {
 /** Mã tiền như `MONEY_ITEMS` (lib/constants.ts; chép lại để file này chạy được trong `node --test` không qua alias `@/`). */
 const MONEY = new Set([40, 41, 42])
 
-/** Tiền (40 Xu, 41 Xu khóa, 42 Lượng) không có khóa hay không khóa: ô "% không khóa" tắt, server từ chối khác 0. */
+/** Tiền (40 Xu, 41 Xu khóa, 42 Ken) không có khóa hay không khóa: ô "% không khóa" tắt, server từ chối khác 0. */
 export const isMoney = (id: number) => MONEY.has(id)
 
 /** Dòng chỉ ra được tiền: không đặt được "% không khóa". */

@@ -1,11 +1,11 @@
 # Ủng hộ (donate)
 
 Người chơi chuyển khoản ủng hộ qua VietQR ở trang web `/donate` (phải đăng nhập; trên web gọi là "Donate"). Ngân hàng báo giao dịch qua
-SieuThiCode (webhook), server ghi lại và gửi thư cảm ơn kèm Lượng vào [hòm thư](mail.md) của nhân vật. **Trang web chỉ
-nói "Donate", không nói Lượng và không hiện lịch sử donate**: `/donate/config` và `/donate/mine` không có tỉ lệ hay số Lượng, chỉ thư trong game và
+SieuThiCode (webhook), server ghi lại và gửi thư cảm ơn kèm Ken vào [hòm thư](mail.md) của nhân vật. **Trang web chỉ
+nói "Donate", không nói Ken và không hiện lịch sử donate**: `/donate/config` và `/donate/mine` không có tỉ lệ hay số Ken, chỉ thư trong game và
 trang quản trị có. Luồng lấy mẫu từ phần nạp tiền của project ola (`/Volumes/D/ola`), không có trong game gốc.
 
-Luật thuần ở `crates/core/src/donate/` (cấu hình, nội dung chuyển khoản, quyết định, tính Lượng, thư); ghi và gửi ở
+Luật thuần ở `crates/core/src/donate/` (cấu hình, nội dung chuyển khoản, quyết định, tính Ken, thư); ghi và gửi ở
 `crates/server/src/donate.rs`; lưu trữ ở `crates/storage/src/donate.rs` (bảng `donations`, migration 0055); web ở
 `crates/public/src/donate.rs`; quản trị ở `crates/admin/src/donate.rs`. Câu ở `crates/i18n/locales/donate/vi.toml`.
 
@@ -21,7 +21,7 @@ memo_template = "AHLT {username}"  # nội dung chuyển khoản, đúng một c
 min_amount = 10000               # dưới mức này: below_min, không gửi
 step_amount = 1000               # bước nhập số tiền trên web
 presets = [20000, 50000, 100000, 200000, 500000, 1000000]
-luong_per_thousand = 1           # Lượng cho mỗi 1.000 đồng
+luong_per_thousand = 1           # Ken cho mỗi 1.000 đồng
 bonus = []                       # [{ min_amount = 500000, percent = 10 }]: cộng thêm % của mức cao nhất đạt được
 
 [donate.bank]
@@ -35,8 +35,8 @@ Kiểm khi lưu (`DonateRules::problems`): bật thì phải có đủ ngân hà
 `{username}`, phần trước nó có ít nhất 2 chữ/số và không có chữ dính ngay sau nó (`AHLT {username}UH` sai); số tiền 1 … 1.000.000.000; tối đa 12 mức gợi ý (mỗi mức ≥
 `min_amount`), 20 mức thưởng (0–1000 %); `luong_per_thousand` tối đa 1.000.000; chữ tối đa 100 ký tự.
 
-Lượng = `số tiền × luong_per_thousand / 1000` (làm tròn xuống), cộng `percent` % của mức thưởng cao nhất có
-`min_amount ≤ số tiền`, tối đa 1.000.000.000 (giới hạn Lượng một thư).
+Ken = `số tiền × luong_per_thousand / 1000` (làm tròn xuống), cộng `percent` % của mức thưởng cao nhất có
+`min_amount ≤ số tiền`, tối đa 1.000.000.000 (giới hạn Ken một thư).
 
 ## Nội dung chuyển khoản
 
@@ -68,10 +68,10 @@ thứ tự:
 | `credited` | đã gửi thư | `done` |
 | `ignored` | quản trị viên bỏ qua | `closed` |
 
-Gửi: ghi dòng → gửi thư hệ thống (tiêu đề "Cảm ơn bạn đã ủng hộ", kèm Lượng, khoá chống trùng `donate:<tx_id>` theo
+Gửi: ghi dòng → gửi thư hệ thống (tiêu đề "Cảm ơn bạn đã ủng hộ", kèm Ken, khoá chống trùng `donate:<tx_id>` theo
 nhân vật, [mail.md](mail.md)) → đổi dòng `processing`/`failed` thành `credited` (đổi có điều kiện, một câu SQL). Nhân
 vật đang online nhận thư ngay. Dừng giữa chừng hay webhook báo lại cùng giao dịch thì không ghi dòng mới; dòng còn
-`processing`/`failed` được gửi lại cho đúng nhân vật đã ghi, thư trùng khoá không cộng Lượng lần hai. Tiền ra ghi số
+`processing`/`failed` được gửi lại cho đúng nhân vật đã ghi, thư trùng khoá không cộng Ken lần hai. Tiền ra ghi số
 dương (`incoming = false`).
 
 ## Webhook
@@ -123,7 +123,7 @@ dòng thì một người nhận 409.
 
 ## Test
 
-- `crates/core/src/donate/tests.rs`: mẫu nội dung, tách tên qua nhiều kiểu ngân hàng, tính Lượng và mức thưởng,
+- `crates/core/src/donate/tests.rs`: mẫu nội dung, tách tên qua nhiều kiểu ngân hàng, tính Ken và mức thưởng,
   `decide`, kiểm cấu hình.
 - `tests/donate_http.rs` (bộ nhớ và PostgreSQL với `TEST_DATABASE_URL`): sai chữ ký, nhận và gửi 100.000 đồng, nội
   dung kiểu MBVCB, dưới mức, tiền ra, không khớp, chưa có nhân vật, báo lại cùng lô, web không có chữ `luong`, gán, gửi

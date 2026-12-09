@@ -28,8 +28,8 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
       { key: 'xu_day', label: 'Xu / 24 giờ' },
       { key: 'xu_khoa_hour', label: 'Xu khóa / 1 giờ' },
       { key: 'xu_khoa_day', label: 'Xu khóa / 24 giờ' },
-      { key: 'luong_hour', label: 'Lượng / 1 giờ' },
-      { key: 'luong_day', label: 'Lượng / 24 giờ' },
+      { key: 'luong_hour', label: 'Ken / 1 giờ' },
+      { key: 'luong_day', label: 'Ken / 24 giờ' },
     ],
   },
   {
@@ -38,7 +38,7 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     fields: [
       { key: 'transfer_xu_day', label: 'Xu' },
       { key: 'transfer_xu_khoa_day', label: 'Xu khóa' },
-      { key: 'transfer_luong_day', label: 'Lượng' },
+      { key: 'transfer_luong_day', label: 'Ken' },
     ],
   },
   {

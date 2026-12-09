@@ -74,7 +74,7 @@ I	38	22	38	-1	0	1	2	999	0	Bùa bảo vệ siêu cấp	Bảo vệ không rớt c�
 I	39	22	188	-1	0	1	2	999	0	Vé may mắn	Sử dụng để lật hình may mắn	-1
 I	40	22	189	-1	0	1	2	999	0	Xu		-1
 I	41	22	190	-1	0	1	2	999	0	Xu khóa		-1
-I	42	22	191	-1	0	1	2	999	0	Lượng		-1
+I	42	22	191	-1	0	1	2	999	0	Ken		-1
 I	43	22	43	-1	0	1	2	999	0	Đá cấp 9	Nguyên liệu nâng cấp vật phẩm	-1
 I	44	22	44	-1	0	1	2	999	0	Xu khóa	Xu khóa	-1
 I	45	22	44	-1	0	1	2	999	0	Đá cấp 11	Nguyên liệu nâng cấp vật phẩm	-1

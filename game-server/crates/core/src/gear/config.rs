@@ -218,7 +218,7 @@ pub struct GearKind {
     pub pool: Vec<StatRange>,
 }
 
-/// Lượng cường hoá cộng dồn của một chỉ số ở một bậc: `add[n − 1]` là tổng thêm ở +n.
+/// Ken cường hoá cộng dồn của một chỉ số ở một bậc: `add[n − 1]` là tổng thêm ở +n.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlusRow {

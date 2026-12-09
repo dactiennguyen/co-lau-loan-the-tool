@@ -10,7 +10,7 @@ level_too_low = "Cần đạt cấp 10 để đổi."
 # [project đặt]
 sold_out = "Tuần này đã hết suất đổi."
 
-# [project đặt] cùng câu với Đổi lượng (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
+# [project đặt] cùng câu với Đổi Ken (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
 exchanged = "Bạn vừa nhận được %{xu} Xu"
 # Menu Điểm năng động; câu cuối "Hết tuần lúc 00:00 thứ Hai." như game gốc.
 menu = "Điểm năng động tuần này: %{points}/%{need}\nHạn mức đổi (cấp %{level}): %{xu} Xu, cần %{cost} Xu khóa\nTuần này còn %{left}/%{slots} suất. Hết tuần lúc 00:00 thứ Hai."

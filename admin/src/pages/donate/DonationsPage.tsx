@@ -85,9 +85,9 @@ function WebhookCard({
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Người chơi chuyển khoản trên trang web với nội dung có tên tài khoản (mẫu ở tab Cài đặt). SieuThiCode báo biến
-          động số dư về webhook, server ghi giao dịch và gửi thư cảm ơn kèm Lượng cho nhân vật của tài khoản khớp. Giao
+          động số dư về webhook, server ghi giao dịch và gửi thư cảm ơn kèm Ken cho nhân vật của tài khoản khớp. Giao
           dịch không khớp, dưới mức hay nhận lúc đang tắt nằm ở <b>Cần xem</b>: chọn người nhận rồi Gửi quà, hay Bỏ qua.
-          Trang web không bao giờ nhắc tới Lượng.
+          Trang web không bao giờ nhắc tới Ken.
         </Typography.Paragraph>
         {webhook === false && (
           <Alert
@@ -160,7 +160,7 @@ function WebhookCard({
   )
 }
 
-/** Gửi quà tay: chọn tài khoản nhận, Lượng (trống = theo cài đặt), ghi chú. */
+/** Gửi quà tay: chọn tài khoản nhận, Ken (trống = theo cài đặt), ghi chú. */
 function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => void }) {
   const [form] = Form.useForm<{
     username: string
@@ -227,8 +227,8 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
               style={{ marginBottom: 12 }}
               title={
                 below
-                  ? 'Giao dịch dưới mức tối thiểu: gửi tay vẫn tính Lượng theo tỉ lệ hiện tại.'
-                  : 'Giao dịch nhận lúc đang tắt ủng hộ: gửi tay tính Lượng theo cài đặt hiện tại.'
+                  ? 'Giao dịch dưới mức tối thiểu: gửi tay vẫn tính Ken theo tỉ lệ hiện tại.'
+                  : 'Giao dịch nhận lúc đang tắt ủng hộ: gửi tay tính Ken theo cài đặt hiện tại.'
               }
             />
           )}
@@ -255,10 +255,10 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
           </Form.Item>
           <Form.Item
             name="luong"
-            label="Lượng gửi"
+            label="Ken gửi"
             extra={
               auto
-                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.luong)} Lượng${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%)` : ''}.`
+                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.luong)} Ken${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%)` : ''}.`
                 : 'Để trống: tính theo cài đặt đang chạy.'
             }
           >
@@ -411,7 +411,7 @@ export function DonationsPage() {
         ),
     },
     {
-      title: 'Lượng',
+      title: 'Ken',
       dataIndex: 'luong',
       width: 110,
       align: 'right',

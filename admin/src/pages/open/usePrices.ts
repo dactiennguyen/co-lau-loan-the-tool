@@ -11,7 +11,7 @@ import { shopPrices, type Prices } from './openMath'
 export const MARKET_DAYS = 30
 
 /**
- * Giá để tính kỳ vọng (như server, thêm giá Chợ trời): Lượng ra Xu theo Đổi Lượng đang chạy (không đọc được thì 0), món không có giá mua lại
+ * Giá để tính kỳ vọng (như server, thêm giá Chợ trời): Ken ra Xu theo Đổi Ken đang chạy (không đọc được thì 0), món không có giá mua lại
  * theo giá rẻ nhất ở cửa hàng NPC đang chạy, không có nữa thì giá trung vị Chợ trời 30 ngày. Dùng ở Mở hộp và Lật hình.
  * Chỉ đọc khoá mình có quyền xem; thiếu quyền thì `missing` true để trang ghi rõ phần tính 0.
  */

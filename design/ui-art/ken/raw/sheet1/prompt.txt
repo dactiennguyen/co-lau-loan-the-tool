@@ -1,0 +1,22 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+in.png shows, enlarged on a flat magenta #FF00FF background, the two currency icons of a 2D chibi mobile RPG set in ancient Vietnam: on the left the gold ingot (the premium currency), on the right the silver coin (the normal currency). They only show the rendering of the game's icons.
+
+Draw a NEW picture: a sheet of 12 DIFFERENT candidate icons for the game's new premium currency, named "Ken". Lay them out as a regular grid of 4 columns and 3 rows on a flat magenta #FF00FF background. One icon per cell, centred in its cell, all about the same size (each about 70 % of its cell), far apart, never touching or overlapping. No cell lines, no frames, no labels, no numbers, no shadows on the background.
+
+The 12 icons, row by row, left to right:
+1. a thick round gold coin seen from the front, raised rim, a bold embossed capital letter K in the middle;
+2. an ancient Vietnamese cash coin, gold, round with a square hole in the middle, four small raised dots around the hole;
+3. a round jade-green token with a gold rim and a gold capital letter K in the middle;
+4. a faceted diamond-cut gem, cyan-blue, seen from the front (wide top, pointed bottom);
+5. a red ruby, round brilliant cut seen from above, in a thin gold ring setting;
+6. a purple hexagonal crystal token with a gold rim and a small gold four-point star in the middle;
+7. a gold medallion with the sun-star pattern of a Dong Son bronze drum (a many-pointed star in the centre, one ring around it);
+8. a short thick gold bar (a rounded brick seen in three-quarter view) stamped with a capital letter K;
+9. a pink lotus flower bud made of gem, with a small gold base;
+10. a round gold coin with a coiled dragon embossed in the middle;
+11. a teal-green jade square seal token with rounded corners, gold edge, a gold capital letter K;
+12. an orange-gold shield-shaped badge with a capital letter K and a tiny crown on top.
+
+Rendering, the same for all 12 and the same as the icons in in.png: bright, clean casual mobile-RPG icon art. One bold, smooth, even outline around every icon in a very dark shade of its own colour (dark bronze for gold, dark teal for jade, dark crimson for ruby; never pure black, never grey). Very simple, chunky shapes with few big parts, because the icon is shown in the game only 24 pixels tall: it must still read at that size. Smooth soft shading in 3 tones, light from the top-left, one crisp white gloss highlight per icon. Saturated colours. The letter K, where asked, is a plain bold sans-serif capital K, large, embossed, upright, correctly drawn.
+No grain, no texture, no painterly strokes, no glow, no halo, no sparkles outside the icon, no other text, no watermark. The background is flat magenta #FF00FF everywhere outside the icons.

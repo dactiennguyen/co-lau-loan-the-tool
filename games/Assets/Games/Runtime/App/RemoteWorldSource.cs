@@ -373,7 +373,7 @@ namespace Games
 
         /// <summary>
         /// Bảng phí của server vào <see cref="ItemState.OpenFees"/> theo mã và loại tiền của client (<c>com.mh.i.sqb</c>: 1 Xu,
-        /// 0 Xu khóa). Lượng (server 2, game gốc không có) giữ mã 2: <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi,
+        /// 0 Xu khóa). Ken (server 2, game gốc không có) giữ mã 2: <see cref="ItemSlotRules.OpenCheck"/> coi là không hỏi,
         /// server tự kiểm.
         /// </summary>
         void ApplyFees(HudState s)

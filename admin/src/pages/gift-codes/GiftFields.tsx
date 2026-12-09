@@ -14,7 +14,7 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
   const parts = [
     g.xu ? `${formatCount(g.xu)} Xu` : '',
     g.xu_khoa ? `${formatCount(g.xu_khoa)} Xu khóa` : '',
-    g.luong ? `${formatCount(g.luong)} Lượng` : '',
+    g.luong ? `${formatCount(g.luong)} Ken` : '',
     ...g.items.map((it) => `${itemName(it[0], names.get(it[0])?.name)} ×${it[1]}${isLocked(it) ? '' : ' (không khoá)'}`),
   ].filter(Boolean)
   return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="danger">không có quà</Typography.Text>
@@ -83,7 +83,7 @@ export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g
       <Space wrap style={{ marginBottom: 16 }}>
         {money('xu', 'Xu')}
         {money('xu_khoa', 'Xu khóa')}
-        {money('luong', 'Lượng')}
+        {money('luong', 'Ken')}
       </Space>
       <Form.Item label="Vật phẩm, trang bị, đá (tối đa 20)" style={{ marginBottom: 8 }}>
         <GiftItemList value={g.items} onChange={(items) => setG({ ...g, items })} />

@@ -265,6 +265,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 3c86cbada0f0b4877a6fe20fe7019a95, type: 3}
   - key: unclassified/m-gold
     sprite: {fileID: 21300000, guid: a134e94fb3d1f46bab3c6f75741a3819, type: 3}
+  - key: unclassified/m-ken
+    sprite: {fileID: 21300000, guid: b7d382ecd97d4fd192253410187f1c19, type: 3}
   - key: unclassified/m-xu
     sprite: {fileID: 21300000, guid: 8a38dac3454ce4bc0a09eaaf23bd4448, type: 3}
   - key: unclassified/m-xu-lock

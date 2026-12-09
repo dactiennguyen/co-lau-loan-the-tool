@@ -9,7 +9,7 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Code]** đọc từ binary client
 | Luật | Game gốc | Server |
 |---|---|---|
 | Nút | Món loại 29 (trứng, bảo rương) có nút **Mở** trong popup vật phẩm, gửi `c2s/51` i32 ô [Code `com.g.l.sqa.a` @0x321d238] | OpenItem `u8 ô` |
-| Bảng phí | `s2c/1272`: `i16 n; n × {i32 mã; i32 phí; u8 tiền}` (1 Xu, 0 Xu khóa), server đẩy lúc vào game; chỉ 5 trứng có phí, rương và Bình Huyết Linh (Đầy) không có [Code, mẫu ở 04-push.md; Đo 30/11] | OpenFees khi client hỏi (OpenFees rỗng); loại tiền theo mã của project (0 Xu, 1 Xu khóa, 2 Lượng); chỉ món có phí > 0, như game gốc |
+| Bảng phí | `s2c/1272`: `i16 n; n × {i32 mã; i32 phí; u8 tiền}` (1 Xu, 0 Xu khóa), server đẩy lúc vào game; chỉ 5 trứng có phí, rương và Bình Huyết Linh (Đầy) không có [Code, mẫu ở 04-push.md; Đo 30/11] | OpenFees khi client hỏi (OpenFees rỗng); loại tiền theo mã của project (0 Xu, 1 Xu khóa, 2 Ken); chỉ món có phí > 0, như game gốc |
 | Hỏi lại | Client hỏi "Đập 1 X mất N Xu/Xu khóa. Bạn có muốn đập không?"; phí 0 hay món không có trong bảng thì gửi ngay [Code] | client tự hỏi; server không giữ bước xác nhận |
 | Thiếu tiền | Client chặn: "Bạn không đủ Xu khóa để đập trứng", "Bạn không đủ Xu để đập trứng, Bạn có muốn nạp không" [Code] | server cũng kiểm, trả cùng chữ (không nạp); phí trả đúng loại tiền của bảng, Xu khóa không lấy thêm Xu |
 | Thiếu chỗ | "Cần ít nhất 3 ô trống trong hành trang để đập trứng" [Đo] | cần 3 ô trống, cùng chữ |
@@ -66,7 +66,7 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 
 - Khoảng 60% số lần là phần "hoàn vốn": Xu khóa ở Trứng Gà, Linh Điểu; ở trứng trả bằng Xu là đá (ba lần Thần Ưng, một lần Phượng Hoàng đo được đều ra Đá cấp 6, nên giữ đúng các số đo đó trong khoảng).
 - Phần còn lại giống hai trứng đã đo: Búa Sửa Chữa, Hoàn Linh, Kim Đan, Kim Thạch, Huyết Thạch, Băng Tâm, số lượng tăng theo phí; thêm một phần hiếm 1–2% ra đá cao hơn một cấp. Thần Long (đắt nhất) có thêm Lông Vũ, Vuốt Quỷ.
-- Giá trị trung bình mỗi lần khoảng 40–55% phí (Đá cấp N = 4^(N−1) Đá cấp 1, Đá cấp 6 ≈ 2 Lượng ≈ 2.200 Xu khóa; Trứng Gà, Linh Điểu đo được khoảng 50–55%): Thần Ưng 46%, Phượng Hoàng 42%, Thần Long 43%.
+- Giá trị trung bình mỗi lần khoảng 40–55% phí (Đá cấp N = 4^(N−1) Đá cấp 1, Đá cấp 6 ≈ 2 Ken ≈ 2.200 Xu khóa; Trứng Gà, Linh Điểu đo được khoảng 50–55%): Thần Ưng 46%, Phượng Hoàng 42%, Thần Long 43%.
 - Bình Huyết Linh (Đầy): mô tả kể nhiều món nhưng gói OpenResult chỉ mang một món, nên vẫn một phần mỗi lần; bình đầy tốn Băng Kiếm (20 Băng Tâm) và một trận Bạch Hổ, nên phần Kim / Huyết lớn (cánh cần 100 mỗi loại) và 20% ra mảnh cánh.
 
 | Món | Phí | Cấp | Quà (phần trăm, một phần mỗi lần) |
@@ -94,7 +94,7 @@ khai bảng nào thì chỉ dùng các bảng đã khai. Đổi bảng thì sử
 [[open]]
 item = 10003          # món đập được
 fee = 500
-currency = 1          # 0 Xu, 1 Xu khóa, 2 Lượng
+currency = 1          # 0 Xu, 1 Xu khóa, 2 Ken
 gifts = [
   { weight = 634, item = 41, min = 250, max = 400 },   # 41: Xu khóa vào ví
   { weight = 166, item = 10002 },                      # min, max mặc định 1
@@ -134,6 +134,6 @@ Lúc khởi động server kiểm: món có thật và không khai hai lần, `c
 (`/open`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)), kiểm như trên. Lần đập sau dùng bảng mới; lưu xong mọi người online
 nhận lại bảng phí OpenFees (client chỉ hỏi một lần lúc vào game). Cảnh báo, không chặn (`open::warnings`, chỉ với hộp khác mặc định): % ra của quà hiếm (đá cấp
 ≥ 5, món đập được khác, trang bị Sử Thi) gấp hơn 3 lần mặc định hay mặc định không có; kỳ vọng mỗi lần mở
-(`open::expected_value`) cao hơn phí. Kỳ vọng tính theo Xu: Xu, Xu khóa 1; Lượng theo `[luong_exchange]`; món theo `sell`,
+(`open::expected_value`) cao hơn phí. Kỳ vọng tính theo Xu: Xu, Xu khóa 1; Ken theo `[luong_exchange]`; món theo `sell`,
 không có thì giá rẻ nhất ở cửa hàng NPC; món chưa có giá tính 0 và quà trang bị lấy giá trung bình các món của bảng (chưa tính
 +, phẩm chất), khi đó số in là "ước".

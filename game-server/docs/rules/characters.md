@@ -103,7 +103,7 @@ Dùng kỹ năng trong trận: [battle.md](battle.md#kỹ-năng).
 
 ## Tẩy điểm
 
-Hai món của Cửa hàng [Lượng] (30 Lượng mỗi viên, [shops.md](shops.md#giá-open-beta)), dùng bằng UseItem, **chỉ ngoài
+Hai món của Cửa hàng [Ken] (30 Ken mỗi viên, [shops.md](shops.md#giá-open-beta)), dùng bằng UseItem, **chỉ ngoài
 trận** [project đặt]. Code: `inventory::reset_points`, `inventory::reset_skills`.
 
 - **Tẩy Tủy Đan** (47): "Điều chỉnh lại toàn bộ điểm cường lực, nội lực, thân pháp, thể lực" [Mô tả game]; Cẩm nang:

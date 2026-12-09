@@ -15,7 +15,7 @@ female = "Nữ"
 [names.currency]
 xu = "Xu"
 xu_khoa = "Xu khóa"
-luong = "Lượng"
+luong = "Ken"
 
 # gear::Stat (gói ItemDetail, admin).
 [names.stat]

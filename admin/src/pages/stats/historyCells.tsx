@@ -57,7 +57,7 @@ function Cost({ r }: { r: Pick<ActionLog, 'xu' | 'xuKhoa' | 'luong'> }) {
   const parts = [
     r.xu ? `${formatCount(r.xu)} Xu` : '',
     r.xuKhoa ? `${formatCount(r.xuKhoa)} Xu khóa` : '',
-    r.luong ? `${formatCount(r.luong)} Lượng` : '',
+    r.luong ? `${formatCount(r.luong)} Ken` : '',
   ].filter(Boolean)
   return parts.length ? (
     <span className="num" style={{ color: BRAND.error, whiteSpace: 'nowrap' }}>

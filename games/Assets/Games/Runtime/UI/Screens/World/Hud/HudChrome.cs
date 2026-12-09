@@ -48,7 +48,7 @@ namespace Games.UI.Screens
         internal static readonly Color StatInk = Color.blue, TextInk = Color.black;
         static readonly Color PlusInk = UiColor.Of(Palette.Name.Gold);
 
-        // Màu chữ của các trang quà (Phúc lợi, Nạp đầu, Nạp Lượng).
+        // Màu chữ của các trang quà (Phúc lợi, Nạp đầu, Nạp Ken).
         internal static readonly Color GiftInk = UiColor.Of(Palette.Gift.Ink), GiftAccent = UiColor.Of(Palette.Gift.Accent);
 
         /// <summary>Đổi ô viết theo stage dọc thật (x, y từ góc trên trái) sang toạ độ <see cref="HudWindows.Dialog(string, string, Rect, Vector4)"/>

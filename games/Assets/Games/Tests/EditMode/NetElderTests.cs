@@ -14,11 +14,11 @@ using NUnit.Framework;
 namespace Games.Tests
 {
     /// <summary>
-    /// Hương Lão Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md, npc-menu.md): Đổi lượng, Nhiệm vụ hàng
+    /// Hương Lão Trần Bá trên game server thật (bước 6; game-server/docs/rules/activity.md, npc-menu.md): Đổi Ken, Nhiệm vụ hàng
     /// ngày và Điểm năng động là menu con server gửi bằng NpcSay qua TalkNpc / NpcChoose như mọi menu NPC; Mã quà tặng là
     /// GiftCodeOpen rồi NpcClose, nhiệm vụ vừa nhận đến bằng DailyQuest. Cần cổng quản trị
     /// (<c>GAME_ADMIN_URI</c>, <c>GAME_ADMIN_USER</c>, <c>GAME_ADMIN_PASSWORD</c>) để đặt nhân vật mới cấp 31 cạnh Hương Lão
-    /// (M1, 336, 576) với 100 Lượng; thiếu thì bỏ qua.
+    /// (M1, 336, 576) với 100 Ken; thiếu thì bỏ qua.
     /// </summary>
     public class NetElderTests
     {
@@ -74,16 +74,16 @@ namespace Games.Tests
                 NetKit.Until(net, () => ch.Info != null, "CharacterInfo sau EnterGame");
                 notices.Clear();
 
-                // Menu gốc, rồi Đổi lượng: menu con trong cùng hộp thoại.
+                // Menu gốc, rồi Đổi Ken: menu con trong cùng hộp thoại.
                 Assert.IsTrue(world.TalkNpc(102));
                 NetKit.Until(net, () => says.Count == 1 || notices.Count > 0, "NpcSay menu gốc");
                 Assert.AreEqual(1, says.Count, notices.Count > 0 ? notices[0] : "");
-                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi lượng", "Nhiệm vụ hàng ngày", "Điểm năng động" }, Labels(says[0].rows));
+                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi Ken", "Nhiệm vụ hàng ngày", "Điểm năng động" }, Labels(says[0].rows));
                 Assert.IsTrue(world.ChooseNpc(102, 1));
-                NetKit.Until(net, () => says.Count == 2 || notices.Count > 0, "NpcSay Đổi lượng");
+                NetKit.Until(net, () => says.Count == 2 || notices.Count > 0, "NpcSay Đổi Ken");
                 Assert.AreEqual(2, says.Count, notices.Count > 0 ? notices[0] : "");
                 Assert.AreEqual("Con muốn đổi gì.", says[1].text);
-                CollectionAssert.AreEqual(new[] { "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa" }, Labels(says[1].rows));
+                CollectionAssert.AreEqual(new[] { "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa" }, Labels(says[1].rows));
 
                 // Chọn là đổi ngay: Notice rồi CharacterInfo mới.
                 Assert.IsTrue(world.ChooseNpc(102, says[1].rows[0].Id));

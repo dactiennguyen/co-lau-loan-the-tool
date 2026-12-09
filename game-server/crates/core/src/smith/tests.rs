@@ -419,7 +419,7 @@ fn upgrade_success_locks_and_failure_drops_to_the_milestone() {
     assert_eq!(
         (d.log.rate, d.log.roll, d.log.spent.luong),
         (Some(100), Some(99), 5),
-        "Cẩn thận: tỉ lệ thật đã dùng, Lượng đã trả"
+        "Cẩn thận: tỉ lệ thật đã dùng, Ken đã trả"
     );
     assert_eq!(d.log.materials, [ActionItem::plain(stone(5), 2)]);
     assert!(items::at(&p.bag, 2).is_none());
@@ -874,7 +874,7 @@ fn the_smith_refuses_pets() {
     assert_eq!(quote_split(&cat, &p, 0).text, no);
 }
 
-/// Cánh đập như Áo cùng cấp: cùng phí, Lượng, tỉ lệ và Tách đá (trần theo cấp nhân vật, nhân vật 151 tới +16); mỗi
+/// Cánh đập như Áo cùng cấp: cùng phí, Ken, tỉ lệ và Tách đá (trần theo cấp nhân vật, nhân vật 151 tới +16); mỗi
 /// cấp thêm % vào một trong 3 dòng (docs/rules/smith.md, docs/rules/items.md#cánh).
 #[test]
 fn wings_upgrade_and_split_like_armor() {
@@ -932,7 +932,7 @@ fn wings_upgrade_and_split_like_armor() {
 
 #[test]
 fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
-    // Số đo game gốc: vũ khí vốn tách lãi đá (bù bằng phí, Lượng và món mất), không cảnh báo.
+    // Số đo game gốc: vũ khí vốn tách lãi đá (bù bằng phí, Ken và món mất), không cảnh báo.
     assert!(split_value(&D, EquipSlot::Weapon, 1) > upgrade_value_floor(&D, EquipSlot::Weapon, 1));
     assert!(split_warnings(&D, &D).is_empty());
     // Có Cẩn thận 3/2: R × 2 / 3 mỗi lần (6→4, 9→6, 50→33).

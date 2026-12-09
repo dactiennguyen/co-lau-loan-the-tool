@@ -43,7 +43,7 @@ impl Msg for ActivityError {
 /// Thông báo, và chữ của menu Điểm năng động (NpcSay). Số tiền đã viết thành chữ (`wallet::amount_text`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ActivityNotice {
-    /// [project đặt] cùng câu với Đổi lượng (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
+    /// [project đặt] cùng câu với Đổi Ken (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
     Exchanged {
         xu: String,
     },

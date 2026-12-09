@@ -63,7 +63,7 @@ export function ClimbCard({ s, kind, stone }: { s: SmithRules; kind: GearKind; s
     ...(careful
       ? [
           {
-            title: 'Lượng',
+            title: 'Ken',
             key: 'luong',
             align: 'right' as const,
             render: (_: unknown, r: Row) => {

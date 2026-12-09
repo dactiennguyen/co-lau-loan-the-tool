@@ -907,7 +907,7 @@ export interface DropPreview {
 }
 
 // Cửa hàng (PUT /config/shops, /config/luong_exchange), dạng world.toml.
-/** 0 Xu, 1 Xu khóa, 2 Lượng. */
+/** 0 Xu, 1 Xu khóa, 2 Ken. */
 export type Currency = 0 | 1 | 2;
 
 export interface ShopRowDef {
@@ -1456,7 +1456,7 @@ export interface SmithStep {
   fee_ring: number;
   fee_armor: number;
   fee_weapon: number;
-  /** Lượng tốn thêm của Cẩn thận. */
+  /** Ken tốn thêm của Cẩn thận. */
   luong: number;
 }
 
@@ -1756,7 +1756,7 @@ export interface OpenGift {
 export interface OpenDef {
   item: number;
   fee: number;
-  /** 0 Xu, 1 Xu khóa, 2 Lượng. */
+  /** 0 Xu, 1 Xu khóa, 2 Ken. */
   currency: number;
   /** Cấp nhân vật thấp nhất được mở; 0 là không đòi. */
   level: number;

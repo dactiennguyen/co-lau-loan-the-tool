@@ -66,7 +66,7 @@
               "text": "- **Ngôi sao:** có tác dụng tăng điểm kinh nghiệm để lên cấp."
             },
             {
-              "text": "- **Thỏi vàng:** để đổi Xu khóa, khi đủ 10.000 lượng vàng hệ thống sẽ tự động đổi thành 10.000 Xu khóa."
+              "text": "- **Thỏi vàng:** để đổi Xu khóa, khi thanh vàng đủ 10.000 điểm hệ thống sẽ tự động đổi thành 10.000 Xu khóa."
             },
             {
               "text": "- **Kiếm lửa:** có lực tấn công mạnh hơn và làm nổ các biểu tượng bao quanh nó. Kiếm lửa có thể xếp cùng với kiếm thường."
@@ -255,7 +255,7 @@
       "topics": [
         {
           "name": "Tiền tệ",
-          "title": "Tiền tệ: Xu, Xu khóa, Lượng, Vàng",
+          "title": "Tiền tệ: Xu, Xu khóa, Ken, Vàng",
           "icon": "art:m-xu",
           "blocks": [
             {
@@ -272,8 +272,8 @@
                   "label": "Xu khóa"
                 },
                 {
-                  "icon": "art:m-gold",
-                  "label": "Lượng"
+                  "icon": "art:m-ken",
+                  "label": "Ken"
                 }
               ]
             },
@@ -284,7 +284,7 @@
               "text": "- **Xu khóa:** dùng mua đồ ở cửa hàng NPC, trả phí cường hoá,..."
             },
             {
-              "text": "- **Lượng:** tiền nạp; dùng cho Nâng cấp [Cẩn thận], bùa bảo vệ, Bảo Điển, chat kênh Thế giới,..."
+              "text": "- **Ken:** tiền nạp; dùng cho Nâng cấp [Cẩn thận], bùa bảo vệ, Bảo Điển, chat kênh Thế giới,..."
             },
             {
               "text": "- **Vàng:** ăn Thỏi vàng trong trận; đủ 10.000 tự đổi thành 10.000 Xu khóa, phần dư giữ lại."
@@ -296,7 +296,7 @@
               "text": "- **Kiếm Xu:** bán đồ ở Chợ trời, đổi điểm năng động ở **Hương Lão Trần Bá**."
             },
             {
-              "text": "- **Đổi lượng:** **Hương Lão Trần Bá** đổi 50 Lượng lấy 50.000 Xu hoặc 55.000 Xu khóa."
+              "text": "- **Đổi Ken:** **Hương Lão Trần Bá** đổi 50 Ken lấy 50.000 Xu hoặc 55.000 Xu khóa."
             },
             {
               "text": "- **Trang bị khóa:** đồ mua bằng Xu khóa sẽ bị khóa."
@@ -449,7 +449,7 @@
               "text": "- **Chat riêng:** chỉ gửi được khi người bạn đang online."
             },
             {
-              "text": "- **Kênh Thế giới:** **Chức năng**, **Thế Giới**; mỗi tin tốn 1 Lượng."
+              "text": "- **Kênh Thế giới:** **Chức năng**, **Thế Giới**; mỗi tin tốn 1 Ken."
             },
             {
               "text": "- **Dải thông báo:** tin kênh Thế giới và tin nhắn riêng chạy trên dải thông báo phía trên màn hình."
@@ -603,7 +603,7 @@
               "text": "- **Nâng cấp:** chọn **Nâng cấp [Thường]**, đặt đồ và đá; đá càng nhiều, cấp đá càng cao thì càng dễ thành công."
             },
             {
-              "text": "- **Cẩn thận:** **Nâng cấp [Cẩn thận]** tốn thêm Lượng, tỉ lệ thành công cao hơn."
+              "text": "- **Cẩn thận:** **Nâng cấp [Cẩn thận]** tốn thêm Ken, tỉ lệ thành công cao hơn."
             },
             {
               "text": "- **Thất bại:** mất đá, bùa và phí; cấp tụt về mốc gần nhất +4, +8, +12 hoặc +14, dưới +4 thì giữ nguyên."
@@ -747,7 +747,7 @@
               "text": "Sứ quân là bang hội của người chơi. Mở ở **Chức năng**, **Sứ quân**:"
             },
             {
-              "text": "- **Lập sứ quân:** cần cấp 30 và 500 Lượng; tên 4 đến 14 ký tự, chọn một cờ hiệu."
+              "text": "- **Lập sứ quân:** cần cấp 30 và 500 Ken; tên 4 đến 14 ký tự, chọn một cờ hiệu."
             },
             {
               "text": "- **Vào sứ quân:** từ cấp 10; tìm sứ quân rồi bấm **Xin vào**, hoặc đồng ý lời mời."
@@ -911,13 +911,13 @@
               "text": "Bấm nút **Tích lũy** ở góc trên phải để mở **Đặc quyền**:"
             },
             {
-              "text": "- **VIP:** cấp theo tổng Lượng đã nạp; quyền lợi như thêm % kinh nghiệm, % vàng, và quà ở một số cấp."
+              "text": "- **VIP:** cấp theo tổng Ken đã nạp; quyền lợi như thêm % kinh nghiệm, % vàng, và quà ở một số cấp."
             },
             {
-              "text": "- **Trưởng thành:** bấm **Mua quỹ** bằng Lượng, rồi nhận quà khi nhân vật đạt từng mốc cấp."
+              "text": "- **Trưởng thành:** bấm **Mua quỹ** bằng Ken, rồi nhận quà khi nhân vật đạt từng mốc cấp."
             },
             {
-              "text": "- **Nạp tích lũy:** quà theo số Lượng nạp trong tháng; sang tháng mới tính lại từ đầu."
+              "text": "- **Nạp tích lũy:** quà theo số Ken nạp trong tháng; sang tháng mới tính lại từ đầu."
             },
             {
               "text": "- **Online:** quà theo số phút online trong ngày; sang ngày mới tính lại."
@@ -944,7 +944,7 @@
               "text": "- **Bảo Điển:** cấp Bảo Điển tăng theo EXP Bảo Điển; mỗi cấp có quà ở từng cột."
             },
             {
-              "text": "- **Các cột quà:** mỗi cột là một loại Bảo Điển; loại chưa có thì bấm **Nâng cấp** để mua bằng Lượng."
+              "text": "- **Các cột quà:** mỗi cột là một loại Bảo Điển; loại chưa có thì bấm **Nâng cấp** để mua bằng Ken."
             },
             {
               "text": "- **Không gộp:** mua loại này không mở quà của loại khác."
@@ -956,7 +956,7 @@
               "text": "- **Nhiệm vụ:** làm nhiệm vụ để nhận EXP Bảo Điển; nhiệm vụ ngày làm mới lúc nửa đêm."
             },
             {
-              "text": "- **Mua cấp:** dùng Lượng để lên ngay cấp kế tiếp."
+              "text": "- **Mua cấp:** dùng Ken để lên ngay cấp kế tiếp."
             },
             {
               "text": "- **Cấp tối đa:** EXP dư không được cộng thêm."
@@ -980,7 +980,7 @@
               "text": "- **Hiện tại:** chức năng đang được cập nhật; bấm nút chỉ hiện thông báo."
             },
             {
-              "text": "- **Lượng:** loại tiền có được khi nạp (xem trang Tiền tệ)."
+              "text": "- **Ken:** loại tiền có được khi nạp (xem trang Tiền tệ)."
             },
             {
               "text": "- **Quà theo mức nạp hiện có:** tab **VIP** và **Nạp tích lũy** trong **Đặc quyền** (nút **Tích lũy**)."

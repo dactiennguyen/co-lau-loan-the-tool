@@ -3,7 +3,7 @@
 //!
 //! Thứ tự an toàn khi dừng giữa chừng hay webhook báo lại: ghi dòng (mã giao dịch không trùng) → gửi thư (khoá chống trùng
 //! `donate:<mã>` theo nhân vật) → đổi dòng thành `credited`. Dòng còn `processing`/`failed` thì gửi lại cho đúng nhân vật
-//! đã ghi, thư trùng khoá không thêm Lượng lần hai.
+//! đã ghi, thư trùng khoá không thêm Ken lần hai.
 
 use game_core::donate::{
     self, memo, BankTx, Donation, DonationStatus, Recipient, DESCRIPTION_MAX, NOTE_MAX, TX_ID_MAX,
@@ -91,7 +91,7 @@ pub async fn receive(shared: &Shared, tx: BankTx) -> Result<Option<Donation>, St
     Ok(Some(row))
 }
 
-/// Gửi thư cảm ơn kèm Lượng cho nhân vật đã ghi trên dòng `d` (trạng thái `processing` hay `failed`), rồi đổi dòng
+/// Gửi thư cảm ơn kèm Ken cho nhân vật đã ghi trên dòng `d` (trạng thái `processing` hay `failed`), rồi đổi dòng
 /// thành `credited`. Gửi thư lỗi thì dòng thành `failed`.
 pub async fn credit(
     shared: &Shared,
@@ -139,11 +139,7 @@ pub async fn credit(
             set,
         )
         .await?;
-    tracing::info!(
-        "[ủng hộ] {} gửi {} Lượng cho nhân vật {to}",
-        d.tx_id,
-        d.luong
-    );
+    tracing::info!("[ủng hộ] {} gửi {} Ken cho nhân vật {to}", d.tx_id, d.luong);
     match done {
         Some(d) => Ok(d),
         // Người khác vừa đổi dòng (lần báo lại chạy cùng lúc): đọc lại.

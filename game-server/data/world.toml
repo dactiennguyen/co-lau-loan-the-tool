@@ -372,7 +372,7 @@ id = 10003
 name = "Trứng Gà"
 stack = 999
 
-# Bùa bảo vệ (mã 35–38, chồng 999, bán ở Cửa hàng [Lượng]): đặt kèm khi Nâng cấp ở Pháp sư thì thất bại không tụt cấp;
+# Bùa bảo vệ (mã 35–38, chồng 999, bán ở Cửa hàng [Ken]): đặt kèm khi Nâng cấp ở Pháp sư thì thất bại không tụt cấp;
 # bùa mất cả khi thành công. charm = N: dùng được cho lần nâng tới +N ("Bảo vệ không rớt cấp khi nâng cấp trang bị từ
 # cấp 1 đến cấp 8").
 [[item]]
@@ -400,13 +400,13 @@ stack = 999
 charm = 16
 
 # Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới), vé của trò Lật hình may mắn
-# ([lucky_flip] bên dưới, 1 vé mỗi lượt). Game gốc bán ở Cửa hàng [Lượng], 5 Lượng.
+# ([lucky_flip] bên dưới, 1 vé mỗi lượt). Game gốc bán ở Cửa hàng [Ken], 5 Ken.
 [[item]]
 id = 39
 name = "Vé may mắn"
 stack = 999
 
-# Chuyển hoá trang bị (mã 616–618, chồng 999, Cửa hàng [Lượng]): chuyển cấp cường hoá của món nguồn sang món +0 cùng
+# Chuyển hoá trang bị (mã 616–618, chồng 999, Cửa hàng [Ken]): chuyển cấp cường hoá của món nguồn sang món +0 cùng
 # loại, bậc bằng hoặc cao hơn, ở Pháp sư. transmute = N: món nguồn tối đa +N.
 [[item]]
 id = 616
@@ -789,7 +789,7 @@ revive_hp_percent = 30   # dòng hồi sinh của cánh: HP về 0 thì bốc x%
 points_per_gold = 2     # điểm mỗi thỏi vàng (0: thỏi vàng không cho điểm)
 cap = 10000             # thanh đầy ở chừng này điểm
 period = "week"         # "week": từ 00:00 thứ Hai; "month": từ 00:00 ngày 1 (giờ Việt Nam)
-first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Lượng
+first = { currency = 2, amount = 10 }       # currency: 0 Xu, 1 Xu khóa, 2 Ken
 next = { currency = 0, amount = 10000 }
 
 # Nhiệm vụ hằng ngày như game gốc (docs/app/events/14-npc.md#nhiệm-vụ-hàng-ngày): nhận ở Hương Lão Trần Bá (102),
@@ -846,7 +846,7 @@ kind = "upgrade"        # mỗi lần nâng cấp thành công ở Pháp sư
 count = 1
 
 # Pháp sư (docs/app/events/16-upgrade.md, crates/core/src/smith/): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
-# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (16 lần nâng `steps`: R, trần %, phí, Lượng;
+# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (16 lần nâng `steps`: R, trần %, phí, Ken;
 # Cẩn thận, luyện đá, tách đá, trần + theo cấp, Đổi hệ, Ghép nhẫn, Linh thú) chép từ `SmithRules::default()` của code
 # (docs/rules/smith.md#dữ-liệu): số trong world.toml là mặc định, admin sửa được (khoá `smith`). Đổi số mặc định thì sửa
 # code rồi chạy lại tools/smith-to-toml.py (test so hai bên).
@@ -1175,7 +1175,7 @@ quality = 2
 epic_rate = 10
 lock_from = [9, 10]
 
-# Đổi lượng ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa",
+# Đổi Ken ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa",
 # không giới hạn mỗi ngày (đo 41 lần liền).
 [luong_exchange]
 npc = 102
@@ -1197,8 +1197,8 @@ price_max = 100000000
 listings_max = 20
 
 # Ủng hộ trên trang web (docs/rules/donate.md): chuyển khoản theo mã VietQR, nội dung có tên tài khoản, dịch vụ báo số
-# dư gọi webhook, server gửi thư cảm ơn kèm Lượng (trang web không nói Lượng). Tắt và chưa có ngân hàng cho tới khi chủ
-# game điền ở trang quản trị (khoá donate). luong_per_thousand: Lượng mỗi 1.000 đồng; bonus: bậc thưởng thêm theo số
+# dư gọi webhook, server gửi thư cảm ơn kèm Ken (trang web không nói Ken). Tắt và chưa có ngân hàng cho tới khi chủ
+# game điền ở trang quản trị (khoá donate). luong_per_thousand: Ken mỗi 1.000 đồng; bonus: bậc thưởng thêm theo số
 # tiền một lần chuyển. Số project đặt.
 [donate]
 enabled = false
@@ -1645,13 +1645,13 @@ level = 200
 gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
 
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
-# 1 Xu khóa, 2 Lượng), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
+# 1 Xu khóa, 2 Ken), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
 # món nhận được đã khoá giao dịch. Phí theo s2c/1272 của game gốc. Bảng quà Trứng Gà, Linh Điểu, Thần Ưng đo trên log
 # đập của app (31/10–23/11); Thần Ưng, Phượng Hoàng, Thần Long, Bình Huyết Linh (Đầy), hai rương là suy luận (04/12,
 # docs/rules/open.md#bảng-suy-luận): cùng khuôn với hai trứng đã đo, khoảng 60% là phần "hoàn vốn" (Xu khóa ở trứng rẻ,
 # đá ở trứng Xu), phần còn lại là búa, bình, nguyên liệu, và một phần hiếm cấp đá cao hơn. Code có bản giống hệt
 # (open::defaults, dùng khi file không khai [[open]]): sửa bảng thì sửa cả hai, test báo khi lệch. Giá trị trung bình mỗi lần
-# khoảng 40–55% phí (Trứng Gà, Linh Điểu đo được khoảng 50–55%, lấy Đá cấp 6 ≈ 2 Lượng).
+# khoảng 40–55% phí (Trứng Gà, Linh Điểu đo được khoảng 50–55%, lấy Đá cấp 6 ≈ 2 Ken).
 # Trứng Gà: 1.876 lần (log app 01–27/11) [Đo]. weight = phần nghìn số lần ra phần quà đó.
 [[open]]
 item = 10003
@@ -1972,7 +1972,7 @@ text = "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tì
 [[npc.menu]]
 label = "Mã quà tặng"
 [[npc.menu]]
-label = "Đổi lượng"
+label = "Đổi Ken"
 [[npc.menu]]
 label = "Nhiệm vụ hàng ngày"
 [[npc.menu]]
@@ -2050,7 +2050,7 @@ label = "Vũ khí\n[Xu khóa]"
 [[npc.menu]]
 label = "Dược phẩm"
 [[npc.menu]]
-label = "Cửa hàng [Lượng]"
+label = "Cửa hàng [Ken]"
 
 [[npc]]
 id = 161
@@ -15735,7 +15735,7 @@ name = "Nhẫn Chữ Thập"
 equip = { slot = "ring", level = 51, attack = 15 }
 
 # Cửa hàng: id là mã cửa hàng của game gốc (byte đầu của s2c/1190), slot là ô cửa hàng (số gửi trong c2s/1190),
-# currency 0 Xu, 1 Xu khóa (món mua bị khoá giao dịch), 2 Lượng; dòng có currency riêng thì theo dòng.
+# currency 0 Xu, 1 Xu khóa (món mua bị khoá giao dịch), 2 Ken; dòng có currency riêng thì theo dòng.
 
 # Lái Buôn 106: Vũ khí [Xu] (cửa hàng 0 của game gốc).
 [[shop]]
@@ -15822,11 +15822,11 @@ rows = [
   { slot = 6, item = 10002, price = 500, currency = 1 },
 ]
 
-# Lái Buôn 106: Cửa hàng [Lượng] (cửa hàng 8 của game gốc).
+# Lái Buôn 106: Cửa hàng [Ken] (cửa hàng 8 của game gốc).
 [[shop]]
 id = 8
 npc = 106
-name = "Cửa hàng [Lượng]"
+name = "Cửa hàng [Ken]"
 currency = 2
 rows = [
   { slot = 3, item = 7, price = 7 },

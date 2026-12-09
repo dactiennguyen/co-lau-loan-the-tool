@@ -215,8 +215,8 @@ pub(crate) struct Conn {
     pub(crate) gift: game_core::giftcode::Guard,
     /// Lần đổi khu thành công gần nhất (`zones::SWITCH_GAP`).
     pub(crate) zone_switched: Option<std::time::Instant>,
-    /// `CatalogCell::shop_version` lúc gửi gói Shop hay menu Đổi Lượng gần nhất (0: chưa mở). Admin đổi cửa hàng sau
-    /// đó thì Buy, Đổi Lượng bị từ chối và client nhận bản mới (`handlers/smith.rs`).
+    /// `CatalogCell::shop_version` lúc gửi gói Shop hay menu Đổi Ken gần nhất (0: chưa mở). Admin đổi cửa hàng sau
+    /// đó thì Buy, Đổi Ken bị từ chối và client nhận bản mới (`handlers/smith.rs`).
     pub(crate) shop_version: u64,
     /// Mã gói đang xử lý (`router.rs`): nguồn của các dòng lịch sử đồ (`history::source`).
     pub(crate) op: u16,

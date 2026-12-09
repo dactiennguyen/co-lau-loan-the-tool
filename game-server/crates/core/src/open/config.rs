@@ -87,7 +87,7 @@ impl GearGift {
 pub struct OpenDef {
     pub item: u32,
     pub fee: u64,
-    /// 0 Xu, 1 Xu khóa, 2 Lượng (như loại tiền trong gói tin).
+    /// 0 Xu, 1 Xu khóa, 2 Ken (như loại tiền trong gói tin).
     pub currency: u8,
     /// Cấp nhân vật thấp nhất được mở (cấp mặc của món ở game gốc); 0 là không đòi.
     #[serde(default)]
@@ -210,8 +210,8 @@ fn rare_shares(cat: &Catalog, o: &OpenDef) -> std::collections::BTreeMap<Rare, f
     out
 }
 
-/// Giá trị một đơn vị quà tính bằng Xu: Xu, Xu khóa tính thẳng, Lượng theo Đổi Lượng (`xu / luong`); món theo giá cửa
-/// hàng mua lại (`sell`), không có thì giá rẻ nhất ở cửa hàng NPC (Lượng đổi ra Xu như trên). `None`: món chưa có giá
+/// Giá trị một đơn vị quà tính bằng Xu: Xu, Xu khóa tính thẳng, Ken theo Đổi Ken (`xu / luong`); món theo giá cửa
+/// hàng mua lại (`sell`), không có thì giá rẻ nhất ở cửa hàng NPC (Ken đổi ra Xu như trên). `None`: món chưa có giá
 /// nào (đá, nguyên liệu, trứng…), kỳ vọng không tính được món đó.
 pub fn unit_value(cat: &Catalog, item: u32) -> Option<f64> {
     match Currency::of_item(item) {

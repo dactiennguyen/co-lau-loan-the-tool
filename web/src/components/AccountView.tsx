@@ -46,7 +46,7 @@ function CharacterCard({ c }: { c: Character }) {
         {c.map && <Row label="Đang ở">{c.map}</Row>}
         <Row label="Xu">{nf.format(c.xu)}</Row>
         <Row label="Xu khóa">{nf.format(c.xuKhoa)}</Row>
-        <Row label="Lượng">{nf.format(c.luong)}</Row>
+        <Row label="Ken">{nf.format(c.luong)}</Row>
       </dl>
     </section>
   );

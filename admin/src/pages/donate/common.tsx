@@ -23,7 +23,7 @@ export function StatusTag({ status, name }: { status: DonationStatus; name: stri
   return <Tag style={{ color: c, background: tint(c, 0.14), borderColor: tint(c, 0.4), marginInlineEnd: 0 }}>{name}</Tag>
 }
 
-/** Lượng, tô màu Lượng như các trang khác. */
+/** Ken, tô màu Ken như các trang khác. */
 export function Luong({ v, bonus }: { v: number; bonus?: number }) {
   return (
     <span className="num">
@@ -33,7 +33,7 @@ export function Luong({ v, bonus }: { v: number; bonus?: number }) {
   )
 }
 
-/** Thẻ tổng: tiền to, dưới là số giao dịch và Lượng. */
+/** Thẻ tổng: tiền to, dưới là số giao dịch và Ken. */
 export function TotalsCard({ label, t, tone, hint }: { label: string; t?: DonationTotals; tone?: string; hint?: string }) {
   return (
     <Card size="small" style={{ height: '100%' }}>
@@ -46,7 +46,7 @@ export function TotalsCard({ label, t, tone, hint }: { label: string; t?: Donati
           {t ? `${formatCount(t.count)} giao dịch · ` : ''}
           {t ? (
             <>
-              <span style={{ color: GAME.currency.luong }}>{formatCount(t.luong)}</span> Lượng
+              <span style={{ color: GAME.currency.luong }}>{formatCount(t.luong)}</span> Ken
             </>
           ) : null}
         </span>

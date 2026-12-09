@@ -1,8 +1,8 @@
 //! Ủng hộ trên trang web (docs/rules/donate.md): người chơi chuyển khoản theo mã VietQR với nội dung có tên tài khoản,
-//! dịch vụ báo biến động số dư gọi webhook, server ghi lại từng giao dịch và gửi thư cảm ơn kèm Lượng cho nhân vật của
-//! tài khoản. Trang web chỉ nói "ủng hộ", không nói Lượng (chủ game đặt 07/12).
+//! dịch vụ báo biến động số dư gọi webhook, server ghi lại từng giao dịch và gửi thư cảm ơn kèm Ken cho nhân vật của
+//! tài khoản. Trang web chỉ nói "ủng hộ", không nói Ken (chủ game đặt 07/12).
 //!
-//! Luật thuần ở đây: trạng thái giao dịch, quyết định ghi nhận (`decide`), số Lượng (`quote`), thư (`thank_mail`).
+//! Luật thuần ở đây: trạng thái giao dịch, quyết định ghi nhận (`decide`), số Ken (`quote`), thư (`thank_mail`).
 //! Ghi database và gửi thư: `game_server::donate`.
 
 mod config;
@@ -17,7 +17,7 @@ use strum::EnumIter;
 use crate::action::Translate;
 use crate::mail::{MailText, NewMail};
 
-/// Lượng của một thư, nhiều nhất (như thư quản trị viên gửi).
+/// Ken của một thư, nhiều nhất (như thư quản trị viên gửi).
 pub const LUONG_MAIL_MAX: u64 = 1_000_000_000;
 /// Độ dài mã giao dịch và nội dung lưu lại, dài nhất (ký tự).
 pub const TX_ID_MAX: usize = 120;
@@ -132,7 +132,7 @@ pub struct Donation {
     /// Tên tài khoản tìm được trong nội dung (hay quản trị viên chọn).
     pub username: Option<String>,
     pub character_id: Option<i64>,
-    /// Lượng gửi (hay sẽ gửi) kèm thư, đã gồm thưởng.
+    /// Ken gửi (hay sẽ gửi) kèm thư, đã gồm thưởng.
     pub luong: u64,
     pub bonus_percent: u32,
     pub note: Option<String>,
@@ -153,14 +153,14 @@ pub fn mail_key(tx_id: &str) -> String {
     format!("donate:{tx_id}")
 }
 
-/// Số Lượng của một lần ủng hộ.
+/// Số Ken của một lần ủng hộ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Quote {
     pub luong: u64,
     pub bonus_percent: u32,
 }
 
-/// `amount` đồng ra Lượng: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của bậc thưởng cao nhất
+/// `amount` đồng ra Ken: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của bậc thưởng cao nhất
 /// đạt được (làm tròn xuống), tối đa `LUONG_MAIL_MAX`.
 pub fn quote(r: &DonateRules, amount: u64) -> Quote {
     let base = amount as u128 * r.luong_per_thousand as u128 / 1000;
@@ -191,7 +191,7 @@ pub enum Recipient {
     },
 }
 
-/// Kết quả xét một giao dịch: trạng thái ghi lại, người nhận, số Lượng, ghi chú.
+/// Kết quả xét một giao dịch: trạng thái ghi lại, người nhận, số Ken, ghi chú.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Decision {
     pub status: DonationStatus,
@@ -222,7 +222,7 @@ pub fn decide(r: &DonateRules, tx: &BankTx, to: &Recipient) -> Decision {
         DonationStatus::Outgoing
     } else if amount == 0 || amount > AMOUNT_MAX {
         d.quote = Quote::default();
-        // Không giữ người nhận: dòng này không bao giờ được gửi lại (gửi lại sẽ thành thư 0 Lượng).
+        // Không giữ người nhận: dòng này không bao giờ được gửi lại (gửi lại sẽ thành thư 0 Ken).
         d.username = None;
         d.character_id = None;
         // Ghi chú cho người vận hành (trang quản trị), không phải lời cho người chơi.
@@ -240,7 +240,7 @@ pub fn decide(r: &DonateRules, tx: &BankTx, to: &Recipient) -> Decision {
     d
 }
 
-/// Thư cảm ơn kèm `luong` Lượng cho lần ủng hộ `amount` đồng; khoá chống trùng theo mã giao dịch.
+/// Thư cảm ơn kèm `luong` Ken cho lần ủng hộ `amount` đồng; khoá chống trùng theo mã giao dịch.
 pub fn thank_mail(tx_id: &str, amount: u64, luong: u64, text: Translate) -> NewMail {
     let body = DonateText::MailBody {
         amount: crate::wallet::amount_text(amount),

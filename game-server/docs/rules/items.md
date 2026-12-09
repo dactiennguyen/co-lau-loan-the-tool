@@ -62,12 +62,12 @@ của túi, `c2s/84` ở game gốc, [inventory](../../../docs/app/inventory.md)
 - **Chỉ ngoài trận** [project đặt]: trong trận UseItem chỉ nhận bình (như Tăng Kinh Nghiệm), "Túi vải cấp 1 chỉ dùng
   được ngoài trận".
 - Sức chứa đổi thì server gửi lại cả gói Bag (với sức chứa mới) thay cho BagSlots, cùng CharacterInfo.
-- **Bán** ở Cửa hàng [Lượng] của Lái Buôn theo giá open beta: cấp 1, 2, 4 giá 10 Lượng, cấp 5 giá 20 Lượng
-  ([shops.md](shops.md#giá-open-beta)). **Cấp 3 giá 10 Lượng, ô 567, ngay sau cấp 2** [project đặt, 03/12: người dùng
-  chọn bán vì game gốc không có nguồn cấp 3 đã thấy]: Cửa hàng [Lượng] của open beta không bán cấp 3, và không thấy cấp
+- **Bán** ở Cửa hàng [Ken] của Lái Buôn theo giá open beta: cấp 1, 2, 4 giá 10 Ken, cấp 5 giá 20 Ken
+  ([shops.md](shops.md#giá-open-beta)). **Cấp 3 giá 10 Ken, ô 567, ngay sau cấp 2** [project đặt, 03/12: người dùng
+  chọn bán vì game gốc không có nguồn cấp 3 đã thấy]: Cửa hàng [Ken] của open beta không bán cấp 3, và không thấy cấp
   3 ở cửa hàng bản alpha, quà Phúc lợi (ngày, thăng cấp, online, nạp, tiêu, nạp đầu), Bạch Hổ, đập trứng, thư quà,
   nhiệm vụ, Cẩm nang, log app hay bản ghi vật phẩm của mọi gói đã bắt; thiếu cấp 3 thì người chơi kẹt ở 54 ô.
-- **Mua Ô Trống** bằng Lượng (hộp `com.mh.sqhe` của client cũ, phí chưa thấy) không làm.
+- **Mua Ô Trống** bằng Ken (hộp `com.mh.sqhe` của client cũ, phí chưa thấy) không làm.
 - Lưu: `characters.bag_extra` (ô mở thêm, 0…48; migration 0022), ô túi 0…89 ([storage.md](storage.md#bảng)).
 
 ## Tiền
@@ -79,14 +79,14 @@ Ba loại tiền như game gốc ([15-shops](../../../docs/app/events/15-shops.m
 |---|---|---|
 | Xu | thưởng trận, bán đồ | cửa hàng [Xu], phí Chợ trời |
 | Xu khóa | nhặt từ quái, quà nhiệm vụ ngày, boss | cửa hàng [Xu khóa] (đồ mua bị khoá), phí Pháp sư; thiếu thì lấy cả Xu ("không đủ sẽ sử dụng cả Xu") |
-| Lượng | tiền nạp của game gốc; ở đây chỉ có qua thư quà | Nâng cấp [Cẩn thận], cửa hàng [Lượng], đổi ra Xu ở Hương Lão |
+| Ken | tiền nạp của game gốc; ở đây chỉ có qua thư quà | Nâng cấp [Cẩn thận], cửa hàng [Ken], đổi ra Xu ở Hương Lão |
 
 - Trong thư và đồ trên đất, tiền là vật phẩm như game gốc (`s2c/1216`, đồ rơi `#41`) [Đo]: Xu `#40`, Xu khóa `#41`,
-  Lượng `#42`, số tiền ở số lượng; `[[item]]` không được dùng ba mã này.
-- Loại tiền trong gói tin: 0 Xu, 1 Xu khóa, 2 Lượng (loại 2 = Lượng như game gốc).
-- Thiếu tiền thì server trả câu của game gốc "Không đủ Xu để thực hiện" (hay Xu khóa, Lượng) [Đo].
+  Ken `#42`, số tiền ở số lượng; `[[item]]` không được dùng ba mã này.
+- Loại tiền trong gói tin: 0 Xu, 1 Xu khóa, 2 Ken (loại 2 = Ken như game gốc).
+- Thiếu tiền thì server trả câu của game gốc "Không đủ Xu để thực hiện" (hay Xu khóa, Ken) [Đo].
 - Phí Pháp sư: trừ Xu khóa trước, thiếu thì lấy cả Xu; cả hai cộng lại không đủ thì không trừ gì.
-- Mỗi loại tiền tối đa 1.000.000.000.000 (`XU_MAX`): nhận thư, nhặt tiền, đổi Lượng hay bán đồ mà vượt mức thì server
+- Mỗi loại tiền tối đa 1.000.000.000.000 (`XU_MAX`): nhận thư, nhặt tiền, đổi Ken hay bán đồ mà vượt mức thì server
   từ chối (món, thư vẫn còn đó) thay vì cắt bớt. Câu từ chối do project đặt (game gốc chưa đo).
 - Số tiền viết như game: "1.639" (dấu chấm mỗi ba chữ số).
 
@@ -417,7 +417,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - ❓ Mòn trong trận: cánh chỉ mất 1 độ bền cơ bản mỗi trận, không có phần mòn thêm theo lượt quái như các ô khác
   (`roll_wear` chỉ có 6 ô); game gốc chưa đo.
 - Sửa chữa tốn 5 búa (`hammers = 5`, `g` của bảng vật phẩm; popup "Cần 5 búa để sửa chữa"), như mục [Độ bền](#độ-bền).
-- Pháp sư nâng cánh **như Áo**: phí, Lượng, đá cần, tỉ lệ, rớt mốc, bùa bảo vệ, Tách đá theo cột áo
+- Pháp sư nâng cánh **như Áo**: phí, Ken, đá cần, tỉ lệ, rớt mốc, bùa bảo vệ, Tách đá theo cột áo
   ([smith.md](smith.md#chung)); số riêng của cánh chưa đo (project đặt). Chợ trời xếp vào "Vật Phẩm Khác".
 - **Trần cường hoá cánh theo cấp nhân vật** (`[gear.wing] plus_cap`, `smith::item_plus_cap`; chủ game đặt 07/12, game gốc
   cánh cấp 101 tới +16 [Cẩm nang]): nhân vật cấp ≤ 100 tới +8, 101–150 tới +12, từ 151 tới +16. Áp ở Nâng cấp, bản xem

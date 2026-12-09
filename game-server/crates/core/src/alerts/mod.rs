@@ -27,9 +27,9 @@ pub const EXACT_MAX: u64 = 3_000;
 /// Luật cảnh báo. Database lưu `code()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]
 pub enum AlertRule {
-    /// Lãi Xu, Xu khóa, Lượng trong một giờ hay một ngày quá ngưỡng (không kể quản trị viên, Chợ trời, thư).
+    /// Lãi Xu, Xu khóa, Ken trong một giờ hay một ngày quá ngưỡng (không kể quản trị viên, Chợ trời, thư).
     Money,
-    /// Nhận Xu, Xu khóa, Lượng qua Chợ trời và thư trong một ngày quá ngưỡng.
+    /// Nhận Xu, Xu khóa, Ken qua Chợ trời và thư trong một ngày quá ngưỡng.
     Transfer,
     /// EXP mỗi giờ gấp nhiều lần người cùng nhóm cấp.
     ExpRate,
@@ -389,7 +389,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MoneyNet {
     pub character_id: i64,
-    /// 40 Xu, 41 Xu khóa, 42 Lượng.
+    /// 40 Xu, 41 Xu khóa, 42 Ken.
     pub item_id: u32,
     pub source: String,
     pub hour: i64,

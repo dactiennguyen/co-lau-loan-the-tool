@@ -65,7 +65,7 @@ async fn the_gold_bar_key_is_read_checked_and_applied() {
         [
             "gold_bar: points_per_gold cần 0–1000",
             "gold_bar: cap cần 100–1000000000",
-            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Lượng)",
+            "gold_bar: first.currency 3 không có (0 Xu, 1 Xu khóa, 2 Ken)",
             "gold_bar: next.amount cần 1–1000000000",
         ]
     );
@@ -191,7 +191,7 @@ async fn gold_bar_history_is_listed_newest_first_and_filtered() {
             "name": "KiemKhach", "periodStart": "2026-12-07", "tier": "first", "currency": 2, "amount": 10,
             "cap": 10000, "before": 21500, "after": 11500 })
     );
-    // Ví của A: 10 Lượng lần đầu, 2 × 10.000 Xu các lần sau; trang người chơi có điểm còn lại của thanh.
+    // Ví của A: 10 Ken lần đầu, 2 × 10.000 Xu các lần sau; trang người chơi có điểm còn lại của thanh.
     let p = get(&app, &format!("/api/v1/admin/players/{a}"))
         .await
         .json();

@@ -1,4 +1,4 @@
-// Ủng hộ (docs/rules/donate.md): các hàm thuần chép theo server (`game_core::donate`), để trang Donate tính trước Lượng và
+// Ủng hộ (docs/rules/donate.md): các hàm thuần chép theo server (`game_core::donate`), để trang Donate tính trước Ken và
 // kiểm mẫu nội dung ngay khi gõ. Server mới là chốt chặn thật: Áp dụng cấu hình, Gửi quà đều kiểm lại.
 import type { DonateRules } from '@/types/donate'
 
@@ -12,7 +12,7 @@ export const PRESETS_MAX = 12
 export const BONUS_TIERS_MAX = 20
 export const TEXT_MAX = 100
 export const ACCOUNT_NUMBER_MAX = 19
-/** Lượng một thư cảm ơn, tối đa (`LUONG_MAIL_MAX`). */
+/** Ken một thư cảm ơn, tối đa (`LUONG_MAIL_MAX`). */
 export const LUONG_MAIL_MAX = 1_000_000_000
 /** Ghi chú của quản trị viên, tối đa (`NOTE_MAX`). */
 export const NOTE_MAX = 255
@@ -25,7 +25,7 @@ export interface Quote {
 }
 
 /**
- * `amount` đồng ra Lượng như `donate::quote`: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của
+ * `amount` đồng ra Ken như `donate::quote`: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của
  * bậc thưởng cao nhất đạt được (làm tròn xuống), tối đa `LUONG_MAIL_MAX`. Số đủ nhỏ để không tràn số JS (≤ 10^15).
  */
 export function quote(r: Pick<DonateRules, 'luong_per_thousand' | 'bonus'>, amount: number): Quote {
@@ -103,7 +103,7 @@ export function rulesProblems(r: DonateRules): string[] {
   if (r.presets.length > PRESETS_MAX) out.push(`Tối đa ${PRESETS_MAX} mức gợi ý`)
   if (r.presets.some((p) => p < r.min_amount || p > AMOUNT_MAX)) out.push('Mỗi mức gợi ý cần từ số tiền tối thiểu trở lên')
   if (r.luong_per_thousand > LUONG_PER_THOUSAND_MAX)
-    out.push(`Lượng mỗi 1.000 đ tối đa ${LUONG_PER_THOUSAND_MAX.toLocaleString('vi-VN')}`)
+    out.push(`Ken mỗi 1.000 đ tối đa ${LUONG_PER_THOUSAND_MAX.toLocaleString('vi-VN')}`)
   if (r.bonus.length > BONUS_TIERS_MAX) out.push(`Tối đa ${BONUS_TIERS_MAX} bậc thưởng`)
   if (r.bonus.some((t) => t.percent > BONUS_PERCENT_MAX)) out.push(`Thưởng mỗi bậc tối đa ${BONUS_PERCENT_MAX}%`)
   if (r.bonus.some((t) => t.min_amount < 1 || t.min_amount > AMOUNT_MAX)) out.push('Mốc của bậc thưởng cần từ 1 đ')

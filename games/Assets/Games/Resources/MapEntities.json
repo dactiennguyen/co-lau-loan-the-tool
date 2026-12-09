@@ -8,7 +8,7 @@
    "text": "Chào mừng con đến với Thanh Khê\nNếu cần gì hãy tới tìm ta.",
    "options": [
     "Mã quà tặng",
-    "Đổi lượng",
+    "Đổi Ken",
     "Nhiệm vụ hàng ngày",
     "Điểm năng động"
    ],
@@ -49,7 +49,7 @@
    "options": [
     "Vũ khí",
     "Dược phẩm",
-    "Cửa hàng [Lượng]"
+    "Cửa hàng [Ken]"
    ],
    "measured": true
   },

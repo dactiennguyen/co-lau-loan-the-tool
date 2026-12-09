@@ -61,7 +61,7 @@ fn arena() -> Catalog {
     cat
 }
 
-/// Dữ liệu đi kèm, vào game cạnh Lái Buôn (NPC 106: Vũ khí, Dược phẩm, Cửa hàng [Lượng]).
+/// Dữ liệu đi kèm, vào game cạnh Lái Buôn (NPC 106: Vũ khí, Dược phẩm, Cửa hàng [Ken]).
 fn market_world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.start = Start {
@@ -469,7 +469,7 @@ async fn base_hash_flow(store: Arc<dyn Store>, tag: &str) {
     let hashes: Vec<Option<&str>> = h.rows.iter().map(|r| r.base_hash.as_deref()).collect();
     assert_eq!(hashes, [None, None, Some("ab12")]);
 
-    // Bản sửa Đổi Lượng làm trên world.toml lúc đó, rồi world.toml đổi mục này.
+    // Bản sửa Đổi Ken làm trên world.toml lúc đó, rồi world.toml đổi mục này.
     let _one = PG_SERIAL.lock().await;
     let cat = Catalog::builtin();
     let first = shared_with(store.clone(), cat.clone());
@@ -482,7 +482,7 @@ async fn base_hash_flow(store: Arc<dyn Store>, tag: &str) {
         .await
         .unwrap();
     let same = shared_with(store.clone(), cat.clone());
-    // Chỉ xét câu của Đổi Lượng: database dùng chung có thể còn bản sửa cũ của mục khác.
+    // Chỉ xét câu của Đổi Ken: database dùng chung có thể còn bản sửa cũ của mục khác.
     let w = same.apply_saved().await.unwrap();
     assert!(!w.iter().any(|x| x.contains("luong_exchange")), "{w:?}");
     let mut changed = cat.clone();

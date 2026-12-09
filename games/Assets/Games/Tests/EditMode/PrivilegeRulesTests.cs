@@ -8,10 +8,10 @@ namespace Games.Tests
         [Test]
         public void Texts_match_com_g_t_sqr_for_RECHARGE_MONTHLY()
         {
-            Assert.AreEqual("12.345 Lượng", PrivilegeRules.RowTitle(12345));
-            Assert.AreEqual("100 Lượng", PrivilegeRules.RowTitle(100));
-            Assert.AreEqual("Đã nạp 0 Lượng", PrivilegeRules.Progress(0));
-            Assert.AreEqual("Đã nạp 1.500 Lượng", PrivilegeRules.Progress(1500));
+            Assert.AreEqual("12.345 Ken", PrivilegeRules.RowTitle(12345));
+            Assert.AreEqual("100 Ken", PrivilegeRules.RowTitle(100));
+            Assert.AreEqual("Đã nạp 0 Ken", PrivilegeRules.Progress(0));
+            Assert.AreEqual("Đã nạp 1.500 Ken", PrivilegeRules.Progress(1500));
         }
 
         [Test]

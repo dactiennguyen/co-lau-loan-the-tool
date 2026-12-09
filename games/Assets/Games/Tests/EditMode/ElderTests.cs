@@ -16,7 +16,7 @@ namespace Games.Tests
 {
     /// <summary>
     /// Hương Lão Trần Bá (docs/app/events/14-npc.md#hương-lão). Offline (<see cref="MockElder"/>, <see cref="WorldElder.AttachElder"/>):
-    /// Đổi lượng, Nhiệm vụ hàng ngày và Điểm năng động là menu con trong hộp thoại NPC như <c>s2c/57</c> của game gốc, Mã quà tặng mở
+    /// Đổi Ken, Nhiệm vụ hàng ngày và Điểm năng động là menu con trong hộp thoại NPC như <c>s2c/57</c> của game gốc, Mã quà tặng mở
     /// tab Giftcode như <c>s2c/1224</c>. Online: GiftCodeOpen mở tab Giftcode, DailyQuest vào tab Phụ của khung nhiệm vụ; menu con
     /// server làm (game-server/docs/rules/npc-menu.md, NetElderTests).
     /// </summary>
@@ -35,12 +35,12 @@ namespace Games.Tests
         public void Mock_exchanges_luong_and_reads_the_activity_points()
         {
             var s = new HudState { Money = { Luong = 120, Xu = 0, XuLock = 10_000 } };
-            ElderReply r = MockElder.Pick(s, 79, "Đổi lượng");
+            ElderReply r = MockElder.Pick(s, 79, "Đổi Ken");
             Assert.AreEqual("Con muốn đổi gì.", r.Text);
-            CollectionAssert.AreEqual(new[] { "50 lượng nhận 50.000 Xu", "50 lượng nhận 55.000 Xu khóa" }, r.Rows);
-            Assert.AreEqual("Bạn vừa nhận được 50.000 Xu", MockElder.Pick(s, 79, "50 lượng nhận 50.000 Xu").Toast);
-            Assert.AreEqual("Bạn vừa nhận được 55.000 Xu khóa", MockElder.Pick(s, 79, "50 lượng nhận 55.000 Xu khóa").Toast);
-            Assert.AreEqual("Không đủ Lượng để thực hiện", MockElder.Pick(s, 79, "50 lượng nhận 50.000 Xu").Toast);
+            CollectionAssert.AreEqual(new[] { "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa" }, r.Rows);
+            Assert.AreEqual("Bạn vừa nhận được 50.000 Xu", MockElder.Pick(s, 79, "50 Ken nhận 50.000 Xu").Toast);
+            Assert.AreEqual("Bạn vừa nhận được 55.000 Xu khóa", MockElder.Pick(s, 79, "50 Ken nhận 55.000 Xu khóa").Toast);
+            Assert.AreEqual("Không đủ Ken để thực hiện", MockElder.Pick(s, 79, "50 Ken nhận 50.000 Xu").Toast);
             Assert.AreEqual((20L, 50_000L, 65_000L), (s.Money.Luong, s.Money.Xu, s.Money.XuLock));
 
             r = MockElder.Pick(s, 79, "Điểm năng động");
@@ -99,7 +99,7 @@ namespace Games.Tests
 
                 e.Talk(elder);
                 NpcDialog dialog = e.Dialog;
-                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi lượng", "Nhiệm vụ hàng ngày", "Điểm năng động" }, dialog.Options);
+                CollectionAssert.AreEqual(new[] { "Mã quà tặng", "Đổi Ken", "Nhiệm vụ hàng ngày", "Điểm năng động" }, dialog.Options);
                 Click(dialog, 1);
                 Assert.IsTrue(dialog.Open, "menu con trong cùng hộp thoại");
                 Assert.AreSame(dialog, e.Dialog);

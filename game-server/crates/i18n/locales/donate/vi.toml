@@ -6,10 +6,10 @@ no_donation = "Không có giao dịch %{id}"
 not_assignable = "Giao dịch đang ở trạng thái %{status}: không chọn người nhận khác được"
 not_retryable = "Giao dịch đang ở trạng thái %{status}: không gửi lại được"
 not_ignorable = "Giao dịch đang ở trạng thái %{status}: không bỏ qua được"
-maybe_sent = "Giao dịch lỗi lúc gửi quà, thư có thể đã tới: bấm Gửi lại (thư trùng không cộng Lượng hai lần)"
+maybe_sent = "Giao dịch lỗi lúc gửi quà, thư có thể đã tới: bấm Gửi lại (thư trùng không cộng Ken hai lần)"
 no_account = "Không có tài khoản %{username}"
 no_character = "Tài khoản %{username} chưa tạo nhân vật"
-luong_too_much = "Lượng tối đa %{max} mỗi lần"
+luong_too_much = "Ken tối đa %{max} mỗi lần"
 note_too_long = "Ghi chú tối đa %{max} ký tự"
 
 [donate.mail]

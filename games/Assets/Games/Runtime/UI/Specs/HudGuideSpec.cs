@@ -72,7 +72,7 @@ namespace Games.UI.Specs
                 "battle_surrender_disabled", "a04", "a09", "a00", "a01", "a02", "a03", "a05", "a06", "a07", "a08", "slot-focus",
                 "ic_action_friend", "map-hero", "quest-tab-active", "quest-tab-inactive",
                 "i-event", "stamp_claimed", "stamp_expired",
-                "m-xu", "m-xu-lock", "m-gold",
+                "m-xu", "m-xu-lock", "m-gold", "m-ken",
             };
 
             public static readonly System.Collections.Generic.Dictionary<string, string> ArtKeys =

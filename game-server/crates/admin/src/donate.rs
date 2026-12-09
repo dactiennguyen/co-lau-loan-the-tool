@@ -1,5 +1,5 @@
 //! Ủng hộ (docs/rules/donate.md#trang-quản-trị): danh sách giao dịch, thống kê, gửi quà tay cho giao dịch chưa khớp
-//! tài khoản, gửi lại giao dịch dở, bỏ qua. Cài đặt (ngân hàng, tỉ lệ Lượng) là mục cấu hình `donate`
+//! tài khoản, gửi lại giao dịch dở, bỏ qua. Cài đặt (ngân hàng, tỉ lệ Ken) là mục cấu hình `donate`
 //! (`/config/donate`). Ghi dòng và gửi thư: `game_server::donate`.
 
 use axum::extract::State;
@@ -49,7 +49,7 @@ pub struct DonationOut {
     pub status_name: String,
     pub username: Option<String>,
     pub character_id: Option<i64>,
-    /// Lượng đã gửi (hay sẽ gửi), gồm thưởng.
+    /// Ken đã gửi (hay sẽ gửi), gồm thưởng.
     pub luong: u64,
     pub bonus_percent: u32,
     pub note: Option<String>,
@@ -365,7 +365,7 @@ pub(crate) struct AssignReq {
     /// Tên đăng nhập của người nhận.
     #[schema(example = "tieuho_99")]
     username: String,
-    /// Lượng gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).
+    /// Ken gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).
     #[serde(default)]
     luong: Option<u64>,
     #[serde(default)]
@@ -392,7 +392,7 @@ async fn find(a: &Admin, id: u64) -> Result<Donation, ApiError> {
 }
 
 /// Gửi quà cho giao dịch chưa có người nhận (không khớp tài khoản, chưa có nhân vật, dưới mức, lúc tắt): chọn tài khoản,
-/// Lượng (mặc định theo cài đặt), rồi gửi thư cảm ơn như webhook.
+/// Ken (mặc định theo cài đặt), rồi gửi thư cảm ơn như webhook.
 #[utoipa::path(post, path = "/donations/{id}/assign", tag = "Ủng hộ",
     params(("id" = u64, Path, description = "Mã giao dịch")),
     request_body = AssignReq,
@@ -400,7 +400,7 @@ async fn find(a: &Admin, id: u64) -> Result<Donation, ApiError> {
         (status = 200, body = ApiResponse<DonationOut>),
         (status = 404, description = "Không có giao dịch", body = ApiErrorBody),
         (status = 409, description = "Giao dịch đã có người nhận hay đã gửi", body = ApiErrorBody),
-        (status = 400, description = "Không có tài khoản, chưa có nhân vật, Lượng quá nhiều, ghi chú quá dài", body = ApiErrorBody),
+        (status = 400, description = "Không có tài khoản, chưa có nhân vật, Ken quá nhiều, ghi chú quá dài", body = ApiErrorBody),
     ))]
 pub(crate) async fn assign(
     State(a): State<Admin>,

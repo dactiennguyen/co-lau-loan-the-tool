@@ -60,8 +60,8 @@ khi cờ bật, mỗi lần `watch` dời đầu đoạn tới bây giờ. Các 
 
 Món 727 "Bùa Tự Động 1 giờ" có `use = { auto_minutes = 60 }`: dùng ngoài trận cộng 60 phút vào giờ của Bùa, cộng dồn không
 giới hạn [game gốc: mô tả món]. Notice "Đã dùng Bùa Tự Động 1 giờ: giờ tự động còn H:MM:SS" [project đặt], rồi AutoStatus loại
-100. 728, 729 (8 giờ, 24 giờ) đã ngừng dùng ở game gốc, không có công dụng. Cửa hàng [Lượng] chưa bán Bùa
-([shops](shops.md), giá đo 1 Lượng); bật bằng `tools/shops-from-docs.py`.
+100. 728, 729 (8 giờ, 24 giờ) đã ngừng dùng ở game gốc, không có công dụng. Cửa hàng [Ken] chưa bán Bùa
+([shops](shops.md), giá đo 1 Ken); bật bằng `tools/shops-from-docs.py`.
 
 ## Cấu hình
 

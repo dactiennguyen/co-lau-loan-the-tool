@@ -67,7 +67,7 @@ export function MailPage() {
     const gifts = [
       v.xu ? `${formatCount(v.xu)} Xu` : '',
       v.xuKhoa ? `${formatCount(v.xuKhoa)} Xu khóa` : '',
-      v.luong ? `${formatCount(v.luong)} Lượng` : '',
+      v.luong ? `${formatCount(v.luong)} Ken` : '',
       ...items.map((i) => `${i.name} ×${i.qty}`),
     ].filter(Boolean)
     // Gửi cho tất cả: nút Gửi chỉ bật khi gõ lại đúng số người nhận (không ném lỗi để giữ hộp mở).
@@ -144,7 +144,7 @@ export function MailPage() {
             <Row gutter={12}>
               {(['xu', 'xuKhoa', 'luong'] as const).map((k) => (
                 <Col xs={24} sm={8} key={k}>
-                  <Form.Item name={k} label={{ xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Lượng' }[k]}>
+                  <Form.Item name={k} label={{ xu: 'Xu', xuKhoa: 'Xu khóa', luong: 'Ken' }[k]}>
                     <InputNumber min={0} max={LIMITS.moneyMax} style={{ width: '100%' }} disabled={!canGift} {...numberInputProps} />
                   </Form.Item>
                 </Col>

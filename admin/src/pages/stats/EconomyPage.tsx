@@ -27,7 +27,7 @@ const RANGES = [7, 14, 30, 60] as const
 const CURRENCIES: { value: CurrencyKey; label: string }[] = [
   { value: 'xu', label: 'Xu' },
   { value: 'xuKhoa', label: 'Xu khóa' },
-  { value: 'luong', label: 'Lượng' },
+  { value: 'luong', label: 'Ken' },
 ]
 /** Số nguồn có màu riêng trên biểu đồ theo nguồn; còn lại gộp "Khác". */
 const TOP_SOURCES = 5

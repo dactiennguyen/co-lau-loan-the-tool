@@ -1,11 +1,11 @@
-# Cửa hàng NPC và Đổi lượng (docs/rules/shops.md).
+# Cửa hàng NPC và Đổi Ken (docs/rules/shops.md).
 # Lỗi: core::shops::ShopsError; thông báo: core::shops::ShopsNotice.
 [shops]
 no_shop = "Không có cửa hàng này"
 no_row = "Cửa hàng không có món này"
 bad_qty = "Số lượng không chính xác!"
 not_enough = "Không đủ %{currency} để thực hiện"
-no_exchange = "%{npc} không đổi lượng"
+no_exchange = "%{npc} không đổi Ken"
 come_closer = "Hãy lại gần %{npc}"
 no_option = "Không có lựa chọn này"
 stale = "Cửa hàng vừa cập nhật, hãy mở lại"
@@ -19,7 +19,7 @@ bought = "Bạn vừa mua thành công! %{qty} %{item}"
 bought_one = "Đã mua %{item}"
 bought_many = "Đã mua %{qty} %{item}"
 exchanged = "Bạn vừa nhận được %{amount} %{currency}"
-# Chữ trong gói: tên cửa hàng `shop = [...]` của NPC, lời và nút của menu Đổi lượng.
+# Chữ trong gói: tên cửa hàng `shop = [...]` của NPC, lời và nút của menu Đổi Ken.
 npc_shop_name = "Cửa hàng"
 exchange_text = "Con muốn đổi gì."
-exchange_label = "%{luong} lượng nhận %{amount} %{currency}"
+exchange_label = "%{luong} Ken nhận %{amount} %{currency}"

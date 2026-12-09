@@ -8,7 +8,7 @@ namespace Games.Dev
 {
     /// <summary>
     /// Server Sứ quân giả cho chế độ Offline và ảnh mock: nhận gói c2s 250 thật (<see cref="ClanMessages.ReadRequest"/>), đổi dữ liệu giả
-    /// theo luật của game-server/docs/rules/clan.md (bản rút gọn: không trừ Lượng, Xu, không chờ 24 giờ) và trả gói s2c 250 / 251 / Notice
+    /// theo luật của game-server/docs/rules/clan.md (bản rút gọn: không trừ Ken, Xu, không chờ 24 giờ) và trả gói s2c 250 / 251 / Notice
     /// thật vào router của <see cref="Client"/>, ngay trong lúc gửi. Tên trong dữ liệu là tên giữ chỗ (repo công khai).
     /// </summary>
     public sealed class MockClanServer
