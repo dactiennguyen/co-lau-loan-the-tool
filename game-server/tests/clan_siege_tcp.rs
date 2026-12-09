@@ -54,6 +54,7 @@ async fn ask(c: &mut Conn, opcode: u16, body: &[u8]) -> Vec<Frame> {
                 | s2c::PLAYER_MOVE
                 | s2c::PLAYER_UPDATE
                 | s2c::PLAYER_LOOK
+                | s2c::PLAYER_HP
         )
     });
     got

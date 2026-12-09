@@ -90,7 +90,8 @@ async fn wear_plus(store: &dyn Store, id: i64, plus: u8) {
 async fn ask(c: &mut Conn, opcode: u16, body: &[u8]) -> Vec<Frame> {
     let mut got = exchange(&mut c.0, &mut c.1, opcode, body).await;
     got.retain(|f| {
-        !(s2c::PLAYERS..=s2c::PLAYER_UPDATE).contains(&f.opcode) && f.opcode != s2c::PLAYER_LOOK
+        !(s2c::PLAYERS..=s2c::PLAYER_UPDATE).contains(&f.opcode)
+            && !matches!(f.opcode, s2c::PLAYER_LOOK | s2c::PLAYER_HP)
     });
     got
 }

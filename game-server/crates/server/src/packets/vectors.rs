@@ -57,7 +57,9 @@ use super::open::{
     batch_body as open_batch_body, fees_body as open_fees_body, result_body as open_result_body,
 };
 use super::players::client as players_client;
-use super::players::{chat_body, leave_body, look_body, move_body, players_body, update_body};
+use super::players::{
+    chat_body, leave_body, look_body, move_body, player_hp_body, players_body, update_body,
+};
 use super::quests::client as quests_client;
 use super::quests::{
     notice_body, npc_say_body, quest_done_body, quest_goals_body, quest_maps_body, quests_body,
@@ -78,7 +80,7 @@ use super::titles::titles_body;
 use super::zones::client as zones_client;
 use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
-use crate::presence::PlayerInfo;
+use crate::presence::{Hp, PlayerInfo};
 use game_core::arena::Flags;
 use game_core::chat::Channel;
 use game_core::daily::News as DailyNews;
@@ -169,6 +171,11 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         battle: false,
         state: 5,
         facing: 1,
+        // Máu (giao thức 16): thẻ mục tiêu "Tên lv12: 12.345/15.020".
+        hp: Hp {
+            now: 12_345,
+            max: 15_020,
+        },
         look: Look {
             pet: 9301,
             hat: 91100,
@@ -471,6 +478,19 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "PlayerLook",
             s2c::PLAYER_LOOK,
             look_body(other.id, &other.look).to_vec(),
+        ),
+        (
+            "s2c",
+            "PlayerHp",
+            s2c::PLAYER_HP,
+            player_hp_body(
+                other.id,
+                Hp {
+                    now: 9_876,
+                    max: 15_020,
+                },
+            )
+            .to_vec(),
         ),
         ("c2s", "Chat", c2s::CHAT, players_client::chat(1, CHAT_TEXT)),
         (

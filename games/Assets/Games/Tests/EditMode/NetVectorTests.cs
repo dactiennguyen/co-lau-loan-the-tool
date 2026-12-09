@@ -113,7 +113,7 @@ namespace Games.Tests
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
-            "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "c2s Chat", "s2c Chat", "s2c Chat(server)",
+            "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "s2c PlayerHp", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
             "c2s PickUp", "s2c GroundList", "s2c GroundAdd", "s2c GroundRemove",
             "c2s GiftCode", "s2c GiftCodeResult", "s2c GiftCodeResult(error)", "s2c GiftCodeOpen",
@@ -451,6 +451,7 @@ namespace Games.Tests
             Assert.AreEqual((91100, 71300, 400700, 130000, 1), (look.Hat, look.Clothing, look.Weapon, look.Wing, look.Aura));
             Assert.AreEqual((12, 4, false), (look.WeaponPlus, look.WeaponElement, look.HideHat));
             Assert.AreEqual(726, look.Title, "danh hiệu đang đeo (giao thức 13)");
+            Assert.AreEqual((12_345u, 15_020u), (a.Hp, a.HpMax), "máu cho thẻ mục tiêu (giao thức 16)");
             PlayerInfo b = list[1];
             Assert.AreEqual((1002ul, "Bạn Đồng Hành", true, 0, false), (b.Id, b.Name, b.Battle, b.State, b.FacingRight));
             Same(listBytes, PlayerMessages.Players(list), "Players mã hoá lại");
@@ -474,6 +475,10 @@ namespace Games.Tests
             (ulong lookId, PlayerLook pushed) = PlayerMessages.PlayerLookOf(lookBytes);
             Assert.AreEqual((1001ul, 9301, 400700, 12, 4), (lookId, pushed.Pet, pushed.Weapon, pushed.WeaponPlus, pushed.WeaponElement));
             Same(lookBytes, PlayerMessages.PlayerLookOf(1001, pushed), "PlayerLook");
+            byte[] hpBytes = V("s2c PlayerHp", Opcodes.S2C.PlayerHp).Bytes;
+            Assert.AreEqual((1001ul, 9_876u, 15_020u), PlayerMessages.PlayerHp(hpBytes));
+            Same(hpBytes, PlayerMessages.PlayerHp(1001, 9_876, 15_020), "PlayerHp");
+
             var unarmed = new PlayerLook();
             Assert.AreEqual(-1, PlayerMessages.PlayerLookOf(PlayerMessages.PlayerLookOf(7, unarmed)).look.WeaponElement, "i8 −1 khi không cầm vũ khí");
 

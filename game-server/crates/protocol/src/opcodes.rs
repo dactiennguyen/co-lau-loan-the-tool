@@ -218,6 +218,9 @@ pub mod s2c {
     pub const KICKED: u16 = 56;
     /// Người cùng khu đổi đồ hay thú cưng (như `s2c/1166` của game gốc): `u64 mã` rồi đuôi đồ của PlayerInfo.
     pub const PLAYER_LOOK: u16 = 57;
+    /// Máu người cùng khu đổi (hết trận, uống bình, hồi sinh, lên cấp, đổi đồ, cộng điểm…): `u64 mã, u32 máu, u32 máu tối
+    /// đa` như đoạn máu của khối người chơi (giao thức 16). Chỉ gửi khi khác lần báo trước.
+    pub const PLAYER_HP: u16 = 58;
     pub const DAILY_MENU: u16 = 60;
     pub const DAILY_QUEST: u16 = 61;
     pub const BOSS_HP: u16 = 70;

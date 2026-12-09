@@ -54,6 +54,7 @@ namespace Games.Tests
             var p = new MapPlayer { Look = new CharacterRecord { name = "NguoiChoiC", level = 88 }, Hp = 12345, HpMax = 15020 };
             Assert.AreEqual("NguoiChoiC lv88: 12.345/15.020", MapPlayer.PlayerLabel(p));
             Assert.AreEqual("", MapPlayer.PlayerLabel(null));
+            Assert.AreEqual("1.234.567/1.500.000", MapPlayer.HpText(1234567, 1500000), "thanh máu ô chọn ngăn nghìn như dòng mục tiêu");
             var c = new List<(float x, float y)> { MapAttack.PlayerSwitchPoint(300, 300), (400, 248), (500, 248) };
             Assert.AreEqual(0, MapAttack.NextTarget(c, -1, 0, 0, 1000, 500), "người chơi khác đứng đầu danh sách");
         }

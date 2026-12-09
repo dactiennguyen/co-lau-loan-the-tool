@@ -2,6 +2,7 @@ using System;
 using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Common;
+using Games.Core.Players;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.UI;
@@ -152,7 +153,8 @@ namespace Games.UI.Screens
             else _lag.Set(hpWidth);
             _subject = c;
             ApplyLag();
-            _hpText.text = $"{hp}/{maxHp}";
+            // Khung của mình giữ số trần như cũ; ô chọn người khác ngăn nghìn như dòng mục tiêu.
+            _hpText.text = _exp ? $"{hp}/{maxHp}" : MapPlayer.HpText(hp, maxHp);
             if (_exp)
             {
                 int perMille = Mathf.Clamp(Mathf.FloorToInt(expPercent * Spec.PercentDigits), 0, Spec.PerMille);

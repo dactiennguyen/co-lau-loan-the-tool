@@ -186,7 +186,8 @@ pub(crate) async fn arrive<W: AsyncWrite + Unpin>(
     out: &Outcome,
 ) -> SessionResult {
     let look = items::look_of(&shared.cat(), p, (shared.clock)());
-    let others = super::clan::join(shared, conn, &p.character, look).await;
+    let hp = presence::Hp::of(&shared.cat(), p);
+    let others = super::clan::join(shared, conn, &p.character, look, hp).await;
     let room = (p.character.map, presence::zone(conn));
     send(
         w,

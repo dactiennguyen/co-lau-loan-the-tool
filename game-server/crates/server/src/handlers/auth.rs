@@ -261,7 +261,8 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             send(w, s2c::ENTER_RESULT, &[1]).await?;
             send(w, s2c::CHARACTER_INFO, &info_body(cat, &p, now)).await?;
             let look = items::look_of(cat, &p, now);
-            let others = super::clan::join(shared, conn, &p.character, look).await;
+            let hp = presence::Hp::of(cat, &p);
+            let others = super::clan::join(shared, conn, &p.character, look, hp).await;
             let room = (p.character.map, presence::zone(conn));
             send(w, s2c::MAP, &map_body(cat, &shared.layouts, &p.character)).await?;
             super::zones::send_zone(w, room).await?;

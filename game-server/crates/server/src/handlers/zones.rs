@@ -85,7 +85,7 @@ pub(crate) async fn rejoin<W: AsyncWrite + Unpin>(
     };
     // Vị trí đang đứng là của kết nối (database có thể chưa lưu bước mới nhất).
     (c.map, c.x, c.y) = (pos.map, pos.x, pos.y);
-    let others = match presence::join(shared, conn, &c, None, pick) {
+    let others = match presence::join(shared, conn, &c, None, None, pick) {
         Ok(o) => o,
         Err(e) => {
             notice_with(w, &e).await?;

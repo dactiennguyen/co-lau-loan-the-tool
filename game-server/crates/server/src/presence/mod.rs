@@ -14,7 +14,7 @@ use crate::packets::friends::whisper_body;
 use game_core::items::Look;
 
 use crate::packets::players::{
-    body, chat_body, leave_body, look_body, move_body, players_body, update_body,
+    body, chat_body, leave_body, look_body, move_body, player_hp_body, players_body, update_body,
 };
 use crate::prelude::*;
 
@@ -55,8 +55,28 @@ pub struct PlayerInfo {
     /// Trạng thái di chuyển (`movement::state`) và hướng nhìn (0 trái, 1 phải).
     pub state: u8,
     pub facing: u8,
+    /// Máu người khác thấy ở thẻ mục tiêu; đổi thì nhận PlayerHp.
+    pub hp: Hp,
     /// Thú cưng và đồ đang mặc (`items::look`): người khác vẽ theo đây, đổi thì nhận PlayerLook.
     pub look: Look,
+}
+
+/// Máu của một người chơi cho người khác (thẻ mục tiêu "tên lv cấp: máu/máu tối đa", như `sqcc.t`/`sqcc.s` của bản ghi
+/// `s2c/1167` game gốc): máu tối đa sau đồ và chỉ số, đúng số của CharacterInfo; máu hiện tại không vượt máu tối đa.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Hp {
+    pub now: u32,
+    pub max: u32,
+}
+
+impl Hp {
+    pub fn of(cat: &Catalog, p: &Player) -> Self {
+        let max = stats::of(cat, p).max_hp;
+        Self {
+            now: p.character.hp.min(max),
+            max,
+        }
+    }
 }
 
 impl PlayerInfo {
@@ -79,6 +99,7 @@ impl PlayerInfo {
             battle,
             state: game_core::movement::state::STAND,
             facing: 1,
+            hp: Hp::default(),
             look: Look::NONE,
         }
     }
@@ -154,6 +175,7 @@ pub struct Session {
     level: u16,
     battle: bool,
     look: Look,
+    hp: Hp,
     map_chat: RateLimit,
     world_chat: RateLimit,
     whisper_chat: RateLimit,
@@ -447,6 +469,7 @@ impl Presence {
             level: 0,
             battle: false,
             look: Look::NONE,
+            hp: Hp::default(),
             map_chat: RateLimit::map(),
             world_chat: RateLimit::world(),
             whisper_chat: RateLimit::map(),
@@ -579,6 +602,14 @@ impl Presence {
         self.tell(s, s2c::PLAYER_UPDATE, |me| {
             (me.level, me.battle) = (level, battle);
             update_body(me.id, level, battle)
+        });
+    }
+
+    /// Máu hay máu tối đa đổi: cả khu nhận PlayerHp.
+    fn tell_hp(&self, s: &Session, hp: Hp) {
+        self.tell(s, s2c::PLAYER_HP, |me| {
+            me.hp = hp;
+            player_hp_body(me.id, hp)
         });
     }
 
@@ -719,8 +750,6 @@ pub(crate) async fn claim(shared: &Shared, conn: &mut Conn, char_id: i64) -> boo
     conn.session.is_some()
 }
 
-/// Vào bản đồ của `p` (sau khi đăng nhập, qua cổng, đổi khu): chọn khu, báo người khác. Gửi danh sách người bằng
-/// `send_players` sau gói Mobs của khu đó.
 /// Số người (trừ `id`) đang hiện ở từng khu của bản đồ `map`.
 fn zone_counts(players: &HashMap<i64, Entry>, id: i64, map: u16) -> Vec<u8> {
     let mut counts = vec![0u8; zones::ZONES as usize];
@@ -775,11 +804,14 @@ fn siege_zone(players: &HashMap<i64, Entry>, id: i64, map: u16, clan: u32) -> Op
     })
 }
 
+/// Vào bản đồ của `c` (sau khi đăng nhập, qua cổng, đổi khu): chọn khu, báo người khác. Gửi danh sách người bằng
+/// `send_players` sau gói Mobs của khu đó. `look`, `hp` `None` là giữ giá trị đã báo (đổi khu).
 pub(crate) fn join(
     shared: &Shared,
     conn: &mut Conn,
     c: &Character,
     look: Option<Look>,
+    hp: Option<Hp>,
     zone: Pick,
 ) -> Result<Vec<PlayerInfo>, ZonesError> {
     let battle = conn.in_battle();
@@ -787,16 +819,18 @@ pub(crate) fn join(
         return Ok(Vec::new());
     };
     let look = look.unwrap_or(s.look);
+    let hp = hp.unwrap_or(s.hp);
     let me = PlayerInfo {
         look,
+        hp,
         ..PlayerInfo::of(c, battle)
     };
-    let (level, prev) = (me.level, (s.level, s.battle, s.look, s.move_due));
-    (s.level, s.battle, s.look, s.move_due) = (level, battle, look, None);
+    let (level, prev) = (me.level, (s.level, s.battle, s.look, s.hp, s.move_due));
+    (s.level, s.battle, s.look, s.hp, s.move_due) = (level, battle, look, hp, None);
     match shared.presence.show(s, me, zone, Instant::now()) {
         Ok((_, others)) => Ok(others),
         Err(e) => {
-            (s.level, s.battle, s.look, s.move_due) = prev;
+            (s.level, s.battle, s.look, s.hp, s.move_due) = prev;
             Err(e)
         }
     }
@@ -850,8 +884,15 @@ pub(crate) fn flush(shared: &Shared, conn: &mut Conn, now: Instant) {
     }
 }
 
-/// `level`, `look` `None` là giữ giá trị đã báo. Cấp, trận đổi thì gửi PlayerUpdate; đồ, thú cưng đổi thì PlayerLook.
-pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, look: Option<Look>) {
+/// `level`, `look`, `hp` `None` là giữ giá trị đã báo. Cấp, trận đổi thì gửi PlayerUpdate; đồ, thú cưng đổi thì
+/// PlayerLook; máu hay máu tối đa đổi thì PlayerHp (chỉ khi khác lần báo trước).
+pub(crate) fn update(
+    shared: &Shared,
+    conn: &mut Conn,
+    level: Option<u16>,
+    look: Option<Look>,
+    hp: Option<Hp>,
+) {
     let battle = conn.in_battle();
     let Some(s) = conn.session.as_mut() else {
         return;
@@ -865,6 +906,10 @@ pub(crate) fn update(shared: &Shared, conn: &mut Conn, level: Option<u16>, look:
         s.look = look;
         shared.presence.restyle(s, look);
     }
+    if let Some(hp) = hp.filter(|h| *h != s.hp) {
+        s.hp = hp;
+        shared.presence.tell_hp(s, hp);
+    }
 }
 
 /// Danh hiệu đang đeo hết hạn lúc đang trong trận (`handlers::titles::watch`): bỏ khỏi dáng đang hiện, cả khu nhận PlayerLook;
@@ -873,7 +918,7 @@ pub(crate) fn drop_title(shared: &Shared, conn: &mut Conn) {
     let Some(look) = conn.session.as_ref().map(|s| Look { title: 0, ..s.look }) else {
         return;
     };
-    update(shared, conn, None, Some(look));
+    update(shared, conn, None, Some(look), None);
 }
 
 pub(crate) async fn chat<W: AsyncWrite + Unpin>(

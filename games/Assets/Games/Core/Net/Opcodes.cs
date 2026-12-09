@@ -39,6 +39,8 @@ namespace Games.Core.Net
         /// cửa sổ); S2C LuckyMilestones 201 (<c>u8 trạng thái, u64 bắt đầu, u64 kết thúc, u32 đã lật trong đợt, u8 n, n × mốc</c>),
         /// server gửi sau mỗi LuckyResult được và lúc vào game khi có đợt; chữ LuckyResult có thể thêm dòng "Đạt mốc N lượt…". Không gói
         /// cũ nào đổi byte.
+        /// 16 (cùng đợt, máu người khác; game-server/docs/rules/multiplayer.md#máu-người-khác-thấy): khối người chơi (Players, PlayerEnter,
+        /// người trong DuelStart, WatchStart, ArenaMatchFound) thêm <c>u32 máu, u32 máu tối đa</c> sau <c>u8 hướng</c>; S2C PlayerHp 58.
         /// </summary>
         public const int ProtocolVersion = 16;
 
@@ -217,6 +219,8 @@ namespace Games.Core.Net
             public const int Kicked = 56;
             /// <summary>Người cùng khu đổi đồ hay thú cưng (như <c>s2c/1166</c> của game gốc).</summary>
             public const int PlayerLook = 57;
+            /// <summary>Máu người cùng khu đổi: <c>u64 mã, u32 máu, u32 máu tối đa</c> (giao thức 16).</summary>
+            public const int PlayerHp = 58;
             public const int DailyMenu = 60;
             public const int DailyQuest = 61;
             public const int BossHp = 70;

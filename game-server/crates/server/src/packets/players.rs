@@ -5,7 +5,7 @@ use game_core::chat::Channel;
 use crate::prelude::*;
 use game_core::items::Look;
 
-use crate::presence::PlayerInfo;
+use crate::presence::{Hp, PlayerInfo};
 
 impl PlayerInfo {
     pub(crate) fn write(&self, w: Writer) -> Writer {
@@ -23,8 +23,13 @@ impl PlayerInfo {
             .u8(self.battle as u8)
             .u8(self.state)
             .u8(self.facing);
-        write_look(w, &self.look)
+        write_look(write_hp(w, self.hp), &self.look)
     }
+}
+
+/// Máu trong khối người chơi và PlayerHp: `u32 máu, u32 máu tối đa` (giao thức 16, docs/rules/multiplayer.md#máu-người-khác-thấy).
+fn write_hp(w: Writer, hp: Hp) -> Writer {
+    w.u32(hp.now).u32(hp.max)
 }
 
 /// Đuôi của PlayerInfo và PlayerLook: `u16 thú cưng, i32 nón, i32 áo, i32 vũ khí, i32 cánh, i32 hào quang,
@@ -76,6 +81,10 @@ pub(crate) fn update_body(id: i64, level: u16, battle: bool) -> Arc<[u8]> {
     body(Writer::new().u64(id as u64).u16(level).u8(battle as u8))
 }
 
+pub(crate) fn player_hp_body(id: i64, hp: Hp) -> Arc<[u8]> {
+    body(write_hp(Writer::new().u64(id as u64), hp))
+}
+
 pub(crate) fn look_body(id: i64, look: &Look) -> Arc<[u8]> {
     body(write_look(Writer::new().u64(id as u64), look))
 }
@@ -114,7 +123,15 @@ pub mod client {
             battle: rd.u8()? == 1,
             state: rd.u8()?,
             facing: rd.u8()?,
+            hp: read_hp(rd)?,
             look: read_look(rd)?,
+        })
+    }
+
+    fn read_hp(rd: &mut Reader) -> Option<Hp> {
+        Some(Hp {
+            now: rd.u32()?,
+            max: rd.u32()?,
         })
     }
 
@@ -167,6 +184,13 @@ pub mod client {
     pub fn player_update(payload: &[u8]) -> Option<(i64, u16, bool)> {
         let mut rd = Reader::new(payload);
         let v = (rd.u64()? as i64, rd.u16()?, rd.u8()? == 1);
+        rd.done().then_some(v)
+    }
+
+    /// PlayerHp: `(mã nhân vật, máu)`.
+    pub fn player_hp(payload: &[u8]) -> Option<(i64, Hp)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u64()? as i64, read_hp(&mut rd)?);
         rd.done().then_some(v)
     }
 

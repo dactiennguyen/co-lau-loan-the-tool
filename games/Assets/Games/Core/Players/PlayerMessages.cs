@@ -20,6 +20,9 @@ namespace Games.Core.Players
         /// <summary>Trạng thái di chuyển như Move (<c>PlayerTrackSpec</c>).</summary>
         public int State;
         public bool FacingRight;
+        /// <summary>Máu và máu tối đa (sau đồ, chỉ số) cho thẻ mục tiêu "tên lv cấp: máu/máu tối đa", như <c>sqcc.t</c>,
+        /// <c>sqcc.s</c> của bản ghi <c>s2c/1167</c> game gốc (giao thức 16; đổi bằng PlayerHp).</summary>
+        public uint Hp, HpMax;
         public PlayerLook Look = new PlayerLook();
     }
 
@@ -90,6 +93,8 @@ namespace Games.Core.Players
             p.Battle = r.U8() == 1;
             p.State = r.U8();
             p.FacingRight = r.U8() == 1;
+            p.Hp = r.U32();
+            p.HpMax = r.U32();
             p.Look = ReadLook(r);
             return p;
         }
@@ -106,10 +111,10 @@ namespace Games.Core.Players
 
         internal static PacketWriter WritePlayer(PacketWriter w, PlayerInfo p) =>
             WriteLook(w.U64(p.Id).Str(p.Name).U16(p.Level).U8(p.Element).Raw(p.Appearance).U16(p.X).U16(p.Y).U8(p.Battle ? 1 : 0).U8(p.State)
-                .U8(p.FacingRight ? 1 : 0), p.Look ?? new PlayerLook());
+                .U8(p.FacingRight ? 1 : 0).U32(p.Hp).U32(p.HpMax), p.Look ?? new PlayerLook());
 
         /// <summary>Players (S2C 50): <c>u16 n</c>, n người (<c>u64 mã, str tên, u16 cấp, u8 hệ, 6 × u8 ngoại hình, u16 x,
-        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng</c>, rồi đồ như PlayerLook: <c>u16 thú cưng, i32 nón, i32 áo, i32 vũ khí,
+        /// u16 y, u8 trong trận, u8 trạng thái, u8 hướng, u32 máu, u32 máu tối đa</c>, rồi đồ như PlayerLook: <c>u16 thú cưng, i32 nón, i32 áo, i32 vũ khí,
         /// i32 cánh, i32 hào quang, u8 cường hoá vũ khí, i8 hệ vũ khí, u8 Ẩn Nón, u16 danh hiệu</c>). Cả danh sách người trong khu lúc vào bản đồ,
         /// qua cổng, đổi khu (không có mình).</summary>
         public static List<PlayerInfo> Players(byte[] payload)
@@ -173,6 +178,18 @@ namespace Games.Core.Players
         }
 
         public static byte[] PlayerUpdate(ulong id, int level, bool battle) => new PacketWriter().U64(id).U16(level).U8(battle ? 1 : 0).ToArray();
+
+        /// <summary>PlayerHp (S2C 58): <c>u64 mã, u32 máu, u32 máu tối đa</c>. Khi máu hay máu tối đa của người đó đổi (hết trận,
+        /// uống bình, lên cấp, đổi đồ, cộng điểm…).</summary>
+        public static (ulong id, uint hp, uint hpMax) PlayerHp(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = (r.U64(), r.U32(), r.U32());
+            r.End();
+            return v;
+        }
+
+        public static byte[] PlayerHp(ulong id, uint hp, uint hpMax) => new PacketWriter().U64(id).U32(hp).U32(hpMax).ToArray();
 
         /// <summary>PlayerLook (S2C 57): <c>u64 mã</c> rồi đồ như đuôi của Players. Khi người đó mặc, cởi đồ hay thú cưng,
         /// cường hoá vũ khí.</summary>

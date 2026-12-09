@@ -10,7 +10,7 @@ use game_core::model::Player;
 use game_core::rules::RegisterForm;
 use game_protocol::{c2s, s2c, write_frame as raw_write, Frame, Reader};
 use game_server::client::{self, read_frame, write_frame};
-use game_server::{serve, PlayerInfo, Presence, Shared, MAX_LOGIN_FAILS};
+use game_server::{serve, Hp, PlayerInfo, Presence, Shared, MAX_LOGIN_FAILS};
 use game_storage::PgStore;
 use game_storage::{MemoryStore, Store, Update};
 use tokio::io::AsyncWriteExt;
@@ -211,6 +211,7 @@ fn from_others(opcode: u16) -> bool {
             | s2c::PLAYER_MOVE
             | s2c::PLAYER_UPDATE
             | s2c::PLAYER_LOOK
+            | s2c::PLAYER_HP
             | s2c::CHAT
     )
 }
@@ -233,6 +234,21 @@ async fn exchange_all(
     body: &[u8],
 ) -> Vec<Frame> {
     write_frame(w, opcode, body).await.unwrap();
+    write_frame(w, c2s::PING, &0xC0FFEEu32.to_be_bytes())
+        .await
+        .unwrap();
+    let mut got = Vec::new();
+    loop {
+        let f = read_frame(r).await.unwrap();
+        if f.opcode == s2c::PONG {
+            return got;
+        }
+        got.push(f);
+    }
+}
+
+/// Các gói đang chờ tới (gói người khác đẩy sang): gửi một Ping, đọc tới Pong.
+async fn pushed(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> Vec<Frame> {
     write_frame(w, c2s::PING, &0xC0FFEEu32.to_be_bytes())
         .await
         .unwrap();
@@ -1640,13 +1656,20 @@ async fn wait_for(r: &mut OwnedReadHalf, opcode: u16) -> Frame {
 }
 
 async fn start_multi() -> (std::net::SocketAddr, Arc<Presence>) {
+    let (addr, presence, _) = start_multi_store().await;
+    (addr, presence)
+}
+
+/// Như `start_multi`, kèm store để test sửa thẳng nhân vật.
+async fn start_multi_store() -> (std::net::SocketAddr, Arc<Presence>, Arc<MemoryStore>) {
     let mut cat = Catalog::sample();
     for p in cat.portals.iter_mut() {
         p.min_level = 1;
     }
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let shared = Shared::with_today(Arc::new(MemoryStore::default()), || Date {
+    let store = Arc::new(MemoryStore::default());
+    let shared = Shared::with_today(store.clone(), || Date {
         year: 2026,
         month: 11,
         day: 29,
@@ -1656,7 +1679,7 @@ async fn start_multi() -> (std::net::SocketAddr, Arc<Presence>) {
     .with_seed(7);
     let presence = shared.presence.clone();
     tokio::spawn(serve(listener, shared));
-    (addr, presence)
+    (addr, presence, store)
 }
 
 async fn new_player(
@@ -1711,6 +1734,10 @@ fn seen_as(id: i64, info: &client::Info, x: u16, y: u16, battle: bool) -> Player
         battle,
         state: 0,
         facing: 1,
+        hp: Hp {
+            now: c.hp.min(info.max_hp),
+            max: info.max_hp,
+        },
         look: Look::NONE,
         camp: 0,
     }
@@ -1803,6 +1830,64 @@ async fn players_see_each_other_walk_fight_and_leave() {
     let f = wait_for(&mut ra, s2c::PLAYER_LEAVE).await;
     assert_eq!(client::player_leave(&f.payload), Some(b_id));
     assert_eq!(presence.online(), 1);
+}
+
+#[tokio::test]
+async fn players_see_each_others_hp_and_when_it_changes() {
+    let (addr, _presence, store) = start_multi_store().await;
+    let (mut ra, mut wa, a, _) = new_player(addr, "mau_nguoi_1", "NguoiMauA").await;
+    let (mut rb, mut wb, _, seen) = new_player(addr, "mau_nguoi_2", "NguoiMauB").await;
+    let a_id = seen[0].id;
+    let max = a.max_hp;
+    assert!(max > 20);
+    assert_eq!(
+        seen[0].hp,
+        Hp {
+            now: a.character.hp.min(max),
+            max
+        },
+        "vào bản đồ thấy máu của người đã ở đó"
+    );
+    assert!(seen[0].hp.now > 0);
+
+    // A còn 7 HP (sửa thẳng database như sau một trận thua): thao tác kế của A (Ẩn Nón) báo máu mới cho B.
+    store
+        .update_player(a_id, Box::new(|p| p.character.hp = 7))
+        .await
+        .unwrap();
+    exchange(&mut ra, &mut wa, c2s::HIDE_HAT, &client::hide_hat(true)).await;
+    let hps = |got: &[Frame]| -> Vec<_> {
+        got.iter()
+            .filter(|f| f.opcode == s2c::PLAYER_HP)
+            .map(|f| client::player_hp(&f.payload))
+            .collect()
+    };
+    let got = pushed(&mut rb, &mut wb).await;
+    assert_eq!(hps(&got), [Some((a_id, Hp { now: 7, max }))]);
+
+    // Uống Bình máu nhỏ ngoài trận: B nhận PlayerHp một lần, đúng số của CharacterInfo của A.
+    let got = exchange(&mut ra, &mut wa, c2s::USE_ITEM, &client::use_item(0)).await;
+    let healed = client::character_info(find(&got, s2c::CHARACTER_INFO)).unwrap();
+    let now = healed.character.hp;
+    assert!(now > 7 && now <= max, "{now}/{max}");
+    assert_eq!(healed.max_hp, max);
+    let got = pushed(&mut rb, &mut wb).await;
+    assert_eq!(hps(&got), [Some((a_id, Hp { now, max }))]);
+
+    // Thao tác không đổi máu: không gửi lại.
+    exchange(&mut ra, &mut wa, c2s::HIDE_HAT, &client::hide_hat(false)).await;
+    let got = pushed(&mut rb, &mut wb).await;
+    assert!(got.iter().any(|f| f.opcode == s2c::PLAYER_LOOK));
+    assert!(
+        !got.iter().any(|f| f.opcode == s2c::PLAYER_HP),
+        "máu không đổi: {:?}",
+        opcodes(&got)
+    );
+
+    // Người tới sau thấy máu mới trong Players.
+    let (_rc, _wc, _, seen) = new_player(addr, "mau_nguoi_3", "NguoiMauC").await;
+    let a_seen = seen.iter().find(|o| o.id == a_id).unwrap();
+    assert_eq!(a_seen.hp, Hp { now, max });
 }
 
 #[tokio::test]

@@ -338,3 +338,57 @@ async fn others_see_the_gear_on_entry_and_when_it_changes() {
         Some(bare)
     );
 }
+
+#[tokio::test]
+async fn others_see_the_hp_on_entry_and_when_it_changes() {
+    let p = Arc::new(Presence::default());
+    let now = Instant::now();
+    let mut a = p.claim(1).await.unwrap();
+    show(&p, &mut a, info(1, "An", 1, 100), now);
+    let mut c = p.claim(3).await.unwrap();
+    show(&p, &mut c, info(3, "Cường", 2, 100), now);
+    let mut b = p.claim(2).await.unwrap();
+    let me = PlayerInfo {
+        hp: Hp {
+            now: 12_345,
+            max: 15_020,
+        },
+        ..info(2, "Bình", 1, 200)
+    };
+    show(&p, &mut b, me.clone(), now);
+    let got = drain(&mut a);
+    let seen = players_client::player_enter(&got[0].1).unwrap();
+    assert_eq!(seen.hp, me.hp);
+
+    let hurt = Hp {
+        now: 9_876,
+        max: 15_020,
+    };
+    p.tell_hp(&b, hurt);
+    let got = drain(&mut a);
+    assert_eq!(got.len(), 1);
+    assert_eq!(got[0].0, s2c::PLAYER_HP);
+    assert_eq!(players_client::player_hp(&got[0].1), Some((2, hurt)));
+    assert!(drain(&mut c).is_empty(), "khu khác không nhận");
+    assert!(drain(&mut b).is_empty(), "chính mình không nhận");
+
+    // Người tới sau thấy máu mới trong danh sách.
+    let mut d = p.claim(4).await.unwrap();
+    let seen = show(&p, &mut d, info(4, "Dũng", 1, 300), now);
+    assert_eq!(seen.iter().find(|o| o.id == 2).map(|o| o.hp), Some(hurt));
+}
+
+#[test]
+fn hp_others_see_is_the_character_info_max_and_never_above_it() {
+    let cat = Catalog::sample();
+    let mut p = Player {
+        character: character(1, "An", 1, 100),
+        ..Default::default()
+    };
+    let max = stats::of(&cat, &p).max_hp;
+    assert!(max > 0);
+    p.character.hp = max / 2;
+    assert_eq!(Hp::of(&cat, &p), Hp { now: max / 2, max });
+    p.character.hp = max + 100;
+    assert_eq!(Hp::of(&cat, &p), Hp { now: max, max });
+}

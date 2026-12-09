@@ -22,8 +22,11 @@ namespace Games.Core.Players
         }
 
         public static string PlayerLabel(MapPlayer p) => p == null || p.Look == null ? "" :
-            p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp
-            + GameText.Grouped(p.Hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(p.HpMax, AttackSpec.Player.Thousands);
+            p.Look.name + AttackSpec.Player.Level + p.Look.level + AttackSpec.Player.Hp + HpText(p.Hp, p.HpMax);
+
+        /// <summary>Máu người khác "12.345/15.020": dòng mục tiêu và thanh máu ô chọn dùng chung, có dấu chấm ngăn nghìn.</summary>
+        public static string HpText(long hp, long hpMax) =>
+            GameText.Grouped(hp, AttackSpec.Player.Thousands) + AttackSpec.Player.HpMax + GameText.Grouped(hpMax, AttackSpec.Player.Thousands);
 
         public static float FeetX(float clientLeft) => clientLeft + PhysicsSpec.Width / 2;
         public static float FeetY(float clientTop) => clientTop + PhysicsSpec.Height;

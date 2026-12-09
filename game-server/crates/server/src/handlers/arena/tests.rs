@@ -46,7 +46,15 @@ async fn here_on(
         ..Conn::default()
     };
     assert!(presence::claim(shared, &mut conn, id).await);
-    presence::join(shared, &mut conn, &p.character, None, presence::Pick::Auto).unwrap();
+    presence::join(
+        shared,
+        &mut conn,
+        &p.character,
+        None,
+        None,
+        presence::Pick::Auto,
+    )
+    .unwrap();
     let info = shared.presence.info(id).unwrap();
     (conn, p, info)
 }
@@ -709,7 +717,7 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
         reacts: Vec::new(),
         raid: None,
     });
-    presence::update(&sh, &mut cb, None, None);
+    presence::update(&sh, &mut cb, None, None, None);
     let m = ranked::RankedMatch {
         bracket: rk::Bracket::From30,
         session,

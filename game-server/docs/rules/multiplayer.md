@@ -19,6 +19,7 @@ Mỗi kết nối giữ một `Session` có hai kênh: kênh gói của người
 | Đi (Move được nhận) | người cùng bản đồ: PlayerMove kèm trạng thái, hướng (xem dưới). Move bị từ chối thì không gửi |
 | Vào trận, hết trận, lên cấp | người cùng bản đồ: PlayerUpdate. Người đang trong trận vẫn hiện trên bản đồ (game gốc thì ẩn đi) |
 | Mặc, cởi đồ hay thú cưng, cường hoá vũ khí | người cùng bản đồ: PlayerLook ([dưới](#đồ-người-khác-thấy)) |
+| Máu hay máu tối đa đổi (hết trận, uống bình, hồi sinh, lên cấp, đổi đồ, cộng điểm…) | người cùng bản đồ: PlayerHp ([dưới](#máu-người-khác-thấy)) |
 
 Vị trí người khác thấy là vị trí server đã kiểm (như Position), không phải vị trí client khai.
 
@@ -47,6 +48,28 @@ tính lại `items::look_of` từ đồ đang mặc và Ẩn Nón; khác bản �
 Ô 3 của game gốc (−1 hay 0, mọi bộ đọc bỏ qua) không gửi. Game gốc chỉ có cấp cường hoá và hệ khi cờ tính năng bit 3 của `s2c/1259`
 bật; project luôn gửi. **Trận với người chơi** (chưa có) cần cùng các trường này trong bản ghi đối thủ (`sqpv.e` của game gốc đọc
 `al`…`ap`, `aq`/`ar` và thú `au`).
+
+<a id="máu-người-khác-thấy"></a>
+
+## Máu người khác thấy
+
+Chọn một người chơi khác trên bản đồ, game gốc hiện thẻ mục tiêu `tên + " lv" + cấp + ": " + máu/máu tối đa` và thanh máu ở ô
+chọn góc trên trái; máu và máu tối đa là `sqcc.t`, `sqcc.s` của bản ghi người chơi `s2c/1167` (byte 37 và 41,
+[06-map-mobs](../../../docs/app/events/06-map-mobs.md)). Project gửi hai số `u32` ngay sau `u8 hướng` của khối người chơi
+(Players, PlayerEnter, và người trong DuelStart, WatchStart, ArenaMatchFound), và gói PlayerHp khi số đổi. Giao thức 16.
+
+| Trường | Nguồn ở server |
+|---|---|
+| máu tối đa | `stats::of(cat, p).max_hp`: sau đồ, chỉ số, đúng số của CharacterInfo của chính người đó (`presence::Hp::of`) |
+| máu | `characters.hp`, không vượt máu tối đa (như PlayerInfo của "Xem thông tin") |
+
+- Vào game, qua cổng tới: tính từ nhân vật vừa đọc (`handlers::auth`, `world::arrive`). Đổi khu: giữ số đã báo.
+- Mọi thao tác đi qua `session::act` (hết trận thắng, thua, bỏ chạy; uống bình ngoài trận; hồi sinh; lên cấp; mặc, cởi đồ; cộng
+  điểm; bảng `[gear]` đổi…): sau thao tác server tính lại `Hp::of`; khác số đã báo của phiên thì cả khu nhận PlayerHp
+  (`presence::update`), không thì không gửi gì. Không có nhịp gửi theo giờ.
+- Trong trận, máu đổi theo từng lượt nằm trong trận (`Battle`), không ghi vào nhân vật, nên người khác không nhận PlayerHp giữa
+  trận; hết trận mới báo. Client ẩn người đang trong trận như game gốc.
+- Người tới sau đọc số mới nhất trong Players (bản ghi đang hiện được sửa cùng lúc gửi PlayerHp).
 
 ## Nhịp PlayerMove
 

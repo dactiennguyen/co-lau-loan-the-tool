@@ -123,5 +123,15 @@ namespace Games.Dev
         public static int PlayerCount(WorldScreen screen) => screen.View?.Players?.Players.Count ?? 0;
 
         public static int SwitchTarget(WorldScreen screen) => screen.View != null ? screen.View.SwitchTarget() : -1;
+
+        /// <summary>Chạm người chơi giả thứ <paramref name="index"/> (<see cref="MockPlayers"/>) trên bản đồ, chọn làm mục tiêu; trả
+        /// người đó trong danh sách, null khi không có.</summary>
+        public static Games.Core.Players.MapPlayer SelectMockPlayer(WorldScreen screen, int index)
+        {
+            int id = MockPlayersSpec.FirstId + index;
+            Games.Core.Players.MapPlayer p = screen.View?.Roster?.Find(id);
+            if (p != null) screen.View.SelectPlayer(id);
+            return p;
+        }
     }
 }

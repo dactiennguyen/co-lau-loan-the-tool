@@ -252,7 +252,7 @@ async fn start<W: AsyncWrite + Unpin>(
         duel: duel.clone(),
         rx,
     });
-    presence::update(shared, conn, None, None);
+    presence::update(shared, conn, None, None, None);
     listed(shared, &duel);
     tracing::info!(
         "[{peer}] xem trận {}: {} gặp {}",
@@ -269,7 +269,7 @@ pub(crate) fn leave(shared: &Shared, conn: &mut Conn) {
         return;
     };
     stop(shared, me, &v);
-    presence::update(shared, conn, None, None);
+    presence::update(shared, conn, None, None, None);
 }
 
 /// Bỏ người xem khỏi trận (thôi xem, rời game); trận còn đánh thì báo danh sách số người xem mới.

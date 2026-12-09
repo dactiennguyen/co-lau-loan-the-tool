@@ -23,7 +23,7 @@ mod text;
 pub use catalog_cell::CatalogCell;
 pub use error::{SessionError, SessionResult};
 pub use net::{handle, serve, Incoming};
-pub use presence::{PlayerInfo, Presence};
+pub use presence::{Hp, PlayerInfo, Presence};
 pub use session::{Shared, IDLE, MAX_LOGIN_FAILS, SERVER_NAME, WRITE_TIMEOUT};
 pub use tasks::announce::fire as fire_announcements;
 pub use tasks::boss::Bosses;

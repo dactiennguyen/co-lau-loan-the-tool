@@ -129,6 +129,34 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Feed_carries_other_players_hp_and_its_changes_to_the_target_label()
+        {
+            (RemotePlayers players, PacketRouter router, _) = Make();
+            router.Dispatch(new Frame(Opcodes.S2C.Zone, ZoneMessages.Zone(2, 0, 100)));
+            var feed = new RemotePlayerFeed(players, 2);
+            PlayerInfo hurt = P(1001, 300, 600);
+            hurt.Level = 88;
+            (hurt.Hp, hurt.HpMax) = (12_345, 15_020);
+            router.Dispatch(new Frame(Opcodes.S2C.Players, PlayerMessages.Players(new[] { hurt })));
+            MapPlayer m = Poll(feed, 100).Entered.Single();
+            Assert.AreEqual((12_345, 15_020), (m.Hp, m.HpMax));
+            Assert.AreEqual("Người 1001 lv88: 12.345/15.020", MapPlayer.PlayerLabel(m));
+
+            int version = players.Version;
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerHp, PlayerMessages.PlayerHp(1001, 15_020, 15_500)));
+            Assert.AreNotEqual(version, players.Version, "máu đổi: feed hỏi lại");
+            Polled b = Poll(feed, 200);
+            Assert.IsEmpty(b.Entered, "máu đổi không dựng lại hình");
+            Assert.IsEmpty(b.Moved);
+            Assert.AreEqual((15_020, 15_500), (m.Hp, m.HpMax), "sửa ngay người đang hiện (ô chọn đọc từ đây)");
+            Assert.AreEqual("Người 1001 lv88: 15.020/15.500", MapPlayer.PlayerLabel(m));
+
+            version = players.Version;
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerHp, PlayerMessages.PlayerHp(4242, 1, 2)));
+            Assert.AreEqual(version, players.Version, "người không có trong khu: bỏ qua");
+        }
+
+        [Test]
         public void Feed_of_another_map_shows_nobody()
         {
             (RemotePlayers players, PacketRouter router, _) = Make();

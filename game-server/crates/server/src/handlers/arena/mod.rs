@@ -480,7 +480,7 @@ fn start(
     }
     if let (Some(conn), Some(l)) = (conn, b_link) {
         conn.duel = Some(l);
-        presence::update(shared, conn, None, None);
+        presence::update(shared, conn, None, None, None);
     }
     if let Some(r) = &duel.ranked {
         let (ia, ib) = (a.character.id, b.character.id);
@@ -701,7 +701,7 @@ pub(crate) async fn battle<W: AsyncWrite + Unpin>(
             // Trận xếp hạng: bỏ chạy ở bất kỳ lượt nào là bỏ trận (bị trừ Elo, không tính trận); client giữ DuelStart xếp hạng
             // tới lúc vào được màn trận chứ không tự bỏ [project đặt].
             finish(shared, &l.duel, Some(l.side)).await;
-            presence::update(shared, conn, None, None);
+            presence::update(shared, conn, None, None, None);
             Ok(())
         }
         other => unknown_opcode(w, other).await,

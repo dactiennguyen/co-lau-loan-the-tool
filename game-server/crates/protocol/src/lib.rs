@@ -57,6 +57,9 @@ pub use opcodes::{c2s, s2c};
 /// 16: Thưởng mốc lượt Lật hình may mắn: LuckyMilestones (c2s và s2c 201: đợt, số lượt đã lật trong đợt, các mốc và quà,
 /// cờ đã gửi); chữ của LuckyResult có thêm dòng "Đạt mốc N lượt: …" sau `\n` khi lần lật vượt mốc; quà mốc đi qua Hòm
 /// thư. Không gói cũ nào đổi byte (`docs/rules/lucky.md#thưởng-mốc`).
+/// 16 (cùng đợt, chưa phát hành nên không tăng số): khối người chơi (Players, PlayerEnter, người trong DuelStart, WatchStart,
+/// ArenaMatchFound) thêm `u32 máu, u32 máu tối đa` sau `u8 hướng`; s2c PlayerHp 58 (`u64 mã, u32 máu, u32 máu tối đa`) khi
+/// số đổi (`docs/rules/multiplayer.md#máu-người-khác-thấy`).
 pub const PROTOCOL_VERSION: u16 = 16;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

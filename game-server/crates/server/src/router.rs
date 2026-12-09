@@ -21,7 +21,7 @@ where
     let mut bucket = Bucket::new(&shared.limits.limits, Instant::now());
     loop {
         handlers::arena::adopt(shared, conn).await;
-        presence::update(shared, conn, None, None);
+        presence::update(shared, conn, None, None, None);
         handlers::welfare::watch(w, shared, conn).await?;
         let now_ms = common::time::now_ms();
         handlers::effects::watch(w, conn, now_ms).await?;

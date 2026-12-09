@@ -511,7 +511,8 @@ where
         }
     });
     let look = items::look_of(&shared.cat(), &p, (shared.clock)());
-    presence::update(shared, conn, Some(c.level), Some(look));
+    let hp = presence::Hp::of(&shared.cat(), &p);
+    presence::update(shared, conn, Some(c.level), Some(look), Some(hp));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
     crate::handlers::titles::seen(conn, &p);

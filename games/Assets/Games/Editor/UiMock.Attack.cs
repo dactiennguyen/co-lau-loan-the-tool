@@ -9,7 +9,7 @@ namespace Games.EditorTools
     public static partial class UiMock
     {
         public static readonly string[] AttackScreens =
-            { "attack:0", "attack:2", "attack:4", "attack:6", "attack:8", "attack-target" };
+            { "attack:0", "attack:2", "attack:4", "attack:6", "attack:8", "attack-target", "attack-player", "attack-player:hp" };
 
         const string AttackWorld = "M1+cx=0+cy=604+x=240+y=672+gender=1";
 
@@ -40,6 +40,22 @@ namespace Games.EditorTools
                 await WorldAt(app, auth, AttackEnterWorld);
                 await Task.Delay(100);
                 if (!BattlePoses.Enter(app, app.Get<WorldScreen>(), 0, t)) throw new InvalidOperationException("Không chém vào quái được");
+                return true;
+            }
+            if (name == "attack-player" || name == "attack-player:hp")
+            {
+                // Chọn người chơi khác (NguoiChoiC lv88, máu 12.345/15.020): ô chọn góc trên trái và dòng mục tiêu hiện máu. Bản ":hp" đổi
+                // máu như sau gói PlayerHp (feed sửa người đang hiện tại chỗ): ô chọn tự cập nhật.
+                await WorldAt(app, auth, AttackWorld + "+players=3");
+                await Task.Delay(100);
+                Games.Core.Players.MapPlayer p = WorldPoses.SelectMockPlayer(app.Get<WorldScreen>(), 2);
+                if (p == null) throw new InvalidOperationException("Không có người chơi để chọn");
+                await Task.Delay(100);
+                if (name.EndsWith(":hp"))
+                {
+                    (p.Hp, p.HpMax) = (15_020, 15_500);
+                    await Task.Delay(100);
+                }
                 return true;
             }
             if (name.StartsWith("attack-target"))

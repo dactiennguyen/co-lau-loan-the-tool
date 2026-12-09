@@ -168,13 +168,15 @@ pub(crate) async fn join(
     conn: &mut Conn,
     c: &Character,
     look: game_core::items::Look,
+    hp: presence::Hp,
 ) -> Vec<presence::PlayerInfo> {
     let zone = pick(shared, c).await;
-    match presence::join(shared, conn, c, Some(look), zone) {
+    match presence::join(shared, conn, c, Some(look), Some(hp), zone) {
         Ok(others) => others,
         Err(e) => {
             tracing::warn!("{} vào M{}: {e:?}; vào khu thường", c.name, c.map);
-            presence::join(shared, conn, c, Some(look), presence::Pick::Auto).unwrap_or_default()
+            let auto = presence::Pick::Auto;
+            presence::join(shared, conn, c, Some(look), Some(hp), auto).unwrap_or_default()
         }
     }
 }

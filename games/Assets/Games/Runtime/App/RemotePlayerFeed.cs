@@ -19,6 +19,8 @@ namespace Games
     /// <see cref="Left"/>/<see cref="Top"/>.</item>
     /// <item>Hình theo ngoại hình (giới, mặt, tóc, da, màu tóc), đồ và thú cưng đang mặc (<see cref="PlayerLook"/>). Đồ hay
     /// thú đổi (PlayerLook) thì báo lại người đó trong danh sách vào; <c>MapPlayerLayer</c> dựng lại hình, giữ chỗ đang đi.</item>
+    /// <item>Máu, máu tối đa (Players, PlayerHp) chép vào <see cref="MapPlayer.Hp"/>, <see cref="MapPlayer.HpMax"/> mỗi lần hỏi: ô chọn
+    /// và dòng mục tiêu đọc từ đó.</item>
     /// <item>Thẻ sứ quân trên đầu theo ClanTags (<see cref="IClanService.TagOf"/>): thẻ đổi thì cũng báo lại người đó.</item>
     /// </list>
     /// </summary>
@@ -96,6 +98,7 @@ namespace Games
                 }
                 if (restyle) entered.Add(m);
                 m.Look.level = p.Level;
+                (m.Hp, m.HpMax) = (HpOf(p.Hp), HpOf(p.HpMax));
                 if (m.X == x && m.Y == y && m.State == p.State && m.FacingRight == p.FacingRight) continue;
                 (m.X, m.Y, m.State, m.FacingRight) = (x, y, p.State, p.FacingRight);
                 moved.Add(new PlayerMove { Id = m.Id, X = x, Y = y, State = p.State, FacingRight = p.FacingRight, TimeMs = nowMs });
@@ -126,6 +129,11 @@ namespace Games
             == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat, b.title);
 
         static MapPlayer Make(PlayerInfo p, int x, int y) =>
-            new MapPlayer { Id = (int)p.Id, Look = Look(p), X = x, Y = y, State = p.State, FacingRight = p.FacingRight };
+            new MapPlayer
+            {
+                Id = (int)p.Id, Look = Look(p), X = x, Y = y, State = p.State, FacingRight = p.FacingRight, Hp = HpOf(p.Hp), HpMax = HpOf(p.HpMax),
+            };
+
+        static int HpOf(uint wire) => wire > int.MaxValue ? int.MaxValue : (int)wire;
     }
 }

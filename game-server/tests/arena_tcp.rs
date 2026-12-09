@@ -28,6 +28,7 @@ fn from_others(opcode: u16) -> bool {
             | s2c::PLAYER_MOVE
             | s2c::PLAYER_UPDATE
             | s2c::PLAYER_LOOK
+            | s2c::PLAYER_HP
     )
 }
 
