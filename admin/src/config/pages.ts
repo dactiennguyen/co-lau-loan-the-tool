@@ -94,6 +94,7 @@ const DonationsPage = lazyPage(() => import('@/pages/donate/DonationsPage'), 'Do
 const DonateStatsPage = lazyPage(() => import('@/pages/donate/DonateStatsPage'), 'DonateStatsPage')
 const DonateSettingsPage = lazyPage(() => import('@/pages/donate/DonateSettingsPage'), 'DonateSettingsPage')
 const BattleRulesPage = lazyPage(() => import('@/pages/rules/BattleRulesPage'), 'BattleRulesPage')
+const MobAiPage = lazyPage(() => import('@/pages/rules/MobAiPage'), 'MobAiPage')
 const CharacterRulesPage = lazyPage(() => import('@/pages/rules/CharacterRulesPage'), 'CharacterRulesPage')
 const ActivityRulesPage = lazyPage(() => import('@/pages/rules/ActivityRulesPage'), 'ActivityRulesPage')
 const AutoRulesPage = lazyPage(() => import('@/pages/rules/AutoRulesPage'), 'AutoRulesPage')
@@ -261,6 +262,7 @@ export const MENU: MenuGroup[] = [
         icon: AimOutlined,
         tabs: [
           { path: '/battle', label: 'Luật trận', page: BattleRulesPage, keys: ['battle'] },
+          { path: '/battle/mob-ai', label: 'Độ khôn quái', title: 'Độ khôn quái', page: MobAiPage, keys: ['mob_ai'] },
           { path: '/battle/character', label: 'Chỉ số nhân vật', title: 'Chỉ số nhân vật', page: CharacterRulesPage, keys: ['character'] },
         ],
       },

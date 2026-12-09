@@ -189,6 +189,8 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/config/drops/preview", All(&[WorldView])),
     (Method::POST, "/config/drops/preview", All(&[WorldView])),
     (Method::POST, "/config/drops/curve", All(&[WorldView])),
+    (Method::POST, "/config/mob-ai/smartness", All(&[WorldView])),
+    (Method::POST, "/config/mob-ai/weights", All(&[WorldView])),
     (Method::GET, "/quests/stuck", All(&[WorldView])),
     // Kinh tế
     (Method::GET, "/config/shops/npcs", All(&[EconomyView])),

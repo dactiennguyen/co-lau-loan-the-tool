@@ -4,6 +4,9 @@ use std::collections::VecDeque;
 
 use crate::rng::Rng;
 
+mod smart;
+pub use smart::{smartness, with_smartness};
+
 /// Viên thường 0..5, vàng 70, ô trống -1. Viên đặc biệt 10..69: loại = mã % 10 (10 là kiếm lửa), ăn chung với
 /// viên thường cùng loại, bị ăn thì nổ thêm 3×3.
 pub mod piece {
@@ -451,7 +454,7 @@ pub fn reshuffle(b: &mut Board, rng: &mut Rng) {
     *b = new_board(rng);
 }
 
-#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize, serde::Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct AiWeights {
     /// Theo `piece::KINDS`.

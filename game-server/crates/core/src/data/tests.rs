@@ -44,16 +44,22 @@ fn the_exp_table_is_the_original_games() {
 fn mobs_get_smarter_with_level_and_bosses_are_smartest() {
     let cat = Catalog::builtin();
     let mut m = cat.mob(1).unwrap().clone();
-    let sword = |m: &MobDef| cat.mob_ai(m).piece[0];
+    let smart = |m: &MobDef| crate::match3::smartness(cat.mob_ai(m));
     let mut last = 0.0;
-    for level in [1, 40, 60, 120] {
+    for level in [1, 20, 40, 60, 120] {
         m.level = level;
-        assert!(sword(&m) > last, "cấp {level}");
-        last = sword(&m);
+        assert!(smart(&m) > last, "cấp {level}");
+        last = smart(&m);
     }
+    m.level = 1;
+    assert!(
+        (smart(&m) - 0.20).abs() < 0.01,
+        "bậc 1–9 khôn 20%: {}",
+        smart(&m)
+    );
     m.boss = true;
     assert_eq!(cat.mob_ai(&m), &cat.ai_boss);
-    assert!(cat.ai_boss.extra_turn > cat.ai_tiers[3].ai.extra_turn);
+    assert!(smart(&m) > last, "boss khôn nhất");
     m.ai = Some(AiWeights::default());
     assert_eq!(
         cat.mob_ai(&m),

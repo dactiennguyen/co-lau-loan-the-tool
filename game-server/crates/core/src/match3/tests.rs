@@ -262,3 +262,39 @@ fn captured_plus_of_five_in_a_cascade_gives_nothing() {
     );
     assert_eq!(o.extra_turns, 0);
 }
+
+/// Độ khôn (docs/rules/battle.md#độ-khôn): trọng số 0 là chọn bừa; nhân lớn thì khôn hơn; tìm được trọng số cho một %.
+#[test]
+fn smartness_grows_with_the_weights_and_can_be_dialled() {
+    assert!(smartness(&AiWeights::default()).abs() < 1e-9);
+    let base = crate::data::Catalog::builtin().ai_tiers[1].ai.clone();
+    let mut last = 0.0;
+    for k in [0.25, 0.5, 1.0, 2.0, 4.0] {
+        let s = smartness(&base.scaled(k));
+        assert!(s > last, "×{k}: {s}");
+        last = s;
+    }
+    for target in [0.1, 0.35, 0.6] {
+        let w = with_smartness(&base, target);
+        assert!(
+            (smartness(&w) - target).abs() < 0.01,
+            "{target}: {}",
+            smartness(&w)
+        );
+    }
+    assert!(
+        with_smartness(&AiWeights::default(), 0.5).is_zero(),
+        "không có tính cách để nhân"
+    );
+    assert!(
+        smartness(&base.scaled(64.0)) < 0.85,
+        "tính cách gốc chỉ tới một mức"
+    );
+    let w = with_smartness(&base, 0.9);
+    assert!(
+        (smartness(&w) - 0.9).abs() < 0.01,
+        "trên mức đó dùng bộ chấm đúng thước đo: {}",
+        smartness(&w)
+    );
+    assert!(smartness(&with_smartness(&base, 1.0)) > 0.95);
+}

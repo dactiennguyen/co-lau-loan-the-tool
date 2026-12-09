@@ -31,7 +31,17 @@ fn arena() -> Catalog {
         x: 780,
         y: 400,
     };
+    // Trận ghi lại theo độ khôn bậc tới cấp 29 như lúc ghi (bậc 1–9 thêm 09/12 đổi nước quái cấp thấp): giữ file chung với
+    // client Unity, độ khôn không phải thứ test này kiểm.
+    let ai = cat
+        .ai_tiers
+        .iter()
+        .find(|t| t.max_level == 29)
+        .unwrap()
+        .ai
+        .clone();
     let m = cat.mobs.iter_mut().find(|m| m.id == 1).unwrap();
+    m.ai = Some(ai);
     m.hp = 1_000_000;
     m.attack = 0;
     m.skills = Some(MOB_SKILLS.to_vec());
