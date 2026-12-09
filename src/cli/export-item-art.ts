@@ -29,7 +29,12 @@ const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\
 
 // The remake renames the game "Cờ Lau Loạn Thế" to "Anh Hùng Loạn Thế" (user's choice 02/12): titles named after the game
 // follow; data/items.json keeps the original. The title animations (9260, 9263) still draw "Cờ Lau".
-const RENAME: Record<number, string> = { 427: 'Tân binh Anh Hùng', 430: 'Anh Hùng Loạn Thế' };
+// The currency Lượng is called Ken in the remake (owner's choice 09/12, text only).
+const RENAME: Record<number, string> = { 42: 'Ken', 427: 'Tân binh Anh Hùng', 430: 'Anh Hùng Loạn Thế' };
+// Wings are worn from level 51 in the remake (owner's rule 07/12, game-server/data: wing level 51); data/items.json keeps the
+// original 101.
+const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736];
+const LEVEL: Record<number, number> = Object.fromEntries(WINGS.map(id => [id, 51]));
 const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Anh Hùng Loạn Thế').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
 
 const lines = [
@@ -39,7 +44,7 @@ const lines = [
 ];
 for (const [k, v] of Object.entries(data.stats)) lines.push(`S\t${k}\t${clean(v)}`);
 for (const it of data.items)
-  lines.push(['I', it.id, it.type, it.icon, it.graphic, it.elementBits, it.level, it.gender, it.stack, it.durability,
+  lines.push(['I', it.id, it.type, it.icon, it.graphic, it.elementBits, LEVEL[it.id] ?? it.level, it.gender, it.stack, it.durability,
     clean(RENAME[it.id] ?? it.name), clean(renameGame(it.desc)), it.g].join('\t'));
 writeFileSync(join(resources, 'ItemCatalog.txt'), lines.join('\n') + '\n');
 const textMeta = join(resources, 'ItemCatalog.txt.meta');

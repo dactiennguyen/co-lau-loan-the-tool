@@ -27,6 +27,15 @@ namespace Games.Tests
             Assert.IsNull(Catalog.Get(99999));
         }
 
+        /// <summary>Cánh đeo từ cấp 51 như server (luật chủ game 07/12; bảng gốc ghi 101): cửa sổ thông tin không báo đỏ "Cấp: 101".</summary>
+        [Test]
+        public void Wings_are_worn_from_level_51()
+        {
+            foreach (int id in new[] { 393, 394, 395, 396, 397, 398, 734, 735, 736 })
+                Assert.AreEqual(51, Catalog.Get(id).level, Catalog.Get(id).name);
+            Assert.AreEqual("Ken", Catalog.Get(42).name);
+        }
+
         [Test]
         public void Stat_lines_follow_the_it0_formats()
         {

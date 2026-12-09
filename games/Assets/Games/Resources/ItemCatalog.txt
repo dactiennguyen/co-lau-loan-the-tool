@@ -425,12 +425,12 @@ I	389	3	161	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nh�
 I	390	3	162	-1	1	101	2	1	300	Nhẫn Thần Long		5
 I	391	3	162	-1	2	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thần Long). Không còn phát cho người chơi.	5
 I	392	3	162	-1	4	159	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nhẫn Thần Long). Không còn phát cho người chơi.	5
-I	393	4	163	130000	7	101	2	1	300	Cánh Tiên		5
-I	394	4	163	130000	7	101	2	1	300	Cánh Tiên cấp 2	Cánh cấp 2, quà VIP 9.	5
-I	395	4	163	130000	7	101	2	1	300	Cánh Tiên cấp 3	Cánh cấp 3, quà VIP 10.	5
-I	396	4	164	130100	7	101	2	1	300	Cánh Quỷ		5
-I	397	4	164	130100	7	101	2	1	300	Cánh Quỷ cấp 2	Cánh cấp 2, quà VIP 9.	5
-I	398	4	164	130100	7	101	2	1	300	Cánh Quỷ cấp 3	Cánh cấp 3, quà VIP 10.	5
+I	393	4	163	130000	7	51	2	1	300	Cánh Tiên		5
+I	394	4	163	130000	7	51	2	1	300	Cánh Tiên cấp 2	Cánh cấp 2, quà VIP 9.	5
+I	395	4	163	130000	7	51	2	1	300	Cánh Tiên cấp 3	Cánh cấp 3, quà VIP 10.	5
+I	396	4	164	130100	7	51	2	1	300	Cánh Quỷ		5
+I	397	4	164	130100	7	51	2	1	300	Cánh Quỷ cấp 2	Cánh cấp 2, quà VIP 9.	5
+I	398	4	164	130100	7	51	2	1	300	Cánh Quỷ cấp 3	Cánh cấp 3, quà VIP 10.	5
 I	399	5	165	-1	1	101	2	1	300	Huyết Châu		5
 I	400	5	165	-1	2	101	2	1	300	Huyết Châu		5
 I	401	5	165	-1	4	101	2	1	300	Huyết Châu		5
@@ -766,7 +766,7 @@ I	730	29	324	-1	0	0	2	99	0	Rương Đá Nâng Cấp	Mở ra ngẫu nhiên 1 đá
 I	731	23	339	-1	0	1	2	999	0	Ẩn Binh Phù (7 ngày)	Trong 7 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.	-1
 I	732	23	340	-1	0	1	2	999	0	Ẩn Binh Phù (30 ngày)	Trong 30 ngày kể từ lúc dùng, không nhận kinh nghiệm khi đánh, tính cả khi không đăng nhập. Dùng thêm khi còn hiệu lực thì cộng dồn thời gian. Không thể huỷ sớm.	-1
 I	733	5	345	9312	7	1	2	1	0	Thú cưng Kim Thiềm	Thú cưng đồng hành, tăng sinh lực, phòng thủ và cản đòn.	0
-I	734	4	341	130200	7	101	2	1	300	Cánh Phượng Hoàng		5
-I	735	4	342	130300	7	101	2	1	300	Cánh Thanh Long		5
-I	736	4	346	130400	7	101	2	1	300	Cánh Tinh Hà		5
+I	734	4	341	130200	7	51	2	1	300	Cánh Phượng Hoàng		5
+I	735	4	342	130300	7	51	2	1	300	Cánh Thanh Long		5
+I	736	4	346	130400	7	51	2	1	300	Cánh Tinh Hà		5
 I	737	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài (7 ngày)	Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.	0

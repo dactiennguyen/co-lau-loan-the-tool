@@ -110,8 +110,8 @@ Bảng trường đầy đủ ở [character-sprites.md#thú-cưng-tệp](../app
 | Ảnh + `.fx` | `pets-wings/130200.png`, `pets-wings/130299.fx.bytes` (chép `.fx` của khuôn, đổi mã tấm, cỡ tấm, khung; `mob_build.write_fx` viết được vì cùng định dạng [Đoán: chưa chạy trên cánh]) + hai `.meta` (TextureImporter như `130000.png.meta`, TextScriptImporter cho `.fx`) |
 | Asset | thêm `- id: 130299` vào `effects` của `CharacterExtraArt.asset` với GUID ảnh và `.fx` |
 | Icon | `items/i341.png` (+ `.meta`), khung xanh xám của i163/i164; số icon kế tiếp là 341 (hiện 0–340) |
-| Món | dòng mới trong `data/items.json` (id ≥ 733, `type` 4, `icon` 341, `graphic` 130200, `level` 101, `durability` 300, `g` 5, `elementBits` 7, `gender` 2, `stack` 1) → `npm run export:items` (ItemCatalog.txt, ItemArt.asset) |
-| Server | `[[item]] id … equip = { slot = "wing", level = 101, graphic = 130200, durability = 300, hammers = 5 }`; 3 dòng chỉ số tự bốc theo `[gear.wing]` (chung mọi cánh); nguồn: `[[craft]]` (như id 13/14), cửa hàng, quà, rơi |
+| Món | dòng mới trong `data/items.json` (id ≥ 733, `type` 4, `icon` 341, `graphic` 130200, `level` 101, `durability` 300, `g` 5, `elementBits` 7, `gender` 2, `stack` 1), thêm mã vào `WINGS` của `src/cli/export-item-art.ts` (cánh đeo từ cấp 51, luật 07/12) → `npm run export:items` (ItemCatalog.txt, ItemArt.asset) |
+| Server | `[[item]] id … equip = { slot = "wing", level = 51, graphic = 130200, durability = 300, hammers = 5 }`; 3 dòng chỉ số tự bốc theo `[gear.wing]` (chung mọi cánh); nguồn: `[[craft]]` (như id 13/14), cửa hàng, quà, rơi |
 | Phát hành | deploy server + Game publish (ItemCatalog + nhóm Addressable `GameArt` có ảnh mới) cùng lúc |
 
 **Thêm một thú mới** (ví dụ 9303):
