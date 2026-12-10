@@ -162,7 +162,7 @@ export function OpenPage() {
     {
       title: '% ra',
       key: 'pct',
-      width: 190,
+      width: 360,
       render: (_, g, i) => {
         const k = giftKey(g)
         const was = before.get(k)
@@ -176,7 +176,6 @@ export function OpenPage() {
               pinned={pinned}
               onPin={() => pins.toggle(pinGroup, i)}
               onChange={(w) => set((o) => setWeights(o, w))}
-              showRaw={false}
             />
             {box && <OneIn p={share(box, g) / 100} unit="lần mở" />}
             {box && Math.abs(share(box, g) - (now.get(k) ?? 0)) > 0.005 && <Hint>cộng các dòng cùng quà: {pct(now.get(k) ?? 0)}</Hint>}
@@ -189,14 +188,6 @@ export function OpenPage() {
           </Space>
         )
       },
-    },
-    {
-      title: <Typography.Text type="secondary">weight</Typography.Text>,
-      key: 'weight',
-      width: 100,
-      render: (_, g, i) => (
-        <IntInput size="small" aria-label="Weight" min={0} max={1_000_000_000} width={88} value={g.weight} status={g.weight > 0 ? undefined : 'error'} onChange={(v) => setGift(i, (x) => void (x.weight = v))} />
-      ),
     },
     {
       title: 'Quà',

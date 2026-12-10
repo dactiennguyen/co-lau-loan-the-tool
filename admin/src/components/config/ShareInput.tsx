@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Button, InputNumber, Space, Tooltip, Typography } from 'antd'
+import { useCallback, useState } from 'react'
+import { Button, Space, Tooltip, Typography } from 'antd'
 import { PushpinFilled, PushpinOutlined } from '@ant-design/icons'
 import { shares, setShare } from '@/lib/rebalance'
 import { fmt } from './fields'
-import { rateInput } from './Explain'
+import { PercentSlider } from './PercentSlider'
 
 /**
  * Ghim của các bảng chọn theo trọng số (chỉ trong trình duyệt, không lưu): mỗi bảng một nhóm, mỗi dòng một ô.
@@ -32,12 +32,10 @@ export function usePins() {
 
 export type Pins = ReturnType<typeof usePins>
 
-const pct2 = (v: number) => Math.round(v * 100) / 100
-
 /**
- * Ô % của một dòng trong bảng chọn theo trọng số (ra đúng một dòng). Sửa xong (Enter, rời ô, bấm mũi tên) thì các dòng
- * không ghim co giãn theo tỉ lệ để tổng vẫn 100% (`lib/rebalance.ts`), trọng số lưu theo điểm phần vạn (100% = 10 000).
- * Ổ khoá ghim dòng; số nhỏ bên cạnh là trọng số gốc gửi lên server.
+ * Thanh kéo % của một dòng trong bảng chọn theo trọng số (ra đúng một dòng), cùng kiểu với rương rơi (`PercentSlider`). Kéo
+ * hay gõ số thì các dòng không ghim co giãn theo tỉ lệ để tổng vẫn 100% (`lib/rebalance.ts`), trọng số lưu theo điểm phần
+ * vạn (100% = 10 000). Đinh ghim giữ % dòng; số nhỏ bên cạnh (`showRaw`) là trọng số gốc gửi lên server.
  */
 export function ShareInput({
   weights,
@@ -48,6 +46,7 @@ export function ShareInput({
   min = 1,
   showRaw = true,
   label,
+  sliderWidth,
 }: {
   weights: number[]
   index: number
@@ -58,38 +57,25 @@ export function ShareInput({
   min?: number
   showRaw?: boolean
   label?: string
+  /** Độ dài thanh kéo (mặc định 150; bảng nhiều cột % cạnh nhau dùng ngắn hơn). */
+  sliderWidth?: number
 }) {
-  const share = pct2(shares(weights)[index] ?? 0)
-  const [text, setText] = useState<number | null>(share)
-  useEffect(() => setText(share), [share])
+  const share = (shares(weights)[index] ?? 0) / 100
   const free = weights.some((_, j) => j !== index && !pinned[j])
   const locked = !!pinned[index]
-  const commit = (v: number | null) => {
-    if (v == null || pct2(v) === share) {
-      setText(share)
-      return
-    }
-    onChange(setShare(weights, index, v, pinned, min))
-  }
   return (
     <Space size={2} align="center" style={{ whiteSpace: 'nowrap' }}>
       <Tooltip title={locked ? 'Đang ghim: bỏ ghim để sửa' : !free ? 'Không còn dòng nào chưa ghim để bù phần chênh' : undefined}>
-        <InputNumber<number>
-          size="small"
-          aria-label={label ? `${label}: %` : '%'}
-          min={min ? 0.01 : 0}
-          max={100}
-          step={1}
-          precision={2}
-          value={text}
-          disabled={locked || !free}
-          onChange={setText}
-          onBlur={() => commit(text)}
-          onPressEnter={() => commit(text)}
-          onStep={(v) => commit(v)}
-          suffix="%"
-          {...rateInput(share, { width: 96 })}
-        />
+        <span>
+          <PercentSlider
+            value={share}
+            label={label ? `${label}: %` : '%'}
+            floor={min ? 0.0001 : 0}
+            disabled={locked || !free}
+            width={sliderWidth}
+            onChange={(v) => Math.abs(v - share) > 1e-6 && onChange(setShare(weights, index, v * 100, pinned, min))}
+          />
+        </span>
       </Tooltip>
       <Tooltip title={locked ? 'Bỏ ghim' : 'Ghim: giữ % dòng này khi sửa dòng khác, thêm hay bỏ dòng'}>
         <Button
@@ -115,7 +101,7 @@ export function ShareInput({
 export function ShareHint() {
   return (
     <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-      Ra đúng một dòng: % các dòng luôn cộng đủ 100%. Sửa % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; thêm
+      Ra đúng một dòng: % các dòng luôn cộng đủ 100%. Kéo thanh hay gõ % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; thêm
       dòng lấy phần từ các dòng chưa ghim, bỏ dòng trả phần lại cho chúng. Lưu thành trọng số (100% = 10.000, “w”).
     </Typography.Text>
   )

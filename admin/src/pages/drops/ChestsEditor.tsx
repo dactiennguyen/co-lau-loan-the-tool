@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Input, InputNumber, Popconfirm, Select, Slider, Space, Switch, Tag, Tooltip, Typography } from 'antd'
+import { Button, Card, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined, DownOutlined, RightOutlined, SyncOutlined, UnorderedListOutlined, UpOutlined } from '@ant-design/icons'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts'
 import { AdminConfigService } from '@/services/adminConfig.service'
@@ -13,6 +13,7 @@ import type { ChestEntry, ChestGroup, DropBand, DropChest, ItemDef, ItemGroup } 
 import { ItemSelect } from '@/components/config/ItemSelect'
 import { ItemIcon } from '@/components/ItemIcon'
 import { UnlockedInput } from './BandsEditor'
+import { PercentSlider } from '@/components/config/PercentSlider'
 import { RollItems, autoLabel, useItemDefs } from './RollItems'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -500,41 +501,6 @@ function Legend({ color, name, value }: { color: string; name: string; value: nu
   )
 }
 
-/**
- * Thanh kéo 0–100% kèm ô số (giá trị 0..1). Ô số nhận tới 2 số lẻ cho tỉ lệ nhỏ (0,01%) mà thanh kéo khó chỉnh.
- */
-function PercentSlider({ value, onChange, label, disabled }: { value: number; onChange: (v: number) => void; label: string; disabled?: boolean }) {
-  const shown = Math.round(value * 10_000) / 100
-  return (
-    <Space size={8} align="center">
-      <Slider
-        min={0}
-        max={100}
-        step={0.5}
-        value={shown}
-        disabled={disabled}
-        aria-label={label}
-        tooltip={{ formatter: (v) => `${String(v ?? 0).replace('.', ',')}%` }}
-        onChange={(v) => onChange(Number(v) / 100)}
-        style={{ width: 150, margin: '0 4px' }}
-      />
-      <InputNumber
-        size="small"
-        min={0}
-        max={100}
-        step={0.5}
-        value={shown}
-        disabled={disabled}
-        aria-label={label}
-        formatter={(v) => (v == null || String(v) === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ','))}
-        parser={(t) => Number((t ?? '').replace(/\s/g, '').replace(',', '.'))}
-        onChange={(v) => v != null && onChange(Math.min(1, Math.max(0, Number(v) / 100)))}
-        suffix="%"
-        style={{ width: 96 }}
-      />
-    </Space>
-  )
-}
 
 /** Một ô có nhãn nhỏ phía trên (dòng dưới của thẻ nhóm). */
 function Field({ label, children, grow }: { label: ReactNode; children: ReactNode; grow?: boolean }) {

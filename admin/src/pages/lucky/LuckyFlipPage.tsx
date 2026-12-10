@@ -72,7 +72,7 @@ export function LuckyFlipPage() {
     {
       title: '% ra',
       key: 'pct',
-      width: 150,
+      width: 360,
       render: (_, p, i) => (
         <Space orientation="vertical" size={0}>
           <ShareInput
@@ -82,17 +82,10 @@ export function LuckyFlipPage() {
             pinned={pinned}
             onPin={() => pins.toggle('prizes', i)}
             onChange={(w) => set((d) => setWeights(d, w))}
-            showRaw={false}
           />
           <OneIn p={total > 0 ? p.weight / total : 0} unit="lượt" />
         </Space>
       ),
-    },
-    {
-      title: <Typography.Text type="secondary">weight</Typography.Text>,
-      key: 'weight',
-      width: 110,
-      render: (_, p, i) => <IntInput size="small" aria-label="Weight" max={1_000_000_000} width={96} value={p.weight} onChange={(v) => setPrize(i, (x) => void (x.weight = v))} />,
     },
     {
       title: 'Quà',

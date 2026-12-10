@@ -15,7 +15,8 @@ import { gearGroup, gearOfLevel, noneChance, shares } from '@/lib/dropGroups'
 import { chestOdds as oddsOf, chestSummary, groupPool, matchGroup, moneyOnly, toChests } from '@/lib/dropChests'
 import { itemName } from '@/lib/constants'
 import { ChestsEditor, chestText, newChest, useChestCtx } from './ChestsEditor'
-import { Rate, RateLegend, rateInput } from '@/components/config/Explain'
+import { Rate, RateLegend } from '@/components/config/Explain'
+import { PercentSlider } from '@/components/config/PercentSlider'
 import { eventChance } from '@/lib/odds'
 import { EventChance, EventDropControl, onlyXuKhoa, type EventDrop } from './EventDrop'
 
@@ -38,7 +39,12 @@ export function mutate<T>(cfg: DraftOf<T>, fn: (d: T) => void) {
 
 /** Tỉ lệ 0..1 sửa dưới dạng %. */
 /** `tone`: tô màu theo độ cao (tỉ lệ ra); tắt cho "% không khóa" (không phải độ hiếm). */
-export function ChanceInput({ value, onChange, tone = true }: { value: number; onChange: (v: number) => void; tone?: boolean }) {
+export function ChanceInput({ value, onChange, label = '% ra' }: { value: number; onChange: (v: number) => void; label?: string }) {
+  return <PercentSlider value={value} onChange={onChange} label={label} digits={3} />
+}
+
+/** Ô số % (0..1 hiện thành %, tới 3 số lẻ, dấu phẩy thập phân), không thanh kéo. */
+function PercentNumber({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
     <InputNumber
       min={0}
@@ -50,7 +56,7 @@ export function ChanceInput({ value, onChange, tone = true }: { value: number; o
       parser={(t) => Number((t ?? '').replace(/\s/g, '').replace(',', '.'))}
       onChange={(v) => onChange(Math.min(1, Math.max(0, Number(v ?? 0) / 100)))}
       suffix="%"
-      {...(tone ? rateInput(value * 100, { width: 110 }) : { style: { width: 110 } })}
+      style={{ width: 110 }}
     />
   )
 }
@@ -76,7 +82,7 @@ export function UnlockedInput({ value, onChange, money }: { value: number; onCha
     )
   return (
     <Space size={6}>
-      <ChanceInput value={value} onChange={onChange} tone={false} />
+      <PercentNumber value={value} onChange={onChange} />
       <LockMark share={value} />
     </Space>
   )

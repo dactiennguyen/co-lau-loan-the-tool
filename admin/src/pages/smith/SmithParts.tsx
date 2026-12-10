@@ -311,7 +311,7 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
       <Card size="small" title="Chỉ số được cộng (bốc một dòng mỗi lần Khai Linh)">
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Hint>
-            Các dòng luôn cộng đủ 100%. Dòng chỉ cho vài thú thì với thú khác % chia lại trên các dòng còn lại. Sửa % một dòng thì các
+            Các dòng luôn cộng đủ 100%. Dòng chỉ cho vài thú thì với thú khác % chia lại trên các dòng còn lại. Kéo thanh hay gõ % một dòng thì các
             dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là trọng số lưu lên server (100% = 10.000). Trùng chỉ số thì cộng dồn.
           </Hint>
           <RateLegend />

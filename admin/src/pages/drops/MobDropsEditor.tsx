@@ -178,7 +178,7 @@ export function MobDropsEditor({
               one
                 ? {
                     title: '% ra (trong 1 món)',
-                    width: 190,
+                    width: 330,
                     render: (_, r, i) => (
                       <Space orientation="vertical" size={0}>
                         <ShareInput
@@ -197,7 +197,7 @@ export function MobDropsEditor({
                   }
                 : {
                     title: 'Tỉ lệ',
-                    width: 130,
+                    width: 290,
                     render: (_, r, i) => (
                       <Space orientation="vertical" size={2}>
                         <ChanceInput value={r.chance} onChange={(v) => edit((list) => void (list[i].chance = v))} />
@@ -339,7 +339,7 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
           },
           ...QUALITY_NAMES.map((label, q) => ({
             title: <span style={{ color: GAME.quality[q], fontWeight: 600 }}>{label}</span>,
-            width: 170,
+            width: 210,
             render: (_: unknown, r: QualityBand, i: number) => {
               const total = r.weights.reduce((a, w) => a + w, 0)
               return (
@@ -353,6 +353,7 @@ export function QualityEditor({ cfg }: { cfg: ConfigDraft<QualityBand[]> }) {
                     min={0}
                     onChange={(w) => set((d) => void (d[i].weights = w as QualityBand['weights']))}
                     showRaw={false}
+                    sliderWidth={60}
                   />
                   <OneIn p={total > 0 ? r.weights[q] / total : 0} unit="món" />
                 </Space>
