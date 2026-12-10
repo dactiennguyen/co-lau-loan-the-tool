@@ -49,7 +49,7 @@ export function LevelMailPage() {
       ),
     },
     {
-      title: 'Quà (món đã khoá giao dịch)',
+      title: 'Quà (mỗi món chọn Khóa / Không khóa)',
       key: 'gift',
       render: (_, m, i) => (
         <Space orientation="vertical" size={2}>

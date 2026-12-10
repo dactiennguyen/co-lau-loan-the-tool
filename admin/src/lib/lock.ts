@@ -1,3 +1,5 @@
+import type { RewardItem } from '@/types'
+
 /** Tỉ lệ khoá món nhận được (core `items::LOCK_SCALE`, `locked_count`): dòng Cửa hàng, quà Mở hộp, quà Lật hình may mắn. */
 
 /** Thang của `lock_rate`: phần vạn (10 000 luôn khoá, 0 không khoá, ở giữa bốc riêng từng món). */
@@ -66,3 +68,13 @@ export function setLuckyLockMode(p: LuckyLock, mode: LockMode) {
   p.locked = mode !== 'free'
   delete p.lock_rate
 }
+
+/** Món của quà cấu hình `[mã, số lượng, khoá?]` (core `items::RewardItem`) khoá giao dịch không: thiếu cờ là khoá. */
+export const rewardLocked = (r: RewardItem) => r[2] !== false
+
+/**
+ * Dòng với khoá `locked` (và mã, số lượng mới nếu đưa): khoá thì về dạng ngắn `[mã, số lượng]` (như server ghi), không khoá
+ * thì `[mã, số lượng, false]`.
+ */
+export const withLock = <T extends RewardItem>(row: T, locked: boolean, item = row[0], qty = row[1]): T =>
+  (locked ? [item, qty] : [item, qty, false]) as T

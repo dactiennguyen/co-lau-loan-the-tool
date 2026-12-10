@@ -556,7 +556,7 @@ async fn history_flow(store: Arc<dyn Store>, tag: &str) {
     );
     assert_eq!(
         row["drops"],
-        json!([{ "item": 41, "name": row["drops"][0]["name"], "qty": 137, "quality": 0 }])
+        json!([{ "item": 41, "name": row["drops"][0]["name"], "qty": 137, "quality": 0, "locked": true }])
     );
     assert_eq!(
         (row["rolled"].clone(), row["dropPercent"].clone()),

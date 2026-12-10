@@ -1,7 +1,8 @@
 // Tỉ lệ khoá dùng chung (Cửa hàng, Mở hộp, Lật hình): bốn kiểu, câu ngắn, lỗi như server.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { LOCK_SCALE, lockMode, lockOf, lockProblem, lockText, luckyLock, luckyLockMode, setLockMode, setLockRate, setLuckyLockMode } from './lock.ts'
+import { LOCK_SCALE, lockMode, lockOf, lockProblem, lockText, luckyLock, luckyLockMode, setLockMode, setLockRate, setLuckyLockMode, rewardLocked, withLock } from './lock.ts'
+import type { RewardItem } from '@/types'
 
 test('bốn kiểu khoá đổi qua lại và giữ tỉ lệ ngẫu nhiên đang có', () => {
   const r: { lock_rate?: number } = {}
@@ -42,4 +43,14 @@ test('quà Lật hình: locked cũ, lock_rate thay locked, ba kiểu', () => {
   setLuckyLockMode(p, 'locked')
   assert.deepEqual(p, { locked: true })
   assert.equal(luckyLockMode({ locked: false, lock_rate: LOCK_SCALE }), 'locked', 'lock_rate thắng locked')
+})
+
+test('quà cấu hình: thiếu cờ là khoá, khoá ghi dạng ngắn như server', () => {
+  const old: RewardItem = [6, 1]
+  assert.equal(rewardLocked(old), true)
+  const free = withLock(old, false)
+  assert.deepEqual(free, [6, 1, false])
+  assert.equal(rewardLocked(free), false)
+  assert.deepEqual(withLock(free, true), [6, 1], 'về lại dạng ngắn')
+  assert.equal(rewardLocked([6, 1, true]), true)
 })

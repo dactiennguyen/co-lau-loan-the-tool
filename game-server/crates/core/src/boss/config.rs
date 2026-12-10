@@ -4,14 +4,15 @@ use serde::{Deserialize, Serialize};
 
 use super::BossText;
 use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
+use crate::items::RewardItem;
 
-/// Vật phẩm vào thư đã khoá giao dịch.
+/// Quà vào thư; mỗi vật phẩm khoá giao dịch hay không theo dòng của nó ([`RewardItem`], mặc định khoá).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Prize {
     pub xu: u64,
     pub xu_khoa: u64,
-    pub items: Vec<(u32, u16)>,
+    pub items: Vec<RewardItem>,
 }
 
 impl Prize {
@@ -33,10 +34,14 @@ impl Prize {
         });
         xu.into_iter()
             .chain(xu_khoa)
-            .chain(self.items.iter().map(|&(item, qty)| BossText::PrizeItem {
-                qty,
-                item: cat.item_name(item),
-            }))
+            .chain(
+                self.items
+                    .iter()
+                    .map(|&RewardItem { item, qty, .. }| BossText::PrizeItem {
+                        qty,
+                        item: cat.item_name(item),
+                    }),
+            )
             .collect()
     }
 }
@@ -108,7 +113,7 @@ fn participation() -> Prize {
     Prize {
         xu: 0,
         xu_khoa: 5_000,
-        items: vec![(STONE_5, 1)],
+        items: vec![RewardItem::locked(STONE_5, 1)],
     }
 }
 
@@ -231,7 +236,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if p.items.len() > REWARD_ITEMS_MAX {
                 out.push(format!("{at}: quà quá {REWARD_ITEMS_MAX} loại vật phẩm"));
             }
-            for &(item, qty) in &p.items {
+            for &RewardItem { item, qty, .. } in &p.items {
                 if cat.item(item).is_none() {
                     out.push(format!("{at}: quà vật phẩm {item} không có"));
                 }

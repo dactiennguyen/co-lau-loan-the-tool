@@ -364,3 +364,42 @@ fn a_slot_holds_at_most_999_and_the_rest_goes_to_the_next_free_slot() {
         "800 + 500: ô 0 đủ 999, dư 301 sang ô 1; thêm 999: ô 1 đầy, dư 301 sang ô 2"
     );
 }
+
+#[test]
+fn reward_items_read_old_rows_as_locked_and_write_the_short_form() {
+    #[derive(serde::Deserialize, serde::Serialize)]
+    struct Row {
+        items: Vec<RewardItem>,
+    }
+    let row: Row = toml::from_str("items = [[6, 1], [10003, 2, false], [7, 3, true]]").unwrap();
+    assert_eq!(
+        row.items,
+        [
+            RewardItem::locked(6, 1),
+            RewardItem {
+                item: 10003,
+                qty: 2,
+                locked: false
+            },
+            RewardItem::locked(7, 3),
+        ],
+        "[mã, số lượng] là món khoá như bảng cũ; cờ thứ ba chọn khoá"
+    );
+    assert_eq!(
+        serde_json::to_string(&row).unwrap(),
+        r#"{"items":[[6,1],[10003,2,false],[7,3]]}"#,
+        "món khoá viết dạng ngắn: bảng cũ giữ nguyên dạng"
+    );
+    let back: Row = serde_json::from_str(r#"{"items":[[6,1],[10003,2,false]]}"#).unwrap();
+    assert_eq!(back.items, row.items[..2]);
+    assert!(serde_json::from_str::<Row>(r#"{"items":[[6]]}"#).is_err());
+    assert!(serde_json::from_str::<Row>(r#"{"items":[[6,1,0]]}"#).is_err());
+    let grants = reward_grants(&row.items);
+    assert_eq!(
+        grants
+            .iter()
+            .map(|g| (g.item_id, g.qty, g.locked))
+            .collect::<Vec<_>>(),
+        [(6, 1, true), (10003, 2, false), (7, 3, true)]
+    );
+}

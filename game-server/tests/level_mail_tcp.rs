@@ -37,7 +37,7 @@ fn world() -> Catalog {
             level: 2,
             gift: Gift {
                 xu_khoa: 500,
-                items: vec![(4, 1)],
+                items: vec![(4, 1).into()],
             },
         },
         LevelMail {

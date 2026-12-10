@@ -2858,6 +2858,7 @@ fn battle_row(
                 item: d.item_id,
                 qty: d.qty,
                 quality: d.quality,
+                unlocked: d.unlocked,
             })
             .collect(),
         rolled: true,
@@ -5802,5 +5803,43 @@ async fn mob_ai_smartness_dials_and_saves() {
     assert_eq!(
         serde_json::to_value(shared.cat().mob_ai(&mob)).unwrap(),
         easy
+    );
+}
+
+#[test]
+fn battle_drops_say_which_items_are_trade_locked() {
+    use game_core::wallet::Currency;
+    let row = |item: u32, unlocked: bool| game_storage::DropRow {
+        item,
+        qty: 1,
+        quality: 0,
+        unlocked,
+    };
+    let item = 9_999_001;
+    assert!(super::history::drop_locked(&row(item, false)));
+    assert!(!super::history::drop_locked(&row(item, true)));
+    assert!(super::history::drop_locked(&row(
+        Currency::XuKhoa.item_id(),
+        false
+    )));
+    assert!(!super::history::drop_locked(&row(
+        Currency::Xu.item_id(),
+        false
+    )));
+    assert!(!super::history::drop_locked(&row(
+        Currency::Luong.item_id(),
+        false
+    )));
+    // Dòng cũ không có `unlocked` đọc ra khóa; món khóa ghi ra vẫn đúng dạng cũ.
+    let old: game_storage::DropRow =
+        serde_json::from_str(r#"{"item":9999001,"qty":2,"quality":1}"#).unwrap();
+    assert!(!old.unlocked);
+    assert_eq!(
+        serde_json::to_string(&old).unwrap(),
+        r#"{"item":9999001,"qty":2,"quality":1}"#
+    );
+    assert_eq!(
+        serde_json::to_value(row(item, true)).unwrap()["unlocked"],
+        true
     );
 }

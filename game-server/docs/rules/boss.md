@@ -18,7 +18,7 @@ daily = "21:00"           # giờ Việt Nam; không khai thì luôn mở, chế
 open_mins = 60            # mở bao lâu mỗi ngày; hết giờ mà chưa chết thì boss tẩu thoát, không ai có quà
 top = 5                   # số người đứng đầu mỗi bậc nhận top_reward
 top_reward = { xu = 100 }
-killer_reward = { items = [[2, 1]] }      # quà: xu, xu_khoa, items = [[mã, số lượng]] (vào thư, đã khoá)
+killer_reward = { items = [[2, 1]] }      # quà: xu, xu_khoa, items = [[mã, số lượng]] (vào thư, khoá; [mã, số lượng, false] không khoá)
 
 [[world_boss.tier]]       # không khai thì 4 bậc của Bạch Hổ (dưới)
 min_level = 1             # max_level không khai: không giới hạn trên
@@ -54,7 +54,7 @@ Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `
 
 ## Thư quà
 
-- Ngày trong thư theo giờ Việt Nam của lúc mở phiên. Vật phẩm trong thư đã khoá giao dịch.
+- Ngày trong thư theo giờ Việt Nam của lúc mở phiên. Vật phẩm trong thư khoá giao dịch như game gốc, trừ món admin đặt Không khóa ([items.md](items.md#quà-cấu-hình-khoá-từng-món)).
 - Mỗi thư có khoá chống trùng `boss:<spawn>:<lúc mở phiên>:<join|top|kill>` (người nhận nằm sẵn trong khoá duy nhất của bảng thư). Gửi lỗi database thì phần quà đó trả lại vào bể và thử lại sau 5 giây (`PAYOUT_RETRY_MS`), không thử mỗi nhịp; thư đã gửi không gửi lại.
 
 ## Máu chung tới người chơi

@@ -20,7 +20,7 @@ fn def(hp: u32) -> WorldBossDef {
                 reward: Prize {
                     xu: 100,
                     xu_khoa: 0,
-                    items: vec![(1, 1)],
+                    items: vec![(1, 1).into()],
                 },
                 attack: 250,
                 defense: 100,
@@ -46,7 +46,7 @@ fn def(hp: u32) -> WorldBossDef {
         killer_reward: Prize {
             xu: 0,
             xu_khoa: 0,
-            items: vec![(2, 3)],
+            items: vec![(2, 3).into()],
         },
     }
 }
@@ -226,7 +226,7 @@ fn rewards_follow_damage_tiers_top_and_killer() {
         Prize {
             xu: 1_100,
             xu_khoa: 0,
-            items: vec![(1, 1), (2, 3)]
+            items: vec![(1, 1).into(), (2, 3).into()]
         }
     );
     assert_eq!(
@@ -427,7 +427,7 @@ fn the_bach_ho_defaults_are_the_measured_tiers() {
         Prize {
             xu: 0,
             xu_khoa: 5_000,
-            items: vec![(STONE_5, 1)]
+            items: vec![(STONE_5, 1).into()]
         }
     );
     let bad = WorldBossDef {

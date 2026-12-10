@@ -13,7 +13,6 @@ pub use crate::common::time::vn_day;
 use crate::common::time::{vn_minute_of_day, DAY_MS, MINUTE_MS, SECOND_MS, VN_OFFSET_MS};
 use crate::common::Date;
 use crate::data::Catalog;
-use crate::items::Grant;
 use crate::mail::{MailItem, MailText, NewMail};
 use crate::ranking::{self, Mine, Row};
 
@@ -643,7 +642,7 @@ pub fn daily_mail(
     m.items = g
         .items
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     Some(m.clamped())
 }
@@ -768,7 +767,7 @@ pub fn weekly_mail(
     }
     m.items = items
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     Some(m.clamped())
 }

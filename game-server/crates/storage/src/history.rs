@@ -15,6 +15,9 @@ pub struct DropRow {
     pub qty: u32,
     #[serde(default)]
     pub quality: u8,
+    /// Nhặt lên là món không khóa giao dịch (`ground::Drop::unlocked`). Dòng ghi trước khi có trường: `false`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub unlocked: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

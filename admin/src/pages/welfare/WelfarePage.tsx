@@ -61,7 +61,7 @@ function DayTable({ cfg, rows }: { cfg: ConfigDraft<WelfareRules>; rows: Welfare
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
         Mỗi lần điểm danh bốc đều một quà trong danh sách ({rows.length} quà: mỗi quà {formatPercent(1 / Math.max(1, rows.length))}).
-        Trống: không điểm danh được. Mọi món vào túi đã khoá giao dịch (ổ khoá vàng cạnh món).
+        Trống: không điểm danh được. Mỗi món chọn Khóa (mặc định) hay Không khóa; món không khoá thì nick phụ điểm danh rồi bán ở Chợ trời được.
       </Typography.Text>
       <Table<Keyed<WelfareGift>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />
       <Button icon={<PlusOutlined />} disabled={rows.length >= ROWS_MAX} onClick={() => set((d) => void d.push(emptyGift()))}>
@@ -147,7 +147,7 @@ export function WelfarePage() {
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Phúc lợi: Điểm danh tháng (quà mỗi ngày và mốc số ngày), quà thăng cấp, quà online. Mọi món vào túi đã khoá giao dịch.
+          Phúc lợi: Điểm danh tháng (quà mỗi ngày và mốc số ngày), quà thăng cấp, quà online. Mỗi món vào túi khoá giao dịch hay không theo ô Khóa cạnh món (mặc định Khóa).
           Số mặc định theo game gốc. Cả bốn phần trống thì tắt Phúc lợi.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />

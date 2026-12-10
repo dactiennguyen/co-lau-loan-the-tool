@@ -1111,6 +1111,8 @@ export interface BattleDrop {
   name: string;
   qty: number;
   quality: number;
+  /** Khóa giao dịch (đồ nhặt lên khóa, Xu khóa). Trận ghi trước 10/12/2026: đồ đều là khóa. */
+  locked: boolean;
 }
 
 export interface BattleLog {
@@ -1518,6 +1520,12 @@ export type PanelKind = "guide" | "character" | "stats" | "skills";
 /** `[mã vật phẩm, số lượng]`. */
 export type ItemQty = [number, number];
 
+/**
+ * Món quà cấu hình (Phúc lợi, thư mốc cấp, Boss thế giới, Đấu Trường, Sứ quân; core `items::RewardItem`): `[mã, số lượng]` là
+ * món khoá giao dịch, `[mã, số lượng, false]` là món không khoá. Server ghi lại luôn dạng ngắn cho món khoá.
+ */
+export type RewardItem = [number, number, boolean?];
+
 export interface QuestDef {
   id: number;
   name: string;
@@ -1785,7 +1793,7 @@ export interface LuckyRules {
 
 export interface WelfareGift {
   xu_khoa: number;
-  items: ItemQty[];
+  items: RewardItem[];
 }
 
 export interface WelfareMilestone {
@@ -1833,7 +1841,7 @@ export interface DailyRules {
 export interface BossPrize {
   xu: number;
   xu_khoa: number;
-  items: ItemQty[];
+  items: RewardItem[];
 }
 
 export interface BossTier {

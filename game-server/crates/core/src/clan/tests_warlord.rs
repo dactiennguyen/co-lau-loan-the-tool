@@ -99,7 +99,7 @@ fn problems_catch_a_bad_warlord() {
     let mut c = Catalog::builtin();
     c.spawns.retain(|s| s.mob != c.clan_raid.warlord);
     c.clan_raid.warlord_hits = 0;
-    c.clan_raid.warlord_reward = vec![(999_999, 1)];
+    c.clan_raid.warlord_reward = vec![(999_999, 1).into()];
     c.clan_raid.warlord_label = c.clan_raid.start_label.clone();
     let p = c.problems().join("\n");
     for want in [

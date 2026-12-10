@@ -107,9 +107,9 @@ export function ClanRaidPage() {
                       <IntInput max={1_000_000} width={100} value={r.warlord_merit} onChange={(v) => set((d) => void (d.warlord_merit = v))} />
                     </Form.Item>
                   </Form>
-                  <Typography.Text strong>Quà trong thư “Thưởng Phỉ tướng” (khoá giao dịch)</Typography.Text>
+                  <Typography.Text strong>Quà trong thư “Thưởng Phỉ tướng” (mỗi món chọn Khóa / Không khóa)</Typography.Text>
                   <div style={{ marginTop: 6 }}>
-                    <ItemQtyList value={r.warlord_reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} locked onChange={(v) => set((d) => void (d.warlord_reward = v))} />
+                    <ItemQtyList value={r.warlord_reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} lockable onChange={(v) => set((d) => void (d.warlord_reward = v))} />
                   </div>
                 </Card>
               </Col>
@@ -152,9 +152,9 @@ export function ClanRaidPage() {
                         <IntInput max={XU_MAX} width={130} value={r.chief_fund} onChange={(v) => set((d) => void (d.chief_fund = v))} />
                       </Form.Item>
                     </Form>
-                    <Typography.Text strong>Quà trong thư “Thưởng Tiễu phỉ” (khoá giao dịch)</Typography.Text>
+                    <Typography.Text strong>Quà trong thư “Thưởng Tiễu phỉ” (mỗi món chọn Khóa / Không khóa)</Typography.Text>
                     <div style={{ marginTop: 6 }}>
-                      <ItemQtyList value={r.reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} locked onChange={(v) => set((d) => void (d.reward = v))} />
+                      <ItemQtyList value={r.reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} lockable onChange={(v) => set((d) => void (d.reward = v))} />
                     </div>
                   </Card>
                 </Space>

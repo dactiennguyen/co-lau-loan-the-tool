@@ -326,7 +326,7 @@ pub(crate) fn board_body(b: &SiegeBoard, cat: &Catalog) -> Vec<u8> {
                 .u32(clamp32(r.tax_xu_per_level))
                 .u32(clamp32(r.tax_prestige))
                 .u8(gifts.len() as u8),
-            |w, &(item, qty)| {
+            |w, &game_core::items::RewardItem { item, qty, .. }| {
                 w.u32(item)
                     .u16(qty)
                     .str(cat.item(item).map_or("", |i| i.name.as_str()))

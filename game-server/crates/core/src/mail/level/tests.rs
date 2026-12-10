@@ -64,7 +64,7 @@ fn config_problems() {
             level: 30,
             gift: Gift {
                 xu_khoa: 0,
-                items: vec![(999_999, 1), (7, 0)],
+                items: vec![(999_999, 1).into(), (7, 0).into()],
             },
         },
     ];
@@ -79,5 +79,34 @@ fn config_problems() {
             "level_mail 30: vật phẩm 999999 không có".to_string(),
             "level_mail 30: số lượng vật phẩm 7 phải lớn hơn 0".to_string(),
         ]
+    );
+}
+
+#[test]
+fn each_gift_item_keeps_its_own_lock() {
+    let cat = Catalog::builtin();
+    let m = LevelMail {
+        level: 20,
+        gift: Gift {
+            xu_khoa: 0,
+            items: vec![
+                (7, 1).into(),
+                crate::items::RewardItem {
+                    item: 415,
+                    qty: 2,
+                    locked: false,
+                },
+            ],
+        },
+    };
+    let got: Vec<(u32, u16, bool)> = mail(&cat, &m, text)
+        .items
+        .iter()
+        .map(|i| (i.item_id, i.qty, i.locked))
+        .collect();
+    assert_eq!(
+        got,
+        [(7, 1, true), (415, 2, false)],
+        "món không khoá vào thư không khoá"
     );
 }

@@ -5,11 +5,12 @@ use game_core::welfare::{Done, Gift, View};
 use crate::prelude::*;
 
 fn gift(cat: &Catalog, w: Writer, g: &Gift) -> Writer {
-    g.items
-        .iter()
-        .fold(w.u64(g.xu_khoa).u8(g.items.len() as u8), |w, &(id, qty)| {
+    g.items.iter().fold(
+        w.u64(g.xu_khoa).u8(g.items.len() as u8),
+        |w, &game_core::items::RewardItem { item: id, qty, .. }| {
             w.u32(id).str(&cat.item_name(id)).u16(qty)
-        })
+        },
+    )
 }
 
 pub(crate) fn info_body(cat: &Catalog, v: &View) -> Vec<u8> {

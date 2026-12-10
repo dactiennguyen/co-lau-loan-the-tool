@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Alert, Button, Segmented, Select, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
-import { ApartmentOutlined, MobileOutlined, ReloadOutlined } from '@ant-design/icons'
+import { ApartmentOutlined, LockFilled, MobileOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { AdminHistoryService, SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
@@ -80,7 +80,12 @@ function Battles({ id }: { id: number }) {
         b.drops.length ? (
           <Space size={4} wrap>
             {b.drops.map((d, i) => (
-              <Tag key={i} color={d.quality ? QUALITY_COLORS[d.quality] : undefined}>
+              <Tag
+                key={i}
+                color={d.quality ? QUALITY_COLORS[d.quality] : undefined}
+                icon={d.locked ? <LockFilled aria-label="Khóa giao dịch" /> : undefined}
+                title={d.locked ? 'Khóa giao dịch' : undefined}
+              >
                 {itemName(d.item, d.name)} ×{formatCount(d.qty)}
               </Tag>
             ))}

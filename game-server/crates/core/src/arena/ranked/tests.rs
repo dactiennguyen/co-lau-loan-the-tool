@@ -22,7 +22,10 @@ fn builtin_ranked_rules_are_the_measured_defaults() {
     assert_eq!((r.daily_matches, r.week_matches), (3, 15));
     let xu: Vec<u64> = r.daily_rewards.iter().map(|g| g.xu_khoa).collect();
     assert_eq!(xu, [800, 1300, 2000, 2800]);
-    assert!(r.daily_rewards.iter().all(|g| g.items == [(716, 3)]));
+    assert!(r
+        .daily_rewards
+        .iter()
+        .all(|g| g.items == [crate::items::RewardItem::locked(716, 3)]));
     let mut out = Vec::new();
     config::problems(&cat, &mut out);
     assert!(out.is_empty(), "{out:?}");
@@ -704,7 +707,7 @@ fn bad_weekly_config_is_reported() {
     let r = &mut cat.arena.ranked;
     r.weekly_rewards[1].to = 1;
     r.weekly_rewards[2].xu.pop();
-    r.weekly_rewards[3].items[0].push((99_999, 1));
+    r.weekly_rewards[3].items[0].push((99_999, 1).into());
     let mut out = Vec::new();
     config::problems(&cat, &mut out);
     assert_eq!(out.len(), 3, "{out:?}");

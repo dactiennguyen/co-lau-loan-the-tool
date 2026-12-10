@@ -302,9 +302,9 @@ export function ClanSiegePage() {
                         <IntInput max={XU_MAX} width={130} value={r.tax_prestige} onChange={(v) => set((d) => void (d.tax_prestige = v))} />
                       </Form.Item>
                     </Form>
-                    <Typography.Text strong>Quà trong thư “Thưởng giữ châu” cho Chủ soái (khoá giao dịch)</Typography.Text>
+                    <Typography.Text strong>Quà trong thư “Thưởng giữ châu” cho Chủ soái (mỗi món chọn Khóa / Không khóa)</Typography.Text>
                     <div style={{ marginTop: 6 }}>
-                      <ItemQtyList value={r.leader_reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} locked onChange={(v) => set((d) => void (d.leader_reward = v))} />
+                      <ItemQtyList value={r.leader_reward} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={240} lockable onChange={(v) => set((d) => void (d.leader_reward = v))} />
                     </div>
                   </Card>
                 </Space>

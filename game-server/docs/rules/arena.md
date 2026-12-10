@@ -184,7 +184,7 @@ week_opponents = 5          # đối thủ khác nhau để được xếp hạn
 to = 1
 fame = 100                                   # danh vọng, cộng thẳng vào nhân vật (0–1.000.000)
 xu = [30000, 50000, 80000, 100000]           # theo bậc 1–4
-items = [                                    # theo bậc 1–4, [mã, số], món khoá; thẻ danh hiệu ở cuối
+items = [                                    # theo bậc 1–4, [mã, số] khoá ([mã, số, false] không khoá); thẻ danh hiệu ở cuối
   [[716, 40], [9, 3], [5, 1], [723, 1]],
   [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
   [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],

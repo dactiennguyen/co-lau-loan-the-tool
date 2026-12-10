@@ -117,6 +117,76 @@ impl Grant {
     }
 }
 
+/// Một món quà cấu hình (Phúc lợi, thư mốc cấp, Boss thế giới, Đấu Trường, Sứ quân): `[mã, số lượng]` là món khoá giao dịch
+/// như trước, `[mã, số lượng, false]` là món không khoá (bán được ở Chợ trời, gửi thư được) [project đặt 10/12 theo yêu cầu
+/// người dùng]. Viết lại luôn ra dạng ngắn nhất, nên bảng cũ giữ nguyên dạng.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RewardItem {
+    pub item: u32,
+    pub qty: u16,
+    pub locked: bool,
+}
+
+impl RewardItem {
+    /// Món khoá giao dịch (mặc định của quà cấu hình).
+    pub const fn locked(item: u32, qty: u16) -> Self {
+        RewardItem {
+            item,
+            qty,
+            locked: true,
+        }
+    }
+
+    pub fn grant(&self) -> Grant {
+        Grant {
+            locked: self.locked,
+            ..Grant::new(self.item, self.qty)
+        }
+    }
+}
+
+impl From<(u32, u16)> for RewardItem {
+    fn from((item, qty): (u32, u16)) -> Self {
+        RewardItem::locked(item, qty)
+    }
+}
+
+impl serde::Serialize for RewardItem {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if self.locked {
+            (self.item, self.qty).serialize(s)
+        } else {
+            (self.item, self.qty, false).serialize(s)
+        }
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for RewardItem {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(untagged)]
+        enum Raw {
+            Two(u32, u16),
+            Three(u32, u16, bool),
+        }
+        Ok(
+            match Raw::deserialize(d).map_err(|_| {
+                serde::de::Error::custom(
+                    "món quà cần [mã, số lượng] hoặc [mã, số lượng, khoá true/false]",
+                )
+            })? {
+                Raw::Two(item, qty) => RewardItem::locked(item, qty),
+                Raw::Three(item, qty, locked) => RewardItem { item, qty, locked },
+            },
+        )
+    }
+}
+
+/// Quà cấu hình thành món vào túi hay vào thư, mỗi món giữ khoá của dòng.
+pub fn reward_grants(items: &[RewardItem]) -> Vec<Grant> {
+    items.iter().map(RewardItem::grant).collect()
+}
+
 pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[(u32, u16)]) -> bool {
     let grants: Vec<Grant> = items.iter().map(|&(id, qty)| Grant::new(id, qty)).collect();
     add_grants(cat, bag, cap, &grants)

@@ -1229,7 +1229,7 @@ fn clan_siege_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Ve
     let mut cat = cat.clone();
     let gift = cat.items.first().map_or(0, |i| i.id);
     let r = &mut cat.clan_siege;
-    r.leader_reward = vec![(gift, 1)];
+    r.leader_reward = vec![(gift, 1).into()];
     r.chaus = vec![ChauDef {
         id: 4,
         name: "Bạch Nham".into(),
@@ -2023,7 +2023,10 @@ fn welfare_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u
     use super::welfare::client as welfare_client;
     use super::welfare::{dots_body, info_body, result_body};
     use game_core::welfare::{self as wf, Done, Gift, Part, Row, View};
-    let gift = |xu_khoa: u64, items: Vec<(u32, u16)>| Gift { xu_khoa, items };
+    let gift = |xu_khoa: u64, items: Vec<(u32, u16)>| Gift {
+        xu_khoa,
+        items: items.into_iter().map(Into::into).collect(),
+    };
     let row = |id: u32, need: u32, status: u8, g: Gift| Row {
         id,
         need,

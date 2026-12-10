@@ -8,7 +8,7 @@ Nhãn: **[Đo]** đo trên game gốc, **[Suy luận]** suy ra từ số đo, **
 
 ## Luật chung
 
-- Quà vào **thẳng túi và ví**, không qua hòm thư [Đo]. Mọi món đã **khoá giao dịch** [Đo: quà ngày "Đều khoá"; mốc thăng cấp, online cũng vào túi]; Xu khóa vào ví Xu khóa.
+- Quà vào **thẳng túi và ví**, không qua hòm thư [Đo]. Mọi món đã **khoá giao dịch** [Đo: quà ngày "Đều khoá"; mốc thăng cấp, online cũng vào túi], trừ món admin đặt Không khóa ([items.md](items.md#quà-cấu-hình-khoá-từng-món)); Xu khóa vào ví Xu khóa.
 - Ngày theo **giờ Việt Nam** (UTC+7), sang ngày mới lúc **00:00**, cùng cách tính với [nhiệm vụ hằng ngày](daily.md) [Đo: giờ reset của `s2c/1239` là 21/11 00:00]. Đồng hồ là `Shared::clock` (ms Unix), test thay bằng đồng hồ giả.
 - Trạng thái mỗi mốc: **0 chưa đủ, 1 nhận được, 2 đã nhận** [Đo].
 - Nhận một mốc hay **Nhận tất cả** (mã mốc 0, như nút "Nhận quà" nhận mọi mốc đủ điều kiện một lần của game gốc): được thì "**Đã nhận N phần thưởng**" [Đo], không còn gì thì "**Không có phần thưởng nào để nhận**" [Đo]. Một mốc đã nhận: "Phần thưởng này đã nhận rồi", chưa đủ: "Chưa đủ điều kiện nhận phần thưởng này" [Đoán: chưa đo câu của game gốc].
