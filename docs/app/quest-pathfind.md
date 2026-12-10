@@ -479,6 +479,29 @@ Bắt đầu mỗi bước ở chỗ NPC ngẫu nhiên (5 hạt giống): 269/26
 1856 → 1208 tick, 322 → 1 lần dừng, 100 → 7 lần đổi chiều dọc. Lần tìm ít hơn vì trước đây thân đứng ở mỗi ô nên đuổi quái thì xét
 đích dời và tìm lại ở mỗi ô. Đi bộ không đổi. Test: `QuestPathTests.Winged_hero_flies_a_straight_line_without_stopping_at_each_cell`.
 
+<a id="đi-dốc-không-khựng"></a>
+#### Đi dốc không khựng (bản làm lại)
+
+Người dùng báo "auto tìm đường cứ giật giật", "đi đường nào dốc ấy". Bước ĐI chỉ xong khi thân đã đứng: tới x đích thì thả cần một
+tick (chạy → đứng), bước kế bấm lại thì tick đầu chỉ chuyển đứng → chạy, chưa dời. Các bước ĐI liền nhau chỉ gộp khi cùng một mặt nền
+(đáy không đổi, [gộp bước ĐI](#bay-khi-đeo-cánh)); trên dốc hay nền gồ ghề đáy đổi theo từng ô 48 px nên mỗi ô là một bước, và thân
+dừng khoảng 2 tick ở mỗi ô, như lỗi bay khi đeo cánh ở trên.
+
+**Sửa.** `PathFollower`: bước ĐI mà bước kế cũng là ĐI cùng hướng thì chạy `StepRunner.WalkOn(dir, x)`: xong ngay khi giữa thân qua
+x đích lúc đang chạy (trạng thái 1), không thả cần. Đang rơi (đi qua mép xuống tầng dưới) thì vẫn chờ đứng như cũ; bước kế quay đầu,
+bước NHẢY, LEO hay chạy tới chỗ nhún không đổi. Tìm đường (thân thử, chi phí) không đổi.
+
+**Đo** (mọi bước nhiệm vụ của world.toml như `QuestJourneyTests`, đi bộ, quái đi như Online, harness dotnet):
+
+| | Tới đích | Tick | Lần dừng rồi đi | Dừng giữa hai bước ĐI |
+|---|---|---|---|---|
+| Trước sửa | 292/292 | 147 318 | 8 912 | 7 119 |
+| Sau sửa | 292/292 | 136 190 | 3 245 | 1 486 |
+
+Lần dừng còn lại chủ yếu là lúc chạm đất sau khi nhảy hay rơi (trạng thái 7), chạy tới chỗ nhún rồi nhảy, và bám thang; người chơi tự
+đi cũng dừng như vậy. Đeo cánh không đổi. Test: `PathWalkSlopeTests.Walking_up_a_slope_runs_without_stopping_at_each_cell` (dốc 4 ô:
+trước sửa 12 tick đứng, 91 tick; sau sửa 0 tick đứng, 79 tick).
+
 <a id="thử-mọi-bước-nhiệm-vụ"></a>
 ### Thử mọi bước nhiệm vụ và các lỗi đã sửa (06/12)
 
