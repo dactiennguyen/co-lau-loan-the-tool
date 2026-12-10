@@ -900,7 +900,7 @@ const defaults: Record<ConfigKey, unknown> = {
       currency: 1,
       rows: [
         { slot: 1, item: 1, price: 50 },
-        { slot: 2, item: 2, price: 60 },
+        { slot: 2, item: 2, price: 60, lock_rate: 3_000 },
         { slot: 4, item: 120, price: 1_000 },
       ],
     },
@@ -916,6 +916,7 @@ const defaults: Record<ConfigKey, unknown> = {
         { slot: 1000000003, item: 415, price: 3, week: 3 },
         { slot: 1000000012, item: 416, price: 10, week: 3 },
         { slot: 1000000004, item: 21, price: 10, week: 10 },
+        { slot: 1000000005, item: 16, price: 500, week: 3, currency: 2, lock_rate: 0 },
       ],
     },
   ] satisfies ShopDef[],

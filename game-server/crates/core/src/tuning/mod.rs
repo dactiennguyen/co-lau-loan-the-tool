@@ -826,10 +826,10 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
     use crate::wallet::Currency;
     // Cửa hàng trả bằng vật phẩm (Lôi Đài): không phải giá Xu, Xu khóa, Ken; so riêng theo mã vật phẩm trả.
     let currency = |s: &ShopDef, r: &ShopRowDef| -> u32 {
-        if s.pay_item != 0 {
-            0x100 + s.pay_item
-        } else {
-            r.currency.unwrap_or(s.currency) as u32
+        match crate::shops::pay_of(s, r) {
+            Some(crate::shops::Pay::Item(id)) => 0x100 + id,
+            Some(crate::shops::Pay::Wallet(c)) => c as u32,
+            None => u32::MAX,
         }
     };
     let min_price = |cat: &Catalog, item: u32, c: Currency| {
@@ -876,6 +876,16 @@ fn shop_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
                         r.price, x.price
                     ));
                 }
+            }
+            // Trả Xu khóa mà món ra có thể không khoá: người chơi đổi Xu khóa ra đồ bán được cho người khác.
+            if currency(s, r) == Currency::XuKhoa as u32
+                && r.lock_rate.is_some_and(|l| l < crate::shops::LOCK_SCALE)
+            {
+                let l = r.lock_rate.unwrap_or_default();
+                out.push(format!(
+                    "{at}: trả Xu khóa mà {}% món ra không khoá: đổi được Xu khóa ra đồ giao dịch",
+                    (crate::shops::LOCK_SCALE - l) as f64 / 100.0
+                ));
             }
             if currency(s, r) == Currency::XuKhoa as u32 && floor.is_finite() {
                 if let Some(xu) = min_price(next, r.item, Currency::Xu) {

@@ -6,39 +6,64 @@ import {
   Button,
   Card,
   Col,
+  Dropdown,
   Empty,
   Form,
   Input,
   InputNumber,
   Modal,
+  Popover,
   Row,
   Select,
   Space,
+  Switch,
   Table,
   Tabs,
   Tag,
   Tree,
   Typography,
 } from 'antd'
-import { DeleteOutlined, HolderOutlined, PlusOutlined } from '@ant-design/icons'
+import { DeleteOutlined, DownOutlined, PlusOutlined, SortAscendingOutlined } from '@ant-design/icons'
+import { Link } from 'react-router-dom'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { ShareWheel } from '@/components/config/ShareDonut'
+import { usePins, type Pins } from '@/components/config/ShareInput'
+import { DragHandle, SortableRow, SortableRows } from '@/components/config/SortableTable'
 import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { mutate } from '@/pages/drops/BandsEditor'
-import type { Currency, ExchangeRules, ShopDef, ShopNpc, ShopRowDef } from '@/types'
-import { keyed, type Keyed } from '@/lib/keyed'
+import type { Currency, ExchangeRules, GearTuning, ShopDef, ShopNpc, ShopRowDef } from '@/types'
+import type { Keyed } from '@/lib/keyed'
+import { QUALITY_NAMES } from '@/lib/constants'
+import { BRAND } from '@/theme'
 import { searchFilter } from '@/lib/text'
 import {
+  LOCK_SCALE,
   PAY_ITEM_PRICE_MAX,
   PRICE_MAX,
   SHOP_NAME_MAX,
   WEEK_MAX,
-  priceEffect,
+  gameOrder,
+  lockEffect,
+  lockMode,
+  moveRow,
+  nextSlot,
+  rowCurrency,
+  rowLock,
+  rowPay,
+  setLockMode,
+  setLockRate,
   setPayItem,
   setWeek,
+  shopLockEffect,
   shopProblems,
+  shortShopName,
+  sortRows,
   weekEffect,
+  xuKhoaLeak,
+  type LockMode,
+  type RowSort,
 } from '@/lib/shops'
 
 const CURRENCIES: { value: Currency; label: string; color: string }[] = [
@@ -67,6 +92,16 @@ function useNpcs() {
 function npcLabel(npcs: ShopNpc[] | undefined, id: number) {
   const n = npcs?.find((x) => x.id === id)
   return n ? `${n.name} · ${n.mapName}` : `NPC #${id}`
+}
+
+/** Thẻ khoá ngắn ở cây cửa hàng: vàng khi có khoá, xám khi không. */
+function LockTag({ text }: { text: string }) {
+  const free = text === 'Không khóa'
+  return (
+    <Tag color={free ? undefined : 'gold'} variant="outlined" style={{ marginInlineEnd: 0 }}>
+      {text}
+    </Tag>
+  )
 }
 
 /** Cây NPC → cửa hàng; lọc theo món thì chỉ còn cửa hàng bán món đó. */
@@ -108,7 +143,7 @@ function ShopTree({
             title: (
               <Space size={4}>
                 <span>
-                  #{s.id} {s.name || <i>chưa đặt tên</i>}
+                  #{s.id} {s.name ? shortShopName(s.name, s.pay_item ? '' : currencyOf(s.currency).label) : <i>chưa đặt tên</i>}
                 </span>
                 {s.pay_item ? (
                   <Tag color="purple" style={{ marginInlineEnd: 0 }}>
@@ -119,6 +154,8 @@ function ShopTree({
                     {currencyOf(s.currency).label}
                   </Tag>
                 )}
+                <LockTag text={shopLockEffect(s)} />
+                {s.sort_price && <Tag style={{ marginInlineEnd: 0 }}>giá ↑</Tag>}
                 {!def ? <Tag color="blue">mới</Tag> : edited ? <Tag color="gold">sửa</Tag> : null}
               </Space>
             ),
@@ -140,6 +177,135 @@ function ShopTree({
   )
 }
 
+/** Màu hai miếng của vòng khoá: khoá vàng kim, không khoá ngọc bích (như tab Chế tạo). */
+const LOCK_COLORS = [BRAND.primary, BRAND.success]
+
+const LOCK_MODES: { value: LockMode; label: string }[] = [
+  { value: 'auto', label: 'Theo tiền trả' },
+  { value: 'locked', label: 'Luôn khóa' },
+  { value: 'free', label: 'Không khóa' },
+  { value: 'random', label: 'Ngẫu nhiên' },
+]
+
+const SORTS: { key: RowSort; label: string }[] = [
+  { key: 'price-asc', label: 'Giá tăng dần' },
+  { key: 'price-desc', label: 'Giá giảm dần' },
+  { key: 'level', label: 'Theo cấp món' },
+  { key: 'name', label: 'Theo tên (A → Z)' },
+  { key: 'default', label: 'Về thứ tự mặc định (game gốc)' },
+]
+
+/** Ô "Vị trí": giữ số đang gõ, chỉ dời dòng khi Enter hay rời ô (gõ "12" không dời về 1 trước). */
+function PositionInput({
+  value,
+  max,
+  disabled,
+  label,
+  onMove,
+}: {
+  value: number
+  max: number
+  disabled: boolean
+  label: string
+  onMove: (to: number) => void
+}) {
+  const [typed, setTyped] = useState<number | null>(null)
+  const commit = () => {
+    if (typed != null && typed !== value) onMove(Math.max(1, Math.min(max, typed)))
+    setTyped(null)
+  }
+  return (
+    <InputNumber
+      min={1}
+      max={max}
+      precision={0}
+      value={typed ?? value}
+      disabled={disabled}
+      aria-label={label}
+      onChange={(v) => setTyped(v == null ? null : Number(v))}
+      onPressEnter={commit}
+      onBlur={commit}
+      style={{ width: 62 }}
+    />
+  )
+}
+
+/** Ô "Khóa" của một dòng: bốn kiểu; Ngẫu nhiên mở vòng tròn kéo % (Khóa / Không khóa). */
+function LockCell({
+  shop,
+  row,
+  onMode,
+  onRate,
+  pins,
+  pinKey,
+}: {
+  shop: ShopDef
+  row: ShopRowDef
+  onMode: (m: LockMode) => void
+  onRate: (rate: number) => void
+  pins: Pins
+  pinKey: string
+}) {
+  const mode = lockMode(row)
+  const rate = rowLock(shop, row)
+  const leak = xuKhoaLeak(shop, row)
+  return (
+    <Space orientation="vertical" size={2}>
+      <Select<LockMode>
+        value={mode}
+        onChange={onMode}
+        options={LOCK_MODES}
+        style={{ width: 138 }}
+        popupMatchSelectWidth={false}
+        status={leak ? 'warning' : undefined}
+        aria-label={`Khóa giao dịch món mua về, ô ${row.slot}`}
+      />
+      {mode === 'random' ? (
+        <Popover
+          trigger="click"
+          title="Món mua về: Khóa / Không khóa"
+          content={
+            <Space orientation="vertical" size={6}>
+              <ShareWheel
+                names={['Khóa', 'Không khóa']}
+                colors={LOCK_COLORS}
+                weights={[rate, LOCK_SCALE - rate]}
+                onChange={(w) => {
+                  const t = w[0] + w[1]
+                  onRate(t ? (w[0] * LOCK_SCALE) / t : 0)
+                }}
+                pins={pins}
+                pinKey={pinKey}
+                label="Món mua về"
+                center={lockEffect(shop, row).replace('Khóa ', '')}
+                caption="khóa"
+                size={112}
+                nameWidth={80}
+              />
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Mua nhiều món một lần thì mỗi món bốc riêng.
+              </Typography.Text>
+            </Space>
+          }
+        >
+          <Button size="small" style={{ width: 138 }}>
+            {lockEffect(shop, row)} · sửa %
+          </Button>
+        </Popover>
+      ) : (
+        <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+          {mode === 'auto' ? `→ ${lockEffect(shop, row).toLowerCase()}` : lockEffect(shop, row)}
+        </Typography.Text>
+      )}
+      {leak && (
+        <Typography.Text type="warning" style={{ fontSize: 12, maxWidth: 170, display: 'block' }}>
+          Trả Xu khóa mà ra đồ không khóa: người chơi đổi được Xu khóa ra đồ bán được
+        </Typography.Text>
+      )}
+    </Space>
+  )
+}
+
 function ShopEditor({
   cfg,
   shop,
@@ -157,12 +323,20 @@ function ShopEditor({
   const set = (fn: (s: ShopDef) => void) => mutate(cfg, (d) => fn(d[index]))
   const names = useItemNames([...shop.rows.map((r) => r.item), ...(shop.pay_item ? [shop.pay_item] : [])])
   const all = useAllItems()
+  const gear = useQuery({
+    queryKey: ['admin-config', 'gear'],
+    queryFn: () => AdminConfigService.get<GearTuning>('gear'),
+    staleTime: 60_000,
+  })
+  const pins = usePins()
+  const [showSlots, setShowSlots] = useState(false)
   const defaults = cfg.info?.default.find((d) => d.id === shop.id)
   // Kiểm như server (`shops::config::problems`); món có thật chỉ kiểm khi đã tải cả bảng vật phẩm.
   const known = useMemo(() => (all.data ? new Set(all.data.map((d) => d.id)) : null), [all.data])
   const exists = known ? (id: number) => known.has(id) : undefined
   const problems = shopProblems(shop, (id) => names.get(id), exists)
   const pay = shop.pay_item ? payName(names, shop.pay_item) : ''
+  const shopPayLabel = shop.pay_item ? pay : currencyOf(shop.currency).label
   const slotW = Math.max(62, 30 + 9 * Math.max(...shop.rows.map((r) => String(r.slot).length), 1))
   const dupSlots = useMemo(() => {
     const seen = new Set<number>()
@@ -170,22 +344,47 @@ function ShopEditor({
     for (const r of shop.rows) (seen.has(r.slot) ? dup : seen).add(r.slot)
     return dup
   }, [shop.rows])
-  const [dragFrom, setDragFrom] = useState<number | null>(null)
-  const [dragOver, setDragOver] = useState<number | null>(null)
-  // Kéo dòng `from` tới chỗ `to`: gói Shop gửi dòng theo thứ tự này; ô (số gửi khi mua, lấy từ game gốc) giữ nguyên.
-  const move = (from: number, to: number) => {
-    if (from === to || to < 0 || to >= shop.rows.length) return
-    set((s) => {
-      const [row] = s.rows.splice(from, 1)
-      s.rows.splice(to, 0, row)
-    })
-  }
+  // Vị trí người chơi thấy (1, 2, …): `sort_price` thì server tự xếp, không theo thứ tự kéo.
+  const position = useMemo(() => {
+    const m = new Map<ShopRowDef, number>()
+    gameOrder(shop).forEach((r, i) => m.set(r, i + 1))
+    return m
+  }, [shop])
+  const ids = shop.rows.map((_, i) => `row-${i}`)
+  const move = (from: number, to: number) => set((s) => moveRow(s, from, to))
+  const quality = gear.data?.value?.shop_quality
+  const npcName = npcLabel(npcs, shop.npc)
+  const gearRows = shop.rows.filter((r) => names.get(r.item)?.kind === 'Trang bị').length
 
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={12}>
+      <Alert
+        type="info"
+        showIcon
+        title={
+          <span>
+            Người chơi nói chuyện với <b>{npcName}</b> → chọn <b>{shop.name || 'cửa hàng chưa đặt tên'}</b> → thấy{' '}
+            <b>{shop.rows.length} món</b> theo thứ tự <b>Vị trí</b> dưới đây.
+            {shop.sort_price && ' Server tự xếp theo loại tiền rồi giá tăng dần.'}
+          </span>
+        }
+        description={
+          gearRows > 0 && (
+            <span>
+              Trang bị mua về: phẩm chất <b>{quality != null ? QUALITY_NAMES[quality] : '…'}</b>, mang <b>hệ của người mua</b>, chỉ số phụ
+              bốc ngẫu nhiên. Phẩm chất đặt ở trang <Link to="/gear">Trang bị</Link>.
+            </span>
+          )
+        }
+      />
       <Space wrap align="end">
         <Form.Item label="Tên" style={{ margin: 0 }} validateStatus={shop.name.trim() ? undefined : 'error'}>
-          <Input value={shop.name} maxLength={SHOP_NAME_MAX} onChange={(e) => set((s) => void (s.name = e.target.value))} style={{ width: 220 }} />
+          <Input
+            value={shop.name}
+            maxLength={SHOP_NAME_MAX}
+            onChange={(e) => set((s) => void (s.name = e.target.value))}
+            style={{ width: 220 }}
+          />
         </Form.Item>
         <Form.Item label="NPC" style={{ margin: 0 }}>
           <Select
@@ -193,10 +392,13 @@ function ShopEditor({
             value={shop.npc}
             onChange={(v) => set((s) => void (s.npc = v))}
             style={{ width: 260 }}
-            options={(npcs ?? []).map((n) => ({ value: n.id, label: `${n.name} · ${n.mapName} · #${n.id}` }))}
+            options={(npcs ?? []).map((n) => ({
+              value: n.id,
+              label: `${n.name} · ${n.mapName} · #${n.id}`,
+            }))}
           />
         </Form.Item>
-        <Form.Item label="Trả bằng" style={{ margin: 0 }}>
+        <Form.Item label="Trả bằng (mặc định của các dòng)" style={{ margin: 0 }}>
           <Select<number>
             value={shop.pay_item ? PAY_ITEM : shop.currency}
             onChange={(v) =>
@@ -208,7 +410,7 @@ function ShopEditor({
                 }
               })
             }
-            style={{ width: 130 }}
+            style={{ width: 150 }}
             options={[...CURRENCIES.map(({ value, label }) => ({ value, label })), { value: PAY_ITEM, label: 'Vật phẩm' }]}
           />
         </Form.Item>
@@ -243,187 +445,244 @@ function ShopEditor({
           Xoá cửa hàng
         </Button>
       </Space>
-      <Table<Keyed<ShopRowDef>>
-        rowKey="_key"
-        size="small"
-        pagination={false}
-        dataSource={keyed(shop.rows)}
-        scroll={{ x: 'max-content' }}
-        locale={{ emptyText: 'Cửa hàng phải có ít nhất một dòng hàng' }}
-        onRow={(_, i) => ({
-          onDragOver: (e) => {
-            if (dragFrom == null || i == null) return
-            e.preventDefault()
-            if (dragOver !== i) setDragOver(i)
-          },
-          onDrop: (e) => {
-            e.preventDefault()
-            if (dragFrom != null && i != null) move(dragFrom, i)
-            setDragFrom(null)
-            setDragOver(null)
-          },
-          className: i === dragFrom ? 'dragging' : i === dragOver && dragFrom != null ? 'drop-target' : undefined,
-        })}
-        columns={[
-          {
-            title: '',
-            width: 36,
-            render: (_, r, i) => (
-              <span
-                className="drag-handle"
-                role="button"
-                tabIndex={0}
-                draggable
-                aria-label={`Kéo để đổi thứ tự dòng ô ${r.slot}; phím mũi tên lên, xuống cũng được`}
-                title="Kéo để đổi thứ tự (mũi tên lên, xuống)"
-                onDragStart={(e) => {
-                  e.dataTransfer.effectAllowed = 'move'
-                  setDragFrom(i)
-                }}
-                onDragEnd={() => {
-                  setDragFrom(null)
-                  setDragOver(null)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                    e.preventDefault()
-                    move(i, e.key === 'ArrowUp' ? i - 1 : i + 1)
-                  }
-                }}
-              >
-                <HolderOutlined />
-              </span>
-            ),
-          },
-          {
-            title: 'Ô',
-            width: slotW + 14,
-            // Ô của Cửa hàng Lôi Đài là 1000000000 + n (đo DS1): ô số rộng theo số dài nhất.
-            render: (_, r, i) => (
-              <InputNumber
-                min={0}
-                value={r.slot}
-                status={dupSlots.has(r.slot) ? 'error' : undefined}
-                onChange={(v) => set((s) => void (s.rows[i].slot = Number(v ?? 0)))}
-                style={{ width: slotW }}
-              />
-            ),
-          },
-          {
-            title: 'Món',
-            render: (_, r, i) => (
-              <ItemSelect names={names} value={r.item} onChange={(v) => set((s) => void (s.rows[i].item = v))} style={{ width: 230 }} />
-            ),
-          },
-          {
-            title: 'Giá',
-            width: 150,
-            render: (_, r, i) => {
-              const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.price
-              const sell = names.get(r.item)?.sell
-              const low = !shop.pay_item && sell != null && (r.currency ?? shop.currency) === 0 && r.price < sell
-              const bad = r.price < 1 || r.price > (shop.pay_item ? PAY_ITEM_PRICE_MAX : PRICE_MAX)
-              return (
-                <Space orientation="vertical" size={0}>
-                  <InputNumber
-                    min={1}
-                    value={r.price}
-                    status={bad || low ? 'error' : undefined}
-                    formatter={dots}
-                    parser={undots}
-                    onChange={(v) => set((s) => void (s.rows[i].price = Number(v ?? 0)))}
-                    style={{ width: 136 }}
-                  />
-                  <Typography.Text type={bad ? 'danger' : undefined} style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-                    {priceEffect(shop, r, pay, currencyOf(r.currency ?? shop.currency).label)}
-                  </Typography.Text>
-                  {before != null && before !== r.price && (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      mặc định {num(before)}
-                    </Typography.Text>
-                  )}
-                  {!shop.pay_item && sell != null && sell > 0 && (
-                    <Typography.Text type={low ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
-                      NPC mua lại {num(sell)} Xu
-                    </Typography.Text>
-                  )}
-                </Space>
-              )
+      <Space wrap size={16} align="center">
+        <Dropdown
+          disabled={shop.sort_price}
+          menu={{
+            items: SORTS.map(({ key, label }) => ({
+              key,
+              label,
+              disabled: key === 'default' && !defaults,
+            })),
+            onClick: ({ key }) => set((s) => void (s.rows = sortRows(s, key as RowSort, (id) => names.get(id), defaults?.rows))),
+          }}
+        >
+          <Button icon={<SortAscendingOutlined />}>
+            Sắp xếp <DownOutlined />
+          </Button>
+        </Dropdown>
+        <Space size={6}>
+          <Switch
+            size="small"
+            checked={!!shop.sort_price}
+            onChange={(on) =>
+              set((s) => {
+                if (on) s.sort_price = true
+                else delete s.sort_price
+              })
+            }
+            aria-label="Luôn sắp theo giá"
+          />
+          <Typography.Text>Luôn sắp theo giá</Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            (server tự xếp mỗi lần gửi cửa hàng: Xu, Xu khóa, Ken, vật phẩm; giá tăng dần)
+          </Typography.Text>
+        </Space>
+        <Space size={6}>
+          <Switch size="small" checked={showSlots} onChange={setShowSlots} aria-label="Hiện cột Ô" />
+          <Typography.Text type="secondary">Hiện cột Ô (nâng cao)</Typography.Text>
+        </Space>
+      </Space>
+      <SortableRows ids={ids} onMove={move} disabled={!!shop.sort_price}>
+        <Table<Keyed<ShopRowDef>>
+          rowKey="_key"
+          size="small"
+          pagination={false}
+          dataSource={shop.rows.map((r, i) => ({ ...r, _key: ids[i] }))}
+          components={{ body: { row: SortableRow } }}
+          scroll={{ x: 'max-content' }}
+          locale={{ emptyText: 'Cửa hàng phải có ít nhất một dòng hàng' }}
+          columns={[
+            {
+              title: '',
+              width: 40,
+              render: (_, r) => <DragHandle label={`Kéo để đổi vị trí của ${names.get(r.item)?.name ?? `món #${r.item}`}`} />,
             },
-          },
-          {
-            title: 'Tiền',
-            width: 150,
-            render: (_, r, i) =>
-              shop.pay_item ? (
-                // Cả cửa hàng trả bằng vật phẩm: `currency` của dòng không dùng tới.
-                <Tag color="purple" style={{ marginInlineEnd: 0 }}>
-                  {pay}
-                </Tag>
-              ) : (
-                <Select
-                  value={r.currency ?? -1}
-                  onChange={(v) =>
-                    set((s) => {
-                      if (v === -1) delete s.rows[i].currency
-                      else s.rows[i].currency = v as Currency
-                    })
-                  }
-                  style={{ width: 138 }}
-                  popupMatchSelectWidth={false}
-                  options={[
-                    { value: -1, label: 'Như cửa hàng' },
-                    ...CURRENCIES.map(({ value, label }) => ({ value, label })),
-                  ]}
+            {
+              title: 'Vị trí',
+              width: 76,
+              render: (_, r, i) => (
+                <PositionInput
+                  value={position.get(shop.rows[i]) ?? i + 1}
+                  max={shop.rows.length}
+                  disabled={!!shop.sort_price}
+                  label={`Vị trí trong cửa hàng của ${names.get(r.item)?.name ?? `món #${r.item}`}`}
+                  onMove={(to) => move(i, to - 1)}
                 />
               ),
-          },
-          {
-            title: 'Giới hạn tuần',
-            width: 150,
-            render: (_, r, i) => {
-              const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.week ?? 0
-              const week = r.week ?? 0
-              return (
-                <Space orientation="vertical" size={0}>
-                  <InputNumber
-                    min={0}
-                    max={WEEK_MAX}
-                    precision={0}
-                    value={week}
-                    aria-label={`Giới hạn tuần ô ${r.slot}`}
-                    formatter={dots}
-                    parser={undots}
-                    onChange={(v) => set((s) => setWeek(s.rows[i], Number(v ?? 0)))}
-                    style={{ width: 110 }}
-                  />
-                  <Typography.Text type={week ? undefined : 'secondary'} style={{ fontSize: 12 }}>
-                    {weekEffect(r)}
+            },
+            ...(showSlots
+              ? [
+                  {
+                    title: 'Ô',
+                    width: slotW + 14,
+                    // Ô của Cửa hàng Lôi Đài là 1000000000 + n (đo DS1): ô số rộng theo số dài nhất.
+                    render: (_: unknown, r: ShopRowDef, i: number) => (
+                      <InputNumber
+                        min={0}
+                        value={r.slot}
+                        status={dupSlots.has(r.slot) ? 'error' : undefined}
+                        onChange={(v) => set((s) => void (s.rows[i].slot = Number(v ?? 0)))}
+                        style={{ width: slotW }}
+                      />
+                    ),
+                  },
+                ]
+              : []),
+            {
+              title: 'Món',
+              render: (_, r, i) => (
+                <Space orientation="vertical" size={2}>
+                  <ItemSelect names={names} value={r.item} onChange={(v) => set((s) => void (s.rows[i].item = v))} style={{ width: 220 }} />
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {[
+                      rowPay(shop, r).kind === 'item'
+                        ? `${num(r.price)} ${pay}`
+                        : `${num(r.price)} ${currencyOf(rowCurrency(shop, r)).label}`,
+                      lockEffect(shop, r),
+                      weekEffect(r),
+                    ].join(' · ')}
                   </Typography.Text>
-                  {defaults && before !== week && (
+                </Space>
+              ),
+            },
+            {
+              title: 'Tiền',
+              width: 170,
+              render: (_, r, i) => (
+                <Space orientation="vertical" size={2}>
+                  <Select
+                    value={r.currency ?? -1}
+                    onChange={(v) =>
+                      set((s) => {
+                        if (v === -1) delete s.rows[i].currency
+                        else s.rows[i].currency = v as Currency
+                      })
+                    }
+                    style={{ width: 156 }}
+                    popupMatchSelectWidth={false}
+                    aria-label={`Tiền trả của ${names.get(r.item)?.name ?? `món #${r.item}`}`}
+                    options={[
+                      { value: -1, label: 'Như cửa hàng' },
+                      ...CURRENCIES.map(({ value, label }) => ({
+                        value,
+                        label,
+                      })),
+                    ]}
+                  />
+                  {r.currency == null && (
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      mặc định {before ? num(before) : 'không giới hạn'}
+                      → {shopPayLabel}
                     </Typography.Text>
                   )}
                 </Space>
-              )
+              ),
             },
-          },
-          {
-            title: '',
-            width: 50,
-            render: (_, __, i) => <Button type="text" danger icon={<DeleteOutlined />} onClick={() => set((s) => void s.rows.splice(i, 1))} />,
-          },
-        ]}
-      />
+            {
+              title: 'Giá',
+              width: 150,
+              render: (_, r, i) => {
+                const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.price
+                const sell = names.get(r.item)?.sell
+                const p = rowPay(shop, r)
+                const xu = p.kind === 'wallet' && p.currency === 0
+                const low = xu && sell != null && r.price < sell
+                const bad = r.price < 1 || r.price > (p.kind === 'item' ? PAY_ITEM_PRICE_MAX : PRICE_MAX)
+                return (
+                  <Space orientation="vertical" size={0}>
+                    <InputNumber
+                      min={1}
+                      value={r.price}
+                      status={bad || low ? 'error' : undefined}
+                      formatter={dots}
+                      parser={undots}
+                      aria-label={`Giá của ${names.get(r.item)?.name ?? `món #${r.item}`}`}
+                      onChange={(v) => set((s) => void (s.rows[i].price = Number(v ?? 0)))}
+                      style={{ width: 136 }}
+                    />
+                    {before != null && before !== r.price && (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        mặc định {num(before)}
+                      </Typography.Text>
+                    )}
+                    {xu && sell != null && sell > 0 && (
+                      <Typography.Text type={low ? 'danger' : 'secondary'} style={{ fontSize: 12 }}>
+                        NPC mua lại {num(sell)} Xu
+                      </Typography.Text>
+                    )}
+                  </Space>
+                )
+              },
+            },
+            {
+              title: 'Khóa',
+              width: 160,
+              render: (_, r, i) => (
+                <LockCell
+                  shop={shop}
+                  row={r}
+                  pins={pins}
+                  pinKey={`shop-${shop.id}-lock-${r.slot}`}
+                  onMode={(m) => set((s) => setLockMode(s.rows[i], m))}
+                  onRate={(rate) => set((s) => setLockRate(s.rows[i], rate))}
+                />
+              ),
+            },
+            {
+              title: 'Giới hạn tuần',
+              width: 140,
+              render: (_, r, i) => {
+                const before = defaults?.rows.find((d) => d.slot === r.slot && d.item === r.item)?.week ?? 0
+                const week = r.week ?? 0
+                return (
+                  <Space orientation="vertical" size={0}>
+                    <InputNumber
+                      min={0}
+                      max={WEEK_MAX}
+                      precision={0}
+                      value={week}
+                      aria-label={`Giới hạn tuần của ${names.get(r.item)?.name ?? `món #${r.item}`}`}
+                      formatter={dots}
+                      parser={undots}
+                      onChange={(v) => set((s) => setWeek(s.rows[i], Number(v ?? 0)))}
+                      style={{ width: 110 }}
+                    />
+                    <Typography.Text type={week ? undefined : 'secondary'} style={{ fontSize: 12 }}>
+                      {week ? `tối đa ${num(week)}/tuần` : '0 = không giới hạn'}
+                    </Typography.Text>
+                    {defaults && before !== week && (
+                      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                        mặc định {before ? num(before) : 'không giới hạn'}
+                      </Typography.Text>
+                    )}
+                  </Space>
+                )
+              },
+            },
+            {
+              title: '',
+              width: 50,
+              render: (_, r, i) => (
+                <Button
+                  type="text"
+                  danger
+                  icon={<DeleteOutlined />}
+                  aria-label={`Bỏ dòng ${names.get(r.item)?.name ?? `món #${r.item}`}`}
+                  onClick={() => set((s) => void s.rows.splice(i, 1))}
+                />
+              ),
+            },
+          ]}
+        />
+      </SortableRows>
       <Button
         icon={<PlusOutlined />}
         onClick={() =>
           set((s) => {
-            const slot = s.rows.reduce((m, r) => Math.max(m, r.slot), 0) + 1
+            const last = s.rows[s.rows.length - 1]
             // Cửa hàng trả bằng vật phẩm: giá tối đa 999 (core PAY_ITEM_PRICE_MAX).
-            const price = s.pay_item ? Math.min(s.rows[s.rows.length - 1]?.price ?? 1, PAY_ITEM_PRICE_MAX) : 1000
-            s.rows.push({ slot, item: s.rows[s.rows.length - 1]?.item ?? 1, price })
+            const price = s.pay_item ? Math.min(last?.price ?? 1, PAY_ITEM_PRICE_MAX) : 1000
+            s.rows.push({ slot: nextSlot(s), item: last?.item ?? 1, price })
           })
         }
       >
@@ -443,19 +702,13 @@ function ShopEditor({
           }
         />
       )}
-      {!!shop.pay_item && (
-        <Alert
-          type="info"
-          showIcon
-          title={`Mọi dòng trả bằng ${pay} lấy trong túi (chồng khoá trừ trước); món mua về bị khoá giao dịch. Giá 1–${PAY_ITEM_PRICE_MAX}, không so với giá NPC mua lại.`}
-        />
-      )}
-      <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Ô là số gửi khi mua (không phải mã món), lấy từ game gốc; giữ nguyên ô của món cũ. Kéo dòng (hay phím mũi tên ở tay
-        nắm) để đổi thứ tự hiện trong cửa hàng, ô không đổi. Giới hạn tuần là số món mỗi nhân vật mua được mỗi tuần (làm mới 0
-        giờ thứ Hai), 0 là không giới hạn; cửa hàng có dòng giới hạn thì ô hàng trong game ghi còn/giới hạn. Đổi cửa hàng lúc
-        người chơi đang mở thì lần mua đó bị từ chối và họ nhận cửa hàng mới, nên không ai mua nhầm.
-      </Typography.Text>
+      <Typography.Paragraph type="secondary" style={{ fontSize: 12.5, margin: 0 }}>
+        <b>Tiền</b>: "Như cửa hàng" theo ô Trả bằng ở trên; chọn Xu, Xu khóa hay Ken thì riêng dòng đó trả bằng tiền ấy (cả ở cửa hàng trả
+        bằng vật phẩm). <b>Khóa</b>: "Theo tiền trả" như game gốc (Xu khóa hay vật phẩm thì khóa, Xu hay Ken thì không); Ngẫu nhiên thì mỗi
+        món bốc riêng theo %. <b>Vị trí</b>: kéo tay nắm hay gõ số; Sắp xếp xếp lại cả cửa hàng trong bản nháp. Giá trả bằng vật phẩm 1–
+        {PAY_ITEM_PRICE_MAX}, lấy trong túi (chồng khóa trừ trước). Giới hạn tuần làm mới 0 giờ thứ Hai. Đổi cửa hàng lúc người chơi đang mở
+        thì lần mua đó bị từ chối và họ nhận cửa hàng mới, nên không ai mua nhầm.
+      </Typography.Paragraph>
     </Space>
   )
 }

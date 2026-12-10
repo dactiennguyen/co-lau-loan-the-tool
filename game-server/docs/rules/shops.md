@@ -25,7 +25,7 @@ rows = [
 
 - **Giá, ô, loại tiền** đúng từng dòng đo được (256 dòng bán, thêm 1 dòng của project: Túi vải cấp 3, mục dưới). Dòng chưa bán vì server chưa có công dụng (danh sách `SKIP` của `tools/shops-from-docs.py`): Bình Huyết Linh (Rỗng), Băng Tâm ở Dược phẩm và 8 dòng của Cửa hàng [Ken] (mục dưới). Tẩy Tủy Đan, Tẩy Kinh Đan, Túi vải bán từ 01/12 khi đã dùng được ([Túi vải](items.md#túi-vải), [Tẩy điểm](characters.md#tẩy-điểm)); Vé may mắn bán từ 02/12 ([Lật hình may mắn](lucky.md)).
 - **Giày, Dây chuyền** (từ 03/12, như open beta: [Giày và Dây chuyền](../../../docs/app/events/15-shops.md#open-beta-giày-và-dây-chuyền-0312)): Giáp Nam/Nữ bán thêm 11 Giày theo giới, mỗi đôi ngay sau Áo cùng bậc; dòng "Nhẫn" của Bà Tư Hạnh đổi tên **"Trang sức"** (menu, tên cửa hàng, bảng tên cửa sổ), bán thêm 12 Dây chuyền, mỗi cái ngay sau Nhẫn cùng bậc; Trang sức [Xu] có thêm Luyện Ngục Tầng 1 (375, sinh lực 50) giá 5.000 Xu ở ô 564. Sáu cửa hàng này lấy đúng ô và giá open beta (Giáp [Xu] 240 / 1.680 / 18.800, [Xu khóa] 260 / 1.850 / 20.700; Trang sức [Xu] 270 / 1.910 / 21.400, [Xu khóa] 300 / 2.100 / 23.500 theo bậc 1 / 21 / 51), thay giá alpha. Các Giày, Dây chuyền đã có định nghĩa từ `tools/items-from-data.py` (chỉ số theo đồ thật), không sinh lại.
-- **Khoá**: món mua bằng **Xu khóa** bị khoá giao dịch; bằng Xu hay Ken thì không [Đo, Cẩm nang]. Trang bị mua về mang **hệ của người mua** [Cẩm nang: "luôn đúng hệ của người mua"; đo 1 món].
+- **Khoá**: món mua bằng **Xu khóa** bị khoá giao dịch; bằng Xu hay Ken thì không [Đo, Cẩm nang]. Dòng có `lock_rate` thì theo tỉ lệ đó ([mục dưới](#khoá-tiền-riêng-từng-dòng-sắp-theo-giá)). Trang bị mua về mang **hệ của người mua** [Cẩm nang: "luôn đúng hệ của người mua"; đo 1 món].
 - **Trang bị** mua từng cái: số lượng khác 1 thì "Số lượng không chính xác!" (game gốc trả đúng câu này khi mua 10 Đá cấp 6 lúc đá chưa chồng được, O1). Món chồng được mua tới 999 một lần.
 - Câu báo như game: "Bạn vừa mua thành công! 1 Nhẫn Trơn", "Không đủ Xu để thực hiện" (P5; với Xu khóa, Ken là đoán theo câu đó), "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (J3).
 - Phải đứng gần NPC (3 ô), như nói chuyện (game gốc mua được ở mọi chỗ trong M1).
@@ -73,6 +73,41 @@ rows = [
   `unlimited_shops_send_no_weekly_tail`, `bad_pay_item_is_reported`), `tests/arena_shop_tcp.rs` (mua, chồng khoá trừ trước, món
   khoá, thứ tự gói, quá lượt, hết lượt, thiếu Lệnh bài, đăng nhập lại vẫn hết lượt, sang thứ Hai lượt về đầy; bộ nhớ và
   PostgreSQL), vector "s2c ShopWeekly".
+
+## Khoá, tiền riêng từng dòng, sắp theo giá
+
+Của project, đặt 10/12 theo yêu cầu người dùng; không đổi gói Shop (client đã đọc loại tiền theo từng dòng).
+
+```toml
+[[shop]]
+id = 14
+pay_item = 716
+sort_price = true      # gửi các dòng theo loại tiền (Xu, Xu khóa, Ken, vật phẩm) rồi giá tăng dần; thiếu: theo thứ tự rows
+rows = [
+  { slot = 1000000003, item = 415, price = 3, week = 3 },                              # Lệnh bài, khoá như cũ
+  { slot = 1000000005, item = 16, price = 500, currency = 2, lock_rate = 0 },           # trả Ken, không khoá
+  { slot = 1000000006, item = 21, price = 10, lock_rate = 3000 },                       # 30% món ra khoá
+]
+```
+
+- **`lock_rate`** (phần vạn, 0–10 000, `shops::LOCK_SCALE`): tỉ lệ món mua về khoá giao dịch. 10 000 luôn khoá, 0 không khoá,
+  ở giữa thì **mỗi món bốc riêng** (mua 5 bình 30% thì có thể ra 2 khoá, 3 không khoá, thành hai chồng). Không có: theo tiền trả
+  như game gốc (`Pay::default_lock`: Xu khóa hay vật phẩm thì khoá, Xu hay Ken thì không). Số ngẫu nhiên chỉ lấy khi tỉ lệ lưng
+  chừng (`sells_random_lock`, handler lấy trước như mã bốc chỉ số trang bị), nên mua thuốc không làm lệch dãy số của Pháp sư.
+- **`currency` của dòng** thắng `pay_item` của cửa hàng (`shops::pay_of`): cửa hàng trả bằng Lệnh bài vẫn có dòng trả Xu, Xu khóa
+  hay Ken. Dòng đó theo luật giá của tiền ấy (1..`XU_MAX`, Xu không rẻ hơn giá NPC mua lại), không theo giới hạn 999 của vật
+  phẩm. Client: giá và icon tiền của dòng đúng; ô tiền trên cùng của cửa hàng vật phẩm vẫn chỉ hiện số vật phẩm trong túi.
+- **`sort_price`**: `of_npc` sắp ổn định theo (mã tiền trên dây, giá); cùng tiền cùng giá giữ thứ tự `rows`. Ô (số gửi khi mua)
+  không đổi nên Buy vẫn khớp.
+- Kiểm lúc nạp: `lock_rate` ≤ 10 000. Áp dụng ở trang quản trị **cảnh báo** dòng trả Xu khóa có `lock_rate` dưới 10 000 (người
+  chơi đổi được Xu khóa ra đồ giao dịch); vẫn cho lưu.
+- Trang quản trị (Cửa hàng NPC): cột Vị trí (gõ số hay kéo tay nắm, thư viện dnd-kit), nút Sắp xếp (giá tăng / giảm, cấp món,
+  tên, thứ tự mặc định), công tắc "Luôn sắp theo giá", cột Khóa bốn kiểu (Theo tiền trả, Luôn khóa, Không khóa, Ngẫu nhiên với
+  vòng tròn kéo %), cột Ô ẩn sau "Hiện cột Ô (nâng cao)".
+- Test: `crates/core/src/shops/tests.rs` (`lock_rate_overrides_the_currency_rule_per_row`,
+  `a_middle_lock_rate_rolls_each_item_and_splits_the_stack`, `rows_of_a_token_shop_may_pay_in_a_wallet_currency`,
+  `sort_price_sends_rows_by_currency_then_price`, `a_lock_rate_over_the_scale_is_reported`), `tuning/tests.rs`
+  (`shop_warnings_flag_xu_khoa_rows_that_may_sell_unlocked`), admin `src/lib/shops.test.ts`.
 
 ## Ken
 

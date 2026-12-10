@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::NPC_LIST_SHOP;
+use super::{Pay, LOCK_SCALE, NPC_LIST_SHOP};
 use crate::data::{Catalog, NAME_MAX, XU_MAX};
 
 /// Giá lớn nhất của dòng trả bằng vật phẩm (`pay_item`): một chồng đầy.
@@ -22,6 +22,10 @@ pub struct ShopDef {
     /// về khoá giao dịch [Đo DS1: Cửa hàng Lôi Đài trả bằng 716 Lệnh bài Lôi Đài, cờ khoá 0].
     #[serde(default, skip_serializing_if = "is_zero_u32")]
     pub pay_item: u32,
+    /// Gửi các dòng theo loại tiền (Xu, Xu khóa, Ken, vật phẩm) rồi giá tăng dần thay cho thứ tự của `rows` [project đặt
+    /// 10/12 theo yêu cầu người dùng]: thêm dòng hay đổi giá không phải xếp lại tay.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub sort_price: bool,
     pub rows: Vec<ShopRowDef>,
 }
 
@@ -40,9 +44,15 @@ pub struct ShopRowDef {
     pub slot: u32,
     pub item: u32,
     pub price: u64,
-    /// Không có thì theo `currency` của cửa hàng.
+    /// Không có thì theo cửa hàng: `pay_item` nếu có, không thì `currency`. Có thì dòng trả bằng tiền này kể cả ở cửa hàng
+    /// trả bằng vật phẩm [project đặt 10/12].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub currency: Option<u8>,
+    /// Tỉ lệ món mua về khoá giao dịch, phần vạn ([`super::LOCK_SCALE`]: 10 000 luôn khoá, 0 không khoá, ở giữa thì bốc
+    /// riêng từng món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: theo tiền trả (Xu khóa hay vật phẩm thì khoá,
+    /// Xu hay Ken thì không), như game gốc.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_rate: Option<u16>,
     /// Mỗi nhân vật mua được bấy nhiêu món mỗi tuần (thứ Hai 00:00 giờ Việt Nam làm mới); 0: không giới hạn [Đo DT1, DS1:
     /// Cửa hàng Lôi Đài "3/3", "10/10"].
     #[serde(default, skip_serializing_if = "is_zero_u16")]
@@ -57,6 +67,16 @@ pub struct ExchangeRules {
     pub luong: u64,
     pub xu: u64,
     pub xu_khoa: u64,
+}
+
+/// Dòng `r` của cửa hàng `s` trả bằng gì: `currency` của dòng, không có thì `pay_item` của cửa hàng, rồi `currency` của
+/// cửa hàng. `None`: mã tiền sai (`problems` báo).
+pub fn pay_of(s: &ShopDef, r: &ShopRowDef) -> Option<Pay> {
+    match r.currency {
+        Some(c) => Currency::from_u8(c).map(Pay::Wallet),
+        None if s.pay_item != 0 => Some(Pay::Item(s.pay_item)),
+        None => Currency::from_u8(s.currency).map(Pay::Wallet),
+    }
 }
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
@@ -89,7 +109,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if !slots.insert(r.slot) {
                 out.push(format!("{row}: ô trùng"));
             }
-            if Currency::from_u8(r.currency.unwrap_or(s.currency)).is_none() {
+            let pay = pay_of(s, r);
+            if pay.is_none() {
                 out.push(format!(
                     "{row}: currency phải là 0 (Xu), 1 (Xu khóa) hay 2 (Ken)"
                 ));
@@ -100,17 +121,17 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if r.price == 0 || r.price > XU_MAX {
                 out.push(format!("{row}: giá phải trong 1..={XU_MAX}"));
             }
+            if r.lock_rate.is_some_and(|l| l > LOCK_SCALE) {
+                out.push(format!("{row}: lock_rate 0–{LOCK_SCALE}"));
+            }
             // Mua bằng Xu rẻ hơn giá NPC mua lại thì mua bán vòng sinh Xu mãi.
             let sells = cat.item(r.item).map_or(0, |i| i.sell);
-            if s.pay_item != 0 && r.price > PAY_ITEM_PRICE_MAX {
+            if matches!(pay, Some(Pay::Item(_))) && r.price > PAY_ITEM_PRICE_MAX {
                 out.push(format!(
                     "{row}: giá bằng vật phẩm tối đa {PAY_ITEM_PRICE_MAX}"
                 ));
             }
-            if s.pay_item == 0
-                && r.currency.unwrap_or(s.currency) == Currency::Xu as u8
-                && r.price < sells
-            {
+            if pay == Some(Pay::Wallet(Currency::Xu)) && r.price < sells {
                 out.push(format!(
                     "{row}: giá {} thấp hơn giá cửa hàng mua lại ({sells})",
                     r.price
