@@ -105,8 +105,10 @@ Không nối lại sau "vào game ở nơi khác" là cố ý: nối lại sẽ 
 3. Tối đa `ReconnectSpec.MaxAttempts` = 3 lần, lần đầu ngay, sau cách `RetryDelay` = 3 s (mỗi lần nối tối đa 10 s) [số của bản làm
    lại]. Bước nào đứt mạng thì thử lần sau; server từ chối (đăng nhập sai vì mật khẩu đã đổi, khoá, server đầy, sai phiên bản) thì
    về màn Đăng nhập ngay với câu của server (hộp thông báo). Hết lần thử: về màn Đăng nhập với câu "Mất kết nối máy chủ: …" như cũ.
-4. Vào lại được: tự động đang chạy (không tạm dừng) lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
-   (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi.
+4. Vào lại được: tự động đang chạy lúc mất kết nối thì màn bản đồ gửi lại gói bắt đầu nếu vẫn ở bản đồ đó
+   (`AutoFarmController.Restore`, lấy khu đang đứng vì server chọn lại khu); khác bản đồ thì thôi. Đang tạm dừng lúc mất kết
+   nối thì về lại tạm dừng, không gửi gói, thanh còn nút Tiếp tục (09/12: bật màn hình rồi chạm màn bản đồ thì tự động tạm
+   dừng, gói dừng gửi trên kết nối đã chết mới làm lộ ra mất kết nối; trước đây trường hợp này mất hẳn tự động).
 
 Test: `Tests/EditMode/Net/ReconnectorTests.cs` (luật, thử lại, bỏ cuộc, từ chối, huỷ), `Net/ConnectionWatchTests.cs`,
 `AutoFarm/AutoResumeTests.cs`, `NetConnectionTests` (`LastCause` của Kicked / server đóng / đăng xuất, gói thử, `Relogin` gửi

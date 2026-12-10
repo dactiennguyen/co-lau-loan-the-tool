@@ -72,12 +72,41 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Paused_or_off_auto_has_nothing_to_restore()
+        public void Off_auto_has_nothing_to_restore()
         {
             Assert.IsNull(_farm.Suspend(0), "không tự động");
+        }
+
+        [Test]
+        public void Paused_auto_comes_back_paused_without_a_packet_and_resumes_on_tap()
+        {
+            Run(Mobs(7), 5, 2);
+            Assert.IsTrue(_farm.Pause(), "chạm màn hình lúc kết nối đã chết");
+            AutoResume resume = _farm.Suspend(1000);
+            Assert.IsNotNull(resume, "tạm dừng vẫn giữ để thanh còn nút Tiếp tục");
+            Assert.IsTrue(resume.Paused);
+            Assert.IsFalse(_farm.Active);
+
+            int sent = _io.Payloads.Count;
+            Assert.IsTrue(_farm.Restore(resume, 5, 7));
+            Assert.AreEqual((AutoFarmPhase.Paused, 5, 7), (_farm.Phase, _farm.Map, _farm.Zone));
+            Assert.AreEqual(sent, _io.Payloads.Count, "về lại tạm dừng: server không có lần chạy nào để dừng, không gửi gói");
+            CollectionAssert.AreEqual(new[] { 7 }, _farm.Running.Mobs);
+
+            Assert.AreEqual(AutoFarmController.BarTap.Resumed, _farm.TapBar(true, true, 5, 7, 2000), "bấm Tiếp tục trên thanh");
+            Assert.AreEqual(AutoFarmPhase.Waiting, _farm.Phase);
+            (int kind, List<int> mobs, int _) = _io.Sent[_io.Sent.Count - 1];
+            Assert.AreEqual(AutoMessages.Start, kind);
+            CollectionAssert.AreEqual(new[] { 7 }, mobs);
+        }
+
+        [Test]
+        public void Paused_auto_on_another_map_does_not_come_back()
+        {
             Run(Mobs(7), 5, 0);
             Assert.IsTrue(_farm.Pause());
-            Assert.IsNull(_farm.Suspend(0), "người chơi đã chạm màn hình (tạm dừng): không tự chạy lại");
+            AutoResume resume = _farm.Suspend(0);
+            Assert.IsFalse(_farm.Restore(resume, 6, 0));
             Assert.IsFalse(_farm.Active);
         }
     }

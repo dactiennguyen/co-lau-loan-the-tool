@@ -70,7 +70,7 @@ giới hạn [game gốc: mô tả món]. Notice "Đã dùng Bùa Tự Động 1
 
 | Khoá | Mặc định | Ý nghĩa |
 |---|---|---|
-| `level` | 10 | cấp mở tự động (`sqg.g`, gói bắt được: 10) |
+| `level` | 10 (world.toml: 1) | cấp mở tự động (`sqg.g`, gói bắt được: 10); chủ game chọn 1 từ 09/12 (bật tự động từ cấp 1), client mặc định cũng 1 (`AutoFarmSpec.DefaultLevel`) |
 | `free_minutes` | 0 (world.toml: 60) | phút miễn phí mỗi ngày, 0 là không có; tối đa 1440 |
 | `unlimited` | false (world.toml: true) | không tính giờ (mục [Giờ tự động](#giờ-tự-động)) |
 

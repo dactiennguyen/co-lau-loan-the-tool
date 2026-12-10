@@ -47,8 +47,9 @@ namespace Games.Core.AutoFarm
         /// <c>long.MaxValue</c>, không phải <c>ulong.MaxValue</c>: bản client cũ đọc <c>(long)</c> vẫn thấy còn giờ, không thành −1.</summary>
         public const ulong UnlimitedLeftMs = long.MaxValue;
 
-        /// <summary>Cấp mở mặc định trước khi nhận <c>s2c/1276</c> (<c>sqg.g</c> = 10).</summary>
-        public const int DefaultLevel = 10;
+        /// <summary>Cấp mở mặc định trước khi nhận <c>s2c/1276</c>: 1 như <c>[auto].level</c> của server (chủ game 09/12: tự động từ cấp
+        /// 1; game gốc <c>sqg.g</c> = 10).</summary>
+        public const int DefaultLevel = 1;
 
         /// <summary>Cờ của gói bắt đầu (<c>sqc.a()</c> 0x19d1ee0): bit 0 có kỹ năng tự dùng, bit 1 bật bình máu.</summary>
         public const int FlagSkill = 1, FlagPotion = 2;

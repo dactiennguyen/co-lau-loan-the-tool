@@ -5,12 +5,12 @@ using UnityEngine;
 namespace Games.Dev
 {
     /// <summary>
-    /// Tự động của chế độ Offline: trả lời gói Auto ngay trên máy theo luật của server (game-server/docs/rules/auto.md): cấp mở 10,
+    /// Tự động của chế độ Offline: trả lời gói Auto ngay trên máy theo luật của server (game-server/docs/rules/auto.md): cấp mở 1,
     /// <see cref="FreeMinutes"/> phút miễn phí, giờ chỉ trôi khi đang chạy. Không lưu qua lần chạy.
     /// </summary>
     public static class MockAuto
     {
-        public const int Level = 10, FreeMinutes = 60;
+        public const int Level = 1, FreeMinutes = 60;
         const long Minute = 60_000;
 
         static long _usedMs, _since = -1;

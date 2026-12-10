@@ -153,9 +153,7 @@ namespace Games.Tests.EditMode
         public void Start_checks_in_order_paused_running_mobs_level_time()
         {
             Assert.AreEqual(AutoFarmError.PickMob, _farm.StartPressed(Mobs(), 50, 1, 0, 0));
-            Assert.AreEqual(AutoFarmError.LevelTooLow, _farm.StartPressed(Mobs(7), 9, 1, 0, 0));
-            Assert.AreEqual("Đạt cấp 10 để dùng tự động.", AutoFarmErrorText.Of(AutoFarmError.LevelTooLow, _farm.Clock.Level));
-            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(7), 10, 1, 0, 0), "đúng bằng cấp thì qua; chưa có giờ thì để server quyết");
+            Assert.AreEqual(AutoFarmError.None, _farm.StartPressed(Mobs(7), 1, 1, 0, 0), "cấp mở mặc định 1 (chủ game 09/12); chưa có giờ thì để server quyết");
             _farm.Clock.Set(false, 0, 0, 0, 12, 0);
             Assert.AreEqual(AutoFarmError.LevelTooLow, _farm.StartPressed(Mobs(7), 11, 1, 0, 0));
             Assert.AreEqual("Đạt cấp 12 để dùng tự động.", AutoFarmErrorText.Of(AutoFarmError.LevelTooLow, _farm.Clock.Level), "cấp mở theo s2c/1276");

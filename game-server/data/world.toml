@@ -1297,12 +1297,12 @@ nonstop_gap_minutes = 10
 # device_tamper, device_rooted). false: lần vào game sau client không kiểm nữa, server bỏ báo cáo đang tới.
 device_checks = true
 
-# Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10) và phút miễn
-# phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi
+# Giờ tự động đánh quái (cửa sổ Tự động, docs/rules/auto.md#cấu-hình): cấp mở (gói s2c/1276 bắt được: 10; chủ game chọn 1
+# từ 09/12, bật tự động từ cấp 1) và phút miễn phí mỗi ngày, đặt lại lúc 0:00 giờ Việt Nam. Phút miễn phí là số project đặt (game gốc gửi trong s2c/1276, chưa đo khi
 # còn giờ). Bùa Tự Động 1 giờ (727) cộng 60 phút: use.auto_minutes của món. unlimited = true: không tính giờ (không hết giờ,
 # không trừ giờ, client không hiện giờ); tắt thì tính giờ lại như trên, giờ Bùa đã cộng còn nguyên.
 [auto]
-level = 10
+level = 1
 free_minutes = 60
 unlimited = true
 
