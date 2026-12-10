@@ -1,18 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Input, InputNumber, Popconfirm, Select, Slider, Space, Tag, Tooltip, Typography } from 'antd'
-import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined, SyncOutlined, UnorderedListOutlined } from '@ant-design/icons'
+import { Button, Card, Input, InputNumber, Popconfirm, Select, Slider, Space, Switch, Tag, Tooltip, Typography } from 'antd'
+import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined, DownOutlined, RightOutlined, SyncOutlined, UnorderedListOutlined, UpOutlined } from '@ant-design/icons'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts'
 import { AdminConfigService } from '@/services/adminConfig.service'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
-import { onlyMoney, setUnlocked } from '@/lib/mobDrops'
+import { setUnlocked } from '@/lib/mobDrops'
 import { gearLevels, gearOfLevel } from '@/lib/dropGroups'
 import { chestOdds, donut, entriesOf, groupOutcomes, groupPool, groupShares, moneyOnly, setEntries, setShare } from '@/lib/dropChests'
 import { BAR_COLORS, BRAND, chartProps, gearTierTone, tint } from '@/theme'
 import type { ChestEntry, ChestGroup, DropBand, DropChest, ItemDef, ItemGroup } from '@/types'
 import { ItemSelect } from '@/components/config/ItemSelect'
 import { ItemIcon } from '@/components/ItemIcon'
-import { UnlockedInput, UnlockedTitle } from './BandsEditor'
+import { UnlockedInput } from './BandsEditor'
 import { RollItems, autoLabel, useItemDefs } from './RollItems'
 
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -83,6 +83,17 @@ export function chestText(c: DropChest, ctx: Ctx): string {
 const isList = (g: ChestGroup) => g.item_group == null && g.gear_level == null
 /** Nhóm nhiều món hơn thế thì thu gọn, bấm "Sửa từng món" mới hiện từng dòng. */
 const ENTRIES_OPEN_MAX = 8
+
+/** Món rơi ra khóa giao dịch hay không khóa (`unlocked` 0 hay 1). Bảng cũ có số lẻ thì hiện % đang có, gạt công tắc là về 0 hay 1. */
+function LockChoice({ value, money, onChange }: { value: number; money: boolean; onChange: (v: number) => void }) {
+  if (money) return <UnlockedInput value={0} money onChange={() => {}} />
+  return (
+    <Space size={6}>
+      <Switch size="small" checked={value >= 1} checkedChildren="Không khóa" unCheckedChildren="Khóa" aria-label="Rơi ra không khóa" onChange={(on) => onChange(on ? 1 : 0)} style={{ minWidth: 92 }} />
+      {value > 0 && value < 1 && <Tag style={{ marginInlineEnd: 0 }}>{pct(value)} không khóa</Tag>}
+    </Space>
+  )
+}
 
 /**
  * Ô "Món" của một nhóm. Nhóm vật phẩm và trang bị theo cấp (tự cập nhật) hiện gọn, server bốc đều. Nhóm danh sách: mỗi món
@@ -231,6 +242,39 @@ function GroupItems({
       fn(next)
       setEntries(d, next)
     })
+  const addMany = (ids: number[]) =>
+    edit((l) => {
+      const avg = l.length ? l.reduce((a, e) => a + Math.max(0, e.weight), 0) / l.length : 100
+      for (const id of new Set(ids)) if (!l.some((e) => e.item === id)) l.push({ item: id, weight: avg, min: 1, max: 1 })
+    })
+  const addGroup = (
+    <Select<string>
+      key={`ag${addKey}`}
+      size="small"
+      placeholder="Thêm cả nhóm vật phẩm…"
+      aria-label="Thêm mọi món của một nhóm vật phẩm"
+      style={{ width: 230 }}
+      options={ctx.groups.map((x) => ({ value: x.key, label: `${x.name} (${new Set(x.items).size} món)` }))}
+      onChange={(key) => {
+        addMany(ctx.groups.find((x) => x.key === key)?.items ?? [])
+        setAddKey((k) => k + 1)
+      }}
+    />
+  )
+  const addGear = (
+    <Select<number>
+      key={`al${addKey}`}
+      size="small"
+      placeholder="Thêm trang bị cấp…"
+      aria-label="Thêm mọi trang bị thường của một cấp"
+      style={{ width: 190 }}
+      options={gearLevels(ctx.defs.list).map((l) => ({ value: l, label: `Trang bị cấp ${l} (${gearOfLevel(ctx.defs.list, l).length} món)` }))}
+      onChange={(l) => {
+        addMany(gearOfLevel(ctx.defs.list, l))
+        setAddKey((k) => k + 1)
+      }}
+    />
+  )
   const add = (
     <ItemSelect
       key={`a${addKey}`}
@@ -258,8 +302,8 @@ function GroupItems({
   const tools = (
     <Space size={6} wrap>
       {add}
-      {list.length === 0 && pickGroup}
-      {list.length === 0 && pickGear}
+      {list.length === 0 ? pickGroup : addGroup}
+      {list.length === 0 ? pickGear : addGear}
     </Space>
   )
   if (list.length > ENTRIES_OPEN_MAX && !editing)
@@ -274,14 +318,27 @@ function GroupItems({
         <Button size="small" type="link" icon={<EditOutlined />} onClick={() => setEditing(true)}>
           Sửa từng món
         </Button>
-        {pickGroup}
-        {pickGear}
+        {add}
+        {addGroup}
+        {addGear}
       </Space>
     )
+  const collapse = list.length > ENTRIES_OPEN_MAX && (
+    <Button size="small" type="link" icon={<UpOutlined />} onClick={() => setEditing(false)}>
+      Thu gọn
+    </Button>
+  )
   return (
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
+      {collapse && (
+        <Space size={6}>
+          <Tag style={{ marginInlineEnd: 0, fontSize: 13, padding: '2px 8px' }}>{list.length} món</Tag>
+          {collapse}
+        </Space>
+      )}
       {list.map((e, i) => {
         const money = moneyOnly([e.item])
+        const single = !money && (ctx.defs.map.get(e.item)?.stack ?? 2) <= 1
         return (
           <div
             key={e.item}
@@ -324,11 +381,13 @@ function GroupItems({
                 <span className="num">{pct(total * share(i))}</span> tổng
               </Tag>
             </Tooltip>
-            {/* Đồ mỗi lần ra 1 cái; chỉ tiền (Xu, Xu khóa, Ken) có khoảng ngẫu nhiên. Món cũ đã có số lượng khác 1 vẫn hiện ô để sửa. */}
-            {!money && e.min === 1 && e.max === 1 ? (
-              <Typography.Text type="secondary" className="num" style={{ fontSize: 12.5, width: 190 }}>
-                × 1 cái
-              </Typography.Text>
+            {/* Mặc định 1 cái. Món không xếp chồng (trang bị) server gộp số lượng vào một món chung hệ và phẩm chất, nên luôn 1 cái; bảng cũ đã khác 1 vẫn hiện ô để sửa. */}
+            {single && e.min === 1 && e.max === 1 ? (
+              <Tooltip title="Món không xếp chồng (trang bị): mỗi lần ra 1 cái">
+                <Typography.Text type="secondary" className="num" style={{ fontSize: 12.5, width: 190 }}>
+                  × 1 cái
+                </Typography.Text>
+              </Tooltip>
             ) : (
               <Space size={4} title={money ? 'Số tiền mỗi lần ra: bốc ngẫu nhiên trong khoảng' : 'Số lượng mỗi lần ra (bốc đều trong khoảng)'}>
                 <InputNumber
@@ -355,23 +414,16 @@ function GroupItems({
                 </Typography.Text>
               </Space>
             )}
-            <Space size={4}>
-              <UnlockedInput
-                value={e.unlocked ?? 0}
-                money={money}
-                onChange={(v) =>
-                  edit((l) => {
-                    if (v > 0) l[i].unlocked = v
-                    else delete l[i].unlocked
-                  })
-                }
-              />
-              {!money && (
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  không khóa
-                </Typography.Text>
-              )}
-            </Space>
+            <LockChoice
+              value={e.unlocked ?? 0}
+              money={money}
+              onChange={(v) =>
+                edit((l) => {
+                  if (v > 0) l[i].unlocked = v
+                  else delete l[i].unlocked
+                })
+              }
+            />
             <span style={{ flex: 1 }} />
             <Button type="text" danger size="small" icon={<DeleteOutlined />} title={`Bỏ ${name(e.item)} khỏi nhóm`} onClick={() => edit((l) => void l.splice(i, 1))} />
           </div>
@@ -379,11 +431,7 @@ function GroupItems({
       })}
       <Space size={6} wrap>
         {tools}
-        {list.length > ENTRIES_OPEN_MAX && (
-          <Button size="small" type="link" onClick={() => setEditing(false)}>
-            Thu gọn
-          </Button>
-        )}
+        {collapse}
       </Space>
     </Space>
   )
@@ -527,6 +575,7 @@ function ChestCard({
   onDelete: () => void
 }) {
   const [open, setOpen] = useState<Set<number>>(() => new Set())
+  const [shut, setShut] = useState(false)
   const s = groupShares(c)
   const pools = c.groups.map((g) => poolOf(g, ctx))
   const odds = chestOdds(c, pools, pctEvent, floorPct)
@@ -540,6 +589,7 @@ function ChestCard({
       style={{ background: BRAND.surfaceNested }}
       title={
         <Space wrap size={12}>
+          <Button type="text" size="small" icon={shut ? <RightOutlined /> : <DownOutlined />} title={shut ? 'Mở rương' : 'Thu gọn rương'} aria-expanded={!shut} onClick={() => setShut((v) => !v)} />
           <Input value={c.name ?? ''} placeholder={`Rương ${ci + 1}`} aria-label="Tên rương" onChange={(e) => set((d) => void (d.name = e.target.value || undefined))} style={{ width: 160 }} />
           <Space size={6}>
             <Typography.Text>Ra</Typography.Text>
@@ -560,181 +610,206 @@ function ChestCard({
           <Button type="text" danger icon={<DeleteOutlined />} title="Xoá rương" />
         </Popconfirm>
       }
+      styles={shut ? { body: { padding: '6px 12px' } } : undefined}
     >
-      <div
-        style={{
-          display: 'flex',
-          gap: 24,
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          marginBottom: 12,
-        }}
-      >
-        <ChestDonut chance={eff} shares={odds.shares} c={c} ctx={ctx} />
-        <Space orientation="vertical" size={4} style={{ minWidth: 260 }}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Mỗi 100 trận thắng
-          </Typography.Text>
-          <Legend color={MISS} name="Tạch" value={1 - eff} />
+      {shut ? (
+        <Space wrap size={[12, 4]} style={{ cursor: 'pointer' }} onClick={() => setShut(false)} title="Bấm để mở rương">
+          <Typography.Text type="secondary">{c.groups.length} nhóm:</Typography.Text>
           {c.groups.map((g, gi) => (
-            <Legend key={gi} color={color(gi)} name={groupLabel(g, ctx)} value={won(gi)} />
+            <Space key={gi} size={4}>
+              <span style={{ display: 'inline-block', width: 10, height: 10, borderRadius: 2, background: color(gi) }} />
+              <Typography.Text>{groupLabel(g, ctx)}</Typography.Text>
+              <span className="num" style={{ color: BRAND.textSoft }}>
+                {pct(won(gi))}
+              </span>
+            </Space>
           ))}
         </Space>
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          marginBottom: 8,
-        }}
-      >
-        <Tooltip title="Rương ra thì bốc đúng một nhóm theo % trong rương (các nhóm cộng thành 100%), rồi một món trong nhóm theo % trong nhóm. Kéo một nhóm hay một món lên thì phần thêm lấy từ cái đang lớn nhất, kéo xuống thì phần bớt trả cho cái lớn nhất; cái nhỏ (hiếm) giữ nguyên. % tổng = % ra rương × % trong rương = phần trận thắng ra nhóm đó.">
-          <Typography.Text type="secondary">
-            Nhóm trong rương <QuestionCircleOutlined style={{ opacity: 0.6 }} />
-          </Typography.Text>
-        </Tooltip>
-        <Button size="small" icon={<PlusOutlined />} onClick={() => set((d) => void d.groups.push(newGroup()))}>
-          Thêm nhóm
-        </Button>
-      </div>
-      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
-        {c.groups.map((g, gi) => (
+      ) : (
+        <>
           <div
-            key={gi}
             style={{
-              background: BRAND.surface,
-              border: `1px solid ${BRAND.border}`,
-              borderRadius: 8,
-              padding: '10px 12px',
+              display: 'flex',
+              gap: 24,
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              marginBottom: 12,
             }}
           >
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                flexWrap: 'wrap',
-              }}
-            >
-              <span
-                style={{
-                  display: 'inline-block',
-                  width: 12,
-                  height: 12,
-                  borderRadius: 3,
-                  background: color(gi),
-                  flex: 'none',
-                }}
-              />
-              <Input
-                size="small"
-                value={g.name ?? ''}
-                placeholder={groupLabel({ ...g, name: undefined }, ctx)}
-                aria-label="Tên nhóm"
-                onChange={(e) => set((d) => void (d.groups[gi].name = e.target.value || undefined))}
-                style={{ width: 180 }}
-              />
-              <PercentSlider
-                value={s[gi] ?? 0}
-                disabled={c.groups.length < 2}
-                label="% trong rương của nhóm"
-                onChange={(v) =>
-                  set((d) => {
-                    const w = setShare(
-                      d.groups.map((x) => x.weight),
-                      gi,
-                      v,
-                    )
-                    d.groups.forEach((x, j) => (x.weight = w[j]))
-                  })
-                }
-              />
-              <Tag color="success" style={{ marginInlineEnd: 0 }}>
-                <span className="num">{pct(s[gi] ?? 0)}</span> trong rương
-              </Tag>
-              <Tooltip title="Phần trận thắng ra nhóm này (đã tính % ra rương thực tế)">
-                <Tag color="warning" style={{ marginInlineEnd: 0 }}>
-                  <span className="num">{pct(won(gi))}</span> tổng
-                </Tag>
-              </Tooltip>
-              <span style={{ flex: 1 }} />
-              <Button
-                type="text"
-                danger
-                size="small"
-                icon={<DeleteOutlined />}
-                title="Xoá nhóm"
-                onClick={() => {
-                  set((d) => void d.groups.splice(gi, 1))
-                  setOpen(new Set())
-                }}
-              />
-            </div>
-            <div
-              style={{
-                display: 'flex',
-                gap: 16,
-                flexWrap: 'wrap',
-                alignItems: 'flex-start',
-                marginTop: 10,
-                paddingLeft: 22,
-              }}
-            >
-              <Field label={isList(g) ? 'Món (ra một món theo % trong nhóm; đồ 1 cái, tiền ngẫu nhiên trong khoảng; % không khóa riêng từng món)' : 'Món (ra đều một trong số này)'} grow>
-                <GroupItems
-                  g={g}
-                  ctx={ctx}
-                  total={won(gi)}
-                  onChange={(fn) => set((d) => fn(d.groups[gi]))}
-                  editing={open.has(gi)}
-                  setEditing={(v) =>
-                    setOpen((o) => {
-                      const next = new Set(o)
-                      if (v) next.add(gi)
-                      else next.delete(gi)
-                      return next
-                    })
-                  }
-                />
-              </Field>
-              {!isList(g) && (
-                <Field label="Số lượng">
-                  <Space size={4}>
-                    <InputNumber
-                      size="small"
-                      min={1}
-                      value={g.min}
-                      status={g.min > g.max ? 'error' : undefined}
-                      aria-label="Số lượng ít nhất"
-                      onChange={(v) => set((d) => void (d.groups[gi].min = Number(v ?? 1)))}
-                      style={{ width: 72 }}
-                    />
-                    –
-                    <InputNumber
-                      size="small"
-                      min={1}
-                      value={g.max}
-                      status={g.min > g.max ? 'error' : undefined}
-                      aria-label="Số lượng nhiều nhất"
-                      onChange={(v) => set((d) => void (d.groups[gi].max = Number(v ?? 1)))}
-                      style={{ width: 72 }}
-                    />
-                  </Space>
-                </Field>
-              )}
-              {!isList(g) && (
-                <Field label={<UnlockedTitle />}>
-                  <UnlockedInput value={g.unlocked ?? 0} money={moneyOnly(pools[gi])} onChange={(v) => set((d) => setUnlocked(d.groups[gi], v))} />
-                </Field>
-              )}
-              <Field label="Phẩm chất">
-                <Select size="small" value={g.quality} options={QUALITY_OPTIONS} onChange={(v) => set((d) => void (d.groups[gi].quality = v))} style={{ width: 100 }} />
-              </Field>
-            </div>
+            <ChestDonut chance={eff} shares={odds.shares} c={c} ctx={ctx} />
+            <Space orientation="vertical" size={4} style={{ minWidth: 260 }}>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                Mỗi 100 trận thắng
+              </Typography.Text>
+              <Legend color={MISS} name="Tạch" value={1 - eff} />
+              {c.groups.map((g, gi) => (
+                <Legend key={gi} color={color(gi)} name={groupLabel(g, ctx)} value={won(gi)} />
+              ))}
+            </Space>
           </div>
-        ))}
-      </Space>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginBottom: 8,
+            }}
+          >
+            <Tooltip title="Rương ra thì bốc đúng một nhóm theo % trong rương (các nhóm cộng thành 100%), rồi một món trong nhóm theo % trong nhóm. Kéo một nhóm hay một món lên thì phần thêm lấy từ cái đang lớn nhất, kéo xuống thì phần bớt trả cho cái lớn nhất; cái nhỏ (hiếm) giữ nguyên. % tổng = % ra rương × % trong rương = phần trận thắng ra nhóm đó.">
+              <Typography.Text type="secondary">
+                Nhóm trong rương <QuestionCircleOutlined style={{ opacity: 0.6 }} />
+              </Typography.Text>
+            </Tooltip>
+            <Button size="small" icon={<PlusOutlined />} onClick={() => set((d) => void d.groups.push(newGroup()))}>
+              Thêm nhóm
+            </Button>
+          </div>
+          <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+            {c.groups.map((g, gi) => (
+              <div
+                key={gi}
+                style={{
+                  background: BRAND.surface,
+                  border: `1px solid ${BRAND.border}`,
+                  borderRadius: 8,
+                  padding: '10px 12px',
+                }}
+              >
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  <span
+                    style={{
+                      display: 'inline-block',
+                      width: 12,
+                      height: 12,
+                      borderRadius: 3,
+                      background: color(gi),
+                      flex: 'none',
+                    }}
+                  />
+                  <Input
+                    size="small"
+                    value={g.name ?? ''}
+                    placeholder={groupLabel({ ...g, name: undefined }, ctx)}
+                    aria-label="Tên nhóm"
+                    onChange={(e) => set((d) => void (d.groups[gi].name = e.target.value || undefined))}
+                    style={{ width: 180 }}
+                  />
+                  <PercentSlider
+                    value={s[gi] ?? 0}
+                    disabled={c.groups.length < 2}
+                    label="% trong rương của nhóm"
+                    onChange={(v) =>
+                      set((d) => {
+                        const w = setShare(
+                          d.groups.map((x) => x.weight),
+                          gi,
+                          v,
+                        )
+                        d.groups.forEach((x, j) => (x.weight = w[j]))
+                      })
+                    }
+                  />
+                  <Tag color="success" style={{ marginInlineEnd: 0 }}>
+                    <span className="num">{pct(s[gi] ?? 0)}</span> trong rương
+                  </Tag>
+                  <Tooltip title="Phần trận thắng ra nhóm này (đã tính % ra rương thực tế)">
+                    <Tag color="warning" style={{ marginInlineEnd: 0 }}>
+                      <span className="num">{pct(won(gi))}</span> tổng
+                    </Tag>
+                  </Tooltip>
+                  <span style={{ flex: 1 }} />
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    icon={<DeleteOutlined />}
+                    title="Xoá nhóm"
+                    onClick={() => {
+                      set((d) => void d.groups.splice(gi, 1))
+                      setOpen(new Set())
+                    }}
+                  />
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 16,
+                    flexWrap: 'wrap',
+                    alignItems: 'flex-start',
+                    marginTop: 10,
+                    paddingLeft: 22,
+                  }}
+                >
+                  <Field
+                    label={
+                      isList(g)
+                        ? 'Món (ra một món theo % trong nhóm; số lượng mặc định 1, ra ngẫu nhiên trong khoảng; rơi ra khóa hay không khóa chọn riêng từng món)'
+                        : 'Món (ra đều một trong số này)'
+                    }
+                    grow
+                  >
+                    <GroupItems
+                      g={g}
+                      ctx={ctx}
+                      total={won(gi)}
+                      onChange={(fn) => set((d) => fn(d.groups[gi]))}
+                      editing={open.has(gi)}
+                      setEditing={(v) =>
+                        setOpen((o) => {
+                          const next = new Set(o)
+                          if (v) next.add(gi)
+                          else next.delete(gi)
+                          return next
+                        })
+                      }
+                    />
+                  </Field>
+                  {!isList(g) && (
+                    <Field label="Số lượng">
+                      <Space size={4}>
+                        <InputNumber
+                          size="small"
+                          min={1}
+                          value={g.min}
+                          status={g.min > g.max ? 'error' : undefined}
+                          aria-label="Số lượng ít nhất"
+                          onChange={(v) => set((d) => void (d.groups[gi].min = Number(v ?? 1)))}
+                          style={{ width: 72 }}
+                        />
+                        –
+                        <InputNumber
+                          size="small"
+                          min={1}
+                          value={g.max}
+                          status={g.min > g.max ? 'error' : undefined}
+                          aria-label="Số lượng nhiều nhất"
+                          onChange={(v) => set((d) => void (d.groups[gi].max = Number(v ?? 1)))}
+                          style={{ width: 72 }}
+                        />
+                      </Space>
+                    </Field>
+                  )}
+                  {!isList(g) && (
+                    <Field label="Rơi ra">
+                      <LockChoice value={g.unlocked ?? 0} money={moneyOnly(pools[gi])} onChange={(v) => set((d) => setUnlocked(d.groups[gi], v))} />
+                    </Field>
+                  )}
+                  <Field label="Phẩm chất">
+                    <Select size="small" value={g.quality} options={QUALITY_OPTIONS} onChange={(v) => set((d) => void (d.groups[gi].quality = v))} style={{ width: 100 }} />
+                  </Field>
+                </div>
+              </div>
+            ))}
+          </Space>
+        </>
+      )}
     </Card>
   )
 }
@@ -745,7 +820,7 @@ export function ChestsEditor({ band, pctEvent, floorPct = 100, set }: { band: Dr
   const ctx = useChestCtx(bands)
   const chests = band.chests ?? []
   return (
-    <Space orientation="vertical" style={{ width: '100%' }} size={10}>
+    <Space orientation="vertical" style={{ width: 0, minWidth: '100%' }} size={10}>
       {chests.map((c, ci) => (
         <ChestCard
           // Khoá theo cả số rương: xoá một rương thì các thẻ dựng lại, không mang trạng thái "Sửa từng món" của thẻ đã xoá.
