@@ -16,6 +16,16 @@ của project: giữ **số lệnh** của game gốc, đổi kiểu số cho h�
 Nhãn nguồn: **[Đo code]** đọc trong binary 1.2.0, **[Đo gói]** từ gói bắt được, **[Đo ảnh]** đo trên ảnh, **[project đặt]**
 số tự đặt vì client gốc không có (luật nằm ở server gốc): cần người dùng duyệt.
 
+**Sửa lúc chạy (`clan_core`).** Các số ghi `clan_core.<ô>` trong hai bảng dưới nằm ở `[clan_core]` của `data/world.toml`
+(`crates/core/src/clan/base.rs`, khoá cấu hình `clan_core`, trang quản trị › Luật Sứ quân › Luật chung, [admin.md](admin.md#cấu-hình));
+mặc định là đúng các số trong bảng. Lưu xong có tác dụng ngay: sổ sứ quân giữ một bản (`Book::set_core`, đặt lại khi lưu, lúc nạp
+sổ, mỗi lần quét nền), người online nhận lại Config (loại 100: phí, cấp lập, số góp) và tự xin lại Mine (quân số, duy trì, cấp kế
+đều server gửi; client không giữ bản riêng). Hạ một giới hạn không đuổi, không hạ chức ai: quân số dưới số người đang có chỉ chặn
+người mới vào (xin, duyệt, mời), bớt chỗ Quân sư / Thống lĩnh chỉ chặn phong thêm. Giữ cố định trong code: cấp tối đa 10 (Uy danh
+mở ở cấp 10, nên bảng lên cấp đúng 9 ô, bảng theo cấp đúng 10 ô), hạn đơn 48 giờ, chờ 24 giờ sau khi rời, giải tán sau 24 giờ,
+nhường cần 3 ngày (client ghi sẵn các số này trong câu hộp thoại của game gốc), độ dài tên, cáo thị, số cờ, khoảng cấp tối thiểu,
+số dòng mỗi trang, nhật ký.
+
 ## Chức
 
 | Số | Chức | Nguồn |
@@ -36,36 +46,36 @@ số tự đặt vì client gốc không có (luật nằm ở server gốc): c�
 | Đổi chức, nhường Chủ soái | Chủ soái | [Đo code] `sqy.c`, `sqy.d` |
 | Trục xuất | Quân sư: người chức dưới 3; Chủ soái: mọi người trừ mình | [Đo code] `sqy.a(r, đích)` |
 | Chức chọn được khi đổi chức | đích 0, 1 → 2, 3; đích 2 → 0, 3; đích 3 → 0, 2 | [Đo code] `sqy.h` |
-| Số Quân sư, Thống lĩnh tối đa | 2 Quân sư, 4 Thống lĩnh | [project đặt] |
-| Phong Tinh binh | Server tự làm lúc sang tuần: Quân sĩ có quân công tuần vừa qua ≥ 30 lên Tinh binh, Tinh binh dưới 30 về Quân sĩ. Nhật ký "X được phong Tinh binh", "X trở lại làm Quân sĩ" | câu [Đo gói 321]; mốc 30: [project đặt] |
+| Số Quân sư, Thống lĩnh tối đa | 2 Quân sư, 4 Thống lĩnh (`clan_core.strategists_max`, `commanders_max`) | [project đặt] |
+| Phong Tinh binh | Server tự làm lúc sang tuần: Quân sĩ có quân công tuần vừa qua ≥ 30 lên Tinh binh, Tinh binh dưới 30 về Quân sĩ (`clan_core.elite_merit`). Nhật ký "X được phong Tinh binh", "X trở lại làm Quân sĩ" | câu [Đo gói 321]; mốc 30: [project đặt] |
 
 ## Số và luật
 
 | Luật | Giá trị | Nguồn |
 |---|---|---|
-| Lập sứ quân | 500 Ken, nhân vật cấp ≥ 30, chưa ở sứ quân nào, hết thời gian chờ | [Đo code + gói] `sqm.e/f` |
+| Lập sứ quân | 500 Ken, nhân vật cấp ≥ 30 (`clan_core.create_fee`, `create_level`), chưa ở sứ quân nào, hết thời gian chờ | [Đo code + gói] `sqm.e/f` |
 | Cờ | 8 cờ (0–7) | [Đo gói] `sqm.d` |
 | Tên | 4–14 ký tự; chữ (kể cả có dấu), số, một dấu cách giữa hai từ; không trùng (không phân biệt hoa thường) | độ dài và câu [Đo code] `sqm.k/l`, `sqt`; bộ lọc ký tự [project đặt] (`sqt.a` chưa chạy được) |
-| Quân số tối đa | 20 + 5 × (cấp − 1): cấp 1 20, cấp 3 30, cấp 5 40, cấp 10 65 | cấp 5 = 40 [Đo gói 307]; cấp 3 = 30 [Đo ảnh p13]; công thức [project đặt] |
+| Quân số tối đa | 20 + 5 × (cấp − 1): cấp 1 20, cấp 3 30, cấp 5 40, cấp 10 65 (`clan_core.capacity`, 10 ô, không giảm dần) | cấp 5 = 40 [Đo gói 307]; cấp 3 = 30 [Đo ảnh p13]; công thức [project đặt] |
 | Cấp tối đa | 10 | Uy danh mở ở cấp 10 [Đo gói doanh 168]; [project đặt] |
 | Lên cấp | Cần đủ Thanh thế (không tiêu), tiêu Quân lương | câu hộp y39 [Đo code] |
-| Thanh thế cần lên cấp kế | 1→2 1.000; 2→3 4.000; 3→4 9.500; 4→5 18.000; 5→6 29.500; 6→7 45.000; 7→8 65.000; 8→9 90.000; 9→10 120.000 | 5→6 [Đo gói 307]; 3→4 [Đo ảnh p13]; còn lại [project đặt] |
-| Quân lương tiêu khi lên | lên 2: 50.000; lên 3: 100.000; lên 4: 150.000; lên 5: 250.000; lên 6: 350.000; lên 7: 500.000; lên 8: 700.000; lên 9: 1.000.000; lên 10: 1.500.000 | lên 3–5 [Đo gói 321]; lên 6 [Đo gói 307]; còn lại [project đặt] |
-| Duy trì mỗi tuần | cấp 1 miễn phí; từ cấp 2: 5.000 × cấp Xu quân lương | cấp 5 = 25.000 [Đo gói 307]; 15.000 [Đo gói 321, Đo ảnh p13 cấp 3]; công thức [project đặt] |
+| Thanh thế cần lên cấp kế | 1→2 1.000; 2→3 4.000; 3→4 9.500; 4→5 18.000; 5→6 29.500; 6→7 45.000; 7→8 65.000; 8→9 90.000; 9→10 120.000 (`clan_core.prestige_need`, 9 ô, không giảm dần) | 5→6 [Đo gói 307]; 3→4 [Đo ảnh p13]; còn lại [project đặt] |
+| Quân lương tiêu khi lên | lên 2: 50.000; lên 3: 100.000; lên 4: 150.000; lên 5: 250.000; lên 6: 350.000; lên 7: 500.000; lên 8: 700.000; lên 9: 1.000.000; lên 10: 1.500.000 (`clan_core.upgrade_cost`, 9 ô) | lên 3–5 [Đo gói 321]; lên 6 [Đo gói 307]; còn lại [project đặt] |
+| Duy trì mỗi tuần | cấp 1 miễn phí; từ cấp 2: 5.000 × cấp Xu quân lương (`clan_core.upkeep`, 10 ô) | cấp 5 = 25.000 [Đo gói 307]; 15.000 [Đo gói 321, Đo ảnh p13 cấp 3]; công thức [project đặt] |
 | Thiếu lương | Lúc sang tuần quân lương < phí duy trì: không trừ, "tuần thiếu lương" + 1; trả được thì về 0 | chữ "Thiếu lương s tuần" [Đo code]; cách trừ [project đặt] |
-| Góp | tối thiểu 1.000 Xu mỗi lần; mỗi 200 Xu = 1 quân công, tối đa 50 quân công mỗi tuần từ góp (góp thêm vẫn vào quân lương); không hoàn | [Đo code + gói] `sqm.h/i/j`, hộp x37 |
+| Góp | tối thiểu 1.000 Xu mỗi lần; mỗi 200 Xu = 1 quân công, tối đa 50 quân công mỗi tuần từ góp (góp thêm vẫn vào quân lương); không hoàn (`clan_core.donate_min`, `xu_per_merit` ≥ 1, `donate_merit_week`) | [Đo code + gói] `sqm.h/i/j`, hộp x37 |
 | Cáo thị | tối đa 150 ký tự; thành viên online nhận chat hệ thống "Sứ quân có cáo thị mới" | [Đo code] `sqm.m`; câu chat [Đo gói 295] |
 | Cách nhận người | 0 Tự duyệt (đủ cấp là vào), 1 Xét duyệt, 2 Đóng (chỉ vào bằng lời mời); cấp tối thiểu 10–300 | [Đo code] `sqbv` |
-| Đơn xin | hết hạn sau 48 giờ; mỗi người tối đa 5 đơn đang chờ; mỗi sứ quân tối đa 50 đơn | 48 giờ [Đo code]; 5 và 50 [project đặt] |
-| Lời mời | người được mời phải online, chưa ở sứ quân; tự huỷ sau 60 giây | "Người được mời phải đang online." [Đo code]; 60 giây [project đặt] |
+| Đơn xin | hết hạn sau 48 giờ (cố định); mỗi người tối đa 5 đơn đang chờ; mỗi sứ quân tối đa 50 đơn (`clan_core.applications_per_player`, `applications_per_clan`) | 48 giờ [Đo code]; 5 và 50 [project đặt] |
+| Lời mời | người được mời phải online, chưa ở sứ quân; tự huỷ sau 60 giây (`clan_core.invite_seconds`, gửi trong Invite) | "Người được mời phải đang online." [Đo code]; 60 giây [project đặt] |
 | Rời | chờ 24 giờ mới vào được sứ quân khác; quân lương đã góp không hoàn | [Đo code] hộp Rời |
 | Bị trục xuất | không phải chờ | [project đặt] |
 | Nhường Chủ soái | người nhận đã ở sứ quân ≥ 3 ngày; Chủ soái cũ thành Quân sĩ | 3 ngày [Đo code]; chức cũ [project đặt] |
 | Giải tán | 24 giờ sau lệnh; Chủ soái huỷ được trong lúc chờ; xong thì mọi thành viên không phải chờ | 24 giờ [Đo code]; không chờ [project đặt] |
 | Tuần | bắt đầu thứ Hai 00:00 giờ Việt Nam | [project đặt] |
-| Thanh thế từ đánh quái | mỗi trận thắng quái của một thành viên (cả trận ở ải Tiễu phỉ, Phỉ tướng) +1 Thanh thế, tối đa 100 mỗi người mỗi tuần | [project đặt]: nguồn 12 châu của game gốc chưa có; Bạch Hổ thưởng riêng ([Thưởng Bạch Hổ](#thưởng-bạch-hổ)); Tiễu phỉ thưởng thêm theo ải ([Tiễu phỉ](#tiễu-phỉ)), Phỉ tướng khi hạ được ([Phỉ tướng](#phỉ-tướng)) |
-| Mục tiêu tuần 1 | "Thắng trận đánh quái": cả sứ quân thắng 500 trận trong tuần thì +300 Thanh thế (một lần mỗi tuần) | tên mục [Đo code] `sqac.b`; số [project đặt] |
-| Mục tiêu tuần 2 | "Điểm năng động": cộng mọi điểm năng động thành viên nhận trong tuần ([activity.md](activity.md): thắng trận, trả nhiệm vụ, vào trận Bạch Hổ); đủ 1.000 thì +300 Thanh thế (một lần mỗi tuần), nhật ký "Đạt mục tiêu tuần, Thanh thế +300", kênh sứ quân "Đạt mục tiêu tuần: Điểm năng động". Tiến độ không chặn ở mục tiêu, "Bạn góp" là điểm của người xem | tên [Đo code] `sqac.b`; câu kênh [Đo gói 295]; tiến độ không chặn [Đo gói 313 `(2, 1830, 1680, 26)`]; mốc 1.000 (gốc 1.680, luật chưa rõ) và thưởng [project đặt] |
+| Thanh thế từ đánh quái | mỗi trận thắng quái của một thành viên (cả trận ở ải Tiễu phỉ, Phỉ tướng) +1 Thanh thế, tối đa 100 mỗi người mỗi tuần (`clan_core.win_prestige_week`) | [project đặt]: nguồn 12 châu của game gốc chưa có; Bạch Hổ thưởng riêng ([Thưởng Bạch Hổ](#thưởng-bạch-hổ)); Tiễu phỉ thưởng thêm theo ải ([Tiễu phỉ](#tiễu-phỉ)), Phỉ tướng khi hạ được ([Phỉ tướng](#phỉ-tướng)) |
+| Mục tiêu tuần 1 | "Thắng trận đánh quái": cả sứ quân thắng 500 trận trong tuần thì +300 Thanh thế (một lần mỗi tuần; `clan_core.goal_wins`, `goal_prestige`, thưởng chung cho cả ba mục tiêu) | tên mục [Đo code] `sqac.b`; số [project đặt] |
+| Mục tiêu tuần 2 | "Điểm năng động": cộng mọi điểm năng động thành viên nhận trong tuần ([activity.md](activity.md): thắng trận, trả nhiệm vụ, vào trận Bạch Hổ); đủ 1.000 (`clan_core.goal_activity`) thì +300 Thanh thế (một lần mỗi tuần), nhật ký "Đạt mục tiêu tuần, Thanh thế +300", kênh sứ quân "Đạt mục tiêu tuần: Điểm năng động". Tiến độ không chặn ở mục tiêu, "Bạn góp" là điểm của người xem | tên [Đo code] `sqac.b`; câu kênh [Đo gói 295]; tiến độ không chặn [Đo gói 313 `(2, 1830, 1680, 26)`]; mốc 1.000 (gốc 1.680, luật chưa rõ) và thưởng [project đặt] |
 | Mục tiêu tuần 3 | "Phá hết một lượt Tiễu phỉ": tiến độ = số lượt phá hết (mọi ải và Thủ lĩnh) tuần này, mục tiêu 1; "Bạn góp" = số lượt phá hết có người xem đánh; đạt thì +300 Thanh thế (một lần mỗi tuần), nhật ký "Đạt mục tiêu tuần, Thanh thế +300", kênh "Đạt mục tiêu tuần: Phá hết một lượt Tiễu phỉ" ([Tiễu phỉ](#tiễu-phỉ)) | tên [Đo code]; mục tiêu 1 [Đo gói DP1 `(3, 0, 1, 0)`]; "phá hết" = 3 ải và sào huyệt [Đo gói DP1: phá 1 ải không tính]; thưởng, câu kênh, "Bạn góp" [project đặt] |
 | Nhật ký | giữ 100 dòng mới nhất | 100 dòng [Đo gói 321] |
 | Chat sứ quân | như kênh Thế giới: làm sạch, 120 ký tự, cùng giới hạn tần suất | [project đặt] |
@@ -131,7 +141,7 @@ Opcode `c2s` 250 `Clan`, `s2c` 250 `Clan`, 251 `ClanTags` (giao thức 9) và 25
 | 26, 27 | Tactics, Research | `u8 n, n × {u8 mã, u8 cấp, u8 cấp tối đa, u8 cấp sứ quân cần, u64 Quân lương lên cấp kế (0 = tối đa), u8 đang có tác dụng}`, rồi chữ `u8 m, m × {u8 mã, str tên, str mô tả, u8 k, k × str hiệu ứng cấp 1…k}` (như `sqah`); 27 là trả lời của lệnh 27 |
 | 28, 29 | Supplies, Buy | `u64 quân công còn dùng được, u8 n, n × {u32 mã mục, u32 mã vật phẩm, u32 giá quân công, u8 đã mua tuần này, u8 giới hạn tuần, u8 cấp sứ quân cần, u8 đã mở}, u8 số ngày phải ở sứ quân` (như `sqaa`, `sqab`); 29 là trả lời của lệnh 29 |
 | 31 | Board | Bảng 12 châu (giao thức 13): `u8 giai đoạn (0 Khởi binh, 1 Chờ, 2 Đang Công thành, 3 Đã kết thúc), u64 bắt đầu, u64 kết thúc (ms Unix, tuần này), u8 n, n × {u8 mã, str tên, u16 cấp map, u16 bản đồ, u32 sứ quân giữ (0 = chưa có chủ), str tên sứ quân giữ, u8 cờ, u8 số sứ quân khởi binh tuần này, u32 điểm cao nhất tuần này, u8 % Xu khóa, u8 % đá rơi, u8 + lượt Tiễu phỉ, u8 + lượt Phỉ tướng}, u8 châu mình khởi binh (0 = chưa), u32 điểm sứ quân, u32 điểm của mình, u8 có sứ quân, u8 là Chủ soái, u32 thuế Xu, u32 thuế Xu mỗi cấp map, u32 thuế Thanh thế, u8 m, m × {u32 vật phẩm, u16 số, str tên} (quà Chủ soái), u8 số ngày phải ở sứ quân, u16 điểm Lính, u16 điểm Tướng`. Game gốc (`sqa`/`sqb` [Đo gói 327]) chỉ có `{u8 mã, str tên, i32 c, i32 chủ, str tên chủ, u8 số khởi binh, u8 g}, u8 châu mình`; bản làm lại gửi thêm số để client không giữ bảng châu riêng |
-| 100 | Config | `u8 số cờ, u32 phí Ken, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất, u16 bản đồ doanh trại (0 = tắt), u8 n, n × u16 bản đồ không đổi khu` (như `sqm`, `sqm.p`), gửi lúc vào game ngay sau Durability và DeviceCheck (client xin Mine khi nhận) |
+| 100 | Config | `u8 số cờ, u32 phí Ken, u16 cấp cần để lập, u32 Xu góp tối thiểu, u32 Xu mỗi quân công, u8 quân công góp tối đa mỗi tuần, u8 tên ngắn nhất, u8 tên dài nhất, u16 cáo thị dài nhất, u16 cấp tối thiểu nhỏ nhất, u16 cấp tối thiểu lớn nhất, u16 bản đồ doanh trại (0 = tắt), u8 n, n × u16 bản đồ không đổi khu` (như `sqm`, `sqm.p`), gửi lúc vào game ngay sau Durability và DeviceCheck và gửi lại cho mọi người online khi quản trị lưu khoá `clan_core` (client xin Mine khi nhận) |
 | 102 | Invite | `u32 mã sứ quân, str tên, u8 cờ, u8 cấp, u8 quân số, u8 tối đa, str người mời, u16 giây còn lại` (như `sqo`) |
 | 104 | OpenLogistics | `u8 thẻ` (0 Binh pháp, 1 Quân nhu): mở bảng Hậu cần (như `s2c/1265` lệnh `0x68`, byte `p`) |
 

@@ -57,6 +57,7 @@ const ACTION_GROUPS = [
   { value: 'config.arena.', label: 'Cấu hình: Đấu Trường' },
   { value: 'config.clan_camp.', label: 'Cấu hình: Doanh Trại sứ quân' },
   { value: 'config.clan_raid.', label: 'Cấu hình: Tiễu phỉ' },
+  { value: 'config.clan_core.', label: 'Cấu hình: Luật chung sứ quân' },
   { value: 'config.clan_rules.', label: 'Cấu hình: Từ cấm, thưởng Bạch Hổ sứ quân' },
   { value: 'config.clan_siege.', label: 'Cấu hình: 12 châu' },
   { value: 'config.ground.', label: 'Cấu hình: Đồ rơi trên đất' },
@@ -133,6 +134,7 @@ const CONFIG_NAME: Record<string, string> = {
   clan_siege: '12 châu',
   ground: 'đồ rơi trên đất',
   clan_rules: 'từ cấm, thưởng Bạch Hổ sứ quân',
+  clan_core: 'luật chung sứ quân',
 }
 
 function actionName(v: string): string {

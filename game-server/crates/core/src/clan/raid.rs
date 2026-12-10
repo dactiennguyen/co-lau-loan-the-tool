@@ -13,9 +13,7 @@ use serde::{Deserialize, Serialize};
 use strum::EnumIter;
 
 use super::camp::TacticEffect;
-use super::{
-    Book, Clan, ClanError, ClanLog, ClanMail, ClanNotice, ClanSay, Plan, Role, GOAL_PRESTIGE,
-};
+use super::{Book, Clan, ClanError, ClanLog, ClanMail, ClanNotice, ClanSay, Plan, Role};
 use crate::action::{GameError, Outcome, Translate};
 use crate::common::time::{MINUTE_MS, SECOND_MS};
 use crate::data::{Catalog, MobDef, NAME_MAX, REWARD_ITEMS_MAX, XU_MAX};
@@ -623,7 +621,12 @@ impl Clan {
 
     /// Kết thúc lượt đang đánh: Thanh thế, quân lương, nhật ký, quân công cuối lượt, mục tiêu tuần 3 (Phỉ tướng:
     /// [`Clan::end_warlord`]). Trả `None` khi không có lượt đang đánh.
-    fn end_raid(&mut self, cat: &Catalog, now: u64) -> Option<(RaidEnd, Vec<ClanSay>)> {
+    fn end_raid(
+        &mut self,
+        cat: &Catalog,
+        goal_prestige: u64,
+        now: u64,
+    ) -> Option<(RaidEnd, Vec<ClanSay>)> {
         let r = &cat.clan_raid;
         let logistics = clan_bonus(cat, self, TacticEffect::RaidMerit);
         let rally = clan_bonus(cat, self, TacticEffect::WarlordMerit);
@@ -684,11 +687,11 @@ impl Clan {
             }
             if self.raid.cleared >= GOAL_RAID_TARGET && !self.raid.cleared_done {
                 self.raid.cleared_done = true;
-                self.prestige += GOAL_PRESTIGE;
+                self.prestige = self.prestige.saturating_add(goal_prestige);
                 self.log(
                     now,
                     ClanLog::Goal {
-                        prestige: GOAL_PRESTIGE,
+                        prestige: goal_prestige,
                     },
                 );
                 says.push(ClanSay::GoalRaid);
@@ -907,7 +910,7 @@ impl Book {
         let r = &cat.clan_raid;
         let base = cat.mob(mob).ok_or(ClanError::RaidNone)?;
         let mut c = self.clan_of(character).ok_or(ClanError::NotInClan)?.clone();
-        c.settle(now);
+        c.settle(&self.core, now);
         let raid = c
             .raid
             .current
@@ -1003,7 +1006,7 @@ impl Book {
             }
         }
         if done {
-            if let Some((end, says)) = c.end_raid(cat, now) {
+            if let Some((end, says)) = c.end_raid(cat, self.core.goal_prestige, now) {
                 win.says.extend(says);
                 win.end = Some(end);
             }
@@ -1022,8 +1025,8 @@ impl Book {
                 continue;
             };
             if x.running() && now >= x.ends_at {
-                settled |= c.settle(now);
-                if let Some((end, s)) = c.end_raid(cat, now) {
+                settled |= c.settle(&self.core, now);
+                if let Some((end, s)) = c.end_raid(cat, self.core.goal_prestige, now) {
                     says.extend(s.into_iter().map(|s| (c.id, s)));
                     events.push(RaidEvent::Ended(end));
                     self.dirty.insert(c.id);

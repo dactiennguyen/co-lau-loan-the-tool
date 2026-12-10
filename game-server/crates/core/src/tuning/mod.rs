@@ -89,6 +89,7 @@ pub const GOLD_BAR: &str = "gold_bar";
 pub const MOB_AI: &str = "mob_ai";
 pub const ELEMENTS: &str = "elements";
 pub const ITEM_GROUPS: &str = "item_groups";
+pub const CLAN_CORE: &str = "clan_core";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -98,8 +99,9 @@ pub const ITEM_GROUPS: &str = "item_groups";
 /// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ). `gold_bar` (thanh vàng)
 /// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào. `item_groups` (nhóm vật phẩm) đi
 /// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
-/// tới mục nào, đi cạnh `character`.
-pub const KEYS: [&str; 41] = [
+/// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
+/// `level_exp`.
+pub const KEYS: [&str; 42] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -141,6 +143,7 @@ pub const KEYS: [&str; 41] = [
     CLAN_RULES,
     GOLD_BAR,
     MOB_AI,
+    CLAN_CORE,
 ];
 
 /// Chỉ số sửa được của một quái (`[[mob]]` trừ `drops`, sửa ở `mob_drops`). Không thêm, bớt quái: client vẽ quái theo mã.
@@ -346,6 +349,8 @@ pub enum Patch {
     /// Nhóm vật phẩm đặt tên (`[[item_group]]`); thêm, sửa, bỏ được. Bỏ hay đổi mã nhóm bảng rơi đang trỏ tới thì
     /// `Catalog::problems` báo (trang quản trị chặn trước bằng câu riêng, `ground::item_group_uses`).
     ItemGroups(Vec<ItemGroup>),
+    /// Luật chung của sứ quân (`[clan_core]`): phí, cấp lập, bảng theo cấp, góp, chức, mục tiêu tuần; sửa hết được.
+    ClanCore(Box<crate::clan::ClanCore>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -414,6 +419,7 @@ impl Patch {
             MOB_AI => Self::MobAi(read(value)?),
             ELEMENTS => Self::Elements(read(value)?),
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
+            CLAN_CORE => Self::ClanCore(Box::new(read(value)?)),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -461,6 +467,7 @@ impl Patch {
             Self::MobAi(_) => MOB_AI,
             Self::Elements(_) => ELEMENTS,
             Self::ItemGroups(_) => ITEM_GROUPS,
+            Self::ClanCore(_) => CLAN_CORE,
         }
     }
 
@@ -507,6 +514,7 @@ impl Patch {
             Self::MobAi(x) => serde_json::to_value(x),
             Self::Elements(x) => serde_json::to_value(x),
             Self::ItemGroups(x) => serde_json::to_value(x),
+            Self::ClanCore(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -633,6 +641,7 @@ impl Patch {
                 cat.luyen_nguc = pinned::luyen_nguc_applied(x, &default.luyen_nguc)
             }
             Self::ClanRules(x) => cat.clan_rules = (**x).clone(),
+            Self::ClanCore(x) => cat.clan_core = (**x).clone(),
             Self::GoldBar(x) => cat.gold_bar = x.clone(),
             Self::MobAi(x) => {
                 cat.ai_tiers = x.tiers.clone();
@@ -723,6 +732,7 @@ impl Patch {
             }),
             ELEMENTS => Self::Elements(cat.elements.clone()),
             ITEM_GROUPS => Self::ItemGroups(cat.item_groups.clone()),
+            CLAN_CORE => Self::ClanCore(Box::new(cat.clan_core.clone())),
             _ => return None,
         })
     }

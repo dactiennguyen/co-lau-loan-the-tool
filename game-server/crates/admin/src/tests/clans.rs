@@ -466,3 +466,66 @@ async fn raid_turns_disband_and_tactics_are_managed() {
         assert!(actions.contains(&want), "{actions:?}");
     }
 }
+
+/// Khoá `clan_core`: lưu thì sổ sứ quân dùng số mới ngay (quân số hạ dưới số người đang có không đuổi ai), thử trước báo
+/// lỗi bảng sai, về mặc định lấy lại số world.toml.
+#[tokio::test]
+async fn clan_core_takes_effect_at_once_and_kicks_nobody() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let (long, _, _, _) = seed(store.as_ref(), &shared).await;
+    let path = "/api/v1/admin/config/clan_core";
+    let before = get(&app, path).await.json();
+    assert_eq!(before["value"]["capacity"][1], 25, "{before}");
+
+    let mut next = before["value"].clone();
+    next["capacity"] = json!([1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    next["create_fee"] = json!(700);
+    let r = call(
+        &app,
+        Method::PUT,
+        path,
+        Some(json!({ "value": next, "version": 0 })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.cat().clan_core.create_fee, 700);
+    let r = get(&app, &format!("/api/v1/admin/clans/{long}"))
+        .await
+        .json();
+    assert_eq!(
+        (r["members"].clone(), r["capacity"].clone()),
+        (json!(2), json!(1)),
+        "{r}"
+    );
+    let list = game_server::admin_support::clan_list(&shared).await;
+    assert_eq!(list.iter().find(|c| c.id == long).unwrap().members.len(), 2);
+
+    // Bảng giảm dần, chia cho 0: thử trước báo lỗi, không lưu.
+    let mut bad = before["value"].clone();
+    bad["capacity"] = json!([20, 25, 30, 35, 30, 45, 50, 55, 60, 65]);
+    bad["xu_per_merit"] = json!(0);
+    let r = call(
+        &app,
+        Method::PUT,
+        &format!("{path}?dryRun=true"),
+        Some(json!({ "value": bad })),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let problems = r.json()["problems"].as_array().unwrap().clone();
+    assert_eq!(problems.len(), 2, "{problems:?}");
+    let r = call(&app, Method::PUT, path, Some(json!({ "value": bad }))).await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    assert_eq!(shared.cat().clan_core.create_fee, 700);
+
+    // Về mặc định.
+    let r = call(&app, Method::DELETE, path, None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = get(&app, &format!("/api/v1/admin/clans/{long}"))
+        .await
+        .json();
+    assert_eq!(r["capacity"], 25, "{r}");
+    assert_eq!(shared.cat().clan_core, game_core::clan::ClanCore::default());
+}

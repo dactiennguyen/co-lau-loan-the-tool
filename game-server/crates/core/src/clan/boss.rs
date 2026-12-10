@@ -93,7 +93,7 @@ impl Book {
             let Some(mut c) = self.clan(id).cloned() else {
                 continue;
             };
-            c.settle(now);
+            c.settle(&self.core, now);
             let n = ids.len() as u64;
             let prestige = capped(r.prestige, n, r.prestige_max);
             let fund = capped(r.fund, n, r.fund_max);

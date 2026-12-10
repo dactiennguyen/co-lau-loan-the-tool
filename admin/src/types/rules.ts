@@ -391,6 +391,40 @@ export interface ClanRules {
   boss: BossReward
 }
 
+/**
+ * `[clan_core]` (`core::clan::ClanCore`, docs/rules/clan.md#số-và-luật): luật chung của sứ quân. Bảng lên cấp có đúng 9 ô
+ * (ô 0 = cấp 1→2), bảng theo cấp đúng 10 ô (ô 0 = cấp 1); cấp tối đa giữ 10. Sửa hết được; lưu xong có tác dụng ngay.
+ */
+export interface ClanCore {
+  /** Phí lập (Ken) và cấp nhân vật cần. */
+  create_fee: number
+  create_level: number
+  /** Thanh thế cần (không tiêu) để lên cấp kế; không giảm dần. */
+  prestige_need: number[]
+  /** Quân lương (Xu) tiêu khi lên cấp kế. */
+  upgrade_cost: number[]
+  /** Duy trì mỗi tuần (Xu quân lương) theo cấp; 0 là miễn phí. */
+  upkeep: number[]
+  /** Quân số tối đa theo cấp; không giảm dần. */
+  capacity: number[]
+  donate_min: number
+  xu_per_merit: number
+  donate_merit_week: number
+  strategists_max: number
+  commanders_max: number
+  /** Quân công tuần để lên / giữ Tinh binh lúc sang tuần. */
+  elite_merit: number
+  /** Thanh thế từ trận thắng quái tối đa mỗi người mỗi tuần. */
+  win_prestige_week: number
+  goal_wins: number
+  goal_activity: number
+  /** Thanh thế thưởng mỗi mục tiêu tuần (cả mục tiêu 3 Tiễu phỉ). */
+  goal_prestige: number
+  applications_per_player: number
+  applications_per_clan: number
+  invite_seconds: number
+}
+
 /** Danh sách từ cấm và cách so (`core::chat::WordFilter`). */
 export interface WordFilter {
   /** Một từ hay nhiều từ cách nhau bằng dấu cách; so cả từ, không phân biệt hoa thường. */

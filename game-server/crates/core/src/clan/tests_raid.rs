@@ -271,7 +271,7 @@ fn stages_fall_to_the_whole_clan_then_the_chief_ends_the_round() {
     assert_eq!(c.raid.unpaid[0].key(1), format!("clan-raid:1:{NOW}:1"));
     assert!(b.raid_status(&cat, 1).is_none());
     let prestige = 2 * r.stage_prestige + r.chief_prestige;
-    assert_eq!(c.prestige, before.prestige + prestige + GOAL_PRESTIGE);
+    assert_eq!(c.prestige, before.prestige + prestige + def().goal_prestige);
     assert_eq!(c.fund, before.fund + r.chief_fund);
     assert_eq!(
         c.logs[1].line,
@@ -284,7 +284,7 @@ fn stages_fall_to_the_whole_clan_then_the_chief_ends_the_round() {
     assert_eq!(
         c.logs[0].line,
         ClanLog::Goal {
-            prestige: GOAL_PRESTIGE
+            prestige: def().goal_prestige
         }
     );
     // Thống lĩnh 3 không đánh: không quân công cuối lượt, không góp mục tiêu 3.

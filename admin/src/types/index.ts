@@ -840,7 +840,8 @@ export type ConfigKey =
   | "gold_bar"
   | "mob_ai"
   | "elements"
-  | "item_groups";
+  | "item_groups"
+  | "clan_core";
 
 export interface ConfigInfo {
   key: ConfigKey;

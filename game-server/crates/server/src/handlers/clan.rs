@@ -9,8 +9,8 @@ use std::sync::Mutex;
 use game_core::action::Notice;
 use game_core::chat::Channel;
 use game_core::clan::{
-    camp, view_bonus, Actor, Admission, Book, ClanError, ClanNotice, Plan, RaidKind, Role,
-    SharedView, TacticEffect, INVITE_SECONDS,
+    camp, view_bonus, Actor, Admission, Book, ClanCore, ClanError, ClanNotice, Plan, RaidKind,
+    Role, SharedView, TacticEffect,
 };
 use game_core::npc_menu::{self, Action};
 use game_storage::{ClanWrite, StoreError};
@@ -37,7 +37,7 @@ use write::Wrote;
 /// Việc nền: sang tuần, bỏ đơn hết hạn, giải tán tới giờ, ghi Thanh thế của trận thắng.
 pub const SWEEP_EVERY: Duration = Duration::from_secs(60);
 
-/// Lời mời đang chờ trả lời (chỉ trong bộ nhớ, [`INVITE_SECONDS`]).
+/// Lời mời đang chờ trả lời (chỉ trong bộ nhớ, `invite_seconds` của `[clan_core]`).
 #[derive(Debug, Clone)]
 struct Invite {
     clan: u32,
@@ -66,6 +66,11 @@ impl Default for Clans {
     }
 }
 
+/// Đặt luật chung `[clan_core]` của sổ (quản trị vừa lưu khoá `clan_core`).
+pub(crate) async fn set_core(shared: &Shared, core: &ClanCore) {
+    shared.clans.book.lock().await.set_core(core);
+}
+
 /// Nạp sổ từ database (`serve` gọi trước khi nhận kết nối).
 pub(crate) async fn load(shared: &Shared) -> Result<(), StoreError> {
     let now = (shared.clock)();
@@ -73,6 +78,7 @@ pub(crate) async fn load(shared: &Shared) -> Result<(), StoreError> {
     tracing::info!("Sứ quân: nạp {} sứ quân", clans.len());
     let mut book = Book::load(clans, waits);
     book.share_view(shared.clans.view.clone());
+    book.set_core(&shared.cat().clan_core);
     // Mốc Uy danh lúc nạp: chưa ai online nên không gửi thẻ nào.
     book.renown_sync(&shared.cat().clan_camp);
     *shared.clans.book.lock().await = book;
@@ -93,6 +99,8 @@ pub(crate) async fn run(shared: Shared) {
 pub(crate) async fn sweep(shared: &Shared) -> bool {
     let now = (shared.clock)();
     let mut book = shared.clans.book.lock().await;
+    // Luật chung theo bản đang chạy (quản trị lưu `clan_core` thì đặt ngay, đây chỉ là chốt an toàn).
+    book.set_core(&shared.cat().clan_core);
     if !write::resync(shared, &mut book, now).await {
         return false;
     }
@@ -135,7 +143,8 @@ pub(crate) async fn enter<W: AsyncWrite + Unpin>(
         name: c.name.clone(),
         level: c.level,
     });
-    send(w, s2c::CLAN, &config_body(&shared.cat().clan_camp)).await?;
+    let cat = shared.cat();
+    send(w, s2c::CLAN, &config_body(&cat.clan_core, &cat.clan_camp)).await?;
     ops::history(w, shared, c.id).await
 }
 
@@ -456,7 +465,7 @@ fn fan_out(shared: &Shared, book: &mut Book, plan: &Plan, actor: i64, now: u64) 
 
 fn mine_of(book: &Book, id: i64, now: u64) -> Vec<u8> {
     match book.clan_of(id) {
-        Some(c) => mine_body(c, id),
+        Some(c) => mine_body(book.core(), c, id),
         None => mine_none_body(book.wait_until(id, now), &book.applied(id, now)),
     }
 }
@@ -989,15 +998,16 @@ async fn invite<W: AsyncWrite + Unpin>(
         let book = shared.clans.book.lock().await;
         match book.check_invite(actor.id, &t, now) {
             Ok(c) => {
+                let seconds = book.core().invite_seconds;
                 shared.clans.invites.lock().unwrap().insert(
                     t.id,
                     Invite {
                         clan: c.id,
                         inviter: actor.name.clone(),
-                        until: now + INVITE_SECONDS as u64 * 1000,
+                        until: now + seconds as u64 * 1000,
                     },
                 );
-                invite_body(c, &actor.name, INVITE_SECONDS)
+                invite_body(book.core(), c, &actor.name, seconds)
             }
             Err(e) => {
                 drop(book);

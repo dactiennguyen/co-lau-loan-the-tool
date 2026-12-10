@@ -17,6 +17,8 @@ use crate::wallet::Currency;
 
 mod admin;
 pub use admin::Adjust;
+pub mod base;
+pub use base::ClanCore;
 mod boss;
 pub use boss::{BossHit, BossPayout, BossRun};
 pub mod camp;
@@ -43,9 +45,6 @@ pub use siege::{
 };
 pub use sync::{view_bonus, SharedView, TacticView};
 
-/// Phí lập sứ quân (Ken) và cấp cần. [Đo code + gói, `sqm.e/f`]
-pub const CREATE_FEE_LUONG: u64 = 500;
-pub const CREATE_LEVEL: u16 = 30;
 /// Số cờ chọn được khi lập (0…7). [Đo gói, `sqm.d`]
 pub const FLAGS: u8 = 8;
 /// Độ dài tên (ký tự). [Đo code, `sqm.k/l`]
@@ -56,53 +55,25 @@ pub const NOTICE_MAX: usize = 150;
 /// Cấp tối thiểu đặt được trong Cách nhận người. [Đo code, `sqbv`]
 pub const MIN_LEVEL_LOW: u16 = 10;
 pub const MIN_LEVEL_HIGH: u16 = 300;
-/// Góp: tối thiểu mỗi lần, số Xu đổi một quân công, quân công từ góp tối đa mỗi tuần. [Đo code, `sqm.h/i/j`]
-pub const DONATE_MIN: u64 = 1_000;
-pub const XU_PER_MERIT: u64 = 200;
-pub const DONATE_MERIT_WEEK: u8 = 50;
-/// Đơn hết hạn sau 48 giờ [Đo code]; mỗi người 5 đơn, mỗi sứ quân 50 đơn [project đặt].
+/// Đơn hết hạn sau 48 giờ [Đo code]. Giữ cố định: client ghi sẵn "Đơn quá 48 giờ tự mất."
 pub const APPLICATION_MS: u64 = 48 * HOUR_MS;
-pub const APPLICATIONS_PER_PLAYER: usize = 5;
-pub const APPLICATIONS_PER_CLAN: usize = 50;
-/// Rời rồi chờ 24 giờ [Đo code]; giải tán sau 24 giờ [Đo code]; nhận Chủ soái cần ở từ 3 ngày [Đo code].
+/// Rời rồi chờ 24 giờ [Đo code]; giải tán sau 24 giờ [Đo code]; nhận Chủ soái cần ở từ 3 ngày [Đo code]. Giữ cố định:
+/// client ghi sẵn các số này trong hộp Rời, Giải tán, Nhường (câu của game gốc).
 pub const LEAVE_WAIT_MS: u64 = 24 * HOUR_MS;
 pub const DISBAND_MS: u64 = 24 * HOUR_MS;
 pub const TRANSFER_DAYS: u64 = 3;
-/// Lời mời tự huỷ sau 60 giây. [project đặt]
-pub const INVITE_SECONDS: u16 = 60;
 /// Cấp tối đa. [project đặt; Uy danh mở ở cấp 10, `docs/app/events/21-doanh-trai.md`]
 pub const MAX_LEVEL: u8 = 10;
-/// Số Quân sư, Thống lĩnh tối đa. [project đặt]
-pub const STRATEGISTS_MAX: usize = 2;
-pub const COMMANDERS_MAX: usize = 4;
-/// Quân công tuần để giữ chức Tinh binh khi sang tuần. [project đặt]
-pub const ELITE_MERIT: u32 = 30;
-/// Thanh thế từ đánh quái: mỗi trận thắng +1, tối đa mỗi người mỗi tuần. [project đặt]
-pub const WIN_PRESTIGE_WEEK: u32 = 100;
-/// Mục tiêu tuần "Thắng trận đánh quái": số trận cả sứ quân, Thanh thế thưởng. [project đặt]
-pub const GOAL_WINS: u64 = 500;
-pub const GOAL_PRESTIGE: u64 = 300;
 /// Mã mục tiêu "Thắng trận đánh quái" (`sqac.b(1)`). [Đo code]
 pub const GOAL_WIN_BATTLES: u8 = 1;
-/// Mục tiêu tuần "Điểm năng động" (`docs/rules/activity.md`): tổng điểm năng động cả sứ quân nhận trong tuần, thưởng
-/// [`GOAL_PRESTIGE`] như mục tiêu 1. [project đặt] Game gốc một mẫu `(2, 1830, 1680, 26)` [Đo gói 313]: mục tiêu 1.680 ở
+/// Mã mục tiêu "Điểm năng động" (`sqac.b(2)`, câu "Đạt mục tiêu tuần: Điểm năng động" Đo gói 295). Mục tiêu và thưởng ở
+/// `[clan_core]` (`goal_activity`, `goal_prestige`); game gốc một mẫu `(2, 1830, 1680, 26)` [Đo gói 313]: mục tiêu 1.680 ở
 /// một sứ quân, cách tính mục tiêu CÒN MỞ.
-pub const GOAL_ACTIVITY: u64 = 1_000;
-/// Mã mục tiêu "Điểm năng động" (`sqac.b(2)`, câu "Đạt mục tiêu tuần: Điểm năng động" Đo gói 295).
 pub const GOAL_ACTIVITY_POINTS: u8 = 2;
 /// Nhật ký giữ 100 dòng. [Đo gói 321]
 pub const LOGS_MAX: usize = 100;
 /// Dòng mỗi trang danh sách. [project đặt]
 pub const PAGE_SIZE: usize = 10;
-
-/// Thanh thế cần để lên cấp kế, theo cấp hiện tại (chỉ số 1…9). 3→4 [Đo ảnh p13], 5→6 [Đo gói 307], còn lại [project đặt].
-const PRESTIGE_NEED: [u64; 10] = [
-    0, 1_000, 4_000, 9_500, 18_000, 29_500, 45_000, 65_000, 90_000, 120_000,
-];
-/// Quân lương tiêu khi lên cấp kế. Lên 3–5 [Đo gói 321], lên 6 [Đo gói 307], còn lại [project đặt].
-const UPGRADE_COST: [u64; 10] = [
-    0, 50_000, 100_000, 150_000, 250_000, 350_000, 500_000, 700_000, 1_000_000, 1_500_000,
-];
 
 /// Chức (`sqy.a(I)`). Số giữ đúng số trên gói của game gốc.
 #[derive(
@@ -210,9 +181,9 @@ pub struct Member {
     /// Quân công tuần này (góp và các nguồn khác), tổng từ lúc vào.
     pub merit_week: u32,
     pub merit_total: u64,
-    /// Quân công tuần này có từ góp (tối đa [`DONATE_MERIT_WEEK`]).
+    /// Quân công tuần này có từ góp (tối đa `donate_merit_week` của [`ClanCore`]).
     pub donated_week: u8,
-    /// Thanh thế tuần này có từ trận thắng của người này (tối đa [`WIN_PRESTIGE_WEEK`]).
+    /// Thanh thế tuần này có từ trận thắng của người này (tối đa `win_prestige_week` của [`ClanCore`]).
     pub prestige_week: u32,
     /// Trận thắng tuần này (cột "Bạn góp" của mục tiêu tuần).
     pub wins_week: u64,
@@ -290,31 +261,10 @@ pub struct Clan {
     pub siege: SiegeState,
 }
 
-/// Quân số tối đa ở `level`: 20 + 5 × (cấp − 1). [cấp 5 Đo gói 307, cấp 3 Đo ảnh p13; công thức project đặt]
-pub fn capacity(level: u8) -> usize {
-    20 + 5 * (level.max(1) as usize - 1)
-}
-
-/// Duy trì mỗi tuần: cấp 1 miễn phí, từ cấp 2 là 5.000 × cấp. [cấp 5 Đo gói 307, 15.000 Đo gói 321; project đặt]
-pub fn upkeep(level: u8) -> u64 {
-    if level <= 1 {
-        0
-    } else {
-        5_000 * level as u64
-    }
-}
-
-/// Thanh thế cần và quân lương tiêu để lên cấp kế; `None` ở cấp tối đa.
-pub fn next_level(level: u8) -> Option<(u64, u64)> {
-    let i = level as usize;
-    (1..MAX_LEVEL)
-        .contains(&level)
-        .then(|| (PRESTIGE_NEED[i], UPGRADE_COST[i]))
-}
-
 impl Clan {
-    pub fn capacity(&self) -> usize {
-        capacity(self.level)
+    /// Quân số tối đa ở cấp hiện tại theo `r`.
+    pub fn capacity(&self, r: &ClanCore) -> usize {
+        r.capacity(self.level)
     }
 
     pub fn leader(&self) -> Option<&Member> {
@@ -333,8 +283,9 @@ impl Clan {
         self.disband_at > 0
     }
 
-    pub fn full(&self) -> bool {
-        self.members.len() >= self.capacity()
+    /// Đủ quân số: chặn người mới vào. Quân số hạ dưới số người đang có thì không ai bị đuổi.
+    pub fn full(&self, r: &ClanCore) -> bool {
+        self.members.len() >= self.capacity(r)
     }
 
     /// Thành viên theo thứ tự gửi cho client: chức cao trước, quân công tuần giảm, tên.
@@ -367,31 +318,31 @@ impl Clan {
     }
 
     /// Bỏ đơn quá hạn, sang tuần nếu tuần đã đổi. `true` khi có đổi.
-    pub fn settle(&mut self, now: u64) -> bool {
+    pub fn settle(&mut self, r: &ClanCore, now: u64) -> bool {
         let before = self.applications.len();
         self.applications
             .retain(|a| a.at.saturating_add(APPLICATION_MS) > now);
         let mut changed = before != self.applications.len();
         let week = week_of(now);
         if week != self.week {
-            self.new_week(week, now);
+            self.new_week(r, week, now);
             changed = true;
         }
         changed
     }
 
     /// Sang tuần: phong và hạ Tinh binh theo quân công tuần vừa qua, đặt lại số tuần, trả duy trì.
-    fn new_week(&mut self, week: i64, now: u64) {
+    fn new_week(&mut self, r: &ClanCore, week: i64, now: u64) {
         let mut lines = Vec::new();
         for m in &mut self.members {
             match m.role {
-                Role::Soldier if m.merit_week >= ELITE_MERIT => {
+                Role::Soldier if m.merit_week >= r.elite_merit => {
                     m.role = Role::Elite;
                     lines.push(ClanLog::Elite {
                         name: m.name.clone(),
                     });
                 }
-                Role::Elite if m.merit_week < ELITE_MERIT => {
+                Role::Elite if m.merit_week < r.elite_merit => {
                     m.role = Role::Soldier;
                     lines.push(ClanLog::Soldier {
                         name: m.name.clone(),
@@ -417,7 +368,7 @@ impl Clan {
         self.raid.warlord_started = 0;
         self.raid.cleared = 0;
         self.raid.cleared_done = false;
-        let fee = upkeep(self.level);
+        let fee = r.upkeep(self.level);
         if fee > 0 {
             if self.fund >= fee {
                 self.fund -= fee;
@@ -558,6 +509,8 @@ pub struct Book {
     view: sync::ViewSlot,
     /// Sứ quân chưa rõ đã ghi hay chưa sau lỗi kết nối (`sync.rs`): không ghi đè tới khi [`Book::resync`].
     suspect: BTreeSet<u32>,
+    /// Luật chung đang chạy (`[clan_core]`, `base.rs`): server đặt bằng [`Book::set_core`].
+    core: ClanCore,
 }
 
 /// Tên sau khi làm sạch: dạng NFC, bỏ cách hai đầu; 4–14 ký tự chữ hay số, một dấu cách giữa hai từ.
@@ -595,6 +548,18 @@ impl Book {
         };
         b.reindex();
         b
+    }
+
+    /// Đặt luật chung `[clan_core]` đang chạy (lúc nạp sổ, mỗi lần quét nền, khi quản trị lưu khoá `clan_core`): lệnh sau
+    /// đó dùng số mới. Không đổi gì trong sổ: hạ quân số hay số chức không đuổi, không hạ chức ai.
+    pub fn set_core(&mut self, core: &ClanCore) {
+        if self.core != *core {
+            self.core = core.clone();
+        }
+    }
+
+    pub fn core(&self) -> &ClanCore {
+        &self.core
     }
 
     fn reindex(&mut self) {
@@ -722,7 +687,7 @@ impl Book {
                 continue;
             }
             let mut c2 = c.clone();
-            if c2.settle(now) || self.dirty.contains(&c.id) {
+            if c2.settle(&self.core, now) || self.dirty.contains(&c.id) {
                 plan.save.push(c2);
             }
         }
@@ -753,11 +718,16 @@ impl Book {
             return None;
         }
         self.settle_in_place(id, now);
+        let (cap, goal, reward) = (
+            self.core.win_prestige_week,
+            self.core.goal_wins,
+            self.core.goal_prestige,
+        );
         let c = self.clans.get_mut(&id)?;
         self.dirty.insert(id);
         let m = c.member_mut(character)?;
         m.wins_week += 1;
-        let gain = m.prestige_week < WIN_PRESTIGE_WEEK;
+        let gain = m.prestige_week < cap;
         if gain {
             m.prestige_week += 1;
         }
@@ -765,15 +735,10 @@ impl Book {
             c.prestige += 1;
         }
         c.wins_week += 1;
-        if c.wins_week >= GOAL_WINS && !c.goal_done {
+        if c.wins_week >= goal && !c.goal_done {
             c.goal_done = true;
-            c.prestige += GOAL_PRESTIGE;
-            c.log(
-                now,
-                ClanLog::Goal {
-                    prestige: GOAL_PRESTIGE,
-                },
-            );
+            c.prestige = c.prestige.saturating_add(reward);
+            c.log(now, ClanLog::Goal { prestige: reward });
             return Some((id, ClanSay::Goal));
         }
         None
@@ -790,13 +755,13 @@ impl Book {
             (
                 GOAL_WIN_BATTLES,
                 c.wins_week,
-                GOAL_WINS,
+                self.core.goal_wins,
                 m.map_or(0, |m| m.wins_week),
             ),
             (
                 GOAL_ACTIVITY_POINTS,
                 c.activity_week,
-                GOAL_ACTIVITY,
+                self.core.goal_activity,
                 m.map_or(0, |m| m.activity_week),
             ),
             (
@@ -816,19 +781,15 @@ impl Book {
             return None;
         }
         self.settle_in_place(id, now);
+        let (goal, reward) = (self.core.goal_activity, self.core.goal_prestige);
         let c = self.clans.get_mut(&id)?;
         self.dirty.insert(id);
         c.member_mut(character)?.activity_week += points as u64;
         c.activity_week += points as u64;
-        if c.activity_week >= GOAL_ACTIVITY && !c.activity_done {
+        if c.activity_week >= goal && !c.activity_done {
             c.activity_done = true;
-            c.prestige += GOAL_PRESTIGE;
-            c.log(
-                now,
-                ClanLog::Goal {
-                    prestige: GOAL_PRESTIGE,
-                },
-            );
+            c.prestige = c.prestige.saturating_add(reward);
+            c.log(now, ClanLog::Goal { prestige: reward });
             return Some((id, ClanSay::GoalActivity));
         }
         None
@@ -861,7 +822,7 @@ impl Book {
                 flag: c.flag,
                 level: c.level,
                 members: c.members.len().min(u8::MAX as usize) as u8,
-                capacity: c.capacity().min(u8::MAX as usize) as u8,
+                capacity: c.capacity(&self.core).min(u8::MAX as usize) as u8,
                 admission: c.admission,
                 min_level: c.min_level,
                 leader: c.leader().map(|m| m.name.clone()).unwrap_or_default(),
@@ -911,13 +872,13 @@ impl Book {
         let c = self.clan_of(actor).ok_or(ClanError::NotInClan)?;
         let role = c.member(actor).ok_or(ClanError::NotInClan)?.role;
         let mut c = c.clone();
-        c.settle(now);
+        c.settle(&self.core, now);
         Ok((c, role))
     }
 
     fn other(&self, id: u32, now: u64) -> Result<Clan, ClanError> {
         let mut c = self.clans.get(&id).ok_or(ClanError::NoSuchClan)?.clone();
-        c.settle(now);
+        c.settle(&self.core, now);
         Ok(c)
     }
 
@@ -926,7 +887,7 @@ impl Book {
         for c in self.clans.values() {
             if c.id != except && c.applications.iter().any(|a| a.id == character) {
                 let mut c = c.clone();
-                c.settle(now);
+                c.settle(&self.core, now);
                 c.applications.retain(|a| a.id != character);
                 plan.save.push(c);
             }
@@ -948,8 +909,9 @@ impl Book {
         now: u64,
     ) -> Result<Plan, GameError> {
         self.free(a.id, now)?;
-        if a.level < CREATE_LEVEL {
-            return Err(ClanError::LevelTooLow { need: CREATE_LEVEL }.into());
+        let need = self.core.create_level;
+        if a.level < need {
+            return Err(ClanError::LevelTooLow { need }.into());
         }
         if flag >= FLAGS {
             return Err(ClanError::BadFlag.into());
@@ -1004,7 +966,7 @@ impl Book {
         plan.tags.push(a.id);
         plan.charge = Some(Charge {
             currency: Currency::Luong,
-            amount: CREATE_FEE_LUONG,
+            amount: self.core.create_fee,
         });
         Ok(plan.notice(ClanNotice::Created { name }))
     }
@@ -1022,7 +984,7 @@ impl Book {
         if a.level < c.min_level {
             return Err(ClanError::LevelTooLow { need: c.min_level }.into());
         }
-        if c.full() {
+        if c.full(&self.core) {
             return Err(ClanError::Full.into());
         }
         if c.admission == Admission::Auto {
@@ -1050,13 +1012,11 @@ impl Book {
         if c.applications.iter().any(|x| x.id == a.id) {
             return Err(ClanError::AlreadyApplied.into());
         }
-        if self.applied(a.id, now).len() >= APPLICATIONS_PER_PLAYER {
-            return Err(ClanError::TooManyApplications {
-                max: APPLICATIONS_PER_PLAYER,
-            }
-            .into());
+        let max = self.core.applications_per_player as usize;
+        if self.applied(a.id, now).len() >= max {
+            return Err(ClanError::TooManyApplications { max }.into());
         }
-        if c.applications.len() >= APPLICATIONS_PER_CLAN {
+        if c.applications.len() >= self.core.applications_per_clan as usize {
             return Err(ClanError::ClanApplicationsFull.into());
         }
         c.applications.push(Application {
@@ -1100,7 +1060,7 @@ impl Book {
             // Người xin đã vào sứ quân khác: không duyệt; đơn còn đó tới khi từ chối hay hết hạn.
             return Err(ClanError::TargetInClan.into());
         }
-        if c.full() {
+        if c.full(&self.core) {
             return Err(ClanError::Full.into());
         }
         let by = c.member(actor).map(|m| m.name.clone()).unwrap_or_default();
@@ -1155,7 +1115,7 @@ impl Book {
         if c.disbanding() {
             return Err(ClanError::Disbanding.into());
         }
-        if c.full() {
+        if c.full(&self.core) {
             return Err(ClanError::Full.into());
         }
         Ok(self.clans.get(&c.id).ok_or(ClanError::NoSuchClan)?)
@@ -1174,7 +1134,7 @@ impl Book {
         if c.disbanding() {
             return Err(ClanError::Disbanding.into());
         }
-        if c.full() {
+        if c.full(&self.core) {
             return Err(ClanError::Full.into());
         }
         c.applications.retain(|x| x.id != a.id);
@@ -1242,8 +1202,8 @@ impl Book {
             return Err(ClanError::BadRole.into());
         }
         let max = match to {
-            Role::Strategist => Some(STRATEGISTS_MAX),
-            Role::Commander => Some(COMMANDERS_MAX),
+            Role::Strategist => Some(self.core.strategists_max as usize),
+            Role::Commander => Some(self.core.commanders_max as usize),
             _ => None,
         };
         if let Some(max) = max.filter(|&max| c.count(to) >= max) {
@@ -1401,16 +1361,17 @@ impl Book {
         Ok(Plan::saving(c).notice(ClanNotice::AdmissionSaved))
     }
 
-    /// Góp `xu` vào quân lương: quân công theo [`XU_PER_MERIT`], tối đa [`DONATE_MERIT_WEEK`] mỗi tuần.
+    /// Góp `xu` vào quân lương: quân công theo `xu_per_merit`, tối đa `donate_merit_week` mỗi tuần (`[clan_core]`).
     pub fn donate(&self, actor: i64, xu: u64, now: u64) -> Result<Plan, GameError> {
         let (mut c, _) = self.mine(actor, now)?;
-        if xu < DONATE_MIN {
-            return Err(ClanError::DonateTooSmall { min: DONATE_MIN }.into());
+        let r = &self.core;
+        if xu < r.donate_min {
+            return Err(ClanError::DonateTooSmall { min: r.donate_min }.into());
         }
         c.fund = c.fund.saturating_add(xu);
         let m = c.member_mut(actor).ok_or(ClanError::NotInClan)?;
-        let room = DONATE_MERIT_WEEK.saturating_sub(m.donated_week) as u64;
-        let merit = (xu / XU_PER_MERIT).min(room) as u32;
+        let room = r.donate_merit_week.saturating_sub(m.donated_week) as u64;
+        let merit = (xu / r.xu_per_merit.max(1)).min(room) as u32;
         m.donated_week += merit as u8;
         m.merit_week = m.merit_week.saturating_add(merit);
         m.merit_total = m.merit_total.saturating_add(merit as u64);
@@ -1434,7 +1395,7 @@ impl Book {
 
     pub fn upgrade(&self, actor: i64, now: u64) -> Result<Plan, GameError> {
         let mut c = self.manager(actor, now)?;
-        let (need, cost) = next_level(c.level).ok_or(ClanError::MaxLevel)?;
+        let (need, cost) = self.core.next_level(c.level).ok_or(ClanError::MaxLevel)?;
         if c.prestige < need {
             return Err(ClanError::NeedPrestige { need }.into());
         }
@@ -1461,11 +1422,20 @@ impl Book {
     }
 }
 
+/// Luật chung mặc định (`[clan_core]` chưa sửa) cho các test.
+#[cfg(test)]
+fn def() -> ClanCore {
+    ClanCore::default()
+}
+
 #[cfg(test)]
 mod tests;
 /// Chi tiết, lịch sử chat, mục tiêu 2, quản trị, mã từ sequence (đợt 2b).
 #[cfg(test)]
 mod tests_2b;
+/// Luật chung `[clan_core]` sửa lúc chạy: hạ giới hạn không đuổi, không hạ chức ai.
+#[cfg(test)]
+mod tests_core;
 /// Tiễu phỉ.
 #[cfg(test)]
 mod tests_raid;

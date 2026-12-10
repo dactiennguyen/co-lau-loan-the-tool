@@ -60,7 +60,7 @@ pub(crate) struct ClanRow {
     disband_at: u64,
 }
 
-fn row(c: &Clan) -> ClanRow {
+fn row(core: &gc::ClanCore, c: &Clan) -> ClanRow {
     let leader = c.leader();
     ClanRow {
         id: c.id,
@@ -70,7 +70,7 @@ fn row(c: &Clan) -> ClanRow {
         prestige: c.prestige,
         fund: c.fund,
         members: c.members.len(),
-        capacity: c.capacity(),
+        capacity: c.capacity(core),
         leader_id: leader.map_or(0, |m| m.id),
         leader_name: leader.map(|m| m.name.clone()).unwrap_or_default(),
         applications: c.applications.len(),
@@ -114,9 +114,15 @@ pub(crate) async fn list(
             .then(y.prestige.cmp(&x.prestige))
             .then(x.id.cmp(&y.id))
     });
+    let cat = a.shared.cat();
     Ok(Json(Page {
         total: found.len() as u64,
-        items: found.iter().skip(offset).take(limit).map(row).collect(),
+        items: found
+            .iter()
+            .skip(offset)
+            .take(limit)
+            .map(|c| row(&cat.clan_core, c))
+            .collect(),
         limit,
         offset,
     }))
@@ -304,21 +310,21 @@ fn raid(cat: &Catalog, c: &Clan) -> RaidOut {
 
 async fn out(a: &Admin, c: &Clan) -> ClanOut {
     let cat = a.shared.cat();
-    let (prestige_next, upgrade_cost) = gc::next_level(c.level).unwrap_or((0, 0));
+    let (prestige_next, upgrade_cost) = cat.clan_core.next_level(c.level).unwrap_or((0, 0));
     let rank = clan_ranking(&a.shared)
         .await
         .iter()
         .find(|r| r.id == c.id as i64)
         .map_or(0, |r| r.rank);
     ClanOut {
-        row: row(c),
+        row: row(&cat.clan_core, c),
         notice: c.notice.clone(),
         admission: c.admission.id(),
         min_level: c.min_level,
         level_at: c.level_at,
         prestige_next,
         upgrade_cost,
-        upkeep: gc::upkeep(c.level),
+        upkeep: cat.clan_core.upkeep(c.level),
         unpaid_weeks: c.unpaid_weeks,
         rank,
         wins_week: c.wins_week,

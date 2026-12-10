@@ -72,7 +72,7 @@ impl Book {
         let Some(c) = self.clans.get_mut(&id) else {
             return;
         };
-        if c.settle(now) {
+        if c.settle(&self.core, now) {
             self.dirty.insert(id);
             self.publish();
         }

@@ -7,8 +7,7 @@ use crate::action::GameError;
 
 use super::camp::CampRules;
 use super::{
-    capacity, clean_name, Book, ClanError, ClanLog, ClanSay, Plan, RaidKind, Role, MAX_LEVEL,
-    NOTICE_MAX,
+    clean_name, Book, ClanError, ClanLog, ClanSay, Plan, RaidKind, Role, MAX_LEVEL, NOTICE_MAX,
 };
 
 /// Chỉnh của quản trị: cộng (âm là trừ) Thanh thế, quân lương; đặt cấp (`None` giữ nguyên).
@@ -127,7 +126,8 @@ impl Book {
         if !(1..=MAX_LEVEL).contains(&level) {
             return Err(ClanError::AdminBadLevel { max: MAX_LEVEL }.into());
         }
-        if c.members.len() > capacity(level) {
+        // Chỉ kiểm khi đổi cấp: quân số hạ dưới số người đang có (khoá `clan_core`) không chặn việc bù quân lương.
+        if level != c.level && c.members.len() > self.core.capacity(level) {
             return Err(ClanError::AdminLevelTooSmall {
                 members: c.members.len(),
             }

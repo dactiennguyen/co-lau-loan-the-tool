@@ -100,6 +100,9 @@ pub struct Catalog {
     /// Đấu Trường và Khiêu chiến tự do (docs/rules/arena.md).
     #[serde(default)]
     pub arena: crate::arena::ArenaRules,
+    /// Luật chung của sứ quân: phí và cấp lập, bảng theo cấp, góp, số chức, mục tiêu tuần (docs/rules/clan.md#số-và-luật).
+    #[serde(default)]
+    pub clan_core: crate::clan::ClanCore,
     /// Doanh Trại M26, Binh pháp, Quân nhu của sứ quân (docs/rules/clan.md#doanh-trại).
     #[serde(default)]
     pub clan_camp: crate::clan::CampRules,
@@ -328,6 +331,7 @@ impl Catalog {
         crate::gold_bar::problems(self, &mut out);
         crate::arena::problems(self, &mut out);
         crate::titles::problems(self, &mut out);
+        crate::clan::base::problems(self, &mut out);
         crate::clan::camp::problems(self, &mut out);
         crate::clan::raid::problems(self, &mut out);
         crate::clan::rules::problems(self, &mut out);

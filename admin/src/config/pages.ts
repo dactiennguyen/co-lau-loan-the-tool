@@ -106,6 +106,7 @@ const GoldBarHistoryPage = lazyPage(() => import('@/pages/gold-bar/GoldBarHistor
 const ClanCampPage = lazyPage(() => import('@/pages/rules/ClanCampPage'), 'ClanCampPage')
 const ClanRaidPage = lazyPage(() => import('@/pages/rules/ClanRaidPage'), 'ClanRaidPage')
 const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'ClanRulesPage')
+const ClanCorePage = lazyPage(() => import('@/pages/rules/ClanCorePage'), 'ClanCorePage')
 const ClanSiegePage = lazyPage(() => import('@/pages/rules/ClanSiegePage'), 'ClanSiegePage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
 
@@ -384,7 +385,7 @@ export const MENU: MenuGroup[] = [
       {
         path: '/clan-rules',
         perm: 'events.view',
-        // Khác mục "Sứ quân" ở Theo dõi (`/clans`: danh sách, thành viên): đây là luật Doanh Trại, Tiễu phỉ, 12 châu.
+        // Khác mục "Sứ quân" ở Theo dõi (`/clans`: danh sách, thành viên): đây là luật Doanh Trại, Tiễu phỉ, 12 châu, luật chung.
         label: 'Luật Sứ quân',
         title: 'Sứ quân: Doanh Trại',
         icon: FlagOutlined,
@@ -393,6 +394,7 @@ export const MENU: MenuGroup[] = [
           { path: '/clan-rules/raid', label: 'Tiễu phỉ', title: 'Sứ quân: Tiễu phỉ', page: ClanRaidPage, keys: ['clan_raid'] },
           { path: '/clan-rules/words-boss', label: 'Từ cấm, Bạch Hổ', title: 'Sứ quân: từ cấm, thưởng Bạch Hổ', page: ClanRulesPage, keys: ['clan_rules'] },
           { path: '/clan-rules/siege', label: '12 châu', title: 'Sứ quân: 12 châu', page: ClanSiegePage, keys: ['clan_siege'] },
+          { path: '/clan-rules/core', label: 'Luật chung', title: 'Sứ quân: luật chung', page: ClanCorePage, keys: ['clan_core'] },
         ],
       },
     ],

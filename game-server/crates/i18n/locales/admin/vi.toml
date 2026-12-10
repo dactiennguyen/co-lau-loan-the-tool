@@ -257,6 +257,7 @@ mob_ai = "Độ khôn quái"
 elements = "Hệ số theo hệ"
 item_groups = "Nhóm vật phẩm"
 clan_rules = "Từ cấm, thưởng Bạch Hổ sứ quân"
+clan_core = "Luật chung sứ quân"
 donate = "Donate"
 
 [admin.text.action_kind]

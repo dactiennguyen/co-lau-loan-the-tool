@@ -79,6 +79,18 @@ pub mod admin_support {
             .send_everyone(game_protocol::s2c::MARKET_INFO, &body)
     }
 
+    /// Bản `clan_core` vừa đổi: sổ sứ quân dùng luật mới ngay (`Book::set_core`, không đuổi, không hạ chức ai), mọi người
+    /// online nhận lại Config của sứ quân (phí, cấp lập, số góp; client giữ gói từ lúc vào game) rồi tự xin lại Mine (quân
+    /// số, duy trì, cấp kế). Trả số người.
+    pub async fn clan_core_changed(shared: &crate::Shared) -> usize {
+        let cat = shared.cat();
+        crate::handlers::clan::set_core(shared, &cat.clan_core).await;
+        let body = crate::packets::clan::config_body(&cat.clan_core, &cat.clan_camp);
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::CLAN, &body)
+    }
+
     /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương (client chỉ hỏi một lần lúc vào
     /// game). Trả số người.
     pub fn resend_open_fees(shared: &crate::Shared) -> usize {

@@ -367,7 +367,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::CLAN_CAMP
         | tuning::CLAN_RAID
         | tuning::CLAN_SIEGE
-        | tuning::CLAN_RULES => Events,
+        | tuning::CLAN_RULES
+        | tuning::CLAN_CORE => Events,
         tuning::ALERTS => Watch,
         _ => return None,
     })
@@ -452,6 +453,7 @@ mod tests {
         assert_eq!(config_group(tuning::CLAN_RAID), Some(PermGroup::Events));
         assert_eq!(config_group(tuning::CLAN_RULES), Some(PermGroup::Events));
         assert_eq!(config_group(tuning::CLAN_SIEGE), Some(PermGroup::Events));
+        assert_eq!(config_group(tuning::CLAN_CORE), Some(PermGroup::Events));
         assert!(config_grants(tuning::GIFT_CODES));
         assert!(!config_grants(tuning::LEVEL_MAIL));
     }

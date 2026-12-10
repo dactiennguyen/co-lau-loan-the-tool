@@ -127,27 +127,27 @@ fn activity_points_reach_goal_2() {
     let prestige = b.clan(1).unwrap().prestige;
     assert_eq!(b.activity(9, 50, NOW), None);
     assert_eq!(b.activity(2, 0, NOW), None);
-    assert_eq!(b.activity(2, (GOAL_ACTIVITY - 1) as u32, NOW), None);
+    assert_eq!(b.activity(2, (def().goal_activity - 1) as u32, NOW), None);
     assert_eq!(b.activity(1, 5, NOW), Some((1, ClanSay::GoalActivity)));
     assert_eq!(b.activity(1, 5, NOW), None);
     let c = b.clan(1).unwrap();
-    assert_eq!(c.prestige, prestige + GOAL_PRESTIGE);
+    assert_eq!(c.prestige, prestige + def().goal_prestige);
     assert_eq!(
         c.logs[0].line,
         ClanLog::Goal {
-            prestige: GOAL_PRESTIGE
+            prestige: def().goal_prestige
         }
     );
     // Tiến độ không chặn ở mục tiêu (như game gốc); "bạn góp" của từng người.
     assert_eq!(
         b.goals(2),
         vec![
-            (GOAL_WIN_BATTLES, 0, GOAL_WINS, 0),
+            (GOAL_WIN_BATTLES, 0, def().goal_wins, 0),
             (
                 GOAL_ACTIVITY_POINTS,
-                GOAL_ACTIVITY + 9,
-                GOAL_ACTIVITY,
-                GOAL_ACTIVITY - 1
+                def().goal_activity + 9,
+                def().goal_activity,
+                def().goal_activity - 1
             ),
             (GOAL_RAID, 0, 1, 0),
         ]
@@ -156,7 +156,10 @@ fn activity_points_reach_goal_2() {
     // Tuần sau đặt lại.
     let next = NOW + 7 * crate::common::time::DAY_MS;
     assert_eq!(b.activity(2, 1, next), None);
-    assert_eq!(b.goals(2)[1], (GOAL_ACTIVITY_POINTS, 1, GOAL_ACTIVITY, 1));
+    assert_eq!(
+        b.goals(2)[1],
+        (GOAL_ACTIVITY_POINTS, 1, def().goal_activity, 1)
+    );
 }
 
 #[test]
@@ -370,7 +373,7 @@ fn admin_adjust_and_clear_chat() {
 
     // Cấp không đủ chỗ cho số người đang có.
     let mut c = b.clan(1).unwrap().clone();
-    for i in 0..capacity(1) as i64 {
+    for i in 0..def().capacity(1) as i64 {
         let mut m = c.members[1].clone();
         m.id = 100 + i;
         c.members.push(m);

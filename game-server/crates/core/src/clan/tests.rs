@@ -35,17 +35,17 @@ fn join(b: &mut Book, id: i64) {
 
 #[test]
 fn measured_numbers() {
-    assert_eq!(capacity(1), 20);
-    assert_eq!(capacity(3), 30);
-    assert_eq!(capacity(5), 40);
-    assert_eq!(upkeep(1), 0);
-    assert_eq!(upkeep(3), 15_000);
-    assert_eq!(upkeep(5), 25_000);
-    assert_eq!(next_level(2).map(|n| n.1), Some(100_000));
-    assert_eq!(next_level(3), Some((9_500, 150_000)));
-    assert_eq!(next_level(4).map(|n| n.1), Some(250_000));
-    assert_eq!(next_level(5), Some((29_500, 350_000)));
-    assert_eq!(next_level(MAX_LEVEL), None);
+    assert_eq!(def().capacity(1), 20);
+    assert_eq!(def().capacity(3), 30);
+    assert_eq!(def().capacity(5), 40);
+    assert_eq!(def().upkeep(1), 0);
+    assert_eq!(def().upkeep(3), 15_000);
+    assert_eq!(def().upkeep(5), 25_000);
+    assert_eq!(def().next_level(2).map(|n| n.1), Some(100_000));
+    assert_eq!(def().next_level(3), Some((9_500, 150_000)));
+    assert_eq!(def().next_level(4).map(|n| n.1), Some(250_000));
+    assert_eq!(def().next_level(5), Some((29_500, 350_000)));
+    assert_eq!(def().next_level(MAX_LEVEL), None);
 }
 
 #[test]
@@ -286,7 +286,7 @@ fn upgrade_needs_prestige_and_spends_fund() {
     b.apply(&plan);
     let c = b.clan(1).unwrap();
     assert_eq!((c.level, c.fund, c.prestige), (2, 10_000, 1_000));
-    assert_eq!(c.capacity(), 25);
+    assert_eq!(c.capacity(&def()), 25);
 }
 
 #[test]
@@ -346,20 +346,20 @@ fn disband_after_24_hours_unless_cancelled() {
 #[test]
 fn battle_wins_add_prestige_and_reach_the_goal() {
     let mut b = book();
-    for _ in 0..WIN_PRESTIGE_WEEK + 5 {
+    for _ in 0..def().win_prestige_week + 5 {
         b.battle_won(1, NOW);
     }
     let c = b.clan(1).unwrap();
-    assert_eq!(c.prestige, WIN_PRESTIGE_WEEK as u64);
+    assert_eq!(c.prestige, def().win_prestige_week as u64);
     assert_eq!(b.dirty().len(), 1);
     let mut c = c.clone();
-    c.wins_week = GOAL_WINS - 1;
+    c.wins_week = def().goal_wins - 1;
     b.apply(&Plan::saving(c));
     assert_eq!(b.battle_won(1, NOW), Some((1, ClanSay::Goal)));
     assert_eq!(b.battle_won(1, NOW), None);
     assert_eq!(
         b.clan(1).unwrap().prestige,
-        WIN_PRESTIGE_WEEK as u64 + GOAL_PRESTIGE
+        def().win_prestige_week as u64 + def().goal_prestige
     );
 }
 

@@ -198,6 +198,8 @@ fn exported_toml_reads_back() {
     c.ground.expire_secs = 900;
     c.clan_rules.boss.merit += 1;
     c.clan_rules.filter.words.push("tu cam".into());
+    c.clan_core.goal_wins += 1;
+    c.clan_core.capacity[9] += 5;
     c.gold_bar.cap += 1;
     c.gold_bar.period = crate::gold_bar::Period::Month;
     c.ai_tiers[0].max_level = 8;
@@ -250,7 +252,7 @@ fn exported_toml_reads_back() {
             GEAR => t["gear"].clone(),
             BATTLE | CHARACTER | AUTO | ACTIVITY | ARENA | CLAN_CAMP | CLAN_RAID | CLAN_SIEGE
             | GROUND | LUYEN_NGUC => t[key].clone(),
-            CLAN_RULES | GOLD_BAR => t[key].clone(),
+            CLAN_RULES | GOLD_BAR | CLAN_CORE => t[key].clone(),
             LEVEL_MAIL => t["level_mail"].clone(),
             MARKET => t["market"].clone(),
             ALERTS => t["alerts"].clone(),
@@ -289,6 +291,7 @@ fn exported_toml_reads_back() {
     );
     assert!(all.contains("elements: thay [[element]]"), "{all}");
     assert!(all.contains("item_groups: thay [[item_group]]"), "{all}");
+    assert!(all.contains("clan_core: thay [clan_core]"), "{all}");
     assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
 }
 
@@ -1163,4 +1166,49 @@ fn shop_warnings_flag_xu_khoa_rows_that_may_sell_unlocked() {
         w[0].contains("trả Xu khóa mà 30% món ra không khoá"),
         "{w:?}"
     );
+}
+
+/// Luật chung sứ quân (`clan_core`): mặc định là đúng các số cũ; bảng theo cấp, phí, góp sửa được; bảng sai, chia cho 0,
+/// cấp lập quá cấp tối đa bị từ chối bằng câu của `clan::base::problems`; về mặc định lấy lại world.toml.
+#[test]
+fn clan_core_patch_edits_checks_and_resets() {
+    let def = cat();
+    assert_eq!(def.clan_core, crate::clan::ClanCore::default());
+    let mut v = Patch::current(CLAN_CORE, &def, &def).unwrap().to_json();
+    v["create_fee"] = json!(800);
+    v["capacity"] = json!([10, 12, 14, 16, 18, 20, 22, 24, 26, 28]);
+    v["prestige_need"][8] = json!(200_000);
+    v["xu_per_merit"] = json!(500);
+    let next = patched(&def, &def, &Patch::from_json(CLAN_CORE, &v).unwrap()).unwrap();
+    let r = &next.clan_core;
+    assert_eq!((r.create_fee, r.capacity(1), r.capacity(10)), (800, 10, 28));
+    assert_eq!(r.next_level(9), Some((200_000, 1_500_000)));
+    assert_eq!(r.xu_per_merit, 500);
+    assert_eq!(
+        Patch::current(CLAN_CORE, &reset(&next, &def, CLAN_CORE).unwrap(), &def),
+        Patch::current(CLAN_CORE, &def, &def)
+    );
+
+    let mut bad = Patch::current(CLAN_CORE, &def, &def).unwrap().to_json();
+    bad["capacity"] = json!([20, 25, 30, 35, 30, 45, 50, 55, 60, 65]);
+    bad["prestige_need"] = json!([0, 4000, 9500, 18000, 29500, 45000, 65000, 90000, 120000]);
+    bad["upkeep"] = json!([0, 10000]);
+    bad["xu_per_merit"] = json!(0);
+    bad["create_level"] = json!(def.max_level() + 1);
+    bad["invite_seconds"] = json!(5);
+    let e = patched(&def, &def, &Patch::from_json(CLAN_CORE, &bad).unwrap()).unwrap_err();
+    for want in [
+        "clan_core: capacity không được giảm dần",
+        "clan_core: prestige_need ô 1 phải từ 1",
+        "clan_core: upkeep cần đúng 10 số",
+        "clan_core: xu_per_merit phải từ 1",
+        "clan_core: create_level phải từ 1",
+        "clan_core: invite_seconds phải từ 10",
+    ] {
+        assert!(e.iter().any(|x| x.starts_with(want)), "{want}: {e:?}");
+    }
+    // Ô lạ bị từ chối khi đọc.
+    let mut odd = Patch::current(CLAN_CORE, &def, &def).unwrap().to_json();
+    odd["max_level"] = json!(12);
+    assert!(Patch::from_json(CLAN_CORE, &odd).is_err());
 }

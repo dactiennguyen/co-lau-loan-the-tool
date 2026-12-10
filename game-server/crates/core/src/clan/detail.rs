@@ -44,7 +44,7 @@ impl Book {
             level: c.level,
             prestige: c.prestige,
             members: c.members.len().min(u8::MAX as usize) as u8,
-            capacity: c.capacity().min(u8::MAX as usize) as u8,
+            capacity: c.capacity(&self.core).min(u8::MAX as usize) as u8,
             admission: c.admission,
             min_level: c.min_level,
             leader: c.leader().map(|m| m.name.clone()).unwrap_or_default(),

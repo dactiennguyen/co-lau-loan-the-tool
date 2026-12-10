@@ -2,7 +2,8 @@
 //! `s2c/1267` của game gốc).
 
 use game_core::clan::{
-    self, CampRules, Clan, ListPage, RaidStatus, RaidTurns, SiegeBoard, Supplies, TacticRow, Tag,
+    self, CampRules, Clan, ClanCore, ListPage, RaidStatus, RaidTurns, SiegeBoard, Supplies,
+    TacticRow, Tag,
 };
 
 use crate::prelude::*;
@@ -58,10 +59,10 @@ pub(crate) fn mine_none_body(rejoin_at: u64, applied: &[u32]) -> Vec<u8> {
         .into_bytes()
 }
 
-/// Mine của thành viên `me` (docs/rules/clan.md, bảng loại 0).
-pub(crate) fn mine_body(c: &Clan, me: i64) -> Vec<u8> {
+/// Mine của thành viên `me` (docs/rules/clan.md, bảng loại 0); cấp kế, quân số, duy trì, góp tối đa theo `r` (`[clan_core]`).
+pub(crate) fn mine_body(r: &ClanCore, c: &Clan, me: i64) -> Vec<u8> {
     let my = c.member(me);
-    let (need, cost) = clan::next_level(c.level).unwrap_or((0, 0));
+    let (need, cost) = r.next_level(c.level).unwrap_or((0, 0));
     let leader = c.leader();
     Writer::new()
         .u8(kind::MINE)
@@ -75,8 +76,8 @@ pub(crate) fn mine_body(c: &Clan, me: i64) -> Vec<u8> {
         .u64(c.fund)
         .u64(cost)
         .u8(u8_of(c.members.len()))
-        .u8(u8_of(c.capacity()))
-        .u32(clan::upkeep(c.level).min(u32::MAX as u64) as u32)
+        .u8(u8_of(c.capacity(r)))
+        .u32(r.upkeep(c.level).min(u32::MAX as u64) as u32)
         .u8(c.unpaid_weeks)
         .u64(c.disband_at)
         .str(&c.notice)
@@ -89,7 +90,7 @@ pub(crate) fn mine_body(c: &Clan, me: i64) -> Vec<u8> {
         .u32(my.map_or(0, |m| m.merit_week))
         .u64(my.map_or(0, |m| m.merit_total))
         .u8(my.map_or(0, |m| m.donated_week))
-        .u8(clan::DONATE_MERIT_WEEK)
+        .u8(r.donate_merit_week)
         .u16(c.applications.len().min(u16::MAX as usize) as u16)
         .into_bytes()
 }
@@ -204,8 +205,9 @@ pub(crate) fn raid_body(raid: Option<&RaidStatus>) -> Vec<u8> {
     raid_block(Writer::new().u8(kind::RAID), raid).into_bytes()
 }
 
-/// Số luật client cần để kiểm trước khi gửi (như `sqm`), gửi lúc vào game.
-pub(crate) fn config_body(camp: &CampRules) -> Vec<u8> {
+/// Số luật client cần để kiểm trước khi gửi (như `sqm`), gửi lúc vào game và khi quản trị lưu khoá `clan_core` (phí, cấp
+/// lập, số góp theo `core`).
+pub(crate) fn config_body(core: &ClanCore, camp: &CampRules) -> Vec<u8> {
     let mut fixed: Vec<u16> = camp.fixed_maps.clone();
     if camp.enabled() && !fixed.contains(&camp.map) {
         fixed.insert(0, camp.map);
@@ -214,11 +216,11 @@ pub(crate) fn config_body(camp: &CampRules) -> Vec<u8> {
     let w = Writer::new()
         .u8(kind::CONFIG)
         .u8(clan::FLAGS)
-        .u32(clan::CREATE_FEE_LUONG as u32)
-        .u16(clan::CREATE_LEVEL)
-        .u32(clan::DONATE_MIN as u32)
-        .u32(clan::XU_PER_MERIT as u32)
-        .u8(clan::DONATE_MERIT_WEEK)
+        .u32(core.create_fee.min(u32::MAX as u64) as u32)
+        .u16(core.create_level)
+        .u32(core.donate_min.min(u32::MAX as u64) as u32)
+        .u32(core.xu_per_merit.min(u32::MAX as u64) as u32)
+        .u8(core.donate_merit_week)
         .u8(clan::NAME_MIN as u8)
         .u8(clan::NAME_MAX as u8)
         .u16(clan::NOTICE_MAX as u16)
@@ -341,8 +343,8 @@ pub(crate) fn open_logistics_body(tab: u8) -> Vec<u8> {
     Writer::new().u8(kind::OPEN_LOGISTICS).u8(tab).into_bytes()
 }
 
-/// Lời mời (như `sqo`): sứ quân của người mời, tên người mời, số giây còn lại.
-pub(crate) fn invite_body(c: &Clan, inviter: &str, seconds: u16) -> Vec<u8> {
+/// Lời mời (như `sqo`): sứ quân của người mời, tên người mời, số giây còn lại; quân số theo `r`.
+pub(crate) fn invite_body(r: &ClanCore, c: &Clan, inviter: &str, seconds: u16) -> Vec<u8> {
     Writer::new()
         .u8(kind::INVITE)
         .u32(c.id)
@@ -350,7 +352,7 @@ pub(crate) fn invite_body(c: &Clan, inviter: &str, seconds: u16) -> Vec<u8> {
         .u8(c.flag)
         .u8(c.level)
         .u8(u8_of(c.members.len()))
-        .u8(u8_of(c.capacity()))
+        .u8(u8_of(c.capacity(r)))
         .str(inviter)
         .u16(seconds)
         .into_bytes()

@@ -14130,6 +14130,39 @@ label = "Quân nhu"
 [[npc.menu]]
 label = "Đóng"
 
+# ---- Luật chung của sứ quân (docs/rules/clan.md#số-và-luật; khoá cấu hình `clan_core`, sửa hết được ở trang quản trị ›
+# Luật Sứ quân › Luật chung) ----
+# Nhãn nguồn như clan.md: [Đo code] binary 1.2.0, [Đo gói] gói bắt được, [Đo ảnh] đo trên ảnh, [project đặt] số tự đặt.
+# Bảng lên cấp có đúng 9 ô (ô 1 = cấp 1→2 … ô 9 = 9→10), bảng theo cấp đúng 10 ô (ô 1 = cấp 1): cấp tối đa giữ 10 (Uy danh
+# mở ở cấp 10). prestige_need và capacity không được giảm dần. Hạ quân số hay số chức không đuổi, không hạ chức ai: chỉ
+# chặn người mới vào, phong thêm. Đơn hết hạn 48 giờ, chờ sau khi rời 24 giờ, giải tán 24 giờ, nhường cần 3 ngày giữ cố
+# định trong code (client ghi sẵn các số này trong câu của hộp thoại).
+[clan_core]
+create_fee = 500                # Ken phí lập [Đo code + gói, `sqm.e`]
+create_level = 30               # cấp nhân vật cần [Đo code + gói, `sqm.f`]
+# Thanh thế cần (không tiêu) lên cấp kế: 3→4 [Đo ảnh p13], 5→6 [Đo gói 307], còn lại [project đặt].
+prestige_need = [1000, 4000, 9500, 18000, 29500, 45000, 65000, 90000, 120000]
+# Quân lương tiêu khi lên cấp kế: lên 3–5 [Đo gói 321], lên 6 [Đo gói 307], còn lại [project đặt].
+upgrade_cost = [50000, 100000, 150000, 250000, 350000, 500000, 700000, 1000000, 1500000]
+# Duy trì mỗi tuần theo cấp: cấp 1 miễn phí, rồi 5.000 × cấp; cấp 3 = 15.000 [Đo gói 321, Đo ảnh p13], cấp 5 = 25.000
+# [Đo gói 307], công thức [project đặt].
+upkeep = [0, 10000, 15000, 20000, 25000, 30000, 35000, 40000, 45000, 50000]
+# Quân số tối đa theo cấp: 20 + 5 × (cấp − 1); cấp 3 = 30 [Đo ảnh p13], cấp 5 = 40 [Đo gói 307], công thức [project đặt].
+capacity = [20, 25, 30, 35, 40, 45, 50, 55, 60, 65]
+donate_min = 1000               # Xu tối thiểu mỗi lần góp [Đo code + gói, `sqm.h`]
+xu_per_merit = 200              # Xu đổi 1 quân công [Đo code + gói, `sqm.i`]
+donate_merit_week = 50          # quân công từ góp tối đa mỗi tuần [Đo code + gói, `sqm.j`]
+strategists_max = 2             # Quân sư tối đa [project đặt]
+commanders_max = 4              # Thống lĩnh tối đa [project đặt]
+elite_merit = 30                # quân công tuần để lên / giữ Tinh binh lúc sang tuần [project đặt]
+win_prestige_week = 100         # Thanh thế từ trận thắng quái tối đa mỗi người mỗi tuần [project đặt]
+goal_wins = 500                 # mục tiêu tuần 1: trận thắng cả sứ quân [project đặt]
+goal_activity = 1000            # mục tiêu tuần 2: điểm năng động cả sứ quân [project đặt; gốc một mẫu 1.680, Đo gói 313]
+goal_prestige = 300             # Thanh thế thưởng mỗi mục tiêu tuần (cả mục tiêu 3 Tiễu phỉ) [project đặt]
+applications_per_player = 5     # đơn đang chờ tối đa mỗi người [project đặt]
+applications_per_clan = 50      # đơn đang chờ tối đa mỗi sứ quân [project đặt]
+invite_seconds = 60             # lời mời tự huỷ sau từng này giây [project đặt]
+
 # Vào: dòng enter_label của enter_npc (Vệ Binh Lê Dũng, M1), không mất phí, chỉ người đã ở sứ quân [Đo DT4; người chưa có
 # sứ quân: project đặt "Bạn chưa ở sứ quân nào"]; tới chân (enter_x, enter_y) = điểm hiện ra (384, 512) của s2c/11 M26 + (8,
 # 32). Ra: leave_label của leave_npc, về M1 cạnh Vệ Binh như rời Đấu Trường [Đo DT4: s2c/13 "M1"].

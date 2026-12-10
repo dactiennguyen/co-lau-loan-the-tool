@@ -1470,6 +1470,7 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let c = clan_sample();
     let online = |id: i64| id == 1001;
     let camp = clan_camp_sample();
+    let core = game_core::clan::ClanCore::default();
     // Lượt DP1 sau trận 1 của người xem: ải 1 còn 19 / 20, hết lúc 03:41:23 UTC, đã đánh 1 / 12 [Đo gói].
     let raid = RaidStatus {
         kind: RaidKind::Bandits,
@@ -1556,7 +1557,7 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::CLAN,
             mine_none_body(1_795_500_000_000, &[7, 9]),
         ),
-        ("s2c", "Clan(mine)", s2c::CLAN, mine_body(&c, 1001)),
+        ("s2c", "Clan(mine)", s2c::CLAN, mine_body(&core, &c, 1001)),
         (
             "s2c",
             "Clan(list)",
@@ -1624,7 +1625,7 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             c2s::CLAN,
             cc::cmd(cc::RAID_ENTER),
         ),
-        ("s2c", "Clan(config)", s2c::CLAN, config_body(&camp)),
+        ("s2c", "Clan(config)", s2c::CLAN, config_body(&core, &camp)),
         ("c2s", "Clan(tactics)", c2s::CLAN, cc::cmd(cc::TACTICS)),
         ("c2s", "Clan(research)", c2s::CLAN, cc::research(2)),
         ("c2s", "Clan(supplies)", c2s::CLAN, cc::cmd(cc::SUPPLIES)),
@@ -1657,7 +1658,7 @@ fn clan_vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "s2c",
             "Clan(invite)",
             s2c::CLAN,
-            invite_body(&c, CHAR_NAME, 60),
+            invite_body(&core, &c, CHAR_NAME, 60),
         ),
         (
             "s2c",

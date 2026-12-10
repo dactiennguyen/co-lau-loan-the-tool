@@ -99,11 +99,12 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
+import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { AiWeights, BattleRules, CharacterRules, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
+import type { AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -1313,6 +1314,7 @@ const defaults: Record<ConfigKey, unknown> = {
   mob_ai: MOB_AI_DEFAULT,
   elements: ELEMENTS_DEFAULT,
   item_groups: ITEM_GROUPS_DEFAULT,
+  clan_core: CLAN_CORE_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1368,6 +1370,7 @@ const LABELS: Record<ConfigKey, string> = {
   mob_ai: "Độ khôn quái",
   elements: "Hệ số theo hệ",
   item_groups: "Nhóm vật phẩm",
+  clan_core: "Luật chung sứ quân",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1468,6 +1471,7 @@ function applyConfig(
   if (key === "ground") r.problems.push(...groundProblems(next as GroundRules));
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
+  if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
   if (key === "elements") r.problems.push(...elementsProblems(next as ElementDef[], ELEMENTS_DEFAULT));

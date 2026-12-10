@@ -51,6 +51,7 @@ pub fn section(key: &str) -> &'static str {
         super::MOB_AI => "[[ai_tier]] và [ai_boss]",
         super::ELEMENTS => "[[element]]",
         super::ITEM_GROUPS => "[[item_group]]",
+        super::CLAN_CORE => "[clan_core]",
         _ => "",
     }
 }
@@ -117,6 +118,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         Patch::LuyenNguc(x) => table("luyen_nguc", x),
         Patch::ClanRules(x) => table("clan_rules", x),
         Patch::GoldBar(x) => table("gold_bar", x),
+        Patch::ClanCore(x) => table("clan_core", x),
         Patch::MobAi(x) => Ok(format!(
             "{}\n{}",
             table("ai_tier", &x.tiers)?,
