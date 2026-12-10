@@ -165,7 +165,7 @@ PlayerSettings:
   applicationIdentifier:
     Android: com.anh.hung.loan.the.org
     Standalone: com.anh.hung.loan.the.org
-    iPhone: com.anh.hung.loan.the.org
+    iPhone: com.anh.hung.loan.the.org.vn
   buildNumber:
     Standalone: 0
     VisionOS: 0

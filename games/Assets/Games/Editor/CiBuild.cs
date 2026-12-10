@@ -36,6 +36,8 @@ namespace Games.EditorTools
         public const string ProductName = "Anh Hùng Loạn Thế";
         public const string CompanyName = "Anh Hung Loan The";
         public const string BundleId = "com.anh.hung.loan.the.org";
+        /// <summary>Bundle id riêng của iOS (chủ game đổi 10/12/2026): app mới trên App Store Connect, khác app cũ không đuôi.</summary>
+        public const string IosBundleId = BundleId + ".vn";
         public const string NetConfigPath = "Assets/Games/Resources/NetConfig.json";
 
         public static void Build()
@@ -68,7 +70,8 @@ namespace Games.EditorTools
             BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(target);
             PlayerSettings.productName = dev ? ProductName + " Dev" : ProductName;
             PlayerSettings.companyName = CompanyName;
-            PlayerSettings.SetApplicationIdentifier(group, dev ? BundleId + ".dev" : BundleId);
+            string id = target == BuildTarget.iOS ? IosBundleId : BundleId;
+            PlayerSettings.SetApplicationIdentifier(group, dev ? id + ".dev" : id);
             if (args.TryGetValue("buildVersion", out string version) && !string.IsNullOrEmpty(version) && version != "none")
             {
                 PlayerSettings.bundleVersion = version;

@@ -355,6 +355,12 @@ Người chơi iOS không cài được file tự do như APK: bản iOS phát q
 công khai tối đa 10.000 người; nút iOS trên web, biến `NEXT_PUBLIC_IOS_URL`, trỏ vào link đó). App trong App Store Connect:
 "Anh Hùng Loạn Thế", bundle id `com.anh.hung.loan.the.org`, SKU `anh-hung-loan-the`.
 
+**Bundle id iOS đổi thành `com.anh.hung.loan.the.org.vn` (chủ game, 10/12/2026)**, Android và PC giữ id cũ (`CiBuild.IosBundleId`,
+dòng `iPhone` của ProjectSettings). Apple không đổi bundle id của app đã có, nên bản TestFlight với id mới cần: app mới trên App
+Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app iOS mới trong Firebase (đặt
+`GAME_FIREBASE_IOS_PLIST`); người thử phải cài lại từ link mời mới. Chưa có các thứ đó thì chỉ chạy được bản IPA chưa ký
+(bỏ chọn `testflight`), Crashlytics của bản đó không gửi được.
+
 - Ra bản: Actions › **Game iOS TestFlight** (`.github/workflows/game-ios-testflight.yml`) › Run workflow, nhập phiên bản
   `x.y.z`. Số build là số lần chạy workflow đó (TestFlight bắt mỗi bản tải lên một số lớn hơn).
 - Job `project` (Linux): GameCI build iOS bản thường (server Production), `CiBuild` ghi ký tay vào target app
@@ -365,7 +371,8 @@ công khai tối đa 10.000 người; nút iOS trên web, biến `NEXT_PUBLIC_IO
 - IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `AHLT-<phiên bản>-<build>-unsigned.ipa` lấy từ
   archive rồi gỡ chữ ký (app, framework, dylib) và bỏ profile, để tự ký lại bằng Sideloadly, ESign, zsign... Tải ở mục
   Artifacts cuối trang run hoặc `gh run download <run-id> -n ios-unsigned`. Bỏ chọn `testflight` khi Run workflow thì chỉ ra
-  IPA này, không tải lên App Store Connect (job `project` vẫn đăng dữ liệu tải sau iOS như thường). Repo nguồn public nên tài
+  IPA này: archive không ký (`CODE_SIGNING_ALLOWED=NO`, không nạp chứng chỉ), không tải lên App Store Connect, plist Firebase
+  khác bundle id chỉ cảnh báo (job `project` vẫn đăng dữ liệu tải sau iOS như thường). Repo nguồn public nên tài
   khoản GitHub nào đăng nhập cũng tải được artifact. Ký bằng Apple ID miễn phí: chạy 7 ngày; công cụ ký đổi bundle id thì
   Crashlytics không gửi được (plist Firebase theo bundle id gốc).
 - Secret: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` (API key "Github action Anh Hung",
@@ -380,7 +387,7 @@ công khai tối đa 10.000 người; nút iOS trên web, biến `NEXT_PUBLIC_IO
 
 `CiBuild` (`Assets/Games/Editor/CiBuild.cs`) chỉ đặt cho lần build trên CI, không đổi ProjectSettings trên máy:
 
-- tên game `Anh Hùng Loạn Thế`, bundle id `com.anh.hung.loan.the.org` (mọi nền tảng; ProjectSettings cũng đặt id này cho Android, iOS, Standalone nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
+- tên game `Anh Hùng Loạn Thế`, bundle id `com.anh.hung.loan.the.org` (Android, Standalone; iOS `com.anh.hung.loan.the.org.vn`; ProjectSettings đặt đúng các id này nên build trên máy cùng id), phiên bản `0.1.<số lần chạy workflow>`; bản dev thêm
   hậu tố ` Dev` / `.dev` và define `CLLT_MOCK`;
 - `-flavor dev|production`, `-serverUri tcp://host:port` (qua `customParameters`): ghi `Resources/NetConfig.json`;
 - Android: IL2CPP, ARM64 + ARMv7, API 24 (Android 7.0) trở lên vì Firebase, APK, versionCode = số lần chạy, ký bằng

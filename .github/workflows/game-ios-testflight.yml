@@ -9,11 +9,14 @@ name: Game iOS TestFlight
 #   - upload (macOS): chọn Xcode mới nhất, archive, ký bằng chứng chỉ Apple Distribution, xuất và tải lên App Store Connect.
 #     Apple xử lý vài phút tới vài chục phút rồi bản mới hiện trong tab TestFlight.
 #     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 14 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
-#     Bỏ chọn "testflight" thì chỉ ra IPA đó, không tải lên App Store Connect.
+#     Bỏ chọn "testflight" thì chỉ ra IPA đó: archive không ký (không cần chứng chỉ, profile khớp bundle id), không tải lên
+#     App Store Connect.
 # Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST, GAME_PUBLIC_RELEASE_TOKEN;
 # APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8 (App Store Connect API key, vai trò Admin);
 # IOS_DIST_P12_B64 + IOS_DIST_P12_PASSWORD (chứng chỉ Apple Distribution kèm khoá), IOS_PROFILE_B64 (profile App Store của
-# com.anh.hung.loan.the.org). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng API key rồi đặt lại ba secret IOS_*.
+# bundle id). Bundle id iOS là com.anh.hung.loan.the.org.vn từ 10/12/2026 (app cũ không đuôi .vn): TestFlight cần app mới
+# trên App Store Connect, profile App Store mới đặt vào IOS_PROFILE_B64 và GoogleService-Info.plist của app iOS mới (đặt vào
+# GAME_FIREBASE_IOS_PLIST). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng API key rồi đặt lại ba secret IOS_*.
 
 on:
   workflow_dispatch:
@@ -37,7 +40,7 @@ permissions:
 env:
   VERSION: ${{ inputs.version }}
   ARTIFACT: AnhHungLoanThe
-  BUNDLE_ID: com.anh.hung.loan.the.org
+  BUNDLE_ID: com.anh.hung.loan.the.org.vn
 
 jobs:
   project:
@@ -93,8 +96,15 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' "$PLIST" > games/Assets/GoogleService-Info.plist
-          grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q "<string>$BUNDLE_ID</string>" \
-            || { echo "GoogleService-Info.plist không phải của app $BUNDLE_ID"; exit 1; }
+          # Plist của app khác bundle id: game vẫn chạy (Firebase chỉ cảnh báo) nhưng Crashlytics không nhận báo lỗi. Bản
+          # TestFlight dừng; bản chỉ IPA chưa ký chỉ cảnh báo.
+          if ! grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q "<string>$BUNDLE_ID</string>"; then
+            if [ "${{ inputs.testflight }}" = "true" ]; then
+              echo "::error::GoogleService-Info.plist không phải của app $BUNDLE_ID: thêm app iOS này trong Firebase rồi đặt lại GAME_FIREBASE_IOS_PLIST"
+              exit 1
+            fi
+            echo "::warning::GoogleService-Info.plist không phải của app $BUNDLE_ID: Crashlytics của bản này không gửi được"
+          fi
 
       - name: Provisioning profile
         # UUID của profile để Unity ghi vào project (PROVISIONING_PROFILE của target Unity-iPhone). Profile là plist bọc
@@ -208,6 +218,7 @@ jobs:
           fi
 
       - name: Chứng chỉ, profile, API key
+        if: inputs.testflight
         # Keychain tạm chỉ cho lần chạy này (xoá ở bước cuối). Profile chép vào cả hai chỗ Xcode tìm (Xcode 16+ đọc
         # UserData, bản cũ đọc MobileDevice).
         env:
@@ -269,15 +280,21 @@ jobs:
           cd "$ARTIFACT"
           if [ -d Unity-iPhone.xcworkspace ]; then where=(-workspace Unity-iPhone.xcworkspace); else where=(-project Unity-iPhone.xcodeproj); fi
           log="$RUNNER_TEMP/archive.log"
+          # Bản chỉ IPA chưa ký: không ký gì cả (không có chứng chỉ trong keychain, profile có thể không khớp bundle id).
+          if [ "${{ inputs.testflight }}" = "true" ]; then
+            sign=(OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN")
+          else
+            sign=(CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CODE_SIGN_ENTITLEMENTS="")
+          fi
           if ! xcodebuild "${where[@]}" -scheme Unity-iPhone -configuration Release -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/AHLT.xcarchive" -derivedDataPath "$RUNNER_TEMP/dd" \
-            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" archive > "$log" 2>&1; then
+            "${sign[@]}" archive > "$log" 2>&1; then
             grep -E "error:|ARCHIVE FAILED|Signing|Provisioning" "$log" | head -60 || true
             tail -60 "$log"
             exit 1
           fi
           tail -3 "$log"
-          codesign -dv "$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5
+          codesign -dv "$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5 || true
 
       - name: Xuất và tải lên TestFlight
         if: inputs.testflight
@@ -341,7 +358,7 @@ jobs:
                 codesign --remove-signature "$f" 2>/dev/null || true
                 rm -rf "$f/_CodeSignature" "$f/embedded.mobileprovision"
               done
-          codesign --remove-signature "$a"
+          codesign --remove-signature "$a" 2>/dev/null || true
           rm -rf "$a/_CodeSignature" "$a/embedded.mobileprovision"
           if codesign -v "$a" 2>/dev/null; then echo "::error::app vẫn còn chữ ký"; exit 1; fi
           ipa="AHLT-$v-$b-unsigned.ipa"
