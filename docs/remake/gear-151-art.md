@@ -2,7 +2,8 @@
 
 Điều tra ngày 06/12 trên tấm gốc trong `games/Assets/GameAssets/` (characters, weapons, items) và `data/items.json`. Hai bộ
 thử (Thiên Ấn, Phượng băng) đã vẽ rồi xoá theo yêu cầu người dùng (06/12). Đã vẽ: 5 vũ khí (mục 5, 6) và 3 bộ Băng Long
-(mục 7). Plan hiện tại: 4 bộ khác màu ở [mục 8](#8-plan-4-bộ-khác-màu-0912).
+(mục 7). Trong game có 6 bộ: 4 bộ khác màu ở [mục 8](#8-plan-4-bộ-khác-màu-0912) (Long Khải, Hỏa Phượng, Dạ Liên, Lạc
+Hồng) và 2 bộ thêm Nhật Nguyệt, Âu Cơ ([mục 8.4a](#84a-kết-quả-0912)).
 
 Ảnh ghép không giữ trong repo (là hình gốc của game, xem lại thì sinh ra): `python3 design/gear-art/study_boards.py` ra
 `design/gear-art/study/` (thư mục bị bỏ qua khi commit):
@@ -479,7 +480,7 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   Hệ: 1 lửa, 2 sét, 4 băng.
 - Đã cài vào `games/`: `icon0` 360 / 368 / 376 (đã kiểm `main`, worktree và `data/icons` không dùng `i360`–`i383`),
   `install_set151.py hoa_phuong da_lien lac_hong`; `export:characters` ra 135 tấm, `export:items` ra 384 icon; chụp lại
-  bản sao với số tấm thật, giống lúc thay tạm. Chưa commit.
+  bản sao với số tấm thật, giống lúc thay tạm. Bản cuối (v3, xem dưới) là commit `1b04a344`, đã có trong game-v0.1.122.
 - **Vẽ lại vì một màu (09/12 khuya).** Người dùng: dáng ổn nhưng "1 màu quá", đồ khác luôn điểm 1–2 màu cho nổi. Luật
   "không có màu khác" ở 8.1 bỏ, thay bằng: màu chính khoảng 70 %, **1–2 màu điểm** 15–25 %, đặt theo mảng nguyên (ngọn
   lông, lót, đai, ngọc), không sọc chấm. Cách làm: `set151/accent.py <bộ> <phương án> <lần>` cho Codex tô lại dáng đứng
@@ -522,11 +523,12 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; chưa
   có vũ khí riêng, bảng xem cầm tạm Bảo Liên Đăng). Mọi lưới lần 1, riêng áo nữ Âu Cơ g2 lần 2 (lần 1 lỗi 504):
   `build.py au_co ao nu 1 g2=2`. Bản sao Unity với số tấm thật đúng cả 4 nhân vật.
-- Lưu ý `export:items`: lệnh này ghi lại `ItemCatalog.txt` từ `data/items.json`, mà đợt đổi tên Ken chỉ sửa
-  `ItemCatalog.txt` nên chạy lại sẽ đổi "Ken" (món 42) về "Lượng". Lần này đã trả file về bản HEAD; sửa gốc là đổi tên
-  món 42 trong `data/items.json`.
+- Lưu ý `export:items`: lệnh này ghi lại `ItemCatalog.txt` từ `data/items.json`. Từ 09/12 `src/cli/export-item-art.ts`
+  tự đổi tên (`RENAME`: món 42 "Ken", 427, 430) và đặt cánh cấp 51 (`LEVEL`), nên chạy lại không làm mất Ken nữa; đừng
+  trả `ItemCatalog.txt` về bản HEAD sau khi chạy. (Trước 09/12 lệnh này đổi "Ken" về "Lượng", phải trả file.)
 
 ### 8.5 Ngoài plan vẽ (chủ game làm)
 
-Món trong `data/items.json`: 4 bộ × 8 = 32 món đồ + 5 vũ khí, chỉ số, công thức
-Bậc IV, deploy server và phát hành Game.
+Món trong `data/items.json` (10/12 chưa có món nào): 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi
+bộ) + 5 vũ khí, tên chính thức, chỉ số, công thức
+Bậc IV, vũ khí riêng cho Âu Cơ (nếu muốn), deploy server và phát hành Game.
