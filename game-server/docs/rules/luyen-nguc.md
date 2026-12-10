@@ -65,8 +65,8 @@ xuống, điểm thanh vàng làm tròn gần nhất (điểm nhỏ: tròn xuố
 
 ## Đồ rơi
 
-Đồ riêng của từng con (`drops` của `[[mob]]`) rơi như quái ngoài. Bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện
-Ngục: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm Xu khóa và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
+Đồ riêng của từng con (`drops` của `[[mob]]`) rơi như quái ngoài. Bảng rơi theo cấp của quái Luyện Ngục là bảng riêng
+([dưới đây](#bảng-rơi-riêng)), không phải `[[drop_band]]`: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm Xu khóa và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
 nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
 bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt]). Bốc đồ chỉ biết loại quái nên "quái Luyện Ngục" là quái
 có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 13 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
@@ -77,16 +77,34 @@ của trang quản trị (`ground::expect`) tính cùng luật.
 ### Bảng rơi riêng
 
 `drop_bands` của `[luyen_nguc]` là bảng rơi theo cấp riêng của quái Luyện Ngục, cùng dạng và cùng phép kiểm với
-`[[drop_band]]` ([drops.md](drops.md#cấu-hình)): mỗi bậc một khoảng cấp, mỗi dòng có tỉ lệ, món (hay `gear_level`), số
-lượng, phẩm chất và `unlocked` (phần không khóa, [drops.md](drops.md#không-khóa)). [project đặt]
+`[[drop_band]]` ([drops.md](drops.md#cấu-hình), kiểu rương hay kiểu dòng cũ). Hai bảng **tách hẳn** (chủ game 10/12,
+[project đặt]): quái Luyện Ngục chỉ bốc bảng này (`ground::band_of`), không bao giờ bốc `[[drop_band]]`; quái ngoài không
+bốc bảng này; sửa bảng nào chỉ đổi quái bên đó. Trang quản trị không có nút chép bảng chung sang.
 
-- **Rỗng (mặc định)**: quái Luyện Ngục bốc `[[drop_band]]` chung với quái ngoài, như trước khi có trường.
-- **Có ít nhất một bậc**: quái Luyện Ngục chỉ bốc bảng này (`ground::band_of`); `[[drop_band]]` không còn áp cho chúng, sửa
-  bảng nào cũng không đổi bên kia. Cấp của quái không nằm trong bậc nào của bảng riêng thì không bốc bảng cấp, không lấy
-  lại bảng chung (như một khoảng cấp trống của `[[drop_band]]`).
-- `band_drop_percent` và % sự kiện vẫn nhân tỉ lệ mỗi dòng của bảng đang dùng; quyền lợi giữ châu "Đá rơi" cũng vậy.
-- Đồ riêng của từng con (`drops` của `[[mob]]`) không đổi. Quái ngoài Luyện Ngục không đổi.
+- **world.toml có sẵn bảng** (10/12): mỗi tầng một nhóm cấp, phủ kín 1–250, mỗi nhóm Rương đồ + Rương tiền:
+
+  | Nhóm cấp | Tầng, quái | Rương đồ 85% | Rương tiền 50% |
+  |---|---|---|---|
+  | 1–59 | 1: cấp 30–50 | Đá cấp 3–4, Trang bị cấp 21, Nguyên liệu Bậc 1 ×3–8, Linh Châu, Bùa bảo vệ sơ cấp, Trứng Gà, Trứng Linh Điểu, Bình Huyết Linh | Xu khóa 550–850 |
+  | 60–89 | 2: cấp 60–80 | Đá cấp 4–5, Trang bị cấp 51, Nguyên liệu Bậc 2 ×3–8, Linh Châu, Bùa sơ/trung cấp, Chuyển hoá sơ cấp, trứng, bình | Xu khóa 1000–1300 |
+  | 90–119 | 3: cấp 90–110 | Đá cấp 5–6, Trang bị cấp 51, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa trung/cao cấp, Chuyển hoá sơ/trung cấp, Lam Thiết Bảo Rương, trứng, bình | Xu khóa 1400–1800 |
+  | 120–250 | 4: cấp 120–150 | Đá cấp 6–7, Trang bị cấp 101, Nguyên liệu Bậc 3 ×3–8, Linh Châu, Bùa cao/siêu cấp, Chuyển hoá trung/cao cấp, Lam Thiết / Tử Kim Bảo Rương, trứng, bình | Xu khóa 1800–2400 |
+
+  So với bảng chung cùng cấp: Rương đồ ra nhiều hơn (85% so với ~77%), đá cao hơn một bậc, nguyên liệu ×3–8 thay ×2–6,
+  thêm Linh Châu, Bùa bảo vệ, Chuyển hoá, Bảo rương; Rương tiền 50% so với 40%, Xu khóa ~1,5 lần. Phần (weight) từng nhóm
+  ghi trong world.toml.
+- **Bản sửa đã lưu không có bảng** (lưu trước khi có bảng này trong world.toml, hay admin xoá hết nhóm rồi lưu): server
+  chạy bảng của world.toml (`tuning::pinned::luyen_nguc_applied`), không báo `locked`. Bảng rỗng không bao giờ có nghĩa
+  "dùng bảng chung"; muốn quái Luyện Ngục không rơi đồ theo cấp thì đặt `band_drop_percent` 0.
+- Cấp của quái không nằm trong bậc nào của bảng riêng thì không bốc bảng cấp (như một khoảng cấp trống của
+  `[[drop_band]]`); lưu như vậy thì server trả cảnh báo (`luyen_nguc::warnings`), không chặn.
+- `band_drop_percent` và % sự kiện vẫn nhân tỉ lệ của bảng riêng; quyền lợi giữ châu "Đá rơi" cũng vậy.
+- Đồ riêng của từng con (`drops` của `[[mob]]`) rơi thêm, không đổi.
 - Câu báo lỗi mang tên bảng: `luyen_nguc.drop_bands 30–40: ...`.
+
+**Hạ server về bản trước 10/12:** bản cũ đọc được `[[luyen_nguc.drop_bands]]` kiểu rương của world.toml mới (bảng riêng
+có từ 09/12, rương từ 09/12). Nhưng bản cũ coi bảng rỗng là "dùng bảng chung", nên một bản sửa `luyen_nguc` đã lưu mà
+không có bảng sẽ cho quái Luyện Ngục rơi theo bảng chung.
 
 Test: `own_drop_bands_replace_the_level_band_for_floor_mobs_only`.
 
@@ -132,21 +150,27 @@ exp_percent = 200          # % EXP
 xu_percent = 100           # % Xu
 band_drop_percent = 100    # % tỉ lệ bảng rơi theo cấp, 0 = không bốc
 
-# Bảng rơi riêng (không khai: dùng chung [[drop_band]])
+# Bảng rơi riêng của quái Luyện Ngục, kiểu rương như [[drop_band]] (mỗi tầng một nhóm cấp, xem world.toml)
 [[luyen_nguc.drop_bands]]
-min_level = 30
-max_level = 60
-rolls = [
-  { chance = 0.2, items = [52], min = 1, max = 1, quality = 0, unlocked = 0.5 },
+min_level = 1
+max_level = 59
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [413, 413, 414] },
+  { name = "Linh Châu", weight = 4, item_group = "linh_chau" },
+  # ...
 ]
 ```
 
 Sửa lúc chạy: khoá `luyen_nguc` của trang quản trị (08/12, quyền Thế giới; tab **Luyện Ngục** của Quái & đồ rơi,
 `/mobs/luyen-nguc`): ba % và bảng rơi riêng sửa được, có tác dụng từ trận sau; `floors` chỉ sửa trong world.toml (`tuning/pinned.rs`, gửi
 khác thì bị từ chối) vì đi cùng bản đồ và nhẫn của Ghép Nhẫn. Tab có danh sách quái Luyện Ngục (EXP, Xu trước và sau %,
-đồ rơi riêng, đang dùng bậc nào của bảng riêng), mục "Bảng rơi theo cấp riêng của Luyện Ngục" (nút chép các bậc của bảng chung
-có quái Luyện Ngục sang để sửa, cùng ô sửa với tab Bảng rơi theo cấp, cảnh báo quái không nằm trong bậc nào, nút bỏ bảng
-riêng), ô Xem trước tính cả bản nháp của tab (`draft.luyen_nguc` của `/config/drops/preview`) và nút sang tab Chỉ số quái đã lọc sẵn "Chỉ quái Luyện Ngục" (`?ln=1`) để sửa chỉ số, EXP, Xu từng con.
+đồ rơi riêng, đang dùng nhóm cấp nào của bảng riêng), mục "Bảng rơi theo cấp riêng của Luyện Ngục" (cùng ô sửa kiểu rương
+với tab Bảng rơi theo cấp, cảnh báo quái không nằm trong nhóm nào, báo bản nháp không còn nhóm nào thì lưu xong chạy bảng
+world.toml; không có nút chép bảng chung hay dùng lại bảng chung), ô Xem trước tính cả bản nháp của tab (`draft.luyen_nguc` của `/config/drops/preview`) và nút sang tab Chỉ số quái đã lọc sẵn "Chỉ quái Luyện Ngục" (`?ln=1`) để sửa chỉ số, EXP, Xu từng con.
 
 Kiểm lúc khởi động và lúc lưu: `exp_percent` 1–10.000, `xu_percent` và `band_drop_percent` 0–10.000, `drop_bands` như `[[drop_band]]`, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
 tầng của `smith.ring_tiers` (hay để trống để tắt Ghép Nhẫn) thì phải bớt `floors` theo, không thì cấu hình bị từ chối.

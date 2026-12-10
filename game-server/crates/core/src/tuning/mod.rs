@@ -610,7 +610,9 @@ impl Patch {
             Self::ClanRaid(x) => cat.clan_raid = pinned::raid(x, &default.clan_raid),
             Self::ClanSiege(x) => cat.clan_siege = pinned::siege(x, &default.clan_siege),
             Self::Ground(x) => cat.ground = pinned::ground(x, &default.ground),
-            Self::LuyenNguc(x) => cat.luyen_nguc = pinned::luyen_nguc(x, &default.luyen_nguc),
+            Self::LuyenNguc(x) => {
+                cat.luyen_nguc = pinned::luyen_nguc_applied(x, &default.luyen_nguc)
+            }
             Self::ClanRules(x) => cat.clan_rules = (**x).clone(),
             Self::GoldBar(x) => cat.gold_bar = x.clone(),
             Self::MobAi(x) => {

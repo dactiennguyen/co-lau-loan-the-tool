@@ -330,11 +330,12 @@ export interface LuyenNgucRules {
   exp_percent: number
   /** % Xu thắng trận với quái ở tầng (Xu của quái) và điểm Thanh vàng của viên vàng. 0–10.000. */
   xu_percent: number
-  /** % tỉ lệ ra mỗi dòng của bảng rơi theo cấp với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
+  /** % tỉ lệ ra của bảng rơi riêng với quái Luyện Ngục (sau % sự kiện, không quá 100 %); 0 = không bốc bảng cấp. */
   band_drop_percent: number
   /**
-   * Bảng rơi theo cấp riêng của quái Luyện Ngục (cùng dạng `drop_bands`). Không có hay rỗng: dùng chung Bảng rơi theo cấp.
-   * Có ít nhất một nhóm: quái Luyện Ngục chỉ bốc bảng này. Server không gửi trường khi rỗng, nên xoá hết thì bỏ trường.
+   * Bảng rơi theo cấp riêng của quái Luyện Ngục (cùng dạng `drop_bands`, mặc định kiểu rương trong world.toml). Quái Luyện
+   * Ngục chỉ bốc bảng này, không bao giờ bốc Bảng rơi theo cấp chung. Không có hay rỗng khi lưu: server chạy bảng của
+   * world.toml. Server không gửi trường khi rỗng, nên xoá hết thì bỏ trường.
    */
   drop_bands?: DropBand[]
 }

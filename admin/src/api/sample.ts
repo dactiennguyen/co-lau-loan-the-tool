@@ -810,6 +810,8 @@ const LUYEN_NGUC_DEFAULT: LuyenNgucRules = {
   exp_percent: 200,
   xu_percent: 100,
   band_drop_percent: 100,
+  // Như `[[luyen_nguc.drop_bands]]` của world.toml: mỗi tầng một nhóm cấp, Rương đồ + Rương tiền.
+  drop_bands: [{"min_level": 1, "max_level": 59, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [413, 413, 414], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 21", "weight": 5, "gear_level": 21, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 1", "weight": 60, "item_group": "nguyen_lieu_1", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 4, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.5, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 550, "max": 850, "quality": 1}]}], "rolls": []}, {"min_level": 60, "max_level": 89, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [414, 414, 415], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 2", "weight": 60, "item_group": "nguyen_lieu_2", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 5, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [35, 36], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.6, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1000, "max": 1300, "quality": 1}]}], "rolls": []}, {"min_level": 90, "max_level": 119, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [415, 415, 416], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 51", "weight": 3, "gear_level": 51, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [36, 37], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [616, 617], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1, "items": [720], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 0.8, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1400, "max": 1800, "quality": 1}]}], "rolls": []}, {"min_level": 120, "max_level": 250, "chests": [{"name": "Rương đồ", "chance": 0.85, "groups": [{"name": "Đá", "weight": 20, "items": [416, 416, 417], "min": 1, "max": 1, "quality": 1}, {"name": "Trang bị cấp 101", "weight": 1.5, "gear_level": 101, "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Nguyên liệu Bậc 3", "weight": 60, "item_group": "nguyen_lieu_3", "min": 3, "max": 8, "items": [], "quality": 1}, {"name": "Linh Châu", "weight": 6, "item_group": "linh_chau", "items": [], "min": 1, "max": 1, "quality": 1}, {"name": "Bùa bảo vệ", "weight": 3, "items": [37, 38], "min": 1, "max": 1, "quality": 1}, {"name": "Chuyển hoá trang bị", "weight": 2, "items": [617, 618], "min": 1, "max": 1, "quality": 1}, {"name": "Bảo rương", "weight": 1.5, "items": [720, 721], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Gà", "weight": 3, "items": [10003], "min": 1, "max": 1, "quality": 1}, {"name": "Trứng Linh Điểu", "weight": 1, "items": [10004], "min": 1, "max": 1, "quality": 1}, {"name": "Bình Huyết Linh", "weight": 2, "items": [16], "min": 1, "max": 1, "quality": 1}]}, {"name": "Rương tiền", "chance": 0.5, "groups": [{"name": "Xu khóa", "weight": 50, "items": [41], "min": 1800, "max": 2400, "quality": 1}]}], "rolls": []}] as DropBand[],
 };
 
 const defaults: Record<ConfigKey, unknown> = {
@@ -1482,11 +1484,12 @@ function luyenNgucProblems(r: LuyenNgucRules): string[] {
   return out;
 }
 
-/** Quái Luyện Ngục có bảng riêng thì bốc bảng đó, không thì bảng chung (`ground::band_of`). */
+/** Quái Luyện Ngục chỉ bốc bảng riêng (rỗng thì bảng của world.toml), quái ngoài bốc bảng chung (`ground::band_of`). */
 function bandsOf(mobId: number, bands: DropBand[], ln: LuyenNgucRules): DropBand[] {
   const floors = new Set(ln.floors.map(([m]) => m));
   const here = (current("spawns") as SpawnDef[]).some((s) => s.mob === mobId && floors.has(s.map));
-  return here && ln.drop_bands?.length ? ln.drop_bands : bands;
+  if (!here) return bands;
+  return ln.drop_bands?.length ? ln.drop_bands : (LUYEN_NGUC_DEFAULT.drop_bands ?? []);
 }
 
 /** Như `clan::rules::problems` (`[clan_rules]`): số từ, độ dài, từ trùng, số thưởng tối đa. */
@@ -1536,6 +1539,8 @@ function gearLevelProblems(bands: DropBand[], name = "drop_band"): string[] {
 const SAMPLE_ITEM_GROUPS: ItemGroup[] = [
   { key: "nguyen_lieu_1", name: "Nguyên liệu Bậc 1", items: [592, 598, 604, 610] },
   { key: "nguyen_lieu_2", name: "Nguyên liệu Bậc 2", items: [593, 599, 605, 611] },
+  { key: "nguyen_lieu_3", name: "Nguyên liệu Bậc 3", items: [594, 600, 606, 612] },
+  { key: "linh_chau", name: "Linh Châu", items: [18, 19, 20] },
   { key: "trung_thu", name: "Trứng thú", items: [10003, 10004] },
   { key: "tien", name: "Tiền", items: [41, 40] },
 ];

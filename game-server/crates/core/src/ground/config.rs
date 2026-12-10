@@ -332,11 +332,10 @@ fn band_in(bands: &[DropBand], level: u16) -> Option<&DropBand> {
         .find(|b| (b.min_level..=b.max_level).contains(&level))
 }
 
-/// Bậc rơi theo cấp của quái `mob`: quái Luyện Ngục dùng bảng riêng `[[luyen_nguc.drop_bands]]` khi bảng đó có ít nhất
-/// một bậc (cấp không nằm trong bậc nào thì không bốc), còn lại theo `[[drop_band]]`
-/// (docs/rules/luyen-nguc.md#bảng-rơi-riêng).
+/// Bậc rơi theo cấp của quái `mob`: quái Luyện Ngục chỉ dùng bảng riêng `[[luyen_nguc.drop_bands]]` (cấp không nằm trong
+/// bậc nào thì không bốc), quái ngoài theo `[[drop_band]]` (docs/rules/luyen-nguc.md#bảng-rơi-riêng).
 pub fn band_of<'a>(cat: &'a Catalog, mob: &MobDef) -> Option<&'a DropBand> {
-    if crate::luyen_nguc::own_bands(cat, mob.id) {
+    if crate::luyen_nguc::floor_mob(cat, mob.id) {
         band_in(&cat.luyen_nguc.drop_bands, mob.level)
     } else {
         band(cat, mob.level)

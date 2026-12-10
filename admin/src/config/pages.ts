@@ -134,6 +134,11 @@ export interface PageTab {
   keys?: ConfigKey[]
   /** Quyền để xem tab (mặc định quyền của mục). Nút sửa trong tab tự kiểm quyền Sửa (`useCan`, `ConfigBar`). */
   perm?: Perm
+  /**
+   * Tab lớn chứa tab này. Mục có tab mang `group` hiện hai tầng: hàng tab lớn (mỗi nhóm một tab, theo thứ tự xuất hiện),
+   * dưới là tab nhỏ của nhóm đang mở (nhóm chỉ một tab thì không có hàng tab nhỏ).
+   */
+  group?: string
 }
 
 export interface MenuPage {
@@ -234,12 +239,12 @@ export const MENU: MenuGroup[] = [
         page: MobsDropsPage,
         shared: true,
         tabs: [
-          { path: '/mobs', label: 'Chỉ số quái', keys: ['mobs'] },
-          { path: '/mobs/drops', label: 'Đồ rơi riêng của quái', keys: ['mob_drops'] },
-          { path: '/mobs/bands', label: 'Bảng rơi theo cấp', keys: ['drop_bands'] },
-          { path: '/mobs/quality', label: 'Phẩm chất đồ rơi', keys: ['drop_quality'] },
-          { path: '/mobs/ground', label: 'Trên đất', title: 'Đồ rơi trên đất: giữ, hạn, số đống', keys: ['ground'] },
-          { path: '/mobs/luyen-nguc', label: 'Luyện Ngục', title: 'Luyện Ngục: EXP, Xu, đồ rơi riêng', keys: ['luyen_nguc'] },
+          { path: '/mobs', label: 'Chỉ số quái', keys: ['mobs'], group: 'Quái' },
+          { path: '/mobs/drops', label: 'Đồ rơi riêng của quái', keys: ['mob_drops'], group: 'Đồ rơi' },
+          { path: '/mobs/bands', label: 'Bảng rơi theo cấp', keys: ['drop_bands'], group: 'Đồ rơi' },
+          { path: '/mobs/luyen-nguc', label: 'Luyện Ngục', title: 'Luyện Ngục: EXP, Xu, đồ rơi riêng', keys: ['luyen_nguc'], group: 'Đồ rơi' },
+          { path: '/mobs/quality', label: 'Phẩm chất đồ rơi', keys: ['drop_quality'], group: 'Đồ rơi' },
+          { path: '/mobs/ground', label: 'Trên đất', title: 'Đồ rơi trên đất: giữ, hạn, số đống', keys: ['ground'], group: 'Đồ rơi' },
         ],
       },
       {

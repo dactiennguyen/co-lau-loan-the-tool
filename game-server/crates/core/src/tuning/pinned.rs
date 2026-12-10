@@ -199,6 +199,17 @@ pub(super) fn luyen_nguc(v: &LuyenNgucRules, d: &LuyenNgucRules) -> LuyenNgucRul
     }
 }
 
+/// Như [`luyen_nguc`], thêm: bản sửa không có bảng rơi riêng (lưu trước khi Luyện Ngục có bảng riêng trong world.toml,
+/// hay admin xoá hết nhóm) chạy bảng của world.toml. Quái Luyện Ngục không bao giờ bốc bảng chung, nên bảng rỗng là không
+/// rơi gì; muốn tắt thì đặt `band_drop_percent` 0. Không báo `locked`: gửi thiếu bảng là ý "dùng bảng mặc định".
+pub(super) fn luyen_nguc_applied(v: &LuyenNgucRules, d: &LuyenNgucRules) -> LuyenNgucRules {
+    let mut r = luyen_nguc(v, d);
+    if r.drop_bands.is_empty() {
+        r.drop_bands = d.drop_bands.clone();
+    }
+    r
+}
+
 /// Bản sửa `p` đã thay các ô chỉ sửa trong world.toml bằng số của `default`; mục khác giữ nguyên.
 fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
     Some(match p {

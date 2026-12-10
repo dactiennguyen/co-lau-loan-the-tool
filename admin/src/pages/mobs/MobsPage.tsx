@@ -346,7 +346,7 @@ export function MobStatsEditor({
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Sửa tên, cấp, chỉ số, thưởng, kỹ năng của quái có sẵn (không thêm, bớt quái vì client vẽ quái theo mã). Bấm ô Đồ rơi để
-          sửa đồ rơi riêng của quái đó (tab bên cạnh, lưu riêng); chỗ quái đứng ở màn Bản đồ. Áp dụng xong người chơi thấy ngay,
+          sửa đồ rơi riêng của quái đó (tab Đồ rơi › Đồ rơi riêng của quái, lưu riêng); chỗ quái đứng ở màn Bản đồ. Áp dụng xong người chơi thấy ngay,
           trận đang đánh giữ chỉ số cũ.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />

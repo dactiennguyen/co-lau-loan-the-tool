@@ -227,9 +227,9 @@ fn band_drop_percent_changes_only_the_level_band_of_floor_mobs() {
     assert!((0..200).all(|_| crate::ground::roll(&cat, &m, &mut rng).is_empty()));
 }
 
-/// docs/rules/luyen-nguc.md#bảng-rơi-riêng: bảng riêng rỗng thì quái Luyện Ngục bốc `[[drop_band]]` như cũ; có bậc thì
-/// chỉ bốc bảng riêng (món, tỉ lệ, phần không khóa của bảng đó, `band_drop_percent` vẫn nhân), cấp ngoài mọi bậc thì không
-/// bốc; quái ngoài không đổi.
+/// docs/rules/luyen-nguc.md#bảng-rơi-riêng: quái Luyện Ngục chỉ bốc bảng riêng (món, tỉ lệ, phần không khóa của bảng đó,
+/// `band_drop_percent` vẫn nhân), không bao giờ bốc `[[drop_band]]`, kể cả khi bảng riêng rỗng hay cấp ngoài mọi bậc;
+/// quái ngoài không đổi.
 #[test]
 fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
     use crate::ground::{expect, roll, DropBand, DropRoll, Rates};
@@ -250,8 +250,21 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
             .map(|r| (r.items.clone(), r.chance, r.unlocked))
             .collect::<Vec<_>>()
     };
-    let (ln_shared, out_shared) = (rows(&cat, ln), rows(&cat, outside));
-    assert!(!own_bands(&cat, ln) && !ln_shared.is_empty());
+    // world.toml: quái Luyện Ngục rơi theo bảng riêng (có Linh Châu, bảng chung không có), quái ngoài theo bảng chung.
+    let out_shared = rows(&cat, outside);
+    let ln_toml = rows(&cat, ln);
+    assert!(!cat.luyen_nguc.drop_bands.is_empty() && !out_shared.is_empty());
+    assert!(
+        ln_toml.iter().any(|(items, _, _)| items.contains(&18)),
+        "{ln_toml:?}"
+    );
+    assert!(cat
+        .drop_bands
+        .iter()
+        .flat_map(|b| &b.chests)
+        .flat_map(|c| &c.groups)
+        .all(|g| g.item_group.as_deref() != Some("linh_chau")));
+    assert!(warnings(&cat).is_empty(), "{:?}", warnings(&cat));
 
     let level = cat.mob(ln).unwrap().level;
     let stone = cat.items.iter().find(|i| i.stone > 0).unwrap().id;
@@ -271,7 +284,6 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
     };
     cat.luyen_nguc.drop_bands = vec![own(level, level)];
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
-    assert!(own_bands(&cat, ln) && !own_bands(&cat, outside));
     assert_eq!(rows(&cat, ln), vec![(vec![stone], 0.4, 1.0)]);
     assert_eq!(rows(&cat, outside), out_shared);
 
@@ -320,6 +332,10 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
         "{e:?}"
     );
 
+    // Bảng riêng rỗng: không bốc gì theo cấp, không rơi về bảng chung; mọi quái Luyện Ngục được cảnh báo.
     cat.luyen_nguc.drop_bands.clear();
-    assert_eq!(rows(&cat, ln), ln_shared);
+    assert!(rows(&cat, ln).is_empty());
+    let floor_mobs = cat.mobs.iter().filter(|m| floor_mob(&cat, m.id)).count();
+    assert_eq!(warnings(&cat).len(), floor_mobs);
+    assert_eq!(rows(&cat, outside), out_shared);
 }

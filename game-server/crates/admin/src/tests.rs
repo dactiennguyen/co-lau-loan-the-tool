@@ -2441,7 +2441,10 @@ async fn luyen_nguc_own_drop_bands_preview_and_save() {
         .clone();
     let stone = cat.items.iter().find(|i| i.stone > 0).unwrap().id;
     let mut value = serde_json::to_value(&cat.luyen_nguc).unwrap();
-    assert!(value.get("drop_bands").is_none());
+    // world.toml có sẵn bảng rương riêng của Luyện Ngục; bản nháp thay bằng một bậc kiểu dòng cũ.
+    assert!(value["drop_bands"]
+        .as_array()
+        .is_some_and(|a| !a.is_empty()));
     value["drop_bands"] = json!([{ "min_level": ln.level, "max_level": ln.level,
         "rolls": [{ "chance": 0.25, "items": [stone], "min": 1, "max": 1, "quality": 0, "unlocked": 1.0 }] }]);
     let band_rows = |p: &Value| -> Vec<Value> {

@@ -83,12 +83,16 @@ export function MobsDropsPage() {
   }, [mob, tab, mobs.data, lnMobs, setMob])
 
   const drops = useCallback(
-    (id: number) => dropSummary(id, mobDrops.draft, mobs.data?.find((m) => m.id === id)),
+    (id: number) =>
+      dropSummary(
+        id,
+        mobDrops.draft,
+        mobs.data?.find((m) => m.id === id),
+      ),
     [mobDrops.draft, mobs.data],
   )
 
-  const dot = (cfg: ConfigDraft<unknown>) =>
-    cfg.dirty ? <Tag color="blue">nháp</Tag> : cfg.info?.overridden ? <Tag color="gold">đã sửa</Tag> : null
+  const dot = (cfg: ConfigDraft<unknown>) => (cfg.dirty ? <Tag color="blue">nháp</Tag> : cfg.info?.overridden ? <Tag color="gold">đã sửa</Tag> : null)
   const labels = {
     '/mobs': <span>Chỉ số quái {dot(stats as ConfigDraft<unknown>)}</span>,
     '/mobs/drops': <span>Đồ rơi riêng của quái {dot(mobDrops as ConfigDraft<unknown>)}</span>,
@@ -98,10 +102,19 @@ export function MobsDropsPage() {
     [LN_TAB]: <span>Luyện Ngục {dot(luyenNguc as ConfigDraft<unknown>)}</span>,
   }
 
+  // Tab lớn chỉ báo "nháp" (có bản nháp chưa lưu ở một tab nhỏ); "đã sửa" xem ở từng tab nhỏ.
+  const anyDirty = (...cs: ConfigDraft<unknown>[]) => (cs.some((c) => c.dirty) ? <Tag color="blue">nháp</Tag> : null)
+  const groupLabels = {
+    Quái: <span>Quái {anyDirty(stats as ConfigDraft<unknown>)}</span>,
+    'Đồ rơi': (
+      <span>
+        Đồ rơi {anyDirty(mobDrops as ConfigDraft<unknown>, bands as ConfigDraft<unknown>, luyenNguc as ConfigDraft<unknown>, quality as ConfigDraft<unknown>, ground as ConfigDraft<unknown>)}
+      </span>
+    ),
+  }
+
   const draftOf = <T,>(c: ConfigDraft<T>) => (c.dirty ? (c.draft ?? undefined) : undefined)
-  const preview = (
-    <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} luyenNguc={draftOf(luyenNguc)} />
-  )
+  const preview = <PreviewCard mob={mob} onMob={setMob} bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} luyenNguc={draftOf(luyenNguc)} />
   const curve = <CurveCard bands={draftOf(bands)} mobDrops={draftOf(mobDrops)} quality={draftOf(quality)} luyenNguc={draftOf(luyenNguc)} />
   /** `wide`: bảng rộng hết màn (Bảng rơi theo cấp nhiều cột), Xem trước và đường theo cấp xuống dưới. */
   const dropTab = (body: React.ReactNode, wide = false) =>
@@ -133,10 +146,8 @@ export function MobsDropsPage() {
 
   return (
     <>
-      <PageTabs page={PAGE} labels={labels} />
-      {tab === BASE && (
-        <MobStatsEditor cfg={stats} drops={drops} onDrops={(id) => navigate(`/mobs/drops?mob=${id}`)} luyenNguc={lnMobs} onlyLuyenNguc={sp.get('ln') === '1'} />
-      )}
+      <PageTabs page={PAGE} labels={labels} groupLabels={groupLabels} />
+      {tab === BASE && <MobStatsEditor cfg={stats} drops={drops} onDrops={(id) => navigate(`/mobs/drops?mob=${id}`)} luyenNguc={lnMobs} onlyLuyenNguc={sp.get('ln') === '1'} />}
       {tab === '/mobs/drops' &&
         dropTab(
           <Space orientation="vertical" style={{ width: '100%' }} size={16}>
@@ -178,7 +189,6 @@ export function MobsDropsPage() {
                   cfg={luyenNguc}
                   mobs={stats.draft}
                   drops={drops}
-                  shared={bands.draft}
                   event={event}
                   onStats={() => navigate('/mobs?ln=1')}
                   onDrops={(id) => navigate(`/mobs/drops?mob=${id}`)}

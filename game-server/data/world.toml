@@ -1714,6 +1714,130 @@ groups = [
 
 # ---- Bảng đồ rơi: hết ----
 
+# Luyện Ngục 1–4 (docs/rules/luyen-nguc.md). floors: [bản đồ, tầng], tầng N cần Nhẫn Luyện Ngục tầng ≥ N; exp_percent,
+# xu_percent: % EXP, % Xu so với quái ngoài; band_drop_percent: nhân chance của mỗi rương bên dưới (0 = không bốc).
+# drop_bands: bảng rơi theo cấp riêng của quái Luyện Ngục, cùng kiểu rương với [[drop_band]] nhưng tách hẳn: quái Luyện
+# Ngục chỉ bốc bảng này, không bao giờ bốc [[drop_band]]; quái ngoài không bốc bảng này. Một nhóm cấp mỗi tầng (cấp
+# phủ kín 1–250 để đổi cấp quái không rơi ra ngoài bảng). [project đặt] khác game gốc (game gốc Luyện Ngục rơi như quái
+# ngoài): Rương đồ 85% (bảng chung ~77%), đá cao hơn một bậc (tới Đá cấp 7), nguyên liệu ×3–8, thêm Linh Châu, Bùa bảo
+# vệ, Chuyển hoá trang bị, Bảo rương ở tầng cao; Rương tiền 50% (bảng chung 40%), Xu khóa ~1,5 lần quái ngoài cùng cấp.
+[luyen_nguc]
+floors = [[18, 1], [19, 2], [20, 3], [21, 4]]
+exp_percent = 200
+xu_percent = 100
+band_drop_percent = 100
+
+# Tầng 1 (M18): Ma Binh Nhất/Nhị Cấp, Ma Tướng Nhất Cấp, cấp 30–50.
+[[luyen_nguc.drop_bands]]
+min_level = 1
+max_level = 59
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [413, 413, 414] },
+  { name = "Trang bị cấp 21", weight = 5, gear_level = 21 },
+  { name = "Nguyên liệu Bậc 1", weight = 60, item_group = "nguyen_lieu_1", min = 3, max = 8 },
+  { name = "Linh Châu", weight = 4, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [35] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.5, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 550, max = 850 },
+]
+
+# Tầng 2 (M19): Ma Binh Tam/Tứ Cấp, Ma Tướng Nhị Cấp, cấp 60–80.
+[[luyen_nguc.drop_bands]]
+min_level = 60
+max_level = 89
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [414, 414, 415] },
+  { name = "Trang bị cấp 51", weight = 3, gear_level = 51 },
+  { name = "Nguyên liệu Bậc 2", weight = 60, item_group = "nguyen_lieu_2", min = 3, max = 8 },
+  { name = "Linh Châu", weight = 5, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [35, 36] },
+  { name = "Chuyển hoá trang bị", weight = 2, items = [616] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.6, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 1000, max = 1300 },
+]
+
+# Tầng 3 (M20): Ác Ma Nhất/Nhị Cấp, Hỏa Hồng Trư, cấp 90–110.
+[[luyen_nguc.drop_bands]]
+min_level = 90
+max_level = 119
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [415, 415, 416] },
+  { name = "Trang bị cấp 51", weight = 3, gear_level = 51 },
+  { name = "Nguyên liệu Bậc 3", weight = 60, item_group = "nguyen_lieu_3", min = 3, max = 8 },
+  { name = "Linh Châu", weight = 6, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [36, 37] },
+  { name = "Chuyển hoá trang bị", weight = 2, items = [616, 617] },
+  { name = "Bảo rương", weight = 1, items = [720] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 0.8, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 1400, max = 1800 },
+]
+
+# Tầng 4 (M21): Ác Ma Tam/Tứ Cấp, Đại Địa Cự Hùng, Ngưu Ma Thống Lĩnh, cấp 120–150.
+[[luyen_nguc.drop_bands]]
+min_level = 120
+max_level = 250
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [416, 416, 417] },
+  { name = "Trang bị cấp 101", weight = 1.5, gear_level = 101 },
+  { name = "Nguyên liệu Bậc 3", weight = 60, item_group = "nguyen_lieu_3", min = 3, max = 8 },
+  { name = "Linh Châu", weight = 6, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
+  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
+  { name = "Bảo rương", weight = 1.5, items = [720, 721] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 1, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 1800, max = 2400 },
+]
+
+# ---- Luyện Ngục: hết ----
+
 # Phúc lợi (docs/rules/welfare.md, docs/app/events/18-players-checkin.md#điểm-danh, PL1 20/11): quà vào thẳng túi
 # và ví, mọi món đã khoá giao dịch. day: quà ngày của Điểm danh tháng theo chỉ số (0–9), mỗi ngày bốc đều một món.
 # month/level/online: mốc có mã của game gốc (không trùng giữa các phần, khác 0), need là số ngày đã điểm danh trong

@@ -423,10 +423,22 @@ fn luyen_nguc_percents_edit_and_floors_stay() {
         let e = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap_err();
         assert!(e.iter().any(|x| x.contains(want)), "{field}: {e:?}");
     }
-    // Bảng rơi riêng: rỗng thì không có trong JSON (bản sửa cũ và dấu mặc định giữ nguyên); gửi lên thì lưu, sai thì
-    // từ chối như `drop_bands`.
+    // Bảng rơi riêng: world.toml có sẵn; bản sửa không có bảng (bản lưu cũ, hay xoá hết nhóm) chạy bảng của world.toml,
+    // không báo `locked`; gửi lên thì lưu, sai thì từ chối như `drop_bands`.
     let mut b = Patch::current(LUYEN_NGUC, &def, &def).unwrap().to_json();
-    assert!(b.get("drop_bands").is_none());
+    assert!(!def.luyen_nguc.drop_bands.is_empty());
+    assert_eq!(
+        b["drop_bands"].as_array().map(Vec::len),
+        Some(def.luyen_nguc.drop_bands.len())
+    );
+    let mut old = b.clone();
+    old.as_object_mut().unwrap().remove("drop_bands");
+    let p = Patch::from_json(LUYEN_NGUC, &old).unwrap();
+    assert!(locked(&p, &def).is_empty());
+    assert_eq!(
+        patched(&def, &def, &p).unwrap().luyen_nguc.drop_bands,
+        def.luyen_nguc.drop_bands
+    );
     b["drop_bands"] = json!([{ "min_level": 100, "max_level": 110,
         "rolls": [{ "chance": 0.2, "items": [41], "min": 10, "max": 20, "quality": 0 }] }]);
     let own = patched(&def, &def, &Patch::from_json(LUYEN_NGUC, &b).unwrap()).unwrap();

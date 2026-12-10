@@ -24,13 +24,13 @@ pub struct LuyenNgucRules {
     pub exp_percent: u32,
     /// % Xu thắng trận với quái ở các bản đồ trên (Xu của quái và viên vàng). 100 = như quái ngoài (chủ game 08/12).
     pub xu_percent: u32,
-    /// % tỉ lệ ra của mỗi dòng bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện Ngục ([`floor_mob`]), sau % sự kiện,
-    /// không quá 100 %; 0 là không bốc bảng cấp, chỉ rơi đồ riêng của quái. Đồ riêng của quái không đổi (chủ game 08/12).
+    /// % tỉ lệ ra của bảng rơi riêng (`drop_bands`) với quái Luyện Ngục ([`floor_mob`]), sau % sự kiện, không quá 100 %;
+    /// 0 là không bốc bảng cấp, chỉ rơi đồ riêng của quái. Đồ riêng của quái không đổi (chủ game 08/12).
     pub band_drop_percent: u32,
-    /// Bảng rơi theo cấp riêng của quái Luyện Ngục ([`floor_mob`]), cùng dạng `[[drop_band]]`. Rỗng: dùng chung
-    /// `[[drop_band]]` với quái ngoài. Có ít nhất một bậc: quái Luyện Ngục chỉ bốc bảng này (cấp không nằm trong bậc nào
-    /// thì không bốc), `[[drop_band]]` không còn áp cho chúng; `band_drop_percent` vẫn nhân tỉ lệ mỗi dòng. Rỗng thì không
-    /// ghi ra: JSON, TOML và dấu mặc định của bản sửa cũ giữ y như trước khi có trường.
+    /// Bảng rơi theo cấp riêng của quái Luyện Ngục ([`floor_mob`]), cùng dạng `[[drop_band]]` nhưng tách hẳn: quái Luyện
+    /// Ngục chỉ bốc bảng này (cấp không nằm trong bậc nào thì không bốc), không bao giờ bốc `[[drop_band]]`; quái ngoài
+    /// không bốc bảng này. Bản sửa đã lưu không có bảng (lưu trước khi có trường, hay xoá hết nhóm) chạy bảng của
+    /// world.toml ([`crate::tuning`] `pinned::luyen_nguc_applied`). Rỗng thì không ghi ra.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub drop_bands: Vec<crate::ground::DropBand>,
 }
@@ -117,17 +117,9 @@ pub fn floor_mob(cat: &Catalog, mob: u32) -> bool {
         .any(|s| s.mob == mob && floor(cat, s.map).is_some())
 }
 
-/// Quái `mob` bốc bảng rơi theo cấp riêng của Luyện Ngục (`drop_bands` có bậc và `mob` là quái Luyện Ngục).
-pub fn own_bands(cat: &Catalog, mob: u32) -> bool {
-    !cat.luyen_nguc.drop_bands.is_empty() && floor_mob(cat, mob)
-}
-
-/// Cảnh báo (không chặn) khi lưu `luyen_nguc`: bảng riêng có bậc mà một quái Luyện Ngục không rơi được gì từ nó (cấp
-/// không nằm trong nhóm nào, hay nhóm của nó không có lần bốc). Quái đó không quay về bảng chung.
+/// Cảnh báo (không chặn) khi lưu `luyen_nguc`: một quái Luyện Ngục không rơi được gì từ bảng riêng (cấp không nằm trong
+/// nhóm nào, hay nhóm của nó không có lần bốc). Quái đó không bốc bảng chung.
 pub fn warnings(cat: &Catalog) -> Vec<String> {
-    if cat.luyen_nguc.drop_bands.is_empty() {
-        return Vec::new();
-    }
     cat.mobs
         .iter()
         .filter(|m| floor_mob(cat, m.id))
