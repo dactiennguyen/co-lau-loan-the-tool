@@ -66,7 +66,7 @@ pub(crate) struct AlertsQ {
     /// `new`, `seen`, `ignored`.
     status: Option<String>,
     /// Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,
-    /// `move_reject`, `nonstop`, `device_tamper`, `device_rooted`.
+    /// `auto_fast`, `move_reject`, `nonstop`, `device_tamper`, `device_rooted`.
     rule: Option<String>,
     /// `low`, `medium`, `high`.
     severity: Option<String>,

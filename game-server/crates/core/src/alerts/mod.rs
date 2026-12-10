@@ -39,6 +39,9 @@ pub enum AlertRule {
     SameIp,
     /// Đi nước trong trận nhanh hơn tay người (gửi gói thẳng), hay đều tới từng ms khi không bật tự động của game.
     FastActions,
+    /// Trận bật tự động của game mà trung vị nhịp tay dưới `auto_fast_ms`: tự động của game chờ ≥ 1 s sau khi bàn nhận
+    /// nước (`BattleFlowSpec.Auto.MoveMs`), nhanh hơn thế là client sửa hay công cụ tăng tốc.
+    AutoFast,
     /// Server chặn nhiều bước đi (quá tốc, sai luật đi): sửa tốc độ, dịch chuyển.
     MoveReject,
     /// Đánh tay liền nhiều giờ không nghỉ (không kể trận lúc bật tự động của game).
@@ -59,6 +62,7 @@ impl AlertRule {
             Self::Lucky => "lucky",
             Self::SameIp => "same_ip",
             Self::FastActions => "fast_actions",
+            Self::AutoFast => "auto_fast",
             Self::MoveReject => "move_reject",
             Self::NonStop => "nonstop",
             Self::DeviceTamper => "device_tamper",
@@ -82,7 +86,7 @@ impl AlertRule {
             Self::ExpRate => r.exp_window_minutes as u64 * 60_000,
             Self::Lucky => r.lucky_window_hours as u64 * HOUR_MS,
             Self::SameIp => r.same_ip_window_hours as u64 * HOUR_MS,
-            Self::FastActions => r.fast_window_hours as u64 * HOUR_MS,
+            Self::FastActions | Self::AutoFast => r.fast_window_hours as u64 * HOUR_MS,
             Self::MoveReject => r.move_window_hours as u64 * HOUR_MS,
             Self::NonStop => NONSTOP_WINDOW_MS,
             Self::DeviceTamper | Self::DeviceRooted => crate::device::ALERT_SPAN_MS,
@@ -99,6 +103,7 @@ impl Msg for AlertRule {
             Self::Lucky => "admin.text.alert_rule.lucky",
             Self::SameIp => "admin.text.alert_rule.same_ip",
             Self::FastActions => "admin.text.alert_rule.fast_actions",
+            Self::AutoFast => "admin.text.alert_rule.auto_fast",
             Self::MoveReject => "admin.text.alert_rule.move_reject",
             Self::NonStop => "admin.text.alert_rule.nonstop",
             Self::DeviceTamper => "admin.text.alert_rule.device_tamper",
@@ -252,6 +257,14 @@ pub struct AlertRules {
     pub fast_min_actions: u32,
     /// Báo khi có ít nhất chừng này trận nhanh, hay chừng này trận đều.
     pub fast_min_battles: u32,
+    /// Trận bật tự động của game có trung vị nhịp tay dưới chừng này ms là trận tự động nhanh hơn game (0–5000, 0 là
+    /// tắt). Tự động của game không nhanh hơn 1000 ms: dưới 1000 không bao giờ bắt nhầm, trên đó bắt cả tăng tốc nhẹ
+    /// nhưng có thể bắt nhầm máy, mạng rất nhanh (người chơi thường 2,7–3,5 s).
+    pub auto_fast_ms: u32,
+    /// Chỉ xét trận tự động có ít nhất chừng này lần đo (≥ 2).
+    pub auto_fast_min_actions: u32,
+    /// Báo khi có ít nhất chừng này trận tự động nhanh trong `fast_window_hours` giờ.
+    pub auto_fast_min_battles: u32,
     /// Bước đi bị server chặn (Nhật ký `move_reject`) trong chừng này giờ gần nhất (1–168).
     pub move_window_hours: u32,
     /// Báo khi bị chặn từ chừng này bước trở lên.
@@ -297,6 +310,9 @@ impl Default for AlertRules {
             regular_sd_ms: 25,
             fast_min_actions: 5,
             fast_min_battles: 10,
+            auto_fast_ms: 900,
+            auto_fast_min_actions: 3,
+            auto_fast_min_battles: 10,
             move_window_hours: 1,
             move_min_rejects: 60,
             nonstop_hours: 8,
@@ -385,6 +401,15 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     if r.fast_min_battles == 0 {
         out.push("alerts: fast_min_battles cần ≥ 1".into());
+    }
+    if r.auto_fast_ms > 5_000 {
+        out.push("alerts: auto_fast_ms cần 0–5000".into());
+    }
+    if r.auto_fast_min_actions < 2 {
+        out.push("alerts: auto_fast_min_actions cần ≥ 2".into());
+    }
+    if r.auto_fast_min_battles == 0 {
+        out.push("alerts: auto_fast_min_battles cần ≥ 1".into());
     }
     if !(1..=168).contains(&r.move_window_hours) {
         out.push("alerts: move_window_hours cần 1–168".into());
@@ -491,8 +516,9 @@ impl Pace {
     }
 }
 
-/// Nhịp tay của một nhân vật trong khoảng, chỉ các trận có ít nhất `fast_min_actions` lần đo.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Nhịp tay của một nhân vật trong khoảng: các trường đầu chỉ tính trận có ít nhất `fast_min_actions` lần đo, các trường
+/// `auto_*` tính trận bật tự động có ít nhất `auto_fast_min_actions` lần đo.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PaceGroup {
     pub character_id: i64,
     /// Số trận đo được.
@@ -508,6 +534,16 @@ pub struct PaceGroup {
     pub avg_median_ms: u32,
     pub min_ms: u32,
     pub last_at: u64,
+    /// Trận bật tự động đo được (≥ `auto_fast_min_actions` lần đo).
+    pub auto_battles: u64,
+    /// Trận bật tự động có trung vị dưới `auto_fast_ms`.
+    pub auto_fast: u64,
+    /// Trung vị nhỏ nhất, trung bình các trung vị, lần nhanh nhất của các trận bật tự động (ms).
+    pub auto_best_median_ms: u32,
+    pub auto_avg_median_ms: u32,
+    pub auto_min_ms: u32,
+    /// Trận tự động nhanh gần nhất.
+    pub auto_last_at: u64,
 }
 
 /// Bước đi bị chặn của một nhân vật trong khoảng (Nhật ký `move_reject`), theo lý do.
@@ -977,6 +1013,35 @@ pub fn fast_actions(r: &AlertRules, rows: &[PaceGroup]) -> Vec<Found> {
         });
     }
     out
+}
+
+/// Tự động nhanh hơn game: ít nhất `auto_fast_min_battles` trận bật tự động của game có trung vị nhịp tay dưới
+/// `auto_fast_ms` (0 là tắt). Tự động của game chờ ≥ 1 s sau khi bàn nhận nước nên không thể vào ngưỡng; mức Cao.
+pub fn auto_fast(r: &AlertRules, rows: &[PaceGroup]) -> Vec<Found> {
+    if r.auto_fast_ms == 0 {
+        return Vec::new();
+    }
+    let min = r.auto_fast_min_battles.max(1) as u64;
+    rows.iter()
+        .filter(|g| g.auto_fast >= min)
+        .map(|g| Found {
+            rule: AlertRule::AutoFast,
+            character_id: g.character_id,
+            severity: Severity::High,
+            evidence: json!({
+                "hours": r.fast_window_hours,
+                "battles": g.auto_battles,
+                "fast": g.auto_fast,
+                "fastMs": r.auto_fast_ms,
+                "minBattles": r.auto_fast_min_battles,
+                "minActions": r.auto_fast_min_actions,
+                "bestMedianMs": g.auto_best_median_ms,
+                "avgMedianMs": g.auto_avg_median_ms,
+                "minMs": g.auto_min_ms,
+                "lastAt": g.auto_last_at,
+            }),
+        })
+        .collect()
 }
 
 /// Bị chặn từ `move_min_rejects` bước trở lên trong `move_window_hours` giờ (0 là tắt).

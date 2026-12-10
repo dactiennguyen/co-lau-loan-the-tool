@@ -82,6 +82,15 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     ],
   },
   {
+    title: 'Tự động nhanh hơn game cho phép',
+    hint: 'Chỉ trận bật Tự động. Tự động của game chờ 1 giây mỗi nước nên trung vị luôn trên 1000 ms (người chơi thường 2,7–3,5 giây); dưới ngưỡng là client sửa hay công cụ tăng tốc. Dùng chung Khoảng (giờ) của luật trên. 0 là tắt.',
+    fields: [
+      { key: 'auto_fast_ms', label: 'Trung vị dưới (ms)', min: 0, max: 5000, tip: 'Dưới 1000 không bao giờ bắt nhầm; trên 1000 bắt cả tăng tốc nhẹ nhưng có thể bắt nhầm máy, mạng rất nhanh' },
+      { key: 'auto_fast_min_actions', label: 'Trận có ít nhất (lần đo)', min: 2 },
+      { key: 'auto_fast_min_battles', label: 'Báo khi từ (trận)', min: 1 },
+    ],
+  },
+  {
     title: 'Đi quá tốc, sai luật đi',
     hint: 'Số bước đi server chặn (quá tốc, đứng trên không, xuyên nền, ra ngoài bản đồ). Mạng lag cũng làm vài bước bị chặn. 0 là tắt.',
     fields: [

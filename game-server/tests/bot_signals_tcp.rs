@@ -1,6 +1,6 @@
 //! Dấu hiệu chơi bằng máy qua TCP (docs/rules/admin.md#cảnh-báo-bất-thường): trận ghi nhịp tay đo ở server và cờ tự
 //! động (`battle_log`); bước đi bị chặn ghi Nhật ký `move_reject` mỗi 20 lần và lúc rời game; lần quét ra cảnh báo
-//! `fast_actions`, `move_reject`.
+//! `fast_actions`, `move_reject`; trận tự động nhanh hơn game ra `auto_fast`.
 
 mod common;
 
@@ -174,14 +174,20 @@ async fn bot_signal_queries_on_postgres_match_the_memory_store() {
     let now = game_core::common::time::now_ms();
     // Mã nhân vật giả, không trùng lần chạy khác (bảng lịch sử không có khoá ngoại).
     let base = -((now % 1_000_000_000) as i64) * 10;
-    let (bot, autoer, human, old) = (base - 1, base - 2, base - 3, base - 4);
-    let ids = [bot, autoer, human, old];
+    let (bot, autoer, human, old, speeder) = (base - 1, base - 2, base - 3, base - 4, base - 5);
+    let ids = [bot, autoer, human, old, speeder];
     let m = 60_000;
     let mut b = game_storage::HistoryBatch::default();
     for j in 0..12u64 {
         b.battles.push(paced(bot, now - j * m, Some(false), 20, 5));
         b.battles
             .push(paced(autoer, now - j * m, Some(true), 1_500, 3));
+        // Tự động nhanh hơn game (game chờ 1 s): 800 ms, 3 lần đo (dưới ngưỡng đo của trận tay).
+        let mut fast_auto = paced(speeder, now - j * m, Some(true), 800 + j as u32, 300);
+        if let Some(p) = fast_auto.pace.as_mut() {
+            p.actions = 3;
+        }
+        b.battles.push(fast_auto);
         // Người thật: nghỉ 30 phút giữa hai nửa.
         let gap = if j >= 6 { 30 * m } else { 0 };
         b.battles.push(paced(
@@ -215,24 +221,40 @@ async fn bot_signal_queries_on_postgres_match_the_memory_store() {
 
     let since = now - 24 * 3_600_000;
     let pace = |s: Arc<dyn Store>| async move {
-        let mut v = s.alert_pace(since, 5, 300, 25).await.unwrap();
+        let mut v = s.alert_pace(since, 5, 300, 25, 3, 900).await.unwrap();
         v.retain(|g| ids.contains(&g.character_id));
         v.sort_by_key(|g| g.character_id);
         v
     };
     let (p, q) = (pace(pg.clone()).await, pace(mem.clone()).await);
     assert_eq!(p, q);
-    // Chỉ bot: 12 trận nhanh, 12 trận đều; tự động đều nhưng không tính; người thật không nhanh, không đều.
-    assert_eq!(p.len(), 1, "{p:?}");
+    // Bot: 12 trận nhanh, 12 trận đều; tự động 1,5 s đều nhưng không tính; người thật không nhanh, không đều. Speeder:
+    // 12 trận tự động dưới 900 ms (3 lần đo nên không vào phần trận tay).
+    assert_eq!(p.len(), 2, "{p:?}");
+    let (sp, p) = (&p[0], &p[1..]);
+    assert_eq!(
+        (
+            sp.character_id,
+            sp.battles,
+            sp.auto_battles,
+            sp.auto_fast,
+            sp.auto_best_median_ms,
+            sp.auto_avg_median_ms,
+            sp.auto_min_ms,
+            sp.auto_last_at
+        ),
+        (speeder, 0, 12, 12, 800, 806, 400, now)
+    );
     assert_eq!(
         (
             p[0].character_id,
             p[0].battles,
             p[0].fast,
             p[0].regular,
-            p[0].auto
+            p[0].auto,
+            p[0].auto_fast
         ),
-        (bot, 12, 12, 12, 0)
+        (bot, 12, 12, 12, 0, 0)
     );
     assert_eq!(
         (p[0].best_median_ms, p[0].avg_median_ms, p[0].min_ms),

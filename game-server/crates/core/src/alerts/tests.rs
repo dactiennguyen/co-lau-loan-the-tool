@@ -35,9 +35,10 @@ fn default_rules_pass_their_checks() {
     bad.alerts.scan_minutes = 0;
     bad.alerts.lucky_max_p = 1.5;
     bad.alerts.same_ip_ignore = vec![" ".into()];
+    bad.alerts.auto_fast_ms = 6_000;
     let mut out = Vec::new();
     problems(&bad, &mut out);
-    assert_eq!(out.len(), 3, "{out:?}");
+    assert_eq!(out.len(), 4, "{out:?}");
 }
 
 #[test]
@@ -240,6 +241,7 @@ fn pace(character_id: i64, battles: u64, fast: u64, regular: u64) -> PaceGroup {
         avg_median_ms: 40,
         min_ms: 5,
         last_at: 1,
+        ..PaceGroup::default()
     }
 }
 
@@ -273,6 +275,35 @@ fn fast_actions_needs_enough_fast_or_regular_battles() {
         .map(|f| f.character_id)
         .collect();
     assert_eq!(ids, vec![3]);
+}
+
+#[test]
+fn auto_fast_needs_enough_fast_auto_battles() {
+    let r = AlertRules::default();
+    let g = |id, auto_fast| PaceGroup {
+        character_id: id,
+        auto_battles: 40,
+        auto_fast,
+        auto_best_median_ms: 320,
+        auto_avg_median_ms: 800,
+        ..PaceGroup::default()
+    };
+    let rows = [g(1, 9), g(2, 10), g(3, 0)];
+    let found = auto_fast(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::High)]);
+    assert_eq!(found[0].rule, AlertRule::AutoFast);
+    assert_eq!(found[0].evidence["fastMs"], 900);
+    assert_eq!(found[0].evidence["avgMedianMs"], 800);
+    // Trận tay nhanh không vào luật tự động, và ngược lại.
+    assert!(fast_actions(&r, &rows).is_empty());
+    assert!(auto_fast(&r, &[pace(4, 30, 30, 0)]).is_empty());
+    // 0 là tắt.
+    let off = AlertRules {
+        auto_fast_ms: 0,
+        ..AlertRules::default()
+    };
+    assert!(auto_fast(&off, &rows).is_empty());
 }
 
 #[test]

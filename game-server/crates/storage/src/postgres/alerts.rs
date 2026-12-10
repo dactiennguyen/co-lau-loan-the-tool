@@ -201,25 +201,42 @@ impl AlertStore for PgStore {
         min_actions: u32,
         fast_ms: u32,
         regular_sd_ms: u32,
+        auto_min_actions: u32,
+        auto_ms: u32,
     ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>> {
         Box::pin(async move {
             let rows = sqlx::query(
                 "WITH b AS (
-                     SELECT character_id, at, auto, react_min_ms, react_med_ms,
-                         ($3 > 0 AND react_med_ms < $3) AS fast,
-                         ($4 > 0 AND auto = false AND react_sd_ms < $4) AS regular
-                     FROM battle_log WHERE at >= $1 AND actions >= $2
+                     SELECT character_id, at, auto, react_min_ms, react_med_ms, react_sd_ms,
+                         (actions >= $2) AS m,
+                         (auto IS TRUE AND actions >= $5) AS am
+                     FROM battle_log WHERE at >= $1 AND (actions >= $2 OR (auto IS TRUE AND actions >= $5))
+                 ), f AS (
+                     SELECT *,
+                         (m AND $3 > 0 AND react_med_ms < $3) AS fast,
+                         (m AND $4 > 0 AND auto = false AND react_sd_ms < $4) AS regular,
+                         (am AND $6 > 0 AND react_med_ms < $6) AS afast
+                     FROM b
                  )
-                 SELECT character_id, count(*) AS n, count(*) FILTER (WHERE fast) AS fast,
-                     count(*) FILTER (WHERE regular) AS regular, count(*) FILTER (WHERE auto) AS auto_n,
-                     min(react_med_ms) AS best, round(avg(react_med_ms))::int AS avg_med,
-                     min(react_min_ms) AS min_ms, max(at) AS last_at
-                 FROM b GROUP BY character_id HAVING bool_or(fast) OR bool_or(regular)",
+                 SELECT character_id, count(*) FILTER (WHERE m) AS n, count(*) FILTER (WHERE fast) AS fast,
+                     count(*) FILTER (WHERE regular) AS regular, count(*) FILTER (WHERE m AND auto) AS auto_n,
+                     min(react_med_ms) FILTER (WHERE m) AS best,
+                     round(avg(react_med_ms) FILTER (WHERE m))::int AS avg_med,
+                     min(react_min_ms) FILTER (WHERE m) AS min_ms,
+                     coalesce(max(at) FILTER (WHERE m), 0) AS last_at,
+                     count(*) FILTER (WHERE am) AS a_n, count(*) FILTER (WHERE afast) AS a_fast,
+                     min(react_med_ms) FILTER (WHERE am) AS a_best,
+                     round(avg(react_med_ms) FILTER (WHERE am))::int AS a_avg,
+                     min(react_min_ms) FILTER (WHERE am) AS a_min,
+                     coalesce(max(at) FILTER (WHERE afast), 0) AS a_last
+                 FROM f GROUP BY character_id HAVING bool_or(fast) OR bool_or(regular) OR bool_or(afast)",
             )
             .bind(big(since))
             .bind(min_actions.min(i32::MAX as u32) as i32)
             .bind(fast_ms.min(i32::MAX as u32) as i32)
             .bind(regular_sd_ms.min(i32::MAX as u32) as i32)
+            .bind(auto_min_actions.min(i32::MAX as u32) as i32)
+            .bind(auto_ms.min(i32::MAX as u32) as i32)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
@@ -236,6 +253,12 @@ impl AlertStore for PgStore {
                     avg_median_ms: ms(r, "avg_med"),
                     min_ms: ms(r, "min_ms"),
                     last_at: u(r, "last_at"),
+                    auto_battles: u(r, "a_n"),
+                    auto_fast: u(r, "a_fast"),
+                    auto_best_median_ms: ms(r, "a_best"),
+                    auto_avg_median_ms: ms(r, "a_avg"),
+                    auto_min_ms: ms(r, "a_min"),
+                    auto_last_at: u(r, "a_last"),
                 })
                 .collect())
         })

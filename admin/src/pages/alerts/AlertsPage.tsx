@@ -118,6 +118,16 @@ function summary(a: AlertRow): ReactNode {
           </Typography.Text>
         </span>
       )
+    case 'auto_fast':
+      return (
+        <span className="num">
+          <b style={{ color: BRAND.warning }}>{e.fast}</b> trận Tự động dưới {e.fastMs} ms
+          <Typography.Text type="secondary">
+            {' '}
+            / {e.battles} trận Tự động, trung bình {e.avgMedianMs} ms
+          </Typography.Text>
+        </span>
+      )
     case 'move_reject':
       return (
         <span className="num">
@@ -220,6 +230,27 @@ function Evidence({ a }: { a: AlertRow }) {
         <Typography.Text type="secondary">
           Nhịp tay: từ lúc tới lượt tới lúc server nhận nước, đo ở server. Tự động của game chờ ít nhất 1 giây sau khi
           bàn nhận nước nên không vào ngưỡng nhanh.
+        </Typography.Text>
+      </Space>
+    )
+  if (a.rule === 'auto_fast')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Trận bật Tự động trong ${e.hours} giờ`}>
+            {e.battles} trận (≥ {e.minActions} lần đo)
+          </Descriptions.Item>
+          <Descriptions.Item label={`Trận Tự động nhanh (trung vị < ${e.fastMs} ms)`}>{e.fast}</Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">{e.minBattles} trận</Descriptions.Item>
+          <Descriptions.Item label="Trung vị nhỏ nhất / trung bình">
+            {e.bestMedianMs} ms / {e.avgMedianMs} ms
+          </Descriptions.Item>
+          <Descriptions.Item label="Lần nhanh nhất">{e.minMs} ms</Descriptions.Item>
+          <Descriptions.Item label="Trận nhanh gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Tự động của game chờ 1 giây mỗi nước nên nhịp đo ở server luôn trên 1000 ms (người chơi thường 2,7–3,5 giây).
+          Nhanh hơn ngưỡng là client đã sửa hay dùng công cụ tăng tốc.
         </Typography.Text>
       </Space>
     )

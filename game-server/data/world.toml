@@ -1269,6 +1269,13 @@ fast_react_ms = 300
 regular_sd_ms = 25
 fast_min_actions = 5
 fast_min_battles = 10
+# Tự động nhanh hơn game [project đặt 10/12]: tự động của game chờ 1000 ms sau khi bàn nhận nước, nên trận bật tự động mà
+# trung vị nhịp tay dưới auto_fast_ms là client sửa hay công cụ tăng tốc. Báo (mức Cao) khi có auto_fast_min_battles trận
+# như vậy (≥ auto_fast_min_actions lần đo) trong fast_window_hours giờ. 0 là tắt, tối đa 5000; dưới 1000 không bao giờ
+# bắt nhầm, trên 1000 bắt cả tăng tốc nhẹ nhưng có thể bắt nhầm (người chơi thường 2,7–3,5 s).
+auto_fast_ms = 900
+auto_fast_min_actions = 3
+auto_fast_min_battles = 10
 # Server chặn từ move_min_rejects bước đi trở lên (quá tốc, sai luật đi) trong move_window_hours giờ; 0 là tắt.
 move_window_hours = 1
 move_min_rejects = 60

@@ -72,15 +72,18 @@ pub trait AlertStore: Send + Sync {
         since: u64,
         ignore: &'a [String],
     ) -> BoxFuture<'a, Result<Vec<IpTrade>, StoreError>>;
-    /// Nhịp tay (migration 0047) của các trận kết thúc từ `since` có ít nhất `min_actions` lần đo, gom theo nhân vật:
-    /// trận có trung vị dưới `fast_ms`, trận không bật tự động có độ lệch chuẩn dưới `regular_sd_ms` (ngưỡng 0: không
-    /// đếm). Chỉ nhân vật có ít nhất một trận nhanh hay đều.
+    /// Nhịp tay (migration 0047) của các trận kết thúc từ `since`, gom theo nhân vật: trong các trận có ít nhất
+    /// `min_actions` lần đo, trận có trung vị dưới `fast_ms`, trận không bật tự động có độ lệch chuẩn dưới
+    /// `regular_sd_ms`; trong các trận bật tự động có ít nhất `auto_min_actions` lần đo, trận có trung vị dưới `auto_ms`
+    /// (ngưỡng 0: không đếm). Chỉ nhân vật có ít nhất một trận nhanh, đều hay tự động nhanh.
     fn alert_pace(
         &self,
         since: u64,
         min_actions: u32,
         fast_ms: u32,
         regular_sd_ms: u32,
+        auto_min_actions: u32,
+        auto_ms: u32,
     ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>>;
     /// Bước đi bị chặn (Nhật ký `move_reject`) từ `since`, gom theo nhân vật.
     fn alert_rejects(&self, since: u64) -> BoxFuture<'_, Result<Vec<RejectSum>, StoreError>>;

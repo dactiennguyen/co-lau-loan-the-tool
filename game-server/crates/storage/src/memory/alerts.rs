@@ -214,48 +214,78 @@ impl AlertStore for MemoryStore {
         min_actions: u32,
         fast_ms: u32,
         regular_sd_ms: u32,
+        auto_min_actions: u32,
+        auto_ms: u32,
     ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>> {
-        let mut by: BTreeMap<i64, (PaceGroup, u64)> = BTreeMap::new();
+        // (nhóm, tổng trung vị các trận đo, tổng trung vị các trận tự động)
+        let mut by: BTreeMap<i64, (PaceGroup, u64, u64)> = BTreeMap::new();
         {
             let h = self.history.lock().unwrap();
             for b in h.battles.iter().filter(|b| b.at >= since) {
-                let Some(p) = b.pace.filter(|p| p.actions >= min_actions) else {
+                let Some(p) = b.pace else {
                     continue;
                 };
                 let auto = b.auto == Some(true);
-                let (g, sum) = by.entry(b.character_id).or_insert_with(|| {
+                let measured = p.actions >= min_actions;
+                let auto_measured = auto && p.actions >= auto_min_actions;
+                if !measured && !auto_measured {
+                    continue;
+                }
+                let (g, sum, auto_sum) = by.entry(b.character_id).or_insert_with(|| {
                     (
                         PaceGroup {
                             character_id: b.character_id,
-                            battles: 0,
-                            fast: 0,
-                            regular: 0,
-                            auto: 0,
                             best_median_ms: u32::MAX,
-                            avg_median_ms: 0,
                             min_ms: u32::MAX,
-                            last_at: 0,
+                            auto_best_median_ms: u32::MAX,
+                            auto_min_ms: u32::MAX,
+                            ..PaceGroup::default()
                         },
+                        0,
                         0,
                     )
                 });
-                g.battles += 1;
-                g.fast += u64::from(fast_ms > 0 && p.median_ms < fast_ms);
-                g.regular += u64::from(
-                    regular_sd_ms > 0 && b.auto == Some(false) && p.sd_ms < regular_sd_ms,
-                );
-                g.auto += u64::from(auto);
-                g.best_median_ms = g.best_median_ms.min(p.median_ms);
-                g.min_ms = g.min_ms.min(p.min_ms);
-                g.last_at = g.last_at.max(b.at);
-                *sum += p.median_ms as u64;
+                if measured {
+                    g.battles += 1;
+                    g.fast += u64::from(fast_ms > 0 && p.median_ms < fast_ms);
+                    g.regular += u64::from(
+                        regular_sd_ms > 0 && b.auto == Some(false) && p.sd_ms < regular_sd_ms,
+                    );
+                    g.auto += u64::from(auto);
+                    g.best_median_ms = g.best_median_ms.min(p.median_ms);
+                    g.min_ms = g.min_ms.min(p.min_ms);
+                    g.last_at = g.last_at.max(b.at);
+                    *sum += p.median_ms as u64;
+                }
+                if auto_measured {
+                    g.auto_battles += 1;
+                    if auto_ms > 0 && p.median_ms < auto_ms {
+                        g.auto_fast += 1;
+                        g.auto_last_at = g.auto_last_at.max(b.at);
+                    }
+                    g.auto_best_median_ms = g.auto_best_median_ms.min(p.median_ms);
+                    g.auto_min_ms = g.auto_min_ms.min(p.min_ms);
+                    *auto_sum += p.median_ms as u64;
+                }
             }
         }
+        let avg = |sum: u64, n: u64| ((sum as f64) / n.max(1) as f64).round() as u32;
         let out = by
             .into_values()
-            .filter(|(g, _)| g.fast > 0 || g.regular > 0)
-            .map(|(mut g, sum)| {
-                g.avg_median_ms = ((sum as f64) / g.battles as f64).round() as u32;
+            .filter(|(g, _, _)| g.fast > 0 || g.regular > 0 || g.auto_fast > 0)
+            .map(|(mut g, sum, auto_sum)| {
+                g.avg_median_ms = avg(sum, g.battles);
+                g.auto_avg_median_ms = avg(auto_sum, g.auto_battles);
+                for v in [
+                    &mut g.best_median_ms,
+                    &mut g.min_ms,
+                    &mut g.auto_best_median_ms,
+                    &mut g.auto_min_ms,
+                ] {
+                    if *v == u32::MAX {
+                        *v = 0;
+                    }
+                }
                 g
             })
             .collect();

@@ -71,17 +71,18 @@ pub async fn scan(shared: &Shared, now: u64) -> Result<ScanReport, StoreError> {
             )
             .await?,
     ));
-    found.extend(alerts::fast_actions(
-        &r,
-        &store
-            .alert_pace(
-                now.saturating_sub(r.fast_window_hours as u64 * hour),
-                r.fast_min_actions,
-                r.fast_react_ms,
-                r.regular_sd_ms,
-            )
-            .await?,
-    ));
+    let pace = store
+        .alert_pace(
+            now.saturating_sub(r.fast_window_hours as u64 * hour),
+            r.fast_min_actions,
+            r.fast_react_ms,
+            r.regular_sd_ms,
+            r.auto_fast_min_actions,
+            r.auto_fast_ms,
+        )
+        .await?;
+    found.extend(alerts::fast_actions(&r, &pace));
+    found.extend(alerts::auto_fast(&r, &pace));
     found.extend(alerts::move_reject(
         &r,
         &store

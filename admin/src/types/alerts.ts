@@ -59,6 +59,7 @@ export type AlertRule =
   | 'lucky'
   | 'same_ip'
   | 'fast_actions'
+  | 'auto_fast'
   | 'move_reject'
   | 'nonstop'
   | 'device_tamper'
@@ -121,7 +122,7 @@ export interface AlertEvidence {
   trades?: number
   marketXu?: number
   partners?: IpPartner[]
-  // fast_actions (hours ở trên)
+  // fast_actions, auto_fast (hours ở trên; auto_fast chỉ có battles, fast, fastMs, min…, lastAt)
   battles?: number
   fast?: number
   regular?: number
@@ -249,6 +250,9 @@ export interface AlertRules {
   regular_sd_ms: number
   fast_min_actions: number
   fast_min_battles: number
+  auto_fast_ms: number
+  auto_fast_min_actions: number
+  auto_fast_min_battles: number
   move_window_hours: number
   move_min_rejects: number
   nonstop_hours: number
