@@ -8,13 +8,16 @@ export const GAME = {
   tagline: "Quay lại tuổi thơ",
 };
 
+/** Link mời TestFlight của app iOS (bundle id .vn từ 10/12/2026). `NEXT_PUBLIC_IOS_URL` đặt thì thay link này. */
+export const IOS_URL = "https://testflight.apple.com/join/CYZF2RXP";
+
 /**
  * Nút tải theo nền tảng. Mỗi link đặt bằng biến môi trường lúc build; trống thì nút ghi "Sắp ra mắt" và không bấm được.
- * `NEXT_PUBLIC_DOWNLOAD_URL` (biến cũ) vẫn dùng làm link Android.
+ * `NEXT_PUBLIC_DOWNLOAD_URL` (biến cũ) vẫn dùng làm link Android. Riêng iOS có link mặc định `IOS_URL`.
  */
 export type PlatformKey = "ios" | "android" | "pc" | "mac";
 export const PLATFORMS: { key: PlatformKey; top: string; name: string; url: string }[] = [
-  { key: "ios", top: "Tải về iOS qua", name: "TestFlight", url: process.env.NEXT_PUBLIC_IOS_URL ?? "" },
+  { key: "ios", top: "Tải về iOS qua", name: "TestFlight", url: process.env.NEXT_PUBLIC_IOS_URL || IOS_URL },
   {
     key: "android",
     top: "Tải về trên",

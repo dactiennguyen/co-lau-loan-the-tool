@@ -13,7 +13,7 @@ Biến môi trường (đều không bắt buộc):
 
 | Biến | Dùng cho |
 |---|---|
-| `NEXT_PUBLIC_IOS_URL` | link nút iOS (TestFlight: https://testflight.apple.com/join/g6wTJHzx) |
+| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng link TestFlight mặc định `IOS_URL` trong `src/lib/game.ts` (https://testflight.apple.com/join/CYZF2RXP) |
 | `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |

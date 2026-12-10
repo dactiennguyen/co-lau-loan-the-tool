@@ -352,7 +352,7 @@ Workflow `.github/workflows/game.yml` ("Game" trong tab Actions) chạy khi push
 ### TestFlight
 
 Người chơi iOS không cài được file tự do như APK: bản iOS phát qua **TestFlight** (app TestFlight trên iPhone, link mời
-công khai tối đa 10.000 người; nút iOS trên web, biến `NEXT_PUBLIC_IOS_URL`, trỏ vào link đó). App trong App Store Connect:
+công khai tối đa 10.000 người; nút iOS trên web trỏ vào link đó: `IOS_URL` trong `web/src/lib/game.ts`, hiện là https://testflight.apple.com/join/CYZF2RXP). App trong App Store Connect:
 "Anh Hùng Loạn Thế", bundle id `com.anh.hung.loan.the.org`, SKU `anh-hung-loan-the`.
 
 **Bundle id iOS đổi thành `com.anh.hung.loan.the.org.vn` (chủ game, 10/12/2026)**, Android và PC giữ id cũ (`CiBuild.IosBundleId`,

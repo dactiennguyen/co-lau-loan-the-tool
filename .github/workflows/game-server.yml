@@ -201,9 +201,9 @@ jobs:
       # Pull request build cả hai môi trường để kiểm; push và chạy tay chỉ build môi trường TARGET.
       WANTED: ${{ github.event_name == 'pull_request' || matrix.env == inputs.environment || (matrix.env == 'development' && !inputs.environment) }}
       # Chỉ ahlt-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
+      # Link iOS không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (biến repo NEXT_PUBLIC_IOS_URL còn link app cũ).
       WEB_ARGS: |
         NEXT_PUBLIC_SITE_URL=${{ matrix.site }}
-        NEXT_PUBLIC_IOS_URL=${{ vars.NEXT_PUBLIC_IOS_URL }}
         NEXT_PUBLIC_ANDROID_URL=${{ vars.NEXT_PUBLIC_ANDROID_URL }}
         NEXT_PUBLIC_DOWNLOAD_URL=${{ vars.NEXT_PUBLIC_DOWNLOAD_URL }}
         NEXT_PUBLIC_PC_URL=${{ vars.NEXT_PUBLIC_PC_URL }}
