@@ -96,6 +96,8 @@ test('dropChests: rương có Xu khóa và Xu, sự kiện chỉ nhân phần Xu
   near(cap.shares[0], 0.4)
   near(cap.shares[1], 0.6)
   assert.deepEqual(chestOdds(c, pools, 100), { chance: 0.5, shares: [0.8, 0.2] })
+  // Nhóm vật phẩm chưa tải món (pool rỗng) không bị coi là nhóm Xu khóa: sự kiện vẫn nhân.
+  near(chestOdds({ chance: 0.4, groups: [g(1, [])] }, [[]], 200).chance, 0.8)
 })
 
 test('dropChests: phần nhóm, món của nhóm, tỉ lệ rương sau sự kiện', () => {
@@ -189,7 +191,9 @@ test('dropChests: kéo % một món lấy từ món lớn nhất, món nhỏ gi�
   // [2, 1, 1] = 50/25/25; hai món bằng nhau thì lấy món đứng trước.
   assert.deepEqual(setShare([2, 1, 1], 0, 0.6), [60, 15, 25])
   // Tổng 0: chia đều rồi kéo; tổng vẫn đúng 100 sau làm tròn.
-  assert.deepEqual(setShare([0, 0, 0], 0, 0.5), [50, 16.67, 33.33])
+  assert.deepEqual(setShare([0, 0, 0], 0, 0.5), [50, 16.6667, 33.3333])
+  // Món rất hiếm (0,004%) giữ nguyên khi kéo món khác.
+  assert.equal(setShare([60, 39.996, 0.004], 0, 0.7)[2], 0.004)
   // Một món luôn 100; kéo về 100% thì các món khác 0.
   assert.deepEqual(setShare([7], 0, 0.2), [100])
   assert.deepEqual(setShare([50, 50], 0, 1), [100, 0])
@@ -220,6 +224,11 @@ test('dropChests: món riêng của nhóm (entries)', () => {
   assert.deepEqual(entriesOf(g), [
     { item: 411, weight: 2, min: 1, max: 3, unlocked: 0.1 },
     { item: 412, weight: 1, min: 1, max: 3, unlocked: 0.1 },
+  ])
+  // Nhóm cũ có cả tiền và đồ: tiền không nhận % không khóa (server từ chối).
+  assert.deepEqual(entriesOf({ weight: 1, items: [41, 411], min: 1, max: 1, quality: 1, unlocked: 0.5 }), [
+    { item: 41, weight: 1, min: 1, max: 1 },
+    { item: 411, weight: 1, min: 1, max: 1, unlocked: 0.5 },
   ])
   setEntries(g, [
     { item: 411, weight: 75, min: 1, max: 3, unlocked: 0.5 },

@@ -18,7 +18,13 @@ import { RollItems, autoLabel, useItemDefs } from './RollItems'
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 /** Màu "Tạch" trên biểu đồ. */
 const MISS = '#5B6785'
-const pct = (p: number) => `${(p * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+/** % từ 0..1: 1 số lẻ; gần 0 hay gần 100 thêm số lẻ để 0,01% không hiện thành 0% và 99,99% không thành 100%. */
+const pct = (p: number) => {
+  const v = p * 100
+  if (v > 0 && v < 0.001) return '<0,001%'
+  const digits = v < 0.1 ? 3 : v < 1 || (v > 99 && v < 100) ? 2 : 1
+  return `${v.toLocaleString('vi-VN', { maximumFractionDigits: digits })}%`
+}
 
 export const newGroup = (): ChestGroup => ({
   weight: 10,
@@ -735,7 +741,8 @@ function ChestCard({
 
 /** Các rương của một nhóm cấp (`DropBand::chests`). */
 export function ChestsEditor({ band, pctEvent, floorPct = 100, set }: { band: DropBand; pctEvent: number; floorPct?: number; set: (fn: (b: DropBand) => void) => void }) {
-  const ctx = useChestCtx([band])
+  const bands = useMemo(() => [band], [band])
+  const ctx = useChestCtx(bands)
   const chests = band.chests ?? []
   return (
     <Space orientation="vertical" style={{ width: '100%' }} size={10}>

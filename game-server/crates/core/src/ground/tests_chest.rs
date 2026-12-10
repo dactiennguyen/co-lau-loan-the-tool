@@ -244,6 +244,41 @@ fn the_event_skips_the_xu_khoa_group_of_a_mixed_chest() {
     assert_eq!((o.chance, o.shares), (0.5, vec![0.8, 0.2]));
 }
 
+/// Quyền lợi đá nâng phần đá trước % sự kiện và % Luyện Ngục, như dòng: x2 sự kiện thì đá ra gấp đôi mức sàn.
+#[test]
+fn the_stone_perk_comes_before_the_event_and_floor_percents() {
+    let cat = Catalog::builtin();
+    let c = chest(
+        "Rương đồ",
+        0.2,
+        vec![
+            group("Đá", 50.0, vec![STONE_1]),
+            group("Trứng", 50.0, vec![EGG]),
+        ],
+    );
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-12;
+    let rates = |p: u32| Rates {
+        drop_percent: p,
+        ..Rates::of(&cat)
+    };
+    // Không sự kiện: đá 10% < 25% → đá 25%, trứng giữ 10%, rương 35%.
+    let o = chest_odds(&cat, &c, rates(100), 100, 25);
+    assert!(
+        near(o.chance, 0.35) && near(o.chance * o.shares[0], 0.25),
+        "{o:?}"
+    );
+    // x2: rương 70%, đá 50% (= max(10%, 25%) × 2 như dòng), trứng 20%.
+    let o = chest_odds(&cat, &c, rates(200), 100, 25);
+    assert!(
+        near(o.chance, 0.7) && near(o.chance * o.shares[0], 0.5),
+        "{o:?}"
+    );
+    assert!(near(o.chance * o.shares[1], 0.2), "{o:?}");
+    // Tầng Luyện Ngục 50%: đá 12,5%, không phải đủ 25%.
+    let o = chest_odds(&cat, &c, rates(100), 50, 25);
+    assert!(near(o.chance * o.shares[0], 0.125), "{o:?}");
+}
+
 /// % sự kiện nhân tỉ lệ rương (rương chỉ có Xu khóa thì không), % Luyện Ngục cũng vậy; phần nhóm giữ nguyên.
 #[test]
 fn event_and_floor_percents_scale_the_chest_chance() {

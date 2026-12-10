@@ -266,8 +266,9 @@ pub struct ChestOdds {
 
 /// Như [`roll_stones`]: rương chỉ có Xu khóa không nhân % sự kiện (đã có `xu_khoa_percent`); rương có cả nhóm chỉ Xu
 /// khóa và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác. Có `stone_percent` mà
-/// xác suất ra đá của rương (tỉ lệ rương × phần các nhóm đá) thấp hơn, thì tăng phần đá tới đúng mức đó, các nhóm khác
-/// giữ xác suất cũ mỗi trận (tỉ lệ rương tăng theo, tối đa 100%: khi chạm trần thì các nhóm khác giảm đều).
+/// xác suất ra đá của rương (tỉ lệ rương × phần các nhóm đá, trước % sự kiện và % Luyện Ngục, như dòng) thấp hơn, thì
+/// tăng phần đá tới đúng mức đó, các nhóm khác giữ xác suất cũ mỗi trận (tỉ lệ rương tăng theo, tối đa 100%: khi chạm
+/// trần thì các nhóm khác giảm đều); rồi mới nhân % sự kiện và % Luyện Ngục.
 pub fn chest_odds(
     cat: &Catalog,
     c: &DropChest,
@@ -283,41 +284,8 @@ pub fn chest_odds(
         };
     }
     let mut shares: Vec<f64> = c.groups.iter().map(|g| g.weight.max(0.0) / total).collect();
-    let xk: Vec<bool> = c
-        .groups
-        .iter()
-        .map(|g| {
-            g.pool(cat)
-                .iter()
-                .all(|&i| i == crate::wallet::MONEY_XU_KHOA)
-        })
-        .collect();
-    let only_xk = c
-        .groups
-        .iter()
-        .zip(&xk)
-        .filter(|(g, _)| g.weight > 0.0)
-        .all(|(_, &x)| x);
-    let xk_share: f64 = shares
-        .iter()
-        .zip(&xk)
-        .filter(|(_, &x)| x)
-        .map(|(w, _)| w)
-        .sum();
-    let base = if !only_xk && xk_share > 0.0 && c.chance > 0.0 && rates.drop_percent != 100 {
-        // Rương có cả nhóm chỉ Xu khóa và nhóm khác: % sự kiện chỉ nhân phần trận ra các nhóm khác, nhóm Xu khóa giữ
-        // xác suất mỗi trận (như dòng chỉ có Xu khóa); chạm 100% thì các nhóm khác nhường.
-        let p_xk = c.chance * xk_share;
-        let total = (p_xk + rates.chance(c.chance * (1.0 - xk_share), false)).min(1.0);
-        let other = (total - p_xk) / (1.0 - xk_share);
-        for (w, &x) in shares.iter_mut().zip(&xk) {
-            *w *= if x { c.chance } else { other } / total;
-        }
-        total
-    } else {
-        rates.chance(c.chance, only_xk)
-    };
-    let mut chance = crate::luyen_nguc::scale_chance(base, band_pct);
+    let mut chance = c.chance;
+    // Quyền lợi đá trước % sự kiện và % Luyện Ngục, như dòng (`max(chance, stone_percent)` rồi mới nhân).
     if stone_percent > 0 {
         let stone: Vec<bool> = c
             .groups
@@ -354,6 +322,41 @@ pub fn chest_odds(
             chance = next;
         }
     }
+    // Nhóm chỉ Xu khóa (có món, mọi món là Xu khóa).
+    let xk: Vec<bool> = c
+        .groups
+        .iter()
+        .map(|g| {
+            let pool = g.pool(cat);
+            !pool.is_empty() && pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA)
+        })
+        .collect();
+    let only_xk = c
+        .groups
+        .iter()
+        .zip(&xk)
+        .filter(|(g, _)| g.weight > 0.0)
+        .all(|(_, &x)| x);
+    let xk_share: f64 = shares
+        .iter()
+        .zip(&xk)
+        .filter(|(_, &x)| x)
+        .map(|(w, _)| w)
+        .sum();
+    let base = if !only_xk && xk_share > 0.0 && chance > 0.0 && rates.drop_percent != 100 {
+        // Rương có cả nhóm chỉ Xu khóa và nhóm khác: % sự kiện chỉ nhân phần trận ra các nhóm khác, nhóm Xu khóa giữ
+        // xác suất mỗi trận (như dòng chỉ có Xu khóa); chạm 100% thì các nhóm khác nhường.
+        let p_xk = chance * xk_share;
+        let total = (p_xk + rates.chance(chance * (1.0 - xk_share), false)).min(1.0);
+        let other = (total - p_xk) / (1.0 - xk_share);
+        for (w, &x) in shares.iter_mut().zip(&xk) {
+            *w *= if x { chance } else { other } / total;
+        }
+        total
+    } else {
+        rates.chance(chance, only_xk)
+    };
+    let chance = crate::luyen_nguc::scale_chance(base, band_pct);
     ChestOdds { chance, shares }
 }
 

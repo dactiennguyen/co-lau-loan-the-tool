@@ -66,8 +66,8 @@ export function groupShares(c: Pick<ChestLike, 'groups'>): number[] {
 /**
  * Phần mới (tính bằng %, cộng thành 100) khi kéo món `i` tới `share` (0..1), như `rebalanceWeights` của admin ola: kéo
  * lên thì lấy dần từ món đang lớn nhất (hết thì sang món lớn kế), kéo xuống thì phần thừa dồn cho món lớn nhất; các món
- * nhỏ (hiếm) không bị co giãn theo. Không đủ để lấy thì món kéo dừng ở mức lấy được. Một món thì luôn 100. Làm tròn 2 số
- * lẻ, sai số dồn vào món đang kéo.
+ * nhỏ (hiếm) không bị co giãn theo. Không đủ để lấy thì món kéo dừng ở mức lấy được. Một món thì luôn 100. Làm tròn 4 số
+ * lẻ (món 0,001% vẫn giữ được), sai số dồn vào món đang kéo.
  */
 export function setShare(weights: readonly number[], i: number, share: number): number[] {
   if (weights.length <= 1) return weights.map(() => 100)
@@ -89,14 +89,14 @@ export function setShare(weights: readonly number[], i: number, share: number): 
     }
     out[i] -= Math.max(0, diff)
   } else if (diff < 0) out[ranked[0].j] -= diff
-  const r = out.map((w, j) => (j === i ? 0 : round(w, 2)))
-  r[i] = round(100 - r.reduce((a, w) => a + w, 0), 2)
+  const r = out.map((w, j) => (j === i ? 0 : round(w, 4)))
+  r[i] = round(100 - r.reduce((a, w) => a + w, 0), 4)
   return r.map((w) => Math.max(0, w))
 }
 
 /**
  * Món của nhóm danh sách (không phải nhóm vật phẩm hay trang bị theo cấp) dạng `entries`: `entries` nếu có, không thì
- * gộp `items` (mã lặp lại = nhiều phần) với số lượng, phần không khóa của nhóm. Cách bốc y như cũ.
+ * gộp `items` (mã lặp lại = nhiều phần) với số lượng, phần không khóa của nhóm (tiền không có không khóa). Cách bốc y như cũ.
  */
 export function entriesOf(g: GroupLike): EntryLike[] {
   if (g.entries?.length) return g.entries
@@ -110,7 +110,7 @@ export function entriesOf(g: GroupLike): EntryLike[] {
         weight: 1,
         min: g.min,
         max: g.max,
-        ...(g.unlocked ? { unlocked: g.unlocked } : {}),
+        ...(g.unlocked && !MONEY.has(id) ? { unlocked: g.unlocked } : {}),
       })
   }
   return out
@@ -154,7 +154,8 @@ export function groupPool(g: GroupLike, groups: readonly ItemGroupLike[], gearOf
 export function chestOdds(c: ChestLike, pools: number[][], dropPercent = 100, floorPercent = 100): { chance: number; shares: number[] } {
   const shares = groupShares(c)
   if (!shares.length) return { chance: 0, shares }
-  const xk = pools.map((p) => (p ?? []).every((id) => id === XU_KHOA))
+  // Nhóm chỉ Xu khóa: có món và mọi món là Xu khóa (nhóm vật phẩm chưa tải món thì không tính).
+  const xk = pools.map((p) => (p ?? []).length > 0 && p.every((id) => id === XU_KHOA))
   const xkOnly = shares.every((s, i) => !(s > 0) || xk[i])
   const xkShare = shares.reduce((a, s, i) => (xk[i] ? a + s : a), 0)
   let v = c.chance
