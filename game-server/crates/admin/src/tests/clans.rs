@@ -529,3 +529,46 @@ async fn clan_core_takes_effect_at_once_and_kicks_nobody() {
     assert_eq!(r["capacity"], 25, "{r}");
     assert_eq!(shared.cat().clan_core, game_core::clan::ClanCore::default());
 }
+
+#[tokio::test]
+async fn players_can_be_filtered_by_clan() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let (long, bach, ..) = seed(store.as_ref(), &shared).await;
+    let cat = Catalog::sample();
+    new_player(store.as_ref(), &cat, "clan_d", "NguoiChoiD").await;
+
+    let names = |v: &Value| -> Vec<String> {
+        v["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    for (query, want) in [
+        (format!("clan={long}"), vec!["NguoiChoiA", "NguoiChoiB"]),
+        (format!("clan={bach}"), vec!["NguoiChoiC"]),
+        (
+            "clan=any".to_string(),
+            vec!["NguoiChoiA", "NguoiChoiB", "NguoiChoiC"],
+        ),
+        ("clan=none".to_string(), vec!["NguoiChoiD"]),
+        ("clan=99".to_string(), vec![]),
+        (format!("clan={long}&online=true"), vec![]),
+        (
+            format!("clan={long}&online=false"),
+            vec!["NguoiChoiA", "NguoiChoiB"],
+        ),
+    ] {
+        let r = get(&app, &format!("/api/v1/admin/players?q=nguoichoi&{query}")).await;
+        assert_eq!(r.status, StatusCode::OK, "{query}: {}", r.text);
+        assert_eq!(names(&r.json()), want, "{query}");
+    }
+    let r = get(&app, "/api/v1/admin/players?q=nguoichoia").await.json();
+    assert_eq!(
+        (&r["items"][0]["clanId"], &r["items"][0]["clanName"]),
+        (&json!(long), &json!("Long Ho"))
+    );
+}

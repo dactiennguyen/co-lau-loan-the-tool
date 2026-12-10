@@ -3090,6 +3090,161 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
 }
 
 #[tokio::test]
+async fn players_filter_by_element_money_lock_device_ip_and_clan() {
+    use game_core::device::{DeviceReport, Platform};
+    use game_core::history::{LoginChannel, LoginResult};
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let cat = shared.cat();
+    let a = new_player(store.as_ref(), &cat, "locmoi_a", "MoiAn").await;
+    let b = new_player(store.as_ref(), &cat, "locmoi_b", "MoiBinh").await;
+    for (id, element, xu, luong, gold) in [(a, 1u8, 500u64, 10u64, 0u64), (b, 4, 9_000, 3, 7)] {
+        store
+            .update_player(
+                id,
+                Box::new(move |p| {
+                    p.character.element = element;
+                    p.character.xu = xu;
+                    p.character.luong = luong;
+                    p.character.gold_bar = gold;
+                }),
+            )
+            .await
+            .unwrap();
+    }
+    let now = game_core::common::time::now_ms();
+    store.lock("locmoi_b", u64::MAX, "test").await.unwrap();
+    let report = DeviceReport {
+        platform: Platform::Ios,
+        ..Default::default()
+    };
+    store.device_save(a, &report, now).await.unwrap();
+    let login = |user: &str, result: LoginResult, ip: &str| game_storage::LoginRow {
+        id: 0,
+        at: now,
+        username: user.into(),
+        channel: LoginChannel::Game,
+        result,
+        ip: ip.into(),
+        protocol: Some(5),
+        session: None,
+        character_id: None,
+        character_name: None,
+        entered_at: None,
+        ended_at: None,
+        end_reason: None,
+        end_note: None,
+        device: None,
+    };
+    store
+        .history_write(game_storage::HistoryBatch {
+            logins: vec![
+                login("locmoi_a", LoginResult::Ok, "10.1.1.1"),
+                login("locmoi_b", LoginResult::Wrong, "10.1.1.1"),
+                login("locmoi_b", LoginResult::Ok, "10.2.2.2"),
+            ],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+
+    let names = |r: &Res| -> Vec<String> {
+        r.json()["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|i| i["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    for (query, want) in [
+        ("element=4", vec!["MoiBinh"]),
+        ("minXu=1000", vec!["MoiBinh"]),
+        ("maxLuong=5", vec!["MoiBinh"]),
+        ("minGoldBar=1", vec!["MoiBinh"]),
+        ("maxGoldBar=0", vec!["MoiAn"]),
+        ("locked=true", vec!["MoiBinh"]),
+        ("locked=false", vec!["MoiAn"]),
+        ("platform=ios", vec!["MoiAn"]),
+        ("platform=unknown", vec!["MoiBinh"]),
+        ("ip=10.1.1.1", vec!["MoiAn"]),
+        ("ip=10.2.2.2", vec!["MoiBinh"]),
+        ("clan=none", vec!["MoiAn", "MoiBinh"]),
+        ("clan=any", Vec::<&str>::new()),
+        ("clan=1&online=false", Vec::<&str>::new()),
+        ("sort=xu", vec!["MoiBinh", "MoiAn"]),
+        ("sort=-luong", vec!["MoiBinh", "MoiAn"]),
+        ("sort=goldBar", vec!["MoiBinh", "MoiAn"]),
+    ] {
+        let r = get(&app, &format!("/api/v1/admin/players?q=moi&{query}")).await;
+        assert_eq!(
+            (r.status, names(&r)),
+            (
+                StatusCode::OK,
+                want.iter().map(|s| s.to_string()).collect::<Vec<_>>()
+            ),
+            "{query}: {}",
+            r.text
+        );
+    }
+    let r = get(&app, "/api/v1/admin/players?q=moi&sort=xu").await;
+    let row = &r.json()["items"][0];
+    assert_eq!(
+        (
+            &row["element"],
+            &row["xu"],
+            &row["luong"],
+            &row["goldBar"],
+            &row["locked"],
+            &row["platform"]
+        ),
+        (
+            &json!(4),
+            &json!(9_000),
+            &json!(3),
+            &json!(7),
+            &json!(true),
+            &json!("unknown")
+        ),
+        "{row}"
+    );
+    assert_eq!(r.json()["items"][1]["platform"], "ios");
+    assert_eq!(row["clanName"], Value::Null);
+    for bad in [
+        "element=3",
+        "platform=beos",
+        "minXu=9&maxXu=1",
+        "clan=abc",
+        "sort=-ken",
+    ] {
+        let r = get(&app, &format!("/api/v1/admin/players?{bad}")).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);
+    }
+}
+
+#[test]
+fn narrowing_two_id_sets_keeps_the_meaning_of_both() {
+    let n = |a: (Vec<i64>, bool), b: (Vec<i64>, bool)| {
+        let (mut v, out) = super::view::narrow(Some(a), b);
+        v.sort();
+        (v, out)
+    };
+    assert_eq!(
+        n((vec![1, 2, 3], false), (vec![2, 3, 4], false)),
+        (vec![2, 3], false)
+    );
+    assert_eq!(
+        n((vec![1, 2, 3], false), (vec![2], true)),
+        (vec![1, 3], false)
+    );
+    assert_eq!(
+        n((vec![2], true), (vec![1, 2, 3], false)),
+        (vec![1, 3], false)
+    );
+    assert_eq!(n((vec![1], true), (vec![2], true)), (vec![1, 2], true));
+}
+
+#[tokio::test]
 async fn players_market_and_logs_can_be_filtered_and_sorted() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let shared = shared_with(store.clone());

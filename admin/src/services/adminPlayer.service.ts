@@ -22,7 +22,21 @@ export interface PlayerListParams {
   maxLevel?: number
   map?: number
   online?: boolean
-  /** `id`, `level` (cao trước), `-level` (thấp trước). */
+  element?: number
+  minXu?: number
+  maxXu?: number
+  minLuong?: number
+  maxLuong?: number
+  minGoldBar?: number
+  maxGoldBar?: number
+  locked?: boolean
+  /** `any` có sứ quân, `none` không sứ quân, hay mã sứ quân. */
+  clan?: string
+  /** Mã nền tảng (`PLATFORM_LABELS`), `unknown` là chưa có báo cáo thiết bị. */
+  platform?: string
+  /** Tài khoản từng đăng nhập thành công từ IP này. */
+  ip?: string
+  /** `id`; `level`, `xu`, `luong`, `goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước. */
   sort?: string
 }
 

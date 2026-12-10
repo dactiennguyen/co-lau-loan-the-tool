@@ -8901,9 +8901,119 @@
             }
           },
           {
+            "name": "element",
+            "in": "query",
+            "description": "Hệ: 1 Hỏa, 2 Lôi, 4 Thủy.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "minXu",
+            "in": "query",
+            "description": "Xu (không khoá) từ, tới.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxXu",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "minLuong",
+            "in": "query",
+            "description": "Ken từ, tới.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxLuong",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "minGoldBar",
+            "in": "query",
+            "description": "Thanh vàng từ, tới.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "maxGoldBar",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "locked",
+            "in": "query",
+            "description": "`true` chỉ tài khoản đang bị khoá, `false` chỉ tài khoản không khoá.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "clan",
+            "in": "query",
+            "description": "`any` có sứ quân, `none` không ở sứ quân nào, hay mã một sứ quân.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "description": "Nền tảng trong báo cáo thiết bị mới nhất: `unknown` (chưa có báo cáo), `android`, `ios`, `windows`, `macos`, `linux`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ip",
+            "in": "query",
+            "description": "Tài khoản từng đăng nhập thành công từ IP này (đúng cả chuỗi).",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
-            "description": "`id` (mặc định), `level` (cấp cao trước), `-level` (cấp thấp trước).",
+            "description": "`id` (mặc định), `level`/`xu`/`luong`/`goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước.",
             "required": false,
             "schema": {
               "type": "string"
@@ -18070,9 +18180,41 @@
                     "map",
                     "mapName",
                     "username",
-                    "online"
+                    "online",
+                    "element",
+                    "xu",
+                    "xuKhoa",
+                    "luong",
+                    "goldBar",
+                    "locked",
+                    "platform"
                   ],
                   "properties": {
+                    "clanId": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "format": "int32",
+                      "description": "Sứ quân đang ở (mã, tên).",
+                      "minimum": 0
+                    },
+                    "clanName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "element": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 0
+                    },
+                    "goldBar": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
                     "id": {
                       "type": "integer",
                       "format": "int64"
@@ -18080,6 +18222,15 @@
                     "level": {
                       "type": "integer",
                       "format": "int32",
+                      "minimum": 0
+                    },
+                    "locked": {
+                      "type": "boolean",
+                      "description": "Tài khoản đang bị khoá."
+                    },
+                    "luong": {
+                      "type": "integer",
+                      "format": "int64",
                       "minimum": 0
                     },
                     "map": {
@@ -18096,8 +18247,22 @@
                     "online": {
                       "type": "boolean"
                     },
+                    "platform": {
+                      "type": "string",
+                      "description": "Nền tảng trong báo cáo thiết bị mới nhất (`unknown` khi chưa có), như `GET /players/{id}/device`."
+                    },
                     "username": {
                       "type": "string"
+                    },
+                    "xu": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "xuKhoa": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
                     }
                   }
                 }
@@ -26959,9 +27124,41 @@
           "map",
           "mapName",
           "username",
-          "online"
+          "online",
+          "element",
+          "xu",
+          "xuKhoa",
+          "luong",
+          "goldBar",
+          "locked",
+          "platform"
         ],
         "properties": {
+          "clanId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Sứ quân đang ở (mã, tên).",
+            "minimum": 0
+          },
+          "clanName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "element": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "goldBar": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
           "id": {
             "type": "integer",
             "format": "int64"
@@ -26969,6 +27166,15 @@
           "level": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Tài khoản đang bị khoá."
+          },
+          "luong": {
+            "type": "integer",
+            "format": "int64",
             "minimum": 0
           },
           "map": {
@@ -26985,8 +27191,22 @@
           "online": {
             "type": "boolean"
           },
+          "platform": {
+            "type": "string",
+            "description": "Nền tảng trong báo cáo thiết bị mới nhất (`unknown` khi chưa có), như `GET /players/{id}/device`."
+          },
           "username": {
             "type": "string"
+          },
+          "xu": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "xuKhoa": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           }
         }
       },

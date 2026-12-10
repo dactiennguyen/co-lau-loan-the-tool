@@ -5,9 +5,10 @@ import type { ClanAdjust, ClanDetail, ClanDisbanded, ClanRefund, ClanRow, ClanTa
 
 /** Màn Sứ quân (docs/rules/admin.md#sứ-quân). */
 export const AdminClansService = {
-  async list(params: { q?: string; page?: number }): Promise<Page<ClanRow>> {
-    const { page = 1, q } = params
-    const { data } = await http.get<Page<ClanRow>>('/clans', { params: { q, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE } })
+  /** `limit`: số dòng một trang (mặc định `PAGE_SIZE`, server nhận tối đa 100). */
+  async list(params: { q?: string; page?: number; limit?: number }): Promise<Page<ClanRow>> {
+    const { page = 1, q, limit = PAGE_SIZE } = params
+    const { data } = await http.get<Page<ClanRow>>('/clans', { params: { q, limit, offset: (page - 1) * limit } })
     return data
   },
   async get(id: number): Promise<ClanDetail> {

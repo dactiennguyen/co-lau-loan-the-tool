@@ -53,7 +53,26 @@ impl AdminStore for MemoryStore {
         limit: usize,
         offset: usize,
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
+        use game_core::history::LoginResult;
         let q = fold(f.query.trim());
+        // Thiết bị và lịch sử đăng nhập giữ khoá riêng: đọc xong rồi mới khoá phần chính.
+        let platforms: std::collections::HashMap<i64, u8> = self
+            .devices
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(id, d)| (*id, d.report.platform.id()))
+            .collect();
+        let from_ip: Option<std::collections::HashSet<String>> = f.ip.as_ref().map(|ip| {
+            self.history
+                .lock()
+                .unwrap()
+                .logins
+                .iter()
+                .filter(|l| &l.ip == ip && l.result == LoginResult::Ok)
+                .map(|l| l.username.clone())
+                .collect()
+        });
         let m = self.inner.lock().unwrap();
         let mut hits: Vec<SearchRow> = m
             .characters
@@ -67,20 +86,45 @@ impl AdminStore for MemoryStore {
                     .as_ref()
                     .is_none_or(|ids| ids.contains(&c.id) != f.exclude)
             })
-            .map(|c| SearchRow {
-                character_id: c.id,
-                name: c.name.clone(),
-                level: c.level,
-                map: c.map,
-                username: c.username.clone(),
+            .filter(|c| f.element.is_none_or(|e| c.element == e))
+            .filter(|c| f.xu.has(c.xu) && f.luong.has(c.luong) && f.gold_bar.has(c.gold_bar))
+            .filter(|c| {
+                f.platform
+                    .is_none_or(|p| platforms.get(&c.id).copied().unwrap_or(0) == p)
+            })
+            .filter(|c| from_ip.as_ref().is_none_or(|u| u.contains(&c.username)))
+            .filter_map(|c| {
+                let locked_until = m.accounts.get(&c.username).and_then(|a| a.locked_until);
+                let locked = locked_until.is_some_and(|t| f.now < t);
+                f.locked
+                    .is_none_or(|want| want == locked)
+                    .then(|| SearchRow {
+                        character_id: c.id,
+                        name: c.name.clone(),
+                        level: c.level,
+                        map: c.map,
+                        username: c.username.clone(),
+                        element: c.element,
+                        xu: c.xu,
+                        xu_khoa: c.xu_khoa,
+                        luong: c.luong,
+                        gold_bar: c.gold_bar,
+                        locked_until,
+                        platform: platforms.get(&c.id).copied().unwrap_or(0),
+                    })
             })
             .collect();
+        use std::cmp::Reverse;
         match f.sort {
             PlayerSort::Id => hits.sort_by_key(|r| r.character_id),
-            PlayerSort::LevelDesc => {
-                hits.sort_by_key(|r| (std::cmp::Reverse(r.level), r.character_id))
-            }
+            PlayerSort::LevelDesc => hits.sort_by_key(|r| (Reverse(r.level), r.character_id)),
             PlayerSort::LevelAsc => hits.sort_by_key(|r| (r.level, r.character_id)),
+            PlayerSort::XuDesc => hits.sort_by_key(|r| (Reverse(r.xu), r.character_id)),
+            PlayerSort::XuAsc => hits.sort_by_key(|r| (r.xu, r.character_id)),
+            PlayerSort::LuongDesc => hits.sort_by_key(|r| (Reverse(r.luong), r.character_id)),
+            PlayerSort::LuongAsc => hits.sort_by_key(|r| (r.luong, r.character_id)),
+            PlayerSort::GoldBarDesc => hits.sort_by_key(|r| (Reverse(r.gold_bar), r.character_id)),
+            PlayerSort::GoldBarAsc => hits.sort_by_key(|r| (r.gold_bar, r.character_id)),
         }
         let total = hits.len() as u64;
         let rows = hits

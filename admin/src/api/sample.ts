@@ -135,6 +135,15 @@ const rows: PlayerRow[] = names.map((name, i) => ({
   mapName: maps[i % maps.length].name,
   username: `nguoichoi${String(i + 1).padStart(2, "0")}`,
   online: i % 3 !== 2,
+  element: [1, 2, 4][i % 3],
+  xu: 12_000 * (i + 1) ** 2,
+  xuKhoa: 3_000 * i,
+  luong: i * 45,
+  goldBar: i % 4 === 1 ? i * 2 : 0,
+  locked: i === 6,
+  clanId: null,
+  clanName: null,
+  platform: ["android", "ios", "windows", "unknown"][i % 4],
 }));
 
 for (const r of rows.filter((r) => r.online)) {
@@ -2361,19 +2370,33 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/players") {
     const s = q.get("q") ?? "";
     const num = (k: string) => (q.get(k) ? Number(q.get(k)) : undefined);
-    const [lo, hi, map] = [num("minLevel"), num("maxLevel"), num("map")];
-    const online = q.get("online");
-    const hits = rows.filter(
+    const [lo, hi, map, element] = [num("minLevel"), num("maxLevel"), num("map"), num("element")];
+    const within = (v: number, k: string) => (num(`min${k}`) == null || v >= num(`min${k}`)!) && (num(`max${k}`) == null || v <= num(`max${k}`)!);
+    const [online, locked, clan, platform, ip] = ["online", "locked", "clan", "platform", "ip"].map((k) => q.get(k));
+    const withClan = rows.map((r) => {
+      const c = sampleClans.find((c) => c.roster.some((m) => m.id === r.id));
+      return { ...r, clanId: c?.id ?? null, clanName: c?.name ?? null };
+    });
+    const hits = withClan.filter(
       (r) =>
         (startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
         (lo == null || r.level >= lo) &&
         (hi == null || r.level <= hi) &&
         (map == null || r.map === map) &&
-        (online == null || String(r.online) === online),
+        (online == null || String(r.online) === online) &&
+        (element == null || r.element === element) &&
+        within(r.xu, "Xu") &&
+        within(r.luong, "Luong") &&
+        within(r.goldBar, "GoldBar") &&
+        (locked == null || String(r.locked) === locked) &&
+        (!clan || (clan === "any" ? r.clanId != null : clan === "none" ? r.clanId == null : r.clanId === Number(clan))) &&
+        (!platform || r.platform === platform) &&
+        // Dữ liệu mẫu: mỗi người một IP 10.0.0.<mã>.
+        (!ip || ip === `10.0.0.${r.id}`),
     );
-    const sort = q.get("sort");
-    if (sort === "level") hits.sort((a, b) => b.level - a.level);
-    if (sort === "-level") hits.sort((a, b) => a.level - b.level);
+    const sort = q.get("sort") ?? "id";
+    const key = sort.replace(/^-/, "") as "id" | "level" | "xu" | "luong" | "goldBar";
+    if (sort !== "id") hits.sort((a, b) => (sort.startsWith("-") ? a[key] - b[key] : b[key] - a[key]) || a.id - b.id);
     return page(hits, q);
   }
   let m = p.match(/^\/players\/(\d+)$/);
