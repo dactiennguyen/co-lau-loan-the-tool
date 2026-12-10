@@ -147,6 +147,7 @@ field_too_long = "%{field} dài quá (tối đa %{max} ký tự)"
 from_before_to = "from phải trước to"
 seller_too_long = "Tên người bán dài quá (tối đa %{max} ký tự)"
 price_order = "Giá từ phải ≤ giá tới"
+amount_order = "Khoảng %{field}: số từ phải ≤ số tới"
 # Lịch sử đập mở, đăng nhập, nhật ký
 bad_filter = "%{field} không có: %{value} (%{options})"
 need_username = "Cần tên tài khoản (username)"

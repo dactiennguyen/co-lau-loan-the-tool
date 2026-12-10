@@ -363,6 +363,10 @@ pub enum AdminError {
         max: u64,
     },
     PriceOrder,
+    /// Khoảng số `min…`/`max…` ngược (`field`: tên tham số, ví dụ `xu`).
+    AmountOrder {
+        field: String,
+    },
     // Lịch sử đập mở, đăng nhập, nhật ký
     /// Giá trị lọc không có (`field`: tên tham số; `options`: các giá trị nhận được, cách nhau dấu phẩy).
     BadFilter {
@@ -565,6 +569,7 @@ impl Msg for AdminError {
             Self::AlertPatchEmpty => "admin.alert_patch_empty",
             Self::SellerTooLong { .. } => "admin.seller_too_long",
             Self::PriceOrder => "admin.price_order",
+            Self::AmountOrder { .. } => "admin.amount_order",
         }
     }
 
@@ -703,6 +708,7 @@ impl Msg for AdminError {
             Self::BadSort { sort, options } => {
                 vec![("sort", sort.to_string()), ("options", options.to_string())]
             }
+            Self::AmountOrder { field } => vec![("field", field.clone())],
             Self::FieldTooLong { field, max } => {
                 vec![("field", field.to_string()), ("max", max.to_string())]
             }

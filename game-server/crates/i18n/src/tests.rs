@@ -2497,6 +2497,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::FromBeforeTo), "from phải trước to"),
         (Box::new(E::SellerTooLong { max: 3 }), "Tên người bán dài quá (tối đa 3 ký tự)"),
         (Box::new(E::PriceOrder), "Giá từ phải ≤ giá tới"),
+        (Box::new(E::AmountOrder { field: s("xu") }), "Khoảng xu: số từ phải ≤ số tới"),
         (Box::new(T::ConfigDropBands), "Đồ rơi theo cấp quái"),
         (Box::new(T::ConfigMobDrops), "Đồ rơi riêng từng quái"),
         (Box::new(T::ConfigDropQuality), "Phẩm chất đồ rơi"),

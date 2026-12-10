@@ -42,6 +42,15 @@ pub struct SearchRow {
     pub level: u16,
     pub map: u16,
     pub username: String,
+    pub element: u8,
+    pub xu: u64,
+    pub xu_khoa: u64,
+    pub luong: u64,
+    pub gold_bar: u64,
+    /// Khoá tài khoản tới lúc nào (ms Unix, `Account::locked_until`).
+    pub locked_until: Option<u64>,
+    /// Nền tảng trong báo cáo thiết bị mới nhất (`device::Platform::id`, 0 khi chưa có).
+    pub platform: u8,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -109,10 +118,37 @@ pub struct PlayerFilter {
     pub min_level: Option<u16>,
     pub max_level: Option<u16>,
     pub map: Option<u16>,
-    /// Chỉ các nhân vật này (`exclude` false) hay trừ các nhân vật này (`exclude` true); dùng cho lọc online.
+    /// Hệ (1 Hỏa, 2 Lôi, 4 Thủy).
+    pub element: Option<u8>,
+    /// Khoảng Xu (không khoá), Ken (`luong`), Thanh vàng; hai đầu đều tính.
+    pub xu: AmountRange,
+    pub luong: AmountRange,
+    pub gold_bar: AmountRange,
+    /// Nền tảng trong báo cáo thiết bị mới nhất (`device::Platform::id`).
+    pub platform: Option<u8>,
+    /// Tài khoản từng đăng nhập thành công từ IP này (`login_log`, kết quả `ok`), đúng cả chuỗi.
+    pub ip: Option<String>,
+    /// `Some(true)`: tài khoản còn khoá lúc `now`; `Some(false)`: không khoá.
+    pub locked: Option<bool>,
+    /// ms Unix, mốc để xét `locked`.
+    pub now: u64,
+    /// Chỉ các nhân vật này (`exclude` false) hay trừ các nhân vật này (`exclude` true); dùng cho lọc online, sứ quân.
     pub ids: Option<Vec<i64>>,
     pub exclude: bool,
     pub sort: PlayerSort,
+}
+
+/// Khoảng số `min..=max`; `None` là không chặn đầu đó.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AmountRange {
+    pub min: Option<u64>,
+    pub max: Option<u64>,
+}
+
+impl AmountRange {
+    pub fn has(&self, v: u64) -> bool {
+        self.min.is_none_or(|m| v >= m) && self.max.is_none_or(|m| v <= m)
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -121,6 +157,12 @@ pub enum PlayerSort {
     Id,
     LevelDesc,
     LevelAsc,
+    XuDesc,
+    XuAsc,
+    LuongDesc,
+    LuongAsc,
+    GoldBarDesc,
+    GoldBarAsc,
 }
 
 /// Bộ lọc tin Chợ trời đang bán (`market_all`). Mặc định là mọi tin, mới nhất trước.

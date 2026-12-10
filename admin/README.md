@@ -128,7 +128,7 @@ chỉ ẩn, khoá cho đỡ bấm nhầm.
 |---|---|---|
 | Đăng nhập | `/login` | `POST /auth/login`, `GET /auth/me` |
 | Tổng quan | `/` | `GET /dashboard/overview`, `GET /maps` |
-| Người chơi | `/players` | `GET /players?q=&minLevel=&maxLevel=&map=&online=&sort=&limit=&offset=`, `GET /maps` |
+| Người chơi | `/players` | `GET /players?q=&minLevel=&maxLevel=&map=&online=&element=&minXu=&maxXu=&minLuong=&maxLuong=&minGoldBar=&maxGoldBar=&locked=&clan=&platform=&ip=&sort=&limit=&offset=`, `GET /maps`, `GET /clans?limit=100` (ô Sứ quân) |
 | Một người chơi | `/players/{id}` | `GET /players/{id}`, `POST /players/{id}/kick`, `PATCH /players/{id}`, `POST /accounts/{u}/lock`, `POST /accounts/{u}/unlock`, `GET /maps`; tab Lịch sử: `GET /players/{id}/battles`, `GET /players/{id}/items?source=&item=`, nút Hoàn (`pages/players/RestoreModal.tsx`): `POST /players/{id}/restore` (thử trước rồi gửi), `GET /history/sources`; tab Bạn bè: `GET /players/{id}/friends`; tab Thư: `GET /players/{id}/mails` |
 | Cảnh báo › Cảnh báo | `/alerts` | `GET /alerts?status=&rule=&severity=&characterId=`, `PATCH /alerts/{id}`, `POST /alerts/scan`; số mới trên menu và Tổng quan (`hooks/useAlertCounts.ts`, mỗi phút) |
 | Nhiệm vụ › Nhiệm vụ kẹt | `/quests/stuck` | `GET /quests/stuck` |

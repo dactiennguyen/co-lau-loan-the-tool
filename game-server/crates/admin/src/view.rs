@@ -8,12 +8,15 @@ use utoipa::{IntoParams, ToSchema};
 
 use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
+use game_core::device::Platform;
 use game_core::gear;
 use game_core::market::Listing;
 use game_core::model::{Account, BagItem, Equipped, Player};
 use game_core::wallet::Currency;
 use game_protocol::PROTOCOL_VERSION;
-use game_storage::{AuditFilter, ListingFilter, ListingSort, PlayerFilter, PlayerSort};
+use game_storage::{
+    AmountRange, AuditFilter, ListingFilter, ListingSort, PlayerFilter, PlayerSort,
+};
 
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
 use super::error::{ApiError, ApiResult, PathArg, QueryArg};
@@ -151,7 +154,26 @@ pub(crate) struct SearchQ {
     map: Option<u16>,
     /// `true` chỉ người đang online, `false` chỉ người offline.
     online: Option<bool>,
-    /// `id` (mặc định), `level` (cấp cao trước), `-level` (cấp thấp trước).
+    /// Hệ: 1 Hỏa, 2 Lôi, 4 Thủy.
+    element: Option<u8>,
+    /// Xu (không khoá) từ, tới.
+    min_xu: Option<u64>,
+    max_xu: Option<u64>,
+    /// Ken từ, tới.
+    min_luong: Option<u64>,
+    max_luong: Option<u64>,
+    /// Thanh vàng từ, tới.
+    min_gold_bar: Option<u64>,
+    max_gold_bar: Option<u64>,
+    /// `true` chỉ tài khoản đang bị khoá, `false` chỉ tài khoản không khoá.
+    locked: Option<bool>,
+    /// `any` có sứ quân, `none` không ở sứ quân nào, hay mã một sứ quân.
+    clan: Option<String>,
+    /// Nền tảng trong báo cáo thiết bị mới nhất: `unknown` (chưa có báo cáo), `android`, `ios`, `windows`, `macos`, `linux`.
+    platform: Option<String>,
+    /// Tài khoản từng đăng nhập thành công từ IP này (đúng cả chuỗi).
+    ip: Option<String>,
+    /// `id` (mặc định), `level`/`xu`/`luong`/`goldBar` (lớn trước), thêm `-` phía trước là nhỏ trước.
     sort: Option<String>,
     /// Số dòng tối đa (mặc định 20, tối đa 100).
     limit: Option<usize>,
@@ -169,6 +191,52 @@ pub struct PlayerRow {
     pub map_name: String,
     pub username: String,
     pub online: bool,
+    pub element: u8,
+    pub xu: u64,
+    pub xu_khoa: u64,
+    pub luong: u64,
+    pub gold_bar: u64,
+    /// Tài khoản đang bị khoá.
+    pub locked: bool,
+    /// Sứ quân đang ở (mã, tên).
+    pub clan_id: Option<u32>,
+    pub clan_name: Option<String>,
+    /// Nền tảng trong báo cáo thiết bị mới nhất (`unknown` khi chưa có), như `GET /players/{id}/device`.
+    pub platform: &'static str,
+}
+
+/// Lọc theo tập nhân vật: `(ids, exclude)` là chỉ các nhân vật này hay trừ các nhân vật này; gộp hai tập thành một.
+pub(crate) fn narrow(cur: Option<(Vec<i64>, bool)>, next: (Vec<i64>, bool)) -> (Vec<i64>, bool) {
+    use std::collections::HashSet;
+    let Some((a, a_out)) = cur else { return next };
+    let (b, b_out) = next;
+    let (sa, sb): (HashSet<i64>, HashSet<i64>) =
+        (a.iter().copied().collect(), b.iter().copied().collect());
+    match (a_out, b_out) {
+        (false, false) => (a.into_iter().filter(|x| sb.contains(x)).collect(), false),
+        (false, true) => (a.into_iter().filter(|x| !sb.contains(x)).collect(), false),
+        (true, false) => (b.into_iter().filter(|x| !sa.contains(x)).collect(), false),
+        (true, true) => (sa.union(&sb).copied().collect(), true),
+    }
+}
+
+fn amount(min: Option<u64>, max: Option<u64>, field: &str) -> Result<AmountRange, ApiError> {
+    if let (Some(lo), Some(hi)) = (min, max) {
+        if lo > hi {
+            return Err(ApiError::invalid(AdminError::AmountOrder {
+                field: field.to_string(),
+            }));
+        }
+    }
+    Ok(AmountRange { min, max })
+}
+
+fn bad_filter(field: &str, value: impl ToString, options: &str) -> ApiError {
+    ApiError::invalid(AdminError::BadFilter {
+        field: field.to_string(),
+        value: value.to_string(),
+        options: options.to_string(),
+    })
 }
 
 /// Tìm người chơi, theo mã nhân vật.
@@ -195,20 +263,85 @@ pub(crate) async fn players(
         "id" => PlayerSort::Id,
         "level" => PlayerSort::LevelDesc,
         "-level" => PlayerSort::LevelAsc,
+        "xu" => PlayerSort::XuDesc,
+        "-xu" => PlayerSort::XuAsc,
+        "luong" => PlayerSort::LuongDesc,
+        "-luong" => PlayerSort::LuongAsc,
+        "goldBar" => PlayerSort::GoldBarDesc,
+        "-goldBar" => PlayerSort::GoldBarAsc,
         s => {
             return Err(ApiError::invalid(AdminError::BadSort {
                 sort: s.to_string(),
-                options: "id, level, -level".into(),
+                options: "id, level, -level, xu, -xu, luong, -luong, goldBar, -goldBar".into(),
             }))
         }
     };
+    if let Some(e) = q.element.filter(|e| ![1, 2, 4].contains(e)) {
+        return Err(bad_filter("element", e, "1, 2, 4"));
+    }
+    let platform = match q
+        .platform
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+    {
+        None => None,
+        Some(v) => Some(Platform::all().find(|p| p.code() == v).ok_or_else(|| {
+            let options: Vec<_> = Platform::all().map(Platform::code).collect();
+            bad_filter("platform", v, &options.join(", "))
+        })?),
+    };
+    let ip = q.ip.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    if ip.is_some_and(|s| s.chars().count() > super::logs::SEARCH_MAX) {
+        return Err(ApiError::invalid(AdminError::FieldTooLong {
+            field: "ip".into(),
+            max: super::logs::SEARCH_MAX as u64,
+        }));
+    }
+    let clans = game_server::admin_support::clan_list(&a.shared).await;
+    let clan_of: std::collections::HashMap<i64, (u32, &str)> = clans
+        .iter()
+        .flat_map(|c| {
+            c.members
+                .iter()
+                .map(move |m| (m.id, (c.id, c.name.as_str())))
+        })
+        .collect();
+    let mut ids = q.online.map(|on| (a.shared.presence.online_ids(), !on));
+    if let Some(c) = q.clan.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let set = match c {
+            "any" => (clan_of.keys().copied().collect(), false),
+            "none" => (clan_of.keys().copied().collect(), true),
+            id => {
+                let id: u32 = id
+                    .parse()
+                    .map_err(|_| bad_filter("clan", id, "any, none, mã sứ quân"))?;
+                let members = clans
+                    .iter()
+                    .find(|c| c.id == id)
+                    .map(|c| c.members.iter().map(|m| m.id).collect())
+                    .unwrap_or_default();
+                (members, false)
+            }
+        };
+        ids = Some(narrow(ids, set));
+    }
+    let now = game_core::common::time::now_ms();
     let filter = PlayerFilter {
         query: q.q.clone(),
         min_level: q.min_level,
         max_level: q.max_level,
         map: q.map,
-        ids: q.online.map(|_| a.shared.presence.online_ids()),
-        exclude: q.online == Some(false),
+        element: q.element,
+        xu: amount(q.min_xu, q.max_xu, "xu")?,
+        luong: amount(q.min_luong, q.max_luong, "luong")?,
+        gold_bar: amount(q.min_gold_bar, q.max_gold_bar, "goldBar")?,
+        platform: platform.map(Platform::id),
+        ip: ip.map(str::to_string),
+        locked: q.locked,
+        now,
+        exclude: ids.as_ref().is_some_and(|(_, out)| *out),
+        ids: ids.map(|(v, _)| v),
         sort,
     };
     let r = a.shared.store.search(&filter, limit, offset).await?;
@@ -225,6 +358,15 @@ pub(crate) async fn players(
                 level: s.level,
                 map: s.map,
                 username: s.username,
+                element: s.element,
+                xu: s.xu,
+                xu_khoa: s.xu_khoa,
+                luong: s.luong,
+                gold_bar: s.gold_bar,
+                locked: s.locked_until.is_some_and(|t| now < t),
+                clan_id: clan_of.get(&s.character_id).map(|c| c.0),
+                clan_name: clan_of.get(&s.character_id).map(|c| c.1.to_string()),
+                platform: Platform::from_id(s.platform).code(),
             })
             .collect(),
         total: r.total,

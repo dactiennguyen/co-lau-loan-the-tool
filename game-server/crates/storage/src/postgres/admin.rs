@@ -152,43 +152,72 @@ impl AdminStore for PgStore {
     ) -> BoxFuture<'a, Result<SearchPage, StoreError>> {
         Box::pin(async move {
             let like = like_folded(f.query.trim());
-            const WHERE: &str = "(admin_fold(username) LIKE $1 OR admin_fold(name) LIKE $1)
-                 AND ($2::int IS NULL OR level >= $2) AND ($3::int IS NULL OR level <= $3)
-                 AND ($4::int IS NULL OR map_id = $4)
-                 AND ($5::bigint[] IS NULL OR (id = ANY($5)) <> $6)";
+            const WHERE: &str = "(admin_fold(c.username) LIKE $1 OR admin_fold(c.name) LIKE $1)
+                 AND ($2::int IS NULL OR c.level >= $2) AND ($3::int IS NULL OR c.level <= $3)
+                 AND ($4::int IS NULL OR c.map_id = $4)
+                 AND ($5::bigint[] IS NULL OR (c.id = ANY($5)) <> $6)
+                 AND ($7::smallint IS NULL OR c.element = $7)
+                 AND ($8::bigint IS NULL OR c.xu >= $8) AND ($9::bigint IS NULL OR c.xu <= $9)
+                 AND ($10::bigint IS NULL OR c.luong >= $10) AND ($11::bigint IS NULL OR c.luong <= $11)
+                 AND ($12::bigint IS NULL OR c.gold_bar >= $12) AND ($13::bigint IS NULL OR c.gold_bar <= $13)
+                 AND ($14::smallint IS NULL OR COALESCE(d.platform, 0::smallint) = $14)
+                 AND ($15::text IS NULL OR c.username IN
+                      (SELECT l.username FROM login_log l WHERE l.ip = $15 AND l.result = 'ok'))
+                 AND ($16::bool IS NULL OR (COALESCE(a.locked_until, 0) > $17) = $16)";
+            const FROM: &str = "characters c
+                 LEFT JOIN accounts a ON a.username = c.username
+                 LEFT JOIN device_reports d ON d.character_id = c.id";
             let order = match f.sort {
-                PlayerSort::Id => "id",
-                PlayerSort::LevelDesc => "level DESC, id",
-                PlayerSort::LevelAsc => "level, id",
+                PlayerSort::Id => "c.id",
+                PlayerSort::LevelDesc => "c.level DESC, c.id",
+                PlayerSort::LevelAsc => "c.level, c.id",
+                PlayerSort::XuDesc => "c.xu DESC, c.id",
+                PlayerSort::XuAsc => "c.xu, c.id",
+                PlayerSort::LuongDesc => "c.luong DESC, c.id",
+                PlayerSort::LuongAsc => "c.luong, c.id",
+                PlayerSort::GoldBarDesc => "c.gold_bar DESC, c.id",
+                PlayerSort::GoldBarAsc => "c.gold_bar, c.id",
             };
             let lv = |v: Option<u16>| v.map(i32::from);
-            let total = sqlx::query_scalar::<_, i64>(&format!(
-                "SELECT count(*) FROM characters WHERE {WHERE}"
-            ))
-            .bind(&like)
-            .bind(lv(f.min_level))
-            .bind(lv(f.max_level))
-            .bind(lv(f.map))
-            .bind(&f.ids)
-            .bind(f.exclude)
+            let n = |v: Option<u64>| v.map(big);
+            macro_rules! binds {
+                ($q:expr) => {
+                    $q.bind(&like)
+                        .bind(lv(f.min_level))
+                        .bind(lv(f.max_level))
+                        .bind(lv(f.map))
+                        .bind(&f.ids)
+                        .bind(f.exclude)
+                        .bind(f.element.map(i16::from))
+                        .bind(n(f.xu.min))
+                        .bind(n(f.xu.max))
+                        .bind(n(f.luong.min))
+                        .bind(n(f.luong.max))
+                        .bind(n(f.gold_bar.min))
+                        .bind(n(f.gold_bar.max))
+                        .bind(f.platform.map(i16::from))
+                        .bind(&f.ip)
+                        .bind(f.locked)
+                        .bind(big(f.now))
+                };
+            }
+            let total = binds!(sqlx::query_scalar::<_, i64>(&format!(
+                "SELECT count(*) FROM {FROM} WHERE {WHERE}"
+            )))
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
-            let rows = sqlx::query(&format!(
-                "SELECT id, name, level, map_id, username FROM characters WHERE {WHERE}
-                 ORDER BY {order} LIMIT $7 OFFSET $8"
-            ))
-            .bind(&like)
-            .bind(lv(f.min_level))
-            .bind(lv(f.max_level))
-            .bind(lv(f.map))
-            .bind(&f.ids)
-            .bind(f.exclude)
+            let rows = binds!(sqlx::query(&format!(
+                "SELECT c.id, c.name, c.level, c.map_id, c.username, c.element, c.xu, c.xu_khoa, c.luong,
+                        c.gold_bar, a.locked_until, COALESCE(d.platform, 0::smallint) AS platform
+                 FROM {FROM} WHERE {WHERE} ORDER BY {order} LIMIT $18 OFFSET $19"
+            )))
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
+            let u = |r: &sqlx::postgres::PgRow, c: &str| r.get::<i64, _>(c).max(0) as u64;
             Ok(SearchPage {
                 rows: rows
                     .iter()
@@ -198,6 +227,15 @@ impl AdminStore for PgStore {
                         level: r.get::<i32, _>("level") as u16,
                         map: r.get::<i32, _>("map_id") as u16,
                         username: r.get("username"),
+                        element: r.get::<i16, _>("element") as u8,
+                        xu: u(r, "xu"),
+                        xu_khoa: u(r, "xu_khoa"),
+                        luong: u(r, "luong"),
+                        gold_bar: u(r, "gold_bar"),
+                        locked_until: r
+                            .get::<Option<i64>, _>("locked_until")
+                            .map(|t| t.max(0) as u64),
+                        platform: r.get::<i16, _>("platform") as u8,
                     })
                     .collect(),
                 total: total.max(0) as u64,

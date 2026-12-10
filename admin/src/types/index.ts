@@ -112,6 +112,18 @@ export interface PlayerRow {
   mapName: string;
   username: string;
   online: boolean;
+  /** 1 Hỏa, 2 Lôi, 4 Thủy. */
+  element: number;
+  xu: number;
+  xuKhoa: number;
+  luong: number;
+  goldBar: number;
+  /** Tài khoản đang bị khoá. */
+  locked: boolean;
+  clanId: number | null;
+  clanName: string | null;
+  /** Nền tảng trong báo cáo thiết bị mới nhất (`unknown` khi chưa có), mã như `PLATFORM_LABELS`. */
+  platform: string;
 }
 
 export interface Line {

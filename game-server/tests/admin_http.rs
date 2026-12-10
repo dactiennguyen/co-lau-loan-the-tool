@@ -250,12 +250,27 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(found["total"], 1, "{found}");
     assert_eq!(found["items"][0]["id"], id);
     // Lọc (cấp đã sửa thành 7, đã bị đẩy ra nên offline).
-    let map = store.character(&user).await.unwrap().unwrap().map;
+    let ch = store.character(&user).await.unwrap().unwrap();
+    let (map, element, xu) = (ch.map, ch.element, ch.xu);
     for (query, want) in [
         (
             format!("q=AD{tag}&minLevel=7&maxLevel=7&map={map}&online=false"),
             1,
         ),
+        (
+            format!("q=AD{tag}&element={element}&minXu={xu}&maxXu={xu}&maxLuong=0&maxGoldBar=0"),
+            1,
+        ),
+        (format!("q=AD{tag}&minXu={}", xu + 1), 0),
+        (
+            format!("q=AD{tag}&locked=false&platform=unknown&clan=none"),
+            1,
+        ),
+        (format!("q=AD{tag}&locked=true"), 0),
+        (format!("q=AD{tag}&clan=any"), 0),
+        (format!("q=AD{tag}&ip=203.0.113.250"), 0),
+        (format!("q=AD{tag}&sort=xu"), 1),
+        (format!("q=AD{tag}&sort=-goldBar"), 1),
         (format!("q=AD{tag}&minLevel=8"), 0),
         (format!("q=AD{tag}&online=true"), 0),
         (format!("q=AD{tag}&map={}", map + 1), 0),
