@@ -20711,9 +20711,14 @@
                 "stack",
                 "level",
                 "rollable",
-                "sell"
+                "sell",
+                "fixed"
               ],
               "properties": {
+                "fixed": {
+                  "type": "boolean",
+                  "description": "Trang bị cố định (không ra ở rơi theo cấp, chế đồ ngẫu nhiên; cánh 51, đồ nhiệm vụ…)."
+                },
                 "gender": {
                   "type": [
                     "integer",
@@ -24793,9 +24798,14 @@
           "stack",
           "level",
           "rollable",
-          "sell"
+          "sell",
+          "fixed"
         ],
         "properties": {
+          "fixed": {
+            "type": "boolean",
+            "description": "Trang bị cố định (không ra ở rơi theo cấp, chế đồ ngẫu nhiên; cánh 51, đồ nhiệm vụ…)."
+          },
           "gender": {
             "type": [
               "integer",

@@ -31,6 +31,11 @@ pub struct CraftOutput {
     pub qty: u16,
     #[serde(default)]
     pub roll: bool,
+    /// Trang bị ngẫu nhiên (`slot`): chỉ bốc trong các món này, `[mã, trọng số]` (admin lưu phần vạn mỗi giới tính; project
+    /// đặt 10/12 theo yêu cầu người dùng). Nhân vật chỉ bốc món đúng giới tính hay món chung, tỉ lệ = trọng số / tổng của
+    /// các món đó. Trống (mặc định): chia đều mọi trang bị cùng ô, cùng cấp, đúng giới tính như cũ.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<(u32, u16)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -62,16 +67,62 @@ pub struct CraftDef {
     /// Phẩm chất của trang bị ngẫu nhiên.
     #[serde(default)]
     pub quality: u8,
-    /// Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`).
+    /// Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`). Bản cũ của `quality_weights`.
     #[serde(default)]
     pub epic_rate: u8,
-    /// Món ra luôn khoá giao dịch.
+    /// Trọng số ra từng phẩm chất của trang bị ngẫu nhiên, theo mã phẩm chất `[Thường, Hiếm, Quý, Sử Thi]`: tỉ lệ = trọng
+    /// số / tổng (admin lưu theo điểm phần vạn, 100% = 10 000; project đặt 10/12 theo yêu cầu người dùng). Toàn 0: dùng
+    /// `quality` và `epic_rate` như bản cũ ([`Self::quality_odds`]).
+    #[serde(default)]
+    pub quality_weights: [u16; QUALITIES],
+    /// Món ra luôn khoá giao dịch. Bản cũ của `lock_rate`.
     #[serde(default)]
     pub locked: bool,
+    /// Tỉ lệ món ra khoá giao dịch, phần vạn (10 000 = luôn khoá, 0 = không khoá; project đặt 10/12 theo yêu cầu người
+    /// dùng, như % không khoá của rương rơi). Trống: theo `locked` ([`Self::lock_odds`]). Trả phí bằng Xu khóa hay lấy phải
+    /// bản khoá của `lock_from` thì vẫn luôn khoá.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_rate: Option<u16>,
     /// Lấy phải bản khoá giao dịch của một trong các nguyên liệu này (bản khoá lấy trước) thì món ra khoá [Đo CR1 lời cửa
     /// sổ cánh, Băng Kiếm: "Kim, Huyết khoá dùng trước, có dùng thì … khoá giao dịch"].
     #[serde(default)]
     pub lock_from: Vec<u32>,
+}
+
+/// Số phẩm chất (`Quality`, mã 0..=3), độ dài của `quality_weights`.
+pub const QUALITIES: usize = Quality::MAX_ID as usize + 1;
+
+/// Thang của `lock_rate`: phần vạn.
+pub const LOCK_SCALE: u16 = 10_000;
+
+impl CraftDef {
+    /// Phần vạn món ra khoá: `lock_rate` nếu có (chặn ở 10 000), không thì 10 000 khi `locked`, 0 khi không.
+    pub fn lock_odds(&self) -> u16 {
+        match self.lock_rate {
+            Some(r) => r.min(LOCK_SCALE),
+            None if self.locked => LOCK_SCALE,
+            None => 0,
+        }
+    }
+
+    /// Trọng số ra từng phẩm chất (`[Thường, Hiếm, Quý, Sử Thi]`): `quality_weights` nếu có, không thì suy từ bản cũ trên
+    /// thang 100 (`quality`, cộng `epic_rate`% Sử Thi khi `quality` dưới Sử Thi).
+    pub fn quality_odds(&self) -> [u16; QUALITIES] {
+        if self.quality_weights.iter().any(|&w| w > 0) {
+            return self.quality_weights;
+        }
+        let mut r = [0u16; QUALITIES];
+        let q = (self.quality as usize).min(QUALITIES - 1);
+        let epic = Quality::Epic.id() as usize;
+        let e = if q < epic {
+            self.epic_rate.min(100) as u16
+        } else {
+            0
+        };
+        r[q] = 100 - e;
+        r[epic] += e;
+        r
+    }
 }
 
 pub const GROUP_GEAR: u8 = 0;
@@ -102,6 +153,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if c.xu_khoa && c.xu == 0 {
             out.push(format!("{at}: xu_khoa cần phí xu > 0"));
         }
+        if c.lock_rate.is_some_and(|r| r > LOCK_SCALE) {
+            out.push(format!("{at}: lock_rate 0–{LOCK_SCALE}"));
+        }
         for id in &c.lock_from {
             if !c.inputs.iter().any(|&(i, _)| i == *id) {
                 out.push(format!("{at}: lock_from {id} không phải nguyên liệu"));
@@ -120,6 +174,24 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         let o = &c.output;
         match (o.item, o.slot) {
             (0, Some(slot)) => {
+                // Như ô chọn của admin: cùng ô, cùng cấp món ra, không phải trang bị cố định.
+                for &(id, _) in &o.items {
+                    if !cat
+                        .item(id)
+                        .and_then(|i| i.equip.as_ref())
+                        .is_some_and(|e| e.slot == slot && e.level == o.level && !e.fixed)
+                    {
+                        out.push(format!(
+                            "{at}: output.items {id} không phải trang bị {slot:?} cấp {} (không cố định)",
+                            o.level
+                        ));
+                    }
+                }
+                if !o.items.is_empty() && o.items.iter().all(|&(_, w)| w == 0) {
+                    out.push(format!(
+                        "{at}: output.items cần ít nhất một món trọng số > 0"
+                    ));
+                }
                 if !cat.items.iter().any(|i| {
                     i.equip
                         .as_ref()
@@ -132,6 +204,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 }
             }
             (id, None) if id != 0 => {
+                if !o.items.is_empty() {
+                    out.push(format!("{at}: output.items chỉ dùng với slot"));
+                }
                 if cat.item(id).is_none() {
                     out.push(format!("{at}: món ra {id} không có"));
                 } else if o.roll

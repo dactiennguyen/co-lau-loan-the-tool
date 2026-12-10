@@ -1,15 +1,14 @@
 import { Checkbox, Radio, Select, Space, Switch, Typography } from 'antd'
-import { LockOutlined, UnlockOutlined } from '@ant-design/icons'
+import type { Pins } from '@/components/config/ShareInput'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { craftPerSuccess } from '@/lib/odds'
-import { rateInput } from '@/components/config/Explain'
 import { GAME } from '@/theme'
 import type { CraftDef, CraftOutput, EquipSlotName } from '@/types'
-
-const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
+import { OutputOddsEditor, setOutputItems } from './OutputOdds'
+import { LockOddsEditor, QualityOddsEditor, qualityShares, rollsQuality, setLock, setOdds } from './QualityOdds'
 
 export const SLOT_OPTIONS: { value: EquipSlotName; label: string }[] = [
   { value: 'weapon', label: 'Vũ khí' },
@@ -100,8 +99,7 @@ function PerSuccess({ craft }: { craft: CraftDef }) {
   const names = useItemNames([...craft.inputs, ...craft.fail_lose].map((x) => x[0]))
   const r = craftPerSuccess(craft.rate, craft.inputs, craft.fail_lose, craft.xu)
   if (!r) return null
-  const random = craft.output.slot != null || craft.output.roll
-  const epic = random && craft.quality < 3 && craft.epic_rate > 0 ? craft.epic_rate : 0
+  const epic = rollsQuality(craft) ? qualityShares(craft)[3] : 0
   return (
     <div style={{ minWidth: 240 }}>
       <Typography.Text strong>Mỗi món ra, trung bình</Typography.Text>
@@ -123,7 +121,7 @@ function PerSuccess({ craft }: { craft: CraftDef }) {
         ))}
         {epic > 0 && (
           <div style={{ color: GAME.quality[3] }}>
-            {QUALITY_NAMES[3]}: {epic}% mỗi món, trung bình {avg(100 / epic)} món ra mới có 1 (≈ {avg((100 / epic) * r.tries)} lần chế)
+            {QUALITY_NAMES[3]}: {avg(epic)}% mỗi món, trung bình {avg(100 / epic)} món ra mới có 1 (≈ {avg((100 / epic) * r.tries)} lần chế)
           </div>
         )}
       </div>
@@ -132,7 +130,7 @@ function PerSuccess({ craft }: { craft: CraftDef }) {
 }
 
 /** Phần mở rộng của một công thức: nguyên liệu, món ra, món mất khi thất bại. */
-export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (fn: (c: CraftDef) => void) => void }) {
+export function CraftDetail({ craft, crafts, pins, onChange }: { craft: CraftDef; crafts: CraftDef[]; pins: Pins; onChange: (fn: (c: CraftDef) => void) => void }) {
   return (
     // width 0 + minWidth 100%: phần mở rộng không kéo rộng bảng, chỉ lấp đúng bề ngang đang có rồi xuống dòng.
     <div style={{ width: 0, minWidth: '100%', boxSizing: 'border-box', display: 'flex', flexWrap: 'wrap', gap: '16px 32px', padding: '4px 8px' }}>
@@ -146,25 +144,19 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
       <div style={{ maxWidth: 340 }}>
         <Typography.Text strong>Món ra</Typography.Text>
         <div style={{ marginTop: 6 }}>
-          <OutputEditor value={craft.output} onChange={(v) => onChange((c) => void (c.output = v))} />
+          <OutputEditor
+            value={craft.output}
+            onChange={(v) =>
+              onChange((c) => {
+                // Đổi ô hay cấp thì danh sách món ra cũ không còn đúng: về chia đều.
+                const same = v.slot === c.output.slot && v.level === c.output.level && v.item === c.output.item
+                c.output = { ...v }
+                if (!same) delete c.output.items
+              })
+            }
+          />
         </div>
         <Space wrap size={[16, 8]} style={{ marginTop: 10 }}>
-          {(craft.output.slot != null || craft.output.roll) && (
-            <Space size={6}>
-              <Typography.Text type="secondary">Phẩm chất</Typography.Text>
-              <Select size="small" aria-label="Phẩm chất trang bị ngẫu nhiên" value={craft.quality} options={QUALITY_OPTIONS} onChange={(v) => onChange((c) => void (c.quality = v))} style={{ width: 100 }} />
-            </Space>
-          )}
-          {(craft.output.slot != null || craft.output.roll) && craft.quality < 3 && (
-            <Space size={6}>
-              <Typography.Text type="secondary">Ra {QUALITY_NAMES[3]}</Typography.Text>
-              <IntInput size="small" aria-label="Tỉ lệ ra Sử Thi" min={0} max={100} width={80} suffix="%" {...rateInput(craft.epic_rate)} value={craft.epic_rate} onChange={(v) => onChange((c) => void (c.epic_rate = v))} />
-            </Space>
-          )}
-          <Space size={6}>
-            <Switch size="small" aria-label="Món ra khoá giao dịch" checkedChildren={<LockOutlined />} unCheckedChildren={<UnlockOutlined />} checked={craft.locked} onChange={(v) => onChange((c) => void (c.locked = v))} />
-            <Typography.Text type="secondary">Khoá giao dịch</Typography.Text>
-          </Space>
           <Space size={6}>
             <Switch
               size="small"
@@ -178,6 +170,29 @@ export function CraftDetail({ craft, onChange }: { craft: CraftDef; onChange: (f
         </Space>
         <LockFrom craft={craft} onChange={onChange} />
       </div>
+      <div>
+        <Typography.Text strong>Khóa giao dịch món ra</Typography.Text>
+        <div style={{ marginTop: 6 }}>
+          <LockOddsEditor craft={craft} pins={pins} pinKey={`craft-lock-${craft.id}`} onChange={(r) => onChange((c) => setLock(c, r))} />
+        </div>
+        <Hint>Trả Xu khóa hay dùng nguyên liệu khóa thì món ra luôn khóa</Hint>
+      </div>
+      {craft.output.slot != null && (
+        <div>
+          <Typography.Text strong>Món ra cụ thể</Typography.Text>
+          <div style={{ marginTop: 6 }}>
+            <OutputOddsEditor craft={craft} crafts={crafts} pins={pins} pinKey={`craft-out-${craft.id}`} onChange={(v) => onChange((c) => setOutputItems(c, v))} />
+          </div>
+        </div>
+      )}
+      {rollsQuality(craft) && (
+        <div>
+          <Typography.Text strong>Phẩm chất món ra</Typography.Text>
+          <div style={{ marginTop: 6 }}>
+            <QualityOddsEditor craft={craft} pins={pins} pinKey={`craft-${craft.id}`} onChange={(w) => onChange((c) => setOdds(c, [...w]))} />
+          </div>
+        </div>
+      )}
       <div>
         <Typography.Text strong>Thất bại thì mất</Typography.Text>
         <div style={{ marginTop: 6 }}>

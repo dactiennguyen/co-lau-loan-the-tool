@@ -9,11 +9,13 @@ import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { nextId } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
-import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
+import { itemName as nameOf } from '@/lib/constants'
 import type { CraftDef } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { CraftDetail, slotLabel } from './CraftDetail'
 import { CraftGrid } from './CraftGrid'
+import { LockTag, QualityTags, lockOdds, rollsQuality } from './QualityOdds'
+import { usePins } from '@/components/config/ShareInput'
 
 const GROUPS = ['Trang bị', 'Cánh', 'Băng Kiếm']
 const GROUP_OPTIONS = GROUPS.map((label, value) => ({ value, label }))
@@ -31,6 +33,7 @@ const kindLabel = (k: string) => (k.startsWith('slot:') ? slotLabel(k.slice(5) a
  */
 export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
   const { modal } = App.useApp()
+  const pins = usePins()
   const rows = useMemo(() => cfg.draft ?? [], [cfg.draft])
   const [expanded, setExpanded] = useState<string[]>([])
   const names = useItemNames(rows.flatMap((c) => [...c.inputs.map((x) => x[0]), ...(c.output.slot == null ? [c.output.item] : [])]))
@@ -123,11 +126,10 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
             → {c.output.slot != null ? `${slotLabel(c.output.slot)} cấp ${c.output.level} ngẫu nhiên` : itemName(c.output.item)}
             {c.output.qty > 1 ? ` ×${c.output.qty}` : ''}
           </Typography.Text>
-          {(c.locked || c.xu_khoa || c.lock_from.length > 0 || ((c.output.slot != null || c.output.roll) && c.quality > 0)) && (
+          {(lockOdds(c) > 0 || c.xu_khoa || c.lock_from.length > 0 || rollsQuality(c)) && (
             <div>
-              {(c.output.slot != null || c.output.roll) && c.quality > 0 && <Tag color={QUALITY_COLORS[c.quality]}>{QUALITY_NAMES[c.quality]}</Tag>}
-              {(c.output.slot != null || c.output.roll) && c.quality < 3 && c.epic_rate > 0 && <Tag color={QUALITY_COLORS[3]}>{c.epic_rate}% {QUALITY_NAMES[3]}</Tag>}
-              {c.locked && <Tag>khoá</Tag>}
+              {rollsQuality(c) && <QualityTags craft={c} />}
+              {lockOdds(c) > 0 && <LockTag craft={c} />}
               {c.lock_from.length > 0 && <Tag>khoá theo nguyên liệu</Tag>}
             </div>
           )}
@@ -200,14 +202,15 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
         <Explain title="Chế tạo tính thế nào">
           Mỗi lần chế trả phí rồi bốc theo <b>tỉ lệ</b>: thành công thì mất nguyên liệu và nhận món; thất bại thì mất phí và món
           ở ô “Thất bại thì mất” (trống: mất cả nguyên liệu). Tỉ lệ 50% là trung bình 2 lần mới ra 1 món, tức tốn gấp đôi phí và
-          phần nguyên liệu mất khi thất bại. Trang bị ngẫu nhiên có thể ra Sử Thi theo % riêng (bốc sau khi thành công). Bảng
-          món × bậc sửa nhanh tỉ lệ và phí; “Sửa đủ” hoặc mở một dòng ở danh sách (dấu + bên trái) để sửa nguyên liệu, món ra,
-          phẩm chất, khoá, món mất khi thất bại và xem chi phí trung bình mỗi món. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
+          phần nguyên liệu mất khi thất bại. Thành công thì trang bị ra bốc <b>phẩm chất</b> theo tỉ lệ Thường / Hiếm / Quý / Sử
+          Thi (luôn cộng đủ 100%). Trang bị gom theo <b>bậc nguyên liệu</b>: đầu mỗi bậc đặt chung tỉ lệ thành công, cấp cần, khoá
+          và phẩm chất cho cả 6 món; bảng dưới sửa số nguyên liệu, phí từng món. “Sửa đủ” hoặc mở một dòng ở danh sách (dấu +
+          bên trái) để sửa riêng một món: nguyên liệu, món ra, phẩm chất, khoá, món mất khi thất bại, chi phí trung bình. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
         </Explain>
         <RateLegend />
         <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} công thức</Typography.Text>} />
-        <Card size="small" title="Trang bị: món × bậc" extra={<Typography.Text type="secondary">Cánh, Băng Kiếm và món cố định ở danh sách dưới</Typography.Text>}>
-          <CraftGrid rows={rows} itemName={itemName} mark={mark} onSet={setAt} onOpen={open} />
+        <Card size="small" title="Trang bị theo bậc nguyên liệu" extra={<Typography.Text type="secondary">Cánh, Băng Kiếm và món cố định ở danh sách dưới</Typography.Text>}>
+          <CraftGrid rows={rows} itemName={itemName} mark={mark} onSet={setAt} onOpen={open} pins={pins} />
         </Card>
         <div ref={listRef} />
         {(kinds.length > 1 || shown === OTHER) && (
@@ -237,7 +240,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
           expandable={{
             expandedRowKeys: expanded,
             onExpand: (open, c) => setExpanded((e) => (open ? [...e, c._key] : e.filter((k) => k !== c._key))),
-            expandedRowRender: (c) => <CraftDetail craft={c} onChange={(fn) => setAt(Number(c._key), fn)} />,
+            expandedRowRender: (c) => <CraftDetail craft={c} crafts={rows} pins={pins} onChange={(fn) => setAt(Number(c._key), fn)} />,
           }}
           locale={{ emptyText: 'Chưa có công thức nào' }}
         />
@@ -259,6 +262,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
                 fail_lose: [],
                 quality: 0,
                 epic_rate: 0,
+                quality_weights: [0, 0, 0, 0],
                 locked: false,
                 lock_from: [],
               }),

@@ -7,7 +7,6 @@ pub use config::*;
 pub use messages::{CraftError, CraftNotice};
 
 use crate::action::{GameError, Outcome};
-use crate::common::Quality;
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind, ActionResult, Spent};
 use crate::items::{self, Grant};
@@ -105,6 +104,9 @@ fn locked_count(bag: &[BagItem], ids: &[u32]) -> u32 {
 fn pick_gear(cat: &Catalog, p: &Player, c: &CraftDef, rng: &mut Rng) -> Option<u32> {
     let slot = c.output.slot?;
     let gender = p.character.appearance[0];
+    if let Some(item) = pick_listed(cat, c, gender, rng) {
+        return Some(item);
+    }
     let pool: Vec<u32> = cat
         .items
         .iter()
@@ -121,6 +123,36 @@ fn pick_gear(cat: &Catalog, p: &Player, c: &CraftDef, rng: &mut Rng) -> Option<u
     (!pool.is_empty()).then(|| pool[rng.below(pool.len())])
 }
 
+/// Bốc trong `output.items` theo trọng số, chỉ các món đúng giới tính hay món chung có trọng số > 0. `None` khi danh sách
+/// trống hay không còn món nào hợp (khi đó bốc đều như cũ, [`pick_gear`]).
+fn pick_listed(cat: &Catalog, c: &CraftDef, gender: u8, rng: &mut Rng) -> Option<u32> {
+    let fits: Vec<(u32, u32)> = c
+        .output
+        .items
+        .iter()
+        .filter(|&&(id, w)| {
+            w > 0
+                && cat
+                    .item(id)
+                    .and_then(|i| i.equip.as_ref())
+                    .is_some_and(|e| e.gender.is_none_or(|g| g == gender))
+        })
+        .map(|&(id, w)| (id, w as u32))
+        .collect();
+    let total: u32 = fits.iter().map(|&(_, w)| w).sum();
+    if total == 0 {
+        return None;
+    }
+    let r = rng.below(total as usize) as u32;
+    let mut acc = 0;
+    fits.iter()
+        .find(|&&(_, w)| {
+            acc += w;
+            r < acc
+        })
+        .map(|&(id, _)| id)
+}
+
 /// Món có công thức riêng (Băng Kiếm) không ra từ công thức trang bị ngẫu nhiên [project đặt 05/12 theo yêu cầu người dùng].
 fn own_recipe(cat: &Catalog, item: u32) -> bool {
     cat.crafts
@@ -128,28 +160,48 @@ fn own_recipe(cat: &Catalog, item: u32) -> bool {
         .any(|c| c.output.slot.is_none() && c.output.item == item)
 }
 
-/// Một trang bị chế ra: hệ ngẫu nhiên, mã bốc chỉ số riêng (món bốc được), phẩm chất `quality` hay `epic_rate`% Sử Thi.
+/// Một trang bị chế ra: hệ ngẫu nhiên, mã bốc chỉ số riêng (món bốc được), phẩm chất bốc theo [`CraftDef::quality_odds`].
 fn rolled_gear(cat: &Catalog, c: &CraftDef, item: u32, locked: bool, rng: &mut Rng) -> Grant {
-    let mut g = Grant {
-        locked,
-        element: crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())],
-        quality: c.quality,
-        roll: if crate::gear::rollable(cat, item) {
-            crate::gear::new_roll(rng)
-        } else {
-            0
-        },
-        ..Grant::new(item, 1)
+    let element = crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())];
+    let roll = if crate::gear::rollable(cat, item) {
+        crate::gear::new_roll(rng)
+    } else {
+        0
     };
-    let epic = Quality::Epic.id();
-    if c.quality < epic && c.epic_rate > 0 && rng.below(100) < c.epic_rate as usize {
-        g.quality = epic;
+    Grant {
+        locked,
+        element,
+        quality: roll_quality(&c.quality_odds(), rng),
+        roll,
+        ..Grant::new(item, 1)
     }
-    g
+}
+
+/// Bốc phẩm chất theo trọng số `odds`. Chỉ lấy số ngẫu nhiên khi có hơn một phẩm chất. Xét từ phẩm cao xuống: số `r` (dưới
+/// tổng trọng số) nhỏ hơn trọng số Sử Thi thì Sử Thi, rồi tới Quý..., nên bản cũ "Quý + 10% Sử Thi" (trọng số 90, 10) bốc
+/// y như trước (`r` < 10 của 100).
+fn roll_quality(odds: &[u16; QUALITIES], rng: &mut Rng) -> u8 {
+    let ids: Vec<usize> = (0..QUALITIES).rev().filter(|&q| odds[q] > 0).collect();
+    match ids.as_slice() {
+        [] => 0,
+        [one] => *one as u8,
+        _ => {
+            let total: u32 = ids.iter().map(|&q| odds[q] as u32).sum();
+            let r = rng.below(total as usize) as u32;
+            let mut acc = 0u32;
+            for &q in &ids {
+                acc += odds[q] as u32;
+                if r < acc {
+                    return q as u8;
+                }
+            }
+            ids[ids.len() - 1] as u8
+        }
+    }
 }
 
 /// Chế một lần (`times` phải là 1): trả phí, bốc tỉ lệ; thành công thì mất `inputs` và nhận món, thất bại thì mất
-/// `fail_lose` (hay `inputs`). Nguyên liệu lấy bản khoá trước (`items::remove`). Món ra khoá khi `locked`, khi trả phí
+/// `fail_lose` (hay `inputs`). Nguyên liệu lấy bản khoá trước (`items::remove`). Món ra khoá theo `lock_rate` (`locked`), khi trả phí
 /// bằng Xu khóa, hay khi lấy phải bản khoá của `lock_from`. Thiếu chỗ cho món ra thì không làm gì.
 pub fn craft(
     cat: &Catalog,
@@ -193,7 +245,14 @@ pub fn craft(
     if c.xu > 0 {
         wallet::pay(&mut p.character, fee, c.xu)?;
     }
-    let locked = c.locked || used_locked || (c.xu > 0 && fee == Currency::XuKhoa);
+    let forced = used_locked || (c.xu > 0 && fee == Currency::XuKhoa);
+    // Chỉ bốc khi tỉ lệ khoá lưng chừng và thành công, để công thức luôn khoá / không khoá giữ nguyên chuỗi số ngẫu nhiên.
+    let locked = forced
+        || match c.lock_odds() {
+            0 => false,
+            LOCK_SCALE => true,
+            r => ok && (rng.below(LOCK_SCALE as usize) as u16) < r,
+        };
     let mut made = Crafted {
         id,
         times: 1,

@@ -1,5 +1,6 @@
 use super::*;
 use crate::action::Notice;
+use crate::common::Quality;
 use crate::data::EquipSlot;
 use crate::model::{BagItem, Character};
 use std::collections::HashSet;
@@ -423,11 +424,176 @@ fn epic_count(cat: &Catalog) -> usize {
 fn gear_recipes_come_out_epic_one_time_in_ten() {
     let mut cat = Catalog::builtin();
     let gear = cat.crafts.iter().filter(|c| c.output.slot.is_some());
-    assert!(gear.clone().count() == 18 && gear.clone().all(|c| c.epic_rate == 10));
+    assert!(gear.clone().count() == 18 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
     let n = epic_count(&cat);
     assert!((20..=60).contains(&n), "10%: {n}/400");
-    cat.crafts.iter_mut().for_each(|c| c.epic_rate = 0);
-    assert_eq!(epic_count(&cat), 0, "epic_rate 0: luôn đúng quality");
+    cat.crafts
+        .iter_mut()
+        .for_each(|c| c.quality_weights = [0, 0, 100, 0]);
+    assert_eq!(epic_count(&cat), 0, "Quý 100%: luôn Quý");
+}
+
+/// Bản cũ (quality + epic_rate, chưa có quality_weights) bốc y như bảng % tương ứng: cùng seed, cùng phẩm chất.
+#[test]
+fn old_quality_and_epic_rate_roll_the_same_as_the_matching_rates() {
+    let mut cat = Catalog::builtin();
+    let qualities = |cat: &Catalog| -> Vec<u8> {
+        (0..200u64)
+            .map(|seed| {
+                let mut p = at_smith(cat, 60, 30_000, &[(599, 24), (611, 24)]);
+                let made = craft(cat, &mut p, 11, 1, seed, &mut Outcome::default()).unwrap();
+                p.bag
+                    .iter()
+                    .find(|b| b.item_id == made.items[0])
+                    .unwrap()
+                    .quality
+            })
+            .collect()
+    };
+    let new = qualities(&cat);
+    for c in &mut cat.crafts {
+        c.quality_weights = [0; QUALITIES];
+        c.quality = 2;
+        c.epic_rate = 10;
+    }
+    assert_eq!(cat.crafts[10].quality_odds(), [0, 0, 90, 10]);
+    assert_eq!(qualities(&cat), new);
+}
+
+/// Bốn phẩm chất theo trọng số phần vạn: Thường 40%, Hiếm 30%, Quý 20%, Sử Thi 10% trên 2.000 lần, lệch không quá 4 điểm %.
+#[test]
+fn quality_weights_split_crafted_gear_into_four_qualities() {
+    let mut cat = Catalog::builtin();
+    cat.crafts
+        .iter_mut()
+        .for_each(|c| c.quality_weights = [4000, 3000, 2000, 1000]);
+    let mut seen = [0usize; QUALITIES];
+    for seed in 0..2000u64 {
+        let mut p = at_smith(&cat, 60, 30_000, &[(599, 24), (611, 24)]);
+        let made = craft(&cat, &mut p, 11, 1, seed, &mut Outcome::default()).unwrap();
+        seen[p
+            .bag
+            .iter()
+            .find(|b| b.item_id == made.items[0])
+            .unwrap()
+            .quality as usize] += 1;
+    }
+    for (q, want) in [40, 30, 20, 10].into_iter().enumerate() {
+        let got = seen[q] * 100 / 2000;
+        assert!(
+            got.abs_diff(want) <= 4,
+            "phẩm {q}: {got}% (muốn {want}%), {seen:?}"
+        );
+    }
+}
+
+/// Tỉ lệ khoá phần vạn: 30% khoá trên 2.000 lần (lệch không quá 4 điểm %); trống thì theo `locked`; 0% vẫn khoá khi trả Xu khóa.
+#[test]
+fn lock_rate_locks_that_share_of_crafted_gear() {
+    let mut cat = Catalog::builtin();
+    assert!(cat
+        .crafts
+        .iter()
+        .all(|c| c.lock_rate.is_none() && c.lock_odds() == 0));
+    cat.crafts.iter_mut().for_each(|c| c.lock_rate = Some(3000));
+    let locked = (0..2000u64)
+        .filter(|&seed| {
+            let mut p = at_smith(&cat, 60, 30_000, &[(599, 24), (611, 24)]);
+            let made = craft(&cat, &mut p, 11, 1, seed, &mut Outcome::default()).unwrap();
+            p.bag
+                .iter()
+                .find(|b| b.item_id == made.items[0])
+                .unwrap()
+                .locked
+        })
+        .count();
+    assert!((520..=680).contains(&locked), "30%: {locked}/2000");
+
+    cat.crafts.iter_mut().for_each(|c| {
+        c.lock_rate = None;
+        c.locked = true;
+    });
+    assert_eq!(cat.crafts[10].lock_odds(), LOCK_SCALE);
+    cat.crafts.iter_mut().for_each(|c| {
+        c.locked = false;
+        c.lock_rate = Some(0);
+    });
+    let mut p = at_smith(&cat, 31, 0, &[(598, 24), (610, 24)]);
+    p.character.xu_khoa = 5_000;
+    let made = craft(&cat, &mut p, 10, 1, 7, &mut Outcome::default()).unwrap();
+    assert!(
+        p.bag
+            .iter()
+            .find(|b| b.item_id == made.items[0])
+            .unwrap()
+            .locked,
+        "trả Xu khóa: luôn khoá"
+    );
+}
+
+/// Danh sách món ra: chỉ bốc trong danh sách theo trọng số và đúng giới tính; trống thì bốc đều như cũ (cùng seed, cùng món).
+#[test]
+fn output_items_pick_only_the_listed_gear_by_weight() {
+    let mut cat = Catalog::builtin();
+    let made = |cat: &Catalog, seed: u64| {
+        let mut p = at_smith(cat, 60, 30_000, &[(599, 24), (611, 24)]);
+        craft(cat, &mut p, 11, 1, seed, &mut Outcome::default())
+            .unwrap()
+            .items[0]
+    };
+    let before: Vec<u32> = (0..50).map(|s| made(&cat, s)).collect();
+    let i = cat.crafts.iter().position(|c| c.id == 11).unwrap();
+    let (slot, level) = (
+        cat.crafts[i].output.slot.unwrap(),
+        cat.crafts[i].output.level,
+    );
+    let of_level = |cat: &Catalog, lv: u16| -> Vec<u32> {
+        cat.items
+            .iter()
+            .filter(|i| {
+                i.equip
+                    .as_ref()
+                    .is_some_and(|e| e.slot == slot && e.level == lv && !e.fixed)
+            })
+            .map(|i| i.id)
+            .collect()
+    };
+    let pool = of_level(&cat, level);
+    assert!(pool.len() > 3, "{slot:?} cấp {level}: {pool:?}");
+    let (a, b) = (pool[0], pool[1]);
+    cat.crafts[i].output.items = vec![(a, 7500), (b, 2500), (pool[2], 0)];
+    let check = |cat: &Catalog| {
+        let mut out = Vec::new();
+        problems(cat, &mut out);
+        out.into_iter()
+            .filter(|e| e.contains("output.items"))
+            .collect::<Vec<_>>()
+    };
+    assert!(check(&cat).is_empty(), "{:?}", check(&cat));
+    let got: Vec<u32> = (0..2000).map(|s| made(&cat, s)).collect();
+    assert!(
+        got.iter().all(|&x| x == a || x == b),
+        "chỉ món có trọng số > 0"
+    );
+    let share_a = got.iter().filter(|&&x| x == a).count() * 100 / got.len();
+    assert!(share_a.abs_diff(75) <= 4, "75%: {share_a}%");
+    cat.crafts[i].output.items.clear();
+    assert_eq!(
+        (0..50).map(|s| made(&cat, s)).collect::<Vec<_>>(),
+        before,
+        "trống: như cũ"
+    );
+    // Không phải trang bị (599 là nguyên liệu), hay đúng ô nhưng khác cấp món ra: báo lỗi.
+    let other = of_level(&cat, 21)[0];
+    cat.crafts[i].output.items = vec![(599, 100), (other, 100)];
+    let bad = check(&cat);
+    assert!(
+        bad.iter().any(|e| e.contains("output.items 599"))
+            && bad
+                .iter()
+                .any(|e| e.contains(&format!("output.items {other} "))),
+        "{bad:?}"
+    );
 }
 
 #[test]
