@@ -12,7 +12,6 @@ import {
   Input,
   InputNumber,
   Modal,
-  Popover,
   Row,
   Select,
   Space,
@@ -26,8 +25,8 @@ import {
 import { DeleteOutlined, DownOutlined, PlusOutlined, SortAscendingOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
 import { ConfigBar } from '@/components/config/ConfigBar'
-import { ShareWheel } from '@/components/config/ShareDonut'
-import { usePins, type Pins } from '@/components/config/ShareInput'
+import { LockCell } from '@/components/config/LockCell'
+import { usePins } from '@/components/config/ShareInput'
 import { DragHandle, SortableRow, SortableRows } from '@/components/config/SortableTable'
 import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
@@ -36,10 +35,8 @@ import { mutate } from '@/pages/drops/BandsEditor'
 import type { Currency, ExchangeRules, GearTuning, ShopDef, ShopNpc, ShopRowDef } from '@/types'
 import type { Keyed } from '@/lib/keyed'
 import { QUALITY_NAMES } from '@/lib/constants'
-import { BRAND } from '@/theme'
 import { searchFilter } from '@/lib/text'
 import {
-  LOCK_SCALE,
   PAY_ITEM_PRICE_MAX,
   PRICE_MAX,
   SHOP_NAME_MAX,
@@ -62,7 +59,6 @@ import {
   sortRows,
   weekEffect,
   xuKhoaLeak,
-  type LockMode,
   type RowSort,
 } from '@/lib/shops'
 
@@ -177,16 +173,6 @@ function ShopTree({
   )
 }
 
-/** Màu hai miếng của vòng khoá: khoá vàng kim, không khoá ngọc bích (như tab Chế tạo). */
-const LOCK_COLORS = [BRAND.primary, BRAND.success]
-
-const LOCK_MODES: { value: LockMode; label: string }[] = [
-  { value: 'auto', label: 'Theo tiền trả' },
-  { value: 'locked', label: 'Luôn khóa' },
-  { value: 'free', label: 'Không khóa' },
-  { value: 'random', label: 'Ngẫu nhiên' },
-]
-
 const SORTS: { key: RowSort; label: string }[] = [
   { key: 'price-asc', label: 'Giá tăng dần' },
   { key: 'price-desc', label: 'Giá giảm dần' },
@@ -227,82 +213,6 @@ function PositionInput({
       onBlur={commit}
       style={{ width: 62 }}
     />
-  )
-}
-
-/** Ô "Khóa" của một dòng: bốn kiểu; Ngẫu nhiên mở vòng tròn kéo % (Khóa / Không khóa). */
-function LockCell({
-  shop,
-  row,
-  onMode,
-  onRate,
-  pins,
-  pinKey,
-}: {
-  shop: ShopDef
-  row: ShopRowDef
-  onMode: (m: LockMode) => void
-  onRate: (rate: number) => void
-  pins: Pins
-  pinKey: string
-}) {
-  const mode = lockMode(row)
-  const rate = rowLock(shop, row)
-  const leak = xuKhoaLeak(shop, row)
-  return (
-    <Space orientation="vertical" size={2}>
-      <Select<LockMode>
-        value={mode}
-        onChange={onMode}
-        options={LOCK_MODES}
-        style={{ width: 138 }}
-        popupMatchSelectWidth={false}
-        status={leak ? 'warning' : undefined}
-        aria-label={`Khóa giao dịch món mua về, ô ${row.slot}`}
-      />
-      {mode === 'random' ? (
-        <Popover
-          trigger="click"
-          title="Món mua về: Khóa / Không khóa"
-          content={
-            <Space orientation="vertical" size={6}>
-              <ShareWheel
-                names={['Khóa', 'Không khóa']}
-                colors={LOCK_COLORS}
-                weights={[rate, LOCK_SCALE - rate]}
-                onChange={(w) => {
-                  const t = w[0] + w[1]
-                  onRate(t ? (w[0] * LOCK_SCALE) / t : 0)
-                }}
-                pins={pins}
-                pinKey={pinKey}
-                label="Món mua về"
-                center={lockEffect(shop, row).replace('Khóa ', '')}
-                caption="khóa"
-                size={112}
-                nameWidth={80}
-              />
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                Mua nhiều món một lần thì mỗi món bốc riêng.
-              </Typography.Text>
-            </Space>
-          }
-        >
-          <Button size="small" style={{ width: 138 }}>
-            {lockEffect(shop, row)} · sửa %
-          </Button>
-        </Popover>
-      ) : (
-        <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
-          {mode === 'auto' ? `→ ${lockEffect(shop, row).toLowerCase()}` : lockEffect(shop, row)}
-        </Typography.Text>
-      )}
-      {leak && (
-        <Typography.Text type="warning" style={{ fontSize: 12, maxWidth: 170, display: 'block' }}>
-          Trả Xu khóa mà ra đồ không khóa: người chơi đổi được Xu khóa ra đồ bán được
-        </Typography.Text>
-      )}
-    </Space>
   )
 }
 
@@ -619,8 +529,11 @@ function ShopEditor({
               width: 160,
               render: (_, r, i) => (
                 <LockCell
-                  shop={shop}
-                  row={r}
+                  mode={lockMode(r)}
+                  rate={rowLock(shop, r)}
+                  autoLabel="Theo tiền trả"
+                  label={`Khóa giao dịch món mua về, ô ${r.slot}`}
+                  warning={xuKhoaLeak(shop, r) ? 'Trả Xu khóa mà ra đồ không khóa: người chơi đổi được Xu khóa ra đồ bán được' : null}
                   pins={pins}
                   pinKey={`shop-${shop.id}-lock-${r.slot}`}
                   onMode={(m) => set((s) => setLockMode(s.rows[i], m))}

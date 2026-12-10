@@ -839,6 +839,7 @@ fn open_packets() {
         element: 0,
         quality: 0,
         slot: 0,
+        unlocked: 0,
     };
     check(
         "OpenResult",
@@ -857,6 +858,7 @@ fn open_packets() {
         element: 1,
         quality: 1,
         slot: 2,
+        unlocked: 0,
     };
     let b = game_core::open::Batch {
         item: 720,

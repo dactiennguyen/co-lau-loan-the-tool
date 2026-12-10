@@ -46,6 +46,7 @@ fn world() -> Catalog {
                 min: 100,
                 max: 300,
                 locked: true,
+                lock_rate: None,
             },
             LuckyPrize {
                 weight: 1,
@@ -53,6 +54,7 @@ fn world() -> Catalog {
                 min: 1,
                 max: 2,
                 locked: true,
+                lock_rate: None,
             },
         ],
         ..Default::default()

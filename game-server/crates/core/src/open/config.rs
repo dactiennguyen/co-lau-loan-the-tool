@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot};
+use crate::items::LOCK_SCALE;
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
 
@@ -42,6 +43,11 @@ pub struct OpenGift {
     pub max: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gear: Option<GearGift>,
+    /// Tỉ lệ quà ra khoá giao dịch, phần vạn ([`LOCK_SCALE`]: 10 000 luôn khoá, 0 không khoá, ở giữa thì bốc riêng từng
+    /// món) [project đặt 10/12 theo yêu cầu người dùng]. Không có: luôn khoá như trước. Quà tiền (40–42) vào ví, không có
+    /// khoá.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_rate: Option<u16>,
 }
 
 impl OpenGift {
@@ -52,7 +58,13 @@ impl OpenGift {
             min,
             max,
             gear: None,
+            lock_rate: None,
         }
+    }
+
+    /// Phần vạn món ra khoá: `lock_rate`, không có thì luôn khoá.
+    pub fn lock(&self) -> u16 {
+        self.lock_rate.map_or(LOCK_SCALE, |l| l.min(LOCK_SCALE))
     }
 }
 
@@ -312,6 +324,19 @@ pub fn warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
                 )),
             }
         }
+        // Trả Xu khóa mà quà ra có thể không khoá: người chơi đổi Xu khóa ra đồ bán được cho người khác.
+        if o.fee > 0 && o.currency() == Currency::XuKhoa {
+            for g in o.gifts.iter().filter(|g| g.lock() < LOCK_SCALE) {
+                let name = match (g.item, &g.gear) {
+                    (Some(id), _) => next.item_name(id),
+                    _ => "quà trang bị".to_string(),
+                };
+                out.push(format!(
+                    "{at}: phí Xu khóa mà {name} ra {}% không khoá: đổi được Xu khóa ra đồ giao dịch",
+                    (LOCK_SCALE - g.lock()) as f64 / 100.0
+                ));
+            }
+        }
         let fee = match o.currency() {
             Currency::Luong => o.fee as f64 * luong_value(next),
             _ => o.fee as f64,
@@ -360,6 +385,15 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
         if g.weight == 0 {
             out.push(format!("{at}: phần quà {} cần weight > 0", i + 1));
         }
+        if g.lock_rate.is_some_and(|l| l > LOCK_SCALE) {
+            out.push(format!("{at}: phần quà {} lock_rate 0–{LOCK_SCALE}", i + 1));
+        }
+        if g.lock_rate.is_some() && g.item.and_then(Currency::of_item).is_some() {
+            out.push(format!(
+                "{at}: phần quà {} là tiền (vào ví), bỏ lock_rate",
+                i + 1
+            ));
+        }
         match (g.item, &g.gear) {
             (Some(item), None) => {
                 // Món: tối đa một chồng (quà vào đúng một ô); tiền: tới `MONEY_MAX`.
@@ -404,6 +438,7 @@ pub fn defaults() -> Vec<OpenDef> {
                 .map(|(min_level, items)| GearPool { min_level, items })
                 .collect(),
         }),
+        lock_rate: None,
     };
     let def = |item: u32, fee: u64, currency: u8, level: u16, gifts: Vec<OpenGift>| OpenDef {
         item,

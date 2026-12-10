@@ -1732,6 +1732,8 @@ export interface LuckyPrize {
   min: number;
   max: number;
   locked: boolean;
+  /** Tỉ lệ khoá phần vạn (10 000 luôn khoá, 0 không): có thì thay `locked`, lưng chừng thì mỗi ô bốc một lần. Tiền không đặt. */
+  lock_rate?: number;
 }
 
 /** Một món của mốc lượt lật; tiền (40–42) bỏ qua `locked`. */
@@ -1952,6 +1954,8 @@ export interface OpenGift {
   min: number;
   max: number;
   gear?: OpenGearGift;
+  /** Phần vạn quà ra khoá (10 000 luôn khoá, 0 không khoá, ở giữa bốc từng món); không có: luôn khoá. Quà tiền không có. */
+  lock_rate?: number;
 }
 
 /** Một hộp đập hay mở được (khoá `open`). */

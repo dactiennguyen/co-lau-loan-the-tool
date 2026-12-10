@@ -122,6 +122,24 @@ pub fn add(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[(u32, u16)])
     add_grants(cat, bag, cap, &grants)
 }
 
+/// Thang của tỉ lệ khoá món nhận được (`lock_rate` của dòng Cửa hàng, quà Mở hộp): phần vạn, như `craft::LOCK_SCALE`.
+pub const LOCK_SCALE: u16 = 10_000;
+
+/// Bao nhiêu trong `qty` món nhận được bị khoá với tỉ lệ `lock` (phần vạn): 0 không món nào, từ [`LOCK_SCALE`] mọi món,
+/// ở giữa thì mỗi món bốc riêng một số dưới 10 000 từ dãy hạt `seed`, nhỏ hơn `lock` thì khoá.
+pub fn locked_count(lock: u16, qty: u16, seed: u64) -> u16 {
+    match lock {
+        0 => 0,
+        l if l >= LOCK_SCALE => qty,
+        l => {
+            let mut rng = crate::rng::Rng::new(seed);
+            (0..qty)
+                .filter(|_| (rng.below(LOCK_SCALE as usize) as u16) < l)
+                .count() as u16
+        }
+    }
+}
+
 /// `add_grants` vào túi của `p`, theo sức chứa của nhân vật.
 pub fn give(cat: &Catalog, p: &mut Player, items: &[Grant]) -> bool {
     let cap = capacity(&p.character);

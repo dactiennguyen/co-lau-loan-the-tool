@@ -1158,6 +1158,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 element: 0,
                 quality: 0,
                 slot: 0,
+                unlocked: 0,
             }),
         ),
         (
@@ -1174,6 +1175,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 element: 0,
                 quality: 0,
                 slot: 0,
+                unlocked: 0,
             }),
         ),
         (
@@ -2664,6 +2666,7 @@ fn open_batch_sample() -> Batch {
         element: 0,
         quality: 0,
         slot: 0,
+        unlocked: 0,
     };
     Batch {
         item: 10003,

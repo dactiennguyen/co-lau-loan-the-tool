@@ -13,7 +13,7 @@ pub use messages::{LuckyError, LuckyNotice, LuckyRow, LuckyText};
 use crate::action::{GameError, List, Name, Notice, Outcome, Translate};
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind};
-use crate::items::{self, Grant};
+use crate::items::{self, Grant, LOCK_SCALE};
 use crate::mail::{MailItem, MailText, NewMail, Queued};
 use crate::model::{Player, Welfare};
 use crate::rng::Rng;
@@ -50,14 +50,22 @@ pub struct Flipped {
 }
 
 impl Flipped {
-    /// Dòng Lịch sử đập, mở của cả lần bấm: tốn một vé mỗi lượt đã lật, nhận quà của các lượt (gộp theo món).
+    /// Dòng Lịch sử đập, mở của cả lần bấm: tốn một vé mỗi lượt đã lật, nhận quà của các lượt (gộp theo món và khoá: món
+    /// không khoá một dòng riêng, để hoàn đồ trả đúng món; tiền ghi như khoá, mặc định của lịch sử).
     pub fn action(&self, cat: &Catalog) -> Action {
         let ticket = cat.lucky_flip.ticket;
         let mut received: Vec<ActionItem> = Vec::new();
         for c in &self.rewards {
-            match received.iter_mut().find(|r| r.item == c.item) {
+            let locked = c.locked || Currency::of_item(c.item).is_some();
+            match received
+                .iter_mut()
+                .find(|r| r.item == c.item && r.locked == locked)
+            {
                 Some(r) => r.qty = r.qty.saturating_add(c.qty),
-                None => received.push(ActionItem::plain(c.item, c.qty)),
+                None => received.push(ActionItem {
+                    locked,
+                    ..ActionItem::plain(c.item, c.qty)
+                }),
             }
         }
         Action {
@@ -105,10 +113,19 @@ pub fn pick(r: &LuckyRules, rng: &mut Rng) -> Card {
         })
         .unwrap_or(&r.prizes[0]);
     let span = (p.max - p.min) as u64 + 1;
+    let qty = p.min + (rng.next_u64() % span) as u32;
+    // Khoá lưng chừng: bốc một lần cho cả ô, nên ô hiện đúng khoá của món nhận. Khoá hẳn hay không khoá thì không bốc,
+    // để chuỗi số ngẫu nhiên của bảng cũ không đổi.
+    let lock = p.lock();
+    let locked = match lock {
+        0 => false,
+        LOCK_SCALE.. => true,
+        _ => items::locked_count(lock, 1, rng.next_u64()) == 1,
+    };
     Card {
         item: p.item,
-        qty: p.min + (rng.next_u64() % span) as u32,
-        locked: p.locked,
+        qty,
+        locked,
     }
 }
 

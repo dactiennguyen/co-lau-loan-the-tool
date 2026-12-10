@@ -33,6 +33,8 @@ pub struct Opened {
     pub element: u8,
     pub quality: u8,
     pub slot: u8,
+    /// Bao nhiêu trong `qty` món ra không khoá (`OpenGift::lock_rate`); tiền luôn 0.
+    pub unlocked: u32,
 }
 
 impl Opened {
@@ -42,19 +44,28 @@ impl Opened {
             slot: Some(self.slot),
             spent: Spent::of(self.currency, self.fee),
             materials: vec![ActionItem::plain(self.item, 1)],
-            received: vec![ActionItem {
+            received: [
+                (self.qty - self.unlocked.min(self.qty), true),
+                (self.unlocked.min(self.qty), false),
+            ]
+            .into_iter()
+            .filter(|&(n, _)| n > 0)
+            .map(|(qty, locked)| ActionItem {
                 item: self.gift,
-                qty: self.qty,
+                qty,
                 plus: self.plus,
                 quality: self.quality,
+                locked,
                 ..ActionItem::default()
-            }],
+            })
+            .collect(),
             ..Action::new(ActionKind::Open, self.item)
         }
     }
 }
 
-/// Ba số ngẫu nhiên của một lần đập: chọn phần quà, chọn số lượng (hay món của quà trang bị), mã bốc chỉ số.
+/// Ba số ngẫu nhiên của một lần đập: chọn phần quà, chọn số lượng (hay món của quà trang bị), mã bốc chỉ số (cũng là hạt
+/// bốc khoá từng món khi quà có `lock_rate` lưng chừng).
 pub type Dice = (u64, u64, u64);
 
 pub fn def(cat: &Catalog, item_id: u32) -> Option<&OpenDef> {
@@ -144,6 +155,7 @@ pub fn open(
         element: 0,
         quality: 0,
         slot,
+        unlocked: 0,
     };
     if let Some(gear) = &g.gear {
         let c = &p.character;
@@ -152,8 +164,10 @@ pub fn open(
             let need = gear.pools.first().map_or(o.level, |p| p.min_level);
             low_level(need, &name)
         })?;
+        // Hạt khoá khác mã bốc chỉ số (cùng `dice.2`) để hai việc không dính nhau.
+        let locked = items::locked_count(g.lock(), 1, dice.2.rotate_left(32)) == 1;
         let grant = Grant {
-            locked: true,
+            locked,
             plus: gear.plus,
             element: c.element,
             quality: gear.quality,
@@ -182,6 +196,7 @@ pub fn open(
         got.plus = gear.plus;
         got.element = grant.element;
         got.quality = grant.quality;
+        got.unlocked = u32::from(!locked);
         return Ok(finish(o, &name, got, out));
     }
     let gift = g.item.unwrap_or_default();
@@ -198,10 +213,21 @@ pub fn open(
             currency: money,
         });
     } else {
-        let grant = Grant::locked(gift, qty.min(u16::MAX as u32) as u16);
-        if !items::give(cat, p, &[grant]) {
+        // Khoá theo `lock_rate` của quà; tỉ lệ lưng chừng thì một phần khoá, phần còn lại không (hai chồng).
+        let n = qty.min(u16::MAX as u32) as u16;
+        let locked = items::locked_count(g.lock(), n, dice.2);
+        let grants: Vec<Grant> = [(locked, true), (n - locked, false)]
+            .into_iter()
+            .filter(|&(k, _)| k > 0)
+            .map(|(k, lock)| Grant {
+                locked: lock,
+                ..Grant::new(gift, k)
+            })
+            .collect();
+        if !items::give(cat, p, &grants) {
             return Err(need_room());
         }
+        got.unlocked = (n - locked) as u32;
         out.notices.push(OpenNotice::Received {
             qty,
             item: cat.item_name(gift),
@@ -255,23 +281,25 @@ impl Batch {
         rows
     }
 
-    /// Một dòng Lịch sử đập, mở cho cả lần: mất `n` món và tổng phí, nhận quà đã gộp.
+    /// Một dòng Lịch sử đập, mở cho cả lần: mất `n` món và tổng phí, nhận quà đã gộp (như [`Opened::action`], phần khoá
+    /// và phần không khoá là hai dòng, để hoàn đồ trả đúng món).
     pub fn action(&self) -> Action {
+        let mut received: Vec<ActionItem> = Vec::new();
+        for o in &self.opened {
+            for r in o.action().received {
+                match received.iter_mut().find(|x| {
+                    (x.item, x.plus, x.quality, x.locked) == (r.item, r.plus, r.quality, r.locked)
+                }) {
+                    Some(x) => x.qty = x.qty.saturating_add(r.qty),
+                    None => received.push(r),
+                }
+            }
+        }
         Action {
             slot: Some(self.slot),
             spent: Spent::of(self.currency, self.spent()),
             materials: vec![ActionItem::plain(self.item, self.opened.len() as u32)],
-            received: self
-                .gifts()
-                .into_iter()
-                .map(|g| ActionItem {
-                    item: g.gift,
-                    qty: g.qty.min(u32::MAX as u64) as u32,
-                    plus: g.plus,
-                    quality: g.quality,
-                    ..ActionItem::default()
-                })
-                .collect(),
+            received,
             ..Action::new(ActionKind::Open, self.item)
         }
     }

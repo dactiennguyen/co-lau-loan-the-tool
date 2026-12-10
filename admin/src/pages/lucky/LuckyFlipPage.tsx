@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
-import { Alert, Button, Card, Divider, Form, Space, Switch, Table, Tag, Typography, type TableColumnsType } from 'antd'
-import { DeleteOutlined, LockOutlined, PlusOutlined, UnlockOutlined } from '@ant-design/icons'
+import { Alert, Button, Card, Divider, Form, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
@@ -10,7 +10,10 @@ import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
 import type { LuckyPrize, LuckyRules } from '@/types'
-import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
+import { OneIn, RateLegend, barColor } from '@/components/config/Explain'
+import { GiftWheel } from '@/components/config/GiftWheel'
+import { LockCell } from '@/components/config/LockCell'
+import { luckyLock, luckyLockMode, setLockRate, setLuckyLockMode } from '@/lib/lock'
 import { itemName } from '@/lib/constants'
 import { unitValue } from '@/pages/open/openMath'
 import { usePrices } from '@/pages/open/usePrices'
@@ -90,7 +93,13 @@ export function LuckyFlipPage() {
     {
       title: 'Quà',
       key: 'item',
-      render: (_, p, i) => <ItemSelect money names={names} value={p.item} onChange={(v) => setPrize(i, (x) => void (x.item = v))} style={{ width: 280 }} />,
+      render: (_, p, i) => <ItemSelect money names={names} value={p.item} onChange={(v) =>
+            setPrize(i, (x) => {
+              x.item = v
+              // Tiền vào ví, không có khoá: bỏ tỉ lệ khoá (server từ chối tiền có lock_rate, ô Khóa cũng ẩn).
+              if (MONEY.has(v)) delete x.lock_rate
+            })
+          } style={{ width: 280 }} />,
     },
     {
       title: 'Số lượng (bốc đều)',
@@ -111,14 +120,25 @@ export function LuckyFlipPage() {
       },
     },
     {
-      title: 'Khoá',
+      title: 'Khóa',
       key: 'locked',
-      width: 70,
+      width: 160,
       render: (_, p, i) =>
         MONEY.has(p.item) ? (
-          <Hint>tiền</Hint>
+          <Hint>tiền vào ví</Hint>
         ) : (
-          <Switch size="small" aria-label="Khoá giao dịch" checkedChildren={<LockOutlined />} unCheckedChildren={<UnlockOutlined />} checked={p.locked} onChange={(v) => setPrize(i, (x) => void (x.locked = v))} />
+          <LockCell
+            mode={luckyLockMode(p)}
+            rate={luckyLock(p)}
+            autoLabel="Mặc định"
+            modes={['locked', 'free', 'random']}
+            note="Mỗi lượt lật bốc một lần cho cả ô: ô hiện đúng khoá của món nhận."
+            label={`Khóa giao dịch quà ${i + 1}`}
+            pins={pins}
+            pinKey={`lucky-lock-${i}`}
+            onMode={(m) => setPrize(i, (x) => setLuckyLockMode(x, m))}
+            onRate={(v) => setPrize(i, (x) => setLockRate(x, v))}
+          />
         ),
     },
     {
@@ -143,7 +163,7 @@ export function LuckyFlipPage() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Nút Sự kiện của game: mỗi lượt lật tốn một vé, ra một quà chọn theo weight (số lượng bốc đều trong khoảng). Bảng quà
-          trống thì trò chơi tắt. Bảng quà mặc định là số đặt tạm của project, chưa đo trên game gốc.
+          trống thì trò chơi tắt. Cột Khóa: món vào túi khoá giao dịch hay không, hay ngẫu nhiên theo % (bốc một lần cho cả ô). Bảng quà mặc định là số đặt tạm của project, chưa đo trên game gốc.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{prizes.length} quà · tổng weight {fmt(total)}</Typography.Text>} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
@@ -194,7 +214,7 @@ export function LuckyFlipPage() {
         )}
         <ShareHint />
         <RateLegend />
-        <ShareBar parts={prizes.map((p, i) => ({ key: i, label: `${name(p.item)}${p.min === p.max ? ` ×${fmt(p.min)}` : ` ×${fmt(p.min)}–${fmt(p.max)}`}`, value: p.weight, color: barColor(i) }))} />
+        <GiftWheel parts={prizes.map((p, i) => ({ label: `${name(p.item)}${p.min === p.max ? ` ×${fmt(p.min)}` : ` ×${fmt(p.min)}–${fmt(p.max)}`}`, value: p.weight, color: barColor(i) }))} />
         <Table<Keyed<LuckyPrize>>
           rowKey="_key"
           size="small"

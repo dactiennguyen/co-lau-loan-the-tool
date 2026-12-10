@@ -5,6 +5,9 @@ import { ConfigBar } from '@/components/config/ConfigBar'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
+import { GiftWheel } from '@/components/config/GiftWheel'
+import { LockCell } from '@/components/config/LockCell'
+import { LOCK_SCALE, lockMode, lockOf, setLockMode, setLockRate } from '@/lib/lock'
 import { addRow, removeRow } from '@/lib/rebalance'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
@@ -12,9 +15,9 @@ import { errorMessage } from '@/lib/apiError'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName as nameOf } from '@/lib/constants'
 import type { ItemDef, OpenDef, OpenGift } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { CURRENCIES, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight, usesMarket } from './openMath'
+import { CURRENCIES, MONEY, OPEN_LIMITS, RARE_JUMP, expectedValue, feeValue, giftKey, giftProblem, giftValue, share, shares, totalWeight, usesMarket } from './openMath'
 import { MARKET_DAYS, usePrices } from './usePrices'
-import { OneIn, RateLegend, ShareBar, barColor } from '@/components/config/Explain'
+import { OneIn, RateLegend, barColor } from '@/components/config/Explain'
 import { RollItems, gearPresets, useItemDefs } from '@/pages/drops/RollItems'
 import { GAME } from '@/theme'
 
@@ -212,7 +215,14 @@ export function OpenPage() {
             onRemovePool={(j) => setOpenPools((o) => dropKey(o, [at, i], j))}
           />
         ) : (
-          <ItemSelect money names={names} value={g.item ?? null} onChange={(v) => setGift(i, (x) => void (x.item = v))} style={{ width: 260 }} />
+          <ItemSelect money names={names} value={g.item ?? null} onChange={(v) =>
+              setGift(i, (x) => {
+                x.item = v
+                // Tiền vào ví, không có khoá: bỏ tỉ lệ khoá (server từ chối tiền có lock_rate, ô Khóa cũng ẩn).
+                if (MONEY.has(v)) delete x.lock_rate
+              })
+            }
+            style={{ width: 260 }} />
         ),
     },
     {
@@ -228,6 +238,29 @@ export function OpenPage() {
             <IntInput size="small" aria-label="Nhiều nhất" min={0} max={OPEN_LIMITS.moneyMax} width={88} value={g.max} onChange={(v) => setGift(i, (x) => void (x.max = v))} />
           </Space>
         ),
+    },
+    {
+      title: 'Khóa',
+      key: 'lock',
+      width: 160,
+      render: (_, g, i) => {
+        if (g.item != null && MONEY.has(g.item)) return <Hint>tiền vào ví</Hint>
+        const rate = lockOf(g, LOCK_SCALE)
+        const leak = !!box && box.fee > 0 && box.currency === 1 && rate < LOCK_SCALE
+        return (
+          <LockCell
+            mode={lockMode(g)}
+            rate={rate}
+            autoLabel="Mặc định"
+            label={`Khóa giao dịch quà ${i + 1}`}
+            warning={leak ? 'Phí Xu khóa mà quà ra không khóa: người chơi đổi được Xu khóa ra đồ bán được' : null}
+            pins={pins}
+            pinKey={`open-${pinGroup}-lock-${i}`}
+            onMode={(m) => setGift(i, (x) => setLockMode(x, m))}
+            onRate={(r) => setGift(i, (x) => setLockRate(x, r))}
+          />
+        )
+      },
     },
     {
       title: 'Giá trị TB',
@@ -301,7 +334,7 @@ export function OpenPage() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Đập trứng, mở rương: mỗi lần mở trừ phí rồi ra đúng <b>một</b> phần quà chọn theo weight (số lượng bốc đều trong khoảng;
-          quà trang bị bốc một món theo cấp, giới tính của nhân vật, mang hệ nhân vật, đã khoá). Server bốc quà, client chỉ nhận
+          quà trang bị bốc một món theo cấp, giới tính của nhân vật, mang hệ nhân vật). Quà ra khóa giao dịch theo cột Khóa: mặc định luôn khóa, đặt Không khóa hay Ngẫu nhiên % thì mỗi món bốc riêng. Server bốc quà, client chỉ nhận
           kết quả, nên đổi ở đây là người chơi thấy ngay (bảng phí OpenFees cũng theo bản mới). Số trong world.toml: Trứng Gà,
           Linh Điểu đo trên game gốc, còn lại suy luận (docs/rules/open.md).
         </Typography.Paragraph>
@@ -415,9 +448,8 @@ export function OpenPage() {
               )}
               <ShareHint />
               <RateLegend />
-              <ShareBar
+              <GiftWheel
                 parts={box.gifts.map((g, i) => ({
-                  key: i,
                   label: giftLabel(g),
                   value: g.weight,
                   color: g.gear ? GAME.quality[g.gear.quality] ?? barColor(i) : barColor(i),

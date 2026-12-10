@@ -1,6 +1,7 @@
 // Kiểm một cửa hàng ở trang quản trị, chép từ `shops::config::problems` (core): báo lỗi ngay trên trang, trước khi Kiểm tra /
 // Áp dụng. Server vẫn là chỗ kiểm cuối (Áp dụng chạy `Catalog::problems`).
 import type { ShopDef, ShopRowDef } from '@/types'
+import { LOCK_SCALE, lockOf, lockProblem, lockText } from './lock.ts'
 
 /** Tên cửa hàng tối đa (core `data::NAME_MAX`). */
 export const SHOP_NAME_MAX = 100
@@ -34,8 +35,7 @@ export function rowPay(s: ShopDef, r: ShopRowDef): RowPay {
 /** Mã loại tiền trên gói Shop (core `Pay::wire_id`): 0 Xu, 1 Xu khóa, 2 Ken, 3 vật phẩm. */
 const wireOf = (p: RowPay) => (p.kind === 'item' ? 3 : p.currency)
 
-/** Thang của `lock_rate` (core `shops::LOCK_SCALE`): phần vạn. */
-export const LOCK_SCALE = 10_000
+export { LOCK_SCALE, lockMode, setLockMode, setLockRate, type LockMode } from './lock.ts'
 
 /** Phần vạn món ra khoá khi dòng không đặt `lock_rate` (core `Pay::default_lock`): Xu khóa hay vật phẩm thì khoá. */
 export const defaultLock = (s: ShopDef, r: ShopRowDef) => {
@@ -44,40 +44,10 @@ export const defaultLock = (s: ShopDef, r: ShopRowDef) => {
 }
 
 /** Phần vạn món mua về khoá như server (`Row::lock`). */
-export const rowLock = (s: ShopDef, r: ShopRowDef) => (r.lock_rate != null ? Math.min(r.lock_rate, LOCK_SCALE) : defaultLock(s, r))
-
-/** Bốn kiểu khoá của ô "Khóa": theo tiền trả (không đặt), luôn, không, ngẫu nhiên (tỉ lệ lưng chừng). */
-export type LockMode = 'auto' | 'locked' | 'free' | 'random'
-
-export function lockMode(r: ShopRowDef): LockMode {
-  if (r.lock_rate == null) return 'auto'
-  if (r.lock_rate >= LOCK_SCALE) return 'locked'
-  if (r.lock_rate <= 0) return 'free'
-  return 'random'
-}
-
-/** Đổi kiểu khoá; Ngẫu nhiên bắt đầu ở 50% (hay giữ tỉ lệ đang có). */
-export function setLockMode(r: ShopRowDef, mode: LockMode) {
-  if (mode === 'auto') delete r.lock_rate
-  else if (mode === 'locked') r.lock_rate = LOCK_SCALE
-  else if (mode === 'free') r.lock_rate = 0
-  else if (lockMode(r) !== 'random') r.lock_rate = LOCK_SCALE / 2
-}
-
-/** Đặt tỉ lệ khoá (phần vạn, làm tròn, trong 0..10 000). */
-export function setLockRate(r: ShopRowDef, rate: number) {
-  r.lock_rate = Math.max(0, Math.min(LOCK_SCALE, Math.round(rate)))
-}
-
-const pctOf = (rate: number) => `${(rate / 100).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`
+export const rowLock = (s: ShopDef, r: ShopRowDef) => lockOf(r, defaultLock(s, r))
 
 /** Câu ngắn của khoá: "Khóa", "Không khóa", "Khóa 30%". */
-export function lockEffect(s: ShopDef, r: ShopRowDef): string {
-  const v = rowLock(s, r)
-  if (v >= LOCK_SCALE) return 'Khóa'
-  if (v <= 0) return 'Không khóa'
-  return `Khóa ${pctOf(v)}`
-}
+export const lockEffect = (s: ShopDef, r: ShopRowDef) => lockText(rowLock(s, r))
 
 /** Dòng trả Xu khóa mà món ra có thể không khoá: đổi được Xu khóa ra đồ giao dịch (server cảnh báo khi Áp dụng). */
 export const xuKhoaLeak = (s: ShopDef, r: ShopRowDef) => {
@@ -152,8 +122,8 @@ export function rowProblems(s: ShopDef, r: ShopRowDef, lookup: Lookup, exists?: 
   const out: string[] = []
   if (exists && !exists(r.item)) out.push(`vật phẩm ${r.item} không có`)
   if (r.price < 1 || r.price > PRICE_MAX) out.push(`giá phải trong 1..=${PRICE_MAX}`)
-  if (r.lock_rate != null && (!Number.isInteger(r.lock_rate) || r.lock_rate < 0 || r.lock_rate > LOCK_SCALE))
-    out.push(`lock_rate 0–${LOCK_SCALE}`)
+  const lock = lockProblem(r)
+  if (lock) out.push(lock)
   const pay = rowPay(s, r)
   if (pay.kind === 'item' && r.price > PAY_ITEM_PRICE_MAX) out.push(`giá bằng vật phẩm tối đa ${PAY_ITEM_PRICE_MAX}`)
   if (pay.kind === 'wallet' && pay.currency !== 0 && pay.currency !== 1 && pay.currency !== 2)
