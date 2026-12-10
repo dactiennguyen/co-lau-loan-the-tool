@@ -8,6 +8,7 @@ import type {
   DropBand,
   DropPreview,
   ItemDef,
+  ItemGroup,
   MobDrops,
   MobDropsMap,
   Page,
@@ -86,6 +87,11 @@ export const AdminConfigService = {
   /** Cả bảng vật phẩm, tiền (40–42) đầu: ô chọn món tải một lần rồi lọc trong trình duyệt. */
   async allItems(): Promise<ItemDef[]> {
     const { data } = await http.get<ItemDef[]>('/items/all')
+    return data
+  },
+  /** Nhóm vật phẩm đặt tên cho rương rơi (Nguyên liệu Bậc 1, Trứng thú…). */
+  async itemGroups(): Promise<ItemGroup[]> {
+    const { data } = await http.get<ItemGroup[]>('/items/groups')
     return data
   },
   async itemsByIds(ids: number[]): Promise<ItemDef[]> {

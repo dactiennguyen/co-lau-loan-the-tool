@@ -110,10 +110,20 @@ def dead(it) -> bool:
 
 
 def drop_levels(world) -> dict[int, list[tuple[int, int]]]:
+    """Cấp quái rơi từng món: dòng (`rolls`) và nhóm trong rương (`chests`, kể cả nhóm trỏ tới `[[item_group]]` và nhóm `entries`).
+    Dòng hay nhóm `gear_level` không có danh sách mã nên chưa tính."""
+    groups = {g['key']: g['items'] for g in world.get('item_group', [])}
     out = {}
     for b in world.get('drop_band', []):
-        for r in b['rolls']:
-            for i in set(r['items']):
+        picks = list(b.get('rolls', []))
+        for c in b.get('chests', []):
+            picks += c['groups']
+        for r in picks:
+            if 'entries' in r:
+                items = [e['item'] for e in r['entries']]
+            else:
+                items = groups.get(r['item_group'], []) if 'item_group' in r else r.get('items', [])
+            for i in set(items):
                 out.setdefault(i, []).append((b['min_level'], b['max_level']))
     return out
 

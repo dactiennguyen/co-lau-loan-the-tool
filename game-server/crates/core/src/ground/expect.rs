@@ -58,6 +58,10 @@ pub struct ExpectRow {
     pub quality: u8,
     /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
     pub unlocked: f64,
+    /// Nhóm của rương thứ mấy (từ 0) trong nhóm cấp (`DropBand::chests`): các dòng cùng rương loại trừ nhau (mỗi rương
+    /// ra tối đa một món); không có là dòng bốc độc lập.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub chest: Option<u8>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -146,6 +150,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             avg_qty: d.qty as f64,
             quality: 1,
             unlocked: d.unlocked,
+            chest: None,
         });
     }
     // Quái Luyện Ngục: % riêng cho bảng cấp, 0 là không bốc (như `roll_with`).
@@ -173,7 +178,60 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                 },
                 quality: r.quality,
                 unlocked: r.unlocked,
+                chest: None,
             });
+        }
+        // Rương: mỗi nhóm một dòng, tỉ lệ = tỉ lệ rương × phần của nhóm (như `roll_with`, không tính quyền lợi đá).
+        for (ci, c) in b.chests.iter().enumerate() {
+            let odds = super::chest_odds(cat, c, rates, band_pct, 0);
+            for (g, share) in c.groups.iter().zip(&odds.shares) {
+                if *share <= 0.0 {
+                    continue;
+                }
+                // `entries`: mỗi món một dòng với phần, số lượng, phần không khóa riêng.
+                if !g.entries.is_empty() {
+                    for o in g.outcomes(cat) {
+                        rows.push(ExpectRow {
+                            source: "band",
+                            chance: odds.chance * share * o.share,
+                            items: vec![o.item],
+                            gear_level: None,
+                            min: o.min,
+                            max: o.max,
+                            avg_qty: if o.item == MONEY_XU_KHOA {
+                                xu_khoa_avg(rates, o.min, o.max)
+                            } else {
+                                (o.min as f64 + o.max as f64) / 2.0
+                            },
+                            quality: g.quality,
+                            unlocked: o.unlocked,
+                            chest: Some(ci.min(u8::MAX as usize) as u8),
+                        });
+                    }
+                    continue;
+                }
+                let pool = g.pool(cat);
+                if pool.is_empty() {
+                    continue;
+                }
+                let only_xk = pool.iter().all(|&i| i == MONEY_XU_KHOA);
+                rows.push(ExpectRow {
+                    source: "band",
+                    chance: odds.chance * share,
+                    items: pool.into_owned(),
+                    gear_level: g.gear_level,
+                    min: g.min,
+                    max: g.max,
+                    avg_qty: if only_xk {
+                        xu_khoa_avg(rates, g.min, g.max)
+                    } else {
+                        (g.min as f64 + g.max as f64) / 2.0
+                    },
+                    quality: g.quality,
+                    unlocked: g.unlocked,
+                    chest: Some(ci.min(u8::MAX as usize) as u8),
+                });
+            }
         }
     }
     let mut out = Expect {
@@ -194,6 +252,9 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
     let mut one_item = 0.0;
     // Dòng độc lập: không dòng nào ra.
     let mut silent = 1.0;
+    // Dòng của cùng một rương loại trừ nhau: cộng xác suất trong rương, rồi nhân giữa các rương.
+    let mut chest_item: std::collections::BTreeMap<u8, f64> = Default::default();
+    let mut chest_any: std::collections::BTreeMap<u8, f64> = Default::default();
     for row in &rows {
         let n = row.items.len() as f64;
         let mut p_item = 0.0;
@@ -225,9 +286,23 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                 }
             }
         }
-        none *= 1.0 - p_item;
         one_item += p_item;
-        silent *= 1.0 - row.chance;
+        match row.chest {
+            Some(c) => {
+                *chest_item.entry(c).or_insert(0.0) += p_item;
+                *chest_any.entry(c).or_insert(0.0) += row.chance;
+            }
+            None => {
+                none *= 1.0 - p_item;
+                silent *= 1.0 - row.chance;
+            }
+        }
+    }
+    for p in chest_item.values() {
+        none *= 1.0 - p.min(1.0);
+    }
+    for p in chest_any.values() {
+        silent *= 1.0 - p.min(1.0);
     }
     // Các dòng `drop_one` loại trừ nhau: xác suất có vật phẩm là tổng, không phải 1 − tích.
     out.any_item = if mob.drop_one { one_item } else { 1.0 - none };

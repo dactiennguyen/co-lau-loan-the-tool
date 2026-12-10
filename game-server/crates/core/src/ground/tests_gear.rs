@@ -5,26 +5,60 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::rng::Rng;
 
-/// Các dòng trang bị của world.toml (từ 2 món, mọi món là trang bị thường cùng một cấp, như `gearGroup` của admin).
+/// Bảng rơi kiểu dòng của world.toml: mỗi nhóm trong rương thành một dòng bốc độc lập với tỉ lệ = `weight` / 100 (script
+/// sinh world.toml đặt `weight` đúng bằng tỉ lệ đo, %), để test dòng `DropRoll` dùng dữ liệu thật.
+pub(super) fn measured_rolls(cat: &mut Catalog) {
+    for b in &mut cat.drop_bands {
+        for c in std::mem::take(&mut b.chests) {
+            for g in c.groups {
+                assert!(g.item_group.is_none() || g.items.is_empty());
+                let items = match &g.item_group {
+                    Some(key) => cat_group(&cat.item_groups, key),
+                    None => g.items.clone(),
+                };
+                b.rolls.push(DropRoll {
+                    chance: g.weight / 100.0,
+                    items,
+                    gear_level: g.gear_level,
+                    min: g.min,
+                    max: g.max,
+                    quality: g.quality,
+                    unlocked: g.unlocked,
+                });
+            }
+        }
+    }
+}
+
+fn cat_group(groups: &[ItemGroup], key: &str) -> Vec<u32> {
+    groups.iter().find(|g| g.key == key).unwrap().items.clone()
+}
+
+/// Các dòng trang bị của world.toml, cả dòng và nhóm trong rương (từ 2 món, mọi món là trang bị thường cùng một cấp,
+/// như `gearGroup` của admin).
 fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
     let mut out = Vec::new();
     for b in &cat.drop_bands {
-        for (i, r) in b.rolls.iter().enumerate() {
-            let levels: Vec<Option<u16>> = r
-                .items
+        let lists = b.rolls.iter().map(|r| &r.items).chain(
+            b.chests
+                .iter()
+                .flat_map(|c| c.groups.iter().map(|g| &g.items)),
+        );
+        for (i, items) in lists.enumerate() {
+            let levels: Vec<Option<u16>> = items
                 .iter()
                 .map(|&id| {
                     let e = cat.item(id)?.equip.as_ref()?;
                     gear_of_level(cat, e.level).contains(&id).then_some(e.level)
                 })
                 .collect();
-            if r.items.len() < 2 || levels.iter().any(Option::is_none) {
+            if items.len() < 2 || levels.iter().any(Option::is_none) {
                 continue;
             }
             let level = levels[0].unwrap_or(0);
             if levels.iter().all(|l| *l == Some(level)) {
                 let at = format!("drop_band {}–{} dòng {i}", b.min_level, b.max_level);
-                out.push((at, level, r.items.clone()));
+                out.push((at, level, items.clone()));
             }
         }
     }
@@ -80,29 +114,39 @@ fn world_gear_rows_against_gear_level() {
     }
 }
 
-/// Cấp 21 (dòng đủ món): đổi sang `gear_level = 21` thì kỳ vọng và từng lần bốc y hệt danh sách cũ.
+/// Cấp 21 (nhóm đủ món): đổi sang `gear_level = 21` thì kỳ vọng và từng lần bốc y hệt danh sách cũ, cả nhóm trong rương
+/// (world.toml) lẫn dòng (bảng kiểu dòng).
 #[test]
 fn gear_level_rolls_exactly_like_the_full_list() {
-    let old = Catalog::builtin();
-    let mut new = old.clone();
-    let (bi, ri) = new
-        .drop_bands
-        .iter()
-        .enumerate()
-        .find_map(|(bi, b)| {
-            (b.min_level == 21)
-                .then(|| {
-                    b.rolls
-                        .iter()
-                        .position(|r| r.items == gear_of_level(&old, 21))
-                })
-                .flatten()
-                .map(|ri| (bi, ri))
-        })
-        .expect("dòng trang bị cấp 21");
-    let r = &mut new.drop_bands[bi].rolls[ri];
-    r.items.clear();
-    r.gear_level = Some(21);
+    let chests = Catalog::builtin();
+    let mut rows = chests.clone();
+    measured_rolls(&mut rows);
+    for old in [chests, rows] {
+        let mut new = old.clone();
+        let b = new
+            .drop_bands
+            .iter_mut()
+            .find(|b| b.min_level == 21)
+            .expect("nhóm cấp 21");
+        let full = gear_of_level(&old, 21);
+        if let Some(r) = b.rolls.iter_mut().find(|r| r.items == full) {
+            r.items.clear();
+            r.gear_level = Some(21);
+        } else {
+            let g = b
+                .chests
+                .iter_mut()
+                .flat_map(|c| c.groups.iter_mut())
+                .find(|g| g.items == full)
+                .expect("nhóm trang bị cấp 21");
+            g.items.clear();
+            g.gear_level = Some(21);
+        }
+        same_rolls(&old, &new);
+    }
+}
+
+fn same_rolls(old: &Catalog, new: &Catalog) {
     assert!(new.problems().is_empty(), "{:?}", new.problems());
     let mob = old
         .mobs
@@ -110,15 +154,15 @@ fn gear_level_rolls_exactly_like_the_full_list() {
         .find(|m| (21..=30).contains(&m.level) && !m.drop_one && !m.boss)
         .expect("quái cấp 21–30")
         .clone();
-    let rates = Rates::of(&old);
-    let (a, b) = (expect(&old, &mob, rates), expect(&new, &mob, rates));
+    let rates = Rates::of(old);
+    let (a, b) = (expect(old, &mob, rates), expect(new, &mob, rates));
     assert_eq!(a.items, b.items);
     assert_eq!(a.gear_by_quality, b.gear_by_quality);
     let row = b.rows.iter().find(|x| x.gear_level == Some(21)).unwrap();
-    assert_eq!(row.items, gear_of_level(&old, 21));
+    assert_eq!(row.items, gear_of_level(old, 21));
     for seed in 0..200 {
-        let x = roll_with(&old, &mob, &mut Rng::new(seed), rates);
-        let y = roll_with(&new, &mob, &mut Rng::new(seed), rates);
+        let x = roll_with(old, &mob, &mut Rng::new(seed), rates);
+        let y = roll_with(new, &mob, &mut Rng::new(seed), rates);
         assert_eq!(x, y, "seed {seed}");
     }
 }
@@ -157,7 +201,8 @@ fn a_new_item_of_the_level_joins_the_row() {
 /// Kiểm: không kèm `items`, cấp phải có trang bị, số lượng 1–999; `unlocked`, `quality` như dòng thường.
 #[test]
 fn gear_level_rows_are_checked() {
-    let base = Catalog::builtin();
+    let mut base = Catalog::builtin();
+    measured_rolls(&mut base);
     let check = |f: &dyn Fn(&mut DropRoll)| {
         let mut cat = base.clone();
         let r = &mut cat.drop_bands[0].rolls[2];
@@ -198,7 +243,8 @@ fn gear_level_rows_are_checked() {
 /// JSON, TOML của dòng cũ không có `gear_level`; dòng mới có, `items` rỗng vẫn ghi ra; đọc lại được cả hai.
 #[test]
 fn old_rows_serialize_as_before() {
-    let cat = Catalog::builtin();
+    let mut cat = Catalog::builtin();
+    measured_rolls(&mut cat);
     let r = &cat.drop_bands[0].rolls[2];
     let v = serde_json::to_value(r).unwrap();
     assert!(v.get("gear_level").is_none(), "{v}");

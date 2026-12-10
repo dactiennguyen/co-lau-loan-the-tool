@@ -37,6 +37,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     // Dữ liệu tham chiếu (ô chọn món, quái, kỹ năng ở nhiều màn)
     (Method::GET, "/items", Login),
     (Method::GET, "/items/all", Login),
+    (Method::GET, "/items/groups", Login),
     (Method::GET, "/mobs", Login),
     (Method::GET, "/skills", Login),
     // Tài khoản quản trị (menu Hệ thống)

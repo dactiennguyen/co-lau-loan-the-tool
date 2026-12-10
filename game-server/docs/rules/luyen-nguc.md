@@ -66,7 +66,8 @@ xuống, điểm thanh vàng làm tròn gần nhất (điểm nhỏ: tròn xuố
 ## Đồ rơi
 
 Đồ riêng của từng con (`drops` của `[[mob]]`) rơi như quái ngoài. Bảng rơi theo cấp (`[[drop_band]]`) với quái Luyện
-Ngục: tỉ lệ ra mỗi dòng nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
+Ngục: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm Xu khóa và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
+nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
 bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt]). Bốc đồ chỉ biết loại quái nên "quái Luyện Ngục" là quái
 có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 13 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
 của trang quản trị (`ground::expect`) tính cùng luật.

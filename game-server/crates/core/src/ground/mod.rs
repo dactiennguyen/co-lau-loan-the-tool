@@ -198,8 +198,166 @@ pub fn roll_stones(
             }
             out.push(make(cat, item, qty, r.quality, r.unlocked, mob.level, rng));
         }
+        // Kiểu rương: mỗi rương một số để biết có ra không, ra thì một số chọn nhóm, rồi món và số lượng như dòng.
+        for c in &b.chests {
+            let odds = chest_odds(cat, c, rates, band_pct, stone_percent);
+            if odds.shares.is_empty() || rng.next_f64() >= odds.chance {
+                continue;
+            }
+            let mut at = rng.next_f64();
+            let g = c
+                .groups
+                .iter()
+                .zip(&odds.shares)
+                .find(|(_, &w)| {
+                    at -= w;
+                    at < 0.0
+                })
+                // Sai số làm tròn đẩy quá nhóm cuối: lấy nhóm cuối có phần.
+                .or_else(|| {
+                    c.groups
+                        .iter()
+                        .zip(&odds.shares)
+                        .rev()
+                        .find(|(_, &w)| w > 0.0)
+                })
+                .map(|(g, _)| g);
+            let Some(g) = g else { continue };
+            // `items`/`gear_level`/`item_group`: một món đều trong danh sách; `entries`: một món theo phần của nó.
+            let (item, min, max, unlocked) = if g.entries.is_empty() {
+                let pool = g.pool(cat);
+                if pool.is_empty() {
+                    continue;
+                }
+                (pool[rng.below(pool.len())], g.min, g.max, g.unlocked)
+            } else {
+                let outs = g.outcomes(cat);
+                let Some(&last) = outs.last() else { continue };
+                let mut at = rng.next_f64();
+                let o = outs
+                    .iter()
+                    .find(|o| {
+                        at -= o.share;
+                        at < 0.0
+                    })
+                    .copied()
+                    .unwrap_or(last);
+                (o.item, o.min, o.max, o.unlocked)
+            };
+            let span = max.saturating_sub(min) as usize + 1;
+            let mut qty = min + rng.below(span) as u32;
+            if item == crate::wallet::MONEY_XU_KHOA {
+                qty = rates.xu_khoa(qty);
+            }
+            out.push(make(cat, item, qty, g.quality, unlocked, mob.level, rng));
+        }
     }
     out
+}
+
+/// Tỉ lệ ra của một rương và phần (cộng thành 1) của từng nhóm, đã tính % sự kiện, % Luyện Ngục và quyền lợi "Đá rơi
+/// ít nhất `stone_percent`%".
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChestOdds {
+    pub chance: f64,
+    /// Cùng thứ tự `DropChest::groups`; rỗng khi tổng phần bằng 0 (rương không ra gì).
+    pub shares: Vec<f64>,
+}
+
+/// Như [`roll_stones`]: rương chỉ có Xu khóa không nhân % sự kiện (đã có `xu_khoa_percent`); rương có cả nhóm chỉ Xu
+/// khóa và nhóm khác thì % sự kiện chỉ nhân phần trận ra các nhóm khác. Có `stone_percent` mà
+/// xác suất ra đá của rương (tỉ lệ rương × phần các nhóm đá, trước % sự kiện và % Luyện Ngục, như dòng) thấp hơn, thì
+/// tăng phần đá tới đúng mức đó, các nhóm khác giữ xác suất cũ mỗi trận (tỉ lệ rương tăng theo, tối đa 100%: khi chạm
+/// trần thì các nhóm khác giảm đều); rồi mới nhân % sự kiện và % Luyện Ngục.
+pub fn chest_odds(
+    cat: &Catalog,
+    c: &DropChest,
+    rates: Rates,
+    band_pct: u32,
+    stone_percent: u32,
+) -> ChestOdds {
+    let total = c.total_weight();
+    if total <= 0.0 {
+        return ChestOdds {
+            chance: 0.0,
+            shares: Vec::new(),
+        };
+    }
+    let mut shares: Vec<f64> = c.groups.iter().map(|g| g.weight.max(0.0) / total).collect();
+    let mut chance = c.chance;
+    // Quyền lợi đá trước % sự kiện và % Luyện Ngục, như dòng (`max(chance, stone_percent)` rồi mới nhân).
+    if stone_percent > 0 {
+        let stone: Vec<bool> = c
+            .groups
+            .iter()
+            .map(|g| {
+                let pool = g.pool(cat);
+                !pool.is_empty()
+                    && pool
+                        .iter()
+                        .all(|&i| cat.item(i).is_some_and(|it| it.stone > 0))
+            })
+            .collect();
+        let stone_share: f64 = shares
+            .iter()
+            .zip(&stone)
+            .filter(|(_, &s)| s)
+            .map(|(w, _)| w)
+            .sum();
+        let want = stone_percent.min(100) as f64 / 100.0;
+        if stone_share > 0.0 && chance * stone_share < want {
+            let others = chance * (1.0 - stone_share);
+            let next = (want + others).min(1.0);
+            let stone_target = want.min(next) / next;
+            let other_target = 1.0 - stone_target;
+            for (w, &s) in shares.iter_mut().zip(&stone) {
+                *w = if s {
+                    *w / stone_share * stone_target
+                } else if stone_share < 1.0 {
+                    *w / (1.0 - stone_share) * other_target
+                } else {
+                    0.0
+                };
+            }
+            chance = next;
+        }
+    }
+    // Nhóm chỉ Xu khóa (có món, mọi món là Xu khóa).
+    let xk: Vec<bool> = c
+        .groups
+        .iter()
+        .map(|g| {
+            let pool = g.pool(cat);
+            !pool.is_empty() && pool.iter().all(|&i| i == crate::wallet::MONEY_XU_KHOA)
+        })
+        .collect();
+    let only_xk = c
+        .groups
+        .iter()
+        .zip(&xk)
+        .filter(|(g, _)| g.weight > 0.0)
+        .all(|(_, &x)| x);
+    let xk_share: f64 = shares
+        .iter()
+        .zip(&xk)
+        .filter(|(_, &x)| x)
+        .map(|(w, _)| w)
+        .sum();
+    let base = if !only_xk && xk_share > 0.0 && chance > 0.0 && rates.drop_percent != 100 {
+        // Rương có cả nhóm chỉ Xu khóa và nhóm khác: % sự kiện chỉ nhân phần trận ra các nhóm khác, nhóm Xu khóa giữ
+        // xác suất mỗi trận (như dòng chỉ có Xu khóa); chạm 100% thì các nhóm khác nhường.
+        let p_xk = chance * xk_share;
+        let total = (p_xk + rates.chance(chance * (1.0 - xk_share), false)).min(1.0);
+        let other = (total - p_xk) / (1.0 - xk_share);
+        for (w, &x) in shares.iter_mut().zip(&xk) {
+            *w *= if x { chance } else { other } / total;
+        }
+        total
+    } else {
+        rates.chance(chance, only_xk)
+    };
+    let chance = crate::luyen_nguc::scale_chance(base, band_pct);
+    ChestOdds { chance, shares }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -466,5 +624,7 @@ pub fn grant_with(
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_chest;
 #[cfg(test)]
 mod tests_gear;
