@@ -1339,6 +1339,7 @@ fn weekly_shop_vector(cat: &Catalog) -> (&'static str, &'static str, u16, Vec<u8
         price,
         currency: None,
         week,
+        lock_rate: None,
     };
     cat.shops.push(ShopDef {
         id: 14,
@@ -1346,6 +1347,7 @@ fn weekly_shop_vector(cat: &Catalog) -> (&'static str, &'static str, u16, Vec<u8
         name: "Cửa hàng Lôi Đài".into(),
         currency: 0,
         pay_item: 4,
+        sort_price: false,
         rows: vec![row(1_000_000_003, 3, 3, 3), row(1_000_000_008, 5, 36, 1)],
     });
     let today = Date::from_days(20_000);

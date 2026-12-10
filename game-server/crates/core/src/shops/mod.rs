@@ -39,6 +39,20 @@ impl Pay {
 /// Mã loại tiền "vật phẩm" trong gói Shop (giao thức 10).
 pub const PAY_ITEM_WIRE: u8 = 3;
 
+/// Thang của `lock_rate` (dòng hàng) và [`Row::lock`]: phần vạn, như `craft::LOCK_SCALE`.
+pub const LOCK_SCALE: u16 = 10_000;
+
+impl Pay {
+    /// Phần vạn món mua về khoá khi dòng không đặt `lock_rate`: Xu khóa hay vật phẩm thì khoá [Đo, Cẩm nang; DS1: cờ khoá
+    /// 0], Xu hay Ken thì không.
+    pub fn default_lock(self) -> u16 {
+        match self {
+            Pay::Wallet(Currency::XuKhoa) | Pay::Item(_) => LOCK_SCALE,
+            Pay::Wallet(_) => 0,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Row {
     pub slot: u32,
@@ -47,6 +61,8 @@ pub struct Row {
     pub price: u64,
     /// Giới hạn mua mỗi tuần (0: không giới hạn).
     pub week: u16,
+    /// Phần vạn món mua về khoá: `lock_rate` của dòng, không có thì [`Pay::default_lock`].
+    pub lock: u16,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -72,28 +88,34 @@ pub fn of_npc(cat: &Catalog, npc_id: u32) -> Vec<Shop> {
         .shops
         .iter()
         .filter(|s| s.npc == npc_id)
-        .map(|s| Shop {
-            id: s.id,
-            name: Some(s.name.clone()),
-            pay_item: s.pay_item,
-            rows: s
+        .map(|s| {
+            let mut rows: Vec<Row> = s
                 .rows
                 .iter()
-                .map(|r| Row {
-                    slot: r.slot,
-                    item: r.item,
-                    pay: if s.pay_item != 0 {
-                        Pay::Item(s.pay_item)
-                    } else {
-                        Pay::Wallet(
-                            Currency::from_u8(r.currency.unwrap_or(s.currency))
-                                .unwrap_or(Currency::Xu),
-                        )
-                    },
-                    price: r.price,
-                    week: r.week,
+                .map(|r| {
+                    let pay = pay_of(s, r).unwrap_or(Pay::Wallet(Currency::Xu));
+                    Row {
+                        slot: r.slot,
+                        item: r.item,
+                        pay,
+                        price: r.price,
+                        week: r.week,
+                        lock: r
+                            .lock_rate
+                            .map_or(pay.default_lock(), |l| l.min(LOCK_SCALE)),
+                    }
                 })
-                .collect(),
+                .collect();
+            if s.sort_price {
+                // Sắp ổn định: cùng tiền, cùng giá thì giữ thứ tự của `rows`.
+                rows.sort_by_key(|r| (r.pay.wire_id(), r.price));
+            }
+            Shop {
+                id: s.id,
+                name: Some(s.name.clone()),
+                pay_item: s.pay_item,
+                rows,
+            }
         })
         .collect();
     if let Some(n) = cat.npc(npc_id).filter(|n| !n.shop.is_empty()) {
@@ -110,6 +132,7 @@ pub fn of_npc(cat: &Catalog, npc_id: u32) -> Vec<Shop> {
                     pay: Pay::Wallet(Currency::Xu),
                     price: cat.item(item).map_or(0, |i| i.price),
                     week: 0,
+                    lock: 0,
                 })
                 .collect(),
         });
@@ -130,13 +153,51 @@ pub struct BuyRequest {
     pub qty: u16,
 }
 
+/// Dòng hàng mà gói Buy chọn.
+fn row_of(cat: &Catalog, req: BuyRequest) -> Option<Row> {
+    of_npc(cat, req.npc)
+        .into_iter()
+        .find(|s| s.id == req.shop)
+        .and_then(|s| s.rows.into_iter().find(|r| r.slot == req.slot))
+}
+
 /// Dòng hàng của gói Buy bán trang bị có mã bốc chỉ số: chỉ khi đó mới cần lấy số ngẫu nhiên cho `buy`.
 pub fn sells_rolled_gear(cat: &Catalog, req: BuyRequest) -> bool {
-    of_npc(cat, req.npc)
-        .iter()
-        .find(|s| s.id == req.shop)
-        .and_then(|s| s.rows.iter().find(|r| r.slot == req.slot))
-        .is_some_and(|r| crate::gear::rollable(cat, r.item))
+    row_of(cat, req).is_some_and(|r| crate::gear::rollable(cat, r.item))
+}
+
+/// Dòng hàng của gói Buy có tỉ lệ khoá lưng chừng (không phải 0 hay 10 000): chỉ khi đó mới cần [`BuyRolls::lock`].
+pub fn sells_random_lock(cat: &Catalog, req: BuyRequest) -> bool {
+    row_of(cat, req).is_some_and(|r| r.lock > 0 && r.lock < LOCK_SCALE)
+}
+
+/// Số ngẫu nhiên server lấy trước cho một lần mua (`sells_rolled_gear`, `sells_random_lock`); 0 khi dòng không cần.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct BuyRolls {
+    /// Mã bốc chỉ số trang bị (docs/rules/items.md#chỉ-số-riêng-từng-món).
+    pub gear: u32,
+    /// Hạt của dãy số bốc khoá từng món.
+    pub lock: u64,
+}
+
+impl BuyRolls {
+    pub fn gear(gear: u32) -> Self {
+        BuyRolls { gear, lock: 0 }
+    }
+}
+
+/// Bao nhiêu trong `qty` món mua về bị khoá: mỗi món bốc riêng một số dưới 10 000, nhỏ hơn `lock` thì khoá.
+fn locked_count(lock: u16, qty: u16, seed: u64) -> u16 {
+    match lock {
+        0 => 0,
+        l if l >= LOCK_SCALE => qty,
+        l => {
+            let mut rng = crate::rng::Rng::new(seed);
+            (0..qty)
+                .filter(|_| (rng.below(LOCK_SCALE as usize) as u16) < l)
+                .count() as u16
+        }
+    }
 }
 
 /// Thứ Hai (giờ Việt Nam) của tuần chứa `today`: lượt mua tuần làm mới lúc 00:00 thứ Hai [project đặt; game gốc "Làm mới lượt
@@ -188,13 +249,12 @@ fn record(w: &mut ShopWeek, today: Date, shop: u16, slot: u32, qty: u16) {
     }
 }
 
-/// `gear_roll`: mã bốc chỉ số cho trang bị vừa mua (docs/rules/items.md#chỉ-số-riêng-từng-món). `today`: ngày giờ Việt Nam
-/// (giới hạn tuần).
+/// `rolls`: số ngẫu nhiên lấy trước ([`BuyRolls`]). `today`: ngày giờ Việt Nam (giới hạn tuần).
 pub fn buy(
     cat: &Catalog,
     p: &mut Player,
     req: BuyRequest,
-    gear_roll: u32,
+    rolls: BuyRolls,
     today: Date,
     out: &mut Outcome,
 ) -> Result<(), GameError> {
@@ -252,18 +312,27 @@ pub fn buy(
     }
     let rolled = crate::gear::rollable(cat, row.item);
     let g = Grant {
-        // Mua bằng Xu khóa, hay bằng vật phẩm (DS1: cờ khoá 0), thì khoá.
-        locked: matches!(row.pay, Pay::Wallet(Currency::XuKhoa) | Pay::Item(_)),
         element: if def.equip.is_some() {
             p.character.element
         } else {
             0
         },
         quality: if rolled { cat.gear.shop_quality } else { 0 },
-        roll: if rolled { gear_roll } else { 0 },
+        roll: if rolled { rolls.gear } else { 0 },
         ..Grant::new(row.item, qty)
     };
-    if !items::give(cat, p, &[g]) {
+    // Khoá theo `lock` của dòng; tỉ lệ lưng chừng thì một phần khoá, phần còn lại không (hai chồng).
+    let locked = locked_count(row.lock, qty, rolls.lock);
+    let grants: Vec<Grant> = [(locked, true), (qty - locked, false)]
+        .into_iter()
+        .filter(|&(n, _)| n > 0)
+        .map(|(n, locked)| Grant {
+            qty: n,
+            locked,
+            ..g
+        })
+        .collect();
+    if !items::give(cat, p, &grants) {
         return Err(CommonError::FullBag.into());
     }
     match row.pay {

@@ -2,7 +2,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ShopDef } from '@/types'
-import { priceEffect, setPayItem, setWeek, shopProblems, weekEffect } from './shops.ts'
+import {
+  LOCK_SCALE,
+  gameOrder,
+  lockEffect,
+  lockMode,
+  moveRow,
+  nextSlot,
+  priceEffect,
+  rowLock,
+  rowPay,
+  setLockMode,
+  setLockRate,
+  setPayItem,
+  setWeek,
+  shopLockEffect,
+  shopProblems,
+  shortShopName,
+  sortRows,
+  weekEffect,
+  xuKhoaLeak,
+} from './shops.ts'
 
 const sells: Record<number, number> = { 415: 0, 301: 500 }
 const lookup = (id: number) => (id in sells ? { sell: sells[id] } : undefined)
@@ -59,4 +79,79 @@ test('shops: tuần 0 bỏ hẳn trường như server ghi', () => {
   assert.equal('week' in r, false)
   setWeek(r, 4)
   assert.equal(r.week, 4)
+})
+
+const drugs = (): ShopDef => ({
+  id: 6,
+  npc: 106,
+  name: 'Dược phẩm',
+  currency: 0,
+  rows: [
+    { slot: 0, item: 0, price: 109 },
+    { slot: 1, item: 1, price: 109 },
+    { slot: 2, item: 2, price: 73 },
+    { slot: 4, item: 0, price: 1000, currency: 1 },
+    { slot: 6, item: 2, price: 500, currency: 1 },
+  ],
+})
+
+test('shops: khoá theo tiền trả, bốn kiểu, cảnh báo Xu khóa ra đồ không khoá', () => {
+  const s = drugs()
+  assert.deepEqual(
+    s.rows.map((r) => rowLock(s, r)),
+    [0, 0, 0, LOCK_SCALE, LOCK_SCALE],
+  )
+  const [xu, , , xk] = s.rows
+  setLockMode(xu, 'locked')
+  assert.equal(lockEffect(s, xu), 'Khóa')
+  setLockMode(xk, 'random')
+  assert.equal(xk.lock_rate, 5000)
+  setLockRate(xk, 3000.4)
+  assert.deepEqual([lockMode(xk), lockEffect(s, xk), xuKhoaLeak(s, xk)], ['random', 'Khóa 30%', true])
+  setLockMode(xk, 'auto')
+  assert.equal('lock_rate' in xk, false)
+  assert.equal(xuKhoaLeak(s, xk), false)
+  assert.equal(shopLockEffect(s), 'Khóa tùy dòng')
+  xk.lock_rate = 10_001
+  assert.deepEqual(shopProblems(s, lookup), ['ô 4: lock_rate 0–10000'])
+})
+
+test('shops: dòng của cửa hàng vật phẩm trả Ken riêng: không giới hạn 999, không khoá', () => {
+  const s = arena()
+  s.rows = [
+    { slot: 1, item: 415, price: 5000, currency: 2 },
+    { slot: 2, item: 415, price: 3 },
+  ]
+  assert.deepEqual(rowPay(s, s.rows[0]), { kind: 'wallet', currency: 2 })
+  assert.deepEqual(shopProblems(s, lookup, exists), [])
+  assert.deepEqual(
+    s.rows.map((r) => lockEffect(s, r)),
+    ['Không khóa', 'Khóa'],
+  )
+  assert.equal(priceEffect(s, s.rows[0], 'Lệnh bài Lôi Đài', 'Ken'), 'trả 5.000 Ken')
+})
+
+test('shops: sắp xếp gom theo tiền rồi giá; sort_price như server; thứ tự mặc định', () => {
+  const s = drugs()
+  const item = (id: number) => ({
+    name: ['Bình máu', 'Bình nội', 'An thần'][id],
+    level: [5, 1, 3][id],
+  })
+  const slots = (rows: { slot: number }[]) => rows.map((r) => r.slot)
+  assert.deepEqual(slots(sortRows(s, 'price-asc', item)), [2, 0, 1, 6, 4])
+  assert.deepEqual(slots(sortRows(s, 'price-desc', item)), [0, 1, 2, 4, 6])
+  assert.deepEqual(slots(sortRows(s, 'name', item)), [2, 6, 0, 4, 1])
+  assert.deepEqual(slots(sortRows(s, 'level', item)), [1, 2, 6, 0, 4])
+  const defaults = drugs().rows
+  s.rows = sortRows(s, 'price-asc', item)
+  s.rows.push({ slot: 9, item: 1, price: 1 })
+  assert.deepEqual(slots(sortRows(s, 'default', item, defaults)), [0, 1, 2, 4, 6, 9])
+  s.rows = drugs().rows
+  s.sort_price = true
+  assert.deepEqual(slots(gameOrder(s)), [2, 0, 1, 6, 4])
+  moveRow(s, 0, 2)
+  assert.deepEqual(slots(s.rows), [1, 2, 0, 4, 6])
+  assert.equal(nextSlot(s), 7)
+  assert.equal(shortShopName('Nón Nam [Xu khóa]', 'Xu khóa'), 'Nón Nam')
+  assert.equal(shortShopName('Nón Nam [Xu khóa]', 'Xu'), 'Nón Nam [Xu khóa]')
 })

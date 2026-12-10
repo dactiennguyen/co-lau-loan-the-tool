@@ -277,11 +277,22 @@ where
             slot,
             qty,
         };
-        // Chỉ lấy số ngẫu nhiên khi mua trang bị bốc chỉ số, để mua thuốc không làm lệch dãy số của Pháp sư.
-        let gear_roll = if shops::sells_rolled_gear(&shared.cat(), req) {
-            game_core::gear::new_roll(super::conn_rng(shared, conn))
-        } else {
-            0
+        // Chỉ lấy số ngẫu nhiên khi dòng cần (trang bị bốc chỉ số, tỉ lệ khoá lưng chừng), để mua thuốc không làm lệch dãy
+        // số của Pháp sư.
+        let rolls = {
+            let cat = shared.cat();
+            shops::BuyRolls {
+                gear: if shops::sells_rolled_gear(&cat, req) {
+                    game_core::gear::new_roll(super::conn_rng(shared, conn))
+                } else {
+                    0
+                },
+                lock: if shops::sells_random_lock(&cat, req) {
+                    super::conn_rng(shared, conn).next_u64()
+                } else {
+                    0
+                },
+            }
         };
         let mut changed = false;
         let mut limited = false;
@@ -295,7 +306,7 @@ where
             limited = shops::of_npc(cat, npc)
                 .iter()
                 .any(|s| s.id == shop_id && s.limited());
-            shops::buy(cat, p, req, gear_roll, today, out)
+            shops::buy(cat, p, req, rolls, today, out)
         })
         .await?;
         if let Some((p, mut out)) = r {

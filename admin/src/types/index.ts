@@ -1053,10 +1053,12 @@ export interface ShopRowDef {
   slot: number;
   item: number;
   price: number;
-  /** Không có thì theo tiền của cửa hàng. */
+  /** Không có thì theo cửa hàng (`pay_item` nếu có, không thì `currency`); có thì dòng trả bằng tiền này, kể cả ở cửa hàng trả bằng vật phẩm. */
   currency?: Currency;
   /** Số món mua được mỗi tuần (mỗi nhân vật, 0 giờ thứ Hai); không có hay 0 là không giới hạn. */
   week?: number;
+  /** Phần vạn món mua về khoá (10 000 luôn khoá, 0 không khoá, ở giữa bốc từng món); không có: theo tiền trả. */
+  lock_rate?: number;
 }
 
 export interface ShopDef {
@@ -1066,6 +1068,8 @@ export interface ShopDef {
   currency: Currency;
   /** Mọi dòng trả bằng vật phẩm này (vd 716 Lệnh bài Lôi Đài); không có hay 0 thì theo `currency`. */
   pay_item?: number;
+  /** Server gửi các dòng theo loại tiền rồi giá tăng dần, bỏ qua thứ tự của `rows`. */
+  sort_price?: boolean;
   rows: ShopRowDef[];
 }
 

@@ -141,6 +141,7 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
         price: 1,
         currency: None,
         week: 0,
+        lock_rate: None,
     });
     let w = warnings(SHOPS, &next, &c);
     assert!(
@@ -1118,5 +1119,25 @@ fn mobs_patch_carries_a_mob_own_ai() {
     assert!(
         back.mob(id).unwrap().ai.is_none(),
         "bỏ ô ai thì về theo bậc"
+    );
+}
+
+#[test]
+fn shop_warnings_flag_xu_khoa_rows_that_may_sell_unlocked() {
+    use crate::wallet::Currency;
+    let c = cat();
+    let mut next = c.clone();
+    let s = next
+        .shops
+        .iter_mut()
+        .find(|s| s.pay_item == 0 && s.currency == Currency::XuKhoa as u8)
+        .unwrap();
+    s.rows[0].lock_rate = Some(7_000);
+    s.rows[1].lock_rate = Some(crate::shops::LOCK_SCALE);
+    let w = warnings(SHOPS, &next, &c);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(
+        w[0].contains("trả Xu khóa mà 30% món ra không khoá"),
+        "{w:?}"
     );
 }

@@ -119,6 +119,7 @@ fn the_real_shops_follow_the_original_menus() {
             pay: Pay::Wallet(Currency::Xu),
             price: 109,
             week: 0,
+            lock: 0,
         }]
     );
     assert_eq!(drugs.rows[3].pay, Pay::Wallet(Currency::XuKhoa));
@@ -151,7 +152,15 @@ fn every_bag_cloth_level_is_sold_so_the_bag_can_grow_in_order() {
     let mut p = player();
     let mut out = Outcome::default();
     for (_, slot, _) in rows {
-        buy(&cat, &mut p, req(106, 8, slot, 1), 7, DAY, &mut out).unwrap();
+        buy(
+            &cat,
+            &mut p,
+            req(106, 8, slot, 1),
+            BuyRolls::gear(7),
+            DAY,
+            &mut out,
+        )
+        .unwrap();
     }
     assert_eq!(p.character.luong, 120 - 60);
     assert_eq!(
@@ -189,9 +198,33 @@ fn shoes_necklaces_and_the_luyen_nguc_ring_are_bought_like_other_gear() {
     let mut p = player();
     p.character.xu = 10_000;
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(103, 3, 496, 1), 7, DAY, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 13, 538, 1), 7, DAY, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 5, 564, 1), 7, DAY, &mut out).unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(103, 3, 496, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(103, 13, 538, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(103, 5, 564, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(
         out.notices,
         ["Giày Hào Kiệt", "Dây Chuyền Trơn", "Luyện Ngục Tầng 1"].map(|item| {
@@ -219,8 +252,24 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     let cat = cat();
     let mut p = player();
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(103, 5, 391, 1), 7, DAY, &mut out).unwrap();
-    buy(&cat, &mut p, req(103, 13, 397, 1), 7, DAY, &mut out).unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(103, 5, 391, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(103, 13, 397, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
     let ring = Notice::from(ShopsNotice::Bought {
         qty: 1,
         item: "Nhẫn Trơn".into(),
@@ -235,7 +284,15 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
         [(0, 306, false, 4), (1, 306, true, 4)],
         "trang bị mang hệ người mua; mua bằng Xu khóa thì khoá"
     );
-    buy(&cat, &mut p, req(106, 8, 301, 3), 7, DAY, &mut out).unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(106, 8, 301, 3),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(p.character.luong, 90);
     let charm = p.bag.iter().find(|b| b.item_id == 35).unwrap();
     assert_eq!((charm.qty, charm.locked, charm.element), (3, false, 0));
@@ -244,7 +301,7 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
             &cat,
             p,
             req(103, shop, slot, qty),
-            7,
+            BuyRolls::gear(7),
             DAY,
             &mut Outcome::default(),
         )
@@ -256,7 +313,15 @@ fn xu_khoa_buys_locked_items_and_xu_unlocked() {
     assert_eq!(fail(&mut p, 5, 397, 1), GameError::from(ShopsError::NoRow));
     assert_eq!(fail(&mut p, 8, 301, 1), GameError::from(ShopsError::NoShop));
     assert_eq!(
-        buy(&cat, &mut p, req(106, 8, 304, 1), 7, DAY, &mut out).unwrap_err(),
+        buy(
+            &cat,
+            &mut p,
+            req(106, 8, 304, 1),
+            BuyRolls::gear(7),
+            DAY,
+            &mut out
+        )
+        .unwrap_err(),
         not_enough(Currency::Luong)
     );
     while items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(306, 1)]) {}
@@ -299,10 +364,26 @@ fn the_sample_npc_list_is_one_xu_shop() {
         ..Default::default()
     };
     let mut out = Outcome::default();
-    buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 6, 1), 7, DAY, &mut out).unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(2, NPC_LIST_SHOP, 6, 1),
+        BuyRolls::gear(7),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
     assert_eq!(p.character.xu, 100);
     assert_eq!(
-        buy(&cat, &mut p, req(2, NPC_LIST_SHOP, 1, 1), 7, DAY, &mut out).unwrap_err(),
+        buy(
+            &cat,
+            &mut p,
+            req(2, NPC_LIST_SHOP, 1, 1),
+            BuyRolls::gear(7),
+            DAY,
+            &mut out
+        )
+        .unwrap_err(),
         GameError::from(ShopsError::NoRow)
     );
 }
@@ -422,7 +503,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
         &cat,
         &mut p,
         req(169, 14, 1_000_000_003, 1),
-        7,
+        BuyRolls::gear(7),
         DAY,
         &mut out,
     )
@@ -456,7 +537,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
         &cat,
         &mut p,
         req(169, 14, 1_000_000_003, 2),
-        7,
+        BuyRolls::gear(7),
         DAY,
         &mut out,
     )
@@ -474,7 +555,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
             &cat,
             p,
             req(169, 14, slot, qty),
-            7,
+            BuyRolls::gear(7),
             day,
             &mut Outcome::default(),
         )
@@ -510,7 +591,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
         &cat,
         &mut p,
         req(169, 14, 1_000_000_003, 3),
-        7,
+        BuyRolls::gear(7),
         monday,
         &mut Outcome::default(),
     )
@@ -530,7 +611,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
         &cat,
         &mut full,
         req(169, 14, 1_000_000_003, 1),
-        7,
+        BuyRolls::gear(7),
         DAY,
         &mut Outcome::default(),
     );
@@ -543,7 +624,7 @@ fn arena_shop_is_paid_in_tokens_with_weekly_limits() {
             &cat,
             &mut full,
             req(169, 14, 1_000_000_003, 1),
-            7,
+            BuyRolls::gear(7),
             DAY,
             &mut Outcome::default()
         )
@@ -575,4 +656,155 @@ fn bad_pay_item_is_reported() {
     ] {
         assert!(e.contains(want), "thiếu \"{want}\" trong:\n{e}");
     }
+}
+
+/// Dược phẩm (cửa hàng 6 của Lái Buôn): ô 0, 1, 2 trả Xu; ô 4, 5, 6 trả Xu khóa.
+fn shop6(cat: &mut Catalog) -> &mut ShopDef {
+    cat.shops.iter_mut().find(|s| s.id == 6).unwrap()
+}
+
+fn row_mut(s: &mut ShopDef, slot: u32) -> &mut ShopRowDef {
+    s.rows.iter_mut().find(|r| r.slot == slot).unwrap()
+}
+
+/// (mã, số lượng, khoá) của túi, theo ô.
+fn bag(p: &Player) -> Vec<(u32, u16, bool)> {
+    p.bag.iter().map(|b| (b.item_id, b.qty, b.locked)).collect()
+}
+
+#[test]
+fn lock_rate_overrides_the_currency_rule_per_row() {
+    let mut cat = cat();
+    let s = shop6(&mut cat);
+    row_mut(s, 0).lock_rate = Some(LOCK_SCALE);
+    row_mut(s, 4).lock_rate = Some(0);
+    let rows = of_npc(&cat, 106)
+        .into_iter()
+        .find(|s| s.id == 6)
+        .unwrap()
+        .rows;
+    assert_eq!(
+        rows.iter().map(|r| (r.slot, r.lock)).collect::<Vec<_>>(),
+        [
+            (0, 10_000),
+            (1, 0),
+            (2, 0),
+            (4, 0),
+            (5, 10_000),
+            (6, 10_000)
+        ],
+        "không đặt: Xu không khoá, Xu khóa khoá"
+    );
+    let mut p = player();
+    let mut out = Outcome::default();
+    buy(
+        &cat,
+        &mut p,
+        req(106, 6, 0, 2),
+        BuyRolls::default(),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    buy(
+        &cat,
+        &mut p,
+        req(106, 6, 4, 1),
+        BuyRolls::default(),
+        DAY,
+        &mut out,
+    )
+    .unwrap();
+    assert_eq!(
+        bag(&p),
+        [(0, 2, true), (0, 1, false)],
+        "Xu mà luôn khoá; Xu khóa mà không khoá"
+    );
+    for slot in [0, 1, 4, 5] {
+        assert!(
+            !sells_random_lock(&cat, req(106, 6, slot, 1)),
+            "ô {slot}: 0 hay 10 000 không bốc"
+        );
+    }
+}
+
+#[test]
+fn a_middle_lock_rate_rolls_each_item_and_splits_the_stack() {
+    let mut cat = cat();
+    row_mut(shop6(&mut cat), 2).lock_rate = Some(3_000);
+    assert!(sells_random_lock(&cat, req(106, 6, 2, 1)));
+    let run = |seed| {
+        let mut p = player();
+        p.character.xu = 1_000_000;
+        let rolls = BuyRolls {
+            gear: 0,
+            lock: seed,
+        };
+        buy(
+            &cat,
+            &mut p,
+            req(106, 6, 2, 500),
+            rolls,
+            DAY,
+            &mut Outcome::default(),
+        )
+        .unwrap();
+        bag(&p)
+    };
+    let a = run(42);
+    assert_eq!(a, run(42), "cùng hạt, cùng kết quả");
+    let [(10002, locked, true), (10002, free, false)] = a[..] else {
+        panic!("phải ra hai chồng khoá và không khoá: {a:?}");
+    };
+    assert_eq!(locked + free, 500);
+    assert!(
+        (110..=190).contains(&locked),
+        "30% của 500 ≈ 150, được {locked}"
+    );
+    assert_ne!(run(42), run(43), "hạt khác bốc khác");
+}
+
+#[test]
+fn rows_of_a_token_shop_may_pay_in_a_wallet_currency() {
+    let mut cat = Catalog::builtin();
+    let arena = cat.shops.iter_mut().find(|s| s.id == 14).unwrap();
+    arena.rows[0].currency = Some(Currency::Luong as u8);
+    arena.rows[0].price = 5_000;
+    let shop = of_npc(&cat, 169).into_iter().find(|s| s.id == 14).unwrap();
+    assert_eq!(shop.rows[0].pay, Pay::Wallet(Currency::Luong));
+    assert_eq!(shop.rows[0].lock, 0, "Ken: không khoá");
+    assert!(shop.rows[1..]
+        .iter()
+        .all(|r| r.pay == Pay::Item(716) && r.lock == LOCK_SCALE));
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(
+        out.is_empty(),
+        "giá Ken không bị giới hạn 999 của vật phẩm: {out:?}"
+    );
+}
+
+#[test]
+fn sort_price_sends_rows_by_currency_then_price() {
+    let mut cat = cat();
+    shop6(&mut cat).sort_price = true;
+    let rows = of_npc(&cat, 106)
+        .into_iter()
+        .find(|s| s.id == 6)
+        .unwrap()
+        .rows;
+    assert_eq!(
+        rows.iter().map(|r| (r.slot, r.price)).collect::<Vec<_>>(),
+        [(2, 73), (0, 109), (1, 109), (6, 500), (4, 1000), (5, 1000)],
+        "Xu rồi Xu khóa, giá tăng; cùng giá giữ thứ tự cũ"
+    );
+}
+
+#[test]
+fn a_lock_rate_over_the_scale_is_reported() {
+    let mut cat = cat();
+    row_mut(shop6(&mut cat), 1).lock_rate = Some(10_001);
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert_eq!(out, ["cửa hàng 6, ô 1: lock_rate 0–10000"]);
 }
