@@ -39,8 +39,8 @@ impl Pay {
 /// Mã loại tiền "vật phẩm" trong gói Shop (giao thức 10).
 pub const PAY_ITEM_WIRE: u8 = 3;
 
-/// Thang của `lock_rate` (dòng hàng) và [`Row::lock`]: phần vạn, như `craft::LOCK_SCALE`.
-pub const LOCK_SCALE: u16 = 10_000;
+/// Thang của `lock_rate` (dòng hàng) và [`Row::lock`]: phần vạn ([`items::LOCK_SCALE`]).
+pub use crate::items::LOCK_SCALE;
 
 impl Pay {
     /// Phần vạn món mua về khoá khi dòng không đặt `lock_rate`: Xu khóa hay vật phẩm thì khoá [Đo, Cẩm nang; DS1: cờ khoá
@@ -186,20 +186,6 @@ impl BuyRolls {
     }
 }
 
-/// Bao nhiêu trong `qty` món mua về bị khoá: mỗi món bốc riêng một số dưới 10 000, nhỏ hơn `lock` thì khoá.
-fn locked_count(lock: u16, qty: u16, seed: u64) -> u16 {
-    match lock {
-        0 => 0,
-        l if l >= LOCK_SCALE => qty,
-        l => {
-            let mut rng = crate::rng::Rng::new(seed);
-            (0..qty)
-                .filter(|_| (rng.below(LOCK_SCALE as usize) as u16) < l)
-                .count() as u16
-        }
-    }
-}
-
 /// Thứ Hai (giờ Việt Nam) của tuần chứa `today`: lượt mua tuần làm mới lúc 00:00 thứ Hai [project đặt; game gốc "Làm mới lượt
 /// mua: sáng thứ Hai", giờ chưa đo].
 pub fn week_of(today: Date) -> Date {
@@ -322,7 +308,7 @@ pub fn buy(
         ..Grant::new(row.item, qty)
     };
     // Khoá theo `lock` của dòng; tỉ lệ lưng chừng thì một phần khoá, phần còn lại không (hai chồng).
-    let locked = locked_count(row.lock, qty, rolls.lock);
+    let locked = items::locked_count(row.lock, qty, rolls.lock);
     let grants: Vec<Grant> = [(locked, true), (qty - locked, false)]
         .into_iter()
         .filter(|&(n, _)| n > 0)

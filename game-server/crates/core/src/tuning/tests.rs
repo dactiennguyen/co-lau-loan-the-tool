@@ -710,6 +710,21 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     assert!(expected_value(&def, &def.opens[0]).1);
 }
 
+#[test]
+fn open_warnings_flag_xu_khoa_boxes_that_may_give_unlocked_gifts() {
+    let def = cat();
+    let mut next = def.clone();
+    // Trứng Gà trả Xu khóa: Búa 40% không khoá thì cảnh báo; Trứng Thần Ưng trả Xu thì không.
+    assert_eq!(next.opens[0].item, 10003);
+    next.opens[0].gifts[1].lock_rate = Some(6_000);
+    assert_eq!(next.opens[2].item, 5);
+    next.opens[2].gifts[1].lock_rate = Some(0);
+    let w = warnings(OPEN, &next, &def);
+    let leaks: Vec<&String> = w.iter().filter(|x| x.contains("không khoá")).collect();
+    assert_eq!(leaks.len(), 1, "{w:?}");
+    assert!(leaks[0].contains("Búa Sửa Chữa ra 40% không khoá"), "{w:?}");
+}
+
 /// `[gear]` trừ `drop_quality`: đổi số thì giữ phần khác, sai thì báo câu của `gear::problems`.
 #[test]
 fn gear_patch_keeps_drop_quality_and_checks() {

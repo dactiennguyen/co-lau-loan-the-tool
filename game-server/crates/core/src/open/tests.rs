@@ -70,6 +70,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
             element: 0,
             quality: 0,
             slot: 0,
+            unlocked: 0,
         }
     );
     let log = got.action();
@@ -667,4 +668,116 @@ fn free_chests_open_many_with_the_open_line() {
             item: cat.item_name(730)
         })
     );
+}
+
+/// Trứng Gà với quà thứ hai (Búa Sửa Chữa) đổi thành `count` cái và tỉ lệ khoá `lock_rate`.
+fn egg_with_lock(lock_rate: Option<u16>, count: u32) -> Catalog {
+    let mut cat = Catalog::builtin();
+    let o = cat.opens.iter_mut().find(|o| o.item == EGG).unwrap();
+    o.gifts[1].min = count;
+    o.gifts[1].max = count;
+    o.gifts[1].lock_rate = lock_rate;
+    cat
+}
+
+/// Búa Sửa Chữa (khoá, không khoá) trong túi.
+fn hammers(p: &Player) -> (u32, u32) {
+    let n = |locked: bool| {
+        p.bag
+            .iter()
+            .filter(|b| b.item_id == 10002 && b.locked == locked)
+            .map(|b| b.qty as u32)
+            .sum()
+    };
+    (n(true), n(false))
+}
+
+#[test]
+fn a_gift_lock_rate_decides_whether_it_comes_locked() {
+    // dice.0 = 634: quà thứ hai (Búa). Không đặt: luôn khoá như trước; 0: không khoá; 10 000: khoá.
+    for (rate, want) in [(None, (5, 0)), (Some(0), (0, 5)), (Some(10_000), (5, 0))] {
+        let cat = egg_with_lock(rate, 5);
+        let mut p = with_egg(&cat, 1000);
+        let got = open(&cat, &mut p, 0, (634, 0, 9), &mut Outcome::default()).unwrap();
+        assert_eq!(hammers(&p), want, "{rate:?}");
+        assert_eq!(got.unlocked, want.1);
+        let log: Vec<(u32, bool)> = got
+            .action()
+            .received
+            .iter()
+            .map(|r| (r.qty, r.locked))
+            .collect();
+        let expect: Vec<(u32, bool)> = [(want.0, true), (want.1, false)]
+            .into_iter()
+            .filter(|x| x.0 > 0)
+            .collect();
+        assert_eq!(log, expect, "lịch sử ghi đúng khoá");
+    }
+}
+
+#[test]
+fn a_middle_lock_rate_rolls_each_gift_and_splits_the_stack() {
+    // 30% khoá, 500 Búa một lần: mỗi cái bốc riêng nên ra hai chồng, khoảng 150 cái khoá; cùng hạt thì cùng kết quả.
+    let cat = egg_with_lock(Some(3_000), 500);
+    let run = |seed: u64| {
+        let mut p = with_egg(&cat, 1000);
+        let got = open(&cat, &mut p, 0, (634, 0, seed), &mut Outcome::default()).unwrap();
+        (hammers(&p), got.unlocked)
+    };
+    let ((locked, free), unlocked) = run(42);
+    assert_eq!(locked + free, 500);
+    assert_eq!(unlocked, free);
+    assert!((110..=190).contains(&locked), "{locked}");
+    assert_eq!(run(42), ((locked, free), unlocked));
+}
+
+#[test]
+fn a_gear_gift_may_come_unlocked() {
+    let mut cat = Catalog::builtin();
+    cat.opens.iter_mut().find(|o| o.item == 720).unwrap().gifts[0].lock_rate = Some(0);
+    let mut p = holding(720, 60, 0, 1);
+    let got = open(&cat, &mut p, 0, (0, 0, 5), &mut Outcome::default()).unwrap();
+    let b = p.bag.iter().find(|b| b.item_id == got.gift).unwrap();
+    assert!(!b.locked);
+    assert_eq!(got.unlocked, 1);
+}
+
+#[test]
+fn startup_checks_the_gift_lock_rate() {
+    let gear = "gear = { plus = 12, pools = [{ min_level = 51, items = [60, 111] }] }";
+    assert_eq!(
+        gear_open(&format!("{{ weight = 1, lock_rate = 2500, {gear} }}")),
+        Vec::<String>::new()
+    );
+    let over = gear_open(&format!("{{ weight = 1, lock_rate = 10001, {gear} }}"));
+    assert!(
+        over.iter().any(|p| p.contains("lock_rate 0–10000")),
+        "{over:?}"
+    );
+    let money = gear_open("{ weight = 1, item = 41, min = 1, max = 2, lock_rate = 0 }");
+    assert!(money.iter().any(|p| p.contains("là tiền")), "{money:?}");
+}
+
+#[test]
+fn opening_many_logs_locked_and_unlocked_gifts_apart() {
+    // Hai trứng, Búa 30% khoá, 500 cái mỗi lần: dòng lịch sử gộp tách phần khoá và phần không khoá đúng như túi.
+    let cat = egg_with_lock(Some(3_000), 500);
+    let mut p = with_egg(&cat, 1000);
+    let b = open_many(
+        &cat,
+        &mut p,
+        0,
+        &[(634, 0, 1), (634, 0, 2)],
+        &mut Outcome::default(),
+    )
+    .unwrap();
+    assert_eq!(b.opened.len(), 2);
+    let (locked, free) = hammers(&p);
+    let log: Vec<(u32, u32, bool)> = b
+        .action()
+        .received
+        .iter()
+        .map(|r| (r.item, r.qty, r.locked))
+        .collect();
+    assert_eq!(log, [(10002, locked, true), (10002, free, false)]);
 }

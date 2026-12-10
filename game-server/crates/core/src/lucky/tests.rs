@@ -28,6 +28,7 @@ fn prize(weight: u32, item: u32, min: u32, max: u32) -> LuckyPrize {
         min,
         max,
         locked: true,
+        lock_rate: None,
     }
 }
 
@@ -502,4 +503,132 @@ fn config_problems() {
     let mut zero = stones();
     zero.lucky_flip.prizes = vec![prize(0, 415, 1, 1)];
     assert_eq!(zero.problems(), ["lucky_flip: tổng weight phải > 0"]);
+}
+
+fn prize_lock(item: u32, lock_rate: Option<u16>, locked: bool) -> LuckyPrize {
+    LuckyPrize {
+        lock_rate,
+        locked,
+        ..prize(1, item, 1, 1)
+    }
+}
+
+#[test]
+fn prize_lock_rate_overrides_locked() {
+    assert_eq!(prize_lock(415, None, true).lock(), 10_000);
+    assert_eq!(prize_lock(415, None, false).lock(), 0);
+    assert_eq!(prize_lock(415, Some(0), true).lock(), 0);
+    assert_eq!(prize_lock(415, Some(10_000), false).lock(), 10_000);
+    assert_eq!(prize_lock(415, Some(3_000), true).lock(), 3_000);
+}
+
+#[test]
+fn a_middle_lock_rate_rolls_once_per_card_and_the_bag_matches_the_card() {
+    let cat = cat_with(vec![prize_lock(415, Some(3_000), true)], 0);
+    let mut rng = Rng::new(9);
+    let mut locked = 0;
+    for _ in 0..200 {
+        locked += deal(&cat.lucky_flip, &mut rng)
+            .iter()
+            .filter(|c| c.locked)
+            .count();
+    }
+    // 30% của 1 800 ô.
+    assert!((450..=630).contains(&locked), "{locked}");
+
+    let mut p = player(10);
+    let mut out = Outcome::default();
+    let f = flip(
+        &cat,
+        &mut p,
+        BATCH,
+        0,
+        T,
+        &mut Rng::new(4),
+        test_translate(),
+        &mut out,
+    )
+    .unwrap();
+    let want = f.rewards.iter().filter(|c| c.locked).count() as u32;
+    let in_bag = |l: bool| -> u32 {
+        p.bag
+            .iter()
+            .filter(|b| b.item_id == 415 && b.locked == l)
+            .map(|b| b.qty as u32)
+            .sum()
+    };
+    assert_eq!((in_bag(true), in_bag(false)), (want, 10 - want));
+}
+
+#[test]
+fn always_and_never_lock_rates_do_not_change_the_random_sequence() {
+    let base = cat_with(vec![prize(1, 415, 1, 3), prize(1, 416, 1, 3)], 0);
+    let free = cat_with(
+        vec![
+            LuckyPrize {
+                lock_rate: Some(0),
+                ..prize(1, 415, 1, 3)
+            },
+            LuckyPrize {
+                lock_rate: Some(10_000),
+                ..prize(1, 416, 1, 3)
+            },
+        ],
+        0,
+    );
+    let a = deal(&base.lucky_flip, &mut Rng::new(3));
+    let b = deal(&free.lucky_flip, &mut Rng::new(3));
+    let strip = |v: &[Card]| v.iter().map(|c| (c.item, c.qty)).collect::<Vec<_>>();
+    assert_eq!(strip(&a), strip(&b));
+    assert!(b.iter().all(|c| c.locked == (c.item == 416)));
+}
+
+#[test]
+fn config_checks_the_prize_lock_rate() {
+    let mut cat = stones();
+    cat.lucky_flip
+        .prizes
+        .push(prize_lock(417, Some(10_001), true));
+    cat.lucky_flip
+        .prizes
+        .push(prize_lock(41, Some(5_000), true));
+    let p = cat.problems();
+    assert!(
+        p.contains(&"lucky_flip: quà 417 lock_rate 0–10000".to_string()),
+        "{p:?}"
+    );
+    assert!(
+        p.contains(&"lucky_flip: quà 41 là tiền (vào ví), bỏ lock_rate".to_string()),
+        "{p:?}"
+    );
+}
+
+#[test]
+fn history_keeps_unlocked_flips_apart() {
+    let cat = cat_with(vec![prize_lock(415, Some(5_000), true)], 0);
+    let mut p = player(10);
+    let f = flip(
+        &cat,
+        &mut p,
+        BATCH,
+        0,
+        T,
+        &mut Rng::new(4),
+        test_translate(),
+        &mut Outcome::default(),
+    )
+    .unwrap();
+    let locked = f.rewards.iter().filter(|c| c.locked).count() as u32;
+    assert!(locked > 0 && locked < 10, "{locked}");
+    let log: Vec<(u32, u32, bool)> = f
+        .action(&cat)
+        .received
+        .iter()
+        .map(|r| (r.item, r.qty, r.locked))
+        .collect();
+    let mut want = vec![(415, locked, true), (415, 10 - locked, false)];
+    if !f.rewards[0].locked {
+        want.reverse();
+    }
+    assert_eq!(log, want);
 }

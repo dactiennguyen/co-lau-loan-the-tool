@@ -22,7 +22,7 @@ Nhãn: **[Code]** đọc từ binary client 1.1.2 (tĩnh, không chạy game), *
 | Thiếu vé | **chưa đo** | Chọn: "Bạn không có Vé may mắn"; Lật x10 cần đủ `batch` vé trước khi lật: "Cần ít nhất 10 Vé may mắn để lật x10" (project đặt; Cẩm nang của remake cũng ghi "cần có ít nhất 10 vé") |
 | Túi, ví đầy | **chưa đo** | lượt đầu không nhận được quà: từ chối, không mất vé; Lật x10 dừng ở lượt đầu không nhận được, giữ các lượt trước, Notice "{lý do}. Đã dừng sau N lượt" (project đặt) |
 | Giới hạn ngày | không thấy trong client | `daily_max` lượt mỗi ngày giờ Việt Nam, 0 là không giới hạn (mặc định 0): "Hôm nay bạn đã lật đủ N lượt, hãy quay lại vào ngày mai" (project đặt) |
-| Khoá giao dịch | `bool` của quà (`f[i]` → món `.t`) chưa rõ nghĩa | món nhận được khoá theo `locked` của quà (mặc định khoá) [Đoán: như quà, đồ rơi] |
+| Khoá giao dịch | `bool` của quà (`f[i]` → món `.t`) chưa rõ nghĩa | món nhận được khoá theo `locked` của quà (mặc định khoá) [Đoán: như quà, đồ rơi]; quà đặt `lock_rate` (phần vạn, 10000 luôn khoá, 0 không khoá) thì theo tỉ lệ đó: lưng chừng thì mỗi ô bốc một lần lúc chia lưới (cả ô khoá hay cả ô không), nên ô hiện đúng khoá của món nhận; luôn/không khoá không bốc thêm số ngẫu nhiên [Chủ game chọn 10/12/2026] |
 | Trong trận | | không được ("Đang trong trận") |
 | Tắt | | `prizes` trống: "Sự kiện Lật hình may mắn chưa mở" |
 
@@ -79,6 +79,7 @@ daily_max = 0        # lượt tối đa mỗi ngày, 0 là không giới hạn
 prizes = [
   { weight = 300, item = 41, min = 1000, max = 3000 },   # 41: Xu khóa vào ví
   { weight = 20, item = 417 },                           # min, max mặc định 1, locked mặc định true
+  { weight = 10, item = 418, lock_rate = 3000 },         # 30% ô ra khoá, 70% không (thay locked)
 ]
 event_start = 1796180400000   # đợt thưởng mốc, ms Unix [event_start, event_end); cả hai 0 (mặc định) là không đặt đợt
 event_end = 1796785200000
@@ -90,7 +91,7 @@ milestones = [
 ]
 ```
 
-Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([admin.md](admin.md)). Lúc khởi động và khi sửa, server kiểm: `prizes` trống thì tắt (bỏ qua các kiểm khác); bật thì `ticket` là món có thật, `batch` 1–10, tối đa 100 quà, `weight` > 0, quà có thật (hay tiền 40–42), không khai trùng, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền).
+Sửa lúc chạy: khoá cấu hình `lucky_flip` của trang quản trị ([admin.md](admin.md)). Lúc khởi động và khi sửa, server kiểm: `prizes` trống thì tắt (bỏ qua các kiểm khác); bật thì `ticket` là món có thật, `batch` 1–10, tối đa 100 quà, `weight` > 0, quà có thật (hay tiền 40–42), không khai trùng (món, min, max, tỉ lệ khoá), `lock_rate` 0–10000 và tiền không đặt `lock_rate`, `1 ≤ min ≤ max` (tối đa 999 với món, 1.000.000 với tiền).
 
 Đợt và mốc (kiểm cả khi trò lật tắt): đặt đợt thì `event_start > 0` và `event_end > event_start`; tối đa 20 mốc; `id` không trùng; `1 ≤ need ≤ 1.000.000`, không trùng; mỗi mốc 1–10 món; món có thật (hay tiền 40–42); `1 ≤ qty ≤ 999` với món, 1.000.000 với tiền; một mốc không khai trùng (món, khoá) (tiền: trùng mã là trùng). Cảnh báo (không chặn, `lucky::warnings`) khi `daily_max > 0` và một mốc cần nhiều lượt hơn số ngày lịch giờ Việt Nam của đợt (tính cả ngày đầu và ngày cuối) × `daily_max`. `data/world.toml` không đặt đợt (mốc tắt); chủ game đặt đợt và mốc ở trang quản trị.
 

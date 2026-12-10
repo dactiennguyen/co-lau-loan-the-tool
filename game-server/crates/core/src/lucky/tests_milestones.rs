@@ -34,6 +34,7 @@ fn cat_with(daily_max: u32) -> Catalog {
             min: 1,
             max: 1,
             locked: true,
+            lock_rate: None,
         }],
         event_start: START,
         event_end: END,

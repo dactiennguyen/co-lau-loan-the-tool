@@ -1,4 +1,5 @@
 import type { ItemDef, OpenDef, OpenGift, ShopDef } from '@/types'
+import { lockProblem } from '@/lib/lock'
 
 /** Giới hạn kiểm của server (`open/config.rs`). */
 export const OPEN_LIMITS = {
@@ -131,6 +132,8 @@ export function shares(o: OpenDef): Map<string, number> {
 /** Lỗi của một quà, như `open::problems` (để tô đỏ trước khi gửi). */
 export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | null {
   if (g.weight <= 0) return 'weight phải lớn hơn 0'
+  const lock = lockProblem(g)
+  if (lock) return lock
   if ((g.item == null) === (g.gear == null)) return 'cần đúng một trong món, trang bị'
   if (g.gear) {
     if (g.gear.pools.length === 0) return 'cần ít nhất một bảng trang bị'
@@ -138,6 +141,7 @@ export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | 
     if (g.gear.pools.some((p) => p.items.length === 0)) return 'bảng trang bị trống'
     return null
   }
+  if (g.lock_rate != null && MONEY.has(g.item!)) return 'quà tiền vào ví, không có khóa'
   const most = MONEY.has(g.item!) ? OPEN_LIMITS.moneyMax : Math.min(OPEN_LIMITS.qtyMax, names.get(g.item!)?.stack ?? OPEN_LIMITS.qtyMax)
   if (g.min < 1 || g.min > g.max || g.max > most) return `cần 1 ≤ ít nhất ≤ nhiều nhất ≤ ${most.toLocaleString('vi-VN')}`
   return null

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::common::time::vn_day;
 use crate::data::Catalog;
+use crate::items::LOCK_SCALE;
 use crate::wallet::Currency;
 
 const PRIZES_MAX: usize = 100;
@@ -39,6 +40,21 @@ pub struct LuckyPrize {
     /// Món vào túi đã khoá giao dịch (tiền thì bỏ qua).
     #[serde(default = "yes")]
     pub locked: bool,
+    /// Tỉ lệ khoá phần vạn (`items::LOCK_SCALE`): có thì thay `locked`; lưng chừng thì mỗi lượt lật bốc riêng (cả ô khoá
+    /// hay cả ô không). Tiền không được đặt.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lock_rate: Option<u16>,
+}
+
+impl LuckyPrize {
+    /// Tỉ lệ khoá thật (phần vạn): `lock_rate` (cắt ở `LOCK_SCALE`), không đặt thì theo `locked`.
+    pub fn lock(&self) -> u16 {
+        match self.lock_rate {
+            Some(l) => l.min(LOCK_SCALE),
+            None if self.locked => LOCK_SCALE,
+            None => 0,
+        }
+    }
 }
 
 /// Một món của thưởng mốc (tiền 40–42 vào thư dưới dạng tiền, bỏ qua `locked`).
@@ -251,7 +267,14 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let mut seen = HashSet::new();
     for p in &r.prizes {
         let at = format!("lucky_flip: quà {}", p.item);
-        let most = if Currency::of_item(p.item).is_some() {
+        let money = Currency::of_item(p.item).is_some();
+        if p.lock_rate.is_some_and(|l| l > LOCK_SCALE) {
+            out.push(format!("{at} lock_rate 0–{LOCK_SCALE}"));
+        }
+        if money && p.lock_rate.is_some() {
+            out.push(format!("{at} là tiền (vào ví), bỏ lock_rate"));
+        }
+        let most = if money {
             MONEY_MAX
         } else if cat.item(p.item).is_some() {
             QTY_MAX
@@ -262,7 +285,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if p.min == 0 || p.min > p.max || p.max > most {
             out.push(format!("{at} cần 1 ≤ min ≤ max ≤ {most}"));
         }
-        if !seen.insert((p.item, p.min, p.max, p.locked)) {
+        if !seen.insert((p.item, p.min, p.max, p.lock())) {
             out.push(format!("{at} khai hai lần"));
         }
     }
