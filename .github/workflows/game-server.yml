@@ -3,7 +3,7 @@ name: Game Server
 # CI/CD của backend bản Unity (game-server/), trang quản trị (admin/) và trang giới thiệu (web/), game-server/README.md
 # mục "CI/CD".
 #   - Backend: cargo fmt --check, clippy -D warnings, cargo test (cả test PostgreSQL, với một Postgres dịch vụ).
-#   - Admin: npm ci, npm run build (tsc + vite).
+#   - Admin: npm ci, npm run lint (ESLint), npm test, npm run build (tsc + vite).
 #   - Web: npm ci, npm run lint, npm run build (Next.js).
 #   - Môi trường: push lên main chỉ build và deploy bản development (dev.anhhungloanthe.com, admin-dev., cổng game
 #     17777). Production (anhhungloanthe.com, admin., cổng 7777) chỉ khi chạy tay: Actions › Game Server › Run workflow,
@@ -121,7 +121,7 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
 
   admin:
-    name: "Admin: build"
+    name: "Admin: lint, test, build"
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -139,6 +139,12 @@ jobs:
 
       - name: Install
         run: npm ci --no-audit --no-fund
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
 
       - name: Build
         run: npm run build

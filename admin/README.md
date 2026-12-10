@@ -33,7 +33,10 @@ npm run sample         # mode "sample": src/api/sample.ts trả dữ liệu gi�
 
 ```sh
 npm test               # node --test src/lib/*.test.ts (Node ≥ 22.18 tự bỏ kiểu TypeScript; không cần cài thêm gì)
+npm run lint           # ESLint (eslint.config.js): luật JS/TS khuyên dùng + rules-of-hooks, exhaustive-deps; cảnh báo cũng là lỗi
 ```
+
+CI (job Admin của `.github/workflows/game-server.yml`) chạy lint, test rồi build.
 
 Test các hàm thuần trong `src/lib/` (chia lại % của bảng chọn theo trọng số, tìm không dấu, dạng đồ rơi riêng `{drops, none}` và tiền không có % không khóa, bảng quyền `lib/perms.ts`: vai trò, Sửa kéo theo Xem, khoá cấu hình → nhóm, thư có quà cần Tặng đồ/tiền). File `*.test.ts` không vào bản build (`tsconfig.app.json` loại ra).
 
@@ -57,7 +60,7 @@ src/
   main.tsx               QueryClientProvider, ConfigProvider (theme, locale vi_VN), antd App, RouterProvider
   theme.ts               kiểu Data-Dense Dashboard nền tối: BRAND (slate, xanh lá cho hành động chính), CHART (màu dữ liệu), chartProps (recharts), token antd (darkAlgorithm) cho từng component
   routes/                createBrowserRouter; RequireAuth / RedirectIfAuthed theo authStore, RequirePerm theo quyền xem; mọi route (kể cả tab, đường dẫn cũ chuyển sang tab) dựng từ config/pages.ts
-  config/pages.ts        menu: nhóm, màn, tab (đường dẫn, tên, biểu tượng, trang, các khoá `tuning` mỗi màn hay tab sửa); menu, router, tiêu đề đầu trang, Tổng quan cấu hình cùng đọc. Mỗi trang là `lazyPage(() => import(…), 'TênTrang')` (React.lazy): tải chunk riêng khi mở lần đầu, chờ thì `components/PageFallback.tsx` (Suspense ở AdminLayout, TabbedLayout, trang đăng nhập)
+  config/pages.ts        menu: nhóm, màn, tab (đường dẫn, tên, biểu tượng, trang, các khoá `tuning` mỗi màn hay tab sửa); menu, router, tiêu đề đầu trang, Tổng quan cấu hình cùng đọc. Mỗi trang là `lazyPage(() => import(…), 'TênTrang')` (React.lazy): tải chunk riêng khi mở lần đầu, chờ thì `components/PageFallback.tsx` (Suspense ở AdminLayout, TabbedLayout, trang đăng nhập). Thư viện nạp lúc mở trang tách ra chunk `react`, `antd`, `vendor` (`build.rolldownOptions` trong `vite.config.ts`, chỉ module `$initial`): deploy mà thư viện không đổi thì trình duyệt giữ bản cũ, chỉ tải lại `index-*.js` của trang
   layout/AdminLayout.tsx Sider + Menu tối, nhóm gập được, Header (tên trang, số online, dropdown Đăng xuất)
   components/PageTabs.tsx thanh tab của màn gộp (mỗi tab một đường dẫn con)
   api/http.ts            axios: baseURL /api/v1/admin, access token (JWT 15 phút) trong bộ nhớ gắn `Authorization: Bearer`, tự gọi /auth/refresh (cookie HttpOnly) khi chưa có token, sắp hết hạn hay gặp 401 rồi gửi lại, bóc `data` khỏi envelope, lỗi (`error`) → ApiError, refresh hỏng → về /login

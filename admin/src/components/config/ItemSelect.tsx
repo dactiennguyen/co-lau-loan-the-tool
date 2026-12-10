@@ -166,7 +166,7 @@ export function ItemSelect(props: Props) {
   const shown = useMemo(() => {
     if (kind === 'all') return usable
     const k = usable.filter((d) => d.kind === kind)
-    return kind === GEAR ? k.filter((d) => slotOk(d) && bandOk(d) && genderOk(d)) : k
+    return kind === GEAR ? k.filter((d) => (slot === 'all' || d.slot === slot) && (!band || inBand(d.level, band)) && genderMatches(d.gender, gender)) : k
   }, [usable, kind, slot, band, gender])
 
   const selected = useMemo(

@@ -557,7 +557,7 @@ Chỉ đọc (`crates/admin/src/social.rs`).
 | `GET /gift-codes/usage` | `[{code, used}]`: số nhân vật đã nhận mỗi mã (đếm khoá `gift:` trong `mail_keys`, cả mã đã bỏ và người đã xoá thư) |
 | `GET /gift-codes/stats?days=` | `{totals, days, codes, batches}`, xem [Thống kê mã quà tặng](#thống-kê-mã-quà-tặng) |
 | `GET /gift-codes/{code}/players?limit=&offset=` | trang `{id, name, level, online}` theo mã nhân vật; mã không phân biệt hoa thường, `limit` tối đa 200 |
-| `GET /reports?limit=&offset=` | trang `{reporterId, reporter, targetId, target, reason, reasonName, count, at, targetOnline}`, lần báo gần nhất trước; một dòng mỗi cặp người báo, người bị báo (nút Báo cáo của menu người chơi, [social.md](social.md)); `limit` tối đa 100. Chỉ đọc, chưa có trang giao diện |
+| `GET /reports?limit=&offset=` | trang `{reporterId, reporter, targetId, target, reason, reasonName, count, at, targetOnline}`, lần báo gần nhất trước; một dòng mỗi cặp người báo, người bị báo (nút Báo cáo của menu người chơi, [social.md](social.md)); `limit` tối đa 100. Chỉ đọc. Trang Theo dõi › Báo cáo (`/reports`, `admin/src/pages/player-reports/ReportsPage.tsx`): bảng theo trang 50 dòng, bấm tên mở trang nhân vật để khoá, kick |
 | `GET /skills` | `[{id, name, element}]` (ô chọn kỹ năng của quái) |
 
 Trang nhân vật có thêm tab **Bạn bè** và **Thư** (Hòm thư, Thư đã gửi); menu có **Bảng xếp hạng** (tab Sứ quân mở màn Sứ quân; tab Danh vọng tô số bằng màu danh vọng `GAME.fame`, màu cúp hạng 1–3 là `GAME.medal` của `theme.ts`). Sửa danh vọng ở `PATCH /players/{id}` ghi luôn mốc "đạt lúc" của tab Danh vọng (đặt 0 thì nhân vật mất tên trong tab).

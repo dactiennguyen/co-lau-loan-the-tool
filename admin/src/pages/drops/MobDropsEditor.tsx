@@ -49,7 +49,7 @@ export function MobDropsEditor({
   const entry = mob != null ? map[String(mob)] : undefined
   const rows = dropsOf(entry)
   const names = useItemNames(Object.values(map).flatMap((d) => (dropsOf(d) ?? []).map((x) => x.item)))
-  const edited = useMemo(() => new Set(Object.keys(map).map(Number)), [map])
+  const edited = useMemo(() => new Set(Object.keys(cfg.draft ?? {}).map(Number)), [cfg.draft])
   const pins = usePins()
   const group = String(mob)
   const noneGroup = `${group}:none`

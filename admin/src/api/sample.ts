@@ -2586,6 +2586,29 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       sent: [{ id: 52, to: rows[3].name, title: "Trả đồ", body: "Cảm ơn nha", sentAt: now - 2 * H, claimed: true, items: [item(0, 52, "Đá Cường Hoá", { qty: 3 })] }],
     };
   }
+  if (p === "/reports") {
+    const names = ["other", "spam", "insult", "scam"] as const;
+    const pairs: [number, number, number, number, number][] = [
+      [0, 5, 2, 3, 4],
+      [1, 5, 3, 1, 25],
+      [3, 5, 1, 2, 90],
+      [2, 7, 0, 1, 300],
+      [6, 1, 2, 4, 1_440],
+      [8, 9, 1, 1, 4_000],
+    ];
+    const all = pairs.map(([a, b, reason, count, ago]) => ({
+      reporterId: rows[a].id,
+      reporter: rows[a].name,
+      targetId: rows[b].id,
+      target: rows[b].name,
+      reason,
+      reasonName: names[reason],
+      count,
+      at: Date.now() - ago * 60_000,
+      targetOnline: rows[b].online,
+    }));
+    return page(all, q);
+  }
   if (p === "/ranking") {
     const tab = Number(q.get("tab") ?? 0);
     const tabs = [

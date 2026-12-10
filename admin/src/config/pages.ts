@@ -39,6 +39,7 @@ import {
   ThunderboltOutlined,
   ToolOutlined,
   TrophyOutlined,
+  WarningOutlined,
 } from '@ant-design/icons'
 import type { ConfigKey } from '@/types'
 import { hasAll, type Perm } from '@/lib/perms'
@@ -55,6 +56,7 @@ const DashboardPage = lazyPage(() => import('@/pages/dashboard/DashboardPage'), 
 const PlayersPage = lazyPage(() => import('@/pages/players/PlayersPage'), 'PlayersPage')
 const AlertsPage = lazyPage(() => import('@/pages/alerts/AlertsPage'), 'AlertsPage')
 const AlertRulesPage = lazyPage(() => import('@/pages/alerts/AlertRulesPage'), 'AlertRulesPage')
+const ReportsPage = lazyPage(() => import('@/pages/player-reports/ReportsPage'), 'ReportsPage')
 const RankingPage = lazyPage(() => import('@/pages/ranking/RankingPage'), 'RankingPage')
 const ClansPage = lazyPage(() => import('@/pages/clans/ClansPage'), 'ClansPage')
 const MailPage = lazyPage(() => import('@/pages/mail/MailPage'), 'MailPage')
@@ -193,6 +195,7 @@ export const MENU: MenuGroup[] = [
           { path: '/alerts/rules', label: 'Ngưỡng cảnh báo', title: 'Ngưỡng cảnh báo bất thường', page: AlertRulesPage, keys: ['alerts'] },
         ],
       },
+      { path: '/reports', perm: 'watch.view', label: 'Báo cáo', title: 'Báo cáo người chơi', icon: WarningOutlined, page: ReportsPage },
       { path: '/ranking', perm: 'watch.view', label: 'Bảng xếp hạng', icon: TrophyOutlined, page: RankingPage },
       { path: '/clans', perm: 'watch.view', label: 'Sứ quân', title: 'Sứ quân: danh sách, thành viên, nhật ký', icon: FlagOutlined, page: ClansPage },
     ],

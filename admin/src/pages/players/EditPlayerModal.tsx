@@ -83,6 +83,7 @@ export function EditPlayerModal({ open, player, onClose }: { open: boolean; play
   useEffect(() => {
     if (open) form.setFieldsValue({ ...initial, addExp: undefined, questId: undefined, questStep: undefined, questProgress: undefined })
     // Chỉ chạy lúc mở (không theo `initial`, kẻo dữ liệu tự tải lại xoá số đang gõ).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, form])
 
   function body(v: Values): EditReq {

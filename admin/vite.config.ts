@@ -85,5 +85,19 @@ export default defineConfig({
     outDir: 'dist',
     sourcemap: false,
     chunkSizeWarningLimit: 1500,
+    // Thư viện nạp lúc mở trang (`$initial`) tách khỏi code của trang: deploy admin mà thư viện không đổi thì trình duyệt
+    // giữ bản đã tải (tên file theo nội dung), chỉ tải lại phần code đổi. Phần thư viện chỉ trang tải sau mới dùng (bảng,
+    // biểu đồ, chọn ngày) vẫn đi theo các trang đó.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/, tags: ['$initial'], priority: 30 },
+            { name: 'antd', test: /[\\/]node_modules[\\/](antd|@ant-design|@rc-component|rc-[^\\/]+|dayjs)[\\/]/, tags: ['$initial'], priority: 20 },
+            { name: 'vendor', test: /[\\/]node_modules[\\/]/, tags: ['$initial'], priority: 10 },
+          ],
+        },
+      },
+    },
   },
 })
