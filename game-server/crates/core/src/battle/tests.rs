@@ -884,6 +884,66 @@ fn pvp_hit_fits_the_measured_duels_not_the_mob_formula() {
 }
 
 #[test]
+fn pvp_preview_matches_the_sword_hits_of_a_real_battle() {
+    let r = BattleRules::default();
+    let a = Fighter {
+        level: 105,
+        attack: 693,
+        defense: 163,
+        accuracy: 300,
+        crit: 20,
+        max_hp: 5_000,
+        ..player()
+    };
+    let d = Fighter {
+        level: 121,
+        attack: 655,
+        defense: 444,
+        evasion: 360,
+        block: 10,
+        absorb: 5,
+        max_hp: 6_000,
+        ..player()
+    };
+    let p = pvp::preview(&a, &d, &r);
+    // Đòn 3 kiếm đo CS1 = 234, trừ 5% hấp thu; chí mạng × 1,5 rồi mới trừ.
+    assert_eq!((p.hit3, p.crit3), (222, 334));
+    assert!((p.miss - miss_chance(&a, &d, &r)).abs() < 1e-12);
+    assert_eq!((p.blocked, p.crit), (0.1, 0.2));
+    // Trung bình của chính `sword_hit` (rồi hấp thu như `Battle::turn`) trên nhiều đòn khớp số tính sẵn.
+    let mut rng = Rng::new(7);
+    let n = 200_000;
+    let mut sum = 0u64;
+    for _ in 0..n {
+        let mut rage = 0;
+        let h = sword_hit(&mut rng, &mut rage, &a, &d, 3, 0, true, &r);
+        let mut dmg = h.damage;
+        if dmg > 0 {
+            dmg = round(dmg as f64 * 95.0 / 100.0).max(1);
+        }
+        sum += dmg as u64;
+    }
+    let avg = sum as f64 / n as f64;
+    assert!(
+        (avg - p.expected3).abs() / p.expected3 < 0.01,
+        "{avg} vs {}",
+        p.expected3
+    );
+    assert_eq!(p.strikes, Some((6_000.0 / p.expected3).ceil() as u32));
+    // Không đánh được thì không có số đòn.
+    let none = pvp::preview(&Fighter { attack: 0, ..a }, &d, &r);
+    assert_eq!((none.hit3, none.strikes), (0, None));
+}
+
+#[test]
+fn rows_to_fill_counts_rows_of_three_like_the_battle_rounds_them() {
+    // Mỗi viên 1,86/3 × √100 = 6,2 → một hàng 3 viên thêm 19 → 6 hàng tới 100.
+    assert_eq!(pvp::rows_to_fill(6.2, 100), Some(6));
+    assert_eq!(pvp::rows_to_fill(25.0, 100), Some(2));
+    assert_eq!(pvp::rows_to_fill(0.1, 100), None);
+}
+
+#[test]
 fn pvp_battle_has_no_mob_bonus_no_exp_and_mirrors() {
     let a = Fighter {
         normal_vs_mob: 50,

@@ -9,6 +9,8 @@ import type {
   MobDef,
   Page,
   Percents,
+  PvpReq,
+  PvpResult,
   ScheduleReq,
   SimReq,
   SimResult,
@@ -87,6 +89,10 @@ export const AdminEventsService = {
   async sim(body: SimReq): Promise<SimResult> {
     // Server dừng mô phỏng sau 10 giây và trả phần đã chạy.
     const { data } = await http.post<SimResult>('/sim/battle', body, { timeout: 30000 })
+    return data
+  },
+  async pvp(body: PvpReq): Promise<PvpResult> {
+    const { data } = await http.post<PvpResult>('/sim/pvp', body)
     return data
   },
 }

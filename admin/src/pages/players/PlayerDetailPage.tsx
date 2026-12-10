@@ -35,6 +35,7 @@ import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
 import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
+import { OpponentSelect, PvpPreview } from '@/components/PvpPreview'
 import { FriendsTab, MailsTab } from './SocialTabs'
 import { BRAND, GAME } from '@/theme'
 
@@ -349,7 +350,25 @@ function StatsTab({ d }: { d: PlayerDetail }) {
           <Descriptions.Item label="HP tối đa">{formatCount(s.maxHp)}</Descriptions.Item>
         </Descriptions>
       </Col>
+      <Col span={24}>
+        <PvpCard d={d} />
+      </Col>
     </Row>
+  )
+}
+
+/** Tính trước trận Khiêu chiến của nhân vật này với một người chơi khác (mặc định với bản sao của chính mình). */
+function PvpCard({ d }: { d: PlayerDetail }) {
+  const [foe, setFoe] = useState<number | null>(null)
+  const me = d.character.id
+  return (
+    <Card
+      size="small"
+      title="Trước khi PK (Khiêu chiến)"
+      extra={<OpponentSelect value={foe} onChange={setFoe} self={d.character.name} />}
+    >
+      <PvpPreview req={{ a: { characterId: me }, b: { characterId: foe ?? me } }} labels={[d.character.name, foe ? `#${foe}` : `${d.character.name} (bản sao)`]} />
+    </Card>
   )
 }
 

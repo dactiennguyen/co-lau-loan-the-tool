@@ -69,12 +69,15 @@ import type {
   Page,
   PlayerDetail,
   PlayerRow,
+  PvpReq,
+  PvpSideReq,
   SimResult,
   Status,
   StuckRow,
 } from "@/types";
 import { dropsOf, isMoney, noneOf } from "@/lib/mobDrops";
 import { sampleStatsFetch } from "./sampleStats";
+import { samplePvp, sampleStats, type SampleFighter } from "./samplePvp";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
 import {
@@ -96,7 +99,7 @@ import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { AiWeights, ClanRules, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
+import type { AiWeights, BattleRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -182,14 +185,28 @@ function item(slot: number, itemId: number, name: string, extra: Partial<Item> =
   };
 }
 
+/** Nhân vật mẫu cho chỉ số: hệ theo mã, điểm mỗi cấp chia cho chỉ số chính của hệ, Thân Pháp, Thể Lực. */
+const sampleFighter = (r: PlayerRow): SampleFighter => {
+  const element = [1, 2, 4][r.id % 3];
+  const pts = (r.level - 1) * 4;
+  const main = element === 1 ? 0 : element === 2 ? 1 : 2;
+  const alloc = [0, 0, 0, 0];
+  alloc[main] += Math.floor(pts / 2);
+  alloc[main === 1 ? 0 : 1] += Math.floor(pts / 4);
+  alloc[3] += pts - Math.floor(pts / 2) - Math.floor(pts / 4);
+  return { name: r.name, characterId: r.id, level: r.level, element, alloc };
+};
+
 const detail = (id: number): PlayerDetail => {
   const r = rows.find((x) => x.id === id) ?? rows[0];
+  const f = sampleFighter(r);
+  const st = sampleStats(f, current("character") as CharacterRules);
   return {
     character: {
       id: r.id,
       name: r.name,
-      element: 1,
-      elementName: "Hỏa",
+      element: f.element,
+      elementName: st.elementName,
       level: r.level,
       exp: 12_340,
       expToNext: 100 * r.level * r.level,
@@ -219,15 +236,15 @@ const detail = (id: number): PlayerDetail => {
     online: r.online,
     live: r.online ? { id: r.id, name: r.name, level: r.level, x: 431, y: 512, battle: false } : null,
     stats: {
-      potentials: [48, 30, 22, 61],
+      potentials: st.potentials,
       potentialNames: ["Cường Lực", "Thân Pháp", "Nội Lực", "Thể Lực"],
-      alloc: [20, 5, 0, 30],
-      attack: 186,
-      defense: 74,
-      accuracy: 112,
-      evasion: 38,
-      crit: 6,
-      maxHp: 2_480,
+      alloc: f.alloc,
+      attack: st.attack,
+      defense: st.defense,
+      accuracy: st.accuracy,
+      evasion: st.evasion,
+      crit: st.crit,
+      maxHp: st.maxHp,
     },
     bag: [
       item(0, 2, "Bình nội lực nhỏ", { qty: 37, locked: false, kind: "Dùng được" }),
@@ -2796,6 +2813,19 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   }
   if (p === "/world/validate")
     return { path: "data/world.toml", ok: false, problems: ["quest 19: bước 2 cần quái có trên bản đồ", "drop_band 40–60: thiếu vật phẩm 912"] };
+  if (p === "/sim/pvp") {
+    const req = body as PvpReq;
+    const resolve = (sd: PvpSideReq): SampleFighter => {
+      if (sd.characterId != null) {
+        const r = rows.find((x) => x.id === sd.characterId);
+        if (!r) throw new Error(`Không có nhân vật ${sd.characterId}`);
+        return sampleFighter(r);
+      }
+      if (!sd.player) throw new Error("Cần characterId hay player");
+      return { name: "", characterId: null, level: sd.player.level, element: sd.player.element, alloc: sd.player.alloc ?? [0, 0, 0, 0] };
+    };
+    return samplePvp(req, resolve, req.character ?? (current("character") as CharacterRules), current("battle") as BattleRules);
+  }
   if (p === "/sim/battle") {
     const r: SimResult = {
       mob: "Sói Xám",

@@ -170,6 +170,8 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/config/export", All(&[ConfigView, Gift])),
     (Method::POST, "/world/validate", All(&[ConfigView])),
     (Method::POST, "/sim/battle", All(&[ConfigView])),
+    // Trước khi PK: trang người chơi (Theo dõi) và trang Chỉ số nhân vật
+    (Method::POST, "/sim/pvp", All(&[WatchView])),
     // Mục cấu hình theo nhóm của khoá
     (Method::GET, "/config/{key}", ConfigKey { edit: false }),
     (

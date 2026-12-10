@@ -28,6 +28,7 @@ mod market_stats;
 mod metrics;
 mod mob_ai;
 mod perms;
+mod pvp;
 mod restore;
 mod server_events;
 mod shops;
@@ -373,6 +374,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(server_events::edit, server_events::remove))
         .routes(routes!(events::validate))
         .routes(routes!(events::sim))
+        .routes(routes!(pvp::preview))
         .routes(routes!(config::list))
         .routes(routes!(config::get, config::set, config::reset))
         .routes(routes!(config::history))

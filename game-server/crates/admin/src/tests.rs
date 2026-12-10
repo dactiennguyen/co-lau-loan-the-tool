@@ -1782,6 +1782,63 @@ async fn items_market_bosses_events_and_sim() {
 }
 
 #[tokio::test]
+async fn pvp_preview_reads_both_sides_and_a_draft_of_the_character_rules() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let app = app_with(
+        Shared::with_today(store.clone(), day).with_catalog(cat.clone()),
+        None,
+    );
+    let fake = json!({ "level": 60, "element": 2, "alloc": [0, 100, 50, 80] });
+    let r = post(
+        &app,
+        "/api/v1/admin/sim/pvp",
+        json!({ "a": { "characterId": id }, "b": { "player": fake } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let v = r.json();
+    assert_eq!(v["a"]["name"], "LyCongUan");
+    assert_eq!(v["b"]["name"], "");
+    assert_eq!(v["b"]["level"], 60);
+    assert_eq!(v["rules"]["mpMax"], cat.character.mp_max);
+    let miss = v["a"]["vs"]["miss"].as_f64().unwrap();
+    assert!((0.0..1.0).contains(&miss));
+    // Nhân vật cấp 1 đánh cấp 60 nhiều Thân Pháp: hụt nhiều hơn chiều ngược lại.
+    assert!(miss > v["b"]["vs"]["miss"].as_f64().unwrap());
+    let yin = v["b"]["yin"].as_f64().unwrap();
+    assert_eq!(v["b"]["yinRow"], (3.0 * yin).round() as u64);
+
+    // Bản nháp `character` đổi số âm dương mà không lưu.
+    let mut draft = serde_json::to_value(&cat.character).unwrap();
+    draft["yin_per_sqrt_inner"] = json!(cat.character.yin_per_sqrt_inner * 2.0);
+    let r = post(
+        &app,
+        "/api/v1/admin/sim/pvp",
+        json!({ "a": { "characterId": id }, "b": { "player": fake }, "character": draft }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert!((r.json()["b"]["yin"].as_f64().unwrap() - 2.0 * yin).abs() < 1e-9);
+
+    let r = post(
+        &app,
+        "/api/v1/admin/sim/pvp",
+        json!({ "a": {}, "b": { "player": fake } }),
+    )
+    .await;
+    assert_eq!(r.error(), "Cần characterId hay player");
+    let r = post(
+        &app,
+        "/api/v1/admin/sim/pvp",
+        json!({ "a": { "characterId": 999_999 }, "b": { "player": fake } }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
 async fn world_validate_reads_the_file_the_server_uses() {
     let dir = std::env::temp_dir().join(format!("cllt-admin-world-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -1925,7 +1982,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 122, "{ops:#?}");
+    assert_eq!(ops.len(), 123, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

@@ -2,7 +2,7 @@
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
 import type { Restored } from "./alerts";
-import type { AiWeights } from "./rules";
+import type { AiWeights, CharacterRules } from "./rules";
 
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
 export interface ApiResponse<T> {
@@ -647,6 +647,64 @@ export interface SimPlayer {
   alloc: number[];
   equipment: { item: number; plus: number; quality: number; roll: number }[];
   skills: { id: number; level: number }[];
+}
+
+/** Một bên của `POST /sim/pvp`: đúng một trong `characterId` (nhân vật thật) hay `player` (nhân vật giả). */
+export interface PvpSideReq {
+  characterId?: number;
+  player?: Partial<SimPlayer> & { level: number; element: number };
+}
+
+export interface PvpReq {
+  a: PvpSideReq;
+  b: PvpSideReq;
+  /** Bản nháp khoá `character` (trang Chỉ số nhân vật), không lưu. */
+  character?: CharacterRules;
+}
+
+/** Bên này đánh bên kia (`battle::pvp::Preview`). Tỉ lệ 0..1. */
+export interface PvpVs {
+  miss: number;
+  blocked: number;
+  crit: number;
+  hit3: number;
+  crit3: number;
+  expected3: number;
+  strikes: number | null;
+}
+
+export interface PvpSide {
+  name: string;
+  characterId: number | null;
+  level: number;
+  element: number;
+  elementName: string;
+  potentials: number[];
+  maxHp: number;
+  attack: number;
+  defense: number;
+  accuracy: number;
+  evasion: number;
+  crit: number;
+  heart: number;
+  yin: number;
+  peach: number;
+  heartRow: number;
+  yinRow: number;
+  peachRow: number;
+  mpRows: number | null;
+  rageRows: number | null;
+  absorb: number;
+  pierce: number;
+  block: number;
+  revive: number;
+  vs: PvpVs;
+}
+
+export interface PvpResult {
+  rules: { mpMax: number; rageFull: number; critMultiplier: number; missScale: number; defenseK: number; levelGap: number; reviveHpPercent: number };
+  a: PvpSide;
+  b: PvpSide;
 }
 
 export interface SimReq {

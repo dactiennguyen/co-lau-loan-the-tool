@@ -11383,6 +11383,97 @@
         }
       }
     },
+    "/sim/pvp": {
+      "post": {
+        "tags": [
+          "Dữ liệu"
+        ],
+        "summary": "Tính trước trận Khiêu chiến giữa hai nhân vật (thật hay giả): tỉ lệ hụt, chí mạng, đòn 3 kiếm, số đòn để hạ, số hàng\nâm dương, đào để đầy thanh nội lực, nộ.",
+        "operationId": "preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PvpReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_PvpOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Thiếu hay thừa nhân vật, nhân vật giả sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/skills": {
       "get": {
         "tags": [
@@ -18424,6 +18515,61 @@
                 "format": "int32",
                 "description": "`[battle] reward_max_gap`: người chơi cao hơn quái quá số cấp này thì trận thắng không rơi gì (kỳ vọng chỉ tính\ntrận được rơi đồ; boss thế giới cũng không rơi).",
                 "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_PvpOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "rules",
+              "a",
+              "b"
+            ],
+            "properties": {
+              "a": {
+                "$ref": "#/components/schemas/PvpSideOut"
+              },
+              "b": {
+                "$ref": "#/components/schemas/PvpSideOut"
+              },
+              "rules": {
+                "$ref": "#/components/schemas/PvpRulesOut"
               }
             }
           },
@@ -26749,6 +26895,335 @@
           "sold": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "PvpOut": {
+        "type": "object",
+        "required": [
+          "rules",
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/PvpSideOut"
+          },
+          "b": {
+            "$ref": "#/components/schemas/PvpSideOut"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/PvpRulesOut"
+          }
+        }
+      },
+      "PvpReq": {
+        "type": "object",
+        "required": [
+          "a",
+          "b"
+        ],
+        "properties": {
+          "a": {
+            "$ref": "#/components/schemas/PvpSideReq"
+          },
+          "b": {
+            "$ref": "#/components/schemas/PvpSideReq"
+          },
+          "character": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "Bản nháp khoá `character` (trang Chỉ số nhân vật) dùng thay bản đang chạy; không lưu."
+          }
+        },
+        "additionalProperties": false
+      },
+      "PvpRulesOut": {
+        "type": "object",
+        "description": "Luật trận dùng để tính.",
+        "required": [
+          "mpMax",
+          "rageFull",
+          "critMultiplier",
+          "missScale",
+          "defenseK",
+          "levelGap",
+          "reviveHpPercent"
+        ],
+        "properties": {
+          "critMultiplier": {
+            "type": "number",
+            "format": "double"
+          },
+          "defenseK": {
+            "type": "number",
+            "format": "double",
+            "description": "Đòn 3 kiếm = Tấn công × (1 + `level_gap` × chênh cấp) × `defense_k` / (`defense_k` + P.Thủ bên bị đánh)."
+          },
+          "levelGap": {
+            "type": "number",
+            "format": "double"
+          },
+          "missScale": {
+            "type": "number",
+            "format": "double",
+            "description": "Hụt = 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`))."
+          },
+          "mpMax": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thanh nội lực đầy (vào trận là 0).",
+            "minimum": 0
+          },
+          "rageFull": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Thanh nộ đầy (vào trận là 0); đầy thì đòn kiếm hay kỹ năng kế tiếp gấp đôi rồi về 0.",
+            "minimum": 0
+          },
+          "reviveHpPercent": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "PvpSideOut": {
+        "type": "object",
+        "required": [
+          "name",
+          "level",
+          "element",
+          "elementName",
+          "potentials",
+          "maxHp",
+          "attack",
+          "defense",
+          "accuracy",
+          "evasion",
+          "crit",
+          "heart",
+          "yin",
+          "peach",
+          "heartRow",
+          "yinRow",
+          "peachRow",
+          "absorb",
+          "pierce",
+          "block",
+          "revive",
+          "vs"
+        ],
+        "properties": {
+          "absorb": {
+            "type": "integer",
+            "format": "int32",
+            "description": "% từ thú cưng, cánh.",
+            "minimum": 0
+          },
+          "accuracy": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "attack": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "block": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "characterId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "crit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "%.",
+            "minimum": 0
+          },
+          "defense": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "element": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "elementName": {
+            "type": "string"
+          },
+          "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "heart": {
+            "type": "number",
+            "format": "double",
+            "description": "Mỗi viên: tim hồi HP, âm dương thêm nội lực, đào thêm nộ."
+          },
+          "heartRow": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Một hàng 3 viên (trận làm tròn theo cả nước đi).",
+            "minimum": 0
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "maxHp": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "mpRows": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số hàng 3 viên để thanh từ 0 tới đầy; không có khi một hàng không thêm gì.",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string",
+            "description": "Tên nhân vật thật; nhân vật giả để trống."
+          },
+          "peach": {
+            "type": "number",
+            "format": "double"
+          },
+          "peachRow": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "pierce": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "potentials": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            },
+            "description": "Đã gồm đồ, theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực."
+          },
+          "rageRows": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "minimum": 0
+          },
+          "revive": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "vs": {
+            "$ref": "#/components/schemas/PvpVsOut"
+          },
+          "yin": {
+            "type": "number",
+            "format": "double"
+          },
+          "yinRow": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        }
+      },
+      "PvpSideReq": {
+        "type": "object",
+        "description": "Một bên: đúng một trong `characterId` (nhân vật thật, gồm đồ đang mặc) hay `player` (nhân vật giả).",
+        "properties": {
+          "characterId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "player": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PlayerSpec"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "PvpVsOut": {
+        "type": "object",
+        "description": "Bên này đánh bên kia (`game_core::battle::pvp::Preview`).",
+        "required": [
+          "miss",
+          "blocked",
+          "crit",
+          "hit3",
+          "crit3",
+          "expected3"
+        ],
+        "properties": {
+          "blocked": {
+            "type": "number",
+            "format": "double",
+            "description": "Bên kia cản hết đòn (0..1)."
+          },
+          "crit": {
+            "type": "number",
+            "format": "double",
+            "description": "0..1."
+          },
+          "crit3": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "expected3": {
+            "type": "number",
+            "format": "double"
+          },
+          "hit3": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "miss": {
+            "type": "number",
+            "format": "double",
+            "description": "0..1."
+          },
+          "strikes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Số lần ăn 3 kiếm để hạ bên kia từ máu đầy; không có khi không gây được sát thương.",
             "minimum": 0
           }
         }

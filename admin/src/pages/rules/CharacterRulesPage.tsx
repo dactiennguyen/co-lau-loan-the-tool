@@ -1,4 +1,8 @@
-import { Card, Col, Descriptions, Form, Row, Space } from 'antd'
+import { useState } from 'react'
+import { Button, Card, Col, Descriptions, Form, Row, Select, Space } from 'antd'
+import { PvpPreview } from '@/components/PvpPreview'
+import { statColor } from '@/components/GameCells'
+import { ELEMENTS } from '@/lib/constants'
 import { Explain } from '@/components/config/Explain'
 import { IntInput, fmt } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
@@ -108,8 +112,79 @@ export function CharacterRulesPage() {
               đều sau khi lưu)
             </Descriptions.Item>
           </Descriptions>
+          <PvpTry rules={c} />
         </Space>
       )}
     </RulesShell>
+  )
+}
+
+interface Side {
+  level: number
+  element: number
+  alloc: number[]
+}
+
+/** Chia điểm của `level − 1` lần lên cấp: nửa cho chỉ số chính của hệ, phần tư Thân Pháp (Hỏa, Thủy) hay Cường Lực (Lôi), còn lại Thể Lực. */
+function autoAlloc(level: number, element: number, perLevel: number): number[] {
+  const pts = Math.max(0, level - 1) * perLevel
+  const main = element === 1 ? 0 : element === 2 ? 1 : 2
+  const a = [0, 0, 0, 0]
+  a[main] += Math.floor(pts / 2)
+  a[main === 1 ? 0 : 1] += Math.floor(pts / 4)
+  a[3] += pts - Math.floor(pts / 2) - Math.floor(pts / 4)
+  return a
+}
+
+const POTENTIALS = ['Cường Lực', 'Thân Pháp', 'Nội Lực', 'Thể Lực']
+
+/** Thử trước khi PK với hai nhân vật giả (không đồ), theo hệ số đang sửa trên trang (chưa cần lưu). */
+function PvpTry({ rules }: { rules: CharacterRules }) {
+  const [sides, setSides] = useState<[Side, Side]>(() => [
+    { level: 60, element: 1, alloc: autoAlloc(60, 1, rules.points_per_level) },
+    { level: 60, element: 2, alloc: autoAlloc(60, 2, rules.points_per_level) },
+  ])
+  const edit = (i: 0 | 1, fn: (s: Side) => Side) => setSides((ss) => (i === 0 ? [fn(ss[0]), ss[1]] : [ss[0], fn(ss[1])]))
+  const labels: [string, string] = ['Bên A', 'Bên B']
+  return (
+    <Card size="small" title="Thử trước khi PK (hai nhân vật không mặc đồ, theo hệ số đang sửa)">
+      <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+        <Row gutter={[16, 8]}>
+          {([0, 1] as const).map((i) => (
+            <Col key={i} xs={24} lg={12}>
+              <Space wrap size={8}>
+                <b>{labels[i]}</b>
+                <span>cấp</span>
+                <IntInput min={1} max={500} width={80} value={sides[i].level} onChange={(v) => edit(i, (s) => ({ ...s, level: v }))} />
+                <Select
+                  value={sides[i].element}
+                  onChange={(v) => edit(i, (s) => ({ ...s, element: v }))}
+                  options={Object.entries(ELEMENTS).map(([k, e]) => ({ value: Number(k), label: e.label }))}
+                  style={{ width: 90 }}
+                />
+                <Button size="small" onClick={() => edit(i, (s) => ({ ...s, alloc: autoAlloc(s.level, s.element, rules.points_per_level) }))}>
+                  Chia điểm tự động
+                </Button>
+              </Space>
+              <Space wrap size={8} style={{ marginTop: 6 }}>
+                {POTENTIALS.map((n, k) => (
+                  <Space key={n} size={4}>
+                    <span style={{ color: statColor(n) }}>{n}</span>
+                    <IntInput
+                      max={32767}
+                      width={80}
+                      value={sides[i].alloc[k]}
+                      onChange={(v) => edit(i, (s) => ({ ...s, alloc: s.alloc.map((x, j) => (j === k ? v : x)) }))}
+                    />
+                  </Space>
+                ))}
+              </Space>
+              <div style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>Điểm đã cộng (chưa gồm tiềm năng khởi đầu của hệ và Thể Lực tự cộng mỗi cấp)</div>
+            </Col>
+          ))}
+        </Row>
+        <PvpPreview req={{ a: { player: sides[0] }, b: { player: sides[1] }, character: rules }} labels={labels} />
+      </Space>
+    </Card>
   )
 }

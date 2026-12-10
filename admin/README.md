@@ -156,6 +156,7 @@ chỉ ẩn, khoá cho đỡ bấm nhầm.
 | Chợ trời › Luật | `/market/rules` | như Đồ rơi với `market` (`[market]`); áp dụng xong server gửi lại MarketInfo cho người online. Khác tab Rao bán (tin đang bán, gỡ tin) |
 | Cảnh báo › Ngưỡng cảnh báo | `/alerts/rules` | như Đồ rơi với `alerts` (`[alerts]`) |
 | Mô phỏng trận | `/sim` | `GET /mobs`, `POST /sim/battle` |
+| Trước khi PK (trong tab Chỉ số của người chơi, trang Chỉ số nhân vật) | `/players/:id`, `/battle/character` | `POST /sim/pvp` |
 | Thống kê › Rơi đồ | `/stats/drops` | `GET /stats/drops?days=&mobs=`, `GET /config/drops/mobs` |
 | Lịch sử › Thao tác quản trị | `/history/admin` | `GET /logs?action=&actor=&target=&ok=&from=&to=&limit=&offset=` |
 | Tài khoản quản trị | `/admin-accounts` | `GET`, `POST /admin-accounts`, `PATCH /admin-accounts/{id}`, `POST /admin-accounts/{id}/password`, `PUT /admin-accounts/{id}/permissions`, `GET /admin-accounts/roles`; menu góc trên: `POST /auth/password` (đổi mật khẩu của mình); mọi màn: `GET /auth/me` (vai trò, quyền) |
