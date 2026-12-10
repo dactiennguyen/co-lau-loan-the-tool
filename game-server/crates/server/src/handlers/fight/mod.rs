@@ -891,6 +891,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
                 item: d.item_id,
                 qty: d.qty,
                 quality: d.quality,
+                unlocked: d.unlocked,
             })
             .collect(),
         rolled,

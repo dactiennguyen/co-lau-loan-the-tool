@@ -90,10 +90,10 @@ fn fill_missing(out: &mut ArenaRules, d: &ArenaRules) {
             let Some(from) = src.items.get(b) else {
                 continue;
             };
-            for &(item, qty) in from {
-                let card = d.titles.iter().any(|c| c.item == item);
-                if card && !items.iter().any(|&(x, _)| x == item) {
-                    items.push((item, qty));
+            for r in from {
+                let card = d.titles.iter().any(|c| c.item == r.item);
+                if card && !items.iter().any(|x| x.item == r.item) {
+                    items.push(*r);
                 }
             }
         }

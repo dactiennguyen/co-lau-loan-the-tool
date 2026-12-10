@@ -33,6 +33,9 @@ pub struct DropOut {
     pub name: String,
     pub qty: u32,
     pub quality: u8,
+    /// Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa, và Xu khóa. Xu, Ken: `false`. Trận ghi trước 10/12/2026
+    /// không lưu cờ không khóa nên đồ của các trận đó đều hiện là khóa.
+    pub locked: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -60,6 +63,14 @@ pub struct BattleOut {
     pub rolled: bool,
     pub drop_percent: u32,
     pub xu_khoa_percent: u32,
+}
+
+/// Món rơi có khóa giao dịch không: tiền theo loại (chỉ Xu khóa), đồ thì ngược với cờ không khóa lúc rơi.
+pub(crate) fn drop_locked(d: &game_storage::DropRow) -> bool {
+    match game_core::wallet::Currency::of_item(d.item) {
+        Some(c) => c == game_core::wallet::Currency::XuKhoa,
+        None => !d.unlocked,
+    }
 }
 
 fn result_name(r: u8) -> &'static str {
@@ -132,6 +143,7 @@ pub(crate) async fn battles(
                         name: super::view::item_name(&cat, d.item),
                         qty: d.qty,
                         quality: d.quality,
+                        locked: drop_locked(d),
                     })
                     .collect(),
                 rolled: b.rolled,

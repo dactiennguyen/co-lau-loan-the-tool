@@ -3,7 +3,7 @@
 // (game-server/crates/core/src/tuning/, docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân). Ô "chỉ sửa
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
-import type { Currency, DropBand, ItemQty, WelfareGift } from '.'
+import type { Currency, DropBand, RewardItem, WelfareGift } from '.'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
 export interface BattleRules {
@@ -96,7 +96,7 @@ export interface WeeklyTier {
   to: number
   fame: number
   xu: number[]
-  items: ItemQty[][]
+  items: RewardItem[][]
 }
 
 /** Thẻ danh hiệu (`[[arena.titles]]`, `core::titles::TitleCard`): dùng món `item` thì đeo danh hiệu `title` (mã vật phẩm) `days` ngày. */
@@ -242,7 +242,7 @@ export interface RaidRules {
   warlord_prestige: number
   warlord_fund: number
   warlord_merit: number
-  warlord_reward: [number, number][]
+  warlord_reward: RewardItem[]
   return_secs: number
   check_secs: number
   exp_permille: number
@@ -251,7 +251,7 @@ export interface RaidRules {
   chief_fund: number
   end_merit: number
   merit_every: number
-  reward: ItemQty[]
+  reward: RewardItem[]
 }
 
 /**
@@ -311,7 +311,7 @@ export interface SiegeRules {
   tax_xu_per_level: number
   tax_prestige: number
   /** Quà Chủ soái mỗi tuần giữ châu (thư, khoá giao dịch). */
-  leader_reward: ItemQty[]
+  leader_reward: RewardItem[]
   /** Ngày ở sứ quân tối thiểu để có quyền lợi. */
   stay_days: number
   /** Quân công cho mỗi người có điểm của sứ quân chiếm (giữ) được châu. */

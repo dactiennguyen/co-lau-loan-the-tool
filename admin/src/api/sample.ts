@@ -1718,7 +1718,7 @@ const battles: BattleLog[] = Array.from({ length: 64 }, (_, i) => {
     ms: 18_000 + (i % 7) * 4_100,
     exp: won ? 140 + i * 3 : result === "lost" ? -60 : 0,
     xu: won ? 12 + (i % 5) : 0,
-    drops: won ? [{ item: 41, name: "Xu khóa", qty: 120 + (i % 4) * 15, quality: 0 }, ...(i % 4 === 0 ? [{ item: itemDefs[4].id, name: itemDefs[4].name, qty: 1, quality: i % 8 === 0 ? 2 : 1 }] : [])] : [],
+    drops: won ? [{ item: 41, name: "Xu khóa", qty: 120 + (i % 4) * 15, quality: 0, locked: true }, ...(i % 4 === 0 ? [{ item: itemDefs[4].id, name: itemDefs[4].name, qty: 1, quality: i % 8 === 0 ? 2 : 1, locked: i % 8 !== 0 }] : [])] : [],
     rolled: won,
     dropPercent: i < 12 ? 150 : 100,
     xuKhoaPercent: 100,

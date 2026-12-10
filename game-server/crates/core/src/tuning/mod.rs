@@ -851,6 +851,73 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         LUCKY_FLIP => crate::lucky::warnings(&next.lucky_flip),
         _ => Vec::new(),
     }
+    .into_iter()
+    .chain(unlocked_gift_warnings(key, next))
+    .collect()
+}
+
+/// Quà ai cũng nhận được, nhận lại được bằng nick phụ (Phúc lợi, thư mốc cấp, quà tham gia Boss thế giới, thưởng ngày Đấu
+/// Trường) mà có món không khoá ([`crate::items::RewardItem`]): người chơi lập nick phụ nhận rồi bán ở Chợ trời hay gửi thư
+/// sang nick chính. Quà top, kết liễu, Sứ quân thì cần thắng thật, không cảnh báo.
+fn unlocked_gift_warnings(key: &str, next: &Catalog) -> Vec<String> {
+    use crate::items::RewardItem;
+    let mut out = Vec::new();
+    let mut check = |at: String, items: &[RewardItem]| {
+        let free: Vec<String> = items
+            .iter()
+            .filter(|r| !r.locked)
+            .map(|r| next.item_name(r.item))
+            .collect();
+        if !free.is_empty() {
+            out.push(format!(
+                "{at}: {} không khoá: nick phụ nhận được rồi bán ở Chợ trời hay gửi thư sang nick chính",
+                free.join(", ")
+            ));
+        }
+    };
+    match key {
+        WELFARE => {
+            let w = &next.welfare;
+            for (i, g) in w.day.iter().enumerate() {
+                check(format!("Điểm danh quà ngày {}", i + 1), &g.items);
+            }
+            for (part, rows) in [
+                ("Mốc tháng", &w.month),
+                ("Quà thăng cấp", &w.level),
+                ("Quà online", &w.online),
+            ] {
+                for m in rows {
+                    check(format!("{part} {}", m.need), &m.gift.items);
+                }
+            }
+        }
+        LEVEL_MAIL => {
+            for m in &next.level_mails {
+                check(format!("Thư mốc cấp {}", m.level), &m.gift.items);
+            }
+        }
+        WORLD_BOSSES => {
+            for b in &next.world_bosses {
+                let name = next
+                    .spawn(b.spawn)
+                    .and_then(|s| next.mob(s.mob))
+                    .map_or_else(|| format!("spawn {}", b.spawn), |m| m.name.clone());
+                for t in &b.tiers {
+                    check(
+                        format!("Boss {name} quà tham gia cấp {}+", t.min_level),
+                        &t.reward.items,
+                    );
+                }
+            }
+        }
+        ARENA => {
+            for (i, g) in next.arena.ranked.daily_rewards.iter().enumerate() {
+                check(format!("Đấu Trường thưởng ngày bậc {}", i + 1), &g.items);
+            }
+        }
+        _ => {}
+    }
+    out
 }
 
 /// Nhiệm vụ bị bỏ hay bớt bước so với `world.toml`: người đang làm giữ tiến độ, nhưng người đang ở bước bị bỏ được tính

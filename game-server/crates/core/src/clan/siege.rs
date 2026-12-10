@@ -18,7 +18,7 @@ use crate::action::{GameError, Translate};
 use crate::arena::ranked::week_of;
 use crate::common::time::{vn_day, DAY_MS, MINUTE_MS, VN_OFFSET_MS};
 use crate::data::{Catalog, MobDef, NAME_MAX, REWARD_ITEMS_MAX, XU_MAX};
-use crate::items::Grant;
+use crate::items::RewardItem;
 use crate::mail::{MailItem, MailText, NewMail};
 
 /// Chức khởi binh được: "Chỉ Chủ soái mới khởi binh được" (`sqc.b`). [Đo code]
@@ -97,8 +97,8 @@ pub struct SiegeRules {
     pub tax_xu: u64,
     pub tax_xu_per_level: u64,
     pub tax_prestige: u64,
-    /// Quà Chủ soái mỗi tuần giữ châu (thư, khoá giao dịch): `[mã vật phẩm, số lượng]`.
-    pub leader_reward: Vec<(u32, u16)>,
+    /// Quà Chủ soái mỗi tuần giữ châu (thư): `[mã vật phẩm, số lượng]` khoá giao dịch, thêm `false` thì không khoá (`items::RewardItem`).
+    pub leader_reward: Vec<crate::items::RewardItem>,
     /// Ngày ở sứ quân tối thiểu để có quyền lợi (và phải vào trước giờ chốt).
     pub stay_days: u64,
     /// Quân công cho mỗi người có điểm của sứ quân chiếm (giữ) được châu.
@@ -131,7 +131,7 @@ impl Default for SiegeRules {
             tax_xu: 10_000,
             tax_xu_per_level: 1_000,
             tax_prestige: 1_000,
-            leader_reward: vec![(6, 1)],
+            leader_reward: vec![RewardItem::locked(6, 1)],
             stay_days: 3,
             win_merit: 10,
             check_secs: 5,
@@ -370,7 +370,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             "clan_siege: leader_reward: quà tối đa {REWARD_ITEMS_MAX} món"
         ));
     }
-    for &(item, qty) in &r.leader_reward {
+    for &crate::items::RewardItem { item, qty, .. } in &r.leader_reward {
         if cat.item(item).is_none() || qty == 0 {
             out.push(format!(
                 "clan_siege: leader_reward: quà {item} không có hay số lượng 0"
@@ -548,7 +548,7 @@ pub struct SiegeTick {
     pub ended: bool,
 }
 
-/// Thư "Thưởng giữ châu" của Hệ Thống [project đặt theo mẫu "Thưởng Tiễu phỉ"]: thuế đã vào quỹ, quà khoá giao dịch.
+/// Thư "Thưởng giữ châu" của Hệ Thống [project đặt theo mẫu "Thưởng Tiễu phỉ"]: thuế đã vào quỹ, quà khoá giao dịch trừ món đặt không khoá.
 pub fn reward_mail(cat: &Catalog, clan: &str, m: &SiegeMail, text: Translate) -> NewMail {
     let chau = cat
         .clan_siege
@@ -570,7 +570,7 @@ pub fn reward_mail(cat: &Catalog, clan: &str, m: &SiegeMail, text: Translate) ->
         .clan_siege
         .leader_reward
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     mail.clamped()
 }

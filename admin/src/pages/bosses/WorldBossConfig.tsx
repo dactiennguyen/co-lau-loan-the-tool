@@ -182,7 +182,7 @@ function BossCard({ b, live, set }: { b: WorldBossDef; live?: Boss; set: (fn: (x
             </div>
           </Col>
         </Row>
-        <Hint>Quà gửi vào thư, vật phẩm đã khoá giao dịch. Máu mặc định là ước lượng; bậc và quà mặc định đo trên game gốc.</Hint>
+        <Hint>Quà gửi vào thư; mỗi vật phẩm chọn Khóa (mặc định) hay Không khóa. Quà tham gia ai đủ sát thương cũng nhận, để Không khóa thì nick phụ nhận rồi bán được. Máu mặc định là ước lượng; bậc và quà mặc định đo trên game gốc.</Hint>
       </Space>
     </Card>
   )

@@ -16,7 +16,6 @@ pub use messages::{BossError, BossNotice, BossText};
 
 use crate::common::Date;
 use crate::data::Catalog;
-use crate::items::Grant;
 use crate::mail::{MailItem, NewMail};
 
 /// Giá trị cuối luôn được gửi (`Pool::tick`).
@@ -169,7 +168,7 @@ impl Gift {
             .prize
             .items
             .iter()
-            .map(|&(item, qty)| MailItem::grant(cat, Grant::locked(item, qty)))
+            .map(|r| MailItem::grant(cat, r.grant()))
             .collect();
         m
     }

@@ -13,8 +13,8 @@ use crate::data::{Catalog, ID_MAX, REWARD_ITEMS_MAX, XU_MAX};
 #[serde(default, deny_unknown_fields)]
 pub struct Gift {
     pub xu_khoa: u64,
-    /// `[mã vật phẩm, số lượng]`.
-    pub items: Vec<(u32, u16)>,
+    /// `[mã vật phẩm, số lượng]` khoá giao dịch, `[mã, số lượng, false]` không khoá (`items::RewardItem`).
+    pub items: Vec<crate::items::RewardItem>,
 }
 
 impl Gift {
@@ -32,10 +32,16 @@ impl Gift {
         });
         money
             .into_iter()
-            .chain(self.items.iter().map(|&(id, qty)| GiftPart::Item {
-                qty,
-                item: cat.item_name(id),
-            }))
+            .chain(
+                self.items
+                    .iter()
+                    .map(
+                        |&crate::items::RewardItem { item: id, qty, .. }| GiftPart::Item {
+                            qty,
+                            item: cat.item_name(id),
+                        },
+                    ),
+            )
             .collect::<Vec<_>>()
             .into()
     }
@@ -89,7 +95,7 @@ fn gift_problems(cat: &Catalog, at: &str, g: &Gift, out: &mut Vec<String>) {
     if g.items.len() > REWARD_ITEMS_MAX {
         out.push(format!("{at}: tối đa {REWARD_ITEMS_MAX} món"));
     }
-    for &(id, qty) in &g.items {
+    for &crate::items::RewardItem { item: id, qty, .. } in &g.items {
         if cat.item(id).is_none() {
             out.push(format!("{at}: vật phẩm {id} không có"));
         }

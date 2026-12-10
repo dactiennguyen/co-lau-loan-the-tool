@@ -23681,13 +23681,18 @@
           "item",
           "name",
           "qty",
-          "quality"
+          "quality",
+          "locked"
         ],
         "properties": {
           "item": {
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "locked": {
+            "type": "boolean",
+            "description": "Món khóa giao dịch: đồ nhặt lên không trúng dòng không khóa, và Xu khóa. Xu, Ken: `false`. Trận ghi trước 10/12/2026\nkhông lưu cờ không khóa nên đồ của các trận đó đều hiện là khóa."
           },
           "name": {
             "type": "string"

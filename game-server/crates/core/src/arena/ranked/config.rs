@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, NAME_MAX, REWARD_ITEMS_MAX, XU_MAX};
+use crate::items::RewardItem;
 use crate::welfare::Gift;
 
 use super::{Bracket, Weekday};
@@ -23,9 +24,9 @@ pub struct WeeklyTier {
     pub to: u32,
     /// Xu theo bậc [Thưởng]; hạng k chỉ nhận Xu khi bậc có từ 2k người được xếp hạng, không thì cùng số bằng Xu khóa (Luật).
     pub xu: Vec<u64>,
-    /// Vật phẩm theo bậc, vào thư đã khoá: Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt],
+    /// Vật phẩm theo bậc, vào thư (khoá, trừ món đặt không khoá: `items::RewardItem`): Lệnh bài [Thưởng], Kim Thạch, Huyết Thạch, trứng [Thưởng: có, số lượng project đặt],
     /// thẻ danh hiệu 7 ngày (723–725 hạng 1–3 [Mô tả game], 737 hạng 4–10 [project đặt]; docs/rules/arena.md#danh-hiệu).
-    pub items: Vec<Vec<(u32, u16)>>,
+    pub items: Vec<Vec<RewardItem>>,
     /// Danh vọng cộng thẳng vào nhân vật khi gửi thư (Thưởng: 100/60/40/30/20, mọi bậc; docs/rules/arena.md#danh-vọng).
     #[serde(default)]
     pub fame: u32,
@@ -76,7 +77,7 @@ impl Default for RankedRules {
     fn default() -> Self {
         let gift = |xu_khoa| Gift {
             xu_khoa,
-            items: vec![(716, 3)],
+            items: vec![RewardItem::locked(716, 3)],
         };
         RankedRules {
             days: vec![1, 2, 3, 4, 5, 6],
@@ -126,7 +127,7 @@ fn default_weekly() -> Vec<WeeklyTier> {
                         v.push((5, 1));
                     }
                     v.push((card, 1));
-                    v
+                    v.into_iter().map(RewardItem::from).collect()
                 })
                 .collect(),
         };
@@ -221,7 +222,7 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 i + 1
             ));
         }
-        for &(id, qty) in &g.items {
+        for &RewardItem { item: id, qty, .. } in &g.items {
             if cat.item(id).is_none() || qty == 0 {
                 out.push(format!(
                     "arena.ranked: thưởng bậc {}: vật phẩm {id} không có hay số lượng 0",
@@ -256,7 +257,7 @@ pub(crate) fn problems(cat: &Catalog, out: &mut Vec<String>) {
             if items.len() > REWARD_ITEMS_MAX {
                 out.push(format!("{at}: quá {REWARD_ITEMS_MAX} món"));
             }
-            for &(id, qty) in items {
+            for &RewardItem { item: id, qty, .. } in items {
                 if cat.item(id).is_none() || qty == 0 {
                     out.push(format!("{at}: vật phẩm {id} không có hay số lượng 0"));
                 }

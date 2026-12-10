@@ -11,7 +11,7 @@ pub use messages::{GiftPart, PartName, WelfareError, WelfareNotice};
 use crate::action::{GameError, Notice, Outcome};
 use crate::common::{days_in_month, Date};
 use crate::data::Catalog;
-use crate::items::{self, Grant};
+use crate::items;
 use crate::model::{Player, Welfare};
 use crate::wallet::{self, Currency};
 
@@ -320,11 +320,7 @@ fn give(cat: &Catalog, p: &mut Player, g: &Gift, out: &mut Outcome) -> Result<()
         return Err(wallet::over_cap(Currency::XuKhoa).into());
     }
     if !g.items.is_empty() {
-        let grants: Vec<Grant> = g
-            .items
-            .iter()
-            .map(|&(id, qty)| Grant::locked(id, qty))
-            .collect();
+        let grants = items::reward_grants(&g.items);
         if !items::give(cat, p, &grants) {
             return Err(crate::action::CommonError::FullBag.into());
         }

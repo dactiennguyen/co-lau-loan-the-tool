@@ -7,7 +7,6 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, REWARD_ITEMS_MAX, XU_MAX};
-use crate::items::Grant;
 use crate::mail::{MailItem, MailText, NewMail};
 use crate::welfare::Gift;
 
@@ -16,7 +15,7 @@ use crate::welfare::Gift;
 #[serde(deny_unknown_fields)]
 pub struct LevelMail {
     pub level: u16,
-    /// Xu khóa và vật phẩm; món luôn khoá giao dịch như thư quà của game gốc.
+    /// Xu khóa và vật phẩm; món khoá giao dịch như thư quà của game gốc, trừ món đặt không khoá (`items::RewardItem`).
     pub gift: Gift,
 }
 
@@ -37,7 +36,7 @@ pub fn mail(cat: &Catalog, m: &LevelMail, text: impl Fn(&MailText) -> String) ->
         .gift
         .items
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     out.clamped()
 }
@@ -76,7 +75,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         if g.items.len() > REWARD_ITEMS_MAX {
             out.push(format!("{at}: tối đa {REWARD_ITEMS_MAX} món"));
         }
-        for &(id, qty) in &g.items {
+        for &crate::items::RewardItem { item: id, qty, .. } in &g.items {
             if cat.item(id).is_none() {
                 out.push(format!("{at}: vật phẩm {id} không có"));
             }

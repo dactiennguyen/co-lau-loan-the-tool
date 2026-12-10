@@ -18,7 +18,7 @@ use crate::action::{GameError, Outcome, Translate};
 use crate::common::time::{MINUTE_MS, SECOND_MS};
 use crate::data::{Catalog, MobDef, NAME_MAX, REWARD_ITEMS_MAX, XU_MAX};
 use crate::events::{self, GameEvent};
-use crate::items::Grant;
+use crate::items::RewardItem;
 use crate::mail::{MailItem, MailText, NewMail};
 use crate::model::Player;
 
@@ -98,8 +98,8 @@ pub struct RaidRules {
     pub warlord_prestige: u64,
     pub warlord_fund: u64,
     pub warlord_merit: u32,
-    /// Quà trong thư "Thưởng Phỉ tướng": `[mã vật phẩm, số lượng]`, khoá giao dịch.
-    pub warlord_reward: Vec<(u32, u16)>,
+    /// Quà trong thư "Thưởng Phỉ tướng": `[mã vật phẩm, số lượng]` khoá giao dịch, thêm `false` thì không khoá (`items::RewardItem`).
+    pub warlord_reward: Vec<crate::items::RewardItem>,
     /// Hết lượt: sau bấy nhiêu giây người còn ở ải về doanh trại.
     pub return_secs: u32,
     /// Server kiểm hết giờ mỗi bấy nhiêu giây.
@@ -114,8 +114,8 @@ pub struct RaidRules {
     pub end_merit: u32,
     /// Mỗi bấy nhiêu trận thắng trong ải +1 quân công (0: không có).
     pub merit_every: u8,
-    /// Quà trong thư "Thưởng Tiễu phỉ": `[mã vật phẩm, số lượng]`, khoá giao dịch.
-    pub reward: Vec<(u32, u16)>,
+    /// Quà trong thư "Thưởng Tiễu phỉ": `[mã vật phẩm, số lượng]` khoá giao dịch, thêm `false` thì không khoá (`items::RewardItem`).
+    pub reward: Vec<crate::items::RewardItem>,
 }
 
 impl Default for RaidRules {
@@ -148,7 +148,7 @@ impl Default for RaidRules {
             warlord_prestige: 800,
             warlord_fund: 8_000,
             warlord_merit: 10,
-            warlord_reward: vec![(10003, 2)],
+            warlord_reward: vec![RewardItem::locked(10003, 2)],
             return_secs: 10,
             check_secs: 5,
             exp_permille: 278,
@@ -157,7 +157,7 @@ impl Default for RaidRules {
             chief_fund: 10_000,
             end_merit: 5,
             merit_every: 6,
-            reward: vec![(10003, 1)],
+            reward: vec![RewardItem::locked(10003, 1)],
         }
     }
 }
@@ -328,7 +328,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
                 "clan_raid: {what}: quà tối đa {REWARD_ITEMS_MAX} món"
             ));
         }
-        for &(item, qty) in reward {
+        for &crate::items::RewardItem { item, qty, .. } in reward {
             if cat.item(item).is_none() || qty == 0 {
                 out.push(format!(
                     "clan_raid: {what}: quà {item} không có hay số lượng 0"
@@ -559,7 +559,7 @@ pub fn back(cat: &Catalog, p: &mut Player, out: &mut Outcome) -> Result<(), Game
     super::camp::enter(cat, p, out)
 }
 
-/// Thư "Thưởng Tiễu phỉ" của Hệ Thống [Đo gói DP2]: nội dung ghi số ải và quân công đã cộng, quà khoá giao dịch.
+/// Thư "Thưởng Tiễu phỉ" của Hệ Thống [Đo gói DP2]: nội dung ghi số ải và quân công đã cộng, quà khoá giao dịch trừ món đặt không khoá.
 pub fn reward_mail(cat: &Catalog, clan: &str, stages: u8, merit: u32, text: Translate) -> NewMail {
     let body = ClanMail::RaidBody {
         clan: clan.to_string(),
@@ -575,12 +575,12 @@ pub fn reward_mail(cat: &Catalog, clan: &str, stages: u8, merit: u32, text: Tran
         .clan_raid
         .reward
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     m.clamped()
 }
 
-/// Thư "Thưởng Phỉ tướng" của Hệ Thống [project đặt theo mẫu "Thưởng Tiễu phỉ"]: quân công đã cộng, quà khoá giao dịch.
+/// Thư "Thưởng Phỉ tướng" của Hệ Thống [project đặt theo mẫu "Thưởng Tiễu phỉ"]: quân công đã cộng, quà khoá giao dịch trừ món đặt không khoá.
 pub fn warlord_mail(cat: &Catalog, clan: &str, merit: u32, text: Translate) -> NewMail {
     let body = ClanMail::WarlordBody {
         clan: clan.to_string(),
@@ -595,7 +595,7 @@ pub fn warlord_mail(cat: &Catalog, clan: &str, merit: u32, text: Translate) -> N
         .clan_raid
         .warlord_reward
         .iter()
-        .map(|&(id, qty)| MailItem::grant(cat, Grant::locked(id, qty)))
+        .map(|r| MailItem::grant(cat, r.grant()))
         .collect();
     m.clamped()
 }

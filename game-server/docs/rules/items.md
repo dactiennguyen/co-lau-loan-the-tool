@@ -97,9 +97,23 @@ Equipment, rồi tới chỉ số món ([Chỉ số trong bản ghi món](#chỉ
 không gửi, chỉ dùng để tính chỉ số ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)):
 
 - **Khoá giao dịch** (`field1` = 0 của game gốc): đồ mua bằng Xu khóa, đồ rơi (trừ phần không khóa của dòng rơi,
-  [drops.md](drops.md#không-khóa)), quà, và **mọi món đã mặc** (game gốc
+  [drops.md](drops.md#không-khóa)), quà (trừ món quà cấu hình đặt không khoá, [Quà cấu hình](#quà-cấu-hình-khoá-từng-món)),
+  và **mọi món đã mặc** (game gốc
   khoá khi mặc lần đầu; đồ đang mặc từ trước migration coi như đã khoá). Món khoá không bán ở Chợ trời được. Cùng loại
   mà khác cờ khoá thì không chung ô.
+
+### Quà cấu hình: khoá từng món
+
+Các danh sách quà sửa trong admin (Phúc lợi: quà ngày, mốc tháng, quà thăng cấp, quà online; thư mốc cấp `[[level_mail]]`;
+Boss thế giới: quà tham gia, top, kết liễu; Đấu Trường: thưởng ngày, thưởng tuần; Sứ quân: Tiễu phỉ, Phỉ tướng, Chủ soái
+giữ châu) ghi mỗi món là `[mã, số lượng]` (khoá giao dịch, như game gốc) hay `[mã, số lượng, false]` (không khoá: bán được ở
+Chợ trời, gửi thư được) [project đặt 10/12/2026 theo yêu cầu chủ game]. Kiểu `core::items::RewardItem`; ghi lại luôn ra dạng
+ngắn cho món khoá, nên bảng cũ và bản sửa đã lưu giữ nguyên dạng. Admin có ô **Khóa / Không khóa** cạnh từng món.
+
+Lưu bản sửa có món không khoá ở quà ai cũng nhận lại được bằng nick phụ (Phúc lợi, thư mốc cấp, quà tham gia Boss thế
+giới, thưởng ngày Đấu Trường) thì có cảnh báo (`tuning::warnings`), không chặn: nick phụ nhận rồi bán hay gửi sang nick
+chính. Quà phải thắng mới có (top, kết liễu, thưởng tuần, Sứ quân) không cảnh báo. Gói tin không đổi: client vẫn hiện quà
+như cũ, món nhận được mang đúng cờ khoá trong túi và trong thư.
 - **Cấp cường hoá** +0…+16: mỗi cấp cộng một số cố định theo bậc món và loại chỉ số, không theo chỉ số gốc
   ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)). Luật cũ (20% chỉ số gốc mỗi cấp, `stats::plus_stat`) chỉ còn
   dùng cho chỉ số không có trong bảng `[[gear.plus]]`.

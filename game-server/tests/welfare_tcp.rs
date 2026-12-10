@@ -181,7 +181,7 @@ async fn flow(
     assert_eq!(i.part(wf::MONTH).unwrap().progress, 1);
     assert_eq!(dots(&got), Some(0));
     let bag = st.bag(me).await.unwrap();
-    for &(id, qty) in &g.items {
+    for &game_core::items::RewardItem { item: id, qty, .. } in &g.items {
         let it = bag.iter().find(|b| b.item_id == id).unwrap();
         assert!(it.locked && it.qty >= qty);
     }

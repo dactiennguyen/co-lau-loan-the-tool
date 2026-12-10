@@ -119,7 +119,7 @@ function DailyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules }) 
   return (
     <Space orientation="vertical" size={10} style={{ width: '100%' }}>
       <Typography.Text type="secondary">
-        Đánh đủ {r.daily_matches} trận trong một phiên thì hết phiên nhận thư thưởng theo bậc cấp, mọi món khoá giao dịch.
+        Đánh đủ {r.daily_matches} trận trong một phiên thì hết phiên nhận thư thưởng theo bậc cấp; mỗi món chọn Khóa (mặc định) hay Không khóa.
       </Typography.Text>
       <Card size="small" title="Danh vọng mỗi ngày (mọi bậc)">
         <Space size={12} align="center" wrap>
@@ -178,7 +178,7 @@ function WeeklyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules })
       render: (_: unknown, t: WeeklyTier, i: number) => (
         <Space orientation="vertical" size={6}>
           <IntInput size="small" aria-label={`Xu bậc ${b}`} max={XU_MAX} width={140} prefix="Xu" value={t.xu[bi] ?? 0} onChange={(v) => set((d) => void (d[i].xu[bi] = v))} />
-          <ItemQtyList value={t.items[bi] ?? []} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={180} locked onChange={(items) => set((d) => void (d[i].items[bi] = items))} />
+          <ItemQtyList value={t.items[bi] ?? []} max={REWARD_ITEMS_MAX} qtyMax={65535} selectWidth={180} lockable onChange={(items) => set((d) => void (d[i].items[bi] = items))} />
         </Space>
       ),
     })),

@@ -66,7 +66,7 @@ fn count(p: &Player, item: u32) -> u32 {
 fn gift(xu_khoa: u64, items: &[(u32, u16)]) -> Gift {
     Gift {
         xu_khoa,
-        items: items.to_vec(),
+        items: items.iter().map(|&x| x.into()).collect(),
     }
 }
 
@@ -190,7 +190,7 @@ fn check_in_once_a_day_into_the_bag_locked() {
         "điểm danh được: chữ ở WelfareResult"
     );
     assert_eq!(p.character.xu_khoa, g.xu_khoa);
-    for &(id, qty) in &g.items {
+    for &crate::items::RewardItem { item: id, qty, .. } in &g.items {
         assert_eq!(count(&p, id), qty as u32);
         assert!(p.bag.iter().all(|b| b.locked), "quà điểm danh khoá");
     }
@@ -727,7 +727,7 @@ fn bad_config_is_reported() {
     cat.welfare.level[1].need = 5;
     cat.welfare.online[0].id = 303;
     cat.welfare.month[0].gift = Gift::default();
-    cat.welfare.day[2].items[0] = (999_999, 0);
+    cat.welfare.day[2].items[0] = (999_999, 0).into();
     cat.welfare.online[3].need = 2_000;
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -742,4 +742,33 @@ fn bad_config_is_reported() {
     ] {
         assert!(text.contains(want), "thiếu {want:?} trong:\n{text}");
     }
+}
+
+#[test]
+fn an_unlocked_gift_item_lands_unlocked() {
+    let mut cat = cat();
+    for g in &mut cat.welfare.day {
+        g.items = vec![
+            (7, 1).into(),
+            crate::items::RewardItem {
+                item: 10001,
+                qty: 2,
+                locked: false,
+            },
+        ];
+    }
+    let mut p = player(54);
+    assert!(
+        check_in(&cat, &mut p, T, 0, &mut Outcome::default())
+            .unwrap()
+            .ok
+    );
+    let got = |id: u32| {
+        p.bag
+            .iter()
+            .find(|b| b.item_id == id)
+            .map(|b| (b.qty, b.locked))
+    };
+    assert_eq!(got(7), Some((1, true)), "dòng không ghi cờ: khoá như cũ");
+    assert_eq!(got(10001), Some((2, false)), "dòng ghi false: không khoá");
 }

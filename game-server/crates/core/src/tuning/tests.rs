@@ -537,7 +537,7 @@ fn round_two_keys_patch_and_check() {
     daily.npc = 999_999;
     assert!(patched(&def, &def, &Patch::Daily(daily)).is_err());
     let mut welfare = def.welfare.clone();
-    welfare.day[0].items = vec![(999_999, 1)];
+    welfare.day[0].items = vec![(999_999, 1).into()];
     assert!(patched(&def, &def, &Patch::Welfare(welfare)).is_err());
 }
 
@@ -806,7 +806,10 @@ fn level_mail_patch_checks_levels_and_items() {
     assert!(!def.level_mails.is_empty());
     let row = |level, xu_khoa, items: Vec<(u32, u16)>| LevelMail {
         level,
-        gift: Gift { xu_khoa, items },
+        gift: Gift {
+            xu_khoa,
+            items: items.into_iter().map(Into::into).collect(),
+        },
     };
     let good = vec![row(5, 100, vec![(7, 1)]), row(30, 0, vec![(415, 2)])];
     let next = patched(&def, &def, &Patch::LevelMail(good.clone())).unwrap();
@@ -1211,4 +1214,58 @@ fn clan_core_patch_edits_checks_and_resets() {
     let mut odd = Patch::current(CLAN_CORE, &def, &def).unwrap().to_json();
     odd["max_level"] = json!(12);
     assert!(Patch::from_json(CLAN_CORE, &odd).is_err());
+}
+
+/// Quà cấu hình nhận `[mã, số lượng, false]` (món không khoá) qua bản sửa của admin; quà ai cũng nhận lại được bằng nick phụ
+/// thì cảnh báo, quà phải thắng mới có (top, kết liễu Boss) thì không.
+#[test]
+fn unlocked_gift_items_go_through_the_patch_and_warn_where_alts_can_farm() {
+    let def = cat();
+    let mut v = Patch::current(WELFARE, &def, &def).unwrap().to_json();
+    let with_items: Vec<usize> = (0..def.welfare.day.len())
+        .filter(|&i| !def.welfare.day[i].items.is_empty())
+        .collect();
+    let (d, other) = (with_items[0], with_items[1]);
+    let first = v["day"][d]["items"][0].clone();
+    v["day"][d]["items"][0] = json!([first[0], first[1], false]);
+    let next = patched(&def, &def, &Patch::from_json(WELFARE, &v).unwrap()).unwrap();
+    assert!(!next.welfare.day[d].items[0].locked);
+    assert!(next.welfare.day[other].items.iter().all(|r| r.locked));
+    let back = Patch::current(WELFARE, &next, &def).unwrap().to_json();
+    assert_eq!(
+        back["day"][d]["items"][0], v["day"][d]["items"][0],
+        "ghi lại giữ cờ"
+    );
+    assert_eq!(
+        back["day"][other]["items"],
+        def_json(&def)["day"][other]["items"],
+        "dòng khoá giữ dạng ngắn"
+    );
+    assert_eq!(back["day"][other]["items"][0].as_array().unwrap().len(), 2);
+    let w = warnings(WELFARE, &next, &def);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(
+        w[0].starts_with(&format!("Điểm danh quà ngày {}: ", d + 1)) && w[0].contains("không khoá"),
+        "{w:?}"
+    );
+    assert!(warnings(WELFARE, &def, &def).is_empty());
+
+    let mut boss = def.clone();
+    boss.world_bosses[0].top_reward.items = vec![crate::items::RewardItem {
+        item: 7,
+        qty: 1,
+        locked: false,
+    }];
+    assert!(
+        warnings(WORLD_BOSSES, &boss, &def).is_empty(),
+        "quà top phải thắng mới có"
+    );
+    boss.world_bosses[0].tiers[0].reward.items[0].locked = false;
+    let w = warnings(WORLD_BOSSES, &boss, &def);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("quà tham gia"), "{w:?}");
+}
+
+fn def_json(def: &Catalog) -> serde_json::Value {
+    Patch::current(WELFARE, def, def).unwrap().to_json()
 }

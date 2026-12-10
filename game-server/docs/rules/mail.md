@@ -64,7 +64,7 @@ gọi từ `session::act` sau mỗi việc làm nhân vật lên cấp (thắng 
 |---|---|---|
 | Mốc | Đạt cấp 20, 40, 60… tới 200 thì nhận quà qua Hòm thư [Đo, 12-skills-items.md "Quà cấp"] | mỗi `[[level_mail]]` một mốc `level`; bản đi kèm 20, 40… 200 |
 | Thư | "Quà đạt cấp 20", "Chúc mừng bạn đạt cấp 20! Bấm nhận để lấy quà.", người gửi Hệ Thống [Đo G1, thư 5118 của Ttuananh] | như vậy, N là cấp của mốc |
-| Quà | Mốc 20: Xu khóa 4.350, Tăng Kinh Nghiệm 1, Đá cấp 5, đã khoá [Đo G1]; các mốc khác chưa đo | `gift = { xu_khoa, items }`; món luôn khoá. Mốc 20 như đo, các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, Tăng Kinh Nghiệm 1–3, đá cấp 5 tới 10 |
+| Quà | Mốc 20: Xu khóa 4.350, Tăng Kinh Nghiệm 1, Đá cấp 5, đã khoá [Đo G1]; các mốc khác chưa đo | `gift = { xu_khoa, items }`; món khoá, trừ món ghi `[mã, số lượng, false]` ([items.md](items.md#quà-cấu-hình-khoá-từng-món)). Mốc 20 như đo, các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, Tăng Kinh Nghiệm 1–3, đá cấp 5 tới 10 |
 | Lúc gửi | lúc lên cấp | ngay sau khi lên qua mốc trong `act` (MailNew, MailUnread như mọi thư mới); lên nhiều mốc một lần thì một thư mỗi mốc, mốc thấp trước |
 | Một lần | | khoá `level:<cấp>` (`mail_keys`): kéo cấp xuống rồi lên lại, hay nhận rồi xoá thư, cũng không có thư thứ hai |
 | Gửi bù | | không (project chốt 03/12/2026): nhân vật đã quá mốc từ trước không nhận; cấp do trang quản trị sửa, sửa lúc đăng nhập (`gain_exp(c, 0)`) không gửi thư; bảng EXP đổi lúc chạy (khoá `level_exp`) làm người online lên cấp ngay cũng không gửi (`act_with(…, false)` trong `handlers::gear::refresh`) |
