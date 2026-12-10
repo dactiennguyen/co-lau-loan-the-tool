@@ -31,6 +31,9 @@ namespace Games.UI.Screens
         UiLoading _smithBusy;
         float _mainFlashAt = -1, _targetFlashAt = -1;
         (int from, int to) _mainFlash, _targetFlash;
+        /// <summary>Đợt "Ghép nhiều" đang chạy (Luyện đá); null khi không chạy.</summary>
+        FuseBatch _batch;
+        int _batchTotal;
 
         public SmithWindow(HudWindows host) : base(host) { }
 
@@ -44,6 +47,7 @@ namespace Games.UI.Screens
             _smith = new SmithBench(mode, id => Items.Get(id));
             _smithService = service;
             _smithTab = 0;
+            _batch = null;
             _mainFlashAt = _targetFlashAt = -1;
             if (service != null)
             {
@@ -74,6 +78,7 @@ namespace Games.UI.Screens
         {
             if (Current != SmithName) return;
             if (_smith != null && _smith.SyncPlaced(SmithBagItem)) SmithAsk();
+            if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
             DrawSmith();
         }
 
@@ -90,6 +95,7 @@ namespace Games.UI.Screens
                 _smithService.Refused -= OnSmithRefused;
             }
             _smithService = null;
+            _batch = null;
             if (_smithBusy != null) _smithBusy.Close();
             _smithBusy = null;
         }
@@ -195,7 +201,7 @@ namespace Games.UI.Screens
             {
                 pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice), disabledSprite = UiKit.Sliced(Spec.StartDisabled, Spec.StartSlice),
             };
-            button.interactable = _smith.StartLit;
+            button.interactable = _smith.StartLit && _batch == null;
             // docs/app/hud-windows.md#phím-enter-ở-pháp-sư: Enter = Bắt đầu (sqjj.keyDown → sqjf.g()); Luyện đá (sqad) không có phím.
             if (!_smith.IsFuse)
             {
@@ -241,7 +247,22 @@ namespace Games.UI.Screens
         {
             int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
             SmithGrid(stack, g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid, _smith.GridSize, g);
-            SmithText(stack, g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text, g);
+            Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
+            Image panel = SmithText(stack, text, g, _smith.IsFuse ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
+            if (_smith.IsFuse) BatchButton(panel.rectTransform, text);
+        }
+
+        /// <summary>Nút "Ghép nhiều" / "Dừng" ở góc dưới phải bảng chữ của Luyện đá.</summary>
+        void BatchButton(RectTransform panel, Rect r)
+        {
+            Rect b = new Rect(r.width - Spec.Batch.ButtonW - Spec.Batch.Inset, r.height - Spec.Batch.ButtonH - Spec.Batch.Inset, Spec.Batch.ButtonW,
+                Spec.Batch.ButtonH);
+            Image bg = UiKit.Nine(panel, "Batch", Spec.StartUp, Spec.StartSlice, b);
+            UiKit.Txt(bg.transform, "Label", _batch != null ? SmithSpec.Batch.Stop : SmithSpec.Batch.Button,
+                TextStyle.Heading(Spec.Batch.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, b.width, b.height).raycastTarget = false;
+            Button button = UiKit.Click(bg, BatchPressed);
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState { pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice) };
         }
 
         void SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
@@ -259,13 +280,15 @@ namespace Games.UI.Screens
             }
         }
 
-        void SmithText(RectTransform stack, Rect r, SmithGeo g)
+        /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều").</summary>
+        Image SmithText(RectTransform stack, Rect r, SmithGeo g, float bottom = 0)
         {
             Image panel = Panel(stack, "Text", r);
             Text t = UiKit.Txt(panel.transform, "Body", SmithRich(_smith.Text), TextStyle.Body(Spec.TextPanel.Size, Color.black, TextAnchor.UpperLeft).Wrapped(),
                 Spec.TextPanel.Inset, Spec.TextPanel.Top - Spec.TextPanel.Size, g.Portrait ? SmithPortrait.TextWidth(g.ContentW) : Spec.TextPanel.Width,
-                r.height - Spec.TextPanel.Top);
+                r.height - Spec.TextPanel.Top - bottom);
             t.verticalOverflow = VerticalWrapMode.Truncate;
+            return panel;
         }
 
         /// <summary>Chữ của bảng phải: "|n|" đổi màu theo <see cref="SmithSpec.TextColors"/> (<c>com.a.sqd</c>, tách ở 0x6c5054); số ở
@@ -385,6 +408,7 @@ namespace Games.UI.Screens
         void SmithPut(int slot, ItemStack raw, int qty)
         {
             if (_smith == null) return;
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             if (!ReferenceEquals(SmithBagItem(slot), raw)) { HudToast(SmithErrorText.Of(SmithError.ItemChanged)); return; }
             SmithError error = _smith.Put(slot, raw, qty);
             if (error != SmithError.None) HudToast(SmithErrorText.Of(error, _smith.GridSize));
@@ -394,6 +418,7 @@ namespace Games.UI.Screens
 
         void SmithTakeOut(SmithPlaced p)
         {
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             _smith.TakeOut(p);
             SmithAsk();
             DrawSmith();
@@ -418,6 +443,7 @@ namespace Games.UI.Screens
         void SmithBegin()
         {
             if (_smith == null) return;
+            if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
             SmithError check = _smith.StartCheck();
             if (check == SmithError.NothingPlaced) return;
             if (check != SmithError.None) { HudToast(SmithErrorText.Of(check)); return; }
@@ -455,6 +481,14 @@ namespace Games.UI.Screens
         void OnSmithResult(SmithResult r)
         {
             if (_smith == null) return;
+            if (_batch != null && _batch.Pending != null)
+            {
+                _batch.Finished(r.Success);
+                Hud.Refresh(); // Offline: tiền trên HUD
+                if (_batch != null && _batch.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen)) BatchNext();
+                Refresh();
+                return;
+            }
             SmithIdle();
             _smith.Result(r, SmithStack);
             if (_smith.MainFlash.from >= 0) (_mainFlash, _mainFlashAt) = (_smith.MainFlash, GameClock.UnscaledTime);
@@ -472,6 +506,11 @@ namespace Games.UI.Screens
 
         void OnSmithRefused(string text)
         {
+            if (_batch != null)
+            {
+                _batch.Abort();
+                BatchEnd();
+            }
             SmithIdle();
             if (_smithService?.RefusalShown != true) HudToast(text);
         }
@@ -530,6 +569,150 @@ namespace Games.UI.Screens
             UiKit.EnterSubmits(field, place);
             Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW,
                 Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
+        }
+
+        // ---- Ghép nhiều (Luyện đá, project đặt: game-server/docs/rules/smith.md#ghép-nhiều-client) ----
+
+        bool BatchUnlocked => _smith.Mode == SmithMode.FuseXu;
+        string BatchCurrency => BatchUnlocked ? SmithSpec.Batch.Xu : SmithSpec.Batch.XuLocked;
+        int[] BatchCounts() => FuseBatch.Count(Hud.State.Items.Bag, Hud.State.Items.BagOpen, BatchUnlocked);
+
+        /// <summary>Nút "Ghép nhiều": mở hộp chọn cấp. Đang chạy thì là "Dừng" (bấm lần hai khi vẫn chờ server thì thôi chờ).</summary>
+        void BatchPressed()
+        {
+            if (_smith == null) return;
+            if (_batch != null)
+            {
+                if (_batch.Stopped) _batch.Abort();
+                else _batch.Stop();
+                if (_batch.Idle) BatchEnd();
+                else DrawSmith();
+                return;
+            }
+            if (_smithBusy != null) return;
+            int[] counts = BatchCounts();
+            if (FuseBatch.Plan(counts, FuseBatch.MaxLevel).Steps == 0)
+            {
+                HudToast(BatchUnlocked ? SmithSpec.Batch.NoneUnlocked : SmithSpec.Batch.NoneLocked);
+                return;
+            }
+            BatchAsk(counts);
+        }
+
+        string StoneName(int level) => Items.Get(ItemSpec.StoneFirst + level - 1)?.name ?? level.ToString();
+
+        /// <summary>"3 Đá cấp 4, 1 Đá cấp 3": các cấp có <paramref name="sign"/> (1 nhận, −1 dùng) trong <paramref name="net"/>, cấp cao trước.</summary>
+        string StoneList(int[] net, int sign)
+        {
+            var parts = new List<string>();
+            for (int k = FuseBatch.MaxLevel; k >= 1; k--)
+                if (net[k] * sign > 0) parts.Add(SmithSpec.Batch.Amount(net[k] * sign, StoneName(k)));
+            return string.Join(", ", parts);
+        }
+
+        /// <summary>Chữ tính trước của hộp chọn: số lần, phí, đá nhận / dùng.</summary>
+        string BatchPreview(int[] counts, int target)
+        {
+            FusePlan plan = FuseBatch.Plan(counts, target);
+            if (plan.Steps == 0) return SmithSpec.Batch.Nothing;
+            var net = new int[FuseBatch.MaxLevel + 1];
+            for (int k = 1; k <= FuseBatch.MaxLevel; k++) net[k] = plan.After[k] - counts[k];
+            return SmithSpec.Batch.Summary(plan.Steps, Dots(plan.Fee), BatchCurrency) + "\n" + SmithSpec.Batch.Gets(StoneList(net, 1)) + "\n"
+                + SmithSpec.Batch.Used(StoneList(net, -1));
+        }
+
+        /// <summary>Hộp chọn cấp: "Ghép đá … lên tới", − Đá cấp N +, chữ tính trước, "Ghép" / "Hủy".</summary>
+        void BatchAsk(int[] counts)
+        {
+            int target = FuseBatch.DefaultTarget(counts);
+            Image block = UiKit.Image("Batch", CurrentRoot, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            block.gameObject.AddComponent<UiModal>();
+            GameObject go = block.gameObject;
+            const float w = Spec.Batch.W, h = Spec.Batch.H;
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            int border = DialogSpec.Notice.FrameBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            frame.raycastTarget = true;
+            Transform fr = frame.transform;
+            UiKit.Txt(fr, "Label", BatchUnlocked ? SmithSpec.Batch.LabelUnlocked : SmithSpec.Batch.LabelLocked,
+                TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.MiddleCenter), 0, Spec.Batch.LabelTop, w, Spec.Batch.LabelH);
+            float lx = (w - Spec.Batch.LevelW) / 2;
+            Image levelBox = UiKit.Nine(fr, "Level", HudCommonSpec.MoneyBox, HudCommonSpec.MoneyBoxSlice, lx, Spec.Batch.StepTop, Spec.Batch.LevelW, Spec.Batch.StepH);
+            Text level = UiKit.Txt(levelBox.transform, "Value", "", TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.MiddleCenter), 0, 0, Spec.Batch.LevelW,
+                Spec.Batch.StepH);
+            Text summary = UiKit.Txt(fr, "Summary", "", TextStyle.Body(Spec.Batch.Font, Color.black, TextAnchor.UpperLeft).Wrapped(), Spec.Batch.SummaryInset,
+                Spec.Batch.SummaryTop, w - 2 * Spec.Batch.SummaryInset, Spec.Batch.SummaryH);
+            summary.verticalOverflow = VerticalWrapMode.Truncate;
+            Button minus = Btn(fr, "-", true, lx - Spec.Batch.Gap - Spec.Batch.StepW, Spec.Batch.StepTop, Spec.Batch.StepW, Spec.Batch.StepH, null);
+            Button plus = Btn(fr, "+", true, lx + Spec.Batch.LevelW + Spec.Batch.Gap, Spec.Batch.StepTop, Spec.Batch.StepW, Spec.Batch.StepH, null);
+            float bx = (w - 2 * Spec.Quantity.ButtonW - Spec.Quantity.ButtonGap) / 2;
+            Button start = Btn(fr, SmithSpec.Batch.Go, true, bx, Spec.Batch.ButtonTop, Spec.Quantity.ButtonW, Spec.Quantity.ButtonH, () =>
+            {
+                UnityEngine.Object.Destroy(go);
+                BatchBegin(target);
+            });
+            Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Batch.ButtonTop, Spec.Quantity.ButtonW,
+                Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
+            void Sync()
+            {
+                level.text = StoneName(target);
+                summary.text = SmithRich(BatchPreview(counts, target));
+                minus.interactable = target > FuseBatch.MinLevel;
+                plus.interactable = target < FuseBatch.MaxLevel;
+                start.interactable = FuseBatch.Plan(counts, target).Steps > 0;
+            }
+            minus.onClick.AddListener(() => { target = Math.Max(FuseBatch.MinLevel, target - 1); Sync(); });
+            plus.onClick.AddListener(() => { target = Math.Min(FuseBatch.MaxLevel, target + 1); Sync(); });
+            Sync();
+        }
+
+        /// <summary>Bắt đầu đợt: bỏ món đã đặt (ô túi sắp đổi), gửi lần đầu.</summary>
+        void BatchBegin(int target)
+        {
+            if (_smith == null || _batch != null) return;
+            if (_smithService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
+            int[] counts = BatchCounts();
+            _batch = new FuseBatch(BatchUnlocked, target, counts);
+            _batchTotal = FuseBatch.Plan(counts, target).Steps;
+            _smith.ClearAll(SmithSpec.Batch.Progress(0, _batchTotal));
+            _smithTab = 0;
+            BatchNext();
+            DrawSmith();
+        }
+
+        /// <summary>Gửi lần kế tiếp trên túi hiện tại; hết ghép được (hay đã dừng) thì xong.</summary>
+        void BatchNext()
+        {
+            if (_batch == null) return;
+            SmithRequest q = _batch.NextRequest(Hud.State.Items.Bag, Hud.State.Items.BagOpen);
+            if (q == null)
+            {
+                BatchEnd();
+                return;
+            }
+            _smith.ShowText(SmithSpec.Batch.Progress(_batch.Done, Math.Max(_batchTotal, _batch.Done + 1)));
+            if (_smithService == null || !_smithService.Send(q))
+            {
+                _batch.Abort();
+                HudToast(RemoteWorldSource.Lost);
+                BatchEnd();
+            }
+        }
+
+        /// <summary>Hết đợt: bảng chữ ghi số lần, phí, đá nhận / dùng so với lúc bắt đầu.</summary>
+        void BatchEnd()
+        {
+            if (_batch == null) return;
+            FuseBatch b = _batch;
+            _batch = null;
+            int[] net = b.Net(BatchCounts());
+            string head = b.Stopped && b.Done < _batchTotal ? SmithSpec.Batch.Stopped(b.Done, Dots(b.Fee), BatchCurrency)
+                : SmithSpec.Batch.Done(b.Done, Dots(b.Fee), BatchCurrency);
+            string text = head;
+            if (b.Done > 0) text += "\n|0|" + SmithSpec.Batch.Gets(StoneList(net, 1)) + "\n" + SmithSpec.Batch.Used(StoneList(net, -1));
+            _smith.ShowText(text);
+            Refresh();
         }
     }
 

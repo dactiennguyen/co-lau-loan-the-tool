@@ -89,6 +89,24 @@ R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở 
   1 Đá 6]. SmithResult kèm bản ghi ô đó, chữ "Luyện đá thất bại! Mất N viên đá, còn lại 1 Đá cấp K" (của project).
 - Thiếu viên: "Cần chọn đá số lượng 2 đến 24".
 
+### Ghép nhiều (client)
+
+Project đặt (chủ game chọn 10/12; game gốc không có), **chỉ ở client** Unity (`Core/Smith/FuseBatch.cs`); server không đổi gì,
+không có gói mới. Cửa sổ Luyện đá có nút **Ghép nhiều** ở góc dưới phải bảng chữ: hộp chọn "Ghép đá … lên tới" một Đá cấp (2–12,
+mặc định cấp cao nhất ghép tới được), tính trước số lần, phí, đá nhận và đá dùng; bấm **Ghép** thì client tự gửi lần lượt các gói
+Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả rồi mới tính lần sau. Không có giới hạn số lần.
+
+- Chỉ ghép phần **chắc chắn thành công**: các viên dưới cấp T có tổng giá trị đúng 4^(T−1) (tỉ lệ 100%), tối đa 24 viên một lần.
+  Mỗi lần chọn T cao nhất không quá cấp đã chọn, lấy viên cấp cao trước (ít viên nhất); hết phần nào như vậy thì xong. Ví dụ 64 Đá 1
+  lên Đá 4: 3 lần 16 viên ra Đá 3, rồi 3 Đá 3 + 16 Đá 1 ra Đá 4 (4 lần, phí 3 × 7 + 26).
+- Phí, đá ra, log, kiểm tra: y như bấm tay (server tính lại từng lần); không đổi kinh tế, chỉ đỡ bấm.
+- Cửa sổ **[Xu]** chỉ dùng đá không khoá (ra đá không khoá, phí Xu); cửa sổ **[Xu khóa]** chỉ dùng đá khoá (phí Xu khóa, thiếu lấy cả
+  Xu), để đá không khoá không bị ghép thành đá khoá. Không có đá đúng loại: "Không đủ đá khóa để ghép (cần 4 viên cùng cấp)…".
+- Đang chạy: nút thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), Kết hợp và đặt món bị khoá, bảng
+  chữ hiện "Đang ghép đá... n/tổng". Server từ chối (thiếu tiền, túi đổi…) hay mất kết nối thì dừng. Xong hay dừng: "Ghép xong n lần,
+  phí …", "Nhận được: …", "Đã dùng: …" (so số đá lúc bắt đầu).
+- Đóng cửa sổ giữa chừng thì thôi gửi; các lần đã ghép giữ nguyên.
+
 ## Tách đá
 
 Món đã nâng về +0 (giữ khoá), trả đá **đã khoá**, không tốn tiền; túi không đủ chỗ thì "Rương đồ không đủ ô trống" [Đo J3]; món +0: "Cần chọn trang bị đã nâng cấp".

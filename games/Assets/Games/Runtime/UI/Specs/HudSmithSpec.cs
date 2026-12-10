@@ -190,6 +190,17 @@ namespace Games.UI.Specs
         }
 
         /// <summary>
+        /// "Ghép nhiều" của Luyện đá (project đặt): nút ở góc dưới phải bảng chữ (cả ngang lẫn dọc), hộp chọn cấp cùng khung với hộp số
+        /// lượng của "Chọn nhiều".
+        /// </summary>
+        public static class Batch
+        {
+            public const float ButtonW = 110, ButtonH = 36, Inset = 8, Font = 16;
+            public const float W = 460, H = 350, LabelTop = 20, LabelH = 24, StepTop = 56, StepH = 40, LevelW = 160, StepW = 40, Gap = 8;
+            public const float SummaryTop = 108, SummaryH = 170, SummaryInset = 24, ButtonTop = 288;
+        }
+
+        /// <summary>
         /// Hộp số lượng của "Chọn nhiều" (<c>com.g.e.sqhz</c>, nút OK đổi "Mua" → "Đặt"). Vị trí, cỡ chưa đọc (OPEN): khung và
         /// nút theo hộp hỏi <c>sqam</c> của bản làm lại.
         /// </summary>

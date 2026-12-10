@@ -1577,6 +1577,23 @@
     }
   },
   "smith": {
+    "batch": {
+      "amount": "{n} {name}",
+      "busy": "Đang ghép nhiều, bấm Dừng để dừng",
+      "button": "Ghép nhiều",
+      "done": "|2|Ghép xong {steps} lần, phí {fee} {currency}",
+      "gets": "Nhận được: {list}",
+      "go": "Ghép",
+      "label_locked": "Ghép đá khóa lên tới",
+      "label_unlocked": "Ghép đá không khóa lên tới",
+      "none_locked": "Không đủ đá khóa để ghép (cần 4 viên cùng cấp).\nĐá không khóa ghép ở Luyện đá [Xu].",
+      "none_unlocked": "Không đủ đá không khóa để ghép (cần 4 viên cùng cấp).\nĐá khóa ghép ở Luyện đá [Xu khóa].",
+      "nothing": "Không có đá nào ghép lên tới cấp này",
+      "progress": "Đang ghép đá... {done}/{total}",
+      "stopped": "|1|Đã dừng sau {steps} lần ghép, phí {fee} {currency}",
+      "summary": "{steps} lần ghép, chắc chắn thành công, phí {fee} {currency}",
+      "used": "Đã dùng: {list}"
+    },
     "busy": {
       "prefix": "Đang "
     },

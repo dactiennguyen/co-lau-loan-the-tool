@@ -18,7 +18,7 @@ namespace Games.EditorTools
         {
             "smith-upgrade", "smith-careful", "smith-transmute", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-spirit-open", "smith-spirit-done",
-            "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info",
+            "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -49,7 +49,7 @@ namespace Games.EditorTools
                 "smith-careful" => SmithMode.Careful,
                 "smith-transmute" => SmithMode.Transmute,
                 "smith-split" => SmithMode.Split,
-                "smith-fuse" => SmithMode.FuseLock,
+                "smith-fuse" or "smith-batch-ask" or "smith-batch-done" => SmithMode.FuseLock,
                 "smith-reelement" => SmithMode.Reelement,
                 "smith-ring" or "smith-ring-empty" => SmithMode.RingMerge,
                 "smith-spirit-open" or "smith-spirit-done" or "smith-spirit-empty" or "smith-spirit-info" => SmithMode.SpiritOpen,
@@ -80,6 +80,17 @@ namespace Games.EditorTools
                     Put(4, 4);
                     Put(5, 3);
                     break;
+                case "smith-batch-ask":
+                case "smith-batch-done":
+                {
+                    // Ghép nhiều: 70 Đá 1 + 3 Đá 2 khoá (thêm vào túi giả), lên tới cấp cao nhất ghép được.
+                    Add(new ItemStack { ItemId = 411, Quantity = 70, Locked = true });
+                    Add(new ItemStack { ItemId = 412, Quantity = 3, Locked = true });
+                    s.Money.XuLock = 5000;
+                    if (name == "smith-batch-ask") Call(smith, "BatchPressed");
+                    else Call(smith, "BatchBegin", 5);
+                    break;
+                }
                 case "smith-reelement":
                     Put(12);
                     Put(Add(new ItemStack { ItemId = 19, Quantity = 5 }));

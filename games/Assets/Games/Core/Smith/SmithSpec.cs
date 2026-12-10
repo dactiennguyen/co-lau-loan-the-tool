@@ -136,6 +136,33 @@ namespace Games.Core.Smith
             public static string SpiritReleasePrompt => L.T("smith.window.spirit_release_prompt");
         }
 
+        /// <summary>"Ghép nhiều" của Luyện đá (project đặt, <see cref="FuseBatch"/>): nút, hộp chọn cấp, tiến độ, kết quả.</summary>
+        public static class Batch
+        {
+            public static string Button => L.T("smith.batch.button");
+            public static string Stop => L.T("common.button.stop");
+            public static string Go => L.T("smith.batch.go");
+            public static string LabelLocked => L.T("smith.batch.label_locked");
+            public static string LabelUnlocked => L.T("smith.batch.label_unlocked");
+            public static string NoneLocked => L.T("smith.batch.none_locked");
+            public static string NoneUnlocked => L.T("smith.batch.none_unlocked");
+            public static string Nothing => L.T("smith.batch.nothing");
+            public static string Busy => L.T("smith.batch.busy");
+            public static string Xu => L.T("common.currency.xu");
+            public static string XuLocked => L.T("common.currency.xu_locked");
+
+            public static string Summary(int steps, string fee, string currency) =>
+                L.F("smith.batch.summary", ("steps", steps), ("fee", fee), ("currency", currency));
+            public static string Gets(string list) => L.F("smith.batch.gets", ("list", list));
+            public static string Used(string list) => L.F("smith.batch.used", ("list", list));
+            public static string Progress(int done, int total) => L.F("smith.batch.progress", ("done", done), ("total", total));
+            public static string Done(int steps, string fee, string currency) =>
+                L.F("smith.batch.done", ("steps", steps), ("fee", fee), ("currency", currency));
+            public static string Stopped(int steps, string fee, string currency) =>
+                L.F("smith.batch.stopped", ("steps", steps), ("fee", fee), ("currency", currency));
+            public static string Amount(int n, string name) => L.F("smith.batch.amount", ("n", n), ("name", name));
+        }
+
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
         public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;

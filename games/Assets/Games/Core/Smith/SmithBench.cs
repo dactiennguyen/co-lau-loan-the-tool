@@ -252,6 +252,24 @@ namespace Games.Core.Smith
             Changed();
         }
 
+        /// <summary>Bỏ mọi món ra và hiện <paramref name="text"/> ("Ghép nhiều" bắt đầu: các ô túi sắp đổi nên món đã đặt không còn đúng).</summary>
+        public void ClearAll(string text)
+        {
+            Main = Target = null;
+            Grid.Clear();
+            Preview = null;
+            Ready = false;
+            Text = text;
+            Changed();
+        }
+
+        /// <summary>Thay chữ bảng phải (tiến độ, kết quả của "Ghép nhiều").</summary>
+        public void ShowText(string text)
+        {
+            Text = text;
+            Changed();
+        }
+
         /// <summary>Gói hỏi giá (<paramref name="start"/> false) hay Bắt đầu với đúng các món đang đặt.</summary>
         public SmithRequest Request(bool start)
         {
