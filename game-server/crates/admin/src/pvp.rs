@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 use game_core::admin::AdminError;
 use game_core::battle::pvp::{self, PVP_DEFENSE_K, PVP_LEVEL_GAP};
 use game_core::battle::Fighter;
-use game_core::data::{Catalog, CharacterRules};
+use game_core::data::{Catalog, CharacterRules, ElementDef};
 use game_core::model::Player;
 use game_core::sim;
 
@@ -34,6 +34,10 @@ pub(crate) struct PvpReq {
     /// Bản nháp khoá `character` (trang Chỉ số nhân vật) dùng thay bản đang chạy; không lưu.
     #[schema(value_type = Option<Object>)]
     character: Option<CharacterRules>,
+    /// Bản nháp khoá `elements` (hệ số theo hệ, cùng trang) dùng thay bản đang chạy; không lưu. Chỉ lấy số của hệ đã có
+    /// (theo `id`), tên hệ giữ như đang chạy.
+    #[schema(value_type = Option<Vec<Object>>)]
+    elements: Option<Vec<ElementDef>>,
 }
 
 /// Luật trận dùng để tính.
@@ -189,14 +193,24 @@ fn side_out(cat: &Catalog, id: Option<i64>, p: &Player, me: &Fighter, foe: &Figh
 pub(crate) async fn preview(State(a): State<Admin>, Body(req): Body<PvpReq>) -> ApiResult<PvpOut> {
     let shared = a.shared.cat();
     let draft;
-    let cat: &Catalog = match req.character {
-        Some(rules) => {
+    let cat: &Catalog = match (req.character, req.elements) {
+        (None, None) => &shared,
+        (rules, elements) => {
             let mut c = (*shared).clone();
-            c.character = rules;
+            if let Some(rules) = rules {
+                c.character = rules;
+            }
+            for e in elements.into_iter().flatten() {
+                if let Some(cur) = c.elements.iter_mut().find(|x| x.id == e.id) {
+                    *cur = ElementDef {
+                        name: cur.name.clone(),
+                        ..e
+                    };
+                }
+            }
             draft = c;
             &draft
         }
-        None => &shared,
     };
     let (ia, pa) = side(&a, cat, &req.a).await?;
     let (ib, pb) = side(&a, cat, &req.b).await?;

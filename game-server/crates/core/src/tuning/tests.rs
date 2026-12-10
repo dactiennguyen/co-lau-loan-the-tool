@@ -203,6 +203,9 @@ fn exported_toml_reads_back() {
     c.ai_tiers[0].max_level = 8;
     c.ai_boss.extra_turn += 1.0;
     c.mobs[1].ai = Some(c.ai_boss.clone());
+    c.elements[1].attack_mul += 0.1;
+    let first = c.item_groups[0].items[0];
+    c.item_groups[0].items.push(first);
     // Nhóm trang bị theo cấp trong rương: TOML có `gear_level`, `items = []`.
     c.drop_bands[1].chests[0].groups[1].items.clear();
     c.drop_bands[1].chests[0].groups[1].gear_level = Some(1);
@@ -253,6 +256,8 @@ fn exported_toml_reads_back() {
             ALERTS => t["alerts"].clone(),
             DONATE => t["donate"].clone(),
             MAP_BOSSES => t["map_boss"].clone(),
+            ELEMENTS => t["element"].clone(),
+            ITEM_GROUPS => t["item_group"].clone(),
             MAPS | NPCS | PORTALS | SPAWNS | QUESTS | GIFT_CODES => {
                 let name = &section(key)[2..section(key).len() - 2];
                 t.get(name)
@@ -282,6 +287,8 @@ fn exported_toml_reads_back() {
         all.contains("mob_ai: thay [[ai_tier]] và [ai_boss]"),
         "{all}"
     );
+    assert!(all.contains("elements: thay [[element]]"), "{all}");
+    assert!(all.contains("item_groups: thay [[item_group]]"), "{all}");
     assert!(export(&def, &def).unwrap().contains("Không có mục nào"));
 }
 
@@ -485,6 +492,7 @@ fn keys_apply_referenced_lists_first() {
     assert!(at(SPAWNS) < at(MAP_BOSSES));
     assert!(at(NPCS) < at(SMITH) && at(NPCS) < at(DAILY));
     assert!(at(SPAWNS) < at(WORLD_BOSSES));
+    assert!(at(ITEM_GROUPS) < at(DROP_BANDS) && at(ITEM_GROUPS) < at(LUYEN_NGUC));
 }
 
 /// Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ ngày, boss thế giới: bản sửa đúng thì thay mục, sai thì báo câu của

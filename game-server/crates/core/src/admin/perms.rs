@@ -340,6 +340,8 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::BATTLE
         | tuning::MOB_AI
         | tuning::CHARACTER
+        | tuning::ELEMENTS
+        | tuning::ITEM_GROUPS
         | tuning::GROUND
         | tuning::LUYEN_NGUC => World,
         tuning::SHOPS

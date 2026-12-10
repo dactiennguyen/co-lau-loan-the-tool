@@ -4,6 +4,7 @@ import { Button, Card, Input, InputNumber, Popconfirm, Select, Space, Switch, Ta
 import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined, DownOutlined, RightOutlined, SyncOutlined, UnorderedListOutlined, UpOutlined } from '@ant-design/icons'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts'
 import { AdminConfigService } from '@/services/adminConfig.service'
+import { CONFIG_KEY } from '@/hooks/useConfigDraft'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { setUnlocked } from '@/lib/mobDrops'
 import { gearLevels, gearOfLevel } from '@/lib/dropGroups'
@@ -40,10 +41,11 @@ export const newChest = (name = 'Rương mới'): DropChest => ({
   groups: [newGroup()],
 })
 
-/** Nhóm vật phẩm đặt tên (`GET /items/groups`), tải một lần. */
+/** Nhóm vật phẩm đặt tên (`GET /items/groups`), tải một lần; khoá query nằm dưới `CONFIG_KEY` nên lưu một khoá cấu hình
+ *  (trong đó có `item_groups`) là tải lại. */
 export function useItemGroups() {
   return useQuery({
-    queryKey: ['admin-item-groups'],
+    queryKey: [CONFIG_KEY, 'item-groups-list'],
     queryFn: AdminConfigService.itemGroups,
     staleTime: 10 * 60_000,
   })

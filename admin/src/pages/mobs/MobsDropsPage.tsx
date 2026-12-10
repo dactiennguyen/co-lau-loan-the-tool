@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Card, Col, Row, Space, Tag } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
@@ -7,24 +7,27 @@ import { MENU } from '@/config/pages'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { BandsEditor } from '@/pages/drops/BandsEditor'
 import { GroundEditor } from '@/pages/drops/GroundEditor'
+import { ItemGroupsEditor } from '@/pages/drops/ItemGroupsEditor'
+import { itemGroupUses } from '@/lib/itemGroups'
 import { CurveCard } from '@/pages/drops/CurveCard'
 import { MobDropsEditor, QualityEditor, useDropMobs } from '@/pages/drops/MobDropsEditor'
 import { PreviewCard } from '@/pages/drops/PreviewCard'
 import type { EventDrop } from '@/pages/drops/EventDrop'
 import { useEventRates } from '@/hooks/useEventRates'
-import type { DropBand, MobDropsMap, MobStats, QualityBand } from '@/types'
+import type { DropBand, ItemGroup, MobDropsMap, MobStats, QualityBand } from '@/types'
 import type { GroundRules, LuyenNgucRules } from '@/types/rules'
 import { LuyenNgucEditor, useLuyenNgucMobs } from './LuyenNgucEditor'
 import { MobStatsEditor, dropSummary } from './MobsPage'
 
 const BASE = '/mobs'
 const LN_TAB = '/mobs/luyen-nguc'
+const GROUPS_TAB = '/mobs/groups'
 // Đọc lúc vẽ, không lúc nạp module: config/pages.ts nạp trang này trước khi MENU có giá trị.
 const page = () => MENU.flatMap((g) => g.pages).find((p) => p.path === BASE)!
 
 /**
  * Quái & đồ rơi (/mobs): tab Chỉ số quái (`mobs`), Đồ rơi riêng của quái (`mob_drops`), Bảng rơi theo cấp (`drop_bands`),
- * Phẩm chất đồ rơi (`drop_quality`), Trên đất (`ground`), Luyện Ngục (`luyen_nguc`). Sáu bản nháp nằm ở đây nên chuyển tab không mất nháp; mỗi tab một thanh cấu hình
+ * Nhóm vật phẩm (`item_groups`), Phẩm chất đồ rơi (`drop_quality`), Trên đất (`ground`), Luyện Ngục (`luyen_nguc`). Bảy bản nháp nằm ở đây nên chuyển tab không mất nháp; mỗi tab một thanh cấu hình
  * (mỗi khoá lưu riêng). Quái đang xem đồ rơi nằm trên URL (`?mob=`): từ dòng quái ở tab Chỉ số bấm sang là đúng quái đó.
  */
 export function MobsDropsPage() {
@@ -39,13 +42,25 @@ export function MobsDropsPage() {
   const quality = useConfigDraft<QualityBand[]>('drop_quality')
   const ground = useConfigDraft<GroundRules>('ground')
   const luyenNguc = useConfigDraft<LuyenNgucRules>('luyen_nguc')
+  const itemGroups = useConfigDraft<ItemGroup[]>('item_groups')
+  // Chỗ trỏ tới từng nhóm vật phẩm theo bảng rơi đang chạy (server chặn bỏ, đổi mã nhóm theo bảng đang chạy, không theo nháp).
+  const runningBands = bands.info?.value
+  const runningLnBands = luyenNguc.info?.value?.drop_bands
+  const groupUses = useMemo(
+    () =>
+      itemGroupUses([
+        { name: 'drop_band', bands: runningBands ?? [] },
+        { name: 'luyen_nguc.drop_bands', bands: runningLnBands ?? [] },
+      ]),
+    [runningBands, runningLnBands],
+  )
   const lnMobs = useLuyenNgucMobs(luyenNguc.draft)
   const mobs = useDropMobs()
   // Tỉ lệ rơi sự kiện để tính các cột của bảng (null: theo mức đang chạy). Chỉ để xem, không đổi sự kiện.
   const running = useEventRates()
   const [dropPct, setDropPct] = useState<number | null>(null)
   const event: EventDrop = { value: dropPct ?? running.drop, running: running.known ? running.drop : null, onChange: setDropPct }
-  useLeaveGuard(stats.dirty || bands.dirty || mobDrops.dirty || quality.dirty || ground.dirty || luyenNguc.dirty, BASE)
+  useLeaveGuard(stats.dirty || bands.dirty || mobDrops.dirty || quality.dirty || ground.dirty || luyenNguc.dirty || itemGroups.dirty, BASE)
 
   const mob = Number(sp.get('mob')) || null
   const setMob = useCallback(
@@ -97,6 +112,7 @@ export function MobsDropsPage() {
     '/mobs': <span>Chỉ số quái {dot(stats as ConfigDraft<unknown>)}</span>,
     '/mobs/drops': <span>Đồ rơi riêng của quái {dot(mobDrops as ConfigDraft<unknown>)}</span>,
     '/mobs/bands': <span>Bảng rơi theo cấp {dot(bands as ConfigDraft<unknown>)}</span>,
+    [GROUPS_TAB]: <span>Nhóm vật phẩm {dot(itemGroups as ConfigDraft<unknown>)}</span>,
     '/mobs/quality': <span>Phẩm chất đồ rơi {dot(quality as ConfigDraft<unknown>)}</span>,
     '/mobs/ground': <span>Trên đất {dot(ground as ConfigDraft<unknown>)}</span>,
     [LN_TAB]: <span>Luyện Ngục {dot(luyenNguc as ConfigDraft<unknown>)}</span>,
@@ -108,7 +124,15 @@ export function MobsDropsPage() {
     Quái: <span>Quái {anyDirty(stats as ConfigDraft<unknown>)}</span>,
     'Đồ rơi': (
       <span>
-        Đồ rơi {anyDirty(mobDrops as ConfigDraft<unknown>, bands as ConfigDraft<unknown>, luyenNguc as ConfigDraft<unknown>, quality as ConfigDraft<unknown>, ground as ConfigDraft<unknown>)}
+        Đồ rơi{' '}
+        {anyDirty(
+          mobDrops as ConfigDraft<unknown>,
+          bands as ConfigDraft<unknown>,
+          itemGroups as ConfigDraft<unknown>,
+          luyenNguc as ConfigDraft<unknown>,
+          quality as ConfigDraft<unknown>,
+          ground as ConfigDraft<unknown>,
+        )}
       </span>
     ),
   }
@@ -163,6 +187,14 @@ export function MobsDropsPage() {
           </Space>,
           true,
         )}
+      {tab === GROUPS_TAB && (
+        <Card>
+          <Space orientation="vertical" style={{ width: '100%' }} size={16}>
+            <ConfigBar cfg={itemGroups} />
+            <ItemGroupsEditor cfg={itemGroups} uses={groupUses} />
+          </Space>
+        </Card>
+      )}
       {tab === '/mobs/quality' &&
         dropTab(
           <Space orientation="vertical" style={{ width: '100%' }} size={16}>

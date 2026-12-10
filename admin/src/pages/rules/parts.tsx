@@ -10,10 +10,11 @@ import { BRAND } from '@/theme'
 
 /**
  * Khung chung của các trang luật thêm 08/12 (Trận & nhân vật, Năng động & tự động, Đấu Trường, Sứ quân): lời đầu trang,
- * thanh Kiểm tra / Áp dụng, lỗi đọc; nội dung vẽ khi đã có bản nháp.
+ * thanh Kiểm tra / Áp dụng, lỗi đọc; nội dung vẽ khi đã có bản nháp. `dirty`: trang có thêm bản nháp khác (router chỉ giữ
+ * một lần hỏi khi rời trang) thì truyền "có nháp nào chưa lưu" của cả trang.
  */
-export function RulesShell<T>({ cfg, intro, children }: { cfg: ConfigDraft<T>; intro: ReactNode; children: (draft: T) => ReactNode }) {
-  useLeaveGuard(cfg.dirty)
+export function RulesShell<T>({ cfg, intro, children, dirty }: { cfg: ConfigDraft<T>; intro: ReactNode; children: (draft: T) => ReactNode; dirty?: boolean }) {
+  useLeaveGuard(dirty ?? cfg.dirty)
   return (
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>

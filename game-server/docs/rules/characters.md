@@ -70,7 +70,9 @@ hệ + điểm đã cộng (+ Thể Lực tự cộng mỗi cấp) + phần đ�
   127 trong log app khớp công thức không chặn. Cùng nhân vật đó khớp hết Tấn công, P.Thủ, Chính xác, Né tránh, HP.
 - Thưởng đúng hệ của món và bộ cùng hệ: [items.md](items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ).
 - Mỗi chỉ số cộng thêm phần đồ cộng thẳng ([items.md](items.md#chỉ-số-từ-đồ)). Phần riêng của hệ ở `[[element]]`,
-  phần chung ở `[character]`.
+  phần chung ở `[character]`; cả hai sửa lúc chạy trên trang quản trị (khoá `elements`, `character`,
+  [admin.md](admin.md#hệ-số-theo-hệ)). Tiềm năng tính lại mỗi lần đọc = `start` của hệ + điểm đã cộng (+ Thể Lực mỗi cấp), nên
+  đổi `start` là đổi cả nhân vật đã tạo.
 - Tim, âm dương, đào: game đo theo một hàng 3 viên (hồi ≈ 0,35 × Thể Lực; ≈ 1,86 × √Nội Lực; ≈ 12,4 + Cường Lực /
   10,3), server chia 3 cho mỗi viên [Suy luận].
 - Tiềm năng khởi đầu suy từ chỉ số ở cấp 2–3 [Suy luận]. Lôi đã đo ở cấp 1: Cường Lực 10, Thân Pháp 10, Nội Lực 20, Thể

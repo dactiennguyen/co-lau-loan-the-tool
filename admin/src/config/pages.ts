@@ -245,6 +245,7 @@ export const MENU: MenuGroup[] = [
           { path: '/mobs', label: 'Chỉ số quái', keys: ['mobs'], group: 'Quái' },
           { path: '/mobs/drops', label: 'Đồ rơi riêng của quái', keys: ['mob_drops'], group: 'Đồ rơi' },
           { path: '/mobs/bands', label: 'Bảng rơi theo cấp', keys: ['drop_bands'], group: 'Đồ rơi' },
+          { path: '/mobs/groups', label: 'Nhóm vật phẩm', title: 'Nhóm vật phẩm của rương rơi', keys: ['item_groups'], group: 'Đồ rơi' },
           { path: '/mobs/luyen-nguc', label: 'Luyện Ngục', title: 'Luyện Ngục: EXP, Xu, đồ rơi riêng', keys: ['luyen_nguc'], group: 'Đồ rơi' },
           { path: '/mobs/quality', label: 'Phẩm chất đồ rơi', keys: ['drop_quality'], group: 'Đồ rơi' },
           { path: '/mobs/ground', label: 'Trên đất', title: 'Đồ rơi trên đất: giữ, hạn, số đống', keys: ['ground'], group: 'Đồ rơi' },
@@ -271,7 +272,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/battle', label: 'Luật trận', page: BattleRulesPage, keys: ['battle'] },
           { path: '/battle/mob-ai', label: 'Độ khôn quái', title: 'Độ khôn quái', page: MobAiPage, keys: ['mob_ai'] },
-          { path: '/battle/character', label: 'Chỉ số nhân vật', title: 'Chỉ số nhân vật', page: CharacterRulesPage, keys: ['character'] },
+          { path: '/battle/character', label: 'Chỉ số nhân vật', title: 'Chỉ số nhân vật', page: CharacterRulesPage, keys: ['character', 'elements'] },
         ],
       },
     ],

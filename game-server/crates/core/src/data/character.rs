@@ -6,7 +6,7 @@ use super::*;
 use crate::characters;
 
 /// Theo thứ tự trong gói tin và database.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Potential {
     Power = 0,
@@ -15,13 +15,16 @@ pub enum Potential {
     Vitality = 3,
 }
 
-/// Tiềm năng ở đây đã gồm phần đồ cộng.
-#[derive(Debug, Clone, Deserialize)]
+/// Tiềm năng ở đây đã gồm phần đồ cộng. Sửa lúc chạy bằng khoá `elements` của trang quản trị (`tuning::ELEMENTS`): chỉ sửa
+/// hệ đã có, `id` và `name` theo world.toml (`tuning::pinned`).
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ElementDef {
     /// 1 Hỏa, 2 Lôi, 4 Thủy.
     pub id: u8,
     pub name: String,
+    /// Tiềm năng gốc ở cấp 1. Tiềm năng của nhân vật tính mỗi lần đọc = `start` + điểm đã cộng (`stats::base`), nên đổi số
+    /// này là đổi cả nhân vật đã tạo.
     pub start: [u16; 4],
     /// Tấn công = ⌊`attack_mul` × tiềm năng `attack_stat` + `attack_power_mul` × Cường Lực + `attack_add`⌋ + đồ.
     pub attack_stat: Potential,
@@ -147,6 +150,60 @@ pub(crate) fn check_elements(cat: &Catalog, out: &mut Vec<String>) {
             ));
         }
         long(out, &format!("hệ {}", e.id), "tên", &e.name, NAME_MAX);
+        element_range_problems(e, out);
+    }
+}
+
+/// Tiềm năng gốc mỗi ô tối đa (game gốc 10–20).
+pub const ELEMENT_START_MAX: u16 = 1_000;
+/// Hệ số nhân của tiềm năng (tấn công, chính xác, né tránh) tối đa.
+pub const ELEMENT_MUL_MAX: f64 = 100.0;
+/// Tấn công cộng thẳng tối đa.
+pub const ELEMENT_ADD_MAX: f64 = 10_000.0;
+/// HP mỗi Thể Lực: 1..=`ELEMENT_HP_MAX`.
+pub const ELEMENT_HP_MAX: u32 = 1_000;
+/// Số chia Thân Pháp ra chí mạng: `ELEMENT_CRIT_DIV_MIN..=ELEMENT_CRIT_DIV_MAX`.
+pub const ELEMENT_CRIT_DIV_MIN: f64 = 0.1;
+pub const ELEMENT_CRIT_DIV_MAX: f64 = 1_000.0;
+
+/// Khoảng hợp lý của từng số một hệ (cả lúc khởi động và bản sửa khoá `elements`); chặn trên hẹp hơn giới hạn chung của
+/// `number_problems`.
+fn element_range_problems(e: &ElementDef, out: &mut Vec<String>) {
+    let at = format!("hệ {}", e.id);
+    if e.start.iter().any(|&v| v > ELEMENT_START_MAX) {
+        out.push(format!(
+            "{at}: start mỗi tiềm năng cần 0–{ELEMENT_START_MAX}"
+        ));
+    }
+    if e.attack_stat == Potential::Vitality {
+        out.push(format!("{at}: attack_stat chỉ là power, agility hay inner"));
+    }
+    for (what, v, max) in [
+        ("attack_mul", e.attack_mul, ELEMENT_MUL_MAX),
+        ("attack_power_mul", e.attack_power_mul, ELEMENT_MUL_MAX),
+        ("attack_add", e.attack_add, ELEMENT_ADD_MAX),
+        (
+            "accuracy_per_agility",
+            e.accuracy_per_agility,
+            ELEMENT_MUL_MAX,
+        ),
+        (
+            "evasion_per_agility",
+            e.evasion_per_agility,
+            ELEMENT_MUL_MAX,
+        ),
+    ] {
+        if !(0.0..=max).contains(&v) {
+            out.push(format!("{at}: {what} cần 0–{max}"));
+        }
+    }
+    if !(1..=ELEMENT_HP_MAX).contains(&e.hp_per_vitality) {
+        out.push(format!("{at}: hp_per_vitality cần 1–{ELEMENT_HP_MAX}"));
+    }
+    if !(ELEMENT_CRIT_DIV_MIN..=ELEMENT_CRIT_DIV_MAX).contains(&e.crit_agility_divisor) {
+        out.push(format!(
+            "{at}: crit_agility_divisor cần {ELEMENT_CRIT_DIV_MIN}–{ELEMENT_CRIT_DIV_MAX}"
+        ));
     }
 }
 

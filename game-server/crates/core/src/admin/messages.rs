@@ -251,6 +251,12 @@ pub enum AdminError {
         level: u64,
         name: String,
     },
+    /// Một dòng của `problems`: bản sửa `item_groups` (hay về mặc định, quay lại bản cũ) bỏ hoặc đổi mã nhóm `key` mà bảng
+    /// rơi đang trỏ tới (`places`: các chỗ nối bằng ", ", `ground::item_group_uses`).
+    ItemGroupInUse {
+        key: String,
+        places: String,
+    },
     DraftProblems {
         first: String,
     },
@@ -502,6 +508,7 @@ impl Msg for AdminError {
             Self::NothingToKeep { .. } => "admin.nothing_to_keep",
             Self::WorldBossOpen { .. } => "admin.world_boss_open",
             Self::LevelBelowPlayers { .. } => "admin.level_below_players",
+            Self::ItemGroupInUse { .. } => "admin.item_group_in_use",
             Self::DraftProblems { .. } => "admin.draft_problems",
             Self::NoMob { .. } => "admin.no_mob",
             Self::BatchName { .. } => "admin.batch_name",
@@ -645,6 +652,9 @@ impl Msg for AdminError {
                 ("spawns", spawns.to_string()),
                 ("reason", reason.to_string()),
             ],
+            Self::ItemGroupInUse { key, places } => {
+                vec![("key", key.to_string()), ("places", places.to_string())]
+            }
             Self::LevelBelowPlayers { max, level, name } => vec![
                 ("max", max.to_string()),
                 ("level", level.to_string()),
@@ -815,6 +825,8 @@ pub enum AdminText {
     ConfigGoldBar,
     ConfigClanRules,
     ConfigMobAi,
+    ConfigElements,
+    ConfigItemGroups,
     // Loại vật phẩm (`GET /items`, `kind`)
     KindMoney,
     KindGear,
@@ -896,6 +908,8 @@ impl Msg for AdminText {
             Self::ConfigGoldBar => "admin.text.config.gold_bar",
             Self::ConfigClanRules => "admin.text.config.clan_rules",
             Self::ConfigMobAi => "admin.text.config.mob_ai",
+            Self::ConfigElements => "admin.text.config.elements",
+            Self::ConfigItemGroups => "admin.text.config.item_groups",
             Self::KindMoney => "admin.text.kind.money",
             Self::KindGear => "admin.text.kind.gear",
             Self::KindStone => "admin.text.kind.stone",
@@ -963,6 +977,8 @@ impl Msg for AdminText {
             | Self::ConfigGoldBar
             | Self::ConfigClanRules
             | Self::ConfigMobAi
+            | Self::ConfigElements
+            | Self::ConfigItemGroups
             | Self::RestoreTitle
             | Self::KindMoney
             | Self::KindGear

@@ -1,14 +1,9 @@
 // Dữ liệu mẫu của `POST /sim/pvp` (chỉ `--mode sample`): tính gần đúng theo bảng ở game-server/docs/rules/characters.md#chỉ-số
 // và battle.md#công-thức-sát-thương, không đồ, không thú. Server thật tính bằng `game_core::battle::pvp`.
-import type { BattleRules, CharacterRules } from "@/types/rules";
+import type { BattleRules, CharacterRules, ElementDef } from "@/types/rules";
 import type { PvpReq, PvpResult, PvpSide, PvpSideReq } from "@/types";
-
-/** Hệ: tiềm năng cấp 1, Tấn công, HP, Chính xác, Né tránh theo tiềm năng (Cường Lực, Thân Pháp, Nội Lực, Thể Lực). */
-const ELEMENTS: Record<number, { name: string; start: number[]; attack: (p: number[]) => number; hp: number; acc: number; eva: number }> = {
-  1: { name: "Hỏa", start: [20, 10, 10, 10], attack: (p) => p[0], hp: 6, acc: 3, eva: 2 },
-  2: { name: "Lôi", start: [10, 10, 20, 10], attack: (p) => Math.floor(0.8 * p[1] + 0.15625 * p[0]), hp: 4, acc: 3, eva: 1.5 },
-  4: { name: "Thủy", start: [10, 20, 10, 10], attack: (p) => Math.floor(1.3 * p[2]), hp: 5, acc: 2, eva: 3 },
-};
+import { elementStats } from "@/lib/elements";
+import { ELEMENTS_DEFAULT } from "./sampleRules";
 
 const PVP_DEFENSE_K = 227;
 
@@ -21,18 +16,19 @@ export interface SampleFighter {
 }
 
 /** Chỉ số mẫu của một nhân vật (cũng dùng cho tab Chỉ số của trang người chơi mẫu). */
-export function sampleStats(f: SampleFighter, c: CharacterRules) {
-  const el = ELEMENTS[f.element] ?? ELEMENTS[1];
+export function sampleStats(f: SampleFighter, c: CharacterRules, els: ElementDef[] = ELEMENTS_DEFAULT) {
+  const el = els.find((e) => e.id === f.element) ?? els[0];
   const pot = el.start.map((s, i) => s + (f.alloc[i] ?? 0) + (i === 3 ? c.vitality_per_level * (f.level - 1) : 0));
   const [power, agility, inner, vitality] = pot;
+  const st = elementStats(el, c, pot);
   return {
     potentials: pot,
-    attack: el.attack(pot),
+    attack: st.attack,
     defense: Math.floor(agility * c.defense_per_agility),
-    accuracy: Math.floor(el.acc * agility),
-    evasion: Math.floor(el.eva * agility),
-    crit: Math.floor(Math.min(c.crit_base + agility / 8, c.crit_base_max)),
-    maxHp: el.hp * vitality,
+    accuracy: st.accuracy,
+    evasion: st.evasion,
+    crit: st.crit,
+    maxHp: st.maxHp,
     heart: c.heart_per_vitality * vitality,
     yin: c.yin_per_sqrt_inner * Math.sqrt(inner),
     peach: c.peach_base + c.peach_per_power * power,
@@ -45,9 +41,9 @@ const rowsToFill = (per: number, full: number) => {
   return row >= 1 ? Math.ceil(full / row) : null;
 };
 
-export function samplePvp(req: PvpReq, resolve: (s: PvpSideReq) => SampleFighter, c: CharacterRules, b: BattleRules): PvpResult {
+export function samplePvp(req: PvpReq, resolve: (s: PvpSideReq) => SampleFighter, c: CharacterRules, b: BattleRules, els: ElementDef[] = ELEMENTS_DEFAULT): PvpResult {
   const [fa, fb] = [resolve(req.a), resolve(req.b)];
-  const [sa, sb] = [sampleStats(fa, c), sampleStats(fb, c)];
+  const [sa, sb] = [sampleStats(fa, c, els), sampleStats(fb, c, els)];
   const side = (f: SampleFighter, s: ReturnType<typeof sampleStats>, o: ReturnType<typeof sampleStats>): PvpSide => {
     const miss = 1 / (1 + Math.exp(-(o.evasion - s.accuracy) / b.miss_scale));
     const h = (s.attack * PVP_DEFENSE_K) / (PVP_DEFENSE_K + o.defense);

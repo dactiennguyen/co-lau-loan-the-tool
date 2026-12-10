@@ -1,7 +1,7 @@
 // Dữ liệu mẫu (`npm run sample`) của các khoá thêm 08/12 và `[gear.wing]`: chép JSON `GET /config/<khoá>` của
 // world.toml lúc thêm.
-import type { WingRules } from '@/types'
-import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, MobAiRules, RaidRules, SiegeRules } from '@/types/rules'
+import type { ItemGroup, WingRules } from '@/types'
+import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, ElementDef, GoldBarRules, GroundRules, MobAiRules, RaidRules, SiegeRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_multiplier": 1.5,
@@ -45,6 +45,24 @@ export const CHARACTER_DEFAULT: CharacterRules = {
   "vitality_per_level": 1,
   "yin_per_sqrt_inner": 0.62
 }
+
+/** `[[element]]` như world.toml (khoá `elements`). */
+export const ELEMENTS_DEFAULT: ElementDef[] = [
+  { id: 1, name: 'Hỏa', start: [20, 10, 10, 10], attack_stat: 'power', attack_mul: 1.0, attack_power_mul: 0.0, attack_add: 0.0, hp_per_vitality: 6, accuracy_per_agility: 3.0, evasion_per_agility: 2.0, crit_agility_divisor: 8.0 },
+  { id: 2, name: 'Lôi', start: [10, 10, 20, 10], attack_stat: 'agility', attack_mul: 0.8, attack_power_mul: 0.15625, attack_add: 0.0, hp_per_vitality: 4, accuracy_per_agility: 3.0, evasion_per_agility: 1.5, crit_agility_divisor: 8.0 },
+  { id: 4, name: 'Thủy', start: [10, 20, 10, 10], attack_stat: 'inner', attack_mul: 1.3, attack_power_mul: 0.0, attack_add: 0.0, hp_per_vitality: 5, accuracy_per_agility: 2.0, evasion_per_agility: 3.0, crit_agility_divisor: 8.0 },
+]
+
+/** `[[item_group]]` mẫu (khoá `item_groups`, `GET /items/groups`); `bao_ruong` không bảng rơi mẫu nào trỏ tới. */
+export const ITEM_GROUPS_DEFAULT: ItemGroup[] = [
+  { key: 'nguyen_lieu_1', name: 'Nguyên liệu Bậc 1', items: [592, 598, 604, 610] },
+  { key: 'nguyen_lieu_2', name: 'Nguyên liệu Bậc 2', items: [593, 599, 605, 611] },
+  { key: 'nguyen_lieu_3', name: 'Nguyên liệu Bậc 3', items: [594, 600, 606, 612] },
+  { key: 'linh_chau', name: 'Linh Châu', items: [18, 19, 20] },
+  { key: 'trung_thu', name: 'Trứng thú', items: [10003, 10004] },
+  { key: 'tien', name: 'Tiền', items: [41, 40] },
+  { key: 'bao_ruong', name: 'Bảo rương', items: [720, 721, 722, 730, 642] },
+]
 
 export const AUTO_DEFAULT: AutoRules = {
   "free_minutes": 60,

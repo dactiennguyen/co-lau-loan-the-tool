@@ -88,7 +88,7 @@ Bảng của production (bản sửa trong database) không tự đổi: bấm "
 
 ### Nhóm vật phẩm
 
-`[[item_group]]` (09/12): nhóm món đặt tên để nhóm trong rương trỏ tới bằng `item_group = "mã"`. Sửa danh sách ở world.toml là mọi rương trỏ tới đổi theo (như `gear_level` cho trang bị). Trang quản trị đọc danh sách qua `GET /items/groups` (ô "Nhóm vật phẩm…" của nhóm trong rương), chưa sửa được trên admin.
+`[[item_group]]` (09/12): nhóm món đặt tên để nhóm trong rương trỏ tới bằng `item_group = "mã"`. Sửa danh sách là mọi rương trỏ tới đổi theo (như `gear_level` cho trang bị). Trang quản trị đọc danh sách qua `GET /items/groups` (ô "Nhóm vật phẩm…" của nhóm trong rương) và sửa lúc chạy qua khoá `item_groups` (tab Quái & đồ rơi › Đồ rơi › Nhóm vật phẩm, [admin.md](admin.md#nhóm-vật-phẩm)): thêm, sửa, bỏ nhóm; nhóm mà rương của bảng rơi chung (`drop_bands`) hay bảng riêng Luyện Ngục (`luyen_nguc.drop_bands`) đang trỏ tới thì không bỏ, không đổi mã được.
 
 ```toml
 [[item_group]]
@@ -97,7 +97,7 @@ name = "Nguyên liệu Bậc 1"
 items = [592, 598, 604, 610]   # mã lặp lại là món đó nhiều phần hơn
 ```
 
-Có sẵn: `nguyen_lieu_1` … `nguyen_lieu_6` (Da, Quặng, Gỗ, Linh Thạch mỗi bậc), `trung_thu` (Trứng Gà, Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long), `thuoc` (Bình máu nhỏ, Bình nội lực nhỏ, Hoàn Linh Dược, Kim Đan Dược), `bua_bao_ve`, `chuyen_hoa`, `linh_chau`, `bao_ruong`, `tien` (Xu khóa, Xu). Kiểm: mã không rỗng, không trùng, có ít nhất một món, món có thật (hay là tiền).
+Có sẵn: `nguyen_lieu_1` … `nguyen_lieu_6` (Da, Quặng, Gỗ, Linh Thạch mỗi bậc), `trung_thu` (Trứng Gà, Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long), `thuoc` (Bình máu nhỏ, Bình nội lực nhỏ, Hoàn Linh Dược, Kim Đan Dược), `bua_bao_ve`, `chuyen_hoa`, `linh_chau`, `bao_ruong`, `tien` (Xu khóa, Xu). Kiểm: mã 1–40 ký tự chữ thường không dấu, số, `_`, không trùng; tên không rỗng (tối đa 100 ký tự); 1–100 món (kể cả mã lặp lại), món có thật (hay là tiền); tối đa 200 nhóm. Rương trỏ tới nhóm không có thì `Catalog::problems` báo (`không có nhóm vật phẩm <mã>`).
 
 ## Không rơi gì
 

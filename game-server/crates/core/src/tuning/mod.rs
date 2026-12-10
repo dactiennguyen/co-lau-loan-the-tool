@@ -4,7 +4,8 @@
 //! Mở hộp, `[gear]` (trừ `drop_quality`, gồm `[gear.wing]`), quà lên cấp, bảng EXP lên cấp (`level_exp`), Chợ trời
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
-//! đất (`[ground]`), thanh vàng (`[gold_bar]`), độ khôn quái (`[[ai_tier]]` + `[ai_boss]`).
+//! đất (`[ground]`), thanh vàng (`[gold_bar]`), độ khôn quái (`[[ai_tier]]` + `[ai_boss]`), hệ số theo hệ (`[[element]]`),
+//! nhóm vật phẩm đặt tên (`[[item_group]]`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
 //! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
@@ -29,6 +30,7 @@ use crate::boss::{MapBossDef, WorldBossDef};
 use crate::clan::{CampRules, RaidRules};
 use crate::craft::CraftDef;
 use crate::daily::DailyRules;
+use crate::data::ElementDef;
 use crate::data::{
     BattleRules, Catalog, CharacterRules, Drop, MapDef, MobAiRules, MobDef, NpcDef, PortalDef,
     QuestDef, SpawnDef,
@@ -36,7 +38,7 @@ use crate::data::{
 use crate::donate::DonateRules;
 use crate::gear::{GearTuning, QualityBand};
 use crate::giftcode::GiftCode;
-use crate::ground::{DropBand, GroundRules};
+use crate::ground::{DropBand, GroundRules, ItemGroup};
 use crate::lucky::LuckyRules;
 use crate::mail::level::LevelMail;
 use crate::market::MarketRules;
@@ -85,6 +87,8 @@ pub const LUYEN_NGUC: &str = "luyen_nguc";
 pub const CLAN_RULES: &str = "clan_rules";
 pub const GOLD_BAR: &str = "gold_bar";
 pub const MOB_AI: &str = "mob_ai";
+pub const ELEMENTS: &str = "elements";
+pub const ITEM_GROUPS: &str = "item_groups";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -92,8 +96,10 @@ pub const MOB_AI: &str = "mob_ai";
 /// bản đồ, quái, chỗ đứng, vật phẩm, cấp tối đa; `clan_raid` sau `clan_camp` (ải vào từ Doanh Trại). `ground` (thêm 08/12
 /// tối), `luyen_nguc` (08/12 tối, tầng giữ theo world.toml) và `clan_rules` (từ cấm, thưởng Bạch Hổ của sứ quân)
 /// không nhắc tới mục nào. `clan_siege` (12 châu, thêm 08/12) sau `clan_raid` (thêm lượt Tiễu phỉ). `gold_bar` (thanh vàng)
-/// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào.
-pub const KEYS: [&str; 39] = [
+/// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào. `item_groups` (nhóm vật phẩm) đi
+/// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
+/// tới mục nào, đi cạnh `character`.
+pub const KEYS: [&str; 41] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -101,6 +107,7 @@ pub const KEYS: [&str; 39] = [
     MOBS,
     SPAWNS,
     QUESTS,
+    ITEM_GROUPS,
     DROP_BANDS,
     MOB_DROPS,
     DROP_QUALITY,
@@ -122,6 +129,7 @@ pub const KEYS: [&str; 39] = [
     DONATE,
     BATTLE,
     CHARACTER,
+    ELEMENTS,
     AUTO,
     ACTIVITY,
     ARENA,
@@ -333,6 +341,11 @@ pub enum Patch {
     GoldBar(crate::gold_bar::GoldBarRules),
     /// Độ khôn quái: bậc cấp (`[[ai_tier]]`) và boss (`[ai_boss]`).
     MobAi(MobAiRules),
+    /// Hệ số theo hệ (`[[element]]`): chỉ sửa hệ đã có (không thêm, bớt, đổi `id`); `name` theo world.toml (`pinned.rs`).
+    Elements(Vec<ElementDef>),
+    /// Nhóm vật phẩm đặt tên (`[[item_group]]`); thêm, sửa, bỏ được. Bỏ hay đổi mã nhóm bảng rơi đang trỏ tới thì
+    /// `Catalog::problems` báo (trang quản trị chặn trước bằng câu riêng, `ground::item_group_uses`).
+    ItemGroups(Vec<ItemGroup>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -399,6 +412,8 @@ impl Patch {
             CLAN_RULES => Self::ClanRules(Box::new(read(value)?)),
             GOLD_BAR => Self::GoldBar(read(value)?),
             MOB_AI => Self::MobAi(read(value)?),
+            ELEMENTS => Self::Elements(read(value)?),
+            ITEM_GROUPS => Self::ItemGroups(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -444,6 +459,8 @@ impl Patch {
             Self::ClanRules(_) => CLAN_RULES,
             Self::GoldBar(_) => GOLD_BAR,
             Self::MobAi(_) => MOB_AI,
+            Self::Elements(_) => ELEMENTS,
+            Self::ItemGroups(_) => ITEM_GROUPS,
         }
     }
 
@@ -488,6 +505,8 @@ impl Patch {
             Self::ClanRules(x) => serde_json::to_value(x),
             Self::GoldBar(x) => serde_json::to_value(x),
             Self::MobAi(x) => serde_json::to_value(x),
+            Self::Elements(x) => serde_json::to_value(x),
+            Self::ItemGroups(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -619,6 +638,30 @@ impl Patch {
                 cat.ai_tiers = x.tiers.clone();
                 cat.ai_boss = x.boss.clone();
             }
+            Self::Elements(list) => {
+                let mut bad = repeated("elements: hệ", list.iter().map(|e| e.id as u32));
+                for e in list {
+                    if default.element(e.id).is_none() {
+                        bad.push(format!(
+                            "elements: hệ {} không có (không thêm được hệ)",
+                            e.id
+                        ));
+                    }
+                }
+                for d in &default.elements {
+                    if !list.iter().any(|e| e.id == d.id) {
+                        bad.push(format!(
+                            "elements: thiếu hệ {} {} (không bỏ được hệ)",
+                            d.id, d.name
+                        ));
+                    }
+                }
+                if !bad.is_empty() {
+                    return Err(bad);
+                }
+                cat.elements = pinned::elements(list, &default.elements);
+            }
+            Self::ItemGroups(x) => cat.item_groups = x.clone(),
         }
         Ok(())
     }
@@ -678,6 +721,8 @@ impl Patch {
                 tiers: cat.ai_tiers.clone(),
                 boss: cat.ai_boss.clone(),
             }),
+            ELEMENTS => Self::Elements(cat.elements.clone()),
+            ITEM_GROUPS => Self::ItemGroups(cat.item_groups.clone()),
             _ => return None,
         })
     }
@@ -760,12 +805,13 @@ pub fn patched(cat: &Catalog, default: &Catalog, patch: &Patch) -> Result<Catalo
     }
 }
 
-/// `cat` với mục `key` về như `default`.
-pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Option<Catalog> {
-    let patch = Patch::current(key, default, default)?;
-    let mut next = cat.clone();
-    patch.apply(&mut next, default).ok()?;
-    Some(next)
+/// `cat` với mục `key` về như `default`, đã kiểm như `patched`: mục khác đã sửa có thể trỏ tới thứ chỉ bản sửa của mục này
+/// có (bảng rơi trỏ tới nhóm vật phẩm mới thêm, nhiệm vụ trỏ tới NPC mới…). Lỗi rỗng là `key` không phải mục sửa được.
+pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Result<Catalog, Vec<String>> {
+    let Some(patch) = Patch::current(key, default, default) else {
+        return Err(Vec::new());
+    };
+    patched(cat, default, &patch)
 }
 
 /// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
@@ -788,6 +834,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         LEVEL_EXP => levels::warnings(next, default, "mặc định"),
         MARKET => crate::market::warnings(&next.market, &default.market),
         CHARACTER => pinned::character_warnings(next, default),
+        ELEMENTS => pinned::element_warnings(next, default),
         ARENA => pinned::arena_warnings(next, default),
         GROUND => pinned::ground_warnings(next, default),
         LUYEN_NGUC => crate::luyen_nguc::warnings(next),
@@ -999,5 +1046,7 @@ fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_groups;
 #[cfg(test)]
 mod tests_world;

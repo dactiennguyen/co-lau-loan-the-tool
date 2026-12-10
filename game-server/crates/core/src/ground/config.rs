@@ -472,16 +472,69 @@ fn check_entries(cat: &Catalog, at: &str, g: &ChestGroup, out: &mut Vec<String>)
     }
 }
 
-/// Kiểm `[[item_group]]`: mã không trùng, không rỗng, có ít nhất một món, món phải có.
+/// Mã nhóm vật phẩm dài tối đa (chữ thường không dấu, số, `_`).
+pub const ITEM_GROUP_KEY_MAX: usize = 40;
+/// Số nhóm vật phẩm tối đa.
+pub const ITEM_GROUPS_MAX: usize = 200;
+/// Số món (kể cả mã lặp lại) tối đa trong một nhóm vật phẩm.
+pub const ITEM_GROUP_ITEMS_MAX: usize = 100;
+
+/// Mọi chỗ trỏ tới nhóm vật phẩm: mã nhóm → các chỗ (`drop_band 21–30 rương 1`, `luyen_nguc.drop_bands …`), theo thứ tự
+/// bảng. Gồm bảng rơi theo cấp chung và bảng riêng của Luyện Ngục (đang chạy, đã lấy bảng world.toml khi bản sửa để trống).
+pub fn item_group_uses(cat: &Catalog) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for (name, list) in [
+        ("drop_band", &cat.drop_bands),
+        ("luyen_nguc.drop_bands", &cat.luyen_nguc.drop_bands),
+    ] {
+        for b in list {
+            for (ci, c) in b.chests.iter().enumerate() {
+                for g in &c.groups {
+                    if let Some(key) = &g.item_group {
+                        let at = format!("{name} {}–{} rương {}", b.min_level, b.max_level, ci + 1);
+                        let places = out.entry(key.clone()).or_default();
+                        if !places.contains(&at) {
+                            places.push(at);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Kiểm `[[item_group]]`: mã không trùng, không rỗng, chỉ chữ thường không dấu, số, `_` (tối đa `ITEM_GROUP_KEY_MAX`); tên
+/// không rỗng; có 1–`ITEM_GROUP_ITEMS_MAX` món, món phải có; tối đa `ITEM_GROUPS_MAX` nhóm.
 pub(crate) fn item_groups_problems(cat: &Catalog, out: &mut Vec<String>) {
+    if cat.item_groups.len() > ITEM_GROUPS_MAX {
+        out.push(format!("item_group: tối đa {ITEM_GROUPS_MAX} nhóm"));
+    }
     let mut seen = std::collections::HashSet::new();
     for g in &cat.item_groups {
         let at = format!("item_group {}", g.key);
         if g.key.is_empty() || !seen.insert(g.key.as_str()) {
             out.push(format!("{at}: mã nhóm rỗng hay trùng"));
         }
+        if g.key.len() > ITEM_GROUP_KEY_MAX
+            || !g
+                .key
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+        {
+            out.push(format!(
+                "{at}: mã chỉ gồm chữ thường không dấu, số, dấu _ (tối đa {ITEM_GROUP_KEY_MAX} ký tự)"
+            ));
+        }
+        if g.name.trim().is_empty() {
+            out.push(format!("{at}: tên nhóm rỗng"));
+        }
+        crate::data::long(out, &at, "tên", &g.name, crate::data::NAME_MAX);
         if g.items.is_empty() {
             out.push(format!("{at}: không có món nào"));
+        }
+        if g.items.len() > ITEM_GROUP_ITEMS_MAX {
+            out.push(format!("{at}: tối đa {ITEM_GROUP_ITEMS_MAX} món"));
         }
         for &id in &g.items {
             if Currency::of_item(id).is_none() && cat.item(id).is_none() {

@@ -49,6 +49,25 @@ export interface CharacterRules {
   mp_max: number
 }
 
+/** Tiềm năng làm chỉ số tấn công của hệ (`core::data::Potential`; `vitality` server từ chối). */
+export type AttackStat = 'power' | 'agility' | 'inner' | 'vitality'
+
+/** Một `[[element]]` (`core::data::ElementDef`), khoá `elements`: chỉ sửa số; `id`, `name` theo world.toml. */
+export interface ElementDef {
+  id: number
+  name: string
+  /** Tiềm năng gốc: Cường Lực, Thân Pháp, Nội Lực, Thể Lực. */
+  start: [number, number, number, number]
+  attack_stat: AttackStat
+  attack_mul: number
+  attack_power_mul: number
+  attack_add: number
+  hp_per_vitality: number
+  accuracy_per_agility: number
+  evasion_per_agility: number
+  crit_agility_divisor: number
+}
+
 /** `[auto]` (`core::auto::AutoRules`). */
 export interface AutoRules {
   level: number

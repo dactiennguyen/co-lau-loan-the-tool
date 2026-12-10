@@ -88,7 +88,9 @@ import {
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
   CLAN_RULES_DEFAULT,
+  ELEMENTS_DEFAULT,
   GOLD_BAR_DEFAULT,
+  ITEM_GROUPS_DEFAULT,
   MOB_AI_DEFAULT,
   GROUND_DEFAULT,
   RAID_DEFAULT,
@@ -98,8 +100,10 @@ import {
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
+import { elementsProblems } from "@/lib/elements";
+import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { AiWeights, BattleRules, CharacterRules, ClanRules, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
+import type { AiWeights, BattleRules, CharacterRules, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -1307,6 +1311,8 @@ const defaults: Record<ConfigKey, unknown> = {
   clan_rules: CLAN_RULES_DEFAULT,
   gold_bar: GOLD_BAR_DEFAULT,
   mob_ai: MOB_AI_DEFAULT,
+  elements: ELEMENTS_DEFAULT,
+  item_groups: ITEM_GROUPS_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1360,6 +1366,8 @@ const LABELS: Record<ConfigKey, string> = {
   clan_rules: "Từ cấm, thưởng Bạch Hổ sứ quân",
   gold_bar: "Thanh vàng",
   mob_ai: "Độ khôn quái",
+  elements: "Hệ số theo hệ",
+  item_groups: "Nhóm vật phẩm",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1462,6 +1470,16 @@ function applyConfig(
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
+  if (key === "elements") r.problems.push(...elementsProblems(next as ElementDef[], ELEMENTS_DEFAULT));
+  if (key === "item_groups") {
+    // Bảng rơi trỏ tới nhóm bản mới không có (cả khi về mặc định): câu như `AdminError::ItemGroupInUse`.
+    const uses = itemGroupUses([
+      { name: "drop_band", bands: current("drop_bands") as DropBand[] },
+      { name: "luyen_nguc.drop_bands", bands: (current("luyen_nguc") as LuyenNgucRules).drop_bands ?? [] },
+    ]);
+    const known = (id: number) => isMoney(id) || allItems().some((i) => i.id === id);
+    r.problems.push(...itemGroupsProblems(next as ItemGroup[], known, uses));
+  }
   if (key === "drop_bands") r.problems.push(...gearLevelProblems(next as DropBand[]));
   if (key === "world_bosses") {
     // Bạch Hổ (spawn 6) đang mở phiên trong dữ liệu mẫu: server từ chối đổi boss đó.
@@ -1562,15 +1580,10 @@ function gearLevelProblems(bands: DropBand[], name = "drop_band"): string[] {
   return out;
 }
 
-/** Nhóm vật phẩm mẫu (`GET /items/groups`). */
-const SAMPLE_ITEM_GROUPS: ItemGroup[] = [
-  { key: "nguyen_lieu_1", name: "Nguyên liệu Bậc 1", items: [592, 598, 604, 610] },
-  { key: "nguyen_lieu_2", name: "Nguyên liệu Bậc 2", items: [593, 599, 605, 611] },
-  { key: "nguyen_lieu_3", name: "Nguyên liệu Bậc 3", items: [594, 600, 606, 612] },
-  { key: "linh_chau", name: "Linh Châu", items: [18, 19, 20] },
-  { key: "trung_thu", name: "Trứng thú", items: [10003, 10004] },
-  { key: "tien", name: "Tiền", items: [41, 40] },
-];
+/** Nhóm vật phẩm đang chạy của dữ liệu mẫu (`GET /items/groups` = khoá `item_groups`). */
+function itemGroupsNow(): ItemGroup[] {
+  return current("item_groups") as ItemGroup[];
+}
 
 /** Dòng kỳ vọng của các rương: mỗi nhóm một dòng, nhóm `entries` mỗi món một dòng (phần, số lượng, không khóa riêng). */
 function chestRows(band: DropBand | undefined) {
@@ -1583,7 +1596,7 @@ function chestRows(band: DropBand | undefined) {
         const sum = g.entries.reduce((a, e) => a + Math.max(0, e.weight), 0);
         return sum > 0 ? g.entries.filter((e) => e.weight > 0).map((e) => ({ chance: (chance * e.weight) / sum, pool: [e.item], min: e.min, max: e.max, unlocked: e.unlocked ?? 0, g, ci })) : [];
       }
-      const pool = g.item_group ? SAMPLE_ITEM_GROUPS.find((x) => x.key === g.item_group)?.items ?? [] : rollPool(g, allItems());
+      const pool = g.item_group ? itemGroupsNow().find((x) => x.key === g.item_group)?.items ?? [] : rollPool(g, allItems());
       return [{ chance, pool, min: g.min, max: g.max, unlocked: g.unlocked ?? 0, g, ci }];
     });
   });
@@ -2466,7 +2479,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const ids = q.get("ids")!.split(",").map(Number);
     return itemDefs.filter((i) => ids.includes(i.id)).map((d) => ({ ...d, slot: sampleSlot(d) }));
   }
-  if (p === "/items/groups") return SAMPLE_ITEM_GROUPS;
+  if (p === "/items/groups") return itemGroupsNow();
   if (p === "/items/all") {
     const all = allItems();
     const money = all.filter((d) => d.kind === "Tiền").sort((a, b) => a.id - b.id);
@@ -2857,7 +2870,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       if (!sd.player) throw new Error("Cần characterId hay player");
       return { name: "", characterId: null, level: sd.player.level, element: sd.player.element, alloc: sd.player.alloc ?? [0, 0, 0, 0] };
     };
-    return samplePvp(req, resolve, req.character ?? (current("character") as CharacterRules), current("battle") as BattleRules);
+    return samplePvp(req, resolve, req.character ?? (current("character") as CharacterRules), current("battle") as BattleRules, req.elements ?? (current("elements") as ElementDef[]));
   }
   if (p === "/sim/battle") {
     const r: SimResult = {

@@ -30,6 +30,9 @@ mod clans;
 /// Thanh vàng: khoá cấu hình `gold_bar`, lịch sử đổi thưởng.
 mod gold_bar;
 
+/// Khoá `elements` (hệ số theo hệ) và `item_groups` (nhóm vật phẩm).
+mod elements_groups;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";
@@ -1821,6 +1824,24 @@ async fn pvp_preview_reads_both_sides_and_a_draft_of_the_character_rules() {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     assert!((r.json()["b"]["yin"].as_f64().unwrap() - 2.0 * yin).abs() < 1e-9);
+
+    // Bản nháp `elements`: HP mỗi Thể Lực của hệ 2 gấp đôi (nhân vật giả không đồ), tên hệ giữ như đang chạy.
+    let mut els = serde_json::to_value(&cat.elements).unwrap();
+    let i = cat.elements.iter().position(|e| e.id == 2).unwrap();
+    els[i]["hp_per_vitality"] = json!(cat.elements[i].hp_per_vitality * 2);
+    els[i]["name"] = json!("Khác");
+    let r = post(
+        &app,
+        "/api/v1/admin/sim/pvp",
+        json!({ "a": { "characterId": id }, "b": { "player": fake }, "elements": els }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        r.json()["b"]["maxHp"],
+        v["b"]["maxHp"].as_u64().unwrap() * 2
+    );
+    assert_eq!(r.json()["b"]["elementName"], v["b"]["elementName"]);
 
     let r = post(
         &app,

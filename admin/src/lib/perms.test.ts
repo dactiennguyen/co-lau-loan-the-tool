@@ -56,8 +56,10 @@ test('hasAll: cần đủ, chưa tải quyền là không', () => {
   assert.ok(hasAll(undefined, []))
 })
 
-test('khoá cấu hình: đủ 39 khoá, gift_codes cần thêm Tặng đồ/tiền', () => {
-  assert.equal(Object.keys(CONFIG_KEY_GROUP).length, 39)
+test('khoá cấu hình: đủ 41 khoá, gift_codes cần thêm Tặng đồ/tiền', () => {
+  assert.equal(Object.keys(CONFIG_KEY_GROUP).length, 41)
+  assert.deepEqual(keyEditNeed('elements'), ['world.edit'])
+  assert.deepEqual(keyEditNeed('item_groups'), ['world.edit'])
   assert.deepEqual(keyEditNeed('mob_ai'), ['world.edit'])
   assert.deepEqual(keyEditNeed('battle'), ['world.edit'])
   assert.deepEqual(keyEditNeed('ground'), ['world.edit'])

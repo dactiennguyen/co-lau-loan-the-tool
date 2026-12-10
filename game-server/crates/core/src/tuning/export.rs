@@ -49,6 +49,8 @@ pub fn section(key: &str) -> &'static str {
         super::CLAN_RULES => "[clan_rules]",
         super::GOLD_BAR => "[gold_bar]",
         super::MOB_AI => "[[ai_tier]] và [ai_boss]",
+        super::ELEMENTS => "[[element]]",
+        super::ITEM_GROUPS => "[[item_group]]",
         _ => "",
     }
 }
@@ -120,6 +122,8 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
             table("ai_tier", &x.tiers)?,
             table("ai_boss", &x.boss)?
         )),
+        Patch::Elements(x) => table("element", x),
+        Patch::ItemGroups(x) => table("item_group", x),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {

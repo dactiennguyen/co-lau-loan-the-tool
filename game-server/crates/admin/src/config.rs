@@ -1,7 +1,8 @@
 //! Cấu hình sửa được lúc chạy (`docs/rules/admin.md#cấu-hình`): bản đồ, NPC, cổng, quái, nhiệm vụ, đồ rơi, cửa hàng, Đổi
 //! Ken, boss bản đồ, mã quà tặng, Lật hình, Pháp sư, Chế tạo, Phúc lợi, nhiệm vụ hằng ngày, boss thế giới, Mở hộp,
 //! `[gear]` (gồm cánh), quà lên cấp, bảng EXP lên cấp, Chợ trời, Ủng hộ, luật trận, chỉ số nhân vật, giờ tự động, Điểm năng
-//! động, Đấu Trường, Doanh Trại, Tiễu phỉ, đồ rơi trên đất và độ khôn quái (`mob_ai`). `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
+//! động, Đấu Trường, Doanh Trại, Tiễu phỉ, đồ rơi trên đất, độ khôn quái (`mob_ai`), hệ số theo hệ (`elements`) và nhóm vật
+//! phẩm (`item_groups`). `world.toml` là mặc định; bản sửa lưu trong `config_versions` (thay cả mục), áp dụng
 //! ngay vào `CatalogCell`, còn sau khi khởi động lại.
 //! Mọi lệnh ghi có `dryRun=true` (kiểm và xem khác biệt, không lưu) và `version` (409 khi có người vừa sửa).
 
@@ -67,6 +68,8 @@ pub fn label(key: &str) -> String {
         tuning::GOLD_BAR => T::ConfigGoldBar,
         tuning::CLAN_RULES => T::ConfigClanRules,
         tuning::MOB_AI => T::ConfigMobAi,
+        tuning::ELEMENTS => T::ConfigElements,
+        tuning::ITEM_GROUPS => T::ConfigItemGroups,
         _ => return String::new(),
     };
     game_i18n::vi(&t)
@@ -168,7 +171,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -333,13 +336,24 @@ pub(crate) async fn apply(
         };
         let result = match &next {
             Some(v) => Patch::from_json(key, v).map_err(|e| vec![e]).and_then(|p| {
+                if let Patch::ItemGroups(g) = &p {
+                    groups_in_use(&cat, g)?;
+                }
                 match tuning::locked(&p, &def) {
                     l if strict && !l.is_empty() => Err(l),
                     _ => tuning::patched(&cat, &def, &p),
                 }
             }),
-            None => tuning::reset(&cat, &def, key)
-                .ok_or_else(|| vec![game_i18n::vi(&AdminError::ResetFailed)]),
+            None => match key == tuning::ITEM_GROUPS {
+                true => groups_in_use(&cat, &def.item_groups),
+                false => Ok(()),
+            }
+            .and_then(|()| {
+                tuning::reset(&cat, &def, key).map_err(|p| match p.is_empty() {
+                    true => vec![game_i18n::vi(&AdminError::ResetFailed)],
+                    false => p,
+                })
+            }),
         };
         // Boss thế giới đang mở phiên: chờ phiên kết thúc (máu, bảng thưởng của phiên đang đánh không đổi giữa chừng).
         let result = match result {
@@ -494,8 +508,9 @@ pub(crate) async fn apply(
             // Câu luật, phí, giờ trong MarketInfo: client giữ gói từ lần mở chợ trước, gửi lại cho mọi người online.
             game_server::admin_support::resend_market_info(&a.shared).await;
         }
-        if key == tuning::CHARACTER {
-            // Chỉ số nhân vật tính lại theo `[character]`: mỗi người online nhận lại CharacterInfo (như `gear`).
+        if key == tuning::CHARACTER || key == tuning::ELEMENTS {
+            // Chỉ số nhân vật tính lại theo `[character]` và `[[element]]`: mỗi người online nhận lại CharacterInfo (như
+            // `gear`).
             game_server::admin_support::resend_character(&a.shared);
         }
         if key == tuning::GROUND {
@@ -521,6 +536,29 @@ pub(crate) async fn apply(
         request["patch"] = d;
     }
     done(a, actor, action, Some(format!("config:{key}")), request, r).await
+}
+
+/// Nhóm vật phẩm bảng rơi đang trỏ tới (`ground::item_group_uses` của bản đang chạy) mà `groups` không có: mỗi nhóm một
+/// câu kèm các chỗ dùng. Đổi mã nhóm cũng là bỏ mã cũ.
+fn groups_in_use(
+    cat: &Catalog,
+    groups: &[game_core::ground::ItemGroup],
+) -> Result<(), Vec<String>> {
+    let bad: Vec<String> = game_core::ground::item_group_uses(cat)
+        .into_iter()
+        .filter(|(k, _)| !groups.iter().any(|g| g.key == *k))
+        .map(|(key, places)| {
+            game_i18n::vi(&AdminError::ItemGroupInUse {
+                key,
+                places: places.join(", "),
+            })
+        })
+        .collect();
+    if bad.is_empty() {
+        Ok(())
+    } else {
+        Err(bad)
+    }
 }
 
 /// Thay cả mục (kiểm như lúc khởi động). `dryRun=true` chỉ kiểm và trả khác biệt.

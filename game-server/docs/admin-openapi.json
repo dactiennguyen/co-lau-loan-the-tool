@@ -4222,7 +4222,7 @@
           {
             "name": "key",
             "in": "path",
-            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai",
+            "description": "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups",
             "required": true,
             "schema": {
               "type": "string"
@@ -27195,6 +27195,16 @@
               "null"
             ],
             "description": "Bản nháp khoá `character` (trang Chỉ số nhân vật) dùng thay bản đang chạy; không lưu."
+          },
+          "elements": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object"
+            },
+            "description": "Bản nháp khoá `elements` (hệ số theo hệ, cùng trang) dùng thay bản đang chạy; không lưu. Chỉ lấy số của hệ đã có\n(theo `id`), tên hệ giữ như đang chạy."
           }
         },
         "additionalProperties": false

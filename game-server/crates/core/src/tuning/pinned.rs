@@ -1,14 +1,15 @@
 //! Ô chỉ sửa được trong `world.toml` của các mục thêm 08/12 (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân):
 //! mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC (server so dòng người chơi chọn với chữ này), số mà client Unity cũng
 //! giữ (`RemoteBattleSpec.RageFull`, `MobSkillLevel`, `ArenaSpec.DuelLevel`, `InviteSeconds`), mã và số cấp của Binh pháp,
-//! mã và món của Quân nhu, số ải Tiễu phỉ, `xu_khoa_percent` của `[ground]` (mức gốc Xu khóa do trang Sự kiện giữ). Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
+//! mã và món của Quân nhu, số ải Tiễu phỉ, `xu_khoa_percent` của `[ground]` (mức gốc Xu khóa do trang Sự kiện giữ), tên hệ
+//! (`[[element]] name`: client Unity tự vẽ tên hệ, server chỉ dùng trong lời Pháp sư). Bản sửa luôn lấy các ô này của `world.toml` (`Patch::apply`), nên bản đã lưu vẫn
 //! áp dụng được khi world.toml đổi các ô đó; `PUT /config/{key}` gửi ô khác world.toml thì bị từ chối (`locked`).
 
 use super::{diff, Patch};
 use crate::activity::ActivityRules;
 use crate::arena::ArenaRules;
 use crate::clan::{CampRules, ChauDef, RaidRules, SiegeRules};
-use crate::data::{BattleRules, Catalog};
+use crate::data::{BattleRules, Catalog, ElementDef};
 use crate::ground::GroundRules;
 use crate::luyen_nguc::LuyenNgucRules;
 
@@ -210,6 +211,20 @@ pub(super) fn luyen_nguc_applied(v: &LuyenNgucRules, d: &LuyenNgucRules) -> Luye
     r
 }
 
+/// Hệ theo thứ tự và danh sách của world.toml, tên hệ theo world.toml; số lấy của bản sửa (cùng `id`), hệ bản sửa không có
+/// giữ số world.toml.
+pub(super) fn elements(v: &[ElementDef], d: &[ElementDef]) -> Vec<ElementDef> {
+    d.iter()
+        .map(|de| match v.iter().find(|e| e.id == de.id) {
+            Some(e) => ElementDef {
+                name: de.name.clone(),
+                ..e.clone()
+            },
+            None => de.clone(),
+        })
+        .collect()
+}
+
 /// Bản sửa `p` đã thay các ô chỉ sửa trong world.toml bằng số của `default`; mục khác giữ nguyên.
 fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
     Some(match p {
@@ -221,6 +236,17 @@ fn pin(p: &Patch, default: &Catalog) -> Option<Patch> {
         Patch::ClanSiege(x) => Patch::ClanSiege(Box::new(siege(x, &default.clan_siege))),
         Patch::Ground(x) => Patch::Ground(ground(x, &default.ground)),
         Patch::LuyenNguc(x) => Patch::LuyenNguc(luyen_nguc(x, &default.luyen_nguc)),
+        // Chỉ thay tên, giữ thứ tự và các hệ bản sửa gửi (hệ lạ, thiếu hệ do `Patch::apply` báo).
+        Patch::Elements(x) => Patch::Elements(
+            x.iter()
+                .map(|e| ElementDef {
+                    name: default
+                        .element(e.id)
+                        .map_or_else(|| e.name.clone(), |d| d.name.clone()),
+                    ..e.clone()
+                })
+                .collect(),
+        ),
         _ => return None,
     })
 }
@@ -273,6 +299,22 @@ pub(super) fn character_warnings(next: &Catalog, default: &Catalog) -> Vec<Strin
         ));
     }
     out
+}
+
+/// `elements`: tiềm năng của nhân vật tính mỗi lần đọc = `start` của hệ + điểm đã cộng, nên đổi `start` là đổi cả nhân vật đã
+/// tạo (không chỉ nhân vật mới).
+pub(super) fn element_warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    next.elements
+        .iter()
+        .filter(|e| default.element(e.id).is_some_and(|d| d.start != e.start))
+        .map(|e| {
+            format!(
+                "elements: start của hệ {} {} đổi thành {:?}: tiềm năng gốc của mọi nhân vật hệ này (cả nhân vật đã tạo) \
+                 đổi theo ngay, vì tiềm năng = start + điểm đã cộng",
+                e.id, e.name, e.start
+            )
+        })
+        .collect()
 }
 
 /// `arena`: lời Luật, Thưởng là chữ viết tay (không tự theo số); client chỉ vẽ tối đa 5 chấm "Hôm nay".

@@ -2,7 +2,7 @@
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
 import type { Restored } from "./alerts";
-import type { AiWeights, CharacterRules } from "./rules";
+import type { AiWeights, CharacterRules, ElementDef } from "./rules";
 
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
 export interface ApiResponse<T> {
@@ -662,6 +662,8 @@ export interface PvpReq {
   b: PvpSideReq;
   /** Bản nháp khoá `character` (trang Chỉ số nhân vật), không lưu. */
   character?: CharacterRules;
+  /** Bản nháp khoá `elements` (cùng trang), không lưu; tên hệ server giữ như đang chạy. */
+  elements?: ElementDef[];
 }
 
 /** Bên này đánh bên kia (`battle::pvp::Preview`). Tỉ lệ 0..1. */
@@ -836,7 +838,9 @@ export type ConfigKey =
   | "luyen_nguc"
   | "clan_rules"
   | "gold_bar"
-  | "mob_ai";
+  | "mob_ai"
+  | "elements"
+  | "item_groups";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -948,7 +952,7 @@ export interface DropBand {
   chests?: DropChest[];
 }
 
-/** Nhóm vật phẩm đặt tên (`GET /items/groups`, sửa trong world.toml). */
+/** Nhóm vật phẩm đặt tên (`[[item_group]]`): `GET /items/groups` (bản đang chạy), sửa qua khoá `item_groups`. */
 export interface ItemGroup {
   key: string;
   name: string;

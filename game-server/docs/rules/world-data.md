@@ -344,7 +344,9 @@ kỹ năng học trước không có, khác hệ hay quay vòng; quái tỷ thí
 **Từng phần**:
 
 - Hệ: phải có đủ ba hệ 1, 2, 4 trong `[[element]]` (tạo nhân vật chọn được), không có hệ khác; kỹ năng và quái chỉ dùng
-  hệ có (hoặc 0). `crit_agility_divisor` > 0.
+  hệ có (hoặc 0). Mỗi hệ: `start` 0–1000 mỗi ô, `attack_stat` là power, agility hay inner, `attack_mul`, `attack_power_mul`,
+  `accuracy_per_agility`, `evasion_per_agility` 0–100, `attack_add` 0–10.000, `hp_per_vitality` 1–1000, `crit_agility_divisor`
+  0,1–1000 (`element_range_problems`; trang quản trị sửa qua khoá `elements`, [admin.md](admin.md#hệ-số-theo-hệ)).
 - `level_exp`: bắt đầu bằng 0, tăng dần, ít nhất 2 mốc, tối đa 65535 mốc.
 - Bản đồ không nhỏ hơn một ô (32 × 32). `min_level` của cổng không quá cấp tối đa. Cổng `kind = "map"` (mặc định) phải có
   chỗ đến; cổng vào bản đồ có trên Bản đồ thế giới phải có `min_level` bằng `level` của dòng, không dẫn vào dòng `closed`.
