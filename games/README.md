@@ -362,6 +362,12 @@ công khai tối đa 10.000 người; nút iOS trên web, biến `NEXT_PUBLIC_IO
 - Job `upload` (macOS): chọn Xcode mới nhất, khai `ITSAppUsesNonExemptEncryption = false` (game chỉ mã hoá gói dữ liệu
   của mình), bỏ kênh alpha khỏi icon, archive, ký bằng chứng chỉ Apple Distribution trong keychain tạm, `-exportArchive`
   với `destination = upload` (xác thực bằng API key) để tải thẳng lên App Store Connect, kèm dSYM.
+- IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `AHLT-<phiên bản>-<build>-unsigned.ipa` lấy từ
+  archive rồi gỡ chữ ký (app, framework, dylib) và bỏ profile, để tự ký lại bằng Sideloadly, ESign, zsign... Tải ở mục
+  Artifacts cuối trang run hoặc `gh run download <run-id> -n ios-unsigned`. Bỏ chọn `testflight` khi Run workflow thì chỉ ra
+  IPA này, không tải lên App Store Connect (job `project` vẫn đăng dữ liệu tải sau iOS như thường). Repo nguồn public nên tài
+  khoản GitHub nào đăng nhập cũng tải được artifact. Ký bằng Apple ID miễn phí: chạy 7 ngày; công cụ ký đổi bundle id thì
+  Crashlytics không gửi được (plist Firebase theo bundle id gốc).
 - Secret: `APPLE_TEAM_ID`, `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` (API key "Github action Anh Hung",
   vai trò Admin); `IOS_DIST_P12_B64`, `IOS_DIST_P12_PASSWORD` (chứng chỉ Apple Distribution kèm khoá riêng),
   `IOS_PROFILE_B64` (profile App Store "AHLT App Store CI"); và `GAME_FIREBASE_IOS_PLIST`, `GAME_CONTENT_KEY`,

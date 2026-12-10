@@ -8,6 +8,8 @@ name: Game iOS TestFlight
 #     assets-iOS-<đời> của repo tải game (như job Release của game.yml cho các nền tảng khác).
 #   - upload (macOS): chọn Xcode mới nhất, archive, ký bằng chứng chỉ Apple Distribution, xuất và tải lên App Store Connect.
 #     Apple xử lý vài phút tới vài chục phút rồi bản mới hiện trong tab TestFlight.
+#     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 14 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
+#     Bỏ chọn "testflight" thì chỉ ra IPA đó, không tải lên App Store Connect.
 # Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST, GAME_PUBLIC_RELEASE_TOKEN;
 # APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8 (App Store Connect API key, vai trò Admin);
 # IOS_DIST_P12_B64 + IOS_DIST_P12_PASSWORD (chứng chỉ Apple Distribution kèm khoá), IOS_PROFILE_B64 (profile App Store của
@@ -20,6 +22,10 @@ on:
         description: "Phiên bản (x.y.z), ví dụ 1.0.0"
         required: true
         default: "1.0.0"
+      testflight:
+        description: "Tải lên TestFlight (bỏ chọn: chỉ ra IPA chưa ký trong artifact ios-unsigned)"
+        type: boolean
+        default: true
 
 concurrency:
   group: game-ios-testflight
@@ -274,6 +280,7 @@ jobs:
           codesign -dv "$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app 2>&1 | grep -E "Authority|TeamIdentifier|Identifier" | head -5
 
       - name: Xuất và tải lên TestFlight
+        if: inputs.testflight
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
@@ -315,6 +322,44 @@ jobs:
             echo "### Đã tải lên App Store Connect: $v ($b)"
             echo "Apple xử lý xong (vài phút tới vài chục phút) thì bản này hiện trong App Store Connect › TestFlight."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: IPA chưa ký
+        # Sau TestFlight để bước này lỗi không chặn bản TestFlight. Lấy .app trong archive, gỡ chữ ký của mọi framework/dylib/appex rồi của app (trong ra ngoài), bỏ profile: người nhận
+        # tự ký lại bằng chứng chỉ của họ. Bundle id giữ nguyên; công cụ ký có thể đổi (Crashlytics khi đó không khớp plist).
+        run: |
+          set -euo pipefail
+          apps=("$RUNNER_TEMP/AHLT.xcarchive/Products/Applications/"*.app)
+          app=${apps[0]}
+          v=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Info.plist")
+          b=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$app/Info.plist")
+          out="$RUNNER_TEMP/unsigned"
+          rm -rf "$out" && mkdir -p "$out/Payload"
+          cp -R "$app" "$out/Payload/"
+          a="$out/Payload/$(basename "$app")"
+          find "$a" -depth \( -name '*.framework' -o -name '*.appex' -o -name '*.dylib' \) -print0 \
+            | while IFS= read -r -d '' f; do
+                codesign --remove-signature "$f" 2>/dev/null || true
+                rm -rf "$f/_CodeSignature" "$f/embedded.mobileprovision"
+              done
+          codesign --remove-signature "$a"
+          rm -rf "$a/_CodeSignature" "$a/embedded.mobileprovision"
+          if codesign -v "$a" 2>/dev/null; then echo "::error::app vẫn còn chữ ký"; exit 1; fi
+          ipa="AHLT-$v-$b-unsigned.ipa"
+          (cd "$out" && /usr/bin/zip -qry "$ipa" Payload)
+          ls -lh "$out/$ipa"
+          echo "UNSIGNED_IPA=$out/$ipa" >> "$GITHUB_ENV"
+          {
+            echo "### IPA chưa ký: $ipa"
+            echo "Tải ở mục **Artifacts** cuối trang run này (\`ios-unsigned\`, giữ 14 ngày) hoặc \`gh run download ${{ github.run_id }} -n ios-unsigned\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: "Artifact: IPA chưa ký"
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned
+          path: ${{ env.UNSIGNED_IPA }}
+          if-no-files-found: error
+          retention-days: 14
 
       - name: "Artifact: log"
         if: failure()
