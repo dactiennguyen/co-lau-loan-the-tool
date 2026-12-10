@@ -517,6 +517,11 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   Mỗi lưới có thể ra ở lần Codex khác nhau (hết lượt giữa chừng), nên dựng bằng `build.py <bộ> <lớp> <giới> <lần g1>
   g2=<lần> …`. Bản màu điểm v2 cất ở `/Volumes/D/TEST/gear-art-drafts/set151_v2/`.
   Bộ sau: từ đầu ghi mảng tối lớn (25–30 %) và giới hạn số ngọc vào thiết kế, đo bảng trên trước khi đưa duyệt.
+- **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
+  94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
+  ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; chưa
+  có vũ khí riêng, bảng xem cầm tạm Bảo Liên Đăng). Mọi lưới lần 1, riêng áo nữ Âu Cơ g2 lần 2 (lần 1 lỗi 504):
+  `build.py au_co ao nu 1 g2=2`. Bản sao Unity với số tấm thật đúng cả 4 nhân vật.
 - Lưu ý `export:items`: lệnh này ghi lại `ItemCatalog.txt` từ `data/items.json`, mà đợt đổi tên Ken chỉ sửa
   `ItemCatalog.txt` nên chạy lại sẽ đổi "Ken" (món 42) về "Lượng". Lần này đã trả file về bản HEAD; sửa gốc là đổi tên
   món 42 trong `data/items.json`.
