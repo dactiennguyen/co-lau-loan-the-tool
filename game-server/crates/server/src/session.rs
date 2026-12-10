@@ -64,8 +64,9 @@ pub struct Shared {
     pub alerts: Arc<crate::alerts::Scanner>,
     /// Sổ sứ quân và lời mời (`handlers/clan.rs`, docs/rules/clan.md); `serve` nạp từ database.
     pub(crate) clans: Arc<crate::handlers::clan::Clans>,
-    /// Webhook ủng hộ đang bật (API công khai đã có khoá `GAME_PUBLIC_DONATE_SECRET`); trang quản trị đọc để báo.
-    pub donate_webhook: Arc<std::sync::atomic::AtomicBool>,
+    /// Khoá webhook ủng hộ (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`): API công khai kiểm, trang quản trị đặt và
+    /// xem (`donate.rs`); `apply_saved` nạp khoá đã lưu.
+    pub donate_keys: Arc<crate::donate::WebhookKeys>,
 }
 
 impl Shared {
@@ -107,7 +108,7 @@ impl Shared {
             duels: Arc::default(),
             alerts: Arc::default(),
             clans: Arc::default(),
-            donate_webhook: Arc::default(),
+            donate_keys: Arc::default(),
         }
     }
 
@@ -142,7 +143,7 @@ impl Shared {
         self
     }
 
-    /// Áp dụng cấu hình quản trị đã lưu (đồ rơi, cửa hàng…, sự kiện) lúc khởi động; bản lỗi thì bỏ qua, trả câu cảnh
+    /// Áp dụng cấu hình quản trị đã lưu (đồ rơi, cửa hàng…, sự kiện, khoá webhook ủng hộ) lúc khởi động; bản lỗi thì bỏ qua, trả câu cảnh
     /// báo để ghi log.
     pub async fn apply_saved(&self) -> Result<Vec<String>, game_storage::StoreError> {
         let mut w = self.catalog.apply_saved(self.store.as_ref()).await?;
@@ -158,6 +159,7 @@ impl Shared {
                 .load_saved(self.store.as_ref(), (self.clock)())
                 .await?,
         );
+        crate::donate::load_webhook_key(self).await?;
         Ok(w)
     }
 

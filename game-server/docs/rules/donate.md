@@ -78,8 +78,14 @@ dương (`incoming = false`).
 
 `POST /api/v1/donate/webhook/sieuthicode`, ngoài envelope của API công khai (dịch vụ chờ `{status, msg}`):
 
-- Header `signature` phải bằng `GAME_PUBLIC_DONATE_SECRET` (so thời gian hằng). Chưa đặt biến: 503, webhook tắt.
-  Sai: 401. Khoá chỉ ở biến môi trường, không ở database hay cấu hình (repo công khai, cấu hình có xuất và lịch sử).
+- Header `signature` phải bằng khoá webhook (so SHA-256 thời gian hằng). Khoá đặt ở trang quản trị (Ủng hộ › Cài đặt ›
+  SieuThiCode) dùng trước; chưa đặt thì khoá của biến môi trường `GAME_PUBLIC_DONATE_SECRET`. Không có khoá nào: 503,
+  webhook tắt. Sai: 401.
+- Khoá đặt ở trang quản trị: 16–200 ký tự ASCII thấy được (không dấu cách, không dấu tiếng Việt). Database chỉ giữ
+  SHA-256 và 4 ký tự cuối (bảng `donate_webhook_key`, migration 0064), không giữ khoá gốc; không nằm trong khoá cấu hình
+  `donate` (cấu hình có lịch sử, Xuất TOML, ai Xem kinh tế cũng đọc được). Lưu hay xoá có hiệu lực ngay cho webhook tới
+  sau, không cần khởi động lại; lúc khởi động `apply_saved` nạp khoá đã lưu. Quên khoá thì đặt khoá mới rồi dán lại vào
+  SieuThiCode.
 - Thân JSON `{"transactions": [{"transactionID", "description", "amount", "type": "IN"|"OUT"}]}`, tối đa 256 KB,
   500 giao dịch một lần (quá: 413 cả lô, không bỏ ngầm phần sau). Đọc từng giao dịch dễ dãi: trường thiếu, `null` hay
   sai kiểu thành rỗng/0, mã giao dịch dạng số thành chữ. `amount` nhận số nguyên, số thực, chuỗi số hay chuỗi có dấu
@@ -88,10 +94,11 @@ dương (`incoming = false`).
   ghi không ghi hai lần). Đã ghi mà gửi thư lỗi thì vẫn 200: dòng `failed` chờ quản trị viên gửi lại. Không tính vào
   giới hạn request mỗi phút của web.
 
-Trên máy chủ: secret `GAME_PUBLIC_DONATE_SECRET` của GitHub Actions → file `donate-secret` gửi kèm lần deploy →
+Khoá của biến môi trường (dự phòng khi trang quản trị chưa đặt khoá): secret `GAME_PUBLIC_DONATE_SECRET` của GitHub
+Actions → file `donate-secret` gửi kèm lần deploy →
 `deploy-vps.sh` (`set_donate_secret`) ghi vào `.env` của môi trường (không in giá trị; secret trống thì giữ giá trị đang
 có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở SieuThiCode trỏ vào
-`https://anhhungloanthe.com/api/v1/donate/webhook/sieuthicode`, header `signature` = khoá đó.
+`https://anhhungloanthe.com/api/v1/donate/webhook/sieuthicode`, header `signature` = khoá đang dùng.
 
 ## Trang web
 
@@ -108,7 +115,8 @@ Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhậ
 
 ## Trang quản trị
 
-Trang Ủng hộ, ba tab: Giao dịch, Thống kê, Cài đặt (khoá cấu hình `donate`).
+Trang Ủng hộ, ba tab: Giao dịch, Thống kê, Cài đặt (khoá cấu hình `donate`, và khung SieuThiCode: đường dẫn webhook,
+khoá đang dùng, sinh và lưu khoá mới, xoá khoá).
 
 | Method, đường dẫn | Quyền | |
 |---|---|---|
@@ -117,14 +125,19 @@ Trang Ủng hộ, ba tab: Giao dịch, Thống kê, Cài đặt (khoá cấu hì
 | `POST /donations/{id}/assign {username, luong?, note?}` | Sửa kinh tế + Gửi quà | gán dòng `no_match`/`no_character`/`below_min`/`disabled` cho tài khoản (đã có nhân vật) rồi gửi; `luong` bỏ trống thì tính theo cấu hình hiện tại |
 | `POST /donations/{id}/retry` | Sửa kinh tế + Gửi quà | gửi lại dòng `processing`/`failed` có nhân vật và số tiền > 0 |
 | `POST /donations/{id}/ignore {note?}` | Sửa kinh tế | bỏ qua dòng chọn người nhận được, hay dòng `failed` chưa có nhân vật; `failed` đã có nhân vật thì 409 (thư có thể đã tới, bấm Gửi lại) |
+| `GET /donations/webhook-key` | Xem kinh tế | `{active, source: "admin"\|"env"\|null, hint, updatedAt, updatedBy, env, path, keyMin, keyMax}`; không có khoá gốc |
+| `PUT /donations/webhook-key {secret}` | Sửa kinh tế + Gửi quà | đặt khoá (bỏ dấu cách hai đầu); `null` hay rỗng thì xoá, về khoá của biến môi trường nếu có; khoá sai 400. Ai có khoá là báo được tiền vào (gửi Ken), nên cần quyền Gửi quà |
 
-Mỗi thao tác ghi nhật ký quản trị (`donation.assign`, `donation.retry`, `donation.ignore`). Hai người cùng gán một
+Mỗi thao tác ghi nhật ký quản trị (`donation.assign`, `donation.retry`, `donation.ignore`, `donation.webhook_key`; khoá
+webhook chỉ ghi 4 ký tự cuối). Hai người cùng gán một
 dòng thì một người nhận 409.
 
 ## Test
 
 - `crates/core/src/donate/tests.rs`: mẫu nội dung, tách tên qua nhiều kiểu ngân hàng, tính Ken và mức thưởng,
-  `decide`, kiểm cấu hình.
+  `decide`, kiểm cấu hình, kiểm khoá webhook (độ dài, ký tự) và 4 ký tự cuối.
 - `tests/donate_http.rs` (bộ nhớ và PostgreSQL với `TEST_DATABASE_URL`): sai chữ ký, nhận và gửi 100.000 đồng, nội
   dung kiểu MBVCB, dưới mức, tiền ra, không khớp, chưa có nhân vật, báo lại cùng lô, web không có chữ `luong`, gán, gửi
-  lại, bỏ qua, thống kê; webhook tắt khi chưa có khoá.
+  lại, bỏ qua, thống kê; webhook tắt khi chưa có khoá; khoá đặt ở trang quản trị (khoá sai 400, dùng ngay thay khoá của
+  biến môi trường, database chỉ có băm, nhật ký không có khoá, khởi động lại vẫn còn, xoá thì về khoá của biến môi
+  trường).

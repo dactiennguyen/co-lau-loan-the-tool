@@ -1,6 +1,6 @@
 //! Ủng hộ qua HTTP thật (docs/rules/donate.md): webhook SieuThiCode ghi giao dịch và gửi thư cảm ơn kèm Ken, báo lại
 //! không gửi hai lần, giao dịch không khớp, dưới mức, tiền ra, tài khoản chưa có nhân vật; trang web đọc cấu hình và lịch
-//! sử của mình (không có Ken); trang quản trị gán, gửi lại, bỏ qua và thống kê; trên bộ nhớ và PostgreSQL
+//! sử của mình (không có Ken); trang quản trị gán, gửi lại, bỏ qua, thống kê và đặt khoá webhook; trên bộ nhớ và PostgreSQL
 //! (`TEST_DATABASE_URL`).
 
 mod common;
@@ -480,4 +480,113 @@ async fn the_webhook_is_off_without_a_secret() {
     assert_eq!(store.donation_last().await.unwrap(), None);
     let (_, page) = admin(api, "GET", "/donations", None).await;
     assert_eq!(page["webhook"], false, "{page}");
+    let (_, k) = admin(api, "GET", "/donations/webhook-key", None).await;
+    assert_eq!(
+        (&k["active"], &k["source"], &k["env"]),
+        (&json!(false), &Value::Null, &json!(false)),
+        "{k}"
+    );
+}
+
+/// Khoá đặt trên trang quản trị: dùng ngay thay khoá của biến môi trường, server chỉ giữ băm, lịch sử thao tác không có
+/// khoá, khởi động lại vẫn còn, xoá thì về khoá của biến môi trường.
+async fn admin_key(store: Arc<dyn Store>, t: &str) {
+    let (_game, web, api) = start_all(store.clone(), true, t).await;
+    let user = api.user;
+    let (status, k) = admin(api, "GET", "/donations/webhook-key", None).await;
+    assert_eq!(status, 200, "{k}");
+    assert_eq!(
+        (&k["active"], &k["source"], &k["hint"], &k["env"]),
+        (&json!(true), &json!("env"), &json!("code"), &json!(true)),
+        "{k}"
+    );
+    assert_eq!(k["path"], HOOK);
+
+    for bad in ["ngan", "khoa co dau cach o giua 123"] {
+        let (status, e) = admin(
+            api,
+            "PUT",
+            "/donations/webhook-key",
+            Some(json!({ "secret": bad })),
+        )
+        .await;
+        assert_eq!(status, 400, "{bad}: {e}");
+    }
+
+    let key = format!("khoa-trang-quan-tri-{t}-ab12");
+    let (status, k) = admin(
+        api,
+        "PUT",
+        "/donations/webhook-key",
+        Some(json!({ "secret": format!("  {key} ") })),
+    )
+    .await;
+    assert_eq!(status, 200, "{k}");
+    assert_eq!(
+        (&k["source"], &k["hint"], &k["updatedBy"]),
+        (&json!("admin"), &json!("ab12"), &json!(user)),
+        "{k}"
+    );
+    let body = |id: &str| json!({ "transactions": [tx(id, "AHLT khong ai", json!(50000), "IN")] });
+    let (status, _) = hook(web, Some(HOOK_SECRET), &body(&format!("KA{t}"))).await;
+    assert_eq!(status, 401, "khoá biến môi trường không dùng nữa");
+    let (status, reply) = hook(web, Some(&key), &body(&format!("KB{t}"))).await;
+    assert_eq!(status, 200, "{reply}");
+    row(store.as_ref(), &format!("KB{t}")).await;
+
+    let f = game_storage::AuditFilter {
+        action: "donation.webhook_key".into(),
+        actor: user.to_string(),
+        ..Default::default()
+    };
+    let logs = store.audit_list(&f, 50, 0).await.unwrap();
+    assert_eq!(logs.rows.len(), 3, "2 lần sai + 1 lần đặt");
+    for l in &logs.rows {
+        let all = format!("{} {}", l.request, l.result.clone().unwrap_or_default());
+        assert!(!all.contains(&key) && !all.contains(HOOK_SECRET), "{all}");
+    }
+    let saved = store.donate_webhook_key().await.unwrap().unwrap();
+    assert_eq!(saved.hash, game_server::donate::hash_key(&key));
+
+    // Khởi động lại (Shared mới, cùng database): khoá đã lưu được nạp.
+    let again = Shared::new(store.clone());
+    again.apply_saved().await.unwrap();
+    assert_eq!(
+        again.donate_keys.check(&key),
+        game_server::donate::KeyCheck::Ok
+    );
+
+    let (status, k) = admin(
+        api,
+        "PUT",
+        "/donations/webhook-key",
+        Some(json!({ "secret": null })),
+    )
+    .await;
+    assert_eq!(status, 200, "{k}");
+    assert_eq!(
+        (&k["source"], &k["updatedBy"]),
+        (&json!("env"), &Value::Null)
+    );
+    let (status, _) = hook(web, Some(HOOK_SECRET), &body(&format!("KC{t}"))).await;
+    assert_eq!(
+        status, 200,
+        "xoá khoá trang quản trị thì về khoá biến môi trường"
+    );
+    assert_eq!(store.donate_webhook_key().await.unwrap(), None);
+}
+
+#[tokio::test]
+async fn the_admin_page_sets_the_webhook_key_in_memory() {
+    admin_key(Arc::new(MemoryStore::default()), &tag()).await;
+}
+
+#[tokio::test]
+async fn the_admin_page_sets_the_webhook_key_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    admin_key(pg, &tag()).await;
 }

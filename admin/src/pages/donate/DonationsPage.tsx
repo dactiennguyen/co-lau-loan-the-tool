@@ -93,8 +93,13 @@ function WebhookCard({
           <Alert
             type="warning"
             showIcon
-            title="Webhook đang tắt: server chưa có khoá GAME_PUBLIC_DONATE_SECRET"
-            description="Chuyển khoản tới sẽ không được ghi nhận tự động. Người vận hành cần đặt biến môi trường GAME_PUBLIC_DONATE_SECRET (một chuỗi bí mật dài) cho game-server rồi khởi động lại, sau đó dán đường dẫn bên dưới và cùng chuỗi đó vào SieuThiCode."
+            title="Webhook đang tắt: chưa có khoá SieuThiCode"
+            description={
+              <>
+                Chuyển khoản tới sẽ không được ghi nhận tự động. Vào <Link to="/donate/settings">Cài đặt › SieuThiCode</Link> để sinh
+                và lưu khoá (có hiệu lực ngay), rồi dán đường dẫn bên dưới và cùng khoá đó vào SieuThiCode.
+              </>
+            }
           />
         )}
         <Descriptions size="small" bordered column={{ xs: 1, md: 2, xl: 4 }}>
@@ -152,8 +157,8 @@ function WebhookCard({
           <Typography.Text code copyable={{ text: url }} style={{ fontSize: 12 }}>
             {url}
           </Typography.Text>
-          , header <Typography.Text code>signature</Typography.Text> = giá trị của GAME_PUBLIC_DONATE_SECRET trên
-          server.
+          , header <Typography.Text code>signature</Typography.Text> = khoá webhook (
+          <Link to="/donate/settings">Cài đặt › SieuThiCode</Link>).
         </Typography.Text>
       </Space>
     </Card>

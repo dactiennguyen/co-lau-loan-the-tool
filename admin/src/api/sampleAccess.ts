@@ -44,6 +44,8 @@ const RULES: Rule[] = [
   ['GET', /^\/donations(\/stats)?$/, ['economy.view']],
   ['POST', /^\/donations\/\d+\/(assign|retry)$/, ['economy.edit', 'gift']],
   ['POST', /^\/donations\/\d+\/ignore$/, ['economy.edit']],
+  ['GET', /^\/donations\/webhook-key$/, ['economy.view']],
+  ['PUT', /^\/donations\/webhook-key$/, ['economy.edit', 'gift']],
   // Khoá cấu hình
   ['GET', /^\/config\/([a-z_]+)(\/history)?$/, (m) => (m[1] in CONFIG_KEY_GROUP ? keyViewNeed(m[1] as ConfigKey) : ['config.view'])],
   [any, /^\/config\/([a-z_]+)(\/keep|\/restore\/\d+)?$/, (m) => (m[1] in CONFIG_KEY_GROUP ? keyEditNeed(m[1] as ConfigKey) : ['config.view'])],

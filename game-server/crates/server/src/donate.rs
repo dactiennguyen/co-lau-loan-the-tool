@@ -146,3 +146,145 @@ pub async fn credit(
         None => Ok(shared.store.donation(d.id).await?.unwrap_or(d)),
     }
 }
+
+/// Khoá đang dùng được lấy từ đâu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeySource {
+    /// Đặt trên trang quản trị (database).
+    Admin,
+    /// Biến môi trường `GAME_PUBLIC_DONATE_SECRET`.
+    Env,
+}
+
+/// Một khoá: chỉ giữ SHA-256 và vài ký tự cuối, không giữ khoá gốc.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Key {
+    hash: [u8; 32],
+    hint: String,
+}
+
+impl Key {
+    fn of(secret: &str) -> Self {
+        Key {
+            hash: hash_key(secret),
+            hint: donate::webhook_key_hint(secret),
+        }
+    }
+}
+
+/// SHA-256 của khoá (cột `donate_webhook_key.hash`).
+pub fn hash_key(secret: &str) -> [u8; 32] {
+    use sha2::Digest;
+    sha2::Sha256::digest(secret.as_bytes()).into()
+}
+
+/// Kết quả kiểm header `signature` của webhook.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyCheck {
+    /// Chưa có khoá nào: webhook tắt.
+    Off,
+    Bad,
+    Ok,
+}
+
+/// Khoá đang dùng, để trang quản trị hiện (không có khoá gốc).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyStatus {
+    /// `None`: chưa có khoá, webhook tắt.
+    pub source: Option<KeySource>,
+    /// Vài ký tự cuối của khoá đang dùng.
+    pub hint: Option<String>,
+    /// Khoá trên trang quản trị: giờ đặt (ms) và người đặt.
+    pub updated_at: Option<u64>,
+    pub updated_by: Option<String>,
+    /// Có biến môi trường `GAME_PUBLIC_DONATE_SECRET` (dùng khi xoá khoá trên trang quản trị).
+    pub env: bool,
+}
+
+/// Khoá webhook của cả server: khoá đặt trên trang quản trị dùng trước, không có thì khoá của biến môi trường. Đổi lúc
+/// chạy có hiệu lực ngay cho webhook tới sau.
+#[derive(Debug, Default)]
+pub struct WebhookKeys {
+    env: std::sync::RwLock<Option<Key>>,
+    admin: std::sync::RwLock<Option<game_storage::WebhookKeyRow>>,
+}
+
+impl WebhookKeys {
+    /// Khoá từ biến môi trường (`crates/public`, lúc khởi động).
+    pub fn set_env(&self, secret: &str) {
+        *self.env.write().unwrap() = Some(Key::of(secret));
+    }
+
+    fn set_admin(&self, row: Option<game_storage::WebhookKeyRow>) {
+        *self.admin.write().unwrap() = row;
+    }
+
+    /// So header `signature` với khoá đang dùng, thời gian hằng.
+    pub fn check(&self, given: &str) -> KeyCheck {
+        use subtle::ConstantTimeEq;
+        let want = match &*self.admin.read().unwrap() {
+            Some(row) => row.hash,
+            None => match &*self.env.read().unwrap() {
+                Some(k) => k.hash,
+                None => return KeyCheck::Off,
+            },
+        };
+        if bool::from(hash_key(given).ct_eq(&want)) {
+            KeyCheck::Ok
+        } else {
+            KeyCheck::Bad
+        }
+    }
+
+    pub fn status(&self) -> KeyStatus {
+        let env = self.env.read().unwrap().clone();
+        let has_env = env.is_some();
+        match &*self.admin.read().unwrap() {
+            Some(row) => KeyStatus {
+                source: Some(KeySource::Admin),
+                hint: Some(row.hint.clone()),
+                updated_at: Some(row.updated_at),
+                updated_by: Some(row.updated_by.clone()),
+                env: has_env,
+            },
+            None => KeyStatus {
+                source: env.as_ref().map(|_| KeySource::Env),
+                hint: env.map(|k| k.hint),
+                updated_at: None,
+                updated_by: None,
+                env: has_env,
+            },
+        }
+    }
+
+    pub fn active(&self) -> bool {
+        self.status().source.is_some()
+    }
+}
+
+/// Nạp khoá đặt trên trang quản trị từ database (lúc khởi động).
+pub async fn load_webhook_key(shared: &Shared) -> Result<(), StoreError> {
+    let row = shared.store.donate_webhook_key().await?;
+    shared.donate_keys.set_admin(row);
+    Ok(())
+}
+
+/// Đặt (`Some`, đã qua `donate::check_webhook_key`) hay xoá (`None`) khoá trên trang quản trị: ghi database rồi dùng ngay.
+pub async fn set_webhook_key(
+    shared: &Shared,
+    secret: Option<&str>,
+    by: &str,
+) -> Result<(), StoreError> {
+    let row = secret.map(|s| {
+        let k = Key::of(s);
+        game_storage::WebhookKeyRow {
+            hash: k.hash,
+            hint: k.hint,
+            updated_at: (shared.clock)(),
+            updated_by: by.to_string(),
+        }
+    });
+    shared.store.donate_webhook_key_set(row.clone()).await?;
+    shared.donate_keys.set_admin(row);
+    Ok(())
+}

@@ -72,3 +72,24 @@ export function useDonationActions() {
   })
   return { assign, retry, ignore }
 }
+
+/** Khoá webhook SieuThiCode đang dùng. */
+export function useWebhookKey() {
+  return useQuery({ queryKey: [DONATIONS_KEY, 'webhook-key'], queryFn: () => AdminDonateService.webhookKey() })
+}
+
+/** Đặt hay xoá khoá webhook: xong thì tải lại trạng thái, danh sách (cờ webhook) và lịch sử thao tác. */
+export function useSetWebhookKey() {
+  const qc = useQueryClient()
+  const { message } = App.useApp()
+  return useMutation({
+    mutationFn: (secret: string | null) => AdminDonateService.setWebhookKey(secret),
+    onSuccess: (k, secret) =>
+      message.success(secret ? 'Đã lưu khoá webhook, có hiệu lực ngay' : k.active ? 'Đã xoá khoá, về khoá của biến môi trường' : 'Đã xoá khoá, webhook tắt'),
+    onError: (e) => message.error(errorMessage(e, 'Không lưu được khoá')),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: [DONATIONS_KEY] })
+      void qc.invalidateQueries({ queryKey: ['admin-audit'] })
+    },
+  })
+}

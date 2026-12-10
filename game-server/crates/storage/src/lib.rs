@@ -40,7 +40,7 @@ pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use device::DeviceStore;
 pub use donate::{
     vn_day_of, AccountMatch, DonateStore, DonationDay, DonationFilter, DonationSet, DonationTotals,
-    Donor, NewDonation,
+    Donor, NewDonation, WebhookKeyRow,
 };
 pub use friends::FriendStore;
 pub use game_core::model::name_key;

@@ -211,6 +211,13 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
         All(&[EconomyEdit, Gift]),
     ),
     (Method::POST, "/donations/{id}/ignore", All(&[EconomyEdit])),
+    // Khoá webhook: ai có khoá là báo được tiền vào (gửi Ken), nên đặt cần cả Tặng đồ/tiền
+    (Method::GET, "/donations/webhook-key", All(&[EconomyView])),
+    (
+        Method::PUT,
+        "/donations/webhook-key",
+        All(&[EconomyEdit, Gift]),
+    ),
     // Phần thưởng: lô mã quà (mã chưa dùng là quà: xem, xuất cần Tặng đồ/tiền; mở lại lô thêm Tặng đồ/tiền trong handler)
     (Method::GET, "/gift-batches", All(&[RewardsView])),
     (Method::GET, "/gift-batches/{id}", All(&[RewardsView])),

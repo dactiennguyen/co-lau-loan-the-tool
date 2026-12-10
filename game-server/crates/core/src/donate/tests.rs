@@ -287,3 +287,20 @@ fn bad_rules_are_reported() {
     problems(&cat, &mut out);
     assert!(out.iter().any(|l| l.contains("bật ủng hộ cần")), "{out:?}");
 }
+
+#[test]
+fn a_webhook_key_is_visible_ascii_of_a_safe_length() {
+    assert_eq!(check_webhook_key(&"a".repeat(WEBHOOK_KEY_MIN)), Ok(()));
+    assert_eq!(check_webhook_key(&"a".repeat(WEBHOOK_KEY_MAX)), Ok(()));
+    let length = Err(DonateError::WebhookKeyLength {
+        min: WEBHOOK_KEY_MIN,
+        max: WEBHOOK_KEY_MAX,
+    });
+    assert_eq!(check_webhook_key(&"a".repeat(WEBHOOK_KEY_MIN - 1)), length);
+    assert_eq!(check_webhook_key(&"a".repeat(WEBHOOK_KEY_MAX + 1)), length);
+    let chars = Err(DonateError::WebhookKeyChars);
+    assert_eq!(check_webhook_key("khoa co dau cach 1234"), chars);
+    assert_eq!(check_webhook_key("khoá-có-dấu-tiếng-việt"), chars);
+    assert_eq!(check_webhook_key("abc!@#$%^&*()_+-=[]{}"), Ok(()));
+    assert_eq!(webhook_key_hint("0123456789abcdef"), "cdef");
+}

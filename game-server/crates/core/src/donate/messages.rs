@@ -8,7 +8,7 @@ use crate::action::Msg;
 /// Từ chối của webhook (dịch vụ ngân hàng đọc) và của trang quản trị.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum DonateError {
-    /// Server chưa đặt khoá webhook (`GAME_PUBLIC_DONATE_SECRET`).
+    /// Chưa có khoá webhook (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`).
     WebhookOff,
     BadSignature,
     /// Không có giao dịch mã này.
@@ -41,6 +41,13 @@ pub enum DonateError {
     NoteTooLong {
         max: usize,
     },
+    /// Khoá webhook dài ngoài khoảng cho phép.
+    WebhookKeyLength {
+        min: usize,
+        max: usize,
+    },
+    /// Khoá webhook có ký tự không phải ASCII thấy được.
+    WebhookKeyChars,
 }
 
 impl Msg for DonateError {
@@ -57,6 +64,8 @@ impl Msg for DonateError {
             Self::NoCharacter { .. } => "donate.no_character",
             Self::LuongTooMuch { .. } => "donate.luong_too_much",
             Self::NoteTooLong { .. } => "donate.note_too_long",
+            Self::WebhookKeyLength { .. } => "donate.webhook_key_length",
+            Self::WebhookKeyChars => "donate.webhook_key_chars",
         }
     }
 
@@ -71,7 +80,12 @@ impl Msg for DonateError {
             }
             Self::LuongTooMuch { max } => vec![("max", max.to_string())],
             Self::NoteTooLong { max } => vec![("max", max.to_string())],
-            Self::WebhookOff | Self::BadSignature | Self::MaybeSent => Vec::new(),
+            Self::WebhookKeyLength { min, max } => {
+                vec![("min", min.to_string()), ("max", max.to_string())]
+            }
+            Self::WebhookOff | Self::BadSignature | Self::MaybeSent | Self::WebhookKeyChars => {
+                Vec::new()
+            }
         }
     }
 }

@@ -5231,6 +5231,156 @@
         }
       }
     },
+    "/donations/webhook-key": {
+      "get": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Khoá webhook SieuThiCode đang dùng (không có khoá gốc).",
+        "operationId": "webhook_key",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_WebhookKeyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Ủng hộ"
+        ],
+        "summary": "Đặt hay xoá khoá webhook SieuThiCode; có hiệu lực ngay, không cần khởi động lại. Server chỉ lưu SHA-256 của khoá;\nlịch sử thao tác chỉ ghi 4 ký tự cuối.",
+        "operationId": "set_webhook_key",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookKeyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_WebhookKeyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Khoá ngắn, dài hay có ký tự lạ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/donations/{id}/assign": {
       "post": {
         "tags": [
@@ -14780,7 +14930,7 @@
               },
               "webhook": {
                 "type": "boolean",
-                "description": "API công khai có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`)."
+                "description": "Có khoá webhook (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`)."
               },
               "webhookPath": {
                 "type": "string",
@@ -21179,6 +21329,104 @@
           }
         }
       },
+      "ApiResponse_WebhookKeyOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "active",
+              "env",
+              "path",
+              "keyMin",
+              "keyMax"
+            ],
+            "properties": {
+              "active": {
+                "type": "boolean",
+                "description": "Có khoá: webhook nhận giao dịch."
+              },
+              "env": {
+                "type": "boolean",
+                "description": "Server có biến môi trường `GAME_PUBLIC_DONATE_SECRET` (dùng khi xoá khoá trên trang này)."
+              },
+              "hint": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Vài ký tự cuối của khoá đang dùng (server không giữ khoá gốc)."
+              },
+              "keyMax": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "keyMin": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "path": {
+                "type": "string",
+                "description": "Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web)."
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Khoá đang dùng lấy từ đâu: `admin` (trang này), `env` (`GAME_PUBLIC_DONATE_SECRET`); null khi chưa có.",
+                "example": "admin"
+              },
+              "updatedAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Khoá đặt trên trang này: giờ đặt (ms) và người đặt.",
+                "minimum": 0
+              },
+              "updatedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_WeightsOut": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -23203,7 +23451,7 @@
           },
           "webhook": {
             "type": "boolean",
-            "description": "API công khai có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`)."
+            "description": "Có khoá webhook (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`)."
           },
           "webhookPath": {
             "type": "string",
@@ -29747,6 +29995,81 @@
             "description": "Bản đã lưu (`null` khi `reset`)."
           }
         }
+      },
+      "WebhookKeyOut": {
+        "type": "object",
+        "required": [
+          "active",
+          "env",
+          "path",
+          "keyMin",
+          "keyMax"
+        ],
+        "properties": {
+          "active": {
+            "type": "boolean",
+            "description": "Có khoá: webhook nhận giao dịch."
+          },
+          "env": {
+            "type": "boolean",
+            "description": "Server có biến môi trường `GAME_PUBLIC_DONATE_SECRET` (dùng khi xoá khoá trên trang này)."
+          },
+          "hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Vài ký tự cuối của khoá đang dùng (server không giữ khoá gốc)."
+          },
+          "keyMax": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "keyMin": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "description": "Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web)."
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Khoá đang dùng lấy từ đâu: `admin` (trang này), `env` (`GAME_PUBLIC_DONATE_SECRET`); null khi chưa có.",
+            "example": "admin"
+          },
+          "updatedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Khoá đặt trên trang này: giờ đặt (ms) và người đặt.",
+            "minimum": 0
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "WebhookKeyReq": {
+        "type": "object",
+        "properties": {
+          "secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Khoá mới (cùng chuỗi dán vào SieuThiCode); null hay rỗng: xoá khoá trên trang này (về biến môi trường nếu có)."
+          }
+        },
+        "additionalProperties": false
       },
       "WeightsOut": {
         "type": "object",

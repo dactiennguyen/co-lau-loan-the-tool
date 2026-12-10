@@ -11,6 +11,8 @@ no_account = "Không có tài khoản %{username}"
 no_character = "Tài khoản %{username} chưa tạo nhân vật"
 luong_too_much = "Ken tối đa %{max} mỗi lần"
 note_too_long = "Ghi chú tối đa %{max} ký tự"
+webhook_key_length = "Khoá webhook dài từ %{min} tới %{max} ký tự"
+webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký hiệu, không có dấu cách"
 
 [donate.mail]
 title = "Cảm ơn bạn đã ủng hộ"

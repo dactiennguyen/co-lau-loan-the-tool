@@ -1,17 +1,17 @@
 //! Ủng hộ trên trang web (`docs/rules/public-api.md#ủng-hộ`, luật: docs/rules/donate.md):
 //! - `GET /donate/config`: ngân hàng, mẫu nội dung, các mức gợi ý cho trang web `/donate` (không có tỉ lệ Ken).
 //! - `GET /donate/mine`: nội dung chuyển khoản của người đang đăng nhập và các lần ủng hộ của họ (không có Ken).
-//! - `POST /donate/webhook/sieuthicode`: SieuThiCode báo giao dịch ngân hàng; header `signature` là khoá
-//!   `GAME_PUBLIC_DONATE_SECRET`. Không bọc envelope: trả `{status, msg}` như dịch vụ chờ.
+//! - `POST /donate/webhook/sieuthicode`: SieuThiCode báo giao dịch ngân hàng; header `signature` là khoá webhook (đặt
+//!   trên trang quản trị, hay `GAME_PUBLIC_DONATE_SECRET`; `game_server::donate::WebhookKeys`). Không bọc envelope: trả `{status, msg}` như dịch vụ chờ.
 
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
+use game_server::donate::KeyCheck;
 use serde::Serialize;
 use serde_json::Value;
-use subtle::ConstantTimeEq;
 
 use game_core::donate::{memo, BankTx, DonateError, Donation, DonationStatus};
 
@@ -197,24 +197,27 @@ fn reply(code: StatusCode, ok: bool, msg: impl Into<String>) -> Response {
 }
 
 pub(crate) async fn webhook(State(p): State<Public>, headers: HeaderMap, body: Bytes) -> Response {
-    let Some(secret) = p.donate_secret.as_deref() else {
-        return reply(
-            StatusCode::SERVICE_UNAVAILABLE,
-            false,
-            game_i18n::vi(&DonateError::WebhookOff),
-        );
-    };
     let given = headers
         .get("signature")
         .and_then(|v| v.to_str().ok())
         .unwrap_or("");
-    if !bool::from(given.as_bytes().ct_eq(secret.as_bytes())) {
-        tracing::warn!("[ủng hộ] webhook sai chữ ký");
-        return reply(
-            StatusCode::UNAUTHORIZED,
-            false,
-            game_i18n::vi(&DonateError::BadSignature),
-        );
+    match p.shared.donate_keys.check(given) {
+        KeyCheck::Ok => {}
+        KeyCheck::Off => {
+            return reply(
+                StatusCode::SERVICE_UNAVAILABLE,
+                false,
+                game_i18n::vi(&DonateError::WebhookOff),
+            )
+        }
+        KeyCheck::Bad => {
+            tracing::warn!("[ủng hộ] webhook sai chữ ký");
+            return reply(
+                StatusCode::UNAUTHORIZED,
+                false,
+                game_i18n::vi(&DonateError::BadSignature),
+            );
+        }
     }
     let Ok(req) = serde_json::from_slice::<Value>(&body) else {
         tracing::warn!("[ủng hộ] webhook thân không đọc được");

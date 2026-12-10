@@ -313,6 +313,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(donate::assign))
         .routes(routes!(donate::retry))
         .routes(routes!(donate::ignore))
+        .routes(routes!(donate::webhook_key, donate::set_webhook_key))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))

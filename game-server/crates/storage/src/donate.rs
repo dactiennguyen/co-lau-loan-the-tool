@@ -14,6 +14,16 @@ pub fn vn_day_of(ms: u64) -> i64 {
 /// Tài khoản khớp nội dung chuyển khoản và mã nhân vật của nó (`None`: chưa tạo nhân vật).
 pub type AccountMatch = (String, Option<i64>);
 
+/// Khoá webhook SieuThiCode đặt trên trang quản trị (migration 0064): chỉ có SHA-256, không có khoá gốc.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WebhookKeyRow {
+    pub hash: [u8; 32],
+    /// 4 ký tự cuối của khoá.
+    pub hint: String,
+    pub updated_at: u64,
+    pub updated_by: String,
+}
+
 /// Dòng mới (mã, giờ do database đặt).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NewDonation {
@@ -174,6 +184,13 @@ pub trait DonateStore: Send + Sync {
     fn donation_pending(&self) -> BoxFuture<'_, Result<DonationTotals, StoreError>>;
     /// Giờ dòng mới nhất (ms), để trang quản trị biết webhook còn chạy.
     fn donation_last(&self) -> BoxFuture<'_, Result<Option<u64>, StoreError>>;
+    /// Khoá webhook đặt trên trang quản trị; `None`: chưa đặt (dùng biến môi trường).
+    fn donate_webhook_key(&self) -> BoxFuture<'_, Result<Option<WebhookKeyRow>, StoreError>>;
+    /// Đặt (`Some`) hay xoá (`None`) khoá webhook.
+    fn donate_webhook_key_set(
+        &self,
+        key: Option<WebhookKeyRow>,
+    ) -> BoxFuture<'_, Result<(), StoreError>>;
     /// Tài khoản có tên bỏ `_` bằng `folded` (`core::donate::memo::fold`), kèm mã nhân vật nếu có.
     fn donation_accounts<'a>(
         &'a self,

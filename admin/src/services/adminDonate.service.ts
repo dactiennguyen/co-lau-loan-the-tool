@@ -1,7 +1,10 @@
 import http from '@/api/http'
-import type { AssignRequest, DonationFilter, DonationOut, DonationStats, DonationsPage } from '@/types/donate'
+import type { AssignRequest, DonationFilter, DonationOut, DonationStats, DonationsPage, WebhookKey } from '@/types/donate'
 
-/** Ủng hộ (docs/rules/donate.md#trang-quản-trị). Cài đặt là khoá cấu hình `donate` (`AdminConfigService`). */
+/**
+ * Ủng hộ (docs/rules/donate.md#trang-quản-trị). Cài đặt là khoá cấu hình `donate` (`AdminConfigService`); khoá webhook
+ * SieuThiCode lưu riêng (không vào lịch sử cấu hình).
+ */
 export const AdminDonateService = {
   async list(f: DonationFilter, limit: number, offset: number): Promise<DonationsPage> {
     const { data } = await http.get<DonationsPage>('/donations', {
@@ -26,6 +29,15 @@ export const AdminDonateService = {
   /** Bỏ qua giao dịch chưa gửi quà (Kinh tế (Sửa)). */
   async ignore(id: number, note?: string): Promise<DonationOut> {
     const { data } = await http.post<DonationOut>(`/donations/${id}/ignore`, { note: note || undefined })
+    return data
+  },
+  async webhookKey(): Promise<WebhookKey> {
+    const { data } = await http.get<WebhookKey>('/donations/webhook-key')
+    return data
+  },
+  /** Đặt khoá webhook (null: xoá, về biến môi trường nếu có). Kinh tế (Sửa) + Tặng đồ/tiền. */
+  async setWebhookKey(secret: string | null): Promise<WebhookKey> {
+    const { data } = await http.put<WebhookKey>('/donations/webhook-key', { secret })
     return data
   },
 }

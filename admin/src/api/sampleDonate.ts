@@ -10,6 +10,7 @@ import type {
   DonationStatus,
   DonationTotals,
   Donor,
+  WebhookKey,
 } from "@/types/donate";
 
 const H = 3_600_000;
@@ -77,6 +78,40 @@ function row(d: Omit<DonationOut, "statusName" | "assignable" | "retryable">): D
 
 const AMOUNTS = [20_000, 50_000, 50_000, 100_000, 100_000, 200_000, 500_000, 30_000, 1_000_000, 150_000];
 let donations: DonationOut[] | null = null;
+
+/** Khoá webhook mẫu: chưa đặt ở Cài đặt, có khoá của biến môi trường (như server dev). */
+let webhookKey: WebhookKey = {
+  active: true,
+  source: "env",
+  hint: "7f3a",
+  updatedAt: null,
+  updatedBy: null,
+  env: true,
+  path: "/api/v1/donate/webhook/sieuthicode",
+  keyMin: 16,
+  keyMax: 200,
+};
+
+function setWebhookKey(body: unknown): WebhookKey {
+  const secret = ((body as { secret?: string | null } | undefined)?.secret ?? "").trim();
+  if (!secret) {
+    webhookKey = {
+      ...webhookKey,
+      active: webhookKey.env,
+      source: webhookKey.env ? "env" : null,
+      hint: webhookKey.env ? "7f3a" : null,
+      updatedAt: null,
+      updatedBy: null,
+    };
+    return webhookKey;
+  }
+  if (secret.length < webhookKey.keyMin || secret.length > webhookKey.keyMax)
+    throw new ApiError(400, `Khoá webhook dài từ ${webhookKey.keyMin} tới ${webhookKey.keyMax} ký tự`, undefined, "invalid");
+  if (!/^[\x21-\x7e]+$/.test(secret))
+    throw new ApiError(400, "Khoá webhook chỉ gồm chữ không dấu, số và ký hiệu, không có dấu cách", undefined, "invalid");
+  webhookKey = { ...webhookKey, active: true, source: "admin", hint: secret.slice(-4), updatedAt: Date.now(), updatedBy: "quantri" };
+  return webhookKey;
+}
 
 /** 75 ngày giao dịch: phần lớn đã gửi quà, vài giao dịch cần xem ở đầu danh sách. */
 function seed(accounts: SampleAccount[]): DonationOut[] {
@@ -160,7 +195,7 @@ function list(all: DonationOut[], q: URLSearchParams): DonationsPage {
     offset,
     statuses: STATUS_NAMES.map(([code, name]) => ({ code, name })),
     pending: totals(all.filter(pending)),
-    webhook: true,
+    webhook: webhookKey.active,
     webhookPath: "/api/v1/donate/webhook/sieuthicode",
     lastAt: all[0]?.createdAt ?? null,
   };
@@ -234,6 +269,8 @@ export function sampleDonateFetch(
   const all = donations;
   if (p === "/donations" && method === "GET") return list(all, q);
   if (p === "/donations/stats" && method === "GET") return stats(all, q, ctx.accounts);
+  if (p === "/donations/webhook-key" && method === "GET") return webhookKey;
+  if (p === "/donations/webhook-key" && method === "PUT") return setWebhookKey(body);
   const m = p.match(/^\/donations\/(\d+)\/(assign|retry|ignore)$/);
   if (!m || method !== "POST") return undefined;
   const d = find(all, Number(m[1]));

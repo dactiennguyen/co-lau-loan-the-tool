@@ -204,6 +204,19 @@ impl DonateStore for MemoryStore {
         Box::pin(async move { Ok(last) })
     }
 
+    fn donate_webhook_key(&self) -> BoxFuture<'_, Result<Option<WebhookKeyRow>, StoreError>> {
+        let k = self.donate_key.lock().unwrap().clone();
+        Box::pin(async move { Ok(k) })
+    }
+
+    fn donate_webhook_key_set(
+        &self,
+        key: Option<WebhookKeyRow>,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        *self.donate_key.lock().unwrap() = key;
+        Box::pin(async move { Ok(()) })
+    }
+
     fn donation_accounts<'a>(
         &'a self,
         folded: &'a str,

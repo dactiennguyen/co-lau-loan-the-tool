@@ -56,6 +56,8 @@ pub struct MemoryStore {
     pub(crate) gold_bar: Mutex<gold_bar::MemoryGoldBar>,
     /// Giao dịch ủng hộ (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) donations: Mutex<Vec<game_core::donate::Donation>>,
+    /// Khoá webhook đặt trên trang quản trị (`donate.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) donate_key: Mutex<Option<crate::WebhookKeyRow>>,
     /// Báo cáo thiết bị mới nhất theo nhân vật (`device.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) devices: Mutex<HashMap<i64, game_core::device::DeviceRecord>>,
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.

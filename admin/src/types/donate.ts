@@ -55,7 +55,7 @@ export interface DonationsPage {
   statuses: { code: DonationStatus; name: string }[]
   /** Tổng các giao dịch cần xem (cả bảng). */
   pending: DonationTotals
-  /** Server có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`). */
+  /** Có khoá webhook SieuThiCode (đặt ở Cài đặt, hay biến môi trường `GAME_PUBLIC_DONATE_SECRET`). */
   webhook: boolean
   /** Đường dẫn webhook sau tên miền trang web. */
   webhookPath: string
@@ -132,4 +132,22 @@ export interface DonateRules {
   luong_per_thousand: number
   /** Bậc thưởng thêm; lấy bậc cao nhất đạt được. Không hiện trên trang web. */
   bonus: BonusTier[]
+}
+
+/** Khoá webhook SieuThiCode đang dùng (`GET /donations/webhook-key`). Server không giữ khoá gốc, chỉ vài ký tự cuối. */
+export interface WebhookKey {
+  /** Có khoá: webhook nhận giao dịch. */
+  active: boolean
+  /** `admin`: đặt ở Cài đặt; `env`: biến môi trường `GAME_PUBLIC_DONATE_SECRET`; null: chưa có. */
+  source: 'admin' | 'env' | null
+  /** Vài ký tự cuối của khoá đang dùng. */
+  hint: string | null
+  updatedAt: number | null
+  updatedBy: string | null
+  /** Server có biến môi trường (dùng khi xoá khoá ở Cài đặt). */
+  env: boolean
+  /** Đường dẫn webhook sau tên miền trang web. */
+  path: string
+  keyMin: number
+  keyMax: number
 }

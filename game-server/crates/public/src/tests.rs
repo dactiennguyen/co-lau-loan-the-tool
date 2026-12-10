@@ -45,7 +45,9 @@ fn config_defaults_and_checks() {
     .unwrap()
     .unwrap();
     assert_eq!(c.donate_secret, Some(Secret("khoa-sieuthicode".into())));
-    assert!(c.describe().contains("webhook ủng hộ bật"));
+    assert!(c
+        .describe()
+        .contains("khoá webhook ủng hộ từ GAME_PUBLIC_DONATE_SECRET"));
     assert!(cfg(&[("GAME_PUBLIC_ADDR", "0.0.0.0:7781")])
         .unwrap_err()
         .contains("127.0.0.1"));

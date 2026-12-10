@@ -1,6 +1,7 @@
 //! Ủng hộ (docs/rules/donate.md#trang-quản-trị): danh sách giao dịch, thống kê, gửi quà tay cho giao dịch chưa khớp
-//! tài khoản, gửi lại giao dịch dở, bỏ qua. Cài đặt (ngân hàng, tỉ lệ Ken) là mục cấu hình `donate`
-//! (`/config/donate`). Ghi dòng và gửi thư: `game_server::donate`.
+//! tài khoản, gửi lại giao dịch dở, bỏ qua, khoá webhook SieuThiCode. Cài đặt (ngân hàng, tỉ lệ Ken) là mục cấu hình
+//! `donate` (`/config/donate`); khoá webhook không nằm trong đó (cấu hình có lịch sử và Xuất TOML). Ghi dòng và gửi
+//! thư: `game_server::donate`.
 
 use axum::extract::State;
 use axum::{Extension, Json};
@@ -139,7 +140,7 @@ pub struct DonationsPage {
     pub statuses: Vec<StatusName>,
     /// Tổng các giao dịch cần xem (cả bảng).
     pub pending: TotalsOut,
-    /// API công khai có khoá webhook (`GAME_PUBLIC_DONATE_SECRET`).
+    /// Có khoá webhook (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`).
     pub webhook: bool,
     /// Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web).
     pub webhook_path: &'static str,
@@ -206,10 +207,7 @@ pub(crate) async fn list(
         offset,
         statuses: statuses(),
         pending: store.donation_pending().await?.into(),
-        webhook: a
-            .shared
-            .donate_webhook
-            .load(std::sync::atomic::Ordering::Relaxed),
+        webhook: a.shared.donate_keys.active(),
         webhook_path: game_public_path(),
         last_at: store.donation_last().await?,
     }))
@@ -584,4 +582,96 @@ pub(crate) async fn ignore(
         r,
     )
     .await
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct WebhookKeyOut {
+    /// Có khoá: webhook nhận giao dịch.
+    pub active: bool,
+    /// Khoá đang dùng lấy từ đâu: `admin` (trang này), `env` (`GAME_PUBLIC_DONATE_SECRET`); null khi chưa có.
+    #[schema(example = "admin")]
+    pub source: Option<&'static str>,
+    /// Vài ký tự cuối của khoá đang dùng (server không giữ khoá gốc).
+    pub hint: Option<String>,
+    /// Khoá đặt trên trang này: giờ đặt (ms) và người đặt.
+    pub updated_at: Option<u64>,
+    pub updated_by: Option<String>,
+    /// Server có biến môi trường `GAME_PUBLIC_DONATE_SECRET` (dùng khi xoá khoá trên trang này).
+    pub env: bool,
+    /// Đường dẫn webhook để dán vào SieuThiCode (sau tên miền của trang web).
+    pub path: &'static str,
+    pub key_min: usize,
+    pub key_max: usize,
+}
+
+fn key_out(a: &Admin) -> WebhookKeyOut {
+    use game_server::donate::KeySource;
+    let s = a.shared.donate_keys.status();
+    WebhookKeyOut {
+        active: s.source.is_some(),
+        source: s.source.map(|k| match k {
+            KeySource::Admin => "admin",
+            KeySource::Env => "env",
+        }),
+        hint: s.hint,
+        updated_at: s.updated_at,
+        updated_by: s.updated_by,
+        env: s.env,
+        path: game_public_path(),
+        key_min: donate::WEBHOOK_KEY_MIN,
+        key_max: donate::WEBHOOK_KEY_MAX,
+    }
+}
+
+/// Khoá webhook SieuThiCode đang dùng (không có khoá gốc).
+#[utoipa::path(get, path = "/donations/webhook-key", tag = "Ủng hộ",
+    responses((status = 200, body = ApiResponse<WebhookKeyOut>)))]
+pub(crate) async fn webhook_key(State(a): State<Admin>) -> ApiResult<WebhookKeyOut> {
+    Ok(Json(key_out(&a)))
+}
+
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct WebhookKeyReq {
+    /// Khoá mới (cùng chuỗi dán vào SieuThiCode); null hay rỗng: xoá khoá trên trang này (về biến môi trường nếu có).
+    #[serde(default)]
+    secret: Option<String>,
+}
+
+/// Đặt hay xoá khoá webhook SieuThiCode; có hiệu lực ngay, không cần khởi động lại. Server chỉ lưu SHA-256 của khoá;
+/// lịch sử thao tác chỉ ghi 4 ký tự cuối.
+#[utoipa::path(put, path = "/donations/webhook-key", tag = "Ủng hộ",
+    request_body = WebhookKeyReq,
+    responses(
+        (status = 200, body = ApiResponse<WebhookKeyOut>),
+        (status = 400, description = "Khoá ngắn, dài hay có ký tự lạ", body = ApiErrorBody),
+    ))]
+pub(crate) async fn set_webhook_key(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    Body(req): Body<WebhookKeyReq>,
+) -> ApiResult<WebhookKeyOut> {
+    let secret = req
+        .secret
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    let r = async {
+        if let Some(s) = secret {
+            donate::check_webhook_key(s).map_err(|e| err(ErrorCode::Invalid, e))?;
+        }
+        game_server::donate::set_webhook_key(&a.shared, secret, &actor.0).await?;
+        Ok(key_out(&a))
+    }
+    .await;
+    // Không ghi khoá vào lịch sử thao tác, chỉ 4 ký tự cuối khi khoá hợp lệ.
+    let request = match secret {
+        Some(s) if donate::check_webhook_key(s).is_ok() => {
+            serde_json::json!({ "hint": donate::webhook_key_hint(s) })
+        }
+        Some(_) => serde_json::json!({ "invalid": true }),
+        None => serde_json::json!({ "clear": true }),
+    };
+    done(&a, &actor, "donation.webhook_key", None, request, r).await
 }

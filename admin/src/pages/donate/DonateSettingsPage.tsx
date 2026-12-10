@@ -27,6 +27,7 @@ import {
 } from '@/lib/donate'
 import { BRAND, GAME } from '@/theme'
 import type { DonateRules } from '@/types/donate'
+import { WebhookKeyCard } from './WebhookKeyCard'
 
 /** Số tiền ví dụ cho bảng "Tính Ken" (thêm các mức gợi ý, mốc thưởng). */
 const SAMPLE_AMOUNTS = [50_000, 100_000, 500_000]
@@ -40,7 +41,10 @@ function Section({ title, children, extra }: { title: string; children: ReactNod
   )
 }
 
-/** Donate › Cài đặt (khoá `donate`): ngân hàng nhận, nội dung chuyển khoản, mức tiền, tỉ lệ Ken và bậc thưởng. */
+/**
+ * Donate › Cài đặt (khoá `donate`): ngân hàng nhận, nội dung chuyển khoản, mức tiền, tỉ lệ Ken và bậc thưởng; khoá webhook
+ * SieuThiCode (`WebhookKeyCard`, lưu riêng).
+ */
 export function DonateSettingsPage() {
   const cfg = useConfigDraft<DonateRules>('donate')
   useLeaveGuard(cfg.dirty)
@@ -95,6 +99,8 @@ export function DonateSettingsPage() {
                     </Hint>
                   </div>
                 </Section>
+
+                <WebhookKeyCard />
 
                 <Section title="Tài khoản nhận tiền">
                   <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', columnGap: 16 }}>

@@ -8,9 +8,11 @@
 mod config;
 pub mod memo;
 mod messages;
+mod webhook;
 
 pub use config::*;
 pub use messages::{DonateError, DonateText};
+pub use webhook::*;
 
 use strum::EnumIter;
 

@@ -298,6 +298,64 @@ impl DonateStore for PgStore {
         })
     }
 
+    fn donate_webhook_key(&self) -> BoxFuture<'_, Result<Option<WebhookKeyRow>, StoreError>> {
+        Box::pin(async move {
+            let Some(r) = sqlx::query(
+                "SELECT hash, hint, updated_at, updated_by FROM donate_webhook_key WHERE id = 1",
+            )
+            .fetch_optional(self.pool())
+            .await
+            .map_err(backend)?
+            else {
+                return Ok(None);
+            };
+            let hash: Vec<u8> = r.try_get("hash").map_err(backend)?;
+            let Ok(hash) = <[u8; 32]>::try_from(hash.as_slice()) else {
+                return Err(StoreError::Backend(
+                    "donate_webhook_key.hash không đủ 32 byte".into(),
+                ));
+            };
+            Ok(Some(WebhookKeyRow {
+                hash,
+                hint: r.try_get("hint").map_err(backend)?,
+                updated_at: r.try_get::<i64, _>("updated_at").map_err(backend)?.max(0) as u64,
+                updated_by: r.try_get("updated_by").map_err(backend)?,
+            }))
+        })
+    }
+
+    fn donate_webhook_key_set(
+        &self,
+        key: Option<WebhookKeyRow>,
+    ) -> BoxFuture<'_, Result<(), StoreError>> {
+        Box::pin(async move {
+            match key {
+                None => {
+                    sqlx::query("DELETE FROM donate_webhook_key")
+                        .execute(self.pool())
+                        .await
+                        .map_err(backend)?;
+                }
+                Some(k) => {
+                    sqlx::query(
+                        "INSERT INTO donate_webhook_key (id, hash, hint, updated_at, updated_by)
+                         VALUES (1, $1, $2, $3, $4)
+                         ON CONFLICT (id) DO UPDATE SET hash = EXCLUDED.hash, hint = EXCLUDED.hint,
+                             updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by",
+                    )
+                    .bind(k.hash.as_slice())
+                    .bind(&k.hint)
+                    .bind(big(k.updated_at))
+                    .bind(&k.updated_by)
+                    .execute(self.pool())
+                    .await
+                    .map_err(backend)?;
+                }
+            }
+            Ok(())
+        })
+    }
+
     fn donation_accounts<'a>(
         &'a self,
         folded: &'a str,

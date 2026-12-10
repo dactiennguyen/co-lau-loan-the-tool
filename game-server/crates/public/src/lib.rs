@@ -71,8 +71,8 @@ pub struct Config {
     pub cookie_secure: bool,
     /// `GAME_PUBLIC_LOGIN_FAILS`: lần đăng nhập sai mỗi IP trong 15 phút, 0 là không giới hạn.
     pub login_fails: u32,
-    /// `GAME_PUBLIC_DONATE_SECRET`: khoá SieuThiCode gửi ở header `signature` của webhook ủng hộ; không đặt thì webhook
-    /// trả 503 (docs/rules/donate.md#webhook).
+    /// `GAME_PUBLIC_DONATE_SECRET`: khoá SieuThiCode gửi ở header `signature` của webhook ủng hộ, dùng khi trang quản trị
+    /// chưa đặt khoá; không có khoá nào thì webhook trả 503 (docs/rules/donate.md#webhook).
     pub donate_secret: Option<Secret>,
 }
 
@@ -175,9 +175,9 @@ impl Config {
             "đăng nhập web tắt (chưa đặt GAME_PUBLIC_SESSION_SECRET)".to_string()
         };
         let donate = if self.donate_secret.is_some() {
-            "webhook ủng hộ bật"
+            "khoá webhook ủng hộ từ GAME_PUBLIC_DONATE_SECRET (khoá đặt trên trang quản trị dùng trước)"
         } else {
-            "webhook ủng hộ tắt (chưa đặt GAME_PUBLIC_DONATE_SECRET)"
+            "khoá webhook ủng hộ: chỉ khoá đặt trên trang quản trị (chưa đặt GAME_PUBLIC_DONATE_SECRET)"
         };
         format!("{rate}; {ip}; {login}; {donate}")
     }
@@ -193,8 +193,6 @@ pub struct Public {
     pub(crate) keys: Option<Keys>,
     pub(crate) cookie_secure: bool,
     pub(crate) fails: Arc<Fails>,
-    /// Khoá webhook ủng hộ; `None`: webhook tắt.
-    pub(crate) donate_secret: Option<Arc<str>>,
 }
 
 impl Public {
@@ -206,7 +204,6 @@ impl Public {
             keys: None,
             cookie_secure: true,
             fails: Arc::new(Fails::new(LOGIN_FAILS)),
-            donate_secret: None,
         }
     }
 
@@ -226,12 +223,9 @@ impl Public {
         }
     }
 
-    /// Bật webhook ủng hộ với khoá này (trang quản trị thấy qua `Shared::donate_webhook`).
-    pub fn with_donate_secret(mut self, secret: &str) -> Self {
-        self.donate_secret = Some(secret.into());
-        self.shared
-            .donate_webhook
-            .store(true, std::sync::atomic::Ordering::Relaxed);
+    /// Khoá webhook ủng hộ từ biến môi trường; khoá đặt trên trang quản trị dùng trước (`Shared::donate_keys`).
+    pub fn with_donate_secret(self, secret: &str) -> Self {
+        self.shared.donate_keys.set_env(secret);
         self
     }
 
