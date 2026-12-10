@@ -48,7 +48,8 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 - **Khoá**: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch" [Đo CR1 menu] → trả Xu khóa thì món ra khoá. Trả Xu thì món
   ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
-  chất **Quý** [Đoán: một mẫu O1 Quý] hay 10% **Sử Thi** (`epic_rate`, project đặt), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
+  chất **Quý** [Đoán: một mẫu O1 Quý] hay 10% **Sử Thi** (`quality_weights = [0, 0, 90, 10]`, project đặt; admin chia được
+  cả 4 phẩm chất), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món có công thức riêng (Băng Kiếm 292) không nằm trong danh sách bốc của Vũ khí Bậc II
   [project đặt 05/12 theo yêu cầu người dùng]. Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
@@ -111,12 +112,24 @@ xu = 2140                                  # phí mỗi lần
 xu_khoa = true                             # phí trả Xu khóa hoặc Xu (Xu khóa thì món ra khoá)
 level = 21                                 # cấp nhân vật cần
 output = { slot = "ring", level = 21 }     # hay { item = 393, qty = 1 }, hay { item = 292, roll = true }
-quality = 2                                # phẩm chất trang bị ngẫu nhiên
-# rate = 50, fail_lose = [[13, 1], [9, 50]], locked = true, lock_from = [9, 10]
+quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Quý, Sử Thi (tỉ lệ = trọng số / tổng)
+# rate = 50, fail_lose = [[13, 1], [9, 50]], lock_rate = 10000, lock_from = [9, 10]
 ```
 
-- `locked = true`: món ra luôn khoá.
-- `output.roll = true`: món cố định là trang bị sáu ô có hệ nhưng vẫn bốc hệ, chỉ số, phẩm chất (`quality`, `epic_rate`)
+- `locked = true`: món ra luôn khoá (bản cũ của `lock_rate`).
+- `output.items = [[mã, trọng số], …]` (project đặt 10/12 theo yêu cầu người dùng): trang bị ngẫu nhiên chỉ bốc trong các
+  món này, tỉ lệ = trọng số / tổng của các món **đúng giới tính** nhân vật hay món chung (admin lưu mỗi giới tính cộng
+  10 000; trọng số 0 là không ra). Trống (mặc định): chia đều mọi trang bị cùng ô, cùng cấp, đúng giới tính như cũ; giới
+  nào không còn món > 0 trong danh sách cũng bốc đều như cũ. Món phải là trang bị cùng ô `slot`, cùng cấp `output.level`,
+  không cố định (server kiểm khi nạp cấu hình).
+- `lock_rate = 3000` (project đặt 10/12 theo yêu cầu người dùng): tỉ lệ món ra khoá, phần vạn (10 000 = luôn khoá, 0 =
+  không khoá). Trống thì theo `locked`. Chỉ bốc khi tỉ lệ lưng chừng và chế thành công, nên công thức luôn khoá / không
+  khoá giữ nguyên chuỗi số ngẫu nhiên. Trả Xu khóa hay lấy phải bản khoá của `lock_from` thì vẫn luôn khoá.
+- `quality_weights = [Thường, Hiếm, Quý, Sử Thi]` (project đặt 10/12 theo yêu cầu người dùng): khi chế thành công, trang bị
+  ra bốc phẩm chất theo trọng số, tỉ lệ = trọng số / tổng (admin lưu theo điểm phần vạn, 100% = 10 000). Bốc từ phẩm cao
+  xuống bằng một số dưới tổng trọng số; chỉ lấy số ngẫu nhiên khi có hơn một phẩm chất. Toàn 0 (hay không khai): dùng bản cũ
+  `quality` + `epic_rate`% Sử Thi, bốc y như trước (`[0, 0, 90, 10]` cho cùng kết quả với `quality = 2, epic_rate = 10`).
+- `output.roll = true`: món cố định là trang bị sáu ô có hệ nhưng vẫn bốc hệ, chỉ số, phẩm chất (`quality_weights`)
   như trang bị ngẫu nhiên (Băng Kiếm); server kiểm món bốc được và `qty` 1.
 - `lock_from = [mã, …]`: lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết
   Thạch 10).

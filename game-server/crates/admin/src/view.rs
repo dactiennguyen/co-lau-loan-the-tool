@@ -967,6 +967,8 @@ pub struct ItemDefOut {
     /// trang bị (ô chọn món lọc theo ô).
     #[schema(example = "weapon")]
     pub slot: Option<&'static str>,
+    /// Trang bị cố định (không ra ở rơi theo cấp, chế đồ ngẫu nhiên; cánh 51, đồ nhiệm vụ…).
+    pub fixed: bool,
 }
 
 /// Tên món như người chơi thấy, kể cả ba loại tiền: lịch sử, đồ rơi, thư ghi tiền là món 40 Xu, 41 Xu khóa, 42 Ken
@@ -990,6 +992,7 @@ fn money_def(c: Currency) -> ItemDefOut {
         sell: 0,
         gender: None,
         slot: None,
+        fixed: false,
     }
 }
 
@@ -1058,6 +1061,7 @@ fn item_def(cat: &Catalog, i: &game_core::data::ItemDef) -> ItemDefOut {
         sell: i.sell,
         gender: i.equip.as_ref().and_then(|e| e.gender),
         slot: i.equip.as_ref().map(|e| e.slot.code()),
+        fixed: i.equip.as_ref().is_some_and(|e| e.fixed),
     }
 }
 

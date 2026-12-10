@@ -330,6 +330,8 @@ export interface ItemDef {
   gender?: number | null;
   /** Ô mặc của trang bị (`EquipSlot` của server: hat, armor, weapon, ring, shoes, necklace, wing, pet); null khi không phải trang bị. */
   slot?: string | null;
+  /** Trang bị cố định: không ra ở rơi theo cấp, chế đồ ngẫu nhiên. */
+  fixed?: boolean;
 }
 
 export interface MobDef {
@@ -1631,6 +1633,8 @@ export interface CraftOutput {
   qty: number;
   /** Món cố định là trang bị nhưng vẫn bốc hệ, chỉ số, phẩm chất như trang bị ngẫu nhiên (Băng Kiếm). */
   roll?: boolean;
+  /** Trang bị ngẫu nhiên chỉ bốc trong các món này, `[mã, trọng số]` (mỗi giới tính cộng 10 000); trống: chia đều mọi món cùng ô, cùng cấp. */
+  items?: [number, number][];
 }
 
 export interface CraftDef {
@@ -1648,9 +1652,14 @@ export interface CraftDef {
   /** Thất bại mất các món này thay cho `inputs` (rỗng: mất cả `inputs`). */
   fail_lose: ItemQty[];
   quality: number;
-  /** Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`). */
+  /** Tỉ lệ % trang bị ngẫu nhiên ra Sử Thi thay cho `quality` (0: luôn `quality`). Bản cũ của `quality_weights`. */
   epic_rate: number;
+  /** Trọng số ra [Thường, Hiếm, Quý, Sử Thi] của trang bị ngẫu nhiên (tỉ lệ = trọng số / tổng); toàn 0: dùng `quality` + `epic_rate`. */
+  quality_weights: number[];
+  /** Món ra luôn khoá (bản cũ của `lock_rate`). */
   locked: boolean;
+  /** Tỉ lệ món ra khoá, phần vạn (10 000 = luôn khoá); trống thì theo `locked`. Trả Xu khóa, dùng nguyên liệu khoá vẫn luôn khoá. */
+  lock_rate?: number | null;
   /** Lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết Thạch 10). */
   lock_from: number[];
 }
