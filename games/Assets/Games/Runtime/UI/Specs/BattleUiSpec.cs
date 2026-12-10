@@ -53,6 +53,21 @@ namespace Games.UI.Specs
             public const string Percent = " %";
             public const float CheckGap = 6, CheckBottom = 8;
             public const float HeaderH = 16, MarkH = 15, MarkFont = 14, MarkTop = -6, MarkBottom = 4, MarkW = 200;
+
+            // docs/app/sound-settings.md#trong-trận: phần âm thanh dưới ô rung máy (bản làm lại tự thiết kế), cùng tệp với mục ÂM THANH
+            // của Cài đặt (HudPrefs sound_*): đổi ở đây thì Cài đặt thấy ngay và ngược lại.
+            public static string Volume => L.T("settings.row.volume");
+            public static string SoundOn => L.T("settings.sound.on");
+            public static string Music => L.T("settings.sound.music");
+            public static string Effects => L.T("settings.sound.effects");
+            public const string VolumeMinMark = "0 %", VolumeMaxMark = "100 %";
+            /// <summary>Khoảng cách từ ô rung máy xuống phần âm thanh, và giữa hai hàng ô tích.</summary>
+            public const float SoundTop = 10, CheckRowGap = 6;
+            /// <summary>Không đủ chỗ hiện hết (màn ngang, stage cao ~500) thì chia hai tab "Hiển thị" | "Âm thanh": hàng tab cao
+            /// <see cref="TabH"/>, cách phần dưới <see cref="TabGap"/>.</summary>
+            public const float TabH = 34, TabGap = 8;
+            public static string TabView => L.T("battle.settings.tab.view");
+            public static string TabSound => L.T("battle.settings.tab.sound");
         }
 
         // docs/app/battle-ui.md#bong-bóng-chat-commhsqch

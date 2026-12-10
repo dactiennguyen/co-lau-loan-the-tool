@@ -20,6 +20,19 @@ Công thức (`Core/Sound/SoundLevels.cs`):
 
 Mọi thay đổi có hiệu lực ngay, không cần mở lại game.
 
+## Trong trận
+
+Hộp **Cài đặt trận** (`BattleSettingsPanel`, [battle-ui](battle-ui.md#cài-đặt-trận-comgesqeu)) có phần âm thanh dưới ô "Rung máy khi
+chí mạng" (chủ game 10/12; game gốc không có): thanh **Âm lượng** 0–100 bước 10 (mốc "0 %" / "100 %"), ô **Bật âm thanh**, rồi
+**Nhạc nền** và **Hiệu ứng** chung một hàng (mỗi ô nửa cột). Cùng tệp prefs với bảng trên nên đổi ở đâu thì chỗ kia thấy ngay: Cài
+đặt đọc lại khi mở, nhạc nền đọc lại mỗi 0,25 s, tiếng hiệu ứng đọc lúc phát. Tắt "Bật âm thanh" thì hai ô dưới mờ đi như trong
+Cài đặt. Nút "Mặc định" của hộp chỉ đặt lại ba thanh tỉ lệ, không đụng âm thanh.
+
+Hiện hết một hộp thì cao 534. Khi không vừa dưới đỉnh 48 (`534 > cao stage − 48`: màn ngang, stage cao khoảng 500) thì hộp chia hai
+tab **Hiển thị** | **Âm thanh** (hàng nút chọn 34 như Cài đặt, ngay dưới tiêu đề, cách phần dưới 8): hộp cao 423 (tab Hiển thị) hay 261 (tab Âm thanh), đỉnh vẫn ở 48 nên hàng tab đứng yên; tab
+đang mở giữ qua nút Mặc định. Màn dọc đủ chỗ nên hiện hết, không có tab. Mock: `battle-settings`, `battle-settings-sound`,
+`battle-settings-mute` (ngang và `CLLT_MOCK_SIZE=1080x2307`).
+
 ## Nhạc nền
 
 `Runtime/App/GameMusic.cs`, `GameApp.Music`; `ScreenRouter.Show` báo màn mới.

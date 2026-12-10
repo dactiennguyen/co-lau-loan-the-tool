@@ -6,6 +6,7 @@ using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Dev;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using UnityEngine;
 
 namespace Games.EditorTools
@@ -16,7 +17,7 @@ namespace Games.EditorTools
         {
             "battle-vs", "battle-vs-wing", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
             "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-turnshift", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
-            "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
+            "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-settings-sound", "battle-settings-mute", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
@@ -180,6 +181,19 @@ namespace Games.EditorTools
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30);
                     BattlePoses.Settings(s);
+                    break;
+                case "battle-settings-sound":
+                case "battle-settings-mute":
+                    // Màn ngang chia tab: mở tab Âm thanh (màn dọc hiện hết, không có tab). "-mute": bấm "Bật âm thanh" cho tắt để thấy
+                    // hai ô dưới mờ; chụp xong trả lại cài đặt âm thanh như trước.
+                    Require(BattlePoses.StepUntil(s, Input), "input");
+                    BattlePoses.Step(s, 30);
+                    bool soundBefore = HudPrefs.SoundOn;
+                    HudPrefs.SoundOn = true;
+                    AfterShot.Add(() => HudPrefs.SoundOn = soundBefore);
+                    BattlePoses.Settings(s);
+                    if (FindDeep(s.Root, BattleUiSpec.Settings.TabSound + " Tap") != null) ClickDeep(s.Root, BattleUiSpec.Settings.TabSound + " Tap");
+                    if (parts[0] == "battle-settings-mute") ClickDeep(s.Root, "Check Sound");
                     break;
                 case "battle-chat":
                     Require(BattlePoses.StepUntil(s, Input), "input");

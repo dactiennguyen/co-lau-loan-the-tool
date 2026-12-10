@@ -234,7 +234,9 @@
       "paused": "Tạm dừng",
       "paused_prefix": "Tạm dừng - còn ",
       "running": "Đang tự động",
-      "running_prefix": "Đang tự động - còn "
+      "running_prefix": "Đang tự động - còn ",
+      "stop_after_battle": "Dừng sau trận",
+      "stopping_after_battle": "Hết trận sẽ dừng"
     },
     "error": {
       "level_too_low": "Đạt cấp {level} để dùng tự động.",
@@ -272,7 +274,8 @@
       "cant_enter": "Không vào được trận, đã dừng tự động",
       "left_map": "Đã rời bản đồ, dừng tự động",
       "lost": "Đã thua {count} trận, dừng tự động",
-      "paused": "Tự động đã tạm dừng"
+      "paused": "Tự động đã tạm dừng",
+      "stopped_after_battle": "Xong trận, đã dừng tự động"
     },
     "window": {
       "custom_order": "Đang dùng thứ tự tự đặt.",
@@ -384,6 +387,10 @@
         "board": "Bảng ghép",
         "character": "Nhân vật",
         "notice": "Chữ thông báo"
+      },
+      "tab": {
+        "sound": "Âm thanh",
+        "view": "Hiển thị"
       },
       "title": "Cài đặt trận",
       "vibrate": "Rung máy khi chí mạng"

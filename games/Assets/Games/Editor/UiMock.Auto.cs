@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] AutoScreens =
         {
-            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
+            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-battle-stop", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
             "hud-auto-saver", "hud-auto-quit",
         };
 
@@ -122,7 +122,8 @@ namespace Games.EditorTools
 
         static async Task<bool> AutoAt(GameApp app, LocalAuthService auth, string name)
         {
-            if (name == "hud-auto-battle")
+            // hud-auto-battle-stop: đã bấm "Dừng sau trận" trên thanh (thanh hiện "Hết trận sẽ dừng | Hủy").
+            if (name == "hud-auto-battle" || name == "hud-auto-battle-stop")
             {
                 await SignIn(app, auth);
                 app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
@@ -135,6 +136,7 @@ namespace Games.EditorTools
                 s.Stage.Buttons.SetAuto(true);
                 AutoClockMock(app, true, false);
                 AutoRunning(app, AutoFarmPhase.Battle, 1);
+                if (name == "hud-auto-battle-stop") app.AutoFarm.TapBar(true, true, 1, 0, GameClock.UtcNowMs);
                 s.AutoBar.Refresh();
                 return true;
             }

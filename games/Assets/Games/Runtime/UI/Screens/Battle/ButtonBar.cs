@@ -50,6 +50,13 @@ namespace Games.UI.Screens
 
         public RectTransform SettingsButton => _settings.rectTransform;
 
+        /// <summary>Ẩn nút trò chuyện (trận đánh quái: không có ai để nói, chủ game bỏ nút). Bản làm lại, game gốc luôn hiện.</summary>
+        public void HideChat()
+        {
+            _chat.gameObject.SetActive(false);
+            if (_chatLabel != null) _chatLabel.gameObject.SetActive(false);
+        }
+
         public void Layout(int width, int height, float safeInset = 0)
         {
             if (_portrait)

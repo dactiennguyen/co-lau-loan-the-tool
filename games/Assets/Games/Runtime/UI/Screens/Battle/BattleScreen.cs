@@ -110,6 +110,7 @@ namespace Games.UI.Screens
             _stage.Buttons.Skill += () => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
             _stage.Buttons.Bag += () => Gate(BattleViewSpec.Buttons.Bag, OpenBag);
             _stage.Buttons.Chat += OpenChat;
+            if (_start.Opponent.IsMob) _stage.Buttons.HideChat();
             _stage.Buttons.Settings += ToggleSettings;
             _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
             _stage.Buttons.Auto += StopAuto;

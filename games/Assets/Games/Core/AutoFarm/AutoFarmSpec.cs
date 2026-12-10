@@ -18,6 +18,8 @@ namespace Games.Core.AutoFarm
             public static string Level(int n) => L.F("auto.error.level_too_low", ("level", n));
             /// <summary>Dừng vì đã thua đủ số trận đặt trong cửa sổ (phần thêm của bản làm lại).</summary>
             public static string Lost(int n) => L.F("auto.text.lost", ("count", n));
+            /// <summary>Dừng vì người chơi bấm "Dừng sau trận" (phần thêm của bản làm lại).</summary>
+            public static string StoppedAfterBattle => L.T("auto.text.stopped_after_battle");
         }
 
         // docs/app/auto-fight-original.md#hết-giờ
@@ -41,6 +43,10 @@ namespace Games.Core.AutoFarm
             /// <summary>Chữ trái khi giờ không giới hạn (<see cref="AutoClock.Unlimited"/>): không có giờ còn lại.</summary>
             public static string Running => L.T("auto.bar.running");
             public static string PausedOnly => L.T("auto.bar.paused");
+            /// <summary>Trong trận tự động (phần thêm của bản làm lại): chữ bấm được để dừng khi hết trận, và chữ trái + nút huỷ sau khi bấm.</summary>
+            public static string StopAfterBattle => L.T("auto.bar.stop_after_battle");
+            public static string StoppingAfterBattle => L.T("auto.bar.stopping_after_battle");
+            public static string CancelStop => L.T("common.button.cancel");
         }
 
         /// <summary>Còn lại (u64) máy chủ gửi khi tự động không giới hạn giờ (game-server/docs/rules/auto.md#cấu-hình). Là

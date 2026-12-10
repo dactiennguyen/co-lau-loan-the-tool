@@ -391,7 +391,7 @@ namespace Games.UI.Screens
             ResetAfter();
             _repaired.Clear();
             _seek.Reset();
-            AutoFarm.Phase = AutoFarmPhase.Seeking;
+            AutoFarm.AfterBattleDone(now);
         }
 
         /// <summary>Nhặt một rương mỗi tick (mỗi rương một lần): rương trong tầm quanh chân, hay đồ trận mình vừa đánh ở bất kỳ đâu

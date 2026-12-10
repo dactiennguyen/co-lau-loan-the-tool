@@ -46,6 +46,9 @@ namespace Games.Core.AutoFarm
         /// <summary>Lời của lần dừng gần nhất có lời (<see cref="StopWith"/>: hết giờ, thua đủ số trận, rời bản đồ…); bấm Bắt đầu
         /// thì xoá. Màn treo máy hiện lời này khi tự động đã dừng.</summary>
         public string? StopReason { get; private set; }
+        /// <summary>Người chơi bấm "Dừng sau trận" trên thanh lúc đang trong trận tự động: trận này đánh tiếp, nhặt rương và sửa
+        /// đồ xong thì dừng (<see cref="AfterBattleDone"/>). Phần thêm của bản làm lại (chủ game), game gốc không có nút trong trận.</summary>
+        public bool StopAfterBattle { get; private set; }
         readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
         long _missMob = -1;
         int _misses;
@@ -103,6 +106,7 @@ namespace Games.Core.AutoFarm
             if (_transport.PathWalking) _transport.StopPathWalk();
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
+            StopAfterBattle = false;
             Phase = AutoFarmPhase.Off;
             StoppedAtMs = nowMs;
         }
@@ -158,6 +162,7 @@ namespace Games.Core.AutoFarm
             Zone = zone;
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
+            StopAfterBattle = false;
             ChallengeFails = 0;
             _skipUntil.Clear();
             _missMob = -1;
@@ -272,19 +277,26 @@ namespace Games.Core.AutoFarm
         /// <summary>Chữ của thanh (<c>sqj.act</c> 0x27bf4f8): <c>m</c> bên trái, <c>n</c> bên phải (rỗng khi không có nút).</summary>
         public (string left, string right) BarText(bool battleAuto, long now)
         {
-            if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, "");
+            if (Busy && StopAfterBattle) return (AutoFarmSpec.Bar.StoppingAfterBattle, AutoFarmSpec.Bar.CancelStop);
+            if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, AutoFarmSpec.Bar.StopAfterBattle);
             string m = Clock.Unlimited ? Paused ? AutoFarmSpec.Bar.PausedOnly : AutoFarmSpec.Bar.Running
                 : (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
             return (m, Paused ? AutoFarmSpec.Bar.Resume : AutoFarmSpec.Bar.Stop);
         }
 
-        public enum BarTap { Ignored, Window, Stopped, Resumed }
+        public enum BarTap { Ignored, Window, Stopped, Resumed, StopAfterBattle }
 
-        /// <summary>Chạm thanh (<c>sqj.a(x)</c> 0x27bdf84): không tự động hay trong trận thì bỏ qua; vùng chữ phải thì Tiếp tục /
-        /// Dừng; còn lại mở cửa sổ.</summary>
+        /// <summary>Chạm thanh (<c>sqj.a(x)</c> 0x27bdf84): không tự động thì bỏ qua; trong trận chỉ chữ phải có tác dụng (bật / huỷ
+        /// "Dừng sau trận", phần thêm của bản làm lại); ngoài trận vùng chữ phải thì Tiếp tục / Dừng, còn lại mở cửa sổ.</summary>
         public BarTap TapBar(bool right, bool hasButton, int map, int zone, long now)
         {
-            if (!Active || Busy) return BarTap.Ignored;
+            if (!Active) return BarTap.Ignored;
+            if (Busy)
+            {
+                if (!right || !hasButton) return BarTap.Ignored;
+                StopAfterBattle = !StopAfterBattle;
+                return BarTap.StopAfterBattle;
+            }
             if (right && hasButton)
             {
                 if (Paused)
@@ -322,6 +334,14 @@ namespace Games.Core.AutoFarm
             Losses++;
             int limit = Running?.LossLimit ?? 0;
             if (limit > 0 && Losses >= limit) StopWith(FarmText.Lost(Losses), now);
+        }
+
+        /// <summary>Sau trận đã nhặt, sửa xong (C = 6): đã bấm "Dừng sau trận" thì dừng có lời, không thì về tìm quái (C = 2).</summary>
+        public void AfterBattleDone(long now)
+        {
+            if (Phase != AutoFarmPhase.AfterBattle) return;
+            if (StopAfterBattle) StopWith(FarmText.StoppedAfterBattle, now);
+            else Phase = AutoFarmPhase.Seeking;
         }
 
         /// <summary>Lời thách đấu không thành trận (hộp VS huỷ, hay đã chém mà không mở trận: server từ chối, chém trượt): bỏ con

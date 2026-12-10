@@ -165,7 +165,8 @@ namespace Games.UI.Screens
         static void Segments(RectTransform f, string name, string[] options, int selected, Rect r, Action<int> pick) =>
             Segments(f, name, options, selected, r.x, r.y, r.width, r.height, pick);
 
-        static void Segments(RectTransform f, string name, string[] options, int selected, float x, float y, float w, float h, Action<int> pick)
+        /// <summary>Hàng nút chọn một trong nhiều (nền rãnh, ô sáng dưới lựa chọn); cũng dùng cho tab của hộp Cài đặt trận.</summary>
+        internal static void Segments(RectTransform f, string name, string[] options, int selected, float x, float y, float w, float h, Action<int> pick)
         {
             const float inset = SetSpec.Segment.Inset, onInset = SetSpec.Segment.OnInset;
             Color picked = UiColor.Of(HudColorSpec.SegmentSelected);

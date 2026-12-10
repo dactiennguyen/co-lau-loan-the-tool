@@ -167,7 +167,10 @@ bảng [bin-native].
 - Nếu trận đang đánh boss: ô `c` của `sqae` mở `com.g.e.sqjq` (bảng "Bạch Hổ Thống Lĩnh", `com.g.sqa.Y()`) [bin-native].
 
 Remake: `BattleSettingsPanel` dùng ảnh thanh trượt của Cài đặt (`HudSettingsSpec.Slider`), lưu "Bảng ghép"/"Nhân vật" vào
-`HudPrefs`; bấm ngoài bảng (trừ nút Cài đặt) là đóng, không chặn chạm.
+`HudPrefs`; bấm ngoài bảng (trừ nút Cài đặt) là đóng, không chặn chạm. Phần thêm của bản làm lại: âm thanh dưới ô rung máy
+([sound-settings](sound-settings.md#trong-trận)); nút tròn chạy trong `[nửa nút, 200 − nửa nút]` như `Slider` của libGDX (vị trí
+`(rộng − rộng nút) × tỉ lệ`), ở mức tối đa không lấn sang nút cộng. Trận đánh quái (`Opponent.IsMob`) ẩn nút trò chuyện (chủ game
+10/12); khiêu chiến, xem trận vẫn có.
 
 ### Vị trí từng phần: Cài đặt trận
 

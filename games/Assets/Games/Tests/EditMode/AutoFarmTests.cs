@@ -296,13 +296,37 @@ namespace Games.Tests.EditMode
             Assert.IsTrue(_farm.EnteredBattle());
             Assert.IsTrue(_farm.Busy);
             Assert.IsFalse(_farm.Pause());
-            Assert.AreEqual(("Tự động", ""), _farm.BarText(true, 0));
-            Assert.AreEqual(AutoFarmController.BarTap.Ignored, _farm.TapBar(true, true, 5, 0, 0));
+            Assert.AreEqual(("Tự động", "Dừng sau trận"), _farm.BarText(true, 0));
+            Assert.AreEqual(AutoFarmController.BarTap.Ignored, _farm.TapBar(false, true, 5, 0, 0), "trong trận chạm chữ trái không mở cửa sổ");
             _farm.LeftBattle(false, 0);
             Assert.AreEqual(AutoFarmPhase.AfterBattle, _farm.Phase);
-            _farm.Phase = AutoFarmPhase.Seeking;
+            _farm.AfterBattleDone(0);
+            Assert.AreEqual(AutoFarmPhase.Seeking, _farm.Phase, "không bấm Dừng sau trận thì tìm quái tiếp");
             _farm.Pause();
             Assert.AreEqual(("Tạm dừng - còn 1:02:03", "Tiếp tục"), _farm.BarText(false, 0));
+        }
+
+        [Test]
+        public void Stop_after_battle_finishes_the_fight_and_the_pickup_then_stops()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            Assert.IsTrue(_farm.EnteredBattle());
+            Assert.AreEqual(AutoFarmController.BarTap.StopAfterBattle, _farm.TapBar(true, true, 5, 0, 0));
+            Assert.AreEqual(("Hết trận sẽ dừng", "Hủy"), _farm.BarText(true, 0));
+            Assert.AreEqual(("Hết trận sẽ dừng", "Hủy"), _farm.BarText(false, 0), "tắt tự đánh trong trận vẫn hiện lệnh dừng");
+            Assert.AreEqual(AutoFarmController.BarTap.StopAfterBattle, _farm.TapBar(true, true, 5, 0, 0), "bấm lại là huỷ");
+            Assert.IsFalse(_farm.StopAfterBattle);
+            _farm.TapBar(true, true, 5, 0, 0);
+            Assert.AreEqual(1, _io.Sent.Count, "bấm trong trận không gửi gói, trận vẫn tự đánh");
+            _farm.LeftBattle(false, 0);
+            Assert.IsTrue(_farm.Active, "còn nhặt rương, sửa đồ sau trận");
+            _farm.AfterBattleDone(0);
+            Assert.IsFalse(_farm.Active);
+            Assert.AreEqual((AutoMessages.Stop, AutoMessages.StopNotice), (_io.Sent[1].kind, _io.Sent[1].extra));
+            Assert.AreEqual(AutoFarmSpec.Text.StoppedAfterBattle, _farm.StopReason);
+            _farm.Begin(Mobs(7), 5, 0);
+            Assert.IsFalse(_farm.StopAfterBattle, "lần chạy mới không giữ lệnh dừng cũ");
         }
 
         [Test]

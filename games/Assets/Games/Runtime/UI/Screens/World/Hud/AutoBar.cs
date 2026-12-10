@@ -78,7 +78,7 @@ namespace Games.UI.Screens
                 _shownRight = n;
                 _left.text = m;
                 _right.text = n;
-                _right.color = farm.Paused ? Spec.Green : Spec.Gold;
+                _right.color = farm.Paused || farm.StopAfterBattle ? Spec.Green : Spec.Gold;
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
                 if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
