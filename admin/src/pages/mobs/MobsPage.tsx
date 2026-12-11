@@ -33,7 +33,7 @@ import { fold, searchFilter } from '@/lib/text'
 import { itemName } from '@/lib/constants'
 import type { MobDrop, MobDrops, MobDropsMap, MobStats, SpawnDef } from '@/types'
 import type { MobAiRules } from '@/types/rules'
-import { personalityOf, tierLabel, tierOf } from '@/lib/mobAi'
+import { MOB_LEVEL_MAX, personalityOf, tierLabel, tierOf } from '@/lib/mobAi'
 import { SmartControl, useSmartness } from '@/pages/rules/MobAiPage'
 import { dropsOf, entryOf, plainDrops } from '@/lib/mobDrops'
 
@@ -141,7 +141,7 @@ function MobDrawer({
           <Form.Item label="Tên" style={{ marginBottom: 12 }} validateStatus={m.name.trim() ? undefined : 'error'}>
             <Input value={m.name} maxLength={50} onChange={(e) => set((x) => void (x.name = e.target.value))} style={{ width: 240 }} />
           </Form.Item>
-          {num('level', 'Cấp', { min: 1, max: 150 })}
+          {num('level', 'Cấp', { min: 1, max: MOB_LEVEL_MAX })}
           <Form.Item label="Hệ" style={{ marginBottom: 12 }}>
             <Select value={m.element} options={ELEMENT_OPTIONS} onChange={(v) => set((x) => void (x.element = v))} style={{ width: 130 }} />
           </Form.Item>

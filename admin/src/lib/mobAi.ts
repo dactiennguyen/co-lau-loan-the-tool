@@ -2,8 +2,13 @@ import type { AiWeights, MobAiRules } from '@/types/rules'
 
 /** `max_level` của bậc cuối: "trở lên" (server: bậc cuối cũng nhận mọi quái cấp cao hơn). */
 export const LEVEL_TOP = 65535
-/** Cấp quái tối đa sửa được ở màn Quái. */
-export const MOB_LEVEL_MAX = 150
+/**
+ * Cấp quái tối đa nhập được ở màn Quái: server không chặn (cấp quái là u16), quái M30/M31 đã tới 228; 999 để chặn gõ nhầm thừa
+ * chữ số.
+ */
+export const MOB_LEVEL_MAX = 999
+/** Đầu trên giả định khi tách bậc cuối ("trở lên") của Độ khôn quái: tách đôi khoảng (từ, mốc này). */
+const TIER_SPLIT_TOP = 150
 
 /** Khoảng cấp của bậc `i`: từ (bậc trước + 1) tới `max_level`; bậc cuối là "trở lên". */
 export function tierRange(r: MobAiRules, i: number): { from: number; to: number | null } {
@@ -53,7 +58,7 @@ export function mobAiProblems(r: MobAiRules): string[] {
  */
 export function splitTier(r: MobAiRules, i: number): boolean {
   const { from } = tierRange(r, i)
-  const to = i === r.tiers.length - 1 ? Math.max(from + 1, MOB_LEVEL_MAX) : r.tiers[i].max_level
+  const to = i === r.tiers.length - 1 ? Math.max(from + 1, TIER_SPLIT_TOP) : r.tiers[i].max_level
   if (to <= from) return false
   const mid = Math.floor((from + to) / 2)
   r.tiers.splice(i, 0, { max_level: mid, ai: structuredClone(r.tiers[i].ai) })
