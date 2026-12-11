@@ -765,7 +765,13 @@ rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi v�
 level_gap = 0.0175      # mỗi cấp chênh đổi 1,75% sát thương
 defense_k = 200.0
 miss_scale = 130.0
-crit_multiplier = 1.5
+crit_multiplier = 1.5    # đòn kiếm chí mạng × 1,5 [Đo]
+crit_cap = 100           # trần % chí mạng mọi đòn (kiếm, kỹ năng); 100 = không trần
+# Chí mạng kỹ năng (project đặt 11/12, chủ game; docs/rules/battle.md#chí-mạng-kỹ-năng). Game gốc: kỹ năng có K không
+# bao giờ chí mạng [Đo] = skill_crit_rate 0. skill_crit_rate = % Chí mạng của bên đánh áp cho kỹ năng (100 = như đòn kiếm).
+skill_crit_rate = 0
+skill_crit_multiplier = 1.5
+skill_crit_on_k = true   # chí mạng nhân cả K; false = chỉ phần kiếm W × (3 + số kiếm)
 exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
 exp_per_star = 4        # EXP mỗi ngôi sao
 mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)

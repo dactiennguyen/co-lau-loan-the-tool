@@ -73,14 +73,18 @@ bên vừa đi, kể cả viên bị nổ:
             (hệ số cấp không dưới 0,1 [Đoán: chặn để không âm])
 Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
 Chí mạng    xác suất = Chí mạng %, sát thương × 1,5
-Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi; không hụt
+Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi; không hụt;
+            chí mạng theo cấu hình (mặc định không, như game gốc: #chí-mạng-kỹ-năng)
 ```
 
 - Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150; quái Tấn công 109 đánh
   nhân vật cấp 29, P.Thủ 24: 100 (test `hit3_matches_the_measured_hits`) [Đo].
 - Quái mặc định chí mạng 0%: quái game gốc không chí mạng lần nào trong 1644 đòn kiếm [Đo].
 - Quái game gốc khớp với né tránh −400…−130 [Suy luận].
-- Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `rage_full`.
+- Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `crit_cap`, `rage_full`, và
+  bốn ô chí mạng kỹ năng ([dưới](#chí-mạng-kỹ-năng)).
+- `crit_cap` (mặc định 100 = không trần) là trần % chí mạng của mọi đòn, người và quái: Chí mạng lớn hơn thì tính bằng
+  trần. Xem trước Khiêu chiến (`battle::pvp::preview`, trang quản trị) theo cùng trần [project đặt 11/12].
 - Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; hệ của quái chỉ để hiện [Đo].
 
 ### Chỉ số của thú cưng
@@ -192,7 +196,8 @@ Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Th�
 - **Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được.** Âm dương cho nội lực, tim hồi máu, đào thêm nộ, giọt
   nước, sao cho EXP, vàng cho điểm thanh vàng. Kiếm lửa bị phá cũng nổ 3×3 [Đo Q5].
 - **Kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`.** Số kiếm gồm cả kiếm bị phá và kiếm rơi theo chuỗi. Nộ đầy
-  thì phần kiếm gấp đôi (K thì không). Không hụt, không chí mạng.
+  thì phần kiếm gấp đôi (K thì không). Không hụt; game gốc không chí mạng (bản làm lại: theo cấu hình,
+  [Chí mạng kỹ năng](#chí-mạng-kỹ-năng), mặc định cũng không).
 - **Kỹ năng không có K** (Hỏa Kiếm Thuật) không tự đánh. Kiếm rơi theo chuỗi sau nó đánh như nước đi thường: có thể
   hụt hay chí mạng.
 - **Cách chọn ô:**
@@ -205,6 +210,32 @@ Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Th�
 - Đợt phá của kỹ năng không tính là một đợt và không tự cho đi tiếp. **Được đi tiếp** khi chuỗi rơi sau đó có đoạn
   ≥ 4, hoặc trúng `keep_turn`% (Hỏa Kiếm Thuật 51–60%; game gốc cấp 10: 56% trên 405 lần).
 - Hồi `heal` HP và `heal_percent`% HP tối đa (Hàn Lưu Thánh Thủy 11–30%).
+
+
+### Chí mạng kỹ năng
+
+[project đặt 11/12, chủ game chốt; game gốc không có: kỹ năng có K không chí mạng lần nào [Đo]]. Bốn ô của `[battle]`,
+sửa được ở trang quản trị (Trận & nhân vật › Luật trận `/battle`, thẻ "Chí mạng"; khoá `battle`, áp từ lượt sau):
+
+| Ô | Mặc định | Nghĩa |
+|---|---|---|
+| `skill_crit_rate` | 0 | % chỉ số Chí mạng của bên đánh áp cho kỹ năng có K (0–500). 0 = như game gốc, 100 = cùng tỉ lệ đòn kiếm, 200 = gấp đôi |
+| `skill_crit_multiplier` | 1,5 | kỹ năng chí mạng nhân số này (1–100), riêng với `crit_multiplier` của đòn kiếm |
+| `skill_crit_on_k` | true | nhân cả K; `false` = chỉ nhân phần kiếm `H × (3 + S) / 3` |
+| `crit_cap` | 100 | trần % chí mạng của mọi đòn (0–100), cả kỹ năng |
+
+- Tỉ lệ = min(Chí mạng × `skill_crit_rate` / 100, `crit_cap`). Chí mạng 40, rate 50: 20%; rate 200, trần 30: 30%.
+- Sát thương: nộ đầy gấp đôi phần kiếm trước, rồi chí mạng, rồi trừ hấp thụ (như đòn kiếm):
+  `round((H × (3 + S) / 3 + K) × skill_crit_multiplier)` (hay `round(H × (3 + S) / 3 × skill_crit_multiplier) + K`).
+- Mọi trận (quái, boss, Bạch Hổ, Đấu Trường, Khiêu chiến) cùng luật. Quái theo Chí mạng của nó: mặc định 0 nên không chí
+  mạng; cho quái Chí mạng ở Chỉ số quái thì kỹ năng của nó cũng chí mạng.
+- Kỹ năng không có K (Hỏa Kiếm Thuật) và kỹ năng chỉ hồi máu không theo luật này: kiếm rơi theo chuỗi của Hỏa Kiếm Thuật
+  vẫn chí mạng như đòn kiếm.
+- Chỉ bốc số khi tỉ lệ > 0, nên với mặc định dãy số của trận như trước khi có luật này.
+- BattleCast có sẵn cờ chí mạng; client Unity tô số sát thương như đòn kiếm chí mạng, không cần bản client mới.
+- Test: `skills_never_crit_by_default_like_the_original`, `skill_crits_follow_the_config`,
+  `skill_crit_chance_scales_the_crit_stat_and_stops_at_the_cap`, `crit_cap_limits_sword_crits_and_the_pvp_preview`,
+  `mobs_and_duels_use_the_same_skill_crit_rule`, `tuning::tests_world::battle_skill_crit_edits_and_checks`.
 
 ## Hiệu ứng nhiều lượt
 

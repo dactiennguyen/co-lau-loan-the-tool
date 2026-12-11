@@ -130,6 +130,26 @@ fn base_hit(pvp: bool, a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
     }
 }
 
+/// % chí mạng đòn kiếm của `atk`: Chí mạng của nó, không quá `crit_cap`.
+pub(crate) fn crit_chance(atk: &Fighter, rules: &BattleRules) -> f64 {
+    atk.crit.min(rules.crit_cap) as f64
+}
+
+/// % chí mạng đòn kỹ năng có K của `atk`: `skill_crit_rate`% Chí mạng của nó, không quá `crit_cap` (0 = như game gốc).
+pub(crate) fn skill_crit_chance(atk: &Fighter, rules: &BattleRules) -> f64 {
+    (atk.crit as f64 * rules.skill_crit_rate as f64 / 100.0).min(rules.crit_cap as f64)
+}
+
+/// Sát thương đòn kỹ năng có K trước hấp thụ: phần kiếm `kiem` (đã tính nộ) cộng `k`, chí mạng thì nhân
+/// `skill_crit_multiplier` lên cả hai (`skill_crit_on_k`) hay chỉ phần kiếm.
+fn skill_damage(kiem: f64, k: u32, crit: bool, rules: &BattleRules) -> u32 {
+    match (crit, rules.skill_crit_on_k) {
+        (false, _) => round(kiem).saturating_add(k),
+        (true, true) => round((kiem + k as f64) * rules.skill_crit_multiplier),
+        (true, false) => round(kiem * rules.skill_crit_multiplier).saturating_add(k),
+    }
+}
+
 /// Đòn `swords` kiếm của `atk` vào `def` (chưa trừ hấp thụ): hụt, cản đòn, chí mạng, nộ đầy thì gấp đôi rồi về 0.
 #[allow(clippy::too_many_arguments)]
 fn sword_hit(
@@ -156,7 +176,7 @@ fn sword_hit(
         h.blocked = true;
     } else {
         let mut d = more(swords as f64 * base_hit(pvp, atk, def, rules) / 3.0, vs_mob);
-        if rng.next_f64() * 100.0 < atk.crit as f64 {
+        if rng.next_f64() * 100.0 < crit_chance(atk, rules) {
             d *= rules.crit_multiplier;
             h.crit = true;
         }
@@ -579,7 +599,10 @@ impl Battle {
                     doubled = true;
                     me.rage = 0;
                 }
-                damage = round(h * (3 + swords) as f64 / 3.0).saturating_add(k);
+                // Chỉ bốc số khi có thể chí mạng: mặc định (0%) và quái không chí mạng giữ nguyên dãy số cũ.
+                let chance = skill_crit_chance(&atk, rules);
+                crit = chance > 0.0 && self.rng.next_f64() * 100.0 < chance;
+                damage = skill_damage(h * (3 + swords) as f64 / 3.0, k, crit, rules);
             }
             Strike::Swords if swords > 0 && me.attack > 0 => {
                 let h = sword_hit(

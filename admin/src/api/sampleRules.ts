@@ -4,6 +4,7 @@ import type { ItemGroup, WingRules } from '@/types'
 import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, CharacterRules, ClanRules, ElementDef, GoldBarRules, GroundRules, MobAiRules, RaidRules, SiegeRules } from '@/types/rules'
 
 export const BATTLE_DEFAULT: BattleRules = {
+  "crit_cap": 100,
   "crit_multiplier": 1.5,
   "defense_k": 200.0,
   "exp_bonus_levels": 8,
@@ -21,6 +22,9 @@ export const BATTLE_DEFAULT: BattleRules = {
   "mob_skill_chance": 0.5,
   "mob_skill_level": 1,
   "rage_full": 100,
+  "skill_crit_multiplier": 1.5,
+  "skill_crit_on_k": true,
+  "skill_crit_rate": 0,
   "revive_hp_percent": 30,
   "reward_max_gap": 20,
   "timed_blow_secs": [

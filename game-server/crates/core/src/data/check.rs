@@ -209,6 +209,7 @@ impl Catalog {
             ("defense_k", b.defense_k),
             ("miss_scale", b.miss_scale),
             ("crit_multiplier", b.crit_multiplier),
+            ("skill_crit_multiplier", b.skill_crit_multiplier),
             ("mob_exp_mul", b.mob_exp_mul),
             ("mob_exp_pow", b.mob_exp_pow),
             ("exp_gap_penalty", b.exp_gap_penalty),

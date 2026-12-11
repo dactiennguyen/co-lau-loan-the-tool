@@ -49,7 +49,7 @@ export function samplePvp(req: PvpReq, resolve: (s: PvpSideReq) => SampleFighter
     const h = (s.attack * PVP_DEFENSE_K) / (PVP_DEFENSE_K + o.defense);
     const hit3 = s.attack ? Math.max(1, Math.round(h)) : 0;
     const crit3 = s.attack ? Math.max(1, Math.round(h * b.crit_multiplier)) : 0;
-    const crit = Math.min(s.crit, 100) / 100;
+    const crit = Math.min(s.crit, b.crit_cap) / 100;
     const expected3 = (1 - miss) * ((1 - crit) * hit3 + crit * crit3);
     return {
       name: f.name,

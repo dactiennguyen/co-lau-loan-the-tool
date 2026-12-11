@@ -1095,3 +1095,250 @@ fn only_the_players_gold_pieces_in_a_mob_battle_are_counted() {
     b.play(Side::Player, mv, &rules).unwrap();
     assert_eq!(b.gold, 0, "Khiêu chiến không tích thỏi vàng");
 }
+
+/// Trận người chơi Chí mạng `crit` đánh quái 1 (HP rất nhiều), đủ nội lực cho một kỹ năng mỗi lần.
+fn crit_battle(crit: u32, seed: u64) -> Battle {
+    let cat = Catalog::sample();
+    let mut b = Battle::new(
+        1,
+        cat.mob(1).unwrap(),
+        Fighter { crit, ..player() },
+        Rng::new(seed),
+    );
+    b.mob.hp = 100_000_000;
+    b.mob.max_hp = 100_000_000;
+    b
+}
+
+/// Tung `plain(25, 11, 0)` `n` lần (trả lại lượt, nội lực mỗi lần), đếm số lần chí mạng.
+fn cast_crits(b: &mut Battle, side: Side, r: &BattleRules, n: u32) -> u32 {
+    let mut crits = 0;
+    for _ in 0..n {
+        b.turn = side;
+        b.player.mp = 100;
+        b.mob.mp = 100;
+        let c = b.cast(side, &plain(25, 11, 0), r).unwrap();
+        crits += c.crit as u32;
+    }
+    crits
+}
+
+/// Mặc định (`skill_crit_rate = 0`) như game gốc [Đo]: kỹ năng có K không chí mạng dù Chí mạng 100, và không bốc số nào
+/// (dãy số của trận không đổi so với trước khi có luật này).
+#[test]
+fn skills_never_crit_by_default_like_the_original() {
+    let r = BattleRules::default();
+    assert_eq!(
+        (
+            r.skill_crit_rate,
+            r.crit_cap,
+            r.skill_crit_multiplier,
+            r.skill_crit_on_k
+        ),
+        (0, 100, 1.5, true)
+    );
+    let mut b = crit_battle(100, 5);
+    let h3 = swords(3, &b, false);
+    for _ in 0..200 {
+        b.turn = Side::Player;
+        b.player.mp = 100;
+        let c = b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap();
+        assert_eq!((c.damage, c.crit), (h3 + 11, false));
+    }
+    // Có thể chí mạng mới bốc số: Chí mạng 100 với tỉ lệ 0 và Chí mạng 0 với tỉ lệ 100 đều giữ dãy số như cũ.
+    let rate = BattleRules {
+        skill_crit_rate: 100,
+        ..BattleRules::default()
+    };
+    let next = |crit: u32, r: &BattleRules| {
+        let mut b = crit_battle(crit, 9);
+        cast_crits(&mut b, Side::Player, r, 3);
+        b.rng.next_u64()
+    };
+    let untouched = next(0, &r);
+    assert_eq!(next(100, &r), untouched);
+    assert_eq!(next(0, &rate), untouched);
+    assert_ne!(
+        next(100, &rate),
+        untouched,
+        "có chí mạng thì mỗi lần bốc một số"
+    );
+}
+
+/// Chí mạng kỹ năng theo cấu hình (project đặt 11/12): × `skill_crit_multiplier` lên cả phần kiếm và K (hay chỉ phần
+/// kiếm), cộng với nộ đầy, trước hấp thụ; cờ `crit` của BattleCast bật.
+#[test]
+fn skill_crits_follow_the_config() {
+    let always = BattleRules {
+        skill_crit_rate: 100,
+        ..BattleRules::default()
+    };
+    let mut b = crit_battle(100, 1);
+    let kiem = hit3(&b.player, &b.mob, &always);
+    b.player.mp = 100;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &always).unwrap();
+    assert!(c.crit && !c.doubled && !c.missed);
+    assert_eq!(c.damage, round((kiem + 11.0) * 1.5));
+    // Chỉ phần kiếm.
+    let kiem_only = BattleRules {
+        skill_crit_on_k: false,
+        ..always.clone()
+    };
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &kiem_only).unwrap();
+    assert_eq!((c.damage, c.crit), (round(kiem * 1.5) + 11, true));
+    // Hệ số riêng của kỹ năng, không theo `crit_multiplier` của đòn kiếm.
+    let x3 = BattleRules {
+        skill_crit_multiplier: 3.0,
+        crit_multiplier: 1.0,
+        ..always.clone()
+    };
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &x3).unwrap();
+    assert_eq!(c.damage, round((kiem + 11.0) * 3.0));
+    // Nộ đầy: phần kiếm gấp đôi rồi mới chí mạng; nộ về 0.
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    b.player.rage = 100;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &always).unwrap();
+    assert!(c.crit && c.doubled);
+    assert_eq!(c.damage, round((kiem * 2.0 + 11.0) * 1.5));
+    assert_eq!(b.player.rage, 0);
+    // Hấp thụ trừ sau chí mạng, như đòn kiếm.
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    b.mob.absorb = 20;
+    let hp = b.mob.hp;
+    let c = b.cast(Side::Player, &plain(25, 11, 0), &always).unwrap();
+    let crit_dmg = round((kiem + 11.0) * 1.5);
+    assert_eq!(c.damage, round(crit_dmg as f64 * 0.8).max(1));
+    assert_eq!(b.mob.hp, hp - c.damage);
+    // Kỹ năng chỉ hồi máu không có sát thương nên không chí mạng.
+    b.turn = Side::Player;
+    b.player.mp = 100;
+    b.player.hp = 50;
+    let heal = SkillUse::of(Catalog::sample().skill(4001).unwrap(), 1);
+    let c = b.cast(Side::Player, &heal, &always).unwrap();
+    assert_eq!((c.damage, c.crit), (0, false));
+}
+
+/// Tỉ lệ: `skill_crit_rate`% Chí mạng của bên đánh, không quá `crit_cap`; đếm trên nhiều lần tung.
+#[test]
+fn skill_crit_chance_scales_the_crit_stat_and_stops_at_the_cap() {
+    let n = 20_000;
+    let rate = |skill_crit_rate: u32, crit_cap: u32| BattleRules {
+        skill_crit_rate,
+        crit_cap,
+        ..BattleRules::default()
+    };
+    let share = |crit: u32, r: &BattleRules| {
+        let mut b = crit_battle(crit, 77);
+        cast_crits(&mut b, Side::Player, r, n) as f64 / n as f64
+    };
+    for (crit, r, want) in [
+        (40, rate(100, 100), 0.40),
+        (40, rate(50, 100), 0.20),
+        (40, rate(200, 100), 0.80),
+        (40, rate(200, 30), 0.30),
+        (100, rate(100, 25), 0.25),
+        (300, rate(100, 100), 1.0),
+        (40, rate(100, 0), 0.0),
+    ] {
+        let got = share(crit, &r);
+        assert!(
+            (got - want).abs() < 0.015,
+            "Chí mạng {crit}, rate {}, cap {}: {got} ≠ {want}",
+            r.skill_crit_rate,
+            r.crit_cap
+        );
+    }
+    assert_eq!(
+        skill_crit_chance(
+            &Fighter {
+                crit: 40,
+                ..player()
+            },
+            &rate(250, 100)
+        ),
+        100.0
+    );
+}
+
+/// `crit_cap` cũng là trần của đòn kiếm (mặc định 100 = như cũ); xem trước PvP theo cùng trần.
+#[test]
+fn crit_cap_limits_sword_crits_and_the_pvp_preview() {
+    let d = player();
+    let a = Fighter {
+        crit: 80,
+        ..player()
+    };
+    let share = |r: &BattleRules| {
+        let mut rng = Rng::new(3);
+        let n = 20_000;
+        let crits = (0..n)
+            .filter(|_| {
+                let mut rage = 0;
+                sword_hit(&mut rng, &mut rage, &a, &d, 3, 0, false, r).crit
+            })
+            .count();
+        crits as f64 / n as f64
+    };
+    let def = BattleRules::default();
+    assert!((share(&def) - 0.8).abs() < 0.015);
+    let cap = BattleRules {
+        crit_cap: 50,
+        ..BattleRules::default()
+    };
+    assert!((share(&cap) - 0.5).abs() < 0.015);
+    let none = BattleRules {
+        crit_cap: 0,
+        ..BattleRules::default()
+    };
+    assert_eq!(share(&none), 0.0);
+    // Đòn kiếm không theo `skill_crit_rate`.
+    let skill_only = BattleRules {
+        skill_crit_rate: 0,
+        crit_cap: 100,
+        ..BattleRules::default()
+    };
+    assert!((share(&skill_only) - 0.8).abs() < 0.015);
+    assert_eq!(pvp::preview(&a, &d, &def).crit, 0.8);
+    assert_eq!(pvp::preview(&a, &d, &cap).crit, 0.5);
+}
+
+/// Quái theo Chí mạng của nó (mặc định 0 nên không chí mạng); trận hai người chơi cùng luật.
+#[test]
+fn mobs_and_duels_use_the_same_skill_crit_rule() {
+    let always = BattleRules {
+        skill_crit_rate: 100,
+        ..BattleRules::default()
+    };
+    let mut b = crit_battle(0, 4);
+    b.player.hp = 100_000_000;
+    b.player.max_hp = 100_000_000;
+    assert_eq!(b.mob.crit, 0);
+    assert_eq!(cast_crits(&mut b, Side::Mob, &always, 100), 0);
+    b.mob.crit = 100;
+    assert_eq!(cast_crits(&mut b, Side::Mob, &always, 100), 100);
+
+    let a = Fighter {
+        crit: 100,
+        hp: 1_000_000,
+        max_hp: 1_000_000,
+        mp: 100,
+        ..player()
+    };
+    let mut duel = Battle::pvp(a, a, Side::Player, Rng::new(8));
+    let kiem = pvp::pvp_hit3(&duel.player, &duel.mob);
+    let c = duel.cast(Side::Player, &plain(25, 11, 0), &always).unwrap();
+    assert!(c.crit);
+    assert_eq!(c.damage, round((kiem + 11.0) * 1.5));
+    duel.turn = Side::Player;
+    duel.player.mp = 100;
+    let c = duel
+        .cast(Side::Player, &plain(25, 11, 0), &BattleRules::default())
+        .unwrap();
+    assert!(!c.crit);
+}

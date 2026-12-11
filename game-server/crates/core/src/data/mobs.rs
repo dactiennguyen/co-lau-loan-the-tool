@@ -135,6 +135,15 @@ pub struct BattleRules {
     pub defense_k: f64,
     pub miss_scale: f64,
     pub crit_multiplier: f64,
+    /// Trần % chí mạng của mọi đòn (kiếm và kỹ năng): Chí mạng của bên đánh lớn hơn thì tính bằng số này. 100 = không trần.
+    pub crit_cap: u32,
+    /// % Chí mạng của bên đánh áp cho đòn kỹ năng có K: 0 = kỹ năng không chí mạng (game gốc [Đo]), 100 = cùng tỉ lệ đòn
+    /// kiếm, 200 = gấp đôi (vẫn không quá `crit_cap`). Project đặt 11/12 theo chủ game, docs/rules/battle.md#chí-mạng-kỹ-năng.
+    pub skill_crit_rate: u32,
+    /// Sát thương kỹ năng chí mạng nhân số này.
+    pub skill_crit_multiplier: f64,
+    /// Kỹ năng chí mạng nhân cả K (`true`) hay chỉ phần kiếm `W × (3 + số kiếm)`.
+    pub skill_crit_on_k: bool,
     pub exp_per_drop: u64,
     pub exp_per_star: u64,
     /// Ô đã bỏ (thỏi vàng nay cộng điểm thanh vàng: `[gold_bar] points_per_gold`): còn đọc để bản sửa `battle` lưu
@@ -173,6 +182,10 @@ impl Default for BattleRules {
             defense_k: 200.0,
             miss_scale: 130.0,
             crit_multiplier: 1.5,
+            crit_cap: 100,
+            skill_crit_rate: 0,
+            skill_crit_multiplier: 1.5,
+            skill_crit_on_k: true,
             exp_per_drop: 2,
             exp_per_star: 4,
             xu_per_gold: Dropped,
@@ -400,6 +413,24 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     if b.crit_multiplier < 1.0 {
         out.push("battle: crit_multiplier phải ≥ 1 (đòn chí mạng không nhỏ hơn đòn thường)".into());
     }
+    if b.skill_crit_multiplier < 1.0 {
+        out.push(
+            "battle: skill_crit_multiplier phải ≥ 1 (kỹ năng chí mạng không nhỏ hơn thường)".into(),
+        );
+    }
+    if b.crit_multiplier > CRIT_MUL_MAX || b.skill_crit_multiplier > CRIT_MUL_MAX {
+        out.push(format!(
+            "battle: crit_multiplier, skill_crit_multiplier cần 1–{CRIT_MUL_MAX}"
+        ));
+    }
+    if b.crit_cap > 100 {
+        out.push("battle: crit_cap cần 0–100 (%)".into());
+    }
+    if b.skill_crit_rate > SKILL_CRIT_RATE_MAX {
+        out.push(format!(
+            "battle: skill_crit_rate cần 0–{SKILL_CRIT_RATE_MAX} (%)"
+        ));
+    }
     if b.level_gap > 1.0 || b.exp_gap_penalty > 1.0 || b.exp_gap_bonus > 1.0 {
         out.push(
             "battle: level_gap, exp_gap_penalty, exp_gap_bonus cần 0–1 (mỗi cấp tối đa 100%)"
@@ -416,5 +447,9 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
 /// Số mũ, hệ số tối đa của công thức EXP quái và EXP mất khi thua (`check_battle`).
 const POW_MAX: f64 = 3.0;
 const MUL_MAX: f64 = 1000.0;
+/// Hệ số chí mạng tối đa (ô của trang quản trị cũng tới 100).
+const CRIT_MUL_MAX: f64 = 100.0;
+/// `skill_crit_rate` tối đa: kỹ năng chí mạng tới 5 lần tỉ lệ đòn kiếm (vẫn dưới `crit_cap`).
+const SKILL_CRIT_RATE_MAX: u32 = 500;
 /// Chênh cấp tối đa của `exp_bonus_levels`, `reward_max_gap` (cấp tối đa của bảng EXP là 1.000).
 const LEVEL_GAP_MAX: u16 = 1000;

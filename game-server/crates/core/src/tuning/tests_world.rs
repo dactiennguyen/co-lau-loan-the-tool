@@ -457,3 +457,86 @@ fn luyen_nguc_percents_edit_and_floors_stay() {
     );
     assert!(reset(&next, &def, LUYEN_NGUC).unwrap().luyen_nguc == def.luyen_nguc);
 }
+
+/// Chí mạng kỹ năng (project đặt 11/12): bốn ô mới sửa được ở khoá `battle`, có kiểm biên.
+#[test]
+fn battle_skill_crit_edits_and_checks() {
+    let def = cat();
+    assert_eq!(
+        (
+            def.battle.skill_crit_rate,
+            def.battle.crit_cap,
+            def.battle.skill_crit_multiplier,
+            def.battle.skill_crit_on_k
+        ),
+        (0, 100, 1.5, true),
+        "world.toml giữ luật game gốc"
+    );
+    let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    for k in [
+        "skill_crit_rate",
+        "crit_cap",
+        "skill_crit_multiplier",
+        "skill_crit_on_k",
+    ] {
+        assert!(v.get(k).is_some(), "trang quản trị thấy {k}");
+    }
+    v["skill_crit_rate"] = json!(150);
+    v["crit_cap"] = json!(60);
+    v["skill_crit_multiplier"] = json!(2.25);
+    v["skill_crit_on_k"] = json!(false);
+    v["crit_multiplier"] = json!(1.8);
+    let p = Patch::from_json(BATTLE, &v).unwrap();
+    assert!(locked(&p, &def).is_empty());
+    let next = patched(&def, &def, &p).unwrap();
+    let b = &next.battle;
+    assert_eq!(
+        (
+            b.skill_crit_rate,
+            b.crit_cap,
+            b.skill_crit_multiplier,
+            b.skill_crit_on_k,
+            b.crit_multiplier
+        ),
+        (150, 60, 2.25, false, 1.8)
+    );
+    for (k, val, msg) in [
+        (
+            "skill_crit_multiplier",
+            json!(0.9),
+            "skill_crit_multiplier phải ≥ 1",
+        ),
+        (
+            "skill_crit_multiplier",
+            json!(101.0),
+            "skill_crit_multiplier cần 1–100",
+        ),
+        (
+            "crit_multiplier",
+            json!(150.0),
+            "crit_multiplier, skill_crit_multiplier cần 1–100",
+        ),
+        ("crit_cap", json!(101), "crit_cap cần 0–100"),
+        ("skill_crit_rate", json!(501), "skill_crit_rate cần 0–500"),
+    ] {
+        let mut bad = v.clone();
+        bad[k] = val;
+        let e = patched(&def, &def, &Patch::from_json(BATTLE, &bad).unwrap()).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(msg)), "{k}: {e:?}");
+    }
+    // Bản sửa `battle` lưu trước khi có bốn ô vẫn đọc được: ô thiếu lấy mặc định (như game gốc).
+    let mut old = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    for k in [
+        "skill_crit_rate",
+        "crit_cap",
+        "skill_crit_multiplier",
+        "skill_crit_on_k",
+    ] {
+        old.as_object_mut().unwrap().remove(k);
+    }
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &old).unwrap()).unwrap();
+    assert_eq!(
+        (next.battle.skill_crit_rate, next.battle.crit_cap),
+        (0, 100)
+    );
+}

@@ -240,6 +240,10 @@ level_gap = 0.0175
 defense_k = 200.0
 miss_scale = 130.0
 crit_multiplier = 1.5
+crit_cap = 100        # trần % chí mạng mọi đòn
+skill_crit_rate = 0   # chí mạng kỹ năng (battle.md#chí-mạng-kỹ-năng): % Chí mạng áp cho kỹ năng, 0 = game gốc
+skill_crit_multiplier = 1.5
+skill_crit_on_k = true
 exp_per_drop = 2      # EXP mỗi giọt nước, mỗi sao (thỏi vàng: [gold_bar], gold-bar.md)
 exp_per_star = 4
 mob_exp_mul = 1.113

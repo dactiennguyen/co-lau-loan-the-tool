@@ -14,6 +14,13 @@ export interface BattleRules {
   defense_k: number
   miss_scale: number
   crit_multiplier: number
+  /** Trần % chí mạng mọi đòn, 0–100. */
+  crit_cap: number
+  /** % Chí mạng áp cho kỹ năng có K, 0–500 (0 = game gốc: kỹ năng không chí mạng). */
+  skill_crit_rate: number
+  skill_crit_multiplier: number
+  /** Chí mạng nhân cả K (true) hay chỉ phần kiếm. */
+  skill_crit_on_k: boolean
   exp_per_drop: number
   exp_per_star: number
   mob_exp_mul: number

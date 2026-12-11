@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Card, Col, Descriptions, Form, Row, Space, Typography } from 'antd'
+import { Card, Col, Descriptions, Form, Row, Space, Switch, Typography } from 'antd'
 import { Explain, Rate } from '@/components/config/Explain'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
@@ -13,10 +13,15 @@ const MUL_MAX = 1000
 const LEVEL_GAP_MAX = 1000
 const U8_MAX = 255
 const PER_ITEM_MAX = 1_000_000
+const CRIT_MUL_MAX = 100
+const SKILL_CRIT_RATE_MAX = 500
 
 const mobExp = (b: BattleRules, lv: number) => Math.round(b.mob_exp_mul * lv ** b.mob_exp_pow)
 const loseExp = (b: BattleRules, lv: number) => Math.round(b.lose_exp_mul * lv ** b.lose_exp_pow)
 const missPct = (b: BattleRules, diff: number) => 100 / (1 + Math.exp(-diff / b.miss_scale))
+/** % chí mạng đòn kiếm / kỹ năng của người Chí mạng `crit` (như `battle::crit_chance`, `skill_crit_chance` của server). */
+const swordCrit = (b: BattleRules, crit: number) => Math.min(crit, b.crit_cap)
+const skillCrit = (b: BattleRules, crit: number) => Math.min((crit * b.skill_crit_rate) / 100, b.crit_cap)
 
 /** Luật trận (khoá `battle`, `[battle]` của world.toml): lượt, sát thương, EXP và Xu thắng trận, thua trận, độ bền. */
 export function BattleRulesPage() {
@@ -37,7 +42,11 @@ export function BattleRulesPage() {
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Explain title="Cách tính">
             Đòn 3 kiếm = Tấn công × (1 + {num(b.level_gap * 100)}% × chênh cấp) × {num(b.defense_k)} / ({num(b.defense_k)} + P.Thủ). Hụt
-            theo Né tránh − Chính xác (thang {num(b.miss_scale)}). Chí mạng × {num(b.crit_multiplier)}. Thắng quái: EXP gốc của quái
+            theo Né tránh − Chính xác (thang {num(b.miss_scale)}). Đòn kiếm chí mạng × {num(b.crit_multiplier)}
+            {b.skill_crit_rate > 0
+              ? `; kỹ năng chí mạng ở ${num(b.skill_crit_rate)}% Chí mạng, × ${num(b.skill_crit_multiplier)} ${b.skill_crit_on_k ? 'cả phần kiếm và sát thương kỹ năng' : 'phần kiếm'}`
+              : '; kỹ năng không chí mạng (như game gốc)'}
+            {b.crit_cap < 100 ? `; chí mạng tối đa ${b.crit_cap}%` : ''}. Thắng quái: EXP gốc của quái
             (quái không khai EXP thì {num(b.mob_exp_mul, 3)} × cấp^{num(b.mob_exp_pow, 3)}), cao hơn quái mỗi cấp −
             {num(b.exp_gap_penalty * 100)}%, thấp hơn mỗi cấp +{num(b.exp_gap_bonus * 100)}% (tối đa {b.exp_bonus_levels} cấp); thêm{' '}
             {b.exp_per_drop} EXP mỗi giọt nước, {b.exp_per_star} EXP mỗi sao ăn được. Thỏi vàng không cho Xu: mỗi thỏi cộng điểm vào Thanh
@@ -76,11 +85,32 @@ export function BattleRulesPage() {
                   <Form.Item label="Hằng số phòng thủ" extra={`Sát thương × k / (k + P.Thủ): P.Thủ 100 còn ${num((b.defense_k / (b.defense_k + 100)) * 100)}%`}>
                     <DecimalInput min={1} step={10} value={b.defense_k} onChange={(v) => set((d) => void (d.defense_k = v))} />
                   </Form.Item>
-                  <Form.Item label="Thang hụt" extra="Càng lớn thì chênh Né tránh − Chính xác càng ít đổi tỉ lệ hụt">
+                  <Form.Item label="Thang hụt" extra="Càng lớn thì chênh Né tránh − Chính xác càng ít đổi tỉ lệ hụt" style={{ marginBottom: 0 }}>
                     <DecimalInput min={1} step={10} value={b.miss_scale} onChange={(v) => set((d) => void (d.miss_scale = v))} />
                   </Form.Item>
-                  <Form.Item label="Chí mạng nhân" extra="≥ 1" style={{ marginBottom: 0 }}>
-                    <DecimalInput min={1} max={100} step={0.1} value={b.crit_multiplier} onChange={(v) => set((d) => void (d.crit_multiplier = v))} />
+                </Form>
+              </Card>
+            </Col>
+            <Col xs={24} xl={12}>
+              <Card size="small" title="Chí mạng">
+                <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', columnGap: 16 }}>
+                  <Form.Item label="Đòn kiếm chí mạng nhân" extra="Game gốc × 1,5">
+                    <DecimalInput min={1} max={CRIT_MUL_MAX} step={0.1} value={b.crit_multiplier} onChange={(v) => set((d) => void (d.crit_multiplier = v))} />
+                  </Form.Item>
+                  <Form.Item label="Chí mạng tối đa" extra="Trần % chí mạng mọi đòn (kiếm, kỹ năng), người và quái. 100 = không trần">
+                    <IntInput min={0} max={100} width={100} suffix="%" value={b.crit_cap} onChange={(v) => set((d) => void (d.crit_cap = v))} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Kỹ năng chí mạng theo"
+                    extra={`% chỉ số Chí mạng áp cho kỹ năng có sát thương. 0 = như game gốc (kỹ năng không chí mạng), 100 = như đòn kiếm. Chí mạng 40%: kỹ năng ${num(skillCrit(b, 40))}%, đòn kiếm ${num(swordCrit(b, 40))}%`}
+                  >
+                    <IntInput min={0} max={SKILL_CRIT_RATE_MAX} width={110} suffix="%" value={b.skill_crit_rate} onChange={(v) => set((d) => void (d.skill_crit_rate = v))} />
+                  </Form.Item>
+                  <Form.Item label="Kỹ năng chí mạng nhân" extra="Riêng của kỹ năng, không theo ô đòn kiếm">
+                    <DecimalInput min={1} max={CRIT_MUL_MAX} step={0.1} value={b.skill_crit_multiplier} onChange={(v) => set((d) => void (d.skill_crit_multiplier = v))} />
+                  </Form.Item>
+                  <Form.Item label="Nhân cả sát thương kỹ năng" extra="Bật: cả phần kiếm W × (3 + số kiếm) và sát thương riêng K. Tắt: chỉ phần kiếm" style={{ marginBottom: 0 }}>
+                    <Switch checked={b.skill_crit_on_k} onChange={(v) => set((d) => void (d.skill_crit_on_k = v))} />
                   </Form.Item>
                 </Form>
               </Card>
