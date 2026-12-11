@@ -17,6 +17,24 @@ Nhẫn tầng N là phần tử thứ N của `smith.ring_tiers` (375 Tầng 1, 
 Luyện Ngục, [smith.md](smith.md)). Nhẫn tầng cao dùng được ở tầng thấp, như mô tả món của game gốc [Bảng 29].
 Cổng Luyện Ngục (M15), Luyện Ngục 5, 6 (M22, M23, không có quái) và Hang Bạch Hổ (M24) không cần nhẫn.
 
+### Icon nhẫn theo tầng
+
+Game gốc vẽ cả 4 nhẫn bằng cùng icon 157 (nhẫn đầu lâu tím) [Bảng 29]. Bản làm lại [project đặt, chủ game chọn]: giữ
+dáng nhẫn, mỗi tầng một màu, không ghi số. Icon mới đổi màu dải nhẫn từ i157 bằng
+`design/ring-ln/recolor.py` (i157 không sửa); số icon chỉ thêm mới, không ghi đè.
+
+| Tầng | Món | Icon | Màu |
+|---|---|---|---|
+| 1 | 375 | 157 (ảnh gốc) | tím |
+| 2 | 402 | 401 | xanh lam |
+| 3 | 405 | 402 | đỏ |
+| 4 | 408 | 403 | vàng kim |
+| 5 | (chưa có món) | 404 | bạc |
+| 6 | (chưa có món) | 405 | đen ánh đỏ |
+
+Tầng mới: thêm một dòng vào `TIERS` của script, lấy số icon trống kế tiếp, đặt `icon` của món trong `data/items.json`,
+chạy `npm run export:items` (client) và tạo `data/icons/i<icon>.webp` (admin). Chỉ client đổi; server không gửi số icon.
+
 ## Vào tầng
 
 Đi tới tầng N (qua cổng của M15 hay Bản đồ thế giới) mà **không đeo** nhẫn tầng ≥ N còn độ bền thì server gửi Notice

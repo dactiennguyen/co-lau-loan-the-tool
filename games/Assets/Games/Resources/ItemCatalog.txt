@@ -434,13 +434,13 @@ I	398	4	164	130100	7	51	2	1	300	Cánh Quỷ cấp 3	Cánh cấp 3, quà VIP 10.	
 I	399	5	165	-1	1	101	2	1	300	Huyết Châu		5
 I	400	5	165	-1	2	101	2	1	300	Huyết Châu		5
 I	401	5	165	-1	4	101	2	1	300	Huyết Châu		5
-I	402	3	157	-1	0	51	2	1	80	Luyện Ngục Tầng 2	Đeo để đánh quái tại Luyện Ngục 1, 2	0
+I	402	3	401	-1	0	51	2	1	80	Luyện Ngục Tầng 2	Đeo để đánh quái tại Luyện Ngục 1, 2	0
 I	403	3	157	-1	2	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 2). Không còn phát cho người chơi.	1
 I	404	3	157	-1	4	1	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 2). Không còn phát cho người chơi.	1
-I	405	3	157	-1	0	51	2	1	120	Luyện Ngục Tầng 3	Đeo để đánh quái tại Luyện Ngục 1, 2, 3	0
+I	405	3	402	-1	0	51	2	1	120	Luyện Ngục Tầng 3	Đeo để đánh quái tại Luyện Ngục 1, 2, 3	0
 I	406	3	157	-1	2	1	2	1	120	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 3). Không còn phát cho người chơi.	1
 I	407	3	157	-1	4	1	2	1	120	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 3). Không còn phát cho người chơi.	1
-I	408	3	157	-1	0	101	2	1	150	Luyện Ngục Tầng 4	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4	0
+I	408	3	403	-1	0	101	2	1	150	Luyện Ngục Tầng 4	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4	0
 I	409	3	157	-1	2	1	2	1	240	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 4). Không còn phát cho người chơi.	1
 I	410	3	157	-1	4	1	2	1	240	Ngừng dùng	Mẫu trang bị cũ trước V3 (Luyện Ngục Tầng 4). Không còn phát cho người chơi.	1
 I	411	10	167	-1	0	1	2	999	0	Đá cấp 1	Nguyên liệu nâng cấp vật phẩm	0
