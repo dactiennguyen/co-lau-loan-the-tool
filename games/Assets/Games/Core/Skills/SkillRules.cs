@@ -133,8 +133,6 @@ namespace Games.Core.Skills
             return list;
         }
 
-        public static int Toggle(int current, int id) => current == id ? TreeAuto.None : id;
-
         // docs/app/checklist/05-skill-select-logic.md#đối-chiếu-codex-bước-3
         public static string Note(IReadOnlyList<OwnedSkill> owned, SkillTree tree, int selected)
         {

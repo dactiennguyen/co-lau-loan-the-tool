@@ -22,7 +22,7 @@ namespace Games.UI.Specs
         /// </summary>
         public static class Portrait
         {
-            /// <summary>Cột khi mở hết, có kỹ năng đã học: 816 trước 06/12 + mục "Chưởng ưu tiên" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
+            /// <summary>Cột khi mở hết, có kỹ năng đã học: 816 trước 06/12 + mục "Chưởng tự đánh dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
             /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.</summary>
             public const float ContentH = 908;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
@@ -134,8 +134,8 @@ namespace Games.UI.Specs
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
-        /// <summary>Mục "Chưởng ưu tiên" (06/12, phần thêm của bản làm lại): dải icon kỹ năng đã học như dải kỹ năng của 1.2.0 (icon 42
-        /// bước 52, ô tích 24 giữa dưới icon cách 4, dải cao 70); 9 icon vừa rộng 460. Icon là ô thứ <c>mã % 1000</c> của dải
+        /// <summary>Mục "Chưởng tự đánh dùng" (06/12, tích nhiều từ 11/12; phần thêm của bản làm lại): dải icon kỹ năng đã học như
+        /// dải kỹ năng của 1.2.0 (icon 42 bước 52, ô tích 24 giữa dưới icon cách 4, dải cao 70); 9 icon vừa rộng 460. Icon là ô thứ <c>mã % 1000</c> của dải
         /// <c>skill</c> + hệ (9 ô), như tab Kỹ năng.</summary>
         public static class Skill
         {
@@ -144,6 +144,7 @@ namespace Games.UI.Specs
             public static string Title => L.T("auto.window.skill_title");
             public static string Hint => L.T("auto.window.skill_hint");
             public static string None => L.T("auto.window.skill_none");
+            public static string Many(int count) => L.F("auto.window.skill_many", ("count", count));
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng

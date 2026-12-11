@@ -60,7 +60,7 @@ namespace Games.EditorTools
                 s.Auto.PickChest = pick; s.Auto.Repair = repair; s.Auto.RepairMask = mask; s.Auto.PickKinds = kinds;
             });
             s.Skills = MockSkills.Build(MockSkills.Element(c), new[] { 1, 1 }, SkillTreeData.Tree);
-            play.Set(new AutoPlayConfig { Skill = SkillTreeSpec.Auto.None, Potion = true, PotionPct = 30 });
+            play.Set(new AutoPlayConfig { Potion = true, PotionPct = 30 });
             HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
             bool open = name == "hud-auto-bottom-open";
             s.Auto.PickChest = open; s.Auto.Repair = open; s.Auto.RepairMask = AutoFarmSpec.Window.RepairMaskDefault;

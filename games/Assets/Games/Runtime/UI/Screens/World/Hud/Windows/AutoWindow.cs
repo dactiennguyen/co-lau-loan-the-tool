@@ -350,8 +350,8 @@ namespace Games.UI.Screens
                 LineSpec.Hint(LevelSpec.HelpLines));
         }
 
-        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng ưu tiên (người dùng 06/12), dựng như dải kỹ năng 1.2.0: icon các kỹ năng
-        // đã học, ô tích dưới icon, chọn một, chạm lại thì bỏ; dòng dưới nói chưởng đã chọn và nội lực cần.
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng tự đánh dùng (người dùng 06/12, tích nhiều từ 11/12), dựng như dải kỹ năng
+        // 1.2.0: icon các kỹ năng đã học, ô tích dưới icon, tích nhiều được, chạm lại thì bỏ; dòng dưới nói các chưởng đã tích.
         void SkillRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
         {
             header("SkillTitle", SkillSpec.Title);
@@ -360,11 +360,16 @@ namespace Games.UI.Screens
             List<OwnedSkill> learned = s.Auto.Skills;
             if (learned.Count == 0)
             {
-                s.Auto.Skill = SkillTreeSpec.Auto.None;
+                s.Auto.PickedSkills.Clear();
                 UiKit.Txt(c, "NoSkill", SkillTreeSpec.Auto.NoneLearned, hint, 0, col.Row(PadSpec.Block, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
                 return;
             }
-            string Note() => s.Auto.Skill < 0 ? SkillSpec.None : SkillRules.Note(learned, SkillTreeData.Tree, s.Auto.Skill);
+            string Note()
+            {
+                List<int> picked = s.Auto.PickedSkills;
+                return picked.Count == 0 ? SkillSpec.None
+                    : picked.Count == 1 ? SkillRules.Note(learned, SkillTreeData.Tree, picked[0]) : SkillSpec.Many(picked.Count);
+            }
             float strip = col.Row(PadSpec.Block, SkillSpec.StripH);
             var boxes = new List<Image>();
             Text note = null;
@@ -376,13 +381,13 @@ namespace Games.UI.Screens
                 string key = SkillTab.IconPrefix + id / SkillSpec.Divisor;
                 icon.sprite = BattleArt.Load() != null ? BattleArt.Load().Cell(key, SkillTab.IconStrip, 1, id % SkillSpec.Divisor, 0) : null;
                 icon.color = icon.sprite != null ? Color.white : HudColorSpec.MissingSprite;
-                Image check = UiKit.Img(c, "SkillCheck " + id, s.Auto.Skill == id ? AutoSpec.CheckOn : AutoSpec.CheckOff, x + SkillSpec.CheckDx,
+                Image check = UiKit.Img(c, "SkillCheck " + id, s.Auto.PickedSkills.Contains(id) ? AutoSpec.CheckOn : AutoSpec.CheckOff, x + SkillSpec.CheckDx,
                     strip + SkillSpec.CheckDy, SkillSpec.CheckSize, SkillSpec.CheckSize);
                 boxes.Add(check);
                 void Pick()
                 {
-                    s.Auto.Skill = SkillRules.Toggle(s.Auto.Skill, id);
-                    for (int j = 0; j < boxes.Count; j++) UiKit.SetSprite(boxes[j], s.Auto.Skill == learned[j].Id ? AutoSpec.CheckOn : AutoSpec.CheckOff);
+                    s.Auto.PickSkill(id);
+                    for (int j = 0; j < boxes.Count; j++) UiKit.SetSprite(boxes[j], s.Auto.PickedSkills.Contains(learned[j].Id) ? AutoSpec.CheckOn : AutoSpec.CheckOff);
                     if (note != null) note.text = Note();
                 }
                 UiKit.Click(icon, Pick).transition = Selectable.Transition.None;

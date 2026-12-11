@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Games.Core.Auth;
@@ -15,7 +16,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] SkillTabScreens =
         {
-            "selfskill", "selfskill-pick", "selfskill-upgrade", "selfskill-points", "selfskill-need", "autoskill", "autoskill-none", "dialogskill",
+            "selfskill", "selfskill-pick", "selfskill-upgrade", "selfskill-points", "selfskill-need", "autoskill", "autoskill-many", "autoskill-none", "dialogskill",
             "selfskill-maxed", "selfskill-wait",
         };
 
@@ -35,9 +36,12 @@ namespace Games.EditorTools
             s.Character.SkillPoints = name == "selfskill" ? 0 : name == "selfskill-points" ? 0 : 50;
             AutoPlayConfig play = app.AutoFarm.Play, settings = play.Copy();
             AfterShot.Add(() => play.Set(settings));
-            play.Set(new AutoPlayConfig { Skill = name == "autoskill" ? element * BattleSkillSpec.Stride : SkillTreeSpec.Auto.None });
+            // autoskill: tích một chưởng (đầu hệ); autoskill-many: tích ba chưởng đã học đầu tiên (tích nhiều từ 11/12).
+            List<int> picked = name == "autoskill" ? new List<int> { element * BattleSkillSpec.Stride }
+                : name == "autoskill-many" ? SkillRules.AutoList(s.Skills).Take(3).Select(o => o.Id).ToList() : new List<int>();
+            play.Set(new AutoPlayConfig { Skills = picked });
             hud.CloseAll();
-            if (!hud.Open(auto ? "auto" : "self-skills")) throw new ArgumentException("WorldHud.Open không mở được");
+            if (!hud.Open(auto ? "auto-level" : "self-skills")) throw new ArgumentException("WorldHud.Open không mở được");
             if (auto) return true;
             int pick = name switch
             {

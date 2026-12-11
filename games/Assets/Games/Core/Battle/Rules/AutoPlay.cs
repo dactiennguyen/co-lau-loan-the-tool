@@ -7,9 +7,9 @@ namespace Games.Core.Battle.Rules
 {
     public sealed class AutoPlayConfig
     {
-        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (mã kỹ năng, −1 không chọn): đủ nội lực thì tự đánh dùng chưởng này, chưa đủ thì
-        /// để dành nội lực cho nó (<c>AutoActions.Choose</c>).</summary>
-        public int Skill = TreeAuto.None;
+        /// <summary>Các chưởng tích trong cửa sổ Tự động (mã kỹ năng, theo thứ tự đã học; chủ game 11/12). Rỗng: tự đánh tự cân mọi
+        /// chưởng đã học; có: chỉ tự cân giữa các chưởng này (<c>AutoAi.Usable</c>).</summary>
+        public List<int> Skills = new List<int>();
         public bool Potion = true;
         public int PotionPct = TreeAuto.DefaultPotionPct;
         public bool PotionTaken;
@@ -26,13 +26,18 @@ namespace Games.Core.Battle.Rules
         /// <summary>Trận mới, hết phiên (<c>sqa.a()</c>): quên đã uống bình máu.</summary>
         public void Clear() => PotionTaken = false;
 
-        /// <summary>Bản sao nông (mảng <see cref="PieceOrder"/> dùng chung).</summary>
-        public AutoPlayConfig Copy() => (AutoPlayConfig)MemberwiseClone();
+        /// <summary>Bản sao (mảng <see cref="PieceOrder"/> dùng chung, danh sách <see cref="Skills"/> chép riêng).</summary>
+        public AutoPlayConfig Copy()
+        {
+            var c = (AutoPlayConfig)MemberwiseClone();
+            c.Skills = new List<int>(Skills);
+            return c;
+        }
 
         /// <summary>Chép mọi giá trị của <paramref name="other"/> vào bộ này (người đang giữ bộ này thấy ngay).</summary>
         public void Set(AutoPlayConfig other)
         {
-            Skill = other.Skill;
+            Skills = new List<int>(other.Skills);
             Potion = other.Potion;
             PotionPct = other.PotionPct;
             PotionTaken = other.PotionTaken;

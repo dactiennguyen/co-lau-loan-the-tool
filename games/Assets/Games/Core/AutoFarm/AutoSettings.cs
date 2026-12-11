@@ -16,7 +16,8 @@ namespace Games.Core.AutoFarm
     public sealed class AutoSettings
     {
         public List<int> Mobs = new List<int>();
-        public int Skill = TreeAuto.None;
+        /// <summary>Các chưởng tích cho tự đánh dùng (rỗng: tự cân mọi chưởng đã học; <see cref="AutoPlayConfig.Skills"/>).</summary>
+        public List<int> Skills = new List<int>();
         public bool Potion = true;
         public int PotionPct = TreeAuto.DefaultPotionPct;
         public int Level = AutoPlaySpec.Levels.Default;
@@ -24,19 +25,19 @@ namespace Games.Core.AutoFarm
         /// <summary>Thua đủ chừng này trận trong lần chạy thì dừng; 0 là không dừng (phần thêm của bản làm lại).</summary>
         public int LossLimit = AutoFarmSpec.Loop.LossLimitDefault;
 
-        /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng, bit 1 khi bật bình máu.</summary>
-        public int Flags => (Skill != TreeAuto.None ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);
+        /// <summary><c>sqc.a()</c> 0x19d1ee0: bit 0 khi có kỹ năng tự dùng (bản làm lại: có tích chưởng), bit 1 khi bật bình máu.</summary>
+        public int Flags => (Skills.Count > 0 ? AutoFarmSpec.FlagSkill : 0) | (Potion ? AutoFarmSpec.FlagPotion : 0);
 
         public AutoSettings Copy() => new AutoSettings
         {
-            Mobs = new List<int>(Mobs), Skill = Skill, Potion = Potion, PotionPct = PotionPct, Level = Level, PieceOrder = (int[])PieceOrder.Clone(),
+            Mobs = new List<int>(Mobs), Skills = new List<int>(Skills), Potion = Potion, PotionPct = PotionPct, Level = Level, PieceOrder = (int[])PieceOrder.Clone(),
             LossLimit = LossLimit,
         };
 
         /// <summary>Đưa vào cài đặt tự chơi trong trận (<see cref="AutoFarmController.Play"/>).</summary>
         public void Apply(AutoPlayConfig c)
         {
-            c.Skill = Skill;
+            c.Skills = new List<int>(Skills);
             c.Potion = Potion;
             c.PotionPct = PotionPct;
             c.Level = AutoPlaySpec.Levels.Clamp(Level);
@@ -45,11 +46,13 @@ namespace Games.Core.AutoFarm
 
         public static AutoSettings From(AutoPlayConfig c, IEnumerable<int> mobs) => new AutoSettings
         {
-            Mobs = new List<int>(mobs), Skill = c.Skill, Potion = c.Potion, PotionPct = c.PotionPct, Level = c.Level, PieceOrder = (int[])c.PieceOrder.Clone(),
+            Mobs = new List<int>(mobs), Skills = new List<int>(c.Skills), Potion = c.Potion, PotionPct = c.PotionPct, Level = c.Level, PieceOrder = (int[])c.PieceOrder.Clone(),
         };
 
-        /// <summary><c>quái,quái;kỹ năng;bình (0/1);%;mức;thứ tự;thua tối đa</c>.</summary>
-        public string Write() => string.Join(";", string.Join(",", Mobs), Skill.ToString(CultureInfo.InvariantCulture), Potion ? "1" : "0",
+        /// <summary><c>quái,quái;kỹ năng,kỹ năng;bình (0/1);%;mức;thứ tự;thua tối đa</c>; không tích chưởng nào thì ô kỹ năng là −1 (như
+        /// chuỗi cũ một kỹ năng).</summary>
+        public string Write() => string.Join(";", string.Join(",", Mobs),
+            Skills.Count == 0 ? TreeAuto.None.ToString(CultureInfo.InvariantCulture) : string.Join(",", Skills), Potion ? "1" : "0",
             PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder),
             LossLimit.ToString(CultureInfo.InvariantCulture));
 
@@ -72,7 +75,10 @@ namespace Games.Core.AutoFarm
             foreach (string m in p[0].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                 if (int.TryParse(m, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)) s.Mobs.Add(id);
                 else return null;
-            if (!int.TryParse(p[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.Skill)) return null;
+            // Chuỗi cũ (trước 11/12) có một mã hay −1: đọc như danh sách một phần tử, số âm là không tích.
+            foreach (string k in p[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                if (!int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skill)) return null;
+                else if (skill >= 0 && !s.Skills.Contains(skill)) s.Skills.Add(skill);
             s.Potion = p[2] == "1";
             if (!int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.PotionPct)) return null;
             if (!int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.Level)) return null;

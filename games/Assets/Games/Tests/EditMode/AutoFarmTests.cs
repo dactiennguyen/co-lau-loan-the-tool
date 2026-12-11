@@ -19,7 +19,7 @@ namespace Games.Tests.EditMode
             _farm = new AutoFarmController(_io);
         }
 
-        static AutoSettings Mobs(params int[] ids) => new AutoSettings { Mobs = new List<int>(ids), Skill = 2003, Potion = true };
+        static AutoSettings Mobs(params int[] ids) => new AutoSettings { Mobs = new List<int>(ids), Skills = new List<int> { 2003 }, Potion = true };
 
         static AutoStatus St(int kind, bool running, long left = 3_600_000, int code = 0, string text = "") =>
             new AutoStatus { Kind = kind, Code = code, Text = text, Running = running, LeftMs = left, Level = 10 };
@@ -125,7 +125,8 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(10, old.LossLimit);
             AutoSettings bad = AutoSettings.Parse("7;2003;1;30;1;0,1,2,3,5,4,6;99999999999");
             Assert.IsNotNull(bad, "số trận thua hỏng không làm mất cả bộ cài đặt");
-            Assert.AreEqual((10, 2003), (bad.LossLimit, bad.Skill));
+            Assert.AreEqual(10, bad.LossLimit);
+            CollectionAssert.AreEqual(new[] { 2003 }, bad.Skills);
             CollectionAssert.AreEqual(new[] { 7 }, bad.Mobs);
             Assert.AreEqual(10, AutoSettings.ReadLossLimit(""), "rỗng → mặc định");
             Assert.AreEqual(0, AutoSettings.ReadLossLimit("0"));
@@ -471,15 +472,23 @@ namespace Games.Tests.EditMode
         [Test]
         public void Settings_round_trip_and_flags_follow_sqc_a()
         {
-            var s = new AutoSettings { Mobs = new List<int> { 3, 9 }, Skill = 2003, Potion = false, PotionPct = 45, Level = 0, PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 } };
+            var s = new AutoSettings { Mobs = new List<int> { 3, 9 }, Skills = new List<int> { 2003, 2005 }, Potion = false, PotionPct = 45, Level = 0, PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 } };
             Assert.AreEqual(AutoFarmSpec.FlagSkill, s.Flags);
             AutoSettings back = AutoSettings.Parse(s.Write());
             CollectionAssert.AreEqual(s.Mobs, back.Mobs);
-            Assert.AreEqual((2003, false, 45, 0), (back.Skill, back.Potion, back.PotionPct, back.Level));
+            CollectionAssert.AreEqual(new[] { 2003, 2005 }, back.Skills);
+            Assert.AreEqual((false, 45, 0), (back.Potion, back.PotionPct, back.Level));
             CollectionAssert.AreEqual(s.PieceOrder, back.PieceOrder);
             Assert.IsNull(AutoSettings.Parse("1;2"));
             Assert.IsNull(AutoSettings.Parse("1;2;1;30;1;0,0,1,2,3,4,5"), "thứ tự lặp");
             Assert.AreEqual(AutoFarmSpec.FlagSkill | AutoFarmSpec.FlagPotion, Mobs(1).Flags);
+            var none = new AutoSettings { Mobs = new List<int> { 3 } };
+            Assert.AreEqual(AutoFarmSpec.FlagPotion, none.Flags, "không tích chưởng: không bật bit kỹ năng");
+            StringAssert.Contains(";-1;", none.Write(), "không tích: ô kỹ năng −1 như chuỗi cũ");
+            CollectionAssert.IsEmpty(AutoSettings.Parse(none.Write()).Skills);
+            CollectionAssert.AreEqual(new[] { 2003 }, AutoSettings.Parse("3;2003;1;30;1;0,1,2,3,4,5,6").Skills, "chuỗi cũ một kỹ năng");
+            CollectionAssert.IsEmpty(AutoSettings.Parse("3;-1;1;30;1;0,1,2,3,4,5,6").Skills, "chuỗi cũ không kỹ năng");
+            Assert.IsNull(AutoSettings.Parse("3;20x3;1;30;1;0,1,2,3,4,5,6"), "mã kỹ năng hỏng");
         }
 
         static MapLayout Floor()

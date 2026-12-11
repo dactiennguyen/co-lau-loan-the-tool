@@ -266,29 +266,32 @@ namespace Games.Tests
             }
         }
 
-        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng ưu tiên chọn một, chạm lại thì bỏ, ghi thẳng vào AutoPlayConfig.Skill.
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng tự đánh dùng tích nhiều (chủ game 11/12), chạm lại thì bỏ, ghi thẳng vào
+        // AutoPlayConfig.Skills theo thứ tự đã học.
         [Test]
-        public void Preferred_skill_strip_picks_one_and_toggles_off()
+        public void Skill_strip_picks_many_in_learnt_order_and_toggles_off()
         {
             LogAssert.ignoreFailingMessages = true;
             (GameObject canvas, Transform root, WorldHud hud) = OpenWindow(before: h =>
             {
                 h.State.Skills = Learnt(4000, 4001, 4005);
                 h.State.Skills.Add(new OwnedSkill(4002, 0, 50));
-                h.State.Auto.Skill = SkillTreeSpec.Auto.None;
+                h.State.Auto.PickedSkills.Clear();
             });
             try
             {
                 Assert.IsFalse(Exists(root, "Skill 4002"), "kỹ năng chưa học không có trong dải");
                 Assert.AreEqual(AutoSpec.Skill.None, Find<Text>(root, "SkillNote").text);
                 Find<Button>(root, "Skill 4005").onClick.Invoke();
-                Assert.AreEqual(4005, hud.State.Auto.Skill);
-                Assert.AreEqual(4005, hud.State.Auto.Config.Skill, "tự đánh đọc AutoPlayConfig.Skill");
-                StringAssert.StartsWith(SkillTreeSpec.Auto.Picked, Find<Text>(root, "SkillNote").text);
+                CollectionAssert.AreEqual(new[] { 4005 }, hud.State.Auto.Config.Skills, "tự đánh đọc AutoPlayConfig.Skills");
+                StringAssert.StartsWith(SkillTreeSpec.Auto.Picked, Find<Text>(root, "SkillNote").text, "một chưởng: tên và nội lực cần");
                 Find<Button>(root, "SkillCheck 4000").onClick.Invoke();
-                Assert.AreEqual(4000, hud.State.Auto.Skill, "chọn một");
+                CollectionAssert.AreEqual(new[] { 4000, 4005 }, hud.State.Auto.PickedSkills, "tích thêm, giữ thứ tự đã học");
+                Assert.AreEqual(AutoSpec.Skill.Many(2), Find<Text>(root, "SkillNote").text);
                 Find<Button>(root, "SkillCheck 4000").onClick.Invoke();
-                Assert.AreEqual(SkillTreeSpec.Auto.None, hud.State.Auto.Skill, "chạm lại thì bỏ");
+                CollectionAssert.AreEqual(new[] { 4005 }, hud.State.Auto.PickedSkills, "chạm lại thì bỏ");
+                Find<Button>(root, "Skill 4005").onClick.Invoke();
+                CollectionAssert.IsEmpty(hud.State.Auto.PickedSkills);
                 Assert.AreEqual(AutoSpec.Skill.None, Find<Text>(root, "SkillNote").text);
             }
             finally

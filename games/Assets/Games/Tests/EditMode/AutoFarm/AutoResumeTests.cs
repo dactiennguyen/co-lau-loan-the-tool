@@ -18,7 +18,7 @@ namespace Games.Tests
             _farm = new AutoFarmController(_io);
         }
 
-        static AutoSettings Mobs(params int[] ids) => new AutoSettings { Mobs = new List<int>(ids), Skill = 2003, Potion = true };
+        static AutoSettings Mobs(params int[] ids) => new AutoSettings { Mobs = new List<int>(ids), Skills = new List<int> { 2003 }, Potion = true };
 
         static AutoStatus Started() => new AutoStatus { Kind = AutoMessages.Start, Code = AutoMessages.Ok, Running = true, LeftMs = 3_600_000, Level = 10 };
 

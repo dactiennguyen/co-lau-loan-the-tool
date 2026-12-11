@@ -45,7 +45,23 @@ namespace Games.UI.Screens
 
         public List<AutoMob> Mobs = new List<AutoMob>();
         public List<OwnedSkill> Skills => SkillRules.AutoList(_owner.Skills);
-        public int Skill { get => Config.Skill; set => Config.Skill = value; }
+        /// <summary>Mã các chưởng tích ở mục "Chưởng tự đánh dùng" (<see cref="AutoPlayConfig.Skills"/>), theo thứ tự đã học.</summary>
+        public List<int> PickedSkills => Config.Skills;
+
+        /// <summary>Chạm icon hay ô tích của chưởng <paramref name="id"/>: tích thêm (tích nhiều được, chủ game 11/12), chạm lại thì bỏ.
+        /// Danh sách giữ thứ tự của các chưởng đã học.</summary>
+        public void PickSkill(int id)
+        {
+            if (Config.Skills.Remove(id)) return;
+            Config.Skills.Add(id);
+            List<OwnedSkill> learned = Skills;
+            Config.Skills.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
+            int Rank(int skill)
+            {
+                int i = learned.FindIndex(o => o.Id == skill);
+                return i < 0 ? int.MaxValue : i;
+            }
+        }
         public bool Potion { get => Config.Potion; set => Config.Potion = value; }
         public int PotionPct { get => Config.PotionPct; set => Config.PotionPct = value; }
         public int Level { get => AutoPlaySpec.Levels.Clamp(Config.Level); set => Config.Level = AutoPlaySpec.Levels.Clamp(value); }

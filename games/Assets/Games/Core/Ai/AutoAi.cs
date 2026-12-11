@@ -213,8 +213,8 @@ namespace Games.Core.Ai
         /// <summary>
         /// Việc làm trong lượt của mình (choose_action của runner_v3): <see cref="AutoActions.Best"/> chấm nước đổi chỗ tốt nhất, mọi kỹ
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP; <see cref="AutoActions.Choose"/> lấy việc theo luật người chơi
-        /// (hạ được quái, bình máu lúc nguy, chưởng ưu tiên, bình mana, rồi điểm cao nhất). Bình máu chỉ khi bật, máu
-        /// dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
+        /// (hạ được quái, bình máu lúc nguy, bình mana, rồi điểm cao nhất; kỹ năng chỉ trong các chưởng tích, <see cref="Usable"/>).
+        /// Bình máu chỉ khi bật, máu dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
         /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
         /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
         /// quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
@@ -229,15 +229,14 @@ namespace Games.Core.Ai
             if (!rejected)
                 for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
-            List<SkillEffect> learnt = AutoActions.Learnt(Tree, me, _refused);
+            List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
-            int preferred = Preferred(cfg.Skill, learnt, mine);
-            ScoredAction a = AutoActions.Choose(all, preferred, mine.Hp <= AutoActions.MobThreat(theirs), SavesFor(preferred, learnt, mine.Mana));
+            ScoredAction a = AutoActions.Choose(all, mine.Hp <= AutoActions.MobThreat(theirs));
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -251,31 +250,23 @@ namespace Games.Core.Ai
             }
         }
 
-        // docs/app/auto-fight-levels.md#luật-của-người-chơi
-        /// <summary>Chưởng ưu tiên của cửa sổ Tự động (<c>AutoPlayConfig.Skill</c>) khi dùng được ở lượt này: đã học, máy chủ chưa
-        /// từ chối, thanh nội lực chứa nổi giá của nó, và với chưởng hồi máu thì máu đã mất ít nhất bằng phần nó hồi (đầy máu mà dùng
-        /// là phí nội lực và lượt; mô phỏng 07/12: 28,9 → 25,7 lượt); không thì không có (−1), tự đánh cân mọi kỹ năng như thường.</summary>
-        public static int Preferred(int skill, IReadOnlyList<SkillEffect> learnt, in AiSide mine)
+        // docs/app/auto-fight-levels.md#chưởng-tự-đánh-dùng
+        /// <summary>Chưởng tự đánh được cân ở lượt này (chủ game 11/12): trong <paramref name="learnt"/> (đã học, máy chủ chưa từ chối),
+        /// chỉ các chưởng tích trong cửa sổ Tự động (<paramref name="picked"/>). Không tích chưởng nào, hay không chưởng tích nào còn học
+        /// (cài đặt cũ sau khi tẩy điểm kỹ năng) thì mọi chưởng đã học, như trước khi có ô tích. Chưởng tích bị máy chủ từ chối hết thì
+        /// không dùng chưởng nào (không thay bằng chưởng không tích).</summary>
+        public static List<SkillEffect> Usable(List<SkillEffect> learnt, IReadOnlyList<int>? picked, Fighter me)
         {
-            if (skill < 0 || learnt == null) return SkillTreeSpec.Auto.None;
+            if (picked == null || picked.Count == 0) return learnt;
+            bool anyLearnt = false;
+            foreach (int id in picked)
+                if (me.SkillLevel(id) >= 1) { anyLearnt = true; break; }
+            if (!anyLearnt) return learnt;
+            var only = new List<SkillEffect>();
             foreach (SkillEffect e in learnt)
-                if (e.Id == skill && e.Kind != SkillKind.Unknown && e.Cost <= mine.ManaMax &&
-                    (e.Kind != SkillKind.Heal || mine.HpMax - mine.Hp >= Math.Floor(e.Heal * mine.HpMax)))
-                    return skill;
-            return SkillTreeSpec.Auto.None;
-        }
-
-        // docs/app/auto-fight-levels.md#luật-của-người-chơi
-        /// <summary>Có để dành nội lực cho chưởng ưu tiên khi chưa đủ không: chỉ chưởng đánh (gây sát thương, phá viên, Kiếm lửa), và chỉ
-        /// khi <paramref name="mana"/> đã từ <see cref="AutoAiSpec.Actions.SaveFrom"/> giá của nó; ít hơn thì tự đánh dùng kỹ năng khác như
-        /// thường. Chưởng hồi máu, tăng chỉ số, triệt nội lực thì đủ nội lực mới dùng, không để dành.</summary>
-        public static bool SavesFor(int skill, IReadOnlyList<SkillEffect> learnt, double mana)
-        {
-            if (skill < 0 || learnt == null) return false;
-            foreach (SkillEffect e in learnt)
-                if (e.Id == skill)
-                    return (e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire) && mana >= AutoAiSpec.Actions.SaveFrom * e.Cost;
-            return false;
+                for (int i = 0; i < picked.Count; i++)
+                    if (picked[i] == e.Id) { only.Add(e); break; }
+            return only;
         }
 
         /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng và chưa uống bình máu trong trận; bình nội lực khi

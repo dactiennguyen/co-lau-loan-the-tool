@@ -36,10 +36,11 @@ và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở g
 
 `AutoAi.Decide` (= `choose_action` của runner_v3) gọi `AutoActions.Best` (= `best_action`): mọi hành động chấm trên cùng thang HP, xếp
 điểm cao trước (bằng điểm thì nước đổi viên, rồi kỹ năng, rồi bình). Rồi `AutoActions.Choose` lấy việc của lượt theo
-[luật của người chơi](#luật-của-người-chơi); không chọn chưởng và bình mana không được phép thì đó là hành động điểm cao nhất.
+[luật của người chơi](#luật-của-người-chơi); bình mana không được phép thì đó là hành động điểm cao nhất.
 
 - **Nước đổi viên**: nước tốt nhất của `AutoAi.BestMove` (mục dưới).
-- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`: `Id`, `Level`) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
+- **Kỹ năng**: mọi kỹ năng đã học (`Fighter.Skills`: `Id`, `Level`; có tích ở cửa sổ thì chỉ các chưởng tích,
+  [chưởng tự đánh dùng](#chưởng-tự-đánh-dùng)) đủ nội lực, trừ kỹ năng tăng chỉ số còn hiệu lực và kỹ năng máy
   chủ đã từ chối trong trận. Hiệu ứng đọc từ mô tả trong `Resources/SkillTree.txt` (`AutoActions.Parse` = `skill_effect`: gây K sát
   thương, phá vùng / ô ngẫu nhiên / hàng / cột, hồi %, hút máu, giảm phòng thủ, tăng chỉ số, triệt nội lực, Kiếm lửa, đi tiếp). Cả 27 kỹ
   năng, mọi cấp đều đọc được (test). Giá trị (`skill_score`) là trung bình trên các mẫu phá ngẫu nhiên có hạt giống theo bàn
@@ -67,23 +68,38 @@ nước hay kỹ năng hạ được quái.
 Từ 06/12 (người dùng: "auto bơm mana chưa được", muốn thấy chưởng mạnh). Trước đó bình nội lực gần như không bao giờ được uống: giá
 0,17 × HP tối đa lớn hơn 25 nội lực (bằng một phát chưởng gốc) thì giá thành phần hồi + `Kill` / 5, điểm khoảng −2·10⁸. Chưởng thì
 chưởng gốc luôn lợi nhất trên mỗi nội lực (mô phỏng 06/12: một nước đổi viên trung bình chỉ 1,5 kiếm), nên tự đánh ít khi dùng chưởng đắt.
-`AutoActions.Choose(all, preferred)` lấy việc theo thứ tự:
+`AutoActions.Choose(all, danger)` lấy việc theo thứ tự:
 
 1. Việc đầu danh sách có điểm từ `AutoAiSpec.Actions.Urgent` (= `Kill` / 10) trở lên: nước hạ được quái, kỹ năng có từ 10% khả năng hạ
    quái, bình máu lúc nguy hiểm (`0,5 × Kill`); hay việc đầu là bình máu (máu dưới ngưỡng, điểm thấp hơn) — như `battle_actions::choose`
    của app.
-2. **Chưởng ưu tiên** (`AutoPlayConfig.Skill`, cửa sổ Tự động) khi đủ nội lực. Chỉ tính khi đã học, máy chủ chưa từ chối trong trận và
-   giá không lớn hơn thanh nội lực (`AutoAi.Preferred`); chưởng hồi máu chỉ tính khi máu đã mất ít nhất bằng phần nó hồi (từ 07/12,
-   đầy máu mà dùng là phí nội lực và lượt); không thì như không chọn.
-3. **Bình mana** khi được phép (ô bật, nội lực dưới ngưỡng %, chưa uống đủ 2 bình, không còn lượt thêm), dù điểm thấp.
-4. Có chưởng ưu tiên **gây sát thương** (loại Damage hay Kiếm lửa, `AutoAi.SavesFor`) mà chưa đủ nội lực: việc tốt nhất **không phải
-   kỹ năng** (để dành nội lực cho chưởng ưu tiên), chỉ khi nội lực đã từ nửa giá chưởng (`AutoAiSpec.Actions.SaveFrom` = 0,5, từ
-   07/12); dưới nửa giá thì theo điểm (vẫn dùng Băng Tiễn Thuật…). Chưởng hồi máu, tăng chỉ số, triệt nội lực thì không để dành (từ
-   07/12): đủ nội lực mới dùng, chưa đủ thì theo điểm, vì để dành cho chúng chậm gần gấp đôi (bảng dưới).
-5. Còn lại: việc điểm cao nhất.
+2. **Bình mana** khi được phép (ô bật, nội lực dưới ngưỡng %, chưa uống đủ 2 bình, không còn lượt thêm), dù điểm thấp.
+3. Còn lại: việc điểm cao nhất. Kỹ năng nào được chấm là việc của [chưởng tự đánh dùng](#chưởng-tự-đánh-dùng).
 
-Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`MobThreat`) thì bỏ các luật 2–4, lấy việc điểm cao nhất: bình mana hay
-để dành nội lực không cứu được trận, hồi máu (bình, kỹ năng) thì có.
+Máu không chịu nổi đòn mạnh nhất quái có thể đánh lượt sau (`MobThreat`) thì bỏ luật 2, lấy việc điểm cao nhất: bình mana không cứu
+được trận, hồi máu (bình, kỹ năng) thì có.
+
+### Chưởng tự đánh dùng
+
+Từ 11/12 (chủ game: "cho chọn nhiều và làm như thuật toán cũ, trước là auto skill mà giờ auto theo các list chọn"). Mục "Chưởng tự
+đánh dùng" của cửa sổ Tự động cho tích nhiều chưởng (`AutoPlayConfig.Skills`, theo thứ tự đã học). `AutoAi.Usable` lọc danh sách kỹ
+năng đã học (trừ kỹ năng máy chủ đã từ chối trong trận) trước khi chấm:
+
+- Không tích chưởng nào: mọi chưởng đã học, tự cân như trước 06/12.
+- Có tích: chỉ các chưởng đã tích được chấm (`best_action` tự cân giữa chúng như thường); chưởng không tích không bao giờ dùng. Giá trị
+  âm dương (`SkillWorth`) cũng chỉ tính theo các chưởng này.
+- Không chưởng tích nào còn học (cài đặt cũ sau khi tẩy điểm kỹ năng): như không tích.
+- Chưởng tích bị máy chủ từ chối hết trong trận: không dùng chưởng nào nữa (không thay bằng chưởng không tích).
+
+Không còn ưu tiên một chưởng hay để dành nội lực cho nó: chưởng tích đủ nội lực được dùng khi điểm của nó cao nhất. Test:
+`AutoAiTests.Choose_puts_kills_and_heal_potions_first_then_mana_potions_then_the_best_score`,
+`Decide_drinks_an_allowed_mana_potion_and_casts_only_the_picked_skills`, `Usable_keeps_the_picked_skills_or_every_learnt_one`.
+
+### Chưởng ưu tiên (06/12–11/12, đã bỏ)
+
+Trước 11/12 cửa sổ chỉ cho chọn một **chưởng ưu tiên** (`AutoPlayConfig.Skill`): đủ nội lực thì dùng nó trước mọi việc trừ luật 1
+(`AutoAi.Preferred`; chưởng hồi máu chỉ khi đã mất đủ máu), chưa đủ thì với chưởng gây sát thương để dành nội lực từ nửa giá
+(`AutoAi.SavesFor`, `SaveFrom` = 0,5), các chưởng khác vẫn được tự cân. Các mô phỏng dưới là của luật đó.
 
 **Mô phỏng 06/12** (trận Offline sửa theo luật nội lực của server: mỗi viên âm dương ăn hay bị phá đều tính; Thủy, 9 kỹ năng cấp 4,
 quái 600 máu, 200 trận mỗi dòng, mức Thông minh). Số lượt của mình tới khi hạ quái:
@@ -120,9 +136,7 @@ kiếm: 46–47 lượt, vì vẫn để dành mà không dùng), để dành ch
 chưởng hồi máu chỉ khi điểm dương (24,3 lượt nhưng gần như không bao giờ dùng).
 
 Chọn chưởng đắt thì hạ quái chậm hơn để tự đánh tự cân (mô phỏng 06/12, Thủy lv20: luôn dùng chưởng mạnh nhất khoảng 16–17 lượt, tự cân
-8–11 lượt); cửa sổ không chọn sẵn chưởng nào. Test: `AutoAiTests.Choose_puts_kills_first_then_the_preferred_skill_then_mana_potions`,
-`Decide_drinks_an_allowed_mana_potion_and_saves_mana_for_the_preferred_skill`, `Preferred_skill_needs_to_be_learnt_and_fit_the_bar`,
-`A_damage_preferred_skill_saves_mana_from_half_its_cost`, `A_heal_preferred_skill_waits_until_that_much_hp_is_lost`.
+8–11 lượt); cửa sổ không chọn sẵn chưởng nào.
 Tool desktop làm cùng luật ([07-auto-battle](events/07-auto-battle.md#luật-của-người-chơi)).
 
 Máy chủ vừa từ chối thì lượt đó chỉ đổi viên; kỹ năng vừa bị từ chối không thử lại trong trận. Còn lượt thêm (`BattleFlow.TurnsLeft`)
@@ -194,11 +208,12 @@ Mục "Mức tự đánh" nằm ngay dưới danh sách quái: tiêu đề nâu 
 đưa lại 04/12 theo người dùng cùng các thay đổi ở [Cửa sổ Tự động theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng).
 Mock: `hud-auto-level` (cuộn tới mục này, thấy cả mục Bình máu, mana).
 
-Mục **"Chưởng ưu tiên"** (06/12) nằm dưới Mức tự đánh, dựng như dải kỹ năng của 1.2.0 (`HudAutoSpec.Skill`): tiêu đề, gợi ý hai dòng,
+Mục **"Chưởng tự đánh dùng"** (06/12 "Chưởng ưu tiên" chọn một; tích nhiều từ 11/12) nằm dưới Mức tự đánh, dựng như dải kỹ năng của 1.2.0 (`HudAutoSpec.Skill`): tiêu đề, gợi ý hai dòng,
 dải icon các kỹ năng đã học (icon 42 bước 52, ô ở `skill` + hệ như tab Kỹ năng, ô tích 24 giữa dưới icon cách 4; 9 icon vừa rộng 460),
-dòng "Đã chọn: …, cần N thành nội lực." hay "Chưa chọn: tự đánh tự cân mọi chưởng đã học.". Chọn một, chạm lại thì bỏ; ghi thẳng vào
-`HudState.Auto.Skill` = `AutoPlayConfig.Skill` (lưu cùng cài đặt của bản đồ khi Bắt đầu, `AutoSettings`). Chưa học kỹ năng nào thì chữ
-"Chưa học kỹ năng nào." và bỏ chọn. Cột dọc mở hết có kỹ năng cao 980 (`HudAutoSpec.Portrait.ContentH`), hơn stage dọc 1068: cửa sổ cao
+dòng "Đã chọn: …, cần N thành nội lực." (một chưởng), "Đã chọn N chưởng: tự đánh chỉ dùng các chưởng này." (nhiều) hay "Chưa chọn: tự
+đánh tự cân mọi chưởng đã học.". Tích nhiều được, chạm lại thì bỏ (`AutoState.PickSkill`, danh sách giữ thứ tự đã học); ghi thẳng vào
+`AutoPlayConfig.Skills` (lưu cùng cài đặt của bản đồ khi Bắt đầu, `AutoSettings`: ô kỹ năng là các mã cách dấu phẩy, −1 khi không tích;
+chuỗi cũ một mã đọc như danh sách một phần tử). Chưa học kỹ năng nào thì chữ "Chưa học kỹ năng nào." và bỏ tích hết. Cột dọc mở hết có kỹ năng cao 980 (`HudAutoSpec.Portrait.ContentH`), hơn stage dọc 1068: cửa sổ cao
 hết stage, mở hết còn cuộn 36.
 
 Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (bình máu, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu

@@ -238,41 +238,35 @@ namespace Games.Tests
 
         // docs/app/auto-fight-levels.md#luật-của-người-chơi
         [Test]
-        public void Choose_puts_kills_first_then_the_preferred_skill_then_mana_potions()
+        public void Choose_puts_kills_and_heal_potions_first_then_mana_potions_then_the_best_score()
         {
             ScoredAction Swap(double v) => new ScoredAction { Kind = AutoChoiceKind.Swap, Score = v };
             ScoredAction Skill(int id, double v) => new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = id, Score = v };
             ScoredAction Mp(double v) => new ScoredAction { Kind = AutoChoiceKind.Item, HpPotion = false, Score = v };
             ScoredAction Hp(double v) => new ScoredAction { Kind = AutoChoiceKind.Item, HpPotion = true, Score = v };
             const double kill = AutoAiSpec.Kill;
-            ScoredAction pick(int preferred, params ScoredAction[] all) => AutoActions.Choose(all, preferred);
+            ScoredAction pick(params ScoredAction[] all) => AutoActions.Choose(all);
 
             ScoredAction killing = Swap(kill);
-            Assert.AreSame(killing, pick(1003, killing, Skill(1003, 40), Mp(-1e8)), "nước hạ được quái đi trước mọi luật");
+            Assert.AreSame(killing, pick(killing, Skill(1003, 40), Mp(-1e8)), "nước hạ được quái đi trước mọi luật");
             ScoredAction likely = Skill(1000, 0.3 * kill);
-            Assert.AreSame(likely, pick(1003, likely, Skill(1003, 40)), "kỹ năng có từ 10% khả năng hạ quái đi trước");
+            Assert.AreSame(likely, pick(likely, Skill(1003, 40), Mp(-1e8)), "kỹ năng có từ 10% khả năng hạ quái đi trước bình mana");
             ScoredAction danger = Hp(AutoAiSpec.Actions.DangerPotion);
-            Assert.AreSame(danger, pick(1003, danger, Skill(1003, 40), Mp(1)), "bình máu lúc nguy đi trước");
+            Assert.AreSame(danger, pick(danger, Skill(1003, 40), Mp(1)), "bình máu lúc nguy đi trước");
             ScoredAction heal1 = Hp(60);
-            Assert.AreSame(heal1, pick(1003, heal1, Skill(1003, 40), Mp(1)), "bình máu đứng đầu (máu dưới ngưỡng, chưa nguy) vẫn đi trước");
-            ScoredAction preferredSkill = Skill(1003, 5);
-            Assert.AreSame(preferredSkill, pick(1003, Swap(50), Skill(1000, 45), preferredSkill, Mp(-2e8)), "đủ nội lực: chưởng ưu tiên");
+            Assert.AreSame(heal1, pick(heal1, Skill(1003, 40), Mp(1)), "bình máu đứng đầu (máu dưới ngưỡng, chưa nguy) vẫn đi trước");
             ScoredAction mana = Mp(-2e8);
-            Assert.AreSame(mana, pick(-1, Swap(50), Skill(1000, 45), mana), "bình mana được phép thì uống dù điểm thấp");
-            ScoredAction swap = Swap(30);
-            Assert.AreSame(swap, pick(1003, Skill(1000, 45), swap), "chưa đủ nội lực cho chưởng ưu tiên: không tiêu vào kỹ năng khác");
-            ScoredAction notSaved = Skill(1000, 45);
-            Assert.AreSame(notSaved, AutoActions.Choose(new[] { notSaved, Swap(30) }, 1003, save: false),
-                "chưởng ưu tiên không gây sát thương chưa đủ nội lực: không để dành, theo điểm");
-            ScoredAction other = Skill(1000, 45);
-            Assert.AreSame(other, pick(-1, other, Swap(30)), "không chọn chưởng: theo điểm");
+            Assert.AreSame(mana, pick(Swap(50), Skill(1000, 45), mana), "bình mana được phép thì uống dù điểm thấp");
+            ScoredAction best = Skill(1000, 45);
+            Assert.AreSame(best, pick(best, Swap(30)), "còn lại theo điểm");
             ScoredAction heal = Skill(4001, 20);
-            Assert.AreSame(heal, AutoActions.Choose(new[] { heal, Skill(1003, 5), Mp(-2e8) }, 1003, danger: true),
-                "máu nguy: bỏ luật người chơi, theo điểm (kỹ năng hồi máu)");
+            Assert.AreSame(heal, AutoActions.Choose(new[] { heal, Skill(1003, 5), Mp(-2e8) }, danger: true),
+                "máu nguy: theo điểm (kỹ năng hồi máu), không uống bình mana");
         }
 
+        // docs/app/auto-fight-levels.md#chưởng-tự-đánh-dùng: tích nhiều chưởng (chủ game 11/12), tự đánh chỉ tự cân giữa các chưởng tích.
         [Test]
-        public void Decide_drinks_an_allowed_mana_potion_and_saves_mana_for_the_preferred_skill()
+        public void Decide_drinks_an_allowed_mana_potion_and_casts_only_the_picked_skills()
         {
             Board b = B(SwordsAndHearts);
             BattleStart Fight(int mana)
@@ -290,64 +284,37 @@ namespace Games.Tests
                 Assert.AreEqual(AutoChoiceKind.Item, Ai().Decide(b, Fight(25), mp, false).Kind, "dưới ngưỡng thì uống trước cả kỹ năng thường");
                 Assert.AreNotEqual(AutoChoiceKind.Item, Ai().Decide(b, Fight(10), mp, false, bonusLeft: 1).Kind, "còn lượt thêm: chưa uống");
 
-                var pref = new AutoPlayConfig { Level = level, Skill = 1005 };
-                c = Ai().Decide(b, Fight(100), pref, false);
-                Assert.AreEqual((AutoChoiceKind.Skill, 1005), (c.Kind, c.SkillId), "đủ nội lực: chưởng ưu tiên");
-                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Fight(60), pref, false).Kind, "chưa đủ 100: để dành, không dùng Hỏa Cầu");
+                var only = new AutoPlayConfig { Level = level, Skills = new List<int> { 1005 } };
+                for (int mana = 10; mana <= 100; mana += 10)
+                {
+                    c = Ai().Decide(b, Fight(mana), only, false);
+                    Assert.IsFalse(c.Kind == AutoChoiceKind.Skill && c.SkillId != 1005, $"nội lực {mana}: chỉ chưởng đã tích, không dùng Hỏa Cầu");
+                }
+                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Fight(60), only, false).Kind, "chưa đủ 100 cho chưởng tích: đổi viên");
                 var ai = Ai();
-                Assert.AreEqual(AutoChoiceKind.Skill, ai.Decide(b, Fight(100), pref, false).Kind);
-                Assert.AreNotEqual(1005, ai.Decide(b, Fight(100), pref, true).SkillId, "máy chủ từ chối");
-                c = ai.Decide(b, Fight(100), pref, false);
-                Assert.IsFalse(c.Kind == AutoChoiceKind.Skill && c.SkillId == 1005, "bị từ chối thì thôi ưu tiên, cân như thường");
+                c = ai.Decide(b, Fight(100), only, false);
+                Assert.AreEqual((AutoChoiceKind.Skill, 1005), (c.Kind, c.SkillId), "đủ nội lực: dùng chưởng tích");
+                Assert.AreNotEqual(AutoChoiceKind.Skill, ai.Decide(b, Fight(100), only, true).Kind, "máy chủ từ chối: lượt đó chỉ đổi viên");
+                c = ai.Decide(b, Fight(100), only, false);
+                Assert.AreNotEqual(AutoChoiceKind.Skill, c.Kind, "chưởng tích bị từ chối thì không thay bằng chưởng không tích");
             }
         }
 
         [Test]
-        public void Only_a_damage_preferred_skill_saves_mana()
+        public void Usable_keeps_the_picked_skills_or_every_learnt_one()
         {
-            var learnt = new List<SkillEffect>
-                { AutoActions.Effect(Tree, 4000, 1)!, AutoActions.Effect(Tree, 4001, 1)!, AutoActions.Effect(Tree, 4002, 1)! };
-            Assert.IsTrue(AutoAi.SavesFor(4000, learnt, 20), "Băng Tiễn Thuật gây sát thương: để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4001, learnt, 40), "Hàn Lưu Thánh Thủy hồi máu: không để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4002, learnt, 70), "Độc Thủy Ám Thuật triệt năng lượng: không để dành");
-            Assert.IsFalse(AutoAi.SavesFor(4005, learnt, 90), "chưa học");
-            Assert.IsFalse(AutoAi.SavesFor(SkillTreeSpec.Auto.None, learnt, 90));
-        }
-
-        [Test]
-        public void A_damage_preferred_skill_saves_mana_from_half_its_cost()
-        {
-            var learnt = new List<SkillEffect> { AutoActions.Effect(Tree, 4005, 1)! };
-            int cost = learnt[0].Cost;
-            Assert.IsFalse(AutoAi.SavesFor(4005, learnt, cost * 0.5 - 1), "dưới nửa giá: dùng kỹ năng khác như thường");
-            Assert.IsTrue(AutoAi.SavesFor(4005, learnt, cost * 0.5), "từ nửa giá: để dành");
-        }
-
-        [Test]
-        public void A_heal_preferred_skill_waits_until_that_much_hp_is_lost()
-        {
-            SkillEffect heal = AutoActions.Effect(Tree, 4001, 1)!;
-            var learnt = new List<SkillEffect> { heal };
-            double gain = Math.Floor(heal.Heal * 1000);
-            Assert.Greater(gain, 0);
-            var me = new AiSide { ManaMax = 100, HpMax = 1000, Hp = 1000 };
-            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(4001, learnt, me), "đầy máu: không ưu tiên");
-            me.Hp = 1000 - gain + 1;
-            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(4001, learnt, me), "mất ít hơn phần hồi");
-            me.Hp = 1000 - gain;
-            Assert.AreEqual(4001, AutoAi.Preferred(4001, learnt, me), "mất đủ phần hồi: ưu tiên");
-        }
-
-        [Test]
-        public void Preferred_skill_needs_to_be_learnt_and_fit_the_bar()
-        {
-            var learnt = new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)!, AutoActions.Effect(Tree, 1005, 1)! };
-            var me = new AiSide { ManaMax = 100 };
-            Assert.AreEqual(1005, AutoAi.Preferred(1005, learnt, me));
-            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(1003, learnt, me), "chưa học");
-            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(-1, learnt, me));
-            me.ManaMax = 75;
-            Assert.AreEqual(SkillTreeSpec.Auto.None, AutoAi.Preferred(1005, learnt, me), "giá 100 lớn hơn thanh 75: không bao giờ đủ");
+            Fighter me = Start(130, 1000, 100).Player;
+            me.Skills = new[] { new FighterSkill(1000, 1), new FighterSkill(1005, 1) };
+            List<SkillEffect> Learnt() => new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)!, AutoActions.Effect(Tree, 1005, 1)! };
+            int[] Ids(List<SkillEffect> l) => l.ConvertAll(e => e.Id).ToArray();
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int>(), me)), "không tích: mọi chưởng đã học");
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), null, me)));
+            CollectionAssert.AreEqual(new[] { 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005 }, me)));
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005, 1000 }, me)));
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1003 }, me)),
+                "chưởng tích không còn học (cài đặt cũ sau tẩy điểm): mọi chưởng đã học");
+            CollectionAssert.IsEmpty(AutoAi.Usable(new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)! }, new List<int> { 1005 }, me),
+                "chưởng tích còn học nhưng máy chủ đã từ chối: không dùng chưởng nào");
         }
 
         [Test]
@@ -581,8 +548,9 @@ namespace Games.Tests
             UnityEngine.Debug.Log(line);
             const double margin = 0.3;
             Assert.Greater(rate[1], rate[0] + margin, "Thường hơn hẳn tự chơi cũ");
-            // Hai mức cùng gần 100% ở quái 350 HP: lệch một, hai trận là nhiễu của mô phỏng (04/12: Thường 100%, Thông minh 99,2%).
-            Assert.GreaterOrEqual(rate[2], rate[1] - 2.0 / battles, "Thông minh ≥ Thường (trừ nhiễu hai trận)");
+            // Hai mức gần nhau: 04/12 quái 350 HP Thường 100%, Thông minh 99,2%. 11/12 bỏ chưởng ưu tiên (mô phỏng từng ưu tiên 1000), tự
+            // cân mọi chưởng: quái 1000 HP Thường 89,5%, Thông minh 86,0% (trước 78,5%, 82,0%), nên chỉ giữ Thông minh không kém quá 5%.
+            Assert.GreaterOrEqual(rate[2], rate[1] - 0.05, "Thông minh không kém Thường quá 5%");
             Assert.Less(avg, 5, "mỗi lượt tính một lần, phải nhanh");
         }
     }

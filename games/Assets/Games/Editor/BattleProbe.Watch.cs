@@ -80,7 +80,7 @@ namespace Games.EditorTools
                 Ev($"BẮT ĐẦU kiểu {s.Kind} (tính giờ {F.Timed}), giây/lượt {s.TurnSeconds}, mình đi trước {s.PlayerFirst}, tự đánh {s.AutoFight}; " +
                    $"mình {s.Player.Name} cấp {s.Player.Level} HP {s.Player.Hp}/{s.Player.HpMax}; đối thủ {s.Opponent.Name} cấp {s.Opponent.Level} HP {s.Opponent.Hp}/{s.Opponent.HpMax}; " +
                    $"bình {string.Join(",", s.Items.Select(i => $"ô{i.Slot}:{i.ItemId}x{i.Quantity}{(i.Potion ? "b" : "")}"))}; trạng thái {F.State}, TurnMs {F.TurnMs}; " +
-                   $"cài đặt tự chơi: bình máu {F.AutoConfig.Potion} {F.AutoConfig.PotionPct}% đã uống {F.AutoConfig.PotionTaken}, bình mana {F.AutoConfig.MpPotion} {F.AutoConfig.MpPotionPct}%, kỹ năng {F.AutoConfig.Skill}, mức {F.AutoConfig.Level}");
+                   $"cài đặt tự chơi: bình máu {F.AutoConfig.Potion} {F.AutoConfig.PotionPct}% đã uống {F.AutoConfig.PotionTaken}, bình mana {F.AutoConfig.MpPotion} {F.AutoConfig.MpPotionPct}%, kỹ năng {string.Join(",", F.AutoConfig.Skills)}, mức {F.AutoConfig.Level}");
             }
 
             public void Detach()

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Ai;
 using Games.Core.Battle.Rules;
 using Games.Core.Match3;
@@ -36,7 +37,8 @@ namespace Games.Tests
                 BattleStart start = battle.Open("hero", playerLevel,
                     new BattleTarget { MobId = "mob", Name = "Heo Mọi", Level = playerLevel, Element = 1, Button = seed % 2 == 0 }, 1);
                 start.Opponent.Hp = start.Opponent.HpMax = mobHp;
-                var cfg = new AutoPlayConfig { Skill = 1000, Potion = true, PotionPct = 30, MpPotion = true, MpPotionPct = 30, Level = policy < 0 ? 0 : policy };
+                // Tự chơi cũ dùng một kỹ năng (1000); AutoAi không tích chưởng nào: tự cân mọi chưởng đã học.
+                var cfg = new AutoPlayConfig { Skills = policy < 0 ? new List<int> { 1000 } : new List<int>(), Potion = true, PotionPct = 30, MpPotion = true, MpPotionPct = 30, Level = policy < 0 ? 0 : policy };
                 var ai = new AutoAi { Tree = tree };
                 var rng = new System.Random(seed * 7919 + 13);
                 var res = new Result();
@@ -98,7 +100,7 @@ namespace Games.Tests
         public static AutoChoice OldPolicy(Board board, BattleStart start, AutoPlayConfig cfg, System.Random rng)
         {
             Fighter me = start.Player;
-            int skill = AutoPlay.SkillToUse(me, cfg.Skill);
+            int skill = AutoPlay.SkillToUse(me, cfg.Skills.Count > 0 ? cfg.Skills[0] : SkillTreeSpec.Auto.None);
             if (skill >= 0) return new AutoChoice { Kind = AutoChoiceKind.Skill, SkillId = skill };
             if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
             {

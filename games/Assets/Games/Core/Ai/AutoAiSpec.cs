@@ -34,11 +34,8 @@ namespace Games.Core.Ai
             /// <summary>Số bình mỗi trận: máu 1 (cờ <c>PotionTaken</c> như game gốc), nội lực 2 (mp_potion_max mặc định của app).</summary>
             public const int MaxMpPotions = 2;
             /// <summary>Điểm từ đây trở lên (nước hạ được quái, kỹ năng có từ 10% khả năng hạ quái, bình máu lúc nguy) thì làm theo điểm,
-            /// trước luật của người chơi (bình mana, chưởng ưu tiên): <see cref="AutoActions.Choose"/>.</summary>
+            /// trước luật của người chơi (bình mana): <see cref="AutoActions.Choose"/>.</summary>
             public const double Urgent = Kill / 10;
-            /// <summary>Chưởng ưu tiên gây sát thương được để dành nội lực từ phần này của giá nó trở lên; dưới đó tự đánh dùng kỹ năng
-            /// khác như thường (mô phỏng 07/12: để dành từ 0 thì chưởng giá 100 dài 40,6 lượt, từ nửa giá còn 29,1; SAVE_FROM).</summary>
-            public const double SaveFrom = 0.5;
         }
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>

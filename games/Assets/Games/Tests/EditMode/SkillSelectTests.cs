@@ -121,14 +121,14 @@ namespace Games.Tests
         {
             List<OwnedSkill> owned = Owned(2, 3, 0, 0, 1, 0, 0, 2);
             CollectionAssert.AreEqual(new[] { 2000, 2003, 2006 }, SkillRules.AutoList(owned).Select(o => o.Id));
-            Assert.AreEqual(2003, SkillRules.Toggle(-1, 2003));
-            Assert.AreEqual(2006, SkillRules.Toggle(2003, 2006));
-            Assert.AreEqual(-1, SkillRules.Toggle(2006, 2006), "chạm lại cùng mã thì −1");
             Assert.IsEmpty(SkillRules.AutoList(Owned(2)));
             var s = new HudState { Skills = owned };
             CollectionAssert.AreEqual(new[] { 2000, 2003, 2006 }, s.Auto.Skills.Select(o => o.Id));
-            s.Auto.Skill = 2003;
-            Assert.AreEqual(2003, s.Auto.Config.Skill, "lưu mã kỹ năng");
+            s.Auto.PickSkill(2006);
+            s.Auto.PickSkill(2000);
+            CollectionAssert.AreEqual(new[] { 2000, 2006 }, s.Auto.Config.Skills, "lưu mã các kỹ năng theo thứ tự đã học");
+            s.Auto.PickSkill(2006);
+            CollectionAssert.AreEqual(new[] { 2000 }, s.Auto.Config.Skills, "chạm lại thì bỏ");
         }
 
         [Test]
@@ -192,7 +192,7 @@ namespace Games.Tests
                 "đã tự uống trong trận thì thôi");
             Assert.AreNotEqual("item3", AutoMove(new AutoPlayConfig { Potion = false, PotionPct = 30 }, s => { s.Player.Mana = 0; s.Player.Hp = 10; }),
                 "tắt ô bình máu");
-            string sent = AutoMove(new AutoPlayConfig { Skill = 1001, Potion = false }, s => { s.Player.Mana = 100; s.Player.Hp = s.Player.HpMax; });
+            string sent = AutoMove(new AutoPlayConfig { Skills = new List<int> { 1001 }, Potion = false }, s => { s.Player.Mana = 100; s.Player.Hp = s.Player.HpMax; });
             Assert.That(sent, Is.EqualTo("swap").Or.EqualTo("skill1000"), "chỉ kỹ năng đã học (1000), không phải 1001 đã chọn ở bản cũ");
         }
 
