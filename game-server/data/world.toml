@@ -765,6 +765,7 @@ rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi v�
 level_gap = 0.0175      # mỗi cấp chênh đổi 1,75% sát thương
 defense_k = 200.0
 miss_scale = 130.0
+skill_miss_rate = 0     # % tỉ lệ hụt đòn kiếm áp cho kỹ năng có K; 0 = kỹ năng luôn trúng (game gốc), 100 = né như đòn kiếm
 crit_multiplier = 1.5    # đòn kiếm chí mạng × 1,5 [Đo]
 crit_cap = 100           # trần % chí mạng mọi đòn (kiếm, kỹ năng); 100 = không trần
 # Chí mạng kỹ năng (project đặt 11/12, chủ game; docs/rules/battle.md#chí-mạng-kỹ-năng). Game gốc: kỹ năng có K không

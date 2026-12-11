@@ -25,6 +25,7 @@ export const BATTLE_DEFAULT: BattleRules = {
   "skill_crit_multiplier": 1.5,
   "skill_crit_on_k": true,
   "skill_crit_rate": 0,
+  "skill_miss_rate": 0,
   "revive_hp_percent": 30,
   "reward_max_gap": 20,
   "timed_blow_secs": [

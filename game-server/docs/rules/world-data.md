@@ -241,6 +241,7 @@ defense_k = 200.0
 miss_scale = 130.0
 crit_multiplier = 1.5
 crit_cap = 100        # trần % chí mạng mọi đòn
+skill_miss_rate = 0   # né kỹ năng (battle.md#né-kỹ-năng): % tỉ lệ hụt đòn kiếm áp cho kỹ năng, 0 = game gốc
 skill_crit_rate = 0   # chí mạng kỹ năng (battle.md#chí-mạng-kỹ-năng): % Chí mạng áp cho kỹ năng, 0 = game gốc
 skill_crit_multiplier = 1.5
 skill_crit_on_k = true

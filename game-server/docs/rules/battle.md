@@ -73,8 +73,8 @@ bên vừa đi, kể cả viên bị nổ:
             (hệ số cấp không dưới 0,1 [Đoán: chặn để không âm])
 Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
 Chí mạng    xác suất = Chí mạng %, sát thương × 1,5
-Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi; không hụt;
-            chí mạng theo cấu hình (mặc định không, như game gốc: #chí-mạng-kỹ-năng)
+Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi;
+            né và chí mạng theo cấu hình (mặc định không, như game gốc: #né-kỹ-năng, #chí-mạng-kỹ-năng)
 ```
 
 - Ví dụ đo được: Tấn công 160 cấp 34 đánh quái cấp 31 có P.Thủ 24 thì đòn 3 kiếm là 150; quái Tấn công 109 đánh
@@ -196,8 +196,8 @@ Heo Mọi cấp 7 có 146 HP; Kẻ Gây Rối cấp 7 có Tấn công 18, P.Th�
 - **Mọi viên bị phá hay rơi theo chuỗi tính như viên ăn được.** Âm dương cho nội lực, tim hồi máu, đào thêm nộ, giọt
   nước, sao cho EXP, vàng cho điểm thanh vàng. Kiếm lửa bị phá cũng nổ 3×3 [Đo Q5].
 - **Kỹ năng có K đánh `W × (3 + số kiếm ăn được) + K`.** Số kiếm gồm cả kiếm bị phá và kiếm rơi theo chuỗi. Nộ đầy
-  thì phần kiếm gấp đôi (K thì không). Không hụt; game gốc không chí mạng (bản làm lại: theo cấu hình,
-  [Chí mạng kỹ năng](#chí-mạng-kỹ-năng), mặc định cũng không).
+  thì phần kiếm gấp đôi (K thì không). Game gốc không hụt, không chí mạng (bản làm lại: theo cấu hình,
+  [Né kỹ năng](#né-kỹ-năng), [Chí mạng kỹ năng](#chí-mạng-kỹ-năng), mặc định cũng không).
 - **Kỹ năng không có K** (Hỏa Kiếm Thuật) không tự đánh. Kiếm rơi theo chuỗi sau nó đánh như nước đi thường: có thể
   hụt hay chí mạng.
 - **Cách chọn ô:**
@@ -236,6 +236,29 @@ sửa được ở trang quản trị (Trận & nhân vật › Luật trận `/
 - Test: `skills_never_crit_by_default_like_the_original`, `skill_crits_follow_the_config`,
   `skill_crit_chance_scales_the_crit_stat_and_stops_at_the_cap`, `crit_cap_limits_sword_crits_and_the_pvp_preview`,
   `mobs_and_duels_use_the_same_skill_crit_rule`, `tuning::tests_world::battle_skill_crit_edits_and_checks`.
+
+### Né kỹ năng
+
+[project đặt 11/12, chủ game chốt; game gốc không có: kỹ năng có K không hụt lần nào [Đo]]. Ô `skill_miss_rate` của
+`[battle]`, sửa ở Trận & nhân vật › Luật trận (`/battle`, thẻ "Sát thương"; khoá `battle`, áp từ lượt sau):
+
+| Ô | Mặc định | Nghĩa |
+|---|---|---|
+| `skill_miss_rate` | 0 | % tỉ lệ hụt của đòn kiếm áp cho kỹ năng có K (0–100). 0 = luôn trúng như game gốc, 100 = né như đòn kiếm |
+
+- Tỉ lệ né = `skill_miss_rate` / 100 × 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`)).
+  Ví dụ `miss_scale` 130: Né tránh bằng Chính xác thì đòn kiếm hụt 50%, `skill_miss_rate` 50 thì kỹ năng bị né 25%;
+  người chơi Chính xác 30 đánh quái mặc định (Né tránh −250) thì đòn kiếm hụt 10,4%, rate 100 thì kỹ năng cũng 10,4%.
+- Bị né: cả kỹ năng gây 0 (phần kiếm và K), không chí mạng, nộ giữ nguyên, không hút máu, không hút nội lực, không làm
+  yếu đối thủ. Nội lực vẫn tốn; viên bị phá, hồi máu, tăng chỉ số của chính mình vẫn có. Né bốc số trước nộ, chí mạng.
+- Không bị cản đòn (thú cưng chỉ cản đòn kiếm, như trước).
+- Mọi trận (quái, boss, Bạch Hổ, Đấu Trường, Khiêu chiến) cùng luật, hai chiều: quái né kỹ năng của người chơi theo Né
+  tránh của quái, người chơi né kỹ năng của quái theo Né tránh của mình.
+- Kỹ năng không có K (Hỏa Kiếm Thuật) không theo luật này: kiếm rơi theo chuỗi vẫn hụt như đòn kiếm.
+- Chỉ bốc số khi tỉ lệ > 0, nên với mặc định dãy số của trận như trước khi có luật này.
+- BattleCast có sẵn cờ hụt; client Unity hiện chữ hụt như đòn kiếm, không cần bản client mới.
+- Test: `skills_never_miss_by_default_like_the_original`, `skill_miss_follows_the_config`,
+  `tuning::tests_world::battle_skill_miss_edits_and_checks`.
 
 ## Hiệu ứng nhiều lượt
 

@@ -134,6 +134,9 @@ pub struct BattleRules {
     pub level_gap: f64,
     pub defense_k: f64,
     pub miss_scale: f64,
+    /// % tỉ lệ hụt của đòn kiếm (`battle::miss_chance`) áp cho đòn kỹ năng có K: 0 = kỹ năng luôn trúng (game gốc [Đo]),
+    /// 100 = né như đòn kiếm, 50 = nửa. Project đặt 11/12 theo chủ game, docs/rules/battle.md#né-kỹ-năng.
+    pub skill_miss_rate: u32,
     pub crit_multiplier: f64,
     /// Trần % chí mạng của mọi đòn (kiếm và kỹ năng): Chí mạng của bên đánh lớn hơn thì tính bằng số này. 100 = không trần.
     pub crit_cap: u32,
@@ -181,6 +184,7 @@ impl Default for BattleRules {
             level_gap: 0.0175,
             defense_k: 200.0,
             miss_scale: 130.0,
+            skill_miss_rate: 0,
             crit_multiplier: 1.5,
             crit_cap: 100,
             skill_crit_rate: 0,
@@ -425,6 +429,9 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     }
     if b.crit_cap > 100 {
         out.push("battle: crit_cap cần 0–100 (%)".into());
+    }
+    if b.skill_miss_rate > 100 {
+        out.push("battle: skill_miss_rate cần 0–100 (% tỉ lệ hụt của đòn kiếm)".into());
     }
     if b.skill_crit_rate > SKILL_CRIT_RATE_MAX {
         out.push(format!(

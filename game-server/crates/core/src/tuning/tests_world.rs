@@ -540,3 +540,29 @@ fn battle_skill_crit_edits_and_checks() {
         (0, 100)
     );
 }
+
+/// `skill_miss_rate` (né kỹ năng, project đặt 11/12) sửa được ở khoá `battle`, kiểm 0–100, bản sửa cũ thiếu ô thì 0.
+#[test]
+fn battle_skill_miss_edits_and_checks() {
+    let def = cat();
+    assert_eq!(
+        def.battle.skill_miss_rate, 0,
+        "world.toml giữ luật game gốc"
+    );
+    let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    assert!(v.get("skill_miss_rate").is_some(), "trang quản trị thấy ô");
+    v["skill_miss_rate"] = json!(60);
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &v).unwrap()).unwrap();
+    assert_eq!(next.battle.skill_miss_rate, 60);
+    let mut bad = v.clone();
+    bad["skill_miss_rate"] = json!(101);
+    let e = patched(&def, &def, &Patch::from_json(BATTLE, &bad).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("skill_miss_rate cần 0–100")),
+        "{e:?}"
+    );
+    let mut old = v;
+    old.as_object_mut().unwrap().remove("skill_miss_rate");
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &old).unwrap()).unwrap();
+    assert_eq!(next.battle.skill_miss_rate, 0);
+}

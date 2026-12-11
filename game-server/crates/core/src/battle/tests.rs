@@ -1342,3 +1342,124 @@ fn mobs_and_duels_use_the_same_skill_crit_rule() {
         .unwrap();
     assert!(!c.crit);
 }
+
+/// Kỹ năng hút máu, hút nội lực, làm yếu chắc chắn (để thấy kỹ năng bị né thì không gây gì lên đối thủ).
+fn harsh(damage: u32) -> SkillUse {
+    SkillUse {
+        drain: Some((100, 50)),
+        sap: 50,
+        weaken: Some(StatChange {
+            stat: BuffStat::Defense,
+            amount: 10,
+            turns: 3,
+            chance: 100,
+        }),
+        ..plain(25, damage, 0)
+    }
+}
+
+/// Mặc định (`skill_miss_rate = 0`) như game gốc [Đo]: kỹ năng có K luôn trúng dù đòn kiếm gần như luôn hụt, và không
+/// bốc số nào (dãy số của trận như trước khi có luật này).
+#[test]
+fn skills_never_miss_by_default_like_the_original() {
+    let r = BattleRules::default();
+    assert_eq!(r.skill_miss_rate, 0);
+    let evasive = |seed| {
+        let mut b = crit_battle(0, seed);
+        b.mob.evasion = 1_000_000_000;
+        b.player.accuracy = 0;
+        b
+    };
+    let mut b = evasive(3);
+    assert!(miss_chance(&b.player, &b.mob, &r) > 0.999);
+    assert_eq!(skill_miss_chance(&b.player, &b.mob, &r), 0.0);
+    let h3 = swords(3, &b, false);
+    for _ in 0..200 {
+        b.turn = Side::Player;
+        b.player.mp = 100;
+        let c = b.cast(Side::Player, &plain(25, 11, 0), &r).unwrap();
+        assert_eq!((c.damage, c.missed), (h3 + 11, false));
+    }
+    let next = |r: &BattleRules| {
+        let mut b = evasive(9);
+        cast_crits(&mut b, Side::Player, r, 3);
+        b.rng.next_u64()
+    };
+    let untouched = {
+        let mut b = evasive(9);
+        b.rng.next_u64()
+    };
+    assert_eq!(next(&r), untouched, "mặc định không bốc số");
+    let rate = BattleRules {
+        skill_miss_rate: 100,
+        ..BattleRules::default()
+    };
+    assert_ne!(next(&rate), untouched, "có thể né thì mỗi lần bốc một số");
+}
+
+/// `skill_miss_rate`% tỉ lệ hụt của đòn kiếm (project đặt 11/12): né thì 0 sát thương, cờ `missed` bật, nộ giữ nguyên,
+/// nội lực vẫn tốn, không hút máu, hút nội lực hay làm yếu đối thủ; hồi máu của chính mình vẫn có.
+#[test]
+fn skill_miss_follows_the_config() {
+    let always = BattleRules {
+        skill_miss_rate: 100,
+        skill_crit_rate: 100,
+        ..BattleRules::default()
+    };
+    let mut b = crit_battle(100, 1);
+    b.mob.evasion = 1_000_000_000;
+    b.player.accuracy = 0;
+    b.player.hp = 10;
+    b.player.rage = always.rage_full;
+    b.player.mp = 100;
+    b.mob.mp = 80;
+    let mob_hp = b.mob.hp;
+    let k = SkillUse {
+        heal: 20,
+        ..harsh(11)
+    };
+    let c = b.cast(Side::Player, &k, &always).unwrap();
+    assert!(c.missed && !c.crit && !c.doubled);
+    assert_eq!(
+        (c.damage, c.drained, c.sapped, c.weakened),
+        (0, 0, 0, false)
+    );
+    assert_eq!(b.mob.hp, mob_hp);
+    assert_eq!(b.mob.mp, 80, "không hút nội lực");
+    assert!(b.effects.is_empty(), "không làm yếu");
+    assert_eq!(b.player.rage, always.rage_full, "nộ giữ cho đòn sau");
+    assert_eq!(b.player.mp, 75, "nội lực vẫn tốn");
+    assert_eq!(c.heal, 20, "hồi máu của chính mình vẫn có");
+
+    // Né Chính xác = Né tránh: đòn kiếm hụt 50%, kỹ năng ở 50% số đó = 25%.
+    let half = BattleRules {
+        skill_miss_rate: 50,
+        ..BattleRules::default()
+    };
+    let mut b = crit_battle(0, 7);
+    b.player.accuracy = 300;
+    b.mob.evasion = 300;
+    assert!((miss_chance(&b.player, &b.mob, &half) - 0.5).abs() < 1e-9);
+    assert!((skill_miss_chance(&b.player, &b.mob, &half) - 0.25).abs() < 1e-9);
+    let (mut missed, n) = (0, 4000);
+    for _ in 0..n {
+        b.turn = Side::Player;
+        b.player.mp = 100;
+        missed += b
+            .cast(Side::Player, &plain(25, 11, 0), &half)
+            .unwrap()
+            .missed as u32;
+    }
+    let p = missed as f64 / n as f64;
+    assert!((0.22..0.28).contains(&p), "{p}");
+
+    // Quái né kỹ năng của người chơi theo Né tránh của nó, người chơi né kỹ năng của quái cũng vậy.
+    let mut b = crit_battle(0, 2);
+    b.player.evasion = 1_000_000_000;
+    b.mob.accuracy = 0;
+    b.turn = Side::Mob;
+    b.mob.mp = 100;
+    let hp = b.player.hp;
+    let c = b.cast(Side::Mob, &plain(25, 11, 0), &always).unwrap();
+    assert!(c.missed && c.damage == 0 && b.player.hp == hp);
+}

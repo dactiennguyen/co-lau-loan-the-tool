@@ -22,6 +22,8 @@ const missPct = (b: BattleRules, diff: number) => 100 / (1 + Math.exp(-diff / b.
 /** % chí mạng đòn kiếm / kỹ năng của người Chí mạng `crit` (như `battle::crit_chance`, `skill_crit_chance` của server). */
 const swordCrit = (b: BattleRules, crit: number) => Math.min(crit, b.crit_cap)
 const skillCrit = (b: BattleRules, crit: number) => Math.min((crit * b.skill_crit_rate) / 100, b.crit_cap)
+/** % kỹ năng có K bị né khi Né tránh − Chính xác = `diff` (như `battle::skill_miss_chance` của server). */
+const skillMiss = (b: BattleRules, diff: number) => (missPct(b, diff) * b.skill_miss_rate) / 100
 
 /** Luật trận (khoá `battle`, `[battle]` của world.toml): lượt, sát thương, EXP và Xu thắng trận, thua trận, độ bền. */
 export function BattleRulesPage() {
@@ -42,7 +44,8 @@ export function BattleRulesPage() {
         <Space orientation="vertical" size={16} style={{ width: '100%' }}>
           <Explain title="Cách tính">
             Đòn 3 kiếm = Tấn công × (1 + {num(b.level_gap * 100)}% × chênh cấp) × {num(b.defense_k)} / ({num(b.defense_k)} + P.Thủ). Hụt
-            theo Né tránh − Chính xác (thang {num(b.miss_scale)}). Đòn kiếm chí mạng × {num(b.crit_multiplier)}
+            theo Né tránh − Chính xác (thang {num(b.miss_scale)})
+            {b.skill_miss_rate > 0 ? `; kỹ năng bị né ở ${num(b.skill_miss_rate)}% tỉ lệ hụt đó` : '; kỹ năng không bị né (như game gốc)'}. Đòn kiếm chí mạng × {num(b.crit_multiplier)}
             {b.skill_crit_rate > 0
               ? `; kỹ năng chí mạng ở ${num(b.skill_crit_rate)}% Chí mạng, × ${num(b.skill_crit_multiplier)} ${b.skill_crit_on_k ? 'cả phần kiếm và sát thương kỹ năng' : 'phần kiếm'}`
               : '; kỹ năng không chí mạng (như game gốc)'}
@@ -85,8 +88,15 @@ export function BattleRulesPage() {
                   <Form.Item label="Hằng số phòng thủ" extra={`Sát thương × k / (k + P.Thủ): P.Thủ 100 còn ${num((b.defense_k / (b.defense_k + 100)) * 100)}%`}>
                     <DecimalInput min={1} step={10} value={b.defense_k} onChange={(v) => set((d) => void (d.defense_k = v))} />
                   </Form.Item>
-                  <Form.Item label="Thang hụt" extra="Càng lớn thì chênh Né tránh − Chính xác càng ít đổi tỉ lệ hụt" style={{ marginBottom: 0 }}>
+                  <Form.Item label="Thang hụt" extra="Càng lớn thì chênh Né tránh − Chính xác càng ít đổi tỉ lệ hụt">
                     <DecimalInput min={1} step={10} value={b.miss_scale} onChange={(v) => set((d) => void (d.miss_scale = v))} />
+                  </Form.Item>
+                  <Form.Item
+                    label="Kỹ năng bị né theo"
+                    extra={`% tỉ lệ hụt của đòn kiếm áp cho kỹ năng có sát thương. 0 = như game gốc (kỹ năng luôn trúng), 100 = né như đòn kiếm. Né tránh bằng Chính xác: đòn kiếm hụt ${num(missPct(b, 0))}%, kỹ năng ${num(skillMiss(b, 0))}%; Né tránh hơn 130: đòn kiếm ${num(missPct(b, 130))}%, kỹ năng ${num(skillMiss(b, 130))}%`}
+                    style={{ marginBottom: 0 }}
+                  >
+                    <IntInput min={0} max={100} width={100} suffix="%" value={b.skill_miss_rate} onChange={(v) => set((d) => void (d.skill_miss_rate = v))} />
                   </Form.Item>
                 </Form>
               </Card>

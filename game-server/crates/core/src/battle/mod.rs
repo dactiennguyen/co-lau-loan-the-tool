@@ -130,6 +130,15 @@ fn base_hit(pvp: bool, a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
     }
 }
 
+/// Xác suất (0..1) đòn kỹ năng có K của `a` vào `d` bị né: `skill_miss_rate`% tỉ lệ hụt của đòn kiếm (0 = luôn trúng, như
+/// game gốc).
+pub(crate) fn skill_miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
+    if r.skill_miss_rate == 0 {
+        return 0.0;
+    }
+    miss_chance(a, d, r) * r.skill_miss_rate.min(100) as f64 / 100.0
+}
+
 /// % chí mạng đòn kiếm của `atk`: Chí mạng của nó, không quá `crit_cap`.
 pub(crate) fn crit_chance(atk: &Fighter, rules: &BattleRules) -> f64 {
     atk.crit.min(rules.crit_cap) as f64
@@ -247,8 +256,8 @@ pub struct StatChange {
 pub struct SkillUse {
     pub id: u32,
     pub mp: u32,
-    /// K: kỹ năng có K > 0 đánh `W × (3 + số kiếm ăn được) + K`, không hụt; chí mạng theo `[battle] skill_crit_*`
-    /// (mặc định không, như game gốc).
+    /// K: kỹ năng có K > 0 đánh `W × (3 + số kiếm ăn được) + K`; né theo `[battle] skill_miss_rate`, chí mạng theo
+    /// `[battle] skill_crit_*` (mặc định không né, không chí mạng, như game gốc).
     pub damage: u32,
     pub heal: u32,
     pub heal_percent: u32,
@@ -335,7 +344,7 @@ pub struct Cast {
     pub spawns: Vec<i16>,
     pub cleared: [u32; 7],
     pub damage: u32,
-    /// Kiếm rơi theo chuỗi của kỹ năng không có K đánh như nước đi: có thể hụt hay chí mạng.
+    /// Kỹ năng có K bị né (`skill_miss_rate`), hay kiếm rơi theo chuỗi của kỹ năng không có K hụt như nước đi.
     pub missed: bool,
     pub crit: bool,
     pub doubled: bool,
@@ -594,16 +603,23 @@ impl Battle {
         };
         match strike {
             Strike::Skill(k) => {
-                let mut h = more(base_hit(pvp, &atk, &def, rules), vs_mob(true));
-                if me.rage >= rules.rage_full {
-                    h *= 2.0;
-                    doubled = true;
-                    me.rage = 0;
+                // Né trước mọi thứ như đòn kiếm: hụt thì 0, nộ giữ nguyên. Chỉ bốc số khi có thể né: mặc định (0%) giữ
+                // nguyên dãy số cũ.
+                let miss = skill_miss_chance(&atk, &def, rules);
+                if miss > 0.0 && self.rng.next_f64() < miss {
+                    missed = true;
+                } else {
+                    let mut h = more(base_hit(pvp, &atk, &def, rules), vs_mob(true));
+                    if me.rage >= rules.rage_full {
+                        h *= 2.0;
+                        doubled = true;
+                        me.rage = 0;
+                    }
+                    // Chỉ bốc số khi có thể chí mạng: mặc định (0%) và quái không chí mạng giữ nguyên dãy số cũ.
+                    let chance = skill_crit_chance(&atk, rules);
+                    crit = chance > 0.0 && self.rng.next_f64() * 100.0 < chance;
+                    damage = skill_damage(h * (3 + swords) as f64 / 3.0, k, crit, rules);
                 }
-                // Chỉ bốc số khi có thể chí mạng: mặc định (0%) và quái không chí mạng giữ nguyên dãy số cũ.
-                let chance = skill_crit_chance(&atk, rules);
-                crit = chance > 0.0 && self.rng.next_f64() * 100.0 < chance;
-                damage = skill_damage(h * (3 + swords) as f64 / 3.0, k, crit, rules);
             }
             Strike::Swords if swords > 0 && me.attack > 0 => {
                 let h = sword_hit(
@@ -869,8 +885,11 @@ impl Battle {
             Strike::Swords
         };
         let g = self.gain(side, &o, strike, extra_heal, rules);
+        // Kỹ năng có K bị né (`skill_miss_rate`): không gây gì lên đối thủ (hút máu, hút nội lực, làm yếu); hồi máu, tăng
+        // chỉ số, bàn cờ và nội lực đã tốn vẫn như thường.
+        let dodged = k.damage > 0 && g.missed;
         let mut drained = 0;
-        if let Some((chance, hp)) = k.drain {
+        if let (false, Some((chance, hp))) = (dodged, k.drain) {
             if self.roll(chance) {
                 let me = match side {
                     Side::Player => &mut self.player,
@@ -884,10 +903,14 @@ impl Battle {
             Side::Player => &mut self.mob,
             Side::Mob => &mut self.player,
         };
-        let sapped = round(foe.max_mp as f64 * k.sap as f64 / 100.0).min(foe.mp);
+        let sapped = if dodged {
+            0
+        } else {
+            round(foe.max_mp as f64 * k.sap as f64 / 100.0).min(foe.mp)
+        };
         foe.mp -= sapped;
         let weakened = match k.weaken {
-            Some(w) => self.result.is_none() && self.roll(w.chance),
+            Some(w) => !dodged && self.result.is_none() && self.roll(w.chance),
             None => false,
         };
         let lucky = k.keep_turn > 0 && self.rng.next_f64() * 100.0 < k.keep_turn as f64;

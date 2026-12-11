@@ -13,6 +13,8 @@ export interface BattleRules {
   level_gap: number
   defense_k: number
   miss_scale: number
+  /** % tỉ lệ hụt đòn kiếm áp cho kỹ năng có K, 0–100 (0 = game gốc: kỹ năng luôn trúng). */
+  skill_miss_rate: number
   crit_multiplier: number
   /** Trần % chí mạng mọi đòn, 0–100. */
   crit_cap: number
