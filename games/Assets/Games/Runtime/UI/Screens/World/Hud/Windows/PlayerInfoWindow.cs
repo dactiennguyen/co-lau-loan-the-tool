@@ -165,7 +165,9 @@ namespace Games.UI.Screens
             if (CharacterSheets.Load() is CharacterSheets sheets)
             {
                 RectTransform stand = UiKit.Node(col, "Character", g.Foot.x, g.Foot.y, 0, 0);
-                new CharacterRig(stand, sheets, SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true }.Show(c, CharacterOptionSet.Default());
+                var rig = new CharacterRig(stand, sheets, SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
+                rig.AddFootShadow();
+                rig.Show(c, CharacterOptionSet.Default());
             }
             Bar(col, g, "Hp", SelfSpec.Bar.HpIcon, SelfSpec.Bar.HpIconSize, SelfSpec.Bar.HpFill, g.HpTop,
                 s.MaxHp > 0 ? (float)s.Hp / s.MaxHp : 0, $"{s.Hp}/{s.MaxHp}");

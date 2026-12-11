@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.Auth;
+using Games.Core.Battle.Presentation;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.UI.Specs;
@@ -121,6 +122,34 @@ namespace Games.UI
             : (SpriteSpec.CanvasWidth / 2f - _footLeft.x) / 2f;
 
         public float FrameTopAbove => (FacingRight ? _footRight.y : _footLeft.y) / 2f;
+
+        /// <summary>Góc trên-trái khung 168 × 162 (đã lật theo hướng quay) so với gốc rig, đơn vị stage, y xuống.</summary>
+        public Vector2 FrameTopLeft
+        {
+            get
+            {
+                Vector2 foot = FacingRight ? _footRight : _footLeft;
+                float left = FacingRight ? foot.x - SpriteSpec.CanvasWidth : -foot.x;
+                return new Vector2(left, -foot.y) / CharacterRigSpec.SheetScale;
+            }
+        }
+
+        /// <summary>
+        /// Bóng dưới chân (ảnh 99099) nằm sau nhân vật, như cửa sổ Bản thân và Xem thông tin của game gốc: com.g.e.sqci.run (0x29dc514)
+        /// và sqfe.run (0x2b358bc) vẽ sqcg trước sqci.a_. Gọi sau khi đặt FacingRight.
+        /// </summary>
+        public void AddFootShadow()
+        {
+            IUiArt art = UiArt.Battle;
+            string key = BattleFighterSpec.Shadow.Key;
+            if (art == null || art.Get(key) == null) return;
+            Vector2 file = art.Size(key), frame = FrameTopLeft;
+            int divisor = (int)CharacterRigSpec.SheetScale;
+            (int x, int y, int w, int h) = BattleGeometry.FrameShadow((int)file.x, (int)file.y, SpriteSpec.CanvasWidth / divisor,
+                SpriteSpec.CanvasHeight / divisor, FacingRight);
+            Image shadow = UiKit.Img(_parent, "Shadow", art, key, frame.x + x, frame.y + y, w, h);
+            shadow.transform.SetSiblingIndex(_root.GetSiblingIndex());
+        }
 
         public void Show(Appearance a, CharacterOptionSet options) => Show(new CharacterRecord { appearance = a }, options);
 

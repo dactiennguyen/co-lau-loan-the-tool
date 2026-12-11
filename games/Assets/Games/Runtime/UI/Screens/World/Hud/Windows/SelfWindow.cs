@@ -252,6 +252,7 @@ namespace Games.UI.Screens
             if (c != null && CharacterSheets.Load() != null)
             {
                 rig = new CharacterRig(stand, CharacterSheets.Load(), SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
+                rig.AddFootShadow();
                 rig.Show(c, Hud.Options);
             }
             v.Rig = rig;

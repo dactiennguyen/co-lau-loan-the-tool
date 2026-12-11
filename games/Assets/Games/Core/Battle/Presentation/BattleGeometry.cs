@@ -53,6 +53,15 @@ namespace Games.Core.Battle.Presentation
             return (w, h, side == 0 ? -shift : shift);
         }
 
+        // docs/app/hud-windows.md#bóng-dưới-chân-trong-hồ-sơ: com.g.e.sqci.run (0x29dc514) gọi sqcg.a(sql, sqci, Q + A, R + 5 + B + D − 2)
+        // với khung vẽ ở (Q, R + 5), A = B = 0; sqcg.a1 (0x9477d4) vẽ ảnh neo 17 (giữa ngang, đỉnh) ở x + C/2 ∓ lệch.
+        /// <summary>Bóng dưới chân của một khung nhân vật C × D đứng ở (0, 0): góc trên-trái và cỡ của bóng, y xuống.</summary>
+        public static (int x, int y, int w, int h) FrameShadow(int fileW, int fileH, int frameW, int frameH, bool mirrored)
+        {
+            (int w, int h, int shift) = Shadow(fileW, fileH, mirrored ? 0 : 1);
+            return (frameW / 2 + shift - w / 2, frameH - BattleFighterSpec.Shadow.Drop, w, h);
+        }
+
         public static float Zoom(int u) => u / (float)BattleBoardSpec.Cell;
 
         public static int FramePad(int w, int h, int u)

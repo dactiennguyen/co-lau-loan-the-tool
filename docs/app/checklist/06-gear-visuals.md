@@ -63,7 +63,7 @@ Cột "Khớp?": ✅ khớp, có địa chỉ native và bằng chứng; ❌ l�
 | 21 | Hộp VS đánh quái: có vẽ cánh không | `Runtime/UI/Screens/Battle/VsDialogView.cs:81` `rig.Show(player)`: có cánh (nếu `wing`), có hào quang, có hiệu ứng vũ khí | hộp dùng bản sao `sqlp.e.g()`; `sqci.g()` chép `x` (lớp), `v` (hào quang), `M` (màu), `N` (bản ghi, nên có hiệu ứng vũ khí), `O`, `m`; **không đọc `w`** nên bản sao không có cánh | `sqci.g15` 0x966434 (`v` 0x968018…0x9683bc, `N` 0x968be0) | trace | ❌ |
 | 22 | Hộp VS người với người | cùng `Hero(...)` | chưa đọc chỗ dựng bản sao cho PvP | — | — | ✅ luật (03/12; remake chưa có PvP) |
 | 23 | Chân dung HUD: lớp nào | `Runtime/UI/Screens/World/Hud/HudInfo.cs:87-94`: 4 lớp, bỏ cánh, bỏ hào quang, tắt hiệu ứng vũ khí | `sqci.a(sql, x, y)` gọi lệnh vẽ lớp với số lớp **4**, không lật; hiệu ứng vũ khí chỉ khi số lớp ≥ 5; đường này không đọc `w`, `v` | `sqci.a8` 0x959d60, lời gọi 0x95a88c (`x6=0`, `x7=4`); `cmp w21, 5` 0x95b578 | trace + r2 | ✅ |
-| 24 | Chân dung Bản thân: lớp nào | `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs:32-36` `rig.Show(c)`: 5 lớp, hiệu ứng vũ khí, hào quang, cánh (nếu `wing`); **không có bóng** | `sqca.a5` dựng `sqci` (`sqbr.a(sqcc, false)`), gắn `sql.a(ap)` và `sqew.a(sqcc)`; `com.g.e.sqci.run` vẽ **bóng `com.mh.sqcg.a(sql, sqci, x, y)`** rồi `sqci.a_` (cánh → 5 lớp → hào quang) | `sqca.a5` 0x29fd09c, 0x29fd9b4, 0x29fdf08; `com.g.e.sqci.run` 0x29dc514 (bóng), 0x29dcecc (`a_`) | trace | ❌ |
+| 24 | Chân dung Bản thân: lớp nào | `Runtime/UI/Screens/World/Hud/Windows/SelfWindow.cs:32-36` `rig.Show(c)`: 5 lớp, hiệu ứng vũ khí, hào quang, cánh (nếu `wing`); **không có bóng** | `sqca.a5` dựng `sqci` (`sqbr.a(sqcc, false)`), gắn `sql.a(ap)` và `sqew.a(sqcc)`; `com.g.e.sqci.run` vẽ **bóng `com.mh.sqcg.a(sql, sqci, x, y)`** rồi `sqci.a_` (cánh → 5 lớp → hào quang) | `sqca.a5` 0x29fd09c, 0x29fd9b4, 0x29fdf08; `com.g.e.sqci.run` 0x29dc514 (bóng), 0x29dcecc (`a_`) | trace | ✅ 11/12 (`CharacterRig.AddFootShadow`, chỗ đặt: [hud-windows.md](../hud-windows.md#bóng-dưới-chân-trong-hồ-sơ)) |
 | 25 | Hướng nhân vật ở Bản thân | `SelfWindow.cs:35` `FacingRight = true` | `sqbr.a(sqcc, false)`: nghĩa cờ Z chưa đọc | 0x29fd09c | — | ✅ (03/12) |
 | 76 | Hình thân khi đeo cánh (đứng / bay) | `Core/Art/WingPose.cs` + `CharacterRig` theo `CharacterLook.Winged`: đứng → động tác 3 bước {1}; chạy/bay → giữ bước {0}; VS `WingSpec.CopySteps` | `sqbr.a18` có `ak`: `G` 3, bảng `sqhq.g` `{{0,0,0},{1}}` hàng 1; `b19` hàng 1 = `{0}`; `c20…f23` hàng 1 = hàng 0 | 0x842b10, 0x846948, clinit `sqhq` 0xe22e4c | giả lập `fighters.py` từng bộ dựng, `ak` 0/1 | ✅ (09/12; sửa ghi sai 07/12 "chân chạy") |
 
@@ -399,7 +399,7 @@ Codex xác nhận OK (khớp địa chỉ): #54, #63, #61 (thứ tự, cỡ cơ 
 | 10 #67 | ✅ mở hộp, màu, kiểm tra số (sửa bước 5); ❓ lề dòng |
 | 15 #65 | ✅ thứ tự gửi, thời hạn 15 s; ❓ hình hộp `sqav` |
 | 16 #56 | ✅ (sửa ô hệ ở bước 5) |
-| 18 #24 | ❓ (bỏ bóng đoán) |
+| 18 #24 | ✅ 11/12: chỗ đặt đọc từ binary (`com.g.e.sqci.run`, `sqcg.a1`), không đoán |
 | 20 #51 | ✅ số món, bước; ❓ khung cuộn |
 | 23 #49 | ✅ điều kiện, định dạng, ô 48; ❓ chỗ vẽ số |
 | 24 #60 | ❌ chưa làm |

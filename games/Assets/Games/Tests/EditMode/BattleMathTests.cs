@@ -15,6 +15,9 @@ namespace Games.Tests
             Assert.AreEqual((38, 8, -6), BattleGeometry.Shadow(77, 17, 0), "sqj.e2 0x1e060dc: tệp / sqk.c() = 2; sqh.c(4, 38, 26) 0x1d6452c = round(5,85) = 6, G.h = 2 → trừ");
             Assert.AreEqual((38, 8, 6), BattleGeometry.Shadow(77, 17, 1), "G.h = 0 ở bên 1 → cộng");
             Assert.AreEqual((26, 4, -4), BattleGeometry.Shadow(52, 8, 0), "cỡ logic 26 × 4 (sqh.G) thì lệch 4");
+            Assert.AreEqual((17, 79, 38, 8), BattleGeometry.FrameShadow(77, 17, 84, 81, true),
+                "hồ sơ quay phải (e(2), h = 2): tâm 84/2 − 6 = 36, trái 36 − 19; đỉnh 0 + 81 − 2");
+            Assert.AreEqual((29, 79, 38, 8), BattleGeometry.FrameShadow(77, 17, 84, 81, false), "không lật thì cộng 6");
         }
 
         [Test]

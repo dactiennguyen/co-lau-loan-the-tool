@@ -1353,6 +1353,25 @@ x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `Hu
 Còn theo số cũ: chỗ nhân vật đứng (`CharacterFoot`, đo ảnh; nhân vật do `sqca.draw` vẽ qua `sqci`/`sqg`, chưa giả lập), tab Chỉ số và Kỹ năng
 (đã có mục riêng).
 
+<a id="bóng-dưới-chân-trong-hồ-sơ"></a>
+
+### Bóng dưới chân trong hồ sơ (Bản thân, Xem thông tin)
+
+Cả hai cửa sổ vẽ bóng `com.mh.sqcg` (ảnh `99099`, như bóng trong trận) **trước** nhân vật. REA tĩnh 11/12 (trace JNI + đọc lệnh):
+
+- Bản thân: Runnable `com.g.e.sqci.run` (0x29db280). Với `Q = sqca.i(sqca)`, `R = sqca.g(sqca)`: bóng
+  `sqcg.a(sql, sqci, Q + d_(), R + 5 + l() + n() − 2)` (cộng ở 0x29dc29c, 0x29dc42c, `sub 2` 0x29dc434; gọi 0x29dc514), rồi
+  `sqci.a_(sql, Q, R + 5)` (0x29dcecc). Xem thông tin (`com.g.e.sqfa`, 1.1.2): `sqfe.run` gọi y như vậy (bóng 0x2b358bc, nhân vật 0x2b3675c).
+- `d_()`, `l()`, `m()`, `n()` của `sqfk` đọc trường `A`, `B`, `C`, `D` (0xc61510, 0xc61b40, 0xc62170, 0xc627a0). `sqci(…, 168, 162, H)`
+  đặt `C = 168/H`, `D = 162/H` qua `j`/`k` (0xc62498, 0xc62ac8), H = 2 → 84 × 81. `A`, `B` không được đặt (không có lệnh gán nào trong
+  `sqca.a5`, `sqbr.a29`, `sqbr.a18`) nên là 0.
+- `sqcg.a1` (0x9477d4): tâm ngang = x + `m()`/2, trừ lệch 6 khi `v()` = 2 (0x948488), cộng khi khác; đỉnh = y; vẽ `sqj.b(…, 17)` (giữa ngang + đỉnh,
+  0x94863c). Hồ sơ quay `e(2)` nên trừ.
+- Vậy so với góc trên-trái khung: bóng 38 × 8, tâm ngang 84/2 − 6 = 36, đỉnh 81 − 2 = 79.
+
+Remake: `CharacterRig.AddFootShadow` (`BattleGeometry.FrameShadow`, cùng `BattleFighterSpec.Shadow`), gọi trong `SelfWindow` và
+`PlayerInfoWindow`; bóng là nút anh em đứng ngay trước rig. Trước 11/12 hai cửa sổ không có bóng.
+
 <!-- Nhóm B thêm các mục của mình (Thế Giới, Cộng đồng, Bảo Các, BXH, Cẩm nang, Phúc lợi) bên dưới. -->
 
 ## Nhóm B: Thế Giới, Cộng đồng, Bảo Các, BXH, Cẩm nang, các tab Phúc lợi
