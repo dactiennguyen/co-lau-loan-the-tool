@@ -16,7 +16,7 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Code]** đọc từ binary client
 | Kết quả | Trừ phí (`s2c/46`), "Bạn vừa nhận được 1 Huyết Thạch", món vào ô trống, "Đập Trứng Gà thành công, trừ 500 Xu khóa"; mỗi lần đúng **một** phần quà [Đo 1.443 lần] | OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …", CharacterInfo, BagSlots. Món nhận được đã khoá giao dịch [Đoán: như đồ rơi, quà]. Món phí 0 (rương, Bình Huyết Linh (Đầy)): câu cuối "Mở X thành công" (project đặt: game gốc chưa đo) |
 | Cấp | Bảo rương có cấp mặc 51 (Lam Thiết), 101 (Tử Kim, Xích Long) trong bảng `it1`; mô tả "Cần cấp 51 để dùng" [Mô tả game] | `level` của `[[open]]`: thấp hơn thì "Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương" (project đặt, theo câu Chế tạo đã đo "Cần đạt cấp 51 mới chế tạo được Áo Bậc II"), không mất gì |
 | Bảo rương | "1 trang bị +12 đúng hệ, đúng giới tính nhân vật; cấp 51 đến 100 ra trang bị cấp 51, từ cấp 101 ra trang bị cấp 101" (Lam Thiết; Tử Kim +14, Xích Long +16, đồ cấp 101) [Mô tả game] | quà `gear` (xem [Cấu hình](#cấu-hình)): bảng theo cấp nhân vật, lọc giới tính, bốc đều; món ra mang hệ nhân vật, cường hoá `plus`, phẩm chất `quality` (mặc định 1 Hiếm như đồ rơi), mã bốc chỉ số mới như đồ rơi (món có khoảng trong `[gear]`), độ bền đầy, đã khoá. Notice "Bạn vừa nhận được 1 Nón Thần Long +12" |
-| Sử dụng | Game gốc nhận `c2s/84` cho Trứng Gà cũng đập [Đo, app Rust] | UseItem trên món có trong `[[open]]` mà không có `use` đi đường đập (OpenResult như OpenItem). Cả 11 món đều loại 29, client remake hiện nút Mở và gửi OpenItem |
+| Sử dụng | Game gốc nhận `c2s/84` cho Trứng Gà cũng đập [Đo, app Rust] | UseItem trên món có trong `[[open]]` mà không có `use` đi đường đập (OpenResult như OpenItem). Cả 13 món đều loại 29, client remake hiện nút Mở và gửi OpenItem |
 | Trong trận | | không được ("Đang trong trận") |
 | Món không có trong bảng | | "X không mở được" (project đặt) |
 
@@ -80,8 +80,25 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Lam Thiết Bảo Rương (720) | 0 | 51 | 1 trang bị +12: cấp nhân vật 51–100 bốc trong 57 món cấp 51 của `[[drop_band]]` 51–100, từ 101 bốc trong 33 món cấp 101 |
 | Tử Kim Bảo Rương (721) | 0 | 101 | 1 trang bị cấp 101 +14 |
 | Xích Long Bảo Rương (722) | 0 | 101 | 1 trang bị cấp 101 +16 |
+| Rương Thú Cưng (744) | 0 | | 1 Thú cưng Slime (423) 100% ([Rương thú cưng](#rương-thú-cưng)) |
+| Rương Thần Thú (745) | 0 | | 1 Thú cưng Slime (423) 100% |
 
 Trang bị cấp 101 của bảo rương: nón 84, 87, 90, 93 (nam), 138, 141, 144 (nữ); áo 183, 186, 189, 192 (nam), 240, 243 (nữ); vũ khí 282, 288, 294, 297, 300, 303; nhẫn 381, 384, 387, 390; giày 692–695 (nam), 697, 698 (nữ); dây chuyền 712–715. Bỏ món "❓ Chưa điều tra" (135, 234, 237, 696, 699), cánh (chế tạo) và nhẫn Luyện Ngục 408. Nam có 26 món, nữ 21 món để bốc.
+
+### Rương thú cưng
+
+Project đặt 11/12 (người dùng: hai rương ra thú cưng, admin chọn con nào và tỉ lệ). Game gốc không có hai món này: mã 744,
+745 thêm vào `data/items.json`, loại 29 như bảo rương, icon i406, i407 vẽ mới (`design/pet-chest/`).
+
+| Luật | Server |
+|---|---|
+| Mặc định | Cả hai rương ra Thú cưng Slime 100% (người dùng chọn 11/12); dự định: Rương Thú Cưng cho thú thường (Slime, Chồn nhỏ, Dơi nhỏ), Rương Thần Thú cho thú vẽ mới (Linh Điểu, Thần Long, Kim Thiềm), admin tự thêm |
+| Quà | Quà `item` thường, mỗi lần 1 con (`min = max = 1`: thú cưng chồng 1); ra đã khoá giao dịch như mọi quà, `lock_rate` đổi được |
+| Đổi con, tỉ lệ | Admin › **Mở hộp**: hộp 744 / 745, thêm hay bớt quà món, kéo vòng % (như mọi hộp). Thú cưng nào cũng được, kể cả bỏ vào hộp khác |
+| Mô tả món | "Mở ra ngẫu nhiên 1 thú cưng." / "Mở ra ngẫu nhiên 1 thần thú.": không kể tên con để admin đổi bảng không làm sai chữ |
+| Nguồn | Chưa có nguồn mặc định (không rơi, không bán): admin phát qua thư, giftcode, cửa hàng, rương rơi quái |
+| Thứ tự deploy | Server và client cùng lúc: client cũ không biết món 744, 745 (không tên, không icon); server cũ không mở được |
+| Production đã sửa Mở hộp | Bản sửa khoá `open` thay cả `[[open]]` nên hai hộp mới không tự có: vào Mở hộp, **Thêm hộp** 744 và 745 rồi thêm quà |
 
 ## Cấu hình
 

@@ -2248,6 +2248,24 @@ items = [
   712, 713, 714, 715,                        # dây chuyền
 ]
 
+# Rương Thú Cưng, Rương Thần Thú (project đặt 11/12): mặc định cả hai ra Thú cưng Slime 100% (người dùng chọn); admin thêm
+# con khác và chia tỉ lệ ở màn Mở hộp.
+[[open]]
+item = 744
+fee = 0
+currency = 0
+gifts = [
+  { weight = 1, item = 423 },   # Thú cưng Slime
+]
+
+[[open]]
+item = 745
+fee = 0
+currency = 0
+gifts = [
+  { weight = 1, item = 423 },   # Thú cưng Slime
+]
+
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
 
 # Đồ thưởng nhiệm vụ (mã của game gốc).
@@ -17606,6 +17624,17 @@ name = "Võ sĩ Lôi Đài (7 ngày)"
 [[item]]
 id = 730
 name = "Rương Đá Nâng Cấp"
+stack = 999
+
+# Rương thú cưng (project đặt 11/12): mở ra 1 thú cưng theo [[open]] (game-server/docs/rules/open.md#rương-thú-cưng).
+[[item]]
+id = 744
+name = "Rương Thú Cưng"
+stack = 999
+
+[[item]]
+id = 745
+name = "Rương Thần Thú"
 stack = 999
 
 [[item]]

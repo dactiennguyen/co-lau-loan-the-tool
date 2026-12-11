@@ -15,7 +15,7 @@ namespace Games.EditorTools
         public static readonly string[] MockScreens =
         {
             "mock-world", "mock-world-male", "mock-self", "mock-self-fx", "mock-self-quality", "mock-item", "mock-item-epic", "mock-item-set", "mock-item-worn", "mock-item-phone", "mock-item-potion", "mock-equip", "mock-mail",
-            "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-worn-repair",
+            "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-pet-chest", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
@@ -141,6 +141,7 @@ namespace Games.EditorTools
                 case "mock-item-title":
                 case "mock-item-stone":
                 case "mock-item-egg":
+                case "mock-item-pet-chest":
                 case "mock-ask-bind":
                 case "mock-ask-open":
                 case "mock-ask-drop":
@@ -155,6 +156,13 @@ namespace Games.EditorTools
                         for (int i = 0; i < bag.Count; i++)
                             if (i != 4 && bag[i] != null && bag[i].ItemId == bag[4].ItemId) bag[i] = null;
                         bag[4].Quantity = 1;
+                    }
+                    // Rương Thú Cưng (744) ở ô 4, Rương Thần Thú (745) ở ô 5 (project đặt 11/12).
+                    if (name == "mock-item-pet-chest")
+                    {
+                        var bag = hud.State.Items.Bag;
+                        bag[4] = new Games.Core.Items.ItemStack { ItemId = 744, Quantity = 1, Locked = true };
+                        bag[5] = new Games.Core.Items.ItemStack { ItemId = 745, Quantity = 2, Locked = true };
                     }
                     hud.Open("self");
                     (int slot, string press) = ActionCase(name);
@@ -264,6 +272,7 @@ namespace Games.EditorTools
             "mock-item-title" => (2, null),
             "mock-item-stone" => (3, null),
             "mock-item-egg" => (4, null),
+            "mock-item-pet-chest" => (4, null),
             "mock-ask-bind" => (6, "Trang bị"),
             "mock-ask-open" => (4, "Mở"),
             "mock-open-many" => (4, "Mở"),
