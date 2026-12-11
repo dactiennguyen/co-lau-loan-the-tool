@@ -15,6 +15,8 @@ namespace Games.UI.Screens
         RectTransform _host;
         BattleStart _start;
         IBattleSource _source;
+        /// <summary>Nguồn đang nghe câu chat của người khác (gỡ ở Close, kể cả khi Begin đã đổi <see cref="_source"/>).</summary>
+        IBattleSource _heardFrom;
         BattleStage _stage;
         BattleController _controller;
         long _lastTick = long.MinValue;
@@ -104,13 +106,16 @@ namespace Games.UI.Screens
             _stage = new BattleStage(node, _start, look, options, w, h, Scale, rng,
                 StageSize.SafeInset());
             _controller = new BattleController(_start, _source, _stage, rng, AutoConfig, _aiMemory);
+            _heardFrom = _source;
+            if (_heardFrom != null) _heardFrom.Heard += Heard;
             _controller.Left += OnLeft;
             _controller.Ended += ClosePick;
             _controller.DialogsHidden += ClosePick;
             _stage.Buttons.Skill += () => Gate(BattleViewSpec.Buttons.Skill, OpenSkills);
             _stage.Buttons.Bag += () => Gate(BattleViewSpec.Buttons.Bag, OpenBag);
             _stage.Buttons.Chat += OpenChat;
-            if (_start.Opponent.IsMob) _stage.Buttons.HideChat();
+            // Người xem không chat (server chỉ nhận BattleChat của hai người đánh); vẫn thấy câu của hai bên.
+            if (_start.Opponent.IsMob || watching) _stage.Buttons.HideChat();
             _stage.Buttons.Settings += ToggleSettings;
             _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
             _stage.Buttons.Auto += StopAuto;
@@ -139,6 +144,8 @@ namespace Games.UI.Screens
             ClosePick();
             if (_settings != null) UnityEngine.Object.Destroy(_settings.gameObject);
             _settings = null;
+            if (_heardFrom != null) _heardFrom.Heard -= Heard;
+            _heardFrom = null;
             if (_controller != null)
             {
                 _controller.Left -= OnLeft;
@@ -180,6 +187,16 @@ namespace Games.UI.Screens
             _source?.Say(text);
             _stage?.Chat.Say(text, 0);
             _stage?.Fighter(0)?.PetCue(Games.Core.Art.PetSpec.Cue.Chat);
+        }
+
+        /// <summary>Câu của đối thủ (hay của một bên, khi xem trận): bong bóng ở phía người nói, câu mới thay câu cũ như <c>sqch</c>
+        /// (game-server/docs/rules/arena.md#chat-trong-trận).</summary>
+        void Heard(string text, int side)
+        {
+            if (_stage == null) return;
+            side = side == 0 ? 0 : 1;
+            _stage.Chat.Say(text, side);
+            _stage.Fighter(side)?.PetCue(Games.Core.Art.PetSpec.Cue.Chat);
         }
 
         void ToggleSettings()

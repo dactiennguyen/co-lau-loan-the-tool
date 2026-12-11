@@ -31,6 +31,7 @@ namespace Games
             _battle.Moved += r => Moved?.Invoke(r);
             _battle.Rejected += text => Rejected?.Invoke(text);
             _battle.TurnLost += () => TurnLost?.Invoke();
+            _battle.Heard += OnHeard;
         }
 
         public event Action<BattleStart> Started;
@@ -38,6 +39,10 @@ namespace Games
         public event Action<MoveResult> Moved;
         public event Action<string> Rejected;
         public event Action TurnLost;
+        public event Action<string, int> Heard;
+
+        /// <summary>Người đã chặn chat (danh sách chặn của Người chơi khác, game-server/docs/rules/social.md): câu của họ không hiện.</summary>
+        public Func<ulong, bool> Muted;
 
         public RemoteBattleSession Battle => _battle;
 
@@ -57,8 +62,14 @@ namespace Games
         /// <summary><paramref name="slot"/>: <see cref="BattleItem.Slot"/> = ô túi bên server.</summary>
         public void UseItem(int slot) => _battle.UseItem(slot);
 
-        /// <summary>Server chưa có chat trong trận.</summary>
-        public void Say(string text) { }
+        /// <summary>Trận khiêu chiến: gửi cho đối thủ (BattleChat). Trận quái: chỉ bong bóng trên máy mình.</summary>
+        public void Say(string text) => _battle.Say(text);
+
+        void OnHeard(BattleChatLine line)
+        {
+            if (Muted != null && Muted(line.From)) return;
+            Heard?.Invoke(line.Text, line.Side);
+        }
 
         public void RequestMobMove() => _battle.RequestMobMove();
 

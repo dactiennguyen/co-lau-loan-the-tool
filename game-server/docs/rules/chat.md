@@ -13,4 +13,4 @@ Mẫu nội dung là game gốc ([09-players-chat](../../../docs/app/events/09-p
 
 ## Chưa có
 
-Chat riêng đã có ở [Bạn bè](friends.md), chặn chat và báo cáo ở [Người chơi khác](social.md) (server không lọc tin, client tự ẩn). Kênh sứ quân lọc từ cấm (mỗi ký tự thay bằng `*`, [clan.md](clan.md#lọc-từ-cấm)). Còn: lọc từ cấm ở kênh Thế giới, Bản đồ, chat riêng (game gốc che bằng `*`; bộ lọc `game_core::chat::WordFilter` dùng lại được), chat thế giới tốn 5 Ken như game gốc.
+Chat trong trận khiêu chiến (BattleChat, chung giới hạn tần suất với kênh bản đồ) ở [arena.md](arena.md#chat-trong-trận). Chat riêng đã có ở [Bạn bè](friends.md), chặn chat và báo cáo ở [Người chơi khác](social.md) (server không lọc tin, client tự ẩn). Kênh sứ quân lọc từ cấm (mỗi ký tự thay bằng `*`, [clan.md](clan.md#lọc-từ-cấm)). Còn: lọc từ cấm ở kênh Thế giới, Bản đồ, chat riêng (game gốc che bằng `*`; bộ lọc `game_core::chat::WordFilter` dùng lại được), chat thế giới tốn 5 Ken như game gốc.

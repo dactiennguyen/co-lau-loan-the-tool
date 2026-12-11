@@ -39,6 +39,14 @@ namespace Games.Core.Arena
         public BattleStartInfo Battle = new BattleStartInfo();
     }
 
+    /// <summary>Câu chat trong trận khiêu chiến (S2C BattleChat): người nói, bên theo phía mình (0 dưới, 1 trên), chữ đã làm sạch.</summary>
+    public sealed class BattleChatLine
+    {
+        public ulong From;
+        public int Side;
+        public string Text = "";
+    }
+
     /// <summary>
     /// Gói Khiêu chiến ở Đấu Trường (game-server/README.md, bảng giao thức; luật: game-server/docs/rules/arena.md). Vector byte:
     /// game-server/tests/vectors/protocol.txt.
@@ -78,6 +86,20 @@ namespace Games.Core.Arena
         }
 
         public static byte[] Refused(string name) => new PacketWriter().Str(name ?? "").ToArray();
+
+        /// <summary>BattleChat (C2S 28): <c>str chữ</c> (game-server/docs/rules/arena.md#chat-trong-trận).</summary>
+        public static byte[] Chat(string text) => new PacketWriter().Str(text ?? "").ToArray();
+
+        /// <summary>BattleChat (S2C 33): <c>u64 mã người nói, u8 bên, str chữ</c>.</summary>
+        public static BattleChatLine Heard(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var v = new BattleChatLine { From = r.U64(), Side = r.U8(), Text = r.Str() };
+            r.End();
+            return v;
+        }
+
+        public static byte[] Heard(BattleChatLine v) => new PacketWriter().U64(v.From).U8(v.Side).Str(v.Text ?? "").ToArray();
 
         /// <summary>DuelStart (S2C 222): <c>u64 mã trận</c>, đối thủ như một người của Players, <c>u8 không dùng kỹ năng, u8 cho xem</c>,
         /// rồi đúng bố cục BattleStart (mã spawn 0, mã quái 0, tên và cấp của đối thủ, hình 0).</summary>

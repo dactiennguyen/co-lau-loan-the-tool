@@ -28,7 +28,9 @@ use game_core::match3::Move;
 use game_core::npc_menu::{self, Action, Open};
 use game_core::rng::Rng;
 
-use crate::packets::arena::{invited_body, match_found_body, refused_body, start_body};
+use crate::packets::arena::{
+    battle_chat_body, invited_body, match_found_body, refused_body, start_body,
+};
 
 pub(crate) mod ranked;
 mod spectate;
@@ -706,6 +708,48 @@ pub(crate) async fn battle<W: AsyncWrite + Unpin>(
         }
         other => unknown_opcode(w, other).await,
     }
+}
+
+/// Chat trong trận khiêu chiến (c2s BattleChat, `docs/rules/arena.md#chat-trong-trận`): chữ đã làm sạch tới đối thủ (bên 1
+/// của họ) và người xem (nhìn từ phía người mời). Người nói không nhận lại: client đã hiện bong bóng của mình.
+pub(crate) async fn chat<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    payload: &[u8],
+) -> SessionResult {
+    let mut rd = Reader::new(payload);
+    let Some(text) = rd.str() else {
+        return bad_layout(w, "BattleChat").await;
+    };
+    if !rd.done() {
+        return bad_layout(w, "BattleChat").await;
+    }
+    let Some(l) = conn.duel.as_ref() else {
+        return notice_with(w, &BattleError::NotInBattle).await;
+    };
+    let (duel, side) = (l.duel.clone(), l.side);
+    let Some((me, text)) = presence::battle_chat(w, conn, &text).await? else {
+        return Ok(());
+    };
+    let live = duel.live();
+    if live.over {
+        return Ok(());
+    }
+    let foe = duel.seat(side.other()).id;
+    shared.presence.send_to(
+        &[foe],
+        s2c::BATTLE_CHAT,
+        &battle_chat_body(me, Side::Mob, &text),
+    );
+    if !live.watchers.is_empty() {
+        shared.presence.send_to(
+            &live.watchers,
+            s2c::BATTLE_CHAT,
+            &battle_chat_body(me, side, &text),
+        );
+    }
+    Ok(())
 }
 
 fn turn_time(live: &Live) -> Duration {

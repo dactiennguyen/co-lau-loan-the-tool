@@ -2,6 +2,7 @@
 
 use game_core::arena::ranked::Status;
 use game_core::arena::Flags;
+use game_core::battle::Side;
 
 use super::battle::{board, fighters, side_code, Kind};
 use crate::prelude::*;
@@ -30,6 +31,16 @@ pub(crate) fn invited_body(
         .u8(flags.watch as u8)
         .u8(flags.no_skills as u8)
         .u16(secs)
+        .into_bytes()
+}
+
+/// BattleChat: `u64 mã người nói, u8 bên (theo phía người nhận: 0 bên dưới, 1 bên trên), str chữ`
+/// (`docs/rules/arena.md#chat-trong-trận`).
+pub(crate) fn battle_chat_body(from: i64, side: Side, text: &str) -> Vec<u8> {
+    Writer::new()
+        .u64(from as u64)
+        .u8(side_code(side))
+        .str(text)
         .into_bytes()
 }
 
@@ -194,6 +205,18 @@ pub mod client {
     /// DuelAnswer: `u64 mã lời mời, u8 đồng ý`.
     pub fn answer(id: u64, accept: bool) -> Vec<u8> {
         Writer::new().u64(id).u8(accept as u8).into_bytes()
+    }
+
+    /// BattleChat (c2s): `str chữ`.
+    pub fn battle_chat(text: &str) -> Vec<u8> {
+        Writer::new().str(text).into_bytes()
+    }
+
+    /// BattleChat (s2c): mã người nói, bên (0 dưới, 1 trên), chữ.
+    pub fn battle_chat_said(payload: &[u8]) -> Option<(i64, u8, String)> {
+        let mut rd = Reader::new(payload);
+        let v = (rd.u64()? as i64, rd.u8()?, rd.str()?);
+        rd.done().then_some(v)
     }
 
     /// WatchList: `u8 lệnh` (0 làm mới, 1 đóng).

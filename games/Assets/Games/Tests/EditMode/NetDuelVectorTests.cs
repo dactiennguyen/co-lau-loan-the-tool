@@ -8,7 +8,7 @@ namespace Games.Tests
     /// <summary>Vector byte của Khiêu chiến (C2S 220–221, S2C 220–222): cùng giá trị mẫu với vectors.rs (<c>duel_sample</c>).</summary>
     public partial class NetVectorTests
     {
-        static readonly string[] DuelCovered = { "c2s DuelInvite", "c2s DuelAnswer", "s2c DuelInvited", "s2c DuelRefused", "s2c DuelStart" };
+        static readonly string[] DuelCovered = { "c2s DuelInvite", "c2s DuelAnswer", "s2c DuelInvited", "s2c DuelRefused", "s2c DuelStart", "c2s BattleChat", "s2c BattleChat" };
 
         [Test]
         public void Duel_packets()
@@ -34,6 +34,77 @@ namespace Games.Tests
             Assert.AreEqual((1662u, 1662u, 1003u, 1003u), (b.Player.Hp, b.Player.MaxHp, b.Mob.Hp, b.Mob.MaxHp), "cả hai vào trận đầy máu");
             Assert.AreEqual((30, 1, 0), (b.TurnSeconds, b.First, b.Kind), "cấp 121 đi trước (bên 1 với người mời)");
             Assert.IsNotEmpty(b.Board);
+
+            Same(V("c2s BattleChat", Opcodes.C2S.BattleChat).Bytes, DuelMessages.Chat("Chào cả nhà"), "BattleChat gửi");
+            byte[] heard = V("s2c BattleChat", Opcodes.S2C.BattleChat).Bytes;
+            BattleChatLine line = DuelMessages.Heard(heard);
+            Assert.AreEqual((1001ul, 1, "Chào cả nhà"), (line.From, line.Side, line.Text));
+            Same(heard, DuelMessages.Heard(line), "BattleChat mã hoá lại");
+        }
+
+        /// <summary>
+        /// Chat trong trận khiêu chiến (game-server/docs/rules/arena.md#chat-trong-trận): chỉ gửi BattleChat khi đang đánh; câu của đối thủ tới
+        /// <see cref="RemoteBattleSource.Heard"/> ở bên của nó, trừ người đã chặn chat; hết trận thì câu đến muộn bị bỏ.
+        /// </summary>
+        [Test]
+        public void Duel_chat_goes_to_the_server_and_the_foe_line_is_shown_on_its_side()
+        {
+            var router = new PacketRouter();
+            var sent = new System.Collections.Generic.List<int>();
+            var battle = new RemoteBattleSession(router, (op, _) =>
+            {
+                sent.Add(op);
+                return true;
+            }, null);
+            bool muted = false;
+            var source = new RemoteBattleSource(battle, null) { Muted = _ => muted };
+            var heard = new System.Collections.Generic.List<(string, int)>();
+            source.Heard += (text, side) => heard.Add((text, side));
+            byte[] line = V("s2c BattleChat", Opcodes.S2C.BattleChat).Bytes;
+
+            source.Say("chưa vào trận");
+            Assert.IsEmpty(sent, "ngoài trận không gửi");
+            DuelStartInfo offered = null;
+            battle.DuelOffered += d => offered = d;
+            router.Dispatch(new Frame(Opcodes.S2C.DuelStart, V("s2c DuelStart", Opcodes.S2C.DuelStart).Bytes));
+            Assert.IsTrue(battle.Challenge(offered.Battle.Spawn));
+            battle.Tick();
+            Assert.IsTrue(battle.InBattle);
+
+            source.Say("chào");
+            source.Say("   ");
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.BattleChat }, sent, "câu trống không gửi");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleChat, line));
+            CollectionAssert.AreEqual(new[] { ("Chào cả nhà", 1) }, heard);
+            muted = true;
+            router.Dispatch(new Frame(Opcodes.S2C.BattleChat, line));
+            Assert.AreEqual(1, heard.Count, "người đã chặn chat: không hiện");
+            muted = false;
+
+            battle.Surrender();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleChat, line));
+            Assert.AreEqual(1, heard.Count, "đã rời trận: câu đến muộn bị bỏ");
+            source.Say("muộn");
+            Assert.AreEqual(1, sent.FindAll(op => op == Opcodes.C2S.BattleChat).Count);
+        }
+
+        /// <summary>Trận quái: chat chỉ là bong bóng trên máy mình, không gửi gì.</summary>
+        [Test]
+        public void Mob_battle_chat_stays_local()
+        {
+            var router = new PacketRouter();
+            var sent = new System.Collections.Generic.List<int>();
+            var battle = new RemoteBattleSession(router, (op, _) =>
+            {
+                sent.Add(op);
+                return true;
+            }, null);
+            Assert.IsTrue(battle.Challenge(5));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Bytes("s2c BattleStart")));
+            battle.Tick();
+            Assert.IsTrue(battle.InBattle);
+            Assert.IsFalse(battle.Say("xin chào"));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Challenge }, sent);
         }
 
         /// <summary>

@@ -63,6 +63,7 @@ Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [T
 | Đầu hàng | người đầu hàng về map ngay, người thắng nhận THẮNG; đầu hàng tính thua [Đo DT2, DT3] | Flee: người đầu hàng nhận BattleEnd bỏ chạy, người kia thắng; tính thua |
 | Rời game giữa trận | [Chưa đo] | tính đầu hàng [project đặt], kể cả người mời rời game ngay sau khi người kia đồng ý, trước khi kết nối của họ nhận trận |
 | Thắng / thua | bộ đếm của khiêu chiến, hiện trong lời mời [Đo DT2] | `characters.duel_wins`, `duel_losses` (migration 0042) |
+| Chat | có ô chat trong trận; câu của đối thủ hiện thành bong bóng ở phía đối thủ ([battle-ui](../../../docs/app/battle-ui.md#bong-bóng-chat-commhsqch)); gói chưa giải mã | BattleChat ([Chat trong trận](#chat-trong-trận)) |
 | Cho xem | trận được đưa vào danh sách xem; dòng chạy "[Đấu trường] A (Lv.x) đang thi đấu với B (Lv.y)" [Đo DT1, Code] | gửi đúng dòng đó lên kênh server; trận hiện trong "Danh sách trận đấu" và xem được ([Xem trận](#xem-trận)) |
 
 ### Sát thương
@@ -113,9 +114,30 @@ khỏi trận đấu", OK gửi `c2s/49 (tên mình, 0)` và tải lại M29 [Đ
 | S2C 224 | WatchMatch | `u8 loại`: 0 thêm hay đổi + một trận, 1 bỏ + `u64 mã trận` |
 | S2C 225 | WatchStart | `u64 mã trận`, người mời rồi người được mời như hai người của Players, `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời (tên và cấp người được mời, kiểu trận 9) |
 
+| C2S 28 | BattleChat | `str chữ` ([Chat trong trận](#chat-trong-trận)) |
+| S2C 33 | BattleChat | `u64 mã người nói, u8 bên (theo phía người nhận), str chữ` |
+
 Sau DuelStart là các gói trận thường (BattleTurn, BattleCast, BattleSkip, BattleEnd) cho cả hai, mỗi người theo phía của mình;
 lượt của đối thủ là bên 1 như lượt quái. Nước, kỹ năng, Flee dùng BattleMove, BattleSkill, Flee như trận quái. Người xem nhận
 cùng các gói đó, bản của người mời (bên 0 = người mời), sau WatchStart. Giao thức 5 từ khi có các gói này (README.md, Hello).
+
+### Chat trong trận
+
+Game gốc có nút chat trong trận người đánh người; câu của đối thủ hiện thành bong bóng ở phía đối thủ, câu mới thay câu cũ
+([battle-ui](../../../docs/app/battle-ui.md#bong-bóng-chat-commhsqch)). Gói của game gốc chưa giải mã, nên gói ở đây là của
+project [project đặt, chủ game yêu cầu 11/12].
+
+- Client gửi BattleChat (c2s 28) `str chữ` khi đang đánh trận khiêu chiến hay xếp hạng. Trận quái không gửi (chỉ hiện bong
+  bóng trên máy mình như trước); người đang xem trận không có nút chat (server cũng từ chối), vẫn thấy câu của hai bên.
+- Server làm sạch và giới hạn như kênh bản đồ ([chat.md](chat.md)): trống "Chưa nhập nội dung chat.", quá 120 ký tự, quá
+  nhanh "Bạn chat quá nhanh" (dùng chung thùng tần suất với kênh bản đồ: liền 3 tin rồi 1 tin mỗi 2 giây). Không lọc từ cấm,
+  như kênh bản đồ. Không trong trận khiêu chiến: "Không ở trong trận".
+- Được thì đối thủ nhận BattleChat (s2c 33) `u64 mã người nói, u8 bên = 1, str chữ`; người xem nhận cùng câu với bên nhìn từ
+  phía người mời (0 nếu người mời nói, 1 nếu người được mời nói). Người nói không nhận lại: client đã hiện bong bóng của mình
+  lúc bấm gửi (bản chưa làm sạch). Trận vừa hết thì câu bị bỏ.
+- Client hiện câu ở bong bóng chat của trận phía đó, ẩn nếu người nói nằm trong danh sách chặn chat ([social.md](social.md)).
+- Gói thêm, không tăng giao thức: client cũ không đăng ký s2c 33 nên bỏ qua, không gửi c2s 28. Deploy server trước client
+  (server cũ coi c2s 28 là gói lạ: gửi Error rồi đóng kết nối).
 
 ## Đấu Trường xếp hạng
 
@@ -570,7 +592,8 @@ reward_text = "…"
 - Mọi gói của trận gửi cho cả hai qua `presence.send_to`; nước của ai thì kết nối người đó xử lý dưới khoá của trận. Hết giờ lượt:
   kết nối nào thức trước xử lý (`arena::timeout`). Hết trận: `finish` gửi BattleEnd, cộng thắng thua (`Store::update_player`), gửi
   CharacterInfo, rồi báo cả hai kết nối bỏ trận (`watch`).
-- Trong trận khiêu chiến, `Conn::in_battle()` đúng như trận quái: chặn đi lại, qua cổng, chat, Chợ trời, Hòm thư, Tự động…
+- Trong trận khiêu chiến, `Conn::in_battle()` đúng như trận quái: chặn đi lại, qua cổng, Chợ trời, Hòm thư, Tự động…; chat
+  trong trận đi qua BattleChat (`arena::chat`: khoá `Duel::live` rồi `presence`, như `broadcast`).
 - Xem trận (`handlers/arena/spectate.rs`): trận đang đánh nằm ở `State::running`, người xem ở `State::watching` (nhân vật → mã
   trận) và `Live::watchers`, người mở cửa sổ ở `State::listeners`. Thứ tự khoá như trên: `Duels::state` rồi `presence`,
   `Duel::live` rồi `presence`, không giữ `state` và `live` cùng lúc. Vào xem: ghi `watching` dưới khoá `state` (kiểm bận và

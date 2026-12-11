@@ -6,6 +6,7 @@ using Games.Core.Auth;
 using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Net;
+using Games.Core.Social;
 using Games.Core.Text;
 using Games.UI;
 using Games.UI.Screens;
@@ -123,11 +124,18 @@ namespace Games
             // nguồn giả đó (bước 3 của docs/remake/client-server-plan.md).
             Services.WorldData = Services.RemoteCharacter != null ? new RemoteWorldSource(Services.RemoteCharacter, offline.World, Services.Players) { Opener = Services.Open, Welfare = Services.Welfare, World = Services.World, Clan = Services.Clan } : offline.World;
             // Trận: Online theo server (bước 4), Offline là trận giả của Games.Dev.
-            Services.BattleSource = Services.Battle != null ? new RemoteBattleSource(Services.Battle, Services.RemoteCharacter) : offline.Battle;
+            Services.BattleSource = Services.Battle != null ? RemoteSource(Services) : offline.Battle;
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
             _reconnector = Services.Network != null ? new Reconnector(new AppReconnectSteps(this)) : null;
             if (_reconnector != null) _reconnector.AttemptStarted += _ => ShowReconnectWait();
+        }
+
+        /// <summary>Trận theo server; câu chat trong trận của người đã chặn chat không hiện.</summary>
+        static RemoteBattleSource RemoteSource(Services s)
+        {
+            RemoteSocial social = s.Social;
+            return new RemoteBattleSource(s.Battle, s.RemoteCharacter) { Muted = id => social != null && social.IsBlocked(id) };
         }
 
         void Start() => Show<SplashScreen>();

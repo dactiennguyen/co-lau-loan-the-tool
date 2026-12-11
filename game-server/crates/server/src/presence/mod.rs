@@ -967,6 +967,31 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     Ok(())
 }
 
+/// Chat trong trận khiêu chiến (`handlers::arena::chat`, `docs/rules/arena.md#chat-trong-trận`): làm sạch như chat, chung
+/// giới hạn tần suất với kênh bản đồ. Được thì trả mã người nói và chữ đã làm sạch; không được thì đã báo người gửi.
+pub(crate) async fn battle_chat<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    conn: &mut Conn,
+    text: &str,
+) -> SessionResult<Option<(i64, String)>> {
+    let Some(s) = conn.session.as_mut() else {
+        fail_with(w, &CommonError::NotInGame).await?;
+        return Ok(None);
+    };
+    let text = match chat::clean(text) {
+        Ok(t) => t,
+        Err(e) => {
+            notice_with(w, &e).await?;
+            return Ok(None);
+        }
+    };
+    if !s.map_chat.allow(Instant::now()) {
+        notice_with(w, &ChatError::TooFast).await?;
+        return Ok(None);
+    }
+    Ok(Some((s.char_id, text)))
+}
+
 /// Chat riêng (`docs/rules/friends.md`): làm sạch như chat, giới hạn tần suất như kênh bản đồ.
 pub(crate) async fn whisper<W: AsyncWrite + Unpin>(
     w: &mut W,
