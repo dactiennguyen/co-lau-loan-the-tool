@@ -80,6 +80,9 @@ namespace Games.Core.Net
             /// <summary>Vào thành trên Bản đồ thế giới (như c2s/13 ("M99", dòng)): <c>u8 dòng</c> (0 là bản đồ 1). Được thì Map như
             /// UsePortal, không thì Notice với lời của game gốc.</summary>
             public const int EnterRegion = 27;
+            /// <summary>Chat trong trận khiêu chiến (game-server/docs/rules/arena.md#chat-trong-trận): <c>str chữ</c>. Chỉ gửi khi đang
+            /// đánh khiêu chiến hay xếp hạng; server cũ không biết gói này (đóng kết nối), nên deploy server trước client.</summary>
+            public const int BattleChat = 28;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;
@@ -213,6 +216,9 @@ namespace Games.Core.Net
             /// <summary>Mã các loại quái boss của khu, gửi ngay trước Mobs khi vào bản đồ, đổi khu (và khi quản trị viên sửa quái):
             /// <c>u16 n, n × u32 mã quái</c>. Server cũ không gửi thì đoán boss theo <c>MapEntities.json</c>.</summary>
             public const int MobBosses = 32;
+            /// <summary>Câu chat của người khác trong trận khiêu chiến: <c>u64 mã người nói, u8 bên (theo phía mình: 0 dưới, 1 trên),
+            /// str chữ</c>. Người xem nhận bên nhìn từ phía người mời.</summary>
+            public const int BattleChat = 33;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

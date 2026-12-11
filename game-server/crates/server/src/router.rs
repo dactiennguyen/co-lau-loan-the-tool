@@ -107,6 +107,7 @@ where
                 | c2s::USE_PORTAL
                 | c2s::WORLD_MAP
                 | c2s::ENTER_REGION
+                | c2s::BATTLE_CHAT
                 | c2s::CHALLENGE
                 | c2s::BATTLE_MOVE
                 | c2s::FLEE
@@ -228,6 +229,9 @@ where
             c2s::BATTLE_MOVE | c2s::FLEE | c2s::BATTLE_SKILL if conn.duel.is_some() => {
                 handlers::arena::battle(w, shared, conn, peer, frame.opcode, &frame.payload)
                     .await?;
+            }
+            c2s::BATTLE_CHAT => {
+                handlers::arena::chat(w, shared, conn, &frame.payload).await?;
             }
             c2s::FLEE if conn.watch.is_some() => {
                 handlers::arena::watch_packet(w, shared, conn, peer, c2s::WATCH_LEAVE, &[]).await?;

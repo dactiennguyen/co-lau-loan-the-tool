@@ -205,6 +205,21 @@ async fn spectators_over_tcp() {
     let got = ask(&mut c, c2s::WATCH_START, &ac::watch(sb.id)).await;
     assert_eq!(notice_of(&got), "Đang trong trận");
 
+    // Chat trong trận tới người xem, bên nhìn từ phía người mời (B là bên 0, A là bên 1); người xem không chat được.
+    ask(&mut a, c2s::BATTLE_CHAT, &ac::battle_chat("xin chào")).await;
+    let said = ac::battle_chat_said(find(&inbox(&mut c).await, s2c::BATTLE_CHAT)).unwrap();
+    assert_eq!(said, (ia, 1, "xin chào".to_string()));
+    assert_eq!(
+        ac::battle_chat_said(find(&inbox(&mut b).await, s2c::BATTLE_CHAT)),
+        Some((ia, 1, "xin chào".to_string()))
+    );
+    ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("chào")).await;
+    let said = ac::battle_chat_said(find(&inbox(&mut c).await, s2c::BATTLE_CHAT)).unwrap();
+    assert_eq!(said, (ib, 0, "chào".to_string()));
+    inbox(&mut a).await;
+    let got = ask(&mut c, c2s::BATTLE_CHAT, &ac::battle_chat("cổ vũ")).await;
+    assert_eq!(notice_of(&got), "Không ở trong trận");
+
     // A (cấp cao hơn) đi trước. Người xem nhận đúng gói của người mời.
     let mut board = sa.start.board.clone();
     let mv = best_sword_move(&board);

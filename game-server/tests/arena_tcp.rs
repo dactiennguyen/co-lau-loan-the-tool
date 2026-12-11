@@ -1,6 +1,6 @@
 //! Đấu Trường và Khiêu chiến tự do qua TCP với hai, ba nhân vật (`docs/rules/arena.md`): vào, ra bằng NPC, Luật, mời,
 //! chờ mời lại, từ chối, hết hạn, trận hai người (máu đầy, ai đi trước, gói nhìn từ hai phía, hết giờ lượt, không kỹ năng,
-//! không bình, đầu hàng, rớt mạng), bộ đếm thắng thua; tự từ chối lúc hết hạn (đồng hồ giả).
+//! không bình, chat trong trận, đầu hàng, rớt mạng), bộ đếm thắng thua; tự từ chối lúc hết hạn (đồng hồ giả).
 
 mod common;
 
@@ -230,6 +230,26 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
     assert_eq!(notice_of(&got), "Đang trong trận");
 
+    // Chat trong trận (docs/rules/arena.md#chat-trong-trận): đối thủ nhận chữ đã làm sạch ở bên 1 của mình, người nói
+    // không nhận lại; trống hay quá nhanh thì báo người nói.
+    let got = ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("  chào   bạn ")).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let said = ac::battle_chat_said(find(&inbox(&mut a).await, s2c::BATTLE_CHAT)).unwrap();
+    assert_eq!(said, (ib, 1, "chào bạn".to_string()));
+    let got = ask(&mut a, c2s::BATTLE_CHAT, &ac::battle_chat("ok")).await;
+    assert!(got.is_empty(), "{:?}", opcodes(&got));
+    let said = ac::battle_chat_said(find(&inbox(&mut b).await, s2c::BATTLE_CHAT)).unwrap();
+    assert_eq!(said, (ia, 1, "ok".to_string()));
+    let got = ask(&mut a, c2s::BATTLE_CHAT, &ac::battle_chat("   ")).await;
+    assert_eq!(notice_of(&got), "Chưa nhập nội dung chat.");
+    for _ in 0..2 {
+        ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("nhanh")).await;
+    }
+    let got = ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("nhanh")).await;
+    assert_eq!(notice_of(&got), "Bạn chat quá nhanh");
+    let got = inbox(&mut a).await;
+    assert_eq!(all(&got, s2c::BATTLE_CHAT).len(), 2);
+
     // Hết giờ lượt (turn_secs = 2 trong test): chỉ mất lượt, cả hai nhận BattleSkip theo phía mình.
     tokio::time::sleep(Duration::from_millis(2300)).await;
     let skip_a = client::battle_skip(find(&inbox(&mut a).await, s2c::BATTLE_SKIP)).unwrap();
@@ -275,6 +295,9 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     // Hết trận: nói chuyện NPC lại được.
     let got = ask(&mut a, c2s::TALK_NPC, &client::talk(168)).await;
     assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
+    // Ngoài trận khiêu chiến không có chat trận.
+    let got = ask(&mut a, c2s::BATTLE_CHAT, &ac::battle_chat("hết rồi")).await;
+    assert_eq!(notice_of(&got), "Không ở trong trận");
 
     // Người thứ ba: thấp cấp thì không mời được; đủ cấp thì đánh, rớt mạng là thua.
     let (mut c, ic) = fighter(store.as_ref(), addr, &format!("dau_c_{tag}"), &cn, 9).await;

@@ -538,6 +538,7 @@ namespace Games.Tests
             public event System.Action<Games.Core.Battle.Rules.MoveResult> Moved;
             public event System.Action<string> Rejected;
             public event System.Action TurnLost;
+            public event System.Action<string, int> Heard { add { } remove { } }
 #pragma warning restore 67
             public void Challenge(Games.Core.Battle.Rules.BattleTarget target, CharacterRecord player) => Challenges++;
             public void Join() { }

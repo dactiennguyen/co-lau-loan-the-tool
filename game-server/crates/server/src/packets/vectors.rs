@@ -7,7 +7,7 @@ use std::path::PathBuf;
 
 use super::arena::client as arena_client;
 use super::arena::{
-    invited_body, match_found_body, refused_body, start_body as duel_start_body,
+    battle_chat_body, invited_body, match_found_body, refused_body, start_body as duel_start_body,
     status_body as arena_status_body, watch_list_body, watch_remove_body, watch_start_body,
     watch_upsert_body, MatchRow,
 };
@@ -958,6 +958,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 &duel_sample(),
                 30,
             ),
+        ),
+        (
+            "c2s",
+            "BattleChat",
+            c2s::BATTLE_CHAT,
+            arena_client::battle_chat(CHAT_TEXT),
+        ),
+        (
+            "s2c",
+            "BattleChat",
+            s2c::BATTLE_CHAT,
+            battle_chat_body(other.id, game_core::battle::Side::Mob, CHAT_TEXT),
         ),
         ("c2s", "WatchList", c2s::WATCH_LIST, arena_client::watch_list(true)),
         ("c2s", "WatchStart", c2s::WATCH_START, arena_client::watch(7)),

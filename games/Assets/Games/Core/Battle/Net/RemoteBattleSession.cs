@@ -95,6 +95,7 @@ namespace Games.Core.Battle.Net
             r.On(Opcodes.S2C.BattleEnd, f => OnEnd(BattleMessages.End(f.Payload)));
             r.On(Opcodes.S2C.Notice, f => OnNotice(WorldMessages.Notice(f.Payload)));
             r.On(Opcodes.S2C.CharacterInfo, f => OnCharacter(CharacterMessages.Info(f.Payload)));
+            r.On(Opcodes.S2C.BattleChat, f => OnHeard(DuelMessages.Heard(f.Payload)));
         }
 
         /// <summary>Server mở trận: thông số gói BattleStart (chỉ số, bàn) đã đổi sang mô hình của client.</summary>
@@ -116,6 +117,8 @@ namespace Games.Core.Battle.Net
         public event Action<WatchStartInfo>? WatchOffered;
         /// <summary>Server bỏ lượt của mình (BattleSkip): thôi nhận nước ngay, lượt kế tới sau (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
         public event Action? TurnLost;
+        /// <summary>Câu chat của người khác trong trận khiêu chiến đang đánh hay đang xem (game-server/docs/rules/arena.md#chat-trong-trận).</summary>
+        public event Action<BattleChatLine>? Heard;
 
         public bool InBattle => _state == Phase.Fighting || _state == Phase.Challenging;
 
@@ -214,6 +217,23 @@ namespace Games.Core.Battle.Net
             if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, BattleMessages.BattleUseItem(bagSlot, _seq))) return false;
             _itemSlot = bagSlot;
             return true;
+        }
+
+        /// <summary>
+        /// Chat trong trận (BattleChat): chỉ gửi khi đang đánh khiêu chiến hay xếp hạng (trận quái và người xem chỉ hiện bong bóng trên máy
+        /// mình). Trả false khi không gửi.
+        /// </summary>
+        public bool Say(string text)
+        {
+            if (_duel == null || _watch != null || _state != Phase.Fighting || string.IsNullOrWhiteSpace(text)) return false;
+            return _send(Opcodes.C2S.BattleChat, DuelMessages.Chat(text));
+        }
+
+        /// <summary>Câu tới ngoài trận khiêu chiến (trận vừa hết, đã về Idle, đang đánh quái) thì bỏ.</summary>
+        void OnHeard(BattleChatLine line)
+        {
+            if (line == null || _state != Phase.Fighting || (_duel == null && _watch == null)) return;
+            Heard?.Invoke(line);
         }
 
         /// <summary>Bỏ chạy (Flee): client rời trận ngay, các gói còn lại của trận này (BattleEnd 2) bỏ qua.</summary>

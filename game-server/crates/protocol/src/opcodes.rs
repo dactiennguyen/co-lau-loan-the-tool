@@ -38,6 +38,10 @@ pub mod c2s {
     /// Vào thành trên Bản đồ thế giới (như `c2s/13 ("M99", dòng)`): `u8 dòng` (0 là bản đồ 1). Không trong trận. Được thì như
     /// UsePortal (Map, Zone, Mobs…), không thì Notice với lời của game gốc.
     pub const ENTER_REGION: u16 = 27;
+    /// Chat trong trận khiêu chiến (`docs/rules/arena.md#chat-trong-trận`) [project đặt; game gốc có bong bóng chat của đối
+    /// thủ nhưng gói chưa giải mã]: `str chữ`. Chỉ khi đang đánh khiêu chiến (cả xếp hạng); không thì Notice "không trong
+    /// trận". Server gửi BattleChat cho đối thủ và người xem, không gửi lại người nói. Gói thêm, không tăng giao thức.
+    pub const BATTLE_CHAT: u16 = 28;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;
@@ -215,6 +219,10 @@ pub mod s2c {
     /// khu, và gửi lại khi quản trị viên sửa quái: `u16 n, n × u32 mã quái`. Client tô tên đỏ và bỏ khỏi danh sách Tự động
     /// theo gói này. Client cũ không đăng ký nên bỏ qua; Mobs giữ nguyên bố cục.
     pub const MOB_BOSSES: u16 = 32;
+    /// Câu chat trong trận khiêu chiến (trả lời c2s BattleChat của người khác): `u64 mã người nói, u8 bên (0 bên dưới,
+    /// 1 bên trên, theo phía người nhận: đối thủ luôn 1, người xem nhìn từ phía người mời), str chữ`. Client hiện bong bóng
+    /// ở phía đó, ẩn nếu đã chặn chat người nói. Client cũ không đăng ký nên bỏ qua.
+    pub const BATTLE_CHAT: u16 = 33;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;
