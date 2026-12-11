@@ -307,14 +307,23 @@ namespace Games.Tests
             me.Skills = new[] { new FighterSkill(1000, 1), new FighterSkill(1005, 1) };
             List<SkillEffect> Learnt() => new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)!, AutoActions.Effect(Tree, 1005, 1)! };
             int[] Ids(List<SkillEffect> l) => l.ConvertAll(e => e.Id).ToArray();
-            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int>(), me)), "không tích: mọi chưởng đã học");
-            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), null, me)));
-            CollectionAssert.AreEqual(new[] { 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005 }, me)));
-            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005, 1000 }, me)));
-            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1003 }, me)),
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int>(), me, Tree)), "không tích: mọi chưởng đã học");
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), null, me, Tree)));
+            CollectionAssert.AreEqual(new[] { 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005 }, me, Tree)));
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1005, 1000 }, me, Tree)));
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1003 }, me, Tree)),
                 "chưởng tích không còn học (cài đặt cũ sau tẩy điểm): mọi chưởng đã học");
-            CollectionAssert.IsEmpty(AutoAi.Usable(new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)! }, new List<int> { 1005 }, me),
+            CollectionAssert.IsEmpty(AutoAi.Usable(new List<SkillEffect> { AutoActions.Effect(Tree, 1000, 1)! }, new List<int> { 1005 }, me, Tree),
                 "chưởng tích còn học nhưng máy chủ đã từ chối: không dùng chưởng nào");
+            // Chưởng tích đắt hơn cả thanh nội lực thì không bao giờ dùng được: coi như không tích.
+            int c0 = AutoActions.Effect(Tree, 1000, 1)!.Cost, c5 = AutoActions.Effect(Tree, 1005, 1)!.Cost;
+            Assert.AreNotEqual(c0, c5, "đầu bài: hai chưởng khác giá");
+            int dear = c5 > c0 ? 1005 : 1000, cheap = c5 > c0 ? 1000 : 1005;
+            me.ManaMax = Math.Max(c0, c5) - 1;
+            CollectionAssert.AreEqual(new[] { 1000, 1005 }, Ids(AutoAi.Usable(Learnt(), new List<int> { dear }, me, Tree)),
+                "chưởng tích không vừa thanh nội lực: mọi chưởng đã học");
+            CollectionAssert.AreEqual(new[] { cheap }, Ids(AutoAi.Usable(Learnt(), new List<int> { 1000, 1005 }, me, Tree)),
+                "tích cả hai: bỏ chưởng không vừa thanh");
         }
 
         [Test]

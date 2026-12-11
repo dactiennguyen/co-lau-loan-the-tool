@@ -87,6 +87,10 @@ namespace Games.Core.Arena
 
         public static byte[] Refused(string name) => new PacketWriter().Str(name ?? "").ToArray();
 
+        /// <summary>Mã người nói của BattleChat khi câu của mình bị server từ chối; chữ là lời từ chối (không đi bằng Notice, vì Notice giữa
+        /// trận là lời từ chối nước đi).</summary>
+        public const ulong ChatRefusedFrom = 0;
+
         /// <summary>BattleChat (C2S 28): <c>str chữ</c> (game-server/docs/rules/arena.md#chat-trong-trận).</summary>
         public static byte[] Chat(string text) => new PacketWriter().Str(text ?? "").ToArray();
 

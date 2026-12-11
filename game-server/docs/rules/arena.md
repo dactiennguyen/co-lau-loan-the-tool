@@ -115,7 +115,7 @@ khỏi trận đấu", OK gửi `c2s/49 (tên mình, 0)` và tải lại M29 [Đ
 | S2C 225 | WatchStart | `u64 mã trận`, người mời rồi người được mời như hai người của Players, `u8 không dùng kỹ năng, u32 giây đã đánh, u8 giây còn lại của lượt`, rồi đúng bố cục BattleStart nhìn từ phía người mời (tên và cấp người được mời, kiểu trận 9) |
 
 | C2S 28 | BattleChat | `str chữ` ([Chat trong trận](#chat-trong-trận)) |
-| S2C 33 | BattleChat | `u64 mã người nói, u8 bên (theo phía người nhận), str chữ` |
+| S2C 33 | BattleChat | `u64 mã người nói, u8 bên (theo phía người nhận), str chữ`; mã 0: câu của mình bị từ chối, chữ là lời từ chối |
 
 Sau DuelStart là các gói trận thường (BattleTurn, BattleCast, BattleSkip, BattleEnd) cho cả hai, mỗi người theo phía của mình;
 lượt của đối thủ là bên 1 như lượt quái. Nước, kỹ năng, Flee dùng BattleMove, BattleSkill, Flee như trận quái. Người xem nhận
@@ -131,7 +131,9 @@ project [project đặt, chủ game yêu cầu 11/12].
   bóng trên máy mình như trước); người đang xem trận không có nút chat (server cũng từ chối), vẫn thấy câu của hai bên.
 - Server làm sạch và giới hạn như kênh bản đồ ([chat.md](chat.md)): trống "Chưa nhập nội dung chat.", quá 120 ký tự, quá
   nhanh "Bạn chat quá nhanh" (dùng chung thùng tần suất với kênh bản đồ: liền 3 tin rồi 1 tin mỗi 2 giây). Không lọc từ cấm,
-  như kênh bản đồ. Không trong trận khiêu chiến: "Không ở trong trận".
+  như kênh bản đồ. Câu bị từ chối thì người nói nhận BattleChat `mã 0, bên 0, lời từ chối` (client hiện thành thông báo), không
+  phải Notice: Notice tới lúc đang chờ kết quả nước đi là lời từ chối nước đó, gửi Notice cho chat thì client có thể lấy nhầm
+  "Bạn chat quá nhanh" làm lý do nước bị từ chối (sửa 11/12). Không trong trận khiêu chiến: Notice "Không ở trong trận".
 - Được thì đối thủ nhận BattleChat (s2c 33) `u64 mã người nói, u8 bên = 1, str chữ`; người xem nhận cùng câu với bên nhìn từ
   phía người mời (0 nếu người mời nói, 1 nếu người được mời nói). Người nói không nhận lại: client đã hiện bong bóng của mình
   lúc bấm gửi (bản chưa làm sạch). Trận vừa hết thì câu bị bỏ.

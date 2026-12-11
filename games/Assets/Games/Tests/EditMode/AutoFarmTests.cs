@@ -126,8 +126,9 @@ namespace Games.Tests.EditMode
             AutoSettings bad = AutoSettings.Parse("7;2003;1;30;1;0,1,2,3,5,4,6;99999999999");
             Assert.IsNotNull(bad, "số trận thua hỏng không làm mất cả bộ cài đặt");
             Assert.AreEqual(10, bad.LossLimit);
-            CollectionAssert.AreEqual(new[] { 2003 }, bad.Skills);
+            CollectionAssert.IsEmpty(bad.Skills, "chuỗi cũ: chưởng ưu tiên không thành chưởng tích");
             CollectionAssert.AreEqual(new[] { 7 }, bad.Mobs);
+            CollectionAssert.AreEqual(new[] { 2003 }, back.Skills);
             Assert.AreEqual(10, AutoSettings.ReadLossLimit(""), "rỗng → mặc định");
             Assert.AreEqual(0, AutoSettings.ReadLossLimit("0"));
             Assert.AreEqual(999, AutoSettings.ReadLossLimit("5000"));
@@ -484,11 +485,17 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(AutoFarmSpec.FlagSkill | AutoFarmSpec.FlagPotion, Mobs(1).Flags);
             var none = new AutoSettings { Mobs = new List<int> { 3 } };
             Assert.AreEqual(AutoFarmSpec.FlagPotion, none.Flags, "không tích chưởng: không bật bit kỹ năng");
-            StringAssert.Contains(";-1;", none.Write(), "không tích: ô kỹ năng −1 như chuỗi cũ");
+            StringAssert.StartsWith("3,9;-1;", s.Write(), "ô chưởng ưu tiên cũ luôn −1: bản cũ đọc chuỗi mới không ưu tiên chưởng nào");
+            StringAssert.EndsWith(";2003,2005", s.Write(), "chưởng tích ở ô cuối");
             CollectionAssert.IsEmpty(AutoSettings.Parse(none.Write()).Skills);
-            CollectionAssert.AreEqual(new[] { 2003 }, AutoSettings.Parse("3;2003;1;30;1;0,1,2,3,4,5,6").Skills, "chuỗi cũ một kỹ năng");
-            CollectionAssert.IsEmpty(AutoSettings.Parse("3;-1;1;30;1;0,1,2,3,4,5,6").Skills, "chuỗi cũ không kỹ năng");
-            Assert.IsNull(AutoSettings.Parse("3;20x3;1;30;1;0,1,2,3,4,5,6"), "mã kỹ năng hỏng");
+            CollectionAssert.IsEmpty(AutoSettings.Parse("3;2003;1;30;1;0,1,2,3,4,5,6").Skills,
+                "chuỗi cũ có chưởng ưu tiên: không đổi thành \"chỉ dùng chưởng đó\"");
+            CollectionAssert.IsEmpty(AutoSettings.Parse("3;-1;1;30;1;0,1,2,3,4,5,6;10").Skills, "chuỗi cũ không kỹ năng");
+            Assert.IsNull(AutoSettings.Parse("3;20x3;1;30;1;0,1,2,3,4,5,6"), "ô kỹ năng cũ hỏng");
+            AutoSettings trial = AutoSettings.Parse("3;2003,2005;1;30;1;0,1,2,3,4,5,6;10");
+            Assert.IsNotNull(trial, "chuỗi của bản thử (danh sách ở ô thứ hai) không mất cả bộ cài đặt");
+            CollectionAssert.IsEmpty(trial.Skills);
+            Assert.IsNull(AutoSettings.Parse("3;-1;1;30;1;0,1,2,3,4,5,6;10;20x3"), "mã chưởng tích hỏng");
         }
 
         static MapLayout Floor()

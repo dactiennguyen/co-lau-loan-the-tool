@@ -217,7 +217,7 @@ namespace Games.Core.Net
             /// <c>u16 n, n × u32 mã quái</c>. Server cũ không gửi thì đoán boss theo <c>MapEntities.json</c>.</summary>
             public const int MobBosses = 32;
             /// <summary>Câu chat của người khác trong trận khiêu chiến: <c>u64 mã người nói, u8 bên (theo phía mình: 0 dưới, 1 trên),
-            /// str chữ</c>. Người xem nhận bên nhìn từ phía người mời.</summary>
+            /// str chữ</c>. Người xem nhận bên nhìn từ phía người mời. Mã người nói 0: câu của mình bị từ chối, chữ là lời từ chối.</summary>
             public const int BattleChat = 33;
             public const int Effects = 40;
             public const int Durability = 41;

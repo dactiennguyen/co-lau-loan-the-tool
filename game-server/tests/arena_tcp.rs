@@ -231,7 +231,8 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     assert_eq!(notice_of(&got), "Đang trong trận");
 
     // Chat trong trận (docs/rules/arena.md#chat-trong-trận): đối thủ nhận chữ đã làm sạch ở bên 1 của mình, người nói
-    // không nhận lại; trống hay quá nhanh thì báo người nói.
+    // không nhận lại; trống hay quá nhanh thì người nói nhận BattleChat mã 0 với lời từ chối (không phải Notice, để client
+    // không nhầm với lời từ chối nước đi).
     let got = ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("  chào   bạn ")).await;
     assert!(got.is_empty(), "{:?}", opcodes(&got));
     let said = ac::battle_chat_said(find(&inbox(&mut a).await, s2c::BATTLE_CHAT)).unwrap();
@@ -241,12 +242,20 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     let said = ac::battle_chat_said(find(&inbox(&mut b).await, s2c::BATTLE_CHAT)).unwrap();
     assert_eq!(said, (ia, 1, "ok".to_string()));
     let got = ask(&mut a, c2s::BATTLE_CHAT, &ac::battle_chat("   ")).await;
-    assert_eq!(notice_of(&got), "Chưa nhập nội dung chat.");
+    assert_eq!(
+        ac::battle_chat_said(find(&got, s2c::BATTLE_CHAT)),
+        Some((0, 0, "Chưa nhập nội dung chat.".to_string()))
+    );
+    assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
     for _ in 0..2 {
         ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("nhanh")).await;
     }
     let got = ask(&mut b, c2s::BATTLE_CHAT, &ac::battle_chat("nhanh")).await;
-    assert_eq!(notice_of(&got), "Bạn chat quá nhanh");
+    assert_eq!(
+        ac::battle_chat_said(find(&got, s2c::BATTLE_CHAT)),
+        Some((0, 0, "Bạn chat quá nhanh".to_string()))
+    );
+    assert!(all(&got, s2c::NOTICE).is_empty(), "{:?}", opcodes(&got));
     let got = inbox(&mut a).await;
     assert_eq!(all(&got, s2c::BATTLE_CHAT).len(), 2);
 

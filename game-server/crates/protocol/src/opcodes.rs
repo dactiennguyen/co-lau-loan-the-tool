@@ -40,7 +40,8 @@ pub mod c2s {
     pub const ENTER_REGION: u16 = 27;
     /// Chat trong trận khiêu chiến (`docs/rules/arena.md#chat-trong-trận`) [project đặt; game gốc có bong bóng chat của đối
     /// thủ nhưng gói chưa giải mã]: `str chữ`. Chỉ khi đang đánh khiêu chiến (cả xếp hạng); không thì Notice "không trong
-    /// trận". Server gửi BattleChat cho đối thủ và người xem, không gửi lại người nói. Gói thêm, không tăng giao thức.
+    /// trận". Server gửi BattleChat cho đối thủ và người xem, không gửi lại người nói; câu bị từ chối thì người nói nhận
+    /// BattleChat mã 0. Gói thêm, không tăng giao thức.
     pub const BATTLE_CHAT: u16 = 28;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
@@ -221,7 +222,8 @@ pub mod s2c {
     pub const MOB_BOSSES: u16 = 32;
     /// Câu chat trong trận khiêu chiến (trả lời c2s BattleChat của người khác): `u64 mã người nói, u8 bên (0 bên dưới,
     /// 1 bên trên, theo phía người nhận: đối thủ luôn 1, người xem nhìn từ phía người mời), str chữ`. Client hiện bong bóng
-    /// ở phía đó, ẩn nếu đã chặn chat người nói. Client cũ không đăng ký nên bỏ qua.
+    /// ở phía đó, ẩn nếu đã chặn chat người nói. Mã người nói 0: câu của chính người nhận bị từ chối (trống, quá dài, quá
+    /// nhanh), chữ là lời từ chối; không dùng Notice vì Notice giữa trận là lời từ chối nước đi. Client cũ không đăng ký nên bỏ qua.
     pub const BATTLE_CHAT: u16 = 33;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;

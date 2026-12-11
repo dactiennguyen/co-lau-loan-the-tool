@@ -88,8 +88,13 @@ năng đã học (trừ kỹ năng máy chủ đã từ chối trong trận) tr�
 - Không tích chưởng nào: mọi chưởng đã học, tự cân như trước 06/12.
 - Có tích: chỉ các chưởng đã tích được chấm (`best_action` tự cân giữa chúng như thường); chưởng không tích không bao giờ dùng. Giá trị
   âm dương (`SkillWorth`) cũng chỉ tính theo các chưởng này.
-- Không chưởng tích nào còn học (cài đặt cũ sau khi tẩy điểm kỹ năng): như không tích.
+- Chưởng tích mà giá đắt hơn cả thanh nội lực (không bao giờ dùng được) thì bỏ khỏi danh sách; không chưởng tích nào còn học và vừa
+  thanh nội lực (cài đặt cũ sau khi tẩy điểm kỹ năng, chưởng quá đắt): như không tích.
 - Chưởng tích bị máy chủ từ chối hết trong trận: không dùng chưởng nào nữa (không thay bằng chưởng không tích).
+- Mở cửa sổ Tự động thì chưởng đã tích mà không còn học được bỏ tích (dòng ghi chú đếm đúng, học lại không tự tích).
+- Cài đặt lưu theo bản đồ (`AutoSettings.Write`): `quái;−1;bình;%;mức;thứ tự;thua tối đa;chưởng,chưởng`. Ô thứ hai là "chưởng ưu tiên"
+  của bản trước, nay luôn −1 và không đọc thành chưởng tích ("ưu tiên X, vẫn dùng chưởng khác" khác hẳn "chỉ dùng X"): cài đặt cũ
+  thành không tích. Bản cũ đọc chuỗi mới thì không ưu tiên chưởng nào và bỏ qua ô cuối, không mất cả bộ cài đặt.
 
 Không còn ưu tiên một chưởng hay để dành nội lực cho nó: chưởng tích đủ nội lực được dùng khi điểm của nó cao nhất. Test:
 `AutoAiTests.Choose_puts_kills_and_heal_potions_first_then_mana_potions_then_the_best_score`,

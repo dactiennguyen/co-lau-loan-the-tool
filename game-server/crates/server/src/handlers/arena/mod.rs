@@ -29,7 +29,8 @@ use game_core::npc_menu::{self, Action, Open};
 use game_core::rng::Rng;
 
 use crate::packets::arena::{
-    battle_chat_body, invited_body, match_found_body, refused_body, start_body,
+    battle_chat_body, battle_chat_refused_body, invited_body, match_found_body, refused_body,
+    start_body,
 };
 
 pub(crate) mod ranked;
@@ -711,7 +712,8 @@ pub(crate) async fn battle<W: AsyncWrite + Unpin>(
 }
 
 /// Chat trong trận khiêu chiến (c2s BattleChat, `docs/rules/arena.md#chat-trong-trận`): chữ đã làm sạch tới đối thủ (bên 1
-/// của họ) và người xem (nhìn từ phía người mời). Người nói không nhận lại: client đã hiện bong bóng của mình.
+/// của họ) và người xem (nhìn từ phía người mời). Người nói không nhận lại: client đã hiện bong bóng của mình. Câu bị từ chối
+/// (trống, quá dài, quá nhanh) thì người nói nhận BattleChat mã 0 với lời từ chối.
 pub(crate) async fn chat<W: AsyncWrite + Unpin>(
     w: &mut W,
     shared: &Shared,
@@ -729,8 +731,9 @@ pub(crate) async fn chat<W: AsyncWrite + Unpin>(
         return notice_with(w, &BattleError::NotInBattle).await;
     };
     let (duel, side) = (l.duel.clone(), l.side);
-    let Some((me, text)) = presence::battle_chat(w, conn, &text).await? else {
-        return Ok(());
+    let (me, text) = match presence::battle_chat(conn, &text) {
+        Ok(v) => v,
+        Err(why) => return send(w, s2c::BATTLE_CHAT, &battle_chat_refused_body(&why)).await,
     };
     let live = duel.live();
     if live.over {

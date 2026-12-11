@@ -301,6 +301,29 @@ namespace Games.Tests
             }
         }
 
+        // Tẩy điểm kỹ năng: chưởng đã tích mà không còn học thì bỏ tích lúc mở cửa sổ (ghi chú đếm đúng, học lại không tự tích).
+        [Test]
+        public void Skill_strip_drops_picks_that_are_no_longer_learnt()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow(before: h =>
+            {
+                h.State.Skills = Learnt(4000, 4005);
+                h.State.Auto.PickedSkills.Clear();
+                h.State.Auto.PickedSkills.AddRange(new[] { 4000, 4001, 4005 });
+            });
+            try
+            {
+                CollectionAssert.AreEqual(new[] { 4000, 4005 }, hud.State.Auto.PickedSkills);
+                Assert.AreEqual(AutoSpec.Skill.Many(2), Find<Text>(root, "SkillNote").text);
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
         [Test]
         public void Mana_potion_prefs_round_trip_and_default_to_30()
         {

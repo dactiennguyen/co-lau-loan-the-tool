@@ -44,6 +44,12 @@ pub(crate) fn battle_chat_body(from: i64, side: Side, text: &str) -> Vec<u8> {
         .into_bytes()
 }
 
+/// BattleChat trả người nói khi câu bị từ chối (trống, quá dài, quá nhanh): mã người nói 0, bên 0, lời từ chối. Không dùng
+/// Notice vì Notice giữa trận là lời từ chối nước đi (client nhầm lý do).
+pub(crate) fn battle_chat_refused_body(why: &str) -> Vec<u8> {
+    battle_chat_body(0, Side::Player, why)
+}
+
 /// DuelRefused: `str tên người từ chối` (như `s2c/16`).
 pub(crate) fn refused_body(name: &str) -> Vec<u8> {
     Writer::new().str(name).into_bytes()

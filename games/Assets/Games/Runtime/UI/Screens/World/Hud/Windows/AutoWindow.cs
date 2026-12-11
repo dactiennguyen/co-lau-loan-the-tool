@@ -364,6 +364,8 @@ namespace Games.UI.Screens
                 UiKit.Txt(c, "NoSkill", SkillTreeSpec.Auto.NoneLearned, hint, 0, col.Row(PadSpec.Block, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
                 return;
             }
+            // Chưởng đã tích nhưng không còn học (tẩy điểm kỹ năng): bỏ tích, để dòng ghi chú đếm đúng và học lại không tự tích.
+            s.Auto.PickedSkills.RemoveAll(id => !learned.Exists(o => o.Id == id));
             string Note()
             {
                 List<int> picked = s.Auto.PickedSkills;

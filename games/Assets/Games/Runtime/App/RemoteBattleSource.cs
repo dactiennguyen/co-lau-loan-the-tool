@@ -65,8 +65,14 @@ namespace Games
         /// <summary>Trận khiêu chiến: gửi cho đối thủ (BattleChat). Trận quái: chỉ bong bóng trên máy mình.</summary>
         public void Say(string text) => _battle.Say(text);
 
+        /// <summary>Mã người nói 0: câu của mình bị server từ chối (trống, quá nhanh): báo bên −1 để màn trận hiện thành thông báo.</summary>
         void OnHeard(BattleChatLine line)
         {
+            if (line.From == DuelMessages.ChatRefusedFrom)
+            {
+                Heard?.Invoke(line.Text, -1);
+                return;
+            }
             if (Muted != null && Muted(line.From)) return;
             Heard?.Invoke(line.Text, line.Side);
         }

@@ -49,12 +49,11 @@ namespace Games.Core.AutoFarm
             Mobs = new List<int>(mobs), Skills = new List<int>(c.Skills), Potion = c.Potion, PotionPct = c.PotionPct, Level = c.Level, PieceOrder = (int[])c.PieceOrder.Clone(),
         };
 
-        /// <summary><c>quái,quái;kỹ năng,kỹ năng;bình (0/1);%;mức;thứ tự;thua tối đa</c>; không tích chưởng nào thì ô kỹ năng là −1 (như
-        /// chuỗi cũ một kỹ năng).</summary>
-        public string Write() => string.Join(";", string.Join(",", Mobs),
-            Skills.Count == 0 ? TreeAuto.None.ToString(CultureInfo.InvariantCulture) : string.Join(",", Skills), Potion ? "1" : "0",
+        /// <summary><c>quái,quái;−1;bình (0/1);%;mức;thứ tự;thua tối đa;chưởng,chưởng</c>. Ô thứ hai là "chưởng ưu tiên" của bản trước
+        /// 11/12, nay luôn −1: bản cũ đọc chuỗi mới thì không ưu tiên chưởng nào. Các chưởng tích nằm ở ô cuối (bản cũ bỏ qua ô thừa).</summary>
+        public string Write() => string.Join(";", string.Join(",", Mobs), TreeAuto.None.ToString(CultureInfo.InvariantCulture), Potion ? "1" : "0",
             PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder),
-            LossLimit.ToString(CultureInfo.InvariantCulture));
+            LossLimit.ToString(CultureInfo.InvariantCulture), string.Join(",", Skills));
 
         /// <summary>Ô "thua … trận thì dừng": chỉ chữ số; rỗng hay hỏng thì mặc định, kẹp 0…<see cref="AutoFarmSpec.Loop.LossLimitMax"/>.</summary>
         public static int ReadLossLimit(string? text)
@@ -65,7 +64,8 @@ namespace Games.Core.AutoFarm
             return (int)Math.Min(AutoFarmSpec.Loop.LossLimitMax, v);
         }
 
-        /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null. Chuỗi cũ sáu phần (chưa có ô thua) thì thua tối đa mặc định.</summary>
+        /// <summary>Đọc lại <see cref="Write"/>; chuỗi hỏng hay rỗng thì null. Chuỗi cũ sáu phần (chưa có ô thua) thì thua tối đa mặc định;
+        /// chuỗi chưa có ô chưởng tích (trước 11/12) thì không tích chưởng nào.</summary>
         public static AutoSettings? Parse(string text)
         {
             if (string.IsNullOrEmpty(text)) return null;
@@ -75,10 +75,11 @@ namespace Games.Core.AutoFarm
             foreach (string m in p[0].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
                 if (int.TryParse(m, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)) s.Mobs.Add(id);
                 else return null;
-            // Chuỗi cũ (trước 11/12) có một mã hay −1: đọc như danh sách một phần tử, số âm là không tích.
-            foreach (string k in p[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
-                if (!int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skill)) return null;
-                else if (skill >= 0 && !s.Skills.Contains(skill)) s.Skills.Add(skill);
+            // Ô "chưởng ưu tiên" của bản trước 11/12 (một mã hay −1): chỉ kiểm cho chuỗi không hỏng, không đổi thành chưởng tích, vì
+            // "ưu tiên X nhưng vẫn dùng chưởng khác" khác hẳn "chỉ dùng X".
+            // Bản thử trước bản sửa này ghi danh sách "a,b" ở đây: vẫn đọc được (không mất cả bộ), chỉ không lấy làm chưởng tích.
+            foreach (string k in p[1].Split(','))
+                if (!int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) return null;
             s.Potion = p[2] == "1";
             if (!int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.PotionPct)) return null;
             if (!int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.Level)) return null;
@@ -94,6 +95,10 @@ namespace Games.Core.AutoFarm
             // Số trận thua hỏng (sửa tay, quá int) thì về mặc định, giữ phần còn lại của bộ cài đặt.
             if (p.Length >= 7 && int.TryParse(p[6], NumberStyles.None, CultureInfo.InvariantCulture, out int loss))
                 s.LossLimit = Math.Min(AutoFarmSpec.Loop.LossLimitMax, loss);
+            if (p.Length >= 8)
+                foreach (string k in p[7].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
+                    if (!int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skill)) return null;
+                    else if (skill >= 0 && !s.Skills.Contains(skill)) s.Skills.Add(skill);
             return s;
         }
     }

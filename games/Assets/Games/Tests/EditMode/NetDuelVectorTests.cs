@@ -80,6 +80,18 @@ namespace Games.Tests
             router.Dispatch(new Frame(Opcodes.S2C.BattleChat, line));
             Assert.AreEqual(1, heard.Count, "người đã chặn chat: không hiện");
             muted = false;
+            // Câu của mình bị từ chối: BattleChat mã 0, báo bên −1 (màn trận hiện thông báo), không thành lời từ chối nước đi.
+            var refused = new BattleChatLine { From = DuelMessages.ChatRefusedFrom, Side = 0, Text = "Bạn chat quá nhanh" };
+            var moveRejected = new System.Collections.Generic.List<string>();
+            battle.Rejected += t => moveRejected.Add(t ?? "");
+            Assert.IsTrue(battle.UseSkill(1000), "đang chờ kết quả một nước");
+            muted = true;
+            router.Dispatch(new Frame(Opcodes.S2C.BattleChat, DuelMessages.Heard(refused)));
+            muted = false;
+            for (int i = 0; i < RemoteBattleSpec.RejectWaitTicks + 5; i++) battle.Tick();
+            Assert.IsEmpty(moveRejected, "lời từ chối chat không thành lời từ chối nước đang chờ");
+            Assert.AreEqual(("Bạn chat quá nhanh", -1), heard[1], "lời từ chối không bị danh sách chặn ẩn");
+            heard.RemoveAt(1);
 
             battle.Surrender();
             router.Dispatch(new Frame(Opcodes.S2C.BattleChat, line));

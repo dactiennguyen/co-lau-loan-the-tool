@@ -229,7 +229,7 @@ namespace Games.Core.Ai
             if (!rejected)
                 for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
-            List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me);
+            List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
@@ -252,20 +252,27 @@ namespace Games.Core.Ai
 
         // docs/app/auto-fight-levels.md#chưởng-tự-đánh-dùng
         /// <summary>Chưởng tự đánh được cân ở lượt này (chủ game 11/12): trong <paramref name="learnt"/> (đã học, máy chủ chưa từ chối),
-        /// chỉ các chưởng tích trong cửa sổ Tự động (<paramref name="picked"/>). Không tích chưởng nào, hay không chưởng tích nào còn học
-        /// (cài đặt cũ sau khi tẩy điểm kỹ năng) thì mọi chưởng đã học, như trước khi có ô tích. Chưởng tích bị máy chủ từ chối hết thì
-        /// không dùng chưởng nào (không thay bằng chưởng không tích).</summary>
-        public static List<SkillEffect> Usable(List<SkillEffect> learnt, IReadOnlyList<int>? picked, Fighter me)
+        /// chỉ các chưởng tích trong cửa sổ Tự động (<paramref name="picked"/>) mà thanh nội lực chứa nổi giá. Không tích chưởng nào, hay
+        /// không chưởng tích nào còn học và vừa thanh nội lực (cài đặt cũ sau khi tẩy điểm kỹ năng, chưởng đắt hơn cả thanh) thì mọi
+        /// chưởng đã học, như trước khi có ô tích. Chưởng tích bị máy chủ từ chối hết thì không dùng chưởng nào (không thay bằng chưởng
+        /// không tích).</summary>
+        public static List<SkillEffect> Usable(List<SkillEffect> learnt, IReadOnlyList<int>? picked, Fighter me, SkillTree? tree)
         {
             if (picked == null || picked.Count == 0) return learnt;
-            bool anyLearnt = false;
+            // ManaMax 0 là chưa biết thanh (như Side dùng DefaultBar): không loại chưởng nào vì giá.
+            bool Fits(SkillEffect? e) => e != null && (me.ManaMax <= 0 || e.Cost <= me.ManaMax);
+            bool any = false;
             foreach (int id in picked)
-                if (me.SkillLevel(id) >= 1) { anyLearnt = true; break; }
-            if (!anyLearnt) return learnt;
+            {
+                int level = me.SkillLevel(id);
+                if (level >= 1 && Fits(AutoActions.Effect(tree, id, level))) { any = true; break; }
+            }
+            if (!any) return learnt;
             var only = new List<SkillEffect>();
             foreach (SkillEffect e in learnt)
-                for (int i = 0; i < picked.Count; i++)
-                    if (picked[i] == e.Id) { only.Add(e); break; }
+                if (Fits(e))
+                    for (int i = 0; i < picked.Count; i++)
+                        if (picked[i] == e.Id) { only.Add(e); break; }
             return only;
         }
 

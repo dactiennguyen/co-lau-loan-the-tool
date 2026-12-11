@@ -190,10 +190,15 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Câu của đối thủ (hay của một bên, khi xem trận): bong bóng ở phía người nói, câu mới thay câu cũ như <c>sqch</c>
-        /// (game-server/docs/rules/arena.md#chat-trong-trận).</summary>
+        /// (game-server/docs/rules/arena.md#chat-trong-trận). Bên −1: câu của mình bị từ chối, hiện lời từ chối thành thông báo.</summary>
         void Heard(string text, int side)
         {
             if (_stage == null) return;
+            if (side < 0)
+            {
+                Toast(text);
+                return;
+            }
             side = side == 0 ? 0 : 1;
             _stage.Chat.Say(text, side);
             _stage.Fighter(side)?.PetCue(Games.Core.Art.PetSpec.Cue.Chat);

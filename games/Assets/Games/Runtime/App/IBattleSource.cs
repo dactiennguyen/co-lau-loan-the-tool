@@ -15,7 +15,7 @@ namespace Games
         /// <summary>Server bỏ lượt của mình (chế độ Online, BattleSkip): thôi nhận nước ngay.</summary>
         event Action TurnLost;
         /// <summary>Câu chat của người khác trong trận (khiêu chiến): chữ, bên theo phía mình (0 dưới, 1 trên). Người đã chặn chat thì
-        /// không báo.</summary>
+        /// không báo. Bên −1: câu của mình bị server từ chối, chữ là lời từ chối.</summary>
         event Action<string, int> Heard;
 
         void Challenge(BattleTarget target, CharacterRecord player);
