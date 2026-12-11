@@ -8,7 +8,7 @@ import { searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { SmithRules } from '@/types'
 import { BRAND } from '@/theme'
-import { FEE_KEY, GEAR_KINDS, PLUS_MAX, UPGRADE_SLOTS, failLevel, needFor, rateFor, stoneValue, type GearKind } from './smithMath'
+import { GEAR_KINDS, feeFor, PLUS_MAX, UPGRADE_SLOTS, failLevel, needFor, rateFor, stoneValue, type GearKind } from './smithMath'
 import { STONE_OPTIONS, SmithStepsTable, StepsToolbar } from './SmithStepsTable'
 import { PlusCapTable, RatioInput } from './SmithParts'
 import { ClimbCard } from './ClimbCard'
@@ -27,7 +27,7 @@ function Calculator({ s }: { s: SmithRules }) {
   const count = stones.reduce((a, x) => a + x.count, 0)
   const rate = rateFor(s, st, kind, value, careful)
   const need = needFor(s, st, kind)
-  const fee = st[FEE_KEY[kind]]
+  const fee = feeFor(st, kind)
   return (
     <Card size="small" title="Thử nâng">
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>

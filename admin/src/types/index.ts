@@ -1651,10 +1651,14 @@ export interface SmithStep {
   need_armor: number;
   /** R riêng của vũ khí (0: theo `need` / `typed`). */
   need_weapon: number;
+  /** R riêng của cánh (0 hay không có: như áo). */
+  need_wing?: number;
   cap: number;
   fee_ring: number;
   fee_armor: number;
   fee_weapon: number;
+  /** Phí cánh (0 hay không có: như áo). */
+  fee_wing?: number;
   /** Ken tốn thêm của Cẩn thận. */
   luong: number;
 }
@@ -1676,7 +1680,8 @@ export interface SmithRules {
   fuse_max: number;
   fuse_min_rate: number;
   plus_cap: PlusCap[];
-  split: { ring: number[]; armor: number[]; weapon: number[] };
+  /** `wing` trống hay không có: cánh tách như áo. */
+  split: { ring: number[]; armor: number[]; weapon: number[]; wing?: number[] };
   /** Đổi hệ trang bị: món cấp ≥ `min_level` cần `stones` Linh Châu (dòng cuối khớp). */
   reelement: { min_level: number; stones: number }[];
   /** Linh Châu và hệ đổi ra (1 Hỏa, 2 Lôi, 4 Thủy). */

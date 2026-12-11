@@ -9,6 +9,7 @@ import type { SmithRules, SmithStep } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import {
   FEE_KEY,
+  feeFor,
   GEAR_KINDS,
   NEED_KEY,
   STONE_MAX,
@@ -100,7 +101,7 @@ export function SmithStepsTable({
   if (!s) return null
   const def = cfg.info?.default.steps
   const set = (i: number, fn: (st: SmithStep) => void) => mutate(cfg, (d) => fn(d.steps[i]))
-  const changed = (i: number, k: keyof SmithStep) => def?.[i] != null && def[i][k] !== s.steps[i]?.[k]
+  const changed = (i: number, k: keyof SmithStep) => def?.[i] != null && (def[i][k] ?? 0) !== (s.steps[i]?.[k] ?? 0)
   const v = stoneValue(stone)
   const kindLabel = GEAR_KINDS.find((g) => g.kind === kind)!.label.toLowerCase()
   const careful = (cap: number) => Math.min(100, Math.floor((cap * s.careful[0]) / Math.max(1, s.careful[1])))
@@ -115,7 +116,7 @@ export function SmithStepsTable({
         min={min}
         max={max}
         width={width}
-        value={st[k]}
+        value={st[k] ?? 0}
         status={changed(i, k) ? 'warning' : undefined}
         onChange={(x) => set(i, (y) => void (y[k] = x))}
       />
@@ -214,11 +215,29 @@ export function SmithStepsTable({
     },
     advanced
       ? { ...num('fee_ring', 'Phí nhẫn', FEE_MAX), title: 'Phí nhẫn' }
-      : {
-          ...num(FEE_KEY[kind], `Phí ${kindLabel}`, FEE_MAX, 110),
-          title: <Head title="Phí (Xu khóa)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Thiếu Xu khóa thì lấy cả Xu.`} />,
-        },
-    ...(advanced ? [num('fee_armor', 'Phí áo', FEE_MAX), num('fee_weapon', 'Phí vũ khí', FEE_MAX)] : []),
+      : kind === 'wing'
+        ? {
+            title: <Head title="Phí (Xu khóa)" tip="Phí mỗi lần nâng cánh, mất cả khi thất bại. Chưa đặt riêng thì bằng phí áo; sửa số này là đặt phí riêng cho cánh." />,
+            key: 'fee_wing',
+            width: 118,
+            render: (_: unknown, st: SmithStep, i: number) => (
+              <IntInput
+                size="small"
+                aria-label={`Phí cánh lần nâng +${i}`}
+                min={0}
+                max={FEE_MAX}
+                width={110}
+                value={feeFor(st, 'wing')}
+                status={changed(i, 'fee_wing') ? 'warning' : undefined}
+                onChange={(x) => set(i, (y) => void (y.fee_wing = x))}
+              />
+            ),
+          }
+        : {
+            ...num(FEE_KEY[kind], `Phí ${kindLabel}`, FEE_MAX, 110),
+            title: <Head title="Phí (Xu khóa)" tip={`Phí mỗi lần nâng ${kindLabel}, mất cả khi thất bại. Thiếu Xu khóa thì lấy cả Xu.`} />,
+          },
+    ...(advanced ? [num('fee_armor', 'Phí áo', FEE_MAX), num('fee_weapon', 'Phí vũ khí', FEE_MAX), num('fee_wing', 'Phí cánh (0: theo áo)', FEE_MAX, 110)] : []),
     {
       ...num('luong', 'Ken Cẩn thận', FEE_MAX, 70),
       title: <Head title="Ken Cẩn thận" tip="Ken tốn thêm khi chọn Cẩn thận" />,
@@ -247,6 +266,7 @@ export function SmithStepsTable({
       },
       num('need_armor', 'R áo (0: theo nhẫn)', NEED_MAX, 100),
       num('need_weapon', 'R vũ khí (0: theo nhẫn)', NEED_MAX, 100),
+      num('need_wing', 'R cánh (0: theo áo)', NEED_MAX, 100),
     )
 
   return (
@@ -291,7 +311,7 @@ export function StepsToolbar({
       <Select size="small" aria-label="Cấp đá tính %" value={stone} onChange={setStone} options={STONE_OPTIONS} style={{ width: 118 }} />
       <Space size={6}>
         <Switch size="small" checked={advanced} onChange={setAdvanced} aria-label="Hiện cột nâng cao" />
-        <Typography.Text type="secondary">Nâng cao (độ khó R, phí cả ba loại)</Typography.Text>
+        <Typography.Text type="secondary">Nâng cao (độ khó R, phí cả bốn loại)</Typography.Text>
       </Space>
       <Tag color="gold">Ô viền vàng: khác mặc định</Tag>
     </Space>

@@ -90,16 +90,20 @@ pub fn fail_level(plus: u8) -> u8 {
         .unwrap_or(plus)
 }
 
-/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16).
+/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16). Cánh không đặt `need_wing` thì như áo.
 pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
+    if slot == EquipSlot::Wing {
+        return match s.steps.get(plus as usize) {
+            Some(st) if st.need_wing > 0 => st.need_wing,
+            _ => need_for(s, EquipSlot::Armor, plus),
+        };
+    }
     let scale = |need: u64, (num, den): (u32, u32)| (need * num as u64 / den.max(1) as u64).max(1);
     s.steps
         .get(plus as usize)
         .map_or(0, |st| match (st.typed, slot) {
             (_, EquipSlot::Weapon) if st.need_weapon > 0 => st.need_weapon,
-            (_, EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing)
-                if st.need_armor > 0 =>
-            {
+            (_, EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes) if st.need_armor > 0 => {
                 st.need_armor
             }
             (false, _) | (_, EquipSlot::Ring | EquipSlot::Necklace) => st.need,
@@ -127,6 +131,7 @@ pub fn upgrade_fee(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     s.steps.get(plus as usize).map_or(0, |st| match slot {
         EquipSlot::Ring | EquipSlot::Necklace => st.fee_ring,
         EquipSlot::Weapon => st.fee_weapon,
+        EquipSlot::Wing if st.fee_wing > 0 => st.fee_wing,
         _ => st.fee_armor,
     })
 }
@@ -155,6 +160,7 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     let table = match slot {
         EquipSlot::Ring | EquipSlot::Necklace => &s.split.ring,
         EquipSlot::Weapon => &s.split.weapon,
+        EquipSlot::Wing if !s.split.wing.is_empty() => &s.split.wing,
         EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing => &s.split.armor,
         EquipSlot::Pet => return 0,
     };
@@ -203,13 +209,23 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
         .max()
         .unwrap_or(PLUS_MAX)
         .min(PLUS_MAX);
+    // Cánh chưa có số riêng thì y như áo: không xét lại để khỏi báo trùng.
+    let wing_own = !next.split.wing.is_empty()
+        || next
+            .steps
+            .iter()
+            .any(|st| st.need_wing > 0 || st.fee_wing > 0);
     let kinds = [
         (EquipSlot::Ring, "nhẫn, dây chuyền"),
         (EquipSlot::Armor, "áo, nón, giày"),
         (EquipSlot::Weapon, "vũ khí"),
+        (EquipSlot::Wing, "cánh"),
     ];
     let mut out = Vec::new();
     for (slot, label) in kinds {
+        if slot == EquipSlot::Wing && !wing_own {
+            continue;
+        }
         let why = |p: u8| {
             let m = margin(next, slot, p);
             if m <= 0 {

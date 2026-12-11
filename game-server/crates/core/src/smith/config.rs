@@ -26,6 +26,9 @@ pub struct Step {
     /// R riêng của vũ khí (0: theo `need` / `typed`). Đo được ở +3→+4 … +5→+6.
     #[serde(default)]
     pub need_weapon: u64,
+    /// R riêng của cánh (0: như nón, áo, giày). Project đặt, game gốc không có cánh.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub need_wing: u64,
     /// Trần %.
     pub cap: u32,
     /// Phí Xu khóa theo loại món (open beta từ 21/11: món cấp 21, 51, 101 cùng phí): nhẫn, dây chuyền.
@@ -34,6 +37,9 @@ pub struct Step {
     pub fee_armor: u64,
     /// Vũ khí.
     pub fee_weapon: u64,
+    /// Cánh (0: như `fee_armor`).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub fee_wing: u64,
     /// Ken tốn thêm của [Cẩn thận].
     pub luong: u64,
 }
@@ -51,12 +57,18 @@ const fn step(
         typed: false,
         need_armor: 0,
         need_weapon: 0,
+        need_wing: 0,
         cap,
         fee_ring,
         fee_armor,
         fee_weapon,
+        fee_wing: 0,
         luong,
     }
+}
+
+fn is_zero(v: &u64) -> bool {
+    *v == 0
 }
 
 const fn typed(s: Step) -> Step {
@@ -110,6 +122,9 @@ pub struct SplitRules {
     /// Áo, nón, giày.
     pub armor: Vec<u64>,
     pub weapon: Vec<u64>,
+    /// Cánh; trống thì như `armor` (cả phần quá bảng tính theo R của cánh).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub wing: Vec<u64>,
 }
 
 impl Default for SplitRules {
@@ -118,6 +133,7 @@ impl Default for SplitRules {
             ring: vec![3, 10, 35, 163, 323, 579, 1_091],
             armor: vec![2, 6, 23, 89, 177, 305, 633],
             weapon: vec![9, 30, 96, 409, 841, 1_521, 2_929],
+            wing: Vec::new(),
         }
     }
 }
@@ -298,7 +314,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
-fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
+pub(super) fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
     if s.steps.len() != PLUS_MAX as usize {
         out.push(format!(
             "smith: steps cần đúng {PLUS_MAX} dòng (+0→+1 … +{}→+{PLUS_MAX}), đang có {}",
@@ -311,17 +327,23 @@ fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
         if !(1..=NEED_MAX).contains(&st.need) {
             out.push(format!("{at}: need cần từ 1 tới {NEED_MAX}"));
         }
-        if st.need_armor > NEED_MAX || st.need_weapon > NEED_MAX {
+        if st.need_armor > NEED_MAX || st.need_weapon > NEED_MAX || st.need_wing > NEED_MAX {
             out.push(format!(
-                "{at}: need_armor, need_weapon tối đa {NEED_MAX} (0: theo need)"
+                "{at}: need_armor, need_weapon, need_wing tối đa {NEED_MAX} (0: theo need, cánh theo áo)"
             ));
         }
         if !(1..=100).contains(&st.cap) {
             out.push(format!("{at}: trần cap cần 1–100%"));
         }
-        if [st.fee_ring, st.fee_armor, st.fee_weapon, st.luong]
-            .iter()
-            .any(|&f| f > FEE_MAX)
+        if [
+            st.fee_ring,
+            st.fee_armor,
+            st.fee_weapon,
+            st.fee_wing,
+            st.luong,
+        ]
+        .iter()
+        .any(|&f| f > FEE_MAX)
         {
             out.push(format!("{at}: phí, Ken tối đa {FEE_MAX}"));
         }
@@ -404,6 +426,7 @@ fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
         ("ring", &s.split.ring),
         ("armor", &s.split.armor),
         ("weapon", &s.split.weapon),
+        ("wing", &s.split.wing),
     ] {
         if t.len() > PLUS_MAX as usize {
             out.push(format!("smith: split.{what} tối đa {PLUS_MAX} số"));

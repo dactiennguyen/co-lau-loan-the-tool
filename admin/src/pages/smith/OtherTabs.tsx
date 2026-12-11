@@ -5,7 +5,7 @@ import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { SmithRules } from '@/types'
 import { BRAND } from '@/theme'
-import { FUSE_SLOTS, GEAR_KINDS, PLUS_MAX, STONE_MAX, fuseFee, splitValue, stoneValue, stonesFor, stonesText } from './smithMath'
+import { FUSE_SLOTS, GEAR_KINDS, PLUS_MAX, STONE_MAX, fuseFee, splitTable, splitValue, stoneValue, stonesFor, stonesText } from './smithMath'
 import { ReelementRows, RingRows, SpiritJobs, SplitRows } from './SmithParts'
 
 /** Tab Luyện đá: số viên mỗi lần, tỉ lệ tối thiểu, bảng phí và tỉ lệ theo đá ra. */
@@ -107,7 +107,7 @@ export function SplitTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
                   title: label,
                   render: (_: unknown, { p }: { p: number }) => {
                     const v = splitValue(s, kind, p)
-                    const measured = p <= s.split[kind].length
+                    const measured = p <= splitTable(s, kind).length
                     return (
                       <Tooltip title={`${fmt(v)} Đá cấp 1 = ${stonesText(v)}`}>
                         <Typography.Text type={measured ? undefined : 'secondary'} className="num" style={{ fontSize: 12 }}>

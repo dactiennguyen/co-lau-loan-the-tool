@@ -9,7 +9,7 @@ Nhãn: [Đo] đo trên game gốc (mã lần chụp J1, J2, J3, O1, LD1, LD2, ST
 ## Chung
 
 - **Không giữ cửa sổ**: game gốc đặt từng món vào một cửa sổ (`c2s/97`) rồi bấm Bắt đầu (`c2s/91`); ở đây mỗi gói (110–113, 116, 117) mang đủ món (ô túi, số viên). `việc` 0 **hỏi giá**: trả SmithQuote (tỉ lệ, phí, Ken, món sẽ ra, sẵn sàng chưa và vì sao), không đổi gì. `việc` 1 **bắt đầu** với cùng tham số: server tính lại từ đầu, không tin số client gửi; trả SmithResult rồi CharacterInfo, BagSlots…; không làm được thì chỉ Notice. Mã việc: 0 Nâng cấp, 1 Luyện đá, 2 Tách đá, 3 Chuyển hoá, 4 Đổi hệ trang bị, 5 Ghép Nhẫn Luyện Ngục.
-- Thú cưng không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`). Cánh nâng và Tách đá **như Áo**, trần theo cấp nhân vật ([Cánh](items.md#cánh): ≤ 100 +8, ≤ 150 +12, từ 151 +16) (cột `fee_armor`, `need_armor`, `split.armor`; project đặt, số riêng của cánh chưa đo); mỗi cấp thêm % vào một trong 3 dòng ([Cánh](items.md#cánh)). Đổi hệ không nhận cánh (cánh không có hệ).
+- Thú cưng không nhận ("Vật phẩm không phù hợp", `smith::SMITH_REFUSES`). Cánh nâng và Tách đá **như Áo** khi chưa đặt số riêng (`need_wing`, `fee_wing` của từng lần nâng 0, `split.wing` trống thì theo `need_armor`/R áo, `fee_armor`, `split.armor`; admin › Pháp sư chọn loại "Cánh" để đặt riêng; project đặt, game gốc không có cánh), trần theo cấp nhân vật ([Cánh](items.md#cánh): ≤ 100 +8, ≤ 150 +12, từ 151 +16); mỗi cấp thêm % vào một trong 3 dòng ([Cánh](items.md#cánh)). Đổi hệ không nhận cánh (cánh không có hệ).
 - Món chỉ lấy từ **túi** (game gốc cũng chỉ có tab Hành trang; đồ đang mặc phải cởi ra). Phải **đứng gần** Pháp sư (game gốc làm được ở mọi chỗ trong M1).
 - Cùng một ô đá chọn nhiều lần thì cộng dồn số viên, như game gốc [Đo ST1].
 - **May rủi**: thành công khi số 0..100 rút từ bộ sinh số của kết nối nhỏ hơn tỉ lệ (100% luôn thành công). Server có seed cố định (test) thì kết nối mã k dùng `Rng::new(seed ^ k)`, test đoán trước được bằng `smith::roll`.
@@ -260,13 +260,13 @@ Còn mở:
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `steps` | 16 dòng `{need, typed, need_armor, need_weapon, cap, fee_ring, fee_armor, fee_weapon, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, Ken của Cẩn thận |
+| `steps` | 16 dòng `{need, typed, need_armor, need_weapon, need_wing?, cap, fee_ring, fee_armor, fee_weapon, fee_wing?, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), R riêng của cánh (0 hay không có: như áo), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, cánh (0 hay không có: như áo), Ken của Cẩn thận. `need_wing`, `fee_wing` bằng 0 thì không ghi ra nên bản đã lưu và dấu mặc định không đổi |
 | `typed_weapon`, `typed_armor` | `[11, 4]`, `[16, 25]` | R của vũ khí, áo/nón/giày ở dòng `typed` = R × tử / mẫu |
 | `careful` | `[3, 2]` | Cẩn thận nhân tỉ lệ (tối đa 100%) |
 | `upgrade_stones` | 18 | số viên đá tối đa mỗi lần nâng (1–18: ô đá của client) |
 | `fuse_min`, `fuse_max`, `fuse_min_rate` | 2, 24, 40 | số viên mỗi lần luyện; tỉ lệ phải trên bấy nhiêu %. Câu từ chối ("Cần chọn đá số lượng 2 đến 24", "Tỉ lệ trên 40% mới…") theo số đang chạy |
 | `plus_cap` | `≤20 → +4, ≤50 → +8, ≤100 → +12, còn lại +16` | cấp + tối đa theo cấp mặc của món (cả Chuyển hoá) |
-| `split` | `ring`, `armor`, `weapon` 7 số | giá trị Tách đá +1 … +7; quá bảng mỗi cấp cộng ⌈R/2⌉ |
+| `split` | `ring`, `armor`, `weapon` 7 số; `wing` (không có hay trống: như `armor`) | giá trị Tách đá +1 … +7; quá bảng mỗi cấp cộng ⌈R/2⌉ (cánh theo R của cánh) |
 | `reelement` | `[{min_level 0, stones 1}, {51, 3}, {101, 10}]` | Đổi hệ: số Linh Châu theo cấp mặc của món (dòng cuối có `min_level` ≤ cấp) |
 | `linh_chau` | `[{item 18, element 1}, {19, 2}, {20, 4}]` | Linh Châu và hệ đổi ra |
 | `ring_tiers`, `ring_rate` | `[375, 402, 405, 408]`, 50 | Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự, % thành công |

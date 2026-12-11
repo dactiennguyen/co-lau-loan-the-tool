@@ -111,10 +111,17 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
   return (
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
       {GEAR_KINDS.map(({ kind, label }) => {
-        const list = s.split[kind]
+        const list = s.split[kind] ?? []
+        // Cánh: bảng trống thì tách như áo; nút thêm đầu tiên chép bảng áo làm điểm bắt đầu.
+        const asArmor = kind === 'wing' && !list.length
         return (
           <div key={kind}>
             <Typography.Text strong>{label}</Typography.Text>
+            {asArmor && (
+              <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
+                đang tách như áo, nón, giày
+              </Typography.Text>
+            )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
               {list.map((v, i) => (
                 <IntInput
@@ -128,22 +135,28 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
                   value={v}
                   title={stonesText(v)}
                   status={i > 0 && v < list[i - 1] ? 'error' : undefined}
-                  onChange={(x) => set((d) => void (d[kind][i] = x))}
+                  onChange={(x) => set((d) => void ((d[kind] ??= [])[i] = x))}
                 />
               ))}
               <Button
                 size="small"
                 icon={<PlusOutlined />}
-                aria-label={`Thêm cấp tách đá ${label}`}
+                aria-label={asArmor ? 'Đặt bảng tách đá riêng cho cánh (chép bảng áo)' : `Thêm cấp tách đá ${label}`}
                 disabled={list.length >= PLUS_MAX}
-                onClick={() => set((d) => void d[kind].push(d[kind][d[kind].length - 1] ?? 0))}
+                onClick={() =>
+                  set((d) => {
+                    const t = (d[kind] ??= [])
+                    if (asArmor) t.push(...d.armor)
+                    else t.push(t[t.length - 1] ?? 0)
+                  })
+                }
               />
               <Button
                 size="small"
                 icon={<MinusOutlined />}
                 aria-label={`Bỏ cấp cuối tách đá ${label}`}
                 disabled={!list.length}
-                onClick={() => set((d) => void d[kind].pop())}
+                onClick={() => set((d) => void d[kind]?.pop())}
               />
             </div>
           </div>
@@ -151,7 +164,7 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
       })}
       <Hint>
         Giá trị (Đá cấp 1) nhận lại khi tách món +1, +2, … theo loại; không giảm. Quá số cấp trong bảng thì mỗi cấp cộng ⌈R ÷ 2⌉ của
-        lần nâng đó.
+        lần nâng đó. Cánh để trống thì tách như áo, nón, giày; bỏ hết số của cánh để quay lại như áo.
       </Hint>
     </Space>
   )

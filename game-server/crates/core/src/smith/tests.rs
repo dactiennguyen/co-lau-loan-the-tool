@@ -1916,3 +1916,63 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     assert_eq!((b.roll, b.plus), (0, 0));
     assert!(items::at(&p.bag, 2).is_none(), "Tẩy Linh thường tốn 1 viên");
 }
+
+/// Cánh không đặt số riêng thì nâng, phí, tách đá như áo; đặt rồi thì theo số riêng, áo không đổi. Bản lưu không có
+/// số riêng thì không ghi thêm trường.
+#[test]
+fn wings_follow_armor_until_given_their_own_numbers() {
+    for plus in [0, 3, 6, 10] {
+        assert_eq!(
+            need_for(&D, EquipSlot::Wing, plus),
+            need_for(&D, EquipSlot::Armor, plus)
+        );
+        assert_eq!(
+            upgrade_fee(&D, EquipSlot::Wing, plus),
+            upgrade_fee(&D, EquipSlot::Armor, plus)
+        );
+        assert_eq!(
+            split_value(&D, EquipSlot::Wing, plus),
+            split_value(&D, EquipSlot::Armor, plus)
+        );
+    }
+    let mut s = SmithRules::default();
+    s.steps[6].need_wing = 5_000;
+    s.steps[6].fee_wing = 9_999;
+    s.split.wing = vec![1, 2, 3];
+    assert_eq!(need_for(&s, EquipSlot::Wing, 6), 5_000);
+    assert_eq!(
+        need_for(&s, EquipSlot::Armor, 6),
+        need_for(&D, EquipSlot::Armor, 6)
+    );
+    assert_eq!(upgrade_fee(&s, EquipSlot::Wing, 6), 9_999);
+    assert_eq!(upgrade_fee(&s, EquipSlot::Armor, 6), D.steps[6].fee_armor);
+    assert_eq!(upgrade_fee(&s, EquipSlot::Wing, 5), D.steps[5].fee_armor);
+    assert_eq!(split_value(&s, EquipSlot::Wing, 2), 2);
+    // Quá bảng 3 số: +4 = 3 + ⌈R cánh +3→+4 / 2⌉ (R cánh +3 vẫn theo áo).
+    assert_eq!(
+        split_value(&s, EquipSlot::Wing, 4),
+        3 + need_for(&s, EquipSlot::Armor, 3).div_ceil(2)
+    );
+    assert_eq!(split_value(&s, EquipSlot::Armor, 2), D.split.armor[1]);
+
+    let json = serde_json::to_value(SmithRules::default()).unwrap();
+    assert!(json["steps"][0].get("need_wing").is_none());
+    assert!(json["steps"][0].get("fee_wing").is_none());
+    assert!(json["split"].get("wing").is_none());
+    let back: SmithRules = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+    assert_eq!(back, s);
+
+    // Cảnh báo tách đá: cánh như áo thì không báo riêng; bảng cánh tách nhiều hơn số đá đập thì báo dòng "cánh".
+    assert!(split_warnings(&D, &D).iter().all(|w| !w.contains("cánh")));
+    let mut rich = SmithRules::default();
+    rich.split.wing = vec![1_000; 7];
+    let w = split_warnings(&rich, &D);
+    assert_eq!(w.len(), 1, "{w:#?}");
+    assert!(w[0].contains("tách cánh +1"), "{}", w[0]);
+
+    let mut bad = SmithRules::default();
+    bad.split.wing = vec![5, 1];
+    let mut out = Vec::new();
+    config::rule_problems(&bad, &mut out);
+    assert!(out.iter().any(|p| p.contains("split.wing")), "{out:?}");
+}

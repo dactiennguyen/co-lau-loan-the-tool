@@ -1,7 +1,7 @@
 // Chạy: npm test (node --test). Không nằm trong bản build.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { failLevel, fuseFee, fuseRate, fuseTarget, needForPercent, rateFor, splitValue, stoneValue, stonesForCap } from '../pages/smith/smithMath.ts'
+import { feeFor, failLevel, fuseFee, fuseRate, fuseTarget, needFor, needForPercent, rateFor, splitValue, stoneValue, stonesForCap } from '../pages/smith/smithMath.ts'
 import type { SmithRules, SmithStep } from '../types/index.ts'
 
 const step = (need: number, cap: number): SmithStep => ({
@@ -62,4 +62,20 @@ test('smithMath: Tách đá quá bảng cộng ⌈R ÷ 2⌉', () => {
   assert.equal(splitValue(rules, 'ring', 8), 1091 + 2560)
   // Áo chỉ có +1 trong bảng: +2 cộng ⌈R áo của +1→+2 ÷ 2⌉ = ⌈9 ÷ 2⌉ (dưới +6 R áo theo nhẫn khi typed nhân 16/25 → 5).
   assert.equal(splitValue(rules, 'armor', 2), 2 + Math.ceil(Math.max(1, Math.floor((9 * 16) / 25)) / 2))
+})
+
+test('smithMath: cánh chưa đặt số riêng thì như áo, đặt rồi thì theo số riêng', () => {
+  for (const p of [0, 3, 6]) {
+    assert.equal(needFor(rules, rules.steps[p], 'wing'), needFor(rules, rules.steps[p], 'armor'))
+    assert.equal(feeFor(rules.steps[p], 'wing'), rules.steps[p].fee_armor)
+    assert.equal(splitValue(rules, 'wing', p), splitValue(rules, 'armor', p))
+  }
+  const own = { ...rules.steps[6], need_wing: 2048, fee_wing: 77 }
+  assert.equal(needFor(rules, own, 'wing'), 2048)
+  assert.equal(needFor(rules, own, 'armor'), needFor(rules, rules.steps[6], 'armor'))
+  assert.equal(feeFor(own, 'wing'), 77)
+  assert.equal(feeFor({ ...own, fee_wing: 0 }, 'wing'), own.fee_armor)
+  const withSplit = { ...rules, split: { ...rules.split, wing: [4, 8] } } as SmithRules
+  assert.equal(splitValue(withSplit, 'wing', 2), 8)
+  assert.equal(splitValue(withSplit, 'armor', 1), 2)
 })

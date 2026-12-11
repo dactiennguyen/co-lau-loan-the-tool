@@ -1,6 +1,6 @@
 import { climbFrom, type ClimbStep } from '@/lib/odds'
 import type { SmithRules } from '@/types'
-import { FEE_KEY, STONE_MAX, failLevel, rateFor, stoneValue, stonesForCap, type GearKind } from './smithMath'
+import { STONE_MAX, feeFor, failLevel, rateFor, stoneValue, stonesForCap, type GearKind } from './smithMath'
 
 /** Bậc bùa bảo vệ trong world.toml (`charm = N`: dùng được cho lần nâng tới +N), nhỏ trước. */
 export const CHARM_TIERS = [8, 12, 14, 16]
@@ -36,7 +36,7 @@ export function climbSteps(s: SmithRules, o: ClimbOpts): ClimbStep[] {
     return {
       rate,
       fail: charm ? p : failLevel(p),
-      cost: [1, n, st[FEE_KEY[o.kind]], o.careful ? st.luong : 0, ...charms],
+      cost: [1, n, feeFor(st, o.kind), o.careful ? st.luong : 0, ...charms],
     }
   })
 }
