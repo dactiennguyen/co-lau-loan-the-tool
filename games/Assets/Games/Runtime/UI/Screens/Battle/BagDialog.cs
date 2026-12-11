@@ -129,12 +129,14 @@ namespace Games.UI.Screens
         internal sealed class FocusCorners : MonoBehaviour
         {
             readonly Image[] _corners = new Image[4];
-            float _x, _y;
+            float _x, _y, _cell = BagUi.Cell;
 
-            public static FocusCorners Make(Transform parent)
+            /// <param name="cell">Cỡ ô bốn góc ôm quanh: ô Túi đồ 48 (mặc định), ô hộp Kỹ năng 42.</param>
+            public static FocusCorners Make(Transform parent, float cell = BagUi.Cell)
             {
-                RectTransform root = UiKit.Node(parent, "Focus", 0, 0, BagUi.Cell, BagUi.Cell);
+                RectTransform root = UiKit.Node(parent, "Focus", 0, 0, cell, cell);
                 FocusCorners f = root.gameObject.AddComponent<FocusCorners>();
+                f._cell = cell;
                 Vector2 size = BattleArt.Load() != null ? BattleArt.Load().Size(BagUi.Focus) : Vector2.zero;
                 float src = BagUi.FocusSrc * size.x / BagUi.FocusImage;
                 for (int i = 0; i < 4; i++)
@@ -161,8 +163,8 @@ namespace Games.UI.Screens
             {
                 long t = GameTicker.LogicTick;
                 float off = (t / BagUi.FocusTicks) % 2 == 1 ? -BagUi.FocusBounce : 0;
-                float left = off, right = BagUi.Cell - (BagUi.FocusSize + off);
-                UiKit.Put((RectTransform)transform, _x, _y, BagUi.Cell, BagUi.Cell);
+                float left = off, right = _cell - (BagUi.FocusSize + off);
+                UiKit.Put((RectTransform)transform, _x, _y, _cell, _cell);
                 for (int i = 0; i < 4; i++)
                     UiKit.Put(_corners[i].rectTransform, i % 2 == 0 ? left : right, i < 2 ? left : right, BagUi.FocusSize, BagUi.FocusSize);
             }
