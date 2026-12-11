@@ -217,8 +217,12 @@ Bản thực tế khác bảng trên theo góp ý người dùng:
 | Nhật Nguyệt Luân | `nhat_nguyet_luan` | 89600 / 89699 | Vũ Phiến 400300 | vòng phi tiêu 4 lưỡi, mỗi lưỡi một màu; vệt 2 |
 | Nhuyễn Tiên | `nhuyen_tien` | 89700 / 89799 | Tiên Kiếm 89100 | r3 b "Ngũ Hành" (mỗi đốt một màu, không đầu rồng), dài ×1,0; roi quất dựng bằng code; vệt 3 |
 | Băng Long Kiếm | `kiem_rong` | 89800 / 89899 | Tiên Kiếm 89100 | r2 f (lưỡi pha lê băng, rồng vàng cuộn ngọc băng, cánh lam), ×1,0; vệt 2; icon a |
+| Đại Đao Yển Nguyệt (10/12, vũ khí bộ Âu Cơ) | `yen_nguyet` | 88900 / 88999 | Tiên Kiếm 89100 | đại đao thật (không theo game): lưỡi trăng lưỡi liềm nhiều màu, lượt 2 + lượt style; vệt cut_2 (ánh hoàng hôn – biển, lưỡi lông hạc); icon d (`30 150 22 -8`) |
 
 **Đã chép vào assets game (07/12, `design/gear-art/install_weapons.py`)**: tấm + `.meta.bytes` vào `GameAssets/characters`, ảnh quầng/độ gần/lửa/sét/băng + `wfx_<tấm+99>.dat.bytes` (JSON mã hoá như file gốc bằng `wfx_encode.ts`) vào `GameAssets/vfx/world`, icon túi `i347`–`i351` (Phán Quan Bút, Bảo Liên Đăng, Nhật Nguyệt Luân, Nhuyễn Tiên, Băng Long Kiếm) vào `GameAssets/items` + `data/icons/*.webp`; chạy `export:characters`, `export-character-fx.ts`, `export:items` (chỉ thêm dòng). Chụp bản sao Unity với số tấm thật (không thay tạm khuôn): cả 5 món đứng +16 băng và chém +15 lửa đều đúng.
+10/12 thêm Đại Đao Yển Nguyệt: `install_weapons.py yen_nguyet` (tấm 88900, icon `i400`; dải tấm vũ khí 80000–89900, client
+không kiểm dải, 88900 trống), rồi ba lệnh export như trên. Bản sao Unity (thay tạm Tiên Kiếm 89100): đứng +0/+15 lửa/+16
+băng/+6 sét, chạy, chém 1–7 đều đúng.
 
 **Chưa làm, chủ game làm sau** (07/12: "chưa cần công thức"): món trong `data/items.json` (tên, loại 2, `graphic` = tấm, icon 347–351, cấp 151, hệ), chỉ số, công thức chế tạo Bậc IV ở Thợ rèn trong `world.toml`, rồi deploy server + Game publish. Chưa có món thì người chơi chưa thấy vũ khí.
 
@@ -520,8 +524,8 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   Bộ sau: từ đầu ghi mảng tối lớn (25–30 %) và giới hạn số ngọc vào thiết kế, đo bảng trên trước khi đưa duyệt.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
-  ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; chưa
-  có vũ khí riêng, bảng xem cầm tạm Bảo Liên Đăng). Mọi lưới lần 1, riêng áo nữ Âu Cơ g2 lần 2 (lần 1 lỗi 504):
+  ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ
+  khí riêng Đại Đao Yển Nguyệt 88900 từ 10/12, trước đó bảng xem cầm tạm Bảo Liên Đăng). Mọi lưới lần 1, riêng áo nữ Âu Cơ g2 lần 2 (lần 1 lỗi 504):
   `build.py au_co ao nu 1 g2=2`. Bản sao Unity với số tấm thật đúng cả 4 nhân vật.
 - Lưu ý `export:items`: lệnh này ghi lại `ItemCatalog.txt` từ `data/items.json`. Từ 09/12 `src/cli/export-item-art.ts`
   tự đổi tên (`RENAME`: món 42 "Ken", 427, 430) và đặt cánh cấp 51 (`LEVEL`), nên chạy lại không làm mất Ken nữa; đừng
@@ -530,5 +534,5 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
 ### 8.5 Ngoài plan vẽ (chủ game làm)
 
 Món trong `data/items.json` (10/12 chưa có món nào): 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi
-bộ) + 5 vũ khí, tên chính thức, chỉ số, công thức
-Bậc IV, vũ khí riêng cho Âu Cơ (nếu muốn), deploy server và phát hành Game.
+bộ) + 6 vũ khí (5 món 89400–89800 icon `i347`–`i351`, Yển Nguyệt 88900 icon `i400`), tên chính thức, chỉ số, công thức
+Bậc IV, deploy server và phát hành Game.

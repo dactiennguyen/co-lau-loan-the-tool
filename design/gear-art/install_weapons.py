@@ -8,7 +8,7 @@ File .meta của Unity chép từ file gốc cùng loại (89100, wfx_89199, i34
 chạy Unity trong games/. Chạy lại được: ghi đè hình, giữ GUID.
 Sau đó: npm run export:characters, node --experimental-strip-types src/cli/export-character-fx.ts, npm run export:items.
 
-  /usr/bin/python3 design/gear-art/install_weapons.py
+  /usr/bin/python3 design/gear-art/install_weapons.py [món ...]     # không ghi món = chép hết
 """
 import hashlib
 import subprocess
@@ -26,6 +26,7 @@ WEAPONS = {
     'nhat_nguyet_luan': (89600, 349),
     'nhuyen_tien': (89700, 350),
     'kiem_rong': (89800, 351),
+    'yen_nguyet': (88900, 400),     # Đại Đao Yển Nguyệt, vũ khí bộ Âu Cơ (10/12; icon sau i399 của các bộ 151)
 }
 PAGES = ('glow', 'near', 'fire', 'lightning', 'frost')
 
@@ -43,8 +44,10 @@ def put(src: Path, dst: Path, template: Path):
     meta(dst, template)
 
 
-def main():
+def main(only=()):
     for key, (sheet, icon) in WEAPONS.items():
+        if only and key not in only:
+            continue
         w = HERE / 'ai' / key
         wfx = sheet + 99
         put(w / f'sheet/out/{sheet}.png', CH / f'{sheet}.png', CH / '89100.png')
@@ -62,4 +65,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    main(sys.argv[1:])

@@ -325,6 +325,10 @@ MonoBehaviour:
     image: {fileID: 21300000, guid: b8ddcf494decf4ebbafafed7e0b41a3c, type: 3}
     meta: {fileID: 4900000, guid: 8085550d9c48f4b9daa2be15e16cae6e, type: 3}
     mask: {fileID: 0}
+  - id: 88900
+    image: {fileID: 21300000, guid: 3174744236bb2ca85c76438114c7ddb0, type: 3}
+    meta: {fileID: 4900000, guid: 27aae7b7fa9a04b65ac8e38eb9006562, type: 3}
+    mask: {fileID: 0}
   - id: 89000
     image: {fileID: 21300000, guid: 7771915425dc54477a7f86380e102375, type: 3}
     meta: {fileID: 4900000, guid: fbb74bb6cb03247c8bdda5e5794b7950, type: 3}

@@ -61,6 +61,14 @@ sheets, `gear_wfx.py`, `mirror_gear.py`). Worked example: `design/gear-art/ai/ph
   fins), trail run 2, icon a (`30 110 6 4`). Codex often joins the handle end to the grip (or the aura bridges the gap):
   clear a few columns at the narrowest neck before `fit.py`. Scripts = Phán Quan Bút's + `trail_grid.py` (builds
   `trail/grid_in.png` + `layout.json`).
+- 10/12 Âu Cơ set weapon (`ai/vk_au_co` drafts, `ai/yen_nguyet` final, 88900 / wfx 88999, template Tiên Kiếm 89100):
+  user asked for a weapon "không cần theo game mà đồ thật" (real-world weapons, not the game's). Round 1 (4 real weapons:
+  Phương Thiên Họa Kích, Song Câu, Lưu Tinh Chùy, Đại Đao Yển Nguyệt) drawn in few colours without this skill's pipeline →
+  "chưa ok lắm, vẽ cho có nhiều màu mà ko dùng skill vẽ vũ khí à". Round 2 = this pipeline (grid_in with 3 original 101
+  weapons, multi-colour palette per part) + a style pass (`r2s`, STYLE line + "NO sparkles": despeck could not remove
+  sparkles touching the aura). User picked **Đại Đao Yển Nguyệt** (crescent guandao, `r2/prompt_s1.txt`), trail cut_2
+  (sunset-and-sea light, crane-feather blades), icon d (`30 150 22 -8`). Sheet ids: weapons use 80000–89900 and
+  400000–401100, the client does not check the range; 88900 was free.
 - So: never add detail as clusters of thin lines, individually drawn scales, hatching, stud rows on everything, sparkles,
   glyphs, chrome stripes, grain or blur. Add it as shadow and light shapes.
 
@@ -139,8 +147,9 @@ sheets, `gear_wfx.py`, `mirror_gear.py`). Worked example: `design/gear-art/ai/ph
 ## Status (07/12)
 
 Done: Phán Quan Bút 89400, Bảo Liên Đăng 89500, Nhật Nguyệt Luân 89600, Nhuyễn Tiên 89700, Băng Long Kiếm 89800.
+10/12: Đại Đao Yển Nguyệt 88900 (icon i400), weapon of the Âu Cơ set (`sets.py` `weapon=88900`).
 Assets are in the game (07/12): `design/gear-art/install_weapons.py` copies sheet, wfx pages, encoded `wfx_*.dat.bytes`
-(`wfx_encode.ts`) and icon (i347–i351) into `games/Assets/GameAssets` with hand-made `.meta` (GUID = md5), then run
+(`wfx_encode.ts`) and icon (i347–i351, Yển Nguyệt i400) into `games/Assets/GameAssets` with hand-made `.meta` (GUID = md5), then run
 `export:characters`, `src/cli/export-character-fx.ts`, `export:items`. A new weapon: add it to `WEAPONS` there.
 Not done (the user will do it): items in `data/items.json`, stats, the Bậc IV recipe in `world.toml`.
 

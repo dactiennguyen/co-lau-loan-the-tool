@@ -46,7 +46,8 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
   `  glowShader: ${ref(SHADER, join(shaders, 'UiWeaponGlow.shader'))}`,
   `  fxShader: ${ref(SHADER, join(shaders, 'UiWeaponFx.shader'))}`,
   `  glint: ${ref(SPRITE, join(assets, 'unclassified/slotfx_glint.png'))}`,
-  `  starShader: ${ref(SHADER, join(shaders, 'UiWeaponStar.shader'))}`, ''].join('\n');
+  `  starShader: ${ref(SHADER, join(shaders, 'UiWeaponStar.shader'))}`,
+  `  silhouetteShader: ${ref(SHADER, join(shaders, 'UiSilhouette.shader'))}`, ''].join('\n');
 writeFileSync(join(content, 'CharacterFxArt.asset'), asset);
 if (!existsSync(join(content, 'CharacterFxArt.asset.meta')))
   writeFileSync(join(content, 'CharacterFxArt.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-CharacterFxArt-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);

@@ -96,7 +96,7 @@ SET151 = {
                  'rays, no engraving).'),
     'au_co': dict(
         name='Âu Cơ', en='Crane Fairy', dir='au_co', var='', base=(94000, 74000, 98000, 78000),
-        new=(95100, 75200, 99200, 79100), icon0=392, weapon=89500, stand_pick=1, key='flood', icon_base=(58, 75, 91, 108, 292, 296, 159, 312),
+        new=(95100, 75200, 99200, 79100), icon0=392, weapon=88900, stand_pick=1, key='flood', icon_base=(58, 75, 91, 108, 292, 296, 159, 312),
         weapon_ref=None,
         palette='soft IVORY-WHITE and PEACH-PINK as the main colours (a warm coral-salmon pink, never magenta, never '
                 'hot pink): feathers and robe panels are ivory shading to peach-pink at the tips, the longest feathers '

@@ -1,0 +1,24 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png shows a weapon on flat magenta #FF00FF: "Đại Đao Yển Nguyệt", a crescent-moon guandao, lying horizontally with the working end pointing LEFT. Redraw it as a polished game item in the STYLE below. Keep exactly: the silhouette, size, position, the parts, their colours and where they sit, the empty magenta gap where the hand holds it, and the separate small handle end on the right.
+
+Parts, left to right:
+1. BLADE: a huge broad curved glaive blade (about 270 x 160 pixels): the cutting edge (bottom) sweeps in a big crescent curve up to a sharp point at the top-left. The edge band glows in a SUNSET gradient CRIMSON to ORANGE to GOLD; the body of the blade is deep TEAL-BLUE steel with a big inner WAVE-CURL pattern in turquoise; gold back frame with one notch and filigree.
+2. BLADE ROOT: a white crane head in profile with a vivid RED crest biting the blade, its crest feathers sweeping back in CORAL and PEACH PINK, holding a big EMERALD gem.
+3. SHAFT: deep EMERALD GREEN lacquered shaft with three gold bands (about 280 pixels), then the gap, then the separate small HANDLE END: a gold pointed butt cap with a red gem.
+
+Make every part's colour rich and saturated (never pastel, never mostly white), each part its own colour as listed, all tied together by polished gold trim.
+Detail comes from smooth shading, not from lines: each shape has a darker lower side, a brighter top and one soft highlight; parts cast soft shadows on the parts behind them. Keep inner lines few (only where parts meet). No drawn scales, no feather strands, no hatching, no clusters of thin lines. Nothing hangs from the weapon. Keep the soft, clean glow aura around the working end, even and not smoky.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet, dark teal or dark bronze — never pure black), thinner inner lines. A clean,
+simple silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered
+parts (three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (cloud swirls, wave curls, feather veins) contained inside each shape. Several rich, highly
+saturated colours (one per part as described) plus polished gold trim and a gold ornament; smooth gradients inside every
+shape (darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines,
+NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese myth (Âu Cơ
+the fairy mother of the mountains and Lạc Long Quân the dragon lord of the sea: cranes, peach blossom, mountains, waves,
+bronze drum patterns).
+
+Magenta #FF00FF everywhere else, including the gap before the handle end; NO sparkles or stars anywhere, no ground shadow, no text, no frame.
