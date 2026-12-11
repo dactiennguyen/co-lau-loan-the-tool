@@ -503,9 +503,19 @@ fn items_are_the_original_games() {
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::builtin();
-    // 25 dòng, 13 biển mở Bản đồ thế giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn vẽ mới), 2 cổng ra bị chặn
-    // (docs/app/map-travel.md). M30, M31 không có vùng trên Bản đồ thế giới nên số dòng vẫn 25.
-    assert_eq!(cat.world_map.rows(), 25);
+    // 31 dòng (M1–M25 của game gốc, M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô từ 10/12), 13 biển mở Bản đồ thế
+    // giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31 vẽ mới), 2 cổng ra bị chặn (docs/app/map-travel.md).
+    assert_eq!(cat.world_map.rows(), 31);
+    assert_eq!(
+        (26..=29)
+            .map(|m| cat.world_map.region(m).map(|r| r.closed))
+            .collect::<Vec<_>>(),
+        [Some(true); 4]
+    );
+    assert_eq!(
+        [30, 31].map(|m| cat.world_map.region(m).map(|r| (r.level, r.closed))),
+        [Some((190, false)), Some((210, false))]
+    );
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),

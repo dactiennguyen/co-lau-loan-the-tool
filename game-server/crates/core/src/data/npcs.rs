@@ -133,7 +133,8 @@ impl PortalKind {
 }
 
 /// Bản đồ thế giới (như `s2c/11 "M99"` của game gốc, docs/app/map-travel.md): mỗi bản đồ một dòng, dòng = mã bản đồ − 1
-/// (M1 dòng 0 … M25 dòng 24). Mọi bản đồ từ 1 tới mã lớn nhất trong bảng phải có dòng.
+/// (M1 dòng 0 … M25 dòng 24; bản làm lại thêm M30 dòng 29, M31 dòng 30, M26–M29 đóng giữ chỗ). Mọi bản đồ từ 1 tới mã lớn
+/// nhất trong bảng phải có dòng.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorldMapDef {

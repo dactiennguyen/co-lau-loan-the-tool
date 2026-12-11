@@ -429,7 +429,7 @@ namespace Games
         public string EnterRegion(HudState s, int region)
         {
             if (World == null) return _mock?.EnterRegion(s, region) ?? NotConnected;
-            return Sent(World.EnterRegion(region));
+            return Sent(World.EnterRegion(Games.UI.Screens.WorldMapRules.RowOf(region)));
         }
 
         public IPlayerFeed Players(MapData map) => _players != null ? new RemotePlayerFeed(_players, map.id, Clan) : _mock?.Players(map);

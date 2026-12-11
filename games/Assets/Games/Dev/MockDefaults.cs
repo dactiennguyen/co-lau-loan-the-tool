@@ -9,6 +9,9 @@ namespace Games.Dev
         {
             (0, false), (10, false), (130, true), (20, false), (40, false), (110, true), (100, false), (50, false), (120, true),
             (30, false), (70, false), (80, false), (60, false), (90, false), (30, false), (0, true), (0, true),
+            // dòng 17–24 (Luyện Ngục 1–6, Hang Bạch Hổ, Rìa Hồng Giang), 25–28 (M26–M29 đóng), 29 M30 Tuyết Lĩnh, 30 M31 Hỏa Diệm Sơn
+            (30, false), (30, false), (30, false), (30, false), (30, false), (30, false), (30, false), (20, false),
+            (0, true), (0, true), (0, true), (0, true), (190, true), (210, true),
         };
 
         public static void Seed(HudState s)

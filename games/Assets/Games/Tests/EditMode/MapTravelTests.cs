@@ -95,6 +95,8 @@ namespace Games.Tests
 
             WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 22);
             Assert.AreEqual(-1, s.WorldMap.CurrentRegion, "Luyện Ngục 5 không có trên 17 vùng: không có dấu nhân vật");
+            WorldGate.ApplyWorldMap(s, Tiheo2(false, 0), 30);
+            Assert.AreEqual(17, s.WorldMap.CurrentRegion, "M30 Tuyết Lĩnh (dòng 29): ô thêm 10/12");
             WorldGate.ApplyWorldMap(s, Tiheo2(false, 4), -1);
             Assert.AreEqual(4, s.WorldMap.CurrentRegion, "chưa có bản đồ: theo gói");
             WorldGate.ApplyWorldMap(s, null, 1);

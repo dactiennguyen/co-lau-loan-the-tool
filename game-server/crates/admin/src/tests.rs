@@ -5001,7 +5001,8 @@ async fn a_lower_max_level_applies_after_the_keys_it_depends_on() {
     let def = shared.cat();
     // world.toml: quái tới cấp 228 (boss M31 Hỏa Diệm Sơn), quà lên cấp tới 200.
     let top = def.mobs.iter().map(|m| m.level).max().unwrap();
-    let new_max = 200;
+    // Không dưới 210: cấp ô M31 Hỏa Diệm Sơn trên Bản đồ thế giới (không sửa trong admin), cổng phải bằng cấp ô.
+    let new_max = 210;
     assert!(top > new_max, "có quái cấp {top} > {new_max}");
     // Quái cao hạ cấp trước, rồi bảng EXP hạ cấp tối đa.
     let mut mobs = get(&app, "/api/v1/admin/config/mobs").await.json()["value"].clone();

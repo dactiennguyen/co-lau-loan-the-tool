@@ -13635,7 +13635,7 @@ to_y = 736
 min_level = 170
 look = "vortex"
 
-# Biển "Bản đồ" của M30 (như 1616 của M16): mở Bản đồ thế giới, M30 không có ô trên đó.
+# Biển "Bản đồ" của M30 (như 1616 của M16): mở Bản đồ thế giới (M30 có ô Tuyết Lĩnh từ 10/12).
 [[portal]]
 id = 3030
 name = "Bản đồ"
@@ -13675,7 +13675,7 @@ to_x = 4448
 to_y = 800
 min_level = 190
 look = "vortex"
-# Biển "Bản đồ" của M31 (như 3030 của M30): mở Bản đồ thế giới, M31 không có ô trên đó.
+# Biển "Bản đồ" của M31 (như 3030 của M30): mở Bản đồ thế giới (M31 có ô Hỏa Diệm Sơn từ 10/12).
 [[portal]]
 id = 3131
 name = "Bản đồ"
@@ -13925,6 +13925,33 @@ level = 30
 [[world_map.region]]
 map = 25    # Rìa Hồng Giang
 level = 20
+
+# Dòng = mã bản đồ − 1, nên M26–M29 phải có dòng để M30, M31 thành dòng 29, 30. Bốn bản đồ này vào bằng NPC (Doanh Trại,
+# Sơn Trại, Đấu Trường) hay không phải bản đồ thường (M28 ải Phỉ tướng), không có ô trên Bản đồ thế giới: đóng, để gói
+# EnterRegion của dòng 25–28 bị từ chối (đi bằng NPC không qua travel nên không đổi).
+[[world_map.region]]
+map = 26    # Doanh Trại
+closed = true
+
+[[world_map.region]]
+map = 27    # Sơn Trại
+closed = true
+
+[[world_map.region]]
+map = 28    # ải Phỉ tướng
+closed = true
+
+[[world_map.region]]
+map = 29    # Đấu Trường
+closed = true
+
+[[world_map.region]]
+map = 30    # Tuyết Lĩnh (bản làm lại, cấp 190 như cổng M17 → M30; ô trên Bản đồ thế giới thêm 10/12)
+level = 190
+
+[[world_map.region]]
+map = 31    # Hỏa Diệm Sơn (bản làm lại, cấp 210 như cổng M30 → M31; ô thêm 10/12)
+level = 210
 
 # Biển dẫn tới Bản đồ thế giới (game gốc: bản ghi loại 0 của s2c/11 dẫn tới "M99"; server trả s2c/13 ("M99", …) và client mở
 # Bản đồ thế giới). Chỗ, tên của data/maps.json; mã server = mã gốc × 100 + mã bản đồ như các cổng khác. Biển "Bản đồ" rộng

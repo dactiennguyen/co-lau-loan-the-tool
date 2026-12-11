@@ -10,11 +10,26 @@ namespace Games.UI.Screens
     {
         public static bool InRange(int region) => region >= 0 && region < Spec.Regions.Length;
 
-        public static int LevelOf(HudState s, int region) =>
-            s != null && region >= 0 && region < s.WorldMap.Regions.Count && s.WorldMap.Regions[region] != null ? s.WorldMap.Regions[region].Level : 0;
+        /// <summary>Dòng của vùng trong gói WorldMap (<see cref="Spec.Region.Row"/>); ngoài bảng: -1.</summary>
+        public static int RowOf(int region) => InRange(region) ? Spec.Regions[region].Row : -1;
 
-        public static bool LockedOf(HudState s, int region) =>
-            s != null && region >= 0 && region < s.WorldMap.Regions.Count && s.WorldMap.Regions[region] != null && s.WorldMap.Regions[region].Locked;
+        /// <summary>Vùng có dòng <paramref name="row"/>; dòng không có ô (Luyện Ngục, M26–M29…): -1.</summary>
+        public static int RegionOfRow(int row)
+        {
+            for (int i = 0; i < Spec.Regions.Length; i++)
+                if (row >= 0 && Spec.Regions[i].Row == row) return i;
+            return -1;
+        }
+
+        static WorldMapState.WorldRegion RowState(HudState s, int region)
+        {
+            int row = RowOf(region);
+            return s != null && row >= 0 && row < s.WorldMap.Regions.Count ? s.WorldMap.Regions[row] : null;
+        }
+
+        public static int LevelOf(HudState s, int region) => RowState(s, region)?.Level ?? 0;
+
+        public static bool LockedOf(HudState s, int region) => RowState(s, region)?.Locked ?? false;
 
         public static int CurrentOf(HudState s) => s != null && InRange(s.WorldMap.CurrentRegion) ? s.WorldMap.CurrentRegion : -1;
 

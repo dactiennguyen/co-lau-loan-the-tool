@@ -70,15 +70,16 @@ namespace Games.UI.Screens
         /// <summary>
         /// Cấp, khoá từng dòng của gói WorldMap vào <see cref="WorldMapState.Regions"/>; null (server chưa gửi) thì bỏ dữ liệu mẫu,
         /// mọi dòng mở, cấp 0 cho tới khi gói tới. Vùng đang đứng theo mã bản đồ đang hiện (dòng = mã − 1, như
-        /// <c>sqbx.a(sqjn[], String)</c> tìm mapId trong 17 mục đầu); chưa có bản đồ thì của gói.
+        /// <c>sqbx.a(sqjn[], String)</c> tìm mapId trong 17 mục đầu; vùng = ô có dòng đó, <see cref="WorldMapRules.RegionOfRow"/>);
+        /// chưa có bản đồ thì của gói.
         /// </summary>
         internal static void ApplyWorldMap(HudState s, WorldMapInfo info, int mapId)
         {
             s.WorldMap.Regions = new List<WorldMapState.WorldRegion>();
             if (info != null)
                 foreach (WorldMapRow r in info.Rows) s.WorldMap.Regions.Add(new WorldMapState.WorldRegion { Level = r.Level, Locked = r.Locked });
-            int current = mapId > 0 ? mapId - 1 : info != null ? info.Current : -1;
-            s.WorldMap.CurrentRegion = WorldMapRules.InRange(current) ? current : -1;
+            int row = mapId > 0 ? mapId - 1 : info != null ? info.Current : -1;
+            s.WorldMap.CurrentRegion = WorldMapRules.RegionOfRow(row);
         }
 
         internal void TrackGate()

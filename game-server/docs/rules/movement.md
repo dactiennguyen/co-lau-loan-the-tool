@@ -45,7 +45,7 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 
 | Khoá | Khi nào | Lời |
 |---|---|---|
-| Chưa mở | `closed = true` (game gốc: M16 Thiên Môn, M17 Mẫu Sơn; bản làm lại đã mở cả hai, nay không dòng nào đóng) | "Khu vực này hiện tại chưa mở" |
+| Chưa mở | `closed = true` (game gốc: M16 Thiên Môn, M17 Mẫu Sơn; bản làm lại đã mở cả hai; từ 10/12 đóng M26–M29, dòng giữ chỗ không có ô, xem [Bản đồ thế giới](#bản-đồ-thế-giới)) | "Khu vực này hiện tại chưa mở" |
 | Cấp | cấp < `min_level` của cổng (đi bằng cổng) hay `level` của dòng (Bản đồ thế giới); server bắt hai số bằng nhau | "Bạn phải đạt cấp N mới vào được X", X là tên bản đồ đến |
 | Nhiệm vụ | chưa nhận nhiệm vụ chính `quest` (đang làm hay đã xong đều được) | "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" |
 | Cổng bị chặn | cổng `kind = "closed"` (cổng ra Luyện Ngục 5, 6) | "Không thể chuyển khu vực" |
@@ -68,6 +68,12 @@ M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi the
 - Hình của cổng (`look`, gửi trong gói Map): mặc định biển ở mép bản đồ; `look = "vortex"` là vòng xoáy đặt đúng ô cổng (năm cổng
   của M15 và cổng ra M18–M24, như bản ghi loại 1 của game gốc). Vòng xoáy chỉ vào bằng nút Vào; luật qua cổng không đổi.
 - Client không gửi EnterRegion cho dòng khoá (nút Vào thành mờ, như game gốc); server vẫn kiểm.
+- Bản làm lại (10/12): thêm ô **M30 Tuyết Lĩnh** (dòng 29, cấp 190) và **M31 Hỏa Diệm Sơn** (dòng 30, cấp 210), cấp như cổng
+  xoáy M17 → M30, M30 → M31; không có mốc nhiệm vụ. Vì dòng = mã − 1, M26 Doanh Trại, M27 Sơn Trại, M28 ải Phỉ tướng, M29 Đấu
+  Trường có dòng `closed = true` (vào bằng NPC, không qua `travel`, nên không đổi; EnterRegion dòng 25–28 bị từ chối). Gói
+  WorldMap nay 31 dòng. Client: mỗi ô có `Row` riêng (`HudWorldMapSpec.Regions`: 17 ô gốc dòng 0–16, hai ô mới dòng 29, 30),
+  hai điểm vẽ thêm lên `unclassified/mm.png` (`design/map-art/ai/worldmap_m30_m31`). Server cũ (25 dòng) thì hai ô mới cấp 0,
+  không khoá, bấm Vào thì server trả "Không thể chuyển khu vực".
 
 ## Kiểm tra di chuyển
 

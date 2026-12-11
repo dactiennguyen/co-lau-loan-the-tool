@@ -45,6 +45,7 @@ fn locked_maps(cat: &Catalog, p: &Player) -> Vec<u16> {
         .enumerate()
         .filter(|(_, &(_, locked))| locked)
         .map(|(row, _)| row as u16 + 1)
+        .filter(|&map| map <= 25) // gói "M99" của game gốc chỉ có 25 dòng; M26–M31 kiểm riêng
         .collect()
 }
 
@@ -94,7 +95,22 @@ fn world_map_locks_match_every_captured_m99_packet() {
         );
     }
     let p = hero(146, 59, 1);
-    assert_eq!(rows(&cat, &p).len(), 25);
+    assert_eq!(rows(&cat, &p).len(), 31); // + M26–M29 đóng giữ chỗ, M30, M31 (ô thêm 10/12)
+    assert_eq!(
+        rows(&cat, &p)[25..],
+        [
+            (0, true),
+            (0, true),
+            (0, true),
+            (0, true),
+            (190, true),
+            (210, true)
+        ]
+    );
+    assert_eq!(
+        rows(&cat, &hero(210, 0, 1))[29..],
+        [(190, false), (210, false)]
+    );
     assert_eq!(rows(&cat, &p)[2], (130, true));
     assert_eq!(rows(&cat, &p)[15], (150, true)); // M16 Thiên Môn: bản làm lại mở cấp 150 (game gốc 0, khoá)
     assert_eq!(rows(&cat, &p)[16], (170, true)); // M17 Mẫu Sơn: bản làm lại mở cấp 170
@@ -261,9 +277,52 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         Ok(())
     );
     assert_eq!(top.character.map, 17);
+    // Dòng 25–28 (M26–M29, vào bằng NPC) đóng giữ chỗ; sau dòng cuối (M31 dòng 30) là không có dòng.
+    for row in 25..=28 {
+        assert_eq!(
+            enter_region(&cat, &mut p, row, &mut Outcome::default()),
+            Err(TravelError::Closed.into())
+        );
+    }
     assert_eq!(
-        enter_region(&cat, &mut p, 25, &mut Outcome::default()),
+        enter_region(&cat, &mut p, 31, &mut Outcome::default()),
         Err(TravelError::Blocked.into())
+    );
+    // M30 Tuyết Lĩnh dòng 29 (cấp 190), M31 Hỏa Diệm Sơn dòng 30 (cấp 210): ô thêm 10/12, cấp như cổng xoáy.
+    let mut snow = hero(189, 0, 1);
+    assert_eq!(
+        enter_region(&cat, &mut snow, 29, &mut Outcome::default()),
+        Err(TravelError::Level {
+            level: 190,
+            map: "Tuyết Lĩnh".into()
+        }
+        .into())
+    );
+    snow.character.level = 209;
+    assert_eq!(
+        enter_region(&cat, &mut snow, 29, &mut Outcome::default()),
+        Ok(())
+    );
+    assert_eq!(
+        (snow.character.map, current_row(&cat, &snow)),
+        (30, Some(29))
+    );
+    assert_eq!(
+        enter_region(&cat, &mut snow, 30, &mut Outcome::default()),
+        Err(TravelError::Level {
+            level: 210,
+            map: "Hỏa Diệm Sơn".into()
+        }
+        .into())
+    );
+    snow.character.level = 210;
+    assert_eq!(
+        enter_region(&cat, &mut snow, 30, &mut Outcome::default()),
+        Ok(())
+    );
+    assert_eq!(
+        (snow.character.map, current_row(&cat, &snow)),
+        (31, Some(30))
     );
     // Vào Luyện Ngục 5 bằng Bản đồ thế giới được, cổng ra bị chặn.
     assert_eq!(

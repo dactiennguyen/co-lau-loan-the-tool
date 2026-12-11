@@ -236,7 +236,8 @@ namespace Games.Tests
             Same(V("c2s EnterRegion", Opcodes.C2S.EnterRegion).Bytes, WorldMessages.EnterRegion(14), "EnterRegion");
         }
 
-        // docs/app/map-travel.md: nhân vật mẫu cấp 12 ở bản đồ 1, thế giới thật: 25 dòng, M3 (130) khoá, M4 (20) khoá vì cấp.
+        // docs/app/map-travel.md: nhân vật mẫu cấp 12 ở bản đồ 1, thế giới thật: 31 dòng (25 + M26–M29 đóng, M30, M31 thêm 10/12),
+        // M3 (130) khoá, M4 (20) khoá vì cấp.
         [Test]
         public void World_map_packet()
         {
@@ -244,13 +245,16 @@ namespace Games.Tests
             WorldMapInfo info = WorldMessages.WorldMap(bytes);
             Assert.IsTrue(info.Open);
             Assert.AreEqual(0, info.Current);
-            Assert.AreEqual(25, info.Rows.Count);
+            Assert.AreEqual(31, info.Rows.Count);
             Assert.AreEqual((0, false), (info.Rows[0].Level, info.Rows[0].Locked));
             Assert.AreEqual((10, false), (info.Rows[1].Level, info.Rows[1].Locked));
             Assert.AreEqual((130, true), (info.Rows[2].Level, info.Rows[2].Locked));
             Assert.AreEqual((20, true), (info.Rows[3].Level, info.Rows[3].Locked));
             Assert.AreEqual((150, true), (info.Rows[15].Level, info.Rows[15].Locked)); // M16 Thiên Môn: bản làm lại mở cấp 150
             Assert.AreEqual((170, true), (info.Rows[16].Level, info.Rows[16].Locked)); // M17 Mẫu Sơn: cấp 170
+            Assert.AreEqual((0, true), (info.Rows[25].Level, info.Rows[25].Locked)); // M26 Doanh Trại: đóng, không vào từ bản đồ
+            Assert.AreEqual((190, true), (info.Rows[29].Level, info.Rows[29].Locked)); // M30 Tuyết Lĩnh: cấp 190
+            Assert.AreEqual((210, true), (info.Rows[30].Level, info.Rows[30].Locked)); // M31 Hỏa Diệm Sơn: cấp 210
             Same(bytes, WorldMessages.WorldMap(info), "WorldMap mã hoá lại");
         }
 
