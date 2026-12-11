@@ -21,6 +21,13 @@ map_boss_still = "%{boss} vẫn đang ở %{map} khu %{zone}"
 map_boss_appeared = "%{boss} đã xuất hiện tại %{map} khu %{zone}"
 # Như s2c/45 gốc: "BOSS Thủ Lĩnh Sơn Tặc đang ở Làng Thanh Khê: khu 0, 1, …".
 map_boss_zones = "BOSS %{boss} đang ở %{map}: khu %{zones}"
+# Bình Huyết Linh sau trận đánh boss thế giới (docs/rules/boss.md#bình-huyết-linh). vial_need_sword như s2c/1256 gốc:
+# "Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh"; các câu còn lại project đặt.
+vial_need_sword = "Cần mặc %{sword} để làm đầy %{vial}"
+vial_filled = "Đã làm đầy %{count} %{vial} (%{filled}/%{max} bình lần này)"
+vial_progress = "%{vial}: đã đầy %{percent}%"
+vials_done = "Lần này đã làm đầy đủ %{max} %{vial}"
+vial_bag_full = "Hành trang đầy, chưa làm đầy được %{vial}"
 
 # Tên quà ở BossReward.
 title_join = "Quà tham gia bậc %{tier} (cấp %{min}+)"

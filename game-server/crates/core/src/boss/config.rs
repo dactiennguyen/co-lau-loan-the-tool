@@ -58,6 +58,9 @@ pub struct BossTier {
     /// [`tier_stats`] của `min_level`. docs/rules/boss.md#luật
     pub attack: u32,
     pub defense: u32,
+    /// Sát thương (trận mặc Băng Kiếm, mang Bình Huyết Linh (Rỗng)) cho mỗi bình được làm đầy; 0 là bậc này không làm đầy
+    /// bình. Không khai: bằng `threshold`. docs/rules/boss.md#bình-huyết-linh
+    pub vial_damage: u64,
 }
 
 /// Dạng khai của [`BossTier`] (`data/world.toml`, bản sửa của quản trị viên lưu trước khi có Tấn công, P.Thủ).
@@ -74,6 +77,8 @@ struct TierInput {
     attack: Option<u32>,
     #[serde(default)]
     defense: Option<u32>,
+    #[serde(default)]
+    vial_damage: Option<u64>,
 }
 
 impl From<TierInput> for BossTier {
@@ -86,6 +91,7 @@ impl From<TierInput> for BossTier {
             reward: t.reward,
             attack: t.attack.unwrap_or(attack),
             defense: t.defense.unwrap_or(defense),
+            vial_damage: t.vial_damage.unwrap_or(t.threshold),
         }
     }
 }
@@ -135,6 +141,10 @@ pub struct WorldBossDef {
     pub top_reward: Prize,
     #[serde(default)]
     pub killer_reward: Prize,
+    /// Số Bình Huyết Linh tối đa một người làm đầy trong một lần boss xuất hiện; 0 là boss này không làm đầy bình.
+    /// docs/rules/boss.md#bình-huyết-linh
+    #[serde(default = "vial_max")]
+    pub vial_max: u8,
 }
 
 fn open_mins() -> u32 {
@@ -143,6 +153,11 @@ fn open_mins() -> u32 {
 
 fn top() -> u8 {
     5
+}
+
+/// Tối đa 3 bình mỗi lần boss xuất hiện, như lời của bình ở game gốc.
+fn vial_max() -> u8 {
+    3
 }
 
 pub fn bach_ho_tiers() -> Vec<BossTier> {
@@ -155,6 +170,7 @@ pub fn bach_ho_tiers() -> Vec<BossTier> {
             reward: participation(),
             attack,
             defense,
+            vial_damage: threshold,
         }
     };
     vec![

@@ -8,6 +8,7 @@ mod config;
 mod history;
 mod map;
 mod messages;
+pub mod vial;
 
 pub use config::*;
 pub use history::*;
@@ -49,6 +50,9 @@ pub struct Part {
     /// Thứ tự vào đánh: bằng sát thương thì ai vào trước đứng trên.
     pub seq: u64,
     pub fighting: bool,
+    /// Bình Huyết Linh: sát thương dồn chưa thành bình, số bình đã làm đầy trong phiên ([`vial`]).
+    pub vial_damage: u64,
+    pub vials: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -481,6 +485,8 @@ impl Pool {
             damage: 0,
             seq,
             fighting: false,
+            vial_damage: 0,
+            vials: 0,
         });
         p.fighting = true;
         let (attack, defense) = self
@@ -540,6 +546,32 @@ impl Pool {
             over: killed.then_some(End::Killed),
             killed,
             broadcast,
+        }
+    }
+
+    /// Tiến độ làm đầy Bình Huyết Linh của `id` trong phiên `session`; `None` khi phiên đã qua hay chưa vào đánh.
+    pub fn vial(&self, session: u32, id: i64) -> Option<vial::Progress> {
+        if session != self.session {
+            return None;
+        }
+        let p = self.parts.get(&id)?;
+        let tier = self.def.tiers.get((p.tier as usize).wrapping_sub(1))?;
+        Some(vial::Progress {
+            damage: p.vial_damage,
+            filled: p.vials,
+            per: tier.vial_damage,
+            max: self.def.vial_max,
+        })
+    }
+
+    /// Ghi lại tiến độ sau [`vial::fill`]; phiên đã qua thì bỏ.
+    pub fn set_vial(&mut self, session: u32, id: i64, v: &vial::Progress) {
+        if session != self.session {
+            return;
+        }
+        if let Some(p) = self.parts.get_mut(&id) {
+            p.vial_damage = v.damage;
+            p.vials = v.filled;
         }
     }
 

@@ -91,6 +91,14 @@ function TiersTable({ tiers, onChange }: { tiers: BossTier[]; onChange: (fn: (t:
       ),
     },
     {
+      title: <Tooltip title="Sát thương (trận mặc Băng Kiếm, mang Bình Huyết Linh rỗng trong túi) để làm đầy một bình; 0: bậc này không làm đầy bình">Sát thương / bình</Tooltip>,
+      key: 'vial',
+      width: 130,
+      render: (_, t, i) => (
+        <IntInput size="small" aria-label="Sát thương làm đầy một Bình Huyết Linh" min={0} max={XU_MAX} width={116} value={t.vial_damage} onChange={(v) => onChange((d) => void (d[i].vial_damage = v))} />
+      ),
+    },
+    {
       title: 'Quà tham gia',
       key: 'reward',
       render: (_, t, i) => <PrizeFields withXu value={t.reward} onChange={(v) => onChange((d) => void (d[i].reward = v))} />,
@@ -115,7 +123,7 @@ function TiersTable({ tiers, onChange }: { tiers: BossTier[]; onChange: (fn: (t:
             const last = d[d.length - 1]
             const from = last ? (last.max_level === LEVEL_ANY ? last.min_level + 50 : last.max_level + 1) : 1
             if (last && last.max_level === LEVEL_ANY) last.max_level = from - 1
-            d.push({ min_level: from, max_level: LEVEL_ANY, threshold: last?.threshold ?? 0, reward: last ? structuredClone(last.reward) : emptyPrize(), attack: last?.attack ?? 250, defense: last?.defense ?? 100 })
+            d.push({ min_level: from, max_level: LEVEL_ANY, threshold: last?.threshold ?? 0, reward: last ? structuredClone(last.reward) : emptyPrize(), attack: last?.attack ?? 250, defense: last?.defense ?? 100, vial_damage: last?.vial_damage ?? last?.threshold ?? 0 })
           })
         }
       >
@@ -160,6 +168,9 @@ function BossCard({ b, live, set }: { b: WorldBossDef; live?: Boss; set: (fn: (x
           )}
           <Form.Item label="Số người top" tooltip="Bấy nhiêu người gây sát thương nhiều nhất nhận quà top">
             <IntInput min={0} max={255} width={80} value={b.top} onChange={(v) => set((x) => void (x.top = v))} />
+          </Form.Item>
+          <Form.Item label="Bình Huyết Linh tối đa" tooltip="Mỗi người làm đầy tối đa bấy nhiêu bình mỗi lần boss xuất hiện (mặc Băng Kiếm, mang bình rỗng); 0: tắt">
+            <IntInput min={0} max={255} width={80} value={b.vial_max} onChange={(v) => set((x) => void (x.vial_max = v))} />
           </Form.Item>
         </Form>
         <div>

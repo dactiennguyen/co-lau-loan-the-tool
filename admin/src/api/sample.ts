@@ -1204,9 +1204,10 @@ const defaults: Record<ConfigKey, unknown> = {
         [101, 150, 30_000, 1_200],
         [151, 65535, 30_000, 2_000],
       ] as const
-    ).map(([min_level, max_level, threshold, attack]) => ({ min_level, max_level, threshold, reward: { xu: 0, xu_khoa: 5_000, items: [[415, 1]] as ItemQty[] }, attack, defense: 100 })),
+    ).map(([min_level, max_level, threshold, attack]) => ({ min_level, max_level, threshold, reward: { xu: 0, xu_khoa: 5_000, items: [[415, 1]] as ItemQty[] }, attack, defense: 100, vial_damage: threshold })),
     top_reward: { xu: 0, xu_khoa: 0, items: [] },
     killer_reward: { xu: 0, xu_khoa: 0, items: [] },
+    vial_max: 3,
   })) satisfies WorldBossDef[],
   open: [
     {

@@ -838,7 +838,17 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         Some(ClanTicket::Siege(_)) => cat.clan_siege.exp_permille,
         None => PERMILLE,
     };
+    // Bình Huyết Linh: sát thương trận boss thế giới vừa rồi (docs/rules/boss.md#bình-huyết-linh).
+    let mut vial = boss.and_then(|session| {
+        let pool = shared.bosses.get(spawn)?;
+        Some((session, pool.vial(session, id)?))
+    });
+    let vial_before = vial.map(|(_, v)| v);
+    let dealt = battle.dealt;
     let done = act(w, shared, conn, peer, |cat, p, out| {
+        if let Some((_, v)) = vial.as_mut() {
+            game_core::boss::vial::fill(cat, p, v, dealt, out);
+        }
         rewards = apply_result_scaled(
             cat,
             p,
@@ -856,6 +866,11 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     let Some((mut p, mut out)) = done? else {
         return Ok(());
     };
+    if let Some((session, v)) = vial.filter(|(_, v)| Some(*v) != vial_before) {
+        if let Some(mut pool) = shared.bosses.get(spawn) {
+            pool.set_vial(session, id, &v);
+        }
+    }
     if won {
         // Thanh vàng đầy thì đổi thưởng ngay (docs/rules/gold-bar.md#đổi-thưởng).
         super::gold_bar::settle(shared, conn, peer, &mut p, &mut out).await;

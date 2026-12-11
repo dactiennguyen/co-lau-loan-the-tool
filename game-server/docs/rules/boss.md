@@ -26,7 +26,11 @@ threshold = 20            # sát thương tối thiểu để có quà
 reward = { xu = 50, items = [[1, 1]] }   # quà tham gia (mặc định 5.000 Xu khóa + 1 Đá cấp 5, mã 415)
 attack = 250              # Tấn công, P.Thủ của boss trong trận người bậc này (thay của [[mob]]);
 defense = 100             # không khai: theo min_level (bảng ở dòng Sức đánh)
+vial_damage = 20          # sát thương làm đầy một Bình Huyết Linh; không khai: bằng threshold; 0: bậc này không làm đầy
 ```
+
+`vial_max` (của `[[world_boss]]`, mặc định 3): số Bình Huyết Linh tối đa một người làm đầy mỗi lần boss xuất hiện; 0 là tắt
+([Bình Huyết Linh](#bình-huyết-linh)).
 
 Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `hp` > 0, `daily` đúng dạng `HH:MM`, `open_mins` 1–1440, 1–255 bậc tăng dần không chồng nhau (`1 ≤ min_level ≤ max_level`), quà không quá `XU_MAX`, vật phẩm có thật, số lượng khác 0.
 
@@ -51,6 +55,26 @@ Lúc khởi động server kiểm: spawn có thật và không khai hai lần, `
 | Nhận quà | Hòm thư: `s2c/1222` (thư mới), `s2c/1256` "Quà tham gia Bạch Hổ đã gửi vào hộp thư" ngay lúc boss chết [Đo BH2] | [Hòm thư](mail.md): mỗi phần quà (tham gia, top, kết liễu) một thư, gửi ở nhịp sau của đồng hồ boss cho mọi người có quà, đang đánh, đã ra trận hay đã thoát. Người đang online nhận BossReward (tóm tắt), MailNew mỗi thư, MailUnread, Notice. Quà nằm trong thư tới khi nhận, nên túi đầy không mất gì |
 | Tin của server | `s2c/45`: "… đã phá vỡ Phong Ấn, đang ẩn náu tại …", "… vừa bị tiêu diệt bởi @…, công lớn thuộc về @… (51-100) và @… (30-50)" [Đo BH2] | cùng câu (kênh 2): người đứng đầu mỗi bậc, bậc cao trước [Đo một lần BH2: (51-100) rồi (30-50); có thể gốc xếp theo sát thương], nhãn bậc như gốc "(51-100)", bậc cuối "(151+)" [Đoán: gốc chỉ thấy hai bậc dưới], cuối câu "Xem kết quả ở mục Bạch Hổ" (05/12). Câu "Sứ quân … dẫn đầu Bạch Hổ hôm nay" [Đo BH2] là tin riêng sau thưởng sứ quân (chỉ khung chat, khi boss bị tiêu diệt; [clan.md](clan.md#thưởng-bạch-hổ)). Câu tẩu thoát là [Đoán] |
 | Nhiệm vụ | | bước "Gây N sát thương" cộng phần sát thương thật sự trừ vào máu chung (thắng, thua hay thoát); nhiệm vụ ngày "Tiêu diệt Boss" đếm khi trận thắng (boss chết) và quái có `boss = true` |
+
+## Bình Huyết Linh
+
+Game gốc [Đo, lời vật phẩm và `s2c/1256` BH2]: mặc Băng Kiếm (292) và mang Bình Huyết Linh (Rỗng) (16) trong túi khi đánh
+Bạch Hổ; gây đủ sát thương thì bình rỗng thành Bình Huyết Linh (Đầy) (17), tối đa 3 bình mỗi lần boss xuất hiện; không mặc
+Băng Kiếm thì "Cần mặc Băng Kiếm để làm đầy Bình Huyết Linh". Ngưỡng sát thương chưa đo (RQ7).
+
+Server (`boss::vial`, gọi ở cuối mỗi trận đánh boss thế giới, thắng, thua hay hết trận vì boss chết; trận bỏ dở vì rớt mạng
+không tính):
+
+- Không có bình rỗng trong túi: không tính, không báo. Có bình mà không mặc Băng Kiếm: báo câu trên, sát thương trận đó
+  không dồn.
+- Sát thương thật sự trừ vào máu chung của trận dồn vào tiến độ của người đó trong phiên; mỗi `vial_damage` của bậc làm
+  đầy một bình [project đặt: mặc định bằng ngưỡng tham gia của bậc, 12.000 ở bậc 51–100; sửa ở trang admin Boss thế
+  giới]. Một trận đủ nhiều thì đầy nhiều bình cùng lúc, không quá số bình rỗng đang mang và `vial_max`.
+- Bình khoá dùng trước; bình đầy giữ khoá của bình rỗng. Túi không còn chỗ (bình rỗng còn nhiều hơn 1 trong chồng) thì
+  báo "Hành trang đầy, chưa làm đầy được …", sát thương vẫn giữ cho trận sau.
+- Đủ `vial_max` bình thì thôi dồn và báo "Lần này đã làm đầy đủ 3 …"; chưa đủ một bình thì báo phần trăm của bình kế tiếp.
+  Các câu này [project đặt]. Tiến độ chỉ ở bộ nhớ của phiên (server khởi động lại giữa phiên thì mất phần dồn dở).
+- Bình đầy mở bằng Dùng ([open.md](open.md)): Kim Thạch, Huyết Thạch, Lông Vũ, Vuốt Quỷ.
 
 ## Thư quà
 
@@ -167,4 +191,4 @@ Hắc Viêm Ma). Không tăng số giao thức: client cũ bỏ qua gói lạ; s
 
 ## Chưa có
 
-Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công, P.Thủ thật của boss (chủ game chỉnh tay theo bậc 08/12, bỏ chênh cấp: xem dòng Sức đánh ở [Luật](#luật)); Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).
+Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công, P.Thủ thật của boss (chủ game chỉnh tay theo bậc 08/12, bỏ chênh cấp: xem dòng Sức đánh ở [Luật](#luật)); ngưỡng thật của Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

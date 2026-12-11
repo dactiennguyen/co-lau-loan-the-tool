@@ -1867,6 +1867,8 @@ export interface BossTier {
   /** Tấn công, P.Thủ của boss trong trận người bậc này (server điền mặc định theo cấp khi chưa khai). */
   attack: number;
   defense: number;
+  /** Sát thương (trận mặc Băng Kiếm, mang bình rỗng) cho mỗi Bình Huyết Linh được làm đầy; 0: bậc này không làm đầy. */
+  vial_damage: number;
 }
 
 export interface WorldBossDef {
@@ -1879,6 +1881,8 @@ export interface WorldBossDef {
   tier: BossTier[];
   top_reward: BossPrize;
   killer_reward: BossPrize;
+  /** Số Bình Huyết Linh tối đa một người làm đầy mỗi lần boss xuất hiện; 0: tắt. */
+  vial_max: number;
 }
 
 export interface PlayerMails {

@@ -24,6 +24,7 @@ fn def(hp: u32) -> WorldBossDef {
                 },
                 attack: 250,
                 defense: 100,
+                vial_damage: 30,
             },
             BossTier {
                 min_level: 51,
@@ -36,6 +37,7 @@ fn def(hp: u32) -> WorldBossDef {
                 },
                 attack: 550,
                 defense: 90,
+                vial_damage: 100,
             },
         ],
         top_reward: Prize {
@@ -48,6 +50,7 @@ fn def(hp: u32) -> WorldBossDef {
             xu_khoa: 0,
             items: vec![(2, 3).into()],
         },
+        vial_max: 3,
     }
 }
 
@@ -644,4 +647,215 @@ fn a_tier_without_boss_stats_takes_the_level_default() {
         bach_ho_tiers().iter().map(|t| t.attack).collect::<Vec<_>>(),
         [250, 550, 1_200, 2_000]
     );
+}
+
+fn vial_hero(sword: bool, bag: &[(u32, u16, bool)]) -> crate::model::Player {
+    use crate::model::{BagItem, Character, Equipped, Player};
+    Player {
+        character: Character {
+            id: 1,
+            level: 60,
+            ..Default::default()
+        },
+        bag: bag
+            .iter()
+            .enumerate()
+            .map(|(i, &(item_id, qty, locked))| BagItem {
+                slot: i as u8,
+                item_id,
+                qty,
+                locked,
+                ..Default::default()
+            })
+            .collect(),
+        equipment: if sword {
+            vec![Equipped {
+                slot: 2,
+                item_id: vial::SWORD,
+                durability: 1,
+                ..Default::default()
+            }]
+        } else {
+            Vec::new()
+        },
+        ..Default::default()
+    }
+}
+
+fn boss_notices(out: &crate::action::Outcome) -> Vec<BossNotice> {
+    out.notices
+        .iter()
+        .filter_map(|n| match n {
+            crate::action::Notice::Boss(b) => Some(b.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn vial_count(p: &crate::model::Player, item: u32, locked: bool) -> u32 {
+    p.bag
+        .iter()
+        .filter(|b| b.item_id == item && b.locked == locked)
+        .map(|b| b.qty as u32)
+        .sum()
+}
+
+/// Tiến độ bình theo người và phiên: sát thương mỗi bình của bậc, tối đa của boss; phiên sau bắt đầu lại.
+#[test]
+fn vial_progress_is_kept_per_player_and_session() {
+    let mut pool = open_pool(1_000);
+    let s = pool.join(7, "A", 60, NINE_PM).unwrap().session;
+    let v = pool.vial(s, 7).unwrap();
+    assert_eq!(
+        v,
+        vial::Progress {
+            damage: 0,
+            filled: 0,
+            per: 100,
+            max: 3
+        }
+    );
+    pool.set_vial(
+        s,
+        7,
+        &vial::Progress {
+            damage: 40,
+            filled: 2,
+            ..v
+        },
+    );
+    assert_eq!(pool.vial(s, 7).map(|v| (v.damage, v.filled)), Some((40, 2)));
+    assert_eq!(pool.vial(s + 1, 7), None);
+    assert_eq!(pool.vial(s, 8), None);
+}
+
+/// Không mang bình rỗng: không tính, không báo. Mang bình mà không mặc Băng Kiếm: báo như game gốc, không dồn sát thương.
+#[test]
+fn vials_need_an_empty_vial_and_the_ice_sword() {
+    let cat = Catalog::builtin();
+    let start = vial::Progress {
+        damage: 0,
+        filled: 0,
+        per: 100,
+        max: 3,
+    };
+    let mut p = vial_hero(true, &[]);
+    let (mut v, mut out) = (start, crate::action::Outcome::default());
+    vial::fill(&cat, &mut p, &mut v, 500, &mut out);
+    assert_eq!((v, out.notices.len()), (start, 0));
+
+    let mut p = vial_hero(false, &[(vial::EMPTY, 2, false)]);
+    vial::fill(&cat, &mut p, &mut v, 500, &mut out);
+    assert_eq!(v, start);
+    assert_eq!(
+        boss_notices(&out),
+        [BossNotice::VialNeedSword {
+            sword: "Băng Kiếm".into(),
+            vial: "Bình Huyết Linh (Rỗng)".into()
+        }]
+    );
+    assert_eq!(vial_count(&p, vial::EMPTY, false), 2);
+}
+
+/// Mỗi `per` sát thương một bình, dồn qua các trận; bình khoá dùng trước và bình đầy giữ khoá; đủ `max` thì thôi.
+#[test]
+fn damage_fills_vials_up_to_the_cap() {
+    let cat = Catalog::builtin();
+    let mut p = vial_hero(true, &[(vial::EMPTY, 3, false), (vial::EMPTY, 1, true)]);
+    let mut v = vial::Progress {
+        damage: 0,
+        filled: 0,
+        per: 100,
+        max: 3,
+    };
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 60, &mut out);
+    assert_eq!((v.damage, v.filled), (60, 0));
+    assert_eq!(
+        boss_notices(&out),
+        [BossNotice::VialProgress {
+            vial: "Bình Huyết Linh (Rỗng)".into(),
+            percent: 60
+        }]
+    );
+
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 170, &mut out);
+    assert_eq!((v.damage, v.filled), (30, 2));
+    assert!(out.bag_changed);
+    assert_eq!(vial_count(&p, vial::FULL, true), 1);
+    assert_eq!(vial_count(&p, vial::FULL, false), 1);
+    assert_eq!(vial_count(&p, vial::EMPTY, true), 0);
+    assert_eq!(vial_count(&p, vial::EMPTY, false), 2);
+    assert_eq!(
+        boss_notices(&out),
+        [BossNotice::VialFilled {
+            vial: "Bình Huyết Linh (Rỗng)".into(),
+            count: 2,
+            filled: 2,
+            max: 3
+        }]
+    );
+
+    // Đủ cho 4 bình nữa mà chỉ còn 1 bình trong lần này; đủ tối đa thì không dồn nữa.
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 400, &mut out);
+    assert_eq!((v.damage, v.filled), (0, 3));
+    assert_eq!(vial_count(&p, vial::FULL, false), 2);
+    assert_eq!(vial_count(&p, vial::EMPTY, false), 1);
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 400, &mut out);
+    assert_eq!((v.damage, v.filled), (0, 3));
+    assert_eq!(
+        boss_notices(&out),
+        [BossNotice::VialsDone {
+            vial: "Bình Huyết Linh (Rỗng)".into(),
+            max: 3
+        }]
+    );
+}
+
+/// Túi đầy: bình không đổi, sát thương vẫn giữ cho trận sau.
+#[test]
+fn a_full_bag_keeps_the_damage_for_later() {
+    let cat = Catalog::builtin();
+    let cap = crate::items::capacity(&crate::model::Character::default());
+    let mut bag = vec![(vial::EMPTY, 2, false)];
+    bag.extend((1..cap).map(|_| (vial::SWORD, 1, false)));
+    let mut p = vial_hero(true, &bag);
+    let mut v = vial::Progress {
+        damage: 0,
+        filled: 0,
+        per: 100,
+        max: 3,
+    };
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 150, &mut out);
+    assert_eq!((v.damage, v.filled), (150, 0));
+    assert_eq!(vial_count(&p, vial::EMPTY, false), 2);
+    assert_eq!(
+        boss_notices(&out),
+        [BossNotice::VialBagFull {
+            vial: "Bình Huyết Linh (Rỗng)".into()
+        }]
+    );
+    // Còn một bình rỗng: đổi tại chỗ, không cần ô mới.
+    p.bag[0].qty = 1;
+    let mut out = crate::action::Outcome::default();
+    vial::fill(&cat, &mut p, &mut v, 0, &mut out);
+    assert_eq!((v.damage, v.filled), (50, 1));
+    assert_eq!(vial_count(&p, vial::FULL, false), 1);
+}
+
+/// Bậc không khai `vial_damage` thì bằng ngưỡng tham gia; Bạch Hổ mặc định tối đa 3 bình.
+#[test]
+fn vial_damage_defaults_to_the_threshold() {
+    let t: BossTier = toml::from_str("min_level = 51\nthreshold = 12000").unwrap();
+    assert_eq!(t.vial_damage, 12_000);
+    let t: BossTier = toml::from_str("min_level = 51\nthreshold = 12000\nvial_damage = 0").unwrap();
+    assert_eq!(t.vial_damage, 0);
+    let cat = Catalog::builtin();
+    let b = &cat.world_bosses[0];
+    assert_eq!(b.vial_max, 3);
+    assert!(b.tiers.iter().all(|t| t.vial_damage == t.threshold));
 }

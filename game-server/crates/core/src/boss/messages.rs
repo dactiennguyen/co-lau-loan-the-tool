@@ -84,6 +84,21 @@ pub enum BossNotice {
         map: String,
         zones: Vec<u8>,
     },
+    /// Bình Huyết Linh (`vial`: tên bình rỗng, `sword`: tên Băng Kiếm): mang bình mà không mặc Băng Kiếm.
+    VialNeedSword { sword: String, vial: String },
+    /// Trận vừa rồi làm đầy `count` bình; `filled`/`max` bình trong lần boss xuất hiện này.
+    VialFilled {
+        vial: String,
+        count: u8,
+        filled: u8,
+        max: u8,
+    },
+    /// Chưa đủ một bình: `percent` của bình kế tiếp.
+    VialProgress { vial: String, percent: u8 },
+    /// Đã làm đầy đủ `max` bình trong lần boss xuất hiện này.
+    VialsDone { vial: String, max: u8 },
+    /// Đủ sát thương mà túi không còn chỗ cho bình đầy.
+    VialBagFull { vial: String },
 }
 
 impl Msg for BossNotice {
@@ -98,6 +113,11 @@ impl Msg for BossNotice {
             Self::MapBossStill { .. } => "boss.map_boss_still",
             Self::MapBossAppeared { .. } => "boss.map_boss_appeared",
             Self::MapBossZones { .. } => "boss.map_boss_zones",
+            Self::VialNeedSword { .. } => "boss.vial_need_sword",
+            Self::VialFilled { .. } => "boss.vial_filled",
+            Self::VialProgress { .. } => "boss.vial_progress",
+            Self::VialsDone { .. } => "boss.vials_done",
+            Self::VialBagFull { .. } => "boss.vial_bag_full",
         }
     }
 
@@ -135,6 +155,25 @@ impl Msg for BossNotice {
                     ("zones", zones.join(", ")),
                 ]
             }
+            Self::VialNeedSword { sword, vial } => {
+                vec![("sword", sword.clone()), ("vial", vial.clone())]
+            }
+            Self::VialFilled {
+                vial,
+                count,
+                filled,
+                max,
+            } => vec![
+                ("vial", vial.clone()),
+                ("count", count.to_string()),
+                ("filled", filled.to_string()),
+                ("max", max.to_string()),
+            ],
+            Self::VialProgress { vial, percent } => {
+                vec![("vial", vial.clone()), ("percent", percent.to_string())]
+            }
+            Self::VialsDone { vial, max } => vec![("vial", vial.clone()), ("max", max.to_string())],
+            Self::VialBagFull { vial } => vec![("vial", vial.clone())],
         }
     }
 }
