@@ -248,6 +248,7 @@ namespace Games.UI.Screens
             _equipFocus = SkillFocus.Make(f);
             WornItems(f, v);
             RectTransform stand = UiKit.Node(f, "Character", g.CharacterFoot);
+            stand.localScale = new Vector3(g.CharacterBoxScale, g.CharacterBoxScale, 1);
             CharacterRig rig = null;
             if (c != null && CharacterSheets.Load() != null)
             {
@@ -319,7 +320,7 @@ namespace Games.UI.Screens
         {
             public bool Portrait;
             public Rect Panel, Element, Name, Id, Copy, CharacterFoot, HideHatBox, HideHatLabel, Page;
-            public float NameSize, IdSize, HideHatLabelSize;
+            public float NameSize, IdSize, HideHatLabelSize, CharacterBoxScale;
             public Vector2 HpIconSize, ExpIconSize, GoldBarIconSize;
             public float TabX, TabStep, TabY, TabW, TabH;
             public float SkillScale;
@@ -334,7 +335,7 @@ namespace Games.UI.Screens
                 return new SelfGeo
                 {
                     Panel = SelfSpec.LeftPanel, Element = SelfSpec.ElementRect, Name = SelfSpec.Name, Id = SelfSpec.Id, Copy = SelfSpec.CopyRect,
-                    CharacterFoot = SelfSpec.CharacterFoot, HideHatBox = SelfSpec.HideHat.Box, HideHatLabel = SelfSpec.HideHat.Label, Page = SelfSpec.Page,
+                    CharacterFoot = SelfSpec.CharacterFoot, CharacterBoxScale = SelfSpec.CharacterBoxScale, HideHatBox = SelfSpec.HideHat.Box, HideHatLabel = SelfSpec.HideHat.Label, Page = SelfSpec.Page,
                     NameSize = SelfSpec.NameSize, IdSize = SelfSpec.IdSize, HideHatLabelSize = SelfSpec.HideHat.LabelSize,
                     HpIconSize = SelfSpec.Bar.HpIconSize, ExpIconSize = SelfSpec.Bar.ExpIconSize, GoldBarIconSize = SelfSpec.Bar.GoldBarIconSize,
                     TabX = SelfSpec.TabX, TabStep = SelfSpec.TabStep, TabY = SelfSpec.TabY, TabW = SelfSpec.TabW, TabH = SelfSpec.TabH,
@@ -345,7 +346,7 @@ namespace Games.UI.Screens
             {
                 Portrait = true,
                 Panel = SelfPortrait.Panel, Element = SelfPortrait.ElementRect, Name = SelfPortrait.Name, Id = SelfPortrait.Id, Copy = SelfPortrait.CopyRect,
-                CharacterFoot = SelfPortrait.CharacterFoot, HideHatBox = SelfPortrait.HideHat.Box, HideHatLabel = SelfPortrait.HideHat.Label,
+                CharacterFoot = SelfPortrait.CharacterFoot, CharacterBoxScale = 1, HideHatBox = SelfPortrait.HideHat.Box, HideHatLabel = SelfPortrait.HideHat.Label,
                 Page = new Rect(0, 0, SelfPortrait.W, SelfPortrait.H),
                 NameSize = SelfPortrait.NameSize, IdSize = SelfPortrait.IdSize, HideHatLabelSize = SelfPortrait.HideHat.LabelSize,
                 HpIconSize = SelfPortrait.Bar.HpIconSize, ExpIconSize = SelfPortrait.Bar.ExpIconSize, GoldBarIconSize = SelfPortrait.Bar.GoldBarIconSize,

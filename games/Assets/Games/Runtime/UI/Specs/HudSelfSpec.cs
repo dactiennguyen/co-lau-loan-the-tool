@@ -45,8 +45,26 @@ namespace Games.UI.Specs
             public const int PlaceholderCells = 10;
         }
 
-        public static readonly Rect CharacterFoot = new Rect(146, 253, 0, 0);
+        // docs/app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ
+        public static class Figure
+        {
+            /// <summary>Khung 84 × 81 ở (lề trái + (rộng cột trang bị − 54) / 2, lề trên + 125 + 5) của bảng nền (sqca.draw, sqfa.draw).</summary>
+            public const int FrameInset = 54, FrameDy = 125 + 5;
+            /// <summary>Chân (điểm BodyFoot của khung lật phải, nửa cỡ) so với góc trên-trái khung.</summary>
+            public static readonly Vector2 FootInFrame = new Vector2((Games.Core.Art.SpriteSpec.CanvasWidth - CharacterRigSpec.BodyFoot.x) / CharacterRigSpec.SheetScale,
+                CharacterRigSpec.BodyFoot.y / CharacterRigSpec.SheetScale);
+
+            /// <summary>Chân so với góc trên-trái cột trang bị (đặt ở lề trái, lề trên của bảng nền) rộng <paramref name="equipW"/>; chia nguyên như Java.</summary>
+            public static Vector2 Foot(int equipW) => new Vector2((equipW - FrameInset) / 2 + FootInFrame.x, FrameDy + FootInFrame.y);
+        }
+
+        /// <summary>Đỉnh cột trang bị trong Dialog trước khi thu, y xuống: (int)(505,165 − 500) + lề trên 44 (sqca.draw).</summary>
+        public const float PanelLocalTop = 5 + 44;
+        public static readonly Rect CharacterFoot = new Rect((PanelBatchX + Figure.Foot((int)PanelW).x) * BatchScale - BoxX,
+            (PanelLocalTop + Figure.Foot((int)PanelW).y) * BatchScale - BoxY, 0, 0);
         public const float CharacterScale = 0.5f;
+        /// <summary>Nhân vật thu cùng Dialog quanh góc trên-trái stage (sqat.a(Window, sql, Runnable)).</summary>
+        public const float CharacterBoxScale = BatchScale;
 
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Bar
@@ -177,8 +195,8 @@ namespace Games.UI.Specs
                 public const float LabelSize = 14;
             }
 
-            /// <summary>Chân nhân vật: x giữa hai cột ô (PanelX + EquipW / 2 = sqca.draw Q + 27); y giữ khoảng cách tới đỉnh khung trái như bản ngang (còn mở).</summary>
-            public static readonly Rect CharacterFoot = new Rect(PanelX + EquipW / 2, PanelTopY + (253 - 41.6f) / BatchScale, 0, 0);
+            // docs/app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ: Dialog dọc tỉ lệ 1, cột trang bị ở (PanelX, PanelTopY) của khung.
+            public static readonly Rect CharacterFoot = new Rect(PanelX + Figure.Foot((int)EquipW).x, PanelTopY + Figure.Foot((int)EquipW).y, 0, 0);
 
             // sqca.draw: sqdn.a(Batch, bảng.x + 20, bảng.y + 20 + 48, bảng.rộng − 40, dọc) → ba ô (int)((460 − 20) / 3) = 146, cách 10, cao 32.
             public static class Money

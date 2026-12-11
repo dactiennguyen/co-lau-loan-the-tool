@@ -1350,8 +1350,58 @@ x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `Hu
 | Khung lưới / trang | ScrollPane (378,1; 80,3 stage) 575 × 353 | treewalk | `PagePanel` (276,1; 73,3) 569,1 × 349,4 |
 | Nút Sắp xếp | `sqff` 140 × 42 (808,6; 433,7); chữ chelthmbd16 tâm 887 | treewalk + Frida | đã khớp (`Bag.SortButton`) |
 
-Còn theo số cũ: chỗ nhân vật đứng (`CharacterFoot`, đo ảnh; nhân vật do `sqca.draw` vẽ qua `sqci`/`sqg`, chưa giả lập), tab Chỉ số và Kỹ năng
-(đã có mục riêng).
+Chỗ nhân vật đứng: [mục riêng](#chỗ-nhân-vật-trong-hồ-sơ) (giả lập 11/12). Tab Chỉ số và Kỹ năng: đã có mục riêng.
+
+Tỉ lệ thu thật của Dialog là `sqat.a(FFFF)` (0x28f5640) = min(1, (W − m) / rộng, (H − 16) / cao), m = 16 khi ngang (W ≥ H), 0 khi dọc; ngang: min(1, 1052/875, 484/489) =
+**484/489 = 0,989775** (giả lập `sqat.a(Window, Stage, Actor)` 0x28f6634 → `a(Window, FFFFI)` 0x28f8760: `setScale`, `setBounds(0, 0,
+1068/K, 500/K)` = (0, 0, 1079,03, 505,165)). `BatchScale` = 1068/1079 = 0,989805 của remake lệch 3·10⁻⁵ (dưới 0,02 đơn vị), nên giữ.
+
+<a id="chỗ-nhân-vật-trong-hồ-sơ"></a>
+
+### Chỗ nhân vật trong hồ sơ (Bản thân, Xem thông tin)
+
+Nhân vật **không** phải actor con của cột trái `sqp`: `draw` của Dialog tự vẽ nó bằng Batch riêng của `sql`. Giả lập 11/12 bằng
+`scripts/jni/emu` (cả chuỗi `draw` → `com.mh.sqmw.a(Batch, Batch, Runnable)` 0x13c3a58 (end Batch stage, begin Batch `sql`, run) → Runnable →
+`sqat.a(Window, sql, Runnable)` 0x28fa28c → Runnable vẽ; kịch bản `scratchpad/profilefoot/emu/win_full.py`, `info_full.py`, `sqca_h1.py`, `sqfa_b.py`):
+
+1. `sqat.a(Window, Actor, Vector2)` (0x28f9730): `v.set(0, bảng.getHeight())`, `bảng.localToAscendantCoordinates(window, v)`,
+   `v.y = window.getHeight() − v.y`. Vậy `v` = góc trên-trái bảng nền `draw-bg-dlg-white` trong Dialog, y xuống, **trước khi thu**.
+2. `sqca.draw` (0x2a0da18) ghi `Q = (int)v.x + z + (n − 54) / 2` (0x2a10b94), `R = (int)v.y + h + 125` (0x2a11068); `(int)` cắt
+   (giả lập v = (101,6; 5,7) → Q 219, R 174). `z`, `h` = `getLeftWidth`, `getTopHeight` của `draw-bg-dlg-white` (= 20, 44,
+   `sqca.h` 0x29df3f4: 0x29f87a0, 0x29f8494); `n` = rộng cột trang bị: 250 khi ngang (hàm dựng), khi dọc
+   `min(sqo.h, (int)(sqo.f() · 0,82)) − 20 − 20 − sqp.a()` (0x29e145c) = 500 − 40 − 246 = 214.
+3. `com.g.e.sqci.run` (0x29db280) vẽ bóng rồi `sqci.a_(sql, Q, R + 5)` (0x29dcecc): góc trên-trái khung 84 × 81.
+4. `sqat.a(Window, sql, Runnable)` (0x28fa28c): tỉ lệ Dialog `s` = 1 thì chạy thẳng; khác 1 thì đặt transform Batch `sql` =
+   `translate(0, sqfr.f) · scale(s, s, 1) · translate(0, −sqfr.f)` (0x28fb3f8, 0x28fb590, 0x28fb728): thu quanh góc trên-trái stage, nên
+   toạ độ trên stage (y xuống) = s · (Q, R + 5). Dialog nằm ở (0, 0) và cao 500/s, nên khớp đúng với phần còn lại của Dialog.
+
+Xem thông tin (`com.g.e.sqfa` 1.1.2) y như vậy: `sqfa.draw` (0x2b531f0) tính `(int)l.x + u + (x − 54) / 2` và `(int)l.y + v + 125`
+(`l` từ 0x28f9730 trên bảng `m`), đưa vào `new sqfd(this, R, nhân vật, Q)`; `sqfd.run` (0x2b36d44) → 0x28fa28c → `sqfe.run` (0x2b33b68) vẽ
+bóng (0x2b358bc) rồi `a_(sql, Q, R + 5)` (0x2b3675c). `u`, `v` = lề trái, trên của `draw-bg-dlg-white` (`sqfa.b` 0x2b37d80); `x` = 250
+khi ngang, `min(sqo.h, 680) − 40 − sqp.a()` = 214 khi dọc. Bản 1.2.0 (`com.g.e.sqcb.draw` 0x2b35658, `sqcj.run` 0x2b02ec0, `sqau`
+0x2a21008 / 0x2a21b64) cho cùng số với cùng đầu vào.
+
+Vậy so với góc trên-trái cột trang bị (đặt ở lề trái, lề trên của bảng nền) khung ở **((n − 54) / 2, 130)**; chân (điểm 101, 164 của khung
+168 × 162 lật phải, nửa cỡ) ở thêm **(33,5; 82)**. Đầu vào lúc chạy:
+
+| Cửa sổ | Bảng nền trong Dialog (y xuống) | Tỉ lệ | n | Khung (Q, R + 5) | Nguồn đầu vào |
+|---|---|---|---|---|---|
+| Bản thân ngang | (102, (int)(505,165 − 500) = 5) | 484/489 | 250 | (220, 179) → stage (217,76; 177,17) | treewalk `t-self.log`: bảng 875 × 489 ở (101; 10,9) stage, Dialog 1079 × 505,2; Table lấy sàn vị trí nên x 102, đỉnh 11 + 489 = 500 |
+| Bản thân dọc | (0, 1068 − 141 − 792 = 135) | 1 | 214 | (100, 309) | treewalk `captures/portrait-2026-12-03/P-char.tw.log` (1.2.0) |
+| Xem thông tin ngang | (⌊(1068 − 680)/2⌋, 500 − 6 − ⌊(494 − 425)/2⌋ − 425) = (194, 35) | 1 | 250 | (312, 209) | khung 680 × 425 và đặt giữa vùng 494 như [hộp chung](battle-ui.md#khung-hộp-kỹ-năng-và-túi-đồ); giả lập tỉ lệ 1 (`setBounds(0, 0, 1068, 500)`) |
+| Xem thông tin dọc | (0, đỉnh khung) | 1 | 214 | (100, đỉnh + 174) | [Bố cục dọc](player-menu-ui.md#bố-cục-dọc) |
+
+Remake (`HudSelfSpec.Figure.Foot(n)` = ((n − 54) / 2 + 33,5; 130 + 82)):
+
+| Chỗ | Cũ | Mới |
+|---|---|---|
+| Bản thân ngang `HudSelfSpec.CharacterFoot` (nội dung Dialog) | (146, 253), đo ảnh | K · (122 + 98 + 33,5; 49 + 212) − (102, 7) = (148,92; 251,34), nút đứng thu K (`CharacterBoxScale`) như 0x28fa28c |
+| Bản thân dọc `HudSelfSpec.Portrait.CharacterFoot` (khung) | (127; 257,6), x giữa cột, y còn mở | (20 + 113,5; 44 + 212) = (133,5; 256) |
+| Xem thông tin ngang `HudPlayerMenuSpec.Sheet.CharacterFoot` (cột trái) | (125, 211), ước | `Figure.Foot(250)` = (131,5; 212) |
+| Xem thông tin dọc (`PlayerInfoWindow.Layout`) | (s / 2, như Bản thân dọc) | `Figure.Foot(s)` = (113,5; 212) với s = 214 |
+
+Còn mở: Xem thông tin chưa có dump treewalk lúc chạy (vị trí bảng lấy từ luật đặt hộp chung, chưa đọc trên máy); `sqcg`/`sqci.a_` coi
+(Q, R + 5) là góc trên-trái khung theo REA 11/12 ở mục dưới.
 
 <a id="bóng-dưới-chân-trong-hồ-sơ"></a>
 
@@ -1367,7 +1417,7 @@ Cả hai cửa sổ vẽ bóng `com.mh.sqcg` (ảnh `99099`, như bóng trong tr
   `sqca.a5`, `sqbr.a29`, `sqbr.a18`) nên là 0.
 - `sqcg.a1` (0x9477d4): tâm ngang = x + `m()`/2, trừ lệch 6 khi `v()` = 2 (0x948488), cộng khi khác; đỉnh = y; vẽ `sqj.b(…, 17)` (giữa ngang + đỉnh,
   0x94863c). Hồ sơ quay `e(2)` nên trừ.
-- Vậy so với góc trên-trái khung: bóng 38 × 8, tâm ngang 84/2 − 6 = 36, đỉnh 81 − 2 = 79.
+- Vậy so với góc trên-trái khung: bóng 38 × 8, tâm ngang 84/2 − 6 = 36, đỉnh 81 − 2 = 79. Chỗ khung (Q, R + 5): [mục trên](#chỗ-nhân-vật-trong-hồ-sơ).
 
 Remake: `CharacterRig.AddFootShadow` (`BattleGeometry.FrameShadow`, cùng `BattleFighterSpec.Shadow`), gọi trong `SelfWindow` và
 `PlayerInfoWindow`; bóng là nút anh em đứng ngay trước rig. Trước 11/12 hai cửa sổ không có bóng.

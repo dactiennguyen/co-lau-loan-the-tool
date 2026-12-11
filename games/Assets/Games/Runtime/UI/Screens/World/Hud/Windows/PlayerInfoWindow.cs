@@ -77,7 +77,7 @@ namespace Games.UI.Screens
                 new Rect(InfoSpec.PadLeft, blockTop, InfoSpec.TabW, InfoSpec.TabH),
                 new Rect(InfoSpec.PadLeft, blockTop + InfoSpec.TabH + InfoSpec.FactionH, content, PortraitSpec.BlockH - InfoSpec.TabH - InfoSpec.FactionH),
                 equipW, equipW + SheetSpec.IconDx, equipW + SheetSpec.BarDx, SheetSpec.SlotTop,
-                new Vector2(equipW / 2, SelfSpec.Portrait.CharacterFoot.y - SelfSpec.Portrait.PanelTopY));
+                SelfSpec.Figure.Foot((int)equipW));
         }
 
         /// <summary>Khung dọc trên stage thật (x, đỉnh y xuống), thu 1 vì khung không rộng hơn stage.</summary>

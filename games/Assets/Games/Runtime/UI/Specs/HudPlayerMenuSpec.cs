@@ -94,8 +94,8 @@ namespace Games.UI.Specs
             public static readonly Rect Element = new Rect(10, 7, 23, 23);
             public const float NameX = 33, TextTop = 10, TextH = 17, TextSize = 14, LevelInset = 10, NameRightPad = 16;
             public const float SlotSize = 48, SlotLeftX = 10, SlotRightInset = 58, SlotTop = 29, SlotStep = 50;
-            /// <summary>Ngang: chân hình nhân vật chưa đo (ước theo giữa hai cột ô).</summary>
-            public static readonly Vector2 CharacterFoot = new Vector2(125, 211);
+            /// <summary>Ngang: chân nhân vật trong cột trái rộng 250 (sqfa.draw, docs/app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ).</summary>
+            public static readonly Vector2 CharacterFoot = HudSelfSpec.Figure.Foot((int)Info.LeftW);
             /// <summary>Rãnh <c>hud_bar_trough</c> 202 × 22, phần đầy 20 cao lùi 1, chữ 17 cao từ đỉnh phần đầy, bước 24.</summary>
             public const float BarW = 202, TroughH = 22, BarH = 20, FillDy = 1, BarTextH = 17, BarTextSize = 14, BarStep = 24;
             /// <summary>Ngang: thanh dưới hai cột ô, icon ở x 10, rãnh ở x 36, đỉnh rãnh HP 282.</summary>
