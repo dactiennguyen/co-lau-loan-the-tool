@@ -365,8 +365,8 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
   `x.y.z`. Số build là số lần chạy workflow đó (TestFlight bắt mỗi bản tải lên một số lớn hơn).
 - Job `project` (Linux): GameCI build iOS bản thường (server Production), `CiBuild` ghi ký tay vào target app
   (`-iosTeamId`, `-iosProfileId` = UUID profile), rồi đăng dữ liệu tải sau iOS vào `assets-iOS-<đời>` của repo tải game.
-- Job `upload` (macOS): chọn Xcode mới nhất, khai `ITSAppUsesNonExemptEncryption = false` (game chỉ mã hoá gói dữ liệu
-  của mình), bỏ kênh alpha khỏi icon, archive, ký bằng chứng chỉ Apple Distribution trong keychain tạm, `-exportArchive`
+- Job `upload` (macOS, image `xcode-27`: từ 04/2027 App Store Connect chỉ nhận bản build bằng iOS 27 SDK trở lên):
+  chọn Xcode mới nhất, khai `ITSAppUsesNonExemptEncryption = false` (game chỉ mã hoá gói dữ liệu của mình), bỏ kênh alpha khỏi icon, archive, ký bằng chứng chỉ Apple Distribution trong keychain tạm, `-exportArchive`
   với `destination = upload` (xác thực bằng API key) để tải thẳng lên App Store Connect, kèm dSYM.
 - IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `AHLT-<phiên bản>-<build>-unsigned.ipa` lấy từ
   archive rồi gỡ chữ ký (app, framework, dylib) và bỏ profile, để tự ký lại bằng Sideloadly, ESign, zsign... Tải ở mục

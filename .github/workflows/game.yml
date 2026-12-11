@@ -221,7 +221,8 @@ jobs:
   ios:
     name: "iOS: xcodebuild (chưa ký)"
     needs: [ios-project]
-    runs-on: macos-latest
+    # Cùng image với job upload của game-ios-testflight.yml (Xcode 27), để lỗi biên dịch với Xcode mới hiện ngay ở đây.
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/download-artifact@v4

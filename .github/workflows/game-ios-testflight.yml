@@ -192,7 +192,9 @@ jobs:
   upload:
     name: "iOS: archive + TestFlight"
     needs: [project]
-    runs-on: macos-latest
+    # Image xcode-27 (macOS 27, Xcode 27.x): Apple cảnh báo 90725 với bản build bằng iOS 26 SDK và từ 04/2027 chỉ nhận
+    # bản build bằng iOS 27 SDK trở lên; macos-latest (macOS 26) chỉ có Xcode tới 26.6.
+    runs-on: xcode-27
     timeout-minutes: 90
     steps:
       - uses: actions/download-artifact@v4
@@ -200,7 +202,7 @@ jobs:
           name: ios-testflight-xcode
 
       - name: Chọn Xcode mới nhất
-        # Như job ios của game.yml: firebase-ios-sdk 13.2.0 cần Xcode 26.2 trở lên.
+        # Như job ios của game.yml: firebase-ios-sdk 13.2.0 cần Xcode 26.2 trở lên; App Store Connect cần Xcode 27 từ 04/2027.
         run: |
           set -euo pipefail
           best=$(ls -d /Applications/Xcode_*.app | grep -v -i -E 'beta|_rc|release.candidate' \
@@ -215,6 +217,9 @@ jobs:
           if [ "$major" -lt 26 ] || { [ "$major" -eq 26 ] && [ "$minor" -lt 2 ]; }; then
             echo "::error::Firebase cần Xcode 26.2 trở lên, runner chỉ có $ver"
             exit 1
+          fi
+          if [ "$major" -lt 27 ]; then
+            echo "::warning::Xcode $ver (iOS SDK cũ hơn 27): từ 04/2027 App Store Connect không nhận bản này"
           fi
 
       - name: Chứng chỉ, profile, API key
