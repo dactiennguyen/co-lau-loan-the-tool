@@ -1135,7 +1135,7 @@ giá trị chỉ đo được trên ảnh. Công cụ (thư mục session, chép
   - Nhãn chelthm14 `0b1b59`.
   - Mốc thanh trượt ("50 %", "tối đa 120 %") regular14 `5a6a80`.
   - Chữ ô chọn chelthmbd16, nhưng ô đang chọn trông nâu đậm trên ảnh nên giữ 3a2400 [Đo ảnh].
-  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake có "Chữ thông báo", "Rung máy" (`SettingsWindow`, rà 03/12); mục "TỰ ĐỘNG" bỏ từ 04/12 theo ý người dùng, chỉ chỉnh trong cửa sổ Tự động ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10), các dòng sau dời lên 213. Bản làm lại thêm mục "TREO MÁY" trước TÀI KHOẢN (TÀI KHOẢN dời xuống 102, [auto-power-saver](auto-power-saver.md)).
+  - Game 1.1.2 có thêm các dòng "Chữ thông báo", "Rung máy khi chí mạng" và mục "TỰ ĐỘNG"; remake có "Chữ thông báo", "Rung máy" (`SettingsWindow`, rà 03/12); mục "TỰ ĐỘNG" bỏ từ 04/12 theo ý người dùng; từ 10/12 chỗ đó là mục NHẶT ĐỒ (Tự nhặt rương + bốn loại đồ, [auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10), các dòng sau dời lên 111. Bản làm lại thêm mục "TREO MÁY" trước TÀI KHOẢN (TÀI KHOẢN dời xuống 102, [auto-power-saver](auto-power-saver.md)).
 - **Bản đồ thế giới:**
   - Bản 1.1.2 là màn scene2d mới (Dialog `com.g.e.sqkm` chứa `com.g.h.sqby`) có hình bản đồ; chi tiết ở mục
     [Bản đồ thế giới (đọc lúc chạy)](#bản-đồ-thế-giới-đọc-lúc-chạy-3011).
@@ -1960,7 +1960,9 @@ dùng "…h:…m:…s" của `v.sqb.b` (chung với dòng danh sách, ngoài ph�
   - ~~mã `element:`, `skill:`~~, ~~cách co khi màn hẹp~~: đọc 03/12, xem [Cẩm nang](#cẩm-nang).
 - **`c2s/1278 u8 0` có phải danh sách mã quà không.**
 - **Vị trí cuộn của hàng thẻ Phúc lợi**: log nativecolors b6-online có thẻ đầu "Lv.21" ở x 61 trong nội dung, tức hàng **không** cuộn tới cuối khi mọi mốc đã nhận. Quy tắc "cuộn tới thẻ đầu chưa nhận" vẫn chưa có nguồn, và chỗ cuộn khi có thẻ chưa nhận chưa đọc được. Cần đọc `ScrollPane.getScrollX()` lúc chạy (`walkall.js` có in sẵn).
-- **Lịch Điểm danh**: chữ đã đúng toạ độ, nhưng ô nền từng ngày, dấu đã điểm danh, thanh mốc tháng và quà mốc chưa có.
+- **Lịch Điểm danh**: chữ đã đúng toạ độ. Khung, ô ngày, dấu đã điểm danh, thanh và rương mốc của trang ngang chưa đọc được từ game gốc;
+  bản làm lại (project đặt) dùng ảnh và khoảng cách của trang dọc, đặt theo chữ ngang đo Frida (`HudCheckinSpec.Landscape`: chữ ngang
+  khớp đúng các khoảng của trang dọc, ra thanh x 48,5 rộng 836, ô đầu (257,5; 700)). Mock `hud-welfare-month`, `hud-welfare-calendar`.
   - Chúng được vẽ bằng `Batch` trong `com.g.g.sql.a25`/`b26`.
   - Tên ảnh `gift_cal_cell` / `gift_cal_today` / `gift_cal_missed` có trong GameAssets, nhưng chưa thấy lệnh vẽ nào gắn với chúng.
 - **Thanh tiến độ phía sau "52 / 180 phút"**:
@@ -1976,7 +1978,7 @@ dùng "…h:…m:…s" của `v.sqb.b` (chung với dòng danh sách, ngoài ph�
 - Quy tắc cuộn hàng thẻ Phúc lợi: mới thấy một trường hợp (hết thẻ chưa nhận thì cuộn tới cuối).
 - ~~Hình vật phẩm~~: `ItemArt` (`Content/ItemArt.asset`) nạp hình theo số icon cho mọi món (rà 03/12).
 - Màu chữ tin trong Trò chuyện (Frida chụp lúc không có tin).
-- Lịch tháng của Điểm danh và thanh "n / 180 phút" của Quà online: chữ đã dựng theo toạ độ Frida; ô nền ngày, dấu điểm danh, thanh mốc tháng, thanh tiến độ online còn mở (xem trên).
+- Lịch tháng của Điểm danh và thanh "n / 180 phút" của Quà online: chữ đã dựng theo toạ độ Frida; ô nền ngày, dấu điểm danh, thanh mốc tháng của game gốc còn mở (bản làm lại vẽ như trang dọc, xem trên), thanh tiến độ online còn mở.
 
 <a id="dữ-liệu-giả"></a>
 

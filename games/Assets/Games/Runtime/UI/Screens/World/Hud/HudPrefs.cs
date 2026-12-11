@@ -133,7 +133,8 @@ namespace Games.UI.Screens
         /// chưa có tệp là tắt.</summary>
         public static bool AutoPick
         {
-            get => Get("auto_pick", "off") == "on";
+            // Mặc định bật (chủ game chọn): nhặt sau mọi trận, chỉnh ở Cài đặt › NHẶT ĐỒ.
+            get => Get("auto_pick", "on") == "on";
             set => Set("auto_pick", value ? "on" : "off");
         }
 

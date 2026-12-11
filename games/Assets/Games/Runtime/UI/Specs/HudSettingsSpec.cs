@@ -8,8 +8,10 @@ namespace Games.UI.Specs
     {
         public static readonly Rect Box = new Rect(274, 22, 520, 450);
         public static readonly Rect Body = new Rect(20, 50, 480, 370);
-        // Bỏ mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213): mọi dòng từ ÂM THANH dời lên 213; game gốc nội dung 1112.
-        public const float Removed = 213;
+        // Mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213) thay bằng mục NHẶT ĐỒ ngắn hơn của bản làm lại (cao PickBlock: ô "Tự nhặt
+        // rương" và hàng loại đồ, chủ game chọn): mọi dòng từ ÂM THANH dời lên Removed; game gốc nội dung 1112.
+        public const float PickBlock = 102;
+        public const float Removed = 213 - PickBlock;
         /// <summary>Mục "TREO MÁY" của bản làm lại (docs/app/auto-power-saver.md) chèn trước TÀI KHOẢN: các dòng TÀI KHOẢN dời xuống chừng này.</summary>
         public const float IdleBlock = 102;
         public const float ContentHeight = 1112 - Removed + IdleBlock;
@@ -36,6 +38,9 @@ namespace Games.UI.Specs
             public const string On = HudAutoSpec.CheckOn, Off = HudAutoSpec.CheckOff;
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
+            /// <summary>Mục NHẶT ĐỒ: ô "Tự nhặt rương" như ô đầu mục ÂM THANH (đầu mục + 20), hàng bốn loại đồ lùi vào như Nhạc nền (+ 36).</summary>
+            public static readonly Vector2 PickChest = new Vector2(12, RowY.PickSection + 20);
+            public const float PickKindY = RowY.PickSection + 56, PickKindX = 40, PickKindStep = 100;
             public static readonly Vector2 Sound = new Vector2(12, 764 - Removed);
             public static readonly Vector2 Music = new Vector2(40, 800 - Removed);
             public static readonly Vector2 Effects = new Vector2(40, 836 - Removed);
@@ -50,6 +55,7 @@ namespace Games.UI.Specs
             public const float ScreenSection = 68, Orientation = 100;
             public const float SceneSection = 136, Time = 156;
             public const float BattleSection = 260, Board = 292, Character = 345, Notice = 398;
+            public const float PickSection = 531;
             public const float SoundSection = 744 - Removed, Volume = 888 - Removed;
             public const float NoticeSection = 926 - Removed;
             public const float IdleSection = 990 - Removed, PowerSaver = IdleSection + 68;

@@ -23,8 +23,8 @@ namespace Games.UI.Specs
         public static class Portrait
         {
             /// <summary>Cột khi mở hết, có kỹ năng đã học: 816 trước 06/12 + mục "Chưởng ưu tiên" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
-            /// 74, dòng chưởng đã chọn 17).</summary>
-            public const float ContentH = 980;
+            /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.</summary>
+            public const float ContentH = 908;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
         }
 

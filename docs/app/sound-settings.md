@@ -53,7 +53,7 @@ tab **Hiển thị** | **Âm thanh** (hàng nút chọn 34 như Cài đặt, nga
 - **Rung máy khi chí mạng**: cùng tệp `crit_vibrate` với ô trong hộp cài đặt trong trận.
 - **Chữ thông báo**: cùng tệp `notice_scale` với thanh trong hộp cài đặt trong trận.
 - **Mặc định**: Bảng ghép, Nhân vật, Chữ thông báo về 100 % rồi dựng lại cửa sổ, như nút cùng tên trong trận.
-- Mục **TỰ ĐỘNG** của game gốc bỏ khỏi Cài đặt từ 04/12 ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10).
+- Mục **TỰ ĐỘNG** của game gốc bỏ khỏi Cài đặt từ 04/12; từ 10/12 chỗ đó là mục **NHẶT ĐỒ** ([auto-fight-original](auto-fight-original.md#khác-với-bản-làm-lại) dòng 10).
 - Mục **TREO MÁY** (bản làm lại, giữa THÔNG BÁO và TÀI KHOẢN): giữ màn hình sáng khi tự động và màn treo máy, xem [auto-power-saver](auto-power-saver.md).
 
 Chưa nối: "Thông báo boss, chat thế giới", "Danh sách chặn", "Xóa tài khoản".

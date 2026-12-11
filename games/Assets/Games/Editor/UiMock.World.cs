@@ -131,6 +131,18 @@ namespace Games.EditorTools
                 hud.Open("self");
                 _selfOpened = true;
             }
+            // auto=1: mở cửa sổ Tự động, danh sách quái lấy từ quái đang có trên bản đồ (WorldAuto.MobChoices).
+            if (values.TryGetValue("auto", out float autoWin) && autoWin != 0)
+            {
+                await Task.Delay(100);
+                var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
+                hud.Open("auto");
+                _selfOpened = true;
+                // auto=2: cuộn khung danh sách quái xuống cuối (khung chỉ vừa 4 dòng).
+                if (autoWin >= 2)
+                    foreach (UnityEngine.UI.ScrollRect sr in UnityEngine.Object.FindObjectsOfType<UnityEngine.UI.ScrollRect>())
+                        if (sr.name == "MobList") sr.verticalNormalizedPosition = 0;
+            }
             if (values.ContainsKey("quest") || values.ContainsKey("ladcol"))
             {
                 await Task.Delay(100);

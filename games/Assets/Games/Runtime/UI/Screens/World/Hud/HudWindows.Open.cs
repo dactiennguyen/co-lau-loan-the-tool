@@ -31,6 +31,17 @@ namespace Games.UI.Screens
                 case "world": World(); return true;
                 case "firstcharge": FirstCharge(); return true;
                 case "welfare-calendar": Welfare(); return ScrollToEnd(WelfareScrollPath);
+                case "welfare-month": Welfare(); return ScrollToEnd(WelfareScrollPath, MockMonthScroll); // mock: thanh mốc tháng + đầu lịch
+                case "settings-pickup": // mock: cuộn Cài đặt cho mục NHẶT ĐỒ lên gần đầu khung
+                {
+                    Settings();
+                    ScrollRect sr = _current != null ? _current.GetComponentInChildren<ScrollRect>() : null;
+                    if (sr == null || sr.content == null) return false;
+                    float range = sr.content.rect.height - ((RectTransform)sr.transform).rect.height;
+                    float top = (HudSettingsSpec.RowY.PickSection - MockPickupMargin) * HudStageSpec.Scale;
+                    sr.verticalNormalizedPosition = range > 0 ? Mathf.Clamp01(1 - top / range) : 1;
+                    return true;
+                }
                 case "welfare-giftcode-used": // mock: kết quả server trả sau khi bấm Xác nhận (so với game gốc)
                     _hud.State.Welfare.Gift.Result(false, L.T("giftcode.mock.already_used"));
                     Welfare();
@@ -69,7 +80,13 @@ namespace Games.UI.Screens
 
         internal bool Press(string path) => _current != null && Press(_current.transform.Find(path));
 
-        bool ScrollToEnd(string path)
+        /// <summary>Chỗ cuộn của mock <c>hud-welfare-month</c> (0 = đáy, 1 = đỉnh): khi ngang thấy khung Mốc tháng và đầu lịch.</summary>
+        const float MockMonthScroll = 0.55f;
+
+        /// <summary>Mock <c>hud-settings-pickup</c>: phần khung Cài đặt còn thấy phía trên tiêu đề NHẶT ĐỒ.</summary>
+        const float MockPickupMargin = 150;
+
+        bool ScrollToEnd(string path, float position = 0)
         {
             int cut = path.LastIndexOf('/');
             Transform parent = _current != null ? _current.transform.Find(path.Substring(0, cut)) : null;
@@ -79,7 +96,7 @@ namespace Games.UI.Screens
                     if (parent.GetChild(i).name == path.Substring(cut + 1)) sr = parent.GetChild(i).GetComponent<ScrollRect>();
             if (sr == null) return false;
             if (sr.content != null) LayoutRebuilder.ForceRebuildLayoutImmediate(sr.content); // không ép vẽ cả canvas (WorldScreen.Place)
-            sr.verticalNormalizedPosition = 0;
+            sr.verticalNormalizedPosition = position;
             return true;
         }
 

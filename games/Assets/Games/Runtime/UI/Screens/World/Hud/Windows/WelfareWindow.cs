@@ -11,6 +11,7 @@ using CheckinWindowSpec = Games.UI.Specs.HudCheckinSpec.Window;
 using WelfareSpec = Games.UI.Specs.HudWelfareSpec;
 using WelfarePortrait = Games.UI.Specs.HudWelfareSpec.Portrait;
 using CheckinP = Games.UI.Specs.HudCheckinSpec.Portrait;
+using CheckinL = Games.UI.Specs.HudCheckinSpec.Landscape;
 using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
@@ -349,7 +350,8 @@ namespace Games.UI.Screens
             Rect b = HudCheckinSpec.ButtonRect;
             var button = new HudRun(page, () => s.Welfare.CheckedIn, () => GiftBtn(page, CheckinLabel(s), s.Welfare.CheckedIn ? HudCheckinSpec.ButtonDisabled : HudWelfareSpec.Button.Yellow, false,
                 b.x, b.y, b.width, b.height, checkIn));
-            Panel(page, "Month", HudCheckinSpec.Month);
+            Panel(page, "Month", CheckinL.Month);
+            Panel(page, "Calendar", CheckinL.Calendar);
             UiKit.Txt(page, "MonthLabel", L.T("welfare.checkin.month_goal"), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), TextAnchor.MiddleLeft),
                 HudCheckinSpec.MonthLabel);
             Action month = CheckinMonth(page, s);
@@ -528,6 +530,8 @@ namespace Games.UI.Screens
         static CheckinCalendar Calendar(HudState s) => new CheckinCalendar(s.Welfare.CheckinYear, s.Welfare.CheckinMonth, s.Welfare.CheckinDaysInMonth, s.Welfare.CheckinMask, s.Welfare.CheckinDay);
 
         /// <returns>cập nhật tại chỗ: tiêu đề, số ngày, thanh tháng; các ngày dựng lại khi lịch đổi.</returns>
+        /// <remarks>Chữ theo toạ độ Frida của game gốc (<see cref="WelfareSpec.Calendar"/>); nhãn vàng, ô ngày, dấu tích, thanh và rương mốc
+        /// như trang dọc (<see cref="CheckinL"/>).</remarks>
         static Action CheckinMonth(RectTransform page, HudState s)
         {
             Text At(string name, string text, float size, Color color, bool bold, TextAnchor align, float x, float y, float outline = 0)
@@ -536,32 +540,62 @@ namespace Games.UI.Screens
                 return UiKit.Txt(page, name, text, new TextStyle(size, color, bold, align).Outlined(outline), left, y - WelfareSpec.Calendar.TextH / 2, w, WelfareSpec.Calendar.TextH);
             }
             const float textSize = WelfareSpec.Calendar.TextSize, step = WelfareSpec.Calendar.Step;
-            Vector2 title = WelfareSpec.Calendar.Title;
-            Text titleText = At("MonthTitle", MonthTitleLine(s), WelfareSpec.Calendar.TitleSize, GiftInk,
-                true, TextAnchor.MiddleCenter, title.x, title.y);
+            int goal = WelfareSpec.Calendar.MonthGoal;
+
+            // Mốc tháng: thanh, phần tô, chữ "n / 28 ngày", rương và chữ từng mốc.
+            Rect bar = CheckinL.Bar;
+            GiftFrame(page, "MonthTrack", WelfareSpec.Frames.BarTrack, bar);
+            float Fill() => (bar.width - 2 * CheckinP.FillInset) * Mathf.Clamp01((float)Calendar(s).Done / goal);
+            var monthFill = new HudRun(page, () => Fill(), () =>
+            {
+                float fill = Fill();
+                if (fill > 0) GiftFrame(page, "MonthFill", WelfareSpec.Frames.BarFill, bar.x + CheckinP.FillInset, bar.y + CheckinP.FillInset, fill, CheckinP.FillH);
+            });
+            int done = Calendar(s).Done;
+            Vector2 monthBar = WelfareSpec.Calendar.MonthBar;
+            Text barText = At("MonthBar", MonthBarLine(done), textSize, Color.white, true, TextAnchor.MiddleCenter, monthBar.x, monthBar.y,
+                HudFontSpec.Outline);
+            monthFill.Before(barText.transform);
+            float[] mx = WelfareSpec.Calendar.MarkX;
+            for (int i = 0; i < mx.Length; i++)
+            {
+                int mark = WelfareSpec.Calendar.MarkStep * (i + 1);
+                bool big = mark == goal;
+                UiKit.Img(page, "Mark Chest " + mark, big ? CheckinP.ChestBig : CheckinP.ChestSmall, CheckinL.ChestAt(mark, goal, big));
+                At("Mark " + i, L.F("welfare.checkin.mark_days", ("days", mark)), textSize, GiftBrown, true, TextAnchor.MiddleCenter, mx[i], WelfareSpec.Calendar.MarkY);
+            }
+
+            // Lịch: nhãn vàng tháng, thứ, ô ngày (hôm nay có vòng sáng, ngày lỡ ô xám, đã điểm danh có dấu tích), dòng tổng.
+            Rect plate = CheckinL.Plate;
+            Image plateImage = GiftFrame(page, "MonthTitle", WelfareSpec.Frames.HeaderGold, plate);
+            Text titleText = PlateText(plateImage.transform, "Text", MonthTitleLine(s), HudCheckinSpec.TitleSize, 0, 0, plate.width, plate.height);
             IReadOnlyList<string> week = Weekdays;
             for (int k = 0; k < 7; k++)
                 At("Week " + k, week[k], textSize, GiftBrown, true, TextAnchor.MiddleCenter, WelfareSpec.Calendar.WeekX + step * k, WelfareSpec.Calendar.WeekY);
             var days = new HudRun(page, () => CalendarKey(s), () =>
             {
-                foreach (CheckinDay day in Calendar(s).Days)
-                    At("Day " + day.Day, day.Day.ToString(), textSize, day.Bright ? GiftInk : GiftGray, true, TextAnchor.MiddleLeft, WelfareSpec.Calendar.DayX + step * day.Column,
-                        WelfareSpec.Calendar.DayY + step * day.Row);
+                foreach (CheckinDay d in Calendar(s).Days)
+                {
+                    int n = d.Day;
+                    float x = CheckinL.DayX + step * d.Column, y = CheckinL.DayY + step * d.Row;
+                    if (d.Today)
+                        GiftRing(page, "Today " + n, WelfareSpec.Frames.CalendarTodayRing, WelfareSpec.Frames.CalendarRingPad, x, y, CheckinP.DaySize, CheckinP.DaySize);
+                    GiftFrame(page, "Cell " + n, d.Today ? WelfareSpec.Frames.CalendarToday : d.Missed ? WelfareSpec.Frames.CalendarMissed : WelfareSpec.Frames.CalendarCell, x, y,
+                        CheckinP.DaySize, CheckinP.DaySize);
+                    At("Day " + n, n.ToString(), textSize, d.Bright ? GiftInk : GiftGray, true, TextAnchor.MiddleLeft, WelfareSpec.Calendar.DayX + step * d.Column,
+                        WelfareSpec.Calendar.DayY + step * d.Row);
+                    if (d.Checked)
+                        UiKit.Img(page, "Check " + n, CheckinP.Check, x + CheckinP.CheckDx, y + CheckinP.CheckDx, CheckinP.CheckSize, CheckinP.CheckSize);
+                }
             });
-            int done = Calendar(s).Done;
-            Vector2 summary = WelfareSpec.Calendar.Summary, monthBar = WelfareSpec.Calendar.MonthBar;
+            Vector2 summary = WelfareSpec.Calendar.Summary;
             Text summaryText = At("Summary", SummaryLine(s, done), textSize, GiftInk, true, TextAnchor.MiddleLeft, summary.x, summary.y);
             days.Before(summaryText.transform);
-            Text barText = At("MonthBar", MonthBarLine(done), textSize, Color.white, true, TextAnchor.MiddleCenter, monthBar.x, monthBar.y,
-                HudFontSpec.Outline);
-            float[] mx = WelfareSpec.Calendar.MarkX;
-            for (int i = 0; i < mx.Length; i++)
-                At("Mark " + i, L.F("welfare.checkin.mark_days", ("days", WelfareSpec.Calendar.MarkStep * (i + 1))), textSize, GiftBrown, true, TextAnchor.MiddleCenter, mx[i],
-                    WelfareSpec.Calendar.MarkY);
             return () =>
             {
                 titleText.text = MonthTitleLine(s);
                 days.Refresh();
+                monthFill.Refresh();
                 int now = Calendar(s).Done;
                 summaryText.text = SummaryLine(s, now);
                 barText.text = MonthBarLine(now);

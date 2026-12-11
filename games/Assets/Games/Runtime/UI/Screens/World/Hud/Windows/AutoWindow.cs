@@ -188,23 +188,11 @@ namespace Games.UI.Screens
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
 
-            Header("PickTitle", L.T("auto.window.pick_title"));
+            // Nhặt rương chuyển sang Cài đặt › NHẶT ĐỒ (chủ game chọn: nhặt sau mọi trận, đánh tay lẫn tự động); ở đây còn sửa đồ.
+            Header("RepairTitle", L.T("auto.window.repair_title"));
             const float gap = AutoSpec.PickGap;
-            Hint("PickNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            CheckBox(cur, L.T("auto.window.pick_chest"), s.Auto.PickChest, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.PickChest = v, FontSpec.Check, box,
-                true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            Hint("RepairNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
             float[] px = AutoSpec.RepairX;
-
-            // Loại đồ nhặt: chỉ hiện khi tích "Tự nhặt" (trượt xuống / thu lên).
-            Section("PickKindRows", () => s.Auto.PickChest);
-            float kinds = col.Row(gap, AutoSpec.CheckH);
-            string[] kindNames = { AutoSpec.PickKinds.Item, AutoSpec.PickKinds.Stone, AutoSpec.PickKinds.Xu, AutoSpec.PickKinds.XuKhoa };
-            for (int i = 0; i < AutoPickKinds.Order.Count; i++)
-            {
-                int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
-                BoundCheckBox(cur, kindNames[i], () => (s.Auto.PickKinds & bit) != 0, v => s.Auto.PickKinds = v ? s.Auto.PickKinds | bit : s.Auto.PickKinds & ~bit,
-                    px[i % AutoSpec.RepairColumns], kinds, FontSpec.Small, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
-            }
 
             Section("RepairRow");
             CheckBox(cur, L.T("auto.window.repair"), s.Auto.Repair, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.Repair = v, FontSpec.Check, box, true,

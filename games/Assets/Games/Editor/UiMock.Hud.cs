@@ -20,7 +20,7 @@ namespace Games.EditorTools
         public static readonly string[] HudScreens =
         {
             "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
-            "hud-settings", "hud-settings-idle", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
+            "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
@@ -116,6 +116,15 @@ namespace Games.EditorTools
             if (part == "welfare-notopup") { s.TopUp.Enabled = false; part = "welfare"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
             if (part == "auto-bottom-open") part = "auto-bottom";
+            if (part == "settings-pickup")
+            {
+                // Mặc định của máy mới: bật nhặt, đủ bốn loại (máy mock có thể còn giá trị cũ từ cảnh khác).
+                bool pick = s.Auto.PickChest;
+                int kinds = s.Auto.PickKinds;
+                s.Auto.PickChest = true;
+                s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault;
+                AfterShot.Add(() => { s.Auto.PickChest = pick; s.Auto.PickKinds = kinds; });
+            }
             bool settingsIdle = part == "settings-idle";
             if (settingsIdle) part = "settings";
             if (part != null && part.StartsWith("worldmap-net"))
@@ -177,7 +186,7 @@ namespace Games.EditorTools
         {
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
             "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online",
-            "hud-welfare-notopup", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar",
+            "hud-welfare-notopup", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar", "hud-welfare-month",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-events-milestones", "hud-events-milestones-x10", "hud-events-milestones-next", "hud-events-milestones-many", "hud-events-milestones-gift",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",

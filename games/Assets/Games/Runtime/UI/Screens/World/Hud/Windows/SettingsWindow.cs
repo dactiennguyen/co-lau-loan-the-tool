@@ -91,7 +91,29 @@ namespace Games.UI.Screens
             });
             // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
             Check(L.T("battle.settings.vibrate"), HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
-            // Mục "TỰ ĐỘNG" (nhặt rương, sửa đồ) của game gốc bỏ: chỉ chỉnh trong cửa sổ Tự động (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10).
+            // Mục "TỰ ĐỘNG" của game gốc thay bằng NHẶT ĐỒ (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10): nhặt rương sau mọi
+            // trận, đánh tay lẫn tự động; sửa đồ vẫn ở cửa sổ Tự động. Tắt ô đầu thì bốn ô loại mờ đi (vẫn bấm được, giữ lựa chọn).
+            Sec(L.T("settings.section.pickup"), SetSpec.RowY.PickSection);
+            AutoState auto = Hud.State.Auto;
+            var kindBoxes = new List<Image>();
+            void DimKinds(bool on)
+            {
+                foreach (Image p in kindBoxes) p.color = new Color(1, 1, 1, on ? 1 : HudColorSpec.DisabledAlpha);
+            }
+            Check(L.T("settings.pickup.chest"), auto.PickChest, SetSpec.Check.PickChest, v =>
+            {
+                auto.PickChest = v;
+                DimKinds(v);
+            });
+            string[] kindNames = { HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu, HudAutoSpec.PickKinds.XuKhoa };
+            for (int i = 0; i < AutoPickKinds.Order.Count; i++)
+            {
+                int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
+                kindBoxes.Add(Check(kindNames[i], (auto.PickKinds & bit) != 0,
+                    new Vector2(SetSpec.Check.PickKindX + SetSpec.Check.PickKindStep * i, SetSpec.Check.PickKindY),
+                    v => auto.PickKinds = v ? auto.PickKinds | bit : auto.PickKinds & ~bit));
+            }
+            DimKinds(auto.PickChest);
             Sec(L.T("settings.section.sound"), SetSpec.RowY.SoundSection);
             // docs/app/sound-settings.md: bản làm lại tự thiết kế; tắt "Bật âm thanh" thì hai ô dưới mờ đi (vẫn bấm được, giữ lựa chọn).
             var soundParts = new List<Image>();

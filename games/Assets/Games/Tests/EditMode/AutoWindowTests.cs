@@ -133,15 +133,15 @@ namespace Games.Tests
         public void Pick_repair_and_pieces_are_saved_on_every_change()
         {
             var s = new HudState();
-            Assert.IsFalse(s.Auto.PickChest, "sqlr.n(): chưa có tệp auto_pick → tắt");
+            Assert.IsTrue(s.Auto.PickChest, "chưa có tệp auto_pick → bật (chủ game chọn, game gốc tắt)");
             Assert.IsFalse(s.Auto.Repair);
             Assert.AreEqual(127, s.Auto.RepairMask);
-            s.Auto.PickChest = true;
+            s.Auto.PickChest = false;
             s.Auto.RepairMask = 5;
             var t = new HudState();
-            Assert.IsTrue(t.Auto.PickChest);
+            Assert.IsFalse(t.Auto.PickChest);
             Assert.AreEqual(5, t.Auto.RepairMask);
-            Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_pick"));
+            Assert.AreEqual("off", PlayerPrefs.GetString("cllt.auto_pick"));
 
             s.Auto.Config.PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 };
             s.Auto.Rows45 = false;
@@ -246,18 +246,14 @@ namespace Games.Tests
                 }
 
                 Image nonBox = Find<Image>(root, "Check Nón");
-                Image stoneBox = Find<Image>(root, "Check Đá");
                 Assert.IsFalse(nonBox.gameObject.activeInHierarchy, "Tự sửa tắt: 7 ô ẩn hẳn (không mờ)");
-                Assert.IsFalse(stoneBox.gameObject.activeInHierarchy, "Tự nhặt tắt: 4 ô loại đồ ẩn");
+                Assert.IsFalse(Exists(root, "Check Tự nhặt rương rơi trong tầm"), "nhặt rương ở Cài đặt › NHẶT ĐỒ");
+                Assert.IsFalse(Exists(root, "Check Đá"));
                 Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
-                Press(root, "CheckLabel Tự nhặt rương rơi trong tầm");
                 Settle(root);
-                Assert.IsTrue(nonBox.gameObject.activeInHierarchy && stoneBox.gameObject.activeInHierarchy);
+                Assert.IsTrue(nonBox.gameObject.activeInHierarchy);
                 Assert.AreEqual(1, nonBox.color.a, 1e-4f);
                 Assert.AreEqual(15, hud.State.Auto.PickKinds, "mặc định nhặt cả bốn loại");
-                Press(root, "CheckLabel Đá");
-                Assert.AreEqual(15 & ~AutoPickKinds.Bit(AutoPickKind.Stone), hud.State.Auto.PickKinds);
-                Assert.AreEqual("13", PlayerPrefs.GetString("cllt.auto_pick_kinds"), "lưu ngay");
                 Assert.IsFalse(HasText(root, "Chỉ tự dừng khi hết giờ tự động."), "ô thua thay dòng này");
                 InputField loss = Find<InputField>(root, "LossLimit");
                 Assert.AreEqual("10", loss.text, "mặc định thua 10 trận thì dừng");
@@ -354,21 +350,17 @@ namespace Games.Tests
                 Assert.AreEqual(potions + 69, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
                 Assert.AreEqual(AutoSpec.Potions.X, X("Percent"), 0.01f);
                 Assert.AreEqual(AutoSpec.Potions.X, X("MpPercent"), 0.01f, "hai ô số thẳng cột");
-                float pick = potions + 69 + 36 + 14;
-                Assert.AreEqual(pick + TextDy.Header, Y("PickTitle"), 0.01f);
-                Assert.AreEqual(pick + 29 + TextDy.Hint, Y("PickNote"), 0.01f);
-                Assert.AreEqual(pick + 48, Y("Check Tự nhặt rương rơi trong tầm"), 0.01f);
-                Assert.AreEqual(pick + 84, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "chưa tích nhặt: không có hàng loại đồ");
-                Assert.AreEqual(pick + 116, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích sửa: không có 7 ô");
-                Press(root, "CheckLabel Tự nhặt rương rơi trong tầm");
+                float repair = potions + 69 + 36 + 14;
+                Assert.AreEqual(repair + TextDy.Header, Y("RepairTitle"), 0.01f);
+                Assert.AreEqual(repair + 29 + TextDy.Hint, Y("RepairNote"), 0.01f);
+                Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "nhặt rương đã sang Cài đặt");
+                Assert.AreEqual(repair + 80, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích sửa: không có 7 ô");
                 Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                 Settle(root);
-                Assert.AreEqual(pick + 84, Y("Check Đá"), 0.01f, "hàng loại đồ: padTop 4, cột như ô sửa");
-                Assert.AreEqual(103, X("Check Đá"), 0.01f);
-                Assert.AreEqual(pick + 120, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f);
-                Assert.AreEqual(pick + 156, Y("Check Nón"), 0.01f);
-                Assert.AreEqual(pick + 192, Y("Check Cánh"), 0.01f);
-                Assert.AreEqual(pick + 228, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
+                Assert.AreEqual(repair + 84, Y("Check Nón"), 0.01f);
+                Assert.AreEqual(103, X("Check Áo"), 0.01f, "cột thứ hai");
+                Assert.AreEqual(repair + 120, Y("Check Cánh"), 0.01f);
+                Assert.AreEqual(repair + 156, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(AutoSpec.Portrait.ContentH, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "cột dọc khi mở hết");
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Header), Find<Text>(t, "PotionTitle").color);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Hint), Find<Text>(t, "MobsHint").color);
@@ -492,7 +484,7 @@ namespace Games.Tests
         public void Sliding_open_or_shut_ends_where_a_freshly_opened_window_puts_every_row()
         {
             LogAssert.ignoreFailingMessages = true;
-            string[] rows = { "Check Tự nhặt rương rơi trong tầm", "Check Xu khóa", "Check Tự sửa đồ hỏng sau trận", "Check Nón", "Check Dây chuyền" };
+            string[] rows = { "Check Tự sửa đồ hỏng sau trận", "Check Nón", "Check Dây chuyền" };
             (float[] y, bool[] on, float h) Shot(Transform root)
             {
                 RectTransform t = Content(root);
@@ -506,9 +498,9 @@ namespace Games.Tests
                 }
                 return (y, on, t.sizeDelta.y / HudStageSpec.Scale);
             }
-            (float[] y, bool[] on, float h) Fresh(bool pick, bool repair)
+            (float[] y, bool[] on, float h) Fresh(bool repair)
             {
-                new HudState { Auto = { PickChest = pick, Repair = repair } };
+                new HudState { Auto = { Repair = repair } };
                 (GameObject c, Transform r, _) = OpenWindow();
                 try { return Shot(r); }
                 finally { UnityEngine.Object.DestroyImmediate(c); }
@@ -521,17 +513,15 @@ namespace Games.Tests
             }
             try
             {
-                var open = Fresh(true, true);
-                var shut = Fresh(false, false);
+                var open = Fresh(true);
+                var shut = Fresh(false);
                 (GameObject canvas, Transform root, _) = OpenWindow();
                 try
                 {
                     Same(shut, Shot(root), "mở cửa sổ khi chưa tích: hiện ngay, không trượt");
-                    Press(root, "CheckLabel Tự nhặt rương rơi trong tầm");
                     Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                     Settle(root);
                     Same(open, Shot(root), "trượt xuống xong");
-                    Press(root, "CheckLabel Tự nhặt rương rơi trong tầm");
                     Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                     Settle(root);
                     Same(shut, Shot(root), "thu lên xong");

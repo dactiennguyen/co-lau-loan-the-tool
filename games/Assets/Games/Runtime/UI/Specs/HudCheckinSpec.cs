@@ -40,7 +40,6 @@ namespace Games.UI.Specs
         public const float TitleSize = 16, CanSize = 14;
         public const string ButtonDisabled = "ui/btn_yellow_disabled";
         public static readonly Rect ButtonRect = new Rect(394.5f, 360, 138.8f, 33.6f);
-        public static readonly Rect Month = new Rect(22.3f, 435, 878.7f, 44);
         public static readonly Rect MonthLabel = new Rect(38, 440, 200, 22);
 
         // docs/remake/portrait-mode.md#phúc-lợi: trang Điểm danh com.g.g.sql khi dọc, giả lập 04/12 (1.1.2, rộng 456): sql.a(F) 0x2f34330
@@ -73,13 +72,36 @@ namespace Games.UI.Specs
             public static readonly Vector2 Summary = new Vector2(21, 1004);
 
             /// <summary>Hộp rương mốc <paramref name="days"/>/<paramref name="goal"/>: tâm theo tỉ lệ trên thanh, ảnh × 0,8 đáy 470, không vượt mép thanh + 8.</summary>
-            public static Rect ChestAt(int days, int goal, bool big)
+            public static Rect ChestAt(int days, int goal, bool big) => ChestAt(Bar, ChestBottom, days, goal, big);
+
+            /// <summary>Như <see cref="ChestAt(int, int, bool)"/> với thanh <paramref name="bar"/> và đáy rương <paramref name="bottom"/> khác (trang ngang).</summary>
+            public static Rect ChestAt(Rect bar, float bottom, int days, int goal, bool big)
             {
                 Vector2 size = (big ? ChestBigSize : ChestSmallSize) * ChestScale;
-                float cx = Bar.x + Bar.width * days / goal;
-                float x = Mathf.Min(cx - size.x / 2, Bar.x + Bar.width + ChestRightPad - size.x);
-                return new Rect(x, ChestBottom - size.y, size.x, size.y);
+                float cx = bar.x + bar.width * days / goal;
+                float x = Mathf.Min(cx - size.x / 2, bar.x + bar.width + ChestRightPad - size.x);
+                return new Rect(x, bottom - size.y, size.x, size.y);
             }
+        }
+
+        /// <summary>
+        /// Khung mốc tháng, thanh tiến độ, rương mốc và ô lịch của trang Điểm danh khi ngang. Game gốc ngang chỉ mới đo được chữ (Frida,
+        /// <see cref="HudWelfareSpec.Calendar"/>); khung và ô còn mở (docs/app/hud-windows.md). Bản làm lại dùng cùng ảnh và khoảng cách của
+        /// trang dọc (<see cref="Portrait"/>, đọc từ <c>sql.draw</c>), đặt theo chữ ngang: chữ ngang khớp đúng các khoảng của trang dọc
+        /// (thứ ở tâm ô, giữa dọc trên ô 16; số ngày lùi 6, 11 trong ô; chữ thanh giữa dọc ở thanh + 10, chữ mốc ở đáy thanh + 14; chữ
+        /// "7 / 14 / 21 ngày" ở 1/4, 2/4, 3/4 thanh, "28 ngày" ở tâm rương lớn kẹp mép). Từ đó ra thanh x 48,5 rộng 836, ô đầu (257,5; 700).
+        /// </summary>
+        public static class Landscape
+        {
+            public static readonly Rect Month = new Rect(22.3f, 435, 878.7f, 171);
+            public static readonly Rect Bar = new Rect(48.5f, 544, 836, 26);
+            public const float ChestBottom = 540;
+            public static readonly Rect Calendar = new Rect(22.3f, 615, 878.7f, 475);
+            /// <summary>Nhãn vàng "Tháng m / yyyy": rộng như "Quà hôm nay" ngang (<see cref="Today"/>), giữa ở chữ tiêu đề (464,5; 643).</summary>
+            public static readonly Rect Plate = new Rect(349.5f, 629, 230, 28);
+            public const float DayX = 257.5f, DayY = 700;
+
+            public static Rect ChestAt(int days, int goal, bool big) => Portrait.ChestAt(Bar, ChestBottom, days, goal, big);
         }
     }
 }

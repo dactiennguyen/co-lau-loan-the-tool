@@ -285,10 +285,8 @@
       "mobs_hint": "Quái của bản đồ đang đứng, chọn một loại để đánh.",
       "mobs_title": "Quái đánh",
       "no_mobs": "Bản đồ này không có quái thường.",
-      "pick_chest": "Tự nhặt rương rơi trong tầm",
-      "pick_note": "Làm sau mỗi trận tự động. Đổi là có hiệu lực ngay.",
+      "pick_note": "Làm sau mỗi trận tự động. Nhặt rương: chỉnh trong Cài đặt.",
       "pick_piece_first": "Chạm vào một quân trước.",
-      "pick_title": "Nhặt rương, sửa đồ",
       "potion_hp": "Dùng bình máu khi máu dưới",
       "potion_mp": "Dùng bình mana khi mana dưới",
       "potion_title": "Bình máu, mana",
@@ -296,7 +294,8 @@
       "skill_hint": "Đủ nội lực thì dùng chưởng đã chọn (hồi máu: khi đã mất máu); chưởng đánh thì để dành từ nửa giá. Chạm lại để bỏ chọn.",
       "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
       "skill_title": "Chưởng ưu tiên",
-      "title": "Tự động"
+      "title": "Tự động",
+      "repair_title": "Sửa đồ"
     }
   },
   "bachho": {
@@ -1462,7 +1461,8 @@
       "notice": "THÔNG BÁO",
       "scene": "KHUNG CẢNH",
       "screen": "MÀN HÌNH",
-      "sound": "ÂM THANH"
+      "sound": "ÂM THANH",
+      "pickup": "NHẶT ĐỒ"
     },
     "sound": {
       "effects": "Hiệu ứng",
@@ -1475,7 +1475,10 @@
       "dusk": "Hoàng hôn",
       "night": "Đêm"
     },
-    "title": "Cài đặt"
+    "title": "Cài đặt",
+    "pickup": {
+      "chest": "Tự nhặt rương rơi trong tầm sau trận"
+    }
   },
   "shop": {
     "ask": {

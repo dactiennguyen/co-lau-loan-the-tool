@@ -34,7 +34,7 @@ namespace Games.EditorTools
         /// tích 30 %, bình mana tắt 30 %, mức mặc định. <c>hud-auto</c> không có quái; <c>hud-auto-mobs</c>, <c>hud-auto-level</c>,
         /// <c>hud-auto-bottom</c> có năm quái Lạc Cốc (M5) lấy từ <c>MapEntities.json</c> (tên, cấp, hệ lửa / sét / nước, tấm hình);
         /// <c>hud-auto-mobs-paused</c> và <c>hud-auto-mobs-stopped</c>: giờ 7:30:13, Heo Tím đã tích, tạm dừng thì Tiếp tục / Dừng.
-        /// <c>hud-auto-bottom-open</c>: đã tích Tự nhặt và Tự sửa (hiện bốn ô loại đồ, bảy ô sửa); <c>hud-auto-unlimited</c>: máy chủ
+        /// <c>hud-auto-bottom-open</c>: đã tích Tự sửa (hiện bảy ô sửa; Tự nhặt nằm ở Cài đặt › NHẶT ĐỒ); <c>hud-auto-unlimited</c>: máy chủ
         /// không tính giờ (không có dòng giờ).</summary>
         static void AutoWindowMock(GameApp app, WorldHud hud, CharacterRecord c, string name)
         {

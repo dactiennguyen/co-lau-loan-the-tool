@@ -32,6 +32,8 @@ namespace Games.UI.Screens
         bool _learned;
         readonly HashSet<int> _repaired = new HashSet<int>();
         readonly HashSet<string> _picked = new HashSet<string>();
+        // Trận đánh tay (không tự động) vừa xong: còn nhặt rương tới ManualPickMs sau lúc này (ra trận hay lần nhặt gần nhất); −1: không.
+        long _manualSince = -1;
 
         public WorldAuto(WorldScreen host)
         {
@@ -93,8 +95,13 @@ namespace Games.UI.Screens
         /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="Attach"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
         internal void UnlinkSend() => _autoTransport.Linked = false;
 
-        /// <summary>Trận vừa xong: các mốc chờ sau trận (đóng hộp kết quả, chờ nhặt, tìm quái) đếm lại từ đầu.</summary>
-        internal void BattleLeft() => ResetAfter();
+        /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, chờ nhặt, tìm quái) đếm lại từ đầu;
+        /// không tự động thì nhặt rương sau trận đánh tay (<see cref="PickAfterManualFight"/>).</summary>
+        internal void BattleLeft()
+        {
+            ResetAfter();
+            if (!AutoFarm.Active) _manualSince = AutoNow;
+        }
 
         /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
         internal void ChallengeFailed() => AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
@@ -151,7 +158,8 @@ namespace Games.UI.Screens
             s.Auto.Mobs = MobChoices(Host._view, saved);
         }
 
-        /// <summary>Danh sách quái (<c>sqa.i()</c> 0x27a9fcc): mỗi loại một dòng, theo thứ tự gặp trên bản đồ, không sắp.</summary>
+        /// <summary>Danh sách quái (<c>sqa.i()</c> 0x27a9fcc): mỗi loại một dòng, theo thứ tự gặp trên bản đồ, không sắp. Bỏ boss tên đỏ
+        /// (<see cref="MobSpec.NameColor.RedKind"/>, bản làm lại); quái tên vàng như Chỉ Huy Sơn Tặc M1 vẫn là quái thường, có trong danh sách.</summary>
         internal static List<AutoState.AutoMob> MobChoices(MapView view, AutoSettings saved)
         {
             var list = new List<AutoState.AutoMob>();
@@ -159,7 +167,7 @@ namespace Games.UI.Screens
             foreach (MapEntityLayer.MobView m in view.Entities.Mobs)
             {
                 MapEntityArt.Mob k = m.Kind;
-                if (k == null || k.kind != 0) continue;
+                if (k == null || k.kind == MobSpec.NameColor.RedKind) continue;
                 int id = MobId(k);
                 if (list.Exists(a => a.Id == id)) continue;
                 list.Add(new AutoState.AutoMob
@@ -265,7 +273,12 @@ namespace Games.UI.Screens
         internal void Tick()
         {
             if (Host._view != null && App != null && App.TakeAutoResume() is AutoResume resume) Restore(resume);
-            if (!AutoFarm.Active || Host._view == null || Host._free) return;
+            if (Host._view == null || Host._free) return;
+            if (!AutoFarm.Active)
+            {
+                PickAfterManualFight(AutoNow);
+                return;
+            }
             long now = AutoNow;
             AutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (AutoFarm.Phase)
@@ -394,6 +407,25 @@ namespace Games.UI.Screens
             AutoFarm.AfterBattleDone(now);
         }
 
+        /// <summary>Sau trận đánh tay: nhặt như sau trận tự động (Cài đặt › NHẶT ĐỒ, <see cref="PickNearby"/>), không đóng hộp kết quả,
+        /// không sửa đồ, không đi đâu; thôi sau <see cref="FarmLoop.ManualPickMs"/> không có rương nào để nhặt. Phần thêm của bản làm lại.</summary>
+        void PickAfterManualFight(long now)
+        {
+            if (_manualSince < 0) return;
+            AutoState auto = Host._hud.State.Auto;
+            if (!_learned) _learned = Host.LearnSelfFromDrops();
+            if (auto.PickChest)
+            {
+                if (PickNearby(auto.PickKinds))
+                {
+                    _lastPickAt = _manualSince = now;
+                    return;
+                }
+                if (PickPending() && now - _lastPickAt < FarmLoop.PickWaitMs) return;
+            }
+            if (now - _manualSince >= FarmLoop.ManualPickMs) ResetAfter();
+        }
+
         /// <summary>Nhặt một rương mỗi tick (mỗi rương một lần): rương trong tầm quanh chân, hay đồ trận mình vừa đánh ở bất kỳ đâu
         /// (<see cref="WorldScreen.FromMyFight"/>: trận rơi nhiều món, đứng lơ lửng lúc thách đấu); chỉ các loại đang tích trong
         /// <paramref name="kinds"/> (<see cref="AutoState.PickKinds"/>). True khi vừa nhặt.</summary>
@@ -430,7 +462,7 @@ namespace Games.UI.Screens
 
         void ResetAfter()
         {
-            _afterAt = _doneAt = _lastPickAt = -1;
+            _afterAt = _doneAt = _lastPickAt = _manualSince = -1;
             _learned = false;
             _picked.Clear();
         }
