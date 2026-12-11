@@ -73,7 +73,7 @@ pub struct FlowTotals {
 }
 
 impl FlowTotals {
-    fn add(&mut self, created: u64, destroyed: u64) {
+    pub(crate) fn add(&mut self, created: u64, destroyed: u64) {
         self.created += created;
         self.destroyed += destroyed;
         self.net = self.created as i64 - self.destroyed as i64;

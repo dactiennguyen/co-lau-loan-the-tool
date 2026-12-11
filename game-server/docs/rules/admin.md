@@ -84,7 +84,7 @@ Từ 06/12 (`game_core::admin::perms`, bảng đường dẫn `crates/admin/src/
 | Kinh tế (`economy`) | mục `shops luong_exchange smith crafts open gear market`, NPC cửa hàng | sửa các mục đó |
 | Phần thưởng (`rewards`) | mục `welfare daily lucky_flip level_exp level_mail gift_codes activity auto gold_bar`, lô mã quà, thống kê mã quà, lịch sử đổi thưởng thanh vàng | sửa các mục đó, ngừng lô mã |
 | Sự kiện & Boss (`events`) | mục `world_bosses map_bosses arena clan_camp clan_raid clan_siege clan_rules clan_core`, sự kiện, boss thế giới, boss bản đồ | sửa sự kiện và lịch, mở boss, sửa và cho ra boss bản đồ |
-| Nhật ký (`logs`) | số liệu vận hành, lịch sử thao tác, lịch sử trận/đồ/đập/đăng nhập/nhật ký của nhân vật và cả server, thống kê rơi, dòng tiền | (không có) |
+| Nhật ký (`logs`) | số liệu vận hành, lịch sử thao tác, lịch sử trận/đồ/đập/đăng nhập/nhật ký của nhân vật và cả server, thu nhập người chơi, thống kê rơi, dòng tiền | (không có) |
 
 - **Tặng đồ/tiền** cần thêm (cùng quyền của nhóm) cho mọi lệnh làm người chơi có thêm món hay tiền: `POST /players/{id}/items`; `PATCH /players/{id}` có `xu`, `xuKhoa` hay `luong` (đặt tiền, kể cả giảm); `POST /mails` có tiền hay món; `POST /players/{id}/restore` thật (`dryRun` thì không); `POST /gift-batches`; `PATCH /gift-batches/{id}` mở lại lô (`disabled: false`); xem và tải mã của lô (`GET /gift-batches/{id}/codes`, `/export`: mã chưa dùng là quà); mục cấu hình `gift_codes` (đọc lẫn sửa: mã nằm trong giá trị); `GET /config/export` (TOML có mã quà). Thư hẹn giờ của thông báo chỉ có chữ, không cần. Bảng quà theo luật (Phúc lợi, Quà lên cấp, Lật hình, đồ rơi) là cân bằng game, chỉ cần Sửa của nhóm.
 - **Chỉ cần đăng nhập**: `GET /auth/me`, `POST /auth/password`, `GET /items`, `/items/all`, `/items/groups`, `/mobs`, `/skills` (dữ liệu tham chiếu của ô chọn ở nhiều màn). Đăng nhập, làm mới, đăng xuất không cần access token.
@@ -678,6 +678,7 @@ Server ghi mỗi trận và mỗi lần người chơi được, mất đồ hay
 |---|---|---|---|
 | `GET /players/{id}/battles?limit=&offset=` | | 404 khi không có nhân vật; `limit` tối đa 200 | trang `{id, at, mob, mobName, mobLevel, spawn, map, mapName, level, result (won, lost, fled), turns, ms, exp, xu, drops: [{item, name, qty, quality, locked}], rolled, dropPercent, xuKhoaPercent}`, mới nhất trước |
 | `GET /players/{id}/items?limit=&offset=&source=&item=` | | 400 khi nguồn không có; 404 | trang `{id, at, item, name, qty, source, roll, quality, plus, element, locked, balanceAfter, restored}`, mới nhất trước; `element`, `locked` `null` ở dòng ghi trước migration 0046; `restored` `{at, actor, reason, mailId}` khi dòng mất đồ đã [hoàn](#hoàn-đồ), không thì `null` |
+| `GET /players/{id}/earnings?from=&to=` | | ms Unix, `to` không tính; không gửi là hôm nay (giờ Việt Nam), gửi một là khoảng một ngày; `from ≥ to` 400 `from_before_to`; bắt đầu trước `GAME_LOG_DAYS` ngày gần nhất hay dài hơn chừng đó 400 `history_range`; 404 | [Thu nhập người chơi](#thu-nhập-người-chơi) |
 | `GET /history/sources` | | | `{sources, recorder: {written, dropped, queued, keepDays}}` (số đếm từ lúc server chạy) |
 | `GET /stats/drops?days=&mobs=` | | `days` 1–`GAME_LOG_DAYS` (mặc định 7); `mobs` mã quái cách nhau dấu phẩy | [Thống kê rơi](#thống-kê-rơi) |
 | `GET /stats/economy?days=&currency=&top=` | | `days` 1–`GAME_LOG_DAYS` (mặc định 14), `currency` `xu` (mặc định), `xuKhoa`, `luong` hay 40, 41, 42, `top` 1–100 (mặc định 20); ngoài khoảng 400 `stat_range`, tiền lạ 400 `bad_currency` | [Dòng tiền server](#dòng-tiền-server) |
@@ -702,6 +703,17 @@ Server ghi mỗi trận và mỗi lần người chơi được, mất đồ hay
 - **Lãi, lỗ nhiều nhất**: gom theo nhân vật trong cả khoảng, `gainers` chỉ người `net > 0` (lãi nhiều trước), `losers` chỉ người `net < 0` (lỗ nhiều trước), tối đa `top` người. Tên rỗng khi nhân vật đã bị xoá.
 - `data`: `{days, since (ms đầu ngày đầu), currency, item, name, totals: {created, destroyed, net}, daily: [{day, created, destroyed, net, battleXu}], bySource: [{source, created, destroyed, net}] (nhiều nhất trước), dailyBySource: [{day, source, created, destroyed}] (chỉ nhóm có số), gainers, losers: [{characterId, name, created, destroyed, net}], keepDays}`.
 - Trang: tổng ba số, biểu đồ theo ngày (tổng hay chồng theo nguồn, được trên trục 0, mất dưới), bảng theo nguồn, hai bảng lãi, lỗ (bấm tên mở người chơi).
+
+### Thu nhập người chơi
+
+`GET /players/{id}/earnings` (tab **Thu nhập** của trang người chơi, cần quyền Nhật ký như tab Lịch sử) cho biết một người chơi được, mất bao nhiêu Xu, Xu khóa, Ken và bao nhiêu món trong một khoảng, theo từng ngày hay giờ. Đọc `item_log` và `battle_log` của nhân vật (chỉ mục `(character_id, at DESC)`) nên chỉ có `GAME_LOG_DAYS` ngày; không có bảng mới.
+
+- **Ô thời gian**: `to − from` ≤ 2 ngày thì mỗi giờ một ô, dài hơn thì mỗi ngày; ô là `(at + 7 giờ) / độ dài ô` (database gom sẵn) nên ngày bắt đầu lúc nửa đêm giờ Việt Nam. Mọi ô có trong khoảng đều có dòng, ô trống là 0; ô đầu có thể bắt đầu trước `from` khi `from` không tròn giờ, tròn ngày (chỉ tính dòng từ `from`).
+- **Tiền** là món 40, 41, 42: `created` tổng dòng `+`, `destroyed` tổng dòng `-` (số dương), `net`. **Món** là mọi món khác, cộng số lượng: `itemsIn`, `itemsOut` (nâng cấp, đổi hệ ra một dòng mất món cũ và một dòng được món mới, [như lịch sử đồ](#lịch-sử-trận-và-đồ)).
+- **Trận** từ `battle_log`: số trận, thắng, `expGained` (tổng EXP dương), `expLost` (tổng EXP âm khi thua, số dương).
+- `bySource`: theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Ken, rồi số món). `topItems`: 20 món nhận nhiều nhất (tiền không tính).
+- `data`: `{characterId, from, to, bucket (hour, day), bucketMs, totals, rows: [{start, label (yyyy-MM-dd hay yyyy-MM-dd HH:00), ...}], bySource: [{source, xu, xuKhoa, luong, itemsIn, itemsOut}], topItems: [{item, name, qty}], keepDays}`; `totals` và mỗi dòng của `rows` có `{xu, xuKhoa, luong: {created, destroyed, net}, itemsIn, itemsOut, battles, won, expGained, expLost}`.
+- Trang: nút nhanh Hôm nay, Hôm qua, 7 ngày, 30 ngày, hay chọn từ giờ tới giờ (giờ Việt Nam); thẻ tổng, bảng theo ô có dòng Tổng, bảng theo nguồn, món nhận nhiều nhất.
 
 ### Giá Chợ trời
 

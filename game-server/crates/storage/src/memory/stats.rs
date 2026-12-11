@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::market::SOLD;
 use super::MemoryStore;
 use crate::stats::*;
-use crate::{vn_day, BoxFuture, StoreError};
+use crate::{vn_bucket, vn_day, BoxFuture, StoreError};
 
 impl StatsStore for MemoryStore {
     fn economy(
@@ -79,6 +79,59 @@ impl StatsStore for MemoryStore {
             battle_xu: battle_xu.into_iter().collect(),
         };
         Box::pin(async move { Ok(e) })
+    }
+
+    fn player_flows(
+        &self,
+        character_id: i64,
+        from: u64,
+        to: u64,
+        bucket_ms: u64,
+    ) -> BoxFuture<'_, Result<PlayerFlows, StoreError>> {
+        let h = self.history.lock().unwrap();
+        let mine = |id: i64, at: u64| id == character_id && at >= from && at < to;
+        let mut flows: BTreeMap<(i64, u32, String), (u64, u64)> = BTreeMap::new();
+        for r in h.items.iter().filter(|r| mine(r.character_id, r.at)) {
+            let f = flows
+                .entry((vn_bucket(r.at, bucket_ms), r.item_id, r.source.clone()))
+                .or_default();
+            if r.qty >= 0 {
+                f.0 += r.qty as u64;
+            } else {
+                f.1 += r.qty.unsigned_abs();
+            }
+        }
+        let mut battles: BTreeMap<i64, PlayerBattles> = BTreeMap::new();
+        for b in h.battles.iter().filter(|b| mine(b.character_id, b.at)) {
+            let bucket = vn_bucket(b.at, bucket_ms);
+            let s = battles.entry(bucket).or_insert_with(|| PlayerBattles {
+                bucket,
+                ..Default::default()
+            });
+            s.battles += 1;
+            s.won += u64::from(b.result == crate::RESULT_WON);
+            if b.exp >= 0 {
+                s.exp_gained += b.exp as u64;
+            } else {
+                s.exp_lost += b.exp.unsigned_abs();
+            }
+        }
+        let out = PlayerFlows {
+            flows: flows
+                .into_iter()
+                .map(
+                    |((bucket, item_id, source), (created, destroyed))| PlayerFlow {
+                        bucket,
+                        item_id,
+                        source,
+                        created,
+                        destroyed,
+                    },
+                )
+                .collect(),
+            battles: battles.into_values().collect(),
+        };
+        Box::pin(async move { Ok(out) })
     }
 
     fn market_sales(

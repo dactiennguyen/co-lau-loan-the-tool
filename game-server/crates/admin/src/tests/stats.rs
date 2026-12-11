@@ -156,6 +156,236 @@ async fn economy_sums_money_per_day_and_source_and_ranks_players() {
         .contains("vang"));
 }
 
+/// Trận của `id` lúc `at` với kết quả và EXP (âm là EXP mất).
+fn fight(id: i64, result: u8, exp: i64, at: u64) -> BattleRow {
+    BattleRow {
+        result,
+        exp,
+        ..battle_xu(id, 0, at)
+    }
+}
+
+#[tokio::test]
+async fn earnings_split_money_and_items_per_hour_or_day_from_vietnam_midnight() {
+    use game_storage::{RESULT_LOST, RESULT_WON};
+    const HOUR: u64 = 3_600_000;
+    const VN: u64 = 7 * HOUR;
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let (app, shared) = stats_app(store.clone());
+    let cat = shared.cat();
+    let a = new_player(store.as_ref(), &cat, "thunhap1", "ThuNhap").await;
+    let b = new_player(store.as_ref(), &cat, "thunhap2", "NguoiKhac").await;
+    let now = stats_clock();
+    // Nửa đêm hôm nay giờ Việt Nam (đồng hồ test là 15:00 giờ Việt Nam).
+    let today = (now + VN) / DAY * DAY - VN;
+    assert_eq!(now - today, 15 * HOUR);
+    let mut gear = cat
+        .items
+        .iter()
+        .map(|i| i.id)
+        .filter(|&i| game_core::wallet::Currency::of_item(i).is_none());
+    let (x, y) = (gear.next().unwrap(), gear.next().unwrap());
+    store
+        .history_write(game_storage::HistoryBatch {
+            battles: vec![
+                fight(a, RESULT_WON, 100, now - 1000),
+                fight(a, RESULT_LOST, -40, now - 2000),
+                fight(a, game_storage::RESULT_FLED, 0, now - 3000),
+                fight(a, RESULT_WON, 9, today - 1),
+                fight(b, RESULT_WON, 5000, now - 1000),
+            ],
+            items: vec![
+                money(a, MONEY_XU, 1000, "battle", now - 1000),
+                money(a, MONEY_XU, -300, "shop", now - 500),
+                money(a, MONEY_XU_KHOA, 137, "pickup", today + HOUR),
+                // Đúng nửa đêm: hôm nay; trước 1 ms: hôm qua.
+                money(a, MONEY_LUONG, 5, "admin", today),
+                money(a, MONEY_XU, 777, "quest", today - 1),
+                money(a, x, 3, "pickup", now - 4000),
+                money(a, y, 2, "battle", now - 4000),
+                money(a, x, -1, "smith", now - 3000),
+                money(b, MONEY_XU, 50_000, "market", now - 1000),
+            ],
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let path = format!("/api/v1/admin/players/{a}/earnings");
+
+    // Mặc định: hôm nay, theo giờ.
+    let r = get(&app, &path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let e = r.json();
+    assert_eq!(
+        (e["from"].clone(), e["to"].clone()),
+        (json!(today), json!(today + DAY))
+    );
+    assert_eq!(e["bucket"], "hour");
+    assert_eq!(e["keepDays"], 60);
+    let t = &e["totals"];
+    assert_eq!(
+        t["xu"],
+        json!({ "created": 1000, "destroyed": 300, "net": 700 })
+    );
+    assert_eq!(t["xuKhoa"]["created"], 137);
+    assert_eq!(t["luong"]["net"], 5);
+    assert_eq!(
+        (t["itemsIn"].clone(), t["itemsOut"].clone()),
+        (json!(5), json!(1))
+    );
+    assert_eq!(
+        (
+            t["battles"].clone(),
+            t["won"].clone(),
+            t["expGained"].clone(),
+            t["expLost"].clone()
+        ),
+        (json!(3), json!(1), json!(100), json!(40)),
+        "chỉ trận của người này, hôm nay"
+    );
+    let rows = e["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 24, "mỗi giờ một dòng, kể cả giờ trống");
+    assert_eq!(rows[0]["start"], today);
+    assert!(rows[0]["label"].as_str().unwrap().ends_with(" 00:00"));
+    assert_eq!(rows[0]["luong"]["created"], 5);
+    assert_eq!(rows[1]["xuKhoa"]["created"], 137);
+    assert_eq!(rows[14]["xu"]["net"], 700);
+    assert_eq!(
+        (rows[14]["battles"].clone(), rows[14]["itemsIn"].clone()),
+        (json!(3), json!(5))
+    );
+    assert_eq!(rows[14]["start"], today + 14 * HOUR);
+    assert_eq!(rows[15]["xu"]["created"], 0);
+    let sources: Vec<&str> = e["bySource"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["source"].as_str().unwrap())
+        .collect();
+    assert_eq!(sources, ["battle", "shop", "pickup", "admin", "smith"]);
+    assert_eq!(e["bySource"][2]["itemsIn"], 3);
+    assert_eq!(e["bySource"][4]["itemsOut"], 1);
+    assert_eq!(e["topItems"][0]["item"], x);
+    assert_eq!(e["topItems"][0]["qty"], 3);
+    assert_eq!(e["topItems"][0]["name"], cat.item_name(x));
+    assert_eq!(e["topItems"][1]["qty"], 2);
+    assert_eq!(
+        e["topItems"].as_array().unwrap().len(),
+        2,
+        "tiền không vào món"
+    );
+
+    // Hôm qua: dòng 1 ms trước nửa đêm ở giờ 23.
+    let e = get(&app, &format!("{path}?from={}&to={today}", today - DAY))
+        .await
+        .json();
+    let rows = e["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 24);
+    assert!(rows[23]["label"].as_str().unwrap().ends_with(" 23:00"));
+    assert_eq!(rows[23]["xu"]["created"], 777);
+    assert_eq!(e["totals"]["expGained"], 9);
+    assert!(
+        e["totals"]["luong"]["created"] == 0,
+        "dòng đúng nửa đêm thuộc hôm nay"
+    );
+
+    // 7 ngày: theo ngày, ô ngày bắt đầu lúc nửa đêm giờ Việt Nam.
+    let e = get(
+        &app,
+        &format!("{path}?from={}&to={}", today - 6 * DAY, today + DAY),
+    )
+    .await
+    .json();
+    assert_eq!(e["bucket"], "day");
+    let rows = e["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 7);
+    assert_eq!(rows[6]["start"], today);
+    assert_eq!(rows[5]["start"], today - DAY);
+    assert_eq!(rows[6]["xu"]["created"], 1000);
+    assert_eq!(rows[5]["xu"]["created"], 777);
+    assert_eq!(rows[6]["luong"]["created"], 5);
+    assert_eq!(rows[0]["xu"]["created"], 0);
+    assert_eq!(e["totals"]["battles"], 4);
+    let label = rows[6]["label"].as_str().unwrap();
+    assert_eq!(label.len(), 10, "{label}");
+    assert!(
+        get(&app, &format!("{path}?from={}&to={today}", today - DAY))
+            .await
+            .json()["rows"][0]["label"]
+            .as_str()
+            .unwrap()
+            .starts_with(&format!("{} ", e["rows"][5]["label"].as_str().unwrap()))
+    );
+
+    // Đúng 2 ngày vẫn theo giờ, dài hơn thì theo ngày.
+    let e = get(
+        &app,
+        &format!("{path}?from={}&to={}", today - DAY, today + DAY),
+    )
+    .await
+    .json();
+    assert_eq!(
+        (e["bucket"].clone(), e["rows"].as_array().unwrap().len()),
+        (json!("hour"), 48)
+    );
+    let e = get(
+        &app,
+        &format!("{path}?from={}&to={}", today - DAY - 1, today + DAY),
+    )
+    .await
+    .json();
+    assert_eq!(
+        (e["bucket"].clone(), e["rows"].as_array().unwrap().len()),
+        (json!("day"), 3)
+    );
+    // Chỉ `from`: một ngày.
+    let e = get(&app, &format!("{path}?from={}", now - HOUR))
+        .await
+        .json();
+    assert_eq!(e["to"], now - HOUR + DAY);
+
+    // Khoảng sai.
+    for (q, why) in [
+        (format!("from={now}&to={now}"), "from_before_to"),
+        (format!("from={now}&to={}", now - 1), "from_before_to"),
+        (format!("from={}&to={now}", now - 61 * DAY), "history_range"),
+        (
+            format!("from={}&to={}", now - DAY, now + 60 * DAY),
+            "history_range",
+        ),
+    ] {
+        let r = get(&app, &format!("{path}?{q}")).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{q}: {}", r.text);
+        assert_eq!(r.code(), "invalid", "{q}");
+        if why == "history_range" {
+            assert!(r.error().contains("60 ngày"), "{q}: {}", r.text);
+        }
+    }
+    assert_eq!(
+        get(&app, &format!("{path}?from={}&to={now}", now - 60 * DAY))
+            .await
+            .status,
+        StatusCode::OK,
+        "đúng 60 ngày được"
+    );
+    assert_eq!(
+        get(&app, "/api/v1/admin/players/999999/earnings")
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Cần quyền Nhật ký như lịch sử đồ.
+    use game_core::admin::perms::{Perm, PermSet};
+    let watch = [Perm::WatchView]
+        .into_iter()
+        .collect::<PermSet>()
+        .with_views();
+    let (t, _) = roles::as_role(&app, "chixem", "admin", Some(watch)).await;
+    let r = with_token(&app, Method::GET, &path, &t, None).await;
+    assert_eq!(roles::need(&r), ["logs.view"]);
+}
+
 /// Cho `id` nhiều Xu và `n` món `item` (mỗi ô một cái, không khoá).
 async fn stock(store: &dyn Store, id: i64, item: u32, n: u8) {
     store

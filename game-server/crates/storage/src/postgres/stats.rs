@@ -100,6 +100,70 @@ impl StatsStore for PgStore {
         })
     }
 
+    fn player_flows(
+        &self,
+        character_id: i64,
+        from: u64,
+        to: u64,
+        bucket_ms: u64,
+    ) -> BoxFuture<'_, Result<PlayerFlows, StoreError>> {
+        Box::pin(async move {
+            // Ô thời gian như `crate::vn_bucket`; đọc bằng chỉ mục `(character_id, at DESC)`.
+            let bucket = big(bucket_ms.max(1));
+            let flows = sqlx::query(
+                "SELECT (at + 25200000) / $4 AS bucket, item_id, source,
+                        sum(qty) FILTER (WHERE qty > 0)::bigint AS created,
+                        (-sum(qty) FILTER (WHERE qty < 0))::bigint AS destroyed
+                 FROM item_log WHERE character_id = $1 AND at >= $2 AND at < $3
+                 GROUP BY 1, 2, 3 ORDER BY 1, 2, 3",
+            )
+            .bind(character_id)
+            .bind(big(from))
+            .bind(big(to))
+            .bind(bucket)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let battles = sqlx::query(
+                "SELECT (at + 25200000) / $4 AS bucket, count(*) AS battles,
+                        count(*) FILTER (WHERE result = 1) AS won,
+                        sum(exp) FILTER (WHERE exp > 0)::bigint AS exp_gained,
+                        (-sum(exp) FILTER (WHERE exp < 0))::bigint AS exp_lost
+                 FROM battle_log WHERE character_id = $1 AND at >= $2 AND at < $3
+                 GROUP BY 1 ORDER BY 1",
+            )
+            .bind(character_id)
+            .bind(big(from))
+            .bind(big(to))
+            .bind(bucket)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(PlayerFlows {
+                flows: flows
+                    .iter()
+                    .map(|r| PlayerFlow {
+                        bucket: r.get("bucket"),
+                        item_id: r.get::<i32, _>("item_id").max(0) as u32,
+                        source: r.get("source"),
+                        created: u(r, "created"),
+                        destroyed: u(r, "destroyed"),
+                    })
+                    .collect(),
+                battles: battles
+                    .iter()
+                    .map(|r| PlayerBattles {
+                        bucket: r.get("bucket"),
+                        battles: u(r, "battles"),
+                        won: u(r, "won"),
+                        exp_gained: u(r, "exp_gained"),
+                        exp_lost: u(r, "exp_lost"),
+                    })
+                    .collect(),
+            })
+        })
+    }
+
     fn market_sales(
         &self,
         since: u64,

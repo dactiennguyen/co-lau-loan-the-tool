@@ -1,4 +1,4 @@
-// Kiểu của Dòng tiền (GET /stats/economy), Giá Chợ trời (GET /stats/market) và Thông báo hẹn giờ
+// Kiểu của Dòng tiền (GET /stats/economy), Thu nhập người chơi (GET /players/{id}/earnings), Giá Chợ trời (GET /stats/market) và Thông báo hẹn giờ
 // (/scheduled-announcements): docs/rules/admin.md, docs/admin-openapi.json.
 
 export type CurrencyKey = 'xu' | 'xuKhoa' | 'luong'
@@ -44,6 +44,51 @@ export interface EconomyStats {
   dailyBySource: DaySourceFlow[]
   gainers: MoneyHolder[]
   losers: MoneyHolder[]
+  keepDays: number
+}
+
+/** Tiền, đồ, trận của một người chơi trong một khoảng (GET /players/{id}/earnings). */
+export interface EarningsSum {
+  xu: FlowTotals
+  xuKhoa: FlowTotals
+  /** Ken. */
+  luong: FlowTotals
+  /** Số món (không phải tiền) nhận, mất: cộng số lượng. */
+  itemsIn: number
+  itemsOut: number
+  battles: number
+  won: number
+  expGained: number
+  /** EXP mất khi thua, số dương. */
+  expLost: number
+}
+
+export interface EarningsRow extends EarningsSum {
+  /** ms Unix lúc bắt đầu ô (đầu giờ hay nửa đêm giờ Việt Nam). */
+  start: number
+  /** `YYYY-MM-DD` hay `YYYY-MM-DD HH:00` giờ Việt Nam. */
+  label: string
+}
+
+export interface SourceEarnings {
+  source: string
+  xu: FlowTotals
+  xuKhoa: FlowTotals
+  luong: FlowTotals
+  itemsIn: number
+  itemsOut: number
+}
+
+export interface PlayerEarnings {
+  characterId: number
+  from: number
+  to: number
+  bucket: 'hour' | 'day'
+  bucketMs: number
+  totals: EarningsSum
+  rows: EarningsRow[]
+  bySource: SourceEarnings[]
+  topItems: { item: number; name: string; qty: number }[]
   keepDays: number
 }
 

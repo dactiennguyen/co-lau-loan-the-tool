@@ -62,5 +62,8 @@ pub use postgres::PgStore;
 pub use ranking::RankingStore;
 pub use restore::{RestoreRecord, RestoreStore};
 pub use social::SocialStore;
-pub use stats::{Economy, ListedDay, MoneyFlow, MoneyHolder, Sale, StatsStore, SALES_MAX};
+pub use stats::{
+    vn_bucket, Economy, ListedDay, MoneyFlow, MoneyHolder, PlayerBattles, PlayerFlow, PlayerFlows,
+    Sale, StatsStore, SALES_MAX, VN_OFFSET_MS,
+};
 pub use store::{BoxFuture, Store, StoreError, Update};

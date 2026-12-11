@@ -1,6 +1,7 @@
-//! Thống kê cho trang quản trị (docs/rules/admin.md#dòng-tiền-server, #giá-chợ-trời): dòng tiền từ `item_log` và
-//! `battle_log` (migration 0026), giá Chợ trời từ `market_listings` (0014, chỉ mục 0050). Chỉ đọc; gom theo ngày Việt Nam
-//! (`vn_day`) trong database, phần còn lại (trung vị, đáng ngờ) do API quản trị tính.
+//! Thống kê cho trang quản trị (docs/rules/admin.md#dòng-tiền-server, #thu-nhập-người-chơi, #giá-chợ-trời): dòng tiền
+//! và thu nhập một người chơi từ `item_log` và `battle_log` (migration 0026), giá Chợ trời từ `market_listings` (0014,
+//! chỉ mục 0050). Chỉ đọc; gom theo ngày (hay giờ) Việt Nam trong database, phần còn lại (trung vị, đáng ngờ, tách tiền
+//! và đồ) do API quản trị tính.
 
 use crate::{BoxFuture, StoreError};
 
@@ -40,6 +41,48 @@ pub struct Economy {
     pub losers: Vec<MoneyHolder>,
     /// Xu thưởng trận theo bảng trận (`battle_log.xu`), theo ngày: để đối chiếu với nguồn `battle` của Xu.
     pub battle_xu: Vec<(i64, u64)>,
+}
+
+/// Ô thời gian của mốc `at` (ms Unix) khi chia thành ô `bucket_ms` tính từ nửa đêm giờ Việt Nam, như
+/// `(at + 25200000) / bucket_ms` của PostgreSQL: ô ngày là `vn_day`, ô giờ là số giờ Việt Nam từ 1970.
+pub fn vn_bucket(at: u64, bucket_ms: u64) -> i64 {
+    (at.saturating_add(VN_OFFSET_MS) / bucket_ms.max(1)) as i64
+}
+
+/// Giờ Việt Nam lệch UTC (ms).
+pub const VN_OFFSET_MS: u64 = 7 * 3_600_000;
+
+/// Một món được (`qty` > 0) và mất (`qty` < 0) của một nhân vật trong một ô thời gian, theo một nguồn.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerFlow {
+    /// `vn_bucket`.
+    pub bucket: i64,
+    pub item_id: u32,
+    pub source: String,
+    pub created: u64,
+    pub destroyed: u64,
+}
+
+/// Trận của một nhân vật trong một ô thời gian.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlayerBattles {
+    pub bucket: i64,
+    pub battles: u64,
+    /// Trận thắng (`RESULT_WON`).
+    pub won: u64,
+    /// Tổng EXP dương.
+    pub exp_gained: u64,
+    /// Tổng EXP âm (thua mất EXP), số dương.
+    pub exp_lost: u64,
+}
+
+/// Đồ, tiền được mất và trận của một nhân vật trong khoảng, theo ô thời gian.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct PlayerFlows {
+    /// Theo (ô, món, nguồn), chỉ nhóm có dòng.
+    pub flows: Vec<PlayerFlow>,
+    /// Theo ô, chỉ ô có trận.
+    pub battles: Vec<PlayerBattles>,
 }
 
 /// Một món đã bán trên Chợ trời (`status = 1`).
@@ -84,6 +127,15 @@ pub trait StatsStore: Send + Sync {
         since: u64,
         top: usize,
     ) -> BoxFuture<'_, Result<Economy, StoreError>>;
+    /// Đồ, tiền nhân vật `character_id` được và mất, và trận của nó, trong `[from, to)`, theo ô `vn_bucket(at,
+    /// bucket_ms)`.
+    fn player_flows(
+        &self,
+        character_id: i64,
+        from: u64,
+        to: u64,
+        bucket_ms: u64,
+    ) -> BoxFuture<'_, Result<PlayerFlows, StoreError>>;
     /// Món đã bán từ `since` (theo lúc bán), mới nhất trước, tối đa `limit` (≤ `SALES_MAX`); `item` lọc theo mã món.
     fn market_sales(
         &self,

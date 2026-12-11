@@ -292,6 +292,10 @@ pub enum AdminError {
     DaysRange {
         max: u64,
     },
+    /// Khoảng `from`–`to` của thống kê theo lịch sử: bắt đầu trước `days` ngày gần nhất hay dài hơn `days` ngày.
+    HistoryRange {
+        days: u64,
+    },
     BadMobList,
     /// Thống kê dòng tiền: `currency` lạ (`value` là chuỗi đã gửi).
     BadCurrency {
@@ -524,6 +528,7 @@ impl Msg for AdminError {
             Self::NoTab { .. } => "admin.no_tab",
             Self::NoSource { .. } => "admin.no_source",
             Self::DaysRange { .. } => "admin.days_range",
+            Self::HistoryRange { .. } => "admin.history_range",
             Self::BadMobList => "admin.bad_mob_list",
             Self::BadCurrency { .. } => "admin.bad_currency",
             Self::StatRange { .. } => "admin.stat_range",
@@ -677,6 +682,7 @@ impl Msg for AdminError {
             Self::NoTab { tab } => vec![("tab", tab.to_string())],
             Self::NoSource { source } => vec![("source", source.to_string())],
             Self::DaysRange { max } => vec![("max", max.to_string())],
+            Self::HistoryRange { days } => vec![("days", days.to_string())],
             Self::BadCurrency { value } => vec![("value", value.clone())],
             Self::StatRange { field, min, max } => vec![
                 ("field", field.clone()),

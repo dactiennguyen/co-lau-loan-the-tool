@@ -21,6 +21,7 @@ import type {
   SharedIps,
 } from '@/types'
 import type { LuyenNgucRules } from '@/types/rules'
+import type { PlayerEarnings } from '@/types/stats'
 
 /** Bỏ giá trị rỗng để không gửi `?kind=` lên server (server coi rỗng là không lọc, nhưng URL gọn hơn). */
 function clean<T extends object>(f: T): Partial<T> {
@@ -43,6 +44,11 @@ export const AdminHistoryService = {
     const { data } = await http.get<Page<ItemLog>>(`/players/${id}/items`, {
       params: { limit, offset: (page - 1) * limit, source: f.source || undefined, item: f.item ?? undefined },
     })
+    return data
+  },
+  /** Thu nhập theo thời gian: tiền, đồ được mất và trận trong `[from, to)` (ms), không gửi thì hôm nay. */
+  async earnings(id: number, from?: number, to?: number): Promise<PlayerEarnings> {
+    const { data } = await http.get<PlayerEarnings>(`/players/${id}/earnings`, { params: { from, to } })
     return data
   },
   /** Lịch sử đập, mở của một người chơi (`kind`, `result`, `from`, `to`). */

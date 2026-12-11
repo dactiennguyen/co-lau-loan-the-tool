@@ -273,6 +273,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/stats/economy", All(&[LogsView])),
     (Method::GET, "/players/{id}/actions", All(&[LogsView])),
     (Method::GET, "/players/{id}/battles", All(&[LogsView])),
+    (Method::GET, "/players/{id}/earnings", All(&[LogsView])),
     (Method::GET, "/players/{id}/items", All(&[LogsView])),
     (Method::GET, "/players/{id}/journal", All(&[LogsView])),
     (Method::GET, "/players/{id}/logins", All(&[LogsView])),

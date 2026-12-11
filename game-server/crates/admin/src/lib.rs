@@ -14,6 +14,7 @@ mod clans;
 mod config;
 mod donate;
 mod drops;
+mod earnings;
 mod economy;
 mod error;
 mod events;
@@ -392,6 +393,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(history::sources))
         .routes(routes!(history::drop_stats))
         .routes(routes!(economy::economy))
+        .routes(routes!(earnings::earnings))
         .routes(routes!(market_stats::market_stats))
         .routes(routes!(history::export))
         .routes(routes!(logs::player_actions))

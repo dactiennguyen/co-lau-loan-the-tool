@@ -35,6 +35,7 @@ import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
 import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
+import { EarningsTab } from './EarningsTab'
 import { OpponentSelect, PvpPreview } from '@/components/PvpPreview'
 import { FriendsTab, MailsTab } from './SocialTabs'
 import { BRAND, GAME } from '@/theme'
@@ -208,8 +209,13 @@ export function PlayerDetailPage() {
             { key: 'daily', label: 'Hằng ngày và Phúc lợi', children: <DailyTab d={d} /> },
             { key: 'friends', label: 'Bạn bè', children: <FriendsTab id={c.id} /> },
             { key: 'mails', label: `Thư${d.unreadMail ? ` (${d.unreadMail} chưa đọc)` : ''}`, children: <MailsTab id={c.id} /> },
-            // Lịch sử trận, đồ, đập, đăng nhập thuộc Nhật ký: không có quyền thì ẩn tab.
-            ...(canLogs ? [{ key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> }] : []),
+            // Lịch sử trận, đồ, đập, đăng nhập và Thu nhập (đọc cùng lịch sử) thuộc Nhật ký: không có quyền thì ẩn tab.
+            ...(canLogs
+              ? [
+                  { key: 'history', label: 'Lịch sử', children: <HistoryTab id={c.id} /> },
+                  { key: 'earnings', label: 'Thu nhập', children: <EarningsTab id={c.id} /> },
+                ]
+              : []),
             {
               key: 'device',
               label: deviceTabLabel(d.device?.flags.map((f) => f.code) ?? []),

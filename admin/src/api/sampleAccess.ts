@@ -18,7 +18,7 @@ const RULES: Rule[] = [
   ['GET', /^\/clans(\/\d+)?$/, ['watch.view']],
   ['POST', /^\/clans\/\d+\/(notice|rename|disband|kick|leader|adjust|clear-chat|refund-raid|cancel-disband|tactic)$/, ['commands.edit']],
   // Nhật ký
-  ['GET', /^\/players\/\d+\/(actions|battles|items|journal|logins)$/, ['logs.view']],
+  ['GET', /^\/players\/\d+\/(actions|battles|earnings|items|journal|logins)$/, ['logs.view']],
   ['GET', /^\/(actions|logs|logins|logins\/ips|history\/labels|history\/sources|stats\/actions|stats\/drops|stats\/economy|metrics)$/, ['logs.view']],
   // Lệnh
   ['GET', /^\/(market\/listings|scheduled-announcements|stats\/market)$/, ['commands.view']],

@@ -9571,6 +9571,121 @@
         }
       }
     },
+    "/players/{id}/earnings": {
+      "get": {
+        "tags": [
+          "Lịch sử"
+        ],
+        "summary": "Thu nhập của một người chơi theo thời gian: tiền, đồ được mất theo ngày (hay giờ), theo nguồn, món nhận nhiều nhất,\ntrận và EXP.",
+        "operationId": "earnings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã nhân vật",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "ms Unix lúc bắt đầu (tính cả). Không gửi cả hai: hôm nay theo giờ Việt Nam; gửi một: khoảng một ngày.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "ms Unix lúc kết thúc (không tính).",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_EarningsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Khoảng thời gian sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/players/{id}/friends": {
       "get": {
         "tags": [
@@ -15174,6 +15289,113 @@
                 "format": "int64",
                 "description": "ms Unix bắt đầu tính.",
                 "minimum": 0
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_EarningsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "characterId",
+              "from",
+              "to",
+              "bucket",
+              "bucketMs",
+              "totals",
+              "rows",
+              "bySource",
+              "topItems",
+              "keepDays"
+            ],
+            "properties": {
+              "bucket": {
+                "type": "string",
+                "description": "`hour` khi `to − from` ≤ 2 ngày, không thì `day`.",
+                "example": "day"
+              },
+              "bucketMs": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "bySource": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SourceEarnings"
+                },
+                "description": "Theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Ken, rồi số món)."
+              },
+              "characterId": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "from": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "keepDays": {
+                "type": "integer",
+                "format": "int64",
+                "description": "`GAME_LOG_DAYS`.",
+                "minimum": 0
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EarningsRow"
+                },
+                "description": "Mỗi ô một dòng, cũ trước, ô không có gì là 0."
+              },
+              "to": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "topItems": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ItemQty"
+                },
+                "description": "Món (không phải tiền) nhận nhiều nhất, tối đa 20."
+              },
+              "totals": {
+                "$ref": "#/components/schemas/EarningsSum"
               }
             }
           },
@@ -23786,6 +24008,165 @@
         },
         "additionalProperties": false
       },
+      "EarningsOut": {
+        "type": "object",
+        "required": [
+          "characterId",
+          "from",
+          "to",
+          "bucket",
+          "bucketMs",
+          "totals",
+          "rows",
+          "bySource",
+          "topItems",
+          "keepDays"
+        ],
+        "properties": {
+          "bucket": {
+            "type": "string",
+            "description": "`hour` khi `to − from` ≤ 2 ngày, không thì `day`.",
+            "example": "day"
+          },
+          "bucketMs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "bySource": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SourceEarnings"
+            },
+            "description": "Theo nguồn của lịch sử đồ, nhiều Xu và Xu khóa nhất trước (rồi Ken, rồi số món)."
+          },
+          "characterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "keepDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "`GAME_LOG_DAYS`.",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EarningsRow"
+            },
+            "description": "Mỗi ô một dòng, cũ trước, ô không có gì là 0."
+          },
+          "to": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "topItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemQty"
+            },
+            "description": "Món (không phải tiền) nhận nhiều nhất, tối đa 20."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/EarningsSum"
+          }
+        }
+      },
+      "EarningsRow": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/EarningsSum"
+          },
+          {
+            "type": "object",
+            "required": [
+              "start",
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "`yyyy-MM-dd` (theo ngày) hay `yyyy-MM-dd HH:00` (theo giờ), giờ Việt Nam.",
+                "example": "2026-12-11"
+              },
+              "start": {
+                "type": "integer",
+                "format": "int64",
+                "description": "ms Unix lúc bắt đầu ô (đầu giờ hay nửa đêm giờ Việt Nam; ô đầu có thể bắt đầu trước `from`).",
+                "minimum": 0
+              }
+            }
+          }
+        ]
+      },
+      "EarningsSum": {
+        "type": "object",
+        "description": "Tiền, đồ, trận trong một khoảng.",
+        "required": [
+          "xu",
+          "xuKhoa",
+          "luong",
+          "itemsIn",
+          "itemsOut",
+          "battles",
+          "won",
+          "expGained",
+          "expLost"
+        ],
+        "properties": {
+          "battles": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "expGained": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tổng EXP được.",
+            "minimum": 0
+          },
+          "expLost": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tổng EXP mất khi thua, số dương.",
+            "minimum": 0
+          },
+          "itemsIn": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số món (không phải tiền) nhận được, cộng số lượng.",
+            "minimum": 0
+          },
+          "itemsOut": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số món mất đi.",
+            "minimum": 0
+          },
+          "luong": {
+            "$ref": "#/components/schemas/FlowTotals",
+            "description": "Ken."
+          },
+          "won": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "xu": {
+            "$ref": "#/components/schemas/FlowTotals"
+          },
+          "xuKhoa": {
+            "$ref": "#/components/schemas/FlowTotals"
+          }
+        }
+      },
       "EconomyDay": {
         "type": "object",
         "required": [
@@ -25393,6 +25774,29 @@
             "type": "integer",
             "format": "int64",
             "description": "Tổng Xu đã trả.",
+            "minimum": 0
+          }
+        }
+      },
+      "ItemQty": {
+        "type": "object",
+        "required": [
+          "item",
+          "name",
+          "qty"
+        ],
+        "properties": {
+          "item": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "name": {
+            "type": "string"
+          },
+          "qty": {
+            "type": "integer",
+            "format": "int64",
             "minimum": 0
           }
         }
@@ -29405,6 +29809,42 @@
           }
         },
         "additionalProperties": false
+      },
+      "SourceEarnings": {
+        "type": "object",
+        "required": [
+          "source",
+          "xu",
+          "xuKhoa",
+          "luong",
+          "itemsIn",
+          "itemsOut"
+        ],
+        "properties": {
+          "itemsIn": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "itemsOut": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "luong": {
+            "$ref": "#/components/schemas/FlowTotals"
+          },
+          "source": {
+            "type": "string",
+            "example": "battle"
+          },
+          "xu": {
+            "$ref": "#/components/schemas/FlowTotals"
+          },
+          "xuKhoa": {
+            "$ref": "#/components/schemas/FlowTotals"
+          }
+        }
       },
       "SourceFlow": {
         "type": "object",
