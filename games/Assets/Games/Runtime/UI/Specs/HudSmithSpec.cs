@@ -190,6 +190,21 @@ namespace Games.UI.Specs
         }
 
         /// <summary>
+        /// Hộp chọn dòng giữ lại của Tẩy Linh có Định Linh Phù (project đặt 11/12): cùng khung với hộp số lượng, tiêu đề, mỗi dòng một nút
+        /// xanh xếp dọc, nút "Hủy" dưới cùng.
+        /// </summary>
+        public static class Keep
+        {
+            public const float W = 420, LabelTop = 20, LabelH = 24, RowTop = 56, RowW = 320, RowH = 40, RowGap = 8, Bottom = 18, Font = 16;
+            public const float ButtonW = 110, ButtonH = 40;
+
+            /// <summary>Cao hộp cho <paramref name="rows"/> dòng: các nút dòng, khoảng cách, nút Hủy.</summary>
+            public static float H(int rows) => RowTop + rows * (RowH + RowGap) + RowGap + ButtonH + Bottom;
+
+            public static float RowY(int i) => RowTop + i * (RowH + RowGap);
+        }
+
+        /// <summary>
         /// "Ghép nhiều" của Luyện đá (project đặt): nút ở góc dưới phải bảng chữ (cả ngang lẫn dọc), hộp chọn cấp cùng khung với hộp số
         /// lượng của "Chọn nhiều".
         /// </summary>

@@ -585,14 +585,15 @@ async fn spirit_open_wash_release() {
                 p.bag = vec![
                     item(0, 423, 1, 0, false), // Thú cưng Slime
                     item(1, 717, 3, 0, false), // Khai Linh Đan ×3
-                    item(2, 718, 1, 0, false), // Tẩy Linh Phù
+                    item(2, 718, 2, 0, false), // Tẩy Linh Phù ×2
+                    item(3, 719, 1, 0, false), // Định Linh Phù
                 ];
             }),
         )
         .await
         .unwrap();
     walk(&mut r, &mut w, SMITH).await;
-    let send = |job, start, slots: &[u8]| client::smith_spirit(start, job, slots);
+    let send = |job, start, slots: &[u8]| client::smith_spirit(start, job, slots, None);
 
     let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(0, false, &[0, 1])).await;
     let q = quote(&got);
@@ -608,9 +609,53 @@ async fn spirit_open_wash_release() {
     );
     let pet = |bag: &[game_core::model::BagItem]| *bag.iter().find(|b| b.item_id == 423).unwrap();
     let bag = store.bag(id).await.unwrap();
-    assert_eq!(smith::spirit_picks(pet(&bag).roll).len(), 1);
+    assert_eq!(smith::spirit_level(pet(&bag).roll), 1);
     assert_eq!(pet(&bag).plus, 1);
     assert_eq!(bag.iter().find(|b| b.slot == 1).unwrap().qty, 2);
+
+    // Tẩy Linh có Định Linh Phù: hỏi giá trả các dòng chọn được, chọn dòng 0 thì thú giữ dòng đó (+1).
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::SMITH_SPIRIT,
+        &send(1, false, &[0, 2, 3]),
+    )
+    .await;
+    let q = quote(&got);
+    assert_eq!((q.job, q.ready), (7, false));
+    assert!(
+        q.text
+            .ends_with("Chọn dòng Khai Linh giữ lại bằng Định Linh Phù"),
+        "{}",
+        q.text
+    );
+    assert_eq!(q.choices.len(), 1);
+    assert!(
+        q.choices[0].starts_with("3% ") && q.choices[0].ends_with(" (về +1)"),
+        "{:?}",
+        q.choices
+    );
+    let keep = |start| client::smith_spirit(start, 1, &[0, 2, 3], Some(0));
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &keep(false)).await;
+    let q = quote(&got);
+    assert!(q.ready, "{}", q.text);
+    assert_eq!(q.preview[0].plus, 1);
+    let roll = pet(&store.bag(id).await.unwrap()).roll;
+    let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &keep(true)).await;
+    let res = result(&got);
+    assert!(
+        res.text
+            .starts_with("Tẩy Linh thành công! Thú cưng Slime +1 giữ 3% "),
+        "{}",
+        res.text
+    );
+    let bag = store.bag(id).await.unwrap();
+    assert_eq!(pet(&bag).plus, 1);
+    assert_eq!(
+        smith::spirit_slots(pet(&bag).roll),
+        smith::spirit_keepable(&world(), roll)
+    );
+    assert!(bag.iter().all(|b| b.item_id != 719));
 
     let got = exchange(&mut r, &mut w, c2s::SMITH_SPIRIT, &send(1, true, &[0, 2])).await;
     let res = result(&got);

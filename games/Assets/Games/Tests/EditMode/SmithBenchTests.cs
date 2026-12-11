@@ -28,7 +28,7 @@ namespace Games.Tests
         [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", "smith.window.reelement_prompt", 2, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục", "smith.window.ring_merge_prompt", 2, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.SpiritOpen, SmithJob.SpiritOpen, "Khai Linh", "smith.window.spirit_open_prompt", 2, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", "smith.window.spirit_wash_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", "smith.window.spirit_wash_prompt", 3, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.SpiritRelease, SmithJob.SpiritRelease, "Phóng sinh", "smith.window.spirit_release_prompt", 1, "Kết hợp", "Kết hợp")]
         public void Each_window_keeps_its_job_title_prompt_and_grid(SmithMode mode, SmithJob job, string title, string promptKey, int grid, string tab, string start)
         {

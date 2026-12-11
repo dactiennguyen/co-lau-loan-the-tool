@@ -1079,6 +1079,7 @@ const defaults: Record<ConfigKey, unknown> = {
     spirit: {
       pill: 717,
       wash: 718,
+      keep: 719,
       cost: 1,
       max_level: 8,
       step: [3, 4, 5, 6],

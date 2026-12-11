@@ -1555,8 +1555,16 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
         (
             Box::new(E::WashPrompt {
                 item: s("Tẩy Linh Phù"),
+                keep: s("Định Linh Phù"),
             }),
-            "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh",
+            "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 Định Linh Phù: giữ lại 1 \
+             dòng, thú về cấp của dòng đó, tốn 1 Tẩy Linh Phù mỗi cấp",
+        ),
+        (
+            Box::new(E::WashChooseLine {
+                item: s("Định Linh Phù"),
+            }),
+            "Chọn dòng Khai Linh giữ lại bằng Định Linh Phù",
         ),
         (
             Box::new(E::ReleasePrompt),
@@ -1712,6 +1720,22 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             "Về +0, xoá 3 lần Khai Linh",
         ),
         (
+            Box::new(L::WashKeepStep {
+                stat: Stat::AttackPct.lower(),
+                pct: 9,
+                level: 3,
+            }),
+            "Giữ 9% sức tấn công, về +3, xoá các dòng còn lại",
+        ),
+        (
+            Box::new(L::KeepChoice {
+                stat: Stat::ExpPct.lower(),
+                pct: 6,
+                level: 2,
+            }),
+            "6% kinh nghiệm (về +2)",
+        ),
+        (
             Box::new(L::ReleaseHeader {
                 pet: s("Thú cưng Slime +2"),
             }),
@@ -1803,6 +1827,14 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
                 pet: s("Thú cưng Slime"),
             }),
             "Tẩy Linh thành công! Thú cưng Slime về +0",
+        ),
+        (
+            Box::new(D::SpiritWashKeep {
+                pet: s("Thú cưng Slime +3"),
+                pct: 9,
+                stat: Stat::AttackPct.lower(),
+            }),
+            "Tẩy Linh thành công! Thú cưng Slime +3 giữ 9% sức tấn công",
         ),
         (
             Box::new(D::SpiritRelease {

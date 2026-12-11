@@ -424,6 +424,7 @@ fn shop_smith_and_luong() {
             quality: 2,
             roll: 0,
         }],
+        choices: Vec::new(),
     };
     check("SmithQuote", &quote_body(&cat, Job::Upgrade, &q), "000100225068c3ad20312e303030205875206b68c3b3612c2074e1bb89206ce1bb87203830255000000000000003e80100000000000000000100000003000b4b69e1babf6d2067e1bb97000101030102010500000005");
     let d = Done {

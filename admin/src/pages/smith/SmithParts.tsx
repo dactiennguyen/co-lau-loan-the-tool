@@ -257,14 +257,14 @@ const PETS = [
   { value: 425, label: 'Dơi nhỏ (#425)' },
 ]
 const QUALITIES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
-const SPIRIT_POOL_MAX = 15
+const SPIRIT_POOL_MAX = 14
 
 /** Linh thú: Khai Linh nâng thú +1, % mỗi lần theo phẩm chất, bộ chỉ số, Phóng sinh trả lại. */
 export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const sp = s.spirit
   const pins = usePins()
-  const names = useItemNames(sp ? [sp.pill, sp.wash] : [])
+  const names = useItemNames(sp ? [sp.pill, sp.wash, sp.keep] : [])
   if (!sp) return null
   const weights = sp.pool.map((p) => p.weight)
   const total = weights.reduce((a, w) => a + w, 0)
@@ -272,6 +272,7 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
   const setWeights = (d: SmithRules, w: number[]) => d.spirit.pool.forEach((p, j) => void (p.weight = w[j]))
   const pill = itemName(sp.pill, names.get(sp.pill)?.name)
   const wash = itemName(sp.wash, names.get(sp.wash)?.name)
+  const keep = itemName(sp.keep, names.get(sp.keep)?.name)
   const statLabel = (k: StatKey) => STATS.find((x) => x.value === k)?.label ?? k
   type PoolRow = SmithRules['spirit']['pool'][number]
   return (
@@ -407,8 +408,10 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
         </Space>
       </Card>
       <Hint>
-        Vật phẩm: {pill}, {wash}. Tẩy Linh dùng 1 {wash} đưa thú về +0. Bản gốc: thú Thường 3% mỗi cấp, tối đa +8 (đo từ ảnh); % của
-        phẩm chất khác và trọng số là project đặt. Đổi thứ tự hay xoá chỉ số thì dòng của thú đã Khai Linh đổi theo.
+        Vật phẩm: {pill}, {wash}, {keep}. Mỗi thú đúng 3 dòng Khai Linh: lần đầu bốc 3 chỉ số khác nhau, mỗi lần cộng vào một dòng
+        theo trọng số. Tẩy Linh dùng 1 {wash} đưa thú về +0; thêm 1 {keep} thì người chơi chọn một dòng giữ lại, thú về cấp của dòng
+        đó và tốn 1 {wash} mỗi cấp (giữ 9% = +3 = 3 {wash}). Bản gốc: thú Thường 3% mỗi cấp, tối đa +8 (đo từ ảnh); % của phẩm chất khác, 3 dòng và trọng số là project đặt. Đổi thứ
+        tự hay xoá chỉ số thì dòng của thú đã Khai Linh đổi theo.
       </Hint>
     </Space>
   )

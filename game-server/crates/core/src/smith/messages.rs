@@ -105,8 +105,10 @@ pub enum SmithError {
         precious: u32,
         epic: u32,
     },
+    /// `keep`: tên Định Linh Phù.
     WashPrompt {
         item: String,
+        keep: String,
     },
     /// Cửa sổ Phóng sinh lúc trống, không trả lại gì.
     ReleasePrompt,
@@ -128,6 +130,10 @@ pub enum SmithError {
     },
     WashNeedItem {
         pet: String,
+        item: String,
+    },
+    /// Tẩy Linh có Định Linh Phù mà chưa chọn dòng giữ lại.
+    WashChooseLine {
         item: String,
     },
 }
@@ -175,6 +181,7 @@ impl Msg for SmithError {
             Self::OpenNeedPill { .. } => "smith.spirit.open_need_pill",
             Self::NeverOpened { .. } => "smith.spirit.never_opened",
             Self::WashNeedItem { .. } => "smith.spirit.wash_need_item",
+            Self::WashChooseLine { .. } => "smith.spirit.wash_choose_line",
         }
     }
 
@@ -217,7 +224,8 @@ impl Msg for SmithError {
                 ("have", have.to_string()),
             ],
             Self::RingPrompt { rate, n } => vec![("rate", rate.to_string()), ("n", n.to_string())],
-            Self::RingWorn { item } | Self::RingTop { item } | Self::WashPrompt { item } => {
+            Self::WashPrompt { item, keep } => vec![("item", item.clone()), ("keep", keep.clone())],
+            Self::RingWorn { item } | Self::RingTop { item } | Self::WashChooseLine { item } => {
                 vec![("item", item.clone())]
             }
             Self::OpenPrompt {
@@ -366,6 +374,18 @@ pub enum SmithLine {
     WashStep {
         level: u8,
     },
+    /// Tẩy Linh giữ dòng `stat` `pct`%: thú về +`level`.
+    WashKeepStep {
+        stat: StatLower,
+        pct: u32,
+        level: u8,
+    },
+    /// Một lựa chọn của hộp chọn dòng giữ lại (`Quote::choices`).
+    KeepChoice {
+        stat: StatLower,
+        pct: u32,
+        level: u8,
+    },
     ReleaseHeader {
         pet: String,
     },
@@ -400,6 +420,8 @@ impl Msg for SmithLine {
             Self::PetLockedNote { .. } => "smith.line.pet_locked_note",
             Self::WashHeader { .. } => "smith.line.wash_header",
             Self::WashStep { .. } => "smith.line.wash_step",
+            Self::WashKeepStep { .. } => "smith.line.wash_keep_step",
+            Self::KeepChoice { .. } => "smith.line.keep_choice",
             Self::ReleaseHeader { .. } => "smith.line.release_header",
             Self::ReleaseGone => "smith.line.release_gone",
             Self::ReleaseBack { .. } => "smith.line.release_back",
@@ -464,6 +486,9 @@ impl Msg for SmithLine {
                 ("pct", pct.to_string()),
             ],
             Self::WashStep { level } => vec![("level", level.to_string())],
+            Self::WashKeepStep { pct, level, .. } | Self::KeepChoice { pct, level, .. } => {
+                vec![("pct", pct.to_string()), ("level", level.to_string())]
+            }
             Self::ReleaseBack { qty, item } => {
                 vec![("qty", qty.to_string()), ("item", item.clone())]
             }
@@ -474,6 +499,9 @@ impl Msg for SmithLine {
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::Fee { currency, .. } => vec![("currency", Box::new(*currency))],
+            Self::WashKeepStep { stat, .. } | Self::KeepChoice { stat, .. } => {
+                vec![("stat", Box::new(*stat))]
+            }
             _ => Vec::new(),
         }
     }
@@ -527,6 +555,12 @@ pub enum SmithDone {
     SpiritWash {
         pet: String,
     },
+    /// Tẩy Linh giữ một dòng bằng Định Linh Phù; `pet`: tên kèm cấp + mới.
+    SpiritWashKeep {
+        pet: String,
+        pct: u32,
+        stat: StatLower,
+    },
     SpiritRelease {
         pet: String,
     },
@@ -547,6 +581,7 @@ impl Msg for SmithDone {
             Self::RingFail { .. } => "smith.done.ring_fail",
             Self::SpiritOpen { .. } => "smith.done.spirit_open",
             Self::SpiritWash { .. } => "smith.done.spirit_wash",
+            Self::SpiritWashKeep { .. } => "smith.done.spirit_wash_keep",
             Self::SpiritRelease { .. } => "smith.done.spirit_release",
         }
     }
@@ -571,7 +606,7 @@ impl Msg for SmithDone {
             Self::Reelement { item, element } => {
                 vec![("item", item.clone()), ("element", element.clone())]
             }
-            Self::SpiritOpen { pet, pct, .. } => {
+            Self::SpiritOpen { pet, pct, .. } | Self::SpiritWashKeep { pet, pct, .. } => {
                 vec![("pet", pet.clone()), ("pct", pct.to_string())]
             }
             Self::SpiritWash { pet } | Self::SpiritRelease { pet } => vec![("pet", pet.clone())],
@@ -580,7 +615,9 @@ impl Msg for SmithDone {
 
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
-            Self::SpiritOpen { stat, .. } => vec![("stat", Box::new(*stat))],
+            Self::SpiritOpen { stat, .. } | Self::SpiritWashKeep { stat, .. } => {
+                vec![("stat", Box::new(*stat))]
+            }
             _ => Vec::new(),
         }
     }

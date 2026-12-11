@@ -43,6 +43,8 @@ namespace Games.Core.Smith
         public List<(int slot, int qty)> Stones = new List<(int, int)>();
         /// <summary>Đổi hệ, Ghép Nhẫn, Linh thú: ô túi các món đặt vào cửa sổ.</summary>
         public List<int> Slots = new List<int>();
+        /// <summary>Tẩy Linh có Định Linh Phù: vị trí dòng giữ lại trong <see cref="SmithQuote.Choices"/> (−1: chưa chọn, không gửi).</summary>
+        public int Keep = -1;
 
         public int Opcode => Job switch
         {
@@ -69,6 +71,8 @@ namespace Games.Core.Smith
         public ulong Luong;
         /// <summary>Món sẽ ra (ô = 0).</summary>
         public List<ItemRow> Preview = new List<ItemRow>();
+        /// <summary>Lựa chọn phải chọn trước khi bắt đầu (Tẩy Linh có Định Linh Phù: các dòng giữ được); gói không có phần này là rỗng.</summary>
+        public List<string> Choices = new List<string>();
     }
 
     /// <summary>SmithResult (S2C 111): kết quả bắt đầu; món sau việc với ô túi của chúng.</summary>
@@ -122,7 +126,8 @@ namespace Games.Core.Smith
         /// SmithUpgrade 110: <c>u8 việc, u8 chế độ, u8 ô món, u8 ô bùa (255 không có), u8 n, n × {u8 ô đá, u16 số viên}</c>;
         /// SmithFuse 111: <c>u8 việc, u8 cửa sổ, u8 n, n × đá</c>; SmithSplit 112: <c>u8 việc, u8 ô món</c>;
         /// SmithTransmute 113: <c>u8 việc, u8 ô nguồn, u8 ô đích, u8 ô vật phẩm</c>; SmithReelement 116, SmithRingMerge 117:
-        /// <c>u8 việc, u8 n, n × u8 ô</c>; SmithSpirit 118: <c>u8 việc, u8 loại, u8 n, n × u8 ô</c>.
+        /// <c>u8 việc, u8 n, n × u8 ô</c>; SmithSpirit 118: <c>u8 việc, u8 loại, u8 n, n × u8 ô</c> (+ <c>u8 dòng giữ lại</c> của Tẩy Linh
+        /// khi đã chọn).
         /// </summary>
         public static byte[] Request(SmithRequest q)
         {
@@ -142,7 +147,10 @@ namespace Games.Core.Smith
                 case SmithJob.SpiritWash:
                 case SmithJob.SpiritRelease:
                     w.U8(q.Job - SmithJob.SpiritOpen);
-                    goto case SmithJob.Reelement;
+                    w.U8(q.Slots.Count);
+                    foreach (int s in q.Slots) w.U8(s);
+                    if (q.Job == SmithJob.SpiritWash && q.Keep >= 0) w.U8(q.Keep);
+                    break;
                 case SmithJob.Reelement:
                 case SmithJob.RingMerge:
                     w.U8(q.Slots.Count);
@@ -191,6 +199,7 @@ namespace Games.Core.Smith
                 case Opcodes.C2S.SmithSpirit:
                     q.Job = SmithJob.SpiritOpen + r.U8();
                     for (int i = 0, n = r.U8(); i < n; i++) q.Slots.Add(r.U8());
+                    if (q.Job == SmithJob.SpiritWash && !r.Done) q.Keep = r.U8();
                     break;
                 default:
                     q.Job = SmithJob.Transmute;
@@ -215,7 +224,7 @@ namespace Games.Core.Smith
 
         /// <summary>
         /// SmithQuote (S2C 110): <c>u8 việc, u8 sẵn sàng, str chữ, u8 tỉ lệ, u64 phí, u8 tiền phí, u64 Ken, u8 n</c>, n món sẽ ra
-        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món.
+        /// <c>u32 mã, str tên, u16 số lượng</c> + thuộc tính + chỉ số món; có lựa chọn thì thêm <c>u8 m, m × str</c>.
         /// </summary>
         public static SmithQuote Quote(byte[] payload)
         {
@@ -226,6 +235,8 @@ namespace Games.Core.Smith
             };
             int n = r.U8();
             for (int i = 0; i < n; i++) q.Preview.Add(ReadItem(r, 0));
+            if (!r.Done)
+                for (int i = 0, m = r.U8(); i < m; i++) q.Choices.Add(r.Str());
             r.End();
             return q;
         }
@@ -235,6 +246,11 @@ namespace Games.Core.Smith
             var w = new PacketWriter().U8((int)q.Job).U8(q.Ready ? 1 : 0).Str(q.Text).U8(q.Rate).U64(q.Fee).U8(q.FeeCurrency).U64(q.Luong)
                 .U8(q.Preview.Count);
             foreach (ItemRow it in q.Preview) WriteItem(w, it);
+            if (q.Choices.Count > 0)
+            {
+                w.U8(q.Choices.Count);
+                foreach (string c in q.Choices) w.Str(c);
+            }
             return w.ToArray();
         }
 

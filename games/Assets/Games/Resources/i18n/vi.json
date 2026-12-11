@@ -1587,6 +1587,9 @@
     }
   },
   "smith": {
+    "keep": {
+      "title": "Chọn dòng Khai Linh giữ lại"
+    },
     "batch": {
       "amount": "{n} {name}",
       "busy": "Đang ghép nhiều, bấm Dừng để dừng",
@@ -1658,7 +1661,7 @@
       "spirit_release": "Phóng sinh",
       "spirit_release_prompt": "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại 1 Khai Linh Đan mỗi cấp +",
       "spirit_wash": "Tẩy Linh",
-      "spirit_wash_prompt": "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh",
+      "spirit_wash_prompt": "Tẩy Linh: 1 thú cưng và 1 Tẩy Linh Phù\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 Định Linh Phù: giữ lại 1 dòng, thú về cấp của dòng đó, tốn 1 Tẩy Linh Phù mỗi cấp",
       "split": "Tách đá trang bị",
       "split_prompt": "Cần chọn trang bị đã nâng cấp",
       "transmute": "Chuyển hoá trang bị",

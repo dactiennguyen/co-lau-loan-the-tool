@@ -444,6 +444,11 @@ namespace Games.UI.Screens
         {
             if (_smith == null) return;
             if (_batch != null) { HudToast(SmithSpec.Batch.Busy); return; }
+            if (_smith.NeedsChoice)
+            {
+                KeepAsk();
+                return;
+            }
             SmithError check = _smith.StartCheck();
             if (check == SmithError.NothingPlaced) return;
             if (check != SmithError.None) { HudToast(SmithErrorText.Of(check)); return; }
@@ -469,6 +474,52 @@ namespace Games.UI.Screens
             if (_smith == null) return;
             _smith.Quote(q);
             Refresh();
+            if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();
+        }
+
+        GameObject _keepBox;
+
+        /// <summary>
+        /// Hộp chọn dòng giữ lại (Tẩy Linh có Định Linh Phù): tiêu đề, mỗi dòng server gửi một nút, "Hủy". Chọn thì hỏi giá lại kèm dòng
+        /// đã chọn; server trả báo giá sẵn sàng với thú xem trước.
+        /// </summary>
+        void KeepAsk()
+        {
+            if (_smith == null || _keepBox != null || !_smith.NeedsChoice) return;
+            _smith.ChoiceShown = true;
+            var choices = new List<string>(_smith.Choices);
+            Image block = UiKit.Image("Keep", CurrentRoot, new Color(0, 0, 0, 0));
+            UiKit.Stretch(block.rectTransform);
+            block.gameObject.AddComponent<UiModal>();
+            GameObject go = _keepBox = block.gameObject;
+            float w = Spec.Keep.W, h = Spec.Keep.H(choices.Count);
+            float x = (HudStageSpec.Width - w) / 2, y = (HudStageSpec.Height - h) / 2;
+            int border = DialogSpec.Notice.FrameBorder;
+            Image frame = UiKit.Nine(block.transform, "Box", DialogSpec.Notice.Frame, border, border, border, border, x, y, w, h, Edge.C);
+            frame.raycastTarget = true;
+            Transform fr = frame.transform;
+            UiKit.Txt(fr, "Label", SmithSpec.Keep.Title, TextStyle.Body(Spec.Keep.Font, Color.black, TextAnchor.MiddleCenter), 0, Spec.Keep.LabelTop, w,
+                Spec.Keep.LabelH);
+            void Close()
+            {
+                UnityEngine.Object.Destroy(go);
+                _keepBox = null;
+            }
+            float rx = (w - Spec.Keep.RowW) / 2;
+            for (int i = 0; i < choices.Count; i++)
+            {
+                int pick = i;
+                Btn(fr, choices[i], true, rx, Spec.Keep.RowY(i), Spec.Keep.RowW, Spec.Keep.RowH, () =>
+                {
+                    Close();
+                    if (_smith == null) return;
+                    _smith.ChooseKeep(pick);
+                    SmithAsk();
+                    DrawSmith();
+                });
+            }
+            Btn(fr, SmithSpec.Cancel, false, (w - Spec.Keep.ButtonW) / 2, Spec.Keep.RowY(choices.Count) + Spec.Keep.RowGap, Spec.Keep.ButtonW,
+                Spec.Keep.ButtonH, Close);
         }
 
         void OnSmithPreview(SmithPreview p)

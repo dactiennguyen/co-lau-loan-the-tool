@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Character;
 using Games.Core.Items;
 using Window = Games.Core.Smith.SmithSpec.Window;
@@ -231,8 +232,9 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
-        /// Linh thú (project đặt): Khai Linh, Tẩy Linh (thú + vật phẩm của việc), Phóng sinh (thú). Mỗi vai một ô, đặt món cùng vai thì
-        /// thay món cũ; chồng vật phẩm đặt cả chồng. Kết quả hiện lời của server (có dòng chỉ số vừa mở).
+        /// Linh thú (project đặt): Khai Linh, Tẩy Linh (thú + vật phẩm của việc, thêm Định Linh Phù), Phóng sinh (thú). Mỗi vai một ô,
+        /// đặt món cùng vai thì thay món cũ; Tẩy Linh nhận 2 chồng vật phẩm khác mã (Tẩy Linh Phù, Định Linh Phù: server nhận món nào là
+        /// gì), chồng thứ ba thay chồng đặt trước nhất. Chồng vật phẩm đặt cả chồng. Kết quả hiện lời của server (có dòng chỉ số vừa mở).
         /// </summary>
         sealed class SpiritRules : PairRules
         {
@@ -241,6 +243,9 @@ namespace Games.Core.Smith
             }
 
             public override bool IsSpirit => true;
+
+            /// <summary>Số chồng vật phẩm của Tẩy Linh: Tẩy Linh Phù và Định Linh Phù.</summary>
+            const int WashItems = SmithSpec.SpiritWashSlots - 1;
 
             /// <summary>Thú cưng, và (trừ Phóng sinh) vật phẩm không phải trang bị: mã Khai Linh Đan / Tẩy Linh Phù do server giữ.</summary>
             public override bool Accepts(SmithBench b, ItemStack bag) => Role(b, bag.ItemId) >= 0;
@@ -264,7 +269,13 @@ namespace Games.Core.Smith
             {
                 int role = Role(b, bag.ItemId);
                 if (role < 0) return SmithError.NotSuitable;
-                b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && Role(b, p.Item.ItemId) == role);
+                if (role == 1 && Mode == SmithMode.SpiritWash)
+                {
+                    b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && p.Item.ItemId == bag.ItemId);
+                    List<SmithPlaced> items = b.Grid.FindAll(p => p.Role == SmithRole.Stone && Role(b, p.Item.ItemId) == 1);
+                    if (items.Count >= WashItems) b.Grid.Remove(items[0]);
+                }
+                else b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && Role(b, p.Item.ItemId) == role);
                 b.Grid.Add(Unit(slot, bag, role == 0 ? 1 : bag.Quantity, SmithRole.Stone));
                 return SmithError.None;
             }

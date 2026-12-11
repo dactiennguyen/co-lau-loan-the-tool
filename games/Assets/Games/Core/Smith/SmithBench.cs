@@ -85,7 +85,7 @@ namespace Games.Core.Smith
         public string TabLabel => _rules.TabLabel;
         public string StartLabel => IsGrid ? SmithSpec.StartFuse : SmithSpec.StartUpgrade;
 
-        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 2, Phóng sinh 1.</summary>
+        /// <summary>Số ô lưới: 18, Tách đá 0, Luyện đá 24, Đổi hệ và Ghép Nhẫn 2, Khai Linh 2, Tẩy Linh 3, Phóng sinh 1.</summary>
         public int GridSize => _rules.GridSize;
 
         /// <summary>Có ô phải và mũi tên (<c>sqbm.r</c> = n &gt; 0): mọi cửa sổ của <c>sqjf</c> trừ Tách đá.</summary>
@@ -110,6 +110,34 @@ namespace Games.Core.Smith
         int _afterResultQuotes;
         /// <summary>Lời lúc trống server gửi gần nhất (cửa sổ Linh thú); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
         string? _emptyText;
+        readonly List<string> _choices = new List<string>();
+
+        /// <summary>
+        /// Tẩy Linh có Định Linh Phù (project đặt 11/12): các dòng giữ được server gửi ở lần hỏi giá khi chưa chọn dòng. Có lựa chọn thì
+        /// cửa sổ hiện hộp chọn; chọn xong hỏi giá lại kèm <see cref="Keep"/>.
+        /// </summary>
+        public IReadOnlyList<string> Choices => _choices;
+
+        public bool NeedsChoice => _choices.Count > 0;
+
+        /// <summary>Vị trí dòng giữ lại đã chọn trong <see cref="Choices"/>; −1 khi chưa chọn. Đổi món trong cửa sổ thì chọn lại.</summary>
+        public int Keep { get; private set; } = -1;
+
+        /// <summary>Cửa sổ đã tự mở hộp chọn cho các món đang đặt (đóng hộp thì không tự mở lại, bấm Kết hợp để mở).</summary>
+        public bool ChoiceShown { get; set; }
+
+        public void ChooseKeep(int index)
+        {
+            Keep = index;
+            Changed();
+        }
+
+        void ResetKeep()
+        {
+            Keep = -1;
+            ChoiceShown = false;
+            _choices.Clear();
+        }
 
         public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
         public static bool IsTransmuter(int id) => id >= SmithSpec.TransmuterFirst && id <= SmithSpec.TransmuterLast;
@@ -202,7 +230,9 @@ namespace Games.Core.Smith
         public SmithError Put(int slot, ItemStack bag, int qty)
         {
             SmithError error = _rules.Put(this, slot, bag, qty);
-            if (error == SmithError.None) Changed();
+            if (error != SmithError.None) return error;
+            ResetKeep();
+            Changed();
             return error;
         }
 
@@ -238,6 +268,7 @@ namespace Games.Core.Smith
             }
             else if (p == Target) Target = null;
             else if (!Grid.Remove(p)) return;
+            ResetKeep();
             Changed();
         }
 
@@ -260,6 +291,7 @@ namespace Games.Core.Smith
             Preview = null;
             Ready = false;
             Text = text;
+            ResetKeep();
             Changed();
         }
 
@@ -282,6 +314,7 @@ namespace Games.Core.Smith
             {
                 foreach (SmithPlaced p in Grid)
                     if (p.Role != SmithRole.Received) q.Slots.Add(p.Slot);
+                if (Mode == SmithMode.SpiritWash) q.Keep = Keep;
                 return q;
             }
             foreach (SmithPlaced p in Grid)
@@ -333,14 +366,23 @@ namespace Games.Core.Smith
             {
                 _afterResultQuotes--;
                 Ready = q.Ready;
+                SetChoices(q);
                 if (!q.Ready && !string.IsNullOrEmpty(q.Text)) Text = string.IsNullOrEmpty(Text) ? q.Text : Text + "\n|0|" + q.Text;
                 Changed();
                 return;
             }
             Text = q.Text ?? "";
             Ready = q.Ready;
+            SetChoices(q);
             if (Empty && AsksWhenEmpty) _emptyText = Text;
             Changed();
+        }
+
+        void SetChoices(SmithQuote q)
+        {
+            _choices.Clear();
+            if (q.Choices != null) _choices.AddRange(q.Choices);
+            if (_choices.Count == 0) ChoiceShown = false;
         }
 
         /// <summary>Lần hỏi giá tới chỉ để lấy xem trước cấp sau (server gửi UpgradePreview sau SmithQuote).</summary>
@@ -391,6 +433,7 @@ namespace Games.Core.Smith
             if (AsksAfterResult) _afterResultQuotes++;
             Grid.Clear();
             Preview = null;
+            ResetKeep();
             int next = _rules.TakeResult(this, r, stack);
             if (kept != null)
             {
@@ -444,6 +487,7 @@ namespace Games.Core.Smith
                 p.Item = c;
                 changed = true;
             }
+            if (removed) ResetKeep();
             if (removed || changed) Changed();
             return removed;
         }

@@ -53,12 +53,18 @@ pub(crate) fn quote_body(cat: &Catalog, job: Job, q: &Quote<String>) -> Vec<u8> 
         .u8(q.fee_currency as u8)
         .u64(q.luong)
         .u8(q.preview.len() as u8);
-    q.preview
+    let w = q.preview.iter().fold(w, |w, g| {
+        let w = w.u32(g.item_id).str(&cat.item_name(g.item_id)).u16(g.qty);
+        traits_and_stats(cat, w, g)
+    });
+    // Lựa chọn (Tẩy Linh có Định Linh Phù) chỉ gửi khi có: client cũ không đọc phần này, mà cũng không đặt được hai vật phẩm
+    // vào cửa sổ Tẩy Linh nên không bao giờ nhận.
+    if q.choices.is_empty() {
+        return w.into_bytes();
+    }
+    q.choices
         .iter()
-        .fold(w, |w, g| {
-            let w = w.u32(g.item_id).str(&cat.item_name(g.item_id)).u16(g.qty);
-            traits_and_stats(cat, w, g)
-        })
+        .fold(w.u8(q.choices.len() as u8), |w, c| w.str(c))
         .into_bytes()
 }
 
@@ -225,15 +231,17 @@ pub mod client {
             .into_bytes()
     }
 
-    /// SmithSpirit 118: `u8 việc, u8 loại, u8 n, n × u8 ô`.
-    pub fn smith_spirit(start: bool, job: u8, slots: &[u8]) -> Vec<u8> {
-        slots
-            .iter()
-            .fold(
-                Writer::new().u8(start as u8).u8(job).u8(slots.len() as u8),
-                |w, &s| w.u8(s),
-            )
-            .into_bytes()
+    /// SmithSpirit 118: `u8 việc, u8 loại, u8 n, n × u8 ô` (+ `u8 dòng giữ lại` của Tẩy Linh có Định Linh Phù).
+    pub fn smith_spirit(start: bool, job: u8, slots: &[u8], keep: Option<u8>) -> Vec<u8> {
+        let w = slots.iter().fold(
+            Writer::new().u8(start as u8).u8(job).u8(slots.len() as u8),
+            |w, &s| w.u8(s),
+        );
+        match keep {
+            Some(k) => w.u8(k),
+            None => w,
+        }
+        .into_bytes()
     }
 
     pub fn luong_menu(npc: u32) -> Vec<u8> {
@@ -255,6 +263,8 @@ pub mod client {
         pub fee_currency: u8,
         pub luong: u64,
         pub preview: Vec<BagRow>,
+        /// Lựa chọn (Tẩy Linh có Định Linh Phù); gói không có phần này là rỗng.
+        pub choices: Vec<String>,
     }
 
     pub fn read_smith_quote(payload: &[u8]) -> Option<QuoteInfo> {
@@ -268,7 +278,12 @@ pub mod client {
             fee_currency: rd.u8()?,
             luong: rd.u64()?,
             preview: rd.list_u8(|rd| read_item(rd, 0))?,
+            choices: Vec::new(),
         };
+        let mut q = q;
+        if !rd.done() {
+            q.choices = rd.list_u8(|rd| rd.str())?;
+        }
         rd.done().then_some(q)
     }
 

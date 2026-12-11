@@ -298,6 +298,9 @@ pub struct Quote<T = Vec<QuoteLine>> {
     pub fee_currency: Currency,
     pub luong: u64,
     pub preview: Vec<Grant>,
+    /// Lựa chọn người chơi phải chọn trước (Tẩy Linh có Định Linh Phù: các dòng giữ được); client hỏi giá lại kèm vị trí đã
+    /// chọn. Rỗng ở mọi việc khác.
+    pub choices: Vec<T>,
 }
 
 impl Quote {
@@ -310,16 +313,18 @@ impl Quote {
             fee_currency: Currency::XuKhoa,
             luong: 0,
             preview: Vec::new(),
+            choices: Vec::new(),
         }
     }
 }
 
 impl<T> Quote<T> {
-    /// Cùng báo giá với chữ đổi bằng `f` (server: dịch các dòng).
-    pub fn map_text<U>(self, f: impl FnOnce(T) -> U) -> Quote<U> {
+    /// Cùng báo giá với chữ (và chữ các lựa chọn) đổi bằng `f` (server: dịch các dòng).
+    pub fn map_text<U>(self, mut f: impl FnMut(T) -> U) -> Quote<U> {
         Quote {
             ready: self.ready,
             text: f(self.text),
+            choices: self.choices.into_iter().map(&mut f).collect(),
             rate: self.rate,
             fee: self.fee,
             fee_currency: self.fee_currency,
@@ -630,6 +635,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         fee_currency: Currency::XuKhoa,
         luong: plan.luong,
         preview: vec![after],
+        choices: Vec::new(),
     };
     finish(q, p, Ok(()))
 }
@@ -769,6 +775,7 @@ pub fn quote_fuse(cat: &Catalog, p: &Player, r: &FuseRequest) -> Quote {
         fee_currency: plan.fee_currency,
         luong: 0,
         preview,
+        choices: Vec::new(),
     };
     let enough = if plan.rate > cat.smith.fuse_min_rate {
         Ok(())
@@ -900,6 +907,7 @@ pub fn quote_split(cat: &Catalog, p: &Player, slot: u8) -> Quote {
         fee_currency: Currency::XuKhoa,
         luong: 0,
         preview: grants,
+        choices: Vec::new(),
     };
     finish(q, p, room)
 }
@@ -1027,6 +1035,7 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         fee_currency: Currency::XuKhoa,
         luong: 0,
         preview: vec![after],
+        choices: Vec::new(),
     };
     finish(q, p, Ok(()))
 }
