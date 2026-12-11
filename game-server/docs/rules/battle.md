@@ -71,7 +71,7 @@ bên vừa đi, kể cả viên bị nổ:
 ```text
 Đòn 3 kiếm  H = Tấn công × (1 + 0,0175 × (cấp bên đánh − cấp bên bị đánh)) × 200 / (200 + P.Thủ bên bị đánh)
             (hệ số cấp không dưới 0,1 [Đoán: chặn để không âm])
-Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))
+Hụt         1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / 130))   (mặc định; đổi được: #công-thức-hụt)
 Chí mạng    xác suất = Chí mạng %, sát thương × 1,5
 Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K = damage); nộ đầy thì phần kiếm gấp đôi;
             né và chí mạng theo cấu hình (mặc định không, như game gốc: #né-kỹ-năng, #chí-mạng-kỹ-năng)
@@ -81,8 +81,8 @@ Kỹ năng     H × (3 + S) / 3 + K (S kiếm bị phá hay rơi theo chuỗi; K
   nhân vật cấp 29, P.Thủ 24: 100 (test `hit3_matches_the_measured_hits`) [Đo].
 - Quái mặc định chí mạng 0%: quái game gốc không chí mạng lần nào trong 1644 đòn kiếm [Đo].
 - Quái game gốc khớp với né tránh −400…−130 [Suy luận].
-- Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `crit_cap`, `rage_full`, và
-  bốn ô chí mạng kỹ năng ([dưới](#chí-mạng-kỹ-năng)).
+- Các hệ số nằm trong `[battle]`: `level_gap`, `defense_k`, `miss_scale`, `crit_multiplier`, `crit_cap`, `rage_full`,
+  bốn ô công thức hụt ([dưới](#công-thức-hụt)) và bốn ô chí mạng kỹ năng ([dưới](#chí-mạng-kỹ-năng)).
 - `crit_cap` (mặc định 100 = không trần) là trần % chí mạng của mọi đòn, người và quái: Chí mạng lớn hơn thì tính bằng
   trần. Xem trước Khiêu chiến (`battle::pvp::preview`, trang quản trị) theo cùng trần [project đặt 11/12].
 - Game gốc không có luật khắc hệ nào đo được, nên server cũng không có; hệ của quái chỉ để hiện [Đo].
@@ -224,7 +224,9 @@ sửa được ở trang quản trị (Trận & nhân vật › Luật trận `/
 | `skill_crit_on_k` | true | nhân cả K; `false` = chỉ nhân phần kiếm `H × (3 + S) / 3` |
 | `crit_cap` | 100 | trần % chí mạng của mọi đòn (0–100), cả kỹ năng |
 
-- Tỉ lệ = min(Chí mạng × `skill_crit_rate` / 100, `crit_cap`). Chí mạng 40, rate 50: 20%; rate 200, trần 30: 30%.
+- Tỉ lệ = min(Chí mạng × `skill_crit_rate` / 100, `crit_cap`). Chí mạng 40, rate 50: 20%; rate 200, trần 30: 30%. Với
+  `crit_mode = "ratio"` Chí mạng nhân thêm phần còn lại sau Chí mạng bên bị đánh trước khi nhân rate
+  ([Công thức chí mạng](#công-thức-chí-mạng)).
 - Sát thương: nộ đầy gấp đôi phần kiếm trước, rồi chí mạng, rồi trừ hấp thụ (như đòn kiếm):
   `round((H × (3 + S) / 3 + K) × skill_crit_multiplier)` (hay `round(H × (3 + S) / 3 × skill_crit_multiplier) + K`).
 - Mọi trận (quái, boss, Bạch Hổ, Đấu Trường, Khiêu chiến) cùng luật. Quái theo Chí mạng của nó: mặc định 0 nên không chí
@@ -237,6 +239,71 @@ sửa được ở trang quản trị (Trận & nhân vật › Luật trận `/
   `skill_crit_chance_scales_the_crit_stat_and_stops_at_the_cap`, `crit_cap_limits_sword_crits_and_the_pvp_preview`,
   `mobs_and_duels_use_the_same_skill_crit_rule`, `tuning::tests_world::battle_skill_crit_edits_and_checks`.
 
+### Công thức chí mạng
+
+[project đặt 11/12, chủ game chốt; game gốc chỉ nhìn bên đánh]. Hai ô của `[battle]`, sửa ở trang quản trị (Luật trận,
+thẻ "Chí mạng"; áp từ lượt sau):
+
+| Ô | Mặc định | Nghĩa |
+|---|---|---|
+| `crit_mode` | `"flat"` | `flat` = Chí mạng bên đánh, như game gốc. `ratio` = chia theo Chí mạng bên bị đánh |
+| `crit_k` | 100 | `ratio`: bên bị đánh có bấy nhiêu Chí mạng thì Chí mạng bên đánh còn một nửa (> 0) |
+
+- `ratio`: tỉ lệ = min(Chí mạng bên đánh × `crit_k` / (`crit_k` + Chí mạng bên bị đánh), `crit_cap`).
+- Lý do: chủ game muốn hai bên cùng nhiều Chí mạng thì triệt tiêu bớt, chênh nhiều thì gần trần, nhưng không bao giờ về 0
+  (kiểu trừ thẳng làm 100% đánh 120% thành 0%, đã bỏ).
+- Ví dụ `crit_k` 100, `crit_cap` 95: 100% đánh 100% → 50%; 100% đánh 120% → 45%; 120% đánh 100% → 60%; 100% đánh 6% →
+  94%; 30% đánh 30% → 23%; đánh quái Chí mạng 0 giữ nguyên; quái Chí mạng 0 (152/164 quái production 11/12) không chí mạng.
+- Đòn kiếm, kỹ năng có K (nhân `skill_crit_rate`), quái, boss, PK và xem trước PvP của trang quản trị (`/sim/pvp`) cùng
+  công thức (`battle::crit_rate`). Mặc định `flat` nên dãy số trận như cũ.
+- Trang quản trị tính lại ở admin/src/lib/crit.ts và hiện bảng xem trước "Đòn kiếm chí mạng".
+- Test: `ratio_crit_shrinks_with_the_defenders_crit_but_never_to_zero`,
+  `tuning::tests_world::battle_crit_formula_edits_and_checks`.
+
+### Công thức hụt
+
+[project đặt 11/12, chủ game chốt; game gốc chỉ có công thức logistic]. Bốn ô của `[battle]`, sửa ở Trận & nhân vật ›
+Luật trận (`/battle`, thẻ "Sát thương"; khoá `battle`, áp từ lượt sau):
+
+| Ô | Mặc định | Nghĩa |
+|---|---|---|
+| `miss_mode` | `logistic` | `logistic` = game gốc; `ratio` = theo tỉ lệ |
+| `miss_k` | 3 | `ratio`: Chính xác nặng gấp bấy nhiêu Né tránh (> 0) |
+| `miss_min`, `miss_max` | 0, 100 | % hụt tối thiểu, tối đa của mọi đòn, cả hai công thức (0 ≤ min ≤ max ≤ 100) |
+
+```text
+logistic  hụt = 1 / (1 + e^(−(Né tránh − Chính xác) / miss_scale))
+ratio     hụt = miss_max% × Né tránh / (Né tránh + miss_k × Chính xác)      (số âm tính 0; Né tránh 0 thì 0)
+rồi       chặn trong miss_min% .. miss_max%
+```
+
+- Vì sao có `ratio`: logistic tính theo **hiệu** hai số nên bằng nhau đã hụt 50%, và một thang không hợp mọi cấp (thang
+  130 thì cấp cao chỉ còn 0% hay ~100%, thang 1000 thì người Chính xác cao vẫn hụt ~20%). Trên production 11/12: Lôi
+  (3,5 Chính xác mỗi Thân Pháp, công cũng từ Thân Pháp) Chính xác 3.000–5.000, Hỏa và Thủy dồn Sức mạnh / Nội lực chỉ
+  30–1.200; thang 1000 cho Thủy đánh Lôi hụt 72–89%, Hỏa đánh quái ngang cấp hụt 60–66%.
+- `ratio` chỉ theo **tỉ lệ** hai số: nhân cả hai lên thì hụt giữ nguyên, cấp nào cũng như nhau; không bao giờ quá
+  `miss_max`.
+- Ví dụ `ratio`, `miss_k` 3, 2–40% (số thật production 11/12):
+
+| Chính xác bên đánh / Né tránh bên bị đánh | logistic thang 1000 | ratio |
+|---|---|---|
+| bằng nhau | 50% | 10% |
+| Né tránh gấp đôi | 73% | 16% |
+| 40 (Thủy dồn Nội lực) / 1.365 (Ngưu Ma Thống Lĩnh) | 79% | 37% |
+| 536 / 1.803 (Thủy đánh Thủy, Khiêu chiến) | 78% | 21% |
+| 1.202 / 2.143 (Thủy đánh Lôi) | 72% | 15% |
+| 5.001 / 1.365 (Lôi đánh quái) | 2,6% | 3,3% |
+| quái 3.796 / 3.033 (Thủy cộng Thân Pháp) | 32% | 8% |
+
+- Mặc định (`logistic`, 0–100) đúng như game gốc, kể cả dãy số của trận: chặn 0..1 không đổi số nào.
+- Mọi trận (quái, boss, Bạch Hổ, Đấu Trường, Khiêu chiến) và xem trước Khiêu chiến của trang quản trị
+  (`battle::pvp::preview`) cùng công thức; kỹ năng có K bị né ở `skill_miss_rate`% số này ([dưới](#né-kỹ-năng)).
+- Client không tính hụt (server gửi cờ hụt), không cần bản client mới.
+- Code: `battle::miss_rate`; trang quản trị `admin/src/lib/miss.ts` cùng công thức. Test:
+  `default_miss_is_the_original_logistic`, `ratio_miss_stays_between_the_floor_and_the_ceiling`,
+  `miss_floor_and_ceiling_also_cap_the_logistic`, `tuning::tests_world::battle_miss_formula_edits_and_checks`,
+  `admin/src/lib/miss.test.ts`.
+
 ### Né kỹ năng
 
 [project đặt 11/12, chủ game chốt; game gốc không có: kỹ năng có K không hụt lần nào [Đo]]. Ô `skill_miss_rate` của
@@ -246,7 +313,8 @@ sửa được ở trang quản trị (Trận & nhân vật › Luật trận `/
 |---|---|---|
 | `skill_miss_rate` | 0 | % tỉ lệ hụt của đòn kiếm áp cho kỹ năng có K (0–100). 0 = luôn trúng như game gốc, 100 = né như đòn kiếm |
 
-- Tỉ lệ né = `skill_miss_rate` / 100 × 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`)).
+- Tỉ lệ né = `skill_miss_rate` / 100 × tỉ lệ hụt của đòn kiếm ([Công thức hụt](#công-thức-hụt); mặc định
+  1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`))).
   Ví dụ `miss_scale` 130: Né tránh bằng Chính xác thì đòn kiếm hụt 50%, `skill_miss_rate` 50 thì kỹ năng bị né 25%;
   người chơi Chính xác 30 đánh quái mặc định (Né tránh −250) thì đòn kiếm hụt 10,4%, rate 100 thì kỹ năng cũng 10,4%.
 - Bị né: cả kỹ năng gây 0 (phần kiếm và K), không chí mạng, nộ giữ nguyên, không hút máu, không hút nội lực, không làm

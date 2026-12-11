@@ -3,6 +3,8 @@
 import type { BattleRules, CharacterRules, ElementDef } from "@/types/rules";
 import type { PvpReq, PvpResult, PvpSide, PvpSideReq } from "@/types";
 import { elementStats } from "@/lib/elements";
+import { critRate } from "@/lib/crit";
+import { missRate } from "@/lib/miss";
 import { ELEMENTS_DEFAULT } from "./sampleRules";
 
 const PVP_DEFENSE_K = 227;
@@ -45,11 +47,11 @@ export function samplePvp(req: PvpReq, resolve: (s: PvpSideReq) => SampleFighter
   const [fa, fb] = [resolve(req.a), resolve(req.b)];
   const [sa, sb] = [sampleStats(fa, c, els), sampleStats(fb, c, els)];
   const side = (f: SampleFighter, s: ReturnType<typeof sampleStats>, o: ReturnType<typeof sampleStats>): PvpSide => {
-    const miss = 1 / (1 + Math.exp(-(o.evasion - s.accuracy) / b.miss_scale));
+    const miss = missRate(b, s.accuracy, o.evasion);
     const h = (s.attack * PVP_DEFENSE_K) / (PVP_DEFENSE_K + o.defense);
     const hit3 = s.attack ? Math.max(1, Math.round(h)) : 0;
     const crit3 = s.attack ? Math.max(1, Math.round(h * b.crit_multiplier)) : 0;
-    const crit = Math.min(s.crit, b.crit_cap) / 100;
+    const crit = critRate(b, s.crit, o.crit) / 100;
     const expected3 = (1 - miss) * ((1 - crit) * hit3 + crit * crit3);
     return {
       name: f.name,
@@ -84,7 +86,14 @@ export function samplePvp(req: PvpReq, resolve: (s: PvpSideReq) => SampleFighter
       mpMax: c.mp_max,
       rageFull: b.rage_full,
       critMultiplier: b.crit_multiplier,
+      critCap: b.crit_cap,
+      critMode: b.crit_mode ?? "flat",
+      critK: b.crit_k ?? 100,
+      missMode: b.miss_mode ?? "logistic",
       missScale: b.miss_scale,
+      missK: b.miss_k ?? 3,
+      missMin: b.miss_min ?? 0,
+      missMax: b.miss_max ?? 100,
       defenseK: PVP_DEFENSE_K,
       levelGap: 0,
       reviveHpPercent: b.revive_hp_percent,

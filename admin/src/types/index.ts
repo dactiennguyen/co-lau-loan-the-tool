@@ -2,6 +2,8 @@
 // Tài liệu đầy đủ: game-server/docs/admin-openapi.json, Swagger UI ở /swagger của cổng quản trị.
 
 import type { Restored } from "./alerts";
+import type { CritMode } from "@/lib/crit";
+import type { MissMode } from "@/lib/miss";
 import type { AiWeights, CharacterRules, ElementDef } from "./rules";
 
 /** Mọi response bọc dạng này; `api/http.ts` bóc `data` ra trước khi tới services. */
@@ -718,7 +720,7 @@ export interface PvpSide {
 }
 
 export interface PvpResult {
-  rules: { mpMax: number; rageFull: number; critMultiplier: number; missScale: number; defenseK: number; levelGap: number; reviveHpPercent: number };
+  rules: { mpMax: number; rageFull: number; critMultiplier: number; critCap: number; critMode: CritMode; critK: number; missMode: MissMode; missScale: number; missK: number; missMin: number; missMax: number; defenseK: number; levelGap: number; reviveHpPercent: number };
   a: PvpSide;
   b: PvpSide;
 }

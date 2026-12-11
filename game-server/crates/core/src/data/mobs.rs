@@ -122,6 +122,28 @@ impl<'de> Deserialize<'de> for Dropped {
     }
 }
 
+/// Công thức tỉ lệ hụt của `[battle]` (`miss_mode`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MissMode {
+    /// 1 / (1 + e^(−(Né tránh − Chính xác) / `miss_scale`)): game gốc [Đo].
+    #[default]
+    Logistic,
+    /// `miss_max` × Né tránh / (Né tránh + `miss_k` × Chính xác), số âm tính 0.
+    Ratio,
+}
+
+/// Công thức tỉ lệ chí mạng của `[battle]` (`crit_mode`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CritMode {
+    /// Chí mạng của bên đánh, không nhìn bên bị đánh: game gốc [Đo].
+    #[default]
+    Flat,
+    /// Chí mạng bên đánh × `crit_k` / (`crit_k` + Chí mạng bên bị đánh): hai bên cùng cao thì giảm bớt, không về 0.
+    Ratio,
+}
+
 /// `[battle]`. Sửa lúc chạy bằng khoá `battle` của trang quản trị (`tuning::BATTLE`): server đọc mỗi lượt nên trận
 /// đang đánh theo bản mới từ lượt sau, trừ `turn_secs` (client nhận lúc bắt đầu trận nên mỗi trận giữ số lúc vào
 /// trận: `Fight::turn`, `Live::turn_secs` của Khiêu chiến); `rage_full`,
@@ -134,12 +156,26 @@ pub struct BattleRules {
     pub level_gap: f64,
     pub defense_k: f64,
     pub miss_scale: f64,
+    /// Công thức hụt (`battle::miss_chance`, docs/rules/battle.md#công-thức-hụt): `logistic` như game gốc (theo hiệu Né
+    /// tránh − Chính xác và `miss_scale`), `ratio` theo tỉ lệ Né tránh / (Né tránh + `miss_k` × Chính xác) nhân
+    /// `miss_max`. Project đặt 11/12 theo chủ game.
+    pub miss_mode: MissMode,
+    /// `ratio`: Chính xác nặng gấp bấy nhiêu Né tránh (3 = hai số bằng nhau hụt ¼ `miss_max`).
+    pub miss_k: f64,
+    /// % hụt tối thiểu và tối đa của mọi đòn (cả hai công thức); 0 và 100 = không chặn, như game gốc.
+    pub miss_min: u32,
+    pub miss_max: u32,
     /// % tỉ lệ hụt của đòn kiếm (`battle::miss_chance`) áp cho đòn kỹ năng có K: 0 = kỹ năng luôn trúng (game gốc [Đo]),
     /// 100 = né như đòn kiếm, 50 = nửa. Project đặt 11/12 theo chủ game, docs/rules/battle.md#né-kỹ-năng.
     pub skill_miss_rate: u32,
     pub crit_multiplier: f64,
     /// Trần % chí mạng của mọi đòn (kiếm và kỹ năng): Chí mạng của bên đánh lớn hơn thì tính bằng số này. 100 = không trần.
     pub crit_cap: u32,
+    /// Công thức chí mạng (`battle::crit_chance`, docs/rules/battle.md#công-thức-chí-mạng): `flat` như game gốc (Chí mạng
+    /// bên đánh), `ratio` nhân thêm `crit_k` / (`crit_k` + Chí mạng bên bị đánh). Project đặt 11/12 theo chủ game.
+    pub crit_mode: CritMode,
+    /// `ratio`: Chí mạng bên bị đánh bằng số này thì Chí mạng bên đánh còn một nửa.
+    pub crit_k: f64,
     /// % Chí mạng của bên đánh áp cho đòn kỹ năng có K: 0 = kỹ năng không chí mạng (game gốc [Đo]), 100 = cùng tỉ lệ đòn
     /// kiếm, 200 = gấp đôi (vẫn không quá `crit_cap`). Project đặt 11/12 theo chủ game, docs/rules/battle.md#chí-mạng-kỹ-năng.
     pub skill_crit_rate: u32,
@@ -184,9 +220,15 @@ impl Default for BattleRules {
             level_gap: 0.0175,
             defense_k: 200.0,
             miss_scale: 130.0,
+            miss_mode: MissMode::Logistic,
+            miss_k: 3.0,
+            miss_min: 0,
+            miss_max: 100,
             skill_miss_rate: 0,
             crit_multiplier: 1.5,
             crit_cap: 100,
+            crit_mode: CritMode::Flat,
+            crit_k: 100.0,
             skill_crit_rate: 0,
             skill_crit_multiplier: 1.5,
             skill_crit_on_k: true,
@@ -429,6 +471,9 @@ pub(crate) fn check_battle(cat: &Catalog, out: &mut Vec<String>) {
     }
     if b.crit_cap > 100 {
         out.push("battle: crit_cap cần 0–100 (%)".into());
+    }
+    if b.miss_min > b.miss_max || b.miss_max > 100 {
+        out.push("battle: miss_min, miss_max cần 0 ≤ miss_min ≤ miss_max ≤ 100 (%)".into());
     }
     if b.skill_miss_rate > 100 {
         out.push("battle: skill_miss_rate cần 0–100 (% tỉ lệ hụt của đòn kiếm)".into());

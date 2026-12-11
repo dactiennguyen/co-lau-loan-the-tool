@@ -7,7 +7,7 @@ pub mod rewards;
 pub use messages::{BattleError, BattleNotice};
 
 use crate::action::GameError;
-use crate::data::{BattleRules, BuffStat, Catalog, MobDef, SkillDef};
+use crate::data::{BattleRules, BuffStat, Catalog, CritMode, MissMode, MobDef, SkillDef};
 use crate::match3::{self, piece, AiWeights, Board, Move, RandomRefill, SIZE};
 use crate::rng::Rng;
 
@@ -103,9 +103,32 @@ fn more(v: f64, pct: u32) -> f64 {
     v * (100 + pct) as f64 / 100.0
 }
 
+/// Xác suất (0..1) đòn kiếm của `a` vào `d` hụt, theo `[battle] miss_mode` rồi chặn trong `miss_min`..`miss_max`%
+/// (docs/rules/battle.md#công-thức-hụt). Mặc định (`logistic`, 0–100%) đúng như game gốc.
 pub fn miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f64 {
-    let z = (d.evasion as f64 - a.accuracy as f64) / r.miss_scale;
-    1.0 / (1.0 + (-z).exp())
+    miss_rate(a.accuracy, d.evasion, r)
+}
+
+/// [`miss_chance`] theo Chính xác bên đánh và Né tránh bên bị đánh.
+pub fn miss_rate(accuracy: i32, evasion: i32, r: &BattleRules) -> f64 {
+    let max = r.miss_max.min(100) as f64 / 100.0;
+    let min = (r.miss_min as f64 / 100.0).min(max);
+    let p = match r.miss_mode {
+        MissMode::Logistic => {
+            let z = (evasion as f64 - accuracy as f64) / r.miss_scale;
+            1.0 / (1.0 + (-z).exp())
+        }
+        MissMode::Ratio => {
+            let e = evasion.max(0) as f64;
+            let a = accuracy.max(0) as f64;
+            if e <= 0.0 {
+                0.0
+            } else {
+                max * e / (e + r.miss_k * a)
+            }
+        }
+    };
+    p.clamp(min, max)
 }
 
 /// Âm, NaN thành 0; quá lớn thành u32::MAX.
@@ -139,14 +162,33 @@ pub(crate) fn skill_miss_chance(a: &Fighter, d: &Fighter, r: &BattleRules) -> f6
     miss_chance(a, d, r) * r.skill_miss_rate.min(100) as f64 / 100.0
 }
 
-/// % chí mạng đòn kiếm của `atk`: Chí mạng của nó, không quá `crit_cap`.
-pub(crate) fn crit_chance(atk: &Fighter, rules: &BattleRules) -> f64 {
-    atk.crit.min(rules.crit_cap) as f64
+/// % chí mạng đòn kiếm của `atk` vào `def`, không quá `crit_cap` (docs/rules/battle.md#công-thức-chí-mạng).
+pub fn crit_chance(atk: &Fighter, def: &Fighter, rules: &BattleRules) -> f64 {
+    crit_rate(atk.crit, def.crit, rules)
 }
 
-/// % chí mạng đòn kỹ năng có K của `atk`: `skill_crit_rate`% Chí mạng của nó, không quá `crit_cap` (0 = như game gốc).
-pub(crate) fn skill_crit_chance(atk: &Fighter, rules: &BattleRules) -> f64 {
-    (atk.crit as f64 * rules.skill_crit_rate as f64 / 100.0).min(rules.crit_cap as f64)
+/// [`crit_chance`] theo Chí mạng bên đánh và bên bị đánh. `flat` (mặc định): đúng Chí mạng bên đánh như game gốc;
+/// `ratio`: nhân `crit_k` / (`crit_k` + Chí mạng bên bị đánh).
+pub fn crit_rate(atk_crit: u32, def_crit: u32, rules: &BattleRules) -> f64 {
+    match rules.crit_mode {
+        CritMode::Flat => atk_crit.min(rules.crit_cap) as f64,
+        CritMode::Ratio => (atk_crit as f64 * resist(def_crit, rules)).min(rules.crit_cap as f64),
+    }
+}
+
+/// Phần Chí mạng bên đánh còn lại sau Chí mạng bên bị đánh (`ratio`).
+fn resist(def_crit: u32, rules: &BattleRules) -> f64 {
+    rules.crit_k / (rules.crit_k + def_crit as f64)
+}
+
+/// % chí mạng đòn kỹ năng có K của `atk` vào `def`: `skill_crit_rate`% của [`crit_rate`] trước trần, không quá
+/// `crit_cap` (0 = như game gốc).
+pub(crate) fn skill_crit_chance(atk: &Fighter, def: &Fighter, rules: &BattleRules) -> f64 {
+    let base = match rules.crit_mode {
+        CritMode::Flat => atk.crit as f64,
+        CritMode::Ratio => atk.crit as f64 * resist(def.crit, rules),
+    };
+    (base * rules.skill_crit_rate as f64 / 100.0).min(rules.crit_cap as f64)
 }
 
 /// Sát thương đòn kỹ năng có K trước hấp thụ: phần kiếm `kiem` (đã tính nộ) cộng `k`, chí mạng thì nhân
@@ -185,7 +227,7 @@ fn sword_hit(
         h.blocked = true;
     } else {
         let mut d = more(swords as f64 * base_hit(pvp, atk, def, rules) / 3.0, vs_mob);
-        if rng.next_f64() * 100.0 < crit_chance(atk, rules) {
+        if rng.next_f64() * 100.0 < crit_chance(atk, def, rules) {
             d *= rules.crit_multiplier;
             h.crit = true;
         }
@@ -616,7 +658,7 @@ impl Battle {
                         me.rage = 0;
                     }
                     // Chỉ bốc số khi có thể chí mạng: mặc định (0%) và quái không chí mạng giữ nguyên dãy số cũ.
-                    let chance = skill_crit_chance(&atk, rules);
+                    let chance = skill_crit_chance(&atk, &def, rules);
                     crit = chance > 0.0 && self.rng.next_f64() * 100.0 < chance;
                     damage = skill_damage(h * (3 + swords) as f64 / 3.0, k, crit, rules);
                 }

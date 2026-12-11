@@ -239,8 +239,14 @@ rage_full = 100       # nộ đầy: đòn kiếm (hay phần kiếm của kỹ 
 level_gap = 0.0175
 defense_k = 200.0
 miss_scale = 130.0
+miss_mode = "logistic" # công thức hụt (battle.md#công-thức-hụt): "logistic" game gốc, "ratio" theo tỉ lệ
+miss_k = 3.0          # ratio: Chính xác nặng gấp bấy nhiêu Né tránh
+miss_min = 0          # % hụt tối thiểu, tối đa mọi đòn; 0 và 100 = không chặn (game gốc)
+miss_max = 100
 crit_multiplier = 1.5
 crit_cap = 100        # trần % chí mạng mọi đòn
+crit_mode = "flat"    # công thức chí mạng (battle.md#công-thức-chí-mạng): "flat" game gốc, "ratio" chia theo bên bị đánh
+crit_k = 100.0        # ratio: Chí mạng bên bị đánh bằng số này thì Chí mạng bên đánh còn một nửa
 skill_miss_rate = 0   # né kỹ năng (battle.md#né-kỹ-năng): % tỉ lệ hụt đòn kiếm áp cho kỹ năng, 0 = game gốc
 skill_crit_rate = 0   # chí mạng kỹ năng (battle.md#chí-mạng-kỹ-năng): % Chí mạng áp cho kỹ năng, 0 = game gốc
 skill_crit_multiplier = 1.5
@@ -365,6 +371,6 @@ kỹ năng học trước không có, khác hệ hay quay vòng; quái tỷ thí
   có ít nhất một hiệu ứng.
 - Quái: cấp 1..=cấp tối đa, `hp` > 0; đồ rơi có thật, số lượng > 0, `chance` trong 0..1.
 - `[battle]`: `turn_secs`, `rage_full`, `mob_skill_level` > 0; `lose_hp_percent` 1..=100; `mob_skill_chance`,
-  `wear_skill_chance`, `wear_hit_chance` trong 0..=1; `defense_k`, `miss_scale` > 0.
+  `wear_skill_chance`, `wear_hit_chance` trong 0..=1; `defense_k`, `miss_scale`, `miss_k`, `crit_k` > 0; `miss_min` ≤ `miss_max` ≤ 100.
 - `[[ai_tier]]`: ít nhất một bậc, `max_level` tăng dần; mọi trọng số AI hữu hạn.
 - Nhiệm vụ: có tên, có NPC giao; bước có `text`; `count`, `amount` > 0; cấp của bước `level` trong 1..=cấp tối đa.

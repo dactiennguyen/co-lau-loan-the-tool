@@ -57,7 +57,7 @@ fn landed(h: f64, mul: f64, absorb: u32) -> u32 {
 pub fn preview(a: &Fighter, d: &Fighter, r: &BattleRules) -> Preview {
     let miss = super::miss_chance(a, d, r);
     let blocked = d.block.min(100) as f64 / 100.0;
-    let crit = super::crit_chance(a, r) / 100.0;
+    let crit = super::crit_chance(a, d, r) / 100.0;
     let h = pvp_hit3(a, d);
     let (hit3, crit3) = if a.attack == 0 {
         (0, 0)

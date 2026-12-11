@@ -27845,12 +27845,33 @@
           "mpMax",
           "rageFull",
           "critMultiplier",
+          "critCap",
+          "critMode",
+          "critK",
+          "missMode",
           "missScale",
+          "missK",
+          "missMin",
+          "missMax",
           "defenseK",
           "levelGap",
           "reviveHpPercent"
         ],
         "properties": {
+          "critCap": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Trần % chí mạng (`[battle] crit_cap`).",
+            "minimum": 0
+          },
+          "critK": {
+            "type": "number",
+            "format": "double"
+          },
+          "critMode": {
+            "type": "string",
+            "description": "Công thức chí mạng (`[battle] crit_mode`): `flat` = Chí mạng bên đánh; `ratio` = Chí mạng bên đánh × `crit_k` /\n(`crit_k` + Chí mạng bên bị đánh). Rồi chặn ở `crit_cap`.\n`flat` hay `ratio`."
+          },
           "critMultiplier": {
             "type": "number",
             "format": "double"
@@ -27864,10 +27885,27 @@
             "type": "number",
             "format": "double"
           },
+          "missK": {
+            "type": "number",
+            "format": "double"
+          },
+          "missMax": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "missMin": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "missMode": {
+            "type": "string",
+            "description": "Công thức hụt (`[battle] miss_mode`): `logistic` = 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) /\n`miss_scale`)); `ratio` = `miss_max`% × Né tránh / (Né tránh + `miss_k` × Chính xác). Rồi chặn trong\n`miss_min`..`miss_max`%.\n`logistic` hay `ratio`."
+          },
           "missScale": {
             "type": "number",
-            "format": "double",
-            "description": "Hụt = 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`))."
+            "format": "double"
           },
           "mpMax": {
             "type": "integer",
