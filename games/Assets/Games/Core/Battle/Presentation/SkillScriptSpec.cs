@@ -16,6 +16,9 @@ namespace Games.Core.Battle.Presentation
         public const int ShockReach = 60, ShockDrop = 6, PoisonDrop = 6;
         public const int PhoenixRow = 7;
         public const int ChainLifeBase = 15, ChainHitBase = 9, ChainStep = 5;
+        // Chủ game đặt 11/12, khác gốc: chuỗi sét 2000 chỉ dài theo tối đa 4 điểm (mức cấp 1, phá 3 quân); phá nhiều quân hơn thì
+        // các tia hiện dày hơn trong cùng khoảng đó (SkillChain.RevealWait), để chiêu Lôi cấp cao không chờ 2,5 s mỗi lần.
+        public const int ChainPacedPoints = 4;
         public const int PillarDelayBase = 15, PillarDelayStep = 2, PillarDelayRandom = 10;
         public const int OrbDelay = 0;
         public const int PillarBodyRaise = 10, PillarBodyLead = 15;

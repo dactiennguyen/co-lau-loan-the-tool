@@ -367,6 +367,11 @@ kỹ năng đó. [file] Logic là [bin-native], địa chỉ kèm theo.
   tại (420, 228) neo 17 → x 421…434, y 228…255. Remake: `LegacyImages.VisibleTopLeft` (cùng quy tắc với
   `FighterMotion.RageFrontTopLeft`). [bin-native, sửa 01/12]
 - **Tấm 2000099:** động tác 0 hộp 96×100, neo 3, `[0,0,1,1]`.
+- **Remake khác gốc (chủ game đặt 11/12):** đời chuỗi, bước trúng đòn và chờ trận tính theo **tối đa 4 điểm**
+  (`SkillScriptSpec.ChainPacedPoints`): `đời = 15 + 5·min(n, 4)`, trúng ở `9 + 5·min(n, 4)`. Tới 4 điểm (cấp 1, phá 1–3 quân) giữ
+  đúng gốc, 6 bước một tia. Nhiều điểm hơn thì 18 bước (khoảng của 4 điểm) chia đều cho các tia, ít nhất 1 bước một tia
+  (`SkillChain.RevealWait`). Cấp 20 phá 12–14 quân: gốc đời 80–90 bước, chờ 58–65 tick (2,3–2,6 s); remake đời 35 bước, chờ 28 tick
+  (1,12 s). Test: `LoiSkillTests.Chain_2000_with_many_broken_cells_lasts_like_four_points`.
 
 ### `sqoa`: 2004 Chấn Lôi Ma Công
 

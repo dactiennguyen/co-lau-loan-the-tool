@@ -17,15 +17,17 @@ namespace Games.Core.Battle.Presentation
 
     public sealed class ChainClock
     {
-        public int Shown = 1, Life, Wait = ChainFx.Reveal, Blink, Phase, Tick;
+        public int Shown = 1, Life, Wait, Blink, Phase, Tick;
         public bool Running = true;
-        readonly int _points;
+        readonly int _points, _reveal;
 
         public int SparkTick => Tick - 1;
 
         public ChainClock(int points, int life)
         {
             _points = points;
+            _reveal = SkillChain.RevealWait(points);
+            Wait = _reveal;
             Life = life;
         }
 
@@ -36,7 +38,7 @@ namespace Games.Core.Battle.Presentation
             else
             {
                 if (Shown < _points) Shown++;
-                Wait = ChainFx.Reveal;
+                Wait = _reveal;
             }
             if (Life >= 1 && --Life == 0) Running = false;
             if (Blink >= 1) Blink--;
@@ -51,6 +53,15 @@ namespace Games.Core.Battle.Presentation
 
     public static class SkillChain
     {
+        /// <summary>Số bước chờ giữa hai tia. Tới <see cref="SkillScriptSpec.ChainPacedPoints"/> điểm như gốc (<c>u = 5</c>, 6 bước một
+        /// tia); nhiều điểm hơn thì chia đều khoảng của 4 điểm (18 bước) cho mọi tia, ít nhất 1 bước một tia (chủ game đặt 11/12).</summary>
+        public static int RevealWait(int points)
+        {
+            if (points <= SkillScriptSpec.ChainPacedPoints) return ChainFx.Reveal;
+            int span = (ChainFx.Reveal + 1) * (SkillScriptSpec.ChainPacedPoints - 1);
+            return Math.Max(1, span / (points - 1)) - 1;
+        }
+
         public static void Walk(int x, int y, int nx, int ny, List<ChainPiece> into)
         {
             for (int guard = 0; guard < 1000; guard++)

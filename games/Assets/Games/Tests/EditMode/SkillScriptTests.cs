@@ -315,7 +315,8 @@ namespace Games.Tests
                 Assert.AreEqual(7, A74(4007, Two, None, 0, 0));
                 Assert.AreEqual(20, A74(2007, Three, None, 3, 8, 1), "2007: M − 3, M = 23 (bước 2i không tính)");
                 Assert.AreEqual(12, A74(2007, Three, None, 0, 0, 0));
-                Assert.AreEqual(47, A74(2000, None, Six), "2000: 5n + 12, n = 6 ô + đích");
+                Assert.AreEqual(32, A74(2000, None, Six), "2000: gốc 5n + 12 với n = 6 ô + đích = 47; remake n tối đa 4 (chủ game 11/12) → 32");
+                Assert.AreEqual(27, A74(2000, None, new[] { 0, 9 }), "2000 ≤ 4 điểm như gốc: n = 2 ô + đích, 5·3 + 12 = 27");
             }
 
             [Test]

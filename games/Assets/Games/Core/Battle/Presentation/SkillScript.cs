@@ -326,8 +326,9 @@ namespace Games.Core.Battle.Presentation
             }
             xs[count - 1] = tx;
             ys[count - 1] = ty;
-            int life = SkillScriptSpec.ChainLifeBase + SkillScriptSpec.ChainStep * count;
-            plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, life, SkillScriptSpec.ChainHitBase + SkillScriptSpec.ChainStep * count));
+            int paced = Math.Min(count, SkillScriptSpec.ChainPacedPoints);
+            int life = SkillScriptSpec.ChainLifeBase + SkillScriptSpec.ChainStep * paced;
+            plan.Hits.Add(new SkillHit(SkillHitKind.Struck, t, life, SkillScriptSpec.ChainHitBase + SkillScriptSpec.ChainStep * paced));
             SkillSpawn chain = Add(plan, 2000, SkillFx.Chain, tx, ty, tx, ty, life, stage.Zoom, tx, ty);
             chain.Xs = xs;
             chain.Ys = ys;

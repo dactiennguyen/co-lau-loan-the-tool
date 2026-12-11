@@ -85,6 +85,47 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Chain_2000_with_many_broken_cells_lasts_like_four_points()
+        {
+            int[] many = Enumerable.Range(0, 14).Select(i => Cell(i / 8, i % 8)).ToArray();
+            SkillPlan p = Plan(2000, 0, None, many);
+            SkillSpawn c = p.Spawns.Single();
+            Assert.AreEqual(15, c.Xs.Length, "14 ô + đích");
+            Assert.AreEqual(15 + 5 * 4, c.Delay, "chủ game 11/12: đời chuỗi tính tối đa 4 điểm (gốc 15 + 5·15 = 90)");
+            Assert.AreEqual((1, 35, 9 + 5 * 4), (p.Hits[0].Side, p.Hits[0].Count, p.Hits[0].Ticks));
+            Assert.AreEqual(35 - 3, p.Wait);
+            Assert.AreEqual(15 + 5 * 3, Plan(2000, 0, None, new[] { Cell(0, 0), Cell(1, 1) }).Spawns.Single().Delay, "≤ 4 điểm: như gốc");
+        }
+
+        [Test]
+        public void Chain_reveal_spreads_many_points_over_the_four_point_span()
+        {
+            Assert.AreEqual(5, SkillChain.RevealWait(4), "≤ 4 điểm: u = 5 như gốc");
+            Assert.AreEqual(3, SkillChain.RevealWait(5), "18 bước / 4 tia = 4 bước một tia");
+            Assert.AreEqual(0, SkillChain.RevealWait(15), "18 / 14 → mỗi bước một tia");
+
+            var clock = new ChainClock(15, 35);
+            int allShownAt = -1;
+            for (int k = 1; k <= 35; k++)
+            {
+                clock.Step();
+                if (allShownAt < 0 && clock.Shown == 15) allShownAt = k;
+            }
+            Assert.AreEqual(14, allShownAt);
+            Assert.IsFalse(clock.Running);
+
+            var five = new ChainClock(5, 35);
+            var shown = new List<int>();
+            for (int k = 0; k < 16; k++)
+            {
+                five.Step();
+                shown.Add(five.Shown);
+            }
+            CollectionAssert.AreEqual(new[] { 1, 1, 1, 2, 2, 2, 2, 3 }, shown.Take(8).ToArray());
+            Assert.AreEqual(5, shown[15]);
+        }
+
+        [Test]
         public void Vertical_chain_piece_anchors_on_the_unturned_size_then_moves_right_by_w_minus_h()
         {
             Assert.AreEqual((421f, 228f), LegacyImages.VisibleTopLeft(420, 228, 27, 13, 17, true),
