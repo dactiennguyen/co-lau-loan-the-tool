@@ -247,7 +247,8 @@ pub struct StatChange {
 pub struct SkillUse {
     pub id: u32,
     pub mp: u32,
-    /// K: kỹ năng có K > 0 đánh `W × (3 + số kiếm ăn được) + K`, không hụt, không chí mạng.
+    /// K: kỹ năng có K > 0 đánh `W × (3 + số kiếm ăn được) + K`, không hụt; chí mạng theo `[battle] skill_crit_*`
+    /// (mặc định không, như game gốc).
     pub damage: u32,
     pub heal: u32,
     pub heal_percent: u32,
