@@ -96,11 +96,11 @@ namespace Games.UI.Screens
         internal void UnlinkSend() => _autoTransport.Linked = false;
 
         /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, chờ nhặt, tìm quái) đếm lại từ đầu;
-        /// không tự động thì nhặt rương sau trận đánh tay (<see cref="PickAfterManualFight"/>).</summary>
+        /// không tự động hay tự động đang tạm dừng (trận đó là trận đánh tay) thì nhặt rương sau trận (<see cref="PickAfterManualFight"/>).</summary>
         internal void BattleLeft()
         {
             ResetAfter();
-            if (!AutoFarm.Active) _manualSince = AutoNow;
+            if (!AutoFarm.Active || AutoFarm.Paused) _manualSince = AutoNow;
         }
 
         /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
@@ -274,11 +274,9 @@ namespace Games.UI.Screens
         {
             if (Host._view != null && App != null && App.TakeAutoResume() is AutoResume resume) Restore(resume);
             if (Host._view == null || Host._free) return;
-            if (!AutoFarm.Active)
-            {
-                PickAfterManualFight(AutoNow);
-                return;
-            }
+            // Tạm dừng (chạm màn hình) rồi đánh tay cũng nhặt như lúc không tự động; Tiếp tục thì ResetAfter bỏ phần nhặt này.
+            if (!AutoFarm.Active || AutoFarm.Paused) PickAfterManualFight(AutoNow);
+            if (!AutoFarm.Active) return;
             long now = AutoNow;
             AutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (AutoFarm.Phase)

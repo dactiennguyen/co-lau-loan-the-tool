@@ -78,6 +78,20 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Stop_after_battle_is_not_undone_by_a_disconnect()
+        {
+            // Bấm "Dừng sau trận" rồi tắt màn hình: mất kết nối giữa trận, tự nối lại không được đánh tiếp.
+            Run(Mobs(7), 5, 0);
+            Assert.IsTrue(_farm.EnteredBattle());
+            Assert.AreEqual(AutoFarmController.BarTap.StopAfterBattle, _farm.TapBar(true, true, 5, 0, 0));
+            int sent = _io.Payloads.Count;
+            Assert.IsNull(_farm.Suspend(1000), "đã bấm Dừng sau trận: không có gì để chạy lại");
+            Assert.IsFalse(_farm.Active);
+            Assert.IsFalse(_farm.StopAfterBattle);
+            Assert.AreEqual(sent, _io.Payloads.Count, "kết nối đã mất: không gửi gói dừng");
+        }
+
+        [Test]
         public void Paused_auto_comes_back_paused_without_a_packet_and_resumes_on_tap()
         {
             Run(Mobs(7), 5, 2);

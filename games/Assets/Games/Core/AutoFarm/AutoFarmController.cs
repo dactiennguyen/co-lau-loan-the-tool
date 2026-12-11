@@ -67,11 +67,12 @@ namespace Games.Core.AutoFarm
         /// <summary>
         /// Mất kết nối và sắp tự nối lại (games/README.md#kết-nối-lại): dừng như <see cref="Stop"/> mà không gửi gói (kết nối đã mất,
         /// server cũng đã dừng phần của nó), giữ cài đặt trong trận (<see cref="Play"/>), giờ và số trận. Trả cài đặt đang chạy (kể
-        /// cả lúc tạm dừng) để <see cref="Restore"/> sau khi vào lại game; null khi không tự động.
+        /// cả lúc tạm dừng) để <see cref="Restore"/> sau khi vào lại game; null khi không tự động, hay khi đã bấm "Dừng sau trận"
+        /// (mất kết nối là trận đã hết: vào lại không đánh tiếp, đúng lệnh người chơi đã bấm).
         /// </summary>
         public AutoResume? Suspend(long nowMs)
         {
-            AutoResume? resume = Active && Running != null ? new AutoResume(Running.Copy(), Map, Paused) : null;
+            AutoResume? resume = Active && Running != null && !StopAfterBattle ? new AutoResume(Running.Copy(), Map, Paused) : null;
             Stop(nowMs);
             return resume;
         }
