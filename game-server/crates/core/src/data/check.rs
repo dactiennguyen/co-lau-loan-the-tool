@@ -208,6 +208,8 @@ impl Catalog {
             ("level_gap", b.level_gap),
             ("defense_k", b.defense_k),
             ("miss_scale", b.miss_scale),
+            ("miss_k", b.miss_k),
+            ("crit_k", b.crit_k),
             ("crit_multiplier", b.crit_multiplier),
             ("skill_crit_multiplier", b.skill_crit_multiplier),
             ("mob_exp_mul", b.mob_exp_mul),
@@ -241,8 +243,8 @@ impl Catalog {
                 out.push(format!("hệ {}: crit_agility_divisor phải lớn hơn 0", e.id));
             }
         }
-        if b.defense_k <= 0.0 || b.miss_scale <= 0.0 {
-            out.push("battle: defense_k và miss_scale phải lớn hơn 0".into());
+        if b.defense_k <= 0.0 || b.miss_scale <= 0.0 || b.miss_k <= 0.0 || b.crit_k <= 0.0 {
+            out.push("battle: defense_k, miss_scale, miss_k và crit_k phải lớn hơn 0".into());
         }
     }
 }

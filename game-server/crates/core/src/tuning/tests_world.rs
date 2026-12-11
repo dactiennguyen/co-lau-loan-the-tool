@@ -566,3 +566,102 @@ fn battle_skill_miss_edits_and_checks() {
     let next = patched(&def, &def, &Patch::from_json(BATTLE, &old).unwrap()).unwrap();
     assert_eq!(next.battle.skill_miss_rate, 0);
 }
+
+/// Công thức hụt (`miss_mode`, `miss_k`, `miss_min`, `miss_max`; project đặt 11/12) sửa được ở khoá `battle`; bản sửa cũ
+/// thiếu ô thì như game gốc.
+#[test]
+fn battle_miss_formula_edits_and_checks() {
+    let def = cat();
+    assert_eq!(
+        (
+            def.battle.miss_mode,
+            def.battle.miss_min,
+            def.battle.miss_max
+        ),
+        (crate::data::MissMode::Logistic, 0, 100),
+        "world.toml giữ luật game gốc"
+    );
+    let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    assert_eq!(v["miss_mode"], json!("logistic"), "trang quản trị thấy ô");
+    v["miss_mode"] = json!("ratio");
+    v["miss_k"] = json!(2.5);
+    v["miss_min"] = json!(2);
+    v["miss_max"] = json!(40);
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &v).unwrap()).unwrap();
+    assert_eq!(next.battle.miss_mode, crate::data::MissMode::Ratio);
+    assert_eq!(
+        (
+            next.battle.miss_k,
+            next.battle.miss_min,
+            next.battle.miss_max
+        ),
+        (2.5, 2, 40)
+    );
+    for (k, val, why) in [
+        ("miss_min", json!(50), "miss_min, miss_max cần"),
+        ("miss_max", json!(101), "miss_min, miss_max cần"),
+        ("miss_k", json!(0), "miss_k và crit_k phải lớn hơn 0"),
+    ] {
+        let mut bad = v.clone();
+        bad[k] = val;
+        let e = patched(&def, &def, &Patch::from_json(BATTLE, &bad).unwrap()).unwrap_err();
+        assert!(e.iter().any(|x| x.contains(why)), "{k}: {e:?}");
+    }
+    let mut wrong = v.clone();
+    wrong["miss_mode"] = json!("linear");
+    assert!(Patch::from_json(BATTLE, &wrong).is_err());
+    let mut old = v;
+    for k in ["miss_mode", "miss_k", "miss_min", "miss_max"] {
+        old.as_object_mut().unwrap().remove(k);
+    }
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &old).unwrap()).unwrap();
+    assert_eq!(
+        (
+            next.battle.miss_mode,
+            next.battle.miss_k,
+            next.battle.miss_min,
+            next.battle.miss_max
+        ),
+        (crate::data::MissMode::Logistic, 3.0, 0, 100)
+    );
+}
+
+/// `crit_mode`, `crit_k` sửa được ở khoá `battle`; `crit_k` phải lớn hơn 0; bản sửa cũ không có hai ô thì giữ như game
+/// gốc (`flat`, 100).
+#[test]
+fn battle_crit_formula_edits_and_checks() {
+    let def = cat();
+    assert_eq!(
+        def.battle.crit_mode,
+        crate::data::CritMode::Flat,
+        "world.toml giữ luật game gốc"
+    );
+    let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
+    assert_eq!(v["crit_mode"], json!("flat"), "trang quản trị thấy ô");
+    v["crit_mode"] = json!("ratio");
+    v["crit_k"] = json!(80.0);
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &v).unwrap()).unwrap();
+    assert_eq!(
+        (next.battle.crit_mode, next.battle.crit_k),
+        (crate::data::CritMode::Ratio, 80.0)
+    );
+    let mut bad = v.clone();
+    bad["crit_k"] = json!(0);
+    let e = patched(&def, &def, &Patch::from_json(BATTLE, &bad).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("crit_k phải lớn hơn 0")),
+        "{e:?}"
+    );
+    let mut wrong = v.clone();
+    wrong["crit_mode"] = json!("diff");
+    assert!(Patch::from_json(BATTLE, &wrong).is_err());
+    let mut old = v;
+    for k in ["crit_mode", "crit_k"] {
+        old.as_object_mut().unwrap().remove(k);
+    }
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &old).unwrap()).unwrap();
+    assert_eq!(
+        (next.battle.crit_mode, next.battle.crit_k),
+        (crate::data::CritMode::Flat, 100.0)
+    );
+}

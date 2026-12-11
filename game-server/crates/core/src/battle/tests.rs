@@ -1260,6 +1260,7 @@ fn skill_crit_chance_scales_the_crit_stat_and_stops_at_the_cap() {
                 crit: 40,
                 ..player()
             },
+            &player(),
             &rate(250, 100)
         ),
         100.0
@@ -1462,4 +1463,132 @@ fn skill_miss_follows_the_config() {
     let hp = b.player.hp;
     let c = b.cast(Side::Mob, &plain(25, 11, 0), &always).unwrap();
     assert!(c.missed && c.damage == 0 && b.player.hp == hp);
+}
+
+/// Mặc định (`miss_mode = logistic`, 0–100%) đúng công thức game gốc: Né tránh bằng Chính xác hụt 50%, không chặn.
+#[test]
+fn default_miss_is_the_original_logistic() {
+    let r = BattleRules::default();
+    assert_eq!(
+        (r.miss_mode, r.miss_min, r.miss_max),
+        (MissMode::Logistic, 0, 100)
+    );
+    assert_eq!(miss_rate(300, 300, &r), 0.5);
+    for (acc, eva) in [(30, -250), (536, 1803), (5001, 60), (0, 1_000_000_000)] {
+        let z = (eva as f64 - acc as f64) / r.miss_scale;
+        assert_eq!(miss_rate(acc, eva, &r), 1.0 / (1.0 + (-z).exp()));
+    }
+    assert!(
+        miss_rate(0, 1_000_000_000, &r) > 0.999,
+        "game gốc không có trần"
+    );
+}
+
+/// `ratio` (project đặt 11/12): `miss_max` × Né tránh / (Né tránh + `miss_k` × Chính xác), không dưới `miss_min`;
+/// chênh bao nhiêu cũng không hụt quá `miss_max`. Số người chơi thật trên production 11/12 (docs/rules/battle.md).
+#[test]
+fn ratio_miss_stays_between_the_floor_and_the_ceiling() {
+    let r = BattleRules {
+        miss_mode: MissMode::Ratio,
+        miss_k: 3.0,
+        miss_min: 2,
+        miss_max: 40,
+        ..BattleRules::default()
+    };
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} ≠ {b}");
+    near(miss_rate(1000, 1000, &r), 0.10);
+    near(miss_rate(1000, 2000, &r), 0.40 * 2000.0 / 5000.0);
+    near(
+        miss_rate(536, 1803, &r),
+        0.40 * 1803.0 / (1803.0 + 3.0 * 536.0),
+    );
+    near(miss_rate(0, 1365, &r), 0.40);
+    near(miss_rate(-50, 1365, &r), 0.40);
+    near(miss_rate(0, 1_000_000_000, &r), 0.40);
+    near(miss_rate(5001, 60, &r), 0.02);
+    near(miss_rate(30, -250, &r), 0.02);
+    near(miss_rate(0, 0, &r), 0.02);
+    // Tỉ lệ: nhân cả hai chỉ số lên thì tỉ lệ hụt giữ nguyên (cấp nào cũng như nhau).
+    near(miss_rate(400, 600, &r), miss_rate(4000, 6000, &r));
+    // Kỹ năng theo cùng số rồi nhân skill_miss_rate.
+    let half = BattleRules {
+        skill_miss_rate: 50,
+        ..r.clone()
+    };
+    let (mut a, mut d) = (player(), player());
+    (a.accuracy, d.evasion) = (1000, 1000);
+    near(miss_chance(&a, &d, &half), 0.10);
+    near(skill_miss_chance(&a, &d, &half), 0.05);
+    near(pvp::preview(&a, &d, &half).miss, 0.10);
+}
+
+/// `miss_min`, `miss_max` chặn cả công thức game gốc; `miss_min` lớn hơn `miss_max` (bản sửa lỗi) không làm hỏng trận.
+#[test]
+fn miss_floor_and_ceiling_also_cap_the_logistic() {
+    let r = BattleRules {
+        miss_min: 5,
+        miss_max: 60,
+        ..BattleRules::default()
+    };
+    assert_eq!(miss_rate(0, 1_000_000_000, &r), 0.60);
+    assert_eq!(miss_rate(1_000_000_000, 0, &r), 0.05);
+    assert_eq!(miss_rate(300, 300, &r), 0.5);
+    let odd = BattleRules {
+        miss_min: 70,
+        miss_max: 60,
+        ..BattleRules::default()
+    };
+    assert_eq!(miss_rate(1_000_000_000, 0, &odd), 0.60);
+}
+
+/// `crit_mode = "flat"` (mặc định) bỏ qua Chí mạng bên bị đánh như game gốc; `ratio` nhân `crit_k` / (`crit_k` + Chí
+/// mạng bên bị đánh), không về 0, vẫn chặn ở `crit_cap`; kỹ năng có K, đòn kiếm và xem trước PvP theo cùng số.
+#[test]
+fn ratio_crit_shrinks_with_the_defenders_crit_but_never_to_zero() {
+    let flat = BattleRules::default();
+    assert_eq!(crit_rate(100, 120, &flat), 100.0);
+    assert_eq!(crit_rate(30, 1000, &flat), 30.0);
+    let r = BattleRules {
+        crit_mode: crate::data::CritMode::Ratio,
+        crit_k: 100.0,
+        crit_cap: 95,
+        ..BattleRules::default()
+    };
+    let near = |got: f64, want: f64| assert!((got - want).abs() < 0.05, "{got} ≠ {want}");
+    near(crit_rate(100, 120, &r), 45.45);
+    near(crit_rate(100, 100, &r), 50.0);
+    near(crit_rate(120, 100, &r), 60.0);
+    near(crit_rate(100, 6, &r), 94.34);
+    near(crit_rate(30, 30, &r), 23.08);
+    near(crit_rate(50, 0, &r), 50.0);
+    assert_eq!(crit_rate(300, 0, &r), 95.0);
+    assert_eq!(crit_rate(0, 50, &r), 0.0);
+    assert!(crit_rate(1, 1_000_000, &r) > 0.0);
+
+    let a = Fighter {
+        crit: 100,
+        ..player()
+    };
+    let d = Fighter {
+        crit: 100,
+        ..player()
+    };
+    near(crit_chance(&a, &d, &r), 50.0);
+    let skill = BattleRules {
+        skill_crit_rate: 50,
+        ..r.clone()
+    };
+    near(skill_crit_chance(&a, &d, &skill), 25.0);
+    near(pvp::preview(&a, &d, &r).crit * 100.0, 50.0);
+
+    // Đòn kiếm thật: đếm trên nhiều lần tung.
+    let mut rng = Rng::new(9);
+    let n = 20_000;
+    let crits = (0..n)
+        .filter(|_| {
+            let mut rage = 0;
+            sword_hit(&mut rng, &mut rage, &a, &d, 3, 0, false, &r).crit
+        })
+        .count();
+    near((crits as f64 / n as f64 * 100.0 / 2.0).round() * 2.0, 50.0);
 }

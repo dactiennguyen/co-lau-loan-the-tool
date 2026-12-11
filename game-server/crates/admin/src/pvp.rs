@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 use game_core::admin::AdminError;
 use game_core::battle::pvp::{self, PVP_DEFENSE_K, PVP_LEVEL_GAP};
 use game_core::battle::Fighter;
-use game_core::data::{Catalog, CharacterRules, ElementDef};
+use game_core::data::{Catalog, CharacterRules, CritMode, ElementDef, MissMode};
 use game_core::model::Player;
 use game_core::sim;
 
@@ -49,8 +49,22 @@ pub struct PvpRulesOut {
     /// Thanh nộ đầy (vào trận là 0); đầy thì đòn kiếm hay kỹ năng kế tiếp gấp đôi rồi về 0.
     pub rage_full: u32,
     pub crit_multiplier: f64,
-    /// Hụt = 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) / `miss_scale`)).
+    /// Trần % chí mạng (`[battle] crit_cap`).
+    pub crit_cap: u32,
+    /// Công thức chí mạng (`[battle] crit_mode`): `flat` = Chí mạng bên đánh; `ratio` = Chí mạng bên đánh × `crit_k` /
+    /// (`crit_k` + Chí mạng bên bị đánh). Rồi chặn ở `crit_cap`.
+    /// `flat` hay `ratio`.
+    pub crit_mode: String,
+    pub crit_k: f64,
+    /// Công thức hụt (`[battle] miss_mode`): `logistic` = 1 / (1 + e^(−(Né tránh bên bị đánh − Chính xác bên đánh) /
+    /// `miss_scale`)); `ratio` = `miss_max`% × Né tránh / (Né tránh + `miss_k` × Chính xác). Rồi chặn trong
+    /// `miss_min`..`miss_max`%.
+    /// `logistic` hay `ratio`.
+    pub miss_mode: String,
     pub miss_scale: f64,
+    pub miss_k: f64,
+    pub miss_min: u32,
+    pub miss_max: u32,
     /// Đòn 3 kiếm = Tấn công × (1 + `level_gap` × chênh cấp) × `defense_k` / (`defense_k` + P.Thủ bên bị đánh).
     pub defense_k: f64,
     pub level_gap: f64,
@@ -221,7 +235,22 @@ pub(crate) async fn preview(State(a): State<Admin>, Body(req): Body<PvpReq>) -> 
             mp_max: cat.character.mp_max,
             rage_full: r.rage_full,
             crit_multiplier: r.crit_multiplier,
+            crit_cap: r.crit_cap,
+            crit_mode: match r.crit_mode {
+                CritMode::Flat => "flat",
+                CritMode::Ratio => "ratio",
+            }
+            .into(),
+            crit_k: r.crit_k,
+            miss_mode: match r.miss_mode {
+                MissMode::Logistic => "logistic",
+                MissMode::Ratio => "ratio",
+            }
+            .into(),
             miss_scale: r.miss_scale,
+            miss_k: r.miss_k,
+            miss_min: r.miss_min,
+            miss_max: r.miss_max,
             defense_k: PVP_DEFENSE_K,
             level_gap: PVP_LEVEL_GAP,
             revive_hp_percent: r.revive_hp_percent,

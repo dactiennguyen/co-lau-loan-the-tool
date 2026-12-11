@@ -5,6 +5,8 @@ import type { ActivityRules, ArenaRules, AutoRules, BattleRules, CampRules, Char
 
 export const BATTLE_DEFAULT: BattleRules = {
   "crit_cap": 100,
+  "crit_k": 100.0,
+  "crit_mode": "flat",
   "crit_multiplier": 1.5,
   "defense_k": 200.0,
   "exp_bonus_levels": 8,
@@ -17,6 +19,10 @@ export const BATTLE_DEFAULT: BattleRules = {
   "lose_exp_pow": 1.36,
   "lose_hp_percent": 100,
   "miss_scale": 130.0,
+  "miss_mode": "logistic",
+  "miss_k": 3.0,
+  "miss_min": 0,
+  "miss_max": 100,
   "mob_exp_mul": 1.113,
   "mob_exp_pow": 1.522,
   "mob_skill_chance": 0.5,

@@ -170,8 +170,18 @@ function HowTo({ d, names }: { d: PvpResult; names: [string, string] }) {
   return (
     <Explain title={`Cách tính (ví dụ ${names[0]} đánh ${names[1]})`}>
       <div>
-        <b>Hụt</b> = 1 / (1 + e^(−(Né tránh {names[1]} − Chính xác {names[0]}) / {dec(r.missScale)})) = 1 / (1 + e^(−({formatCount(b.evasion)} − {formatCount(a.accuracy)}) / {dec(r.missScale)})) ={' '}
-        <b>{pct(a.vs.miss)}</b>. Né tránh cao hơn Chính xác của đối thủ thì né được quá nửa.
+        {r.missMode === 'ratio' ? (
+          <>
+            <b>Hụt</b> = {r.missMax}% × Né tránh {names[1]} / (Né tránh {names[1]} + {dec(r.missK)} × Chính xác {names[0]}) = {r.missMax}% × {formatCount(Math.max(b.evasion, 0))} / (
+            {formatCount(Math.max(b.evasion, 0))} + {dec(r.missK)} × {formatCount(Math.max(a.accuracy, 0))}), không dưới {r.missMin}% ={' '}
+            <b>{pct(a.vs.miss)}</b>. Chênh bao nhiêu cũng không hụt quá {r.missMax}%.
+          </>
+        ) : (
+          <>
+            <b>Hụt</b> = 1 / (1 + e^(−(Né tránh {names[1]} − Chính xác {names[0]}) / {dec(r.missScale)})) = 1 / (1 + e^(−({formatCount(b.evasion)} − {formatCount(a.accuracy)}) / {dec(r.missScale)}))
+            {r.missMin > 0 || r.missMax < 100 ? `, trong ${r.missMin}–${r.missMax}%` : ''} = <b>{pct(a.vs.miss)}</b>. Né tránh cao hơn Chính xác của đối thủ thì né được quá nửa.
+          </>
+        )}
       </div>
       <div>
         <b>Ăn 3 kiếm</b> = Tấn công × {dec(r.defenseK)} / ({dec(r.defenseK)} + P.Thủ đối thủ{a.pierce ? ` × ${100 - a.pierce}% vì xuyên giáp` : ''}) = {formatCount(a.attack)} × {dec(r.defenseK)} / (
@@ -179,7 +189,11 @@ function HowTo({ d, names }: { d: PvpResult; names: [string, string] }) {
         {b.absorb ? ` (đã trừ ${b.absorb}% hấp thu)` : ''}; ăn 1 hay 2 kiếm thì 1/3, 2/3 số đó. Trận PK chưa tính chênh cấp (hệ số {dec(r.levelGap)}).
       </div>
       <div>
-        <b>Chí mạng</b> = Chí mạng % của bên đánh, sát thương × {formatDecimal(r.critMultiplier, 1)}. <b>Nộ</b> đầy {r.rageFull} thì đòn kiếm hay kỹ năng kế tiếp × 2 rồi về 0.
+        <b>Chí mạng</b> ={' '}
+        {r.critMode === 'ratio'
+          ? `Chí mạng bên đánh × ${dec(r.critK)} / (${dec(r.critK)} + Chí mạng bên bị đánh)`
+          : 'Chí mạng % của bên đánh'}
+        {r.critCap < 100 ? `, tối đa ${r.critCap}%` : ''}, sát thương × {formatDecimal(r.critMultiplier, 1)}. <b>Nộ</b> đầy {r.rageFull} thì đòn kiếm hay kỹ năng kế tiếp × 2 rồi về 0.
       </div>
       <div>
         <b>Mỗi viên</b>: tim hồi {dec(a.heart)} HP, âm dương +{dec(a.yin)} nội lực, đào +{dec(a.peach)} nộ ({names[0]}); trận cộng theo cả nước đi rồi làm tròn, nên một hàng 3 viên là {a.heartRow} HP,

@@ -4,6 +4,8 @@
 // trong world.toml" (mã bản đồ, NPC, quái, chỗ đứng, chữ dòng menu NPC, số client Unity cũng giữ) vẫn có trong JSON: server
 // từ chối bản sửa đổi các ô đó (`tuning::locked`), trang chỉ hiện để xem.
 import type { Currency, DropBand, RewardItem, WelfareGift } from '.'
+import type { CritMode } from '@/lib/crit'
+import type { MissMode } from '@/lib/miss'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
 export interface BattleRules {
@@ -13,11 +15,22 @@ export interface BattleRules {
   level_gap: number
   defense_k: number
   miss_scale: number
+  /** Công thức hụt: `logistic` như game gốc, `ratio` theo tỉ lệ (lib/miss.ts). Bản sửa cũ thiếu ô thì logistic. */
+  miss_mode?: MissMode
+  /** `ratio`: Chính xác nặng gấp bấy nhiêu Né tránh. */
+  miss_k?: number
+  /** % hụt tối thiểu, tối đa của mọi đòn (0–100). */
+  miss_min?: number
+  miss_max?: number
   /** % tỉ lệ hụt đòn kiếm áp cho kỹ năng có K, 0–100 (0 = game gốc: kỹ năng luôn trúng). */
   skill_miss_rate: number
   crit_multiplier: number
   /** Trần % chí mạng mọi đòn, 0–100. */
   crit_cap: number
+  /** Công thức chí mạng: `flat` như game gốc, `ratio` giảm theo Chí mạng bên bị đánh (lib/crit.ts). Bản sửa cũ thiếu ô thì flat. */
+  crit_mode?: CritMode
+  /** `ratio`: bên bị đánh có bấy nhiêu Chí mạng thì Chí mạng bên đánh còn một nửa. */
+  crit_k?: number
   /** % Chí mạng áp cho kỹ năng có K, 0–500 (0 = game gốc: kỹ năng không chí mạng). */
   skill_crit_rate: number
   skill_crit_multiplier: number
