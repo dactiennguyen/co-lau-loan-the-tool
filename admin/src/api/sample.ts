@@ -1131,6 +1131,8 @@ const defaults: Record<ConfigKey, unknown> = {
         lock_from: [],
       })),
     ),
+    // Vũ khí Bậc IV (world.toml [[craft]] 23, project đặt 11/12): chỉ Vũ khí, khối Bậc IV của màn Chế tạo có một món.
+    { id: 23, group: 0, name: "Vũ khí Bậc IV", inputs: [[600, 48], [606, 48]], xu: 300_000, xu_khoa: false, level: 151, rate: 100, output: { item: 0, slot: "weapon", level: 151, qty: 1 }, fail_lose: [], quality: 2, epic_rate: 0, quality_weights: [0, 0, 90, 10], locked: false, lock_from: [] },
     { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
     { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
     { id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 20], [9, 30], [10, 30]], xu: 0, xu_khoa: false, level: 0, rate: 100, output: { item: 292, slot: null, level: 0, qty: 1, roll: true }, fail_lose: [], quality: 2, epic_rate: 10, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },

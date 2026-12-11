@@ -39,8 +39,8 @@ fn lock(p: &mut Player, item_id: u32) {
 #[test]
 fn the_builtin_recipes_are_the_cr1_ones() {
     let cat = Catalog::builtin();
-    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1].
-    assert_eq!(cat.crafts.len(), 21);
+    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Vũ khí Bậc IV (23, project đặt 11/12).
+    assert_eq!(cat.crafts.len(), 22);
     assert!(def(&cat, 16).is_none());
     assert!(cat.crafts.iter().all(|c| c.group <= GROUP_ICE_SWORD));
     let fees = |first: u16| -> Vec<u64> {
@@ -424,7 +424,7 @@ fn epic_count(cat: &Catalog) -> usize {
 fn gear_recipes_come_out_epic_one_time_in_ten() {
     let mut cat = Catalog::builtin();
     let gear = cat.crafts.iter().filter(|c| c.output.slot.is_some());
-    assert!(gear.clone().count() == 18 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
+    assert!(gear.clone().count() == 19 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
     let n = epic_count(&cat);
     assert!((20..=60).contains(&n), "10%: {n}/400");
     cat.crafts
@@ -663,4 +663,77 @@ fn tier_two_weapons_never_give_the_ice_sword() {
     }
     assert!(!made.contains(&292), "{made:?}");
     assert!(made.len() >= 10, "vẫn đủ các vũ khí cấp 51 khác: {made:?}");
+}
+
+#[test]
+fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
+    // Project đặt 11/12 (chủ game): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu, ra 1 trong 6 vũ khí 151.
+    let cat = Catalog::builtin();
+    let c = def(&cat, 23).unwrap();
+    assert_eq!(
+        (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
+        ("Vũ khí Bậc IV", GROUP_GEAR, 151, 300_000, false)
+    );
+    assert_eq!(c.inputs, [(600, 48), (606, 48)]);
+    assert_eq!(
+        (c.output.slot, c.output.level),
+        (Some(EquipSlot::Weapon), 151)
+    );
+    assert_eq!(c.quality_weights, [0, 0, 90, 10]);
+    let tier4: Vec<&str> = cat
+        .crafts
+        .iter()
+        .filter(|c| c.output.level == 151)
+        .map(|c| c.name.as_str())
+        .collect();
+    assert_eq!(tier4, ["Vũ khí Bậc IV"], "các loại khác dừng ở Bậc III");
+    assert_eq!(crate::smith::tier_name(c.output.level), "IV");
+
+    let mats = [(600, 60), (606, 50)];
+    let refuse = |p: &mut Player| {
+        let before = p.clone();
+        let e = craft(&cat, p, 23, 1, 1, &mut Outcome::default()).unwrap_err();
+        assert_eq!(*p, before);
+        e
+    };
+    let mut p = at_smith(&cat, 150, 1_000_000, &mats);
+    assert_eq!(
+        refuse(&mut p),
+        GameError::from(CraftError::LevelToCraft {
+            level: 151,
+            recipe: "Vũ khí Bậc IV".into()
+        })
+    );
+    let mut p = at_smith(&cat, 151, 1_000_000, &[(600, 60), (606, 47)]);
+    assert_eq!(refuse(&mut p), GameError::from(CraftError::LackGear));
+    let mut p = at_smith(&cat, 151, 299_999, &mats);
+    p.character.xu_khoa = 1_000_000;
+    assert_eq!(
+        refuse(&mut p),
+        GameError::from(CraftError::LackGear),
+        "chỉ Xu như Bậc II, III"
+    );
+
+    let weapons: HashSet<u32> = (738..=743).collect();
+    let mut made = HashSet::new();
+    for seed in 1..=200u64 {
+        let mut p = at_smith(&cat, 151, 1_000_000, &mats);
+        p.character.xu_khoa = 1_000_000;
+        let got = craft(&cat, &mut p, 23, 1, seed, &mut Outcome::default()).unwrap();
+        assert_eq!((got.times, got.successes), (1, 1));
+        let id = got.items[0];
+        assert!(weapons.contains(&id), "món {id}");
+        let eq = cat.item(id).unwrap().equip.clone().unwrap();
+        assert_eq!((eq.slot, eq.level), (EquipSlot::Weapon, 151));
+        assert_eq!((p.character.xu, p.character.xu_khoa), (700_000, 1_000_000));
+        assert_eq!(
+            (items::count(&p.bag, 600), items::count(&p.bag, 606)),
+            (12, 2)
+        );
+        let b = p.bag.iter().find(|b| b.item_id == id).unwrap();
+        assert!(!b.locked && b.roll != 0 && b.quality >= Quality::Precious.id());
+        assert!(crate::ground::ELEMENTS.contains(&b.element));
+        made.insert(id);
+    }
+    assert_eq!(made, weapons, "đủ cả 6 vũ khí, món chung hai giới");
 }

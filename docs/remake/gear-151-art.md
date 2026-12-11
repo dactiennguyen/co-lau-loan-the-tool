@@ -224,7 +224,14 @@ Bản thực tế khác bảng trên theo góp ý người dùng:
 không kiểm dải, 88900 trống), rồi ba lệnh export như trên. Bản sao Unity (thay tạm Tiên Kiếm 89100): đứng +0/+15 lửa/+16
 băng/+6 sét, chạy, chém 1–7 đều đúng.
 
-**Chưa làm, chủ game làm sau** (07/12: "chưa cần công thức"): món trong `data/items.json` (tên, loại 2, `graphic` = tấm, icon 347–351, cấp 151, hệ), chỉ số, công thức chế tạo Bậc IV ở Thợ rèn trong `world.toml`, rồi deploy server + Game publish. Chưa có món thì người chơi chưa thấy vũ khí.
+**Đã thành món (11/12, chủ game chốt; chưa deploy):** 6 vũ khí là món 738 Phán Quan Bút (89400, i347), 739 Bảo Liên Đăng
+(89500, i348), 740 Nhật Nguyệt Luân (89600, i349), 741 Nhuyễn Tiên (89700, i350), 742 Băng Long Kiếm (89800, i351), 743 Đại
+Đao Yển Nguyệt (88900, i400): `data/items.json` (loại 2, cấp 151, món chung hai giới, độ bền 300, 5 búa như vũ khí 101),
+`game-server/data/world.toml` (khối "Vũ khí cấp 151"), `ItemCatalog.txt` (`export:items`). Chỉ số bốc theo bậc 151 = vũ khí
+bậc 101 × 1,3 (tấn công 29–49, 3 dòng phụ thuộc tính / phòng thủ 21–34, chí mạng 4–7), +N tới +16 = bậc 101 × 1,3
+(`game-server/docs/rules/items.md#chỉ-số-riêng-từng-món`). Có được qua công thức **Vũ khí Bậc IV** (`[[craft]]` 23) ở Pháp
+sư: cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu, ra ngẫu nhiên 1 trong 6 món, Quý / 10% Sử Thi
+(`game-server/docs/rules/craft.md`); admin sửa được ở màn Chế tạo (khối Bậc IV). Còn lại: deploy server + Game publish.
 
 Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
 `anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.
@@ -533,6 +540,9 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
 
 ### 8.5 Ngoài plan vẽ (chủ game làm)
 
-Món trong `data/items.json` (10/12 chưa có món nào): 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi
-bộ) + 6 vũ khí (5 món 89400–89800 icon `i347`–`i351`, Yển Nguyệt 88900 icon `i400`), tên chính thức, chỉ số, công thức
-Bậc IV, deploy server và phát hành Game.
+Món trong `data/items.json`: 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi bộ; chưa có món), tên chính
+thức, chỉ số, công thức, deploy server và phát hành Game.
+
+6 vũ khí đã thành món 11/12 (chưa deploy): 738–743, chỉ số bậc 151 và công thức Vũ khí Bậc IV (`[[craft]]` 23), xem
+[mục 5](#5-plan-5-vũ-khí-151-0612). Bậc IV hiện chỉ có Vũ khí; khi làm đồ của 6 bộ thì thêm `[[gear.kinds]]` bậc 151 cho ô
+đó (bảng +N bậc 151 đã có đủ 8 chỉ số) và công thức Bậc IV của ô đó, menu client tự hiện thêm nút.

@@ -75,7 +75,27 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
-    assert_eq!(list.len(), 21);
+    assert_eq!(list.len(), 22);
+    // Vũ khí Bậc IV (project đặt 11/12): cấp 151, 48 + 48 nguyên liệu Bậc 3, 300.000 Xu, ra vũ khí cấp 151.
+    let weapon4 = list.iter().find(|c| c.name == "Vũ khí Bậc IV").unwrap();
+    assert_eq!(
+        (
+            weapon4.id,
+            weapon4.xu,
+            weapon4.xu_khoa,
+            weapon4.level,
+            weapon4.slot,
+            weapon4.out_level
+        ),
+        (23, 300_000, false, 151, EquipSlot::Weapon.index(), 151)
+    );
+    assert_eq!(
+        weapon4.inputs,
+        [
+            (600, "Quặng Bậc 3".to_string(), 48),
+            (606, "Gỗ Bậc 3".to_string(), 48)
+        ]
+    );
     let ring = list.iter().find(|c| c.name == "Nhẫn Bậc I").unwrap();
     assert_eq!(
         (

@@ -24,6 +24,10 @@ Món đã khai ở chỗ khác của world.toml giữ nguyên. Ghi đè vùng gi
 Chỉ viết lại vùng bảng đồ rơi và nhóm vật phẩm (vùng vật phẩm đã được sửa tay sau lần sinh cuối, chạy cả file sẽ đè mất):
 
     python3 game-server/tools/items-from-data.py --drops
+
+Chỉ viết lại vùng [gear] (11/12: SUBS, PLUS, RANGE khớp đúng vùng hiện tại, gồm vũ khí bậc 151):
+
+    python3 game-server/tools/items-from-data.py --gear
 """
 import json
 import re
@@ -55,7 +59,8 @@ STAT = {1: 'power', 2: 'inner', 3: 'agility', 4: 'vitality', 5: 'attack', 6: 'de
 MAIN = {'hat': 6, 'armor': 6, 'shoes': 6, 'weapon': 5, 'ring': 5, 'necklace': 5}
 # Khoảng chỉ số chính phẩm Hiếm +0 theo bậc cấp mặc [Đo: s2c/1190 và đồ thật]. Giày như Nón, Dây chuyền như Nhẫn.
 RANGE = {
-    'weapon': {1: (7, 11), 21: (12, 20), 51: (20, 34), 101: (22, 38)},
+    # Vũ khí bậc 151 (6 vũ khí bản làm lại, món 738–743): khoảng bậc 101 × 1,3, làm tròn [project đặt 11/12].
+    'weapon': {1: (7, 11), 21: (12, 20), 51: (20, 34), 101: (22, 38), 151: (29, 49)},
     'hat': {1: (3, 5), 21: (7, 11), 51: (11, 19), 101: (27, 45)},
     'shoes': {1: (3, 5), 21: (7, 11), 51: (11, 19), 101: (27, 45)},
     'armor': {1: (5, 9), 21: (8, 14), 51: (12, 20), 101: (38, 64)},
@@ -301,6 +306,8 @@ SUBS = {
                          ('inner', 7, 13, 2, False), ('power', 7, 13, 1, False), ('crit', 1, 1, 1, False)]),
     ('ring', 101): (2, [('crit', 2, 4, 1, True), ('hp', 354, 518, 12, False)] + attrs(19, 31, (1, 1, 1, 2))),
     ('necklace', 101): (2, [('crit', 2, 4, 1, True), ('hp', 339, 479, 3, False)] + attrs(19, 31, (6, 3, 1, 1))),
+    # Vũ khí bậc 151 [project đặt 11/12]: như bậc 101 (3 dòng phụ, cùng weight), mỗi khoảng × 1,3 làm tròn.
+    ('weapon', 151): (3, attrs(21, 34, (27, 29, 35, 12)) + [('defense', 21, 34, 8, False), ('crit', 4, 7, 9, False)]),
 }
 
 # Cường hoá: tổng cộng thêm ở +1, +2, … (phẩm chất Hiếm), như nhau cho chính và phụ, mọi loại món cùng bậc [Đo log
@@ -328,6 +335,12 @@ PLUS = {
           'attr': [3, 6, 11, 17, 24, 32, 42, 52, 63, 73, 88, 103, 118, 133, 153, 173],
           'hp': [30, 66, 108, 168, 234, 306, 384, 462, 642, 834, 1026, 1218, 1410, 1602, 1794, 1986],
           'crit': [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]},
+    # Bậc 151 (vũ khí 738–743) = bậc 101 × 1,3, làm tròn nửa lên, tới +16 [project đặt 11/12].
+    151: {'attack': [5, 12, 21, 31, 44, 59, 79, 100, 121, 142, 173, 204, 235, 267, 306, 345],
+          'defense': [5, 10, 18, 29, 38, 48, 60, 70, 100, 130, 159, 187, 221, 255, 289, 322],
+          'attr': [4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225],
+          'hp': [39, 86, 140, 218, 304, 398, 499, 601, 835, 1084, 1334, 1583, 1833, 2083, 2332, 2582],
+          'crit': [1, 3, 3, 4, 4, 5, 7, 7, 8, 8, 9, 10, 12, 13, 14, 16]},
 }
 
 
@@ -349,6 +362,11 @@ def gear_block() -> str:
            '# [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].',
            'element_match_percent = [0, 0, 5, 5]',
            '',
+           '# Phẩm chất thấp nhất để món kích bộ cùng hệ (đếm vào bộ, có dòng bộ). Món thấp hơn không hiện dòng bộ nào (06/12).',
+           '# Chủ game chọn 05/12: chỉ Sử Thi (3). Thưởng đúng hệ không xét mức này, chỉ theo element_match_percent ở trên',
+           '# (chủ game đặt 07/12: Quý cũng +5% như game gốc).',
+           'active_quality = 3',
+           '',
            '# Bộ cùng hệ: Cẩm nang "đủ 4 món cùng hệ thì +8% tấn công và +8% sinh lực". Một nhân vật Lôi mặc 6 món Lôi phẩm',
            '# Hiếm không được cộng gì (tấn công, HP khớp công thức không thưởng; y = z = 0 trên mọi bản ghi đồ Hiếm) [Đo MN1,',
            '# 30/11], nên chỉ tính món từ Quý [Đoán: min_quality]. Bậc 6 món (B, C trong bản ghi) chưa biết số: chưa khai.',
@@ -356,6 +374,14 @@ def gear_block() -> str:
            'need = 4',
            'attack_percent = 8',
            'hp_percent = 8',
+           'min_quality = 2',
+           '',
+           '# Bậc 6 món (m = 6, `B`, `C` trong bản ghi món) [Đo 05/12, Áo Tử Thần +15 Sử Thi, Bộ cùng hệ (6/6)]: "Đủ 6 món: thêm +4%',
+           '# tấn công, +4% sinh lực", cộng dồn lên bậc 4 (đủ 6 món: tổng +12%, +12%).',
+           '[[gear.sets]]',
+           'need = 6',
+           'attack_percent = 4',
+           'hp_percent = 4',
            'min_quality = 2',
            '']
     for (slot, tier), (subs, pool) in SUBS.items():
@@ -390,6 +416,11 @@ def main():
         # Chỉ viết lại vùng bảng đồ rơi (vùng vật phẩm đã sửa tay sau khi sinh: chạy cả file sẽ đè mất).
         WORLD.write_text(replace(WORLD.read_text(), DROPS_BEGIN, DROPS_END, drops_block(game)))
         print(f'{len(BANDS)} bậc đồ rơi, {len(ITEM_GROUPS)} nhóm vật phẩm')
+        return
+    if '--gear' in sys.argv:
+        # Chỉ viết lại vùng [gear] (chỉ số riêng từng món), giữ nguyên vùng vật phẩm đã sửa tay.
+        WORLD.write_text(replace(WORLD.read_text(), GEAR_BEGIN, GEAR_END, gear_block()))
+        print(f'{len(SUBS)} loại trang bị có khoảng')
         return
     obs = json.loads((TOOLS / 'item-stats-observed.json').read_text())
     text = WORLD.read_text()

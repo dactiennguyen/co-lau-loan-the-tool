@@ -795,6 +795,12 @@
   {"id":734,"name":"Cánh Phượng Hoàng","desc":"","type":4,"icon":341,"graphic":130200,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
   {"id":735,"name":"Cánh Thanh Long","desc":"","type":4,"icon":342,"graphic":130300,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
   {"id":736,"name":"Cánh Tinh Hà","desc":"","type":4,"icon":346,"graphic":130400,"elementBits":7,"level":101,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
-  {"id":737,"name":"Võ sĩ Lôi Đài (7 ngày)","desc":"Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.","type":7,"icon":335,"graphic":9291,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0}
+  {"id":737,"name":"Võ sĩ Lôi Đài (7 ngày)","desc":"Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.","type":7,"icon":335,"graphic":9291,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
+  {"id":738,"name":"Phán Quan Bút","desc":"","type":2,"icon":347,"graphic":89400,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":739,"name":"Bảo Liên Đăng","desc":"","type":2,"icon":348,"graphic":89500,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":740,"name":"Nhật Nguyệt Luân","desc":"","type":2,"icon":349,"graphic":89600,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":741,"name":"Nhuyễn Tiên","desc":"","type":2,"icon":350,"graphic":89700,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":742,"name":"Băng Long Kiếm","desc":"","type":2,"icon":351,"graphic":89800,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":743,"name":"Đại Đao Yển Nguyệt","desc":"","type":2,"icon":400,"graphic":88900,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5}
  ]
 }

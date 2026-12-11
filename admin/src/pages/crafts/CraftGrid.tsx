@@ -132,6 +132,8 @@ function Tier({
   const rate = base.rate.rate
   const maxInputs = Math.max(...crafts.map((g) => g.craft.inputs.length))
   const roman = ROMAN[index] ?? String(index + 1)
+  /** Bậc nguyên liệu đọc từ tên nguyên liệu đầu ("Quặng Bậc 3"): Bậc IV của Vũ khí vẫn dùng nguyên liệu bậc 3. */
+  const materialTier = /Bậc (\d+)/.exec(itemName(crafts[0].craft.inputs[0]?.[0] ?? 0))?.[1] ?? String(index + 1)
 
   /** Thẻ "riêng" + nút về theo bậc, hay chữ mờ "theo bậc". */
   const ownMark = (key: number, c: CraftDef, part: Part) =>
@@ -312,7 +314,7 @@ function Tier({
             Bậc {roman}
           </Typography.Text>
           <Typography.Text type="secondary">
-            nguyên liệu bậc {index + 1} · {need != null ? `cần cấp ${need}` : 'cấp cần khác nhau'} · ra đồ cấp {level}
+            nguyên liệu bậc {materialTier} · {need != null ? `cần cấp ${need}` : 'cấp cần khác nhau'} · ra đồ cấp {level}
           </Typography.Text>
         </Space>
       }

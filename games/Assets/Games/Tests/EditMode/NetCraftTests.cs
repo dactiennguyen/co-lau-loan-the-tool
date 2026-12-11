@@ -86,13 +86,15 @@ namespace Games.Tests
                 craft.Refused += refused.Add;
                 Assert.IsTrue(craft.EnsureRecipes());
                 NetKit.Until(net, () => craft.Recipes != null, "CraftList");
-                Assert.AreEqual(21, craft.Recipes.Count, "6 loại × 3 bậc, 2 cánh, Băng Kiếm (CR1)");
+                Assert.AreEqual(22, craft.Recipes.Count, "6 loại × 3 bậc, 2 cánh, Băng Kiếm (CR1), Vũ khí Bậc IV (project đặt 11/12)");
                 Assert.IsFalse(craft.Recipes.Any(r => r.Id == 16), "Đổi Băng Tâm không còn");
                 CraftRecipe ring = craft.Recipes.First(r => r.Id == RingTier1);
                 Assert.AreEqual("Nhẫn Bậc I", ring.Name);
                 Assert.IsTrue(ring.XuKhoa);
                 CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)" },
                     CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, "Nhẫn"), "Nhẫn").Select(r => r.Label));
+                CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)", "Bậc IV (Lv 151)" },
+                    CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, "Vũ khí"), "Vũ khí").Select(r => r.Label), "chỉ Vũ khí có Bậc IV");
                 Assert.AreEqual("Chế tạo Giày cần:\nBậc I: Da Bậc 1 x24, Gỗ Bậc 1 x24, 1.890 Xu khóa hoặc Xu\nBậc II: Da Bậc 2 x24, Gỗ Bậc 2 x24, 20.800 Xu\n"
                     + "Bậc III: Da Bậc 3 x24, Gỗ Bậc 3 x24, 70.700 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
                     CraftMenu.TierText(CraftMenu.Tiers(craft.Recipes, "Giày"), "Giày"), "lời CR1 gear-type-4");

@@ -770,3 +770,9 @@ I	734	4	341	130200	7	51	2	1	300	Cánh Phượng Hoàng		5
 I	735	4	342	130300	7	51	2	1	300	Cánh Thanh Long		5
 I	736	4	346	130400	7	51	2	1	300	Cánh Tinh Hà		5
 I	737	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài (7 ngày)	Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.	0
+I	738	2	347	89400	1	151	2	1	300	Phán Quan Bút		5
+I	739	2	348	89500	1	151	2	1	300	Bảo Liên Đăng		5
+I	740	2	349	89600	1	151	2	1	300	Nhật Nguyệt Luân		5
+I	741	2	350	89700	1	151	2	1	300	Nhuyễn Tiên		5
+I	742	2	351	89800	1	151	2	1	300	Băng Long Kiếm		5
+I	743	2	400	88900	1	151	2	1	300	Đại Đao Yển Nguyệt		5

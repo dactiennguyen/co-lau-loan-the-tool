@@ -176,6 +176,87 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
     assert!((hp.min..=hp.max).contains(&(483 - 255)));
 }
 
+/// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt 11/12).
+fn x13(v: u32) -> u32 {
+    (v * 13 + 5) / 10
+}
+
+#[test]
+fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
+    // Project đặt 11/12 (chủ game): vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3.
+    let cat = Catalog::builtin();
+    let find = |tier| {
+        cat.gear
+            .kinds
+            .iter()
+            .find(|k| k.slot == EquipSlot::Weapon && k.tier == tier)
+            .unwrap()
+    };
+    let (k101, k151) = (find(101), find(151));
+    assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
+    assert_eq!(
+        (k151.main.min, k151.main.max),
+        (x13(k101.main.min), x13(k101.main.max))
+    );
+    assert_eq!((k151.main.min, k151.main.max), (29, 49));
+    assert_eq!(k151.pool.len(), k101.pool.len());
+    for (a, b) in k101.pool.iter().zip(&k151.pool) {
+        assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
+        assert_eq!((b.min, b.max), (x13(a.min), x13(a.max)), "{:?}", a.stat);
+    }
+    // Chỉ vũ khí có bậc 151: món ô khác cấp cao vẫn theo bậc 101.
+    assert!(cat
+        .gear
+        .kinds
+        .iter()
+        .all(|k| k.tier != 151 || k.slot == EquipSlot::Weapon));
+    for p101 in cat.gear.plus.iter().filter(|p| p.tier == 101) {
+        let p151 = cat
+            .gear
+            .plus
+            .iter()
+            .find(|p| p.tier == 151 && p.stat == p101.stat)
+            .unwrap_or_else(|| panic!("thiếu +N bậc 151 {:?}", p101.stat));
+        let want: Vec<u32> = p101.add.iter().map(|&v| x13(v)).collect();
+        assert_eq!(p151.add, want, "{:?}", p101.stat);
+        assert_eq!(p151.add.len(), 16);
+    }
+
+    for id in 738..=743u32 {
+        let eq = cat.item(id).unwrap().equip.clone().unwrap();
+        assert_eq!((eq.slot, eq.level), (EquipSlot::Weapon, 151), "món {id}");
+        assert_eq!(tier(&cat, &eq), 151);
+        assert!(rollable(&cat, id));
+        assert_eq!(
+            crate::smith::item_plus_cap(&cat, cat.item(id).unwrap(), 151),
+            16
+        );
+        // Mã 0 (quà): chỉ số cố định trong khoảng.
+        let fixed = base_lines(&cat, id, 0, 1);
+        assert_eq!(fixed.len(), 4, "món {id}: chính + 3 phụ");
+        for &(s, v) in &fixed {
+            let r = std::iter::once(&k151.main)
+                .chain(&k151.pool)
+                .find(|r| r.stat == s)
+                .unwrap();
+            assert!((r.min..=r.max).contains(&v), "món {id} {s:?} {v}");
+        }
+        for roll in 1..=200u32 {
+            let base = base_lines(&cat, id, roll, 1);
+            assert_eq!(base.len(), 4);
+            assert_eq!(base[0].0, Stat::Attack);
+            assert!((29..=49).contains(&base[0].1), "{base:?}");
+            for &(s, v) in &base[1..] {
+                let r = k151.pool.iter().find(|r| r.stat == s).unwrap();
+                assert!((r.min..=r.max).contains(&v), "{s:?} {v}");
+            }
+            // Sử Thi × 1,30 trên phần gốc và phần +16.
+            let epic = lines(&cat, id, roll, 3, 16);
+            assert_eq!(epic[0].plus, (345 * 130 + 50) / 100);
+        }
+    }
+}
+
 #[test]
 fn builtin_plus_table_matches_the_measured_tier_1_ring() {
     // Đo J3: Nhẫn Trơn (bậc 1, Hiếm) +0 tấn công 5, chí mạng 1; +1 6, 2; +2 8, 2 (s2c/9, s2c/1258).

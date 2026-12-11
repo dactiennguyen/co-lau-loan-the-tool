@@ -970,6 +970,9 @@ weapon = [9, 30, 96, 409, 841, 1521, 2929]
 #   món ra khoá giao dịch (lock_from) [Đo CR1 lời cửa sổ].
 # - Dòng Đổi Băng Tâm lấy bình rỗng không còn ở menu Chế tạo của game gốc [Đo CR1] nên đã bỏ (công thức 16 cũ).
 #   Mã 16 để trống: client cũ gửi 16 thì nhận "Không có công thức này".
+# - Vũ khí Bậc IV (mã 23, project đặt 11/12, chủ game chốt): chỉ vũ khí, cấp 151, 48 + 48 nguyên liệu Bậc 3, 300.000 Xu,
+#   ra vũ khí cấp 151 của bản làm lại. Các loại khác vẫn tới Bậc III; client tự hiện thêm nút "Bậc IV (Lv 151)" cho Vũ khí
+#   vì menu bậc dựng từ bảng CraftList.
 [[craft]]
 id = 1
 group = 0
@@ -1061,6 +1064,18 @@ inputs = [[600, 24], [606, 24]]
 xu = 90000
 level = 101
 output = { slot = "weapon", level = 101 }
+quality_weights = [0, 0, 90, 10]
+
+# Bậc IV chỉ có Vũ khí (chủ game chốt 11/12): 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu (chỉ Xu như Bậc II, III), cấp 151,
+# ra một trong 6 vũ khí cấp 151 (món 738–743). Mã 23 là mã trống kế tiếp (16 để trống có chủ ý). Game gốc không có bậc này.
+[[craft]]
+id = 23
+group = 0
+name = "Vũ khí Bậc IV"
+inputs = [[600, 48], [606, 48]]
+xu = 300000
+level = 151
+output = { slot = "weapon", level = 151 }
 quality_weights = [0, 0, 90, 10]
 
 [[craft]]
@@ -16539,6 +16554,42 @@ rows = [
 
 # ---- Cửa hàng của game gốc: hết ----
 
+# ---- Vũ khí cấp 151 (viết tay, project đặt 11/12; docs/remake/gear-151-art.md, docs/rules/items.md#chỉ-số-riêng-từng-món) ----
+# Sáu vũ khí bản làm lại (hình, icon vẽ mới: tấm 89400–89800, 88900; icon 347–351, 400). Chỉ có từ công thức "Vũ khí Bậc IV"
+# ở Pháp sư ([[craft]] id 23) và quà admin. Chỉ số bốc theo [[gear.kinds]] weapon bậc 151 (= bậc 101 × 1,3). Chỉ số dưới đây
+# là của mã bốc 0 (quà): chính giữa khoảng 29–49, 3 dòng phụ giữa khoảng 21–34 (chí mạng 4–7) [project đặt 11/12].
+# Độ bền, số búa như vũ khí cấp 101.
+[[item]]
+id = 738
+name = "Phán Quan Bút"
+equip = { slot = "weapon", level = 151, graphic = 89400, attack = 39, inner = 28, agility = 28, power = 28, durability = 300, hammers = 5 }
+
+[[item]]
+id = 739
+name = "Bảo Liên Đăng"
+equip = { slot = "weapon", level = 151, graphic = 89500, attack = 39, inner = 28, vitality = 28, agility = 28, durability = 300, hammers = 5 }
+
+[[item]]
+id = 740
+name = "Nhật Nguyệt Luân"
+equip = { slot = "weapon", level = 151, graphic = 89600, attack = 39, agility = 28, power = 28, crit = 6, durability = 300, hammers = 5 }
+
+[[item]]
+id = 741
+name = "Nhuyễn Tiên"
+equip = { slot = "weapon", level = 151, graphic = 89700, attack = 39, agility = 28, inner = 28, crit = 6, durability = 300, hammers = 5 }
+
+[[item]]
+id = 742
+name = "Băng Long Kiếm"
+equip = { slot = "weapon", level = 151, graphic = 89800, attack = 39, power = 28, agility = 28, inner = 28, durability = 300, hammers = 5 }
+
+[[item]]
+id = 743
+name = "Đại Đao Yển Nguyệt"
+equip = { slot = "weapon", level = 151, graphic = 88900, attack = 39, power = 28, vitality = 28, crit = 6, durability = 300, hammers = 5 }
+# ---- Vũ khí cấp 151: hết ----
+
 # ---- Vật phẩm còn lại của game gốc: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----
 
 # Mọi món còn dùng của bảng it1 (data/items.json, bản 32) chưa khai ở trên. Trang bị: chỉ số chính giữa
@@ -17917,6 +17968,20 @@ pool = [
   { stat = "vitality", min = 19, max = 31 },
 ]
 
+[[gear.kinds]]
+slot = "weapon"
+tier = 151
+main = { stat = "attack", min = 29, max = 49 }
+subs = 3
+pool = [
+  { stat = "power", min = 21, max = 34, weight = 27 },
+  { stat = "inner", min = 21, max = 34, weight = 29 },
+  { stat = "agility", min = 21, max = 34, weight = 35 },
+  { stat = "vitality", min = 21, max = 34, weight = 12 },
+  { stat = "defense", min = 21, max = 34, weight = 8 },
+  { stat = "crit", min = 4, max = 7, weight = 9 },
+]
+
 [[gear.plus]]
 tier = 1
 stat = "attack"
@@ -18076,6 +18141,46 @@ add = [30, 66, 108, 168, 234, 306, 384, 462, 642, 834, 1026, 1218, 1410, 1602, 1
 tier = 101
 stat = "crit"
 add = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 12]
+
+[[gear.plus]]
+tier = 151
+stat = "attack"
+add = [5, 12, 21, 31, 44, 59, 79, 100, 121, 142, 173, 204, 235, 267, 306, 345]
+
+[[gear.plus]]
+tier = 151
+stat = "defense"
+add = [5, 10, 18, 29, 38, 48, 60, 70, 100, 130, 159, 187, 221, 255, 289, 322]
+
+[[gear.plus]]
+tier = 151
+stat = "power"
+add = [4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225]
+
+[[gear.plus]]
+tier = 151
+stat = "inner"
+add = [4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225]
+
+[[gear.plus]]
+tier = 151
+stat = "agility"
+add = [4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225]
+
+[[gear.plus]]
+tier = 151
+stat = "vitality"
+add = [4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225]
+
+[[gear.plus]]
+tier = 151
+stat = "hp"
+add = [39, 86, 140, 218, 304, 398, 499, 601, 835, 1084, 1334, 1583, 1833, 2083, 2332, 2582]
+
+[[gear.plus]]
+tier = 151
+stat = "crit"
+add = [1, 3, 3, 4, 4, 5, 7, 7, 8, 8, 9, 10, 12, 13, 14, 16]
 
 # ---- Chỉ số riêng từng món: hết ----
 

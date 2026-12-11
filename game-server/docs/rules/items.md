@@ -155,7 +155,9 @@ Bảng `it1` của client không có chỉ số: chỉ số do server gốc bố
 
 ## Chỉ số riêng từng món
 
-Luật thuần ở `crates/core/src/gear/`, bảng `[gear]` của `data/world.toml` sinh bằng `tools/items-from-data.py`. Số đo:
+Luật thuần ở `crates/core/src/gear/`, bảng `[gear]` của `data/world.toml` sinh bằng `tools/items-from-data.py` (11/12: công cụ
+đã chép cả `active_quality`, bộ 6 món và bậc 151; `--gear` chỉ viết lại vùng này và ra đúng vùng hiện tại. Sửa số thì sửa
+`SUBS`, `PLUS`, `RANGE` rồi chạy `--gear`, đừng sửa tay vùng này). Số đo:
 log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo uuid), 145 món bậc 101 ở Chợ trời 30/11.
 
 - **Mã bốc** (`roll`, u32): mỗi trang bị có một mã, lưu trong túi, ô trang bị, thư, Chợ trời (migration 0017) và đi
@@ -175,6 +177,15 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   | 21 | 1 | Vũ khí 8–14, chí mạng 1–3; Nón 8–13, sinh lực 107–147; Áo 6–9, sinh lực 128–200; Giày 8–12, sinh lực 92–143; Nhẫn, Dây chuyền 13–23 |
   | 51 | 1 (Vũ khí 2) | Vũ khí thuộc tính và phòng thủ 10–18 (mã 4:4:4:2:2:1), chí mạng 2–4; Nón 12–20, sinh lực 148–239, chí mạng 1–3; Áo 9–15, sinh lực 162–266; Giày 12–18, sinh lực 157–215; Nhẫn, Dây chuyền 19–31, chí mạng 1–3 |
   | 101 | 2 (Vũ khí 3) | Nón luôn sinh lực 171–281, Áo luôn 142–236, Giày luôn thân pháp 7–13, Nhẫn, Dây chuyền luôn chí mạng 2–4, rồi một dòng bốc: Nón, Giày thuộc tính 7–13, Áo 4–8, Nhẫn sinh lực 354–518, Dây chuyền thuộc tính 19–31; Vũ khí 3 dòng từ thuộc tính, phòng thủ 16–26, chí mạng 3–5 |
+  | 151 (chỉ Vũ khí) | 3 | Vũ khí chính tấn công 29–49, 3 dòng từ thuộc tính, phòng thủ 21–34, chí mạng 4–7, cùng weight như bậc 101 [project đặt 11/12: mọi khoảng của vũ khí bậc 101 × 1,3, làm tròn nửa lên] |
+
+- **Bậc 151** (project đặt 11/12, chủ game chốt; game gốc không có): chỉ có dòng `[[gear.kinds]]` cho vũ khí (6 vũ khí bản
+  làm lại, món 738–743, ra từ Vũ khí Bậc IV ở Pháp sư, [craft.md](craft.md#công-thức)). Món ô khác cấp trên 150 (nhẫn
+  "Ngừng dùng" cấp 159) vẫn theo bậc 101 vì `tier` chọn bậc lớn nhất **của ô đó** không quá cấp món. Chỉ số cố định (mã
+  bốc 0, quà admin) của 6 món: tấn công 39, ba dòng phụ 28 (chí mạng 6), xem chú thích ở `data/world.toml`. Phẩm chất
+  nhân như mọi bậc. Trần cường hoá +16 (`smith.plus_cap`, món cấp trên 100), Đổi hệ 10 Linh Châu (dòng `min_level = 101`
+  của `smith.reelement` áp cho cả 151), phí và đá nâng cấp không theo bậc: không cần dòng mới (project đặt 11/12: Bậc IV
+  dùng chung các số của Bậc III). Test: `tier_151_weapons_roll_the_tier_101_ranges_times_1_3`.
 
 - **Phẩm chất** nhân cả khoảng chính, phụ và phần cường hoá: Quý × 1,15, Sử Thi × 1,30, làm tròn [Đo: 638/638 bản
   ghi; phần cường hoá theo phẩm chất suy từ một Nón Sử Thi +12 và một Nhẫn Quý +0…+8 của bản alpha].
@@ -196,6 +207,11 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   +1 6, 2; +2 8, 2, [16-upgrade](../../../docs/app/events/16-upgrade.md#chỉ-số-sau-khi-nâng); test
   `builtin_plus_table_matches_the_measured_tier_1_ring`], còn lại = bậc 21 × 0,56 [Đoán, OPEN bên dưới]. Bậc 101 (tới +16): tấn công khớp hai bước đo (+5→+6 thêm 11, +6→+10 thêm 64), thuộc tính (+8,
   +41); còn lại bậc 51 × 1,2 [Đoán]. Không có số đo nào cho +9, +11, +13…+16.
+  **Bậc 151** (tới +16) = bậc 101 × 1,3, làm tròn nửa lên [project đặt 11/12, chủ game chốt]: tấn công 5, 12, 21, 31, 44,
+  59, 79, 100, 121, 142, 173, 204, 235, 267, 306, 345; phòng thủ 5, 10, 18, 29, 38, 48, 60, 70, 100, 130, 159, 187, 221,
+  255, 289, 322; thuộc tính 4, 8, 14, 22, 31, 42, 55, 68, 82, 95, 114, 134, 153, 173, 199, 225; sinh lực 39, 86, 140, 218,
+  304, 398, 499, 601, 835, 1.084, 1.334, 1.583, 1.833, 2.083, 2.332, 2.582; chí mạng 1, 3, 3, 4, 4, 5, 7, 7, 8, 8, 9, 10,
+  12, 13, 14, 16 (đủ 8 chỉ số như các bậc khác, vũ khí chỉ dùng tấn công, thuộc tính, phòng thủ, chí mạng).
 
   **Bước +6→+7 của bậc 51 đo 30/11** trên 6 món phẩm chất 1 (`s2c/9` +6 và `s2c/1258` +7) [Đo MN1,
   [16-upgrade](../../../docs/app/events/16-upgrade.md#kết-quả-mn1)]: tấn công +9, phòng thủ +7, thuộc tính +7 (khớp

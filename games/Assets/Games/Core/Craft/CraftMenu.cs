@@ -16,7 +16,7 @@ namespace Games.Core.Craft
         Wings,
         /// <summary>Cửa sổ Chế tạo Băng Kiếm.</summary>
         IceSword,
-        /// <summary>Một loại trang bị (Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền): menu ba bậc.</summary>
+        /// <summary>Một loại trang bị (Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền): menu các bậc của loại đó (ba bậc, Vũ khí bốn từ 11/12).</summary>
         GearType,
         /// <summary>Một bậc của loại vừa chọn: cửa sổ Chế tạo trang bị.</summary>
         GearTier,
