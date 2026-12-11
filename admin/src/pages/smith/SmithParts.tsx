@@ -295,6 +295,9 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
             <Form.Item label="Cấp + tối đa" extra="Thú tới mốc này thì không Khai Linh tiếp" style={{ marginBottom: 12 }}>
               <IntInput aria-label="Khai Linh: cấp + tối đa" min={1} max={8} width={80} prefix="+" value={sp.max_level} onChange={(v) => set((d) => void (d.spirit.max_level = v))} />
             </Form.Item>
+            <Form.Item label="Tối đa mỗi dòng" extra={`${sp.line_max * sp.step}% một dòng; dòng đủ thì lần sau vào dòng khác. 3 dòng phải chứa đủ +${sp.max_level}`} style={{ marginBottom: 12 }}>
+              <IntInput aria-label="Khai Linh: số lần tối đa mỗi dòng" min={1} max={8} width={100} suffix="lần" value={sp.line_max} onChange={(v) => set((d) => void (d.spirit.line_max = v))} />
+            </Form.Item>
             <Form.Item label={`Phóng sinh trả lại (${pill})`} extra={`Mỗi cấp + của thú; thú +${sp.max_level} trả ${sp.release_refund * sp.max_level} viên`} style={{ marginBottom: 12 }}>
               <IntInput aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi cấp +" min={0} max={99} width={100} suffix="viên" value={sp.release_refund} onChange={(v) => set((d) => void (d.spirit.release_refund = v))} />
             </Form.Item>

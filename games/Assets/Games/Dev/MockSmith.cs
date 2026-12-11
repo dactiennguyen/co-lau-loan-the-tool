@@ -402,7 +402,7 @@ namespace Games.Dev
         static readonly int[] SpiritStep = { 3, 4, 5, 6 };
         /// <summary>Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù của luật mặc định server (<c>smith.spirit.pill/wash/keep</c>); client thật không biết mã.</summary>
         const int SpiritPill = 717, SpiritWashItem = 718, SpiritKeepItem = 719;
-        const int SpiritMax = 8, SpiritLineCount = 3;
+        const int SpiritMax = 8, SpiritLineCount = 3, SpiritLineMax = 4;
 
         static string StatName(int code) => code switch
         {
@@ -418,7 +418,9 @@ namespace Games.Dev
             if (!SpiritBase.TryGetValue(p, out List<KeyValuePair<int, int>> base0)) return;
             int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
             p.Stats = new List<KeyValuePair<int, int>>(base0);
-            foreach ((int code, int count) in lines) p.Stats.Add(new KeyValuePair<int, int>(code, count * step));
+            // Dòng chưa trúng lần nào (0%) không hiện, như server.
+            foreach ((int code, int count) in lines)
+                if (count > 0) p.Stats.Add(new KeyValuePair<int, int>(code, count * step));
         }
 
         /// <summary>
@@ -476,7 +478,12 @@ namespace Games.Dev
                         lines.Add((can[pick], 0));
                         can.RemoveAt(pick);
                     }
-                    int at = _rng.Next(lines.Count);
+                    // Mỗi dòng tối đa SpiritLineMax lần (12%), dòng đủ thì vào dòng khác, như server (spirit.line_max).
+                    var room = new List<int>();
+                    for (int i = 0; i < lines.Count; i++)
+                        if (lines[i].count < SpiritLineMax) room.Add(i);
+                    if (room.Count == 0) return SmithSpec.NotSuitable;
+                    int at = room[_rng.Next(room.Count)];
                     lines[at] = (lines[at].code, lines[at].count + 1);
                     SpiritApply(p, lines);
                     p.Plus = level + 1;
@@ -503,15 +510,15 @@ namespace Games.Dev
                         Quoted?.Invoke(choose);
                         return null;
                     }
-                    // Giữ dòng tốn số Tẩy Linh Phù bằng số lần của dòng (giữ 9% = 3 viên), Tẩy Linh thường 1 viên.
-                    int need = keeps ? kept.count : 1;
-                    string shortOf = At(item).Quantity < need ? $"Cần {need} {Name(SpiritWashItem)} (đang có {At(item).Quantity})" : null;
+                    // Giữ dòng tốn số Định Linh Phù bằng số lần của dòng (giữ 9% = 3 viên); Tẩy Linh Phù luôn 1 viên.
+                    int need = keeps ? kept.count : 0;
+                    string shortOf = keeps && At(keepItem).Quantity < need ? $"Cần {need} {Name(SpiritKeepItem)} (đang có {At(keepItem).Quantity})" : null;
                     if (q.Start && shortOf != null) return shortOf;
                     if (!q.Start)
                     {
                         string step2 = keeps ? $"Giữ {kept.count * step}% {StatName(kept.code)}, về +{kept.count}, xoá các dòng còn lại" : $"Về +0, xoá {level} lần Khai Linh";
-                        string counts = $"{Name(At(item).ItemId)}: {At(item).Quantity}/{need}";
-                        if (keeps) counts += $"\n{Name(SpiritKeepItem)}: {At(keepItem).Quantity}/1";
+                        string counts = $"{Name(At(item).ItemId)}: {At(item).Quantity}/1";
+                        if (keeps) counts += $"\n{Name(SpiritKeepItem)}: {At(keepItem).Quantity}/{need}";
                         string text = $"Tẩy Linh: {name}\n{step2}\n{counts}\nTỉ lệ thành công: 100%";
                         if (shortOf != null) text += "\n" + shortOf;
                         Quoted?.Invoke(new SmithQuote { Job = q.Job, Ready = shortOf == null, Rate = 100, Text = text });
@@ -522,8 +529,8 @@ namespace Games.Dev
                     SpiritApply(p, lines);
                     p.Plus = kept.count;
                     p.Locked |= At(item).Locked || keeps && At(keepItem).Locked;
-                    Take(item, need);
-                    if (keeps) Take(keepItem, 1);
+                    Take(item, 1);
+                    if (keeps) Take(keepItem, need);
                     r.Text = keeps
                         ? $"Tẩy Linh thành công! {PlusName(p)} giữ {kept.count * step}% {StatName(kept.code)}"
                         : $"Tẩy Linh thành công! {Name(p.ItemId)} về +0";

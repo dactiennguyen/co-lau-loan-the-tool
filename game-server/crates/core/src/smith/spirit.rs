@@ -92,6 +92,9 @@ pub struct SpiritRules {
     pub cost: u16,
     /// Cấp + tối đa của thú (1–8).
     pub max_level: u8,
+    /// Số lần Khai Linh tối đa của một dòng (4 × 3% = 12%); dòng đủ thì các lần sau vào dòng khác. 3 dòng phải chứa đủ
+    /// `max_level` lần.
+    pub line_max: u8,
     /// % mỗi lần Khai Linh, mọi thú như nhau (thú không có phẩm chất). Cấu hình cũ ghi 4 số theo phẩm chất
     /// (Thường, Hiếm, Quý, Sử Thi): đọc số đầu (Thường).
     #[serde(deserialize_with = "step_or_old_four")]
@@ -129,6 +132,7 @@ impl Default for SpiritRules {
             keep: 719,
             cost: 1,
             max_level: SPIRIT_LEVEL_MAX,
+            line_max: 4,
             step: 3,
             pool: vec![
                 s(Stat::DefensePct),
@@ -156,6 +160,11 @@ pub(super) fn spirit_rule_problems(s: &SpiritRules, out: &mut Vec<String>) {
     }
     if !(1..=100).contains(&s.step) {
         out.push("smith: spirit.step cần 1–100".into());
+    }
+    if s.line_max == 0 || s.line_max as usize * SPIRIT_LINES < s.max_level as usize {
+        out.push(format!(
+            "smith: spirit.line_max cần ≥ 1 và {SPIRIT_LINES} dòng × line_max ≥ max_level"
+        ));
     }
     if s.pool.is_empty() || s.pool.len() > SPIRIT_POOL_MAX || s.pool.iter().any(|p| p.weight == 0) {
         out.push(format!(
@@ -186,10 +195,25 @@ pub(super) fn spirit_problems(cat: &Catalog, out: &mut Vec<String>) {
         }
     }
     for item in &cat.items {
-        if is_pet(cat, item.id) && spirit_eligible(cat, item.id).is_empty() {
+        if !is_pet(cat, item.id) {
+            continue;
+        }
+        let can = spirit_eligible(cat, item.id).len();
+        if can == 0 {
             out.push(format!(
                 "smith: spirit.pool không có chỉ số nào cho thú {}",
                 item.id
+            ));
+        } else if s.line_max > 0
+            && can.min(SPIRIT_LINES) * (s.line_max as usize) < s.max_level as usize
+        {
+            // line_max 0 đã báo ở `spirit_rule_problems`.
+            out.push(format!(
+                "smith: spirit.line_max {} × {} dòng của thú {} không đủ {} lần Khai Linh",
+                s.line_max,
+                can.min(SPIRIT_LINES),
+                item.id,
+                s.max_level
             ));
         }
     }
@@ -286,11 +310,90 @@ fn three(lines: Vec<SpiritLine>) -> Vec<SpiritLine> {
     out
 }
 
-/// Các dòng chọn giữ được bằng Định Linh Phù: dòng đã trúng ít nhất một lần và còn trong bộ chỉ số, theo thứ tự trên thú.
-/// Lựa chọn gửi client và byte dòng giữ lại client gửi lên đều là vị trí trong danh sách này.
-pub fn spirit_keepable(cat: &Catalog, roll: u32) -> Vec<SpiritLine> {
+/// Dời phần vượt `cap` lần của các dòng sang dòng còn chỗ: dòng nhiều lần nhất nhận trước (bằng nhau thì dòng ra trước).
+/// Không đủ chỗ (thú nhiều lần hơn số dòng × `cap`) thì phần còn lại về dòng đầu. Tổng số lần giữ nguyên.
+fn spread(lines: &mut [SpiritLine], cap: u8) {
+    let mut left: u8 = lines.iter().map(|l| l.count.saturating_sub(cap)).sum();
+    if left == 0 {
+        return;
+    }
+    for l in lines.iter_mut() {
+        l.count = l.count.min(cap);
+    }
+    let mut order: Vec<usize> = (0..lines.len()).collect();
+    order.sort_by_key(|&i| std::cmp::Reverse(lines[i].count));
+    for i in order {
+        let add = (cap - lines[i].count).min(left);
+        lines[i].count += add;
+        left -= add;
+    }
+    if let Some(l) = lines.first_mut() {
+        l.count += left;
+    }
+}
+
+/// Thú chưa đủ 3 dòng: bốc thêm chỉ số chưa có (theo `weight`, các dòng `spirit.pool` thú `pet` ra được), dòng mới 0 lần.
+fn fill(cat: &Catalog, pet: u32, lines: &mut Vec<SpiritLine>, rng: &mut Rng) {
     let pool = &cat.smith.spirit.pool;
-    spirit_slots(roll)
+    while lines.len() < SPIRIT_LINES {
+        let has = |stat| {
+            lines
+                .iter()
+                .any(|l| pool.get(l.pick as usize).is_some_and(|p| p.stat == stat))
+        };
+        let can: Vec<usize> = spirit_eligible(cat, pet)
+            .into_iter()
+            .filter(|&i| !has(pool[i].stat))
+            .collect();
+        let Some(i) = weighted(cat, &can, rng) else {
+            break;
+        };
+        lines.push(SpiritLine {
+            pick: i as u8,
+            count: 0,
+        });
+    }
+}
+
+const SPREAD_SEED: u64 = 0x5452_414E_3132_5043;
+
+/// Các dòng theo luật hiện tại trước một lần Khai Linh: 3 dòng (`three`), mỗi dòng tối đa `spirit.line_max` lần. Thú đập
+/// trước khi có trần mà một dòng vượt trần: bốc thêm cho đủ 3 dòng (hạt giống từ mã bốc, đọc lại luôn ra một kết quả)
+/// rồi dời phần vượt sang dòng khác (`spread`), giữ nguyên cấp + và tổng %.
+fn settled(cat: &Catalog, pet: u32, roll: u32) -> Vec<SpiritLine> {
+    let cap = cat.smith.spirit.line_max.max(1);
+    let mut lines = three(spirit_slots(roll));
+    if lines.iter().all(|l| l.count <= cap) {
+        return lines;
+    }
+    fill(
+        cat,
+        pet,
+        &mut lines,
+        &mut Rng::new(roll as u64 ^ SPREAD_SEED),
+    );
+    spread(&mut lines, cap);
+    lines
+}
+
+/// Các dòng của thú `pet` để hiện, tính chỉ số và chọn giữ: như mã bốc, trừ khi có dòng vượt `spirit.line_max` thì
+/// theo [`settled`]. Thú mã cũ hơn 3 dòng mà không dòng nào vượt trần giữ nguyên các dòng tới lần Khai Linh kế tiếp.
+pub fn spirit_rows(cat: &Catalog, pet: u32, roll: u32) -> Vec<SpiritLine> {
+    let raw = spirit_slots(roll);
+    if raw
+        .iter()
+        .all(|l| l.count <= cat.smith.spirit.line_max.max(1))
+    {
+        return raw;
+    }
+    settled(cat, pet, roll)
+}
+
+/// Các dòng chọn giữ được bằng Định Linh Phù: dòng đã trúng ít nhất một lần và còn trong bộ chỉ số, theo thứ tự trên thú
+/// ([`spirit_rows`]). Lựa chọn gửi client và byte dòng giữ lại client gửi lên đều là vị trí trong danh sách này.
+pub fn spirit_keepable(cat: &Catalog, pet: u32, roll: u32) -> Vec<SpiritLine> {
+    let pool = &cat.smith.spirit.pool;
+    spirit_rows(cat, pet, roll)
         .into_iter()
         .filter(|l| l.count > 0 && (l.pick as usize) < pool.len())
         .collect()
@@ -340,32 +443,17 @@ pub fn spirit_pick(cat: &Catalog, pet: u32, random: u32) -> Option<usize> {
     )
 }
 
-/// Một lần Khai Linh trên các dòng của mã `roll`: bốc thêm chỉ số chưa có cho đủ 3 dòng, rồi cộng một lần vào một trong
-/// các dòng theo `weight`. Trả các dòng mới và vị trí dòng vừa cộng.
+/// Một lần Khai Linh trên các dòng của mã `roll` ([`settled`]): bốc thêm chỉ số chưa có cho đủ 3 dòng, rồi cộng một lần
+/// vào một trong các dòng chưa đủ `spirit.line_max` lần, theo `weight`. Trả các dòng mới và vị trí dòng vừa cộng.
 fn open_lines(cat: &Catalog, pet: u32, roll: u32, random: u32) -> Option<(Vec<SpiritLine>, usize)> {
     let pool = &cat.smith.spirit.pool;
+    let cap = cat.smith.spirit.line_max.max(1);
     let mut rng = Rng::new(random as u64 ^ PICK_SEED);
-    let mut lines = three(spirit_slots(roll));
-    while lines.len() < SPIRIT_LINES {
-        let has = |stat| {
-            lines
-                .iter()
-                .any(|l| pool.get(l.pick as usize).is_some_and(|p| p.stat == stat))
-        };
-        let can: Vec<usize> = spirit_eligible(cat, pet)
-            .into_iter()
-            .filter(|&i| !has(pool[i].stat))
-            .collect();
-        let Some(i) = weighted(cat, &can, &mut rng) else {
-            break;
-        };
-        lines.push(SpiritLine {
-            pick: i as u8,
-            count: 0,
-        });
-    }
+    let mut lines = settled(cat, pet, roll);
+    fill(cat, pet, &mut lines, &mut rng);
     let can: Vec<usize> = lines
         .iter()
+        .filter(|l| l.count < cap)
         .map(|l| l.pick as usize)
         .filter(|&i| i < pool.len())
         .collect();
@@ -375,8 +463,8 @@ fn open_lines(cat: &Catalog, pet: u32, roll: u32, random: u32) -> Option<(Vec<Sp
     Some((lines, at))
 }
 
-/// Các dòng Khai Linh của món `item` có mã bốc `roll`: mỗi chỉ số một dòng, số = số lần trúng × % mỗi lần (dòng chưa
-/// trúng lần nào là 0%). Rỗng với món không phải thú cưng.
+/// Các dòng Khai Linh của món `item` có mã bốc `roll`: mỗi chỉ số một dòng, số = số lần trúng × % mỗi lần. Dòng đã bốc mà
+/// chưa trúng lần nào (0%) không hiện; nó vẫn nằm trong mã bốc. Rỗng với món không phải thú cưng.
 pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32) -> Vec<Line> {
     if !is_pet(cat, item) {
         return Vec::new();
@@ -384,7 +472,10 @@ pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32) -> Vec<Line> {
     let step = spirit_step(cat);
     let pool = &cat.smith.spirit.pool;
     let mut out: Vec<Line> = Vec::new();
-    for l in spirit_slots(roll) {
+    for l in spirit_rows(cat, item, roll)
+        .into_iter()
+        .filter(|l| l.count > 0)
+    {
         let Some(p) = pool.get(l.pick as usize) else {
             continue;
         };
@@ -706,7 +797,7 @@ pub fn plan_wash(
         .into());
     };
     let keep = placed.keep.map(|item| {
-        let choices = spirit_keepable(cat, pet.roll);
+        let choices = spirit_keepable(cat, pet.item_id, pet.roll);
         let line = keep.and_then(|k| choices.get(k as usize).copied());
         KeepPlan {
             item,
@@ -722,24 +813,21 @@ pub fn plan_wash(
     })
 }
 
-/// Số Tẩy Linh Phù của lần Tẩy Linh: 1; giữ dòng bằng Định Linh Phù thì bằng số lần của dòng đó (giữ 3% = 1 viên, 6% = 2,
-/// 9% = 3, 12% = 4), chủ game chọn.
-fn wash_cost(plan: &WashPlan) -> u16 {
-    plan.keep
-        .as_ref()
-        .and_then(|k| k.line)
-        .map_or(1, |l| l.count.max(1) as u16)
+/// Số Định Linh Phù để giữ dòng `line`: bằng số lần của dòng (giữ 3% = 1 viên, 6% = 2, 9% = 3, 12% = 4), chủ game chọn.
+/// Tẩy Linh Phù luôn 1 viên (nó chỉ xoá các dòng còn lại).
+fn keep_cost(line: SpiritLine) -> u16 {
+    line.count.max(1) as u16
 }
 
-/// Đủ Tẩy Linh Phù cho `need` viên chưa.
-fn enough_wash(cat: &Catalog, plan: &WashPlan, need: u16) -> Result<(), SmithError> {
-    if plan.wash.qty >= need {
+/// Đủ `need` Định Linh Phù chưa.
+fn enough_keep(cat: &Catalog, k: &KeepPlan, need: u16) -> Result<(), SmithError> {
+    if k.item.qty >= need {
         return Ok(());
     }
     Err(SmithError::NeedItems {
         need,
-        item: cat.item_name(plan.wash.item_id),
-        have: plan.wash.qty,
+        item: cat.item_name(k.item.item_id),
+        have: k.item.qty,
     })
 }
 
@@ -799,7 +887,7 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> 
     let Some((stat, pct)) = line_stat(cat, line) else {
         return Quote::refused(SmithError::NotSuitable.into());
     };
-    let need = wash_cost(&plan);
+    let need = keep_cost(line);
     text.extend([
         SmithLine::WashKeepStep {
             stat: stat.lower(),
@@ -810,13 +898,13 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> 
         SmithLine::ItemCount {
             item: wash_name.clone(),
             have: plan.wash.qty,
-            need,
+            need: 1,
         }
         .into(),
         SmithLine::ItemCount {
             item: keep_name.clone(),
             have: k.item.qty,
-            need: 1,
+            need,
         }
         .into(),
         SmithLine::Rate { rate: 100 }.into(),
@@ -830,7 +918,7 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> 
     );
     let locked = pet.locked || plan.wash.locked || k.item.locked;
     let preview = vec![pet_grant(pet, pack(&[line]), line.count, locked)];
-    spirit_quote_if(text, preview, p, enough_wash(cat, &plan, need))
+    spirit_quote_if(text, preview, p, enough_keep(cat, k, need))
 }
 
 pub fn spirit_wash(
@@ -842,8 +930,7 @@ pub fn spirit_wash(
 ) -> Result<Done, GameError> {
     let plan = plan_wash(cat, p, slots, keep)?;
     let before = p.bag.clone();
-    let need = wash_cost(&plan);
-    let mut materials = vec![ActionItem::of_bag(&plan.wash, need)];
+    let mut materials = vec![ActionItem::of_bag(&plan.wash, 1)];
     let (roll, plus, lock, text) = match &plan.keep {
         None => (
             0,
@@ -861,9 +948,10 @@ pub fn spirit_wash(
                 .into());
             };
             let (stat, pct) = line_stat(cat, line).ok_or(SmithError::NotSuitable)?;
-            enough_wash(cat, &plan, need)?;
-            items::take_at(&mut p.bag, k.item.slot, 1).ok_or(SmithError::NotSuitable)?;
-            materials.push(ActionItem::of_bag(&k.item, 1));
+            let need = keep_cost(line);
+            enough_keep(cat, k, need)?;
+            items::take_at(&mut p.bag, k.item.slot, need).ok_or(SmithError::NotSuitable)?;
+            materials.push(ActionItem::of_bag(&k.item, need));
             (
                 pack(&[line]),
                 line.count,
@@ -876,7 +964,7 @@ pub fn spirit_wash(
             )
         }
     };
-    items::take_at(&mut p.bag, plan.wash.slot, need).ok_or(SmithError::NotSuitable)?;
+    items::take_at(&mut p.bag, plan.wash.slot, 1).ok_or(SmithError::NotSuitable)?;
     set_pet(p, plan.pet.slot, roll, plus, lock)?;
     out.bag_changed = true;
     Ok(Done {

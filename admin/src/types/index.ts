@@ -1711,6 +1711,8 @@ export interface SpiritRules {
   cost: number;
   /** Cấp + tối đa (1–8). */
   max_level: number;
+  /** Số lần Khai Linh tối đa của một dòng (4 × 3% = 12%); dòng đủ thì các lần sau vào dòng khác. 3 × line_max ≥ max_level. */
+  line_max: number;
   /** % mỗi lần Khai Linh, mọi thú như nhau (thú không có phẩm chất). */
   step: number;
   /** Bộ chỉ số của Khai Linh (tối đa 14): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */

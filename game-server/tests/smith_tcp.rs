@@ -653,7 +653,7 @@ async fn spirit_open_wash_release() {
     assert_eq!(pet(&bag).plus, 1);
     assert_eq!(
         smith::spirit_slots(pet(&bag).roll),
-        smith::spirit_keepable(&world(), roll)
+        smith::spirit_keepable(&world(), 423, roll)
     );
     assert!(bag.iter().all(|b| b.item_id != 719));
 

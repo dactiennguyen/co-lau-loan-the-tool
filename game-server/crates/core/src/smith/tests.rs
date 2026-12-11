@@ -1358,13 +1358,12 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!((b.plus, b.locked), (1, true));
     assert_eq!(spirit_level(b.roll), 1);
-    // Lần đầu bốc đủ 3 chỉ số khác nhau: một dòng 3%, hai dòng 0%.
+    // Lần đầu bốc đủ 3 chỉ số khác nhau: một dòng 3%, hai dòng 0% nằm trong mã bốc nhưng không hiện.
+    assert_eq!(spirit_slots(b.roll).len(), SPIRIT_LINES);
     let lines = pet_lines(&cat, &p, 0);
-    assert_eq!(lines.len(), 5);
-    let mut bases: Vec<u32> = lines[2..].iter().map(|l| l.base).collect();
-    bases.sort_unstable();
-    assert_eq!(bases, [0, 0, 3]);
-    let l = *lines[2..].iter().find(|l| l.base == 3).unwrap();
+    assert_eq!(lines.len(), 3);
+    let l = lines[2];
+    assert_eq!(l.base, 3);
     assert_eq!(
         d.text,
         SmithDone::SpiritOpen {
@@ -1380,8 +1379,9 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
     }
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!(b.plus, 8);
+    assert_eq!(spirit_slots(b.roll).len(), SPIRIT_LINES);
     let extra = &pet_lines(&cat, &p, 0)[2..];
-    assert_eq!(extra.len(), SPIRIT_LINES);
+    assert!((1..=SPIRIT_LINES).contains(&extra.len()), "{extra:?}");
     assert_eq!(extra.iter().map(|l| l.base).sum::<u32>(), 24);
     for (i, l) in extra.iter().enumerate() {
         assert!(extra[..i].iter().all(|o| o.stat != l.stat), "{extra:?}");
@@ -1617,6 +1617,7 @@ fn bad_spirit_rules_are_reported() {
     cat.smith.spirit.pool[1].pets = vec![306];
     cat.smith.spirit.release_refund = 100;
     cat.smith.spirit.pill = 423;
+    cat.smith.spirit.line_max = 2;
     let p = cat.problems();
     for want in [
         "smith: spirit.cost cần",
@@ -1625,6 +1626,7 @@ fn bad_spirit_rules_are_reported() {
         "smith: spirit.pool cần",
         "smith: spirit.pool pets 306",
         "smith: spirit.release_refund cần",
+        "smith: spirit.line_max cần",
         "smith: spirit.pill 423 không có hay là trang bị",
     ] {
         assert!(p.iter().any(|x| x.starts_with(want)), "{want}: {p:#?}");
@@ -1637,6 +1639,17 @@ fn bad_spirit_rules_are_reported() {
     assert!(
         p.iter()
             .any(|x| x.starts_with("smith: spirit.pool không có chỉ số nào cho thú 424")),
+        "{p:#?}"
+    );
+    // Thú chỉ ra được 1 chỉ số: 1 dòng × 4 lần không đủ +8.
+    let mut cat = Catalog::builtin();
+    for s in cat.smith.spirit.pool.iter_mut().skip(1) {
+        s.pets = vec![423];
+    }
+    let p = cat.problems();
+    assert!(
+        p.iter()
+            .any(|x| x.starts_with("smith: spirit.line_max 4 × 1 dòng của thú 424")),
         "{p:#?}"
     );
 }
@@ -1775,6 +1788,88 @@ fn spirit_roll_keeps_three_lines_and_reads_old_pets() {
     assert_eq!(spirit_slots(b.roll).len(), SPIRIT_LINES);
 }
 
+/// Mã kiểu 3 dòng của các dòng `(vị trí trong pool, số lần)`.
+fn three_roll(lines: &[(u8, u8)]) -> u32 {
+    lines
+        .iter()
+        .zip(0u32..)
+        .fold(0xF000_0000, |r, (&(pick, count), i)| {
+            r | (pick as u32 + 1) << (i * 4) | (count as u32) << (12 + i * 4)
+        })
+}
+
+#[test]
+fn spirit_line_is_capped_and_hits_move_to_the_other_lines() {
+    use crate::gear::Stat;
+    let mut cat = Catalog::builtin();
+    let pool = cat.smith.spirit.pool.clone();
+    let at = |stat| pool.iter().position(|p| p.stat == stat).unwrap() as u8;
+    let (atk, hp, exp) = (at(Stat::AttackPct), at(Stat::HpPct), at(Stat::ExpPct));
+    // Sức tấn công gần như luôn trúng: tới dòng đủ 4 lần (12%) thì các lần sau vào dòng khác.
+    for p in &mut cat.smith.spirit.pool {
+        p.weight = if p.stat == Stat::AttackPct {
+            1_000_000
+        } else {
+            1
+        };
+    }
+    let mut p = player(&cat);
+    put(&mut p, 0, 423, 1, 0, false);
+    put(&mut p, 1, 717, 8, 0, false);
+    p.bag[0].roll = three_roll(&[(atk, 1)]);
+    p.bag[0].plus = 1;
+    for r in 0..7 {
+        spirit_open(&cat, &mut p, &[0, 1], r * 31 + 5, &mut Outcome::default()).unwrap();
+    }
+    let b = items::at(&p.bag, 0).unwrap();
+    assert_eq!(b.plus, 8);
+    let now = spirit_slots(b.roll);
+    assert_eq!(now.len(), SPIRIT_LINES);
+    assert_eq!(
+        now[0],
+        SpiritLine {
+            pick: atk,
+            count: 4
+        }
+    );
+    assert!(now.iter().all(|l| l.count <= 4), "{now:?}");
+    assert_eq!(spirit_level(b.roll), 8);
+
+    // Thú đập trước khi có trần (24% sức tấn công, hai dòng 0%): phần vượt sang dòng nhiều lần kế tiếp, cấp và tổng giữ nguyên.
+    let cat = Catalog::builtin();
+    let old = three_roll(&[(atk, 8), (hp, 0), (exp, 0)]);
+    let l = |pick, count| SpiritLine { pick, count };
+    assert_eq!(
+        spirit_rows(&cat, 424, old),
+        [l(atk, 4), l(hp, 4), l(exp, 0)]
+    );
+    assert_eq!(spirit_level(old), 8);
+    let shown = spirit_lines(&cat, 424, old);
+    assert_eq!(
+        shown.iter().map(|x| (x.stat, x.base)).collect::<Vec<_>>(),
+        [(Stat::AttackPct, 12), (Stat::HpPct, 12)]
+    );
+    // Định Linh Phù chỉ giữ được dòng đã chia lại (tối đa 12%).
+    assert_eq!(spirit_keepable(&cat, 424, old), [l(atk, 4), l(hp, 4)]);
+    // Còn 1 dòng (thú cũ chỉ một chỉ số): bốc thêm dòng theo mã bốc, đọc lại vẫn ra một kết quả.
+    let one = three_roll(&[(atk, 8)]);
+    let rows = spirit_rows(&cat, 424, one);
+    assert_eq!(rows, spirit_rows(&cat, 424, one));
+    assert_eq!(rows.len(), SPIRIT_LINES);
+    assert_eq!(rows.iter().map(|x| x.count).collect::<Vec<_>>(), [4, 4, 0]);
+    // Không dòng nào vượt trần: giữ nguyên như mã bốc.
+    let fine = three_roll(&[(atk, 4), (hp, 3), (exp, 1)]);
+    assert_eq!(spirit_rows(&cat, 424, fine), spirit_slots(fine));
+    // Trần 3 lần: 3 dòng × 3 ≥ 8, thú 8 lần chia 3/3/2.
+    let mut three_cap = cat.clone();
+    three_cap.smith.spirit.line_max = 3;
+    assert!(three_cap.problems().is_empty());
+    assert_eq!(
+        spirit_rows(&three_cap, 424, old),
+        [l(atk, 3), l(hp, 3), l(exp, 2)]
+    );
+}
+
 #[test]
 fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     let cat = Catalog::builtin();
@@ -1787,7 +1882,7 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
         spirit_open(&cat, &mut p, &[0, 1], r, &mut Outcome::default()).unwrap();
     }
     let roll = items::at(&p.bag, 0).unwrap().roll;
-    let keepable = spirit_keepable(&cat, roll);
+    let keepable = spirit_keepable(&cat, 423, roll);
     assert!(!keepable.is_empty());
     // Định Linh Phù mà thiếu Tẩy Linh Phù: như trước.
     assert_eq!(
@@ -1827,7 +1922,8 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
             item: "Định Linh Phù".into()
         })
     );
-    // Chọn dòng nhiều lần nhất (5 lần trên 3 dòng: ít nhất 2 lần): tốn số Tẩy Linh Phù bằng số lần của dòng.
+    // Chọn dòng nhiều lần nhất (5 lần trên 3 dòng: ít nhất 2 lần): tốn 1 Tẩy Linh Phù và số Định Linh Phù bằng số lần
+    // của dòng.
     let k = (0..keepable.len())
         .max_by_key(|&i| (keepable[i].count, std::cmp::Reverse(i)))
         .unwrap() as u8;
@@ -1835,10 +1931,10 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     assert!(kept.count >= 2);
     let need = kept.count as u16;
     let stat = pool[kept.pick as usize].stat;
-    p.bag.iter_mut().find(|b| b.slot == 2).unwrap().qty = need - 1;
+    p.bag.iter_mut().find(|b| b.slot == 3).unwrap().qty = need - 1;
     let short = E::NeedItems {
         need,
-        item: "Tẩy Linh Phù".into(),
+        item: "Định Linh Phù".into(),
         have: need - 1,
     };
     let q = quote_wash(&cat, &p, &[0, 2, 3], Some(k));
@@ -1848,8 +1944,9 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
         spirit_wash(&cat, &mut p, &[0, 2, 3], Some(k), &mut Outcome::default()).unwrap_err(),
         err(short)
     );
-    assert_eq!(items::at(&p.bag, 3).unwrap().qty, 2);
-    p.bag.iter_mut().find(|b| b.slot == 2).unwrap().qty = need + 1;
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 3);
+    assert_eq!(items::at(&p.bag, 3).unwrap().qty, need - 1);
+    p.bag.iter_mut().find(|b| b.slot == 3).unwrap().qty = need + 1;
     // Đủ viên: thú về cấp của dòng đó, chỉ còn dòng đó.
     let q = quote_wash(&cat, &p, &[0, 2, 3], Some(k));
     assert!(q.ready, "{:?}", q.text);
@@ -1866,6 +1963,14 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
         q.text[2],
         ql(L::ItemCount {
             item: "Tẩy Linh Phù".into(),
+            have: 3,
+            need: 1
+        })
+    );
+    assert_eq!(
+        q.text[3],
+        ql(L::ItemCount {
+            item: "Định Linh Phù".into(),
             have: need + 1,
             need
         })
@@ -1875,7 +1980,7 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     let mut small = cat.clone();
     small.smith.spirit.pool.truncate(kept.pick as usize);
     assert_eq!(
-        spirit_keepable(&small, roll),
+        spirit_keepable(&small, 423, roll),
         keepable
             .iter()
             .copied()
@@ -1895,11 +2000,12 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     );
     assert_eq!(d.log.plus_after, kept.count);
     assert_eq!(d.log.materials.len(), 2);
-    assert_eq!(d.log.materials[0].qty, need as u32);
+    assert_eq!(d.log.materials[0].qty, 1);
+    assert_eq!(d.log.materials[1].qty, need as u32);
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!((b.plus, b.locked), (kept.count, true));
     assert_eq!(spirit_slots(b.roll), [kept]);
-    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 1);
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 2);
     assert_eq!(items::at(&p.bag, 3).unwrap().qty, 1);
     // Khai Linh tiếp: dòng giữ lại còn nguyên ở đầu, bốc thêm cho đủ 3 dòng khác chỉ số.
     spirit_open(&cat, &mut p, &[0, 1], 7, &mut Outcome::default()).unwrap();
@@ -1914,7 +2020,11 @@ fn spirit_wash_with_keep_charm_keeps_the_chosen_line_and_its_level() {
     spirit_wash(&cat, &mut p, &[0, 2], Some(0), &mut Outcome::default()).unwrap();
     let b = items::at(&p.bag, 0).unwrap();
     assert_eq!((b.roll, b.plus), (0, 0));
-    assert!(items::at(&p.bag, 2).is_none(), "Tẩy Linh thường tốn 1 viên");
+    assert_eq!(
+        items::at(&p.bag, 2).unwrap().qty,
+        1,
+        "Tẩy Linh thường tốn 1 viên"
+    );
 }
 
 /// Cánh không đặt số riêng thì nâng, phí, tách đá như áo; đặt rồi thì theo số riêng, áo không đổi. Bản lưu không có

@@ -1092,6 +1092,7 @@ const defaults: Record<ConfigKey, unknown> = {
       keep: 719,
       cost: 1,
       max_level: 8,
+      line_max: 4,
       step: 3,
       pool: [
         { stat: "defense_pct", weight: 1 },

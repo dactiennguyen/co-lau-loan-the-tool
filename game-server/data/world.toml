@@ -943,6 +943,7 @@ upgrade_stones = 18
 
 [smith.spirit]
 cost = 1
+line_max = 4
 max_level = 8
 pill = 717
 pool = [
