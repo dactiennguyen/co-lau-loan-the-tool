@@ -107,8 +107,13 @@ fn world_map_locks_match_every_captured_m99_packet() {
             (210, true)
         ]
     );
+    // Cấp 210 chưa nhận nhiệm vụ 81: M30 khoá theo nhiệm vụ, M31 chưa có mốc nhiệm vụ.
     assert_eq!(
         rows(&cat, &hero(210, 0, 1))[29..],
+        [(190, true), (210, false)]
+    );
+    assert_eq!(
+        rows(&cat, &hero(210, 81, 1))[29..],
         [(190, false), (210, false)]
     );
     assert_eq!(rows(&cat, &p)[2], (130, true));
@@ -228,6 +233,61 @@ fn the_new_gates_to_thien_mon_and_mau_son_are_quest_locked() {
         (p.character.map, p.character.x, p.character.y),
         (16, 4336, 192)
     );
+    // Mẫu Sơn → Tuyết Lĩnh: cấp 190 và nhiệm vụ 81 "Hơi Lạnh Phương Bắc" (project đặt, như M16, M17).
+    let tuyet_linh = portal_id(1027, 17);
+    assert_eq!(
+        go(&mut hero(189, 81, 17), tuyet_linh),
+        Err(TravelError::Level {
+            level: 190,
+            map: "Tuyết Lĩnh".into()
+        }
+        .into())
+    );
+    assert_eq!(
+        go(&mut hero(195, 80, 17), tuyet_linh),
+        Err(TravelError::Quest.into())
+    );
+    let mut p = hero(195, 81, 17);
+    assert_eq!(go(&mut p, tuyet_linh), Ok(Passage::Moved));
+    assert_eq!(p.character.map, 30);
+}
+
+/// Hỏa Diệm Sơn (M31) cấp 210: cổng xoáy từ Tuyết Lĩnh và ô trên Bản đồ thế giới đều chặn người dưới 210, kể cả khi đã xong
+/// cả chuỗi nhiệm vụ (nhân vật cấp 151, 209).
+#[test]
+fn hoa_diem_son_needs_level_210_by_every_way() {
+    let cat = Catalog::builtin();
+    let hoa_diem_son = portal_id(1028, 30);
+    for level in [151, 209] {
+        let mut p = hero(level, 88, 30);
+        at_portal(&cat, &mut p, hoa_diem_son);
+        let refused: Result<Passage, GameError> = Err(TravelError::Level {
+            level: 210,
+            map: "Hỏa Diệm Sơn".into(),
+        }
+        .into());
+        assert_eq!(
+            use_portal(&cat, &mut p, hoa_diem_son, &mut Outcome::default()),
+            refused
+        );
+        assert_eq!(
+            enter_region(&cat, &mut p, 30, &mut Outcome::default()),
+            Err(TravelError::Level {
+                level: 210,
+                map: "Hỏa Diệm Sơn".into()
+            }
+            .into())
+        );
+        assert!(row_locked(&cat, &p, 30));
+        assert_eq!(p.character.map, 30);
+    }
+    let mut p = hero(210, 88, 30);
+    at_portal(&cat, &mut p, hoa_diem_son);
+    assert_eq!(
+        use_portal(&cat, &mut p, hoa_diem_son, &mut Outcome::default()),
+        Ok(Passage::Moved)
+    );
+    assert_eq!(p.character.map, 31);
 }
 
 #[test]
@@ -288,8 +348,8 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         enter_region(&cat, &mut p, 31, &mut Outcome::default()),
         Err(TravelError::Blocked.into())
     );
-    // M30 Tuyết Lĩnh dòng 29 (cấp 190), M31 Hỏa Diệm Sơn dòng 30 (cấp 210): ô thêm 10/12, cấp như cổng xoáy.
-    let mut snow = hero(189, 0, 1);
+    // M30 Tuyết Lĩnh dòng 29 (cấp 190, mốc nhiệm vụ 81), M31 Hỏa Diệm Sơn dòng 30 (cấp 210): ô thêm 10/12, cấp như cổng xoáy.
+    let mut snow = hero(189, 81, 1);
     assert_eq!(
         enter_region(&cat, &mut snow, 29, &mut Outcome::default()),
         Err(TravelError::Level {

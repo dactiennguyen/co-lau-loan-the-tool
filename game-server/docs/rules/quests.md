@@ -115,8 +115,9 @@ khối "Quái M30 vẽ mới" do `design/mob-art/wire.py` ghi.
 
 - Khuôn như 63–80: bước "Đạt cấp độ N" đầu, mỗi loại quái 20 con (Hàn Binh 3, boss 1), bước cuối về Đồn Trưởng Tạ Băng.
   Thưởng nối từ 79 (+180 EXP, +60 Xu khóa mỗi nhiệm vụ), 88 hạ boss ×2,3.
-- M30 **không có ô trên Bản đồ thế giới** (17 ô của client đã dùng hết), nên không khoá theo nhiệm vụ được: chỉ vào bằng
-  cổng xoáy ở M17, khoá cấp 190. Biển "Bản đồ" 3030 ở mép trái M30 vẫn mở Bản đồ thế giới.
+- M30 vào bằng cổng xoáy ở M17 hay ô Tuyết Lĩnh trên Bản đồ thế giới (thêm 10/12, [movement.md](movement.md#bản-đồ-thế-giới)),
+  khoá cấp 190 và nhiệm vụ 81 (project đặt 11/12, như M16 với 67, M17 với 74). Biển "Bản đồ" 3030 ở mép trái M30 mở Bản đồ
+  thế giới.
 
 | Cổng | Ở | Chỗ (x, y) | Hình | Tới | Chỗ tới | Cấp |
 |---|---|---|---|---|---|---|

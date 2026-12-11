@@ -53,7 +53,7 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
 Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh
 ([map-travel](../../../docs/app/map-travel.md#map-nào-khoá-khoá-thế-nào)); chỉ đặt cho bản đồ đã thấy lời nhiệm vụ, và M16 (67),
-M17 (74) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
+M17 (74), M30 (81) theo cùng luật với chuỗi 63–80 của project ([quests.md](quests.md#chuỗi-thiên-môn--mẫu-sơn-6380)); cổng thật vào
 M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi theo bản đồ đến, không theo cổng. Test
 `quest_locks_never_block_the_main_story` bắt khoá không chặn được bước nào của nhiệm vụ chính.
 
@@ -69,7 +69,8 @@ M16, M17 (102503, 102616, 102517) bị khoá đúng như vậy vì khoá đi the
   của M15 và cổng ra M18–M24, như bản ghi loại 1 của game gốc). Vòng xoáy chỉ vào bằng nút Vào; luật qua cổng không đổi.
 - Client không gửi EnterRegion cho dòng khoá (nút Vào thành mờ, như game gốc); server vẫn kiểm.
 - Bản làm lại (10/12): thêm ô **M30 Tuyết Lĩnh** (dòng 29, cấp 190) và **M31 Hỏa Diệm Sơn** (dòng 30, cấp 210), cấp như cổng
-  xoáy M17 → M30, M30 → M31; không có mốc nhiệm vụ. Vì dòng = mã − 1, M26 Doanh Trại, M27 Sơn Trại, M28 ải Phỉ tướng, M29 Đấu
+  xoáy M17 → M30, M30 → M31. M30 khoá thêm theo nhiệm vụ 81 "Hơi Lạnh Phương Bắc" (project đặt 11/12, cùng luật với M16,
+  M17: nhiệm vụ đầu tiên có bước "Đến Tuyết Lĩnh"); M31 chưa có nhiệm vụ nào tới nên chỉ khoá cấp 210. Vì dòng = mã − 1, M26 Doanh Trại, M27 Sơn Trại, M28 ải Phỉ tướng, M29 Đấu
   Trường có dòng `closed = true` (vào bằng NPC, không qua `travel`, nên không đổi; EnterRegion dòng 25–28 bị từ chối). Gói
   WorldMap nay 31 dòng. Client: mỗi ô có `Row` riêng (`HudWorldMapSpec.Regions`: 17 ô gốc dòng 0–16, hai ô mới dòng 29, 30),
   hai điểm vẽ thêm lên `unclassified/mm.png` (`design/map-art/ai/worldmap_m30_m31`). Server cũ (25 dòng) thì hai ô mới cấp 0,

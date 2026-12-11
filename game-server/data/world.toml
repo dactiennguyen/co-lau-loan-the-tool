@@ -13968,8 +13968,9 @@ map = 29    # Đấu Trường
 closed = true
 
 [[world_map.region]]
-map = 30    # Tuyết Lĩnh (bản làm lại, cấp 190 như cổng M17 → M30; ô trên Bản đồ thế giới thêm 10/12)
+map = 30    # Tuyết Lĩnh (bản làm lại, cấp 190 như cổng M17 → M30; ô trên Bản đồ thế giới thêm 10/12); mốc nhiệm vụ 81 "Hơi Lạnh Phương Bắc" (project đặt, như M16, M17)
 level = 190
+quest = 81
 
 [[world_map.region]]
 map = 31    # Hỏa Diệm Sơn (bản làm lại, cấp 210 như cổng M30 → M31; ô thêm 10/12)

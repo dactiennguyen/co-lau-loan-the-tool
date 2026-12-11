@@ -539,7 +539,8 @@ fn world_map_and_portal_kinds_are_checked() {
             (13, 29),
             (14, 42),
             (16, 67), // M16 Thiên Môn, M17 Mẫu Sơn: mốc của chuỗi 63–80 (project đặt)
-            (17, 74)
+            (17, 74),
+            (30, 81) // M30 Tuyết Lĩnh: mốc của chuỗi 81–88 (project đặt)
         ]
     );
 
