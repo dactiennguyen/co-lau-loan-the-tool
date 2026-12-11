@@ -92,12 +92,28 @@ pub struct SpiritRules {
     pub cost: u16,
     /// Cấp + tối đa của thú (1–8).
     pub max_level: u8,
-    /// % mỗi lần Khai Linh theo phẩm chất của thú (Thường, Hiếm, Quý, Sử Thi).
-    pub step: [u32; 4],
+    /// % mỗi lần Khai Linh, mọi thú như nhau (thú không có phẩm chất). Cấu hình cũ ghi 4 số theo phẩm chất
+    /// (Thường, Hiếm, Quý, Sử Thi): đọc số đầu (Thường).
+    #[serde(deserialize_with = "step_or_old_four")]
+    pub step: u32,
     /// Bộ chỉ số của Khai Linh (tối đa 15 dòng).
     pub pool: Vec<SpiritStat>,
     /// Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp + (0: không trả gì).
     pub release_refund: u16,
+}
+
+/// `step` là một số, hay 4 số theo phẩm chất của cấu hình cũ (trước 11/12): lấy số của Thường.
+fn step_or_old_four<'de, D: serde::Deserializer<'de>>(d: D) -> Result<u32, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Step {
+        One(u32),
+        Old([u32; 4]),
+    }
+    Ok(match Step::deserialize(d)? {
+        Step::One(v) => v,
+        Step::Old(v) => v[0],
+    })
 }
 
 impl Default for SpiritRules {
@@ -113,7 +129,7 @@ impl Default for SpiritRules {
             keep: 719,
             cost: 1,
             max_level: SPIRIT_LEVEL_MAX,
-            step: [3, 4, 5, 6],
+            step: 3,
             pool: vec![
                 s(Stat::DefensePct),
                 s(Stat::AttackPct),
@@ -138,8 +154,8 @@ pub(super) fn spirit_rule_problems(s: &SpiritRules, out: &mut Vec<String>) {
     if !(1..=SPIRIT_LEVEL_MAX).contains(&s.max_level) {
         out.push(format!("smith: spirit.max_level cần 1–{SPIRIT_LEVEL_MAX}"));
     }
-    if s.step.iter().any(|v| !(1..=100).contains(v)) {
-        out.push("smith: spirit.step cần 4 số 1–100 (Thường, Hiếm, Quý, Sử Thi)".into());
+    if !(1..=100).contains(&s.step) {
+        out.push("smith: spirit.step cần 1–100".into());
     }
     if s.pool.is_empty() || s.pool.len() > SPIRIT_POOL_MAX || s.pool.iter().any(|p| p.weight == 0) {
         out.push(format!(
@@ -280,9 +296,9 @@ pub fn spirit_keepable(cat: &Catalog, roll: u32) -> Vec<SpiritLine> {
         .collect()
 }
 
-/// % mỗi lần Khai Linh của thú phẩm chất `quality`.
-pub fn spirit_step(cat: &Catalog, quality: u8) -> u32 {
-    cat.smith.spirit.step[(quality as usize).min(3)]
+/// % mỗi lần Khai Linh.
+pub fn spirit_step(cat: &Catalog) -> u32 {
+    cat.smith.spirit.step
 }
 
 /// Các dòng bộ chỉ số thú `pet` ra được.
@@ -359,13 +375,13 @@ fn open_lines(cat: &Catalog, pet: u32, roll: u32, random: u32) -> Option<(Vec<Sp
     Some((lines, at))
 }
 
-/// Các dòng Khai Linh của món `item` có mã bốc `roll`: mỗi chỉ số một dòng, số = số lần trúng × % của phẩm chất (dòng chưa
+/// Các dòng Khai Linh của món `item` có mã bốc `roll`: mỗi chỉ số một dòng, số = số lần trúng × % mỗi lần (dòng chưa
 /// trúng lần nào là 0%). Rỗng với món không phải thú cưng.
-pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32, quality: u8) -> Vec<Line> {
+pub fn spirit_lines(cat: &Catalog, item: u32, roll: u32) -> Vec<Line> {
     if !is_pet(cat, item) {
         return Vec::new();
     }
-    let step = spirit_step(cat, quality);
+    let step = spirit_step(cat);
     let pool = &cat.smith.spirit.pool;
     let mut out: Vec<Line> = Vec::new();
     for l in spirit_slots(roll) {
@@ -392,10 +408,7 @@ pub fn open_prompt(cat: &Catalog) -> SmithError {
         cost: s.cost,
         pill: cat.item_name(s.pill),
         max: s.max_level,
-        common: s.step[0],
-        rare: s.step[1],
-        precious: s.step[2],
-        epic: s.step[3],
+        step: s.step,
     }
 }
 
@@ -599,7 +612,7 @@ pub fn quote_open(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         SmithLine::OpenStep {
             level: plan.level,
             next: plan.level + 1,
-            pct: spirit_step(cat, plan.pet.quality),
+            pct: spirit_step(cat),
         }
         .into(),
         SmithLine::ItemCount {
@@ -641,7 +654,7 @@ pub fn spirit_open(
         success: true,
         text: SmithDone::SpiritOpen {
             pet: plus_name(cat, plan.pet.item_id, plus),
-            pct: spirit_step(cat, plan.pet.quality),
+            pct: spirit_step(cat),
             stat: cat.smith.spirit.pool[i].stat.lower(),
         },
         items: received(&before, &p.bag),
@@ -730,10 +743,10 @@ fn enough_wash(cat: &Catalog, plan: &WashPlan, need: u16) -> Result<(), SmithErr
     })
 }
 
-/// Dòng `l` của thú phẩm chất `quality` đọc ra (chỉ số, %); `None` khi bộ chỉ số không còn dòng đó.
-fn line_stat(cat: &Catalog, l: SpiritLine, quality: u8) -> Option<(Stat, u32)> {
+/// Dòng `l` đọc ra (chỉ số, %); `None` khi bộ chỉ số không còn dòng đó.
+fn line_stat(cat: &Catalog, l: SpiritLine) -> Option<(Stat, u32)> {
     let p = cat.smith.spirit.pool.get(l.pick as usize)?;
-    Some((p.stat, l.count as u32 * spirit_step(cat, quality)))
+    Some((p.stat, l.count as u32 * spirit_step(cat)))
 }
 
 pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> Quote {
@@ -771,7 +784,7 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> 
         q.choices = k
             .choices
             .iter()
-            .filter_map(|&l| line_stat(cat, l, pet.quality).map(|s| (s, l.count)))
+            .filter_map(|&l| line_stat(cat, l).map(|s| (s, l.count)))
             .map(|((stat, pct), level)| {
                 vec![SmithLine::KeepChoice {
                     stat: stat.lower(),
@@ -783,7 +796,7 @@ pub fn quote_wash(cat: &Catalog, p: &Player, slots: &[u8], keep: Option<u8>) -> 
             .collect();
         return q;
     };
-    let Some((stat, pct)) = line_stat(cat, line, pet.quality) else {
+    let Some((stat, pct)) = line_stat(cat, line) else {
         return Quote::refused(SmithError::NotSuitable.into());
     };
     let need = wash_cost(&plan);
@@ -847,8 +860,7 @@ pub fn spirit_wash(
                 }
                 .into());
             };
-            let (stat, pct) =
-                line_stat(cat, line, plan.pet.quality).ok_or(SmithError::NotSuitable)?;
+            let (stat, pct) = line_stat(cat, line).ok_or(SmithError::NotSuitable)?;
             enough_wash(cat, &plan, need)?;
             items::take_at(&mut p.bag, k.item.slot, 1).ok_or(SmithError::NotSuitable)?;
             materials.push(ActionItem::of_bag(&k.item, 1));

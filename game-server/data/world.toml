@@ -947,7 +947,7 @@ pool = [
   { pets = [423, 425], stat = "pierce", weight = 1 },
 ]
 release_refund = 1
-step = [3, 4, 5, 6]
+step = 3
 wash = 718
 
 [smith.split]

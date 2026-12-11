@@ -97,15 +97,12 @@ pub enum SmithError {
     RingTop {
         item: String,
     },
-    /// Cửa sổ Khai Linh lúc trống; `common`…`epic`: % mỗi lần theo phẩm chất.
+    /// Cửa sổ Khai Linh lúc trống; `step`: % mỗi lần.
     OpenPrompt {
         cost: u16,
         pill: String,
         max: u8,
-        common: u32,
-        rare: u32,
-        precious: u32,
-        epic: u32,
+        step: u32,
     },
     /// `keep`: tên Định Linh Phù.
     WashPrompt {
@@ -235,18 +232,12 @@ impl Msg for SmithError {
                 cost,
                 pill,
                 max,
-                common,
-                rare,
-                precious,
-                epic,
+                step,
             } => vec![
                 ("cost", cost.to_string()),
                 ("pill", pill.clone()),
                 ("max", max.to_string()),
-                ("common", common.to_string()),
-                ("rare", rare.to_string()),
-                ("precious", precious.to_string()),
-                ("epic", epic.to_string()),
+                ("step", step.to_string()),
             ],
             Self::ReleasePromptRefund { n, item } => {
                 vec![("n", n.to_string()), ("item", item.clone())]

@@ -248,7 +248,7 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
                 plus: 0,
             })
             .collect();
-        out.extend(crate::smith::spirit_lines(cat, item_id, roll, quality));
+        out.extend(crate::smith::spirit_lines(cat, item_id, roll));
         return out;
     }
     if eq.slot == crate::data::EquipSlot::Wing && cat.gear.wing.lines > 0 {

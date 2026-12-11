@@ -437,7 +437,7 @@ pub(crate) fn item_out(
     let lines = gear::lines(cat, item_id, roll, quality, plus);
     // Dòng Khai Linh nằm cuối danh sách của thú (`gear::lines`).
     let spirit_from = if pet {
-        lines.len() - game_core::smith::spirit_lines(cat, item_id, roll, quality).len()
+        lines.len() - game_core::smith::spirit_lines(cat, item_id, roll).len()
     } else {
         lines.len()
     };

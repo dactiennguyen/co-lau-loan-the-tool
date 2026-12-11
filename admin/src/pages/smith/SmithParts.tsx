@@ -5,7 +5,6 @@ import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { addRow, removeRow } from '@/lib/rebalance'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { OneIn, RateLegend, ShareBar, barColor, rateInput } from '@/components/config/Explain'
-import { GAME } from '@/theme'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
@@ -251,10 +250,9 @@ const STATS: { value: StatKey; label: string }[] = [
   { value: 'normal_vs_mob', label: '% Sát thương đánh thường lên quái' },
   { value: 'skill_vs_mob', label: '% Sát thương kỹ năng lên quái' },
 ]
-const QUALITIES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
 const SPIRIT_POOL_MAX = 14
 
-/** Linh thú: Khai Linh nâng thú +1, % mỗi lần theo phẩm chất, bộ chỉ số, Phóng sinh trả lại. */
+/** Linh thú: Khai Linh nâng thú +1, % mỗi lần, bộ chỉ số, Phóng sinh trả lại. */
 export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRules }) {
   const set = (fn: (d: SmithRules) => void) => mutate(cfg, fn)
   const sp = s.spirit
@@ -287,24 +285,10 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
             <Form.Item label={`Phóng sinh trả lại (${pill})`} extra={`Mỗi cấp + của thú; thú +${sp.max_level} trả ${sp.release_refund * sp.max_level} viên`} style={{ marginBottom: 12 }}>
               <IntInput aria-label="Phóng sinh: Khai Linh Đan trả lại mỗi cấp +" min={0} max={99} width={100} suffix="viên" value={sp.release_refund} onChange={(v) => set((d) => void (d.spirit.release_refund = v))} />
             </Form.Item>
+            <Form.Item label="% chỉ số thêm mỗi lần" extra={`Mọi thú như nhau; tới +${sp.max_level}: tổng +${sp.step * sp.max_level}%`} style={{ marginBottom: 12 }}>
+              <IntInput aria-label="Khai Linh: % mỗi lần" min={1} max={100} width={80} suffix="%" value={sp.step} onChange={(v) => set((d) => void (d.spirit.step = v))} />
+            </Form.Item>
           </Space>
-          <Form.Item label="% chỉ số thêm mỗi lần Khai Linh, theo phẩm chất của thú" style={{ marginBottom: 0 }}>
-            <Space wrap size={[20, 8]}>
-              {QUALITIES.map((q, i) => (
-                <Space key={q} orientation="vertical" size={2}>
-                  <Space size={6} align="center">
-                    <Typography.Text strong style={{ color: GAME.quality[i], minWidth: 48, display: 'inline-block' }}>
-                      {q}
-                    </Typography.Text>
-                    <IntInput aria-label={`Khai Linh: % mỗi lần, phẩm chất ${q}`} min={1} max={100} width={80} suffix="%" value={sp.step[i]} onChange={(v) => set((d) => void (d.spirit.step[i] = v))} />
-                  </Space>
-                  <Hint>
-                    tới +{sp.max_level}: tổng +{sp.step[i] * sp.max_level}%
-                  </Hint>
-                </Space>
-              ))}
-            </Space>
-          </Form.Item>
         </Form>
       </Card>
       <Card size="small" title="Chỉ số được cộng (bốc một dòng mỗi lần Khai Linh)">

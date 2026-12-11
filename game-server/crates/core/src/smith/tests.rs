@@ -1317,10 +1317,7 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
             cost: 1,
             pill: "Khai Linh Đan".into(),
             max: 8,
-            common: 3,
-            rare: 4,
-            precious: 5,
-            epic: 6
+            step: 3
         }
     );
     assert_eq!(quote_open(&cat, &p, &[2]).text, refused(E::NotSuitable));
@@ -1397,13 +1394,13 @@ fn spirit_open_adds_one_level_and_a_random_step_per_pill_up_to_eight() {
             max: 8
         })
     );
-    // Phẩm chất Quý: 5% mỗi lần.
+    // Thú không có phẩm chất: món mang phẩm chất Quý (dữ liệu lạ) vẫn 3% mỗi lần như mọi thú.
     put(&mut p, 3, 423, 1, 0, false);
     p.bag.iter_mut().find(|b| b.slot == 3).unwrap().quality = 2;
     spirit_open(&cat, &mut p, &[3, 1], 5, &mut Outcome::default()).unwrap();
     let b = items::at(&p.bag, 3).unwrap();
-    let extra = spirit_lines(&cat, 423, b.roll, b.quality);
-    assert_eq!(extra.iter().map(|l| l.base).sum::<u32>(), 5);
+    let extra = spirit_lines(&cat, 423, b.roll);
+    assert_eq!(extra.iter().map(|l| l.base).sum::<u32>(), 3);
 }
 
 #[test]
@@ -1451,7 +1448,7 @@ fn spirit_lines_follow_the_pet_through_equip_and_stats() {
     assert_eq!(after.max_hp, before.max_hp * 106 / 100);
     assert_eq!(after.block, 1);
     assert_eq!(after.crit, before.crit + 2);
-    // Thú Sử Thi đúng hệ nhân vật: 2 lần × 6%, không có thưởng "Đúng hệ" như trang bị.
+    // Thú mang phẩm chất Sử Thi đúng hệ nhân vật: vẫn 2 lần × 3%, không có thưởng "Đúng hệ" như trang bị.
     p.equipment.pop();
     let mut epic = crate::model::Equipped::worn(6, &b);
     epic.quality = 3;
@@ -1459,10 +1456,10 @@ fn spirit_lines_follow_the_pet_through_equip_and_stats() {
     assert!(crate::gear::element_match_percent(&cat, 3) > 0);
     p.equipment.push(epic);
     let epic = crate::stats::of(&cat, &p);
-    assert_eq!(epic.max_hp, before.max_hp * 112 / 100);
+    assert_eq!(epic.max_hp, before.max_hp * 106 / 100);
     assert_eq!(epic.crit, before.crit + 2);
     // Món không phải thú: mã bốc là chỉ số trang bị, không có dòng Khai Linh.
-    assert!(spirit_lines(&cat, 306, b.roll, 0).is_empty());
+    assert!(spirit_lines(&cat, 306, b.roll).is_empty());
 }
 
 #[test]
@@ -1600,11 +1597,22 @@ fn spirit_release_takes_the_pet_and_returns_pills_per_level() {
 }
 
 #[test]
+fn old_spirit_step_by_quality_reads_the_common_value() {
+    let old: SpiritRules = toml::from_str("step = [3, 4, 5, 6]").unwrap();
+    assert_eq!(old.step, 3);
+    let old: SpiritRules = serde_json::from_str(r#"{"step":[2,4,5,6]}"#).unwrap();
+    assert_eq!(old.step, 2);
+    let one: SpiritRules = serde_json::from_str(r#"{"step":4}"#).unwrap();
+    assert_eq!(one.step, 4);
+    assert_eq!(serde_json::to_value(&one).unwrap()["step"], 4);
+}
+
+#[test]
 fn bad_spirit_rules_are_reported() {
     let mut cat = Catalog::builtin();
     cat.smith.spirit.cost = 0;
     cat.smith.spirit.max_level = 9;
-    cat.smith.spirit.step[1] = 0;
+    cat.smith.spirit.step = 0;
     cat.smith.spirit.pool[0].weight = 0;
     cat.smith.spirit.pool[1].pets = vec![306];
     cat.smith.spirit.release_refund = 100;
@@ -1743,7 +1751,7 @@ fn spirit_roll_keeps_three_lines_and_reads_old_pets() {
     let l = |pick, count| SpiritLine { pick, count };
     assert_eq!(spirit_slots(old), [l(0, 2), l(1, 1), l(2, 1), l(3, 2)]);
     assert_eq!(spirit_level(old), 6);
-    assert_eq!(spirit_lines(&cat, 423, old, 0).len(), 4);
+    assert_eq!(spirit_lines(&cat, 423, old).len(), 4);
     // Mã cũ tối đa vị trí 14 + 1 ở 4 bit cao: không lẫn với dấu kiểu 3 dòng.
     assert_eq!(spirit_slots(legacy_roll(&[13; 8])), [l(13, 8)]);
     // Khai Linh thú cũ: còn 3 dòng nhiều lần nhất, lần của dòng bỏ đi cộng vào dòng nhiều nhất, rồi thêm 1 lần.

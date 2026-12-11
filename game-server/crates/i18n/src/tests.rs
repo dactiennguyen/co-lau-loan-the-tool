@@ -1548,13 +1548,9 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
                 cost: 1,
                 pill: s("Khai Linh Đan"),
                 max: 8,
-                common: 3,
-                rare: 4,
-                precious: 5,
-                epic: 6,
+                step: 3,
             }),
-            "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm % một chỉ số ngẫu nhiên\nThường 3%, Hiếm 4%, \
-             Quý 5%, Sử Thi 6%",
+            "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm 3% một chỉ số ngẫu nhiên",
         ),
         (
             Box::new(E::WashPrompt {

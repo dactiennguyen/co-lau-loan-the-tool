@@ -1704,8 +1704,8 @@ export interface SpiritRules {
   cost: number;
   /** Cấp + tối đa (1–8). */
   max_level: number;
-  /** % mỗi lần Khai Linh theo phẩm chất: Thường, Hiếm, Quý, Sử Thi. */
-  step: [number, number, number, number];
+  /** % mỗi lần Khai Linh, mọi thú như nhau (thú không có phẩm chất). */
+  step: number;
   /** Bộ chỉ số của Khai Linh (tối đa 14): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */
   pool: { stat: StatKey; weight: number; pets?: number[] }[];
   /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp +. */

@@ -186,9 +186,11 @@ CR1 chưa mở cửa sổ nào; client 1.2.0 (bản mới nhất trên Google Pl
   - Bộ chỉ số ngẫu nhiên: phòng thủ, sức tấn công, kinh nghiệm, sát thương đánh thường lên quái, sát thương kỹ năng lên quái, sinh lực, đánh xuyên giáp. Đánh xuyên giáp chỉ có ở Slime và Dơi.
 - **Project đặt (04/12):**
   - Số ô và lời của ba cửa sổ.
-  - % mỗi lần của phẩm chất trên Thường. Người dùng muốn thú "cùi" cộng ít hơn: Thường giữ 3% như bản gốc, Hiếm 4%, Quý 5%, Sử Thi 6%.
   - Tỉ lệ bốc đều các chỉ số.
   - Phóng sinh trả gì.
+- **Chủ game chọn (11/12):** thú không có phẩm chất. Mọi thú cộng cùng `spirit.step` % mỗi lần (mặc định 3% như bản gốc), không
+  xét phẩm chất của món (trước 11/12 là 4 số theo Thường, Hiếm, Quý, Sử Thi: 3, 4, 5, 6; server còn đọc dạng 4 số đó và lấy số
+  đầu, để bản sửa cũ đã lưu trên trang quản trị vẫn chạy).
 - **Chủ game chọn (11/12), khác các con +8 đo được (tới 5 dòng):**
   - Mỗi thú **đúng 3 dòng Khai Linh**. Lần Khai Linh đầu bốc 3 chỉ số khác nhau (hai dòng 0%), mỗi lần +1 cộng % vào một trong 3 dòng.
   - **Định Linh Phù** (719) đặt cùng Tẩy Linh Phù: người chơi chọn 1 dòng giữ lại, thú về cấp bằng số lần của dòng đó (giữ dòng 9% = +3), các dòng còn lại bị xoá. Giữ dòng tốn số Tẩy Linh Phù bằng số lần của dòng (3% = 1 viên, 6% = 2, 9% = 3, 12% = 4) + 1 Định Linh Phù; Tẩy Linh thường vẫn 1 viên. Định Linh Phù không bán ở cửa hàng.
@@ -228,12 +230,12 @@ món trong cửa sổ thì phải chọn lại.
 - `plus` của món là tổng số lần Khai Linh (hiện "+N" ở tên). Cấp khi Khai Linh, Tẩy Linh, Phóng sinh đọc từ mã bốc, nên admin không cho thú kèm + (cho thú +0 rồi Khai Linh).
 - Thú cưng không bốc chỉ số: `[[gear.kinds]]` không được có ô `pet`, server kiểm.
 - Dòng đi theo thú khi mặc, bán, gửi thư mà không cần cột mới.
-- Số % tính lại lúc đọc: số lần trúng × `spirit.step[phẩm chất]` (dòng chưa trúng là 0%), mỗi chỉ số một dòng. Đổi thứ tự hay xoá dòng của `spirit.pool` thì dòng của mọi thú đã Khai Linh đổi theo: lần trúng trỏ ra ngoài bộ chỉ số bị bỏ (cấp vẫn tính), và `pets` không được kiểm lại (Chồn có thể hiện Đánh xuyên giáp). Chỉ thêm dòng vào cuối khi đã có thú Khai Linh.
+- Số % tính lại lúc đọc: số lần trúng × `spirit.step` (dòng chưa trúng là 0%), mỗi chỉ số một dòng. Đổi thứ tự hay xoá dòng của `spirit.pool` thì dòng của mọi thú đã Khai Linh đổi theo: lần trúng trỏ ra ngoài bộ chỉ số bị bỏ (cấp vẫn tính), và `pets` không được kiểm lại (Chồn có thể hiện Đánh xuyên giáp). Chỉ thêm dòng vào cuối khi đã có thú Khai Linh.
 - Các dòng cộng vào chỉ số nhân vật như dòng của trang bị ([battle.md](battle.md#chỉ-số-của-thú-cưng)), nhưng thú không có thưởng "Đúng hệ nhân vật" (project đặt): số % tính đúng như hiện trên món.
 
 | Việc | Luật |
 |---|---|
-| Khai Linh | 1 thú + chồng Khai Linh Đan. Tốn `spirit.cost` (1) viên, thú +1 (tối đa `spirit.max_level` +8). Thú chưa đủ 3 dòng thì bốc thêm chỉ số khác các dòng đang có, theo `weight` trong các dòng `spirit.pool` thú đó ra được (`pets` rỗng: mọi thú), dòng mới 0%; rồi cộng `spirit.step` % (Thường 3) vào một trong các dòng, theo `weight`. Khai Linh Đan khoá thì thú khoá giao dịch. Lời: "Khai Linh: Thú cưng Dơi nhỏ +2\n+2 → +3: thêm 3% một chỉ số ngẫu nhiên\nKhai Linh Đan: 5/1\nTỉ lệ thành công: 100%"; xong "Khai Linh thành công! Thú cưng Dơi nhỏ +3: thêm 3% phòng thủ"; đủ cấp "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)"; thiếu "Cần 1 Khai Linh Đan (đang có 0)" |
+| Khai Linh | 1 thú + chồng Khai Linh Đan. Tốn `spirit.cost` (1) viên, thú +1 (tối đa `spirit.max_level` +8). Thú chưa đủ 3 dòng thì bốc thêm chỉ số khác các dòng đang có, theo `weight` trong các dòng `spirit.pool` thú đó ra được (`pets` rỗng: mọi thú), dòng mới 0%; rồi cộng `spirit.step` % (3) vào một trong các dòng, theo `weight`. Khai Linh Đan khoá thì thú khoá giao dịch. Lời: "Khai Linh: Thú cưng Dơi nhỏ +2\n+2 → +3: thêm 3% một chỉ số ngẫu nhiên\nKhai Linh Đan: 5/1\nTỉ lệ thành công: 100%"; xong "Khai Linh thành công! Thú cưng Dơi nhỏ +3: thêm 3% phòng thủ"; đủ cấp "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)"; thiếu "Cần 1 Khai Linh Đan (đang có 0)" |
 | Tẩy Linh | 1 thú + 1 Tẩy Linh Phù. Tốn 1 Tẩy Linh Phù, thú **về +0**, xoá hết các lần Khai Linh (còn 2 dòng mặc định). Tẩy Linh Phù khoá thì thú khoá. Lời: "Tẩy Linh: Thú cưng Slime +3\nVề +0, xoá 3 lần Khai Linh\nTẩy Linh Phù: 3/1\nTỉ lệ thành công: 100%"; xong "Tẩy Linh thành công! Thú cưng Slime về +0"; thú +0 "Thú cưng Slime chưa Khai Linh lần nào" |
 | Tẩy Linh + Định Linh Phù | Thêm 1 chồng Định Linh Phù (`spirit.keep`, 719). Chưa chọn dòng: "Tẩy Linh: Thú cưng Slime +5\nChọn dòng Khai Linh giữ lại bằng Định Linh Phù" + các lựa chọn, không sẵn sàng; bắt đầu khi chưa chọn bị từ chối bằng câu đó. Đã chọn: tốn N Tẩy Linh Phù (N = số lần của dòng giữ, giữ 9% = 3 viên) + 1 Định Linh Phù, thú còn đúng dòng đó, cấp + bằng số lần của dòng; Tẩy Linh Phù hay Định Linh Phù khoá thì thú khoá. Lời: "Tẩy Linh: Thú cưng Slime +5\nGiữ 9% sức tấn công, về +3, xoá các dòng còn lại\nTẩy Linh Phù: 4/3\nĐịnh Linh Phù: 1/1\nTỉ lệ thành công: 100%"; thiếu Tẩy Linh Phù thì thêm "Cần 3 Tẩy Linh Phù (đang có 2)", không sẵn sàng; xong "Tẩy Linh thành công! Thú cưng Slime +3 giữ 9% sức tấn công". Lần Khai Linh sau bốc thêm 2 chỉ số cho đủ 3 dòng. Không đặt Định Linh Phù thì byte chọn dòng bị bỏ qua |
 | Phóng sinh | 1 thú. Thú mất hẳn, trả lại `spirit.release_refund` (1) Khai Linh Đan mỗi cấp +, khoá như thú (project đặt). Lời: "Phóng sinh: Thú cưng Slime +2\nThú cưng sẽ mất hẳn\nNhận lại: 2 Khai Linh Đan" (hay "Không nhận lại gì"); xong "Đã phóng sinh Thú cưng Slime +2" |
@@ -249,7 +251,6 @@ Còn mở:
 - Cửa sổ thật (tiêu đề, số ô, lời) [TB11].
 - Tỉ lệ ra của từng chỉ số. Trong 24 lần cộng của ba con +8: kinh nghiệm và sát thương đánh thường mỗi cái 6 lần, phòng thủ 5, sinh lực 3, sức tấn công 2, sát thương kỹ năng 2, xuyên giáp 0.
 - Slime 3% / 2% so với Dơi, Chồn 2% / 1%: mỗi loài một mức hay dòng mặc định bốc ngẫu nhiên.
-- Phẩm chất thú có khác Thường không.
 - Phóng sinh trả gì, Định Linh Phù dùng làm gì.
 - 4 thú chưa có hình (627–630).
 
@@ -269,7 +270,7 @@ Còn mở:
 | `reelement` | `[{min_level 0, stones 1}, {51, 3}, {101, 10}]` | Đổi hệ: số Linh Châu theo cấp mặc của món (dòng cuối có `min_level` ≤ cấp) |
 | `linh_chau` | `[{item 18, element 1}, {19, 2}, {20, 4}]` | Linh Châu và hệ đổi ra |
 | `ring_tiers`, `ring_rate` | `[375, 402, 405, 408]`, 50 | Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự, % thành công |
-| `spirit` | `{pill 717, wash 718, cost 1, max_level 8, step [3, 4, 5, 6], pool …, release_refund 1}` | Linh thú: Khai Linh Đan, Tẩy Linh Phù; số Khai Linh Đan mỗi lần; cấp + tối đa (1–8); % mỗi lần theo phẩm chất Thường, Hiếm, Quý, Sử Thi; bộ chỉ số `{stat, weight, pets}` (tối đa 15 dòng; `pets` rỗng là mọi thú); Phóng sinh trả bấy nhiêu Khai Linh Đan mỗi cấp + ([Linh thú](#linh-thú)) |
+| `spirit` | `{pill 717, wash 718, cost 1, max_level 8, step 3, pool …, release_refund 1}` | Linh thú: Khai Linh Đan, Tẩy Linh Phù; số Khai Linh Đan mỗi lần; cấp + tối đa (1–8); % mỗi lần Khai Linh (mọi thú như nhau); bộ chỉ số `{stat, weight, pets}` (tối đa 15 dòng; `pets` rỗng là mọi thú); Phóng sinh trả bấy nhiêu Khai Linh Đan mỗi cấp + ([Linh thú](#linh-thú)) |
 
 Kiểm lúc khởi động và khi sửa: đúng 16 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16, bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng (tầng của `[luyen_nguc].floors` không vượt số tầng này, [luyen-nguc.md](luyen-nguc.md)), `ring_rate` 1–100, `spirit.cost` 1–999, `spirit.max_level` 1–8, `spirit.step` 1–100, `spirit.pool` 1–15 dòng với trọng số > 0 và `pets` là thú cưng, thú nào cũng có ít nhất 1 dòng ra được, `spirit.release_refund` 0–99, hai món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Ken Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Ken và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 

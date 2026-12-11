@@ -42,7 +42,7 @@ ring_top = "%{item} là tầng cao nhất"
 
 # Linh thú (spirit.rs).
 [smith.spirit]
-open_prompt = "Khai Linh: 1 thú cưng và %{cost} %{pill}\nMỗi lần +1 (tối đa +%{max}), thêm % một chỉ số ngẫu nhiên\nThường %{common}%, Hiếm %{rare}%, Quý %{precious}%, Sử Thi %{epic}%"
+open_prompt = "Khai Linh: 1 thú cưng và %{cost} %{pill}\nMỗi lần +1 (tối đa +%{max}), thêm %{step}% một chỉ số ngẫu nhiên"
 wash_prompt = "Tẩy Linh: 1 thú cưng và 1 %{item}\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 %{keep}: giữ lại 1 dòng, thú về cấp của dòng đó, tốn 1 %{item} mỗi cấp"
 release_prompt = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn"
 release_prompt_refund = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại %{n} %{item} mỗi cấp +"
