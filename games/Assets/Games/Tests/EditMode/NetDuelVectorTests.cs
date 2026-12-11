@@ -42,6 +42,9 @@ namespace Games.Tests
             Same(heard, DuelMessages.Heard(line), "BattleChat mã hoá lại");
         }
 
+#if UNITY_5_3_OR_NEWER
+        // Cần RemoteBattleSource (Runtime/App, kéo theo RemotePlayerFeed…): chỉ chạy trong bộ EditMode của Unity, không trong
+        // games/dotnet/NetTests.
         /// <summary>
         /// Chat trong trận khiêu chiến (game-server/docs/rules/arena.md#chat-trong-trận): chỉ gửi BattleChat khi đang đánh; câu của đối thủ tới
         /// <see cref="RemoteBattleSource.Heard"/> ở bên của nó, trừ người đã chặn chat; hết trận thì câu đến muộn bị bỏ.
@@ -99,6 +102,7 @@ namespace Games.Tests
             source.Say("muộn");
             Assert.AreEqual(1, sent.FindAll(op => op == Opcodes.C2S.BattleChat).Count);
         }
+#endif
 
         /// <summary>Trận quái: chat chỉ là bong bóng trên máy mình, không gửi gì.</summary>
         [Test]

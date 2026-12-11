@@ -47,6 +47,8 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (720, 0, Currency::Xu),
             (721, 0, Currency::Xu),
             (722, 0, Currency::Xu),
+            (744, 0, Currency::Xu),
+            (745, 0, Currency::Xu),
         ]
     );
 }
@@ -262,11 +264,46 @@ fn the_project_tables_load_as_documented() {
             }
         }
     }
-    // Không quà nào là thú cưng (627–630).
-    for o in &cat.opens {
+    // Rương thú cưng (project đặt 11/12): mặc định cả hai ra Thú cưng Slime 100%.
+    assert_eq!(shares(&cat, 744), [(423, 1, 1, 100)]);
+    assert_eq!(shares(&cat, 745), [(423, 1, 1, 100)]);
+    // Chỉ hai rương thú cưng ra thú cưng.
+    for o in cat.opens.iter().filter(|o| ![744, 745].contains(&o.item)) {
         for g in &o.gifts {
-            assert!(!g.item.is_some_and(|i| (627..=630).contains(&i)));
+            let pet = g
+                .item
+                .and_then(|i| cat.item(i))
+                .and_then(|i| i.equip.as_ref());
+            assert!(
+                !pet.is_some_and(|e| e.slot == crate::data::EquipSlot::Pet),
+                "hộp {}",
+                o.item
+            );
         }
+    }
+}
+
+#[test]
+fn a_pet_chest_gives_one_locked_pet() {
+    let cat = Catalog::builtin();
+    for (chest, dice, pet, name) in [
+        (744, 0, 423, "Thú cưng Slime"),
+        (745, 7, 423, "Thú cưng Slime"),
+    ] {
+        let mut p = holding(chest, 1, 0, 1);
+        let mut out = Outcome::default();
+        let got = open(&cat, &mut p, 0, (dice, 0, 0), &mut out).unwrap();
+        assert_eq!((got.gift, got.qty, got.fee), (pet, 1, 0));
+        let b = p.bag.iter().find(|b| b.item_id == pet).unwrap();
+        assert_eq!((b.qty, b.locked), (1, true));
+        assert_eq!(items::count(&p.bag, chest), 0);
+        assert_eq!(
+            out.notices[0],
+            Notice::from(OpenNotice::Received {
+                qty: 1,
+                item: name.into()
+            })
+        );
     }
 }
 

@@ -639,5 +639,8 @@ pub fn defaults() -> Vec<OpenDef> {
                 )],
             )],
         ),
+        // Rương Thú Cưng, Rương Thần Thú (project đặt 11/12): mặc định Thú cưng Slime 100%, admin đổi ở Mở hộp
+        def(744, 0, 0, 0, vec![item(1, 423, 1, 1)]),
+        def(745, 0, 0, 0, vec![item(1, 423, 1, 1)]),
     ]
 }
