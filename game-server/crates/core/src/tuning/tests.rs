@@ -229,6 +229,11 @@ fn exported_toml_reads_back() {
             assert!(text.contains("ai = {"), "{text}");
             continue;
         }
+        if key == PETS {
+            // Dòng `equip` của từng thú: tests_pets.rs đọc lại.
+            assert!(text.is_empty(), "{text}");
+            continue;
+        }
         if key == MOB_AI {
             let t: toml::Table = toml::from_str(&text).unwrap_or_else(|e| panic!("{e}\n{text}"));
             let v = serde_json::json!({ "tiers": t["ai_tier"], "boss": t["ai_boss"] });

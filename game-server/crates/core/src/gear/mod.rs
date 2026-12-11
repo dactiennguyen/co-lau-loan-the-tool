@@ -265,33 +265,37 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
         .collect()
 }
 
+/// Ô của chỉ số `s` trong `eq` (để ghi), như [`value`] để đọc.
+pub fn value_mut(eq: &mut EquipDef, s: Stat) -> &mut u32 {
+    match s {
+        Stat::Power => &mut eq.power,
+        Stat::Agility => &mut eq.agility,
+        Stat::Inner => &mut eq.inner,
+        Stat::Vitality => &mut eq.vitality,
+        Stat::Attack => &mut eq.attack,
+        Stat::Defense => &mut eq.defense,
+        Stat::Hp => &mut eq.hp,
+        Stat::Accuracy => &mut eq.accuracy,
+        Stat::Evasion => &mut eq.evasion,
+        Stat::Crit => &mut eq.crit,
+        Stat::Absorb => &mut eq.absorb,
+        Stat::Pierce => &mut eq.pierce,
+        Stat::Block => &mut eq.block,
+        Stat::AttackPct => &mut eq.attack_pct,
+        Stat::HpPct => &mut eq.hp_pct,
+        Stat::ExpPct => &mut eq.exp_pct,
+        Stat::DefensePct => &mut eq.defense_pct,
+        Stat::NormalVsMob => &mut eq.normal_vs_mob,
+        Stat::SkillVsMob => &mut eq.skill_vs_mob,
+        Stat::Revive => &mut eq.revive,
+    }
+}
+
 /// Cộng các dòng vào một `EquipDef` (chỉ dùng phần chỉ số).
 pub fn add_into(sum: &mut EquipDef, lines: &[Line]) {
     for l in lines {
-        let v = l.total();
-        let f = match l.stat {
-            Stat::Power => &mut sum.power,
-            Stat::Agility => &mut sum.agility,
-            Stat::Inner => &mut sum.inner,
-            Stat::Vitality => &mut sum.vitality,
-            Stat::Attack => &mut sum.attack,
-            Stat::Defense => &mut sum.defense,
-            Stat::Hp => &mut sum.hp,
-            Stat::Accuracy => &mut sum.accuracy,
-            Stat::Evasion => &mut sum.evasion,
-            Stat::Crit => &mut sum.crit,
-            Stat::Absorb => &mut sum.absorb,
-            Stat::Pierce => &mut sum.pierce,
-            Stat::Block => &mut sum.block,
-            Stat::AttackPct => &mut sum.attack_pct,
-            Stat::HpPct => &mut sum.hp_pct,
-            Stat::ExpPct => &mut sum.exp_pct,
-            Stat::DefensePct => &mut sum.defense_pct,
-            Stat::NormalVsMob => &mut sum.normal_vs_mob,
-            Stat::SkillVsMob => &mut sum.skill_vs_mob,
-            Stat::Revive => &mut sum.revive,
-        };
-        *f = f.saturating_add(v);
+        let f = value_mut(sum, l.stat);
+        *f = f.saturating_add(l.total());
     }
 }
 

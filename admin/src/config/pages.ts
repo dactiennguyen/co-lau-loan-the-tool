@@ -75,6 +75,7 @@ const ShopsPage = lazyPage(() => import('@/pages/shops/ShopsPage'), 'ShopsPage')
 const SmithPage = lazyPage(() => import('@/pages/smith/SmithPage'), 'SmithPage')
 const OpenPage = lazyPage(() => import('@/pages/open/OpenPage'), 'OpenPage')
 const GearPage = lazyPage(() => import('@/pages/gear/GearPage'), 'GearPage')
+const PetsPage = lazyPage(() => import('@/pages/gear/PetsPage'), 'PetsPage')
 const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'WelfarePage')
 const DailyPage = lazyPage(() => import('@/pages/daily/DailyPage'), 'DailyPage')
 const LuckyFlipPage = lazyPage(() => import('@/pages/lucky/LuckyFlipPage'), 'LuckyFlipPage')
@@ -313,7 +314,17 @@ export const MENU: MenuGroup[] = [
         ],
       },
       { path: '/open', perm: 'economy.view', label: 'Mở hộp', title: 'Mở hộp: trứng, rương', icon: GoldOutlined, page: OpenPage, keys: ['open'] },
-      { path: '/gear', perm: 'economy.view', label: 'Trang bị', title: 'Trang bị: chỉ số, cường hoá', icon: SkinOutlined, page: GearPage, keys: ['gear'] },
+      {
+        path: '/gear',
+        perm: 'economy.view',
+        label: 'Trang bị',
+        title: 'Trang bị: chỉ số, cường hoá',
+        icon: SkinOutlined,
+        tabs: [
+          { path: '/gear', label: 'Chỉ số, cường hoá', page: GearPage, keys: ['gear'] },
+          { path: '/gear/pets', label: 'Thú cưng', title: 'Trang bị: dòng gốc của thú cưng', page: PetsPage, keys: ['pets'] },
+        ],
+      },
       {
         path: '/donate',
         perm: 'economy.view',

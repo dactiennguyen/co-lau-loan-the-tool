@@ -5,7 +5,7 @@
 //! (`[market]`), luật trận (`[battle]`), chỉ số nhân vật (`[character]`), giờ tự động (`[auto]`), Điểm năng động
 //! (`[activity]`), Đấu Trường (`[arena]`), Doanh Trại và Tiễu phỉ của sứ quân (`[clan_camp]`, `[clan_raid]`), đồ rơi trên
 //! đất (`[ground]`), thanh vàng (`[gold_bar]`), độ khôn quái (`[[ai_tier]]` + `[ai_boss]`), hệ số theo hệ (`[[element]]`),
-//! nhóm vật phẩm đặt tên (`[[item_group]]`).
+//! nhóm vật phẩm đặt tên (`[[item_group]]`), dòng chỉ số gốc của thú cưng (`pets`, trong `[[item]]` ô `pet`).
 //! `world.toml` là mặc định; một bản sửa thay **cả mục**, không trộn từng ô. Kiểm
 //! bằng `Catalog::problems` như lúc khởi động. Ô chỉ sửa trong world.toml (mã NPC, bản đồ, chỗ đứng, chữ dòng menu, số
 //! client Unity cũng giữ) luôn lấy theo world.toml: `pinned.rs`.
@@ -14,9 +14,11 @@ use std::collections::BTreeMap;
 
 mod export;
 pub mod levels;
+mod pets;
 mod pinned;
 pub use export::{export, section, toml_of};
 pub use levels::LevelExpRow;
+pub use pets::{PetLine, PetStats, PET_LINES_MAX, PET_PERCENT_MAX, PET_VALUE_MAX};
 pub use pinned::locked;
 
 use serde::{Deserialize, Serialize};
@@ -90,6 +92,7 @@ pub const MOB_AI: &str = "mob_ai";
 pub const ELEMENTS: &str = "elements";
 pub const ITEM_GROUPS: &str = "item_groups";
 pub const CLAN_CORE: &str = "clan_core";
+pub const PETS: &str = "pets";
 
 /// Các mục sửa được, theo thứ tự áp dụng lúc khởi động: mục được nhắc tới đi trước mục nhắc tới nó (bảng EXP, tức cấp
 /// tối đa, trước mọi mục có cấp; NPC trước nhiệm vụ và cửa hàng, chỗ quái đứng trước boss bản đồ), để bản sửa nâng cấp
@@ -100,8 +103,8 @@ pub const CLAN_CORE: &str = "clan_core";
 /// không nhắc tới mục nào. `mob_ai` (độ khôn quái, thêm 09/12) không nhắc tới mục nào. `item_groups` (nhóm vật phẩm) đi
 /// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
 /// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
-/// `level_exp`.
-pub const KEYS: [&str; 42] = [
+/// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`.
+pub const KEYS: [&str; 43] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -125,6 +128,7 @@ pub const KEYS: [&str; 42] = [
     WORLD_BOSSES,
     OPEN,
     GEAR,
+    PETS,
     LEVEL_MAIL,
     MARKET,
     ALERTS,
@@ -351,6 +355,8 @@ pub enum Patch {
     ItemGroups(Vec<ItemGroup>),
     /// Luật chung của sứ quân (`[clan_core]`): phí, cấp lập, bảng theo cấp, góp, chức, mục tiêu tuần; sửa hết được.
     ClanCore(Box<crate::clan::ClanCore>),
+    /// Dòng chỉ số gốc của từng loài thú cưng (`[[item]]` ô `pet`); thú không có trong bản sửa giữ dòng của `world.toml`.
+    Pets(Vec<PetStats>),
 }
 
 pub fn is_key(key: &str) -> bool {
@@ -420,6 +426,7 @@ impl Patch {
             ELEMENTS => Self::Elements(read(value)?),
             ITEM_GROUPS => Self::ItemGroups(read(value)?),
             CLAN_CORE => Self::ClanCore(Box::new(read(value)?)),
+            PETS => Self::Pets(read(value)?),
             _ => return Err(format!("Không có mục cấu hình {key}")),
         })
     }
@@ -468,6 +475,7 @@ impl Patch {
             Self::Elements(_) => ELEMENTS,
             Self::ItemGroups(_) => ITEM_GROUPS,
             Self::ClanCore(_) => CLAN_CORE,
+            Self::Pets(_) => PETS,
         }
     }
 
@@ -515,6 +523,7 @@ impl Patch {
             Self::Elements(x) => serde_json::to_value(x),
             Self::ItemGroups(x) => serde_json::to_value(x),
             Self::ClanCore(x) => serde_json::to_value(x),
+            Self::Pets(x) => serde_json::to_value(x),
         };
         v.unwrap_or(Value::Null)
     }
@@ -671,6 +680,7 @@ impl Patch {
                 cat.elements = pinned::elements(list, &default.elements);
             }
             Self::ItemGroups(x) => cat.item_groups = x.clone(),
+            Self::Pets(list) => pets::put(list, cat, default)?,
         }
         Ok(())
     }
@@ -733,6 +743,7 @@ impl Patch {
             ELEMENTS => Self::Elements(cat.elements.clone()),
             ITEM_GROUPS => Self::ItemGroups(cat.item_groups.clone()),
             CLAN_CORE => Self::ClanCore(Box::new(cat.clan_core.clone())),
+            PETS => Self::Pets(pets::current(cat)),
             _ => return None,
         })
     }
@@ -826,7 +837,7 @@ pub fn reset(cat: &Catalog, default: &Catalog, key: &str) -> Result<Catalog, Vec
 
 /// Cảnh báo (không chặn) cho bản sửa mục `key`: nhiệm vụ bị bỏ hay bớt bước, Pháp sư tách đá lãi hơn đập
 /// (`smith::split_warnings`), Mở hộp (`open::warnings`: quà hiếm ra nhiều hơn, kỳ vọng vượt phí), `[gear]`
-/// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), bảng EXP (`levels::warnings`: cấp tối đa đổi, cấp đổi quá
+/// (`gear::tuning_warnings`: chỉ số món đã có đổi theo), thú cưng (`pets::warnings`: thú đã có đổi dòng gốc), bảng EXP (`levels::warnings`: cấp tối đa đổi, cấp đổi quá
 /// 50%, mốc thấp hơn làm người chơi lên cấp ngay), Chợ trời (`market::warnings`: món đang bán giữ hạn, giá cũ), Luyện Ngục
 /// (`luyen_nguc::warnings`: quái không rơi được gì từ bảng riêng), Lật hình may mắn (`lucky::warnings`: mốc không đạt
 /// được trong đợt vì giới hạn ngày), và với
@@ -841,6 +852,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         SMITH => crate::smith::split_warnings(&next.smith, &default.smith),
         OPEN => crate::open::warnings(next, default),
         GEAR => crate::gear::tuning_warnings(&next.gear, &default.gear),
+        PETS => pets::warnings(next, default),
         LEVEL_EXP => levels::warnings(next, default, "mặc định"),
         MARKET => crate::market::warnings(&next.market, &default.market),
         CHARACTER => pinned::character_warnings(next, default),
@@ -1125,5 +1137,7 @@ fn flatten(prefix: &str, v: &Value, out: &mut BTreeMap<String, Value>) {
 mod tests;
 #[cfg(test)]
 mod tests_groups;
+#[cfg(test)]
+mod tests_pets;
 #[cfg(test)]
 mod tests_world;

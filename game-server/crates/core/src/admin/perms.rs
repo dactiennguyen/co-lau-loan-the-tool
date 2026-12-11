@@ -350,6 +350,7 @@ pub fn config_group(key: &str) -> Option<PermGroup> {
         | tuning::CRAFTS
         | tuning::OPEN
         | tuning::GEAR
+        | tuning::PETS
         | tuning::MARKET
         | tuning::DONATE => Economy,
         tuning::WELFARE
@@ -454,6 +455,7 @@ mod tests {
         assert_eq!(config_group(tuning::CLAN_RULES), Some(PermGroup::Events));
         assert_eq!(config_group(tuning::CLAN_SIEGE), Some(PermGroup::Events));
         assert_eq!(config_group(tuning::CLAN_CORE), Some(PermGroup::Events));
+        assert_eq!(config_group(tuning::PETS), Some(PermGroup::Economy));
         assert!(config_grants(tuning::GIFT_CODES));
         assert!(!config_grants(tuning::LEVEL_MAIL));
     }

@@ -33,6 +33,9 @@ mod gold_bar;
 /// Khoá `elements` (hệ số theo hệ) và `item_groups` (nhóm vật phẩm).
 mod elements_groups;
 
+/// Khoá `pets` (dòng chỉ số gốc của thú cưng).
+mod pets;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";

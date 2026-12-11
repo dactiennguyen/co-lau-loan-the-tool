@@ -2534,6 +2534,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigGoldBar), "Thanh vàng"),
         (Box::new(T::ConfigElements), "Hệ số theo hệ"),
         (Box::new(T::ConfigItemGroups), "Nhóm vật phẩm"),
+        (Box::new(T::ConfigPets), "Thú cưng"),
         (Box::new(T::KindMoney), "Tiền"),
         (Box::new(T::KindGear), "Trang bị"),
         (Box::new(T::KindStone), "Đá"),

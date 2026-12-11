@@ -9,7 +9,7 @@ import { GAME } from '@/theme'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
-import { useItemNames } from '@/components/config/ItemSelect'
+import { useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { itemName } from '@/lib/constants'
 import { GEAR_KINDS, LEVEL_ANY, PLUS_MAX, stonesText } from './smithMath'
 
@@ -251,11 +251,6 @@ const STATS: { value: StatKey; label: string }[] = [
   { value: 'normal_vs_mob', label: '% Sát thương đánh thường lên quái' },
   { value: 'skill_vs_mob', label: '% Sát thương kỹ năng lên quái' },
 ]
-const PETS = [
-  { value: 423, label: 'Slime (#423)' },
-  { value: 424, label: 'Chồn nhỏ (#424)' },
-  { value: 425, label: 'Dơi nhỏ (#425)' },
-]
 const QUALITIES = ['Thường', 'Hiếm', 'Quý', 'Sử Thi']
 const SPIRIT_POOL_MAX = 15
 
@@ -265,6 +260,9 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
   const sp = s.spirit
   const pins = usePins()
   const names = useItemNames(sp ? [sp.pill, sp.wash] : [])
+  // Mọi món ô thú cưng của server (món mới thêm vào world.toml tự có), không ghi sẵn danh sách.
+  const all = useAllItems()
+  const pets = (all.data ?? []).filter((d) => d.slot === 'pet').map((d) => ({ value: d.id, label: `${d.name} (#${d.id})` }))
   if (!sp) return null
   const weights = sp.pool.map((p) => p.weight)
   const total = weights.reduce((a, w) => a + w, 0)
@@ -353,7 +351,7 @@ export function SpiritJobs({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithR
                     placeholder="Mọi thú"
                     style={{ minWidth: 220 }}
                     value={p.pets ?? []}
-                    options={PETS}
+                    options={pets}
                     onChange={(v) =>
                       set((d) => {
                         if (v.length) d.spirit.pool[i].pets = v

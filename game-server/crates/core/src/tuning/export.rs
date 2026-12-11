@@ -1,10 +1,10 @@
 //! "Xuất TOML" (docs/rules/admin.md#xuất-toml): các mục đang khác `world.toml` in thành TOML để chép vào repo khi muốn
 //! giữ lâu dài. Mỗi mục thay **cả mục** cùng tên trong `world.toml`; `mob_drops` in dòng `drops = [...]` (và `drop_none`), `mobs` in các
-//! dòng chỉ số đã đổi cho từng `[[mob]]` cần sửa.
+//! dòng chỉ số đã đổi cho từng `[[mob]]` cần sửa, `pets` in dòng `equip = {...}` của từng thú cưng đã đổi.
 
 use serde::Serialize;
 
-use super::{MobStats, Patch, KEYS, MOBS, MOB_DROPS};
+use super::{MobStats, Patch, KEYS, MOBS, MOB_DROPS, PETS};
 use crate::data::Catalog;
 
 /// Tên mục trong `world.toml` của mỗi `key`.
@@ -52,6 +52,7 @@ pub fn section(key: &str) -> &'static str {
         super::ELEMENTS => "[[element]]",
         super::ITEM_GROUPS => "[[item_group]]",
         super::CLAN_CORE => "[clan_core]",
+        super::PETS => "equip của [[item]] thú cưng",
         _ => "",
     }
 }
@@ -126,6 +127,7 @@ pub fn toml_of(key: &str, cat: &Catalog, default: &Catalog) -> Result<String, St
         )),
         Patch::Elements(x) => table("element", x),
         Patch::ItemGroups(x) => table("item_group", x),
+        Patch::Pets(list) => Ok(super::pets::toml_of(list, cat, default)),
         Patch::Mobs(list) => {
             let mut out = String::new();
             for s in list {
@@ -194,7 +196,7 @@ pub fn export(cat: &Catalog, default: &Catalog) -> Result<String, String> {
             continue;
         }
         let body = toml_of(key, cat, default)?;
-        if (key == MOB_DROPS || key == MOBS) && body.is_empty() {
+        if (key == MOB_DROPS || key == MOBS || key == PETS) && body.is_empty() {
             continue;
         }
         out.push_str(&format!(

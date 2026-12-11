@@ -67,6 +67,7 @@ import type {
   MobDef,
   OpsMetrics,
   Page,
+  PetStats,
   PlayerDetail,
   PlayerRow,
   PvpReq,
@@ -100,6 +101,7 @@ import {
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
+import { PETS_DEFAULT, petsProblems } from "@/lib/pets";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
@@ -1326,6 +1328,7 @@ const defaults: Record<ConfigKey, unknown> = {
   elements: ELEMENTS_DEFAULT,
   item_groups: ITEM_GROUPS_DEFAULT,
   clan_core: CLAN_CORE_DEFAULT,
+  pets: PETS_DEFAULT,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1382,6 +1385,7 @@ const LABELS: Record<ConfigKey, string> = {
   elements: "Hệ số theo hệ",
   item_groups: "Nhóm vật phẩm",
   clan_core: "Luật chung sứ quân",
+  pets: "Thú cưng",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -1483,6 +1487,7 @@ function applyConfig(
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
+  if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
   if (key === "elements") r.problems.push(...elementsProblems(next as ElementDef[], ELEMENTS_DEFAULT));

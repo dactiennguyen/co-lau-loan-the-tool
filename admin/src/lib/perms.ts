@@ -168,6 +168,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   elements: 'world',
   item_groups: 'world',
   clan_core: 'events',
+  pets: 'economy',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

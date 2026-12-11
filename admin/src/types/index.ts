@@ -853,7 +853,8 @@ export type ConfigKey =
   | "mob_ai"
   | "elements"
   | "item_groups"
-  | "clan_core";
+  | "clan_core"
+  | "pets";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1708,6 +1709,18 @@ export interface SpiritRules {
   pool: { stat: StatKey; weight: number; pets?: number[] }[];
   /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp +. */
   release_refund: number;
+}
+
+/** Một dòng gốc của thú cưng (khoá `pets`): chỉ số và số (dòng % là số %). */
+export interface PetLine {
+  stat: StatKey;
+  value: number;
+}
+
+/** Dòng gốc của một loài thú (`id` là mã món ô `pet`), không tăng theo +N; dòng Khai Linh cộng thêm ở Pháp sư › Linh thú. */
+export interface PetStats {
+  id: number;
+  lines: PetLine[];
 }
 
 export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";
