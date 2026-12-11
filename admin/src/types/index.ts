@@ -1696,16 +1696,17 @@ export type StatKey =
 
 /** Linh thú của Pháp sư: mỗi lần Khai Linh nâng thú +1 và thêm % một chỉ số ngẫu nhiên (docs/rules/smith.md#linh-thú). */
 export interface SpiritRules {
-  /** Khai Linh Đan, Tẩy Linh Phù. */
+  /** Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù (Tẩy Linh giữ lại 1 dòng). */
   pill: number;
   wash: number;
+  keep: number;
   /** Số Khai Linh Đan mỗi lần Khai Linh. */
   cost: number;
   /** Cấp + tối đa (1–8). */
   max_level: number;
   /** % mỗi lần Khai Linh theo phẩm chất: Thường, Hiếm, Quý, Sử Thi. */
   step: [number, number, number, number];
-  /** Bộ chỉ số của Khai Linh (tối đa 15): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */
+  /** Bộ chỉ số của Khai Linh (tối đa 14): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */
   pool: { stat: StatKey; weight: number; pets?: number[] }[];
   /** Phóng sinh trả lại bấy nhiêu Khai Linh Đan mỗi cấp +. */
   release_refund: number;

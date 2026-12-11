@@ -188,11 +188,16 @@ CR1 chưa mở cửa sổ nào; client 1.2.0 (bản mới nhất trên Google Pl
   - % mỗi lần của phẩm chất trên Thường. Người dùng muốn thú "cùi" cộng ít hơn: Thường giữ 3% như bản gốc, Hiếm 4%, Quý 5%, Sử Thi 6%.
   - Tỉ lệ bốc đều các chỉ số.
   - Phóng sinh trả gì.
-  - Định Linh Phù (719) không dùng, vì Tẩy Linh không giữ dòng nào.
+- **Chủ game chọn (11/12), khác các con +8 đo được (tới 5 dòng):**
+  - Mỗi thú **đúng 3 dòng Khai Linh**. Lần Khai Linh đầu bốc 3 chỉ số khác nhau (hai dòng 0%), mỗi lần +1 cộng % vào một trong 3 dòng.
+  - **Định Linh Phù** (719) đặt cùng Tẩy Linh Phù: người chơi chọn 1 dòng giữ lại, thú về cấp bằng số lần của dòng đó (giữ dòng 9% = +3), các dòng còn lại bị xoá. Giữ dòng tốn số Tẩy Linh Phù bằng số lần của dòng (3% = 1 viên, 6% = 2, 9% = 3, 12% = 4) + 1 Định Linh Phù; Tẩy Linh thường vẫn 1 viên. Định Linh Phù không bán ở cửa hàng.
 
-Gói `c2s/118` SmithSpirit có dạng `u8 việc (0 hỏi giá, 1 bắt đầu), u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n, n × u8 ô`.
-Server trả SmithQuote / SmithResult với việc 6, 7, 8.
-- Ba cửa sổ dùng cửa sổ vài ô như Đổi hệ, nút "Kết hợp": Khai Linh 2 ô, Tẩy Linh 2 ô, Phóng sinh 1 ô.
+Gói `c2s/118` SmithSpirit có dạng `u8 việc (0 hỏi giá, 1 bắt đầu), u8 loại (0 Khai Linh, 1 Tẩy Linh, 2 Phóng sinh), u8 n, n × u8 ô`,
+Tẩy Linh thêm `u8 dòng giữ lại` khi người chơi đã chọn (vị trí trong các lựa chọn server gửi). Server trả SmithQuote / SmithResult
+với việc 6, 7, 8. SmithQuote của Tẩy Linh có Định Linh Phù mà chưa chọn dòng thêm `u8 m, m × str` các dòng chọn được ("9% sức tấn
+công (về +3)", chỉ dòng đã trúng ít nhất một lần); gói không có lựa chọn thì không có phần này, nên client cũ (chỉ đặt được 1 vật
+phẩm ở Tẩy Linh, không bao giờ nhận lựa chọn) vẫn đọc đúng.
+- Ba cửa sổ dùng cửa sổ vài ô như Đổi hệ, nút "Kết hợp": Khai Linh 2 ô, Tẩy Linh 3 ô (thú, Tẩy Linh Phù, Định Linh Phù), Phóng sinh 1 ô.
 - Server tự nhận món nào là gì. Đặt hai món cùng vai thì trả lời nhắc.
 - Thú cưng phải ở trong túi (cởi ra trước), như Thợ Rèn.
 - Mọi việc 100%, không tốn Xu.
@@ -212,19 +217,24 @@ giá trả "Vật phẩm không phù hợp".
 Khai Linh thành công thì thú và chồng Khai Linh Đan ở lại cửa sổ (project đặt, 05/12): bấm Kết hợp tiếp mà không phải đặt lại.
 Client hỏi giá ngay sau kết quả; còn nâng được thì giữ lời "thành công", đủ cấp hay thiếu đan thì thêm lời của server bên dưới. Hết đan
 (ô túi trống) thì đan tự ra khỏi cửa sổ (`SmithBench.SyncPlaced`). Tẩy Linh, Phóng sinh vẫn xoá cửa sổ sau kết quả.
+Tẩy Linh nhận 2 chồng vật phẩm khác mã (client không biết mã Tẩy Linh Phù, Định Linh Phù). Lần hỏi giá có lựa chọn thì cửa sổ tự mở
+hộp "Chọn dòng Khai Linh giữ lại" (mỗi dòng một nút, "Hủy"); chọn xong hỏi giá lại kèm dòng, đóng hộp thì bấm Kết hợp để mở lại. Đổi
+món trong cửa sổ thì phải chọn lại.
 
 **Lưu trữ các lần Khai Linh:**
-- Các lần Khai Linh nằm trong mã bốc (`roll`) của thú: 8 lần × 4 bit, lần 1 ở bit thấp. Mỗi ô là vị trí trong `spirit.pool` + 1 (0 là chưa có).
-- `plus` của món là số lần Khai Linh (hiện "+N" ở tên). Cấp khi Khai Linh, Tẩy Linh, Phóng sinh đọc từ mã bốc, nên admin không cho thú kèm + (cho thú +0 rồi Khai Linh).
+- Các dòng nằm trong mã bốc (`roll`) của thú (`spirit_slots`). Mã kiểu 3 dòng (từ 11/12): 4 bit cao là `0xF`, bit 0–11 là 3 ô vị trí trong `spirit.pool` + 1 (0 là trống), bit 12–23 là số lần trúng của từng ô.
+- Mã cũ (thú Khai Linh trước 11/12): 8 lần × 4 bit nối nhau, lần 1 ở bit thấp, mỗi ô là vị trí + 1. Server vẫn đọc (mỗi vị trí một dòng, có thể hơn 3 dòng) tới lần Khai Linh kế tiếp; lần đó còn 3 dòng nhiều lần nhất, số lần của các dòng bỏ đi cộng vào dòng nhiều nhất (giữ nguyên cấp + và tổng %). Tẩy Linh có Định Linh Phù chọn được mọi dòng của mã cũ. `spirit.pool` tối đa 14 dòng để mã cũ không bao giờ có `0xF` ở 4 bit cao.
+- `plus` của món là tổng số lần Khai Linh (hiện "+N" ở tên). Cấp khi Khai Linh, Tẩy Linh, Phóng sinh đọc từ mã bốc, nên admin không cho thú kèm + (cho thú +0 rồi Khai Linh).
 - Thú cưng không bốc chỉ số: `[[gear.kinds]]` không được có ô `pet`, server kiểm.
 - Dòng đi theo thú khi mặc, bán, gửi thư mà không cần cột mới.
-- Số % tính lại lúc đọc: số lần trúng × `spirit.step[phẩm chất]`, mỗi chỉ số một dòng theo lần đầu trúng. Đổi thứ tự hay xoá dòng của `spirit.pool` thì dòng của mọi thú đã Khai Linh đổi theo: lần trúng trỏ ra ngoài bộ chỉ số bị bỏ (cấp vẫn tính), và `pets` không được kiểm lại (Chồn có thể hiện Đánh xuyên giáp). Chỉ thêm dòng vào cuối khi đã có thú Khai Linh.
+- Số % tính lại lúc đọc: số lần trúng × `spirit.step[phẩm chất]` (dòng chưa trúng là 0%), mỗi chỉ số một dòng. Đổi thứ tự hay xoá dòng của `spirit.pool` thì dòng của mọi thú đã Khai Linh đổi theo: lần trúng trỏ ra ngoài bộ chỉ số bị bỏ (cấp vẫn tính), và `pets` không được kiểm lại (Chồn có thể hiện Đánh xuyên giáp). Chỉ thêm dòng vào cuối khi đã có thú Khai Linh.
 - Các dòng cộng vào chỉ số nhân vật như dòng của trang bị ([battle.md](battle.md#chỉ-số-của-thú-cưng)), nhưng thú không có thưởng "Đúng hệ nhân vật" (project đặt): số % tính đúng như hiện trên món.
 
 | Việc | Luật |
 |---|---|
-| Khai Linh | 1 thú + chồng Khai Linh Đan. Tốn `spirit.cost` (1) viên, thú +1 (tối đa `spirit.max_level` +8), thêm `spirit.step` % (Thường 3) vào một chỉ số bốc theo `weight` trong các dòng `spirit.pool` thú đó ra được (`pets` rỗng: mọi thú). Khai Linh Đan khoá thì thú khoá giao dịch. Lời: "Khai Linh: Thú cưng Dơi nhỏ +2\n+2 → +3: thêm 3% một chỉ số ngẫu nhiên\nKhai Linh Đan: 5/1\nTỉ lệ thành công: 100%"; xong "Khai Linh thành công! Thú cưng Dơi nhỏ +3: thêm 3% phòng thủ"; đủ cấp "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)"; thiếu "Cần 1 Khai Linh Đan (đang có 0)" |
+| Khai Linh | 1 thú + chồng Khai Linh Đan. Tốn `spirit.cost` (1) viên, thú +1 (tối đa `spirit.max_level` +8). Thú chưa đủ 3 dòng thì bốc thêm chỉ số khác các dòng đang có, theo `weight` trong các dòng `spirit.pool` thú đó ra được (`pets` rỗng: mọi thú), dòng mới 0%; rồi cộng `spirit.step` % (Thường 3) vào một trong các dòng, theo `weight`. Khai Linh Đan khoá thì thú khoá giao dịch. Lời: "Khai Linh: Thú cưng Dơi nhỏ +2\n+2 → +3: thêm 3% một chỉ số ngẫu nhiên\nKhai Linh Đan: 5/1\nTỉ lệ thành công: 100%"; xong "Khai Linh thành công! Thú cưng Dơi nhỏ +3: thêm 3% phòng thủ"; đủ cấp "Thú cưng Dơi nhỏ +8 đã đạt cấp tối đa (+8)"; thiếu "Cần 1 Khai Linh Đan (đang có 0)" |
 | Tẩy Linh | 1 thú + 1 Tẩy Linh Phù. Tốn 1 Tẩy Linh Phù, thú **về +0**, xoá hết các lần Khai Linh (còn 2 dòng mặc định). Tẩy Linh Phù khoá thì thú khoá. Lời: "Tẩy Linh: Thú cưng Slime +3\nVề +0, xoá 3 lần Khai Linh\nTẩy Linh Phù: 3/1\nTỉ lệ thành công: 100%"; xong "Tẩy Linh thành công! Thú cưng Slime về +0"; thú +0 "Thú cưng Slime chưa Khai Linh lần nào" |
+| Tẩy Linh + Định Linh Phù | Thêm 1 chồng Định Linh Phù (`spirit.keep`, 719). Chưa chọn dòng: "Tẩy Linh: Thú cưng Slime +5\nChọn dòng Khai Linh giữ lại bằng Định Linh Phù" + các lựa chọn, không sẵn sàng; bắt đầu khi chưa chọn bị từ chối bằng câu đó. Đã chọn: tốn N Tẩy Linh Phù (N = số lần của dòng giữ, giữ 9% = 3 viên) + 1 Định Linh Phù, thú còn đúng dòng đó, cấp + bằng số lần của dòng; Tẩy Linh Phù hay Định Linh Phù khoá thì thú khoá. Lời: "Tẩy Linh: Thú cưng Slime +5\nGiữ 9% sức tấn công, về +3, xoá các dòng còn lại\nTẩy Linh Phù: 4/3\nĐịnh Linh Phù: 1/1\nTỉ lệ thành công: 100%"; thiếu Tẩy Linh Phù thì thêm "Cần 3 Tẩy Linh Phù (đang có 2)", không sẵn sàng; xong "Tẩy Linh thành công! Thú cưng Slime +3 giữ 9% sức tấn công". Lần Khai Linh sau bốc thêm 2 chỉ số cho đủ 3 dòng. Không đặt Định Linh Phù thì byte chọn dòng bị bỏ qua |
 | Phóng sinh | 1 thú. Thú mất hẳn, trả lại `spirit.release_refund` (1) Khai Linh Đan mỗi cấp +, khoá như thú (project đặt). Lời: "Phóng sinh: Thú cưng Slime +2\nThú cưng sẽ mất hẳn\nNhận lại: 2 Khai Linh Đan" (hay "Không nhận lại gì"); xong "Đã phóng sinh Thú cưng Slime +2" |
 
 Bộ chỉ số mặc định (`spirit.pool`, mỗi dòng trọng số 1):

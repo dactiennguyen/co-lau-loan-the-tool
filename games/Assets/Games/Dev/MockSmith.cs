@@ -365,6 +365,10 @@ namespace Games.Dev
         static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, List<KeyValuePair<int, int>>> SpiritBase =
             new System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, List<KeyValuePair<int, int>>>();
 
+        /// <summary>Các dòng Khai Linh (mã it0, số lần) của từng thú, như mã bốc của server: tối đa 3 dòng, dòng 0 lần là dòng đã bốc chưa trúng.</summary>
+        static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, List<(int code, int count)>> SpiritLines =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<ItemStack, List<(int code, int count)>>();
+
         /// <summary>Bộ chỉ số Khai Linh như server (<c>SpiritRules::default</c>): mã it0, thú ra được (rỗng: mọi thú).</summary>
         static readonly (int code, int[] pets)[] SpiritPool =
         {
@@ -372,9 +376,9 @@ namespace Games.Dev
         };
 
         static readonly int[] SpiritStep = { 3, 4, 5, 6 };
-        /// <summary>Khai Linh Đan, Tẩy Linh Phù của luật mặc định server (<c>smith.spirit.pill/wash</c>); client thật không biết mã.</summary>
-        const int SpiritPill = 717, SpiritWashItem = 718;
-        const int SpiritMax = 8;
+        /// <summary>Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù của luật mặc định server (<c>smith.spirit.pill/wash/keep</c>); client thật không biết mã.</summary>
+        const int SpiritPill = 717, SpiritWashItem = 718, SpiritKeepItem = 719;
+        const int SpiritMax = 8, SpiritLineCount = 3;
 
         static string StatName(int code) => code switch
         {
@@ -384,15 +388,23 @@ namespace Games.Dev
 
         static string PlusName(ItemStack it) => it.Plus > 0 ? $"{Name(it.ItemId)} +{it.Plus}" : Name(it.ItemId);
 
-        /// <summary>
-        /// Linh thú như server (game-server/crates/core/src/smith/spirit.rs): Khai Linh 1 Khai Linh Đan nâng thú +1 (tối đa +8), thêm
-        /// 3% (Thường) một chỉ số ngẫu nhiên, trùng thì cộng dồn; Tẩy Linh 1 Tẩy Linh Phù đưa thú về +0; Phóng sinh trả 1 Khai Linh Đan
-        /// mỗi cấp +.
-        /// </summary>
+        /// <summary>Chỉ số của thú = chỉ số trước lần Khai Linh đầu + các dòng Khai Linh (dòng 0 lần là 0%).</summary>
+        static void SpiritApply(ItemStack p, List<(int code, int count)> lines)
+        {
+            if (!SpiritBase.TryGetValue(p, out List<KeyValuePair<int, int>> base0)) return;
+            int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
+            p.Stats = new List<KeyValuePair<int, int>>(base0);
+            foreach ((int code, int count) in lines) p.Stats.Add(new KeyValuePair<int, int>(code, count * step));
+        }
 
+        /// <summary>
+        /// Linh thú như server (game-server/crates/core/src/smith/spirit.rs, 11/12): Khai Linh 1 Khai Linh Đan nâng thú +1 (tối đa +8); lần
+        /// đầu bốc 3 chỉ số khác nhau, mỗi lần cộng 3% (Thường) vào một trong 3 dòng. Tẩy Linh 1 Tẩy Linh Phù đưa thú về +0; thêm Định
+        /// Linh Phù thì giữ dòng đã chọn, thú về cấp của dòng đó. Phóng sinh trả 1 Khai Linh Đan mỗi cấp +.
+        /// </summary>
         string Spirit(SmithRequest q)
         {
-            int pet = -1, item = -1;
+            int pet = -1, item = -1, keepItem = -1;
             foreach (int slot in q.Slots)
             {
                 ItemStack it = At(slot);
@@ -400,12 +412,19 @@ namespace Games.Dev
                 if (Kind(it) == Games.Core.Smith.SmithSpec.PetType) pet = slot;
                 else if (q.Job == SmithJob.SpiritOpen && it.ItemId == SpiritPill) item = slot;
                 else if (q.Job == SmithJob.SpiritWash && it.ItemId == SpiritWashItem) item = slot;
+                else if (q.Job == SmithJob.SpiritWash && it.ItemId == SpiritKeepItem) keepItem = slot;
                 else return SmithSpec.NotSuitable;
             }
             if (pet < 0) return SpiritPrompt(q.Job);
             ItemStack p = At(pet);
             string name = PlusName(p);
             int level = p.Plus;
+            int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
+            if (!SpiritLines.TryGetValue(p, out List<(int code, int count)> lines))
+            {
+                lines = new List<(int code, int count)>();
+                SpiritLines.Add(p, lines);
+            }
             var r = new SmithResult { Job = q.Job, Success = true };
             switch (q.Job)
             {
@@ -414,7 +433,6 @@ namespace Games.Dev
                     if (level >= SpiritMax) return $"{name} đã đạt cấp tối đa (+{SpiritMax})";
                     if (item < 0) return $"Khai Linh: {name}\nCần 1 {Name(SpiritPill)}";
                     ItemStack st = At(item);
-                    int step = SpiritStep[Math.Max(0, Math.Min(3, (int)p.Quality))];
                     if (!q.Start)
                     {
                         Quoted?.Invoke(new SmithQuote
@@ -427,15 +445,20 @@ namespace Games.Dev
                     if (!SpiritBase.TryGetValue(p, out _)) SpiritBase.Add(p, new List<KeyValuePair<int, int>>(p.Stats));
                     var can = new List<int>();
                     foreach ((int code, int[] pets) in SpiritPool)
-                        if (pets == null || Array.IndexOf(pets, p.ItemId) >= 0) can.Add(code);
-                    int stat = can[_rng.Next(can.Count)];
-                    int at = p.Stats.FindIndex(kv => kv.Key == stat);
-                    if (at >= 0) p.Stats[at] = new KeyValuePair<int, int>(stat, p.Stats[at].Value + step);
-                    else p.Stat(stat, step);
+                        if ((pets == null || Array.IndexOf(pets, p.ItemId) >= 0) && !lines.Exists(l => l.code == code)) can.Add(code);
+                    while (lines.Count < SpiritLineCount && can.Count > 0)
+                    {
+                        int pick = _rng.Next(can.Count);
+                        lines.Add((can[pick], 0));
+                        can.RemoveAt(pick);
+                    }
+                    int at = _rng.Next(lines.Count);
+                    lines[at] = (lines[at].code, lines[at].count + 1);
+                    SpiritApply(p, lines);
                     p.Plus = level + 1;
                     p.Locked |= st.Locked;
                     Take(item, 1);
-                    r.Text = $"Khai Linh thành công! {PlusName(p)}: thêm {step}% {StatName(stat)}";
+                    r.Text = $"Khai Linh thành công! {PlusName(p)}: thêm {step}% {StatName(lines[at].code)}";
                     r.Items.Add(Row(pet, p));
                     if (At(item) is ItemStack left) r.Items.Add(Row(item, left));
                     break;
@@ -444,24 +467,42 @@ namespace Games.Dev
                 {
                     if (level == 0) return $"{name} chưa Khai Linh lần nào";
                     if (item < 0) return $"Tẩy Linh: {name}\nCần 1 {Name(SpiritWashItem)}";
-                    if (!q.Start)
+                    List<(int code, int count)> keepable = lines.FindAll(l => l.count > 0);
+                    bool keeps = keepItem >= 0;
+                    (int code, int count) kept = keeps && q.Keep >= 0 && q.Keep < keepable.Count ? keepable[q.Keep] : (0, 0);
+                    if (keeps && kept.count == 0)
                     {
-                        Quoted?.Invoke(new SmithQuote
-                        {
-                            Job = q.Job, Ready = true, Rate = 100,
-                            Text = $"Tẩy Linh: {name}\nVề +0, xoá {level} lần Khai Linh\n{Name(At(item).ItemId)}: {At(item).Quantity}/1\nTỉ lệ thành công: 100%",
-                        });
+                        string ask = $"Tẩy Linh: {name}\nChọn dòng Khai Linh giữ lại bằng {Name(SpiritKeepItem)}";
+                        if (q.Start) return ask;
+                        var choose = new SmithQuote { Job = q.Job, Text = ask };
+                        foreach ((int code, int count) in keepable) choose.Choices.Add($"{count * step}% {StatName(code)} (về +{count})");
+                        Quoted?.Invoke(choose);
                         return null;
                     }
-                    if (SpiritBase.TryGetValue(p, out List<KeyValuePair<int, int>> keep))
+                    // Giữ dòng tốn số Tẩy Linh Phù bằng số lần của dòng (giữ 9% = 3 viên), Tẩy Linh thường 1 viên.
+                    int need = keeps ? kept.count : 1;
+                    string shortOf = At(item).Quantity < need ? $"Cần {need} {Name(SpiritWashItem)} (đang có {At(item).Quantity})" : null;
+                    if (q.Start && shortOf != null) return shortOf;
+                    if (!q.Start)
                     {
-                        p.Stats = new List<KeyValuePair<int, int>>(keep);
-                        SpiritBase.Remove(p);
+                        string step2 = keeps ? $"Giữ {kept.count * step}% {StatName(kept.code)}, về +{kept.count}, xoá các dòng còn lại" : $"Về +0, xoá {level} lần Khai Linh";
+                        string counts = $"{Name(At(item).ItemId)}: {At(item).Quantity}/{need}";
+                        if (keeps) counts += $"\n{Name(SpiritKeepItem)}: {At(keepItem).Quantity}/1";
+                        string text = $"Tẩy Linh: {name}\n{step2}\n{counts}\nTỉ lệ thành công: 100%";
+                        if (shortOf != null) text += "\n" + shortOf;
+                        Quoted?.Invoke(new SmithQuote { Job = q.Job, Ready = shortOf == null, Rate = 100, Text = text });
+                        return null;
                     }
-                    p.Plus = 0;
-                    p.Locked |= At(item).Locked;
-                    Take(item, 1);
-                    r.Text = $"Tẩy Linh thành công! {Name(p.ItemId)} về +0";
+                    lines.Clear();
+                    if (keeps) lines.Add(kept);
+                    SpiritApply(p, lines);
+                    p.Plus = kept.count;
+                    p.Locked |= At(item).Locked || keeps && At(keepItem).Locked;
+                    Take(item, need);
+                    if (keeps) Take(keepItem, 1);
+                    r.Text = keeps
+                        ? $"Tẩy Linh thành công! {PlusName(p)} giữ {kept.count * step}% {StatName(kept.code)}"
+                        : $"Tẩy Linh thành công! {Name(p.ItemId)} về +0";
                     r.Items.Add(Row(pet, p));
                     break;
                 }
@@ -475,6 +516,7 @@ namespace Games.Dev
                     }
                     Take(pet, 1);
                     SpiritBase.Remove(p);
+                    SpiritLines.Remove(p);
                     r.Text = $"Đã phóng sinh {name}";
                     if (level > 0)
                     {

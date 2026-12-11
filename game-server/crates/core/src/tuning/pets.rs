@@ -7,8 +7,9 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Catalog, EquipDef, EquipSlot};
 use crate::gear::{self, Stat};
 
-/// Số dòng gốc tối đa một thú: gói bản ghi món chỉ gửi 10 dòng, Khai Linh +8 thêm tới 7 dòng khác nhau (7 chỉ số của
-/// `[smith.spirit] pool`, không gộp với dòng gốc), nên 3 + 7 = 10; quá thì dòng cuối không hiện trong bảng thông tin.
+/// Số dòng gốc tối đa một thú: gói bản ghi món chỉ gửi 10 dòng. Khai Linh thêm đúng 3 dòng (`smith::SPIRIT_LINES`), nhưng
+/// thú Khai Linh kiểu cũ còn tới 7 dòng khác nhau (7 chỉ số của `[smith.spirit] pool`, không gộp với dòng gốc) tới lần
+/// Khai Linh kế tiếp, nên 3 + 7 = 10; quá thì dòng cuối không hiện trong bảng thông tin.
 pub const PET_LINES_MAX: usize = 3;
 /// Dòng % (hấp thu, cản đòn, % sinh lực…) tối đa 100: quá 100% không có nghĩa (hấp thu 100% là không mất máu).
 pub const PET_PERCENT_MAX: u32 = 100;

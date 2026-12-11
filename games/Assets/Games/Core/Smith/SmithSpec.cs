@@ -30,7 +30,7 @@ namespace Games.Core.Smith
         /// Đan), Tẩy Linh (thú, Tẩy Linh Phù), Phóng sinh (thú) là project đặt. Mã Khai Linh Đan, Tẩy Linh Phù và các số của luật không
         /// viết ở client: món nào dùng được, lời lúc trống và báo giá đều do server trả (admin sửa <c>smith.spirit</c> là client theo).
         /// </summary>
-        public const int SpiritOpenSlots = 2, SpiritWashSlots = 2, SpiritReleaseSlots = 1;
+        public const int SpiritOpenSlots = 2, SpiritWashSlots = 3, SpiritReleaseSlots = 1;
 
         /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
         public const int PetType = 5;
@@ -134,6 +134,12 @@ namespace Games.Core.Smith
             public static string SpiritOpenPrompt => L.T("smith.window.spirit_open_prompt");
             public static string SpiritWashPrompt => L.T("smith.window.spirit_wash_prompt");
             public static string SpiritReleasePrompt => L.T("smith.window.spirit_release_prompt");
+        }
+
+        /// <summary>Hộp chọn dòng giữ lại của Tẩy Linh có Định Linh Phù (project đặt 11/12); các dòng là chữ server gửi.</summary>
+        public static class Keep
+        {
+            public static string Title => L.T("smith.keep.title");
         }
 
         /// <summary>"Ghép nhiều" của Luyện đá (project đặt, <see cref="FuseBatch"/>): nút, hộp chọn cấp, tiến độ, kết quả.</summary>

@@ -25,7 +25,8 @@ enum Request {
     Transmute(sm::TransmuteRequest),
     Reelement(Vec<u8>),
     RingMerge(Vec<u8>),
-    Spirit(sm::SpiritJob, Vec<u8>),
+    /// Việc, các ô, (Tẩy Linh) dòng giữ lại bằng Định Linh Phù.
+    Spirit(sm::SpiritJob, Vec<u8>, Option<u8>),
 }
 
 /// `u8 n, n × u8 ô`.
@@ -70,7 +71,14 @@ fn parse(op: u16, payload: &[u8]) -> Option<(bool, Request)> {
         c2s::SMITH_RING_MERGE => Request::RingMerge(read_slots(&mut rd)?),
         c2s::SMITH_SPIRIT => {
             let job = sm::SpiritJob::from_u8(rd.u8()?)?;
-            Request::Spirit(job, read_slots(&mut rd)?)
+            let slots = read_slots(&mut rd)?;
+            // Tẩy Linh: thêm `u8 dòng giữ lại` khi người chơi đã chọn (client từ 11/12).
+            let keep = if job == sm::SpiritJob::Wash && !rd.done() {
+                Some(rd.u8()?)
+            } else {
+                None
+            };
+            Request::Spirit(job, slots, keep)
         }
         _ => return None,
     };
@@ -101,9 +109,9 @@ where
         Request::Transmute(_) => Job::Transmute,
         Request::Reelement(_) => Job::Reelement,
         Request::RingMerge(_) => Job::RingMerge,
-        Request::Spirit(sm::SpiritJob::Open, _) => Job::SpiritOpen,
-        Request::Spirit(sm::SpiritJob::Wash, _) => Job::SpiritWash,
-        Request::Spirit(sm::SpiritJob::Release, _) => Job::SpiritRelease,
+        Request::Spirit(sm::SpiritJob::Open, ..) => Job::SpiritOpen,
+        Request::Spirit(sm::SpiritJob::Wash, ..) => Job::SpiritWash,
+        Request::Spirit(sm::SpiritJob::Release, ..) => Job::SpiritRelease,
     };
     if !start {
         let mut quote = None;
@@ -119,9 +127,9 @@ where
                 Request::Transmute(r) => sm::quote_transmute(cat, p, r),
                 Request::Reelement(s) => sm::quote_reelement(cat, p, s),
                 Request::RingMerge(s) => sm::quote_ring(cat, p, s),
-                Request::Spirit(sm::SpiritJob::Open, s) => sm::quote_open(cat, p, s),
-                Request::Spirit(sm::SpiritJob::Wash, s) => sm::quote_wash(cat, p, s),
-                Request::Spirit(sm::SpiritJob::Release, s) => sm::quote_release(cat, p, s),
+                Request::Spirit(sm::SpiritJob::Open, s, _) => sm::quote_open(cat, p, s),
+                Request::Spirit(sm::SpiritJob::Wash, s, k) => sm::quote_wash(cat, p, s, *k),
+                Request::Spirit(sm::SpiritJob::Release, s, _) => sm::quote_release(cat, p, s),
             });
             Ok(())
         })
@@ -150,9 +158,9 @@ where
             Request::Transmute(r) => sm::transmute(cat, p, r, out)?,
             Request::Reelement(s) => sm::reelement(cat, p, s, out)?,
             Request::RingMerge(s) => sm::ring_merge(cat, p, s, dice, out)?,
-            Request::Spirit(sm::SpiritJob::Open, s) => sm::spirit_open(cat, p, s, dice, out)?,
-            Request::Spirit(sm::SpiritJob::Wash, s) => sm::spirit_wash(cat, p, s, out)?,
-            Request::Spirit(sm::SpiritJob::Release, s) => sm::spirit_release(cat, p, s, out)?,
+            Request::Spirit(sm::SpiritJob::Open, s, _) => sm::spirit_open(cat, p, s, dice, out)?,
+            Request::Spirit(sm::SpiritJob::Wash, s, k) => sm::spirit_wash(cat, p, s, *k, out)?,
+            Request::Spirit(sm::SpiritJob::Release, s, _) => sm::spirit_release(cat, p, s, out)?,
         });
         Ok(())
     })

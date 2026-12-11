@@ -668,13 +668,38 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "c2s",
             "SmithSpirit",
             c2s::SMITH_SPIRIT,
-            smith_client::smith_spirit(false, 1, &[3, 9]),
+            smith_client::smith_spirit(false, 1, &[3, 9], None),
+        ),
+        (
+            "c2s",
+            "SmithSpirit(keep)",
+            c2s::SMITH_SPIRIT,
+            smith_client::smith_spirit(true, 1, &[0, 2, 3], Some(1)),
         ),
         (
             "s2c",
             "SmithQuote",
             s2c::SMITH_QUOTE,
             quote_body(&cat, Job::Upgrade, &smith_quote()),
+        ),
+        (
+            "s2c",
+            "SmithQuote(choices)",
+            s2c::SMITH_QUOTE,
+            quote_body(
+                &cat,
+                Job::SpiritWash,
+                &Quote {
+                    ready: false,
+                    text: "Tẩy Linh: Thú cưng Slime +5\nChọn dòng Khai Linh giữ lại bằng Định Linh Phù".into(),
+                    rate: 100,
+                    fee: 0,
+                    fee_currency: Currency::XuKhoa,
+                    luong: 0,
+                    preview: Vec::new(),
+                    choices: vec!["9% sức tấn công (về +3)".into(), "6% kinh nghiệm (về +2)".into()],
+                },
+            ),
         ),
         (
             "s2c",
@@ -694,6 +719,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         locked: true,
                         ..Grant::new(413, 1)
                     }],
+                    choices: Vec::new(),
                 },
             ),
         ),
@@ -2773,6 +2799,7 @@ fn smith_quote() -> Quote<String> {
         fee_currency: Currency::XuKhoa,
         luong: 5,
         preview: Vec::new(),
+        choices: Vec::new(),
     }
 }
 

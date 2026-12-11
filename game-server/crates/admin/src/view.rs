@@ -470,7 +470,7 @@ pub(crate) fn item_out(
         equip_slot: equip.map(|e| e.slot.index()),
         level: equip.map_or(0, |e| e.level),
         gender: equip.and_then(|e| e.gender),
-        spirit_level: pet.then(|| game_core::smith::spirit_picks(roll).len() as u8),
+        spirit_level: pet.then(|| game_core::smith::spirit_level(roll)),
         element_match: false,
         match_percent: 0,
         set_active: false,

@@ -143,7 +143,7 @@ namespace Games.Tests
             Assert.IsNull(SmithMenu.ModeOf("Linh thú"));
             SmithBench o = Bench(SmithMode.SpiritOpen), w = Bench(SmithMode.SpiritWash), r = Bench(SmithMode.SpiritRelease);
             Assert.AreEqual(("Khai Linh", 2, SmithJob.SpiritOpen), (o.Title, o.GridSize, o.Job));
-            Assert.AreEqual(("Tẩy Linh", 2, SmithJob.SpiritWash), (w.Title, w.GridSize, w.Job));
+            Assert.AreEqual(("Tẩy Linh", 3, SmithJob.SpiritWash), (w.Title, w.GridSize, w.Job));
             Assert.AreEqual(("Phóng sinh", 1, SmithJob.SpiritRelease), (r.Title, r.GridSize, r.Job));
             Assert.AreEqual(SmithSpec.Window.SpiritOpenPrompt, o.Text);
             Assert.IsTrue(o.IsGrid && o.IsPair && !o.HasRightSlot);
@@ -175,12 +175,18 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
             CollectionAssert.AreEqual(new byte[] { 1, 0, 2, 1, 3 }, SmithMessages.Request(q));
 
-            // Tẩy Linh: thú và một chồng vật phẩm (server nhận Tẩy Linh Phù).
+            // Tẩy Linh: thú và hai chồng vật phẩm khác mã (server nhận Tẩy Linh Phù, Định Linh Phù); chồng cùng mã thay chồng cũ, chồng
+            // thứ ba thay chồng đặt trước nhất.
+            Assert.AreEqual(3, w.GridSize);
             Assert.AreEqual(SmithError.None, w.Put(4, It(Slime), 1));
             Assert.AreEqual(SmithError.None, w.Put(6, It(719, 3), 1));
             Assert.AreEqual(SmithError.None, w.Put(5, It(718, 2), 1));
             Assert.AreEqual(SmithError.NotSuitable, w.Put(7, It(Sword), 1));
-            CollectionAssert.AreEqual(new[] { 4, 5 }, w.Request(false).Slots);
+            CollectionAssert.AreEqual(new[] { 4, 6, 5 }, w.Request(false).Slots);
+            Assert.AreEqual(SmithError.None, w.Put(8, It(719, 1), 1));
+            CollectionAssert.AreEqual(new[] { 4, 5, 8 }, w.Request(false).Slots);
+            Assert.AreEqual(SmithError.None, w.Put(9, It(717, 1), 1));
+            CollectionAssert.AreEqual(new[] { 4, 8, 9 }, w.Request(false).Slots);
 
             // Phóng sinh: chỉ thú cưng, đặt thú khác thì thay.
             Assert.AreEqual(SmithError.NotSuitable, r.Put(0, It(717), 1));
@@ -192,6 +198,48 @@ namespace Games.Tests
             Assert.AreEqual(0, r.Grid.Count);
             r.Result(new SmithResult { Job = SmithJob.SpiritRelease, Success = true, Text = "Đã phóng sinh Thú cưng Slime" }, null);
             Assert.AreEqual("|2|Đã phóng sinh Thú cưng Slime", r.Text, "Linh thú hiện lời của server");
+        }
+
+        [Test]
+        public void Spirit_wash_with_keep_charm_asks_which_line_then_sends_it()
+        {
+            SmithBench w = Bench(SmithMode.SpiritWash);
+            w.Put(1, It(Slime, plus: 5), 1);
+            w.Put(2, It(718, 2), 1);
+            w.Put(3, It(719, 1), 1);
+            Assert.AreEqual(-1, w.Request(false).Keep);
+            CollectionAssert.AreEqual(new byte[] { 0, 1, 3, 1, 2, 3 }, SmithMessages.Request(w.Request(false)), "chưa chọn: không có byte dòng");
+
+            // Server trả các dòng giữ được: cửa sổ phải hỏi trước khi Kết hợp.
+            w.Quote(new SmithQuote
+            {
+                Job = SmithJob.SpiritWash, Text = "Tẩy Linh: Thú cưng Slime +5\nChọn dòng Khai Linh giữ lại bằng Định Linh Phù",
+                Choices = new List<string> { "9% sức tấn công (về +3)", "6% kinh nghiệm (về +2)" },
+            });
+            Assert.IsTrue(w.NeedsChoice);
+            Assert.IsFalse(w.Ready);
+            CollectionAssert.AreEqual(new[] { "9% sức tấn công (về +3)", "6% kinh nghiệm (về +2)" }, w.Choices);
+
+            w.ChooseKeep(1);
+            Assert.AreEqual(1, w.Request(false).Keep);
+            CollectionAssert.AreEqual(new byte[] { 1, 1, 3, 1, 2, 3, 1 }, SmithMessages.Request(w.Request(true)));
+            w.Quote(new SmithQuote { Job = SmithJob.SpiritWash, Ready = true, Text = "Giữ 6% kinh nghiệm, về +2" });
+            Assert.IsFalse(w.NeedsChoice);
+            Assert.IsTrue(w.Ready);
+            Assert.AreEqual(1, w.Request(true).Keep, "dòng đã chọn giữ tới lúc Kết hợp");
+
+            // Đổi món thì chọn lại.
+            w.Put(4, It(718, 1), 1);
+            Assert.AreEqual(-1, w.Request(false).Keep);
+            w.ChooseKeep(0);
+            w.Result(new SmithResult { Job = SmithJob.SpiritWash, Success = true, Text = "Tẩy Linh thành công!" }, null);
+            Assert.AreEqual(-1, w.Request(false).Keep);
+            Assert.IsFalse(w.NeedsChoice);
+
+            // Khai Linh không gửi byte dòng.
+            SmithBench o = Bench(SmithMode.SpiritOpen);
+            o.Put(1, It(Slime), 1);
+            CollectionAssert.AreEqual(new byte[] { 0, 0, 1, 1 }, SmithMessages.Request(o.Request(false)));
         }
 
         [Test]

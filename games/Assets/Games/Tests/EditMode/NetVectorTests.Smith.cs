@@ -50,6 +50,12 @@ namespace Games.Tests
             {
                 Job = SmithJob.SpiritWash, Slots = new List<int> { 3, 9 },
             });
+            SameRequest("c2s SmithSpirit(keep)", Opcodes.C2S.SmithSpirit, new SmithRequest
+            {
+                Job = SmithJob.SpiritWash, Start = true, Slots = new List<int> { 0, 2, 3 }, Keep = 1,
+            });
+            Assert.AreEqual(1, SmithMessages.Request(Opcodes.C2S.SmithSpirit, V("c2s SmithSpirit(keep)", Opcodes.C2S.SmithSpirit).Bytes).Keep);
+            Assert.AreEqual(-1, SmithMessages.Request(Opcodes.C2S.SmithSpirit, V("c2s SmithSpirit", Opcodes.C2S.SmithSpirit).Bytes).Keep);
 
             SmithRequest up = SmithMessages.Request(Opcodes.C2S.SmithUpgrade, V("c2s SmithUpgrade", Opcodes.C2S.SmithUpgrade).Bytes);
             Assert.AreEqual(SmithJob.Upgrade, up.Job);
@@ -87,7 +93,16 @@ namespace Games.Tests
             Assert.AreEqual(1, q.Preview[0].Quantity);
             Assert.IsTrue(q.Preview[0].Locked);
             StringAssert.StartsWith("Luyện thành Đá cấp 3 Khóa\n", q.Text);
+            Assert.AreEqual(0, q.Choices.Count);
             Same(bytes, SmithMessages.Quote(q), "SmithQuote(fuse)");
+
+            bytes = V("s2c SmithQuote(choices)", Opcodes.S2C.SmithQuote).Bytes;
+            q = SmithMessages.Quote(bytes);
+            Assert.AreEqual(SmithJob.SpiritWash, q.Job);
+            Assert.IsFalse(q.Ready);
+            Assert.AreEqual(0, q.Preview.Count);
+            CollectionAssert.AreEqual(new[] { "9% sức tấn công (về +3)", "6% kinh nghiệm (về +2)" }, q.Choices);
+            Same(bytes, SmithMessages.Quote(q), "SmithQuote(choices)");
         }
 
         [Test]

@@ -176,6 +176,7 @@ pub fn quote_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         fee_currency: Currency::XuKhoa,
         luong: 0,
         preview: vec![reelement_grant(&plan)],
+        choices: Vec::new(),
     };
     finish(q, p, Ok(()))
 }
@@ -295,6 +296,7 @@ pub fn quote_ring(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         fee_currency: Currency::XuKhoa,
         luong: 0,
         preview: vec![ring_grant(&plan)],
+        choices: Vec::new(),
     };
     finish(q, p, Ok(()))
 }

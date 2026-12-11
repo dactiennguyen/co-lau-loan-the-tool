@@ -42,13 +42,14 @@ ring_top = "%{item} là tầng cao nhất"
 # Linh thú (spirit.rs).
 [smith.spirit]
 open_prompt = "Khai Linh: 1 thú cưng và %{cost} %{pill}\nMỗi lần +1 (tối đa +%{max}), thêm % một chỉ số ngẫu nhiên\nThường %{common}%, Hiếm %{rare}%, Quý %{precious}%, Sử Thi %{epic}%"
-wash_prompt = "Tẩy Linh: 1 thú cưng và 1 %{item}\nThú về +0, xoá hết các dòng Khai Linh"
+wash_prompt = "Tẩy Linh: 1 thú cưng và 1 %{item}\nThú về +0, xoá hết các dòng Khai Linh\nThêm 1 %{keep}: giữ lại 1 dòng, thú về cấp của dòng đó, tốn 1 %{item} mỗi cấp"
 release_prompt = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn"
 release_prompt_refund = "Phóng sinh: đặt 1 thú cưng\nThú cưng sẽ mất hẳn, nhận lại %{n} %{item} mỗi cấp +"
 maxed = "%{pet} đã đạt cấp tối đa (+%{max})"
 open_need_pill = "Khai Linh: %{pet}\nCần %{cost} %{pill}"
 never_opened = "%{pet} chưa Khai Linh lần nào"
 wash_need_item = "Tẩy Linh: %{pet}\nCần 1 %{item}"
+wash_choose_line = "Chọn dòng Khai Linh giữ lại bằng %{item}"
 
 # Dòng của báo giá (gói SmithQuote): server nối các dòng bằng "\n".
 [smith.line]
@@ -73,6 +74,8 @@ open_step = "+%{level} → +%{next}: thêm %{pct}% một chỉ số ngẫu nhiê
 pet_locked_note = "Dùng %{item} khoá thì thú cưng khoá giao dịch"
 wash_header = "Tẩy Linh: %{pet}"
 wash_step = "Về +0, xoá %{level} lần Khai Linh"
+wash_keep_step = "Giữ %{pct}% %{stat}, về +%{level}, xoá các dòng còn lại"
+keep_choice = "%{pct}% %{stat} (về +%{level})"
 release_header = "Phóng sinh: %{pet}"
 release_gone = "Thú cưng sẽ mất hẳn"
 release_back = "Nhận lại: %{qty} %{item}"
@@ -92,4 +95,5 @@ ring_ok = "Ghép thành công! Nhận được %{item}"
 ring_fail = "Ghép thất bại, mất 1 %{item}"
 spirit_open = "Khai Linh thành công! %{pet}: thêm %{pct}% %{stat}"
 spirit_wash = "Tẩy Linh thành công! %{pet} về +0"
+spirit_wash_keep = "Tẩy Linh thành công! %{pet} giữ %{pct}% %{stat}"
 spirit_release = "Đã phóng sinh %{pet}"
