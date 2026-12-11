@@ -25,6 +25,8 @@ namespace Games.Core.Map
         public int Sprite;
         public int X, Y;
         public MobState State;
+        /// <summary>Boss theo gói MobBosses (không nằm trong byte của Mobs); null khi server chưa gửi gói đó (server cũ).</summary>
+        public bool? Boss;
     }
 
     /// <summary>Một bước của nhiệm vụ: nội dung, số cần (gói Quests); chỗ (mã NPC của bước, −1 khi không có), loại đích và
@@ -172,6 +174,29 @@ namespace Games.Core.Map
             foreach (MobInfo m in mobs)
                 w.U32(m.Spawn).U32(m.MobId).Str(m.Name).U16(m.Level).U8(m.Element).U32((uint)m.Sprite).U16(m.X).U16(m.Y).U8((int)m.State);
             return w.ToArray();
+        }
+
+        /// <summary>MobBosses (S2C 32): <c>u16 n, n × u32 mã quái</c>.</summary>
+        public static uint[] MobBosses(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var ids = new uint[r.U16()];
+            for (int i = 0; i < ids.Length; i++) ids[i] = r.U32();
+            r.End();
+            return ids;
+        }
+
+        public static byte[] MobBosses(IReadOnlyList<uint> ids)
+        {
+            var w = new PacketWriter().U16(ids.Count);
+            foreach (uint id in ids) w.U32(id);
+            return w.ToArray();
+        }
+
+        /// <summary>Gắn cờ boss vào từng con theo mã quái của gói MobBosses; <paramref name="bosses"/> null thì để chưa biết.</summary>
+        public static void ApplyBosses(IReadOnlyList<MobInfo> mobs, ICollection<uint>? bosses)
+        {
+            foreach (MobInfo m in mobs) m.Boss = bosses == null ? (bool?)null : bosses.Contains(m.MobId);
         }
 
         /// <summary>NpcSay (S2C 11): <c>u32 mã NPC, str tên NPC, str lời, u8 n, n × {u8 mã dòng, str chữ trên nút}</c>.</summary>

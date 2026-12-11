@@ -211,6 +211,10 @@ pub mod s2c {
     /// Bản đồ có đích của từng bước nhiệm vụ (như `sqpo.h` của game gốc), gửi ngay sau mỗi QuestGoals, cùng thứ tự: `u16 n`,
     /// mỗi nhiệm vụ `u32 mã, u8 số bước`, mỗi bước `u8 m, m × u16 bản đồ`. Client cũ không đăng ký nên bỏ qua.
     pub const QUEST_MAPS: u16 = 31;
+    /// Mã các loại quái là boss (`boss = true`) trong các con của gói Mobs cùng khu, gửi ngay trước Mobs khi vào bản đồ, đổi
+    /// khu, và gửi lại khi quản trị viên sửa quái: `u16 n, n × u32 mã quái`. Client tô tên đỏ và bỏ khỏi danh sách Tự động
+    /// theo gói này. Client cũ không đăng ký nên bỏ qua; Mobs giữ nguyên bố cục.
+    pub const MOB_BOSSES: u16 = 32;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

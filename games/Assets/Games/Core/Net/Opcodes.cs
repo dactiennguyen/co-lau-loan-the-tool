@@ -210,6 +210,9 @@ namespace Games.Core.Net
             /// <summary>Bản đồ có đích của từng bước nhiệm vụ (<c>sqpo.h</c>), gửi ngay sau mỗi QuestGoals: <c>u16 n</c>; mỗi nhiệm vụ
             /// <c>u32 mã, u8 số bước</c>; mỗi bước <c>u8 m, m × u16 bản đồ</c>. Client cũ bỏ qua.</summary>
             public const int QuestMaps = 31;
+            /// <summary>Mã các loại quái boss của khu, gửi ngay trước Mobs khi vào bản đồ, đổi khu (và khi quản trị viên sửa quái):
+            /// <c>u16 n, n × u32 mã quái</c>. Server cũ không gửi thì đoán boss theo <c>MapEntities.json</c>.</summary>
+            public const int MobBosses = 32;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

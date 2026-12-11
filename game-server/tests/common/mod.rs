@@ -111,6 +111,7 @@ pub async fn enter(r: &mut OwnedReadHalf, w: &mut OwnedWriteHalf) -> client::Inf
         s2c::CHARACTER_INFO,
         s2c::MAP,
         s2c::ZONE,
+        s2c::MOB_BOSSES,
         s2c::MOBS,
         s2c::PLAYERS,
         s2c::BAG,

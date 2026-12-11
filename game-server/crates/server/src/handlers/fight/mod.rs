@@ -86,6 +86,9 @@ pub(crate) async fn send_mobs<W: AsyncWrite + Unpin>(
     shared: &Shared,
     room: game_core::zones::Room,
 ) -> SessionResult {
+    // Mã boss trước Mobs: client dựng quái với tên đỏ ngay từ gói Mobs đầu tiên.
+    let bosses = crate::packets::battle::mob_bosses_body(shared, room.0, room.1);
+    send(w, s2c::MOB_BOSSES, &bosses).await?;
     send(w, s2c::MOBS, &mobs_body(shared, room.0, room.1)).await
 }
 

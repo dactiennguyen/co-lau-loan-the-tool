@@ -12,6 +12,20 @@ namespace Games.Tests
     public class MapEntityLayerTests
     {
         [Test]
+        public void Online_name_colour_follows_the_server_boss_flag()
+        {
+            int red = Games.Core.Map.MobSpec.NameColor.RedKind, gold = Games.Core.Map.MobSpec.NameColor.GoldKind;
+            // Server mới: boss đỏ dù MapEntities.json không có tên đó (Hổ Tinh, Hàn Băng Long…); không phải boss thì bỏ đỏ, giữ vàng.
+            Assert.AreEqual(red, MapEntityLayer.KindOnline(true, 0));
+            Assert.AreEqual(0, MapEntityLayer.KindOnline(false, red));
+            Assert.AreEqual(gold, MapEntityLayer.KindOnline(false, gold));
+            // Server cũ (không gửi MobBosses): như trước, theo dữ liệu sẵn có.
+            Assert.AreEqual(red, MapEntityLayer.KindOnline(null, red));
+            Assert.AreEqual(gold, MapEntityLayer.KindOnline(null, gold));
+            Assert.AreEqual(0, MapEntityLayer.KindOnline(null, 0));
+        }
+
+        [Test]
         public void Gates_have_no_tap_trigger_and_carry_the_record_box()
         {
             Assert.IsNull(typeof(MapEntityLayer).GetEvent("GateTapped", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance));

@@ -92,6 +92,11 @@ pub fn resend_mobs(shared: &Shared) {
     for m in &cat.maps {
         for (zone, n) in shared.presence.zone_counts(m.id).iter().enumerate() {
             if *n > 0 {
+                // Quản trị viên có thể vừa đổi cờ boss: gửi lại mã boss trước Mobs.
+                let bosses = crate::packets::battle::mob_bosses_body(shared, m.id, zone as u8);
+                shared
+                    .presence
+                    .send_in_room((m.id, zone as u8), s2c::MOB_BOSSES, &bosses);
                 let body = crate::packets::battle::mobs_body(shared, m.id, zone as u8);
                 shared
                     .presence

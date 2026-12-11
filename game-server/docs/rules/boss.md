@@ -155,6 +155,16 @@ spots = [[4224, 480], …]  # chỗ đứng: các ô boss bản đồ của bả
 
 Số đoán (`ROAMING` của `tools/world-from-data.py`): Tấn công, P.Thủ (ước theo cấp như boss), hình (Hổ Tinh 100180, Tam Đầu Ma Cẩu 101030, chọn theo hình vẽ trong các tấm chưa loại nào dùng), Xu mỗi lần (30.000 / 60.000), nhẫn (Hổ Tinh: Luyện Ngục Tầng 2, 3; Tam Đầu Ma Cẩu: Tầng 4), trang bị (Hổ Tinh cấp 51, Tam Đầu Ma Cẩu cấp 101; 12 món mỗi cấp), trọng số các nhóm.
 
+## Cờ boss gửi client
+
+Gói Mobs không có cờ boss. Server gửi riêng **MobBosses** (s2c 32, `u16 n, n × u32 mã quái`): mã các loại quái
+`boss = true` trong các con của khu, ngay trước Mobs khi vào bản đồ, đổi khu, và gửi lại (trước Mobs) khi quản trị viên sửa
+quái (`resend_mobs`). Client Unity tô tên đỏ và bỏ các con này khỏi danh sách Tự động theo gói, kể cả boss không có trong
+`MapEntities.json` của client (Hổ Tinh, Lôi Tướng, Tam Đầu Ma Cẩu, Vệ Xích Hóa Ma, Bạch Hổ Thống Lĩnh, Hàn Băng Long,
+Hắc Viêm Ma). Không tăng số giao thức: client cũ bỏ qua gói lạ; server cũ không gửi thì client mới đoán theo
+`MapEntities.json` như trước. Đổi cờ boss lúc đang chạy: con đã đứng trên bản đồ giữ màu tên và chỗ trong danh sách Tự
+động cũ tới khi người chơi vào lại bản đồ hay đổi khu.
+
 ## Chưa có
 
 Bạch Hổ thật đã vào `data/world.toml` (tối 02/12: Hang Bạch Hổ M24, ô (17, 10), `daily = "21:00"`, 4 bậc mặc định); còn thiếu: máu thật (5,4 triệu là ước lượng, `BACH_HO` của `tools/world-from-data.py`); Tấn công, P.Thủ thật của boss (chủ game chỉnh tay theo bậc 08/12, bỏ chênh cấp: xem dòng Sức đánh ở [Luật](#luật)); Bình Huyết Linh; +3 Điểm năng động; bảng `c2s/1252` riêng (BossBoard đã gồm cả hai bảng của game gốc).

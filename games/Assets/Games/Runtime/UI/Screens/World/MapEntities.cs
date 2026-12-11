@@ -301,12 +301,17 @@ namespace Games.UI.Screens
                 // là tấm đó + 8 như mọi loại đã đo.
                 sprite = m.Sprite > 0 ? m.Sprite : art?.sprite ?? 0,
                 mapSprite = m.Sprite > 0 ? m.Sprite : art?.mapSprite ?? -1,
-                kind = art?.kind ?? 0,
+                kind = KindOnline(m.Boss, art?.kind ?? 0),
                 iq = art?.iq ?? 0,
                 id = (int)m.MobId,
                 fromServer = true,
             };
         }
+
+        /// <summary>Màu tên khi Online: server nói là boss thì tên đỏ, nói không phải boss thì bỏ màu đỏ của dữ liệu sẵn có (giữ
+        /// tên vàng); server cũ không gửi MobBosses (<paramref name="boss"/> null) thì theo <c>MapEntities.json</c> như trước.</summary>
+        internal static int KindOnline(bool? boss, int artKind) =>
+            boss == true ? MobSpec.NameColor.RedKind : boss == false && artKind == MobSpec.NameColor.RedKind ? 0 : artKind;
 
         void SpawnMobs(RectTransform parent)
         {

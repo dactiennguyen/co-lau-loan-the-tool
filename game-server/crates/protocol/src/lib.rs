@@ -60,6 +60,9 @@ pub use opcodes::{c2s, s2c};
 /// 16 (cùng đợt, chưa phát hành nên không tăng số): khối người chơi (Players, PlayerEnter, người trong DuelStart, WatchStart,
 /// ArenaMatchFound) thêm `u32 máu, u32 máu tối đa` sau `u8 hướng`; s2c PlayerHp 58 (`u64 mã, u32 máu, u32 máu tối đa`) khi
 /// số đổi (`docs/rules/multiplayer.md#máu-người-khác-thấy`).
+/// 16 (gói thêm, không tăng số): s2c MobBosses 32 (`u16 n, n × u32 mã quái`), mã quái boss của khu, gửi trước Mobs.
+/// Client cũ bỏ qua gói lạ, server cũ không gửi thì client mới đoán boss theo dữ liệu sẵn có như trước
+/// (`docs/rules/boss.md#cờ-boss-gửi-client`).
 pub const PROTOCOL_VERSION: u16 = 16;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

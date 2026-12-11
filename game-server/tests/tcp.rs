@@ -329,6 +329,8 @@ async fn enter_seeing(
     assert_eq!(f.opcode, s2c::ZONE);
     assert_eq!(client::zones::zone(&f.payload), Some((map.id, 0, 100)));
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::MOB_BOSSES);
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::MOBS);
     client::mobs(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
@@ -819,6 +821,7 @@ async fn whole_chain_through_the_portal() {
         [
             s2c::MAP,
             s2c::ZONE,
+            s2c::MOB_BOSSES,
             s2c::MOBS,
             s2c::PLAYERS,
             s2c::CHARACTER_INFO,

@@ -45,7 +45,7 @@ async fn zones_over_tcp() {
     let got = ask(&mut b, c2s::ZONE_SWITCH, &zc::switch(3)).await;
     assert_eq!(
         opcodes(&got),
-        [s2c::ZONE, s2c::MOBS, s2c::PLAYERS],
+        [s2c::ZONE, s2c::MOB_BOSSES, s2c::MOBS, s2c::PLAYERS],
         "không có đồ trên đất thì không gửi GroundList"
     );
     assert_eq!(

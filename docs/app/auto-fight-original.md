@@ -271,7 +271,7 @@ Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/A
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
 | 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
-| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12): chỉ chỉnh trong cửa sổ Tự động (có thêm loại đồ nhặt, ô món ẩn khi chưa tích); các dòng từ ÂM THANH trong Cài đặt dời lên 213 (`HudSettingsSpec.Removed`) | ❌ (cố ý) |
+| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12), rồi 10/12 chủ game đổi: mục **NHẶT ĐỒ** ở chỗ đó (y 531) chỉ có "Tự nhặt rương rơi trong tầm sau trận" (mặc định **bật**) và bốn ô loại đồ (mờ khi tắt ô đầu); nhặt sau **mọi** trận của mình, đánh tay lẫn tự động. "Tự sửa đồ" và 7 ô món vẫn ở cửa sổ Tự động (mục "Sửa đồ"). Các dòng từ ÂM THANH dời lên 111 (`HudSettingsSpec.Removed` = 213 − `PickBlock` 102) | ❌ (cố ý) |
 
 ### Cửa sổ và thanh: phần giao diện còn khác
 
@@ -375,9 +375,17 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   1,5 s (`Loop.PickWaitMs`) và vẫn quét rương trong tầm suốt lúc chờ, kể cả trong 0,5 s chờ đi tiếp (09/12: trước đó chỉ quét một lượt,
   rương về muộn bị bỏ lại), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
   Offline không sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
-- **Loại đồ nhặt** (04/12, người dùng chốt): bốn ô Đồ / Đá / Xu / Xu khóa dưới "Tự nhặt", mặc định tích cả bốn, lưu prefs
-  `auto_pick_kinds` (mặt nạ bit theo `AutoPickKind`). Phân theo mã món rơi (`AutoPickKinds.Of`): 40 Xu và 42 Lượng → Xu, 41 Xu khóa,
-  411–422 → Đá, còn lại → Đồ.
+- **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): bốn ô Đồ / Đá / Xu / Xu khóa dưới "Tự nhặt", mặc định tích cả bốn, lưu prefs
+  `auto_pick_kinds` (mặt nạ bit theo `AutoPickKind`). "Tự nhặt" (`auto_pick`) mặc định bật từ 10/12.
+- **Nhặt sau trận đánh tay** (10/12, chủ game chọn): không tự động thì ra khỏi trận của mình cũng nhặt như trên (cùng tầm, đồ trận mình bất
+  kể khoảng cách, cùng loại), không đóng hộp kết quả, không sửa đồ; thôi sau 5 s (`Loop.ManualPickMs`) không có rương nào để nhặt
+  (`WorldAuto.PickAfterManualFight`).
+- **Danh sách quái bỏ boss tên đỏ** (`MobChoices`, bản làm lại): chỉ bỏ quái `kind` 1 (tên đỏ); quái tên vàng (`kind` 2, Chỉ Huy Sơn Tặc M1)
+  là quái thường nên có trong danh sách (trước 10/12 bỏ mọi `kind` khác 0, nên thiếu con này). Online, `kind` theo gói MobBosses
+  (s2c 32) của server (`MapEntityLayer.KindOnline`): boss → 1 dù `MapEntities.json` không có tên đó, không phải boss → bỏ 1 (giữ 2);
+  server cũ không gửi gói thì theo `MapEntities.json` (game-server/docs/rules/boss.md#cờ-boss-gửi-client). Danh sách đối chiếu
+  10/12 (world.toml): quái thường đủ ở mọi bản đồ; trước gói này 7 boss mới lọt vào danh sách (M6, M7, M8, M11–M13, M17, M24, M30, M31).
+- **Loại đồ khi nhặt** (`AutoPickKinds.Of`, theo mã món rơi): 40 Xu và 42 Lượng → Xu, 41 Xu khóa, 411–422 → Đá, còn lại → Đồ.
 - **Thua N trận thì dừng** (04/12, người dùng chốt): ô "Thua [10] trận thì dừng (0 là không dừng)" ở đầu cửa sổ, lưu cùng cài đặt của
   bản đồ (phần thứ bảy của `AutoSettings.Write`; chuỗi cũ sáu phần đọc ra 10). Đếm **tổng** trận thua trong một lần chạy
   (`AutoFarmController.Losses`, `LeftBattle(won, now)`): bấm Bắt đầu thì về 0, tạm dừng rồi Tiếp tục vẫn giữ. Đủ N thì dừng có lời

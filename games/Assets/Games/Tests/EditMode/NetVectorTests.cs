@@ -109,7 +109,7 @@ namespace Games.Tests
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)",
-            "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs",
+            "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs", "s2c MobBosses",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
@@ -286,6 +286,50 @@ namespace Games.Tests
                 m.places.FindAll(p => p.type == MapPlace.Vortex).ConvertAll(p => p.id));
             Assert.AreEqual(2, m.places.FindAll(p => p.type == MapPlace.Portal).Count, "Trở Về, Sơn Vi");
             Same(m15, MapPacket.Write(m), "Map M15 mã hoá lại");
+        }
+
+        [Test]
+        public void Mob_bosses_mark_the_next_mobs()
+        {
+            byte[] bossBytes = V("s2c MobBosses", Opcodes.S2C.MobBosses).Bytes;
+            uint[] ids = WorldMessages.MobBosses(bossBytes);
+            CollectionAssert.AreEqual(new uint[] { 1 }, ids, "con đầu bản đồ 2 của dữ liệu mẫu khai boss");
+            Same(bossBytes, WorldMessages.MobBosses(ids), "MobBosses mã hoá lại");
+
+            var mobsBytes = WorldMessages.Mobs(new[]
+            {
+                new MobInfo { Spawn = 1, MobId = 7, Name = "Boss" },
+                new MobInfo { Spawn = 2, MobId = 8, Name = "Quái" },
+            });
+            var router = new PacketRouter();
+            var world = new RemoteWorld(router, (_, __) => true);
+            int changed = 0;
+            world.MobsChanged += _ => changed++;
+
+            // Server cũ: không có MobBosses, cờ để chưa biết (client đoán theo MapEntities.json).
+            router.Dispatch(new Frame(Opcodes.S2C.Mobs, mobsBytes));
+            Assert.IsNull(world.Mobs[0].Boss);
+            Assert.IsNull(world.Mobs[1].Boss);
+
+            // MobBosses không đụng quái đang có (lúc đổi bản đồ đó còn là quái bản đồ cũ), không báo đổi.
+            router.Dispatch(new Frame(Opcodes.S2C.MobBosses, WorldMessages.MobBosses(new uint[] { 7 })));
+            Assert.IsNull(world.Mobs[0].Boss);
+            Assert.AreEqual(1, changed);
+
+            // Mobs kế tiếp mang cờ.
+            router.Dispatch(new Frame(Opcodes.S2C.Mobs, mobsBytes));
+            Assert.AreEqual(true, world.Mobs[0].Boss);
+            Assert.AreEqual(false, world.Mobs[1].Boss);
+            Assert.AreEqual(2, changed);
+
+            // Gói Mobs khác (boss chết, quái vào trận) không kèm MobBosses: giữ bộ mã của khu.
+            router.Dispatch(new Frame(Opcodes.S2C.Mobs, mobsBytes));
+            Assert.AreEqual(true, world.Mobs[0].Boss);
+
+            router.Dispatch(new Frame(Opcodes.S2C.MobBosses, WorldMessages.MobBosses(Array.Empty<uint>())));
+            router.Dispatch(new Frame(Opcodes.S2C.Mobs, mobsBytes));
+            Assert.AreEqual(false, world.Mobs[0].Boss);
+            Assert.AreEqual(false, world.Mobs[1].Boss);
         }
 
         [Test]

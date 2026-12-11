@@ -62,24 +62,51 @@ pub(crate) fn board(w: Writer, b: &game_core::match3::Board) -> Writer {
 }
 
 /// Boss thế giới: trạng thái 0 khi đang mở, 2 khi chưa xuất hiện, đã chết hay đã tẩu thoát.
-pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
-    let cat = &shared.cat();
-    let now = Instant::now();
-    let now_ms = common::time::now_ms();
-    // 12 châu: khu Công thành (khu từ `zones::ZONES` trở lên ở bản đồ của châu) chỉ có quái thủ thành, mang cấp map của
-    // châu; khu thường không có quái thủ thành (docs/rules/clan.md#12-châu).
+/// Các con có ở khu `(map, zone)` và cấp map của châu khi là khu Công thành.
+/// 12 châu: khu Công thành (khu từ `zones::ZONES` trở lên ở bản đồ của châu) chỉ có quái thủ thành, mang cấp map của
+/// châu; khu thường không có quái thủ thành (docs/rules/clan.md#12-châu).
+fn mobs_here(
+    cat: &game_core::data::Catalog,
+    map: u16,
+    zone: u8,
+) -> (Vec<(&game_core::data::SpawnDef, &MobDef)>, Option<u16>) {
     let siege = &cat.clan_siege;
     let chau_level = siege
         .chau_of_map(map)
         .filter(|_| siege.enabled() && game_core::zones::is_siege_zone(zone))
         .map(|c| c.level);
-    let here: Vec<_> = cat
+    let here = cat
         .spawns
         .iter()
         .filter(|s| s.map == map)
         .filter(|s| siege.is_guard(s.mob) == chau_level.is_some())
         .filter_map(|s| Some((s, cat.mob(s.mob)?)))
         .collect();
+    (here, chau_level)
+}
+
+/// MobBosses (s2c 32): mã các loại quái boss trong các con của Mobs cùng khu, mỗi mã một lần, theo thứ tự gặp.
+pub(crate) fn mob_bosses_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
+    let cat = &shared.cat();
+    let (here, _) = mobs_here(cat, map, zone);
+    let mut ids: Vec<u32> = Vec::new();
+    for (_, m) in here {
+        if m.boss && !ids.contains(&m.id) {
+            ids.push(m.id);
+        }
+    }
+    let mut body = Writer::new().u16(ids.len() as u16);
+    for id in ids {
+        body = body.u32(id);
+    }
+    body.into_bytes()
+}
+
+pub(crate) fn mobs_body(shared: &Shared, map: u16, zone: u8) -> Vec<u8> {
+    let cat = &shared.cat();
+    let now = Instant::now();
+    let now_ms = common::time::now_ms();
+    let (here, chau_level) = mobs_here(cat, map, zone);
     let mut body = Writer::new().u16(here.len() as u16);
     for (s, m) in here {
         // Boss bản đồ đứng ở chỗ của lần xuất hiện này (bốc trong `spots` của [[map_boss]]).

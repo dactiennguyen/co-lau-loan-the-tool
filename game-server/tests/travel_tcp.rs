@@ -94,8 +94,8 @@ async fn world_map_locks_entries_and_special_portals() {
     // Luyện Ngục 5 vào thẳng từ M1, ở chỗ đến chung (x 108); cổng ra bị chặn.
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(21)).await;
     assert_eq!(
-        opcodes(&got)[..4],
-        [s2c::MAP, s2c::ZONE, s2c::MOBS, s2c::PLAYERS]
+        opcodes(&got)[..5],
+        [s2c::MAP, s2c::ZONE, s2c::MOB_BOSSES, s2c::MOBS, s2c::PLAYERS]
     );
     let map = client::map(find(&got, s2c::MAP)).unwrap();
     assert_eq!((map.id, map.x), (22, 108));

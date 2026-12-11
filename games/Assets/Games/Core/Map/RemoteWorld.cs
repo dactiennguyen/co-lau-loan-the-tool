@@ -44,9 +44,14 @@ namespace Games.Core.Map
             });
             r.On(Opcodes.S2C.Mobs, f =>
             {
-                Mobs = WorldMessages.Mobs(f.Payload);
+                List<MobInfo> mobs = WorldMessages.Mobs(f.Payload);
+                WorldMessages.ApplyBosses(mobs, _bosses);
+                Mobs = mobs;
                 MobsChanged?.Invoke(Mobs);
             });
+            // Server luôn gửi ngay trước Mobs (vào bản đồ, đổi khu, quản trị viên sửa quái): chỉ giữ lại, gói Mobs kế tiếp mang cờ.
+            // Không gắn vào Mobs đang có: lúc đổi bản đồ đó còn là quái của bản đồ cũ.
+            r.On(Opcodes.S2C.MobBosses, f => _bosses = new HashSet<uint>(WorldMessages.MobBosses(f.Payload)));
             r.On(Opcodes.S2C.NpcSay, f =>
             {
                 (uint npc, string name, string text, NpcRow[] rows) = WorldMessages.NpcSay(f.Payload);
@@ -101,6 +106,9 @@ namespace Games.Core.Map
         public byte[]? MapPayload { get; private set; }
 
         public IReadOnlyList<MobInfo> Mobs { get; private set; } = Array.Empty<MobInfo>();
+
+        /// <summary>Mã quái boss của khu theo gói MobBosses mới nhất; null khi server không gửi gói đó (server cũ).</summary>
+        HashSet<uint>? _bosses;
         public IReadOnlyList<QuestInfo> Quests { get; private set; } = Array.Empty<QuestInfo>();
         Dictionary<uint, QuestStepInfo[]>? _goals;
         Dictionary<uint, int[][]>? _maps;

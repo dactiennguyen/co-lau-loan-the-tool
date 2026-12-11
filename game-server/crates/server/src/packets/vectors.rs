@@ -17,7 +17,8 @@ use super::auto::client as auto_client;
 use super::auto::status_body as auto_status_body;
 use super::battle::client as battle_client;
 use super::battle::{
-    blow_body, cast_body, end_body, item_body, mobs_body, skip_body, start_body, turn_body, Kind,
+    blow_body, cast_body, end_body, item_body, mob_bosses_body, mobs_body, skip_body, start_body,
+    turn_body, Kind,
 };
 use super::boss::client as boss_client;
 use super::boss::{
@@ -159,6 +160,22 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         },
     )
     .with_catalog(cat.clone());
+    // MobBosses có một mã: con đầu tiên của bản đồ 2 khai boss (dữ liệu mẫu không có boss ở đó).
+    let mut boss_cat = cat.clone();
+    if let Some(id) = boss_cat.spawns.iter().find(|s| s.map == 2).map(|s| s.mob) {
+        if let Some(m) = boss_cat.mobs.iter_mut().find(|m| m.id == id) {
+            m.boss = true;
+        }
+    }
+    let boss_shared = Shared::with_today(
+        std::sync::Arc::new(game_storage::MemoryStore::default()),
+        || Date {
+            year: 2026,
+            month: 11,
+            day: 30,
+        },
+    )
+    .with_catalog(boss_cat);
     let other = PlayerInfo {
         id: 1001,
         name: CHAR_NAME.into(),
@@ -354,6 +371,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             map_body(&Catalog::builtin(), &Layouts::default(), &luyen_nguc),
         ),
         ("s2c", "Mobs", s2c::MOBS, mobs_body(&shared, 2, 0)),
+        ("s2c", "MobBosses", s2c::MOB_BOSSES, mob_bosses_body(&boss_shared, 2, 0)),
         (
             "s2c",
             "NpcSay",
