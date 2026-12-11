@@ -1514,6 +1514,10 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             "Nhẫn Trơn +3 đã là hệ Hỏa",
         ),
         (
+            Box::new(E::ReelementMixed),
+            "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)",
+        ),
+        (
             Box::new(E::NeedItems {
                 need: 3,
                 item: s("Thủy Linh Châu"),

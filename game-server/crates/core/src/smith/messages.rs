@@ -78,6 +78,8 @@ pub enum SmithError {
         item: String,
         element: String,
     },
+    /// Đổi hệ: hai chồng Linh Châu khác loại.
+    ReelementMixed,
     NeedItems {
         need: u16,
         item: String,
@@ -168,6 +170,7 @@ impl Msg for SmithError {
             Self::ReelementNeed { .. } => "smith.pair.reelement_need",
             Self::ReelementNeedNoElement { .. } => "smith.pair.reelement_need_no_element",
             Self::AlreadyElement { .. } => "smith.pair.already_element",
+            Self::ReelementMixed => "smith.pair.reelement_mixed",
             Self::NeedItems { .. } => "smith.need_items",
             Self::RingPrompt { .. } => "smith.pair.ring_prompt",
             Self::RingSameTier => "smith.pair.ring_same_tier",
@@ -271,6 +274,7 @@ impl Msg for SmithError {
             | Self::NoLuong
             | Self::NoXu
             | Self::ReelementPrompt
+            | Self::ReelementMixed
             | Self::RingSameTier
             | Self::ReleasePrompt => Vec::new(),
         }

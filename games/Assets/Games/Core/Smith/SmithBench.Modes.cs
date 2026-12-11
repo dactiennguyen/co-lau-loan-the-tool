@@ -60,7 +60,7 @@ namespace Games.Core.Smith
                 SmithMode.Split => new UpgradeRules(mode, SmithJob.Split, Window.Split, Window.SplitPrompt),
                 SmithMode.FuseLock => new FuseRules(mode, Window.FuseLock),
                 SmithMode.FuseXu => new FuseRules(mode, Window.FuseXu),
-                SmithMode.Reelement => new PairRules(mode, SmithJob.Reelement, Window.Reelement, Window.ReelementPrompt),
+                SmithMode.Reelement => new PairRules(mode, SmithJob.Reelement, Window.Reelement, Window.ReelementPrompt, SmithSpec.ReelementSlots),
                 SmithMode.RingMerge => new PairRules(mode, SmithJob.RingMerge, Window.RingMerge, Window.RingMergePrompt),
                 SmithMode.SpiritOpen => new SpiritRules(mode, SmithJob.SpiritOpen, Window.SpiritOpen, Window.SpiritOpenPrompt, SmithSpec.SpiritOpenSlots),
                 SmithMode.SpiritWash => new SpiritRules(mode, SmithJob.SpiritWash, Window.SpiritWash, Window.SpiritWashPrompt, SmithSpec.SpiritWashSlots),
@@ -180,9 +180,11 @@ namespace Games.Core.Smith
         }
 
         /// <summary>
-        /// Cửa sổ 2 ô của Chế tạo (project đặt, CR1 chưa đặt món lần nào): Đổi hệ nhận 1 trang bị và 1 chồng Linh Châu (cả chồng), đặt
-        /// món cùng vai thì thay món cũ; Ghép Nhẫn nhận 2 nhẫn Luyện Ngục. Server kiểm phần còn lại (cùng tầng, độ bền, số Linh Châu) ở lần
-        /// hỏi giá. Kết quả dùng chung lời của <c>sqad</c> (như Chế tạo, CraftSpec.Ok/Fail); món đã dùng nên cờ về 0.
+        /// Cửa sổ Đổi hệ, Ghép Nhẫn của Chế tạo (project đặt, CR1 chưa đặt món lần nào): Đổi hệ (3 ô) nhận 1 trang bị và tối đa 2 chồng
+        /// Linh Châu cùng loại (cả chồng; khoá và không khoá dùng chung, server lấy chồng khoá trước), trang bị mới thay trang bị cũ, Linh
+        /// Châu khác loại thay hết Linh Châu đã đặt, chồng thứ ba thay chồng đặt trước nhất; Ghép Nhẫn (2 ô) nhận 2 nhẫn Luyện Ngục.
+        /// Server kiểm phần còn lại (cùng tầng, độ bền, số Linh Châu) ở lần hỏi giá. Kết quả dùng chung lời của <c>sqad</c> (như Chế tạo,
+        /// CraftSpec.Ok/Fail); món đã dùng nên cờ về 0.
         /// </summary>
         class PairRules : WindowRules
         {
@@ -213,7 +215,13 @@ namespace Games.Core.Smith
                 {
                     bool stone = IsLinhChau(id);
                     if (!stone && !b.IsEquipment(bag)) return SmithError.NotSuitable;
-                    b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && IsLinhChau(p.Item.ItemId) == stone);
+                    if (stone)
+                    {
+                        b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && IsLinhChau(p.Item.ItemId) && p.Item.ItemId != id);
+                        List<SmithPlaced> stacks = b.Grid.FindAll(p => p.Role == SmithRole.Stone && IsLinhChau(p.Item.ItemId));
+                        if (stacks.Count >= SmithSpec.ReelementStacks) b.Grid.Remove(stacks[0]);
+                    }
+                    else b.Grid.RemoveAll(p => p.Role == SmithRole.Stone && !IsLinhChau(p.Item.ItemId));
                     b.Grid.Add(Unit(slot, bag, stone ? bag.Quantity : 1, SmithRole.Stone));
                     return SmithError.None;
                 }

@@ -280,39 +280,63 @@ namespace Games.Dev
 
         static string ElementName(int e) => e == 1 ? "Hỏa" : e == 2 ? "Lôi" : e == 4 ? "Thủy" : "không hệ";
 
-        /// <summary>Đổi hệ trang bị như server (game-server/crates/core/src/smith/pair.rs): Linh Châu 1 / 3 / 10 viên theo bậc, 100%.</summary>
+        /// <summary>
+        /// Đổi hệ trang bị như server (game-server/crates/core/src/smith/pair.rs): Linh Châu 1 / 3 / 10 viên theo bậc, 100%; tối đa 2 chồng
+        /// Linh Châu cùng loại, lấy chồng khoá trước.
+        /// </summary>
         string Reelement(SmithRequest q)
         {
-            int gear = -1, stone = -1;
+            int gear = -1;
+            var stones = new List<int>();
             foreach (int slot in q.Slots)
             {
                 ItemStack it = At(slot);
                 if (it == null) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
-                if (SmithBench.IsLinhChau(it.ItemId)) stone = slot;
+                if (SmithBench.IsLinhChau(it.ItemId))
+                {
+                    if (stones.Count > 0 && At(stones[0]).ItemId != it.ItemId) return "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)";
+                    stones.Add(slot);
+                }
                 else if (Kind(it) >= 0) gear = slot;
                 else return SmithSpec.NotSuitable;
             }
+            stones.Sort((a, b) => At(b).Locked.CompareTo(At(a).Locked));
             if (gear < 0) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
             ItemStack g = At(gear);
             int level = Level(g), need = level >= 101 ? 10 : level >= 51 ? 3 : 1;
             string name = g.Plus > 0 ? $"{Name(g.ItemId)} +{g.Plus}" : Name(g.ItemId);
-            if (stone < 0) return $"Đổi hệ: {name} (hệ {ElementName(g.Element)})\nCần {need} Linh Châu";
-            ItemStack st = At(stone);
+            if (stones.Count == 0) return $"Đổi hệ: {name} (hệ {ElementName(g.Element)})\nCần {need} Linh Châu";
+            ItemStack st = At(stones[0]);
             int element = 1 << (st.ItemId - Games.Core.Smith.SmithSpec.LinhChauFirst);
             if (element == g.Element) return $"{name} đã là hệ {ElementName(element)}";
-            if (st.Quantity < need) return $"Cần {need} {Name(st.ItemId)} (đang có {st.Quantity})";
+            int have = 0;
+            foreach (int s in stones) have += At(s).Quantity;
+            if (have < need) return $"Cần {need} {Name(st.ItemId)} (đang có {have})";
+            var takes = new List<(int slot, int qty)>();
+            int rest = need;
+            bool locked = false;
+            foreach (int s in stones)
+            {
+                int n = Math.Min(rest, At(s).Quantity);
+                if (n <= 0) continue;
+                takes.Add((s, n));
+                locked |= At(s).Locked;
+                rest -= n;
+            }
             if (!q.Start)
             {
-                string text = $"Đổi hệ: {name} (hệ {ElementName(g.Element)} → {ElementName(element)})\n{Name(st.ItemId)}: {st.Quantity}/{need}\nTỉ lệ thành công: 100%";
+                string text = $"Đổi hệ: {name} (hệ {ElementName(g.Element)} → {ElementName(element)})\n{Name(st.ItemId)}: {have}/{need}\nTỉ lệ thành công: 100%";
+                if (locked && !g.Locked) text += "\nDùng Linh Châu khoá thì trang bị khoá giao dịch";
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = text, Rate = 100 });
                 return null;
             }
             g.Element = element;
-            g.Locked |= st.Locked;
-            Take(stone, need);
+            g.Locked |= locked;
+            foreach ((int s, int n) in takes) Take(s, n);
             var r = new SmithResult { Job = SmithJob.Reelement, Success = true, Text = $"Đổi hệ thành công! {name} thành hệ {ElementName(element)}" };
             r.Items.Add(Row(gear, g));
-            if (At(stone) is ItemStack left) r.Items.Add(Row(stone, left));
+            foreach ((int s, _) in takes)
+                if (At(s) is ItemStack left) r.Items.Add(Row(s, left));
             Finished?.Invoke(r);
             return null;
         }

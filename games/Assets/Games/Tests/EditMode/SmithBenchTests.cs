@@ -25,7 +25,7 @@ namespace Games.Tests
         [TestCase(SmithMode.Split, SmithJob.Split, "Tách đá trang bị", "smith.window.split_prompt", 0, "Nâng cấp", "Bắt đầu")]
         [TestCase(SmithMode.FuseLock, SmithJob.Fuse, "Luyện đá [Xu khóa]", "smith.window.fuse_prompt", 24, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.FuseXu, SmithJob.Fuse, "Luyện đá [Xu]", "smith.window.fuse_prompt", 24, "Kết hợp", "Kết hợp")]
-        [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", "smith.window.reelement_prompt", 2, "Kết hợp", "Kết hợp")]
+        [TestCase(SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ trang bị", "smith.window.reelement_prompt", 3, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục", "smith.window.ring_merge_prompt", 2, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.SpiritOpen, SmithJob.SpiritOpen, "Khai Linh", "smith.window.spirit_open_prompt", 2, "Kết hợp", "Kết hợp")]
         [TestCase(SmithMode.SpiritWash, SmithJob.SpiritWash, "Tẩy Linh", "smith.window.spirit_wash_prompt", 3, "Kết hợp", "Kết hợp")]

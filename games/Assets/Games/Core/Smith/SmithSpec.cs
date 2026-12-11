@@ -22,8 +22,17 @@ namespace Games.Core.Smith
         /// <summary>Nhẫn Luyện Ngục Tầng 1–4: 2 nhẫn một tầng ghép ra tầng kế (game-server <c>smith.ring_tiers</c>).</summary>
         public static readonly IReadOnlyList<int> RingTiers = new int[] { 375, 402, 405, 408 };
 
-        /// <summary>Ô của cửa sổ Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục (đo CR1: <c>s2c/99</c> "abcd1005", "abcd1008", n = 2).</summary>
+        /// <summary>Ô của cửa sổ Ghép Nhẫn Luyện Ngục (đo CR1: <c>s2c/99</c> "abcd1008", n = 2).</summary>
         public const int PairSlots = 2;
+
+        /// <summary>
+        /// Ô của cửa sổ Đổi hệ trang bị: 1 trang bị và tối đa 2 chồng Linh Châu cùng loại, để dùng chung Linh Châu khoá và không khoá
+        /// (project đặt 11/12; CR1 "abcd1005" có n = 2; game-server <c>smith::REELEMENT_SLOTS</c>).
+        /// </summary>
+        public const int ReelementSlots = 3;
+
+        /// <summary>Số chồng Linh Châu đặt được ở Đổi hệ.</summary>
+        public const int ReelementStacks = ReelementSlots - 1;
 
         /// <summary>
         /// Linh thú (Chế tạo → Linh thú, game-server <c>smith.spirit</c>, game-server/docs/rules/smith.md#linh-thú): số ô của Khai Linh (thú, Khai Linh

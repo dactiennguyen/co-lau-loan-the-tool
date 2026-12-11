@@ -1084,6 +1084,72 @@ fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
 }
 
 #[test]
+fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 357, 1, 0, false); // Anh Hùng Nhẫn, cấp 51: 3 viên
+    put(&mut p, 1, 19, 1, 0, true); // 1 Lôi Linh Châu khoá
+    put(&mut p, 2, 19, 5, 0, false); // 5 Lôi Linh Châu
+    put(&mut p, 3, 18, 5, 0, false); // Hỏa Linh Châu
+    put(&mut p, 4, 19, 2, 0, true); // thêm 2 Lôi Linh Châu khoá
+
+    // Một chồng không đủ, hai chồng cộng lại đủ; ô trùng, quá 3 ô là lời lúc trống; khác loại bị từ chối.
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0, 1]).text,
+        refused(E::NeedItems {
+            need: 3,
+            item: "Lôi Linh Châu".into(),
+            have: 1
+        })
+    );
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0, 1, 1]).text,
+        refused(E::ReelementPrompt)
+    );
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0, 1, 2, 4]).text,
+        refused(E::ReelementPrompt)
+    );
+    assert_eq!(
+        quote_reelement(&cat, &p, &[0, 2, 3]).text,
+        refused(E::ReelementMixed)
+    );
+    // Khoá trước: 1 khoá + 2 không khoá, món ra khoá giao dịch.
+    let q = quote_reelement(&cat, &p, &[2, 0, 1]);
+    assert!(q.ready, "{:?}", q.text);
+    assert_eq!(
+        q.text[1],
+        ql(L::ItemCount {
+            item: "Lôi Linh Châu".into(),
+            have: 6,
+            need: 3
+        })
+    );
+    assert_eq!(q.text.last(), Some(&ql(L::ReelementLockedNote)));
+    assert!(q.preview[0].locked);
+    let d = reelement(&cat, &mut p, &[2, 0, 1], &mut Outcome::default()).unwrap();
+    assert!(d.success);
+    assert_eq!(element_of(&p, 0), (2, true));
+    assert!(items::at(&p.bag, 1).is_none());
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 3);
+    assert_eq!(
+        d.log
+            .materials
+            .iter()
+            .map(|m| (m.qty, m.locked))
+            .collect::<Vec<_>>(),
+        [(1, true), (2, false)]
+    );
+    // Chồng khoá đủ một mình: chồng không khoá không bị đụng tới.
+    put(&mut p, 5, 306, 1, 0, false); // Nhẫn Trơn, cấp 1: 1 viên
+    p.bag.iter_mut().find(|b| b.slot == 5).unwrap().element = 1;
+    reelement(&cat, &mut p, &[5, 2, 4], &mut Outcome::default()).unwrap();
+    assert_eq!(element_of(&p, 5), (2, true));
+    assert_eq!(items::at(&p.bag, 2).unwrap().qty, 3);
+    assert_eq!(items::at(&p.bag, 4).unwrap().qty, 1);
+}
+
+#[test]
 fn ring_merge_takes_two_full_rings_of_one_tier() {
     let cat = Catalog::builtin();
     let mut p = player(&cat);

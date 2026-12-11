@@ -93,7 +93,9 @@ namespace Games.EditorTools
                     break;
                 }
                 case "smith-reelement":
+                    // 3 ô: trang bị + chồng Linh Châu khoá + chồng không khoá cùng loại (dùng chung, khoá trước).
                     Put(12);
+                    Put(Add(new ItemStack { ItemId = 19, Quantity = 1, Locked = true }));
                     Put(Add(new ItemStack { ItemId = 19, Quantity = 5 }));
                     break;
                 case "smith-ring":

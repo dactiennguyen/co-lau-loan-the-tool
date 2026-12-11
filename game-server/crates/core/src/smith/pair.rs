@@ -16,8 +16,12 @@ use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
 use crate::wallet::Currency;
 
-/// Ô của hai cửa sổ [Đo CR1: `s2c/99` n = 2].
+/// Ô của cửa sổ Ghép Nhẫn [Đo CR1: `s2c/99` n = 2].
 pub const PAIR_SLOTS: usize = 2;
+
+/// Ô của cửa sổ Đổi hệ: 1 trang bị và tối đa 2 chồng Linh Châu cùng loại, để dùng chung Linh Châu khoá và không khoá
+/// (project đặt 11/12; game gốc CR1 có 2 ô).
+pub const REELEMENT_SLOTS: usize = 3;
 
 /// Tên hệ cho lời của Pháp sư; `None`: món không hệ (lời có biến thể riêng, "không hệ" nằm trong câu i18n).
 fn element_name(cat: &Catalog, e: u8) -> Option<String> {
@@ -35,9 +39,15 @@ pub fn ring_prompt(rate: u8, n: usize) -> SmithError {
     SmithError::RingPrompt { rate, n }
 }
 
-/// Ô túi của các món đặt vào cửa sổ: 1–2 ô khác nhau.
-fn placed(p: &Player, slots: &[u8]) -> Result<Vec<BagItem>, ()> {
-    if slots.is_empty() || slots.len() > PAIR_SLOTS || (slots.len() == 2 && slots[0] == slots[1]) {
+/// Ô túi của các món đặt vào cửa sổ: 1–`max` ô khác nhau.
+fn placed(p: &Player, slots: &[u8], max: usize) -> Result<Vec<BagItem>, ()> {
+    if slots.is_empty()
+        || slots.len() > max
+        || slots
+            .iter()
+            .enumerate()
+            .any(|(i, s)| slots[..i].contains(s))
+    {
         return Err(());
     }
     slots
@@ -59,9 +69,38 @@ pub fn reelement_need(cat: &Catalog, level: u16) -> u16 {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReelementPlan {
     pub gear: BagItem,
-    pub stone: BagItem,
+    /// Các chồng Linh Châu đã đặt (cùng loại), chồng khoá trước.
+    pub stones: Vec<BagItem>,
     pub need: u16,
     pub element: u8,
+}
+
+impl ReelementPlan {
+    /// Tổng Linh Châu đã đặt.
+    pub fn have(&self) -> u16 {
+        self.stones
+            .iter()
+            .fold(0u16, |n, b| n.saturating_add(b.qty))
+    }
+
+    /// Số lấy ở từng chồng: chồng khoá trước (như Xu khóa trả trước), rồi chồng không khoá.
+    pub fn takes(&self) -> Vec<(BagItem, u16)> {
+        let mut rest = self.need;
+        let mut out = Vec::new();
+        for b in &self.stones {
+            let n = rest.min(b.qty);
+            if n > 0 {
+                out.push((*b, n));
+                rest -= n;
+            }
+        }
+        out
+    }
+
+    /// Có dùng tới Linh Châu khoá: món ra khoá giao dịch.
+    pub fn uses_locked(&self) -> bool {
+        self.takes().iter().any(|(b, _)| b.locked)
+    }
 }
 
 /// Trang bị đổi hệ được: như Nâng cấp (không thú cưng), có phần hệ (không cánh) và không phải món chỉ số cố định
@@ -73,14 +112,17 @@ pub(super) fn reelement_gear(cat: &Catalog, p: &Player, b: &BagItem) -> bool {
 
 pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<ReelementPlan, GameError> {
     near_smith(cat, p)?;
-    let placed = placed(p, slots).map_err(|_| SmithError::ReelementPrompt)?;
+    let placed = placed(p, slots, REELEMENT_SLOTS).map_err(|_| SmithError::ReelementPrompt)?;
     let mut gear = None;
-    let mut stone = None;
+    let mut stones: Vec<BagItem> = Vec::new();
+    let mut element = None;
     for b in placed {
         if let Some(l) = cat.smith.linh_chau.iter().find(|l| l.item == b.item_id) {
-            if stone.replace((b, l.element)).is_some() {
-                return Err(SmithError::ReelementPrompt.into());
+            if stones.first().is_some_and(|s| s.item_id != b.item_id) {
+                return Err(SmithError::ReelementMixed.into());
             }
+            stones.push(b);
+            element = Some(l.element);
         } else if reelement_gear(cat, p, &b) {
             if gear.replace(b).is_some() {
                 return Err(SmithError::ReelementPrompt.into());
@@ -98,7 +140,7 @@ pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<Reeleme
         .map_or(0, |e| e.level);
     let need = reelement_need(cat, level);
     let name = plus_name(cat, gear.item_id, gear.plus);
-    let Some((stone, element)) = stone else {
+    let Some(element) = element else {
         return Err(match element_name(cat, gear.element) {
             Some(element) => SmithError::ReelementNeed {
                 item: name,
@@ -116,26 +158,29 @@ pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<Reeleme
         }
         .into());
     }
-    if stone.qty < need {
+    // Chồng khoá trước (sắp xếp giữ thứ tự đặt trong cùng loại khoá).
+    stones.sort_by_key(|b| !b.locked);
+    let plan = ReelementPlan {
+        gear,
+        stones,
+        need,
+        element,
+    };
+    if plan.have() < need {
         return Err(SmithError::NeedItems {
             need,
-            item: cat.item_name(stone.item_id),
-            have: stone.qty,
+            item: cat.item_name(plan.stones[0].item_id),
+            have: plan.have(),
         }
         .into());
     }
-    Ok(ReelementPlan {
-        gear,
-        stone,
-        need,
-        element,
-    })
+    Ok(plan)
 }
 
 fn reelement_grant(plan: &ReelementPlan) -> Grant {
     let g = &plan.gear;
     Grant {
-        locked: g.locked || plan.stone.locked,
+        locked: g.locked || plan.uses_locked(),
         plus: g.plus,
         element: plan.element,
         quality: g.quality,
@@ -158,14 +203,14 @@ pub fn quote_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
     let mut text = vec![
         head.into(),
         SmithLine::ItemCount {
-            item: cat.item_name(plan.stone.item_id),
-            have: plan.stone.qty,
+            item: cat.item_name(plan.stones[0].item_id),
+            have: plan.have(),
             need: plan.need,
         }
         .into(),
         SmithLine::Rate { rate: 100 }.into(),
     ];
-    if plan.stone.locked && !plan.gear.locked {
+    if plan.uses_locked() && !plan.gear.locked {
         text.push(SmithLine::ReelementLockedNote.into());
     }
     let q = Quote {
@@ -189,7 +234,10 @@ pub fn reelement(
 ) -> Result<Done, GameError> {
     let plan = plan_reelement(cat, p, slots)?;
     let before = p.bag.clone();
-    items::take_at(&mut p.bag, plan.stone.slot, plan.need).ok_or(SmithError::NotSuitable)?;
+    let takes = plan.takes();
+    for (b, n) in &takes {
+        items::take_at(&mut p.bag, b.slot, *n).ok_or(SmithError::NotSuitable)?;
+    }
     let g = reelement_grant(&plan);
     let b = p
         .bag
@@ -209,7 +257,10 @@ pub fn reelement(
         log: Action {
             element_after: plan.element,
             rate: Some(100),
-            materials: vec![ActionItem::of_bag(&plan.stone, plan.need)],
+            materials: takes
+                .iter()
+                .map(|(b, n)| ActionItem::of_bag(b, *n))
+                .collect(),
             ..Action::on(ActionKind::Reelement, &plan.gear)
         },
     })
@@ -230,7 +281,7 @@ fn tier_of(cat: &Catalog, item: u32) -> Option<usize> {
 pub fn plan_ring(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<RingPlan, GameError> {
     near_smith(cat, p)?;
     let rate = cat.smith.ring_rate;
-    let rings = placed(p, slots).map_err(|_| ring_prompt(rate, 0))?;
+    let rings = placed(p, slots, PAIR_SLOTS).map_err(|_| ring_prompt(rate, 0))?;
     if rings.iter().any(|b| tier_of(cat, b.item_id).is_none()) {
         return Err(SmithError::NotSuitable.into());
     }

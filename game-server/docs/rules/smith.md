@@ -131,9 +131,10 @@ Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III (Vũ khí thêm B
 Chế tạo là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. Dòng thứ ba, **Linh thú** (Khai Linh,
 Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh thú](#linh-thú).
 
-Cả hai mở cửa sổ 2 ô của game gốc (`s2c/99`, như Chế tạo trang bị, nút "Kết hợp") [Đo CR1: tiêu đề, lời lúc trống, n = 2].
+Cả hai mở cửa sổ ô của game gốc (`s2c/99`, như Chế tạo trang bị, nút "Kết hợp") [Đo CR1: tiêu đề, lời lúc trống, n = 2]; Đổi hệ
+có 3 ô từ 11/12 (project đặt, xem dưới).
 CR1 **chưa làm thật lần nào**, nên ngoài lời cửa sổ mọi luật dưới đây là **project đặt** (người dùng đồng ý 04/12), chờ đo để
-thay. Gói `u8 việc, u8 n, n × u8 ô` (1–2 ô túi khác nhau); server tự nhận món nào là gì. Hỏi giá khi chưa đủ món trả lời nhắc
+thay. Gói `u8 việc, u8 n, n × u8 ô` (1–2 ô túi khác nhau, Đổi hệ 1–3); server tự nhận món nào là gì. Hỏi giá khi chưa đủ món trả lời nhắc
 hay lý do, không sẵn sàng.
 
 ### Đổi hệ trang bị
@@ -143,11 +144,11 @@ Lời lúc trống [Đo CR1]: "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1
 | Luật | Server |
 |---|---|
 | Món | 1 trang bị trong túi như Nâng cấp (không cánh, thú cưng) và **không phải món chỉ số cố định** (`fixed`: Luyện Ngục, Băng Kiếm…): "Vật phẩm không phù hợp" (project đặt) |
-| Linh Châu | 1 chồng Hỏa / Lôi / Thủy Linh Châu (18, 19, 20); số cần theo cấp mặc của món: dưới 51 là 1, 51–100 là 3, từ 101 là 10 [Đo CR1 lời]. Lấy ở chồng đã đặt; thiếu: "Cần 3 Thủy Linh Châu (đang có 2)" |
+| Linh Châu | 1–2 chồng Hỏa / Lôi / Thủy Linh Châu (18, 19, 20) **cùng loại**, để dùng chung chồng khoá và chồng không khoá (cửa sổ 3 ô, project đặt 11/12; trước đó 1 chồng); khác loại: "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)". Số cần theo cấp mặc của món: dưới 51 là 1, 51–100 là 3, từ 101 là 10 [Đo CR1 lời]. Đếm tổng các chồng đã đặt (dòng "Lôi Linh Châu: có/cần" là tổng), lấy **chồng khoá trước** rồi mới tới chồng không khoá (như Xu khóa trả trước); thiếu: "Cần 3 Thủy Linh Châu (đang có 2)" |
 | Hệ mới | Theo loại Linh Châu: Hỏa 1, Lôi 2, Thủy 4 (project đặt). Món đã là hệ đó: "Nhẫn Trơn +3 đã là hệ Hỏa" |
 | Tỉ lệ, phí | 100%, không tốn Xu (lời cửa sổ không ghi tỉ lệ hay phí, các cửa sổ khác đều ghi; project đặt) |
 | Giữ | Cấp +, phẩm chất, mã bốc chỉ số, độ bền; chỉ đổi hệ (project đặt) |
-| Khoá | Linh Châu khoá thì món khoá giao dịch; món đã khoá vẫn khoá (project đặt, như "khoá dùng trước" của cánh) |
+| Khoá | Có lấy Linh Châu khoá thì món khoá giao dịch (khoá lấy trước, nên đặt chồng khoá là món khoá); món đã khoá vẫn khoá (project đặt, như "khoá dùng trước" của cánh). Lịch sử ghi từng chồng đã lấy |
 | Lời | Chưa đặt trang bị: lời lúc trống; chỉ có trang bị: "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa)\nCần 1 Linh Châu"; đủ: "Đổi hệ: Nhẫn Trơn +3 (hệ Hỏa → Lôi)\nLôi Linh Châu: 5/1\nTỉ lệ thành công: 100%" (+ "Dùng Linh Châu khoá thì trang bị khoá giao dịch"); xong: "Đổi hệ thành công! Nhẫn Trơn +3 thành hệ Lôi" (project đặt) |
 
 Linh Châu bán ở Cửa hàng [Ken] của Lái Buôn, 30 Ken, ô 493–495 như game gốc ([shops.md](shops.md)).

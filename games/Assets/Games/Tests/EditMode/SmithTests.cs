@@ -29,7 +29,7 @@ namespace Games.Tests
 
         static SmithBench Bench(SmithMode mode) => new SmithBench(mode, Def);
 
-        static ItemStack It(int id, int qty = 1, int plus = 0) => new ItemStack { ItemId = id, Quantity = qty, Plus = plus };
+        static ItemStack It(int id, int qty = 1, int plus = 0, bool locked = false) => new ItemStack { ItemId = id, Quantity = qty, Plus = plus, Locked = locked };
 
         [Test]
         public void Window_labels_follow_the_menu_button()
@@ -303,7 +303,7 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Reelement_and_ring_merge_open_from_craft_as_two_slot_windows()
+        public void Reelement_and_ring_merge_open_from_craft_as_three_and_two_slot_windows()
         {
             Assert.AreEqual(SmithMode.Reelement, SmithMenu.ModeOf("Đổi hệ trang bị"));
             Assert.AreEqual(SmithMode.RingMerge, SmithMenu.ModeOf("Ghép Nhẫn Luyện Ngục"));
@@ -313,14 +313,16 @@ namespace Games.Tests
             Assert.AreEqual("Ghép Nhẫn Luyện Ngục", m.Title);
             Assert.AreEqual(SmithSpec.Window.ReelementPrompt, e.Text);
             Assert.AreEqual(SmithSpec.Window.RingMergePrompt, m.Text);
-            Assert.AreEqual(2, e.GridSize);
+            Assert.AreEqual(3, e.GridSize);
+            Assert.AreEqual(2, m.GridSize);
             Assert.IsTrue(e.IsGrid);
             Assert.IsFalse(e.HasRightSlot);
             Assert.AreEqual("Kết hợp", m.StartLabel);
             Assert.AreEqual(SmithJob.Reelement, e.Job);
             Assert.AreEqual(SmithJob.RingMerge, m.Job);
 
-            // Đổi hệ: 1 trang bị + 1 chồng Linh Châu; món cùng vai thì thay món cũ.
+            // Đổi hệ: 1 trang bị + tối đa 2 chồng Linh Châu cùng loại (khoá và không khoá); loại khác thay hết, chồng thứ ba thay chồng
+            // đặt trước nhất, trang bị mới thay trang bị cũ.
             Assert.AreEqual(SmithError.NotSuitable, e.Put(0, It(Potion), 1));
             Assert.AreEqual(SmithError.None, e.Put(1, It(Sword, plus: 3), 1));
             Assert.AreEqual(SmithError.None, e.Put(2, It(19, 5), 1));
@@ -329,9 +331,19 @@ namespace Games.Tests
             Assert.AreEqual(2, e.Grid.Count);
             Assert.IsNull(e.Shown(3, It(20, 4)));
             Assert.IsNotNull(e.Shown(2, It(19, 5)));
+            Assert.AreEqual(SmithError.None, e.Put(4, It(20, 2, locked: true), 1));
+            Assert.AreEqual(3, e.Grid.Count);
+            Assert.AreEqual(SmithError.None, e.Put(5, It(20, 1), 1));
+            CollectionAssert.AreEqual(new[] { 1, 4, 5 }, e.Request(false).Slots);
+            Assert.AreEqual(SmithError.None, e.Put(6, It(Sword), 1));
+            Assert.AreEqual(SmithError.None, e.Put(3, It(20, 4), 1));
+            CollectionAssert.AreEqual(new[] { 5, 6, 3 }, e.Request(false).Slots);
+            Assert.AreEqual(SmithError.None, e.Put(1, It(Sword, plus: 3), 1));
+            Assert.AreEqual(SmithError.None, e.Put(2, It(19, 5), 1));
+            Assert.AreEqual(2, e.Grid.Count);
             SmithRequest q = e.Request(false);
             Assert.AreEqual(Opcodes.C2S.SmithReelement, q.Opcode);
-            CollectionAssert.AreEqual(new[] { 1, 3 }, q.Slots);
+            CollectionAssert.AreEqual(new[] { 1, 2 }, q.Slots);
             Assert.AreEqual(SmithError.NothingPlaced, Bench(SmithMode.Reelement).StartCheck());
             Assert.AreEqual(SmithError.NotEnough, e.StartCheck());
             e.Quote(new SmithQuote { Job = SmithJob.Reelement, Ready = true, Text = "Đổi hệ: …" });

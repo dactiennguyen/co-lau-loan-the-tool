@@ -33,6 +33,7 @@ reelement_prompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 vi�
 reelement_need = "Đổi hệ: %{item} (hệ %{element})\nCần %{need} Linh Châu"
 reelement_need_no_element = "Đổi hệ: %{item} (hệ không hệ)\nCần %{need} Linh Châu"
 already_element = "%{item} đã là hệ %{element}"
+reelement_mixed = "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)"
 # [Đo CR1] lời cửa sổ Ghép Nhẫn Luyện Ngục lúc trống (n = 0).
 ring_prompt = "Ghép Nhẫn Luyện Ngục: %{rate}% thành công, miễn phí\nNhẫn: %{n}/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)"
 ring_same_tier = "Cần 2 nhẫn cùng tầng"
