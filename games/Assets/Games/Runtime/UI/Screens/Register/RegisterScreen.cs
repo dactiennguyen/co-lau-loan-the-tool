@@ -278,7 +278,7 @@ namespace Games.UI.Screens
             };
             _busy = true;
             _close.interactable = _submitButton.interactable = false;
-            UiWait.Show(Root, ""); // vòng quay tới khi server trả lời, như màn Đăng nhập
+            UiWait.Show(Root, L.T("register.busy")); // tới khi server trả lời, như màn Đăng nhập
             try
             {
                 AuthResult r;

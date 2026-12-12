@@ -28,7 +28,7 @@ use super::boss::{
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
-    skills_body,
+    self_id_body, skills_body,
 };
 use super::daily::news_body as daily_news_body;
 use super::device::check_body as device_check_body;
@@ -338,6 +338,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::CHARACTER_INFO,
             info_body(&cat, &titled, 1_700_000_000_000),
         ),
+        ("s2c", "SelfId", s2c::SELF_ID, self_id_body(5131)),
         // Bản đồ (bước 2).
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
         ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),

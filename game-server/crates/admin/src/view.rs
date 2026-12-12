@@ -143,7 +143,8 @@ pub(crate) async fn maps(State(a): State<Admin>) -> Json<Vec<MapRow>> {
 #[into_params(parameter_in = Query)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SearchQ {
-    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người.
+    /// Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người. Một
+    /// ID trong game (100000000 + mã, docs/rules/characters.md#id-nhân-vật) thì tìm đúng nhân vật đó.
     #[serde(default)]
     q: String,
     /// Cấp từ.
@@ -185,6 +186,9 @@ pub(crate) struct SearchQ {
 #[serde(rename_all = "camelCase")]
 pub struct PlayerRow {
     pub id: i64,
+    /// ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).
+    #[schema(example = 100005131)]
+    pub game_id: u64,
     pub name: String,
     pub level: u16,
     pub map: u16,
@@ -308,6 +312,15 @@ pub(crate) async fn players(
         })
         .collect();
     let mut ids = q.online.map(|on| (a.shared.presence.online_ids(), !on));
+    // Ô tìm là một ID trong game (người chơi đọc ở Bản thân hay Cài đặt): tìm đúng nhân vật đó thay vì tiền tố tên.
+    let by_code =
+        q.q.trim()
+            .parse::<u64>()
+            .ok()
+            .and_then(game_core::characters::id_from_code);
+    if let Some(id) = by_code {
+        ids = Some(narrow(ids, (vec![id], false)));
+    }
     if let Some(c) = q.clan.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
         let set = match c {
             "any" => (clan_of.keys().copied().collect(), false),
@@ -328,7 +341,11 @@ pub(crate) async fn players(
     }
     let now = game_core::common::time::now_ms();
     let filter = PlayerFilter {
-        query: q.q.clone(),
+        query: if by_code.is_some() {
+            String::new()
+        } else {
+            q.q.clone()
+        },
         min_level: q.min_level,
         max_level: q.max_level,
         map: q.map,
@@ -353,6 +370,7 @@ pub(crate) async fn players(
             .map(|s| PlayerRow {
                 online: a.shared.presence.is_online(s.character_id),
                 id: s.character_id,
+                game_id: game_core::characters::code(s.character_id),
                 map_name: cat.map_name(s.map),
                 name: s.name,
                 level: s.level,
@@ -612,6 +630,9 @@ pub fn account_out(a: &Account, now: u64) -> AccountOut {
 #[serde(rename_all = "camelCase")]
 pub struct CharacterOut {
     pub id: i64,
+    /// ID người chơi thấy trong game = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).
+    #[schema(example = 100005131)]
+    pub game_id: u64,
     pub name: String,
     pub element: u8,
     pub element_name: String,
@@ -769,6 +790,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
     PlayerOut {
         character: CharacterOut {
             id: c.id,
+            game_id: game_core::characters::code(c.id),
             name: c.name.clone(),
             element: c.element,
             element_name: element_name(cat, c.element),

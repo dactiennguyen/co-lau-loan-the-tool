@@ -120,7 +120,11 @@ export function PlayerDetailPage() {
                 {d.account.locked && <LockedTag />}
               </Space>
               <Typography.Text type="secondary">
-                #{c.id} · tài khoản {user} · {c.mapName} ({c.x}, {c.y})
+                #{c.id} · ID game{' '}
+                <Typography.Text type="secondary" copyable={{ text: String(c.gameId), tooltips: ['Sao chép ID game', 'Đã sao chép'] }}>
+                  {c.gameId}
+                </Typography.Text>{' '}
+                · tài khoản {user} · {c.mapName} ({c.x}, {c.y})
                 {d.live && (d.live.x !== c.x || d.live.y !== c.y) ? ` · đang đứng ${d.live.x}, ${d.live.y}` : ''}
               </Typography.Text>
             </Space>

@@ -131,6 +131,7 @@ const names = ["Thử Một", "Thử Hai", "Kiếm Khách", "Lam Vũ", "Bạch V
 
 const rows: PlayerRow[] = names.map((name, i) => ({
   id: 101 + i,
+  gameId: 100_000_101 + i,
   name,
   level: 5 + i * 9,
   map: maps[i % maps.length].id,
@@ -220,6 +221,7 @@ const detail = (id: number): PlayerDetail => {
   return {
     character: {
       id: r.id,
+      gameId: r.gameId,
       name: r.name,
       element: f.element,
       elementName: st.elementName,
@@ -2420,7 +2422,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     });
     const hits = withClan.filter(
       (r) =>
-        (startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
+        (String(r.gameId) === s.trim() || startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
         (lo == null || r.level >= lo) &&
         (hi == null || r.level <= hi) &&
         (map == null || r.map === map) &&
