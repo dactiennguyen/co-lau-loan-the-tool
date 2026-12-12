@@ -256,7 +256,8 @@ impl Default for SmithRules {
                     element: 4,
                 },
             ],
-            ring_tiers: vec![375, 402, 405, 408],
+            // 748, 749: tầng 5, 6 của bản làm lại (12/12, docs/rules/luyen-nguc.md#tầng-5-6); game gốc có 4 tầng.
+            ring_tiers: vec![375, 402, 405, 408, 748, 749],
             ring_rate: 50,
             spirit: super::SpiritRules::default(),
         }

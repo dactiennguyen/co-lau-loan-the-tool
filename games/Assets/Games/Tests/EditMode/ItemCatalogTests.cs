@@ -13,7 +13,7 @@ namespace Games.Tests
         [Test]
         public void The_catalog_has_every_item_of_the_game_table()
         {
-            Assert.AreEqual(748, Catalog.Count); // + 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú, 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà, 737 Võ sĩ Lôi Đài (7 ngày), 738–743 vũ khí cấp 151
+            Assert.AreEqual(750, Catalog.Count); // + 748/749 Nhẫn Luyện Ngục Tầng 5 / 6, 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú, 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà, 737 Võ sĩ Lôi Đài (7 ngày), 738–743 vũ khí cấp 151
             ItemDef sword = Catalog.Get(286);
             Assert.AreEqual("Kiếm Anh Hùng", sword.name);
             Assert.AreEqual(2, sword.type);

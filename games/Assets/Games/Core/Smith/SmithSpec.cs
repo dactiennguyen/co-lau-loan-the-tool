@@ -19,8 +19,8 @@ namespace Games.Core.Smith
         /// <summary>Hỏa, Lôi, Thủy Linh Châu: vật phẩm của Đổi hệ trang bị (game-server <c>smith.linh_chau</c>).</summary>
         public const int LinhChauFirst = 18, LinhChauLast = 20;
 
-        /// <summary>Nhẫn Luyện Ngục Tầng 1–4: 2 nhẫn một tầng ghép ra tầng kế (game-server <c>smith.ring_tiers</c>).</summary>
-        public static readonly IReadOnlyList<int> RingTiers = new int[] { 375, 402, 405, 408 };
+        /// <summary>Nhẫn Luyện Ngục Tầng 1–6 (5, 6 = 748, 749 của bản làm lại): 2 nhẫn một tầng ghép ra tầng kế (game-server <c>smith.ring_tiers</c>).</summary>
+        public static readonly IReadOnlyList<int> RingTiers = new int[] { 375, 402, 405, 408, 748, 749 };
 
         /// <summary>Ô của cửa sổ Ghép Nhẫn Luyện Ngục (đo CR1: <c>s2c/99</c> "abcd1008", n = 2).</summary>
         public const int PairSlots = 2;

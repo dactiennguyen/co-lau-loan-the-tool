@@ -56,7 +56,9 @@ def battle_sheets():
 # cần to hơn khuôn cùng dáng: cut() thu ô Codex theo tỉ lệ khung chứ không theo cỡ hình, nên cỡ quái mới = cỡ khuôn.
 # Vệ Xích Hóa Ma (102140, boss cuối M17): Vệ Xích gốc 101050 (hình đứng 174×180) × 1,25.
 # Hắc Viêm Ma (102340, boss M31): ma kiếm khách áo choàng 100750 (hình đứng 190×180) × 1,25.
-SCALED = {191050: (101050, 1.25), 190750: (100750, 1.25)}
+# Ma Trơi (102380, Luyện Ngục 6): slime hồng 100110 (hình đứng 138×104) × 1,3 cho bằng quái thường cùng tầng (11/12, chủ game:
+# "to ra" nhưng không mờ; phóng tấm đã dựng bằng `scale` thì mềm nét).
+SCALED = {191050: (101050, 1.25), 190750: (100750, 1.25), 190110: (100110, 1.3)}
 
 
 def _scaled(n, walk, k):

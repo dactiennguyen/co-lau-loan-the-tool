@@ -74,8 +74,10 @@ TIER101 = {'hat': 33, 'shoes': 33, 'armor': 35, 'weapon': 26, 'ring': 22, 'neckl
 # Món mã game 1–4 trùng mã bộ mẫu: 10000 + mã.
 SERVER_ID = {1: 10001, 2: 10002, 3: 10003, 4: 10004}
 MONEY = {40, 41, 42, 44}
+# Nhẫn Luyện Ngục và sinh lực (tầng 5, 6 = 748, 749 của bản làm lại, 12/12; docs/rules/luyen-nguc.md#tầng-5-6).
+LN_RINGS = {375: 50, 402: 100, 405: 150, 408: 200, 748: 250, 749: 300}
 # Không rơi từ quái: chế ở Pháp sư (Băng Kiếm), vé vào Luyện Ngục [Đo F3: không món nào trong 1.123 trang bị nhặt].
-NO_DROP = {292, 375, 402, 405, 408}
+NO_DROP = {292, 375, 402, 405, 408, 748, 749}
 
 
 def s(v: str) -> str:
@@ -108,10 +110,11 @@ def defined_ids(text: str) -> set[int]:
 def equip_stats(it, slot, obs):
     level, o = it['level'], obs.get(str(it['id']))
     main_code = MAIN[slot]
-    if it['id'] in (375, 402, 405, 408):
-        # Nhẫn Luyện Ngục: chỉ sinh lực [Đo: 375 = 50, 402 = 100 trên header trận và Chợ trời]; 405, 408 [Đoán: thêm 50 mỗi tầng].
-        hp = {375: 50, 402: 100, 405: 150, 408: 200}[it['id']]
-        return {'hp': hp}, f'sinh lực {hp} [Đo 375, 402; 405, 408 Đoán]'
+    if it['id'] in LN_RINGS:
+        # Nhẫn Luyện Ngục: chỉ sinh lực [Đo: 375 = 50, 402 = 100 trên header trận và Chợ trời]; 405, 408 [Đoán: thêm 50 mỗi tầng];
+        # 748, 749 tầng 5, 6 của bản làm lại [project đặt 12/12].
+        hp = LN_RINGS[it['id']]
+        return {'hp': hp}, f'sinh lực {hp} [Đo 375, 402; 405, 408 Đoán; 748, 749 project đặt]'
     stats, notes = {}, []
     if level in RANGE[slot]:
         lo, hi = RANGE[slot][level]
@@ -148,7 +151,7 @@ def items_block(game, have, obs) -> str:
             stats, note = equip_stats(it, slot, obs)
             parts = [f'slot = "{slot}"', f'level = {it["level"]}']
             parts += [f'{k} = {v}' for k, v in stats.items()]
-            if gid in (375, 402, 405, 408):
+            if gid in LN_RINGS:
                 parts.append('fixed = true')
             if it['durability'] != 60:
                 parts.append(f'durability = {it["durability"]}')

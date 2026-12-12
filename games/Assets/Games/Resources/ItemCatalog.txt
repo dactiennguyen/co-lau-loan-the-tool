@@ -780,3 +780,5 @@ I	744	29	406	-1	0	1	2	99	0	Rương Thú Cưng	Mở ra ngẫu nhiên 1 thú cưng
 I	745	29	407	-1	0	1	2	99	0	Rương Thần Thú	Mở ra ngẫu nhiên 1 thần thú.	-1
 I	746	29	408	-1	0	1	2	99	0	Rương Phi Vũ	Mở ra ngẫu nhiên 1 đôi cánh.	-1
 I	747	29	409	-1	0	1	2	99	0	Rương Thiên Dực	Mở ra ngẫu nhiên 1 đôi cánh quý.	-1
+I	748	3	404	-1	0	151	2	1	180	Luyện Ngục Tầng 5	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5	0
+I	749	3	405	-1	0	151	2	1	210	Luyện Ngục Tầng 6	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5, 6	0
