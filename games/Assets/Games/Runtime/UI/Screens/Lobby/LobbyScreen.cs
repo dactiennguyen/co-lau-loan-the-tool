@@ -40,7 +40,7 @@ namespace Games.UI.Screens
         /// <summary>Chờ các bộ ảnh bản đồ nạp nền xong (có hộp chờ) rồi mới mở bản đồ, khỏi đứng hình.</summary>
         async void EnterMap()
         {
-            UiWait.Show(Root, "");
+            UiWait.Show(Root, L.T("app.entering"));
             try
             {
                 await GameContent.WhenBackgroundLoaded();

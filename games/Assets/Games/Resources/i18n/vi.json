@@ -75,6 +75,7 @@
       "content_error": "Lỗi dữ liệu game",
       "logout": "Đăng xuất"
     },
+    "entering": "Đang vào game...",
     "error": {
       "connection_lost": "Mất kết nối máy chủ: {reason}",
       "content_failed": "Không nạp được dữ liệu game. Hãy thoát và mở lại game."
@@ -1026,6 +1027,7 @@
     }
   },
   "login": {
+    "busy": "Đang đăng nhập...",
     "button": {
       "login": "ĐĂNG NHẬP",
       "register": "ĐĂNG KÝ"
@@ -1366,6 +1368,7 @@
     }
   },
   "register": {
+    "busy": "Đang đăng ký...",
     "button": {
       "submit": "Đăng ký ngay"
     },
