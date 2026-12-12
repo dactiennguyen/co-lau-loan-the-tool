@@ -36,7 +36,7 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 | 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
 | 25 | Áo Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
 | 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
-| 23 | Vũ khí Bậc IV (project đặt 11/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (từ 12/12; trước là Bậc 3) | 300.000 Xu (chỉ Xu) | 151 | 100% | một trong 6 vũ khí cấp 151 (738–743) |
+| 23 | Vũ khí Bậc IV (project đặt 11/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (từ 12/12; trước là Bậc 3) | 300.000 Xu (chỉ Xu) | 151 | 100% | một trong 5 vũ khí cấp 151 (738, 740–743; không ra Bảo Liên Đăng 739) |
 | 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
 | 26 | Nhẫn Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nhẫn cấp 151 của 6 bộ 151 (chung hai giới; không ra Nhẫn Luyện Ngục 748, 749) |
 | 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
@@ -64,9 +64,10 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món có công thức riêng (Băng Kiếm 292) không nằm trong danh sách bốc của Vũ khí Bậc II
   [project đặt 05/12 theo yêu cầu người dùng]. **Vũ khí Bậc IV** (mã 23) [project đặt 11/12, chủ game chốt]: 48 Quặng Bậc 4 +
-  48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương Luyện Ngục tầng 5–6), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một trong 6 vũ khí cấp 151 của bản làm lại (Phán Quan
-  Bút 738, Bảo Liên Đăng 739, Nhật Nguyệt Luân 740, Nhuyễn Tiên 741, Băng Long Kiếm 742, Đại Đao Yển Nguyệt 743; cả 6 là món
-  chung hai giới), hệ ngẫu nhiên, Quý hay 10% Sử Thi như các bậc khác, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
+  48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương Luyện Ngục tầng 5–6), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một trong 5 vũ khí cấp 151 của bản làm lại, mỗi món 20%
+  (`output.items`: Phán Quan Bút 738, Nhật Nguyệt Luân 740, Nhuyễn Tiên 741, Băng Long Kiếm 742, Đại Đao Yển Nguyệt 743; cả 5
+  là món chung hai giới). Bảo Liên Đăng 739 không còn ra từ công thức [chủ game bỏ 12/12]; món vẫn giữ, ai đã có vẫn dùng,
+  admin vẫn tặng được. Hệ ngẫu nhiên, Quý hay 10% Sử Thi như các bậc khác, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
   ([items.md](items.md#chỉ-số-riêng-từng-món)). **Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền** (mã 24–28) [project đặt]:
   như Bậc III của loại đó, nguyên liệu đổi sang Bậc 4 cùng họ (Da 595, Quặng 601, Gỗ 607, Linh Thạch 613; Nón Da + Linh
   Thạch, Áo, Giày Da + Gỗ, Nhẫn, Dây chuyền Quặng + Linh Thạch) × 48, 300.000 Xu như Vũ khí Bậc IV, cần cấp 151; ra một món

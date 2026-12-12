@@ -180,7 +180,7 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   | 151 | 2 (Vũ khí 3) | Vũ khí chính tấn công 29–49, 3 dòng từ thuộc tính, phòng thủ 21–34, chí mạng 4–7; Nón, Giày chính phòng thủ 35–59, Áo 49–83, Nhẫn, Dây chuyền tấn công 22–36; Nón luôn sinh lực 222–365, Áo luôn 185–307, Giày luôn thân pháp 9–17, Nhẫn, Dây chuyền luôn chí mạng 3–5, rồi một dòng bốc: Nón, Giày thuộc tính 9–17 (Giày còn sinh lực 225–359, chí mạng 1), Áo 5–10, Nhẫn sinh lực 460–673 hay thuộc tính 25–40, Dây chuyền thuộc tính 25–40 hay sinh lực 441–623; cùng dòng `always` và weight như bậc 101 [project đặt: mọi khoảng của ô đó bậc 101 × 1,3, làm tròn nửa lên] |
 
 - **Bậc 151** (project đặt; game gốc không có): `[[gear.kinds]]` bậc 151 cho cả 6 ô = ô đó bậc 101 × 1,3 (cùng số dòng
-  phụ). Vũ khí: 6 vũ khí bản làm lại, món 738–743, ra từ Vũ khí Bậc IV ở Pháp sư. Nón, Áo, Giày, Nhẫn, Dây chuyền: 48 món
+  phụ). Vũ khí: 6 vũ khí bản làm lại, món 738–743; Vũ khí Bậc IV ở Pháp sư ra 5 món (trừ Bảo Liên Đăng 739, chỉ còn qua quà admin). Nón, Áo, Giày, Nhẫn, Dây chuyền: 48 món
   750–797 của 6 bộ 151 (Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ; mỗi bộ 8 món theo thứ tự icon: Nón nam,
   Nón nữ, Áo nam, Áo nữ, Giày nam, Giày nữ, Nhẫn, Dây Chuyền; món 750 + 8 × bộ + ô, icon 352 + 8 × bộ + ô), ra từ Bậc IV của
   ô đó ([craft.md](craft.md#công-thức)). Tên "Nón / Áo / Giày / Nhẫn / Dây Chuyền + tên bộ", nam nữ chung tên như "Nón Thần

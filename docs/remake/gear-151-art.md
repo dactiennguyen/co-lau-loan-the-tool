@@ -232,6 +232,8 @@ bậc 101 × 1,3 (tấn công 29–49, 3 dòng phụ thuộc tính / phòng th�
 (`game-server/docs/rules/items.md#chỉ-số-riêng-từng-món`). Có được qua công thức **Vũ khí Bậc IV** (`[[craft]]` 23) ở Pháp
 sư: cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu, ra ngẫu nhiên 1 trong 6 món, Quý / 10% Sử Thi
 (`game-server/docs/rules/craft.md`); admin sửa được ở màn Chế tạo (khối Bậc IV). Còn lại: deploy server + Game publish.
+Từ 12/12 (chủ game chốt): nguyên liệu đổi sang Bậc 4 (Quặng 601, Gỗ 607), và công thức chỉ ra 5 món, bỏ Bảo Liên Đăng 739
+(món vẫn giữ, admin vẫn tặng được).
 
 Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
 `anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.

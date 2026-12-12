@@ -1029,7 +1029,8 @@ fn tier_two_weapons_never_give_the_ice_sword() {
 
 #[test]
 fn tier_four_weapons_give_a_level_151_weapon() {
-    // Project đặt: Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, 300.000 Xu, ra 1 trong 6 vũ khí 151.
+    // Project đặt: Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, 300.000 Xu, ra 1 trong 5 vũ khí 151; Bảo Liên Đăng
+    // 739 không có trong công thức nhưng vẫn còn trong bảng vật phẩm.
     let cat = Catalog::builtin();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
@@ -1087,7 +1088,11 @@ fn tier_four_weapons_give_a_level_151_weapon() {
         "chỉ Xu như Bậc II, III"
     );
 
-    let weapons: HashSet<u32> = (738..=743).collect();
+    let weapons: HashSet<u32> = [738, 740, 741, 742, 743].into();
+    assert!(
+        cat.item(739).is_some(),
+        "Bảo Liên Đăng vẫn là món, chỉ không chế ra"
+    );
     let mut made = HashSet::new();
     for seed in 1..=200u64 {
         let mut p = at_smith(&cat, 151, 1_000_000, &mats);
@@ -1108,7 +1113,7 @@ fn tier_four_weapons_give_a_level_151_weapon() {
         assert!(crate::ground::ELEMENTS.contains(&b.element));
         made.insert(id);
     }
-    assert_eq!(made, weapons, "đủ cả 6 vũ khí, món chung hai giới");
+    assert_eq!(made, weapons, "đủ cả 5 vũ khí, món chung hai giới");
 }
 
 #[test]

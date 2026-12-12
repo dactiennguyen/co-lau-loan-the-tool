@@ -1108,8 +1108,8 @@ output = { slot = "weapon", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
 # Vũ khí Bậc IV [project đặt]: 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (rơi ở rương Luyện Ngục tầng 5–6, nhóm nguyen_lieu_4), 300.000 Xu
-# (chỉ Xu như Bậc II, III), cấp 151, ra một trong 6 vũ khí cấp 151 (món 738–743). Mã 23 là mã trống kế tiếp (16 để trống có
-# chủ ý). Game gốc không có bậc này.
+# (chỉ Xu như Bậc II, III), cấp 151, ra một trong 5 vũ khí cấp 151 (món 738, 740–743; Bảo Liên Đăng 739 không ra từ
+# công thức [project đặt], món vẫn giữ). Mã 23 là mã trống kế tiếp (16 để trống có chủ ý). Game gốc không có bậc này.
 [[craft]]
 id = 23
 group = 0
@@ -1117,7 +1117,7 @@ name = "Vũ khí Bậc IV"
 inputs = [[601, 48], [607, 48]]
 xu = 300000
 level = 151
-output = { slot = "weapon", level = 151 }
+output = { slot = "weapon", level = 151, items = [[738, 2000], [740, 2000], [741, 2000], [742, 2000], [743, 2000]] }
 quality_weights = [0, 0, 90, 10]
 
 [[craft]]
