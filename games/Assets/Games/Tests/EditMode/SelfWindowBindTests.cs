@@ -52,6 +52,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Id_line_is_empty_until_the_server_sends_the_id_then_updates_in_place()
+        {
+            _hud.State.Character.Id = 0;
+            _hud.OpenSelf(0);
+            Text id = Find(Find(_root, "Self"), "Id").GetComponent<Text>();
+            Assert.AreEqual("ID: ", id.text, "server cũ không gửi SelfId: không hiện số 0");
+            _hud.State.Character.Id = 100_005_131; // gói SelfId tới sau khi đã mở Bản thân
+            _hud.ServerUpdated();
+            Assert.AreEqual("ID: 100005131", Find(Find(_root, "Self"), "Id").GetComponent<Text>().text);
+        }
+
+        [Test]
         public void Server_update_keeps_nodes_tab_scroll_and_add_point_box()
         {
             _hud.OpenSelf(0);

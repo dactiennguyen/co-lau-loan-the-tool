@@ -319,6 +319,13 @@ async fn enter_seeing(
     assert_eq!(f.opcode, s2c::CHARACTER_INFO);
     let info = client::character_info(&f.payload).unwrap();
     let f = read_frame(r).await.unwrap();
+    assert_eq!(f.opcode, s2c::SELF_ID);
+    let code = client::self_id(&f.payload).unwrap();
+    assert!(
+        game_core::characters::id_from_code(code).is_some(),
+        "ID {code}"
+    );
+    let f = read_frame(r).await.unwrap();
     assert_eq!(f.opcode, s2c::MAP);
     let map = client::map(&f.payload).unwrap();
     assert_eq!(

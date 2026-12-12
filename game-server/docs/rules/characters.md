@@ -26,6 +26,16 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
 - Câu báo là enum `characters::CharactersError`, tiêu đề sáu hàng là `characters::OptionRow`, câu ở
   `crates/i18n/locales/characters/vi.toml`. Tên các lựa chọn (Nam, Kiểu 1, màu…) còn nằm trong `characters::options()`.
 
+## ID nhân vật
+
+Game gốc hiện "ID: 100005131" ở Bản thân và "ID nhân vật" ở Cài đặt; bấm biểu tượng bên cạnh thì sao chép. Ở đây
+ID = **100000000 + mã nhân vật** trong cơ sở dữ liệu [project đặt 12/12 theo yêu cầu người dùng, cùng dạng số của game
+gốc]. Code: `characters::code`, `characters::id_from_code`.
+
+- Server gửi gói SelfId (s2c 34, `u64 ID`) ngay sau CharacterInfo khi vào game. Gói thêm, không tăng giao thức: client
+  cũ bỏ qua; client mới gặp server cũ thì không có ID và ẩn chữ số (không hiện "ID: 0").
+- Admin: danh sách và trang người chơi có `gameId`; gõ đúng một ID vào ô tìm người chơi thì ra đúng nhân vật đó.
+
 ## Cấp và EXP
 
 - **EXP lên cấp theo bảng mốc của game gốc** (`level_exp` trong `data/world.toml`): 249 cặp lấy từ gói kết thúc trận

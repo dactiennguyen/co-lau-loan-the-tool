@@ -63,6 +63,8 @@ pub use opcodes::{c2s, s2c};
 /// 16 (gói thêm, không tăng số): s2c MobBosses 32 (`u16 n, n × u32 mã quái`), mã quái boss của khu, gửi trước Mobs.
 /// Client cũ bỏ qua gói lạ, server cũ không gửi thì client mới đoán boss theo dữ liệu sẵn có như trước
 /// (`docs/rules/boss.md#cờ-boss-gửi-client`).
+/// 16 (gói thêm, không tăng số): s2c SelfId 34 (`u64 ID nhân vật`) ngay sau CharacterInfo khi vào game; client cũ bỏ qua
+/// (`docs/rules/characters.md#id-nhân-vật`).
 pub const PROTOCOL_VERSION: u16 = 16;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

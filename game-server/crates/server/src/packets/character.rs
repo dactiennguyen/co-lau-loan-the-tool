@@ -9,6 +9,13 @@ pub(crate) fn character(w: Writer, c: &Character) -> Writer {
     c.appearance.iter().fold(w, |w, &v| w.u8(v))
 }
 
+/// SelfId (s2c 34): `u64 ID nhân vật` = `characters::code(mã)` (docs/rules/characters.md#id-nhân-vật).
+pub(crate) fn self_id_body(id: i64) -> Vec<u8> {
+    Writer::new()
+        .u64(game_core::characters::code(id))
+        .into_bytes()
+}
+
 /// CharacterInfo; đuôi giao thức 13: `u32 danh vọng, u16 danh hiệu còn hạn (0 = không), u64 hạn (ms Unix, 0 khi không có)`
 /// (docs/rules/arena.md#danh-hiệu); `now` là đồng hồ của `Shared` (ms Unix) để xét hạn danh hiệu. Đuôi giao thức 15:
 /// `u64 điểm thanh vàng, u64 mức đầy` (docs/rules/gold-bar.md#gói-tin).
@@ -213,6 +220,13 @@ pub mod client {
         pub title_until: u64,
         /// Mức đầy của thanh vàng; điểm đang có ở `character.gold_bar`.
         pub gold_bar_cap: u64,
+    }
+
+    /// SelfId (s2c 34): ID nhân vật trong game.
+    pub fn self_id(payload: &[u8]) -> Option<u64> {
+        let mut rd = Reader::new(payload);
+        let id = rd.u64()?;
+        rd.done().then_some(id)
     }
 
     pub fn character_info(payload: &[u8]) -> Option<Info> {

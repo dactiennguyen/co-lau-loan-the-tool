@@ -923,11 +923,20 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
         get(&app, "/api/v1/admin/players?q=").await.json()["total"],
         2
     );
+    // ID trong game (người chơi đọc ở Bản thân) tìm đúng một nhân vật; ID của nhân vật không có thì không ra ai.
+    let code = game_core::characters::code(id);
+    let r = get(&app, &format!("/api/v1/admin/players?q={code}")).await;
+    assert_eq!(r.json()["total"], 1, "{}", r.text);
+    assert_eq!(r.json()["items"][0]["name"], "LyCongUan");
+    assert_eq!(r.json()["items"][0]["gameId"], code);
+    let r = get(&app, &format!("/api/v1/admin/players?q={}", code + 1000)).await;
+    assert_eq!(r.json()["total"], 0, "{}", r.text);
 
     let r = get(&app, &format!("/api/v1/admin/players/{id}")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let p = r.json();
     assert_eq!(p["character"]["name"], "LyCongUan");
+    assert_eq!(p["character"]["gameId"], code);
     assert_eq!(p["account"]["email"], "ng*********@gmail.com");
     assert_eq!(p["online"], false);
     assert!(

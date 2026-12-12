@@ -117,6 +117,7 @@ namespace Games
         {
             if (s == null) return;
             CharacterInfo info = _ch.Info;
+            s.Character.Id = (long)Math.Min(_ch.SelfId, long.MaxValue);
             if (info != null)
             {
                 s.Character.Hp = info.Hp;

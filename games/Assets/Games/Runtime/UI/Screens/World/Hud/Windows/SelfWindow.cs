@@ -179,8 +179,19 @@ namespace Games.UI.Screens
 
         static string IdLine(Text idText, HudState s, bool portrait)
         {
-            string line = "ID: " + s.Character.Id;
+            string line = "ID: " + ShownId(s);
             return portrait ? Ellipsize(idText, line, SelfPortrait.Id.width) : line;
+        }
+
+        /// <summary>ID nhân vật để hiện và sao chép; trống khi server chưa gửi (gói SelfId, server cũ) thay vì "0".</summary>
+        internal static string ShownId(HudState s) => s.Character.Id > 0 ? s.Character.Id.ToString() : "";
+
+        internal static void CopyId(Transform toastParent, HudState s)
+        {
+            string id = ShownId(s);
+            if (id.Length == 0) return;
+            GUIUtility.systemCopyBuffer = id;
+            UiKit.Toast(toastParent, L.T("self.toast.id_copied"));
         }
 
         static string HideHatKey(CharacterRecord c) => c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off;
@@ -240,11 +251,11 @@ namespace Games.UI.Screens
             Text nameText = UiKit.Txt(f, "Name", c != null ? c.name : "", TextStyle.Heading(g.NameSize, Ink, TextAnchor.MiddleLeft), nameRect);
             nameText.text = Ellipsize(nameText, nameText.text, nameRect.width);
             (v.Name, v.NameWidth) = (nameText, nameRect.width);
-            Text idText = UiKit.Txt(f, "Id", "ID: " + s.Character.Id, TextStyle.Heading(g.IdSize, Ink, TextAnchor.MiddleLeft), g.Id);
+            Text idText = UiKit.Txt(f, "Id", "ID: " + ShownId(s), TextStyle.Heading(g.IdSize, Ink, TextAnchor.MiddleLeft), g.Id);
             idText.text = IdLine(idText, s, portrait);
             v.Id = idText;
             Image copy = UiKit.Img(f, "Copy", HudCommonSpec.Copy, g.Copy);
-            UiKit.Click(copy, () => { GUIUtility.systemCopyBuffer = s.Character.Id.ToString(); UiKit.Toast(f, L.T("self.toast.id_copied")); });
+            UiKit.Click(copy, () => CopyId(f, s));
             _equipFocus = SkillFocus.Make(f);
             WornItems(f, v);
             RectTransform stand = UiKit.Node(f, "Character", g.CharacterFoot);

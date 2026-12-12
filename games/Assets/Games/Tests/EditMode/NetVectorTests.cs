@@ -108,7 +108,7 @@ namespace Games.Tests
             "c2s Hello", "s2c Welcome", "c2s Ping", "s2c Pong", "s2c Error", "s2c Kicked", "frame Login",
             "c2s Register", "c2s Login", "c2s EnterGame", "c2s CharacterOptions", "c2s CreateCharacter",
             "s2c RegisterResult(ok)", "s2c LoginResult(fail)", "s2c EnterResult(none)", "s2c EnterResult(yes)",
-            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)",
+            "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)", "s2c SelfId",
             "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs", "s2c MobBosses",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
             "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
@@ -447,6 +447,15 @@ namespace Games.Tests
             Assert.AreEqual((8650ul, 10_000ul), (titled.GoldBar, titled.GoldBarCap), "thanh vàng đứng sau hạn danh hiệu");
             Assert.AreEqual((0u, 0, 0L), (info.Fame, info.Title, info.TitleUntil), "chưa có danh hiệu");
             Same(titledBytes, CharacterMessages.Info(titled), "CharacterInfo(title) mã hoá lại");
+
+            byte[] selfIdBytes = V("s2c SelfId", Opcodes.S2C.SelfId).Bytes;
+            Assert.AreEqual(100_005_131ul, CharacterMessages.SelfId(selfIdBytes), "ID = 100000000 + mã 5131");
+            Same(selfIdBytes, CharacterMessages.SelfId(100_005_131ul), "SelfId mã hoá lại");
+            var selfRouter = new PacketRouter();
+            var selfCharacter = new RemoteCharacter(selfRouter, (op, pl) => true);
+            Assert.AreEqual(0ul, selfCharacter.SelfId, "server cũ không gửi: chưa có ID");
+            selfRouter.Dispatch(new Frame(Opcodes.S2C.SelfId, selfIdBytes));
+            Assert.AreEqual(100_005_131ul, selfCharacter.SelfId);
 
             byte[] bagBytes = V("s2c Bag", Opcodes.S2C.Bag).Bytes;
             (int cap, List<ItemRow> bag) = CharacterMessages.Bag(bagBytes);
