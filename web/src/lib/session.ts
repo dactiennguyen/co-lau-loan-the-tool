@@ -7,9 +7,14 @@
 export const LOGIN_URL = "/api/v1/account/login";
 export const ME_URL = "/api/v1/account/me";
 export const LOGOUT_URL = "/api/v1/account/logout";
+/** Quên mật khẩu: `GET` hỏi bật/tắt, `POST` gửi mã 6 số tới Gmail của tài khoản. */
+export const FORGOT_URL = "/api/v1/account/forgot";
+/** Đặt mật khẩu mới bằng mã 6 số. */
+export const RESET_URL = "/api/v1/account/reset";
 
 export const LOGIN_PATH = "/dang-nhap";
 export const ACCOUNT_PATH = "/tai-khoan";
+export const FORGOT_PATH = "/quen-mat-khau";
 
 const FLAG = "ahlt_logged_in";
 
@@ -62,8 +67,11 @@ export type Me = {
   character: Character | null;
 };
 
-/** Kết quả gọi API: `status` 0 là không tới được máy chủ; `error` là câu báo tiếng Việt của server. */
-export type ApiResult<T> = { status: number; data?: T; error?: string; field?: string };
+/**
+ * Kết quả gọi API: `status` 0 là không tới được máy chủ; `error` là câu báo tiếng Việt của server; `retryAfter` là số giây
+ * của header `Retry-After` (có khi 429).
+ */
+export type ApiResult<T> = { status: number; data?: T; error?: string; field?: string; retryAfter?: number };
 
 export const NETWORK_ERROR = "Không gửi được tới máy chủ. Kiểm tra kết nối mạng rồi thử lại.";
 export const SERVER_DOWN = "Máy chủ đang bảo trì hoặc quá tải, hãy thử lại sau ít phút.";
@@ -89,7 +97,45 @@ export async function callApi<T>(url: string, init: RequestInit = {}): Promise<A
     body = null;
   }
   if (res.ok && body?.success) return { status: res.status, data: body.data };
-  return { status: res.status, error: body?.error || SERVER_DOWN, field: body?.details?.field };
+  return {
+    status: res.status,
+    error: body?.error || SERVER_DOWN,
+    field: body?.details?.field,
+    retryAfter: parseRetryAfter(res.headers.get("Retry-After")),
+  };
+}
+
+/** `Retry-After`: số giây, hay ngày giờ HTTP; không có hay sai thì `undefined`. */
+export function parseRetryAfter(v: string | null, now = Date.now()): number | undefined {
+  if (!v) return undefined;
+  const t = v.trim();
+  if (/^\d+$/.test(t)) return Number(t);
+  const at = Date.parse(t);
+  return Number.isNaN(at) ? undefined : Math.max(0, Math.ceil((at - now) / 1000));
+}
+
+/** Câu của server khi tắt quên mật khẩu (503); trang cũng dùng khi không hỏi được máy chủ. */
+export const FORGOT_OFF = "Chức năng quên mật khẩu đang tắt, hãy liên hệ quản trị viên";
+
+/** `POST /account/forgot` xong: `email` đã che (`ng•••@gmail.com`), `resendAfter` là số giây tới lúc được xin mã lại. */
+export type ForgotSent = { username: string; email: string; resendAfter: number };
+
+/** Thân `POST /account/reset`: `code` là mã 6 số trong thư. */
+export type ResetBody = { username: string; code: string; password: string; confirm: string };
+
+/** Quên mật khẩu có đang bật không (`GET /account/forgot` → `{ enabled }`). */
+export function getForgotStatus(): Promise<ApiResult<{ enabled: boolean }>> {
+  return callApi<{ enabled: boolean }>(FORGOT_URL);
+}
+
+/** Xin mã 6 số gửi tới Gmail của tài khoản. Lỗi: 400, 404, 429 (`retryAfter`), 502, 503. */
+export function requestResetCode(username: string): Promise<ApiResult<ForgotSent>> {
+  return callApi<ForgotSent>(FORGOT_URL, { method: "POST", body: JSON.stringify({ username }) });
+}
+
+/** Đặt mật khẩu mới; lỗi 400 có `field` = `code` | `password` | `confirm`, 429 khi sai mã quá nhiều lần. */
+export function resetPassword(body: ResetBody): Promise<ApiResult<{ username: string }>> {
+  return callApi<{ username: string }>(RESET_URL, { method: "POST", body: JSON.stringify(body) });
 }
 
 export function markLoggedIn(on: boolean) {

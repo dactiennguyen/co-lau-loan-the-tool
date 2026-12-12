@@ -15,6 +15,9 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `POST /api/v1/account/login` | `{username, password}` | `{username}`, kèm `Set-Cookie` phiên |
 | `GET /api/v1/account/me` | — (cookie phiên) | xem mục "Tài khoản" |
 | `POST /api/v1/account/logout` | — | `{"ok": true}`, kèm `Set-Cookie` xoá phiên; luôn thành công |
+| `GET /api/v1/account/forgot` | — | `{enabled}`: Quên mật khẩu đang bật ([recover.md](recover.md)) |
+| `POST /api/v1/account/forgot` | `{username}` | `{username, email, resendAfter}`: đã gửi mã 6 số tới Gmail (`email` đã che, `resendAfter` giây) |
+| `POST /api/v1/account/reset` | `{username, code, password, confirm}` | `{username}`: đã đặt mật khẩu mới |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -109,12 +112,18 @@ trả 401, 403 thì xoá cờ.
   `appearance[0]` (1 là Nữ), `map` là tên bản đồ trong catalog, `online` theo `presence` (đang trong game).
 - **Chưa có ngày tạo tài khoản**: `Store` chưa có hàm đọc `accounts.created_at` (mục "Việc còn lại").
 
+## Quên mật khẩu
+
+Trang `/quen-mat-khau` của web gọi ba đường dẫn trên; luật, cấu hình trên trang quản trị, câu báo và mã HTTP của từng lỗi:
+[recover.md](recover.md). `details.field` là `username`, `code`, `password` hay `confirm` khi lỗi thuộc một ô; 429 của
+`TooSoon` có header `Retry-After`. Đặt lại xong thì phiên đăng nhập web cũ của tài khoản hết dùng (token so `pw`).
+
 ## Giới hạn
 
 | Giới hạn | Mức | Biến |
 |---|---|---|
 | Lần đăng ký thành công mỗi IP | chung một bộ đếm với cổng game: đăng ký trên web và trong game cùng tính | `GAME_REGISTERS_PER_IP`, `GAME_REGISTER_WINDOW_SECS` ([limits.md](limits.md)) |
-| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `register`, `login`; `me`, `logout`, `health` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
+| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `POST` tới `register`, `login`, `forgot`, `reset`; `me`, `logout`, `health`, `GET forgot` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
 | Đăng nhập sai mỗi IP | 10 lần trong 15 phút (khoảng trượt), quá thì 429 tới khi lần sai cũ nhất ra khỏi khoảng; không băm mật khẩu khi đang chặn | `GAME_PUBLIC_LOGIN_FAILS`, 0 tắt |
 | Thân request | 4 KB | — |
 
@@ -173,6 +182,9 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
   trong game qua TCP); `X-Forwarded-For` chỉ tính khi tin proxy; request mỗi phút; đăng nhập sai, đúng, khoá; cờ
   cookie; `/me` không cookie, cookie sai, hết hạn; đổi mật khẩu làm token cũ hết dùng; đăng ký → đăng nhập → `/me` →
   đăng xuất; tắt khi chưa có khoá; chặn đăng nhập sai theo IP.
+- `tests/recover_http.rs`: Quên mật khẩu qua HTTP thật với thư giả (không gọi Resend): tắt khi chưa cấu hình, gửi mã,
+  chờ gửi lại (`Retry-After`), ô sai, mã sai, đặt lại rồi đăng nhập bằng mật khẩu mới, mã chỉ dùng một lần, giới hạn
+  request chỉ tính `POST`.
 
 ## Việc còn lại
 
@@ -180,8 +192,6 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
   miền `anhhungloanthe.com`, `dev.anhhungloanthe.com`, `localhost`), lấy site key (biến `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
   của web, nhúng lúc build) và secret key (secret của repo, `deploy-vps.sh` ghi vào `.env` thành
   `GAME_PUBLIC_TURNSTILE_SECRET`); server gọi `siteverify` trước khi băm mật khẩu, thiếu khoá thì bỏ qua như bây giờ.
-- **Quên mật khẩu qua Gmail**: gửi mã hay link đặt lại tới `accounts.email` (cần tài khoản gửi thư, ví dụ SMTP của
-  Google Workspace hay dịch vụ gửi thư; mã một lần có hạn, lưu băm của mã; cần bảng hoặc cột mới → migration).
 - **Đổi mật khẩu trên web**: `POST /api/v1/account/password {current, password, confirm}` sau phiên đăng nhập, cùng
   luật mật khẩu; xong thì cấp lại cookie (token cũ tự hết dùng nhờ `pw`).
 - **Xem lại giới hạn** khi có số liệu thật: 10 request/phút, 10 lần sai/15 phút, 3 đăng ký/giờ mỗi IP có quá chặt với

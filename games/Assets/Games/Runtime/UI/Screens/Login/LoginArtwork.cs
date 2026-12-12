@@ -20,6 +20,8 @@ namespace Games.UI.Screens
             UiKit.Place((RectTransform)_remember.transform, ArtworkRect(LoginScreenSpec.Remember));
             Text forgot = ArtText("Forgot", panel, L.T("login.forgot"), art.heading, Size14, Ink, TextAnchor.MiddleRight);
             UiKit.Place(forgot.rectTransform, ArtworkRect(LoginScreenSpec.Forgot));
+            // Bấm mở trang Quên mật khẩu trên web (gửi mã tới Gmail của tài khoản); game gốc chỉ có chữ.
+            UiKit.Click(forgot, () => Application.OpenURL(NetConfig.BuiltIn().WebBase + NetConfig.ForgotPath)).transition = Selectable.Transition.None;
             _message = ArtText("Message", panel, "", art.body, LoginScreenSpec.ArtworkMessageFont, ErrorColor, TextAnchor.MiddleCenter);
             UiKit.Place(_message.rectTransform, ArtworkRect(LoginScreenSpec.Message));
             _submitButton = ArtButton(panel, "Login", L.T("login.button.login"), art.orange, art, Submit);

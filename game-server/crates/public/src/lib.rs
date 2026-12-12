@@ -7,6 +7,7 @@ mod account;
 mod api;
 mod donate;
 mod ip;
+mod recover;
 mod register;
 pub mod session;
 
@@ -28,7 +29,8 @@ pub use session::{Keys, Secret};
 
 /// Thân request tối đa: form đăng ký chỉ vài trăm byte.
 pub const BODY_MAX: usize = 4 * 1024;
-/// Request đăng ký, đăng nhập mỗi phút mỗi IP mặc định (`GAME_PUBLIC_REQUESTS_PER_MIN`; đường dẫn khác không tính).
+/// `POST` đăng ký, đăng nhập, xin mã, đặt lại mật khẩu mỗi phút mỗi IP mặc định (`GAME_PUBLIC_REQUESTS_PER_MIN`; đường dẫn
+/// khác không tính).
 pub const REQUESTS_PER_MIN: u32 = 10;
 
 /// Lần đăng nhập sai mỗi IP trong 15 phút mặc định (`GAME_PUBLIC_LOGIN_FAILS`).
@@ -39,6 +41,9 @@ pub const REGISTER_PATH: &str = "/api/v1/account/register";
 pub const LOGIN_PATH: &str = "/api/v1/account/login";
 pub const ME_PATH: &str = "/api/v1/account/me";
 pub const LOGOUT_PATH: &str = "/api/v1/account/logout";
+/// `GET`: quên mật khẩu bật hay tắt; `POST`: gửi mã tới Gmail (docs/rules/recover.md).
+pub const FORGOT_PATH: &str = "/api/v1/account/forgot";
+pub const RESET_PATH: &str = "/api/v1/account/reset";
 pub const DONATE_CONFIG_PATH: &str = "/api/v1/donate/config";
 pub const DONATE_MINE_PATH: &str = "/api/v1/donate/mine";
 pub const DONATE_WEBHOOK_PATH: &str = "/api/v1/donate/webhook/sieuthicode";
@@ -269,6 +274,8 @@ pub fn router(p: Public) -> Router {
         .route(LOGIN_PATH, post(account::login))
         .route(ME_PATH, get(account::me))
         .route(LOGOUT_PATH, post(account::logout))
+        .route(FORGOT_PATH, get(recover::status).post(recover::forgot))
+        .route(RESET_PATH, post(recover::reset))
         .route(DONATE_CONFIG_PATH, get(donate::config))
         .route(DONATE_MINE_PATH, get(donate::mine))
         .fallback(api::not_found)

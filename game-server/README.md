@@ -584,6 +584,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |
 | Tự động đánh quái: giờ miễn phí mỗi ngày, Bùa Tự Động, cấp mở, đếm giờ khi chạy | [auto.md](docs/rules/auto.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |
+| Quên mật khẩu qua Gmail trên web: mã 6 số gửi qua Resend, cấu hình (công tắc, key, địa chỉ gửi) trên trang quản trị | [recover.md](docs/rules/recover.md) |
 | Kiểm tra thiết bị: root, jailbreak, giả lập, Frida, hook, debugger, công cụ gian lận; client báo, server lưu và mở cảnh báo, nhắc người chơi một lần mỗi phiên | [device.md](docs/rules/device.md) |
 | Database, transaction, thứ tự khoá | [storage.md](docs/rules/storage.md) |
 | Quy ước trên dây ngoài bảng Giao thức | [protocol.md](docs/rules/protocol.md) |

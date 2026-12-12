@@ -13,6 +13,7 @@ mod clan;
 mod config;
 mod device;
 mod donate;
+mod email;
 mod friends;
 mod gift;
 mod gold_bar;

@@ -43,6 +43,8 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 toml = "1.2.3"
 libc = "0.2"
 serde_json = "1.0"
+# Gửi email qua API HTTP của Resend (crates/server/src/email.rs); rustls với ring, không cần OpenSSL hay cmake.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 # Enum ↔ mã/khoá, liệt kê mọi biến thể cho test (docs/rules/code.md).
 strum = { version = "0.28", features = ["derive"] }
 # Lời hiển thị theo ngôn ngữ, file crates/i18n/locales/<nghiệp vụ>/<ngôn ngữ>.toml (docs/rules/i18n.md).

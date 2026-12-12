@@ -29,13 +29,14 @@ Zalo và Facebook còn có nút nổi cố định ở góc phải dưới trên
 
 ## Đăng ký, đăng nhập, tài khoản
 
-Ba trang gọi API công khai của game-server cùng tên miền (`/api/v1/...`, chi tiết ở
+Các trang gọi API công khai của game-server cùng tên miền (`/api/v1/...`, chi tiết ở
 [game-server/docs/rules/public-api.md](../game-server/docs/rules/public-api.md)):
 
 | Trang | Làm gì |
 |---|---|
 | `/dang-ky` (`RegisterForm.tsx`) | 6 ô như form trong game; kiểm trước trên trình duyệt bằng `src/lib/account.ts` (cùng luật, cùng câu báo với `game-server/crates/core/src/rules/`, đổi luật thì đổi cả hai), lỗi server tô đúng ô (`details.field`); xong thì hiện nút tải game, Đăng nhập trên web và nhóm Zalo |
 | `/dang-nhap` (`LoginForm.tsx`) | tên + mật khẩu như trong game; server đặt cookie phiên HttpOnly (`Path=/api`, 7 ngày), trang không đọc được; xong thì sang `/tai-khoan` |
+| `/quen-mat-khau` (`ForgotForm.tsx`) | hỏi `GET /api/v1/account/forgot` (`enabled`), tắt hay không hỏi được thì chỉ báo "Chức năng quên mật khẩu đang tắt, hãy liên hệ quản trị viên" (kèm Thử lại khi lỗi mạng, nút Zalo, về Đăng nhập). Bước 1: tên đăng nhập → `POST /account/forgot`, server gửi mã 6 số tới Gmail của tài khoản, trang báo "Đã gửi mã 6 số tới {email đã che}. Mã có hạn 15 phút." Bước 2 (cùng trang): mã 6 số (bàn phím số, `one-time-code`), mật khẩu mới + nhập lại (cùng luật `checkPassword`/`checkConfirm` với form đăng ký) → `POST /account/reset`; lỗi có `details.field` (`code`/`password`/`confirm`) hiện dưới ô, còn lại ở trên nút. Nút Gửi lại mã khoá và đếm ngược theo `resendAfter` (429 thì theo header `Retry-After`); 503 chuyển sang lời báo tắt. Xong thì báo đã đổi + nút Đăng nhập (mật khẩu cũ và phiên web cũ của tài khoản hết hiệu lực). Form Đăng nhập có link "Quên mật khẩu?" tới đây. Hàm gọi API ở `src/lib/session.ts` (`getForgotStatus`, `requestResetCode`, `resetPassword`) |
 | `/tai-khoan` (`AccountView.tsx`, `noindex`) | đọc `/api/v1/account/me`: thông tin tài khoản, nhân vật (cấp, hệ, tiền, bản đồ, đang trong game); 401 thì sang `/dang-nhap`; nút Đăng xuất; dải Donate ở đầu trang (lời mời + nút tới `/donate`, ẩn khi donate tắt) |
 | `/donate` (`DonateView.tsx`, `noindex`) | Donate: đọc `/api/v1/donate/config` và `/donate/mine`; chọn số tiền (mức gợi ý hay số khác), mã VietQR (`img.vietqr.io`, `.svg` vì `.png` chuyển hướng không có CORS) có sẵn số tiền + nội dung chuyển khoản của tài khoản, nút Chép, Lưu ảnh QR; hiện mã thì hỏi lại `/mine` mỗi 5 s trong 10 phút (thẻ ẩn thì dừng, mở lại thì hỏi ngay), lần mới hay lần đang chờ chuyển sang "Đã nhận" thì hiện lời cảm ơn (mở trang khi lần vừa nhận chưa quá 15 phút cũng cảm ơn; đã cảm ơn thì nhớ trong `sessionStorage`). Số tiền 1 tỉ trở xuống; mức gợi ý không cần là bội của bước. Không hiện lịch sử donate. Chưa đăng nhập thì sang `/dang-nhap?next=/donate`; tắt thì báo "Donate chưa mở". Trang chỉ gọi là donate, không nhắc tiền trong game |
 

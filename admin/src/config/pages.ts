@@ -110,6 +110,7 @@ const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'Cla
 const ClanCorePage = lazyPage(() => import('@/pages/rules/ClanCorePage'), 'ClanCorePage')
 const ClanSiegePage = lazyPage(() => import('@/pages/rules/ClanSiegePage'), 'ClanSiegePage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
+const EmailSettingsPage = lazyPage(() => import('@/pages/email/EmailSettingsPage'), 'EmailSettingsPage')
 
 /**
  * Menu bên trái, route (routes/router.tsx), tiêu đề đầu trang và màn "Tổng quan cấu hình" (/config) cùng đọc từ đây
@@ -445,7 +446,10 @@ export const MENU: MenuGroup[] = [
     id: 'system',
     label: 'Hệ thống',
     icon: SettingOutlined,
-    pages: [{ path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage }],
+    pages: [
+      { path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage },
+      { path: '/email', perm: 'accounts', label: 'Gửi email', title: 'Gửi email: quên mật khẩu (Resend)', icon: MailOutlined, page: EmailSettingsPage },
+    ],
   },
 ]
 

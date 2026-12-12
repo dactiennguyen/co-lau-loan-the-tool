@@ -67,6 +67,8 @@ pub struct Shared {
     /// Khoá webhook ủng hộ (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`): API công khai kiểm, trang quản trị đặt và
     /// xem (`donate.rs`); `apply_saved` nạp khoá đã lưu.
     pub donate_keys: Arc<crate::donate::WebhookKeys>,
+    /// Gửi email và Quên mật khẩu (`email.rs`): cấu hình đặt trên trang quản trị, mã đặt lại; `apply_saved` nạp cấu hình.
+    pub email: Arc<crate::email::Email>,
 }
 
 impl Shared {
@@ -109,6 +111,7 @@ impl Shared {
             alerts: Arc::default(),
             clans: Arc::default(),
             donate_keys: Arc::default(),
+            email: Arc::default(),
         }
     }
 
@@ -160,6 +163,7 @@ impl Shared {
                 .await?,
         );
         crate::donate::load_webhook_key(self).await?;
+        crate::email::load_settings(self).await?;
         Ok(w)
     }
 

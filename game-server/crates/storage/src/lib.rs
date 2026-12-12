@@ -10,6 +10,7 @@ mod clan;
 mod config;
 mod device;
 mod donate;
+mod email;
 mod friends;
 mod gift;
 mod gold_bar;
@@ -42,6 +43,7 @@ pub use donate::{
     vn_day_of, AccountMatch, DonateStore, DonationDay, DonationFilter, DonationSet, DonationTotals,
     Donor, NewDonation, WebhookKeyRow,
 };
+pub use email::{EmailSettingsRow, EmailStore};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
 pub use gift::{

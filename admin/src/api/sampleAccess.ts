@@ -12,6 +12,7 @@ const RULES: Rule[] = [
   ['ANY', /^\/auth\//, []],
   ['GET', /^\/(items|items\/all|mobs|skills)$/, []],
   [any, /^\/admin-accounts(\/.*)?$/, ['accounts']],
+  [any, /^\/email-settings(\/test)?$/, ['accounts']],
   // Theo dõi
   ['GET', /^\/(dashboard\/overview|maps|players|ranking|reports|alerts)$/, ['watch.view']],
   ['GET', /^\/players\/\d+(\/(friends|mails))?$/, ['watch.view']],

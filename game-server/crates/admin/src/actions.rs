@@ -334,6 +334,7 @@ pub(crate) async fn reset_password(
                 username: user.clone(),
             }));
         }
+        a.shared.email.forget_codes(&user);
         let mut kicked = false;
         if let Some(c) = a.shared.store.character(&user).await? {
             // `Some(false)`: kết nối chưa rời kịp, không báo là đã đẩy ra (EnterGame sau đó vẫn bị chặn).

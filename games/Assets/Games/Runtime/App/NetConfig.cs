@@ -27,6 +27,11 @@ namespace Games
         public const string ResourceName = "NetConfig";
         public const string DevUri = "tcp://game-dev.anhhungloanthe.com:17777";
         public const string ProductionUri = "tcp://game.anhhungloanthe.com:7777";
+        /// <summary>Trang web của game (deploy/Caddyfile): bản production và bản dev.</summary>
+        public const string ProductionWeb = "https://anhhungloanthe.com";
+        public const string DevWeb = "https://dev.anhhungloanthe.com";
+        /// <summary>Trang Quên mật khẩu trên web (gửi mã tới Gmail, game-server/docs/rules/recover.md).</summary>
+        public const string ForgotPath = "/quen-mat-khau";
 
         const string PrefMode = "cllt.net.mode";
         const string PrefUri = "cllt.net.uri";
@@ -39,6 +44,9 @@ namespace Games
         public NetMode Mode => string.Equals(mode, nameof(NetMode.Online), StringComparison.OrdinalIgnoreCase)
             ? NetMode.Online
             : NetMode.Offline;
+
+        /// <summary>Trang web cùng môi trường với bản build: bản production mở web production, bản dev và Editor mở web dev.</summary>
+        public string WebBase => flavor == "production" ? ProductionWeb : DevWeb;
 
         public ServerUri Uri => ServerUri.TryParse(serverUri, out ServerUri u, out _) ? u : ServerUri.Parse(ServerUri.Local);
 

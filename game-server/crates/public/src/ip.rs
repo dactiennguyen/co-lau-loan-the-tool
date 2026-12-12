@@ -13,10 +13,10 @@ use axum::response::{IntoResponse, Response};
 use game_core::rules::WebError;
 
 use super::api::ApiError;
-use super::{Public, LOGIN_PATH, REGISTER_PATH};
+use super::{Public, FORGOT_PATH, LOGIN_PATH, REGISTER_PATH, RESET_PATH};
 
-/// Đường dẫn tính vào `GAME_PUBLIC_REQUESTS_PER_MIN`.
-pub const RATED: [&str; 2] = [REGISTER_PATH, LOGIN_PATH];
+/// Đường dẫn tính vào `GAME_PUBLIC_REQUESTS_PER_MIN` (chỉ `POST`: `GET /account/forgot` chỉ hỏi bật hay tắt).
+pub const RATED: [&str; 4] = [REGISTER_PATH, LOGIN_PATH, FORGOT_PATH, RESET_PATH];
 
 /// Bảng IP lớn hơn chừng này thì dọn các IP đã hồi đầy lượt; vẫn đầy thì xoá hết (IP giả không làm đầy bộ nhớ).
 const IPS_MAX: usize = 10_000;
@@ -85,7 +85,8 @@ impl Rate {
     }
 }
 
-/// Tìm IP người gọi, gắn `ClientIp`; request tới đường dẫn có băm mật khẩu (đăng ký, đăng nhập: `RATED`) trừ một lượt.
+/// Tìm IP người gọi, gắn `ClientIp`; `POST` tới đường dẫn băm mật khẩu hay gửi thư (đăng ký, đăng nhập, xin mã, đặt lại
+/// mật khẩu: `RATED`) trừ một lượt.
 /// Các đường dẫn khác rẻ (không băm) nên không tính: trang web gọi `/me` mỗi lần mở trang, nhiều người sau cùng một NAT
 /// không chặn nhau. Loopback không tính, như giới hạn theo IP của cổng game (`GAME_LIMIT_LOOPBACK=1` thì tính).
 pub(crate) async fn limit(State(p): State<Public>, mut req: Request, next: Next) -> Response {
@@ -96,7 +97,7 @@ pub(crate) async fn limit(State(p): State<Public>, mut req: Request, next: Next)
     let ip = client_ip(peer, req.headers(), p.trust_proxy);
     let counted = p.shared.limits.limits.limit_loopback || !ip.is_loopback();
     req.extensions_mut().insert(ClientIp(ip, counted));
-    if counted && RATED.contains(&req.uri().path()) {
+    if counted && req.method() == axum::http::Method::POST && RATED.contains(&req.uri().path()) {
         if let Err(wait) = p.rate.take(ip, Instant::now()) {
             let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyRequests)
                 .into_response();

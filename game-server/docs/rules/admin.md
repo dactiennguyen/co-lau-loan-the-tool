@@ -225,12 +225,26 @@ Client Unity (project đặt 04/12): đang chơi mà bị đẩy ra hay bị t�
 
 ## Đặt lại mật khẩu người chơi
 
-Game không có "Quên mật khẩu" qua email: người chơi quên mật khẩu thì quản trị viên đặt lại ở trang người chơi (`POST /accounts/{username}/password`).
+Người chơi có Gmail tự lấy lại mật khẩu trên web ([Quên mật khẩu](recover.md), bật ở [Gửi email](#gửi-email)); tài khoản cũ không có Gmail, hay khi Quên mật khẩu tắt, thì quản trị viên đặt lại ở trang người chơi (`POST /accounts/{username}/password`).
 
 - Gửi `password` (6–50 ký tự, `rules::check_password`, không có khoảng trắng ở đầu hay cuối: dán thừa dấu cách thì người chơi không đăng nhập được) thì đặt đúng mật khẩu đó; bỏ trống hay `null` thì server tạo 10 ký tự ngẫu nhiên từ `abcdefghjkmnpqrstuvwxyz23456789` (bỏ i, l, o, 0, 1 cho dễ đọc khi gửi cho người chơi) và trả về **một lần** trong `password`; không lưu ở đâu khác.
-- Băm như lúc đăng ký: muối mới 16 byte, PBKDF2-SHA256 `accounts::ITERATIONS` vòng (`accounts::new_password`, chung semaphore băm với đăng nhập), ghi đè `salt`, `hash`, `iterations` của `accounts`. Mật khẩu cũ hết dùng ngay.
+- Băm như lúc đăng ký: muối mới 16 byte, PBKDF2-SHA256 `accounts::ITERATIONS` vòng (`accounts::new_password`, chung semaphore băm với đăng nhập), ghi đè `salt`, `hash`, `iterations` của `accounts`. Mật khẩu cũ hết dùng ngay. Mã [Quên mật khẩu](recover.md) đang chờ của tài khoản cũng bỏ (`Email::forget_codes`), để ai giữ Gmail không đặt lại lần nữa bằng mã gửi trước đó.
 - Đang online thì bị đẩy ra với câu `Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại` (`AccountError::PasswordChanged`; `kicked: true` chỉ khi kết nối đã rời hẳn). Kết nối đã đăng nhập nhưng chưa vào game (màn chọn, tạo nhân vật) không bị đẩy ra ngay: EnterGame so băm mật khẩu lúc đăng nhập (`Conn::login_hash`) với băm trong database, khác thì gửi Error cùng câu đó và đóng kết nối (như khoá tài khoản). Client đã ghi nhớ mật khẩu cũ thì lần đăng nhập sau báo sai mật khẩu, người chơi gõ mật khẩu mới.
 - Lịch sử thao tác ghi `account.password` với `request = {generated}` và kết quả `{username, generated, kicked}`: **không** ghi mật khẩu (không dùng `done` như lệnh khác).
+
+## Gửi email
+
+Menu Hệ thống → Gửi email (chỉ Super admin, quyền `accounts`): công tắc Quên mật khẩu, key Resend, địa chỉ gửi, gửi thư
+thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)).
+
+| | Request | `data` |
+|---|---|---|
+| `GET /email-settings` | | `{enabled, active, sender, hasKey, keyHint, updatedAt, updatedBy, keyMin, keyMax, codeMinutes, resendSecs, sendsPerHour}`; `active` = công tắc bật và có đủ key, địa chỉ gửi; key không bao giờ trả về, chỉ `keyHint` (4 ký tự cuối) |
+| `PUT /email-settings` | `{enabled, sender, apiKey?}` (`apiKey` không gửi hay null: giữ key cũ; `""`: xoá) | như trên; 400 khi bật mà chưa có key, địa chỉ gửi sai dạng, key sai độ dài hay có dấu cách. Có hiệu lực ngay |
+| `POST /email-settings/test` | `{to}` | `{to}`; gửi thư thử bằng cấu hình đang lưu, cả khi công tắc tắt; 400 khi chưa có key, địa chỉ sai, Resend từ chối (`details.resend`: mã HTTP và lời Resend trả) |
+
+Lịch sử thao tác: `email.settings` (`request.apiKey` là `keep`, `clear`, `invalid` hay `{hint}`: không ghi key) và
+`email.test` (`{to}`).
 
 ## Số liệu vận hành
 

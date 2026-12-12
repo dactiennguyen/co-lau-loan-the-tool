@@ -2614,6 +2614,71 @@ a.social:hover svg {
 .register-done-actions a {
   width: 100%;
 }
+
+/* ---------- Quên mật khẩu (/quen-mat-khau) ---------- */
+.auth-forgot {
+  margin-top: 8px;
+  text-align: right;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.auth-forgot a {
+  color: var(--gold-300);
+  text-underline-offset: 3px;
+}
+.auth-info p {
+  margin-bottom: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(63, 191, 166, 0.65);
+  background: rgba(63, 191, 166, 0.16);
+  color: #dcfff6;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.auth-info.is-warn p {
+  margin-bottom: 0;
+  border-color: rgba(252, 208, 106, 0.65);
+  background: rgba(245, 185, 66, 0.14);
+  color: var(--cream);
+}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-300);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.field input.code-input {
+  font-size: 1.4rem;
+  font-weight: 800;
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+.register-submit.forgot-resend {
+  margin-top: 12px;
+}
+.register-submit.forgot-resend:disabled {
+  cursor: not-allowed;
+  filter: none;
+}
+.forgot-failed {
+  margin-top: 12px;
+}
+.forgot-actions {
+  margin-top: 22px;
+}
+.forgot-actions .btn-ghost {
+  width: 100%;
+}
 .register-inner.is-wide {
   grid-template-columns: 1fr;
 }
