@@ -128,6 +128,16 @@ function summary(a: AlertRow): ReactNode {
           </Typography.Text>
         </span>
       )
+    case 'too_early':
+      return (
+        <span className="num">
+          <b style={{ color: BRAND.warning }}>{formatCount(e.early)}</b> nước tới trước khi game diễn xong
+          <Typography.Text type="secondary">
+            {' '}
+            / {formatCount(e.moves)} nước trong {e.hours} giờ
+          </Typography.Text>
+        </span>
+      )
     case 'move_reject':
       return (
         <span className="num">
@@ -251,6 +261,26 @@ function Evidence({ a }: { a: AlertRow }) {
         <Typography.Text type="secondary">
           Tự động của game chờ 1 giây mỗi nước nên nhịp đo ở server luôn trên 1000 ms (người chơi thường 2,7–3,5 giây).
           Nhanh hơn ngưỡng là client đã sửa hay dùng công cụ tăng tốc.
+        </Typography.Text>
+      </Space>
+    )
+  if (a.rule === 'too_early')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Nước tới sớm trong ${e.hours} giờ`}>
+            {formatCount(e.early)} / {formatCount(e.moves)} nước ({e.battles} trận có nước sớm)
+          </Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">
+            {formatCount(e.minMoves)} nước, lề {e.marginMs} ms
+          </Descriptions.Item>
+          <Descriptions.Item label="Sớm nhất">{e.maxGapMs} ms trước khi game diễn xong</Descriptions.Item>
+          <Descriptions.Item label="Trận có nước sớm gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Server cộng thời gian hoạt cảnh tối thiểu game phải diễn trước khi mở lượt (mỗi lượt quái ít nhất khoảng 2,4
+          giây). Game thật chưa mở lượt thì chưa gửi được nước, mạng chậm hay máy yếu chỉ làm nước tới muộn hơn; tới sớm
+          là bot gửi gói thẳng hay client đã bỏ hoạt cảnh.
         </Typography.Text>
       </Space>
     )

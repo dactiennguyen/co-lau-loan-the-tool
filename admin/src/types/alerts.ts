@@ -60,6 +60,7 @@ export type AlertRule =
   | 'same_ip'
   | 'fast_actions'
   | 'auto_fast'
+  | 'too_early'
   | 'move_reject'
   | 'nonstop'
   | 'device_tamper'
@@ -135,6 +136,12 @@ export interface AlertEvidence {
   avgMedianMs?: number
   minMs?: number
   lastAt?: number
+  // too_early (hours, battles, lastAt ở trên)
+  moves?: number
+  early?: number
+  minMoves?: number
+  marginMs?: number
+  maxGapMs?: number
   // move_reject (hours, lastAt ở trên)
   count?: number
   min?: number
@@ -253,6 +260,8 @@ export interface AlertRules {
   auto_fast_ms: number
   auto_fast_min_actions: number
   auto_fast_min_battles: number
+  too_early_min_moves: number
+  too_early_margin_ms: number
   move_window_hours: number
   move_min_rejects: number
   nonstop_hours: number

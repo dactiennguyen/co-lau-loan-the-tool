@@ -5,6 +5,7 @@ mod boss;
 pub(crate) use boss::boss_over;
 use boss::{boss_end, boss_hit, boss_sync, map_boss_gone};
 
+use game_core::alerts::shown;
 use game_core::battle::rewards::{apply_result_scaled, wear_after, Rewards, PERMILLE};
 use game_core::battle::{
     mob_skills, BattleError, BattleResult, Fighter, MobAction, Side, SkillUse,
@@ -453,6 +454,9 @@ async fn start<W: AsyncWrite + Unpin>(
         started: Instant::now(),
         ready: Some(Instant::now()),
         reacts: Vec::new(),
+        floors: Vec::new(),
+        shown: 0,
+        floor: 0,
         raid: raid.map(Box::new),
     });
     if let Some(j) = boss {
@@ -488,6 +492,7 @@ pub(crate) async fn player_move<W: AsyncWrite + Unpin>(
                 f.deadline = None;
             }
             boss_hit(shared, id, f, before);
+            f.shown(shown::PLAYER_MOVE);
             let seq = next_seq(f);
             send(w, s2c::BATTLE_TURN, &turn_body(&t, &f.battle, seq)).await?;
             next(w, shared, conn, peer).await
@@ -517,10 +522,16 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     // Boss: quái hồi máu (tim, kỹ năng) không hồi máu chung.
     let shared_hp = (f.boss.is_some() || f.map_boss.is_some()).then_some(f.battle.mob.hp);
     let skills = mob_skills(&cat, mob);
+    let mut mob_acted = false;
     while let Some(a) = f.battle.mob_turn(cat.mob_ai(mob), &skills, &cat.battle) {
         if let Some(hp) = shared_hp {
             f.battle.mob.hp = hp;
         }
+        f.shown(match a {
+            MobAction::Move(_) => shown::MOB_MOVE,
+            MobAction::Cast(..) => shown::MOB_CAST,
+        });
+        mob_acted = true;
         match a {
             MobAction::Move(t) => {
                 let seq = next_seq(f);
@@ -551,6 +562,9 @@ pub(crate) async fn next<W: AsyncWrite + Unpin>(
     // Trận tính giờ: đồng hồ là của đòn quái, nước của mình không đặt lại.
     if !f.battle.timed {
         f.deadline = Some(Instant::now() + f.turn);
+    }
+    if mob_acted {
+        f.shown(shown::TURN_BACK);
     }
     f.ready();
     Ok(())
@@ -774,6 +788,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         zone,
         started,
         reacts,
+        floors,
         raid,
         ..
     }) = conn.fight.take()
@@ -916,7 +931,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         drop_percent: rates.drop_percent,
         xu_khoa_percent: rates.xu_khoa_percent,
         auto: Some(conn.auto.is_some()),
-        pace: game_core::alerts::Pace::of(&reacts),
+        pace: Fight::pace(&reacts, &floors, cat.alerts.too_early_margin_ms),
     });
     send(
         w,
@@ -966,6 +981,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         zone,
         started,
         reacts,
+        floors,
         ..
     }) = conn.fight.take()
     else {
@@ -1010,7 +1026,7 @@ pub(crate) async fn abandon(shared: &Shared, conn: &mut Conn, peer: SocketAddr) 
         drop_percent: rates.drop_percent,
         xu_khoa_percent: rates.xu_khoa_percent,
         auto: Some(conn.auto.is_some()),
-        pace: game_core::alerts::Pace::of(&reacts),
+        pace: Fight::pace(&reacts, &floors, cat.alerts.too_early_margin_ms),
     });
     let extra_wear = battle.roll_wear(&cat.battle);
     let (mob_id, dealt) = (battle.mob_id, battle.dealt);

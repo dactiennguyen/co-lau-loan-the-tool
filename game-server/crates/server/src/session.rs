@@ -279,25 +279,54 @@ pub(crate) struct Fight {
     pub(crate) ready: Option<Instant>,
     /// Nhịp tay đã đo, ms (tối đa `alerts::PACE_SAMPLES`; luật cảnh báo `fast_actions`).
     pub(crate) reacts: Vec<u32>,
+    /// Hoạt cảnh tối thiểu (ms, `alerts::shown`) của từng lần đo trong `reacts`, cùng độ dài (luật `too_early`).
+    pub(crate) floors: Vec<u32>,
+    /// Tick hoạt cảnh tối thiểu đã gửi từ lần tới lượt trước; `ready` chuyển thành `floor`.
+    pub(crate) shown: u32,
+    /// Hoạt cảnh tối thiểu của lượt đang chờ, ms.
+    pub(crate) floor: u32,
     /// Trận ở ải Tiễu phỉ: quái mang cấp người đánh (`clan::raid::mob_for`), thưởng theo `[clan_raid]`; vé lúc thách
     /// đấu (lượt, ải, quái) để trận thắng chỉ trừ đúng ải đã thách đấu.
     pub(crate) raid: Option<Box<RaidFight>>,
 }
 
 impl Fight {
-    /// Tới lượt người chơi: bắt đầu đếm nhịp tay.
+    /// Tới lượt người chơi: bắt đầu đếm nhịp tay; hoạt cảnh đã gửi từ lần trước thành sàn của lượt này. Trận tính giờ
+    /// không có sàn (đòn quái theo đồng hồ, không chờ lượt).
     pub(crate) fn ready(&mut self) {
         self.ready = Some(Instant::now());
+        let ticks = std::mem::take(&mut self.shown);
+        self.floor = if self.battle.timed {
+            0
+        } else {
+            ticks.saturating_mul(game_core::alerts::shown::TICK_MS)
+        };
     }
 
-    /// Người chơi vừa đi (nước, kỹ năng, bình đúng `seq`): ghi nhịp tay từ lúc tới lượt.
+    /// Đã gửi xuống thêm chừng này tick hoạt cảnh tối thiểu (`alerts::shown`) trước lượt kế của người chơi.
+    pub(crate) fn shown(&mut self, ticks: u32) {
+        self.shown = self.shown.saturating_add(ticks);
+    }
+
+    /// Người chơi vừa đi (nước, kỹ năng, bình đúng `seq`): ghi nhịp tay từ lúc tới lượt và sàn của lượt đó.
     pub(crate) fn acted(&mut self) {
         if let Some(t) = self.ready.take() {
             if self.reacts.len() < game_core::alerts::PACE_SAMPLES {
                 self.reacts
                     .push(t.elapsed().as_millis().min(u32::MAX as u128) as u32);
+                self.floors.push(self.floor);
             }
         }
+        self.floor = 0;
+    }
+
+    /// Nhịp tay của trận để ghi `battle_log`, đếm lần tới sớm với lề `margin_ms` (`[alerts] too_early_margin_ms`).
+    pub(crate) fn pace(
+        reacts: &[u32],
+        floors: &[u32],
+        margin_ms: u32,
+    ) -> Option<game_core::alerts::Pace> {
+        game_core::alerts::Pace::of(reacts).map(|p| p.with_early(reacts, floors, margin_ms))
     }
 }
 

@@ -42,6 +42,9 @@ pub enum AlertRule {
     /// Trận bật tự động của game mà trung vị nhịp tay dưới `auto_fast_ms`: tự động của game chờ ≥ 1 s sau khi bàn nhận
     /// nước (`BattleFlowSpec.Auto.MoveMs`), nhanh hơn thế là client sửa hay công cụ tăng tốc.
     AutoFast,
+    /// Nước, kỹ năng, bình tới server sớm hơn hoạt cảnh tối thiểu client phải diễn (`shown`): game thật chưa mở lượt thì
+    /// chưa gửi được, nên đây là bot gửi gói thẳng hay client đã sửa bỏ hoạt cảnh.
+    TooEarly,
     /// Server chặn nhiều bước đi (quá tốc, sai luật đi): sửa tốc độ, dịch chuyển.
     MoveReject,
     /// Đánh tay liền nhiều giờ không nghỉ (không kể trận lúc bật tự động của game).
@@ -63,6 +66,7 @@ impl AlertRule {
             Self::SameIp => "same_ip",
             Self::FastActions => "fast_actions",
             Self::AutoFast => "auto_fast",
+            Self::TooEarly => "too_early",
             Self::MoveReject => "move_reject",
             Self::NonStop => "nonstop",
             Self::DeviceTamper => "device_tamper",
@@ -86,7 +90,9 @@ impl AlertRule {
             Self::ExpRate => r.exp_window_minutes as u64 * 60_000,
             Self::Lucky => r.lucky_window_hours as u64 * HOUR_MS,
             Self::SameIp => r.same_ip_window_hours as u64 * HOUR_MS,
-            Self::FastActions | Self::AutoFast => r.fast_window_hours as u64 * HOUR_MS,
+            Self::FastActions | Self::AutoFast | Self::TooEarly => {
+                r.fast_window_hours as u64 * HOUR_MS
+            }
             Self::MoveReject => r.move_window_hours as u64 * HOUR_MS,
             Self::NonStop => NONSTOP_WINDOW_MS,
             Self::DeviceTamper | Self::DeviceRooted => crate::device::ALERT_SPAN_MS,
@@ -104,6 +110,7 @@ impl Msg for AlertRule {
             Self::SameIp => "admin.text.alert_rule.same_ip",
             Self::FastActions => "admin.text.alert_rule.fast_actions",
             Self::AutoFast => "admin.text.alert_rule.auto_fast",
+            Self::TooEarly => "admin.text.alert_rule.too_early",
             Self::MoveReject => "admin.text.alert_rule.move_reject",
             Self::NonStop => "admin.text.alert_rule.nonstop",
             Self::DeviceTamper => "admin.text.alert_rule.device_tamper",
@@ -265,6 +272,11 @@ pub struct AlertRules {
     pub auto_fast_min_actions: u32,
     /// Báo khi có ít nhất chừng này trận tự động nhanh trong `fast_window_hours` giờ.
     pub auto_fast_min_battles: u32,
+    /// Báo khi trong `fast_window_hours` giờ có từ chừng này nước (nước, kỹ năng, bình) tới sớm hơn hoạt cảnh tối thiểu
+    /// (`shown`) quá `too_early_margin_ms`; 0 là tắt.
+    pub too_early_min_moves: u32,
+    /// Nước tới sớm hơn hoạt cảnh tối thiểu quá chừng này ms mới tính là sớm (0–5000): bù làm tròn tick của client.
+    pub too_early_margin_ms: u32,
     /// Bước đi bị server chặn (Nhật ký `move_reject`) trong chừng này giờ gần nhất (1–168).
     pub move_window_hours: u32,
     /// Báo khi bị chặn từ chừng này bước trở lên.
@@ -313,6 +325,8 @@ impl Default for AlertRules {
             auto_fast_ms: 900,
             auto_fast_min_actions: 3,
             auto_fast_min_battles: 10,
+            too_early_min_moves: 300,
+            too_early_margin_ms: 300,
             move_window_hours: 1,
             move_min_rejects: 60,
             nonstop_hours: 8,
@@ -411,6 +425,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.auto_fast_min_battles == 0 {
         out.push("alerts: auto_fast_min_battles cần ≥ 1".into());
     }
+    if r.too_early_margin_ms > 5_000 {
+        out.push("alerts: too_early_margin_ms cần 0–5000".into());
+    }
     if !(1..=168).contains(&r.move_window_hours) {
         out.push("alerts: move_window_hours cần 1–168".into());
     }
@@ -489,6 +506,10 @@ pub struct Pace {
     pub median_ms: u32,
     /// Độ lệch chuẩn.
     pub sd_ms: u32,
+    /// Số lần tới sớm hơn hoạt cảnh tối thiểu (`shown`) quá `too_early_margin_ms` (migration 0065; dòng cũ là 0).
+    pub early: u32,
+    /// Lần sớm nhất: hoạt cảnh tối thiểu trừ nhịp tay, ms (0 khi không có lần sớm).
+    pub early_gap_ms: u32,
 }
 
 impl Pace {
@@ -512,8 +533,39 @@ impl Pace {
             min_ms: v[0],
             median_ms: median,
             sd_ms: var.sqrt().round().min(u32::MAX as f64) as u32,
+            early: 0,
+            early_gap_ms: 0,
         })
     }
+
+    /// Đếm lần tới sớm: `floors[i]` là hoạt cảnh tối thiểu (ms) của lần đo `ms[i]`; sớm khi `ms[i] + margin_ms < floors[i]`.
+    pub fn with_early(mut self, ms: &[u32], floors: &[u32], margin_ms: u32) -> Self {
+        for (&m, &f) in ms.iter().zip(floors) {
+            if m.saturating_add(margin_ms) < f {
+                self.early += 1;
+                self.early_gap_ms = self.early_gap_ms.max(f - m);
+            }
+        }
+        self
+    }
+}
+
+/// Hoạt cảnh tối thiểu client phải diễn trước khi mở lượt cho người chơi, tính theo tick 40 ms của máy trạng thái trận
+/// (`games/.../BattleFlowSpec.cs`, docs/rules/admin.md#cảnh-báo-bất-thường). Chỉ lấy phần chắc chắn có (mỗi đợt ăn quân
+/// chỉ tính `ClearWait`, bỏ thời gian rơi, chờ sau kỹ năng, bình) nên số này luôn nhỏ hơn thời gian thật: client đếm
+/// tick theo đồng hồ, chậm (máy yếu, về nền) thì bỏ tick chứ không bao giờ diễn nhanh hơn.
+pub mod shown {
+    /// Một tick (`BattleFlowSpec.TickMs`).
+    pub const TICK_MS: u32 = 40;
+    /// Nước của người chơi: ít nhất một đợt ăn quân (`ClearWait` 8).
+    pub const PLAYER_MOVE: u32 = 8;
+    /// Một nước quái: biển lượt quái (`TurnWaitMob` 15) + con trỏ lướt (`Mob.GlidePause` 20) + đổi chỗ (`SwapWait` 4) + một
+    /// đợt ăn quân (`ClearWait` 8).
+    pub const MOB_MOVE: u32 = 15 + 20 + 4 + 8;
+    /// Một kỹ năng của quái: biển lượt quái (`TurnWaitMob` 15).
+    pub const MOB_CAST: u32 = 15;
+    /// Trả lượt về người chơi sau lượt quái: biển lượt (`TurnWaitPlayer` 5).
+    pub const TURN_BACK: u32 = 5;
 }
 
 /// Nhịp tay của một nhân vật trong khoảng: các trường đầu chỉ tính trận có ít nhất `fast_min_actions` lần đo, các trường
@@ -544,6 +596,22 @@ pub struct PaceGroup {
     pub auto_min_ms: u32,
     /// Trận tự động nhanh gần nhất.
     pub auto_last_at: u64,
+}
+
+/// Nước tới sớm của một nhân vật trong khoảng (cột `early` của `battle_log`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EarlySum {
+    pub character_id: i64,
+    /// Trận có nước tới sớm.
+    pub battles: u64,
+    /// Lần đo nhịp tay của mọi trận đo được trong khoảng.
+    pub moves: u64,
+    /// Nước tới sớm.
+    pub early: u64,
+    /// Lần sớm nhất (hoạt cảnh tối thiểu trừ nhịp tay), ms.
+    pub max_gap_ms: u32,
+    /// Trận có nước sớm gần nhất.
+    pub last_at: u64,
 }
 
 /// Bước đi bị chặn của một nhân vật trong khoảng (Nhật ký `move_reject`), theo lý do.
@@ -1039,6 +1107,32 @@ pub fn auto_fast(r: &AlertRules, rows: &[PaceGroup]) -> Vec<Found> {
                 "avgMedianMs": g.auto_avg_median_ms,
                 "minMs": g.auto_min_ms,
                 "lastAt": g.auto_last_at,
+            }),
+        })
+        .collect()
+}
+
+/// Nước tới sớm hơn hoạt cảnh tối thiểu: từ `too_early_min_moves` nước trở lên trong `fast_window_hours` giờ (0 là tắt).
+/// Game thật không gửi được nước trước khi diễn xong nên không bắt nhầm người chơi thật; mức Cao.
+pub fn too_early(r: &AlertRules, rows: &[EarlySum]) -> Vec<Found> {
+    if r.too_early_min_moves == 0 {
+        return Vec::new();
+    }
+    rows.iter()
+        .filter(|g| g.early >= r.too_early_min_moves as u64)
+        .map(|g| Found {
+            rule: AlertRule::TooEarly,
+            character_id: g.character_id,
+            severity: Severity::High,
+            evidence: json!({
+                "hours": r.fast_window_hours,
+                "battles": g.battles,
+                "moves": g.moves,
+                "early": g.early,
+                "minMoves": r.too_early_min_moves,
+                "marginMs": r.too_early_margin_ms,
+                "maxGapMs": g.max_gap_ms,
+                "lastAt": g.last_at,
             }),
         })
         .collect()

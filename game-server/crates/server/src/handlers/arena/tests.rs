@@ -574,6 +574,9 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        floors: Vec::new(),
+        shown: 0,
+        floor: 0,
         raid: None,
     });
     adopt(&sh, &mut ca).await;
@@ -715,6 +718,9 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        floors: Vec::new(),
+        shown: 0,
+        floor: 0,
         raid: None,
     });
     presence::update(&sh, &mut cb, None, None, None);
