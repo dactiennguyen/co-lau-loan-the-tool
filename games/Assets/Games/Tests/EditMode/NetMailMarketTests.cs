@@ -274,7 +274,8 @@ namespace Games.Tests
             public long PlayerId(string name)
             {
                 string body = _http.GetStringAsync(_base + "/players?q=" + Uri.EscapeDataString(name)).GetAwaiter().GetResult();
-                Match m = Regex.Match(body, "\"id\"\\s*:\\s*(\\d+)\\s*,\\s*\"name\"\\s*:\\s*\"" + Regex.Escape(name) + "\"");
+                // Giữa "id" và "name" có thể có trường khác (gameId), miễn cùng một dòng người chơi.
+                Match m = Regex.Match(body, "\"id\"\\s*:\\s*(\\d+)\\s*,[^{}]*?\"name\"\\s*:\\s*\"" + Regex.Escape(name) + "\"");
                 Assert.IsTrue(m.Success, $"Không thấy nhân vật {name}: {body}");
                 return long.Parse(m.Groups[1].Value);
             }
