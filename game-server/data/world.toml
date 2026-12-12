@@ -62,10 +62,10 @@ vitality_per_level = 1
 defense_per_agility = 0.5       # P.Thủ = ⌊Thân Pháp / 2⌋ + đồ
 crit_base = 5.0                 # Chí mạng % = ⌊min(5 + Thân Pháp / crit_agility_divisor (8 cả ba hệ), 30)⌋ + đồ
 crit_base_max = 30.0            # Thân Pháp 615 ra 30 + 13 của đồ = 43 [Đo MN1, 30/11; 1 mẫu]; Thân Pháp ≤ 127 khớp không chặn
-heart_per_vitality = 0.116667   # HP mỗi viên tim = 0,35/3 × Thể Lực
-yin_per_sqrt_inner = 0.62       # nội lực mỗi viên âm dương = 1,86/3 × √Nội Lực
-peach_base = 4.133333           # nộ mỗi viên đào = (12,4 + Cường Lực / 10,3) / 3
-peach_per_power = 0.032362
+heart_per_vitality = 0.35       # HP mỗi viên tim = 0,35 × Thể Lực (chủ game chọn; game gốc 0,35/3)
+yin_per_sqrt_inner = 0.35       # nội lực mỗi viên âm dương = 0,35 × √Nội Lực (chủ game chọn; game gốc 1,86/3)
+peach_base = 2.0                # nộ mỗi viên đào = 2 + 0,03 × Cường Lực (chủ game chọn; game gốc (12,4 + Cường Lực / 10,3) / 3)
+peach_per_power = 0.03
 mp_max = 100                    # thanh nội lực trong trận (100 = 4 thành); vào trận là 0, hết trận là mất
 
 # Hệ: start là tiềm năng ở cấp 1. Tấn công = ⌊attack_mul × attack_stat + attack_power_mul × Cường Lực +
@@ -77,32 +77,33 @@ name = "Hỏa"
 start = [20, 10, 10, 10]
 attack_stat = "power"
 attack_mul = 1.0
-hp_per_vitality = 6
+hp_per_vitality = 12
+accuracy_per_agility = 2.0
+evasion_per_agility = 1.0
+crit_agility_divisor = 8.0
+attack_power_mul = 0.2
+
+[[element]]
+id = 2
+name = "Lôi"
+start = [10, 20, 10, 10]        # chủ game chọn; game gốc Nội Lực 20 = [10, 10, 20, 10] (nhân vật Lôi cấp 3: [11, 10, 20, 12])
+attack_stat = "agility"
+attack_mul = 0.8
+attack_power_mul = 0.5          # chủ game chọn; game gốc 0,15625: ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋, khớp 36/36 lần chụp
+hp_per_vitality = 10
 accuracy_per_agility = 3.0
 evasion_per_agility = 2.0
 crit_agility_divisor = 8.0
 
 [[element]]
-id = 2
-name = "Lôi"
-start = [10, 10, 20, 10]        # Nội Lực 20 (nhân vật Lôi cấp 3: [11, 10, 20, 12])
-attack_stat = "agility"
-attack_mul = 0.8
-attack_power_mul = 0.15625      # ⌊0,8 × Thân Pháp + 0,15625 × Cường Lực⌋, khớp 36/36 lần chụp
-hp_per_vitality = 4
-accuracy_per_agility = 3.0
-evasion_per_agility = 1.5
-crit_agility_divisor = 8.0
-
-[[element]]
 id = 4
 name = "Thủy"
-start = [10, 20, 10, 10]
+start = [10, 10, 20, 10]
 attack_stat = "inner"
 attack_mul = 1.3
-hp_per_vitality = 5
-accuracy_per_agility = 2.0
-evasion_per_agility = 3.0
+hp_per_vitality = 8
+accuracy_per_agility = 1.0
+evasion_per_agility = 2.0
 crit_agility_divisor = 8.0
 
 # Vật phẩm. stack: số lượng tối đa một ô. price: giá mua ở cửa hàng; sell: giá cửa hàng mua lại (0 là không bán
@@ -764,30 +765,30 @@ areas = { width = 2, height = 2, min = [2, 3, 3, 4, 5, 6, 6, 8, 8, 9, 10, 10, 10
 [battle]
 turn_secs = 30          # mỗi lượt của người chơi; hết giờ mất lượt
 rage_full = 100         # nộ đầy thì đòn kiếm sau gấp đôi rồi về 0
-level_gap = 0.0175      # mỗi cấp chênh đổi 1,75% sát thương
-defense_k = 200.0
-miss_scale = 130.0
-miss_mode = "logistic"  # "logistic" như game gốc, "ratio" theo tỉ lệ (có trần miss_max)
+level_gap = 0.01        # mỗi cấp chênh đổi 1% sát thương (chủ game chọn; game gốc 1,75%)
+defense_k = 1000.0
+miss_scale = 500.0
+miss_mode = "ratio"  # "logistic" như game gốc, "ratio" theo tỉ lệ (có trần miss_max)
 miss_k = 3.0            # ratio: Chính xác nặng gấp bấy nhiêu Né tránh (3: bằng nhau hụt ¼ miss_max)
-miss_min = 0            # % hụt tối thiểu, tối đa của mọi đòn; 0 và 100 = không chặn (game gốc)
-miss_max = 100
-skill_miss_rate = 0     # % tỉ lệ hụt đòn kiếm áp cho kỹ năng có K; 0 = kỹ năng luôn trúng (game gốc), 100 = né như đòn kiếm
+miss_min = 5            # % hụt tối thiểu, tối đa của mọi đòn; 0 và 100 = không chặn (game gốc)
+miss_max = 50
+skill_miss_rate = 100     # % tỉ lệ hụt đòn kiếm áp cho kỹ năng có K; 0 = kỹ năng luôn trúng (game gốc), 100 = né như đòn kiếm
 crit_multiplier = 1.5    # đòn kiếm chí mạng × 1,5 [Đo]
 crit_cap = 100           # trần % chí mạng mọi đòn (kiếm, kỹ năng); 100 = không trần
-crit_mode = "flat"       # "flat" = Chí mạng bên đánh (game gốc); "ratio" = × crit_k / (crit_k + Chí mạng bên bị đánh)
+crit_mode = "ratio"       # "flat" = Chí mạng bên đánh (game gốc); "ratio" = × crit_k / (crit_k + Chí mạng bên bị đánh)
 crit_k = 100.0           # ratio: bên bị đánh có bấy nhiêu Chí mạng thì Chí mạng bên đánh còn một nửa (docs/rules/battle.md#công-thức-chí-mạng)
 # Chí mạng kỹ năng (project đặt 11/12, chủ game; docs/rules/battle.md#chí-mạng-kỹ-năng). Game gốc: kỹ năng có K không
 # bao giờ chí mạng [Đo] = skill_crit_rate 0. skill_crit_rate = % Chí mạng của bên đánh áp cho kỹ năng (100 = như đòn kiếm).
-skill_crit_rate = 0
-skill_crit_multiplier = 1.5
+skill_crit_rate = 100
+skill_crit_multiplier = 1.2
 skill_crit_on_k = true   # chí mạng nhân cả K; false = chỉ phần kiếm W × (3 + số kiếm)
-exp_per_drop = 2        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng)
-exp_per_star = 4        # EXP mỗi ngôi sao
-mob_exp_mul = 1.113      # EXP gốc của quái không khai exp = round(1,113 × cấp^1,522) (cấp 46: 378)
-mob_exp_pow = 1.522
+exp_per_drop = 4        # EXP mỗi giọt nước (chỉ người chơi, nhận khi thắng; chủ game chọn, game gốc 2)
+exp_per_star = 8        # EXP mỗi ngôi sao (chủ game chọn, game gốc 4)
+mob_exp_mul = 0.5        # EXP gốc của quái không khai exp = round(0,5 × cấp^1,5) (chủ game chọn; game gốc 1,113 × cấp^1,522, cấp 46: 378)
+mob_exp_pow = 1.5
 exp_gap_penalty = 0.01   # cao hơn quái mỗi cấp: EXP gốc giảm 1% (sao, giọt nước giữ nguyên)
 exp_gap_bonus = 0.025    # thấp hơn quái mỗi cấp: EXP gốc thêm 2,5%, tối đa 8 cấp
-exp_bonus_levels = 8
+exp_bonus_levels = 10
 reward_max_gap = 20      # cao hơn quái quá 20 cấp: thắng không được EXP, Xu nào
 lose_hp_percent = 100   # thua thì hồi đầy HP (game gốc: 243/259 trận sau trận thua bắt đầu đầy HP)
 lose_exp_mul = 0.615    # và mất round(0,615 × cấp^1,36) EXP: cấp 15 mất 25, cấp 40 mất 93, cấp 115 mất 391
@@ -799,31 +800,31 @@ revive_hp_percent = 30   # dòng hồi sinh của cánh: HP về 0 thì bốc x%
 # Độ khôn quái khi đổi viên (game-server/docs/rules/battle.md#quái-chọn-nước). Quái không khai ai chọn nước theo bậc đầu
 # có max_level ≥ cấp quái; boss = true theo [ai_boss]. piece: kiếm, tim, âm dương, đào, giọt, sao, vàng. Độ khôn (0% chọn
 # bừa, 100% luôn chọn nước tốt nhất) ước bằng match3::smartness. Trang quản trị sửa được (khoá mob_ai, kéo thanh %).
-[[ai_tier]]   # cấp 1–9: 20%, dễ cho người mới (chủ game chọn 09/12, khác game gốc)
-max_level = 9
-ai = { piece = [0.262, 0.209, 0.161, 0.114, 0.027, 0.016, 0.012], cascade = -0.023, extra_turn = 0.714, first_found = 0.508 }
+[[ai_tier]]   # cấp 1–10 (độ khôn chủ game đặt trong admin, khác game gốc)
+max_level = 10
+ai = { piece = [0.132, 0.105, 0.081, 0.057, 0.014, 0.008, 0.006], cascade = -0.012, extra_turn = 0.36, first_found = 0.256 }
 
-[[ai_tier]]   # cấp 10–29: 40% (fit trên quái game gốc cấp 7–29, đo được 33–45%)
-max_level = 29
-ai = { piece = [0.539, 0.429, 0.331, 0.234, 0.055, 0.033, 0.024], cascade = -0.048, extra_turn = 1.47, first_found = 1.045 }
+[[ai_tier]]   # cấp 11–50 (chủ game đặt; game gốc cấp 7–29 đo được 33–45%)
+max_level = 50
+ai = { piece = [0.723, 0.575, 0.444, 0.314, 0.074, 0.044, 0.032], cascade = -0.064, extra_turn = 1.971, first_found = 1.401 }
 
-[[ai_tier]]   # cấp 30–46: 48% (game gốc 50–53%)
-max_level = 46
-ai = { piece = [0.582, 0.446, 0.282, 0.217, -0.055, -0.024, -0.053], cascade = -0.073, extra_turn = 1.856, first_found = 0.754 }
+[[ai_tier]]   # cấp 51–100 (chủ game đặt; game gốc cấp 30–46: 50–53%)
+max_level = 100
+ai = { piece = [1.095, 0.849, 0.657, 0.479, 0.007, 0.003, 0.011], cascade = -0.113, extra_turn = 3.157, first_found = 1.277 }
 
-[[ai_tier]]   # cấp 47–83: 60% (game gốc 62–66%)
-max_level = 83
-ai = { piece = [0.827, 0.641, 0.496, 0.362, 0.005, 0.002, 0.008], cascade = -0.085, extra_turn = 2.385, first_found = 0.965 }
+[[ai_tier]]   # cấp 101–150 (chủ game đặt; game gốc cấp 47–83: 62–66%)
+max_level = 150
+ai = { piece = [1.596, 1.213, 0.817, 0.61, 0.103, 0.126, 0.08], cascade = -0.128, extra_turn = 4.535, first_found = 1.486 }
 
-[[ai_tier]]   # cấp 84 trở lên: 75% (game gốc 79–81%)
+[[ai_tier]]   # cấp 151 trở lên (chủ game đặt; game gốc cấp 84 trở lên: 79–81%)
 max_level = 65535
-ai = { piece = [1.3, 0.988, 0.666, 0.497, 0.084, 0.103, 0.065], cascade = -0.104, extra_turn = 3.695, first_found = 1.211 }
+ai = { piece = [4.136, 3.143, 2.119, 1.581, 0.267, 0.328, 0.207], cascade = -0.331, extra_turn = 11.756, first_found = 3.853 }
 
-[ai_boss]     # boss bản đồ, mọi cấp: 78% (game gốc 80–86%)
-piece = [1.558, 1.119, 0.766, 0.564, 0.028, 0.052, 0.045]
-cascade = -0.118
-extra_turn = 4.199
-first_found = 1.459
+[ai_boss]     # boss bản đồ, mọi cấp (chủ game đặt; game gốc 80–86%)
+piece = [64.0, 64.0, 64.0, 64.0, 0.0, 0.0, 0.0]
+cascade = 0.0
+extra_turn = 640.0
+first_found = 0.0
 
 # Thanh vàng (docs/rules/gold-bar.md; khác game gốc): thỏi vàng ăn được trong trận thắng quái không trả Xu mà cộng điểm
 # vào thanh vàng của nhân vật; thanh đủ cap điểm thì tự đổi thưởng, trừ đúng cap, phần dư giữ lại. Lần đổi đầu tiên của
@@ -856,9 +857,9 @@ npc = 102
 per_day = 3
 reward_step = 10
 rewards = [
-  { level = 30, exp = 727, xu = 590 },
-  { level = 40, exp = 993, xu = 700 },
-  { level = 80, exp = 1740, xu = 1010 },
+  { level = 10, exp = 500, plain_xu = 0, xu = 2000 },
+  { level = 20, exp = 1000, plain_xu = 0, xu = 4000 },
+  { level = 30, exp = 2000, plain_xu = 0, xu = 10000 },
 ]
 
 [[daily.quest]]
@@ -918,15 +919,15 @@ reelement = [
   { min_level = 51, stones = 3 },
   { min_level = 101, stones = 10 },
 ]
-ring_rate = 50
+ring_rate = 70
 ring_tiers = [375, 402, 405, 408, 748, 749]
 steps = [
   { cap = 80, fee_armor = 8, fee_ring = 10, fee_weapon = 30, luong = 5, need = 6, need_armor = 0, need_weapon = 0, typed = false },
   { cap = 75, fee_armor = 18, fee_ring = 23, fee_weapon = 70, luong = 5, need = 9, need_armor = 0, need_weapon = 0, typed = false },
   { cap = 70, fee_armor = 50, fee_ring = 83, fee_weapon = 205, luong = 5, need = 50, need_armor = 0, need_weapon = 0, typed = false },
-  { cap = 65, fee_armor = 210, fee_ring = 395, fee_weapon = 975, luong = 5, need = 256, need_armor = 132, need_weapon = 640, typed = false },
-  { cap = 60, fee_armor = 290, fee_ring = 500, fee_weapon = 1350, luong = 5, need = 320, need_armor = 180, need_weapon = 864, typed = false },
-  { cap = 55, fee_armor = 405, fee_ring = 800, fee_weapon = 2100, luong = 10, need = 512, need_armor = 0, need_weapon = 1344, typed = false },
+  { cap = 65, fee_armor = 210, fee_ring = 395, fee_weapon = 975, luong = 5, need = 256, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 60, fee_armor = 290, fee_ring = 500, fee_weapon = 1350, luong = 5, need = 320, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 55, fee_armor = 405, fee_ring = 800, fee_weapon = 2100, luong = 10, need = 512, need_armor = 0, need_weapon = 0, typed = true },
   { cap = 50, fee_armor = 1300, fee_ring = 1625, fee_weapon = 4300, luong = 15, need = 1024, need_armor = 0, need_weapon = 0, typed = true },
   { cap = 45, fee_armor = 3085, fee_ring = 3856, fee_weapon = 10204, luong = 20, need = 5120, need_armor = 0, need_weapon = 0, typed = true },
   { cap = 40, fee_armor = 6885, fee_ring = 8608, fee_weapon = 22776, luong = 25, need = 10240, need_armor = 0, need_weapon = 0, typed = true },
@@ -1000,7 +1001,9 @@ xu = 1710
 xu_khoa = true
 level = 21
 output = { slot = "hat", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [592, 610]
+quality = 1
 
 [[craft]]
 id = 2
@@ -1010,7 +1013,10 @@ inputs = [[593, 24], [611, 24]]
 xu = 18900
 level = 51
 output = { slot = "hat", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [593, 611]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 3
@@ -1020,10 +1026,13 @@ inputs = [[594, 24], [612, 24]]
 xu = 64300
 level = 101
 output = { slot = "hat", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [594, 612]
+quality = 1
 
 # Nón Bậc IV [project đặt]: như Nón Bậc III, nguyên liệu Bậc 4 cùng họ (Da 595, Linh Thạch 613) × 48, 300.000 Xu, cấp 151;
 # ra Nón cấp 151 đúng giới của 6 bộ 151 (món 750–797).
+
 [[craft]]
 id = 24
 group = 0
@@ -1043,7 +1052,9 @@ xu = 1890
 xu_khoa = true
 level = 21
 output = { slot = "armor", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [592, 604]
+quality = 1
 
 [[craft]]
 id = 5
@@ -1053,7 +1064,10 @@ inputs = [[593, 24], [605, 24]]
 xu = 20800
 level = 51
 output = { slot = "armor", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [593, 605]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 6
@@ -1063,11 +1077,14 @@ inputs = [[594, 24], [606, 24]]
 xu = 70700
 level = 101
 output = { slot = "armor", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [594, 606]
+quality = 1
 
 # Áo Bậc IV [project đặt]: Da 595 + Gỗ 607 × 48, 300.000 Xu, cấp 151; ra Áo cấp 151 đúng giới của 6 bộ 151.
+
 [[craft]]
-id = 25
+id = 29                                   # mã 25 cũ; 25 nay là Băng Kiếm như production (12/12)
 group = 0
 name = "Áo Bậc IV"
 inputs = [[595, 48], [607, 48]]
@@ -1085,7 +1102,9 @@ xu = 2400
 xu_khoa = true
 level = 21
 output = { slot = "weapon", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [598, 604]
+quality = 1
 
 [[craft]]
 id = 8
@@ -1095,7 +1114,10 @@ inputs = [[599, 24], [605, 24]]
 xu = 26500
 level = 51
 output = { slot = "weapon", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [599, 605]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 9
@@ -1105,20 +1127,25 @@ inputs = [[600, 24], [606, 24]]
 xu = 90000
 level = 101
 output = { slot = "weapon", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [600, 606]
+quality = 1
 
-# Vũ khí Bậc IV [project đặt]: 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (rơi ở rương Luyện Ngục tầng 5–6, nhóm nguyen_lieu_4), 300.000 Xu
-# (chỉ Xu như Bậc II, III), cấp 151, ra một trong 5 vũ khí cấp 151 (món 738, 740–743; Bảo Liên Đăng 739 không ra từ
-# công thức [project đặt], món vẫn giữ). Mã 23 là mã trống kế tiếp (16 để trống có chủ ý). Game gốc không có bậc này.
+# Vũ khí Bậc IV [project đặt; số theo admin production 12/12]: 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu (chỉ Xu như
+# Bậc II, III), cấp 151, ra một vũ khí ngẫu nhiên cấp 151 như Bậc I–III. Mã 23 là mã trống kế tiếp (16 để trống có chủ
+# ý). Game gốc không có bậc này.
+
 [[craft]]
 id = 23
 group = 0
 name = "Vũ khí Bậc IV"
-inputs = [[601, 48], [607, 48]]
+inputs = [[600, 48], [606, 48]]
 xu = 300000
 level = 151
-output = { slot = "weapon", level = 151, items = [[738, 2000], [740, 2000], [741, 2000], [742, 2000], [743, 2000]] }
-quality_weights = [0, 0, 90, 10]
+output = { slot = "weapon", level = 151 }
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [600, 606]
+quality = 1
 
 [[craft]]
 id = 10
@@ -1129,7 +1156,9 @@ xu = 2140
 xu_khoa = true
 level = 21
 output = { slot = "ring", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [598, 610]
+quality = 1
 
 [[craft]]
 id = 11
@@ -1139,7 +1168,10 @@ inputs = [[599, 24], [611, 24]]
 xu = 23700
 level = 51
 output = { slot = "ring", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [599, 611]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 12
@@ -1149,10 +1181,13 @@ inputs = [[600, 24], [612, 24]]
 xu = 80400
 level = 101
 output = { slot = "ring", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [600, 612]
+quality = 1
 
 # Nhẫn Bậc IV [project đặt]: Quặng 601 + Linh Thạch 613 × 48, 300.000 Xu, cấp 151; ra Nhẫn cấp 151 (chung hai giới) của 6 bộ
 # 151. Nhẫn Luyện Ngục 748, 749 (cấp 151, fixed) không nằm trong danh sách bốc.
+
 [[craft]]
 id = 26
 group = 0
@@ -1172,7 +1207,9 @@ xu = 1890
 xu_khoa = true
 level = 21
 output = { slot = "shoes", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [592, 604]
+quality = 1
 
 [[craft]]
 id = 18
@@ -1182,7 +1219,10 @@ inputs = [[593, 24], [605, 24]]
 xu = 20800
 level = 51
 output = { slot = "shoes", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [593, 605]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 19
@@ -1192,9 +1232,12 @@ inputs = [[594, 24], [606, 24]]
 xu = 70700
 level = 101
 output = { slot = "shoes", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [594, 606]
+quality = 1
 
 # Giày Bậc IV [project đặt]: Da 595 + Gỗ 607 × 48, 300.000 Xu, cấp 151; ra Giày cấp 151 đúng giới của 6 bộ 151.
+
 [[craft]]
 id = 27
 group = 0
@@ -1214,7 +1257,9 @@ xu = 2140
 xu_khoa = true
 level = 21
 output = { slot = "necklace", level = 21 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [598, 610]
+quality = 1
 
 [[craft]]
 id = 21
@@ -1224,7 +1269,10 @@ inputs = [[599, 24], [611, 24]]
 xu = 23700
 level = 51
 output = { slot = "necklace", level = 51 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [599, 611]
+lock_rate = 7000
+quality = 1
 
 [[craft]]
 id = 22
@@ -1234,10 +1282,13 @@ inputs = [[600, 24], [612, 24]]
 xu = 80400
 level = 101
 output = { slot = "necklace", level = 101 }
-quality_weights = [0, 0, 90, 10]
+quality_weights = [0, 4000, 4000, 2000]
+lock_from = [600, 612]
+quality = 1
 
 # Dây chuyền Bậc IV [project đặt]: Quặng 601 + Linh Thạch 613 × 48, 300.000 Xu, cấp 151; ra Dây Chuyền cấp 151 (chung hai
 # giới) của 6 bộ 151.
+
 [[craft]]
 id = 28
 group = 0
@@ -1253,7 +1304,7 @@ id = 13
 group = 1
 name = "Cánh Tiên"
 inputs = [[13, 1], [9, 100], [10, 100]]
-rate = 50
+rate = 100
 output = { item = 393 }
 fail_lose = [[13, 1], [9, 50], [10, 50]]
 lock_from = [9, 10]
@@ -1263,45 +1314,39 @@ id = 14
 group = 1
 name = "Cánh Quỷ"
 inputs = [[14, 1], [9, 100], [10, 100]]
-rate = 50
+rate = 100
 output = { item = 396 }
 fail_lose = [[14, 1], [9, 50], [10, 50]]
 lock_from = [9, 10]
 
 [[craft]]
-id = 15
+id = 25                                   # mã như admin production (12/12; trước là 15, Áo Bậc IV nay mang 29)
 group = 2
 name = "Băng Kiếm"
-inputs = [[21, 50], [9, 50], [10, 50]]
-# Luôn Sử Thi, hệ của nhân vật chế; dòng 1 tấn công 32, dòng 2 chỉ số tấn công của hệ 22, dòng 3 ngẫu nhiên một chỉ số
-# 22 khác hai dòng trên (cường lực, thân pháp, nội lực, thể lực, phòng thủ) [project đặt theo yêu cầu chủ game; game gốc
-# chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]. Các bản trước: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ
-# số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi; rồi tấn công 30 + chỉ số hệ 22 + thể lực 22 cố định.
-output = { item = 292, roll = true, own_element = true, slots = [
-  { kind = "fixed", stat = "attack", value = 32 },
-  { kind = "element", lines = [
-    { element = 1, stat = "power", value = 22 },
-    { element = 2, stat = "agility", value = 22 },
-    { element = 4, stat = "inner", value = 22 },
-  ] },
-  { kind = "random", pool = [
-    { stat = "power", min = 22, max = 22 },
-    { stat = "agility", min = 22, max = 22 },
-    { stat = "inner", min = 22, max = 22 },
-    { stat = "vitality", min = 22, max = 22 },
-    { stat = "defense", min = 22, max = 22 },
-  ] },
+inputs = [[10, 50], [9, 50], [21, 50]]
+xu = 0
+level = 0
+# Theo admin production (chủ game lưu 12/12): luôn Sử Thi, hệ của nhân vật chế, chỉ số cố định theo hệ: tấn công 32, chỉ
+# số tấn công của hệ 22, bốn chỉ số còn lại mỗi thứ 1 (cách lưu element_lines; chưa dùng dòng ngẫu nhiên của
+# output.slots). Băng Tâm khoá cũng làm Băng Kiếm khoá (lock_from). Game gốc chưa chế thật, bảng vật phẩm chỉ có Băng
+# Kiếm hệ Lôi [project đặt theo yêu cầu chủ game].
+quality_weights = [0, 0, 0, 10000]
+fail_lose = [[10, 50], [9, 50], [21, 50]]
+lock_from = [10, 9, 21]
+quality = 3
+output = { item = 292, level = 0, roll = true, own_element = true, element_lines = [
+  { element = 1, lines = [{ stat = "attack", value = 32 }, { stat = "power", value = 22 }, { stat = "agility", value = 1 }, { stat = "inner", value = 1 }, { stat = "vitality", value = 1 }, { stat = "defense", value = 1 }] },
+  { element = 2, lines = [{ stat = "attack", value = 32 }, { stat = "agility", value = 22 }, { stat = "power", value = 1 }, { stat = "inner", value = 1 }, { stat = "vitality", value = 1 }, { stat = "defense", value = 1 }] },
+  { element = 4, lines = [{ stat = "attack", value = 32 }, { stat = "inner", value = 22 }, { stat = "power", value = 1 }, { stat = "agility", value = 1 }, { stat = "vitality", value = 1 }, { stat = "defense", value = 1 }] },
 ] }
-quality_weights = [0, 0, 0, 100]
-lock_from = [9, 10]
 
-# Đổi Ken ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa",
-# không giới hạn mỗi ngày (đo 41 lần liền).
+# Đổi Ken ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): 50 Ken nhận 100.000 Xu hay 120.000 Xu khóa (chủ game chọn, admin
+# production 12/12; game gốc "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa"), không giới hạn mỗi ngày (đo 41 lần liền).
 [luong_exchange]
 npc = 102
 luong = 50
-xu = 50000
-xu_khoa = 55000
+xu = 100000
+xu_khoa = 120000
 
 # Chợ trời của Ngọc Nga (docs/rules/market.md#cấu-hình). Game gốc: "Phí đăng bán 1.000 Xu, bán trong 24 giờ, phí chợ 5% khi
 # bán được", giá tối đa 100.000.000 [Đo CT1, NP1]; giá thấp nhất và 20 món mỗi người là số project đặt. list_fee là phí
@@ -1381,7 +1426,7 @@ fast_min_battles = 10
 # trung vị nhịp tay dưới auto_fast_ms là client sửa hay công cụ tăng tốc. Báo (mức Cao) khi có auto_fast_min_battles trận
 # như vậy (≥ auto_fast_min_actions lần đo) trong fast_window_hours giờ. 0 là tắt, tối đa 5000; dưới 1000 không bao giờ
 # bắt nhầm, trên 1000 bắt cả tăng tốc nhẹ nhưng có thể bắt nhầm (người chơi thường 2,7–3,5 s).
-auto_fast_ms = 900
+auto_fast_ms = 600
 auto_fast_min_actions = 3
 auto_fast_min_battles = 10
 # Đi nước trước khi game diễn xong [chủ game 12/12]: mỗi lượt server cộng hoạt cảnh tối thiểu client phải diễn trước khi
@@ -1435,7 +1480,7 @@ win_steps = [10, 20, 30]
 win_points = 2
 boss_points = 3
 boss_level = 30
-xu_per_10_levels = 1000
+xu_per_10_levels = 15000
 cost_percent = 110
 
 # Đổi điểm lấy vật phẩm (docs/rules/activity.md#đổi-vật-phẩm; project đặt, game gốc không có, chủ game sửa ở
@@ -1454,8 +1499,8 @@ slots = 500
 # 17 s); món mất sau expire_secs (P3: 601 s). max_per_map: số món tối đa trên một bản đồ (project đặt), đủ thì món cũ
 # nhất bị bỏ. Không khai thì dùng đúng các số này.
 [ground]
-protect_secs = 16
-expire_secs = 600
+protect_secs = 15
+expire_secs = 20
 max_per_map = 200
 spacing = 32
 # Sự kiện Xu khóa: % mỗi đống Xu khóa của quái. Game gốc bật 200 (nhân đôi) cho cả server từ 22/11 09:02 [Đo log app];
@@ -1548,294 +1593,359 @@ items = [41, 40]
 # 21, 51–100 đồ cấp 51 (thấy 30/30, 30/31, 57/60 món của bậc), từ 101 không rơi trang bị. Đá tối đa cấp 5.
 # Nguyên liệu từ cấp 21: Bậc 1 tới 50, Bậc 2 tới 100, Bậc 3 từ 101, ×2–6. Trứng Linh Điểu và Bình Huyết Linh
 # (Rỗng) từ cấp 31. Xem docs/rules/drops.md.
+# Bảng đang dùng là của chủ game (đặt trong admin, chép về đây 12/12): 5 nhóm cấp 1–20, 21–50, 51–100, 101–150,
+# 151–250, mỗi nhóm liệt kê từng món (entries); số đo của game gốc ở trên chỉ để tham khảo.
 
 [[drop_band]]
 min_level = 1
-max_level = 10
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.2944
-groups = [
-  { name = "Đá", weight = 20, items = [411, 411, 412] },
-  { name = "Trang bị cấp 1", weight = 10, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
-  { name = "Trứng Gà", weight = 2, items = [10003] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.44
-groups = [
-  { name = "Xu khóa", weight = 44, items = [41], min = 121, max = 148 },
-]
-
-[[drop_band]]
-min_level = 11
 max_level = 20
 
 [[drop_band.chests]]
 name = "Rương đồ"
-chance = 0.2944
+chance = 1.0
 groups = [
-  { name = "Đá", weight = 20, items = [412, 412, 412, 413] },
-  { name = "Trang bị cấp 1", weight = 10, items = [48, 51, 54, 99, 105, 147, 150, 198, 217, 246, 249, 252, 255, 261, 264, 273, 306, 312, 318, 502, 509, 670, 671, 672, 673, 674, 675, 700, 701, 702] },
-  { name = "Trứng Gà", weight = 2, items = [10003] },
+  { name = "Nguyên liệu Bậc 1", items = [], weight = 30.0, min = 2, max = 6, entries = [
+  { item = 592, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 598, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 604, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 610, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+], quality = 1 },
+  { items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 48, weight = 1.0, min = 1, max = 1 },
+  { item = 51, weight = 1.0, min = 1, max = 1 },
+  { item = 54, weight = 1.0, min = 1, max = 1 },
+  { item = 99, weight = 1.0, min = 1, max = 1 },
+  { item = 105, weight = 1.0, min = 1, max = 1 },
+  { item = 147, weight = 1.0, min = 1, max = 1 },
+  { item = 150, weight = 1.0, min = 1, max = 1 },
+  { item = 198, weight = 1.0, min = 1, max = 1 },
+  { item = 217, weight = 1.0, min = 1, max = 1 },
+  { item = 246, weight = 1.0, min = 1, max = 1 },
+  { item = 249, weight = 1.0, min = 1, max = 1 },
+  { item = 252, weight = 1.0, min = 1, max = 1 },
+  { item = 255, weight = 1.0, min = 1, max = 1 },
+  { item = 261, weight = 1.0, min = 1, max = 1 },
+  { item = 264, weight = 1.0, min = 1, max = 1 },
+  { item = 273, weight = 1.0, min = 1, max = 1 },
+  { item = 306, weight = 1.0, min = 1, max = 1 },
+  { item = 312, weight = 1.0, min = 1, max = 1 },
+  { item = 318, weight = 1.0, min = 1, max = 1 },
+  { item = 502, weight = 1.0, min = 1, max = 1 },
+  { item = 509, weight = 1.0, min = 1, max = 1 },
+  { item = 670, weight = 1.0, min = 1, max = 1 },
+  { item = 671, weight = 1.0, min = 1, max = 1 },
+  { item = 672, weight = 1.0, min = 1, max = 1 },
+  { item = 673, weight = 1.0, min = 1, max = 1 },
+  { item = 674, weight = 1.0, min = 1, max = 1 },
+  { item = 675, weight = 1.0, min = 1, max = 1 },
+  { item = 700, weight = 1.0, min = 1, max = 1 },
+  { item = 701, weight = 1.0, min = 1, max = 1 },
+  { item = 702, weight = 1.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Thuốc", items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 0, weight = 1.0, min = 1, max = 2 },
+  { item = 10001, weight = 1.0, min = 1, max = 2 },
+], quality = 1 },
+  { items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 411, weight = 100.0, min = 1, max = 4 },
+  { item = 412, weight = 100.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Trứng thú", items = [], weight = 20.0, min = 1, max = 1, entries = [{ item = 10003, weight = 1.0, min = 1, max = 1 }], quality = 1 },
 ]
 
 [[drop_band.chests]]
 name = "Rương tiền"
-chance = 0.44
+chance = 0.5
 groups = [
-  { name = "Xu khóa", weight = 44, items = [41], min = 204, max = 250 },
+  { name = "Tiền", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 41, weight = 1.0, min = 200, max = 400 },
+  { item = 40, weight = 1.0, min = 100, max = 200 },
+], quality = 1 },
 ]
 
 [[drop_band]]
 min_level = 21
-max_level = 30
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7717
-groups = [
-  { name = "Đá", weight = 21, items = [413, 413, 413, 413, 413, 414, 414] },
-  { name = "Trang bị cấp 21", weight = 3.9, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { name = "Nguyên liệu Bậc 1", weight = 69, item_group = "nguyen_lieu_1", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 292, max = 357 },
-]
-
-[[drop_band]]
-min_level = 31
-max_level = 40
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7855
-groups = [
-  { name = "Đá", weight = 21, items = [414, 414, 413] },
-  { name = "Trang bị cấp 21", weight = 4.6, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { name = "Nguyên liệu Bậc 1", weight = 70, item_group = "nguyen_lieu_1", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 3.3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.6, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 379, max = 464 },
-]
-
-[[drop_band]]
-min_level = 41
 max_level = 50
 
 [[drop_band.chests]]
 name = "Rương đồ"
-chance = 0.7874
+chance = 1.0
 groups = [
-  { name = "Đá", weight = 20, items = [414, 415] },
-  { name = "Trang bị cấp 21", weight = 3.8, items = [50, 59, 68, 104, 110, 119, 149, 200, 247, 248, 257, 267, 270, 285, 315, 333, 342, 519, 526, 536, 541, 676, 677, 678, 679, 680, 681, 703, 704, 705] },
-  { name = "Nguyên liệu Bậc 1", weight = 71, item_group = "nguyen_lieu_1", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 3.1, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
+  { name = "Nguyên liệu Bậc 1", items = [], weight = 40.0, min = 2, max = 6, entries = [
+  { item = 592, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 598, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 604, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 610, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+], quality = 1 },
+  { items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 50, weight = 1.0, min = 1, max = 1 },
+  { item = 59, weight = 1.0, min = 1, max = 1 },
+  { item = 68, weight = 1.0, min = 1, max = 1 },
+  { item = 104, weight = 1.0, min = 1, max = 1 },
+  { item = 110, weight = 1.0, min = 1, max = 1 },
+  { item = 119, weight = 1.0, min = 1, max = 1 },
+  { item = 149, weight = 1.0, min = 1, max = 1 },
+  { item = 200, weight = 1.0, min = 1, max = 1 },
+  { item = 247, weight = 1.0, min = 1, max = 1 },
+  { item = 248, weight = 1.0, min = 1, max = 1 },
+  { item = 257, weight = 1.0, min = 1, max = 1 },
+  { item = 267, weight = 1.0, min = 1, max = 1 },
+  { item = 270, weight = 1.0, min = 1, max = 1 },
+  { item = 285, weight = 1.0, min = 1, max = 1 },
+  { item = 315, weight = 1.0, min = 1, max = 1 },
+  { item = 333, weight = 1.0, min = 1, max = 1 },
+  { item = 342, weight = 1.0, min = 1, max = 1 },
+  { item = 519, weight = 1.0, min = 1, max = 1 },
+  { item = 526, weight = 1.0, min = 1, max = 1 },
+  { item = 536, weight = 1.0, min = 1, max = 1 },
+  { item = 541, weight = 1.0, min = 1, max = 1 },
+  { item = 676, weight = 1.0, min = 1, max = 1 },
+  { item = 677, weight = 1.0, min = 1, max = 1 },
+  { item = 678, weight = 1.0, min = 1, max = 1 },
+  { item = 679, weight = 1.0, min = 1, max = 1 },
+  { item = 680, weight = 1.0, min = 1, max = 1 },
+  { item = 681, weight = 1.0, min = 1, max = 1 },
+  { item = 703, weight = 1.0, min = 1, max = 1 },
+  { item = 704, weight = 1.0, min = 1, max = 1 },
+  { item = 705, weight = 1.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Thuốc", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 0, weight = 1.0, min = 2, max = 5 },
+  { item = 10001, weight = 1.0, min = 2, max = 5 },
+], quality = 1 },
+  { items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 412, weight = 100.0, min = 1, max = 4 },
+  { item = 413, weight = 100.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Trứng thú", items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 10003, weight = 1.0, min = 1, max = 1 },
+  { item = 10004, weight = 1.0, min = 1, max = 1 },
+], quality = 1 },
 ]
 
 [[drop_band.chests]]
 name = "Rương tiền"
-chance = 0.4
+chance = 0.5
 groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 467, max = 571 },
+  { name = "Xu khóa", items = [], weight = 100.0, min = 100, max = 150, entries = [
+  { item = 41, weight = 1.0, min = 300, max = 600 },
+  { item = 40, weight = 1.0, min = 150, max = 300 },
+], quality = 1 },
 ]
 
 [[drop_band]]
 min_level = 51
-max_level = 60
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7632
-groups = [
-  { name = "Đá", weight = 19, items = [415, 415, 415, 415, 414] },
-  { name = "Trang bị cấp 51", weight = 1.7, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { name = "Nguyên liệu Bậc 2", weight = 69, item_group = "nguyen_lieu_2", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.9, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.2, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.39
-groups = [
-  { name = "Xu khóa", weight = 39, items = [41], min = 554, max = 678 },
-]
-
-[[drop_band]]
-min_level = 61
-max_level = 70
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7739
-groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Trang bị cấp 51", weight = 1.6, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.8, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.2, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 642, max = 785 },
-]
-
-[[drop_band]]
-min_level = 71
-max_level = 80
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7821
-groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Trang bị cấp 51", weight = 1.8, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { name = "Nguyên liệu Bậc 2", weight = 71, item_group = "nguyen_lieu_2", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.7, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 729, max = 891 },
-]
-
-[[drop_band]]
-min_level = 81
-max_level = 90
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7715
-groups = [
-  { name = "Đá", weight = 19, items = [415] },
-  { name = "Trang bị cấp 51", weight = 1, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 3.1, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.7, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 817, max = 998 },
-]
-
-[[drop_band]]
-min_level = 91
 max_level = 100
 
 [[drop_band.chests]]
 name = "Rương đồ"
-chance = 0.7734
+chance = 1.0
 groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Trang bị cấp 51", weight = 1.1, items = [60, 63, 69, 72, 75, 78, 111, 114, 120, 123, 127, 130, 175, 178, 179, 187, 188, 226, 227, 229, 238, 239, 277, 278, 283, 286, 287, 299, 302, 354, 357, 363, 366, 369, 372, 548, 555, 560, 565, 574, 581, 682, 683, 684, 685, 686, 687, 688, 689, 690, 691, 706, 707, 708, 709, 710, 711] },
-  { name = "Nguyên liệu Bậc 2", weight = 70, item_group = "nguyen_lieu_2", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.9, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.4, items = [16] },
+  { name = "Nguyên liệu Bậc 2", items = [], weight = 40.0, min = 2, max = 6, entries = [
+  { item = 593, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 599, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 605, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 611, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+], quality = 1 },
+  { items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 60, weight = 1.0, min = 1, max = 1 },
+  { item = 63, weight = 1.0, min = 1, max = 1 },
+  { item = 69, weight = 1.0, min = 1, max = 1 },
+  { item = 72, weight = 1.0, min = 1, max = 1 },
+  { item = 75, weight = 1.0, min = 1, max = 1 },
+  { item = 78, weight = 1.0, min = 1, max = 1 },
+  { item = 111, weight = 1.0, min = 1, max = 1 },
+  { item = 114, weight = 1.0, min = 1, max = 1 },
+  { item = 120, weight = 1.0, min = 1, max = 1 },
+  { item = 123, weight = 1.0, min = 1, max = 1 },
+  { item = 127, weight = 1.0, min = 1, max = 1 },
+  { item = 130, weight = 1.0, min = 1, max = 1 },
+  { item = 175, weight = 1.0, min = 1, max = 1 },
+  { item = 178, weight = 1.0, min = 1, max = 1 },
+  { item = 179, weight = 1.0, min = 1, max = 1 },
+  { item = 187, weight = 1.0, min = 1, max = 1 },
+  { item = 188, weight = 1.0, min = 1, max = 1 },
+  { item = 226, weight = 1.0, min = 1, max = 1 },
+  { item = 227, weight = 1.0, min = 1, max = 1 },
+  { item = 229, weight = 1.0, min = 1, max = 1 },
+  { item = 238, weight = 1.0, min = 1, max = 1 },
+  { item = 239, weight = 1.0, min = 1, max = 1 },
+  { item = 277, weight = 1.0, min = 1, max = 1 },
+  { item = 278, weight = 1.0, min = 1, max = 1 },
+  { item = 283, weight = 1.0, min = 1, max = 1 },
+  { item = 286, weight = 1.0, min = 1, max = 1 },
+  { item = 287, weight = 1.0, min = 1, max = 1 },
+  { item = 299, weight = 1.0, min = 1, max = 1 },
+  { item = 302, weight = 1.0, min = 1, max = 1 },
+  { item = 354, weight = 1.0, min = 1, max = 1 },
+  { item = 357, weight = 1.0, min = 1, max = 1 },
+  { item = 363, weight = 1.0, min = 1, max = 1 },
+  { item = 366, weight = 1.0, min = 1, max = 1 },
+  { item = 369, weight = 1.0, min = 1, max = 1 },
+  { item = 372, weight = 1.0, min = 1, max = 1 },
+  { item = 548, weight = 1.0, min = 1, max = 1 },
+  { item = 555, weight = 1.0, min = 1, max = 1 },
+  { item = 560, weight = 1.0, min = 1, max = 1 },
+  { item = 565, weight = 1.0, min = 1, max = 1 },
+  { item = 574, weight = 1.0, min = 1, max = 1 },
+  { item = 581, weight = 1.0, min = 1, max = 1 },
+  { item = 682, weight = 1.0, min = 1, max = 1 },
+  { item = 683, weight = 1.0, min = 1, max = 1 },
+  { item = 684, weight = 1.0, min = 1, max = 1 },
+  { item = 685, weight = 1.0, min = 1, max = 1 },
+  { item = 686, weight = 1.0, min = 1, max = 1 },
+  { item = 687, weight = 1.0, min = 1, max = 1 },
+  { item = 688, weight = 1.0, min = 1, max = 1 },
+  { item = 689, weight = 1.0, min = 1, max = 1 },
+  { item = 690, weight = 1.0, min = 1, max = 1 },
+  { item = 691, weight = 1.0, min = 1, max = 1 },
+  { item = 706, weight = 1.0, min = 1, max = 1 },
+  { item = 707, weight = 1.0, min = 1, max = 1 },
+  { item = 708, weight = 1.0, min = 1, max = 1 },
+  { item = 709, weight = 1.0, min = 1, max = 1 },
+  { item = 710, weight = 1.0, min = 1, max = 1 },
+  { item = 711, weight = 1.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Thuốc", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 0, weight = 1.0, min = 5, max = 10 },
+  { item = 10001, weight = 1.0, min = 5, max = 10 },
+], quality = 1 },
+  { items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 413, weight = 40.0, min = 1, max = 4 },
+  { item = 414, weight = 40.0, min = 1, max = 1 },
+  { item = 415, weight = 20.0, min = 1, max = 1 },
+], quality = 1 },
+  { name = "Trứng thú", items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 10003, weight = 55.0, min = 1, max = 1 },
+  { item = 10004, weight = 30.0, min = 1, max = 1 },
+  { item = 5, weight = 15.0, min = 1, max = 1 },
+], quality = 1 },
 ]
 
 [[drop_band.chests]]
 name = "Rương tiền"
-chance = 0.4
+chance = 0.5
 groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 904, max = 1105 },
+  { name = "Tiền", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 41, weight = 1.0, min = 450, max = 900 },
+  { item = 40, weight = 1.0, min = 225, max = 450 },
+], quality = 1 },
 ]
 
 [[drop_band]]
 min_level = 101
-max_level = 110
+max_level = 150
 
 [[drop_band.chests]]
 name = "Rương đồ"
-chance = 0.7711
+chance = 1.0
 groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.9, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
+  { name = "Nguyên liệu Bậc 3", items = [], weight = 40.0, min = 2, max = 6, entries = [
+  { item = 594, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 600, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 606, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 612, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+], quality = 1 },
+  { items = [], weight = 10.0, min = 1, max = 1, gear_level = 101, quality = 1 },
+  { name = "Thuốc", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 0, weight = 1.0, min = 10, max = 15 },
+  { item = 10001, weight = 1.0, min = 10, max = 15 },
+], quality = 1 },
+  { items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 414, weight = 100.0, min = 1, max = 4 },
+  { item = 415, weight = 100.0, min = 1, max = 2 },
+], quality = 1 },
+  { name = "Trứng thú", items = [], weight = 20.0, min = 1, max = 1, entries = [
+  { item = 10003, weight = 45.0, min = 1, max = 1 },
+  { item = 10004, weight = 30.0, min = 1, max = 1 },
+  { item = 5, weight = 15.0, min = 1, max = 1 },
+  { item = 6, weight = 10.0, min = 1, max = 1 },
+], quality = 1 },
 ]
 
 [[drop_band.chests]]
 name = "Rương tiền"
-chance = 0.4
+chance = 0.5
 groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 992, max = 1212 },
+  { name = "Tiền", items = [], weight = 10.0, min = 1, max = 1, entries = [
+  { item = 41, weight = 1.0, min = 674, max = 1348 },
+  { item = 40, weight = 1.0, min = 337, max = 674 },
+], quality = 1 },
 ]
 
 [[drop_band]]
-min_level = 111
-max_level = 120
-
-[[drop_band.chests]]
-name = "Rương đồ"
-chance = 0.7711
-groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.9, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
-]
-
-[[drop_band.chests]]
-name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 1079, max = 1319 },
-]
-
-[[drop_band]]
-min_level = 121
+min_level = 151
 max_level = 250
+rolls = []
 
 [[drop_band.chests]]
 name = "Rương đồ"
-chance = 0.7711
-groups = [
-  { name = "Đá", weight = 20, items = [415] },
-  { name = "Nguyên liệu Bậc 3", weight = 70, item_group = "nguyen_lieu_3", min = 2, max = 6 },
-  { name = "Trứng Gà", weight = 2.9, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.3, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 1.5, items = [16] },
+chance = 1.0
+
+[[drop_band.chests.groups]]
+name = "Nguyên liệu Bậc 3"
+items = []
+weight = 45.0
+min = 1
+max = 1
+entries = [
+  { item = 594, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 600, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 606, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
+  { item = 612, weight = 1.0, min = 2, max = 6, unlocked = 1.0 },
 ]
+quality = 1
+
+[[drop_band.chests.groups]]
+name = "Thuốc"
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 0, weight = 1.0, min = 15, max = 20 },
+  { item = 10001, weight = 1.0, min = 15, max = 20 },
+]
+quality = 1
+
+[[drop_band.chests.groups]]
+items = []
+weight = 20.0
+min = 1
+max = 1
+entries = [{ item = 415, weight = 100.0, min = 2, max = 4 }]
+quality = 1
+
+[[drop_band.chests.groups]]
+name = "Trứng thú"
+items = []
+weight = 20.0
+min = 1
+max = 1
+entries = [
+  { item = 10003, weight = 40.0, min = 1, max = 1 },
+  { item = 10004, weight = 30.0, min = 1, max = 1 },
+  { item = 5, weight = 15.0, min = 1, max = 1 },
+  { item = 6, weight = 10.0, min = 1, max = 1 },
+  { item = 12, weight = 5.0, min = 1, max = 1 },
+]
+quality = 1
 
 [[drop_band.chests]]
 name = "Rương tiền"
-chance = 0.4
-groups = [
-  { name = "Xu khóa", weight = 40, items = [41], min = 1166, max = 1426 },
+chance = 0.5
+
+[[drop_band.chests.groups]]
+name = "Tiền"
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 41, weight = 1.0, min = 1348, max = 2696 },
+  { item = 40, weight = 1.0, min = 674, max = 1348 },
 ]
+quality = 1
 
 # ---- Bảng đồ rơi: hết ----
 
@@ -1844,8 +1954,9 @@ groups = [
 # drop_bands: bảng rơi theo cấp riêng của quái Luyện Ngục, cùng kiểu rương với [[drop_band]] nhưng tách hẳn: quái Luyện
 # Ngục chỉ bốc bảng này, không bao giờ bốc [[drop_band]]; quái ngoài không bốc bảng này. Một nhóm cấp mỗi tầng (cấp
 # phủ kín 1–250 để đổi cấp quái không rơi ra ngoài bảng). [project đặt] khác game gốc (game gốc Luyện Ngục rơi như quái
-# ngoài): Rương đồ 85% (bảng chung ~77%), đá cao hơn một bậc (tới Đá cấp 7), nguyên liệu ×3–8, thêm Linh Châu, Bùa bảo
-# vệ, Chuyển hoá trang bị, Bảo rương ở tầng cao; Rương tiền 50% (bảng chung 40%), Xu khóa ~1,5 lần quái ngoài cùng cấp.
+# ngoài). Bảng bên dưới là của chủ game (admin production, chép về đây 12/12): 3 nhóm cấp 30–50, 51–100, 101–250, Rương
+# đồ luôn ra một nhóm (nguyên liệu, đá, trứng thú, …, từng món kê trong entries), Rương tiền 50%; tầng 5, 6 rơi y như
+# tầng 4 (chủ game chọn 12/12). Bảng project đặt trước đó (mỗi tầng một nhóm cấp, Rương đồ 85%) bỏ.
 [luyen_nguc]
 floors = [[18, 1], [19, 2], [20, 3], [21, 4], [22, 5], [23, 6]]
 exp_percent = 200
@@ -1854,169 +1965,338 @@ band_drop_percent = 100
 
 # Tầng 1 (M18): Ma Binh Nhất/Nhị Cấp, Ma Tướng Nhất Cấp, cấp 30–50.
 [[luyen_nguc.drop_bands]]
-min_level = 1
-max_level = 59
+min_level = 30
+max_level = 50
+rolls = []
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [413, 413, 414] },
-  { name = "Trang bị cấp 21", weight = 5, gear_level = 21 },
-  { name = "Nguyên liệu Bậc 1", weight = 60, item_group = "nguyen_lieu_1", min = 3, max = 8 },
-  { name = "Linh Châu", weight = 4, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [35] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.5, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+chance = 1.0
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Nguyên liệu Bậc 1"
+items = []
+weight = 49.5
+min = 2
+max = 6
+entries = [
+  { item = 592, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 598, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 604, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 610, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
 ]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 25.0
+min = 1
+max = 1
+entries = [
+  { item = 413, weight = 100.0, min = 1, max = 4, unlocked = 1.0 },
+  { item = 414, weight = 100.0, min = 1, max = 2, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Trứng thú"
+items = []
+weight = 25.0
+min = 1
+max = 1
+entries = [
+  { item = 10003, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 10004, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 0.5
+min = 1
+max = 1
+entries = [{ item = 35, weight = 100.0, min = 1, max = 1, unlocked = 1.0 }]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 50, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 59, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 68, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 104, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 110, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 119, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 149, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 200, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 247, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 248, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 257, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 267, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 270, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 285, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 315, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 333, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 342, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 519, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 526, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 536, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 541, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 676, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 677, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 678, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 679, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 680, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 681, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 703, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 704, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 705, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương tiền"
 chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 550, max = 850 },
-]
 
-# Tầng 2 (M19): Ma Binh Tam/Tứ Cấp, Ma Tướng Nhị Cấp, cấp 60–80.
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Tiền"
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 41, weight = 1.0, min = 750, max = 1500 },
+  { item = 40, weight = 1.0, min = 375, max = 750 },
+]
+quality = 1
 [[luyen_nguc.drop_bands]]
-min_level = 60
-max_level = 89
+min_level = 51
+max_level = 100
+rolls = []
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [414, 414, 415] },
-  { name = "Trang bị cấp 51", weight = 3, gear_level = 51 },
-  { name = "Nguyên liệu Bậc 2", weight = 60, item_group = "nguyen_lieu_2", min = 3, max = 8 },
-  { name = "Linh Châu", weight = 5, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [35, 36] },
-  { name = "Chuyển hoá trang bị", weight = 2, items = [616] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.6, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+chance = 1.0
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Nguyên liệu Bậc 2"
+items = []
+weight = 45.2848
+min = 2
+max = 6
+entries = [
+  { item = 593, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 599, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 605, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 611, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
 ]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 27.1076
+min = 1
+max = 1
+entries = [
+  { item = 414, weight = 100.0, min = 2, max = 4, unlocked = 1.0 },
+  { item = 415, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Trứng thú"
+items = []
+weight = 27.1076
+min = 1
+max = 1
+entries = [
+  { item = 10003, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 10004, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 5, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 0.5
+min = 1
+max = 1
+entries = [
+  { item = 35, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 36, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 375, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 60, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 63, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 69, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 72, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 75, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 78, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 111, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 114, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 120, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 123, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 127, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 130, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 175, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 178, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 179, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 187, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 188, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 226, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 227, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 229, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 238, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 239, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 277, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 278, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 283, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 286, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 287, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 299, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 302, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 354, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 357, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 363, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 366, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 369, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 372, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 548, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 555, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 560, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 565, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 574, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 581, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 682, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 683, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 684, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 685, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 686, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 687, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 688, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 689, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 690, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 691, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 706, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 707, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 708, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 709, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 710, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 711, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương tiền"
 chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 1000, max = 1300 },
-]
 
-# Tầng 3 (M20): Ác Ma Nhất/Nhị Cấp, Hỏa Hồng Trư, cấp 90–110.
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Tiền"
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 41, weight = 1.0, min = 1125, max = 2250 },
+  { item = 40, weight = 1.0, min = 562, max = 1125 },
+]
+quality = 1
 [[luyen_nguc.drop_bands]]
-min_level = 90
-max_level = 119
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [415, 415, 416] },
-  { name = "Trang bị cấp 51", weight = 3, gear_level = 51 },
-  { name = "Nguyên liệu Bậc 3", weight = 60, item_group = "nguyen_lieu_3", min = 3, max = 8 },
-  { name = "Linh Châu", weight = 6, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [36, 37] },
-  { name = "Chuyển hoá trang bị", weight = 2, items = [616, 617] },
-  { name = "Bảo rương", weight = 1, items = [720] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 0.8, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
-]
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương tiền"
-chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 1400, max = 1800 },
-]
-
-# Tầng 4 (M21): Ác Ma Tam/Tứ Cấp, Đại Địa Cự Hùng, Ngưu Ma Thống Lĩnh, cấp 120–150.
-[[luyen_nguc.drop_bands]]
-min_level = 120
-max_level = 154
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [416, 416, 417] },
-  { name = "Trang bị cấp 101", weight = 1.5, gear_level = 101 },
-  { name = "Nguyên liệu Bậc 3", weight = 60, item_group = "nguyen_lieu_3", min = 3, max = 8 },
-  { name = "Linh Châu", weight = 6, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
-  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
-  { name = "Bảo rương", weight = 1.5, items = [720, 721] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 1, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
-]
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương tiền"
-chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 1800, max = 2400 },
-]
-
-# Tầng 5 (M22): Huyết Liên Yêu, Quỷ Mặt Tuồng, Huyết Xích Ma Tướng, cấp 160–180. [project đặt 12/12] game gốc không có quái tầng này; nhích hơn tầng dưới một bậc.
-[[luyen_nguc.drop_bands]]
-min_level = 155
-max_level = 184
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [416, 417, 417] },
-  { name = "Trang bị cấp 101", weight = 2, gear_level = 101 },
-  { name = "Nguyên liệu Bậc 4", weight = 60, item_group = "nguyen_lieu_4", min = 3, max = 8 },
-  { name = "Linh Châu", weight = 7, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
-  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
-  { name = "Bảo rương", weight = 2, items = [720, 721] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 1.2, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
-]
-
-[[luyen_nguc.drop_bands.chests]]
-name = "Rương tiền"
-chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 2400, max = 3000 },
-]
-
-# Tầng 6 (M23): Ma Trơi, Cốt Binh U Minh, U Minh Phán Quan, cấp 190–210. [project đặt 12/12] game gốc không có quái tầng này; nhích hơn tầng dưới một bậc.
-[[luyen_nguc.drop_bands]]
-min_level = 185
+min_level = 101
 max_level = 250
+rolls = []
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương đồ"
-chance = 0.85
-groups = [
-  { name = "Đá", weight = 20, items = [417, 417, 418] },
-  { name = "Trang bị cấp 101", weight = 2, gear_level = 101 },
-  { name = "Nguyên liệu Bậc 4", weight = 60, item_group = "nguyen_lieu_4", min = 4, max = 10 },
-  { name = "Linh Châu", weight = 8, item_group = "linh_chau" },
-  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
-  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
-  { name = "Bảo rương", weight = 2.5, items = [720, 721, 722] },
-  { name = "Trứng Gà", weight = 3, items = [10003] },
-  { name = "Trứng Linh Điểu", weight = 1.4, items = [10004] },
-  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+chance = 1.0
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Nguyên liệu Bậc 3"
+items = []
+weight = 45.2848
+min = 2
+max = 6
+entries = [
+  { item = 594, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 600, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 606, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
+  { item = 612, weight = 1.0, min = 6, max = 12, unlocked = 1.0 },
 ]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 27.1076
+min = 1
+max = 1
+entries = [
+  { item = 414, weight = 100.0, min = 4, max = 6, unlocked = 1.0 },
+  { item = 415, weight = 100.0, min = 1, max = 2, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Trứng thú"
+items = []
+weight = 27.1076
+min = 1
+max = 1
+entries = [
+  { item = 10003, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 10004, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 5, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 6, weight = 1.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 0.5
+min = 1
+max = 1
+entries = [
+  { item = 35, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 36, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 37, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+  { item = 402, weight = 100.0, min = 1, max = 1, unlocked = 1.0 },
+]
+quality = 1
+
+[[luyen_nguc.drop_bands.chests.groups]]
+items = []
+weight = 10.0
+min = 1
+max = 1
+gear_level = 101
+quality = 1
+unlocked = 1.0
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương tiền"
 chance = 0.5
-groups = [
-  { name = "Xu khóa", weight = 50, items = [41], min = 3000, max = 3800 },
-]
 
+[[luyen_nguc.drop_bands.chests.groups]]
+name = "Tiền"
+items = []
+weight = 10.0
+min = 1
+max = 1
+entries = [
+  { item = 41, weight = 1.0, min = 1685, max = 3370 },
+  { item = 40, weight = 1.0, min = 842, max = 1685 },
+]
+quality = 1
 # ---- Luyện Ngục: hết ----
 
 # Phúc lợi (docs/rules/welfare.md, docs/app/events/18-players-checkin.md#điểm-danh, PL1 20/11): quà vào thẳng túi
@@ -2026,16 +2306,14 @@ groups = [
 # 415–419 Đá cấp 5–9, 39 Vé may mắn, 7 Tăng Kinh Nghiệm, 35/36 Bùa bảo vệ sơ/trung cấp, 617 Chuyển hoá trung cấp.
 [welfare]
 day = [
-  { xu_khoa = 1500 },
-  { xu_khoa = 3000 },
-  { items = [[0, 5]] },
-  { items = [[10001, 5]] },
-  { items = [[10002, 5]] },
-  { items = [[415, 2]] },
-  { items = [[416, 1]] },
-  { items = [[417, 1]] },
-  { items = [[39, 1]] },
-  { items = [[7, 1]] },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
+  { items = [[7, 1]], xu_khoa = 0 },
 ]
 
 # Điểm danh tháng: mốc theo số ngày đã điểm danh trong tháng.
@@ -2057,64 +2335,64 @@ gift = { items = [[35, 1]] }
 [[welfare.month]]
 id = 302
 need = 28
-gift = { items = [[7, 1], [39, 1]] }
+gift = { items = [[35, 1], [39, 1]] }
 
 # Quà thăng cấp: mỗi nhân vật nhận một lần mỗi mốc.
 [[welfare.level]]
 id = 303
 need = 10
-gift = { xu_khoa = 25000 }
+gift = { xu_khoa = 10000, items = [[412, 20], [10003, 5]] }
 
 [[welfare.level]]
 id = 304
 need = 21
-gift = { items = [[7, 1]] }
+gift = { items = [[414, 10], [10003, 10]], xu_khoa = 20000 }
 
 [[welfare.level]]
 id = 305
 need = 30
-gift = { items = [[0, 10], [10001, 10]] }
+gift = { items = [[414, 15], [10003, 15]], xu_khoa = 30000 }
 
 [[welfare.level]]
 id = 306
 need = 40
-gift = { items = [[7, 1]] }
+gift = { items = [[414, 20], [10003, 20]], xu_khoa = 40000 }
 
 [[welfare.level]]
 id = 307
 need = 51
-gift = { items = [[617, 1]] }
+gift = { items = [[35, 1], [415, 25]], xu_khoa = 50000 }
 
 [[welfare.level]]
 id = 308
 need = 75
-gift = { items = [[419, 3]] }
+gift = { items = [[36, 1], [415, 40]] }
 
 [[welfare.level]]
 id = 309
 need = 101
-gift = { items = [[36, 1]] }
+gift = { items = [[36, 2], [415, 50]] }
 
 # Quà online: theo số phút online hôm nay (server đếm, về 0 lúc 00:00).
 [[welfare.online]]
 id = 47
 need = 30
-gift = { xu_khoa = 5000 }
+gift = { xu_khoa = 5000, items = [[415, 1]] }
 
 [[welfare.online]]
 id = 48
 need = 60
-gift = { items = [[415, 1]] }
+gift = { items = [[415, 2]], xu_khoa = 10000 }
 
 [[welfare.online]]
 id = 49
 need = 120
-gift = { xu_khoa = 10000 }
+gift = { xu_khoa = 15000, items = [[415, 3]] }
 
 [[welfare.online]]
 id = 50
 need = 180
-gift = { items = [[416, 1]] }
+gift = { items = [[415, 4]], xu_khoa = 20000 }
 
 # Lật hình may mắn (docs/rules/lucky.md, captures/evidence-luckyflip-0212): nút Sự kiện của game gốc (c2s/1189).
 # Mỗi lượt tốn 1 ticket (39 Vé may mắn, game gốc đếm số lượt còn lại bằng số vé trong túi) [Đo code]; lưới 9 ô
@@ -2127,62 +2405,86 @@ ticket = 39
 batch = 10
 daily_max = 0
 prizes = [
-  { weight = 300, item = 41, min = 1000, max = 3000 },
-  { weight = 150, item = 0, min = 3, max = 5 },
-  { weight = 150, item = 10001, min = 3, max = 5 },
-  { weight = 100, item = 10002, min = 2, max = 3 },
-  { weight = 120, item = 415, min = 1, max = 2 },
-  { weight = 60, item = 416 },
-  { weight = 20, item = 417 },
-  { weight = 40, item = 7 },
-  { weight = 30, item = 35 },
-  { weight = 30, item = 39 },
+  { item = 41, weight = 2622, min = 1000, max = 3000, locked = true },
+  { item = 40, weight = 2190, min = 3, max = 5, locked = true },
+  { item = 375, weight = 95, min = 3, max = 5, locked = true },
+  { item = 10, weight = 201, min = 1, max = 2, locked = true },
+  { item = 415, weight = 1578, min = 1, max = 2, locked = true },
+  { item = 416, weight = 832, min = 1, max = 1, locked = true },
+  { item = 7, weight = 1500, min = 1, max = 1, locked = true },
+  { item = 35, weight = 284, min = 1, max = 1, locked = true },
+  { item = 39, weight = 505, min = 1, max = 1, locked = true },
+  { item = 9, weight = 193, min = 1, max = 2, locked = true },
 ]
+event_end = 1797354000000
+event_id = 1796814000000
+event_start = 1796814000000
+milestone_seq = 4
 
 # Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp): lên tới mốc level lúc chơi thì Hệ Thống gửi thư "Quà đạt cấp N"
 # ("Chúc mừng bạn đạt cấp N! Bấm nhận để lấy quà.") mang gift; món đã khoá. Mỗi mốc một lần, không gửi bù cho nhân vật
 # đã quá mốc từ trước. Mốc 20, 40… 200 như game gốc [Đo 12-skills-items.md]; quà mốc 20 [Đo G1: Xu khóa 4.350, Tăng Kinh
 # Nghiệm, Đá cấp 5], các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, đá cao dần. 7 Tăng Kinh Nghiệm,
 # 415–420 Đá cấp 5–10.
+
+[[lucky_flip.milestones]]
+id = 1
+items = [{ item = 744, qty = 1, locked = true }]
+need = 10
+
+[[lucky_flip.milestones]]
+id = 2
+items = [{ item = 745, qty = 1, locked = true }]
+need = 100
+
+[[lucky_flip.milestones]]
+id = 3
+items = [{ item = 746, qty = 1, locked = true }]
+need = 150
+
+[[lucky_flip.milestones]]
+id = 4
+items = [{ item = 747, qty = 1, locked = true }]
+need = 200
 [[level_mail]]
 level = 20
-gift = { xu_khoa = 4350, items = [[7, 1], [415, 1]] }
+gift = { xu_khoa = 4000, items = [[7, 1], [415, 10]] }
 
 [[level_mail]]
 level = 40
-gift = { xu_khoa = 8700, items = [[7, 1], [415, 2]] }
+gift = { xu_khoa = 8700, items = [[7, 1], [415, 20], [432, 1]] }
 
 [[level_mail]]
 level = 60
-gift = { xu_khoa = 13050, items = [[7, 1], [416, 1]] }
+gift = { xu_khoa = 13050, items = [[7, 1], [416, 10], [35, 1]] }
 
 [[level_mail]]
 level = 80
-gift = { xu_khoa = 17400, items = [[7, 1], [416, 2]] }
+gift = { xu_khoa = 17400, items = [[7, 1], [416, 15], [616, 1]] }
 
 [[level_mail]]
 level = 100
-gift = { xu_khoa = 21750, items = [[7, 2], [417, 1]] }
+gift = { xu_khoa = 21750, items = [[7, 2], [417, 10], [36, 1]] }
 
 [[level_mail]]
 level = 120
-gift = { xu_khoa = 26100, items = [[7, 2], [417, 2]] }
+gift = { xu_khoa = 26100, items = [[7, 2], [417, 2], [617, 1]] }
 
 [[level_mail]]
 level = 140
-gift = { xu_khoa = 30450, items = [[7, 2], [418, 1]] }
+gift = { xu_khoa = 30450, items = [[7, 2], [418, 5], [36, 3]] }
 
 [[level_mail]]
 level = 160
-gift = { xu_khoa = 34800, items = [[7, 2], [418, 2]] }
+gift = { xu_khoa = 34800, items = [[7, 2], [418, 10], [36, 5]] }
 
 [[level_mail]]
 level = 180
-gift = { xu_khoa = 39150, items = [[7, 3], [419, 1]] }
+gift = { xu_khoa = 39150, items = [[7, 3], [419, 10], [618, 1]] }
 
 [[level_mail]]
 level = 200
-gift = { xu_khoa = 43500, items = [[7, 3], [420, 1]] }
+gift = { xu_khoa = 43500, items = [[7, 3], [420, 10], [618, 2]] }
 
 # Đập trứng, mở rương (docs/rules/open.md): nút Mở của game gốc (c2s/51). Mỗi lần trả fee bằng currency (0 Xu,
 # 1 Xu khóa, 2 Ken), mất 1 món, cần 3 ô trống, nhận đúng một phần quà chọn theo weight (số lượng bốc đều min..max),
@@ -2198,15 +2500,15 @@ item = 10003
 fee = 500
 currency = 1
 gifts = [
-  { weight = 634, item = 41, min = 250, max = 400 },   # Xu khóa, bốc đều (trung bình đo 326,6)
-  { weight = 166, item = 10002 },                      # Búa Sửa Chữa
-  { weight = 59, item = 10001 },                       # Kim Đan Dược
-  { weight = 51, item = 0 },                           # Hoàn Linh Dược
-  { weight = 46, item = 413 },                         # Đá cấp 3
-  { weight = 20, item = 9 },                           # Kim Thạch
-  { weight = 9, item = 10 },                           # Huyết Thạch
-  { weight = 8, item = 21 },                           # Băng Tâm
-  { weight = 7, item = 10004 },                        # Trứng Linh Điểu
+  { item = 41, weight = 634, min = 250, max = 1000 },
+  { item = 40, weight = 166, min = 250, max = 500 },
+  { item = 10001, weight = 59, min = 1, max = 1 },
+  { item = 0, weight = 51, min = 1, max = 1 },
+  { item = 413, weight = 46, min = 1, max = 1 },
+  { item = 9, weight = 20, min = 1, max = 1 },
+  { item = 10, weight = 9, min = 1, max = 1 },
+  { item = 21, weight = 8, min = 1, max = 1 },
+  { item = 10004, weight = 7, min = 1, max = 1 },
 ]
 
 # Trứng Linh Điểu: 121 lần (157 lần trong log app khớp cùng bảng) [Đo]; không lần nào ra Thú cưng Linh Điểu.
@@ -2215,17 +2517,17 @@ item = 10004
 fee = 2000
 currency = 1
 gifts = [
-  { weight = 562, item = 41, min = 1302, max = 2195 },  # Xu khóa, trung bình đo 1.746
-  { weight = 107, item = 10002, min = 4, max = 4 },     # Búa Sửa Chữa
-  { weight = 83, item = 10002, min = 3, max = 3 },
-  { weight = 66, item = 0, min = 2, max = 2 },          # Hoàn Linh Dược
-  { weight = 50, item = 0, min = 3, max = 3 },
-  { weight = 33, item = 414 },                          # Đá cấp 4
-  { weight = 33, item = 10001, min = 3, max = 3 },      # Kim Đan Dược
-  { weight = 33, item = 10001, min = 2, max = 2 },
-  { weight = 17, item = 9, min = 2, max = 2 },          # Kim Thạch
-  { weight = 8, item = 9 },
-  { weight = 8, item = 21 },                            # Băng Tâm
+  { item = 41, weight = 562, min = 1000, max = 3000 },
+  { item = 40, weight = 107, min = 500, max = 1000 },
+  { item = 10002, weight = 83, min = 3, max = 3 },
+  { item = 0, weight = 66, min = 2, max = 2 },
+  { item = 0, weight = 50, min = 3, max = 3 },
+  { item = 414, weight = 33, min = 1, max = 1 },
+  { item = 10001, weight = 33, min = 3, max = 3 },
+  { item = 10001, weight = 33, min = 2, max = 2 },
+  { item = 9, weight = 17, min = 2, max = 2 },
+  { item = 9, weight = 8, min = 1, max = 1 },
+  { item = 21, weight = 8, min = 1, max = 1 },
 ]
 
 # Trứng Thần Ưng: phí 5.000 Xu; 3 lần đập trong log app ra 1, 1 và 2 Đá cấp 6 [Đo 3 lần]. Phần còn lại suy luận theo
@@ -2235,14 +2537,14 @@ item = 5
 fee = 5000
 currency = 0
 gifts = [
-  { weight = 620, item = 416, min = 1, max = 2 },       # Đá cấp 6 (đo: 1, 1, 2)
-  { weight = 100, item = 10002, min = 5, max = 6 },     # Búa Sửa Chữa
-  { weight = 80, item = 0, min = 3, max = 4 },          # Hoàn Linh Dược
-  { weight = 80, item = 10001, min = 3, max = 4 },      # Kim Đan Dược
-  { weight = 55, item = 9, min = 2, max = 3 },          # Kim Thạch
-  { weight = 30, item = 10, min = 1, max = 2 },         # Huyết Thạch
-  { weight = 20, item = 21, min = 1, max = 2 },         # Băng Tâm
-  { weight = 15, item = 417 },                          # Đá cấp 7
+  { item = 416, weight = 3000, min = 1, max = 2 },
+  { item = 10002, weight = 2230, min = 5, max = 6 },
+  { item = 0, weight = 1787, min = 3, max = 4 },
+  { item = 10001, weight = 1783, min = 3, max = 4 },
+  { item = 9, weight = 550, min = 2, max = 3 },
+  { item = 10, weight = 300, min = 1, max = 2 },
+  { item = 21, weight = 200, min = 1, max = 2 },
+  { item = 417, weight = 150, min = 1, max = 1 },
 ]
 
 # Các bảng dưới: phí theo s2c/1272 [Đo], bảng quà suy luận (game gốc chưa đo). Không cho thú cưng (627–630) hay món
@@ -2289,10 +2591,10 @@ item = 17
 fee = 0
 currency = 0
 gifts = [
-  { weight = 40, item = 9, min = 15, max = 30 },        # Kim Thạch
-  { weight = 40, item = 10, min = 15, max = 30 },       # Huyết Thạch
-  { weight = 10, item = 13 },                           # Lông Vũ
-  { weight = 10, item = 14 },                           # Vuốt Quỷ
+  { item = 9, weight = 40, min = 1, max = 2 },
+  { item = 10, weight = 40, min = 1, max = 2 },
+  { item = 13, weight = 10, min = 1, max = 1 },
+  { item = 14, weight = 10, min = 1, max = 1 },
 ]
 
 # Rương nguyên liệu hiếm: phí 0; "ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ" (mô tả game): một món, chia đều (suy luận).
@@ -2424,7 +2726,9 @@ item = 744
 fee = 0
 currency = 0
 gifts = [
-  { weight = 1, item = 423 },   # Thú cưng Slime
+  { item = 423, weight = 3334, min = 1, max = 1 },
+  { item = 424, weight = 3333, min = 1, max = 1 },
+  { item = 425, weight = 3333, min = 1, max = 1 },
 ]
 
 [[open]]
@@ -2432,7 +2736,9 @@ item = 745
 fee = 0
 currency = 0
 gifts = [
-  { weight = 1, item = 423 },   # Thú cưng Slime
+  { item = 733, weight = 3334, min = 1, max = 1 },
+  { item = 627, weight = 3333, min = 1, max = 1 },
+  { item = 630, weight = 3333, min = 1, max = 1 },
 ]
 
 # Rương Phi Vũ, Rương Thiên Dực (project đặt 11/12): mở ra 1 cánh +0, bốc 3 dòng như mọi cánh mới vào túi; admin đổi
@@ -3876,6 +4182,8 @@ attack = 4
 defense = 24
 
 # đo 157 trận; hình đo 177 trận
+accuracy = 8
+evasion = 13
 [[mob]]
 id = 1
 name = "Heo Mọi"
@@ -3887,6 +4195,8 @@ attack = 9
 defense = 17
 
 # đo 144 trận; hình đo 172 trận
+accuracy = 8
+evasion = 13
 [[mob]]
 id = 2
 name = "Kẻ Gây Rối"
@@ -3898,6 +4208,8 @@ attack = 18
 defense = 14
 
 # đo 350 trận; Tấn công suy luận; hình đo 425 trận
+accuracy = 8
+evasion = 13
 [[mob]]
 id = 3
 name = "Sơn Tặc"
@@ -3909,6 +4221,8 @@ attack = 15
 defense = 18
 
 # đo 936 trận; hình đo 948 trận
+accuracy = 8
+evasion = 13
 [[mob]]
 id = 86
 name = "Chỉ Huy Sơn Tặc"
@@ -3920,6 +4234,8 @@ attack = 12
 defense = 18
 
 # đo 275 trận; hình đo 313 trận
+accuracy = 8
+evasion = 13
 [[mob]]
 id = 4
 name = "Sói Xám"
@@ -3931,6 +4247,8 @@ attack = 15
 defense = 24
 
 # đo 36 trận; hình đo 41 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 85
 name = "Thủ Lĩnh Sơn Tặc"
@@ -3943,6 +4261,8 @@ defense = 36
 boss = true
 
 # đo 298 trận; hình đo 327 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 5
 name = "Cóc Xanh"
@@ -3954,6 +4274,8 @@ attack = 41
 defense = 23
 
 # đo 405 trận; hình đo 427 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 6
 name = "Cua Càng"
@@ -3965,6 +4287,8 @@ attack = 49
 defense = 28
 
 # đo 777 trận; hình đo 797 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 7
 name = "Kẻ Quấy Phá"
@@ -3976,6 +4300,8 @@ attack = 50
 defense = 19
 
 # đo 31 trận; hình đo 31 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 87
 name = "Võ Quan Đinh Mộc"
@@ -3987,6 +4313,8 @@ attack = 49
 defense = 25
 
 # đo 37 trận; hình đo 38 trận
+accuracy = 147
+evasion = 89
 [[mob]]
 id = 88
 name = "Hào Trưởng phía Bắc"
@@ -3999,6 +4327,8 @@ defense = 35
 boss = true
 
 # đo 38 trận; hình đo 38 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 89
 name = "Hào Trưởng phía Nam"
@@ -4011,6 +4341,8 @@ defense = 36
 boss = true
 
 # đo 1975 trận; mã của project; hình đo 1975 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 200
 name = "Chim Điên"
@@ -4022,6 +4354,8 @@ attack = 34
 defense = 29
 
 # đo 21 trận; hình đo 22 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 90
 name = "Tiên phong Hồng Giang"
@@ -4033,6 +4367,8 @@ attack = 39
 defense = 30
 
 # đo 4554 trận; mã của project; hình đo 4554 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 201
 name = "Hỏa Hầu"
@@ -4044,6 +4380,8 @@ attack = 67
 defense = 19
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: mọi "Lính …" tỷ thí đã đo là 100660
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 202
 name = "Lính canh Hồng Giang"
@@ -4055,6 +4393,8 @@ attack = 80
 defense = 31
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 259
 name = "Ma Binh Nhất Cấp"
@@ -4066,6 +4406,9 @@ attack = 80
 defense = 25
 
 # đo 28 trận; mã của project; hình đo 28 trận
+accuracy = 282
+crit = 17
+evasion = 171
 [[mob]]
 id = 203
 name = "Phó Tướng Hồng Giang"
@@ -4077,6 +4420,8 @@ attack = 103
 defense = 25
 
 # đo 1473 trận; hình đo 1473 trận
+accuracy = 282
+evasion = 171
 [[mob]]
 id = 10
 name = "Cá Sấu"
@@ -4088,6 +4433,8 @@ attack = 108
 defense = 24
 
 # đo 3139 trận; hình đo 3139 trận
+accuracy = 417
+evasion = 252
 [[mob]]
 id = 11
 name = "Cóc Tía"
@@ -4099,6 +4446,8 @@ attack = 124
 defense = 26
 
 # đo 33 trận; mã của project; hình đo 33 trận
+accuracy = 417
+evasion = 252
 [[mob]]
 id = 204
 name = "Tướng Xích Vũ"
@@ -4111,6 +4460,8 @@ defense = 31
 boss = true
 
 # đo 1999 trận; mã của project; hình đo 1999 trận
+accuracy = 417
+evasion = 252
 [[mob]]
 id = 205
 name = "Thỏ Hồng"
@@ -4122,6 +4473,8 @@ attack = 148
 defense = 29
 
 # đo 3411 trận; hình đo 3411 trận
+accuracy = 417
+evasion = 252
 [[mob]]
 id = 12
 name = "Huyết Lang"
@@ -4133,6 +4486,8 @@ attack = 102
 defense = 26
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 417
+evasion = 252
 [[mob]]
 id = 260
 name = "Ma Binh Nhị Cấp"
@@ -4144,6 +4499,9 @@ attack = 132
 defense = 28
 
 # đo 26 trận; mã của project; hình đo 26 trận
+accuracy = 417
+crit = 20
+evasion = 252
 [[mob]]
 id = 206
 name = "Tướng phe Thiết Hổ"
@@ -4155,6 +4513,8 @@ attack = 109
 defense = 26
 
 # đo 36 trận; mã của project; hình đo 36 trận
+accuracy = 551
+evasion = 334
 [[mob]]
 id = 207
 name = "Tướng Thiết Hổ"
@@ -4167,6 +4527,8 @@ defense = 37
 boss = true
 
 # đo 5059 trận; mã của project; hình đo 5059 trận
+accuracy = 551
+evasion = 334
 [[mob]]
 id = 208
 name = "Heo Lửa"
@@ -4178,6 +4540,8 @@ attack = 125
 defense = 31
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 551
+evasion = 334
 [[mob]]
 id = 261
 name = "Ma Tướng Nhất Cấp"
@@ -4189,6 +4553,9 @@ attack = 168
 defense = 49
 
 # đo 2017 trận; mã của project; hình đo 2017 trận
+accuracy = 551
+crit = 23
+evasion = 334
 [[mob]]
 id = 209
 name = "Báo Đốm"
@@ -4200,6 +4567,8 @@ attack = 135
 defense = 59
 
 # đo 3245 trận; mã của project; hình đo 3245 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 210
 name = "Heo Tím"
@@ -4211,6 +4580,8 @@ attack = 131
 defense = 60
 
 # đo 18 trận; hình đo 18 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 96
 name = "Tướng quân Lạc Cốc"
@@ -4222,6 +4593,8 @@ attack = 138
 defense = 58
 
 # đo 824 trận; mã của project; hình đo 824 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 211
 name = "Hổ Vằn"
@@ -4233,6 +4606,8 @@ attack = 177
 defense = 46
 
 # đo 16 trận; mã của project; hình đo 18 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 212
 name = "Lính Bạch Nham"
@@ -4244,6 +4619,8 @@ attack = 329
 defense = 49
 
 # đo 24 trận; mã của project; hình đo 24 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 213
 name = "Thỏ Xanh"
@@ -4255,6 +4632,8 @@ attack = 292
 defense = 56
 
 # đo 30 trận; hình đo 34 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 99
 name = "Tiên phong Bạch Nham"
@@ -4266,6 +4645,8 @@ attack = 172
 defense = 64
 
 # đo 55 trận; hình đo 55 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 97
 name = "Tướng Hùng Liệt"
@@ -4278,6 +4659,8 @@ defense = 32
 boss = true
 
 # đo 1657 trận; mã của project; hình đo 1667 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 214
 name = "Voi Mập"
@@ -4289,6 +4672,8 @@ attack = 289
 defense = 54
 
 # đo 885 trận; hình đo 885 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 40
 name = "Tiểu Yêu Dê"
@@ -4300,6 +4685,8 @@ attack = 181
 defense = 63
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 686
+evasion = 415
 [[mob]]
 id = 262
 name = "Ma Binh Tam Cấp"
@@ -4311,6 +4698,9 @@ attack = 248
 defense = 55
 
 # đo 750 trận; mã của project; hình đo 764 trận
+accuracy = 686
+crit = 26
+evasion = 415
 [[mob]]
 id = 215
 name = "Gà Lửa"
@@ -4322,6 +4712,8 @@ attack = 211
 defense = 49
 
 # đo 2547 trận; mã của project; hình đo 2567 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 216
 name = "Báo Đen"
@@ -4333,6 +4725,8 @@ attack = 174
 defense = 61
 
 # đo 677 trận; mã của project; hình đo 677 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 217
 name = "Đại Yêu Dê"
@@ -4344,6 +4738,8 @@ attack = 296
 defense = 51
 
 # đo 569 trận; mã của project; hình đo 590 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 218
 name = "Gà Tinh"
@@ -4355,6 +4751,8 @@ attack = 358
 defense = 56
 
 # đo 149 trận; hình đo 166 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 100
 name = "Tướng Thiết Kích"
@@ -4367,6 +4765,8 @@ defense = 32
 boss = true
 
 # đo 1962 trận; hình đo 2005 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 21
 name = "Gà Trống Yêu Tinh"
@@ -4378,6 +4778,8 @@ attack = 211
 defense = 64
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 263
 name = "Ma Binh Tứ Cấp"
@@ -4389,6 +4791,9 @@ attack = 315
 defense = 54
 
 # đo 312 trận; mã của project; hình đo 2280 trận
+accuracy = 821
+crit = 29
+evasion = 496
 [[mob]]
 id = 219
 name = "Voi Điên"
@@ -4402,6 +4807,8 @@ defense = 50
 # Bản riêng của M9 Lam Lĩnh (05/12, theo yêu cầu chủ game: map cấp 120 không để quái cấp thấp). Game gốc gửi Cá Sấu 31
 # và Voi Điên 70 ở đầu M9 (HB1 02/12); bản làm lại nâng cấp, chỉ số = công thức theo cấp của tools/world-from-data.py
 # nhân tỉ lệ đo của chính con gốc (Cá Sấu HP 0,82, Tấn công 1,23, P.Thủ 0,73; Voi Điên HP 1,27, Tấn công 1,05, P.Thủ 1,0).
+accuracy = 821
+evasion = 496
 [[mob]]
 id = 302
 name = "Cá Sấu"
@@ -4411,6 +4818,8 @@ sprite = 100100
 hp = 2357
 attack = 717
 defense = 48
+accuracy = 1494
+evasion = 904
 
 [[mob]]
 id = 303
@@ -4425,6 +4834,8 @@ defense = 67
 # Bản riêng của M7 Nguyệt Đàm (06/12, theo yêu cầu chủ game: map cấp 100 không để quái cấp 70). Game gốc dùng Dơi Tím 71
 # và Quái Điểu 80 ở M7; bản làm lại nâng cấp như M9: chỉ số = công thức theo cấp của tools/world-from-data.py nhân tỉ lệ đo
 # của chính con gốc. Dải quái M7 thành 95–120. M6, M11, M13 và nhiệm vụ 29, 32, 33 vẫn dùng mã 220, 228.
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 311
 name = "Dơi Tím"
@@ -4434,6 +4845,8 @@ sprite = 100230
 hp = 2329
 attack = 365
 defense = 74
+accuracy = 1225
+evasion = 741
 
 [[mob]]
 id = 312
@@ -4446,6 +4859,8 @@ attack = 310
 defense = 66
 
 # đo 3849 trận; mã của project; hình đo 4312 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 220
 name = "Dơi Tím"
@@ -4457,6 +4872,8 @@ attack = 226
 defense = 62
 
 # đo 16 trận; mã của project; hình đo 19 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 221
 name = "Lính Tiên Cốc"
@@ -4468,6 +4885,8 @@ attack = 400
 defense = 51
 
 # đo 179 trận; mã của project; hình đo 422 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 222
 name = "Yêu Cáo Chiến Sĩ"
@@ -4479,6 +4898,8 @@ attack = 410
 defense = 51
 
 # đo 468 trận; mã của project; hình đo 505 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 223
 name = "Mãnh Hổ"
@@ -4490,6 +4911,8 @@ attack = 294
 defense = 48
 
 # đo 378 trận; mã của project; hình đo 410 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 224
 name = "Hoa Hồng Gai"
@@ -4501,6 +4924,8 @@ attack = 443
 defense = 49
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; đoán theo hình: hổ trắng mặc giáp, tấm chưa loại nào dùng
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 286
 name = "Hổ Tinh"
@@ -4515,6 +4940,8 @@ drop_one = true
 drops = [{ item = 416, qty = 1, chance = 1.0 }, { item = 40, qty = 30000, chance = 1.0 }, { item = 10004, qty = 1, chance = 0.5 }, { item = 5, qty = 1, chance = 0.5 }, { item = 402, qty = 1, chance = 0.5 }, { item = 405, qty = 1, chance = 0.5 }, { item = 287, qty = 1, chance = 0.0833 }, { item = 278, qty = 1, chance = 0.0833 }, { item = 299, qty = 1, chance = 0.0833 }, { item = 302, qty = 1, chance = 0.0833 }, { item = 179, qty = 1, chance = 0.0833 }, { item = 187, qty = 1, chance = 0.0833 }, { item = 175, qty = 1, chance = 0.0833 }, { item = 63, qty = 1, chance = 0.0833 }, { item = 69, qty = 1, chance = 0.0833 }, { item = 354, qty = 1, chance = 0.0833 }, { item = 684, qty = 1, chance = 0.0833 }, { item = 706, qty = 1, chance = 0.0833 }, { item = 730, qty = 1, chance = 1.0 }]
 
 # đo 332 trận; mã của project; hình đo 343 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 225
 name = "Tướng Trấn Vũ"
@@ -4527,6 +4954,8 @@ defense = 32
 boss = true
 
 # đo 15 trận; mã của project; hình đo 18 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 226
 name = "Phó Tướng Trịnh Mộc"
@@ -4538,6 +4967,8 @@ attack = 441
 defense = 48
 
 # đo 823 trận; mã của project; hình đo 2431 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 227
 name = "Lam Linh"
@@ -4549,6 +4980,8 @@ attack = 465
 defense = 48
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 264
 name = "Ma Tướng Nhị Cấp"
@@ -4560,6 +4993,9 @@ attack = 401
 defense = 52
 
 # đo 7048 trận; mã của project; hình đo 10835 trận
+accuracy = 955
+crit = 32
+evasion = 578
 [[mob]]
 id = 228
 name = "Quái Điểu"
@@ -4571,6 +5007,8 @@ attack = 233
 defense = 59
 
 # đo 14 trận; mã của project; hình đo 16 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 229
 name = "Tướng hộ vệ"
@@ -4582,6 +5020,8 @@ attack = 238
 defense = 59
 
 # đo 1053 trận; mã của project; hình đo 1084 trận
+accuracy = 955
+evasion = 578
 [[mob]]
 id = 230
 name = "Yêu Cáo Chiến Binh"
@@ -4593,6 +5033,8 @@ attack = 558
 defense = 53
 
 # đo 298 trận; mã của project; hình đo 320 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 231
 name = "Báo Hồng"
@@ -4604,6 +5046,8 @@ attack = 274
 defense = 65
 
 # đo 714 trận; mã của project; hình đo 903 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 232
 name = "Hỏa Điểu"
@@ -4615,6 +5059,8 @@ attack = 340
 defense = 51
 
 # đo 464 trận; mã của project; hình đo 685 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 233
 name = "Mộc Linh"
@@ -4626,6 +5072,8 @@ attack = 522
 defense = 44
 
 # đo 365 trận; mã của project; hình đo 474 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 234
 name = "Tướng Vũ Kình"
@@ -4638,6 +5086,8 @@ defense = 35
 boss = true
 
 # đo 558 trận; mã của project; hình đo 1795 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 235
 name = "Quái Nhân Đầu Trọc"
@@ -4649,6 +5099,8 @@ attack = 526
 defense = 50
 
 # đo 1177 trận; mã của project; hình đo 1304 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 236
 name = "Thanh Xà"
@@ -4660,6 +5112,8 @@ attack = 259
 defense = 62
 
 # đo 5474 trận; mã của project; hình đo 5505 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 237
 name = "Quái Nhân"
@@ -4671,6 +5125,8 @@ attack = 276
 defense = 62
 
 # đo 16 trận; mã của project; hình đo 23 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 238
 name = "Tướng thủ thành"
@@ -4682,6 +5138,8 @@ attack = 518
 defense = 49
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1090
+evasion = 659
 [[mob]]
 id = 265
 name = "Ác Ma Nhất Cấp"
@@ -4693,6 +5151,9 @@ attack = 426
 defense = 53
 
 # đo 12 trận; mã của project; hình đo 19 trận
+accuracy = 1090
+crit = 35
+evasion = 659
 [[mob]]
 id = 239
 name = "Tướng Tạ Hùng"
@@ -4704,6 +5165,8 @@ attack = 300
 defense = 61
 
 # đo 1029 trận; mã của project; hình đo 2082 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 240
 name = "Độc Điểu"
@@ -4715,6 +5178,8 @@ attack = 565
 defense = 48
 
 # đo 1170 trận; mã của project; hình đo 1255 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 241
 name = "Lão Yêu Dê"
@@ -4726,6 +5191,8 @@ attack = 570
 defense = 47
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 8 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 242
 name = "Lính Huyền Hồ"
@@ -4737,6 +5204,8 @@ attack = 673
 defense = 59
 
 # đo 229 trận; mã của project; hình đo 366 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 243
 name = "Tướng Nham Hổ"
@@ -4749,6 +5218,8 @@ defense = 36
 boss = true
 
 # đo 7716 trận; mã của project; hình đo 24192 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 244
 name = "Độc Hoa"
@@ -4760,6 +5231,8 @@ attack = 291
 defense = 60
 
 # đo 2 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 12 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 245
 name = "Hà Văn Dực"
@@ -4771,6 +5244,8 @@ attack = 544
 defense = 60
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 9 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 246
 name = "Lính thành Vọng Nguyệt"
@@ -4782,6 +5257,8 @@ attack = 807
 defense = 60
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1225
+evasion = 741
 [[mob]]
 id = 266
 name = "Ác Ma Nhị Cấp"
@@ -4793,6 +5270,9 @@ attack = 390
 defense = 61
 
 # đo 4417 trận; mã của project; hình đo 32092 trận
+accuracy = 2863
+crit = 38
+evasion = 585
 [[mob]]
 id = 247
 name = "Hổ Nanh Kiếm"
@@ -4804,6 +5284,8 @@ attack = 337
 defense = 65
 
 # đo 608 trận; mã của project; hình đo 3284 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 248
 name = "Huyết Độc Hoa"
@@ -4815,6 +5297,8 @@ attack = 439
 defense = 53
 
 # đo 3 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 16 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 249
 name = "Tướng Hoàng Nghị"
@@ -4826,6 +5310,8 @@ attack = 671
 defense = 62
 
 # đo 30 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 191 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 250
 name = "Đàm Xuyên"
@@ -4838,6 +5324,8 @@ defense = 36
 boss = true
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; hình đo 7 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 114
 name = "Lính Nguyệt Đàm"
@@ -4849,6 +5337,8 @@ attack = 497
 defense = 62
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; hình đo 4 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 115
 name = "Phó tướng Trác Nham"
@@ -4860,6 +5350,8 @@ attack = 504
 defense = 63
 
 # đo 17 trận; mã của project; hình đo 4003 trận
+accuracy = 3039
+evasion = 745
 [[mob]]
 id = 251
 name = "Thủy Xà"
@@ -4871,6 +5363,8 @@ attack = 844
 defense = 53
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 267
 name = "Hỏa Hồng Trư"
@@ -4882,6 +5376,8 @@ attack = 673
 defense = 54
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; đoán theo hình: chó đen ba đầu, tấm chưa loại nào dùng
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 287
 name = "Tam Đầu Ma Cẩu"
@@ -4893,9 +5389,31 @@ attack = 1106
 defense = 37
 boss = true
 drop_one = true
-drops = [{ item = 416, qty = 1, chance = 1.0 }, { item = 40, qty = 60000, chance = 1.0 }, { item = 10004, qty = 1, chance = 0.5 }, { item = 5, qty = 1, chance = 0.5 }, { item = 408, qty = 1, chance = 1.0 }, { item = 282, qty = 1, chance = 0.0833 }, { item = 288, qty = 1, chance = 0.0833 }, { item = 294, qty = 1, chance = 0.0833 }, { item = 303, qty = 1, chance = 0.0833 }, { item = 183, qty = 1, chance = 0.0833 }, { item = 189, qty = 1, chance = 0.0833 }, { item = 192, qty = 1, chance = 0.0833 }, { item = 93, qty = 1, chance = 0.0833 }, { item = 387, qty = 1, chance = 0.0833 }, { item = 390, qty = 1, chance = 0.0833 }, { item = 695, qty = 1, chance = 0.0833 }, { item = 715, qty = 1, chance = 0.0833 }, { item = 730, qty = 1, chance = 1.0 }]
+drops = [
+  { item = 416, chance = 0.0, qty = 1 },
+  { item = 40, chance = 0.0, qty = 60000 },
+  { item = 10004, chance = 0.0, qty = 1 },
+  { item = 5, chance = 0.0, qty = 1 },
+  { item = 408, chance = 0.0, qty = 1 },
+  { item = 282, chance = 0.0, qty = 1 },
+  { item = 288, chance = 0.0, qty = 1 },
+  { item = 294, chance = 0.0, qty = 1 },
+  { item = 303, chance = 0.0, qty = 1 },
+  { item = 183, chance = 0.0, qty = 1 },
+  { item = 189, chance = 0.0, qty = 1 },
+  { item = 192, chance = 0.0, qty = 1 },
+  { item = 93, chance = 0.0, qty = 1 },
+  { item = 387, chance = 0.0, qty = 1 },
+  { item = 390, chance = 0.0, qty = 1 },
+  { item = 695, chance = 0.0, qty = 1 },
+  { item = 715, chance = 0.0, qty = 1 },
+  { item = 730, chance = 0.0, qty = 1 },
+]
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; hình đo 5 trận
+accuracy = 1360
+evasion = 822
+drop_none = 1.0
 [[mob]]
 id = 275
 name = "Tướng Quân Nguyệt Đàm"
@@ -4907,6 +5425,8 @@ attack = 517
 defense = 63
 
 # đo 37 trận; mã của project; hình đo 2484 trận
+accuracy = 1360
+evasion = 822
 [[mob]]
 id = 252
 name = "Hồng Xà"
@@ -4918,6 +5438,8 @@ attack = 726
 defense = 53
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: mọi "Lính …" tỷ thí đã đo là 100660
+accuracy = 1494
+evasion = 904
 [[mob]]
 id = 284
 name = "Lính Tân Trạch"
@@ -4929,6 +5451,8 @@ attack = 557
 defense = 65
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: tướng tỷ thí đã đo là 101060/101070
+accuracy = 1494
+evasion = 904
 [[mob]]
 id = 285
 name = "Đội Trưởng Hà Bá"
@@ -4940,6 +5464,8 @@ attack = 570
 defense = 66
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; hình đo 1412 trận
+accuracy = 1494
+evasion = 904
 [[mob]]
 id = 253
 name = "Mầm Yêu"
@@ -4951,6 +5477,8 @@ attack = 584
 defense = 66
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; hình đo 69 trận
+accuracy = 1494
+evasion = 904
 [[mob]]
 id = 254
 name = "Thạch Khôi"
@@ -4963,6 +5491,8 @@ defense = 37
 boss = true
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1494
+evasion = 904
 [[mob]]
 id = 268
 name = "Ác Ma Tam Cấp"
@@ -4974,6 +5504,9 @@ attack = 747
 defense = 60
 
 # đo 19 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 19 trận
+accuracy = 3221
+crit = 41
+evasion = 900
 [[mob]]
 id = 255
 name = "Cam Xà"
@@ -4985,6 +5518,8 @@ attack = 1128
 defense = 68
 
 # đo 41 trận; mã của project; hình đo 41 trận
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 256
 name = "Tiểu Mã Diện"
@@ -4996,6 +5531,8 @@ attack = 765
 defense = 58
 
 # đo 3 trận; P.Thủ ước lượng theo cấp; hình đo 3 trận
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 120
 name = "Lính Lam Lĩnh"
@@ -5007,6 +5544,8 @@ attack = 1061
 defense = 69
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: mọi boss bản đồ từ M4 đã đo là 101050
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 257
 name = "Lôi Tướng"
@@ -5019,6 +5558,8 @@ defense = 38
 boss = true
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 269
 name = "Ác Ma Tứ Cấp"
@@ -5030,6 +5571,9 @@ attack = 939
 defense = 68
 
 # chưa có trận nào: chỉ số ước lượng theo cấp; mã của project; suy ra: tấm đi trên bản đồ 100620, mọi loại đã đo có hình trận bằng tấm đi
+accuracy = 1629
+crit = 44
+evasion = 985
 [[mob]]
 id = 258
 name = "Báo Nâu"
@@ -5041,6 +5585,8 @@ attack = 667
 defense = 70
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; hình đo 1 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 121
 name = "Tướng Quân Lam Lĩnh"
@@ -5052,6 +5598,8 @@ attack = 1105
 defense = 70
 
 # đo 5 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 5 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 270
 name = "Nguyễn Bá Dực"
@@ -5064,6 +5612,8 @@ defense = 38
 boss = true
 
 # đo 5 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 5 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 271
 name = "Khỉ Đầu Đàn"
@@ -5075,6 +5625,8 @@ attack = 768
 defense = 71
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 272
 name = "Đại Địa Cự Hùng"
@@ -5086,6 +5638,9 @@ attack = 906
 defense = 81
 
 # đo 6 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 6 trận
+accuracy = 1764
+crit = 47
+evasion = 1067
 [[mob]]
 id = 273
 name = "Báo Xanh"
@@ -5097,6 +5652,8 @@ attack = 1225
 defense = 73
 
 # [project đặt] Máu, Tấn công, P.Thủ: trung bình quái thường ngoài Luyện Ngục trong ±5 cấp, nhân theo tỉ lệ cấp (docs/rules/luyen-nguc.md#chỉ-số-quái); mã của project; hình đo 2 trận
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 274
 name = "Ngưu Ma Thống Lĩnh"
@@ -5108,6 +5665,9 @@ attack = 869
 defense = 79
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; hình đo 1 trận
+accuracy = 1898
+crit = 50
+evasion = 1148
 [[mob]]
 id = 276
 name = "Vệ Xích"
@@ -5120,6 +5680,8 @@ defense = 39
 boss = true
 
 # đo 23 trận; cấp 154 của game gốc hạ còn 133 (chủ game 08/12); hình đo 23 trận
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 83
 name = "Heo Tinh"
@@ -5133,6 +5695,8 @@ defense = 64
 # đo 81 trận; mã của project; hình đo 273 trận. Tấn công, P.Thủ ở đây không dùng trong trận Bạch Hổ: từ 08/12 theo bậc
 # (attack, defense của [[world_boss.tier]], chủ game: "như bao cát"); trước là 1962 / 2315, 05/12 là 200 / 100. Trận Bạch Hổ
 # không tính chênh cấp (docs/rules/boss.md#luật). Máu chung ở [[world_boss]].
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 283
 name = "Bạch Hổ Thống Lĩnh"
@@ -5145,6 +5709,8 @@ defense = 100
 boss = true
 
 # đo 21 trận; mã của project; cấp 167 của game gốc hạ còn 135 (chủ game 08/12); hình đo 21 trận
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 277
 name = "Thỏ Tím"
@@ -5156,6 +5722,8 @@ attack = 734
 defense = 80
 
 # đo 26 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 185 của game gốc hạ còn 137 (chủ game 08/12); hình đo 26 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 278
 name = "Tê Giác Tinh"
@@ -5167,6 +5735,8 @@ attack = 1302
 defense = 83
 
 # đo 23 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 190 của game gốc hạ còn 139 (chủ game 08/12); hình đo 23 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 279
 name = "Thủy Linh"
@@ -5178,6 +5748,8 @@ attack = 559
 defense = 84
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 202 của game gốc hạ còn 141 (chủ game 08/12); hình đo 1 trận
+accuracy = 1764
+evasion = 1067
 [[mob]]
 id = 280
 name = "Tê Giác Yêu Vương"
@@ -5189,6 +5761,8 @@ attack = 1058
 defense = 87
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 205 của game gốc hạ còn 143 (chủ game 08/12); hình đo 1 trận
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 281
 name = "Hỏa Linh Chiến Binh"
@@ -5200,6 +5774,8 @@ attack = 669
 defense = 88
 
 # đo 1 trận; P.Thủ ước lượng theo cấp; mã của project; cấp 209 của game gốc hạ còn 146 (chủ game 08/12); hình đo 1 trận
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 282
 name = "Độc Xà"
@@ -5214,6 +5790,8 @@ defense = 89
 # npm run export:entities; docs/app/mob-paths.md). x = cột·32, y = (hàng + 1)·32: client Online đọc lại cột = x/32,
 # hàng = y/32 − 1 (MapEntities.cs SetServerMobs) rồi tự cho quái đi qua lại trên làn của ô đó.
 # Gà Điên, ô (5, 10)
+accuracy = 1898
+evasion = 1148
 [[spawn]]
 id = 1
 mob = 0
@@ -10869,6 +11447,8 @@ attack = 1062
 defense = 75
 
 # M16, design/mob-art/ai/dao_tien; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 289
 name = "Đào Tiên Tinh"
@@ -10880,6 +11460,8 @@ attack = 862
 defense = 76
 
 # M16, design/mob-art/ai/thien_dang; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 290
 name = "Thiên Đăng Yêu"
@@ -10891,6 +11473,8 @@ attack = 1100
 defense = 76
 
 # M16, design/mob-art/ai/ngoc_tho; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 291
 name = "Ngọc Thố Thiên Tướng"
@@ -10902,6 +11486,8 @@ attack = 898
 defense = 77
 
 # M16, design/mob-art/ai/ho_tien; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 292
 name = "Hồ Tiên Kiếm"
@@ -10913,6 +11499,8 @@ attack = 1145
 defense = 78
 
 # M16, design/mob-art/ai/ky_lan; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2168
+evasion = 1311
 [[mob]]
 id = 293
 name = "Kỳ Lân Lửa"
@@ -10924,6 +11512,8 @@ attack = 747
 defense = 78
 
 # M16, design/mob-art/ai/thach_su; chỉ số nội suy theo cấp, kiểu "to"
+accuracy = 2168
+evasion = 1311
 [[mob]]
 id = 294
 name = "Ngọc Sư Gác Cổng"
@@ -10935,6 +11525,8 @@ attack = 1437
 defense = 90
 
 # M17, design/mob-art/ai/hoa_mi; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2168
+evasion = 1311
 [[mob]]
 id = 295
 name = "Họa Mi Đào"
@@ -10946,6 +11538,8 @@ attack = 1212
 defense = 80
 
 # M17, design/mob-art/ai/khi_da; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2168
+evasion = 1311
 [[mob]]
 id = 296
 name = "Khỉ Đá Mẫu Sơn"
@@ -10957,6 +11551,8 @@ attack = 982
 defense = 80
 
 # M17, design/mob-art/ai/ran_luc; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2302
+evasion = 1393
 [[mob]]
 id = 297
 name = "Rắn Lục Sương"
@@ -10968,6 +11564,8 @@ attack = 1250
 defense = 81
 
 # M17, design/mob-art/ai/son_duong; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2302
+evasion = 1393
 [[mob]]
 id = 298
 name = "Sơn Dương Mù Sương"
@@ -10979,6 +11577,8 @@ attack = 1018
 defense = 82
 
 # M17, design/mob-art/ai/heo_hoi; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2303
+evasion = 1393
 [[mob]]
 id = 299
 name = "Heo Rừng Hồi"
@@ -10990,6 +11590,8 @@ attack = 829
 defense = 83
 
 # M17, design/mob-art/ai/bao_gam; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2437
+evasion = 1474
 [[mob]]
 id = 300
 name = "Báo Gấm Mẫu Sơn"
@@ -11001,6 +11603,8 @@ attack = 1325
 defense = 84
 
 # M17, design/mob-art/ai/gau_ngua; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2437
+evasion = 1474
 [[mob]]
 id = 301
 name = "Gấu Ngựa Mẫu Sơn"
@@ -11012,6 +11616,8 @@ attack = 872
 defense = 85
 
 # Tiên Hạc, ô (11, 25), làn cột 8–15
+accuracy = 2347
+evasion = 1474
 [[spawn]]
 id = 628
 mob = 288
@@ -11746,14 +12352,30 @@ spots = [[512, 544]]
 # [[mob]] không dùng. Máu chung: xem BACH_HO của tools/world-from-data.py [Đoán]. Bậc và quà: mặc định (BH2).
 [[world_boss]]
 spawn = 621    # Bạch Hổ Thống Lĩnh, Hang Bạch Hổ
-hp = 5400000
+hp = 9400000
 daily = "21:00"
 open_mins = 60
+tier = [
+  { min_level = 30, max_level = 50, attack = 250, defense = 100, reward = { items = [[592, 10], [598, 10], [604, 10], [610, 10]], xu = 100, xu_khoa = 5000 }, threshold = 3000, vial_damage = 3000 },
+  { min_level = 51, max_level = 100, attack = 550, defense = 100, reward = { items = [[593, 5], [599, 5], [605, 5], [611, 5]], xu = 300, xu_khoa = 5000 }, threshold = 12000, vial_damage = 12000 },
+  { min_level = 101, max_level = 150, attack = 1200, defense = 100, reward = { items = [[600, 5], [594, 5], [606, 5], [612, 5]], xu = 500, xu_khoa = 5000 }, threshold = 30000, vial_damage = 30000 },
+  { min_level = 151, max_level = 65535, attack = 2000, defense = 100, reward = { items = [[595, 5], [607, 5], [613, 5], [601, 5]], xu = 700, xu_khoa = 5000 }, threshold = 30000, vial_damage = 30000 },
+]
 
 # Nhiệm vụ tân thủ của game 1.2.0 (docs/rules/quests.md#nhiệm-vụ-tân-thủ): tên bước, thưởng đo trên máy 02/12
 # (captures/pn1-2026-12-02 t01–t10: "Bạn vừa hoàn thành nhiệm vụ: Nhiệm vụ tân thủ / 88 kinh nghiệm / 630 Xu khóa").
 # Bốn bước theo REA 1.2.0 (com.g.u.sqe/sqa: Cẩm nang, Bản thân, tab Chỉ số, tab Kỹ năng; client gửi c2s/1194 mỗi bước).
 # Người giao (Hương Lão Trần Bá) do project đặt.
+
+[world_boss.killer_reward]
+items = [[9, 1], [10, 1], [5, 1]]
+xu = 2000
+xu_khoa = 20000
+
+[world_boss.top_reward]
+items = [[10, 5], [9, 5], [5, 1]]
+xu = 1000
+xu_khoa = 20000
 [[quest]]
 id = 1
 name = "Nhiệm vụ tân thủ"
@@ -12722,6 +13344,8 @@ sprite = 100660
 hp = 3834
 attack = 1146
 defense = 71
+accuracy = 1764
+evasion = 1067
 
 [[mob]]
 id = 305
@@ -12734,6 +13358,8 @@ attack = 1178
 defense = 72
 
 # Hình riêng (design/mob-art/ai/duel.py 'linh_thien_mon', tấm 102150 / đi 102158), duyệt 06/12.
+accuracy = 1898
+evasion = 1148
 [[mob]]
 id = 306
 name = "Lính Thiên Môn"
@@ -12745,6 +13371,8 @@ attack = 1302
 defense = 76
 
 # Hình riêng (design/mob-art/ai/duel.py 'han_quang', tấm 102160 / đi 102168), duyệt 06/12.
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 307
 name = "Thiên Tướng Hàn Quang"
@@ -12756,6 +13384,8 @@ attack = 1338
 defense = 76
 
 # Hình riêng (design/mob-art/ai/duel.py 'tan_binh', tấm 102170 / đi 102178), duyệt 06/12.
+accuracy = 2033
+evasion = 1230
 [[mob]]
 id = 308
 name = "Tàn Binh Vệ Xích"
@@ -12767,6 +13397,8 @@ attack = 1502
 defense = 82
 
 # Hình riêng (design/mob-art/ai/duel.py 'hac_son', tấm 102180 / đi 102188), duyệt 06/12.
+accuracy = 4444
+evasion = 1990
 [[mob]]
 id = 309
 name = "Phó Tướng Hắc Sơn"
@@ -12780,6 +13412,8 @@ defense = 82
 # Boss cuối chuỗi. Chỉ số: đường boss gốc (Tướng Nham Hổ 95 … Nguyễn Bá Dực 135, Vệ Xích 150) khớp thẳng theo cấp
 # (máu +1414, đánh +17,7, thủ +0,06 mỗi cấp), tính từ Vệ Xích 276 lên cấp 190.
 # Hình riêng (design/mob-art/ai/m17.py 've_xich', tấm 102140 / đi 102148), duyệt 06/12.
+accuracy = 2437
+evasion = 1474
 [[mob]]
 id = 310
 name = "Vệ Xích Hóa Ma"
@@ -12793,6 +13427,8 @@ boss = true
 
 # Đỉnh Mẫu Sơn: cửa ải trên đỉnh giữa map (mặt hàng 5), trên làn quái cột 60–68 như Vệ Xích đứng trên làn quái của M3
 # (test every_spawn_walks_a_lane_around_its_cell). Hồi như 620.
+accuracy = 2437
+evasion = 1474
 [[spawn]]
 id = 696
 mob = 310
@@ -13133,6 +13769,8 @@ attack = 1378
 defense = 86
 
 # M30, design/mob-art/ai/bang_tuoc; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2571
+evasion = 1556
 [[mob]]
 id = 314
 name = "Băng Tước"
@@ -13144,6 +13782,8 @@ attack = 1392
 defense = 86
 
 # M30, design/mob-art/ai/soi_tuyet; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2571
+evasion = 1556
 [[mob]]
 id = 315
 name = "Sói Tuyết"
@@ -13155,6 +13795,8 @@ attack = 1126
 defense = 86
 
 # M30, design/mob-art/ai/tuyet_nhan; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2571
+evasion = 1556
 [[mob]]
 id = 316
 name = "Tuyết Nhân"
@@ -13166,6 +13808,8 @@ attack = 915
 defense = 87
 
 # M30, design/mob-art/ai/bang_tinh; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2571
+evasion = 1556
 [[mob]]
 id = 317
 name = "Băng Tinh"
@@ -13177,6 +13821,8 @@ attack = 1156
 defense = 88
 
 # M30, design/mob-art/ai/gau_bang; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2706
+evasion = 1367
 [[mob]]
 id = 318
 name = "Gấu Băng"
@@ -13188,6 +13834,8 @@ attack = 939
 defense = 88
 
 # M30, design/mob-art/ai/han_binh; chỉ số nội suy theo cấp, kiểu "to"
+accuracy = 2706
+evasion = 1367
 [[mob]]
 id = 319
 name = "Hàn Binh Băng Giáp"
@@ -13199,6 +13847,8 @@ attack = 1788
 defense = 99
 
 # Tuyết Hồ, ô (11, 25), làn cột 8–16
+accuracy = 2706
+evasion = 1367
 [[spawn]]
 id = 697
 mob = 313
@@ -13558,6 +14208,8 @@ sprite = 100660
 hp = 4628
 attack = 1694
 defense = 88
+accuracy = 2706
+evasion = 1367
 
 [[mob]]
 id = 321
@@ -13571,6 +14223,8 @@ defense = 88
 
 # Boss của nhiệm vụ 88: Vệ Xích Hóa Ma (310) nhân theo cấp: máu × 5212/4960 (quái thường cấp 208/190), đánh ×2,37 quái
 # thường cùng cấp. Hình riêng design/mob-art/ai/han_bang_long.
+accuracy = 2706
+evasion = 1367
 [[mob]]
 id = 322
 name = "Hàn Băng Long"
@@ -13583,6 +14237,8 @@ defense = 43
 boss = true
 
 # Đỉnh Tuyết Lĩnh trước Băng Môn (mặt hàng 5), trên làn Hàn Binh Băng Giáp, ô (111, 4). Hồi như 696.
+accuracy = 2706
+evasion = 1367
 [[spawn]]
 id = 730
 mob = 322
@@ -13609,6 +14265,8 @@ attack = 1528
 defense = 90
 
 # M31, design/mob-art/ai/nham_thach; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2843
+evasion = 1720
 [[mob]]
 id = 324
 name = "Nham Thạch Quái"
@@ -13620,6 +14278,8 @@ attack = 987
 defense = 91
 
 # M31, design/mob-art/ai/hoa_nha; chỉ số nội suy theo cấp, kiểu "nhanh"
+accuracy = 2843
+evasion = 1720
 [[mob]]
 id = 325
 name = "Hỏa Nha"
@@ -13631,6 +14291,8 @@ attack = 1558
 defense = 92
 
 # M31, design/mob-art/ai/xich_diem_xa; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2843
+evasion = 1720
 [[mob]]
 id = 326
 name = "Xích Diệm Xà"
@@ -13642,6 +14304,8 @@ attack = 1264
 defense = 92
 
 # M31, design/mob-art/ai/hac_diem_binh; chỉ số nội suy theo cấp, kiểu "vua"
+accuracy = 2843
+evasion = 1720
 [[mob]]
 id = 327
 name = "Hắc Diệm Binh"
@@ -13653,6 +14317,8 @@ attack = 1276
 defense = 93
 
 # M31, design/mob-art/ai/dung_nham_te; chỉ số nội suy theo cấp, kiểu "trau"
+accuracy = 2978
+evasion = 1801
 [[mob]]
 id = 328
 name = "Dung Nham Tê"
@@ -13664,6 +14330,8 @@ attack = 1035
 defense = 94
 
 # M31, design/mob-art/ai/hoa_mon_ve; chỉ số nội suy theo cấp, kiểu "to"
+accuracy = 2978
+evasion = 1801
 [[mob]]
 id = 329
 name = "Hỏa Môn Vệ"
@@ -13675,6 +14343,8 @@ attack = 1968
 defense = 104
 
 # Hỏa Hồ, ô (27, 21), làn cột 25–29
+accuracy = 2978
+evasion = 1801
 [[spawn]]
 id = 731
 mob = 323
@@ -13827,6 +14497,8 @@ boss = true
 
 # Đỉnh Hỏa Diệm Sơn trước Hỏa Môn (mặt hàng 5, làn boss cột 59–72), trên làn Hỏa Môn Vệ giữa (cột 59–64), ô (63, 4).
 # Hồi như 730. Mã 760: ô sinh thường của M31 là 731–745, chừa chỗ nếu thêm làn.
+accuracy = 2978
+evasion = 1801
 [[spawn]]
 id = 760
 mob = 330
@@ -14999,6 +15671,8 @@ defense = 46
 # Thủ Lĩnh Phỉ ở sào huyệt: game gốc chưa đo (DP1 hết giờ ở ải 2). Tên theo dòng kênh "Đã hạ Thủ lĩnh phỉ" [Đo gói
 # guild.jsonl:295]; hình của Thủ Lĩnh Sơn Tặc (100070), chỉ số = Sơn Tặc × 3 HP, × 1,5 tấn công và phòng thủ [project đặt].
 # Không khai boss: như Sơn Tặc, mỗi người đánh bản riêng, ai hạ trước thì lượt xong [project đặt].
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 49004
 name = "Thủ Lĩnh Phỉ"
@@ -15014,6 +15688,8 @@ defense = 69
 # trong trận mang cấp người đánh như quái ải. Hình 102180 (tướng cướp chột mắt cầm chuỳ gai của "Phó Tướng Hắc Sơn", vẽ
 # theo phong cách chung 06/12): hợp "tướng phỉ" hơn hình tướng triều đình 101050/101060, khác Thủ lĩnh (100070).
 # Không khai boss: mỗi người đánh bản riêng, trận thắng trừ khí lực chung của cả sứ quân.
+accuracy = 1629
+evasion = 985
 [[mob]]
 id = 49005
 name = "Phỉ Tướng"
@@ -15026,6 +15702,8 @@ defense = 104
 
 # Sơn Tặc đứng ở ô sinh (15, 20) cạnh chỗ vào, Thủ lĩnh ở ô sinh (19, 20) cùng bậc [project đặt: game gốc một bản ghi
 # `mob49003`, ô (-1, -1)]. Mã spawn 49003 cho id "mob49003" như game gốc.
+accuracy = 1629
+evasion = 985
 [[spawn]]
 id = 49003
 mob = 49003
@@ -15150,6 +15828,8 @@ sprite = 100660
 hp = 2617
 attack = 510
 defense = 46
+accuracy = 1629
+evasion = 985
 
 [[mob]]
 id = 49011
@@ -15162,6 +15842,8 @@ attack = 765
 defense = 69
 
 # Hồng Giang (M4): 6 Lính, 2 Tướng ở chỗ quái thường của bản đồ (cột x rải đều) [project đặt]; chỉ hiện ở khu Công thành.
+accuracy = 3407
+evasion = 1055
 [[spawn]]
 id = 50101
 mob = 49010
@@ -16133,12 +16815,15 @@ npc = 169
 name = "Cửa hàng Lôi Đài"
 pay_item = 716
 rows = [
-  { slot = 1000000003, item = 415, price = 3, week = 3 },     # Đá cấp 5
-  { slot = 1000000012, item = 416, price = 10, week = 3 },    # Đá cấp 6
-  { slot = 1000000004, item = 21, price = 10, week = 10 },    # Băng Tâm
-  { slot = 1000000005, item = 16, price = 20, week = 3 },     # Bình Huyết Linh (Rỗng)
-  { slot = 1000000008, item = 7, price = 36, week = 1 },      # Tăng Kinh Nghiệm
-  { slot = 1000000011, item = 726, price = 30, week = 1 },    # Võ sĩ Lôi Đài (thẻ danh hiệu 30 ngày)
+  { slot = 1000000003, item = 415, lock_rate = 10000, price = 10, week = 100 },
+  { slot = 1000000008, item = 7, lock_rate = 10000, price = 36, week = 1 },
+  { slot = 1000000011, item = 726, lock_rate = 10000, price = 30, week = 1 },
+  { slot = 1000000013, item = 35, lock_rate = 10000, price = 200, week = 1 },
+  { slot = 1000000014, item = 36, lock_rate = 10000, price = 350, week = 1 },
+  { slot = 1000000015, item = 37, lock_rate = 10000, price = 500, week = 1 },
+  { slot = 1000000016, item = 10003, price = 5 },
+  { slot = 1000000017, item = 10004, price = 10 },
+  { slot = 1000000018, item = 5, price = 30 },
 ]
 
 [[npc]]
@@ -16232,14 +16917,14 @@ gap_per_sec = 10
 gap_max = 1000
 requeue_secs = 5
 miss_limit = 3
-daily_matches = 3
-week_matches = 15
+daily_matches = 5
+week_matches = 20
 # Thưởng ngày bậc 30-50, 51-100, 101-150, 151+ [Thưởng]: Xu khóa + 3 Lệnh bài Lôi Đài (716), vào túi đã khoá.
 daily_rewards = [
-  { xu_khoa = 800, items = [[716, 3]] },
-  { xu_khoa = 1300, items = [[716, 3]] },
-  { xu_khoa = 2000, items = [[716, 3]] },
-  { xu_khoa = 2800, items = [[716, 3]] },
+  { items = [[716, 10], [10003, 5], [414, 5], [1, 1]], xu_khoa = 10000 },
+  { items = [[716, 15], [415, 10], [10003, 5], [10004, 2]], xu_khoa = 13000 },
+  { items = [[716, 17], [415, 10], [10003, 10], [10004, 2]], xu_khoa = 20000 },
+  { items = [[716, 20], [415, 15], [10003, 10], [10004, 2]], xu_khoa = 30000 },
 ]
 # Danh vọng của thưởng ngày, mọi bậc [Thưởng: "+10 danh vọng mỗi ngày"]; cộng thẳng vào nhân vật khi gửi thư.
 daily_fame = 10
@@ -16259,12 +16944,40 @@ week_opponents = 5
 [[arena.ranked.weekly_rewards]]
 to = 1
 fame = 100
-xu = [30000, 50000, 80000, 100000]
+xu = [50000, 100000, 150000, 100000]
 items = [
-  [[716, 40], [9, 3], [5, 1], [723, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
-  [[716, 40], [9, 3], [10, 3], [5, 1], [723, 1]],
+  [
+  [716, 40],
+  [9, 3],
+  [12, 1],
+  [723, 1],
+  [10, 3],
+  [415, 10],
+],
+  [
+  [716, 40],
+  [9, 3],
+  [10, 3],
+  [12, 1],
+  [723, 1],
+  [416, 10],
+],
+  [
+  [716, 40],
+  [9, 3],
+  [10, 3],
+  [12, 1],
+  [723, 1],
+  [416, 10],
+],
+  [
+  [716, 40],
+  [9, 3],
+  [10, 3],
+  [12, 1],
+  [723, 1],
+  [416, 10],
+],
 ]
 
 [[arena.ranked.weekly_rewards]]
@@ -16272,10 +16985,38 @@ to = 2
 fame = 60
 xu = [25000, 40000, 60000, 80000]
 items = [
-  [[716, 30], [9, 2], [724, 1]],
-  [[716, 30], [9, 2], [10, 2], [724, 1]],
-  [[716, 30], [9, 2], [10, 2], [724, 1]],
-  [[716, 30], [9, 2], [10, 2], [724, 1]],
+  [
+  [716, 30],
+  [9, 2],
+  [724, 1],
+  [10, 2],
+  [6, 1],
+  [415, 5],
+],
+  [
+  [716, 30],
+  [9, 2],
+  [10, 2],
+  [724, 1],
+  [6, 1],
+  [416, 5],
+],
+  [
+  [716, 30],
+  [9, 2],
+  [10, 2],
+  [724, 1],
+  [6, 1],
+  [416, 5],
+],
+  [
+  [716, 30],
+  [9, 2],
+  [10, 2],
+  [724, 1],
+  [6, 1],
+  [416, 5],
+],
 ]
 
 [[arena.ranked.weekly_rewards]]
@@ -16283,10 +17024,38 @@ to = 3
 fame = 40
 xu = [20000, 30000, 50000, 70000]
 items = [
-  [[716, 20], [9, 1], [725, 1]],
-  [[716, 20], [9, 1], [10, 1], [725, 1]],
-  [[716, 20], [9, 1], [10, 1], [725, 1]],
-  [[716, 20], [9, 1], [10, 1], [725, 1]],
+  [
+  [716, 20],
+  [9, 1],
+  [725, 1],
+  [10, 1],
+  [6, 1],
+  [415, 3],
+],
+  [
+  [716, 20],
+  [9, 1],
+  [10, 1],
+  [725, 1],
+  [6, 1],
+  [416, 3],
+],
+  [
+  [716, 20],
+  [9, 1],
+  [10, 1],
+  [725, 1],
+  [6, 1],
+  [416, 3],
+],
+  [
+  [716, 20],
+  [9, 1],
+  [10, 1],
+  [725, 1],
+  [6, 1],
+  [416, 3],
+],
 ]
 
 [[arena.ranked.weekly_rewards]]
@@ -16294,10 +17063,38 @@ to = 5
 fame = 30
 xu = [15000, 25000, 40000, 60000]
 items = [
-  [[716, 15], [737, 1]],
-  [[716, 15], [737, 1]],
-  [[716, 15], [737, 1]],
-  [[716, 15], [737, 1]],
+  [
+  [716, 15],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [6, 1],
+  [415, 2],
+],
+  [
+  [716, 15],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [6, 1],
+  [415, 1],
+],
+  [
+  [716, 15],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [6, 1],
+  [415, 1],
+],
+  [
+  [716, 15],
+  [737, 1],
+  [9, 1],
+  [10, 1],
+  [6, 1],
+  [415, 1],
+],
 ]
 
 [[arena.ranked.weekly_rewards]]
@@ -16305,10 +17102,37 @@ to = 10
 fame = 20
 xu = [10000, 20000, 30000, 50000]
 items = [
-  [[716, 10], [737, 1]],
-  [[716, 10], [737, 1]],
-  [[716, 10], [737, 1]],
-  [[716, 10], [737, 1]],
+  [
+  [716, 10],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [6, 1],
+  [415, 1],
+],
+  [
+  [716, 10],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [6, 1],
+  [415, 1],
+],
+  [
+  [716, 10],
+  [737, 1],
+  [10, 1],
+  [9, 1],
+  [1, 1],
+  [1, 1],
+],
+  [
+  [716, 10],
+  [737, 1],
+  [1, 1],
+  [1, 1],
+  [1, 1],
+],
 ]
 
 # Thẻ danh hiệu (docs/rules/arena.md#danh-hiệu): dùng món `item` trong túi thì đeo danh hiệu `title` (mã vật phẩm danh hiệu,
@@ -16853,12 +17677,13 @@ npc = 106
 name = "Dược phẩm"
 currency = 0
 rows = [
-  { slot = 0, item = 0, price = 109 },
-  { slot = 1, item = 10001, price = 109 },
-  { slot = 2, item = 10002, price = 73 },
-  { slot = 4, item = 0, price = 1000, currency = 1 },
-  { slot = 5, item = 10001, price = 1000, currency = 1 },
-  { slot = 6, item = 10002, price = 500, currency = 1 },
+  { slot = 0, item = 0, price = 200 },
+  { slot = 1, item = 10001, price = 200 },
+  { slot = 2, item = 10002, price = 100 },
+  { slot = 4, item = 0, currency = 1, price = 1000 },
+  { slot = 5, item = 10001, currency = 1, price = 1000 },
+  { slot = 6, item = 10002, currency = 1, price = 500 },
+  { slot = 7, item = 21, currency = 0, lock_rate = 0, price = 3000 },
 ]
 
 # Lái Buôn 106: Cửa hàng [Ken] (cửa hàng 8 của game gốc).
@@ -16868,27 +17693,31 @@ npc = 106
 name = "Cửa hàng [Ken]"
 currency = 2
 rows = [
-  { slot = 3, item = 7, price = 7 },
-  { slot = 305, item = 47, price = 30 },
-  { slot = 488, item = 645, price = 30 },
-  { slot = 565, item = 717, price = 30 },
-  { slot = 566, item = 718, price = 50 },
-  { slot = 301, item = 35, price = 10 },
-  { slot = 302, item = 36, price = 45 },
-  { slot = 303, item = 37, price = 75 },
-  { slot = 304, item = 38, price = 250 },
-  { slot = 306, item = 39, price = 5 },
-  { slot = 307, item = 432, price = 10 },
-  { slot = 403, item = 433, price = 10 },
-  { slot = 567, item = 619, price = 10 },
-  { slot = 569, item = 620, price = 10 },
-  { slot = 570, item = 621, price = 20 },
-  { slot = 480, item = 616, price = 30 },
-  { slot = 481, item = 617, price = 75 },
-  { slot = 482, item = 618, price = 250 },
-  { slot = 493, item = 18, price = 30 },
-  { slot = 494, item = 19, price = 30 },
-  { slot = 495, item = 20, price = 30 },
+  { slot = 3, item = 7, lock_rate = 10000, price = 1 },
+  { slot = 305, item = 47, lock_rate = 10000, price = 2 },
+  { slot = 488, item = 645, lock_rate = 10000, price = 2 },
+  { slot = 565, item = 717, lock_rate = 10000, price = 3 },
+  { slot = 572, item = 719, lock_rate = 10000, price = 3 },
+  { slot = 566, item = 718, lock_rate = 10000, price = 3 },
+  { slot = 301, item = 35, lock_rate = 10000, price = 5 },
+  { slot = 302, item = 36, lock_rate = 10000, price = 25 },
+  { slot = 303, item = 37, lock_rate = 10000, price = 45 },
+  { slot = 304, item = 38, lock_rate = 10000, price = 80 },
+  { slot = 306, item = 39, lock_rate = 10000, price = 1 },
+  { slot = 307, item = 432, lock_rate = 10000, price = 1 },
+  { slot = 403, item = 433, lock_rate = 10000, price = 2 },
+  { slot = 567, item = 619, lock_rate = 10000, price = 3 },
+  { slot = 569, item = 620, lock_rate = 10000, price = 4 },
+  { slot = 570, item = 621, lock_rate = 10000, price = 5 },
+  { slot = 480, item = 616, lock_rate = 10000, price = 30 },
+  { slot = 481, item = 617, lock_rate = 10000, price = 50 },
+  { slot = 482, item = 618, lock_rate = 10000, price = 80 },
+  { slot = 493, item = 18, lock_rate = 10000, price = 10 },
+  { slot = 494, item = 19, lock_rate = 10000, price = 10 },
+  { slot = 495, item = 20, lock_rate = 10000, price = 10 },
+  { slot = 573, item = 375, lock_rate = 10000, price = 3 },
+  { slot = 574, item = 10, lock_rate = 10000, price = 2 },
+  { slot = 575, item = 9, lock_rate = 10000, price = 2 },
 ]
 
 # Bà Tư Hạnh 103: Nón Nam [Xu] (cửa hàng 1 của game gốc).
@@ -17128,7 +17957,6 @@ rows = [
   { slot = 560, item = 707, price = 21400 },
   { slot = 491, item = 372, price = 21400 },
   { slot = 562, item = 711, price = 21400 },
-  { slot = 564, item = 375, price = 5000 },
 ]
 
 # Bà Tư Hạnh 103: Trang sức [Xu khóa] (cửa hàng 13 của game gốc).
@@ -18525,11 +19353,11 @@ stack = 999
 # (quà, món có từ trước) dùng chỉ số cố định của [[item]]. Đồ rơi và đồ cửa hàng đều Hiếm [Đo: 137/137 bản ghi
 # trên đất, 43/43 món mua ở NPC]: không có bảng drop_quality.
 [gear]
-quality_percent = [100, 100, 115, 130]   # Thường, Hiếm, Quý, Sử Thi [Đo: 638/638 bản ghi]
+quality_percent = [100, 110, 120, 130]   # Thường, Hiếm, Quý, Sử Thi (chủ game chọn; game gốc [100, 100, 115, 130] [Đo: 638/638 bản ghi])
 shop_quality = 1
 # "Đúng hệ nhân vật: +x% chỉ số trang bị" theo phẩm chất: x = 0 trên mọi đồ Hiếm, 5 trên một Nhẫn Quý chế tạo
 # [Đo: bản ghi s2c/9, s2c/42]; Thường, Sử Thi [Đoán].
-element_match_percent = [0, 0, 5, 5]
+element_match_percent = [0, 0, 5, 10]
 
 # Phẩm chất thấp nhất để món kích bộ cùng hệ (đếm vào bộ, có dòng bộ). Món thấp hơn không hiện dòng bộ nào (06/12).
 # Chủ game chọn 05/12: chỉ Sử Thi (3). Thưởng đúng hệ không xét mức này, chỉ theo element_match_percent ở trên
@@ -18540,31 +19368,36 @@ active_quality = 3
 # Hiếm không được cộng gì (tấn công, HP khớp công thức không thưởng; y = z = 0 trên mọi bản ghi đồ Hiếm) [Đo MN1,
 # 30/11], nên chỉ tính món từ Quý [Đoán: min_quality]. Bậc 6 món (B, C trong bản ghi) chưa biết số: chưa khai.
 [[gear.sets]]
-need = 4
-attack_percent = 8
-hp_percent = 8
-min_quality = 2
+need = 2
+attack_percent = 2
+hp_percent = 2
+min_quality = 3
 
 # Bậc 6 món (m = 6, `B`, `C` trong bản ghi món) [Đo 05/12, Áo Tử Thần +15 Sử Thi, Bộ cùng hệ (6/6)]: "Đủ 6 món: thêm +4%
 # tấn công, +4% sinh lực", cộng dồn lên bậc 4 (đủ 6 món: tổng +12%, +12%).
 [[gear.sets]]
-need = 6
+need = 4
 attack_percent = 4
 hp_percent = 4
-min_quality = 2
+min_quality = 3
 
+[[gear.sets]]
+attack_percent = 6
+hp_percent = 6
+min_quality = 3
+need = 6
 [[gear.kinds]]
 slot = "weapon"
 tier = 1
 main = { stat = "attack", min = 7, max = 11 }
 subs = 1
 pool = [
-  { stat = "power", min = 6, max = 10, weight = 17 },
-  { stat = "inner", min = 6, max = 10, weight = 10 },
-  { stat = "agility", min = 6, max = 10, weight = 8 },
-  { stat = "vitality", min = 6, max = 10, weight = 2 },
-  { stat = "defense", min = 6, max = 10 },
-  { stat = "crit", min = 2, max = 2, weight = 2 },
+  { weight = 1660, min = 6, max = 10, always = false, stat = "power" },
+  { weight = 1660, min = 6, max = 10, always = false, stat = "inner" },
+  { weight = 1660, min = 6, max = 10, always = false, stat = "agility" },
+  { weight = 1660, min = 6, max = 10, always = false, stat = "vitality" },
+  { weight = 1660, min = 6, max = 10, always = false, stat = "defense" },
+  { weight = 1700, min = 1, max = 1, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18573,12 +19406,12 @@ tier = 1
 main = { stat = "defense", min = 3, max = 5 }
 subs = 1
 pool = [
-  { stat = "power", min = 4, max = 8, weight = 9 },
-  { stat = "inner", min = 4, max = 8, weight = 7 },
-  { stat = "agility", min = 4, max = 8, weight = 2 },
-  { stat = "vitality", min = 4, max = 8, weight = 8 },
-  { stat = "hp", min = 47, max = 75, weight = 22 },
-  { stat = "crit", min = 1, max = 1, weight = 5 },
+  { weight = 1660, min = 4, max = 8, always = false, stat = "power" },
+  { weight = 1660, min = 4, max = 8, always = false, stat = "inner" },
+  { weight = 1660, min = 4, max = 8, always = false, stat = "agility" },
+  { weight = 1660, min = 4, max = 8, always = false, stat = "vitality" },
+  { weight = 1660, min = 36, max = 72, always = false, stat = "hp" },
+  { weight = 1700, min = 1, max = 1, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18587,11 +19420,11 @@ tier = 1
 main = { stat = "defense", min = 5, max = 9 }
 subs = 1
 pool = [
-  { stat = "power", min = 4, max = 6, weight = 5 },
-  { stat = "inner", min = 4, max = 6, weight = 7 },
-  { stat = "agility", min = 4, max = 6, weight = 8 },
-  { stat = "vitality", min = 4, max = 6, weight = 14 },
-  { stat = "hp", min = 75, max = 125, weight = 31 },
+  { weight = 2000, min = 4, max = 6, always = false, stat = "power" },
+  { weight = 2000, min = 4, max = 6, always = false, stat = "inner" },
+  { weight = 2000, min = 4, max = 6, always = false, stat = "agility" },
+  { weight = 2000, min = 4, max = 6, always = false, stat = "vitality" },
+  { weight = 2000, min = 72, max = 144, always = false, stat = "hp" },
 ]
 
 [[gear.kinds]]
@@ -18600,10 +19433,10 @@ tier = 1
 main = { stat = "defense", min = 3, max = 5 }
 subs = 1
 pool = [
-  { stat = "agility", min = 4, max = 8, weight = 10 },
-  { stat = "vitality", min = 4, max = 8, weight = 7 },
-  { stat = "hp", min = 45, max = 73, weight = 5 },
-  { stat = "crit", min = 1, max = 1 },
+  { weight = 2500, min = 4, max = 8, always = false, stat = "agility" },
+  { weight = 2500, min = 4, max = 8, always = false, stat = "vitality" },
+  { weight = 2500, min = 36, max = 72, always = false, stat = "hp" },
+  { weight = 2500, min = 1, max = 1, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18612,11 +19445,11 @@ tier = 1
 main = { stat = "attack", min = 5, max = 9 }
 subs = 1
 pool = [
-  { stat = "power", min = 8, max = 14, weight = 7 },
-  { stat = "inner", min = 8, max = 14, weight = 6 },
-  { stat = "agility", min = 8, max = 14, weight = 7 },
-  { stat = "vitality", min = 8, max = 14, weight = 8 },
-  { stat = "crit", min = 1, max = 1, weight = 21 },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "power" },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "inner" },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "agility" },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "vitality" },
+  { weight = 2000, min = 1, max = 1, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18625,11 +19458,11 @@ tier = 1
 main = { stat = "attack", min = 5, max = 9 }
 subs = 1
 pool = [
-  { stat = "power", min = 8, max = 14, weight = 5 },
-  { stat = "inner", min = 8, max = 14, weight = 4 },
-  { stat = "agility", min = 8, max = 14, weight = 5 },
-  { stat = "hp", min = 34, max = 39, weight = 2 },
-  { stat = "crit", min = 1, max = 1, weight = 2 },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "power" },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "inner" },
+  { weight = 2000, min = 8, max = 12, always = false, stat = "agility" },
+  { weight = 2000, min = 36, max = 72, always = false, stat = "hp" },
+  { weight = 2000, min = 1, max = 1, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18638,12 +19471,12 @@ tier = 21
 main = { stat = "attack", min = 12, max = 20 }
 subs = 1
 pool = [
-  { stat = "power", min = 8, max = 14, weight = 9 },
-  { stat = "inner", min = 8, max = 14, weight = 12 },
-  { stat = "agility", min = 8, max = 14, weight = 8 },
-  { stat = "vitality", min = 8, max = 14, weight = 2 },
-  { stat = "defense", min = 8, max = 14 },
-  { stat = "crit", min = 1, max = 3, weight = 6 },
+  { weight = 1660, min = 8, max = 12, always = false, stat = "power" },
+  { weight = 1660, min = 8, max = 12, always = false, stat = "inner" },
+  { weight = 1660, min = 8, max = 12, always = false, stat = "agility" },
+  { weight = 1660, min = 8, max = 12, always = false, stat = "vitality" },
+  { weight = 1660, min = 8, max = 12, always = false, stat = "defense" },
+  { weight = 1700, min = 1, max = 2, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18652,12 +19485,12 @@ tier = 21
 main = { stat = "defense", min = 7, max = 11 }
 subs = 1
 pool = [
-  { stat = "power", min = 8, max = 13, weight = 2 },
-  { stat = "inner", min = 8, max = 13, weight = 2 },
-  { stat = "agility", min = 8, max = 13, weight = 5 },
-  { stat = "vitality", min = 8, max = 13, weight = 4 },
-  { stat = "hp", min = 107, max = 147, weight = 9 },
-  { stat = "crit", min = 1, max = 1, weight = 2 },
+  { weight = 1660, min = 6, max = 12, always = false, stat = "power" },
+  { weight = 1660, min = 6, max = 12, always = false, stat = "inner" },
+  { weight = 1660, min = 6, max = 12, always = false, stat = "agility" },
+  { weight = 1660, min = 6, max = 12, always = false, stat = "vitality" },
+  { weight = 1660, min = 54, max = 108, always = false, stat = "hp" },
+  { weight = 1700, min = 1, max = 2, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18666,11 +19499,11 @@ tier = 21
 main = { stat = "defense", min = 8, max = 14 }
 subs = 1
 pool = [
-  { stat = "power", min = 6, max = 9, weight = 3 },
-  { stat = "inner", min = 6, max = 9 },
-  { stat = "agility", min = 6, max = 9 },
-  { stat = "vitality", min = 6, max = 9, weight = 6 },
-  { stat = "hp", min = 128, max = 200, weight = 11 },
+  { weight = 2000, min = 6, max = 9, always = false, stat = "power" },
+  { weight = 2000, min = 6, max = 9, always = false, stat = "inner" },
+  { weight = 2000, min = 6, max = 9, always = false, stat = "agility" },
+  { weight = 2000, min = 6, max = 9, always = false, stat = "vitality" },
+  { weight = 2000, min = 108, max = 216, always = false, stat = "hp" },
 ]
 
 [[gear.kinds]]
@@ -18679,10 +19512,10 @@ tier = 21
 main = { stat = "defense", min = 7, max = 11 }
 subs = 1
 pool = [
-  { stat = "agility", min = 8, max = 12, weight = 4 },
-  { stat = "vitality", min = 8, max = 12, weight = 4 },
-  { stat = "hp", min = 92, max = 143, weight = 6 },
-  { stat = "crit", min = 1, max = 1 },
+  { weight = 2500, min = 6, max = 12, always = false, stat = "agility" },
+  { weight = 2500, min = 6, max = 12, always = false, stat = "vitality" },
+  { weight = 2500, min = 54, max = 108, always = false, stat = "hp" },
+  { weight = 2500, min = 1, max = 2, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18691,11 +19524,11 @@ tier = 21
 main = { stat = "attack", min = 8, max = 14 }
 subs = 1
 pool = [
-  { stat = "power", min = 13, max = 23, weight = 3 },
-  { stat = "inner", min = 13, max = 23, weight = 3 },
-  { stat = "agility", min = 13, max = 23, weight = 4 },
-  { stat = "vitality", min = 13, max = 23, weight = 5 },
-  { stat = "crit", min = 1, max = 1, weight = 14 },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "power" },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "inner" },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "agility" },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "vitality" },
+  { weight = 2000, min = 1, max = 2, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18704,11 +19537,11 @@ tier = 21
 main = { stat = "attack", min = 8, max = 14 }
 subs = 1
 pool = [
-  { stat = "power", min = 13, max = 23, weight = 3 },
-  { stat = "inner", min = 13, max = 23, weight = 5 },
-  { stat = "agility", min = 13, max = 23, weight = 4 },
-  { stat = "hp", min = 57, max = 69, weight = 2 },
-  { stat = "crit", min = 1, max = 1, weight = 8 },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "power" },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "inner" },
+  { weight = 2000, min = 12, max = 18, always = false, stat = "agility" },
+  { weight = 2000, min = 54, max = 108, always = false, stat = "hp" },
+  { weight = 2000, min = 1, max = 2, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18717,12 +19550,12 @@ tier = 51
 main = { stat = "attack", min = 20, max = 34 }
 subs = 2
 pool = [
-  { stat = "power", min = 10, max = 18, weight = 4 },
-  { stat = "inner", min = 10, max = 18, weight = 4 },
-  { stat = "agility", min = 10, max = 18, weight = 4 },
-  { stat = "vitality", min = 10, max = 18, weight = 2 },
-  { stat = "defense", min = 10, max = 18 },
-  { stat = "crit", min = 2, max = 4, weight = 2 },
+  { weight = 1660, min = 12, max = 18, always = false, stat = "power" },
+  { weight = 1660, min = 12, max = 18, always = false, stat = "inner" },
+  { weight = 1660, min = 12, max = 18, always = false, stat = "agility" },
+  { weight = 1660, min = 12, max = 18, always = false, stat = "vitality" },
+  { weight = 1660, min = 12, max = 18, always = false, stat = "defense" },
+  { weight = 1700, min = 2, max = 3, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18731,12 +19564,12 @@ tier = 51
 main = { stat = "defense", min = 11, max = 19 }
 subs = 1
 pool = [
-  { stat = "power", min = 12, max = 20, weight = 5 },
-  { stat = "inner", min = 12, max = 20, weight = 8 },
-  { stat = "agility", min = 12, max = 20, weight = 4 },
-  { stat = "vitality", min = 12, max = 20, weight = 12 },
-  { stat = "hp", min = 148, max = 239, weight = 28 },
-  { stat = "crit", min = 1, max = 3, weight = 8 },
+  { weight = 1660, min = 9, max = 18, always = false, stat = "power" },
+  { weight = 1660, min = 9, max = 18, always = false, stat = "inner" },
+  { weight = 1660, min = 9, max = 18, always = false, stat = "agility" },
+  { weight = 1660, min = 9, max = 18, always = false, stat = "vitality" },
+  { weight = 1660, min = 81, max = 162, always = false, stat = "hp" },
+  { weight = 1700, min = 2, max = 3, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18745,11 +19578,11 @@ tier = 51
 main = { stat = "defense", min = 12, max = 20 }
 subs = 1
 pool = [
-  { stat = "power", min = 9, max = 15, weight = 7 },
-  { stat = "inner", min = 9, max = 15, weight = 5 },
-  { stat = "agility", min = 9, max = 15, weight = 3 },
-  { stat = "vitality", min = 9, max = 15, weight = 4 },
-  { stat = "hp", min = 162, max = 266, weight = 26 },
+  { weight = 2000, min = 9, max = 15, always = false, stat = "power" },
+  { weight = 2000, min = 9, max = 15, always = false, stat = "inner" },
+  { weight = 2000, min = 9, max = 15, always = false, stat = "agility" },
+  { weight = 2000, min = 9, max = 15, always = false, stat = "vitality" },
+  { weight = 2000, min = 162, max = 324, always = false, stat = "hp" },
 ]
 
 [[gear.kinds]]
@@ -18758,10 +19591,10 @@ tier = 51
 main = { stat = "defense", min = 11, max = 19 }
 subs = 1
 pool = [
-  { stat = "agility", min = 12, max = 18, weight = 4 },
-  { stat = "vitality", min = 12, max = 18, weight = 2 },
-  { stat = "hp", min = 157, max = 228, weight = 7 },
-  { stat = "crit", min = 1, max = 3 },
+  { weight = 2500, min = 9, max = 18, always = false, stat = "agility" },
+  { weight = 2500, min = 9, max = 18, always = false, stat = "vitality" },
+  { weight = 2500, min = 81, max = 162, always = false, stat = "hp" },
+  { weight = 2500, min = 2, max = 3, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18770,11 +19603,11 @@ tier = 51
 main = { stat = "attack", min = 11, max = 19 }
 subs = 1
 pool = [
-  { stat = "power", min = 19, max = 31, weight = 4 },
-  { stat = "inner", min = 19, max = 31, weight = 6 },
-  { stat = "agility", min = 19, max = 31, weight = 6 },
-  { stat = "vitality", min = 19, max = 31, weight = 8 },
-  { stat = "crit", min = 1, max = 3, weight = 21 },
+  { weight = 2000, min = 18, max = 27, always = false, stat = "power" },
+  { weight = 2000, min = 18, max = 27, always = false, stat = "inner" },
+  { weight = 2000, min = 18, max = 27, always = false, stat = "agility" },
+  { weight = 2000, min = 18, max = 27, always = false, stat = "vitality" },
+  { weight = 2000, min = 2, max = 3, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18783,12 +19616,12 @@ tier = 51
 main = { stat = "attack", min = 11, max = 19 }
 subs = 1
 pool = [
-  { stat = "power", min = 19, max = 31, weight = 4 },
-  { stat = "inner", min = 19, max = 31, weight = 3 },
-  { stat = "agility", min = 19, max = 31 },
-  { stat = "vitality", min = 19, max = 31 },
-  { stat = "hp", min = 69, max = 110 },
-  { stat = "crit", min = 2, max = 3, weight = 3 },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "power" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "inner" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "agility" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "vitality" },
+  { weight = 1660, min = 81, max = 162, always = false, stat = "hp" },
+  { weight = 1700, min = 2, max = 3, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18797,80 +19630,12 @@ tier = 101
 main = { stat = "attack", min = 22, max = 38 }
 subs = 3
 pool = [
-  { stat = "power", min = 16, max = 26, weight = 27 },
-  { stat = "inner", min = 16, max = 26, weight = 29 },
-  { stat = "agility", min = 16, max = 26, weight = 35 },
-  { stat = "vitality", min = 16, max = 26, weight = 12 },
-  { stat = "defense", min = 16, max = 26, weight = 8 },
-  { stat = "crit", min = 3, max = 5, weight = 9 },
-]
-
-[[gear.kinds]]
-slot = "hat"
-tier = 101
-main = { stat = "defense", min = 27, max = 45 }
-subs = 2
-pool = [
-  { stat = "hp", min = 171, max = 281, always = true },
-  { stat = "power", min = 7, max = 13, weight = 9 },
-  { stat = "inner", min = 7, max = 13, weight = 4 },
-  { stat = "agility", min = 7, max = 13, weight = 2 },
-  { stat = "vitality", min = 7, max = 13, weight = 8 },
-]
-
-[[gear.kinds]]
-slot = "armor"
-tier = 101
-main = { stat = "defense", min = 38, max = 64 }
-subs = 2
-pool = [
-  { stat = "hp", min = 142, max = 236, always = true },
-  { stat = "power", min = 4, max = 8, weight = 10 },
-  { stat = "inner", min = 4, max = 8, weight = 2 },
-  { stat = "agility", min = 4, max = 8, weight = 10 },
-  { stat = "vitality", min = 4, max = 8, weight = 7 },
-]
-
-[[gear.kinds]]
-slot = "shoes"
-tier = 101
-main = { stat = "defense", min = 27, max = 45 }
-subs = 2
-pool = [
-  { stat = "agility", min = 7, max = 13, always = true },
-  { stat = "hp", min = 173, max = 276, weight = 9 },
-  { stat = "vitality", min = 7, max = 13, weight = 12 },
-  { stat = "inner", min = 7, max = 13, weight = 2 },
-  { stat = "power", min = 7, max = 13 },
-  { stat = "crit", min = 1, max = 1 },
-]
-
-[[gear.kinds]]
-slot = "ring"
-tier = 101
-main = { stat = "attack", min = 17, max = 28 }
-subs = 2
-pool = [
-  { stat = "crit", min = 2, max = 4, always = true },
-  { stat = "hp", min = 354, max = 518, weight = 12 },
-  { stat = "power", min = 19, max = 31 },
-  { stat = "inner", min = 19, max = 31 },
-  { stat = "agility", min = 19, max = 31 },
-  { stat = "vitality", min = 19, max = 31, weight = 2 },
-]
-
-[[gear.kinds]]
-slot = "necklace"
-tier = 101
-main = { stat = "attack", min = 17, max = 28 }
-subs = 2
-pool = [
-  { stat = "crit", min = 2, max = 4, always = true },
-  { stat = "hp", min = 339, max = 479, weight = 3 },
-  { stat = "power", min = 19, max = 31, weight = 6 },
-  { stat = "inner", min = 19, max = 31, weight = 3 },
-  { stat = "agility", min = 19, max = 31 },
-  { stat = "vitality", min = 19, max = 31 },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "power" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "inner" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "agility" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "vitality" },
+  { weight = 1660, min = 18, max = 27, always = false, stat = "defense" },
+  { weight = 1700, min = 3, max = 5, always = false, stat = "crit" },
 ]
 
 [[gear.kinds]]
@@ -18879,12 +19644,80 @@ tier = 151
 main = { stat = "attack", min = 29, max = 49 }
 subs = 3
 pool = [
-  { stat = "power", min = 21, max = 34, weight = 27 },
-  { stat = "inner", min = 21, max = 34, weight = 29 },
-  { stat = "agility", min = 21, max = 34, weight = 35 },
-  { stat = "vitality", min = 21, max = 34, weight = 12 },
-  { stat = "defense", min = 21, max = 34, weight = 8 },
-  { stat = "crit", min = 4, max = 7, weight = 9 },
+  { weight = 1660, min = 23, max = 35, always = false, stat = "power" },
+  { weight = 1660, min = 23, max = 35, always = false, stat = "inner" },
+  { weight = 1660, min = 23, max = 35, always = false, stat = "agility" },
+  { weight = 1660, min = 23, max = 35, always = false, stat = "vitality" },
+  { weight = 1660, min = 23, max = 35, always = false, stat = "defense" },
+  { weight = 1700, min = 4, max = 7, always = false, stat = "crit" },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 101
+main = { stat = "defense", min = 27, max = 45 }
+subs = 2
+pool = [
+  { weight = 2000, min = 135, max = 270, always = false, stat = "hp" },
+  { weight = 2000, min = 15, max = 30, always = false, stat = "power" },
+  { weight = 2000, min = 15, max = 30, always = false, stat = "inner" },
+  { weight = 2000, min = 15, max = 30, always = false, stat = "agility" },
+  { weight = 2000, min = 15, max = 30, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 101
+main = { stat = "defense", min = 38, max = 64 }
+subs = 2
+pool = [
+  { weight = 2000, min = 270, max = 540, always = false, stat = "hp" },
+  { weight = 2000, min = 15, max = 24, always = false, stat = "power" },
+  { weight = 2000, min = 15, max = 24, always = false, stat = "inner" },
+  { weight = 2000, min = 15, max = 24, always = false, stat = "agility" },
+  { weight = 2000, min = 15, max = 24, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 101
+main = { stat = "defense", min = 27, max = 45 }
+subs = 2
+pool = [
+  { weight = 1660, min = 15, max = 18, always = false, stat = "agility" },
+  { weight = 1660, min = 135, max = 270, always = false, stat = "hp" },
+  { weight = 1660, min = 15, max = 18, always = false, stat = "vitality" },
+  { weight = 1660, min = 15, max = 18, always = false, stat = "inner" },
+  { weight = 1660, min = 15, max = 18, always = false, stat = "power" },
+  { weight = 1700, min = 3, max = 5, always = false, stat = "crit" },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 101
+main = { stat = "attack", min = 17, max = 28 }
+subs = 2
+pool = [
+  { weight = 1660, min = 2, max = 4, always = false, stat = "crit" },
+  { weight = 1660, min = 135, max = 270, always = false, stat = "hp" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "power" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "inner" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "agility" },
+  { weight = 1700, min = 27, max = 36, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 101
+main = { stat = "attack", min = 17, max = 28 }
+subs = 2
+pool = [
+  { weight = 1660, min = 3, max = 5, always = false, stat = "crit" },
+  { weight = 1660, min = 135, max = 270, always = false, stat = "hp" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "power" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "inner" },
+  { weight = 1660, min = 27, max = 36, always = false, stat = "agility" },
+  { weight = 1700, min = 27, max = 36, always = false, stat = "vitality" },
 ]
 
 [[gear.kinds]]
@@ -19169,7 +20002,7 @@ step = [1, 3]
 plus_cap = [
   { max_level = 100, plus = 8 },
   { max_level = 150, plus = 12 },
-  { max_level = 65535, plus = 16 },
+  { max_level = 200, plus = 16 },
 ]
 pool = [
   { stat = "hp_pct", min = 5, max = 10, cap = 25 },       # + sinh lực
