@@ -6,8 +6,8 @@ use sqlx::postgres::PgRow;
 use sqlx::Row;
 
 use game_core::alerts::{
-    continues, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet,
-    PaceGroup, PlayRun, RatedGroup, RejectSum, Severity, TradeVia,
+    continues, status_after, Alert, AlertRule, AlertStatus, EarlySum, ExpGain, Found, IpTrade,
+    MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, Severity, TradeVia,
 };
 use game_core::history::{ActionKind, JournalKind};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -259,6 +259,38 @@ impl AlertStore for PgStore {
                     auto_avg_median_ms: ms(r, "a_avg"),
                     auto_min_ms: ms(r, "a_min"),
                     auto_last_at: u(r, "a_last"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_early(
+        &self,
+        since: u64,
+        min_early: u32,
+    ) -> BoxFuture<'_, Result<Vec<EarlySum>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT character_id, count(*) FILTER (WHERE early > 0) AS battles,
+                     coalesce(sum(actions), 0)::bigint AS moves, coalesce(sum(early), 0)::bigint AS early,
+                     coalesce(max(early_gap_ms), 0) AS gap, coalesce(max(at) FILTER (WHERE early > 0), 0) AS last_at
+                 FROM battle_log WHERE at >= $1 AND actions > 0
+                 GROUP BY character_id HAVING coalesce(sum(early), 0) >= $2",
+            )
+            .bind(big(since))
+            .bind(min_early.max(1) as i64)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| EarlySum {
+                    character_id: r.get("character_id"),
+                    battles: u(r, "battles"),
+                    moves: u(r, "moves"),
+                    early: u(r, "early"),
+                    max_gap_ms: r.get::<i32, _>("gap").max(0) as u32,
+                    last_at: u(r, "last_at"),
                 })
                 .collect())
         })

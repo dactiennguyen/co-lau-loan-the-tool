@@ -20,7 +20,7 @@ use game_core::device::Platform;
 const BATTLE_COLUMNS: &str =
     "id, at, character_id, mob_id, spawn, map, level, mob_level, result, turns, ms, exp, \
      xu, drops::text AS drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, \
-     react_med_ms, react_sd_ms";
+     react_med_ms, react_sd_ms, early, early_gap_ms";
 const ITEM_COLUMNS: &str =
     "id, at, character_id, item_id, qty, source, roll, quality, plus, element, locked, balance_after";
 
@@ -57,7 +57,7 @@ fn battle_row(r: &PgRow) -> BattleRow {
     }
 }
 
-/// Nhịp tay của dòng trận (migration 0047); `None` khi không có lần đo nào.
+/// Nhịp tay của dòng trận (migration 0047, `early*` 0065); `None` khi không có lần đo nào.
 fn pace_of(r: &PgRow) -> Option<game_core::alerts::Pace> {
     let col = |c: &str| r.get::<Option<i32>, _>(c).map(|v| v.max(0) as u32);
     Some(game_core::alerts::Pace {
@@ -65,6 +65,8 @@ fn pace_of(r: &PgRow) -> Option<game_core::alerts::Pace> {
         min_ms: col("react_min_ms")?,
         median_ms: col("react_med_ms")?,
         sd_ms: col("react_sd_ms")?,
+        early: col("early").unwrap_or(0),
+        early_gap_ms: col("early_gap_ms").unwrap_or(0),
     })
 }
 
@@ -519,17 +521,17 @@ impl HistoryStore for PgStore {
                 sqlx::query(
                     "INSERT INTO battle_log (at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp,
                          xu, result, drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
-                         react_med_ms, react_sd_ms)
+                         react_med_ms, react_sd_ms, early, early_gap_ms)
                      SELECT at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
                          drops::jsonb, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms,
-                         react_med_ms, react_sd_ms
+                         react_med_ms, react_sd_ms, early, early_gap_ms
                      FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[], $6::bigint[],
                          $7::bigint[], $8::bigint[], $9::bigint[], $10::bigint[], $11::bigint[], $12::smallint[],
                          $13::text[], $14::bool[], $15::int[], $16::int[], $17::bool[], $18::int[], $19::int[],
-                         $20::int[], $21::int[])
+                         $20::int[], $21::int[], $22::int[], $23::int[])
                        AS t(at, character_id, mob_id, spawn, map, level, mob_level, turns, ms, exp, xu, result,
                          drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, react_med_ms,
-                         react_sd_ms)",
+                         react_sd_ms, early, early_gap_ms)",
                 )
                 .bind(&cols[0])
                 .bind(&cols[1])
@@ -552,6 +554,8 @@ impl HistoryStore for PgStore {
                 .bind(pace_col(&battles, |p| p.min_ms))
                 .bind(pace_col(&battles, |p| p.median_ms))
                 .bind(pace_col(&battles, |p| p.sd_ms))
+                .bind(pace_col(&battles, |p| p.early))
+                .bind(pace_col(&battles, |p| p.early_gap_ms))
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;

@@ -83,6 +83,11 @@ pub async fn scan(shared: &Shared, now: u64) -> Result<ScanReport, StoreError> {
         .await?;
     found.extend(alerts::fast_actions(&r, &pace));
     found.extend(alerts::auto_fast(&r, &pace));
+    if r.too_early_min_moves > 0 {
+        let since = now.saturating_sub(r.fast_window_hours as u64 * hour);
+        let early = store.alert_early(since, r.too_early_min_moves).await?;
+        found.extend(alerts::too_early(&r, &early));
+    }
     found.extend(alerts::move_reject(
         &r,
         &store
