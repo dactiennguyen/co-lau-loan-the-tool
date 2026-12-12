@@ -101,13 +101,14 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
+import { activityItemsProblems } from "@/lib/activityItems";
 import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
 import { PETS_DEFAULT, petsProblems } from "@/lib/pets";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
+import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -1526,6 +1527,10 @@ function applyConfig(
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
   if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
+  if (key === "activity") {
+    const a = next as ActivityRules;
+    r.problems.push(...activityItemsProblems(a.items ?? [], a.need, (id) => allItems().find((i) => i.id === id)?.stack));
+  }
   if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
   if (key === "elements") r.problems.push(...elementsProblems(next as ElementDef[], ELEMENTS_DEFAULT));
   if (key === "item_groups") {
@@ -1797,6 +1802,8 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
 itemLog.unshift(
   { id: 9002, at: now - 30_000, item: 40, name: "Xu", qty: 10_000, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 135_000, restored: null },
   { id: 9001, at: now - 30_000, item: 42, name: "Ken", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
+  // Đổi điểm năng động lấy 5 Đá cấp 5 (khoá) ở Hương Lão: nguồn `activity`.
+  { id: 9003, at: now - 90_000, item: 415, name: "Đá cấp 5", qty: 5, source: "activity", roll: 0, quality: 0, plus: 0, element: 0, locked: true, balanceAfter: 5, restored: null },
 );
 
 // Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).
@@ -2493,7 +2500,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return page(journalLog.filter((r) => !kind || r.kind === kind), q);
   }
   if (p === "/history/sources")
-    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "other"], recorder: dropStats(7).recorder };
+    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "activity", "other"], recorder: dropStats(7).recorder };
   if (p === "/stats/drops") {
     const ids = (q.get("mobs") ?? "").split(",").filter(Boolean).map(Number);
     const s = dropStats(Number(q.get("days") ?? 7) || 7);

@@ -87,6 +87,67 @@ fn auto_and_activity_edit() {
     assert!(e.iter().any(|x| x.contains("boss_level")), "{e:?}");
 }
 
+/// Bản sửa `activity` lưu trước khi có Đổi vật phẩm, không có `items` (Đổi vật phẩm): chạy dòng của world.toml, lưu lại không thêm khoá, không
+/// báo khác world.toml; bản có `items` thì admin sửa được, `items: []` là bỏ hết dòng; dòng sai bị từ chối.
+#[test]
+fn an_old_activity_patch_without_items_takes_world_toml_and_items_are_editable() {
+    let def = cat();
+    assert_eq!(def.activity.items.len(), 1, "world.toml có dòng Đá cấp 5");
+    let mut v = Patch::current(ACTIVITY, &def, &def).unwrap().to_json();
+    assert!(v.get("items").is_some());
+    v.as_object_mut().unwrap().remove("items");
+    v["need"] = json!(90);
+    let p = Patch::from_json(ACTIVITY, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.activity.need, 90);
+    assert_eq!(next.activity.items, def.activity.items);
+    assert!(!next.activity.missing_items);
+    assert!(
+        toml_of(ACTIVITY, &next, &def)
+            .unwrap()
+            .contains("[[activity.items]]"),
+        "Xuất TOML có dòng đang chạy"
+    );
+
+    let mut v = Patch::current(ACTIVITY, &def, &def).unwrap().to_json();
+    v["items"] = json!([
+        { "item": 415, "qty": 3, "locked": false, "points": 40, "weekly": 2, "slots": 100 },
+        { "item": 416, "qty": 1, "points": 90, "weekly": 1, "slots": 10 }
+    ]);
+    let p = Patch::from_json(ACTIVITY, &v).unwrap();
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    let items = &next.activity.items;
+    assert_eq!(items.len(), 2);
+    assert_eq!(
+        (
+            items[0].qty,
+            items[0].locked,
+            items[0].points,
+            items[0].weekly,
+            items[0].slots
+        ),
+        (3, false, 40, 2, 100)
+    );
+    assert!(items[1].locked, "không ghi locked: khoá như quà cấu hình");
+
+    v["items"] = json!([]);
+    let next = patched(&def, &def, &Patch::from_json(ACTIVITY, &v).unwrap()).unwrap();
+    assert!(
+        next.activity.items.is_empty(),
+        "admin bỏ hết dòng: giữ rỗng"
+    );
+
+    v["items"] = json!([{ "item": 415, "qty": 5, "points": 101, "weekly": 1, "slots": 500 }]);
+    let e = patched(&def, &def, &Patch::from_json(ACTIVITY, &v).unwrap()).unwrap_err();
+    assert!(e.iter().any(|x| x.contains("points cần 1–100")), "{e:?}");
+    v["items"] =
+        json!([{ "item": 415, "qty": 5, "points": 10, "weekly": 1, "slots": 500, "foo": 1 }]);
+    assert!(Patch::from_json(ACTIVITY, &v).is_err(), "trường lạ");
+}
+
 /// Đấu Trường: thưởng tuần, số trận sửa được; cấp khiêu chiến (client giữ 10), chữ dòng menu theo world.toml; lời
 /// Luật/Thưởng chưa sửa và quá 5 trận một phiên có cảnh báo; mốc thưởng không tăng dần là lỗi.
 #[test]

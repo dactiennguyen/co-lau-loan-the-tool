@@ -239,11 +239,18 @@ pub struct AutoTime {
 }
 
 /// Điểm năng động của một nhân vật (`crate::activity`). Giờ Việt Nam; tuần khác hay ngày khác thì coi như 0.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Activity {
-    /// Thứ Hai của tuần chứa `points` và `exchanged`.
+    /// Thứ Hai của tuần chứa `points`, `spent`, `exchanged` và `items`.
     pub week: Option<Date>,
+    /// Điểm đã kiếm trong `week` (không quá `need`); Đổi Xu xét số này.
     pub points: u32,
+    /// Điểm đã tiêu vào Đổi vật phẩm trong `week`; còn để đổi = `points − spent`. Điểm đã tiêu không kiếm lại được trong
+    /// tuần vì `points` đã chạm trần.
+    pub spent: u32,
+    /// Lần đổi vật phẩm trong `week` theo mã món của dòng `[[activity.items]]`: `(mã món, số lần)`, chỉ món đã đổi. Số
+    /// suất đã dùng của một dòng là tổng số lần của mọi nhân vật trong tuần đó.
+    pub items: Vec<(u32, u32)>,
     /// Đã đổi Xu khóa lấy Xu trong `week` (mỗi tuần một lần; số người đã đổi là số suất đã dùng).
     pub exchanged: bool,
     /// Ngày của ba bộ đếm dưới.

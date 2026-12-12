@@ -2,7 +2,7 @@
 
 use strum::EnumIter;
 
-use crate::action::Msg;
+use crate::action::{List, Msg};
 
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum ActivityError {
@@ -17,6 +17,21 @@ pub enum ActivityError {
     LevelTooLow,
     /// [project đặt]
     SoldOut,
+    /// Đổi vật phẩm: điểm còn để đổi ít hơn giá của dòng [project đặt].
+    NoPoints {
+        cost: u32,
+        left: u32,
+    },
+    /// Đổi vật phẩm: đã đổi dòng này đủ `weekly` lần tuần này [project đặt].
+    ItemWeekly {
+        max: u32,
+    },
+    /// Đổi vật phẩm: cả server đã đổi hết `slots` lần của dòng này tuần này [project đặt].
+    ItemSoldOut {
+        item: String,
+    },
+    /// Đổi vật phẩm: danh sách đổi đã sửa (quản trị) sau khi menu mở [project đặt].
+    Stale,
 }
 
 impl Msg for ActivityError {
@@ -27,6 +42,10 @@ impl Msg for ActivityError {
             Self::Already => "activity.already",
             Self::LevelTooLow => "activity.level_too_low",
             Self::SoldOut => "activity.sold_out",
+            Self::NoPoints { .. } => "activity.no_points",
+            Self::ItemWeekly { .. } => "activity.item_weekly",
+            Self::ItemSoldOut { .. } => "activity.item_sold_out",
+            Self::Stale => "activity.stale",
         }
     }
 
@@ -35,7 +54,14 @@ impl Msg for ActivityError {
             Self::NotEnough { need, have } => {
                 vec![("need", need.to_string()), ("have", have.to_string())]
             }
-            Self::Closed | Self::Already | Self::LevelTooLow | Self::SoldOut => Vec::new(),
+            Self::NoPoints { cost, left } => {
+                vec![("cost", cost.to_string()), ("left", left.to_string())]
+            }
+            Self::ItemWeekly { max } => vec![("max", max.to_string())],
+            Self::ItemSoldOut { item } => vec![("item", item.clone())],
+            Self::Closed | Self::Already | Self::LevelTooLow | Self::SoldOut | Self::Stale => {
+                Vec::new()
+            }
         }
     }
 }
@@ -68,7 +94,43 @@ pub enum ActivityNotice {
         need: u32,
         slots: u32,
     },
+    /// Như `Menu`, thêm dòng điểm còn để đổi vật phẩm (`spend`) khi có `[[activity.items]]` [project đặt].
+    MenuItems {
+        points: u32,
+        need: u32,
+        level: u16,
+        xu: String,
+        cost: String,
+        left: u32,
+        slots: u32,
+        spend: u32,
+    },
+    /// Như `Help`, thêm câu Đổi vật phẩm với các dòng của `[[activity.items]]` [project đặt].
+    HelpItems {
+        quest_points: u32,
+        quest_max: u8,
+        steps: String,
+        win_points: u32,
+        boss_level: u16,
+        boss_points: u32,
+        need: u32,
+        slots: u32,
+        items: List<ActivityLine>,
+    },
+    /// Đổi vật phẩm được; `left`: điểm còn để đổi sau lần này [project đặt].
+    ItemExchanged {
+        qty: u16,
+        item: String,
+        cost: u32,
+        left: u32,
+    },
     RowExchange,
+    /// Nút một dòng Đổi vật phẩm [project đặt].
+    RowItem {
+        qty: u16,
+        item: String,
+        cost: u32,
+    },
     RowHelp,
     RowClose,
 }
@@ -79,6 +141,10 @@ impl Msg for ActivityNotice {
             Self::Exchanged { .. } => "activity.exchanged",
             Self::Menu { .. } => "activity.menu",
             Self::Help { .. } => "activity.help",
+            Self::MenuItems { .. } => "activity.menu_items",
+            Self::HelpItems { .. } => "activity.help_items",
+            Self::ItemExchanged { .. } => "activity.item_exchanged",
+            Self::RowItem { .. } => "activity.row_item",
             Self::RowExchange => "activity.row_exchange",
             Self::RowHelp => "activity.row_help",
             Self::RowClose => "activity.row_close",
@@ -124,7 +190,95 @@ impl Msg for ActivityNotice {
                 ("need", need.to_string()),
                 ("slots", slots.to_string()),
             ],
+            Self::MenuItems {
+                points,
+                need,
+                level,
+                xu,
+                cost,
+                left,
+                slots,
+                spend,
+            } => vec![
+                ("points", points.to_string()),
+                ("need", need.to_string()),
+                ("level", level.to_string()),
+                ("xu", xu.clone()),
+                ("cost", cost.clone()),
+                ("left", left.to_string()),
+                ("slots", slots.to_string()),
+                ("spend", spend.to_string()),
+            ],
+            Self::HelpItems {
+                quest_points,
+                quest_max,
+                steps,
+                win_points,
+                boss_level,
+                boss_points,
+                need,
+                slots,
+                items: _,
+            } => vec![
+                ("quest_points", quest_points.to_string()),
+                ("quest_max", quest_max.to_string()),
+                ("steps", steps.clone()),
+                ("win_points", win_points.to_string()),
+                ("boss_level", boss_level.to_string()),
+                ("boss_points", boss_points.to_string()),
+                ("need", need.to_string()),
+                ("slots", slots.to_string()),
+            ],
+            Self::ItemExchanged {
+                qty,
+                item,
+                cost,
+                left,
+            } => vec![
+                ("qty", qty.to_string()),
+                ("item", item.clone()),
+                ("cost", cost.to_string()),
+                ("left", left.to_string()),
+            ],
+            Self::RowItem { qty, item, cost } => vec![
+                ("qty", qty.to_string()),
+                ("item", item.clone()),
+                ("cost", cost.to_string()),
+            ],
             Self::RowExchange | Self::RowHelp | Self::RowClose => Vec::new(),
         }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::HelpItems { items, .. } => vec![("items", Box::new(items))],
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// Một dòng Đổi vật phẩm trong Cách tính điểm (nối bằng ", " qua `List`). Số lần, suất viết thành chữ (`amount_text`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ActivityLine {
+    pub qty: u16,
+    pub item: String,
+    pub cost: u32,
+    pub weekly: u32,
+    pub slots: String,
+}
+
+impl Msg for ActivityLine {
+    fn key(&self) -> &'static str {
+        "activity.help_item"
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        vec![
+            ("qty", self.qty.to_string()),
+            ("item", self.item.clone()),
+            ("cost", self.cost.to_string()),
+            ("weekly", self.weekly.to_string()),
+            ("slots", self.slots.clone()),
+        ]
     }
 }

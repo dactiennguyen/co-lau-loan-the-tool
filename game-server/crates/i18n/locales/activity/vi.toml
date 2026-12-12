@@ -9,15 +9,29 @@ already = "Tuần này con đã đổi rồi."
 level_too_low = "Cần đạt cấp 10 để đổi."
 # [project đặt]
 sold_out = "Tuần này đã hết suất đổi."
+# Đổi vật phẩm (`[[activity.items]]`, project đặt, game gốc không có).
+no_points = "Không đủ điểm để đổi (cần %{cost} điểm, còn %{left} điểm)."
+item_weekly = "Tuần này con đã đổi món này đủ %{max} lần rồi."
+item_sold_out = "Tuần này %{item} đã hết suất đổi."
+stale = "Danh sách đổi vừa thay đổi, con mở lại để xem."
 
 # [project đặt] cùng câu với Đổi Ken (`s2c/1256` "Bạn vừa nhận được 50.000 Xu").
 exchanged = "Bạn vừa nhận được %{xu} Xu"
 # Menu Điểm năng động; câu cuối "Hết tuần lúc 00:00 thứ Hai." như game gốc.
 menu = "Điểm năng động tuần này: %{points}/%{need}\nHạn mức đổi (cấp %{level}): %{xu} Xu, cần %{cost} Xu khóa\nTuần này còn %{left}/%{slots} suất. Hết tuần lúc 00:00 thứ Hai."
+# Như `menu`, thêm dòng điểm còn để đổi vật phẩm khi có `[[activity.items]]` [project đặt].
+menu_items = "Điểm năng động tuần này: %{points}/%{need}\nHạn mức đổi (cấp %{level}): %{xu} Xu, cần %{cost} Xu khóa\nTuần này còn %{left}/%{slots} suất. Hết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: %{spend}"
 # Cách tính điểm (mặc định trùng từng chữ với `s2c/0` đo ở G1). Câu Bảo Điển giữ như game gốc: bản này chưa có Bảo
 # Điển nên không có mùa.
 help = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: %{quest_points} điểm (tối đa %{quest_max} nhiệm vụ / ngày); Thắng %{steps} trận đánh quái trong ngày: +%{win_points} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp %{boss_level}+): %{boss_points} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ %{need} điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ %{slots} người đổi đầu tiên có suất."
+# Như `help`, thêm câu Đổi vật phẩm khi có `[[activity.items]]` [project đặt]; `items`: các `help_item` nối bằng ", ".
+help_items = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: %{quest_points} điểm (tối đa %{quest_max} nhiệm vụ / ngày); Thắng %{steps} trận đánh quái trong ngày: +%{win_points} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp %{boss_level}+): %{boss_points} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ %{need} điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ %{slots} người đổi đầu tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã kiếm; điểm đã trừ không kiếm lại được trong tuần): %{items}."
+help_item = "%{qty} %{item} giá %{cost} điểm (mỗi người %{weekly} lần / tuần; cả server %{slots} suất / tuần)"
+# Đổi vật phẩm được [project đặt].
+item_exchanged = "Bạn vừa đổi %{cost} điểm năng động lấy %{qty} %{item}. Điểm còn để đổi: %{left}"
 # Các dòng của menu, như `s2c/57` của game gốc.
 row_exchange = "Đổi Xu"
+# [project đặt] một nút mỗi dòng `[[activity.items]]`, sau Đổi Xu.
+row_item = "Đổi %{qty} %{item} (%{cost} điểm)"
 row_help = "Cách tính điểm"
 row_close = "Đóng"

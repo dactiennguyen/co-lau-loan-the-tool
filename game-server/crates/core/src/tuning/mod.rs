@@ -411,7 +411,9 @@ impl Patch {
             BATTLE => Self::Battle(Box::new(read(value)?)),
             CHARACTER => Self::Character(read(value)?),
             AUTO => Self::Auto(read(value)?),
-            ACTIVITY => Self::Activity(read(value)?),
+            ACTIVITY => Self::Activity(
+                ActivityRules::from_patch_json(value).map_err(|e| format!("Sai dạng: {e}"))?,
+            ),
             ARENA => Self::Arena(Box::new(
                 ArenaRules::from_patch_json(value).map_err(|e| format!("Sai dạng: {e}"))?,
             )),
@@ -510,7 +512,7 @@ impl Patch {
             Self::Battle(x) => serde_json::to_value(x),
             Self::Character(x) => serde_json::to_value(x),
             Self::Auto(x) => serde_json::to_value(x),
-            Self::Activity(x) => serde_json::to_value(x),
+            Self::Activity(x) => x.to_patch_json(),
             Self::Arena(x) => x.to_patch_json(),
             Self::ClanCamp(x) => serde_json::to_value(x),
             Self::ClanRaid(x) => serde_json::to_value(x),
@@ -640,7 +642,7 @@ impl Patch {
             Self::Battle(x) => cat.battle = pinned::battle(x, &default.battle),
             Self::Character(x) => cat.character = x.clone(),
             Self::Auto(x) => cat.auto = x.clone(),
-            Self::Activity(x) => cat.activity = pinned::activity(x, &default.activity),
+            Self::Activity(x) => cat.activity = pinned::activity_applied(x, &default.activity),
             Self::Arena(x) => cat.arena = pinned::arena_applied(x, &default.arena),
             Self::ClanCamp(x) => cat.clan_camp = pinned::camp(x, &default.clan_camp),
             Self::ClanRaid(x) => cat.clan_raid = pinned::raid(x, &default.clan_raid),

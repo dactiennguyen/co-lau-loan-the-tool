@@ -1,10 +1,16 @@
-import { Button, Card, Col, Descriptions, Form, Row, Space, Typography } from 'antd'
+import type { ReactNode } from 'react'
+import { Button, Card, Col, Descriptions, Form, Row, Space, Tag, Typography } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain } from '@/components/config/Explain'
 import { Hint, IntInput, XU_MAX, fmt } from '@/components/config/fields'
+import { LockSelect } from '@/components/config/ItemQtyList'
+import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
+import { ACTIVITY_ITEM_LIMITS, activityItemErrors, itemButton, itemHelpLine, newItemRow } from '@/lib/activityItems'
+import { itemName } from '@/lib/constants'
 import { mutate } from '@/pages/drops/BandsEditor'
-import type { ActivityRules } from '@/types/rules'
+import { BRAND } from '@/theme'
+import type { ActivityItem, ActivityRules } from '@/types/rules'
 import { PinnedFields, RulesShell } from './parts'
 
 /** Giới hạn kiểm của server (`activity/config.rs`). */
@@ -33,14 +39,14 @@ export function ActivityRulesPage() {
       {(a) => {
         const badSteps = a.win_steps.some((s, i) => s < 1 || s > WINS_MAX || (i > 0 && s <= a.win_steps[i - 1]))
         const perDay = a.quest_points * a.quest_max + a.win_points * a.win_steps.length + a.boss_points
-        const limit = (lv: number) => Math.floor(lv / 10) * a.xu_per_10_levels
         return (
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <Explain title="Cách tính">
               Tuần bắt đầu 00:00 thứ Hai. Mỗi lần nhận thưởng nhiệm vụ ngày +{a.quest_points} (tối đa {a.quest_max} lần/ngày); thắng{' '}
               {a.win_steps.join(' / ') || '—'} trận quái trong ngày +{a.win_points} mỗi mốc; vào trận Bạch Hổ từ cấp {a.boss_level} +{a.boss_points}{' '}
-              một lần/ngày. Đủ {a.need} điểm thì đổi Xu khóa lấy Xu một lần mỗi tuần, {fmt(a.slots)} người đầu tiên mỗi tuần. Điểm không quá{' '}
-              {a.need} và không bị trừ khi đổi.
+              một lần/ngày. Đủ {a.need} điểm thì đổi Xu khóa lấy Xu một lần mỗi tuần, {fmt(a.slots)} người đầu tiên mỗi tuần. Điểm kiếm được
+              không quá {a.need} mỗi tuần; Đổi Xu không trừ điểm. Đổi vật phẩm trừ vào điểm còn (điểm đã kiếm − điểm đã tiêu), điểm đã tiêu
+              không kiếm lại được trong tuần; Đổi Xu vẫn xét điểm đã kiếm nên đổi vật phẩm trước không mất Đổi Xu.
             </Explain>
             <Row gutter={[16, 16]}>
               <Col xs={24} xl={12}>
@@ -94,21 +100,10 @@ export function ActivityRulesPage() {
                     </Form.Item>
                   </Form>
                 </Card>
+                <ItemsCard a={a} set={set} />
               </Col>
             </Row>
-            <Descriptions size="small" bordered column={1} title="Người chơi thấy">
-              <Descriptions.Item label="Điểm tối đa mỗi ngày">
-                {perDay} điểm (chưa tính Bảo Điển) · đủ {a.need} điểm sau ít nhất {perDay > 0 ? Math.ceil(a.need / perDay) : '∞'} ngày
-                {perDay > 0 && Math.ceil(a.need / perDay) > 7 && <Hint danger> (hơn một tuần: không ai đổi được)</Hint>}
-              </Descriptions.Item>
-              <Descriptions.Item label="Lời mở menu (cấp 79)">
-                “Điểm năng động tuần này: 54/{a.need}. Hạn mức đổi (cấp 79): {fmt(limit(79))} Xu, cần{' '}
-                {fmt(Math.floor((limit(79) * a.cost_percent) / 100))} Xu khóa. Tuần này còn {fmt(a.slots)}/{fmt(a.slots)} suất.”
-              </Descriptions.Item>
-              <Descriptions.Item label="Hạn mức theo cấp">
-                {[31, 50, 79, 105, 150].map((lv) => `cấp ${lv}: ${fmt(limit(lv))} Xu`).join(' · ')}
-              </Descriptions.Item>
-            </Descriptions>
+            <PlayerSees a={a} perDay={perDay} />
             <PinnedFields
               rows={[
                 { label: 'NPC có dòng', value: a.npc === 0 ? 'tắt' : `NPC ${a.npc}`, why: 'đổi NPC phải sửa menu NPC cùng lúc' },
@@ -119,5 +114,146 @@ export function ActivityRulesPage() {
         )
       }}
     </RulesShell>
+  )
+}
+
+/** Chồng tối đa của món theo bảng vật phẩm (`undefined`: không có món, hay tiền); bảng chưa tải thì 999 để khỏi báo nhầm. */
+function useStackOf(): (item: number) => number | undefined {
+  const all = useAllItems()
+  return (item) => {
+    if (item === 0) return undefined
+    if (!all.data) return 999
+    const d = all.data.find((x) => x.id === item && x.kind !== 'Tiền')
+    return d?.stack
+  }
+}
+
+/** Thẻ "Đổi vật phẩm (trừ điểm)": các dòng `[[activity.items]]`, mỗi dòng một nút trong hộp thoại Hương Lão. */
+function ItemsCard({ a, set }: { a: ActivityRules; set: (fn: (d: ActivityRules) => void) => void }) {
+  const rows = a.items
+  const names = useItemNames(rows.map((r) => r.item))
+  const stackOf = useStackOf()
+  const errors = activityItemErrors(rows, a.need, stackOf)
+  const edit = (i: number, fn: (r: ActivityItem) => void) => set((d) => fn(d.items[i]))
+  const err = (i: number, f: keyof (typeof errors)[number]) => errors[i]?.[f]
+  return (
+    <Card
+      size="small"
+      title="Đổi vật phẩm (trừ điểm)"
+      extra={
+        <Typography.Text type="secondary" className="num" style={{ fontSize: 12 }}>
+          {rows.length}/{ACTIVITY_ITEM_LIMITS.rowsMax} dòng
+        </Typography.Text>
+      }
+      style={{ marginTop: 16 }}
+    >
+      <Space orientation="vertical" size={10} style={{ width: '100%' }}>
+        <Typography.Text type="secondary">
+          Mỗi dòng một nút trong hộp thoại Hương Lão, ngay sau Đổi Xu. Đổi là trừ điểm còn của tuần (điểm đã kiếm − điểm đã tiêu); điểm đã
+          tiêu không kiếm lại được trong tuần. "Lần/người/tuần" là số lần mỗi nhân vật đổi dòng đó mỗi tuần; "Suất/tuần cả server" là tổng số
+          lần mọi người đổi dòng đó mỗi tuần. Món khoá thì không bán ở Chợ trời, không gửi thư được. Giá tối đa bằng điểm cần ({a.need}).
+        </Typography.Text>
+        {rows.length === 0 && <Typography.Text type="secondary">Chưa có dòng nào: hộp thoại chỉ có Đổi Xu, Cách tính điểm, Đóng.</Typography.Text>}
+        {rows.map((r, i) => (
+          <div key={i} role="group" aria-label={`Dòng ${i + 1}`} style={{ border: `1px solid ${BRAND.border}`, borderRadius: 6, padding: '8px 10px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 12, rowGap: 8 }}>
+              <Field label="Vật phẩm" error={r.item === 0 ? 'Chọn món' : err(i, 'item')}>
+                <ItemSelect
+                  names={names}
+                  aria-label="Vật phẩm"
+                  value={r.item || null}
+                  status={r.item === 0 || err(i, 'item') ? 'error' : undefined}
+                  onChange={(v) => edit(i, (x) => void (x.item = v))}
+                  style={{ width: 240 }}
+                />
+              </Field>
+              <Field label="Số lượng" error={err(i, 'qty')}>
+                <IntInput aria-label="Số lượng" min={1} max={stackOf(r.item) ?? 999} width={90} value={r.qty} status={err(i, 'qty') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.qty = v))} />
+              </Field>
+              <Field label="Khóa">
+                <LockSelect locked={r.locked} onChange={(l) => edit(i, (x) => void (x.locked = l))} />
+              </Field>
+              <Button type="text" danger icon={<DeleteOutlined />} aria-label="Bỏ món" style={{ marginLeft: 'auto', marginTop: 20 }} onClick={() => set((d) => void d.items.splice(i, 1))} />
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 12, rowGap: 8, marginTop: 8 }}>
+              <Field label="Điểm" error={err(i, 'points')}>
+                <IntInput aria-label="Điểm" min={1} max={a.need} width={90} suffix="điểm" value={r.points} status={err(i, 'points') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.points = v))} />
+              </Field>
+              <Field label="Lần/người/tuần" error={err(i, 'weekly')}>
+                <IntInput aria-label="Lần mỗi người mỗi tuần" min={1} max={ACTIVITY_ITEM_LIMITS.weeklyMax} width={90} value={r.weekly} status={err(i, 'weekly') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.weekly = v))} />
+              </Field>
+              <Field label="Suất/tuần cả server" error={err(i, 'slots')}>
+                <IntInput aria-label="Suất mỗi tuần cả server" min={1} max={ACTIVITY_ITEM_LIMITS.slotsMax} width={130} value={r.slots} status={err(i, 'slots') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.slots = v))} />
+              </Field>
+            </div>
+          </div>
+        ))}
+        <Button icon={<PlusOutlined />} style={{ alignSelf: 'flex-start' }} disabled={rows.length >= ACTIVITY_ITEM_LIMITS.rowsMax} onClick={() => set((d) => void d.items.push(newItemRow(d.need)))}>
+          Thêm món
+        </Button>
+      </Space>
+    </Card>
+  )
+}
+
+/** Ô có nhãn nhỏ phía trên và lỗi phía dưới (một dòng Đổi vật phẩm). */
+function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <Space orientation="vertical" size={2}>
+      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        {label}
+      </Typography.Text>
+      {children}
+      {error && <Hint danger>{error}</Hint>}
+    </Space>
+  )
+}
+
+/** Bảng "Người chơi thấy": lời menu, nút trong hộp thoại, câu Cách tính điểm thêm, câu báo khi đổi vật phẩm được. */
+function PlayerSees({ a, perDay }: { a: ActivityRules; perDay: number }) {
+  const names = useItemNames(a.items.map((r) => r.item))
+  const name = (id: number) => itemName(id, names.get(id)?.name)
+  const limit = (lv: number) => Math.floor(lv / 10) * a.xu_per_10_levels
+  const buttons = ['Đổi Xu', ...a.items.map((r) => itemButton(r, name(r.item))), 'Cách tính điểm', 'Đóng']
+  const first = a.items[0]
+  return (
+    <Descriptions size="small" bordered column={1} title="Người chơi thấy">
+      <Descriptions.Item label="Điểm tối đa mỗi ngày">
+        {perDay} điểm (chưa tính Bảo Điển) · đủ {a.need} điểm sau ít nhất {perDay > 0 ? Math.ceil(a.need / perDay) : '∞'} ngày
+        {perDay > 0 && Math.ceil(a.need / perDay) > 7 && <Hint danger> (hơn một tuần: không ai đổi được)</Hint>}
+      </Descriptions.Item>
+      <Descriptions.Item label="Lời mở menu (cấp 79)">
+        “Điểm năng động tuần này: 54/{a.need}. Hạn mức đổi (cấp 79): {fmt(limit(79))} Xu, cần{' '}
+        {fmt(Math.floor((limit(79) * a.cost_percent) / 100))} Xu khóa. Tuần này còn {fmt(a.slots)}/{fmt(a.slots)} suất.
+        {a.items.length > 0 && ' Điểm còn để đổi vật phẩm: 54.'}”
+      </Descriptions.Item>
+      <Descriptions.Item label="Nút trong hộp thoại">
+        <Space wrap size={[4, 4]}>
+          {buttons.map((b, i) => (
+            <Tag key={i} style={{ marginInlineEnd: 0 }}>
+              {b}
+            </Tag>
+          ))}
+        </Space>
+      </Descriptions.Item>
+      <Descriptions.Item label="Cách tính điểm (câu thêm)">
+        {a.items.length === 0 ? (
+          <Typography.Text type="secondary">Không có dòng Đổi vật phẩm: giữ đúng chữ của game gốc</Typography.Text>
+        ) : (
+          <>
+            “… Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã kiếm; điểm đã trừ không kiếm lại được trong tuần):{' '}
+            {a.items.map((r) => itemHelpLine(r, name(r.item))).join(', ')}.”
+          </>
+        )}
+      </Descriptions.Item>
+      {first && (
+        <Descriptions.Item label="Đổi được (dòng đầu, đang có 100 điểm)">
+          “Bạn vừa đổi {first.points} điểm năng động lấy {first.qty} {name(first.item)}. Điểm còn để đổi: {Math.max(0, a.need - first.points)}”
+        </Descriptions.Item>
+      )}
+      <Descriptions.Item label="Hạn mức theo cấp">
+        {[31, 50, 79, 105, 150].map((lv) => `cấp ${lv}: ${fmt(limit(lv))} Xu`).join(' · ')}
+      </Descriptions.Item>
+    </Descriptions>
   )
 }

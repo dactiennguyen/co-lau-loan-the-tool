@@ -139,6 +139,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   welfare: 'Phúc lợi',
   giftcode: 'Mã quà tặng',
   gold_bar: 'Thanh vàng',
+  activity: 'Điểm năng động',
   clan: 'Sứ quân',
   skill: 'Kỹ năng',
   equip: 'Mặc, tháo',

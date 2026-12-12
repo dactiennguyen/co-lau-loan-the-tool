@@ -1368,6 +1368,17 @@ boss_level = 30
 xu_per_10_levels = 1000
 cost_percent = 110
 
+# Đổi điểm lấy vật phẩm (docs/rules/activity.md#đổi-vật-phẩm; project đặt, game gốc không có, chủ game sửa ở
+# admin): trừ vào điểm còn để đổi (điểm đã kiếm trong tuần − điểm đã tiêu); Đổi Xu vẫn xét điểm đã kiếm. Mỗi dòng: qty món
+# item (locked: khoá giao dịch), giá points điểm (1–need), weekly lần mỗi người mỗi tuần, slots lần mỗi tuần cả server.
+[[activity.items]]
+item = 415          # Đá cấp 5
+qty = 5
+locked = true
+points = 50
+weekly = 1
+slots = 500
+
 # Đồ rơi trên đất (crates/core/src/ground/, docs/app/events/13-drops-items.md): thắng quái thì đồ rơi xuống chỗ nhân vật đứng,
 # các món cách nhau spacing; protect_secs đầu chỉ người làm rơi nhặt được (K3: bị từ chối tới 16 s, nhặt được từ
 # 17 s); món mất sau expire_secs (P3: 601 s). max_per_map: số món tối đa trên một bản đồ (project đặt), đủ thì món cũ

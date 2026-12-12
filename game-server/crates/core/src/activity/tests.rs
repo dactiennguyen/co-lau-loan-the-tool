@@ -81,7 +81,7 @@ fn text_and_help_carry_the_numbers() {
     let next = d(2026, 12, 7);
     assert_eq!(text(&c, &p, next, 12), menu(0, 488));
     assert_eq!(
-        help(&c.activity),
+        help(&c),
         ActivityNotice::Help {
             quest_points: 5,
             quest_max: 3,
@@ -249,6 +249,322 @@ fn config_problems() {
     );
     assert!(Catalog::parse(&format!(
         "{}\n[activity]\nnpc = 102\nfoo = 1\n",
+        crate::data::SAMPLE
+    ))
+    .is_err());
+}
+
+/// Dòng mặc định của world.toml: 5 Đá cấp 5 khoá, 50 điểm, 1 lần mỗi người, 500 suất mỗi tuần.
+fn stone() -> ActivityItem {
+    ActivityItem {
+        item: 415,
+        qty: 5,
+        locked: true,
+        points: 50,
+        weekly: 1,
+        slots: 500,
+    }
+}
+
+fn with_items(items: Vec<ActivityItem>) -> Catalog {
+    let mut c = cat();
+    c.activity.items = items;
+    c
+}
+
+#[test]
+fn world_toml_has_the_project_set_item_row() {
+    let c = Catalog::builtin();
+    assert_eq!(c.activity.items, [stone()]);
+    let mut out = Vec::new();
+    problems(&c, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+}
+
+#[test]
+fn rows_map_exchange_items_help_close() {
+    // Không có dòng vật phẩm: như game gốc 0 Đổi Xu, 1 Cách tính điểm, 2 Đóng.
+    assert_eq!(row(0, 0), Some(Row::Exchange));
+    assert_eq!(row(0, 1), Some(Row::Help));
+    assert_eq!(row(0, 2), Some(Row::Close));
+    assert_eq!(row(0, 3), None);
+    // Hai dòng: 0 Đổi Xu, 1–2 vật phẩm, 3 Cách tính điểm, 4 Đóng.
+    assert_eq!(row(2, 1), Some(Row::Item(0)));
+    assert_eq!(row(2, 2), Some(Row::Item(1)));
+    assert_eq!(row(2, 3), Some(Row::Help));
+    assert_eq!(row(2, 4), Some(Row::Close));
+    assert_eq!(row(2, 5), None);
+    for n in 0..5 {
+        for i in 0..=(n as u8 + 2) {
+            assert_eq!(index(n, row(n, i).unwrap()), i);
+        }
+    }
+    let c = with_items(vec![stone()]);
+    assert_eq!(
+        rows(&c),
+        [
+            ActivityNotice::RowExchange,
+            ActivityNotice::RowItem {
+                qty: 5,
+                item: "Đá cấp 5".into(),
+                cost: 50
+            },
+            ActivityNotice::RowHelp,
+            ActivityNotice::RowClose,
+        ]
+    );
+}
+
+#[test]
+fn menu_and_help_show_items_when_configured() {
+    let c = with_items(vec![stone()]);
+    let today = d(2026, 12, 3);
+    let mut p = player(79, 0);
+    p.welfare.activity = Activity {
+        week: Some(week_of(today)),
+        points: 74,
+        spent: 50,
+        ..Default::default()
+    };
+    assert_eq!(
+        text(&c, &p, today, 0),
+        ActivityNotice::MenuItems {
+            points: 74,
+            need: 100,
+            level: 79,
+            xu: "7.000".into(),
+            cost: "7.700".into(),
+            left: 500,
+            slots: 500,
+            spend: 24,
+        }
+    );
+    let ActivityNotice::HelpItems { items, need, .. } = help(&c) else {
+        panic!("{:?}", help(&c));
+    };
+    assert_eq!(need, 100);
+    assert_eq!(
+        items.items(),
+        [&ActivityLine {
+            qty: 5,
+            item: "Đá cấp 5".into(),
+            cost: 50,
+            weekly: 1,
+            slots: "500".into(),
+        }]
+    );
+}
+
+#[test]
+fn item_exchange_spends_points_and_keeps_the_xu_exchange() {
+    let row = ActivityItem {
+        weekly: 2,
+        ..stone()
+    };
+    let c = with_items(vec![row]);
+    let today = d(2026, 12, 3);
+    let week = Some(week_of(today));
+    let mut p = player(31, 10_000);
+    p.welfare.activity = Activity {
+        week,
+        points: 100,
+        ..Default::default()
+    };
+    let mut out = Outcome::default();
+    exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap();
+    let a = &p.welfare.activity;
+    assert_eq!((a.points, a.spent, balance(a)), (100, 50, 50));
+    assert_eq!(a.items, [(415, 1)]);
+    assert_eq!(items::count(&p.bag, 415), 5);
+    assert!(p.bag.iter().all(|b| b.locked), "món khoá theo dòng");
+    assert!(out.bag_changed);
+    assert_eq!(
+        out.notices,
+        [Notice::from(ActivityNotice::ItemExchanged {
+            qty: 5,
+            item: "Đá cấp 5".into(),
+            cost: 50,
+            left: 50,
+        })]
+    );
+
+    // Điểm đã kiếm chạm trần: điểm đã tiêu không kiếm lại được trong tuần.
+    assert_eq!(
+        quest_rewarded(&c.activity, &mut p.welfare.activity, today),
+        0
+    );
+    assert_eq!(balance(&p.welfare.activity), 50);
+
+    // Đổi Xu vẫn xét điểm đã kiếm (100), không xét điểm còn.
+    let mut out = Outcome::default();
+    exchange(&c, &mut p, today, 0, &mut out).unwrap();
+    assert!(p.welfare.activity.exchanged);
+
+    exchange_item(&c, &mut p, today, &row, 1, &mut out).unwrap();
+    assert_eq!(balance(&p.welfare.activity), 0);
+    assert_eq!(p.welfare.activity.items, [(415, 2)]);
+    // Hết điểm còn (và cũng hết 2 lượt tuần): thiếu điểm xét trước.
+    let before = p.clone();
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 2, &mut out).unwrap_err(),
+        GameError::from(ActivityError::NoPoints { cost: 50, left: 0 })
+    );
+    assert_eq!(p, before, "từ chối thì không đổi gì");
+}
+
+#[test]
+fn item_exchange_limits() {
+    let row = stone();
+    let c = with_items(vec![row]);
+    let today = d(2026, 12, 3);
+    let week = Some(week_of(today));
+    let mut out = Outcome::default();
+    let mut p = player(31, 0);
+    p.welfare.activity = Activity {
+        week,
+        points: 49,
+        ..Default::default()
+    };
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap_err(),
+        GameError::from(ActivityError::NoPoints { cost: 50, left: 49 })
+    );
+    p.welfare.activity.points = 100;
+    // Cả server hết suất.
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 500, &mut out).unwrap_err(),
+        GameError::from(ActivityError::ItemSoldOut {
+            item: "Đá cấp 5".into()
+        })
+    );
+    // Túi đầy: không trừ điểm, không ghi lượt.
+    let full = p.clone();
+    p.bag = (0..42)
+        .map(|slot| crate::model::BagItem {
+            slot,
+            item_id: 415,
+            qty: 999,
+            ..Default::default()
+        })
+        .collect();
+    let bag = p.bag.clone();
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap_err(),
+        GameError::from(crate::action::CommonError::FullBag)
+    );
+    assert_eq!(
+        (&p.bag, &p.welfare.activity),
+        (&bag, &full.welfare.activity)
+    );
+    p.bag.clear();
+    // Dòng đã sửa sau khi menu mở (giá khác, hay không còn): không đổi theo dòng cũ.
+    let old = ActivityItem { points: 40, ..row };
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &old, 0, &mut out).unwrap_err(),
+        GameError::from(ActivityError::Stale)
+    );
+    exchange_item(&c, &mut p, today, &row, 499, &mut out).unwrap();
+    // Một lần mỗi người mỗi tuần.
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap_err(),
+        GameError::from(ActivityError::ItemWeekly { max: 1 })
+    );
+    // Tuần mới: điểm đã kiếm, đã tiêu, lượt đều về 0.
+    let next = d(2026, 12, 7);
+    let a = current(&p.welfare.activity, next);
+    assert_eq!((a.points, a.spent, a.items.len()), (0, 0, 0));
+    p.welfare.activity.points = 100;
+    p.welfare.activity.week = Some(week_of(next));
+    p.welfare.activity.spent = 0;
+    p.welfare.activity.items.clear();
+    exchange_item(&c, &mut p, next, &row, 0, &mut out).unwrap();
+    // Tắt: không đổi được.
+    let mut off = c.clone();
+    off.activity.npc = 0;
+    assert_eq!(
+        exchange_item(&off, &mut p, next, &row, 0, &mut out).unwrap_err(),
+        GameError::from(ActivityError::Closed)
+    );
+}
+
+#[test]
+fn a_new_week_resets_spent_points_and_item_counts() {
+    let c = with_items(vec![stone()]);
+    let mon = d(2026, 11, 30);
+    let mut a = Activity {
+        week: Some(mon),
+        points: 100,
+        spent: 50,
+        items: vec![(415, 1)],
+        exchanged: true,
+        ..Default::default()
+    };
+    assert_eq!(quest_rewarded(&c.activity, &mut a, d(2026, 12, 7)), 5);
+    assert_eq!(
+        (a.points, a.spent, a.items.len(), a.exchanged),
+        (5, 0, 0, false)
+    );
+}
+
+#[test]
+fn item_problems() {
+    let row = stone();
+    let check = |items: Vec<ActivityItem>| {
+        let c = with_items(items);
+        let mut out = Vec::new();
+        problems(&c, &mut out);
+        out
+    };
+    assert!(check(vec![row]).is_empty());
+    assert_eq!(
+        check(vec![
+            ActivityItem {
+                item: 999_999,
+                ..row
+            },
+            ActivityItem {
+                qty: 0,
+                points: 0,
+                weekly: 0,
+                slots: 0,
+                ..row
+            },
+            ActivityItem {
+                qty: 1000,
+                points: 101,
+                weekly: WEEKLY_MAX + 1,
+                slots: 1_000_001,
+                ..row
+            },
+        ]),
+        [
+            "activity: items[0] (món 999999): món không có",
+            "activity: items[1] (món 415): qty cần 1–999",
+            "activity: items[1] (món 415): points cần 1–100 (need)",
+            "activity: items[1] (món 415): weekly cần 1–1000",
+            "activity: items[1] (món 415): slots cần 1–1000000",
+            "activity: items[2] (món 415): trùng món với dòng trước",
+            "activity: items[2] (món 415): qty cần 1–999",
+            "activity: items[2] (món 415): points cần 1–100 (need)",
+            "activity: items[2] (món 415): weekly cần 1–1000",
+            "activity: items[2] (món 415): slots cần 1–1000000",
+        ]
+    );
+    let many: Vec<ActivityItem> = Catalog::builtin()
+        .items
+        .iter()
+        .filter(|d| d.stack >= 1)
+        .take(ITEMS_MAX + 1)
+        .map(|d| ActivityItem {
+            item: d.id,
+            qty: 1,
+            ..row
+        })
+        .collect();
+    assert_eq!(check(many), ["activity: items tối đa 20 dòng"]);
+    // Trường lạ trong một dòng bị từ chối.
+    assert!(Catalog::parse(&format!(
+        "{}\n[activity]\nnpc = 102\n[[activity.items]]\nitem = 415\nqty = 1\npoints = 1\nweekly = 1\nslots = 1\nfoo = 1\n",
         crate::data::SAMPLE
     ))
     .is_err());

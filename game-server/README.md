@@ -580,7 +580,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt, thưởng mốc lượt lật trong đợt (thư Hệ Thống) | [lucky.md](docs/rules/lucky.md) |
 | Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
-| Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất | [activity.md](docs/rules/activity.md) |
+| Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất; Đổi vật phẩm trừ điểm (project đặt 12/12) | [activity.md](docs/rules/activity.md) |
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |
 | Tự động đánh quái: giờ miễn phí mỗi ngày, Bùa Tự Động, cấp mở, đếm giờ khi chạy | [auto.md](docs/rules/auto.md) |
 | Giới hạn kết nối, đăng ký, tần suất gói | [limits.md](docs/rules/limits.md) |

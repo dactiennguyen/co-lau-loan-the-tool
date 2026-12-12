@@ -1,32 +1,72 @@
 //! Điểm năng động (Hương Lão Trần Bá → Điểm năng động): điểm tính theo tuần từ 00:00 thứ Hai giờ Việt Nam; đủ điểm thì
-//! đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp, mỗi tuần chỉ `slots` người đầu tiên của cả server. Luật:
-//! docs/rules/activity.md
+//! đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp, mỗi tuần chỉ `slots` người đầu tiên của cả server; điểm còn
+//! lại đổi được vật phẩm của `[[activity.items]]` (trừ điểm). Luật: docs/rules/activity.md
 //!
-//! Hàm chỉ đổi `Player` (`Player::welfare.activity`, ví); server chạy trong `Store::update_player` nên cộng điểm và đổi
-//! Xu nằm trong transaction khoá dòng nhân vật. Số suất đã dùng là số nhân vật có `exchanged` của tuần đó (cùng dòng
-//! ghi lúc đổi), server đếm và đổi dưới một khoá chung nên không quá `slots`.
+//! Hàm chỉ đổi `Player` (`Player::welfare.activity`, ví, túi); server chạy trong `Store::update_player` nên cộng điểm,
+//! đổi Xu và đổi vật phẩm nằm trong transaction khoá dòng nhân vật. Số suất đã dùng là số nhân vật có `exchanged` (Đổi
+//! Xu), hay tổng số lần đổi món đó (`items`) của tuần đó, cùng dòng ghi lúc đổi; server đếm và đổi dưới một khoá chung
+//! nên không quá `slots`.
 
 mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{ActivityError, ActivityNotice};
+pub use messages::{ActivityError, ActivityLine, ActivityNotice};
 
-use crate::action::{GameError, Outcome};
+use crate::action::{CommonError, GameError, Outcome};
 use crate::common::Date;
 use crate::data::Catalog;
+use crate::items;
 use crate::model::{Activity, Player};
 use crate::wallet::{self, amount_text, Currency};
 
-/// Các dòng của menu Điểm năng động, như `s2c/57` của game gốc.
-pub const EXCHANGE: u8 = 0;
-pub const HELP: u8 = 1;
-pub const CLOSE: u8 = 2;
-pub const ROWS: [ActivityNotice; 3] = [
-    ActivityNotice::RowExchange,
-    ActivityNotice::RowHelp,
-    ActivityNotice::RowClose,
-];
+/// Một nút của menu Điểm năng động: như `s2c/57` của game gốc (Đổi Xu, Cách tính điểm, Đóng), thêm một nút mỗi dòng
+/// `[[activity.items]]` ngay sau Đổi Xu [project đặt].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Row {
+    Exchange,
+    /// Dòng thứ `i` của `items` (theo menu lúc gửi).
+    Item(usize),
+    Help,
+    Close,
+}
+
+/// Mã dòng `index` của menu có `items` dòng Đổi vật phẩm: 0 Đổi Xu, 1…`items` các dòng vật phẩm, rồi Cách tính điểm,
+/// Đóng. Ngoài dải: `None`.
+pub fn row(items: usize, index: u8) -> Option<Row> {
+    let i = index as usize;
+    match i {
+        0 => Some(Row::Exchange),
+        i if i <= items => Some(Row::Item(i - 1)),
+        i if i == items + 1 => Some(Row::Help),
+        i if i == items + 2 => Some(Row::Close),
+        _ => None,
+    }
+}
+
+/// Mã dòng của nút `r` (ngược với [`row`]).
+pub fn index(items: usize, r: Row) -> u8 {
+    let i = match r {
+        Row::Exchange => 0,
+        Row::Item(i) => i + 1,
+        Row::Help => items + 1,
+        Row::Close => items + 2,
+    };
+    i.min(u8::MAX as usize) as u8
+}
+
+/// Chữ các nút theo thứ tự mã dòng.
+pub fn rows(cat: &Catalog) -> Vec<ActivityNotice> {
+    let mut out = vec![ActivityNotice::RowExchange];
+    out.extend(cat.activity.items.iter().map(|r| ActivityNotice::RowItem {
+        qty: r.qty,
+        item: cat.item_name(r.item),
+        cost: r.points,
+    }));
+    out.push(ActivityNotice::RowHelp);
+    out.push(ActivityNotice::RowClose);
+    out
+}
 
 /// Thứ Hai (giờ Việt Nam) của tuần chứa ngày `d`. Ngày 0 (1970-01-01) là thứ Năm.
 pub fn week_of(d: Date) -> Date {
@@ -40,6 +80,8 @@ fn roll(a: &mut Activity, today: Date) {
     if a.week != Some(week) {
         a.week = Some(week);
         a.points = 0;
+        a.spent = 0;
+        a.items.clear();
         a.exchanged = false;
     }
     if a.day != Some(today) {
@@ -52,12 +94,26 @@ fn roll(a: &mut Activity, today: Date) {
 
 /// Bản đã sang tuần, ngày `today` (không đổi `a`).
 pub fn current(a: &Activity, today: Date) -> Activity {
-    let mut a = *a;
+    let mut a = a.clone();
     roll(&mut a, today);
     a
 }
 
-/// Điểm cộng thêm không quá `need` [project đặt: game gốc chưa đo có quá 100 không].
+/// Điểm còn để đổi vật phẩm: điểm đã kiếm trừ điểm đã tiêu trong tuần.
+pub fn balance(a: &Activity) -> u32 {
+    a.points.saturating_sub(a.spent)
+}
+
+/// Số lần đã đổi dòng món `item` trong tuần của `a`.
+pub fn item_count(a: &Activity, item: u32) -> u32 {
+    a.items
+        .iter()
+        .find(|&&(i, _)| i == item)
+        .map_or(0, |&(_, n)| n)
+}
+
+/// Điểm cộng thêm không quá `need` [project đặt: game gốc chưa đo có quá 100 không]. Đây là điểm đã kiếm, không phải
+/// điểm còn: điểm đã tiêu vào Đổi vật phẩm không kiếm lại được trong tuần.
 fn add(r: &ActivityRules, a: &mut Activity, n: u32) -> u32 {
     let before = a.points;
     a.points = a.points.saturating_add(n).min(r.need);
@@ -119,33 +175,75 @@ pub fn limit(r: &ActivityRules, level: u16) -> (u64, u64) {
     (xu, cost)
 }
 
-/// Lời của menu Điểm năng động; `used` là số suất đã dùng tuần này.
+/// Lời của menu Điểm năng động; `used` là số suất Đổi Xu đã dùng tuần này. Có `[[activity.items]]` thì thêm dòng điểm
+/// còn để đổi vật phẩm.
 pub fn text(cat: &Catalog, p: &Player, today: Date, used: u32) -> ActivityNotice {
     let r = &cat.activity;
     let a = current(&p.welfare.activity, today);
     let level = p.character.level;
     let (xu, cost) = limit(r, level);
-    ActivityNotice::Menu {
+    let (xu, cost, left) = (
+        amount_text(xu),
+        amount_text(cost),
+        r.slots.saturating_sub(used),
+    );
+    if r.items.is_empty() {
+        return ActivityNotice::Menu {
+            points: a.points,
+            need: r.need,
+            level,
+            xu,
+            cost,
+            left,
+            slots: r.slots,
+        };
+    }
+    ActivityNotice::MenuItems {
         points: a.points,
         need: r.need,
         level,
-        xu: amount_text(xu),
-        cost: amount_text(cost),
-        left: r.slots.saturating_sub(used),
+        xu,
+        cost,
+        left,
         slots: r.slots,
+        spend: balance(&a),
     }
 }
 
 /// Chữ của Cách tính điểm theo cấu hình (mặc định trùng từng chữ với `s2c/0` đo ở G1). Câu Bảo Điển giữ như game gốc:
-/// bản này chưa có Bảo Điển nên không có mùa.
-pub fn help(r: &ActivityRules) -> ActivityNotice {
+/// bản này chưa có Bảo Điển nên không có mùa. Có `[[activity.items]]` thì thêm câu Đổi vật phẩm [project đặt].
+pub fn help(cat: &Catalog) -> ActivityNotice {
+    let r = &cat.activity;
     let steps = r
         .win_steps
         .iter()
         .map(u32::to_string)
         .collect::<Vec<_>>()
         .join(" / ");
-    ActivityNotice::Help {
+    if r.items.is_empty() {
+        return ActivityNotice::Help {
+            quest_points: r.quest_points,
+            quest_max: r.quest_max,
+            steps,
+            win_points: r.win_points,
+            boss_level: r.boss_level,
+            boss_points: r.boss_points,
+            need: r.need,
+            slots: r.slots,
+        };
+    }
+    let items: Vec<ActivityLine> = r
+        .items
+        .iter()
+        .map(|x| ActivityLine {
+            qty: x.qty,
+            item: cat.item_name(x.item),
+            cost: x.points,
+            weekly: x.weekly,
+            slots: amount_text(x.slots as u64),
+        })
+        .collect();
+    ActivityNotice::HelpItems {
         quest_points: r.quest_points,
         quest_max: r.quest_max,
         steps,
@@ -154,6 +252,7 @@ pub fn help(r: &ActivityRules) -> ActivityNotice {
         boss_points: r.boss_points,
         need: r.need,
         slots: r.slots,
+        items: items.into(),
     }
 }
 
@@ -199,6 +298,64 @@ pub fn exchange(
         xu: amount_text(xu),
     });
     out.character_changed = true;
+    Ok(())
+}
+
+/// Đổi vật phẩm theo dòng `row` của menu đã gửi: dòng còn y như vậy trong cấu hình, đủ điểm còn để đổi, chưa đổi dòng
+/// này đủ `weekly` lần tuần này, cả server còn suất (`used` < `slots`, `used` là tổng số lần đổi món này tuần này), túi đủ
+/// chỗ. Được thì trừ `points` điểm (điểm đã kiếm giữ nguyên, Đổi Xu vẫn xét số đó), cộng một lần đổi dòng này, thêm món
+/// vào túi (khoá theo `locked`) [project đặt].
+pub fn exchange_item(
+    cat: &Catalog,
+    p: &mut Player,
+    today: Date,
+    row: &ActivityItem,
+    used: u32,
+    out: &mut Outcome,
+) -> Result<(), GameError> {
+    let r = &cat.activity;
+    if !r.enabled() {
+        return Err(ActivityError::Closed.into());
+    }
+    if r.item(row.item) != Some(row) {
+        return Err(ActivityError::Stale.into());
+    }
+    let mut a = current(&p.welfare.activity, today);
+    let left = balance(&a);
+    if left < row.points {
+        return Err(ActivityError::NoPoints {
+            cost: row.points,
+            left,
+        }
+        .into());
+    }
+    let done = item_count(&a, row.item);
+    if done >= row.weekly {
+        return Err(ActivityError::ItemWeekly { max: row.weekly }.into());
+    }
+    if used >= row.slots {
+        return Err(ActivityError::ItemSoldOut {
+            item: cat.item_name(row.item),
+        }
+        .into());
+    }
+    if !items::give(cat, p, &[row.grant()]) {
+        return Err(CommonError::FullBag.into());
+    }
+    a.spent += row.points;
+    match a.items.iter_mut().find(|(i, _)| *i == row.item) {
+        Some((_, n)) => *n += 1,
+        None => a.items.push((row.item, 1)),
+    }
+    let left = balance(&a);
+    p.welfare.activity = a;
+    out.notices.push(ActivityNotice::ItemExchanged {
+        qty: row.qty,
+        item: cat.item_name(row.item),
+        cost: row.points,
+        left,
+    });
+    out.bag_changed = true;
     Ok(())
 }
 

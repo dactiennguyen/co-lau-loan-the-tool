@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, NAME_MAX, XU_MAX};
+use crate::items::Grant;
 
 const NEED_MAX: u32 = 10_000;
 const STEPS_MAX: usize = 10;
@@ -10,6 +11,10 @@ const WINS_MAX: u32 = 1_000;
 const POINTS_MAX: u32 = 1_000;
 const SLOTS_MAX: u32 = 1_000_000;
 const PERCENT_MAX: u32 = 1_000;
+/// Số dòng Đổi vật phẩm tối đa (mỗi dòng một nút trong hộp thoại NPC) [project đặt].
+pub const ITEMS_MAX: usize = 20;
+/// Lần đổi một dòng tối đa mỗi người mỗi tuần [project đặt].
+pub const WEEKLY_MAX: u32 = 1_000;
 
 /// `npc` 0 là tắt: dòng menu không được định tuyến (báo "chưa mở" như mọi việc chưa có).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -36,6 +41,40 @@ pub struct ActivityRules {
     pub xu_per_10_levels: u64,
     /// Xu khóa cần = hạn mức × `cost_percent` / 100 (đo: 3.000 → 3.300, 7.000 → 7.700, 10.000 → 11.000).
     pub cost_percent: u32,
+    /// Đổi điểm lấy vật phẩm (`[[activity.items]]`, project đặt, game gốc không có): mỗi dòng một nút trong menu,
+    /// trừ điểm còn để đổi. Rỗng: không có nút nào.
+    pub items: Vec<ActivityItem>,
+    /// Bản sửa `activity` đã lưu không có `items` (lưu trước khi có Đổi vật phẩm): không đọc, không ghi, chỉ đặt ở
+    /// `ActivityRules::from_patch_json`; `tuning::pinned` lấy `items` theo world.toml.
+    #[serde(skip)]
+    pub missing_items: bool,
+}
+
+/// Một dòng Đổi vật phẩm: `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm; mỗi nhân vật đổi tối đa `weekly`
+/// lần mỗi tuần, cả server tối đa `slots` lần mỗi tuần. Mã món là khoá của dòng (không trùng): số lần đã đổi lưu theo mã món.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ActivityItem {
+    pub item: u32,
+    pub qty: u16,
+    #[serde(default = "yes")]
+    pub locked: bool,
+    pub points: u32,
+    pub weekly: u32,
+    pub slots: u32,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl ActivityItem {
+    pub fn grant(&self) -> Grant {
+        Grant {
+            locked: self.locked,
+            ..Grant::new(self.item, self.qty)
+        }
+    }
 }
 
 impl Default for ActivityRules {
@@ -53,6 +92,8 @@ impl Default for ActivityRules {
             boss_level: 30,
             xu_per_10_levels: 1000,
             cost_percent: 110,
+            items: Vec::new(),
+            missing_items: false,
         }
     }
 }
@@ -60,6 +101,29 @@ impl Default for ActivityRules {
 impl ActivityRules {
     pub fn enabled(&self) -> bool {
         self.npc != 0
+    }
+
+    /// Dòng Đổi vật phẩm của món `item`.
+    pub fn item(&self, item: u32) -> Option<&ActivityItem> {
+        self.items.iter().find(|r| r.item == item)
+    }
+
+    /// Đọc JSON của bản sửa `activity`, ghi lại nếu không có `items` (`missing_items`).
+    pub fn from_patch_json(v: &serde_json::Value) -> Result<Self, serde_json::Error> {
+        let mut r: ActivityRules = serde_json::from_value(v.clone())?;
+        r.missing_items = v.get("items").is_none();
+        Ok(r)
+    }
+
+    /// JSON của bản sửa, không có `items` khi bản lưu không có, để lưu lại hay so vẫn như bản gốc.
+    pub fn to_patch_json(&self) -> serde_json::Result<serde_json::Value> {
+        let mut v = serde_json::to_value(self)?;
+        if self.missing_items {
+            if let Some(o) = v.as_object_mut() {
+                o.remove("items");
+            }
+        }
+        Ok(v)
     }
 }
 
@@ -105,11 +169,44 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.cost_percent == 0 || r.cost_percent > PERCENT_MAX {
         out.push(format!("activity: cost_percent cần 1–{PERCENT_MAX}"));
     }
+    items_problems(cat, out);
     if r.boss_level > cat.max_level() {
         out.push(format!(
             "activity: boss_level {} cao hơn cấp tối đa {}",
             r.boss_level,
             cat.max_level()
         ));
+    }
+}
+
+/// `[[activity.items]]`: món có trong dữ liệu, không trùng, số lượng 1–chồng tối đa của món, giá 1–`need`, lượt mỗi người
+/// 1–`WEEKLY_MAX`, suất cả server 1–`SLOTS_MAX`, tối đa `ITEMS_MAX` dòng.
+fn items_problems(cat: &Catalog, out: &mut Vec<String>) {
+    let r = &cat.activity;
+    if r.items.len() > ITEMS_MAX {
+        out.push(format!("activity: items tối đa {ITEMS_MAX} dòng"));
+    }
+    for (i, row) in r.items.iter().enumerate() {
+        let at = format!("activity: items[{i}] (món {})", row.item);
+        let Some(def) = cat.item(row.item) else {
+            out.push(format!("{at}: món không có"));
+            continue;
+        };
+        if r.items[..i].iter().any(|x| x.item == row.item) {
+            out.push(format!("{at}: trùng món với dòng trước"));
+        }
+        let stack = def.stack.max(1);
+        if row.qty == 0 || row.qty > stack {
+            out.push(format!("{at}: qty cần 1–{stack}"));
+        }
+        if row.points == 0 || row.points > r.need {
+            out.push(format!("{at}: points cần 1–{} (need)", r.need));
+        }
+        if row.weekly == 0 || row.weekly > WEEKLY_MAX {
+            out.push(format!("{at}: weekly cần 1–{WEEKLY_MAX}"));
+        }
+        if row.slots == 0 || row.slots > SLOTS_MAX {
+            out.push(format!("{at}: slots cần 1–{SLOTS_MAX}"));
+        }
     }
 }

@@ -112,6 +112,21 @@ export interface ActivityRules {
   boss_level: number
   xu_per_10_levels: number
   cost_percent: number
+  /** Đổi điểm lấy vật phẩm (`[[activity.items]]`): mỗi dòng một nút trong hộp thoại Hương Lão. */
+  items: ActivityItem[]
+}
+
+/**
+ * Một dòng Đổi vật phẩm (`core::activity::ActivityItem`): `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm;
+ * mỗi người `weekly` lần mỗi tuần, cả server `slots` lần mỗi tuần. Mã món không trùng giữa các dòng.
+ */
+export interface ActivityItem {
+  item: number
+  qty: number
+  locked: boolean
+  points: number
+  weekly: number
+  slots: number
 }
 
 /** Một mốc thưởng tuần: hạng từ sau mốc trước tới `to`; `xu`, `items` theo bậc 1–4; `fame` danh vọng cộng thẳng vào nhân vật. */

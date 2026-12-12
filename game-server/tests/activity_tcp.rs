@@ -1,13 +1,14 @@
 //! Hương Lão Trần Bá qua TCP (`docs/rules/activity.md`, `docs/rules/npc-menu.md#dòng-server-tự-làm`): Đổi Ken và Điểm
 //! năng động là menu con của hộp thoại NPC, chọn là làm ngay; Đổi Xu một lần mỗi tuần, cả server tối đa `slots` người;
-//! vào trận boss thế giới được điểm một lần mỗi ngày. Cả trên PostgreSQL.
+//! Đổi vật phẩm trừ điểm, mỗi dòng có lượt mỗi người và suất cả server mỗi tuần; vào trận boss thế giới được điểm một lần
+//! mỗi ngày. Cả trên PostgreSQL.
 
 mod common;
 
 use std::sync::Arc;
 
 use common::*;
-use game_core::activity::{self, week_of};
+use game_core::activity::{self, week_of, Row};
 use game_core::data::{Catalog, Start};
 use game_core::model::Activity;
 use game_core::npc_menu;
@@ -25,14 +26,17 @@ fn rows(labels: &[&str]) -> Rows {
         .collect()
 }
 
-/// Bản đi kèm, nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất mỗi tuần để thử hết suất.
-/// Cách tính điểm với `[activity]` của [`world`] (một suất mỗi tuần).
+/// Cách tính điểm với `[activity]` của [`world`] (một suất Đổi Xu, dòng Đá cấp 5 một suất mỗi tuần).
 const HELP: &str = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 \
                     nhiệm vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá \
                     thấp so với con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 \
                     điểm (tối đa 4 / ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần \
-                    chỉ 1 người đổi đầu tiên có suất.";
+                    chỉ 1 người đổi đầu tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã \
+                    kiếm; điểm đã trừ không kiếm lại được trong tuần): 5 Đá cấp 5 giá 50 điểm (mỗi người 1 lần / tuần; \
+                    cả server 1 suất / tuần).";
 
+/// Bản đi kèm (dòng Đổi vật phẩm Đá cấp 5 của world.toml), nhân vật mới đứng cạnh Hương Lão (M1, 336, 576); một suất Đổi
+/// Xu và một suất Đá cấp 5 mỗi tuần để thử hết suất.
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
@@ -42,8 +46,22 @@ fn world() -> Catalog {
         y: 576,
     };
     cat.activity.slots = 1;
+    assert_eq!(cat.activity.items.len(), 1);
+    cat.activity.items[0].slots = 1;
     cat
 }
+
+/// Mã dòng của nút `r` trong menu có một dòng vật phẩm.
+fn at(r: Row) -> u8 {
+    activity::index(1, r)
+}
+
+const BUTTONS: [&str; 4] = [
+    "Đổi Xu",
+    "Đổi 5 Đá cấp 5 (50 điểm)",
+    "Cách tính điểm",
+    "Đóng",
+];
 
 fn say(got: &[Frame]) -> (String, Rows) {
     assert_eq!(opcodes(got), [s2c::NPC_SAY], "chỉ một NpcSay");
@@ -61,19 +79,33 @@ type Io = (
     tokio::net::tcp::OwnedWriteHalf,
 );
 
-async fn choose(c: &mut Io, row: u8) -> Vec<Frame> {
-    exchange(
-        &mut c.0,
-        &mut c.1,
-        c2s::NPC_CHOOSE,
-        &client::choose(102, row),
+/// Gói vị trí, ra vào, đồ, máu của người khác trong map (người thứ hai vào cùng chỗ): tới lúc nào tuỳ nhịp gửi của server,
+/// test không đợi chúng nên bỏ đi (như `arena_tcp`).
+fn from_others(opcode: u16) -> bool {
+    matches!(
+        opcode,
+        s2c::PLAYER_ENTER
+            | s2c::PLAYER_LEAVE
+            | s2c::PLAYER_MOVE
+            | s2c::PLAYER_UPDATE
+            | s2c::PLAYER_LOOK
+            | s2c::PLAYER_HP
     )
-    .await
+}
+
+async fn ask(c: &mut Io, opcode: u16, body: &[u8]) -> Vec<Frame> {
+    let mut got = exchange(&mut c.0, &mut c.1, opcode, body).await;
+    got.retain(|f| !from_others(f.opcode));
+    got
+}
+
+async fn choose(c: &mut Io, row: u8) -> Vec<Frame> {
+    ask(c, c2s::NPC_CHOOSE, &client::choose(102, row)).await
 }
 
 /// Nói chuyện với Hương Lão rồi bấm dòng `row` của menu gốc.
 async fn open(c: &mut Io, row: u8) -> Vec<Frame> {
-    let got = exchange(&mut c.0, &mut c.1, c2s::TALK_NPC, &client::talk(102)).await;
+    let got = ask(c, c2s::TALK_NPC, &client::talk(102)).await;
     let (_, buttons) = say(&got);
     assert_eq!(
         buttons,
@@ -100,7 +132,7 @@ async fn activity_of(store: &Arc<dyn Store>, user: &str) -> Activity {
     let id = store.character(user).await.unwrap().unwrap().id;
     let mut a = Activity::default();
     store
-        .update_player(id, Box::new(|p| a = p.welfare.activity))
+        .update_player(id, Box::new(|p| a = p.welfare.activity.clone()))
         .await
         .unwrap();
     a
@@ -146,27 +178,27 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     say(&open(&mut a, 1).await);
     assert_eq!(opcodes(&choose(&mut a, 5).await), [s2c::NPC_CLOSE]);
 
-    // Điểm năng động: lời theo tuần, ba nút.
+    // Điểm năng động: lời theo tuần với điểm còn để đổi vật phẩm; Đổi Xu, một nút mỗi dòng vật phẩm, Cách tính điểm, Đóng.
     let (text, buttons) = say(&open(&mut a, 3).await);
     assert_eq!(
         text,
-        "Điểm năng động tuần này: 0/100\nHạn mức đổi (cấp 31): 3.000 Xu, cần 3.300 Xu khóa\nTuần này còn 1/1 suất. Hết tuần lúc 00:00 thứ Hai."
+        "Điểm năng động tuần này: 0/100\nHạn mức đổi (cấp 31): 3.000 Xu, cần 3.300 Xu khóa\nTuần này còn 1/1 suất. Hết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: 0"
     );
-    assert_eq!(buttons, rows(&["Đổi Xu", "Cách tính điểm", "Đóng"]));
-    let got = choose(&mut a, activity::EXCHANGE).await;
+    assert_eq!(buttons, rows(&BUTTONS));
+    let got = choose(&mut a, at(Row::Exchange)).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
     assert_eq!(notice(&got), "Chưa đủ 100 điểm năng động (đang có 0).");
 
     // Cách tính điểm: lời trong hộp thoại với nút OK; OK đóng.
     say(&open(&mut a, 3).await);
-    let (text, buttons) = say(&choose(&mut a, activity::HELP).await);
+    let (text, buttons) = say(&choose(&mut a, at(Row::Help)).await);
     assert_eq!(text, npc_menu::wrap(HELP, npc_menu::LINE_MAX));
     assert_eq!(buttons, rows(&["OK"]));
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
     // Đóng: NpcClose (game gốc không trả gì).
     say(&open(&mut a, 3).await);
     assert_eq!(
-        opcodes(&choose(&mut a, activity::CLOSE).await),
+        opcodes(&choose(&mut a, at(Row::Close)).await),
         [s2c::NPC_CLOSE]
     );
     assert_eq!(opcodes(&choose(&mut a, 0).await), [s2c::NPC_CLOSE]);
@@ -182,7 +214,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     })
     .await;
     say(&open(&mut a, 3).await);
-    let got = choose(&mut a, activity::EXCHANGE).await;
+    let got = choose(&mut a, at(Row::Exchange)).await;
     assert_eq!(opcodes(&got), [s2c::NOTICE, s2c::CHARACTER_INFO]);
     assert_eq!(notice(&got), "Bạn vừa nhận được 3.000 Xu");
     let c = store.character(&ua).await.unwrap().unwrap();
@@ -195,9 +227,10 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
         text.starts_with("Điểm năng động tuần này: 100/100\n"),
         "{text}"
     );
+    assert!(text.ends_with("\nĐiểm còn để đổi vật phẩm: 100"), "{text}");
     assert!(text.contains("Tuần này còn 0/1 suất."), "{text}");
     assert_eq!(
-        notice(&choose(&mut a, activity::EXCHANGE).await),
+        notice(&choose(&mut a, at(Row::Exchange)).await),
         "Tuần này con đã đổi rồi."
     );
 
@@ -215,12 +248,98 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     .await;
     say(&open(&mut b, 3).await);
     assert_eq!(
-        notice(&choose(&mut b, activity::EXCHANGE).await),
+        notice(&choose(&mut b, at(Row::Exchange)).await),
         "Tuần này đã hết suất đổi."
     );
     let c = store.character(&ub).await.unwrap().unwrap();
     assert_eq!((c.xu, c.xu_khoa), (0, 10_000));
     assert!(!activity_of(&store, &ub).await.exchanged);
+
+    // Đổi vật phẩm. Thiếu điểm: chưa đủ 50 điểm còn để đổi.
+    set(&store, &ub, move |p| p.welfare.activity.points = 49).await;
+    say(&open(&mut b, 3).await);
+    let got = choose(&mut b, at(Row::Item(0))).await;
+    assert_eq!(opcodes(&got), [s2c::NOTICE]);
+    assert_eq!(
+        notice(&got),
+        "Không đủ điểm để đổi (cần 50 điểm, còn 49 điểm)."
+    );
+    // Túi đầy: không trừ điểm, không dùng suất.
+    set(&store, &ub, move |p| {
+        p.welfare.activity.points = 100;
+        p.bag = (0..42)
+            .map(|slot| game_core::model::BagItem {
+                slot,
+                item_id: 415,
+                qty: 999,
+                ..Default::default()
+            })
+            .collect();
+    })
+    .await;
+    say(&open(&mut b, 3).await);
+    let got = choose(&mut b, at(Row::Item(0))).await;
+    assert_eq!(opcodes(&got), [s2c::NOTICE]);
+    assert_eq!(
+        notice(&got),
+        "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa"
+    );
+    let act = activity_of(&store, &ub).await;
+    assert_eq!((act.spent, act.items.len()), (0, 0));
+    assert_eq!(
+        store
+            .activity_items_used(week_of(today), 415)
+            .await
+            .unwrap(),
+        0
+    );
+
+    // Người đã Đổi Xu vẫn đổi vật phẩm được (điểm còn 100): trừ 50 điểm, 5 Đá cấp 5 khoá vào túi, dùng suất của dòng.
+    say(&open(&mut a, 3).await);
+    let got = choose(&mut a, at(Row::Item(0))).await;
+    assert_eq!(opcodes(&got)[0], s2c::NOTICE, "{:?}", opcodes(&got));
+    assert_eq!(
+        notice(&got),
+        "Bạn vừa đổi 50 điểm năng động lấy 5 Đá cấp 5. Điểm còn để đổi: 50"
+    );
+    let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
+    let stone = slots
+        .iter()
+        .find_map(|(_, r)| r.as_ref().filter(|r| r.item_id == 415))
+        .expect("Đá cấp 5 vào túi");
+    assert_eq!((stone.qty, stone.locked), (5, true));
+    let act = activity_of(&store, &ua).await;
+    assert_eq!(
+        (act.points, act.spent, act.items.clone()),
+        (100, 50, vec![(415, 1)])
+    );
+    assert!(act.exchanged);
+    assert_eq!(
+        store
+            .activity_items_used(week_of(today), 415)
+            .await
+            .unwrap(),
+        1
+    );
+    let (text, _) = say(&open(&mut a, 3).await);
+    assert!(text.ends_with("\nĐiểm còn để đổi vật phẩm: 50"), "{text}");
+    // Một lần mỗi người mỗi tuần.
+    assert_eq!(
+        notice(&choose(&mut a, at(Row::Item(0))).await),
+        "Tuần này con đã đổi món này đủ 1 lần rồi."
+    );
+    // Người thứ hai (túi trống lại): hết suất của dòng, không tốn gì.
+    set(&store, &ub, |p| p.bag.clear()).await;
+    say(&open(&mut b, 3).await);
+    assert_eq!(
+        notice(&choose(&mut b, at(Row::Item(0))).await),
+        "Tuần này Đá cấp 5 đã hết suất đổi."
+    );
+    let act = activity_of(&store, &ub).await;
+    assert_eq!((act.points, act.spent), (100, 0));
+    // Nút ngoài menu: NpcClose.
+    say(&open(&mut b, 3).await);
+    assert_eq!(opcodes(&choose(&mut b, 4).await), [s2c::NPC_CLOSE]);
 }
 
 #[tokio::test]
@@ -242,8 +361,12 @@ async fn elder_on_postgres() {
         % 100_000_000;
     // Suất là của cả database: tuần cố định của test có thể đã có người đổi từ lần chạy trước.
     let used = pg.activity_exchanged(week_of(fixed_day())).await.unwrap();
-    if used > 0 {
-        eprintln!("bỏ qua: tuần thử đã có {used} người đổi trong database này");
+    let items = pg
+        .activity_items_used(week_of(fixed_day()), 415)
+        .await
+        .unwrap();
+    if used > 0 || items > 0 {
+        eprintln!("bỏ qua: tuần thử đã có {used} người đổi Xu, {items} lần đổi Đá cấp 5 trong database này");
         return;
     }
     elder_flow(Arc::new(pg), &format!("l{tag}")).await;
@@ -274,4 +397,122 @@ async fn joining_a_world_boss_counts_once_a_day() {
         (a.points, a.boss, a.day, a.week),
         (3, true, Some(fixed_day()), Some(week_of(fixed_day())))
     );
+}
+
+/// Lưu Đổi vật phẩm: điểm đã tiêu và số lần từng dòng đọc lại đúng; suất đã dùng của một dòng là tổng số lần món đó của
+/// mọi nhân vật trong đúng tuần đó (tuần khác, món khác không tính). Tuần thử riêng mỗi lần chạy để database dùng lại được.
+async fn item_counts_flow(store: Arc<dyn Store>, tag: &str, week: game_core::common::Date) {
+    use game_core::model::{Account, Character};
+    let mut ids = Vec::new();
+    for n in 0..3 {
+        let user = format!("{tag}_{n}");
+        store
+            .insert_account(Account {
+                username: user.clone(),
+                full_name: "Năng Động".into(),
+                birth_date: "2000-01-01".into(),
+                email: format!("{user}@example.com"),
+                salt: [1; 16],
+                hash: [2; 32],
+                iterations: 1,
+                locked_until: None,
+                lock_reason: None,
+            })
+            .await
+            .unwrap();
+        let c = store
+            .insert_character(
+                Character {
+                    username: user.clone(),
+                    name: format!("Nd{tag}{n}"),
+                    element: 1,
+                    level: 1,
+                    hp: 100,
+                    map: 1,
+                    x: 90,
+                    y: 640,
+                    ..Default::default()
+                },
+                Vec::new(),
+            )
+            .await
+            .unwrap();
+        ids.push(c.id);
+    }
+    let last_week = game_core::common::Date::from_days(week.days() - 7);
+    let rows = [
+        (week, 60, vec![(415, 1), (416, 2)]),
+        (week, 50, vec![(415, 3)]),
+        (last_week, 50, vec![(415, 7)]),
+    ];
+    for (&id, (w, spent, items)) in ids.iter().zip(rows.clone()) {
+        store
+            .update_player(
+                id,
+                Box::new(move |p| {
+                    p.welfare.activity = Activity {
+                        week: Some(w),
+                        points: 100,
+                        spent,
+                        items,
+                        ..Default::default()
+                    }
+                }),
+            )
+            .await
+            .unwrap();
+    }
+    for (&id, (w, spent, items)) in ids.iter().zip(rows) {
+        let mut got = Activity::default();
+        store
+            .update_player(id, Box::new(|p| got = p.welfare.activity.clone()))
+            .await
+            .unwrap();
+        assert_eq!(
+            (got.week, got.points, got.spent, got.items),
+            (Some(w), 100, spent, items)
+        );
+    }
+    assert_eq!(store.activity_items_used(week, 415).await.unwrap(), 4);
+    assert_eq!(store.activity_items_used(week, 416).await.unwrap(), 2);
+    assert_eq!(store.activity_items_used(week, 417).await.unwrap(), 0);
+    assert_eq!(store.activity_items_used(last_week, 415).await.unwrap(), 7);
+    // Đổi thêm một lần ghi đè số lần của nhân vật đó (không cộng dồn dòng cũ).
+    store
+        .update_player(
+            ids[0],
+            Box::new(|p| p.welfare.activity.items = vec![(415, 2), (416, 2)]),
+        )
+        .await
+        .unwrap();
+    assert_eq!(store.activity_items_used(week, 415).await.unwrap(), 5);
+}
+
+#[tokio::test]
+async fn item_counts_in_memory() {
+    item_counts_flow(
+        Arc::new(MemoryStore::default()),
+        "ndmem",
+        week_of(fixed_day()),
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn item_counts_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    let tag = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis()
+        % 100_000_000;
+    // Tuần riêng của lần chạy này (năm 2134–2191), để suất của các lần chạy trước không lẫn vào.
+    let week = week_of(game_core::common::Date::from_days(
+        60_000 + (tag as i64 % 3_000) * 7,
+    ));
+    item_counts_flow(Arc::new(pg), &format!("nd{tag}"), week).await;
 }

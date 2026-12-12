@@ -6,7 +6,7 @@ use std::path::Path;
 
 use game_core::action::{CommonError, GameError, Msg, Notice, ProtocolError};
 use game_core::action::{CommonNotice, List, Name};
-use game_core::activity::{ActivityError, ActivityNotice};
+use game_core::activity::{ActivityError, ActivityLine, ActivityNotice};
 use game_core::admin::perms::{Perm, PermGroup, PermInfo, Role, RoleInfo};
 use game_core::admin::{AdminError, AdminText};
 use game_core::announce::AnnounceError;
@@ -166,6 +166,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     v.extend(Stat::ALL.map(|s| Box::new(s) as Box<dyn Msg>));
     v.extend(Stat::ALL.map(|s| Box::new(StatLower(s)) as Box<dyn Msg>));
     v.push(Box::new(LuckyRow::default()));
+    v.push(Box::new(ActivityLine::default()));
     v.push(Box::new(List::<Currency>::Empty));
     v.push(Box::new(List::One(Currency::Xu)));
     v.push(Box::new(List::from(vec![Currency::Xu, Currency::Luong])));
@@ -2105,7 +2106,92 @@ fn activity_texts() -> Cases {
              ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ 500 người đổi đầu \
              tiên có suất.",
         ),
+        (
+            Box::new(E::NoPoints { cost: 50, left: 24 }),
+            "Không đủ điểm để đổi (cần 50 điểm, còn 24 điểm).",
+        ),
+        (
+            Box::new(E::ItemWeekly { max: 1 }),
+            "Tuần này con đã đổi món này đủ 1 lần rồi.",
+        ),
+        (
+            Box::new(E::ItemSoldOut {
+                item: s("Đá cấp 5"),
+            }),
+            "Tuần này Đá cấp 5 đã hết suất đổi.",
+        ),
+        (
+            Box::new(E::Stale),
+            "Danh sách đổi vừa thay đổi, con mở lại để xem.",
+        ),
+        (
+            Box::new(N::MenuItems {
+                points: 74,
+                need: 100,
+                level: 79,
+                xu: s("7.000"),
+                cost: s("7.700"),
+                left: 500,
+                slots: 500,
+                spend: 24,
+            }),
+            "Điểm năng động tuần này: 74/100\nHạn mức đổi (cấp 79): 7.000 Xu, cần 7.700 Xu khóa\nTuần này còn 500/500 \
+             suất. Hết tuần lúc 00:00 thứ Hai.\nĐiểm còn để đổi vật phẩm: 24",
+        ),
+        (
+            Box::new(N::HelpItems {
+                quest_points: 5,
+                quest_max: 3,
+                steps: s("10 / 20 / 30"),
+                win_points: 2,
+                boss_level: 30,
+                boss_points: 3,
+                need: 100,
+                slots: 500,
+                items: vec![
+                    ActivityLine {
+                        qty: 5,
+                        item: s("Đá cấp 5"),
+                        cost: 50,
+                        weekly: 1,
+                        slots: s("500"),
+                    },
+                    ActivityLine {
+                        qty: 1,
+                        item: s("Tẩy Tủy Đan"),
+                        cost: 30,
+                        weekly: 2,
+                        slots: s("1.000"),
+                    },
+                ]
+                .into(),
+            }),
+            "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: 5 điểm (tối đa 3 nhiệm \
+             vụ / ngày); Thắng 10 / 20 / 30 trận đánh quái trong ngày: +2 điểm mỗi mốc (quái không quá thấp so với \
+             con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / \
+             ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ 500 người đổi đầu \
+             tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã kiếm; điểm đã trừ không kiếm \
+             lại được trong tuần): 5 Đá cấp 5 giá 50 điểm (mỗi người 1 lần / tuần; cả server 500 suất / tuần), 1 Tẩy \
+             Tủy Đan giá 30 điểm (mỗi người 2 lần / tuần; cả server 1.000 suất / tuần).",
+        ),
+        (
+            Box::new(N::ItemExchanged {
+                qty: 5,
+                item: s("Đá cấp 5"),
+                cost: 50,
+                left: 24,
+            }),
+            "Bạn vừa đổi 50 điểm năng động lấy 5 Đá cấp 5. Điểm còn để đổi: 24",
+        ),
         (Box::new(N::RowExchange), "Đổi Xu"),
+        (
+            Box::new(N::RowItem {
+                qty: 5,
+                item: s("Đá cấp 5"),
+                cost: 50,
+            }),
+            "Đổi 5 Đá cấp 5 (50 điểm)",
+        ),
         (Box::new(N::RowHelp), "Cách tính điểm"),
         (Box::new(N::RowClose), "Đóng"),
     ]

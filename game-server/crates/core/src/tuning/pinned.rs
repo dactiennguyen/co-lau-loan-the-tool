@@ -32,6 +32,17 @@ pub(super) fn activity(v: &ActivityRules, d: &ActivityRules) -> ActivityRules {
     }
 }
 
+/// `activity` rồi lấy `items` theo world.toml khi bản sửa không có (lưu trước khi có Đổi vật phẩm, `missing_items`): luật đang chạy.
+/// `pin` / `locked` dùng `activity` (giữ `missing_items`), nên bản lưu cũ không bị báo khác world.toml. Có `items` mà rỗng
+/// là admin bỏ hết dòng, giữ nguyên.
+pub(super) fn activity_applied(v: &ActivityRules, d: &ActivityRules) -> ActivityRules {
+    let mut out = activity(v, d);
+    if std::mem::take(&mut out.missing_items) {
+        out.items = d.items.clone();
+    }
+    out
+}
+
 pub(super) fn arena(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
     let mut out = ArenaRules {
         map: d.map,

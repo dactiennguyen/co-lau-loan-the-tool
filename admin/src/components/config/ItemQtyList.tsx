@@ -6,7 +6,7 @@ import { rewardLocked, withLock } from '@/lib/lock'
 import type { RewardItem } from '@/types'
 
 /** Ô chọn Khóa / Không khóa của một món quà (ổ khoá vàng / ổ mở xanh như `LockMark`). */
-function LockSelect({ locked, onChange }: { locked: boolean; onChange: (locked: boolean) => void }) {
+export function LockSelect({ locked, onChange }: { locked: boolean; onChange: (locked: boolean) => void }) {
   const { token } = theme.useToken()
   return (
     <Select<'locked' | 'free'>

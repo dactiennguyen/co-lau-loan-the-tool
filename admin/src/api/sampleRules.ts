@@ -85,6 +85,16 @@ export const ACTIVITY_DEFAULT: ActivityRules = {
   "boss_level": 30,
   "boss_points": 3,
   "cost_percent": 110,
+  "items": [
+    {
+      "item": 415,
+      "qty": 5,
+      "locked": true,
+      "points": 50,
+      "weekly": 1,
+      "slots": 500
+    }
+  ],
   "label": "Điểm năng động",
   "need": 100,
   "npc": 102,

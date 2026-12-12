@@ -468,6 +468,40 @@ where
     W: AsyncWrite + Unpin,
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
 {
+    let source = crate::history::source(conn.op);
+    act_inner(w, shared, conn, peer, level_mail, source, f).await
+}
+
+/// Như `act`, ghi lịch sử đồ với nguồn `source` thay cho nguồn theo gói đang xử lý (việc của một menu NPC server tự làm,
+/// như Điểm năng động, đi qua NpcChoose).
+pub(crate) async fn act_as<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    source: &'static str,
+    f: F,
+) -> SessionResult<Option<(Player, Outcome)>>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
+{
+    act_inner(w, shared, conn, peer, true, source, f).await
+}
+
+async fn act_inner<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    level_mail: bool,
+    source: &'static str,
+    f: F,
+) -> SessionResult<Option<(Player, Outcome)>>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
+{
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
         return fail_with(w, &CommonError::NotInGame).await.map(|()| None);
     };
@@ -478,7 +512,6 @@ where
     let mut refused: Option<GameError> = None;
     let mut deltas = Vec::new();
     let mut journal = Vec::new();
-    let source = crate::history::source(conn.op);
     let held = conn.held.take();
     let mut now_held = None;
     let mut from_level = 0;
