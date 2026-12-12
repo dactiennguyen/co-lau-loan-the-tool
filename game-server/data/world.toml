@@ -987,8 +987,8 @@ weapon = [9, 30, 96, 409, 841, 1521, 2929]
 #   món ra khoá giao dịch (lock_from) [Đo CR1 lời cửa sổ].
 # - Dòng Đổi Băng Tâm lấy bình rỗng không còn ở menu Chế tạo của game gốc [Đo CR1] nên đã bỏ (công thức 16 cũ).
 #   Mã 16 để trống: client cũ gửi 16 thì nhận "Không có công thức này".
-# - Vũ khí Bậc IV (mã 23, project đặt 11/12, chủ game chốt): chỉ vũ khí, cấp 151, 48 + 48 nguyên liệu Bậc 3, 300.000 Xu,
-#   ra vũ khí cấp 151 của bản làm lại. Các loại khác vẫn tới Bậc III; client tự hiện thêm nút "Bậc IV (Lv 151)" cho Vũ khí
+# - Vũ khí Bậc IV (mã 23, project đặt 11/12, chủ game chốt): chỉ vũ khí, cấp 151, 48 + 48 nguyên liệu Bậc 4, 300.000 Xu,
+#   ra vũ khí cấp 151 của bản làm lại. 12/12 chủ game đổi sang 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (rơi ở rương Luyện Ngục tầng 5–6). Các loại khác vẫn tới Bậc III; client tự hiện thêm nút "Bậc IV (Lv 151)" cho Vũ khí
 #   vì menu bậc dựng từ bảng CraftList.
 [[craft]]
 id = 1
@@ -1083,13 +1083,14 @@ level = 101
 output = { slot = "weapon", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
-# Bậc IV chỉ có Vũ khí (chủ game chốt 11/12): 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu (chỉ Xu như Bậc II, III), cấp 151,
+# Bậc IV chỉ có Vũ khí (chủ game chốt 11/12): 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương
+# Luyện Ngục tầng 5–6, nhóm nguyen_lieu_4), 300.000 Xu (chỉ Xu như Bậc II, III), cấp 151,
 # ra một trong 6 vũ khí cấp 151 (món 738–743). Mã 23 là mã trống kế tiếp (16 để trống có chủ ý). Game gốc không có bậc này.
 [[craft]]
 id = 23
 group = 0
 name = "Vũ khí Bậc IV"
-inputs = [[600, 48], [606, 48]]
+inputs = [[601, 48], [607, 48]]
 xu = 300000
 level = 151
 output = { slot = "weapon", level = 151 }

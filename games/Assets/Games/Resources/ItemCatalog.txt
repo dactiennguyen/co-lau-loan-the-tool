@@ -633,13 +633,13 @@ I	597	22	220	-1	0	1	2	999	0	Da Bậc 6	Nguyên liệu chế tạo Nón và Áo b
 I	598	22	221	-1	0	1	2	999	0	Quặng Bậc 1	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 21	0
 I	599	22	222	-1	0	1	2	999	0	Quặng Bậc 2	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 51	0
 I	600	22	223	-1	0	1	2	999	0	Quặng Bậc 3	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 101	0
-I	601	22	224	-1	0	1	2	999	0	Quặng Bậc 4	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)	0
+I	601	22	224	-1	0	1	2	999	0	Quặng Bậc 4	Nguyên liệu chế tạo Vũ khí Bậc IV (cấp 151)	0
 I	602	22	225	-1	0	1	2	999	0	Quặng Bậc 5	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)	0
 I	603	22	226	-1	0	1	2	999	0	Quặng Bậc 6	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)	0
 I	604	22	227	-1	0	1	2	999	0	Gỗ Bậc 1	Nguyên liệu chế tạo Áo và Vũ khí bậc 21	0
 I	605	22	228	-1	0	1	2	999	0	Gỗ Bậc 2	Nguyên liệu chế tạo Áo và Vũ khí bậc 51	0
 I	606	22	229	-1	0	1	2	999	0	Gỗ Bậc 3	Nguyên liệu chế tạo Áo và Vũ khí bậc 101	0
-I	607	22	230	-1	0	1	2	999	0	Gỗ Bậc 4	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)	0
+I	607	22	230	-1	0	1	2	999	0	Gỗ Bậc 4	Nguyên liệu chế tạo Vũ khí Bậc IV (cấp 151)	0
 I	608	22	231	-1	0	1	2	999	0	Gỗ Bậc 5	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)	0
 I	609	22	232	-1	0	1	2	999	0	Gỗ Bậc 6	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)	0
 I	610	22	233	-1	0	1	2	999	0	Linh Thạch Bậc 1	Nguyên liệu chế tạo Nón và Nhẫn bậc 21	0

@@ -780,14 +780,15 @@ fn tier_two_weapons_never_give_the_ice_sword() {
 
 #[test]
 fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
-    // Project đặt 11/12 (chủ game): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu, ra 1 trong 6 vũ khí 151.
+    // Project đặt 11/12 (chủ game): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (đổi từ Bậc 3 ngày 12/12), 300.000 Xu,
+    // ra 1 trong 6 vũ khí 151.
     let cat = Catalog::builtin();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
         (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
         ("Vũ khí Bậc IV", GROUP_GEAR, 151, 300_000, false)
     );
-    assert_eq!(c.inputs, [(600, 48), (606, 48)]);
+    assert_eq!(c.inputs, [(601, 48), (607, 48)]);
     assert_eq!(
         (c.output.slot, c.output.level),
         (Some(EquipSlot::Weapon), 151)
@@ -802,7 +803,7 @@ fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
     assert_eq!(tier4, ["Vũ khí Bậc IV"], "các loại khác dừng ở Bậc III");
     assert_eq!(crate::smith::tier_name(c.output.level), "IV");
 
-    let mats = [(600, 60), (606, 50)];
+    let mats = [(601, 60), (607, 50)];
     let refuse = |p: &mut Player| {
         let before = p.clone();
         let e = craft(&cat, p, 23, 1, 1, &mut Outcome::default()).unwrap_err();
@@ -817,7 +818,7 @@ fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
             recipe: "Vũ khí Bậc IV".into()
         })
     );
-    let mut p = at_smith(&cat, 151, 1_000_000, &[(600, 60), (606, 47)]);
+    let mut p = at_smith(&cat, 151, 1_000_000, &[(601, 60), (607, 47)]);
     assert_eq!(refuse(&mut p), GameError::from(CraftError::LackGear));
     let mut p = at_smith(&cat, 151, 299_999, &mats);
     p.character.xu_khoa = 1_000_000;
@@ -840,7 +841,7 @@ fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
         assert_eq!((eq.slot, eq.level), (EquipSlot::Weapon, 151));
         assert_eq!((p.character.xu, p.character.xu_khoa), (700_000, 1_000_000));
         assert_eq!(
-            (items::count(&p.bag, 600), items::count(&p.bag, 606)),
+            (items::count(&p.bag, 601), items::count(&p.bag, 607)),
             (12, 2)
         );
         let b = p.bag.iter().find(|b| b.item_id == id).unwrap();
