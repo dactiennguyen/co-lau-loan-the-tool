@@ -24,12 +24,12 @@ test('it1 and it0 layouts: every field in order, and no byte left over', () => {
   assert.deepEqual(parseStatTable(new Writer().i32(2).i32(6).string('# phòng thủ').i32(8).string('#% chí mạng').build()), { 6: '# phòng thủ', 8: '#% chí mạng' });
 });
 
-test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh, thẻ Võ sĩ Lôi Đài 7 ngày) + 6 level-151 weapons 738–743, 744 items with id = index, names seen on the phone, 31 stat templates', () => {
+test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh, thẻ Võ sĩ Lôi Đài 7 ngày) + 6 level-151 weapons 738–743 + chests 744–747 + LN rings 748–749 + 48 level-151 set items 750–797, 798 items with id = index, names seen on the phone, 31 stat templates', () => {
   const { book } = items;
   assert.equal(book.version, 33);
-  assert.equal(book.items.length, 744);
+  assert.equal(book.items.length, 798);
   assert.ok(book.items.every((item, i) => item.id === i));
-  assert.equal(book.items.filter(i => i.name !== RETIRED).length, 340);
+  assert.equal(book.items.filter(i => i.name !== RETIRED).length, 394);
   // Popups and quest rewards on the phone (E1, E2, s2c/35), and the ground-item ids of 13-drops-items.md.
   for (const [id, name] of [[0, 'Hoàn Linh Dược'], [1, 'Kim Đan Dược'], [2, 'Búa Sửa Chữa'], [3, 'Trứng Gà'], [41, 'Xu khóa'], [48, 'Nón Lá'],
     [54, 'Nón Âu Lạc'], [147, 'Áo Hào Kiệt'], [261, 'Rìu Âu Lạc'], [306, 'Nhẫn Trơn'], [412, 'Đá cấp 2'], [415, 'Đá cấp 5']] as const) assert.equal(items.name(id), name);
@@ -40,6 +40,7 @@ test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh,
   assert.deepEqual([items.name(727), items.get(727)?.icon, items.name(730)], ['Bùa Tự Động 1 giờ', 336, 'Rương Đá Nâng Cấp']);
   // Table 33: 731 and 732 are Ẩn Binh Phù (7 and 30 days), icons 339 and 340.
   assert.deepEqual([items.name(731), items.get(731)?.icon, items.name(732), items.get(732)?.icon], ['Ẩn Binh Phù (7 ngày)', 339, 'Ẩn Binh Phù (30 ngày)', 340]);
+  assert.deepEqual([items.name(744), items.name(748), items.name(750), items.name(797)], ['Rương Thú Cưng', 'Luyện Ngục Tầng 5', 'Nón Long Khải', 'Dây Chuyền Âu Cơ']);
   assert.equal(items.name(9999), '#9999');
 });
 

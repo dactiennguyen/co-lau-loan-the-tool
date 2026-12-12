@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -97,9 +98,13 @@ namespace Games.Tests
                 Assert.IsTrue(world.ChooseNpc(102, 3));
                 NetKit.Until(net, () => says.Count == 4 || notices.Count > 1, "NpcSay Điểm năng động");
                 Assert.AreEqual(4, says.Count, notices.Count > 1 ? notices[1] : "");
+                // world.toml có [[activity.items]] (Đá cấp 5): thêm dòng điểm còn để đổi và một nút đổi vật phẩm mỗi món.
                 StringAssert.IsMatch(@"^Điểm năng động tuần này: \d+/100\nHạn mức đổi \(cấp 31\): 3\.000 Xu, cần 3\.300 Xu khóa\n" +
-                    @"Tuần này còn \d+/500 suất\. Hết tuần lúc 00:00 thứ Hai\.$", says[3].text);
-                CollectionAssert.AreEqual(new[] { "Đổi Xu", "Cách tính điểm", "Đóng" }, Labels(says[3].rows));
+                    @"Tuần này còn \d+/500 suất\. Hết tuần lúc 00:00 thứ Hai\.\nĐiểm còn để đổi vật phẩm: \d+$", says[3].text);
+                string[] rows = Labels(says[3].rows);
+                Assert.AreEqual("Đổi Xu", rows[0]);
+                StringAssert.StartsWith("Đổi 5 Đá cấp 5 (", rows[1]);
+                CollectionAssert.AreEqual(new[] { "Cách tính điểm", "Đóng" }, rows.Skip(rows.Length - 2).ToArray());
                 Assert.IsTrue(world.ChooseNpc(102, 0));
                 NetKit.Until(net, () => notices.Count > 1, "Notice Đổi Xu");
                 StringAssert.StartsWith("Chưa đủ 100 điểm năng động (đang có ", notices[1]);
