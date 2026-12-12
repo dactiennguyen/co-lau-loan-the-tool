@@ -850,6 +850,7 @@ next = { currency = 0, amount = 10000 }
 #   - Sử dụng vật phẩm: 3 (cấp 16, 34, 47, 81); Tiêu diệt Boss: 1 (cấp 27, 44, 67); Nâng cấp trang bị: 1 (cấp 85, 91).
 #   - mã 113 Nhặt xu, 116 Sử dụng vật phẩm là mã game gốc (s2c/1195); 114, 115 là mã tạm (chưa bắt được gói).
 #   - Nâng cấp trang bị: đếm mỗi lần nâng cấp thành công ở Pháp sư ([smith] dưới).
+# - plain_xu (chủ game thêm 12/12, game gốc không có): Xu thường trả thêm mỗi mốc, nội suy như xu; thiếu = 0 (như gốc).
 [daily]
 npc = 102
 per_day = 3

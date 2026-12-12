@@ -1932,6 +1932,7 @@ fn daily_texts() -> Cases {
             "727 kinh nghiệm",
         ),
         (Box::new(N::RewardXuKhoa { xu: 590 }), "590 xu khóa"),
+        (Box::new(N::RewardXu { xu: 1200 }), "1200 xu"),
         (
             Box::new(N::Menu {
                 taken: 0,

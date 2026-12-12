@@ -10,7 +10,7 @@ Như game gốc ([14-npc](../../../docs/app/events/14-npc.md#nhiệm-vụ-hàng-
 - Client Unity hiện nhiệm vụ đang giữ ở tab Phụ của khung nhiệm vụ (tên, dòng mục tiêu "Sử dụng 0/3 vật phẩm trong trận đấu" theo DailyQuest), và báo "Hoàn thành ‹tên›: ‹phần thưởng›" khi trả.
 - Menu như game gốc: chưa giữ nhiệm vụ thì Nhận nhiệm vụ; đang giữ thì Hủy nhiệm vụ hiện tại, và Hoàn thành nhiệm vụ đứng trước khi đã đủ tiến độ.
 - Tối đa **3 lượt mỗi ngày**, **hủy vẫn tính lượt**, mỗi lần giữ một nhiệm vụ. Ngày tính theo **giờ Việt Nam**, sang ngày mới lúc 0 giờ (`Date::today_vn`). Database lưu ngày của các lượt đã nhận, nên không cần việc chạy lúc 0 giờ. Nhiệm vụ đang giữ qua ngày vẫn giữ, chỉ số lượt về 0 (game gốc chưa đo).
-- Làm xong thì về Hương Lão chọn **Hoàn thành nhiệm vụ**: nhận EXP (có thể lên cấp) và **Xu khóa** (như game gốc, dòng thưởng "590 xu khóa" của `s2c/1195` loại 2), DailyQuest loại 2.
+- Làm xong thì về Hương Lão chọn **Hoàn thành nhiệm vụ**: nhận EXP (có thể lên cấp) và **Xu khóa** (như game gốc, dòng thưởng "590 xu khóa" của `s2c/1195` loại 2), DailyQuest loại 2. Mốc nào có `plain_xu` > 0 thì trả thêm **Xu** thường, dòng "N xu" sau dòng Xu khóa [chủ game thêm 12/12; game gốc chỉ có Xu khóa; mặc định 0 nên như gốc].
 - Loại nhiệm vụ bốc đều trong các loại đang bật, theo mã nhân vật, ngày và số lượt: hủy rồi nhận lại là lượt khác, không chọn lại được lượt cũ.
 - Tiến độ do server tự đếm (móc ở trận, dùng bình, nhặt đồ trên đất, Pháp sư), không quá mục tiêu. Mọi thay đổi chạy trong `Store::update_player`, nên tiến độ, EXP, Xu khóa lưu cùng một transaction.
 
@@ -41,7 +41,7 @@ Sửa lúc chạy: khoá cấu hình `daily` của trang quản trị (cả `[da
 npc = 102                  # 0: không có nhiệm vụ ngày
 per_day = 3
 reward_step = 10
-rewards = [{ level = 30, exp = 727, xu = 590 }, { level = 40, exp = 993, xu = 700 }, { level = 80, exp = 1740, xu = 1010 }]   # xu: Xu khóa
+rewards = [{ level = 30, exp = 727, xu = 590 }, { level = 40, exp = 993, xu = 700 }, { level = 80, exp = 1740, xu = 1010 }]   # xu: Xu khóa; plain_xu: Xu (thiếu = 0)
 
 [[daily.quest]]
 id = 116

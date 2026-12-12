@@ -46,12 +46,23 @@ impl DailyDef {
     }
 }
 
-/// `xu` là **Xu khóa** (tên trường giữ là `xu`).
+/// Một mốc thưởng. `xu` là **Xu khóa** (tên trường giữ là `xu` cho bảng cũ); `plain_xu` là Xu thường (chủ game thêm
+/// 12/12, game gốc chỉ thưởng Xu khóa), thiếu thì 0.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct DailyReward {
     pub level: u16,
     pub exp: u64,
+    pub xu: u64,
+    #[serde(default)]
+    pub plain_xu: u64,
+}
+
+/// Thưởng một lần trả nhiệm vụ ở một cấp (`DailyRules::reward`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DailyPay {
+    pub exp: u64,
+    pub xu_khoa: u64,
     pub xu: u64,
 }
 
@@ -85,13 +96,19 @@ impl DailyRules {
         self.quests.iter().find(|q| q.id == id)
     }
 
-    pub fn reward(&self, level: u16) -> (u64, u64) {
+    pub fn reward(&self, level: u16) -> DailyPay {
         let step = self.reward_step.max(1);
         let tier = (level / step * step).max(step) as f64;
         let pts = &self.rewards;
         let (a, b) = match pts.len() {
-            0 => return (0, 0),
-            1 => return (pts[0].exp, pts[0].xu),
+            0 => return DailyPay::default(),
+            1 => {
+                return DailyPay {
+                    exp: pts[0].exp,
+                    xu_khoa: pts[0].xu,
+                    xu: pts[0].plain_xu,
+                }
+            }
             n => {
                 let i = pts
                     .windows(2)
@@ -105,7 +122,11 @@ impl DailyRules {
             let v = x as f64 + (y as f64 - x as f64) * t;
             (v.round().max(0.0) as u64).min(XU_MAX)
         };
-        (lerp(a.exp, b.exp), lerp(a.xu, b.xu))
+        DailyPay {
+            exp: lerp(a.exp, b.exp),
+            xu_khoa: lerp(a.xu, b.xu),
+            xu: lerp(a.plain_xu, b.plain_xu),
+        }
     }
 }
 
@@ -124,7 +145,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push("daily: rewards phải theo level tăng dần, không trùng".into());
     }
     for r in &d.rewards {
-        if r.exp > XU_MAX || r.xu > XU_MAX {
+        if r.exp > XU_MAX || r.xu > XU_MAX || r.plain_xu > XU_MAX {
             out.push(format!(
                 "daily: phần thưởng bậc {} quá lớn (tối đa {XU_MAX})",
                 r.level

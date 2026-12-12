@@ -1871,6 +1871,8 @@ export interface DailyReward {
   exp: number;
   /** Xu khóa. */
   xu: number;
+  /** Xu thường (chủ game thêm 12/12); server cũ không gửi thì coi là 0. */
+  plain_xu?: number;
 }
 
 export interface DailyRules {

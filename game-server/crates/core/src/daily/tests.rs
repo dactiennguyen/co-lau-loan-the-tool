@@ -1,4 +1,5 @@
 use super::*;
+use crate::data::XU_MAX;
 use crate::model::{Character, Daily};
 
 const DAY: Date = Date {
@@ -52,18 +53,88 @@ fn hold(cat: &Catalog, p: &mut Player, kind: DailyKind) {
 fn rewards_follow_the_measured_tiers() {
     // Đo (nhật ký app): cấp 31–36 → 727 EXP, 590 Xu khóa; 45–47 → 993, 700; 81–85 → 1.740, 1.010.
     let d = &Catalog::builtin().daily;
+    let pair = |lv: u16| {
+        let r = d.reward(lv);
+        assert_eq!(r.xu, 0, "bảng gốc không có Xu thường");
+        (r.exp, r.xu_khoa)
+    };
     for lv in [31, 32, 33, 36, 39] {
-        assert_eq!(d.reward(lv), (727, 590), "cấp {lv}");
+        assert_eq!(pair(lv), (727, 590), "cấp {lv}");
     }
-    assert_eq!(d.reward(45), (993, 700));
-    assert_eq!(d.reward(47), (993, 700));
-    assert_eq!(d.reward(85), (1740, 1010));
-    assert_eq!(d.reward(60), (1367, 855));
-    assert_eq!(d.reward(1), d.reward(10));
-    let (e10, x10) = d.reward(10);
+    assert_eq!(pair(45), (993, 700));
+    assert_eq!(pair(47), (993, 700));
+    assert_eq!(pair(85), (1740, 1010));
+    assert_eq!(pair(60), (1367, 855));
+    assert_eq!(pair(1), pair(10));
+    let (e10, x10) = pair(10);
     assert!(e10 > 0 && e10 < 727 && x10 > 0 && x10 < 590, "{e10} {x10}");
-    let (e100, x100) = d.reward(100);
+    let (e100, x100) = pair(100);
     assert!(e100 > 1740 && x100 > 1010);
+}
+
+#[test]
+fn plain_xu_follows_the_same_tiers_and_is_paid_as_xu() {
+    // Chủ game thêm 12/12: mỗi mốc có thêm Xu thường (`plain_xu`), nội suy như Xu khóa; thiếu trong bảng thì 0.
+    let mut cat = cat();
+    cat.daily.rewards = vec![
+        DailyReward {
+            level: 10,
+            exp: 100,
+            xu: 1000,
+            plain_xu: 1000,
+        },
+        DailyReward {
+            level: 30,
+            exp: 300,
+            xu: 3000,
+            plain_xu: 5000,
+        },
+    ];
+    let d = &cat.daily;
+    assert_eq!(
+        d.reward(10),
+        DailyPay {
+            exp: 100,
+            xu_khoa: 1000,
+            xu: 1000
+        }
+    );
+    assert_eq!(
+        d.reward(20),
+        DailyPay {
+            exp: 200,
+            xu_khoa: 2000,
+            xu: 3000
+        }
+    );
+    assert_eq!(d.reward(30).xu, 5000);
+
+    let mut p = player(&cat, 25);
+    hold(&cat, &mut p, DailyKind::UseItem);
+    let mut out = Outcome::default();
+    for _ in 0..3 {
+        used_item(&cat, &mut p, &mut out);
+    }
+    let mut out = Outcome::default();
+    act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap();
+    // Cấp 25 → bậc 20: 200 EXP, 2.000 Xu khóa, 3.000 Xu; dòng Xu sau dòng Xu khóa.
+    match &out.daily[..] {
+        [News::Done { rewards, .. }] => assert_eq!(
+            rewards[1..],
+            [
+                Notice::from(DailyNotice::RewardXuKhoa { xu: 2000 }),
+                Notice::from(DailyNotice::RewardXu { xu: 3000 })
+            ]
+        ),
+        other => panic!("{other:?}"),
+    }
+    assert_eq!((p.character.xu, p.character.xu_khoa), (3000, 2000));
+    let old: DailyReward = toml::from_str("level = 10\nexp = 1\nxu = 2").unwrap();
+    assert_eq!(old.plain_xu, 0, "bảng cũ không có plain_xu vẫn đọc được");
+    cat.daily.rewards[0].plain_xu = XU_MAX + 1;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.iter().any(|m| m.contains("quá lớn")), "{out:?}");
 }
 
 #[test]
@@ -239,7 +310,9 @@ fn completing_pays_by_the_level_when_taken() {
         ]
     );
     p.character.level = 25;
-    let (exp, xu) = cat.daily.reward(12);
+    let DailyPay {
+        exp, xu_khoa: xu, ..
+    } = cat.daily.reward(12);
     let mut out = Outcome::default();
     act(&cat, &mut p, 102, COMPLETE, DAY, &mut out).unwrap();
     assert_eq!(

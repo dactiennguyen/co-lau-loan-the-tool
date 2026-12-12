@@ -1209,9 +1209,9 @@ const defaults: Record<ConfigKey, unknown> = {
     per_day: 3,
     reward_step: 10,
     rewards: [
-      { level: 30, exp: 727, xu: 590 },
-      { level: 40, exp: 993, xu: 700 },
-      { level: 80, exp: 1_740, xu: 1_010 },
+      { level: 30, exp: 727, xu: 590, plain_xu: 0 },
+      { level: 40, exp: 993, xu: 700, plain_xu: 0 },
+      { level: 80, exp: 1_740, xu: 1_010, plain_xu: 0 },
     ],
     quest: [
       { id: 113, name: "Nhặt xu", text: "Thu thập %d xu khóa từ đánh quái", kind: "xu", count: 500, per_level: 50, enabled: true },
