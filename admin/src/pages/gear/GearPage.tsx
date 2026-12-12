@@ -8,7 +8,7 @@ import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
-import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
+import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES, STAT_LABELS } from '@/lib/constants'
 import type { GearKind, GearPlusRow, GearSetTier, GearTuning, StatKey, StatRange, WingRules } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { inclusion } from '@/lib/odds'
@@ -22,28 +22,6 @@ const PLUS_MAX = 16
 const SLOT_COUNT = EQUIP_SLOTS.length
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
-const STAT_LABELS: Record<StatKey, string> = {
-  power: 'Cường lực',
-  agility: 'Thân pháp',
-  inner: 'Nội lực',
-  vitality: 'Thể lực',
-  attack: 'Tấn công',
-  defense: 'Phòng thủ',
-  hp: 'Sinh lực',
-  accuracy: 'Chính xác',
-  evasion: 'Né tránh',
-  crit: '% Chí mạng',
-  absorb: '% Hấp thu',
-  pierce: '% Xuyên giáp',
-  block: '% Cản đòn',
-  attack_pct: '% Tấn công',
-  hp_pct: '% Sinh lực',
-  exp_pct: '% Kinh nghiệm',
-  defense_pct: '% Phòng thủ',
-  normal_vs_mob: '% Đánh thường lên quái',
-  skill_vs_mob: '% Kỹ năng lên quái',
-  revive: '% Hồi sinh',
-}
 /** Tên ô trang bị theo tên trường của server (`EquipSlot`, snake_case). */
 const SLOT_LABELS: Record<string, string> = {
   weapon: 'Vũ khí',

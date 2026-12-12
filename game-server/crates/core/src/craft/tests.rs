@@ -2,6 +2,7 @@ use super::*;
 use crate::action::Notice;
 use crate::common::Quality;
 use crate::data::EquipSlot;
+use crate::gear::Stat;
 use crate::model::{BagItem, Character};
 use std::collections::HashSet;
 
@@ -230,21 +231,21 @@ fn refusals_change_nothing() {
     let mut p = at_smith(&cat, 30, 1_000, &[(592, 24), (610, 24)]);
     p.character.xu_khoa = 1_000;
     assert_eq!(refuse(&mut p, 1, 1), GameError::from(CraftError::LackGear));
-    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)".
-    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 30), (10, 30)]);
+    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt).
+    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 50), (10, 50)]);
     assert_eq!(
         refuse(&mut p, 15, 1),
         GameError::from(CraftError::NeedMore {
-            need: 20,
+            need: 50,
             item: "Băng Tâm".into(),
             have: 2
         })
     );
-    let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 29), (10, 30)]);
+    let mut p = at_smith(&cat, 60, 0, &[(21, 50), (9, 49), (10, 50)]);
     assert_eq!(
         refuse(&mut p, 15, 1),
         GameError::from(CraftError::Lacking {
-            items: "20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch".into(),
+            items: "50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch".into(),
             recipe: "Băng Kiếm".into()
         })
     );
@@ -344,7 +345,7 @@ fn locked_kim_and_huyet_go_first_and_lock_the_wing_and_the_ice_sword() {
     assert_eq!(kim, [(100, false)], "Kim khoá dùng trước");
 
     // Băng Kiếm: chỉ Huyết khoá cũng làm Băng Kiếm khoá; Băng Tâm khoá không tính (CR1 chỉ ghi Kim, Huyết).
-    let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 30), (10, 30)]);
+    let mut p = at_smith(&cat, 60, 0, ICE);
     lock(&mut p, 10);
     let made = craft(&cat, &mut p, 15, 1, 0, &mut Outcome::default()).unwrap();
     assert!(
@@ -354,7 +355,7 @@ fn locked_kim_and_huyet_go_first_and_lock_the_wing_and_the_ice_sword() {
             .unwrap()
             .locked
     );
-    let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 30), (10, 30)]);
+    let mut p = at_smith(&cat, 60, 0, ICE);
     lock(&mut p, 21);
     let made = craft(&cat, &mut p, 15, 1, 0, &mut Outcome::default()).unwrap();
     assert!(
@@ -605,34 +606,146 @@ fn config_checks_epic_rate() {
     assert!(out.iter().any(|e| e.contains("epic_rate 0–100")), "{out:?}");
 }
 
+/// Nguyên liệu một lần chế Băng Kiếm (từ 12/12): 50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch.
+const ICE: &[(u32, u16)] = &[(21, 50), (9, 50), (10, 50)];
+
 #[test]
-fn an_ice_sword_rolls_its_element_stats_and_quality_like_a_tier_two_weapon() {
-    // Project đặt 05/12 (người dùng): Băng Kiếm hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay Sử Thi.
+fn an_ice_sword_takes_the_character_element_and_fixed_epic_lines() {
+    // Project đặt 12/12 (người dùng): luôn Sử Thi, hệ nhân vật, tấn công 30, hai dòng theo hệ mỗi dòng 22.
     let cat = Catalog::builtin();
-    let c = def(&cat, 15).unwrap();
-    assert!(random(c), "Băng Kiếm cần số ngẫu nhiên dù tỉ lệ 100%");
-    let mut elements = HashSet::new();
-    let mut lines = HashSet::new();
-    for seed in 1..=60u64 {
-        let mut p = at_smith(&cat, 60, 0, &[(21, 20), (9, 30), (10, 30)]);
+    let want = |element: u8| -> Vec<(Stat, u32)> {
+        let second = match element {
+            1 => Stat::Power,
+            2 => Stat::Agility,
+            _ => Stat::Inner,
+        };
+        vec![(Stat::Attack, 30), (second, 22), (Stat::Vitality, 22)]
+    };
+    for (element, seed) in [(1u8, 1u64), (2, 2), (4, 3), (2, 40)] {
+        let mut p = at_smith(&cat, 60, 0, ICE);
+        p.character.element = element;
         let made = craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
         assert_eq!(made.items, [292]);
         let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
+        assert_eq!(b.element, element, "hệ của nhân vật");
+        assert_eq!(b.quality, Quality::Epic.id());
+        assert_eq!(b.roll, crate::gear::fixed_roll(element));
+        assert_eq!(
+            crate::gear::base_lines(&cat, 292, b.roll, b.quality),
+            want(element)
+        );
+        // Số đã tính phẩm chất: Quý cũng không nhân thêm; cường hoá cộng như mọi vũ khí.
+        assert_eq!(
+            crate::gear::base_lines(&cat, 292, b.roll, Quality::Precious.id()),
+            want(element)
+        );
+        let up = crate::gear::lines(&cat, 292, b.roll, b.quality, 3);
+        assert!(up.iter().all(|l| l.plus > 0), "{up:?}");
+        assert!(p.bag.iter().all(|b| ![21, 9, 10].contains(&b.item_id)));
+    }
+    // Thanh cũ (mã bốc ngẫu nhiên) giữ chỉ số bốc như trước.
+    let old = crate::gear::base_lines(&cat, 292, 12_345, Quality::Precious.id());
+    assert_eq!(old.len(), 3);
+    assert_ne!(old, want(2));
+}
+
+#[test]
+fn a_character_without_an_element_gets_a_rolled_element_and_its_lines() {
+    let cat = Catalog::builtin();
+    for seed in 1..=20u64 {
+        let mut p = at_smith(&cat, 60, 0, ICE);
+        p.character.element = 0;
+        craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
+        let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
         assert!(
-            (1..=4).contains(&b.element) && b.element != 3,
+            crate::ground::ELEMENTS.contains(&b.element),
             "hệ {}",
             b.element
         );
-        assert_ne!(b.roll, 0);
-        assert!(b.quality >= Quality::Precious.id());
-        elements.insert(b.element);
-        lines.insert(format!(
-            "{:?}",
-            crate::gear::base_lines(&cat, 292, b.roll, b.quality)
-        ));
+        assert_eq!(b.roll, crate::gear::fixed_roll(b.element));
+        assert_eq!(crate::gear::base_lines(&cat, 292, b.roll, 3).len(), 3);
     }
-    assert_eq!(elements.len(), 3, "đủ ba hệ");
-    assert!(lines.len() > 30, "chỉ số khác nhau giữa các thanh");
+}
+
+#[test]
+fn ice_swords_given_outside_crafting_get_the_fixed_lines_of_their_element() {
+    let cat = Catalog::builtin();
+    let mut rng = Rng::new(7);
+    assert_eq!(
+        crate::gear::roll_for(&cat, 292, 2, &mut rng),
+        crate::gear::fixed_roll(2)
+    );
+    // Không hệ (thư admin chưa chọn hệ) hay món khác: bốc mới như cũ.
+    for (item, element) in [(292, 0u8), (738, 2)] {
+        let r = crate::gear::roll_for(&cat, item, element, &mut rng);
+        assert_ne!(r & crate::gear::FIXED_ROLL, crate::gear::FIXED_ROLL);
+        assert_ne!(r, 0);
+    }
+}
+
+#[test]
+fn fixed_lines_follow_the_config_and_are_checked() {
+    let mut cat = Catalog::builtin();
+    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    c.output.lines = vec![FixedLine {
+        stat: Stat::Attack,
+        value: 41,
+    }];
+    c.output.element_lines.retain(|e| e.element != 4);
+    assert_eq!(
+        crate::gear::base_lines(&cat, 292, crate::gear::fixed_roll(4), 3),
+        [(Stat::Attack, 41)],
+        "hệ không khai thì chỉ có dòng chung"
+    );
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+
+    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    c.output.element_lines[0].lines.push(FixedLine {
+        stat: Stat::Attack,
+        value: 5,
+    });
+    c.output.element_lines.push(ElementLines {
+        element: 3,
+        lines: Vec::new(),
+    });
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(
+        out.iter().any(|e| e.contains("hệ 1: Attack trùng")),
+        "{out:?}"
+    );
+    assert!(out.iter().any(|e| e.contains("hệ 3 không có")), "{out:?}");
+
+    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    c.output.roll = false;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(
+        out.iter().any(|e| e.contains("chỉ dùng với roll = true")),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn reelement_moves_a_fixed_ice_sword_to_the_lines_of_its_new_element() {
+    let cat = Catalog::builtin();
+    let roll = crate::gear::fixed_roll(1);
+    assert_eq!(
+        crate::gear::reelement_roll(&cat, 292, roll, 4),
+        crate::gear::fixed_roll(4)
+    );
+    assert_eq!(
+        crate::gear::reelement_roll(&cat, 292, 12_345, 4),
+        12_345,
+        "mã bốc thường giữ nguyên"
+    );
+    assert_eq!(
+        crate::gear::reelement_roll(&cat, 738, roll, 4),
+        roll,
+        "món khác không đổi mã"
+    );
 }
 
 #[test]

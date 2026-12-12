@@ -30,7 +30,7 @@ namespace Games.Tests
 
         /// <summary>
         /// Bảng công thức CR1 (21 dòng, không còn Đổi Băng Tâm), Giày Bậc I trả bằng Xu khóa thì ra khoá, Nhẫn Bậc I trả bằng Xu thì chưa
-        /// khoá, Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 20 Băng Tâm (đang có 2)".
+        /// khoá, Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 50 Băng Tâm (đang có 2)".
         /// </summary>
         [Test]
         public void Craft_shoes_with_xu_khoa_and_a_ring_with_xu_on_the_server()
@@ -158,10 +158,10 @@ namespace Games.Tests
                 NetKit.Until(net, () => Ticked(() => refused.Count > 0), "lời từ chối Bậc II");
                 Assert.AreEqual("Cần đạt cấp 51 mới chế tạo được Nhẫn Bậc II", refused[0]);
 
-                // Băng Kiếm với 2 Băng Tâm: lời CR1.
+                // Băng Kiếm với 2 Băng Tâm: lời CR1, số theo công thức của server (50 từ 12/12).
                 Assert.IsTrue(craft.Craft(IceSword, 1));
                 NetKit.Until(net, () => Ticked(() => refused.Count > 1), "lời từ chối Băng Kiếm");
-                Assert.AreEqual("Cần 20 Băng Tâm (đang có 2)", refused[1]);
+                Assert.AreEqual("Cần 50 Băng Tâm (đang có 2)", refused[1]);
                 Assert.AreEqual(2, crafted.Count);
                 Assert.IsTrue(net.Connected);
             }

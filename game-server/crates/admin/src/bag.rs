@@ -111,7 +111,7 @@ pub(crate) fn check_give(
         return Ok((0..r.qty)
             .map(|_| Grant {
                 qty: 1,
-                roll: game_core::gear::new_roll(rng),
+                roll: game_core::gear::roll_for(cat, r.item, r.element, rng),
                 ..one
             })
             .collect());

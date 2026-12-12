@@ -38,7 +38,7 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 | 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
 | 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
 | 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 50% | Cánh Tiên / Cánh Quỷ |
-| 15 | Băng Kiếm | 20 Băng Tâm + 30 Kim Thạch + 30 Huyết Thạch | không | | 100% | Băng Kiếm |
+| 15 | Băng Kiếm | 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch (project đặt 12/12; trước đó 20 + 30 + 30) | không | | 100% | Băng Kiếm Sử Thi, hệ nhân vật, chỉ số cố định |
 
 Mã nguyên liệu: Da 592–594, Quặng 598–600, Gỗ 604–606, Linh Thạch 610–612 (Bậc 1, 2, 3); Kim Thạch 9, Huyết Thạch 10,
 Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
@@ -69,10 +69,16 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   khoá dùng trước, có dùng thì cánh khoá giao dịch": server lấy bản khoá trước (mọi nguyên liệu, `items::remove`), lấy phải
   Kim Thạch hay Huyết Thạch khoá thì cánh ra khoá. Cánh mặc vào ô cánh (ô `wing`, [items.md](items.md)).
 - Băng Kiếm [Đo CR1 lời cửa sổ]: "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", như cánh. Băng Tâm
-  khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). **Món ra** [project đặt 05/12 theo yêu cầu người dùng;
-  game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: hệ ngẫu nhiên, mã bốc chỉ số riêng như vũ khí cấp 51
-  (tấn công 20–34 và 2 dòng phụ, [items.md](items.md#chỉ-số-riêng-từng-món)), phẩm chất Quý hay 10% Sử Thi như vũ khí
-  Bậc II (`output.roll = true`). Trước 05/12: không hệ, chỉ số cố định của bảng (tấn công 27, thể lực 16, nội lực 13).
+  khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). **Món ra** [project đặt 12/12 theo yêu cầu người dùng;
+  game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: luôn Sử Thi (`quality_weights = [0, 0, 0, 100]`), hệ
+  của nhân vật chế (`output.own_element`), chỉ số cố định: dòng 1 tấn công 30 mọi hệ (`output.lines`), dòng 2 và 3 theo
+  hệ, mỗi dòng 22 (`output.element_lines`): Hỏa cường lực + thể lực, Lôi thân pháp + thể lực, Thủy nội lực + thể lực
+  (chỉ số tấn công của hệ + thể lực; chủ game sửa trong admin). Số là số người chơi thấy ở +0, không nhân phẩm chất;
+  cường hoá cộng như mọi vũ khí cấp 51. Món mang mã bốc `0xFFFFFF00 + hệ` (`gear::fixed_roll`), nên Đổi hệ chuyển sang dòng
+  của hệ mới, và sửa số trong admin thì mọi thanh đã chế đổi theo. Nhân vật chưa có hệ (hệ 0) thì bốc hệ như cũ. Admin
+  thêm vào túi hay gửi thư một Băng Kiếm có hệ cũng ra chỉ số cố định (`gear::roll_for`); thư không chọn hệ bốc như cũ.
+  Thanh chế trước 12/12 (mã bốc ngẫu nhiên) giữ chỉ số bốc cũ. 05/12–12/12: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51 (tấn công 20–34 và 2
+  dòng phụ), Quý hay 10% Sử Thi. Trước 05/12: không hệ, chỉ số cố định của bảng (tấn công 27, thể lực 16, nội lực 13).
 
 ## Luật
 
@@ -101,7 +107,8 @@ Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và 
   đặt chồng ở cửa sổ trang bị).
 - Đặt thêm một chồng cùng loại khi các chồng đã đặt đủ số: "Đã đủ nguyên liệu cần thiết\n" + chữ cửa sổ [Đo CR1]. Khi chồng
   đã đặt còn thiếu thì client cho đặt thêm và cộng dồn (project đặt, OPEN: CR1 chưa đo trường hợp này).
-- Cửa sổ Băng Kiếm: đặt Băng Tâm khi cả túi chưa đủ 20 thì "Cần 20 Băng Tâm (đang có 2)" [Đo CR1 lời] và không đặt
+- Cửa sổ Băng Kiếm: đặt Băng Tâm khi cả túi chưa đủ số công thức (50 từ 12/12) thì "Cần 50 Băng Tâm (đang có 2)" [Đo CR1
+  lời, khi đó công thức cần 20] và không đặt
   (project đặt: CR1 chỉ thấy `s2c/1256`, không biết chồng có vào ô không).
 - Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ phí (Bậc I: Xu khóa hoặc Xu, mỗi loại đủ một mình).
 - Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc
@@ -145,6 +152,11 @@ quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Qu�
   như trang bị ngẫu nhiên (Băng Kiếm); server kiểm món bốc được và `qty` 1.
 - `lock_from = [mã, …]`: lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết
   Thạch 10).
+- Chỉ với `output.roll = true` (project đặt 12/12 theo yêu cầu người dùng, Băng Kiếm): `output.own_element = true` lấy hệ
+  của nhân vật chế thay cho hệ ngẫu nhiên; `output.lines = [{ stat = "attack", value = 30 }]` (mọi hệ) và
+  `output.element_lines = [{ element = 1, lines = [{ stat = "power", value = 22 }, …] }, …]` (riêng từng hệ) thay chỉ số
+  bốc bằng chỉ số cố định: dòng chung rồi dòng của hệ món; hệ không khai chỉ có dòng chung. Server kiểm: hệ có thật và khai
+  một lần, một hệ không trùng chỉ số (kể cả với dòng chung), số 1–100 000. Admin: Chế tạo › Băng Kiếm › Món ra.
 
 Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=2, 1–8 nguyên liệu có thật (×1–999), phí ≤ `XU_MAX`,
 `xu_khoa` cần phí > 0, `lock_from` phải là nguyên liệu của công thức, tỉ lệ 1–100, phẩm chất 0..=3, món ra đúng một trong

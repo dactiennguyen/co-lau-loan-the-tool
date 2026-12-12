@@ -1,3 +1,5 @@
+import type { StatKey } from '@/types'
+
 /** Giới hạn của API (game-server: core mail, admin/actions.rs). */
 export const LIMITS = {
   titleMax: 100,
@@ -36,4 +38,28 @@ export const MONEY_ITEMS: Record<number, string> = { 40: 'Xu', 41: 'Xu khóa', 4
 /** Tên một món theo mã: tiền (40–42) theo `MONEY_ITEMS`, rồi tên server gửi, cuối cùng "Vật phẩm #id". */
 export function itemName(id: number, name?: string | null): string {
   return MONEY_ITEMS[id] ?? name ?? `Vật phẩm #${id}`
+}
+
+/** Tên chỉ số theo tên trường của server (`gear::Stat`). */
+export const STAT_LABELS: Record<StatKey, string> = {
+  power: 'Cường lực',
+  agility: 'Thân pháp',
+  inner: 'Nội lực',
+  vitality: 'Thể lực',
+  attack: 'Tấn công',
+  defense: 'Phòng thủ',
+  hp: 'Sinh lực',
+  accuracy: 'Chính xác',
+  evasion: 'Né tránh',
+  crit: '% Chí mạng',
+  absorb: '% Hấp thu',
+  pierce: '% Xuyên giáp',
+  block: '% Cản đòn',
+  attack_pct: '% Tấn công',
+  hp_pct: '% Sinh lực',
+  exp_pct: '% Kinh nghiệm',
+  defense_pct: '% Phòng thủ',
+  normal_vs_mob: '% Đánh thường lên quái',
+  skill_vs_mob: '% Kỹ năng lên quái',
+  revive: '% Hồi sinh',
 }

@@ -144,9 +144,50 @@ pub fn wing_lines(w: &WingRules, roll: u32, plus: u8) -> Vec<Line> {
     picked.into_iter().map(|(l, _)| l).collect()
 }
 
-/// Mã bốc mới cho một món vừa sinh ra (khác 0).
+/// Mã bốc mới cho một món vừa sinh ra (khác 0, ngoài dải [`FIXED_ROLL`]).
 pub fn new_roll(rng: &mut Rng) -> u32 {
-    (rng.next_u64() as u32).max(1)
+    (rng.next_u64() as u32).clamp(1, FIXED_ROLL - 1)
+}
+
+/// Dải mã bốc của món chế có chỉ số cố định (`[[craft]] output.lines`, Băng Kiếm): byte thấp là hệ của món.
+pub const FIXED_ROLL: u32 = 0xFFFF_FF00;
+
+/// Mã bốc của món chỉ số cố định hệ `element`.
+pub fn fixed_roll(element: u8) -> u32 {
+    FIXED_ROLL | element as u32
+}
+
+/// Công thức cho món `item_id` chỉ số cố định (Băng Kiếm), nếu có.
+fn fixed_craft(cat: &Catalog, item_id: u32) -> Option<&crate::craft::CraftDef> {
+    cat.crafts
+        .iter()
+        .find(|c| c.output.item == item_id && c.output.roll && c.output.has_fixed_lines())
+}
+
+/// Các dòng cố định của món `item_id` mã `roll`: món ra của một công thức có chỉ số cố định, mã trong dải [`FIXED_ROLL`].
+pub fn fixed_lines(cat: &Catalog, item_id: u32, roll: u32) -> Option<Vec<(Stat, u32)>> {
+    if roll & FIXED_ROLL != FIXED_ROLL {
+        return None;
+    }
+    fixed_craft(cat, item_id).map(|c| c.output.fixed_lines(roll as u8))
+}
+
+/// Mã bốc cho một trang bị bốc được vừa sinh ra hệ `element` ngoài Chế tạo (admin thêm vào túi, gửi thư): món chỉ số cố
+/// định có hệ thật thì mã theo hệ, như món chế ra; còn lại bốc mới.
+pub fn roll_for(cat: &Catalog, item_id: u32, element: u8, rng: &mut Rng) -> u32 {
+    if fixed_craft(cat, item_id).is_some() && cat.element(element).is_some() {
+        fixed_roll(element)
+    } else {
+        new_roll(rng)
+    }
+}
+
+/// Mã bốc sau khi Đổi hệ sang `element`: món chỉ số cố định đổi sang dòng của hệ mới, món khác giữ mã.
+pub fn reelement_roll(cat: &Catalog, item_id: u32, roll: u32, element: u8) -> u32 {
+    match fixed_lines(cat, item_id, roll) {
+        Some(_) => fixed_roll(element),
+        None => roll,
+    }
 }
 
 fn scaled(cat: &Catalog, v: u32, quality: u8) -> u32 {
@@ -164,6 +205,9 @@ pub fn base_lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8) -> Vec<(S
     let Some(eq) = cat.item(item_id).and_then(|i| i.equip.as_ref()) else {
         return Vec::new();
     };
+    if let Some(lines) = fixed_lines(cat, item_id, roll) {
+        return lines;
+    }
     let k = (roll != 0 && !eq.fixed).then(|| kind(cat, eq)).flatten();
     let Some(k) = k else {
         return Stat::ALL
