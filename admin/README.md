@@ -154,7 +154,7 @@ chỉ ẩn, khoá cho đỡ bấm nhầm.
 | Năng động & tự động › Điểm năng động, Giờ tự động | `/activity`, `/activity/auto` | như Đồ rơi với `activity`, `auto` |
 | Thanh vàng › Cài đặt | `/gold-bar` | như Đồ rơi với `gold_bar` (`pages/gold-bar/`, hàm thuần `lib/goldBar.ts`): điểm mỗi thỏi vàng, mức đầy, kỳ (tuần, tháng), thưởng lần đầu trong kỳ và các lần sau; có tác dụng từ trận thắng sau |
 | Thanh vàng › Lịch sử đổi | `/gold-bar/history` | `GET /gold-bar/history?characterId=&name=&username=&from=&to=&limit=&offset=` (mọi lần server tự đổi Thanh vàng ra thưởng, mới nhất trước; bộ lọc và trang trên URL). Điểm đang có của một nhân vật: thẻ Thanh vàng ở trang người chơi (`goldBar` của `GET /players/{id}`, chỉ xem) |
-| Đấu Trường | `/arena` | như Đồ rơi với `arena` (`[arena]`, `[arena.first]`, `[arena.ranked]`); tab Ai đi trước: cách chọn cho khiêu chiến và xếp hạng (Thân Pháp, cấp, 50/50), trần %, Tính thử hai bên (`lib/firstTurn.ts`) |
+| Đấu Trường | `/arena` | như Đồ rơi với `arena` (`[arena]`, `[arena.ranked]`) |
 | Luật Sứ quân › Doanh Trại, Tiễu phỉ | `/clan-rules`, `/clan-rules/raid` | như Đồ rơi với `clan_camp`, `clan_raid`; `GET /items?ids=` cho tên món Quân nhu |
 | Lên cấp › Quà lên cấp | `/level/mail` | như Đồ rơi với `level_mail` |
 | Lên cấp › Bảng EXP | `/level` | như Đồ rơi với `level_exp` (EXP cần mỗi cấp, số dòng là cấp tối đa); áp dụng xong server gửi lại CharacterInfo cho người online |
