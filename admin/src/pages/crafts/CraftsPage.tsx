@@ -4,6 +4,7 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain, RateLegend, rateInput } from '@/components/config/Explain'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { IntInput, XU_MAX } from '@/components/config/fields'
 import { useItemNames } from '@/components/config/ItemSelect'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
@@ -218,6 +219,7 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
             </>
           }
         />
+        <ActionStatsCard kinds={['craft']} title="Chế tạo" />
         <Card size="small" title="Trang bị theo bậc nguyên liệu" extra={<Typography.Text type="secondary">Cánh, Băng Kiếm và món cố định ở danh sách dưới</Typography.Text>}>
           <CraftGrid rows={rows} itemName={itemName} mark={mark} onSet={setAt} onOpen={open} pins={pins} />
         </Card>

@@ -3,6 +3,7 @@ import { Alert, App, Button, Card, Form, Select, Space, Table, Tag, Tooltip, Typ
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
@@ -352,6 +353,7 @@ export function OpenPage() {
             </>
           }
         />
+        <ActionStatsCard kinds={['open']} title="Mở hộp" />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         <Table<Keyed<OpenDef>>
           rowKey="_key"

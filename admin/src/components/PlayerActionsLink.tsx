@@ -2,21 +2,10 @@ import { Button, Dropdown } from 'antd'
 import { DownOutlined, HistoryOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import { useCan } from '@/hooks/usePerms'
+import type { ActionKind } from '@/types'
 
 /** Mã việc của Lịch sử › Pháp sư, mở hộp (`ActionKind::code` ở server, crates/core/src/history/action.rs). */
-export type ActionKindCode =
-  | 'upgrade'
-  | 'fuse'
-  | 'split'
-  | 'transmute'
-  | 'reelement'
-  | 'ring_merge'
-  | 'spirit_open'
-  | 'spirit_wash'
-  | 'spirit_release'
-  | 'open'
-  | 'craft'
-  | 'lucky'
+export type ActionKindCode = ActionKind
 
 const LABEL = 'Lịch sử người chơi'
 const TIP = 'Người chơi đã làm việc này ra sao (Nhật ký › Lịch sử › Pháp sư, mở hộp)'

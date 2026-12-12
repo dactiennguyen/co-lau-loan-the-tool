@@ -3,6 +3,7 @@ import { Alert, Button, Card, Divider, Form, Space, Table, Tag, Typography, type
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
@@ -175,6 +176,7 @@ export function LuckyFlipPage() {
             </>
           }
         />
+        <ActionStatsCard kinds={['lucky']} title="Lật hình" />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         {r && (
           <Form layout="inline" style={{ rowGap: 12 }}>
