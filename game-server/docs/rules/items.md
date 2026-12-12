@@ -185,7 +185,8 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   Nón nữ, Áo nam, Áo nữ, Giày nam, Giày nữ, Nhẫn, Dây Chuyền; món 750 + 8 × bộ + ô, icon 352 + 8 × bộ + ô), ra từ Bậc IV của
   ô đó ([craft.md](craft.md#công-thức)). Tên "Nón / Áo / Giày / Nhẫn / Dây Chuyền + tên bộ", nam nữ chung tên như "Nón Thần
   Long". Nón, Áo có tấm nhân vật vẽ mới (`design/gear-art/sets.py`), Giày, Nhẫn, Dây Chuyền không có tấm như đồ 101. Nhẫn
-  Luyện Ngục 748, 749 (cấp 151) là món `fixed` nên vẫn không bốc. Chỉ số cố định (mã bốc 0, quà admin): vũ khí tấn công
+  Luyện Ngục 748, 749 (cấp 151) là món `fixed` nên vẫn không bốc; từ khi có bậc Nhẫn 151, Nâng cấp hai nhẫn này cộng
+  theo bảng `+N` bậc 151 (trước đó bậc 101). Chỉ số cố định (mã bốc 0, quà admin): vũ khí tấn công
   39, ba dòng phụ 28 (chí mạng 6); đồ bộ chính giữa khoảng (Nón, Giày phòng thủ 47, Áo 66, Nhẫn, Dây Chuyền tấn công 29 =
   món 101 × 1,3), dòng luôn có giữa khoảng (Nón sinh lực 294, Áo 246, Giày thân pháp 13, Nhẫn, Dây Chuyền chí mạng 4) và một
   thuộc tính giữa khoảng theo bộ (Nón 13, Áo 8, Giày 13, Nhẫn, Dây Chuyền 33; Long Khải, Nhật Nguyệt cường lực, Hỏa Phượng

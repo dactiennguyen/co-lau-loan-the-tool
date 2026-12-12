@@ -291,6 +291,7 @@ namespace Games.UI.Screens
         bool _stuckReported;
 #if !UNITY_EDITOR
         bool _faultReported;
+        int _faultRepeats;
 #endif
 
         /// <summary>Lỗi giữa tick trận: true thì ném tiếp (trong Editor và test, để lỗi không bị nuốt), false thì đã ghi, báo rồi bỏ qua.</summary>
@@ -299,10 +300,11 @@ namespace Games.UI.Screens
 #if UNITY_EDITOR
             return true;
 #else
-            // Lỗi lặp mỗi tick: chỉ ghi và báo lần đầu (Crashlytics cũng nhận log ngoại lệ), sau đó chỉ một dòng cảnh báo.
+            // Lỗi lặp mỗi tick: chỉ ghi và báo lần đầu (Crashlytics cũng nhận log ngoại lệ), sau đó một dòng cảnh báo mỗi 250 lần
+            // (10 s), không 25 dòng mỗi giây vào bộ nhớ log của Crashlytics.
             if (_faultReported)
             {
-                UnityEngine.Debug.LogWarning(e.Message);
+                if (++_faultRepeats % 250 == 0) UnityEngine.Debug.LogWarning($"{e.Message} (x{_faultRepeats})");
                 return false;
             }
             _faultReported = true;

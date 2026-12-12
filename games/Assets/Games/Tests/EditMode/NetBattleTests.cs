@@ -464,11 +464,45 @@ namespace Games.Tests
             for (int i = 0; i < 5; i++) battle.Tick();
             battle.RequestMobMove();
             for (int i = 0; i < 5; i++) battle.Tick();
-            Assert.AreEqual(new[] { "start", "lost", "mine", "mob", "moved1", "mine" }, events.ToArray());
+            // Lượt đầu đã bị bỏ (BattleSkip giữ lại): không báo thêm lượt đầu "mine" cũ sau "lost".
+            Assert.AreEqual(new[] { "start", "lost", "mob", "moved1", "mine" }, events.ToArray());
             Assert.AreEqual(2u, battle.Seq, "seq theo gói server gửi lúc chưa nhận trận");
             Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
             Assert.IsTrue(battle.Swap(mv));
             Assert.AreEqual(before + 1, sent.Count);
+            CollectionAssert.AreEqual(BattleMessages.BattleMove(mv, 2), sent.Last().payload);
+        }
+
+        /// <summary>
+        /// Trận server mở sẵn: gói giữ trước khi nhận và gói tới lúc hộp VS (đã nhận, chưa Join) phát lại cùng một hàng theo thứ tự tới.
+        /// Trước đây gói lúc VS chạy ngay còn gói cũ phát lại sau ở Join: lượt lộn thứ tự và seq lùi về gói cũ (nước kế bị server bỏ).
+        /// </summary>
+        [Test]
+        public void Packets_held_before_accepting_and_during_the_vs_box_replay_in_arrival_order()
+        {
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
+            BattleStartInfo offered = null;
+            battle.Offered += o => offered = o;
+            var events = new List<string>();
+            battle.Started += (_, __) => events.Add("start");
+            battle.Turn += mine => events.Add(mine ? "mine" : "mob");
+            battle.Moved += r => events.Add("moved" + r.Side);
+            battle.TurnLost += () => events.Add("lost");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(0).U32(1).ToArray()));
+            Assert.IsTrue(battle.Challenge(offered.Spawn));
+            battle.Tick();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual(new[] { "start" }, events.ToArray(), "hộp VS còn hiện: chưa diễn gì");
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            battle.RequestMobMove();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual(new[] { "start", "lost", "mob", "moved1", "mine" }, events.ToArray());
+            Assert.AreEqual(2u, battle.Seq, "seq của gói mới nhất, không lùi về gói giữ cũ");
+            Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
+            Assert.IsTrue(battle.Swap(mv));
             CollectionAssert.AreEqual(BattleMessages.BattleMove(mv, 2), sent.Last().payload);
         }
 

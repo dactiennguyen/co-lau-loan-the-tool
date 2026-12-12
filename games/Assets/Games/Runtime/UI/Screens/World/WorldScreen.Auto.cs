@@ -318,7 +318,7 @@ namespace Games.UI.Screens
                     Host._keys.Stick(0);
                     // Chỉ con đang nhắm (hay con khác cùng loại đã chọn) mới tính trúng: quái khác đi sát cũng chạm hộp chém thì không
                     // chém nhầm (người dùng 07/12: chọn Độc Hoa mà chém vào Dê), #nhát-chém-tự-động.
-                    // Chém không được thì tick này cũng tính vào giờ đi tới con này (AutoSeek.SwingFailed): hết giờ thì bỏ con này.
+                    // Chém không được thì đếm tick chém hỏng (AutoSeek.SwingFailed, riêng với giờ đi tới): hết giờ thì bỏ con này.
                     if (!Host._view.Attack(index, i => Eligible(i, now)))
                     {
                         if (_seek.SwingFailed()) GiveUp(key, now);

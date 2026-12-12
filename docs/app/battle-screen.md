@@ -237,6 +237,12 @@ các `Moved`/`Turn`/`TurnLost` tới trước `Join` (đặt lại ở mỗi `St
 `Turn` bị giữ (server bỏ lượt đầu của mình lúc hộp VS, ví dụ app ở nền quá giờ lượt) thì `RemoteBattleSession.Join(false)` không báo lại
 lượt đầu cũ (trước đây lượt cũ tới sau lượt quái, client đi nước khi bàn còn thiếu nước quái: lệch bàn). Thử: `BattleJoinTests`.
 
+Trận server mở sẵn (tỷ thí NPC, khiêu chiến, xếp hạng) đã nhận (`Challenge` cùng spawn): gói tới lúc hộp VS không chạy ngay mà
+`RemoteBattleSession` giữ chung hàng với các gói giữ từ trước khi nhận, `Join` phát lại cả hàng theo thứ tự tới rồi mới báo lượt đầu
+(không báo nếu trong hàng có BattleSkip: lượt đầu đã qua). Trước đây gói lúc VS chạy ngay còn gói cũ phát lại sau ở `Join`: lượt lộn
+thứ tự, và số thứ tự gói lùi về gói cũ nên nước kế bị server bỏ (hết 15 s chờ). Thử:
+`NetBattleTests.Packets_held_before_accepting_and_during_the_vs_box_replay_in_arrival_order`.
+
 #### Gửi không được hay không có trả lời
 
 **Bản làm lại (12/12).** Trước đây `BattleController.SendSwap/SendSkill/SendItem` bỏ qua kết quả gửi: gửi không được (không còn trong

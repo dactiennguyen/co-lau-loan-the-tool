@@ -75,6 +75,13 @@ namespace Games.Core.Battle.Net
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<Queued> _mob = new Queue<Queued>();
         readonly List<Action> _held = new List<Action>();
+        /// <summary>
+        /// Trận mở sẵn vừa nhận (<see cref="Challenge"/>), màn trận chưa vào (<see cref="Join"/>): gói trận tới trong lúc hộp VS vẫn giữ vào
+        /// <see cref="_held"/> sau các gói giữ từ trước, để Join phát lại đúng thứ tự và <see cref="_seq"/> dừng ở gói mới nhất.
+        /// </summary>
+        bool _awaitJoin;
+        /// <summary><see cref="_held"/> có gói bỏ lượt: lượt đầu đã qua, Join không báo lại.</summary>
+        bool _heldSkip;
         Phase _state;
         int _now, _itemSlot = -1, _rejectAt = -1, _answerBy = -1;
         /// <summary>Lượt thêm còn lại của bên đang đi, đếm như <c>Battle::bonus</c> của server (BattleItem không có byte bên đi tiếp).</summary>
@@ -198,6 +205,7 @@ namespace Games.Core.Battle.Net
             if (_state == Phase.Fighting || _state == Phase.Challenging) return false;
             bool accept = _offer != null && _offer.Spawn == spawn;
             var held = accept ? new List<Action>(_held) : null;
+            bool heldSkip = accept && _heldSkip;
             DuelStartInfo? duel = accept ? _duel : null;
             WatchStartInfo? watch = accept ? _watch : null;
             Reset();
@@ -210,6 +218,8 @@ namespace Games.Core.Battle.Net
                 _offer = null;
                 Begin(s!);
                 _held.AddRange(held);
+                _heldSkip = heldSkip;
+                _awaitJoin = true;
                 return true;
             }
             _offer = null;
@@ -222,13 +232,16 @@ namespace Games.Core.Battle.Net
         /// <paramref name="firstTurn"/> false: lượt đầu đã qua (server bỏ lượt lúc hộp VS còn hiện, lượt kế đã báo), không báo lại.</summary>
         public void Join(bool firstTurn = true)
         {
+            _awaitJoin = false;
             if (_state != Phase.Fighting || _info0 == null) return;
             bool mine = _info0.First == 0;
-            if (firstTurn) Later(1, () => Turn?.Invoke(mine));
-            // docs/app/battle-screen.md#số-thứ-tự-gói-trận
+            // docs/app/battle-screen.md#số-thứ-tự-gói-trận: phát lại gói giữ theo thứ tự tới, rồi mới lượt đầu (sau kết quả của chúng).
             var held = _held.ToArray();
+            bool skipped = _heldSkip;
             _held.Clear();
+            _heldSkip = false;
             foreach (Action replay in held) replay();
+            if (firstTurn && !skipped && _state == Phase.Fighting) Later(1, () => Turn?.Invoke(mine));
         }
 
         /// <summary>Số thứ tự gói trận mới nhất đã nhận; nước, kỹ năng, bình gửi kèm số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
@@ -271,7 +284,7 @@ namespace Games.Core.Battle.Net
                 // Không nhận trận server đã mở (tỷ thí NPC, khiêu chiến): vẫn phải Flee, server đang giữ trận.
                 _offer = null;
                 _duel = null;
-                _held.Clear();
+                DropHeld();
                 if (StopWatching()) return;
                 _send(Opcodes.C2S.Flee, BattleMessages.Flee());
                 _state = Phase.Leaving;
@@ -406,7 +419,8 @@ namespace Games.Core.Battle.Net
             _itemSlot = -1;
             _bonus = 0;
             _seq = 0;
-            _held.Clear();
+            DropHeld();
+            _awaitJoin = false;
             _state = Phase.Idle;
         }
 
@@ -442,7 +456,7 @@ namespace Games.Core.Battle.Net
                     break;
                 case Phase.Idle:
                     _offer = s;
-                    _held.Clear();
+                    DropHeld();
                     if (Offered != null) Offered(s);
                     else Surrender();
                     break;
@@ -468,7 +482,7 @@ namespace Games.Core.Battle.Net
             _duelRanked = ranked;
             _watch = null;
             _offer = d.Battle;
-            _held.Clear();
+            DropHeld();
             if (DuelOffered != null) DuelOffered(d);
             else if (!ranked) Surrender();
         }
@@ -484,7 +498,7 @@ namespace Games.Core.Battle.Net
             _duel = null;
             _watch = w;
             _offer = w.Battle;
-            _held.Clear();
+            DropHeld();
             if (WatchOffered != null) WatchOffered(w);
             else Surrender();
         }
@@ -561,7 +575,12 @@ namespace Games.Core.Battle.Net
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
         void OnSkip((int side, uint seq) s)
         {
-            if (Held(() => OnSkip(s)) || _state != Phase.Fighting) return;
+            if (Held(() => OnSkip(s)))
+            {
+                _heldSkip = true;
+                return;
+            }
+            if (_state != Phase.Fighting) return;
             _seq = s.seq;
             _bonus = 0;
             // Lượt hết trước khi server đi nước đã tự tính là bị từ chối: nước đó đúng là không được đi.
@@ -622,10 +641,16 @@ namespace Games.Core.Battle.Net
             Answered();
         }
 
+        void DropHeld()
+        {
+            _held.Clear();
+            _heldSkip = false;
+        }
+
         // docs/app/battle-screen.md#số-thứ-tự-gói-trận
         bool Held(Action replay)
         {
-            if (_state != Phase.Idle || _offer == null) return false;
+            if (!_awaitJoin && (_state != Phase.Idle || _offer == null)) return false;
             _held.Add(replay);
             return true;
         }

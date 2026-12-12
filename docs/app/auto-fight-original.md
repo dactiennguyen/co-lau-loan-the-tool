@@ -338,7 +338,8 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
     lần, hay quá 30 s (`Loop.SeekTicksMax` 750 tick) với một con thì bỏ con đó 10 s.
   - Tới tầm là **chém ngay** (người dùng 05/12: bỏ đứng chờ 0,5 s đã chốt 04/12) như nút chém (một lần thách đấu mỗi nhát, server kiểm
     làn). Đi bộ không chờ.
-  - Tới tầm mà chém chưa được (đang nhảy, chém dở) thì tick đó cũng tính vào 750 tick (`AutoSeek.SwingFailed`, sửa 12/12): trước đó
+  - Tới tầm mà chém chưa được (đang nhảy, chém dở) thì đếm tick chém hỏng, tối đa 750 tick, riêng với giờ đi tới (`AutoSeek.SwingFailed`,
+    sửa 12/12; đếm chung thì đuổi lâu rồi một lần chém hỏng lúc vừa đáp là bỏ con ngay trước mặt): trước đó
     `InRange` trả trước khi đếm nên có thể đứng mãi trước một con. Nhát chém của tự động **không bao giờ** đi `MapView.TargetAct`, kể cả
     NPC chọn tay (trước 12/12 NPC chọn tay làm tự động gửi TalkNpc mỗi tick khi gần, hay kéo nhân vật về phía NPC khi xa). Test
     `AutoFarmTests.Seek_gives_up_when_the_swing_keeps_failing_in_range`, `NpcAttackTests.Auto_fight_swing_ignores_a_hand_picked_npc_near_or_far`.

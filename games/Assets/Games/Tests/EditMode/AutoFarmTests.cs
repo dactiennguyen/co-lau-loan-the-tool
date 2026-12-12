@@ -565,7 +565,7 @@ namespace Games.Tests.EditMode
                 gaveUp = seek.SwingFailed();
             }
             Assert.IsTrue(gaveUp, "chém hỏng mãi thì bỏ con này");
-            Assert.AreEqual(AutoFarmSpec.Loop.SeekTicksMax + 1, ticks, "tính chung giờ đi tới (SeekTicksMax)");
+            Assert.AreEqual(AutoFarmSpec.Loop.SeekTicksMax + 1, ticks, "tối đa SeekTicksMax tick chém hỏng");
             Assert.AreEqual(AutoSeek.Outcome.InRange, seek.Tick(body, null, mob, 1, out _));
             Assert.IsFalse(seek.SwingFailed(), "đã đặt lại: đếm lại từ đầu");
         }

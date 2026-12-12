@@ -593,6 +593,21 @@ namespace Games.Tests
             CollectionAssert.IsEmpty(refused);
             Assert.AreEqual(0, smith.Pending);
 
+            // Cửa sổ mở: hỏi giá đang chờ, thư boss tới, bấm Nâng cấp trong hạn chờ. Giá về rồi Nâng cấp bị từ chối: vẫn báo từ chối
+            // (trước đây lần gửi thứ hai bỏ luôn một yêu cầu đang chờ, giá về làm số chờ về 0 và lời từ chối bị bỏ qua).
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, mail));
+            smith.Tick(CraftSpec.RejectWait / 2);
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            Assert.AreEqual(2, smith.Pending);
+            router.Dispatch(new Frame(Opcodes.S2C.SmithQuote, quote));
+            Assert.AreEqual(1, smith.Pending);
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, noXu));
+            smith.Tick(CraftSpec.RejectWait);
+            CollectionAssert.AreEqual(new[] { "Không đủ Xu" }, refused, "lời từ chối của lần bấm mới, không phải thư boss");
+            Assert.AreEqual(0, smith.Pending);
+            refused.Clear();
+
             smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
             router.Dispatch(new Frame(Opcodes.S2C.Notice, noXu));
             smith.Reset();

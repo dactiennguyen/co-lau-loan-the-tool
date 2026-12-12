@@ -41,6 +41,8 @@ namespace Games.Core.Smith
         int _pending;
         string? _notice;
         float _noticeAge;
+        /// <summary><see cref="Tick"/> đã đếm hạn của Notice đang giữ (cửa sổ đang mở); false: Notice tới khi không ai đếm.</summary>
+        bool _noticeCounted;
 
         public RemoteSmith(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -59,12 +61,14 @@ namespace Games.Core.Smith
                 Finished?.Invoke(SmithMessages.Result(f.Payload));
             });
             r.On(Opcodes.S2C.UpgradePreview, f => Previewed?.Invoke(SmithMessages.Preview(f.Payload)));
-            // Giữ Notice, chưa coi là từ chối: trả lời của yêu cầu có thể tới ngay sau (Notice của việc khác chen giữa).
+            // Giữ Notice, chưa coi là từ chối: trả lời của yêu cầu có thể tới ngay sau (Notice của việc khác chen giữa). Notice mới
+            // hơn thay cái đang giữ: lời từ chối của yêu cầu mới nhất tới sau Notice của việc khác.
             r.On(Opcodes.S2C.Notice, f =>
             {
-                if (_pending == 0 || _notice != null) return;
+                if (_pending == 0) return;
                 _notice = WorldMessages.Notice(f.Payload);
                 _noticeAge = 0;
+                _noticeCounted = false;
             });
         }
 
@@ -93,10 +97,16 @@ namespace Games.Core.Smith
         {
             if (request == null) throw new ArgumentNullException(nameof(request));
             if (!_send(request.Opcode, SmithMessages.Request(request))) return false;
-            // Notice còn giữ từ trước (cửa sổ đóng nên không ai đếm hạn): tính là lời từ chối của một yêu cầu cũ, không báo nữa (lời đã
-            // hiện qua RemoteWorld) để yêu cầu mới không bị báo từ chối thay.
-            if (_notice != null) Answered();
-            _notice = null;
+            // Notice còn giữ từ trước mà không ai đếm hạn (cửa sổ đóng): tính là lời từ chối của một yêu cầu cũ, không báo nữa (lời đã
+            // hiện qua RemoteWorld) để yêu cầu mới không bị báo từ chối thay. Notice đang được đếm hạn (cửa sổ mở, bấm tiếp trong hạn
+            // chờ) thì chưa biết là của việc khác hay không: giữ, đếm lại hạn cho yêu cầu mới. Trước đây bỏ luôn một yêu cầu đang chờ,
+            // nên trả lời của yêu cầu cũ làm số chờ về 0 và lời từ chối của yêu cầu mới bị bỏ qua (hộp bận đứng tới hết giờ).
+            if (_notice != null && !_noticeCounted)
+            {
+                Answered();
+                _notice = null;
+            }
+            _noticeAge = 0;
             _pending++;
             return true;
         }
@@ -104,6 +114,7 @@ namespace Games.Core.Smith
         public void Tick(float dt)
         {
             if (_pending == 0 || _notice == null) return;
+            _noticeCounted = true;
             _noticeAge += Math.Max(0, dt);
             if (_noticeAge < CraftSpec.RejectWait) return;
             string text = _notice;

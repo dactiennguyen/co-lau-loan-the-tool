@@ -297,7 +297,12 @@ namespace Games.Tests
                 Assert.IsTrue(SpinWait.SpinUntil(() => net.State == ConnectionState.Closed, Wait), "hàng đầy: đóng");
                 int delivered = 0;
                 net.Router.On(Opcodes.S2C.Notice, _ => delivered++);
-                net.Pump();
+                // State thành Closed trước khi GameConnection bắn Closed (luồng đọc): Pump tới khi NetClient báo đóng.
+                Assert.IsTrue(SpinWait.SpinUntil(() =>
+                {
+                    net.Pump();
+                    return closed != null;
+                }, Wait), "báo đóng");
                 Assert.AreEqual(0, delivered, "gói cũ bỏ cả hàng: app nối lại và nhận lại từ đầu");
                 Assert.AreEqual(L.F("net.error.inbox_full", ("count", cap)), closed);
                 Assert.AreEqual(CloseCause.Transport, net.LastCause, "tự nối lại như đứt mạng");

@@ -500,7 +500,10 @@ namespace Games
             {
                 RemoteAuthService auth = _app.Services.RemoteAuth;
                 if (auth == null || !auth.CanRelogin) return ReconnectStepResult.Refused(null);
+                Session before = _app.Session;
                 AuthResult r = await auth.Relogin();
+                // Đăng xuất hay đăng nhập tay trong lúc chờ (lần nối lại này đã bị bỏ): không ghi đè phiên mới bằng phiên cũ.
+                if (!ReferenceEquals(_app.Session, before)) return ReconnectStepResult.Refused(null);
                 if (!r.Ok) return Failed(r.Error);
                 _app.Session = r.Session;
                 return ReconnectStepResult.Ok;
