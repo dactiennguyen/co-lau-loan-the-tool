@@ -1,4 +1,5 @@
-import { Button, Card, Checkbox, Col, Descriptions, Form, Input, Row, Space, Table, Tabs, Typography, type TableColumnsType } from 'antd'
+import { useState } from 'react'
+import { Button, Card, Checkbox, Col, Descriptions, Form, Input, Row, Select, Space, Table, Tabs, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain } from '@/components/config/Explain'
 import { ItemQtyList } from '@/components/config/ItemQtyList'
@@ -6,6 +7,7 @@ import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { Hint, IntInput, PrizeFields, XU_MAX, fmt } from '@/components/config/fields'
 import { useConfigDraft, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
+import { FIRST_BY_LABEL, FIRST_CAP_MAX, FIRST_CAP_MIN, FIRST_DEFAULT, firstChance, type FirstBy, type FirstRules } from '@/lib/firstTurn'
 import { keyed, type Keyed } from '@/lib/keyed'
 import type { ArenaRules, RankedRules, TitleCard, WeeklyTier } from '@/types/rules'
 import { PinnedFields, RulesShell } from './parts'
@@ -210,6 +212,85 @@ function WeeklyTab({ cfg, r }: { cfg: ConfigDraft<ArenaRules>; r: RankedRules })
   )
 }
 
+const FIRST_OPTIONS = (Object.keys(FIRST_BY_LABEL) as FirstBy[]).map((value) => ({ value, label: FIRST_BY_LABEL[value] }))
+const pctText = (p: number) => `${Math.round(p * 1000) / 10}%`
+
+/** Một câu tả cách chọn bên đi trước, cho "Cách tính". */
+const firstText = (by: FirstBy, cap: number) =>
+  by === 'agility'
+    ? `bốc theo tỉ lệ Thân Pháp hai bên (một bên tối đa ${cap}%)`
+    : by === 'level'
+      ? 'bên cấp cao hơn đi trước, bằng cấp bốc 50/50'
+      : 'bốc 50/50'
+
+function FirstTab({ cfg, f }: { cfg: ConfigDraft<ArenaRules>; f: FirstRules }) {
+  const set = (fn: (r: FirstRules) => void) =>
+    mutate(cfg, (d) => {
+      d.first = { ...(d.first ?? FIRST_DEFAULT) }
+      fn(d.first)
+    })
+  const [a, setA] = useState({ level: 120, agility: 300 })
+  const [b, setB] = useState({ level: 105, agility: 100 })
+  const usesAgility = f.duel === 'agility' || f.ranked === 'agility'
+  const capBad = f.cap < FIRST_CAP_MIN || f.cap > FIRST_CAP_MAX
+  return (
+    <Row gutter={[16, 16]}>
+      <Col xs={24} xl={12}>
+        <Card size="small" title="Ai đi trước">
+          <Form layout="vertical">
+            <Space size={24} wrap align="start" style={{ display: 'flex' }}>
+              <Form.Item label="Khiêu chiến tự do" extra="Game gốc: cấp cao hơn đi trước">
+                <Select<FirstBy> value={f.duel} options={FIRST_OPTIONS} style={{ width: 210 }} onChange={(v) => set((d) => void (d.duel = v))} />
+              </Form.Item>
+              <Form.Item label="Đấu Trường xếp hạng" extra="Game gốc: không theo cấp">
+                <Select<FirstBy> value={f.ranked} options={FIRST_OPTIONS} style={{ width: 210 }} onChange={(v) => set((d) => void (d.ranked = v))} />
+              </Form.Item>
+              <Form.Item
+                label="Một bên đi trước tối đa"
+                validateStatus={capBad ? 'error' : undefined}
+                help={capBad ? `${FIRST_CAP_MIN}–${FIRST_CAP_MAX}` : undefined}
+                extra={usesAgility ? `bên kia ít nhất ${100 - f.cap}%` : 'chỉ dùng khi bốc theo Thân Pháp'}
+              >
+                <IntInput min={FIRST_CAP_MIN} max={FIRST_CAP_MAX} width={100} suffix="%" disabled={!usesAgility} value={f.cap} onChange={(v) => set((d) => void (d.cap = v))} />
+              </Form.Item>
+            </Space>
+            <Typography.Text type="secondary" style={{ fontSize: 12.5, display: 'block' }}>
+              Bốc theo Thân Pháp: A đi trước với tỉ lệ Thân Pháp A / (Thân Pháp A + Thân Pháp B), Thân Pháp đã gồm đồ. Ví dụ 300 và 100:
+              A 75%, B 25%. Chênh quá thì chặn ở {f.cap}% / {100 - f.cap}%. Cả hai 0 thì 50/50. Đổi xong áp dụng cho trận mở sau đó.
+            </Typography.Text>
+          </Form>
+        </Card>
+      </Col>
+      <Col xs={24} xl={12}>
+        <Card size="small" title="Tính thử">
+          <Form layout="vertical">
+            <Space size={24} wrap align="start" style={{ display: 'flex' }}>
+              {([['Bên A', a, setA], ['Bên B', b, setB]] as const).map(([label, v, setV]) => (
+                <Form.Item key={label} label={label}>
+                  <Space>
+                    <IntInput min={1} max={1000} width={100} prefix="Cấp" value={v.level} onChange={(level) => setV({ ...v, level })} />
+                    <IntInput max={1_000_000} width={150} prefix="Thân Pháp" value={v.agility} onChange={(agility) => setV({ ...v, agility })} />
+                  </Space>
+                </Form.Item>
+              ))}
+            </Space>
+            <Descriptions size="small" bordered column={1}>
+              {([['Khiêu chiến tự do', f.duel], ['Xếp hạng', f.ranked]] as const).map(([label, by]) => {
+                const p = firstChance(by, f.cap, a, b)
+                return (
+                  <Descriptions.Item key={label} label={label}>
+                    A đi trước {pctText(p)}, B đi trước {pctText(1 - p)}
+                  </Descriptions.Item>
+                )
+              })}
+            </Descriptions>
+          </Form>
+        </Card>
+      </Col>
+    </Row>
+  )
+}
+
 function TitlesTab({ cfg, a }: { cfg: ConfigDraft<ArenaRules>; a: ArenaRules }) {
   const cards = a.titles
   const set = (fn: (t: TitleCard[]) => void) => mutate(cfg, (d) => fn(d.titles))
@@ -298,10 +379,12 @@ export function ArenaRulesPage() {
     >
       {(a) => {
         const r = a.ranked
+        const first = a.first ?? FIRST_DEFAULT
         const tabs = [
           { key: 'schedule', label: 'Lịch, điểm, số trận', children: <ScheduleTab cfg={cfg} a={a} /> },
           { key: 'daily', label: 'Thưởng ngày', children: <DailyTab cfg={cfg} r={r} /> },
           { key: 'weekly', label: `Thưởng tuần (${r.weekly_rewards.length} mốc)`, children: <WeeklyTab cfg={cfg} r={r} /> },
+          { key: 'first', label: 'Ai đi trước', children: <FirstTab cfg={cfg} f={first} /> },
           { key: 'titles', label: `Danh hiệu (${a.titles.length} thẻ)`, children: <TitlesTab cfg={cfg} a={a} /> },
           { key: 'texts', label: 'Lời Luật, Thưởng', children: <TextsTab cfg={cfg} a={a} /> },
           {
@@ -334,7 +417,8 @@ export function ArenaRulesPage() {
                   đa {r.gap_max}.{' '}
                 </>
               )}
-              Khiêu chiến tự do từ cấp {a.duel_level}, mời lại cùng người cách {a.cooldown_secs} giây.
+              Khiêu chiến tự do từ cấp {a.duel_level}, mời lại cùng người cách {a.cooldown_secs} giây. Ai đi trước: khiêu chiến{' '}
+              {firstText(first.duel, first.cap)}; xếp hạng {firstText(first.ranked, first.cap)}.
             </Explain>
             <Tabs items={tabs} />
             <Descriptions size="small" bordered column={1} title="Người chơi thấy">

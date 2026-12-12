@@ -205,7 +205,7 @@ async fn flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, tag: &str) {
     assert_eq!((sb.foe_id, sb.foe_name.as_str()), (ia, an.as_str()));
     assert_eq!(sa.id, sb.id);
     assert_eq!(sa.flags, both);
-    // Máu đầy, mình là bên 0; cấp cao hơn (A) đi trước [Đo DT2]: A thấy 0, B thấy 1.
+    // Máu đầy, mình là bên 0; `first.duel = level` (`catalog`): cấp cao hơn (A) đi trước: A thấy 0, B thấy 1.
     for s in [&sa, &sb] {
         assert_eq!(s.start.player.hp, s.start.player.max_hp);
         assert_eq!(s.start.foe.hp, s.start.foe.max_hp);
@@ -368,6 +368,8 @@ fn catalog() -> Catalog {
         y: 704,
     };
     cat.battle.turn_secs = 2;
+    // Khiêu chiến theo cấp để biết chắc ai đi trước; bốc theo Thân Pháp kiểm ở `core::arena::tests`.
+    cat.arena.first.duel = game_core::arena::FirstBy::Level;
     cat
 }
 

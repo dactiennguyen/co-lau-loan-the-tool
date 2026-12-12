@@ -16116,6 +16116,14 @@ Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch)
 Hạng k nhận Xu khi bậc có từ 2k người được xếp hạng, ít hơn thì nhận cùng số Xu khóa.
 Lệnh bài đổi vật phẩm ở Thương nhân Lôi Đài."""
 
+# Ai đi trước trong trận hai người chơi (docs/rules/arena.md#ai-đi-trước). Chủ game chọn 12/12, khác game gốc (gốc: khiêu
+# chiến tự do bên cấp cao đi trước, xếp hạng không theo cấp). agility = bốc theo tỉ lệ Thân Pháp A / (A + B), chặn trong
+# 100 − cap .. cap %; level = cấp cao hơn luôn đi trước, bằng cấp 50/50; coin = 50/50.
+[arena.first]
+duel = "agility"
+ranked = "agility"
+cap = 80
+
 # Đấu Trường xếp hạng (docs/rules/arena.md#đấu-trường-xếp-hạng). Bỏ cả bảng thì dùng đúng các số dưới đây; `days = []` là
 # tắt (bốn dòng xếp hạng báo "chưa mở"). Nguồn từng số: crates/core/src/arena/ranked/config.rs.
 [arena.ranked]

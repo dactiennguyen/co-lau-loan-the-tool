@@ -71,11 +71,14 @@ pub(super) fn arena_applied(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
 /// Bản sửa lưu trước khi có danh hiệu, danh vọng (08/12) không có `titles`, `fame` của mốc tuần: lấy theo world.toml thay vì
 /// rỗng / 0 (không thì thẻ 726 đã bán không dùng được, thưởng tuần không có danh vọng, thẻ). Mốc thiếu `fame` lấy `fame` của
 /// mốc cùng `to` (không có thì cùng vị trí) của world.toml và thêm thẻ danh hiệu của mốc đó vào món từng bậc nếu chưa có.
-/// Khoá có mà rỗng / 0 thì giữ (admin chọn).
+/// Bản lưu trước 12/12 không có `first` (ai đi trước): lấy theo world.toml. Khoá có mà rỗng / 0 thì giữ (admin chọn).
 fn fill_missing(out: &mut ArenaRules, d: &ArenaRules) {
     let missing = std::mem::take(&mut out.missing);
     if missing.titles {
         out.titles = d.titles.clone();
+    }
+    if missing.first {
+        out.first = d.first;
     }
     let dt = &d.ranked.weekly_rewards;
     for i in missing.tier_fame {

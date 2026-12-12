@@ -227,12 +227,63 @@ fn drop_all_forgets_invites_of_a_player() {
     assert_eq!(inv.pending().len(), 1);
 }
 
+fn side(level: u16, agility: u32) -> Contender {
+    Contender { level, agility }
+}
+
 #[test]
-fn higher_level_goes_first() {
-    assert_eq!(first(121, 105, false), Side::Player);
-    assert_eq!(first(105, 121, true), Side::Mob);
-    assert_eq!(first(50, 50, true), Side::Player);
-    assert_eq!(first(50, 50, false), Side::Mob);
+fn level_rule_higher_level_goes_first() {
+    let r = FirstRules {
+        duel: FirstBy::Level,
+        ranked: FirstBy::Coin,
+        cap: 80,
+    };
+    assert_eq!(
+        first(&r, false, side(121, 0), side(105, 999), 0.99),
+        Side::Player
+    );
+    assert_eq!(
+        first(&r, false, side(105, 999), side(121, 0), 0.0),
+        Side::Mob
+    );
+    assert_eq!(
+        first(&r, false, side(50, 1), side(50, 9), 0.49),
+        Side::Player
+    );
+    assert_eq!(first(&r, false, side(50, 1), side(50, 9), 0.5), Side::Mob);
+    // Xếp hạng theo `ranked` (Coin): cấp không đổi gì.
+    assert_eq!(first(&r, true, side(121, 0), side(105, 0), 0.6), Side::Mob);
+}
+
+#[test]
+fn agility_rule_is_a_weighted_draw_within_the_cap() {
+    let c = |a, b, cap| first_chance(FirstBy::Agility, cap, side(1, a), side(200, b));
+    assert!((c(300, 100, 80) - 0.75).abs() < 1e-9);
+    assert!((c(100, 300, 80) - 0.25).abs() < 1e-9);
+    // Chênh quá thì chặn 80 / 20; hai bên cộng lại luôn 100 %.
+    assert!((c(1000, 10, 80) - 0.8).abs() < 1e-9);
+    assert!((c(10, 1000, 80) - 0.2).abs() < 1e-9);
+    assert!((c(0, 0, 80) - 0.5).abs() < 1e-9);
+    assert!((c(5, 0, 100) - 1.0).abs() < 1e-9);
+    assert!((c(5, 0, 50) - 0.5).abs() < 1e-9);
+    // `cap` ngoài 50–100 (bản lưu hỏng) vẫn chặn trong khoảng đó.
+    assert!((c(5, 0, 30) - 0.5).abs() < 1e-9);
+    let r = FirstRules::default();
+    assert_eq!(
+        first(&r, false, side(1, 300), side(200, 100), 0.74),
+        Side::Player
+    );
+    assert_eq!(
+        first(&r, true, side(1, 300), side(200, 100), 0.76),
+        Side::Mob
+    );
+}
+
+#[test]
+fn coin_rule_is_half_half() {
+    let a = side(150, 999);
+    let b = side(10, 0);
+    assert_eq!(first_chance(FirstBy::Coin, 80, a, b), 0.5);
 }
 
 #[test]

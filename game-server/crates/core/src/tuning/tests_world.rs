@@ -144,6 +144,40 @@ fn an_old_arena_patch_without_titles_or_fame_takes_world_toml() {
     assert!(!next.arena.missing.any());
 }
 
+/// Bản sửa `arena` lưu trước 12/12 không có `first` (ai đi trước): lấy theo world.toml, lưu lại không thêm khoá; bản có
+/// `first` thì admin sửa được.
+#[test]
+fn an_old_arena_patch_without_first_takes_world_toml_and_first_is_editable() {
+    use crate::arena::FirstBy;
+    let mut def = cat();
+    def.arena.first.duel = FirstBy::Level;
+    def.arena.first.cap = 65;
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v.as_object_mut().unwrap().remove("first");
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.first, def.arena.first);
+    assert!(!next.arena.missing.any());
+
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v["first"] = json!({ "duel": "coin", "ranked": "level", "cap": 90 });
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.first.duel, FirstBy::Coin);
+    assert_eq!(next.arena.first.ranked, FirstBy::Level);
+    assert_eq!(next.arena.first.cap, 90);
+
+    v["first"]["cap"] = json!(40);
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(
+        patched(&def, &def, &p).is_err(),
+        "cap ngoài 50–100 bị từ chối"
+    );
+}
+
 /// Bản sửa mới có `titles: []`, `fame: 0`: admin chọn như vậy, giữ nguyên.
 #[test]
 fn a_new_arena_patch_with_empty_titles_and_zero_fame_is_kept() {

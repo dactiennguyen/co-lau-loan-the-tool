@@ -53,7 +53,7 @@ Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [T
 | Vào trận | người mời nhận `s2c/1112`, rồi cả hai nhận `s2c/22`; mỗi bên gửi `c2s/18` sẵn sàng ("Đang đợi đối thủ!") [Đo DT2] | đồng ý thì cả hai nhận DuelStart ngay, không có bước sẵn sàng; người mời là bên 0 của trận, mỗi người nhận trận nhìn từ phía mình (mình luôn là bên 0, `Battle::mirrored`) |
 | Máu | cả hai vào trận với máu đầy, ngoài trận giữ nguyên máu cũ [Đo DT2] | `fighter_of(…, full_hp = true)`; hết trận không lưu máu |
 | Nội lực, nộ | như trận quái [Suy luận] | như trận quái: 0 |
-| Đi trước | bên cấp 121 đi trước bên cấp 105 cả 5 trận, không theo ai mời hay ai sẵn sàng trước [Đo DT2, DT3; chưa tách được cấp, mã nhân vật hay chỉ số] | bên cấp cao hơn (`arena::first`); bằng cấp thì bốc [Chưa đo] |
+| Đi trước | bên cấp 121 đi trước bên cấp 105 cả 5 trận, không theo ai mời hay ai sẵn sàng trước [Đo DT2, DT3; chưa tách được cấp, mã nhân vật hay chỉ số] | theo `[arena.first] duel`, mặc định bốc theo tỉ lệ Thân Pháp ([Ai đi trước](#ai-đi-trước)) [chủ game chọn 12/12, khác gốc] |
 | Lượt | 30 giây; hết giờ chỉ chuyển lượt, không xử thua [Đo DT2] | `[battle] turn_secs`; hết giờ: BattleSkip cho cả hai |
 | Kỹ năng | Không dùng kỹ năng: hộp Kỹ năng trống [Đo DT2] | cờ `no_skills`: BattleSkill bị từ chối "Trận này không dùng kỹ năng" |
 | Bình | luật Đấu Trường xếp hạng: "Không dùng bình trong trận" [Đo DT1, chữ Luật]; khiêu chiến tự do [Chưa đo] | chặn: "Không dùng bình trong trận khiêu chiến" [Suy luận] |
@@ -65,6 +65,21 @@ Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [T
 | Thắng / thua | bộ đếm của khiêu chiến, hiện trong lời mời [Đo DT2] | `characters.duel_wins`, `duel_losses` (migration 0042) |
 | Chat | có ô chat trong trận; câu của đối thủ hiện thành bong bóng ở phía đối thủ ([battle-ui](../../../docs/app/battle-ui.md#bong-bóng-chat-commhsqch)); gói chưa giải mã | BattleChat ([Chat trong trận](#chat-trong-trận)) |
 | Cho xem | trận được đưa vào danh sách xem; dòng chạy "[Đấu trường] A (Lv.x) đang thi đấu với B (Lv.y)" [Đo DT1, Code] | gửi đúng dòng đó lên kênh server; trận hiện trong "Danh sách trận đấu" và xem được ([Xem trận](#xem-trận)) |
+
+### Ai đi trước
+
+Chủ game chọn 12/12, khác game gốc (gốc: khiêu chiến tự do bên cấp cao đi trước, xếp hạng không theo cấp). Bảng
+`[arena.first]`, sửa ở admin Đấu Trường › Ai đi trước, áp cho trận mở sau khi lưu. `arena::first_chance` tính tỉ lệ bên
+người mời (bên 0; xếp hạng: bên được ghép trước) đi trước, server bốc một số 0..1 của trận, nhỏ hơn tỉ lệ thì bên đó đi trước.
+
+| Cách (`duel`, `ranked`) | Tỉ lệ A đi trước |
+|---|---|
+| `agility` (mặc định) | Thân Pháp A / (Thân Pháp A + Thân Pháp B), Thân Pháp đã gồm đồ (`Stats::potentials[1]`); chặn trong `100 − cap` .. `cap` % (mặc định 80: 20–80 %); cả hai 0 thì 50 % |
+| `level` | cấp cao hơn: 100 %; bằng cấp 50 % (như game gốc ở khiêu chiến tự do) |
+| `coin` | 50 % |
+
+Ví dụ `agility`, `cap = 80`: 300 với 100 → 75 % / 25 %; 1.000 với 10 → 80 % / 20 %. `cap` nhận 50–100 (50 là luôn 50/50,
+100 là không chặn). Bản sửa `arena` lưu trước 12/12 không có `first` thì lấy theo world.toml.
 
 ### Sát thương
 
@@ -162,7 +177,7 @@ Lôi Đài Quan, DT1), **[Suy luận]**, **project đặt**.
 | Ghép được | `s2c/1112` (rỗng), `0x69` (trong hàng = 0), khoảng 1 giây sau `s2c/22` [Đo DT5]. Thẻ đối thủ "tên · Cấp N · danh hiệu" (hộp VS `com.mh.sqdn`) không phải một gói: client tự hiện lúc vào trận, sau `s2c/22` [Code 1.2.0; ảnh `p45` chụp sau `s2c/22` 5 giây] | ArenaMatchFound (bậc, đối thủ, điểm hai bên) ngay trước DuelStart, rồi ArenaStatus; không chờ 1 giây. ArenaMatchFound chỉ là dữ liệu cho thẻ VS client hiện lúc vào trận [project đặt] |
 | Tin chạy | "[Đấu trường] A (Lv.x) đang thi đấu với B (Lv.y)" [Đo DT1, Code] | như trận khiêu chiến cho xem, A = người chờ lâu hơn |
 | Trận | như khiêu chiến: `s2c/22` byte 1 = 0, 30 giây/lượt, cờ không kỹ năng = 0 ở mọi trận [Đo DT5]; không bình (Luật) | trận khiêu chiến có `Duel::ranked`, cờ cho xem bật, dùng kỹ năng; không bình như khiêu chiến |
-| Đi trước | 6 trận: mình đi trước ở trận 1, 2, 3, 6, đối thủ cấp cao hay thấp hơn đều có [Đo DT5]; không theo cấp như khiêu chiến | bốc ngẫu nhiên [Suy luận] |
+| Đi trước | 6 trận: mình đi trước ở trận 1, 2, 3, 6, đối thủ cấp cao hay thấp hơn đều có [Đo DT5]; không theo cấp như khiêu chiến | theo `[arena.first] ranked`, mặc định bốc theo tỉ lệ Thân Pháp ([Ai đi trước](#ai-đi-trước)) [chủ game chọn 12/12] |
 | Lỡ lượt | lỡ 2 lượt: "Bạn đã bỏ lỡ 2 lượt, bỏ lỡ lượt thứ 3 sẽ bị xử thua" [Đo DT5]; lượt thứ 3 xử thua (chính câu đó) | đếm lượt hết giờ của mỗi bên trong cả trận (không cần liền nhau) [Suy luận]; lần thứ `miss_limit − 1` báo Notice trên, lần thứ `miss_limit` thua như **kết thúc sớm**: bên lỡ bị trừ như thua, trận không tính cho bên đó; bên kia tính trận, 0 điểm (treo máy không cày được trận thưởng ngày) [project đặt, theo luật đã chốt 06/12]; bàn cờ đã có kết quả (nước cuối) thì hết giờ lượt không còn bỏ lượt hay đếm lượt lỡ, và kết quả bàn cờ thắng lượt lỡ tới cùng lúc; bên lỡ không tự vào lại hàng ("Không sẵn sàng hoặc treo máy là thua và ra khỏi hàng": Luật). Khiêu chiến tự do giữ luật cũ (chỉ chuyển lượt) |
 | Điểm | 1.000 đầu tuần (Luật); cộng/trừ 5–13 mỗi trận, khác nhau theo đối thủ [Đo DT5]; công thức [Chưa đo đủ] | Elo: `k × (kết quả − 1 / (1 + 10^((điểm đối thủ − điểm mình) / 400)))`, làm tròn, `k` = 20 [project đặt; gói cấu hình `0x64` có số 20]; điểm không dưới 0 |
 | Kết thúc sớm | "Kết thúc sớm: bên thắng không được điểm" (Luật) | đầu hàng hay rớt mạng: bên ở lại 0 điểm, bên bỏ bị trừ như thua [project đặt phần trừ]; trận tính cho bên ở lại (số trận hôm nay/tuần, đối thủ), **không** tính cho bên bỏ, để không cày thư thưởng ngày bằng 3 lần đầu hàng [project đặt, người dùng chốt 06/12] (`rk::apply`, `Standing::forfeit`); bên bỏ không tự vào lại hàng, bên ở lại thì có. Lỡ đủ lượt cũng tính như vậy (dòng Lỡ lượt). Bỏ chạy (Flee) ở **bất kỳ lượt nào**, kể cả trước lượt đầu, là bỏ trận như trên: không có đường huỷ miễn phí; client không tự bỏ DuelStart xếp hạng mà giữ tới lúc vào được màn trận [project đặt] |
@@ -575,6 +590,11 @@ invite_secs = 20
 cooldown_secs = 30
 rules_text = "…"         # nguyên văn s2c/0 (DT1)
 reward_text = "…"
+
+[arena.first]            # ai đi trước (#ai-đi-trước), sửa được ở admin
+duel = "agility"         # agility | level | coin
+ranked = "agility"
+cap = 80                 # theo Thân Pháp: một bên tối đa 80 %, bên kia ít nhất 20 %
 ```
 
 `map = 0` tắt Đấu Trường: dòng NPC báo "chưa mở", lời mời báo "Đấu Trường chưa mở".

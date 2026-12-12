@@ -354,13 +354,13 @@ enum Clash {
     InviteeGone,
 }
 
-/// Mở trận: cả hai vào trận với máu đầy [Đo DT2], bên cấp cao hơn đi trước (`arena::first`), gửi DuelStart cho cả
-/// hai, báo khắp nơi nếu "Cho xem". Kiểm hai bên và ghi họ vào `fighting`, `joining` trong cùng một lần khoá
+/// Mở trận: cả hai vào trận với máu đầy [Đo DT2], ai đi trước theo `[arena.first]` (`arena::first`: mặc định bốc theo tỉ lệ
+/// Thân Pháp, chủ game chọn 12/12), gửi DuelStart cho cả hai, báo khắp nơi nếu "Cho xem". Kiểm hai bên và ghi họ vào `fighting`, `joining` trong cùng một lần khoá
 /// `Duels::state`, nên hai lời mời chéo nhau hay hai người cùng đồng ý một người mời chỉ mở được một trận.
 ///
 /// `conn` là kết nối của người đồng ý (bên 1); trận xếp hạng (`ranked`, việc chạy nền ghép) không có kết nối: cả hai nhận
-/// trận ở `adopt`, mỗi người nhận ArenaMatchFound ngay trước DuelStart, ai đi trước là bốc [Đo DT5: cấp 124 đi trước cấp 147
-/// ở trận 1 nhưng đi sau cấp 146 ở trận 4, không theo cấp].
+/// trận ở `adopt`, mỗi người nhận ArenaMatchFound ngay trước DuelStart; ai đi trước theo `first.ranked` [game gốc: Đo DT5,
+/// cấp 124 đi trước cấp 147 ở trận 1 nhưng đi sau cấp 146 ở trận 4, không theo cấp].
 #[allow(clippy::too_many_arguments)]
 fn start(
     shared: &Shared,
@@ -379,12 +379,18 @@ fn start(
         Some(s) => Rng::new(s ^ id ^ conn_id),
         None => Rng::from_os(),
     };
-    let coin = rng.next_f64() < 0.5;
-    let first = match ranked {
-        Some(_) if coin => Side::Player,
-        Some(_) => Side::Mob,
-        None => arena::first(fa.level, fb.level, coin),
+    let contender = |p: &Player| arena::Contender {
+        level: p.character.level,
+        agility: stats::of(cat, p).potentials[1],
     };
+    let roll = rng.next_f64();
+    let first = arena::first(
+        &cat.arena.first,
+        ranked.is_some(),
+        contender(a),
+        contender(b),
+        roll,
+    );
     let battle = Battle::pvp(fa, fb, first, rng);
     let secs = cat.battle.turn_secs;
     let (tx, rx) = watch::channel(false);

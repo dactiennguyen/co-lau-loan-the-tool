@@ -107,6 +107,11 @@ export const ARENA_DEFAULT: ArenaRules = {
   "enter_npc": 111,
   "enter_x": 392,
   "enter_y": 544,
+  "first": {
+    "cap": 80,
+    "duel": "agility",
+    "ranked": "agility"
+  },
   "invite_secs": 20,
   "judge_npc": 168,
   "leave_label": "Rời Đấu Trường",

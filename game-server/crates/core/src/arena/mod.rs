@@ -6,7 +6,9 @@ mod config;
 mod messages;
 pub mod ranked;
 
-pub use config::{problems, ArenaRules, LONG_TEXT_MAX};
+pub use config::{
+    problems, ArenaRules, FirstBy, FirstRules, FIRST_CAP_MAX, FIRST_CAP_MIN, LONG_TEXT_MAX,
+};
 pub use messages::{ArenaError, ArenaText};
 
 use std::collections::HashMap;
@@ -243,14 +245,47 @@ impl Invites {
     }
 }
 
-/// Ai đi trước trong trận khiêu chiến: bên cấp cao hơn [Đo DT2, DT3: cấp 121 đi trước cấp 105 cả năm trận; chưa tách
-/// được cấp với mã nhân vật hay chỉ số]. Bằng cấp thì bốc (`coin`) [Chưa đo]. `Side::Player` là người mời.
-pub fn first(inviter_level: u16, invitee_level: u16, coin: bool) -> Side {
-    match inviter_level.cmp(&invitee_level) {
-        std::cmp::Ordering::Greater => Side::Player,
-        std::cmp::Ordering::Less => Side::Mob,
-        std::cmp::Ordering::Equal if coin => Side::Player,
-        std::cmp::Ordering::Equal => Side::Mob,
+/// Một bên của trận hai người chơi, đủ để chọn ai đi trước.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Contender {
+    pub level: u16,
+    /// Thân Pháp đã gồm đồ (`Stats::potentials[1]`).
+    pub agility: u32,
+}
+
+/// Tỉ lệ (0..1) bên `a` (người mời, `Side::Player`) đi trước theo cách `by` (docs/rules/arena.md#ai-đi-trước):
+/// - `Agility`: Thân Pháp A / (A + B), chặn trong `100 − cap`..`cap` %; cả hai 0 thì 50 %.
+/// - `Level`: cấp cao hơn luôn đi trước [Đo DT2, DT3: cấp 121 đi trước cấp 105 cả năm trận], bằng cấp 50 %.
+/// - `Coin`: 50 %.
+pub fn first_chance(by: FirstBy, cap: u8, a: Contender, b: Contender) -> f64 {
+    match by {
+        FirstBy::Coin => 0.5,
+        FirstBy::Level => match a.level.cmp(&b.level) {
+            std::cmp::Ordering::Greater => 1.0,
+            std::cmp::Ordering::Less => 0.0,
+            std::cmp::Ordering::Equal => 0.5,
+        },
+        FirstBy::Agility => {
+            let sum = a.agility as f64 + b.agility as f64;
+            let p = if sum == 0.0 {
+                0.5
+            } else {
+                a.agility as f64 / sum
+            };
+            let hi = cap.clamp(FIRST_CAP_MIN, FIRST_CAP_MAX) as f64 / 100.0;
+            p.clamp(1.0 - hi, hi)
+        }
+    }
+}
+
+/// Ai đi trước: `roll` là số bốc 0..1 (`Rng::next_f64`), nhỏ hơn tỉ lệ của `a` thì `a` (`Side::Player`, người mời / bên 0) đi
+/// trước. Khiêu chiến dùng `r.first.duel`, xếp hạng `r.first.ranked`.
+pub fn first(r: &FirstRules, ranked: bool, a: Contender, b: Contender, roll: f64) -> Side {
+    let by = if ranked { r.ranked } else { r.duel };
+    if roll < first_chance(by, r.cap, a, b) {
+        Side::Player
+    } else {
+        Side::Mob
     }
 }
 
