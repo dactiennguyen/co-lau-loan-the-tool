@@ -1,6 +1,6 @@
 ---
 name: art-style
-description: The common art style for ALL new art of the Unity remake (wings, mobs, NPCs, pets, gear, weapons, maps, UI), chosen by the game owner on 07/12/2026 - bright clean casual mobile-RPG card art, bold outline, one saturated colour + gold trim, smooth gradients (small sprites such as pets: flat cel tones, judged at real phone size). Read it FIRST before any drawing brief, Codex art prompt or art review, and whenever the user says "vẽ", "vẽ lại", "style", "phong cách", "nhìn AI", "xấu", "đẹp như". Every other art skill (mob-art, map-art, weapon-art) and every design/*-art pipeline points here.
+description: The common art style for ALL new art of the Unity remake (wings, mobs, NPCs, pets, gear, weapons, maps, UI), chosen by the game owner on 07/12/2026 - bright clean casual mobile-RPG card art, bold outline, one saturated colour + gold trim, smooth gradients (new pets since 12/12: drawn like the original pets Chồn/Slime - one colour + cream, soft gradients, gloss, thick smooth outline, no flat cel tones; judged at real phone size). Read it FIRST before any drawing brief, Codex art prompt or art review, and whenever the user says "vẽ", "vẽ lại", "style", "phong cách", "nhìn AI", "xấu", "đẹp như". Every other art skill (mob-art, map-art, weapon-art) and every design/*-art pipeline points here.
 ---
 
 # Phong cách vẽ chung (từ 07/12/2026)
@@ -31,8 +31,8 @@ trống đồng, ngọc, lửa, băng...).
    đêm...), đi cùng **viền/khớp vàng kim** (vàng sáng → cam vàng). Đồ cùng bộ dùng chung một kiểu khớp/hoa văn vàng.
    Cánh luôn có **khớp trang trí vàng ở giữa** (huy hiệu, xoắn, viên ngọc) nối hai bên.
 4. **Chuyển màu mượt trong từng mảng.** Đậm ở gốc → sáng ở đầu (ví dụ đỏ thẫm → cam → vàng ở mép lông). Mỗi mảng lớn
-   một vệt sáng mềm. Không đổ màu phẳng một tông, không vân, không hạt. **Riêng sprite nhỏ (thú, quái trên map) thì
-   tô mảng 2–3 tông phẳng**, xem mục "Sprite nhỏ" bên dưới.
+   một vệt sáng mềm. Không đổ màu phẳng một tông, không vân, không hạt. **Riêng thú cưng mới (từ 12/12): tô như thú
+   gốc** (ít màu, chuyển mềm, bóng, viền đậm), xem mục "Sprite nhỏ" bên dưới.
 5. **Điểm nhấn ít và có chủ ý.** Cho phép vài ngôi sao lấp lánh 4 cánh, vài chấm sao (kiểu vũ trụ), ánh kim trên vàng.
    Không hạt bụi, không nhiễu, không mờ, không khói.
 6. **Khối tròn, mềm, dễ thương.** Nhân vật/quái/thú tỉ lệ chibi đầu to; góc bo tròn; mắt to sáng.
@@ -51,7 +51,22 @@ Sprite trong game nhỏ (cánh sau lưng, quái trên map): giữ viền đậm 
 resample tốt rồi kiểm lại viền. Mọi kích thước, khung hình, điểm gốc, số frame vẫn theo file gốc (.fx, sheet) như
 các skill đã ghi; chỉ cách vẽ đổi.
 
-## Sprite nhỏ (thú cưng, quái trên map): tô mảng, không phun sơn (07/12 tối)
+## Sprite nhỏ (thú cưng, quái trên map)
+
+### Thú cưng mới từ 12/12: tô như thú gốc Chồn/Slime (thay cách tô mảng bên dưới)
+
+Hồ Ly 9319 (docs/remake/pet-art.md mục 5b) qua 6 vòng. Chủ game chê tô mảng phẳng là "bệt, nhìn AI, không hợp thú gốc",
+chê nhiều màu/đá là "rối, vụn màu ở cỡ thật", chê bản quá trơn là "ít nét quá". Bản được duyệt:
+- **Một màu chính + kem** (Chồn nâu + kem, Slime xanh). Mảng to, ít chi tiết nhỏ; không đá, không hoa văn, không mỗi đuôi
+  một màu. Một dấu nhỏ (trăng vàng) là đủ.
+- **Chuyển màu mềm** trong từng mảng (dưới tối, trên sáng), 1–2 vệt bóng trắng, má hồng, mắt to có ánh.
+- **Viền nâu đậm, trơn, dày** như Chồn (~4 điểm ảnh ở tấm ×2), không răng cưa.
+- **Không mờ:** Codex vẽ to (con thú ~1100 px), đưa kèm thú gốc phóng ×6 làm mẫu cách vẽ, rồi thu **một lần** về cỡ tấm
+  (Lanczos premultiplied) + viền ngoài. **Không** `v3.cel` / MEDIANCUT / `to_palette`; khung động tác chỉ kéo màu nhẹ theo
+  dáng đứng (`v3.match_bands`). Code: `design/pet-art/stand5.py` (dáng đứng), `newpet5.py` (động tác + icon).
+- Kiểm: đặt cạnh Chồn và Slime ở ×3 (cách tô, độ dày viền, số màu) và ở cỡ thật trên ảnh điện thoại.
+
+### Tô mảng (07/12 tối, Thần Long 9311 / Linh Điểu 9310; không dùng cho thú mới nữa)
 
 Bài học từ Thần Long 9311 và Linh Điểu 9310. Hai con này rộng khoảng 110 điểm, trên điện thoại 1 điểm tấm ≈ 0,9 điểm
 màn hình.
@@ -70,7 +85,8 @@ màn hình.
 - Bảng phóng 2–3× (cả NEAREST) cộng với Preview trên màn Retina phóng thêm 2× nên trông mờ hơn trong game. Chủ game
   đã chê mờ vì những bảng như vậy.
 - Trước khi hỏi chủ game: dán sprite vào một ảnh chụp điện thoại 2400×1080 (ví dụ
-  `captures/arena-2026-12-05/p79.png`, mặt đất y ≈ 675), thu 0,9 lần, đặt cạnh nhân vật và một thú gốc. Lưu với
+  `captures/arena-2026-12-05/p79.png`, mặt đất y ≈ 663 (chân Slime trong ảnh), 1 điểm tấm = 1 điểm ảnh chụp (đo trên Slime
+  thật trong ảnh; 0,9 cũ làm thú nhỏ hơn ~10 %), đặt cạnh nhân vật và một thú gốc. Lưu với
   `dpi=(144, 144)` để Preview ở 100% hiện đúng 1 điểm ảnh = 1 điểm màn hình, rồi mở bằng `open -a Preview`.
 - Mỗi bản ghi nhãn ASCII: font mặc định của PIL không có dấu tiếng Việt.
 

@@ -3,11 +3,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PETS_DEFAULT, freeStats, lineMax, lineText, petsProblems, sameLines } from './pets.ts'
 
-test('mặc định hợp lệ, sáu thú', () => {
+test('mặc định hợp lệ, bảy thú', () => {
   assert.deepEqual(petsProblems(PETS_DEFAULT, PETS_DEFAULT), [])
   assert.deepEqual(
     PETS_DEFAULT.map((p) => p.id),
-    [423, 424, 425, 733, 627, 630],
+    [423, 424, 425, 733, 798, 627, 630],
   )
 })
 

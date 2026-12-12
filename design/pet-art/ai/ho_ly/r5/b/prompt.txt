@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory), with ref.png as a second reference image, and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png shows a pet of a 2D chibi mobile RPG on a flat magenta #FF00FF background. Use in.png ONLY for the pose, the facing (to the RIGHT, three-quarter view), the size and the position on the canvas: the pet must stay this BIG, filling most of the canvas. Do NOT copy its rendering or its colours.
+
+ref.png shows three ORIGINAL pets of the same game (a brown weasel, a dark bat, a green slime). The new pet must look like it was drawn by the same artist as these three. Match EXACTLY how they are drawn:
+- very FEW colours: one or two main colours plus cream or white, like the weasel (brown + cream) and the slime (green);
+- BIG simple shapes with almost no small details: no gems, no filigree, no patterns, no stripes of many colours, no small ornaments;
+- SMOOTH soft gradient shading inside every shape (darker at the bottom, lighter on top, softly blended, painted look, NOT flat cel bands, NOT posterised), plus one or two clean glossy white highlights on the big round shapes, like the slime;
+- soft pink blush on the cheeks; big expressive shiny eyes with a white catchlight;
+- one thick, smooth, even outline around the whole pet in a dark shade of the body colour (like the dark brown outline of the weasel), never pure black, nothing jagged; thinner soft inner lines only where shapes overlap;
+- nothing thin or loose sticking out, nothing hanging, no sparkles or effects;
+- flat magenta #FF00FF everywhere outside the pet, no shadow, no ground; no magenta or hot pink inside the pet except the soft pink blush.
+
+THE PET: Ho Ly, a cute chibi FOX SPIRIT: a big round head with big pointed ears, big amber-brown eyes and a sly happy smile, a small body on four short legs. Fur: ONE main colour, a warm ORANGE (like a real red fox, lighter golden-orange on top, deeper red-orange at the bottom), with a cream-white muzzle, chest ruff, inner ears and tail tips, dark brown paws. THREE big plump fluffy tails fanned up behind the body, each one simple smooth shape with a cream tip. Only one small gold crescent-moon mark on the forehead.

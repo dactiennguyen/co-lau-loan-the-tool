@@ -855,6 +855,7 @@
   {"id":794,"name":"Giày Âu Cơ","desc":"","type":8,"icon":396,"graphic":-1,"elementBits":1,"level":151,"gender":0,"stack":1,"e":1,"durability":300,"g":5},
   {"id":795,"name":"Giày Âu Cơ","desc":"","type":8,"icon":397,"graphic":-1,"elementBits":1,"level":151,"gender":1,"stack":1,"e":1,"durability":300,"g":5},
   {"id":796,"name":"Nhẫn Âu Cơ","desc":"","type":3,"icon":398,"graphic":-1,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
-  {"id":797,"name":"Dây Chuyền Âu Cơ","desc":"","type":9,"icon":399,"graphic":-1,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5}
+  {"id":797,"name":"Dây Chuyền Âu Cơ","desc":"","type":9,"icon":399,"graphic":-1,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
+  {"id":798,"name":"Thú cưng Hồ Ly","desc":"Thú cưng đồng hành, tăng sức tấn công, sinh lực và chí mạng.","type":5,"icon":410,"graphic":9319,"elementBits":7,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0}
  ]
 }

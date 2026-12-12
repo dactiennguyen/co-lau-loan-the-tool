@@ -419,6 +419,9 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   ba dòng, nhỉnh hơn thú gốc một chút): Linh Điểu 2% sức tấn công + 2% sinh lực + 3% kinh nghiệm, Thần Long 3% sức tấn công +
   2% sinh lực + 2% xuyên giáp, Kim Thiềm 3% sinh lực + 2% phòng thủ + 1% cản đòn; mô tả món ghi đúng ba dòng. Thần Ưng, Phượng Hoàng
   vẫn chưa có hình.
+- Thêm món mới 798 **Hồ Ly** → 9319, icon 410 (12/12, không có trong game gốc; không dùng lại 628 vì Trứng Thần Ưng cùng tên).
+  Chỉ số project đặt, chờ chủ game duyệt: 2% sức tấn công + 2% sinh lực + 2% chí mạng. Chưa có nguồn ra: thêm vào Rương Thú
+  Cưng / Rương Thần Thú (744/745) ở admin Mở hộp.
 - Dòng gốc của từng thú sửa được trên trang quản trị (khoá `pets`, Trang bị › Thú cưng, [admin.md](admin.md#thú-cưng)):
   số ở trên là mặc định của world.toml; sửa xong thú đã có (kể cả đang đeo) đổi theo ngay.
 - Thú lên +N bằng **Khai Linh** ở Pháp sư → Chế tạo → Linh thú, không ở cửa sổ Nâng cấp: mỗi lần 1 Khai Linh Đan, +1, thêm 3%

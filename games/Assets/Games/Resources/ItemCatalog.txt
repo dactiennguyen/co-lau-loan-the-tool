@@ -830,3 +830,4 @@ I	794	8	396	-1	1	151	0	1	300	Giày Âu Cơ		5
 I	795	8	397	-1	1	151	1	1	300	Giày Âu Cơ		5
 I	796	3	398	-1	1	151	2	1	300	Nhẫn Âu Cơ		5
 I	797	9	399	-1	1	151	2	1	300	Dây Chuyền Âu Cơ		5
+I	798	5	410	9319	7	1	2	1	0	Thú cưng Hồ Ly	Thú cưng đồng hành, tăng sức tấn công, sinh lực và chí mạng.	0

@@ -521,6 +521,7 @@ const itemDefs: ItemDef[] = [
   { id: 627, name: "Thú cưng Linh Điểu", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 630, name: "Thú cưng Thần Long", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 733, name: "Thú cưng Kim Thiềm", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
+  { id: 798, name: "Thú cưng Hồ Ly", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 413, name: "Đá cấp 3", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 414, name: "Đá cấp 4", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 418, name: "Đá cấp 8", kind: "Đá", stack: 999, level: 0, rollable: false },

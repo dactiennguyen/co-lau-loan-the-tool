@@ -17910,6 +17910,11 @@ name = "Thú cưng Kim Thiềm"
 equip = { slot = "pet", level = 1, pet = 9312, hp_pct = 3, defense_pct = 2, block = 1, fixed = true, durability = 0 }
 
 [[item]]
+id = 798
+name = "Thú cưng Hồ Ly"
+equip = { slot = "pet", level = 1, pet = 9319, attack_pct = 2, hp_pct = 2, crit = 2, fixed = true, durability = 0 }
+
+[[item]]
 id = 427
 name = "Tân binh Anh Hùng"
 
