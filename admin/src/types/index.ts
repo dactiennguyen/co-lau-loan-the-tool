@@ -1745,6 +1745,23 @@ export interface CraftOutput {
   roll?: boolean;
   /** Trang bị ngẫu nhiên chỉ bốc trong các món này, `[mã, trọng số]` (mỗi giới tính cộng 10 000); trống: chia đều mọi món cùng ô, cùng cấp. */
   items?: [number, number][];
+  /** Món ra lấy hệ của nhân vật chế thay cho hệ ngẫu nhiên (chỉ với `roll`). */
+  own_element?: boolean;
+  /** Chỉ số cố định thay cho chỉ số bốc (chỉ với `roll`): dòng mọi hệ có, rồi dòng của hệ món. Số đã tính phẩm chất. */
+  lines?: FixedLine[];
+  element_lines?: ElementLines[];
+}
+
+/** Một dòng chỉ số cố định của món chế (`craft::FixedLine`). */
+export interface FixedLine {
+  stat: StatKey;
+  value: number;
+}
+
+/** Các dòng cố định thêm cho món ra hệ `element`. */
+export interface ElementLines {
+  element: number;
+  lines: FixedLine[];
 }
 
 export interface CraftDef {

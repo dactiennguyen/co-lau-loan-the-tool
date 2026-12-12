@@ -177,14 +177,14 @@ pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<Reeleme
     Ok(plan)
 }
 
-fn reelement_grant(plan: &ReelementPlan) -> Grant {
+fn reelement_grant(cat: &Catalog, plan: &ReelementPlan) -> Grant {
     let g = &plan.gear;
     Grant {
         locked: g.locked || plan.uses_locked(),
         plus: g.plus,
         element: plan.element,
         quality: g.quality,
-        roll: g.roll,
+        roll: crate::gear::reelement_roll(cat, g.item_id, g.roll, plan.element),
         ..Grant::new(g.item_id, 1)
     }
 }
@@ -220,7 +220,7 @@ pub fn quote_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Quote {
         fee: 0,
         fee_currency: Currency::XuKhoa,
         luong: 0,
-        preview: vec![reelement_grant(&plan)],
+        preview: vec![reelement_grant(cat, &plan)],
         choices: Vec::new(),
     };
     finish(q, p, Ok(()))
@@ -238,13 +238,14 @@ pub fn reelement(
     for (b, n) in &takes {
         items::take_at(&mut p.bag, b.slot, *n).ok_or(SmithError::NotSuitable)?;
     }
-    let g = reelement_grant(&plan);
+    let g = reelement_grant(cat, &plan);
     let b = p
         .bag
         .iter_mut()
         .find(|b| b.slot == plan.gear.slot)
         .ok_or(SmithError::NotSuitable)?;
     b.element = g.element;
+    b.roll = g.roll;
     b.locked = g.locked;
     out.bag_changed = true;
     Ok(Done {

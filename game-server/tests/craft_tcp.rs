@@ -159,10 +159,10 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let b = store.bag(c.id).await.unwrap();
     assert!(b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
 
-    // Băng Kiếm thiếu Băng Tâm [Đo CR1].
+    // Băng Kiếm thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12, project đặt].
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(15, 1)).await;
     assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
-    assert_eq!(notices(&got), ["Cần 20 Băng Tâm (đang có 2)"]);
+    assert_eq!(notices(&got), ["Cần 50 Băng Tâm (đang có 2)"]);
     // Đổi Băng Tâm (16) không còn.
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
     assert_eq!(notices(&got), ["Không có công thức này"]);

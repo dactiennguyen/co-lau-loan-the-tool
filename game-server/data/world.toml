@@ -1211,11 +1211,16 @@ lock_from = [9, 10]
 id = 15
 group = 2
 name = "Băng Kiếm"
-inputs = [[21, 20], [9, 30], [10, 30]]
-# Hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi như vũ khí Bậc II [project đặt 05/12 theo yêu cầu
-# người dùng; game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi].
-output = { item = 292, roll = true }
-quality_weights = [0, 0, 90, 10]
+inputs = [[21, 50], [9, 50], [10, 50]]
+# Luôn Sử Thi, hệ của nhân vật chế; dòng 1 tấn công 30, dòng 2 và 3 theo hệ, mỗi dòng 22 (chỉ số tấn công của hệ + thể
+# lực) [project đặt 12/12 theo yêu cầu người dùng; game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi].
+# Trước 12/12: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi.
+output = { item = 292, roll = true, own_element = true, lines = [{ stat = "attack", value = 30 }], element_lines = [
+  { element = 1, lines = [{ stat = "power", value = 22 }, { stat = "vitality", value = 22 }] },
+  { element = 2, lines = [{ stat = "agility", value = 22 }, { stat = "vitality", value = 22 }] },
+  { element = 4, lines = [{ stat = "inner", value = 22 }, { stat = "vitality", value = 22 }] },
+] }
+quality_weights = [0, 0, 0, 100]
 lock_from = [9, 10]
 
 # Đổi Ken ở Hương Lão Trần Bá (15-shops.md#đổi-lượng): "50 Ken nhận 50.000 Xu", "50 Ken nhận 55.000 Xu khóa",

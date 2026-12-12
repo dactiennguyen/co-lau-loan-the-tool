@@ -67,7 +67,8 @@ namespace Games.Dev
                 new[] { (13, 1), (9, 50), (10, 50) }, true));
             list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 396, CraftRecipe.NoSlot, 0,
                 new[] { (14, 1), (9, 50), (10, 50) }, true));
-            list.Add((15, 2, "Băng Kiếm", new[] { (21, 20), (9, 30), (10, 30) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
+            // Băng Kiếm (world.toml [[craft]] 15, project đặt 12/12): 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch.
+            list.Add((15, 2, "Băng Kiếm", new[] { (21, 50), (9, 50), (10, 50) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
             return list.ToArray();
         }
 

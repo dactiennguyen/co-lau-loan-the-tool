@@ -6,6 +6,7 @@ use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot, XU_MAX};
+use crate::gear::Stat;
 
 fn one() -> u16 {
     1
@@ -36,6 +37,52 @@ pub struct CraftOutput {
     /// các món đó. Trống (mặc định): chia đều mọi trang bị cùng ô, cùng cấp, đúng giới tính như cũ.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub items: Vec<(u32, u16)>,
+    /// Món ra lấy hệ của nhân vật chế thay cho hệ ngẫu nhiên (Băng Kiếm, project đặt 12/12 theo yêu cầu người dùng).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub own_element: bool,
+    /// Chỉ số cố định của món ra (`roll`) thay cho chỉ số bốc: `lines` mọi hệ có, rồi dòng của hệ món
+    /// (`element_lines`). Số là số đã tính phẩm chất (không nhân thêm), cường hoá cộng như mọi món. Trống: bốc như cũ.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lines: Vec<FixedLine>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub element_lines: Vec<ElementLines>,
+}
+
+/// Một dòng chỉ số cố định của món chế.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct FixedLine {
+    pub stat: Stat,
+    pub value: u32,
+}
+
+/// Các dòng cố định thêm cho món ra hệ `element`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ElementLines {
+    pub element: u8,
+    pub lines: Vec<FixedLine>,
+}
+
+impl CraftOutput {
+    /// Có chỉ số cố định (`lines` hay `element_lines`).
+    pub fn has_fixed_lines(&self) -> bool {
+        !self.lines.is_empty() || self.element_lines.iter().any(|e| !e.lines.is_empty())
+    }
+
+    /// Các dòng cố định của món ra hệ `element`: dòng chung rồi dòng của hệ đó.
+    pub fn fixed_lines(&self, element: u8) -> Vec<(Stat, u32)> {
+        self.lines
+            .iter()
+            .chain(
+                self.element_lines
+                    .iter()
+                    .filter(|e| e.element == element)
+                    .flat_map(|e| &e.lines),
+            )
+            .map(|l| (l.stat, l.value))
+            .collect()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -131,6 +178,8 @@ pub const GROUP_ICE_SWORD: u8 = 2;
 
 const INPUTS_MAX: usize = 8;
 const QTY_MAX: u16 = 999;
+/// Trần một dòng chỉ số cố định, như trần của bảng `[gear]`.
+const FIXED_LINE_MAX: u32 = 100_000;
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let mut seen = HashSet::new();
@@ -221,8 +270,43 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             }
             _ => out.push(format!("{at}: output cần đúng một trong item, slot")),
         }
+        fixed_problems(cat, &at, o, out);
         if o.qty == 0 || o.qty > QTY_MAX {
             out.push(format!("{at}: qty 1–{QTY_MAX}"));
+        }
+    }
+}
+
+/// Hệ theo nhân vật, chỉ số cố định: chỉ cho món cố định bốc chỉ số (`roll`); mỗi hệ có thật và khai một lần; một món
+/// không trùng chỉ số; số 1..=`FIXED_LINE_MAX`.
+fn fixed_problems(cat: &Catalog, at: &str, o: &CraftOutput, out: &mut Vec<String>) {
+    if (o.own_element || o.has_fixed_lines()) && !o.roll {
+        out.push(format!(
+            "{at}: own_element, lines, element_lines chỉ dùng với roll = true"
+        ));
+    }
+    let mut seen = HashSet::new();
+    for e in &o.element_lines {
+        if !cat.elements.iter().any(|d| d.id == e.element) || !seen.insert(e.element) {
+            out.push(format!(
+                "{at}: element_lines hệ {} không có hay khai hai lần",
+                e.element
+            ));
+        }
+    }
+    let mut elements: Vec<u8> = cat.elements.iter().map(|d| d.id).collect();
+    if elements.is_empty() {
+        elements.push(0);
+    }
+    for e in elements {
+        let lines = o.fixed_lines(e);
+        let mut stats = HashSet::new();
+        for (stat, v) in lines {
+            if !stats.insert(stat) || v == 0 || v > FIXED_LINE_MAX {
+                out.push(format!(
+                    "{at}: dòng cố định hệ {e}: {stat:?} trùng hay ngoài 1–{FIXED_LINE_MAX}"
+                ));
+            }
         }
     }
 }
