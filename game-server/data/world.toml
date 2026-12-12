@@ -2275,6 +2275,27 @@ gifts = [
   { weight = 1, item = 423 },   # Thú cưng Slime
 ]
 
+# Rương Phi Vũ, Rương Thiên Dực (project đặt 11/12): mở ra 1 cánh cấp 1, bốc 3 dòng như mọi cánh mới vào túi; admin đổi
+# cánh và tỉ lệ ở màn Mở hộp.
+[[open]]
+item = 746
+fee = 0
+currency = 0
+gifts = [
+  { weight = 1, item = 393 },   # Cánh Tiên
+  { weight = 1, item = 396 },   # Cánh Quỷ
+]
+
+[[open]]
+item = 747
+fee = 0
+currency = 0
+gifts = [
+  { weight = 1, item = 734 },   # Cánh Phượng Hoàng
+  { weight = 1, item = 735 },   # Cánh Thanh Long
+  { weight = 1, item = 736 },   # Cánh Tinh Hà
+]
+
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
 
 # Đồ thưởng nhiệm vụ (mã của game gốc).
@@ -17644,6 +17665,17 @@ stack = 999
 [[item]]
 id = 745
 name = "Rương Thần Thú"
+stack = 999
+
+# Rương cánh (project đặt 11/12): mở ra 1 cánh theo [[open]] (game-server/docs/rules/open.md#rương-cánh).
+[[item]]
+id = 746
+name = "Rương Phi Vũ"
+stack = 999
+
+[[item]]
+id = 747
+name = "Rương Thiên Dực"
 stack = 999
 
 [[item]]

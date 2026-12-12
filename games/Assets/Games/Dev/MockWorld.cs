@@ -112,7 +112,7 @@ namespace Games.Dev
                 new ItemStack { ItemId = 423, Durability = -1 }.Stat(1, 10),
                 Thing(593, 999), Thing(599, 999), Thing(605, 704), Thing(611, 502), Thing(18, 12), Thing(19, 9), Thing(20, 4),
                 Thing(39, 1), Thing(432, 2), Thing(730, 2), Thing(720, 1), Thing(716, 120, false), Thing(17, 3), Thing(642, 1),
-                Thing(744, 1), Thing(745, 1),
+                Thing(744, 1), Thing(745, 1), Thing(746, 1), Thing(747, 1),
             };
             s.Items.Bag.Clear();
             s.Items.Bag.AddRange(items);

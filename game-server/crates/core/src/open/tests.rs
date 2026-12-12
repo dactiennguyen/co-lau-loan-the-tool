@@ -49,6 +49,8 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (722, 0, Currency::Xu),
             (744, 0, Currency::Xu),
             (745, 0, Currency::Xu),
+            (746, 0, Currency::Xu),
+            (747, 0, Currency::Xu),
         ]
     );
 }
@@ -267,6 +269,12 @@ fn the_project_tables_load_as_documented() {
     // Rương thú cưng (project đặt 11/12): mặc định cả hai ra Thú cưng Slime 100%.
     assert_eq!(shares(&cat, 744), [(423, 1, 1, 100)]);
     assert_eq!(shares(&cat, 745), [(423, 1, 1, 100)]);
+    // Rương cánh (project đặt 11/12): Phi Vũ chia đều Cánh Tiên / Cánh Quỷ, Thiên Dực chia đều ba cánh vẽ mới.
+    assert_eq!(shares(&cat, 746), [(393, 1, 1, 50), (396, 1, 1, 50)]);
+    assert_eq!(
+        shares(&cat, 747).iter().map(|s| s.0).collect::<Vec<_>>(),
+        [734, 735, 736]
+    );
     // Chỉ hai rương thú cưng ra thú cưng.
     for o in cat.opens.iter().filter(|o| ![744, 745].contains(&o.item)) {
         for g in &o.gifts {
@@ -304,6 +312,32 @@ fn a_pet_chest_gives_one_locked_pet() {
                 item: name.into()
             })
         );
+    }
+}
+
+#[test]
+fn a_wing_chest_gives_one_locked_wing_with_rolled_lines() {
+    let cat = Catalog::builtin();
+    assert!(cat.gear.wing.lines > 0);
+    for (chest, dice, wing) in [
+        (746, 0, 393),
+        (746, 1, 396),
+        (747, 0, 734),
+        (747, 1, 735),
+        (747, 2, 736),
+    ] {
+        let mut p = holding(chest, 51, 0, 1);
+        let mut out = Outcome::default();
+        let got = open(&cat, &mut p, 0, (dice, 0, 0), &mut out).unwrap();
+        assert_eq!((got.gift, got.qty, got.fee), (wing, 1, 0), "hộp {chest}");
+        let b = p.bag.iter().find(|b| b.item_id == wing).unwrap();
+        assert_eq!((b.qty, b.locked), (1, true));
+        assert_eq!(
+            crate::gear::wing_lines(&cat.gear.wing, b.roll, 0).len(),
+            cat.gear.wing.lines as usize,
+            "cánh từ hộp {chest} phải có đủ dòng"
+        );
+        assert_eq!(items::count(&p.bag, chest), 0);
     }
 }
 

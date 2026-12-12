@@ -480,6 +480,9 @@ const itemDefs: ItemDef[] = [
   { id: 292, name: "Băng Kiếm", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 393, name: "Cánh Tiên", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 396, name: "Cánh Quỷ", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 734, name: "Cánh Phượng Hoàng", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 735, name: "Cánh Thanh Long", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 736, name: "Cánh Tinh Hà", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 415, name: "Đá cấp 5", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 416, name: "Đá cấp 6", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 417, name: "Đá cấp 7", kind: "Đá", stack: 999, level: 0, rollable: false },
@@ -506,6 +509,8 @@ const itemDefs: ItemDef[] = [
   { id: 720, name: "Lam Thiết Bảo Rương", kind: "Khác", stack: 99, level: 51, rollable: false },
   { id: 744, name: "Rương Thú Cưng", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 745, name: "Rương Thần Thú", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 746, name: "Rương Phi Vũ", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 747, name: "Rương Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 423, name: "Thú cưng Slime", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 424, name: "Thú cưng Chồn nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 425, name: "Thú cưng Dơi nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
@@ -1260,6 +1265,9 @@ const defaults: Record<ConfigKey, unknown> = {
     // Rương thú cưng (project đặt 11/12): mặc định Thú cưng Slime 100%.
     { item: 744, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 423, min: 1, max: 1 }] },
     { item: 745, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 423, min: 1, max: 1 }] },
+    // Rương cánh (project đặt 11/12).
+    { item: 746, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 393, min: 1, max: 1 }, { weight: 1, item: 396, min: 1, max: 1 }] },
+    { item: 747, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 734, min: 1, max: 1 }, { weight: 1, item: 735, min: 1, max: 1 }, { weight: 1, item: 736, min: 1, max: 1 }] },
   ] satisfies OpenDef[],
   gear: {
     quality_percent: [100, 100, 115, 130],

@@ -1,0 +1,25 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is the bag icon of "Rương Phi Vũ", a wing chest from a 2D chibi mobile RPG, on a flat magenta #FF00FF background. The game owner likes the design but at the real icon size (96 px) it reads BLURRY: the pale lavender panels, white wings, white feather and lavender glow are all light, low-contrast colours that melt together.
+
+Redraw the SAME chest (same shape, angle, size, position, open lid, same two white wings, gold trim, gold feather lock plate, one big feather inside) with much stronger contrast so it reads crisp at 96 px:
+- Panels: rich saturated amethyst / royal violet (clearly darker and more saturated than now), smooth gradient, one highlight.
+- Inside of the chest: DEEP dark violet / indigo shadow, so the white feather stands out sharply against it. No haze, no glow cloud, no soft bloom around the feather: at most a thin crisp rim light and two small four-point sparkles.
+- The feather: pure white with pale lavender shading and its own clear dark-violet outline.
+- Wings: white feathers with pale lavender-blue shading between feather layers, each feather row separated by a clear darker line, wing outline dark violet.
+- Outline: one bold even dark-violet outline around the whole silhouette, about 1.5x thicker than now; inner part lines clear and dark.
+- Gold: same polished gold trim with clear orange-bronze shading.
+Keep the parts simple and large; no tiny filigree.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+Keep the flat magenta #FF00FF background everywhere outside the chest; no frame, no box, no ground shadow, no text.

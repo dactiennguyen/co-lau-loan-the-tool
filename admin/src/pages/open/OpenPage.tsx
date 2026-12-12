@@ -76,9 +76,13 @@ export function OpenPage() {
   const defs = useItemDefs()
   // Dòng trang bị đang mở "Sửa từng món": "hộp-quà-bảng" (giữ theo dòng, xoá quà thì dời theo).
   const [openPools, setOpenPools] = useState<Set<string>>(() => new Set())
-  const names = useItemNames(
-    rows.flatMap((o) => [o.item, ...o.gifts.flatMap((g) => (g.gear ? g.gear.pools.flatMap((p) => p.items) : g.item != null ? [g.item] : []))]),
-  )
+  /** Hộp có trong mặc định (world.toml) nhưng bản đang chạy chưa có: bản sửa lưu trước khi thêm hộp mới (rương thú cưng,
+   * rương cánh...) thay cả khoá `open`, nên hộp mới không mở được cho tới khi thêm vào đây. */
+  const absent = useMemo(() => [...defaults.values()].filter((o) => !rows.some((r) => r.item === o.item)), [defaults, rows])
+  const names = useItemNames([
+    ...absent.map((o) => o.item),
+    ...rows.flatMap((o) => [o.item, ...o.gifts.flatMap((g) => (g.gear ? g.gear.pools.flatMap((p) => p.items) : g.item != null ? [g.item] : []))]),
+  ])
   const itemName = (id: number) => nameOf(id, names.get(id)?.name)
   const dupBoxes = useMemo(() => {
     const seen = new Set<number>()
@@ -361,6 +365,19 @@ export function OpenPage() {
           >
             Thêm hộp
           </Button>
+          {absent.map((o) => (
+            <Tooltip key={o.item} title="Hộp này có trong mặc định nhưng bản đang chạy chưa có nên chưa mở được. Bấm để thêm với bảng quà mặc định, rồi sửa và lưu.">
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  mutate(cfg, (d) => void d.push(structuredClone(o)))
+                  setPicked(rows.length)
+                }}
+              >
+                {itemName(o.item)} #{o.item} (mặc định)
+              </Button>
+            </Tooltip>
+          ))}
         </Space>
         {box && (
           <Card

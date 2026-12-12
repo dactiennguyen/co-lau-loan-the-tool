@@ -803,6 +803,8 @@
   {"id":742,"name":"Băng Long Kiếm","desc":"","type":2,"icon":351,"graphic":89800,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
   {"id":743,"name":"Đại Đao Yển Nguyệt","desc":"","type":2,"icon":400,"graphic":88900,"elementBits":1,"level":151,"gender":2,"stack":1,"e":1,"durability":300,"g":5},
   {"id":744,"name":"Rương Thú Cưng","desc":"Mở ra ngẫu nhiên 1 thú cưng.","type":29,"icon":406,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
-  {"id":745,"name":"Rương Thần Thú","desc":"Mở ra ngẫu nhiên 1 thần thú.","type":29,"icon":407,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
+  {"id":745,"name":"Rương Thần Thú","desc":"Mở ra ngẫu nhiên 1 thần thú.","type":29,"icon":407,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":746,"name":"Rương Phi Vũ","desc":"Mở ra ngẫu nhiên 1 đôi cánh.","type":29,"icon":408,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":747,"name":"Rương Thiên Dực","desc":"Mở ra ngẫu nhiên 1 đôi cánh quý.","type":29,"icon":409,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
  ]
 }

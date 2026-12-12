@@ -16,7 +16,7 @@ Nhãn: **[Đo]** số đo trên game gốc, **[Code]** đọc từ binary client
 | Kết quả | Trừ phí (`s2c/46`), "Bạn vừa nhận được 1 Huyết Thạch", món vào ô trống, "Đập Trứng Gà thành công, trừ 500 Xu khóa"; mỗi lần đúng **một** phần quà [Đo 1.443 lần] | OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …", CharacterInfo, BagSlots. Món nhận được đã khoá giao dịch [Đoán: như đồ rơi, quà]. Món phí 0 (rương, Bình Huyết Linh (Đầy)): câu cuối "Mở X thành công" (project đặt: game gốc chưa đo) |
 | Cấp | Bảo rương có cấp mặc 51 (Lam Thiết), 101 (Tử Kim, Xích Long) trong bảng `it1`; mô tả "Cần cấp 51 để dùng" [Mô tả game] | `level` của `[[open]]`: thấp hơn thì "Cần đạt cấp 51 mới mở được Lam Thiết Bảo Rương" (project đặt, theo câu Chế tạo đã đo "Cần đạt cấp 51 mới chế tạo được Áo Bậc II"), không mất gì |
 | Bảo rương | "1 trang bị +12 đúng hệ, đúng giới tính nhân vật; cấp 51 đến 100 ra trang bị cấp 51, từ cấp 101 ra trang bị cấp 101" (Lam Thiết; Tử Kim +14, Xích Long +16, đồ cấp 101) [Mô tả game] | quà `gear` (xem [Cấu hình](#cấu-hình)): bảng theo cấp nhân vật, lọc giới tính, bốc đều; món ra mang hệ nhân vật, cường hoá `plus`, phẩm chất `quality` (mặc định 1 Hiếm như đồ rơi), mã bốc chỉ số mới như đồ rơi (món có khoảng trong `[gear]`), độ bền đầy, đã khoá. Notice "Bạn vừa nhận được 1 Nón Thần Long +12" |
-| Sử dụng | Game gốc nhận `c2s/84` cho Trứng Gà cũng đập [Đo, app Rust] | UseItem trên món có trong `[[open]]` mà không có `use` đi đường đập (OpenResult như OpenItem). Cả 13 món đều loại 29, client remake hiện nút Mở và gửi OpenItem |
+| Sử dụng | Game gốc nhận `c2s/84` cho Trứng Gà cũng đập [Đo, app Rust] | UseItem trên món có trong `[[open]]` mà không có `use` đi đường đập (OpenResult như OpenItem). Cả 15 món đều loại 29, client remake hiện nút Mở và gửi OpenItem |
 | Trong trận | | không được ("Đang trong trận") |
 | Món không có trong bảng | | "X không mở được" (project đặt) |
 
@@ -82,6 +82,8 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Xích Long Bảo Rương (722) | 0 | 101 | 1 trang bị cấp 101 +16 |
 | Rương Thú Cưng (744) | 0 | | 1 Thú cưng Slime (423) 100% ([Rương thú cưng](#rương-thú-cưng)) |
 | Rương Thần Thú (745) | 0 | | 1 Thú cưng Slime (423) 100% |
+| Rương Phi Vũ (746) | 0 | | 1 cánh: Cánh Tiên (393) 50%, Cánh Quỷ (396) 50% ([Rương cánh](#rương-cánh)) |
+| Rương Thiên Dực (747) | 0 | | 1 cánh: Cánh Phượng Hoàng (734), Cánh Thanh Long (735), Cánh Tinh Hà (736), mỗi loại 1/3 |
 
 Trang bị cấp 101 của bảo rương: nón 84, 87, 90, 93 (nam), 138, 141, 144 (nữ); áo 183, 186, 189, 192 (nam), 240, 243 (nữ); vũ khí 282, 288, 294, 297, 300, 303; nhẫn 381, 384, 387, 390; giày 692–695 (nam), 697, 698 (nữ); dây chuyền 712–715. Bỏ món "❓ Chưa điều tra" (135, 234, 237, 696, 699), cánh (chế tạo) và nhẫn Luyện Ngục 408. Nam có 26 món, nữ 21 món để bốc.
 
@@ -99,6 +101,19 @@ Project đặt 11/12 (người dùng: hai rương ra thú cưng, admin chọn co
 | Nguồn | Chưa có nguồn mặc định (không rơi, không bán): admin phát qua thư, giftcode, cửa hàng, rương rơi quái |
 | Thứ tự deploy | Server và client cùng lúc: client cũ không biết món 744, 745 (không tên, không icon); server cũ không mở được |
 | Production đã sửa Mở hộp | Bản sửa khoá `open` thay cả `[[open]]` nên hai hộp mới không tự có: vào Mở hộp, **Thêm hộp** 744 và 745 rồi thêm quà |
+
+### Rương cánh
+
+Project đặt 11/12 (người dùng: hai rương cánh như hai rương thú cưng, tên Rương Phi Vũ / Rương Thiên Dực). Game gốc không
+có: mã 746, 747 trong `data/items.json`, loại 29, icon i408, i409 (`design/pet-chest/`, cùng bộ với rương thú cưng).
+
+| Luật | Server |
+|---|---|
+| Mặc định | Phi Vũ: Cánh Tiên hay Cánh Quỷ cấp 1, mỗi loại 50%. Thiên Dực: Cánh Phượng Hoàng, Thanh Long, Tinh Hà, mỗi loại 1/3 (người dùng chọn 11/12) |
+| Quà | Quà `item` thường, 1 cánh mỗi lần, đã khoá. Cánh vào túi với mã bốc 0 nên `items::give` bốc mới (`gear::ensure_roll`): có đủ `[gear.wing].lines` dòng như cánh chế tạo |
+| Cấp | Không đòi cấp để mở; đeo cánh vẫn theo cấp của cánh |
+| Mô tả món | "Mở ra ngẫu nhiên 1 đôi cánh." / "Mở ra ngẫu nhiên 1 đôi cánh quý.": không kể tên để admin đổi bảng không làm sai chữ |
+| Đổi cánh, tỉ lệ, nguồn, deploy | Như [rương thú cưng](#rương-thú-cưng): admin › Mở hộp (hộp 746 / 747); chưa có nguồn mặc định; server và client cùng lúc; production đã sửa khoá `open` thì bấm nút **+ Rương Phi Vũ #746 (mặc định)** / **#747** (12/12: trang Mở hộp hiện một nút cho mỗi hộp có trong mặc định mà bản đang chạy chưa có, thêm với bảng quà mặc định; bản `open` v202 trên production thiếu cả 744–747) |
 
 ## Cấu hình
 
