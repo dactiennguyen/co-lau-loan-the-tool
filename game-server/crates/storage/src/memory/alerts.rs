@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use game_core::alerts::{
-    continues, play_runs, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade,
-    MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, TradeVia,
+    continues, play_runs, status_after, Alert, AlertRule, AlertStatus, EarlySum, ExpGain, Found,
+    IpTrade, MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, TradeVia,
 };
 use game_core::history::{ActionResult, JournalKind, LoginResult};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -289,6 +289,36 @@ impl AlertStore for MemoryStore {
                 g
             })
             .collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_early(
+        &self,
+        since: u64,
+        min_early: u32,
+    ) -> BoxFuture<'_, Result<Vec<EarlySum>, StoreError>> {
+        let mut by: BTreeMap<i64, EarlySum> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for b in h.battles.iter().filter(|b| b.at >= since) {
+                let Some(p) = b.pace else {
+                    continue;
+                };
+                let g = by.entry(b.character_id).or_insert_with(|| EarlySum {
+                    character_id: b.character_id,
+                    ..EarlySum::default()
+                });
+                g.moves += p.actions as u64;
+                if p.early > 0 {
+                    g.battles += 1;
+                    g.early += p.early as u64;
+                    g.max_gap_ms = g.max_gap_ms.max(p.early_gap_ms);
+                    g.last_at = g.last_at.max(b.at);
+                }
+            }
+        }
+        let min = min_early.max(1) as u64;
+        let out = by.into_values().filter(|g| g.early >= min).collect();
         Box::pin(async move { Ok(out) })
     }
 

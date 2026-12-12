@@ -91,6 +91,14 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     ],
   },
   {
+    title: 'Đi nước trước khi game diễn xong',
+    hint: 'Server cộng thời gian hoạt cảnh tối thiểu game phải diễn trước khi mở lượt (mỗi lượt quái ít nhất khoảng 2,4 giây). Nước tới sớm hơn mức đó trừ Lề là game chưa mở lượt đã gửi: bot gửi gói thẳng hay client bỏ hoạt cảnh. Mạng chậm, máy yếu chỉ làm nước tới muộn hơn nên không bắt nhầm. Dùng chung Khoảng (giờ) của luật Đi nước nhanh như máy. Chỉ cảnh báo, không chặn. 0 là tắt.',
+    fields: [
+      { key: 'too_early_min_moves', label: 'Báo khi từ (nước sớm)', min: 0 },
+      { key: 'too_early_margin_ms', label: 'Lề (ms)', min: 0, max: 5000, tip: 'Sớm hơn hoạt cảnh tối thiểu quá chừng này mới tính; bù làm tròn nhịp 40 ms của game' },
+    ],
+  },
+  {
     title: 'Đi quá tốc, sai luật đi',
     hint: 'Số bước đi server chặn (quá tốc, đứng trên không, xuyên nền, ra ngoài bản đồ). Mạng lag cũng làm vài bước bị chặn. 0 là tắt.',
     fields: [

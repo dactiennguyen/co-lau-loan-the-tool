@@ -23,6 +23,7 @@ const RULES: [AlertRule, string][] = [
   ["same_ip", "Cùng IP giao dịch"],
   ["fast_actions", "Đi nước nhanh như máy"],
   ["auto_fast", "Tự động nhanh hơn game cho phép"],
+  ["too_early", "Đi nước trước khi game diễn xong"],
   ["move_reject", "Đi quá tốc, sai luật đi"],
   ["nonstop", "Đánh liền nhiều giờ"],
   ["device_tamper", "Công cụ can thiệp vào game"],
@@ -73,6 +74,8 @@ export const ALERT_RULES_DEFAULT: AlertRules = {
   auto_fast_ms: 900,
   auto_fast_min_actions: 3,
   auto_fast_min_battles: 10,
+  too_early_min_moves: 300,
+  too_early_margin_ms: 300,
   move_window_hours: 1,
   move_min_rejects: 60,
   nonstop_hours: 8,
@@ -114,6 +117,10 @@ function row(
 }
 
 const alerts: AlertRow[] = [
+  row(16, "too_early", 108, "Xã Hội Đen", "high", "new", 60_000, {
+    hours: 24, battles: 2410, moves: 6820, early: 5930, minMoves: 300, marginMs: 300, maxGapMs: 1380,
+    lastAt: Date.now() - 2 * 60_000,
+  }),
   row(15, "auto_fast", 107, "Tốc Biến", "high", "new", 3 * 60_000, {
     hours: 24, battles: 1545, fast: 1267, fastMs: 900, minBattles: 10, minActions: 3,
     bestMedianMs: 323, avgMedianMs: 799, minMs: 290, lastAt: Date.now() - 5 * 60_000,

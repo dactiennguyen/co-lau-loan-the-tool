@@ -373,3 +373,49 @@ fn play_runs_split_on_long_breaks_and_keep_the_longest() {
         ]
     );
 }
+
+#[test]
+fn pace_counts_moves_earlier_than_the_animation() {
+    // Hoạt cảnh tối thiểu 2400 ms, lề 300: 2099 là sớm (thiếu 301), 2100 thì không.
+    let ms = [2_099, 2_100, 900, 5_000];
+    let floors = [2_400, 2_400, 2_400, 320];
+    let p = Pace::of(&ms).unwrap().with_early(&ms, &floors, 300);
+    assert_eq!((p.early, p.early_gap_ms), (2, 1_500));
+    // Thiếu sàn (trận đo trước khi có sàn) thì không tính.
+    let p = Pace::of(&ms).unwrap().with_early(&ms, &[], 300);
+    assert_eq!((p.early, p.early_gap_ms), (0, 0));
+}
+
+#[test]
+fn shown_floor_of_one_mob_turn_is_2_4_seconds() {
+    let ticks = shown::PLAYER_MOVE + shown::MOB_MOVE + shown::TURN_BACK;
+    assert_eq!(ticks * shown::TICK_MS, 2_400);
+}
+
+#[test]
+fn too_early_needs_enough_early_moves() {
+    let r = AlertRules::default();
+    let g = |id, early| EarlySum {
+        character_id: id,
+        battles: 120,
+        moves: 900,
+        early,
+        max_gap_ms: 1_350,
+        last_at: 7,
+    };
+    let rows = [g(1, 299), g(2, 300), g(3, 0)];
+    let found = too_early(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::High)]);
+    assert_eq!(found[0].rule, AlertRule::TooEarly);
+    assert_eq!(found[0].evidence["early"], 300);
+    assert_eq!(found[0].evidence["minMoves"], 300);
+    assert_eq!(found[0].evidence["marginMs"], 300);
+    assert_eq!(found[0].evidence["maxGapMs"], 1_350);
+    let off = AlertRules {
+        too_early_min_moves: 0,
+        ..AlertRules::default()
+    };
+    assert!(too_early(&off, &rows).is_empty());
+    assert_eq!(AlertRule::from_code("too_early"), Some(AlertRule::TooEarly));
+}

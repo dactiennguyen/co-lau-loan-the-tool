@@ -1312,6 +1312,13 @@ fast_min_battles = 10
 auto_fast_ms = 900
 auto_fast_min_actions = 3
 auto_fast_min_battles = 10
+# Đi nước trước khi game diễn xong [chủ game 12/12]: mỗi lượt server cộng hoạt cảnh tối thiểu client phải diễn trước khi
+# mở lượt (core::alerts::shown, theo tick 40 ms của BattleFlowSpec: lượt quái ít nhất 2,4 s). Nước, kỹ năng, bình tới
+# sớm hơn mức đó quá too_early_margin_ms (0–5000) là bot gửi gói thẳng hay client bỏ hoạt cảnh; mạng chậm, máy yếu chỉ làm
+# nước tới muộn hơn. Báo (mức Cao) khi có too_early_min_moves nước như vậy trong fast_window_hours giờ; 0 là tắt. Chỉ
+# cảnh báo, không chặn.
+too_early_min_moves = 300
+too_early_margin_ms = 300
 # Server chặn từ move_min_rejects bước đi trở lên (quá tốc, sai luật đi) trong move_window_hours giờ; 0 là tắt.
 move_window_hours = 1
 move_min_rejects = 60
