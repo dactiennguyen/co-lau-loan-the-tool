@@ -44,25 +44,27 @@ namespace Games.Dev
 
         static (int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)[] BuildTable()
         {
-            // (loại, mã đầu, ô server, nguyên liệu Bậc 1 thứ nhất, thứ hai, phí ba bậc) — đo CR1.
-            var types = new (string name, int first, int slot, int a, int b, ulong[] fees)[]
+            // (loại, mã đầu, ô server, nguyên liệu Bậc 1 thứ nhất, thứ hai, phí ba bậc) — đo CR1; mã Bậc IV (project đặt).
+            var types = new (string name, int first, int slot, int a, int b, ulong[] fees, int tier4)[]
             {
-                ("Nón", 1, 2, 592, 610, new ulong[] { 1710, 18900, 64300 }),
-                ("Áo", 4, 1, 592, 604, new ulong[] { 1890, 20800, 70700 }),
-                ("Vũ khí", 7, 0, 598, 604, new ulong[] { 2400, 26500, 90000 }),
-                ("Nhẫn", 10, 4, 598, 610, new ulong[] { 2140, 23700, 80400 }),
-                ("Giày", 17, 3, 592, 604, new ulong[] { 1890, 20800, 70700 }),
-                ("Dây chuyền", 20, 5, 598, 610, new ulong[] { 2140, 23700, 80400 }),
+                ("Nón", 1, 2, 592, 610, new ulong[] { 1710, 18900, 64300 }, 24),
+                ("Áo", 4, 1, 592, 604, new ulong[] { 1890, 20800, 70700 }, 25),
+                ("Vũ khí", 7, 0, 598, 604, new ulong[] { 2400, 26500, 90000 }, 23),
+                ("Nhẫn", 10, 4, 598, 610, new ulong[] { 2140, 23700, 80400 }, 26),
+                ("Giày", 17, 3, 592, 604, new ulong[] { 1890, 20800, 70700 }, 27),
+                ("Dây chuyền", 20, 5, 598, 610, new ulong[] { 2140, 23700, 80400 }, 28),
             };
             int[] levels = { 21, 51, 101 };
             string[] roman = { "I", "II", "III" };
             var list = new List<(int, int, string, (int, int)[], ulong, bool, int, int, int, int, int, (int, int)[], bool)>();
             foreach (var t in types)
+            {
                 for (int k = 0; k < 3; k++)
                     list.Add((t.first + k, 0, $"{t.name} Bậc {roman[k]}", new[] { (t.a + k, 24), (t.b + k, 24) }, t.fees[k], k == 0, levels[k], 100, 0,
                         t.slot, levels[k], null, false));
-            // Vũ khí Bậc IV (world.toml [[craft]] 23, project đặt 11/12): chỉ Vũ khí, cấp 151, 48 + 48 nguyên liệu Bậc 4, 300.000 Xu.
-            list.Add((23, 0, "Vũ khí Bậc IV", new[] { (601, 48), (607, 48) }, 300000, false, 151, 100, 0, 0, 151, null, false));
+                // Bậc IV (world.toml [[craft]] 23–28, project đặt): mọi loại, cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
+                list.Add((t.tier4, 0, $"{t.name} Bậc IV", new[] { (t.a + 3, 48), (t.b + 3, 48) }, 300000, false, 151, 100, 0, t.slot, 151, null, false));
+            }
             list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 393, CraftRecipe.NoSlot, 0,
                 new[] { (13, 1), (9, 50), (10, 50) }, true));
             list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 396, CraftRecipe.NoSlot, 0,

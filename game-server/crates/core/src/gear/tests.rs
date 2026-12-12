@@ -176,14 +176,14 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
     assert!((hp.min..=hp.max).contains(&(483 - 255)));
 }
 
-/// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt 11/12).
+/// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt).
 fn x13(v: u32) -> u32 {
     (v * 13 + 5) / 10
 }
 
 #[test]
 fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
-    // Project đặt 11/12 (chủ game): vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3.
+    // Project đặt: vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3.
     let cat = Catalog::builtin();
     let find = |tier| {
         cat.gear
@@ -204,12 +204,6 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
         assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
         assert_eq!((b.min, b.max), (x13(a.min), x13(a.max)), "{:?}", a.stat);
     }
-    // Chỉ vũ khí có bậc 151: món ô khác cấp cao vẫn theo bậc 101.
-    assert!(cat
-        .gear
-        .kinds
-        .iter()
-        .all(|k| k.tier != 151 || k.slot == EquipSlot::Weapon));
     for p101 in cat.gear.plus.iter().filter(|p| p.tier == 101) {
         let p151 = cat
             .gear
@@ -255,6 +249,119 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
             assert_eq!(epic[0].plus, (345 * 130 + 50) / 100);
         }
     }
+}
+
+#[test]
+fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
+    // Project đặt: Nón, Áo, Giày, Nhẫn, Dây chuyền cấp 151 (48 món 750–797 của 6 bộ 151) bốc như ô đó bậc 101, khoảng chính
+    // và mọi khoảng phụ × 1,3, cùng số dòng phụ, cùng dòng always và weight (như vũ khí bậc 151).
+    let cat = Catalog::builtin();
+    let find = |slot, tier| {
+        cat.gear
+            .kinds
+            .iter()
+            .find(|k| k.slot == slot && k.tier == tier)
+            .unwrap_or_else(|| panic!("thiếu {slot:?} bậc {tier}"))
+    };
+    let slots = [
+        (EquipSlot::Hat, (35, 59)),
+        (EquipSlot::Armor, (49, 83)),
+        (EquipSlot::Shoes, (35, 59)),
+        (EquipSlot::Ring, (22, 36)),
+        (EquipSlot::Necklace, (22, 36)),
+    ];
+    for (slot, main) in slots {
+        let (k101, k151) = (find(slot, 101), find(slot, 151));
+        assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
+        assert_eq!(
+            (k151.main.min, k151.main.max),
+            (x13(k101.main.min), x13(k101.main.max))
+        );
+        assert_eq!((k151.main.min, k151.main.max), main, "{slot:?}");
+        assert_eq!(k151.pool.len(), k101.pool.len());
+        for (a, b) in k101.pool.iter().zip(&k151.pool) {
+            assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
+            assert_eq!(
+                (b.min, b.max),
+                (x13(a.min), x13(a.max)),
+                "{slot:?} {:?}",
+                a.stat
+            );
+        }
+    }
+    // Mọi ô trang bị có bậc 151, trừ cánh và thú cưng (bảng riêng).
+    let tier151: Vec<EquipSlot> = cat
+        .gear
+        .kinds
+        .iter()
+        .filter(|k| k.tier == 151)
+        .map(|k| k.slot)
+        .collect();
+    assert_eq!(tier151.len(), 6, "{tier151:?}");
+
+    // Nhẫn Luyện Ngục 748, 749 (cấp 151) vẫn cố định: không bốc theo bậc 151.
+    for id in [748, 749] {
+        assert!(!rollable(&cat, id), "món {id}");
+        let item = cat.item(id).unwrap();
+        assert_eq!(base_lines(&cat, id, 12345, 1), base_lines(&cat, id, 0, 1));
+        assert!(item.equip.as_ref().unwrap().fixed);
+    }
+
+    let mut ids = 0;
+    for id in 750..=797u32 {
+        let item = cat.item(id).unwrap_or_else(|| panic!("thiếu món {id}"));
+        let eq = item.equip.clone().unwrap();
+        let (slot, _) = slots[[0, 0, 1, 1, 2, 2, 3, 4][(id - 750) as usize % 8]];
+        assert_eq!((eq.slot, eq.level), (slot, 151), "món {id}");
+        let gender = [
+            Some(0),
+            Some(1),
+            Some(0),
+            Some(1),
+            Some(0),
+            Some(1),
+            None,
+            None,
+        ][(id - 750) as usize % 8];
+        assert_eq!(eq.gender, gender, "món {id}");
+        assert_eq!((eq.durability, eq.hammers), (300, 5), "món {id}");
+        assert_eq!(tier(&cat, &eq), 151);
+        assert!(rollable(&cat, id));
+        assert_eq!(crate::smith::item_plus_cap(&cat, item, 151), 16);
+        let k = find(slot, 151);
+        let range = |s: Stat| {
+            std::iter::once(&k.main)
+                .chain(&k.pool)
+                .find(|r| r.stat == s)
+                .unwrap_or_else(|| panic!("món {id}: {s:?} không có trong bảng"))
+        };
+        // Mã 0 (quà): chính + 2 phụ, mỗi số trong khoảng, chính ở giữa khoảng.
+        let fixed = base_lines(&cat, id, 0, 1);
+        assert_eq!(fixed.len(), 3, "món {id}: {fixed:?}");
+        assert!(
+            fixed.contains(&(k.main.stat, (k.main.min + k.main.max).div_ceil(2))),
+            "món {id}: {fixed:?}"
+        );
+        for &(s, v) in &fixed {
+            let r = range(s);
+            assert!((r.min..=r.max).contains(&v), "món {id} {s:?} {v}");
+        }
+        for roll in 1..=100u32 {
+            let base = base_lines(&cat, id, roll, 1);
+            assert_eq!(base.len(), 3, "món {id}");
+            assert_eq!(base[0].0, k.main.stat);
+            for &(s, v) in &base {
+                let r = range(s);
+                assert!((r.min..=r.max).contains(&v), "món {id} {s:?} {v}");
+            }
+            // Dòng always luôn có.
+            for a in k.pool.iter().filter(|r| r.always) {
+                assert!(base.iter().any(|&(s, _)| s == a.stat), "món {id}: {base:?}");
+            }
+        }
+        ids += 1;
+    }
+    assert_eq!(ids, 48);
 }
 
 #[test]

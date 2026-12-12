@@ -627,25 +627,25 @@ I	591	2	200	400100	4	41	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (L
 I	592	22	215	-1	0	1	2	999	0	Da Bậc 1	Nguyên liệu chế tạo Nón và Áo bậc 21	0
 I	593	22	216	-1	0	1	2	999	0	Da Bậc 2	Nguyên liệu chế tạo Nón và Áo bậc 51	0
 I	594	22	217	-1	0	1	2	999	0	Da Bậc 3	Nguyên liệu chế tạo Nón và Áo bậc 101	0
-I	595	22	218	-1	0	1	2	999	0	Da Bậc 4	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)	0
+I	595	22	218	-1	0	1	2	999	0	Da Bậc 4	Nguyên liệu chế tạo Nón, Áo, Giày Bậc IV (cấp 151)	0
 I	596	22	219	-1	0	1	2	999	0	Da Bậc 5	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)	0
 I	597	22	220	-1	0	1	2	999	0	Da Bậc 6	Nguyên liệu chế tạo Nón và Áo bậc cao (chưa mở)	0
 I	598	22	221	-1	0	1	2	999	0	Quặng Bậc 1	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 21	0
 I	599	22	222	-1	0	1	2	999	0	Quặng Bậc 2	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 51	0
 I	600	22	223	-1	0	1	2	999	0	Quặng Bậc 3	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc 101	0
-I	601	22	224	-1	0	1	2	999	0	Quặng Bậc 4	Nguyên liệu chế tạo Vũ khí Bậc IV (cấp 151)	0
+I	601	22	224	-1	0	1	2	999	0	Quặng Bậc 4	Nguyên liệu chế tạo Vũ khí, Nhẫn, Dây chuyền Bậc IV (cấp 151)	0
 I	602	22	225	-1	0	1	2	999	0	Quặng Bậc 5	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)	0
 I	603	22	226	-1	0	1	2	999	0	Quặng Bậc 6	Nguyên liệu chế tạo Vũ khí và Nhẫn bậc cao (chưa mở)	0
 I	604	22	227	-1	0	1	2	999	0	Gỗ Bậc 1	Nguyên liệu chế tạo Áo và Vũ khí bậc 21	0
 I	605	22	228	-1	0	1	2	999	0	Gỗ Bậc 2	Nguyên liệu chế tạo Áo và Vũ khí bậc 51	0
 I	606	22	229	-1	0	1	2	999	0	Gỗ Bậc 3	Nguyên liệu chế tạo Áo và Vũ khí bậc 101	0
-I	607	22	230	-1	0	1	2	999	0	Gỗ Bậc 4	Nguyên liệu chế tạo Vũ khí Bậc IV (cấp 151)	0
+I	607	22	230	-1	0	1	2	999	0	Gỗ Bậc 4	Nguyên liệu chế tạo Vũ khí, Áo, Giày Bậc IV (cấp 151)	0
 I	608	22	231	-1	0	1	2	999	0	Gỗ Bậc 5	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)	0
 I	609	22	232	-1	0	1	2	999	0	Gỗ Bậc 6	Nguyên liệu chế tạo Áo và Vũ khí bậc cao (chưa mở)	0
 I	610	22	233	-1	0	1	2	999	0	Linh Thạch Bậc 1	Nguyên liệu chế tạo Nón và Nhẫn bậc 21	0
 I	611	22	234	-1	0	1	2	999	0	Linh Thạch Bậc 2	Nguyên liệu chế tạo Nón và Nhẫn bậc 51	0
 I	612	22	235	-1	0	1	2	999	0	Linh Thạch Bậc 3	Nguyên liệu chế tạo Nón và Nhẫn bậc 101	0
-I	613	22	236	-1	0	1	2	999	0	Linh Thạch Bậc 4	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)	0
+I	613	22	236	-1	0	1	2	999	0	Linh Thạch Bậc 4	Nguyên liệu chế tạo Nón, Nhẫn, Dây chuyền Bậc IV (cấp 151)	0
 I	614	22	237	-1	0	1	2	999	0	Linh Thạch Bậc 5	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)	0
 I	615	22	238	-1	0	1	2	999	0	Linh Thạch Bậc 6	Nguyên liệu chế tạo Nón và Nhẫn bậc cao (chưa mở)	0
 I	616	22	242	-1	0	1	2	999	0	Chuyển hoá trang bị sơ cấp	Chuyển cấp cường hoá của trang bị nguồn (tối đa +10) sang trang bị +0 cùng loại, bậc bằng hoặc cao hơn. Trang bị nhận bị khoá giao dịch. Dùng ở Pháp Sư: Nâng cấp, Chuyển hoá trang bị.	-1
@@ -782,3 +782,51 @@ I	746	29	408	-1	0	1	2	99	0	Rương Phi Vũ	Mở ra ngẫu nhiên 1 đôi cánh.	
 I	747	29	409	-1	0	1	2	99	0	Rương Thiên Dực	Mở ra ngẫu nhiên 1 đôi cánh quý.	-1
 I	748	3	404	-1	0	151	2	1	180	Luyện Ngục Tầng 5	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5	0
 I	749	3	405	-1	0	151	2	1	210	Luyện Ngục Tầng 6	Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5, 6	0
+I	750	0	352	94400	1	151	0	1	300	Nón Long Khải		5
+I	751	0	353	98400	1	151	1	1	300	Nón Long Khải		5
+I	752	1	354	74400	1	151	0	1	300	Áo Long Khải		5
+I	753	1	355	78400	1	151	1	1	300	Áo Long Khải		5
+I	754	8	356	-1	1	151	0	1	300	Giày Long Khải		5
+I	755	8	357	-1	1	151	1	1	300	Giày Long Khải		5
+I	756	3	358	-1	1	151	2	1	300	Nhẫn Long Khải		5
+I	757	9	359	-1	1	151	2	1	300	Dây Chuyền Long Khải		5
+I	758	0	360	94700	1	151	0	1	300	Nón Hỏa Phượng		5
+I	759	0	361	98700	1	151	1	1	300	Nón Hỏa Phượng		5
+I	760	1	362	74700	1	151	0	1	300	Áo Hỏa Phượng		5
+I	761	1	363	78700	1	151	1	1	300	Áo Hỏa Phượng		5
+I	762	8	364	-1	1	151	0	1	300	Giày Hỏa Phượng		5
+I	763	8	365	-1	1	151	1	1	300	Giày Hỏa Phượng		5
+I	764	3	366	-1	1	151	2	1	300	Nhẫn Hỏa Phượng		5
+I	765	9	367	-1	1	151	2	1	300	Dây Chuyền Hỏa Phượng		5
+I	766	0	368	94800	1	151	0	1	300	Nón Dạ Liên		5
+I	767	0	369	98800	1	151	1	1	300	Nón Dạ Liên		5
+I	768	1	370	74800	1	151	0	1	300	Áo Dạ Liên		5
+I	769	1	371	78800	1	151	1	1	300	Áo Dạ Liên		5
+I	770	8	372	-1	1	151	0	1	300	Giày Dạ Liên		5
+I	771	8	373	-1	1	151	1	1	300	Giày Dạ Liên		5
+I	772	3	374	-1	1	151	2	1	300	Nhẫn Dạ Liên		5
+I	773	9	375	-1	1	151	2	1	300	Dây Chuyền Dạ Liên		5
+I	774	0	376	94900	1	151	0	1	300	Nón Lạc Hồng		5
+I	775	0	377	98900	1	151	1	1	300	Nón Lạc Hồng		5
+I	776	1	378	74900	1	151	0	1	300	Áo Lạc Hồng		5
+I	777	1	379	78900	1	151	1	1	300	Áo Lạc Hồng		5
+I	778	8	380	-1	1	151	0	1	300	Giày Lạc Hồng		5
+I	779	8	381	-1	1	151	1	1	300	Giày Lạc Hồng		5
+I	780	3	382	-1	1	151	2	1	300	Nhẫn Lạc Hồng		5
+I	781	9	383	-1	1	151	2	1	300	Dây Chuyền Lạc Hồng		5
+I	782	0	384	95000	1	151	0	1	300	Nón Nhật Nguyệt		5
+I	783	0	385	99100	1	151	1	1	300	Nón Nhật Nguyệt		5
+I	784	1	386	75000	1	151	0	1	300	Áo Nhật Nguyệt		5
+I	785	1	387	79000	1	151	1	1	300	Áo Nhật Nguyệt		5
+I	786	8	388	-1	1	151	0	1	300	Giày Nhật Nguyệt		5
+I	787	8	389	-1	1	151	1	1	300	Giày Nhật Nguyệt		5
+I	788	3	390	-1	1	151	2	1	300	Nhẫn Nhật Nguyệt		5
+I	789	9	391	-1	1	151	2	1	300	Dây Chuyền Nhật Nguyệt		5
+I	790	0	392	95100	1	151	0	1	300	Nón Âu Cơ		5
+I	791	0	393	99200	1	151	1	1	300	Nón Âu Cơ		5
+I	792	1	394	75200	1	151	0	1	300	Áo Âu Cơ		5
+I	793	1	395	79100	1	151	1	1	300	Áo Âu Cơ		5
+I	794	8	396	-1	1	151	0	1	300	Giày Âu Cơ		5
+I	795	8	397	-1	1	151	1	1	300	Giày Âu Cơ		5
+I	796	3	398	-1	1	151	2	1	300	Nhẫn Âu Cơ		5
+I	797	9	399	-1	1	151	2	1	300	Dây Chuyền Âu Cơ		5

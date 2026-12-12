@@ -40,8 +40,8 @@ fn lock(p: &mut Player, item_id: u32) {
 #[test]
 fn the_builtin_recipes_are_the_cr1_ones() {
     let cat = Catalog::builtin();
-    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Vũ khí Bậc IV (23, project đặt 11/12).
-    assert_eq!(cat.crafts.len(), 22);
+    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Bậc IV của 6 loại (23–28, project đặt).
+    assert_eq!(cat.crafts.len(), 27);
     assert!(def(&cat, 16).is_none());
     assert!(cat.crafts.iter().all(|c| c.group <= GROUP_ICE_SWORD));
     let fees = |first: u16| -> Vec<u64> {
@@ -425,7 +425,7 @@ fn epic_count(cat: &Catalog) -> usize {
 fn gear_recipes_come_out_epic_one_time_in_ten() {
     let mut cat = Catalog::builtin();
     let gear = cat.crafts.iter().filter(|c| c.output.slot.is_some());
-    assert!(gear.clone().count() == 19 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
+    assert!(gear.clone().count() == 24 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
     let n = epic_count(&cat);
     assert!((20..=60).contains(&n), "10%: {n}/400");
     cat.crafts
@@ -779,9 +779,8 @@ fn tier_two_weapons_never_give_the_ice_sword() {
 }
 
 #[test]
-fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
-    // Project đặt 11/12 (chủ game): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (đổi từ Bậc 3 ngày 12/12), 300.000 Xu,
-    // ra 1 trong 6 vũ khí 151.
+fn tier_four_weapons_give_a_level_151_weapon() {
+    // Project đặt: Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, 300.000 Xu, ra 1 trong 6 vũ khí 151.
     let cat = Catalog::builtin();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
@@ -800,7 +799,18 @@ fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
         .filter(|c| c.output.level == 151)
         .map(|c| c.name.as_str())
         .collect();
-    assert_eq!(tier4, ["Vũ khí Bậc IV"], "các loại khác dừng ở Bậc III");
+    assert_eq!(
+        tier4,
+        [
+            "Nón Bậc IV",
+            "Áo Bậc IV",
+            "Vũ khí Bậc IV",
+            "Nhẫn Bậc IV",
+            "Giày Bậc IV",
+            "Dây chuyền Bậc IV"
+        ],
+        "mỗi loại một Bậc IV, theo thứ tự world.toml"
+    );
     assert_eq!(crate::smith::tier_name(c.output.level), "IV");
 
     let mats = [(601, 60), (607, 50)];
@@ -850,4 +860,92 @@ fn tier_four_is_for_weapons_only_and_gives_a_level_151_weapon() {
         made.insert(id);
     }
     assert_eq!(made, weapons, "đủ cả 6 vũ khí, món chung hai giới");
+}
+
+#[test]
+fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
+    // Project đặt: Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền = Bậc III của loại đó với nguyên liệu Bậc 4 cùng họ × 48,
+    // 300.000 Xu (chỉ Xu), cấp 151; ra một món cấp 151 của 6 bộ 151 (món 750 + 8 × bộ + ô): Nón, Áo, Giày đúng giới
+    // nhân vật, Nhẫn, Dây chuyền chung hai giới. Nhẫn Luyện Ngục 748, 749 (cấp 151, fixed) không bao giờ ra.
+    let cat = Catalog::builtin();
+    let set = |offset: u32| -> HashSet<u32> { (0..6).map(|k| 750 + 8 * k + offset).collect() };
+    for (id, name, slot, inputs, male, female) in [
+        (24, "Nón Bậc IV", EquipSlot::Hat, [595, 613], 0, 1),
+        (25, "Áo Bậc IV", EquipSlot::Armor, [595, 607], 2, 3),
+        (26, "Nhẫn Bậc IV", EquipSlot::Ring, [601, 613], 6, 6),
+        (27, "Giày Bậc IV", EquipSlot::Shoes, [595, 607], 4, 5),
+        (
+            28,
+            "Dây chuyền Bậc IV",
+            EquipSlot::Necklace,
+            [601, 613],
+            7,
+            7,
+        ),
+    ] {
+        let c = def(&cat, id).unwrap();
+        assert_eq!(
+            (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
+            (name, GROUP_GEAR, 151, 300_000, false)
+        );
+        assert_eq!(c.inputs, [(inputs[0], 48), (inputs[1], 48)], "{name}");
+        assert_eq!((c.output.slot, c.output.level), (Some(slot), 151));
+        assert_eq!(c.quality_weights, [0, 0, 90, 10]);
+        // Bậc III cùng loại: nguyên liệu Bậc 3 cùng họ (mã Bậc 4 − 1).
+        let three = cat
+            .crafts
+            .iter()
+            .find(|t| t.output.slot == Some(slot) && t.output.level == 101)
+            .unwrap();
+        assert_eq!(
+            three.inputs,
+            [(inputs[0] - 1, 24), (inputs[1] - 1, 24)],
+            "{name}"
+        );
+
+        let mats = [(inputs[0], 60), (inputs[1], 50)];
+        let mut p = at_smith(&cat, 150, 1_000_000, &mats);
+        assert_eq!(
+            craft(&cat, &mut p, id, 1, 1, &mut Outcome::default()).unwrap_err(),
+            GameError::from(CraftError::LevelToCraft {
+                level: 151,
+                recipe: name.into()
+            })
+        );
+        let mut p = at_smith(&cat, 151, 299_999, &mats);
+        p.character.xu_khoa = 1_000_000;
+        assert_eq!(
+            craft(&cat, &mut p, id, 1, 1, &mut Outcome::default()).unwrap_err(),
+            GameError::from(CraftError::LackGear),
+            "chỉ Xu"
+        );
+
+        for (gender, offset) in [(0u8, male), (1, female)] {
+            let want = set(offset);
+            let mut made = HashSet::new();
+            for seed in 1..=300u64 {
+                let mut p = at_smith(&cat, 151, 1_000_000, &mats);
+                p.character.appearance[0] = gender;
+                let got = craft(&cat, &mut p, id, 1, seed, &mut Outcome::default()).unwrap();
+                assert_eq!((got.times, got.successes), (1, 1));
+                let item = got.items[0];
+                assert!(want.contains(&item), "{name} giới {gender}: món {item}");
+                let eq = cat.item(item).unwrap().equip.clone().unwrap();
+                assert_eq!((eq.slot, eq.level), (slot, 151));
+                assert!(eq.gender.is_none_or(|g| g == gender), "{name}: món {item}");
+                assert_eq!(p.character.xu, 700_000);
+                assert_eq!(
+                    (
+                        items::count(&p.bag, inputs[0]),
+                        items::count(&p.bag, inputs[1])
+                    ),
+                    (12, 2)
+                );
+                let b = p.bag.iter().find(|b| b.item_id == item).unwrap();
+                assert!(!b.locked && b.roll != 0 && b.quality >= Quality::Precious.id());
+                made.insert(item);
+            }
+            assert_eq!(made, want, "{name} giới {gender}: đủ 6 bộ");
+        }
+    }
 }

@@ -127,7 +127,7 @@ Món nguồn đã cường hoá → món đích +0 **cùng ô mặc** ("Trang b�
 
 ## Chế tạo
 
-Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III (Vũ khí thêm Bậc IV, project đặt 11/12), cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md). Hai dòng sau của menu
+Pháp sư → 3 Chế tạo: trang bị 6 loại Bậc I–III, thêm Bậc IV cấp 151 cho cả 6 loại (project đặt), cánh, Băng Kiếm (theo CR1 03/12): [craft.md](craft.md). Hai dòng sau của menu
 Chế tạo là việc của Pháp sư (gói 116, 117, `crates/core/src/smith/pair.rs`), mục dưới. Dòng thứ ba, **Linh thú** (Khai Linh,
 Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh thú](#linh-thú).
 

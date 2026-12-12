@@ -75,8 +75,8 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
 
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
-    assert_eq!(list.len(), 22);
-    // Vũ khí Bậc IV (project đặt 11/12): cấp 151, 48 + 48 nguyên liệu Bậc 4 (từ 12/12), 300.000 Xu, ra vũ khí cấp 151.
+    assert_eq!(list.len(), 27);
+    // Vũ khí Bậc IV (project đặt): cấp 151, 48 + 48 nguyên liệu Bậc 4, 300.000 Xu, ra vũ khí cấp 151.
     let weapon4 = list.iter().find(|c| c.name == "Vũ khí Bậc IV").unwrap();
     assert_eq!(
         (
@@ -96,6 +96,56 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (607, "Gỗ Bậc 4".to_string(), 48)
         ]
     );
+    // Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền (project đặt): cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
+    for (id, name, slot, a, b) in [
+        (
+            24,
+            "Nón Bậc IV",
+            EquipSlot::Hat,
+            (595, "Da Bậc 4"),
+            (613, "Linh Thạch Bậc 4"),
+        ),
+        (
+            25,
+            "Áo Bậc IV",
+            EquipSlot::Armor,
+            (595, "Da Bậc 4"),
+            (607, "Gỗ Bậc 4"),
+        ),
+        (
+            26,
+            "Nhẫn Bậc IV",
+            EquipSlot::Ring,
+            (601, "Quặng Bậc 4"),
+            (613, "Linh Thạch Bậc 4"),
+        ),
+        (
+            27,
+            "Giày Bậc IV",
+            EquipSlot::Shoes,
+            (595, "Da Bậc 4"),
+            (607, "Gỗ Bậc 4"),
+        ),
+        (
+            28,
+            "Dây chuyền Bậc IV",
+            EquipSlot::Necklace,
+            (601, "Quặng Bậc 4"),
+            (613, "Linh Thạch Bậc 4"),
+        ),
+    ] {
+        let c = list.iter().find(|c| c.name == name).unwrap();
+        assert_eq!(
+            (c.id, c.xu, c.xu_khoa, c.level, c.slot, c.out_level),
+            (id, 300_000, false, 151, slot.index(), 151),
+            "{name}"
+        );
+        assert_eq!(
+            c.inputs,
+            [(a.0, a.1.to_string(), 48), (b.0, b.1.to_string(), 48)],
+            "{name}"
+        );
+    }
     let ring = list.iter().find(|c| c.name == "Nhẫn Bậc I").unwrap();
     assert_eq!(
         (

@@ -987,9 +987,10 @@ weapon = [9, 30, 96, 409, 841, 1521, 2929]
 #   món ra khoá giao dịch (lock_from) [Đo CR1 lời cửa sổ].
 # - Dòng Đổi Băng Tâm lấy bình rỗng không còn ở menu Chế tạo của game gốc [Đo CR1] nên đã bỏ (công thức 16 cũ).
 #   Mã 16 để trống: client cũ gửi 16 thì nhận "Không có công thức này".
-# - Vũ khí Bậc IV (mã 23, project đặt 11/12, chủ game chốt): chỉ vũ khí, cấp 151, 48 + 48 nguyên liệu Bậc 4, 300.000 Xu,
-#   ra vũ khí cấp 151 của bản làm lại. 12/12 chủ game đổi sang 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (rơi ở rương Luyện Ngục tầng 5–6). Các loại khác vẫn tới Bậc III; client tự hiện thêm nút "Bậc IV (Lv 151)" cho Vũ khí
-#   vì menu bậc dựng từ bảng CraftList.
+# - Bậc IV (project đặt, game gốc không có): mọi loại trang bị, cấp 151, 48 + 48 nguyên liệu Bậc 4 (rơi ở rương Luyện Ngục
+#   tầng 5–6, nhóm nguyen_lieu_4) cùng họ với nguyên liệu Bậc III của loại đó, 300.000 Xu (chỉ Xu), ra đồ cấp 151 của bản làm
+#   lại: Vũ khí 23, Nón 24, Áo 25, Nhẫn 26, Giày 27, Dây chuyền 28. Client tự hiện thêm nút "Bậc IV (Lv 151)" cho mỗi loại vì
+#   menu bậc dựng từ bảng CraftList.
 [[craft]]
 id = 1
 group = 0
@@ -1019,6 +1020,18 @@ inputs = [[594, 24], [612, 24]]
 xu = 64300
 level = 101
 output = { slot = "hat", level = 101 }
+quality_weights = [0, 0, 90, 10]
+
+# Nón Bậc IV [project đặt]: như Nón Bậc III, nguyên liệu Bậc 4 cùng họ (Da 595, Linh Thạch 613) × 48, 300.000 Xu, cấp 151;
+# ra Nón cấp 151 đúng giới của 6 bộ 151 (món 750–797).
+[[craft]]
+id = 24
+group = 0
+name = "Nón Bậc IV"
+inputs = [[595, 48], [613, 48]]
+xu = 300000
+level = 151
+output = { slot = "hat", level = 151 }
 quality_weights = [0, 0, 90, 10]
 
 [[craft]]
@@ -1052,6 +1065,17 @@ level = 101
 output = { slot = "armor", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
+# Áo Bậc IV [project đặt]: Da 595 + Gỗ 607 × 48, 300.000 Xu, cấp 151; ra Áo cấp 151 đúng giới của 6 bộ 151.
+[[craft]]
+id = 25
+group = 0
+name = "Áo Bậc IV"
+inputs = [[595, 48], [607, 48]]
+xu = 300000
+level = 151
+output = { slot = "armor", level = 151 }
+quality_weights = [0, 0, 90, 10]
+
 [[craft]]
 id = 7
 group = 0
@@ -1083,9 +1107,9 @@ level = 101
 output = { slot = "weapon", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
-# Bậc IV chỉ có Vũ khí (chủ game chốt 11/12): 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương
-# Luyện Ngục tầng 5–6, nhóm nguyen_lieu_4), 300.000 Xu (chỉ Xu như Bậc II, III), cấp 151,
-# ra một trong 6 vũ khí cấp 151 (món 738–743). Mã 23 là mã trống kế tiếp (16 để trống có chủ ý). Game gốc không có bậc này.
+# Vũ khí Bậc IV [project đặt]: 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (rơi ở rương Luyện Ngục tầng 5–6, nhóm nguyen_lieu_4), 300.000 Xu
+# (chỉ Xu như Bậc II, III), cấp 151, ra một trong 6 vũ khí cấp 151 (món 738–743). Mã 23 là mã trống kế tiếp (16 để trống có
+# chủ ý). Game gốc không có bậc này.
 [[craft]]
 id = 23
 group = 0
@@ -1127,6 +1151,18 @@ level = 101
 output = { slot = "ring", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
+# Nhẫn Bậc IV [project đặt]: Quặng 601 + Linh Thạch 613 × 48, 300.000 Xu, cấp 151; ra Nhẫn cấp 151 (chung hai giới) của 6 bộ
+# 151. Nhẫn Luyện Ngục 748, 749 (cấp 151, fixed) không nằm trong danh sách bốc.
+[[craft]]
+id = 26
+group = 0
+name = "Nhẫn Bậc IV"
+inputs = [[601, 48], [613, 48]]
+xu = 300000
+level = 151
+output = { slot = "ring", level = 151 }
+quality_weights = [0, 0, 90, 10]
+
 [[craft]]
 id = 17
 group = 0
@@ -1158,6 +1194,17 @@ level = 101
 output = { slot = "shoes", level = 101 }
 quality_weights = [0, 0, 90, 10]
 
+# Giày Bậc IV [project đặt]: Da 595 + Gỗ 607 × 48, 300.000 Xu, cấp 151; ra Giày cấp 151 đúng giới của 6 bộ 151.
+[[craft]]
+id = 27
+group = 0
+name = "Giày Bậc IV"
+inputs = [[595, 48], [607, 48]]
+xu = 300000
+level = 151
+output = { slot = "shoes", level = 151 }
+quality_weights = [0, 0, 90, 10]
+
 [[craft]]
 id = 20
 group = 0
@@ -1187,6 +1234,18 @@ inputs = [[600, 24], [612, 24]]
 xu = 80400
 level = 101
 output = { slot = "necklace", level = 101 }
+quality_weights = [0, 0, 90, 10]
+
+# Dây chuyền Bậc IV [project đặt]: Quặng 601 + Linh Thạch 613 × 48, 300.000 Xu, cấp 151; ra Dây Chuyền cấp 151 (chung hai
+# giới) của 6 bộ 151.
+[[craft]]
+id = 28
+group = 0
+name = "Dây chuyền Bậc IV"
+inputs = [[601, 48], [613, 48]]
+xu = 300000
+level = 151
+output = { slot = "necklace", level = 151 }
 quality_weights = [0, 0, 90, 10]
 
 [[craft]]
@@ -17135,6 +17194,257 @@ name = "Đại Đao Yển Nguyệt"
 equip = { slot = "weapon", level = 151, graphic = 88900, attack = 39, power = 28, vitality = 28, crit = 6, durability = 300, hammers = 5 }
 # ---- Vũ khí cấp 151: hết ----
 
+# ---- Đồ 6 bộ cấp 151 (viết tay, project đặt; docs/remake/gear-151-art.md, docs/rules/items.md#chỉ-số-riêng-từng-món) ----
+# 48 món: 6 bộ Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ, mỗi bộ 8 món theo thứ tự icon (design/gear-art/sets.py
+# SLOTS151): Nón nam, Nón nữ, Áo nam, Áo nữ, Giày nam, Giày nữ, Nhẫn, Dây Chuyền. Món 750 + 8 × bộ + ô, icon 352 + 8 × bộ + ô
+# (i352–i399). Nón, Áo có tấm nhân vật vẽ mới (sets.py `new`); Giày, Nhẫn, Dây Chuyền không có tấm (như đồ 101). Tên: loại món +
+# tên bộ, nam nữ chung tên như "Nón Thần Long" [project đặt]. Chỉ có từ công thức Bậc IV của ô đó ở Pháp sư (Nón 24, Áo 25,
+# Nhẫn 26, Giày 27, Dây chuyền 28) và quà admin. Chỉ số bốc theo [[gear.kinds]] bậc 151 của ô (= bậc 101 × 1,3). Chỉ số dưới
+# đây là của mã bốc 0 (quà), như vũ khí 738–743: chính giữa khoảng bậc 151 (= món 101 × 1,3: Nón, Giày phòng thủ 47, Áo 66,
+# Nhẫn, Dây Chuyền tấn công 29), dòng luôn có giữa khoảng (Nón sinh lực 294, Áo 246, Giày thân pháp 13, Nhẫn, Dây Chuyền chí
+# mạng 4), một dòng thuộc tính giữa khoảng theo bộ (Long Khải, Nhật Nguyệt cường lực; Hỏa Phượng thân pháp, Giày Hỏa Phượng
+# sinh lực 292; Dạ Liên, Âu Cơ nội lực; Lạc Hồng thể lực) [project đặt]. Độ bền, số búa như đồ cấp 101.
+[[item]]
+id = 750
+name = "Nón Long Khải"
+equip = { slot = "hat", level = 151, graphic = 94400, defense = 47, hp = 294, power = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 751
+name = "Nón Long Khải"
+equip = { slot = "hat", level = 151, graphic = 98400, defense = 47, hp = 294, power = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 752
+name = "Áo Long Khải"
+equip = { slot = "armor", level = 151, graphic = 74400, defense = 66, hp = 246, power = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 753
+name = "Áo Long Khải"
+equip = { slot = "armor", level = 151, graphic = 78400, defense = 66, hp = 246, power = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 754
+name = "Giày Long Khải"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, power = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 755
+name = "Giày Long Khải"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, power = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 756
+name = "Nhẫn Long Khải"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, power = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 757
+name = "Dây Chuyền Long Khải"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, power = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 758
+name = "Nón Hỏa Phượng"
+equip = { slot = "hat", level = 151, graphic = 94700, defense = 47, hp = 294, agility = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 759
+name = "Nón Hỏa Phượng"
+equip = { slot = "hat", level = 151, graphic = 98700, defense = 47, hp = 294, agility = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 760
+name = "Áo Hỏa Phượng"
+equip = { slot = "armor", level = 151, graphic = 74700, defense = 66, hp = 246, agility = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 761
+name = "Áo Hỏa Phượng"
+equip = { slot = "armor", level = 151, graphic = 78700, defense = 66, hp = 246, agility = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 762
+name = "Giày Hỏa Phượng"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, hp = 292, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 763
+name = "Giày Hỏa Phượng"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, hp = 292, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 764
+name = "Nhẫn Hỏa Phượng"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, agility = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 765
+name = "Dây Chuyền Hỏa Phượng"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, agility = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 766
+name = "Nón Dạ Liên"
+equip = { slot = "hat", level = 151, graphic = 94800, defense = 47, hp = 294, inner = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 767
+name = "Nón Dạ Liên"
+equip = { slot = "hat", level = 151, graphic = 98800, defense = 47, hp = 294, inner = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 768
+name = "Áo Dạ Liên"
+equip = { slot = "armor", level = 151, graphic = 74800, defense = 66, hp = 246, inner = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 769
+name = "Áo Dạ Liên"
+equip = { slot = "armor", level = 151, graphic = 78800, defense = 66, hp = 246, inner = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 770
+name = "Giày Dạ Liên"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, inner = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 771
+name = "Giày Dạ Liên"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, inner = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 772
+name = "Nhẫn Dạ Liên"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, inner = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 773
+name = "Dây Chuyền Dạ Liên"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, inner = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 774
+name = "Nón Lạc Hồng"
+equip = { slot = "hat", level = 151, graphic = 94900, defense = 47, hp = 294, vitality = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 775
+name = "Nón Lạc Hồng"
+equip = { slot = "hat", level = 151, graphic = 98900, defense = 47, hp = 294, vitality = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 776
+name = "Áo Lạc Hồng"
+equip = { slot = "armor", level = 151, graphic = 74900, defense = 66, hp = 246, vitality = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 777
+name = "Áo Lạc Hồng"
+equip = { slot = "armor", level = 151, graphic = 78900, defense = 66, hp = 246, vitality = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 778
+name = "Giày Lạc Hồng"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, vitality = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 779
+name = "Giày Lạc Hồng"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, vitality = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 780
+name = "Nhẫn Lạc Hồng"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, vitality = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 781
+name = "Dây Chuyền Lạc Hồng"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, vitality = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 782
+name = "Nón Nhật Nguyệt"
+equip = { slot = "hat", level = 151, graphic = 95000, defense = 47, hp = 294, power = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 783
+name = "Nón Nhật Nguyệt"
+equip = { slot = "hat", level = 151, graphic = 99100, defense = 47, hp = 294, power = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 784
+name = "Áo Nhật Nguyệt"
+equip = { slot = "armor", level = 151, graphic = 75000, defense = 66, hp = 246, power = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 785
+name = "Áo Nhật Nguyệt"
+equip = { slot = "armor", level = 151, graphic = 79000, defense = 66, hp = 246, power = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 786
+name = "Giày Nhật Nguyệt"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, power = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 787
+name = "Giày Nhật Nguyệt"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, power = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 788
+name = "Nhẫn Nhật Nguyệt"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, power = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 789
+name = "Dây Chuyền Nhật Nguyệt"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, power = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 790
+name = "Nón Âu Cơ"
+equip = { slot = "hat", level = 151, graphic = 95100, defense = 47, hp = 294, inner = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 791
+name = "Nón Âu Cơ"
+equip = { slot = "hat", level = 151, graphic = 99200, defense = 47, hp = 294, inner = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 792
+name = "Áo Âu Cơ"
+equip = { slot = "armor", level = 151, graphic = 75200, defense = 66, hp = 246, inner = 8, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 793
+name = "Áo Âu Cơ"
+equip = { slot = "armor", level = 151, graphic = 79100, defense = 66, hp = 246, inner = 8, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 794
+name = "Giày Âu Cơ"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, inner = 13, durability = 300, hammers = 5, gender = 0 }
+
+[[item]]
+id = 795
+name = "Giày Âu Cơ"
+equip = { slot = "shoes", level = 151, defense = 47, agility = 13, inner = 13, durability = 300, hammers = 5, gender = 1 }
+
+[[item]]
+id = 796
+name = "Nhẫn Âu Cơ"
+equip = { slot = "ring", level = 151, attack = 29, crit = 4, inner = 33, durability = 300, hammers = 5 }
+
+[[item]]
+id = 797
+name = "Dây Chuyền Âu Cơ"
+equip = { slot = "necklace", level = 151, attack = 29, crit = 4, inner = 33, durability = 300, hammers = 5 }
+# ---- Đồ 6 bộ cấp 151: hết ----
+
 # ---- Vật phẩm còn lại của game gốc: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----
 
 # Mọi món còn dùng của bảng it1 (data/items.json, bản 32) chưa khai ở trên. Trang bị: chỉ số chính giữa
@@ -18559,6 +18869,74 @@ pool = [
   { stat = "vitality", min = 21, max = 34, weight = 12 },
   { stat = "defense", min = 21, max = 34, weight = 8 },
   { stat = "crit", min = 4, max = 7, weight = 9 },
+]
+
+[[gear.kinds]]
+slot = "hat"
+tier = 151
+main = { stat = "defense", min = 35, max = 59 }
+subs = 2
+pool = [
+  { stat = "hp", min = 222, max = 365, always = true },
+  { stat = "power", min = 9, max = 17, weight = 9 },
+  { stat = "inner", min = 9, max = 17, weight = 4 },
+  { stat = "agility", min = 9, max = 17, weight = 2 },
+  { stat = "vitality", min = 9, max = 17, weight = 8 },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 151
+main = { stat = "defense", min = 49, max = 83 }
+subs = 2
+pool = [
+  { stat = "hp", min = 185, max = 307, always = true },
+  { stat = "power", min = 5, max = 10, weight = 10 },
+  { stat = "inner", min = 5, max = 10, weight = 2 },
+  { stat = "agility", min = 5, max = 10, weight = 10 },
+  { stat = "vitality", min = 5, max = 10, weight = 7 },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 151
+main = { stat = "defense", min = 35, max = 59 }
+subs = 2
+pool = [
+  { stat = "agility", min = 9, max = 17, always = true },
+  { stat = "hp", min = 225, max = 359, weight = 9 },
+  { stat = "vitality", min = 9, max = 17, weight = 12 },
+  { stat = "inner", min = 9, max = 17, weight = 2 },
+  { stat = "power", min = 9, max = 17 },
+  { stat = "crit", min = 1, max = 1 },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 151
+main = { stat = "attack", min = 22, max = 36 }
+subs = 2
+pool = [
+  { stat = "crit", min = 3, max = 5, always = true },
+  { stat = "hp", min = 460, max = 673, weight = 12 },
+  { stat = "power", min = 25, max = 40 },
+  { stat = "inner", min = 25, max = 40 },
+  { stat = "agility", min = 25, max = 40 },
+  { stat = "vitality", min = 25, max = 40, weight = 2 },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 151
+main = { stat = "attack", min = 22, max = 36 }
+subs = 2
+pool = [
+  { stat = "crit", min = 3, max = 5, always = true },
+  { stat = "hp", min = 441, max = 623, weight = 3 },
+  { stat = "power", min = 25, max = 40, weight = 6 },
+  { stat = "inner", min = 25, max = 40, weight = 3 },
+  { stat = "agility", min = 25, max = 40 },
+  { stat = "vitality", min = 25, max = 40 },
 ]
 
 [[gear.plus]]

@@ -14,9 +14,10 @@ Pháp sư → 3 Chế tạo: Chế tạo cánh, Chế tạo trang bị ("Cậu m
 chuyền → Bậc I (Lv 21), Bậc II (Lv 51), Bậc III (Lv 101)), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục [Đo CR1]. Menu ở `data/world.toml` (NPC 161);
 client bắt các nút lá, tự hiện menu bậc và mở cửa sổ từ bảng CraftList.
 
-**Vũ khí có thêm Bậc IV (Lv 151)** [project đặt 11/12, chủ game chốt; game gốc không có]: menu Vũ khí có 4 nút Bậc I–IV, các loại
-khác vẫn 3 nút. Server không cần đổi menu NPC: client dựng nút bậc từ các công thức cùng tên loại trong CraftList ("Vũ khí Bậc
-IV", xếp theo cấp cần), nên thêm hay bỏ dòng `[[craft]]` 23 là menu đổi theo.
+**Mọi loại có thêm Bậc IV (Lv 151)** [project đặt; game gốc không có]: Vũ khí từ 11/12 (mã 23), Nón, Áo, Nhẫn, Giày, Dây chuyền
+sau đó (mã 24–28, đồ của 6 bộ cấp 151): menu mỗi loại có 4 nút Bậc I–IV. Server không cần đổi menu NPC: client dựng nút bậc từ
+các công thức cùng tên loại trong CraftList ("Nón Bậc IV", xếp theo cấp cần), nên thêm hay bỏ dòng `[[craft]]` Bậc IV của một
+loại là menu loại đó đổi theo.
 
 Hai dòng tiếp theo của menu, **Đổi hệ trang bị** và **Ghép Nhẫn Luyện Ngục** (04/12), là việc của Pháp sư (gói 116, 117,
 cửa sổ 2 ô): [smith.md](smith.md#chế-tạo). Dòng cuối, **Linh thú** (Khai Linh, Tẩy Linh, Phóng sinh, 04/12, gói 118), cũng là
@@ -31,16 +32,21 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 | Mã | Món | Nguyên liệu mỗi lần | Phí Bậc I / II / III | Cấp cần | Tỉ lệ | Món ra |
 |---|---|---|---|---|---|---|
 | 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 1.710 Xu khóa hoặc Xu / 18.900 Xu / 64.300 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
+| 24 | Nón Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nón cấp 151 đúng giới của 6 bộ 151 (750–797) |
 | 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
+| 25 | Áo Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
 | 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
 | 23 | Vũ khí Bậc IV (project đặt 11/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (từ 12/12; trước là Bậc 3) | 300.000 Xu (chỉ Xu) | 151 | 100% | một trong 6 vũ khí cấp 151 (738–743) |
 | 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
+| 26 | Nhẫn Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nhẫn cấp 151 của 6 bộ 151 (chung hai giới; không ra Nhẫn Luyện Ngục 748, 749) |
 | 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
+| 27 | Giày Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Giày cấp 151 đúng giới của 6 bộ 151 |
 | 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
+| 28 | Dây chuyền Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Dây Chuyền cấp 151 của 6 bộ 151 (chung hai giới) |
 | 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 50% | Cánh Tiên / Cánh Quỷ |
 | 15 | Băng Kiếm | 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch (project đặt 12/12; trước đó 20 + 30 + 30) | không | | 100% | Băng Kiếm Sử Thi, hệ nhân vật, chỉ số cố định |
 
-Mã nguyên liệu: Da 592–594, Quặng 598–600, Gỗ 604–606, Linh Thạch 610–612 (Bậc 1, 2, 3); Kim Thạch 9, Huyết Thạch 10,
+Mã nguyên liệu: Da 592–595, Quặng 598–601, Gỗ 604–607, Linh Thạch 610–613 (Bậc 1, 2, 3, 4); Kim Thạch 9, Huyết Thạch 10,
 Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 
 - Trang bị [Đo CR1 menu]: 6 loại, phí khác theo loại như bảng (Áo và Giày cùng phí, Nhẫn và Dây chuyền cùng phí), nguyên
@@ -61,7 +67,12 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương Luyện Ngục tầng 5–6), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một trong 6 vũ khí cấp 151 của bản làm lại (Phán Quan
   Bút 738, Bảo Liên Đăng 739, Nhật Nguyệt Luân 740, Nhuyễn Tiên 741, Băng Long Kiếm 742, Đại Đao Yển Nguyệt 743; cả 6 là món
   chung hai giới), hệ ngẫu nhiên, Quý hay 10% Sử Thi như các bậc khác, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
-  ([items.md](items.md#chỉ-số-riêng-từng-món)). Ô khác không có Bậc IV. Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
+  ([items.md](items.md#chỉ-số-riêng-từng-món)). **Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền** (mã 24–28) [project đặt]:
+  như Bậc III của loại đó, nguyên liệu đổi sang Bậc 4 cùng họ (Da 595, Quặng 601, Gỗ 607, Linh Thạch 613; Nón Da + Linh
+  Thạch, Áo, Giày Da + Gỗ, Nhẫn, Dây chuyền Quặng + Linh Thạch) × 48, 300.000 Xu như Vũ khí Bậc IV, cần cấp 151; ra một món
+  cấp 151 của 6 bộ 151 (Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ; món 750–797, [items.md](items.md#chỉ-số-riêng-từng-món)):
+  Nón, Áo, Giày đúng giới nhân vật (`pick_gear` lọc `gender`), Nhẫn, Dây Chuyền chung hai giới; Nhẫn Luyện Ngục 748, 749 (cấp
+  151, `fixed`) không nằm trong danh sách bốc. Test `tier_four_gear_gives_the_level_151_set_items_of_the_right_gender`. Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:
   "Đồ chế tạo: có cơ hội có thưởng hệ và thưởng bộ" [Cẩm nang] (O1: "+5% chỉ số trang bị" đúng hệ). Server có cả hai qua
   luật chung của trang bị ([items.md](items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ)): món chế ra phẩm Quý nên có "+5%" khi trùng hệ
   nhân vật và tính vào bộ cùng hệ; "có cơ hội" là hệ bốc ngẫu nhiên [Suy luận 04/12].
@@ -112,10 +123,11 @@ Craft, nên client (`games/…/Core/Craft/CraftBench.cs`) tự dựng chữ và 
   (project đặt: CR1 chỉ thấy `s2c/1256`, không biết chồng có vào ô không).
 - Sẵn sàng: mỗi nguyên liệu có các chồng đã đặt cộng lại đủ số, và đủ phí (Bậc I: Xu khóa hoặc Xu, mỗi loại đủ một mình).
 - Lời menu một loại [Đo CR1]: "Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc
-  II: … 23.700 Xu\nBậc III: … 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch". Menu Vũ khí thêm dòng "Bậc IV: Quặng
-  Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu" trước dòng cuối và nút "Bậc IV (Lv 151)"; cửa sổ ghi "Vũ khí Bậc IV\nQuặng Bậc 4:
-  N/48\nGỗ Bậc 4: N/48\nXu: 300.000" (project đặt 11/12, cùng cách dựng chữ như các bậc đo được; test
-  `CraftTests.Weapons_have_a_fourth_tier_that_opens_the_tier_four_window`).
+  II: … 23.700 Xu\nBậc III: … 80.400 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch". Menu mỗi loại thêm dòng Bậc IV
+  trước dòng cuối (Vũ khí "Bậc IV: Quặng Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu", Nhẫn "Bậc IV: Quặng Bậc 4 x48, Linh Thạch Bậc 4
+  x48, 300.000 Xu"…) và nút "Bậc IV (Lv 151)"; cửa sổ ghi "Vũ khí Bậc IV\nQuặng Bậc 4: N/48\nGỗ Bậc 4: N/48\nXu: 300.000"
+  (project đặt, cùng cách dựng chữ như các bậc đo được; test
+  `CraftTests.Gear_types_have_a_fourth_tier_that_opens_the_tier_four_window`).
 
 ## Cấu hình
 

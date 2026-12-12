@@ -398,9 +398,8 @@ thật: cả 6 nhân vật đúng ở M24 (+16 băng) và M1 (`ai/bang_long/mirr
 còn 123 tấm (4 dòng mới của Long Khải) và 360 icon (`i352`–`i359`). Muốn cài lại: đặt `icon0` cho bộ trong `sets.py` rồi
 chạy `install_set151.py`.
 
-**Chưa làm, chủ game làm sau:** 8 món của Long Khải trong `data/items.json` (tên, loại, `graphic` = tấm, icon, cấp 151, giới tính, hệ),
-chỉ số, công thức Bậc IV, rồi deploy server + Game publish. Nhẫn, dây chuyền, giày chỉ có icon (giày trên người là của
-tấm áo).
+**Món, chỉ số, công thức Bậc IV:** đã làm cho cả 6 bộ (món 750–797), xem [mục 8.5](#85-ngoài-plan-vẽ-món-chỉ-số-công-thức-đã-làm).
+Nhẫn, dây chuyền, giày chỉ có icon (giày trên người là của tấm áo).
 
 ## 8. Plan 4 bộ khác màu (09/12)
 
@@ -479,7 +478,7 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   `games/`, giữ hình ở `design/`.
 - Đã chốt 09/12: dáng đứng Hỏa Phượng lần 2, Dạ Liên lần 2, Lạc Hồng lần 3 (cổng 1); 12 tấm (cổng 2) và 24 icon (cổng 3)
   duyệt cả, chép vào game.
-- Còn mở: tên chính thức của từng bộ và từng món.
+- Tên món: project đặt "loại món + tên bộ" (mục 8.5); chủ game đổi được trong `data/items.json` + `world.toml`.
 
 ### 8.4a Kết quả (09/12)
 
@@ -538,11 +537,31 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   tự đổi tên (`RENAME`: món 42 "Ken", 427, 430) và đặt cánh cấp 51 (`LEVEL`), nên chạy lại không làm mất Ken nữa; đừng
   trả `ItemCatalog.txt` về bản HEAD sau khi chạy. (Trước 09/12 lệnh này đổi "Ken" về "Lượng", phải trả file.)
 
-### 8.5 Ngoài plan vẽ (chủ game làm)
+### 8.5 Ngoài plan vẽ: món, chỉ số, công thức (đã làm)
 
-Món trong `data/items.json`: 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi bộ; chưa có món), tên chính
-thức, chỉ số, công thức, deploy server và phát hành Game.
+**Đã làm (chưa deploy):** 48 món đồ của 6 bộ: món 750–797 trong `data/items.json`, `ItemCatalog.txt` và `[[item]]` của
+`game-server/data/world.toml` (khối "Đồ 6 bộ cấp 151"). Món = 750 + 8 × bộ + ô, icon = 352 + 8 × bộ + ô, bộ theo thứ tự
+Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ, ô theo `SLOTS151` (Nón nam, Nón nữ, Áo nam, Áo nữ, Giày nam,
+Giày nữ, Nhẫn, Dây Chuyền). Tên "Nón / Áo / Giày / Nhẫn / Dây Chuyền + tên bộ" (nam nữ chung tên như "Nón Thần Long")
+[project đặt]. Nón, Áo mang số tấm của `sets.py` `new`; Giày, Nhẫn, Dây Chuyền `graphic` -1 như đồ 101. Cấp 151, hệ bit 1,
+độ bền 300, 5 búa như đồ 101.
 
-6 vũ khí đã thành món 11/12 (chưa deploy): 738–743, chỉ số bậc 151 và công thức Vũ khí Bậc IV (`[[craft]]` 23), xem
-[mục 5](#5-plan-5-vũ-khí-151-0612). Bậc IV hiện chỉ có Vũ khí; khi làm đồ của 6 bộ thì thêm `[[gear.kinds]]` bậc 151 cho ô
-đó (bảng +N bậc 151 đã có đủ 8 chỉ số) và công thức Bậc IV của ô đó, menu client tự hiện thêm nút.
+| Bộ | Món | Nón nam / nữ | Áo nam / nữ | Icon |
+|---|---|---|---|---|
+| Long Khải | 750–757 | 94400 / 98400 | 74400 / 78400 | i352–i359 |
+| Hỏa Phượng | 758–765 | 94700 / 98700 | 74700 / 78700 | i360–i367 |
+| Dạ Liên | 766–773 | 94800 / 98800 | 74800 / 78800 | i368–i375 |
+| Lạc Hồng | 774–781 | 94900 / 98900 | 74900 / 78900 | i376–i383 |
+| Nhật Nguyệt | 782–789 | 95000 / 99100 | 75000 / 79000 | i384–i391 |
+| Âu Cơ | 790–797 | 95100 / 99200 | 75200 / 79100 | i392–i399 |
+
+Chỉ số: `[[gear.kinds]]` bậc 151 cho Nón, Áo, Giày, Nhẫn, Dây chuyền = bậc 101 của ô đó × 1,3 (như vũ khí; bảng +N bậc 151 đã
+có đủ 8 chỉ số), [items.md](../../game-server/docs/rules/items.md#chỉ-số-riêng-từng-món). Công thức Bậc IV ở Pháp sư: Nón 24,
+Áo 25, Nhẫn 26, Giày 27, Dây chuyền 28 (48 + 48 nguyên liệu Bậc 4 cùng họ với Bậc III của loại đó, 300.000 Xu, cấp 151; ra món
+đúng giới), [craft.md](../../game-server/docs/rules/craft.md#công-thức); menu client tự hiện nút "Bậc IV (Lv 151)".
+
+6 vũ khí đã thành món trước đó: 738–743, công thức Vũ khí Bậc IV (`[[craft]]` 23), xem [mục 5](#5-plan-5-vũ-khí-151-0612).
+
+Còn lại: deploy server + admin + Game. Production có bản admin đè `gear` và `crafts` (thay cả mục của world.toml): sau deploy
+phải thêm 5 dòng `[[gear.kinds]]` bậc 151 và 5 công thức 24–28 vào hai bản đè đó, không thì bậc 151 và nút Bậc IV mới không
+có trên production.
