@@ -1754,6 +1754,28 @@ export interface CraftOutput {
   /** Chỉ số cố định thay cho chỉ số bốc (chỉ với `roll`): dòng mọi hệ có, rồi dòng của hệ món. Số đã tính phẩm chất. */
   lines?: FixedLine[];
   element_lines?: ElementLines[];
+  /** Các dòng theo đúng thứ tự hiện, mỗi dòng một kiểu (`craft::LineSlot`); có `slots` thì không dùng `lines`, `element_lines`. */
+  slots?: LineSlot[];
+}
+
+/** Một dòng của món chế: cố định (mọi hệ), theo hệ (mỗi hệ một chỉ số), ngẫu nhiên (bốc một chỉ số trong `pool`). */
+export type LineSlot =
+  | { kind: 'fixed'; stat: StatKey; value: number }
+  | { kind: 'element'; lines: ElementLine[] }
+  | { kind: 'random'; pool: RandomStat[] };
+
+/** Chỉ số của một hệ trong dòng theo hệ (`craft::ElementLine`). */
+export interface ElementLine {
+  element: number;
+  stat: StatKey;
+  value: number;
+}
+
+/** Một chỉ số bốc được của dòng ngẫu nhiên (`craft::RandomStat`), số đều trong `min..=max`. */
+export interface RandomStat {
+  stat: StatKey;
+  min: number;
+  max: number;
 }
 
 /** Một dòng chỉ số cố định của món chế (`craft::FixedLine`). */

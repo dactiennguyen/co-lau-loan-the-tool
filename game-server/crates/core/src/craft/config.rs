@@ -1,6 +1,7 @@
 //! Bảng `[[craft]]` của `data/world.toml`: công thức Chế tạo ở Pháp sư. Luật: docs/rules/craft.md#cấu-hình
 
 use crate::common::Quality;
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use serde::{Deserialize, Serialize};
@@ -46,7 +47,45 @@ pub struct CraftOutput {
     pub lines: Vec<FixedLine>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub element_lines: Vec<ElementLines>,
+    /// Các dòng của món ra theo đúng thứ tự hiện, mỗi dòng một kiểu: cố định, theo hệ hay ngẫu nhiên ([`LineSlot`];
+    /// project đặt theo yêu cầu chủ game cho Băng Kiếm). Có `slots` thì không dùng `lines`, `element_lines` (cách lưu cũ,
+    /// đọc như dòng cố định rồi dòng theo hệ: [`Self::line_slots`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slots: Vec<LineSlot>,
 }
+
+/// Một dòng chỉ số của món chế có chỉ số do công thức đặt.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum LineSlot {
+    /// Mọi hệ cùng một chỉ số và số.
+    Fixed { stat: Stat, value: u32 },
+    /// Mỗi hệ một chỉ số; hệ không khai thì món hệ đó không có dòng này.
+    Element { lines: Vec<ElementLine> },
+    /// Bốc một chỉ số trong `pool`, mỗi chỉ số cùng cơ hội, số đều trong `min..=max`; bỏ chỉ số đã có ở dòng khác.
+    Random { pool: Vec<RandomStat> },
+}
+
+/// Chỉ số của một hệ trong dòng theo hệ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ElementLine {
+    pub element: u8,
+    pub stat: Stat,
+    pub value: u32,
+}
+
+/// Một chỉ số bốc được của dòng ngẫu nhiên (số đã tính phẩm chất như dòng cố định).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct RandomStat {
+    pub stat: Stat,
+    pub min: u32,
+    pub max: u32,
+}
+
+/// Trộn vào hạt giống của dòng ngẫu nhiên, để hạt nhỏ liền nhau không ra dãy số giống nhau.
+const RANDOM_LINE_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
 /// Một dòng chỉ số cố định của món chế.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -65,24 +104,117 @@ pub struct ElementLines {
 }
 
 impl CraftOutput {
-    /// Có chỉ số cố định (`lines` hay `element_lines`).
+    /// Có chỉ số do công thức đặt (`slots`, hay cách lưu cũ `lines`, `element_lines`).
     pub fn has_fixed_lines(&self) -> bool {
-        !self.lines.is_empty() || self.element_lines.iter().any(|e| !e.lines.is_empty())
+        !self.slots.is_empty()
+            || !self.lines.is_empty()
+            || self.element_lines.iter().any(|e| !e.lines.is_empty())
     }
 
-    /// Các dòng cố định của món ra hệ `element`: dòng chung rồi dòng của hệ đó.
-    pub fn fixed_lines(&self, element: u8) -> Vec<(Stat, u32)> {
-        self.lines
+    /// Có dòng ngẫu nhiên.
+    pub fn has_random_lines(&self) -> bool {
+        self.slots
             .iter()
-            .chain(
-                self.element_lines
-                    .iter()
-                    .filter(|e| e.element == element)
-                    .flat_map(|e| &e.lines),
-            )
-            .map(|l| (l.stat, l.value))
-            .collect()
+            .any(|s| matches!(s, LineSlot::Random { pool } if !pool.is_empty()))
     }
+
+    /// Các dòng theo thứ tự: `slots`, hay cách lưu cũ đổi ra dòng (mỗi dòng chung một dòng cố định, rồi dòng thứ i của
+    /// mọi hệ gộp thành một dòng theo hệ).
+    pub fn line_slots(&self) -> Cow<'_, [LineSlot]> {
+        if !self.slots.is_empty() {
+            return Cow::Borrowed(&self.slots);
+        }
+        let mut out: Vec<LineSlot> = self
+            .lines
+            .iter()
+            .map(|l| LineSlot::Fixed {
+                stat: l.stat,
+                value: l.value,
+            })
+            .collect();
+        let rows = self.element_lines.iter().map(|e| e.lines.len()).max();
+        for i in 0..rows.unwrap_or(0) {
+            out.push(LineSlot::Element {
+                lines: self
+                    .element_lines
+                    .iter()
+                    .filter_map(|e| {
+                        e.lines.get(i).map(|l| ElementLine {
+                            element: e.element,
+                            stat: l.stat,
+                            value: l.value,
+                        })
+                    })
+                    .collect(),
+            });
+        }
+        Cow::Owned(out)
+    }
+
+    /// Các dòng cố định và theo hệ của món hệ `element`, theo thứ tự (bỏ dòng ngẫu nhiên).
+    pub fn fixed_lines(&self, element: u8) -> Vec<(Stat, u32)> {
+        self.lines_for(element, None)
+    }
+
+    /// Mọi dòng của món hệ `element` theo thứ tự. Dòng ngẫu nhiên chỉ có khi có hạt giống `seed`: mỗi dòng xếp bộ bốc của
+    /// nó theo hạt và vị trí dòng (không theo hệ), rồi lấy chỉ số đầu chưa có ở dòng cố định, theo hệ của món hay dòng
+    /// ngẫu nhiên trước. Nhờ vậy Đổi hệ giữ dòng ngẫu nhiên, trừ dòng trùng chỉ số của hệ mới. Dòng tính lại mỗi lần đọc,
+    /// nên thêm, bỏ, đổi chỗ một dòng hay sửa bộ của dòng ngẫu nhiên trước có thể đổi các dòng ngẫu nhiên sau trên mọi món
+    /// đã có; bộ mà mọi chỉ số đã có ở dòng khác thì món đó không có dòng này.
+    pub fn lines_for(&self, element: u8, seed: Option<u16>) -> Vec<(Stat, u32)> {
+        let slots = self.line_slots();
+        let fixed: Vec<Option<(Stat, u32)>> = slots
+            .iter()
+            .map(|s| match s {
+                LineSlot::Fixed { stat, value } => Some((*stat, *value)),
+                LineSlot::Element { lines } => lines
+                    .iter()
+                    .find(|l| l.element == element)
+                    .map(|l| (l.stat, l.value)),
+                LineSlot::Random { .. } => None,
+            })
+            .collect();
+        let mut taken: Vec<Stat> = fixed.iter().flatten().map(|&(s, _)| s).collect();
+        let mut out = Vec::new();
+        for (i, slot) in slots.iter().enumerate() {
+            match (slot, fixed[i], seed) {
+                (_, Some(l), _) => out.push(l),
+                (LineSlot::Random { pool }, None, Some(seed)) => {
+                    if let Some(l) = random_pick(pool, seed, i, &taken) {
+                        taken.push(l.0);
+                        out.push(l);
+                    }
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+}
+
+/// Dòng ngẫu nhiên thứ `index` của món hạt `seed`: xếp `pool` theo hạt và vị trí dòng (số của từng chỉ số bốc trước khi
+/// xếp), lấy chỉ số đầu không nằm trong `taken`.
+fn random_pick(
+    pool: &[RandomStat],
+    seed: u16,
+    index: usize,
+    taken: &[Stat],
+) -> Option<(Stat, u32)> {
+    let mut rng = crate::rng::Rng::new(
+        (seed as u64 ^ RANDOM_LINE_SEED)
+            .wrapping_add((index as u64 + 1).wrapping_mul(0xA24B_AED4_963E_E407)),
+    );
+    let mut order: Vec<(Stat, u32)> = pool
+        .iter()
+        .map(|r| {
+            let (lo, hi) = (r.min.min(r.max), r.min.max(r.max));
+            (r.stat, lo + rng.below((hi - lo) as usize + 1) as u32)
+        })
+        .collect();
+    for i in (1..order.len()).rev() {
+        order.swap(i, rng.below(i + 1));
+    }
+    order.into_iter().find(|(s, _)| !taken.contains(s))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -180,6 +312,8 @@ const INPUTS_MAX: usize = 8;
 const QTY_MAX: u16 = 999;
 /// Trần một dòng chỉ số cố định, như trần của bảng `[gear]`.
 const FIXED_LINE_MAX: u32 = 100_000;
+/// Số dòng tối đa của món chế có chỉ số do công thức đặt: gói chỉ số món gửi tối đa 10 dòng.
+pub const SLOTS_MAX: usize = 10;
 
 pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     let mut seen = HashSet::new();
@@ -277,21 +411,69 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
-/// Hệ theo nhân vật, chỉ số cố định: chỉ cho món cố định bốc chỉ số (`roll`); mỗi hệ có thật và khai một lần; một món
-/// không trùng chỉ số; số 1..=`FIXED_LINE_MAX`.
+/// Hệ theo nhân vật, chỉ số do công thức đặt: chỉ cho món cố định bốc chỉ số (`roll`); không vừa `slots` vừa cách lưu cũ;
+/// tối đa `SLOTS_MAX` dòng; mỗi hệ có thật và khai một lần (cả trong một dòng theo hệ); dòng cố định và theo hệ của một
+/// hệ không trùng chỉ số; dòng ngẫu nhiên có bộ bốc không trùng chỉ số; số 1..=`FIXED_LINE_MAX`, `min` ≤ `max`.
 fn fixed_problems(cat: &Catalog, at: &str, o: &CraftOutput, out: &mut Vec<String>) {
     if (o.own_element || o.has_fixed_lines()) && !o.roll {
         out.push(format!(
-            "{at}: own_element, lines, element_lines chỉ dùng với roll = true"
+            "{at}: own_element, lines, element_lines, slots chỉ dùng với roll = true"
         ));
     }
+    if !o.slots.is_empty() && (!o.lines.is_empty() || !o.element_lines.is_empty()) {
+        out.push(format!(
+            "{at}: slots không dùng chung với lines, element_lines"
+        ));
+    }
+    let real = |e: u8| cat.elements.iter().any(|d| d.id == e);
     let mut seen = HashSet::new();
     for e in &o.element_lines {
-        if !cat.elements.iter().any(|d| d.id == e.element) || !seen.insert(e.element) {
+        if !real(e.element) || !seen.insert(e.element) {
             out.push(format!(
                 "{at}: element_lines hệ {} không có hay khai hai lần",
                 e.element
             ));
+        }
+    }
+    let slots = o.line_slots();
+    if slots.len() > SLOTS_MAX {
+        out.push(format!("{at}: tối đa {SLOTS_MAX} dòng"));
+    }
+    let ok = |v: u32| (1..=FIXED_LINE_MAX).contains(&v);
+    for (i, slot) in slots.iter().enumerate() {
+        let n = i + 1;
+        match slot {
+            LineSlot::Fixed { value, .. } if !ok(*value) => {
+                out.push(format!("{at}: dòng {n}: số ngoài 1–{FIXED_LINE_MAX}"))
+            }
+            LineSlot::Element { lines } => {
+                let mut seen = HashSet::new();
+                for l in lines {
+                    if !real(l.element) || !seen.insert(l.element) || !ok(l.value) {
+                        out.push(format!(
+                            "{at}: dòng {n}: hệ {} không có, khai hai lần hay số ngoài 1–{FIXED_LINE_MAX}",
+                            l.element
+                        ));
+                    }
+                }
+            }
+            LineSlot::Random { pool } => {
+                let mut seen = HashSet::new();
+                if pool.is_empty() {
+                    out.push(format!(
+                        "{at}: dòng {n}: dòng ngẫu nhiên cần ít nhất một chỉ số"
+                    ));
+                }
+                for r in pool {
+                    if !seen.insert(r.stat) || !ok(r.min) || !ok(r.max) || r.min > r.max {
+                        out.push(format!(
+                            "{at}: dòng {n}: {:?} trùng hay ngoài 1 ≤ từ ≤ đến ≤ {FIXED_LINE_MAX}",
+                            r.stat
+                        ));
+                    }
+                }
+            }
+            _ => {}
         }
     }
     let mut elements: Vec<u8> = cat.elements.iter().map(|d| d.id).collect();
@@ -299,13 +481,10 @@ fn fixed_problems(cat: &Catalog, at: &str, o: &CraftOutput, out: &mut Vec<String
         elements.push(0);
     }
     for e in elements {
-        let lines = o.fixed_lines(e);
         let mut stats = HashSet::new();
-        for (stat, v) in lines {
-            if !stats.insert(stat) || v == 0 || v > FIXED_LINE_MAX {
-                out.push(format!(
-                    "{at}: dòng cố định hệ {e}: {stat:?} trùng hay ngoài 1–{FIXED_LINE_MAX}"
-                ));
+        for (stat, _) in o.fixed_lines(e) {
+            if !stats.insert(stat) {
+                out.push(format!("{at}: dòng cố định hệ {e}: {stat:?} trùng"));
             }
         }
     }

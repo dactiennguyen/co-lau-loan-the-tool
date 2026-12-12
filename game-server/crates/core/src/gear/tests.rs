@@ -819,3 +819,18 @@ fn every_wing_gets_a_roll_and_its_lines_count_in_stats() {
         "đúng số trên món, không thưởng đúng hệ"
     );
 }
+
+/// Số ngẫu nhiên trong dải mã bốc do công thức đặt bỏ byte cao, không dồn về một mã; số dưới dải giữ nguyên.
+#[test]
+fn plain_rolls_stay_out_of_the_set_range_without_collapsing() {
+    assert_eq!(plain_roll(0), 1);
+    assert_eq!(plain_roll(5), 5);
+    assert_eq!(plain_roll(SET_ROLL - 1), SET_ROLL - 1);
+    assert_eq!(plain_roll(SET_ROLL), 1);
+    assert_eq!(plain_roll(0xFFFF_FF01), 0x00FF_FF01);
+    let high: std::collections::HashSet<u32> = (0..1000u32)
+        .map(|i| plain_roll(SET_ROLL + i * 4099))
+        .collect();
+    assert_eq!(high.len(), 1000);
+    assert!(high.iter().all(|&r| r != 0 && r < SET_ROLL));
+}

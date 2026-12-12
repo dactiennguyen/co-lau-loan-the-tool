@@ -172,7 +172,7 @@ pub fn open(
             element: c.element,
             quality: gear.quality,
             roll: if crate::gear::rollable(cat, id) {
-                (dice.2 as u32).max(1)
+                crate::gear::plain_roll(dice.2 as u32)
             } else {
                 0
             },

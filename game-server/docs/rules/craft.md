@@ -82,12 +82,16 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 - Băng Kiếm [Đo CR1 lời cửa sổ]: "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", như cánh. Băng Tâm
   khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). **Món ra** [project đặt 12/12 theo yêu cầu người dùng;
   game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: luôn Sử Thi (`quality_weights = [0, 0, 0, 100]`), hệ
-  của nhân vật chế (`output.own_element`), chỉ số cố định: dòng 1 tấn công 30 mọi hệ (`output.lines`), dòng 2 và 3 theo
-  hệ, mỗi dòng 22 (`output.element_lines`): Hỏa cường lực + thể lực, Lôi thân pháp + thể lực, Thủy nội lực + thể lực
-  (chỉ số tấn công của hệ + thể lực; chủ game sửa trong admin). Số là số người chơi thấy ở +0, không nhân phẩm chất;
-  cường hoá cộng như mọi vũ khí cấp 51. Món mang mã bốc `0xFFFFFF00 + hệ` (`gear::fixed_roll`), nên Đổi hệ chuyển sang dòng
-  của hệ mới, và sửa số trong admin thì mọi thanh đã chế đổi theo. Nhân vật chưa có hệ (hệ 0) thì bốc hệ như cũ. Admin
-  thêm vào túi hay gửi thư một Băng Kiếm có hệ cũng ra chỉ số cố định (`gear::roll_for`); thư không chọn hệ bốc như cũ.
+  của nhân vật chế (`output.own_element`). Chỉ số theo `output.slots`: dòng 1 cố định tấn công 32, dòng 2 theo hệ 22 (Hỏa
+  cường lực, Lôi thân pháp, Thủy nội lực), dòng 3 ngẫu nhiên một chỉ số 22 trong cường lực, thân pháp, nội lực, thể lực,
+  phòng thủ, khác hai dòng trên [chủ game sửa trong admin; dòng ngẫu nhiên theo yêu cầu chủ game sau khi thấy kiếm 6 dòng
+  cố định]. Số là số người chơi thấy ở +0, không nhân phẩm chất; cường hoá cộng như mọi vũ khí cấp 51. Mã bốc của món: byte
+  cao `0xFF`, byte thấp là hệ, 16 bit giữa là hạt giống dòng ngẫu nhiên (`gear::seeded_roll`); nên mỗi thanh giữ dòng ngẫu
+  nhiên của nó, Đổi hệ đổi dòng theo hệ sang hệ mới mà giữ hạt, và sửa dòng trong admin thì mọi thanh đã chế đổi theo. Nhân
+  vật chưa có hệ (hệ 0) thì bốc hệ như cũ. Admin thêm vào túi hay gửi thư một Băng Kiếm có hệ cũng ra chỉ số như món chế,
+  kèm hạt mới (`gear::roll_for`); thư không chọn hệ bốc như cũ. Thanh chế lúc chỉ có dòng cố định mang mã `0xFFFFFF00 +
+  hệ` (`gear::fixed_roll`, hạt `0xFFFF` = chưa có hạt): vào túi hay lúc nạp nhân vật (`items::normalize`) được bốc hạt một
+  lần khi công thức có dòng ngẫu nhiên (`gear::ensure_roll`).
   Thanh chế trước 12/12 (mã bốc ngẫu nhiên) giữ chỉ số bốc cũ. 05/12–12/12: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51 (tấn công 20–34 và 2
   dòng phụ), Quý hay 10% Sử Thi. Trước 05/12: không hệ, chỉ số cố định của bảng (tấn công 27, thể lực 16, nội lực 13).
 
@@ -165,10 +169,24 @@ quality_weights = [0, 0, 90, 10]           # trọng số Thường, Hiếm, Qu�
 - `lock_from = [mã, …]`: lấy phải bản khoá của các nguyên liệu này thì món ra khoá (cánh, Băng Kiếm: Kim Thạch 9, Huyết
   Thạch 10).
 - Chỉ với `output.roll = true` (project đặt 12/12 theo yêu cầu người dùng, Băng Kiếm): `output.own_element = true` lấy hệ
-  của nhân vật chế thay cho hệ ngẫu nhiên; `output.lines = [{ stat = "attack", value = 30 }]` (mọi hệ) và
-  `output.element_lines = [{ element = 1, lines = [{ stat = "power", value = 22 }, …] }, …]` (riêng từng hệ) thay chỉ số
-  bốc bằng chỉ số cố định: dòng chung rồi dòng của hệ món; hệ không khai chỉ có dòng chung. Server kiểm: hệ có thật và khai
-  một lần, một hệ không trùng chỉ số (kể cả với dòng chung), số 1–100 000. Admin: Chế tạo › Băng Kiếm › Món ra.
+  của nhân vật chế thay cho hệ ngẫu nhiên. `output.slots` thay chỉ số bốc bằng các dòng do công thức đặt, theo đúng thứ tự
+  hiện (`craft::LineSlot`, tối đa 10 dòng vì gói chỉ số món gửi tối đa 10):
+  - `{ kind = "fixed", stat = "attack", value = 32 }`: mọi hệ cùng một dòng.
+  - `{ kind = "element", lines = [{ element = 1, stat = "power", value = 22 }, …] }`: mỗi hệ một chỉ số; hệ không khai thì
+    món hệ đó không có dòng này.
+  - `{ kind = "random", pool = [{ stat = "vitality", min = 22, max = 22 }, …] }`: bốc một chỉ số trong bộ của dòng, mỗi chỉ
+    số cùng cơ hội, số đều trong `min..=max`. Bộ được xếp theo hạt giống của món và vị trí dòng (không theo hệ), lấy chỉ
+    số đầu chưa có ở dòng cố định, theo hệ của món hay dòng ngẫu nhiên trước; nên Đổi hệ giữ dòng ngẫu nhiên, trừ dòng
+    trùng chỉ số của hệ mới. Dòng tính lại mỗi lần đọc từ hạt và vị trí dòng, nên thêm, bỏ, đổi chỗ một dòng hay sửa bộ của
+    dòng ngẫu nhiên trước có thể đổi các dòng ngẫu nhiên sau trên mọi món đã có. Bộ mà mọi chỉ số đã có ở dòng cố định,
+    theo hệ hay dòng ngẫu nhiên trước thì món hệ đó không có dòng này (server không chặn, admin cảnh báo). Món chưa có hạt
+    không có dòng ngẫu nhiên.
+
+  Cách lưu cũ (bản sửa `crafts` lưu trước khi có `slots`) vẫn đọc được: `output.lines = [{ stat, value }]` là các dòng cố
+  định, rồi `output.element_lines = [{ element, lines = [{ stat, value }, …] }, …]` gộp dòng thứ i của mọi hệ thành một dòng
+  theo hệ (`CraftOutput::line_slots`). Admin lưu lại thì ghi `slots`. Server kiểm: không vừa `slots` vừa cách cũ; tối đa 10
+  dòng; hệ có thật và khai một lần; dòng cố định và theo hệ của một hệ không trùng chỉ số; dòng ngẫu nhiên có ít nhất một
+  chỉ số, bộ không trùng chỉ số; mọi số 1–100 000, `min` ≤ `max`. Admin: Chế tạo › Băng Kiếm › Món ra.
 
 Lúc khởi động server kiểm: mã không trùng, có tên, nhóm 0..=2, 1–8 nguyên liệu có thật (×1–999), phí ≤ `XU_MAX`,
 `xu_khoa` cần phí > 0, `lock_from` phải là nguyên liệu của công thức, tỉ lệ 1–100, phẩm chất 0..=3, món ra đúng một trong

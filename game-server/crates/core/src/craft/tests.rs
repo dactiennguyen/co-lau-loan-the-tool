@@ -609,19 +609,53 @@ fn config_checks_epic_rate() {
 /// Nguyên liệu một lần chế Băng Kiếm (từ 12/12): 50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch.
 const ICE: &[(u32, u16)] = &[(21, 50), (9, 50), (10, 50)];
 
+/// Chỉ số tấn công của hệ: Hỏa cường lực, Lôi thân pháp, Thủy nội lực.
+fn element_stat(element: u8) -> Stat {
+    match element {
+        1 => Stat::Power,
+        2 => Stat::Agility,
+        _ => Stat::Inner,
+    }
+}
+
+/// Các dòng Băng Kiếm mặc định: tấn công 32, chỉ số hệ 22, rồi một dòng 22 ngẫu nhiên khác hai dòng đó.
+fn assert_ice_lines(lines: &[(Stat, u32)], element: u8) {
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert_eq!(
+        lines[..2],
+        [(Stat::Attack, 32), (element_stat(element), 22)]
+    );
+    let (stat, v) = lines[2];
+    assert_eq!(v, 22);
+    assert!(
+        [
+            Stat::Power,
+            Stat::Agility,
+            Stat::Inner,
+            Stat::Vitality,
+            Stat::Defense
+        ]
+        .contains(&stat)
+            && stat != element_stat(element),
+        "{lines:?}"
+    );
+}
+
 #[test]
-fn an_ice_sword_takes_the_character_element_and_fixed_epic_lines() {
-    // Project đặt 12/12 (người dùng): luôn Sử Thi, hệ nhân vật, tấn công 30, hai dòng theo hệ mỗi dòng 22.
+fn an_ice_sword_takes_the_character_element_fixed_epic_lines_and_a_random_line() {
+    // Project đặt theo chủ game: luôn Sử Thi, hệ nhân vật, tấn công 32 + chỉ số hệ 22 + một dòng ngẫu nhiên 22.
     let cat = Catalog::builtin();
-    let want = |element: u8| -> Vec<(Stat, u32)> {
-        let second = match element {
-            1 => Stat::Power,
-            2 => Stat::Agility,
-            _ => Stat::Inner,
-        };
-        vec![(Stat::Attack, 30), (second, 22), (Stat::Vitality, 22)]
-    };
-    for (element, seed) in [(1u8, 1u64), (2, 2), (4, 3), (2, 40)] {
+    let mut last = std::collections::HashMap::new();
+    for (element, seed) in [
+        (1u8, 1u64),
+        (2, 2),
+        (4, 3),
+        (2, 40),
+        (1, 5),
+        (1, 6),
+        (1, 7),
+        (1, 8),
+    ] {
         let mut p = at_smith(&cat, 60, 0, ICE);
         p.character.element = element;
         let made = craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
@@ -629,24 +663,70 @@ fn an_ice_sword_takes_the_character_element_and_fixed_epic_lines() {
         let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
         assert_eq!(b.element, element, "hệ của nhân vật");
         assert_eq!(b.quality, Quality::Epic.id());
-        assert_eq!(b.roll, crate::gear::fixed_roll(element));
-        assert_eq!(
-            crate::gear::base_lines(&cat, 292, b.roll, b.quality),
-            want(element)
-        );
+        assert_eq!(b.roll & 0xFF, element as u32);
+        assert_eq!(b.roll & crate::gear::SET_ROLL, crate::gear::SET_ROLL);
+        let lines = crate::gear::base_lines(&cat, 292, b.roll, b.quality);
+        assert_ice_lines(&lines, element);
+        last.insert(lines[2].0, ());
         // Số đã tính phẩm chất: Quý cũng không nhân thêm; cường hoá cộng như mọi vũ khí.
         assert_eq!(
             crate::gear::base_lines(&cat, 292, b.roll, Quality::Precious.id()),
-            want(element)
+            lines
         );
         let up = crate::gear::lines(&cat, 292, b.roll, b.quality, 3);
         assert!(up.iter().all(|l| l.plus > 0), "{up:?}");
         assert!(p.bag.iter().all(|b| ![21, 9, 10].contains(&b.item_id)));
     }
+    assert!(last.len() > 1, "dòng cuối phải khác nhau giữa các thanh");
     // Thanh cũ (mã bốc ngẫu nhiên) giữ chỉ số bốc như trước.
     let old = crate::gear::base_lines(&cat, 292, 12_345, Quality::Precious.id());
     assert_eq!(old.len(), 3);
-    assert_ne!(old, want(2));
+    assert_ne!(old[0], (Stat::Attack, 32));
+}
+
+#[test]
+fn the_random_line_is_spread_over_the_pool() {
+    let cat = Catalog::builtin();
+    let mut seen = std::collections::HashSet::new();
+    for seed in 0..200u16 {
+        let lines = crate::gear::base_lines(&cat, 292, crate::gear::seeded_roll(seed, 1), 3);
+        assert_ice_lines(&lines, 1);
+        seen.insert(lines[2].0);
+    }
+    // Hỏa: bỏ cường lực (dòng cố định), còn 4 chỉ số.
+    assert_eq!(seen.len(), 4, "{seen:?}");
+}
+
+#[test]
+fn an_unseeded_ice_sword_gets_a_random_line_once_and_keeps_its_element() {
+    // Thanh chế khi chỉ có dòng cố định (mã chưa có hạt): vào túi / nạp nhân vật thì bốc hạt một lần.
+    let cat = Catalog::builtin();
+    let old = crate::gear::fixed_roll(2);
+    assert_eq!(
+        crate::gear::base_lines(&cat, 292, old, 3),
+        [(Stat::Attack, 32), (Stat::Agility, 22)],
+        "chưa có hạt: chỉ dòng cố định"
+    );
+    let r = crate::gear::ensure_roll(&cat, 292, old);
+    assert_ne!(r, old);
+    assert_eq!(r & 0xFF, 2);
+    assert_ice_lines(&crate::gear::base_lines(&cat, 292, r, 3), 2);
+    assert_eq!(
+        crate::gear::ensure_roll(&cat, 292, r),
+        r,
+        "đã có hạt thì giữ"
+    );
+    // Công thức không có dòng ngẫu nhiên: giữ mã chưa có hạt.
+    let mut plain = cat.clone();
+    plain
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == 15)
+        .unwrap()
+        .output
+        .slots
+        .retain(|s| !matches!(s, LineSlot::Random { .. }));
+    assert_eq!(crate::gear::ensure_roll(&plain, 292, old), old);
 }
 
 #[test]
@@ -662,40 +742,67 @@ fn a_character_without_an_element_gets_a_rolled_element_and_its_lines() {
             "hệ {}",
             b.element
         );
-        assert_eq!(b.roll, crate::gear::fixed_roll(b.element));
-        assert_eq!(crate::gear::base_lines(&cat, 292, b.roll, 3).len(), 3);
+        assert_eq!(b.roll & 0xFF, b.element as u32);
+        assert_ice_lines(&crate::gear::base_lines(&cat, 292, b.roll, 3), b.element);
     }
 }
 
 #[test]
-fn ice_swords_given_outside_crafting_get_the_fixed_lines_of_their_element() {
+fn ice_swords_given_outside_crafting_get_the_lines_of_their_element() {
     let cat = Catalog::builtin();
     let mut rng = Rng::new(7);
-    assert_eq!(
-        crate::gear::roll_for(&cat, 292, 2, &mut rng),
-        crate::gear::fixed_roll(2)
-    );
+    let r = crate::gear::roll_for(&cat, 292, 2, &mut rng);
+    assert_ice_lines(&crate::gear::base_lines(&cat, 292, r, 3), 2);
     // Không hệ (thư admin chưa chọn hệ) hay món khác: bốc mới như cũ.
     for (item, element) in [(292, 0u8), (738, 2)] {
         let r = crate::gear::roll_for(&cat, item, element, &mut rng);
-        assert_ne!(r & crate::gear::FIXED_ROLL, crate::gear::FIXED_ROLL);
+        assert!(r < crate::gear::SET_ROLL);
         assert_ne!(r, 0);
     }
 }
 
 #[test]
-fn fixed_lines_follow_the_config_and_are_checked() {
+fn the_old_saved_format_still_reads_as_fixed_then_element_lines() {
+    // Bản sửa `crafts` đã lưu trước khi có `slots`: dòng chung rồi dòng theo hệ.
     let mut cat = Catalog::builtin();
-    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
-    c.output.lines = vec![FixedLine {
+    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    o.slots.clear();
+    o.lines = vec![FixedLine {
         stat: Stat::Attack,
         value: 41,
     }];
-    c.output.element_lines.retain(|e| e.element != 4);
+    o.element_lines = vec![
+        ElementLines {
+            element: 1,
+            lines: vec![
+                FixedLine {
+                    stat: Stat::Power,
+                    value: 22,
+                },
+                FixedLine {
+                    stat: Stat::Vitality,
+                    value: 3,
+                },
+            ],
+        },
+        ElementLines {
+            element: 2,
+            lines: vec![FixedLine {
+                stat: Stat::Agility,
+                value: 22,
+            }],
+        },
+    ];
+    let lines = |e| crate::gear::base_lines(&cat, 292, crate::gear::seeded_roll(5, e), 3);
     assert_eq!(
-        crate::gear::base_lines(&cat, 292, crate::gear::fixed_roll(4), 3),
+        lines(1),
+        [(Stat::Attack, 41), (Stat::Power, 22), (Stat::Vitality, 3)]
+    );
+    assert_eq!(lines(2), [(Stat::Attack, 41), (Stat::Agility, 22)]);
+    assert_eq!(
+        lines(4),
         [(Stat::Attack, 41)],
-        "hệ không khai thì chỉ có dòng chung"
+        "hệ không khai chỉ có dòng chung"
     );
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -719,6 +826,14 @@ fn fixed_lines_follow_the_config_and_are_checked() {
     assert!(out.iter().any(|e| e.contains("hệ 3 không có")), "{out:?}");
 
     let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    c.output.slots = Catalog::builtin()
+        .crafts
+        .iter()
+        .find(|c| c.id == 15)
+        .unwrap()
+        .output
+        .slots
+        .clone();
     c.output.roll = false;
     let mut out = Vec::new();
     problems(&cat, &mut out);
@@ -726,26 +841,160 @@ fn fixed_lines_follow_the_config_and_are_checked() {
         out.iter().any(|e| e.contains("chỉ dùng với roll = true")),
         "{out:?}"
     );
+    assert!(
+        out.iter().any(|e| e.contains("slots không dùng chung")),
+        "{out:?}"
+    );
+}
+
+#[test]
+fn slots_keep_their_order_and_each_random_line_has_its_own_pool() {
+    let mut cat = Catalog::builtin();
+    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    let one = |stat| RandomStat {
+        stat,
+        min: 7,
+        max: 9,
+    };
+    o.slots = vec![
+        LineSlot::Random {
+            pool: vec![one(Stat::Crit), one(Stat::Evasion)],
+        },
+        LineSlot::Fixed {
+            stat: Stat::Attack,
+            value: 32,
+        },
+        LineSlot::Random {
+            pool: vec![one(Stat::Crit), one(Stat::Hp)],
+        },
+    ];
+    let mut seen = std::collections::HashSet::new();
+    for seed in 0..100u16 {
+        let l = crate::gear::base_lines(&cat, 292, crate::gear::seeded_roll(seed, 2), 3);
+        assert_eq!(l.len(), 3, "{l:?}");
+        assert!([Stat::Crit, Stat::Evasion].contains(&l[0].0), "{l:?}");
+        assert_eq!(l[1], (Stat::Attack, 32));
+        assert!([Stat::Crit, Stat::Hp].contains(&l[2].0), "{l:?}");
+        assert_ne!(
+            l[0].0, l[2].0,
+            "không trùng chỉ số giữa hai dòng ngẫu nhiên"
+        );
+        assert!((7..=9).contains(&l[0].1) && (7..=9).contains(&l[2].1));
+        seen.insert((l[0].0, l[2].0));
+    }
+    assert_eq!(seen.len(), 3, "{seen:?}");
 }
 
 #[test]
 fn reelement_moves_a_fixed_ice_sword_to_the_lines_of_its_new_element() {
     let cat = Catalog::builtin();
-    let roll = crate::gear::fixed_roll(1);
+    // Hỏa → Thủy: dòng ngẫu nhiên là chỉ số đầu theo hạt (cùng vị trí dòng, `bare` thay dòng theo hệ bằng một dòng không
+    // nằm trong bộ bốc); giữ nguyên khi chỉ số đó không phải cường lực (hệ cũ) hay nội lực (hệ mới).
+    let mut bare = cat.clone();
+    bare.crafts
+        .iter_mut()
+        .find(|c| c.id == 15)
+        .unwrap()
+        .output
+        .slots[1] = LineSlot::Fixed {
+        stat: Stat::Hp,
+        value: 1,
+    };
+    let (mut kept, mut swapped) = (0, 0);
+    for seed in 0..200u16 {
+        let roll = crate::gear::seeded_roll(seed, 1);
+        let first = crate::gear::base_lines(&bare, 292, roll, 3)[2].0;
+        let before = crate::gear::base_lines(&cat, 292, roll, 3);
+        let moved = crate::gear::reelement_roll(&cat, 292, roll, 4);
+        assert_eq!(moved, crate::gear::seeded_roll(seed, 4));
+        let after = crate::gear::base_lines(&cat, 292, moved, 3);
+        assert_ice_lines(&after, 4);
+        if first == Stat::Power || first == Stat::Inner {
+            swapped += 1;
+        } else {
+            assert_eq!(before[2].0, first);
+            assert_eq!(
+                after[2], before[2],
+                "hạt {seed}: dòng ngẫu nhiên giữ nguyên"
+            );
+            kept += 1;
+        }
+    }
+    assert!(kept > 0 && swapped > 0, "{kept} {swapped}");
     assert_eq!(
-        crate::gear::reelement_roll(&cat, 292, roll, 4),
-        crate::gear::fixed_roll(4)
+        crate::gear::reelement_roll(&cat, 292, crate::gear::fixed_roll(1), 4),
+        crate::gear::fixed_roll(4),
+        "mã chưa có hạt vẫn chưa có hạt"
     );
     assert_eq!(
         crate::gear::reelement_roll(&cat, 292, 12_345, 4),
         12_345,
         "mã bốc thường giữ nguyên"
     );
+    let roll = crate::gear::seeded_roll(9, 1);
     assert_eq!(
         crate::gear::reelement_roll(&cat, 738, roll, 4),
         roll,
         "món khác không đổi mã"
     );
+}
+
+#[test]
+fn slots_are_checked() {
+    let mut cat = Catalog::builtin();
+    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    o.slots.push(LineSlot::Random { pool: Vec::new() });
+    o.slots.push(LineSlot::Random {
+        pool: vec![
+            RandomStat {
+                stat: Stat::Hp,
+                min: 5,
+                max: 2,
+            },
+            RandomStat {
+                stat: Stat::Crit,
+                min: 1,
+                max: 1,
+            },
+            RandomStat {
+                stat: Stat::Crit,
+                min: 1,
+                max: 1,
+            },
+        ],
+    });
+    o.slots.push(LineSlot::Element {
+        lines: vec![ElementLine {
+            element: 3,
+            stat: Stat::Hp,
+            value: 1,
+        }],
+    });
+    o.slots.push(LineSlot::Fixed {
+        stat: Stat::Attack,
+        value: 1,
+    });
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    for want in [
+        "dòng 4: dòng ngẫu nhiên cần",
+        "dòng 5: Hp",
+        "dòng 5: Crit",
+        "dòng 6: hệ 3",
+        "hệ 1: Attack trùng",
+    ] {
+        assert!(out.iter().any(|e| e.contains(want)), "{want}: {out:?}");
+    }
+    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    o.slots = (0..11)
+        .map(|i| LineSlot::Fixed {
+            stat: Stat::ALL[i],
+            value: 1,
+        })
+        .collect();
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.iter().any(|e| e.contains("tối đa 10 dòng")), "{out:?}");
 }
 
 #[test]

@@ -1273,13 +1273,24 @@ id = 15
 group = 2
 name = "Băng Kiếm"
 inputs = [[21, 50], [9, 50], [10, 50]]
-# Luôn Sử Thi, hệ của nhân vật chế; dòng 1 tấn công 30, dòng 2 và 3 theo hệ, mỗi dòng 22 (chỉ số tấn công của hệ + thể
-# lực) [project đặt 12/12 theo yêu cầu người dùng; game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi].
-# Trước 12/12: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi.
-output = { item = 292, roll = true, own_element = true, lines = [{ stat = "attack", value = 30 }], element_lines = [
-  { element = 1, lines = [{ stat = "power", value = 22 }, { stat = "vitality", value = 22 }] },
-  { element = 2, lines = [{ stat = "agility", value = 22 }, { stat = "vitality", value = 22 }] },
-  { element = 4, lines = [{ stat = "inner", value = 22 }, { stat = "vitality", value = 22 }] },
+# Luôn Sử Thi, hệ của nhân vật chế; dòng 1 tấn công 32, dòng 2 chỉ số tấn công của hệ 22, dòng 3 ngẫu nhiên một chỉ số
+# 22 khác hai dòng trên (cường lực, thân pháp, nội lực, thể lực, phòng thủ) [project đặt theo yêu cầu chủ game; game gốc
+# chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]. Các bản trước: 20 Băng Tâm + 30 Kim + 30 Huyết, hệ ngẫu nhiên, chỉ
+# số bốc như vũ khí cấp 51, Quý hay 10% Sử Thi; rồi tấn công 30 + chỉ số hệ 22 + thể lực 22 cố định.
+output = { item = 292, roll = true, own_element = true, slots = [
+  { kind = "fixed", stat = "attack", value = 32 },
+  { kind = "element", lines = [
+    { element = 1, stat = "power", value = 22 },
+    { element = 2, stat = "agility", value = 22 },
+    { element = 4, stat = "inner", value = 22 },
+  ] },
+  { kind = "random", pool = [
+    { stat = "power", min = 22, max = 22 },
+    { stat = "agility", min = 22, max = 22 },
+    { stat = "inner", min = 22, max = 22 },
+    { stat = "vitality", min = 22, max = 22 },
+    { stat = "defense", min = 22, max = 22 },
+  ] },
 ] }
 quality_weights = [0, 0, 0, 100]
 lock_from = [9, 10]

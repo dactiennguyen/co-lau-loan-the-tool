@@ -161,7 +161,7 @@ fn own_recipe(cat: &Catalog, item: u32) -> bool {
 }
 
 /// Một trang bị chế ra: hệ ngẫu nhiên (hay hệ nhân vật, `own_element`), mã bốc chỉ số riêng (món bốc được; món chỉ số
-/// cố định thì mã theo hệ), phẩm chất bốc theo [`CraftDef::quality_odds`].
+/// do công thức đặt thì mã theo hệ kèm hạt giống dòng ngẫu nhiên), phẩm chất bốc theo [`CraftDef::quality_odds`].
 fn rolled_gear(
     cat: &Catalog,
     c: &CraftDef,
@@ -177,7 +177,7 @@ fn rolled_gear(
         crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())]
     };
     let roll = if c.output.slot.is_none() && c.output.has_fixed_lines() {
-        crate::gear::fixed_roll(element)
+        crate::gear::new_seeded_roll(element, rng)
     } else if crate::gear::rollable(cat, item) {
         crate::gear::new_roll(rng)
     } else {

@@ -84,13 +84,18 @@ pub fn is_wing(cat: &Catalog, item_id: u32) -> bool {
 }
 
 /// Mã bốc cho món vừa vào túi hay có từ trước: cánh mã 0 (nhận từ nguồn không bốc chỉ số, hay có từ trước khi cánh
-/// có dòng) được bốc mới để có 3 dòng; món khác giữ nguyên.
+/// có dòng) được bốc mới để có 3 dòng; món chỉ số do công thức đặt chưa có hạt giống (chế khi công thức chưa có dòng
+/// ngẫu nhiên) được bốc hạt khi công thức có dòng ngẫu nhiên, giữ hệ; món khác giữ nguyên.
 pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
     if roll == 0 && is_wing(cat, item_id) && cat.gear.wing.lines > 0 {
-        new_roll(&mut Rng::from_os())
-    } else {
-        roll
+        return new_roll(&mut Rng::from_os());
     }
+    if let Some((NO_SEED, element)) = set_roll_parts(cat, roll) {
+        if fixed_craft(cat, item_id).is_some_and(|c| c.output.has_random_lines()) {
+            return new_seeded_roll(element, &mut Rng::from_os());
+        }
+    }
+    roll
 }
 
 /// Các dòng của cánh mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`, gốc
@@ -144,49 +149,83 @@ pub fn wing_lines(w: &WingRules, roll: u32, plus: u8) -> Vec<Line> {
     picked.into_iter().map(|(l, _)| l).collect()
 }
 
-/// Mã bốc mới cho một món vừa sinh ra (khác 0, ngoài dải [`FIXED_ROLL`]).
+/// Mã bốc mới cho một món vừa sinh ra (khác 0, ngoài dải [`SET_ROLL`]).
 pub fn new_roll(rng: &mut Rng) -> u32 {
-    (rng.next_u64() as u32).clamp(1, FIXED_ROLL - 1)
+    plain_roll(rng.next_u64() as u32)
 }
 
-/// Dải mã bốc của món chế có chỉ số cố định (`[[craft]] output.lines`, Băng Kiếm): byte thấp là hệ của món.
+/// Mã bốc thường từ số ngẫu nhiên `x`: khác 0, ngoài dải [`SET_ROLL`]. Số trong dải bỏ byte cao (không kẹp về một mã,
+/// để các món đó không cùng dòng).
+pub fn plain_roll(x: u32) -> u32 {
+    if x >= SET_ROLL { x & !SET_ROLL } else { x }.max(1)
+}
+
+/// Dải mã bốc của món chế có chỉ số do công thức đặt (`[[craft]] output.slots`, `lines`; Băng Kiếm): byte cao
+/// 0xFF, byte thấp là hệ của món, 16 bit giữa là hạt giống của dòng ngẫu nhiên. Hạt `0xFFFF` ([`FIXED_ROLL`]) là món
+/// chưa có hạt (chế khi công thức chỉ có dòng cố định): [`ensure_roll`] bốc hạt cho nó khi công thức có dòng ngẫu nhiên.
+pub const SET_ROLL: u32 = 0xFF00_0000;
+
+/// Mã bốc chưa có hạt giống: `FIXED_ROLL | hệ`.
 pub const FIXED_ROLL: u32 = 0xFFFF_FF00;
 
-/// Mã bốc của món chỉ số cố định hệ `element`.
+/// Hạt giống đánh dấu "chưa bốc" trong dải [`SET_ROLL`].
+const NO_SEED: u16 = 0xFFFF;
+
+/// Mã bốc chưa có hạt của món chỉ số do công thức đặt, hệ `element`.
 pub fn fixed_roll(element: u8) -> u32 {
     FIXED_ROLL | element as u32
 }
 
-/// Công thức cho món `item_id` chỉ số cố định (Băng Kiếm), nếu có.
+/// Mã bốc hạt `seed` (dưới `0xFFFF`), hệ `element`.
+pub fn seeded_roll(seed: u16, element: u8) -> u32 {
+    SET_ROLL | (seed.min(NO_SEED - 1) as u32) << 8 | element as u32
+}
+
+/// Mã bốc có hạt mới cho món hệ `element`.
+pub fn new_seeded_roll(element: u8, rng: &mut Rng) -> u32 {
+    seeded_roll(rng.below(NO_SEED as usize) as u16, element)
+}
+
+/// Hạt giống và hệ trong mã bốc dải [`SET_ROLL`]. Mã bốc thường cũ (Băng Kiếm chế trước khi có chỉ số cố định) rơi vào
+/// dải này mà byte thấp không phải hệ có thật thì vẫn là mã thường.
+fn set_roll_parts(cat: &Catalog, roll: u32) -> Option<(u16, u8)> {
+    let element = roll as u8;
+    (roll & SET_ROLL == SET_ROLL && cat.element(element).is_some())
+        .then_some(((roll >> 8) as u16, element))
+}
+
+/// Công thức cho món `item_id` chỉ số do công thức đặt (Băng Kiếm), nếu có.
 fn fixed_craft(cat: &Catalog, item_id: u32) -> Option<&crate::craft::CraftDef> {
     cat.crafts
         .iter()
         .find(|c| c.output.item == item_id && c.output.roll && c.output.has_fixed_lines())
 }
 
-/// Các dòng cố định của món `item_id` mã `roll`: món ra của một công thức có chỉ số cố định, mã trong dải [`FIXED_ROLL`].
+/// Các dòng của món `item_id` mã `roll` khi món là món ra của một công thức có chỉ số do công thức đặt, mã trong dải
+/// [`SET_ROLL`]: các dòng của công thức theo thứ tự ([`crate::craft::CraftOutput::lines_for`]); món chưa có hạt giống
+/// không có dòng ngẫu nhiên.
 pub fn fixed_lines(cat: &Catalog, item_id: u32, roll: u32) -> Option<Vec<(Stat, u32)>> {
-    if roll & FIXED_ROLL != FIXED_ROLL {
-        return None;
-    }
-    fixed_craft(cat, item_id).map(|c| c.output.fixed_lines(roll as u8))
+    let (seed, element) = set_roll_parts(cat, roll)?;
+    let o = &fixed_craft(cat, item_id)?.output;
+    Some(o.lines_for(element, (seed != NO_SEED).then_some(seed)))
 }
 
-/// Mã bốc cho một trang bị bốc được vừa sinh ra hệ `element` ngoài Chế tạo (admin thêm vào túi, gửi thư): món chỉ số cố
-/// định có hệ thật thì mã theo hệ, như món chế ra; còn lại bốc mới.
+/// Mã bốc cho một trang bị bốc được vừa sinh ra hệ `element` ngoài Chế tạo (admin thêm vào túi, gửi thư): món chỉ số do
+/// công thức đặt có hệ thật thì mã theo hệ kèm hạt mới, như món chế ra; còn lại bốc mới.
 pub fn roll_for(cat: &Catalog, item_id: u32, element: u8, rng: &mut Rng) -> u32 {
     if fixed_craft(cat, item_id).is_some() && cat.element(element).is_some() {
-        fixed_roll(element)
+        new_seeded_roll(element, rng)
     } else {
         new_roll(rng)
     }
 }
 
-/// Mã bốc sau khi Đổi hệ sang `element`: món chỉ số cố định đổi sang dòng của hệ mới, món khác giữ mã.
+/// Mã bốc sau khi Đổi hệ sang `element`: món chỉ số do công thức đặt đổi sang dòng theo hệ của hệ mới, giữ hạt giống
+/// (dòng ngẫu nhiên giữ nguyên, trừ dòng trùng chỉ số của hệ mới); món khác giữ mã.
 pub fn reelement_roll(cat: &Catalog, item_id: u32, roll: u32, element: u8) -> u32 {
-    match fixed_lines(cat, item_id, roll) {
-        Some(_) => fixed_roll(element),
-        None => roll,
+    match set_roll_parts(cat, roll) {
+        Some(_) if fixed_craft(cat, item_id).is_some() => roll & !0xFF | element as u32,
+        _ => roll,
     }
 }
 

@@ -1185,11 +1185,17 @@ const defaults: Record<ConfigKey, unknown> = {
       id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 50], [9, 50], [10, 50]], xu: 0, xu_khoa: false, level: 0, rate: 100,
       output: {
         item: 292, slot: null, level: 0, qty: 1, roll: true, own_element: true,
-        lines: [{ stat: "attack", value: 30 }],
-        element_lines: [
-          { element: 1, lines: [{ stat: "power", value: 22 }, { stat: "vitality", value: 22 }] },
-          { element: 2, lines: [{ stat: "agility", value: 22 }, { stat: "vitality", value: 22 }] },
-          { element: 4, lines: [{ stat: "inner", value: 22 }, { stat: "vitality", value: 22 }] },
+        slots: [
+          { kind: "fixed", stat: "attack", value: 32 },
+          {
+            kind: "element",
+            lines: [
+              { element: 1, stat: "power", value: 22 },
+              { element: 2, stat: "agility", value: 22 },
+              { element: 4, stat: "inner", value: 22 },
+            ],
+          },
+          { kind: "random", pool: (["power", "agility", "inner", "vitality", "defense"] as const).map((stat) => ({ stat, min: 22, max: 22 })) },
         ],
       },
       fail_lose: [], quality: 2, epic_rate: 0, quality_weights: [0, 0, 0, 100], locked: false, lock_from: [9, 10],
