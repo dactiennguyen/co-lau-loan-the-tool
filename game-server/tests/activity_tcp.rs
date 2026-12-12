@@ -40,6 +40,9 @@ const HELP: &str = "Điểm năng động tính theo tuần (bắt đầu 00:00 
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
+    // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame, test
+    // đọc đúng từng gói.
+    cat.lucky_flip.milestones.clear();
     cat.start = Start {
         map: 1,
         x: 336,
@@ -48,6 +51,10 @@ fn world() -> Catalog {
     cat.activity.slots = 1;
     assert_eq!(cat.activity.items.len(), 1);
     cat.activity.items[0].slots = 1;
+    // Số đo trên game gốc (world.toml mang số chủ game chọn, admin production 12/12: 50 Ken = 100.000 Xu / 120.000 Xu
+    // khóa, hạn mức 15.000 Xu mỗi 10 cấp): 50 Ken = 50.000 Xu / 55.000 Xu khóa, hạn mức 1.000 Xu mỗi 10 cấp.
+    (cat.luong_exchange.xu, cat.luong_exchange.xu_khoa) = (50_000, 55_000);
+    cat.activity.xu_per_10_levels = 1_000;
     cat
 }
 

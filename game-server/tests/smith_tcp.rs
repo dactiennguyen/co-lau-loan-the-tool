@@ -38,6 +38,8 @@ fn world() -> Catalog {
     }
     // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
+    // Không có đợt Lật hình (chủ game có mốc, admin production 12/12): không có LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
     cat
 }
 
@@ -359,10 +361,20 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         [
             (0, "Vũ khí [Xu]", 26),
             (7, "Vũ khí [Xu khóa]", 26),
-            (6, "Dược phẩm", 6),
-            (8, "Cửa hàng [Ken]", 21)
+            (6, "Dược phẩm", 7),
+            (8, "Cửa hàng [Ken]", 25)
         ]
     );
+    // Cửa hàng [Ken] chủ game chọn (admin production 12/12): giá mới, mọi dòng ra khoá (lock_rate 10.000).
+    let ken_price = |slot: u32| {
+        list.shops[3]
+            .rows
+            .iter()
+            .find(|r| r.slot == slot)
+            .unwrap()
+            .price
+    };
+    assert_eq!((ken_price(301), ken_price(304)), (5, 80));
     let drugs = &list.shops[2].rows;
     assert_eq!(
         (
@@ -382,11 +394,13 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let bought = slots(&got)[0].1.clone().unwrap();
     assert_eq!(
         row(&bought),
-        (35, 3, 0, false),
-        "dồn vào bùa sơ cấp còn lại"
+        (35, 2, 0, true),
+        "bùa mua ra khoá: không dồn vào bùa sơ cấp chưa khoá còn lại"
     );
-    assert_eq!(info(&got).character.luong, before.luong - 20);
-    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 8, 304, 1)).await;
+    let luong = info(&got).character.luong;
+    assert_eq!(luong, before.luong - 2 * 5);
+    let more = (luong / 80 + 1) as u16;
+    let got = exchange(&mut r, &mut w, c2s::BUY, &client::buy(106, 8, 304, more)).await;
     assert_eq!(notice(&got), "Không đủ Ken để thực hiện");
 
     walk(&mut r, &mut w, TAILOR).await;
@@ -408,11 +422,12 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         (m.name.as_str(), m.text.as_str()),
         ("Hương Lão Trần Bá", "Con muốn đổi gì.")
     );
+    // Chủ game chọn (admin production 12/12); game gốc [Đo] 50.000 Xu, 55.000 Xu khóa.
     assert_eq!(
         m.options,
         [
-            (0, "50 Ken nhận 50.000 Xu".to_string(), 50, 0, 50_000),
-            (1, "50 Ken nhận 55.000 Xu khóa".to_string(), 50, 1, 55_000)
+            (0, "50 Ken nhận 100.000 Xu".to_string(), 50, 0, 100_000),
+            (1, "50 Ken nhận 120.000 Xu khóa".to_string(), 50, 1, 120_000)
         ]
     );
     let got = exchange(
@@ -422,13 +437,13 @@ async fn smith_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         &client::luong_exchange(102, 1),
     )
     .await;
-    assert_eq!(notice(&got), "Bạn vừa nhận được 55.000 Xu khóa");
-    // Ken: 200 − 5 (Cẩn thận) − 20 (2 Bùa bảo vệ sơ cấp) − 50; Xu khóa: phí 10, 10, 23, 410, 3 Hoàn Linh Dược 3.000,
+    assert_eq!(notice(&got), "Bạn vừa nhận được 120.000 Xu khóa");
+    // Ken: 200 − 5 (Cẩn thận) − 10 (2 Bùa bảo vệ sơ cấp) − 50; Xu khóa: phí 10, 10, 23, 410, 3 Hoàn Linh Dược 3.000,
     // nhẫn 300.
     let c = info(&got).character;
     assert_eq!(
         (c.luong, c.xu_khoa),
-        (125, 100_000 - 10 - 10 - 23 - 410 - 3_000 - 300 + 55_000)
+        (135, 100_000 - 10 - 10 - 23 - 410 - 3_000 - 300 + 120_000)
     );
     let got = exchange(&mut r, &mut w, c2s::LUONG_MENU, &client::luong_menu(103)).await;
     assert_eq!(notice(&got), "Bà Tư Hạnh không đổi Ken");
@@ -540,7 +555,8 @@ async fn reelement_and_ring_merge() {
     )
     .await;
     let q = quote(&got);
-    assert_eq!((q.job, q.ready, q.rate), (5, true, 50));
+    // Chủ game chọn ghép nhẫn 70% (admin production 12/12; mặc định 50%).
+    assert_eq!((q.job, q.ready, q.rate), (5, true, 70));
     let got = exchange(
         &mut r,
         &mut w,
@@ -550,7 +566,7 @@ async fn reelement_and_ring_merge() {
     .await;
     let res = result(&got);
     assert_eq!(res.job, 5);
-    let won = smith::roll(&mut dice) < 50;
+    let won = smith::roll(&mut dice) < 70;
     assert_eq!(res.success, won);
     let bag = store.bag(id).await.unwrap();
     let ids: Vec<_> = bag.iter().map(|b| (b.item_id, b.locked)).collect();

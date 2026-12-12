@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::common::time::SECOND_MS;
-use crate::data::Catalog;
+use crate::data::{BattleRules, Catalog};
 
 /// Thứ Hai 2026-12-07 09:40 giờ Việt Nam (ms), như DP1.
 const NOW: u64 = 1_796_611_200_000;
@@ -84,8 +84,13 @@ fn the_builtin_rules_are_the_measured_ones() {
     let low = raid::mob_for(r, base, 60);
     assert_eq!(low.level, 60);
     assert!(low.hp < 2617 && low.attack < m.attack && low.defense <= m.defense);
-    // EXP gốc của quái cấp 124 (1.709) × 27,8% như 12 trận DP1 (486–500 với sao, giọt nước, Luyện binh 1).
-    assert_eq!(cat.mob_exp(&m) * r.exp_permille as u64 / 1000, 475);
+    // EXP gốc của quái cấp 124 (1.709, đường EXP đo trên game gốc) × 27,8% như 12 trận DP1 (486–500 với sao, giọt
+    // nước, Luyện binh 1).
+    let mut measured = cat.clone();
+    measured.battle = BattleRules::default();
+    assert_eq!(measured.mob_exp(&m) * r.exp_permille as u64 / 1000, 475);
+    // world.toml: đường EXP quái chủ game chọn (admin production 12/12, 0,5 × cấp^1,5 = 690) × 27,8%.
+    assert_eq!(cat.mob_exp(&m) * r.exp_permille as u64 / 1000, 191);
 }
 
 #[test]

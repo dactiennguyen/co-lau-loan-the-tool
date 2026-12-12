@@ -195,6 +195,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Ice_hearts_are_found_by_item_not_by_input_order()
+        {
+            // Admin production (12/12) lưu Băng Kiếm mã 25 với Huyết Thạch đứng đầu.
+            var recipe = R(25, 2, "Băng Kiếm", 0, 0, 100, (Blood, "Huyết Thạch", 50), (Gold, "Kim Thạch", 50), (Ice, "Băng Tâm", 50));
+            var b = new CraftBench(CraftKind.IceSword, new[] { recipe });
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Blood, 30), It(Ice, 2) });
+            Assert.AreEqual(CraftError.None, b.Put(0, bag.At(0), bag.At, bag.Have, 0).Error, "thiếu Huyết Thạch vẫn đặt được");
+            Assert.AreEqual("Cần 50 Băng Tâm (đang có 2)", CraftErrorText.Of(b.Put(1, bag.At(1), bag.At, bag.Have, 0), b.Text));
+        }
+
+        [Test]
         public void A_short_stack_is_not_ready_and_the_result_keeps_the_flag()
         {
             var bag = new Bag();

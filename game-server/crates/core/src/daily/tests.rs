@@ -51,25 +51,27 @@ fn hold(cat: &Catalog, p: &mut Player, kind: DailyKind) {
 
 #[test]
 fn rewards_follow_the_measured_tiers() {
-    // Đo (nhật ký app): cấp 31–36 → 727 EXP, 590 Xu khóa; 45–47 → 993, 700; 81–85 → 1.740, 1.010.
+    // world.toml: bảng mốc chủ game chọn (admin production 12/12), 3 mốc cấp 10 / 20 / 30, quá mốc cuối nội suy tiếp theo
+    // hai mốc cuối. Game gốc [Đo] (nhật ký app): cấp 31–36 → 727 EXP, 590 Xu khóa; 45–47 → 993, 700; 81–85 → 1.740,
+    // 1.010; 60 → 1.367, 855.
     let d = &Catalog::builtin().daily;
     let pair = |lv: u16| {
         let r = d.reward(lv);
-        assert_eq!(r.xu, 0, "bảng gốc không có Xu thường");
+        assert_eq!(r.xu, 0, "bảng chủ game không có Xu thường");
         (r.exp, r.xu_khoa)
     };
     for lv in [31, 32, 33, 36, 39] {
-        assert_eq!(pair(lv), (727, 590), "cấp {lv}");
+        assert_eq!(pair(lv), (2000, 10000), "cấp {lv}");
     }
-    assert_eq!(pair(45), (993, 700));
-    assert_eq!(pair(47), (993, 700));
-    assert_eq!(pair(85), (1740, 1010));
-    assert_eq!(pair(60), (1367, 855));
+    assert_eq!(pair(20), (1000, 4000));
+    assert_eq!(pair(45), (3000, 16000));
+    assert_eq!(pair(47), (3000, 16000));
+    assert_eq!(pair(85), (7000, 40000));
+    assert_eq!(pair(60), (5000, 28000));
     assert_eq!(pair(1), pair(10));
-    let (e10, x10) = pair(10);
-    assert!(e10 > 0 && e10 < 727 && x10 > 0 && x10 < 590, "{e10} {x10}");
+    assert_eq!(pair(10), (500, 2000));
     let (e100, x100) = pair(100);
-    assert!(e100 > 1740 && x100 > 1010);
+    assert!(e100 > 7000 && x100 > 40000);
 }
 
 #[test]

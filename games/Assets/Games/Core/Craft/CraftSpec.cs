@@ -15,6 +15,9 @@ namespace Games.Core.Craft
         /// <summary>Số ô nguyên liệu (<c>s2c/99</c> n, đo CR1): "abcd1001" trang bị 2, "abcd1006" cánh 5, "abcd1007" Băng Kiếm 5.</summary>
         public const int GearSlots = 2, WingsSlots = 5, IceSwordSlots = 5;
 
+        /// <summary>Băng Tâm (món 21): lời "Cần N Băng Tâm" của Băng Kiếm tìm theo mã, không theo thứ tự nguyên liệu server gửi.</summary>
+        public const int IceHeart = 21;
+
         /// <summary>Tiêu đề cửa sổ (chuỗi thứ ba của <c>s2c/99</c>).</summary>
         public static string TitleGear => L.T("craft.title.gear");
         public static string TitleWings => L.T("craft.title.wings");

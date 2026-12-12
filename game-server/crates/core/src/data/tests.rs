@@ -46,17 +46,18 @@ fn mobs_get_smarter_with_level_and_bosses_are_smartest() {
     let mut m = cat.mob(1).unwrap().clone();
     let smart = |m: &MobDef| crate::match3::smartness(cat.mob_ai(m));
     let mut last = 0.0;
-    for level in [1, 20, 40, 60, 120] {
+    // Một cấp trong mỗi bậc của world.toml (chủ game chọn, admin production 12/12): 1–10, 11–50, 51–100, 101–150, 151+
+    // khôn 10 / 50 / 70 / 80 / 90%. Trước đó (09/12) bậc 1–9 khôn 20%; game gốc [Đo] cấp 7–29: 33–45%.
+    for (level, want) in [(1, 0.10), (20, 0.50), (60, 0.70), (120, 0.80), (160, 0.90)] {
         m.level = level;
         assert!(smart(&m) > last, "cấp {level}");
+        assert!(
+            (smart(&m) - want).abs() < 0.01,
+            "cấp {level} khôn {want}: {}",
+            smart(&m)
+        );
         last = smart(&m);
     }
-    m.level = 1;
-    assert!(
-        (smart(&m) - 0.20).abs() < 0.01,
-        "bậc 1–9 khôn 20%: {}",
-        smart(&m)
-    );
     m.boss = true;
     assert_eq!(cat.mob_ai(&m), &cat.ai_boss);
     assert!(smart(&m) > last, "boss khôn nhất");

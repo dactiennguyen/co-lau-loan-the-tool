@@ -42,7 +42,8 @@ fn clock_pg() -> u64 {
     CLOCK_PG.load(Ordering::SeqCst)
 }
 
-/// Thế giới thật (có `[welfare]`).
+/// Thế giới thật (có `[welfare]`): bảng quà chủ game chọn (admin production 12/12), bảng gốc PL1 ở test của
+/// `game_core::welfare`.
 async fn server(store: Arc<dyn Store>, clock: Option<fn() -> u64>) -> std::net::SocketAddr {
     start(store, Catalog::builtin(), fixed_day, |s| match clock {
         Some(c) => s.with_clock(c),
@@ -155,7 +156,7 @@ async fn flow(
         ("2026-11", false, 20, 30, 0)
     );
     assert_eq!(i.reset_at, wf::next_reset(T));
-    assert_eq!(i.gifts.len(), 10);
+    assert_eq!(i.gifts.len(), 8);
     assert_eq!(i.statuses(wf::MONTH), [0; 4]);
     assert_eq!(i.statuses(wf::LEVEL), [0; 7]);
     assert_eq!(i.statuses(wf::ONLINE), [0; 4]);
@@ -166,9 +167,9 @@ async fn flow(
     let r = result(&got);
     assert!(r.ok, "{r:?}");
     assert_eq!(r.what, wf::CHECK_IN);
-    let pick = wf::day_pick(10, me, wf::day_of(T), 42);
-    assert_eq!(r.pick as usize, pick);
     let cat = Catalog::builtin();
+    let pick = wf::day_pick(cat.welfare.day.len(), me, wf::day_of(T), 42);
+    assert_eq!(r.pick as usize, pick);
     let g = &cat.welfare.day[pick];
     assert_eq!(
         r.text,
@@ -218,10 +219,10 @@ async fn flow(
     let got = ask(&mut a, c2s::WELFARE_OPEN, &[]).await;
     assert_eq!(info(&got).statuses(wf::LEVEL), [1, 1, 1, 1, 1, 0, 0]);
     assert_eq!(dots(&got), Some(DOT_LEVEL));
-    // Hai gói Nhận liền nhau: chỉ gói đầu được. So phần tăng, không so tổng: quà điểm danh ở trên theo mã nhân vật
-    // (`day_pick`), trên PostgreSQL mã đổi mỗi lần chạy và có ngày ra 5 Kim Đan Dược (10001).
+    // Hai gói Nhận liền nhau: chỉ gói đầu được. So phần tăng, không so tổng: quà điểm danh, quà online ở trên cũng vào
+    // túi và ví (quà điểm danh theo mã nhân vật, `day_pick`; trên PostgreSQL mã đổi mỗi lần chạy).
     let before = st.character(user).await.unwrap().unwrap().xu_khoa;
-    let (transmute, pills) = (count(st, me, 617).await, count(st, me, 10001).await);
+    let (stones, eggs) = (count(st, me, 414).await, count(st, me, 10003).await);
     client::write_frame(
         &mut a.1,
         c2s::WELFARE_CLAIM,
@@ -238,10 +239,11 @@ async fn flow(
     assert_eq!(results[0].claimed, [303, 304, 305, 306, 307]);
     assert_eq!(results[0].text, "Đã nhận 5 phần thưởng");
     assert_eq!((results[1].ok, results[1].text.as_str()), (false, NOTHING));
+    // Mốc 303–307: 10.000 + 20.000 + 30.000 + 40.000 + 50.000 Xu khóa, Đá cấp 4 10 + 15 + 20, Trứng Gà 5 + 10 + 15 + 20.
     let c = st.character(user).await.unwrap().unwrap();
-    assert_eq!(c.xu_khoa, before + 25_000);
-    assert_eq!(count(st, me, 617).await, transmute + 1);
-    assert_eq!(count(st, me, 10001).await, pills + 10);
+    assert_eq!(c.xu_khoa, before + 150_000);
+    assert_eq!(count(st, me, 414).await, stones + 45);
+    assert_eq!(count(st, me, 10003).await, eggs + 50);
 
     // Túi đầy: mốc giữ lại, không mất.
     clock.store(T + 60 * MIN, Ordering::SeqCst);
@@ -255,7 +257,7 @@ async fn flow(
     let stones = count(st, me, 415).await;
     let got = ask(&mut a, c2s::WELFARE_CLAIM, &welfare::claim(wf::ONLINE, 48)).await;
     assert_eq!(result(&got).claimed, [48]);
-    assert_eq!(count(st, me, 415).await, stones + 1);
+    assert_eq!(count(st, me, 415).await, stones + 2);
     assert!(!all(&got, s2c::BAG_SLOTS).is_empty() || !all(&got, s2c::BAG).is_empty());
 
     // Mã mốc lạ: chỉ bị báo; gói sai bố cục: đóng kết nối.
@@ -405,9 +407,9 @@ async fn race(store: Arc<dyn Store>, id: i64) {
         .update_player(id, Box::new(|q| p = q.clone()))
         .await
         .unwrap();
-    assert_eq!(p.character.xu_khoa, 25_000);
+    assert_eq!(p.character.xu_khoa, 150_000);
     assert_eq!(p.welfare.level_claimed, [303, 304, 305, 306, 307]);
-    assert_eq!(game_core::items::count(&p.bag, 617), 1);
+    assert_eq!(game_core::items::count(&p.bag, 10003), 50);
 }
 
 #[tokio::test]

@@ -32,6 +32,9 @@ fn rows(labels: &[&str]) -> Rows {
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
+    // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame, test
+    // đọc đúng từng gói.
+    cat.lucky_flip.milestones.clear();
     cat.start = Start {
         map: 1,
         x: 336,

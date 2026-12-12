@@ -23,6 +23,8 @@ fn world() -> Catalog {
         y: SMITH.1,
     };
     cat.welfare = Default::default();
+    // Không có đợt Lật hình (chủ game có mốc, admin production 12/12): không có LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
     cat
 }
 
@@ -76,7 +78,8 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
     assert_eq!(list.len(), 27);
-    // Vũ khí Bậc IV (project đặt): cấp 151, 48 + 48 nguyên liệu Bậc 4, 300.000 Xu, ra vũ khí cấp 151.
+    // Vũ khí Bậc IV: cấp 151, 300.000 Xu, ra vũ khí cấp 151; chủ game chọn 48 + 48 nguyên liệu Bậc 3 (admin production
+    // 12/12; bản trước trên main: Bậc 4, 601 + 607).
     let weapon4 = list.iter().find(|c| c.name == "Vũ khí Bậc IV").unwrap();
     assert_eq!(
         (
@@ -92,11 +95,12 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(
         weapon4.inputs,
         [
-            (601, "Quặng Bậc 4".to_string(), 48),
-            (607, "Gỗ Bậc 4".to_string(), 48)
+            (600, "Quặng Bậc 3".to_string(), 48),
+            (606, "Gỗ Bậc 3".to_string(), 48)
         ]
     );
     // Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền (project đặt): cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
+    // Áo Bậc IV mã 29 (admin production 12/12; trước là 25).
     for (id, name, slot, a, b) in [
         (
             24,
@@ -106,7 +110,7 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
             (613, "Linh Thạch Bậc 4"),
         ),
         (
-            25,
+            29,
             "Áo Bậc IV",
             EquipSlot::Armor,
             (595, "Da Bậc 4"),
@@ -187,8 +191,9 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let c = store.character(user).await.unwrap().unwrap();
     let b = store.bag(c.id).await.unwrap();
     let made = b.iter().find(|x| x.item_id == items[0]).unwrap();
+    // Chủ game chọn Hiếm 40%, Quý 40%, Sử Thi 20% (admin production 12/12; bản trước luôn Quý).
     assert!(
-        !made.locked && made.quality == 2 && made.roll != 0,
+        !made.locked && (1..=3).contains(&made.quality) && made.roll != 0,
         "{made:?}"
     );
     assert_eq!(b.iter().find(|x| x.item_id == 598).unwrap().qty, 62);
@@ -209,10 +214,6 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let b = store.bag(c.id).await.unwrap();
     assert!(b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
 
-    // Băng Kiếm thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12, project đặt].
-    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(15, 1)).await;
-    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
-    assert_eq!(notices(&got), ["Cần 50 Băng Tâm (đang có 2)"]);
     // Đổi Băng Tâm (16) không còn.
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
     assert_eq!(notices(&got), ["Không có công thức này"]);
@@ -228,6 +229,21 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_LIST));
     assert!(notices(&got)[0].starts_with("Hãy lại gần"));
+
+    // Băng Kiếm (mã 25, admin production 12/12; trước là 15) thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12,
+    // project đặt]. Để cuối: `lacking()` lấy nguyên liệu đầu làm Băng Tâm, mà chủ game lưu Huyết Thạch đầu nên câu này
+    // hỏng (lỗi code, chưa sửa).
+    let got = exchange(
+        &mut r,
+        &mut w,
+        c2s::MOVE,
+        &client::move_to(SMITH.0, SMITH.1),
+    )
+    .await;
+    assert!(got.is_empty());
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(25, 1)).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
+    assert_eq!(notices(&got), ["Cần 50 Băng Tâm (đang có 2)"]);
 }
 
 #[tokio::test]

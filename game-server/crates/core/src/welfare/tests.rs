@@ -6,8 +6,63 @@ use crate::model::{BagItem, Character};
 const T: u64 = 1_795_143_600_000;
 const MIN: u64 = 60_000;
 
+/// world.toml với bảng quà Phúc lợi đo trên game gốc ([`original`]): các con số PL1 (akaito) của test cơ chế đo theo bảng
+/// này.
 fn cat() -> Catalog {
-    Catalog::builtin()
+    let mut cat = Catalog::builtin();
+    cat.welfare = original();
+    cat
+}
+
+/// Bảng quà Phúc lợi của game gốc [Đo PL1]. world.toml từ 12/12 mang bảng chủ game chọn (admin production 12/12), kiểm ở
+/// `data_matches_the_owner_table`.
+fn original() -> WelfareRules {
+    // (mã, need, Xu khóa, món).
+    type Row<'a> = (u32, u32, u64, &'a [(u32, u16)]);
+    let ms = |rows: &[Row]| -> Vec<Milestone> {
+        rows.iter()
+            .map(|&(id, need, xu_khoa, items)| Milestone {
+                id,
+                need,
+                gift: gift(xu_khoa, items),
+            })
+            .collect()
+    };
+    WelfareRules {
+        day: vec![
+            gift(1_500, &[]),
+            gift(3_000, &[]),
+            gift(0, &[(0, 5)]),
+            gift(0, &[(10001, 5)]),
+            gift(0, &[(10002, 5)]),
+            gift(0, &[(415, 2)]),
+            gift(0, &[(416, 1)]),
+            gift(0, &[(417, 1)]),
+            gift(0, &[(39, 1)]),
+            gift(0, &[(7, 1)]),
+        ],
+        month: ms(&[
+            (299, 7, 0, &[(39, 1)]),
+            (300, 14, 0, &[(417, 1)]),
+            (301, 21, 0, &[(35, 1)]),
+            (302, 28, 0, &[(7, 1), (39, 1)]),
+        ]),
+        level: ms(&[
+            (303, 10, 25_000, &[]),
+            (304, 21, 0, &[(7, 1)]),
+            (305, 30, 0, &[(0, 10), (10001, 10)]),
+            (306, 40, 0, &[(7, 1)]),
+            (307, 51, 0, &[(617, 1)]),
+            (308, 75, 0, &[(419, 3)]),
+            (309, 101, 0, &[(36, 1)]),
+        ]),
+        online: ms(&[
+            (47, 30, 5_000, &[]),
+            (48, 60, 0, &[(415, 1)]),
+            (49, 120, 10_000, &[]),
+            (50, 180, 0, &[(416, 1)]),
+        ]),
+    }
 }
 
 /// Quà viết thành chữ như câu tiếng Việt (câu thật do i18n ghép, test ở crate `game-i18n`).
@@ -92,23 +147,9 @@ fn clock_is_vietnam_time() {
 
 #[test]
 fn data_matches_the_original_game() {
+    // Bảng gốc [Đo PL1] (`original`) viết thành chữ như cửa sổ Phúc lợi của game gốc.
     let cat = cat();
     let r = &cat.welfare;
-    assert_eq!(
-        r.day,
-        [
-            gift(1_500, &[]),
-            gift(3_000, &[]),
-            gift(0, &[(0, 5)]),
-            gift(0, &[(10001, 5)]),
-            gift(0, &[(10002, 5)]),
-            gift(0, &[(415, 2)]),
-            gift(0, &[(416, 1)]),
-            gift(0, &[(417, 1)]),
-            gift(0, &[(39, 1)]),
-            gift(0, &[(7, 1)]),
-        ]
-    );
     let names: Vec<String> = r.day.iter().map(|g| plain(&g.text(&cat))).collect();
     assert_eq!(
         names,
@@ -163,6 +204,55 @@ fn data_matches_the_original_game() {
             (50, 180, "1 Đá cấp 6"),
         ])
     );
+}
+
+#[test]
+fn data_matches_the_owner_table() {
+    // world.toml: bảng chủ game chọn (admin production 12/12), khác bảng gốc ở `original`.
+    let cat = Catalog::builtin();
+    let r = &cat.welfare;
+    assert_eq!(r.day, vec![gift(0, &[(7, 1)]); 8]);
+    let rows = |ms: &[Milestone]| -> Vec<(u32, u32, String)> {
+        ms.iter()
+            .map(|m| (m.id, m.need, plain(&m.gift.text(&cat))))
+            .collect()
+    };
+    let own = |v: &[(u32, u32, &str)]| -> Vec<(u32, u32, String)> {
+        v.iter().map(|&(a, b, c)| (a, b, c.to_string())).collect()
+    };
+    assert_eq!(
+        rows(&r.month),
+        own(&[
+            (299, 7, "1 Vé may mắn"),
+            (300, 14, "1 Đá cấp 7"),
+            (301, 21, "1 Bùa bảo vệ sơ cấp"),
+            (302, 28, "1 Bùa bảo vệ sơ cấp, 1 Vé may mắn"),
+        ])
+    );
+    assert_eq!(
+        rows(&r.level),
+        own(&[
+            (303, 10, "10.000 Xu khóa, 20 Đá cấp 2, 5 Trứng Gà"),
+            (304, 21, "20.000 Xu khóa, 10 Đá cấp 4, 10 Trứng Gà"),
+            (305, 30, "30.000 Xu khóa, 15 Đá cấp 4, 15 Trứng Gà"),
+            (306, 40, "40.000 Xu khóa, 20 Đá cấp 4, 20 Trứng Gà"),
+            (307, 51, "50.000 Xu khóa, 1 Bùa bảo vệ sơ cấp, 25 Đá cấp 5"),
+            (308, 75, "1 Bùa bảo vệ trung cấp, 40 Đá cấp 5"),
+            (309, 101, "2 Bùa bảo vệ trung cấp, 50 Đá cấp 5"),
+        ])
+    );
+    assert_eq!(
+        rows(&r.online),
+        own(&[
+            (47, 30, "5.000 Xu khóa, 1 Đá cấp 5"),
+            (48, 60, "10.000 Xu khóa, 2 Đá cấp 5"),
+            (49, 120, "15.000 Xu khóa, 3 Đá cấp 5"),
+            (50, 180, "20.000 Xu khóa, 4 Đá cấp 5"),
+        ])
+    );
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
 }
 
 #[test]

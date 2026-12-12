@@ -1018,7 +1018,10 @@ async fn a_level_mail_change_sends_the_new_gift() {
 #[tokio::test]
 async fn a_gear_change_resends_character_info_to_online_players() {
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
-    let cat = market_world();
+    let mut cat = market_world();
+    // % phẩm chất game gốc (Hiếm 100%) để bản sửa 300% đúng gấp ba; world.toml mang số chủ game chọn (admin production
+    // 12/12: 100, 110, 120, 130).
+    cat.gear.quality_percent = [100, 100, 115, 130];
     let weapon = cat
         .items
         .iter()

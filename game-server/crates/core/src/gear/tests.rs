@@ -25,7 +25,33 @@ fn r(stat: Stat, min: u32, max: u32) -> StatRange {
     }
 }
 
+/// Hệ số phẩm chất của game gốc (Thường, Hiếm, Quý, Sử Thi) [Đo: 638/638 bản ghi]. world.toml giờ là số chủ game chọn
+/// (admin production 12/12: [100, 110, 120, 130]); test cơ chế và số đo trên đồ Hiếm đặt lại bảng này cho dễ đọc.
+const GOC_QUALITY: [u32; 4] = [100, 100, 115, 130];
+
+/// Bộ cùng hệ và thưởng đúng hệ như world.toml trước 12/12 (bậc 4 món +8%, bậc 6 món +4%; đúng hệ Quý, Sử Thi +5%), để
+/// test cơ chế không theo số chủ game chọn (admin production 12/12: bậc 2/4/6 món +2/4/6%, Sử Thi đúng hệ +10%).
+fn old_sets(mut cat: Catalog) -> Catalog {
+    cat.gear.sets = vec![
+        SetTier {
+            need: 4,
+            attack_percent: 8,
+            hp_percent: 8,
+            min_quality: 2,
+        },
+        SetTier {
+            need: 6,
+            attack_percent: 4,
+            hp_percent: 4,
+            min_quality: 2,
+        },
+    ];
+    cat.gear.element_match_percent = [0, 0, 5, 5];
+    cat
+}
+
 fn with_kind(mut cat: Catalog) -> Catalog {
+    cat.gear.quality_percent = GOC_QUALITY;
     cat.gear
         .kinds
         .retain(|k| !(k.slot == EquipSlot::Weapon && k.tier == 51));
@@ -127,6 +153,7 @@ fn quality_scales_every_line() {
 #[test]
 fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent() {
     let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     cat.gear.plus = vec![PlusRow {
         tier: 51,
         stat: Stat::Defense,
@@ -149,8 +176,10 @@ fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent
 
 #[test]
 fn builtin_plus_table_matches_the_measured_tier_51_items() {
-    // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6.
-    let cat = Catalog::builtin();
+    // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6. Đồ Hiếm game
+    // gốc ×100%; world.toml giờ ×110% (chủ game chọn, admin production 12/12) nên đặt lại hệ số game gốc.
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     let worn: [(Stat, u32, u32); 9] = [
         (Stat::Defense, 43, 50), // Vòng Anh Hùng
         (Stat::Agility, 47, 54), // Vòng Anh Hùng, dòng phụ
@@ -173,7 +202,9 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
         .find(|k| k.slot == EquipSlot::Shoes && k.tier == 51)
         .unwrap();
     let hp = shoes.pool.iter().find(|r| r.stat == Stat::Hp).unwrap();
-    assert!((hp.min..=hp.max).contains(&(483 - 255)));
+    // Chủ game chọn (admin production 12/12) sinh lực Giày bậc 51 81–162; game gốc [Đo] 157–228, chứa gốc 483 − 255 = 228
+    // của Giày Anh Hùng.
+    assert_eq!((hp.min, hp.max), (81, 162));
 }
 
 /// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt).
@@ -183,8 +214,10 @@ fn x13(v: u32) -> u32 {
 
 #[test]
 fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
-    // Project đặt: vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3.
-    let cat = Catalog::builtin();
+    // Project đặt: vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3. Số bốc so
+    // với khoảng của bảng nên dùng hệ số Hiếm game gốc ×100% (world.toml: ×110%, chủ game chọn).
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     let find = |tier| {
         cat.gear
             .kinds
@@ -254,8 +287,54 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
 #[test]
 fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
     // Project đặt: Nón, Áo, Giày, Nhẫn, Dây chuyền cấp 151 (48 món 750–797 của 6 bộ 151) bốc như ô đó bậc 101, khoảng chính
-    // và mọi khoảng phụ × 1,3, cùng số dòng phụ, cùng dòng always và weight (như vũ khí bậc 151).
-    let cat = Catalog::builtin();
+    // và mọi khoảng phụ × 1,3, cùng số dòng phụ, cùng dòng always và weight (như vũ khí bậc 151). Dòng phụ bậc 101 của các
+    // ô này trong world.toml giờ là số chủ game chọn (admin production 12/12), bậc 151 vẫn × 1,3 của dòng phụ bậc 101 game
+    // gốc [Đo] dưới đây (stat, min, max, weight, always). Số bốc so với khoảng của bảng: hệ số Hiếm game gốc ×100%.
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
+    let goc101 = |slot| -> Vec<(Stat, u32, u32, u32, bool)> {
+        use Stat::*;
+        match slot {
+            EquipSlot::Hat => vec![
+                (Hp, 171, 281, 1, true),
+                (Power, 7, 13, 9, false),
+                (Inner, 7, 13, 4, false),
+                (Agility, 7, 13, 2, false),
+                (Vitality, 7, 13, 8, false),
+            ],
+            EquipSlot::Armor => vec![
+                (Hp, 142, 236, 1, true),
+                (Power, 4, 8, 10, false),
+                (Inner, 4, 8, 2, false),
+                (Agility, 4, 8, 10, false),
+                (Vitality, 4, 8, 7, false),
+            ],
+            EquipSlot::Shoes => vec![
+                (Agility, 7, 13, 1, true),
+                (Hp, 173, 276, 9, false),
+                (Vitality, 7, 13, 12, false),
+                (Inner, 7, 13, 2, false),
+                (Power, 7, 13, 1, false),
+                (Crit, 1, 1, 1, false),
+            ],
+            EquipSlot::Ring => vec![
+                (Crit, 2, 4, 1, true),
+                (Hp, 354, 518, 12, false),
+                (Power, 19, 31, 1, false),
+                (Inner, 19, 31, 1, false),
+                (Agility, 19, 31, 1, false),
+                (Vitality, 19, 31, 2, false),
+            ],
+            _ => vec![
+                (Crit, 2, 4, 1, true),
+                (Hp, 339, 479, 3, false),
+                (Power, 19, 31, 6, false),
+                (Inner, 19, 31, 3, false),
+                (Agility, 19, 31, 1, false),
+                (Vitality, 19, 31, 1, false),
+            ],
+        }
+    };
     let find = |slot, tier| {
         cat.gear
             .kinds
@@ -278,15 +357,11 @@ fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
             (x13(k101.main.min), x13(k101.main.max))
         );
         assert_eq!((k151.main.min, k151.main.max), main, "{slot:?}");
-        assert_eq!(k151.pool.len(), k101.pool.len());
-        for (a, b) in k101.pool.iter().zip(&k151.pool) {
-            assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
-            assert_eq!(
-                (b.min, b.max),
-                (x13(a.min), x13(a.max)),
-                "{slot:?} {:?}",
-                a.stat
-            );
+        let goc = goc101(slot);
+        assert_eq!(k151.pool.len(), goc.len(), "{slot:?}");
+        for (&(stat, min, max, weight, always), b) in goc.iter().zip(&k151.pool) {
+            assert_eq!((b.stat, b.weight, b.always), (stat, weight, always));
+            assert_eq!((b.min, b.max), (x13(min), x13(max)), "{slot:?} {stat:?}");
         }
     }
     // Mọi ô trang bị có bậc 151, trừ cánh và thú cưng (bảng riêng).
@@ -549,7 +624,7 @@ fn huge_plus_values_are_refused_and_never_wrap() {
 
 #[test]
 fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
-    let cat = Catalog::builtin();
+    let cat = old_sets(Catalog::builtin());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;
@@ -576,7 +651,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
         (5, true, 4, 4, true)
     );
     assert_eq!((b.set_attack_percent, b.set_hp_percent), (8, 8));
-    // Bậc 6 món của mặc định: món tính vào cả hai bậc, bậc đang chạy là 4.
+    // Bậc 6 món của bảng cũ: món tính vào cả hai bậc, bậc đang chạy là 4.
     let needs: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
     assert_eq!(needs, vec![(4, 4), (6, 4)]);
     assert_eq!(b.active_need, 4);
@@ -606,7 +681,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
 /// một món khác hệ đếm món cùng hệ nhân vật, luôn tắt.
 #[test]
 fn only_items_of_the_character_element_make_a_set() {
-    let cat = Catalog::builtin();
+    let cat = old_sets(Catalog::builtin());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;

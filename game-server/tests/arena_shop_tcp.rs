@@ -12,6 +12,7 @@ use game_core::common::Date;
 use game_core::data::{Catalog, Start};
 use game_core::layout::Layouts;
 use game_core::model::BagItem;
+use game_core::shops::ShopRowDef;
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client::{self, BagRow};
 use game_storage::{MemoryStore, PgStore, Store};
@@ -49,6 +50,26 @@ fn world() -> Catalog {
     };
     // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
+    // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
+    // Bảng đo DT1, DS1 (726 Võ sĩ Lôi Đài: giá, lượt project đặt); world.toml mang bảng chủ game chọn (admin production
+    // 12/12: Đá cấp 5 giá 10, 100 lần mỗi tuần, thêm Bùa, Trứng, ...).
+    let row = |slot, item, price, week| ShopRowDef {
+        slot,
+        item,
+        price,
+        currency: None,
+        lock_rate: None,
+        week,
+    };
+    cat.shops.iter_mut().find(|s| s.id == SHOP).unwrap().rows = vec![
+        row(STONE5, 415, 3, 3),
+        row(1_000_000_012, 416, 10, 3),
+        row(1_000_000_004, 21, 10, 10),
+        row(1_000_000_005, 16, 20, 3),
+        row(EXP_BOOK, 7, 36, 1),
+        row(1_000_000_011, 726, 30, 1),
+    ];
     cat
 }
 

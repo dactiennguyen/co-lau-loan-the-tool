@@ -269,12 +269,17 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
             .map(|r| (r.items.clone(), r.chance, r.unlocked))
             .collect::<Vec<_>>()
     };
-    // world.toml: quái Luyện Ngục rơi theo bảng riêng (có Linh Châu, bảng chung không có), quái ngoài theo bảng chung.
+    // world.toml: quái Luyện Ngục rơi theo bảng riêng, quái ngoài theo bảng chung. Bảng riêng chủ game chọn (admin
+    // production 12/12) không còn Linh Châu (trước đó có, bảng chung không có): so với chính quái đó khi M18 không còn
+    // là tầng Luyện Ngục (rơi theo bảng chung cùng cấp).
     let out_shared = rows(&cat, outside);
     let ln_toml = rows(&cat, ln);
     assert!(!cat.luyen_nguc.drop_bands.is_empty() && !out_shared.is_empty());
+    let mut plain = cat.clone();
+    plain.luyen_nguc.floors.clear();
+    let ln_shared = rows(&plain, ln);
     assert!(
-        ln_toml.iter().any(|(items, _, _)| items.contains(&18)),
+        !ln_toml.is_empty() && !ln_shared.is_empty() && ln_toml != ln_shared,
         "{ln_toml:?}"
     );
     assert!(cat

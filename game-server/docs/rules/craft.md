@@ -34,17 +34,17 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 | 1–3 | Nón Bậc I, II, III | 24 Da + 24 Linh Thạch Bậc 1, 2, 3 | 1.710 Xu khóa hoặc Xu / 18.900 Xu / 64.300 Xu | 21, 51, 101 | 100% | một Nón ngẫu nhiên cấp 21, 51, 101 |
 | 24 | Nón Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nón cấp 151 đúng giới của 6 bộ 151 (750–797) |
 | 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
-| 25 | Áo Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
+| 29 | Áo Bậc IV (project đặt; mã 25 trước 12/12) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
 | 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
-| 23 | Vũ khí Bậc IV (project đặt 11/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (từ 12/12; trước là Bậc 3) | 300.000 Xu (chỉ Xu) | 151 | 100% | một trong 5 vũ khí cấp 151 (738, 740–743; không ra Bảo Liên Đăng 739) |
+| 23 | Vũ khí Bậc IV (project đặt 11/12; số theo admin production 12/12) | 48 Quặng Bậc 3 + 48 Gỗ Bậc 3 | 300.000 Xu (chỉ Xu) | 151 | 100% | một vũ khí ngẫu nhiên cấp 151 như Bậc I–III |
 | 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
 | 26 | Nhẫn Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nhẫn cấp 151 của 6 bộ 151 (chung hai giới; không ra Nhẫn Luyện Ngục 748, 749) |
 | 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
 | 27 | Giày Bậc IV (project đặt) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Giày cấp 151 đúng giới của 6 bộ 151 |
 | 20–22 | Dây chuyền Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Dây chuyền |
 | 28 | Dây chuyền Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Dây Chuyền cấp 151 của 6 bộ 151 (chung hai giới) |
-| 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 50% | Cánh Tiên / Cánh Quỷ |
-| 15 | Băng Kiếm | 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch (project đặt 12/12; trước đó 20 + 30 + 30) | không | | 100% | Băng Kiếm Sử Thi, hệ nhân vật, chỉ số cố định |
+| 13, 14 | Cánh Tiên, Cánh Quỷ | 1 Lông Vũ / Vuốt Quỷ + 100 Kim Thạch + 100 Huyết Thạch | không | | 100% (chủ game chọn; game gốc 50%) | Cánh Tiên / Cánh Quỷ |
+| 25 | Băng Kiếm (mã 15 trước 12/12, đổi theo admin production) | 50 Huyết Thạch + 50 Kim Thạch + 50 Băng Tâm (project đặt 12/12; trước đó 20 + 30 + 30) | không | | 100% | Băng Kiếm Sử Thi, hệ nhân vật, chỉ số cố định theo hệ (tấn công 32, chỉ số hệ 22, bốn chỉ số còn lại 1) |
 
 Mã nguyên liệu: Da 592–595, Quặng 598–601, Gỗ 604–607, Linh Thạch 610–613 (Bậc 1, 2, 3, 4); Kim Thạch 9, Huyết Thạch 10,
 Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
@@ -59,15 +59,16 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 - **Khoá**: "Dùng Xu khóa thì trang bị chế ra khoá giao dịch" [Đo CR1 menu] → trả Xu khóa thì món ra khoá. Trả Xu thì món
   ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
-  chất **Quý** [Đoán: một mẫu O1 Quý] hay 10% **Sử Thi** (`quality_weights = [0, 0, 90, 10]`, project đặt; admin chia được
-  cả 4 phẩm chất), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
+  chất Hiếm 40%, Quý 40%, Sử Thi 20% cho Bậc I–III (`quality_weights = [0, 4000, 4000, 2000]`, chủ game chọn trong admin,
+  world.toml theo từ 12/12; trước đó Quý [Đoán: một mẫu O1 Quý] hay 10% Sử Thi = `[0, 0, 90, 10]`, Bậc IV của Nón, Áo,
+  Nhẫn, Giày, Dây chuyền vẫn dùng), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món có công thức riêng (Băng Kiếm 292) không nằm trong danh sách bốc của Vũ khí Bậc II
-  [project đặt 05/12 theo yêu cầu người dùng]. **Vũ khí Bậc IV** (mã 23) [project đặt 11/12, chủ game chốt]: 48 Quặng Bậc 4 +
-  48 Gỗ Bậc 4 (chủ game đổi từ Bậc 3 ngày 12/12; rơi ở rương Luyện Ngục tầng 5–6), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một trong 5 vũ khí cấp 151 của bản làm lại, mỗi món 20%
-  (`output.items`: Phán Quan Bút 738, Nhật Nguyệt Luân 740, Nhuyễn Tiên 741, Băng Long Kiếm 742, Đại Đao Yển Nguyệt 743; cả 5
-  là món chung hai giới). Bảo Liên Đăng 739 không còn ra từ công thức [chủ game bỏ 12/12]; món vẫn giữ, ai đã có vẫn dùng,
-  admin vẫn tặng được. Hệ ngẫu nhiên, Quý hay 10% Sử Thi như các bậc khác, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
+  [project đặt 05/12 theo yêu cầu người dùng]. **Vũ khí Bậc IV** (mã 23) [project đặt 11/12; số theo admin production, world.toml
+  theo từ 12/12]: 48 Quặng Bậc 3 + 48 Gỗ Bậc 3 (600, 606), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một vũ khí
+  ngẫu nhiên cấp 151 như Bậc I–III (không có `output.items`, nên mọi vũ khí cấp 151 không cố định đều có thể ra). Trước đó
+  (commit 66cbfba2, chưa lên production) công thức chỉ bốc 5 vũ khí 738, 740–743 mỗi món 20%, không ra Bảo Liên Đăng 739,
+  nguyên liệu Bậc 4. Hệ ngẫu nhiên, phẩm chất như Bậc I–III, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
   ([items.md](items.md#chỉ-số-riêng-từng-món)). **Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền** (mã 24–28) [project đặt]:
   như Bậc III của loại đó, nguyên liệu đổi sang Bậc 4 cùng họ (Da 595, Quặng 601, Gỗ 607, Linh Thạch 613; Nón Da + Linh
   Thạch, Áo, Giày Da + Gỗ, Nhẫn, Dây chuyền Quặng + Linh Thạch) × 48, 300.000 Xu như Vũ khí Bậc IV, cần cấp 151; ra một món
@@ -82,11 +83,12 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   Kim Thạch hay Huyết Thạch khoá thì cánh ra khoá. Cánh mặc vào ô cánh (ô `wing`, [items.md](items.md)).
 - Băng Kiếm [Đo CR1 lời cửa sổ]: "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", như cánh. Băng Tâm
   khoá không làm Băng Kiếm khoá (lời chỉ nói Kim, Huyết; OPEN). **Món ra** [project đặt 12/12 theo yêu cầu người dùng;
-  game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: luôn Sử Thi (`quality_weights = [0, 0, 0, 100]`), hệ
-  của nhân vật chế (`output.own_element`). Chỉ số theo `output.slots`: dòng 1 cố định tấn công 32, dòng 2 theo hệ 22 (Hỏa
-  cường lực, Lôi thân pháp, Thủy nội lực), dòng 3 ngẫu nhiên một chỉ số 22 trong cường lực, thân pháp, nội lực, thể lực,
-  phòng thủ, khác hai dòng trên [chủ game sửa trong admin; dòng ngẫu nhiên theo yêu cầu chủ game sau khi thấy kiếm 6 dòng
-  cố định]. Số là số người chơi thấy ở +0, không nhân phẩm chất; cường hoá cộng như mọi vũ khí cấp 51. Mã bốc của món: byte
+  game gốc chưa chế thật, bảng vật phẩm chỉ có Băng Kiếm hệ Lôi]: luôn Sử Thi (`quality_weights = [0, 0, 0, 10000]`), hệ
+  của nhân vật chế (`output.own_element`). world.toml (từ 12/12, theo admin production, mã công thức 25) lưu chỉ số kiểu
+  `output.element_lines`: mỗi hệ 6 dòng cố định, tấn công 32, chỉ số hệ 22 (Hỏa cường lực, Lôi thân pháp, Thủy nội lực),
+  bốn chỉ số còn lại 1. Server còn đọc được kiểu `output.slots` (dòng cố định / theo hệ / ngẫu nhiên): bản 2324a71a dùng
+  dòng 1 tấn công 32, dòng 2 theo hệ 22, dòng 3 ngẫu nhiên một chỉ số 22 khác hai dòng trên [dòng ngẫu nhiên theo yêu cầu
+  chủ game sau khi thấy kiếm 6 dòng cố định]; chủ game chưa lưu kiểu đó trên production. Số là số người chơi thấy ở +0, không nhân phẩm chất; cường hoá cộng như mọi vũ khí cấp 51. Mã bốc của món: byte
   cao `0xFF`, byte thấp là hệ, 16 bit giữa là hạt giống dòng ngẫu nhiên (`gear::seeded_roll`); nên mỗi thanh giữ dòng ngẫu
   nhiên của nó, Đổi hệ đổi dòng theo hệ sang hệ mới mà giữ hạt, và sửa dòng trong admin thì mọi thanh đã chế đổi theo. Nhân
   vật chưa có hệ (hệ 0) thì bốc hệ như cũ. Admin thêm vào túi hay gửi thư một Băng Kiếm có hệ cũng ra chỉ số như món chế,

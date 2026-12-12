@@ -791,14 +791,8 @@ fn split_and_transmute() {
 #[test]
 fn rules_from_the_catalog_change_rate_fee_and_limits() {
     let mut cat = Catalog::builtin();
-    // world.toml chỉ khai npc: mọi số khác là mặc định đo từ game gốc.
-    assert_eq!(
-        SmithRules {
-            npc: cat.smith.npc,
-            ..SmithRules::default()
-        },
-        cat.smith
-    );
+    // world.toml là bảng chủ game chọn (admin production 12/12), khác số mặc định đo từ game gốc ở vài chỗ.
+    assert_eq!(owner_smith(), cat.smith);
     cat.smith.steps[0].need = 3;
     cat.smith.steps[0].fee_ring = 77;
     cat.smith.careful = (2, 1);
@@ -1151,7 +1145,9 @@ fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
 
 #[test]
 fn ring_merge_takes_two_full_rings_of_one_tier() {
-    let cat = Catalog::builtin();
+    // Chủ game chọn ghép nhẫn 70% (admin production 12/12); test đặt lại 50% mặc định để số bốc 50 / 49 ra thua / thắng.
+    let mut cat = Catalog::builtin();
+    cat.smith.ring_rate = 50;
     let mut p = player(&cat);
     let full = |p: &mut Player, slot: u8, item: u32, locked: bool| {
         put(p, slot, item, 1, 0, locked);
@@ -1654,19 +1650,29 @@ fn bad_spirit_rules_are_reported() {
     );
 }
 
-/// `[smith]` của `data/world.toml` (sinh bằng `tools/smith-to-toml.py`) đúng bằng số mặc định trong code; file chỉ khai
-/// `npc` (như trước 04/12) vẫn ra đúng các số đó.
+/// `[smith]` chủ game chọn (admin production 12/12): như số mặc định trong code, trừ +3→+4 … +5→+6 tính R theo loại
+/// món kiểu cấp cao (`typed`, không dùng R riêng đo được của nón, áo, vũ khí) và ghép nhẫn 70% (mặc định 50%).
+fn owner_smith() -> SmithRules {
+    let mut s = SmithRules {
+        npc: 161,
+        ring_rate: 70,
+        ..SmithRules::default()
+    };
+    for step in &mut s.steps[3..6] {
+        (step.typed, step.need_armor, step.need_weapon) = (true, 0, 0);
+    }
+    s
+}
+
+/// `[smith]` của `data/world.toml` là bảng chủ game chọn (chép từ admin production 12/12, trước đó sinh bằng
+/// `tools/smith-to-toml.py` đúng bằng số mặc định trong code); file chỉ khai `npc` (như trước 04/12) vẫn ra đúng số mặc
+/// định.
 #[test]
 fn the_world_smith_table_equals_the_code_defaults() {
     let world = Catalog::builtin().smith;
-    assert_eq!(
-        world,
-        SmithRules {
-            npc: 161,
-            ..SmithRules::default()
-        }
-    );
-    assert_eq!(world.steps, DEFAULT_STEPS.to_vec());
+    assert_eq!(world, owner_smith());
+    assert_eq!(world.steps[..3], DEFAULT_STEPS[..3]);
+    assert_eq!(world.steps[6..], DEFAULT_STEPS[6..]);
     let begin = crate::data::BUILTIN
         .find("# ---- Pháp sư: sinh bằng")
         .expect("có dòng đánh dấu đầu");
@@ -1678,7 +1684,13 @@ fn the_world_smith_table_equals_the_code_defaults() {
         &crate::data::BUILTIN[..begin],
         &crate::data::BUILTIN[end..]
     );
-    assert_eq!(Catalog::parse(&old).unwrap().smith, world);
+    assert_eq!(
+        Catalog::parse(&old).unwrap().smith,
+        SmithRules {
+            npc: 161,
+            ..SmithRules::default()
+        }
+    );
 }
 
 fn unlocked(item: u32) -> ActionItem {

@@ -48,7 +48,7 @@ namespace Games.Dev
             var types = new (string name, int first, int slot, int a, int b, ulong[] fees, int tier4)[]
             {
                 ("Nón", 1, 2, 592, 610, new ulong[] { 1710, 18900, 64300 }, 24),
-                ("Áo", 4, 1, 592, 604, new ulong[] { 1890, 20800, 70700 }, 25),
+                ("Áo", 4, 1, 592, 604, new ulong[] { 1890, 20800, 70700 }, 29),
                 ("Vũ khí", 7, 0, 598, 604, new ulong[] { 2400, 26500, 90000 }, 23),
                 ("Nhẫn", 10, 4, 598, 610, new ulong[] { 2140, 23700, 80400 }, 26),
                 ("Giày", 17, 3, 592, 604, new ulong[] { 1890, 20800, 70700 }, 27),
@@ -62,15 +62,17 @@ namespace Games.Dev
                 for (int k = 0; k < 3; k++)
                     list.Add((t.first + k, 0, $"{t.name} Bậc {roman[k]}", new[] { (t.a + k, 24), (t.b + k, 24) }, t.fees[k], k == 0, levels[k], 100, 0,
                         t.slot, levels[k], null, false));
-                // Bậc IV (world.toml [[craft]] 23–28, project đặt): mọi loại, cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
-                list.Add((t.tier4, 0, $"{t.name} Bậc IV", new[] { (t.a + 3, 48), (t.b + 3, 48) }, 300000, false, 151, 100, 0, t.slot, 151, null, false));
+                // Bậc IV (world.toml [[craft]] 23, 24, 26–29, project đặt): mọi loại, cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ
+                // (vũ khí: Bậc 3, như admin production 12/12), 300.000 Xu.
+                int up = t.tier4 == 23 ? 2 : 3;
+                list.Add((t.tier4, 0, $"{t.name} Bậc IV", new[] { (t.a + up, 48), (t.b + up, 48) }, 300000, false, 151, 100, 0, t.slot, 151, null, false));
             }
-            list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 393, CraftRecipe.NoSlot, 0,
+            list.Add((13, 1, "Cánh Tiên", new[] { (13, 1), (9, 100), (10, 100) }, 0, false, 0, 100, 393, CraftRecipe.NoSlot, 0,
                 new[] { (13, 1), (9, 50), (10, 50) }, true));
-            list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 50, 396, CraftRecipe.NoSlot, 0,
+            list.Add((14, 1, "Cánh Quỷ", new[] { (14, 1), (9, 100), (10, 100) }, 0, false, 0, 100, 396, CraftRecipe.NoSlot, 0,
                 new[] { (14, 1), (9, 50), (10, 50) }, true));
-            // Băng Kiếm (world.toml [[craft]] 15, project đặt 12/12): 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch.
-            list.Add((15, 2, "Băng Kiếm", new[] { (21, 50), (9, 50), (10, 50) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
+            // Băng Kiếm (world.toml [[craft]] 25 như admin production, project đặt 12/12): 50 Băng Tâm + 50 Kim Thạch + 50 Huyết Thạch.
+            list.Add((25, 2, "Băng Kiếm", new[] { (21, 50), (9, 50), (10, 50) }, 0, false, 0, 100, 292, CraftRecipe.NoSlot, 0, null, true));
             return list.ToArray();
         }
 

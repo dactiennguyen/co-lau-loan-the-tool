@@ -7,6 +7,14 @@ fn cat() -> Catalog {
     Catalog::builtin()
 }
 
+/// `cat()` với bảng Mở hộp trong code (`open::defaults`, số đo game gốc): `[[open]]` của world.toml mang bảng chủ game chọn
+/// (admin production 12/12), test cảnh báo và kiểm tra cần đúng các món đã đo.
+fn measured_opens() -> Catalog {
+    let mut c = cat();
+    c.opens = crate::open::defaults();
+    c
+}
+
 #[test]
 fn every_key_round_trips_through_json() {
     let c = cat();
@@ -157,8 +165,10 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
 fn exported_toml_reads_back() {
     let def = cat();
     let mut c = def.clone();
+    // Nhóm rơi của world.toml dùng `entries` (chủ game chọn, admin production 12/12): lấy món qua `pool`.
+    let item = c.drop_bands[0].chests[0].groups[0].pool(&c)[0];
     c.mobs[0].drops = vec![crate::data::Drop {
-        item: c.drop_bands[0].chests[0].groups[0].items[0],
+        item,
         qty: 2,
         chance: 0.25,
         unlocked: 0.0,
@@ -588,7 +598,7 @@ fn default_canonical_is_stable_sorted_and_follows_world_toml() {
 #[test]
 fn open_patch_replaces_the_tables_and_each_check_refuses() {
     use crate::open::{OpenDef, OpenGift};
-    let def = cat();
+    let def = measured_opens();
     assert_eq!(def.opens[0].item, 10003);
     let mut opens = def.opens.clone();
     opens[0].fee = 777;
@@ -681,7 +691,7 @@ fn open_patch_replaces_the_tables_and_each_check_refuses() {
 #[test]
 fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     use crate::open::{expected_value, OpenGift};
-    let def = cat();
+    let def = measured_opens();
     assert!(warnings(OPEN, &def, &def).is_empty());
     let mut next = def.clone();
     // Trứng Gà: Trứng Linh Điểu 7/1000 → 100/1093 (≈ 13 lần).
@@ -717,8 +727,9 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     use crate::open::unit_value;
     assert_eq!(
         unit_value(&def, 10002),
-        Some(73.0),
-        "Búa Sửa Chữa 73 Xu ở Dược phẩm"
+        // Chủ game chọn (admin production 12/12); game gốc [Đo] 73 Xu.
+        Some(100.0),
+        "Búa Sửa Chữa 100 Xu ở Dược phẩm"
     );
     assert_eq!(unit_value(&def, 416), None, "Đá cấp 6");
     assert_eq!(unit_value(&def, 41), Some(1.0));
@@ -728,7 +739,7 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
 
 #[test]
 fn open_warnings_flag_xu_khoa_boxes_that_may_give_unlocked_gifts() {
-    let def = cat();
+    let def = measured_opens();
     let mut next = def.clone();
     // Trứng Gà trả Xu khóa: Búa 40% không khoá thì cảnh báo; Trứng Thần Ưng trả Xu thì không.
     assert_eq!(next.opens[0].item, 10003);
@@ -1011,8 +1022,28 @@ fn mob_drops_carry_the_none_weight_and_old_lists_stay_the_same() {
     let back = reset(&next, &def, MOB_DROPS).unwrap();
     assert_eq!(back.mob(boss.id).unwrap().drop_none, boss.drop_none);
 
-    // Dấu mặc định như trước khi có `drop_none`, `unlocked`: chỉ là danh sách `drops` của mọi quái.
-    let old: BTreeMap<u32, Vec<Drop>> = def.mobs.iter().map(|m| (m.id, m.drops.clone())).collect();
+    // Dấu mặc định như trước khi có `drop_none`, `unlocked`: danh sách `drops` của mọi quái có `drop_none` = 0. Chỉ boss
+    // 287 có `drop_none` (chủ game chọn, admin production 12/12): quái đó mang `{drops, none}`.
+    let with_none: Vec<u32> = def
+        .mobs
+        .iter()
+        .filter(|m| m.drop_none != 0.0)
+        .map(|m| m.id)
+        .collect();
+    assert_eq!(with_none, [287]);
+    let old: BTreeMap<u32, Value> = def
+        .mobs
+        .iter()
+        .map(|m| {
+            let drops = serde_json::to_value(&m.drops).unwrap();
+            let v = if m.drop_none == 0.0 {
+                drops
+            } else {
+                json!({ "drops": drops, "none": m.drop_none })
+            };
+            (m.id, v)
+        })
+        .collect();
     let mut want = String::new();
     canonical(&serde_json::to_value(old).unwrap(), &mut want);
     assert_eq!(default_canonical(MOB_DROPS, &def), Some(want));
@@ -1093,10 +1124,11 @@ fn a_saved_battle_patch_with_the_dropped_xu_per_gold_still_applies() {
 fn mob_ai_patch_replaces_the_tiers_and_the_boss() {
     let def = cat();
     let mut v = Patch::current(MOB_AI, &def, &def).unwrap().to_json();
+    // Chủ game chọn (admin production 12/12); bản đo game gốc bậc đầu 1–9.
     assert_eq!(
         v["tiers"][0]["max_level"],
-        json!(9),
-        "bậc 1–9 có sẵn trong world.toml"
+        json!(10),
+        "bậc 1–10 có sẵn trong world.toml"
     );
     assert_eq!(v["tiers"].as_array().unwrap().len(), 5);
     let mut mob = def
@@ -1115,7 +1147,7 @@ fn mob_ai_patch_replaces_the_tiers_and_the_boss() {
     assert_eq!(
         next.mob_ai(&mob),
         &next.ai_tiers[1].ai,
-        "cấp 5 sang bậc tới 29"
+        "cấp 5 sang bậc tới 50"
     );
     mob.level = 3;
     assert_eq!(next.mob_ai(&mob).extra_turn, 9.5);

@@ -57,7 +57,9 @@ fn world_boss_fights_without_the_level_gap() {
         .iter()
         .find(|m| m.name == "Bạch Hổ Thống Lĩnh")
         .unwrap();
-    let r = &cat.battle;
+    // Luật đo trên game gốc (level_gap 0,0175, defense_k 200): [battle] của world.toml mang số chủ game chọn (admin
+    // production 12/12), test giữ luật gốc để đo được cơ chế bỏ chênh cấp.
+    let r = &BattleRules::default();
     let p = Fighter {
         level: 68,
         attack: 350,

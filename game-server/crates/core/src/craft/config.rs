@@ -307,6 +307,8 @@ impl CraftDef {
 pub const GROUP_GEAR: u8 = 0;
 pub const GROUP_WINGS: u8 = 1;
 pub const GROUP_ICE_SWORD: u8 = 2;
+/// Băng Tâm, nguyên liệu chính của Băng Kiếm: lời "Cần N Băng Tâm" tìm món này trong `inputs`, không theo thứ tự dòng.
+pub const ICE_HEART: u32 = 21;
 
 const INPUTS_MAX: usize = 8;
 const QTY_MAX: u16 = 999;

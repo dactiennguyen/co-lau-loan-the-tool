@@ -76,7 +76,10 @@ fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> GameError {
         GROUP_GEAR => CraftError::LackGear,
         GROUP_ICE_SWORD => {
             // [Đo CR1] "Cần 20 Băng Tâm (đang có 2)"; thiếu Kim, Huyết thì câu chung (project đặt).
-            let (id, q) = c.inputs[0];
+            // Tìm Băng Tâm theo mã: admin lưu `inputs` theo thứ tự nào cũng được.
+            let Some(&(id, q)) = c.inputs.iter().find(|&&(id, _)| id == ICE_HEART) else {
+                return general().into();
+            };
             let have = items::count(&p.bag, id);
             if have < q as u32 {
                 return CraftError::NeedMore {

@@ -799,8 +799,9 @@ fn welfare_packets() {
     p.character.level = 54;
     let done = wf::check_in(&cat, &mut p, T, 0, &mut Outcome::default()).unwrap();
     let v = wf::view(&cat, &p, Some(T), T + 45 * 60_000);
-    check("WelfareInfo", &info_body(&cat, &v), "len:1036 head:0007323032362d313101141e00080000000001a1f9e692800a00000000000005 fnv:ee0ff7ab5fe93655");
-    check("WelfareResult(check-in)", &result_body(&done), "00010030c49069e1bb836d2064616e68206e67c3a0792032303a206e68e1baad6e2035204b696d20c490616e2044c6b0e1bba3630300");
+    // Bảng quà chủ game chọn (admin production 12/12): 8 quà ngày đều 1 Tăng Kinh Nghiệm, mốc có cả Xu khóa và món.
+    check("WelfareInfo", &info_body(&cat, &v), "len:1213 head:0007323032362d313101141e00080000000001a1f9e692800800000000000000 fnv:6bde5f9093bfebe1");
+    check("WelfareResult(check-in)", &result_body(&done), "00010033c49069e1bb836d2064616e68206e67c3a0792032303a206e68e1baad6e20312054c4836e67204b696e68204e676869e1bb876d0200");
     let claimed = wf::Done {
         what: wf::ONLINE,
         ok: true,

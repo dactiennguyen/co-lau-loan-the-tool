@@ -197,10 +197,20 @@ fn an_old_arena_patch_without_titles_or_fame_takes_world_toml() {
     assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
     let next = patched(&def, &def, &p).unwrap();
     assert_eq!(next.arena.titles, def.arena.titles);
-    assert_eq!(next.arena.ranked.weekly_rewards, {
+    // Thẻ lấy lại được thêm vào cuối món từng bậc; world.toml (chủ game chọn, admin production 12/12) để thẻ giữa danh sách
+    // nên so không theo thứ tự món.
+    let sorted = |mut w: Vec<crate::arena::ranked::WeeklyTier>| {
+        for t in &mut w {
+            for items in &mut t.items {
+                items.sort_by_key(|r| r.item);
+            }
+        }
+        w
+    };
+    assert_eq!(sorted(next.arena.ranked.weekly_rewards.clone()), {
         let mut w = def.arena.ranked.weekly_rewards.clone();
         w[0].xu[0] = 31_000;
-        w
+        sorted(w)
     });
     assert!(!next.arena.missing.any());
 }
@@ -381,12 +391,13 @@ fn gear_patch_carries_the_wing_rules() {
 fn ground_numbers_edit_and_xu_khoa_stays() {
     let def = cat();
     let mut v = Patch::current(GROUND, &def, &def).unwrap().to_json();
+    // Chủ game chọn (admin production 12/12); game gốc protect_secs 16, expire_secs 600.
     assert_eq!(
         v,
-        json!({"protect_secs": 16, "expire_secs": 600, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
+        json!({"protect_secs": 15, "expire_secs": 20, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
     );
-    v["protect_secs"] = json!(30);
-    v["expire_secs"] = json!(300);
+    v["protect_secs"] = json!(10);
+    v["expire_secs"] = json!(12);
     v["max_per_map"] = json!(150);
     v["spacing"] = json!(40);
     let p = Patch::from_json(GROUND, &v).unwrap();
@@ -399,12 +410,12 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
             next.ground.max_per_map,
             next.ground.spacing
         ),
-        (30, 300, 150, 40)
+        (10, 12, 150, 40)
     );
     let w = warnings(GROUND, &next, &def);
     assert_eq!(w.len(), 3, "{w:?}");
     assert!(
-        w[0].contains("expire_secs 300 nhỏ hơn world.toml (600)"),
+        w[0].contains("expire_secs 12 nhỏ hơn world.toml (20)"),
         "{w:?}"
     );
 
@@ -444,9 +455,11 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
 fn a_gear_patch_refreshes_gear_level_rows() {
     let def = cat();
     let mut c = def.clone();
-    // Nhóm "Trang bị cấp 1" của Rương đồ.
-    c.drop_bands[0].chests[0].groups[1].items.clear();
-    c.drop_bands[0].chests[0].groups[1].gear_level = Some(1);
+    // Nhóm trang bị cấp 1 của Rương đồ; world.toml (chủ game chọn, admin production 12/12) liệt kê từng món ở `entries`.
+    let g = &mut c.drop_bands[0].chests[0].groups[1];
+    g.items.clear();
+    g.entries.clear();
+    g.gear_level = Some(1);
     c.refresh_gear_pools();
     assert!(c.problems().is_empty(), "{:?}", c.problems());
     let level1 = crate::ground::gear_of_level(&c, 1);
@@ -564,8 +577,9 @@ fn battle_skill_crit_edits_and_checks() {
             def.battle.skill_crit_multiplier,
             def.battle.skill_crit_on_k
         ),
-        (0, 100, 1.5, true),
-        "world.toml giữ luật game gốc"
+        // Chủ game chọn (admin production 12/12); game gốc (0, 100, 1.5, true).
+        (100, 100, 1.2, true),
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
     for k in [
@@ -640,9 +654,10 @@ fn battle_skill_crit_edits_and_checks() {
 #[test]
 fn battle_skill_miss_edits_and_checks() {
     let def = cat();
+    // Chủ game chọn (admin production 12/12); game gốc 0.
     assert_eq!(
-        def.battle.skill_miss_rate, 0,
-        "world.toml giữ luật game gốc"
+        def.battle.skill_miss_rate, 100,
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
     assert!(v.get("skill_miss_rate").is_some(), "trang quản trị thấy ô");
@@ -673,11 +688,16 @@ fn battle_miss_formula_edits_and_checks() {
             def.battle.miss_min,
             def.battle.miss_max
         ),
-        (crate::data::MissMode::Logistic, 0, 100),
-        "world.toml giữ luật game gốc"
+        // Chủ game chọn (admin production 12/12); game gốc (Logistic, 0, 100).
+        (crate::data::MissMode::Ratio, 5, 50),
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
-    assert_eq!(v["miss_mode"], json!("logistic"), "trang quản trị thấy ô");
+    assert_eq!(v["miss_mode"], json!("ratio"), "trang quản trị thấy ô");
+    let mut logistic = v.clone();
+    logistic["miss_mode"] = json!("logistic");
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &logistic).unwrap()).unwrap();
+    assert_eq!(next.battle.miss_mode, crate::data::MissMode::Logistic);
     v["miss_mode"] = json!("ratio");
     v["miss_k"] = json!(2.5);
     v["miss_min"] = json!(2);
@@ -726,13 +746,18 @@ fn battle_miss_formula_edits_and_checks() {
 #[test]
 fn battle_crit_formula_edits_and_checks() {
     let def = cat();
+    // Chủ game chọn (admin production 12/12); game gốc `flat`.
     assert_eq!(
         def.battle.crit_mode,
-        crate::data::CritMode::Flat,
-        "world.toml giữ luật game gốc"
+        crate::data::CritMode::Ratio,
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
-    assert_eq!(v["crit_mode"], json!("flat"), "trang quản trị thấy ô");
+    assert_eq!(v["crit_mode"], json!("ratio"), "trang quản trị thấy ô");
+    let mut flat = v.clone();
+    flat["crit_mode"] = json!("flat");
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &flat).unwrap()).unwrap();
+    assert_eq!(next.battle.crit_mode, crate::data::CritMode::Flat);
     v["crit_mode"] = json!("ratio");
     v["crit_k"] = json!(80.0);
     let next = patched(&def, &def, &Patch::from_json(BATTLE, &v).unwrap()).unwrap();

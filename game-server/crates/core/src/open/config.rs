@@ -421,7 +421,8 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
 }
 
 /// Bảng mặc định trong code: dùng khi `world.toml` không khai `[[open]]` nào (bỏ bảng có món không có trong dữ liệu).
-/// Giống hệt `[[open]]` của `data/world.toml` (test `the_builtin_world_uses_the_code_tables`). Trứng Gà, Linh Điểu đo; trứng
+/// Cùng các hộp, cùng thứ tự với `[[open]]` của `data/world.toml`; từ 12/12 world.toml theo admin production nên 10003,
+/// 10004, 5, 17, 744, 745 có số của chủ game (test `the_builtin_world_uses_the_code_tables`). Trứng Gà, Linh Điểu đo; trứng
 /// khác, Bình Huyết Linh, các rương suy luận 04/12 (docs/rules/open.md#bảng-suy-luận).
 pub fn defaults() -> Vec<OpenDef> {
     let item = OpenGift::item;

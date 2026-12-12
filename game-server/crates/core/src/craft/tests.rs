@@ -31,6 +31,58 @@ fn at_smith(cat: &Catalog, level: u16, xu: u64, bag: &[(u32, u16)]) -> Player {
     }
 }
 
+/// Mã công thức Băng Kiếm (chủ game chọn, admin production 12/12; trước là 15).
+const ICE_SWORD: u16 = 25;
+
+/// Bảng có sẵn, Băng Kiếm đổi sang dòng theo `slots` (bản trên main trước 12/12): tấn công 32, chỉ số hệ 22, một dòng ngẫu
+/// nhiên 22 khác hai dòng đó. Bảng chủ game (admin production) chỉ có dòng cố định, các test dòng ngẫu nhiên dùng bảng này.
+fn ice_cat() -> Catalog {
+    let mut cat = Catalog::builtin();
+    let o = &mut cat
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .output;
+    o.lines.clear();
+    o.element_lines.clear();
+    let line = |element, stat| ElementLine {
+        element,
+        stat,
+        value: 22,
+    };
+    let pick = |stat| RandomStat {
+        stat,
+        min: 22,
+        max: 22,
+    };
+    o.slots = vec![
+        LineSlot::Fixed {
+            stat: Stat::Attack,
+            value: 32,
+        },
+        LineSlot::Element {
+            lines: vec![
+                line(1, Stat::Power),
+                line(2, Stat::Agility),
+                line(4, Stat::Inner),
+            ],
+        },
+        LineSlot::Random {
+            pool: [
+                Stat::Power,
+                Stat::Agility,
+                Stat::Inner,
+                Stat::Vitality,
+                Stat::Defense,
+            ]
+            .map(pick)
+            .to_vec(),
+        },
+    ];
+    cat
+}
+
 fn lock(p: &mut Player, item_id: u32) {
     for b in p.bag.iter_mut().filter(|b| b.item_id == item_id) {
         b.locked = true;
@@ -40,7 +92,8 @@ fn lock(p: &mut Player, item_id: u32) {
 #[test]
 fn the_builtin_recipes_are_the_cr1_ones() {
     let cat = Catalog::builtin();
-    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Bậc IV của 6 loại (23–28, project đặt).
+    // 6 loại × 3 bậc, 2 cánh, Băng Kiếm; Đổi Băng Tâm (16) không còn [Đo CR1]; Bậc IV của 6 loại (23, 24, 26–29, project đặt;
+    // Áo Bậc IV mã 29, Băng Kiếm mã 25 theo admin production 12/12).
     assert_eq!(cat.crafts.len(), 27);
     assert!(def(&cat, 16).is_none());
     assert!(cat.crafts.iter().all(|c| c.group <= GROUP_ICE_SWORD));
@@ -74,11 +127,35 @@ fn the_builtin_recipes_are_the_cr1_ones() {
     for c in cat.crafts.iter().filter(|c| c.group == GROUP_GEAR) {
         assert_eq!(c.xu_khoa, c.level == 21, "{}", c.name);
     }
-    for id in [13, 14, 15] {
+    for id in [13, 14] {
         assert_eq!(def(&cat, id).unwrap().lock_from, [9, 10]);
     }
+    // Chủ game chọn (admin production 12/12): cánh 100%; game gốc [Đo CR1] 50%.
     let wing = def(&cat, 13).unwrap();
-    assert_eq!((wing.rate, wing.output.item), (50, 393));
+    assert_eq!((wing.rate, wing.output.item), (100, 393));
+    // Băng Kiếm mã 25 (chủ game chọn, admin production 12/12; trước là 15): Huyết, Kim, Băng Tâm mỗi thứ 50, khoá theo cả
+    // ba; dòng cố định theo hệ (cách lưu cũ `element_lines`): tấn công 32, chỉ số hệ 22, bốn chỉ số còn lại 1.
+    assert!(def(&cat, 15).is_none());
+    let ice = def(&cat, ICE_SWORD).unwrap();
+    assert_eq!(
+        (ice.name.as_str(), ice.group, ice.rate),
+        ("Băng Kiếm", GROUP_ICE_SWORD, 100)
+    );
+    assert_eq!(ice.inputs, [(10, 50), (9, 50), (21, 50)]);
+    assert_eq!(ice.lock_from, [10, 9, 21]);
+    assert_eq!(ice.quality_odds(), [0, 0, 0, 10_000]);
+    assert!(ice.output.roll && ice.output.own_element && !ice.output.has_random_lines());
+    assert_eq!(
+        ice.output.fixed_lines(1),
+        [
+            (Stat::Attack, 32),
+            (Stat::Power, 22),
+            (Stat::Agility, 1),
+            (Stat::Inner, 1),
+            (Stat::Vitality, 1),
+            (Stat::Defense, 1)
+        ]
+    );
     let mut out = Vec::new();
     problems(&cat, &mut out);
     assert!(out.is_empty(), "{out:?}");
@@ -231,21 +308,13 @@ fn refusals_change_nothing() {
     let mut p = at_smith(&cat, 30, 1_000, &[(592, 24), (610, 24)]);
     p.character.xu_khoa = 1_000;
     assert_eq!(refuse(&mut p, 1, 1), GameError::from(CraftError::LackGear));
-    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt).
-    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 50), (10, 50)]);
-    assert_eq!(
-        refuse(&mut p, 15, 1),
-        GameError::from(CraftError::NeedMore {
-            need: 50,
-            item: "Băng Tâm".into(),
-            have: 2
-        })
-    );
+    // Băng Kiếm thiếu Kim: câu chung, nguyên liệu theo thứ tự công thức (chủ game lưu Huyết, Kim, Băng Tâm, admin
+    // production 12/12).
     let mut p = at_smith(&cat, 60, 0, &[(21, 50), (9, 49), (10, 50)]);
     assert_eq!(
-        refuse(&mut p, 15, 1),
+        refuse(&mut p, ICE_SWORD, 1),
         GameError::from(CraftError::Lacking {
-            items: "50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch".into(),
+            items: "50 Huyết Thạch, 50 Kim Thạch, 50 Băng Tâm".into(),
             recipe: "Băng Kiếm".into()
         })
     );
@@ -262,11 +331,24 @@ fn refusals_change_nothing() {
     }));
     // Lấy hết nguyên liệu thì có ô trống: túi 42/42 vẫn chế được.
     assert!(craft(&cat, &mut full, 2, 1, 1, &mut Outcome::default()).is_ok());
+    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt). Để cuối: `lacking()` lấy
+    // nguyên liệu đầu (`inputs[0]`) làm Băng Tâm, mà chủ game lưu Huyết Thạch đầu nên câu này hỏng (lỗi code, chưa sửa).
+    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 50), (10, 50)]);
+    assert_eq!(
+        refuse(&mut p, ICE_SWORD, 1),
+        GameError::from(CraftError::NeedMore {
+            need: 50,
+            item: "Băng Tâm".into(),
+            have: 2
+        })
+    );
 }
 
 #[test]
 fn wings_succeed_half_the_time_and_a_failure_costs_half_the_stones() {
-    let cat = Catalog::builtin();
+    // Chủ game đặt cánh 100% (admin production 12/12); test đặt lại 50% của game gốc [Đo CR1] để thử cả lần thất bại.
+    let mut cat = Catalog::builtin();
+    cat.crafts.iter_mut().find(|c| c.id == 13).unwrap().rate = 50;
     let (mut wins, mut fails) = (0, 0);
     for seed in 0..400u64 {
         let mut p = at_smith(&cat, 100, 0, &[(13, 1), (9, 100), (10, 100)]);
@@ -344,27 +426,30 @@ fn locked_kim_and_huyet_go_first_and_lock_the_wing_and_the_ice_sword() {
         .collect();
     assert_eq!(kim, [(100, false)], "Kim khoá dùng trước");
 
-    // Băng Kiếm: chỉ Huyết khoá cũng làm Băng Kiếm khoá; Băng Tâm khoá không tính (CR1 chỉ ghi Kim, Huyết).
-    let mut p = at_smith(&cat, 60, 0, ICE);
-    lock(&mut p, 10);
-    let made = craft(&cat, &mut p, 15, 1, 0, &mut Outcome::default()).unwrap();
-    assert!(
+    // Băng Kiếm: chỉ Huyết khoá cũng làm Băng Kiếm khoá. Chủ game khoá theo cả Băng Tâm (lock_from [10, 9, 21], admin
+    // production 12/12; CR1 chỉ ghi Kim, Huyết).
+    let ice_locked = |cat: &Catalog, item| {
+        let mut p = at_smith(cat, 60, 0, ICE);
+        lock(&mut p, item);
+        let made = craft(cat, &mut p, ICE_SWORD, 1, 0, &mut Outcome::default()).unwrap();
         p.bag
             .iter()
             .find(|b| b.item_id == made.items[0])
             .unwrap()
             .locked
-    );
-    let mut p = at_smith(&cat, 60, 0, ICE);
-    lock(&mut p, 21);
-    let made = craft(&cat, &mut p, 15, 1, 0, &mut Outcome::default()).unwrap();
-    assert!(
-        !p.bag
-            .iter()
-            .find(|b| b.item_id == made.items[0])
-            .unwrap()
-            .locked
-    );
+    };
+    assert!(ice_locked(&cat, 10));
+    assert!(ice_locked(&cat, 21));
+    // Món không nằm trong lock_from thì không làm khoá (như bản trước: chỉ Kim, Huyết).
+    let mut kim_huyet = cat.clone();
+    kim_huyet
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .lock_from = vec![9, 10];
+    assert!(ice_locked(&kim_huyet, 10));
+    assert!(!ice_locked(&kim_huyet, 21));
 }
 
 #[test]
@@ -392,7 +477,7 @@ fn crafted_gear_matches_the_character_gender() {
 #[test]
 fn config_checks_xu_khoa_and_lock_from() {
     let mut cat = Catalog::builtin();
-    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    let c = cat.crafts.iter_mut().find(|c| c.id == ICE_SWORD).unwrap();
     c.xu_khoa = true;
     c.lock_from = vec![9, 592];
     c.group = 3;
@@ -424,8 +509,25 @@ fn epic_count(cat: &Catalog) -> usize {
 #[test]
 fn gear_recipes_come_out_epic_one_time_in_ten() {
     let mut cat = Catalog::builtin();
-    let gear = cat.crafts.iter().filter(|c| c.output.slot.is_some());
-    assert!(gear.clone().count() == 24 && gear.clone().all(|c| c.quality_odds() == [0, 0, 90, 10]));
+    // Chủ game chọn (admin production 12/12): Bậc I–III và Vũ khí Bậc IV Hiếm 40%, Quý 40%, Sử Thi 20%; Bậc IV khác Quý
+    // 90%, Sử Thi 10% (bản trước mọi trang bị Quý 90%, Sử Thi 10%).
+    let gear: Vec<_> = cat
+        .crafts
+        .iter()
+        .filter(|c| c.output.slot.is_some())
+        .collect();
+    assert_eq!(gear.len(), 24);
+    for c in gear {
+        let want = if c.level == 151 && c.id != 23 {
+            [0, 0, 90, 10]
+        } else {
+            [0, 4000, 4000, 2000]
+        };
+        assert_eq!(c.quality_odds(), want, "{}", c.name);
+    }
+    cat.crafts
+        .iter_mut()
+        .for_each(|c| c.quality_weights = [0, 0, 90, 10]);
     let n = epic_count(&cat);
     assert!((20..=60).contains(&n), "10%: {n}/400");
     cat.crafts
@@ -438,6 +540,9 @@ fn gear_recipes_come_out_epic_one_time_in_ten() {
 #[test]
 fn old_quality_and_epic_rate_roll_the_same_as_the_matching_rates() {
     let mut cat = Catalog::builtin();
+    cat.crafts
+        .iter_mut()
+        .for_each(|c| c.quality_weights = [0, 0, 90, 10]);
     let qualities = |cat: &Catalog| -> Vec<u8> {
         (0..200u64)
             .map(|seed| {
@@ -492,10 +597,12 @@ fn quality_weights_split_crafted_gear_into_four_qualities() {
 #[test]
 fn lock_rate_locks_that_share_of_crafted_gear() {
     let mut cat = Catalog::builtin();
-    assert!(cat
-        .crafts
-        .iter()
-        .all(|c| c.lock_rate.is_none() && c.lock_odds() == 0));
+    // Chủ game chọn (admin production 12/12): trang bị Bậc II khoá 70%, các công thức khác không khoá.
+    for c in &cat.crafts {
+        let bac_two = c.output.slot.is_some() && c.level == 51;
+        assert_eq!(c.lock_rate, bac_two.then_some(7000), "{}", c.name);
+        assert_eq!(c.lock_odds(), if bac_two { 7000 } else { 0 }, "{}", c.name);
+    }
     cat.crafts.iter_mut().for_each(|c| c.lock_rate = Some(3000));
     let locked = (0..2000u64)
         .filter(|&seed| {
@@ -643,8 +750,9 @@ fn assert_ice_lines(lines: &[(Stat, u32)], element: u8) {
 
 #[test]
 fn an_ice_sword_takes_the_character_element_fixed_epic_lines_and_a_random_line() {
-    // Project đặt theo chủ game: luôn Sử Thi, hệ nhân vật, tấn công 32 + chỉ số hệ 22 + một dòng ngẫu nhiên 22.
-    let cat = Catalog::builtin();
+    // Project đặt theo chủ game: luôn Sử Thi, hệ nhân vật, tấn công 32 + chỉ số hệ 22 + một dòng ngẫu nhiên 22 (dòng
+    // `slots` của `ice_cat`; bảng có sẵn từ admin production 12/12 chỉ có dòng cố định).
+    let cat = ice_cat();
     let mut last = std::collections::HashMap::new();
     for (element, seed) in [
         (1u8, 1u64),
@@ -658,7 +766,7 @@ fn an_ice_sword_takes_the_character_element_fixed_epic_lines_and_a_random_line()
     ] {
         let mut p = at_smith(&cat, 60, 0, ICE);
         p.character.element = element;
-        let made = craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
+        let made = craft(&cat, &mut p, ICE_SWORD, 1, seed, &mut Outcome::default()).unwrap();
         assert_eq!(made.items, [292]);
         let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
         assert_eq!(b.element, element, "hệ của nhân vật");
@@ -686,7 +794,7 @@ fn an_ice_sword_takes_the_character_element_fixed_epic_lines_and_a_random_line()
 
 #[test]
 fn the_random_line_is_spread_over_the_pool() {
-    let cat = Catalog::builtin();
+    let cat = ice_cat();
     let mut seen = std::collections::HashSet::new();
     for seed in 0..200u16 {
         let lines = crate::gear::base_lines(&cat, 292, crate::gear::seeded_roll(seed, 1), 3);
@@ -700,7 +808,7 @@ fn the_random_line_is_spread_over_the_pool() {
 #[test]
 fn an_unseeded_ice_sword_gets_a_random_line_once_and_keeps_its_element() {
     // Thanh chế khi chỉ có dòng cố định (mã chưa có hạt): vào túi / nạp nhân vật thì bốc hạt một lần.
-    let cat = Catalog::builtin();
+    let cat = ice_cat();
     let old = crate::gear::fixed_roll(2);
     assert_eq!(
         crate::gear::base_lines(&cat, 292, old, 3),
@@ -721,7 +829,7 @@ fn an_unseeded_ice_sword_gets_a_random_line_once_and_keeps_its_element() {
     plain
         .crafts
         .iter_mut()
-        .find(|c| c.id == 15)
+        .find(|c| c.id == ICE_SWORD)
         .unwrap()
         .output
         .slots
@@ -731,11 +839,11 @@ fn an_unseeded_ice_sword_gets_a_random_line_once_and_keeps_its_element() {
 
 #[test]
 fn a_character_without_an_element_gets_a_rolled_element_and_its_lines() {
-    let cat = Catalog::builtin();
+    let cat = ice_cat();
     for seed in 1..=20u64 {
         let mut p = at_smith(&cat, 60, 0, ICE);
         p.character.element = 0;
-        craft(&cat, &mut p, 15, 1, seed, &mut Outcome::default()).unwrap();
+        craft(&cat, &mut p, ICE_SWORD, 1, seed, &mut Outcome::default()).unwrap();
         let b = p.bag.iter().find(|b| b.item_id == 292).unwrap();
         assert!(
             crate::ground::ELEMENTS.contains(&b.element),
@@ -749,7 +857,7 @@ fn a_character_without_an_element_gets_a_rolled_element_and_its_lines() {
 
 #[test]
 fn ice_swords_given_outside_crafting_get_the_lines_of_their_element() {
-    let cat = Catalog::builtin();
+    let cat = ice_cat();
     let mut rng = Rng::new(7);
     let r = crate::gear::roll_for(&cat, 292, 2, &mut rng);
     assert_ice_lines(&crate::gear::base_lines(&cat, 292, r, 3), 2);
@@ -764,8 +872,13 @@ fn ice_swords_given_outside_crafting_get_the_lines_of_their_element() {
 #[test]
 fn the_old_saved_format_still_reads_as_fixed_then_element_lines() {
     // Bản sửa `crafts` đã lưu trước khi có `slots`: dòng chung rồi dòng theo hệ.
-    let mut cat = Catalog::builtin();
-    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    let mut cat = ice_cat();
+    let o = &mut cat
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .output;
     o.slots.clear();
     o.lines = vec![FixedLine {
         stat: Stat::Attack,
@@ -808,7 +921,7 @@ fn the_old_saved_format_still_reads_as_fixed_then_element_lines() {
     problems(&cat, &mut out);
     assert!(out.is_empty(), "{out:?}");
 
-    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
+    let c = cat.crafts.iter_mut().find(|c| c.id == ICE_SWORD).unwrap();
     c.output.element_lines[0].lines.push(FixedLine {
         stat: Stat::Attack,
         value: 5,
@@ -825,11 +938,11 @@ fn the_old_saved_format_still_reads_as_fixed_then_element_lines() {
     );
     assert!(out.iter().any(|e| e.contains("hệ 3 không có")), "{out:?}");
 
-    let c = cat.crafts.iter_mut().find(|c| c.id == 15).unwrap();
-    c.output.slots = Catalog::builtin()
+    let c = cat.crafts.iter_mut().find(|c| c.id == ICE_SWORD).unwrap();
+    c.output.slots = ice_cat()
         .crafts
         .iter()
-        .find(|c| c.id == 15)
+        .find(|c| c.id == ICE_SWORD)
         .unwrap()
         .output
         .slots
@@ -849,8 +962,13 @@ fn the_old_saved_format_still_reads_as_fixed_then_element_lines() {
 
 #[test]
 fn slots_keep_their_order_and_each_random_line_has_its_own_pool() {
-    let mut cat = Catalog::builtin();
-    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    let mut cat = ice_cat();
+    let o = &mut cat
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .output;
     let one = |stat| RandomStat {
         stat,
         min: 7,
@@ -887,13 +1005,13 @@ fn slots_keep_their_order_and_each_random_line_has_its_own_pool() {
 
 #[test]
 fn reelement_moves_a_fixed_ice_sword_to_the_lines_of_its_new_element() {
-    let cat = Catalog::builtin();
+    let cat = ice_cat();
     // Hỏa → Thủy: dòng ngẫu nhiên là chỉ số đầu theo hạt (cùng vị trí dòng, `bare` thay dòng theo hệ bằng một dòng không
     // nằm trong bộ bốc); giữ nguyên khi chỉ số đó không phải cường lực (hệ cũ) hay nội lực (hệ mới).
     let mut bare = cat.clone();
     bare.crafts
         .iter_mut()
-        .find(|c| c.id == 15)
+        .find(|c| c.id == ICE_SWORD)
         .unwrap()
         .output
         .slots[1] = LineSlot::Fixed {
@@ -941,8 +1059,13 @@ fn reelement_moves_a_fixed_ice_sword_to_the_lines_of_its_new_element() {
 
 #[test]
 fn slots_are_checked() {
-    let mut cat = Catalog::builtin();
-    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    let mut cat = ice_cat();
+    let o = &mut cat
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .output;
     o.slots.push(LineSlot::Random { pool: Vec::new() });
     o.slots.push(LineSlot::Random {
         pool: vec![
@@ -985,7 +1108,12 @@ fn slots_are_checked() {
     ] {
         assert!(out.iter().any(|e| e.contains(want)), "{want}: {out:?}");
     }
-    let o = &mut cat.crafts.iter_mut().find(|c| c.id == 15).unwrap().output;
+    let o = &mut cat
+        .crafts
+        .iter_mut()
+        .find(|c| c.id == ICE_SWORD)
+        .unwrap()
+        .output;
     o.slots = (0..11)
         .map(|i| LineSlot::Fixed {
             stat: Stat::ALL[i],
@@ -1029,20 +1157,23 @@ fn tier_two_weapons_never_give_the_ice_sword() {
 
 #[test]
 fn tier_four_weapons_give_a_level_151_weapon() {
-    // Project đặt: Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, 300.000 Xu, ra 1 trong 5 vũ khí 151; Bảo Liên Đăng
-    // 739 không có trong công thức nhưng vẫn còn trong bảng vật phẩm.
+    // Chủ game chọn (admin production 12/12): Vũ khí Bậc IV cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3 (600, 606), 300.000 Xu,
+    // Hiếm 40% / Quý 40% / Sử Thi 20%, khoá theo nguyên liệu, ra đều mọi vũ khí 151 (không có danh sách món, nên có cả
+    // Bảo Liên Đăng 739). Bản trước trên main: 601 + 607 (Bậc 4), Quý 90% / Sử Thi 10%, chỉ 5 vũ khí 738, 740–743.
     let cat = Catalog::builtin();
     let c = def(&cat, 23).unwrap();
     assert_eq!(
         (c.name.as_str(), c.group, c.level, c.xu, c.xu_khoa),
         ("Vũ khí Bậc IV", GROUP_GEAR, 151, 300_000, false)
     );
-    assert_eq!(c.inputs, [(601, 48), (607, 48)]);
+    assert_eq!(c.inputs, [(600, 48), (606, 48)]);
     assert_eq!(
         (c.output.slot, c.output.level),
         (Some(EquipSlot::Weapon), 151)
     );
-    assert_eq!(c.quality_weights, [0, 0, 90, 10]);
+    assert!(c.output.items.is_empty());
+    assert_eq!(c.quality_weights, [0, 4000, 4000, 2000]);
+    assert_eq!(c.lock_from, [600, 606]);
     let tier4: Vec<&str> = cat
         .crafts
         .iter()
@@ -1063,7 +1194,7 @@ fn tier_four_weapons_give_a_level_151_weapon() {
     );
     assert_eq!(crate::smith::tier_name(c.output.level), "IV");
 
-    let mats = [(601, 60), (607, 50)];
+    let mats = [(600, 60), (606, 50)];
     let refuse = |p: &mut Player| {
         let before = p.clone();
         let e = craft(&cat, p, 23, 1, 1, &mut Outcome::default()).unwrap_err();
@@ -1078,7 +1209,7 @@ fn tier_four_weapons_give_a_level_151_weapon() {
             recipe: "Vũ khí Bậc IV".into()
         })
     );
-    let mut p = at_smith(&cat, 151, 1_000_000, &[(601, 60), (607, 47)]);
+    let mut p = at_smith(&cat, 151, 1_000_000, &[(600, 60), (606, 47)]);
     assert_eq!(refuse(&mut p), GameError::from(CraftError::LackGear));
     let mut p = at_smith(&cat, 151, 299_999, &mats);
     p.character.xu_khoa = 1_000_000;
@@ -1088,12 +1219,9 @@ fn tier_four_weapons_give_a_level_151_weapon() {
         "chỉ Xu như Bậc II, III"
     );
 
-    let weapons: HashSet<u32> = [738, 740, 741, 742, 743].into();
-    assert!(
-        cat.item(739).is_some(),
-        "Bảo Liên Đăng vẫn là món, chỉ không chế ra"
-    );
+    let weapons: HashSet<u32> = (738..=743).collect();
     let mut made = HashSet::new();
+    let mut qualities = HashSet::new();
     for seed in 1..=200u64 {
         let mut p = at_smith(&cat, 151, 1_000_000, &mats);
         p.character.xu_khoa = 1_000_000;
@@ -1105,15 +1233,17 @@ fn tier_four_weapons_give_a_level_151_weapon() {
         assert_eq!((eq.slot, eq.level), (EquipSlot::Weapon, 151));
         assert_eq!((p.character.xu, p.character.xu_khoa), (700_000, 1_000_000));
         assert_eq!(
-            (items::count(&p.bag, 601), items::count(&p.bag, 607)),
+            (items::count(&p.bag, 600), items::count(&p.bag, 606)),
             (12, 2)
         );
         let b = p.bag.iter().find(|b| b.item_id == id).unwrap();
-        assert!(!b.locked && b.roll != 0 && b.quality >= Quality::Precious.id());
+        assert!(!b.locked && b.roll != 0 && b.quality >= 1, "{b:?}");
         assert!(crate::ground::ELEMENTS.contains(&b.element));
         made.insert(id);
+        qualities.insert(b.quality);
     }
-    assert_eq!(made, weapons, "đủ cả 5 vũ khí, món chung hai giới");
+    assert_eq!(made, weapons, "đủ cả 6 vũ khí, món chung hai giới");
+    assert_eq!(qualities, [1, 2, 3].into(), "Hiếm, Quý, Sử Thi");
 }
 
 #[test]
@@ -1125,7 +1255,7 @@ fn tier_four_gear_gives_the_level_151_set_items_of_the_right_gender() {
     let set = |offset: u32| -> HashSet<u32> { (0..6).map(|k| 750 + 8 * k + offset).collect() };
     for (id, name, slot, inputs, male, female) in [
         (24, "Nón Bậc IV", EquipSlot::Hat, [595, 613], 0, 1),
-        (25, "Áo Bậc IV", EquipSlot::Armor, [595, 607], 2, 3),
+        (29, "Áo Bậc IV", EquipSlot::Armor, [595, 607], 2, 3),
         (26, "Nhẫn Bậc IV", EquipSlot::Ring, [601, 613], 6, 6),
         (27, "Giày Bậc IV", EquipSlot::Shoes, [595, 607], 4, 5),
         (

@@ -20,6 +20,8 @@ const SLOT_EMPTY: &str = "Ô này không có đồ";
 fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     cat.welfare = Default::default();
+    // Không có đợt Lật hình (world.toml chủ game bật, admin production 12/12): không có LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
     cat
 }
 
@@ -98,11 +100,12 @@ async fn detail_flow(store: Arc<dyn Store>, user: &str, name: &str) {
         .unwrap();
     let totals: Vec<(u8, u32)> = want.iter().map(|l| (l.0, l.2 + l.3)).collect();
     assert_eq!(row.stats, totals);
+    // Số chủ game chọn (admin production 12/12): Sử Thi đúng hệ +10%, bộ cùng hệ bậc đầu 2 món; trước đó 5%, 4 món.
     let b = gc::read_gear_bonus(find(&got, s2c::GEAR_BONUS)).unwrap();
     assert_eq!(
         (b.place, b.slot, b.element, b.match_percent, b.set_need),
-        (1, 7, 2, 5, 4),
-        "Sử Thi: đúng hệ 5%, tính vào bộ 4 món"
+        (1, 7, 2, 10, 2),
+        "Sử Thi: đúng hệ 10%, tính vào bộ từ 2 món"
     );
 
     let got = exchange(&mut r, &mut w, c2s::ITEM_DETAIL, &gc::item_detail(0, 0)).await;

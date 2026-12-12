@@ -27,8 +27,18 @@ fn builtin_arena_is_m29_with_measured_numbers() {
     }
     assert!(r.rules_text.starts_with("Trong Đấu Trường, từ cấp 10"));
     assert!(r.reward_text.ends_with("Thương nhân Lôi Đài."));
-    // `[arena.ranked]` của world.toml ghi đúng các số mặc định.
-    assert_eq!(r.ranked, ranked::RankedRules::default());
+    // `[arena.ranked]` của world.toml mang số trận và thưởng chủ game chọn (admin production 12/12), còn lại như mặc định
+    // (số gốc: arena::ranked::tests::builtin_ranked_rules_are_the_measured_defaults).
+    let d = ranked::RankedRules::default();
+    assert_ne!(r.ranked, d);
+    assert_eq!(
+        (
+            r.ranked.days.as_slice(),
+            r.ranked.start.as_str(),
+            r.ranked.minutes
+        ),
+        (d.days.as_slice(), d.start.as_str(), d.minutes)
+    );
 }
 
 #[test]

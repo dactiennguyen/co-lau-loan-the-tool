@@ -893,9 +893,11 @@ count = 1
 
 # Pháp sư (docs/app/events/16-upgrade.md, crates/core/src/smith/): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
 # hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (16 lần nâng `steps`: R, trần %, phí, Ken;
-# Cẩn thận, luyện đá, tách đá, trần + theo cấp, Đổi hệ, Ghép nhẫn, Linh thú) chép từ `SmithRules::default()` của code
-# (docs/rules/smith.md#dữ-liệu): số trong world.toml là mặc định, admin sửa được (khoá `smith`). Đổi số mặc định thì sửa
-# code rồi chạy lại tools/smith-to-toml.py (test so hai bên).
+# Cẩn thận, luyện đá, tách đá, trần + theo cấp, Đổi hệ, Ghép nhẫn, Linh thú): số trong world.toml là mặc định, admin sửa
+# được (khoá `smith`). Từ 12/12 bảng này chép từ admin production (chủ game chọn), khác `SmithRules::default()` của code
+# (docs/rules/smith.md#dữ-liệu, số đo game gốc) ở: Ghép nhẫn 70% (gốc 50%), lần nâng +3→+4 … +5→+6 `typed = true` với
+# need_armor / need_weapon 0. Test `the_world_smith_table_equals_the_code_defaults` ghi đúng các chỗ khác đó.
+# Đừng chạy lại tools/smith-to-toml.py: nó sinh bảng theo code và xoá số của chủ game (dòng đánh dấu dưới giữ cho script).
 # ---- Pháp sư: sinh bằng tools/smith-to-toml.py từ SmithRules::default(), đừng sửa tay. Bắt đầu ----
 [smith]
 careful = [3, 2]

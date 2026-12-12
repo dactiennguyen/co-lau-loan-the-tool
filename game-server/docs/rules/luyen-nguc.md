@@ -220,8 +220,10 @@ Của bản làm lại, chủ game chọn 12/12 [project đặt]; game gốc và
 - **Nhẫn**: 748 Luyện Ngục Tầng 5 (cấp 151, sinh lực 250, độ bền 180), 749 Luyện Ngục Tầng 6 (cấp 151, sinh lực 300,
   độ bền 210): sinh lực +50 mỗi tầng như 1–4. Chỉ có bằng Ghép Nhẫn ở Pháp sư: 2 nhẫn Tầng 4 ra Tầng 5, 2 nhẫn Tầng 5 ra
   Tầng 6 (`smith.ring_tiers`, 50 %); Tầng 6 là tầng cao nhất ("… là tầng cao nhất").
-- **Bảng rơi riêng**: tầng 4 còn cấp 120–154; tầng 5 cấp 155–184, tầng 6 cấp 185–250, nhích hơn tầng 4 một bậc (đá tới
-  cấp 7 / 8, Nguyên liệu Bậc 4, Linh Châu 7 / 8, Bảo rương thêm Xích Long ở tầng 6, Xu khóa 2.400–3.000 / 3.000–3.800).
+- **Bảng rơi riêng**: tầng 5, 6 rơi y như tầng 4 [chủ game chọn 12/12]: bảng rơi riêng chỉ có 3 nhóm cấp của chủ game
+  (30–50, 51–100, 101–250), quái tầng 5, 6 (cấp 160–210) rơi theo nhóm 101–250 như quái tầng 4. Bản đầu (b1772ae3) có hai
+  nhóm riêng 155–184, 185–250 nhích hơn tầng 4 một bậc (đá cấp 7 / 8, Nguyên liệu Bậc 4, Linh Châu 7 / 8, Xích Long ở tầng
+  6), đã bỏ cả trên production (luyen_nguc v280) lẫn world.toml.
 - **Cổng**: hai tượng trống ở sàn dưới M15 cạnh Hang Bạch Hổ thành cổng 100415 Luyện Ngục 5 (x 321) và 100515 Luyện Ngục
   6 (x 513), y 425; cổng ra 2122, 2223 trong M22, M23 (game gốc chặn) đưa về trước tượng đó (366 / 558, 448). Vẫn vào được
   bằng Bản đồ thế giới.

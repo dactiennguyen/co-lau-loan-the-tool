@@ -1,7 +1,8 @@
 //! Bảng `[smith]` của `data/world.toml` và chỗ sai của bùa, Chuyển hoá trong vật phẩm. Luật: docs/rules/smith.md#dữ-liệu
 //!
 //! Mọi số của Nâng cấp, Luyện đá, Tách đá có mặc định trong code (`Default`, đúng số đo của game gốc), chép ra `[smith]`
-//! của `world.toml` bằng `tools/smith-to-toml.py` (test `the_world_smith_table_equals_the_code_defaults`); `serde(default)`
+//! của `world.toml` bằng `tools/smith-to-toml.py`. Từ 12/12 `[smith]` là số của chủ game (admin production), khác mặc định
+//! ở Ghép nhẫn 70% và lần nâng +3…+5 `typed` (test `the_world_smith_table_equals_the_code_defaults`); `serde(default)`
 //! giữ nên file chỉ có `npc` vẫn chạy y nguyên. Quản trị viên sửa cả bảng lúc chạy (khoá `smith`,
 //! docs/rules/admin.md#cấu-hình).
 

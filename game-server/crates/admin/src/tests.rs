@@ -3068,8 +3068,9 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
     assert_eq!(r.json()["keys"], json!([]));
 
     let mut bands = serde_json::to_value(&cat.drop_bands).unwrap();
-    // Bảng world.toml kiểu rương: Rương đồ của nhóm đầu luôn ra.
-    bands[0]["chests"][0]["chance"] = json!(1.0);
+    // Bảng world.toml kiểu rương: Rương đồ của nhóm đầu ra một nửa (world.toml chủ game chọn, admin production 12/12: luôn ra).
+    assert_eq!(bands[0]["chests"][0]["chance"], json!(1.0));
+    bands[0]["chests"][0]["chance"] = json!(0.5);
     let r = post(
         &app,
         "/api/v1/admin/config/drops/curve",
@@ -5673,7 +5674,13 @@ async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
 /// sửa giờ đợt đang chạy giữ mã, xoá mốc không làm giảm `milestone_seq`, mốc mang lại id đã xoá thì cảnh báo.
 #[tokio::test]
 async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
-    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    // world.toml (chủ game chọn, admin production 12/12) có đợt và mốc đang chạy: test bắt đầu từ bản không đặt đợt, không
+    // mốc như world.toml trước 12/12.
+    let mut cat = Catalog::builtin();
+    let l = &mut cat.lucky_flip;
+    (l.event_start, l.event_end, l.event_id, l.milestone_seq) = (0, 0, 0, 0);
+    l.milestones.clear();
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(cat);
     let app = app_with(shared.clone(), None);
     let now = (shared.clock)();
     let start = now - 3_600_000;
@@ -5761,7 +5768,8 @@ async fn mob_ai_smartness_dials_and_saves() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let smart: Vec<f64> = serde_json::from_value(r.json()["smart"].clone()).unwrap();
     assert_eq!(smart.len(), cat.ai_tiers.len());
-    assert!((smart[0] - 20.0).abs() < 1.0, "bậc 1–9: {smart:?}");
+    // Chủ game chọn (admin production 12/12): bậc 1–10 khôn 10%; bản trước bậc 1–9 20%.
+    assert!((smart[0] - 10.0).abs() < 1.0, "bậc 1–10: {smart:?}");
     assert!(smart.windows(2).all(|w| w[0] < w[1]), "{smart:?}");
 
     let r = post(

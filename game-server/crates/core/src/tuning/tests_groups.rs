@@ -9,6 +9,25 @@ fn cat() -> Catalog {
     Catalog::builtin()
 }
 
+/// Bảng rơi của world.toml (chủ game chọn, admin production 12/12) liệt kê từng món (`entries`), không nhóm nào trỏ tới
+/// `[[item_group]]`: cho nhóm đầu bảng rơi cấp 1–20 trỏ tới `nguyen_lieu_1` và nhóm đầu bảng rơi Luyện Ngục đầu trỏ tới
+/// `linh_chau`, như world.toml trước 12/12.
+fn grouped() -> Catalog {
+    fn point(g: &mut crate::ground::ChestGroup, key: &str) {
+        g.entries.clear();
+        g.items.clear();
+        g.gear_level = None;
+        g.item_group = Some(key.into());
+    }
+    let mut c = cat();
+    point(&mut c.drop_bands[0].chests[0].groups[0], "nguyen_lieu_1");
+    point(
+        &mut c.luyen_nguc.drop_bands[0].chests[0].groups[0],
+        "linh_chau",
+    );
+    c
+}
+
 /// Hệ số theo hệ: sửa được số của hệ đã có; tên theo world.toml (`locked` báo); không thêm, bỏ hệ.
 #[test]
 fn element_numbers_edit_and_name_stays() {
@@ -131,7 +150,7 @@ fn element_numbers_out_of_range_are_refused() {
 /// mã sai dạng bị từ chối.
 #[test]
 fn item_groups_add_edit_remove_and_check() {
-    let def = cat();
+    let def = grouped();
     let uses = item_group_uses(&def);
     assert!(
         uses["nguyen_lieu_1"]
@@ -232,7 +251,7 @@ fn item_groups_add_edit_remove_and_check() {
 /// Về mặc định cũng kiểm như bản sửa: bảng rơi đã trỏ tới nhóm chỉ bản sửa có thì `item_groups` không về mặc định được.
 #[test]
 fn reset_is_checked_against_the_other_keys() {
-    let def = cat();
+    let def = grouped();
     let mut groups = def.item_groups.clone();
     groups.push(ItemGroup {
         key: "da_moi".into(),
