@@ -88,6 +88,24 @@ pub async fn scan(shared: &Shared, now: u64) -> Result<ScanReport, StoreError> {
         let early = store.alert_early(since, r.too_early_min_moves).await?;
         found.extend(alerts::too_early(&r, &early));
     }
+    if r.gap_min_battles > 0 {
+        let since = now.saturating_sub(r.fast_window_hours as u64 * hour);
+        let gaps = store
+            .alert_gaps(since, alerts::GAP_MAX_MS, r.gap_min_battles)
+            .await?;
+        found.extend(alerts::gap_regular(&r, &gaps));
+    }
+    if r.no_device_min_battles > 0 {
+        let since = now.saturating_sub(r.fast_window_hours as u64 * hour);
+        let rows = store
+            .alert_no_device(
+                since,
+                r.no_device_min_battles,
+                since.saturating_sub(alerts::NO_DEVICE_LOOKBACK_MS),
+            )
+            .await?;
+        found.extend(alerts::no_device(&r, &rows));
+    }
     found.extend(alerts::move_reject(
         &r,
         &store

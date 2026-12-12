@@ -659,6 +659,8 @@ async fn each_rule_fires_on_crafted_data_and_stays_quiet_on_normal_data() {
             { "rule": "fast_actions", "count": 0 },
             { "rule": "auto_fast", "count": 0 },
             { "rule": "too_early", "count": 0 },
+            { "rule": "gap_regular", "count": 0 },
+            { "rule": "no_device", "count": 0 },
             { "rule": "move_reject", "count": 0 },
             { "rule": "nonstop", "count": 0 },
             { "rule": "device_tamper", "count": 0 },

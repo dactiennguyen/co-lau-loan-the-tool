@@ -99,6 +99,21 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
     ],
   },
   {
+    title: 'Nghỉ giữa trận đều như máy',
+    hint: 'Chỉ trận tay (không bật Tự động). Nghỉ là từ lúc hết trận này tới lúc vào trận sau, chỉ tính lần nghỉ dưới 60 giây. Người chơi thật thỉnh thoảng dừng lại nên 10% lần nghỉ dài nhất thường trên 12 giây; bot vào trận liền tay suốt ngày. Dùng chung Khoảng (giờ) của luật Đi nước nhanh như máy. 0 là tắt.',
+    fields: [
+      { key: 'gap_min_battles', label: 'Báo khi từ (lần nghỉ)', min: 0 },
+      { key: 'gap_p90_ms', label: '90% lần nghỉ ngắn hơn (ms)', min: 1000, max: 60000, tip: 'Phân vị 90 của khoảng nghỉ. Production 12/12: bot 2,9–9,7 giây, người chơi thường từ 12,8 giây' },
+    ],
+  },
+  {
+    title: 'Đánh tay rất nhiều, không báo thiết bị',
+    hint: 'Game bản mới gửi báo cáo thiết bị mỗi lần vào game; bot gửi gói thẳng thì không. Bản game cũ cũng không gửi nên chỉ xét người đánh tay rất nhiều trận. Báo cáo trong vòng 24 giờ trước đầu khoảng vẫn tính. Dùng chung Khoảng (giờ) của luật Đi nước nhanh như máy. 0 là tắt.',
+    fields: [
+      { key: 'no_device_min_battles', label: 'Báo khi từ (trận tay)', min: 0, tip: 'Production 12/12: người chơi đánh tay nhiều nhất 636 trận/ngày, bot 3.200–4.600. Hạ xuống khi hầu hết người chơi đã lên bản game mới' },
+    ],
+  },
+  {
     title: 'Đi quá tốc, sai luật đi',
     hint: 'Số bước đi server chặn (quá tốc, đứng trên không, xuyên nền, ra ngoài bản đồ). Mạng lag cũng làm vài bước bị chặn. 0 là tắt.',
     fields: [
