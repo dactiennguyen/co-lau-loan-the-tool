@@ -135,8 +135,19 @@ namespace Games.Tests
             d.Tick(null, 600_999);
             Assert.IsFalse(d.Visible);
             Assert.IsFalse(d.Gone);
+            Assert.IsFalse(d.Expired);
             d.Tick(null, 601_000);
             Assert.IsTrue(d.Gone, "h 601 = u + 1: xoá (hft.py)");
+            Assert.IsTrue(d.Expired, "mất vì hết giờ: WorldGround nhớ mã, không vẽ lại trước GroundRemove");
+        }
+
+        [Test]
+        public void Removed_chest_is_gone_but_not_expired()
+        {
+            GroundDrop d = Drop(618);
+            d.Remove();
+            Assert.IsTrue(d.Gone);
+            Assert.IsFalse(d.Expired, "nhặt hay server xoá không phải hết giờ");
         }
 
         [Test]

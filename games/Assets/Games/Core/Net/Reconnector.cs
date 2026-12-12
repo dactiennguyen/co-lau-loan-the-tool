@@ -181,11 +181,31 @@ namespace Games.Core.Net
 
         async Task<ReconnectStepResult> Try(CancellationToken ct)
         {
-            ReconnectStepResult r = await _steps.Connect();
+            ReconnectStepResult r = await Step(_steps.Connect(), ct);
             if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return r;
-            r = await _steps.Login();
+            r = await Step(_steps.Login(), ct);
             if (r.Outcome != ReconnectStepOutcome.Ok || ct.IsCancellationRequested) return r;
-            return await _steps.Enter();
+            return await Step(_steps.Enter(), ct);
+        }
+
+        /// <summary>
+        /// Chờ một bước nhưng thôi chờ ngay khi bị huỷ: bước vào game có thể chờ nạp nền tới cả phút, huỷ (đăng xuất) mà vẫn chờ thì
+        /// <see cref="Running"/> còn true suốt lúc đó, app bỏ qua mọi lần mất kết nối của phiên mới. Bước bị bỏ lại tự chạy nốt
+        /// (các bước tự thấy phiên đã đổi), lỗi của nó không bị bỏ sót thành lỗi không ai xem.
+        /// </summary>
+        static async Task<ReconnectStepResult> Step(Task<ReconnectStepResult> step, CancellationToken ct)
+        {
+            if (step.IsCompleted || !ct.CanBeCanceled) return await step;
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (ct.Register(() => cancelled.TrySetResult(true)))
+            {
+                if (await Task.WhenAny(step, cancelled.Task) != step)
+                {
+                    _ = step.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+                    throw new OperationCanceledException(ct);
+                }
+            }
+            return await step;
         }
     }
 }

@@ -19,7 +19,9 @@ namespace Games.UI.Screens
 
         public sealed class MarketItem
         {
-            public int ItemId, Icon = -1, Price, Quantity = 1, Plus;
+            public int ItemId, Icon = -1, Quantity = 1, Plus;
+            /// <summary>Giá cả chồng (Xu). long: giá trần của server (admin <c>price_max</c>) có thể quá int.</summary>
+            public long Price;
             public Quality Quality = Quality.None;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";

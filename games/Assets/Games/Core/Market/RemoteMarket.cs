@@ -18,6 +18,8 @@ namespace Games.Core.Market
 
         readonly Func<int, byte[], bool> _send;
         readonly List<string> _said = new List<string>();
+        // Trả khi không có câu nào chờ (màn gọi TakeSaid mỗi khung hình): không cấp danh sách mới. Người gọi chỉ đọc, không sửa.
+        readonly List<string> _noSaid = new List<string>();
 
         public RemoteMarket(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -71,9 +73,10 @@ namespace Games.Core.Market
         /// <summary>Có gói chợ vừa tới.</summary>
         public event Action? Changed;
 
-        /// <summary>Lấy và xoá các câu client tự báo (mua được) chưa hiện.</summary>
+        /// <summary>Lấy và xoá các câu client tự báo (mua được) chưa hiện. Không có thì trả một danh sách rỗng dùng chung (chỉ đọc).</summary>
         public List<string> TakeSaid()
         {
+            if (_said.Count == 0) return _noSaid;
             var v = new List<string>(_said);
             _said.Clear();
             return v;

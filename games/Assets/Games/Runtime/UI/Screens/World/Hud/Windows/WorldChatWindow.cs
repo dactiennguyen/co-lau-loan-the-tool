@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Text;
 using Games.UI.Specs;
@@ -51,38 +52,77 @@ namespace Games.UI.Screens
             int shown = channel;
             UiKit.EnterSubmits(input, Btn(f, L.T("chat.window.send"), true, g.Send, () => Send()), keepTyping: true);
 
-            _refill = () => Fill(shown, true);
+            // Dòng đang vẽ, cùng thứ tự với các dòng hiện được của s.Chat.Lines: tin mới chỉ thêm dòng cuối, dòng bị bỏ (quá giới hạn,
+            // chặn chat, lịch sử sứ quân thay) thì xoá riêng, không dựng lại mọi Text mỗi tin.
+            var drawn = new List<DrawnLine>();
+            float listEnd = 0;
+            _refill = () => Append();
+
+            void AddRow(ChatState.ChatLine line)
+            {
+                string ch = ChatState.ChatChannelName(line.Channel);
+                string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
+                string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
+                Text t = UiKit.Txt(rows, "Line " + drawn.Count, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", TextStyle.Body(ChatSpec.FontSize, Ink, TextAnchor.UpperLeft).Wrapped(), ChatSpec.LineX, listEnd, lineW, ChatSpec.LineH);
+                float hgt = WrapHeight(t, ChatSpec.LineX, listEnd, lineW);
+                if (shown == ChatState.ChatPrivate && line.PeerId != 0)
+                {
+                    // "Chọn một tin riêng để trả lời": chạm tin thì mở hộp "Chat với X" (cách game gốc chọn tin: chưa đo).
+                    long peer = line.PeerId;
+                    string peerName = line.PeerName;
+                    t.raycastTarget = true;
+                    UiKit.Click(t, () => Host.WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
+                }
+                drawn.Add(new DrawnLine { Line = line, Text = t, Height = hgt });
+                listEnd += hgt + ChatSpec.LineGap;
+            }
+
+            void ShowRows()
+            {
+                empty.gameObject.SetActive(drawn.Count == 0);
+                ContentHeight(rows, Mathf.Max(rowsH, listEnd));
+                scroll.verticalNormalizedPosition = 0;
+            }
+
+            void Append()
+            {
+                List<ChatState.ChatLine> visible = Visible(s.Chat, shown);
+                int kept = KeptPrefix(drawn, visible, out List<int> gone);
+                if (kept < 0)
+                {
+                    Fill(shown, true);
+                    return;
+                }
+                for (int i = gone.Count - 1; i >= 0; i--)
+                {
+                    GameObject row = drawn[gone[i]].Text.gameObject;
+                    row.transform.SetParent(null, false);
+                    UnityEngine.Object.Destroy(row);
+                    drawn.RemoveAt(gone[i]);
+                }
+                if (gone.Count > 0)
+                {
+                    listEnd = 0;
+                    for (int i = 0; i < drawn.Count; i++)
+                    {
+                        drawn[i].Text.name = "Line " + i;
+                        UiKit.Put(drawn[i].Text.rectTransform, ChatSpec.LineX, listEnd, lineW, drawn[i].Height);
+                        listEnd += drawn[i].Height + ChatSpec.LineGap;
+                    }
+                }
+                for (int i = kept; i < visible.Count; i++) AddRow(visible[i]);
+                ShowRows();
+            }
 
             void Fill(int k, bool keepInput = false)
             {
                 shown = k;
                 rows.ClearChildren(detach: true);
                 bar.ClearChildren(detach: true);
-                float y = 0;
-                int n = 0;
-                foreach (ChatState.ChatLine line in s.Chat.Lines)
-                {
-                    if (k != ChatState.ChatAll && line.Channel != k) continue;
-                    if (k == ChatState.ChatAll && s.Chat.HideWorld && line.Channel == ChatState.ChatWorld) continue;
-                    string ch = ChatState.ChatChannelName(line.Channel);
-                    string c = ColorUtility.ToHtmlStringRGB(ChannelColor(line.Channel));
-                    string who = string.IsNullOrEmpty(line.Name) ? "" : $"<color=#{Palette.Chat.Name:x6}>{NoTags(line.Name)}</color>: ";
-                    Text t = UiKit.Txt(rows, "Line " + n, $"<color=#{c}>[{ch}]</color> {who}{NoTags(line.Text)}", TextStyle.Body(ChatSpec.FontSize, Ink, TextAnchor.UpperLeft).Wrapped(), ChatSpec.LineX, y, lineW, ChatSpec.LineH);
-                    float hgt = WrapHeight(t, ChatSpec.LineX, y, lineW);
-                    if (k == ChatState.ChatPrivate && line.PeerId != 0)
-                    {
-                        // "Chọn một tin riêng để trả lời": chạm tin thì mở hộp "Chat với X" (cách game gốc chọn tin: chưa đo).
-                        long peer = line.PeerId;
-                        string peerName = line.PeerName;
-                        t.raycastTarget = true;
-                        UiKit.Click(t, () => Host.WhisperBox(f, peer, peerName)).transition = Selectable.Transition.None;
-                    }
-                    y += hgt + ChatSpec.LineGap;
-                    n++;
-                }
-                empty.gameObject.SetActive(n == 0);
-                ContentHeight(rows, Mathf.Max(rowsH, y));
-                scroll.verticalNormalizedPosition = 0;
+                drawn.Clear();
+                listEnd = 0;
+                foreach (ChatState.ChatLine line in Visible(s.Chat, k)) AddRow(line);
+                ShowRows();
                 string hint = k switch
                 {
                     ChatState.ChatAll => L.T("chat.hint.all"),
@@ -122,6 +162,60 @@ namespace Games.UI.Screens
             new TabStrip(count, (i, click) => IconTab(tabParent, ChatState.ChatChannels[i], icons[i], i == channel, g.TabX + g.TabStep * i, g.TabY, g.TabW, g.TabH,
                 click), SetTab, k => Fill(k));
             Fill(channel);
+        }
+
+        sealed class DrawnLine
+        {
+            public ChatState.ChatLine Line;
+            public Text Text;
+            public float Height;
+        }
+
+        /// <summary>Có hiện dòng <paramref name="line"/> ở tab <paramref name="channel"/> không: tab Chung hiện mọi kênh trừ Thế giới khi
+        /// đã ẩn chat thế giới.</summary>
+        internal static bool Shows(int channel, ChatState.ChatLine line, bool hideWorld)
+        {
+            if (channel == ChatState.ChatAll) return !(hideWorld && line.Channel == ChatState.ChatWorld);
+            return line.Channel == channel;
+        }
+
+        internal static List<ChatState.ChatLine> Visible(ChatState chat, int channel)
+        {
+            var list = new List<ChatState.ChatLine>();
+            foreach (ChatState.ChatLine line in chat.Lines)
+                if (Shows(channel, line, chat.HideWorld))
+                    list.Add(line);
+            return list;
+        }
+
+        /// <summary>
+        /// So các dòng đang vẽ với các dòng hiện được bây giờ. <paramref name="gone"/>: chỉ số (tăng dần) các dòng đang vẽ đã bị bỏ khỏi
+        /// lịch sử. Trả số dòng còn lại (đầu của <paramref name="visible"/>, chỉ cần vẽ thêm phần sau), hay −1 khi thứ tự đã khác (đổi ẩn
+        /// chat thế giới, dòng chen giữa) thì phải dựng lại cả danh sách.
+        /// </summary>
+        static int KeptPrefix(List<DrawnLine> drawn, List<ChatState.ChatLine> visible, out List<int> gone)
+        {
+            var current = new List<ChatState.ChatLine>(drawn.Count);
+            foreach (DrawnLine d in drawn) current.Add(d.Line);
+            return KeptPrefix(current, visible, out gone);
+        }
+
+        internal static int KeptPrefix(IReadOnlyList<ChatState.ChatLine> drawn, IReadOnlyList<ChatState.ChatLine> visible, out List<int> gone)
+        {
+            var live = new HashSet<ChatState.ChatLine>(visible);
+            gone = new List<int>();
+            int kept = 0;
+            for (int i = 0; i < drawn.Count; i++)
+            {
+                if (!live.Contains(drawn[i]))
+                {
+                    gone.Add(i);
+                    continue;
+                }
+                if (kept >= visible.Count || !ReferenceEquals(visible[kept], drawn[i])) return -1;
+                kept++;
+            }
+            return kept;
         }
 
         /// <summary>Bố cục Trò chuyện theo hướng màn hình (<see cref="ChatLayout"/>); toạ độ trong khung cửa sổ.</summary>

@@ -1257,6 +1257,7 @@
       "connect_failed": "Không kết nối được {uri}: {reason}",
       "connect_once": "Mỗi GameConnection chỉ kết nối một lần",
       "connect_timeout": "Không kết nối được {uri} sau {seconds:0} s",
+      "inbox_full": "Quá {count} gói chưa xử lý (game ở nền quá lâu)",
       "keepalive_expired": "Máy chủ không trả lời gói giữ kết nối",
       "kicked": "Bị đẩy ra khỏi máy chủ",
       "lost": "Mất kết nối: {reason}",

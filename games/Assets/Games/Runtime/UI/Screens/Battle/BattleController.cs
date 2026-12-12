@@ -50,9 +50,11 @@ namespace Games.UI.Screens
                 source.Turn += OnTurn;
                 source.Moved += OnMoved;
                 source.Rejected += OnRejected;
-                source.TurnLost += Flow.LoseTurn;
+                source.TurnLost += OnTurnLost;
             }
         }
+
+        void OnTurnLost() => Flow.LoseTurn();
 
         // Online: server từ chối nước vừa gửi (chỉ có Notice): trả lượt lại thay vì chờ mãi.
         void OnRejected(string text) => Flow.Reject();
@@ -103,6 +105,8 @@ namespace Games.UI.Screens
             _source.Turn -= OnTurn;
             _source.Moved -= OnMoved;
             _source.Rejected -= OnRejected;
+            // Nguồn Online sống suốt phiên: còn giữ thì trận cũ (flow, màn) không bao giờ được thu dọn.
+            _source.TurnLost -= OnTurnLost;
         }
 
         public void Step()

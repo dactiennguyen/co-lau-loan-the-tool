@@ -318,16 +318,27 @@ namespace Games.UI.Screens
                     Host._keys.Stick(0);
                     // Chỉ con đang nhắm (hay con khác cùng loại đã chọn) mới tính trúng: quái khác đi sát cũng chạm hộp chém thì không
                     // chém nhầm (người dùng 07/12: chọn Độc Hoa mà chém vào Dê), #nhát-chém-tự-động.
-                    if (!Host._view.Attack(index, i => Eligible(i, now))) break;
+                    // Chém không được thì tick này cũng tính vào giờ đi tới con này (AutoSeek.SwingFailed): hết giờ thì bỏ con này.
+                    if (!Host._view.Attack(index, i => Eligible(i, now)))
+                    {
+                        if (_seek.SwingFailed()) GiveUp(key, now);
+                        break;
+                    }
                     _challengeKey = key;
                     AutoFarm.Phase = AutoFarmPhase.Challenging;
                     break;
                 default:
-                    Host._keys.Stick(0);
-                    AutoFarm.Skip(key, now + FarmLoop.UnreachableMs);
-                    AutoFarm.TargetMob = BattleFlowSpec.AutoStop.NoTarget;
+                    GiveUp(key, now);
                     break;
             }
+        }
+
+        /// <summary>Không tới được con <paramref name="key"/> (hay đứng trước nó quá lâu mà chém không được): bỏ qua nó một lúc.</summary>
+        void GiveUp(long key, long now)
+        {
+            Host._keys.Stick(0);
+            AutoFarm.Skip(key, now + FarmLoop.UnreachableMs);
+            AutoFarm.TargetMob = BattleFlowSpec.AutoStop.NoTarget;
         }
 
         static long KeyOf(MapEntityLayer.MobView m, int index) => m.Spawn != 0 ? m.Spawn : (1L << 32) + index;

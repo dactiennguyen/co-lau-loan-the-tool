@@ -38,6 +38,9 @@ namespace Games.Dev
         /// <summary>Không có server: cửa sổ báo lời từ chối.</summary>
         public bool RefusalShown => false;
 
+        /// <summary>Trả lời ngay trong <see cref="Send"/>: không có Notice nào chờ hết hạn.</summary>
+        public void Tick(float dt) { }
+
         public event Action<SmithQuote> Quoted;
         public event Action<SmithResult> Finished;
         public event Action<SmithPreview> Previewed;

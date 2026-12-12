@@ -515,9 +515,14 @@ namespace Games.Tests
             Assert.AreEqual("ok", quote.Text);
             Assert.AreEqual(0, smith.Pending);
 
+            // Từ chối: chỉ Notice, sau hạn chờ mới báo.
             smith.Send(new SmithRequest { Job = SmithJob.Fuse, Start = true, Stones = { (1, 2) } });
             router.Dispatch(new Frame(Opcodes.S2C.Notice, notice));
+            smith.Tick(CraftSpec.RejectWait / 2);
+            Assert.IsNull(refused, "Notice chưa quá hạn chờ: chưa phải lời từ chối");
+            smith.Tick(CraftSpec.RejectWait);
             Assert.AreEqual("Không đủ Xu", refused);
+            Assert.AreEqual(0, smith.Pending);
 
             smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
             router.Dispatch(new Frame(Opcodes.S2C.SmithResult, SmithMessages.Result(new SmithResult { Job = SmithJob.Upgrade, Success = true, Text = "x" })));
@@ -527,6 +532,112 @@ namespace Games.Tests
             smith.Send(new SmithRequest { Job = SmithJob.Split, Item = 4 });
             smith.Reset();
             Assert.AreEqual(0, smith.Pending);
+        }
+
+        /// <summary>
+        /// Notice của việc khác (thư thưởng boss, Hiệu triệu, Đấu Trường) tới lúc đang chờ Pháp sư: giữ lại, SmithResult / SmithQuote về
+        /// trong hạn chờ thì không phải lời từ chối (hộp bận không đóng, Bắt đầu không bấm lại được, Ghép nhiều không dừng).
+        /// </summary>
+        [Test]
+        public void Remote_smith_waits_out_unrelated_notices()
+        {
+            var router = new PacketRouter();
+            var smith = new RemoteSmith(router, (op, body) => true);
+            var refused = new List<string>();
+            int finished = 0, quoted = 0;
+            smith.Refused += refused.Add;
+            smith.Finished += _ => finished++;
+            smith.Quoted += _ => quoted++;
+            byte[] mail = new PacketWriter().Str("Bạn nhận được thư thưởng boss").ToArray();
+            byte[] noXu = new PacketWriter().Str("Không đủ Xu").ToArray();
+            byte[] result = SmithMessages.Result(new SmithResult { Job = SmithJob.Upgrade, Success = true, Text = "x" });
+            byte[] quote = SmithMessages.Quote(new SmithQuote { Job = SmithJob.Upgrade, Ready = true, Text = "ok" });
+
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, mail));
+            smith.Tick(CraftSpec.RejectWait / 2);
+            router.Dispatch(new Frame(Opcodes.S2C.SmithResult, result));
+            smith.Tick(10);
+            CollectionAssert.IsEmpty(refused, "thư boss trước SmithResult: không phải từ chối");
+            Assert.AreEqual(1, finished);
+            Assert.AreEqual(0, smith.Pending);
+
+            // Notice sau SmithResult (lời "thành công" của server) khi cửa sổ đã hỏi giá tiếp: giá về thì bỏ.
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, mail));
+            router.Dispatch(new Frame(Opcodes.S2C.SmithQuote, quote));
+            smith.Tick(10);
+            CollectionAssert.IsEmpty(refused);
+            Assert.AreEqual(1, quoted);
+
+            // Hai yêu cầu cùng chờ, một bị từ chối, một được: Notice vẫn là lời từ chối của cái còn lại.
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Item = 1 });
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            Assert.AreEqual(2, smith.Pending);
+            router.Dispatch(new Frame(Opcodes.S2C.SmithQuote, quote));
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, noXu));
+            smith.Tick(CraftSpec.RejectWait);
+            CollectionAssert.AreEqual(new[] { "Không đủ Xu" }, refused);
+            Assert.AreEqual(0, smith.Pending);
+            smith.Tick(10);
+            Assert.AreEqual(1, refused.Count, "báo một lần");
+
+            // Notice còn giữ lúc cửa sổ đóng (không ai đếm hạn): yêu cầu mới không bị báo từ chối thay.
+            refused.Clear();
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, noXu));
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Item = 1 });
+            Assert.AreEqual(1, smith.Pending);
+            router.Dispatch(new Frame(Opcodes.S2C.SmithQuote, quote));
+            smith.Tick(10);
+            CollectionAssert.IsEmpty(refused);
+            Assert.AreEqual(0, smith.Pending);
+
+            smith.Send(new SmithRequest { Job = SmithJob.Upgrade, Start = true, Item = 1 });
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, noXu));
+            smith.Reset();
+            smith.Tick(10);
+            CollectionAssert.IsEmpty(refused, "đăng xuất: quên Notice đang giữ");
+        }
+
+        /// <summary>
+        /// Mũi tên Pháp sư cắt dải <c>pointer_arrow</c> mỗi lần DrawSmith: <see cref="Games.UI.UiKit.Strip"/> dùng lại khung đã cắt của cùng ảnh,
+        /// cùng cao khung (không tạo Sprite mới mỗi lần vẽ); khung bị huỷ thì cắt lại.
+        /// </summary>
+        [Test]
+        public void Strip_reuses_the_frames_of_a_sheet()
+        {
+            var tex = new UnityEngine.Texture2D(8, 32);
+            UnityEngine.Sprite sheet = UnityEngine.Sprite.Create(tex, new UnityEngine.Rect(0, 0, 8, 32), new UnityEngine.Vector2(0.5f, 0.5f));
+            var made = new List<UnityEngine.Sprite>();
+            try
+            {
+                UnityEngine.Sprite[] square = Games.UI.UiKit.Strip(sheet);
+                made.AddRange(square);
+                Assert.AreEqual(4, square.Length, "khung vuông 8 × 8");
+                Assert.AreSame(square, Games.UI.UiKit.Strip(sheet), "vẽ lại: cùng mảng, không tạo Sprite mới");
+                Assert.AreSame(square, Games.UI.UiKit.Strip(sheet, 8), "cao 0 = cao bằng bề ngang");
+
+                UnityEngine.Sprite[] tall = Games.UI.UiKit.Strip(sheet, 16);
+                made.AddRange(tall);
+                Assert.AreEqual(2, tall.Length);
+                Assert.AreNotSame(square, tall, "cao khung khác: dải khác");
+                Assert.AreSame(tall, Games.UI.UiKit.Strip(sheet, 16));
+
+                UnityEngine.Object.DestroyImmediate(square[0]);
+                UnityEngine.Sprite[] again = Games.UI.UiKit.Strip(sheet);
+                made.AddRange(again);
+                Assert.AreNotSame(square, again, "khung đã bị huỷ: cắt lại");
+                Assert.AreEqual(4, again.Length);
+                Assert.IsTrue(again[0] != null);
+            }
+            finally
+            {
+                foreach (UnityEngine.Sprite f in made)
+                    if (f != null) UnityEngine.Object.DestroyImmediate(f);
+                UnityEngine.Object.DestroyImmediate(sheet);
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
         }
 
         [Test]

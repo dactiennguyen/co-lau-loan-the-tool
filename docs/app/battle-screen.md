@@ -1258,6 +1258,11 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   `A_skip_closes_input_at_once_so_a_swipe_before_the_mob_turn_sends_nothing`,
   `Battle_packets_sent_before_an_offer_is_accepted_play_after_join`, và trận ghi lại (client gửi đúng từng byte,
   cả `seq`, server đã nhận).
+- **Kết quả về muộn sau khi client tự tính là bị từ chối (12/12, khác gốc).** Notice của việc khác (thư thưởng boss, Hiệu triệu)
+  tới lúc chờ, kết quả chậm hơn `RejectWaitTicks`: client trả nước lại, nhưng nhớ nước đó cùng `seq` đã gửi. Gói bên 0 kế tiếp có
+  `seq + 1` và khớp nước đó (cùng ô, cùng kỹ năng, hay bình) là kết quả muộn của nó: nước gửi sau (cùng `seq` cũ, server bỏ) được trả
+  lại, kết quả muộn diễn như một nước đã tới (`RemoteBattleSession.LateAnswer`, `BattleFlow.MobResultWaiting`). Lúc thách đấu cũng chờ
+  hết hạn này mới tính Notice là từ chối, BattleStart tới trong hạn là trận bắt đầu bình thường (trước đây client bỏ chạy, mất EXP).
 - <a id="bỏ-lượt-khi-app-ở-nền"></a>**Bỏ lượt khi app ở nền (sửa 08/12).** Crashlytics 05–08/12: "bàn lệch server" trên Android
   0.1.115 và iOS build 10, mọi lần gần đây đều ngay sau "app to background" → "app back to foreground" giữa trận. App ở nền (tắt màn hình,
   mở app khác) thì Unity không chạy tick, không đọc gói, nhưng server vẫn đếm giờ: hết giờ lượt mình → BattleSkip → các lượt quái → lượt

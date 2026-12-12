@@ -189,5 +189,39 @@ namespace Games.Tests
             Assert.AreEqual(ReconnectEnd.Cancelled, result.End);
             CollectionAssert.AreEqual(new[] { "connect", "login" }, steps.Calls, "đăng xuất giữa chừng: không vào game");
         }
+
+        /// <summary>Bước vào game chờ tới khi test cho xong (như chờ nạp nền bộ ảnh).</summary>
+        sealed class WaitingEnterSteps : IReconnectSteps
+        {
+            public readonly TaskCompletionSource<ReconnectStepResult> EnterDone = new TaskCompletionSource<ReconnectStepResult>();
+            public readonly ManualResetEventSlim Entering = new ManualResetEventSlim();
+
+            public Task<ReconnectStepResult> Connect() => Task.FromResult(ReconnectStepResult.Ok);
+
+            public Task<ReconnectStepResult> Login() => Task.FromResult(ReconnectStepResult.Ok);
+
+            public Task<ReconnectStepResult> Enter()
+            {
+                Entering.Set();
+                return EnterDone.Task;
+            }
+        }
+
+        [Test]
+        public void Cancelling_while_a_step_waits_ends_the_run_at_once()
+        {
+            var steps = new WaitingEnterSteps();
+            var r = new Reconnector(steps, new FakeDelay().Wait);
+            var cts = new CancellationTokenSource();
+            // Chạy ngoài SynchronizationContext của Unity: test chờ chặn luồng chính.
+            Task<ReconnectResult> run = Task.Run(() => r.Run(cts.Token));
+            Assert.IsTrue(steps.Entering.Wait(TimeSpan.FromSeconds(5)));
+            Assert.IsTrue(r.Running);
+            cts.Cancel();
+            Assert.IsTrue(run.Wait(TimeSpan.FromSeconds(5)), "không chờ bước vào game xong");
+            Assert.AreEqual(ReconnectEnd.Cancelled, run.Result.End);
+            Assert.IsFalse(r.Running, "đăng xuất rồi đăng nhập lại: lần mất kết nối sau vẫn được xử lý");
+            steps.EnterDone.SetResult(ReconnectStepResult.Ok);
+        }
     }
 }

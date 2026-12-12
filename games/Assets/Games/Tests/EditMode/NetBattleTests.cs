@@ -575,6 +575,124 @@ namespace Games.Tests
             Assert.AreEqual(new[] { "lost", "mob", "moved1", "mob" }, events.Take(4).ToArray(), "không có \"mine\" giữa kết quả quái và bỏ lượt");
         }
 
+        /// <summary>
+        /// Notice của việc khác (thư thưởng boss, Hiệu triệu, công thành) tới lúc chờ trả lời thách đấu: không phải từ chối. BattleStart tới
+        /// sau đó là trận vừa thách (không thành trận server tự mở, không Flee).
+        /// </summary>
+        [Test]
+        public void An_unrelated_notice_while_challenging_does_not_refuse_the_battle()
+        {
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
+            var rejected = new List<string>();
+            int started = 0;
+            BattleStartInfo offered = null;
+            battle.Rejected += t => rejected.Add(t);
+            battle.Started += (_, __) => started++;
+            battle.Offered += o => offered = o;
+
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str("Sứ quân đang Hiệu triệu").ToArray()));
+            for (int i = 0; i < 3; i++) battle.Tick();
+            Assert.IsEmpty(rejected);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            for (int i = 0; i < RemoteBattleSpec.RejectWaitTicks + 5; i++) battle.Tick();
+            Assert.AreEqual(1, started, "trận vừa thách mở bình thường");
+            Assert.IsNull(offered, "không thành trận server tự mở");
+            Assert.IsEmpty(rejected, "hết hạn chờ sau khi trận đã mở: không từ chối");
+            Assert.IsTrue(battle.InBattle);
+            Assert.IsFalse(sent.Any(x => x.op == Opcodes.C2S.Flee), "không bỏ chạy");
+        }
+
+        /// <summary>
+        /// Duel, xem trận: lượt của bên kia bị bỏ (BattleSkip bên 1) lúc client đang hỏi nước của họ. Lời hỏi đó hết hiệu lực: nước kế của
+        /// bên kia (sau lượt mình) chỉ nhả khi client hỏi lại, không đè lượt đang chờ của BattleFlow.
+        /// </summary>
+        [Test]
+        public void A_skipped_other_turn_drops_the_pending_request()
+        {
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
+            var events = new List<string>();
+            battle.Turn += mine => events.Add(mine ? "mine" : "theirs");
+            battle.Moved += r => events.Add("moved" + r.Side);
+            Assert.IsTrue(battle.Challenge(1));
+            byte[] start = (byte[])Vec("s2c BattleStart").Clone();
+            start[start.Length - 1] = 0; // trận theo lượt
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, start));
+            battle.Tick();
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn")));
+            for (int i = 0; i < 5; i++) battle.Tick();
+            CollectionAssert.AreEqual(new[] { "mine", "moved0", "theirs" }, events);
+            battle.RequestMobMove();
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, new PacketWriter().U8(1).U32(2).ToArray()));
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual("mine", events.Last(), "bên kia hết giờ: về lượt mình");
+            events.Clear();
+
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            for (int i = 0; i < 10; i++) battle.Tick();
+            CollectionAssert.AreEqual(new[] { "moved0", "theirs" }, events, "nước của bên kia chờ client hỏi");
+            battle.RequestMobMove();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            CollectionAssert.AreEqual(new[] { "moved0", "theirs", "moved1", "mine" }, events);
+        }
+
+        /// <summary>
+        /// Notice của việc khác tới lúc nước của mình đang chờ, kết quả về chậm hơn hạn chờ: client đã trả nước lại. Kết quả muộn (seq + 1,
+        /// đúng nước đó) vẫn được diễn; nước gửi sau mang seq cũ (server bỏ) thì bị trả lại. Bàn client theo kịp bàn server.
+        /// </summary>
+        [TestCase(false)]
+        [TestCase(true)]
+        public void A_late_result_after_a_false_refusal_still_plays(bool movedAgain)
+        {
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
+            BattleStart start = null;
+            battle.Started += (s, _) => start = s;
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            Tick(battle, null, 1);
+            var stage = new Stage(battle);
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
+            battle.Turn += flow.OnTurn;
+            battle.Moved += flow.OnResult;
+            int rejects = 0;
+            battle.Rejected += _ =>
+            {
+                rejects++;
+                flow.Reject();
+            };
+            flow.Begin();
+            battle.Join();
+            Tick(battle, flow, 200);
+            Assert.IsTrue(flow.AcceptsInput);
+            short[] before = (short[])flow.Board.Cells.Clone();
+
+            Move mv = BattleMessages.BattleMove(Vec("c2s BattleMove"));
+            Assert.AreEqual(mv, BattleMessages.Turn(Vec("s2c BattleTurn")).Move, "vector: kết quả là của nước này");
+            Assert.IsTrue(flow.TryMove(mv));
+            router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str("Thưởng Boss đã gửi vào hộp thư").ToArray()));
+            for (int i = 0; i < 300 && !flow.AcceptsInput; i++) Tick(battle, flow, 1);
+            Assert.AreEqual(1, rejects, "hết hạn chờ: client tưởng bị từ chối");
+            Assert.IsTrue(flow.AcceptsInput);
+            CollectionAssert.AreEqual(before, flow.Board.Cells, "nước đã trả lại");
+
+            if (movedAgain)
+            {
+                Move other = Rules.LegalMoves(flow.Board).First(m => !m.Equals(mv));
+                Assert.IsTrue(flow.TryMove(other));
+                CollectionAssert.AreEqual(BattleMessages.BattleMove(other, 0), sent.Last().payload, "nước sau mang seq cũ");
+            }
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn")));
+            Assert.AreEqual(movedAgain ? 2 : 1, rejects, "server đã đi nước trước: nước gửi sau bị bỏ");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn(mob)")));
+            Tick(battle, flow, 600);
+            Assert.AreEqual(2, stage.Applied, "kết quả muộn của mình và lượt quái");
+            Assert.AreEqual(BattleMessages.Turn(Vec("s2c BattleTurn(mob)")).Crc, BoardHash.Crc32(flow.Board), "bàn client = bàn server");
+            Assert.IsTrue(flow.AcceptsInput);
+        }
+
         [Test]
         public void Rejected_challenge_and_fleeing_swallow_the_rest()
         {
@@ -587,6 +705,10 @@ namespace Games.Tests
 
             battle.Challenge(1);
             router.Dispatch(new Frame(Opcodes.S2C.Notice, new PacketWriter().Str("Hãy lại gần Lợn Rừng để thách đấu").ToArray()));
+            for (int i = 0; i < RemoteBattleSpec.RejectWaitTicks - 1; i++) battle.Tick();
+            Assert.IsEmpty(rejected, "chưa hết hạn chờ: Notice có thể là của việc khác");
+            Assert.IsTrue(battle.InBattle);
+            for (int i = 0; i < 2; i++) battle.Tick();
             Assert.AreEqual(new[] { "Hãy lại gần Lợn Rừng để thách đấu" }, rejected.ToArray());
             Assert.IsFalse(battle.InBattle);
 

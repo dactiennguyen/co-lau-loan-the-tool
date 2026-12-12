@@ -17,9 +17,10 @@ namespace Games.Core.Battle.Net
     /// <item>Server gửi lượt của mình và mọi lượt quái liền một mạch. Lượt của mình nhả ngay (kết quả, rồi lượt kế ở tick sau);
     /// lượt quái giữ lại, nhả từng lượt khi client hỏi (<see cref="RequestMobMove"/>, lúc hoạt cảnh trước đã xong).</item>
     /// <item>Lượt cuối (bên đi tiếp 255) chờ BattleEnd để có thắng/thua và phần thưởng; CharacterInfo tới sau đó điền chỉ số mới.</item>
-    /// <item>Server từ chối (chỉ gửi Notice) khi đang chờ kết quả một nước: <see cref="Rejected"/> để client trả lượt lại. Notice tới lúc
-    /// chờ chỉ tính là từ chối khi kết quả không về trong <see cref="RemoteBattleSpec.RejectWaitTicks"/> tick (Notice khác cũng tới giữa
-    /// trận).</item>
+    /// <item>Server từ chối (chỉ gửi Notice) khi đang chờ kết quả một nước hay trả lời thách đấu: <see cref="Rejected"/> để client trả lượt
+    /// lại, đóng hộp VS. Notice tới lúc chờ chỉ tính là từ chối khi kết quả (BattleStart) không về trong
+    /// <see cref="RemoteBattleSpec.RejectWaitTicks"/> tick (Notice khác cũng tới giữa trận). Kết quả về muộn hơn hạn đó vẫn nhận ra được
+    /// nhờ seq (<see cref="Sent"/>).</item>
     /// </list>
     /// Gói đổi sang mô hình của client ở <see cref="BattleWireMapper"/>; lớp này chỉ giữ nhịp và trạng thái phiên. Chạy trên luồng gọi
     /// Pump và Tick (luồng chính).
@@ -53,6 +54,24 @@ namespace Games.Core.Battle.Net
             public int SkipSide;
         }
 
+        /// <summary>
+        /// Một nước đã gửi (đổi chỗ, kỹ năng, bình) và seq gửi kèm. Server trả lời nước hợp lệ bằng gói seq + 1; nước mang seq cũ thì bỏ
+        /// không trả lời (game-server handlers/fight: <c>stale</c>).
+        /// </summary>
+        sealed class Sent
+        {
+            public int Op;
+            public Move Move;
+            public int Skill = -1, Slot = -1;
+            public uint Seq;
+
+            /// <summary>Kết quả <paramref name="r"/> (bên 0) là của nước này: cùng loại, cùng ô đổi chỗ hay cùng kỹ năng.</summary>
+            public bool Answers(MoveResult r) =>
+                r.ItemUsed ? Op == Opcodes.C2S.UseItem
+                : r.Skill > 0 ? Op == Opcodes.C2S.BattleSkill && r.Skill == Skill
+                : Op == Opcodes.C2S.BattleMove && r.Move.Equals(Move);
+        }
+
         readonly List<(int at, Action run)> _due = new List<(int, Action)>();
         readonly Queue<Queued> _mob = new Queue<Queued>();
         readonly List<Action> _held = new List<Action>();
@@ -63,6 +82,13 @@ namespace Games.Core.Battle.Net
         uint _seq;
         string? _rejectText;
         bool _pending, _mobWanted, _rewardOpen;
+        /// <summary>Nước đang chờ kết quả (cùng lúc với <see cref="_pending"/>).</summary>
+        Sent? _sent;
+        /// <summary>
+        /// Nước client đã tự tính là bị từ chối (Notice của việc khác + kết quả chưa về trong hạn chờ) mà server có thể đã đi: gói trận
+        /// có seq kế tiếp quyết định. Kết quả bên 0 seq + 1 khớp nước này (không khớp nước gửi sau) là kết quả muộn của nó.
+        /// </summary>
+        Sent? _lost;
         /// <summary>Đã nhả một kết quả của bên kia, chưa trao lượt kế (<see cref="AfterQueued"/> ở tick sau).</summary>
         bool _afterQueued;
         BattleStartInfo? _offer, _info0;
@@ -207,14 +233,14 @@ namespace Games.Core.Battle.Net
         /// <summary>Số thứ tự gói trận mới nhất đã nhận; nước, kỹ năng, bình gửi kèm số này (docs/app/battle-screen.md#số-thứ-tự-gói-trận).</summary>
         public uint Seq => _seq;
 
-        public bool Swap(Move m) => Act(Opcodes.C2S.BattleMove, BattleMessages.BattleMove(m, _seq));
+        public bool Swap(Move m) => Act(new Sent { Op = Opcodes.C2S.BattleMove, Move = m }, BattleMessages.BattleMove(m, _seq));
 
-        public bool UseSkill(int skill) => skill >= 0 && Act(Opcodes.C2S.BattleSkill, BattleMessages.BattleSkill((uint)skill, _seq));
+        public bool UseSkill(int skill) => skill >= 0 && Act(new Sent { Op = Opcodes.C2S.BattleSkill, Skill = skill }, BattleMessages.BattleSkill((uint)skill, _seq));
 
         /// <summary>Dùng bình ở ô túi <paramref name="bagSlot"/> (UseItem 14, cùng gói như ngoài trận).</summary>
         public bool UseItem(int bagSlot)
         {
-            if (bagSlot < 0 || !Act(Opcodes.C2S.UseItem, BattleMessages.BattleUseItem(bagSlot, _seq))) return false;
+            if (bagSlot < 0 || !Act(new Sent { Op = Opcodes.C2S.UseItem, Slot = bagSlot }, BattleMessages.BattleUseItem(bagSlot, _seq))) return false;
             _itemSlot = bagSlot;
             return true;
         }
@@ -309,6 +335,14 @@ namespace Games.Core.Battle.Net
                 {
                     _pending = false;
                     _itemSlot = -1;
+                    // Có thể chỉ là Notice khác + mạng chậm: nhớ nước để nhận ra kết quả muộn của nó.
+                    _lost = _sent;
+                    _sent = null;
+                    Rejected?.Invoke(text);
+                }
+                else if (_state == Phase.Challenging)
+                {
+                    _state = Phase.Idle;
                     Rejected?.Invoke(text);
                 }
             }
@@ -343,10 +377,12 @@ namespace Games.Core.Battle.Net
             }
         }
 
-        bool Act(int opcode, byte[] payload)
+        bool Act(Sent act, byte[] payload)
         {
             if (_state != Phase.Fighting || _pending) return false;
-            if (!_send(opcode, payload)) return false;
+            if (!_send(act.Op, payload)) return false;
+            act.Seq = _seq;
+            _sent = act;
             _pending = true;
             return true;
         }
@@ -356,6 +392,7 @@ namespace Games.Core.Battle.Net
             _due.Clear();
             _mob.Clear();
             _pending = _mobWanted = _afterQueued = false;
+            _sent = _lost = null;
             _rejectAt = -1;
             _rejectText = null;
             _final = null;
@@ -389,6 +426,9 @@ namespace Games.Core.Battle.Net
             switch (_state)
             {
                 case Phase.Challenging:
+                    // Trả lời thách đấu, cả khi một Notice (của việc khác) đang chờ hết hạn để tính là từ chối.
+                    _rejectAt = -1;
+                    _rejectText = null;
                     Begin(s);
                     break;
                 case Phase.Leaving:
@@ -453,6 +493,7 @@ namespace Games.Core.Battle.Net
             // Xem trận: cả hai bên là người khác, diễn từng lượt khi client hỏi như lượt quái.
             if (r.Side == 0 && _watch == null)
             {
+                LateAnswer(r, o.Seq);
                 Answered();
                 if (r.End) _final = r;
                 else
@@ -462,6 +503,7 @@ namespace Games.Core.Battle.Net
                 }
                 return;
             }
+            _lost = null;
             _mob.Enqueue(new Queued { Result = r });
         }
 
@@ -469,8 +511,11 @@ namespace Games.Core.Battle.Net
         {
             if (Held(() => OnItem(it)) || _state != Phase.Fighting) return;
             _seq = it.Seq;
+            int slot = _itemSlot;
+            if (it.Side != 0 || _watch != null) _lost = null;
+            else if (LateAnswer(new MoveResult { ItemUsed = true }, it.Seq) is Sent late) slot = late.Slot;
             Answered();
-            MoveResult r = BattleWireMapper.ItemResult(it, _itemSlot);
+            MoveResult r = BattleWireMapper.ItemResult(it, slot);
             _itemSlot = -1;
             // Không có byte "bên đi tiếp": dùng bình tốn một lượt (game-server/docs/rules/battle.md#thêm-lượt): còn lượt thêm thì bớt một
             // và đi tiếp, hết thì chuyển lượt; trận tính giờ lượt luôn của mình.
@@ -484,6 +529,8 @@ namespace Games.Core.Battle.Net
                 _mob.Enqueue(new Queued { Result = r, NextMine = mine });
                 return;
             }
+            // Bình của bên kia (hay bên 0 khi xem trận) diễn ngay là câu trả lời cho lời hỏi lượt đang treo: lượt kế client hỏi lại.
+            if (it.Side != 0 || _watch != null) _mobWanted = false;
             Later(1, () => Moved?.Invoke(r));
             Later(2, () => Turn?.Invoke(mine));
         }
@@ -512,6 +559,8 @@ namespace Games.Core.Battle.Net
             if (Held(() => OnSkip(s)) || _state != Phase.Fighting) return;
             _seq = s.seq;
             _bonus = 0;
+            // Lượt hết trước khi server đi nước đã tự tính là bị từ chối: nước đó đúng là không được đi.
+            _lost = null;
             // Còn lượt của bên kia chưa diễn (app vừa ở nền): bỏ lượt tới sau chúng, lượt mình chưa từng mở nên không có TurnLost.
             if (QueueBusy && !_pending)
             {
@@ -522,12 +571,13 @@ namespace Games.Core.Battle.Net
             if (_pending)
             {
                 _pending = false;
+                _sent = null;
                 _itemSlot = -1;
                 _rejectAt = -1;
                 _rejectText = null;
                 Rejected?.Invoke(null);
             }
-            Later(1, () => Turn?.Invoke(s.side != 0));
+            PassTurn(s.side);
         }
 
         void OnEnd(BattleEndInfo e)
@@ -579,19 +629,17 @@ namespace Games.Core.Battle.Net
         void Answered()
         {
             _pending = false;
+            _sent = null;
             _rejectAt = -1;
             _rejectText = null;
         }
 
         void OnNotice(string text)
         {
-            if (_state == Phase.Challenging)
-            {
-                _state = Phase.Idle;
-                Rejected?.Invoke(text);
-                return;
-            }
-            if (_state == Phase.Fighting && _pending && _rejectAt < 0)
+            // Đang chờ trả lời thách đấu: Notice của việc khác (thư thưởng boss, Hiệu triệu, công thành) cũng tới lúc này, nên như lúc chờ
+            // kết quả nước: chỉ là từ chối khi BattleStart không về trong hạn chờ (từ chối ngay thì BattleStart tới sau thành trận server
+            // tự mở, màn thế giới đang có hộp VS sẽ bỏ chạy, mất EXP).
+            if ((_state == Phase.Challenging || (_state == Phase.Fighting && _pending)) && _rejectAt < 0)
             {
                 _rejectAt = _now + RemoteBattleSpec.RejectWaitTicks;
                 _rejectText = text;
@@ -604,6 +652,31 @@ namespace Games.Core.Battle.Net
             if (!_rewardOpen || _reward == null || c == null) return;
             _rewardOpen = false;
             BattleWireMapper.Settle(_reward, c);
+        }
+
+        /// <summary>
+        /// Kết quả bên 0 (seq <paramref name="seq"/>) là kết quả muộn của nước client đã tự tính là bị từ chối (<see cref="_lost"/>):
+        /// server đã đi nước đó, nên nước gửi sau (cùng seq cũ) bị bỏ: báo <see cref="Rejected"/> cho nước đó; kết quả muộn tới client lúc
+        /// không chờ gì, <c>BattleFlow</c> diễn nó như một nước đã tới (docs/app/battle-screen.md#số-thứ-tự-gói-trận). Nước gửi sau cũng
+        /// khớp kết quả (cùng nước) thì là kết quả của nó. Luôn quên <see cref="_lost"/>: gói có seq kế đã tới. Trả nước của kết quả muộn,
+        /// null khi không phải.
+        /// </summary>
+        Sent? LateAnswer(MoveResult r, uint seq)
+        {
+            Sent? lost = _lost;
+            _lost = null;
+            if (lost == null || seq != lost.Seq + 1 || !lost.Answers(r)) return null;
+            if (_pending && _sent != null && _sent.Answers(r)) return null;
+            if (_pending)
+            {
+                _pending = false;
+                _sent = null;
+                _itemSlot = -1;
+                _rejectAt = -1;
+                _rejectText = null;
+                Rejected?.Invoke(null);
+            }
+            return lost;
         }
 
         void GiveTurn(MoveResult r)
@@ -630,8 +703,15 @@ namespace Games.Core.Battle.Net
         /// <summary>Còn gói của bên kia chưa diễn, hay vừa nhả một kết quả mà chưa trao lượt kế: gói mới phải xếp sau.</summary>
         bool QueueBusy => _mob.Count > 0 || _afterQueued;
 
-        /// <summary>Bên <paramref name="side"/> mất lượt: lượt sang bên kia ở tick sau.</summary>
-        void PassTurn(int side) => Later(1, () => Turn?.Invoke(side != 0));
+        /// <summary>
+        /// Bên <paramref name="side"/> mất lượt: lượt sang bên kia ở tick sau. Lời hỏi lượt quái (đối thủ, người đang xem) còn treo là của
+        /// lượt vừa bỏ: bỏ luôn, không thì nước kế của bên kia nhả ngay khi tới, trước khi client hỏi.
+        /// </summary>
+        void PassTurn(int side)
+        {
+            _mobWanted = false;
+            Later(1, () => Turn?.Invoke(side != 0));
+        }
 
         void Later(int ticks, Action run) => _due.Add((_now + ticks, run));
     }

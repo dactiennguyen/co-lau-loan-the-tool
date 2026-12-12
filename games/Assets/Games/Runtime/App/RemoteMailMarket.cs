@@ -212,7 +212,7 @@ namespace Games
                 Icon = d?.icon ?? -1,
                 Name = !string.IsNullOrEmpty(d?.name) ? d.name : l.Name,
                 Seller = l.Seller,
-                Price = (int)Math.Min(l.Price, int.MaxValue),
+                Price = (long)Math.Min(l.Price, long.MaxValue),
                 Quantity = Math.Max(1, l.Quantity),
                 Quality = st.Quality,
                 Plus = l.Plus,

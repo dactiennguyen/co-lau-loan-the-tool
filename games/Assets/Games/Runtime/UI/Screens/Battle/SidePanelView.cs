@@ -95,13 +95,14 @@ namespace Games.UI.Screens
             Present();
         }
 
-        static readonly Dictionary<string, Sprite> _sliced = new Dictionary<string, Sprite>();
+        // Khoá (ảnh, viền) không ghép chuỗi: không tạo rác mỗi lần lấy.
+        static readonly Dictionary<(string key, Vector4 border), Sprite> _sliced = new Dictionary<(string, Vector4), Sprite>();
 
         static Sprite Sliced(string key, Vector4 border)
         {
             Sprite src = BattleArt.Load() != null ? BattleArt.Load().Get(key) : null;
             if (src == null) return null;
-            string id = key + "|" + border;
+            var id = (key, border);
             if (_sliced.TryGetValue(id, out Sprite s) && s != null && s.texture == src.texture) return s;
             s = Sprite.Create(src.texture, src.rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect, border * BattleArt.Load().Density(key));
             _sliced[id] = s;
@@ -134,7 +135,7 @@ namespace Games.UI.Screens
                 img.pixelsPerUnitMultiplier = BattleArt.Load().Density(key) / HudStageSpec.Scale;
             }
             img.rectTransform.sizeDelta = new Vector2(width, SideLayout.HpH) * HudStageSpec.Scale;
-            img.enabled = true;
+            if (!img.enabled) img.enabled = true;
         }
 
         static (Image trough, Image fill) Bar(Transform back, string name, string trough, string fill, float y)
@@ -278,11 +279,35 @@ namespace Games.UI.Screens
             _powerBar.Tick();
         }
 
+        /// <summary>Lớp thưởng và bề ngang máu đang vẽ; -1: chưa vẽ.</summary>
+        int _drawnBonus = -1, _drawnWidth = -1;
+
+        // Present chạy mỗi khung: chỉ đổi ảnh, cỡ, bật/tắt hai lớp máu khi lớp thưởng hay bề ngang đổi (đổi là canvas vẽ lại).
+        void PresentHp()
+        {
+            int width = BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max);
+            if (width == _drawnWidth && _hpBonus == _drawnBonus) return;
+            _drawnWidth = width;
+            _drawnBonus = _hpBonus;
+            var layers = BattleGeometry.HpLayers(_hpBonus, width);
+            bool under = false, top = false;
+            for (int i = 0; i < layers.Length; i++)
+            {
+                bool last = i == layers.Length - 1;
+                Layer(last ? _hp : _hpUnder, layers[i].layer, layers[i].width);
+                if (last) top = true;
+                else under = true;
+            }
+            if (_hpUnder.enabled != under) _hpUnder.enabled = under;
+            if (_hp.enabled != top) _hp.enabled = top;
+        }
+
+        internal Image HpUnderImage => _hpUnder;
+        internal Image HpImage => _hp;
+
         public void Present()
         {
-            var layers = BattleGeometry.HpLayers(_hpBonus, BattleGeometry.HpWidth(_hpBar.Shown, _hpBar.Max));
-            _hpUnder.enabled = _hp.enabled = false;
-            for (int i = 0; i < layers.Length; i++) Layer(i < layers.Length - 1 ? _hpUnder : _hp, layers[i].layer, layers[i].width);
+            PresentHp();
             if (_vertical)
             {
                 int fillH = Mathf.Max(1, _manaFill.h);
@@ -294,7 +319,8 @@ namespace Games.UI.Screens
                 _rowMana.fillAmount = _manaBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
                 _rowPower.fillAmount = TimeShown ? _time / (float)BattleBarSpec.TimeFull : _powerBar.Width(SideLayout.FillW) / (float)SideLayout.FillW;
             }
-            Power.enabled = !_blink.Hidden;
+            bool power = !_blink.Hidden;
+            if (Power.enabled != power) Power.enabled = power;
             if (_hpBar.Shown != _textHp || _hpMax != _textMax || _hpText.text.Length == 0)
             {
                 _textHp = _hpBar.Shown;

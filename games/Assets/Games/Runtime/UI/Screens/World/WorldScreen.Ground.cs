@@ -27,6 +27,14 @@ namespace Games.UI.Screens
         int _fight;
         ulong _candidate;
         int _candidateFight = -1;
+        /// <summary>
+        /// Món client đã bỏ vì hết giờ (<see cref="GroundDrop.Expired"/>) mà server chưa gửi GroundRemove: Sync không vẽ lại (không thì
+        /// hòm hiện lại với giờ mới ở lần GroundChanged kế tiếp). Bỏ khỏi đây khi món không còn trong danh sách của server.
+        /// </summary>
+        readonly HashSet<ulong> _expired = new HashSet<ulong>();
+        readonly List<ulong> _gone = new List<ulong>();
+        /// <summary>Màn bản đồ đã nghe <see cref="MapView.DropGone"/>.</summary>
+        MapView _hooked;
 
         public WorldGround(WorldScreen host) => Host = host;
 
@@ -39,6 +47,11 @@ namespace Games.UI.Screens
         {
             MapView view = Host._view;
             if (view == null || Host._players == null) return;
+            if (view != _hooked)
+            {
+                _hooked = view;
+                view.DropGone += OnDropGone;
+            }
             IReadOnlyDictionary<ulong, GroundItemInfo> ground = Host._players.Ground;
             long now = GroundNowMs;
             var shown = new HashSet<string>();
@@ -47,17 +60,27 @@ namespace Games.UI.Screens
             {
                 GroundItemInfo it = e.Value;
                 if (!_groundSeen.ContainsKey(e.Key)) _groundSeen[e.Key] = (now, it.ProtectMs);
-                if (shown.Contains(ServerGround.Uid(e.Key))) continue;
+                if (_expired.Contains(e.Key) || shown.Contains(ServerGround.Uid(e.Key))) continue;
                 // Hướng ±1 ngẫu nhiên như sqir.a71 (sqtf.a(2)).
                 view.AddDrop(ServerGround.Record(e.Key, it), Random.value < 0.5f ? -1 : 1);
             }
             foreach (GroundDrop d in view.Drops)
                 if (ServerGround.TryId(d.Uid, out ulong id) && !ground.ContainsKey(id))
                     view.RemoveDrop(d.Uid);
-            var gone = new List<ulong>();
+            _gone.Clear();
             foreach (ulong id in _groundSeen.Keys)
-                if (!ground.ContainsKey(id)) gone.Add(id);
-            foreach (ulong id in gone) _groundSeen.Remove(id);
+                if (!ground.ContainsKey(id)) _gone.Add(id);
+            foreach (ulong id in _gone) _groundSeen.Remove(id);
+            _gone.Clear();
+            foreach (ulong id in _expired)
+                if (!ground.ContainsKey(id)) _gone.Add(id);
+            foreach (ulong id in _gone) _expired.Remove(id);
+        }
+
+        /// <summary>Món của server hết giờ trên client: nhớ để Sync không vẽ lại cho tới khi server bỏ nó.</summary>
+        void OnDropGone(GroundDrop d)
+        {
+            if (d.Expired && ServerGround.TryId(d.Uid, out ulong id)) _expired.Add(id);
         }
 
         /// <summary>Nhặt Online: gửi PickUp; món mất khi server trả GroundRemove. Trả false khi không phải món của server.</summary>

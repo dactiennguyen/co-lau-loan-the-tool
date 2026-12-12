@@ -22,6 +22,8 @@ namespace Games.UI.Screens
             _box = UiKit.Nine(_root, "Box", UiArt.Battle, BubbleUi.Box, BubbleUi.Slice, 0, 0, 0, 0);
             _tail = UiKit.Img(_root, "Tail", UiArt.Battle, BubbleUi.Tail, 0, 0);
             _text = UiKit.Txt(_root, "Text", "", TextStyle.Heading(BubbleUi.Font, Color.black, TextAnchor.UpperCenter).WithFont(UiArt.Body), 0, 0, 0, 0);
+            // Câu chat của người khác: không đọc thẻ <color>, <size> (chữ hiện nguyên văn).
+            _text.supportRichText = false;
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             _text.verticalOverflow = VerticalWrapMode.Overflow;
             _root.gameObject.SetActive(false);

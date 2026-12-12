@@ -64,6 +64,10 @@ namespace Games
         CancellationTokenSource _reconnectCts;
         /// <summary>Tự động đang chạy lúc mất kết nối, chờ màn bản đồ chạy lại (<see cref="TakeAutoResume"/>).</summary>
         AutoResume _autoResume;
+        /// <summary>Kết nối của lần thử đang chạy đã báo đóng (khi đang thử thì <see cref="OnNetworkClosed"/> bỏ qua): lần thử vẫn có
+        /// thể xong là "đã vào" nếu kết nối rớt sau khi có danh sách nhân vật, khi đó phải xử lý lại lần đóng này. Câu lý do; null
+        /// khi chưa đóng. Đặt lại mỗi lần thử: kết nối của lần thử trước đã bị thay.</summary>
+        string _closedWhileReconnecting;
 
         /// <summary>Đang tự nối lại (hộp chờ "Mất kết nối, đang kết nối lại..." đang hiện).</summary>
         public bool Reconnecting => _reconnector != null && _reconnector.Running;
@@ -128,7 +132,12 @@ namespace Games
             // Nối server ở màn tải (SplashScreen), không phải lúc dựng dịch vụ.
             if (Services.Network != null) Services.Network.Closed += OnNetworkClosed;
             _reconnector = Services.Network != null ? new Reconnector(new AppReconnectSteps(this)) : null;
-            if (_reconnector != null) _reconnector.AttemptStarted += _ => ShowReconnectWait();
+            if (_reconnector != null)
+                _reconnector.AttemptStarted += _ =>
+                {
+                    _closedWhileReconnecting = null;
+                    ShowReconnectWait();
+                };
         }
 
         /// <summary>Trận theo server; câu chat trong trận của người đã chặn chat không hiện.</summary>
@@ -344,14 +353,20 @@ namespace Games
         void OnNetworkClosed(string reason)
         {
             if (Session == null) return; // chưa đăng nhập: lần đăng nhập sau tự nối lại
-            if (Reconnecting) return; // kết nối của một lần thử: lần thử tự biết là hỏng
+            if (Reconnecting)
+            {
+                // Kết nối của một lần thử: lần thử tự biết là hỏng, trừ khi nó rớt sau bước cuối (xem Reconnect).
+                _closedWhileReconnecting = reason;
+                return;
+            }
             UiWait.Hide(); // hộp chờ của nút NPC: game gốc cũng tắt khi mất kết nối (com.f.sqa.a())
             CrashReports.Log($"Mất kết nối máy chủ: {reason}");
             var context = new ReconnectContext(Services.Network != null, Character != null,
                 Services.RemoteAuth != null && Services.RemoteAuth.CanRelogin, Reconnecting);
             if (Services.Network != null && ReconnectPolicy.ShouldReconnect(Services.Network.Cause, context))
             {
-                _ = Reconnect(reason);
+                // Tự động chưa được màn bản đồ lấy lại (rớt ngay sau lần nối lại trước): giữ cho lần nối lại này.
+                _ = Reconnect(reason, _autoResume);
                 return;
             }
             // Server đóng kèm câu báo (Kicked/Error: khoá tài khoản kèm thời hạn và lý do, vào game ở nơi khác): hộp thông báo với nguyên
@@ -384,22 +399,20 @@ namespace Games
         /// (games/README.md#kết-nối-lại). Server từ chối thì về màn Đăng nhập với câu của server; hết lần thử thì về với câu mất kết
         /// nối như trước. Tự động đang chạy thì màn bản đồ chạy lại sau khi vào (<see cref="TakeAutoResume"/>).
         /// </summary>
-        async Task Reconnect(string reason)
+        async Task Reconnect(string reason, AutoResume carriedResume = null)
         {
             CancelReconnect();
             var cts = _reconnectCts = new CancellationTokenSource();
+            _closedWhileReconnecting = null;
             Debug.LogWarning($"Mạng: tự nối lại sau khi mất kết nối: {reason}");
-            AutoResume resume = AutoFarm.Suspend(GameClock.UtcNowMs);
+            AutoResume resume = AutoFarm.Suspend(GameClock.UtcNowMs) ?? carriedResume;
             ResultDialogView.CloseShown();
             ResetServices();
             if (Services.Network != null) Services.Network.InWorld = false;
             ShowReconnectWait();
             ReconnectResult r = await _reconnector.Run(cts.Token);
-            if (cts.IsCancellationRequested || r.End == ReconnectEnd.Cancelled)
-            {
-                UiWait.Hide();
-                return;
-            }
+            // Hộp chờ đã tắt trong CancelReconnect, trước khi người huỷ đổi màn: tắt ở đây có thể tắt nhầm hộp chờ của màn mới.
+            if (cts.IsCancellationRequested || r.End == ReconnectEnd.Cancelled) return;
             if (ReferenceEquals(_reconnectCts, cts)) _reconnectCts = null;
             cts.Dispose();
             UiWait.Hide();
@@ -409,6 +422,12 @@ namespace Games
                 case ReconnectEnd.Entered:
                     Debug.Log($"Mạng: đã nối lại sau {r.Attempts} lần thử");
                     _autoResume = resume;
+                    // Kết nối mới rớt giữa danh sách nhân vật và lúc lần thử xong: lần đóng đã bị bỏ qua lúc đang thử, không có
+                    // lần báo thứ hai, màn bản đồ sẽ đứng trên socket chết. Xử lý lại như vừa mất kết nối.
+                    string lateClose = _closedWhileReconnecting;
+                    _closedWhileReconnecting = null;
+                    if (lateClose != null && Services.Network != null && Services.Network.State != ConnectionState.Connected)
+                        OnNetworkClosed(lateClose);
                     break;
                 case ReconnectEnd.Refused:
                     BackToLogin(r.Message ?? L.F("app.error.connection_lost", ("reason", reason)), true);
@@ -430,7 +449,11 @@ namespace Games
         {
             CancellationTokenSource cts = _reconnectCts;
             _reconnectCts = null;
-            cts?.Cancel();
+            _closedWhileReconnecting = null;
+            if (cts == null) return;
+            cts.Cancel();
+            // Hộp "đang kết nối lại" của lần thử bị huỷ: tắt ngay, trước khi người gọi đổi màn và có thể hiện hộp chờ của mình.
+            UiWait.Hide();
         }
 
         /// <summary>Màn bản đồ lấy tự động cần chạy lại sau khi tự nối lại (một lần); null khi không có.</summary>

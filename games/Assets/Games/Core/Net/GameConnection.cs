@@ -35,6 +35,8 @@ namespace Games.Core.Net
     /// Server đóng kết nối sau 120 s không nhận gói nào. <see cref="CurrentPing"/> là số Ping hiện trên màn.</item>
     /// <item>Trên bản đồ, <see cref="ConnectionWatch.MaxUnanswered"/> gói giữ kết nối không có gói nào về thì tự đóng như game gốc;
     /// <see cref="Probe"/> (app quay lại) gửi một Ping, không có gói nào về trong hạn thì đóng (games/README.md#kết-nối-lại).</item>
+    /// <item>Hàng đợi gói nhận giữ tối đa <see cref="MaxInbox"/> gói: đầy (app ở nền lâu, luồng chính không lấy ra) thì đóng như mất
+    /// kết nối và bỏ cả hàng, app tự nối lại và nhận lại trạng thái từ đầu.</item>
     /// <item>Gói Error (255) hay Kicked (56), server đóng, đứt mạng, gói sai khung: chuyển sang
     /// <see cref="ConnectionState.Closed"/> với <see cref="CloseReason"/> và <see cref="Cause"/>. Gói Error/Kicked vẫn được đưa vào
     /// hàng đợi.</item>
@@ -48,6 +50,15 @@ namespace Games.Core.Net
         public static readonly TimeSpan PingPoll = TimeSpan.FromMilliseconds(100);
         public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
+        /// <summary>
+        /// Số gói nhận tối đa chờ luồng chính lấy ra. Lúc app chạy, <see cref="Pump"/> lấy 256 gói mỗi khung hình (hàng nghìn gói mỗi
+        /// giây) còn đợt lớn nhất có thật (vào bản đồ đông: người chơi, quái, đồ dưới đất, túi, nhiệm vụ) chỉ vài trăm gói, nên hàng
+        /// chỉ đầy khi luồng chính không chạy: Android tắt màn hình thì luồng đọc và Ping 30 s vẫn chạy, giữ phiên sống và gom gói của
+        /// bản đồ. 8192 gói là vài phút ở nền trên bản đồ đông, chừng một hai MB, lấy hết trong khoảng 32 khung hình. Hơn nữa thì
+        /// trạng thái đã cũ: nối lại rẻ hơn (server gửi lại hết lúc vào game) và không bỏ sót gói nào giữa chừng.
+        /// </summary>
+        public const int DefaultMaxInbox = 8192;
+
         readonly ITransport _transport;
         readonly ConcurrentQueue<Frame> _inbox = new ConcurrentQueue<Frame>();
         readonly BlockingCollection<byte[]> _outbox = new BlockingCollection<byte[]>();
@@ -58,6 +69,12 @@ namespace Games.Core.Net
         int _pingNonce;
         volatile bool _inWorld;
         int _closed;
+        /// <summary>Số gói trong <see cref="_inbox"/>: ConcurrentQueue.Count phải chụp cả hàng, không rẻ khi hỏi mỗi gói, mỗi khung hình.</summary>
+        int _inboxCount;
+        /// <summary>Hàng đã đầy một lần: kết nối đang đóng, bỏ mọi gói đọc thêm.</summary>
+        volatile bool _inboxOverflowed;
+        /// <summary>Bắt tay bị huỷ (hết giờ, người gọi huỷ) và luồng đã bị đóng: không được báo là xong (đặt dưới <see cref="_gate"/>).</summary>
+        bool _handshakeAborted;
 
         public GameConnection(ITransport? transport = null) => _transport = transport ?? new TcpTransport();
 
@@ -91,6 +108,9 @@ namespace Games.Core.Net
         /// <see cref="Ping"/> (test, công cụ thử kết nối), để kịch bản server giả không gặp gói Ping lạ.</summary>
         public bool AutoPing { get; set; }
 
+        /// <summary>Số gói nhận tối đa chờ lấy ra (<see cref="DefaultMaxInbox"/>); đặt trước <see cref="ConnectAsync"/>.</summary>
+        public int MaxInbox { get; set; } = DefaultMaxInbox;
+
         /// <summary>Đang ở trên bản đồ: gửi Ping mỗi <see cref="WorldPingInterval"/> thay cho mỗi 2 s.</summary>
         public bool InWorld
         {
@@ -119,9 +139,15 @@ namespace Games.Core.Net
                 linked.CancelAfter(limit);
                 // Mono/IL2CPP chỉ xem token lúc bắt đầu ReadAsync: đóng luồng để server nhận TCP mà không gửi Welcome
                 // cũng không làm bắt tay treo mãi.
+                // Xét trạng thái và đánh dấu dưới cùng khoá với chỗ chuyển sang Connected: hết giờ đúng lúc vừa đọc xong Welcome thì
+                // hoặc bắt tay đã xong (không đóng luồng), hoặc luồng đã đóng và bắt tay báo hết giờ, không báo xong trên luồng chết.
                 using (linked.Token.Register(() =>
                 {
-                    if (State == ConnectionState.Connected) return;
+                    lock (_gate)
+                    {
+                        if (State == ConnectionState.Connected) return;
+                        _handshakeAborted = true;
+                    }
                     try { _stream?.Dispose(); } catch (Exception) { }
                 }))
                 try
@@ -145,6 +171,8 @@ namespace Games.Core.Net
                     {
                         // Close() (đăng xuất, đổi chế độ) chạy trong lúc bắt tay: giữ trạng thái đóng.
                         if (Volatile.Read(ref _closed) != 0) throw new OperationCanceledException(L.T("net.error.closed_in_handshake"));
+                        // Hết giờ đã đóng luồng sau khi đọc xong Welcome: catch bên dưới thấy linked bị huỷ, báo hết giờ.
+                        if (_handshakeAborted) throw new OperationCanceledException(linked.Token);
                         State = ConnectionState.Connected;
                     }
 
@@ -214,6 +242,7 @@ namespace Games.Core.Net
         /// <summary>Một gói đọc được (lúc bắt tay hay trong vòng đọc): Pong cho đồng hồ ping, Error/Kicked ghi câu của server.</summary>
         void Receive(Frame f)
         {
+            if (_inboxOverflowed) return;
             Watch.Received();
             if (f.Opcode == Opcodes.S2C.Pong) Meter.Received(NowMs);
             if (f.Opcode == Opcodes.S2C.Error || f.Opcode == Opcodes.S2C.Kicked)
@@ -221,7 +250,36 @@ namespace Games.Core.Net
                 CloseReason = SafeReason(f);
                 ByServer = true;
             }
+            if (Volatile.Read(ref _inboxCount) >= MaxInbox)
+            {
+                OverflowInbox();
+                return;
+            }
+            // Đếm trước khi đưa vào: số đếm không bao giờ nhỏ hơn số gói thật, NetClient không báo đóng khi còn gói chưa lấy.
+            Interlocked.Increment(ref _inboxCount);
             _inbox.Enqueue(f);
+        }
+
+        /// <summary>
+        /// Hàng đầy (<see cref="MaxInbox"/>): đóng như mất kết nối thay vì bỏ bớt gói nào đó (bỏ gói lẻ làm trạng thái bản đồ, túi, trận
+        /// sai mà không ai biết). Bỏ cả hàng: app nối lại và nhận lại hết, lấy ra hàng nghìn gói cũ chỉ làm chậm lần báo mất kết nối
+        /// (<see cref="NetClient"/> chỉ báo khi đã lấy hết). Error/Kicked đã đọc vẫn giữ trong <see cref="CloseReason"/>, <see cref="ByServer"/>.
+        /// </summary>
+        void OverflowInbox()
+        {
+            _inboxOverflowed = true;
+            // Bỏ hàng trước khi đóng: lúc thấy kết nối đã đóng thì hàng đã trống, không còn gói cũ nào lọt ra cho handler.
+            while (TryDequeue(out _))
+            {
+            }
+            Close(L.F("net.error.inbox_full", ("count", MaxInbox)), CloseCause.Transport);
+        }
+
+        bool TryDequeue(out Frame frame)
+        {
+            if (!_inbox.TryDequeue(out frame)) return false;
+            Interlocked.Decrement(ref _inboxCount);
+            return true;
         }
 
         static string SafeReason(Frame f)
@@ -291,7 +349,13 @@ namespace Games.Core.Net
         public uint Ping()
         {
             uint nonce = unchecked((uint)Interlocked.Increment(ref _pingNonce));
-            if (Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce))) Meter.Sent(NowMs);
+            if (State != ConnectionState.Connected) return nonce;
+            // Ghi giờ gửi trước khi đưa vào hàng gửi: luồng ghi gửi đi và luồng đọc nhận Pong có thể xong trước khi Send trả về, Pong
+            // khi đó không có giờ gửi để ghép, còn giờ gửi ghi sau thành gói chờ mãi (Ping hiện ~30 s, ngoài bản đồ thôi gửi gói thử).
+            // Send chỉ hỏng khi kết nối vừa đóng; kết nối không mở lại được và CurrentPing trả -1 khi đã đóng, nên giờ gửi thừa
+            // không cần gỡ.
+            Meter.Sent(NowMs);
+            Send(Opcodes.C2S.Ping, SessionMessages.Ping(nonce));
             return nonce;
         }
 
@@ -336,16 +400,16 @@ namespace Games.Core.Net
             }
         }
 
-        public bool TryReceive(out Frame frame) => _inbox.TryDequeue(out frame);
+        public bool TryReceive(out Frame frame) => TryDequeue(out frame);
 
         /// <summary>Số gói đã nhận, chưa lấy ra.</summary>
-        public int Pending => _inbox.Count;
+        public int Pending => Volatile.Read(ref _inboxCount);
 
         /// <summary>Lấy hết gói đang chờ (tối đa <paramref name="max"/>) và chuyển cho router, trên luồng gọi.</summary>
         public int Pump(PacketRouter router, int max = 256)
         {
             int n = 0;
-            while (n < max && _inbox.TryDequeue(out Frame f))
+            while (n < max && TryDequeue(out Frame f))
             {
                 router.Dispatch(f);
                 n++;
@@ -362,7 +426,7 @@ namespace Games.Core.Net
             DateTime until = DateTime.UtcNow + timeout;
             while (DateTime.UtcNow < until)
             {
-                while (_inbox.TryDequeue(out Frame f))
+                while (TryDequeue(out Frame f))
                 {
                     if (f.Opcode == opcode) return f;
                 }

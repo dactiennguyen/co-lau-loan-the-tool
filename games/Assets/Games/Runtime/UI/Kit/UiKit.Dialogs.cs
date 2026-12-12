@@ -16,6 +16,19 @@ namespace Games.UI
 
         public static bool ModalOpen(Transform any) => Overlay(any).GetComponentInChildren<UiModal>() != null;
 
+        /// <summary>
+        /// <paramref name="dialog"/> (mang <see cref="UiModal"/>) là modal trên cùng: không modal nào đang hiện vẽ sau nó trong cùng canvas
+        /// gốc (thứ tự cây = thứ tự vẽ). Nhiều hộp hỏi, hộp thông báo chồng nhau thì chỉ hộp trên cùng nhận phím, như chạm chuột chỉ
+        /// trúng hộp trên cùng. Duyệt cả canvas: chỉ gọi khi đã bấm phím.
+        /// </summary>
+        internal static bool TopModal(GameObject dialog)
+        {
+            Canvas canvas = dialog.GetComponentInParent<Canvas>();
+            Transform root = canvas != null ? canvas.rootCanvas.transform : dialog.transform.root;
+            UiModal[] open = root.GetComponentsInChildren<UiModal>();
+            return open.Length == 0 || open[open.Length - 1].gameObject == dialog;
+        }
+
         // docs/app/hud-windows.md#phím-enter-ở-form-và-hộp-thoại-npc
         /// <summary>
         /// Enter (hay Enter bàn phím số) khi đang gõ ô chữ một dòng thì bấm <paramref name="submit"/> như chạm chuột (form gửi). Ô nhiều
@@ -305,7 +318,9 @@ namespace Games.UI
         {
             // Hộp vừa mở bởi chính lần Enter này (Enter ở form gửi, server trả lời ngay) thì chưa nhận Enter.
             if (Time.frameCount == _born) return;
-            if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Close?.Invoke();
+            if (!Input.GetKeyDown(DialogSpec.Ask.Enter) && !Input.GetKeyDown(DialogSpec.Ask.PadEnter)) return;
+            // Hộp khác đè lên (hộp hỏi, hộp thông báo mở sau): Enter là của hộp đó.
+            if (UiKit.TopModal(gameObject)) Close?.Invoke();
         }
     }
 
@@ -506,9 +521,13 @@ namespace Games.UI
         {
             // Hộp hỏi vừa mở bởi chính lần Enter này (Enter ở ô Người nhận bấm Gửi thư rồi hỏi lại) thì lần Enter đó không trả lời luôn.
             if (Time.frameCount == _born) return;
-            if (Input.GetKeyDown(DialogSpec.Ask.FocusYes)) Focus(true);
-            else if (Input.GetKeyDown(DialogSpec.Ask.FocusNo)) Focus(false);
-            else if (Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter)) Confirm();
+            bool yes = Input.GetKeyDown(DialogSpec.Ask.FocusYes), no = Input.GetKeyDown(DialogSpec.Ask.FocusNo);
+            bool enter = Input.GetKeyDown(DialogSpec.Ask.Enter) || Input.GetKeyDown(DialogSpec.Ask.PadEnter);
+            // Hộp khác đè lên (hộp hỏi, hộp thông báo mở sau): phím là của hộp đó, không trả lời hai hộp cùng một lần Enter.
+            if (!(yes || no || enter) || !UiKit.TopModal(gameObject)) return;
+            if (yes) Focus(true);
+            else if (no) Focus(false);
+            else Confirm();
         }
     }
 

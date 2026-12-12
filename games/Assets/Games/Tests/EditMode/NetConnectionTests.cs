@@ -262,6 +262,82 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>
+        /// Luồng chính không lấy gói ra (Android tắt màn hình): hàng đầy thì đóng như đứt mạng (app tự nối lại) và bỏ cả hàng, không
+        /// gom mãi hay bỏ lẻ gói; NetClient báo đóng ngay ở lần Pump sau.
+        /// </summary>
+        [Test]
+        public void AFullInboxClosesAsATransportDrop()
+        {
+            const int cap = 16;
+            var release = new TaskCompletionSource<bool>();
+            using (var server = new FakeServer(async s =>
+            {
+                var d = new FrameDecoder();
+                var q = new Queue<Frame>();
+                await ReadFrame(s, d, q);
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                await ReadFrame(s, d, q); // bắt tay xong hẳn rồi mới dồn gói, để không gói nào tới chung lần đọc với Welcome
+                try
+                {
+                    for (int i = 0; i < cap * 4; i++) await Write(s, Opcodes.S2C.Notice, new PacketWriter().U32((uint)i).ToArray());
+                }
+                catch (Exception)
+                {
+                    // client đã đóng giữa chừng
+                }
+                await release.Task.ConfigureAwait(false);
+            }))
+            using (var net = new NetClient(server.Uri, () => new GameConnection { MaxInbox = cap }))
+            {
+                string closed = null;
+                net.Closed += r => closed = r;
+                Assert.IsTrue(Run(net.EnsureConnectedAsync()));
+                Assert.IsTrue(net.Send(Opcodes.C2S.Ping, SessionMessages.Ping(1)));
+                Assert.IsTrue(SpinWait.SpinUntil(() => net.State == ConnectionState.Closed, Wait), "hàng đầy: đóng");
+                int delivered = 0;
+                net.Router.On(Opcodes.S2C.Notice, _ => delivered++);
+                net.Pump();
+                Assert.AreEqual(0, delivered, "gói cũ bỏ cả hàng: app nối lại và nhận lại từ đầu");
+                Assert.AreEqual(L.F("net.error.inbox_full", ("count", cap)), closed);
+                Assert.AreEqual(CloseCause.Transport, net.LastCause, "tự nối lại như đứt mạng");
+                release.SetResult(true);
+            }
+        }
+
+        /// <summary>Giờ gửi Ping ghi trước khi gói đi: Pong về trước khi Ping() trả về vẫn ghép được, không để lại gói chờ mãi.</summary>
+        [Test]
+        public void PingRecordsTheSendTimeBeforeTheFrameLeaves()
+        {
+            GameConnection conn = null;
+            int pendingWhenArrived = -1;
+            var release = new TaskCompletionSource<bool>();
+            using (var server = new FakeServer(async s =>
+            {
+                var d = new FrameDecoder();
+                var q = new Queue<Frame>();
+                await ReadFrame(s, d, q);
+                await Write(s, Opcodes.S2C.Welcome, Welcome("Thử"));
+                Frame ping = await ReadFrame(s, d, q);
+                pendingWhenArrived = conn.Meter.Pending;
+                await Write(s, Opcodes.S2C.Pong, ping.Payload);
+                await release.Task.ConfigureAwait(false);
+            }))
+            using (conn = new GameConnection())
+            {
+                conn.Ping();
+                Assert.AreEqual(0, conn.Meter.Pending, "chưa nối: không ghi giờ gửi");
+                Run(conn.ConnectAsync(server.Uri, Wait));
+                uint nonce = conn.Ping();
+                Frame pong = Run(conn.WaitForAsync(Opcodes.S2C.Pong, Wait));
+                Assert.AreEqual(nonce, SessionMessages.Pong(pong.Payload));
+                Assert.AreEqual(1, pendingWhenArrived, "Ping tới server thì giờ gửi đã ghi");
+                Assert.AreEqual(0, conn.Meter.Pending, "Pong ghép với giờ gửi");
+                Assert.GreaterOrEqual(conn.Meter.LastRtt, 0);
+                release.SetResult(true);
+            }
+        }
+
         /// <summary>App quay lại mà socket đã chết không báo lỗi (đổi mạng, NAT quên): gói thử không được trả lời thì đóng như
         /// đứt mạng, có trả lời thì giữ (games/README.md#kết-nối-lại).</summary>
         [Test]

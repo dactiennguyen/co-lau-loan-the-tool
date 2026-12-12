@@ -110,9 +110,11 @@ namespace Games.UI.Screens
             });
         }
 
-        /// <summary>Gói ReportResult (<c>sqh.a(sqe)</c>): luôn tắt hộp chờ; được thì đóng hộp và báo đã gửi, hỏng thì báo lời server.</summary>
+        /// <summary>Gói ReportResult (<c>sqh.a(sqe)</c>): tắt hộp chờ; được thì đóng hộp và báo đã gửi, hỏng thì báo lời server. Hộp này không
+        /// chờ (đã hết giờ, chưa gửi) thì bỏ qua: trả lời muộn không đóng hộp Báo cáo mở lại cho người khác, không tắt hộp chờ của việc khác.</summary>
         public void Answered(bool ok, string text)
         {
+            if (!_waiting) return;
             _waiting = false;
             UiTimedWait.Hide();
             if (ok)

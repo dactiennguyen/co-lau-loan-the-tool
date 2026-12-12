@@ -584,7 +584,7 @@ Từ 05/12 (giao thức 5; độ bền đồ mặc trong PlayerInfo từ giao th
 | Kết bạn | `WorldHud.AddFriend` như cửa sổ Bạn bè (Online: FriendAdd 171) | — |
 | Xem thông tin | `PlayerInfoWindow` 680 × 425, dọc 500 × 738 hai khối xếp dọc (`Layout`); cột trái chỉ xem, tab Chỉ số, bảng chỉ số; "Đang tải thông tin..." rồi hết 5 giây hay không có người đó thì "Chưa lấy được thông tin. Hãy thử lại sau."; chạm món đang mặc mở Chi tiết món chỉ xem theo người được xem, có độ bền; gói PlayerInfo 230 (nguồn bản đồ/BXH, độ bền và Đúng hệ / Bộ cùng hệ của đồ đang mặc từ giao thức 6); mở từ BXH xem được người offline | sứ quân, kỹ năng; Offline hỏng ngay |
 | Chặn / Bỏ chặn chat | hộp xác nhận (`UiKit.Ask`), toast ngay; danh sách chặn lưu trên server theo nhân vật (ChatBlock 231 / ChatBlocks 231), xin một lần mỗi phiên; tin của người bị chặn bị bỏ ở mọi kênh và tin riêng, dòng cũ và bóng chat bị xoá | hộp Danh sách chặn `com.g.d.sqa` |
-| Báo cáo | `ReportWindow`: 4 ô chọn một, Gửi xám tới khi chọn, chờ 10 giây; Report 232 / ReportResult 232; server ghi báo cáo và tự chặn chat người đó (danh sách chưa đầy); được thì client xin lại danh sách chặn (ChatBlock 0) thay cho tự thêm như game gốc | trang quản trị chỉ có danh sách (`GET /reports`) |
+| Báo cáo | `ReportWindow`: 4 ô chọn một, Gửi xám tới khi chọn, chờ 10 giây; Report 232 / ReportResult 232; server ghi báo cáo và tự chặn chat người đó (danh sách chưa đầy); được thì client xin lại danh sách chặn (ChatBlock 0) thay cho tự thêm như game gốc; trả lời tới sau 10 giây chờ vẫn xin lại danh sách chặn nhưng không đóng hộp Báo cáo đang mở (12/12) | trang quản trị chỉ có danh sách (`GET /reports`) |
 
 ## Còn mở
 

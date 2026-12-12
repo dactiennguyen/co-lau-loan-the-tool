@@ -9,7 +9,11 @@ namespace Games.Core.Net
     /// </summary>
     public sealed class PacketRouter
     {
-        readonly Dictionary<int, List<Action<Frame>>> _handlers = new Dictionary<int, List<Action<Frame>>>();
+        /// <summary>
+        /// Handler của từng mã gói. Mảng không bao giờ sửa tại chỗ: đăng ký hay gỡ thay mảng mới, nên <see cref="Dispatch"/> duyệt
+        /// mảng lấy lúc bắt đầu mà không chép mỗi gói; handler đăng ký hay gỡ trong lúc chạy chỉ có tác dụng từ gói sau.
+        /// </summary>
+        readonly Dictionary<int, Action<Frame>[]> _handlers = new Dictionary<int, Action<Frame>[]>();
 
         public event Action<Frame>? Unhandled;
 
@@ -19,19 +23,41 @@ namespace Games.Core.Net
         public IDisposable On(int opcode, Action<Frame> handler)
         {
             if (handler == null) throw new ArgumentNullException(nameof(handler));
-            if (!_handlers.TryGetValue(opcode, out var list)) _handlers[opcode] = list = new List<Action<Frame>>();
-            list.Add(handler);
-            return new Subscription(() => list.Remove(handler));
+            Action<Frame>[] next;
+            if (_handlers.TryGetValue(opcode, out Action<Frame>[] old))
+            {
+                next = new Action<Frame>[old.Length + 1];
+                Array.Copy(old, next, old.Length);
+            }
+            else
+            {
+                next = new Action<Frame>[1];
+            }
+            next[next.Length - 1] = handler;
+            _handlers[opcode] = next;
+            return new Subscription(() => Remove(opcode, handler));
+        }
+
+        /// <summary>Gỡ một lần đăng ký của <paramref name="handler"/> (lần đầu tiên, như List.Remove).</summary>
+        void Remove(int opcode, Action<Frame> handler)
+        {
+            if (!_handlers.TryGetValue(opcode, out Action<Frame>[] old)) return;
+            int i = Array.IndexOf(old, handler);
+            if (i < 0) return;
+            var next = new Action<Frame>[old.Length - 1];
+            Array.Copy(old, 0, next, 0, i);
+            Array.Copy(old, i + 1, next, i, old.Length - i - 1);
+            _handlers[opcode] = next;
         }
 
         public void Dispatch(Frame frame)
         {
-            if (!_handlers.TryGetValue(frame.Opcode, out var list) || list.Count == 0)
+            if (!_handlers.TryGetValue(frame.Opcode, out Action<Frame>[] list) || list.Length == 0)
             {
                 Unhandled?.Invoke(frame);
                 return;
             }
-            foreach (Action<Frame> h in list.ToArray())
+            foreach (Action<Frame> h in list)
             {
                 try
                 {

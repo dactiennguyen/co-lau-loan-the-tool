@@ -98,6 +98,9 @@ namespace Games.Tests
             Assert.AreEqual(9ul, mail.Mails[0].Id, "thư mới lên đầu");
             Assert.AreEqual(9ul, mail.TakeArrived().Single().Id);
             Assert.IsEmpty(mail.TakeArrived());
+            Assert.AreSame(mail.TakeArrived(), mail.TakeArrived(), "không có thư mới: danh sách rỗng dùng chung, không cấp mỗi khung");
+            Assert.AreSame(mail.TakeSendResults(), mail.TakeSendResults());
+            Assert.IsEmpty(mail.TakeSendResults());
             rig.Push(Opcodes.S2C.MailNew, MailMessages.MailNew(Header(9)));
             Assert.AreEqual(3, mail.Mails.Count, "cùng mã không thành hai thư");
 
@@ -163,6 +166,8 @@ namespace Games.Tests
             rig.Push(Opcodes.S2C.MarketBought, MarketMessages.ListingId(11));
             CollectionAssert.AreEqual(new[] { 13ul }, market.Browse.Rows.Select(l => l.Id).ToArray());
             CollectionAssert.AreEqual(new[] { RemoteMarket.BoughtText }, market.TakeSaid());
+            Assert.IsEmpty(market.TakeSaid());
+            Assert.AreSame(market.TakeSaid(), market.TakeSaid(), "không có câu chờ: danh sách rỗng dùng chung");
             rig.Push(Opcodes.S2C.MarketCancelled, MarketMessages.ListingId(12));
             Assert.IsEmpty(market.Mine.Rows);
             Assert.Greater(rig.Changes, 0);

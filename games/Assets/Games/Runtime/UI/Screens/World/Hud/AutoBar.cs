@@ -12,16 +12,21 @@ namespace Games.UI.Screens
     /// <summary>
     /// Thanh tự động trên HUD (<c>com.g.b.sqj</c>): hiện khi <see cref="AutoFarmController.Active"/>, giữa ngang, đỉnh 54, cao 30, rộng
     /// theo chữ. Nền vàng <c>quest-tab-active</c> lật đối xứng, vòng <c>auto_spin</c> 8 khung, chữ trắng bên trái, chữ bấm được
-    /// bên phải ("Dừng" vàng, "Tiếp tục" xanh). Dựng lại chữ mỗi khung hình (<c>act</c> 0x27bf4f8).
+    /// bên phải ("Dừng" vàng, "Tiếp tục" xanh). Đọc chữ mỗi khung hình như <c>act</c> 0x27bf4f8, nhưng chuỗi giờ chỉ dựng lại khi
+    /// giây hiện ra đổi (<see cref="AutoFarmController.BarText"/>), khung vòng quay chỉ đặt khi đổi.
     /// </summary>
     public sealed class AutoBar : MonoBehaviour, IPointerClickHandler
     {
         RectTransform _rt;
-        Image _top, _bottom, _spin;
+        Image _hit, _top, _bottom, _spin;
         Text _left, _right;
         GameObject _body;
         float _splitX;
         string _shownLeft, _shownRight;
+        // Khung vòng quay và độ mờ đang vẽ: chỉ đặt lại khi đổi (HudArt.Cell dựng chuỗi khoá mỗi lần gọi).
+        int _shownFrame = -1;
+        HudArt _shownArt;
+        bool? _shownPaused;
 
         /// <summary>Tự chơi trong trận đang bật (<c>com.mh.a.sqa.c()</c>).</summary>
         public Func<bool> BattleAuto = () => false;
@@ -45,9 +50,9 @@ namespace Games.UI.Screens
         {
             Place = () => Farm != null ? (Farm.Map, Farm.Zone) : (-1, -1);
             _rt = rt;
-            Image hit = rt.gameObject.AddComponent<Image>();
-            hit.color = new Color(0, 0, 0, 0);
-            hit.raycastTarget = true;
+            _hit = rt.gameObject.AddComponent<Image>();
+            _hit.color = new Color(0, 0, 0, 0);
+            _hit.raycastTarget = true;
             _body = UiKit.Fill(rt, "Body").gameObject;
             Transform b = _body.transform;
             _top = UiKit.Nine(b, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, 0, 0, Spec.Half);
@@ -69,7 +74,7 @@ namespace Games.UI.Screens
             AutoFarmController farm = Farm;
             bool on = farm != null && farm.Active;
             if (_body.activeSelf != on) _body.SetActive(on);
-            ((Graphic)_rt.GetComponent<Image>()).raycastTarget = on;
+            if (_hit.raycastTarget != on) _hit.raycastTarget = on;
             if (!on) return;
             (string m, string n) = farm.BarText(BattleAuto(), Now());
             if (m != _shownLeft || n != _shownRight)
@@ -90,8 +95,23 @@ namespace Games.UI.Screens
             }
             bool paused = farm.Paused;
             int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
-            if (HudArt.Current != null && HudArt.Current.Cell(Spec.Spin, Spec.SpinFrames, frame) is Sprite cell) _spin.sprite = cell;
-            _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
+            HudArt art = HudArt.Current;
+            if (frame != _shownFrame || art != _shownArt)
+            {
+                Sprite cell = art != null ? art.Cell(Spec.Spin, Spec.SpinFrames, frame) : null;
+                // Chưa cắt được khung (chưa có ảnh) thì thử lại khung sau.
+                if (cell != null)
+                {
+                    _spin.sprite = cell;
+                    _shownFrame = frame;
+                    _shownArt = art;
+                }
+            }
+            if (_shownPaused != paused)
+            {
+                _shownPaused = paused;
+                _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
+            }
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U12)

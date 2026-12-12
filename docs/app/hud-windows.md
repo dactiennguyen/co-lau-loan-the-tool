@@ -1446,6 +1446,7 @@ Menu id 5 → `com.g.e.sqkb` (chuỗi lớp 1261), hằng 720 × 436 [Đo-bin]. 
 | Khung | 157…911 × 14…477 (754 × 463), giữa màn | [Đo ảnh] |
 | Tab | Chung, Lân cận, Thế giới, Sứ quân, Riêng, Hệ thống; 114 × 30, bước 117,8, từ (23,4; 46); hình kênh `ui/chat_ch_*` 18 bên trái chữ | [Đo ảnh] thứ tự, cỡ; [Đo-bin] chữ |
 | Danh sách | `panel_list` xanh nhạt (deebf6) ở (17,8; 83), 718 × 280; rỗng: "Chưa có tin nhắn nào." đen 16, cao hơn tâm 10 | [Đo ảnh] |
+| Lịch sử | giữ 200 dòng mới nhất mọi kênh (`HudChatSpec.HistoryLines`), quá thì bỏ dòng cũ; tin mới chỉ thêm dòng cuối, không dựng lại cả danh sách (12/12) | [project đặt], gốc chưa đo |
 | Ô ẩn chat | ô 19 ở (18,4; 375); "Ẩn chat thế giới trên màn chơi" đậm 0c1c5a 14,5 | [Đo ảnh] |
 | Ô nhập | (17,8; 407) 620,6 × 38; gợi ý Thế giới "Chat thế giới mất N lượng / tin" (404041, 16), N = 1 trên ảnh | [Đo ảnh] |
 | Gửi | `btn_blue` (648,4; 408) 87 × 37 | [Đo ảnh] |

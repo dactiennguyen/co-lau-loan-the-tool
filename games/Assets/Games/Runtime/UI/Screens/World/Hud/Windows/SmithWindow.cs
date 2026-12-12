@@ -56,6 +56,7 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
+            block.gameObject.AddComponent<SmithWindowLife>().Service = service;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
@@ -765,6 +766,17 @@ namespace Games.UI.Screens
             _smith.ShowText(text);
             Refresh();
         }
+    }
+
+    /// <summary>
+    /// Mỗi khung đếm hạn chờ sau Notice của Pháp sư đang mở (<see cref="ISmithService.Tick"/>, như <see cref="CraftWindowLife"/>): Notice
+    /// của việc khác tới lúc chờ không đóng hộp bận.
+    /// </summary>
+    sealed class SmithWindowLife : MonoBehaviour
+    {
+        public ISmithService Service;
+
+        void Update() => Service?.Tick(Time.unscaledDeltaTime);
     }
 
     /// <summary>Mũi tên <c>sqbq</c>: khung (tick / 2) mod 11 của <c>pointer_arrow</c>, tick 40 ms.</summary>

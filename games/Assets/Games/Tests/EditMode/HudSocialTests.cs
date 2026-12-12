@@ -229,6 +229,9 @@ namespace Games.Tests
                 hud.ReportAnswered(false, "");
                 Assert.IsTrue(w.IsOpen, "hỏng: hộp ở lại");
                 hud.ReportAnswered(true, "");
+                Assert.IsTrue(w.IsOpen, "trả lời không có lần gửi đang chờ: bỏ qua");
+                w.SendButton.onClick.Invoke();
+                hud.ReportAnswered(true, "");
                 Assert.IsFalse(w.IsOpen);
             });
         }

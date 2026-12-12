@@ -692,6 +692,46 @@ namespace Games.Tests
             Assert.AreEqual(BattleState.Idle, flow.State);
         }
 
+        // Bạch Hổ, Luyện Ngục: hai đòn theo giờ tới khi kết quả nước của mình chưa áp: cả hai đều áp sau nước, không đòn nào mất.
+        [Test]
+        public void Every_blow_held_behind_my_move_lands_after_it()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(7);
+            BattleFlow flow = Ready(stage, start);
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            Assert.IsTrue(flow.TryMove(m));
+            MoveResult r = battle.PlayerMove(m);
+            Assert.IsFalse(r.End);
+            flow.OnResult(r);
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
+            Assert.AreEqual(0, stage.Units, "nước còn diễn: đòn chờ");
+            Run(flow, 400);
+            Assert.AreEqual(3, stage.Units, "nước rồi hai đòn");
+        }
+
+        // Hết trận không qua nước (BattleEnd không có lượt cuối, đòn hết trận) tới lúc nước của mình đang diễn: máu, nội lực của nước vẫn áp.
+        [Test]
+        public void An_abort_during_my_move_applies_the_move_first()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(7);
+            BattleFlow flow = Ready(stage, start);
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            Assert.IsTrue(flow.TryMove(m));
+            MoveResult r = battle.PlayerMove(m);
+            Assert.IsFalse(r.End);
+            flow.OnResult(r);
+            flow.OnResult(new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs });
+            Run(flow, BattleFlowSpec.SwapWait + 1);
+            flow.OnResult(new MoveResult { Side = 0, End = true, Aborted = true });
+            Run(flow, 400);
+            Assert.IsTrue(flow.Ended);
+            Assert.AreEqual(3, stage.Units, "nước, đòn giữ sau nó, rồi kết quả hết trận");
+            Assert.Contains("take", stage.Log);
+        }
+
         public class TurnChanges
         {
             sealed class Stage : FakeStage

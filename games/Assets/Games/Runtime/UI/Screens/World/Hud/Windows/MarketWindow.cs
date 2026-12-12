@@ -288,12 +288,28 @@ namespace Games.UI.Screens
 
         internal static int SellQuantity(int wanted, int stack) => Mathf.Max(1, Mathf.Min(Mathf.Max(1, stack), wanted));
 
+        /// <summary>
+        /// Ô túi lúc bấm Rao bán (<paramref name="now"/>) còn là món đã chọn lúc mở hộp (<paramref name="chosen"/>) và còn đủ số muốn bán.
+        /// Online mỗi gói túi dựng lại ItemStack nên không so tham chiếu (như SmithPut) mà so món: mã, cấp cộng, phẩm, hệ, khoá, chỉ số.
+        /// </summary>
+        internal static bool SameSellItem(ItemStack chosen, ItemStack now, int quantity)
+        {
+            if (chosen == null || now == null) return false;
+            if (now.ItemId != chosen.ItemId || now.Plus != chosen.Plus || now.Quality != chosen.Quality || now.Element != chosen.Element
+                || now.Locked != chosen.Locked || now.Quantity < quantity || now.Stats.Count != chosen.Stats.Count) return false;
+            for (int i = 0; i < now.Stats.Count; i++)
+                if (now.Stats[i].Key != chosen.Stats[i].Key || now.Stats[i].Value != chosen.Stats[i].Value) return false;
+            return true;
+        }
+
         void SellDialog(HudState s, int slot)
         {
             ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
             if (CurrentRoot == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
             int stack = it.Quantity, quantity = 1;
+            // Chép món lúc mở hộp: lúc bấm Rao bán so lại với ô túi (chợ không vẽ lại khi hộp mở, túi vẫn đổi theo server).
+            ItemStack chosen = it.Clone();
             _sell.CloseIn(CurrentRoot);
             Image block = UiKit.Image("SellDialog", CurrentRoot, new Color(0, 0, 0, 0));
             UiKit.Stretch(block.rectTransform);
@@ -368,6 +384,13 @@ namespace Games.UI.Screens
             Button sell = SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 if (!long.TryParse(price.text, out long value) || value < 1) return;
+                ItemStack now = slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
+                if (!SameSellItem(chosen, now, quantity))
+                {
+                    CloseDialog();
+                    HudToast(L.T("craft.error.item_changed")); // "Vật phẩm đã thay đổi, vui lòng chọn lại."
+                    return;
+                }
                 string msg = Hud.Market.Sell(s, slot, quantity, value);
                 CloseDialog();
                 MarketAct(msg);

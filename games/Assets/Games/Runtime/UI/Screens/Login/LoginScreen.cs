@@ -78,6 +78,7 @@ namespace Games.UI.Screens
             _busy = true;
             SetBusy(true);
             Say(_message, "");
+            bool failed = false;
             try
             {
                 CrashReports.Step("login pressed");
@@ -85,7 +86,7 @@ namespace Games.UI.Screens
                 if (!r.Ok)
                 {
                     Tell(r.Error, false);
-                    Focus(_password);
+                    failed = true;
                     return;
                 }
                 AppPrefs.Remember = _remember.isOn;
@@ -98,6 +99,8 @@ namespace Games.UI.Screens
             {
                 _busy = false;
                 SetBusy(false);
+                // Sau SetBusy(false): ô còn khoá (không tương tác được) thì không nhận con trỏ.
+                if (failed) Focus(_password);
             }
         }
 

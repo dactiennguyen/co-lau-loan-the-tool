@@ -119,6 +119,59 @@ namespace Games.Tests
             }
         }
 
+        static void Reply(PacketRouter router, ClanReply reply) => router.Dispatch(new Frame(Opcodes.S2C.Clan, ClanMessages.Write(reply)));
+
+        static void SendMine(PacketRouter router, params uint[] applied)
+        {
+            var m = new ClanMine { Joined = false };
+            m.Applied.AddRange(applied);
+            Reply(router, new ClanReply { Kind = ClanKind.Mine, Mine = m });
+        }
+
+        /// <summary>
+        /// Danh sách khi chưa vào: nút theo đơn trong Mine (Huỷ đơn chỉ được trả Mine, cờ Applied của dòng danh sách cũ còn true), chữ đang
+        /// gõ trong ô tìm giữ qua lần vẽ lại, Mine y hệt (ClanTags của mã lạ xin Mine) thì không dựng lại danh sách.
+        /// </summary>
+        [Test]
+        public void Clan_list_follows_mine_and_keeps_the_typed_search()
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            LogAssert.ignoreFailingMessages = true;
+            try
+            {
+                var root = new GameObject("Hud", typeof(RectTransform));
+                root.transform.SetParent(canvas.transform, false);
+                var hud = new WorldHud((RectTransform)root.transform, null);
+                var router = new PacketRouter();
+                hud.ClanService = new RemoteClan(router, (op, data) => true);
+                Assert.IsTrue(hud.Open("clan"));
+                SendMine(router, 1001);
+                var page = new ClanListPage();
+                page.Rows.Add(new ClanListRow
+                {
+                    Id = 1001, Name = "SuQuanA", Level = 5, Members = 11, Capacity = 40, Admission = ClanAdmission.Auto, Leader = "NguoiChoiA", Applied = true,
+                });
+                Reply(router, new ClanReply { Kind = ClanKind.List, List = page });
+                Assert.IsNotNull(Find(Find(root.transform, "Rows"), "Huỷ đơn"));
+
+                Find(root.transform, "Search").GetComponent<InputField>().text = "Su";
+                SendMine(router);
+                Assert.IsNull(Find(Find(root.transform, "Rows"), "Huỷ đơn"), "đã huỷ đơn: Mine không còn 1001");
+                Assert.IsNotNull(Find(Find(root.transform, "Rows"), "Xin vào"));
+                InputField search = Find(root.transform, "Search").GetComponent<InputField>();
+                Assert.AreEqual("Su", search.text, "vẽ lại vẫn giữ chữ đang gõ");
+
+                SendMine(router);
+                Assert.AreSame(search, Find(root.transform, "Search").GetComponent<InputField>(), "Mine như cũ: không dựng lại ô tìm");
+                Assert.AreEqual("Su", search.text);
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
         [Test]
         public void History_replaces_the_clan_channel_of_the_chat_window()
         {

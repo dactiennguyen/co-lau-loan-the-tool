@@ -130,5 +130,76 @@ namespace Games.Tests
             router.Dispatch(new Frame(8, new byte[0]));
             Assert.AreEqual(new[] { 8 }, failures.ToArray());
         }
+
+        /// <summary>Handler đăng ký hay gỡ trong lúc chạy: gói đang chuyển vẫn tới đúng những handler có lúc bắt đầu, gói sau thì theo
+        /// danh sách mới.</summary>
+        [Test]
+        public void RouterChangesDuringDispatchApplyFromTheNextFrame()
+        {
+            var router = new PacketRouter();
+            var calls = new List<string>();
+            IDisposable second = null;
+            IDisposable first = router.On(5, f =>
+            {
+                calls.Add("a");
+                second?.Dispose();
+                router.On(5, g => calls.Add("c"));
+            });
+            second = router.On(5, f => calls.Add("b"));
+            router.Dispatch(new Frame(5, new byte[0]));
+            CollectionAssert.AreEqual(new[] { "a", "b" }, calls, "b gỡ giữa chừng vẫn nhận gói này, c thêm giữa chừng thì chưa");
+            calls.Clear();
+            first.Dispose();
+            first.Dispose();
+            router.Dispatch(new Frame(5, new byte[0]));
+            CollectionAssert.AreEqual(new[] { "c" }, calls);
+
+            // Cùng một handler đăng ký hai lần: mỗi lần gỡ bỏ một.
+            var count = new List<int>();
+            Action<Frame> h = f => count.Add(1);
+            IDisposable x = router.On(6, h), y = router.On(6, h);
+            router.Dispatch(new Frame(6, new byte[0]));
+            Assert.AreEqual(2, count.Count);
+            x.Dispose();
+            router.Dispatch(new Frame(6, new byte[0]));
+            Assert.AreEqual(3, count.Count);
+            y.Dispose();
+            var unhandled = new List<int>();
+            router.Unhandled += f => unhandled.Add(f.Opcode);
+            router.Dispatch(new Frame(6, new byte[0]));
+            Assert.AreEqual(3, count.Count);
+            CollectionAssert.AreEqual(new[] { 6 }, unhandled, "gỡ hết: gói chưa ai nhận");
+        }
+
+        [Test]
+        public void ReaderReadsBigEndianAndRejectsMissingBytes()
+        {
+            byte[] data = new PacketWriter().U8(0xAB).U16(0x1234).U32(0xDEADBEEF).U64(0x0102030405060708UL).Str("Hùng").Raw(new byte[] { 9, 8 }).ToArray();
+            var r = new PacketReader(data);
+            Assert.AreEqual(0xAB, r.U8());
+            Assert.AreEqual(0x1234, r.U16());
+            Assert.AreEqual(0xDEADBEEFu, r.U32());
+            Assert.AreEqual(0x0102030405060708UL, r.U64());
+            Assert.AreEqual("Hùng", r.Str());
+            CollectionAssert.AreEqual(new byte[] { 9, 8 }, r.Raw(2));
+            Assert.IsTrue(r.Done);
+            r.End();
+
+            var shortU32 = new PacketReader(new byte[] { 1, 2, 3 });
+            var e = Assert.Throws<FormatException>(() => shortU32.U32());
+            StringAssert.Contains("cần 4 ở byte 0, còn 3", e.Message);
+            Assert.AreEqual(3, shortU32.Remaining, "đọc hỏng không ăn byte nào");
+            Assert.AreEqual(0x0102, shortU32.U16());
+            Assert.Throws<FormatException>(() => shortU32.U16());
+            Assert.AreEqual(3, shortU32.U8());
+            Assert.Throws<FormatException>(() => shortU32.U8());
+
+            // Chuỗi khai dài 5 byte mà chỉ còn 2.
+            var shortStr = new PacketReader(new byte[] { 0, 5, 65, 66 });
+            e = Assert.Throws<FormatException>(() => shortStr.Str());
+            StringAssert.Contains("cần 5 ở byte 2, còn 2", e.Message);
+            Assert.Throws<FormatException>(() => new PacketReader(new byte[2]).Raw(-1));
+            Assert.Throws<FormatException>(() => new PacketReader(new byte[] { 1 }).End());
+        }
     }
 }

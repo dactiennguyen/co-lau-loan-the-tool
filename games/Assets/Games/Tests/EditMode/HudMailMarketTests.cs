@@ -127,10 +127,47 @@ namespace Games.Tests
             Assert.AreEqual((1, 2, 3), (s.Market.CategoryIndex, s.Market.Page, s.Market.Pages), "mục 8 là chip thứ 2");
             Assert.AreEqual((1000L, 24, "Phí đăng bán 1.000 Xu"), (s.Market.ListFee, s.Market.ListHours, s.Market.SellNote));
             MarketState.MarketItem it = s.Market.Items.Single();
-            Assert.AreEqual((501ul, 1, 5000, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
+            Assert.AreEqual((501ul, 1, 5000L, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
             MarketState.MarketItem own = s.Market.Selling.Single();
             Assert.AreEqual((502ul, ""), (own.Id, own.TimeLeft), "hết hạn: cửa sổ hiện \"Hết hạn, sẽ về hộp thư\"");
             Assert.AreEqual(ServerItemIds.ServerOnlyBase + 1, own.ItemId, "đồ mẫu 1 của server");
+        }
+
+        /// <summary>Giá của server là u64 (admin <c>price_max</c> tới 1e12): dòng chợ giữ nguyên, không kẹp ở int.MaxValue.</summary>
+        [Test]
+        public void Market_price_above_int_range_is_kept()
+        {
+            const ulong big = 1_000_000_000_000ul;
+            MarketState.MarketItem it = RemoteMailMarket.Item(new MarketListing { Id = 9, ItemId = 1, Name = "Bình máu nhỏ", Seller = "A", Quantity = 3, Price = big }, Now);
+            Assert.AreEqual((long)big, it.Price);
+            Assert.AreEqual(333_333_333_333L, MailMarketText.UnitPrice(it.Price, it.Quantity));
+            StringAssert.Contains(MailMarketText.Money((long)big), MailMarketText.BuyAsk(it.Name, it.Price));
+            Assert.AreEqual(long.MaxValue, RemoteMailMarket.Item(new MarketListing { Id = 10, ItemId = 1, Name = "x", Price = ulong.MaxValue }, Now).Price,
+                "quá long: kẹp ở long.MaxValue");
+        }
+
+        /// <summary>
+        /// Rao bán so ô túi lúc bấm với món đã chọn lúc mở hộp (chợ không vẽ lại khi hộp mở): Online gói túi dựng lại ItemStack nên món y hệt
+        /// vẫn bán được; ô thành món khác, cấp cộng khác, chỉ số khác hay còn ít hơn số muốn bán thì không gửi MarketSell.
+        /// </summary>
+        [Test]
+        public void Sell_checks_the_slot_still_holds_the_chosen_item()
+        {
+            ItemStack Sword(int plus = 3) => new ItemStack { ItemId = 286, Plus = plus, Quality = Games.Core.Common.Quality.Rare, Element = 2 }.Stat(5, 120).Stat(8, 4);
+            ItemStack chosen = Sword().Clone();
+            Assert.IsTrue(MarketWindow.SameSellItem(chosen, Sword(), 1), "gói túi mới, cùng món: được");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, null, 1), "ô trống");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, new ItemStack { ItemId = 1, Quantity = 50 }, 1), "ô thành món khác");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, Sword(12), 1), "cùng mã, khác cấp cộng");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, Sword().Stat(9, 30), 1), "khác chỉ số");
+            ItemStack other = Sword();
+            other.Stats[0] = new KeyValuePair<int, int>(5, 999);
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, other, 1));
+
+            var potions = new ItemStack { ItemId = 1, Quantity = 10 };
+            ItemStack pick = potions.Clone();
+            Assert.IsTrue(MarketWindow.SameSellItem(pick, new ItemStack { ItemId = 1, Quantity = 4 }, 4), "chồng vơi nhưng còn đủ");
+            Assert.IsFalse(MarketWindow.SameSellItem(pick, new ItemStack { ItemId = 1, Quantity = 3 }, 4), "còn ít hơn số muốn bán");
         }
 
         [Test]

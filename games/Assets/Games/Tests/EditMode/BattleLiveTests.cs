@@ -787,5 +787,44 @@ namespace Games.Tests
                 Assert.AreNotEqual(BattleFighterSpec.Hurt, target.State, "aa = 1: T" + t);
             }
         }
+
+        // Nguồn Online (RemoteBattleSource) sống suốt phiên: Detach gỡ mọi sự kiện, không thì trận cũ còn bị giữ.
+        [Test]
+        public void Detach_unhooks_every_source_event()
+        {
+            var src = new HookCountingSource();
+            var ctl = new BattleController(_ctl.Start, src, _stage, new System.Random(1));
+            Assert.AreEqual(4, src.Hooked);
+            ctl.Detach();
+            Assert.AreEqual(0, src.Hooked, "Turn, Moved, Rejected, TurnLost đều gỡ");
+        }
+
+        sealed class HookCountingSource : IBattleSource
+        {
+            Action<bool> _turn;
+            Action<MoveResult> _moved;
+            Action<string> _rejected;
+            Action _lost;
+
+            public int Hooked => (_turn?.GetInvocationList().Length ?? 0) + (_moved?.GetInvocationList().Length ?? 0)
+                + (_rejected?.GetInvocationList().Length ?? 0) + (_lost?.GetInvocationList().Length ?? 0);
+
+            public event Action<BattleStart> Started { add { } remove { } }
+            public event Action<bool> Turn { add => _turn += value; remove => _turn -= value; }
+            public event Action<MoveResult> Moved { add => _moved += value; remove => _moved -= value; }
+            public event Action<string> Rejected { add => _rejected += value; remove => _rejected -= value; }
+            public event Action TurnLost { add => _lost += value; remove => _lost -= value; }
+            public event Action<string, int> Heard { add { } remove { } }
+            public void Challenge(BattleTarget target, CharacterRecord player) { }
+            public void Join() { }
+            public void Swap(Move move) { }
+            public void UseSkill(int skill) { }
+            public void UseItem(int slot) { }
+            public void Say(string text) { }
+            public void RequestMobMove() { }
+            public void Surrender() { }
+            public void StopAuto(int first, int second) { }
+            public void Tick() { }
+        }
     }
 }

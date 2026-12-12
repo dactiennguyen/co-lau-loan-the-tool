@@ -37,6 +37,11 @@ namespace Games.UI.Screens
         int _listPage = 1;
         bool _listAsked;
         ulong _selected;
+        /// <summary>Ô tìm và vùng cuộn của danh sách đang vẽ (null khi không vẽ danh sách): vẽ lại giữ chữ đang gõ và chỗ cuộn.</summary>
+        InputField _searchBox;
+        ScrollRect _listScroll;
+        /// <summary>Phần Mine mà danh sách dùng (<see cref="ListKey"/>) lúc vẽ; null khi không vẽ danh sách.</summary>
+        string _listKey;
 
         public ClanWindow(HudWindows host) : base(host)
         {
@@ -83,6 +88,7 @@ namespace Games.UI.Screens
             _search = "";
             _listPage = 1;
             _selected = 0;
+            ForgetList();
             _service.Changed += OnChanged;
             _service.Told += HudToast;
             Draw();
@@ -99,7 +105,19 @@ namespace Games.UI.Screens
             _dialogs.Close();
             _siege.Close();
             _body = _page = null;
+            ForgetList();
         }
+
+        void ForgetList()
+        {
+            _searchBox = null;
+            _listScroll = null;
+            _listKey = null;
+        }
+
+        /// <summary>Phần Mine mà danh sách sứ quân dùng (chờ xin lại, đơn đã gửi); null khi đã vào sứ quân.</summary>
+        internal static string ListKey(ClanMine mine) =>
+            mine == null || mine.Joined ? null : mine.RejoinAtMs + ":" + string.Join(",", mine.Applied);
 
         void OnChanged(ClanKind kind)
         {
@@ -107,13 +125,14 @@ namespace Games.UI.Screens
             switch (kind)
             {
                 case ClanKind.Mine:
+                    // ClanTags của mã lạ cũng xin Mine (RemoteClan.TakeTags): Mine như lúc vẽ danh sách thì không dựng lại, để ô tìm
+                    // đang gõ (cả bàn phím) và chỗ cuộn không mất.
+                    if (_listKey == null || _listKey != ListKey(Service.Mine)) Draw(keepScroll: true);
+                    RefreshDetail();
+                    _siege.Refresh();
+                    break;
                 case ClanKind.List:
                     Draw();
-                    if (kind == ClanKind.Mine)
-                    {
-                        RefreshDetail();
-                        _siege.Refresh();
-                    }
                     break;
                 case ClanKind.SiegeBoard:
                     _siege.BoardArrived();
@@ -134,8 +153,13 @@ namespace Games.UI.Screens
 
         static void Clear(Transform t) => t.ClearChildren(detach: true, immediateOutsidePlay: true);
 
-        void Draw()
+        /// <param name="keepScroll">giữ chỗ cuộn của danh sách (Mine mới, cùng trang); trang mới thì về đầu.</param>
+        void Draw(bool keepScroll = false)
         {
+            // Chữ đang gõ trong ô tìm (chưa bấm Tìm) giữ qua lần vẽ lại; null: chưa vẽ danh sách thì lấy chữ đã tìm.
+            string typed = _searchBox != null ? _searchBox.text : null;
+            Vector2? scrolled = keepScroll && _listScroll != null ? _listScroll.content.anchoredPosition : (Vector2?)null;
+            ForgetList();
             Clear(_body);
             _page = null;
             ClanMine mine = Service.Mine;
@@ -146,7 +170,7 @@ namespace Games.UI.Screens
             }
             if (!mine.Joined)
             {
-                DrawList(mine);
+                DrawList(mine, typed, scrolled);
                 return;
             }
             _tabList = ClanRules.Tabs(mine.MyRole);
@@ -201,13 +225,14 @@ namespace Games.UI.Screens
 
         // ---- Chưa vào sứ quân ----
 
-        void DrawList(ClanMine mine)
+        void DrawList(ClanMine mine, string typed, Vector2? scrolled)
         {
             RectTransform f = _body;
             float l = HudClanSpec.L, w = HudClanSpec.W;
             InputField search = TextField(f, "Search", L.T("clan.list.search_hint"), ClanListSpec.SearchMax, l, ClanListSpec.SearchY, w - ClanListSpec.SearchPad,
                 ClanListSpec.SearchH);
-            search.text = _search;
+            search.text = typed ?? _search;
+            _searchBox = search;
             Button find = ColorBtn(f, L.T("common.button.find"), CommonSpec.Button.Blue, l + w - ClanListSpec.FindW, ClanListSpec.SearchY, ClanListSpec.FindW,
                 ClanListSpec.SearchH, () =>
                 {
@@ -221,7 +246,7 @@ namespace Games.UI.Screens
             panel.height -= shrink;
             rowsRect.height -= shrink;
             Panel(f, "List", panel);
-            RectTransform rows = Scroll(f, "Rows", rowsRect, out _);
+            RectTransform rows = Scroll(f, "Rows", rowsRect, out ScrollRect listScroll);
             if (wait.Length > 0)
                 UiKit.Txt(f, "Wait", wait, TextStyle.Body(HudFontSpec.Size16, GdxRed, TextAnchor.MiddleCenter), ClanListSpec.Wait);
             ClanListPage page = Service.List;
@@ -247,7 +272,9 @@ namespace Games.UI.Screens
                     ("admission", ClanText.Admission(c.Admission))), TextStyle.Body(HudFontSpec.Size16, SlateInk, TextAnchor.UpperLeft), ClanListSpec.Info);
                 UiKit.Txt(row.transform, "Leader", L.F("clan.info.leader", ("name", c.Leader)), TextStyle.Body(HudFontSpec.Size14, Muted, TextAnchor.UpperLeft),
                     ClanListSpec.Leader);
-                bool applied = c.Applied || mine.Applied.Contains(c.Id);
+                // Theo đơn trong Mine: Huỷ đơn chỉ được trả Mine (game-server handlers/clan.rs Cmd::Cancel), cờ Applied của dòng danh sách
+                // cũ thì còn true.
+                bool applied = mine.Applied.Contains(c.Id);
                 float by = (rowH - ClanListSpec.RowGap - ClanListSpec.JoinH) / 2;
                 uint id = c.Id;
                 // Chạm dòng: lệnh 2, hộp chi tiết (sqai.a(int) → sqct.a(int) 0x36beefc); nút Xin vào / Huỷ đơn của dòng vẫn bấm riêng.
@@ -260,6 +287,9 @@ namespace Games.UI.Screens
                         () => Service.Send(ClanRequest.Apply(id)), ClanListSpec.JoinSize);
             }
             ContentHeight(rows, Mathf.Max(rowsRect.height, rowH * n + ClanListSpec.ContentPad));
+            if (scrolled.HasValue) rows.anchoredPosition = scrolled.Value;
+            _listScroll = listScroll;
+            _listKey = ListKey(mine);
             float by2 = ClanListSpec.BottomY, bh = ClanListSpec.BottomH;
             int current = page?.Page ?? _listPage, pages = Math.Max(1, page?.Pages ?? 1);
             ColorBtn(f, "<", CommonSpec.Button.Blue, l, by2, ClanListSpec.NavSize, ClanListSpec.NavSize, () => AskList(ClanRules.ClampPage(current - 1, pages)));
@@ -347,7 +377,8 @@ namespace Games.UI.Screens
                     top + OverviewSpec.TextDy, OverviewSpec.ValueW, OverviewSpec.TextH);
             }
             UiKit.Nine(page, "NoticeBox", CommonSpec.RowCard, CommonSpec.RowCardSlice, OverviewSpec.NoticeBox);
-            UiKit.Txt(page, "Notice", string.IsNullOrEmpty(m.Notice) ? L.T("clan.overview.notice_empty") : L.F("clan.overview.notice", ("notice", m.Notice)),
+            // Thông báo do người chơi gõ: NoTags để <size>, <color>… không thành thẻ rich text.
+            UiKit.Txt(page, "Notice", string.IsNullOrEmpty(m.Notice) ? L.T("clan.overview.notice_empty") : L.F("clan.overview.notice", ("notice", NoTags(m.Notice))),
                 TextStyle.Body(HudFontSpec.Size16, SlateInk, TextAnchor.UpperLeft), OverviewSpec.Notice);
 
             IReadOnlyList<ClanOverviewAction> actions = ClanRules.OverviewActions(m.MyRole, m.Disbanding);

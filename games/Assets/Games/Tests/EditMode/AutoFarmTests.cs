@@ -308,6 +308,25 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(("Tạm dừng - còn 1:02:03", "Tiếp tục"), _farm.BarText(false, 0));
         }
 
+        // Thanh đọc chữ mỗi khung hình: cùng giây thì trả lại đúng chuỗi cũ (không cấp chuỗi mới), giây hay trạng thái đổi mới dựng lại.
+        [Test]
+        public void Bar_clock_text_is_rebuilt_only_when_the_second_or_state_changes()
+        {
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true, 3_723_000), 0);
+            string first = _farm.BarText(false, 0).left;
+            Assert.AreEqual("Đang tự động - còn 1:02:03", first);
+            Assert.AreSame(first, _farm.BarText(false, 0).left, "cùng giây: cùng chuỗi");
+            string next = _farm.BarText(false, 1).left;
+            Assert.AreEqual("Đang tự động - còn 1:02:02", next, "3_722_999 ms: giây làm tròn xuống");
+            Assert.AreNotSame(first, next);
+            Assert.AreSame(next, _farm.BarText(false, 500).left);
+            Assert.AreSame(next, _farm.BarText(false, 1000).left, "3_722_000 ms vẫn giây 3722");
+            Assert.AreEqual("Đang tự động - còn 1:02:01", _farm.BarText(false, 1001).left);
+            _farm.Pause();
+            StringAssert.StartsWith("Tạm dừng - còn ", _farm.BarText(false, 1001).left, "đổi chữ đầu thì dựng lại");
+        }
+
         [Test]
         public void Stop_after_battle_finishes_the_fight_and_the_pickup_then_stops()
         {
@@ -525,6 +544,30 @@ namespace Games.Tests.EditMode
             Assert.IsTrue(AutoSeek.InRange(body, mob));
             body.FacingRight = false;
             Assert.IsFalse(AutoSeek.InRange(body, mob), "quay lưng lại thì chém không trúng");
+        }
+
+        // Sửa 12/12: tới tầm mà chém mãi không được (InRange trả trước khi đếm tick) thì trước đây đứng mãi trước con đó.
+        [Test]
+        public void Seek_gives_up_when_the_swing_keeps_failing_in_range()
+        {
+            PlatformBody body = Stand(Floor(), 200);
+            var mob = MobWalker.AtTile(0, 0, 40, 40, 0, 0);
+            mob.X = (int)(body.X + PhysicsSpec.Width / 2);
+            mob.Y = (int)(body.Y - mob.Height);
+            body.FacingRight = true;
+            var seek = new AutoSeek();
+            int ticks = 0;
+            bool gaveUp = false;
+            while (!gaveUp && ticks <= AutoFarmSpec.Loop.SeekTicksMax + 5)
+            {
+                Assert.AreEqual(AutoSeek.Outcome.InRange, seek.Tick(body, null, mob, 1, out _));
+                ticks++;
+                gaveUp = seek.SwingFailed();
+            }
+            Assert.IsTrue(gaveUp, "chém hỏng mãi thì bỏ con này");
+            Assert.AreEqual(AutoFarmSpec.Loop.SeekTicksMax + 1, ticks, "tính chung giờ đi tới (SeekTicksMax)");
+            Assert.AreEqual(AutoSeek.Outcome.InRange, seek.Tick(body, null, mob, 1, out _));
+            Assert.IsFalse(seek.SwingFailed(), "đã đặt lại: đếm lại từ đầu");
         }
 
         [Test]

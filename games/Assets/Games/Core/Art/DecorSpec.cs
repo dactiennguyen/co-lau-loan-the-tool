@@ -214,6 +214,14 @@ namespace Games.Core.Art
             public const long MaxGap = 180, Step = 120, Clamp = 60, Divisor = 10, StandGap = 40;
             public const long QueueLeadShort = 40, QueueLeadLong = 120;
             public const int QueueLeadShortStates = 0x95, QueueLeadStateBits = 31;
+            /// <summary>
+            /// Khác game gốc (sửa 12/12): thời điểm đã chỉnh không được trễ hơn thời điểm nhận quá chừng này ms. Công thức trên giả định
+            /// mỗi gói cách ~120 ms; server bản làm lại gửi mỗi 100 ms (MOVE_EVERY, <c>RemoteWorld.MoveIntervalMs</c>) nên chạy lâu thì
+            /// trễ dần ~14–18 ms mỗi gói (10 s chạy trễ hơn 1 s). 200 = <see cref="PlayerTrackSpec.DelayMs"/>: lớn hơn mọi độ trễ công
+            /// thức gốc sinh ra ở nhịp 114–126 ms của nó (tối đa 54 ms; ví dụ trong docs 64 ms), vẫn đủ dàn đều hai gói về cùng lúc sau
+            /// một lần mạng khựng, và giữ người khác hiện chậm nhất 400 ms so với lúc nhận.
+            /// </summary>
+            public const long MaxLag = 200;
         }
     }
 }

@@ -246,7 +246,9 @@ Từ 04/12 (trước đó Online không vẽ, không nhặt được đồ rơi)
 GroundAdd, GroundRemove) mỗi lần màn bản đồ dựng xong và mỗi lần server đổi danh sách (`GroundChanged`): bản ghi `(món, giây còn lại =
 ms còn tới khi mất / 1000, x · 1,5, y · 1,5)` như `sqir.a71` (A = x, đáy ở y, hướng ±1 ngẫu nhiên); món server đã xoá thì bỏ khỏi bản đồ.
 "Nhặt" (tay hay tự động) gửi PickUp; hòm chỉ mất khi server trả GroundRemove (nhặt được, người khác nhặt, hết hạn; từ 09/12 cả khi
-nhặt món server không còn). Gói Zone (vào bản đồ, đổi khu) bỏ hết đồ trên đất của khu cũ, vì khu mới không có món thì server không gửi
+nhặt món server không còn). Hòm hết giờ trên client (`GroundDrop.Expired`, u + 1 giây) mà server chưa gửi GroundRemove thì
+`WorldGround` nhớ mã, không vẽ lại ở lần `GroundChanged` sau cho tới khi món rời danh sách của server (sửa 12/12: trước đó hòm hiện lại
+với giờ mới). Gói Zone (vào bản đồ, đổi khu) bỏ hết đồ trên đất của khu cũ, vì khu mới không có món thì server không gửi
 GroundList (trước 09/12 hòm khu cũ nằm lại, nhặt không được). Server cho nhặt ở đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline, trừ đồ trận
 mình vừa đánh (xem dưới).
 

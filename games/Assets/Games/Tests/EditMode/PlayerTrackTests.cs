@@ -32,6 +32,32 @@ namespace Games.Tests
             Assert.AreEqual(324, t.Sample(1235 + 200).X, 0.01f, "mốc thứ ba 1235");
         }
 
+        // Khác game gốc (sửa 12/12): server bản làm lại gửi Move mỗi 100 ms, công thức gốc giả định ~120 ms nên chạy lâu thì trễ dần.
+        [Test]
+        public void A_long_run_at_100_ms_keys_never_lags_more_than_max_lag()
+        {
+            const int keys = 101; // 10 s chạy liền
+            long original = 1000;
+            for (int i = 1; i < keys; i++) original = PlayerTrack.Retime(1000 + 100 * i, PlayerTrackSpec.Run, original);
+            Assert.AreEqual(11000 + 1408, original, "công thức gốc giữ nguyên: 10 s thì trễ 1,4 s");
+
+            var t = new PlayerTrack();
+            long[] lag = new long[keys];
+            for (int i = 0; i < keys; i++)
+            {
+                long raw = 1000 + 100 * i;
+                t.Push(new PlayerMove { Id = 1, X = 10 * i, Y = 600, State = PlayerTrackSpec.Run, TimeMs = raw });
+                lag[i] = t[t.Count - 1].TimeMs - raw;
+            }
+            CollectionAssert.AreEqual(new long[] { 0, 18, 35, 50, 64 }, new[] { lag[0], lag[1], lag[2], lag[3], lag[4] }, "đầu đường vẫn như sqmu.b");
+            Assert.AreEqual(190, lag[13]);
+            for (int i = 0; i < keys; i++) Assert.LessOrEqual(lag[i], PlayerTrackSpec.Retime.MaxLag, "gói " + i);
+            for (int i = 14; i < keys; i++) Assert.AreEqual(PlayerTrackSpec.Retime.MaxLag, lag[i], "gói " + i + ": giữ ở mức trễ tối đa, không trễ thêm");
+            for (int i = 1; i < t.Count; i++) Assert.Greater(t[i].TimeMs, t[i - 1].TimeMs, "thứ tự giữ nguyên");
+            Assert.Less(t.Sample(11000 + PlayerTrackSpec.Retime.MaxLag + PlayerTrackSpec.DelayMs - 50).X, 10 * (keys - 1));
+            Assert.AreEqual(10 * (keys - 1), t.Sample(11000 + PlayerTrackSpec.Retime.MaxLag + PlayerTrackSpec.DelayMs).X, "tới gói cuối sau 200 + 200 ms");
+        }
+
         [Test]
         public void Other_players_on_a_ladder_use_sqcq_action_1()
         {

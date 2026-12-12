@@ -106,17 +106,27 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Refused_or_late_report_does_not_block()
+        public void Refused_report_does_not_block_and_late_answer_only_refreshes_the_list()
         {
             (RemoteSocial social, PacketRouter router, List<(int op, byte[] payload)> sent) = Make();
+            var answers = new List<ReportReply>();
+            social.ReportAnswered += answers.Add;
             social.Report(7, "Tiểu Long", ReportReason.Spam);
             router.Dispatch(new Frame(Opcodes.S2C.ReportResult, SocialMessages.ReportResult(new ReportReply { Ok = false, Text = "x" })));
             Assert.IsFalse(social.IsBlocked(7));
+            Assert.AreEqual(1, answers.Count);
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Report }, sent.Select(s => s.op).ToArray(), "hỏng: không xin lại danh sách");
+
             social.Report(8, "Ẩn Sĩ", ReportReason.Spam);
             social.ReportTimedOut();
             router.Dispatch(new Frame(Opcodes.S2C.ReportResult, SocialMessages.ReportResult(new ReportReply { Ok = true })));
-            Assert.IsFalse(social.IsBlocked(8));
-            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Report, Opcodes.C2S.Report }, sent.Select(s => s.op).ToArray());
+            Assert.AreEqual(1, answers.Count, "trả lời muộn (đã hết giờ): không báo, hộp Báo cáo đang mở không bị đóng");
+            Assert.IsFalse(social.IsBlocked(8), "chờ danh sách của server");
+            // Server đã tự chặn: vẫn xin lại danh sách để chặn tới được máy.
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.Report, Opcodes.C2S.Report, Opcodes.C2S.ChatBlock }, sent.Select(s => s.op).ToArray());
+            Assert.AreEqual((BlockOp.List, 0UL), SocialMessages.ChatBlock(sent[2].payload));
+            Blocks(router, true, "", (8, "Ẩn Sĩ"));
+            Assert.IsTrue(social.IsBlocked(8));
         }
 
         [Test]

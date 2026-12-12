@@ -472,11 +472,16 @@ namespace Games.UI.Screens
         void StepHero()
         {
             if (_view == null || _free || _swap.State.Blanking) return;
+            // Tìm đường hay tự động có thể qua cổng ngay trong tick này: Offline EnterGate → TravelTo → SwapTo đặt _view = null (hay
+            // đã thay màn khác), thì thôi bước tiếp trên màn cũ.
+            MapView view = _view;
             PathDriver.Tick();
+            if (_view != view) return;
             TickAuto();
+            if (_view != view) return;
             _view.StepHero();
             TrackGate();
-            if (_remote != null && _view.Body != null)
+            if (_remote != null && _view != null && _view.Body != null)
                 _remote.ReportMove(_view.Feet.x, _view.Feet.y, (int)_view.Body.State, _view.Body.FacingRight, (long)(GameClock.UnscaledTimeAsDouble * 1000));
         }
 

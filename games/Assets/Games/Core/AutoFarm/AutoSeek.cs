@@ -43,6 +43,18 @@ namespace Games.Core.AutoFarm
         public static bool InRange(PlatformBody b, MobWalker mob) =>
             mob != null && MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), MapAttack.MobBox(mob));
 
+        /// <summary>
+        /// Đã tới tầm (<see cref="Outcome.InRange"/>) mà chém chưa được (nhân vật đang nhảy, đang chém dở…): tính tick này vào
+        /// <see cref="AutoFarmSpec.Loop.SeekTicksMax"/> như tick đi tới, để tự động không đứng mãi trước một con. Trả true khi đã hết
+        /// giờ (đã <see cref="Reset"/>): bỏ con này như <see cref="Outcome.Lost"/>.
+        /// </summary>
+        public bool SwingFailed()
+        {
+            if (++_ticks <= FarmLoop.SeekTicksMax) return false;
+            Reset();
+            return true;
+        }
+
         /// <summary>Một tick. <paramref name="target"/> là mã con đang nhắm (đổi con thì quên đường cũ). <paramref name="mask"/> là
         /// bit cần ảo cho tick này.</summary>
         public Outcome Tick(PlatformBody body, KeyFeed feed, MobWalker mob, long target, out int mask)

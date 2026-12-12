@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using Games.Core.Craft;
 using Games.Core.Net;
 
 namespace Games.Core.Open
@@ -10,19 +12,30 @@ namespace Games.Core.Open
     /// <see cref="Open"/> gửi OpenItem và bật <see cref="Waiting"/> tới khi server trả lời: được thì OpenResult (rồi Notice
     /// "Bạn vừa nhận được …", "Đập … thành công, trừ …", CharacterInfo, BagSlots), không được thì chỉ một Notice. Mở nhiều
     /// (<see cref="Open(int, int)"/> với số món &gt; 1) nhận OpenBatch rồi Notice "Nhận: …", "Đập N … thành công, trừ …" (và lý do
-    /// dừng khi túi đầy giữa chừng). Event chạy trên luồng gọi Pump (Unity: luồng chính).
+    /// dừng khi túi đầy giữa chừng). Notice cũng tới vì việc khác (thư thưởng boss, Hiệu triệu, Đấu Trường): như
+    /// <see cref="RemoteCraft"/>, Notice tới lúc chờ chỉ là lời từ chối khi OpenResult / OpenBatch không về trong
+    /// <see cref="CraftSpec.RejectWait"/> giây. Event chạy trên luồng gọi Pump (Unity: luồng chính).
     /// </summary>
     public sealed class RemoteOpen
     {
         readonly Func<int, byte[], bool> _send;
-        bool _asked;
+        readonly Func<double> _clock;
+        bool _asked, _waiting;
+        /// <summary>Lúc (giây của <see cref="_clock"/>) nhận Notice đầu tiên trong lần chờ; âm khi chưa có.</summary>
+        double _noticeAt = -1;
 
         public RemoteOpen(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
-        /// <summary>Dựng trên router và hàm gửi bất kỳ (test).</summary>
-        public RemoteOpen(PacketRouter r, Func<int, byte[], bool> send)
+        /// <summary>Dựng trên router và hàm gửi bất kỳ (test); <paramref name="clock"/> là giây đơn điệu (null: đồng hồ máy).</summary>
+        public RemoteOpen(PacketRouter r, Func<int, byte[], bool> send, Func<double>? clock = null)
         {
             _send = send ?? throw new ArgumentNullException(nameof(send));
+            if (clock == null)
+            {
+                Stopwatch watch = Stopwatch.StartNew();
+                clock = () => watch.Elapsed.TotalSeconds;
+            }
+            _clock = clock;
             r.On(Opcodes.S2C.OpenFees, f =>
             {
                 Fees = OpenMessages.OpenFees(f.Payload);
@@ -32,18 +45,29 @@ namespace Games.Core.Open
             {
                 OpenResultRow v = OpenMessages.OpenResult(f.Payload);
                 Last = v;
-                Waiting = false;
+                Answered();
                 Opened?.Invoke(v);
             });
             r.On(Opcodes.S2C.OpenBatch, f =>
             {
                 OpenBatchRow v = OpenMessages.OpenBatch(f.Payload);
                 LastBatch = v;
-                Waiting = false;
+                Answered();
                 OpenedMany?.Invoke(v);
             });
-            // Bị từ chối (thiếu tiền, thiếu chỗ, món không mở được, đang trong trận): server chỉ gửi Notice.
-            r.On(Opcodes.S2C.Notice, f => Waiting = false);
+            // Bị từ chối (thiếu tiền, thiếu chỗ, món không mở được, đang trong trận): server chỉ gửi Notice. Notice của việc khác
+            // cũng tới giữa lúc chờ: chỉ ghi giờ, hết chờ khi quá hạn mà OpenResult / OpenBatch chưa về (bấm Mở lần nữa trước đó là
+            // mở thêm một món).
+            r.On(Opcodes.S2C.Notice, f =>
+            {
+                if (_waiting && _noticeAt < 0) _noticeAt = _clock();
+            });
+        }
+
+        void Answered()
+        {
+            _waiting = false;
+            _noticeAt = -1;
         }
 
         /// <summary>Bảng phí mới nhất của server; null khi chưa nhận.</summary>
@@ -55,8 +79,11 @@ namespace Games.Core.Open
         /// <summary>Lần mở nhiều gần nhất đã được; null khi chưa có.</summary>
         public OpenBatchRow? LastBatch { get; private set; }
 
-        /// <summary>Đã gửi OpenItem, chưa có OpenResult, OpenBatch hay Notice.</summary>
-        public bool Waiting { get; private set; }
+        /// <summary>
+        /// Đã gửi OpenItem, chưa có OpenResult, OpenBatch, hay một Notice đã tới được <see cref="CraftSpec.RejectWait"/> giây mà kết quả
+        /// vẫn chưa về (lời từ chối).
+        /// </summary>
+        public bool Waiting => _waiting && (_noticeAt < 0 || _clock() - _noticeAt < CraftSpec.RejectWait);
 
         public event Action? FeesChanged;
         public event Action<OpenResultRow>? Opened;
@@ -87,8 +114,9 @@ namespace Games.Core.Open
         {
             if (slot < 0 || slot > byte.MaxValue || count < 1) return false;
             byte[] body = count == 1 ? OpenMessages.OpenItem(slot) : OpenMessages.OpenItem(slot, Math.Min(count, OpenBatch.MaxBatch));
-            Waiting = _send(Opcodes.C2S.OpenItem, body);
-            return Waiting;
+            _noticeAt = -1;
+            _waiting = _send(Opcodes.C2S.OpenItem, body);
+            return _waiting;
         }
 
         /// <summary>Đăng xuất, mất kết nối: quên bảng phí và lần chờ của phiên cũ.</summary>
@@ -97,7 +125,7 @@ namespace Games.Core.Open
             Fees = null;
             Last = null;
             LastBatch = null;
-            Waiting = false;
+            Answered();
             _asked = false;
         }
     }

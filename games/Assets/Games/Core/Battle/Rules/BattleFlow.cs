@@ -104,7 +104,7 @@ namespace Games.Core.Battle.Rules
 
         /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
         public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
-        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching;
+        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting;
         public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
@@ -171,8 +171,11 @@ namespace Games.Core.Battle.Rules
 
         bool TurnUnknown => _notice == TurnNotice.None || _notice == TurnNotice.Waiting;
 
-        /// <summary>Kết quả của bên đang đi chờ diễn: lượt quái, hay mọi lượt khi xem trận.</summary>
-        bool MobResultWaiting => (Side == 1 || Watching) && _queue.Count > 0;
+        /// <summary>
+        /// Kết quả của bên đang đi chờ diễn: lượt quái, hay mọi lượt khi xem trận. Lượt mình: kết quả nước của mình tới lúc không chờ gì
+        /// (Online: nước client đã tưởng bị từ chối vì Notice khác + mạng chậm, server vẫn đi) diễn như nước quái, không thì bàn lệch.
+        /// </summary>
+        bool MobResultWaiting => _queue.Count > 0 && (Side == 1 || Watching || _queue.NextSide == 0);
 
         public void OnResult(MoveResult r)
         {
@@ -213,7 +216,7 @@ namespace Games.Core.Battle.Rules
             }
             if (_active != null)
             {
-                _queue.HeldBlow = r;
+                _queue.HoldBlow(r);
                 return;
             }
             _stage.ApplyUnits(r);
@@ -404,6 +407,8 @@ namespace Games.Core.Battle.Rules
             }
             if (_queue.Abort != null && _pendingMob == null)
             {
+                // Kết quả đã tới mà chưa áp (nước đang diễn, kỹ năng chưa đánh) và các đòn giữ sau nó: áp máu, nội lực trước rồi mới hết trận.
+                if (_active != null) ApplyBeforeAbort();
                 _active = _queue.TakeAbort();
                 StopAwaiting();
             }
@@ -454,7 +459,8 @@ namespace Games.Core.Battle.Rules
             if (!Watching) _auto.Observe(r, r.Skill > 0 ? null : _settled, _start.Side(r.Side), r.Side);
             _settled = null;
             _stage.ApplyUnits(r);
-            if (!r.End && _queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
+            if (!r.End)
+                while (_queue.TakeHeldBlow() is MoveResult blow) OnBlow(blow);
             CheckCrc(r);
             if (Kind != BattleFlowSpec.Count.SkipKind) _turnsLeft += r.ExtraTurns;
             if (r.End)
@@ -473,6 +479,17 @@ namespace Games.Core.Battle.Rules
             }
             if (!r.ExtraTurn) _turnOpen = false;
             return true;
+        }
+
+        /// <summary>Hết trận tới trước khi áp <c>_active</c>: chỉ áp đơn vị (gói mang giá trị tuyệt đối), không diễn, không xét lượt.</summary>
+        void ApplyBeforeAbort()
+        {
+            MoveResult r = _active!;
+            _active = null;
+            _casting = false;
+            _settled = null;
+            _stage.ApplyUnits(r);
+            while (_queue.TakeHeldBlow() is MoveResult blow) _stage.ApplyUnits(blow);
         }
 
         /// <summary>Idle không còn nước để áp: diễn nước quái kế, nhận lượt mới, hay về chờ nước trong lượt của mình.</summary>
