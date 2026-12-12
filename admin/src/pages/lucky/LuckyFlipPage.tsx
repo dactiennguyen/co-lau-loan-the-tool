@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Alert, Button, Card, Divider, Form, Space, Table, Tag, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PlayerActionsLink } from '@/components/PlayerActionsLink'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
@@ -165,7 +166,15 @@ export function LuckyFlipPage() {
           Nút Sự kiện của game: mỗi lượt lật tốn một vé, ra một quà chọn theo weight (số lượng bốc đều trong khoảng). Bảng quà
           trống thì trò chơi tắt. Cột Khóa: món vào túi khoá giao dịch hay không, hay ngẫu nhiên theo % (bốc một lần cho cả ô). Bảng quà mặc định là số đặt tạm của project, chưa đo trên game gốc.
         </Typography.Paragraph>
-        <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{prizes.length} quà · tổng weight {fmt(total)}</Typography.Text>} />
+        <ConfigBar
+          cfg={cfg}
+          extra={
+            <>
+              <Typography.Text type="secondary">{prizes.length} quà · tổng weight {fmt(total)}</Typography.Text>
+              <PlayerActionsLink kinds={[{ kind: 'lucky', label: 'Lật hình' }]} />
+            </>
+          }
+        />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         {r && (
           <Form layout="inline" style={{ rowGap: 12 }}>

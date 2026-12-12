@@ -431,10 +431,10 @@ export const MENU: MenuGroup[] = [
         path: '/history',
         perm: 'logs.view',
         label: 'Lịch sử',
-        title: 'Lịch sử đập, mở',
+        title: 'Lịch sử Pháp sư, mở hộp, lật hình',
         icon: HistoryOutlined,
         tabs: [
-          { path: '/history', label: 'Đập, mở', page: ActionLogPage },
+          { path: '/history', label: 'Pháp sư, mở hộp', page: ActionLogPage },
           { path: '/history/logins', label: 'Đăng nhập', title: 'Lịch sử đăng nhập', page: LoginLogPage },
           { path: '/history/admin', label: 'Thao tác quản trị', title: 'Lịch sử thao tác', page: AuditLogsPage },
         ],

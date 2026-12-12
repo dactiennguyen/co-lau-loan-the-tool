@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import { Alert, Space, Tag } from 'antd'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PlayerActionsLink, type ActionKindCode } from '@/components/PlayerActionsLink'
 import { PageTabs, activeTab } from '@/components/PageTabs'
 import { MENU } from '@/config/pages'
 import { useConfigDraft, useLeaveGuard } from '@/hooks/useConfigDraft'
@@ -23,6 +24,23 @@ const TABS = {
   '/smith/ring': RingTab,
   '/smith/spirit': SpiritTab,
 } as const
+
+/** Việc người chơi của từng tab, cho nút Lịch sử người chơi (Nâng cấp gồm cả Chuyển hoá: dời cấp sang món khác). */
+const ACTIONS: Record<keyof typeof TABS, readonly { kind: ActionKindCode; label: string }[]> = {
+  '/smith': [
+    { kind: 'upgrade', label: 'Nâng cấp' },
+    { kind: 'transmute', label: 'Chuyển hoá' },
+  ],
+  '/smith/fuse': [{ kind: 'fuse', label: 'Luyện đá' }],
+  '/smith/split': [{ kind: 'split', label: 'Tách đá' }],
+  '/smith/reelement': [{ kind: 'reelement', label: 'Đổi hệ' }],
+  '/smith/ring': [{ kind: 'ring_merge', label: 'Ghép Nhẫn' }],
+  '/smith/spirit': [
+    { kind: 'spirit_open', label: 'Khai Linh' },
+    { kind: 'spirit_wash', label: 'Tẩy Linh' },
+    { kind: 'spirit_release', label: 'Phóng sinh' },
+  ],
+}
 
 /**
  * Pháp sư (khoá `smith`): mỗi việc một tab (Nâng cấp, Luyện đá, Tách đá, Đổi hệ, Ghép Nhẫn, Linh thú). Sáu tab này sửa chung
@@ -53,7 +71,7 @@ export function SmithPage() {
     <>
       <PageTabs page={PAGE} labels={labels} />
       <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-        <ConfigBar cfg={cfg} />
+        <ConfigBar cfg={cfg} extra={<PlayerActionsLink kinds={ACTIONS[tab] ?? ACTIONS['/smith']} />} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         {s && s.steps.length !== PLUS_MAX && <Alert type="error" showIcon title={`Bảng nâng cấp cần đúng ${PLUS_MAX} dòng, đang có ${s.steps.length}`} />}
         <Body cfg={cfg} />
