@@ -2275,7 +2275,7 @@ gifts = [
   { weight = 1, item = 423 },   # Thú cưng Slime
 ]
 
-# Rương Phi Vũ, Rương Thiên Dực (project đặt 11/12): mở ra 1 cánh cấp 1, bốc 3 dòng như mọi cánh mới vào túi; admin đổi
+# Rương Phi Vũ, Rương Thiên Dực (project đặt 11/12): mở ra 1 cánh +0, bốc 3 dòng như mọi cánh mới vào túi; admin đổi
 # cánh và tỉ lệ ở màn Mở hộp.
 [[open]]
 item = 746

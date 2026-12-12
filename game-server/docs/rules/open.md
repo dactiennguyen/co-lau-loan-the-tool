@@ -109,7 +109,7 @@ có: mã 746, 747 trong `data/items.json`, loại 29, icon i408, i409 (`design/p
 
 | Luật | Server |
 |---|---|
-| Mặc định | Phi Vũ: Cánh Tiên hay Cánh Quỷ cấp 1, mỗi loại 50%. Thiên Dực: Cánh Phượng Hoàng, Thanh Long, Tinh Hà, mỗi loại 1/3 (người dùng chọn 11/12) |
+| Mặc định | Phi Vũ: Cánh Tiên hay Cánh Quỷ (+0), mỗi loại 50%. Thiên Dực: Cánh Phượng Hoàng, Thanh Long, Tinh Hà, mỗi loại 1/3 (người dùng chọn 11/12) |
 | Quà | Quà `item` thường, 1 cánh mỗi lần, đã khoá. Cánh vào túi với mã bốc 0 nên `items::give` bốc mới (`gear::ensure_roll`): có đủ `[gear.wing].lines` dòng như cánh chế tạo |
 | Cấp | Không đòi cấp để mở; đeo cánh vẫn theo cấp của cánh |
 | Mô tả món | "Mở ra ngẫu nhiên 1 đôi cánh." / "Mở ra ngẫu nhiên 1 đôi cánh quý.": không kể tên để admin đổi bảng không làm sai chữ |
