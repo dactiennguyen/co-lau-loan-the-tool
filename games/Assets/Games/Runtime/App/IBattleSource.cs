@@ -20,9 +20,10 @@ namespace Games
 
         void Challenge(BattleTarget target, CharacterRecord player);
         void Join();
-        void Swap(Move move);
-        void UseSkill(int skill);
-        void UseItem(int slot);
+        /// <summary>Gửi nước; false khi không gửi được (không còn trong trận, đang chờ kết quả nước trước, mất kết nối).</summary>
+        bool Swap(Move move);
+        bool UseSkill(int skill);
+        bool UseItem(int slot);
         void Say(string text);
         void RequestMobMove();
         void Surrender();

@@ -57,6 +57,9 @@ namespace Games.Core.Battle.Rules
         {
             public const int PauseTicks = 30;
             public const int LeaveTicks = 15;
+            /// <summary>Bản làm lại (khác game gốc, 12/12): chờ hai người rảnh (trước kỹ năng, trước màn hết trận) quá bấy nhiêu tick
+            /// (4 giây) thì đưa cả hai về chỗ đứng rồi đi tiếp, để một hoạt cảnh kẹt không làm treo trận.</summary>
+            public const int SettleTicks = 100;
         }
 
         // docs/app/battle-screen.md#nhịp-bước-của-hình-sqjv
@@ -98,6 +101,9 @@ namespace Games.Core.Battle.Rules
             /// lời gọi nên không thấy con trỏ.</summary>
             // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
             public const int CursorPause = Mob.GlidePause;
+            /// <summary>Bản làm lại (12/12): số lần gửi không được liền nhau thì tự đánh thôi thử, tới khi có lượt hay kết quả mới (mất
+            /// kết nối, trận đã hết ở server: không đổi viên rồi đổi lại mỗi giây). docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời</summary>
+            public const int MaxSendFails = 3;
         }
     }
 }

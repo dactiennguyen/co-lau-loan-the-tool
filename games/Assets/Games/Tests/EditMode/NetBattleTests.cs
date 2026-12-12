@@ -214,6 +214,41 @@ namespace Games.Tests
             Assert.AreEqual(27 * BattleFlowSpec.SecondMs, flow.TurnMs);
         }
 
+        // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời
+        [Test]
+        public void A_move_with_no_answer_at_all_is_dropped_after_the_answer_wait_and_the_turn_comes_back()
+        {
+            (RemoteBattleSession battle, PacketRouter router, var sent) = Fake();
+            BattleStart start = null;
+            battle.Started += (s, _) => start = s;
+            Assert.IsTrue(battle.Challenge(1));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            Tick(battle, null, 1);
+            var stage = new Stage(battle);
+            var flow = new BattleFlow(stage, start, new AutoAi(), new Random(1));
+            battle.Turn += flow.OnTurn;
+            battle.Moved += flow.OnResult;
+            int rejects = 0;
+            battle.Rejected += _ =>
+            {
+                rejects++;
+                flow.Reject();
+            };
+            flow.Begin();
+            battle.Join();
+            Tick(battle, flow, 200);
+            Assert.IsTrue(flow.AcceptsInput);
+            Assert.IsTrue(flow.TryMove(BattleMessages.BattleMove(Vec("c2s BattleMove"))));
+            // Gói trả lời mất: không kết quả, không Notice, không BattleSkip.
+            Tick(battle, flow, RemoteBattleSpec.AnswerWaitTicks - 5);
+            Assert.AreEqual(0, rejects, "còn trong hạn chờ");
+            Assert.IsFalse(flow.AcceptsInput);
+            Tick(battle, flow, 100);
+            Assert.AreEqual(1, rejects, "quá hạn: như bị từ chối");
+            Assert.IsTrue(flow.AcceptsInput, "nước đổi lại, lại tới lượt mình");
+            Assert.IsTrue(flow.TryMove(BattleMessages.BattleMove(Vec("c2s BattleMove"))), "gửi lại được");
+        }
+
         [Test]
         public void Vector_battle_runs_through_the_client_flow_in_order()
         {

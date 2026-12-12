@@ -58,28 +58,31 @@ namespace Games.Dev
             GiveTurn(1);
         }
 
-        public void Swap(Move move)
+        public bool Swap(Move move)
         {
             MoveResult r = _battle?.PlayerMove(move);
-            if (r == null) return;
+            if (r == null) return false;
             Later(1, () => Moved?.Invoke(r));
             if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+            return true;
         }
 
-        public void UseSkill(int skill)
+        public bool UseSkill(int skill)
         {
             MoveResult r = _battle?.PlayerSkill(skill);
-            if (r == null) return;
+            if (r == null) return false;
             Later(1, () => Moved?.Invoke(r));
             if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+            return true;
         }
 
-        public void UseItem(int slot)
+        public bool UseItem(int slot)
         {
             MoveResult r = _battle?.PlayerItem(slot);
-            if (r == null) return;
+            if (r == null) return false;
             Later(1, () => Moved?.Invoke(r));
             if (!r.End) GiveTurn(OfflineBattleSpec.TurnTicks);
+            return true;
         }
 
         public void Say(string text) => Said = text;

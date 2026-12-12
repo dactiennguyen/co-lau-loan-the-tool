@@ -111,8 +111,12 @@ namespace Games.UI.Screens
 
         public void Step()
         {
-            _source?.Tick();
-            Flow.Tick();
+            // docs/app/battle-screen.md#lỗi-giữa-tick-trận: một lỗi trong nguồn hay máy trạng thái không bỏ dở phần còn lại của tick
+            // (hình, đồng hồ), được ghi và báo Crashlytics một lần mỗi trận.
+            try { _source?.Tick(); }
+            catch (Exception e) when (!Fault(e)) { }
+            try { Flow.Tick(); }
+            catch (Exception e) when (!Fault(e)) { }
             // docs/app/battle-screen.md#thanh-thời-gian-bạch-hổ
             if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.TurnMs));
             _view.Step(Flow.PacedPieces);
@@ -284,6 +288,43 @@ namespace Games.UI.Screens
         // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
         public bool FightersSettled => _view.Fighter(0).Motion.Settled && _view.Fighter(1).Motion.Settled;
 
+        bool _stuckReported;
+#if !UNITY_EDITOR
+        bool _faultReported;
+#endif
+
+        /// <summary>Lỗi giữa tick trận: true thì ném tiếp (trong Editor và test, để lỗi không bị nuốt), false thì đã ghi, báo rồi bỏ qua.</summary>
+        bool Fault(Exception e)
+        {
+#if UNITY_EDITOR
+            return true;
+#else
+            // Lỗi lặp mỗi tick: chỉ ghi và báo lần đầu (Crashlytics cũng nhận log ngoại lệ), sau đó chỉ một dòng cảnh báo.
+            if (_faultReported)
+            {
+                UnityEngine.Debug.LogWarning(e.Message);
+                return false;
+            }
+            _faultReported = true;
+            UnityEngine.Debug.LogException(e);
+            CrashReports.Report(e);
+            return false;
+#endif
+        }
+
+        // docs/app/battle-screen.md#lưới-an-toàn-chờ-hai-người-rảnh
+        public void SettleFighters()
+        {
+            FighterMotion me = _view.Fighter(0).Motion, them = _view.Fighter(1).Motion;
+            if (!_stuckReported)
+            {
+                _stuckReported = true;
+                CrashReports.Report(new InvalidOperationException(string.Format(BattleViewSpec.StuckLog, me.State, me.X, me.HomeX, them.State, them.X, them.HomeX)));
+            }
+            me.Settle();
+            them.Settle();
+        }
+
         public void TakeEnd(bool won)
         {
             Finished = true;
@@ -325,11 +366,12 @@ namespace Games.UI.Screens
 
         public void Sound(string key) => BattleSound.Play(key);
 
-        public void SendSwap(Move move) => _source?.Swap(move);
+        // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời
+        public bool SendSwap(Move move) => _source == null || _source.Swap(move);
 
-        public void SendSkill(int skill) => _source?.UseSkill(skill);
+        public bool SendSkill(int skill) => _source == null || _source.UseSkill(skill);
 
-        public void SendItem(int slot) => _source?.UseItem(slot);
+        public bool SendItem(int slot) => _source == null || _source.UseItem(slot);
 
         public int CastSkill(MoveResult result)
         {

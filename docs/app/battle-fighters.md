@@ -341,6 +341,21 @@ chữ `"Xí Hụt"`, `f = x ± 15`, `e = 7`, `c = false`; lần sau khi `G ≠ �
 `r_plmiss.out`) lần sau khi đang né (`K ≠ −1000`) không đổi gì. Remake: `FighterMotion.Hit` trả về sớm khi `_dodgeX ≠ Away` cho cả hai
 bên (quái chỉ giữ `_dodging`).
 
+#### Quái né lúc về chỗ
+
+**Bản làm lại, khác game gốc (12/12).** Né và lao/về chỗ dùng chung đích `f`, tốc độ `e` và hướng `c`. Quái bị trượt (né ra sau
+`f = x ± 15`, `c = false`) đúng lúc đang về chỗ (động tác 2, `c = false`, đi tới chỗ đứng), hay vung xong rồi mới về trong lúc đang
+né: mỗi tick nhánh động tác kéo `x` về chỗ đứng, phần né kéo `x` ra `f`, cùng tốc độ. Quái đứng yên giữa hai điểm ở động tác lao mãi,
+không bao giờ [rảnh](battle-screen.md#hết-trận-dòng-thời-gian), trận treo. Biến thể thứ hai: phần né tới `f` trong lúc về chỗ thì
+đặt `c = true`, quái "lao" tới chỗ né cũ và vung với số nhát còn lại `g = −1` (đã trừ ở lúc về chỗ), nên không bao giờ hết vung. Ví dụ
+(quái chỗ đứng 700): mình lao tới, quái đánh trả ở x 710, đòn kế của mình trượt; quái né (`G = 710`, `f = 725`), vung xong, về chỗ;
+kẹt ở x 715. Thử ngẫu nhiên 200 000 trận chồng đòn: 1 132 lần kẹt với code cũ, 0 với code mới.
+
+Remake: `FighterMotion.DropDodge` bỏ phần né (`_dodging = false`, `_dodgeX = Away`, tốc độ về chỗ tính lại) khi quái bắt đầu về
+chỗ (`GoHome`) và ở đầu `StepMob` khi đang về chỗ (lao/lùi với `_forward = false`) mà còn né. Vung dừng khi số nhát còn lại `≤ 0`
+(gốc `== 0`). Lưới an toàn thêm: [battle-screen](battle-screen.md#lưới-an-toàn-chờ-hai-người-rảnh). Thử:
+`FighterOverlapTests.A_mob_dodging_while_it_walks_home_…`, `Random_overlapping_attacks_and_misses_…`.
+
 ### `com.mh.sqll`: đội, chỗ đứng, thứ tự vẽ
 
 Hàm dựng (jadx fallback, thanh ghi `r4 = 3, r5 = 0, r6 = 5, r7 = 1, r8 = 2`) [bin-Java]:

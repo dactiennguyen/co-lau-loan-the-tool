@@ -542,9 +542,9 @@ namespace Games.Tests
 #pragma warning restore 67
             public void Challenge(Games.Core.Battle.Rules.BattleTarget target, CharacterRecord player) => Challenges++;
             public void Join() { }
-            public void Swap(Games.Core.Match3.Move move) { }
-            public void UseSkill(int skill) { }
-            public void UseItem(int slot) { }
+            public bool Swap(Games.Core.Match3.Move move) => true;
+            public bool UseSkill(int skill) => true;
+            public bool UseItem(int slot) => true;
             public void Say(string text) { }
             public void RequestMobMove() { }
             public void Surrender() => Surrenders++;

@@ -43,8 +43,19 @@ namespace Games.Tests
             public override void ShowCount(int side, int count) => Log.Add("count" + side + "x" + count);
             public override void ClockStarted(int startTick, int turnMs) => Log.Add("clock");
             public override void ShowHint(Move move) => Hint = move;
-            public override void ApplyUnits(MoveResult result) => Units++;
+            public bool ThrowOnUnits;
+            public override void ApplyUnits(MoveResult result)
+            {
+                Units++;
+                if (ThrowOnUnits) throw new InvalidOperationException("màn lỗi");
+            }
             public override bool FightersSettled => Settled;
+            public int Settles;
+            public override void SettleFighters()
+            {
+                Settles++;
+                Settled = true;
+            }
             public override void TakeEnd(bool won) => Log.Add("take");
             public override void ShowEnd(bool won) => Log.Add(won ? "win" : "lose");
             public override void ShowNoMoves() => Log.Add("nomove");
@@ -53,10 +64,25 @@ namespace Games.Tests
             public override void MobCursor(Move move) => Log.Add("cursor");
             public override void AutoGlide(Move move) => Log.Add("auto glide");
             public override void Sound(string key) => Sounds.Add(key);
-            public override void SendSwap(Move move) => Sent++;
+            /// <summary>false: giả gửi không được (mất kết nối, không còn trong trận).</summary>
+            public bool SendFails;
+            public override bool SendSwap(Move move)
+            {
+                Sent++;
+                return !SendFails;
+            }
             public override void RequestMobMove() => Requests++;
-            public override void SendSkill(int skill) => Sent++;
-            public override void SendItem(int slot) => Sent++;
+            public override bool SendSkill(int skill)
+            {
+                Sent++;
+                return !SendFails;
+            }
+
+            public override bool SendItem(int slot)
+            {
+                Sent++;
+                return !SendFails;
+            }
 
             public override int CastSkill(MoveResult result)
             {
@@ -373,7 +399,7 @@ namespace Games.Tests
             (Stage stage, BattleFlow flow, MoveResult _) = Ending(true, false);
             Assert.IsTrue(flow.Ended);
             Assert.IsFalse(flow.AcceptsInput);
-            for (int t = 0; t < 200; t++)
+            for (int t = 0; t < BattleFlowSpec.End.SettleTicks - 2; t++)
             {
                 flow.Tick();
                 Assert.AreEqual(BattleState.Idle, flow.State, "sqnc.w 0x155f904 / 0x155fcc0: a[0].f() và a[1].f() phải đúng");
@@ -384,6 +410,155 @@ namespace Games.Tests
             flow.Tick();
             Assert.AreEqual(BattleState.End, flow.State);
             Assert.Contains("take", stage.Log);
+            Assert.AreEqual(0, stage.Settles);
+        }
+
+        [Test]
+        public void No_move_is_taken_while_our_late_result_glides_in_like_a_mob_move()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(12);
+            BattleFlow flow = Ready(stage, start);
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            Assert.IsTrue(flow.TryMove(m));
+            flow.Reject();
+            for (int t = 0; t < 200 && !flow.AcceptsInput; t++) flow.Tick();
+            Assert.IsTrue(flow.AcceptsInput, "bị từ chối: đổi lại, trả lượt");
+            // Kết quả thật của nước đó tới muộn (Notice khác + mạng chậm): diễn như nước quái.
+            flow.OnResult(battle.PlayerMove(m));
+            flow.Tick();
+            Assert.Greater(flow.Pause, 0, "con trỏ lướt tới nước đó");
+            while (flow.Pause > 0)
+            {
+                Assert.IsFalse(flow.AcceptsInput);
+                Assert.IsFalse(flow.TryMove(m));
+                flow.Tick();
+            }
+        }
+
+        // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời
+        [Test]
+        public void A_swap_that_cannot_be_sent_swaps_back_and_gives_the_turn_back()
+        {
+            var stage = new Stage();
+            (OfflineBattle _, BattleStart start) = Open(12);
+            BattleFlow flow = Ready(stage, start);
+            stage.SendFails = true;
+            Assert.IsTrue(flow.TryMove(Rules.LegalMoves(flow.Board)[0]));
+            Assert.IsFalse(flow.Awaiting, "không chờ kết quả của nước không gửi được");
+            for (int t = 0; t < 200 && !flow.AcceptsInput; t++) flow.Tick();
+            Assert.Contains("swapback", stage.Log);
+            Assert.IsTrue(flow.AcceptsInput);
+        }
+
+        [Test]
+        public void A_skill_or_potion_that_cannot_be_sent_keeps_the_turn()
+        {
+            var stage = new Stage();
+            (OfflineBattle _, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Mana = 100;
+            stage.SendFails = true;
+            Assert.IsFalse(flow.TryCast(start.Player.Skills[0].Id));
+            Assert.IsFalse(flow.TryItem(0));
+            Assert.IsFalse(flow.Awaiting);
+            Assert.AreEqual(BattleState.Input, flow.State);
+            Assert.IsTrue(flow.AcceptsInput);
+        }
+
+        [Test]
+        public void Auto_is_rearmed_in_input_when_its_countdown_ran_out_without_a_move()
+        {
+            var stage = new Stage();
+            (OfflineBattle _, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Mana = 100;
+            flow.SetAuto(true);
+            Assert.Greater(flow.AutoDelay, 0);
+            // Kỹ năng gửi không được: lượt vẫn ở Input, hẹn giờ tự đánh đã xoá. Trước đây không ai hẹn lại: tự đánh đứng tới hết trận.
+            stage.SendFails = true;
+            Assert.IsFalse(flow.TryCast(start.Player.Skills[0].Id));
+            Assert.AreEqual(0, flow.AutoDelay);
+            stage.SendFails = false;
+            flow.Tick();
+            Assert.AreEqual(BattleState.Input, flow.State);
+            Assert.Greater(flow.AutoDelay, 0, "hẹn lại");
+            int sent = stage.Sent;
+            for (int t = 0; t < 600 && stage.Sent == sent; t++) flow.Tick();
+            Assert.Greater(stage.Sent, sent, "tự đánh đi tiếp");
+        }
+
+        [Test]
+        public void Auto_stops_trying_after_repeated_failed_sends_until_a_turn_comes()
+        {
+            var stage = new Stage { SendFails = true };
+            (OfflineBattle _, BattleStart start) = Open(12);
+            BattleFlow flow = Ready(stage, start);
+            flow.SetAuto(true);
+            // Trong giờ lượt (30 s = 750 tick): mỗi lần thử khoảng 100 tick.
+            Run(flow, 600);
+            Assert.AreEqual(BattleFlowSpec.Auto.MaxSendFails, stage.Sent, "mất kết nối: không đổi viên rồi đổi lại mãi");
+            Assert.IsTrue(flow.AcceptsInput, "người chơi vẫn đi tay được");
+            stage.SendFails = false;
+            flow.OnTurn(true);
+            Run(flow, 600);
+            Assert.Greater(stage.Sent, BattleFlowSpec.Auto.MaxSendFails, "có lượt mới: tự đánh thử lại");
+        }
+
+        [Test]
+        public void The_end_is_kept_when_applying_the_last_result_throws()
+        {
+            var stage = new Stage { ThrowOnUnits = true };
+            (OfflineBattle battle, BattleStart start) = Open(12);
+            BattleFlow flow = Ready(stage, start);
+            start.Opponent.Hp = 1;
+            Move m = Rules.LegalMoves(flow.Board)[0];
+            flow.TryMove(m);
+            MoveResult r = battle.PlayerMove(m);
+            r.End = true;
+            r.Won = true;
+            flow.OnResult(r);
+            bool threw = false;
+            for (int t = 0; t < 500 && !threw; t++)
+            {
+                try { flow.Tick(); }
+                catch (InvalidOperationException) { threw = true; }
+            }
+            Assert.IsTrue(threw);
+            stage.ThrowOnUnits = false;
+            Assert.IsTrue(flow.Ended, "hết trận đã ghi trước lời gọi màn ném lỗi");
+            for (int t = 0; t < 10 && !stage.Log.Contains("take"); t++) flow.Tick();
+            Assert.Contains("take", stage.Log);
+        }
+
+        // docs/app/battle-screen.md#lưới-an-toàn-chờ-hai-người-rảnh
+        [Test]
+        public void A_fighter_that_never_rests_is_put_home_after_the_settle_limit_and_the_end_still_comes()
+        {
+            (Stage stage, BattleFlow flow, MoveResult _) = Ending(true, false);
+            for (int t = 0; t < BattleFlowSpec.End.SettleTicks - 2; t++) flow.Tick();
+            Assert.AreEqual(BattleState.Idle, flow.State);
+            Assert.AreEqual(0, stage.Settles);
+            for (int t = 0; t < 5 && !stage.Log.Contains("take"); t++) flow.Tick();
+            Assert.AreEqual(1, stage.Settles, "bản làm lại: game gốc chờ mãi");
+            Assert.Contains("take", stage.Log);
+            Assert.AreEqual(BattleState.End, flow.State);
+        }
+
+        [Test]
+        public void A_skill_waiting_on_a_fighter_that_never_rests_is_cast_after_the_settle_limit()
+        {
+            var stage = new Stage();
+            (OfflineBattle battle, BattleStart start) = Open(14);
+            BattleFlow flow = Ready(stage, start);
+            start.Player.Mana = 100;
+            int skill = start.Player.Skills[0].Id;
+            Assert.IsTrue(flow.TryCast(skill));
+            stage.Settled = false;
+            flow.OnResult(battle.PlayerSkill(skill));
+            for (int t = 0; t < BattleFlowSpec.End.SettleTicks + 5 && !stage.Log.Contains("cast" + skill); t++) flow.Tick();
+            Assert.AreEqual(1, stage.Settles);
+            Assert.Contains("cast" + skill, stage.Log);
         }
 
         [Test]

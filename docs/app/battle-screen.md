@@ -213,6 +213,54 @@ Chưa làm / còn mở:
   ở lối ra vòng của nhánh 1008, 0x1530024; còn lại 0), `E += 10` (0x1532f3c), rồi `E = sqjv.a(E)` = `E < 1 ? E : (2E + 2) / 3`
   (0x1533364). Giá trị `a74` từng mã và remake (`BattlePacing.CastWait`): [battle-skills](battle-skills.md#chờ-sau-kỹ-năng-sqnca46).
 
+#### Lưới an toàn chờ hai người rảnh
+
+**Bản làm lại, khác game gốc (12/12).** Game gốc chờ hai người rảnh mãi (trước gói hết trận ở đây, và trước kỹ năng:
+[battle-skills](battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng)). Một hoạt cảnh không bao giờ về đứng yên thì trận treo: server đã
+xong trận, client không lấy gói hết trận, không tung kỹ năng, đồng hồ đếm về 0, tự động không đi tiếp, người chơi phải thoát game.
+Ngày 12/12 trên production, khoảng 0,6 % trận tự động ở Luyện Ngục (trận tính giờ, đòn quái tới bất cứ lúc nào) và 0,2 % ở bản đồ
+thường bị như vậy; nguyên nhân chính là [quái né lúc về chỗ](battle-fighters.md#quái-né-lúc-về-chỗ).
+
+Remake: `BattleFlow.FightersReady` (gọi từ `StartCast` và `TryEnd`) đếm số tick chờ; tới `BattleFlowSpec.End.SettleTicks` (100 tick =
+4 s, xa trên mọi đòn thường) thì gọi `IBattleStage.SettleFighters` rồi đi tiếp ngay trong tick đó. `BattleController.SettleFighters`
+gửi một báo lỗi Crashlytics mỗi trận (`BattleViewSpec.StuckLog`: động tác, x, chỗ đứng của hai bên) rồi gọi `FighterMotion.Settle`
+cho cả hai: về chỗ đứng, động tác `Idle`, bỏ đòn và né đang dở. Thử: `BattleFlowTests.A_fighter_that_never_rests_…`,
+`A_skill_waiting_on_a_fighter_that_never_rests_…`, `FighterOverlapTests.Settle_puts_a_fighter_back_home_at_rest`.
+
+#### Kết quả tới lúc hộp VS còn hiện
+
+**Bản làm lại (12/12).** Server bắt đầu trận ngay khi gửi `BattleStart`, nhưng màn trận (`BattleController`, người nghe `Moved`) chỉ
+có sau khi hộp VS đóng (khoảng 2 s). Gói tới trong khoảng đó trước đây bị mất: đòn tính giờ (máu lệch), và gói hết trận khi boss bị
+người khác giết hay bỏ chạy, hay khi bị đá khỏi trận. Mất gói hết trận thì `RemoteBattleSession.Join` cũng không gửi lượt (trận không
+còn ở trạng thái đánh), nên màn trận hiện "chờ" mãi, tự động không đi, người chơi phải thoát game. Remake: `RemoteBattleSource` giữ
+các `Moved`/`Turn`/`TurnLost` tới trước `Join` (đặt lại ở mỗi `Started`) rồi giao theo đúng thứ tự lúc màn trận gọi `Join`. Đã có
+`Turn` bị giữ (server bỏ lượt đầu của mình lúc hộp VS, ví dụ app ở nền quá giờ lượt) thì `RemoteBattleSession.Join(false)` không báo lại
+lượt đầu cũ (trước đây lượt cũ tới sau lượt quái, client đi nước khi bàn còn thiếu nước quái: lệch bàn). Thử: `BattleJoinTests`.
+
+#### Gửi không được hay không có trả lời
+
+**Bản làm lại (12/12).** Trước đây `BattleController.SendSwap/SendSkill/SendItem` bỏ qua kết quả gửi: gửi không được (không còn trong
+trận, nước trước chưa có trả lời, mất kết nối) thì `BattleFlow` vẫn chờ kết quả mãi; gói trả lời mất (không kết quả, không Notice, không
+BattleSkip) cũng vậy. Remake:
+- `IBattleStage.Send*` và `IBattleSource.Swap/UseSkill/UseItem` trả `bool`. Nước đổi chỗ gửi không được thì đổi lại như bị từ chối
+  (`MoveRequest.Rejected`); kỹ năng, bình gửi không được thì `TryCast`/`TryItem` trả false, giữ lượt, tự đánh không thử lại kỹ năng và
+  bình trong lượt đó.
+- `RemoteBattleSession`: nước đã gửi quá `RemoteBattleSpec.AnswerWaitTicks` (375 tick, khoảng 15 s) không có trả lời thì đi đường từ
+  chối như Notice (`Rejected`, nhớ nước ở `_lost` để kết quả về muộn vẫn nhận ra nhờ seq).
+- Tự đánh gửi không được `BattleFlowSpec.Auto.MaxSendFails` (3) lần liền nhau thì thôi thử tới khi có lượt (`OnTurn`) hay kết quả
+  mới (`OnResult`), để lúc mất kết nối không đổi viên rồi đổi lại mỗi giây; người chơi vẫn đi tay được. Bình máu tự đánh chọn mà gửi
+  không được thì không tính là đã uống (`PotionTaken` trả về false).
+Thử: `BattleFlowTests.A_swap_that_cannot_be_sent_…`, `A_skill_or_potion_that_cannot_be_sent_…`,
+`Auto_stops_trying_after_repeated_failed_sends_…`, `NetBattleTests.A_move_with_no_answer_at_all_…`.
+
+#### Lỗi giữa tick trận
+
+**Bản làm lại (12/12).** `BattleFlow.ApplyActive` ghi hết trận (`Ended`, `Won`, `_end`) trước mọi lời gọi màn và tự đánh, nên một lỗi
+ném ra lúc áp kết quả cuối không làm mất gói hết trận: Idle tick sau vẫn `TryEnd`. Trên máy (không phải Editor),
+`BattleController.Step` bắt lỗi của nguồn và của máy trạng thái riêng từng phần, ghi log và báo Crashlytics lần đầu (lần sau chỉ một
+dòng cảnh báo) rồi chạy tiếp
+phần còn lại của tick (hình, đồng hồ); trong Editor và test lỗi vẫn ném ra. Thử: `BattleFlowTests.The_end_is_kept_when_applying_…`.
+
 #### Dữ liệu gói hết trận
 
 `sqpv.a53` (0x18cdac4) nhận `won` (byte) và `seq`, đọc tiếp bốn `i32` rồi `n` cặp; ghi vào `sqsz` (0x18cedec…0x18cf73c). Gán đọc → ô

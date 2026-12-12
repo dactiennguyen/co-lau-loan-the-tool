@@ -92,6 +92,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/MockSkillsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/NewbieGuideTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/NoMoveNoticeTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/BattleJoinTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/NpcAttackTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/OfflineBattleTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/OpenItemTests.cs" />

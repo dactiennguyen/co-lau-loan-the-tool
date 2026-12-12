@@ -76,7 +76,7 @@ namespace Games.Core.Battle.Net
         readonly Queue<Queued> _mob = new Queue<Queued>();
         readonly List<Action> _held = new List<Action>();
         Phase _state;
-        int _now, _itemSlot = -1, _rejectAt = -1;
+        int _now, _itemSlot = -1, _rejectAt = -1, _answerBy = -1;
         /// <summary>Lượt thêm còn lại của bên đang đi, đếm như <c>Battle::bonus</c> của server (BattleItem không có byte bên đi tiếp).</summary>
         int _bonus;
         uint _seq;
@@ -218,12 +218,13 @@ namespace Games.Core.Battle.Net
             return true;
         }
 
-        /// <summary>Hoạt cảnh mở trận xong: lượt đầu (server luôn cho người chơi đi trước, nhưng đọc theo gói).</summary>
-        public void Join()
+        /// <summary>Hoạt cảnh mở trận xong: lượt đầu (server luôn cho người chơi đi trước, nhưng đọc theo gói).
+        /// <paramref name="firstTurn"/> false: lượt đầu đã qua (server bỏ lượt lúc hộp VS còn hiện, lượt kế đã báo), không báo lại.</summary>
+        public void Join(bool firstTurn = true)
         {
             if (_state != Phase.Fighting || _info0 == null) return;
             bool mine = _info0.First == 0;
-            Later(1, () => Turn?.Invoke(mine));
+            if (firstTurn) Later(1, () => Turn?.Invoke(mine));
             // docs/app/battle-screen.md#số-thứ-tự-gói-trận
             var held = _held.ToArray();
             _held.Clear();
@@ -325,6 +326,8 @@ namespace Games.Core.Battle.Net
                 _heldRanked = null;
                 OnDuelStart(held, true);
             }
+            // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời
+            if (_pending && _state == Phase.Fighting && _rejectAt < 0 && _answerBy >= 0 && _now >= _answerBy) _rejectAt = _now;
             if (_rejectAt >= 0 && _now >= _rejectAt)
             {
                 string? text = _rejectText;
@@ -384,6 +387,7 @@ namespace Games.Core.Battle.Net
             act.Seq = _seq;
             _sent = act;
             _pending = true;
+            _answerBy = _now + RemoteBattleSpec.AnswerWaitTicks;
             return true;
         }
 
@@ -394,6 +398,7 @@ namespace Games.Core.Battle.Net
             _pending = _mobWanted = _afterQueued = false;
             _sent = _lost = null;
             _rejectAt = -1;
+            _answerBy = -1;
             _rejectText = null;
             _final = null;
             _reward = null;
@@ -631,6 +636,7 @@ namespace Games.Core.Battle.Net
             _pending = false;
             _sent = null;
             _rejectAt = -1;
+            _answerBy = -1;
             _rejectText = null;
         }
 

@@ -689,6 +689,10 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
   `700 + rng(0..700)` của game gốc đổi thành cố định 1000 ms (người dùng chốt 04/12, khác game gốc có chủ ý); mốc 2650 ms sau gói kết
   quả giữ như game gốc. `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Không hiện gì trong
   lúc chờ; người chơi đánh tay không chờ. Giá trị `sqg.e` máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).
+  Hẹn lại (12/12): cổng gốc được hỏi mỗi khung nên lần nào chưa đi được thì khung sau hỏi lại. Remake hẹn `Delay` lúc vào Input và lúc
+  bật; `BattleFlow.RearmAuto` (trong `RunInput`) hẹn lại khi còn ở Input, nhận nước mà không hẹn gì (lần đếm xong lúc không nhận nước,
+  chưa chọn được nước, kỹ năng/bình gửi không được). Trước đây trường hợp đó làm tự đánh đứng tới hết trận, nhất là trận tính giờ (đòn
+  quái không đưa lại về Input). Thử: `BattleFlowTests.Auto_is_rearmed_in_input_…`.
 
 ### Còn mở
 

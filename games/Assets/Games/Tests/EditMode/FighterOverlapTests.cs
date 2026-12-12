@@ -358,5 +358,70 @@ namespace Games.Tests
             Assert.IsFalse(FighterMotion.RoarsFor("Gà Điên"));
             Assert.IsFalse(FighterMotion.RoarsFor(null));
         }
+
+        // docs/app/battle-fighters.md#quái-né-lúc-về-chỗ
+        [Test]
+        public void A_mob_dodging_while_it_walks_home_still_reaches_home_and_rests()
+        {
+            var me = new FighterMotion(false, 0, 200, 400, 80, 120);
+            var mob = new FighterMotion(true, 1, 700, 400, 120, 120, m => 8, 8, m => m != BattleFighterSpec.Swing);
+            me.Opponent = mob;
+            mob.Opponent = me;
+            for (int t = 0; t < 300; t++)
+            {
+                // Mình lao tới, quái đánh trả ngay chỗ đó, rồi đòn kế của mình trượt đúng lúc quái vung xong và quay về.
+                if (t == 0) me.Attack(mob, 9, false, false, false, false, false);
+                if (t == 2) mob.Attack(me, 9, true, false, false, true, false);
+                if (t == 18) me.Attack(mob, 9, true, false, false, false, false);
+                me.Step();
+                mob.Step();
+            }
+            Assert.AreEqual(BattleFighterSpec.Idle, mob.State, "trước đây: kẹt ở động tác lao, x 715");
+            Assert.AreEqual(mob.HomeX, mob.X);
+            Assert.IsTrue(me.Settled && mob.Settled);
+        }
+
+        [Test]
+        public void Random_overlapping_attacks_and_misses_always_end_with_both_fighters_at_rest()
+        {
+            var stuck = new List<int>();
+            for (int seed = 0; seed < 5000; seed++)
+            {
+                var rng = new System.Random(seed);
+                var me = new FighterMotion(false, 0, 200, 400, 80, 120);
+                var mob = new FighterMotion(true, 1, 700, 400, 120, 120, m => 8, 8, m => m != BattleFighterSpec.Swing);
+                me.Opponent = mob;
+                mob.Opponent = me;
+                for (int t = 0; t < 400; t++)
+                {
+                    if (t < 200 && rng.Next(25) == 0)
+                        me.Attack(mob, rng.Next(1, 15), rng.Next(3) == 0, rng.Next(5) == 0, rng.Next(4) == 0, rng.Next(6) == 0, rng.Next(6) == 0);
+                    if (t < 200 && rng.Next(25) == 0)
+                        mob.Attack(me, rng.Next(1, 15), rng.Next(3) == 0, rng.Next(5) == 0, rng.Next(4) == 0, rng.Next(6) == 0, false);
+                    me.Step();
+                    mob.Step();
+                }
+                if (!me.Settled || !mob.Settled) stuck.Add(seed);
+            }
+            CollectionAssert.IsEmpty(stuck, "trước đây khoảng 0,6 % số lần quái kẹt ở động tác lao hay vung");
+        }
+
+        [Test]
+        public void Settle_puts_a_fighter_back_home_at_rest()
+        {
+            var mob = new FighterMotion(true, 1, 700, 400, 120, 120, m => 8, 8);
+            var me = new FighterMotion(false, 0, 200, 400, 80, 120);
+            mob.Attack(me, 11, false, false, false, false, false);
+            for (int t = 0; t < 5; t++) mob.Step();
+            Assert.IsFalse(mob.Settled);
+            mob.Settle();
+            Assert.AreEqual(BattleFighterSpec.Idle, mob.State);
+            Assert.AreEqual(700, mob.X);
+            Assert.AreEqual(400, mob.Y);
+            Assert.IsFalse(mob.FacingAway);
+            for (int t = 0; t < 50; t++) mob.Step();
+            Assert.IsTrue(mob.Settled);
+            Assert.AreEqual(700, mob.X);
+        }
     }
 }

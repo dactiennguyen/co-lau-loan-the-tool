@@ -59,6 +59,11 @@ namespace Games.Core.Battle.Rules
         bool _turnLost;
         /// <summary>Hoạt cảnh kỹ năng của <c>_active</c> đã chạy: lần tới Idle sau đó thì áp kết quả.</summary>
         bool _casting;
+        /// <summary>Số tick đã chờ hai người rảnh (<see cref="FightersReady"/>).</summary>
+        int _settleWait;
+        /// <summary>Số lần gửi không được liền nhau; tới <see cref="BattleFlowSpec.Auto.MaxSendFails"/> thì tự đánh thôi thử tới khi có
+        /// lượt hay kết quả mới.</summary>
+        int _sendFails;
 
         /// <param name="advisor">thuật toán tự đánh của trận này (<c>Games.Core.Ai.AutoAi</c>), một đối tượng cho một trận.</param>
         /// <param name="autoPlay">cài đặt tự chơi (cửa sổ Tự động) dùng chung của phiên; null: cài đặt mặc định riêng của trận này.</param>
@@ -104,7 +109,9 @@ namespace Games.Core.Battle.Rules
 
         /// <summary>Số ms của thanh thời gian (trận tính giờ): như <see cref="TurnElapsedMs"/>, đòn hết trận đếm lại từ lúc tới.</summary>
         public int BlowElapsedMs => _clock.BlowElapsedMs(Now);
-        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting;
+        /// <summary>Nhận nước của mình. Không nhận khi một kết quả đang chờ diễn hay đang lướt con trỏ (<c>_pendingMob</c>: nước của mình
+        /// tới muộn sau khi bị coi là từ chối, diễn như nước quái); trước đây tự chơi tráo viên giữa lúc đó và bàn lệch server.</summary>
+        public bool AcceptsInput => State == BattleState.Input && Side == 0 && !Ended && !_turnLost && !Watching && !MobResultWaiting && _pendingMob == null;
         public bool Awaiting => _request == MoveRequest.Awaiting;
         public IReadOnlyList<Wave> Waves => _waves;
         /// <summary>Cài đặt tự chơi của trận này (<c>com.mh.a.sqa</c>).</summary>
@@ -159,6 +166,7 @@ namespace Games.Core.Battle.Rules
         public void OnTurn(bool playerTurn)
         {
             if (Ended) return;
+            _sendFails = 0;
             if (!playerTurn) _turnLost = false;
             _pendingTurn = playerTurn ? 0 : 1;
             bool wasWaiting = _notice == TurnNotice.Waiting;
@@ -180,6 +188,7 @@ namespace Games.Core.Battle.Rules
         public void OnResult(MoveResult r)
         {
             if (r == null || Ended) return;
+            _sendFails = 0;
             r.ArrivedTick = Now;
             if (r.Blow)
             {
@@ -255,7 +264,12 @@ namespace Games.Core.Battle.Rules
             {
                 _request = MoveRequest.Awaiting;
                 _active = null;
-                _stage.SendSwap(m);
+                // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời: không gửi được thì đổi lại như bị từ chối, không chờ mãi.
+                if (!_stage.SendSwap(m))
+                {
+                    _request = MoveRequest.Rejected;
+                    _sendFails++;
+                }
             }
             _move = m;
             Change(BattleState.Swap);
@@ -267,9 +281,16 @@ namespace Games.Core.Battle.Rules
             if (!AcceptsInput) return false;
             _auto.Delay = 0;
             CancelAutoSwap();
+            // docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời: không gửi được thì giữ lượt; tự đánh không thử lại kỹ năng,
+            // bình trong lượt này.
+            if (!_stage.SendSkill(skill))
+            {
+                _auto.RejectedThisTurn = true;
+                _sendFails++;
+                return false;
+            }
             _request = MoveRequest.Awaiting;
             _active = null;
-            _stage.SendSkill(skill);
             Change(BattleState.Idle);
             return true;
         }
@@ -279,9 +300,14 @@ namespace Games.Core.Battle.Rules
             if (!AcceptsInput) return false;
             _auto.Delay = 0;
             CancelAutoSwap();
+            if (!_stage.SendItem(slot))
+            {
+                _auto.RejectedThisTurn = true;
+                _sendFails++;
+                return false;
+            }
             _request = MoveRequest.Awaiting;
             _active = null;
-            _stage.SendItem(slot);
             Change(BattleState.Idle);
             return true;
         }
@@ -379,8 +405,25 @@ namespace Games.Core.Battle.Rules
             else if (MobResultWaiting && _queue.NextIsCast) BeginCast(_queue.Take());
             else if (MobResultWaiting) BeginMobMove();
             else if (TimedOut) TimeOut();
-            else if (Side == 0 && !Watching && _hint.Due(Now)) Hint();
+            else
+            {
+                if (Side == 0 && !Watching && _hint.Due(Now)) Hint();
+                RearmAuto();
+            }
         }
+
+        /// <summary>
+        /// Bản làm lại (12/12): tự đánh chỉ được hẹn giờ lúc vào Input (<c>Enter</c>) và lúc bật. Lần đếm xong mà chưa đi được (lúc đó
+        /// không nhận nước, chưa chọn được nước, gửi không được) thì trước đây tự đánh đứng tới hết trận, nhất là trận tính giờ (đòn quái
+        /// không đưa lại về Input). Còn ở Input, nhận nước, không hẹn gì thì hẹn lại (docs/app/battle-skills.md#nhịp-tự-chơi).
+        /// </summary>
+        void RearmAuto()
+        {
+            if (AutoActive && AcceptsInput && _auto.Delay == 0 && _autoPause == 0 && _autoSwap == null && !AutoSendsFailing)
+                _auto.Delay = _auto.NextWait(Now);
+        }
+
+        bool AutoSendsFailing => _sendFails >= BattleFlowSpec.Auto.MaxSendFails;
 
         // docs/app/battle-screen.md#đồng-hồ-lượt
         bool TimedOut => Side == 0 && !Ended && Kind == BattleFlowSpec.TimeoutKind && _clock.ElapsedMs(Now) >= _clock.TurnMs;
@@ -436,7 +479,7 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-skills.md#chờ-hai-người-rảnh-trước-kỹ-năng
         void StartCast()
         {
-            if (!_stage.FightersSettled) return;
+            if (!FightersReady()) return;
             StopAwaiting();
             _casting = true;
             if (_active!.Fire)
@@ -449,6 +492,13 @@ namespace Games.Core.Battle.Rules
         {
             MoveResult r = _active!;
             _active = null;
+            // Hết trận ghi trước mọi lời gọi màn/tự đánh: một lỗi ném ra giữa chừng không làm mất gói hết trận (Idle tick sau vẫn TryEnd).
+            if (r.End)
+            {
+                Ended = true;
+                Won = r.Won;
+                _end = r;
+            }
             // Kết quả của nước đang chờ (bình) đã tới: thôi chờ, không thì RunIdle dừng mãi ở dòng "Awaiting && _active == null"
             // và trận đứng im sau khi dùng bình (Online: server đã đi lượt quái, client không hỏi tới).
             StopAwaiting();
@@ -465,9 +515,6 @@ namespace Games.Core.Battle.Rules
             if (Kind != BattleFlowSpec.Count.SkipKind) _turnsLeft += r.ExtraTurns;
             if (r.End)
             {
-                Ended = true;
-                Won = r.Won;
-                _end = r;
                 TryEnd();
                 return false;
             }
@@ -524,11 +571,29 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-screen.md#hết-trận-dòng-thời-gian
         void TryEnd()
         {
-            if (!_stage.FightersSettled) return;
+            if (!FightersReady()) return;
             Reward = _end!.Reward;
             _end = null;
             _stage.TakeEnd(Won);
             Change(BattleState.End);
+        }
+
+        /// <summary>
+        /// Hai người đã rảnh (game gốc chờ mãi). Bản làm lại (khác gốc, 12/12): chờ quá <see cref="BattleFlowSpec.End.SettleTicks"/> thì
+        /// đưa cả hai về chỗ đứng rồi đi tiếp, để một hoạt cảnh kẹt không làm treo trận sau khi server đã xong
+        /// (docs/app/battle-screen.md#lưới-an-toàn-chờ-hai-người-rảnh).
+        /// </summary>
+        bool FightersReady()
+        {
+            if (_stage.FightersSettled)
+            {
+                _settleWait = 0;
+                return true;
+            }
+            if (++_settleWait < BattleFlowSpec.End.SettleTicks) return false;
+            _settleWait = 0;
+            _stage.SettleFighters();
+            return true;
         }
 
         void TakeTurn()
@@ -578,6 +643,7 @@ namespace Games.Core.Battle.Rules
 
         void PlayAuto()
         {
+            if (AutoSendsFailing) return;
             AutoChoice c = _auto.Decide(_board, _start, _turnsLeft);
             switch (c.Kind)
             {
@@ -585,7 +651,8 @@ namespace Games.Core.Battle.Rules
                     TryCast(c.SkillId);
                     break;
                 case AutoChoiceKind.Item:
-                    TryItem(c.Slot);
+                    // Bình máu gửi không được: chưa uống, còn được chọn lại trong trận (Decide đã ghi PotionTaken trước khi gửi).
+                    if (!TryItem(c.Slot) && c.HpPotion) _auto.Config.PotionTaken = false;
                     break;
                 case AutoChoiceKind.Swap:
                     _autoSwap = c.Move;
@@ -620,6 +687,7 @@ namespace Games.Core.Battle.Rules
             if (_clock.StopsOn(s, Ended)) _stage.ClockStopped();
             State = s;
             Wait = 0;
+            _settleWait = 0;
             if (!Enter(s)) return;
             Entered?.Invoke(s);
         }

@@ -817,9 +817,9 @@ namespace Games.Tests
             public event Action<string, int> Heard { add { } remove { } }
             public void Challenge(BattleTarget target, CharacterRecord player) { }
             public void Join() { }
-            public void Swap(Move move) { }
-            public void UseSkill(int skill) { }
-            public void UseItem(int slot) { }
+            public bool Swap(Move move) => true;
+            public bool UseSkill(int skill) => true;
+            public bool UseItem(int slot) => true;
             public void Say(string text) { }
             public void RequestMobMove() { }
             public void Surrender() { }
