@@ -261,6 +261,7 @@ fn stone() -> ActivityItem {
         qty: 5,
         locked: true,
         points: 50,
+        xu: 0,
         weekly: 1,
         slots: 500,
     }
@@ -307,7 +308,7 @@ fn rows_map_exchange_items_help_close() {
             ActivityNotice::RowItem {
                 qty: 5,
                 item: "Đá cấp 5".into(),
-                cost: 50
+                price: ActivityPrice::Points { points: 50 },
             },
             ActivityNotice::RowHelp,
             ActivityNotice::RowClose,
@@ -348,7 +349,7 @@ fn menu_and_help_show_items_when_configured() {
         [&ActivityLine {
             qty: 5,
             item: "Đá cấp 5".into(),
-            cost: 50,
+            price: ActivityPrice::Points { points: 50 },
             weekly: 1,
             slots: "500".into(),
         }]
@@ -378,12 +379,13 @@ fn item_exchange_spends_points_and_keeps_the_xu_exchange() {
     assert_eq!(items::count(&p.bag, 415), 5);
     assert!(p.bag.iter().all(|b| b.locked), "món khoá theo dòng");
     assert!(out.bag_changed);
+    assert!(!out.character_changed, "không tốn Xu thì ví không đổi");
     assert_eq!(
         out.notices,
         [Notice::from(ActivityNotice::ItemExchanged {
             qty: 5,
             item: "Đá cấp 5".into(),
-            cost: 50,
+            price: ActivityPrice::Points { points: 50 },
             left: 50,
         })]
     );
@@ -488,6 +490,78 @@ fn item_exchange_limits() {
 }
 
 #[test]
+fn item_exchange_with_xu_spends_points_and_xu() {
+    let row = ActivityItem {
+        xu: 10_000,
+        ..stone()
+    };
+    let c = with_items(vec![row]);
+    let today = d(2026, 12, 3);
+    let mut p = player(31, 50_000);
+    p.character.xu = 9_999;
+    p.welfare.activity = Activity {
+        week: Some(week_of(today)),
+        points: 100,
+        ..Default::default()
+    };
+    // Thiếu Xu (Xu khóa không thay được): không đổi gì.
+    let before = p.clone();
+    let mut out = Outcome::default();
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap_err(),
+        GameError::from(crate::action::CommonError::NoMoney {
+            currency: Currency::Xu
+        })
+    );
+    assert_eq!(p, before);
+    // Túi đầy khi đủ Xu: không trừ Xu.
+    p.character.xu = 25_000;
+    p.bag = (0..42)
+        .map(|slot| crate::model::BagItem {
+            slot,
+            item_id: 415,
+            qty: 999,
+            ..Default::default()
+        })
+        .collect();
+    let full = p.clone();
+    assert_eq!(
+        exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap_err(),
+        GameError::from(crate::action::CommonError::FullBag)
+    );
+    assert_eq!(p, full);
+    p.bag.clear();
+    exchange_item(&c, &mut p, today, &row, 0, &mut out).unwrap();
+    assert_eq!((p.character.xu, p.character.xu_khoa), (15_000, 50_000));
+    assert_eq!(balance(&p.welfare.activity), 50);
+    assert_eq!(items::count(&p.bag, 415), 5);
+    assert!(out.bag_changed && out.character_changed);
+    assert_eq!(
+        out.notices,
+        [Notice::from(ActivityNotice::ItemExchanged {
+            qty: 5,
+            item: "Đá cấp 5".into(),
+            price: ActivityPrice::PointsXu {
+                points: 50,
+                xu: "10.000".into(),
+            },
+            left: 50,
+        })]
+    );
+    assert_eq!(
+        rows(&c)[1],
+        ActivityNotice::RowItem {
+            qty: 5,
+            item: "Đá cấp 5".into(),
+            price: ActivityPrice::PointsXu {
+                points: 50,
+                xu: "10.000".into(),
+            },
+        }
+    );
+}
+
+#[test]
 fn a_new_week_resets_spent_points_and_item_counts() {
     let c = with_items(vec![stone()]);
     let mon = d(2026, 11, 30);
@@ -532,6 +606,7 @@ fn item_problems() {
             ActivityItem {
                 qty: 1000,
                 points: 101,
+                xu: crate::data::XU_MAX + 1,
                 weekly: WEEKLY_MAX + 1,
                 slots: 1_000_001,
                 ..row
@@ -546,6 +621,7 @@ fn item_problems() {
             "activity: items[2] (món 415): trùng món với dòng trước",
             "activity: items[2] (món 415): qty cần 1–999",
             "activity: items[2] (món 415): points cần 1–100 (need)",
+            "activity: items[2] (món 415): xu cần 0–1000000000000",
             "activity: items[2] (món 415): weekly cần 1–1000",
             "activity: items[2] (món 415): slots cần 1–1000000",
         ]
@@ -568,4 +644,14 @@ fn item_problems() {
         crate::data::SAMPLE
     ))
     .is_err());
+    // Dòng không có `xu`: 0, và ghi lại cũng không có (bản sửa cũ so vẫn bằng).
+    let old: ActivityItem = serde_json::from_value(serde_json::json!(
+        {"item": 415, "qty": 5, "locked": true, "points": 50, "weekly": 1, "slots": 500}
+    ))
+    .unwrap();
+    assert_eq!(old, stone());
+    let v = serde_json::to_value(old).unwrap();
+    assert!(v.get("xu").is_none(), "{v}");
+    let paid = serde_json::to_value(ActivityItem { xu: 7, ..old }).unwrap();
+    assert_eq!(paid["xu"], 7);
 }

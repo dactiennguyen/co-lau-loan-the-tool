@@ -117,14 +117,16 @@ export interface ActivityRules {
 }
 
 /**
- * Một dòng Đổi vật phẩm (`core::activity::ActivityItem`): `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm;
- * mỗi người `weekly` lần mỗi tuần, cả server `slots` lần mỗi tuần. Mã món không trùng giữa các dòng.
+ * Một dòng Đổi vật phẩm (`core::activity::ActivityItem`): `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm cộng
+ * `xu` Xu (thiếu hay 0: không tốn Xu, server không ghi); mỗi người `weekly` lần mỗi tuần, cả server `slots` lần mỗi tuần. Mã
+ * món không trùng giữa các dòng.
  */
 export interface ActivityItem {
   item: number
   qty: number
   locked: boolean
   points: number
+  xu?: number
   weekly: number
   slots: number
 }

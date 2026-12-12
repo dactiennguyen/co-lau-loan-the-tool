@@ -4,6 +4,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, NAME_MAX, XU_MAX};
 use crate::items::Grant;
+use crate::wallet::amount_text;
+
+use super::ActivityPrice;
 
 const NEED_MAX: u32 = 10_000;
 const STEPS_MAX: usize = 10;
@@ -50,8 +53,8 @@ pub struct ActivityRules {
     pub missing_items: bool,
 }
 
-/// Một dòng Đổi vật phẩm: `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm; mỗi nhân vật đổi tối đa `weekly`
-/// lần mỗi tuần, cả server tối đa `slots` lần mỗi tuần. Mã món là khoá của dòng (không trùng): số lần đã đổi lưu theo mã món.
+/// Một dòng Đổi vật phẩm: `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm cộng `xu` Xu (0: không tốn Xu);
+/// mỗi nhân vật đổi tối đa `weekly` lần mỗi tuần, cả server tối đa `slots` lần mỗi tuần. Mã món là khoá của dòng (không trùng): số lần đã đổi lưu theo mã món.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ActivityItem {
@@ -60,8 +63,15 @@ pub struct ActivityItem {
     #[serde(default = "yes")]
     pub locked: bool,
     pub points: u32,
+    /// Xu thường trừ thêm mỗi lần đổi; thiếu = 0. Không ghi khi 0 để bản sửa lưu trước khi có ô này so vẫn như cũ.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub xu: u64,
     pub weekly: u32,
     pub slots: u32,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 fn yes() -> bool {
@@ -69,6 +79,19 @@ fn yes() -> bool {
 }
 
 impl ActivityItem {
+    /// Giá để hiện: điểm, cộng Xu khi có.
+    pub fn price(&self) -> ActivityPrice {
+        match self.xu {
+            0 => ActivityPrice::Points {
+                points: self.points,
+            },
+            xu => ActivityPrice::PointsXu {
+                points: self.points,
+                xu: amount_text(xu),
+            },
+        }
+    }
+
     pub fn grant(&self) -> Grant {
         Grant {
             locked: self.locked,
@@ -179,7 +202,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
-/// `[[activity.items]]`: món có trong dữ liệu, không trùng, số lượng 1–chồng tối đa của món, giá 1–`need`, lượt mỗi người
+/// `[[activity.items]]`: món có trong dữ liệu, không trùng, số lượng 1–chồng tối đa của món, giá 1–`need` điểm và 0–`XU_MAX`
+/// Xu, lượt mỗi người
 /// 1–`WEEKLY_MAX`, suất cả server 1–`SLOTS_MAX`, tối đa `ITEMS_MAX` dòng.
 fn items_problems(cat: &Catalog, out: &mut Vec<String>) {
     let r = &cat.activity;
@@ -201,6 +225,9 @@ fn items_problems(cat: &Catalog, out: &mut Vec<String>) {
         }
         if row.points == 0 || row.points > r.need {
             out.push(format!("{at}: points cần 1–{} (need)", r.need));
+        }
+        if row.xu > XU_MAX {
+            out.push(format!("{at}: xu cần 0–{XU_MAX}"));
         }
         if row.weekly == 0 || row.weekly > WEEKLY_MAX {
             out.push(format!("{at}: weekly cần 1–{WEEKLY_MAX}"));

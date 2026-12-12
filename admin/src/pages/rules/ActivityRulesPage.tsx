@@ -6,7 +6,7 @@ import { Hint, IntInput, XU_MAX, fmt } from '@/components/config/fields'
 import { LockSelect } from '@/components/config/ItemQtyList'
 import { ItemSelect, useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { useConfigDraft } from '@/hooks/useConfigDraft'
-import { ACTIVITY_ITEM_LIMITS, activityItemErrors, itemButton, itemHelpLine, newItemRow } from '@/lib/activityItems'
+import { ACTIVITY_ITEM_LIMITS, activityItemErrors, itemButton, itemExchanged, itemHelpLine, newItemRow } from '@/lib/activityItems'
 import { itemName } from '@/lib/constants'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { BRAND } from '@/theme'
@@ -139,7 +139,7 @@ function ItemsCard({ a, set }: { a: ActivityRules; set: (fn: (d: ActivityRules) 
   return (
     <Card
       size="small"
-      title="Đổi vật phẩm (trừ điểm)"
+      title="Đổi vật phẩm (trừ điểm, Xu)"
       extra={
         <Typography.Text type="secondary" className="num" style={{ fontSize: 12 }}>
           {rows.length}/{ACTIVITY_ITEM_LIMITS.rowsMax} dòng
@@ -151,7 +151,8 @@ function ItemsCard({ a, set }: { a: ActivityRules; set: (fn: (d: ActivityRules) 
         <Typography.Text type="secondary">
           Mỗi dòng một nút trong hộp thoại Hương Lão, ngay sau Đổi Xu. Đổi là trừ điểm còn của tuần (điểm đã kiếm − điểm đã tiêu); điểm đã
           tiêu không kiếm lại được trong tuần. "Lần/người/tuần" là số lần mỗi nhân vật đổi dòng đó mỗi tuần; "Suất/tuần cả server" là tổng số
-          lần mọi người đổi dòng đó mỗi tuần. Món khoá thì không bán ở Chợ trời, không gửi thư được. Giá tối đa bằng điểm cần ({a.need}).
+          lần mọi người đổi dòng đó mỗi tuần. "Xu" là Xu thường trừ thêm mỗi lần đổi (0: không tốn Xu; thiếu Xu thì không đổi được, Xu
+          khóa không thay được). Món khoá thì không bán ở Chợ trời, không gửi thư được. Giá tối đa bằng điểm cần ({a.need}).
         </Typography.Text>
         {rows.length === 0 && <Typography.Text type="secondary">Chưa có dòng nào: hộp thoại chỉ có Đổi Xu, Cách tính điểm, Đóng.</Typography.Text>}
         {rows.map((r, i) => (
@@ -178,6 +179,24 @@ function ItemsCard({ a, set }: { a: ActivityRules; set: (fn: (d: ActivityRules) 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 12, rowGap: 8, marginTop: 8 }}>
               <Field label="Điểm" error={err(i, 'points')}>
                 <IntInput aria-label="Điểm" min={1} max={a.need} width={90} suffix="điểm" value={r.points} status={err(i, 'points') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.points = v))} />
+              </Field>
+              <Field label="Xu" error={err(i, 'xu')}>
+                <IntInput
+                  aria-label="Xu"
+                  min={0}
+                  max={ACTIVITY_ITEM_LIMITS.xuMax}
+                  width={140}
+                  suffix="Xu"
+                  value={r.xu ?? 0}
+                  status={err(i, 'xu') ? 'error' : undefined}
+                  onChange={(v) =>
+                    edit(i, (x) => {
+                      // 0 thì bỏ ô: server không ghi `xu` khi 0, để So với mặc định không báo khác.
+                      if (v) x.xu = v
+                      else delete x.xu
+                    })
+                  }
+                />
               </Field>
               <Field label="Lần/người/tuần" error={err(i, 'weekly')}>
                 <IntInput aria-label="Lần mỗi người mỗi tuần" min={1} max={ACTIVITY_ITEM_LIMITS.weeklyMax} width={90} value={r.weekly} status={err(i, 'weekly') ? 'error' : undefined} onChange={(v) => edit(i, (x) => void (x.weekly = v))} />
@@ -248,7 +267,7 @@ function PlayerSees({ a, perDay }: { a: ActivityRules; perDay: number }) {
       </Descriptions.Item>
       {first && (
         <Descriptions.Item label="Đổi được (dòng đầu, đang có 100 điểm)">
-          “Bạn vừa đổi {first.points} điểm năng động lấy {first.qty} {name(first.item)}. Điểm còn để đổi: {Math.max(0, a.need - first.points)}”
+          “{itemExchanged(first, name(first.item), Math.max(0, a.need - first.points))}”
         </Descriptions.Item>
       )}
       <Descriptions.Item label="Hạn mức theo cấp">

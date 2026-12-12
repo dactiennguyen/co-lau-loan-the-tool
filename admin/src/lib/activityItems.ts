@@ -7,9 +7,11 @@ export const ACTIVITY_ITEM_LIMITS = {
   rowsMax: 20,
   weeklyMax: 1_000,
   slotsMax: 1_000_000,
+  /** `XU_MAX` của server (`data/check.rs`). */
+  xuMax: 1_000_000_000_000,
 } as const
 
-export type ActivityItemField = 'item' | 'qty' | 'points' | 'weekly' | 'slots'
+export type ActivityItemField = 'item' | 'qty' | 'points' | 'xu' | 'weekly' | 'slots'
 
 const between = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi
 
@@ -34,6 +36,7 @@ export function activityItemErrors(
     const max = Math.max(stack, 1)
     if (!between(r.qty, 1, max)) out.qty = `1–${max}`
     if (!between(r.points, 1, need)) out.points = `1–${need} (điểm cần)`
+    if (!between(r.xu ?? 0, 0, L.xuMax)) out.xu = `0–${L.xuMax.toLocaleString('vi-VN')}`
     if (!between(r.weekly, 1, L.weeklyMax)) out.weekly = `1–${L.weeklyMax}`
     if (!between(r.slots, 1, L.slotsMax)) out.slots = `1–${L.slotsMax.toLocaleString('vi-VN')}`
     return out
@@ -56,20 +59,31 @@ export function activityItemsProblems(items: ActivityItem[], need: number, stack
     const max = Math.max(stack, 1)
     if (!between(r.qty, 1, max)) out.push(`${at}: qty cần 1–${max}`)
     if (!between(r.points, 1, need)) out.push(`${at}: points cần 1–${need} (need)`)
+    if (!between(r.xu ?? 0, 0, L.xuMax)) out.push(`${at}: xu cần 0–${L.xuMax}`)
     if (!between(r.weekly, 1, L.weeklyMax)) out.push(`${at}: weekly cần 1–${L.weeklyMax}`)
     if (!between(r.slots, 1, L.slotsMax)) out.push(`${at}: slots cần 1–${L.slotsMax}`)
   })
   return out
 }
 
+/** Giá một lần đổi (i18n `activity.price`, `activity.price_xu`): điểm, cộng Xu khi có. */
+export function itemPrice(r: Pick<ActivityItem, 'points' | 'xu'>): string {
+  return r.xu ? `${r.points} điểm + ${r.xu.toLocaleString('vi-VN')} Xu` : `${r.points} điểm`
+}
+
 /** Chữ nút của một dòng trong hộp thoại Hương Lão (i18n `activity.row_item`). */
-export function itemButton(r: Pick<ActivityItem, 'qty' | 'points'>, name: string): string {
-  return `Đổi ${r.qty} ${name} (${r.points} điểm)`
+export function itemButton(r: Pick<ActivityItem, 'qty' | 'points' | 'xu'>, name: string): string {
+  return `Đổi ${r.qty} ${name} (${itemPrice(r)})`
+}
+
+/** Câu khi đổi được (i18n `activity.item_exchanged`); `left`: điểm còn để đổi sau lần này. */
+export function itemExchanged(r: Pick<ActivityItem, 'qty' | 'points' | 'xu'>, name: string, left: number): string {
+  return `Bạn vừa đổi ${itemPrice(r)} lấy ${r.qty} ${name}. Điểm còn để đổi: ${left}`
 }
 
 /** Một dòng trong câu Đổi vật phẩm của Cách tính điểm (i18n `activity.help_item`). */
 export function itemHelpLine(r: ActivityItem, name: string): string {
-  return `${r.qty} ${name} giá ${r.points} điểm (mỗi người ${r.weekly} lần / tuần; cả server ${r.slots.toLocaleString('vi-VN')} suất / tuần)`
+  return `${r.qty} ${name} giá ${itemPrice(r)} (mỗi người ${r.weekly} lần / tuần; cả server ${r.slots.toLocaleString('vi-VN')} suất / tuần)`
 }
 
 /** Dòng mới của nút "Thêm món": món chưa chọn (0), các số như dòng mặc định của world.toml. */

@@ -300,7 +300,7 @@ async fn elder_flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(opcodes(&got)[0], s2c::NOTICE, "{:?}", opcodes(&got));
     assert_eq!(
         notice(&got),
-        "Bạn vừa đổi 50 điểm năng động lấy 5 Đá cấp 5. Điểm còn để đổi: 50"
+        "Bạn vừa đổi 50 điểm lấy 5 Đá cấp 5. Điểm còn để đổi: 50"
     );
     let slots = client::bag_slots(find(&got, s2c::BAG_SLOTS)).unwrap();
     let stone = slots

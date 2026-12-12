@@ -11,7 +11,7 @@ mod config;
 mod messages;
 
 pub use config::*;
-pub use messages::{ActivityError, ActivityLine, ActivityNotice};
+pub use messages::{ActivityError, ActivityLine, ActivityNotice, ActivityPrice};
 
 use crate::action::{CommonError, GameError, Outcome};
 use crate::common::Date;
@@ -61,7 +61,7 @@ pub fn rows(cat: &Catalog) -> Vec<ActivityNotice> {
     out.extend(cat.activity.items.iter().map(|r| ActivityNotice::RowItem {
         qty: r.qty,
         item: cat.item_name(r.item),
-        cost: r.points,
+        price: r.price(),
     }));
     out.push(ActivityNotice::RowHelp);
     out.push(ActivityNotice::RowClose);
@@ -238,7 +238,7 @@ pub fn help(cat: &Catalog) -> ActivityNotice {
         .map(|x| ActivityLine {
             qty: x.qty,
             item: cat.item_name(x.item),
-            cost: x.points,
+            price: x.price(),
             weekly: x.weekly,
             slots: amount_text(x.slots as u64),
         })
@@ -302,9 +302,9 @@ pub fn exchange(
 }
 
 /// Đổi vật phẩm theo dòng `row` của menu đã gửi: dòng còn y như vậy trong cấu hình, đủ điểm còn để đổi, chưa đổi dòng
-/// này đủ `weekly` lần tuần này, cả server còn suất (`used` < `slots`, `used` là tổng số lần đổi món này tuần này), túi đủ
-/// chỗ. Được thì trừ `points` điểm (điểm đã kiếm giữ nguyên, Đổi Xu vẫn xét số đó), cộng một lần đổi dòng này, thêm món
-/// vào túi (khoá theo `locked`) [project đặt].
+/// này đủ `weekly` lần tuần này, cả server còn suất (`used` < `slots`, `used` là tổng số lần đổi món này tuần này), đủ
+/// `xu` Xu, túi đủ chỗ. Được thì trừ `points` điểm (điểm đã kiếm giữ nguyên, Đổi Xu vẫn xét số đó) và `xu` Xu, cộng một
+/// lần đổi dòng này, thêm món vào túi (khoá theo `locked`) [project đặt].
 pub fn exchange_item(
     cat: &Catalog,
     p: &mut Player,
@@ -339,9 +339,17 @@ pub fn exchange_item(
         }
         .into());
     }
+    if wallet::balance(&p.character, Currency::Xu) < row.xu {
+        return Err(CommonError::NoMoney {
+            currency: Currency::Xu,
+        }
+        .into());
+    }
     if !items::give(cat, p, &[row.grant()]) {
         return Err(CommonError::FullBag.into());
     }
+    // Đã xét đủ Xu ở trên nên không lỗi.
+    wallet::pay(&mut p.character, Currency::Xu, row.xu)?;
     a.spent += row.points;
     match a.items.iter_mut().find(|(i, _)| *i == row.item) {
         Some((_, n)) => *n += 1,
@@ -352,10 +360,11 @@ pub fn exchange_item(
     out.notices.push(ActivityNotice::ItemExchanged {
         qty: row.qty,
         item: cat.item_name(row.item),
-        cost: row.points,
+        price: row.price(),
         left,
     });
     out.bag_changed = true;
+    out.character_changed |= row.xu > 0;
     Ok(())
 }
 

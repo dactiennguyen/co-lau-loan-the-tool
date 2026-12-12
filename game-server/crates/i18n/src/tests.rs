@@ -6,7 +6,7 @@ use std::path::Path;
 
 use game_core::action::{CommonError, GameError, Msg, Notice, ProtocolError};
 use game_core::action::{CommonNotice, List, Name};
-use game_core::activity::{ActivityError, ActivityLine, ActivityNotice};
+use game_core::activity::{ActivityError, ActivityLine, ActivityNotice, ActivityPrice};
 use game_core::admin::perms::{Perm, PermGroup, PermInfo, Role, RoleInfo};
 use game_core::admin::{AdminError, AdminText};
 use game_core::announce::AnnounceError;
@@ -121,6 +121,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<WelfareNotice>(&mut v);
     each::<ActivityError>(&mut v);
     each::<ActivityNotice>(&mut v);
+    each::<ActivityPrice>(&mut v);
     each::<GoldBarNotice>(&mut v);
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
@@ -2152,14 +2153,17 @@ fn activity_texts() -> Cases {
                     ActivityLine {
                         qty: 5,
                         item: s("Đá cấp 5"),
-                        cost: 50,
+                        price: ActivityPrice::PointsXu {
+                            points: 50,
+                            xu: s("10.000"),
+                        },
                         weekly: 1,
                         slots: s("500"),
                     },
                     ActivityLine {
                         qty: 1,
                         item: s("Tẩy Tủy Đan"),
-                        cost: 30,
+                        price: ActivityPrice::Points { points: 30 },
                         weekly: 2,
                         slots: s("1.000"),
                     },
@@ -2171,26 +2175,49 @@ fn activity_texts() -> Cases {
              con); Tham gia Bạch Hổ (cấp 30+): 3 điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / \
              ngày). Đủ 100 điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ 500 người đổi đầu \
              tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã kiếm; điểm đã trừ không kiếm \
-             lại được trong tuần): 5 Đá cấp 5 giá 50 điểm (mỗi người 1 lần / tuần; cả server 500 suất / tuần), 1 Tẩy \
+             lại được trong tuần): 5 Đá cấp 5 giá 50 điểm + 10.000 Xu (mỗi người 1 lần / tuần; cả server 500 suất / tuần), 1 Tẩy \
              Tủy Đan giá 30 điểm (mỗi người 2 lần / tuần; cả server 1.000 suất / tuần).",
         ),
         (
             Box::new(N::ItemExchanged {
                 qty: 5,
                 item: s("Đá cấp 5"),
-                cost: 50,
+                price: ActivityPrice::Points { points: 50 },
                 left: 24,
             }),
-            "Bạn vừa đổi 50 điểm năng động lấy 5 Đá cấp 5. Điểm còn để đổi: 24",
+            "Bạn vừa đổi 50 điểm lấy 5 Đá cấp 5. Điểm còn để đổi: 24",
+        ),
+        (
+            Box::new(N::ItemExchanged {
+                qty: 5,
+                item: s("Đá cấp 5"),
+                price: ActivityPrice::PointsXu {
+                    points: 50,
+                    xu: s("10.000"),
+                },
+                left: 24,
+            }),
+            "Bạn vừa đổi 50 điểm + 10.000 Xu lấy 5 Đá cấp 5. Điểm còn để đổi: 24",
         ),
         (Box::new(N::RowExchange), "Đổi Xu"),
         (
             Box::new(N::RowItem {
                 qty: 5,
                 item: s("Đá cấp 5"),
-                cost: 50,
+                price: ActivityPrice::Points { points: 50 },
             }),
             "Đổi 5 Đá cấp 5 (50 điểm)",
+        ),
+        (
+            Box::new(N::RowItem {
+                qty: 5,
+                item: s("Đá cấp 5"),
+                price: ActivityPrice::PointsXu {
+                    points: 50,
+                    xu: s("10.000"),
+                },
+            }),
+            "Đổi 5 Đá cấp 5 (50 điểm + 10.000 Xu)",
         ),
         (Box::new(N::RowHelp), "Cách tính điểm"),
         (Box::new(N::RowClose), "Đóng"),

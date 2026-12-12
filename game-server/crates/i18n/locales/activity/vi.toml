@@ -26,12 +26,15 @@ menu_items = "Điểm năng động tuần này: %{points}/%{need}\nHạn mức 
 help = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: %{quest_points} điểm (tối đa %{quest_max} nhiệm vụ / ngày); Thắng %{steps} trận đánh quái trong ngày: +%{win_points} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp %{boss_level}+): %{boss_points} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ %{need} điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ %{slots} người đổi đầu tiên có suất."
 # Như `help`, thêm câu Đổi vật phẩm khi có `[[activity.items]]` [project đặt]; `items`: các `help_item` nối bằng ", ".
 help_items = "Điểm năng động tính theo tuần (bắt đầu 00:00 thứ Hai): Nhận thưởng nhiệm vụ ngày: %{quest_points} điểm (tối đa %{quest_max} nhiệm vụ / ngày); Thắng %{steps} trận đánh quái trong ngày: +%{win_points} điểm mỗi mốc (quái không quá thấp so với con); Tham gia Bạch Hổ (cấp %{boss_level}+): %{boss_points} điểm / ngày; Nhiệm vụ Bảo Điển ngày (khi có mùa): 1 điểm (tối đa 4 / ngày). Đủ %{need} điểm: đổi Xu khóa lấy Xu một lần mỗi tuần, hạn mức theo cấp. Mỗi tuần chỉ %{slots} người đổi đầu tiên có suất. Đổi vật phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã kiếm; điểm đã trừ không kiếm lại được trong tuần): %{items}."
-help_item = "%{qty} %{item} giá %{cost} điểm (mỗi người %{weekly} lần / tuần; cả server %{slots} suất / tuần)"
-# Đổi vật phẩm được [project đặt].
-item_exchanged = "Bạn vừa đổi %{cost} điểm năng động lấy %{qty} %{item}. Điểm còn để đổi: %{left}"
+help_item = "%{qty} %{item} giá %{price} (mỗi người %{weekly} lần / tuần; cả server %{slots} suất / tuần)"
+# Giá một lần Đổi vật phẩm (`ActivityPrice`): chỉ điểm, hay điểm cộng Xu khi dòng có `xu` [project đặt].
+price = "%{points} điểm"
+price_xu = "%{points} điểm + %{xu} Xu"
+# Đổi vật phẩm được [project đặt]; `price` là `price` hay `price_xu`.
+item_exchanged = "Bạn vừa đổi %{price} lấy %{qty} %{item}. Điểm còn để đổi: %{left}"
 # Các dòng của menu, như `s2c/57` của game gốc.
 row_exchange = "Đổi Xu"
 # [project đặt] một nút mỗi dòng `[[activity.items]]`, sau Đổi Xu.
-row_item = "Đổi %{qty} %{item} (%{cost} điểm)"
+row_item = "Đổi %{qty} %{item} (%{price})"
 row_help = "Cách tính điểm"
 row_close = "Đóng"

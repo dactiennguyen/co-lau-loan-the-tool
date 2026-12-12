@@ -121,7 +121,7 @@ pub enum ActivityNotice {
     ItemExchanged {
         qty: u16,
         item: String,
-        cost: u32,
+        price: ActivityPrice,
         left: u32,
     },
     RowExchange,
@@ -129,7 +129,7 @@ pub enum ActivityNotice {
     RowItem {
         qty: u16,
         item: String,
-        cost: u32,
+        price: ActivityPrice,
     },
     RowHelp,
     RowClose,
@@ -230,21 +230,15 @@ impl Msg for ActivityNotice {
                 ("slots", slots.to_string()),
             ],
             Self::ItemExchanged {
-                qty,
-                item,
-                cost,
-                left,
+                qty, item, left, ..
             } => vec![
                 ("qty", qty.to_string()),
                 ("item", item.clone()),
-                ("cost", cost.to_string()),
                 ("left", left.to_string()),
             ],
-            Self::RowItem { qty, item, cost } => vec![
-                ("qty", qty.to_string()),
-                ("item", item.clone()),
-                ("cost", cost.to_string()),
-            ],
+            Self::RowItem { qty, item, .. } => {
+                vec![("qty", qty.to_string()), ("item", item.clone())]
+            }
             Self::RowExchange | Self::RowHelp | Self::RowClose => Vec::new(),
         }
     }
@@ -252,7 +246,41 @@ impl Msg for ActivityNotice {
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::HelpItems { items, .. } => vec![("items", Box::new(items))],
+            Self::ItemExchanged { price, .. } | Self::RowItem { price, .. } => {
+                vec![("price", Box::new(price))]
+            }
             _ => Vec::new(),
+        }
+    }
+}
+
+/// Giá một lần Đổi vật phẩm: điểm, cộng Xu khi dòng có `xu` (số Xu đã viết thành chữ, `amount_text`) [project đặt].
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ActivityPrice {
+    Points { points: u32 },
+    PointsXu { points: u32, xu: String },
+}
+
+impl Default for ActivityPrice {
+    fn default() -> Self {
+        Self::Points { points: 0 }
+    }
+}
+
+impl Msg for ActivityPrice {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Points { .. } => "activity.price",
+            Self::PointsXu { .. } => "activity.price_xu",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Self::Points { points } => vec![("points", points.to_string())],
+            Self::PointsXu { points, xu } => {
+                vec![("points", points.to_string()), ("xu", xu.clone())]
+            }
         }
     }
 }
@@ -262,7 +290,7 @@ impl Msg for ActivityNotice {
 pub struct ActivityLine {
     pub qty: u16,
     pub item: String,
-    pub cost: u32,
+    pub price: ActivityPrice,
     pub weekly: u32,
     pub slots: String,
 }
@@ -276,9 +304,12 @@ impl Msg for ActivityLine {
         vec![
             ("qty", self.qty.to_string()),
             ("item", self.item.clone()),
-            ("cost", self.cost.to_string()),
             ("weekly", self.weekly.to_string()),
             ("slots", self.slots.clone()),
         ]
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        vec![("price", Box::new(&self.price))]
     }
 }

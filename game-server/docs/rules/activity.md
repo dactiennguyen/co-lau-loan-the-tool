@@ -44,18 +44,20 @@ phẩm trừ vào điểm tuần này (đổi Xu vẫn tính đủ điểm đã 
 ## Đổi vật phẩm
 
 Project đặt 12/12/2026 (chủ game chọn, game gốc không có): điểm năng động còn lại đổi được vật phẩm theo danh sách
-`[[activity.items]]` mà quản trị viên sửa. Khác Đổi Xu, đổi vật phẩm **trừ điểm**.
+`[[activity.items]]` mà quản trị viên sửa. Khác Đổi Xu, đổi vật phẩm **trừ điểm**, và trừ thêm Xu thường khi dòng có `xu`
+(chủ game chọn 12/12/2026: "đổi tốn xu").
 
 | Luật | Server |
 |---|---|
 | Điểm còn để đổi | `points − spent` của tuần: `points` là điểm đã kiếm (không quá `need`), `spent` là điểm đã tiêu vào Đổi vật phẩm. Đổi Xu vẫn xét `points` ≥ `need`, nên đổi vật phẩm trước không chặn Đổi Xu và ngược lại |
-| Nút | một nút mỗi dòng, ngay sau Đổi Xu: "Đổi %{qty} %{tên món} (%{points} điểm)". Dòng giữ theo menu lúc gửi; quản trị sửa dòng đó (hay bỏ) xen giữa thì bấm báo "Danh sách đổi vừa thay đổi, con mở lại để xem." |
+| Nút | một nút mỗi dòng, ngay sau Đổi Xu: "Đổi %{qty} %{tên món} (%{giá})", giá là "50 điểm" hay, khi dòng có `xu`, "50 điểm + 10.000 Xu" (`activity.price`, `activity.price_xu`). Dòng giữ theo menu lúc gửi; quản trị sửa dòng đó (hay bỏ) xen giữa thì bấm báo "Danh sách đổi vừa thay đổi, con mở lại để xem." |
 | Thiếu điểm | "Không đủ điểm để đổi (cần 50 điểm, còn 24 điểm)." |
 | Hết lượt người | `weekly` lần mỗi nhân vật mỗi tuần cho dòng đó: "Tuần này con đã đổi món này đủ 1 lần rồi." |
 | Hết suất | `slots` lần mỗi tuần cho dòng đó, cả server (tổng số lần mọi người đã đổi): "Tuần này Đá cấp 5 đã hết suất đổi." |
+| Thiếu Xu | dòng có `xu` mà Xu thường ít hơn: câu chung "Không đủ Xu để thực hiện" (Xu khóa không thay được), không trừ gì |
 | Túi đầy | "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa" (câu chung), không trừ gì |
-| Được | trừ `points` điểm, cộng một lần đổi dòng đó, `qty` món vào túi (khoá giao dịch nếu `locked`); Notice "Bạn vừa đổi 50 điểm năng động lấy 5 Đá cấp 5. Điểm còn để đổi: 50" rồi BagSlots. Lịch sử đồ ghi nguồn `activity` (Đổi Xu cũng vậy từ 12/12; trước là `other`) |
-| Thứ tự kiểm | tắt → dòng đã đổi → thiếu điểm → hết lượt người → hết suất → túi đầy |
+| Được | trừ `points` điểm và `xu` Xu, cộng một lần đổi dòng đó, `qty` món vào túi (khoá giao dịch nếu `locked`); Notice "Bạn vừa đổi 50 điểm lấy 5 Đá cấp 5. Điểm còn để đổi: 50" (có Xu: "Bạn vừa đổi 50 điểm + 10.000 Xu lấy …") rồi BagSlots, có Xu thì gửi thêm ví mới. Lịch sử tiền ghi Xu đã trừ cùng nguồn. Lịch sử đồ ghi nguồn `activity` (Đổi Xu cũng vậy từ 12/12; trước là `other`) |
+| Thứ tự kiểm | tắt → dòng đã đổi → thiếu điểm → hết lượt người → hết suất → thiếu Xu → túi đầy |
 | Tuần mới | 00:00 thứ Hai giờ Việt Nam: điểm đã kiếm, đã tiêu, số lần từng dòng đều về 0 (như Đổi Xu) |
 | Trong trận | không được ("Đang trong trận"), như mọi nút menu NPC |
 
@@ -100,6 +102,7 @@ item = 415                   # Đá cấp 5 (món phải có trong [[item]], kh�
 qty = 5                      # 1–chồng tối đa của món
 locked = true                # khoá giao dịch (không ghi: true)
 points = 50                  # giá, 1–need
+xu = 0                       # Xu thường trừ thêm mỗi lần đổi (0–1.000.000.000.000; không ghi: 0, không tốn Xu)
 weekly = 1                   # lần mỗi nhân vật mỗi tuần (1–1.000)
 slots = 500                  # lần mỗi tuần cả server (1–1.000.000)
 ```
@@ -129,5 +132,7 @@ Người dùng duyệt giữ nguyên các số project đặt dưới đây; kh�
   server.
 - Đổi vật phẩm trừ điểm, Đổi Xu không trừ; Đổi Xu xét điểm đã kiếm.
 - Tối đa 20 dòng, `weekly` 1–1.000, `slots` 1–1.000.000, giá không quá `need`.
+- Giá Xu `xu` mỗi dòng (mặc định 0): chủ game muốn đổi tốn Xu, số Xu và giới hạn suất (ví dụ 100 mỗi tuần cả server) đặt ở
+  admin.
 - Các câu: nút, dòng "Điểm còn để đổi vật phẩm", câu thêm của Cách tính điểm, báo đổi được, thiếu điểm, hết lượt, hết suất,
   danh sách đã đổi.
