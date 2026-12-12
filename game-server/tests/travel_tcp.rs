@@ -14,7 +14,6 @@ use game_storage::{MemoryStore, Store};
 
 /// Lời từ chối của `s2c/1256` game gốc.
 const QUEST: &str = "Bạn cần hoàn thành nhiệm vụ trước khi tới đây";
-const BLOCKED: &str = "Không thể chuyển khu vực";
 
 fn level_text(level: u16, map: &str) -> String {
     format!("Bạn phải đạt cấp {level} mới vào được {map}")
@@ -91,7 +90,7 @@ async fn world_map_locks_entries_and_special_portals() {
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(16)).await;
     assert_eq!(notices(&got), [level_text(170, "Mẫu Sơn")]);
 
-    // Luyện Ngục 5 vào thẳng từ M1, ở chỗ đến chung (x 108); cổng ra bị chặn.
+    // Luyện Ngục 5 vào thẳng từ M1, ở chỗ đến chung (x 108); cổng ra về Cổng Luyện Ngục (M15, mở từ 12/12, game gốc chặn).
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(21)).await;
     assert_eq!(
         opcodes(&got)[..5],
@@ -107,7 +106,8 @@ async fn world_map_locks_entries_and_special_portals() {
     assert_eq!((map.id, map.x), (22, 108));
     assert!(map.portals.iter().any(|p| p.0 == 2122));
     let got = exchange(&mut r, &mut w, c2s::USE_PORTAL, &client::portal(2122)).await;
-    assert_eq!(notices(&got), [BLOCKED]);
+    let map = client::map(find(&got, s2c::MAP)).unwrap();
+    assert_eq!((map.id, map.x), (15, 366));
 
     // Cổng Luyện Ngục (M15): biển "Trở Về" mở Bản đồ thế giới, không đổi bản đồ.
     let got = exchange(&mut r, &mut w, c2s::ENTER_REGION, &client::enter_region(14)).await;

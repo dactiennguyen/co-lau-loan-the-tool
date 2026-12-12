@@ -918,7 +918,7 @@ reelement = [
   { min_level = 101, stones = 10 },
 ]
 ring_rate = 50
-ring_tiers = [375, 402, 405, 408]
+ring_tiers = [375, 402, 405, 408, 748, 749]
 steps = [
   { cap = 80, fee_armor = 8, fee_ring = 10, fee_weapon = 30, luong = 5, need = 6, need_armor = 0, need_weapon = 0, typed = false },
   { cap = 75, fee_armor = 18, fee_ring = 23, fee_weapon = 70, luong = 5, need = 9, need_armor = 0, need_weapon = 0, typed = false },
@@ -1747,7 +1747,7 @@ groups = [
 
 # ---- Bảng đồ rơi: hết ----
 
-# Luyện Ngục 1–4 (docs/rules/luyen-nguc.md). floors: [bản đồ, tầng], tầng N cần Nhẫn Luyện Ngục tầng ≥ N; exp_percent,
+# Luyện Ngục 1–6 (docs/rules/luyen-nguc.md; 5, 6 của bản làm lại từ 12/12). floors: [bản đồ, tầng], tầng N cần Nhẫn Luyện Ngục tầng ≥ N; exp_percent,
 # xu_percent: % EXP, % Xu so với quái ngoài; band_drop_percent: nhân chance của mỗi rương bên dưới (0 = không bốc).
 # drop_bands: bảng rơi theo cấp riêng của quái Luyện Ngục, cùng kiểu rương với [[drop_band]] nhưng tách hẳn: quái Luyện
 # Ngục chỉ bốc bảng này, không bao giờ bốc [[drop_band]]; quái ngoài không bốc bảng này. Một nhóm cấp mỗi tầng (cấp
@@ -1755,7 +1755,7 @@ groups = [
 # ngoài): Rương đồ 85% (bảng chung ~77%), đá cao hơn một bậc (tới Đá cấp 7), nguyên liệu ×3–8, thêm Linh Châu, Bùa bảo
 # vệ, Chuyển hoá trang bị, Bảo rương ở tầng cao; Rương tiền 50% (bảng chung 40%), Xu khóa ~1,5 lần quái ngoài cùng cấp.
 [luyen_nguc]
-floors = [[18, 1], [19, 2], [20, 3], [21, 4]]
+floors = [[18, 1], [19, 2], [20, 3], [21, 4], [22, 5], [23, 6]]
 exp_percent = 200
 xu_percent = 100
 band_drop_percent = 100
@@ -1844,7 +1844,7 @@ groups = [
 # Tầng 4 (M21): Ác Ma Tam/Tứ Cấp, Đại Địa Cự Hùng, Ngưu Ma Thống Lĩnh, cấp 120–150.
 [[luyen_nguc.drop_bands]]
 min_level = 120
-max_level = 250
+max_level = 154
 
 [[luyen_nguc.drop_bands.chests]]
 name = "Rương đồ"
@@ -1867,6 +1867,62 @@ name = "Rương tiền"
 chance = 0.5
 groups = [
   { name = "Xu khóa", weight = 50, items = [41], min = 1800, max = 2400 },
+]
+
+# Tầng 5 (M22): Huyết Liên Yêu, Quỷ Mặt Tuồng, Huyết Xích Ma Tướng, cấp 160–180. [project đặt 12/12] game gốc không có quái tầng này; nhích hơn tầng dưới một bậc.
+[[luyen_nguc.drop_bands]]
+min_level = 155
+max_level = 184
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [416, 417, 417] },
+  { name = "Trang bị cấp 101", weight = 2, gear_level = 101 },
+  { name = "Nguyên liệu Bậc 4", weight = 60, item_group = "nguyen_lieu_4", min = 3, max = 8 },
+  { name = "Linh Châu", weight = 7, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
+  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
+  { name = "Bảo rương", weight = 2, items = [720, 721] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 1.2, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 2400, max = 3000 },
+]
+
+# Tầng 6 (M23): Ma Trơi, Cốt Binh U Minh, U Minh Phán Quan, cấp 190–210. [project đặt 12/12] game gốc không có quái tầng này; nhích hơn tầng dưới một bậc.
+[[luyen_nguc.drop_bands]]
+min_level = 185
+max_level = 250
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương đồ"
+chance = 0.85
+groups = [
+  { name = "Đá", weight = 20, items = [417, 417, 418] },
+  { name = "Trang bị cấp 101", weight = 2, gear_level = 101 },
+  { name = "Nguyên liệu Bậc 4", weight = 60, item_group = "nguyen_lieu_4", min = 4, max = 10 },
+  { name = "Linh Châu", weight = 8, item_group = "linh_chau" },
+  { name = "Bùa bảo vệ", weight = 3, items = [37, 38] },
+  { name = "Chuyển hoá trang bị", weight = 2, items = [617, 618] },
+  { name = "Bảo rương", weight = 2.5, items = [720, 721, 722] },
+  { name = "Trứng Gà", weight = 3, items = [10003] },
+  { name = "Trứng Linh Điểu", weight = 1.4, items = [10004] },
+  { name = "Bình Huyết Linh", weight = 2, items = [16] },
+]
+
+[[luyen_nguc.drop_bands.chests]]
+name = "Rương tiền"
+chance = 0.5
+groups = [
+  { name = "Xu khóa", weight = 50, items = [41], min = 3000, max = 3800 },
 ]
 
 # ---- Luyện Ngục: hết ----
@@ -13692,6 +13748,363 @@ respawn_secs = 60
 spawn = 760    # Hắc Viêm Ma, Hỏa Diệm Sơn
 spots = [[2016, 160]]
 
+# --- Quái Luyện Ngục 5, 6 vẽ mới (design/mob-art/wire.py) ---
+# M22, design/mob-art/ai/huyet_lien; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 331
+name = "Huyết Liên Yêu"
+level = 160
+element = 1
+sprite = 102350
+hp = 4430
+attack = 978
+defense = 78
+
+# M22, design/mob-art/ai/mat_tuong; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 332
+name = "Quỷ Mặt Tuồng"
+level = 170
+element = 2
+sprite = 102360
+hp = 4904
+attack = 1213
+defense = 82
+
+# M22, design/mob-art/ai/xich_ma_tuong; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 333
+name = "Huyết Xích Ma Tướng"
+level = 180
+element = 1
+sprite = 102370
+hp = 4703
+attack = 1107
+defense = 83
+
+# M23, design/mob-art/ai/ma_troi; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 334
+name = "Ma Trơi"
+level = 190
+element = 4
+sprite = 102380
+hp = 4648
+attack = 1240
+defense = 85
+
+# M23, design/mob-art/ai/cot_binh; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 335
+name = "Cốt Binh U Minh"
+level = 200
+element = 2
+sprite = 102390
+hp = 5609
+attack = 1035
+defense = 87
+
+# M23, design/mob-art/ai/phan_quan; chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)
+[[mob]]
+id = 336
+name = "U Minh Phán Quan"
+level = 210
+element = 4
+sprite = 102400
+hp = 6194
+attack = 1432
+defense = 93
+
+# Huyết Liên Yêu, ô (24, 3), làn cột 21–27
+[[spawn]]
+id = 761
+mob = 331
+map = 22
+x = 768
+y = 128
+respawn_secs = 15
+
+# Huyết Liên Yêu, ô (16, 6), làn cột 13–20
+[[spawn]]
+id = 762
+mob = 331
+map = 22
+x = 512
+y = 224
+respawn_secs = 15
+
+# Huyết Liên Yêu, ô (24, 11), làn cột 21–27
+[[spawn]]
+id = 763
+mob = 331
+map = 22
+x = 768
+y = 384
+respawn_secs = 15
+
+# Huyết Liên Yêu, ô (5, 12), làn cột 2–8
+[[spawn]]
+id = 764
+mob = 331
+map = 22
+x = 160
+y = 416
+respawn_secs = 15
+
+# Huyết Liên Yêu, ô (5, 15), làn cột 3–7
+[[spawn]]
+id = 765
+mob = 331
+map = 22
+x = 160
+y = 512
+respawn_secs = 15
+
+# Quỷ Mặt Tuồng, ô (14, 15), làn cột 12–16
+[[spawn]]
+id = 766
+mob = 332
+map = 22
+x = 448
+y = 512
+respawn_secs = 15
+
+# Quỷ Mặt Tuồng, ô (25, 16), làn cột 23–27
+[[spawn]]
+id = 767
+mob = 332
+map = 22
+x = 800
+y = 544
+respawn_secs = 15
+
+# Quỷ Mặt Tuồng, ô (16, 19), làn cột 13–19
+[[spawn]]
+id = 768
+mob = 332
+map = 22
+x = 512
+y = 640
+respawn_secs = 15
+
+# Quỷ Mặt Tuồng, ô (27, 22), làn cột 24–29
+[[spawn]]
+id = 769
+mob = 332
+map = 22
+x = 864
+y = 736
+respawn_secs = 15
+
+# Quỷ Mặt Tuồng, ô (17, 26), làn cột 14–20
+[[spawn]]
+id = 770
+mob = 332
+map = 22
+x = 544
+y = 864
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (3, 30), làn cột 0–5
+[[spawn]]
+id = 771
+mob = 333
+map = 22
+x = 96
+y = 992
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (10, 30), làn cột 8–12
+[[spawn]]
+id = 772
+mob = 333
+map = 22
+x = 320
+y = 992
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (19, 33), làn cột 16–22
+[[spawn]]
+id = 773
+mob = 333
+map = 22
+x = 608
+y = 1088
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (2, 36), làn cột 0–4
+[[spawn]]
+id = 774
+mob = 333
+map = 22
+x = 64
+y = 1184
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (2, 44), làn cột 0–4
+[[spawn]]
+id = 775
+mob = 333
+map = 22
+x = 64
+y = 1440
+respawn_secs = 15
+
+# Huyết Xích Ma Tướng, ô (18, 44), làn cột 15–20
+[[spawn]]
+id = 776
+mob = 333
+map = 22
+x = 576
+y = 1440
+respawn_secs = 15
+
+# Ma Trơi, ô (25, 4), làn cột 22–27
+[[spawn]]
+id = 777
+mob = 334
+map = 23
+x = 800
+y = 160
+respawn_secs = 15
+
+# Ma Trơi, ô (18, 9), làn cột 16–20
+[[spawn]]
+id = 778
+mob = 334
+map = 23
+x = 576
+y = 320
+respawn_secs = 15
+
+# Ma Trơi, ô (24, 12), làn cột 22–26
+[[spawn]]
+id = 779
+mob = 334
+map = 23
+x = 768
+y = 416
+respawn_secs = 15
+
+# Ma Trơi, ô (5, 13), làn cột 3–7
+[[spawn]]
+id = 780
+mob = 334
+map = 23
+x = 160
+y = 448
+respawn_secs = 15
+
+# Ma Trơi, ô (11, 16), làn cột 8–14
+[[spawn]]
+id = 781
+mob = 334
+map = 23
+x = 352
+y = 544
+respawn_secs = 15
+
+# Cốt Binh U Minh, ô (26, 16), làn cột 24–28
+[[spawn]]
+id = 782
+mob = 335
+map = 23
+x = 832
+y = 544
+respawn_secs = 15
+
+# Cốt Binh U Minh, ô (3, 17), làn cột 1–5
+[[spawn]]
+id = 783
+mob = 335
+map = 23
+x = 96
+y = 576
+respawn_secs = 15
+
+# Cốt Binh U Minh, ô (11, 23), làn cột 9–13
+[[spawn]]
+id = 784
+mob = 335
+map = 23
+x = 352
+y = 768
+respawn_secs = 15
+
+# Cốt Binh U Minh, ô (21, 26), làn cột 18–24
+[[spawn]]
+id = 785
+mob = 335
+map = 23
+x = 672
+y = 864
+respawn_secs = 15
+
+# Cốt Binh U Minh, ô (12, 33), làn cột 9–18
+[[spawn]]
+id = 786
+mob = 335
+map = 23
+x = 384
+y = 1088
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (4, 34), làn cột 2–6
+[[spawn]]
+id = 787
+mob = 336
+map = 23
+x = 128
+y = 1120
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (25, 34), làn cột 23–27
+[[spawn]]
+id = 788
+mob = 336
+map = 23
+x = 800
+y = 1120
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (2, 37), làn cột 0–4
+[[spawn]]
+id = 789
+mob = 336
+map = 23
+x = 64
+y = 1216
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (27, 37), làn cột 25–29
+[[spawn]]
+id = 790
+mob = 336
+map = 23
+x = 864
+y = 1216
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (2, 44), làn cột 0–4
+[[spawn]]
+id = 791
+mob = 336
+map = 23
+x = 64
+y = 1440
+respawn_secs = 15
+
+# U Minh Phán Quan, ô (27, 44), làn cột 25–29
+[[spawn]]
+id = 792
+mob = 336
+map = 23
+x = 864
+y = 1440
+respawn_secs = 15
+
+# --- hết quái Luyện Ngục 5, 6 ---
+
 # Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh): M17 trại tàn quân (mặt hàng 23, cột 148) ↔ M30 cột 3.
 [[portal]]
 id = 102717
@@ -14161,15 +14574,46 @@ x = 32
 y = 816
 kind = "world_map"
 
-# Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11): game gốc trả "Không thể chuyển khu vực" và
-# s2c/1274 không có cạnh nào ra từ hai bản đồ này; muốn về phải dùng Bản đồ thế giới (MT1, MP1, HB1).
+# Luyện Ngục 5, 6 [project đặt 12/12, chủ game chọn]: game gốc để trống hai tượng ở sàn dưới cạnh Hang Bạch Hổ (tượng ô
+# cột 7–12 và 13–18, hàng 10–13 của M15, như tượng Bạch Hổ cột 1–6 ở x 129); vòng xoáy giữa tượng như các cổng trên, đến ở
+# chỗ đến của Luyện Ngục 1–4.
+[[portal]]
+id = 100415
+name = "Luyện Ngục 5"
+map = 15
+x = 321
+y = 425
+to_map = 22
+to_x = 152
+to_y = 224
+min_level = 30
+look = "vortex"
+
+[[portal]]
+id = 100515
+name = "Luyện Ngục 6"
+map = 15
+x = 513
+y = 425
+to_map = 23
+to_x = 152
+to_y = 224
+min_level = 30
+look = "vortex"
+
+# Cổng ra của Luyện Ngục 5, 6 (vòng xoáy 21, 22 "Cổng Luyện Ngục" của s2c/11). Game gốc trả "Không thể chuyển khu vực" và
+# s2c/1274 không có cạnh nào ra từ hai bản đồ này (MT1, MP1, HB1). Bản làm lại mở từ 12/12 [project đặt, chủ game chọn]: về
+# M15 trước tượng Luyện Ngục 5 / 6 (tượng x + 45, y + 23 như cổng ra Luyện Ngục 1 và Hang Bạch Hổ).
 [[portal]]
 id = 2122
 name = "Cổng Luyện Ngục"
 map = 22
 x = 97
 y = 200
-kind = "closed"
+to_map = 15
+to_x = 366
+to_y = 448
+min_level = 30
 look = "vortex"
 
 [[portal]]
@@ -14178,7 +14622,10 @@ name = "Cổng Luyện Ngục"
 map = 23
 x = 97
 y = 200
-kind = "closed"
+to_map = 15
+to_x = 558
+to_y = 448
+min_level = 30
 look = "vortex"
 
 # ---- Bản đồ thế giới: hết ----
@@ -17074,6 +17521,18 @@ equip = { slot = "ring", level = 51, hp = 150, fixed = true, durability = 120, h
 id = 408
 name = "Luyện Ngục Tầng 4"
 equip = { slot = "ring", level = 101, hp = 200, fixed = true, durability = 150, hammers = 0 }
+
+# Tầng 5, 6 [project đặt 12/12, chủ game chọn]: game gốc không có; ghép 2 nhẫn tầng dưới như tầng 1–4, sinh lực +50 mỗi
+# tầng, độ bền 180 / 210 (tầng 3→4 +30), cấp 151 (LN5 quái cấp 160–180, LN6 190–210). Icon 404 bạc, 405 đen ánh đỏ.
+[[item]]
+id = 748
+name = "Luyện Ngục Tầng 5"
+equip = { slot = "ring", level = 151, hp = 250, fixed = true, durability = 180, hammers = 0 }
+
+[[item]]
+id = 749
+name = "Luyện Ngục Tầng 6"
+equip = { slot = "ring", level = 151, hp = 300, fixed = true, durability = 210, hammers = 0 }
 
 # Thú cưng: ô pet, cấp 1, không độ bền (durability 0 trong bảng vật phẩm), pet = graphic (docs/rules/items.md#thú-cưng).
 # Hai dòng % mặc định mỗi loài, không tăng theo +N (ảnh bản 1.2.0 của người dùng 04/12): Slime 3% sinh lực + 2% hấp thu

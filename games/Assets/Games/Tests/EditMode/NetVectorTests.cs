@@ -282,11 +282,12 @@ namespace Games.Tests
             Assert.IsTrue(m.places.Exists(p => p.type == MapPlace.Portal));
             Same(full, MapPacket.Write(m), "Map có lưới mã hoá lại");
 
-            // Gói Map thật của Cổng Luyện Ngục (giao thức 4): năm cổng vòng xoáy (loại 1 như bản ghi s2c/11 game gốc), hai biển.
+            // Gói Map thật của Cổng Luyện Ngục (giao thức 4): bảy cổng vòng xoáy (loại 1 như bản ghi s2c/11 game gốc; 100415,
+            // 100515 = Luyện Ngục 5, 6 bản làm lại thêm 12/12), hai biển.
             byte[] m15 = V("s2c Map(M15)", Opcodes.S2C.Map).Bytes;
             m = MapPacket.Read(m15);
             Assert.AreEqual(15, m.id);
-            CollectionAssert.AreEquivalent(new uint[] { 100015, 100115, 100215, 100315, 100615 },
+            CollectionAssert.AreEquivalent(new uint[] { 100015, 100115, 100215, 100315, 100415, 100515, 100615 },
                 m.places.FindAll(p => p.type == MapPlace.Vortex).ConvertAll(p => p.id));
             Assert.AreEqual(2, m.places.FindAll(p => p.type == MapPlace.Portal).Count, "Trở Về, Sơn Vi");
             Same(m15, MapPacket.Write(m), "Map M15 mã hoá lại");

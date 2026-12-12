@@ -497,14 +497,14 @@ fn items_are_the_original_games() {
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!(checked, 337); // + 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Võ sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
+    assert_eq!(checked, 339); // + 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Võ sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
 }
 
 #[test]
 fn world_map_and_portal_kinds_are_checked() {
     let mut cat = Catalog::builtin();
     // 31 dòng (M1–M25 của game gốc, M26–M29 đóng giữ chỗ, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn có ô từ 10/12), 13 biển mở Bản đồ thế
-    // giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31 vẽ mới), 2 cổng ra bị chặn (docs/app/map-travel.md).
+    // giới (+ biển của M16 Thiên Môn, M17 Mẫu Sơn, M30, M31 vẽ mới); 2 cổng ra bị chặn của Luyện Ngục 5, 6 bản làm lại mở về M15 (docs/app/map-travel.md).
     assert_eq!(cat.world_map.rows(), 31);
     assert_eq!(
         (26..=29)
@@ -519,7 +519,7 @@ fn world_map_and_portal_kinds_are_checked() {
     let kinds = |k: PortalKind| cat.portals.iter().filter(|p| p.kind == k).count();
     assert_eq!(
         (kinds(PortalKind::WorldMap), kinds(PortalKind::Closed)),
-        (17, 2)
+        (17, 0)
     );
     assert_eq!(
         cat.world_map
