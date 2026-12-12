@@ -61,6 +61,8 @@ export type AlertRule =
   | 'fast_actions'
   | 'auto_fast'
   | 'too_early'
+  | 'gap_regular'
+  | 'no_device'
   | 'move_reject'
   | 'nonstop'
   | 'device_tamper'
@@ -142,6 +144,14 @@ export interface AlertEvidence {
   minMoves?: number
   marginMs?: number
   maxGapMs?: number
+  // gap_regular (hours, lastAt ở trên)
+  gaps?: number
+  p50Ms?: number
+  p90Ms?: number
+  maxP90Ms?: number
+  minGaps?: number
+  // no_device (hours, battles, minBattles, lastAt ở trên); 0 là chưa từng có báo cáo
+  lastReportAt?: number
   // move_reject (hours, lastAt ở trên)
   count?: number
   min?: number
@@ -262,6 +272,9 @@ export interface AlertRules {
   auto_fast_min_battles: number
   too_early_min_moves: number
   too_early_margin_ms: number
+  gap_min_battles: number
+  gap_p90_ms: number
+  no_device_min_battles: number
   move_window_hours: number
   move_min_rejects: number
   nonstop_hours: number

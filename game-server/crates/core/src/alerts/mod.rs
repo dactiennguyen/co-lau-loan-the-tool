@@ -45,6 +45,12 @@ pub enum AlertRule {
     /// Nước, kỹ năng, bình tới server sớm hơn hoạt cảnh tối thiểu client phải diễn (`shown`): game thật chưa mở lượt thì
     /// chưa gửi được, nên đây là bot gửi gói thẳng hay client đã sửa bỏ hoạt cảnh.
     TooEarly,
+    /// Đánh tay liên tục, khoảng nghỉ giữa hai trận (kết thúc trận trước tới bắt đầu trận sau) đều và ngắn như máy: người
+    /// chơi thật thỉnh thoảng dừng lại (nhặt đồ, xem túi, đi chỗ khác) nên 10% lần nghỉ dài nhất thường trên 12 s.
+    GapRegular,
+    /// Đánh tay rất nhiều trận mà không có báo cáo thiết bị (DeviceReport) nào: game thật bản mới gửi mỗi lần vào game, bot
+    /// gửi gói thẳng hay client sửa thì không. Client cũ cũng không gửi nên chỉ xét người đánh rất nhiều.
+    NoDevice,
     /// Server chặn nhiều bước đi (quá tốc, sai luật đi): sửa tốc độ, dịch chuyển.
     MoveReject,
     /// Đánh tay liền nhiều giờ không nghỉ (không kể trận lúc bật tự động của game).
@@ -67,6 +73,8 @@ impl AlertRule {
             Self::FastActions => "fast_actions",
             Self::AutoFast => "auto_fast",
             Self::TooEarly => "too_early",
+            Self::GapRegular => "gap_regular",
+            Self::NoDevice => "no_device",
             Self::MoveReject => "move_reject",
             Self::NonStop => "nonstop",
             Self::DeviceTamper => "device_tamper",
@@ -90,9 +98,11 @@ impl AlertRule {
             Self::ExpRate => r.exp_window_minutes as u64 * 60_000,
             Self::Lucky => r.lucky_window_hours as u64 * HOUR_MS,
             Self::SameIp => r.same_ip_window_hours as u64 * HOUR_MS,
-            Self::FastActions | Self::AutoFast | Self::TooEarly => {
-                r.fast_window_hours as u64 * HOUR_MS
-            }
+            Self::FastActions
+            | Self::AutoFast
+            | Self::TooEarly
+            | Self::GapRegular
+            | Self::NoDevice => r.fast_window_hours as u64 * HOUR_MS,
             Self::MoveReject => r.move_window_hours as u64 * HOUR_MS,
             Self::NonStop => NONSTOP_WINDOW_MS,
             Self::DeviceTamper | Self::DeviceRooted => crate::device::ALERT_SPAN_MS,
@@ -111,6 +121,8 @@ impl Msg for AlertRule {
             Self::FastActions => "admin.text.alert_rule.fast_actions",
             Self::AutoFast => "admin.text.alert_rule.auto_fast",
             Self::TooEarly => "admin.text.alert_rule.too_early",
+            Self::GapRegular => "admin.text.alert_rule.gap_regular",
+            Self::NoDevice => "admin.text.alert_rule.no_device",
             Self::MoveReject => "admin.text.alert_rule.move_reject",
             Self::NonStop => "admin.text.alert_rule.nonstop",
             Self::DeviceTamper => "admin.text.alert_rule.device_tamper",
@@ -277,6 +289,14 @@ pub struct AlertRules {
     pub too_early_min_moves: u32,
     /// Nước tới sớm hơn hoạt cảnh tối thiểu quá chừng này ms mới tính là sớm (0–5000): bù làm tròn tick của client.
     pub too_early_margin_ms: u32,
+    /// Báo khi trong `fast_window_hours` giờ có từ chừng này lần nghỉ giữa hai trận tay (0–`GAP_MAX_MS`) mà 90% lần nghỉ (phân
+    /// vị 90) ngắn hơn `gap_p90_ms`; 0 là tắt.
+    pub gap_min_battles: u32,
+    /// Phân vị 90 của khoảng nghỉ giữa hai trận tay dưới chừng này ms là đều như máy (1000–60000).
+    pub gap_p90_ms: u32,
+    /// Báo khi trong `fast_window_hours` giờ đánh tay từ chừng này trận mà không có báo cáo thiết bị nào từ
+    /// `NO_DEVICE_LOOKBACK_MS` trước đầu khoảng; 0 là tắt.
+    pub no_device_min_battles: u32,
     /// Bước đi bị server chặn (Nhật ký `move_reject`) trong chừng này giờ gần nhất (1–168).
     pub move_window_hours: u32,
     /// Báo khi bị chặn từ chừng này bước trở lên.
@@ -327,6 +347,9 @@ impl Default for AlertRules {
             auto_fast_min_battles: 10,
             too_early_min_moves: 300,
             too_early_margin_ms: 300,
+            gap_min_battles: 500,
+            gap_p90_ms: 11_000,
+            no_device_min_battles: 1_000,
             move_window_hours: 1,
             move_min_rejects: 60,
             nonstop_hours: 8,
@@ -427,6 +450,9 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     if r.too_early_margin_ms > 5_000 {
         out.push("alerts: too_early_margin_ms cần 0–5000".into());
+    }
+    if !(1_000..=GAP_MAX_MS as u32).contains(&r.gap_p90_ms) {
+        out.push("alerts: gap_p90_ms cần 1000–60000".into());
     }
     if !(1..=168).contains(&r.move_window_hours) {
         out.push("alerts: move_window_hours cần 1–168".into());
@@ -613,6 +639,36 @@ pub struct EarlySum {
     /// Trận có nước sớm gần nhất.
     pub last_at: u64,
 }
+
+/// Khoảng nghỉ giữa hai trận tay liền nhau của một nhân vật (`gap_regular`), chỉ các lần nghỉ 0–`GAP_MAX_MS`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GapStat {
+    pub character_id: i64,
+    /// Số lần nghỉ đã tính.
+    pub gaps: u64,
+    /// Phân vị 50 và 90 (rời rạc: giá trị nhỏ nhất mà từ đó trở xuống có ít nhất 50%, 90% số lần), ms.
+    pub p50_ms: u32,
+    pub p90_ms: u32,
+    /// Trận tay gần nhất.
+    pub last_at: u64,
+}
+
+/// Trận tay của một nhân vật không có báo cáo thiết bị (`no_device`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NoDeviceSum {
+    pub character_id: i64,
+    /// Trận tay trong khoảng.
+    pub battles: u64,
+    /// Báo cáo thiết bị gần nhất (trước khoảng xét), 0 là chưa từng có.
+    pub last_report_at: u64,
+    /// Trận tay gần nhất.
+    pub last_at: u64,
+}
+
+/// Nghỉ giữa hai trận lâu hơn chừng này ms là dừng chơi, không tính vào `gap_regular`.
+pub const GAP_MAX_MS: u64 = 60_000;
+/// `no_device`: báo cáo thiết bị từ chừng này ms trước đầu khoảng xét vẫn tính (phiên vào game trước khoảng).
+pub const NO_DEVICE_LOOKBACK_MS: u64 = 24 * HOUR_MS;
 
 /// Bước đi bị chặn của một nhân vật trong khoảng (Nhật ký `move_reject`), theo lý do.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -1136,6 +1192,103 @@ pub fn too_early(r: &AlertRules, rows: &[EarlySum]) -> Vec<Found> {
             }),
         })
         .collect()
+}
+
+/// Nghỉ giữa các trận tay đều như máy: từ `gap_min_battles` lần nghỉ trở lên trong `fast_window_hours` giờ mà phân vị 90
+/// dưới `gap_p90_ms` (0 là tắt). Mức Vừa; Cao khi phân vị 90 ngắn hơn ngưỡng `high_multiple` lần trở lên.
+pub fn gap_regular(r: &AlertRules, rows: &[GapStat]) -> Vec<Found> {
+    if r.gap_min_battles == 0 {
+        return Vec::new();
+    }
+    rows.iter()
+        .filter(|g| g.gaps >= r.gap_min_battles as u64 && g.p90_ms < r.gap_p90_ms)
+        .map(|g| Found {
+            rule: AlertRule::GapRegular,
+            character_id: g.character_id,
+            severity: bump(
+                r.gap_p90_ms as f64 / g.p90_ms.max(1) as f64,
+                r.high_multiple,
+                Severity::Medium,
+            ),
+            evidence: json!({
+                "hours": r.fast_window_hours,
+                "gaps": g.gaps,
+                "p50Ms": g.p50_ms,
+                "p90Ms": g.p90_ms,
+                "maxP90Ms": r.gap_p90_ms,
+                "minGaps": r.gap_min_battles,
+                "lastAt": g.last_at,
+            }),
+        })
+        .collect()
+}
+
+/// Đánh tay từ `no_device_min_battles` trận trở lên trong `fast_window_hours` giờ mà không có báo cáo thiết bị (0 là tắt).
+/// Mức Vừa (client cũ cũng không gửi); Cao khi số trận gấp `high_multiple` lần ngưỡng.
+pub fn no_device(r: &AlertRules, rows: &[NoDeviceSum]) -> Vec<Found> {
+    if r.no_device_min_battles == 0 {
+        return Vec::new();
+    }
+    let min = r.no_device_min_battles as u64;
+    rows.iter()
+        .filter(|g| g.battles >= min)
+        .map(|g| Found {
+            rule: AlertRule::NoDevice,
+            character_id: g.character_id,
+            severity: bump(
+                g.battles as f64 / min as f64,
+                r.high_multiple,
+                Severity::Medium,
+            ),
+            evidence: json!({
+                "hours": r.fast_window_hours,
+                "battles": g.battles,
+                "minBattles": r.no_device_min_battles,
+                "lastReportAt": g.last_report_at,
+                "lastAt": g.last_at,
+            }),
+        })
+        .collect()
+}
+
+/// Khoảng nghỉ giữa các trận tay `(nhân vật, lúc bắt đầu, lúc kết thúc)` (bản bộ nhớ; Postgres gom trong câu SQL cùng
+/// cách): xếp theo (bắt đầu, kết thúc), nghỉ = bắt đầu trận này − kết thúc trận liền trước, chỉ giữ 0–`max_ms`; trả nhân
+/// vật có từ `min_gaps` lần nghỉ. `last_at` là trận kết thúc muộn nhất.
+pub fn gap_stats(battles: &[(i64, u64, u64)], max_ms: u64, min_gaps: u64) -> Vec<GapStat> {
+    let mut by: BTreeMap<i64, Vec<(u64, u64)>> = BTreeMap::new();
+    for &(c, from, to) in battles {
+        by.entry(c).or_default().push((from, to));
+    }
+    let mut out = Vec::new();
+    for (character_id, mut list) in by {
+        list.sort_unstable();
+        let mut gaps: Vec<u64> = list
+            .windows(2)
+            .filter_map(|w| w[1].0.checked_sub(w[0].1))
+            .filter(|&g| g <= max_ms)
+            .collect();
+        if (gaps.len() as u64) < min_gaps.max(1) {
+            continue;
+        }
+        gaps.sort_unstable();
+        out.push(GapStat {
+            character_id,
+            gaps: gaps.len() as u64,
+            p50_ms: percentile_disc(&gaps, 0.5) as u32,
+            p90_ms: percentile_disc(&gaps, 0.9) as u32,
+            last_at: list.iter().map(|&(_, to)| to).max().unwrap_or(0),
+        });
+    }
+    out
+}
+
+/// Phân vị rời rạc như `percentile_disc` của Postgres: phần tử đầu tiên (đã xếp tăng) mà phần tích luỹ ≥ `p`.
+pub fn percentile_disc(sorted: &[u64], p: f64) -> u64 {
+    if sorted.is_empty() {
+        return 0;
+    }
+    let i = ((p * sorted.len() as f64).ceil() as usize).clamp(1, sorted.len()) - 1;
+    sorted[i]
 }
 
 /// Bị chặn từ `move_min_rejects` bước trở lên trong `move_window_hours` giờ (0 là tắt).
