@@ -1,7 +1,8 @@
 //! Dấu hiệu chơi bằng máy qua TCP (docs/rules/admin.md#cảnh-báo-bất-thường): trận ghi nhịp tay đo ở server và cờ tự
 //! động (`battle_log`); bước đi bị chặn ghi Nhật ký `move_reject` mỗi 20 lần và lúc rời game; lần quét ra cảnh báo
 //! `fast_actions`, `move_reject`; trận tự động nhanh hơn game ra `auto_fast`; nước tới trước khi client diễn xong lượt
-//! quái ra `too_early`.
+//! quái ra `too_early`; nghỉ giữa trận (`gap_regular`) và trận tay không có báo cáo thiết bị (`no_device`) gom giống nhau ở
+//! Postgres và bộ nhớ.
 
 mod common;
 
@@ -297,6 +298,67 @@ async fn bot_signal_queries_on_postgres_match_the_memory_store() {
     );
     assert!(early(pg.clone(), 85).await.is_empty());
     assert!(early(mem.clone(), 85).await.is_empty());
+
+    let gaps = |s: Arc<dyn Store>, min| async move {
+        let mut v = s
+            .alert_gaps(since, game_core::alerts::GAP_MAX_MS, min)
+            .await
+            .unwrap();
+        v.retain(|g| ids.contains(&g.character_id));
+        v.sort_by_key(|g| g.character_id);
+        v
+    };
+    let (p, q) = (gaps(pg.clone(), 10).await, gaps(mem.clone(), 10).await);
+    assert_eq!(p, q);
+    // Trận 30 s mỗi phút: nghỉ 30 s. Bot 11 lần nghỉ; người thật 10 (lần nghỉ 30 phút quá 60 s nên bỏ); trận tự động và dòng
+    // cũ không tính.
+    let got: Vec<(i64, u64, u32, u32, u64)> = p
+        .iter()
+        .map(|g| (g.character_id, g.gaps, g.p50_ms, g.p90_ms, g.last_at))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            (human, 10, 30_000, 30_000, now),
+            (bot, 11, 30_000, 30_000, now)
+        ]
+    );
+    let (p, q) = (gaps(pg.clone(), 11).await, gaps(mem.clone(), 11).await);
+    assert_eq!(p, q);
+    assert_eq!(
+        p.iter().map(|g| g.character_id).collect::<Vec<_>>(),
+        vec![bot]
+    );
+
+    let no_dev = |s: Arc<dyn Store>, min| async move {
+        let mut v = s
+            .alert_no_device(since, min, since - 24 * 3_600_000)
+            .await
+            .unwrap();
+        v.retain(|g| ids.contains(&g.character_id));
+        v.sort_by_key(|g| g.character_id);
+        v
+    };
+    let (p, q) = (no_dev(pg.clone(), 12).await, no_dev(mem.clone(), 12).await);
+    assert_eq!(p, q);
+    // 12 trận tay, chưa từng có báo cáo thiết bị (mã giả không có dòng `device_reports`); trận tự động không tính.
+    let got: Vec<(i64, u64, u64, u64)> = p
+        .iter()
+        .map(|g| (g.character_id, g.battles, g.last_report_at, g.last_at))
+        .collect();
+    assert_eq!(got, vec![(human, 12, 0, now), (bot, 12, 0, now)]);
+    assert!(no_dev(pg.clone(), 13).await.is_empty());
+    // Bản bộ nhớ: báo cáo gần đây bỏ khỏi danh sách; báo cáo quá cũ (trước khoảng lùi 24 giờ) vẫn báo.
+    let rep = game_core::device::DeviceReport::new(1, 0, 0, "0.1.127", "Pixel", &[]).unwrap();
+    mem.device_save(human, &rep, now - m).await.unwrap();
+    let old = since - 25 * 3_600_000;
+    mem.device_save(bot, &rep, old).await.unwrap();
+    let got: Vec<(i64, u64)> = no_dev(mem.clone(), 12)
+        .await
+        .iter()
+        .map(|g| (g.character_id, g.last_report_at))
+        .collect();
+    assert_eq!(got, vec![(bot, old)]);
 
     let rejects = |s: Arc<dyn Store>| async move {
         let mut v = s.alert_rejects(since).await.unwrap();

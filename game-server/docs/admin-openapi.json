@@ -1081,7 +1081,7 @@
           {
             "name": "rule",
             "in": "query",
-            "description": "Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,\n`auto_fast`, `too_early`, `move_reject`, `nonstop`, `device_tamper`, `device_rooted`.",
+            "description": "Một hay nhiều luật, cách nhau dấu phẩy: `money`, `transfer`, `exp_rate`, `lucky`, `same_ip`, `fast_actions`,\n`auto_fast`, `too_early`, `gap_regular`, `no_device`, `move_reject`, `nonstop`, `device_tamper`, `device_rooted`.",
             "required": false,
             "schema": {
               "type": "string"

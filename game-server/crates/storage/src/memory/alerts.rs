@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use game_core::alerts::{
-    continues, play_runs, status_after, Alert, AlertRule, AlertStatus, EarlySum, ExpGain, Found,
-    IpTrade, MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, TradeVia,
+    continues, gap_stats, play_runs, status_after, Alert, AlertRule, AlertStatus, EarlySum,
+    ExpGain, Found, GapStat, IpTrade, MoneyNet, NoDeviceSum, PaceGroup, PlayRun, RatedGroup,
+    RejectSum, TradeVia,
 };
 use game_core::history::{ActionResult, JournalKind, LoginResult};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -319,6 +320,61 @@ impl AlertStore for MemoryStore {
         }
         let min = min_early.max(1) as u64;
         let out = by.into_values().filter(|g| g.early >= min).collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_gaps(
+        &self,
+        since: u64,
+        max_ms: u64,
+        min_gaps: u32,
+    ) -> BoxFuture<'_, Result<Vec<GapStat>, StoreError>> {
+        let battles: Vec<(i64, u64, u64)> = {
+            let h = self.history.lock().unwrap();
+            h.battles
+                .iter()
+                .filter(|b| b.at >= since && b.auto == Some(false))
+                .map(|b| (b.character_id, b.at.saturating_sub(b.ms), b.at))
+                .collect()
+        };
+        let out = gap_stats(&battles, max_ms, min_gaps.max(1) as u64);
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_no_device(
+        &self,
+        since: u64,
+        min_battles: u32,
+        report_since: u64,
+    ) -> BoxFuture<'_, Result<Vec<NoDeviceSum>, StoreError>> {
+        let mut by: BTreeMap<i64, NoDeviceSum> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for b in h
+                .battles
+                .iter()
+                .filter(|b| b.at >= since && b.auto == Some(false))
+            {
+                let g = by.entry(b.character_id).or_insert_with(|| NoDeviceSum {
+                    character_id: b.character_id,
+                    ..NoDeviceSum::default()
+                });
+                g.battles += 1;
+                g.last_at = g.last_at.max(b.at);
+            }
+        }
+        let min = min_battles.max(1) as u64;
+        let out: Vec<NoDeviceSum> = {
+            let d = self.devices.lock().unwrap();
+            by.into_values()
+                .filter(|g| g.battles >= min)
+                .map(|mut g| {
+                    g.last_report_at = d.get(&g.character_id).map_or(0, |r| r.at);
+                    g
+                })
+                .filter(|g| g.last_report_at < report_since || g.last_report_at == 0)
+                .collect()
+        };
         Box::pin(async move { Ok(out) })
     }
 

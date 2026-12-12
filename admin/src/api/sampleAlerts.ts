@@ -24,6 +24,8 @@ const RULES: [AlertRule, string][] = [
   ["fast_actions", "Đi nước nhanh như máy"],
   ["auto_fast", "Tự động nhanh hơn game cho phép"],
   ["too_early", "Đi nước trước khi game diễn xong"],
+  ["gap_regular", "Nghỉ giữa trận đều như máy"],
+  ["no_device", "Đánh tay rất nhiều, không báo thiết bị"],
   ["move_reject", "Đi quá tốc, sai luật đi"],
   ["nonstop", "Đánh liền nhiều giờ"],
   ["device_tamper", "Công cụ can thiệp vào game"],
@@ -76,6 +78,9 @@ export const ALERT_RULES_DEFAULT: AlertRules = {
   auto_fast_min_battles: 10,
   too_early_min_moves: 300,
   too_early_margin_ms: 300,
+  gap_min_battles: 500,
+  gap_p90_ms: 11_000,
+  no_device_min_battles: 1_000,
   move_window_hours: 1,
   move_min_rejects: 60,
   nonstop_hours: 8,
@@ -117,6 +122,12 @@ function row(
 }
 
 const alerts: AlertRow[] = [
+  row(18, "no_device", 108, "Xã Hội Đen", "high", "new", 60_000, {
+    hours: 24, battles: 4606, minBattles: 1000, lastReportAt: 0, lastAt: Date.now() - 60_000,
+  }),
+  row(17, "gap_regular", 108, "Xã Hội Đen", "high", "new", 60_000, {
+    hours: 24, gaps: 4588, p50Ms: 2469, p90Ms: 2921, maxP90Ms: 11_000, minGaps: 500, lastAt: Date.now() - 60_000,
+  }),
   row(16, "too_early", 108, "Xã Hội Đen", "high", "new", 60_000, {
     hours: 24, battles: 2410, moves: 6820, early: 5930, minMoves: 300, marginMs: 300, maxGapMs: 1380,
     lastAt: Date.now() - 2 * 60_000,

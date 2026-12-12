@@ -1319,6 +1319,15 @@ auto_fast_min_battles = 10
 # cảnh báo, không chặn.
 too_early_min_moves = 300
 too_early_margin_ms = 300
+# Nghỉ giữa trận đều như máy [chủ game 12/12]: nghỉ = bắt đầu trận tay sau − kết thúc trận tay trước (chỉ lần nghỉ 0–60 s).
+# Báo khi trong fast_window_hours giờ có từ gap_min_battles lần nghỉ mà 90% lần nghỉ (phân vị 90) ngắn hơn gap_p90_ms
+# (1000–60000); 0 là tắt. Production 12/12: bot 2,9–9,7 s, người chơi đánh tay nhiều nhất từ 12,8 s.
+gap_min_battles = 500
+gap_p90_ms = 11000
+# Đánh tay từ no_device_min_battles trận trong fast_window_hours giờ mà không có báo cáo thiết bị (DeviceReport) từ 24 giờ
+# trước đầu khoảng [chủ game 12/12]; 0 là tắt. Client cũ cũng không gửi (12/12 mới 60% phiên có) nên ngưỡng cao: người
+# chơi đánh tay nhiều nhất 636 trận/ngày, bot 3.200–4.600.
+no_device_min_battles = 1000
 # Server chặn từ move_min_rejects bước đi trở lên (quá tốc, sai luật đi) trong move_window_hours giờ; 0 là tắt.
 move_window_hours = 1
 move_min_rejects = 60
