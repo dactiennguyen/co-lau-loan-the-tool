@@ -1,6 +1,8 @@
 # Luyện Ngục
 
-Luyện Ngục 1–4 (M18–M21) là nơi luyện cấp: đánh quái ở đó cần Nhẫn Luyện Ngục, được gấp đôi EXP. Code:
+Luyện Ngục 1–6 (M18–M23) là nơi luyện cấp: đánh quái ở đó cần Nhẫn Luyện Ngục, được gấp đôi EXP. Tầng 5, 6 là của bản làm
+lại (12/12, [project đặt, chủ game chọn]): game gốc có bản đồ M22, M23 nhưng không có quái, không có nhẫn tầng 5, 6
+([Tầng 5, 6](#tầng-5-6)). Code:
 `crates/core/src/luyen_nguc/`. Số đo của game gốc: [19-luyen-nguc](../../../docs/app/events/19-luyen-nguc.md),
 [06-map-mobs](../../../docs/app/events/06-map-mobs.md) (HB1, 02/12).
 
@@ -8,14 +10,16 @@ Luyện Ngục 1–4 (M18–M21) là nơi luyện cấp: đánh quái ở đó c
 
 | Bản đồ | Tầng | Nhẫn đánh được |
 |---|---|---|
-| M18 Luyện Ngục 1 | 1 | 375, 402, 405, 408 |
-| M19 Luyện Ngục 2 | 2 | 402, 405, 408 |
-| M20 Luyện Ngục 3 | 3 | 405, 408 |
-| M21 Luyện Ngục 4 | 4 | 408 |
+| M18 Luyện Ngục 1 | 1 | 375, 402, 405, 408, 748, 749 |
+| M19 Luyện Ngục 2 | 2 | 402, 405, 408, 748, 749 |
+| M20 Luyện Ngục 3 | 3 | 405, 408, 748, 749 |
+| M21 Luyện Ngục 4 | 4 | 408, 748, 749 |
+| M22 Luyện Ngục 5 | 5 | 748, 749 |
+| M23 Luyện Ngục 6 | 6 | 749 |
 
-Nhẫn tầng N là phần tử thứ N của `smith.ring_tiers` (375 Tầng 1, 402 Tầng 2, 405 Tầng 3, 408 Tầng 4, như Ghép Nhẫn
+Nhẫn tầng N là phần tử thứ N của `smith.ring_tiers` (375 Tầng 1, 402 Tầng 2, 405 Tầng 3, 408 Tầng 4, 748 Tầng 5, 749 Tầng 6, như Ghép Nhẫn
 Luyện Ngục, [smith.md](smith.md)). Nhẫn tầng cao dùng được ở tầng thấp, như mô tả món của game gốc [Bảng 29].
-Cổng Luyện Ngục (M15), Luyện Ngục 5, 6 (M22, M23, không có quái) và Hang Bạch Hổ (M24) không cần nhẫn.
+Cổng Luyện Ngục (M15) và Hang Bạch Hổ (M24) không cần nhẫn.
 
 ### Icon nhẫn theo tầng
 
@@ -29,8 +33,8 @@ dáng nhẫn, mỗi tầng một màu, không ghi số. Icon mới đổi màu d
 | 2 | 402 | 401 | xanh lam |
 | 3 | 405 | 402 | đỏ |
 | 4 | 408 | 403 | vàng kim |
-| 5 | (chưa có món) | 404 | bạc |
-| 6 | (chưa có món) | 405 | đen ánh đỏ |
+| 5 | 748 | 404 | bạc |
+| 6 | 749 | 405 | đen ánh đỏ |
 
 Tầng mới: thêm một dòng vào `TIERS` của script, lấy số icon trống kế tiếp, đặt `icon` của món trong `data/items.json`,
 chạy `npm run export:items` (client) và tạo `data/icons/i<icon>.webp` (admin). Chỉ client đổi; server không gửi số icon.
@@ -62,12 +66,12 @@ con ở M21) [Đo HB1].
 
 Nhẫn Luyện Ngục mất **đúng 1 độ bền mỗi trận** (thắng, thua, bỏ chạy, ở bất cứ đâu), không mất thêm theo lượt của
 quái như món khác ([items.md](items.md#độ-bền)) [project đặt: người dùng 04/12, game gốc chưa đo]. Độ bền tối đa 60, 80,
-120, 150 (Tầng 1–4), không sửa được (búa 0). Về 0 thì Notice "X đã hỏng", không cộng sinh lực, không đánh được ở
+120, 150, 180, 210 (Tầng 1–6), không sửa được (búa 0). Về 0 thì Notice "X đã hỏng", không cộng sinh lực, không đánh được ở
 Luyện Ngục nữa.
 
 ## EXP
 
-Thắng quái đứng ở M18–M21: EXP nhân `exp_percent`% (mặc định **200**, x2 so với quái ngoài; người dùng 04/12)
+Thắng quái đứng ở M18–M23: EXP nhân `exp_percent`% (mặc định **200**, x2 so với quái ngoài; người dùng 04/12)
 [project đặt]. Nhân trên EXP của trận (EXP gốc theo chênh cấp, sao, giọt), trước % của thú cưng, x2 của Tăng Kinh
 Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Trận với quái của NPC không tính.
 
@@ -75,7 +79,7 @@ Nghiệm và sự kiện của server ([battle.md](battle.md#thắng)). Trận v
 
 ## Xu
 
-Thắng quái đứng ở M18–M21: Xu của trận (Xu gốc của quái) và điểm [thanh vàng](gold-bar.md) của trận (thỏi vàng ăn được ×
+Thắng quái đứng ở M18–M23: Xu của trận (Xu gốc của quái) và điểm [thanh vàng](gold-bar.md) của trận (thỏi vàng ăn được ×
 `points_per_gold`) cùng nhân `xu_percent`% (mặc định **100**, như quái ngoài; chủ game 08/12, [project đặt]); Xu làm tròn
 xuống, điểm thanh vàng làm tròn gần nhất (điểm nhỏ: tròn xuống thì 1 thỏi ở 40% thành 0). Tính theo bản đồ của chỗ đứng như EXP. Trước khi có thanh vàng, thỏi vàng trả Xu và % này nhân vào Xu đó.
 
@@ -87,7 +91,7 @@ xuống, điểm thanh vàng làm tròn gần nhất (điểm nhỏ: tròn xuố
 ([dưới đây](#bảng-rơi-riêng)), không phải `[[drop_band]]`: tỉ lệ ra mỗi dòng (bảng kiểu rương: tỉ lệ ra mỗi rương, phần các nhóm giữ nguyên trừ rương có cả nhóm Xu khóa và nhóm khác khi có sự kiện, [drops.md](drops.md#rương-rơi))
 nhân `band_drop_percent`% (mặc định **100**), sau % sự kiện, không quá 100 %; **0** là không bốc
 bảng cấp, quái chỉ rơi đồ riêng (chủ game 08/12, [project đặt]). Bốc đồ chỉ biết loại quái nên "quái Luyện Ngục" là quái
-có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 13 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
+có chỗ đứng ở một tầng (`luyen_nguc::floor_mob`); 19 loại quái Luyện Ngục không đứng ở bản đồ nào khác. Xem trước đồ rơi
 của trang quản trị (`ground::expect`) tính cùng luật.
 
 <a id="bảng-rơi-riêng"></a>
@@ -130,7 +134,7 @@ Test: `own_drop_bands_replace_the_level_band_for_floor_mobs_only`.
 
 ## Chỉ số quái
 
-**Khác game gốc, chủ game đặt** [project đặt]: Máu, Tấn công, P.Thủ của 13 quái Luyện Ngục lấy theo quái thường ngoài
+**Khác game gốc, chủ game đặt** [project đặt]: Máu, Tấn công, P.Thủ của 19 quái Luyện Ngục lấy theo quái thường ngoài
 Luyện Ngục cùng tầm cấp, không theo số đo của game gốc (game gốc chỉ đo được Máu, hai chỉ số kia từng là số ước theo cấp).
 
 Cách tính, cho quái Luyện Ngục cấp `L`: lấy mọi quái thường ngoài Luyện Ngục của world.toml (có chỗ đứng, không phải boss,
@@ -153,6 +157,15 @@ không `drop_one`, không phải quái của Sứ quân) có cấp `l` trong `L 
 | 269 | Ác Ma Tứ Cấp | 130 | 3722 / 653 / 69 | **4123 / 939 / 68** | 5 |
 | 272 | Đại Địa Cự Hùng | 140 | 4966 / 724 / 72 | **5087 / 906 / 81** | 7 |
 | 274 | Ngưu Ma Thống Lĩnh | 150 | 5491 / 797 / 75 | **4356 / 869 / 79** | 4 |
+| 331 | Huyết Liên Yêu | 160 | (mới) | **4430 / 978 / 78** | 4 |
+| 332 | Quỷ Mặt Tuồng | 170 | (mới) | **4904 / 1213 / 82** | 4 |
+| 333 | Huyết Xích Ma Tướng | 180 | (mới) | **4703 / 1107 / 83** | 4 |
+| 334 | Ma Trơi | 190 | (mới) | **4648 / 1240 / 85** | 4 |
+| 335 | Cốt Binh U Minh | 200 | (mới) | **5609 / 1035 / 87** | 4 |
+| 336 | U Minh Phán Quan | 210 | (mới) | **6194 / 1432 / 93** | 3 |
+
+Sáu con tầng 5, 6 tính cùng cách trên world.toml ngày 12/12 (quái ngoài lúc đó gồm M16, M17, M30, M31 vẽ mới), số ghi ở
+`LN_STATS` của `design/mob-art/wire.py`, không ở `REMAKE_STATS`.
 
 Sửa lúc chạy như mọi quái: tab Chỉ số quái của trang quản trị, lọc "Chỉ quái Luyện Ngục" (khoá `mobs`). Bản sửa `mobs` đã
 lưu trên server thì vẫn chạy số đã lưu cho những con có trong bản sửa; trang báo world.toml đã đổi (`defaultChanged`).
@@ -163,7 +176,7 @@ lưu trên server thì vẫn chạy số đã lưu cho những con có trong b�
 
 ```toml
 [luyen_nguc]
-floors = [[18, 1], [19, 2], [20, 3], [21, 4]]   # [bản đồ, tầng]
+floors = [[18, 1], [19, 2], [20, 3], [21, 4], [22, 5], [23, 6]]   # [bản đồ, tầng]
 exp_percent = 200          # % EXP
 xu_percent = 100           # % Xu
 band_drop_percent = 100    # % tỉ lệ bảng rơi theo cấp, 0 = không bốc
@@ -192,6 +205,26 @@ world.toml; không có nút chép bảng chung hay dùng lại bảng chung), ô
 
 Kiểm lúc khởi động và lúc lưu: `exp_percent` 1–10.000, `xu_percent` và `band_drop_percent` 0–10.000, `drop_bands` như `[[drop_band]]`, tầng 1 tới số nhẫn của `smith.ring_tiers`, mỗi bản đồ một lần. Vì vậy bỏ bớt
 tầng của `smith.ring_tiers` (hay để trống để tắt Ghép Nhẫn) thì phải bớt `floors` theo, không thì cấu hình bị từ chối.
+
+<a id="tầng-5-6"></a>
+
+## Tầng 5, 6
+
+Của bản làm lại, chủ game chọn 12/12 [project đặt]; game gốc vào M22, M23 ba lần đều không có quái, cổng ra bị chặn
+([mob-paths](../../../docs/app/mob-paths.md)).
+
+- **Quái** (vẽ mới, `design/mob-art/ai/ln56.py`, [mob-art](../../../docs/remake/mob-art.md#5-gắn-vào-game-designmob-artwirepy-0512)):
+  LN5 Huyết Ngục: Huyết Liên Yêu 160 Hỏa, Quỷ Mặt Tuồng 170 Lôi, tướng Huyết Xích Ma Tướng 180 Hỏa; LN6 U Minh: Ma Trơi
+  190 Thủy, Cốt Binh U Minh 200 Lôi, tướng U Minh Phán Quan 210 Thủy. Mỗi tầng 16 con như Luyện Ngục 1 (5 + 5 + 6 tướng),
+  hồi 15 s; làn và chỗ đứng do `wire.py` đặt (cấp thấp ở trên gần tượng cổng, tướng ở đáy). Chỉ số: [Chỉ số quái](#chỉ-số-quái).
+- **Nhẫn**: 748 Luyện Ngục Tầng 5 (cấp 151, sinh lực 250, độ bền 180), 749 Luyện Ngục Tầng 6 (cấp 151, sinh lực 300,
+  độ bền 210): sinh lực +50 mỗi tầng như 1–4. Chỉ có bằng Ghép Nhẫn ở Pháp sư: 2 nhẫn Tầng 4 ra Tầng 5, 2 nhẫn Tầng 5 ra
+  Tầng 6 (`smith.ring_tiers`, 50 %); Tầng 6 là tầng cao nhất ("… là tầng cao nhất").
+- **Bảng rơi riêng**: tầng 4 còn cấp 120–154; tầng 5 cấp 155–184, tầng 6 cấp 185–250, nhích hơn tầng 4 một bậc (đá tới
+  cấp 7 / 8, Nguyên liệu Bậc 4, Linh Châu 7 / 8, Bảo rương thêm Xích Long ở tầng 6, Xu khóa 2.400–3.000 / 3.000–3.800).
+- **Cổng**: hai tượng trống ở sàn dưới M15 cạnh Hang Bạch Hổ thành cổng 100415 Luyện Ngục 5 (x 321) và 100515 Luyện Ngục
+  6 (x 513), y 425; cổng ra 2122, 2223 trong M22, M23 (game gốc chặn) đưa về trước tượng đó (366 / 558, 448). Vẫn vào được
+  bằng Bản đồ thế giới.
 
 ## Chưa đo
 

@@ -8852,7 +8852,7 @@
           {
             "name": "q",
             "in": "query",
-            "description": "Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người.",
+            "description": "Tiền tố tên đăng nhập hay tên nhân vật, không phân biệt hoa thường (tối đa 50 ký tự); bỏ trống là mọi người. Một\nID trong game (100000000 + mã, docs/rules/characters.md#id-nhân-vật) thì tìm đúng nhân vật đó.",
             "required": false,
             "schema": {
               "type": "string"
@@ -18397,6 +18397,7 @@
                   "type": "object",
                   "required": [
                     "id",
+                    "gameId",
                     "name",
                     "level",
                     "map",
@@ -18430,6 +18431,13 @@
                     "element": {
                       "type": "integer",
                       "format": "int32",
+                      "minimum": 0
+                    },
+                    "gameId": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).",
+                      "example": 100005131,
                       "minimum": 0
                     },
                     "goldBar": {
@@ -22647,6 +22655,7 @@
         "type": "object",
         "required": [
           "id",
+          "gameId",
           "name",
           "element",
           "elementName",
@@ -22700,6 +22709,13 @@
             "type": "integer",
             "format": "int32",
             "description": "Danh vọng (docs/rules/arena.md#danh-vọng).",
+            "minimum": 0
+          },
+          "gameId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID người chơi thấy trong game = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).",
+            "example": 100005131,
             "minimum": 0
           },
           "goldBar": {
@@ -27528,6 +27544,7 @@
         "type": "object",
         "required": [
           "id",
+          "gameId",
           "name",
           "level",
           "map",
@@ -27561,6 +27578,13 @@
           "element": {
             "type": "integer",
             "format": "int32",
+            "minimum": 0
+          },
+          "gameId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã (docs/rules/characters.md#id-nhân-vật).",
+            "example": 100005131,
             "minimum": 0
           },
           "goldBar": {

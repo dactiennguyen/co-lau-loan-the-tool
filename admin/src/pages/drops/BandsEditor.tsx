@@ -56,7 +56,7 @@ function PercentNumber({ value, onChange }: { value: number; onChange: (v: numbe
       parser={(t) => Number((t ?? '').replace(/\s/g, '').replace(',', '.'))}
       onChange={(v) => onChange(Math.min(1, Math.max(0, Number(v ?? 0) / 100)))}
       suffix="%"
-      style={{ width: 110 }}
+      style={{ width: 120 }}
     />
   )
 }

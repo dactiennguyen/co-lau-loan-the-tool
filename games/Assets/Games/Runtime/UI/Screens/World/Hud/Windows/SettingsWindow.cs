@@ -147,9 +147,9 @@ namespace Games.UI.Screens
             Sec(L.T("settings.section.account"), SetSpec.RowY.AccountSection);
             HudState s = Hud.State;
             Row(L.T("settings.row.character_id"), SetSpec.RowY.Id);
-            UiKit.Txt(c, "Id", s.Character.Id.ToString(), TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), SetSpec.IdValue);
+            UiKit.Txt(c, "Id", SelfWindow.ShownId(s), TextStyle.Body(SetSpec.LabelSize, Ink, TextAnchor.UpperLeft), SetSpec.IdValue);
             Image copy = UiKit.Img(c, "Copy", HudCommonSpec.Copy, SetSpec.CopyRect);
-            UiKit.Click(copy, () => GUIUtility.systemCopyBuffer = s.Character.Id.ToString());
+            UiKit.Click(copy, () => SelfWindow.CopyId(f, s));
             Btn(c, L.T("settings.button.block_list"), true, SetSpec.BlockButton, null);
             Image del = UiKit.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
             UiKit.Txt(del.transform, "Label", L.T("settings.button.delete_account"), TextStyle.Heading(SetSpec.DeleteSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,

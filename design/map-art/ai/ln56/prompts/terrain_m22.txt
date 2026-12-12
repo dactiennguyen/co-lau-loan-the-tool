@@ -1,0 +1,9 @@
+FLOOR: "Luyện Ngục 5 - Huyết Ngục" (blood hell, a molten forge cave).
+- stone body, undersides, ledges, pillars: deep crimson-maroon volcanic stone, rounded stone shapes like in.png, lighter red-brown highlight shapes, dark maroon outlines; a few stone seams may show a thin clean orange molten line (flat colour, no glow);
+- crust band on top of ground and ledges: molten gold-orange crust (bright orange top edge, darker orange drips), dark brown-orange outline;
+- crystal grass: small sharp ember crystals in orange and red;
+- mushrooms: red caps with pale yellow spots, dark red outline;
+- hanging vines: dry thorny dark-red vines with small glowing orange fruit;
+- small crystal: amber-orange crystal;
+- ladders: dark scorched wood rails and rungs with black iron bands, tied with red rope at the same places;
+- brazier: the flame stays a clean orange-yellow flame; the pedestal becomes black iron with a red-hot rim.

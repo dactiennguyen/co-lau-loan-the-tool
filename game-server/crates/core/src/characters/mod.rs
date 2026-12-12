@@ -15,6 +15,22 @@ pub const ROWS: usize = 6;
 pub const ELEMENT_IDS: [u8; 3] = [1, 2, 4];
 pub const ELEMENT_ROW: usize = 5;
 
+/// ID nhân vật người chơi thấy (Bản thân, Cài đặt) = `CODE_BASE` + mã trong cơ sở dữ liệu, như game gốc ("ID: 100005131").
+/// docs/rules/characters.md#id-nhân-vật
+pub const CODE_BASE: u64 = 100_000_000;
+
+/// ID trong game của nhân vật có mã `id`.
+pub fn code(id: i64) -> u64 {
+    CODE_BASE + id.max(0) as u64
+}
+
+/// Mã nhân vật từ ID trong game; `None` khi số không phải một ID (nhỏ hơn `CODE_BASE`).
+pub fn id_from_code(code: u64) -> Option<i64> {
+    code.checked_sub(CODE_BASE)
+        .filter(|&id| id > 0)
+        .and_then(|id| i64::try_from(id).ok())
+}
+
 /// Bảng màu ARGB, có thể rỗng.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Choice {

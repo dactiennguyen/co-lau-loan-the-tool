@@ -1,0 +1,9 @@
+FLOOR: "Luyện Ngục 6 - U Minh" (the gloomy underworld, a ghostly jade cave).
+- stone body, undersides, ledges, pillars: dark teal-jade stone, rounded stone shapes like in.png, lighter sea-green highlight shapes, deep green outlines;
+- crust band on top of ground and ledges: pale bone-white crust (ivory top edge, light grey-green drips), grey-green outline;
+- crystal grass: small sharp violet ghost-flame crystals;
+- mushrooms: pale teal and violet glowing caps, dark violet outline;
+- hanging vines: blue-violet vines with small pale-cyan lantern fruit;
+- small crystal: pale violet crystal;
+- ladders: bleached bone-grey wood rails and rungs, tied with violet rope at the same places;
+- brazier: the flame becomes a clean cyan-green ghost flame; the pedestal becomes dark jade stone.

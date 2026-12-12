@@ -219,6 +219,9 @@ namespace Games.Core.Net
             /// <summary>Câu chat của người khác trong trận khiêu chiến: <c>u64 mã người nói, u8 bên (theo phía mình: 0 dưới, 1 trên),
             /// str chữ</c>. Người xem nhận bên nhìn từ phía người mời. Mã người nói 0: câu của mình bị từ chối, chữ là lời từ chối.</summary>
             public const int BattleChat = 33;
+            /// <summary>ID nhân vật của chính mình (<c>u64</c>, = 100000000 + mã nhân vật, game-server/docs/rules/characters.md#id-nhân-vật),
+            /// gửi ngay sau CharacterInfo khi vào game. Server cũ không gửi: ID để 0, Bản thân và Cài đặt không hiện số.</summary>
+            public const int SelfId = 34;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

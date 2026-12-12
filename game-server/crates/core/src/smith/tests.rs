@@ -1240,12 +1240,12 @@ fn ring_merge_takes_two_full_rings_of_one_tier() {
         (d.log.materials.clone(), d.log.received.clone()),
         (vec![unlocked(375), unlocked(375)], vec![unlocked(402)])
     );
-    full(&mut p, 5, 408, false);
-    full(&mut p, 6, 408, false);
+    full(&mut p, 5, 749, false);
+    full(&mut p, 6, 749, false);
     assert_eq!(
         quote_ring(&cat, &p, &[5, 6]).text,
         refused(E::RingTop {
-            item: "Luyện Ngục Tầng 4".into()
+            item: "Luyện Ngục Tầng 6".into()
         })
     );
 }

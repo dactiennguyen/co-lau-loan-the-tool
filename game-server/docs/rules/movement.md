@@ -48,7 +48,7 @@ Bản đồ thế giới đều kiểm như nhau, theo thứ tự này, gặp kh
 | Chưa mở | `closed = true` (game gốc: M16 Thiên Môn, M17 Mẫu Sơn; bản làm lại đã mở cả hai; từ 10/12 đóng M26–M29, dòng giữ chỗ không có ô, xem [Bản đồ thế giới](#bản-đồ-thế-giới)) | "Khu vực này hiện tại chưa mở" |
 | Cấp | cấp < `min_level` của cổng (đi bằng cổng) hay `level` của dòng (Bản đồ thế giới); server bắt hai số bằng nhau | "Bạn phải đạt cấp N mới vào được X", X là tên bản đồ đến |
 | Nhiệm vụ | chưa nhận nhiệm vụ chính `quest` (đang làm hay đã xong đều được) | "Bạn cần hoàn thành nhiệm vụ trước khi tới đây" |
-| Cổng bị chặn | cổng `kind = "closed"` (cổng ra Luyện Ngục 5, 6) | "Không thể chuyển khu vực" |
+| Cổng bị chặn | cổng `kind = "closed"` (game gốc: cổng ra Luyện Ngục 5, 6; bản làm lại mở hai cổng này từ 12/12, hiện không còn cổng nào `closed`) | "Không thể chuyển khu vực" |
 
 Thứ tự cấp trước nhiệm vụ: game gốc trả lời cấp khi thiếu cả hai (S3 cấp 79 ở cổng Tam Khê, MP1 cấp 98 ở cổng Nguyệt Đàm).
 Mốc nhiệm vụ của từng bản đồ là nhiệm vụ có bước "Đến …" đầu tiên tới bản đồ đó: khớp mọi lần đo, chưa chứng minh

@@ -62,6 +62,15 @@ const ACTION_GROUPS = [
   { value: 'config.clan_rules.', label: 'Cấu hình: Từ cấm, thưởng Bạch Hổ sứ quân' },
   { value: 'config.clan_siege.', label: 'Cấu hình: 12 châu' },
   { value: 'config.ground.', label: 'Cấu hình: Đồ rơi trên đất' },
+  { value: 'config.open.', label: 'Cấu hình: Mở hộp' },
+  { value: 'config.gear.', label: 'Cấu hình: Trang bị, cường hoá' },
+  { value: 'config.level_exp.', label: 'Cấu hình: Bảng EXP' },
+  { value: 'config.level_mail.', label: 'Cấu hình: Quà lên cấp' },
+  { value: 'config.luyen_nguc.', label: 'Cấu hình: Luyện Ngục' },
+  { value: 'config.market.', label: 'Cấu hình: Chợ trời' },
+  { value: 'config.donate.', label: 'Cấu hình: Donate' },
+  { value: 'config.gold_bar.', label: 'Cấu hình: Thanh vàng' },
+  { value: 'config.alerts.', label: 'Cấu hình: Ngưỡng cảnh báo' },
 ]
 
 const PAGE = 50

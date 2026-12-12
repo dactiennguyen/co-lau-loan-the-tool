@@ -116,13 +116,13 @@ namespace Games.UI.Screens
         /// <summary>Chữ đang có vừa khung của dòng (không tràn xuống dưới).</summary>
         static bool Fits(Text t) => t.preferredHeight <= t.rectTransform.rect.height + 0.5f;
 
-        /// <summary>Bận: hộp chờ không chữ, chỉ vòng quay (như game gốc khi bấm Đăng nhập lúc đã nối server), tới khi có trả lời
-        /// hay đã vào game.</summary>
+        /// <summary>Bận: hộp chờ "Đang đăng nhập..." tới khi có trả lời hay đã vào game. Game gốc để hộp không chữ, chỉ vòng quay
+        /// (docs/app/loading-screen.md#bấm-đăng-nhập); bản làm lại thêm chữ theo chủ game.</summary>
         void SetBusy(bool on)
         {
             _submitButton.interactable = !on;
             _username.interactable = _password.interactable = !on;
-            if (on) UiWait.Show(Root, "");
+            if (on) UiWait.Show(Root, L.T("login.busy"));
             else UiWait.Hide();
         }
 

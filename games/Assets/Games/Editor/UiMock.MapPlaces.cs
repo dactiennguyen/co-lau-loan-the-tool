@@ -14,8 +14,13 @@ namespace Games.EditorTools
                     (MapPlace.Vortex, 1000u, "Luyện Ngục 1", 241, 201), (MapPlace.Vortex, 1001u, "Luyện Ngục 2", 433, 201),
                     (MapPlace.Vortex, 1002u, "Luyện Ngục 3", 625, 201), (MapPlace.Vortex, 1003u, "Luyện Ngục 4", 881, 328),
                     (MapPlace.Vortex, 1006u, "Hang Bạch Hổ", 145, 457),
+                    // Luyện Ngục 5, 6: cổng bản làm lại trên hai bệ trống (world.toml 100415, 100515; 12/12).
+                    (MapPlace.Vortex, 1004u, "Luyện Ngục 5", 337, 457), (MapPlace.Vortex, 1005u, "Luyện Ngục 6", 529, 457),
                 }
             },
+            // Cổng ra của Luyện Ngục 5, 6 về M15 (world.toml 2122, 2223; game gốc đóng, bản làm lại mở 12/12).
+            { "M22", new[] { (MapPlace.Vortex, 21u, "Cổng Luyện Ngục", 113, 232) } },
+            { "M23", new[] { (MapPlace.Vortex, 22u, "Cổng Luyện Ngục", 113, 232) } },
         };
 
         static void AddMorePlaces(string code, MapData map)

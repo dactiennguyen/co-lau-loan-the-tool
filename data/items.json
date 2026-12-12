@@ -805,6 +805,8 @@
   {"id":744,"name":"Rương Thú Cưng","desc":"Mở ra ngẫu nhiên 1 thú cưng.","type":29,"icon":406,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":745,"name":"Rương Thần Thú","desc":"Mở ra ngẫu nhiên 1 thần thú.","type":29,"icon":407,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
   {"id":746,"name":"Rương Phi Vũ","desc":"Mở ra ngẫu nhiên 1 đôi cánh.","type":29,"icon":408,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
-  {"id":747,"name":"Rương Thiên Dực","desc":"Mở ra ngẫu nhiên 1 đôi cánh quý.","type":29,"icon":409,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1}
+  {"id":747,"name":"Rương Thiên Dực","desc":"Mở ra ngẫu nhiên 1 đôi cánh quý.","type":29,"icon":409,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":99,"e":0,"durability":0,"g":-1},
+  {"id":748,"name":"Luyện Ngục Tầng 5","desc":"Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5","type":3,"icon":404,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":1,"e":1,"durability":180,"g":0},
+  {"id":749,"name":"Luyện Ngục Tầng 6","desc":"Đeo để đánh quái tại Luyện Ngục 1, 2, 3, 4, 5, 6","type":3,"icon":405,"graphic":-1,"elementBits":0,"level":151,"gender":2,"stack":1,"e":1,"durability":210,"g":0}
  ]
 }

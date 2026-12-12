@@ -108,6 +108,8 @@ export interface MapRow {
 
 export interface PlayerRow {
   id: number;
+  /** ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã. */
+  gameId: number;
   name: string;
   level: number;
   map: number;
@@ -173,6 +175,8 @@ export interface Item {
 
 export interface Character {
   id: number;
+  /** ID người chơi thấy trong game = 100000000 + mã. */
+  gameId: number;
   name: string;
   element: number;
   elementName: string;

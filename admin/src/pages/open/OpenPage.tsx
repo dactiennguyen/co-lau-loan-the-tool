@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Alert, App, Button, Card, Form, Select, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
@@ -342,7 +344,16 @@ export function OpenPage() {
           kết quả, nên đổi ở đây là người chơi thấy ngay (bảng phí OpenFees cũng theo bản mới). Số trong world.toml: Trứng Gà,
           Linh Điểu đo trên game gốc, còn lại suy luận (docs/rules/open.md).
         </Typography.Paragraph>
-        <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} hộp</Typography.Text>} />
+        <ConfigBar
+          cfg={cfg}
+          extra={
+            <>
+              <Typography.Text type="secondary">{rows.length} hộp</Typography.Text>
+              <PlayerActionsLink kinds={[{ kind: 'open', label: 'Mở hộp' }]} />
+            </>
+          }
+        />
+        <ActionStatsCard kinds={['open']} title="Mở hộp" />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         <Table<Keyed<OpenDef>>
           rowKey="_key"

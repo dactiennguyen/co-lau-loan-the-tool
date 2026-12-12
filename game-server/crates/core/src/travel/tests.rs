@@ -384,18 +384,21 @@ fn closed_regions_blocked_exits_and_world_map_signs() {
         (snow.character.map, current_row(&cat, &snow)),
         (31, Some(30))
     );
-    // Vào Luyện Ngục 5 bằng Bản đồ thế giới được, cổng ra bị chặn.
+    // Vào Luyện Ngục 5 bằng Bản đồ thế giới được. Cổng ra của Luyện Ngục 5, 6 game gốc chặn; bản làm lại mở về
+    // Cổng Luyện Ngục M15 (12/12, docs/rules/luyen-nguc.md#tầng-5-6).
     assert_eq!(
         enter_region(&cat, &mut p, 21, &mut Outcome::default()),
         Ok(())
     );
     assert_eq!(p.character.map, 22);
     for (code, map) in [(21, 22), (22, 23)] {
+        p.character.map = map;
         at_portal(&cat, &mut p, portal_id(code, map));
         assert_eq!(
             use_portal(&cat, &mut p, portal_id(code, map), &mut Outcome::default()),
-            Err(TravelError::Blocked.into())
+            Ok(Passage::Moved)
         );
+        assert_eq!(p.character.map, 15, "cổng {code} của M{map}");
     }
     // Biển "Bản đồ", "Trở Về", "Sơn Vi": không đổi chỗ, mở Bản đồ thế giới; người cấp 2 cũng dùng được.
     let mut p = hero(2, 2, 1);

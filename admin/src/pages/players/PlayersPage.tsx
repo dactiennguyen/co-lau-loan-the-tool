@@ -49,6 +49,7 @@ export function PlayersPage() {
 
   const columns: TableColumnsType<PlayerRow> = [
     { title: 'Mã', dataIndex: 'id', width: 80, align: 'right', render: (v: number) => <span className="num">{v}</span> },
+    { title: 'ID game', dataIndex: 'gameId', width: 110, align: 'right', render: (v: number) => <span className="num">{v}</span> },
     {
       title: 'Nhân vật',
       dataIndex: 'name',
@@ -130,8 +131,8 @@ export function PlayersPage() {
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <FilterBar active={f.active} onReset={f.reset}>
-          <FilterField label="Tên đăng nhập hay nhân vật">
-            <DebouncedInput search value={f.values.q} onChange={(q) => f.set({ q })} placeholder="Tiền tố…" width={240} />
+          <FilterField label="Tên đăng nhập, nhân vật hay ID game">
+            <DebouncedInput search value={f.values.q} onChange={(q) => f.set({ q })} placeholder="Tiền tố tên hoặc ID game…" width={240} />
           </FilterField>
           <FilterField label="Cấp">
             <RangeInput min={f.values.minLevel} max={f.values.maxLevel} width={80} onChange={(minLevel, maxLevel) => f.set({ minLevel, maxLevel })} />

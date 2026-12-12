@@ -263,6 +263,8 @@ Người dùng chọn 05/12: cấp nội suy theo quái gốc, ~35 con mỗi map
 | M17 Mẫu Sơn (mở cấp 170) | Họa Mi Đào 170 Lôi nhanh, Khỉ Đá 172 Hỏa, Rắn Lục Sương 175 Thủy nhanh, Sơn Dương 178 Lôi, Heo Rừng Hồi 181 Hỏa trâu, Báo Gấm 185 Lôi nhanh, Gấu Ngựa 190 Thủy trâu: 5 con mỗi loại | 35 |
 | M30 Tuyết Lĩnh (mở cấp 190, 08/12) | Tuyết Hồ 192 Thủy nhanh, Băng Tước 194 Lôi nhanh, Sói Tuyết 196 Thủy, Tuyết Nhân 199 Lôi trâu, Băng Tinh 201 Thủy, Gấu Băng 204 Hỏa trâu: 4 con mỗi loại (ít đất phẳng); Hàn Binh Băng Giáp 207 Thủy to: 3 con trên đỉnh trước Băng Môn | 27 |
 | M31 Hỏa Diệm Sơn (mở cấp 210, 08/12) | Hỏa Hồ 212 Hỏa nhanh, Nham Thạch Quái 214 Lôi trâu, Hỏa Nha 216 Hỏa nhanh, Xích Diệm Xà 219 Hỏa, Hắc Diệm Binh 221 Lôi, Dung Nham Tê 224 Hỏa trâu: 2 con mỗi loại, mỗi loại một mặt đất 12–17 cột; Hỏa Môn Vệ 227 Hỏa to: 3 con trên đỉnh trước Hỏa Môn | 15 |
+| M22 Luyện Ngục 5 Huyết Ngục (12/12) | Huyết Liên Yêu 160 Hỏa, Quỷ Mặt Tuồng 170 Lôi: 5 con mỗi loại; tướng Huyết Xích Ma Tướng 180 Hỏa: 6 con ở đáy | 16 |
+| M23 Luyện Ngục 6 U Minh (12/12) | Ma Trơi 190 Thủy, Cốt Binh U Minh 200 Lôi: 5 con mỗi loại; tướng U Minh Phán Quan 210 Thủy: 6 con ở đáy | 16 |
 
 M30 (08/12): tấm 102190–102250, boss Hàn Băng Long 102260 (`ai/m30.py`, `ai/m30_cel.py`; boss chép ảnh tay như Vệ Xích
 Hóa Ma, không qua `wire.py`). `wire.py` có thêm `BLOCKS` (mỗi khối map một cặp dòng đánh dấu và id đầu: M30 quái 313–319,
@@ -277,6 +279,21 @@ không đặt nên không đổi. `wire.py` có thêm `ZONES` (M31: mỗi loại
 2 ô, hay `ô cách` thứ tư: Hỏa Hồ, Hỏa Nha cách 1 ô vì chừa NPC 185, 186 ± 2 cột chỉ còn 11 cột) và khối thứ ba trong `BLOCKS`
 (quái 323–329, ô sinh 731–745, chèn sau boss Hàn Băng Long); khối M16/M17 và M30 ra y hệt từng byte. `AVOID` M31 = chỗ để
 trống cho NPC theo README map cộng NPC thật 184–188 ± 2 cột.
+
+Luyện Ngục 5, 6 (12/12, `ai/ln56.py`, dáng đứng `ai/ln56_stands.py`): 6 con vẽ mới, tấm 102350–102400, khuôn Quỷ Đèn
+Lồng/Huyết Liên 100130, Mặt Tuồng 100660, Xích Ma Tướng 101010, Ma Trơi `190110` = 100110 × 1,3 (`mob_sheets.SCALED`, chủ
+game muốn to hơn), Cốt Binh 100400, Phán Quan 100770. Dáng đứng vẽ lại cho màu lì (`prompts/stand_matte.txt`, chủ game "làm
+cho màu nó ko AI"). Lưới Codex lần này sạch sẵn (sạn ~1,5) nên `clean` của M31 (36, 3) / (44, 4) làm nhoè: mất gân cánh
+sen, nan quạt, nét mặt tuồng, râu xám nhoè vào áo tím (chủ game: "đừng làm cho nó mờ"). Bộ này dùng `CLEAN_LIGHT` (20, 1);
+riêng Xích Ma Tướng (28, 2) vì xích và chùy sắt giữ ~2.700 màu ở (20, 1), soi 2× không mờ hơn. Độ đo `nét` không bắt được
+kiểu nhoè này (viền mũ lấn át), phải đặt dáng đứng cạnh khung dựng mà soi. Phán Quan: `fit_v=False` (gamma 0,79 của
+`fit_sheet` làm bạc râu, viền) và `shadow_runs=(45, 55, 39)` (chổi của khuôn 100770 thò dưới bóng nên luật hai đầu hàng
+không thấy bóng: bước đi 0, 1, 10, 12 mất giày và lơ lửng). Lưới trận Xích Ma Tướng phải nhắc hai lần "chùy gai có ở mọi
+ô", lần đầu Codex bỏ chùy từ ô 2. Gắn: `wire.py` khối thứ tư (quái 331–336, ô sinh 761–792, `LN_STATS` theo luật chỉ số
+Luyện Ngục thay `stats()`), `LEFT_AT` 0 và `AVOID` bục tượng cổng (hàng 0–6, cột 0–7) vì map Luyện Ngục không có biển ở mép
+trái, `ROWWISE`: map dọc nên cấp tăng từ trên xuống, tướng ở đáy. Worktree không có `captures/`, `node_modules` nên
+`--write` dừng ở `npm run export:entities`: link tạm hai thư mục đó từ repo chính; export đọc lại lời NPC từ `captures/` và
+đổi ngược "Ken" về "Lượng" trong `MapEntities.json`, nên trả file đó về (chỉ giữ MapEntityArt.asset).
 
 Dáng đứng M31 qua ba bản (08/12). Bản 1 theo câu STYLE chung (skill art-style) bị chủ game chê "hơi AI": câu đó đòi "gold
 filigree ... cloud swirls" nên Codex rải xoắn vàng khắp thân đá, giáp, mũ, thêm huy hiệu, đĩa hoa văn vô nghĩa; Hắc Viêm Ma
