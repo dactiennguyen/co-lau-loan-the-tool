@@ -1,0 +1,12 @@
+pirate_a 140200
+pirate_b 140200
+ninja_a 140300 g
+ninja_b 140300
+samurai_a 140200
+samurai_b 140500
+pirate_c 140200
+ninja_c 140300 g
+samurai_c 140200
+pirate_c_s 140200
+ninja_c_s 140300 g
+samurai_c_s 140200

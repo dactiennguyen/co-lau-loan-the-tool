@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is one frame (standing pose) of a full-body chibi COSTUME sprite from a 2D side-view mobile RPG, drawn large on a flat BGNAME background. In the game a costume replaces the whole character: hair, face, clothes and shoes are all part of this one drawing.
+
+Redraw it as a NEW costume, described below, in a COOL, EDGY "dark hero" style instead of the cute dress-up look of the original. Keep EXACTLY the same pose, body proportions, head size and position, facing direction, feet position and overall size, so the new drawing can replace this frame.
+- Face: cool and confident, NOT cute: sharp narrow eyes with a cold glare (smaller, angled, with a sharp highlight), straight or slightly frowning brows, a small smirk or a mask; spiky, sharp hair locks, a lock falling over one eye is fine.
+- Shapes: sharp, angular cuts, pointed tips, layered high collars, long tattered cloth parts (scarf, coat tails, ribbons) flowing back in big clean shapes, asymmetric details.
+- Colour: a dark, rich base (black, charcoal, deep navy, dark crimson) with ONE glowing neon accent colour (given below) used for a few glowing lines, eyes or emblems, plus a thin cool rim light on the edges.
+- Rendering: one thick, smooth, even dark outline around every shape, thin inner lines, clean cel shading with smooth gradients, crisp highlights, light from the top-left. Every part must stay a clear readable shape when the sprite is shown at 1/12 of this size (no tiny filigree, no thin dangling strings).
+
+NEW COSTUME:
