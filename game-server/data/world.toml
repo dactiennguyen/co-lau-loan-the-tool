@@ -19637,6 +19637,74 @@ pool = [
 ]
 
 [[gear.kinds]]
+slot = "hat"
+tier = 101
+main = { stat = "defense", min = 19, max = 29, weight = 1, always = false }
+subs = 2
+pool = [
+  { weight = 2000, min = 108, max = 216, always = false, stat = "hp" },
+  { weight = 2000, min = 12, max = 24, always = false, stat = "power" },
+  { weight = 2000, min = 12, max = 24, always = false, stat = "inner" },
+  { weight = 2000, min = 12, max = 24, always = false, stat = "agility" },
+  { weight = 2000, min = 12, max = 24, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "armor"
+tier = 101
+main = { stat = "defense", min = 25, max = 37, weight = 1, always = false }
+subs = 2
+pool = [
+  { weight = 2000, min = 216, max = 432, always = false, stat = "hp" },
+  { weight = 2000, min = 12, max = 16, always = false, stat = "power" },
+  { weight = 2000, min = 12, max = 16, always = false, stat = "inner" },
+  { weight = 2000, min = 12, max = 16, always = false, stat = "agility" },
+  { weight = 2000, min = 12, max = 16, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "shoes"
+tier = 101
+main = { stat = "defense", min = 19, max = 29, weight = 1, always = false }
+subs = 2
+pool = [
+  { weight = 1660, min = 12, max = 24, always = false, stat = "agility" },
+  { weight = 1660, min = 108, max = 216, always = false, stat = "hp" },
+  { weight = 1660, min = 12, max = 24, always = false, stat = "vitality" },
+  { weight = 1660, min = 12, max = 24, always = false, stat = "inner" },
+  { weight = 1660, min = 12, max = 24, always = false, stat = "power" },
+  { weight = 1700, min = 3, max = 5, always = false, stat = "crit" },
+]
+
+[[gear.kinds]]
+slot = "ring"
+tier = 101
+main = { stat = "attack", min = 21, max = 31, weight = 1, always = false }
+subs = 2
+pool = [
+  { weight = 1660, min = 2, max = 4, always = false, stat = "crit" },
+  { weight = 1660, min = 216, max = 324, always = false, stat = "hp" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "power" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "inner" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "agility" },
+  { weight = 1700, min = 24, max = 36, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
+slot = "necklace"
+tier = 101
+main = { stat = "attack", min = 21, max = 31, weight = 1, always = false }
+subs = 2
+pool = [
+  { weight = 1660, min = 3, max = 5, always = false, stat = "crit" },
+  { weight = 1660, min = 216, max = 324, always = false, stat = "hp" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "power" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "inner" },
+  { weight = 1660, min = 24, max = 36, always = false, stat = "agility" },
+  { weight = 1700, min = 24, max = 36, always = false, stat = "vitality" },
+]
+
+[[gear.kinds]]
 slot = "weapon"
 tier = 151
 main = { stat = "attack", min = 37, max = 51, weight = 1, always = false }
@@ -19716,74 +19784,6 @@ pool = [
   { weight = 1660, min = 31, max = 47, always = false, stat = "inner" },
   { weight = 1660, min = 31, max = 47, always = false, stat = "agility" },
   { weight = 1700, min = 31, max = 47, always = false, stat = "vitality" },
-]
-
-[[gear.kinds]]
-slot = "hat"
-tier = 101
-main = { stat = "defense", min = 19, max = 29, weight = 1, always = false }
-subs = 2
-pool = [
-  { weight = 2000, min = 108, max = 216, always = false, stat = "hp" },
-  { weight = 2000, min = 12, max = 24, always = false, stat = "power" },
-  { weight = 2000, min = 12, max = 24, always = false, stat = "inner" },
-  { weight = 2000, min = 12, max = 24, always = false, stat = "agility" },
-  { weight = 2000, min = 12, max = 24, always = false, stat = "vitality" },
-]
-
-[[gear.kinds]]
-slot = "armor"
-tier = 101
-main = { stat = "defense", min = 25, max = 37, weight = 1, always = false }
-subs = 2
-pool = [
-  { weight = 2000, min = 216, max = 432, always = false, stat = "hp" },
-  { weight = 2000, min = 12, max = 16, always = false, stat = "power" },
-  { weight = 2000, min = 12, max = 16, always = false, stat = "inner" },
-  { weight = 2000, min = 12, max = 16, always = false, stat = "agility" },
-  { weight = 2000, min = 12, max = 16, always = false, stat = "vitality" },
-]
-
-[[gear.kinds]]
-slot = "shoes"
-tier = 101
-main = { stat = "defense", min = 19, max = 29, weight = 1, always = false }
-subs = 2
-pool = [
-  { weight = 1660, min = 12, max = 24, always = false, stat = "agility" },
-  { weight = 1660, min = 108, max = 216, always = false, stat = "hp" },
-  { weight = 1660, min = 12, max = 24, always = false, stat = "vitality" },
-  { weight = 1660, min = 12, max = 24, always = false, stat = "inner" },
-  { weight = 1660, min = 12, max = 24, always = false, stat = "power" },
-  { weight = 1700, min = 3, max = 5, always = false, stat = "crit" },
-]
-
-[[gear.kinds]]
-slot = "ring"
-tier = 101
-main = { stat = "attack", min = 21, max = 31, weight = 1, always = false }
-subs = 2
-pool = [
-  { weight = 1660, min = 2, max = 4, always = false, stat = "crit" },
-  { weight = 1660, min = 216, max = 324, always = false, stat = "hp" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "power" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "inner" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "agility" },
-  { weight = 1700, min = 24, max = 36, always = false, stat = "vitality" },
-]
-
-[[gear.kinds]]
-slot = "necklace"
-tier = 101
-main = { stat = "attack", min = 21, max = 31, weight = 1, always = false }
-subs = 2
-pool = [
-  { weight = 1660, min = 3, max = 5, always = false, stat = "crit" },
-  { weight = 1660, min = 216, max = 324, always = false, stat = "hp" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "power" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "inner" },
-  { weight = 1660, min = 24, max = 36, always = false, stat = "agility" },
-  { weight = 1700, min = 24, max = 36, always = false, stat = "vitality" },
 ]
 [[gear.plus]]
 tier = 1
