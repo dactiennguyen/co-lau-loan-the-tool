@@ -542,7 +542,7 @@ namespace Games.UI.Screens
 
         void OnSmithResult(SmithResult r)
         {
-            if (_smith == null || Host.RingQuickOpen) return;
+            if (_smith == null || Host.RingQuickOpen || Host.RingQuickWindow.TakeOrphan()) return;
             if (_batch != null && _batch.Pending != null)
             {
                 _batch.Finished(r.Success);
@@ -569,6 +569,12 @@ namespace Games.UI.Screens
         void OnSmithRefused(string text)
         {
             if (Host.RingQuickOpen) return; // lời từ chối của Ghép nhanh: cửa sổ đó báo
+            if (Host.RingQuickWindow.TakeOrphan())
+            {
+                // lần Ghép nhanh còn chờ lúc bấm Đóng bị từ chối: chỉ báo lời, cửa sổ này không có việc gì đang chờ
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
             if (_batch != null)
             {
                 _batch.Abort();

@@ -25,6 +25,14 @@ namespace Games.UI.Screens
         RingBatch _batch;
         int _rate;
         bool _askingRate;
+        /// <summary>Đã có tỉ lệ thật của server (báo giá có tỉ lệ &gt; 0); chưa có thì hỏi lại mỗi khi túi đổi.</summary>
+        bool _rateKnown;
+        /// <summary>
+        /// Đóng cửa sổ khi lần ghép cuối còn chờ server: kết quả về sau là của Ghép nhanh, cửa sổ Pháp sư bên dưới bỏ qua nó
+        /// (<see cref="TakeOrphan"/>) thay vì coi như người chơi tự ghép. Hết hạn sau <see cref="OrphanSeconds"/>.
+        /// </summary>
+        float _orphanUntil = -1;
+        const float OrphanSeconds = 5f;
         string _result = "";
         /// <summary>Đợt dừng vì bấm Dừng hay server từ chối: dòng kết quả màu đỏ.</summary>
         bool _resultBad;
@@ -47,6 +55,18 @@ namespace Games.UI.Screens
         /// <summary>Lựa chọn đang có (test, mock).</summary>
         internal RingQuickPlan Plan => _plan;
 
+        /// <summary>Tỉ lệ đang dùng cho ước tính và câu hỏi xác nhận (test).</summary>
+        internal int Rate => _rate;
+
+        /// <summary>Nút Ghép / Dừng bấm được (test).</summary>
+        internal bool GoEnabled => _go != null && _go.interactable;
+
+        /// <summary>Bấm nút Ghép / Dừng (test; lúc rảnh thì hỏi xác nhận như người chơi bấm).</summary>
+        internal void PressGo() => GoPressed();
+
+        /// <summary>Bấm nút Đóng (test).</summary>
+        internal void PressClose() => CloseQuick();
+
         static ItemDef Def(int id) => Items?.Get(id);
 
         RingStock Stock() => RingBatch.Count(Hud.State.Items.Bag, Hud.State.Items.BagOpen, Def);
@@ -63,6 +83,8 @@ namespace Games.UI.Screens
             _result = "";
             _resultBad = false;
             _rate = SmithSpec.RingQuick.DefaultRate;
+            _rateKnown = false;
+            _orphanUntil = -1;
             RingStock stock = Stock();
             int from = RingBatch.DefaultFrom(stock);
             _plan = new RingQuickPlan { From = from, To = from + 1 };
@@ -79,11 +101,12 @@ namespace Games.UI.Screens
 
         /// <summary>
         /// Báo giá chỉ mang tỉ lệ khi gửi một cặp nhẫn hợp lệ (game-server <c>smith::pair::quote_ring</c>): hỏi với cặp đầu tiên có trong túi.
-        /// Không có cặp (hay không có trả lời) thì giữ <see cref="SmithSpec.RingQuick.DefaultRate"/>.
+        /// Không có cặp (hay không có trả lời) thì giữ <see cref="SmithSpec.RingQuick.DefaultRate"/>; túi đổi thì hỏi lại
+        /// (<see cref="ServerUpdated"/>) tới khi có tỉ lệ thật.
         /// </summary>
         void AskRate()
         {
-            if (_service == null) return;
+            if (_service == null || _rateKnown) return;
             var any = new RingQuickPlan { From = 1, To = RingBatch.TopTier, Mode = RingLockMode.Both };
             RingStep step = RingBatch.NextStep(Hud.State.Items.Bag, Hud.State.Items.BagOpen, Def, any);
             if (step == null) return;
@@ -259,7 +282,7 @@ namespace Games.UI.Screens
             _resultText.text = _result;
             _resultText.color = _resultBad ? GdxRed : ForestInk;
             _goLabel.text = Running ? SmithSpec.RingQuick.Stop : SmithSpec.RingQuick.Go;
-            _go.interactable = Running || RingBatch.CanStart(stock, _plan);
+            _go.interactable = Running ? !_batch.Stopped : RingBatch.CanStart(stock, _plan);
         }
 
         /// <summary>Nhãn ước tính (<c>sqa.i()</c> 0x36bdcb4): dòng ước tính + tỉ lệ, hay lời "chưa có tầng nào đủ".</summary>
@@ -276,8 +299,10 @@ namespace Games.UI.Screens
         {
             if (Running)
             {
-                if (_batch.Stopped) _batch.Abort(RingStopReason.Stopped);
-                else _batch.Stop();
+                // Bấm lần hai khi lần cuối còn chờ server: không bỏ lần đó (tóm tắt sẽ đếm thiếu), nút đã khoá ở Sync; muốn
+                // thoát ngay thì Đóng.
+                if (_batch.Stopped) return;
+                _batch.Stop();
                 if (_batch.Idle) End();
                 else Sync();
                 return;
@@ -358,9 +383,12 @@ namespace Games.UI.Screens
 
         void OnQuote(SmithQuote q)
         {
-            if (!_askingRate || q.Job != SmithJob.RingMerge) return;
+            // Báo giá tỉ lệ 0 (lời từ chối, hay báo giá cũ của lần lấy nhẫn khỏi ô trước khi mở) không phải trả lời của lần
+            // hỏi này: vẫn chờ báo giá có tỉ lệ.
+            if (!_askingRate || q.Job != SmithJob.RingMerge || q.Rate <= 0) return;
             _askingRate = false;
-            if (q.Rate > 0) _rate = Math.Min(100, (int)q.Rate);
+            _rateKnown = true;
+            _rate = Math.Min(100, (int)q.Rate);
             Sync();
         }
 
@@ -378,6 +406,7 @@ namespace Games.UI.Screens
         {
             if (_dialog == null) return;
             _batch?.BagCaughtUp(Hud.State.Items.Bag, Hud.State.Items.BagOpen, Def);
+            if (!_rateKnown && !Running) AskRate(); // lúc mở chưa có cặp nào, hay lần hỏi trước bị từ chối
             AfterProgress();
         }
 
@@ -417,12 +446,25 @@ namespace Games.UI.Screens
         /// <summary>Nút Đóng / nút đóng góc: thôi gửi (lần đang chờ vẫn được server làm), bỏ cửa sổ, cửa sổ Pháp sư bên dưới vẽ lại.</summary>
         void CloseQuick()
         {
+            _orphanUntil = _batch?.Pending != null ? GameClock.UnscaledTime + OrphanSeconds : -1;
             _batch?.Abort(RingStopReason.Stopped);
             _batch = null;
             Detach();
             if (_dialog != null) UnityEngine.Object.Destroy(_dialog);
             _dialog = null;
             Host.RefreshSmith();
+        }
+
+        /// <summary>
+        /// Kết quả hay lời từ chối vừa tới là của lần Ghép nhanh còn chờ lúc bấm Đóng (một lần, trong <see cref="OrphanSeconds"/>):
+        /// cửa sổ Pháp sư bỏ qua, không đưa nhẫn mới vào ô Ghép Nhẫn như người chơi tự ghép.
+        /// </summary>
+        internal bool TakeOrphan()
+        {
+            if (_orphanUntil < 0) return false;
+            bool fresh = GameClock.UnscaledTime <= _orphanUntil;
+            _orphanUntil = -1;
+            return fresh;
         }
 
         /// <summary>Gỡ nghe dịch vụ (đóng, hay gốc cửa sổ Pháp sư bị huỷ cùng cửa sổ này).</summary>
@@ -443,6 +485,7 @@ namespace Games.UI.Screens
         {
             if (root != _dialog) return;
             _batch = null;
+            _orphanUntil = -1; // cửa sổ Pháp sư cũng đóng: không còn ai nhận nhầm kết quả
             Detach();
             _dialog = null;
         }
