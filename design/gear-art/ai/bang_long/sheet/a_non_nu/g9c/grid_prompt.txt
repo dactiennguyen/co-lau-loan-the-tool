@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): the head of a chibi woman from a 2D mobile RPG wearing the approved level-151 headpiece. It is the reference for the DESIGN and COLOURS of the headpiece (crown and hair together). Leave it unchanged;
+- the next 3 cells: that headpiece (crown together with its hair) in one animation pose per cell, drawn over the character's BARE HEAD AND BODY, which is shown as a flat pure green #00FF00 silhouette. The face is shown as a flat darker green #00BE3C area. The part of the face that must stay VISIBLE (eyes, cheek, mouth, chin) is painted as a flat pure red #FF0000 area ON TOP of everything: it is a forbidden zone. Where a long front lock used to hang across the face (over the eye, cheek or mouth), it now runs into the flat pure red #FF0000 area and has been cut away, leaving broken pieces of the lock above and below it. Any later cells are empty.
+
+In each of those 3 cells, redraw only the hair locks that touch the flat pure red #FF0000 area so they run AROUND it, never across it:
+- the flat pure red #FF0000 area must stay fully uncovered and keep its exact shape, flat colour and position: no hair, lock, band or crown overlaps it, not even its outline;
+- a front lock that crossed the face now hangs down BESIDE the face instead, along the outer edge of the flat pure red #FF0000 area (on the side of the ear or the back of the head), as one whole lock with its own tapered tip; a lock may also end above the flat pure red #FF0000 area;
+- remove any loose piece of a lock left on the far side of the flat pure red #FF0000 area (below the chin or in front of the face) unless it clearly belongs to a lock that now runs beside the face;
+- fill any part that now looks cut off or broken, so each lock is whole, has a clean bold outline and ends in its own tip;
+- keep everything else of the headpiece exactly as it is: the crown, band, ornaments, crest, the hair on top, at the sides and at the back, its size, position, colours and viewing angle. Do not move or resize the headpiece.
+
+Do NOT draw a face, eyes, skin, ears or neck. Keep the flat pure green #00FF00, flat darker green #00BE3C and flat pure red #FF0000 silhouettes exactly as they are (same shape, same flat colour, no shading) wherever the headpiece does not cover them, and keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape, in a dark shade of the fill colour (deep navy around blue and white, dark bronze around gold), never pure black. Crystal parts are faceted with 2-3 flat tones and one white glint. Hair as a few big locks, each ending in its own tapered tip. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO hair-thin strands.

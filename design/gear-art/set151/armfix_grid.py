@@ -2,7 +2,7 @@
 thêm vùng mặt tô màu khoá đậm hơn), để Codex chỉnh cổ áo, tay áo, tóc và vành nón ôm đúng thân. Lưới cũ chỉ có lớp
 khuôn đứng một mình nên Codex không biết thân, đầu, mặt nằm đâu (rõ nhất lúc đứng có cánh = nhảy bước 1, và lúc bay).
 
-  /usr/bin/python3 set151/armfix_grid.py <bộ> <ao|non> <nam|nu> <lưới> <khung,khung,...> [mat|cap|cap=<điểm>]
+  /usr/bin/python3 set151/armfix_grid.py <bộ> <ao|non> <nam|nu> <lưới> <khung,khung,...> [mat|head|cap|cap=<điểm>]
       (tối đa 5 khung, lưới g9a...)
   -> <thư mục tấm>/<lớp>_<giới>/<lưới>/grid_in.png + grid_lay.json + grid_prompt.txt
 Ô 0 chép từ grid_in của g1 trong gear-art-drafts (mẫu thiết kế đã duyệt). Ô sau: ô Codex cũ của khung đó (lấy từ gear-art-drafts), đã tách nền, đè lên
@@ -13,6 +13,10 @@ Thêm `mat` ở cuối: vùng mặt mà lớp 101 cùng loại, cùng bước đ
 Nón: prompt hat_fringe bảo Codex vẽ lại mép tóc mái gọn quanh chỗ khoét (tóc mái che mắt nhiều hơn nón 101). Áo: bóng
 mặt vẽ dưới áo, chỗ khoét tô màu KEEP (màu khoá riêng "under3", nổi hơn màu mặt: Codex bỏ qua chỗ khoét màu mặt), prompt
 armour_face bảo Codex vẽ lại cổ áo, lông vai, cổ tay áo gọn quanh chỗ đó (áo che miệng, cằm, má nhiều hơn áo 101).
+
+Thêm `head`: như `mat` của áo, nhưng vùng giữ là cả đầu (da đầu, má, cằm của thân 99000 + mặt) mà nón 151 của bộ không
+che. Áo 101 có bao tay rồng che má theo thiết kế nên so với áo 101 thì cổ áo 151 trồi lên má vẫn lọt. Với nón: vùng giữ là
+phần đầu mà mũ 101 cùng bước để lộ, prompt hat_face bảo Codex cho lọn tóc vắt qua mặt (khung nghiêng) vòng ra ngoài.
 
 Thêm `cap` hay `cap=<điểm>` (chỉ nón): nền phía trên đỉnh nón 101 cùng bước, nâng lên <điểm> điểm game (mặc định
 CAP_PAD, bằng HAT_TOP_PAD của build.py; số âm thì hạ xuống), tô xanh lam #0000FF dưới hình nón nên mào thò lên vẫn thấy.
@@ -87,6 +91,71 @@ def eyes_open(g, a, st, dx, dy, s, col, layer='non'):
     return im, (bb[0] - C.M - dx) * s, (bb[1] - C.M - dy) * s
 
 
+def head_mask(g, a, st):
+    """Đầu (da đầu, má, cằm của lớp 99000 + mặt) ở bước (a, st), ảnh L cỡ khung ghép, hay None. Mỗi hàng từ đỉnh tới
+    đáy mặt + 2 lấy đoạn da liền chứa tâm mặt; dưới hàng đầu rộng nhất (tìm trên nửa trên mặt) đoạn không được rộng hơn
+    hàng trên, gần cằm hẹp dần 2 điểm mỗi hàng: tay giơ ngang cằm dính vào đầu không bị tính."""
+    f = C.compose([K.BODY[g][1]], a, st).getchannel('A').point(lambda t: 255 if t > 100 else 0)
+    bb = f.getbbox()
+    if not bb:
+        return None
+    b = C.compose([99000], a, st).getchannel('A').point(lambda t: 255 if t > 100 else 0)
+    W = b.width
+    bp, x0, y0, x1, y1 = b.load(), bb[0], bb[1], bb[2] - 1, bb[3] - 1
+    cx = (x0 + x1) // 2
+    runs = {}
+    for y in range(y1 + 3):
+        on = [x for x in range(x0, x1 + 1) if bp[x, y]]
+        if not on:
+            continue
+        c = cx if bp[cx, y] else on[len(on) // 2]
+        l = r = c
+        while l > 0 and bp[l - 1, y]:
+            l -= 1
+        while r < W - 1 and bp[r + 1, y]:
+            r += 1
+        runs[y] = (l, r)
+    ys = sorted(runs)
+    top = [y for y in ys if y <= (y0 + y1) // 2] or ys
+    wide = max(top, key=lambda y: runs[y][1] - runs[y][0])
+    pl, pr = runs[wide]
+    m = Image.new('L', b.size)
+    for y in ys:
+        l, r = runs[y]
+        if y > wide:
+            k = 2 if y > y1 - 8 else 0
+            l, r = max(l, pl + k), min(r, pr - k)
+            pl, pr = l, r
+            if r < l:
+                continue
+        m.paste(255, (l, y, r + 1, y + 1))
+    from PIL import ImageChops
+    return ImageChops.lighter(m, f)
+
+
+def head_open(v, g, a, st, dx, dy, s, col, layer='ao'):
+    """Như eyes_open cho áo, nhưng vùng giữ là cả đầu (head_mask) trừ nón 151 của bộ: áo không được trồi lên má, cằm.
+    Nón: cả đầu trừ nón 101 cùng bước, tức phần mặt mũ 101 để lộ: lọn tóc không được vắt qua mặt."""
+    from PIL import ImageChops, ImageFilter
+    m = head_mask(g, a, st)
+    if m is None:
+        return None
+    hat = HAT_101[g] if layer == 'non' else S.SET151[v]['new'][0 if g == 'nam' else 2]
+    h = C.compose([hat], a, st).getchannel('A').point(lambda t: 255 if t > 110 else 0)
+    m = ImageChops.subtract(m, h).filter(ImageFilter.MaxFilter(3))
+    if layer == 'non':      # chỉ quanh mắt, miệng (nét mặt nở 6 điểm): tai, gáy, tóc hông vẫn che như cũ
+        f = C.compose([K.BODY[g][1]], a, st).getchannel('A').point(lambda t: 255 if t > 110 else 0)
+        m = ImageChops.multiply(m, f.filter(ImageFilter.MaxFilter(13)))
+    bb = m.getbbox()
+    if not bb:
+        return None
+    m = m.crop(bb)
+    m = m.resize((round(m.width * s), round(m.height * s)), Image.LANCZOS).point(lambda t: 255 if t > 110 else 0)
+    im = Image.new('RGBA', m.size, col + (255,))
+    im.putalpha(m)
+    return im, (bb[0] - C.M - dx) * s, (bb[1] - C.M - dy) * s
+
+
 def cap_y(g, a, st, dy, pad):
     """Đỉnh nón 101 (y khung ảnh của nó) ở bước (a, st) nâng lên pad điểm, toạ độ khung có gốc dy -> y hoặc None."""
     hf, ha, _, _ = C.meta(HAT_101[g])
@@ -137,7 +206,8 @@ def main(v, layer, g, name, fis, mode=''):
     pad = int(pad) if pad else CAP_PAD
     tpl = K.tpl(v, layer, g)
     col = UNDER[v]
-    face = (K.BODY[g][1], FACE[col][0]) if layer == 'non' or mode == 'mat' else None
+    keep = (layer == 'ao' and mode == 'mat') or mode == 'head'     # vùng giữ tô màu KEEP (under3)
+    face = (K.BODY[g][1], FACE[col][0]) if layer == 'non' or mode in ('mat', 'head') else None
     base = S.sheet_dir(v, layer, g)
     d = base / name
     d.mkdir(exist_ok=True)
@@ -163,6 +233,11 @@ def main(v, layer, g, name, fis, mode=''):
             e = eyes_open(g, a, st, dx, dy, L['s'], face[1] if layer == 'non' else KEEP.get(v, CAP), layer)
             if e:
                 cell.alpha_composite(e[0], (round(fx + e[1]), round(fy + e[2])))
+        if mode == 'head':          # áo: cả đầu dưới nón 151 của bộ; nón: phần mặt mũ 101 để lộ
+            a, st, dx, dy = first_step(tpl, fi)
+            e = head_open(v, g, a, st, dx, dy, L['s'], KEEP.get(v, CAP), layer)
+            if e:
+                cell.alpha_composite(e[0], (round(fx + e[1]), round(fy + e[2])))
         x0, y0 = (c % COLS) * CS, (c // COLS) * CS
         G.paste(cell, (x0, y0))
         lay.append(dict(frame=fi, cell=c, px=x0 + fx, py=y0 + fy, s=L['s'], under=list(col)))
@@ -170,12 +245,13 @@ def main(v, layer, g, name, fis, mode=''):
             lay[-1]['under2'] = list(face[1])
         if mode == 'cap':
             lay[-1]['under3'] = list(CAP)
-        if mode == 'mat' and layer == 'ao':
+        if keep:
             lay[-1]['under3'] = list(KEEP.get(v, CAP))
             lay[-1]['keep_edge'] = True     # build.py: kẻ viền mép chỗ khoét, trả ngọc trùng màu bóng thân
     G.save(d / 'grid_in.png')
     (d / 'grid_lay.json').write_text(json.dumps(lay))
-    prompt = {'mat': 'hat_fringe' if layer == 'non' else 'armour_face', 'cap': 'hat_crest'}.get(mode, PROMPT[layer])
+    prompt = {'mat': 'hat_fringe' if layer == 'non' else 'armour_face', 'head': 'hat_face' if layer == 'non' else 'armour_face',
+              'cap': 'hat_crest'}.get(mode, PROMPT[layer])
     pr = K.fill(prompt, v, who=VIEW[g], n=str(len(fis)), under=NAME[col], face=FACE[col][1], keep=KEEP_NAME[KEEP.get(v, CAP)],
                 design=K.design_line(v, g, 'armour' if layer == 'ao' else 'headpiece'))
     (d / 'grid_prompt.txt').write_text(pr)

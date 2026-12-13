@@ -601,6 +601,35 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   - Lưới: Hỏa Phượng nam `g9g` (14, 15, 16, 21, 22) + `g9h` (23, 25, 26); Long Khải nam `g9g` (15, 16, 21, 23, 26);
     Lạc Hồng nam `g9g` (21, 22, 25). `g9e`/`g9f` là lần thử màu mặt, bị lưới sau đè. Kết quả: cả ba áo về 0 ở mọi khung đã
     sửa; còn lại a3s0 bộ nào cũng ~20–25 điểm (kể cả bộ chưa đụng) và a2s1 Dạ Liên/Âu Cơ ~30, chưa sửa. Đã cài vào games/.
+- **Áo lệch mặt: cổ áo, vai áo trồi lên má, cằm (lưới `g9i`/`g9j`, chế độ `head`).** So với áo 101 thì lọt (áo 101 có
+  bao tay rồng che má theo thiết kế), nhưng trong game nhìn áo với mặt lệch nhau. Đo tuyệt đối: `head_mask` = phần da
+  đầu của thân 99000 (mỗi hàng lấy dải da liền chứa tâm mặt, từ đỉnh tới cằm; dưới hàng rộng nhất của nửa trên không
+  rộng hơn hàng trên, 8 điểm sát cằm thu 2 điểm mỗi hàng) hợp lớp mặt; trừ nón 151 của bộ; đếm điểm áo đè lên. Trước
+  khi sửa tới 425 điểm (Long Khải nam a4s1).
+  - `armfix_grid.py <bộ> ao <giới> <lưới> <khung> head`: như `mat` nhưng vùng cấm là `head_mask` trừ nón 151 của bộ,
+    prompt `armour_face.txt`, có `keep_edge`.
+  - Lưới: nam Long Khải `g9i` (8, 11, 12, 14, 15) + `g9j` (16, 21, 22, 23, 26), Hỏa Phượng `g9i` (8, 11, 12, 14, 15) +
+    `g9j` (16, 21, 22, 25, 26), Dạ Liên `g9i` (8, 15, 16, 22, 24) + `g9j` (25, 26), Lạc Hồng `g9i` (8, 11, 12, 16, 21) +
+    `g9j` (22, 25, 26), Nhật Nguyệt `g9i` (8, 12, 15, 16, 25), Âu Cơ `g9i` (8, 15, 16, 25); nữ (thư mục Long Khải
+    `a_ao_nu`) `g9i`: Long Khải (8), Hỏa Phượng (8, 25), Dạ Liên (8, 22, 25), Lạc Hồng (8, 15, 16, 21, 25), Nhật Nguyệt
+    (25), Âu Cơ (8, 15, 16, 25).
+  - Kết quả: mọi khung đã sửa về ≤ 160 điểm, phần còn là đường viền sát mép cằm. Không sửa: a1 (khung 2–7, đi) và a2s1,
+    a2s2 (khung 9, 10, quay người): phần đè là cổ áo ở gáy, sau tai, hoặc tay áo chắn ngang lúc quay như áo 101.
+  - `keep_edge` thêm bước dọn vệt màu khoá kẹt giữa áo (Codex để lại vài điểm màu bóng thân cyan / xanh lá trong áo, có
+    khi bị bước trả ngọc trả lại): vệt gần màu khoá trong vùng mặt / vùng cấm của `grid_in` (nở 8 điểm) tô bằng màu áo kề
+    bên; bộ không có màu nào giống bóng thân (mọi bộ trừ Hỏa Phượng, `UNDER_ART`) thì tô ở đâu trong ô cũng được, kể cả
+    lỗ vừa trả lại. Sau bước này 12 tấm áo không còn điểm màu khoá nào mà tấm cũ không có.
+- **Nón Long Khải nữ: lọn tóc vắt qua mặt (lưới `a_non_nu/g9c`, `head` cho nón).** Ở khung nghiêng (khung nón 1, 2 =
+  đi, quay) lọn tóc trước vắt từ thái dương qua má xuống dưới cằm; lưới `mat` (g9a/g9b) chỉ khoét mắt nên Codex kẻ viền
+  quanh chỗ khoét, bỏ màu mặt xong thành "cửa sổ" viền xám ở mắt và miệng (lỗ kín 53, 70 điểm). `head` với nón: vùng cấm
+  = `head_mask` trừ mũ 101 cùng bước, giao nét mặt (mắt, miệng của lớp mặt) nở 6 điểm, prompt `hat_face.txt` bảo lọn
+  tóc rủ xuống bên mặt chứ không vắt ngang. Hai lần thử trước bỏ: vùng cấm cả mặt lộ dưới mũ 101 thì Codex xoá luôn tóc
+  hông (sau đầu lộ da như hói); cắt thẳng ở mép sau mắt thì tóc hông thành đường thẳng đứng. Kiểm lỗ kín mọi nón 151:
+  chỉ còn khe nhỏ giữa lọn tóc / trâm (≤ 36 điểm, mũ 101 nữ cũng có 7–12), Long Khải nữ khung 7 (quay lưng) khe 22
+  điểm là chỗ cổ lộ giữa hai đuôi tóc.
+- **Kiểm cả bộ 151 (13/12, sau khi cài):** mọi bước của 6 bộ × 2 giới, đặt cạnh 101 (nón che mắt, áo che mặt, áo đè
+  đầu, lỗ kín trong nón, điểm màu khoá sót). Còn lại đúng thiết kế: a2s1/a2s2 áo che mắt như áo 101 (101 nữ 66 điểm),
+  Dạ Liên / Âu Cơ nam a2s1 dải lụa trước cằm ~30 điểm.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ

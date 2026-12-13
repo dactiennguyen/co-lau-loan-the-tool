@@ -49,15 +49,22 @@ def tmask(img, f, s):
     return a.resize((round(w * s), round(h * s)), Image.BILINEAR).point(lambda v: 255 if v > 60 else 0)
 
 
-def keep_edge(art, steps, gem=250, r=3):
-    """Lưới áo `mat` (armfix_grid.py): Codex chừa đúng vùng cấm màu under3 nên mép áo chỗ đó là đường cắt trơn, không viền:
-    kẻ viền r điểm (màu viền của chính áo) dọc mép đó. Ngọc trùng màu bóng thân hay màu mặt (ngọc xanh của Hỏa Phượng trên
-    bóng cyan, mặt xanh lam) bị key_flood ăn thành lỗ kín: lỗ kín nhỏ hơn `gem` điểm do bước under / under2 khoét thì trả
-    lại điểm ảnh Codex."""
+UNDER_ART = {'hoa_phuong'}   # áo có ngọc cùng màu bóng thân (cyan)
+
+
+def keep_edge(art, steps, keys=(), src=None, body=True, gem=250, r=3, grow=8):
+    """Lưới áo `mat` / `head` (armfix_grid.py): Codex chừa đúng vùng cấm màu under3 nên mép áo chỗ đó là đường cắt trơn,
+    không viền: kẻ viền r điểm (màu viền của chính áo) dọc mép đó. Ngọc trùng màu bóng thân hay màu mặt (ngọc xanh của Hỏa
+    Phượng trên bóng cyan, mặt xanh lam) bị key_flood ăn thành lỗ kín: lỗ kín nhỏ hơn `gem` điểm do bước under / under2
+    khoét thì trả lại điểm ảnh Codex. Vệt gần màu khoá `keys` mà key_flood không với tới (kẹt giữa áo) nằm trong vùng ô vào
+    `src` (grid_in) tô màu mặt / vùng cấm, nới `grow` điểm, thì tô bằng màu áo kề bên; ngọc thật của áo và ngọc vừa trả lại giữ nguyên.
+    `body`: áo không có màu nào giống bóng thân (mọi bộ trừ Hỏa Phượng) thì vệt màu khoá ở đâu trong ô cũng tô, kể cả
+    lỗ vừa trả lại (đó là vệt sót chứ không phải ngọc)."""
     import numpy as np
     from scipy import ndimage as nd
     a = np.array(art)
     al = a[..., 3]
+    back = np.zeros(al.shape, bool)
     if 'under' in steps:
         pre = np.array(steps['under'])
         nxt = steps.get('under3', art)
@@ -69,6 +76,22 @@ def keep_edge(art, steps, gem=250, r=3):
             if i not in edge and m.sum() <= gem and cut[m].mean() > .6:
                 m = nd.binary_dilation(m) & (al < pre[..., 3])
                 a[m] = pre[m]
+                back |= m
+    if keys and src is not None:
+        rgb, srgb = a[..., :3].astype(int), np.array(src)[..., :3].astype(int)
+        near, zone = np.zeros(al.shape, bool), np.zeros(al.shape, bool)
+        for i, k in enumerate(keys):
+            near |= np.abs(rgb - np.array(k)).max(axis=2) < 70
+            if i:   # bóng thân (keys[0]) phủ cả thân, ngọc thật nằm trên đó: chỉ dò vùng mặt / vùng cấm
+                zone |= np.abs(srgb - np.array(k)).max(axis=2) < 40
+        if body:
+            zone |= np.abs(rgb - np.array(keys[0])).max(axis=2) < 70
+        bad = near & (a[..., 3] >= 40) & nd.binary_dilation(zone, iterations=grow) & (~back | body)
+        if bad.any():
+            ok = ~near & (a[..., 3] >= 128)
+            if ok.any():
+                _, (iy, ix) = nd.distance_transform_edt(~ok, return_indices=True)
+                a[bad, :3] = a[iy[bad], ix[bad], :3]
     if 'under3' in steps:
         hole = (np.array(steps['under3'])[..., 3] >= 128) & (al < 128)
         ring = nd.binary_dilation(hole, iterations=r) & ~hole & (a[..., 3] > 0)
@@ -93,6 +116,8 @@ def cells(k, d, run):
     cx = Image.open(f).convert('RGBA')
     if cx.size != GRID:
         cx = cx.resize(GRID, Image.LANCZOS)
+    gi = next((g for g in (d / 'grid_in.png', f.parent / 'grid_in.png') if g.exists()), None)
+    gi = Image.open(gi).convert('RGBA').resize(GRID, Image.NEAREST) if gi else None
     out = {}
     for L in json.loads((d / 'grid_lay.json').read_text()):
         c = L['cell']
@@ -104,7 +129,8 @@ def cells(k, d, run):
                 steps[u] = art.copy()
                 art = K.key_flood(art, tuple(L[u]))
         if L.get('keep_edge'):
-            art = keep_edge(art, steps)
+            art = keep_edge(art, steps, [tuple(L[u]) for u in ('under', 'under2', 'under3') if u in L],
+                            gi.crop((x0, y0, x0 + CS, y0 + CS)) if gi else None, k not in UNDER_ART)
         art = GA.big_parts(art)
         out[L['frame']] = (art, (L['px'] - x0, L['py'] - y0), L['s'])
     return out
