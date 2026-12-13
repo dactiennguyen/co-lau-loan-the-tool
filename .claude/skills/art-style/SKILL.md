@@ -65,6 +65,10 @@ chê nhiều màu/đá là "rối, vụn màu ở cỡ thật", chê bản quá 
   (Lanczos premultiplied) + viền ngoài. **Không** `v3.cel` / MEDIANCUT / `to_palette`; khung động tác chỉ kéo màu nhẹ theo
   dáng đứng (`v3.match_bands`). Code: `design/pet-art/stand5.py` (dáng đứng), `newpet5.py` (động tác + icon).
 - Kiểm: đặt cạnh Chồn và Slime ở ×3 (cách tô, độ dày viền, số màu) và ở cỡ thật trên ảnh điện thoại.
+- **Viền làm ở ảnh to, không làm sau khi thu** (Kim Thiềm 9312, 12/12, chủ game chê "nét chưa đẹp"): `pet_art.ink` chạy
+  sau khi thu cho viền loang, gần đen (màu viền theo màu trung bình thân, thân vàng ra ô liu). Làm đậm nét trong + viền
+  ngoài màu tối ấm trên ảnh to (`kim5.big_lines` / `big_ring`), rồi thu một lần. Prompt Codex đặt chất lượng nét lên trước:
+  bóng trơn không gợn, viền đều, ít nét trong mà sắc. Code: `design/pet-art/kim5.py`, `kim5_anim.py`.
 
 ### Tô mảng (07/12 tối, Thần Long 9311 / Linh Điểu 9310; không dùng cho thú mới nữa)
 

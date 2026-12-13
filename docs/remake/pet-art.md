@@ -32,7 +32,7 @@ Công cụ ở [design/pet-art/](../../design/pet-art/):
 
 | | Linh Điểu | Thần Long | Kim Thiềm |
 |---|---|---|---|
-| Mã ảnh | 9310, tấm 444×484, 14 khung | 9311, 500×504, 24 khung | 9312, 422×490, 24 khung |
+| Mã ảnh | 9310, tấm 444×484, 14 khung | 9311, 500×504, 24 khung | 9312, 422×490, 24 khung (13/12: 375×399, 52 khung, mục 5c) |
 | Ý tưởng (bản 3) | Chim thần kiểu phượng nhỏ: đỏ thẫm + vàng + điểm xanh két, ba lông mào, cánh nhiều lớp lông (lông ống, lông che), ngực kem vảy, ba lông đuôi dài có mắt xanh-vàng | Rồng phương Đông con, xanh ngọc + vàng: sừng cong, bờm vàng bay, vây lưng, bụng kem có khoanh, râu ngắn xoắn, móng, chùm đuôi lửa vàng | Thiềm thừ ba chân vàng đồng + đỏ: mụn có chấm sáng, bụng vân, dây xu đỏ quanh cổ, ngậm đồng xu lỗ vuông có chữ khắc |
 | Khuôn | 9301 Dơi nhỏ (`fly`) | 9300 Chồn nhỏ (`walk`) | 9302 Slime (`walk`) |
 | Trạng thái | `stand0`, `blink`, `sleep` (ngủ trong tổ rơm, chỗ giá gỗ của Dơi), `move` | `stand0` (chớp mắt), `stand1` (vẫy đuôi), `rest0` (ngủ, bong bóng mũi), `move`, `jump`, `fly`, `hang` | `stand0` (phồng họng), `blink`, `tongue` (lè lưỡi bắt ruồi), `coin` (tung xu rồi đớp lại), `sleep` (bẹp, bong bóng mũi + zZ), `move` (nhảy cóc có `lift`), `jump`, `fly` (rơi, chân thõng), `hang` (nhìn từ sau) |
@@ -315,15 +315,43 @@ lực + 2% chí mạng (project đặt), `npm run export:items` (một dòng Ite
 Game publish; thêm 798 vào Rương Thú Cưng / Rương Thần Thú ở admin Mở hộp thì mới có nguồn ra.
 
 Còn lại: Ngựa sắt Gióng (vòng 6 L1–L3 chờ chọn), Nghê (bộ tô mảng vòng 3, chờ), Kim Quy (dừng), động tác `dance`/`greet` cho 6 thú
-cũ + đủ emote Kim Thiềm (`motions.py`, `ai/motions_review/`, chờ duyệt).
+cũ (`motions.py`, `ai/motions_review/`, chờ duyệt).
+
+## 5c. Kim Thiềm 9312 vẽ lại cho nét (12–13/12, đã gắn)
+
+Chủ game: "vẽ lại kim thiềm cho nét hơn", vì bản cũ "mờ quá".
+
+| Vòng | Làm gì | Chủ game nói |
+|---|---|---|
+| 1 (a/b/c) | như Hồ Ly: Codex vẽ to, có `ref.png`, thu một lần rồi `pet_art.ink` | "chưa ok, nét chưa đẹp" |
+| 2 (d/e/f) | prompt đặt chất lượng nét lên trước, viền và nét trong làm **ở ảnh to** | chọn **D** |
+
+Bài học: `pet_art.ink` chạy **sau khi thu nhỏ** cho viền ngoài loang và gần đen trên thân vàng, vì màu viền lấy theo màu trung bình
+của thân nên ra ô liu. Cách đúng là làm viền ở ảnh to rồi mới thu (`kim5.py`):
+- `big_lines` làm đậm nét trong: điểm tối V < 0,42, nở MinFilter 5.
+- `big_ring` thêm viền ngoài nâu ấm (92, 44, 18): nới 10 điểm ảnh, làm mờ 1,5.
+- Sau đó thu **một lần** (Lanczos premultiplied) rồi `clean_edge`.
+
+Prompt Codex phải nói rõ: bóng trơn không gợn, viền đều, ít nét trong mà sắc.
+
+Bộ khung (`kim5_anim.py`, 16 lưới Codex 2×2, ô 1 là ảnh D lớn):
+- 52 khung, đúng thứ tự và `states` của bộ emote (`ai/kim_thiem/out_emotes`), nên Kim Thiềm giờ có đủ emote và `attack`.
+- Mỗi ô được phóng về độ phân giải của D rồi hoàn thiện như D.
+- Khung chỉ đổi mặt (chớp mắt, nói, tim, choáng, giận…) dùng `lock_inside`: chỉ lấy phần đổi nằm trong lòng dáng đứng, cộng hiệu
+  ứng rời, nên không còn mẩu viền ma.
+- Tỉ lệ ×1,178 so với bản cũ, `ax`/`ay` cũng nhân theo; `lift` giữ 5/11/3. Tấm 750×798 (`size` 375×399).
+
+Gắn: chép `ai/kim_thiem/r5/out/pet_9312.png` + `.pet.bytes` đè lên tấm cũ, giữ `.meta` (GUID không đổi). Món 733 không đổi.
+`PetActionTests` thêm 9312 vào các vòng thú có `attack` / `cry` / `love`. Chỉ cần build Game, không cần server.
+Bảng duyệt `r5/anim_board.png` có tên nhân vật thật: không commit.
 
 ## 6. Còn mở
 
 - **Bản 3 + icon chờ người dùng duyệt** (06/12).
 - **Icon túi:** đã vẽ 343–345, chưa gắn (mục 5a); trong game cả ba vẫn mượn i239.
 - **Emote:** Thần Long 9311 và Linh Điểu 9310 có đủ (mục 2c), vẽ lại kiểu tô mảng (`v3.py`, `ai/<key>/v4`, chủ game duyệt
-  07/12 tối) và đã gắn vào game; Chồn/Dơi/Slime giữ tấm gốc, thêm 4 khung `attack` (`ai/orig_<mã>/out`, đã gắn). Kim Thiềm chưa
-  (người dùng muốn thay bằng con khác, Kim Quy: bản nháp bị chê, tạm dừng). Client kích emote theo sự kiện và động tác
+  07/12 tối) và đã gắn vào game; Chồn/Dơi/Slime giữ tấm gốc, thêm 4 khung `attack` (`ai/orig_<mã>/out`, đã gắn). Kim Thiềm có đủ từ
+  13/12 (mục 5c). Kim Quy: bản nháp bị chê, tạm dừng. Client kích emote theo sự kiện và động tác
   `attack`: hợp đồng ở mục 7.
 - **Thần Ưng, Phượng Hoàng (628, 629):** chưa có hình.
 - **Chưa thử thật:** chưa chạy trong bản build thật, chưa có người chơi xem trên điện thoại (thú mới không có trong game gốc).
