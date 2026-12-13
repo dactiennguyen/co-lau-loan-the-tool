@@ -554,7 +554,39 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   tóc nhỏ hơn đầu, lộ da đầu và tai lúc chạy, quay lưng. `set151/build.py` (`pull_top`, `HAT_KEEP` 40, `HAT_PULL` 0,7)
   giữ nguyên mọi thứ trong 40 điểm quanh tâm mặt (tâm mặt lấy từ tấm mặt 60300/60100 ở bước đầu tiên dùng khung đó),
   phần xa hơn kéo về phía đầu còn 70 % khi thẳng lên, ngang tai không kéo. Làm ở cỡ to trước clean, thu một lần. Kết
-  quả: đỉnh nón 53–73 điểm trên mặt (ngang nón 101 cao nhất), diện tích giảm ~22 %; đã soát 31 bước, tóc che kín đầu.
+  quả: đỉnh nón 53–73 điểm trên mặt (ngang nón 101 cao nhất), diện tích giảm ~22 %. Mức 0,7 cố định này sau đó được
+  thay bằng mức kéo từng khung (mục "Nón cùng cỡ nón 101" bên dưới): soát lại thì bản 0,7 vẫn hở một vệt da đầu sau
+  vương miện ở a0s0, a1, a3s1, a6.
+- **Sửa độ khớp áo / nón với thân (13/12, lưới `g9a`).** Lúc đứng có cánh (nhảy bước 1) và bay (chạy bước 0), áo có
+  nắm tay da trần hoặc tay rời khỏi ống tay (Lạc Hồng nữ), nón có lọn tóc bên đứng xa má, hở da đầu (Hỏa Phượng). Lưới
+  cũ chỉ có lớp khuôn đứng một mình nên Codex không biết thân nằm đâu. `set151/armfix_grid.py <bộ> <ao|non> <nam|nu>
+  g9a <khung>` đặt ô Codex cũ lên bóng thân 99000 tô một màu khoá (xanh lam #00FFFF, riêng Long Khải xanh lá #00FF00
+  vì áo nó có xanh lam), với nón thêm vùng mặt màu khoá đậm hơn. Prompt `prompts/armour_arms.txt` (cổ áo giữa dưới
+  đầu, tay áo ôm tay, tay bị che vẽ thành găng màu áo) và `prompts/hat_fit.txt` (tóc và phần bên ôm đầu, không hở da
+  đầu, chừa vùng mặt, giữ mào). `grid_lay.json` ghi `under` / `under2`; `build.py` bỏ màu đó (`key_flood`) trước khi
+  dựng. Khung: áo 2 và 13 (khuôn 74x00/78x00: chạy bước 0 → 2, nhảy bước 1 → 13); nón nam 0 và 1 (khung 5 của nhảy
+  bước 1 suy từ khung 0), nón nữ 0, 1 và 7 (khuôn nón nữ cũng là 94300: nhảy bước 1 là khung 5 suy từ khung 0, khung 7 là quay lưng). Cả 24 lớp mỗi lưới một lần Codex, ảnh trong
+  gear-art-drafts như các lưới khác; đã dựng lại, so ở cỡ thật và cài vào games/.
+- **Nón cùng cỡ nón 101: mắt, chiều cao, da đầu (13/12).** Sau `g9a`, tóc mái nhiều nón vẫn che mắt (Lạc Hồng nam
+  a3, a6; nữ lúc chạy; lúc quay người), mào cao hơn nón 101 tới 32 điểm. Đo từng bước so với 3 nón 101 (94300/94100/94000,
+  98300/98100/98000): phần mắt + miệng của tấm mặt bị nón che, đỉnh nón, điểm thân phía trên mắt mà nón không che.
+  Chủ game chọn: đỉnh nón không cao hơn đỉnh nón 101 cùng bước quá 10 điểm, không che mắt hơn 101, không lộ da đầu.
+  - Tóc mái (`g9b`, `armfix_grid.py ... mat`, prompt `hat_fringe.txt`): phần mặt mà nón 101 cùng bước để lộ được tô màu
+    mặt đè lên nón (như khoét sẵn chỗ mắt), Codex vẽ lại mép tóc mái quanh đó. 10 lưới: Long Khải nam 3, nữ 1–3; Hỏa
+    Phượng nam 2–3, nữ 1; Dạ Liên nữ 2; Lạc Hồng nam 0–2, nữ 2–3; Nhật Nguyệt nữ 1–3; Âu Cơ nam 2–3, nữ 3.
+  - Kéo từng khung (`build.py` `hat_pull`): mức kéo tính riêng mỗi khung để đỉnh xuống `đỉnh 101 − HAT_TOP_PAD` (10),
+    nhưng không lộ thêm da đầu quá `SCALP_TOL` so với không kéo (tìm nhị phân). Thử hai vùng giữ: 40 điểm quanh tâm mặt
+    (kéo tới 35 %) và tới đỉnh đầu + 4 (chỉ nén mào, tới 60 %); lấy bản đỉnh thấp hơn. Khung không thấy mặt (quay lưng)
+    lấy tâm đầu từ đỉnh thân 99000. Đã thử và bỏ: ép khít khung nón 101 (nón méo, tóc mái vẫn che mắt), thu đều cả nón
+    (lộ đầu trọc), nén mào tới 35 % cho bằng đúng 101 (búp sen, lông, cánh bẹp hẳn).
+  - Mào quá cao (`g9c`, `armfix_grid.py ... cap`, prompt `hat_crest.txt`): nền trên `đỉnh 101 + 10` tô xanh lam
+    #0000FF (`under3`, `build.py` bỏ đi), Codex vẽ mào gọn hơn cùng chi tiết để cả nón nằm dưới dải. Dạ Liên nam 0–3, 7;
+    Lạc Hồng nam 0–3, nữ 0, 2, 3, 7; Lạc Hồng nam khung quay lưng 7 thêm `g9d` với `cap=-14` cho chùm lông gọn bằng
+    phía trước. Lần đầu dải đặt đúng đỉnh 101 thì Codex bỏ gần hết búp sen, lông còn vài cọng: không dùng.
+  - Kết quả cả 12 nón so với 101: che mắt hơn nhiều nhất +10 điểm phần trăm (Âu Cơ nam lúc chạy; trước là tới +82),
+    đỉnh cao hơn tối đa ~10 điểm (nữ lúc chạy a1s1/a1s4 nón 101 có khung tóc bay riêng nên so lệch thêm, mặt không
+    nhún), không bước nào lộ da đầu. `build.py` tự lấy `codex_*.png` ở gear-art-drafts khi thư mục lưới không có; dựng
+    lại 24 tấm từ repo ra đúng từng byte bản đã cài vào games/.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ

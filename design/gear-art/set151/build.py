@@ -1,18 +1,26 @@
 """Cắt lưới Codex của một lớp (nón / áo), sinh khung còn lại bằng phép biến đổi của views.py, đóng tấm + .meta v3.
 
-  /usr/bin/python3 set151/build.py <bộ> <non|ao> <nam|nu> <lần> [g2=<lần> ...]      (bộ = khoá sets.SET151)
+  /opt/homebrew/bin/python3.13 set151/build.py <bộ> <non|ao> <nam|nu> <lần> [g2=<lần> ...]      (bộ = khoá sets.SET151)
   -> <thư mục tấm của bộ>/out/<tấm mới>.png + <tấm mới + 99>.meta.bytes, <thư mục tấm>/<lớp>_<giới>/frames/<i>.png
 
 Khung gốc: phần Codex vẽ trong ô, đưa về toạ độ khung khuôn (ô đặt khung khuôn ở px, py, tỉ lệ s), phần vẽ tràn ra ngoài
 khung khuôn được giữ, (dx, dy) của mọi bước dùng khung đó dời theo. Khung sinh: cùng hình cỡ lớn, lật / xoay / co theo
 cách khung khuôn j khớp với khung khuôn gốc i, rồi mới thu về cỡ game một lần (nét không bị mềm hai lần). Mỗi khung được
 clean151.clean ở cỡ lớn trước khi thu (bỏ vân vụn, viền tối); trước đây là outline.darken sau khi thu nên viền nhoè 1 điểm.
-Nón: phần ôm đầu (trong HAT_KEEP điểm quanh tâm mặt) giữ nguyên, phần nhô lên (mào, lông, cánh nón) kéo về phía đầu
-theo HAT_PULL, mạnh nhất ở hướng thẳng lên, ngang tai thì không kéo. Thu đều cả nón thì tóc nhỏ hơn đầu và lộ da đầu.
+Nón: phần ôm đầu giữ nguyên, phần nhô lên (mào, lông, cánh nón) kéo về phía đầu, mạnh nhất ở hướng thẳng lên, ngang
+tai thì không kéo. Mức kéo tính riêng từng khung để đỉnh nón không cao hơn đỉnh nón 101 cùng bước (94300 nam, 98300 nữ)
+quá HAT_TOP_PAD, nhưng không kéo tới mức lộ thêm da đầu (bóng thân 99000 phía trên tâm mặt mà nón không che) quá
+SCALP_TOL điểm so với không kéo. Thử hai vùng giữ: HAT_KEEP quanh tâm mặt (kéo tới HAT_PULL_MIN), và tới đỉnh đầu +
+HEAD_PAD (chỉ nén mào, tới HEAD_PULL_MIN); lấy bản đỉnh thấp hơn. Máy chỉ nén nhẹ: mào quá cao thì cho Codex vẽ gọn lại
+(armfix_grid.py ... cap), vì nén mạnh làm mào bẹp. Thu đều cả nón, hay ép khít khung nón 101, đều không được: nón 151
+cao và hẹp hơn nón 101 nên tóc nhỏ hơn đầu (lộ da đầu) hoặc hình bị méo.
+Lưới Codex (codex_<lần>.png) không nằm trong repo: thiếu trong thư mục lưới thì lấy ở DRAFTS cùng đường dẫn (drafts chỉ
+giữ một codex_*.png, lần đã duyệt: lấy tệp đó nếu không có đúng số lần).
 Cần numpy: chạy bằng /opt/homebrew/bin/python3.13.
 """
 import json
 import sys
+from pathlib import Path
 
 from PIL import Image
 
@@ -22,10 +30,17 @@ import gear_sheet as GS  # noqa: E402
 from common import C, GA, S
 
 CS, COLS = 512, 3
+DRAFTS = Path('/Volumes/D/TEST/gear-art-drafts')   # ảnh Codex để ngoài repo, cùng đường dẫn dưới ai/
 GRID = (1536, 1024)
-MARG = 70          # lề quanh khung khuôn (điểm ảnh game) cho phần vẽ tràn
-HAT_KEEP = 40      # bán kính (điểm ảnh game) quanh tâm mặt giữ nguyên: tóc và vành nón ôm đầu
-HAT_PULL = 0.7     # phần nhô ra ngoài HAT_KEEP còn 70% (hướng thẳng lên); nón 151 cao hơn nón 101 khoảng 33 điểm
+MARG = 70            # lề quanh khung khuôn (điểm ảnh game) cho phần vẽ tràn
+HAT_KEEP = 40        # bán kính (điểm ảnh game) quanh tâm mặt giữ nguyên: tóc và vành nón ôm đầu
+HAT_PULL_MIN = 0.35  # kéo mạnh nhất: phần nhô ra ngoài HAT_KEEP còn 35% (hướng thẳng lên)
+HAT_101 = {'nam': 94300, 'nu': 98300}
+HAT_TOP_PAD = 10     # đỉnh nón được cao hơn đỉnh nón 101 tối đa 10 điểm: chừa chỗ cho mào (sen, lông, cánh)
+HEAD_PAD = 4         # vùng giữ thứ hai: tới đỉnh đầu + 4 điểm, chỉ nén phần mào
+HEAD_PULL_MIN = 0.6  # nén mào mạnh nhất khi giữ tới đỉnh đầu (mạnh hơn thì mào bẹp)
+SCALP_ABOVE = 8      # đo da đầu lộ ở phần đầu cao hơn tâm mặt quá 8 điểm (bỏ tai, má)
+SCALP_TOL = 12       # cho lộ thêm tối đa 12 điểm ảnh game so với lúc không kéo
 
 
 def tmask(img, f, s):
@@ -38,6 +53,10 @@ def cells(k, d, run):
     """-> {khung gốc: (ảnh ô đã bỏ nền, gốc khung trong ô (fx, fy), s)}"""
     f = d / f'codex_{run}.png'
     if not f.exists():
+        dr = DRAFTS / d.relative_to(K.GEAR / 'ai')
+        fs = sorted(dr.glob('codex_*.png'))
+        f = dr / f.name if (dr / f.name).exists() or len(fs) != 1 else fs[0]   # drafts chỉ giữ lần đã duyệt
+    if not f.exists():
         print('thiếu', f)
         return {}
     cx = Image.open(f).convert('RGBA')
@@ -48,10 +67,9 @@ def cells(k, d, run):
         c = L['cell']
         x0, y0 = (c % COLS) * CS, (c // COLS) * CS
         art = K.key(k, cx.crop((x0, y0, x0 + CS, y0 + CS)))
-        if 'under' in L:            # lưới armfix_grid.py: bỏ bóng thân màu khoá
-            art = K.key_flood(art, tuple(L['under']))
-            if 'under2' in L:
-                art = K.key_flood(art, tuple(L['under2']))
+        for u in ('under', 'under2', 'under3'):     # lưới armfix_grid.py: bỏ bóng thân, mặt, dải đỉnh
+            if u in L:
+                art = K.key_flood(art, tuple(L[u]))
         art = GA.big_parts(art)
         out[L['frame']] = (art, (L['px'] - x0, L['py'] - y0), L['s'])
     return out
@@ -127,7 +145,111 @@ def face_pivots(acts, g):
             w, h = ff[fi][2], ff[fi][3]
             if w:
                 out[j] = (fx + w / 2 - dx, fy + h / 2 - dy)
+    # khung không thấy mặt (quay lưng): tâm đầu = đỉnh thân 99000 + khoảng đỉnh đầu → tâm mặt đo ở bước đứng
+    def body_top(a, st):
+        bb = C.compose([99000], a, st).getbbox()
+        return (bb[0] + bb[2]) / 2 - C.M, bb[1] - C.M
+    j0, dx0, dy0 = acts[0][0]
+    if j0 in out:
+        _, t0 = body_top(0, 0)
+        drop = out[j0][1] + dy0 - t0
+        for a, steps in enumerate(acts):
+            for st, (j, dx, dy) in enumerate(steps):
+                if j not in out:
+                    hx, ht = body_top(a, st)
+                    out[j] = (hx - dx, ht + drop - dy)
     return out
+
+
+def hat_caps(acts, g):
+    """-> {khung: y cao nhất cho đỉnh nón (đỉnh nón 101 − HAT_TOP_PAD) trong toạ độ khung đó}, ở bước đầu tiên dùng khung."""
+    hf, ha, _, _ = C.meta(HAT_101[g])
+    out = {}
+    for a, steps in enumerate(acts):
+        for st, (j, dx, dy) in enumerate(steps):
+            if j in out or a >= len(ha) or st >= len(ha[a]):
+                continue
+            fi, _, hy = ha[a][st]
+            if hf[fi][2]:
+                out[j] = hy - dy - HAT_TOP_PAD
+    return out
+
+
+def body_big(acts, j, big, origin, s):
+    """Bóng thân 99000 (gồm đầu) ở bước đầu tiên dùng khung j, đặt vào toạ độ ảnh cỡ lớn big -> ảnh L."""
+    for a, steps in enumerate(acts):
+        for st, (jj, dx, dy) in enumerate(steps):
+            if jj == j:
+                b = C.compose([99000], a, st).getchannel('A').point(lambda t: 255 if t > 110 else 0)
+                b = b.resize((round(b.width * s), round(b.height * s)), Image.NEAREST)
+                out = Image.new('L', big.size)
+                out.paste(b, (round(origin[0] - (C.M + dx) * s), round(origin[1] - (C.M + dy) * s)))
+                return out
+    return None
+
+
+def scalp(big, body, y_max):
+    """Số điểm thân (đầu) phía trên y_max mà nón không che."""
+    import numpy as np
+    h = np.asarray(big.getchannel('A')) > 100
+    b = np.asarray(body) > 0
+    b[int(max(0, y_max)):] = False
+    return int((b & ~h).sum())
+
+
+def head_top(body, x, half):
+    """Đỉnh đầu (y nhỏ nhất của bóng thân) trong dải cột x ± half, hay None."""
+    import numpy as np
+    b = np.asarray(body) > 0
+    b = b[:, max(0, int(x - half)):int(x + half)]
+    ys = np.where(b.any(1))[0]
+    return int(ys[0]) if len(ys) else None
+
+
+def hat_pull(big, origin, s, pv, cap, body):
+    """Mức kéo của khung nón: đủ để đỉnh xuống bằng y = cap (hat_caps, toạ độ khung), nhưng không kéo tới mức
+    lộ thêm da đầu so với không kéo (quá SCALP_TOL điểm game). Thử hai vùng giữ nguyên: HAT_KEEP quanh tâm mặt, và
+    cả phần nón ôm tới đỉnh đầu (+ HEAD_PAD) để chỉ nén mào; lấy bản có đỉnh thấp hơn.
+    -> (ảnh đã kéo, mức kéo, bán kính giữ theo điểm game)"""
+    p = (origin[0] + pv[0] * s, origin[1] + pv[1] * s)
+
+    def top(im):
+        return im.getchannel('A').point(lambda t: 255 if t > 20 else 0).getbbox()[1]
+
+    now, want = p[1] - top(big), (pv[1] - cap) * s
+    if now <= HAT_KEEP * s or want >= now:
+        return big, 1.0, HAT_KEEP
+    if body is None:
+        keep = HAT_KEEP * s
+        k = max(HAT_PULL_MIN, (want - keep) / (now - keep))
+        return pull_top(big, p, keep, k), k, HAT_KEEP
+    ymax = p[1] - SCALP_ABOVE * s
+    base = scalp(big, body, ymax)
+    tol = SCALP_TOL * s * s
+
+    def fit(keep, kmin=HAT_PULL_MIN):
+        if now <= keep:
+            return big, 1.0
+        k = max(kmin, (want - keep) / (now - keep))
+        out = pull_top(big, p, keep, k)
+        if scalp(out, body, ymax) <= base + tol:
+            return out, k
+        lo, hi, best = k, 1.0, big
+        for _ in range(6):              # mức kéo nhỏ nhất (kéo mạnh nhất) chưa lộ da đầu
+            mid = (lo + hi) / 2
+            o = pull_top(big, p, keep, mid)
+            if scalp(o, body, ymax) <= base + tol:
+                hi, best = mid, o
+            else:
+                lo = mid
+        return best, hi
+
+    res = [fit(HAT_KEEP * s) + (HAT_KEEP,)]
+    ht = head_top(body, p[0], 30 * s)
+    if ht is not None and p[1] - ht + HEAD_PAD * s > HAT_KEEP * s:
+        r = (p[1] - ht) / s + HEAD_PAD
+        res.append(fit(r * s, HEAD_PULL_MIN) + (r,))
+    return max(res, key=lambda r: top(r[0]))   # top = y nhỏ nhất: lớn hơn là đỉnh thấp hơn
 
 
 def main(v, layer, g, run, over):
@@ -139,6 +261,7 @@ def main(v, layer, g, run, over):
     for d in sorted(base.glob('g*')):
         got.update(cells(v, d, over.get(d.name, run)))
     piv = face_pivots(acts, g) if layer == 'non' else {}
+    caps = hat_caps(acts, g) if layer == 'non' else {}
     fd = base / 'frames'
     fd.mkdir(exist_ok=True)
     res = {}
@@ -155,9 +278,9 @@ def main(v, layer, g, run, over):
         big = Image.new('RGBA', (art.width + 2 * pad, art.height + 2 * pad))
         big.alpha_composite(art.convert('RGBA'), (pad, pad))
         origin = (origin[0] + pad, origin[1] + pad)
-        if j in piv:                # nón: kéo phần nhô lên về phía đầu
-            px, py = piv[j]
-            big = pull_top(big, (origin[0] + px * s, origin[1] + py * s), HAT_KEEP * s, HAT_PULL)
+        if j in piv and j in caps:  # nón: kéo phần nhô lên về phía đầu
+            big, kk, kp = hat_pull(big, origin, s, piv[j], caps[j], body_big(acts, j, big, origin, s))
+            print(f'  khung {j}: kéo {kk:.2f}, giữ {kp:.0f} điểm quanh tâm mặt')
         art = CL.clean(big, s, **CL.SHEET)
         im, ox, oy = place(art, origin, s, (f[2], f[3]))
         im.save(fd / f'{j}.png')
