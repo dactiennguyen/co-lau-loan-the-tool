@@ -77,6 +77,12 @@ namespace Games.UI
 
         public RectTransform Root => _root;
 
+        /// <summary>
+        /// Có cánh thì đứng bằng khung nhảy (<see cref="WingPose"/>, như game gốc). Tắt ở hồ sơ (Bản thân, Xem thông tin): chủ game
+        /// chọn đứng thường cầm vũ khí ngang tay dù có cánh, vì vũ khí dài thòng dọc xuống dưới chân. Khác game gốc.
+        /// </summary>
+        public bool WingPoseEnabled { get; set; } = true;
+
         public System.Func<long> TickSource;
 
         public int DrawnLayers
@@ -189,9 +195,10 @@ namespace Games.UI
             }
             SetWeaponFx(look.FxCode(fxEnabled));
             _decor.Set(look);
-            if (look.Winged != _winged)
+            bool winged = look.Winged && WingPoseEnabled;
+            if (winged != _winged)
             {
-                _winged = look.Winged;
+                _winged = winged;
                 Start(WingPose.Motion(_asked, _winged), WingPose.Steps(_asked, _askedSteps, _winged), _askedLoop, _asked);
             }
             Place(Mathf.Max(_step, 0));

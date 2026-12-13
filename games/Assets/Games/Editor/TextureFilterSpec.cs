@@ -48,6 +48,28 @@ namespace Games.EditorTools
             return PointFiles.Contains(name) ? FilterMode.Point : FilterMode.Bilinear;
         }
 
+        /// <summary>
+        /// Tấm nhân vật không nén GPU (RGBA32 mọi nền tảng): đồ cấp 151 vẽ mới có nhiều chi tiết nhỏ trong mỗi ô 4×4, ASTC 4×4 chỉ giữ
+        /// khoảng hai màu mỗi ô nên làm nhoè nét trên điện thoại (lệch màu mỗi ô 14–25 so với 7–8 của đồ gốc, docs/app/texture-filter.md).
+        /// Gồm 6 vũ khí 151 và nón, áo nam nữ của 6 bộ 151; giày, nhẫn, dây chuyền không có tấm.
+        /// </summary>
+        public static readonly string[] UncompressedFiles =
+        {
+            "characters/88900", "characters/89400", "characters/89500", "characters/89600", "characters/89700", "characters/89800",
+            "characters/94400", "characters/94700", "characters/94800", "characters/94900", "characters/95000", "characters/95100",
+            "characters/98400", "characters/98700", "characters/98800", "characters/98900", "characters/99100", "characters/99200",
+            "characters/74400", "characters/74700", "characters/74800", "characters/74900", "characters/75000", "characters/75200",
+            "characters/78400", "characters/78700", "characters/78800", "characters/78900", "characters/79000", "characters/79100",
+        };
+
+        public static bool Uncompressed(string assetPath)
+        {
+            if (!assetPath.StartsWith(Root, StringComparison.Ordinal)) return false;
+            string rel = assetPath.Substring(Root.Length);
+            int dot = rel.LastIndexOf('.');
+            return UncompressedFiles.Contains(dot > 0 ? rel.Substring(0, dot) : rel);
+        }
+
         public static bool Mipmaps(string assetPath) =>
             assetPath.StartsWith(Root, StringComparison.Ordinal) &&
             MipmapFolders.Any(p => assetPath.Substring(Root.Length).StartsWith(p, StringComparison.Ordinal));

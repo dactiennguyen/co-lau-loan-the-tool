@@ -52,6 +52,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Only_listed_level_151_sheets_skip_gpu_compression()
+        {
+            Assert.IsTrue(TextureFilterSpec.Uncompressed(Root + "characters/89800.png"));
+            Assert.IsTrue(TextureFilterSpec.Uncompressed(Root + "characters/79100.png"));
+            Assert.IsFalse(TextureFilterSpec.Uncompressed(Root + "characters/89100.png"), "vũ khí gốc vẫn nén");
+            Assert.IsFalse(TextureFilterSpec.Uncompressed(Root + "characters/m94000.png"));
+            Assert.IsFalse(TextureFilterSpec.Uncompressed("Assets/Other/characters/89800.png"));
+            foreach (string name in TextureFilterSpec.UncompressedFiles)
+                Assert.IsTrue(File.Exists(Root + name + ".png"), name);
+        }
+
+        [Test]
         public void Every_listed_point_file_exists()
         {
             foreach (string name in TextureFilterSpec.PointFiles)

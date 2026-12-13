@@ -102,15 +102,19 @@ namespace Games.EditorTools
                     // cạnh chia hết cho 4), máy tính BC7 (8 bit/điểm ảnh; ảnh có cạnh không chia hết cho 4 thì Unity để nguyên
                     // RGBA32). Font (msdf, bitmap) giữ không nén. iOS thiếu dòng này tới build 7 nên ảnh để RGBA32, hơn 1,5 GB
                     // RAM lúc vào bản đồ: iPhone 4 GB bị iOS đóng app (Crashlytics 06/12, "Previous run ended abruptly").
+                    // Tấm trong TextureFilterSpec.UncompressedFiles (đồ 151 nhiều chi tiết, ASTC làm nhoè) để RGBA32 mọi nền tảng.
+                    bool raw = TextureFilterSpec.Uncompressed(assetPath);
                     foreach (string platform in new[] { "Android", "iPhone" })
                         importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                         {
-                            name = platform, overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_4x4,
+                            name = platform, overridden = true, maxTextureSize = 4096,
+                            format = raw ? TextureImporterFormat.RGBA32 : TextureImporterFormat.ASTC_4x4,
                             compressionQuality = (int)UnityEditor.TextureCompressionQuality.Best,
                         });
                     importer.SetPlatformTextureSettings(new TextureImporterPlatformSettings
                     {
-                        name = "Standalone", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.BC7,
+                        name = "Standalone", overridden = true, maxTextureSize = 4096,
+                        format = raw ? TextureImporterFormat.RGBA32 : TextureImporterFormat.BC7,
                         compressionQuality = (int)UnityEditor.TextureCompressionQuality.Normal,
                     });
                 }

@@ -63,6 +63,27 @@ không nguyên là đúng bản máy.
 `characters/` 196, `unclassified/` 46, `maps/` 40, `weapons/` 12, `unclassified/corner/` 6, `unclassified/info/` 4, `skills/` 2,
 `ui/info/` 1, `unclassified/play/` 1, `fonts/font_version` 1, `fonts/libgdx/lsans-15` 1. 9 ảnh `fonts/msdf/*` thêm mipmap.
 
+## Nén GPU
+
+`LicensedTextureImporter` nén mọi ảnh `GameAssets` (trừ `fonts/`): Android, iOS ASTC 4×4, máy tính BC7. Riêng 30 tấm trong
+`TextureFilterSpec.UncompressedFiles` để RGBA32 mọi nền tảng: 6 vũ khí cấp 151 (88900, 89400–89800) và nón, áo nam nữ của 6 bộ 151
+(94400, 94700–95100, 98400, 98700–99200, 74400, 74700–75200, 78400, 78700–79100). Lý do: ASTC 4×4 giữ khoảng hai màu mỗi ô 4×4,
+còn hình đồ 151 vẽ mới có nhiều chi tiết nhỏ trong mỗi ô nên lên điện thoại bị nhoè (người chơi so với Cánh Quỷ 130100 vẫn nét). Đo
+độ lệch màu mỗi ô 4×4 đặc khi xấp xỉ bằng một đường màu (gần cách ASTC một phân vùng): nón 94300 gốc 7,5, nón 94400 14,0; áo 74300
+7,5, áo 74400 20,5; kiếm 89100 8,0, kiếm 89800 24,8, Yển Nguyệt 88900 20,6; Cánh Quỷ 130100 4,9. Nén ASTC 4×4 thật
+(`EditorUtility.CompressTexture`, chất lượng Best) rồi đọc lại thì mất ít hơn ước tính: lệch màu trung bình / PSNR nón 94300 2,46 /
+35,3 dB, nón 94400 2,77 / 34,9; áo 74300 2,70 / 35,4, áo 74400 3,53 / 33,1; kiếm 89100 2,37 / 36,2, kiếm 89800 5,55 / 28,9 (1,3 %
+điểm ảnh lệch quá 24). Nghĩa là nén chỉ làm kiếm Băng Long kém rõ; nón, áo 151 mất gần bằng đồ gốc, còn cảm giác "nét xấu" trong game
+chủ yếu do hình vẽ nhiều chi tiết nhỏ ở cỡ sprite. Chủ game vẫn chọn để cả 30 tấm không nén. Đổi lại:
+- RAM: `CharacterSheets.asset` giữ thẳng mọi tấm nên nạp gói là nạp cả 269 tấm `characters/`; 30 tấm này 45,6 MB RGBA32 thay
+  11,4 MB ASTC, cả bộ từ 54,6 lên khoảng 88,8 MB, luôn nằm trong RAM.
+- Gói tải (LZMA): 30 tấm khoảng 9,6 MB; kho trên máy (LZ4) khoảng 12 MB cho 30 tấm. Người chơi đã có dữ liệu sẽ tải lại gói
+  CharacterSheets (như mọi lần đổi tấm). Không đổi kiểu dữ liệu nên không tăng đời (`ContentSpec.Generation`).
+- Giải mã, LZ4, `EncryptedBundleProvider` làm trên cả gói, không phụ thuộc định dạng ảnh; không chỗ nào trong code đọc điểm ảnh
+  tấm nhân vật (`GetPixel` chỉ ở MapView), không gộp tấm lúc chạy.
+Chưa thử trên máy thật. Tấm vẽ mới sau này có độ lệch cao như vậy
+thì thêm vào danh sách (sửa cả `textureFormat` 3 nền tảng trong `.meta` thành 4 để Library cũ nhập lại).
+
 ## Ảnh dựng lúc chạy
 
 | Texture | Máy | Remake |
