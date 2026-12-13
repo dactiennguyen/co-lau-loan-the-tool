@@ -391,7 +391,11 @@ namespace Games.UI.Screens
         {
             BagDialog.FocusCorners focus = BagDialog.FocusCorners.Make(parent, cellSize);
             focus.gameObject.SetActive(false);
-            CheckinSpinDriver driver = parent.gameObject.AddComponent<CheckinSpinDriver>();
+            // Bộ chạy nằm trên một node con riêng, không gắn vào parent: màn ngang dùng lại "Page" cho mọi tab và Show chỉ xoá con,
+            // gắn vào Page thì bộ chạy cũ còn sống khi sang tab khác (bốn góc đã huỷ) và mỗi lần quay lại Điểm danh thêm một bộ.
+            var host = new GameObject("SpinDriver", typeof(RectTransform));
+            host.transform.SetParent(parent, false);
+            CheckinSpinDriver driver = host.AddComponent<CheckinSpinDriver>();
             driver.Bind(s, focus, cellAt, button, parent);
         }
 
