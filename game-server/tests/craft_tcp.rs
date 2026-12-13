@@ -78,8 +78,8 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     let list = cc::read_craft_list(find(&got, s2c::CRAFT_LIST)).unwrap();
     assert_eq!(list.len(), 27);
-    // Vũ khí Bậc IV: cấp 151, 300.000 Xu, ra vũ khí cấp 151; chủ game chọn 48 + 48 nguyên liệu Bậc 3 (admin production
-    // 12/12; bản trước trên main: Bậc 4, 601 + 607).
+    // Vũ khí Bậc IV: cấp 151, 300.000 Xu, ra vũ khí cấp 151; 48 + 48 nguyên liệu Bậc 4 (chủ game chọn 13/12; admin
+    // production 12/12 dùng Bậc 3, 600 + 606, vài giờ).
     let weapon4 = list.iter().find(|c| c.name == "Vũ khí Bậc IV").unwrap();
     assert_eq!(
         (
@@ -95,8 +95,8 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(
         weapon4.inputs,
         [
-            (600, "Quặng Bậc 3".to_string(), 48),
-            (606, "Gỗ Bậc 3".to_string(), 48)
+            (601, "Quặng Bậc 4".to_string(), 48),
+            (607, "Gỗ Bậc 4".to_string(), 48)
         ]
     );
     // Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền (project đặt): cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.

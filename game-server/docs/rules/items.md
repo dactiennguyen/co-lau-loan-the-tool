@@ -157,7 +157,9 @@ Bảng `it1` của client không có chỉ số: chỉ số do server gốc bố
 
 Luật thuần ở `crates/core/src/gear/`, bảng `[gear]` của `data/world.toml` sinh bằng `tools/items-from-data.py` (11/12: công cụ
 đã chép cả `active_quality`, bộ 6 món và bậc 151; bậc 151 của Nón, Áo, Giày, Nhẫn, Dây chuyền công cụ tính từ bậc 101 × 1,3, `GEAR151`; `--gear` chỉ viết lại vùng này và ra đúng vùng hiện tại. Sửa số thì sửa
-`SUBS`, `PLUS`, `RANGE` rồi chạy `--gear`, đừng sửa tay vùng này). Số đo:
+`SUBS`, `PLUS`, `RANGE` rồi chạy `--gear`, đừng sửa tay vùng này). **Từ 13/12 cả 30 `[[gear.kinds]]` trong world.toml là số
+chủ game chọn trong admin production** (khoá `gear`), khác số đo dưới đây ở mọi bậc; `--gear` sẽ ghi đè về số game gốc, nên
+đừng chạy lại mà không chép lại số của admin. Bảng dưới là số đo game gốc và luật project đặt ban đầu. Số đo:
 log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo uuid), 145 món bậc 101 ở Chợ trời 30/11.
 
 - **Mã bốc** (`roll`, u32): mỗi trang bị có một mã, lưu trong túi, ô trang bị, thư, Chợ trời (migration 0017) và đi
@@ -193,8 +195,12 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   thân pháp (Giày Hỏa Phượng: sinh lực 292), Dạ Liên, Âu Cơ nội lực, Lạc Hồng thể lực) [project đặt], xem chú thích ở
   `data/world.toml`. Phẩm chất nhân như mọi bậc. Trần cường hoá +16 (`smith.plus_cap`, món cấp trên 100), Đổi hệ 10 Linh
   Châu (dòng `min_level = 101` của `smith.reelement` áp cho cả 151), phí và đá nâng cấp không theo bậc: không cần dòng mới
-  (project đặt: Bậc IV dùng chung các số của Bậc III). Test: `tier_151_weapons_roll_the_tier_101_ranges_times_1_3`,
-  `tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3`.
+  (project đặt: Bậc IV dùng chung các số của Bậc III). **Từ 13/12 world.toml theo admin production** (chủ game chọn), không
+  còn × 1,3: Vũ khí tấn công 37–51, phụ 24–48, chí mạng 4–7; Nón, Giày phòng thủ 25–38, Áo 33–48, Nhẫn, Dây Chuyền tấn công
+  27–40; không dòng luôn có, mọi dòng phụ bốc theo weight (Nón, Giày thuộc tính 16–31, sinh lực 140–281; Áo thuộc tính 16–21,
+  sinh lực 281–562; Nhẫn, Dây Chuyền thuộc tính 31–47, sinh lực 281–421, chí mạng 3–5 / 4–7). Chỉ số cố định của món (mã 0)
+  ở trên vẫn là số × 1,3 cũ, nằm ngoài khoảng mới ở vài dòng. Cộng `+N` bậc 151 vẫn = bậc 101 × 1,3. Test:
+  `tier_151_weapons_roll_the_owners_ranges`, `tier_151_set_gear_rolls_the_owners_ranges`.
 
 - **Phẩm chất** nhân cả khoảng chính, phụ và phần cường hoá: Quý × 1,15, Sử Thi × 1,30, làm tròn [Đo: 638/638 bản
   ghi; phần cường hoá theo phẩm chất suy từ một Nón Sử Thi +12 và một Nhẫn Quý +0…+8 của bản alpha].

@@ -865,7 +865,7 @@ fn level_mail_patch_checks_levels_and_items() {
 fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     let def = cat();
     let rows = levels::rows_of(&def);
-    assert_eq!(rows.len(), 251);
+    assert_eq!(rows.len(), 300, "cấp tối đa 300 (chủ game chọn 13/12)");
     assert_eq!(
         (rows[0], rows[2]),
         (
@@ -876,17 +876,17 @@ fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     assert_eq!(levels::table_of(&rows).unwrap(), def.level_exp);
     assert!(warnings(LEVEL_EXP, &def, &def).is_empty());
 
-    // Cấp 3 cần 300 (mặc định 150), thêm cấp 252 cần 5.000.000.
+    // Cấp 3 cần 300 (mặc định 150), thêm cấp 301 cần 5.000.000.
     let mut next_rows = rows.clone();
     next_rows[2].exp = 300;
     next_rows.push(LevelExpRow {
-        level: 252,
+        level: 301,
         exp: 5_000_000,
     });
     let next = patched(&def, &def, &Patch::LevelExp(next_rows.clone())).unwrap();
-    assert_eq!(next.max_level(), 252);
+    assert_eq!(next.max_level(), 301);
     assert_eq!(next.exp_to_next(3), 300);
-    assert_eq!(next.exp_to_next(252), 5_000_000);
+    assert_eq!(next.exp_to_next(301), 5_000_000);
     assert_eq!(next.level_exp[3], def.level_exp[3] + 150);
     assert_eq!(
         Patch::current(LEVEL_EXP, &next, &def).unwrap(),
@@ -899,11 +899,11 @@ fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     assert!(d.iter().any(|c| c.path == "[level=3].exp"), "{d:?}");
     assert!(
         d.iter()
-            .any(|c| c.path == "[level=252].exp" && c.before.is_none()),
+            .any(|c| c.path == "[level=301].exp" && c.before.is_none()),
         "{d:?}"
     );
     let w = warnings(LEVEL_EXP, &next, &def);
-    assert!(w.iter().any(|x| x.contains("cấp tối đa 252")), "{w:?}");
+    assert!(w.iter().any(|x| x.contains("cấp tối đa 301")), "{w:?}");
     assert!(
         w.iter().any(|x| x.contains("cấp 3 150 → 300 (200%)")),
         "{w:?}"

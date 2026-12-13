@@ -208,7 +208,8 @@ fn data_matches_the_original_game() {
 
 #[test]
 fn data_matches_the_owner_table() {
-    // world.toml: bảng chủ game chọn (admin production 12/12), khác bảng gốc ở `original`.
+    // world.toml: bảng chủ game chọn (admin production 12/12; cấp 30 thêm Tẩy Tủy Đan, cấp 40 thêm Tẩy Kinh Đan từ 13/12),
+    // khác bảng gốc ở `original`.
     let cat = Catalog::builtin();
     let r = &cat.welfare;
     assert_eq!(r.day, vec![gift(0, &[(7, 1)]); 8]);
@@ -234,8 +235,16 @@ fn data_matches_the_owner_table() {
         own(&[
             (303, 10, "10.000 Xu khóa, 20 Đá cấp 2, 5 Trứng Gà"),
             (304, 21, "20.000 Xu khóa, 10 Đá cấp 4, 10 Trứng Gà"),
-            (305, 30, "30.000 Xu khóa, 15 Đá cấp 4, 15 Trứng Gà"),
-            (306, 40, "40.000 Xu khóa, 20 Đá cấp 4, 20 Trứng Gà"),
+            (
+                305,
+                30,
+                "30.000 Xu khóa, 15 Đá cấp 4, 15 Trứng Gà, 1 Tẩy Tủy Đan"
+            ),
+            (
+                306,
+                40,
+                "40.000 Xu khóa, 20 Đá cấp 4, 20 Trứng Gà, 1 Tẩy Kinh Đan"
+            ),
             (307, 51, "50.000 Xu khóa, 1 Bùa bảo vệ sơ cấp, 25 Đá cấp 5"),
             (308, 75, "1 Bùa bảo vệ trung cấp, 40 Đá cấp 5"),
             (309, 101, "2 Bùa bảo vệ trung cấp, 50 Đá cấp 5"),

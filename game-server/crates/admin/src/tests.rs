@@ -4879,16 +4879,16 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         assert_eq!(row["overridden"], false);
     }
 
-    // Bảng EXP: cấp 3 cần 300, thêm cấp 252.
+    // Bảng EXP: cấp 3 cần 300, thêm cấp 301.
     let path = "/api/v1/admin/config/level_exp";
     let g = get(&app, path).await.json();
     assert_eq!(g["value"], g["default"]);
     let rows = g["value"].as_array().unwrap().clone();
-    assert_eq!(rows.len(), 251);
+    assert_eq!(rows.len(), 300);
     assert_eq!(rows[0], json!({ "level": 1, "exp": 50 }));
     let mut up = rows.clone();
     up[2]["exp"] = json!(300);
-    up.push(json!({ "level": 252, "exp": 9_000_000 }));
+    up.push(json!({ "level": 301, "exp": 9_000_000 }));
     let r = call(
         &app,
         Method::PUT,
@@ -4898,12 +4898,12 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     .await;
     assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
     assert!(r.text.contains("[level=3].exp"), "{}", r.text);
-    assert!(r.text.contains("cấp tối đa 252"), "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 251, "thử trước không đổi gì");
+    assert!(r.text.contains("cấp tối đa 301"), "{}", r.text);
+    assert_eq!(shared.cat().max_level(), 300, "thử trước không đổi gì");
     let r = call(&app, Method::PUT, path, Some(json!({ "value": up }))).await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
     let v1 = r.json()["version"].as_u64().unwrap();
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
     assert_eq!(shared.cat().exp_to_next(3), 300);
     // Sai: cấp không liền nhau.
     let mut gap = up.clone();
@@ -4912,10 +4912,10 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.text.contains("dòng 5 phải là cấp 5"), "{}", r.text);
 
-    // Có người cấp 252: không về mặc định (251) được, cũng không hạ xuống 240.
+    // Có người cấp 301: không về mặc định (300) được, cũng không hạ xuống 240.
     let id = new_player(store.as_ref(), &shared.cat(), "toplevel01", "CaoNhat").await;
     store
-        .update_player(id, Box::new(|p| p.character.level = 252))
+        .update_player(id, Box::new(|p| p.character.level = 301))
         .await
         .unwrap();
     let r = delete(&app, &format!("{path}?dryRun=true")).await;
@@ -4924,7 +4924,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         r.json()["problems"][0]
             .as_str()
             .unwrap()
-            .contains("cấp tối đa mới 251 thấp hơn cấp 252 của nhân vật CaoNhat"),
+            .contains("cấp tối đa mới 300 thấp hơn cấp 301 của nhân vật CaoNhat"),
         "{}",
         r.text
     );
@@ -4937,7 +4937,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     )
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
     // Người đó về cấp 200: về mặc định được.
     store
         .update_player(id, Box::new(|p| p.character.level = 200))
@@ -4948,7 +4948,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert_eq!(shared.cat().level_exp, def.level_exp);
     let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
 
     // Chợ trời: phí chợ 10%, bán 1 giờ.
     let path = "/api/v1/admin/config/market";
@@ -4980,7 +4980,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         .await
         .unwrap()
         .is_empty());
-    assert_eq!(again.cat().max_level(), 252);
+    assert_eq!(again.cat().max_level(), 301);
     assert_eq!(again.cat().market.fee_percent, 10);
     let r = delete(&app, path).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
