@@ -110,8 +110,8 @@ có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở Si
 Trang `/donate` dựng ảnh QR qua `img.vietqr.io` từ BIN, số tài khoản, số tiền và `memo`. Web không hiện lịch sử donate
 (chủ game chọn 08/12): `donations` chỉ dùng để biết lần đã nhận mà hiện lời cảm ơn (lần mới, lần đang chờ chuyển sang
 `done`, hay lần `done` chưa quá 15 phút lúc mở trang). Ô số tiền nhận tới 1.000.000.000 (trên mức đó server ghi `failed`).
-Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhập), dải ở đầu `/tai-khoan`, nút nổi góc màn hình (không có ở
-`/donate`); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
+Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhập), dải ở đầu `/tai-khoan`, nút nổi giữa mép phải, dưới Zalo và Facebook (không có ở
+`/donate`; chưa đăng nhập thì dẫn sang Đăng nhập rồi quay lại); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
 
 ## Trang quản trị
 

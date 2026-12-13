@@ -25,7 +25,7 @@ Biến môi trường (đều không bắt buộc):
 
 Nút "Nhận mã quà" ở hero dẫn tới nhóm Zalo, nếu chưa có thì tới link cộng đồng đầu tiên có, chưa có link nào thì tới câu hỏi về mã quà ở phần Hỏi đáp. Nút tải chưa có link thì ghi "Sắp ra mắt" và không bấm được; ô mạng xã hội chưa có link thì mờ đi. Biến `NEXT_PUBLIC_*` được nhúng lúc `npm run build`, đổi link phải build lại.
 
-Zalo và Facebook còn có nút nổi cố định ở góc phải dưới trên mọi trang (`FloatingSocial.tsx`, Zalo to hơn, nằm dưới, có vòng sóng); thanh trên không còn ô Zalo. Trang chủ mời vào nhóm Zalo bằng một hộp (`ZaloInvite.tsx`) hiện sau 1,2 s: mỗi lần mở trang (tab) một lần (`sessionStorage`), đã bấm "Vào nhóm Zalo" thì không hiện nữa (`localStorage`); đóng bằng Để sau, X, Esc hay bấm ra ngoài.
+Zalo và Facebook còn có nút nổi cố định giữa mép phải (theo chiều cao màn hình) trên mọi trang (`FloatingSocial.tsx`, Zalo trên cùng, to hơn, có vòng sóng); thanh trên không còn ô Zalo. Trang chủ mời vào nhóm Zalo bằng một hộp (`ZaloInvite.tsx`) hiện sau 1,2 s: mỗi lần mở trang (tab) một lần (`sessionStorage`), đã bấm "Vào nhóm Zalo" thì không hiện nữa (`localStorage`); đóng bằng Để sau, X, Esc hay bấm ra ngoài.
 
 ## Đăng ký, đăng nhập, tài khoản
 
@@ -40,8 +40,8 @@ Các trang gọi API công khai của game-server cùng tên miền (`/api/v1/..
 | `/tai-khoan` (`AccountView.tsx`, `noindex`) | đọc `/api/v1/account/me`: thông tin tài khoản, nhân vật (cấp, hệ, tiền, bản đồ, đang trong game); 401 thì sang `/dang-nhap`; nút Đăng xuất; dải Donate ở đầu trang (lời mời + nút tới `/donate`, ẩn khi donate tắt) |
 | `/donate` (`DonateView.tsx`, `noindex`) | Donate: đọc `/api/v1/donate/config` và `/donate/mine`; chọn số tiền (mức gợi ý hay số khác), mã VietQR (`img.vietqr.io`, `.svg` vì `.png` chuyển hướng không có CORS) có sẵn số tiền + nội dung chuyển khoản của tài khoản, nút Chép, Lưu ảnh QR; hiện mã thì hỏi lại `/mine` mỗi 5 s trong 10 phút (thẻ ẩn thì dừng, mở lại thì hỏi ngay), lần mới hay lần đang chờ chuyển sang "Đã nhận" thì hiện lời cảm ơn (mở trang khi lần vừa nhận chưa quá 15 phút cũng cảm ơn; đã cảm ơn thì nhớ trong `sessionStorage`). Số tiền 1 tỉ trở xuống; mức gợi ý không cần là bội của bước. Không hiện lịch sử donate. Chưa đăng nhập thì sang `/dang-nhap?next=/donate`; tắt thì báo "Donate chưa mở". Trang chỉ gọi là donate, không nhắc tiền trong game |
 
-Thanh trên cùng hiện "Đăng nhập" + "Đăng ký", đã đăng nhập thì "Donate" + "Tài khoản". Nút nổi góc phải có thêm
-Donate (trên Facebook, Zalo; không hiện ở chính `/donate`). Nút Donate ở thanh trên, nút nổi và dải ở `/tai-khoan` chỉ hiện khi
+Thanh trên cùng hiện "Đăng nhập" + "Đăng ký", đã đăng nhập thì "Donate" + "Tài khoản". Nút nổi mép phải có thêm
+Donate (dưới Zalo, Facebook; không hiện ở chính `/donate`; chưa đăng nhập thì dẫn sang `/dang-nhap?next=/donate`). Nút Donate ở thanh trên, nút nổi và dải ở `/tai-khoan` chỉ hiện khi
 donate đang mở (`useDonateOpen.ts`: `/donate/config` gọi một lần cho cả trang). Nút Donate (`DonateButton.tsx`) và nút nổi có tim
 đập, vệt sáng lướt qua (tắt khi giảm chuyển động). `/dang-nhap?next=…` xong thì về `next` (chỉ đường tương đối cùng trang, kiểm cả
 kết quả sau khi gộp `.`/`..`, `safeNext` trong
