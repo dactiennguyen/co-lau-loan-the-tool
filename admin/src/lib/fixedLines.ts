@@ -1,4 +1,4 @@
-import type { CraftOutput, FixedLine, LineSlot, StatKey } from '@/types'
+import type { CraftOutput, FixedLine, LineSlot, RandomStat, StatKey } from '@/types'
 
 /** Trần một dòng chỉ số cố định của món chế (`craft::config::FIXED_LINE_MAX`). */
 export const FIXED_LINE_MAX = 100_000
@@ -102,6 +102,74 @@ export function slotWarnings(o: CraftOutput, elements: number[]): { slot: number
     })
   }
   return out
+}
+
+/** Bộ mặc định của dòng ngẫu nhiên mới: năm chỉ số gốc như Băng Kiếm trong world.toml. */
+export const BASE_POOL: StatKey[] = ['power', 'agility', 'inner', 'vitality', 'defense']
+
+/**
+ * Khoảng số chung của một bộ bốc: khoảng của chỉ số đầu; `mixed` khi các chỉ số trong bộ có khoảng khác nhau (bản lưu từ
+ * trước, sửa ô chung sẽ đặt lại cho mọi chỉ số).
+ */
+export function poolRange(pool: RandomStat[]): { min: number; max: number; mixed: boolean } {
+  const first = pool[0] ?? { min: 1, max: 1 }
+  return { min: first.min, max: first.max, mixed: pool.some((r) => r.min !== first.min || r.max !== first.max) }
+}
+
+/**
+ * Bộ bốc mới từ các chỉ số được chọn: chỉ số đã có giữ chỗ cũ trong bộ (thứ tự bộ góp vào cách bốc, đổi chỗ sẽ đổi dòng
+ * ngẫu nhiên của món đã chế), chỉ số mới thêm vào cuối theo `order`. Có `range` thì mọi chỉ số lấy khoảng đó; không thì chỉ
+ * số đã có giữ khoảng cũ, chỉ số mới lấy khoảng chung ([`poolRange`]).
+ */
+export function poolOf(old: RandomStat[], stats: StatKey[], order: StatKey[], range?: { min: number; max: number }): RandomStat[] {
+  const shared = range ?? poolRange(old)
+  const kept = old.filter((r) => stats.includes(r.stat)).map((r) => (range ? { ...r, min: range.min, max: range.max } : r))
+  const added = order
+    .filter((st) => stats.includes(st) && !old.some((r) => r.stat === st))
+    .map((stat) => ({ stat, min: shared.min, max: shared.max }))
+  return [...kept, ...added]
+}
+
+/** Số đầu của một dòng (để dòng mới lấy cùng số). */
+function valueOf(s: LineSlot): number {
+  if (s.kind === 'fixed') return s.value
+  if (s.kind === 'element') return s.lines[0]?.value ?? 1
+  return s.pool[0]?.min ?? 1
+}
+
+/**
+ * Dòng ngẫu nhiên thêm mới: chép bộ và số của dòng ngẫu nhiên cuối cùng; chưa có dòng ngẫu nhiên thì bộ năm chỉ số gốc với
+ * số của dòng cuối (dòng ngẫu nhiên sau tự bỏ chỉ số dòng trước đã lấy, nên chép nguyên bộ là đúng ý "bốc trong chỉ số còn
+ * lại").
+ */
+export function newRandomSlot(slots: LineSlot[]): LineSlot {
+  const last = [...slots].reverse().find((s) => s.kind === 'random')
+  if (last?.kind === 'random' && last.pool.length) return { kind: 'random', pool: last.pool.map((r) => ({ ...r })) }
+  const v = slots.length ? valueOf(slots[slots.length - 1]) : 1
+  return { kind: 'random', pool: BASE_POOL.map((stat) => ({ stat, min: v, max: v })) }
+}
+
+/**
+ * Dòng ngẫu nhiên thứ `slot` ở món hệ `element`: các chỉ số có thể bốc (bộ trừ chỉ số dòng cố định, theo hệ của hệ đó), các
+ * chỉ số bị bỏ vì đã có ở dòng khác (kèm số dòng, tính từ 1) và số dòng ngẫu nhiên đứng trước (mỗi dòng đó lấy thêm một chỉ
+ * số trong bộ trước khi dòng này bốc).
+ */
+export function slotPreview(
+  o: CraftOutput,
+  slot: number,
+  element: number,
+): { pick: StatKey[]; skipped: { stat: StatKey; line: number }[]; randomBefore: number[] } {
+  const slots = slotsOf(o)
+  const s = slots[slot]
+  if (s?.kind !== 'random') return { pick: [], skipped: [], randomBefore: [] }
+  const taken = new Map<StatKey, number>()
+  slots.forEach((x, i) => {
+    const stat = x.kind === 'fixed' ? x.stat : x.kind === 'element' ? x.lines.find((l) => l.element === element)?.stat : undefined
+    if (stat && !taken.has(stat)) taken.set(stat, i + 1)
+  })
+  const skipped = s.pool.flatMap((r) => (taken.has(r.stat) ? [{ stat: r.stat, line: taken.get(r.stat)! }] : []))
+  const randomBefore = slots.slice(0, slot).flatMap((x, i) => (x.kind === 'random' ? [i + 1] : []))
+  return { pick: s.pool.map((r) => r.stat).filter((st) => !taken.has(st)), skipped, randomBefore }
 }
 
 /** Tắt bốc chỉ số (`roll`): bỏ luôn hệ theo nhân vật và chỉ số do công thức đặt, vì server chỉ nhận chúng khi có `roll`. */

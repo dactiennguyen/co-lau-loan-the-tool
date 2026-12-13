@@ -1,7 +1,19 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { CraftOutput } from '@/types'
-import { fixedLinesOf, hasFixedLines, slotProblems, slotWarnings, slotsOf, withSlots, withoutRoll } from './fixedLines.ts'
+import {
+  fixedLinesOf,
+  hasFixedLines,
+  newRandomSlot,
+  poolOf,
+  poolRange,
+  slotPreview,
+  slotProblems,
+  slotWarnings,
+  slotsOf,
+  withSlots,
+  withoutRoll,
+} from './fixedLines.ts'
 
 /** Băng Kiếm lưu theo cách cũ (bản sửa `crafts` trên production trước khi có `slots`). */
 const old: CraftOutput = {
@@ -88,4 +100,51 @@ test('cảnh báo dòng ngẫu nhiên có thể không bốc được ở một 
   assert.deepEqual(slotWarnings(withSlots(ice, [one, one]), [1]), [{ slot: 1, element: 1 }])
   const other = { kind: 'random', pool: [{ stat: 'crit', min: 1, max: 1 }] } as const
   assert.deepEqual(slotWarnings(withSlots(ice, [one, other]), [1]), [])
+})
+
+test('bộ bốc: tích thêm giữ chỗ cũ, số chung đặt cho mọi chỉ số, nhận ra bộ có số khác nhau', () => {
+  const order = ['attack', 'power', 'agility', 'inner', 'vitality', 'defense'] as const
+  const pool = [
+    { stat: 'inner' as const, min: 22, max: 22 },
+    { stat: 'agility' as const, min: 22, max: 22 },
+  ]
+  assert.deepEqual(poolRange(pool), { min: 22, max: 22, mixed: false })
+  // Tích thêm Cường lực, bỏ Thân pháp: Nội lực giữ chỗ đầu, chỉ số mới lấy số chung, xếp cuối.
+  assert.deepEqual(poolOf(pool, ['inner', 'power'], [...order]), [
+    { stat: 'inner', min: 22, max: 22 },
+    { stat: 'power', min: 22, max: 22 },
+  ])
+  const mixed = [...pool, { stat: 'attack' as const, min: 1, max: 1 }]
+  assert.equal(poolRange(mixed).mixed, true)
+  assert.deepEqual(
+    poolOf(mixed, ['inner', 'agility', 'attack'], [...order], { min: 20, max: 25 }).map((r) => [r.stat, r.min, r.max]),
+    [
+      ['inner', 20, 25],
+      ['agility', 20, 25],
+      ['attack', 20, 25],
+    ],
+  )
+})
+
+test('thêm dòng ngẫu nhiên chép bộ của dòng ngẫu nhiên cuối, chưa có thì năm chỉ số gốc với số của dòng cuối', () => {
+  const slots = slotsOf(ice)
+  const added = newRandomSlot(slots)
+  assert.deepEqual(added, slots[2])
+  assert.notEqual(added.kind === 'random' && added.pool, slots[2].kind === 'random' && slots[2].pool, 'bản sao, không dùng chung')
+  assert.deepEqual(newRandomSlot(slots.slice(0, 2)), {
+    kind: 'random',
+    pool: ['power', 'agility', 'inner', 'vitality', 'defense'].map((stat) => ({ stat, min: 22, max: 22 })),
+  })
+})
+
+test('xem trước dòng ngẫu nhiên từng hệ: bỏ chỉ số dòng cố định và theo hệ, nói dòng ngẫu nhiên phía trên', () => {
+  const two = slotsOf(ice).slice(0, 2)
+  const three = [...two, newRandomSlot(two)]
+  const four = withSlots(ice, [...three, newRandomSlot(three)])
+  const fire = slotPreview(four, 3, 1)
+  assert.deepEqual(fire.pick, ['agility', 'inner', 'vitality', 'defense'])
+  assert.deepEqual(fire.skipped, [{ stat: 'power', line: 2 }])
+  assert.deepEqual(fire.randomBefore, [3])
+  assert.deepEqual(slotPreview(four, 2, 4).randomBefore, [])
+  assert.deepEqual(slotPreview(four, 0, 1), { pick: [], skipped: [], randomBefore: [] }, 'dòng không ngẫu nhiên')
 })

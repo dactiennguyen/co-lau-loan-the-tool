@@ -1,9 +1,23 @@
-import { Button, Segmented, Select, Space, Switch, Typography } from 'antd'
+import { Button, Checkbox, Segmented, Select, Space, Switch, Typography } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ElementTag } from '@/components/GameCells'
 import { Hint, IntInput } from '@/components/config/fields'
 import { ELEMENTS, STAT_LABELS } from '@/lib/constants'
-import { FIXED_LINE_MAX, SLOTS_MAX, hasFixedLines, slotProblems, slotWarnings, slotsOf, withSlots, type SlotProblem } from '@/lib/fixedLines'
+import {
+  BASE_POOL,
+  FIXED_LINE_MAX,
+  SLOTS_MAX,
+  hasFixedLines,
+  newRandomSlot,
+  poolOf,
+  poolRange,
+  slotPreview,
+  slotProblems,
+  slotWarnings,
+  slotsOf,
+  withSlots,
+  type SlotProblem,
+} from '@/lib/fixedLines'
 import type { CraftOutput, ElementLine, LineSlot, RandomStat, StatKey } from '@/types'
 
 /** Chỉ số cộng số thẳng của trang bị (dòng % chỉ dành cho thú cưng, cánh). */
@@ -11,6 +25,8 @@ const STAT_OPTIONS = (['attack', 'power', 'agility', 'inner', 'vitality', 'defen
   value,
   label: STAT_LABELS[value],
 }))
+
+const STAT_ORDER = STAT_OPTIONS.map((o) => o.value)
 
 const ELEMENT_IDS = Object.keys(ELEMENTS).map(Number)
 
@@ -49,7 +65,7 @@ function withKind(s: LineSlot, kind: Kind): LineSlot {
   const { stat, value } = firstOf(s)
   if (kind === 'fixed') return { kind, stat, value }
   if (kind === 'element') return { kind, lines: ELEMENT_IDS.map((element) => ({ element, stat, value })) }
-  return { kind, pool: [{ stat, min: value, max: value }] }
+  return { kind, pool: BASE_POOL.map((st) => ({ stat: st, min: value, max: value })) }
 }
 
 function StatSelect({ label, value, onChange, allowClear }: { label: string; value?: StatKey; onChange: (v?: StatKey) => void; allowClear?: boolean }) {
@@ -96,26 +112,66 @@ function ElementEditor({ n, value, onChange }: { n: number; value: ElementLine[]
   )
 }
 
-/** Dòng ngẫu nhiên: bộ chỉ số bốc được, mỗi chỉ số một khoảng số từ–đến. */
-function PoolEditor({ n, value, onChange }: { n: number; value: RandomStat[]; onChange: (v: RandomStat[]) => void }) {
-  const set = (i: number, r: RandomStat) => onChange(value.map((x, j) => (j === i ? r : x)))
-  const free = STAT_OPTIONS.find((o) => !value.some((r) => r.stat === o.value))?.value
+/**
+ * Dòng ngẫu nhiên: tích các chỉ số có thể bốc và một khoảng số chung (hai ô bằng nhau = số cố định), rồi xem trước từng hệ
+ * bốc được chỉ số nào sau khi bỏ chỉ số đã có ở dòng khác.
+ */
+function PoolEditor({ n, index, output, value, onChange }: { n: number; index: number; output: CraftOutput; value: RandomStat[]; onChange: (v: RandomStat[]) => void }) {
+  const range = poolRange(value)
+  const stats = value.map((r) => r.stat)
+  // Ô số báo từng phím gõ: sửa "từ" vượt "đến" thì kéo "đến" lên theo (gõ 2 rồi 22 vẫn ra 22–22); sửa "đến" không kéo "từ"
+  // xuống (gõ 3 rồi 30 sẽ làm mất "từ"), "đến" < "từ" thì báo đỏ như server.
+  const setRange = (min: number, max: number) => onChange(poolOf(value, stats, STAT_ORDER, { min, max }))
   return (
     <Space orientation="vertical" size={4}>
-      {value.map((r, i) => (
-        <Space key={i} size={6}>
-          <StatSelect label={`Dòng ${n}: chỉ số bốc ${i + 1}`} value={r.stat} onChange={(stat) => stat && set(i, { ...r, stat })} />
-          <Num label={`Dòng ${n}, ${STAT_LABELS[r.stat]}: từ`} value={r.min} onChange={(min) => set(i, { ...r, min })} />
-          <Typography.Text type="secondary">đến</Typography.Text>
-          <Num label={`Dòng ${n}, ${STAT_LABELS[r.stat]}: đến`} value={r.max} onChange={(max) => set(i, { ...r, max })} />
-          <Button size="small" type="text" danger aria-label={`Dòng ${n}: bỏ ${STAT_LABELS[r.stat]}`} icon={<DeleteOutlined />} onClick={() => onChange(value.filter((_, j) => j !== i))} />
-        </Space>
-      ))}
-      {free && (
-        <Button size="small" type="dashed" icon={<PlusOutlined />} onClick={() => onChange([...value, { stat: free, min: 1, max: 1 }])}>
-          Thêm chỉ số bốc
-        </Button>
+      <Typography.Text type="secondary">Bốc 1 chỉ số trong các chỉ số được tích:</Typography.Text>
+      <Checkbox.Group<StatKey>
+        aria-label={`Dòng ${n}: chỉ số bốc`}
+        options={STAT_OPTIONS}
+        value={stats}
+        onChange={(v) => onChange(poolOf(value, v, STAT_ORDER))}
+      />
+      <Space size={6} wrap>
+        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+          Số
+        </Typography.Text>
+        <Num label={`Dòng ${n}: số từ`} value={range.min} onChange={(min) => setRange(min, Math.max(min, range.max))} />
+        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+          đến
+        </Typography.Text>
+        <Num label={`Dòng ${n}: số đến`} value={range.max} onChange={(max) => setRange(range.min, max)} />
+      </Space>
+      <Typography.Text type="secondary">Hai ô bằng nhau thì luôn ra đúng số đó.</Typography.Text>
+      {range.mixed && (
+        <Hint>
+          Các chỉ số đang có số khác nhau ({value.map((r) => `${STAT_LABELS[r.stat]} ${r.min}–${r.max}`).join(', ')}); sửa ô Số sẽ đặt
+          chung cho mọi chỉ số.
+        </Hint>
       )}
+      {value.length > 0 &&
+        ELEMENT_IDS.map((element) => {
+          const p = slotPreview(output, index, element)
+          return (
+            <Space key={element} size={6} wrap>
+              <span style={{ display: 'inline-block', width: 56 }}>
+                <ElementTag element={element} />
+              </span>
+              {p.pick.length ? (
+                <Typography.Text>
+                  bốc 1 trong {p.pick.map((st) => STAT_LABELS[st]).join(', ')}
+                  {p.randomBefore.length > 0 && `, trừ chỉ số dòng ${p.randomBefore.join(', ')} đã bốc`}
+                </Typography.Text>
+              ) : (
+                <Typography.Text type="danger">không còn chỉ số nào để bốc, món hệ này thiếu dòng {n}</Typography.Text>
+              )}
+              {p.skipped.length > 0 && (
+                <Typography.Text type="secondary">
+                  (bỏ {p.skipped.map((x) => `${STAT_LABELS[x.stat]}: đã có ở dòng ${x.line}`).join(', ')})
+                </Typography.Text>
+              )}
+            </Space>
+          )
+        })}
     </Space>
   )
 }
@@ -123,6 +179,7 @@ function PoolEditor({ n, value, onChange }: { n: number; value: RandomStat[]; on
 function SlotRow({
   index,
   count,
+  output,
   slot,
   onChange,
   onMove,
@@ -130,6 +187,7 @@ function SlotRow({
 }: {
   index: number
   count: number
+  output: CraftOutput
   slot: LineSlot
   onChange: (s: LineSlot) => void
   onMove: (to: number) => void
@@ -153,7 +211,7 @@ function SlotRow({
           </Space>
         )}
         {slot.kind === 'element' && <ElementEditor n={n} value={slot.lines} onChange={(lines) => onChange({ ...slot, lines })} />}
-        {slot.kind === 'random' && <PoolEditor n={n} value={slot.pool} onChange={(pool) => onChange({ ...slot, pool })} />}
+        {slot.kind === 'random' && <PoolEditor n={n} index={index} output={output} value={slot.pool} onChange={(pool) => onChange({ ...slot, pool })} />}
       </div>
     </div>
   )
@@ -198,6 +256,7 @@ export function FixedLinesEditor({ value, onChange }: { value: CraftOutput; onCh
               key={i}
               index={i}
               count={slots.length}
+              output={value}
               slot={slot}
               onChange={(s) => set(slots.map((x, j) => (j === i ? s : x)))}
               onMove={(to) => move(i, to)}
@@ -210,7 +269,7 @@ export function FixedLinesEditor({ value, onChange }: { value: CraftOutput; onCh
               type="dashed"
               icon={<PlusOutlined />}
               style={{ alignSelf: 'flex-start' }}
-              onClick={() => set([...slots, { kind: 'random', pool: [{ stat: 'vitality', min: 1, max: 1 }] }])}
+              onClick={() => set([...slots, newRandomSlot(slots)])}
             >
               Thêm dòng
             </Button>
@@ -223,8 +282,10 @@ export function FixedLinesEditor({ value, onChange }: { value: CraftOutput; onCh
             </Hint>
           )}
           <Hint>
-            Thứ tự dòng là thứ tự người chơi thấy, tối đa {SLOTS_MAX} dòng. Dòng ngẫu nhiên bốc một chỉ số trong bộ của nó, mỗi chỉ số
-            cùng cơ hội, số đều trong khoảng từ–đến, bỏ chỉ số đã có ở dòng khác. Mỗi món chế ra giữ dòng ngẫu nhiên của nó; Đổi hệ giữ
+            Thứ tự dòng là thứ tự người chơi thấy, tối đa {SLOTS_MAX} dòng. Dòng ngẫu nhiên bốc một chỉ số trong các chỉ số được tích,
+            mỗi chỉ số cùng cơ hội, số đều trong khoảng từ–đến, tự bỏ chỉ số đã có ở dòng khác (kể cả dòng ngẫu nhiên phía trên), nên
+            muốn &quot;dòng 4 bốc trong chỉ số còn lại&quot; thì tích cùng bộ với dòng 3. Thêm dòng sẽ chép bộ và số của dòng ngẫu nhiên
+            cuối. Mỗi món chế ra giữ dòng ngẫu nhiên của nó; Đổi hệ giữ
             dòng ngẫu nhiên trừ dòng trùng chỉ số của hệ mới. Món chế trước khi có dòng ngẫu nhiên được bốc khi người chơi vào game. Thêm,
             bỏ, đổi chỗ một dòng hay sửa bộ của dòng ngẫu nhiên trước có thể đổi dòng ngẫu nhiên sau trên mọi món đã chế.
           </Hint>
