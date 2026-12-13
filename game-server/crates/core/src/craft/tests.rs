@@ -308,8 +308,18 @@ fn refusals_change_nothing() {
     let mut p = at_smith(&cat, 30, 1_000, &[(592, 24), (610, 24)]);
     p.character.xu_khoa = 1_000;
     assert_eq!(refuse(&mut p, 1, 1), GameError::from(CraftError::LackGear));
-    // Băng Kiếm thiếu Kim: câu chung, nguyên liệu theo thứ tự công thức (chủ game lưu Huyết, Kim, Băng Tâm, admin
-    // production 12/12).
+    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt). Băng Tâm tìm theo mã:
+    // chủ game lưu Huyết Thạch đầu (admin production 12/12).
+    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 50), (10, 50)]);
+    assert_eq!(
+        refuse(&mut p, ICE_SWORD, 1),
+        GameError::from(CraftError::NeedMore {
+            need: 50,
+            item: "Băng Tâm".into(),
+            have: 2
+        })
+    );
+    // Thiếu Kim: câu chung, nguyên liệu theo thứ tự công thức.
     let mut p = at_smith(&cat, 60, 0, &[(21, 50), (9, 49), (10, 50)]);
     assert_eq!(
         refuse(&mut p, ICE_SWORD, 1),
@@ -331,17 +341,6 @@ fn refusals_change_nothing() {
     }));
     // Lấy hết nguyên liệu thì có ô trống: túi 42/42 vẫn chế được.
     assert!(craft(&cat, &mut full, 2, 1, 1, &mut Outcome::default()).is_ok());
-    // Băng Kiếm [Đo CR1]: "Cần 20 Băng Tâm (đang có 2)"; từ 12/12 công thức cần 50 (project đặt). Để cuối: `lacking()` lấy
-    // nguyên liệu đầu (`inputs[0]`) làm Băng Tâm, mà chủ game lưu Huyết Thạch đầu nên câu này hỏng (lỗi code, chưa sửa).
-    let mut p = at_smith(&cat, 60, 0, &[(21, 2), (9, 50), (10, 50)]);
-    assert_eq!(
-        refuse(&mut p, ICE_SWORD, 1),
-        GameError::from(CraftError::NeedMore {
-            need: 50,
-            item: "Băng Tâm".into(),
-            have: 2
-        })
-    );
 }
 
 #[test]

@@ -214,6 +214,10 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let b = store.bag(c.id).await.unwrap();
     assert!(b.iter().find(|x| x.item_id == shoes[0]).unwrap().locked);
 
+    // Băng Kiếm (mã 25) thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12, project đặt].
+    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(25, 1)).await;
+    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
+    assert_eq!(notices(&got), ["Cần 50 Băng Tâm (đang có 2)"]);
     // Đổi Băng Tâm (16) không còn.
     let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(16, 1)).await;
     assert_eq!(notices(&got), ["Không có công thức này"]);
@@ -229,21 +233,6 @@ async fn craft_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = exchange(&mut r, &mut w, c2s::CRAFT_LIST, &[]).await;
     assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_LIST));
     assert!(notices(&got)[0].starts_with("Hãy lại gần"));
-
-    // Băng Kiếm (mã 25, admin production 12/12; trước là 15) thiếu Băng Tâm [Đo CR1 lời; công thức cần 50 từ 12/12,
-    // project đặt]. Để cuối: `lacking()` lấy nguyên liệu đầu làm Băng Tâm, mà chủ game lưu Huyết Thạch đầu nên câu này
-    // hỏng (lỗi code, chưa sửa).
-    let got = exchange(
-        &mut r,
-        &mut w,
-        c2s::MOVE,
-        &client::move_to(SMITH.0, SMITH.1),
-    )
-    .await;
-    assert!(got.is_empty());
-    let got = exchange(&mut r, &mut w, c2s::CRAFT, &cc::craft(25, 1)).await;
-    assert!(got.iter().all(|f| f.opcode != s2c::CRAFT_RESULT));
-    assert_eq!(notices(&got), ["Cần 50 Băng Tâm (đang có 2)"]);
 }
 
 #[tokio::test]
