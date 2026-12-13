@@ -41,8 +41,12 @@ namespace Games.Core.Net
         /// cũ nào đổi byte.
         /// 16 (cùng đợt, máu người khác; game-server/docs/rules/multiplayer.md#máu-người-khác-thấy): khối người chơi (Players, PlayerEnter,
         /// người trong DuelStart, WatchStart, ArenaMatchFound) thêm <c>u32 máu, u32 máu tối đa</c> sau <c>u8 hướng</c>; S2C PlayerHp 58.
+        /// 17 (Chợ trời bán bằng Xu hoặc Ken, khác game gốc, chủ game chọn 13/12; game-server/docs/rules/market.md#bán-bằng-ken):
+        /// C2S MarketSell 92 thêm <c>u8 tiền</c> (0 Xu, 2 Ken) ở cuối; mỗi dòng S2C MarketPage 91 thêm <c>u8 tiền</c> sau <c>u64 giá</c>;
+        /// S2C MarketInfo 90 thêm <c>u8 bật bán Ken, u64 giá Ken thấp nhất, u64 giá Ken cao nhất, u8 phí chợ Ken %</c> ở cuối. Gói cũ
+        /// đổi byte: server và bản Game phải lên cùng lúc.
         /// </summary>
-        public const int ProtocolVersion = 16;
+        public const int ProtocolVersion = 17;
 
         /// <summary>Client gửi lên server.</summary>
         public static class C2S

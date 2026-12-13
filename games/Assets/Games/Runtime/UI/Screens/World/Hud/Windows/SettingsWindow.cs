@@ -156,8 +156,8 @@ namespace Games.UI.Screens
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height);
         }
 
-        /// <summary>Bề rộng chữ (đơn vị stage) đo ở tỉ lệ 1 như <c>NpcDialog.Wrap</c>: không lệch theo <c>Canvas.scaleFactor</c> lúc dựng
-        /// (<see cref="TextWidth"/> dùng <c>preferredWidth</c>, lệch khi canvas đổi tỉ lệ sau khi dựng, ví dụ mock dọc).</summary>
+        /// <summary>Bề rộng chữ (đơn vị stage) đo ở tỉ lệ 1 như <c>NpcDialog.Wrap</c>: không lệch theo <c>Canvas.scaleFactor</c> lúc dựng.
+        /// Giữ tỉ lệ 1 (không dùng <see cref="UiKit.TextWidth"/> đo ở tỉ lệ 4) vì các mốc thanh trượt đã khớp gốc theo số đo này.</summary>
         static float ScaleFreeWidth(Text t)
         {
             TextGenerationSettings set = t.GetGenerationSettings(Vector2.zero);

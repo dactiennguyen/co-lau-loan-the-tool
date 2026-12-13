@@ -3317,7 +3317,7 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     let now = game_core::common::time::now_ms();
     for (id, price) in [(a, 5_000), (b, 9_000)] {
         store
-            .market_list(&cat, id, 0, 1, price, now)
+            .market_list(&cat, id, 0, 1, price, game_core::wallet::Currency::Xu, now)
             .await
             .unwrap()
             .unwrap();
@@ -3332,6 +3332,13 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     };
     let r = get(&app, "/api/v1/admin/market/listings").await;
     assert_eq!(sellers(&r), ["LocBinh", "LocAn"], "mới nhất trước");
+    assert_eq!(r.json()["items"][0]["currency"], "xu");
+    let r = get(&app, "/api/v1/admin/market/listings?currency=luong").await;
+    assert_eq!(total(&r), 0, "chưa có tin Ken");
+    let r = get(&app, "/api/v1/admin/market/listings?currency=xu").await;
+    assert_eq!(total(&r), 2);
+    let r = get(&app, "/api/v1/admin/market/listings?currency=vang").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
     let r = get(&app, "/api/v1/admin/market/listings?sort=price").await;
     assert_eq!(sellers(&r), ["LocAn", "LocBinh"]);
     let r = get(&app, "/api/v1/admin/market/listings?minPrice=6000").await;

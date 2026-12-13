@@ -73,7 +73,10 @@ namespace Games.UI.Specs
         {
             public static string Title => L.T("market.sell.title");
             public static string Quantity => L.T("market.sell.quantity");
-            public static string Price => L.T("market.sell.price");
+            /// <summary>"Giá bán (Xu)" / "Giá bán (Ken)": tên tiền đang chọn (<c>MailMarketText.CurrencyName</c>).</summary>
+            public static string Price(string currency) => L.F("market.sell.price", ("currency", currency));
+            /// <summary>Nhãn hàng chọn tiền Xu/Ken (khác game gốc, chủ game chọn 13/12; chỉ hiện khi server bật bán bằng Ken).</summary>
+            public static string Currency => L.T("market.sell.currency");
             public static string PriceHint => L.T("market.sell.price_hint");
             public const string Minus = "-", Plus = "+";
             public static string Max => L.T("common.text.max");
@@ -88,6 +91,8 @@ namespace Games.UI.Specs
             public const float RowTop = 12, RowH = 36, StepW = 40, FieldW = 80, FieldPad = 6, MaxW = 76, MaxPad = 8;
             public const float PriceLabelTop = 12, PriceTop = 4, PriceH = 44;
             public const int PriceMaxLength = 13;
+            /// <summary>Hàng chọn tiền (của project): cao như hàng Số lượng, hai nút cạnh nhau bên phải nhãn.</summary>
+            public const float CurrencyTop = 12, CurrencyW = 90, CurrencyGap = 8, KenNoteTop = 2;
             public const float FeeTop = 6, NoteTop = 4;
             public const float ButtonsTop = 14, ButtonW = 120, ButtonH = 40, ButtonGap = 12;
             public const float LabelSize = 14, FieldSize = 18, NoteSize = 14, ButtonSize = 16;
@@ -109,6 +114,12 @@ namespace Games.UI.Specs
             public const float XuGap = 1, XuY = 25.5f, XuW = 22, XuH = 21;
             public static readonly Rect Time = new Rect(187, 5, 200, 22);
             public static readonly Rect Withdraw = new Rect(300, 30, 86, 30);
+            /// <summary>
+            /// Tên người bán ở góc dưới phải thẻ (của project, chủ game chọn 13/12; game gốc chỉ hiện trong khung chi tiết): cùng hàng
+            /// giá, canh phải theo mép phải chữ giờ (<see cref="Time"/>), bắt đầu sau đồng tiền + <see cref="SellerGap"/>, dài quá thì cắt "…".
+            /// </summary>
+            public const float SellerY = 25, SellerH = 22, SellerGap = 8, SellerSize = 14;
+            public const string SellerEllipsis = "…";
             public const float ContentPad = 31.5f;
         }
 

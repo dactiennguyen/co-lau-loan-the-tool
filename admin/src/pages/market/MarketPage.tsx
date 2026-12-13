@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Space, Table, Tag, type TableColumnsType } from 'antd'
+import { Alert, App, Button, Card, Segmented, Space, Table, Tag, type TableColumnsType } from 'antd'
 import { PAGE_SIZE } from '@/lib/constants'
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons'
 import { AdminMarketService } from '@/services/adminMarket.service'
-import { ItemLinesCell, ItemNameCell, Money } from '@/components/GameCells'
+import { ItemLinesCell, ItemNameCell, MONEY, Money } from '@/components/GameCells'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import type { Listing } from '@/types'
@@ -13,7 +13,22 @@ import { DebouncedInput, FilterBar, FilterField, RangeInput, TriState } from '@/
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { Guarded } from '@/components/Guarded'
 
-const SCHEMA = { item: 'number', seller: 'string', minPrice: 'number', maxPrice: 'number', expired: 'bool', sort: 'string' } as const
+const SCHEMA = {
+  item: 'number',
+  seller: 'string',
+  minPrice: 'number',
+  maxPrice: 'number',
+  expired: 'bool',
+  sort: 'string',
+  currency: 'string',
+} as const
+
+/** Lọc theo tiền của giá (bán bằng Ken: khác game gốc, chủ game chọn 13/12). */
+const CURRENCIES = [
+  { value: '', label: 'Mọi tiền' },
+  { value: 'xu', label: 'Xu' },
+  { value: 'luong', label: 'Ken' },
+]
 
 export function MarketPage() {
   const { message, modal } = App.useApp()
@@ -34,7 +49,7 @@ export function MarketPage() {
   function confirmRemove(l: Listing) {
     modal.confirm({
       title: 'Gỡ tin Chợ trời?',
-      content: `${l.item.name} ×${l.item.qty} của ${l.seller} (giá ${formatCount(l.price)} Xu). Món được gửi trả về hòm thư người bán.`,
+      content: `${l.item.name} ×${l.item.qty} của ${l.seller} (giá ${formatCount(l.price)} ${MONEY[l.currency].label}). Món được gửi trả về hòm thư người bán.`,
       okText: 'Gỡ',
       okButtonProps: { danger: true },
       cancelText: 'Huỷ',
@@ -54,13 +69,13 @@ export function MarketPage() {
     { title: 'Món', key: 'item', render: (_, l) => <ItemNameCell it={l.item} /> },
     { title: 'Chỉ số', key: 'lines', render: (_, l) => <ItemLinesCell it={l.item} /> },
     {
-      title: 'Giá (Xu)',
+      title: 'Giá',
       dataIndex: 'price',
       key: 'price',
       align: 'right',
       sorter: true,
       sortOrder: sort === 'price' ? 'ascend' : sort === '-price' ? 'descend' : null,
-      render: (v: number) => <Money kind="xu" value={v} />,
+      render: (v: number, l) => <Money kind={l.currency} value={v} label />,
     },
     { title: 'Người bán', key: 'seller', render: (_, l) => <Link to={`/players/${l.sellerId}`}>{l.seller}</Link> },
     { title: 'Đăng lúc', dataIndex: 'listedAt', render: formatTime },
@@ -111,7 +126,10 @@ export function MarketPage() {
           <FilterField label="Người bán">
             <DebouncedInput search value={f.values.seller} onChange={(seller) => f.set({ seller })} placeholder="Tiền tố tên…" width={200} />
           </FilterField>
-          <FilterField label="Giá (Xu)">
+          <FilterField label="Tiền">
+            <Segmented value={f.values.currency ?? ''} options={CURRENCIES} onChange={(v) => f.set({ currency: v ? String(v) : undefined })} />
+          </FilterField>
+          <FilterField label="Giá">
             <RangeInput min={f.values.minPrice} max={f.values.maxPrice} step={1000} onChange={(minPrice, maxPrice) => f.set({ minPrice, maxPrice })} />
           </FilterField>
           <FilterField label="Hạn">

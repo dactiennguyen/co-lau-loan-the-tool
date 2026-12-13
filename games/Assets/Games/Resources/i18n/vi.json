@@ -21,6 +21,7 @@
       "yes": "Có"
     },
     "currency": {
+      "ken": "Ken",
       "xu": "Xu",
       "xu_locked": "Xu khóa"
     },
@@ -34,6 +35,7 @@
       "bag_full": "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
       "lost_connection": "Mất kết nối máy chủ",
       "not_connected": "Chưa nối máy chủ",
+      "not_enough_ken": "Không đủ Ken để thực hiện",
       "not_enough_xu": "Không đủ Xu để thực hiện",
       "timeout": "Máy chủ chưa phản hồi. Vui lòng thử lại!"
     },
@@ -1150,10 +1152,10 @@
   },
   "market": {
     "ask": {
-      "buy": "Mua {name} với giá {price} Xu?",
+      "buy": "Mua {name} với giá {price} {currency}?",
       "cancel": "Thu hồi {name} về hành trang?",
       "extend": "Gia hạn {name} thêm {hours} giờ, phí {fee} Xu?",
-      "sell": "Đăng bán {name} với giá {price} Xu? Phí đăng bán {fee} Xu."
+      "sell": "Đăng bán {name} với giá {price} {currency}? Phí đăng bán {fee} Xu."
     },
     "button": {
       "buy": "Mua",
@@ -1166,6 +1168,10 @@
       "price": "Giá bán",
       "seller": "Người bán",
       "time_left": "Thời gian còn"
+    },
+    "error": {
+      "bad_price": "Giá bán phải từ {min} tới {max} {currency}",
+      "ken_off": "Chợ trời đang tạm ngừng rao bán bằng Ken"
     },
     "list": {
       "empty": "Chưa có vật phẩm nào.",
@@ -1188,11 +1194,13 @@
       "no_match": "Không có vật phẩm nào khớp."
     },
     "sell": {
+      "currency": "Bán bằng",
       "fee": "Phí đăng bán ",
       "fee_end": " giờ",
       "fee_mid": " Xu, bán trong ",
+      "ken_fee": "Bán bằng Ken: phí chợ {percent}%, giá {min} – {max} Ken",
       "pick_prompt": "Chọn vật phẩm trong hành trang để rao bán",
-      "price": "Giá bán (Xu)",
+      "price": "Giá bán ({currency})",
       "price_hint": "Nhập giá",
       "quantity": "Số lượng",
       "title": "Rao bán"

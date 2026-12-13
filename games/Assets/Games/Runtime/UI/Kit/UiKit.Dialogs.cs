@@ -120,8 +120,8 @@ namespace Games.UI
             float bodyH = AskLayout.BodyHeight(AskLayout.Lines(b, bodyW));
             Text ButtonLabel(string text) => UiKit.Txt(block.transform, "Label", text, TextStyle.Heading(DialogSpec.Notice.ButtonFont, UiColor.Of(Palette.White), TextAnchor.MiddleCenter).Outlined(DialogSpec.Notice.ButtonOutline, UiColor.Of(Palette.Black)), 0, 0, 0, DialogSpec.Ask.ButtonH, Edge.TL);
             Text yesText = ButtonLabel(yes), noText = ButtonLabel(no);
-            float yesW = AskLayout.ButtonWidth(yesText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
-            float noW = AskLayout.ButtonWidth(noText.preferredWidth / HudStageSpec.Scale, DialogSpec.Ask.NoUp, DialogSpec.Ask.NoDown);
+            float yesW = AskLayout.ButtonWidth(TextWidth(yesText), DialogSpec.Ask.YesUp, DialogSpec.Ask.YesDown);
+            float noW = AskLayout.ButtonWidth(TextWidth(noText), DialogSpec.Ask.NoUp, DialogSpec.Ask.NoDown);
             AskBox box = AskLayout.Layout(stageW, stageH, bodyH, yesW, noW);
             if (shift != Vector2.zero)
             {
@@ -254,9 +254,9 @@ namespace Games.UI
             t.text = text;
             if (portrait) t.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Put(t.rectTransform, Edge.TL, 0, 0, maxW - ToastSpec.TextPad, ToastSpec.MeasureHeight);
-            float textW = Mathf.Ceil(Mathf.Min(t.preferredWidth / HudStageSpec.Scale, maxW - ToastSpec.TextPad));
+            float textW = Mathf.Ceil(Mathf.Min(TextWidth(t), maxW - ToastSpec.TextPad));
             // Chữ chưa chạm tối đa thì game gốc không ngắt (rộng = ceil(chữ) + 168): khi dọc giữ một dòng, khỏi ngắt vì làm tròn điểm ảnh.
-            if (portrait && t.preferredWidth / HudStageSpec.Scale < maxW - ToastSpec.TextPad) t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            if (portrait && TextWidth(t) < maxW - ToastSpec.TextPad) t.horizontalOverflow = HorizontalWrapMode.Overflow;
             float w = Mathf.Max(ToastSpec.MinWidth, Mathf.Min(maxW, textW + ToastSpec.TextPad));
             UiKit.Put(t.rectTransform, Edge.TL, ToastSpec.TextLeft, 0, w - ToastSpec.TextPad, ToastSpec.InitialTextHeight);
             float textH = Mathf.Ceil(t.preferredHeight / HudStageSpec.Scale);

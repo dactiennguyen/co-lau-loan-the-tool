@@ -105,7 +105,10 @@ namespace Games.Core.Market
                 MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q));
         }
 
-        public bool Sell(int slot, int quantity, ulong price) => _send(Opcodes.C2S.MarketSell, MarketMessages.Sell(slot, quantity, price));
+        /// <summary>Đăng bán với giá <paramref name="price"/> bằng <paramref name="currency"/> (<see cref="MarketCurrency.Xu"/> hay
+        /// <see cref="MarketCurrency.Ken"/>); server kiểm khoảng giá, phí đăng (luôn Xu).</summary>
+        public bool Sell(int slot, int quantity, ulong price, int currency = MarketCurrency.Xu) =>
+            _send(Opcodes.C2S.MarketSell, MarketMessages.Sell(slot, quantity, price, currency));
         public bool Buy(ulong id) => _send(Opcodes.C2S.MarketBuy, MarketMessages.ListingId(id));
         public bool Cancel(ulong id) => _send(Opcodes.C2S.MarketCancel, MarketMessages.ListingId(id));
         public bool Extend(ulong id) => _send(Opcodes.C2S.MarketExtend, MarketMessages.ListingId(id));

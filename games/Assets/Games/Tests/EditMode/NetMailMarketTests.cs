@@ -136,27 +136,35 @@ namespace Games.Tests
             Assert.IsTrue(market.Buy(11));
             Assert.IsTrue(market.Cancel(12));
             Assert.IsTrue(market.Extend(12));
+            Assert.IsTrue(market.Sell(5, 1, 200, MarketCurrency.Ken));
             CollectionAssert.AreEqual(new[]
             {
                 Opcodes.C2S.MarketOpen, Opcodes.C2S.MarketPage, Opcodes.C2S.MarketSell, Opcodes.C2S.MarketBuy, Opcodes.C2S.MarketCancel,
-                Opcodes.C2S.MarketExtend,
+                Opcodes.C2S.MarketExtend, Opcodes.C2S.MarketSell,
             }, rig.Sent.Select(x => x.op).ToArray());
             Assert.AreEqual((3, 1), MarketMessages.PageRequest(rig.Sent[1].payload), "trang từ 1");
-            Assert.AreEqual((4, 2, 5000ul), MarketMessages.Sell(rig.Sent[2].payload));
+            Assert.AreEqual((4, 2, 5000ul, MarketCurrency.Xu), MarketMessages.Sell(rig.Sent[2].payload), "mặc định Xu");
+            Assert.AreEqual((5, 1, 200ul, MarketCurrency.Ken), MarketMessages.Sell(rig.Sent[6].payload));
 
-            var info = new MarketInfo { Rules = "Luật", Fee = 1000, Hours = 24, FeePercent = 5, MinPrice = 1000, MaxPrice = 100_000_000, MaxListings = 20 };
+            var info = new MarketInfo
+            {
+                Rules = "Luật", Fee = 1000, Hours = 24, FeePercent = 5, MinPrice = 1000, MaxPrice = 100_000_000, MaxListings = 20,
+                KenEnabled = true, KenMinPrice = 1, KenMaxPrice = 100_000, KenFeePercent = 7,
+            };
             info.Categories.Add((0, "Vũ Khí", 3));
             rig.Push(Opcodes.S2C.MarketInfo, MarketMessages.Info(info));
             Assert.AreEqual("Luật", market.Info.Rules);
+            Assert.AreEqual((true, 1ul, 100_000ul, 7), (market.Info.KenEnabled, market.Info.KenMinPrice, market.Info.KenMaxPrice, market.Info.KenFeePercent));
 
             var browse = new MarketPageData { Category = 0, Name = "Vũ Khí", Pages = 2, Page = 1 };
             browse.Rows.Add(new MarketListing { Id = 11, ItemId = 3, Name = "Kiếm gỗ", Seller = "A", Price = 2000, ExpiresAt = 99 });
-            browse.Rows.Add(new MarketListing { Id = 13, ItemId = 3, Name = "Kiếm gỗ", Seller = "B", Price = 3000, ExpiresAt = 99 });
+            browse.Rows.Add(new MarketListing { Id = 13, ItemId = 3, Name = "Kiếm gỗ", Seller = "B", Price = 30, Currency = MarketCurrency.Ken, ExpiresAt = 99 });
             rig.Push(Opcodes.S2C.MarketPage, MarketMessages.PageData(browse));
             var mine = new MarketPageData { Category = MarketMessages.Mine, Name = "Đang bán" };
             mine.Rows.Add(new MarketListing { Id = 12, ItemId = 1, Name = "Bình máu nhỏ", Seller = "Tôi", Price = 1000 });
             rig.Push(Opcodes.S2C.MarketPage, MarketMessages.PageData(mine));
             Assert.AreEqual((2, 1), (market.Browse.Rows.Count, market.Mine.Rows.Count), "mục 255 vào Đang bán, mục khác vào Mua");
+            Assert.AreEqual(MarketCurrency.Ken, market.Browse.Rows[1].Currency, "tin Ken");
 
             rig.Sent.Clear();
             rig.Push(Opcodes.S2C.MarketListed, MarketMessages.Listed(14, 4, 2));

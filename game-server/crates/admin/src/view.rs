@@ -1313,6 +1313,8 @@ pub struct ListingOut {
     pub id: u64,
     pub item: ItemOut,
     pub price: u64,
+    /// Tiền của giá: `xu` hay `luong` (Ken).
+    pub currency: String,
     pub seller_id: i64,
     pub seller: String,
     pub listed_at: u64,
@@ -1334,6 +1336,7 @@ pub fn listing_out(cat: &Catalog, l: &Listing, now: u64) -> ListingOut {
             (i.plus, i.element, i.quality, i.roll),
         ),
         price: l.price,
+        currency: super::economy::currency_key(l.currency).into(),
         seller_id: l.seller_id,
         seller: l.seller.clone(),
         listed_at: l.listed_at,
@@ -1358,8 +1361,10 @@ pub(crate) struct MarketQ {
     max_price: Option<u64>,
     /// `true` chỉ tin đã hết hạn (chưa trả về), `false` chỉ tin còn hạn.
     expired: Option<bool>,
-    /// `new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước).
+    /// `new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước); theo giá thì tin Xu trước rồi tin Ken.
     sort: Option<String>,
+    /// `xu` hay `luong` (Ken): chỉ tin bán bằng tiền đó; bỏ trống là mọi tin.
+    currency: Option<String>,
 }
 
 /// Tin đang bán (cả tin hết hạn chưa trả về); lọc theo món, người bán, khoảng giá, hết hạn.
@@ -1393,6 +1398,10 @@ pub(crate) async fn market(
             }))
         }
     };
+    let currency = match q.currency.as_deref().map(str::trim) {
+        None | Some("") => None,
+        c => Some(super::economy::currency(c)?),
+    };
     let now = a.now();
     let filter = ListingFilter {
         item: q.item,
@@ -1400,6 +1409,7 @@ pub(crate) async fn market(
         min_price: q.min_price,
         max_price: q.max_price,
         expired: q.expired,
+        currency,
         now,
         sort,
     };

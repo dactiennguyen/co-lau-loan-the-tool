@@ -6,6 +6,14 @@ namespace Games.UI.Specs
     // docs/app/code-sources.md#runtimeuikituikitcs
     public static class UiKitSpec
     {
+        /// <summary>
+        /// Tỉ lệ điểm ảnh tối thiểu để đo bề rộng chữ (<c>UiKit.TextWidth</c>) [project đặt, 13/12]. Phông động dựng chữ ở
+        /// cỡ <c>fontSize × Canvas.scaleFactor</c> rồi làm tròn bước từng chữ theo điểm ảnh: đo ở tỉ lệ nhỏ thì hụt (mock dọc dựng
+        /// cửa sổ lúc canvas còn tỉ lệ 0,37: "Giá: 1.800.000" đo 98 đơn vị thay vì 119, đồng tiền đè lên số). Đo ở tỉ lệ ≥ 4 thì sai
+        /// dưới 1 % so với chữ vẽ ra ở tỉ lệ thật (~1,8–2,2 trên máy).
+        /// </summary>
+        public const float TextMeasureScale = 4;
+
         public static class ThemeColors
         {
             public const uint Background = 0xFF14171F;

@@ -172,8 +172,9 @@ const alerts: AlertRow[] = [
     hours: 72,
     trades: 6,
     marketXu: 42_000_000,
+    marketLuong: 300,
     partners: [
-      { characterId: 103, name: "Kiếm Khách", ips: ["113.161.4.20"], market: 4, marketXu: 42_000_000, mails: 2, mailItems: 15, lastAt: Date.now() - H },
+      { characterId: 103, name: "Kiếm Khách", ips: ["113.161.4.20"], market: 4, marketXu: 42_000_000, marketLuong: 300, mails: 2, mailItems: 15, lastAt: Date.now() - H },
     ],
   }),
   row(7, "same_ip", 103, "Kiếm Khách", "high", "new", 15 * 60_000, {

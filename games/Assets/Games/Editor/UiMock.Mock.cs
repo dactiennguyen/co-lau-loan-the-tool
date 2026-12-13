@@ -20,6 +20,7 @@ namespace Games.EditorTools
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
+            "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
             "mock-whisper",
         };
 
@@ -218,6 +219,18 @@ namespace Games.EditorTools
                     hud.Open("mail");
                     ClickDeep(root, "Gửi thư");
                     break;
+                case "mock-market-raoban-ken":
+                    // Bán bằng Ken (khác game gốc, chủ game chọn 13/12): Chọn món ở tab Bán, bấm nút Ken ở hàng chọn tiền, gõ giá 250.
+                    hud.Open("market-sell");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "BagGrid"), "Item 4");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "ItemInfo"), Games.Core.Text.L.T("common.button.choose"));
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "CurrencyRow"), Games.Core.Text.L.T("common.currency.ken"));
+                    await Task.Delay(100);
+                    FindDeep(FindDeep(root, "SellDialog"), "Price").GetComponentInChildren<UnityEngine.UI.InputField>(true).text = "250";
+                    break;
                 case "mock-market-raoban":
                 case "mock-market-raoban-one":
                 case "mock-market-sell-info":
@@ -247,11 +260,25 @@ namespace Games.EditorTools
                     ClickDeep(root, "SearchSort");
                     break;
                 }
+                case "mock-market-buy-ken":
+                    // Hỏi lại trước khi mua tin Ken: "Mua … với giá 350 Ken?" (món thứ 3 của chợ giả là tin Ken).
+                    hud.Open("market");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "Rows"), "Item 2");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "MarketInfo"), Games.Core.Text.L.T("market.button.buy"));
+                    break;
+                case "mock-market-selling":
+                    // Tab Đang bán: tin Xu và tin Ken của mình (MockWorld.Market).
+                    hud.Open("market-selling");
+                    break;
                 case "mock-market-detail":
                 case "mock-market-detail-mine":
-                    hud.Open(name == "mock-market-detail" ? "market" : "market-selling");
+                case "mock-market-detail-ken":
+                    hud.Open(name == "mock-market-detail-mine" ? "market-selling" : "market");
                     await Task.Delay(100);
-                    ClickDeep(FindDeep(root, "Rows"), "Item 0");
+                    // Món thứ 3 của chợ giả là tin bán bằng Ken (MockWorld.Market).
+                    ClickDeep(FindDeep(root, "Rows"), name == "mock-market-detail-ken" ? "Item 2" : "Item 0");
                     break;
                 case "mock-self-add":
                     hud.Open("self-stats");

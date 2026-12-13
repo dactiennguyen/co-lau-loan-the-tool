@@ -513,8 +513,10 @@ pub struct IpTrade {
     pub to_name: String,
     pub via: TradeVia,
     pub count: u64,
-    /// Tổng giá (Chợ trời).
+    /// Tổng giá tin bán bằng Xu (Chợ trời).
     pub xu: u64,
+    /// Tổng giá tin bán bằng Ken (Chợ trời; chủ game chọn 13/12): không cộng vào `xu`.
+    pub luong: u64,
     /// Tổng số món (thư).
     pub items: u64,
     /// IP chung (đã bỏ `same_ip_ignore`), theo thứ tự chữ.
@@ -1037,6 +1039,7 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
         ips: Vec<String>,
         market: u64,
         market_xu: u64,
+        market_luong: u64,
         mails: u64,
         mail_items: u64,
         last_at: u64,
@@ -1055,6 +1058,7 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
                 TradeVia::Market => {
                     p.market += t.count;
                     p.market_xu += t.xu;
+                    p.market_luong += t.luong;
                 }
                 TradeVia::Mail => {
                     p.mails += t.count;
@@ -1075,6 +1079,7 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
         }
         let trades: u64 = partners.iter().map(|(_, p)| p.market + p.mails).sum();
         let xu: u64 = partners.iter().map(|(_, p)| p.market_xu).sum();
+        let luong: u64 = partners.iter().map(|(_, p)| p.market_luong).sum();
         let high = trades >= 5 || (r.transfer_xu_day > 0 && xu >= r.transfer_xu_day);
         let list: Vec<Value> = partners
             .into_iter()
@@ -1082,7 +1087,7 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
                 p.ips.sort();
                 json!({
                     "characterId": id, "name": p.name, "ips": p.ips, "market": p.market,
-                    "marketXu": p.market_xu, "mails": p.mails, "mailItems": p.mail_items, "lastAt": p.last_at,
+                    "marketXu": p.market_xu, "marketLuong": p.market_luong, "mails": p.mails, "mailItems": p.mail_items, "lastAt": p.last_at,
                 })
             })
             .collect();
@@ -1095,7 +1100,8 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
                 Severity::Medium
             },
             evidence: json!({
-                "hours": r.same_ip_window_hours, "trades": trades, "marketXu": xu, "partners": list,
+                "hours": r.same_ip_window_hours, "trades": trades, "marketXu": xu, "marketLuong": luong,
+                "partners": list,
             }),
         });
     }

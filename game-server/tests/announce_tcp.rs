@@ -401,7 +401,15 @@ async fn stats_flow(store: Arc<dyn Store>, tag: &str) {
     for (slot, price) in [(0u8, 20_000u64), (1, 21_000), (2, 19_000), (3, 1_000)] {
         let at = now - 10_000 + slot as u64 * 1_000;
         let l = store
-            .market_list(&cat, s, slot, 1, price, at - 500)
+            .market_list(
+                &cat,
+                s,
+                slot,
+                1,
+                price,
+                game_core::wallet::Currency::Xu,
+                at - 500,
+            )
             .await
             .unwrap()
             .unwrap();

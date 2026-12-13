@@ -6,8 +6,9 @@
 use strum::EnumIter;
 
 use crate::action::Msg;
+use crate::wallet::Currency;
 
-/// `min`, `max` của `BadPrice`: số đã viết thành chữ (`wallet::amount_text`).
+/// `min`, `max` của `BadPrice`: số đã viết thành chữ (`wallet::amount_text`); `currency`: tiền của giá (Xu, Ken).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum MarketError {
     NoCategory,
@@ -18,7 +19,12 @@ pub enum MarketError {
     BadPrice {
         min: String,
         max: String,
+        currency: Currency,
     },
+    /// Mã tiền của MarketSell không phải Xu hay Ken.
+    NoCurrency,
+    /// `luong_enabled` tắt: không đăng bán bằng Ken.
+    LuongOff,
     /// Ô túi trống khi đăng bán.
     NoBagItem,
     NotEnoughQty,
@@ -39,6 +45,8 @@ impl Msg for MarketError {
             Self::NoSort => "market.no_sort",
             Self::QueryTooLong { .. } => "market.query_too_long",
             Self::BadPrice { .. } => "market.bad_price",
+            Self::NoCurrency => "market.no_currency",
+            Self::LuongOff => "market.luong_off",
             Self::NoBagItem => "market.no_bag_item",
             Self::NotEnoughQty => "market.not_enough_qty",
             Self::NotListable => "market.not_listable",
@@ -53,8 +61,10 @@ impl Msg for MarketError {
             Self::QueryTooLong { max } | Self::TooManyListings { max } => {
                 vec![("max", max.to_string())]
             }
-            Self::BadPrice { min, max } => vec![("min", min.clone()), ("max", max.clone())],
+            Self::BadPrice { min, max, .. } => vec![("min", min.clone()), ("max", max.clone())],
             Self::NoCategory
+            | Self::NoCurrency
+            | Self::LuongOff
             | Self::NoSort
             | Self::NoBagItem
             | Self::NotEnoughQty
@@ -63,10 +73,17 @@ impl Msg for MarketError {
             | Self::Gone => Vec::new(),
         }
     }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::BadPrice { currency, .. } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// Tiêu đề và nội dung thư Chợ trời gửi. `item`: tên trong world.toml; `price`, `fee`, `net`: số đã viết thành chữ
-/// (`wallet::amount_text`).
+/// (`wallet::amount_text`); `currency`: tiền của tin (Xu, Ken).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum MarketMail {
     CancelTitle,
@@ -83,6 +100,7 @@ pub enum MarketMail {
         percent: u64,
         fee: String,
         net: String,
+        currency: Currency,
     },
     ExpiredTitle,
     ExpiredBody {
@@ -125,6 +143,7 @@ impl Msg for MarketMail {
                 percent,
                 fee,
                 net,
+                ..
             } => vec![
                 ("item", item.clone()),
                 ("qty", qty.to_string()),
@@ -136,6 +155,13 @@ impl Msg for MarketMail {
             Self::CancelTitle | Self::SoldTitle | Self::ExpiredTitle | Self::RemovedTitle => {
                 Vec::new()
             }
+        }
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::SoldBody { currency, .. } => vec![("currency", Box::new(*currency))],
+            _ => Vec::new(),
         }
     }
 }

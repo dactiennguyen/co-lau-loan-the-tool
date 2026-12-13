@@ -584,7 +584,9 @@ const DROP_ONE = new Set([950]);
 const listings: Listing[] = itemDefs.slice(0, 6).map((d, i) => ({
   id: 900 + i,
   item: item(0, d.id, d.name, { qty: d.stack > 1 ? 10 * (i + 1) : 1, locked: false, plus: d.rollable ? i : 0 }),
-  price: 25_000 * (i + 1),
+  // Tin thứ 3 bán bằng Ken (khác game gốc, chủ game chọn 13/12).
+  price: i === 2 ? 200 : 25_000 * (i + 1),
+  currency: i === 2 ? "luong" : "xu",
   sellerId: rows[i].id,
   seller: rows[i].name,
   listedAt: now - (i + 1) * 3 * H,
@@ -1379,6 +1381,10 @@ const defaults: Record<ConfigKey, unknown> = {
     price_min: 1_000,
     price_max: 100_000_000,
     listings_max: 20,
+    luong_enabled: true,
+    luong_price_min: 1,
+    luong_price_max: 100_000,
+    luong_fee_percent: 5,
   } satisfies MarketRules,
   alerts: ALERT_RULES_DEFAULT,
   donate: DONATE_DEFAULT,
@@ -2613,16 +2619,20 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const [item, lo, hi] = [num("item"), num("minPrice"), num("maxPrice")];
     const seller = q.get("seller") ?? "";
     const exp = q.get("expired");
+    const currency = q.get("currency") || "";
     const hits = listings.filter(
       (l) =>
+        (currency === "" || l.currency === currency) &&
         (item == null || l.item.itemId === item) &&
         startsWithFolded(l.seller, seller) &&
         (lo == null || l.price >= lo) &&
         (hi == null || l.price <= hi) &&
         (exp == null || String(l.expired) === exp),
     );
-    if (q.get("sort") === "price") hits.sort((a, b) => a.price - b.price);
-    if (q.get("sort") === "-price") hits.sort((a, b) => b.price - a.price);
+    // Như server: theo giá thì tin Xu trước rồi tin Ken.
+    const group = (l: Listing) => (l.currency === "luong" ? 1 : 0);
+    if (q.get("sort") === "price") hits.sort((a, b) => group(a) - group(b) || a.price - b.price);
+    if (q.get("sort") === "-price") hits.sort((a, b) => group(a) - group(b) || b.price - a.price);
     return page(hits, q);
   }
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };

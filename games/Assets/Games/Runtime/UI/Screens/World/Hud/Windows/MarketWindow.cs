@@ -4,6 +4,7 @@ using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Mail;
+using Games.Core.Market;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -302,7 +303,22 @@ namespace Games.UI.Screens
             return true;
         }
 
-        void SellDialog(HudState s, int slot)
+        /// <summary>Khoảng giá của tiền <paramref name="currency"/> theo luật server (<see cref="MarketState"/>); max 0 = chưa biết.</summary>
+        internal static (long min, long max) SellRange(MarketState m, int currency) =>
+            currency == MarketCurrency.Ken ? (m.KenMinPrice, m.KenMaxPrice) : (m.MinPrice, m.MaxPrice);
+
+        /// <summary>Tiền dùng ở hộp Đăng bán: Ken chỉ khi server bật bán bằng Ken và người chơi đã chọn, còn lại Xu.</summary>
+        internal static int SellCurrencyOf(MarketState m) =>
+            m.KenEnabled && m.SellCurrency == MarketCurrency.Ken ? MarketCurrency.Ken : MarketCurrency.Xu;
+
+        /// <summary>Kiểm giá trên máy trước khi gửi (server kiểm lại): "" khi được, không thì câu báo như MarketError::BadPrice.</summary>
+        internal static string CheckSellPrice(MarketState m, int currency, long price)
+        {
+            (long min, long max) = SellRange(m, currency);
+            return MarketCurrency.InRange(price, min, max) ? "" : MailMarketText.BadPrice(Math.Max(1, min), max, currency);
+        }
+
+        void SellDialog(HudState s, int slot, int keepQuantity = 1, string keepPrice = "")
         {
             ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
             if (CurrentRoot == null || it == null) return;
@@ -318,13 +334,22 @@ namespace Games.UI.Screens
             go.AddComponent<UiModal>();
             void CloseDialog() => UnityEngine.Object.Destroy(go);
 
+            // Bán bằng Ken (khác game gốc, chủ game chọn 13/12): hàng chọn Xu/Ken chỉ khi server bật; đổi tiền thì dựng lại hộp, giữ số lượng, giá.
+            bool choose = s.Market.KenEnabled;
+            int currency = SellCurrencyOf(s.Market);
+            (long minPrice, long maxPrice) = SellRange(s.Market, currency);
             float lh = SellSpec.LabelSize * SellSpec.LineScale;
             string fee = s.Market.ListFee >= 0 ? SellSpec.Fee + Dots(s.Market.ListFee) + SellSpec.FeeMid + s.Market.ListHours + SellSpec.FeeEnd : "";
             float feeTop = fee.Length > 0 ? SellSpec.FeeTop : 0, feeH = fee.Length > 0 ? lh : 0;
             float noteH = string.IsNullOrEmpty(s.Market.SellNote) ? 0 : SellSpec.NoteSize * SellSpec.LineScale;
-            float y1 = SellSpec.ItemTop, y2 = y1 + SellSpec.ItemSize + SellSpec.RowTop, y3 = y2 + SellSpec.RowH + SellSpec.PriceLabelTop;
+            string kenNote = currency == MarketCurrency.Ken ? MailMarketText.KenFeeLine(s.Market.KenFeePercent, Math.Max(1, minPrice), maxPrice) : "";
+            float kenH = kenNote.Length > 0 ? SellSpec.KenNoteTop + SellSpec.NoteSize * SellSpec.LineScale : 0;
+            // Chồng 1 cái: hàng Số lượng ẩn (vẫn giữ chỗ như trước), hàng chọn tiền nằm vào chỗ đó; chồng nhiều: thêm một hàng dưới Số lượng.
+            float curH = choose && stack > 1 ? SellSpec.RowH + SellSpec.CurrencyTop : 0;
+            float y1 = SellSpec.ItemTop, y2 = y1 + SellSpec.ItemSize + SellSpec.RowTop, yc = y2 + SellSpec.RowH + SellSpec.CurrencyTop;
+            float y3 = y2 + SellSpec.RowH + curH + SellSpec.PriceLabelTop;
             float y4 = y3 + lh + SellSpec.PriceTop, y5 = y4 + SellSpec.PriceH + feeTop, y6 = y5 + feeH + SellSpec.NoteTop;
-            float y7 = y6 + noteH + SellSpec.ButtonsTop, contentH = y7 + SellSpec.ButtonH;
+            float y7 = y6 + noteH + kenH + SellSpec.ButtonsTop, contentH = y7 + SellSpec.ButtonH;
             float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
             float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
             if (StageMode.Portrait)
@@ -363,7 +388,7 @@ namespace Games.UI.Screens
                 quantity = SellQuantity(n, stack);
                 count.text = quantity.ToString();
             }
-            SetQuantity(1);
+            SetQuantity(keepQuantity);
             count.onEndEdit.AddListener(t => SetQuantity(int.TryParse(t, out int n) ? n : quantity));
             SkinBtn(row, SellSpec.Minus, HudFrameSpec.Button.Blue, labelW, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity - 1), SellSpec.ButtonSize);
             float plusX = labelW + SellSpec.StepW + SellSpec.FieldPad * 2 + SellSpec.FieldW;
@@ -372,18 +397,47 @@ namespace Games.UI.Screens
                 SellSpec.ButtonSize);
             row.gameObject.SetActive(stack > 1);
 
-            UiKit.Txt(c, "PriceLabel", SellSpec.Price, TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, y3, SellSpec.ContentW, lh);
-            InputField price = Field(c, "Price", SellSpec.PriceHint, SellSpec.PriceMaxLength, 0, y4, SellSpec.ContentW, SellSpec.PriceH);
+            InputField price = null;
+            if (choose)
+            {
+                RectTransform cur = UiKit.Node(c, "CurrencyRow", 0, stack > 1 ? yc : y2, SellSpec.ContentW, SellSpec.RowH);
+                UiKit.Txt(cur, "CurrencyLabel", SellSpec.Currency, TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, 0, labelW, SellSpec.RowH);
+                void Pick(int next)
+                {
+                    if (next == currency) return;
+                    s.Market.SellCurrency = next;
+                    SellDialog(s, slot, quantity, price != null ? price.text : "");
+                }
+                float cx = labelW;
+                foreach (int option in new[] { MarketCurrency.Xu, MarketCurrency.Ken })
+                {
+                    SkinBtn(cur, MailMarketText.CurrencyName(option), option == currency ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray, cx, 0,
+                        SellSpec.CurrencyW, SellSpec.RowH, () => Pick(option), SellSpec.ButtonSize);
+                    cx += SellSpec.CurrencyW + SellSpec.CurrencyGap;
+                }
+            }
+            UiKit.Txt(c, "PriceLabel", SellSpec.Price(MailMarketText.CurrencyName(currency)), TextStyle.Heading(SellSpec.LabelSize, Ink, TextAnchor.MiddleLeft), 0, y3, SellSpec.ContentW, lh);
+            price = Field(c, "Price", SellSpec.PriceHint, maxPrice > 0 ? MarketCurrency.Digits(maxPrice) : SellSpec.PriceMaxLength, 0, y4, SellSpec.ContentW, SellSpec.PriceH);
             price.textComponent.fontSize = Mathf.RoundToInt(SellSpec.FieldSize * HudStageSpec.Scale);
             price.contentType = InputField.ContentType.IntegerNumber;
+            if (!string.IsNullOrEmpty(keepPrice)) price.text = keepPrice.Length > price.characterLimit && price.characterLimit > 0 ? keepPrice.Substring(0, price.characterLimit) : keepPrice;
             if (fee.Length > 0) UiKit.Txt(c, "Fee", fee, TextStyle.Heading(SellSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft).Wrapped(), 0, y5, SellSpec.ContentW, feeH);
             if (noteH > 0)
                 UiKit.Txt(c, "Note", s.Market.SellNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.NoteInk), TextAnchor.MiddleLeft).Wrapped(), 0, y6, SellSpec.ContentW, noteH);
+            if (kenH > 0)
+                UiKit.Txt(c, "KenNote", kenNote, TextStyle.Body(SellSpec.NoteSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft).Wrapped(), 0,
+                    y6 + noteH + SellSpec.KenNoteTop, SellSpec.ContentW, kenH - SellSpec.KenNoteTop);
 
             float bx = (SellSpec.ContentW - SellSpec.ButtonW * 2 - SellSpec.ButtonGap) / 2;
             Button sell = SkinBtn(c, SellSpec.Sell, HudFrameSpec.Button.Yellow, bx, y7, SellSpec.ButtonW, SellSpec.ButtonH, () =>
             {
                 if (!long.TryParse(price.text, out long value) || value < 1) return;
+                string bad = CheckSellPrice(s.Market, currency, value);
+                if (bad.Length > 0)
+                {
+                    HudToast(bad);
+                    return;
+                }
                 ItemStack now = slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
                 if (!SameSellItem(chosen, now, quantity))
                 {
@@ -391,7 +445,7 @@ namespace Games.UI.Screens
                     HudToast(L.T("craft.error.item_changed")); // "Vật phẩm đã thay đổi, vui lòng chọn lại."
                     return;
                 }
-                string msg = Hud.Market.Sell(s, slot, quantity, value);
+                string msg = Hud.Market.Sell(s, slot, quantity, value, currency);
                 CloseDialog();
                 MarketAct(msg);
             }, SellSpec.ButtonSize);
@@ -421,7 +475,7 @@ namespace Games.UI.Screens
                 buttons.Add((L.T("market.button.cancel"), () => AskCancel(it)));
             }
             else
-                buttons.Add((L.T("market.button.buy"), () => UiKit.Ask(CurrentRoot, MailMarketText.BuyAsk(it.Name, it.Price), () => MarketAct(Hud.Market.Buy(s, it)), null)));
+                buttons.Add((L.T("market.button.buy"), () => UiKit.Ask(CurrentRoot, MailMarketText.BuyAsk(it.Name, it.Price, it.Currency), () => MarketAct(Hud.Market.Buy(s, it)), null)));
             MarketInfo(it, buttons);
         }
 
@@ -475,7 +529,7 @@ namespace Games.UI.Screens
                 if (n != 0) return;
                 Vector2 coin = MarketSpec.Detail.Coin;
                 float top = y + (int)((MarketSpec.Detail.Line + coin.y) / 2) - coin.y;
-                UiKit.Img(b, "Coin", HudCommonSpec.Xu, vx + v.preferredWidth / HudStageSpec.Scale + MarketSpec.Detail.CoinGap, top, coin.x, coin.y);
+                UiKit.Img(b, "Coin", CoinOf(it.Currency), vx + TextWidth(v) + MarketSpec.Detail.CoinGap, top, coin.x, coin.y);
             }
             Row(0, Dots(it.Price), GdxRed, cw);
             bool expired = string.IsNullOrEmpty(it.TimeLeft);
@@ -493,7 +547,7 @@ namespace Games.UI.Screens
             if (quality)
             {
                 Text t = UiKit.Txt(b, "Quality", L.T("item.info.quality"), TextStyle.Body(MarketSpec.Detail.LineSize, TextInk, TextAnchor.MiddleLeft), left, cy, HudItemInfoSpec.QualityW, lh);
-                UiKit.Txt(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], TextStyle.Body(MarketSpec.Detail.LineSize, QualityOf(it.Quality), TextAnchor.MiddleLeft), left + t.preferredWidth / HudStageSpec.Scale, cy, HudItemInfoSpec.QualityW, lh);
+                UiKit.Txt(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], TextStyle.Body(MarketSpec.Detail.LineSize, QualityOf(it.Quality), TextAnchor.MiddleLeft), left + TextWidth(t), cy, HudItemInfoSpec.QualityW, lh);
                 cy += lh;
             }
             Line("Level", L.F("item.info.level", ("level", d.level)), c != null && c.level < d.level ? GdxRed : TextInk);
@@ -514,8 +568,22 @@ namespace Games.UI.Screens
             ButtonRow(f, w, HudItemInfoSpec.IY + ih + HudItemInfoSpec.ButtonsTop, buttons);
         }
 
+        /// <summary>Icon tiền của giá: đồng Ken (<see cref="HudCommonSpec.Gold"/>) cho tin bán bằng Ken, còn lại đồng Xu.</summary>
+        internal static string CoinOf(int currency) => currency == MarketCurrency.Ken ? HudCommonSpec.Gold : HudCommonSpec.Xu;
+
         void AskCancel(MarketState.MarketItem it) =>
             UiKit.Ask(CurrentRoot, MailMarketText.CancelAsk(it.Name), () => MarketAct(Hud.Market.Cancel(Hud.State, it)), null);
+
+        /// <summary>Tên người bán ở góc dưới phải thẻ, từ <paramref name="left"/> tới <paramref name="right"/>; tên mình màu như khung chi tiết.</summary>
+        void SellerName(Transform row, string seller, float left, float right)
+        {
+            if (string.IsNullOrWhiteSpace(seller) || right - left <= 0) return;
+            CharacterRecord c = Hud.Character;
+            Color ink = c != null && seller == c.name ? SqbTeal : GroupInk;
+            Text t = UiKit.Txt(row, "Seller", "", TextStyle.Body(MarketSpec.List.SellerSize, ink, TextAnchor.MiddleRight), left, MarketSpec.List.SellerY, right - left,
+                MarketSpec.List.SellerH);
+            t.text = HudLogic.Ellipsize(seller, s => UiKit.TextWidth(t, s), right - left, MarketSpec.List.SellerEllipsis);
+        }
 
         void MarketList(RectTransform page, List<MarketState.MarketItem> items, float top, float h, string emptyText, bool mine = false)
         {
@@ -537,10 +605,13 @@ namespace Games.UI.Screens
                 UiKit.Txt(row.transform, "Name", ItemSlotRules.Title(it.Name, it.Plus), TextStyle.Body(MarketSpec.List.TextSize, Ink, TextAnchor.MiddleLeft), MarketSpec.List.Name);
                 Text price = UiKit.Txt(row.transform, "Price", L.F("market.list.price", ("price", Dots(it.Price))), TextStyle.Body(MarketSpec.List.TextSize, GdxRed, TextAnchor.MiddleLeft),
                     MarketSpec.List.Price);
-                UiKit.Img(row.transform, "Xu", HudCommonSpec.Xu, MarketSpec.List.Price.x + price.preferredWidth / HudStageSpec.Scale + MarketSpec.List.XuGap,
+                float coinX = MarketSpec.List.Price.x + TextWidth(price) + MarketSpec.List.XuGap;
+                UiKit.Img(row.transform, it.Currency == MarketCurrency.Ken ? "Ken" : "Xu", CoinOf(it.Currency), coinX,
                     MarketSpec.List.XuY, MarketSpec.List.XuW, MarketSpec.List.XuH);
                 string time = mine && string.IsNullOrEmpty(it.TimeLeft) ? L.T("market.list.expired") : it.TimeLeft;
                 Rect tr = MarketSpec.List.Time, wr = MarketSpec.List.Withdraw;
+                // Tab Đang bán: món nào cũng của mình và góc đó là nút Rút về, nên chỉ ghi tên người bán ở tab Mua.
+                if (!mine) SellerName(row.transform, it.Seller, coinX + MarketSpec.List.XuW + MarketSpec.List.SellerGap, tr.x + _marketGeo.Shift + tr.width);
                 UiKit.Txt(row.transform, "Time", time, TextStyle.Body(MarketSpec.List.TextSize, SqbOrange, TextAnchor.MiddleRight), tr.x + _marketGeo.Shift, tr.y, tr.width, tr.height);
                 if (mine) Btn(row.transform, L.T("market.button.withdraw"), false, wr.x + _marketGeo.Shift, wr.y, wr.width, wr.height, () => AskCancel(it));
                 UiKit.Click(row, () => MarketDetail(it, mine));

@@ -38,7 +38,9 @@ namespace Games.UI.Screens
         string Page(HudState s, int category, int page);
         /// <summary>Trang của tab Đang bán.</summary>
         string SellingPage(HudState s, int page);
-        string Sell(HudState s, int slot, int quantity, long price);
+        /// <summary>Đăng bán <paramref name="quantity"/> cái ở ô <paramref name="slot"/> giá <paramref name="price"/> bằng
+        /// <paramref name="currency"/> (<see cref="Games.Core.Market.MarketCurrency"/>; phí đăng luôn bằng Xu).</summary>
+        string Sell(HudState s, int slot, int quantity, long price, int currency);
         string Buy(HudState s, MarketState.MarketItem it);
         /// <summary>Thu hồi món đang bán về túi.</summary>
         string Cancel(HudState s, MarketState.MarketItem it);
@@ -148,7 +150,8 @@ namespace Games.UI.Screens
             return null;
         }
 
-        /// <summary>Lọc theo tên, xếp theo giá mỗi cái trên danh sách giả, cùng luật với server (game-server/docs/rules/market.md#tìm-và-xếp):
+        /// <summary>Lọc theo tên, xếp theo giá mỗi cái trên danh sách giả, cùng luật với server (game-server/docs/rules/market.md#tìm-và-xếp;
+        /// xếp theo giá thì tin Xu trước rồi tin Ken, mỗi nhóm theo giá mỗi cái):
         /// giữ bản đầy đủ ở <see cref="MarketState.OfflineAll"/> để bỏ lọc thì món cũ hiện lại. Món giả không có mã tin, nên "Mới nhất"
         /// giữ thứ tự của danh sách giả, giá bằng nhau cũng vậy (sắp xếp ổn định).</summary>
         public static void Search(HudState s)
@@ -162,10 +165,12 @@ namespace Games.UI.Screens
             var rows = s.Market.OfflineAll.FindAll(it => MailMarketText.NameMatches(it.Name, s.Market.Query));
             if (s.Market.Sort != 0)
             {
-                var keyed = new List<(long unit, int at, MarketState.MarketItem it)>();
-                for (int i = 0; i < rows.Count; i++) keyed.Add((MailMarketText.UnitPrice(rows[i].Price, rows[i].Quantity), i, rows[i]));
+                var keyed = new List<(int group, long unit, int at, MarketState.MarketItem it)>();
+                for (int i = 0; i < rows.Count; i++)
+                    keyed.Add((Games.Core.Market.MarketCurrency.SortGroup(rows[i].Currency), MailMarketText.UnitPrice(rows[i].Price, rows[i].Quantity), i, rows[i]));
                 int dir = s.Market.Sort == 2 ? -1 : 1;
-                keyed.Sort((a, b) => a.unit != b.unit ? dir * a.unit.CompareTo(b.unit) : a.at.CompareTo(b.at));
+                keyed.Sort((a, b) => a.group != b.group ? a.group.CompareTo(b.group)
+                    : a.unit != b.unit ? dir * a.unit.CompareTo(b.unit) : a.at.CompareTo(b.at));
                 rows = keyed.ConvertAll(k => k.it);
             }
             s.Market.Items.Clear();
@@ -180,15 +185,17 @@ namespace Games.UI.Screens
             return null;
         }
 
-        public string Sell(HudState s, int slot, int quantity, long price) => World?.Sell(s, slot, quantity, price);
+        public string Sell(HudState s, int slot, int quantity, long price, int currency) => World?.Sell(s, slot, quantity, price, currency);
 
         public string Buy(HudState s, MarketState.MarketItem it)
         {
             if (it == null || !s.Market.Items.Contains(it)) return L.T("market.offline.gone");
-            if (s.Money.Xu < it.Price) return L.T("common.error.not_enough_xu");
+            bool ken = it.Currency == Games.Core.Market.MarketCurrency.Ken;
+            if ((ken ? s.Money.Luong : s.Money.Xu) < it.Price) return MailMarketText.NotEnough(it.Currency);
             int free = FreeSlot(s);
             if (free < 0) return L.T("common.error.bag_full");
-            s.Money.Xu -= it.Price;
+            if (ken) s.Money.Luong -= it.Price;
+            else s.Money.Xu -= it.Price;
             Put(s, free, Stack(it));
             s.Market.Items.Remove(it);
             s.Market.OfflineAll?.Remove(it);

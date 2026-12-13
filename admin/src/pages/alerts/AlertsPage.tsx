@@ -99,6 +99,7 @@ function summary(a: AlertRow): ReactNode {
             </span>
           ))}
           {e.marketXu ? <span className="num"> · chợ {formatCount(e.marketXu)} Xu</span> : null}
+          {e.marketLuong ? <span className="num"> · chợ {formatCount(e.marketLuong)} Ken</span> : null}
         </span>
       )
     case 'fast_actions':
@@ -426,7 +427,7 @@ function Evidence({ a }: { a: AlertRow }) {
           render: (_, p) => <Link to={`/players/${p.characterId}`}>{p.name || `#${p.characterId}`}</Link>,
         },
         { title: 'IP chung', dataIndex: 'ips', render: (v: string[]) => <span className="num">{v.join(', ')}</span> },
-        { title: 'Chợ', key: 'm', align: 'right', render: (_, p) => `${p.market} lần · ${formatCount(p.marketXu)} Xu` },
+        { title: 'Chợ', key: 'm', align: 'right', render: (_, p) => `${p.market} lần · ${formatCount(p.marketXu)} Xu${p.marketLuong ? ` · ${formatCount(p.marketLuong)} Ken` : ''}` },
         { title: 'Thư', key: 'mail', align: 'right', render: (_, p) => `${p.mails} thư · ${formatCount(p.mailItems)} món` },
         { title: 'Gần nhất', dataIndex: 'lastAt', render: (v: number) => formatTime(v) },
       ]}

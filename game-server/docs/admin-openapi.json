@@ -8762,7 +8762,16 @@
           {
             "name": "sort",
             "in": "query",
-            "description": "`new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước).",
+            "description": "`new` (mặc định, mới nhất trước), `price` (rẻ trước), `-price` (đắt trước); theo giá thì tin Xu trước rồi tin Ken.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "`xu` hay `luong` (Ken): chỉ tin bán bằng tiền đó; bỏ trống là mọi tin.",
             "required": false,
             "schema": {
               "type": "string"
@@ -12493,6 +12502,15 @@
               "type": "integer",
               "format": "int32",
               "minimum": 0
+            }
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Tin bán bằng `xu` (mặc định) hay `luong` (Ken): mọi bảng chỉ tính một loại tiền, hai loại giá không trộn.",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -16773,6 +16791,7 @@
             "type": "object",
             "required": [
               "days",
+              "currency",
               "since",
               "low",
               "high",
@@ -16785,6 +16804,10 @@
               "pairs"
             ],
             "properties": {
+              "currency": {
+                "type": "string",
+                "description": "`xu` hay `luong` (Ken): tiền của mọi giá trong kết quả."
+              },
               "days": {
                 "type": "integer",
                 "format": "int64",
@@ -18487,6 +18510,7 @@
                     "id",
                     "item",
                     "price",
+                    "currency",
                     "sellerId",
                     "seller",
                     "listedAt",
@@ -18494,6 +18518,10 @@
                     "expired"
                   ],
                   "properties": {
+                    "currency": {
+                      "type": "string",
+                      "description": "Tiền của giá: `xu` hay `luong` (Ken)."
+                    },
                     "expired": {
                       "type": "boolean"
                     },
@@ -26300,7 +26328,7 @@
           "volume": {
             "type": "integer",
             "format": "int64",
-            "description": "Tổng Xu đã trả.",
+            "description": "Tổng tiền (`currency` của kết quả) đã trả.",
             "minimum": 0
           }
         }
@@ -26608,6 +26636,7 @@
           "id",
           "item",
           "price",
+          "currency",
           "sellerId",
           "seller",
           "listedAt",
@@ -26615,6 +26644,10 @@
           "expired"
         ],
         "properties": {
+          "currency": {
+            "type": "string",
+            "description": "Tiền của giá: `xu` hay `luong` (Ken)."
+          },
           "expired": {
             "type": "boolean"
           },
@@ -27376,6 +27409,7 @@
         "type": "object",
         "required": [
           "days",
+          "currency",
           "since",
           "low",
           "high",
@@ -27388,6 +27422,10 @@
           "pairs"
         ],
         "properties": {
+          "currency": {
+            "type": "string",
+            "description": "`xu` hay `luong` (Ken): tiền của mọi giá trong kết quả."
+          },
           "days": {
             "type": "integer",
             "format": "int64",
@@ -29723,7 +29761,7 @@
           "price": {
             "type": "integer",
             "format": "int64",
-            "description": "Giá cả lần đăng (Xu).",
+            "description": "Giá cả lần đăng, bằng `currency` của kết quả.",
             "minimum": 0
           },
           "qty": {
@@ -31168,7 +31206,7 @@
           "total": {
             "type": "integer",
             "format": "int64",
-            "description": "Tổng Xu người mua đã trả cho người bán.",
+            "description": "Tổng tiền (`currency` của kết quả) người mua đã trả cho người bán.",
             "minimum": 0
           },
           "trades": {

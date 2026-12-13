@@ -17,7 +17,8 @@ use crate::history::HistoryPage;
 use crate::{BoxFuture, StoreError};
 
 /// Một cặp (từ, tới, cách): (lần, giá, món, lần cuối).
-type Tally = (u64, u64, u64, u64);
+/// (lần, giá Xu, món, lần cuối, giá Ken).
+type Tally = (u64, u64, u64, u64, u64);
 
 impl AlertStore for MemoryStore {
     fn alert_money(
@@ -171,7 +172,11 @@ impl AlertStore for MemoryStore {
                 let e = trades
                     .entry((c.listing.seller_id, b, TradeVia::Market))
                     .or_default();
-                (e.0, e.1, e.3) = (e.0 + 1, e.1 + c.listing.price, e.3.max(c.at));
+                let (xu, luong) = match c.listing.currency {
+                    game_core::wallet::Currency::Luong => (0, c.listing.price),
+                    _ => (c.listing.price, 0),
+                };
+                (e.0, e.1, e.3, e.4) = (e.0 + 1, e.1 + xu, e.3.max(c.at), e.4 + luong);
             }
         }
         for (from, to, at, items) in self.mail.lock().unwrap().sent_since(since) {
@@ -185,7 +190,7 @@ impl AlertStore for MemoryStore {
         let empty = BTreeSet::new();
         let out = trades
             .into_iter()
-            .filter_map(|((from, to, via), (count, xu, items, last_at))| {
+            .filter_map(|((from, to, via), (count, xu, items, last_at, luong))| {
                 let shared: Vec<String> = ips
                     .get(&from)
                     .unwrap_or(&empty)
@@ -200,6 +205,7 @@ impl AlertStore for MemoryStore {
                     via,
                     count,
                     xu,
+                    luong,
                     items,
                     ips: shared,
                     last_at,

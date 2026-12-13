@@ -1215,6 +1215,8 @@ async fn a_market_change_resends_the_rules_and_applies_to_the_next_listing() {
     m["list_fee"] = json!(300);
     m["list_hours"] = json!(1);
     m["fee_percent"] = json!(10);
+    m["luong_enabled"] = json!(false);
+    m["luong_fee_percent"] = json!(8);
     let (st, d) = http(
         admin,
         "PUT",
@@ -1226,12 +1228,17 @@ async fn a_market_change_resends_the_rules_and_applies_to_the_next_listing() {
     let got = pushed(&mut r, &mut w).await;
     let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
     assert_eq!((info.fee, info.hours, info.percent), (300, 1, 10));
+    assert_eq!((info.luong_enabled, info.luong_percent), (false, 8));
     assert!(info.rules.contains("300 Xu"), "{}", info.rules);
 
     let t0 = game_core::common::time::now_ms();
-    client::write_frame(&mut w, c2s::MARKET_SELL, &client::market_sell(0, 2, 4_000))
-        .await
-        .unwrap();
+    client::write_frame(
+        &mut w,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 2, 4_000, 0),
+    )
+    .await
+    .unwrap();
     let got = pushed(&mut r, &mut w).await;
     assert!(
         got.iter().any(|f| f.opcode == s2c::MARKET_LISTED),

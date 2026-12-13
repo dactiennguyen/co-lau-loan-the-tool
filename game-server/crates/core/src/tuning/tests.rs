@@ -958,8 +958,40 @@ fn market_patch_replaces_the_rules_and_checks() {
     assert_eq!(
         v,
         json!({ "list_fee": 1000, "list_hours": 24, "fee_percent": 5, "price_min": 1000,
-                "price_max": 100_000_000, "listings_max": 20 })
+                "price_max": 100_000_000, "listings_max": 20, "luong_enabled": true,
+                "luong_price_min": 1, "luong_price_max": 100_000, "luong_fee_percent": 5 })
     );
+    // Bản đã lưu trước khi có Ken (13/12) không có 4 khoá luong_*: đọc được, Ken lấy mặc định.
+    let mut old = v.clone();
+    for k in [
+        "luong_enabled",
+        "luong_price_min",
+        "luong_price_max",
+        "luong_fee_percent",
+    ] {
+        old.as_object_mut().unwrap().remove(k);
+    }
+    let read = patched(&def, &def, &Patch::from_json(MARKET, &old).unwrap()).unwrap();
+    assert_eq!(read.market, def.market);
+    let mut ken = v.clone();
+    ken["luong_price_min"] = json!(500);
+    ken["luong_price_max"] = json!(100);
+    ken["luong_fee_percent"] = json!(101);
+    let e = patched(&def, &def, &Patch::from_json(MARKET, &ken).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("luong_fee_percent cần 0–100")),
+        "{e:?}"
+    );
+    assert!(
+        e.iter()
+            .any(|x| x.contains("luong_price_min ≤ luong_price_max")),
+        "{e:?}"
+    );
+    let mut off = v.clone();
+    off["luong_enabled"] = json!(false);
+    let next = patched(&def, &def, &Patch::from_json(MARKET, &off).unwrap()).unwrap();
+    let w = warnings(MARKET, &next, &def);
+    assert!(w.iter().any(|x| x.contains("luong_enabled tắt")), "{w:?}");
     let mut m = v.clone();
     m["fee_percent"] = json!(10);
     m["list_hours"] = json!(1);

@@ -1,6 +1,7 @@
 //! Chợ trời: bản đồ nào cũng được; đổi túi, tiền thì không trong trận (`docs/rules/market.md`).
 
 use game_core::market::{self, Filter, MarketError, MarketNotice, Sort, MINE};
+use game_core::wallet::Currency;
 
 use super::mail::{db, push, refresh};
 use crate::packets::mail::{new_body, unread_body};
@@ -72,7 +73,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         _ if trades && conn.in_battle() => {
             // Trong trận vẫn kiểm bố cục: gói sai thì đóng kết nối như ngoài trận.
             let ok = match opcode {
-                c2s::MARKET_SELL => rd.u8().and(rd.u16()).and(rd.u64()).is_some(),
+                c2s::MARKET_SELL => rd.u8().and(rd.u16()).and(rd.u64()).and(rd.u8()).is_some(),
                 _ => rd.u64().is_some(),
             };
             if !ok || !rd.done() {
@@ -81,13 +82,22 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             notice_with(w, &CommonError::InBattle).await
         }
         c2s::MARKET_SELL => {
-            let (Some(slot), Some(qty), Some(price)) = (rd.u8(), rd.u16(), rd.u64()) else {
+            let (Some(slot), Some(qty), Some(price), Some(currency)) =
+                (rd.u8(), rd.u16(), rd.u64(), rd.u8())
+            else {
                 return bad_layout(w, &packet).await;
             };
             if !rd.done() {
                 return bad_layout(w, &packet).await;
             }
-            let r = store.market_list(&cat, me, slot, qty, price, now).await;
+            // Xu hay Ken (giao thức 17, docs/rules/market.md#bán-bằng-ken); mã khác: Notice, không đổi gì.
+            let Some(currency) = Currency::from_u8(currency).filter(|c| market::sellable(*c))
+            else {
+                return notice_with(w, &MarketError::NoCurrency).await;
+            };
+            let r = store
+                .market_list(&cat, me, slot, qty, price, currency, now)
+                .await;
             let Some(t) = trade(w, peer, r).await? else {
                 return Ok(());
             };

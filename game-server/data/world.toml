@@ -1375,7 +1375,9 @@ xu_khoa = 120000
 # bán được", giá tối đa 100.000.000 [Đo CT1, NP1]; giá thấp nhất và 20 món mỗi người là số project đặt. list_fee là phí
 # mỗi lần đăng và mỗi lần gia hạn; list_hours (1–720) cộng vào hạn mỗi lần gia hạn; fee_percent (0–100) tính lúc bán
 # được; giá là giá cả lần đăng (1 ≤ price_min ≤ price_max ≤ 1.000.000.000.000); listings_max (1–255) gồm cả món hết
-# hạn chưa về thư. Trang quản trị sửa được (khoá market).
+# hạn chưa về thư. Bán bằng Ken (khác game gốc, chủ game chọn 13/12): luong_enabled bật/tắt lựa chọn Ken khi đăng bán (tắt:
+# tin Ken đang bán vẫn mua được), giá Ken luong_price_min–luong_price_max, phí chợ Ken luong_fee_percent; phí đăng bán, gia
+# hạn vẫn là list_fee Xu. Thiếu các dòng luong_* thì lấy đúng các số dưới đây. Trang quản trị sửa được (khoá market).
 [market]
 list_fee = 1000
 list_hours = 24
@@ -1383,6 +1385,10 @@ fee_percent = 5
 price_min = 1000
 price_max = 100000000
 listings_max = 20
+luong_enabled = true
+luong_price_min = 1
+luong_price_max = 100000
+luong_fee_percent = 5
 
 # Ủng hộ trên trang web (docs/rules/donate.md): chuyển khoản theo mã VietQR, nội dung có tên tài khoản, dịch vụ báo số
 # dư gọi webhook, server gửi thư cảm ơn kèm Ken (trang web không nói Ken). Tắt và chưa có ngân hàng cho tới khi chủ

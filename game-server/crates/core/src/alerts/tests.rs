@@ -174,6 +174,7 @@ fn same_ip_reports_both_sides() {
         via: TradeVia::Market,
         count: 1,
         xu: 1_000,
+        luong: 30,
         items: 0,
         ips: vec!["1.2.3.4".into()],
         last_at: 7,
@@ -182,6 +183,14 @@ fn same_ip_reports_both_sides() {
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].evidence["partners"][0]["characterId"], 2);
     assert_eq!(found[1].evidence["partners"][0]["name"], "A");
+    assert_eq!(
+        (
+            found[0].evidence["marketXu"].clone(),
+            found[0].evidence["marketLuong"].clone()
+        ),
+        (serde_json::json!(1_000), serde_json::json!(30)),
+        "Ken không cộng vào Xu"
+    );
     assert_eq!(found[0].severity, Severity::Medium);
     let many = IpTrade {
         via: TradeVia::Mail,

@@ -65,7 +65,7 @@ namespace Games.UI.Screens
             {
                 string label = L.T("item.info.quality");
                 Text t = UiKit.Txt(b, "Quality", label, TextStyle.Body(InfoSpec.LineSize, TextInk, TextAnchor.MiddleLeft), left, cy - lineH / 2, InfoSpec.QualityW, lineH);
-                UiKit.Txt(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], TextStyle.Body(InfoSpec.LineSize, QualityOf(it.Quality), TextAnchor.MiddleLeft), left + t.preferredWidth / HudStageSpec.Scale, cy - lineH / 2, InfoSpec.QualityW, lineH);
+                UiKit.Txt(b, "QualityName", ItemSpec.Quality.Names[(int)it.Quality], TextStyle.Body(InfoSpec.LineSize, QualityOf(it.Quality), TextAnchor.MiddleLeft), left + TextWidth(t), cy - lineH / 2, InfoSpec.QualityW, lineH);
                 cy += step;
             }
             Line("Level", L.F("item.info.level", ("level", d.level)), c != null && c.level < d.level ? GdxRed : TextInk);

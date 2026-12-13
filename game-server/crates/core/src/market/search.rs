@@ -90,12 +90,14 @@ pub fn matching_items(cat: &Catalog, query: &str) -> Result<Option<Vec<u32>>, Ga
     ))
 }
 
-/// Xếp như server Postgres: mới nhất là mã giảm dần; theo giá mỗi cái, bằng nhau thì mã giảm dần (mới trước).
+/// Xếp như server Postgres: mới nhất là mã giảm dần; theo giá: tin Xu trước rồi tin Ken (mã tiền tăng, hai loại tiền
+/// không so với nhau), trong mỗi loại theo giá mỗi cái, bằng nhau thì mã giảm dần (mới trước).
 pub fn sort_listings(rows: &mut [&Listing], sort: Sort) {
     let unit = |l: &Listing| unit_price(l.price, l.item.qty);
+    let cur = |l: &Listing| l.currency as u8;
     match sort {
         Sort::Newest => rows.sort_by_key(|l| Reverse(l.id)),
-        Sort::PriceUp => rows.sort_by_key(|l| (unit(l), Reverse(l.id))),
-        Sort::PriceDown => rows.sort_by_key(|l| (Reverse(unit(l)), Reverse(l.id))),
+        Sort::PriceUp => rows.sort_by_key(|l| (cur(l), unit(l), Reverse(l.id))),
+        Sort::PriceDown => rows.sort_by_key(|l| (cur(l), Reverse(unit(l)), Reverse(l.id))),
     }
 }

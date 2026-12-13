@@ -20,8 +20,11 @@ namespace Games.UI.Screens
         public sealed class MarketItem
         {
             public int ItemId, Icon = -1, Quantity = 1, Plus;
-            /// <summary>Giá cả chồng (Xu). long: giá trần của server (admin <c>price_max</c>) có thể quá int.</summary>
+            /// <summary>Giá cả chồng (bằng <see cref="Currency"/>). long: giá trần của server (admin <c>price_max</c>) có thể quá int.</summary>
             public long Price;
+            /// <summary>Tiền của giá: <see cref="Games.Core.Market.MarketCurrency.Xu"/> hay <see cref="Games.Core.Market.MarketCurrency.Ken"/>
+            /// (Chợ trời bán bằng Ken, khác game gốc, chủ game chọn 13/12).</summary>
+            public int Currency;
             public Quality Quality = Quality.None;
             public string Name = "", Seller = "", Uuid = "";
             public string TimeLeft = "";
@@ -40,6 +43,15 @@ namespace Games.UI.Screens
         public List<MarketItem> Selling = new List<MarketItem>();
         public long ListFee = -1;
         public int ListHours;
+        /// <summary>Khoảng giá Xu, phí chợ Xu (%) của server (MarketInfo); MaxPrice 0 = chưa biết (không chặn trên máy).</summary>
+        public long MinPrice, MaxPrice;
+        public int FeePercent;
+        /// <summary>Bán bằng Ken (giao thức 17): tắt thì ẩn ô chọn Xu/Ken ở Đăng bán; tin Ken đang có vẫn mua được.</summary>
+        public bool KenEnabled;
+        public long KenMinPrice, KenMaxPrice;
+        public int KenFeePercent;
+        /// <summary>Tiền đang chọn ở Đăng bán (mặc định Xu): giữ khi cửa sổ vẽ lại.</summary>
+        public int SellCurrency;
         public string SellNote = "";
         /// <summary>Trang của tab Đang bán (Online: gói <c>MarketPage</c> mục 255).</summary>
         public int SellingPage = 1, SellingPages = 1;

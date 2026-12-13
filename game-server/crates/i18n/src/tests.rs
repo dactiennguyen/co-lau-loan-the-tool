@@ -2827,8 +2827,23 @@ fn texts_unchanged_helpers() {
             Box::new(ME::BadPrice {
                 min: s("1.000"),
                 max: s("100.000.000"),
+                currency: Currency::Xu,
             }),
             "Giá bán phải từ 1.000 tới 100.000.000 Xu",
+        ),
+        // Bán bằng Ken (chủ game chọn 13/12).
+        (
+            Box::new(ME::BadPrice {
+                min: s("1"),
+                max: s("100.000"),
+                currency: Currency::Luong,
+            }),
+            "Giá bán phải từ 1 tới 100.000 Ken",
+        ),
+        (Box::new(ME::NoCurrency), "Chỉ rao bán được bằng Xu hoặc Ken"),
+        (
+            Box::new(ME::LuongOff),
+            "Chợ trời đang tạm ngừng rao bán bằng Ken",
         ),
         (Box::new(ME::NoBagItem), "Ô túi không có vật phẩm"),
         (Box::new(ME::NotEnoughQty), "Không đủ số lượng để rao bán"),
@@ -2859,8 +2874,21 @@ fn texts_unchanged_helpers() {
                 percent: 5,
                 fee: s("1.000"),
                 net: s("19.000"),
+                currency: Currency::Xu,
             }),
             "Kiếm gỗ x1 đã bán được 20.000 Xu. Phí chợ 5%: 1.000 Xu, thực nhận 19.000 Xu.",
+        ),
+        (
+            Box::new(MM::SoldBody {
+                item: s("Kiếm gỗ"),
+                qty: 1,
+                price: s("200"),
+                percent: 5,
+                fee: s("10"),
+                net: s("190"),
+                currency: Currency::Luong,
+            }),
+            "Kiếm gỗ x1 đã bán được 200 Ken. Phí chợ 5%: 10 Ken, thực nhận 190 Ken.",
         ),
         (Box::new(MM::ExpiredTitle), "Chợ trời: vật phẩm hết hạn"),
         (

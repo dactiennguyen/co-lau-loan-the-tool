@@ -107,8 +107,8 @@ namespace Games.Tests
             Same(search, MarketMessages.Search(0, 2, MarketMessages.SortPriceUp, "kiếm gỗ"), "MarketSearch gửi");
             Assert.AreEqual((0, 2, 1, "kiếm gỗ"), MarketMessages.SearchRequest(search));
             byte[] sell = V("c2s MarketSell", Opcodes.C2S.MarketSell).Bytes;
-            Same(sell, MarketMessages.Sell(4, 3, 240_000), "MarketSell");
-            Assert.AreEqual((4, 3, 240_000ul), MarketMessages.Sell(sell));
+            Same(sell, MarketMessages.Sell(4, 3, 240_000, MarketCurrency.Ken), "MarketSell bằng Ken (giao thức 17)");
+            Assert.AreEqual((4, 3, 240_000ul, MarketCurrency.Ken), MarketMessages.Sell(sell));
             foreach ((string name, int op) in new[]
                      { ("c2s MarketBuy", Opcodes.C2S.MarketBuy), ("c2s MarketCancel", Opcodes.C2S.MarketCancel), ("c2s MarketExtend", Opcodes.C2S.MarketExtend) })
             {
@@ -125,6 +125,7 @@ namespace Games.Tests
                 info.Rules);
             Assert.AreEqual((1000ul, 24, 5, 1000ul, 100_000_000ul, 20),
                 (info.Fee, info.Hours, info.FeePercent, info.MinPrice, info.MaxPrice, info.MaxListings));
+            Assert.AreEqual((true, 1ul, 100_000ul, 5), (info.KenEnabled, info.KenMinPrice, info.KenMaxPrice, info.KenFeePercent), "Ken mặc định");
             Same(infoBytes, MarketMessages.Info(info), "MarketInfo mã hoá lại");
 
             byte[] pageBytes = V("s2c MarketPage", Opcodes.S2C.MarketPage).Bytes;
@@ -133,12 +134,14 @@ namespace Games.Tests
             MarketListing l = p.Rows[0];
             Assert.AreEqual((501ul, 3u, "Kiếm gỗ", CharName, 1, 2, 1, 1), (l.Id, l.ItemId, l.Name, l.Seller, l.Quantity, l.Plus, l.Element, (int)l.Quality));
             Assert.AreEqual((55u, 60u, 240_000ul, 1_764_086_400_000ul), (l.Durability, l.MaxDurability, l.Price, l.ExpiresAt));
+            Assert.AreEqual(MarketCurrency.Xu, l.Currency);
             CollectionAssert.AreEqual(new[] { new KeyValuePair<int, int>(5, 4) }, l.Stats);
             Same(pageBytes, MarketMessages.PageData(p), "MarketPage mã hoá lại");
 
             byte[] mineBytes = V("s2c MarketPage(mine)", Opcodes.S2C.MarketPage).Bytes;
             MarketPageData mine = MarketMessages.PageData(mineBytes);
-            Assert.AreEqual((MarketMessages.Mine, "Đang bán", 1, 1, 0), (mine.Category, mine.Name, mine.Pages, mine.Page, mine.Rows.Count));
+            Assert.AreEqual((MarketMessages.Mine, "Đang bán", 1, 1, 1), (mine.Category, mine.Name, mine.Pages, mine.Page, mine.Rows.Count));
+            Assert.AreEqual((502ul, 200ul, MarketCurrency.Ken), (mine.Rows[0].Id, mine.Rows[0].Price, mine.Rows[0].Currency), "tin Ken");
             Same(mineBytes, MarketMessages.PageData(mine), "MarketPage Đang bán mã hoá lại");
 
             byte[] listed = V("s2c MarketListed", Opcodes.S2C.MarketListed).Bytes;

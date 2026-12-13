@@ -9,8 +9,10 @@ export interface MarketListParams {
   minPrice?: number
   maxPrice?: number
   expired?: boolean
-  /** `new` (mới nhất), `price` (rẻ trước), `-price` (đắt trước). */
+  /** `new` (mới nhất), `price` (rẻ trước), `-price` (đắt trước); theo giá thì tin Xu trước rồi tin Ken. */
   sort?: string
+  /** `xu` hay `luong` (Ken); bỏ trống là mọi tin. */
+  currency?: string
 }
 
 export const AdminMarketService = {

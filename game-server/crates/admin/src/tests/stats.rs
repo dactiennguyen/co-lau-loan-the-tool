@@ -3,7 +3,7 @@
 use super::*;
 
 use game_core::model::BagItem;
-use game_core::wallet::{MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
+use game_core::wallet::{Currency, MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
 use game_storage::{BattleRow, ItemRow};
 
 const DAY: u64 = 86_400_000;
@@ -408,7 +408,31 @@ async fn stock(store: &dyn Store, id: i64, item: u32, n: u8) {
         .unwrap();
 }
 
-/// Đăng bán ô `slot` của `seller` rồi `buyer` mua, lúc `at`.
+/// Đăng bán ô `slot` của `seller` bằng `currency` rồi `buyer` mua, lúc `at`.
+#[allow(clippy::too_many_arguments)]
+async fn sell_in(
+    store: &dyn Store,
+    cat: &Catalog,
+    seller: i64,
+    buyer: i64,
+    slot: u8,
+    price: u64,
+    currency: Currency,
+    at: u64,
+) {
+    let listed = store
+        .market_list(cat, seller, slot, 1, price, currency, at - 1000)
+        .await
+        .unwrap()
+        .unwrap();
+    store
+        .market_buy(cat, buyer, listed.listing.id, at, game_i18n::translate_vi())
+        .await
+        .unwrap()
+        .unwrap();
+}
+
+/// Đăng bán bằng Xu rồi mua.
 async fn sell(
     store: &dyn Store,
     cat: &Catalog,
@@ -418,16 +442,7 @@ async fn sell(
     price: u64,
     at: u64,
 ) {
-    let listed = store
-        .market_list(cat, seller, slot, 1, price, at - 1000)
-        .await
-        .unwrap()
-        .unwrap();
-    store
-        .market_buy(cat, buyer, listed.listing.id, at, game_i18n::translate_vi())
-        .await
-        .unwrap()
-        .unwrap();
+    sell_in(store, cat, seller, buyer, slot, price, Currency::Xu, at).await;
 }
 
 #[tokio::test]
@@ -444,7 +459,7 @@ async fn market_prices_flag_cheap_sales_and_repeated_pairs() {
     let s = new_player(store.as_ref(), &cat, "chotroi1", "NguoiBan").await;
     let b = new_player(store.as_ref(), &cat, "chotroi2", "NguoiMua").await;
     let c = new_player(store.as_ref(), &cat, "chotroi3", "NguoiKhac").await;
-    stock(store.as_ref(), s, item, 6).await;
+    stock(store.as_ref(), s, item, 7).await;
     stock(store.as_ref(), b, item, 0).await;
     stock(store.as_ref(), c, item, 0).await;
     let now = stats_clock();
@@ -459,10 +474,26 @@ async fn market_prices_flag_cheap_sales_and_repeated_pairs() {
     }
     // Một lần đăng chưa bán.
     store
-        .market_list(&cat, s, 5, 1, 50_000, now - 100)
+        .market_list(&cat, s, 5, 1, 50_000, Currency::Xu, now - 100)
         .await
         .unwrap()
         .unwrap();
+    // Một lần bán bằng Ken (200 Ken): không lẫn vào giá Xu, có bảng riêng với `currency=luong`.
+    store
+        .update_player(b, Box::new(|p| p.character.luong = 1_000))
+        .await
+        .unwrap();
+    sell_in(
+        store.as_ref(),
+        &cat,
+        s,
+        b,
+        6,
+        200,
+        Currency::Luong,
+        now - 3_000,
+    )
+    .await;
 
     let r = get(
         &app,
@@ -471,7 +502,10 @@ async fn market_prices_flag_cheap_sales_and_repeated_pairs() {
     .await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let m = r.json();
-    assert_eq!(m["sales"], 5);
+    assert_eq!(
+        (m["sales"].clone(), m["currency"].clone()),
+        (json!(5), json!("xu"))
+    );
     assert_eq!(m["items"][0]["item"], item);
     assert_eq!(m["items"][0]["sales"], 5);
     assert_eq!(m["items"][0]["listings"], 6);
@@ -519,6 +553,17 @@ async fn market_prices_flag_cheap_sales_and_repeated_pairs() {
     // 1 ngày: chỉ hai lần bán hôm nay.
     let m = get(&app, "/api/v1/admin/stats/market?days=1").await.json();
     assert_eq!(m["sales"], 2);
+    // Giá Ken: chỉ lần bán bằng Ken.
+    let m = get(&app, "/api/v1/admin/stats/market?days=7&currency=luong")
+        .await
+        .json();
+    assert_eq!(
+        (m["sales"].clone(), m["currency"].clone()),
+        (json!(1), json!("luong"))
+    );
+    assert_eq!(m["items"][0]["median"], 200.0);
+    assert_eq!(m["items"][0]["listings"], 1);
+    assert!(m["suspicious"].as_array().unwrap().is_empty());
 
     for bad in [
         "days=0",
@@ -528,6 +573,8 @@ async fn market_prices_flag_cheap_sales_and_repeated_pairs() {
         "pairMin=1",
         "minSales=0",
         "item=999999",
+        "currency=xuKhoa",
+        "currency=vang",
     ] {
         let r = get(&app, &format!("/api/v1/admin/stats/market?{bad}")).await;
         assert_eq!(r.status, StatusCode::BAD_REQUEST, "{bad}: {}", r.text);

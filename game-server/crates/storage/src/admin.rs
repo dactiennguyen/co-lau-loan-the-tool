@@ -175,7 +175,10 @@ pub struct ListingFilter {
     pub max_price: Option<u64>,
     /// `Some(true)`: chỉ tin đã hết hạn lúc `now` (chưa trả về); `Some(false)`: chỉ tin còn hạn.
     pub expired: Option<bool>,
+    /// Chỉ tin bán bằng tiền này (Xu, Ken); `None` là mọi tin.
+    pub currency: Option<game_core::wallet::Currency>,
     pub now: u64,
+    /// Xếp theo giá: tin Xu trước rồi tin Ken (hai loại giá không so với nhau), như Chợ trời trong game.
     pub sort: ListingSort,
 }
 

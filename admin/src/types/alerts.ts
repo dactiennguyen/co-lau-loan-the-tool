@@ -91,6 +91,8 @@ export interface IpPartner {
   ips: string[]
   market: number
   marketXu: number
+  /** Ken của các lần mua bán chợ bằng Ken (tính riêng, không cộng vào marketXu). */
+  marketLuong?: number
   mails: number
   mailItems: number
   lastAt: number
@@ -124,6 +126,7 @@ export interface AlertEvidence {
   // same_ip
   trades?: number
   marketXu?: number
+  marketLuong?: number
   partners?: IpPartner[]
   // fast_actions, auto_fast (hours ở trên; auto_fast chỉ có battles, fast, fastMs, min…, lastAt)
   battles?: number

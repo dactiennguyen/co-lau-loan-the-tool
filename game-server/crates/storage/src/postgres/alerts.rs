@@ -148,19 +148,21 @@ impl AlertStore for PgStore {
                      SELECT i.mail_id, sum(i.qty)::bigint AS q FROM sent_mail_items i
                      JOIN sent_mails s ON s.mail_id = i.mail_id WHERE s.created_at >= $1 GROUP BY i.mail_id
                  ), t AS (
-                     SELECT seller_id AS a, buyer_id AS b, 'market' AS via, count(*) AS n, sum(price)::bigint AS xu,
-                         0::bigint AS items, max(closed_at) AS last_at
+                     SELECT seller_id AS a, buyer_id AS b, 'market' AS via, count(*) AS n,
+                         coalesce(sum(price) FILTER (WHERE currency = 0), 0)::bigint AS xu,
+                         0::bigint AS items, max(closed_at) AS last_at,
+                         coalesce(sum(price) FILTER (WHERE currency = 2), 0)::bigint AS luong
                      FROM market_listings
                      WHERE status = 1 AND closed_at >= $1 AND buyer_id IS NOT NULL AND buyer_id <> seller_id
                      GROUP BY seller_id, buyer_id
                      UNION ALL
                      SELECT s.sender_id, s.recipient_id, 'mail', count(*), 0::bigint,
-                         coalesce(sum(mi.q), 0)::bigint, max(s.created_at)
+                         coalesce(sum(mi.q), 0)::bigint, max(s.created_at), 0::bigint
                      FROM sent_mails s LEFT JOIN mi ON mi.mail_id = s.mail_id
                      WHERE s.created_at >= $1 AND s.recipient_id IS NOT NULL AND s.recipient_id <> s.sender_id
                      GROUP BY s.sender_id, s.recipient_id
                  )
-                 SELECT t.a, ca.name AS a_name, t.b, cb.name AS b_name, t.via, t.n, t.xu, t.items, t.last_at,
+                 SELECT t.a, ca.name AS a_name, t.b, cb.name AS b_name, t.via, t.n, t.xu, t.luong, t.items, t.last_at,
                      ARRAY(SELECT x.ip FROM ips x JOIN ips y ON y.ip = x.ip AND y.cid = t.b
                            WHERE x.cid = t.a ORDER BY x.ip) AS shared
                  FROM t JOIN characters ca ON ca.id = t.a JOIN characters cb ON cb.id = t.b",
@@ -186,6 +188,7 @@ impl AlertStore for PgStore {
                         },
                         count: u(r, "n"),
                         xu: u(r, "xu"),
+                        luong: u(r, "luong"),
                         items: u(r, "items"),
                         ips,
                         last_at: u(r, "last_at"),

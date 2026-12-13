@@ -134,10 +134,10 @@ namespace Games.UI.Screens
         /// <summary>Bề rộng chữ (đơn vị sân khấu) của <paramref name="t"/>, hay của <paramref name="text"/> với phông của nó.</summary>
         internal static float Measure(Text t, string text = null)
         {
-            if (text == null) return t.preferredWidth / HudStageSpec.Scale;
+            if (text == null) return UiKit.TextWidth(t);
             string old = t.text;
             t.text = text;
-            float w = t.preferredWidth / HudStageSpec.Scale;
+            float w = UiKit.TextWidth(t);
             t.text = old;
             return w;
         }

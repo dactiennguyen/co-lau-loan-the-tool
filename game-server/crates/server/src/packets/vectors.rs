@@ -2554,8 +2554,16 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         category: 0,
         item: mail_items()[1],
         price: 240_000,
+        currency: Currency::Xu,
         listed_at: 1_764_000_000_000,
         expires_at: 1_764_086_400_000,
+    };
+    // Tin bán bằng Ken (giao thức 17): Đang bán có một dòng Ken.
+    let ken = Listing {
+        id: 502,
+        price: 200,
+        currency: Currency::Luong,
+        ..listing.clone()
     };
     let page = Page {
         category: 0,
@@ -2567,7 +2575,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         category: MINE,
         pages: 1,
         page: 1,
-        rows: Vec::new(),
+        rows: vec![ken],
     };
     vec![
         ("c2s", "MailList", c2s::MAIL_LIST, Vec::new()),
@@ -2659,7 +2667,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
             "c2s",
             "MarketSell",
             c2s::MARKET_SELL,
-            market_client::market_sell(4, 3, 240_000),
+            market_client::market_sell(4, 3, 240_000, Currency::Luong as u8),
         ),
         (
             "c2s",

@@ -1500,7 +1500,7 @@ Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) 
 | Tab | Mua / Bán / Đang bán 114 × 31, bước 117,8, từ (19,4; 43,6); hình `mk_tab_buy` / `mk_tab_sell` / `mk_tab_listing` 25 bên trái chữ | [Đo ảnh]; tên hình [Đo-bin sqh.aN/aO/aP] |
 | Hàng mục | chip `ui/x1/btn_yellow` (đang chọn) / `btn_gray` 116 × 25,6, bước 122, từ (20,5; 83,6), chữ trắng đậm viền | [Đo ảnh] |
 | Danh sách | `panel_list` (19,4; 115,8) 853 × 228; vùng cuộn hụt 12 ở đáy; món 2 cột, thẻ `row_card` 396 × 66,7 ở x 36 / 441,6, bước 76 | [Đo ảnh] |
-| Thẻ món | ô hình 47 ở (9,4; 9,4); tên 0c1c5a 17 ở x 63,9 tâm y 16; "Giá: N" ff0101 17 tâm y 36 + hình Xu 22; thời gian còn ("23h:51m:25s") fe7f01 17 canh phải x 387. Không có tên người bán | [Đo ảnh] |
+| Thẻ món | ô hình 47 ở (9,4; 9,4); tên 0c1c5a 17 ở x 63,9 tâm y 16; "Giá: N" ff0101 17 tâm y 36 + hình Xu 22; thời gian còn ("23h:51m:25s") fe7f01 17 canh phải x 387. Game gốc không có tên người bán ở thẻ; remake thêm (chủ game chọn 13/12, khác gốc): tên người bán regular14 canh phải x 387 cùng hàng giá, từ sau đồng tiền + 8, dài quá cắt "…", tên mình màu `SqbTeal` như khung chi tiết; tab Đang bán không ghi (góc đó là nút Rút về) | [Đo ảnh] + project |
 | Trang | "Trang n/N" fe0505 17 tâm (444; 373); mũi tên vàng `unclassified/arrow` 22 × 25 ở x 502,7 (trang trước: lật ngang, ẩn ở trang 1) | [Đo ảnh]; [Đo-bin] tên `sqh.t` |
 | Làm mới | `btn_blue` (733; 353,6) 137 × 39 | [Đo ảnh] |
 | Tiền | 3 ô `box_money` 159,5 × 31 ở x 18 / 187,7 / 358, y 407,5; hình 23, số 020202 17 | [Đo ảnh] |

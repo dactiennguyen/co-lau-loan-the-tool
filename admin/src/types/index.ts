@@ -365,6 +365,8 @@ export interface Listing {
   id: number;
   item: Item;
   price: number;
+  /** Tiền của giá: `xu` hay `luong` (Ken). */
+  currency: "xu" | "luong";
   sellerId: number;
   seller: string;
   listedAt: number;
@@ -2157,4 +2159,11 @@ export interface MarketRules {
   price_max: number;
   /** Số món một người đang bán (1–255). */
   listings_max: number;
+  /** Cho đăng bán bằng Ken (khác game gốc, chủ game chọn 13/12); tắt thì tin Ken đang có vẫn mua được. */
+  luong_enabled: boolean;
+  /** Giá cả lần đăng bằng Ken (1 ≤ min ≤ max ≤ XU_MAX). */
+  luong_price_min: number;
+  luong_price_max: number;
+  /** % trừ vào Ken người bán nhận, làm tròn xuống (0–100). */
+  luong_fee_percent: number;
 }

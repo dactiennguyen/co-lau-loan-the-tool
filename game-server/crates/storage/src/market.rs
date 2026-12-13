@@ -4,6 +4,7 @@ use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::Mail;
 use game_core::market::{Done, Filter, MarketRules, Page};
+use game_core::wallet::Currency;
 
 use crate::{BoxFuture, StoreError};
 
@@ -22,6 +23,8 @@ pub trait MarketStore: Send + Sync {
         filter: &'a Filter,
         now: u64,
     ) -> BoxFuture<'a, Result<Page, StoreError>>;
+    /// Đăng bán với giá `price` bằng `currency` (Xu hay Ken, `market::list_item` kiểm); phí đăng luôn là Xu.
+    #[allow(clippy::too_many_arguments)]
     fn market_list<'a>(
         &'a self,
         cat: &'a Catalog,
@@ -29,6 +32,7 @@ pub trait MarketStore: Send + Sync {
         slot: u8,
         qty: u16,
         price: u64,
+        currency: Currency,
         now: u64,
     ) -> BoxFuture<'a, Result<Done, StoreError>>;
     fn market_buy<'a>(
