@@ -51,6 +51,26 @@ Sprite trong game nhỏ (cánh sau lưng, quái trên map): giữ viền đậm 
 resample tốt rồi kiểm lại viền. Mọi kích thước, khung hình, điểm gốc, số frame vẫn theo file gốc (.fx, sheet) như
 các skill đã ghi; chỉ cách vẽ đổi.
 
+### Làm mịn cho nét (13/12, đồ 151: chủ game chê "chưa nét"; dùng cho mọi đồ, vũ khí, icon, cánh, quái mới)
+
+- **Làm sạch ở ảnh to, thu đúng một lần.** Đặt hình ở cỡ to (×6 điểm tấm, hoặc ảnh Codex gốc), làm sạch, rồi mới thu
+  về cỡ tấm / icon bằng Lanczos. Không làm viền hay làm đậm sau khi thu (viền loang, gần đen). Code dùng chung:
+  `design/gear-art/clean151.py` `clean(img, unit, **SHEET | **WEAPON)`, `unit` = số điểm ảnh to cho 1 điểm tấm. Hàm này
+  bỏ quầng nhạt sát mép, lọc trung vị bớt vân vụn, kẻ viền ngoài bằng màu mảng hạ sáng (`ring` điểm tấm: `SHEET` 2,0
+  cho áo / nón, `WEAPON` 1,2 cho vũ khí mảnh), làm mềm mép alpha.
+- **Lấp khe hở nhỏ kín trong hình trước khi làm sạch** (vùng alpha < 200 nhỏ hơn ~(3 điểm tấm)², bao quanh là hình): nếu
+  để nguyên, viền ngoài kẻ quanh khe thành vệt tối trong mảng (lông Phán Quan Bút). Mẫu: `fill_gaps` trong
+  `design/gear-art/weapon_icon_clean.py`.
+- **Icon dựng từ ảnh to** theo cách trên (`weapon_icon_clean.py`), không thu thẳng ảnh to về 96 × 96 rồi thêm viền 1 điểm.
+- **Không đổi hình.** Làm mịn chỉ đổi viền, mép, vân vụn; dáng và bộ phận giữ nguyên.
+- **Nén:** món cần nét (đồ 151) để RGBA32 không nén trong `.png.meta`; khi cài lại chỉ chép `.png` (+ `.meta.bytes`), không
+  ghi đè `.png.meta`. Icon giữ nén như mọi icon khác.
+- **Đo trước khi đưa chủ game xem:** quầng alpha mép (số điểm 16 ≤ alpha < 240 chia số điểm viền) khoảng 1,1 (đồ gốc
+  ~1,7; > 1,4 là mờ); viền ngoài tối hơn hẳn mảng; so từng khung với bản trước, tương phản trong mảng không tụt > 20 %.
+  Rồi xem bảng cỡ thật (mục dưới), nhân vật ghép đúng thứ tự game thân → mặt → nón → áo → vũ khí
+  (`CharacterLook.Layers`: áo đè nón).
+- Thú cưng mới có cách riêng ở mục dưới (cùng nguyên tắc: viền làm ở ảnh to, thu một lần).
+
 ## Sprite nhỏ (thú cưng, quái trên map)
 
 ### Thú cưng mới từ 12/12: tô như thú gốc Chồn/Slime (thay cách tô mảng bên dưới)
