@@ -1,0 +1,13 @@
+{
+ "_": "Khung 7 (nhảy bước 1 = đứng có cánh, WingPose) của khuôn Tiên Kiếm 89100 cầm kiếm chĩa mũi xuống; đại đao dài chĩa lưỡi xuống trông như cầm ngược. Thay bằng affine khuôn xoay 180 độ quanh chỗ tay cầm (đầu cán, (60.86, 24.00) trong toạ độ khung khuôn 7): lưỡi hướng lên. frames.py và gear_wfx.build cùng đọc file này.",
+ "affine": {
+  "7": [
+   0.0,
+   1.00677,
+   31.17803,
+   1.00677,
+   -0.0,
+   -152.31681
+  ]
+ }
+}

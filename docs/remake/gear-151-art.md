@@ -549,6 +549,12 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   quanh khoen (đo khoen + mũi quạt trên khung khuôn, tỉ lệ 0,86 = căn |det| affine cũ); `frames.py` và `gear_wfx.build`
   cùng đọc file này nên hiệu ứng hệ (`wfx_89699`) bám đúng vòng. Đã soát mọi khung của 6 vũ khí với khuôn: 5 món khuôn
   kiếm 89100 đúng chiều cả 16 khung, Nhật Nguyệt Luân đúng cả 17 khung sau khi sửa.
+- **Yển Nguyệt lưỡi lên khi đứng có cánh (13/12, chủ game chọn, khác gốc).** Đứng có cánh = khung nhảy bước 1 (khung 7);
+  khuôn Tiên Kiếm chĩa mũi xuống như mọi kiếm gốc (cả Đao Thần Long 89300), đại đao dài nhìn như cầm ngược.
+  `ai/yen_nguyet/affine_fix.json` thay affine khung 7 bằng affine khuôn xoay 180° quanh đầu cán (chỗ tay); `frames.py`
+  đọc file này như Nhật Nguyệt Luân. Dựng lại: `frames.py` → `clean151.py weapon` → `pack.py` → `scripts/wfx_elements.py`
+  (tự gọi `gear_wfx.build`, rồi vẽ lại ảnh hệ), cài `.png` + `.meta.bytes` + 5 trang wfx + `wfx_encode.ts`, rồi
+  `export:characters` và `export-character-fx.ts`. Chạy lại khi chưa có file sửa thì ra đúng từng điểm tấm cũ.
 - **Nón 151 to hơn nón 101 (13/12).** Đo ở dáng đứng: nón 101 nhô trên mặt 40–72 điểm, nón 151 67–95 điểm, diện tích
   nón nhiều hơn 30–50 % (áo chỉ hơn 3 %, vũ khí bằng nhau). Thu đều cả nón 80 % thì không được: nón 151 vẽ liền tóc,
   tóc nhỏ hơn đầu, lộ da đầu và tai lúc chạy, quay lưng. `set151/build.py` (`pull_top`, `HAT_KEEP` 40, `HAT_PULL` 0,7)
