@@ -3,7 +3,10 @@
   - items/i<icon>.png (ai/<bộ>/icon.png, icon.py), .meta từ i410; data/icons/i<icon>.webp,
   - thêm sprite icon vào cuối ItemArt.asset (icons[] theo chỉ số = số icon) nếu chưa có.
 GUID = md5('cllt-costume-<tên file>'). Chạy lại được (ghi đè hình, giữ GUID). Sau đó: npm run export:characters.
-Thứ tự khi dựng lại tấm: posesheet.py → edge_aa.py (làm mượt mép, python3.13) → icon.py → install.py.
+Thứ tự khi dựng lại tấm: posesheet.py → edge_aa.py (làm mượt mép, python3.13) → icon.py → install.py. Lưới dùng:
+  posesheet.py pirate_c_s 140700 0=2 1=22 2=20 3=25 | ninja_c_s 140800 0=3 1=22 2=20 3=25 | samurai_c_s 140900 0=2 1=23 2=22 3=25
+  (codex_2x = lưới cũ với các ô cầm vũ khí vẽ lại bằng redo_pose.py tpl; ninja g0 codex_3 = tay phải khung đứng hạ xuống
+  khe cán, ai/ninja_c_s/pose/arm0).
   /usr/bin/python3 design/costume-art/install.py"""
 import hashlib, subprocess, re
 from pathlib import Path

@@ -8,6 +8,12 @@ from sheet import components_keep, lower_cx
 from crisp import crisp, outer_ring
 from stab import DARK, head_template, head_fix, breathe, lean
 LEAN = {(2, 1): 10, (2, 2): 7}  # dáng chém đổ người về trước (độ), thay cho vặn người Codex vẽ yếu
+# khung giữ đầu Codex vẽ (đầu quay trái, đầu mẫu khung đứng không khớp): 2.0 vung kiếm vẽ lại bằng redo_pose.py tpl
+KEEP_HEAD = {(2, 0)}
+# riêng từng bộ: khung vẽ lại bằng tpl đã có dáng chém của gốc (người đổ, đầu cúi): giữ đầu Codex, không LEAN
+KEEP_OWN = {'samurai_c_s': {(2, 2)}}
+# dời khung (điểm tấm) cho nắm tay vào đúng khe cán vũ khí (đo bằng mắt trên lưới 10 điểm, khe cán 2.0 = (90.5, 57.5))
+NUDGE = {'pirate_c_s': {(2, 0): (-14, -4)}, 'ninja_c_s': {(2, 0): (0, 5)}, 'samurai_c_s': {(2, 0): (-6, 4)}}
 # (đường cắt đầu ở cổ áo dưới cằm, eo, ngực) trên khung đứng đã cắt bbox, đo bằng mắt trên lưới hàng 10 điểm (13/12)
 STAB = {'pirate_c_s': (126, 150, 128), 'ninja_c_s': (112, 140, 120), 'samurai_c_s': (116, 140, 118)}
 
@@ -46,7 +52,7 @@ if key in STAB:
     for a, steps in enumerate(A):
         if a in (5, 7, 8, 9): continue  # quay lưng, mặt nhăn, lướt (1 khung, dò đầu sai): giữ
         for s_, (fi, dx, dy) in enumerate(steps):
-            if fi == fi0 or (a == 0 and s_ == 1): continue
+            if fi == fi0 or (a == 0 and s_ == 1) or (a, s_) in KEEP_HEAD or (a, s_) in KEEP_OWN.get(key, ()): continue
             j = byfi[fi]; _, fr, xs, ys = frames[j]
             r = head_fix(fr, h, hoff, rect=a in (0, 1, 6, 9))
             if r is None: print(f'  act {a}.{s_} giữ đầu cũ (không khớp)'); continue
@@ -56,6 +62,9 @@ if key in STAB:
             frames[j] = (fi, nf, xs, ys); print(f'  act {a}.{s_} đầu mẫu, lệch {v:.0f}' + (f', đổ {LEAN[a, s_]}°' if (a, s_) in LEAN else ''))
     fi1, dx1, dy1 = A[0][1]; up = 3
     frames[byfi[fi1]] = (fi1, breathe(f0, waist, chest, up), dx0 + x0 - dx1, dy0 + y0 - up - dy1)
+byfi = {t[0]: i for i, t in enumerate(frames)}
+for (a, s_), (nx, ny) in NUDGE.get(key, {}).items():
+    fi = m['acts'][a][s_][0]; j = byfi[fi]; f_, fr, x0, y0 = frames[j]; frames[j] = (f_, fr, x0 + nx, y0 + ny)
 W = 2048; x = y = rowh = 0; rects = []
 for fi, fr, x0, y0 in frames:
     if x + fr.width > W: x = 0; y += rowh + 2; rowh = 0
