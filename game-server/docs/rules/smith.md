@@ -207,11 +207,15 @@ Project đặt (game gốc làm ở server, client không biết luật của n�
 - **Dùng nhẫn** chốt lúc bấm Ghép: hàng "Dùng nhẫn:" đang ẩn thì là Cả hai; giữa đợt không đổi dù tầng Từ hết một loại nhẫn.
 - **Tỉ lệ** của ước tính và hộp hỏi: lúc mở cửa sổ client hỏi giá (`việc` 0) với cặp nhẫn đầu tiên ghép được trong túi; báo giá của
   server mang `ring_rate`. Không có cặp nào (hay chưa có trả lời) thì dùng 50 (`SmithSpec.RingQuick.DefaultRate`, mặc định của
-  `ring_rate`). Báo giá lúc trống không mang tỉ lệ (chỉ có trong chữ).
+  `ring_rate`). Báo giá lúc trống không mang tỉ lệ (chỉ có trong chữ). Báo giá tỉ lệ 0 (lời từ chối, hay báo giá cũ của lần lấy nhẫn
+  khỏi ô Ghép Nhẫn ngay trước khi mở) bị bỏ qua, vẫn chờ báo giá có tỉ lệ; chưa có tỉ lệ thật thì mỗi gói túi hỏi lại (lúc mở chưa có
+  cặp, sau đó mới có), có rồi thì thôi hỏi.
 - Mặc định Từ = tầng thấp nhất có đủ 2 nhẫn, Lên = Từ + 1; Số nhẫn muốn có và Giữ lại tối đa 99 (biên của game gốc chưa đọc).
 - Mỗi ô túi là một nhẫn (nhẫn không chồng). Nhẫn chưa có độ bền ở client (gói Durability chưa tới) coi là nguyên; server vẫn kiểm.
-- Đang chạy: nút Ghép thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), − / + và dải nhẫn khoá, dòng kết
-  quả hiện "Đang ghép lần n..." + tóm tắt tới lúc đó. **Đóng** giữa chừng thì thôi gửi; các lần đã ghép giữ nguyên.
+- Đang chạy: nút Ghép thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng, được đếm vào tóm tắt; nút Dừng khoá tới lúc đó, muốn thoát
+  ngay thì Đóng), − / + và dải nhẫn khoá, dòng kết quả hiện "Đang ghép lần n..." + tóm tắt tới lúc đó. **Đóng** giữa chừng thì thôi
+  gửi; các lần đã ghép giữ nguyên. Lần còn chờ lúc Đóng: kết quả (hay lời từ chối) tới trong 5 giây là của Ghép nhanh, cửa sổ Ghép
+  Nhẫn bên dưới bỏ qua, không đưa nhẫn mới vào ô như người chơi tự ghép.
 
 ### Linh thú
 

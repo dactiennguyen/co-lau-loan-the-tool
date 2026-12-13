@@ -44,6 +44,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/BoardViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChallengeRangeTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/CharacterRigTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Smith/RingQuickWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChatBubbleOnlineTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChatBubbleViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ContentTests.cs" />
@@ -131,6 +132,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/StaticReaMapTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/SurrenderDialogTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/TextureFilterTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/TextureCompressionTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/UiKitTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WaitBoxTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WaitSpinnerTests.cs" />
