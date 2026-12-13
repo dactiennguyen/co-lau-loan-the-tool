@@ -1030,7 +1030,8 @@ pub fn lucky(r: &AlertRules, rows: &[RatedGroup]) -> Vec<Found> {
 }
 
 /// Cùng IP mua bán, gửi thư: mỗi bên của cặp một cảnh báo, bằng chứng là các người cùng IP đã giao dịch. Mức Cao khi
-/// tổng từ 5 lần hay tổng giá Chợ trời từ `transfer_xu_day` trở lên.
+/// tổng từ 5 lần, tổng giá Chợ trời bằng Xu từ `transfer_xu_day` hay bằng Ken từ `transfer_luong_day` trở lên (Ken chuyển qua
+/// đồ rác giá cao giữa nick phụ và nick chính).
 pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
     // nhân vật → người kia → (tên, ips, chợ, giá, thư, món, lần cuối)
     #[derive(Default)]
@@ -1080,7 +1081,9 @@ pub fn same_ip(r: &AlertRules, rows: &[IpTrade]) -> Vec<Found> {
         let trades: u64 = partners.iter().map(|(_, p)| p.market + p.mails).sum();
         let xu: u64 = partners.iter().map(|(_, p)| p.market_xu).sum();
         let luong: u64 = partners.iter().map(|(_, p)| p.market_luong).sum();
-        let high = trades >= 5 || (r.transfer_xu_day > 0 && xu >= r.transfer_xu_day);
+        let high = trades >= 5
+            || (r.transfer_xu_day > 0 && xu >= r.transfer_xu_day)
+            || (r.transfer_luong_day > 0 && luong >= r.transfer_luong_day);
         let list: Vec<Value> = partners
             .into_iter()
             .map(|(id, mut p)| {

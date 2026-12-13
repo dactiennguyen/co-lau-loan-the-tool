@@ -64,7 +64,7 @@ số của giá cao nhất, kiểm khoảng trên máy trước khi gửi (serve
 Ken; câu hỏi Mua nói "… với giá 200 Ken?". Chế độ offline/mock có tin Ken.
 
 Quản trị: tin rao bán có `currency` (`xu`/`luong`) và lọc theo tiền; Giá Chợ trời (`/stats/market?currency=`) xem từng loại tiền,
-không trộn giá Xu với giá Ken; cảnh báo `same_ip` có thêm `marketLuong` (Ken chưa tính vào mức Cao, chỉ Xu so với `transfer_xu_day`).
+không trộn giá Xu với giá Ken; cảnh báo `same_ip` có thêm `marketLuong`; mức Cao khi Xu ≥ `transfer_xu_day` hay Ken ≥ `transfer_luong_day` (13/12).
 
 Test: `market::tests::ken_listings_use_their_own_range_fee_and_purse`, `price_sort_puts_xu_before_ken`,
 `old_market_config_without_ken_fields_reads_with_defaults`, `tuning::tests::market_patch_replaces_the_rules_and_checks`;

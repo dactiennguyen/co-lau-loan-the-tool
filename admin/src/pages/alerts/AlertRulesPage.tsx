@@ -64,7 +64,7 @@ const GROUPS: { title: string; hint: string; fields: Field[] }[] = [
   },
   {
     title: 'Cùng IP giao dịch',
-    hint: 'Hai tài khoản từng đăng nhập cùng IP mua bán chợ hay gửi thư cho nhau.',
+    hint: 'Hai tài khoản từng đăng nhập cùng IP mua bán chợ hay gửi thư cho nhau. Mức Cao khi từ 5 lần, hay tổng giá chợ tới ngưỡng Xu hay Ken của mục Nhận qua chợ, thư (24 giờ).',
     fields: [
       { key: 'same_ip_window_hours', label: 'Khoảng (giờ)', min: 1, max: 24 * 60 },
       { key: 'same_ip_min_trades', label: 'Ít nhất (lần)', min: 1 },

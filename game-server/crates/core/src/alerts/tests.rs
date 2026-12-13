@@ -199,6 +199,25 @@ fn same_ip_reports_both_sides() {
         ..t.clone()
     };
     assert_eq!(same_ip(&r, &[t.clone(), many])[0].severity, Severity::High);
+    // Một lần bán đồ rác giá Ken cao giữa hai nick cùng IP: Cao theo transfer_luong_day, dưới ngưỡng thì vẫn Trung bình.
+    let ken = |luong| IpTrade { luong, ..t.clone() };
+    assert_eq!(
+        same_ip(&r, &[ken(r.transfer_luong_day)])[0].severity,
+        Severity::High
+    );
+    assert_eq!(
+        same_ip(&r, &[ken(r.transfer_luong_day - 1)])[0].severity,
+        Severity::Medium
+    );
+    let off = AlertRules {
+        transfer_luong_day: 0,
+        ..r.clone()
+    };
+    assert_eq!(
+        same_ip(&off, &[ken(1_000_000)])[0].severity,
+        Severity::Medium,
+        "0 = tắt ngưỡng Ken"
+    );
     let strict = AlertRules {
         same_ip_min_trades: 2,
         ..r
