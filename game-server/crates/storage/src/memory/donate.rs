@@ -3,11 +3,12 @@
 use std::collections::BTreeMap;
 
 use game_core::donate::{memo::fold, Donation, DonationStatus};
+use game_core::wallet::{self, Currency};
 
 use super::MemoryStore;
 use crate::donate::*;
 use crate::history::HistoryPage;
-use crate::{BoxFuture, StoreError};
+use crate::{BoxFuture, Store, StoreError};
 
 fn add(t: &mut DonationTotals, d: &Donation) {
     t.count += 1;
@@ -50,6 +51,7 @@ impl DonateStore for MemoryStore {
                         character_id: n.character_id,
                         luong: n.luong,
                         bonus_percent: n.bonus_percent,
+                        promo: n.promo,
                         note: n.note,
                         actor: None,
                         created_at: n.at,
@@ -90,6 +92,65 @@ impl DonateStore for MemoryStore {
                 })
         };
         Box::pin(async move { Ok(r) })
+    }
+
+    fn donation_credit_wallet<'a>(
+        &'a self,
+        id: u64,
+        from: &'a [DonationStatus],
+        to: i64,
+        luong: u64,
+        mail_key: &'a str,
+        set: DonationSet,
+    ) -> BoxFuture<'a, Result<WalletCredit, StoreError>> {
+        Box::pin(async move {
+            let open = {
+                let list = self.donations.lock().unwrap();
+                list.iter().any(|d| d.id == id && from.contains(&d.status))
+            };
+            if !open {
+                return Ok(WalletCredit::Gone);
+            }
+            let mailed = self
+                .mail
+                .lock()
+                .unwrap()
+                .keys()
+                .any(|(c, k)| *c == to && k == mail_key);
+            if mailed {
+                return Ok(WalletCredit::Mailed);
+            }
+            let mut balance = None;
+            self.update_player(
+                to,
+                Box::new(|p| {
+                    if wallet::fits(&p.character, Currency::Luong, luong) {
+                        wallet::gain(&mut p.character, Currency::Luong, luong);
+                        balance = Some(p.character.luong);
+                    }
+                }),
+            )
+            .await?;
+            let Some(balance) = balance else {
+                return Ok(WalletCredit::Full);
+            };
+            let row = {
+                let mut list = self.donations.lock().unwrap();
+                list.iter_mut()
+                    .find(|d| d.id == id && from.contains(&d.status))
+                    .map(|d| {
+                        set.apply(d);
+                        d.clone()
+                    })
+            };
+            Ok(match row {
+                Some(row) => WalletCredit::Done {
+                    row: Box::new(row),
+                    balance,
+                },
+                None => WalletCredit::Gone,
+            })
+        })
     }
 
     fn donations<'a>(
@@ -215,6 +276,67 @@ impl DonateStore for MemoryStore {
     ) -> BoxFuture<'_, Result<(), StoreError>> {
         *self.donate_key.lock().unwrap() = key;
         Box::pin(async move { Ok(()) })
+    }
+
+    fn donation_sum<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        let sum = self
+            .credited_between(from, to)
+            .iter()
+            .filter(|d| d.incoming && d.username.as_deref() == Some(username))
+            .map(|d| d.amount)
+            .sum();
+        Box::pin(async move { Ok(sum) })
+    }
+
+    fn donation_had<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        let had = self.donations.lock().unwrap().iter().any(|d| {
+            d.incoming
+                && d.username.as_deref() == Some(username)
+                && GIFTED.contains(&d.status)
+                && d.created_at >= from
+                && d.created_at < to
+        });
+        Box::pin(async move { Ok(had) })
+    }
+
+    fn donate_milestone_add(
+        &self,
+        mut m: MilestoneGrant,
+    ) -> BoxFuture<'_, Result<bool, StoreError>> {
+        let added = {
+            let mut list = self.donate_milestones.lock().unwrap();
+            let dup = list
+                .iter()
+                .any(|x| x.username == m.username && x.window == m.window && x.amount == m.amount);
+            if !dup {
+                m.id = list.len() as u64 + 1;
+                list.push(m);
+            }
+            !dup
+        };
+        Box::pin(async move { Ok(added) })
+    }
+
+    fn donate_milestones(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<HistoryPage<MilestoneGrant>, StoreError>> {
+        let mut all = self.donate_milestones.lock().unwrap().clone();
+        all.sort_by(|a, b| (b.at, b.id).cmp(&(a.at, a.id)));
+        let total = all.len() as u64;
+        let rows = all.into_iter().skip(offset).take(limit).collect();
+        Box::pin(async move { Ok(HistoryPage { rows, total }) })
     }
 
     fn donation_accounts<'a>(

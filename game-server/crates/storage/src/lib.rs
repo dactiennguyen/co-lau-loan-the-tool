@@ -41,7 +41,7 @@ pub use config::{ConfigPage, ConfigStore, ConfigVersion, CONFIG_HISTORY_MAX};
 pub use device::DeviceStore;
 pub use donate::{
     vn_day_of, AccountMatch, DonateStore, DonationDay, DonationFilter, DonationSet, DonationTotals,
-    Donor, NewDonation, WebhookKeyRow,
+    Donor, MilestoneGrant, NewDonation, WalletCredit, WebhookKeyRow, GIFTED,
 };
 pub use email::{EmailSettingsRow, EmailStore};
 pub use friends::FriendStore;

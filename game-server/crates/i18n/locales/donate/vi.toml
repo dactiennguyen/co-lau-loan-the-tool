@@ -6,7 +6,7 @@ no_donation = "Không có giao dịch %{id}"
 not_assignable = "Giao dịch đang ở trạng thái %{status}: không chọn người nhận khác được"
 not_retryable = "Giao dịch đang ở trạng thái %{status}: không gửi lại được"
 not_ignorable = "Giao dịch đang ở trạng thái %{status}: không bỏ qua được"
-maybe_sent = "Giao dịch lỗi lúc gửi quà, thư có thể đã tới: bấm Gửi lại (thư trùng không cộng Ken hai lần)"
+maybe_sent = "Giao dịch lỗi lúc gửi quà, quà có thể đã tới: bấm Gửi lại (không cộng Ken hai lần)"
 no_account = "Không có tài khoản %{username}"
 no_character = "Tài khoản %{username} chưa tạo nhân vật"
 luong_too_much = "Ken tối đa %{max} mỗi lần"
@@ -17,6 +17,14 @@ webhook_key_chars = "Khoá webhook chỉ gồm chữ không dấu, số và ký 
 [donate.mail]
 title = "Cảm ơn bạn đã ủng hộ"
 body = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Ban quản trị gửi bạn món quà nhỏ này."
+body_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Ban quản trị gửi bạn món quà nhỏ này."
+milestone_title = "Quà mốc ủng hộ"
+milestone_body = "Chúc mừng bạn đã ủng hộ đủ mốc %{amount} đồng! Ban quản trị gửi bạn phần quà của mốc này."
+
+# Notice khi Ken được cộng thẳng vào nhân vật (via_mail = false), chỉ người đang online thấy.
+[donate.notice]
+credited = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế! Bạn nhận được %{luong} Ken."
+credited_promo = "Cảm ơn bạn đã ủng hộ %{amount} đồng cho Anh Hùng Loạn Thế trong đợt %{promo}! Bạn nhận được %{luong} Ken."
 
 # Trạng thái giao dịch (trang quản trị).
 [donate.status]

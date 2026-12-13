@@ -1391,7 +1391,7 @@ luong_price_max = 100000
 luong_fee_percent = 5
 
 # Ủng hộ trên trang web (docs/rules/donate.md): chuyển khoản theo mã VietQR, nội dung có tên tài khoản, dịch vụ báo số
-# dư gọi webhook, server gửi thư cảm ơn kèm Ken (trang web không nói Ken). Tắt và chưa có ngân hàng cho tới khi chủ
+# dư gọi webhook, server cộng Ken cho nhân vật hay gửi thư cảm ơn kèm Ken (trang web không nói Ken). Tắt và chưa có ngân hàng cho tới khi chủ
 # game điền ở trang quản trị (khoá donate). luong_per_thousand: Ken mỗi 1.000 đồng; bonus: bậc thưởng thêm theo số
 # tiền một lần chuyển. Số project đặt.
 [donate]
@@ -1402,12 +1402,24 @@ step_amount = 1000
 presets = [20000, 50000, 100000, 200000, 500000, 1000000]
 luong_per_thousand = 1
 bonus = []
+# Đợt khuyến mại (docs/rules/donate.md#khuyến-mại): [{ name = "Mừng Giáng sinh", start = <ms>, end = <ms>, percent = 50,
+# first_only = false }]. Trong đợt: lấy mức cao hơn giữa bậc thưởng và đợt, không cộng dồn. Sửa ở trang quản trị.
+promos = []
+# Ken gửi trong thư cảm ơn (true) hay cộng thẳng vào nhân vật, báo bằng Notice nếu đang online (false, chủ game chọn
+# 13/12). Ví đầy thì vẫn gửi thư. Quà mốc tích luỹ luôn qua thư.
+via_mail = false
 
 [donate.bank]
 name = ""
 bin = ""
 account_number = ""
 account_name = ""
+
+# Mốc tích luỹ: tổng ủng hộ của tài khoản trong kỳ (all | week | month, giờ Việt Nam) vượt `amount` đồng thì nhận một thư
+# quà riêng: [{ amount = 500000, luong = 100, items = [[mã, số lượng]] }]. Trống là tắt.
+[donate.milestones]
+period = "all"
+tiers = []
 
 # Cảnh báo bất thường của trang quản trị (docs/rules/admin.md#cảnh-báo-bất-thường): server quét mỗi scan_minutes phút,
 # số project đặt (game gốc không có). Ngưỡng 0 là tắt kiểm đó. Sửa lúc chạy ở trang Cấu hình (khoá alerts).

@@ -1,4 +1,5 @@
-//! `[donate]` của `data/world.toml`: ngân hàng nhận, mẫu nội dung chuyển khoản, mức tiền, tỉ lệ Ken và bậc thưởng.
+//! `[donate]` của `data/world.toml`: ngân hàng nhận, mẫu nội dung chuyển khoản, mức tiền, tỉ lệ Ken, bậc thưởng, đợt
+//! khuyến mại và mốc tích luỹ.
 //! Luật: docs/rules/donate.md#cấu-hình. Sửa lúc chạy bằng khoá `donate` của trang quản trị (`tuning::DONATE`).
 
 use serde::{Deserialize, Serialize};
@@ -19,6 +20,16 @@ pub const PRESETS_MAX: usize = 12;
 pub const BONUS_TIERS_MAX: usize = 20;
 /// Độ dài các ô chữ (ký tự), dài nhất.
 pub const TEXT_MAX: usize = 100;
+/// Số đợt khuyến mại, nhiều nhất.
+pub const PROMOS_MAX: usize = 50;
+/// Tên đợt khuyến mại, dài nhất (ký tự): hiện trong thư cảm ơn.
+pub const PROMO_NAME_MAX: usize = 60;
+/// Số mốc tích luỹ, nhiều nhất.
+pub const MILESTONES_MAX: usize = 30;
+/// Món quà của một mốc, nhiều nhất (một thư chứa được, `mail::ITEMS_MAX`).
+pub const MILESTONE_ITEMS_MAX: usize = crate::mail::ITEMS_MAX;
+/// Tổng ủng hộ của một mốc, lớn nhất (đồng).
+pub const MILESTONE_AMOUNT_MAX: u64 = 1_000_000_000_000;
 
 /// Tài khoản ngân hàng nhận tiền (hiện trên trang Ủng hộ và trong mã VietQR).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
@@ -41,6 +52,59 @@ pub struct BonusTier {
     pub percent: u32,
 }
 
+/// Đợt khuyến mại: giao dịch tới trong `[start, end)` (ms Unix, giờ server nhận giao dịch) được thêm `percent`% Ken thay cho
+/// bậc thưởng khi cao hơn (lấy mức cao hơn, không cộng dồn; chủ game chọn 12/12). `first_only`: chỉ lần ủng hộ đầu tiên của
+/// tài khoản trong đợt.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Promo {
+    /// Tên hiện trong thư cảm ơn, ví dụ "Mừng Giáng sinh".
+    pub name: String,
+    pub start: u64,
+    pub end: u64,
+    pub percent: u32,
+    #[serde(default)]
+    pub first_only: bool,
+}
+
+impl Promo {
+    pub fn active(&self, at: u64) -> bool {
+        self.start <= at && at < self.end
+    }
+}
+
+/// Tổng ủng hộ của tài khoản tính trong kỳ nào (giờ Việt Nam).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MilestonePeriod {
+    /// Từ trước tới nay: mỗi mốc một lần cho mỗi tài khoản.
+    #[default]
+    All,
+    /// Từ 00:00 thứ Hai: mỗi tuần nhận lại từ đầu.
+    Week,
+    /// Từ 00:00 ngày 1: mỗi tháng nhận lại từ đầu.
+    Month,
+}
+
+/// Một mốc tích luỹ: tổng ủng hộ (đã gửi quà) của tài khoản trong kỳ vượt `amount` đồng thì nhận một thư quà riêng.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct MilestoneTier {
+    pub amount: u64,
+    #[serde(default)]
+    pub luong: u64,
+    #[serde(default)]
+    pub items: Vec<crate::items::RewardItem>,
+}
+
+/// Mốc tích luỹ (`[donate.milestones]`); `tiers` trống thì tắt.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct Milestones {
+    pub period: MilestonePeriod,
+    pub tiers: Vec<MilestoneTier>,
+}
+
 /// Luật Ủng hộ. Mặc định tắt và chưa có ngân hàng: trang web hiện "chưa mở", giao dịch tới chỉ được ghi lại.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
@@ -60,6 +124,13 @@ pub struct DonateRules {
     pub luong_per_thousand: u64,
     /// Bậc thưởng thêm theo số tiền một lần chuyển; lấy bậc cao nhất đạt được. Không hiện trên trang web.
     pub bonus: Vec<BonusTier>,
+    /// Đợt khuyến mại theo ngày giờ; trùng nhau thì lấy đợt cao nhất. Không hiện trên trang web.
+    pub promos: Vec<Promo>,
+    /// Quà khi tổng ủng hộ của tài khoản vượt mốc. Không hiện trên trang web.
+    pub milestones: Milestones,
+    /// Ken của giao dịch gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật, kèm Notice nếu đang online
+    /// (`false`, mặc định; chủ game chọn 13/12). Ví đầy (`wallet::fits`) thì vẫn gửi thư. Quà mốc tích luỹ luôn qua thư.
+    pub via_mail: bool,
 }
 
 impl Default for DonateRules {
@@ -73,6 +144,9 @@ impl Default for DonateRules {
             presets: vec![20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
             luong_per_thousand: 1,
             bonus: Vec::new(),
+            promos: Vec::new(),
+            milestones: Milestones::default(),
+            via_mail: false,
         }
     }
 }
@@ -155,5 +229,61 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             ));
         }
         seen.push(t.min_amount);
+    }
+    promo_problems(r, out);
+    milestone_problems(cat, r, out);
+}
+
+fn promo_problems(r: &DonateRules, out: &mut Vec<String>) {
+    if r.promos.len() > PROMOS_MAX {
+        out.push(format!("donate: promos tối đa {PROMOS_MAX} đợt"));
+    }
+    for (i, p) in r.promos.iter().enumerate() {
+        let at = format!("donate: đợt {} ({})", i + 1, p.name);
+        let n = p.name.trim().chars().count();
+        if n == 0 || p.name.chars().count() > PROMO_NAME_MAX {
+            out.push(format!("{at}: tên cần 1–{PROMO_NAME_MAX} ký tự"));
+        }
+        if p.start == 0 || p.end <= p.start {
+            out.push(format!("{at}: giờ kết thúc phải sau giờ bắt đầu"));
+        }
+        if p.percent == 0 || p.percent > BONUS_PERCENT_MAX {
+            out.push(format!("{at}: percent cần 1–{BONUS_PERCENT_MAX}"));
+        }
+    }
+}
+
+fn milestone_problems(cat: &Catalog, r: &DonateRules, out: &mut Vec<String>) {
+    let tiers = &r.milestones.tiers;
+    if tiers.len() > MILESTONES_MAX {
+        out.push(format!("donate: milestones tối đa {MILESTONES_MAX} mốc"));
+    }
+    let mut seen = Vec::new();
+    for t in tiers {
+        let at = format!("donate: mốc {}", t.amount);
+        if t.amount == 0 || t.amount > MILESTONE_AMOUNT_MAX {
+            out.push(format!("{at}: amount cần 1–{MILESTONE_AMOUNT_MAX}"));
+        }
+        if seen.contains(&t.amount) {
+            out.push(format!("{at}: mốc bị trùng"));
+        }
+        seen.push(t.amount);
+        if t.luong == 0 && t.items.is_empty() {
+            out.push(format!("{at}: quà rỗng"));
+        }
+        if t.luong > super::LUONG_MAIL_MAX {
+            out.push(format!("{at}: luong tối đa {}", super::LUONG_MAIL_MAX));
+        }
+        if t.items.len() > MILESTONE_ITEMS_MAX {
+            out.push(format!("{at}: tối đa {MILESTONE_ITEMS_MAX} món"));
+        }
+        for &crate::items::RewardItem { item: id, qty, .. } in &t.items {
+            if cat.item(id).is_none() {
+                out.push(format!("{at}: vật phẩm {id} không có"));
+            }
+            if qty == 0 {
+                out.push(format!("{at}: số lượng vật phẩm {id} phải lớn hơn 0"));
+            }
+        }
     }
 }

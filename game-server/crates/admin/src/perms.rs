@@ -204,6 +204,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     // Ủng hộ: xem là Kinh tế; gửi quà tay, gửi lại thêm Tặng đồ/tiền (handler kiểm)
     (Method::GET, "/donations", All(&[EconomyView])),
     (Method::GET, "/donations/stats", All(&[EconomyView])),
+    (Method::GET, "/donations/milestones", All(&[EconomyView])),
     (
         Method::POST,
         "/donations/{id}/assign",

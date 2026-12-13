@@ -1,9 +1,11 @@
-//! Giao dịch ủng hộ trên PostgreSQL (bảng `donations`, migration 0055).
+//! Giao dịch ủng hộ trên PostgreSQL (bảng `donations`, migration 0055; `promo` và bảng `donate_milestones`, migration
+//! 0068).
 
 use sqlx::postgres::PgRow;
-use sqlx::Row;
+use sqlx::{PgConnection, Row};
 
 use game_core::donate::{Donation, DonationStatus};
+use game_core::wallet::{self, Currency};
 
 use super::{backend, big, PgStore};
 use crate::donate::*;
@@ -12,7 +14,7 @@ use crate::{BoxFuture, StoreError};
 
 const COLUMNS: &str =
     "id, tx_id, description, amount, incoming, status, username, character_id, luong, \
-     bonus_percent, note, actor, created_at, updated_at";
+     bonus_percent, promo, note, actor, created_at, updated_at";
 
 /// Ngày Việt Nam của cột `created_at` (ms), như `vn_day_of`.
 const VN_DAY: &str = "((created_at + 25200000) / 86400000)";
@@ -30,6 +32,7 @@ fn row(r: &PgRow) -> Option<Donation> {
         character_id: r.try_get("character_id").ok()?,
         luong: r.try_get::<i64, _>("luong").ok()?.max(0) as u64,
         bonus_percent: r.try_get::<i32, _>("bonus_percent").ok()?.max(0) as u32,
+        promo: r.try_get("promo").ok()?,
         note: r.try_get("note").ok()?,
         actor: r.try_get("actor").ok()?,
         created_at: r.try_get::<i64, _>("created_at").ok()?.max(0) as u64,
@@ -59,6 +62,45 @@ fn like(q: &str) -> String {
     s
 }
 
+/// Đổi dòng `id` khi trạng thái đang là một trong `from` (`DonateStore::donation_move`).
+async fn move_row(
+    db_: &mut PgConnection,
+    id: u64,
+    from: &[DonationStatus],
+    set: &DonationSet,
+) -> Result<Option<Donation>, StoreError> {
+    let from: Vec<&str> = from.iter().map(|s| s.code()).collect();
+    let r = sqlx::query(&format!(
+        "UPDATE donations SET status = $3, username = coalesce($4, username),
+             character_id = coalesce($5, character_id), luong = coalesce($6, luong),
+             note = coalesce($7, note), actor = coalesce($8, actor), updated_at = $9,
+             bonus_percent = CASE WHEN $10 THEN $11 ELSE bonus_percent END,
+             promo = CASE WHEN $10 THEN $12 ELSE promo END
+         WHERE id = $1 AND status = ANY($2)
+         RETURNING {COLUMNS}"
+    ))
+    .bind(big(id))
+    .bind(&from)
+    .bind(set.status.code())
+    .bind(&set.username)
+    .bind(set.character_id)
+    .bind(set.luong.map(big))
+    .bind(&set.note)
+    .bind(&set.actor)
+    .bind(big(set.now))
+    .bind(set.bonus.is_some())
+    .bind(
+        set.bonus
+            .as_ref()
+            .map_or(0, |b| b.0.min(i32::MAX as u32) as i32),
+    )
+    .bind(set.bonus.as_ref().and_then(|b| b.1.clone()))
+    .fetch_optional(db_)
+    .await
+    .map_err(backend)?;
+    Ok(r.as_ref().and_then(row))
+}
+
 impl DonateStore for PgStore {
     fn donation_insert(
         &self,
@@ -67,8 +109,8 @@ impl DonateStore for PgStore {
         Box::pin(async move {
             let inserted = sqlx::query(&format!(
                 "INSERT INTO donations (tx_id, description, amount, incoming, status, username, character_id, luong,
-                     bonus_percent, note, created_at, updated_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11)
+                     bonus_percent, note, created_at, updated_at, promo)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11, $12)
                  ON CONFLICT (tx_id) DO NOTHING
                  RETURNING {COLUMNS}"
             ))
@@ -83,6 +125,7 @@ impl DonateStore for PgStore {
             .bind(n.bonus_percent.min(i32::MAX as u32) as i32)
             .bind(&n.note)
             .bind(big(n.at))
+            .bind(&n.promo)
             .fetch_optional(self.pool())
             .await
             .map_err(backend)?;
@@ -118,27 +161,67 @@ impl DonateStore for PgStore {
         set: DonationSet,
     ) -> BoxFuture<'a, Result<Option<Donation>, StoreError>> {
         Box::pin(async move {
-            let from: Vec<&str> = from.iter().map(|s| s.code()).collect();
-            let r = sqlx::query(&format!(
-                "UPDATE donations SET status = $3, username = coalesce($4, username),
-                     character_id = coalesce($5, character_id), luong = coalesce($6, luong),
-                     note = coalesce($7, note), actor = coalesce($8, actor), updated_at = $9
-                 WHERE id = $1 AND status = ANY($2)
-                 RETURNING {COLUMNS}"
-            ))
+            let mut c = self.pool().acquire().await.map_err(backend)?;
+            move_row(&mut c, id, from, &set).await
+        })
+    }
+
+    fn donation_credit_wallet<'a>(
+        &'a self,
+        id: u64,
+        from: &'a [DonationStatus],
+        to: i64,
+        luong: u64,
+        mail_key: &'a str,
+        set: DonationSet,
+    ) -> BoxFuture<'a, Result<WalletCredit, StoreError>> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(backend)?;
+            // Khoá nhân vật trước rồi mới tới dòng giao dịch, như nhận thư (nhân vật trước thư).
+            let mut c = super::mail::lock_purse(&mut tx, to).await?;
+            let codes: Vec<&str> = from.iter().map(|s| s.code()).collect();
+            let open = sqlx::query(
+                "SELECT 1 FROM donations WHERE id = $1 AND status = ANY($2) FOR UPDATE",
+            )
             .bind(big(id))
-            .bind(&from)
-            .bind(set.status.code())
-            .bind(&set.username)
-            .bind(set.character_id)
-            .bind(set.luong.map(big))
-            .bind(&set.note)
-            .bind(&set.actor)
-            .bind(big(set.now))
-            .fetch_optional(self.pool())
+            .bind(&codes)
+            .fetch_optional(&mut *tx)
             .await
             .map_err(backend)?;
-            Ok(r.as_ref().and_then(row))
+            // Bỏ `tx` là huỷ transaction.
+            if open.is_none() {
+                return Ok(WalletCredit::Gone);
+            }
+            // Thư thêm khoá vào `mail_keys` khi gửi (migration 0023): đọc sau khi khoá dòng giao dịch, mọi lần gửi thư cảm
+            // ơn cũng đi dưới `donate::gate()`.
+            let mailed =
+                sqlx::query("SELECT 1 FROM mail_keys WHERE character_id = $1 AND dedup_key = $2")
+                    .bind(to)
+                    .bind(mail_key)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(backend)?;
+            if mailed.is_some() {
+                return Ok(WalletCredit::Mailed);
+            }
+            if !wallet::fits(&c, Currency::Luong, luong) {
+                return Ok(WalletCredit::Full);
+            }
+            wallet::gain(&mut c, Currency::Luong, luong);
+            sqlx::query("UPDATE characters SET luong = $2 WHERE id = $1")
+                .bind(to)
+                .bind(big(c.luong))
+                .execute(&mut *tx)
+                .await
+                .map_err(backend)?;
+            let Some(row) = move_row(&mut tx, id, from, &set).await? else {
+                return Ok(WalletCredit::Gone);
+            };
+            tx.commit().await.map_err(backend)?;
+            Ok(WalletCredit::Done {
+                row: Box::new(row),
+                balance: c.luong,
+            })
         })
     }
 
@@ -353,6 +436,121 @@ impl DonateStore for PgStore {
                 }
             }
             Ok(())
+        })
+    }
+
+    fn donation_sum<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>> {
+        Box::pin(async move {
+            let r = sqlx::query(
+                "SELECT coalesce(sum(amount), 0)::bigint AS amount FROM donations
+                 WHERE username = $1 AND incoming AND status = $2 AND created_at >= $3 AND created_at < $4",
+            )
+            .bind(username)
+            .bind(DonationStatus::Credited.code())
+            .bind(big(from))
+            .bind(big(to))
+            .fetch_one(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.try_get::<i64, _>("amount").unwrap_or(0).max(0) as u64)
+        })
+    }
+
+    fn donation_had<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let codes: Vec<&str> = GIFTED.iter().map(|s| s.code()).collect();
+            let r = sqlx::query(
+                "SELECT EXISTS (SELECT 1 FROM donations WHERE username = $1 AND incoming AND status = ANY($2)
+                     AND created_at >= $3 AND created_at < $4) AS had",
+            )
+            .bind(username)
+            .bind(&codes)
+            .bind(big(from))
+            .bind(big(to))
+            .fetch_one(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.try_get::<bool, _>("had").unwrap_or(false))
+        })
+    }
+
+    fn donate_milestone_add(&self, m: MilestoneGrant) -> BoxFuture<'_, Result<bool, StoreError>> {
+        Box::pin(async move {
+            let items = serde_json::to_string(&m.items).unwrap_or_else(|_| "[]".into());
+            let r = sqlx::query(
+                "INSERT INTO donate_milestones (username, character_id, period, amount, luong, items, tx_id, created_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                 ON CONFLICT (username, period, amount) DO NOTHING",
+            )
+            .bind(&m.username)
+            .bind(m.character_id)
+            .bind(&m.window)
+            .bind(big(m.amount))
+            .bind(big(m.luong))
+            .bind(items)
+            .bind(&m.tx_id)
+            .bind(big(m.at))
+            .execute(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(r.rows_affected() > 0)
+        })
+    }
+
+    fn donate_milestones(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<HistoryPage<MilestoneGrant>, StoreError>> {
+        Box::pin(async move {
+            let total = sqlx::query("SELECT count(*) AS n FROM donate_milestones")
+                .fetch_one(self.pool())
+                .await
+                .map_err(backend)?
+                .try_get::<i64, _>("n")
+                .unwrap_or(0)
+                .max(0) as u64;
+            let rows = sqlx::query(
+                "SELECT id, username, character_id, period, amount, luong, items, tx_id, created_at
+                 FROM donate_milestones ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2",
+            )
+            .bind(limit.min(i64::MAX as usize) as i64)
+            .bind(offset.min(i64::MAX as usize) as i64)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let n = |r: &PgRow, k: &str| r.try_get::<i64, _>(k).unwrap_or(0).max(0) as u64;
+            Ok(HistoryPage {
+                rows: rows
+                    .iter()
+                    .map(|r| MilestoneGrant {
+                        id: n(r, "id"),
+                        username: r.try_get("username").unwrap_or_default(),
+                        character_id: r.try_get("character_id").unwrap_or(0),
+                        window: r.try_get("period").unwrap_or_default(),
+                        amount: n(r, "amount"),
+                        luong: n(r, "luong"),
+                        items: r
+                            .try_get::<String, _>("items")
+                            .ok()
+                            .and_then(|s| serde_json::from_str(&s).ok())
+                            .unwrap_or_default(),
+                        tx_id: r.try_get("tx_id").unwrap_or_default(),
+                        at: n(r, "created_at"),
+                    })
+                    .collect(),
+                total,
+            })
         })
     }
 

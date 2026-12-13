@@ -1,5 +1,13 @@
 import http from '@/api/http'
-import type { AssignRequest, DonationFilter, DonationOut, DonationStats, DonationsPage, WebhookKey } from '@/types/donate'
+import type {
+  AssignRequest,
+  DonationFilter,
+  DonationOut,
+  DonationStats,
+  DonationsPage,
+  MilestonesPage,
+  WebhookKey,
+} from '@/types/donate'
 
 /**
  * Ủng hộ (docs/rules/donate.md#trang-quản-trị). Cài đặt là khoá cấu hình `donate` (`AdminConfigService`); khoá webhook
@@ -29,6 +37,11 @@ export const AdminDonateService = {
   /** Bỏ qua giao dịch chưa gửi quà (Kinh tế (Sửa)). */
   async ignore(id: number, note?: string): Promise<DonationOut> {
     const { data } = await http.post<DonationOut>(`/donations/${id}/ignore`, { note: note || undefined })
+    return data
+  },
+  /** Quà mốc tích luỹ đã gửi, mới trước. */
+  async milestones(limit: number, offset: number): Promise<MilestonesPage> {
+    const { data } = await http.get<MilestonesPage>('/donations/milestones', { params: { limit, offset } })
     return data
   },
   async webhookKey(): Promise<WebhookKey> {

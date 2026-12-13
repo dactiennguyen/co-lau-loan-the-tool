@@ -312,6 +312,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(alerts::seen))
         .routes(routes!(donate::list))
         .routes(routes!(donate::stats))
+        .routes(routes!(donate::milestones))
         .routes(routes!(donate::assign))
         .routes(routes!(donate::retry))
         .routes(routes!(donate::ignore))

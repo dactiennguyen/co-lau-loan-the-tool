@@ -123,8 +123,8 @@ impl Push {
 pub(crate) enum Event {
     Push(Push),
     Kick(String),
-    /// Bản `[gear]` vừa đổi (khoá `gear` của quản trị): phiên đọc lại nhân vật, gửi lại gói nhân vật, túi, đồ mặc
-    /// (`handlers::gear::refresh`).
+    /// Bản `[gear]` vừa đổi (khoá `gear` của quản trị), hay Ken ủng hộ vừa được cộng thẳng (`donate.rs`): phiên đọc lại
+    /// nhân vật, gửi lại gói nhân vật, túi, đồ mặc (`handlers::gear::refresh`).
     Refresh,
     /// Kiểm chỗ đứng theo sứ quân (`handlers::clan::raid::over`): lượt Tiễu phỉ đã kết thúc `return_secs` (người ở ải về
     /// Doanh Trại), hay sứ quân của người này đổi (rời, bị trục xuất, giải tán: người ở Doanh Trại, ải về chỗ rời trại).
@@ -343,6 +343,11 @@ impl Presence {
     /// Mọi người đang hiện trên bản đồ nhận gói này; trả số người.
     pub(crate) fn send_everyone(&self, opcode: u16, body: &[u8]) -> usize {
         send_all(&mut self.lock(), opcode, &body.into())
+    }
+
+    /// Những người này (đang online) nhận `Event::Refresh`; trả số người.
+    pub(crate) fn refresh(&self, ids: &[i64]) -> usize {
+        self.send_to(ids, REFRESH, &[])
     }
 
     /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.

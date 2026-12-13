@@ -2,6 +2,7 @@
 //! Luật (trạng thái, số Ken): `core::donate`; gửi thư và đổi trạng thái theo thứ tự: `game_server::donate`.
 
 use game_core::donate::{Donation, DonationStatus};
+use game_core::items::RewardItem;
 
 use crate::history::HistoryPage;
 use crate::{BoxFuture, StoreError};
@@ -36,6 +37,8 @@ pub struct NewDonation {
     pub character_id: Option<i64>,
     pub luong: u64,
     pub bonus_percent: u32,
+    /// Đợt khuyến mại cho `bonus_percent`.
+    pub promo: Option<String>,
     pub note: Option<String>,
     pub at: u64,
 }
@@ -47,6 +50,8 @@ pub struct DonationSet {
     pub username: Option<String>,
     pub character_id: Option<i64>,
     pub luong: Option<u64>,
+    /// Đặt lại `bonus_percent` và `promo` (tính lại khi quản trị viên gán người nhận).
+    pub bonus: Option<(u32, Option<String>)>,
     pub note: Option<String>,
     pub actor: Option<String>,
     pub now: u64,
@@ -59,6 +64,7 @@ impl DonationSet {
             username: None,
             character_id: None,
             luong: None,
+            bonus: None,
             note: None,
             actor: None,
             now,
@@ -75,6 +81,10 @@ impl DonationSet {
         }
         if let Some(l) = self.luong {
             d.luong = l;
+        }
+        if let Some((pct, promo)) = &self.bonus {
+            d.bonus_percent = *pct;
+            d.promo = promo.clone();
         }
         if let Some(n) = &self.note {
             d.note = Some(n.clone());
@@ -139,6 +149,46 @@ pub struct Donor {
     pub totals: DonationTotals,
 }
 
+/// Trạng thái của giao dịch đã hay đang gửi quà: tính là "đã ủng hộ" cho đợt chỉ thưởng lần đầu.
+pub const GIFTED: [DonationStatus; 3] = [
+    DonationStatus::Processing,
+    DonationStatus::Credited,
+    DonationStatus::Failed,
+];
+
+/// Một lần gửi quà mốc tích luỹ (migration 0068): ghi sau khi gửi thư mốc, kể cả khi thư đã có từ lần trước (dừng giữa
+/// chừng); đã ghi (cùng tài khoản, kỳ, mốc) thì bỏ qua. Chỉ để trang quản trị xem, chống trả trùng là khoá thư.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MilestoneGrant {
+    /// Database đặt khi thêm (bỏ qua khi thêm).
+    pub id: u64,
+    pub username: String,
+    pub character_id: i64,
+    /// Mã kỳ (`core::donate::MilestoneWindow::key`).
+    pub window: String,
+    /// Mốc (đồng).
+    pub amount: u64,
+    pub luong: u64,
+    pub items: Vec<RewardItem>,
+    /// Giao dịch làm vượt mốc.
+    pub tx_id: String,
+    pub at: u64,
+}
+
+/// Kết quả [`DonateStore::donation_credit_wallet`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WalletCredit {
+    /// Đã cộng Ken và đổi dòng; `balance`: Ken của nhân vật sau khi cộng.
+    Done { row: Box<Donation>, balance: u64 },
+    /// Dòng không có hay trạng thái đã khác `from` (lần khác đã gửi quà): không cộng.
+    Gone,
+    /// Ví không chứa thêm được (`wallet::fits`): không cộng, dòng giữ nguyên.
+    Full,
+    /// Nhân vật đã có thư khoá `mail_key` (thư cảm ơn của giao dịch đã gửi ở lần trước: ví đầy, hay lúc còn gửi qua thư):
+    /// không cộng, dòng giữ nguyên.
+    Mailed,
+}
+
 pub trait DonateStore: Send + Sync {
     /// Thêm dòng; đã có dòng cùng `tx_id` thì không thêm, trả dòng cũ kèm `false`.
     fn donation_insert(
@@ -154,6 +204,18 @@ pub trait DonateStore: Send + Sync {
         from: &'a [DonationStatus],
         set: DonationSet,
     ) -> BoxFuture<'a, Result<Option<Donation>, StoreError>>;
+    /// Cộng thẳng `luong` Ken vào nhân vật `to` và đổi dòng `id` (trạng thái đang là một trong `from`) theo `set`, cùng
+    /// một transaction có khoá dòng nhân vật: gửi lại hay hai lần chạy cùng lúc không cộng hai lần. Nhân vật đã nhận thư
+    /// khoá `mail_key` (khoá còn giữ cả khi thư đã xoá) thì không cộng.
+    fn donation_credit_wallet<'a>(
+        &'a self,
+        id: u64,
+        from: &'a [DonationStatus],
+        to: i64,
+        luong: u64,
+        mail_key: &'a str,
+        set: DonationSet,
+    ) -> BoxFuture<'a, Result<WalletCredit, StoreError>>;
     /// Mới trước.
     fn donations<'a>(
         &'a self,
@@ -191,6 +253,28 @@ pub trait DonateStore: Send + Sync {
         &self,
         key: Option<WebhookKeyRow>,
     ) -> BoxFuture<'_, Result<(), StoreError>>;
+    /// Tổng tiền (đồng) các giao dịch đã gửi quà (`credited`) của tài khoản trong `from ≤ created_at < to`.
+    fn donation_sum<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<u64, StoreError>>;
+    /// Tài khoản có giao dịch tiền vào đã hay đang gửi quà ([`GIFTED`]) trong `from ≤ created_at < to`.
+    fn donation_had<'a>(
+        &'a self,
+        username: &'a str,
+        from: u64,
+        to: u64,
+    ) -> BoxFuture<'a, Result<bool, StoreError>>;
+    /// Ghi một lần gửi quà mốc; đã có (cùng tài khoản, kỳ, mốc) thì không ghi, trả `false`.
+    fn donate_milestone_add(&self, m: MilestoneGrant) -> BoxFuture<'_, Result<bool, StoreError>>;
+    /// Các lần gửi quà mốc, mới trước.
+    fn donate_milestones(
+        &self,
+        limit: usize,
+        offset: usize,
+    ) -> BoxFuture<'_, Result<HistoryPage<MilestoneGrant>, StoreError>>;
     /// Tài khoản có tên bỏ `_` bằng `folded` (`core::donate::memo::fold`), kèm mã nhân vật nếu có.
     fn donation_accounts<'a>(
         &'a self,

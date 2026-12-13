@@ -28,6 +28,16 @@ export function useDonationStats(from?: number, to?: number) {
   })
 }
 
+/** Quà mốc tích luỹ đã gửi; tự tải lại mỗi phút như danh sách giao dịch. */
+export function useDonateMilestones(limit: number, offset: number) {
+  return useQuery({
+    queryKey: [DONATIONS_KEY, 'milestones', limit, offset],
+    queryFn: () => AdminDonateService.milestones(limit, offset),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+  })
+}
+
 /** Cài đặt đang chạy (khoá `donate`, cùng khoá react-query với `useConfigDraft`): tính Ken mặc định khi gửi tay. */
 export function useDonateRules() {
   const can = useCanViewKey('donate')

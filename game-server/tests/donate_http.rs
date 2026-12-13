@@ -12,7 +12,10 @@ use std::time::Duration;
 use common::*;
 use game_admin::Admin;
 use game_core::data::Catalog;
-use game_core::donate::{BankInfo, BonusTier, DonateRules, DonationStatus};
+use game_core::donate::{
+    BankInfo, BonusTier, DonateRules, DonationStatus, MilestonePeriod, MilestoneTier, Milestones,
+    Promo,
+};
 use game_protocol::c2s;
 use game_public::Public;
 use game_server::client;
@@ -58,6 +61,16 @@ async fn start_all(
     hook: bool,
     t: &str,
 ) -> (SocketAddr, SocketAddr, AdminApi) {
+    start_with(store, hook, t, |_| {}).await
+}
+
+/// Như `start_all`, `edit` sửa catalog (sau `rules()`) trước khi chạy.
+async fn start_with(
+    store: Arc<dyn Store>,
+    hook: bool,
+    t: &str,
+    edit: impl FnOnce(&mut Catalog),
+) -> (SocketAddr, SocketAddr, AdminApi) {
     let game = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let public = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -75,6 +88,7 @@ async fn start_all(
     );
     let mut cat = Catalog::sample();
     cat.donate = rules();
+    edit(&mut cat);
     let shared = Shared::with_today(store, fixed_day)
         .with_walk_speed(u32::MAX)
         .with_catalog(cat)
@@ -204,7 +218,9 @@ async fn web_login(web: SocketAddr, user: &str) -> String {
 }
 
 async fn flow(store: Arc<dyn Store>, t: &str) {
-    let (game, web, api) = start_all(store.clone(), true, t).await;
+    // Đường thư cảm ơn; cộng thẳng (mặc định) ở `promo_flow`.
+    let (game, web, api) =
+        start_with(store.clone(), true, t, |cat| cat.donate.via_mail = true).await;
     // Tên có `_`: ngân hàng hay bỏ dấu này, server vẫn khớp.
     let user = format!("uh_{t}");
     let name = format!("Uh{}", &t[2..]);
@@ -467,6 +483,285 @@ async fn donations_on_postgres() {
     };
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     flow(pg, &tag()).await;
+}
+
+/// Đợt khuyến mại (lấy mức cao hơn giữa bậc và đợt, đợt chỉ lần đầu) và mốc tích luỹ (thư quà riêng, không trả hai lần
+/// khi báo lại), gán tay tính đợt theo giờ giao dịch, trang quản trị xem quà mốc đã gửi.
+async fn promo_flow(store: Arc<dyn Store>, t: &str) {
+    let now = game_core::common::time::now_ms();
+    let hour = 3_600_000;
+    let gift = Catalog::sample().items[0].id;
+    let (game, web, api) = start_with(store.clone(), true, t, |cat| {
+        let d = &mut cat.donate;
+        d.promos = vec![
+            Promo {
+                name: "Đợt thử".into(),
+                start: now - hour,
+                end: now + hour,
+                percent: 50,
+                first_only: false,
+            },
+            Promo {
+                name: "Lần đầu".into(),
+                start: now - hour,
+                end: now + hour,
+                percent: 100,
+                first_only: true,
+            },
+            Promo {
+                name: "Đã hết".into(),
+                start: now - 3 * hour,
+                end: now - 2 * hour,
+                percent: 900,
+                first_only: false,
+            },
+        ];
+        d.milestones = Milestones {
+            period: MilestonePeriod::All,
+            tiers: vec![
+                MilestoneTier {
+                    amount: 300_000,
+                    luong: 9,
+                    items: Vec::new(),
+                },
+                MilestoneTier {
+                    amount: 150_000,
+                    luong: 7,
+                    items: vec![game_core::items::RewardItem::locked(gift, 2)],
+                },
+            ],
+        };
+    })
+    .await;
+    let user = format!("km_{t}");
+    let (_r, _w) = new_player(game, &user, &format!("Km{}", &t[2..])).await;
+    let c = store.character(&user).await.unwrap().unwrap();
+    let send = |id: String, amount: u64| json!({ "transactions": [tx(&id, &format!("AHLT {user}"), json!(amount), "IN")] });
+
+    // Lần đầu trong đợt: đợt "Lần đầu" 100 % cao hơn bậc 10 %: 100.000 × 2 / 1000 = 200, gấp đôi 400.
+    let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}A"), 100_000)).await;
+    assert_eq!(status, 200);
+    let a = row(store.as_ref(), &format!("KM{t}A")).await;
+    assert_eq!(
+        (a.status, a.luong, a.bonus_percent, a.promo.as_deref()),
+        (DonationStatus::Credited, 400, 100, Some("Lần đầu"))
+    );
+    // Lần hai: đợt "Lần đầu" không tính nữa, "Đợt thử" 50 % → 300; tổng 200.000 vượt mốc 150.000.
+    let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}B"), 100_000)).await;
+    assert_eq!(status, 200);
+    let b = row(store.as_ref(), &format!("KM{t}B")).await;
+    assert_eq!(
+        (b.luong, b.bonus_percent, b.promo.as_deref()),
+        (300, 50, Some("Đợt thử"))
+    );
+    // Tổng 400.000 vượt mốc 300.000; báo lại cùng giao dịch không gửi thêm.
+    let c_tx = send(format!("KM{t}C"), 200_000);
+    for _ in 0..2 {
+        let (status, _) = hook(web, Some(HOOK_SECRET), &c_tx).await;
+        assert_eq!(status, 200);
+    }
+    // Cộng thẳng (mặc định): 400 + 300 + (200.000 × 2 / 1000 = 400, "Đợt thử" 50 % → 600), không thư cảm ơn; báo lại
+    // không cộng thêm.
+    let luong = |store: Arc<dyn Store>, user: String| async move {
+        store.character(&user).await.unwrap().unwrap().luong
+    };
+    assert_eq!(luong(store.clone(), user.clone()).await, c.luong + 1_300);
+    let mails = store.mails(c.id, 50).await.unwrap();
+    assert!(
+        !mails.iter().any(|m| m.title == "Cảm ơn bạn đã ủng hộ"),
+        "{mails:?}"
+    );
+    let mut ms: Vec<_> = mails
+        .iter()
+        .filter(|m| m.title == "Quà mốc ủng hộ")
+        .map(|m| {
+            (
+                m.luong,
+                m.items
+                    .iter()
+                    .map(|i| (i.item_id, i.qty))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    ms.sort();
+    assert_eq!(ms, vec![(7, vec![(gift, 2)]), (9, vec![])], "{mails:?}");
+    assert!(mails
+        .iter()
+        .any(|m| m.title == "Quà mốc ủng hộ" && m.body.contains("150.000 đồng")));
+
+    // Quản trị xem quà mốc đã gửi.
+    let (status, page) = admin(api, "GET", "/donations/milestones?limit=200", None).await;
+    assert_eq!(status, 200, "{page}");
+    let mine: Vec<_> = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["username"] == user.as_str())
+        .map(|m| {
+            (
+                m["amount"].as_u64().unwrap(),
+                m["txId"].as_str().unwrap().to_string(),
+                m["period"].clone(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        mine,
+        vec![
+            (300_000, format!("KM{t}C"), json!("all")),
+            (150_000, format!("KM{t}B"), json!("all")),
+        ],
+        "{page}"
+    );
+
+    // Gán tay giao dịch không khớp: Ken tính như webhook (đợt "Đợt thử" theo giờ giao dịch), ghi tên đợt.
+    let lost =
+        json!({ "transactions": [tx(&format!("KM{t}D"), "chuyen khoan", json!(50_000), "IN")] });
+    let (status, _) = hook(web, Some(HOOK_SECRET), &lost).await;
+    assert_eq!(status, 200);
+    let d_id = row(store.as_ref(), &format!("KM{t}D")).await.id;
+    let (status, d) = admin(
+        api,
+        "POST",
+        &format!("/donations/{d_id}/assign"),
+        Some(json!({ "username": user })),
+    )
+    .await;
+    assert_eq!(status, 200, "{d}");
+    assert_eq!(
+        (&d["luong"], &d["bonusPercent"], &d["promo"], &d["status"]),
+        (
+            &json!(150),
+            &json!(50),
+            &json!("Đợt thử"),
+            &json!("credited")
+        ),
+        "{d}"
+    );
+
+    // Gán tay với Ken nhập tay: không còn mức thưởng hay tên đợt của bản xem trước (dòng chưa khớp tính như chưa
+    // ủng hộ lần nào, nên xem trước là đợt "Lần đầu").
+    let lost =
+        json!({ "transactions": [tx(&format!("KM{t}G"), "chuyen khoan", json!(50_000), "IN")] });
+    let (status, _) = hook(web, Some(HOOK_SECRET), &lost).await;
+    assert_eq!(status, 200);
+    let g = row(store.as_ref(), &format!("KM{t}G")).await;
+    assert_eq!(g.promo.as_deref(), Some("Lần đầu"));
+    let (status, d) = admin(
+        api,
+        "POST",
+        &format!("/donations/{}/assign", g.id),
+        Some(json!({ "username": user, "luong": 77 })),
+    )
+    .await;
+    assert_eq!(status, 200, "{d}");
+    assert_eq!(
+        (&d["luong"], &d["bonusPercent"], &d["promo"]),
+        (&json!(77), &json!(0), &json!(null)),
+        "{d}"
+    );
+
+    assert_eq!(
+        luong(store.clone(), user.clone()).await,
+        c.luong + 1_300 + 150 + 77
+    );
+
+    // Ví Ken đầy: không cộng (mất phần vượt), gửi thư cảm ơn thay; dòng vẫn `credited`.
+    store
+        .update_player(
+            c.id,
+            Box::new(|p| p.character.luong = game_core::data::XU_MAX),
+        )
+        .await
+        .unwrap();
+    let (status, _) = hook(web, Some(HOOK_SECRET), &send(format!("KM{t}H"), 50_000)).await;
+    assert_eq!(status, 200);
+    let h = row(store.as_ref(), &format!("KM{t}H")).await;
+    assert_eq!(h.status, DonationStatus::Credited);
+    assert_eq!(
+        luong(store.clone(), user.clone()).await,
+        game_core::data::XU_MAX
+    );
+    let thanks: Vec<_> = store
+        .mails(c.id, 50)
+        .await
+        .unwrap()
+        .into_iter()
+        .filter(|m| m.title == "Cảm ơn bạn đã ủng hộ")
+        .collect();
+    assert_eq!(thanks.len(), 1, "{thanks:?}");
+    assert_eq!(thanks[0].luong, h.luong);
+
+    // Dòng lỗi mà thư cảm ơn đã gửi ở lần trước (ví đầy, hay lúc còn gửi qua thư; thư đã xoá thì khoá vẫn còn): Gửi lại
+    // chỉ đổi dòng, không cộng thêm Ken.
+    store
+        .update_player(c.id, Box::new(|p| p.character.luong = 0))
+        .await
+        .unwrap();
+    let (m_row, _) = store
+        .donation_insert(game_storage::NewDonation {
+            tx_id: format!("KM{t}M"),
+            description: format!("AHLT {user}"),
+            amount: 50_000,
+            incoming: true,
+            status: DonationStatus::Failed,
+            username: Some(user.clone()),
+            character_id: Some(c.id),
+            luong: 100,
+            bonus_percent: 0,
+            promo: None,
+            note: None,
+            at: now,
+        })
+        .await
+        .unwrap();
+    let mail = game_core::mail::NewMail {
+        luong: 100,
+        ..game_core::mail::NewMail::system("Hệ thống", "Cảm ơn bạn đã ủng hộ", "")
+    }
+    .with_key(m_row.mail_key());
+    let sent = store.send_mail(c.id, mail, now).await.unwrap().unwrap();
+    store.delete_mail(c.id, sent.id, now).await.unwrap();
+    let (status, body) = admin(api, "POST", &format!("/donations/{}/retry", m_row.id), None).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        row(store.as_ref(), &format!("KM{t}M")).await.status,
+        DonationStatus::Credited
+    );
+    assert_eq!(luong(store.clone(), user.clone()).await, 0);
+
+    // Hai giao dịch của một người trong cùng một lô (có thể cùng mili giây): chỉ giao dịch đầu được đợt "Lần đầu".
+    let other = format!("kn_{t}");
+    let (_r2, _w2) = new_player(game, &other, &format!("Kn{}", &t[2..])).await;
+    let pair = json!({ "transactions": [
+        tx(&format!("KM{t}E"), &format!("AHLT {other}"), json!(50_000), "IN"),
+        tx(&format!("KM{t}F"), &format!("AHLT {other}"), json!(50_000), "IN"),
+    ] });
+    let (status, _) = hook(web, Some(HOOK_SECRET), &pair).await;
+    assert_eq!(status, 200);
+    let e = row(store.as_ref(), &format!("KM{t}E")).await;
+    let f = row(store.as_ref(), &format!("KM{t}F")).await;
+    assert_eq!(
+        (e.promo.as_deref(), f.promo.as_deref()),
+        (Some("Lần đầu"), Some("Đợt thử"))
+    );
+    drop_admin(store.as_ref(), api).await;
+}
+
+#[tokio::test]
+async fn promos_and_milestones_in_memory() {
+    promo_flow(Arc::new(MemoryStore::default()), &tag()).await;
+}
+
+#[tokio::test]
+async fn promos_and_milestones_on_postgres() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("bỏ qua: chưa đặt TEST_DATABASE_URL");
+        return;
+    };
+    let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
+    promo_flow(pg, &tag()).await;
 }
 
 /// Chưa đặt khoá webhook: 503, không ghi gì.

@@ -335,7 +335,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/donate', label: 'Giao dịch', page: DonationsPage },
           { path: '/donate/stats', label: 'Thống kê', title: 'Donate: thống kê', page: DonateStatsPage },
-          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, tỉ lệ Ken', page: DonateSettingsPage, keys: ['donate'] },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, Ken, khuyến mại, mốc', page: DonateSettingsPage, keys: ['donate'] },
         ],
       },
     ],

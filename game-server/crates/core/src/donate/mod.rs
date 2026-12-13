@@ -2,7 +2,8 @@
 //! dịch vụ báo biến động số dư gọi webhook, server ghi lại từng giao dịch và gửi thư cảm ơn kèm Ken cho nhân vật của
 //! tài khoản. Trang web chỉ nói "ủng hộ", không nói Ken (chủ game đặt 07/12).
 //!
-//! Luật thuần ở đây: trạng thái giao dịch, quyết định ghi nhận (`decide`), số Ken (`quote`), thư (`thank_mail`).
+//! Luật thuần ở đây: trạng thái giao dịch, quyết định ghi nhận (`decide`), số Ken (`quote`: bậc thưởng hay đợt khuyến
+//! mại, lấy mức cao hơn), thư (`thank_mail`), mốc tích luỹ (`milestone_window`, `crossed`, `milestone_mail`).
 //! Ghi database và gửi thư: `game_server::donate`.
 
 mod config;
@@ -17,7 +18,10 @@ pub use webhook::*;
 use strum::EnumIter;
 
 use crate::action::Translate;
-use crate::mail::{MailText, NewMail};
+use crate::common::time::{DAY_MS, VN_OFFSET_MS};
+use crate::common::Date;
+use crate::data::Catalog;
+use crate::mail::{MailItem, MailText, NewMail};
 
 /// Ken của một thư, nhiều nhất (như thư quản trị viên gửi).
 pub const LUONG_MAIL_MAX: u64 = 1_000_000_000;
@@ -137,6 +141,8 @@ pub struct Donation {
     /// Ken gửi (hay sẽ gửi) kèm thư, đã gồm thưởng.
     pub luong: u64,
     pub bonus_percent: u32,
+    /// Tên đợt khuyến mại cho `bonus_percent` (`None`: bậc thưởng hay không thưởng).
+    pub promo: Option<String>,
     pub note: Option<String>,
     /// Quản trị viên đã gửi tay hay bỏ qua.
     pub actor: Option<String>,
@@ -156,26 +162,56 @@ pub fn mail_key(tx_id: &str) -> String {
 }
 
 /// Số Ken của một lần ủng hộ.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Quote {
     pub luong: u64,
     pub bonus_percent: u32,
+    /// Đợt khuyến mại cho `bonus_percent`; `None` khi bậc thưởng cao hơn hay bằng.
+    pub promo: Option<String>,
 }
 
-/// `amount` đồng ra Ken: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của bậc thưởng cao nhất
-/// đạt được (làm tròn xuống), tối đa `LUONG_MAIL_MAX`.
-pub fn quote(r: &DonateRules, amount: u64) -> Quote {
+/// Các đợt `first_only` đang chạy lúc `at` (vị trí trong `r.promos`): server hỏi database tài khoản đã ủng hộ trong đợt
+/// chưa rồi đưa vào [`quote`].
+pub fn first_only_promos(r: &DonateRules, at: u64) -> Vec<usize> {
+    r.promos
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.first_only && p.active(at))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// `amount` đồng tới lúc `at` ra Ken: `luong_per_thousand` mỗi 1.000 đồng (làm tròn xuống), cộng `percent`% của mức cao
+/// hơn giữa bậc thưởng cao nhất đạt được và đợt khuyến mại cao nhất đang chạy (không cộng dồn; bằng nhau thì tính là
+/// bậc thưởng), làm tròn xuống, tối đa `LUONG_MAIL_MAX`. `used(i)`: tài khoản đã ủng hộ trong đợt `first_only` thứ `i`
+/// (đợt đó không tính).
+pub fn quote(r: &DonateRules, amount: u64, at: u64, used: impl Fn(usize) -> bool) -> Quote {
     let base = amount as u128 * r.luong_per_thousand as u128 / 1000;
-    let bonus_percent = r
+    let tier = r
         .bonus
         .iter()
         .filter(|t| amount >= t.min_amount)
         .max_by_key(|t| t.min_amount)
         .map_or(0, |t| t.percent);
+    // Đợt cao nhất; bằng nhau thì đợt đứng trước trong danh sách.
+    let promo = r
+        .promos
+        .iter()
+        .enumerate()
+        .filter(|(i, p)| p.active(at) && !(p.first_only && used(*i)))
+        .fold(None::<&Promo>, |best, (_, p)| match best {
+            Some(b) if b.percent >= p.percent => Some(b),
+            _ => Some(p),
+        });
+    let (bonus_percent, promo) = match promo {
+        Some(p) if p.percent > tier => (p.percent, Some(p.name.clone())),
+        _ => (tier, None),
+    };
     let total = base + base * bonus_percent as u128 / 100;
     Quote {
         luong: total.min(LUONG_MAIL_MAX as u128) as u64,
         bonus_percent,
+        promo,
     }
 }
 
@@ -203,15 +239,21 @@ pub struct Decision {
     pub note: Option<String>,
 }
 
-/// Xét giao dịch `tx` với người nhận `to`. `Processing` là cần gửi quà.
-pub fn decide(r: &DonateRules, tx: &BankTx, to: &Recipient) -> Decision {
+/// Xét giao dịch `tx` tới lúc `at` với người nhận `to`. `Processing` là cần gửi quà. `used`: như [`quote`].
+pub fn decide(
+    r: &DonateRules,
+    tx: &BankTx,
+    to: &Recipient,
+    at: u64,
+    used: impl Fn(usize) -> bool,
+) -> Decision {
     let amount = u64::try_from(tx.amount).unwrap_or(0);
     let (username, character_id) = match to {
         Recipient::None => (None, None),
         Recipient::NoCharacter { username } => (Some(username.clone()), None),
         Recipient::Character { username, id } => (Some(username.clone()), Some(*id)),
     };
-    let quote = quote(r, amount);
+    let quote = quote(r, amount, at, used);
     let mut d = Decision {
         status: DonationStatus::Processing,
         username,
@@ -242,10 +284,22 @@ pub fn decide(r: &DonateRules, tx: &BankTx, to: &Recipient) -> Decision {
     d
 }
 
-/// Thư cảm ơn kèm `luong` Ken cho lần ủng hộ `amount` đồng; khoá chống trùng theo mã giao dịch.
-pub fn thank_mail(tx_id: &str, amount: u64, luong: u64, text: Translate) -> NewMail {
-    let body = DonateText::MailBody {
-        amount: crate::wallet::amount_text(amount),
+/// Thư cảm ơn kèm `luong` Ken cho lần ủng hộ `amount` đồng (có `promo` thì thêm câu đợt khuyến mại); khoá chống trùng
+/// theo mã giao dịch.
+pub fn thank_mail(
+    tx_id: &str,
+    amount: u64,
+    luong: u64,
+    promo: Option<&str>,
+    text: Translate,
+) -> NewMail {
+    let amount = crate::wallet::amount_text(amount);
+    let body = match promo {
+        Some(p) => DonateText::MailBodyPromo {
+            amount,
+            promo: p.to_string(),
+        },
+        None => DonateText::MailBody { amount },
     };
     NewMail {
         luong,
@@ -256,6 +310,114 @@ pub fn thank_mail(tx_id: &str, amount: u64, luong: u64, text: Translate) -> NewM
         )
     }
     .with_key(mail_key(tx_id))
+    .clamped()
+}
+
+/// Notice khi Ken của giao dịch được cộng thẳng (`DonateRules::via_mail` tắt).
+pub fn credited_notice(amount: u64, luong: u64, promo: Option<&str>) -> DonateText {
+    let amount = crate::wallet::amount_text(amount);
+    let luong = crate::wallet::amount_text(luong);
+    match promo {
+        Some(p) => DonateText::CreditedPromo {
+            amount,
+            luong,
+            promo: p.to_string(),
+        },
+        None => DonateText::Credited { amount, luong },
+    }
+}
+
+/// Kỳ tính tổng của mốc tích luỹ chứa lúc `at`: mã kỳ (trong khoá thư), `[from, to)` ms Unix.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MilestoneWindow {
+    /// `all`, `w2026-12-07` (thứ Hai đầu tuần), `m2026-12`.
+    pub key: String,
+    pub from: u64,
+    pub to: u64,
+}
+
+/// 00:00 giờ Việt Nam của ngày `d`, ms Unix.
+fn vn_start(d: Date) -> u64 {
+    (d.days().max(0) as u64 * DAY_MS).saturating_sub(VN_OFFSET_MS)
+}
+
+pub fn milestone_window(period: MilestonePeriod, at: u64) -> MilestoneWindow {
+    let today = Date::from_days(crate::common::time::vn_day(at));
+    match period {
+        MilestonePeriod::All => MilestoneWindow {
+            key: "all".into(),
+            from: 0,
+            to: u64::MAX,
+        },
+        MilestonePeriod::Week => {
+            let monday = crate::activity::week_of(today);
+            let from = vn_start(monday);
+            MilestoneWindow {
+                key: format!("w{:04}-{:02}-{:02}", monday.year, monday.month, monday.day),
+                from,
+                to: from + 7 * DAY_MS,
+            }
+        }
+        MilestonePeriod::Month => {
+            let first = Date { day: 1, ..today };
+            let next = if first.month == 12 {
+                Date {
+                    year: first.year + 1,
+                    month: 1,
+                    day: 1,
+                }
+            } else {
+                Date {
+                    month: first.month + 1,
+                    ..first
+                }
+            };
+            MilestoneWindow {
+                key: format!("m{:04}-{:02}", first.year, first.month),
+                from: vn_start(first),
+                to: vn_start(next),
+            }
+        }
+    }
+}
+
+/// Mốc vượt qua khi tổng ủng hộ trong kỳ đi từ `before` lên `after` (`before < amount ≤ after`), mốc nhỏ trước.
+pub fn crossed(r: &DonateRules, before: u64, after: u64) -> Vec<&MilestoneTier> {
+    let mut out: Vec<&MilestoneTier> = r
+        .milestones
+        .tiers
+        .iter()
+        .filter(|t| before < t.amount && t.amount <= after)
+        .collect();
+    out.sort_by_key(|t| t.amount);
+    out
+}
+
+/// Khoá chống trùng của thư mốc: mỗi nhân vật một thư mỗi mốc mỗi kỳ (kể cả khi đã xoá thư, hay hai giao dịch cùng vượt
+/// một mốc).
+pub fn milestone_key(window: &str, amount: u64) -> String {
+    format!("donate_ms:{window}:{amount}")
+}
+
+/// Thư quà mốc `t` của kỳ `window`.
+pub fn milestone_mail(cat: &Catalog, t: &MilestoneTier, window: &str, text: Translate) -> NewMail {
+    let body = DonateText::MilestoneBody {
+        amount: crate::wallet::amount_text(t.amount),
+    };
+    NewMail {
+        luong: t.luong,
+        items: t
+            .items
+            .iter()
+            .map(|r| MailItem::grant(cat, r.grant()))
+            .collect(),
+        ..NewMail::system(
+            text(&MailText::Sender),
+            text(&DonateText::MilestoneTitle),
+            text(&body),
+        )
+    }
+    .with_key(milestone_key(window, t.amount))
     .clamped()
 }
 
