@@ -438,6 +438,16 @@ namespace Games.UI.Screens
         {
             if (_batch == null) return;
             _batch.Advance(dt);
+            if (_batch.TimedOut)
+            {
+                // Rớt mạng (RemoteSmith.Reset bỏ yêu cầu đang chờ, không báo) hay server không trả lời: dừng đợt, tóm tắt tới lần cuối
+                // đã có kết quả. Kết quả tới muộn của lần đó là của đợt này, cửa sổ Pháp sư bỏ qua như sau khi bấm Đóng.
+                _orphanUntil = _batch.Pending != null ? GameClock.UnscaledTime + OrphanSeconds : -1;
+                _batch.Abort();
+                HudToast(RemoteWorldSource.Lost);
+                End();
+                return;
+            }
             if (!_batch.Due) return;
             SendNext();
             Sync();

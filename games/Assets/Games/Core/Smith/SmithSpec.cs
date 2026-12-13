@@ -186,6 +186,11 @@ namespace Games.Core.Smith
         {
             /// <summary>Chờ giữa hai lần ghép, tính từ lúc gói túi sau kết quả tới (chủ game chọn).</summary>
             public const float StepDelaySeconds = 1f;
+            /// <summary>
+            /// Chờ kết quả hay gói túi sau kết quả lâu hơn chừng này (giây) thì coi như mất kết nối, dừng đợt (bản làm lại; game gốc không
+            /// có). Rớt mạng thì yêu cầu đang chờ bị bỏ mà không có sự kiện nào báo về cửa sổ.
+            /// </summary>
+            public const float ReplyTimeoutSeconds = 10f;
 
             /// <summary>
             /// Tỉ lệ dùng cho ước tính và hộp xác nhận khi chưa có báo giá của server (server <c>smith.ring_rate</c> mặc định; báo giá chỉ có

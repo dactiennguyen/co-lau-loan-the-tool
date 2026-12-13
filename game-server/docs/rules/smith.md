@@ -216,6 +216,9 @@ Project đặt (game gốc làm ở server, client không biết luật của n�
   ngay thì Đóng), − / + và dải nhẫn khoá, dòng kết quả hiện "Đang ghép lần n..." + tóm tắt tới lúc đó. **Đóng** giữa chừng thì thôi
   gửi; các lần đã ghép giữ nguyên. Lần còn chờ lúc Đóng: kết quả (hay lời từ chối) tới trong 5 giây là của Ghép nhanh, cửa sổ Ghép
   Nhẫn bên dưới bỏ qua, không đưa nhẫn mới vào ô như người chơi tự ghép.
+- **Chờ quá 10 giây** (`SmithSpec.RingQuick.ReplyTimeoutSeconds`, tính từ lúc gửi tới khi có cả kết quả lẫn gói túi; bản làm lại,
+  13/12): rớt mạng làm client bỏ yêu cầu đang chờ mà không báo, nên đợt dừng như server từ chối, báo "Mất kết nối" và tóm tắt tới lần
+  cuối có kết quả, nút Ghép bấm lại được. Kết quả tới muộn trong 5 giây sau đó vẫn là của Ghép nhanh, như lúc Đóng.
 
 ### Linh thú
 

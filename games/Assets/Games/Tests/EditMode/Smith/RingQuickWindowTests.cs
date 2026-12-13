@@ -129,6 +129,29 @@ namespace Games.Tests
         }
 
         [Test]
+        public void No_reply_after_a_lost_connection_ends_the_run_instead_of_hanging()
+        {
+            LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)
+            Rings(1, 4);
+            _hud._windows.RingQuick(_smith);
+            _smith.Quote(70);
+            Quick.StartRun();
+            RingBatch b = Quick.Batch;
+            Assert.IsNotNull(b?.Pending, "lần đầu đã gửi, chờ server");
+            Quick.Advance(SmithSpec.RingQuick.ReplyTimeoutSeconds - 1);
+            Assert.AreSame(b, Quick.Batch, "chưa quá hạn: còn chờ");
+            Quick.Advance(1);
+            Assert.IsNull(Quick.Batch, "quá hạn: hết đợt");
+            Assert.AreEqual(RingStopReason.Refused, b.Reason);
+            Assert.IsTrue(Quick.GoEnabled, "nút Ghép bấm lại được");
+
+            var r = new SmithResult { Job = SmithJob.RingMerge, Success = true };
+            r.Items.Add(new ItemRow { Slot = 0, ItemId = (uint)RingBatch.ItemOf(2), Quantity = 1 });
+            _smith.Result(r);
+            Assert.AreEqual(0, Bench.Grid.Count, "kết quả tới muộn của đợt không vào ô Ghép Nhẫn");
+        }
+
+        [Test]
         public void Second_stop_keeps_the_pending_step_in_the_summary()
         {
             LogAssert.ignoreFailingMessages = true; // Destroy trong EditMode báo lỗi (cửa sổ dùng Destroy như lúc chơi)

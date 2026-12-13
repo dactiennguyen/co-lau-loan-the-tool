@@ -162,6 +162,29 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Waiting_for_the_server_too_long_times_out_and_resets_each_step()
+        {
+            List<ItemStack?> bag = Rings(1, 4);
+            var batch = new RingBatch(new RingQuickPlan { From = 1, To = 2, Want = 0 }, Stock(bag));
+            float limit = SmithSpec.RingQuick.ReplyTimeoutSeconds;
+            SmithRequest? q = batch.NextRequest(bag, bag.Count, NoDef);
+            batch.Advance(limit - 1);
+            Assert.IsFalse(batch.TimedOut, "chưa quá hạn");
+            batch.Finished(Apply(bag, q!, true));
+            batch.Advance(0.5f);
+            Assert.IsFalse(batch.TimedOut, "chờ kết quả + chờ túi tính chung một hạn");
+            batch.Advance(0.5f);
+            Assert.IsTrue(batch.TimedOut, "quá hạn khi còn chờ gói túi");
+            Assert.IsTrue(batch.BagCaughtUp(bag, bag.Count, NoDef));
+            Assert.IsFalse(batch.TimedOut, "rảnh thì không quá hạn");
+            batch.Advance(limit * 3);
+            Assert.IsFalse(batch.TimedOut, "đếm thời gian chờ giữa hai lần không phải chờ server");
+            batch.NextRequest(bag, bag.Count, NoDef);
+            batch.Advance(limit - 0.1f);
+            Assert.IsFalse(batch.TimedOut, "lần mới đếm lại từ 0");
+        }
+
+        [Test]
         public void Keep_holds_back_rings_of_the_from_tier_only()
         {
             var plan = new RingQuickPlan { From = 1, To = 2, Keep = 2, Want = 0 };

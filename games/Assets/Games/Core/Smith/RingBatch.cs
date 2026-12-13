@@ -92,6 +92,8 @@ namespace Games.Core.Smith
         RingStock? _sent;
         bool _waitingBag;
         float _wait;
+        /// <summary>Giây đã chờ server (kết quả hay gói túi) của lần đang gửi.</summary>
+        float _waited;
 
         /// <param name="start">Nhẫn lúc bắt đầu: chế độ Dùng nhẫn chốt theo túi lúc này (<see cref="EffectiveMode"/>), không đổi giữa đợt khi
         /// tầng Từ hết một loại nhẫn.</param>
@@ -275,6 +277,7 @@ namespace Games.Core.Smith
             }
             RingStep? step = NextStep(bag, open, def, _plan);
             Pending = step;
+            _waited = 0;
             if (step == null)
             {
                 Reason = RingStopReason.NoPair;
@@ -312,15 +315,24 @@ namespace Games.Core.Smith
             if (!_waitingBag || _sent == null) return false;
             if (Count(bag, open, def).SameAs(_sent)) return false;
             _waitingBag = false;
+            _waited = 0;
             _wait = SmithSpec.RingQuick.StepDelaySeconds;
             return true;
         }
 
-        /// <summary>Mỗi khung (giây): đếm thời gian chờ giữa hai lần.</summary>
+        /// <summary>Mỗi khung (giây): đếm thời gian chờ giữa hai lần, và thời gian chờ server của lần đang gửi.</summary>
         public void Advance(float dt)
         {
-            if (_wait > 0) _wait = Math.Max(0, _wait - Math.Max(0, dt));
+            dt = Math.Max(0, dt);
+            if (_wait > 0) _wait = Math.Max(0, _wait - dt);
+            if (!Idle) _waited += dt;
         }
+
+        /// <summary>
+        /// Chờ server (kết quả hay gói túi) quá <see cref="SmithSpec.RingQuick.ReplyTimeoutSeconds"/>: mất kết nối hay server không trả lời,
+        /// cửa sổ dừng đợt (<see cref="Abort"/>) thay vì đứng ở "Đang ghép lần N" mãi.
+        /// </summary>
+        public bool TimedOut => !Idle && _waited >= SmithSpec.RingQuick.ReplyTimeoutSeconds;
 
         /// <summary>Tới lúc gửi lần sau: không chờ server, không chờ túi, hết thời gian chờ.</summary>
         public bool Due => !Stopped && Pending == null && !_waitingBag && _wait <= 0;
