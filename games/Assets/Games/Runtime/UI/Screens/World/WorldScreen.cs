@@ -783,12 +783,20 @@ namespace Games.UI.Screens
         void MarkWelfare() => _welfareDirty = true;
 
         // docs/app/hud-windows.md#phúc-lợi-nối-máy-chủ
-        /// <summary>Kết quả điểm danh hay nhận: hết chờ. Điểm danh được thì báo lời (sql.a(Z,String,sqbf) 0x2f2d3c8 toast lời); không được,
-        /// hay nhận mốc, thì server đã gửi Notice cùng lời nên không báo lại. Ô quà vừa nhận (sql.k) game gốc vẽ thế nào chưa đọc: chưa vẽ.</summary>
+        /// <summary>Kết quả điểm danh hay nhận: hết chờ. Điểm danh được (sql.a(Z,String,sqbf) 0x2f2d3c8): quà ngày nằm trong các ô thì
+        /// chạy hiệu ứng xoay ô, lời báo khi xoay xong (<see cref="CheckinSpin"/>, docs/app/hud-windows.md#điểm-danh-xoay-ô-quà); không thì báo
+        /// lời ngay, và chỉ số ngoài bảng quà thì hỏi lại bảng (sqa.c). Không được, hay nhận mốc, thì server đã gửi Notice cùng lời nên
+        /// không báo lại.</summary>
         void OnWelfareResult(WelfareResult r)
         {
             _hud.State.Welfare.Box.Answered();
-            if (r.What == WelfareMessages.CheckIn && r.Ok) Toast(r.Text);
+            if (r.What == WelfareMessages.CheckIn && r.Ok)
+            {
+                int rewards = _hud.State.Welfare.CheckinRewards.Count, pick = r.Pick == WelfareMessages.NoPick ? -1 : r.Pick;
+                string now = _hud.State.Welfare.Spin.Start(pick, rewards, r.Text);
+                if (!string.IsNullOrEmpty(now)) Toast(now);
+                if (CheckinSpin.NeedsTable(pick, rewards)) _welfare?.Open();
+            }
             _welfareDirty = true;
         }
 

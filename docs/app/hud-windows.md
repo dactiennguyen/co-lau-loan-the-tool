@@ -1693,7 +1693,7 @@ Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn
   | `CalendarCell` / `CalendarMissed` / `CalendarToday` | `ui/gift_cal_cell` / `_missed` / `_today` 100 × 100 | 12 | `CalendarTodayRing` null |
   | `BarTrack` / `BarFill` | `ui/gift_bar_track` 600 × 52, `ui/gift_bar_fill` 600 × 40 | 13/13/0/0, 10/10/0/0 | máng xanh đậm, chữ trắng viền |
 
-  Khung vàng quà hôm nay (`HudWelfareSpec.Checkin.TodayFrame`, `slot_frame_gold` lòng trắng đặc) nay vẽ sau ô quà thay vì đè lên.
+  Khung vàng quà hôm nay (`slot_frame_gold`) đã bỏ: game gốc đánh dấu ô quà vừa nhận bằng bốn góc chọn ([Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà)).
   Thẻ mốc là một node chứa thân, tấm, chữ, dấu tích (số node không đổi theo trạng thái nên `HudRun` dựng lại đúng chỗ).
   Không còn dùng (để nguyên file): `gift_card_off`, `gift_label_plum`. Ảnh mock `captures/evidence-welfare-0512/cards/`.
 
@@ -1735,7 +1735,7 @@ có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điể
 | Nút Điểm danh | chạm nút 142 × 36 (`com.g.g.sqd.a(FFFFFF)Z`): `sqbe.i` (đã có tiến độ) và `sqbe.j` (hôm nay đã điểm danh) thì bỏ qua; `sqy.g` (đang chờ) thì bỏ qua; không thì `g` = 1, `sqnh.a(64, 0)` = `c2s/1232` | `sql.a28` 0x2f51244 | `WelfareBox.CheckIn` → WelfareCheckIn 121 |
 | Nút Nhận quà | `sqy.f()`: `g` hay chưa có tiến độ (`f` = 0) thì bỏ qua; không mốc nào trạng thái 1 thì toast "Chưa có mốc nào nhận được."; đúng một mốc thì `sqy.b(i)` (`g` = 1, `c2s/1232 (sựKiện, mãMốc)`); từ hai mốc thì `g` = 1, `sqnh.f(sựKiện)` = `c2s/1233` | `sqv.a9` 0x2fb9424 gọi `sqy.f` 0x2fcdd4c, `sqy.b11` 0x2fcc498 | `WelfareBox.Claim` → WelfareClaim 122 `(phần, mã mốc)` hay `(phần, 0)` |
 | Hết chờ | kết quả `sqy.a(J, Z, String, sqbf)` đặt `g` = 0; tiến độ mới `sqy.a(sqbe)` cũng đặt `g` = 0 | 0x2fcf1ec, 0x2fc50ec | WelfareResult, WelfareInfo; thêm Notice (server từ chối chỉ gửi Notice) và hạn 15 s (game gốc không có hạn) |
-| Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì toast lời (`com.g.o.sqr.a` → `sqt`), `k` = chỉ số quà ngày (`sqbf.b`, khung ô quà hôm nay), rồi chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: toast; không được: Notice của server đã báo. Chưa vẽ ô quà vừa nhận (xem Còn mở) |
+| Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì chỉ số quà ngày `sqbf.b` nằm trong các ô: chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`), toast lời (`com.g.o.sqr.a` → `sqt`) khi xoay xong; ngoài các ô: toast ngay, `k` = chỉ số (đọc lại 13/12, [xoay ô quà](#điểm-danh-xoay-ô-quà)) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: `CheckinSpin.Start` (xoay rồi mới toast, [Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà)); không được: Notice của server đã báo |
 | Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
 | Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
 | Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.Welfare.Dot`, chấm HUD và chấm trong cửa sổ) |
@@ -1746,14 +1746,46 @@ Mã: `Core/Welfare/WelfareMessages.cs` (gói), `Core/Welfare/RemoteWelfare.cs`, 
 cuộn dọc). Offline (`WelfareHandler` null) giữ như cũ. Mock: `hud-welfare-net`, `hud-welfare-net-checked`, `hud-welfare-net-calendar`,
 `hud-welfare-net-online`, `hud-welfare-net-loading` (bảng giả lập như WelfareInfo của server). Test: `NetWelfareTests`, `NetVectorTests.Welfare_packets`.
 
+<a id="điểm-danh-xoay-ô-quà"></a>
+
+#### Điểm danh: xoay ô quà
+
+Đọc bằng JNI trace và giả lập (`jni/emu`, harness `E.py` như trên) trên `libgdx-flashds.so` 1.1.2; kịch bản ở scratchpad phiên
+(`wel/py/a7.py`, `act.py`, `k9.py`, `b26.py`, `a28.py`, `j16t.py`, `sqcact.py`). Trường của `com.g.g.sql` (tab Điểm danh): `f` = mảng thời
+gian từng bước (ms, khác null = đang xoay), `g` = tổng các bước, `h` = thời gian đã chạy (ms), `i` = ô đích, `j` = lời báo giữ lại,
+`k` = ô quà vừa nhận. Hàm dựng đặt `i` = `k` = −1. [Đo giả lập]
+
+| Việc | Game gốc | Địa chỉ |
+|---|---|---|
+| Số ô | `sql.j()` = `min(10, số quà ngày)` (`i().size`) | 0x2f2cddc |
+| Bắt đầu | `sql.a(Z, String, sqbf)` được, `idx` = `sqbf.b`: nếu `idx < 0` hay `idx ≥ j()` thì toast lời ngay, `k = idx`, và `k ≥ số quà` thì `com.g.g.sqa.c(khoá)` (hỏi lại bảng, `c2s/1236`); không thì `i = idx`, `f = sqa.j(j(), idx)`, `g = Σf`, `h = 0`, `j = lời` (**chưa toast**). `k` cũ không xoá (đang xoay thì `k()` không đọc nó) | `sql.a7` 0x2f2d3c8 |
+| Số bước | `sqa.h(a, b)` = `2a + b + 1`: hai vòng đủ rồi thêm tới ô đích, bắt đầu ở ô 0 | `com.mh.f.sqa.h` 0x1c12960 |
+| Thời gian bước | `sqa.j(a, b)`: n = `h(a, b)` bước; trọng số float `w = t·(t·4) + 1`, `t = s / (n − 1)` (n < 2 thì 1), cộng dồn float; bước `s` = `max(1, Math.round(w·2000 / Σw))` ms. Ví dụ 10 ô, đích 3: 24 bước 35, 36, 36, 38, 40, 42, 45, 48, 52, 57, 62, 68, 74, 80, 88, 95, 104, 112, 122, 132, 142, 153, 164, 176 (tổng 2001). Hằng 4,0 ở 0x1c12e68, 2000 ở 0x1c13358 (= `sqa.f`) | `com.mh.f.sqa.j` 0x1c12b48 |
+| Mỗi khung | `sql.act(delta)`: `f` khác null thì `h += Math.round(delta·1000)`; `h ≥ g + 720` (0x2d0 ở 0x2f309dc) thì `f = null`, `k = i`, `j` không rỗng thì toast `j` (`com.g.o.sqr.a`), `j = null`. Phần sau của `act` là đếm giờ sang ngày (`sqbe.n`, `sqa.a(JJ)`, `sqa.d`), không dính hiệu ứng | `sql.act` 0x2f2f878 |
+| Khi nào chạy | `sqc.act` chỉ gọi `act` của tab đang chọn (`s[t].act(delta)` khi `e()`): sang tab khác hay đóng cửa sổ thì hiệu ứng đứng, lời báo chờ tới khi quay lại | `sqc.act` 0x2ecd7f0 |
+| Ô sáng | `sql.k()`: `f` null thì `k`; `h ≥ g` thì `((h − g) / 120) % 2 == 1 ? i : −1` (chia 120 ở 0x2f33fd8): ô đích tắt 120 ms, sáng 120 ms, ba lần; còn lại bước `s` đầu tiên có `h < Σ f[0..s]`, ô = `sqa.i(s, j())` = `s % j()` (`j() < 1` thì −1) | `sql.k` 0x2f32aa8, `sqa.i` 0x1c129e4 |
+| Vẽ | `sql.b(Batch, sqbe)` vẽ từng ô quà (`sqd.a(Batch, sqf, x, y, Z)`, ô 48); ngay sau ô có chỉ số `== k()` gọi `com.g.t.sqbv.a(Batch, x, y, 48, 48, batch.getColor().a)`: **bốn góc `slot-focus` nhảy ra 3 mỗi 5 tick** ([Dấu chọn ô](#dấu-chọn-ô-comgtsqbv-đọc-tĩnh-một-phần)), không có khung hay ảnh riêng. Ô vừa nhận (`f` null, `k` ≥ 0) giữ bốn góc đó; `k` ngoài các ô thì không ô nào có | `sql.b` 0x2f4439c, `sqbv.a` gọi ở 0x2f4a438 |
+| Nút | `sqd.a(Batch, I, String, FFFFZ)` cờ sáng = `!sqbe.j && !sqy.g && f == null`: đang chờ trả lời hay đang xoay thì nút mờ; chữ vẫn theo `sqbe.j` ("Điểm danh" / "Đã điểm danh") | 0x2f4bb24 |
+| Chạm nút | `sql.a(FF)Z` đọc `f` sau `sqy.g`: đang xoay thì chạm bị nuốt (trả true), không gửi `c2s/1232` | `sql.a28` 0x2f51244 |
+| Xoá | `sql.reset()`: `f = null`, `i = k = −1`, `j = null`; chỉ gọi từ `sqc.i()` (ẩn cửa sổ và reset mọi tab). Sang ngày mới `k` vẫn giữ | `sql.reset` 0x2f2b20c, `sqc.i` 0x2ed5db4 |
+| Âm thanh | không có lệnh phát âm nào trong `a7`, `act`, `k`, `b` | trace |
+
+Không có hiệu ứng riêng cho ô vừa nhận ngoài bốn góc chọn; khung `ui/x1/slot_frame_gold` cũ của remake không có nguồn, đã bỏ.
+
+**Bản làm lại:** `Core/Welfare/CheckinSpin.cs` (luật: `Start` = `a7`, `Advance` = `act`, `Lit` = `k()`, `Steps` = `sqa.j`, `Reset`), hằng ở
+`Core/Welfare/CheckinSpinSpec.cs`; giữ ở `HudState.Welfare.Spin`. `WorldScreen.OnWelfareResult` gọi `Start` (chỉ số `NoPick` coi như −1;
+`NeedsTable` thì gửi lại WelfareOpen). `WelfareWindow.SpinFocus` dựng `BagDialog.FocusCorners` (bốn góc nhảy như túi đồ) trên ô sáng, ôm
+cỡ ô của remake (ngang 46, dọc 48), và bộ chạy `CheckinSpinDriver` chỉ chạy khi trang Điểm danh đang hiện: bước thời gian lấy từ
+`GameClock.UnscaledTime` (mock đóng băng thì đứng), xong thì toast lời giữ lại, mỗi khung hình vẽ lại nút theo cờ sáng trên. Chạm Điểm
+danh khi đang xoay không gửi. `WelfareView.Apply` không có bảng (phiên mới) thì `Reset`, sang ngày mới giữ ô vừa nhận như gốc. Test
+`CheckinSpinTests`; mock `hud-welfare-net-spin` (ms 900 của quà 6), `hud-welfare-net-spin-blink` (tổng + 130, ô đích sáng),
+`hud-welfare-net-spin-done` (xong, toast), ngang và dọc (`CLLT_MOCK_SIZE=1080x2400`).
+
 **Còn mở (Phúc lợi Online):**
 
 - **Mốc tháng.** Game gốc tự nhận khi điểm danh đủ ngày (chữ "Tự nhận khi điểm danh đủ N ngày trong tháng", chạm mốc không gửi gói).
   Server làm lại bắt client gửi WelfareClaim phần 1, client không có nút nào cho việc đó: quà mốc tháng chưa nhận được từ client.
-- Hiệu ứng xoay ô quà khi điểm danh (`sql.f`, `g`, `h`, `com.mh.f.sqa.j(II)[I`, `sql.act` 0x2f2f878) và cách vẽ ô quà vừa nhận (`sql.k`):
-  chưa đọc. `sql.b26` (`a(Batch, sqbe)` 0x2f4439c, vẽ thẻ "Ngày N" với rương `sqh.de` = `checkin_chest`) đọc `k` của một đối tượng rồi lấy
-  một món quà ngày, và cuối hàm đọc `sqy.g` cùng `sql.f` (nút lúc đang chờ / đang xoay); chưa giả lập. Khung `ui/x1/slot_frame_gold` mà
-  remake vẽ khi `CheckinRewardIndex` ≥ 0 không có nguồn và che kín ô (ảnh mock 03/12), nên Online chưa đặt `CheckinRewardIndex`.
+- ~~Hiệu ứng xoay ô quà khi điểm danh và cách vẽ ô quà vừa nhận~~: đã đọc và dựng, xem [Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà).
 - Chạm một thẻ mốc ở tab Online (`sqv.a9` gọi `sqad.a(FF…)Z` rồi `sqy.b(I)`): thứ tự và điều kiện chưa giả lập xong, chưa làm.
 - Nhận quà tab Online khi đang chờ có làm nút mờ không: chưa đọc nhánh vẽ.
 - Trạng thái lúc chưa có tiến độ (`sqbe` null) của tab Điểm danh: remake vẽ ô trống, ngày theo `HudState` cũ.

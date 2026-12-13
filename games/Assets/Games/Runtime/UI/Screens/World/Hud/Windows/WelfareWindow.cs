@@ -220,15 +220,17 @@ namespace Games.UI.Screens
             for (int i = 0; i < WelfareSpec.Checkin.Rewards; i++)
             {
                 int k = i;
-                float x = CheckinP.CellX + CheckinP.CellStepX * (i % WelfareSpec.Checkin.Columns), y = CheckinP.CellY + CheckinP.CellStepY * (i / WelfareSpec.Checkin.Columns);
+                Vector2 at = CheckinPortraitCellAt(i);
+                float x = at.x, y = at.y;
                 cells.Add(new HudRun(c, () => RewardKey(k < s.Welfare.CheckinRewards.Count ? s.Welfare.CheckinRewards[k] : null), () =>
                 {
                     if (k < s.Welfare.CheckinRewards.Count) GiftCell(c, "Reward " + k, s.Welfare.CheckinRewards[k], false, x, y, CheckinP.CellSize);
                     else UiKit.Img(c, "Reward " + k, WelfareSpec.Cell.Frame, x, y, CheckinP.CellSize, CheckinP.CellSize);
                 }));
             }
-            var button = new HudRun(c, () => s.Welfare.CheckedIn, () => GiftBtn(c, CheckinLabel(s), s.Welfare.CheckedIn ? HudCheckinSpec.ButtonDisabled : WelfareSpec.Button.Yellow, false,
+            var button = new HudRun(c, () => CheckinButtonKey(s), () => GiftBtn(c, CheckinLabel(s), CheckinButtonOn(s) ? WelfareSpec.Button.Yellow : HudCheckinSpec.ButtonDisabled, false,
                 CheckinP.Button.x, CheckinP.Button.y, CheckinP.Button.width, CheckinP.Button.height, checkIn));
+            SpinFocus(c, s, CheckinPortraitCellAt, CheckinP.CellSize, button);
 
             int goal = WelfareSpec.Calendar.MonthGoal, step = WelfareSpec.Calendar.MarkStep;
             Say("MonthTitle", L.T("welfare.checkin.month_goal"), WelfareSpec.Header.TextSize, GiftInk, TextAnchor.MiddleLeft, CheckinP.MonthTitle.x, CheckinP.MonthTitle.y);
@@ -312,6 +314,8 @@ namespace Games.UI.Screens
             HudState s = Hud.State;
             return () =>
             {
+                // Đang xoay ô quà: chạm nút bị nuốt, không gửi (sql.a(FF)Z 0x2f51244 đọc sql.f).
+                if (s.Welfare.Spin.Spinning) return;
                 string error = s.Welfare.Box.CheckIn(s.Welfare.Loaded, s.Welfare.CheckedIn, h.CheckIn);
                 if (!string.IsNullOrEmpty(error)) UiKit.Toast(host, error);
             };
@@ -348,8 +352,9 @@ namespace Games.UI.Screens
                 HudCheckinSpec.Can);
             List<HudRun> cells = CheckinCells(page, s);
             Rect b = HudCheckinSpec.ButtonRect;
-            var button = new HudRun(page, () => s.Welfare.CheckedIn, () => GiftBtn(page, CheckinLabel(s), s.Welfare.CheckedIn ? HudCheckinSpec.ButtonDisabled : HudWelfareSpec.Button.Yellow, false,
+            var button = new HudRun(page, () => CheckinButtonKey(s), () => GiftBtn(page, CheckinLabel(s), CheckinButtonOn(s) ? HudWelfareSpec.Button.Yellow : HudCheckinSpec.ButtonDisabled, false,
                 b.x, b.y, b.width, b.height, checkIn));
+            SpinFocus(page, s, CheckinCellAt, WelfareSpec.Checkin.CellSize, button);
             Panel(page, "Month", CheckinL.Month);
             Panel(page, "Calendar", CheckinL.Calendar);
             UiKit.Txt(page, "MonthLabel", L.T("welfare.checkin.month_goal"), TextStyle.Heading(HudCheckinSpec.TitleSize, UiColor.Of(Palette.Gift.Ink), TextAnchor.MiddleLeft),
@@ -371,6 +376,73 @@ namespace Games.UI.Screens
         static string DayLine(HudState s) => L.F("welfare.checkin.day", ("day", s.Welfare.CheckinDay));
 
         static string CheckinLabel(HudState s) => s.Welfare.CheckedIn ? L.T("welfare.checkin.done") : L.T("welfare.checkin.button");
+
+        // docs/app/hud-windows.md#điểm-danh-xoay-ô-quà
+        /// <summary>Nút Điểm danh sáng (sql.b(Batch, sqbe) 0x2f4439c, cờ Z của sqd.a(Batch, I, String, FFFFZ) ở 0x2f4bb24): chưa điểm danh
+        /// hôm nay (<c>sqbe.j</c>), không chờ trả lời (<c>sqy.g</c>), không đang xoay (<c>sql.f</c>).</summary>
+        static bool CheckinButtonOn(HudState s) =>
+            !s.Welfare.CheckedIn && !s.Welfare.Box.Waiting(WelfareBox.CheckInPart) && !s.Welfare.Spin.Spinning;
+
+        static object CheckinButtonKey(HudState s) => (s.Welfare.CheckedIn, CheckinButtonOn(s));
+
+        /// <summary>Bốn góc chọn nhảy (<see cref="BagDialog.FocusCorners"/>, như sqbv.a(Batch, x, y, 48, 48, alpha) mà sql.b gọi sau ô
+        /// <c>sql.k()</c>) trên ô quà đang sáng, và bộ chạy hiệu ứng xoay mỗi khung hình khi trang này đang hiện.</summary>
+        void SpinFocus(RectTransform parent, HudState s, Func<int, Vector2> cellAt, float cellSize, HudRun button)
+        {
+            BagDialog.FocusCorners focus = BagDialog.FocusCorners.Make(parent, cellSize);
+            focus.gameObject.SetActive(false);
+            CheckinSpinDriver driver = parent.gameObject.AddComponent<CheckinSpinDriver>();
+            driver.Bind(s, focus, cellAt, button, parent);
+        }
+
+        /// <summary>
+        /// Chạy <see cref="CheckinSpin"/> như <c>sql.act</c>: chỉ khi trang Điểm danh đang hiện (<c>sqc.act</c> 0x2ecd7f0 chỉ gọi act của
+        /// tab đang chọn), bước thời gian lấy từ <see cref="GameClock"/> (mock đóng băng thì đứng yên). Xong thì báo lời giữ lại; mỗi khung
+        /// hình đặt bốn góc lên ô <see cref="CheckinSpin.Lit"/> và vẽ lại nút khi trạng thái sáng/mờ đổi.
+        /// </summary>
+        sealed class CheckinSpinDriver : MonoBehaviour
+        {
+            HudState _state;
+            BagDialog.FocusCorners _focus;
+            Func<int, Vector2> _cellAt;
+            HudRun _button;
+            Transform _toastHost;
+            float _last = -1;
+
+            public void Bind(HudState state, BagDialog.FocusCorners focus, Func<int, Vector2> cellAt, HudRun button, Transform toastHost)
+            {
+                (_state, _focus, _cellAt, _button, _toastHost) = (state, focus, cellAt, button, toastHost);
+                Place();
+            }
+
+            void OnEnable() => _last = -1;
+
+            void Update()
+            {
+                if (_state == null) return;
+                float now = GameClock.UnscaledTime;
+                float delta = _last < 0 ? 0 : now - _last;
+                _last = now;
+                string done = _state.Welfare.Spin.Advance(delta);
+                if (done != null) UiKit.Toast(_toastHost, done);
+                Place();
+            }
+
+            void Place()
+            {
+                int rewards = _state.Welfare.CheckinRewards.Count;
+                int lit = _state.Welfare.Spin.Lit(rewards);
+                bool on = lit >= 0 && lit < CheckinSpin.Cells(rewards);
+                if (_focus.gameObject.activeSelf != on) _focus.gameObject.SetActive(on);
+                if (on)
+                {
+                    Vector2 at = _cellAt(lit);
+                    _focus.At(at.x, at.y);
+                    if (_focus.transform.GetSiblingIndex() != _focus.transform.parent.childCount - 1) _focus.transform.SetAsLastSibling();
+                }
+                _button.Refresh();
+            }
+        }
 
         static string MonthTitleLine(HudState s) => L.F("welfare.checkin.month_title", ("month", s.Welfare.CheckinMonth), ("year", s.Welfare.CheckinYear));
 
@@ -494,23 +566,27 @@ namespace Games.UI.Screens
             return (p, button);
         }
 
-        /// <returns>mỗi ô quà (kèm khung "hôm nay") một nhóm node, dựng lại khi quà hay khung đổi.</returns>
+        /// <summary>Góc trên-trái ô quà ngày thứ <paramref name="i"/> của trang ngang.</summary>
+        static Vector2 CheckinCellAt(int i) =>
+            new Vector2(WelfareSpec.Checkin.CellX + WelfareSpec.Checkin.CellStepX * (i % WelfareSpec.Checkin.Columns),
+                WelfareSpec.Checkin.CellY + WelfareSpec.Checkin.CellStepY * (i / WelfareSpec.Checkin.Columns));
+
+        /// <summary>Góc trên-trái ô quà ngày thứ <paramref name="i"/> của trang dọc.</summary>
+        static Vector2 CheckinPortraitCellAt(int i) =>
+            new Vector2(CheckinP.CellX + CheckinP.CellStepX * (i % WelfareSpec.Checkin.Columns), CheckinP.CellY + CheckinP.CellStepY * (i / WelfareSpec.Checkin.Columns));
+
+        /// <returns>mỗi ô quà một nhóm node, dựng lại khi quà đổi.</returns>
         static List<HudRun> CheckinCells(RectTransform page, HudState s)
         {
-            const int cols = WelfareSpec.Checkin.Columns;
-            const float size = WelfareSpec.Checkin.CellSize, pad = WelfareSpec.Checkin.TodayPad;
+            const float size = WelfareSpec.Checkin.CellSize;
             var runs = new List<HudRun>(WelfareSpec.Checkin.Rewards);
             for (int i = 0; i < WelfareSpec.Checkin.Rewards; i++)
             {
                 int k = i;
-                float x = WelfareSpec.Checkin.CellX + WelfareSpec.Checkin.CellStepX * (i % cols),
-                    y = WelfareSpec.Checkin.CellY + WelfareSpec.Checkin.CellStepY * (i / cols);
-                runs.Add(new HudRun(page, () => (RewardKey(k < s.Welfare.CheckinRewards.Count ? s.Welfare.CheckinRewards[k] : null), k == s.Welfare.CheckinRewardIndex), () =>
+                Vector2 at = CheckinCellAt(i);
+                float x = at.x, y = at.y;
+                runs.Add(new HudRun(page, () => RewardKey(k < s.Welfare.CheckinRewards.Count ? s.Welfare.CheckinRewards[k] : null), () =>
                 {
-                    // Khung vàng nằm sau ô: ảnh slot_frame_gold có lòng trắng đặc, vẽ đè thì che mất icon.
-                    if (k == s.Welfare.CheckinRewardIndex)
-                        UiKit.Nine(page, "Today " + k, WelfareSpec.Checkin.TodayFrame, WelfareSpec.Checkin.TodaySlice, x - pad, y - pad,
-                            WelfareSpec.Checkin.TodaySize, WelfareSpec.Checkin.TodaySize);
                     if (k < s.Welfare.CheckinRewards.Count) GiftCell(page, "Reward " + k, s.Welfare.CheckinRewards[k], false, x, y, size);
                     else UiKit.Img(page, "Reward " + k, WelfareSpec.Cell.Frame, x, y, size, size);
                 }));

@@ -158,9 +158,15 @@ namespace Games.Tests
             Assert.AreEqual((false, false, false, 0, 0), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.LevelUpMilestones.Count, s.Welfare.CheckinRewards.Count),
                 "Online chưa có bảng: không hiện dữ liệu mẫu của nguồn giả");
 
-            s.Welfare.CheckinRewardIndex = 1;
+            s.Welfare.Spin.Start(-1, 0, "");
+            Assert.AreEqual(-1, s.Welfare.Spin.Received);
+            s.Welfare.Spin.Start(15, 0, "");
+            WelfareView.Apply(s, null, 0);
+            Assert.AreEqual(-1, s.Welfare.Spin.Received, "chưa có bảng (phiên mới) như sql.reset(): bỏ ô vừa nhận");
+            s.Welfare.Spin.Start(15, 0, "");
             WelfareView.Apply(s, Sample(false), WelfareMessages.DotCheckIn);
-            Assert.AreEqual((true, true, false, -1), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.CheckinRewardIndex));
+            Assert.AreEqual((true, true, false, 15), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.Spin.Received),
+                "sang ngày mới game gốc vẫn giữ sql.k tới khi reset");
             Assert.AreEqual((2026, 11, 20, 30, 0x00040000), (s.Welfare.CheckinYear, s.Welfare.CheckinMonth, s.Welfare.CheckinDay, s.Welfare.CheckinDaysInMonth, s.Welfare.CheckinMask));
             Assert.AreEqual(2, s.Welfare.CheckinRewards.Count);
             Assert.AreEqual((WelfareView.XuLockItem, 1500, false), (s.Welfare.CheckinRewards[0].ItemId, s.Welfare.CheckinRewards[0].Quantity, s.Welfare.CheckinRewards[0].Locked));
@@ -172,9 +178,8 @@ namespace Games.Tests
             Assert.AreEqual(70, s.Welfare.OnlineMinutes);
             CollectionAssert.AreEqual(new[] { 30, 60, 120 }, s.Welfare.OnlineMilestones.Select(m => m.Need).ToArray());
 
-            s.Welfare.CheckinRewardIndex = 1;
             WelfareView.Apply(s, Sample(true), 0);
-            Assert.AreEqual((false, true, 1), (s.Welfare.Dot, s.Welfare.CheckedIn, s.Welfare.CheckinRewardIndex), "đã điểm danh: giữ khung quà vừa nhận");
+            Assert.AreEqual((false, true, 15), (s.Welfare.Dot, s.Welfare.CheckedIn, s.Welfare.Spin.Received), "đã điểm danh: giữ ô quà vừa nhận");
 
             Assert.IsTrue(WelfareView.Month("2026-02", out int y, out int m));
             Assert.AreEqual((2026, 2), (y, m));
