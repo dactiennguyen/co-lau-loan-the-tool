@@ -368,6 +368,12 @@ Store Connect, App ID + profile App Store mới (đặt `IOS_PROFILE_B64`), app 
 - Job `upload` (macOS, image `xcode-27`: từ 04/2027 App Store Connect chỉ nhận bản build bằng iOS 27 SDK trở lên):
   chọn Xcode mới nhất, khai `ITSAppUsesNonExemptEncryption = false` (game chỉ mã hoá gói dữ liệu của mình), bỏ kênh alpha khỏi icon, archive, ký bằng chứng chỉ Apple Distribution trong keychain tạm, `-exportArchive`
   với `destination = upload` (xác thực bằng API key) để tải thẳng lên App Store Connect, kèm dSYM.
+- **UIScene bắt buộc từ iOS 27 SDK** (13/12): bản build bằng iOS 27 SDK mà Info.plist không có `UIApplicationSceneManifest`
+  thì iOS 27 giết app ngay lúc mở, trước khi Unity chạy (crash `_UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`,
+  build 16–17). Unity 2022.3 không tự khai, nên `Assets/Games/Editor/IosSceneManifest.cs` ghi khoá đó trỏ tới
+  `GamesSceneDelegate` trong `Assets/Plugins/iOS/GamesScene.mm`. File này hoãn khởi động Unity tới khi scene sáng lên
+  (`GamesAppController`), rồi chuyển sự kiện scene (ra/vào nền, focus, mở link) sang `UnityAppController`. Nâng Unity lên bản tự
+  hỗ trợ UIScene thì bỏ hai file này.
 - IPA chưa ký: mỗi lần chạy có artifact **`ios-unsigned`** (giữ 14 ngày), `AHLT-<phiên bản>-<build>-unsigned.ipa` lấy từ
   archive rồi gỡ chữ ký (app, framework, dylib) và bỏ profile, để tự ký lại bằng Sideloadly, ESign, zsign... Tải ở mục
   Artifacts cuối trang run hoặc `gh run download <run-id> -n ios-unsigned`. Bỏ chọn `testflight` khi Run workflow thì chỉ ra

@@ -11,12 +11,14 @@ name: Game iOS TestFlight
 #     Mỗi lần chạy còn có artifact `ios-unsigned` (giữ 14 ngày): IPA gỡ chữ ký, để tự ký lại (Sideloadly, ESign, zsign...).
 #     Bỏ chọn "testflight" thì chỉ ra IPA đó: archive không ký (không cần chứng chỉ, profile khớp bundle id), không tải lên
 #     App Store Connect.
-# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST, GAME_PUBLIC_RELEASE_TOKEN;
+# Secret: UNITY_LICENSE, UNITY_EMAIL, UNITY_PASSWORD, GAME_CONTENT_KEY, GAME_FIREBASE_IOS_PLIST_VN, GAME_PUBLIC_RELEASE_TOKEN;
 # APPLE_TEAM_ID, APPSTORE_KEY_ID, APPSTORE_ISSUER_ID, APPSTORE_KEY_P8 (App Store Connect API key, vai trò Admin);
 # IOS_DIST_P12_B64 + IOS_DIST_P12_PASSWORD (chứng chỉ Apple Distribution kèm khoá), IOS_PROFILE_B64 (profile App Store của
 # bundle id). Bundle id iOS là com.anh.hung.loan.the.org.vn từ 10/12/2026 (app cũ không đuôi .vn): TestFlight cần app mới
-# trên App Store Connect, profile App Store mới đặt vào IOS_PROFILE_B64 và GoogleService-Info.plist của app iOS mới (đặt vào
-# GAME_FIREBASE_IOS_PLIST). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng API key rồi đặt lại ba secret IOS_*.
+# trên App Store Connect, profile App Store mới đặt vào IOS_PROFILE_B64 và GoogleService-Info.plist của app iOS mới trong Firebase
+# (app 1:671538982762:ios:cf727c28095ccb5d68ff13, đặt vào GAME_FIREBASE_IOS_PLIST_VN từ 13/12; thiếu thì dùng tạm
+# GAME_FIREBASE_IOS_PLIST của app cũ, mà job ios của game.yml vẫn cần). Chứng chỉ và profile hết hạn 12/2027: tạo lại bằng
+# API key rồi đặt lại ba secret IOS_*.
 
 on:
   workflow_dispatch:
@@ -54,7 +56,7 @@ jobs:
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
           PROFILE: ${{ secrets.IOS_PROFILE_B64 }}
-          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST }}
+          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST_VN || secrets.GAME_FIREBASE_IOS_PLIST }}
         run: |
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Phiên bản phải dạng x.y.z, nhận '$VERSION'"; exit 1; }
@@ -92,7 +94,7 @@ jobs:
 
       - name: Firebase (Crashlytics)
         env:
-          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST }}
+          PLIST: ${{ secrets.GAME_FIREBASE_IOS_PLIST_VN || secrets.GAME_FIREBASE_IOS_PLIST }}
         run: |
           set -euo pipefail
           printf '%s' "$PLIST" > games/Assets/GoogleService-Info.plist
@@ -100,7 +102,7 @@ jobs:
           # TestFlight dừng; bản chỉ IPA chưa ký chỉ cảnh báo.
           if ! grep -A1 '<key>BUNDLE_ID</key>' games/Assets/GoogleService-Info.plist | grep -q "<string>$BUNDLE_ID</string>"; then
             if [ "${{ inputs.testflight }}" = "true" ]; then
-              echo "::error::GoogleService-Info.plist không phải của app $BUNDLE_ID: thêm app iOS này trong Firebase rồi đặt lại GAME_FIREBASE_IOS_PLIST"
+              echo "::error::GoogleService-Info.plist không phải của app $BUNDLE_ID: thêm app iOS này trong Firebase rồi đặt vào GAME_FIREBASE_IOS_PLIST_VN"
               exit 1
             fi
             echo "::warning::GoogleService-Info.plist không phải của app $BUNDLE_ID: Crashlytics của bản này không gửi được"
