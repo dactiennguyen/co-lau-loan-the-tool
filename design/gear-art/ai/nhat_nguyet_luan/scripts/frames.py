@@ -12,6 +12,8 @@ import compose as C
 T = 400300
 fr, acts, img, _ = C.meta(T)
 wfx = json.load(open('/Volumes/D/TEST/co-lau-loan-the/design/gear-art/ai/_wfx_src/wfx_400399.json'))
+for _i, _A in json.load(open('affine_fix.json'))['affine'].items():   # khung 1, 13: affine khuôn cầm ngược
+    wfx['subs'][int(_i)]['affine'] = _A
 f0 = Image.open('f0.png').convert('RGBA'); ox0, oy0 = map(int, open('off.txt').read().split())
 HAND = {3: (76, 149), 4: (75, 88)}            # tay trên khung khuôn 3, 4 (đo trên tpl_attack_grid.png)
 THROW = {3: ((-30, 92), 70), 4: ((-62, 22), 150)}   # tâm vòng (toạ độ khung khuôn i), góc xoay độ

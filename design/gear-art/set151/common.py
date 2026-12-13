@@ -12,16 +12,16 @@ import sets as S  # noqa: E402,F401
 MAG = (255, 0, 255, 255)
 
 
-def key_flood(img):
+def key_flood(img, ref=(255, 0, 255)):
     """Bỏ nền magenta, chỉ vùng gần magenta NỐI VỚI MÉP ẢNH (và các túi magenta gần như thuần, cách < 15, bị viền bao kín): mảng tím, hồng,
     đỏ nằm trong viền không bị ăn. Khoảng cách màu < 70 trong suốt hẳn, 70–160 là mép mềm (rút màu magenta ra).
-    Lấy từ ai/bao_lien_dang/scripts/post.py."""
+    Lấy từ ai/bao_lien_dang/scripts/post.py. ref: màu nền khác magenta (bóng thân màu khoá của armfix_grid.py)."""
     img = img.convert('RGBA')
     px = img.load()
     W, H = img.size
 
     def dist(c):
-        return ((255 - c[0]) ** 2 + c[1] ** 2 + (255 - c[2]) ** 2) ** .5
+        return ((ref[0] - c[0]) ** 2 + (ref[1] - c[1]) ** 2 + (ref[2] - c[2]) ** 2) ** .5
 
     seen = bytearray(W * H)
     st = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(H) for x in (0, W - 1)]
@@ -41,7 +41,7 @@ def key_flood(img):
             px[x, y] = (0, 0, 0, 0)
         else:
             a = (d - 70) / 90
-            px[x, y] = tuple(max(0, min(255, round((c - (1 - a) * m) / a))) for c, m in ((r, 255), (g, 0), (b, 255))) \
+            px[x, y] = tuple(max(0, min(255, round((c - (1 - a) * m) / a))) for c, m in zip((r, g, b), ref)) \
                 + (round(255 * a),)
         if d < 130:
             st += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]

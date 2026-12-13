@@ -5,7 +5,11 @@
 
 Khung gốc: phần Codex vẽ trong ô, đưa về toạ độ khung khuôn (ô đặt khung khuôn ở px, py, tỉ lệ s), phần vẽ tràn ra ngoài
 khung khuôn được giữ, (dx, dy) của mọi bước dùng khung đó dời theo. Khung sinh: cùng hình cỡ lớn, lật / xoay / co theo
-cách khung khuôn j khớp với khung khuôn gốc i, rồi mới thu về cỡ game một lần (nét không bị mềm hai lần). Mỗi khung qua outline.darken (viền tối).
+cách khung khuôn j khớp với khung khuôn gốc i, rồi mới thu về cỡ game một lần (nét không bị mềm hai lần). Mỗi khung được
+clean151.clean ở cỡ lớn trước khi thu (bỏ vân vụn, viền tối); trước đây là outline.darken sau khi thu nên viền nhoè 1 điểm.
+Nón: phần ôm đầu (trong HAT_KEEP điểm quanh tâm mặt) giữ nguyên, phần nhô lên (mào, lông, cánh nón) kéo về phía đầu
+theo HAT_PULL, mạnh nhất ở hướng thẳng lên, ngang tai thì không kéo. Thu đều cả nón thì tóc nhỏ hơn đầu và lộ da đầu.
+Cần numpy: chạy bằng /opt/homebrew/bin/python3.13.
 """
 import json
 import sys
@@ -13,13 +17,15 @@ import sys
 from PIL import Image
 
 import common as K
-import outline as OL
+import clean151 as CL
 import gear_sheet as GS  # noqa: E402
 from common import C, GA, S
 
 CS, COLS = 512, 3
 GRID = (1536, 1024)
 MARG = 70          # lề quanh khung khuôn (điểm ảnh game) cho phần vẽ tràn
+HAT_KEEP = 40      # bán kính (điểm ảnh game) quanh tâm mặt giữ nguyên: tóc và vành nón ôm đầu
+HAT_PULL = 0.7     # phần nhô ra ngoài HAT_KEEP còn 70% (hướng thẳng lên); nón 151 cao hơn nón 101 khoảng 33 điểm
 
 
 def tmask(img, f, s):
@@ -41,7 +47,12 @@ def cells(k, d, run):
     for L in json.loads((d / 'grid_lay.json').read_text()):
         c = L['cell']
         x0, y0 = (c % COLS) * CS, (c // COLS) * CS
-        art = GA.big_parts(K.key(k, cx.crop((x0, y0, x0 + CS, y0 + CS))))
+        art = K.key(k, cx.crop((x0, y0, x0 + CS, y0 + CS)))
+        if 'under' in L:            # lưới armfix_grid.py: bỏ bóng thân màu khoá
+            art = K.key_flood(art, tuple(L['under']))
+            if 'under2' in L:
+                art = K.key_flood(art, tuple(L['under2']))
+        art = GA.big_parts(art)
         out[L['frame']] = (art, (L['px'] - x0, L['py'] - y0), L['s'])
     return out
 
@@ -78,6 +89,47 @@ def derive(art, origin, s, fi, fj, img, flip, ang):
     return art, (bx0 * sx - jx0, by0 * sy - jy0)
 
 
+def pull_top(img, p, keep, k):
+    """Kéo phần ảnh ở trên tâm p, xa hơn keep, về phía p: khoảng cách ngoài keep nhân k khi thẳng lên, 1 khi ngang."""
+    import numpy as np
+    a = np.asarray(img.convert('RGBA'), dtype=np.float32)
+    a[..., :3] *= a[..., 3:4] / 255         # pha màu theo độ trong để mép không viền đen
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx, dy = xx - p[0], yy - p[1]
+    d = np.hypot(dx, dy)
+    up = np.clip(-dy / np.maximum(d, 1e-3), 0, 1)
+    kk = 1 - (1 - k) * up
+    src = np.where(d > keep, keep + (d - keep) / kk, d) / np.maximum(d, 1e-3)
+    sx, sy = p[0] + dx * src, p[1] + dy * src
+    x0, y0 = np.floor(sx).astype(int), np.floor(sy).astype(int)
+    fx, fy = (sx - x0)[..., None], (sy - y0)[..., None]
+
+    def at(x, y):
+        ok = (x >= 0) & (x < w) & (y >= 0) & (y < h)
+        return np.where(ok[..., None], a[np.clip(y, 0, h - 1), np.clip(x, 0, w - 1)], 0)
+    o = (at(x0, y0) * (1 - fx) * (1 - fy) + at(x0 + 1, y0) * fx * (1 - fy)
+         + at(x0, y0 + 1) * (1 - fx) * fy + at(x0 + 1, y0 + 1) * fx * fy)
+    al = o[..., 3:4]
+    o[..., :3] = np.where(al > 0, o[..., :3] * 255 / np.maximum(al, 1e-3), 0)
+    return Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def face_pivots(acts, g):
+    """-> {khung: tâm mặt trong toạ độ khung đó}, lấy ở bước đầu tiên dùng khung (mặt cùng bố cục động tác với nón)."""
+    ff, fa, _, _ = C.meta(K.BODY[g][1])
+    out = {}
+    for a, steps in enumerate(acts):
+        for st, (j, dx, dy) in enumerate(steps):
+            if j in out or a >= len(fa) or st >= len(fa[a]):
+                continue
+            fi, fx, fy = fa[a][st]
+            w, h = ff[fi][2], ff[fi][3]
+            if w:
+                out[j] = (fx + w / 2 - dx, fy + h / 2 - dy)
+    return out
+
+
 def main(v, layer, g, run, over):
     tpl, new = K.tpl(v, layer, g), K.new_id(v, layer, g)
     frames, acts, img, kind = C.meta(tpl)
@@ -86,6 +138,7 @@ def main(v, layer, g, run, over):
     got = {}
     for d in sorted(base.glob('g*')):
         got.update(cells(v, d, over.get(d.name, run)))
+    piv = face_pivots(acts, g) if layer == 'non' else {}
     fd = base / 'frames'
     fd.mkdir(exist_ok=True)
     res = {}
@@ -98,8 +151,15 @@ def main(v, layer, g, run, over):
         art, origin, s = got[i]
         if i != j:
             art, origin = derive(art, origin, s, frames[i], f, img, flip, ang)
+        pad = 8                     # chừa chỗ cho viền và làm mềm mép
+        big = Image.new('RGBA', (art.width + 2 * pad, art.height + 2 * pad))
+        big.alpha_composite(art.convert('RGBA'), (pad, pad))
+        origin = (origin[0] + pad, origin[1] + pad)
+        if j in piv:                # nón: kéo phần nhô lên về phía đầu
+            px, py = piv[j]
+            big = pull_top(big, (origin[0] + px * s, origin[1] + py * s), HAT_KEEP * s, HAT_PULL)
+        art = CL.clean(big, s, **CL.SHEET)
         im, ox, oy = place(art, origin, s, (f[2], f[3]))
-        im = OL.darken(im)          # viền tối như đồ gốc (outline.py)
         im.save(fd / f'{j}.png')
         res[j] = (im, ox, oy)
     ims = [res[i][0] if i in res else Image.new('RGBA', (0, 0)) for i in range(len(frames))]

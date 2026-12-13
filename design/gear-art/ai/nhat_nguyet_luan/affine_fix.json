@@ -1,0 +1,21 @@
+{
+ "_": "Khung 1 (chạy/bay) và 13 của khuôn Vũ Phiến 400300: affine trong wfx_400399 có lật gương, đưa khoen vàng (chỗ tay cầm) của khung 0 tới đầu quạt nên vòng bị cầm ngược. Thay bằng phép xoay quanh khoen: khoen khung 0 (78.7, 18.6) -> khoen khung i, hướng khoen->mũi quạt khung 0 (-178.8 độ) -> hướng khung i, tỉ lệ 0.86 = căn |det| của affine cũ. frames.py và gear_wfx.build đọc file này.",
+ "affine": {
+  "1": [
+   -0.72852,
+   0.457,
+   65.53465,
+   -0.457,
+   -0.72852,
+   61.71668
+  ],
+  "13": [
+   -0.76074,
+   0.40109,
+   63.60989,
+   -0.40109,
+   -0.76074,
+   69.31574
+  ]
+ }
+}

@@ -530,6 +530,31 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   Mỗi lưới có thể ra ở lần Codex khác nhau (hết lượt giữa chừng), nên dựng bằng `build.py <bộ> <lớp> <giới> <lần g1>
   g2=<lần> …`. Bản màu điểm v2 cất ở `/Volumes/D/TEST/gear-art-drafts/set151_v2/`.
   Bộ sau: từ đầu ghi mảng tối lớn (25–30 %) và giới hạn số ngọc vào thiết kế, đo bảng trên trước khi đưa duyệt.
+- **Làm sạch ở cỡ to (13/12, chủ game thấy đồ 151 mờ).** Nguyên nhân đo được: quầng tím nhạt của Codex thành viền nửa
+  trong suốt; viền mảnh cùng màu mảng; vân nhỏ thu 6 lần thành lổn nhổn; nón/áo tô viền *sau khi* thu (viền nhoè 1 điểm).
+  Nén GPU chỉ phụ (cả 30 tấm đã để RGBA32). Sửa không vẽ lại, không đổi hình: `clean151.py` (cần numpy, chạy bằng
+  `/opt/homebrew/bin/python3.13`) bỏ quầng, lọc trung vị, tô viền tối ở cỡ to rồi mới thu một lần.
+  - Nón/áo: `set151/build.py` gọi `clean151.clean(..., **SHEET)` trên hình cỡ lớn từng khung (viền 2 điểm × 0,32 như
+    `outline.darken` cũ). Lưới Codex không nằm trong repo: lấy ở `/Volumes/D/TEST/gear-art-drafts/<thư mục>/sheet/…`
+    (dựng lại bằng cách cũ khớp từng điểm ảnh 24 tấm trong game). Độ "tối" giữ như cũ, độ lổn nhổn (chênh điểm cạnh
+    nhau) giảm khoảng 20 %.
+  - Vũ khí: sau `frames.py` chạy `clean151.py weapon ai/<món>` (khung gốc giữ ở `sheet/raw/`, dấu md5 ở
+    `raw/cleaned.json` nên chạy lại không làm sạch chồng), rồi `pack.py`. Viền 1,2 điểm × 0,4 (viền 2 điểm làm Nhuyễn
+    Tiên, Phán Quan Bút đen đi rõ).
+  - Cài: chỉ chép `<tấm>.png` + `.meta.bytes` (đừng dùng `install_weapons.py` cho việc này: nó ghi lại `.png.meta`
+    theo 89100, mất cài đặt không nén), rồi `npm run export:characters`.
+- **Nhật Nguyệt Luân cầm ngược khi bay (13/12).** Khung 1 (chạy, bay, lao) và 13 của khuôn quạt 400300: affine trong
+  `wfx_400399` có lật gương và đưa khoen vàng (chỗ tay) của khung 0 tới đầu quạt. Quạt gần đối xứng nên khuôn không lộ,
+  vòng có cán dài thì tay nắm vòng, cán chĩa ra sau. `ai/nhat_nguyet_luan/affine_fix.json` thay hai affine bằng phép xoay
+  quanh khoen (đo khoen + mũi quạt trên khung khuôn, tỉ lệ 0,86 = căn |det| affine cũ); `frames.py` và `gear_wfx.build`
+  cùng đọc file này nên hiệu ứng hệ (`wfx_89699`) bám đúng vòng. Đã soát mọi khung của 6 vũ khí với khuôn: 5 món khuôn
+  kiếm 89100 đúng chiều cả 16 khung, Nhật Nguyệt Luân đúng cả 17 khung sau khi sửa.
+- **Nón 151 to hơn nón 101 (13/12).** Đo ở dáng đứng: nón 101 nhô trên mặt 40–72 điểm, nón 151 67–95 điểm, diện tích
+  nón nhiều hơn 30–50 % (áo chỉ hơn 3 %, vũ khí bằng nhau). Thu đều cả nón 80 % thì không được: nón 151 vẽ liền tóc,
+  tóc nhỏ hơn đầu, lộ da đầu và tai lúc chạy, quay lưng. `set151/build.py` (`pull_top`, `HAT_KEEP` 40, `HAT_PULL` 0,7)
+  giữ nguyên mọi thứ trong 40 điểm quanh tâm mặt (tâm mặt lấy từ tấm mặt 60300/60100 ở bước đầu tiên dùng khung đó),
+  phần xa hơn kéo về phía đầu còn 70 % khi thẳng lên, ngang tai không kéo. Làm ở cỡ to trước clean, thu một lần. Kết
+  quả: đỉnh nón 53–73 điểm trên mặt (ngang nón 101 cao nhất), diện tích giảm ~22 %; đã soát 31 bước, tóc che kín đầu.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ

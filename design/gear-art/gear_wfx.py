@@ -128,6 +128,10 @@ def build(key, old=89100, new=89400):
         rects[name] = [[p[0], p[1], im.width, im.height] for im, p in zip(ims, pos)]
     d = json.loads(json.dumps(src))
     d['weapon'], d['pageId'] = meta, new
+    fix = HERE / 'ai' / key / 'affine_fix.json'      # affine khung thay cho của khuôn (frames.py của món dùng cùng file)
+    if fix.exists():
+        for i, A in json.loads(fix.read_text())['affine'].items():
+            d['subs'][int(i)]['affine'] = A
     o0 = o.get(0, (0, 0))
     for i, s in enumerate(d['subs']):
         oi = o.get(i, (0, 0))
