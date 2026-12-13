@@ -42,6 +42,7 @@ import { np1Packets } from '../../test/fixtures-np1.ts';
 import { fireCasts } from '../../test/fixtures-fire.ts';
 import { v007Packets } from '../../test/fixtures-v007.ts';
 import { v0612Packets } from '../../test/fixtures-0612.ts';
+import { v1213Packets } from '../../test/fixtures-1213.ts';
 import { v111Packets } from '../../test/fixtures-v111.ts';
 
 const pick = (o: any, keys: string[]) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
@@ -133,6 +134,8 @@ function decoders() {
   add('characterTail', v111Packets['s2c/9'], characterTail(bytes(v111Packets['s2c/9'])));
   // The server of 06/12: three bytes before the stat count of every item, field5 and field6 (02-login.md#item-3-byte).
   add('characterExtra', v0612Packets['s2c/42 bag'], characterExtra(bytes(v0612Packets['s2c/42 bag'])));
+  // The server of 13/12 (game 1.2.1): Ẩn Chỉ Số, Cải trang and Pháp tướng in every player record (09-players-chat.md#player-record).
+  add('playersSnapshot', v1213Packets['s2c/1263 two players'], playersSnapshot(bytes(v1213Packets['s2c/1263 two players'])).players.map(p => pick(p, ['id', 'name', 'level', 'x', 'y'])));
   add('groundItemAdd', v007Packets['s2c/1182 drop'], pick(decodeEvent('s2c', 1182, v('s2c/1182 drop')).fields as any, ['mapId', 'itemId', 'uuid', 'quantity', 'x', 'y', 'expiresAt']));
   add('groundItems', v007Packets['s2c/1184 ground'], (decodeEvent('s2c', 1184, v('s2c/1184 ground')).fields as any).items.map((i: any) =>
     pick(i, ['itemId', 'uuid', 'quantity', 'element', 'x', 'y', 'expiresAt'])));
