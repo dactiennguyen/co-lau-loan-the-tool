@@ -34,11 +34,10 @@ namespace Games
                 s.Welfare.CheckedIn = false;
                 s.Welfare.CheckinMask = 0;
                 s.Welfare.OnlineMinutes = 0;
-                s.Welfare.CheckinRewardIndex = -1;
+                s.Welfare.Spin.Reset(); // chưa có bảng (phiên mới) như sqc.i() → sql.reset(): bỏ ô vừa nhận
                 return;
             }
             s.Welfare.CheckedIn = info.CheckedToday;
-            if (!info.CheckedToday) s.Welfare.CheckinRewardIndex = -1; // sang ngày mới: bỏ khung quà hôm qua (chỉ số chỉ có trong WelfareResult)
             if (info.Day > 0) s.Welfare.CheckinDay = info.Day;
             if (info.MonthDays > 0) s.Welfare.CheckinDaysInMonth = info.MonthDays;
             s.Welfare.CheckinMask = (int)info.Days;

@@ -183,9 +183,6 @@ namespace Games.UI.Specs
         {
             public const int Rewards = 10, Columns = 5;
             public const float CellX = 414.5f, CellStepX = 55.6f, CellY = 152, CellStepY = 92, CellSize = 46;
-            public const string TodayFrame = "ui/x1/slot_frame_gold";
-            public static readonly Vector4 TodaySlice = new Vector4(6, 6, 6, 6);
-            public const float TodayPad = 2, TodaySize = 50;
             public const float Height = 1100;
         }
 
