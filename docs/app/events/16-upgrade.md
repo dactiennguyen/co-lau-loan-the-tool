@@ -542,7 +542,7 @@ Game gốc đã đổi phần Chế tạo so với J3, O1 (tháng 11). Các bả
 **Ghép Nhẫn Luyện Ngục** (`s2c/99` "abcd1008", 2 ô): "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)".
 
 Game gốc 1.2.1 thêm nút **Ghép nhanh** vào cửa sổ này (cửa sổ `com.g.s.sqa`, gói `c2s/1293` / `s2c/1293`;
-[ghi chép REA](../../../captures/apk-1.2.1-vc11/notes/rings-chests-storage.md) §1, chỉ có ở máy làm REA). Bản làm lại có Ghép nhanh từ
+ghi chép REA `captures/apk-1.2.1-vc11/notes/rings-chests-storage.md` §1, chỉ có ở máy làm REA). Bản làm lại có Ghép nhanh từ
 13/12 (chủ game chọn), đủ 6 tầng, nhưng **chỉ ở client, khác game gốc**: không có gói 1293, client tự gửi lần lượt gói Ghép Nhẫn 2 ô
 thường, cách nhau 1 giây ([smith.md](../../../game-server/docs/rules/smith.md#ghép-nhanh-nhẫn-luyện-ngục-client)).
 

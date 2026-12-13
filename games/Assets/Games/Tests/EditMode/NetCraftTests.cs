@@ -21,7 +21,7 @@ namespace Games.Tests
     /// </summary>
     public class NetCraftTests
     {
-        const int Ore = 598, Jade = 610, Leather = 592, Wood = 604, Ice = 21, RingTier1 = 10, RingTier2 = 11, ShoesTier1 = 17, IceSword = 15;
+        const int Ore = 598, Jade = 610, Leather = 592, Wood = 604, Ice = 21, RingTier1 = 10, RingTier2 = 11, ShoesTier1 = 17, IceSword = 25;
         const string Pass = "matkhau-12345";
 
         static ItemRow Find(RemoteCharacter ch, int id) => ch.Bag.FirstOrDefault(r => r.ItemId == id);
@@ -59,8 +59,8 @@ namespace Games.Tests
             Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
             string id = m.Groups[1].Value;
             NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":31,\"map\":1,\"x\":712,\"y\":512,\"xu\":10000,\"xuKhoa\":1890,\"kick\":true}");
-            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ore},\"qty\":30,\"kick\":true}}");
-            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Jade},\"qty\":24,\"kick\":true}}");
+            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ore},\"qty\":30,\"locked\":false,\"kick\":true}}");
+            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Jade},\"qty\":24,\"locked\":false,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Leather},\"qty\":24,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Wood},\"qty\":24,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ice},\"qty\":2,\"kick\":true}}");
