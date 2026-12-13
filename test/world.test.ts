@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fixtures } from './fixtures.ts';
 import { buildRequest, decodeEvent } from '../src/protocol/events.ts';
-import { duelInvite, mapGrid, mapData, gearDurability, ZonePlayers, mapEntities, mapBoss, questData, characterExtra, inventory, groundItems, groundDrop, characterTail, shopList, ranking, gearUpdate, itemUsed, bachHoBoard, bachHoResult } from '../src/protocol/world.ts';
+import { duelInvite, playersSnapshot, mapGrid, mapData, gearDurability, ZonePlayers, mapEntities, mapBoss, questData, characterExtra, inventory, groundItems, groundDrop, characterTail, shopList, ranking, gearUpdate, itemUsed, bachHoBoard, bachHoResult } from '../src/protocol/world.ts';
 import { market } from '../src/protocol/market.ts';
 import { v007Packets } from './fixtures-v007.ts';
 import { v0612Packets } from './fixtures-0612.ts';
+import { v1213Packets } from './fixtures-1213.ts';
 import { mapPrefix, Writer } from '../src/protocol/protocol.ts';
 
 const w: Record<string, { opcode: number; at: number; hex: string }> = fixtures.world;
@@ -240,6 +241,15 @@ test('the server of 06/12: every item record has three bytes before its stat cou
   const drop = groundDrop(Buffer.concat([old.subarray(0, at), Buffer.from([0]), old.subarray(at)]));
   assert.deepEqual([drop.itemId, drop.field5, drop.field6], [41, 0, 0]);
   assert.equal(groundDrop(old).field6, undefined);
+});
+
+test('the server of 13/12 (game 1.2.1): player records carry Ẩn Chỉ Số, Cải trang and Pháp tướng', () => {
+  const { players } = playersSnapshot(Buffer.from(v1213Packets['s2c/1263 two players'], 'hex'));
+  assert.deepEqual(players.map(p => [p.name, p.level, p.x, p.y, p.hideStats, p.weapon, p.costume, p.faction]), [
+    ['Ngoc1', 105, 722, 512, 1, { plus: 9, element: 2 }, { picture: 0, spirit: 0 }, 'SuQuanTest-ABX'],
+    ['Ngoc2xyz', 108, 548, 512, 0, { plus: 9, element: 2 }, { picture: 0, spirit: 0 }, 'SuQuanTest-ABX'],
+  ]);
+  assert.deepEqual(players.map(p => p.gear), [[94100, 74300, 401100, -1, 0, 1], [98300, 78300, 89300, -1, 0, 1]]);
 });
 
 test('protocol 0.0.7: Chợ trời has the element in each listing, the shop 2 more bytes a line, BXH a time per row', () => {

@@ -151,20 +151,40 @@ export function positions(payload: Uint8Array) {
   return finish(r, { tickMs, players }, 's2c/1262');
 }
 
-/** Player record of s2c/1167 and of each s2c/1263 entry. The appearance block is read but left unnamed. */
+/** Player record of s2c/1167 and of each s2c/1263 entry. The appearance block is read but left unnamed. The server adds
+ * fields by its feature flags, so the layouts of PLAYER_LAYOUTS are tried in turn: the first whose appearance block
+ * reads (its 99000 marker) is the one (09-players-chat.md#player-record). */
 export function playerRecord(r: Reader) {
+  const at = r.offset;
+  for (const [i, layout] of PLAYER_LAYOUTS.entries()) {
+    try { return playerLayout(r, layout); } catch (error) { r.offset = at; if (i === PLAYER_LAYOUTS.length - 1) throw error; }
+  }
+  throw new Error('unreachable');
+}
+/** hideStats: the u8 Ẩn Chỉ Số before x, y (game 1.2.1, server of 13/12). weapon: the + and the element of the weapon
+ * after the gear (APK 1.1.0, 20/11). costume: the i32 picture of Cải trang and i32 Pháp tướng after them (1.2.1).
+ * Records of 1.0.3 have none. */
+const PLAYER_LAYOUTS = [
+  { hideStats: true, weapon: true, costume: true },
+  { hideStats: false, weapon: true, costume: true },
+  { hideStats: true, weapon: true, costume: false },
+  { hideStats: false, weapon: true, costume: false },
+  { hideStats: false, weapon: false, costume: false },
+] as const;
+function playerLayout(r: Reader, layout: (typeof PLAYER_LAYOUTS)[number]) {
   const kind = r.u8(), name = r.string(), id = r.i32(), displayName = r.string();
   const flag1 = r.u8(), flag2 = r.u8(), level = r.i32(), hp = r.i32(), maxHp = r.i32(), s1 = r.i32(), s1Max = r.i32();
-  const field = u16(r), x = r.i32(), y = r.i32();
+  const field = u16(r), hideStats = layout.hideStats ? r.u8() : undefined, x = r.i32(), y = r.i32();
   const gear = Array.from({ length: 6 }, () => r.i32());
-  // APK 1.1.0 (20/11) puts two bytes between the gear and the appearance block: 0 for everyone seen, then the element of
-  // the weapon (gear[2]), 255 without one; the 0 is likely its "+" (apk-1.1.0.md). Records of 1.0.3 have neither.
-  const at = r.offset;
-  let weapon: { plus: number; element: number } | undefined, appearanceBytes: number;
-  try { weapon = { plus: r.u8(), element: r.u8() }; appearanceBytes = appearance(r); }
-  catch { r.offset = at; weapon = undefined; appearanceBytes = appearance(r); }
+  // 0 for everyone seen, then the element of the weapon (gear[2]), 255 without one; the 0 is likely its "+" (apk-1.1.0.md).
+  const weapon = layout.weapon ? { plus: r.u8(), element: r.u8() } : undefined;
+  const costume = layout.costume ? { picture: r.i32(), spirit: r.i32() } : undefined;
+  const appearanceBytes = appearance(r);
   const factionField = r.i32(), faction = r.string(), factionFlags = [r.u8(), r.u8()]; // faction ("sứ quân") name, empty when none
-  return { kind, name, id, displayName, flag1, flag2, level, hp, maxHp, s1, s1Max, field, x, y, gear, weapon, appearanceBytes, factionField, faction, factionFlags };
+  return {
+    kind, name, id, displayName, flag1, flag2, level, hp, maxHp, s1, s1Max, field, ...(hideStats !== undefined && { hideStats }), x, y,
+    gear, weapon, ...(costume && { costume }), appearanceBytes, factionField, faction, factionFlags,
+  };
 }
 
 /** The appearance block of a player record and of the s2c/9 tail, read but left unnamed; returns its length. */

@@ -775,7 +775,36 @@ pub struct Player {
     pub y: i32,
 }
 /// Player record of s2c/1167 and of each s2c/1263 entry; the appearance block is read past, as in src/protocol/world.ts.
+/// The server adds fields by its feature flags, so each layout of PLAYER_LAYOUTS is tried in turn: the first whose
+/// appearance block reads (its 99000 marker) is the one (09-players-chat.md#player-record).
 pub fn player_record(r: &mut Reader) -> Result<Player> {
+    let at = r.offset;
+    let mut last = None;
+    for layout in PLAYER_LAYOUTS {
+        match player_layout(r, layout) {
+            Ok(p) => return Ok(p),
+            Err(e) => {
+                r.offset = at;
+                last = Some(e);
+            }
+        }
+    }
+    Err(last.expect("PLAYER_LAYOUTS is not empty"))
+}
+/// (hide_stats, weapon, costume): the u8 Ẩn Chỉ Số before x, y (game 1.2.1, server of 13/12); the + and the element of
+/// the weapon after the gear (APK 1.1.0, 20/11); the i32 picture of Cải trang and i32 Pháp tướng after them (1.2.1).
+/// Records of 1.0.3 have none.
+const PLAYER_LAYOUTS: [(bool, bool, bool); 5] = [
+    (true, true, true),
+    (false, true, true),
+    (true, true, false),
+    (false, true, false),
+    (false, false, false),
+];
+fn player_layout(
+    r: &mut Reader,
+    (hide_stats, weapon, costume): (bool, bool, bool),
+) -> Result<Player> {
     r.u8()?;
     let (name, id) = (r.string()?, r.i32()?);
     r.string()?;
@@ -783,15 +812,18 @@ pub fn player_record(r: &mut Reader) -> Result<Player> {
     let level = r.i32()?;
     r.take(16)?; // hp, max hp, s1, s1 max
     r.u16()?;
+    if hide_stats {
+        r.u8()?;
+    }
     let (x, y) = (r.i32()?, r.i32()?);
     r.take(24)?; // gear[6]
-                 // APK 1.1.0 (20/11) puts two bytes before the appearance block (0, then the element of the weapon or 255); records of
-                 // 1.0.3 have none, so the old layout is read when the new one does not (src/protocol/world.ts playerRecord).
-    let at = r.offset;
-    if r.take(2).and_then(|_| appearance(r)).is_err() {
-        r.offset = at;
-        appearance(r)?;
+    if weapon {
+        r.take(2)?;
     }
+    if costume {
+        r.take(8)?;
+    }
+    appearance(r)?;
     r.i32()?;
     r.string()?; // faction ("sứ quân")
     r.take(2)?;
