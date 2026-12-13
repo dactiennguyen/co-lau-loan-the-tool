@@ -60,6 +60,8 @@ namespace Games.EditorTools
             "characters/98400", "characters/98700", "characters/98800", "characters/98900", "characters/99100", "characters/99200",
             "characters/74400", "characters/74700", "characters/74800", "characters/74900", "characters/75000", "characters/75200",
             "characters/78400", "characters/78700", "characters/78800", "characters/78900", "characters/79000", "characters/79100",
+            // cải trang của bản làm lại (13/12): tấm cả người, nén ASTC làm nhoè viền
+            "characters/140700", "characters/140800", "characters/140900",
         };
 
         public static bool Uncompressed(string assetPath)

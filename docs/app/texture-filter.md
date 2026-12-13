@@ -67,7 +67,8 @@ không nguyên là đúng bản máy.
 
 `LicensedTextureImporter` nén mọi ảnh `GameAssets` (trừ `fonts/`): Android, iOS ASTC 4×4, máy tính BC7. Riêng 30 tấm trong
 `TextureFilterSpec.UncompressedFiles` để RGBA32 mọi nền tảng: 6 vũ khí cấp 151 (88900, 89400–89800) và nón, áo nam nữ của 6 bộ 151
-(94400, 94700–95100, 98400, 98700–99200, 74400, 74700–75200, 78400, 78700–79100). Lý do: ASTC 4×4 giữ khoảng hai màu mỗi ô 4×4,
+(94400, 94700–95100, 98400, 98700–99200, 74400, 74700–75200, 78400, 78700–79100); thêm 13/12 ba tấm cải trang của bản làm lại
+(140700, 140800, 140900: 2048 × 405 / 393 / 588, cộng 11,4 MB RGBA32 trong RAM). Lý do: ASTC 4×4 giữ khoảng hai màu mỗi ô 4×4,
 còn hình đồ 151 vẽ mới có nhiều chi tiết nhỏ trong mỗi ô nên lên điện thoại bị nhoè (người chơi so với Cánh Quỷ 130100 vẫn nét). Đo
 độ lệch màu mỗi ô 4×4 đặc khi xấp xỉ bằng một đường màu (gần cách ASTC một phân vùng): nón 94300 gốc 7,5, nón 94400 14,0; áo 74300
 7,5, áo 74400 20,5; kiếm 89100 8,0, kiếm 89800 24,8, Yển Nguyệt 88900 20,6; Cánh Quỷ 130100 4,9. Nén ASTC 4×4 thật
