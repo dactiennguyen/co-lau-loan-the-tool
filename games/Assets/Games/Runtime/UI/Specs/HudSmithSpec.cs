@@ -211,8 +211,35 @@ namespace Games.UI.Specs
         public static class Batch
         {
             public const float ButtonW = 110, ButtonH = 36, Inset = 8, Font = 16;
+            /// <summary>Ghép nhanh khi dọc: nút cách mép phải lưới 2 ô (lề <c>panel_list</c> 14), giữa theo chiều cao.</summary>
+            public const float GridInset = 14;
             public const float W = 460, H = 350, LabelTop = 20, LabelH = 24, StepTop = 56, StepH = 40, LevelW = 160, StepW = 40, Gap = 8;
             public const float SummaryTop = 108, SummaryH = 170, SummaryInset = 24, ButtonTop = 288;
+        }
+
+        /// <summary>
+        /// Cửa sổ "Ghép nhanh" của Ghép Nhẫn Luyện Ngục (project đặt; game gốc 1.2.1 <c>com.g.s.sqa</c> rộng 444, cuộn; ô dải nhẫn 48, nút
+        /// Ghép / Đóng 120 × 40). Bản làm lại không cuộn: một cột vừa stage ngang cao 500 và stage dọc rộng 500, nên ngang và dọc dùng chung
+        /// số đo, khung giữa stage. Toạ độ y xuống tính từ góc trên-trái khung.
+        /// </summary>
+        public static class RingQuick
+        {
+            public const float W = 460, H = 486, Pad = 22;
+            public const float IntroTop = 40, IntroH = 36, IntroFont = 14;
+
+            /// <summary>Dải nhẫn: mỗi tầng một thẻ (ảnh 44, số nhẫn ở góc, tên tầng dưới), thẻ của tầng Từ sáng.</summary>
+            public const float StripTop = 80, CardW = 62, CardH = 68, CardStep = 68, Icon = 44, IconTop = 4, TierTop = 50, TierH = 16, TierFont = 13;
+
+            /// <summary>Bốn hàng − / + và hàng Dùng nhẫn.</summary>
+            public const float RowTop = 156, RowH = 30, RowStep = 35, LabelW = 150, LabelFont = 15;
+            public const float StepX = 176, StepW = 36, ValueW = 180, Gap = 6;
+            public const float ModeW = 82, ModeGap = 5;
+
+            public const float EstimateTop = 334, EstimateH = 52, ResultTop = 388, ResultH = 46, TextFont = 14;
+            public const float ButtonTop = 436, ButtonW = 120, ButtonH = 40, ButtonGap = 30;
+
+            public static float RowY(int i) => RowTop + i * RowStep;
+            public static float StripLeft(int cards) => (W - (CardW + CardStep * (cards - 1))) / 2;
         }
 
         /// <summary>

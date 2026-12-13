@@ -19,7 +19,7 @@ namespace Games.EditorTools
             "smith-upgrade", "smith-careful", "smith-transmute", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-spirit-open", "smith-spirit-done",
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
-            "smith-spirit-keep", "smith-spirit-kept",
+            "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -52,7 +52,7 @@ namespace Games.EditorTools
                 "smith-split" => SmithMode.Split,
                 "smith-fuse" or "smith-batch-ask" or "smith-batch-done" => SmithMode.FuseLock,
                 "smith-reelement" => SmithMode.Reelement,
-                "smith-ring" or "smith-ring-empty" => SmithMode.RingMerge,
+                "smith-ring" or "smith-ring-empty" or "smith-ring-quick" or "smith-ring-quick-run" or "smith-ring-quick-done" => SmithMode.RingMerge,
                 "smith-spirit-open" or "smith-spirit-done" or "smith-spirit-empty" or "smith-spirit-info" => SmithMode.SpiritOpen,
                 "smith-spirit-wash" or "smith-spirit-keep" or "smith-spirit-kept" => SmithMode.SpiritWash,
                 "smith-spirit-release" => SmithMode.SpiritRelease,
@@ -102,6 +102,33 @@ namespace Games.EditorTools
                     Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60 }));
                     Put(Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60, Locked = true }));
                     break;
+                case "smith-ring-quick":
+                case "smith-ring-quick-run":
+                case "smith-ring-quick-done":
+                {
+                    // Ghép nhanh: 7 LN1 không khoá + 4 LN1 khoá + 1 LN1 mòn (không tính), 2 LN2 (1 khoá), 1 LN4 khoá.
+                    for (int i = 0; i < 7; i++) Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60, MaxDurability = 60 });
+                    for (int i = 0; i < 4; i++) Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 60, MaxDurability = 60, Locked = true });
+                    Add(new ItemStack { ItemId = 375, Quantity = 1, Durability = 12, MaxDurability = 60 });
+                    Add(new ItemStack { ItemId = 402, Quantity = 1, Durability = 60, MaxDurability = 60 });
+                    Add(new ItemStack { ItemId = 402, Quantity = 1, Durability = 60, MaxDurability = 60, Locked = true });
+                    Add(new ItemStack { ItemId = 408, Quantity = 1, Durability = 60, MaxDurability = 60, Locked = true });
+                    for (int i = 0; i < 4; i++) s.Items.Bag.Add(null); // chỗ cho nhẫn ghép ra
+                    s.Items.BagOpen = s.Items.Bag.Count; // Ghép nhanh chỉ đếm ô túi đã mở
+                    Call(smith, "RingQuickPressed");
+                    object quick = windows.GetType().GetField("_ringQuick", AnyMember).GetValue(windows); // RingQuickWindow
+                    var plan = (RingQuickPlan)quick.GetType().GetProperty("Plan", AnyMember).GetValue(quick);
+                    plan.To = 3;
+                    plan.Want = 2;
+                    Call(quick, "Sync");
+                    if (name == "smith-ring-quick") break;
+                    // Nguồn giả trả lời ngay: mỗi Advance(1 s) là một lần ghép.
+                    Call(quick, "StartRun");
+                    int steps = name == "smith-ring-quick-run" ? 2 : 200;
+                    for (int i = 0; i < steps && quick.GetType().GetProperty("Batch", AnyMember).GetValue(quick) != null; i++)
+                        Call(quick, "Advance", 1.1f);
+                    break;
+                }
                 case "smith-spirit-open":
                 case "smith-spirit-done":
                 {

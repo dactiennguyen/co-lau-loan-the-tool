@@ -541,6 +541,11 @@ Game gốc đã đổi phần Chế tạo so với J3, O1 (tháng 11). Các bả
 
 **Ghép Nhẫn Luyện Ngục** (`s2c/99` "abcd1008", 2 ô): "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)".
 
+Game gốc 1.2.1 thêm nút **Ghép nhanh** vào cửa sổ này (cửa sổ `com.g.s.sqa`, gói `c2s/1293` / `s2c/1293`;
+[ghi chép REA](../../../captures/apk-1.2.1-vc11/notes/rings-chests-storage.md) §1, chỉ có ở máy làm REA). Bản làm lại có Ghép nhanh từ
+13/12 (chủ game chọn), đủ 6 tầng, nhưng **chỉ ở client, khác game gốc**: không có gói 1293, client tự gửi lần lượt gói Ghép Nhẫn 2 ô
+thường, cách nhau 1 giây ([smith.md](../../../game-server/docs/rules/smith.md#ghép-nhanh-nhẫn-luyện-ngục-client)).
+
 Chưa đo (cần chế thật, tốn nguyên liệu): món ra (giới tính, phẩm chất, thưởng hệ, thưởng bộ), lời khi thành công hay thất bại, Bậc I trả bằng loại Xu nào, cánh và Băng Kiếm có khoá khi dùng Kim, Huyết khoá.
 
 Bản làm lại (game-server + games/) đã theo bản này: 6 loại, phí, Xu khóa hoặc Xu, 5 ô, chữ cửa sổ, bỏ Đổi Băng Tâm. Đổi hệ trang bị và Ghép Nhẫn Luyện Ngục làm 04/12 theo lời cửa sổ (Đổi hệ thêm ô thứ 3 từ 11/12 để dùng chung Linh Châu khoá và không khoá), phần chưa đo là project đặt ([smith.md](../../../game-server/docs/rules/smith.md#chế-tạo)); Linh thú làm 04/12, mọi luật project đặt vì chưa mở được cửa sổ nào ([smith.md](../../../game-server/docs/rules/smith.md#linh-thú)). Các điểm chưa đo ở trên là luật "project đặt" ghi ở [craft.md](../../../game-server/docs/rules/craft.md).

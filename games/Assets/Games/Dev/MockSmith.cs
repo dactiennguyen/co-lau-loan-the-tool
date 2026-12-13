@@ -371,7 +371,7 @@ namespace Games.Dev
                 Take(q.Slots[0], 1);
                 Take(q.Slots[1], 1);
                 var made = new ItemStack { ItemId = next, Quantity = 1, Locked = locked };
-                int at = Give(made);
+                int at = GiveNew(made);
                 r.Text = "Ghép thành công! Nhận được " + Name(next);
                 if (at >= 0) r.Items.Add(Row(at, made));
             }
@@ -595,6 +595,12 @@ namespace Games.Dev
                     b.Quantity += it.Quantity;
                     return i;
                 }
+            return GiveNew(it);
+        }
+
+        /// <summary>Món không chồng (nhẫn Luyện Ngục như trên server): ô trống thấp nhất.</summary>
+        int GiveNew(ItemStack it)
+        {
             for (int i = 0; i < _s.Items.BagOpen; i++)
             {
                 if (i < _s.Items.Bag.Count && _s.Items.Bag[i] != null) continue;

@@ -169,6 +169,50 @@ ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao d�
 
 Server chưa bắt đeo nhẫn Luyện Ngục mới được vào Luyện Ngục (RQ2 ở docs/app/measure-todo.md).
 
+### Ghép nhanh nhẫn Luyện Ngục (client)
+
+Chủ game chọn 13/12: cửa sổ như **Ghép nhanh** của game gốc 1.2.1 (`com.g.s.sqa`, ghi chép REA
+`captures/apk-1.2.1-vc11/notes/rings-chests-storage.md` §1, [16-upgrade](../../../docs/app/events/16-upgrade.md#chế-tạo-sau-cập-nhật-cr1-0312))
+nhưng đủ 6 tầng, và **chỉ ở client** Unity (`Core/Smith/RingBatch.cs`, `RingQuickWindow`): server không đổi gì, **không có gói
+1293** của game gốc. Client tự gửi lần lượt gói Ghép Nhẫn 2 ô thường (117, `việc` 1); mỗi lần server kiểm lại từ đầu như bấm tay
+(cùng tầng, độ bền đầy, tầng cuối), tỉ lệ, nhẫn ra, nhẫn mất, log y như ghép tay. Không đổi kinh tế, chỉ đỡ bấm.
+
+Như game gốc:
+- Nút **Ghép nhanh** ở góc dưới phải bảng chữ của cửa sổ Ghép Nhẫn Luyện Ngục (màn dọc: bên phải lưới 2 ô, project đặt, để bảng chữ
+  thấp không mất dòng). Lưới còn nhẫn: "Hãy bỏ hết nhẫn trong lưới trước
+  khi dùng Ghép nhanh".
+- Cửa sổ "Ghép nhanh": lời "Ghép liên tiếp 2 nhẫn cùng tầng lên tầng kế…", dải nhẫn (số nhẫn mỗi tầng, chạm để chọn tầng Từ), các
+  hàng − / + "Từ:", "Lên:", "Số nhẫn muốn có:" (mặc định 1; 0 = tới khi hết nhẫn), "Giữ lại:" (mặc định 0: số nhẫn tầng Từ không
+  đụng tới), hàng "Dùng nhẫn:" K.khóa / Khóa / Cả hai (mặc định Cả hai; chỉ hiện khi tầng Từ có cả nhẫn khoá lẫn không khoá), dòng ước
+  tính, nút **Ghép** / **Đóng**.
+- Chỉ đếm nhẫn **còn nguyên độ bền**. K.khóa chỉ dùng nhẫn không khoá, Khóa chỉ nhẫn khoá, Cả hai cả hai loại.
+- Nút Ghép bật khi (nhẫn dùng được ở tầng Từ) − Giữ lại ≥ 2 và Lên > Từ. Bấm thì hỏi "Ghép Nhẫn LN1 lên LN3 (tối đa 2 nhẫn)? Mỗi lần
+  50%, thất bại mất 1 nhẫn." (Số nhẫn muốn có = 0: "(ghép tới khi hết nhẫn)").
+- Ước tính: một nhẫn tầng k + 1 tốn trung bình c = (1 + p) / p nhẫn tầng k; tính từ tầng Lên xuống, trừ nhẫn đang có ở các tầng giữa
+  (không trừ tầng Từ, tầng Lên): "Ước tính: trung bình x nhẫn LN1 cho 1 nhẫn LN3" + "Mỗi lần ghép 50%, thất bại mất 1 nhẫn.". Muốn
+  có 0: "Ước tính: mỗi nhẫn LN3 trung bình tốn c^(Lên − Từ) nhẫn LN1". Không tầng nào đủ 2 nhẫn: "Chưa có tầng nhẫn nào đủ 2 nhẫn
+  còn nguyên độ bền để ghép.".
+- Tóm tắt: "Ghép n lần: a thành công, b thất bại." + " Nhận 1 Nhẫn LN3, 5 Nhẫn LN2." (nhẫn ra mỗi tầng, tầng cao trước) hay " Không
+  nhận được nhẫn nào." + " Mất 2 Nhẫn LN1." (nhẫn mất do thất bại).
+
+Project đặt (game gốc làm ở server, client không biết luật của nó):
+- **Mỗi lần** ghép một cặp ở **tầng cao nhất** t (Từ ≤ t < Lên) còn đủ 2 nhẫn dùng được (tầng Từ phải còn lại ít nhất Giữ lại chiếc),
+  để nhẫn leo dần lên tầng Lên. Trong một tầng ghép **khoá + khoá** trước (như mô phỏng của game gốc: nhẫn khoá ghép trước), rồi
+  **không khoá + không khoá**, cuối cùng mới một khoá một không, để nhẫn không khoá không bị ra nhẫn khoá khi tránh được.
+- **Dừng** khi đã ra đủ Số nhẫn muốn có nhẫn tầng Lên ("Đã đủ 2 nhẫn LN3."), hết cặp ("Hết nhẫn để ghép."), bấm **Dừng** ("Đã
+  dừng."), hay server từ chối (Notice) / mất kết nối ("Máy chủ không ghép tiếp, đã dừng."). Không có trần số lần (game gốc trần 200
+  mỗi lần bấm ở server): đợt tự hết khi hết nhẫn.
+- **Nhịp**: sau kết quả, chờ gói túi mới rồi đợi thêm **1 giây** (`SmithSpec.RingQuick.StepDelaySeconds`) mới gửi lần sau; cặp kế
+  tiếp tính lại từ túi lúc gửi.
+- **Dùng nhẫn** chốt lúc bấm Ghép: hàng "Dùng nhẫn:" đang ẩn thì là Cả hai; giữa đợt không đổi dù tầng Từ hết một loại nhẫn.
+- **Tỉ lệ** của ước tính và hộp hỏi: lúc mở cửa sổ client hỏi giá (`việc` 0) với cặp nhẫn đầu tiên ghép được trong túi; báo giá của
+  server mang `ring_rate`. Không có cặp nào (hay chưa có trả lời) thì dùng 50 (`SmithSpec.RingQuick.DefaultRate`, mặc định của
+  `ring_rate`). Báo giá lúc trống không mang tỉ lệ (chỉ có trong chữ).
+- Mặc định Từ = tầng thấp nhất có đủ 2 nhẫn, Lên = Từ + 1; Số nhẫn muốn có và Giữ lại tối đa 99 (biên của game gốc chưa đọc).
+- Mỗi ô túi là một nhẫn (nhẫn không chồng). Nhẫn chưa có độ bền ở client (gói Durability chưa tới) coi là nguyên; server vẫn kiểm.
+- Đang chạy: nút Ghép thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), − / + và dải nhẫn khoá, dòng kết
+  quả hiện "Đang ghép lần n..." + tóm tắt tới lúc đó. **Đóng** giữa chừng thì thôi gửi; các lần đã ghép giữ nguyên.
+
 ### Linh thú
 
 Pháp sư → Chế tạo → Linh thú → "Cậu muốn ta giúp việc gì.": **Khai Linh**, **Tẩy Linh**, **Phóng sinh** [Đo CR1: menu con].

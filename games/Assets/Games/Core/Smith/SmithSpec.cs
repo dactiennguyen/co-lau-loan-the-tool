@@ -178,6 +178,69 @@ namespace Games.Core.Smith
             public static string Amount(int n, string name) => L.F("smith.batch.amount", ("n", n), ("name", name));
         }
 
+        /// <summary>
+        /// "Ghép nhanh" của Ghép Nhẫn Luyện Ngục (project đặt, <see cref="RingBatch"/>): chữ như cửa sổ <c>com.g.s.sqa</c> của game gốc 1.2.1
+        /// (captures/apk-1.2.1-vc11/notes/rings-chests-storage.md §1), tên tầng "Nhẫn LN" + tầng (<c>com.mh.ae.sqc.c(t)</c>).
+        /// </summary>
+        public static class RingQuick
+        {
+            /// <summary>Chờ giữa hai lần ghép, tính từ lúc gói túi sau kết quả tới (chủ game chọn).</summary>
+            public const float StepDelaySeconds = 1f;
+
+            /// <summary>
+            /// Tỉ lệ dùng cho ước tính và hộp xác nhận khi chưa có báo giá của server (server <c>smith.ring_rate</c> mặc định; báo giá chỉ có
+            /// tỉ lệ khi gửi một cặp nhẫn hợp lệ).
+            /// </summary>
+            public const int DefaultRate = 50;
+
+            /// <summary>Số nhẫn muốn có, Giữ lại tối đa (project đặt; biên của game gốc chưa đọc).</summary>
+            public const int MaxWant = 99, MaxKeep = 99;
+
+            public static string Button => L.T("smith.ring_quick.button");
+            public static string GridNotEmpty => L.T("smith.ring_quick.grid_not_empty");
+            public static string Title => L.T("smith.ring_quick.title");
+            public static string Intro => L.T("smith.ring_quick.intro");
+            public static string From => L.T("smith.ring_quick.from");
+            public static string To => L.T("smith.ring_quick.to");
+            public static string Want => L.T("smith.ring_quick.want");
+            public static string Keep => L.T("smith.ring_quick.keep");
+            public static string Use => L.T("smith.ring_quick.use");
+            public static string WantAll => L.T("smith.ring_quick.want_all");
+            public static string Go => L.T("smith.ring_quick.go");
+            public static string None => L.T("smith.ring_quick.none");
+            public static string Stop => L.T("common.button.stop");
+            public static string Close => L.T("common.button.close");
+            public static string Nothing => L.T("smith.ring_quick.nothing");
+            public static string Stopped => L.T("smith.ring_quick.stopped");
+            public static string OutOfPairs => L.T("smith.ring_quick.out_of_pairs");
+            public static string Refused => L.T("smith.ring_quick.refused");
+
+            /// <summary>Nhãn ba nút Dùng nhẫn theo <see cref="RingLockMode"/>.</summary>
+            public static string ModeLabel(RingLockMode mode) => mode switch
+            {
+                RingLockMode.Unlocked => L.T("smith.ring_quick.mode_unlocked"),
+                RingLockMode.Locked => L.T("smith.ring_quick.mode_locked"),
+                _ => L.T("smith.ring_quick.mode_both"),
+            };
+
+            public static string Tier(int tier) => L.F("smith.ring_quick.tier", ("tier", tier));
+            public static string TierShort(int tier) => L.F("smith.ring_quick.tier_short", ("tier", tier));
+            public static string KeepValue(int n, int tier) => L.F("smith.ring_quick.keep_value", ("n", n), ("tier", tier));
+            public static string Estimate(long x, int from, int want, int to) =>
+                L.F("smith.ring_quick.estimate", ("x", x), ("from", from), ("want", want), ("to", to));
+            public static string EstimateEach(long x, int from, int to) => L.F("smith.ring_quick.estimate_each", ("x", x), ("from", from), ("to", to));
+            public static string RateLine(int rate) => L.F("smith.ring_quick.rate_line", ("rate", rate));
+            public static string Confirm(int from, int to, int want, int rate) =>
+                L.F("smith.ring_quick.confirm", ("from", from), ("to", to), ("want", want), ("rate", rate));
+            public static string ConfirmAll(int from, int to, int rate) => L.F("smith.ring_quick.confirm_all", ("from", from), ("to", to), ("rate", rate));
+            public static string Running(int step) => L.F("smith.ring_quick.running", ("step", step));
+            public static string Summary(int steps, int ok, int fail) => L.F("smith.ring_quick.summary", ("steps", steps), ("ok", ok), ("fail", fail));
+            public static string Gets(string list) => L.F("smith.ring_quick.gets", ("list", list));
+            public static string Lost(string list) => L.F("smith.ring_quick.lost", ("list", list));
+            public static string Reached(int want, int to) => L.F("smith.ring_quick.reached", ("want", want), ("to", to));
+            public static string Amount(int n, int tier) => L.F("smith.ring_quick.amount", ("n", n), ("tier", tier));
+        }
+
         /// <summary>Nhãn các nút của Pháp sư (NPC 161) mở cửa sổ (game-server data/world.toml, menu đo J1).</summary>
         public const int Npc = 161;
         public static readonly IReadOnlyList<string> MenuUpgrade = ServerTextSpec.Smith.MenuUpgrade;

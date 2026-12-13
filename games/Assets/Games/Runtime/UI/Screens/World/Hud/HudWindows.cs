@@ -59,6 +59,7 @@ namespace Games.UI.Screens
         readonly QuestsWindow _quests;
         readonly RankingWindow _ranking;
         readonly ReportWindow _report;
+        readonly RingQuickWindow _ringQuick;
         readonly SelfWindow _self;
         readonly SettingsWindow _settings;
         readonly ShopWindow _shop;
@@ -102,6 +103,7 @@ namespace Games.UI.Screens
             _quests = new QuestsWindow(this);
             _ranking = new RankingWindow(this);
             _report = new ReportWindow(this);
+            _ringQuick = new RingQuickWindow(this);
             _self = new SelfWindow(this);
             _settings = new SettingsWindow(this);
             _shop = new ShopWindow(this);
@@ -234,8 +236,18 @@ namespace Games.UI.Screens
         internal GameObject OpenQuantityDialog => _openQuantity.QuantityDialog;
         /// <summary>Cửa sổ Pháp sư đang mở (mock, test).</summary>
         internal SmithBench SmithBench => _smith.Bench;
-        /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư nếu đang mở.</summary>
-        public void RefreshSmith() => _smith.ServerUpdated();
+        /// <summary>Dữ liệu túi / tiền vừa đổi (server): vẽ lại cửa sổ Pháp sư và Ghép nhanh nếu đang mở.</summary>
+        public void RefreshSmith()
+        {
+            _smith.ServerUpdated();
+            _ringQuick.ServerUpdated();
+        }
+        /// <summary>Mở Ghép nhanh trên cửa sổ Ghép Nhẫn Luyện Ngục đang mở (<see cref="RingQuickWindow.Open"/>).</summary>
+        internal void RingQuick(ISmithService service) => _ringQuick.Open(service);
+        /// <summary>Ghép nhanh đang mở: cửa sổ Pháp sư bên dưới để nó nhận trả lời của dịch vụ.</summary>
+        internal bool RingQuickOpen => _ringQuick.IsOpen;
+        /// <summary>Cửa sổ Ghép nhanh (mock, test).</summary>
+        internal RingQuickWindow RingQuickWindow => _ringQuick;
         public void Titles() => _titles.Open();
         /// <summary>Sổ danh hiệu vừa đổi (gói của server): vẽ lại cửa sổ Danh hiệu nếu đang mở.</summary>
         public void RefreshTitles() => _titles.ServerUpdated();
