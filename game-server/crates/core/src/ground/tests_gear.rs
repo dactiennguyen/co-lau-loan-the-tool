@@ -115,20 +115,21 @@ fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
 
 /// So danh sách mở rộng từ `gear_level` với từng dòng trang bị đang có trong world.toml (world.toml không đổi, nên server
 /// rơi y như trước). Khác biệt đã biết (08/12), giữ ở đây để biết khi dữ liệu đổi:
-/// - cấp 1: world.toml không có Kiếm gỗ (3), Áo vải (4): đồ mẫu của file, mua ở cửa hàng, không rơi;
+/// - cấp 1 (đến 13/12, khi bảng còn nhóm 30 món cấp 1): không có Kiếm gỗ (3), Áo vải (4): đồ mẫu, mua ở cửa hàng;
 /// - cấp 51: world.toml không có Băng Kiếm (292): món chế ở Pháp sư (`[[craft]]` 25), không rơi.
 ///
-/// Bảng rơi chủ game chọn (admin production 12/12) có 3 nhóm trang bị ghi bằng `entries` (cấp 1, 21, 51); nhóm cấp 101
-/// đã là `gear_level` nên không tính. Trước đó world.toml có 10 dòng kiểu danh sách.
+/// Bảng rơi chủ game chọn (admin production) có 2 nhóm trang bị ghi bằng `entries` (cấp 21, 51); nhóm cấp 101 và nhóm
+/// "Đồ cấp 21 ngẫu nhiên" của bậc 1–20 (thay nhóm 30 món cấp 1 từ 13/12) đã là `gear_level` nên không tính. Trước 12/12
+/// world.toml có 10 dòng kiểu danh sách.
 ///
 /// Không dòng nào có món thừa, mọi danh sách đã xếp tăng dần như `gear_of_level`. Admin chỉ cho "Chuyển thành tự cập nhật"
-/// khi dòng đủ món (cấp 21), dòng cấp 1 và 51 vẫn ghi "thiếu N món".
+/// khi dòng đủ món (cấp 21), dòng cấp 51 vẫn ghi "thiếu N món".
 #[test]
 fn world_gear_rows_against_gear_level() {
     let cat = Catalog::builtin();
     let rows = gear_rows(&cat);
-    assert_eq!(rows.len(), 3, "{rows:?}");
-    let known: BTreeMap<u16, Vec<u32>> = [(1, vec![3, 4]), (21, vec![]), (51, vec![292])].into();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    let known: BTreeMap<u16, Vec<u32>> = [(21, vec![]), (51, vec![292])].into();
     for (at, level, items) in &rows {
         let want = gear_of_level(&cat, *level);
         let missing: Vec<u32> = want

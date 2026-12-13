@@ -36,7 +36,7 @@ client cũ gửi Craft 16 thì nhận "Không có công thức này".
 | 4–6 | Áo Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Áo |
 | 29 | Áo Bậc IV (project đặt; mã 25 trước 12/12) | 48 Da Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Áo cấp 151 đúng giới của 6 bộ 151 |
 | 7–9 | Vũ khí Bậc I, II, III | 24 Quặng + 24 Gỗ | 2.400 Xu khóa hoặc Xu / 26.500 Xu / 90.000 Xu | như trên | 100% | một Vũ khí |
-| 23 | Vũ khí Bậc IV (project đặt 11/12; số theo admin production 12/12) | 48 Quặng Bậc 3 + 48 Gỗ Bậc 3 | 300.000 Xu (chỉ Xu) | 151 | 100% | một vũ khí ngẫu nhiên cấp 151 như Bậc I–III |
+| 23 | Vũ khí Bậc IV (project đặt 11/12; số theo admin production 13/12) | 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một vũ khí ngẫu nhiên cấp 151 như Bậc I–III |
 | 10–12 | Nhẫn Bậc I, II, III | 24 Quặng + 24 Linh Thạch | 2.140 Xu khóa hoặc Xu / 23.700 Xu / 80.400 Xu | như trên | 100% | một Nhẫn |
 | 26 | Nhẫn Bậc IV (project đặt) | 48 Quặng Bậc 4 + 48 Linh Thạch Bậc 4 | 300.000 Xu (chỉ Xu) | 151 | 100% | một Nhẫn cấp 151 của 6 bộ 151 (chung hai giới; không ra Nhẫn Luyện Ngục 748, 749) |
 | 17–19 | Giày Bậc I, II, III | 24 Da + 24 Gỗ | 1.890 Xu khóa hoặc Xu / 20.800 Xu / 70.700 Xu | như trên | 100% | một Giày |
@@ -60,18 +60,21 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
   ra chưa khoá [Đo O1, trước cập nhật]. Nguyên liệu trang bị đang khoá có làm món ra khoá không: chưa đo (OPEN, server: không).
 - Món ra: một trang bị ngẫu nhiên của ô đó ở cấp mặc của bậc, **đúng giới tính** nhân vật [Đoán], hệ ngẫu nhiên, phẩm
   chất Hiếm 40%, Quý 40%, Sử Thi 20% cho Bậc I–III (`quality_weights = [0, 4000, 4000, 2000]`, chủ game chọn trong admin,
-  world.toml theo từ 12/12; trước đó Quý [Đoán: một mẫu O1 Quý] hay 10% Sử Thi = `[0, 0, 90, 10]`, Bậc IV của Nón, Áo,
-  Nhẫn, Giày, Dây chuyền vẫn dùng), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
+  world.toml theo từ 12/12; trước đó Quý [Đoán: một mẫu O1 Quý] hay 10% Sử Thi = `[0, 0, 90, 10]`), Bậc IV cũng vậy (cả
+  sáu công thức, admin production 13/12), có mã bốc chỉ số riêng ([items.md](items.md#chỉ-số-riêng-từng-món)). Món giày,
   dây chuyền bốc trong các món không cố định của ô `shoes`, `necklace` ở cấp 21, 51, 101 có trong bảng vật phẩm (Giày
   676–699, Dây chuyền 703–715). Món có công thức riêng (Băng Kiếm 292) không nằm trong danh sách bốc của Vũ khí Bậc II
   [project đặt 05/12 theo yêu cầu người dùng]. **Vũ khí Bậc IV** (mã 23) [project đặt 11/12; số theo admin production, world.toml
-  theo từ 12/12]: 48 Quặng Bậc 3 + 48 Gỗ Bậc 3 (600, 606), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một vũ khí
+  theo từ 13/12]: 48 Quặng Bậc 4 + 48 Gỗ Bậc 4 (601, 607; 12/12 dùng Bậc 3 600, 606), món ra khoá khi nguyên liệu khoá
+  (`lock_from`), 300.000 Xu (chỉ Xu như Bậc II, III), cần cấp 151; ra một vũ khí
   ngẫu nhiên cấp 151 như Bậc I–III (không có `output.items`, nên mọi vũ khí cấp 151 không cố định đều có thể ra). Trước đó
   (commit 66cbfba2, chưa lên production) công thức chỉ bốc 5 vũ khí 738, 740–743 mỗi món 20%, không ra Bảo Liên Đăng 739,
-  nguyên liệu Bậc 4. Hệ ngẫu nhiên, phẩm chất như Bậc I–III, chỉ số bốc theo bậc 151 = bậc 101 × 1,3
-  ([items.md](items.md#chỉ-số-riêng-từng-món)). **Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền** (mã 24–28) [project đặt]:
+  nguyên liệu Bậc 4. Hệ ngẫu nhiên, phẩm chất như Bậc I–III, chỉ số bốc theo bảng bậc 151 (số chủ game chọn
+  trong admin, trước 13/12 là bậc 101 × 1,3; [items.md](items.md#chỉ-số-riêng-từng-món)). **Bậc IV của Nón, Áo, Nhẫn, Giày, Dây chuyền** (mã 24–28) [project đặt]:
   như Bậc III của loại đó, nguyên liệu đổi sang Bậc 4 cùng họ (Da 595, Quặng 601, Gỗ 607, Linh Thạch 613; Nón Da + Linh
-  Thạch, Áo, Giày Da + Gỗ, Nhẫn, Dây chuyền Quặng + Linh Thạch) × 48, 300.000 Xu như Vũ khí Bậc IV, cần cấp 151; ra một món
+  Thạch, Áo, Giày Da + Gỗ, Nhẫn, Dây chuyền Quặng + Linh Thạch) × 48, 300.000 Xu như Vũ khí Bậc IV, cần cấp 151, phẩm chất
+  và `lock_from` như Bậc III (chủ game chọn 13/12; trong admin production ngày 13/12 có vài giờ dùng nguyên liệu Bậc 3);
+  sáu công thức Bậc IV đứng liền nhau sau Vũ khí Bậc IV như production; ra một món
   cấp 151 của 6 bộ 151 (Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ; món 750–797, [items.md](items.md#chỉ-số-riêng-từng-món)):
   Nón, Áo, Giày đúng giới nhân vật (`pick_gear` lọc `gender`), Nhẫn, Dây Chuyền chung hai giới; Nhẫn Luyện Ngục 748, 749 (cấp
   151, `fixed`) không nằm trong danh sách bốc. Test `tier_four_gear_gives_the_level_151_set_items_of_the_right_gender`. Món ra sau cập nhật (giới tính, phẩm chất, thưởng hệ, thưởng bộ) chưa đo lại. Game gốc:

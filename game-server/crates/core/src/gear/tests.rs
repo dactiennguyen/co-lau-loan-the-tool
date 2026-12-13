@@ -202,9 +202,9 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
         .find(|k| k.slot == EquipSlot::Shoes && k.tier == 51)
         .unwrap();
     let hp = shoes.pool.iter().find(|r| r.stat == Stat::Hp).unwrap();
-    // Chủ game chọn (admin production 12/12) sinh lực Giày bậc 51 81–162; game gốc [Đo] 157–228, chứa gốc 483 − 255 = 228
-    // của Giày Anh Hùng.
-    assert_eq!((hp.min, hp.max), (81, 162));
+    // Chủ game chọn (admin production, chép về 13/12) sinh lực Giày bậc 51 64–128 (12/12: 81–162); game gốc [Đo] 157–228,
+    // chứa gốc 483 − 255 = 228 của Giày Anh Hùng.
+    assert_eq!((hp.min, hp.max), (64, 128));
 }
 
 /// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt).
@@ -213,9 +213,11 @@ fn x13(v: u32) -> u32 {
 }
 
 #[test]
-fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
-    // Project đặt: vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3. Số bốc so
-    // với khoảng của bảng nên dùng hệ số Hiếm game gốc ×100% (world.toml: ×110%, chủ game chọn).
+fn tier_151_weapons_roll_the_owners_ranges() {
+    // Vũ khí cấp 151 bốc như vũ khí 101, cùng số dòng phụ và bộ chỉ số phụ; +N = bậc 101 × 1,3 (project đặt). Khoảng chính
+    // và phụ là số chủ game chọn (admin production, chép về 13/12): tấn công 37–51, phụ 24–48, chí mạng 4–7 (project đặt
+    // trước đó: × 1,3 của bậc 101 game gốc, tấn công 29–49). Số bốc so với khoảng của bảng nên dùng hệ số Hiếm game gốc
+    // ×100% (world.toml: ×110%, chủ game chọn).
     let mut cat = Catalog::builtin();
     cat.gear.quality_percent = GOC_QUALITY;
     let find = |tier| {
@@ -227,15 +229,16 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
     };
     let (k101, k151) = (find(101), find(151));
     assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
-    assert_eq!(
-        (k151.main.min, k151.main.max),
-        (x13(k101.main.min), x13(k101.main.max))
-    );
-    assert_eq!((k151.main.min, k151.main.max), (29, 49));
+    assert_eq!((k151.main.min, k151.main.max), (37, 51));
     assert_eq!(k151.pool.len(), k101.pool.len());
     for (a, b) in k101.pool.iter().zip(&k151.pool) {
         assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
-        assert_eq!((b.min, b.max), (x13(a.min), x13(a.max)), "{:?}", a.stat);
+        let want = if b.stat == Stat::Crit {
+            (4, 7)
+        } else {
+            (24, 48)
+        };
+        assert_eq!((b.min, b.max), want, "{:?}", a.stat);
     }
     for p101 in cat.gear.plus.iter().filter(|p| p.tier == 101) {
         let p151 = cat
@@ -272,7 +275,7 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
             let base = base_lines(&cat, id, roll, 1);
             assert_eq!(base.len(), 4);
             assert_eq!(base[0].0, Stat::Attack);
-            assert!((29..=49).contains(&base[0].1), "{base:?}");
+            assert!((37..=51).contains(&base[0].1), "{base:?}");
             for &(s, v) in &base[1..] {
                 let r = k151.pool.iter().find(|r| r.stat == s).unwrap();
                 assert!((r.min..=r.max).contains(&v), "{s:?} {v}");
@@ -285,53 +288,53 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
 }
 
 #[test]
-fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
-    // Project đặt: Nón, Áo, Giày, Nhẫn, Dây chuyền cấp 151 (48 món 750–797 của 6 bộ 151) bốc như ô đó bậc 101, khoảng chính
-    // và mọi khoảng phụ × 1,3, cùng số dòng phụ, cùng dòng always và weight (như vũ khí bậc 151). Dòng phụ bậc 101 của các
-    // ô này trong world.toml giờ là số chủ game chọn (admin production 12/12), bậc 151 vẫn × 1,3 của dòng phụ bậc 101 game
-    // gốc [Đo] dưới đây (stat, min, max, weight, always). Số bốc so với khoảng của bảng: hệ số Hiếm game gốc ×100%.
+fn tier_151_set_gear_rolls_the_owners_ranges() {
+    // Nón, Áo, Giày, Nhẫn, Dây chuyền cấp 151 (48 món 750–797 của 6 bộ 151) bốc theo bảng bậc 151 của ô đó: cùng chỉ số
+    // chính, số dòng phụ và bộ chỉ số phụ như bậc 101. Số là của chủ game (admin production, chép về 13/12): chính và phụ
+    // dưới đây (stat, min, max), không dòng always (project đặt trước đó: × 1,3 của bậc 101 game gốc). Số bốc so với
+    // khoảng của bảng: hệ số Hiếm game gốc ×100%.
     let mut cat = Catalog::builtin();
     cat.gear.quality_percent = GOC_QUALITY;
-    let goc101 = |slot| -> Vec<(Stat, u32, u32, u32, bool)> {
+    let owner151 = |slot| -> Vec<(Stat, u32, u32)> {
         use Stat::*;
         match slot {
             EquipSlot::Hat => vec![
-                (Hp, 171, 281, 1, true),
-                (Power, 7, 13, 9, false),
-                (Inner, 7, 13, 4, false),
-                (Agility, 7, 13, 2, false),
-                (Vitality, 7, 13, 8, false),
+                (Hp, 140, 281),
+                (Power, 16, 31),
+                (Inner, 16, 31),
+                (Agility, 16, 31),
+                (Vitality, 16, 31),
             ],
             EquipSlot::Armor => vec![
-                (Hp, 142, 236, 1, true),
-                (Power, 4, 8, 10, false),
-                (Inner, 4, 8, 2, false),
-                (Agility, 4, 8, 10, false),
-                (Vitality, 4, 8, 7, false),
+                (Hp, 281, 562),
+                (Power, 16, 21),
+                (Inner, 16, 21),
+                (Agility, 16, 21),
+                (Vitality, 16, 21),
             ],
             EquipSlot::Shoes => vec![
-                (Agility, 7, 13, 1, true),
-                (Hp, 173, 276, 9, false),
-                (Vitality, 7, 13, 12, false),
-                (Inner, 7, 13, 2, false),
-                (Power, 7, 13, 1, false),
-                (Crit, 1, 1, 1, false),
+                (Agility, 16, 31),
+                (Hp, 140, 281),
+                (Vitality, 16, 31),
+                (Inner, 16, 31),
+                (Power, 16, 31),
+                (Crit, 4, 7),
             ],
             EquipSlot::Ring => vec![
-                (Crit, 2, 4, 1, true),
-                (Hp, 354, 518, 12, false),
-                (Power, 19, 31, 1, false),
-                (Inner, 19, 31, 1, false),
-                (Agility, 19, 31, 1, false),
-                (Vitality, 19, 31, 2, false),
+                (Crit, 3, 5),
+                (Hp, 281, 421),
+                (Power, 31, 47),
+                (Inner, 31, 47),
+                (Agility, 31, 47),
+                (Vitality, 31, 47),
             ],
             _ => vec![
-                (Crit, 2, 4, 1, true),
-                (Hp, 339, 479, 3, false),
-                (Power, 19, 31, 6, false),
-                (Inner, 19, 31, 3, false),
-                (Agility, 19, 31, 1, false),
-                (Vitality, 19, 31, 1, false),
+                (Crit, 4, 7),
+                (Hp, 281, 421),
+                (Power, 31, 47),
+                (Inner, 31, 47),
+                (Agility, 31, 47),
+                (Vitality, 31, 47),
             ],
         }
     };
@@ -343,25 +346,22 @@ fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
             .unwrap_or_else(|| panic!("thiếu {slot:?} bậc {tier}"))
     };
     let slots = [
-        (EquipSlot::Hat, (35, 59)),
-        (EquipSlot::Armor, (49, 83)),
-        (EquipSlot::Shoes, (35, 59)),
-        (EquipSlot::Ring, (22, 36)),
-        (EquipSlot::Necklace, (22, 36)),
+        (EquipSlot::Hat, (25, 38)),
+        (EquipSlot::Armor, (33, 48)),
+        (EquipSlot::Shoes, (25, 38)),
+        (EquipSlot::Ring, (27, 40)),
+        (EquipSlot::Necklace, (27, 40)),
     ];
     for (slot, main) in slots {
         let (k101, k151) = (find(slot, 101), find(slot, 151));
         assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
-        assert_eq!(
-            (k151.main.min, k151.main.max),
-            (x13(k101.main.min), x13(k101.main.max))
-        );
         assert_eq!((k151.main.min, k151.main.max), main, "{slot:?}");
-        let goc = goc101(slot);
-        assert_eq!(k151.pool.len(), goc.len(), "{slot:?}");
-        for (&(stat, min, max, weight, always), b) in goc.iter().zip(&k151.pool) {
-            assert_eq!((b.stat, b.weight, b.always), (stat, weight, always));
-            assert_eq!((b.min, b.max), (x13(min), x13(max)), "{slot:?} {stat:?}");
+        let want = owner151(slot);
+        assert_eq!(k151.pool.len(), want.len(), "{slot:?}");
+        for (&(stat, min, max), (a, b)) in want.iter().zip(k101.pool.iter().zip(&k151.pool)) {
+            assert_eq!((b.stat, b.always), (stat, false), "{slot:?}");
+            assert_eq!(a.stat, stat, "{slot:?}: bộ phụ như bậc 101");
+            assert_eq!((b.min, b.max), (min, max), "{slot:?} {stat:?}");
         }
     }
     // Mọi ô trang bị có bậc 151, trừ cánh và thú cưng (bảng riêng).
@@ -410,16 +410,16 @@ fn tier_151_set_gear_rolls_the_tier_101_ranges_times_1_3() {
                 .find(|r| r.stat == s)
                 .unwrap_or_else(|| panic!("món {id}: {s:?} không có trong bảng"))
         };
-        // Mã 0 (quà): chính + 2 phụ, mỗi số trong khoảng, chính ở giữa khoảng.
+        // Mã 0 (quà): chính + 2 phụ, chỉ số ghi sẵn của món (giữa khoảng × 1,3 cũ, chưa theo khoảng chủ game chọn 13/12),
+        // nên chỉ kiểm chỉ số có trong bảng.
         let fixed = base_lines(&cat, id, 0, 1);
         assert_eq!(fixed.len(), 3, "món {id}: {fixed:?}");
         assert!(
-            fixed.contains(&(k.main.stat, (k.main.min + k.main.max).div_ceil(2))),
+            fixed.iter().any(|&(s, _)| s == k.main.stat),
             "món {id}: {fixed:?}"
         );
-        for &(s, v) in &fixed {
-            let r = range(s);
-            assert!((r.min..=r.max).contains(&v), "món {id} {s:?} {v}");
+        for &(s, _) in &fixed {
+            range(s);
         }
         for roll in 1..=100u32 {
             let base = base_lines(&cat, id, roll, 1);

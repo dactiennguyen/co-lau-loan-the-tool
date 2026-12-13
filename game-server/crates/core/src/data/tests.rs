@@ -26,13 +26,27 @@ fn the_bundled_data_is_valid() {
 }
 
 #[test]
-fn the_exp_table_is_the_original_games() {
+fn the_exp_table_is_the_owners() {
     let cat = Catalog::builtin();
-    assert_eq!(cat.max_level(), 251);
-    // Đo hồ sơ nhân vật: cấp 1: 0 → 50, cấp 3: 150 → 300, cấp 21: 13841 → 15882.
+    // Chủ game chọn (admin production 13/12): cấp tối đa 300 (game gốc 251). Cấp 1–20 như game gốc [Đo hồ sơ nhân vật:
+    // cấp 1: 0 → 50, cấp 3: 150 → 300]; từ cấp 21 EXP tăng dần tới gấp đôi game gốc ở cấp 100 (cấp 21 gốc 2.041);
+    // cấp 251–299 thêm 42.000 mỗi cấp; cấp 300 giữ mốc cuối của game gốc.
+    assert_eq!(cat.max_level(), 300);
     assert_eq!(
         (cat.exp_to_next(1), cat.exp_to_next(3), cat.exp_to_next(21)),
-        (50, 150, 2041)
+        (50, 150, 2065)
+    );
+    assert_eq!(
+        (cat.exp_to_next(100), cat.exp_to_next(250)),
+        (259_684, 3_958_000)
+    );
+    assert_eq!(
+        (
+            cat.exp_to_next(251),
+            cat.exp_to_next(299),
+            cat.exp_to_next(300)
+        ),
+        (4_000_000, 6_016_000, 2_022_973_247)
     );
     assert_eq!(cat.exp_to_next(0), 50);
     let mut plain = cat.clone();
