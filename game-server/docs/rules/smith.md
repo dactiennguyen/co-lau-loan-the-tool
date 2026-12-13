@@ -103,7 +103,9 @@ Luyện đá thường (`việc` 1), mỗi lần chờ gói túi sau kết quả
 - Cửa sổ **[Xu]** chỉ dùng đá không khoá (ra đá không khoá, phí Xu); cửa sổ **[Xu khóa]** chỉ dùng đá khoá (phí Xu khóa, thiếu lấy cả
   Xu), để đá không khoá không bị ghép thành đá khoá. Không có đá đúng loại: "Không đủ đá khóa để ghép (cần 4 viên cùng cấp)…".
 - Đang chạy: nút thành **Dừng** (lần đang chờ vẫn xong rồi mới dừng; bấm lần hai thì thôi chờ), Kết hợp và đặt món bị khoá, bảng
-  chữ hiện "Đang ghép đá... n/tổng". Server từ chối (thiếu tiền, túi đổi…) hay mất kết nối thì dừng. Xong hay dừng: "Ghép xong n lần,
+  chữ hiện "Đang ghép đá... n/tổng". Server từ chối (thiếu tiền, túi đổi…) hay mất kết nối thì dừng;
+  chờ kết quả và gói túi quá **10 giây** (`SmithSpec.Batch.ReplyTimeoutSeconds`, 13/12) cũng coi như mất kết nối (rớt mạng làm client
+  bỏ yêu cầu đang chờ mà không báo), kết quả tới muộn trong 5 giây sau đó bị bỏ qua. Xong hay dừng: "Ghép xong n lần,
   phí …", "Nhận được: …", "Đã dùng: …" (so số đá lúc bắt đầu).
 - Đóng cửa sổ giữa chừng thì thôi gửi; các lần đã ghép giữ nguyên.
 

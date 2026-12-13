@@ -42,6 +42,8 @@ namespace Games.Core.Smith
         /// <summary>Số đá lúc gửi lần đang chờ; túi khác số này là gói túi sau kết quả đã tới.</summary>
         int[]? _sent;
         bool _waitingBag;
+        /// <summary>Giây đã chờ server (kết quả hay gói túi) của lần đang gửi.</summary>
+        float _waited;
 
         public FuseBatch(bool unlocked, int target, int[] startCounts)
         {
@@ -159,6 +161,7 @@ namespace Games.Core.Smith
             FuseStep? step = Next(bag, open, Unlocked, Target);
             Pending = step;
             _waitingBag = false;
+            _waited = 0;
             if (step == null) return null;
             _sent = Count(bag, open, Unlocked);
             var q = new SmithRequest { Job = SmithJob.Fuse, Start = true, XuMode = Unlocked };
@@ -194,6 +197,7 @@ namespace Games.Core.Smith
                 if (now[k] != _sent[k])
                 {
                     _waitingBag = false;
+                    _waited = 0;
                     return true;
                 }
             return false;
@@ -212,6 +216,18 @@ namespace Games.Core.Smith
 
         /// <summary>Không có lần nào đang chờ kết quả hay chờ gói túi.</summary>
         public bool Idle => Pending == null && !_waitingBag;
+
+        /// <summary>Mỗi khung (giây): đếm thời gian chờ server của lần đang gửi.</summary>
+        public void Advance(float dt)
+        {
+            if (!Idle) _waited += Math.Max(0, dt);
+        }
+
+        /// <summary>
+        /// Chờ server (kết quả hay gói túi) quá <see cref="SmithSpec.Batch.ReplyTimeoutSeconds"/>: rớt mạng (yêu cầu đang chờ bị bỏ, không
+        /// báo) hay server không trả lời. Cửa sổ dừng đợt (<see cref="Abort"/>) thay vì chờ mãi.
+        /// </summary>
+        public bool TimedOut => !Idle && _waited >= SmithSpec.Batch.ReplyTimeoutSeconds;
 
         /// <summary>Đá mỗi cấp nhận thêm (dương) / đã dùng (âm) so với lúc bắt đầu.</summary>
         public int[] Net(int[] nowCounts)

@@ -154,6 +154,8 @@ namespace Games.Core.Smith
         /// <summary>"Ghép nhiều" của Luyện đá (project đặt, <see cref="FuseBatch"/>): nút, hộp chọn cấp, tiến độ, kết quả.</summary>
         public static class Batch
         {
+            /// <summary>Chờ kết quả hay gói túi lâu hơn chừng này thì coi như mất kết nối, dừng đợt (như <see cref="RingQuick.ReplyTimeoutSeconds"/>).</summary>
+            public const float ReplyTimeoutSeconds = RingQuick.ReplyTimeoutSeconds;
             public static string Button => L.T("smith.batch.button");
             public static string Stop => L.T("common.button.stop");
             public static string Go => L.T("smith.batch.go");

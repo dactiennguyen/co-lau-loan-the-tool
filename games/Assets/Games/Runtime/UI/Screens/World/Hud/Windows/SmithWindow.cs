@@ -34,6 +34,12 @@ namespace Games.UI.Screens
         /// <summary>Đợt "Ghép nhiều" đang chạy (Luyện đá); null khi không chạy.</summary>
         FuseBatch _batch;
         int _batchTotal;
+        /// <summary>
+        /// Đợt dừng vì chờ quá hạn khi còn một lần đang chờ: kết quả (hay lời từ chối) tới trong <see cref="BatchOrphanSeconds"/> là của
+        /// lần đó, bỏ qua (như <see cref="RingQuickWindow.TakeOrphan"/>) để không hiện như người chơi tự Luyện đá.
+        /// </summary>
+        float _batchOrphanUntil = -1;
+        const float BatchOrphanSeconds = 5f;
 
         public SmithWindow(HudWindows host) : base(host) { }
 
@@ -48,6 +54,7 @@ namespace Games.UI.Screens
             _smithService = service;
             _smithTab = 0;
             _batch = null;
+            _batchOrphanUntil = -1;
             _mainFlashAt = _targetFlashAt = -1;
             if (service != null)
             {
@@ -56,7 +63,9 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
-            block.gameObject.AddComponent<SmithWindowLife>().Service = service;
+            SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
+            life.Service = service;
+            life.Frame = BatchAdvance;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
@@ -543,6 +552,7 @@ namespace Games.UI.Screens
         void OnSmithResult(SmithResult r)
         {
             if (_smith == null || Host.RingQuickOpen || Host.RingQuickWindow.TakeOrphan()) return;
+            if (_batch == null && TakeBatchOrphan()) return;
             if (_batch != null && _batch.Pending != null)
             {
                 _batch.Finished(r.Success);
@@ -572,6 +582,11 @@ namespace Games.UI.Screens
             if (Host.RingQuickWindow.TakeOrphan())
             {
                 // lần Ghép nhanh còn chờ lúc bấm Đóng bị từ chối: chỉ báo lời, cửa sổ này không có việc gì đang chờ
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
+            if (_batch == null && TakeBatchOrphan())
+            {
                 if (_smithService?.RefusalShown != true) HudToast(text);
                 return;
             }
@@ -787,6 +802,26 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>Mỗi khung: chờ server quá hạn (rớt mạng) thì dừng đợt, báo mất kết nối.</summary>
+        internal void BatchAdvance(float dt)
+        {
+            if (_batch == null) return;
+            _batch.Advance(dt);
+            if (!_batch.TimedOut) return;
+            _batchOrphanUntil = _batch.Pending != null ? GameClock.UnscaledTime + BatchOrphanSeconds : -1;
+            _batch.Abort();
+            HudToast(RemoteWorldSource.Lost);
+            BatchEnd();
+        }
+
+        bool TakeBatchOrphan()
+        {
+            if (_batchOrphanUntil < 0) return false;
+            bool fresh = GameClock.UnscaledTime <= _batchOrphanUntil;
+            _batchOrphanUntil = -1;
+            return fresh;
+        }
+
         /// <summary>Hết đợt: bảng chữ ghi số lần, phí, đá nhận / dùng so với lúc bắt đầu.</summary>
         void BatchEnd()
         {
@@ -810,8 +845,14 @@ namespace Games.UI.Screens
     sealed class SmithWindowLife : MonoBehaviour
     {
         public ISmithService Service;
+        /// <summary>Đếm hạn chờ server của đợt Ghép nhiều.</summary>
+        public Action<float> Frame;
 
-        void Update() => Service?.Tick(Time.unscaledDeltaTime);
+        void Update()
+        {
+            Service?.Tick(Time.unscaledDeltaTime);
+            Frame?.Invoke(Time.unscaledDeltaTime);
+        }
     }
 
     /// <summary>Mũi tên <c>sqbq</c>: khung (tick / 2) mod 11 của <c>pointer_arrow</c>, tick 40 ms.</summary>
