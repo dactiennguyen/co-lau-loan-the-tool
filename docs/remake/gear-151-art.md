@@ -630,6 +630,14 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
 - **Kiểm cả bộ 151 (13/12, sau khi cài):** mọi bước của 6 bộ × 2 giới, đặt cạnh 101 (nón che mắt, áo che mặt, áo đè
   đầu, lỗ kín trong nón, điểm màu khoá sót). Còn lại đúng thiết kế: a2s1/a2s2 áo che mắt như áo 101 (101 nữ 66 điểm),
   Dạ Liên / Âu Cơ nam a2s1 dải lụa trước cằm ~30 điểm.
+- **Độ nét (13/12):** 30 tấm 151 vẫn RGBA32 không nén, lọc điểm (filterMode 0). Quầng alpha mép ~1,1 điểm (101 gốc
+  ~1,7), viền ngoài tối hơn hẳn mảng; sửa vừa thân / mặt không làm mờ áo, chỉ khung quay lưng nón Dạ Liên / Lạc Hồng nam
+  bớt ~20 % tương phản trong mảng tóc. Thứ tự vẽ trong game là thân → mặt → nón → áo → vũ khí (`CharacterLook.Layers`):
+  bảng xem phải vẽ áo đè nón.
+- **Icon túi 6 vũ khí (13/12):** icon cũ thu thẳng từ `master.png`, viền mảnh hơn icon 101. `weapon_icon_clean.py` dựng
+  lại như `ai/<vk>/scripts/icon.py` (cùng góc / cỡ / dời, dò lại khớp từng điểm icon cũ), làm sạch ở ×6 bằng
+  `clean151.clean(**WEAPON)` rồi thu; trước đó lấp khe alpha nhỏ kín trong hình (khe giữa nét lông Phán Quan Bút thành vệt
+  tối nếu để nguyên). Ghi `items/i347–i351, i400` + `data/icons/*.webp`; icon nén ASTC như mọi icon khác.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ
