@@ -49,6 +49,37 @@ def tmask(img, f, s):
     return a.resize((round(w * s), round(h * s)), Image.BILINEAR).point(lambda v: 255 if v > 60 else 0)
 
 
+def keep_edge(art, steps, gem=250, r=3):
+    """Lưới áo `mat` (armfix_grid.py): Codex chừa đúng vùng cấm màu under3 nên mép áo chỗ đó là đường cắt trơn, không viền:
+    kẻ viền r điểm (màu viền của chính áo) dọc mép đó. Ngọc trùng màu bóng thân hay màu mặt (ngọc xanh của Hỏa Phượng trên
+    bóng cyan, mặt xanh lam) bị key_flood ăn thành lỗ kín: lỗ kín nhỏ hơn `gem` điểm do bước under / under2 khoét thì trả
+    lại điểm ảnh Codex."""
+    import numpy as np
+    from scipy import ndimage as nd
+    a = np.array(art)
+    al = a[..., 3]
+    if 'under' in steps:
+        pre = np.array(steps['under'])
+        nxt = steps.get('under3', art)
+        cut = (pre[..., 3] >= 128) & (np.array(nxt)[..., 3] < 128)
+        lab, n = nd.label(al < 128)
+        edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+        for i in range(1, n + 1):
+            m = lab == i
+            if i not in edge and m.sum() <= gem and cut[m].mean() > .6:
+                m = nd.binary_dilation(m) & (al < pre[..., 3])
+                a[m] = pre[m]
+    if 'under3' in steps:
+        hole = (np.array(steps['under3'])[..., 3] >= 128) & (al < 128)
+        ring = nd.binary_dilation(hole, iterations=r) & ~hole & (a[..., 3] > 0)
+        solid = a[a[..., 3] >= 200][:, :3]
+        if ring.any() and len(solid):
+            lum = solid.astype(int) @ [299, 587, 114]
+            ink = np.median(solid[lum <= np.percentile(lum, 4)], axis=0).round().astype(np.uint8)
+            a[ring, :3] = ink
+    return Image.fromarray(a, 'RGBA')
+
+
 def cells(k, d, run):
     """-> {khung gốc: (ảnh ô đã bỏ nền, gốc khung trong ô (fx, fy), s)}"""
     f = d / f'codex_{run}.png'
@@ -67,9 +98,13 @@ def cells(k, d, run):
         c = L['cell']
         x0, y0 = (c % COLS) * CS, (c // COLS) * CS
         art = K.key(k, cx.crop((x0, y0, x0 + CS, y0 + CS)))
+        steps = {}
         for u in ('under', 'under2', 'under3'):     # lưới armfix_grid.py: bỏ bóng thân, mặt, dải đỉnh
             if u in L:
+                steps[u] = art.copy()
                 art = K.key_flood(art, tuple(L[u]))
+        if L.get('keep_edge'):
+            art = keep_edge(art, steps)
         art = GA.big_parts(art)
         out[L['frame']] = (art, (L['px'] - x0, L['py'] - y0), L['s'])
     return out

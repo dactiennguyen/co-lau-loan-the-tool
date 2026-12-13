@@ -587,6 +587,20 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
     đỉnh cao hơn tối đa ~10 điểm (nữ lúc chạy a1s1/a1s4 nón 101 có khung tóc bay riêng nên so lệch thêm, mặt không
     nhún), không bước nào lộ da đầu. `build.py` tự lấy `codex_*.png` ở gear-art-drafts khi thư mục lưới không có; dựng
     lại 24 tấm từ repo ra đúng từng byte bản đã cài vào games/.
+- **Áo che miệng (lưới `g9e`–`g9h`).** Lông vai và cổ áo của áo nam Hỏa Phượng, Long Khải, Lạc Hồng che miệng và cằm
+  ở các khung chưa từng sửa (a4, a6, a8, a9 = khung 14–16, 21–23, 25, 26). Đo: phần mặt mà tổ hợp 101 cùng bước để lộ
+  nhưng áo 151 che (nón 151 không che); trước khi sửa tới 184 điểm (Hỏa Phượng a6s1), áo nữ nhiều nhất 17.
+  - `armfix_grid.py <bộ> ao <giới> <lưới> <khung> mat` (prompt `armour_face.txt`): vẽ bóng mặt dưới áo, phần mặt mà áo
+    101 (74300 / 78300) để lộ tô đè lên áo bằng màu cấm `KEEP` (`under3`; mặc định xanh lam #0000FF, Long Khải đỏ
+    #FF0000 vì áo nó xanh lam). Codex vẽ lại phần áo chạm vùng đó cho dừng dưới và cạnh nó. Lần đầu chỗ khoét tô màu mặt
+    (`g9e`/`g9f`) thì Codex vẫn để đầu lông đè miệng: không dùng màu mặt cho chỗ khoét áo.
+  - `grid_lay.json` của lưới này có `keep_edge`: `build.py` `keep_edge` kẻ viền (màu viền tối nhất của chính áo, 3 điểm
+    ở cỡ lưới) dọc mép áo chỗ vùng cấm cắt, vì Codex chừa đúng mép màu cấm nên mép đó trơn không viền; và trả lại lỗ kín
+    nhỏ (≤ 250 điểm) do bước bỏ bóng thân / bóng mặt ăn mất (ngọc xanh thắt lưng Hỏa Phượng trùng màu bóng cyan hoặc màu
+    mặt). Chỉ lưới có cờ này mới qua bước đó, các tấm khác dựng lại không đổi.
+  - Lưới: Hỏa Phượng nam `g9g` (14, 15, 16, 21, 22) + `g9h` (23, 25, 26); Long Khải nam `g9g` (15, 16, 21, 23, 26);
+    Lạc Hồng nam `g9g` (21, 22, 25). `g9e`/`g9f` là lần thử màu mặt, bị lưới sau đè. Kết quả: cả ba áo về 0 ở mọi khung đã
+    sửa; còn lại a3s0 bộ nào cũng ~20–25 điểm (kể cả bộ chưa đụng) và a2s1 Dạ Liên/Âu Cơ ~30, chưa sửa. Đã cài vào games/.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ
