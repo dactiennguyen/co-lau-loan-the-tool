@@ -3,6 +3,7 @@
   - items/i<icon>.png (ai/<bộ>/icon.png, icon.py), .meta từ i410; data/icons/i<icon>.webp,
   - thêm sprite icon vào cuối ItemArt.asset (icons[] theo chỉ số = số icon) nếu chưa có.
 GUID = md5('cllt-costume-<tên file>'). Chạy lại được (ghi đè hình, giữ GUID). Sau đó: npm run export:characters.
+Thứ tự khi dựng lại tấm: posesheet.py → edge_aa.py (làm mượt mép, python3.13) → icon.py → install.py.
   /usr/bin/python3 design/costume-art/install.py"""
 import hashlib, subprocess, re
 from pathlib import Path

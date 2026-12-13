@@ -38,5 +38,6 @@ for key, (n, chin, w) in SETS.items():
     layer = Image.new('RGBA', (96, 96)); layer.alpha_composite(h, ((96 - h.width) // 2, 96 - B + 2 - h.height))
     # đầu không tràn ra ngoài viền thẻ ở đáy
     mask = Image.new('L', (96, 96), 0); mask.paste(255, (0, 0, 96, 96 - B + 2))
-    c.paste(layer, (0, 0), Image.composite(layer.getchannel('A'), Image.new('L', (96, 96)), mask))
+    # alpha_composite, không paste(mask=): paste trộn cả kênh alpha nên mép đầu thủng ~25 % (thấy nền ô túi qua vòng 1 điểm)
+    layer.putalpha(Image.composite(layer.getchannel('A'), Image.new('L', (96, 96)), mask)); c.alpha_composite(layer)
     c.save(f'ai/{key}/icon.png'); print(key, h.size)
