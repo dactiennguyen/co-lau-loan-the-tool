@@ -54,13 +54,15 @@ async fn recipient(
     })
 }
 
-/// Các đợt chỉ thưởng lần đầu (`first_only`) đang chạy lúc `at` mà tài khoản `username` đã ủng hộ trong đợt (trước
-/// `at`), cho `donate::quote`.
+/// Các đợt chỉ thưởng lần đầu (`first_only`) đang chạy lúc `at` mà tài khoản `username` đã ủng hộ trong đợt, từ đầu đợt
+/// tới trước `until`, cho `donate::quote`. Webhook xét tới `at` (tính cả giao dịch cùng mili giây trong một lô); gán tay
+/// xét cả đợt, vì giao dịch muộn hơn của tài khoản có thể đã nhận đợt rồi.
 async fn used_promos(
     shared: &Shared,
     r: &DonateRules,
     username: Option<&str>,
     at: u64,
+    until: u64,
 ) -> Result<Vec<usize>, StoreError> {
     let Some(username) = username else {
         return Ok(Vec::new());
@@ -68,13 +70,8 @@ async fn used_promos(
     let mut used = Vec::new();
     for i in donate::first_only_promos(r, at) {
         let p = &r.promos[i];
-        // Tính cả giao dịch cùng mili giây (một lô webhook): dòng đang xét chưa ghi (webhook) hay chưa ở trạng thái gửi
-        // quà (gán tay), nên không tự đếm mình.
-        if shared
-            .store
-            .donation_had(username, p.start, at.saturating_add(1))
-            .await?
-        {
+        // Dòng đang xét chưa ghi (webhook) hay chưa ở trạng thái gửi quà (gán tay), nên không tự đếm mình.
+        if shared.store.donation_had(username, p.start, until).await? {
             used.push(i);
         }
     }
@@ -91,7 +88,7 @@ pub async fn quote_for(
     amount: u64,
     at: u64,
 ) -> Result<Quote, StoreError> {
-    let used = used_promos(shared, r, Some(username), at).await?;
+    let used = used_promos(shared, r, Some(username), at, u64::MAX).await?;
     Ok(donate::quote(r, amount, at, |i| used.contains(&i)))
 }
 
@@ -115,7 +112,7 @@ pub async fn receive(shared: &Shared, tx: BankTx) -> Result<Option<Donation>, St
         Recipient::Character { username, .. } => Some(username.as_str()),
         _ => None,
     };
-    let used = used_promos(shared, &rules, username, at).await?;
+    let used = used_promos(shared, &rules, username, at, at.saturating_add(1)).await?;
     let d = donate::decide(&rules, &tx, &to, at, |i| used.contains(&i));
     let (row, fresh) = shared
         .store

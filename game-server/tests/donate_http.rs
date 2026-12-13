@@ -734,6 +734,12 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     // Hai giao dịch của một người trong cùng một lô (có thể cùng mili giây): chỉ giao dịch đầu được đợt "Lần đầu".
     let other = format!("kn_{t}");
     let (_r2, _w2) = new_player(game, &other, &format!("Kn{}", &t[2..])).await;
+    // Một giao dịch ghi sai nội dung tới trước (chưa khớp ai), gán tay sau ở dưới.
+    let early =
+        json!({ "transactions": [tx(&format!("KM{t}P"), "chuyen khoan", json!(50_000), "IN")] });
+    let (status, _) = hook(web, Some(HOOK_SECRET), &early).await;
+    assert_eq!(status, 200);
+    tokio::time::sleep(std::time::Duration::from_millis(5)).await;
     let pair = json!({ "transactions": [
         tx(&format!("KM{t}E"), &format!("AHLT {other}"), json!(50_000), "IN"),
         tx(&format!("KM{t}F"), &format!("AHLT {other}"), json!(50_000), "IN"),
@@ -745,6 +751,21 @@ async fn promo_flow(store: Arc<dyn Store>, t: &str) {
     assert_eq!(
         (e.promo.as_deref(), f.promo.as_deref()),
         (Some("Lần đầu"), Some("Đợt thử"))
+    );
+    // Gán tay giao dịch sớm hơn sau khi E đã nhận đợt "Lần đầu": không được đợt "Lần đầu" lần nữa, chỉ "Đợt thử".
+    let p_id = row(store.as_ref(), &format!("KM{t}P")).await.id;
+    let (status, d) = admin(
+        api,
+        "POST",
+        &format!("/donations/{p_id}/assign"),
+        Some(json!({ "username": other })),
+    )
+    .await;
+    assert_eq!(status, 200, "{d}");
+    assert_eq!(
+        (&d["luong"], &d["bonusPercent"], &d["promo"]),
+        (&json!(150), &json!(50), &json!("Đợt thử")),
+        "{d}"
     );
     drop_admin(store.as_ref(), api).await;
 }

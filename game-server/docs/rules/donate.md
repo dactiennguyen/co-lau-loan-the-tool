@@ -67,8 +67,9 @@ first_only = false               # true: chỉ lần ủng hộ đầu tiên c�
   `percent` của nó **lớn hơn** bậc thưởng; bằng nhau tính là bậc (giao dịch không ghi tên đợt).
 - `first_only`: bỏ đợt này với tài khoản đã có giao dịch tiền vào `processing`/`credited`/`failed` (`GIFTED`) trong
   `start ≤ created_at ≤ giờ đang xét` (tính cả giao dịch cùng mili giây trong một lô webhook). Giao dịch chưa khớp tài
-  khoản không đếm; gán tay sau đó cho tài khoản đã nhận một giao dịch muộn hơn trong đợt thì giao dịch gán tay không được
-  đợt lần đầu, nhưng giao dịch muộn hơn kia vẫn giữ mức đã tính.
+  khoản không đếm. Gán tay xét cả đợt (mọi giao dịch từ `start`, kể cả muộn hơn dòng đang gán): tài khoản đã nhận một
+  giao dịch muộn hơn trong đợt thì giao dịch gán tay không được đợt lần đầu, nhưng giao dịch muộn hơn kia vẫn giữ mức đã
+  tính.
 - Dòng `donations` ghi `bonus_percent` và `promo` (tên đợt, NULL khi theo bậc hay không thưởng). Thư cảm ơn có đợt thì
   dùng câu `donate.mail.body_promo` (ghi tên đợt).
 - Trang web không hiện đợt hay %; chỉ thư trong game và trang quản trị có.
