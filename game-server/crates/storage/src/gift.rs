@@ -127,4 +127,12 @@ pub trait GiftStore: Send + Sync {
         id: i64,
         disabled: bool,
     ) -> BoxFuture<'_, Result<Option<GiftBatch>, StoreError>>;
+    /// Đổi lúc bắt đầu, kết thúc của lô (`GiftCode::from`, `until`; `None` là bỏ); quà và mã giữ nguyên. `None` khi không
+    /// có lô.
+    fn gift_batch_set_time(
+        &self,
+        id: i64,
+        from: Option<String>,
+        until: Option<String>,
+    ) -> BoxFuture<'_, Result<Option<GiftBatch>, StoreError>>;
 }

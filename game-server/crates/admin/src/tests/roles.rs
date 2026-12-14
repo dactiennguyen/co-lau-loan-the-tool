@@ -337,6 +337,14 @@ async fn each_role_is_refused_outside_its_permissions() {
     assert_eq!(need(&r), ["gift"]);
     let r = call(&bal, Method::GET, "/gift-batches/1/codes", None).await;
     assert_eq!(need(&r), ["gift"]);
+    let r = call(
+        &bal,
+        Method::PUT,
+        "/gift-batches/1/time",
+        Some(json!({ "until": null })),
+    )
+    .await;
+    assert_eq!(need(&r), ["gift"]);
     let r = call(&bal, Method::PUT, "/config/alerts", Some(json!({}))).await;
     assert_eq!(need(&r), ["watch.edit"]);
     // Sai method vẫn 405 (không phải 403).

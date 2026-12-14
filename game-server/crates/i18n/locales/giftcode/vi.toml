@@ -14,7 +14,7 @@ expired = "Mã đã hết hạn"
 # [project]
 low_level = "Chưa đủ cấp để dùng mã này"
 # [project]
-not_yet = "Mã chưa đến ngày dùng"
+not_yet = "Mã chưa đến giờ dùng"
 # [project]
 sold_out = "Mã đã hết lượt dùng"
 # [project]

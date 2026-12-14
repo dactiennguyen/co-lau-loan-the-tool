@@ -19,7 +19,6 @@ import {
   type TableColumnsType,
 } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, TeamOutlined } from '@ant-design/icons'
-import dayjs from 'dayjs'
 import { ConfigBar } from '@/components/config/ConfigBar'
 import { NoAccess } from '@/components/NoAccess'
 import { useCanViewKey } from '@/hooks/usePerms'
@@ -34,7 +33,8 @@ import { formatCount } from '@/lib/format'
 import type { GiftCode } from '@/types'
 import { GiftBatchesTab } from './GiftBatchesTab'
 import { GiftStatsTab } from './GiftStatsTab'
-import { GiftFields, GiftSummary, templateErrors, today } from './GiftFields'
+import { GiftFields, GiftSummary, templateErrors } from './GiftFields'
+import { GiftTimeCell } from './GiftTime'
 
 const CODE_MAX = 32
 
@@ -169,17 +169,10 @@ function SharedCodesTab() {
     { title: 'Tiêu đề thư', dataIndex: 'title' },
     { title: 'Quà', key: 'gift', render: (_, g) => <GiftSummary g={g} names={names} /> },
     {
-      title: 'Hạn',
-      dataIndex: 'until',
-      width: 140,
-      render: (v?: string) =>
-        !v ? (
-          <Typography.Text type="secondary">không hết hạn</Typography.Text>
-        ) : v < today() ? (
-          <Tag color="red">hết hạn {dayjs(v).format('DD/MM/YYYY')}</Tag>
-        ) : (
-          dayjs(v).format('DD/MM/YYYY')
-        ),
+      title: 'Thời gian',
+      key: 'time',
+      width: 170,
+      render: (_, g) => <GiftTimeCell value={g} />,
     },
     { title: 'Cấp từ', dataIndex: 'min_level', width: 80, align: 'right', render: (v: number) => v || '—' },
     {
@@ -187,9 +180,8 @@ function SharedCodesTab() {
       key: 'limits',
       render: (_, g) => (
         <Space size={4} wrap>
-          {g.from && g.from > today() && <Tag color="blue">từ {dayjs(g.from).format('DD/MM/YYYY')}</Tag>}
           {g.characters?.length ? <Tag color="purple">{g.characters.length} nhân vật</Tag> : null}
-          {!g.from && !g.characters?.length && !g.max_uses && <Typography.Text type="secondary">—</Typography.Text>}
+          {!g.characters?.length && !g.max_uses && <Typography.Text type="secondary">—</Typography.Text>}
           {g.max_uses ? (
             <Tag color={(used.get(g.code) ?? 0) >= g.max_uses ? 'red' : undefined}>{formatCount(g.max_uses)} lượt</Tag>
           ) : null}
@@ -241,7 +233,7 @@ function SharedCodesTab() {
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Một mã cho nhiều người: mỗi nhân vật nhận mỗi mã một lần (kể cả khi đã xoá thư quà). Có thể giới hạn tổng lượt (ai
-          nhập trước được trước), ngày bắt đầu, hay chỉ cho vài nhân vật. 10 lần nhập sai liền thì bị chặn 5 phút.
+          nhập trước được trước), đặt giờ bắt đầu, kết thúc, hay chỉ cho vài nhân vật. 10 lần nhập sai liền thì bị chặn 5 phút.
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được mã quà')} />}

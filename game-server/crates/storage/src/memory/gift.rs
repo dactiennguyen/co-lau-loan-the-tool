@@ -222,4 +222,19 @@ impl GiftStore for MemoryStore {
         let b = b.map(|b| g.counted(&b));
         Box::pin(async move { Ok(b) })
     }
+
+    fn gift_batch_set_time(
+        &self,
+        id: i64,
+        from: Option<String>,
+        until: Option<String>,
+    ) -> BoxFuture<'_, Result<Option<GiftBatch>, StoreError>> {
+        let mut g = self.gift.lock().unwrap();
+        let b = g.batches.iter_mut().find(|b| b.id == id).map(|b| {
+            (b.template.from, b.template.until) = (from, until);
+            b.clone()
+        });
+        let b = b.map(|b| g.counted(&b));
+        Box::pin(async move { Ok(b) })
+    }
 }

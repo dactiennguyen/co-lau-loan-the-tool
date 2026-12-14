@@ -238,6 +238,12 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     ),
     (Method::POST, "/gift-batches", All(&[RewardsEdit, Gift])),
     (Method::PATCH, "/gift-batches/{id}", All(&[RewardsEdit])),
+    // Gia hạn làm mã hết hạn lại đổi được ra quà.
+    (
+        Method::PUT,
+        "/gift-batches/{id}/time",
+        All(&[RewardsEdit, Gift]),
+    ),
     (Method::GET, "/gift-codes/stats", All(&[RewardsView])),
     (Method::GET, "/gift-codes/usage", All(&[RewardsView])),
     (

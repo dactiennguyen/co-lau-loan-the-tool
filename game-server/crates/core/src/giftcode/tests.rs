@@ -1,11 +1,12 @@
 use super::*;
 
-fn day(d: u32) -> Date {
-    Date {
-        year: 2026,
-        month: 11,
-        day: d,
-    }
+/// 12:00 giờ Việt Nam ngày `d` tháng 11/2026.
+fn day(d: u32) -> u64 {
+    at(&format!("2026-11-{d:02} 12:00"))
+}
+
+fn at(s: &str) -> u64 {
+    vn_date_minute(s).unwrap()
 }
 
 #[test]
@@ -76,6 +77,58 @@ fn start_date_and_named_characters_are_checked() {
 }
 
 #[test]
+fn start_and_end_can_have_a_clock_and_a_bare_day_covers_the_whole_day() {
+    let cat = Catalog::sample();
+    let mut g = find(&cat, "TANTHU").unwrap().clone();
+    let mut try_at = |from: Option<&str>, until: Option<&str>, now: &str| {
+        (g.from, g.until) = (from.map(Into::into), until.map(Into::into));
+        redeem(&cat, &g, 7, 1, at(now), crate::action::test_translate()).map(|_| ())
+    };
+    let (early, late) = (
+        Err(GiftCodeError::NotYet.into()),
+        Err(GiftCodeError::Expired.into()),
+    );
+    // Có giờ: từ đúng phút bắt đầu tới ngay trước phút kết thúc.
+    let (from, until) = (Some("2026-12-14 20:00"), Some("2026-12-14 22:30"));
+    assert_eq!(try_at(from, until, "2026-12-14 19:59"), early);
+    assert_eq!(try_at(from, until, "2026-12-14 20:00"), Ok(()));
+    assert_eq!(try_at(from, until, "2026-12-14 22:29"), Ok(()));
+    assert_eq!(try_at(from, until, "2026-12-14 22:30"), late);
+    // Chỉ có ngày (mã cũ): từ 00:00 ngày đầu tới hết ngày cuối.
+    let (from, until) = (Some("2026-12-14"), Some("2026-12-14"));
+    assert_eq!(try_at(from, until, "2026-12-13 23:59"), early);
+    assert_eq!(try_at(from, until, "2026-12-14 00:00"), Ok(()));
+    assert_eq!(try_at(from, until, "2026-12-14 23:59"), Ok(()));
+    assert_eq!(try_at(from, until, "2026-12-15 00:00"), late);
+    // Không có kết thúc: vĩnh viễn.
+    assert_eq!(
+        try_at(Some("2026-12-14 20:00"), None, "2099-01-01 00:00"),
+        Ok(())
+    );
+}
+
+#[test]
+fn bad_times_are_reported() {
+    let check = |from: Option<&str>, until: Option<&str>| {
+        let mut out = Vec::new();
+        time_problems("x", from, until, &mut out);
+        out
+    };
+    assert!(check(None, None).is_empty());
+    assert!(check(Some("2026-12-14"), Some("2026-12-14")).is_empty());
+    assert!(check(Some("2026-12-14 20:00"), Some("2026-12-14")).is_empty());
+    assert!(check(Some("2026-12-14"), Some("2026-12-14 00:01")).is_empty());
+    for (from, until) in [
+        ("2026-12-14 20:00", "2026-12-14 20:00"),
+        ("2026-12-14", "2026-12-14 00:00"),
+        ("2026-12-15 00:00", "2026-12-14"),
+    ] {
+        assert_eq!(check(Some(from), Some(until)).len(), 1, "{from} {until}");
+    }
+    assert_eq!(check(Some("14/12/2026"), Some("2026-12-14 25:00")).len(), 2);
+}
+
+#[test]
 fn template_problems_cover_dates_and_characters() {
     let cat = Catalog::sample();
     let mut g = find(&cat, "TANTHU").unwrap().clone();
@@ -89,7 +142,7 @@ fn template_problems_cover_dates_and_characters() {
     assert_eq!(
         out,
         [
-            "x: from phải trước hay bằng until",
+            "x: lúc bắt đầu (from) phải trước lúc kết thúc (until)",
             "x: mã nhân vật phải lớn hơn 0"
         ]
     );
@@ -167,7 +220,7 @@ fn bad_codes_in_world_data_are_reported() {
     for want in [
         "gift_code tan thu: mã phải là chữ hoa",
         "gift_code tan thu: thiếu tiêu đề thư",
-        "gift_code tan thu: until phải là ngày",
+        "gift_code tan thu: until phải là yyyy-MM-dd HH:mm",
         "gift_code tan thu: không có vật phẩm 9999",
         "gift_code tan thu: số lượng vật phẩm 9999 phải lớn hơn 0",
         "gift_code TANTHU: mã bị trùng",

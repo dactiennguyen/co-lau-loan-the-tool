@@ -1553,10 +1553,10 @@ export interface GiftCode {
   xu_khoa: number;
   luong: number;
   items: GiftItem[];
-  /** Ngày cuối còn dùng được, `yyyy-MM-dd`. */
+  /** Kết thúc, giờ Việt Nam: `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (hết ngày đó); không có là vĩnh viễn. */
   until?: string;
   min_level: number;
-  /** Ngày đầu dùng được, `yyyy-MM-dd`. */
+  /** Bắt đầu, giờ Việt Nam: `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (từ 00:00); không có là dùng được ngay. */
   from?: string;
   /** Tổng số lượt của cả server; 0 hay không có là không giới hạn. */
   max_uses?: number;

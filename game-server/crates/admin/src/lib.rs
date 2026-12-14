@@ -339,6 +339,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gift_stats::stats))
         .routes(routes!(gift_batches::list, gift_batches::create))
         .routes(routes!(gift_batches::get, gift_batches::edit))
+        .routes(routes!(gift_batches::set_time))
         .routes(routes!(gift_batches::codes))
         .routes(routes!(gift_batches::export))
         .routes(routes!(gold_bar::history))

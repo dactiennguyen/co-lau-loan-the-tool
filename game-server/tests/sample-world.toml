@@ -805,9 +805,9 @@ max_uses = 1
 
 [[gift_code]]
 code = "SAPTOI"
-title = "Quà tháng sau"
+title = "Quà sau này"
 xu = 1
-from = "2026-12-01"
+from = "2099-12-01"
 
 [[gift_code]]
 code = "RIENG"

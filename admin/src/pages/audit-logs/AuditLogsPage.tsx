@@ -26,7 +26,7 @@ const ACTION_GROUPS = [
   { value: 'boss.start', label: 'Gọi boss' },
   { value: 'map_boss.', label: 'Boss bản đồ (sửa, ra ngay)' },
   { value: 'events.', label: 'Sự kiện' },
-  { value: 'gift_batch.', label: 'Lô mã quà tặng (tạo, ngừng, mở lại)' },
+  { value: 'gift_batch.', label: 'Lô mã quà tặng (tạo, đổi thời gian, ngừng, mở lại)' },
   { value: 'config.', label: 'Cấu hình (mọi mục)' },
   { value: 'config.drop_bands.', label: 'Cấu hình: đồ rơi theo cấp' },
   { value: 'config.mob_drops.', label: 'Cấu hình: đồ rơi từng quái' },
@@ -109,6 +109,7 @@ const ACTION: Record<string, string> = {
   'events.schedule.delete': 'Xoá sự kiện',
   'gift_batch.create': 'Tạo lô mã quà tặng',
   'gift_batch.edit': 'Ngừng, mở lại lô mã',
+  'gift_batch.time': 'Đổi thời gian lô mã',
 }
 
 const CONFIG_NAME: Record<string, string> = {

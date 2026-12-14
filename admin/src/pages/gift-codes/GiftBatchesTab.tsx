@@ -19,15 +19,16 @@ import {
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { DownloadOutlined, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
-import dayjs from 'dayjs'
+import { ClockCircleOutlined, DownloadOutlined, EyeOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
 import { useItemNames } from '@/components/config/ItemSelect'
 import { Guarded } from '@/components/Guarded'
 import { AdminWorldService } from '@/services/adminWorld.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
+import { giftTimeBad, type GiftTimes } from '@/lib/giftTime'
 import type { GiftBatch, GiftBatchCreate } from '@/types'
-import { GiftFields, GiftSummary, templateErrors, today } from './GiftFields'
+import { GiftFields, GiftSummary, templateErrors } from './GiftFields'
+import { GiftTimeCell, GiftTimeFields } from './GiftTime'
 
 /** Trùng `giftcode::BATCH_MAX`, `PREFIX_MAX`, `RANDOM_MIN/MAX` của game-server. */
 const BATCH_MAX = 10_000
@@ -142,6 +143,52 @@ function CreateModal({ open, onClose }: { open: boolean; onClose: () => void }) 
   )
 }
 
+/** Đổi giờ bắt đầu, kết thúc của lô đã tạo; áp dụng ngay cho mọi mã chưa dùng. */
+function TimeModal({ batch, onClose }: { batch: GiftBatch | null; onClose: () => void }) {
+  const { message } = App.useApp()
+  const queryClient = useQueryClient()
+  // Mỗi lần mở là một lần dựng mới (`key` ở chỗ gọi).
+  const [t, setT] = useState<GiftTimes>({ from: batch?.template.from, until: batch?.template.until })
+  const save = useMutation({
+    mutationFn: (id: number) => AdminWorldService.setGiftBatchTime(id, t),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: [KEY] })
+      void queryClient.invalidateQueries({ queryKey: ['admin-audit'] })
+    },
+  })
+
+  async function onOk() {
+    if (!batch) return
+    try {
+      await save.mutateAsync(batch.id)
+      message.success(`Đã đổi thời gian của lô ${batch.name}`)
+      onClose()
+    } catch (err) {
+      message.error(errorMessage(err, 'Không đổi được thời gian'))
+    }
+  }
+
+  return (
+    <Modal
+      title={`Sửa thời gian lô ${batch?.name ?? ''}`}
+      open={batch != null}
+      onCancel={onClose}
+      okText="Lưu"
+      cancelText="Thôi"
+      okButtonProps={{ disabled: giftTimeBad(t), loading: save.isPending }}
+      onOk={onOk}
+      destroyOnHidden
+    >
+      <Typography.Paragraph type="secondary">
+        Có hiệu lực ngay cho các mã chưa dùng. Mã đã phát và quà giữ nguyên, người đã nhận vẫn giữ quà.
+      </Typography.Paragraph>
+      <Form layout="vertical" requiredMark={false}>
+        <GiftTimeFields value={t} onChange={setT} />
+      </Form>
+    </Modal>
+  )
+}
+
 function CodesDrawer({ batch, onClose }: { batch: GiftBatch | null; onClose: () => void }) {
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<'all' | 'used' | 'unused'>('all')
@@ -211,6 +258,7 @@ export function GiftBatchesTab() {
   const names = useItemNames(batches.flatMap((b) => b.template.items.map((i) => i[0])))
   const [creating, setCreating] = useState(false)
   const [viewing, setViewing] = useState<GiftBatch | null>(null)
+  const [timing, setTiming] = useState<GiftBatch | null>(null)
   const [busy, setBusy] = useState<number | null>(null)
   const toggle = useMutation({
     mutationFn: ({ id, disabled }: { id: number; disabled: boolean }) => AdminWorldService.setGiftBatchDisabled(id, disabled),
@@ -283,24 +331,10 @@ export function GiftBatchesTab() {
       ),
     },
     {
-      title: 'Hạn',
-      key: 'until',
-      width: 150,
-      render: (_, b) => {
-        const t = b.template
-        return (
-          <Space size={4} wrap>
-            {t.from && t.from > today() && <Tag color="blue">từ {dayjs(t.from).format('DD/MM/YYYY')}</Tag>}
-            {!t.until ? (
-              <Typography.Text type="secondary">không hết hạn</Typography.Text>
-            ) : t.until < today() ? (
-              <Tag color="red">hết hạn {dayjs(t.until).format('DD/MM/YYYY')}</Tag>
-            ) : (
-              dayjs(t.until).format('DD/MM/YYYY')
-            )}
-          </Space>
-        )
-      },
+      title: 'Thời gian',
+      key: 'time',
+      width: 170,
+      render: (_, b) => <GiftTimeCell value={b.template} stopped={b.disabled} />,
     },
     {
       title: 'Luật',
@@ -330,9 +364,19 @@ export function GiftBatchesTab() {
     {
       title: '',
       key: 'act',
-      width: 130,
+      width: 165,
       render: (_, b) => (
         <Space size={4}>
+          {/* Gia hạn làm mã hết hạn lại đổi được ra quà: cần thêm Tặng đồ/tiền. */}
+          <Guarded need={['rewards.edit', 'gift']}>
+            <Button
+              size="small"
+              icon={<ClockCircleOutlined />}
+              aria-label={`Sửa thời gian lô ${b.name}`}
+              title="Sửa thời gian"
+              onClick={() => setTiming(b)}
+            />
+          </Guarded>
           {/* Mã chưa dùng đổi được ra quà: xem, tải mã cần thêm Tặng đồ/tiền. */}
           <Guarded need={['rewards.view', 'gift']}>
             <Button size="small" icon={<EyeOutlined />} aria-label={`Xem mã của lô ${b.name}`} title="Xem mã" onClick={() => setViewing(b)} />
@@ -388,6 +432,7 @@ export function GiftBatchesTab() {
         locale={{ emptyText: 'Chưa có lô nào' }}
       />
       <CreateModal open={creating} onClose={() => setCreating(false)} />
+      <TimeModal key={timing?.id ?? 'closed'} batch={timing} onClose={() => setTiming(null)} />
       <CodesDrawer batch={viewing} onClose={() => setViewing(null)} />
     </Space>
   )

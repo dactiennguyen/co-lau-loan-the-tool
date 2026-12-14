@@ -11,6 +11,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 
 use crate::action::{GameError, Translate};
+use crate::common::time::{vn_date_minute, vn_date_start, DAY_MS};
 use crate::common::Date;
 use crate::data::Catalog;
 use crate::items::Grant;
@@ -61,13 +62,15 @@ pub struct GiftCode {
     /// (project).
     #[serde(default)]
     pub items: Vec<GiftItem>,
-    /// Ngày cuối còn dùng được (giờ Việt Nam, `yyyy-MM-dd`, tính cả ngày đó). Không khai là không hết hạn.
+    /// Lúc kết thúc (giờ Việt Nam): `yyyy-MM-dd HH:mm` là hết hạn đúng lúc đó; `yyyy-MM-dd` là dùng được hết ngày đó. Không
+    /// khai là vĩnh viễn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub until: Option<String>,
     /// Cấp tối thiểu. [project]
     #[serde(default)]
     pub min_level: u16,
-    /// Ngày đầu dùng được (giờ Việt Nam, `yyyy-MM-dd`). Không khai là dùng được ngay. [project]
+    /// Lúc bắt đầu dùng được (giờ Việt Nam): `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` là từ 00:00 ngày đó. Không khai là dùng
+    /// được ngay. [project]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
     /// Tổng số lượt của cả server (ai nhập trước được trước); 0 là không giới hạn. [project]
@@ -76,6 +79,32 @@ pub struct GiftCode {
     /// Chỉ các nhân vật này dùng được (mã nhân vật); trống là mọi người. [project]
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub characters: Vec<i64>,
+}
+
+impl GiftCode {
+    /// Lúc bắt đầu, ms Unix; không khai thì `None`.
+    pub fn start_ms(&self) -> Option<u64> {
+        self.from.as_deref().and_then(start_of)
+    }
+
+    /// Lúc hết hạn, ms Unix (đúng lúc đó là hết); không khai (vĩnh viễn) thì `None`.
+    pub fn end_ms(&self) -> Option<u64> {
+        self.until.as_deref().and_then(end_of)
+    }
+
+    pub fn expired(&self, now: u64) -> bool {
+        self.end_ms().is_some_and(|end| now >= end)
+    }
+}
+
+/// `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (00:00 ngày đó).
+fn start_of(s: &str) -> Option<u64> {
+    vn_date_minute(s).or_else(|| vn_date_start(Date::parse(s)?))
+}
+
+/// `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (hết ngày đó, tức 00:00 hôm sau).
+fn end_of(s: &str) -> Option<u64> {
+    vn_date_minute(s).or_else(|| Some(vn_date_start(Date::parse(s)?)? + DAY_MS))
 }
 
 /// Một món quà của mã: `[mã vật phẩm, số lượng]` (khoá) hay `[mã, số lượng, khoá]`. Ghi lại thì món khoá vẫn là hai số,
@@ -199,29 +228,21 @@ pub fn batch_shape_problem(prefix: &str, len: usize) -> Option<String> {
     None
 }
 
-/// Kiểm mã còn dùng được với nhân vật này (hạn, ngày bắt đầu, người được dùng, cấp); `Ok` là thư quà cần gửi, khoá
-/// `gift:<MÃ>`. Tổng số lượt và mã đã dùng chưa thì database kiểm lúc gửi (`GiftStore::claim_gift`). `text` dịch tên
-/// người gửi (`MailText::Sender`).
+/// Kiểm mã còn dùng được với nhân vật này lúc `now` (ms Unix): giờ kết thúc, giờ bắt đầu, người được dùng, cấp. `Ok` là
+/// thư quà cần gửi, khoá `gift:<MÃ>`. Tổng số lượt và mã đã dùng chưa thì database kiểm lúc gửi
+/// (`GiftStore::claim_gift`). `text` dịch tên người gửi (`MailText::Sender`).
 pub fn redeem(
     cat: &Catalog,
     g: &GiftCode,
     character_id: i64,
     level: u16,
-    today: Date,
+    now: u64,
     text: Translate,
 ) -> Result<NewMail, GameError> {
-    if g.until
-        .as_deref()
-        .and_then(Date::parse)
-        .is_some_and(|end| today > end)
-    {
+    if g.expired(now) {
         return Err(GiftCodeError::Expired.into());
     }
-    if g.from
-        .as_deref()
-        .and_then(Date::parse)
-        .is_some_and(|start| today < start)
-    {
+    if g.start_ms().is_some_and(|start| now < start) {
         return Err(GiftCodeError::NotYet.into());
     }
     if !g.characters.is_empty() && !g.characters.contains(&character_id) {
@@ -302,24 +323,12 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
 }
 
-/// Phần quà, ngày, giới hạn của một mã (cả mẫu của lô; mã không kiểm ở đây).
+/// Phần quà, thời gian, giới hạn của một mã (cả mẫu của lô; mã không kiểm ở đây).
 pub fn gift_problems(cat: &Catalog, at: &str, g: &GiftCode, out: &mut Vec<String>) {
     if g.title.trim().is_empty() {
         out.push(format!("{at}: thiếu tiêu đề thư"));
     }
-    let until = g.until.as_deref().map(Date::parse);
-    let from = g.from.as_deref().map(Date::parse);
-    if until.is_some_and(|d| d.is_none()) {
-        out.push(format!("{at}: until phải là ngày yyyy-MM-dd"));
-    }
-    if from.is_some_and(|d| d.is_none()) {
-        out.push(format!("{at}: from phải là ngày yyyy-MM-dd"));
-    }
-    if let (Some(Some(a)), Some(Some(b))) = (from, until) {
-        if a > b {
-            out.push(format!("{at}: from phải trước hay bằng until"));
-        }
-    }
+    time_problems(at, g.from.as_deref(), g.until.as_deref(), out);
     if g.characters.len() > CHARACTERS_MAX {
         out.push(format!("{at}: tối đa {CHARACTERS_MAX} nhân vật"));
     }
@@ -345,6 +354,29 @@ pub fn gift_problems(cat: &Catalog, at: &str, g: &GiftCode, out: &mut Vec<String
     }
     if g.xu == 0 && g.xu_khoa == 0 && g.luong == 0 && g.items.is_empty() {
         out.push(format!("{at}: mã không có quà"));
+    }
+}
+
+/// Lúc bắt đầu, kết thúc của một mã hay lô: đúng dạng, bắt đầu trước kết thúc.
+pub fn time_problems(at: &str, from: Option<&str>, until: Option<&str>, out: &mut Vec<String>) {
+    let end = until.map(end_of);
+    let start = from.map(start_of);
+    for (name, bad) in [
+        ("until", end.is_some_and(|t| t.is_none())),
+        ("from", start.is_some_and(|t| t.is_none())),
+    ] {
+        if bad {
+            out.push(format!(
+                "{at}: {name} phải là yyyy-MM-dd HH:mm hay yyyy-MM-dd (giờ Việt Nam)"
+            ));
+        }
+    }
+    if let (Some(Some(a)), Some(Some(b))) = (start, end) {
+        if a >= b {
+            out.push(format!(
+                "{at}: lúc bắt đầu (from) phải trước lúc kết thúc (until)"
+            ));
+        }
     }
 }
 

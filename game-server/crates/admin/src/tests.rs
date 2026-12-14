@@ -197,6 +197,10 @@ async fn patch(app: &Router, path: &str, v: Value) -> Res {
     call(app, Method::PATCH, path, Some(v)).await
 }
 
+async fn put(app: &Router, path: &str, v: Value) -> Res {
+    call(app, Method::PUT, path, Some(v)).await
+}
+
 async fn login(app: &Router, username: &str, password: &str) -> Res {
     let r = req(Method::POST, "/api/v1/admin/auth/login", Some(json!({})))
         .body(body(Some(
@@ -1539,7 +1543,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         &batch.template,
         id,
         1,
-        day(),
+        game_core::common::time::now_ms(),
         game_i18n::translate_vi(),
     )
     .unwrap()
@@ -1615,6 +1619,60 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         StatusCode::NOT_FOUND
     );
 
+    // Đổi thời gian: có giờ, rồi bỏ kết thúc là vĩnh viễn; mã đã phát và quà giữ nguyên.
+    let time = format!("{path}/time");
+    let r = put(
+        &app,
+        &time,
+        json!({ "from": "2026-12-14 20:00", "until": " 2027-01-31 22:30 " }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let t = get(&app, &path).await.json()["template"].clone();
+    assert_eq!(
+        (t["from"].clone(), t["until"].clone(), t["xu_khoa"].clone()),
+        (
+            json!("2026-12-14 20:00"),
+            json!("2027-01-31 22:30"),
+            json!(500)
+        )
+    );
+    let r = put(&app, &time, json!({ "from": "", "until": null })).await;
+    let t = r.json()["template"].clone();
+    assert_eq!(
+        (t["from"].clone(), t["until"].clone()),
+        (Value::Null, Value::Null),
+        "{}",
+        r.text
+    );
+    assert_eq!(
+        (r.json()["total"].clone(), r.json()["used"].clone()),
+        (json!(25), json!(1))
+    );
+    for v in [
+        json!({ "from": "2026-12-14 20:00", "until": "2026-12-14 20:00" }),
+        json!({ "until": "14/12/2026 20:00" }),
+    ] {
+        let r = put(&app, &time, v).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    }
+    assert_eq!(
+        put(&app, "/api/v1/admin/gift-batches/999/time", json!({}))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    let logs = get(&app, "/api/v1/admin/logs?action=gift_batch.time")
+        .await
+        .json()["items"]
+        .clone();
+    assert!(
+        logs.as_array().unwrap().iter().any(|e| e["ok"] == true
+            && e.to_string().contains("2027-01-31 22:30")
+            && e.to_string().contains("before")),
+        "{logs}"
+    );
+
     // Kiểm request.
     let bad = |patch: Value| {
         let mut b = body.clone();
@@ -1645,7 +1703,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         ),
         (
             bad(json!({ "template": { "from": "2027-03-01" } })),
-            "from phải trước hay bằng until",
+            "lúc bắt đầu (from) phải trước lúc kết thúc (until)",
         ),
     ] {
         let r = post(&app, "/api/v1/admin/gift-batches", b).await;
@@ -2015,7 +2073,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 130, "{ops:#?}");
+    assert_eq!(ops.len(), 131, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -4477,15 +4535,7 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
 
     let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
     for who in [a, b] {
-        let m = redeem(
-            &cat,
-            tanthu,
-            who,
-            1,
-            Date::today_vn(),
-            game_i18n::translate_vi(),
-        )
-        .unwrap();
+        let m = redeem(&cat, tanthu, who, 1, now, game_i18n::translate_vi()).unwrap();
         store.send_mail(who, m, now).await.unwrap();
     }
     // Mã đã bỏ khỏi cấu hình mà có người nhận.
@@ -4518,16 +4568,9 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     )
     .unwrap();
     let (batch, _) = store.gift_batch_of_code(&codes[0]).await.unwrap().unwrap();
-    let mail = redeem(
-        &cat,
-        &batch.template,
-        b,
-        1,
-        Date::today_vn(),
-        game_i18n::translate_vi(),
-    )
-    .unwrap()
-    .with_key(batch_key(bid, true, &codes[0]));
+    let mail = redeem(&cat, &batch.template, b, 1, now, game_i18n::translate_vi())
+        .unwrap()
+        .with_key(batch_key(bid, true, &codes[0]));
     assert!(!mail.items[0].locked);
     let claim = game_storage::GiftClaim {
         to: b,

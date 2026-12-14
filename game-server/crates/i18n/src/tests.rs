@@ -1327,7 +1327,7 @@ fn texts_unchanged_mail_giftcode_friends_chat_zones() {
             Box::new(GiftCodeError::LowLevel),
             "Chưa đủ cấp để dùng mã này",
         ),
-        (Box::new(GiftCodeError::NotYet), "Mã chưa đến ngày dùng"),
+        (Box::new(GiftCodeError::NotYet), "Mã chưa đến giờ dùng"),
         (Box::new(GiftCodeError::SoldOut), "Mã đã hết lượt dùng"),
         (
             Box::new(GiftCodeError::NotYours),

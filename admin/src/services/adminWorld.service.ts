@@ -11,6 +11,7 @@ import type {
   Ranking,
   SkillRow,
 } from '@/types'
+import type { GiftTimes } from '@/lib/giftTime'
 
 /** Chỉ đọc: bạn bè, thư, bảng xếp hạng, mã quà đã nhận, kỹ năng. */
 export const AdminWorldService = {
@@ -44,6 +45,11 @@ export const AdminWorldService = {
   },
   async setGiftBatchDisabled(id: number, disabled: boolean): Promise<GiftBatch> {
     const { data } = await http.patch<GiftBatch>(`/gift-batches/${id}`, { disabled })
+    return data
+  },
+  /** Đổi giờ bắt đầu, kết thúc của lô (thay cả hai); không có là dùng được ngay, vĩnh viễn. */
+  async setGiftBatchTime(id: number, t: GiftTimes): Promise<GiftBatch> {
+    const { data } = await http.put<GiftBatch>(`/gift-batches/${id}/time`, { from: t.from || null, until: t.until || null })
     return data
   },
   /** `used`: true chỉ mã đã dùng, false chỉ mã chưa dùng, undefined cả hai. */

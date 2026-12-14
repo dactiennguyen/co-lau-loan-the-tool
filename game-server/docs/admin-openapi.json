@@ -7080,6 +7080,109 @@
         }
       }
     },
+    "/gift-batches/{id}/time": {
+      "put": {
+        "tags": [
+          "Thư và thông báo"
+        ],
+        "summary": "Đổi lúc bắt đầu, kết thúc của một lô; mã, quà và người đã nhận giữ nguyên.",
+        "operationId": "set_time",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã lô",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_BatchOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Sai dạng, hay bắt đầu không trước kết thúc",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có lô",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/gift-codes/stats": {
       "get": {
         "tags": [
@@ -31202,7 +31305,7 @@
               "string",
               "null"
             ],
-            "description": "Ngày đầu dùng được, `yyyy-MM-dd` giờ Việt Nam."
+            "description": "Lúc bắt đầu, `yyyy-MM-dd HH:mm` giờ Việt Nam (hay `yyyy-MM-dd`: từ 00:00); trống là dùng được ngay."
           },
           "items": {
             "type": "array",
@@ -31230,7 +31333,7 @@
               "string",
               "null"
             ],
-            "description": "Ngày cuối còn dùng được (tính cả ngày đó)."
+            "description": "Lúc kết thúc, `yyyy-MM-dd HH:mm` (hay `yyyy-MM-dd`: hết ngày đó); trống là vĩnh viễn."
           },
           "xu": {
             "type": "integer",
@@ -31303,6 +31406,28 @@
             "minimum": 0
           }
         }
+      },
+      "TimeReq": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lúc bắt đầu, như `template.from`; không gửi, `null` hay trống là dùng được ngay.",
+            "example": "2026-12-14 20:00"
+          },
+          "until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Lúc kết thúc, như `template.until`; không gửi, `null` hay trống là vĩnh viễn.",
+            "example": "2026-12-31 23:59"
+          }
+        },
+        "additionalProperties": false
       },
       "TitleEdit": {
         "type": "object",

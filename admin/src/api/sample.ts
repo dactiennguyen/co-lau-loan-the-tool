@@ -1020,7 +1020,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10], [415, 2, false]], min_level: 0 },
     { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, luong: 20, items: [], until: "2026-11-30", min_level: 5 },
     { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, luong: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
-    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28", until: "2027-02-05" },
+    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28 20:00", until: "2027-02-05 22:30" },
   ] satisfies GiftCode[],
   lucky_flip: {
     ticket: 39,
@@ -1410,7 +1410,7 @@ const giftBatches: GiftBatch[] = [
   {
     id: 2, name: "Phát ở fanpage tháng 12", prefix: "FANPAGE-", perCharacter: true, disabled: false, createdBy: "quantri",
     createdAt: Date.now() - 2 * 86_400_000, total: 120, used: 40,
-    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, luong: 0, items: [[1, 3]], min_level: 10, until: "2026-12-31" },
+    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, luong: 0, items: [[1, 3]], min_level: 10, from: "2026-12-12 08:00", until: "2026-12-31" },
   },
   {
     id: 1, name: "Bồi thường bảo trì 28/11", prefix: "BT-", perCharacter: true, disabled: true, createdBy: "quantri",
@@ -2896,6 +2896,13 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/gift-batches") return giftBatches;
   m = p.match(/^\/gift-batches\/(\d+)$/);
   if (m) return { ...giftBatches.find((b) => b.id === Number(m![1])), ...(body as object) };
+  m = p.match(/^\/gift-batches\/(\d+)\/time$/);
+  if (m) {
+    const b = giftBatches.find((x) => x.id === Number(m![1]))!;
+    const t = body as { from: string | null; until: string | null };
+    b.template = { ...b.template, from: t.from ?? undefined, until: t.until ?? undefined };
+    return b;
+  }
   m = p.match(/^\/gift-batches\/(\d+)\/(codes|export)$/);
   if (m) {
     const all = Array.from({ length: 120 }, (_, i) => {
