@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Arena;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
 using Games.Core.Common;
@@ -35,7 +36,7 @@ namespace Games.Dev
         }
 
         /// <param name="watch">xem trận (game-server/docs/rules/arena.md#xem-trận): bên trái vẽ bằng <paramref name="watch"/> thay nhân vật
-        /// mình, kiểu trận 9, nền khán đài.</param>
+        /// mình, kiểu trận 9, ở Đấu Trường.</param>
         public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0, CharacterRecord rival = null,
             CharacterRecord watch = null, int map = 0)
         {
@@ -61,7 +62,7 @@ namespace Games.Dev
                 start.Player.Skills = new FighterSkill[0];
                 start.Items.Clear();
                 start.Kind = BattleFlowSpec.WatchKind;
-                start.Arena = true;
+                map = ArenaSpec.Map;
             }
             if (start != null) start.Map = map;
             BattleScreen screen = app.Get<BattleScreen>();

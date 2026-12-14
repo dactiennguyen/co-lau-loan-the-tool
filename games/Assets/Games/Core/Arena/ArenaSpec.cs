@@ -15,8 +15,8 @@ namespace Games.Core.Arena
         /// <summary>Mặc định hai ô của hộp gửi lời mời (<c>com.g.m.sqj</c>): "Cho xem" bật, "Không dùng kỹ năng" tắt.</summary>
         public const bool WatchDefault = true, NoSkillsDefault = false;
 
-        /// <summary>Map Đấu Trường (M29, thứ tự 28 của client gốc): trận đánh ở đây dùng nền <c>bkplay_arena</c> (docs/app/battle-screen.md#nền,
-        /// DT1).</summary>
+        /// <summary>Map Đấu Trường (M29, thứ tự 28 của client gốc): trận đánh ở đây có nền riêng
+        /// (docs/app/battle-screen.md#nền).</summary>
         public const int Map = 29;
     }
 }

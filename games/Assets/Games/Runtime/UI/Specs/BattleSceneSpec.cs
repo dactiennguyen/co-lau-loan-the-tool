@@ -1,4 +1,5 @@
 using System.Linq;
+using UnityEngine;
 
 namespace Games.UI.Specs
 {
@@ -15,12 +16,12 @@ namespace Games.UI.Specs
             MoonLake = Prefix + "MoonLake", CloudPeaks = Prefix + "CloudPeaks", Waterfall = Prefix + "Waterfall", Camp = Prefix + "Camp",
             Stronghold = Prefix + "Stronghold", HeavenGate = Prefix + "HeavenGate", Highlands = Prefix + "Highlands", Snow = Prefix + "Snow",
             Volcano = Prefix + "Volcano", Hell = Prefix + "Hell", HellFire = Prefix + "HellFire", HellJade = Prefix + "HellJade",
-            TigerLair = Prefix + "TigerLair", Arena = Prefix + "Arena";
+            TigerLair = Prefix + "TigerLair", Arena = Prefix + "Arena", NinePeaks = Prefix + "NinePeaks", DarkLake = Prefix + "DarkLake";
 
         public static readonly string[] Addresses =
         {
             Village, Coast, River, Lagoon, MoonLake, CloudPeaks, Waterfall, Camp, Stronghold, HeavenGate, Highlands, Snow, Volcano, Hell, HellFire,
-            HellJade, TigerLair, Arena,
+            HellJade, TigerLair, Arena, NinePeaks, DarkLake,
         };
 
         /// <summary>Cảnh trong hang hay ban đêm: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
@@ -28,17 +29,20 @@ namespace Games.UI.Specs
 
         public static bool FollowsDayNight(string scene) => !Untinted.Contains(scene);
 
-        /// <summary>Cảnh của một bản đồ; null thì dùng nền chung (<see cref="BattleViewSpec.BackgroundFor"/>): M10 Cửu Phong, M14 Huyền Hồ
-        /// chưa có cảnh riêng.</summary>
+        /// <summary>Màu thay nền khi cảnh nạp lỗi (màu đất tối, chữ và nhân vật vẫn rõ).</summary>
+        public static readonly Color32 Missing = new Color32(0x3A, 0x4A, 0x3F, 0xFF);
+
+        /// <summary>Cảnh của một bản đồ; bản đồ mới chưa khai cảnh (hay không biết, 0) thì dùng cảnh làng.</summary>
         public static string ForMap(int map) => map switch
         {
-            1 or 2 => Village, // Làng Thanh Khê, Trại Vân Sơn
             3 => Coast, // Cổ Phong
             4 or 25 => River, // Hồng Giang, Rìa Hồng Giang
             5 or 6 or 11 => Lagoon, // Lạc Cốc, Tân Trạch, Tiên Cốc
             7 => MoonLake, // Nguyệt Đàm
             8 or 13 => CloudPeaks, // Bạch Nham, Phong Nguyên
             9 or 12 => Waterfall, // Lam Lĩnh, Tam Khê
+            10 => NinePeaks, // Cửu Phong
+            14 => DarkLake, // Huyền Hồ
             15 or 18 or 19 or 20 or 21 => Hell, // Cổng Luyện Ngục, Luyện Ngục 1–4
             16 => HeavenGate, // Thiên Môn
             17 => Highlands, // Mẫu Sơn
@@ -50,7 +54,7 @@ namespace Games.UI.Specs
             29 => Arena, // Đấu Trường
             30 => Snow, // Tuyết Lĩnh
             31 => Volcano, // Hỏa Diệm Sơn
-            _ => null,
+            _ => Village, // M1 Làng Thanh Khê, M2 Trại Vân Sơn
         };
     }
 }

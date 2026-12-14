@@ -100,10 +100,7 @@ namespace Games.Core.Battle.Rules
         public bool PlayerFirst = true;
         public bool AutoFight;
         public int Kind;
-        /// <summary>Nền khán đài <c>bkplay_arena</c> (docs/app/battle-screen.md#nền: byte <c>s</c> của <c>s2c/22</c>, bằng 0 thì client gốc tự
-        /// đặt khi đang ở M29). Client đặt lúc vào trận ở Đấu Trường.</summary>
-        public bool Arena;
-        /// <summary>Bản đồ đang đứng lúc vào trận (0: không biết), chọn nền trận (docs/app/battle-screen.md#nền-theo-bản-đồ-remake).</summary>
+        /// <summary>Bản đồ đang đứng lúc vào trận (0: không biết), client đặt, chọn nền trận (docs/app/battle-screen.md#nền-theo-bản-đồ-remake).</summary>
         public int Map;
 
         public Fighter Side(int side) => side == 0 ? Player : Opponent;
