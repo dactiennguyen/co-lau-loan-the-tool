@@ -98,6 +98,9 @@ function market(q: URLSearchParams): MarketStats {
   const high = Number(q.get("high")) || 500;
   const minSales = Number(q.get("minSales")) || 3;
   const pairMin = Number(q.get("pairMin")) || 3;
+  // Giá Ken mẫu: khoảng 1/500 giá Xu (ít nhất 1).
+  const currency = q.get("currency") === "luong" ? "luong" : "xu";
+  const scale = currency === "luong" ? 1 / 500 : 1;
   const t = Date.now();
   const sales: MarketSale[] = [];
   for (let i = 0; i < 80; i++) {
@@ -106,7 +109,7 @@ function market(q: URLSearchParams): MarketStats {
     const qty = id >= 500 ? 1 + Math.floor(noise(i) * 20) : 1;
     // Hai món lệch giá rất xa và một cặp Thử Một → Hắc Long mua bán lặp lại để bảng nghi vấn có dòng.
     const odd = i === 7 ? 0.02 : i === 13 ? 12 : 1;
-    const unit = Math.round(base * (0.8 + 0.4 * noise(i + 9)) * odd);
+    const unit = Math.max(1, Math.round(base * (0.8 + 0.4 * noise(i + 9)) * odd * scale));
     const pair = i % 9 === 0;
     const seller = pair ? 0 : i % PEOPLE.length;
     const buyer = pair ? 5 : (i + 3) % PEOPLE.length;
@@ -191,6 +194,7 @@ function market(q: URLSearchParams): MarketStats {
   }
   return {
     days,
+    currency,
     since: t - days * DAY,
     low,
     high,

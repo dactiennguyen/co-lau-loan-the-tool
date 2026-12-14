@@ -118,6 +118,31 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Waiting_for_the_server_too_long_times_out_and_resets_each_step()
+        {
+            var bag = new List<ItemStack> { Stone(1, 8) };
+            var batch = new FuseBatch(false, 2, FuseBatch.Count(bag, 1, false));
+            float limit = SmithSpec.Batch.ReplyTimeoutSeconds;
+            batch.Advance(limit * 2);
+            Assert.IsFalse(batch.TimedOut, "chưa gửi gì: không chờ server");
+            batch.NextRequest(bag, 1);
+            batch.Advance(limit - 1);
+            Assert.IsFalse(batch.TimedOut);
+            batch.Finished(true);
+            batch.Advance(1);
+            Assert.IsTrue(batch.TimedOut, "chờ kết quả + chờ túi tính chung một hạn");
+            bag[0] = Stone(1, 4);
+            bag.Add(Stone(2, 1));
+            Assert.IsTrue(batch.BagCaughtUp(bag, 2));
+            Assert.IsFalse(batch.TimedOut, "rảnh thì không quá hạn");
+            batch.NextRequest(bag, 2);
+            batch.Advance(limit - 0.1f);
+            Assert.IsFalse(batch.TimedOut, "lần mới đếm lại từ 0");
+            batch.Abort();
+            Assert.IsFalse(batch.TimedOut);
+        }
+
+        [Test]
         public void The_run_waits_for_the_bag_before_sending_again()
         {
             var bag = new List<ItemStack> { Stone(1, 8) };

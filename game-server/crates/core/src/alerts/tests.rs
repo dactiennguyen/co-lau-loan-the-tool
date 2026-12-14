@@ -174,6 +174,7 @@ fn same_ip_reports_both_sides() {
         via: TradeVia::Market,
         count: 1,
         xu: 1_000,
+        luong: 30,
         items: 0,
         ips: vec!["1.2.3.4".into()],
         last_at: 7,
@@ -182,6 +183,14 @@ fn same_ip_reports_both_sides() {
     assert_eq!(found.len(), 2);
     assert_eq!(found[0].evidence["partners"][0]["characterId"], 2);
     assert_eq!(found[1].evidence["partners"][0]["name"], "A");
+    assert_eq!(
+        (
+            found[0].evidence["marketXu"].clone(),
+            found[0].evidence["marketLuong"].clone()
+        ),
+        (serde_json::json!(1_000), serde_json::json!(30)),
+        "Ken không cộng vào Xu"
+    );
     assert_eq!(found[0].severity, Severity::Medium);
     let many = IpTrade {
         via: TradeVia::Mail,
@@ -190,6 +199,25 @@ fn same_ip_reports_both_sides() {
         ..t.clone()
     };
     assert_eq!(same_ip(&r, &[t.clone(), many])[0].severity, Severity::High);
+    // Một lần bán đồ rác giá Ken cao giữa hai nick cùng IP: Cao theo transfer_luong_day, dưới ngưỡng thì vẫn Trung bình.
+    let ken = |luong| IpTrade { luong, ..t.clone() };
+    assert_eq!(
+        same_ip(&r, &[ken(r.transfer_luong_day)])[0].severity,
+        Severity::High
+    );
+    assert_eq!(
+        same_ip(&r, &[ken(r.transfer_luong_day - 1)])[0].severity,
+        Severity::Medium
+    );
+    let off = AlertRules {
+        transfer_luong_day: 0,
+        ..r.clone()
+    };
+    assert_eq!(
+        same_ip(&off, &[ken(1_000_000)])[0].severity,
+        Severity::Medium,
+        "0 = tắt ngưỡng Ken"
+    );
     let strict = AlertRules {
         same_ip_min_trades: 2,
         ..r
@@ -372,4 +400,157 @@ fn play_runs_split_on_long_breaks_and_keep_the_longest() {
             },
         ]
     );
+}
+
+#[test]
+fn pace_counts_moves_earlier_than_the_animation() {
+    // Hoạt cảnh tối thiểu 2400 ms, lề 300: 2099 là sớm (thiếu 301), 2100 thì không.
+    let ms = [2_099, 2_100, 900, 5_000];
+    let floors = [2_400, 2_400, 2_400, 320];
+    let p = Pace::of(&ms).unwrap().with_early(&ms, &floors, 300);
+    assert_eq!((p.early, p.early_gap_ms), (2, 1_500));
+    // Thiếu sàn (trận đo trước khi có sàn) thì không tính.
+    let p = Pace::of(&ms).unwrap().with_early(&ms, &[], 300);
+    assert_eq!((p.early, p.early_gap_ms), (0, 0));
+}
+
+#[test]
+fn shown_floor_of_one_mob_turn_is_2_4_seconds() {
+    let ticks = shown::PLAYER_MOVE + shown::MOB_MOVE + shown::TURN_BACK;
+    assert_eq!(ticks * shown::TICK_MS, 2_400);
+}
+
+#[test]
+fn too_early_needs_enough_early_moves() {
+    let r = AlertRules::default();
+    let g = |id, early| EarlySum {
+        character_id: id,
+        battles: 120,
+        moves: 900,
+        early,
+        max_gap_ms: 1_350,
+        last_at: 7,
+    };
+    let rows = [g(1, 299), g(2, 300), g(3, 0)];
+    let found = too_early(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::High)]);
+    assert_eq!(found[0].rule, AlertRule::TooEarly);
+    assert_eq!(found[0].evidence["early"], 300);
+    assert_eq!(found[0].evidence["minMoves"], 300);
+    assert_eq!(found[0].evidence["marginMs"], 300);
+    assert_eq!(found[0].evidence["maxGapMs"], 1_350);
+    let off = AlertRules {
+        too_early_min_moves: 0,
+        ..AlertRules::default()
+    };
+    assert!(too_early(&off, &rows).is_empty());
+    assert_eq!(AlertRule::from_code("too_early"), Some(AlertRule::TooEarly));
+}
+
+#[test]
+fn percentile_disc_matches_postgres() {
+    let v: Vec<u64> = (1..=10).collect();
+    assert_eq!(percentile_disc(&v, 0.5), 5);
+    assert_eq!(percentile_disc(&v, 0.9), 9);
+    assert_eq!(percentile_disc(&[7], 0.9), 7);
+    assert_eq!(percentile_disc(&[], 0.9), 0);
+    assert_eq!(percentile_disc(&[1, 2, 3], 0.9), 3);
+}
+
+#[test]
+fn gap_stats_counts_rests_between_manual_battles() {
+    // Nhân vật 1: 4 trận, nghỉ 2 s, 3 s, rồi trận chồng lên (bỏ), rồi nghỉ 61 s (quá 60 s: bỏ).
+    // Nhân vật 2: 1 trận, không có lần nghỉ.
+    let b = [
+        (1, 0, 10_000),
+        (1, 12_000, 20_000),
+        (1, 23_000, 30_000),
+        (1, 29_000, 40_000),
+        (1, 101_000, 110_000),
+        (2, 0, 5_000),
+    ];
+    let s = gap_stats(&b, GAP_MAX_MS, 1);
+    assert_eq!(
+        s,
+        vec![GapStat {
+            character_id: 1,
+            gaps: 2,
+            p50_ms: 2_000,
+            p90_ms: 3_000,
+            last_at: 110_000,
+        }]
+    );
+    assert!(gap_stats(&b, GAP_MAX_MS, 3).is_empty());
+}
+
+#[test]
+fn gap_regular_needs_enough_short_even_rests() {
+    let r = AlertRules::default();
+    let g = |id, gaps, p90_ms| GapStat {
+        character_id: id,
+        gaps,
+        p50_ms: 2_400,
+        p90_ms,
+        last_at: 9,
+    };
+    // Số đo production 12/12: bot 2,9 s và 9,3 s; người chơi nhiều nhất 12,8 s trở lên.
+    let rows = [
+        g(1, 4_588, 2_921),
+        g(2, 3_343, 9_348),
+        g(3, 576, 16_046),
+        g(4, 499, 2_000),
+        g(5, 500, 11_000),
+    ];
+    let found = gap_regular(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(1, Severity::High), (2, Severity::Medium)]);
+    assert_eq!(found[0].rule, AlertRule::GapRegular);
+    assert_eq!(found[0].evidence["p90Ms"], 2_921);
+    assert_eq!(found[0].evidence["maxP90Ms"], 11_000);
+    assert_eq!(found[0].evidence["minGaps"], 500);
+    let off = AlertRules {
+        gap_min_battles: 0,
+        ..AlertRules::default()
+    };
+    assert!(gap_regular(&off, &rows).is_empty());
+    assert_eq!(
+        AlertRule::from_code("gap_regular"),
+        Some(AlertRule::GapRegular)
+    );
+}
+
+#[test]
+fn no_device_needs_many_manual_battles() {
+    let r = AlertRules::default();
+    let g = |id, battles| NoDeviceSum {
+        character_id: id,
+        battles,
+        last_report_at: 0,
+        last_at: 5,
+    };
+    let rows = [g(1, 999), g(2, 1_000), g(3, 3_000)];
+    let found = no_device(&r, &rows);
+    let ids: Vec<(i64, Severity)> = found.iter().map(|f| (f.character_id, f.severity)).collect();
+    assert_eq!(ids, vec![(2, Severity::Medium), (3, Severity::High)]);
+    assert_eq!(found[0].rule, AlertRule::NoDevice);
+    assert_eq!(found[0].evidence["minBattles"], 1_000);
+    assert_eq!(found[0].evidence["lastReportAt"], 0);
+    let off = AlertRules {
+        no_device_min_battles: 0,
+        ..AlertRules::default()
+    };
+    assert!(no_device(&off, &rows).is_empty());
+    assert_eq!(AlertRule::from_code("no_device"), Some(AlertRule::NoDevice));
+}
+
+#[test]
+fn gap_p90_ms_is_validated() {
+    for (v, ok) in [(999, false), (1_000, true), (60_000, true), (60_001, false)] {
+        let mut cat = Catalog::builtin();
+        cat.alerts.gap_p90_ms = v;
+        let mut out = Vec::new();
+        problems(&cat, &mut out);
+        assert_eq!(out.iter().any(|p| p.contains("gap_p90_ms")), !ok, "{v}");
+    }
 }

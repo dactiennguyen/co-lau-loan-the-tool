@@ -142,3 +142,13 @@ export function checkAll(f: RegisterBody, today: Ymd): Partial<Record<FieldKey, 
 }
 
 export const REGISTER_URL = "/api/v1/account/register";
+
+/** Mã đặt lại mật khẩu gửi qua Gmail (`POST /api/v1/account/forgot`): 6 chữ số, có hạn 15 phút. */
+export const RESET_CODE_LEN = 6;
+export const RESET_CODE_MINUTES = 15;
+
+export function checkResetCode(c: string): string | null {
+  const t = c.trim();
+  if (!t) return "Vui lòng nhập mã 6 số trong thư!";
+  return /^\d{6}$/.test(t) ? null : "Mã gồm đúng 6 chữ số!";
+}

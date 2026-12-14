@@ -1,0 +1,8 @@
+Use the image generation tool in EDIT mode on stand_detail.png (it is in the current directory). stand_detail.png is an approved monster sprite, "Cot Binh U Minh (Underworld Bone Soldier)", for a 2D Vietnamese chibi fantasy mobile game, on a flat magenta #FF00FF background. The SHAPES are approved; only the COLOURING looks AI-made: glossy plastic 3D rendering, airbrushed volume shading, many shiny white specular streaks, rim lights, pastel washed-out tones.
+
+The second image, ref_orig_colours.png, shows four monsters from the original game. Repaint the colouring of stand_detail.png in THEIR colour style:
+- Each part has ONE solid base colour, ONE darker shadow shape on the side away from the light (light from the top-left) with a soft but clearly defined edge, and at most ONE small soft highlight on the biggest round part. Matte surfaces, like the original monsters: no plastic shine, no wet look, no rim light, no specular streaks, no glow.
+- Colours deep and natural like the reference: clearly saturated mid-tones, not pastel, not salmon-pink, not neon, not near-white. Keep each part's hue as it is now.
+- Remove the extra shiny white spots; keep the eye highlights.
+KEEP EVERYTHING ELSE exactly: the pose, silhouette, size, position, proportions, the face, every part and its hue, the bold coloured outline, the dark ellipse shadow under the feet. Do not add or remove any part, do not add texture, grain, noise, blur, specks or new ornaments.
+Save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it). Keep the flat magenta #FF00FF background everywhere outside the character and its shadow. Do not copy anything from the reference image except its colouring style.

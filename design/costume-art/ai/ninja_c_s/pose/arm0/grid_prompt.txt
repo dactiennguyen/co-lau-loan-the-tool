@@ -1,0 +1,7 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 2x1 grid of cells (384x512 px each, no lines drawn) on a flat pure green #00FF00 background. Both cells contain the same full-body chibi costume character from a 2D side-view mobile RPG, standing, facing left. Keep cell 1 exactly as it is.
+
+In cell 2 make ONE small change only: the character's RIGHT arm (the arm on the far side of the body, on the right of the picture) hangs down along the body so that its closed fist (empty, as if gripping a sword handle held at the hip) is centred exactly in the RED RING. Everything else in cell 2 stays pixel-identical to cell 1: head, face, hair, hood, scarf, body, the other arm, legs, feet, position and size. The red ring must be gone.
+
+Same rendering as the rest of the figure: one thick smooth even dark outline, 2-3 soft tones. NO weapon, no grain, no noise, no blur, no text. Keep the flat pure green #00FF00 background everywhere outside the figures.

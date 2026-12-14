@@ -17,9 +17,16 @@ namespace Games.Core.Battle.Net
 
         /// <summary>
         /// Server từ chối một nước chỉ bằng Notice, nhưng Notice cũng tới vì việc khác (thư thưởng boss, báo toàn server). Notice tới lúc
-        /// đang chờ kết quả nước đi chỉ tính là từ chối nếu sau số tick này (tick = khung hình, 60 khung/giây: khoảng 0,75 s) kết quả
+        /// đang chờ kết quả nước đi chỉ tính là từ chối nếu sau số tick này (25 tick/giây: khoảng 1,8 s) kết quả
         /// vẫn chưa về. Server trả kết quả ngay trong lúc xử lý gói, nên kết quả thật về trước hạn này trừ khi mạng rất chậm.
         /// </summary>
         public const int RejectWaitTicks = 45;
+
+        /// <summary>
+        /// Bản làm lại (12/12): nước đã gửi mà quá số tick này (khoảng 15 s ở 25 tick/giây) không có kết quả, không Notice, không
+        /// BattleSkip thì coi như bị từ chối (như <see cref="RejectWaitTicks"/>), để màn trận không chờ mãi khi gói trả lời mất. Kết quả
+        /// về muộn hơn vẫn nhận ra nhờ seq (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
+        /// </summary>
+        public const int AnswerWaitTicks = 375;
     }
 }

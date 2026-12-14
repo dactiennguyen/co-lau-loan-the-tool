@@ -55,7 +55,8 @@ namespace Games.Core.Players
             if (_hasLast)
             {
                 long time = m.TimeMs;
-                m.TimeMs = Retime(time, m.State, _last);
+                // Công thức gốc, rồi kéo về nếu trễ quá PlayerTrackSpec.Retime.MaxLag so với lúc nhận (khác gốc, docs/app/map-players.md#chỉnh-thời-điểm).
+                m.TimeMs = System.Math.Min(Retime(time, m.State, _last), time + PlayerTrackSpec.Retime.MaxLag);
                 if (time - _last > PlayerTrackSpec.Retime.MaxGap && Queued == 1)
                 {
                     PlayerMove q = _keys[_keys.Count - 1];

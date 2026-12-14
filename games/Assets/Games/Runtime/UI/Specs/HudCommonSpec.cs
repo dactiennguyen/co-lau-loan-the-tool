@@ -16,7 +16,9 @@ namespace Games.UI.Specs
 
         public static class Check
         {
-            public const string On = "ui/x1/checkbox_on", Off = "ui/x1/checkbox_off";
+            /// <summary>Ô tích của mọi cửa sổ: ô viền xanh bo góc 64 điểm, dấu tích xanh lá vượt góc trên phải, như game gốc
+            /// (docs/app/sound-settings.md, mục Ô tích). Vẽ 32 thì ô thấy 26.</summary>
+            public const string On = "unclassified/checkbox-1", Off = "unclassified/checkbox-0";
             public const float FontSize = 14, Box = 32, LabelGap = 6, LabelW = 420, LabelH = 16;
         }
 

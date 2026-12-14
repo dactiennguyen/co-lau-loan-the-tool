@@ -1,6 +1,7 @@
 //! Thống kê của `PgStore` (`crate::stats`): gom trong database theo ngày Việt Nam, đọc bằng chỉ mục `at` của
 //! `item_log`, `battle_log` và chỉ mục `market_sold_at` (migration 0045).
 
+use game_core::wallet::Currency;
 use sqlx::postgres::PgRow;
 use sqlx::Row;
 
@@ -168,6 +169,7 @@ impl StatsStore for PgStore {
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
         limit: usize,
     ) -> BoxFuture<'_, Result<Vec<Sale>, StoreError>> {
         Box::pin(async move {
@@ -176,11 +178,13 @@ impl StatsStore for PgStore {
                         l.seller_name, l.buyer_id, b.name AS buyer, l.listed_at, l.closed_at
                  FROM market_listings l LEFT JOIN characters b ON b.id = l.buyer_id
                  WHERE l.status = 1 AND l.closed_at >= $1 AND ($2::int IS NULL OR l.item_id = $2)
+                     AND l.currency = $4
                  ORDER BY l.closed_at DESC, l.id DESC LIMIT $3",
             )
             .bind(big(since))
             .bind(item.map(|i| i.min(i32::MAX as u32) as i32))
             .bind(limit.min(SALES_MAX) as i64)
+            .bind(currency as i16)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;
@@ -209,15 +213,18 @@ impl StatsStore for PgStore {
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
     ) -> BoxFuture<'_, Result<Vec<ListedDay>, StoreError>> {
         Box::pin(async move {
             let rows = sqlx::query(
                 "SELECT ((listed_at + 25200000) / 86400000) AS day, item_id, count(*) AS n
                  FROM market_listings WHERE listed_at >= $1 AND ($2::int IS NULL OR item_id = $2)
+                     AND currency = $3
                  GROUP BY 1, 2 ORDER BY 1, 2",
             )
             .bind(big(since))
             .bind(item.map(|i| i.min(i32::MAX as u32) as i32))
+            .bind(currency as i16)
             .fetch_all(self.pool())
             .await
             .map_err(backend)?;

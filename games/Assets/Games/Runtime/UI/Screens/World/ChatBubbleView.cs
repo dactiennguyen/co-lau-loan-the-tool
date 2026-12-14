@@ -113,6 +113,9 @@ namespace Games.UI.Screens
             Text t = UiKit.Label(name, _root, text, TextStyle.Body(Mathf.RoundToInt(ChatBubbleSpec.FontSize * _unit), Ink, TextAnchor.UpperCenter));
             if (_font != null) t.font = _font;
             t.raycastTarget = false;
+            // Chữ của người chơi khác: tắt rich text để "<size=300>…" không phủ màn hay làm bóng vô hình. Probe của Measure cũng
+            // dựng ở đây nên bề rộng đo khớp chữ vẽ (thẻ tính như chữ thường khi xuống dòng).
+            t.supportRichText = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.rectTransform.anchorMin = t.rectTransform.anchorMax = t.rectTransform.pivot = new Vector2(0, 1);

@@ -195,6 +195,18 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Ice_hearts_are_found_by_item_not_by_input_order()
+        {
+            // Admin production (12/12) lưu Băng Kiếm mã 25 với Huyết Thạch đứng đầu.
+            var recipe = R(25, 2, "Băng Kiếm", 0, 0, 100, (Blood, "Huyết Thạch", 50), (Gold, "Kim Thạch", 50), (Ice, "Băng Tâm", 50));
+            var b = new CraftBench(CraftKind.IceSword, new[] { recipe });
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Blood, 30), It(Ice, 2) });
+            Assert.AreEqual(CraftError.None, b.Put(0, bag.At(0), bag.At, bag.Have, 0).Error, "thiếu Huyết Thạch vẫn đặt được");
+            Assert.AreEqual("Cần 50 Băng Tâm (đang có 2)", CraftErrorText.Of(b.Put(1, bag.At(1), bag.At, bag.Have, 0), b.Text));
+        }
+
+        [Test]
         public void A_short_stack_is_not_ready_and_the_result_keeps_the_flag()
         {
             var bag = new Bag();
@@ -278,15 +290,16 @@ namespace Games.Tests
         }
 
         /// <summary>
-        /// Vũ khí Bậc IV (game-server world.toml <c>[[craft]]</c> 23, project đặt 11/12): chỉ Vũ khí có bậc này, nên menu Vũ khí có bốn nút
-        /// và menu các loại khác vẫn ba; nút "Bậc IV (Lv 151)" mở đúng công thức, cửa sổ đòi 48 + 48 nguyên liệu Bậc 3 và 300.000 Xu.
+        /// Bậc IV (game-server world.toml <c>[[craft]]</c> 23–28, project đặt): loại nào có công thức Bậc IV trong CraftList thì menu loại đó có
+        /// bốn nút, loại chưa có vẫn ba; nút "Bậc IV (Lv 151)" mở đúng công thức, cửa sổ đòi 48 + 48 nguyên liệu Bậc 4 và 300.000 Xu.
         /// </summary>
         [Test]
-        public void Weapons_have_a_fourth_tier_that_opens_the_tier_four_window()
+        public void Gear_types_have_a_fourth_tier_that_opens_the_tier_four_window()
         {
             var t = new List<CraftRecipe>
             {
-                R(23, 0, "Vũ khí Bậc IV", 151, 300000, 100, (600, "Quặng Bậc 3", 48), (606, "Gỗ Bậc 3", 48)),
+                R(23, 0, "Vũ khí Bậc IV", 151, 300000, 100, (601, "Quặng Bậc 4", 48), (607, "Gỗ Bậc 4", 48)),
+                R(26, 0, "Nhẫn Bậc IV", 151, 300000, 100, (601, "Quặng Bậc 4", 48), (613, "Linh Thạch Bậc 4", 48)),
                 R(7, 0, "Vũ khí Bậc I", 21, 2400, 100, (Ore, "Quặng Bậc 1", 24), (604, "Gỗ Bậc 1", 24)),
                 R(8, 0, "Vũ khí Bậc II", 51, 26500, 100, (599, "Quặng Bậc 2", 24), (605, "Gỗ Bậc 2", 24)),
                 R(9, 0, "Vũ khí Bậc III", 101, 90000, 100, (600, "Quặng Bậc 3", 24), (606, "Gỗ Bậc 3", 24)),
@@ -297,9 +310,14 @@ namespace Games.Tests
             CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)", "Bậc IV (Lv 151)" },
                 CraftMenu.TierRows(tiers, "Vũ khí").Select(r => r.Label));
             Assert.AreEqual("Chế tạo Vũ khí cần:\nBậc I: Quặng Bậc 1 x24, Gỗ Bậc 1 x24, 2.400 Xu khóa hoặc Xu\nBậc II: Quặng Bậc 2 x24, Gỗ Bậc 2 x24, 26.500 Xu\n"
-                + "Bậc III: Quặng Bậc 3 x24, Gỗ Bậc 3 x24, 90.000 Xu\nBậc IV: Quặng Bậc 3 x48, Gỗ Bậc 3 x48, 300.000 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
+                + "Bậc III: Quặng Bậc 3 x24, Gỗ Bậc 3 x24, 90.000 Xu\nBậc IV: Quặng Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
                 CraftMenu.TierText(tiers, "Vũ khí"));
-            Assert.AreEqual(3, CraftMenu.Tiers(t, "Nhẫn").Count, "loại khác vẫn tới Bậc III");
+            List<CraftRecipe> rings = CraftMenu.Tiers(t, "Nhẫn");
+            CollectionAssert.AreEqual(new[] { 10, 11, 12, 26 }, rings.Select(r => r.Id));
+            Assert.AreEqual("Chế tạo Nhẫn cần:\nBậc I: Quặng Bậc 1 x24, Linh Thạch Bậc 1 x24, 2.140 Xu khóa hoặc Xu\nBậc II: Quặng Bậc 2 x24, Linh Thạch Bậc 2 x24, 23.700 Xu\n"
+                + "Bậc III: Quặng Bậc 3 x24, Linh Thạch Bậc 3 x24, 80.400 Xu\nBậc IV: Quặng Bậc 4 x48, Linh Thạch Bậc 4 x48, 300.000 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
+                CraftMenu.TierText(rings, "Nhẫn"));
+            Assert.AreEqual(1, CraftMenu.Tiers(t, "Giày").Count, "loại chưa có Bậc IV trong bảng thì không có nút");
             Assert.AreEqual(CraftAction.GearTier, CraftMenu.ActionOf("Bậc IV (Lv 151)", out int tier));
             Assert.AreEqual(3, tier);
             Assert.AreEqual(23, tiers[tier].Id);
@@ -307,16 +325,16 @@ namespace Games.Tests
             CollectionAssert.AllItemsAreUnique(ids);
 
             var shortBag = new Bag();
-            shortBag.Items.AddRange(new[] { It(600, 60), It(606, 47) });
+            shortBag.Items.AddRange(new[] { It(601, 60), It(607, 47) });
             var s = new CraftBench(CraftKind.Gear, new[] { tiers[tier] });
             s.Open(shortBag.Have);
-            Assert.AreEqual("Vũ khí Bậc IV\nQuặng Bậc 3: 60/48\nGỗ Bậc 3: 47/48\nXu: 300.000", s.Text);
+            Assert.AreEqual("Vũ khí Bậc IV\nQuặng Bậc 4: 60/48\nGỗ Bậc 4: 47/48\nXu: 300.000", s.Text);
             Assert.AreEqual(CraftError.None, s.Put(0, shortBag.At(0), shortBag.At, shortBag.Have, 300000).Error);
             Assert.AreEqual(CraftError.None, s.Put(1, shortBag.At(1), shortBag.At, shortBag.Have, 300000).Error);
             Assert.IsFalse(s.Ready, "Gỗ mới 47/48");
 
             var bag = new Bag();
-            bag.Items.AddRange(new[] { It(600, 60), It(606, 50) });
+            bag.Items.AddRange(new[] { It(601, 60), It(607, 50) });
             var b = new CraftBench(CraftKind.Gear, new[] { tiers[tier] });
             b.Open(bag.Have);
             Assert.AreEqual(CraftError.None, b.Put(0, bag.At(0), bag.At, bag.Have, 300000).Error);

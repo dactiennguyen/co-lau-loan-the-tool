@@ -334,6 +334,7 @@ pub(crate) async fn reset_password(
                 username: user.clone(),
             }));
         }
+        a.shared.email.forget_codes(&user);
         let mut kicked = false;
         if let Some(c) = a.shared.store.character(&user).await? {
             // `Some(false)`: kết nối chưa rời kịp, không báo là đã đẩy ra (EnterGame sau đó vẫn bị chặn).
@@ -489,7 +490,7 @@ pub(crate) fn check_mail(
             Grant::new(it.item, it.qty)
         };
         if game_core::gear::rollable(cat, it.item) {
-            g.roll = game_core::gear::new_roll(rng);
+            g.roll = game_core::gear::roll_for(cat, it.item, g.element, rng);
         }
         items.push(MailItem::grant(cat, g));
     }
@@ -549,7 +550,8 @@ pub(crate) async fn mail(
             caller.require(Perm::Gift)?;
         }
         let mut rng = game_core::rng::Rng::new(seed());
-        let template = check_mail(&a.shared.cat(), &req, &mut rng)?;
+        let cat = a.shared.cat();
+        let template = check_mail(&cat, &req, &mut rng)?;
         let (ids, all) = match &req.to {
             Recipients::All(s) if s == "all" => (all_ids(&a).await?, true),
             Recipients::All(s) => {
@@ -593,7 +595,7 @@ pub(crate) async fn mail(
             // Mỗi món trang bị một mã chỉ số riêng cho mỗi người nhận.
             for it in &mut m.items {
                 if it.roll != 0 {
-                    it.roll = game_core::gear::new_roll(&mut rng);
+                    it.roll = game_core::gear::roll_for(&cat, it.item_id, it.element, &mut rng);
                 }
             }
             match a.shared.store.send_mail(id, m, now).await? {

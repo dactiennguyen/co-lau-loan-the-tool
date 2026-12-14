@@ -50,6 +50,8 @@ pub(crate) struct MarketStatsQ {
     min_sales: Option<u32>,
     /// Số lần tối thiểu một người bán cho cùng một người mua (2–1000, mặc định 3).
     pair_min: Option<u32>,
+    /// Tin bán bằng `xu` (mặc định) hay `luong` (Ken): mọi bảng chỉ tính một loại tiền, hai loại giá không trộn.
+    currency: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -62,7 +64,7 @@ pub struct SaleOut {
     pub item: u32,
     pub name: String,
     pub qty: u32,
-    /// Giá cả lần đăng (Xu).
+    /// Giá cả lần đăng, bằng `currency` của kết quả.
     pub price: u64,
     /// Giá mỗi cái = `price` ÷ `qty`.
     pub unit: f64,
@@ -86,7 +88,7 @@ pub struct ItemPrices {
     pub qty: u64,
     /// Số lần đăng bán (mọi trạng thái, theo lúc đăng).
     pub listings: u64,
-    /// Tổng Xu đã trả.
+    /// Tổng tiền (`currency` của kết quả) đã trả.
     pub volume: u64,
     /// Giá mỗi cái: trung vị, trung bình (tổng giá ÷ tổng số cái), thấp nhất, cao nhất. `null` khi chưa bán lần nào.
     pub median: Option<f64>,
@@ -141,7 +143,7 @@ pub struct TradePair {
     pub buyer_id: i64,
     pub buyer: Option<String>,
     pub trades: u64,
-    /// Tổng Xu người mua đã trả cho người bán.
+    /// Tổng tiền (`currency` của kết quả) người mua đã trả cho người bán.
     pub total: u64,
     /// Tên các món (tối đa 5, khác nhau).
     pub items: Vec<String>,
@@ -152,6 +154,8 @@ pub struct TradePair {
 #[serde(rename_all = "camelCase")]
 pub struct MarketStatsOut {
     pub days: u64,
+    /// `xu` hay `luong` (Ken): tiền của mọi giá trong kết quả.
+    pub currency: String,
     pub since: u64,
     pub low: u32,
     pub high: u32,
@@ -266,6 +270,12 @@ pub(crate) async fn market_stats(
     let high = range("high", q.high, HIGH_DEFAULT, 101, 100_000)?;
     let min_sales = range("minSales", q.min_sales, MIN_SALES_DEFAULT, 1, 1000)?;
     let pair_min = range("pairMin", q.pair_min, PAIR_MIN_DEFAULT, 2, 1000)?;
+    let currency = super::economy::currency(q.currency.as_deref())?;
+    if !game_core::market::sellable(currency) {
+        return Err(ApiError::invalid(AdminError::BadCurrency {
+            value: super::economy::currency_key(currency).into(),
+        }));
+    }
     let cat = a.shared.cat();
     if let Some(id) = q.item {
         if cat.item(id).is_none() {
@@ -274,8 +284,10 @@ pub(crate) async fn market_stats(
     }
     let (first, since) = window(a.now(), days);
     let store = &a.shared.store;
-    let sales = store.market_sales(since, q.item, SALES_MAX).await?;
-    let listed = store.market_listed(since, q.item).await?;
+    let sales = store
+        .market_sales(since, q.item, currency, SALES_MAX)
+        .await?;
+    let listed = store.market_listed(since, q.item, currency).await?;
     let truncated = sales.len() >= SALES_MAX;
 
     // Theo món.
@@ -448,6 +460,7 @@ pub(crate) async fn market_stats(
 
     Ok(Json(MarketStatsOut {
         days,
+        currency: super::economy::currency_key(currency).into(),
         since,
         low,
         high,

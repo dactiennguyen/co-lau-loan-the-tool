@@ -41,6 +41,10 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/mobs", Login),
     (Method::GET, "/skills", Login),
     // Tài khoản quản trị (menu Hệ thống)
+    // Gửi email (key Resend gửi thư thay tên miền của game): chỉ Super admin
+    (Method::GET, "/email-settings", All(&[Accounts])),
+    (Method::PUT, "/email-settings", All(&[Accounts])),
+    (Method::POST, "/email-settings/test", All(&[Accounts])),
     (Method::GET, "/admin-accounts", All(&[Accounts])),
     (Method::POST, "/admin-accounts", All(&[Accounts])),
     (Method::GET, "/admin-accounts/roles", All(&[Accounts])),
@@ -200,6 +204,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     // Ủng hộ: xem là Kinh tế; gửi quà tay, gửi lại thêm Tặng đồ/tiền (handler kiểm)
     (Method::GET, "/donations", All(&[EconomyView])),
     (Method::GET, "/donations/stats", All(&[EconomyView])),
+    (Method::GET, "/donations/milestones", All(&[EconomyView])),
     (
         Method::POST,
         "/donations/{id}/assign",
@@ -233,6 +238,12 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     ),
     (Method::POST, "/gift-batches", All(&[RewardsEdit, Gift])),
     (Method::PATCH, "/gift-batches/{id}", All(&[RewardsEdit])),
+    // Gia hạn làm mã hết hạn lại đổi được ra quà.
+    (
+        Method::PUT,
+        "/gift-batches/{id}/time",
+        All(&[RewardsEdit, Gift]),
+    ),
     (Method::GET, "/gift-codes/stats", All(&[RewardsView])),
     (Method::GET, "/gift-codes/usage", All(&[RewardsView])),
     (

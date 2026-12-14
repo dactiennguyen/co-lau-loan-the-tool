@@ -20,6 +20,9 @@ namespace Games.Core.Mail
         readonly Dictionary<ulong, MailContent> _contents = new Dictionary<ulong, MailContent>();
         readonly List<(bool sent, string text)> _sendResults = new List<(bool, string)>();
         readonly List<MailHeader> _arrived = new List<MailHeader>();
+        // Trả khi không có gì chờ (màn gọi Take… mỗi khung hình): không cấp danh sách mới. Người gọi chỉ đọc, không sửa.
+        readonly List<(bool sent, string text)> _noSendResults = new List<(bool, string)>();
+        readonly List<MailHeader> _noArrived = new List<MailHeader>();
 
         public RemoteMail(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -125,17 +128,20 @@ namespace Games.Core.Mail
         /// <summary>Có gói thư vừa tới.</summary>
         public event Action? Changed;
 
-        /// <summary>Lấy và xoá các kết quả gửi thư (MailSendResult) chưa ai xử lý.</summary>
+        /// <summary>Lấy và xoá các kết quả gửi thư (MailSendResult) chưa ai xử lý. Không có thì trả một danh sách rỗng dùng chung
+        /// (chỉ đọc).</summary>
         public List<(bool sent, string text)> TakeSendResults()
         {
+            if (_sendResults.Count == 0) return _noSendResults;
             var v = new List<(bool, string)>(_sendResults);
             _sendResults.Clear();
             return v;
         }
 
-        /// <summary>Lấy và xoá các thư mới (MailNew) chưa báo người chơi.</summary>
+        /// <summary>Lấy và xoá các thư mới (MailNew) chưa báo người chơi. Không có thì trả một danh sách rỗng dùng chung (chỉ đọc).</summary>
         public List<MailHeader> TakeArrived()
         {
+            if (_arrived.Count == 0) return _noArrived;
             var v = new List<MailHeader>(_arrived);
             _arrived.Clear();
             return v;

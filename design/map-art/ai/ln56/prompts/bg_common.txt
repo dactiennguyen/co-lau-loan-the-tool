@@ -1,0 +1,5 @@
+in.png is the ORIGINAL cave background of the "Luyện Ngục" (training hell) maps of a 2D side-scrolling Vietnamese fantasy mobile RPG: a row of stalactites at the top, a dark cave void, rows of crystal spires in the middle and a soft mist at the bottom. It tiles horizontally.
+TASK: use the image generation tool in EDIT mode with in.png as the input image and re-paint it as the background of a NEW, deeper hell floor (described below), by the SAME artist.
+KEEP: the composition and the positions and outlines of the stalactites and spires, the dark void band, the soft mist at the bottom, and the left and right edges so it still tiles horizontally. The soft airbrush shading of in.png is fine here; keep it soft and clean.
+NO text, no characters, no new objects in front. No grain, no noise, no brush texture.
+Same size and aspect ratio as in.png. Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.

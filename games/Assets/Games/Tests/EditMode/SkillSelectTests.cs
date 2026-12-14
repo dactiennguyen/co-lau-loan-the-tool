@@ -157,9 +157,21 @@ namespace Games.Tests
         sealed class Stage : FakeStage
         {
             public readonly List<string> Sent = new List<string>();
-            public override void SendSwap(Move move) => Sent.Add("swap");
-            public override void SendSkill(int skill) => Sent.Add("skill" + skill);
-            public override void SendItem(int slot) => Sent.Add("item" + slot);
+            public override bool SendSwap(Move move)
+            {
+                Sent.Add("swap");
+                return true;
+            }
+            public override bool SendSkill(int skill)
+            {
+                Sent.Add("skill" + skill);
+                return true;
+            }
+            public override bool SendItem(int slot)
+            {
+                Sent.Add("item" + slot);
+                return true;
+            }
         }
 
         static string AutoMove(AutoPlayConfig cfg, Action<BattleStart> setup, bool taken = false)

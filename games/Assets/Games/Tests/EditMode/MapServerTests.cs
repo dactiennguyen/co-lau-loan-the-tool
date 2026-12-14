@@ -87,6 +87,57 @@ namespace Games.Tests
             });
         }
 
+        /// <summary>Quái ở ô (60, 19) của M1, trên đường cột 58–67 (docs/app/mob-paths.md#m1).</summary>
+        static MobInfo OnLane(uint spawn, string name, MobState state = MobState.Ready, bool boss = false)
+        {
+            MobInfo m = Mob(spawn, name, 60 * 32, state);
+            (m.Y, m.Boss) = (20 * 32, boss);
+            return m;
+        }
+
+        [Test]
+        public void Mobs_next_to_a_boss_take_another_speed_and_keep_it_after_a_fight()
+        {
+            var mobs = new List<MobInfo>();
+            for (uint i = 1; i <= 12; i++) mobs.Add(OnLane(i, "Gà Điên"));
+            WithView(OfflineMap(), mobs, view =>
+            {
+                MapEntityLayer.MobView[] all = view.Entities.Mobs.ToArray();
+                Assume.That(all.Select(v => v.Walker.Speed).Distinct().Count(), Is.EqualTo(3), "đủ ba mức trước khi có boss");
+                view.SetServerMobs(mobs.Append(OnLane(99, "Boss", MobState.Dead, true)).ToList());
+                CollectionAssert.AreEqual(all, view.Entities.Mobs.Take(12));
+                int speed = view.Entities.Mobs[12].Walker.Speed;
+                Assert.IsTrue(all.Any(v => v.Walker.Speed == speed), "boss chưa ra: quái giữ tốc độ");
+
+                view.Fight(System.Array.FindIndex(all, v => v.Walker.Speed == speed));
+                view.SetServerMobs(mobs.Append(OnLane(99, "Boss", boss: true)).ToList());
+                view.EndFight();
+                Assert.AreEqual(speed, view.Entities.Mobs[12].Walker.Speed);
+                Assert.IsFalse(all.Any(v => v.Walker.Speed == speed), "cả con vừa đánh xong cũng đổi mức");
+                Assert.IsTrue(all.All(v => v.Walker.Speed > 0));
+            });
+        }
+
+        [Test]
+        public void The_attack_button_hits_the_selected_mob_first()
+        {
+            var mobs = new List<MobInfo> { OnLane(1, "Gà Điên"), OnLane(99, "Boss", boss: true) };
+            foreach (int chosen in new[] { 1, 0, -1 })
+                WithView(OfflineMap(), mobs, view =>
+                {
+                    MobWalker near = view.Entities.Mobs[0].Walker, boss = view.Entities.Mobs[1].Walker;
+                    view.Body.Place(60 * MapSpec.ClientTile, 20 * MapSpec.ClientTile);
+                    Assume.That(view.Body.State, Is.EqualTo(MoveState.Stand));
+                    foreach (MobWalker w in new[] { near, boss }) (w.X, w.Speed) = ((int)view.Body.X, 0);
+                    view.Body.FacingRight = true;
+                    if (chosen >= 0) view.SelectMob(chosen, true);
+                    Assert.AreEqual(chosen, view.Target);
+                    Assert.IsTrue(view.Attack());
+                    view.CheckAttackHit();
+                    Assert.AreEqual(Mathf.Max(0, chosen), view.Fighting, "chọn " + chosen);
+                });
+        }
+
         [Test]
         public void A_Mobs_packet_keeps_the_target_by_spawn_and_drops_a_dead_one()
         {

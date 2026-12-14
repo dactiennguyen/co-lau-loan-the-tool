@@ -21,6 +21,7 @@
       "yes": "Có"
     },
     "currency": {
+      "ken": "Ken",
       "xu": "Xu",
       "xu_locked": "Xu khóa"
     },
@@ -34,6 +35,7 @@
       "bag_full": "Rương đã đầy. Vui lòng bỏ bớt đồ ra hoặc mua thêm ngăn chứa",
       "lost_connection": "Mất kết nối máy chủ",
       "not_connected": "Chưa nối máy chủ",
+      "not_enough_ken": "Không đủ Ken để thực hiện",
       "not_enough_xu": "Không đủ Xu để thực hiện",
       "timeout": "Máy chủ chưa phản hồi. Vui lòng thử lại!"
     },
@@ -75,6 +77,7 @@
       "content_error": "Lỗi dữ liệu game",
       "logout": "Đăng xuất"
     },
+    "entering": "Đang vào game...",
     "error": {
       "connection_lost": "Mất kết nối máy chủ: {reason}",
       "content_failed": "Không nạp được dữ liệu game. Hãy thoát và mở lại game."
@@ -1026,6 +1029,7 @@
     }
   },
   "login": {
+    "busy": "Đang đăng nhập...",
     "button": {
       "login": "ĐĂNG NHẬP",
       "register": "ĐĂNG KÝ"
@@ -1148,10 +1152,10 @@
   },
   "market": {
     "ask": {
-      "buy": "Mua {name} với giá {price} Xu?",
+      "buy": "Mua {name} với giá {price} {currency}?",
       "cancel": "Thu hồi {name} về hành trang?",
       "extend": "Gia hạn {name} thêm {hours} giờ, phí {fee} Xu?",
-      "sell": "Đăng bán {name} với giá {price} Xu? Phí đăng bán {fee} Xu."
+      "sell": "Đăng bán {name} với giá {price} {currency}? Phí đăng bán {fee} Xu."
     },
     "button": {
       "buy": "Mua",
@@ -1164,6 +1168,10 @@
       "price": "Giá bán",
       "seller": "Người bán",
       "time_left": "Thời gian còn"
+    },
+    "error": {
+      "bad_price": "Giá bán phải từ {min} tới {max} {currency}",
+      "ken_off": "Chợ trời đang tạm ngừng rao bán bằng Ken"
     },
     "list": {
       "empty": "Chưa có vật phẩm nào.",
@@ -1186,11 +1194,13 @@
       "no_match": "Không có vật phẩm nào khớp."
     },
     "sell": {
+      "currency": "Bán bằng",
       "fee": "Phí đăng bán ",
       "fee_end": " giờ",
       "fee_mid": " Xu, bán trong ",
+      "ken_fee": "Bán bằng Ken: phí chợ {percent}%, giá {min} – {max} Ken",
       "pick_prompt": "Chọn vật phẩm trong hành trang để rao bán",
-      "price": "Giá bán (Xu)",
+      "price": "Giá bán ({currency})",
       "price_hint": "Nhập giá",
       "quantity": "Số lượng",
       "title": "Rao bán"
@@ -1255,6 +1265,7 @@
       "connect_failed": "Không kết nối được {uri}: {reason}",
       "connect_once": "Mỗi GameConnection chỉ kết nối một lần",
       "connect_timeout": "Không kết nối được {uri} sau {seconds:0} s",
+      "inbox_full": "Quá {count} gói chưa xử lý (game ở nền quá lâu)",
       "keepalive_expired": "Máy chủ không trả lời gói giữ kết nối",
       "kicked": "Bị đẩy ra khỏi máy chủ",
       "lost": "Mất kết nối: {reason}",
@@ -1366,6 +1377,7 @@
     }
   },
   "register": {
+    "busy": "Đang đăng ký...",
     "button": {
       "submit": "Đăng ký ngay"
     },
@@ -1608,6 +1620,41 @@
       "summary": "{steps} lần ghép, chắc chắn thành công, phí {fee} {currency}",
       "used": "Đã dùng: {list}"
     },
+    "ring_quick": {
+      "amount": "{n} Nhẫn LN{tier}",
+      "button": "Ghép nhanh",
+      "confirm": "Ghép Nhẫn LN{from} lên LN{to} (tối đa {want} nhẫn)? Mỗi lần {rate}%, thất bại mất 1 nhẫn.",
+      "confirm_all": "Ghép Nhẫn LN{from} lên LN{to} (ghép tới khi hết nhẫn)? Mỗi lần {rate}%, thất bại mất 1 nhẫn.",
+      "estimate": "Ước tính: trung bình {x} nhẫn LN{from} cho {want} nhẫn LN{to}",
+      "estimate_each": "Ước tính: mỗi nhẫn LN{to} trung bình tốn {x} nhẫn LN{from}",
+      "from": "Từ:",
+      "gets": " Nhận {list}.",
+      "go": "Ghép",
+      "grid_not_empty": "Hãy bỏ hết nhẫn trong lưới trước khi dùng Ghép nhanh",
+      "intro": "Ghép liên tiếp 2 nhẫn cùng tầng lên tầng kế. Mỗi lần ghép có tỉ lệ thành công, thất bại mất 1 nhẫn (nhẫn khóa mất trước).",
+      "keep": "Giữ lại:",
+      "keep_value": "{n} Nhẫn LN{tier}",
+      "lost": " Mất {list}.",
+      "mode_both": "Cả hai",
+      "mode_locked": "Khóa",
+      "mode_unlocked": "K.khóa",
+      "none": "Chưa có tầng nhẫn nào đủ 2 nhẫn còn nguyên độ bền để ghép.",
+      "nothing": " Không nhận được nhẫn nào.",
+      "out_of_pairs": "Hết nhẫn để ghép.",
+      "rate_line": "Mỗi lần ghép {rate}%, thất bại mất 1 nhẫn.",
+      "reached": "Đã đủ {want} nhẫn LN{to}.",
+      "refused": "Máy chủ không ghép tiếp, đã dừng.",
+      "running": "Đang ghép lần {step}...",
+      "stopped": "Đã dừng.",
+      "summary": "Ghép {steps} lần: {ok} thành công, {fail} thất bại.",
+      "tier": "Nhẫn LN{tier}",
+      "tier_short": "LN{tier}",
+      "title": "Ghép nhanh",
+      "to": "Lên:",
+      "use": "Dùng nhẫn:",
+      "want": "Số nhẫn muốn có:",
+      "want_all": "Tới khi hết"
+    },
     "busy": {
       "prefix": "Đang "
     },
@@ -1790,6 +1837,9 @@
       "day": "Ngày {day}",
       "done": "Đã điểm danh",
       "mark_days": "{days} ngày",
+      "milestone_auto": "Tự nhận khi điểm danh đủ {days} ngày trong tháng",
+      "milestone_claimed": "Đã nhận",
+      "milestone_title": "Mốc {days} ngày",
       "month_bar": "{done} / {goal} ngày",
       "month_goal": "Mốc tháng",
       "month_title": "Tháng {month} / {year}",

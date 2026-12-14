@@ -51,22 +51,22 @@ namespace Games.Tests
                 }
             }
 
-            public override void SendSwap(Move move)
+            public override bool SendSwap(Move move)
             {
                 Sent.Add("swap");
-                base.SendSwap(move);
+                return base.SendSwap(move);
             }
 
-            public override void SendSkill(int skill)
+            public override bool SendSkill(int skill)
             {
                 Sent.Add("skill " + skill);
-                base.SendSkill(skill);
+                return base.SendSkill(skill);
             }
 
-            public override void SendItem(int slot)
+            public override bool SendItem(int slot)
             {
                 Sent.Add("item " + slot);
-                base.SendItem(slot);
+                return base.SendItem(slot);
             }
         }
 

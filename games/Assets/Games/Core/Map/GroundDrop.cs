@@ -24,6 +24,8 @@ namespace Games.Core.Map
         public int Speed { get; private set; }
         public bool Visible { get; private set; } = true;
         public bool Gone { get; private set; }
+        /// <summary>Mất vì hết giờ trên client (<see cref="Life"/> + 1 giây), không phải bị gỡ (<see cref="Remove"/>: nhặt, server xoá).</summary>
+        public bool Expired { get; private set; }
         /// <summary>Width (<c>C</c> of the original entity).</summary>
         public int Width => DropSpec.Width;
         /// <summary>Height (<c>D</c> of the original entity).</summary>
@@ -103,6 +105,7 @@ namespace Games.Core.Map
             if (h >= Life + 1)
             {
                 Gone = true;
+                Expired = true;
                 Visible = false;
                 return;
             }

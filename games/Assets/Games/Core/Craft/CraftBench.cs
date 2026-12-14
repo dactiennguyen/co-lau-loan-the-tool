@@ -203,10 +203,10 @@ namespace Games.Core.Craft
                 // Hai mảnh cánh cùng vai: chỉ một.
                 return CraftError.NotSuitable;
             }
-            if (Kind == CraftKind.IceSword && role == 0)
+            if (Kind == CraftKind.IceSword && bag.ItemId == CraftSpec.IceHeart)
             {
                 long all = have?.Invoke((uint)bag.ItemId) ?? bag.Quantity;
-                if (all < need) return new CraftRefusal(CraftError.IceLack, need, _recipes[0].Inputs[0].Name, all);
+                if (all < need) return new CraftRefusal(CraftError.IceLack, need, _recipes[0].Inputs[role].Name, all);
             }
             if (Grid.Count >= Slots) return CraftError.NotSuitable;
             Grid.Add(new CraftPlaced { Slot = slot, ItemId = bag.ItemId });

@@ -34,9 +34,10 @@ Bộ hiện có là **thế giới thật của game gốc**:
   tỷ thí 304–309, boss Vệ Xích Hóa Ma 310 (chỗ 696 trên đỉnh M17, boss bản đồ máu chung như Vệ Xích 620), cổng thật 102503, 101016, 102616, 102517 (M3 ↔ M16 ↔ M17), nhiệm vụ
   63–80.
   Chạy lại `tools/world-from-data.py` không đụng tới khối này.
-- M22, M23 (Luyện Ngục 5, 6) không có quái, như cả hai lần vào game gốc (22/11 05:03, 02/12 11:24); cổng ra 21, 22 bị
-  chặn như game gốc (`kind = "closed"`, "Không thể chuyển khu vực"): tới và rời bằng Bản đồ thế giới. M24 có cổng 23 ↔ 1006
-  của M15.
+- M22, M23 (Luyện Ngục 5, 6): game gốc không có quái (22/11 05:03, 02/12 11:24), cổng ra 21, 22 bị chặn. Bản làm lại từ
+  12/12 (chủ game chọn, [luyen-nguc](luyen-nguc.md#tầng-5-6)): quái vẽ mới 331–336 (khối `design/mob-art/wire.py` trong
+  "Chuỗi Tuyết Lĩnh"), cổng 100415, 100515 ở M15 và cổng ra 2122, 2223 về M15 (khối viết tay "Bản đồ thế giới…"). M24 có
+  cổng 23 ↔ 1006 của M15.
 - Bản đồ thế giới (`[world_map]`, viết tay sau vùng sinh): 31 dòng (25 như game gốc; từ 10/12 thêm M26–M29 đóng giữ chỗ, M30 cấp 190, M31 cấp 210), cấp như `s2c/1274`, khoá theo nhiệm vụ cho M3, M4, M6,
   M7, M8, M11–M14 và M16 (nhiệm vụ 67), M17 (nhiệm vụ 74) của bản làm lại; 15 biển mở Bản đồ thế giới (13 biển "Bản
   đồ", gồm biển 1616, 1717 của M16, M17, "Trở Về" và "Sơn Vi" của M15). Luật: [movement.md](movement.md#khoá-bản-đồ).

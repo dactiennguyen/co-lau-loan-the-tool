@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Games.EditorTools;
 using NUnit.Framework;
 
 namespace Games.Tests
@@ -9,14 +10,15 @@ namespace Games.Tests
     /// <summary>
     /// Mọi ảnh trong <c>Assets/GameAssets</c> (trừ font) phải nén GPU cho cả ba nền tảng, như <c>LicensedTextureImporter</c>
     /// đặt: Android và iOS ASTC 4×4, máy tính BC7. Thiếu thì ảnh để RGBA32, tốn RAM gấp 4: iOS tới build 7 thiếu khối
-    /// iPhone, hơn 1,5 GB RAM lúc vào bản đồ, iPhone 4 GB bị iOS đóng app (06/12). Đọc file .meta, không cần Unity.
+    /// iPhone, hơn 1,5 GB RAM lúc vào bản đồ, iPhone 4 GB bị iOS đóng app (06/12). Riêng các tấm trong
+    /// <c>TextureFilterSpec.UncompressedFiles</c> (đồ 151, ASTC làm nhoè) phải RGBA32 cả ba nền tảng. Đọc file .meta, không cần Unity.
     /// </summary>
     public class TextureCompressionTests
     {
         const string Root = "Assets/GameAssets";
         const string FontDir = "Assets/GameAssets/fonts/";
 
-        const int Astc4x4 = 48, Bc7 = 25;
+        const int Astc4x4 = 48, Bc7 = 25, Rgba32 = 4;
 
         static readonly (string target, int format)[] Required =
         {
@@ -51,9 +53,13 @@ namespace Games.Tests
             foreach (string path in metas)
             {
                 string meta = File.ReadAllText(path).Replace("\r\n", "\n");
-                foreach (var (target, format) in Required)
+                bool raw = TextureFilterSpec.Uncompressed(path.Substring(0, path.Length - ".meta".Length));
+                foreach (var (target, compressed) in Required)
+                {
+                    int format = raw ? Rgba32 : compressed;
                     if (Platform(meta, target) != (1, format))
                         wrong.Add($"{path}: {target} {Platform(meta, target)?.ToString() ?? "thiếu"}");
+                }
             }
             Assert.IsEmpty(wrong,
                 "Ảnh chưa nén đủ nền tảng (mở lại ảnh trong Unity để LicensedTextureImporter ghi lại .meta):\n"

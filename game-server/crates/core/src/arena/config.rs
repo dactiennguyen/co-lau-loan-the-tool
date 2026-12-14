@@ -7,6 +7,44 @@ use crate::data::{Catalog, NAME_MAX};
 /// Lời Luật, Thưởng dài nhất (lời đo ở DT1 khoảng 1.100 và 1.400 ký tự).
 pub const LONG_TEXT_MAX: usize = 4000;
 const SECS_MAX: u32 = 3600;
+/// Tỉ lệ đi trước cao nhất (%) theo Thân Pháp: 50 là luôn 50/50, 100 là không chặn.
+pub const FIRST_CAP_MIN: u8 = 50;
+pub const FIRST_CAP_MAX: u8 = 100;
+
+/// Cách chọn bên đi trước trong trận hai người chơi (`[arena.first]`, `arena::first`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FirstBy {
+    /// Bốc theo tỉ lệ Thân Pháp hai bên: A đi trước với tỉ lệ A / (A + B), chặn trong `100 − cap`..`cap` %.
+    #[default]
+    Agility,
+    /// Bên cấp cao hơn luôn đi trước, bằng cấp thì bốc 50/50 (như game gốc ở khiêu chiến tự do, DT2).
+    Level,
+    /// Bốc 50/50.
+    Coin,
+}
+
+/// Ai đi trước (`[arena.first]`, chủ game chọn 12/12, khác game gốc): mặc định theo Thân Pháp cả hai loại trận.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct FirstRules {
+    /// Khiêu chiến tự do.
+    pub duel: FirstBy,
+    /// Đấu Trường xếp hạng.
+    pub ranked: FirstBy,
+    /// Theo Thân Pháp: một bên đi trước tối đa bấy nhiêu % (bên kia ít nhất 100 − `cap`), `FIRST_CAP_MIN..=FIRST_CAP_MAX`.
+    pub cap: u8,
+}
+
+impl Default for FirstRules {
+    fn default() -> Self {
+        FirstRules {
+            duel: FirstBy::Agility,
+            ranked: FirstBy::Agility,
+            cap: 80,
+        }
+    }
+}
 
 /// `map` 0 là tắt: không vào được, không khiêu chiến được, các dòng menu báo "chưa mở" như mọi việc chưa có.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
@@ -44,6 +82,8 @@ pub struct ArenaRules {
     /// Thẻ danh hiệu (`[[arena.titles]]`, docs/rules/arena.md#danh-hiệu): món nào đeo danh hiệu nào, bao nhiêu ngày. Rỗng: không
     /// thẻ nào dùng được.
     pub titles: Vec<crate::titles::TitleCard>,
+    /// Ai đi trước trong trận hai người chơi (`[arena.first]`).
+    pub first: FirstRules,
     /// Khoá mà bản sửa `arena` đã lưu không có (bản lưu trước 08/12): không đọc, không ghi, chỉ đặt ở `ArenaRules::from_patch_json`;
     /// `tuning::pinned::arena` lấy các ô đó theo world.toml (docs/rules/admin.md#trận-nhân-vật-tự-động-năng-động-đấu-trường-sứ-quân).
     #[serde(skip)]
@@ -58,11 +98,13 @@ pub struct ArenaMissing {
     pub titles: bool,
     /// Vị trí các mốc `ranked.weekly_rewards` không có `fame`.
     pub tier_fame: Vec<usize>,
+    /// Không có `first` (bản lưu trước 12/12).
+    pub first: bool,
 }
 
 impl ArenaMissing {
     pub fn any(&self) -> bool {
-        self.titles || !self.tier_fame.is_empty()
+        self.titles || !self.tier_fame.is_empty() || self.first
     }
 }
 
@@ -90,6 +132,7 @@ impl Default for ArenaRules {
             cooldown_secs: 30,
             ranked: Default::default(),
             titles: Vec::new(),
+            first: FirstRules::default(),
             missing: ArenaMissing::default(),
         }
     }
@@ -100,6 +143,7 @@ impl ArenaRules {
     pub fn from_patch_json(v: &serde_json::Value) -> Result<Self, serde_json::Error> {
         let mut r: ArenaRules = serde_json::from_value(v.clone())?;
         r.missing.titles = v.get("titles").is_none();
+        r.missing.first = v.get("first").is_none();
         if let Some(tiers) = v
             .get("ranked")
             .and_then(|k| k.get("weekly_rewards"))
@@ -118,9 +162,12 @@ impl ArenaRules {
     /// JSON của bản sửa, không có lại các khoá bản lưu không có (`missing`), để lưu lại hay so vẫn như bản gốc.
     pub fn to_patch_json(&self) -> serde_json::Result<serde_json::Value> {
         let mut v = serde_json::to_value(self)?;
-        if self.missing.titles {
-            if let Some(o) = v.as_object_mut() {
+        if let Some(o) = v.as_object_mut() {
+            if self.missing.titles {
                 o.remove("titles");
+            }
+            if self.missing.first {
+                o.remove("first");
             }
         }
         if let Some(tiers) = v
@@ -198,6 +245,11 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     if r.invite_secs == 0 || r.invite_secs > SECS_MAX || r.cooldown_secs > SECS_MAX {
         out.push(format!(
             "arena: invite_secs cần 1–{SECS_MAX}, cooldown_secs tối đa {SECS_MAX}"
+        ));
+    }
+    if !(FIRST_CAP_MIN..=FIRST_CAP_MAX).contains(&r.first.cap) {
+        out.push(format!(
+            "arena: first.cap cần {FIRST_CAP_MIN}–{FIRST_CAP_MAX} (%)"
         ));
     }
     super::ranked::problems(cat, out);

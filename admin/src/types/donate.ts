@@ -1,6 +1,8 @@
 // Kiểu của Ủng hộ (GET /donations, /donations/stats, POST /donations/{id}/assign|retry|ignore và khoá cấu hình `donate`):
 // game-server/crates/admin/src/donate.rs, crates/core/src/donate/config.rs, docs/rules/donate.md.
 
+import type { RewardItem } from '@/types'
+
 /** Trạng thái một giao dịch (`DonationStatus::code`). */
 export type DonationStatus =
   | 'processing'
@@ -30,6 +32,8 @@ export interface DonationOut {
   /** Ken đã gửi (hay sẽ gửi), gồm thưởng. */
   luong: number
   bonusPercent: number
+  /** Đợt khuyến mại cho `bonusPercent` (null: bậc thưởng hay không thưởng; server cũ không có). */
+  promo?: string | null
   note: string | null
   /** Quản trị viên đã gửi tay hay bỏ qua. */
   actor: string | null
@@ -119,6 +123,55 @@ export interface BonusTier {
   percent: number
 }
 
+/**
+ * Đợt khuyến mại (`core::donate::Promo`): giao dịch tới trong `[start, end)` (ms) thêm `percent`% Ken khi cao hơn bậc thưởng
+ * (lấy mức cao hơn, không cộng dồn). `first_only`: chỉ lần ủng hộ đầu tiên của tài khoản trong đợt.
+ */
+export interface Promo {
+  name: string
+  start: number
+  end: number
+  percent: number
+  first_only: boolean
+}
+
+/** Kỳ tính tổng của mốc tích luỹ (giờ Việt Nam). */
+export type MilestonePeriod = 'all' | 'week' | 'month'
+
+/** Một mốc tích luỹ: tổng ủng hộ trong kỳ vượt `amount` đồng thì nhận thư quà riêng. */
+export interface MilestoneTier {
+  amount: number
+  luong: number
+  items: RewardItem[]
+}
+
+export interface Milestones {
+  period: MilestonePeriod
+  tiers: MilestoneTier[]
+}
+
+/** Một lần gửi quà mốc (`GET /donations/milestones`). */
+export interface MilestoneOut {
+  id: number
+  username: string
+  characterId: number
+  /** `all`, `w2026-12-07` (tuần từ thứ Hai), `m2026-12`. */
+  period: string
+  amount: number
+  luong: number
+  items: RewardItem[]
+  /** Giao dịch làm vượt mốc. */
+  txId: string
+  at: number
+}
+
+export interface MilestonesPage {
+  items: MilestoneOut[]
+  total: number
+  limit: number
+  offset: number
+}
+
 /** Luật Ủng hộ (khoá `donate`, `[donate]` của world.toml, `core::donate::DonateRules`). */
 export interface DonateRules {
   enabled: boolean
@@ -132,6 +185,15 @@ export interface DonateRules {
   luong_per_thousand: number
   /** Bậc thưởng thêm; lấy bậc cao nhất đạt được. Không hiện trên trang web. */
   bonus: BonusTier[]
+  /** Đợt khuyến mại (server trước 12/12 không có: coi như trống). */
+  promos?: Promo[]
+  /** Mốc tích luỹ (server trước 12/12 không có: coi như tắt). */
+  milestones?: Milestones
+  /**
+   * Ken gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật (`false`, mặc định). Ví đầy thì vẫn gửi thư; quà mốc
+   * luôn qua thư. Server trước 13/12 không có: luôn gửi thư.
+   */
+  via_mail?: boolean
 }
 
 /** Khoá webhook SieuThiCode đang dùng (`GET /donations/webhook-key`). Server không giữ khoá gốc, chỉ vài ký tự cuối. */

@@ -20,6 +20,7 @@ namespace Games.UI.Screens
                 if (State.Social.IsBlocked(sender)) continue;
                 State.Chat.Lines.Add(new ChatState.ChatLine { Channel = ChatState.ChatClan, Name = l.Name, Text = l.Text, SenderId = sender });
             }
+            State.Chat.Trim();
             _windows.ChatChanged();
         }
     }

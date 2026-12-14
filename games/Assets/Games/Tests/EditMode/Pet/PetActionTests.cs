@@ -18,7 +18,7 @@ namespace Games.Tests
 
         static PetSheet Sheet(int id) => PetSheet.Parse(File(id));
 
-        // The real sheet without its remake `attack` state (the fallback path for art that has none, e.g. Kim Thiềm 9312).
+        // The real sheet without its remake `attack` state (the fallback path for art that has none).
         static PetSheet WithoutAttack(int id) =>
             PetSheet.Parse(System.Text.RegularExpressions.Regex.Replace(File(id), ",\"attack\":\\{[^{}]*\\}", ""));
 
@@ -66,7 +66,7 @@ namespace Games.Tests
         [Test]
         public void Sheet_reads_the_attack_state_and_whether_a_cooldown_was_written()
         {
-            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311, 9312, 9319 })
             {
                 PetSheet real = Sheet(id);
                 Assert.That(real.AttackIndex, Is.GreaterThanOrEqualTo(0), id + ": art has the remake attack state");
@@ -74,7 +74,6 @@ namespace Games.Tests
                 Assert.IsFalse(real.States[real.AttackIndex].Flavor, id + ": attack never plays on its own when idle");
                 Assert.AreEqual(-1, WithoutAttack(id).AttackIndex, id.ToString());
             }
-            Assert.AreEqual(-1, Sheet(9312).AttackIndex, "Kim Thiềm has no attack art");
             PetSheet s = Mini("walk", MiniAttack);
             Assert.AreEqual("attack", s.States[s.AttackIndex].Name);
             Assert.IsFalse(s.States[s.AttackIndex].CooldownSet);
@@ -147,7 +146,7 @@ namespace Games.Tests
         public void Hit_and_fall_always_cry_and_a_win_always_cheers()
         {
             MapLayout map = Flat();
-            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311, 9312, 9319 })
                 for (long owner = 1; owner <= 30; owner++)
                 {
                     foreach (string cue in new[] { PetSpec.Cue.Hit, PetSpec.Cue.Dead })
@@ -173,7 +172,7 @@ namespace Games.Tests
         public void A_reactive_pet_never_cries_at_idle_but_a_bare_one_still_does()
         {
             MapLayout map = Flat();
-            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311 })
+            foreach (int id in new[] { 9300, 9301, 9302, 9310, 9311, 9312, 9319 })
             {
                 PetSheet sheet = Sheet(id);
                 var reactions = new HashSet<string>(sheet.Emotes.Select(e => sheet.States[e])

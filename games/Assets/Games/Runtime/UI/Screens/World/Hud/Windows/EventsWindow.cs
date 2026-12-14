@@ -329,7 +329,7 @@ namespace Games.UI.Screens
                 Text t = UiKit.Txt(pill.transform, "Need", LuckyBoard.Amount(m.Need),
                     TextStyle.Heading(Spec.PillSize, UiColor.Of(board.Chest == i ? Spec.PillInkPicked : e.Reached(m) ? Spec.PillInk : Spec.PillInkDim), TextAnchor.MiddleCenter), 0, 0, Spec.PillMinW, Spec.PillH);
                 t.raycastTarget = false; // chạm pill là chạm rương
-                float w = Mathf.Max(Spec.PillMinW, t.preferredWidth / HudStageSpec.Scale + 2 * Spec.PillPad);
+                float w = Mathf.Max(Spec.PillMinW, UiKit.TextWidth(t) + 2 * Spec.PillPad);
                 Rect r = Spec.PillRect(cx, w);
                 bool clash = false;
                 foreach (Rect p in placed)

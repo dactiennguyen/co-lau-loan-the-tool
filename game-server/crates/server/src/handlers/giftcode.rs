@@ -34,11 +34,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         return result(w, Err(GiftCodeError::Unknown.into())).await;
     }
     let cat = shared.cat();
-    let today = (shared.today)();
+    let at = common::time::now_ms();
     // Mã dùng chung (world.toml / cấu hình) trước, rồi mã của lô (database).
     let claim = if let Some(g) = gc::find(&cat, &code) {
         conn.gift.record(Outcome::Known, now);
-        match gc::redeem(&cat, g, id, level, today, crate::text::translate()) {
+        match gc::redeem(&cat, g, id, level, at, crate::text::translate()) {
             Ok(mail) => GiftClaim {
                 to: id,
                 mail,
@@ -71,7 +71,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             &batch.template,
             id,
             level,
-            today,
+            at,
             crate::text::translate(),
         ) {
             Ok(mail) => GiftClaim {
@@ -83,7 +83,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             Err(e) => return result(w, Err(e)).await,
         }
     };
-    match shared.store.claim_gift(claim, common::time::now_ms()).await {
+    match shared.store.claim_gift(claim, at).await {
         Ok(Claimed::Sent(m)) => {
             tracing::info!("[{peer}] nhập mã {code}: thư {}", m.id);
             result(w, Ok(())).await?;

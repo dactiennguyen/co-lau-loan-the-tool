@@ -42,6 +42,17 @@ namespace Games.Core.Character
             return c;
         }
 
+        /// <summary>SelfId (S2C 34): <c>u64 ID nhân vật</c> (người chơi thấy ở Bản thân, Cài đặt).</summary>
+        public static ulong SelfId(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            ulong id = r.U64();
+            r.End();
+            return id;
+        }
+
+        public static byte[] SelfId(ulong id) => new PacketWriter().U64(id).ToArray();
+
         public static byte[] Info(CharacterInfo c)
         {
             PacketWriter w = c.Character.Write(new PacketWriter()).U64(c.Exp).U64(c.ExpNext).U32(c.Hp).U32(c.MaxHp).U64(c.Xu)

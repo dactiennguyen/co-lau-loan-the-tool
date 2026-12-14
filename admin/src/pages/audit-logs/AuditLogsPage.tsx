@@ -26,7 +26,7 @@ const ACTION_GROUPS = [
   { value: 'boss.start', label: 'Gọi boss' },
   { value: 'map_boss.', label: 'Boss bản đồ (sửa, ra ngay)' },
   { value: 'events.', label: 'Sự kiện' },
-  { value: 'gift_batch.', label: 'Lô mã quà tặng (tạo, ngừng, mở lại)' },
+  { value: 'gift_batch.', label: 'Lô mã quà tặng (tạo, đổi thời gian, ngừng, mở lại)' },
   { value: 'config.', label: 'Cấu hình (mọi mục)' },
   { value: 'config.drop_bands.', label: 'Cấu hình: đồ rơi theo cấp' },
   { value: 'config.mob_drops.', label: 'Cấu hình: đồ rơi từng quái' },
@@ -62,6 +62,15 @@ const ACTION_GROUPS = [
   { value: 'config.clan_rules.', label: 'Cấu hình: Từ cấm, thưởng Bạch Hổ sứ quân' },
   { value: 'config.clan_siege.', label: 'Cấu hình: 12 châu' },
   { value: 'config.ground.', label: 'Cấu hình: Đồ rơi trên đất' },
+  { value: 'config.open.', label: 'Cấu hình: Mở hộp' },
+  { value: 'config.gear.', label: 'Cấu hình: Trang bị, cường hoá' },
+  { value: 'config.level_exp.', label: 'Cấu hình: Bảng EXP' },
+  { value: 'config.level_mail.', label: 'Cấu hình: Quà lên cấp' },
+  { value: 'config.luyen_nguc.', label: 'Cấu hình: Luyện Ngục' },
+  { value: 'config.market.', label: 'Cấu hình: Chợ trời' },
+  { value: 'config.donate.', label: 'Cấu hình: Donate' },
+  { value: 'config.gold_bar.', label: 'Cấu hình: Thanh vàng' },
+  { value: 'config.alerts.', label: 'Cấu hình: Ngưỡng cảnh báo' },
 ]
 
 const PAGE = 50
@@ -100,6 +109,7 @@ const ACTION: Record<string, string> = {
   'events.schedule.delete': 'Xoá sự kiện',
   'gift_batch.create': 'Tạo lô mã quà tặng',
   'gift_batch.edit': 'Ngừng, mở lại lô mã',
+  'gift_batch.time': 'Đổi thời gian lô mã',
 }
 
 const CONFIG_NAME: Record<string, string> = {

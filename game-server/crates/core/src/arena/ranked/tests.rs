@@ -7,25 +7,57 @@ const MON_20: u64 = 1_796_648_400_000;
 const SUN_NOON: u64 = 1_796_533_200_000;
 const MIN: u64 = 60_000;
 
+/// Luật đo từ game gốc (`RankedRules::default()`): world.toml mang số chủ game chọn (admin production 12/12), test cơ chế
+/// dùng số gốc để không đổi theo cấu hình.
 fn rules() -> RankedRules {
-    Catalog::builtin().arena.ranked
+    RankedRules::default()
 }
 
+/// `Catalog::builtin()` với Đấu Trường xếp hạng theo số gốc (`rules()`).
+fn measured() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.arena.ranked = rules();
+    cat
+}
+
+/// `RankedRules::default()` giữ số đo game gốc; world.toml giữ lịch, điểm, Elo như gốc, còn số trận và thưởng là số chủ game chọn
+/// (chép từ admin production 12/12).
 #[test]
 fn builtin_ranked_rules_are_the_measured_defaults() {
-    let cat = Catalog::builtin();
-    let r = &cat.arena.ranked;
-    assert_eq!(r, &RankedRules::default());
-    assert_eq!(r.days, [1, 2, 3, 4, 5, 6]);
-    assert_eq!((r.start.as_str(), r.minutes), ("20:00", 45));
-    assert_eq!((r.start_points, r.k, r.miss_limit), (1000, 20, 3));
-    assert_eq!((r.daily_matches, r.week_matches), (3, 15));
-    let xu: Vec<u64> = r.daily_rewards.iter().map(|g| g.xu_khoa).collect();
+    use crate::items::RewardItem;
+    let d = RankedRules::default();
+    assert_eq!(d.days, [1, 2, 3, 4, 5, 6]);
+    assert_eq!((d.start.as_str(), d.minutes), ("20:00", 45));
+    assert_eq!((d.start_points, d.k, d.miss_limit), (1000, 20, 3));
+    assert_eq!((d.daily_matches, d.week_matches), (3, 15));
+    let xu: Vec<u64> = d.daily_rewards.iter().map(|g| g.xu_khoa).collect();
     assert_eq!(xu, [800, 1300, 2000, 2800]);
-    assert!(r
+    assert!(d
         .daily_rewards
         .iter()
-        .all(|g| g.items == [crate::items::RewardItem::locked(716, 3)]));
+        .all(|g| g.items == [RewardItem::locked(716, 3)]));
+    let cat = Catalog::builtin();
+    let r = &cat.arena.ranked;
+    // Ngoài số trận và thưởng, world.toml như số gốc.
+    assert_eq!(
+        r,
+        &RankedRules {
+            daily_matches: r.daily_matches,
+            week_matches: r.week_matches,
+            daily_rewards: r.daily_rewards.clone(),
+            weekly_rewards: r.weekly_rewards.clone(),
+            ..RankedRules::default()
+        }
+    );
+    // Chủ game chọn (admin production 12/12); game gốc [Luật] 3 trận một phiên, 15 trận một tuần.
+    assert_eq!((r.daily_matches, r.week_matches), (5, 20));
+    // Chủ game chọn (admin production 12/12); game gốc [Thưởng] 800/1.300/2.000/2.800 Xu khóa + 3 Lệnh bài.
+    let xu: Vec<u64> = r.daily_rewards.iter().map(|g| g.xu_khoa).collect();
+    assert_eq!(xu, [10_000, 13_000, 20_000, 30_000]);
+    assert_eq!(
+        r.daily_rewards[0].items,
+        [(716, 10), (10003, 5), (414, 5), (1, 1)].map(|(i, n)| RewardItem::locked(i, n))
+    );
     let mut out = Vec::new();
     config::problems(&cat, &mut out);
     assert!(out.is_empty(), "{out:?}");
@@ -370,7 +402,7 @@ fn third_missed_turn_forfeits_after_a_warning_at_two() {
 
 #[test]
 fn daily_reward_needs_three_matches_of_that_session_and_is_one_mail() {
-    let cat = Catalog::builtin();
+    let cat = measured();
     let r = &cat.arena.ranked;
     let mut s = Standing::fresh(r, 1, From101);
     for _ in 0..2 {
@@ -619,7 +651,7 @@ fn weekly_winners_need_15_matches_and_5_opponents_and_rank_like_the_board() {
 
 #[test]
 fn weekly_mail_pays_the_tier_of_the_rank() {
-    let cat = Catalog::builtin();
+    let cat = measured();
     let tr = crate::action::test_translate;
     let win = |rank, xu_locked| Winner {
         id: 1,

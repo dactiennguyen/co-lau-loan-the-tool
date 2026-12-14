@@ -229,7 +229,20 @@ namespace Games.Tests
                 hud.ReportAnswered(false, "");
                 Assert.IsTrue(w.IsOpen, "hỏng: hộp ở lại");
                 hud.ReportAnswered(true, "");
+                Assert.IsTrue(w.IsOpen, "trả lời không có lần gửi đang chờ: bỏ qua");
+                w.SendButton.onClick.Invoke();
+                hud.ReportAnswered(true, "");
                 Assert.IsFalse(w.IsOpen);
+
+                // Hộp đóng lúc đang chờ: trả lời tới sau vẫn được nhận (không bị bỏ như "không có lần gửi đang chờ").
+                hud.RunPlayerAction(PlayerAction.Report, Target());
+                w.Checks[1].onClick.Invoke();
+                w.SendButton.onClick.Invoke();
+                hud.Windows.Close();
+                Assert.IsFalse(w.IsOpen);
+                Assert.IsTrue(w.Waiting, "đóng hộp không bỏ lần gửi đang chờ");
+                hud.ReportAnswered(true, "");
+                Assert.IsFalse(w.Waiting);
             });
         }
 

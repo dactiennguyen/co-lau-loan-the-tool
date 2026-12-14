@@ -26,10 +26,23 @@ Cùng nội dung với `CharacterOptionSet` và `AccountRules.CheckCharacterName
 - Câu báo là enum `characters::CharactersError`, tiêu đề sáu hàng là `characters::OptionRow`, câu ở
   `crates/i18n/locales/characters/vi.toml`. Tên các lựa chọn (Nam, Kiểu 1, màu…) còn nằm trong `characters::options()`.
 
+## ID nhân vật
+
+Game gốc hiện "ID: 100005131" ở Bản thân và "ID nhân vật" ở Cài đặt; bấm biểu tượng bên cạnh thì sao chép. Ở đây
+ID = **100000000 + mã nhân vật** trong cơ sở dữ liệu [project đặt 12/12 theo yêu cầu người dùng, cùng dạng số của game
+gốc]. Code: `characters::code`, `characters::id_from_code`.
+
+- Server gửi gói SelfId (s2c 34, `u64 ID`) ngay sau CharacterInfo khi vào game. Gói thêm, không tăng giao thức: client
+  cũ bỏ qua; client mới gặp server cũ thì không có ID và ẩn chữ số (không hiện "ID: 0").
+- Admin: danh sách và trang người chơi có `gameId`; gõ đúng một ID vào ô tìm người chơi thì ra đúng nhân vật đó.
+
 ## Cấp và EXP
 
-- **EXP lên cấp theo bảng mốc của game gốc** (`level_exp` trong `data/world.toml`): 249 cặp lấy từ gói kết thúc trận
-  cộng cấp 1, 2 từ hồ sơ nhân vật [Đo]. Cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150, cấp 21 cần 2.041; cấp tối đa 251.
+- **EXP lên cấp** (`level_exp` trong `data/world.toml`). Game gốc: 249 cặp lấy từ gói kết thúc trận cộng cấp 1, 2 từ hồ
+  sơ nhân vật [Đo]; cấp 1 cần 50, cấp 2 cần 100, cấp 3 cần 150, cấp 21 cần 2.041; cấp tối đa 251. Bảng đang dùng là của
+  chủ game (admin production 13/12, chép về world.toml): EXP mỗi cấp = game gốc × hệ số, ×1 tới cấp 20, tăng đều tới ×2
+  ở cấp 100, ×2 từ cấp 100 (cấp 21 cần 2.065, cấp 100 cần 259.684); cấp tối đa 300, cấp 251–299 cần 4.000.000 +
+  42.000 mỗi cấp sau (cấp 299 cần 6.016.000), thanh cấp 300 giữ chặn trên cũ của cấp 251.
   Không khai bảng thì `100 × cấp²` mỗi cấp, tối đa cấp 150 [project đặt]. Trang quản trị sửa được lúc chạy (khoá
   `level_exp`, màn **Bảng EXP lên cấp**: EXP cần mỗi cấp, số dòng là cấp tối đa; không hạ cấp tối đa dưới cấp nhân vật cao
   nhất; [admin.md](admin.md#bảng-exp-chợ-trời)). Bảng đổi thì người online nhận lại CharacterInfo, ai có EXP vượt mốc mới

@@ -49,20 +49,20 @@ namespace Games.UI
 
         internal void Tick()
         {
-            if (UiKit.ModalOpen(Root))
+            bool tab = Input.GetKeyDown(KeyCode.Tab) && _tabOrder.Count > 0;
+            bool enter = (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && _submit != null;
+            // Tìm modal duyệt cả canvas: chỉ hỏi khi có phím cần xử lý, không phải mỗi khung hình. Có modal thì phím là của modal.
+            if ((tab || enter) && !UiKit.ModalOpen(Root))
             {
-                Update();
-                return;
+                if (tab)
+                {
+                    int at = _tabOrder.FindIndex(i => i.isFocused);
+                    bool back = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                    int next = at < 0 ? 0 : (at + (back ? _tabOrder.Count - 1 : 1)) % _tabOrder.Count;
+                    Focus(_tabOrder[next]);
+                }
+                if (enter) _submit();
             }
-            if (Input.GetKeyDown(KeyCode.Tab) && _tabOrder.Count > 0)
-            {
-                int at = _tabOrder.FindIndex(i => i.isFocused);
-                bool back = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-                int next = at < 0 ? 0 : (at + (back ? _tabOrder.Count - 1 : 1)) % _tabOrder.Count;
-                Focus(_tabOrder[next]);
-            }
-            if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && _submit != null)
-                _submit();
             Update();
         }
 

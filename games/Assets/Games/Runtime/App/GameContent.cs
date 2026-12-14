@@ -101,6 +101,45 @@ namespace Games
         /// <summary>Nạp nền lại các bộ đã lỗi.</summary>
         public static void RetryFailed() => LoadInBackground(Failed.ToList());
 
+        static string _prepared;
+#if !UNITY_EDITOR
+        static AsyncOperationHandle<Object> _preparedHandle;
+#endif
+
+        /// <summary>
+        /// Nạp nền một bộ ảnh chỉ dùng ở chỗ đang đứng (<see cref="ContentSpec.OnDemand"/>, nền trận theo bản đồ) và bỏ bộ nạp lần
+        /// trước khỏi bộ nhớ: mỗi lúc chỉ giữ một bộ. Không nằm trong <see cref="Pending"/>, nên lỗi ở đây không chặn vào bản đồ.
+        /// </summary>
+        /// <param name="address">null: chỉ bỏ bộ cũ.</param>
+        public static void Prepare(string address)
+        {
+            if (!Ready || _prepared == address) return;
+#if !UNITY_EDITOR
+            if (_preparedHandle.IsValid()) Addressables.Release(_preparedHandle);
+            _preparedHandle = address == null ? default : Addressables.LoadAssetAsync<Object>(address);
+#endif
+            _prepared = address;
+        }
+
+        /// <summary>Bộ ảnh của <see cref="Prepare"/>, đang nạp dở thì đợi xong; null khi lỗi (lần gọi sau thử nạp lại).</summary>
+        public static T Prepared<T>(string address) where T : Object
+        {
+            if (address == null || !Ready) return null;
+            Prepare(address);
+#if UNITY_EDITOR
+            return UnityEditor.AssetDatabase.LoadAssetAtPath<T>(ContentSpec.Folder + "/" + address + ".asset");
+#else
+            Object asset = _preparedHandle.IsValid() ? _preparedHandle.WaitForCompletion() : null;
+            if (asset is T found) return found;
+            CrashReports.Step("prepare " + address + " failed");
+            Debug.LogWarning($"GameContent: chưa nạp được {address}");
+            if (_preparedHandle.IsValid()) Addressables.Release(_preparedHandle);
+            _preparedHandle = default;
+            _prepared = null;
+            return null;
+#endif
+        }
+
         static T Find<T>(string address) where T : Object
         {
 #if UNITY_EDITOR

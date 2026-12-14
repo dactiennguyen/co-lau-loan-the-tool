@@ -23,6 +23,11 @@ pub(crate) fn info_body(cat: &Catalog, counts: &[u32; 9]) -> Vec<u8> {
         .u64(r.price_min)
         .u64(r.price_max)
         .u8(r.listings_max)
+        // Bán bằng Ken (giao thức 17).
+        .u8(r.luong_enabled as u8)
+        .u64(r.luong_price_min)
+        .u64(r.luong_price_max)
+        .u8(r.luong_fee_percent)
         .into_bytes()
 }
 
@@ -55,6 +60,7 @@ pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
                 .u32(l.item.durability)
                 .u32(cat.max_durability(l.item.item_id))
                 .u64(l.price)
+                .u8(l.currency as u8)
                 .u64(l.expires_at);
             let it = &l.item;
             stat_lines(cat, w, it.item_id, it.roll, it.quality, it.plus)
@@ -88,8 +94,14 @@ pub mod client {
             .into_bytes()
     }
 
-    pub fn market_sell(slot: u8, qty: u16, price: u64) -> Vec<u8> {
-        Writer::new().u8(slot).u16(qty).u64(price).into_bytes()
+    /// `currency`: 0 Xu, 2 Ken (giao thức 17).
+    pub fn market_sell(slot: u8, qty: u16, price: u64, currency: u8) -> Vec<u8> {
+        Writer::new()
+            .u8(slot)
+            .u16(qty)
+            .u64(price)
+            .u8(currency)
+            .into_bytes()
     }
 
     pub fn listing_id(id: u64) -> Vec<u8> {
@@ -106,6 +118,10 @@ pub mod client {
         pub min_price: u64,
         pub max_price: u64,
         pub per_seller: u8,
+        pub luong_enabled: bool,
+        pub luong_min: u64,
+        pub luong_max: u64,
+        pub luong_percent: u8,
     }
 
     pub fn market_info(payload: &[u8]) -> Option<MarketInfo> {
@@ -120,6 +136,10 @@ pub mod client {
             min_price: rd.u64()?,
             max_price: rd.u64()?,
             per_seller: rd.u8()?,
+            luong_enabled: rd.flag()?,
+            luong_min: rd.u64()?,
+            luong_max: rd.u64()?,
+            luong_percent: rd.u8()?,
         };
         rd.done().then_some(info)
     }
@@ -137,6 +157,8 @@ pub mod client {
         pub durability: u32,
         pub max_durability: u32,
         pub price: u64,
+        /// 0 Xu, 2 Ken.
+        pub currency: u8,
         pub expires_at: u64,
         /// `(mã chỉ số it0, tổng)`.
         pub stats: Vec<(u8, u32)>,
@@ -173,6 +195,7 @@ pub mod client {
                 durability: rd.u32()?,
                 max_durability: rd.u32()?,
                 price: rd.u64()?,
+                currency: rd.u8()?,
                 expires_at: rd.u64()?,
                 stats: crate::packets::gear::client::read_stat_lines(&mut rd)?,
             });

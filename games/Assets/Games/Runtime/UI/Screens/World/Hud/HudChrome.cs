@@ -244,7 +244,8 @@ namespace Games.UI.Screens
         internal static InputField TextField(Transform parent, string name, string placeholder, int max, Rect r) =>
             TextField(parent, name, placeholder, max, r.x, r.y, r.width, r.height);
 
-        internal static float TextWidth(Text t) => t.preferredWidth / HudStageSpec.Scale;
+        /// <summary>Bề rộng chữ theo đơn vị sân khấu, không lệch theo tỉ lệ canvas lúc dựng (<see cref="UiKit.TextWidth"/>).</summary>
+        internal static float TextWidth(Text t) => UiKit.TextWidth(t);
 
         /// <summary>Đặt chữ xuống dòng ở (x, y) rộng w, trả chiều cao theo số dòng (Cẩm nang, Chat thế giới).</summary>
         internal static float WrapHeight(Text t, float x, float y, float w)
@@ -356,7 +357,7 @@ namespace Games.UI.Screens
             float iconSize = ListSpec.IconTab.IconSize)
         {
             Image tab = Tab(parent, label, active, x, y, w, h, click, out Text t);
-            float tw = t.preferredWidth / HudStageSpec.Scale, total = iconSize + ListSpec.IconTab.Gap + tw, x0 = (w - total) / 2;
+            float tw = TextWidth(t), total = iconSize + ListSpec.IconTab.Gap + tw, x0 = (w - total) / 2;
             UiKit.Img(tab.transform, "Icon", icon, x0, (h - iconSize) / 2, iconSize, iconSize);
             UiKit.Put(t.rectTransform, x0 + iconSize + ListSpec.IconTab.Gap, 0, tw + ListSpec.IconTab.LabelPad, h);
             t.alignment = TextAnchor.MiddleLeft;
@@ -550,7 +551,7 @@ namespace Games.UI.Screens
             foreach ((string label, Action act) bt in buttons)
             {
                 Text probe = UiKit.Txt(f, "Probe", bt.label, TextStyle.Body(InfoSpec.ProbeSize, Color.white, TextAnchor.MiddleCenter), 0, 0, InfoSpec.ProbeBox, InfoSpec.ProbeBox);
-                widths.Add(probe.preferredWidth / HudStageSpec.Scale + InfoSpec.ButtonPad);
+                widths.Add(TextWidth(probe) + InfoSpec.ButtonPad);
                 UnityEngine.Object.DestroyImmediate(probe.gameObject);
             }
             float total = gap * Mathf.Max(0, buttons.Count - 1);

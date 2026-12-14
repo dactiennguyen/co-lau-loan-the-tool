@@ -225,7 +225,7 @@ export function DonateStatsPage() {
           <Empty description="Chưa có giao dịch nào được gửi quà trong khoảng này" />
         )}
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          Chỉ tính giao dịch đã gửi quà (thư cảm ơn kèm <span style={{ color: GAME.currency.luong }}>Ken</span>), ngày
+          Chỉ tính giao dịch đã gửi quà (<span style={{ color: GAME.currency.luong }}>Ken</span> đã cộng hay đã gửi thư), ngày
           giờ Việt Nam. Khoảng dài hơn 62 ngày thì gom theo tháng. Đang chờ là mọi giao dịch cần xem, không theo khoảng
           chọn.
         </Typography.Text>

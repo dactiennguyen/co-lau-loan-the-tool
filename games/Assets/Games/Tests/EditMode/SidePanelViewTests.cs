@@ -80,5 +80,35 @@ namespace Games.Tests
                 Assert.AreEqual(Side.NameW, W(p.NameText.rectTransform), 1e-3);
             }
         }
+
+        // docs/app/battle-screen.md#thanh-máu-và-lớp-thưởng: Present mỗi khung chỉ đổi hai lớp máu khi lớp thưởng hay bề ngang đổi.
+        [Test]
+        public void Hp_layers_follow_bonus_and_width_changes()
+        {
+            BattleStage s = Open((int)Element.Fire, Element.Water);
+            SidePanelView p = s.Panel(0);
+            var f = new Fighter { Name = "a", Level = 15, Hp = 100, HpMax = 100, HpBonus = 2 };
+            p.Set(f, true);
+            Assert.IsTrue(p.HpUnderImage.enabled, "có lớp thưởng: lớp dưới hiện");
+            Assert.IsTrue(p.HpImage.enabled);
+            Assert.AreEqual(Side.HpW, W(p.HpImage.rectTransform), 1e-3);
+            p.Present();
+            Assert.IsTrue(p.HpUnderImage.enabled, "vẽ lại không đổi gì: giữ nguyên");
+            Assert.IsTrue(p.HpImage.enabled);
+
+            f.HpBonus = 0;
+            f.Hp = 50;
+            p.Set(f, true);
+            Assert.IsFalse(p.HpUnderImage.enabled, "hết lớp thưởng: tắt lớp dưới");
+            Assert.IsTrue(p.HpImage.enabled);
+            Assert.AreEqual(BattleGeometry.HpWidth(50, 100), W(p.HpImage.rectTransform), 1e-3);
+
+            f.Hp = 0;
+            p.Set(f, true);
+            Assert.IsFalse(p.HpImage.enabled, "hết máu, không lớp thưởng: không vẽ gì");
+            f.Hp = 30;
+            p.Set(f, true);
+            Assert.IsTrue(p.HpImage.enabled, "có máu lại: hiện lại");
+        }
     }
 }

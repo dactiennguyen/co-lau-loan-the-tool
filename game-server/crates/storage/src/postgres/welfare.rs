@@ -1,5 +1,5 @@
 //! Phúc lợi của `PgStore` (migration 0015; số lượt Lật hình may mắn trong ngày: 0030; Điểm năng động: 0031; giờ tự động: 0039;
-//! lượt mua tuần của cửa hàng: 0054; thưởng mốc Lật hình: 0062): đọc và
+//! lượt mua tuần của cửa hàng: 0054; thưởng mốc Lật hình: 0062; đổi điểm năng động lấy vật phẩm: 0067): đọc và
 //! ghi trong transaction của `update_player`.
 
 use sqlx::{PgConnection, Row};
@@ -49,6 +49,7 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 to_char(activity_week, 'YYYY-MM-DD') AS activity_week, activity_points,
                 activity_exchanged, to_char(activity_day, 'YYYY-MM-DD') AS activity_day,
                 activity_quests, activity_wins, activity_boss,
+                activity_spent, activity_items, activity_item_counts,
                 auto_bought_ms, to_char(auto_day, 'YYYY-MM-DD') AS auto_day, auto_free_used_ms,
                 to_char(shop_week, 'YYYY-MM-DD') AS shop_week, shop_bought,
                 lucky_event, lucky_event_flips, lucky_sent
@@ -83,6 +84,11 @@ pub(crate) async fn load(db_: &mut PgConnection, character_id: i64) -> Result<We
                 .get::<Option<String>, _>("activity_week")
                 .and_then(|d| Date::parse(&d)),
             points: r.get::<i32, _>("activity_points").max(0) as u32,
+            spent: r.get::<i32, _>("activity_spent").max(0) as u32,
+            items: from_ids(r.get("activity_items"))
+                .into_iter()
+                .zip(from_ids(r.get("activity_item_counts")))
+                .collect(),
             exchanged: r.get("activity_exchanged"),
             day: r
                 .get::<Option<String>, _>("activity_day")
@@ -122,10 +128,11 @@ pub(crate) async fn save(
               online_day, online_secs, online_claimed, lucky_day, lucky_flips,
               activity_week, activity_points, activity_exchanged, activity_day, activity_quests,
               activity_wins, activity_boss, auto_bought_ms, auto_day, auto_free_used_ms,
-              shop_week, shop_bought, lucky_event, lucky_event_flips, lucky_sent)
+              shop_week, shop_bought, lucky_event, lucky_event_flips, lucky_sent,
+              activity_spent, activity_items, activity_item_counts)
          VALUES ($1, $2, $3, $4, $5, $6::date, $7, $8, $9::date, $10,
                  $11::date, $12, $13, $14::date, $15, $16, $17, $18, $19::date, $20,
-                 $21::date, $22, $23, $24, $25)
+                 $21::date, $22, $23, $24, $25, $26, $27, $28)
          ON CONFLICT (character_id) DO UPDATE
          SET checkin_month = $2, checkin_days = $3, month_claimed = $4, level_claimed = $5,
              online_day = $6::date, online_secs = $7, online_claimed = $8, lucky_day = $9::date,
@@ -134,6 +141,7 @@ pub(crate) async fn save(
              activity_wins = $16, activity_boss = $17, auto_bought_ms = $18, auto_day = $19::date,
              auto_free_used_ms = $20, shop_week = $21::date, shop_bought = $22,
              lucky_event = $23, lucky_event_flips = $24, lucky_sent = $25,
+             activity_spent = $26, activity_items = $27, activity_item_counts = $28,
              updated_at = now()",
     )
     .bind(character_id)
@@ -162,6 +170,9 @@ pub(crate) async fn save(
     .bind(w.lucky_event.min(i64::MAX as u64) as i64)
     .bind(w.lucky_event_flips.min(i32::MAX as u32) as i32)
     .bind(ids(&w.lucky_sent))
+    .bind(a.spent.min(i32::MAX as u32) as i32)
+    .bind(ids(&a.items.iter().map(|&(i, _)| i).collect::<Vec<_>>()))
+    .bind(ids(&a.items.iter().map(|&(_, n)| n).collect::<Vec<_>>()))
     .execute(db_)
     .await
     .map_err(db)?;

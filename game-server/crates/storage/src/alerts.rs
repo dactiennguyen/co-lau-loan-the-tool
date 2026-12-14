@@ -2,8 +2,8 @@
 //! khoảng gần nhất theo chỉ mục `at`, gom trong database) và bảng `alerts`. Luật, ngưỡng: `core::alerts`.
 
 use game_core::alerts::{
-    Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet, PaceGroup, PlayRun,
-    RatedGroup, RejectSum, Severity,
+    Alert, AlertRule, AlertStatus, EarlySum, ExpGain, Found, GapStat, IpTrade, MoneyNet,
+    NoDeviceSum, PaceGroup, PlayRun, RatedGroup, RejectSum, Severity,
 };
 
 use crate::history::HistoryPage;
@@ -85,6 +85,29 @@ pub trait AlertStore: Send + Sync {
         auto_min_actions: u32,
         auto_ms: u32,
     ) -> BoxFuture<'_, Result<Vec<PaceGroup>, StoreError>>;
+    /// Nước tới sớm (cột `early`, migration 0065) của các trận kết thúc từ `since`, gom theo nhân vật; chỉ nhân vật có từ
+    /// `min_early` nước sớm trở lên (≥ 1).
+    fn alert_early(
+        &self,
+        since: u64,
+        min_early: u32,
+    ) -> BoxFuture<'_, Result<Vec<EarlySum>, StoreError>>;
+    /// Khoảng nghỉ giữa các trận tay (không bật tự động; dòng trước migration 0047 không tính) kết thúc từ `since`
+    /// (`core::alerts::gap_stats`: bắt đầu = `at − ms`, chỉ lần nghỉ 0–`max_ms`); chỉ nhân vật có từ `min_gaps` lần nghỉ.
+    fn alert_gaps(
+        &self,
+        since: u64,
+        max_ms: u64,
+        min_gaps: u32,
+    ) -> BoxFuture<'_, Result<Vec<GapStat>, StoreError>>;
+    /// Nhân vật có từ `min_battles` trận tay kết thúc từ `since` mà báo cáo thiết bị gần nhất (`device_reports.at`) không
+    /// có hay trước `report_since`.
+    fn alert_no_device(
+        &self,
+        since: u64,
+        min_battles: u32,
+        report_since: u64,
+    ) -> BoxFuture<'_, Result<Vec<NoDeviceSum>, StoreError>>;
     /// Bước đi bị chặn (Nhật ký `move_reject`) từ `since`, gom theo nhân vật.
     fn alert_rejects(&self, since: u64) -> BoxFuture<'_, Result<Vec<RejectSum>, StoreError>>;
     /// Đoạn đánh liền dài nhất (`core::alerts::play_runs`, trận bắt đầu = `at − ms`) của mỗi nhân vật, chỉ các trận

@@ -39,19 +39,33 @@ fn hero(map: u16, ring: Option<(u32, u32)>) -> Player {
 #[test]
 fn floors_and_rings_follow_the_original() {
     let cat = Catalog::builtin();
-    let floors: Vec<_> = [18, 19, 20, 21, 15, 22, 24, 1]
+    // Tầng 5, 6 (M22, M23, nhẫn 748, 749) là của bản làm lại (12/12); game gốc có 4 tầng.
+    let floors: Vec<_> = [18, 19, 20, 21, 22, 23, 15, 24, 1]
         .iter()
         .map(|&m| floor(&cat, m))
         .collect();
     assert_eq!(
         floors,
-        [Some(1), Some(2), Some(3), Some(4), None, None, None, None]
+        [
+            Some(1),
+            Some(2),
+            Some(3),
+            Some(4),
+            Some(5),
+            Some(6),
+            None,
+            None,
+            None
+        ]
     );
-    let tiers: Vec<_> = [375, 402, 405, 408, 372]
+    let tiers: Vec<_> = [375, 402, 405, 408, 748, 749, 372]
         .iter()
         .map(|&i| ring_tier(&cat, i))
         .collect();
-    assert_eq!(tiers, [Some(1), Some(2), Some(3), Some(4), None]);
+    assert_eq!(
+        tiers,
+        [Some(1), Some(2), Some(3), Some(4), Some(5), Some(6), None]
+    );
 }
 
 #[test]
@@ -73,8 +87,13 @@ fn fighting_needs_a_ring_of_that_floor_or_higher_with_durability() {
     for map in 18..=21 {
         assert_eq!(check(&cat, &t4, map), Ok(()), "M{map}");
     }
-    // Ngoài Luyện Ngục (cả Cổng Luyện Ngục, Luyện Ngục 5, 6 và Hang Bạch Hổ) không cần nhẫn.
-    for map in [1, 15, 22, 23, 24] {
+    assert_eq!(check(&cat, &t4, 22), Err(need_ring(5)));
+    let t6 = hero(23, Some((749, 1)));
+    for map in 18..=23 {
+        assert_eq!(check(&cat, &t6, map), Ok(()), "M{map}");
+    }
+    // Ngoài Luyện Ngục (cả Cổng Luyện Ngục và Hang Bạch Hổ) không cần nhẫn.
+    for map in [1, 15, 24] {
         assert_eq!(check(&cat, &hero(map, None), map), Ok(()), "M{map}");
     }
 }
@@ -250,12 +269,17 @@ fn own_drop_bands_replace_the_level_band_for_floor_mobs_only() {
             .map(|r| (r.items.clone(), r.chance, r.unlocked))
             .collect::<Vec<_>>()
     };
-    // world.toml: quái Luyện Ngục rơi theo bảng riêng (có Linh Châu, bảng chung không có), quái ngoài theo bảng chung.
+    // world.toml: quái Luyện Ngục rơi theo bảng riêng, quái ngoài theo bảng chung. Bảng riêng chủ game chọn (admin
+    // production 12/12) không còn Linh Châu (trước đó có, bảng chung không có): so với chính quái đó khi M18 không còn
+    // là tầng Luyện Ngục (rơi theo bảng chung cùng cấp).
     let out_shared = rows(&cat, outside);
     let ln_toml = rows(&cat, ln);
     assert!(!cat.luyen_nguc.drop_bands.is_empty() && !out_shared.is_empty());
+    let mut plain = cat.clone();
+    plain.luyen_nguc.floors.clear();
+    let ln_shared = rows(&plain, ln);
     assert!(
-        ln_toml.iter().any(|(items, _, _)| items.contains(&18)),
+        !ln_toml.is_empty() && !ln_shared.is_empty() && ln_toml != ln_shared,
         "{ln_toml:?}"
     );
     assert!(cat

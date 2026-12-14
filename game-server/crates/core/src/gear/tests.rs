@@ -25,7 +25,33 @@ fn r(stat: Stat, min: u32, max: u32) -> StatRange {
     }
 }
 
+/// Hệ số phẩm chất của game gốc (Thường, Hiếm, Quý, Sử Thi) [Đo: 638/638 bản ghi]. world.toml giờ là số chủ game chọn
+/// (admin production 12/12: [100, 110, 120, 130]); test cơ chế và số đo trên đồ Hiếm đặt lại bảng này cho dễ đọc.
+const GOC_QUALITY: [u32; 4] = [100, 100, 115, 130];
+
+/// Bộ cùng hệ và thưởng đúng hệ như world.toml trước 12/12 (bậc 4 món +8%, bậc 6 món +4%; đúng hệ Quý, Sử Thi +5%), để
+/// test cơ chế không theo số chủ game chọn (admin production 12/12: bậc 2/4/6 món +2/4/6%, Sử Thi đúng hệ +10%).
+fn old_sets(mut cat: Catalog) -> Catalog {
+    cat.gear.sets = vec![
+        SetTier {
+            need: 4,
+            attack_percent: 8,
+            hp_percent: 8,
+            min_quality: 2,
+        },
+        SetTier {
+            need: 6,
+            attack_percent: 4,
+            hp_percent: 4,
+            min_quality: 2,
+        },
+    ];
+    cat.gear.element_match_percent = [0, 0, 5, 5];
+    cat
+}
+
 fn with_kind(mut cat: Catalog) -> Catalog {
+    cat.gear.quality_percent = GOC_QUALITY;
     cat.gear
         .kinds
         .retain(|k| !(k.slot == EquipSlot::Weapon && k.tier == 51));
@@ -127,6 +153,7 @@ fn quality_scales_every_line() {
 #[test]
 fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent() {
     let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     cat.gear.plus = vec![PlusRow {
         tier: 51,
         stat: Stat::Defense,
@@ -149,8 +176,10 @@ fn plus_uses_the_table_then_continues_the_last_step_and_falls_back_to_20_percent
 
 #[test]
 fn builtin_plus_table_matches_the_measured_tier_51_items() {
-    // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6.
-    let cat = Catalog::builtin();
+    // Đo MN1 (30/11): 6 món bậc 51 phẩm chất 1, +6 (s2c/9) và +7 (s2c/1258). Gốc = tổng +6 trừ bảng ở +6. Đồ Hiếm game
+    // gốc ×100%; world.toml giờ ×110% (chủ game chọn, admin production 12/12) nên đặt lại hệ số game gốc.
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     let worn: [(Stat, u32, u32); 9] = [
         (Stat::Defense, 43, 50), // Vòng Anh Hùng
         (Stat::Agility, 47, 54), // Vòng Anh Hùng, dòng phụ
@@ -173,18 +202,24 @@ fn builtin_plus_table_matches_the_measured_tier_51_items() {
         .find(|k| k.slot == EquipSlot::Shoes && k.tier == 51)
         .unwrap();
     let hp = shoes.pool.iter().find(|r| r.stat == Stat::Hp).unwrap();
-    assert!((hp.min..=hp.max).contains(&(483 - 255)));
+    // Chủ game chọn (admin production, chép về 13/12) sinh lực Giày bậc 51 64–128 (12/12: 81–162); game gốc [Đo] 157–228,
+    // chứa gốc 483 − 255 = 228 của Giày Anh Hùng.
+    assert_eq!((hp.min, hp.max), (64, 128));
 }
 
-/// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt 11/12).
+/// `v` × 1,3 làm tròn nửa lên (luật bậc 151, project đặt).
 fn x13(v: u32) -> u32 {
     (v * 13 + 5) / 10
 }
 
 #[test]
-fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
-    // Project đặt 11/12 (chủ game): vũ khí cấp 151 bốc như vũ khí 101, mọi khoảng × 1,3, cùng 3 dòng phụ; +N = bậc 101 × 1,3.
-    let cat = Catalog::builtin();
+fn tier_151_weapons_roll_the_owners_ranges() {
+    // Vũ khí cấp 151 bốc như vũ khí 101, cùng số dòng phụ và bộ chỉ số phụ; +N = bậc 101 × 1,3 (project đặt). Khoảng chính
+    // và phụ là số chủ game chọn (admin production, chép về 13/12): tấn công 37–51, phụ 24–48, chí mạng 4–7 (project đặt
+    // trước đó: × 1,3 của bậc 101 game gốc, tấn công 29–49). Số bốc so với khoảng của bảng nên dùng hệ số Hiếm game gốc
+    // ×100% (world.toml: ×110%, chủ game chọn).
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
     let find = |tier| {
         cat.gear
             .kinds
@@ -194,22 +229,17 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
     };
     let (k101, k151) = (find(101), find(151));
     assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
-    assert_eq!(
-        (k151.main.min, k151.main.max),
-        (x13(k101.main.min), x13(k101.main.max))
-    );
-    assert_eq!((k151.main.min, k151.main.max), (29, 49));
+    assert_eq!((k151.main.min, k151.main.max), (37, 51));
     assert_eq!(k151.pool.len(), k101.pool.len());
     for (a, b) in k101.pool.iter().zip(&k151.pool) {
         assert_eq!((b.stat, b.weight, b.always), (a.stat, a.weight, a.always));
-        assert_eq!((b.min, b.max), (x13(a.min), x13(a.max)), "{:?}", a.stat);
+        let want = if b.stat == Stat::Crit {
+            (4, 7)
+        } else {
+            (24, 48)
+        };
+        assert_eq!((b.min, b.max), want, "{:?}", a.stat);
     }
-    // Chỉ vũ khí có bậc 151: món ô khác cấp cao vẫn theo bậc 101.
-    assert!(cat
-        .gear
-        .kinds
-        .iter()
-        .all(|k| k.tier != 151 || k.slot == EquipSlot::Weapon));
     for p101 in cat.gear.plus.iter().filter(|p| p.tier == 101) {
         let p151 = cat
             .gear
@@ -245,7 +275,7 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
             let base = base_lines(&cat, id, roll, 1);
             assert_eq!(base.len(), 4);
             assert_eq!(base[0].0, Stat::Attack);
-            assert!((29..=49).contains(&base[0].1), "{base:?}");
+            assert!((37..=51).contains(&base[0].1), "{base:?}");
             for &(s, v) in &base[1..] {
                 let r = k151.pool.iter().find(|r| r.stat == s).unwrap();
                 assert!((r.min..=r.max).contains(&v), "{s:?} {v}");
@@ -255,6 +285,158 @@ fn tier_151_weapons_roll_the_tier_101_ranges_times_1_3() {
             assert_eq!(epic[0].plus, (345 * 130 + 50) / 100);
         }
     }
+}
+
+#[test]
+fn tier_151_set_gear_rolls_the_owners_ranges() {
+    // Nón, Áo, Giày, Nhẫn, Dây chuyền cấp 151 (48 món 750–797 của 6 bộ 151) bốc theo bảng bậc 151 của ô đó: cùng chỉ số
+    // chính, số dòng phụ và bộ chỉ số phụ như bậc 101. Số là của chủ game (admin production, chép về 13/12): chính và phụ
+    // dưới đây (stat, min, max), không dòng always (project đặt trước đó: × 1,3 của bậc 101 game gốc). Số bốc so với
+    // khoảng của bảng: hệ số Hiếm game gốc ×100%.
+    let mut cat = Catalog::builtin();
+    cat.gear.quality_percent = GOC_QUALITY;
+    let owner151 = |slot| -> Vec<(Stat, u32, u32)> {
+        use Stat::*;
+        match slot {
+            EquipSlot::Hat => vec![
+                (Hp, 140, 281),
+                (Power, 16, 31),
+                (Inner, 16, 31),
+                (Agility, 16, 31),
+                (Vitality, 16, 31),
+            ],
+            EquipSlot::Armor => vec![
+                (Hp, 281, 562),
+                (Power, 16, 21),
+                (Inner, 16, 21),
+                (Agility, 16, 21),
+                (Vitality, 16, 21),
+            ],
+            EquipSlot::Shoes => vec![
+                (Agility, 16, 31),
+                (Hp, 140, 281),
+                (Vitality, 16, 31),
+                (Inner, 16, 31),
+                (Power, 16, 31),
+                (Crit, 4, 7),
+            ],
+            EquipSlot::Ring => vec![
+                (Crit, 3, 5),
+                (Hp, 281, 421),
+                (Power, 31, 47),
+                (Inner, 31, 47),
+                (Agility, 31, 47),
+                (Vitality, 31, 47),
+            ],
+            _ => vec![
+                (Crit, 4, 7),
+                (Hp, 281, 421),
+                (Power, 31, 47),
+                (Inner, 31, 47),
+                (Agility, 31, 47),
+                (Vitality, 31, 47),
+            ],
+        }
+    };
+    let find = |slot, tier| {
+        cat.gear
+            .kinds
+            .iter()
+            .find(|k| k.slot == slot && k.tier == tier)
+            .unwrap_or_else(|| panic!("thiếu {slot:?} bậc {tier}"))
+    };
+    let slots = [
+        (EquipSlot::Hat, (25, 38)),
+        (EquipSlot::Armor, (33, 48)),
+        (EquipSlot::Shoes, (25, 38)),
+        (EquipSlot::Ring, (27, 40)),
+        (EquipSlot::Necklace, (27, 40)),
+    ];
+    for (slot, main) in slots {
+        let (k101, k151) = (find(slot, 101), find(slot, 151));
+        assert_eq!((k151.main.stat, k151.subs), (k101.main.stat, k101.subs));
+        assert_eq!((k151.main.min, k151.main.max), main, "{slot:?}");
+        let want = owner151(slot);
+        assert_eq!(k151.pool.len(), want.len(), "{slot:?}");
+        for (&(stat, min, max), (a, b)) in want.iter().zip(k101.pool.iter().zip(&k151.pool)) {
+            assert_eq!((b.stat, b.always), (stat, false), "{slot:?}");
+            assert_eq!(a.stat, stat, "{slot:?}: bộ phụ như bậc 101");
+            assert_eq!((b.min, b.max), (min, max), "{slot:?} {stat:?}");
+        }
+    }
+    // Mọi ô trang bị có bậc 151, trừ cánh và thú cưng (bảng riêng).
+    let tier151: Vec<EquipSlot> = cat
+        .gear
+        .kinds
+        .iter()
+        .filter(|k| k.tier == 151)
+        .map(|k| k.slot)
+        .collect();
+    assert_eq!(tier151.len(), 6, "{tier151:?}");
+
+    // Nhẫn Luyện Ngục 748, 749 (cấp 151) vẫn cố định: không bốc theo bậc 151.
+    for id in [748, 749] {
+        assert!(!rollable(&cat, id), "món {id}");
+        let item = cat.item(id).unwrap();
+        assert_eq!(base_lines(&cat, id, 12345, 1), base_lines(&cat, id, 0, 1));
+        assert!(item.equip.as_ref().unwrap().fixed);
+    }
+
+    let mut ids = 0;
+    for id in 750..=797u32 {
+        let item = cat.item(id).unwrap_or_else(|| panic!("thiếu món {id}"));
+        let eq = item.equip.clone().unwrap();
+        let (slot, _) = slots[[0, 0, 1, 1, 2, 2, 3, 4][(id - 750) as usize % 8]];
+        assert_eq!((eq.slot, eq.level), (slot, 151), "món {id}");
+        let gender = [
+            Some(0),
+            Some(1),
+            Some(0),
+            Some(1),
+            Some(0),
+            Some(1),
+            None,
+            None,
+        ][(id - 750) as usize % 8];
+        assert_eq!(eq.gender, gender, "món {id}");
+        assert_eq!((eq.durability, eq.hammers), (300, 5), "món {id}");
+        assert_eq!(tier(&cat, &eq), 151);
+        assert!(rollable(&cat, id));
+        assert_eq!(crate::smith::item_plus_cap(&cat, item, 151), 16);
+        let k = find(slot, 151);
+        let range = |s: Stat| {
+            std::iter::once(&k.main)
+                .chain(&k.pool)
+                .find(|r| r.stat == s)
+                .unwrap_or_else(|| panic!("món {id}: {s:?} không có trong bảng"))
+        };
+        // Mã 0 (quà): chính + 2 phụ, chỉ số ghi sẵn của món (giữa khoảng × 1,3 cũ, chưa theo khoảng chủ game chọn 13/12),
+        // nên chỉ kiểm chỉ số có trong bảng.
+        let fixed = base_lines(&cat, id, 0, 1);
+        assert_eq!(fixed.len(), 3, "món {id}: {fixed:?}");
+        assert!(
+            fixed.iter().any(|&(s, _)| s == k.main.stat),
+            "món {id}: {fixed:?}"
+        );
+        for &(s, _) in &fixed {
+            range(s);
+        }
+        for roll in 1..=100u32 {
+            let base = base_lines(&cat, id, roll, 1);
+            assert_eq!(base.len(), 3, "món {id}");
+            assert_eq!(base[0].0, k.main.stat);
+            for &(s, v) in &base {
+                let r = range(s);
+                assert!((r.min..=r.max).contains(&v), "món {id} {s:?} {v}");
+            }
+            // Dòng always luôn có.
+            for a in k.pool.iter().filter(|r| r.always) {
+                assert!(base.iter().any(|&(s, _)| s == a.stat), "món {id}: {base:?}");
+            }
+        }
+        ids += 1;
+    }
+    assert_eq!(ids, 48);
 }
 
 #[test]
@@ -442,7 +624,7 @@ fn huge_plus_values_are_refused_and_never_wrap() {
 
 #[test]
 fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
-    let cat = Catalog::builtin();
+    let cat = old_sets(Catalog::builtin());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;
@@ -469,7 +651,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
         (5, true, 4, 4, true)
     );
     assert_eq!((b.set_attack_percent, b.set_hp_percent), (8, 8));
-    // Bậc 6 món của mặc định: món tính vào cả hai bậc, bậc đang chạy là 4.
+    // Bậc 6 món của bảng cũ: món tính vào cả hai bậc, bậc đang chạy là 4.
     let needs: Vec<(u8, u8)> = b.tiers.iter().map(|t| (t.need, t.count)).collect();
     assert_eq!(needs, vec![(4, 4), (6, 4)]);
     assert_eq!(b.active_need, 4);
@@ -499,7 +681,7 @@ fn bonus_tells_the_detail_window_about_the_element_and_the_set() {
 /// một món khác hệ đếm món cùng hệ nhân vật, luôn tắt.
 #[test]
 fn only_items_of_the_character_element_make_a_set() {
-    let cat = Catalog::builtin();
+    let cat = old_sets(Catalog::builtin());
     let id = weapon51(&cat);
     let mut p = Player::default();
     p.character.element = 2;
@@ -711,4 +893,19 @@ fn every_wing_gets_a_roll_and_its_lines_count_in_stats() {
         (want.absorb, want.pierce, want.block, want.revive),
         "đúng số trên món, không thưởng đúng hệ"
     );
+}
+
+/// Số ngẫu nhiên trong dải mã bốc do công thức đặt bỏ byte cao, không dồn về một mã; số dưới dải giữ nguyên.
+#[test]
+fn plain_rolls_stay_out_of_the_set_range_without_collapsing() {
+    assert_eq!(plain_roll(0), 1);
+    assert_eq!(plain_roll(5), 5);
+    assert_eq!(plain_roll(SET_ROLL - 1), SET_ROLL - 1);
+    assert_eq!(plain_roll(SET_ROLL), 1);
+    assert_eq!(plain_roll(0xFFFF_FF01), 0x00FF_FF01);
+    let high: std::collections::HashSet<u32> = (0..1000u32)
+        .map(|i| plain_roll(SET_ROLL + i * 4099))
+        .collect();
+    assert_eq!(high.len(), 1000);
+    assert!(high.iter().all(|&r| r != 0 && r < SET_ROLL));
 }

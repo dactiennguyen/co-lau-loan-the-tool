@@ -6,6 +6,15 @@ use crate::rng::Rng;
 
 const EGG: u32 = 10003;
 
+/// Dữ liệu dựng sẵn với bảng `[[open]]` trong code (`open::defaults`: Trứng Gà, Linh Điểu đo; trứng khác, rương suy luận
+/// 04/12). `[[open]]` của world.toml giờ là bảng chủ game chọn (admin production 12/12, Trứng Gà ra Xu thay Búa…), nên
+/// test cơ chế và số đo dùng bảng trong code.
+fn code_tables() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.opens = crate::open::defaults();
+    cat
+}
+
 fn with_egg(_cat: &Catalog, xu_khoa: u64) -> Player {
     let mut p = Player {
         character: Character {
@@ -49,13 +58,15 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (722, 0, Currency::Xu),
             (744, 0, Currency::Xu),
             (745, 0, Currency::Xu),
+            (746, 0, Currency::Xu),
+            (747, 0, Currency::Xu),
         ]
     );
 }
 
 #[test]
 fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
-    let cat = Catalog::builtin();
+    let cat = code_tables();
     let mut p = with_egg(&cat, 1000);
     let mut out = Outcome::default();
     // dice.0 = 0: phần quà đầu (Xu khóa 250–400), dice.1 = 77: 250 + 77.
@@ -163,7 +174,7 @@ fn refusals_change_nothing() {
 
 #[test]
 fn a_thousand_eggs_give_the_measured_mix() {
-    let cat = Catalog::builtin();
+    let cat = code_tables();
     let o = def(&cat, EGG).unwrap();
     let mut rng = Rng::new(7);
     let n = 20_000;
@@ -223,19 +234,21 @@ fn the_project_tables_load_as_documented() {
     let cat = Catalog::builtin();
     assert!(cat.problems().is_empty(), "{:?}", cat.problems());
     // Bảng suy luận 04/12 (docs/rules/open.md#bảng-suy-luận): trứng khớp các lần đo (Thần Ưng 1–2, Phượng Hoàng 2 Đá cấp 6).
+    // Trứng Thần Ưng (5): chủ game chọn (admin production 12/12) Đá cấp 6 30%; bảng suy luận 62%.
     let first = |item| shares(&cat, item)[0];
-    assert_eq!(first(5), (416, 1, 2, 62));
+    assert_eq!(first(5), (416, 1, 2, 30));
     assert_eq!(first(6), (416, 2, 5, 55));
     assert_eq!(first(12), (417, 2, 3, 55));
     for item in [5, 6, 12] {
         let total: u64 = shares(&cat, item).iter().map(|s| s.3).sum();
         assert!((97..=100).contains(&total), "trứng {item}: {total}%");
     }
+    // Bình Huyết Linh (17): chủ game chọn (admin production 12/12) 1–2 bình; bảng suy luận 15–30.
     assert_eq!(
         shares(&cat, 17),
         [
-            (9, 15, 30, 40),
-            (10, 15, 30, 40),
+            (9, 1, 2, 40),
+            (10, 1, 2, 40),
             (13, 1, 1, 10),
             (14, 1, 1, 10)
         ]
@@ -264,9 +277,22 @@ fn the_project_tables_load_as_documented() {
             }
         }
     }
-    // Rương thú cưng (project đặt 11/12): mặc định cả hai ra Thú cưng Slime 100%.
-    assert_eq!(shares(&cat, 744), [(423, 1, 1, 100)]);
-    assert_eq!(shares(&cat, 745), [(423, 1, 1, 100)]);
+    // Rương thú cưng: chủ game chọn (admin production 12/12) mỗi rương ba thú chia đều; project đặt 11/12 cả hai ra Thú
+    // cưng Slime 100%.
+    assert_eq!(
+        shares(&cat, 744),
+        [(423, 1, 1, 33), (424, 1, 1, 33), (425, 1, 1, 33)]
+    );
+    assert_eq!(
+        shares(&cat, 745),
+        [(733, 1, 1, 33), (627, 1, 1, 33), (630, 1, 1, 33)]
+    );
+    // Rương cánh (project đặt 11/12): Phi Vũ chia đều Cánh Tiên / Cánh Quỷ, Thiên Dực chia đều ba cánh vẽ mới.
+    assert_eq!(shares(&cat, 746), [(393, 1, 1, 50), (396, 1, 1, 50)]);
+    assert_eq!(
+        shares(&cat, 747).iter().map(|s| s.0).collect::<Vec<_>>(),
+        [734, 735, 736]
+    );
     // Chỉ hai rương thú cưng ra thú cưng.
     for o in cat.opens.iter().filter(|o| ![744, 745].contains(&o.item)) {
         for g in &o.gifts {
@@ -286,9 +312,13 @@ fn the_project_tables_load_as_documented() {
 #[test]
 fn a_pet_chest_gives_one_locked_pet() {
     let cat = Catalog::builtin();
+    // Bảng chủ game chọn (admin production 12/12): 744 Slime / Chồn nhỏ / Dơi nhỏ, 745 Kim Thiềm / Linh Điểu / Thần Long,
+    // phần 3334 / 3333 / 3333.
     for (chest, dice, pet, name) in [
         (744, 0, 423, "Thú cưng Slime"),
-        (745, 7, 423, "Thú cưng Slime"),
+        (744, 3_334, 424, "Thú cưng Chồn nhỏ"),
+        (745, 7, 733, "Thú cưng Kim Thiềm"),
+        (745, 9_999, 630, "Thú cưng Thần Long"),
     ] {
         let mut p = holding(chest, 1, 0, 1);
         let mut out = Outcome::default();
@@ -304,6 +334,32 @@ fn a_pet_chest_gives_one_locked_pet() {
                 item: name.into()
             })
         );
+    }
+}
+
+#[test]
+fn a_wing_chest_gives_one_locked_wing_with_rolled_lines() {
+    let cat = Catalog::builtin();
+    assert!(cat.gear.wing.lines > 0);
+    for (chest, dice, wing) in [
+        (746, 0, 393),
+        (746, 1, 396),
+        (747, 0, 734),
+        (747, 1, 735),
+        (747, 2, 736),
+    ] {
+        let mut p = holding(chest, 51, 0, 1);
+        let mut out = Outcome::default();
+        let got = open(&cat, &mut p, 0, (dice, 0, 0), &mut out).unwrap();
+        assert_eq!((got.gift, got.qty, got.fee), (wing, 1, 0), "hộp {chest}");
+        let b = p.bag.iter().find(|b| b.item_id == wing).unwrap();
+        assert_eq!((b.qty, b.locked), (1, true));
+        assert_eq!(
+            crate::gear::wing_lines(&cat.gear.wing, b.roll, 0).len(),
+            cat.gear.wing.lines as usize,
+            "cánh từ hộp {chest} phải có đủ dòng"
+        );
+        assert_eq!(items::count(&p.bag, chest), 0);
     }
 }
 
@@ -496,12 +552,31 @@ fn without_open(text: &str) -> String {
     out
 }
 
-/// Bảng trong code (`open::defaults`) và `[[open]]` của `data/world.toml` giống hệt nhau; bộ cùng hệ cũng vậy.
+/// Bảng trong code (`open::defaults`) và `[[open]]` của `data/world.toml` cùng các hộp, cùng thứ tự; khác ở các hộp chủ game
+/// chỉnh (admin production 12/12): Trứng Gà, Trứng Linh Điểu, Trứng Thần Ưng, Bình Huyết Linh, hai rương thú cưng. Bộ cùng
+/// hệ của world.toml cũng là số chủ game chọn (2/4/6 món +2/4/6%, chỉ Sử Thi); trong code 4 món +8%, 6 món +4%.
 #[test]
 fn the_builtin_world_uses_the_code_tables() {
     let cat = Catalog::builtin();
-    assert_eq!(cat.opens, crate::open::defaults());
-    assert_eq!(cat.gear.sets, crate::gear::GearRules::default().sets);
+    let code = crate::open::defaults();
+    let ids = |v: &[OpenDef]| v.iter().map(|o| o.item).collect::<Vec<_>>();
+    assert_eq!(ids(&cat.opens), ids(&code));
+    let changed: Vec<u32> = cat
+        .opens
+        .iter()
+        .zip(&code)
+        .filter(|(a, b)| a != b)
+        .map(|(a, _)| a.item)
+        .collect();
+    assert_eq!(changed, [10003, 10004, 5, 17, 744, 745]);
+    let sets: Vec<(u8, u32, u32, u8)> = cat
+        .gear
+        .sets
+        .iter()
+        .map(|t| (t.need, t.attack_percent, t.hp_percent, t.min_quality))
+        .collect();
+    assert_eq!(sets, [(2, 2, 2, 3), (4, 4, 4, 3), (6, 6, 6, 3)]);
+    assert_ne!(cat.gear.sets, crate::gear::GearRules::default().sets);
 }
 
 /// Không khai `[[open]]`: server dùng bảng trong code; khai `open = []`: không món nào đập được.
@@ -545,7 +620,7 @@ fn eggs_bag(eggs: u16, more: u16, fill: u8, xu_khoa: u64) -> Player {
 
 #[test]
 fn opening_many_rolls_each_egg_and_sums_the_gifts() {
-    let cat = Catalog::builtin();
+    let cat = code_tables();
     // 2 quả ở ô 0, 2 quả ở ô 41: hết ô 0 thì lấy tiếp ô 41.
     let mut p = eggs_bag(2, 2, 0, 2_000);
     let mut out = Outcome::default();
@@ -631,7 +706,7 @@ fn opening_many_needs_the_whole_fee_first() {
 
 #[test]
 fn a_full_bag_stops_opening_many_and_keeps_the_rest() {
-    let cat = Catalog::builtin();
+    let cat = code_tables();
     // 42 ô: trứng + 38 ô đá, còn 3 ô trống. Quả đầu ra Búa vào ô mới, còn 2 ô: quả thứ hai thiếu chỗ.
     let mut p = eggs_bag(5, 0, 38, 10_000);
     let mut out = Outcome::default();
@@ -707,9 +782,9 @@ fn free_chests_open_many_with_the_open_line() {
     );
 }
 
-/// Trứng Gà với quà thứ hai (Búa Sửa Chữa) đổi thành `count` cái và tỉ lệ khoá `lock_rate`.
+/// Trứng Gà (bảng trong code) với quà thứ hai (Búa Sửa Chữa) đổi thành `count` cái và tỉ lệ khoá `lock_rate`.
 fn egg_with_lock(lock_rate: Option<u16>, count: u32) -> Catalog {
-    let mut cat = Catalog::builtin();
+    let mut cat = code_tables();
     let o = cat.opens.iter_mut().find(|o| o.item == EGG).unwrap();
     o.gifts[1].min = count;
     o.gifts[1].max = count;

@@ -85,7 +85,23 @@ async fn the_elements_key_edits_numbers_keeps_names_and_warns_on_start() {
 
 #[tokio::test]
 async fn the_item_groups_key_refuses_dropping_a_group_in_use_and_the_picker_follows() {
-    let (shared, app) = builtin_app();
+    // Bảng rơi của world.toml (chủ game chọn, admin production 12/12) liệt kê từng món, không nhóm nào trỏ tới
+    // `[[item_group]]`: cho nhóm đầu bảng rơi cấp 1–20 trỏ tới `nguyen_lieu_1`, nhóm đầu bảng rơi Luyện Ngục đầu trỏ tới
+    // `linh_chau`, như world.toml trước 12/12.
+    fn point(g: &mut game_core::ground::ChestGroup, key: &str) {
+        g.entries.clear();
+        g.items.clear();
+        g.gear_level = None;
+        g.item_group = Some(key.into());
+    }
+    let mut cat = Catalog::builtin();
+    point(&mut cat.drop_bands[0].chests[0].groups[0], "nguyen_lieu_1");
+    point(
+        &mut cat.luyen_nguc.drop_bands[0].chests[0].groups[0],
+        "linh_chau",
+    );
+    let shared = Shared::new(Arc::new(MemoryStore::default())).with_catalog(cat);
+    let app = app_with(shared.clone(), None);
     let path = "/api/v1/admin/config/item_groups";
     let r = get(&app, path).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);

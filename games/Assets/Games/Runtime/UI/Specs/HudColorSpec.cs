@@ -10,8 +10,9 @@ namespace Games.UI.Specs
 
         public const uint QuestHint = 0xD1D1D1;
 
-        public const uint SliderMark = 0x5A6A80;
-        public const uint SegmentSelected = 0x3A2400;
+        /// <summary>Chữ thường và chữ mốc của Cài đặt / Cài đặt trận: nâu trung tính, để màu xanh chỉ còn ở khung và nút.</summary>
+        public const uint SettingsInk = 0x40352B, SliderMark = 0x7A6F64;
+        public const uint SegmentSelected = 0x4A2E00, SegmentIdle = SettingsInk;
 
         public const uint MailDivider = 0x9FB8D8;
         public const uint LuckyCard = 0xDCC6F2;

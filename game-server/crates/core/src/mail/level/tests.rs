@@ -15,9 +15,10 @@ fn builtin_table_matches_the_original_level_20_mail() {
     assert_eq!(m.body, text(&MailText::LevelBody { level: 20 }));
     assert_eq!(m.sender, text(&MailText::Sender));
     assert_eq!(m.key.as_deref(), Some("level:20"));
-    assert_eq!(m.xu_khoa, 4_350);
+    // Quà chủ game chọn (admin production 12/12); thư gốc [Đo] cấp 20: 4.350 Xu khóa, 1 Tăng Kinh Nghiệm, 1 Đá cấp 5.
+    assert_eq!(m.xu_khoa, 4_000);
     let items: Vec<(u32, u16)> = m.items.iter().map(|i| (i.item_id, i.qty)).collect();
-    assert_eq!(items, [(7, 1), (415, 1)], "Tăng Kinh Nghiệm, Đá cấp 5");
+    assert_eq!(items, [(7, 1), (415, 10)], "Tăng Kinh Nghiệm, Đá cấp 5");
     assert!(m.items.iter().all(|i| i.locked), "món đã khoá");
     let mut out = Vec::new();
     problems(&cat, &mut out);

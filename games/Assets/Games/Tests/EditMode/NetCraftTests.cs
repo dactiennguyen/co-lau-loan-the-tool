@@ -21,7 +21,7 @@ namespace Games.Tests
     /// </summary>
     public class NetCraftTests
     {
-        const int Ore = 598, Jade = 610, Leather = 592, Wood = 604, Ice = 21, RingTier1 = 10, RingTier2 = 11, ShoesTier1 = 17, IceSword = 15;
+        const int Ore = 598, Jade = 610, Leather = 592, Wood = 604, Ice = 21, RingTier1 = 10, RingTier2 = 11, ShoesTier1 = 17, IceSword = 25;
         const string Pass = "matkhau-12345";
 
         static ItemRow Find(RemoteCharacter ch, int id) => ch.Bag.FirstOrDefault(r => r.ItemId == id);
@@ -30,7 +30,7 @@ namespace Games.Tests
 
         /// <summary>
         /// Bảng công thức CR1 (21 dòng, không còn Đổi Băng Tâm), Giày Bậc I trả bằng Xu khóa thì ra khoá, Nhẫn Bậc I trả bằng Xu thì chưa
-        /// khoá, Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 20 Băng Tâm (đang có 2)".
+        /// khoá, Bậc II thiếu cấp, Băng Kiếm thiếu Băng Tâm "Cần 50 Băng Tâm (đang có 2)".
         /// </summary>
         [Test]
         public void Craft_shoes_with_xu_khoa_and_a_ring_with_xu_on_the_server()
@@ -59,8 +59,8 @@ namespace Games.Tests
             Assert.IsTrue(m.Success, "không thấy nhân vật vừa tạo");
             string id = m.Groups[1].Value;
             NetSmithTests.Send(http, new HttpMethod("PATCH"), $"players/{id}", "{\"level\":31,\"map\":1,\"x\":712,\"y\":512,\"xu\":10000,\"xuKhoa\":1890,\"kick\":true}");
-            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ore},\"qty\":30,\"kick\":true}}");
-            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Jade},\"qty\":24,\"kick\":true}}");
+            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ore},\"qty\":30,\"locked\":false,\"kick\":true}}");
+            NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Jade},\"qty\":24,\"locked\":false,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Leather},\"qty\":24,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Wood},\"qty\":24,\"kick\":true}}");
             NetSmithTests.Send(http, HttpMethod.Post, $"players/{id}/items", $"{{\"item\":{Ice},\"qty\":2,\"kick\":true}}");
@@ -86,18 +86,18 @@ namespace Games.Tests
                 craft.Refused += refused.Add;
                 Assert.IsTrue(craft.EnsureRecipes());
                 NetKit.Until(net, () => craft.Recipes != null, "CraftList");
-                Assert.AreEqual(22, craft.Recipes.Count, "6 loại × 3 bậc, 2 cánh, Băng Kiếm (CR1), Vũ khí Bậc IV (project đặt 11/12)");
+                Assert.AreEqual(27, craft.Recipes.Count, "6 loại × 3 bậc, 2 cánh, Băng Kiếm (CR1), Bậc IV của 6 loại (project đặt)");
                 Assert.IsFalse(craft.Recipes.Any(r => r.Id == 16), "Đổi Băng Tâm không còn");
                 CraftRecipe ring = craft.Recipes.First(r => r.Id == RingTier1);
                 Assert.AreEqual("Nhẫn Bậc I", ring.Name);
                 Assert.IsTrue(ring.XuKhoa);
-                CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)" },
-                    CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, "Nhẫn"), "Nhẫn").Select(r => r.Label));
-                CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)", "Bậc IV (Lv 151)" },
-                    CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, "Vũ khí"), "Vũ khí").Select(r => r.Label), "chỉ Vũ khí có Bậc IV");
+                foreach (string type in CraftMenu.GearTypeRows.Select(r => r.Label))
+                    CollectionAssert.AreEqual(new[] { "Bậc I (Lv 21)", "Bậc II (Lv 51)", "Bậc III (Lv 101)", "Bậc IV (Lv 151)" },
+                        CraftMenu.TierRows(CraftMenu.Tiers(craft.Recipes, type), type).Select(r => r.Label), type + ": mọi loại có Bậc IV");
+                // Lời CR1 gear-type-4 cộng dòng Bậc IV (project đặt) trước dòng cuối.
                 Assert.AreEqual("Chế tạo Giày cần:\nBậc I: Da Bậc 1 x24, Gỗ Bậc 1 x24, 1.890 Xu khóa hoặc Xu\nBậc II: Da Bậc 2 x24, Gỗ Bậc 2 x24, 20.800 Xu\n"
-                    + "Bậc III: Da Bậc 3 x24, Gỗ Bậc 3 x24, 70.700 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
-                    CraftMenu.TierText(CraftMenu.Tiers(craft.Recipes, "Giày"), "Giày"), "lời CR1 gear-type-4");
+                    + "Bậc III: Da Bậc 3 x24, Gỗ Bậc 3 x24, 70.700 Xu\nBậc IV: Da Bậc 4 x48, Gỗ Bậc 4 x48, 300.000 Xu\nDùng Xu khóa thì trang bị chế ra khoá giao dịch",
+                    CraftMenu.TierText(CraftMenu.Tiers(craft.Recipes, "Giày"), "Giày"));
 
                 ItemStack At(int slot) => Stack(ch.Bag.FirstOrDefault(r => r.Slot == slot));
                 long Have(uint item) => ch.Bag.Where(r => r.ItemId == item).Sum(r => (long)r.Quantity);
@@ -158,10 +158,10 @@ namespace Games.Tests
                 NetKit.Until(net, () => Ticked(() => refused.Count > 0), "lời từ chối Bậc II");
                 Assert.AreEqual("Cần đạt cấp 51 mới chế tạo được Nhẫn Bậc II", refused[0]);
 
-                // Băng Kiếm với 2 Băng Tâm: lời CR1.
+                // Băng Kiếm với 2 Băng Tâm: lời CR1, số theo công thức của server (50 từ 12/12).
                 Assert.IsTrue(craft.Craft(IceSword, 1));
                 NetKit.Until(net, () => Ticked(() => refused.Count > 1), "lời từ chối Băng Kiếm");
-                Assert.AreEqual("Cần 20 Băng Tâm (đang có 2)", refused[1]);
+                Assert.AreEqual("Cần 50 Băng Tâm (đang có 2)", refused[1]);
                 Assert.AreEqual(2, crafted.Count);
                 Assert.IsTrue(net.Connected);
             }

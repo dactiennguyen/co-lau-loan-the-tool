@@ -85,7 +85,8 @@ function WebhookCard({
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Người chơi chuyển khoản trên trang web với nội dung có tên tài khoản (mẫu ở tab Cài đặt). SieuThiCode báo biến
-          động số dư về webhook, server ghi giao dịch và gửi thư cảm ơn kèm Ken cho nhân vật của tài khoản khớp. Giao
+          động số dư về webhook, server ghi giao dịch rồi cộng Ken thẳng (hay gửi thư cảm ơn kèm Ken, theo tab Cài đặt) cho nhân
+          vật của tài khoản khớp. Giao
           dịch không khớp, dưới mức hay nhận lúc đang tắt nằm ở <b>Cần xem</b>: chọn người nhận rồi Gửi quà, hay Bỏ qua.
           Trang web không bao giờ nhắc tới Ken.
         </Typography.Paragraph>
@@ -182,13 +183,14 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
     queryFn: () => AdminPlayerService.list({ q, page: 1 }),
     enabled: canWatch && q.length >= 2,
   })
-  const auto = d && rules.data ? quote(rules.data, d.amount) : null
+  // Đợt khuyến mại theo giờ giao dịch tới, như server; đợt "chỉ lần đầu" server còn xét tài khoản đã ủng hộ trong đợt chưa.
+  const auto = d && rules.data ? quote(rules.data, d.amount, d.createdAt) : null
   const below = d && rules.data && d.amount < rules.data.min_amount
   return (
     <Modal
       open={!!d}
       title={d ? `Gửi quà cho giao dịch ${d.txId}` : ''}
-      okText="Gửi thư cảm ơn"
+      okText="Gửi quà"
       cancelText="Thôi"
       onCancel={onClose}
       confirmLoading={assign.isPending}
@@ -240,7 +242,7 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
           <Form.Item
             name="username"
             label="Tài khoản nhận"
-            tooltip="Tên đăng nhập; thư cảm ơn gửi cho nhân vật của tài khoản này"
+            tooltip="Tên đăng nhập; Ken gửi cho nhân vật của tài khoản này"
             rules={[
               {
                 required: true,
@@ -263,7 +265,7 @@ function AssignModal({ d, onClose }: { d: DonationOut | null; onClose: () => voi
             label="Ken gửi"
             extra={
               auto
-                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.luong)} Ken${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%)` : ''}.`
+                ? `Để trống: tính theo cài đặt đang chạy, ${formatCount(auto.luong)} Ken${auto.bonusPercent ? ` (gồm thưởng ${auto.bonusPercent}%${auto.promo ? `, đợt ${auto.promo}` : ''})` : ''}${auto.promo && rules.data?.promos?.some((p) => p.name === auto.promo && p.first_only) ? '; tài khoản đã ủng hộ trong đợt thì ít hơn' : ''}.`
                 : 'Để trống: tính theo cài đặt đang chạy.'
             }
           >
@@ -418,10 +420,21 @@ export function DonationsPage() {
     {
       title: 'Ken',
       dataIndex: 'luong',
-      width: 110,
+      width: 140,
       align: 'right',
       render: (v: number, r) =>
-        v ? <Luong v={v} bonus={r.bonusPercent} /> : <Typography.Text type="secondary">—</Typography.Text>,
+        v ? (
+          <Space orientation="vertical" size={0} style={{ alignItems: 'flex-end' }}>
+            <Luong v={v} bonus={r.bonusPercent} />
+            {r.promo && (
+              <Tag color="magenta" style={{ marginInlineEnd: 0, fontSize: 11 }} title="Đợt khuyến mại">
+                {r.promo}
+              </Tag>
+            )}
+          </Space>
+        ) : (
+          <Typography.Text type="secondary">—</Typography.Text>
+        ),
     },
     {
       title: 'Trạng thái',
@@ -464,8 +477,8 @@ export function DonationsPage() {
           {r.retryable && (
             <Guarded need={GIFT_NEED}>
               <Popconfirm
-                title="Gửi lại thư cảm ơn"
-                description={`Gửi lại cho ${r.username ?? 'nhân vật đã ghi'}? Thư có khoá chống trùng, không gửi hai lần.`}
+                title="Gửi lại quà"
+                description={`Gửi lại cho ${r.username ?? 'nhân vật đã ghi'}? Ken đã cộng hay thư đã gửi thì không gửi hai lần.`}
                 okText="Gửi lại"
                 cancelText="Thôi"
                 onConfirm={() => retry.mutate(r.id)}

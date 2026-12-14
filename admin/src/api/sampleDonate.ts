@@ -1,6 +1,6 @@
 // Dữ liệu mẫu cho Donate (ủng hộ chuyển khoản; chế độ xem mẫu, không gọi server). Tên, số tài khoản đều giả.
 import { ApiError } from "@/lib/apiError";
-import { NOTE_MAX, quote } from "@/lib/donate";
+import { crossed, NOTE_MAX, quote } from "@/lib/donate";
 import type {
   AssignRequest,
   DonateRules,
@@ -10,6 +10,8 @@ import type {
   DonationStatus,
   DonationTotals,
   Donor,
+  MilestoneOut,
+  MilestonesPage,
   WebhookKey,
 } from "@/types/donate";
 
@@ -17,6 +19,7 @@ const H = 3_600_000;
 const DAY = 24 * H;
 const VN = 7 * H;
 const vnDay = (at: number) => new Date(at + VN).toISOString().slice(0, 10);
+const startOfVnDay = (at: number) => Math.floor((at + VN) / DAY) * DAY - VN;
 const noise = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
 
 /** `[donate]` của world.toml: tắt, chưa có ngân hàng. */
@@ -29,6 +32,9 @@ export const DONATE_DEFAULT: DonateRules = {
   presets: [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
   luong_per_thousand: 1,
   bonus: [],
+  promos: [],
+  milestones: { period: "all", tiers: [] },
+  via_mail: false,
 };
 
 /** Bản đã sửa ở trang quản trị (mẫu): đã mở, có ngân hàng, có bậc thưởng. */
@@ -41,6 +47,21 @@ export const DONATE_SAMPLE: DonateRules = {
     { min_amount: 200_000, percent: 10 },
     { min_amount: 500_000, percent: 20 },
   ],
+  // Đợt đã hết, đợt đang chạy (quanh hôm nay), đợt chưa tới.
+  promos: [
+    { name: "Mừng khai mở", start: startOfVnDay(Date.now()) - 20 * DAY, end: startOfVnDay(Date.now()) - 13 * DAY, percent: 30, first_only: false },
+    { name: "Cuối tuần vàng", start: startOfVnDay(Date.now()) - 2 * DAY, end: startOfVnDay(Date.now()) + 2 * DAY, percent: 15, first_only: false },
+    { name: "Lần đầu x2", start: startOfVnDay(Date.now()) - 2 * DAY, end: startOfVnDay(Date.now()) + 2 * DAY, percent: 100, first_only: true },
+    { name: "Tết Dương lịch", start: startOfVnDay(Date.now()) + 10 * DAY, end: startOfVnDay(Date.now()) + 13 * DAY, percent: 25, first_only: false },
+  ],
+  milestones: {
+    period: "month",
+    tiers: [
+      { amount: 200_000, luong: 50, items: [[301, 5]] },
+      { amount: 500_000, luong: 150, items: [[301, 10], [331, 1, false]] },
+      { amount: 1_000_000, luong: 400, items: [[331, 3]] },
+    ],
+  },
 };
 
 const STATUS_NAMES: [DonationStatus, string][] = [
@@ -126,7 +147,11 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
       if (at > now) continue;
       const acc = accounts[Math.floor(noise(n * 3) * accounts.length)];
       const amount = AMOUNTS[Math.floor(noise(n * 5) * AMOUNTS.length)];
-      const q = quote(DONATE_SAMPLE, amount);
+      const q = quote(DONATE_SAMPLE, amount, at, (i) => {
+        const p = DONATE_SAMPLE.promos![i];
+        return out.some((o) => o.username === acc.username && o.createdAt >= p.start && o.createdAt < at);
+      });
+      grantMilestones(acc, amount, at, `FT${String(25_340_000 + n * 37)}`, out);
       out.push(
         row({
           id: n,
@@ -139,6 +164,7 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
           characterId: acc.id,
           luong: q.luong,
           bonusPercent: q.bonusPercent,
+          promo: q.promo,
           note: null,
           actor: null,
           createdAt: at,
@@ -159,6 +185,37 @@ function seed(accounts: SampleAccount[]): DonationOut[] {
   ];
   for (const e of extra) out.push(row({ ...e, id: ++n }));
   return out.sort((a, b) => b.createdAt - a.createdAt || b.id - a.id);
+}
+
+const milestones: MilestoneOut[] = [];
+
+/** Kỳ mốc (tháng, giờ Việt Nam) như `donate::milestone_window`. */
+const monthKey = (at: number) => `m${vnDay(at).slice(0, 7)}`;
+
+/** Quà mốc của giao dịch `amount` lúc `at` (mốc theo tháng của bản mẫu), từ các giao dịch đã gửi quà trước nó. */
+function grantMilestones(acc: SampleAccount, amount: number, at: number, txId: string, before: DonationOut[]) {
+  const key = monthKey(at);
+  const sum = before
+    .filter((d) => d.username === acc.username && d.status === "credited" && monthKey(d.createdAt) === key)
+    .reduce((s, d) => s + d.amount, 0);
+  for (const t of crossed(DONATE_SAMPLE.milestones!.tiers, sum, sum + amount))
+    milestones.unshift({
+      id: milestones.length + 1,
+      username: acc.username,
+      characterId: acc.id,
+      period: key,
+      amount: t.amount,
+      luong: t.luong,
+      items: t.items,
+      txId,
+      at: at + 2_000,
+    });
+}
+
+function milestonePage(q: URLSearchParams): MilestonesPage {
+  const limit = Math.min(Number(q.get("limit") ?? 20) || 20, 200);
+  const offset = Number(q.get("offset") ?? 0) || 0;
+  return { items: milestones.slice(offset, offset + limit), total: milestones.length, limit, offset };
 }
 
 const pending = (d: DonationOut) => d.assignable || d.retryable;
@@ -269,6 +326,7 @@ export function sampleDonateFetch(
   const all = donations;
   if (p === "/donations" && method === "GET") return list(all, q);
   if (p === "/donations/stats" && method === "GET") return stats(all, q, ctx.accounts);
+  if (p === "/donations/milestones" && method === "GET") return milestonePage(q);
   if (p === "/donations/webhook-key" && method === "GET") return webhookKey;
   if (p === "/donations/webhook-key" && method === "PUT") return setWebhookKey(body);
   const m = p.match(/^\/donations\/(\d+)\/(assign|retry|ignore)$/);
@@ -282,13 +340,15 @@ export function sampleDonateFetch(
     const acc = ctx.accounts.find((a) => a.username === username);
     if (!acc && username !== NO_CHARACTER) throw new ApiError(422, `Không có tài khoản ${username}`, undefined, "invalid");
     if (!acc) throw new ApiError(422, `Tài khoản ${username} chưa tạo nhân vật`, undefined, "invalid");
-    const auto = quote(ctx.rules(), d.amount);
+    const auto = quote(ctx.rules(), d.amount, d.createdAt);
     set(d, {
       status: "credited",
       username,
       characterId: acc.id,
       luong: b.luong ?? auto.luong,
+      // Ken nhập tay: không có thưởng tự tính, như server.
       bonusPercent: b.luong == null ? auto.bonusPercent : 0,
+      promo: b.luong == null ? auto.promo : null,
       note: note(b.note),
       actor: "quantri",
     });

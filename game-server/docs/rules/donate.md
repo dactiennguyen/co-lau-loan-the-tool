@@ -1,12 +1,14 @@
 # Ủng hộ (donate)
 
 Người chơi chuyển khoản ủng hộ qua VietQR ở trang web `/donate` (phải đăng nhập; trên web gọi là "Donate"). Ngân hàng báo giao dịch qua
-SieuThiCode (webhook), server ghi lại và gửi thư cảm ơn kèm Ken vào [hòm thư](mail.md) của nhân vật. **Trang web chỉ
+SieuThiCode (webhook), server ghi lại và cộng Ken thẳng vào nhân vật (mặc định), hay gửi thư cảm ơn kèm Ken vào
+[hòm thư](mail.md) khi bật `via_mail`. **Trang web chỉ
 nói "Donate", không nói Ken và không hiện lịch sử donate**: `/donate/config` và `/donate/mine` không có tỉ lệ hay số Ken, chỉ thư trong game và
 trang quản trị có. Luồng lấy mẫu từ phần nạp tiền của project ola (`/Volumes/D/ola`), không có trong game gốc.
 
 Luật thuần ở `crates/core/src/donate/` (cấu hình, nội dung chuyển khoản, quyết định, tính Ken, thư); ghi và gửi ở
-`crates/server/src/donate.rs`; lưu trữ ở `crates/storage/src/donate.rs` (bảng `donations`, migration 0055); web ở
+`crates/server/src/donate.rs`; lưu trữ ở `crates/storage/src/donate.rs` (bảng `donations`, migration 0055; cột `promo` và
+bảng `donate_milestones`, migration 0068); web ở
 `crates/public/src/donate.rs`; quản trị ở `crates/admin/src/donate.rs`. Câu ở `crates/i18n/locales/donate/vi.toml`.
 
 ## Cấu hình
@@ -23,20 +25,85 @@ step_amount = 1000               # bước nhập số tiền trên web
 presets = [20000, 50000, 100000, 200000, 500000, 1000000]
 luong_per_thousand = 1           # Ken cho mỗi 1.000 đồng
 bonus = []                       # [{ min_amount = 500000, percent = 10 }]: cộng thêm % của mức cao nhất đạt được
+promos = []                      # đợt khuyến mại, mục Khuyến mại theo ngày
+via_mail = false                 # false: cộng Ken thẳng vào nhân vật; true: gửi thư cảm ơn kèm Ken (mục Ghi nhận)
 
 [donate.bank]
 name = "MB Bank"                 # tên hiện trên web
 bin = "970422"                   # mã BIN 6 số của VietQR
 account_number = "0123456789"    # chỉ chữ số, tối đa 19
 account_name = "NGUYEN VAN A"
+
+[donate.milestones]              # mục Mốc tích luỹ; không có mốc là tắt
+period = "all"                   # all | week | month
+tiers = []                       # [{ amount = 500000, luong = 100, items = [[301, 5]] }]
 ```
 
 Kiểm khi lưu (`DonateRules::problems`): bật thì phải có đủ ngân hàng; BIN 6 chữ số; mẫu nội dung có đúng một
 `{username}`, phần trước nó có ít nhất 2 chữ/số và không có chữ dính ngay sau nó (`AHLT {username}UH` sai); số tiền 1 … 1.000.000.000; tối đa 12 mức gợi ý (mỗi mức ≥
-`min_amount`), 20 mức thưởng (0–1000 %); `luong_per_thousand` tối đa 1.000.000; chữ tối đa 100 ký tự.
+`min_amount`), 20 mức thưởng (0–1000 %); `luong_per_thousand` tối đa 1.000.000; chữ tối đa 100 ký tự. Đợt khuyến mại:
+tối đa 50, tên 1–60 ký tự (không chỉ dấu cách), `start` > 0 và `end` > `start`, `percent` 1–1000. Mốc: tối đa 30, số tiền
+1 … 10^12 không trùng, Ken ≤ 1.000.000.000, tối đa 20 món mỗi mốc, món phải có và số lượng > 0, không để quà rỗng (Ken 0
+và không có món). Cấu hình lưu trước 12/12 không có `promos`/`milestones` vẫn đọc được (coi như trống).
 
-Ken = `số tiền × luong_per_thousand / 1000` (làm tròn xuống), cộng `percent` % của mức thưởng cao nhất có
-`min_amount ≤ số tiền`, tối đa 1.000.000.000 (giới hạn Ken một thư).
+Ken = `số tiền × luong_per_thousand / 1000` (làm tròn xuống), cộng `percent` % của **mức cao hơn** giữa bậc thưởng cao
+nhất có `min_amount ≤ số tiền` và đợt khuyến mại cao nhất đang chạy (mục dưới), làm tròn xuống, tối đa 1.000.000.000
+(giới hạn Ken một thư). Bậc và đợt không cộng dồn.
+
+### Khuyến mại theo ngày
+
+```toml
+[[donate.promos]]
+name = "Mừng khai mở"            # tên đợt, ghi vào thư cảm ơn và cột promo của giao dịch
+start = 1797008400000            # ms Unix, trang quản trị chọn theo giờ Việt Nam
+end = 1797613200000              # đợt chạy khi start ≤ giờ < end
+percent = 30                     # % Ken gốc thêm vào
+first_only = false               # true: chỉ lần ủng hộ đầu tiên của tài khoản trong đợt
+```
+
+- Giờ xét là giờ server nhận giao dịch (webhook), cũng là `created_at` của dòng. Gán tay ở tab Giao dịch xét theo
+  `created_at` của dòng (giờ giao dịch tới), không theo giờ bấm.
+- Nhiều đợt cùng chạy: lấy đợt `percent` cao nhất (bằng nhau: đợt đứng trước trong danh sách). Đợt chỉ thắng khi
+  `percent` của nó **lớn hơn** bậc thưởng; bằng nhau tính là bậc (giao dịch không ghi tên đợt).
+- `first_only`: bỏ đợt này với tài khoản đã có giao dịch tiền vào `processing`/`credited`/`failed` (`GIFTED`) trong
+  `start ≤ created_at ≤ giờ đang xét` (tính cả giao dịch cùng mili giây trong một lô webhook). Giao dịch chưa khớp tài
+  khoản không đếm. Gán tay xét cả đợt (mọi giao dịch từ `start`, kể cả muộn hơn dòng đang gán): tài khoản đã nhận một
+  giao dịch muộn hơn trong đợt thì giao dịch gán tay không được đợt lần đầu, nhưng giao dịch muộn hơn kia vẫn giữ mức đã
+  tính.
+- Dòng `donations` ghi `bonus_percent` và `promo` (tên đợt, NULL khi theo bậc hay không thưởng). Thư cảm ơn có đợt thì
+  dùng câu `donate.mail.body_promo` (ghi tên đợt).
+- Trang web không hiện đợt hay %; chỉ thư trong game và trang quản trị có.
+
+### Mốc tích luỹ
+
+Tổng tiền các giao dịch tiền vào đã gửi quà (`credited`) của một tài khoản trong kỳ vượt mốc thì server gửi thêm một thư
+"Quà mốc ủng hộ" (Ken + vật phẩm của mốc; món có cờ khoá như [quà cấu hình](mail.md)). Kỳ (giờ Việt Nam):
+
+| `period` | Kỳ | Khoá kỳ |
+|---|---|---|
+| `all` | từ trước tới nay | `all` |
+| `week` | thứ Hai 00:00 tới thứ Hai sau | `w<ngày thứ Hai>` (`w2026-12-07`) |
+| `month` | ngày 1 00:00 tới ngày 1 tháng sau | `m<năm-tháng>` (`m2026-12`) |
+
+- Xét lúc gửi quà một giao dịch (webhook, gán tay, gửi lại), trước khi đổi dòng thành `credited`, theo kỳ chứa `created_at` của giao dịch:
+  trước = tổng `credited` trong kỳ (chưa tính giao dịch này), sau = trước + số tiền. Mọi mốc có `trước < mốc ≤ sau` được
+  gửi, mốc nhỏ trước, mỗi mốc một thư.
+- Thư có khoá chống trùng `donate_ms:<khoá kỳ>:<mốc>` theo nhân vật ([mail.md](mail.md)): gửi lại, webhook báo lại hay
+  hai giao dịch cùng vượt một mốc không trả hai lần, kể cả khi người chơi đã xoá thư. Mỗi lần gửi ghi một dòng
+  `donate_milestones` (`username`, `character_id`, `period` = khoá kỳ, `amount`, `luong`, `items` JSON, `tx_id`,
+  `created_at`; không trùng `(username, period, amount)`), chỉ để trang quản trị xem.
+- Gửi thư mốc lỗi thì dòng giao dịch thành `failed` như lỗi thư cảm ơn; Gửi lại chạy lại cả hai (thư đã gửi không gửi
+  lần hai, Ken đã cộng thẳng thì dòng đã `credited`).
+- Tài khoản đã quá mốc trước khi thêm mốc thì không nhận mốc đó (không có giao dịch nào "vượt"). Đổi `period` thì khoá
+  kỳ đổi: người đã nhận theo kỳ cũ có thể nhận lại theo kỳ mới.
+- Mốc dùng cài đặt đang chạy lúc gửi quà, không phải lúc giao dịch tới.
+
+### Một giao dịch một lúc
+
+Tính Ken (đợt lần đầu đọc các giao dịch đã ghi) và mốc (đọc tổng đã gửi quà) cần thấy các giao dịch trước của cùng tài
+khoản. `game_server::donate::gate()` là khoá chung trong process: webhook giữ từ lúc tính Ken tới khi gửi quà xong từng
+giao dịch, Gán và Gửi lại của trang quản trị cũng vậy (`quote_for` và `credit` đòi có `Gate`). Hai giao dịch cùng tài
+khoản tới cùng lúc vì thế không cùng ăn đợt lần đầu và không bỏ sót mốc.
 
 ## Nội dung chuyển khoản
 
@@ -59,20 +126,33 @@ thứ tự:
 | Trạng thái | Khi | Người chơi thấy (`/donate/mine`) |
 |---|---|---|
 | `outgoing` | tiền ra (`type` khác `IN`) | `closed` |
-| `failed` | số tiền 0 hay quá 1.000.000.000 (ghi chú `amount=…`, không giữ người nhận), hay gửi thư lỗi | `processing` |
+| `failed` | số tiền 0 hay quá 1.000.000.000 (ghi chú `amount=…`, không giữ người nhận), hay gửi Ken/thư lỗi | `processing` |
 | `no_match` | nội dung không khớp tài khoản nào | `review` |
 | `no_character` | tài khoản chưa tạo nhân vật | `review` |
 | `disabled` | ủng hộ đang tắt | `review` |
 | `below_min` | dưới `min_amount` | `review` |
-| `processing` | đủ điều kiện, đang gửi thư | `processing` |
-| `credited` | đã gửi thư | `done` |
+| `processing` | đủ điều kiện, đang gửi Ken | `processing` |
+| `credited` | đã cộng Ken hay đã gửi thư | `done` |
 | `ignored` | quản trị viên bỏ qua | `closed` |
 
-Gửi: ghi dòng → gửi thư hệ thống (tiêu đề "Cảm ơn bạn đã ủng hộ", kèm Ken, khoá chống trùng `donate:<tx_id>` theo
-nhân vật, [mail.md](mail.md)) → đổi dòng `processing`/`failed` thành `credited` (đổi có điều kiện, một câu SQL). Nhân
-vật đang online nhận thư ngay. Dừng giữa chừng hay webhook báo lại cùng giao dịch thì không ghi dòng mới; dòng còn
-`processing`/`failed` được gửi lại cho đúng nhân vật đã ghi, thư trùng khoá không cộng Ken lần hai. Tiền ra ghi số
-dương (`incoming = false`).
+Gửi Ken theo `via_mail` (chủ game chọn 13/12: mặc định `false`, cộng thẳng):
+
+- **Cộng thẳng** (`via_mail = false`): ghi dòng → gửi thư các [mốc tích luỹ](#mốc-tích-luỹ) vừa vượt (trước khi đổi
+  dòng, nên tổng trước chưa gồm giao dịch này) → một transaction (`DonateStore::donation_credit_wallet`): khoá dòng nhân
+  vật, khoá dòng giao dịch còn `processing`/`failed`, cộng Ken, đổi dòng thành `credited`. Dòng đã đổi thì không cộng,
+  nên gửi lại hay webhook báo lại không cộng hai lần. Ghi [lịch sử đồ](admin.md#lịch-sử-trận-và-đồ) nguồn `donate` (tab
+  Thu nhập đếm được). Nhân vật đang online nhận Notice "Cảm ơn bạn đã ủng hộ … đồng …! Bạn nhận được N Ken." (có tên đợt
+  nếu có) và gói nhân vật mới (`presence::Event::Refresh`, trong trận thì chờ hết trận); offline thì vào game thấy Ken
+  đã cộng, không có thư. Ví Ken đầy (`wallet::fits`, tối đa `XU_MAX`) thì không cộng mà gửi thư cảm ơn như dưới, để
+  không mất phần vượt.
+- **Qua thư** (`via_mail = true`): ghi dòng → gửi thư hệ thống (tiêu đề "Cảm ơn bạn đã ủng hộ", kèm Ken, khoá chống
+  trùng `donate:<tx_id>` theo nhân vật, [mail.md](mail.md)) → gửi thư các mốc vừa vượt → đổi dòng
+  `processing`/`failed` thành `credited` (đổi có điều kiện, một câu SQL). Nhân vật đang online nhận thư ngay. Thư trùng
+  khoá không cộng Ken lần hai.
+
+Quà mốc tích luỹ luôn đi qua thư (có món, túi có thể đầy). Dừng giữa chừng hay webhook báo lại cùng giao dịch thì không
+ghi dòng mới; dòng còn `processing`/`failed` được gửi lại cho đúng nhân vật đã ghi. Tiền ra ghi số dương
+(`incoming = false`).
 
 ## Webhook
 
@@ -110,21 +190,29 @@ có) → `docker-compose.yml` chuyển vào container. Đăng ký webhook ở Si
 Trang `/donate` dựng ảnh QR qua `img.vietqr.io` từ BIN, số tài khoản, số tiền và `memo`. Web không hiện lịch sử donate
 (chủ game chọn 08/12): `donations` chỉ dùng để biết lần đã nhận mà hiện lời cảm ơn (lần mới, lần đang chờ chuyển sang
 `done`, hay lần `done` chưa quá 15 phút lúc mở trang). Ô số tiền nhận tới 1.000.000.000 (trên mức đó server ghi `failed`).
-Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhập), dải ở đầu `/tai-khoan`, nút nổi góc màn hình (không có ở
-`/donate`); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
+Nút Donate (tim đập, vệt sáng): thanh đầu trang (khi đã đăng nhập), dải ở đầu `/tai-khoan`, nút nổi giữa mép phải, dưới Zalo và Facebook (không có ở
+`/donate`; chưa đăng nhập thì dẫn sang Đăng nhập rồi quay lại); cả ba chỉ hiện khi `/donate/config` báo `enabled`.
 
 ## Trang quản trị
 
-Trang Ủng hộ, ba tab: Giao dịch, Thống kê, Cài đặt (khoá cấu hình `donate`, và khung SieuThiCode: đường dẫn webhook,
-khoá đang dùng, sinh và lưu khoá mới, xoá khoá).
+Trang Ủng hộ, ba tab: Giao dịch (cột Ken có thẻ tên đợt khuyến mại), Thống kê, Cài đặt (khoá cấu hình `donate`). Cài
+đặt chia bốn tab dùng chung một bản nháp và nút Áp dụng (`?tab=` trên đường dẫn; tab có lỗi hiện số lỗi):
+
+| Tab | Có gì |
+|---|---|
+| Nhận tiền | bật/tắt, tài khoản nhận tiền, khung SieuThiCode (đường dẫn webhook, khoá đang dùng, sinh và lưu khoá mới, xoá khoá; lưu riêng) |
+| Trang web | mẫu nội dung chuyển khoản, số tiền tối thiểu, bước, mức chọn nhanh, khung "Người chơi thấy" |
+| Ken & khuyến mại | Ken mỗi 1.000 đ, bậc thưởng, bảng Tính Ken (chọn giờ giao dịch, bật "đã ủng hộ trong đợt chỉ lần đầu" để xem đợt nào được tính), bảng đợt khuyến mại (tên, khoảng giờ Việt Nam, %, chỉ lần đầu, Chưa tới/Đang chạy/Đã hết) |
+| Mốc tích luỹ | kỳ tính tổng, bảng mốc (số tiền, Ken, vật phẩm), danh sách quà mốc đã gửi |
 
 | Method, đường dẫn | Quyền | |
 |---|---|---|
 | `GET /donations?limit&offset&status&pending&search&from&to` | Xem kinh tế | danh sách mới trước; `pending=true` chỉ dòng cần xem; kèm tên trạng thái, số dòng cần xem, webhook bật chưa, đường dẫn webhook, giờ giao dịch cuối |
 | `GET /donations/stats?from&to` | Xem kinh tế | hôm nay, tháng này, khoảng chọn (mặc định 30 ngày), cần xem, chuỗi theo ngày (theo tháng khi khoảng > 62 ngày, giờ Việt Nam), 20 người ủng hộ nhiều nhất; chỉ tính `credited` |
-| `POST /donations/{id}/assign {username, luong?, note?}` | Sửa kinh tế + Gửi quà | gán dòng `no_match`/`no_character`/`below_min`/`disabled` cho tài khoản (đã có nhân vật) rồi gửi; `luong` bỏ trống thì tính theo cấu hình hiện tại |
+| `POST /donations/{id}/assign {username, luong?, note?}` | Sửa kinh tế + Gửi quà | gán dòng `no_match`/`no_character`/`below_min`/`disabled` cho tài khoản (đã có nhân vật) rồi gửi; `luong` bỏ trống thì tính theo cấu hình hiện tại ở giờ giao dịch tới (đợt khuyến mại theo `created_at`, ghi cả `bonusPercent` và `promo`); `luong` nhập tay thì không có thưởng tự tính (`bonusPercent` 0, `promo` null) |
 | `POST /donations/{id}/retry` | Sửa kinh tế + Gửi quà | gửi lại dòng `processing`/`failed` có nhân vật và số tiền > 0 |
 | `POST /donations/{id}/ignore {note?}` | Sửa kinh tế | bỏ qua dòng chọn người nhận được, hay dòng `failed` chưa có nhân vật; `failed` đã có nhân vật thì 409 (thư có thể đã tới, bấm Gửi lại) |
+| `GET /donations/milestones?limit&offset` | Xem kinh tế | quà mốc đã gửi, mới trước: `{items: [{id, username, characterId, period, amount, luong, items, txId, at}], total, limit, offset}`; `limit` mặc định 20, tối đa 200 |
 | `GET /donations/webhook-key` | Xem kinh tế | `{active, source: "admin"\|"env"\|null, hint, updatedAt, updatedBy, env, path, keyMin, keyMax}`; không có khoá gốc |
 | `PUT /donations/webhook-key {secret}` | Sửa kinh tế + Gửi quà | đặt khoá (bỏ dấu cách hai đầu); `null` hay rỗng thì xoá, về khoá của biến môi trường nếu có; khoá sai 400. Ai có khoá là báo được tiền vào (gửi Ken), nên cần quyền Gửi quà |
 
@@ -135,9 +223,14 @@ dòng thì một người nhận 409.
 ## Test
 
 - `crates/core/src/donate/tests.rs`: mẫu nội dung, tách tên qua nhiều kiểu ngân hàng, tính Ken và mức thưởng,
-  `decide`, kiểm cấu hình, kiểm khoá webhook (độ dài, ký tự) và 4 ký tự cuối.
+  `decide`, kiểm cấu hình, kiểm khoá webhook (độ dài, ký tự) và 4 ký tự cuối; lấy mức cao hơn giữa bậc và đợt (không
+  cộng dồn, bằng nhau là bậc, biên giờ), đợt lần đầu, kỳ mốc theo tuần/tháng giờ Việt Nam, vượt nhiều mốc một lần, thư
+  mốc (quà, khoá theo kỳ), thư cảm ơn ghi tên đợt, kiểm đợt/mốc sai, cấu hình cũ không có `promos`/`milestones`.
 - `tests/donate_http.rs` (bộ nhớ và PostgreSQL với `TEST_DATABASE_URL`): sai chữ ký, nhận và gửi 100.000 đồng, nội
   dung kiểu MBVCB, dưới mức, tiền ra, không khớp, chưa có nhân vật, báo lại cùng lô, web không có chữ `luong`, gán, gửi
   lại, bỏ qua, thống kê; webhook tắt khi chưa có khoá; khoá đặt ở trang quản trị (khoá sai 400, dùng ngay thay khoá của
   biến môi trường, database chỉ có băm, nhật ký không có khoá, khởi động lại vẫn còn, xoá thì về khoá của biến môi
-  trường).
+  trường); đợt khuyến mại và mốc (`promos_and_milestones_*`: đợt lần đầu rồi đợt thường, đợt đã hết không tính, vượt mốc
+  gửi thư riêng, báo lại không gửi mốc lần hai, danh sách quà mốc, gán tay tính đợt theo giờ giao dịch, hai giao dịch
+  cùng lô).
+- `admin/src/lib/donate.test.ts`: `quote` có đợt (chép server), `crossed`, lỗi theo tab.

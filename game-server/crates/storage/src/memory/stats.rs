@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use game_core::wallet::Currency;
+
 use super::market::SOLD;
 use super::MemoryStore;
 use crate::stats::*;
@@ -138,6 +140,7 @@ impl StatsStore for MemoryStore {
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
         limit: usize,
     ) -> BoxFuture<'_, Result<Vec<Sale>, StoreError>> {
         let mut sales: Vec<Sale> = {
@@ -146,6 +149,7 @@ impl StatsStore for MemoryStore {
                 .iter()
                 .filter(|c| c.status == SOLD && c.at >= since)
                 .filter(|c| item.is_none_or(|i| c.listing.item.item_id == i))
+                .filter(|c| c.listing.currency == currency)
                 .map(|c| {
                     let l = &c.listing;
                     Sale {
@@ -179,11 +183,15 @@ impl StatsStore for MemoryStore {
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
     ) -> BoxFuture<'_, Result<Vec<ListedDay>, StoreError>> {
         let m = self.market.lock().unwrap();
         let mut days: BTreeMap<(i64, u32), u64> = BTreeMap::new();
         for l in m.open.iter().chain(m.closed.iter().map(|c| &c.listing)) {
-            if l.listed_at >= since && item.is_none_or(|i| l.item.item_id == i) {
+            if l.listed_at >= since
+                && item.is_none_or(|i| l.item.item_id == i)
+                && l.currency == currency
+            {
                 *days
                     .entry((vn_day(l.listed_at), l.item.item_id))
                     .or_default() += 1;

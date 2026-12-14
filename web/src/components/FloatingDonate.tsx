@@ -3,16 +3,22 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DONATE_PATH } from "@/lib/donate";
+import { loginPathFor, seemsLoggedIn } from "@/lib/session";
 import { useDonateOpen } from "./useDonateOpen";
 
-/** Nút Donate nổi (tim đập) trên cùng cụm nút góc phải: chỉ hiện khi donate đang mở, không hiện ở chính trang Donate. */
+/**
+ * Nút Donate nổi (tim đập) dưới cùng cụm nút mép phải: chỉ hiện khi donate đang mở, không hiện ở chính trang Donate. Chưa đăng nhập
+ * thì dẫn thẳng sang Đăng nhập rồi quay lại /donate (cờ đăng nhập cũ mà phiên đã hết thì /donate tự chuyển sang Đăng nhập).
+ */
 export function FloatingDonate() {
   const open = useDonateOpen();
   const path = usePathname();
   if (!open || path === DONATE_PATH || path === `${DONATE_PATH}/`) return null;
+  // Chỉ tới đây sau khi useDonateOpen tải xong ở trình duyệt, nên đọc localStorage không lệch với bản vẽ ở server.
+  const href = seemsLoggedIn() ? DONATE_PATH : loginPathFor(DONATE_PATH);
   return (
     <li>
-      <Link className="float-social-btn float-donate" href={DONATE_PATH} aria-label="Donate cho game">
+      <Link className="float-social-btn float-donate" href={href} aria-label="Donate cho game">
         <svg viewBox="0 0 48 48" aria-hidden>
           <defs>
             <linearGradient id="float-donate-bg" x1="0" y1="0" x2="0" y2="1">

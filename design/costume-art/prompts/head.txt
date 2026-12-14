@@ -1,0 +1,7 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is one frame (standing pose, facing left) of a full-body chibi COSTUME sprite from a 2D side-view mobile RPG, drawn large on a flat BGNAME background. In the game a costume replaces the whole character: hair, face, clothes and shoes are all part of this one drawing.
+
+Redraw it as a NEW costume, described below. Keep EXACTLY the same pose, body proportions, head size and position, facing direction, feet position and overall size, so the new drawing can replace this frame. Keep the same cute chibi face construction (big eyes with highlights, small mouth) and the same rendering as the original: one thick, smooth, even dark outline around every shape (a dark shade of the fill colour, never pure black), thin inner lines, soft clean cel shading with smooth gradients, one soft highlight per big shape, light from the top-left. Keep about as many parts and ornaments as the original: every part must stay a clear readable shape when the sprite is shown at 1/12 of this size (no tiny filigree, no dense patterns, no thin dangling strings).
+
+NEW COSTUME:

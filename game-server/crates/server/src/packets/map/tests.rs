@@ -102,7 +102,10 @@ fn luyen_nguc_gates_are_sent_as_vortices() {
     let m15 = at(15);
     let mut vortices = m15.vortices.clone();
     vortices.sort_unstable();
-    assert_eq!(vortices, [100015, 100115, 100215, 100315, 100615]);
+    assert_eq!(
+        vortices,
+        [100015, 100115, 100215, 100315, 100415, 100515, 100615]
+    );
     assert!(
         m15.portals.len() > vortices.len(),
         "M15 còn biển Trở Về, Sơn Vi"
@@ -125,10 +128,10 @@ fn luyen_nguc_gates_are_sent_as_vortices() {
 fn map_graph_has_the_map_portals_in_file_order_and_the_open_region_levels() {
     let cat = Catalog::builtin();
     let (edges, levels) = client::map_graph(&map_graph_body(&cat, &on_quest(170, 80))).unwrap();
-    // Chỉ cổng kind = "map": không có biển "Bản đồ" (mã 1 ở M1), không có cổng đóng 2122, 2223 (M22, M23).
-    assert!(edges
-        .iter()
-        .all(|&(_, id, _)| id != 1 && id != 2122 && id != 2223));
+    // Chỉ cổng kind = "map": không có biển "Bản đồ" (mã 1 ở M1). Cổng ra Luyện Ngục 5, 6 (2122, 2223) mở từ 12/12 (game gốc
+    // đóng) nên có cạnh về M15.
+    assert!(edges.iter().all(|&(_, id, _)| id != 1));
+    assert!(edges.contains(&(22, 2122, 15)) && edges.contains(&(23, 2223, 15)));
     assert_eq!(
         edges.len(),
         cat.portals.iter().filter(|p| p.kind.is_map()).count()

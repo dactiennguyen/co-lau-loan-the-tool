@@ -22,6 +22,7 @@ import { AdminMailService } from '@/services/adminMail.service'
 import { AdminPlayerService } from '@/services/adminPlayer.service'
 import { PlayerSelect } from '@/components/PlayerSelect'
 import { ItemSelect, useAllItems } from '@/components/config/ItemSelect'
+import { numberFieldWidth } from '@/components/config/fields'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, numberInputProps } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
@@ -167,7 +168,7 @@ export function MailPage() {
                   {
                     title: 'Số lượng',
                     key: 'q',
-                    width: 140,
+                    width: 160,
                     render: (_, it, i) => (
                       <InputNumber
                         min={1}
@@ -175,6 +176,7 @@ export function MailPage() {
                         value={it.qty}
                         onChange={(q) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, qty: q ?? 1 } : x)))}
                         suffix={`/${Math.min(it.stack, 999)}`}
+                        style={{ width: numberFieldWidth(Math.min(it.stack, 999), it.qty, `/${Math.min(it.stack, 999)}`) }}
                       />
                     ),
                   },

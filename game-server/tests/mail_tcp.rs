@@ -248,7 +248,12 @@ async fn mailbox_over_tcp() {
 }
 
 async fn sell(c: &mut Conn, slot: u8, qty: u16, price: u64) -> (u64, Vec<Frame>) {
-    let got = ask(c, c2s::MARKET_SELL, &client::market_sell(slot, qty, price)).await;
+    let got = ask(
+        c,
+        c2s::MARKET_SELL,
+        &client::market_sell(slot, qty, price, XU),
+    )
+    .await;
     let (id, s, q) = client::market_listed(find(&got, s2c::MARKET_LISTED)).unwrap();
     assert_eq!((s, q), (slot, qty));
     (id, got)
@@ -288,7 +293,12 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     );
     let swords_before = info.categories[0].2;
 
-    let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(2, 1, 999)).await;
+    let got = ask(
+        &mut a,
+        c2s::MARKET_SELL,
+        &client::market_sell(2, 1, 999, XU),
+    )
+    .await;
     assert_eq!(note(&got), "Giá bán phải từ 1.000 tới 100.000.000 Xu");
     let (lid, got) = sell(&mut a, 2, 1, 20_000).await;
     assert_eq!(xu_of(&got).0, 4_000);
@@ -296,7 +306,12 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(slots, [(2, None)]);
     assert_eq!(note(&got), "Rao bán vật phẩm thành công");
     set(store.as_ref(), sa, |p| p.bag[0].locked = true).await;
-    let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(0, 1, 5_000)).await;
+    let got = ask(
+        &mut a,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 1, 5_000, XU),
+    )
+    .await;
     assert_eq!(note(&got), "Vật phẩm không thể rao bán!");
 
     let got = ask(&mut b, c2s::MARKET_OPEN, &[]).await;
@@ -402,6 +417,166 @@ async fn market_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str
     assert_eq!(h.title, "Chợ trời: thu hồi vật phẩm");
 }
 
+/// Mã tiền của MarketSell (giao thức 17): 0 Xu, 2 Ken.
+const XU: u8 = 0;
+const KEN: u8 = 2;
+
+fn luong_of(frames: &[Frame]) -> u64 {
+    client::character_info(find(frames, s2c::CHARACTER_INFO))
+        .unwrap()
+        .character
+        .luong
+}
+
+/// Bán bằng Ken (`docs/rules/market.md#bán-bằng-ken`, khác game gốc, chủ game chọn 13/12): phí đăng vẫn là Xu, người mua
+/// trả Ken (thiếu Ken thì báo Ken dù thừa Xu), thư trả Ken trừ phí chợ 5% làm tròn xuống.
+async fn market_ken_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, ua: &str, ub: &str) {
+    let (sa, sb) = (
+        id_of(store.as_ref(), ua).await,
+        id_of(store.as_ref(), ub).await,
+    );
+    let mut a = login(addr, ua).await;
+    enter(&mut a.0, &mut a.1).await;
+    let mut b = login(addr, ub).await;
+    enter(&mut b.0, &mut b.1).await;
+    set(store.as_ref(), sa, |p| {
+        p.character.xu = 5_000;
+        p.character.luong = 0;
+        p.bag = vec![BagItem {
+            slot: 0,
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            ..Default::default()
+        }];
+    })
+    .await;
+    set(store.as_ref(), sb, |p| {
+        p.character.xu = 1_000_000;
+        p.character.luong = 150;
+        p.bag.clear();
+    })
+    .await;
+
+    let got = ask(&mut a, c2s::MARKET_OPEN, &[]).await;
+    let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
+    assert_eq!(
+        (
+            info.luong_enabled,
+            info.luong_min,
+            info.luong_max,
+            info.luong_percent
+        ),
+        (true, 1, 100_000, 5)
+    );
+    let got = ask(
+        &mut a,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 1, 100_001, KEN),
+    )
+    .await;
+    assert_eq!(note(&got), "Giá bán phải từ 1 tới 100.000 Ken");
+    let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(0, 1, 500, 1)).await;
+    assert_eq!(note(&got), "Chỉ rao bán được bằng Xu hoặc Ken");
+    let f = call(
+        &mut a.0,
+        &mut a.1,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 1, 500, XU)[..11],
+    )
+    .await;
+    assert_eq!(f.opcode, s2c::ERROR, "thiếu byte tiền: sai bố cục");
+    let mut a = login(addr, ua).await;
+    enter(&mut a.0, &mut a.1).await;
+
+    let got = ask(
+        &mut a,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 1, 200, KEN),
+    )
+    .await;
+    let (lid, _, _) = client::market_listed(find(&got, s2c::MARKET_LISTED)).unwrap();
+    assert_eq!(
+        (xu_of(&got).0, luong_of(&got)),
+        (4_000, 0),
+        "phí đăng 1.000 Xu"
+    );
+
+    let p = page(&mut b, 0).await;
+    let row = p.rows.iter().find(|r| r.id == lid).unwrap();
+    assert_eq!((row.price, row.currency), (200, KEN));
+    let mine = page(&mut a, MINE).await;
+    assert_eq!(
+        mine.rows.iter().find(|r| r.id == lid).map(|r| r.currency),
+        Some(KEN)
+    );
+
+    let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
+    assert_eq!(note(&got), "Không đủ Ken để thực hiện");
+    set(store.as_ref(), sb, |p| p.character.luong = 250).await;
+    let got = ask(&mut b, c2s::MARKET_BUY, &client::listing_id(lid)).await;
+    assert_eq!(client::market_id(find(&got, s2c::MARKET_BOUGHT)), Some(lid));
+    assert_eq!((xu_of(&got).0, luong_of(&got)), (1_000_000, 50));
+
+    let (got, _) = mailbox(&mut a).await;
+    let header = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
+    assert_eq!(header.title, "Chợ trời: đã bán vật phẩm");
+    let got = ask(&mut a, c2s::MAIL_OPEN, &client::mail_id(header.id)).await;
+    let c = client::mail_content(find(&got, s2c::MAIL_CONTENT)).unwrap();
+    assert_eq!(
+        c.body,
+        "Kiếm gỗ x1 đã bán được 200 Ken. Phí chợ 5%: 10 Ken, thực nhận 190 Ken."
+    );
+    let got = ask(&mut a, c2s::MAIL_CLAIM, &client::mail_id(header.id)).await;
+    assert_eq!(
+        (xu_of(&got).0, luong_of(&got)),
+        (4_000, 190),
+        "Ken cộng khi nhận thư"
+    );
+}
+
+#[tokio::test]
+async fn market_ken_over_tcp() {
+    let store = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
+    drop(new_player(addr, "ken_cho_01", "BanKenMot").await);
+    drop(new_player(addr, "ken_cho_02", "MuaKenHai").await);
+    market_ken_flow(store, addr, "ken_cho_01", "ken_cho_02").await;
+}
+
+/// `luong_enabled = false`: MarketInfo báo tắt, MarketSell bằng Ken bị từ chối; bán bằng Xu như cũ.
+#[tokio::test]
+async fn ken_selling_can_be_turned_off() {
+    let store = Arc::new(MemoryStore::default());
+    let mut cat = Catalog::sample();
+    cat.market.luong_enabled = false;
+    let addr = start(store.clone(), cat, fixed_day, |s| s).await;
+    let mut a = new_player(addr, "ken_tat_01", "KenTatMot").await;
+    let id = id_of(store.as_ref(), "ken_tat_01").await;
+    set(store.as_ref(), id, |p| {
+        p.character.xu = 5_000;
+        p.bag = vec![BagItem {
+            slot: 0,
+            item_id: 3,
+            qty: 1,
+            durability: 60,
+            ..Default::default()
+        }];
+    })
+    .await;
+    let got = ask(&mut a, c2s::MARKET_OPEN, &[]).await;
+    let info = client::market_info(find(&got, s2c::MARKET_INFO)).unwrap();
+    assert!(!info.luong_enabled);
+    let got = ask(
+        &mut a,
+        c2s::MARKET_SELL,
+        &client::market_sell(0, 1, 200, KEN),
+    )
+    .await;
+    assert_eq!(note(&got), "Chợ trời đang tạm ngừng rao bán bằng Ken");
+    sell(&mut a, 0, 1, 2_000).await;
+}
+
 async fn search(c: &mut Conn, category: u8, sort: u8, name: &str) -> Vec<Frame> {
     let body = client::market_search_of(category, 1, sort, name);
     ask(c, c2s::MARKET_SEARCH, &body).await
@@ -441,6 +616,13 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
                 qty: 10,
                 ..Default::default()
             },
+            BagItem {
+                slot: 3,
+                item_id: 5,
+                qty: 1,
+                durability: 60,
+                ..Default::default()
+            },
         ];
     })
     .await;
@@ -461,6 +643,22 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
     let got = search(&mut a, MINE, 1, "không có món này").await;
     let p = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
     assert_eq!((p.category, p.pages, p.page, p.rows.len()), (MINE, 1, 1, 0));
+
+    // Tin Ken (5 Ken, rẻ hơn mọi tin Xu về số): xếp theo giá thì vẫn sau mọi tin Xu, cả tăng lẫn giảm.
+    let got = ask(&mut a, c2s::MARKET_SELL, &client::market_sell(3, 1, 5, KEN)).await;
+    let (ken, _, _) = client::market_listed(find(&got, s2c::MARKET_LISTED)).unwrap();
+    assert_eq!(
+        ids_of(&search(&mut a, MINE, 0, "").await),
+        [ken, binh, sat, go]
+    );
+    assert_eq!(
+        ids_of(&search(&mut a, MINE, 1, "").await),
+        [binh, sat, go, ken]
+    );
+    assert_eq!(
+        ids_of(&search(&mut a, MINE, 2, "").await),
+        [go, sat, binh, ken]
+    );
 
     // Mục Vũ Khí: chỉ món khớp tên (PostgreSQL có thể còn món của lần chạy trước).
     let got = search(&mut a, 0, 0, "kiem go").await;
@@ -518,7 +716,7 @@ async fn trades_are_refused_in_battle() {
         notes(&got)
     );
     for (op, body) in [
-        (c2s::MARKET_SELL, client::market_sell(2, 1, 5_000)),
+        (c2s::MARKET_SELL, client::market_sell(2, 1, 5_000, KEN)),
         (c2s::MARKET_BUY, client::listing_id(1)),
         (c2s::MAIL_CLAIM_ALL, Vec::new()),
         (c2s::MAIL_DELETE_SPENT, Vec::new()),
@@ -541,12 +739,14 @@ async fn mail_and_market_on_postgres() {
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     let tag = now() % 100_000_000;
     let addr = start(pg.clone(), Catalog::sample(), fixed_day, |s| s).await;
-    let users: Vec<String> = (1..=4).map(|i| format!("mk{i}_{tag}")).collect();
+    let users: Vec<String> = (1..=5).map(|i| format!("mk{i}_{tag}")).collect();
     for (i, u) in users.iter().enumerate() {
         drop(new_player(addr, u, &format!("Cho{i}{tag}")).await);
     }
     market_flow(pg.clone(), addr, &users[0], &users[1]).await;
     market_search_flow(pg.clone(), addr, &users[3]).await;
+    // Người bán riêng (users[4]): thư bán được không lẫn vào hòm thư của users[2] mà phần sau đếm.
+    market_ken_flow(pg.clone(), addr, &users[4], &users[3]).await;
 
     let cat = Catalog::sample();
     let ids = [
@@ -605,7 +805,15 @@ async fn mail_and_market_on_postgres() {
         .expect("còn món chưa khoá")
         .slot;
     let listed = pg
-        .market_list(&cat, ids[0], slot, 1, 10_000, t)
+        .market_list(
+            &cat,
+            ids[0],
+            slot,
+            1,
+            10_000,
+            game_core::wallet::Currency::Xu,
+            t,
+        )
         .await
         .unwrap()
         .unwrap();

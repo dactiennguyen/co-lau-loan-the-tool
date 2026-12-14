@@ -55,6 +55,10 @@ namespace Games.UI.Specs
         }
 
         public const int MaxLines = 100;
+
+        /// <summary>Lịch sử chat giữ trong <c>ChatState.Lines</c> (cửa sổ Trò chuyện, mọi kênh): quá thì bỏ dòng cũ nhất. Game gốc chưa đo giới hạn
+        /// [project đặt]; lớn hơn <see cref="MaxLines"/> của khung chat nhỏ để tab ít tin vẫn còn tin cũ.</summary>
+        public const int HistoryLines = 200;
         public const float ColumnSpacing = 1.5f;
         public const float LineSize = 16;
         public static readonly Rect Column = new Rect(0, 0, 10, 18);

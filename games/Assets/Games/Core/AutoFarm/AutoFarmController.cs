@@ -281,8 +281,27 @@ namespace Games.Core.AutoFarm
             if (Busy && StopAfterBattle) return (AutoFarmSpec.Bar.StoppingAfterBattle, AutoFarmSpec.Bar.CancelStop);
             if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, AutoFarmSpec.Bar.StopAfterBattle);
             string m = Clock.Unlimited ? Paused ? AutoFarmSpec.Bar.PausedOnly : AutoFarmSpec.Bar.Running
-                : (Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix) + AutoClock.Format(Clock.Left(now));
+                : ClockText(Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix, Clock.Left(now));
             return (m, Paused ? AutoFarmSpec.Bar.Resume : AutoFarmSpec.Bar.Stop);
+        }
+
+        string? _barClock, _barPrefix;
+        long _barSecond = -1;
+
+        /// <summary>
+        /// <paramref name="prefix"/> + giờ còn lại <c>H:MM:SS</c>; thanh đọc mỗi khung hình nên chỉ dựng chuỗi mới khi giây hiện ra
+        /// hay chữ đầu (đổi Tạm dừng, đổi ngôn ngữ) đổi.
+        /// </summary>
+        string ClockText(string prefix, long leftMs)
+        {
+            long second = Math.Max(0, leftMs) / 1000;
+            if (_barClock == null || second != _barSecond || !ReferenceEquals(prefix, _barPrefix))
+            {
+                _barSecond = second;
+                _barPrefix = prefix;
+                _barClock = prefix + AutoClock.Format(second * 1000);
+            }
+            return _barClock;
         }
 
         public enum BarTap { Ignored, Window, Stopped, Resumed, StopAfterBattle }

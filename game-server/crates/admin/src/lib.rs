@@ -16,6 +16,7 @@ mod donate;
 mod drops;
 mod earnings;
 mod economy;
+mod email;
 mod error;
 mod events;
 mod gift_batches;
@@ -311,10 +312,13 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(alerts::seen))
         .routes(routes!(donate::list))
         .routes(routes!(donate::stats))
+        .routes(routes!(donate::milestones))
         .routes(routes!(donate::assign))
         .routes(routes!(donate::retry))
         .routes(routes!(donate::ignore))
         .routes(routes!(donate::webhook_key, donate::set_webhook_key))
+        .routes(routes!(email::get, email::set))
+        .routes(routes!(email::test))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))
@@ -335,6 +339,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gift_stats::stats))
         .routes(routes!(gift_batches::list, gift_batches::create))
         .routes(routes!(gift_batches::get, gift_batches::edit))
+        .routes(routes!(gift_batches::set_time))
         .routes(routes!(gift_batches::codes))
         .routes(routes!(gift_batches::export))
         .routes(routes!(gold_bar::history))

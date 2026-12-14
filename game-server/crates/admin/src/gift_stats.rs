@@ -165,7 +165,6 @@ pub(crate) async fn build(
     let st = a.shared.store.gift_stats(since).await?;
     let batches = a.shared.store.gift_batches().await?;
     let cat = a.shared.cat();
-    let td = Date::from_days(today);
 
     let by_key: HashMap<&str, &GiftKeyStat> = st.keys.iter().map(|k| (k.key.as_str(), k)).collect();
     let mut totals = GiftTotalsOut {
@@ -183,12 +182,7 @@ pub(crate) async fn build(
         let key = game_core::giftcode::mail_key(&g.code);
         let s = by_key.get(key.as_str());
         let used = s.map_or(0, |s| s.used);
-        let expired = g
-            .until
-            .as_deref()
-            .and_then(Date::parse)
-            .is_some_and(|end| td > end);
-        if !expired && (g.max_uses == 0 || used < g.max_uses as u64) {
+        if !g.expired(now) && (g.max_uses == 0 || used < g.max_uses as u64) {
             totals.active_codes += 1;
         }
         codes.push(GiftCodeStatOut {

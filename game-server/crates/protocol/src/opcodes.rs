@@ -225,6 +225,9 @@ pub mod s2c {
     /// ở phía đó, ẩn nếu đã chặn chat người nói. Mã người nói 0: câu của chính người nhận bị từ chối (trống, quá dài, quá
     /// nhanh), chữ là lời từ chối; không dùng Notice vì Notice giữa trận là lời từ chối nước đi. Client cũ không đăng ký nên bỏ qua.
     pub const BATTLE_CHAT: u16 = 33;
+    /// ID nhân vật của chính người chơi (`u64`, = 100000000 + mã nhân vật, docs/rules/characters.md#id-nhân-vật), gửi ngay
+    /// sau CharacterInfo khi vào game. Client hiện ở Bản thân và Cài đặt, bấm để sao chép. Client cũ không đăng ký nên bỏ qua.
+    pub const SELF_ID: u16 = 34;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

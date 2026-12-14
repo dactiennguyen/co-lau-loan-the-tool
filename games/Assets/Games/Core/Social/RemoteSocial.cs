@@ -43,7 +43,7 @@ namespace Games.Core.Social
         /// <summary>Server từ chối chặn, bỏ chặn: lời của server (có thể rỗng).</summary>
         public event Action<string>? BlockRefused;
 
-        /// <summary>Trả lời của Report đang chờ (<see cref="ReportPending"/>).</summary>
+        /// <summary>Trả lời của Report đang chờ (<see cref="ReportPending"/>); trả lời tới khi không có báo cáo nào chờ thì không báo.</summary>
         public event Action<ReportReply>? ReportAnswered;
 
         /// <summary>Mã, tên người đang chờ trả lời báo cáo (như <c>sqh.d</c>, <c>sqh.e</c>); 0 khi không chờ.</summary>
@@ -107,11 +107,14 @@ namespace Games.Core.Social
         {
             // Được: server đã tự ghi chặn (game gốc sqh.a(sqe) 0x292a1e0 thêm thẳng vào danh sách cục bộ). Danh sách chặn đầy
             // thì server chỉ ghi báo cáo, nên xin lại danh sách thay cho tự thêm: ChatBlocks về thay cả danh sách và báo
-            // người bị báo là người mới (xoá tin của họ) khi server có chặn.
-            if (v.Ok && ReportPending != 0) RequestBlocks();
+            // người bị báo là người mới (xoá tin của họ) khi server có chặn. Trả lời tới sau khi đã hết giờ chờ cũng xin: server vẫn
+            // đã chặn, danh sách trên máy phải theo.
+            if (v.Ok) RequestBlocks();
+            bool pending = ReportPending != 0;
             ReportPending = 0;
             _reportName = "";
-            ReportAnswered?.Invoke(v);
+            // Không còn báo cáo nào chờ (hết giờ, hộp đã báo): không báo tiếp, kẻo đóng hộp Báo cáo đang mở cho người khác.
+            if (pending) ReportAnswered?.Invoke(v);
         }
 
         void Apply(BlockReply b)

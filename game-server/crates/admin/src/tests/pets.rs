@@ -12,7 +12,7 @@ async fn the_pets_key_edits_base_lines_warns_and_checks() {
     let d = r.json();
     assert_eq!(d["label"], "Thú cưng");
     let mut v = d["value"].clone();
-    assert_eq!(v.as_array().unwrap().len(), 6);
+    assert_eq!(v.as_array().unwrap().len(), 7); // 423–425, 733 Kim Thiềm, 798 Hồ Ly, 627, 630
     assert_eq!(v[0]["id"], 423);
 
     // Thử trước: cảnh báo thú đã có đổi theo, chưa lưu.

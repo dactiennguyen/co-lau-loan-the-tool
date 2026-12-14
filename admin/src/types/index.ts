@@ -108,6 +108,8 @@ export interface MapRow {
 
 export interface PlayerRow {
   id: number;
+  /** ID người chơi thấy trong game (Bản thân, Cài đặt) = 100000000 + mã. */
+  gameId: number;
   name: string;
   level: number;
   map: number;
@@ -173,6 +175,8 @@ export interface Item {
 
 export interface Character {
   id: number;
+  /** ID người chơi thấy trong game = 100000000 + mã. */
+  gameId: number;
   name: string;
   element: number;
   elementName: string;
@@ -361,6 +365,8 @@ export interface Listing {
   id: number;
   item: Item;
   price: number;
+  /** Tiền của giá: `xu` hay `luong` (Ken). */
+  currency: "xu" | "luong";
   sellerId: number;
   seller: string;
   listedAt: number;
@@ -1547,10 +1553,10 @@ export interface GiftCode {
   xu_khoa: number;
   luong: number;
   items: GiftItem[];
-  /** Ngày cuối còn dùng được, `yyyy-MM-dd`. */
+  /** Kết thúc, giờ Việt Nam: `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (hết ngày đó); không có là vĩnh viễn. */
   until?: string;
   min_level: number;
-  /** Ngày đầu dùng được, `yyyy-MM-dd`. */
+  /** Bắt đầu, giờ Việt Nam: `yyyy-MM-dd HH:mm`, hay `yyyy-MM-dd` (từ 00:00); không có là dùng được ngay. */
   from?: string;
   /** Tổng số lượt của cả server; 0 hay không có là không giới hạn. */
   max_uses?: number;
@@ -1711,6 +1717,8 @@ export interface SpiritRules {
   cost: number;
   /** Cấp + tối đa (1–8). */
   max_level: number;
+  /** Số lần Khai Linh tối đa của một dòng (4 × 3% = 12%); dòng đủ thì các lần sau vào dòng khác. 3 × line_max ≥ max_level. */
+  line_max: number;
   /** % mỗi lần Khai Linh, mọi thú như nhau (thú không có phẩm chất). */
   step: number;
   /** Bộ chỉ số của Khai Linh (tối đa 14): bốc theo `weight`; `pets` có thì chỉ các thú đó ra được. */
@@ -1743,6 +1751,45 @@ export interface CraftOutput {
   roll?: boolean;
   /** Trang bị ngẫu nhiên chỉ bốc trong các món này, `[mã, trọng số]` (mỗi giới tính cộng 10 000); trống: chia đều mọi món cùng ô, cùng cấp. */
   items?: [number, number][];
+  /** Món ra lấy hệ của nhân vật chế thay cho hệ ngẫu nhiên (chỉ với `roll`). */
+  own_element?: boolean;
+  /** Chỉ số cố định thay cho chỉ số bốc (chỉ với `roll`): dòng mọi hệ có, rồi dòng của hệ món. Số đã tính phẩm chất. */
+  lines?: FixedLine[];
+  element_lines?: ElementLines[];
+  /** Các dòng theo đúng thứ tự hiện, mỗi dòng một kiểu (`craft::LineSlot`); có `slots` thì không dùng `lines`, `element_lines`. */
+  slots?: LineSlot[];
+}
+
+/** Một dòng của món chế: cố định (mọi hệ), theo hệ (mỗi hệ một chỉ số), ngẫu nhiên (bốc một chỉ số trong `pool`). */
+export type LineSlot =
+  | { kind: 'fixed'; stat: StatKey; value: number }
+  | { kind: 'element'; lines: ElementLine[] }
+  | { kind: 'random'; pool: RandomStat[] };
+
+/** Chỉ số của một hệ trong dòng theo hệ (`craft::ElementLine`). */
+export interface ElementLine {
+  element: number;
+  stat: StatKey;
+  value: number;
+}
+
+/** Một chỉ số bốc được của dòng ngẫu nhiên (`craft::RandomStat`), số đều trong `min..=max`. */
+export interface RandomStat {
+  stat: StatKey;
+  min: number;
+  max: number;
+}
+
+/** Một dòng chỉ số cố định của món chế (`craft::FixedLine`). */
+export interface FixedLine {
+  stat: StatKey;
+  value: number;
+}
+
+/** Các dòng cố định thêm cho món ra hệ `element`. */
+export interface ElementLines {
+  element: number;
+  lines: FixedLine[];
 }
 
 export interface CraftDef {
@@ -1848,6 +1895,8 @@ export interface DailyReward {
   exp: number;
   /** Xu khóa. */
   xu: number;
+  /** Xu thường (chủ game thêm 12/12); server cũ không gửi thì coi là 0. */
+  plain_xu?: number;
 }
 
 export interface DailyRules {
@@ -2110,4 +2159,11 @@ export interface MarketRules {
   price_max: number;
   /** Số món một người đang bán (1–255). */
   listings_max: number;
+  /** Cho đăng bán bằng Ken (khác game gốc, chủ game chọn 13/12); tắt thì tin Ken đang có vẫn mua được. */
+  luong_enabled: boolean;
+  /** Giá cả lần đăng bằng Ken (1 ≤ min ≤ max ≤ XU_MAX). */
+  luong_price_min: number;
+  luong_price_max: number;
+  /** % trừ vào Ken người bán nhận, làm tròn xuống (0–100). */
+  luong_fee_percent: number;
 }

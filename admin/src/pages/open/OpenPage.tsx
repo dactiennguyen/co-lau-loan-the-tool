@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { Alert, App, Button, Card, Form, Select, Space, Table, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
@@ -76,9 +78,13 @@ export function OpenPage() {
   const defs = useItemDefs()
   // Dòng trang bị đang mở "Sửa từng món": "hộp-quà-bảng" (giữ theo dòng, xoá quà thì dời theo).
   const [openPools, setOpenPools] = useState<Set<string>>(() => new Set())
-  const names = useItemNames(
-    rows.flatMap((o) => [o.item, ...o.gifts.flatMap((g) => (g.gear ? g.gear.pools.flatMap((p) => p.items) : g.item != null ? [g.item] : []))]),
-  )
+  /** Hộp có trong mặc định (world.toml) nhưng bản đang chạy chưa có: bản sửa lưu trước khi thêm hộp mới (rương thú cưng,
+   * rương cánh...) thay cả khoá `open`, nên hộp mới không mở được cho tới khi thêm vào đây. */
+  const absent = useMemo(() => [...defaults.values()].filter((o) => !rows.some((r) => r.item === o.item)), [defaults, rows])
+  const names = useItemNames([
+    ...absent.map((o) => o.item),
+    ...rows.flatMap((o) => [o.item, ...o.gifts.flatMap((g) => (g.gear ? g.gear.pools.flatMap((p) => p.items) : g.item != null ? [g.item] : []))]),
+  ])
   const itemName = (id: number) => nameOf(id, names.get(id)?.name)
   const dupBoxes = useMemo(() => {
     const seen = new Set<number>()
@@ -338,7 +344,16 @@ export function OpenPage() {
           kết quả, nên đổi ở đây là người chơi thấy ngay (bảng phí OpenFees cũng theo bản mới). Số trong world.toml: Trứng Gà,
           Linh Điểu đo trên game gốc, còn lại suy luận (docs/rules/open.md).
         </Typography.Paragraph>
-        <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} hộp</Typography.Text>} />
+        <ConfigBar
+          cfg={cfg}
+          extra={
+            <>
+              <Typography.Text type="secondary">{rows.length} hộp</Typography.Text>
+              <PlayerActionsLink kinds={[{ kind: 'open', label: 'Mở hộp' }]} />
+            </>
+          }
+        />
+        <ActionStatsCard kinds={['open']} title="Mở hộp" />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
         <Table<Keyed<OpenDef>>
           rowKey="_key"
@@ -361,6 +376,19 @@ export function OpenPage() {
           >
             Thêm hộp
           </Button>
+          {absent.map((o) => (
+            <Tooltip key={o.item} title="Hộp này có trong mặc định nhưng bản đang chạy chưa có nên chưa mở được. Bấm để thêm với bảng quà mặc định, rồi sửa và lưu.">
+              <Button
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  mutate(cfg, (d) => void d.push(structuredClone(o)))
+                  setPicked(rows.length)
+                }}
+              >
+                {itemName(o.item)} #{o.item} (mặc định)
+              </Button>
+            </Tooltip>
+          ))}
         </Space>
         {box && (
           <Card

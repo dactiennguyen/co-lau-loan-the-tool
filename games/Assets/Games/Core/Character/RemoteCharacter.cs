@@ -26,6 +26,11 @@ namespace Games.Core.Character
                 Info = CharacterMessages.Info(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.SelfId, f =>
+            {
+                SelfId = CharacterMessages.SelfId(f.Payload);
+                Changed?.Invoke();
+            });
             r.On(Opcodes.S2C.Bag, f =>
             {
                 (int cap, List<ItemRow> items) = CharacterMessages.Bag(f.Payload);
@@ -76,6 +81,9 @@ namespace Games.Core.Character
 
         /// <summary>Sổ danh hiệu gần nhất (gói Titles); null khi chưa nhận trong phiên này.</summary>
         public TitleBook? Titles { get; private set; }
+
+        /// <summary>ID nhân vật trong game (gói SelfId); 0 khi chưa nhận (server cũ không gửi).</summary>
+        public ulong SelfId { get; private set; }
 
         /// <summary>CharacterInfo gần nhất; null khi chưa vào game.</summary>
         public CharacterInfo? Info { get; private set; }

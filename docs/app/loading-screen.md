@@ -119,7 +119,8 @@ Hàm `sqbt.draw` (0x374f92c):
 **Bấm Đăng nhập** (`sqht.y()` → `sqk.b`):
 - Kiểm tra trước: ô trống ("Chưa nhập tài khoản và mật khẩu!") và ô đồng ý điều khoản.
 - Chỉ xử lý khi `k = 0`; `k ≠ 0` thì bỏ qua lần bấm.
-- Đã nối (conn 2): hiện hộp chờ không chữ, gửi đăng nhập ngay, `k = 3`.
+- Đã nối (conn 2): hiện hộp chờ không chữ, gửi đăng nhập ngay, `k = 3`. Bản làm lại hiện chữ "Đang đăng nhập..." trong hộp
+  này (chủ game chọn, khác gốc; khoá `login.busy`).
 - Chưa nối: hộp chờ "Đang kết nối máy chủ...", xin nối lại server đang chọn, `k = 1`.
 
 **Mỗi khung hình** (`sqk.a`, gọi từ `sqht.j()`):

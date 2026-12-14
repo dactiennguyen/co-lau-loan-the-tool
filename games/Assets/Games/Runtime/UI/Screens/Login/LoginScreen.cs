@@ -78,6 +78,7 @@ namespace Games.UI.Screens
             _busy = true;
             SetBusy(true);
             Say(_message, "");
+            bool failed = false;
             try
             {
                 CrashReports.Step("login pressed");
@@ -85,7 +86,7 @@ namespace Games.UI.Screens
                 if (!r.Ok)
                 {
                     Tell(r.Error, false);
-                    Focus(_password);
+                    failed = true;
                     return;
                 }
                 AppPrefs.Remember = _remember.isOn;
@@ -98,6 +99,8 @@ namespace Games.UI.Screens
             {
                 _busy = false;
                 SetBusy(false);
+                // Sau SetBusy(false): ô còn khoá (không tương tác được) thì không nhận con trỏ.
+                if (failed) Focus(_password);
             }
         }
 
@@ -116,13 +119,13 @@ namespace Games.UI.Screens
         /// <summary>Chữ đang có vừa khung của dòng (không tràn xuống dưới).</summary>
         static bool Fits(Text t) => t.preferredHeight <= t.rectTransform.rect.height + 0.5f;
 
-        /// <summary>Bận: hộp chờ không chữ, chỉ vòng quay (như game gốc khi bấm Đăng nhập lúc đã nối server), tới khi có trả lời
-        /// hay đã vào game.</summary>
+        /// <summary>Bận: hộp chờ "Đang đăng nhập..." tới khi có trả lời hay đã vào game. Game gốc để hộp không chữ, chỉ vòng quay
+        /// (docs/app/loading-screen.md#bấm-đăng-nhập); bản làm lại thêm chữ theo chủ game.</summary>
         void SetBusy(bool on)
         {
             _submitButton.interactable = !on;
             _username.interactable = _password.interactable = !on;
-            if (on) UiWait.Show(Root, "");
+            if (on) UiWait.Show(Root, L.T("login.busy"));
             else UiWait.Hide();
         }
 

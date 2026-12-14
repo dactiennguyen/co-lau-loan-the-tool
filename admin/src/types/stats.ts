@@ -160,6 +160,8 @@ export interface TradePair {
 
 export interface MarketStats {
   days: number
+  /** Tiền của mọi giá trong kết quả: `xu` hay `luong` (Ken). */
+  currency: MarketCurrency
   since: number
   low: number
   high: number
@@ -173,8 +175,13 @@ export interface MarketStats {
   pairs: TradePair[]
 }
 
+/** Tiền rao bán được trên Chợ trời. */
+export type MarketCurrency = 'xu' | 'luong'
+
 export interface MarketStatsQuery {
   days: number
+  /** Mặc định `xu`; giá Xu và giá Ken không trộn. */
+  currency?: MarketCurrency
   item?: number | null
   low?: number
   high?: number

@@ -229,12 +229,16 @@ impl AdminStore for MemoryStore {
                 f.min_price.is_none_or(|p| l.price >= p) && f.max_price.is_none_or(|p| l.price <= p)
             })
             .filter(|l| f.expired.is_none_or(|e| l.expired(f.now) == e))
+            .filter(|l| f.currency.is_none_or(|c| l.currency == c))
             .collect();
+        let cur = |l: &game_core::market::Listing| l.currency as u8;
         match f.sort {
             ListingSort::Newest => hits.sort_by_key(|l| std::cmp::Reverse(l.id)),
-            ListingSort::PriceAsc => hits.sort_by_key(|l| (l.price, std::cmp::Reverse(l.id))),
+            ListingSort::PriceAsc => {
+                hits.sort_by_key(|l| (cur(l), l.price, std::cmp::Reverse(l.id)))
+            }
             ListingSort::PriceDesc => {
-                hits.sort_by_key(|l| (std::cmp::Reverse(l.price), std::cmp::Reverse(l.id)))
+                hits.sort_by_key(|l| (cur(l), std::cmp::Reverse(l.price), std::cmp::Reverse(l.id)))
             }
         }
         let total = hits.len() as u64;

@@ -47,10 +47,11 @@ fn items_of_one_battle_lie_32_apart_and_only_the_owner_picks_them_first() {
         Err(GroundError::Gone),
         "nhặt rồi thì hết"
     );
-    g.advance(15_999);
+    // Đồng hồ là giờ thật + `advance`: chừa 1 s hai bên mốc 16 s để test không hỏng khi máy chậm qua một mili giây.
+    g.advance(15_000);
     assert!(g.protect_left(&b, g.now()) > 0);
     assert_eq!(g.take((2, 0), b.id, 8), Err(GroundError::NotYours));
-    g.advance(1);
+    g.advance(1_000);
     assert_eq!(g.protect_left(&b, g.now()), 0);
     assert_eq!(g.take((2, 0), b.id, 8), Ok(b));
 }
@@ -180,7 +181,8 @@ fn the_xu_khoa_event_multiplies_every_pile() {
     }
 }
 
-// Đo G1: 59/93 trận thắng có đồ, 71 món.
+// Bảng rơi trong world.toml là số chủ game chọn (admin production 12/12): nhóm cấp 1–20 luôn có một món Rương đồ, Rương
+// tiền 50% (Xu khóa 200–400 hay Xu 100–200). Game gốc [Đo G1]: 59/93 trận thắng có đồ, 71 món, Xu khóa 121–148.
 #[test]
 fn the_builtin_table_drops_like_the_measured_battles() {
     let cat = Catalog::builtin();
@@ -199,18 +201,19 @@ fn the_builtin_table_drops_like_the_measured_battles() {
         any += !d.is_empty() as u32;
         items += d.len();
         for x in d.iter().filter(|d| d.item_id == 41) {
-            assert!((121..=148).contains(&x.qty), "{x:?}");
+            assert!((200..=400).contains(&x.qty), "{x:?}");
             xu += x.qty as u64;
         }
     }
     let any = any as f64 / n as f64;
     let mean = items as f64 / n as f64;
-    assert!((0.55..=0.68).contains(&any), "có đồ {any}");
-    assert!((0.72..=0.80).contains(&mean), "trung bình {mean}");
-    // Đo G1: trung bình 63 Xu khóa mỗi trận thắng ở M1.
+    // Chủ game chọn: trận thắng nào cũng có đồ, trung bình 1,5 món; game gốc [Đo G1] 55–68% trận có đồ, 0,72–0,80 món.
+    assert_eq!(any, 1.0, "có đồ {any}");
+    assert!((1.45..=1.55).contains(&mean), "trung bình {mean}");
+    // Chủ game chọn: ¼ trận có Xu khóa, trung bình 300 = 75 mỗi trận thắng; game gốc [Đo G1] 63 ở M1.
     let per_win = xu as f64 / n as f64;
     assert!(
-        (55.0..=65.0).contains(&per_win),
+        (70.0..=80.0).contains(&per_win),
         "Xu khóa mỗi trận {per_win}"
     );
     for m in &cat.mobs {

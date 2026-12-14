@@ -57,7 +57,7 @@ namespace Games.Core.Skills
             public static string CostSuffix => L.T("skill.battle.cost_suffix");
             public static string Title => L.T("skill.battle.title");
             public const int PaneW = 300, PaneH = 222;
-            public const string Focus = "slot-focus", IconPrefix = "skill", GreySuffix = "grey";
+            public const string IconPrefix = "skill", GreySuffix = "grey";
             public const int DescFont = 16;
             public const uint DescColor = 0x000000;
         }

@@ -11,6 +11,8 @@ import compose as C
 T = 89100
 fr, acts, img, _ = C.meta(T)
 wfx = json.load(open('/Volumes/D/TEST/co-lau-loan-the/design/gear-art/ai/_wfx_src/wfx_89199.json'))
+for _i, _A in json.load(open('affine_fix.json'))['affine'].items():   # khung 7 (đứng có cánh): lưỡi lên
+    wfx['subs'][int(_i)]['affine'] = _A
 f0 = Image.open('f0.png').convert('RGBA'); ox0, oy0 = map(int, open('off.txt').read().split())
 tf0 = None
 def crop(i):

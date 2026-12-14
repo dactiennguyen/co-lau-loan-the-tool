@@ -174,7 +174,9 @@ async fn daily_flow(
             (CANCEL, "Hủy nhiệm vụ hiện tại".to_string())
         ]
     );
-    let (exp, xu) = Catalog::sample().daily.reward(1);
+    let game_core::daily::DailyPay {
+        exp, xu_khoa: xu, ..
+    } = Catalog::sample().daily.reward(1);
     let got = exchange(
         &mut r,
         &mut w,

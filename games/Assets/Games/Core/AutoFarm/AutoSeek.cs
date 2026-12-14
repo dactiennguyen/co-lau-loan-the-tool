@@ -22,6 +22,8 @@ namespace Games.Core.AutoFarm
 
         List<int>? _masks;
         int _next, _since, _failures, _ticks;
+        /// <summary>Số tick đã tới tầm mà chém không được (<see cref="SwingFailed"/>), đếm riêng với giờ đi tới.</summary>
+        int _swingFails;
         long _target = -1;
         AutoSeekSearch? _search;
         (float left, float top, float width, float height) _goalBox;
@@ -35,13 +37,26 @@ namespace Games.Core.AutoFarm
             _masks = null;
             _search = null;
             _flight = null;
-            _next = _since = _failures = _ticks = 0;
+            _next = _since = _failures = _ticks = _swingFails = 0;
             _target = -1;
         }
 
         /// <summary>Hộp chém của <paramref name="b"/> (hướng đang quay) chạm hộp quái: chém lúc này là trúng.</summary>
         public static bool InRange(PlatformBody b, MobWalker mob) =>
             mob != null && MapAttack.Overlaps(MapAttack.Box(b.X, b.Y, b.FacingRight), MapAttack.MobBox(mob));
+
+        /// <summary>
+        /// Đã tới tầm (<see cref="Outcome.InRange"/>) mà chém chưa được (nhân vật đang nhảy, đang chém dở…): đếm tick này, tối đa
+        /// <see cref="AutoFarmSpec.Loop.SeekTicksMax"/>, để tự động không đứng mãi trước một con. Đếm riêng với giờ đi tới: đuổi lâu rồi
+        /// mới tới tầm thì một lần chém hỏng (vừa đáp xuống) không làm bỏ con đang ở ngay trước mặt. Trả true khi đã hết giờ (đã
+        /// <see cref="Reset"/>): bỏ con này như <see cref="Outcome.Lost"/>.
+        /// </summary>
+        public bool SwingFailed()
+        {
+            if (++_swingFails <= FarmLoop.SeekTicksMax) return false;
+            Reset();
+            return true;
+        }
 
         /// <summary>Một tick. <paramref name="target"/> là mã con đang nhắm (đổi con thì quên đường cũ). <paramref name="mask"/> là
         /// bit cần ảo cho tick này.</summary>

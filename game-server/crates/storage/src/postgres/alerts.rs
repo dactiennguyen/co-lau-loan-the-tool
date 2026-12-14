@@ -6,8 +6,8 @@ use sqlx::postgres::PgRow;
 use sqlx::Row;
 
 use game_core::alerts::{
-    continues, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade, MoneyNet,
-    PaceGroup, PlayRun, RatedGroup, RejectSum, Severity, TradeVia,
+    continues, status_after, Alert, AlertRule, AlertStatus, EarlySum, ExpGain, Found, GapStat,
+    IpTrade, MoneyNet, NoDeviceSum, PaceGroup, PlayRun, RatedGroup, RejectSum, Severity, TradeVia,
 };
 use game_core::history::{ActionKind, JournalKind};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -148,19 +148,21 @@ impl AlertStore for PgStore {
                      SELECT i.mail_id, sum(i.qty)::bigint AS q FROM sent_mail_items i
                      JOIN sent_mails s ON s.mail_id = i.mail_id WHERE s.created_at >= $1 GROUP BY i.mail_id
                  ), t AS (
-                     SELECT seller_id AS a, buyer_id AS b, 'market' AS via, count(*) AS n, sum(price)::bigint AS xu,
-                         0::bigint AS items, max(closed_at) AS last_at
+                     SELECT seller_id AS a, buyer_id AS b, 'market' AS via, count(*) AS n,
+                         coalesce(sum(price) FILTER (WHERE currency = 0), 0)::bigint AS xu,
+                         0::bigint AS items, max(closed_at) AS last_at,
+                         coalesce(sum(price) FILTER (WHERE currency = 2), 0)::bigint AS luong
                      FROM market_listings
                      WHERE status = 1 AND closed_at >= $1 AND buyer_id IS NOT NULL AND buyer_id <> seller_id
                      GROUP BY seller_id, buyer_id
                      UNION ALL
                      SELECT s.sender_id, s.recipient_id, 'mail', count(*), 0::bigint,
-                         coalesce(sum(mi.q), 0)::bigint, max(s.created_at)
+                         coalesce(sum(mi.q), 0)::bigint, max(s.created_at), 0::bigint
                      FROM sent_mails s LEFT JOIN mi ON mi.mail_id = s.mail_id
                      WHERE s.created_at >= $1 AND s.recipient_id IS NOT NULL AND s.recipient_id <> s.sender_id
                      GROUP BY s.sender_id, s.recipient_id
                  )
-                 SELECT t.a, ca.name AS a_name, t.b, cb.name AS b_name, t.via, t.n, t.xu, t.items, t.last_at,
+                 SELECT t.a, ca.name AS a_name, t.b, cb.name AS b_name, t.via, t.n, t.xu, t.luong, t.items, t.last_at,
                      ARRAY(SELECT x.ip FROM ips x JOIN ips y ON y.ip = x.ip AND y.cid = t.b
                            WHERE x.cid = t.a ORDER BY x.ip) AS shared
                  FROM t JOIN characters ca ON ca.id = t.a JOIN characters cb ON cb.id = t.b",
@@ -186,6 +188,7 @@ impl AlertStore for PgStore {
                         },
                         count: u(r, "n"),
                         xu: u(r, "xu"),
+                        luong: u(r, "luong"),
                         items: u(r, "items"),
                         ips,
                         last_at: u(r, "last_at"),
@@ -259,6 +262,113 @@ impl AlertStore for PgStore {
                     auto_avg_median_ms: ms(r, "a_avg"),
                     auto_min_ms: ms(r, "a_min"),
                     auto_last_at: u(r, "a_last"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_early(
+        &self,
+        since: u64,
+        min_early: u32,
+    ) -> BoxFuture<'_, Result<Vec<EarlySum>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT character_id, count(*) FILTER (WHERE early > 0) AS battles,
+                     coalesce(sum(actions), 0)::bigint AS moves, coalesce(sum(early), 0)::bigint AS early,
+                     coalesce(max(early_gap_ms), 0) AS gap, coalesce(max(at) FILTER (WHERE early > 0), 0) AS last_at
+                 FROM battle_log WHERE at >= $1 AND actions > 0
+                 GROUP BY character_id HAVING coalesce(sum(early), 0) >= $2",
+            )
+            .bind(big(since))
+            .bind(min_early.max(1) as i64)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| EarlySum {
+                    character_id: r.get("character_id"),
+                    battles: u(r, "battles"),
+                    moves: u(r, "moves"),
+                    early: u(r, "early"),
+                    max_gap_ms: r.get::<i32, _>("gap").max(0) as u32,
+                    last_at: u(r, "last_at"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_gaps(
+        &self,
+        since: u64,
+        max_ms: u64,
+        min_gaps: u32,
+    ) -> BoxFuture<'_, Result<Vec<GapStat>, StoreError>> {
+        Box::pin(async move {
+            // Như `core::alerts::gap_stats`. Gom hết trong database, chỉ trả nhân vật đủ số lần nghỉ.
+            let rows = sqlx::query(
+                "WITH b AS (
+                     SELECT character_id, at - ms AS s, at AS e FROM battle_log WHERE at >= $1 AND auto = false
+                 ), g AS (
+                     SELECT character_id, s - lag(e) OVER (PARTITION BY character_id ORDER BY s, e) AS gap,
+                         max(e) OVER (PARTITION BY character_id) AS last_at
+                     FROM b
+                 )
+                 SELECT character_id, count(*) AS n,
+                     percentile_disc(0.5) WITHIN GROUP (ORDER BY gap) AS p50,
+                     percentile_disc(0.9) WITHIN GROUP (ORDER BY gap) AS p90,
+                     max(last_at) AS last_at
+                 FROM g WHERE gap BETWEEN 0 AND $2
+                 GROUP BY character_id HAVING count(*) >= $3",
+            )
+            .bind(big(since))
+            .bind(big(max_ms))
+            .bind(min_gaps.max(1) as i64)
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            let ms = |r: &PgRow, c: &str| r.get::<i64, _>(c).clamp(0, u32::MAX as i64) as u32;
+            Ok(rows
+                .iter()
+                .map(|r| GapStat {
+                    character_id: r.get("character_id"),
+                    gaps: u(r, "n"),
+                    p50_ms: ms(r, "p50"),
+                    p90_ms: ms(r, "p90"),
+                    last_at: u(r, "last_at"),
+                })
+                .collect())
+        })
+    }
+
+    fn alert_no_device(
+        &self,
+        since: u64,
+        min_battles: u32,
+        report_since: u64,
+    ) -> BoxFuture<'_, Result<Vec<NoDeviceSum>, StoreError>> {
+        Box::pin(async move {
+            let rows = sqlx::query(
+                "SELECT b.character_id, b.n, b.last_at, coalesce(d.at, 0) AS rep
+                 FROM (SELECT character_id, count(*) AS n, max(at) AS last_at FROM battle_log
+                       WHERE at >= $1 AND auto = false GROUP BY character_id HAVING count(*) >= $2) b
+                 LEFT JOIN device_reports d ON d.character_id = b.character_id
+                 WHERE d.character_id IS NULL OR d.at < $3",
+            )
+            .bind(big(since))
+            .bind(min_battles.max(1) as i64)
+            .bind(big(report_since))
+            .fetch_all(self.pool())
+            .await
+            .map_err(backend)?;
+            Ok(rows
+                .iter()
+                .map(|r| NoDeviceSum {
+                    character_id: r.get("character_id"),
+                    battles: u(r, "n"),
+                    last_report_at: u(r, "rep"),
+                    last_at: u(r, "last_at"),
                 })
                 .collect())
         })

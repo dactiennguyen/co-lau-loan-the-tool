@@ -165,7 +165,7 @@ namespace Games.UI.Screens
             if (CharacterSheets.Load() is CharacterSheets sheets)
             {
                 RectTransform stand = UiKit.Node(col, "Character", g.Foot.x, g.Foot.y, 0, 0);
-                var rig = new CharacterRig(stand, sheets, SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true };
+                var rig = new CharacterRig(stand, sheets, SelfSpec.CharacterScale * HudStageSpec.Scale) { FacingRight = true, WingPoseEnabled = false };
                 rig.AddFootShadow();
                 rig.Show(c, CharacterOptionSet.Default());
             }

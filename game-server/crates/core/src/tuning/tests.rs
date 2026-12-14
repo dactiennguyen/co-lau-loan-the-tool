@@ -7,6 +7,14 @@ fn cat() -> Catalog {
     Catalog::builtin()
 }
 
+/// `cat()` với bảng Mở hộp trong code (`open::defaults`, số đo game gốc): `[[open]]` của world.toml mang bảng chủ game chọn
+/// (admin production 12/12), test cảnh báo và kiểm tra cần đúng các món đã đo.
+fn measured_opens() -> Catalog {
+    let mut c = cat();
+    c.opens = crate::open::defaults();
+    c
+}
+
 #[test]
 fn every_key_round_trips_through_json() {
     let c = cat();
@@ -157,8 +165,10 @@ fn shop_warnings_flag_big_price_jumps_and_cheap_xu_khoa() {
 fn exported_toml_reads_back() {
     let def = cat();
     let mut c = def.clone();
+    // Nhóm rơi của world.toml dùng `entries` (chủ game chọn, admin production 12/12): lấy món qua `pool`.
+    let item = c.drop_bands[0].chests[0].groups[0].pool(&c)[0];
     c.mobs[0].drops = vec![crate::data::Drop {
-        item: c.drop_bands[0].chests[0].groups[0].items[0],
+        item,
         qty: 2,
         chance: 0.25,
         unlocked: 0.0,
@@ -588,7 +598,7 @@ fn default_canonical_is_stable_sorted_and_follows_world_toml() {
 #[test]
 fn open_patch_replaces_the_tables_and_each_check_refuses() {
     use crate::open::{OpenDef, OpenGift};
-    let def = cat();
+    let def = measured_opens();
     assert_eq!(def.opens[0].item, 10003);
     let mut opens = def.opens.clone();
     opens[0].fee = 777;
@@ -681,7 +691,7 @@ fn open_patch_replaces_the_tables_and_each_check_refuses() {
 #[test]
 fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     use crate::open::{expected_value, OpenGift};
-    let def = cat();
+    let def = measured_opens();
     assert!(warnings(OPEN, &def, &def).is_empty());
     let mut next = def.clone();
     // Trứng Gà: Trứng Linh Điểu 7/1000 → 100/1093 (≈ 13 lần).
@@ -717,8 +727,9 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
     use crate::open::unit_value;
     assert_eq!(
         unit_value(&def, 10002),
-        Some(73.0),
-        "Búa Sửa Chữa 73 Xu ở Dược phẩm"
+        // Chủ game chọn (admin production 12/12); game gốc [Đo] 73 Xu.
+        Some(100.0),
+        "Búa Sửa Chữa 100 Xu ở Dược phẩm"
     );
     assert_eq!(unit_value(&def, 416), None, "Đá cấp 6");
     assert_eq!(unit_value(&def, 41), Some(1.0));
@@ -728,7 +739,7 @@ fn open_warnings_flag_rare_jumps_and_expected_value_above_fee() {
 
 #[test]
 fn open_warnings_flag_xu_khoa_boxes_that_may_give_unlocked_gifts() {
-    let def = cat();
+    let def = measured_opens();
     let mut next = def.clone();
     // Trứng Gà trả Xu khóa: Búa 40% không khoá thì cảnh báo; Trứng Thần Ưng trả Xu thì không.
     assert_eq!(next.opens[0].item, 10003);
@@ -854,7 +865,7 @@ fn level_mail_patch_checks_levels_and_items() {
 fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     let def = cat();
     let rows = levels::rows_of(&def);
-    assert_eq!(rows.len(), 251);
+    assert_eq!(rows.len(), 300, "cấp tối đa 300 (chủ game chọn 13/12)");
     assert_eq!(
         (rows[0], rows[2]),
         (
@@ -865,17 +876,17 @@ fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     assert_eq!(levels::table_of(&rows).unwrap(), def.level_exp);
     assert!(warnings(LEVEL_EXP, &def, &def).is_empty());
 
-    // Cấp 3 cần 300 (mặc định 150), thêm cấp 252 cần 5.000.000.
+    // Cấp 3 cần 300 (mặc định 150), thêm cấp 301 cần 5.000.000.
     let mut next_rows = rows.clone();
     next_rows[2].exp = 300;
     next_rows.push(LevelExpRow {
-        level: 252,
+        level: 301,
         exp: 5_000_000,
     });
     let next = patched(&def, &def, &Patch::LevelExp(next_rows.clone())).unwrap();
-    assert_eq!(next.max_level(), 252);
+    assert_eq!(next.max_level(), 301);
     assert_eq!(next.exp_to_next(3), 300);
-    assert_eq!(next.exp_to_next(252), 5_000_000);
+    assert_eq!(next.exp_to_next(301), 5_000_000);
     assert_eq!(next.level_exp[3], def.level_exp[3] + 150);
     assert_eq!(
         Patch::current(LEVEL_EXP, &next, &def).unwrap(),
@@ -888,11 +899,11 @@ fn level_exp_patch_is_exp_per_level_and_sets_the_max_level() {
     assert!(d.iter().any(|c| c.path == "[level=3].exp"), "{d:?}");
     assert!(
         d.iter()
-            .any(|c| c.path == "[level=252].exp" && c.before.is_none()),
+            .any(|c| c.path == "[level=301].exp" && c.before.is_none()),
         "{d:?}"
     );
     let w = warnings(LEVEL_EXP, &next, &def);
-    assert!(w.iter().any(|x| x.contains("cấp tối đa 252")), "{w:?}");
+    assert!(w.iter().any(|x| x.contains("cấp tối đa 301")), "{w:?}");
     assert!(
         w.iter().any(|x| x.contains("cấp 3 150 → 300 (200%)")),
         "{w:?}"
@@ -947,8 +958,40 @@ fn market_patch_replaces_the_rules_and_checks() {
     assert_eq!(
         v,
         json!({ "list_fee": 1000, "list_hours": 24, "fee_percent": 5, "price_min": 1000,
-                "price_max": 100_000_000, "listings_max": 20 })
+                "price_max": 100_000_000, "listings_max": 20, "luong_enabled": true,
+                "luong_price_min": 1, "luong_price_max": 100_000, "luong_fee_percent": 5 })
     );
+    // Bản đã lưu trước khi có Ken (13/12) không có 4 khoá luong_*: đọc được, Ken lấy mặc định.
+    let mut old = v.clone();
+    for k in [
+        "luong_enabled",
+        "luong_price_min",
+        "luong_price_max",
+        "luong_fee_percent",
+    ] {
+        old.as_object_mut().unwrap().remove(k);
+    }
+    let read = patched(&def, &def, &Patch::from_json(MARKET, &old).unwrap()).unwrap();
+    assert_eq!(read.market, def.market);
+    let mut ken = v.clone();
+    ken["luong_price_min"] = json!(500);
+    ken["luong_price_max"] = json!(100);
+    ken["luong_fee_percent"] = json!(101);
+    let e = patched(&def, &def, &Patch::from_json(MARKET, &ken).unwrap()).unwrap_err();
+    assert!(
+        e.iter().any(|x| x.contains("luong_fee_percent cần 0–100")),
+        "{e:?}"
+    );
+    assert!(
+        e.iter()
+            .any(|x| x.contains("luong_price_min ≤ luong_price_max")),
+        "{e:?}"
+    );
+    let mut off = v.clone();
+    off["luong_enabled"] = json!(false);
+    let next = patched(&def, &def, &Patch::from_json(MARKET, &off).unwrap()).unwrap();
+    let w = warnings(MARKET, &next, &def);
+    assert!(w.iter().any(|x| x.contains("luong_enabled tắt")), "{w:?}");
     let mut m = v.clone();
     m["fee_percent"] = json!(10);
     m["list_hours"] = json!(1);
@@ -1011,8 +1054,28 @@ fn mob_drops_carry_the_none_weight_and_old_lists_stay_the_same() {
     let back = reset(&next, &def, MOB_DROPS).unwrap();
     assert_eq!(back.mob(boss.id).unwrap().drop_none, boss.drop_none);
 
-    // Dấu mặc định như trước khi có `drop_none`, `unlocked`: chỉ là danh sách `drops` của mọi quái.
-    let old: BTreeMap<u32, Vec<Drop>> = def.mobs.iter().map(|m| (m.id, m.drops.clone())).collect();
+    // Dấu mặc định như trước khi có `drop_none`, `unlocked`: danh sách `drops` của mọi quái có `drop_none` = 0. Chỉ boss
+    // 287 có `drop_none` (chủ game chọn, admin production 12/12): quái đó mang `{drops, none}`.
+    let with_none: Vec<u32> = def
+        .mobs
+        .iter()
+        .filter(|m| m.drop_none != 0.0)
+        .map(|m| m.id)
+        .collect();
+    assert_eq!(with_none, [287]);
+    let old: BTreeMap<u32, Value> = def
+        .mobs
+        .iter()
+        .map(|m| {
+            let drops = serde_json::to_value(&m.drops).unwrap();
+            let v = if m.drop_none == 0.0 {
+                drops
+            } else {
+                json!({ "drops": drops, "none": m.drop_none })
+            };
+            (m.id, v)
+        })
+        .collect();
     let mut want = String::new();
     canonical(&serde_json::to_value(old).unwrap(), &mut want);
     assert_eq!(default_canonical(MOB_DROPS, &def), Some(want));
@@ -1093,10 +1156,11 @@ fn a_saved_battle_patch_with_the_dropped_xu_per_gold_still_applies() {
 fn mob_ai_patch_replaces_the_tiers_and_the_boss() {
     let def = cat();
     let mut v = Patch::current(MOB_AI, &def, &def).unwrap().to_json();
+    // Chủ game chọn (admin production 12/12); bản đo game gốc bậc đầu 1–9.
     assert_eq!(
         v["tiers"][0]["max_level"],
-        json!(9),
-        "bậc 1–9 có sẵn trong world.toml"
+        json!(10),
+        "bậc 1–10 có sẵn trong world.toml"
     );
     assert_eq!(v["tiers"].as_array().unwrap().len(), 5);
     let mut mob = def
@@ -1115,7 +1179,7 @@ fn mob_ai_patch_replaces_the_tiers_and_the_boss() {
     assert_eq!(
         next.mob_ai(&mob),
         &next.ai_tiers[1].ai,
-        "cấp 5 sang bậc tới 29"
+        "cấp 5 sang bậc tới 50"
     );
     mob.level = 3;
     assert_eq!(next.mob_ai(&mob).extra_turn, 9.5);

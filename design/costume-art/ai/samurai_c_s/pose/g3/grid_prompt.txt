@@ -1,0 +1,14 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 4x2 grid of cells (384x512 px each, no lines drawn) on a flat magenta #FF00FF background. Cell 1 (top-left) already contains a full-body chibi COSTUME character from a 2D side-view mobile RPG, standing. Keep cell 1 exactly as it is.
+
+Fill the other cells with the SAME character in new animation poses, one figure per cell, listed below. Every figure must be identical in design to cell 1: same costume, every part, colours, emblems, hair, face, mask, glowing eyes, same head size, body proportions and overall scale (a standing figure would be exactly as tall as cell 1). The character faces and moves toward the LEFT of the image unless the pose says otherwise. Feet on the ground stand at the same height as the feet in cell 1 (about 470 px from the top of each cell); airborne poses float higher in their cell. Each figure stays fully inside its own cell, centred horizontally, with nothing crossing into another cell. Long cloth parts (coat tails, scarf, ribbons, ponytail) follow the motion naturally but keep their shape and size. Animation poses must read clearly at small size: strong, simple silhouettes, clear limb positions.
+
+- Cell 2 (row 1, column 2): battle stance: side-on fighting stance facing LEFT, front arm raised forward guarding, back fist at the hip, knees bent.
+- Cell 3 (row 1, column 3): battle strike: explosive open-palm thrust toward the LEFT with the front arm fully extended, long step forward, back arm pulled back.
+- Cell 4 (row 1, column 4): battle stance returning: pulling the arm back into the guard, weight shifting back.
+- Cell 5 (row 2, column 1): hit / hurt: knocked backward to the RIGHT, head thrown back, eyes squeezed shut in pain, arms flung out, one foot lifted.
+- Cell 6 (row 2, column 2): knocked down low: crouched on one knee, one arm raised over the head to protect, head ducked.
+- Cell 7 (row 2, column 3): dash: a fast forward dash toward the LEFT, body almost horizontal leaning forward, front leg stretched far forward, back leg extended behind, arms swept back, cloth parts streaming behind.
+
+Rendering EXACTLY like cell 1, which is drawn as a simple small-game sprite: big head, big clean shapes, one thick smooth even dark outline (about 6 px at this size) around every big part, inner lines also thick and only where big parts meet, 2-3 soft tones and one clean highlight per shape. Do NOT add any detail that cell 1 does not have: no chains, no small buttons, no stitching, no thin stripes, no fine hair strands, no small tears. NO grain, NO noise, NO texture, NO blur, NO specks, NO smoke, NO particles, NO motion lines, NO weapon in the hands, no ground shadow, no grid lines, no text, no numbers. Keep the flat magenta #FF00FF background everywhere outside the figures.

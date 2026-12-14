@@ -34,6 +34,12 @@ namespace Games.UI.Screens
         /// <summary>Đợt "Ghép nhiều" đang chạy (Luyện đá); null khi không chạy.</summary>
         FuseBatch _batch;
         int _batchTotal;
+        /// <summary>
+        /// Đợt dừng vì chờ quá hạn khi còn một lần đang chờ: kết quả (hay lời từ chối) tới trong <see cref="BatchOrphanSeconds"/> là của
+        /// lần đó, bỏ qua (như <see cref="RingQuickWindow.TakeOrphan"/>) để không hiện như người chơi tự Luyện đá.
+        /// </summary>
+        float _batchOrphanUntil = -1;
+        const float BatchOrphanSeconds = 5f;
 
         public SmithWindow(HudWindows host) : base(host) { }
 
@@ -48,6 +54,7 @@ namespace Games.UI.Screens
             _smithService = service;
             _smithTab = 0;
             _batch = null;
+            _batchOrphanUntil = -1;
             _mainFlashAt = _targetFlashAt = -1;
             if (service != null)
             {
@@ -56,6 +63,9 @@ namespace Games.UI.Screens
                 service.Previewed += OnSmithPreview;
                 service.Refused += OnSmithRefused;
             }
+            SmithWindowLife life = block.gameObject.AddComponent<SmithWindowLife>();
+            life.Service = service;
+            life.Frame = BatchAdvance;
             Image dim = UiKit.Nine(block, "Dim", Spec.Dim, Spec.DimSlice, 0, 0, HudStageSpec.Width, HudStageSpec.Height);
             UiKit.Stretch(dim.rectTransform);
             UiKit.Click(dim, CloseSmith).transition = Selectable.Transition.None;
@@ -246,26 +256,35 @@ namespace Games.UI.Screens
         void SmithFuse(RectTransform stack, SmithGeo g)
         {
             int n = Math.Max(_smith.GridSize, _smith.Grid.Count);
-            SmithGrid(stack, g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid, _smith.GridSize, g);
+            Rect gridRect = g.Portrait ? SmithPortrait.FuseGrid(n, g.ContentW) : Spec.Fuse.Grid;
+            Image grid = SmithGrid(stack, gridRect, _smith.GridSize, g);
             Rect text = g.Portrait ? SmithPortrait.FuseText(n, g.ContentW) : Spec.Fuse.Text;
-            Image panel = SmithText(stack, text, g, _smith.IsFuse ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
-            if (_smith.IsFuse) BatchButton(panel.rectTransform, text);
+            // Ghép nhanh khi dọc: nút ở chỗ trống bên phải lưới 2 ô, để bảng chữ thấp (130) không mất 2 dòng lời của server.
+            bool quick = _smith.Mode == SmithMode.RingMerge, quickInGrid = quick && g.Portrait;
+            Image panel = SmithText(stack, text, g, _smith.IsFuse || quick && !quickInGrid ? Spec.Batch.ButtonH + Spec.Batch.Inset : 0);
+            if (_smith.IsFuse) BatchButton(panel.rectTransform, BottomRight(text), _batch != null ? SmithSpec.Batch.Stop : SmithSpec.Batch.Button, BatchPressed);
+            else if (quickInGrid)
+                BatchButton(grid.rectTransform, new Rect(gridRect.width - Spec.Batch.ButtonW - Spec.Batch.GridInset, (gridRect.height - Spec.Batch.ButtonH) / 2,
+                    Spec.Batch.ButtonW, Spec.Batch.ButtonH), SmithSpec.RingQuick.Button, RingQuickPressed);
+            else if (quick) BatchButton(panel.rectTransform, BottomRight(text), SmithSpec.RingQuick.Button, RingQuickPressed);
         }
 
-        /// <summary>Nút "Ghép nhiều" / "Dừng" ở góc dưới phải bảng chữ của Luyện đá.</summary>
-        void BatchButton(RectTransform panel, Rect r)
+        /// <summary>Chỗ nút ở góc dưới phải bảng chữ <paramref name="r"/>.</summary>
+        static Rect BottomRight(Rect r) => new Rect(r.width - Spec.Batch.ButtonW - Spec.Batch.Inset, r.height - Spec.Batch.ButtonH - Spec.Batch.Inset,
+            Spec.Batch.ButtonW, Spec.Batch.ButtonH);
+
+        /// <summary>Nút "Ghép nhiều" / "Dừng" của Luyện đá, "Ghép nhanh" của Ghép Nhẫn Luyện Ngục ở ô <paramref name="b"/> của <paramref name="panel"/>.</summary>
+        void BatchButton(RectTransform panel, Rect b, string label, Action click)
         {
-            Rect b = new Rect(r.width - Spec.Batch.ButtonW - Spec.Batch.Inset, r.height - Spec.Batch.ButtonH - Spec.Batch.Inset, Spec.Batch.ButtonW,
-                Spec.Batch.ButtonH);
             Image bg = UiKit.Nine(panel, "Batch", Spec.StartUp, Spec.StartSlice, b);
-            UiKit.Txt(bg.transform, "Label", _batch != null ? SmithSpec.Batch.Stop : SmithSpec.Batch.Button,
+            UiKit.Txt(bg.transform, "Label", label,
                 TextStyle.Heading(Spec.Batch.Font, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0, b.width, b.height).raycastTarget = false;
-            Button button = UiKit.Click(bg, BatchPressed);
+            Button button = UiKit.Click(bg, click);
             button.transition = Selectable.Transition.SpriteSwap;
             button.spriteState = new SpriteState { pressedSprite = UiKit.Sliced(Spec.StartDown, Spec.StartSlice) };
         }
 
-        void SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
+        Image SmithGrid(RectTransform stack, Rect r, int cells, SmithGeo g)
         {
             Image panel = Panel(stack, "Grid", r);
             List<SmithPlaced> grid = _smith.Grid;
@@ -278,6 +297,7 @@ namespace Games.UI.Screens
                 SmithPlaced p = i < grid.Count ? grid[i] : null;
                 SmithSlot(panel.transform, "Cell " + i, p?.Item, x, y, Spec.Cells.Size, p != null ? () => SmithPlacedInfo(p) : (Action)null);
             }
+            return panel;
         }
 
         /// <summary>Bảng chữ bên phải; <paramref name="bottom"/> chừa chỗ dưới cùng cho nút (Luyện đá: "Ghép nhiều").</summary>
@@ -471,7 +491,7 @@ namespace Games.UI.Screens
 
         void OnSmithQuote(SmithQuote q)
         {
-            if (_smith == null) return;
+            if (_smith == null || Host.RingQuickOpen) return;
             _smith.Quote(q);
             Refresh();
             if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();
@@ -531,7 +551,8 @@ namespace Games.UI.Screens
 
         void OnSmithResult(SmithResult r)
         {
-            if (_smith == null) return;
+            if (_smith == null || Host.RingQuickOpen || Host.RingQuickWindow.TakeOrphan()) return;
+            if (_batch == null && TakeBatchOrphan()) return;
             if (_batch != null && _batch.Pending != null)
             {
                 _batch.Finished(r.Success);
@@ -557,6 +578,18 @@ namespace Games.UI.Screens
 
         void OnSmithRefused(string text)
         {
+            if (Host.RingQuickOpen) return; // lời từ chối của Ghép nhanh: cửa sổ đó báo
+            if (Host.RingQuickWindow.TakeOrphan())
+            {
+                // lần Ghép nhanh còn chờ lúc bấm Đóng bị từ chối: chỉ báo lời, cửa sổ này không có việc gì đang chờ
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
+            if (_batch == null && TakeBatchOrphan())
+            {
+                if (_smithService?.RefusalShown != true) HudToast(text);
+                return;
+            }
             if (_batch != null)
             {
                 _batch.Abort();
@@ -620,6 +653,24 @@ namespace Games.UI.Screens
             UiKit.EnterSubmits(field, place);
             Btn(fr, SmithSpec.Cancel, false, bx + Spec.Quantity.ButtonW + Spec.Quantity.ButtonGap, Spec.Quantity.ButtonTop, Spec.Quantity.ButtonW,
                 Spec.Quantity.ButtonH, () => UnityEngine.Object.Destroy(go));
+        }
+
+        // ---- Ghép nhanh (Ghép Nhẫn Luyện Ngục, project đặt: game-server/docs/rules/smith.md#ghép-nhanh-nhẫn-luyện-ngục-client) ----
+
+        /// <summary>
+        /// Nút "Ghép nhanh" (<c>sqz.i()</c> 0x2b2ec58 của game gốc 1.2.1): lưới còn nhẫn thì nhắc bỏ ra, không thì mở cửa sổ Ghép nhanh trên
+        /// cửa sổ này (<see cref="RingQuickWindow"/>).
+        /// </summary>
+        void RingQuickPressed()
+        {
+            if (_smith == null) return;
+            if (!_smith.Empty)
+            {
+                HudToast(SmithSpec.RingQuick.GridNotEmpty);
+                return;
+            }
+            if (_smithBusy != null) return;
+            Host.RingQuick(_smithService);
         }
 
         // ---- Ghép nhiều (Luyện đá, project đặt: game-server/docs/rules/smith.md#ghép-nhiều-client) ----
@@ -751,6 +802,26 @@ namespace Games.UI.Screens
             }
         }
 
+        /// <summary>Mỗi khung: chờ server quá hạn (rớt mạng) thì dừng đợt, báo mất kết nối.</summary>
+        internal void BatchAdvance(float dt)
+        {
+            if (_batch == null) return;
+            _batch.Advance(dt);
+            if (!_batch.TimedOut) return;
+            _batchOrphanUntil = _batch.Pending != null ? GameClock.UnscaledTime + BatchOrphanSeconds : -1;
+            _batch.Abort();
+            HudToast(RemoteWorldSource.Lost);
+            BatchEnd();
+        }
+
+        bool TakeBatchOrphan()
+        {
+            if (_batchOrphanUntil < 0) return false;
+            bool fresh = GameClock.UnscaledTime <= _batchOrphanUntil;
+            _batchOrphanUntil = -1;
+            return fresh;
+        }
+
         /// <summary>Hết đợt: bảng chữ ghi số lần, phí, đá nhận / dùng so với lúc bắt đầu.</summary>
         void BatchEnd()
         {
@@ -764,6 +835,23 @@ namespace Games.UI.Screens
             if (b.Done > 0) text += "\n|0|" + SmithSpec.Batch.Gets(StoneList(net, 1)) + "\n" + SmithSpec.Batch.Used(StoneList(net, -1));
             _smith.ShowText(text);
             Refresh();
+        }
+    }
+
+    /// <summary>
+    /// Mỗi khung đếm hạn chờ sau Notice của Pháp sư đang mở (<see cref="ISmithService.Tick"/>, như <see cref="CraftWindowLife"/>): Notice
+    /// của việc khác tới lúc chờ không đóng hộp bận.
+    /// </summary>
+    sealed class SmithWindowLife : MonoBehaviour
+    {
+        public ISmithService Service;
+        /// <summary>Đếm hạn chờ server của đợt Ghép nhiều.</summary>
+        public Action<float> Frame;
+
+        void Update()
+        {
+            Service?.Tick(Time.unscaledDeltaTime);
+            Frame?.Invoke(Time.unscaledDeltaTime);
         }
     }
 

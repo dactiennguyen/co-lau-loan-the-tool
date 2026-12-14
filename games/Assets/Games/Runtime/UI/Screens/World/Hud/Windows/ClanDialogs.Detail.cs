@@ -48,7 +48,8 @@ namespace Games.UI.Screens
             Line(pane, "Admission", L.F("clan.detail.admission", ("admission", ClanText.Admission(d.Admission)), ("level", d.MinLevel)), HudFontSpec.Size16,
                 SlateInk, Spec.Admission);
             UiKit.Nine(pane, "NoticeBox", CommonSpec.RowCard, CommonSpec.RowCardSlice, Spec.NoticeBox);
-            string notice = string.IsNullOrEmpty(d.Notice) ? L.T("clan.overview.notice_empty") : L.F("clan.overview.notice", ("notice", d.Notice));
+            // Thông báo do người chơi gõ: NoTags để <size>, <color>… không thành thẻ rich text.
+            string notice = string.IsNullOrEmpty(d.Notice) ? L.T("clan.overview.notice_empty") : L.F("clan.overview.notice", ("notice", NoTags(d.Notice)));
             Text n = UiKit.Txt(pane, "Notice", notice, TextStyle.Body(HudFontSpec.Size16, SlateInk, TextAnchor.MiddleLeft).Wrapped(), Spec.Notice);
             n.verticalOverflow = VerticalWrapMode.Truncate;
 

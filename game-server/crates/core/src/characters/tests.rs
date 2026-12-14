@@ -30,3 +30,13 @@ fn six_rows_in_the_game_order() {
         })
     );
 }
+
+#[test]
+fn the_shown_id_is_the_base_plus_the_database_id_and_reads_back() {
+    assert_eq!(code(5131), 100_005_131);
+    assert_eq!(id_from_code(100_005_131), Some(5131));
+    assert_eq!(id_from_code(code(1)), Some(1));
+    assert_eq!(id_from_code(CODE_BASE), None);
+    assert_eq!(id_from_code(5131), None);
+    assert_eq!(id_from_code(u64::MAX), None);
+}

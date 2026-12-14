@@ -8,7 +8,7 @@ import { ShareInput, usePins } from '@/components/config/ShareInput'
 import { useConfigDraft, useLeaveGuard, type ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import { errorMessage } from '@/lib/apiError'
-import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
+import { EQUIP_SLOTS, QUALITY_COLORS, QUALITY_NAMES, STAT_LABELS } from '@/lib/constants'
 import type { GearKind, GearPlusRow, GearSetTier, GearTuning, StatKey, StatRange, WingRules } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { inclusion } from '@/lib/odds'
@@ -22,28 +22,6 @@ const PLUS_MAX = 16
 const SLOT_COUNT = EQUIP_SLOTS.length
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
-const STAT_LABELS: Record<StatKey, string> = {
-  power: 'Cường lực',
-  agility: 'Thân pháp',
-  inner: 'Nội lực',
-  vitality: 'Thể lực',
-  attack: 'Tấn công',
-  defense: 'Phòng thủ',
-  hp: 'Sinh lực',
-  accuracy: 'Chính xác',
-  evasion: 'Né tránh',
-  crit: '% Chí mạng',
-  absorb: '% Hấp thu',
-  pierce: '% Xuyên giáp',
-  block: '% Cản đòn',
-  attack_pct: '% Tấn công',
-  hp_pct: '% Sinh lực',
-  exp_pct: '% Kinh nghiệm',
-  defense_pct: '% Phòng thủ',
-  normal_vs_mob: '% Đánh thường lên quái',
-  skill_vs_mob: '% Kỹ năng lên quái',
-  revive: '% Hồi sinh',
-}
 /** Tên ô trang bị theo tên trường của server (`EquipSlot`, snake_case). */
 const SLOT_LABELS: Record<string, string> = {
   weapon: 'Vũ khí',
@@ -247,8 +225,10 @@ function RangeInputs({ r, onChange }: { r: StatRange; onChange: (fn: (x: StatRan
 }
 
 function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKind[] }) {
-  const set = (i: number, fn: (k: GearKind) => void) => mutate(cfg, (d) => fn(d.kinds[i]))
+  const set = (k: Keyed<GearKind>, fn: (k: GearKind) => void) => mutate(cfg, (d) => fn(d.kinds[Number(k._key)]))
   const pins = usePins()
+  /** Xếp theo bậc tăng dần (cùng bậc giữ thứ tự gốc); `_key` giữ vị trí trong `kinds` để sửa đúng dòng. Server không xét thứ tự. */
+  const byTier = useMemo(() => keyed(rows).sort((a, b) => a.tier - b.tier), [rows])
   /** Dòng bốc theo weight (bỏ dòng "luôn có" và dòng trùng chỉ số chính, như `gear::stats`): % là phần ở mỗi lần bốc. */
   const drawn = (k: GearKind) => k.pool.flatMap((r, j) => (r.always || r.stat === k.main.stat ? [] : [j]))
   /** Xác suất món có từng dòng "bốc" (sau mọi lượt bốc, `gear::stats`): số lượt = số dòng phụ − số dòng luôn có. */
@@ -270,10 +250,10 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
     {
       title: 'Chỉ số chính',
       key: 'main',
-      render: (_, k, i) => (
+      render: (_, k) => (
         <Space size={6}>
           <span style={{ minWidth: 90, display: 'inline-block' }}>{statLabel(k.main.stat)}</span>
-          <RangeInputs r={k.main} onChange={(fn) => set(i, (x) => fn(x.main))} />
+          <RangeInputs r={k.main} onChange={(fn) => set(k, (x) => fn(x.main))} />
         </Space>
       ),
     },
@@ -281,11 +261,11 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
       title: 'Số dòng phụ',
       key: 'subs',
       width: 90,
-      render: (_, k, i) => {
+      render: (_, k) => {
         const bad = k.subs > k.pool.length || k.pool.filter((r) => r.always).length > k.subs
         return (
           <Space orientation="vertical" size={2}>
-            <IntInput size="small" aria-label="Số dòng phụ" max={k.pool.length} width={64} value={k.subs} status={bad ? 'error' : undefined} onChange={(v) => set(i, (x) => void (x.subs = v))} />
+            <IntInput size="small" aria-label="Số dòng phụ" max={k.pool.length} width={64} value={k.subs} status={bad ? 'error' : undefined} onChange={(v) => set(k, (x) => void (x.subs = v))} />
             {bad && <Hint danger>≤ bộ phụ, ≥ dòng luôn có</Hint>}
           </Space>
         )
@@ -294,13 +274,13 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
     {
       title: 'Bộ chỉ số phụ (khoảng · % mỗi lần bốc · luôn có)',
       key: 'pool',
-      render: (_, k, i) => (
+      render: (_, k) => (
         <Space orientation="vertical" size={4}>
           {k.pool.length === 0 && <Typography.Text type="secondary">không có</Typography.Text>}
           {k.pool.map((r, j) => (
             <Space key={r.stat} size={6} wrap>
               <span style={{ minWidth: 120, display: 'inline-block' }}>{statLabel(r.stat)}</span>
-              <RangeInputs r={r} onChange={(fn) => set(i, (x) => fn(x.pool[j]))} />
+              <RangeInputs r={r} onChange={(fn) => set(k, (x) => fn(x.pool[j]))} />
               {r.always ? (
                 <Hint>luôn có, không bốc</Hint>
               ) : r.stat === k.main.stat ? (
@@ -311,12 +291,12 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
                     label={statLabel(r.stat)}
                     weights={drawn(k).map((d) => k.pool[d].weight)}
                     index={drawn(k).indexOf(j)}
-                    pinned={pins.get(`g${i}`)}
-                    onPin={() => pins.toggle(`g${i}`, drawn(k).indexOf(j))}
-                    onChange={(w) => set(i, (x) => drawn(x).forEach((d, n) => void (x.pool[d].weight = w[n])))}
+                    pinned={pins.get(`g${k._key}`)}
+                    onPin={() => pins.toggle(`g${k._key}`, drawn(k).indexOf(j))}
+                    onChange={(w) => set(k, (x) => drawn(x).forEach((d, n) => void (x.pool[d].weight = w[n])))}
                   />
                   {(() => {
-                    const h = haveByKind[i]?.[drawn(k).indexOf(j)]
+                    const h = haveByKind[Number(k._key)]?.[drawn(k).indexOf(j)]
                     return h == null ? null : (
                       <Tooltip title="Phần món của loại này có dòng chỉ số này, sau mọi lượt bốc dòng phụ">
                         <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
@@ -336,7 +316,7 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
                   { value: true, label: 'luôn có' },
                 ]}
                 onChange={(v) => {
-                  set(i, (x) => void (x.pool[j].always = v))
+                  set(k, (x) => void (x.pool[j].always = v))
                   pins.reset()
                 }}
                 style={{ width: 90 }}
@@ -358,7 +338,7 @@ function KindsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearKin
         cộng đủ 100%). Kéo thanh hay gõ % một dòng thì các dòng chưa ghim (đinh ghim) tăng giảm theo tỉ lệ; “w” là weight lưu lên server (100% =
         10.000). Đổi đúng weight là đổi chỉ số của mọi món đã có như đổi khoảng.
       </Typography.Text>
-      <Table<Keyed<GearKind>> rowKey="_key" size="small" pagination={false} dataSource={keyed(rows)} columns={columns} scroll={{ x: 'max-content' }} />
+      <Table<Keyed<GearKind>> rowKey="_key" size="small" pagination={false} dataSource={byTier} columns={columns} scroll={{ x: 'max-content' }} />
     </Space>
   )
 }

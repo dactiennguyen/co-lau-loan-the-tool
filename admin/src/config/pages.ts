@@ -110,6 +110,7 @@ const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'Cla
 const ClanCorePage = lazyPage(() => import('@/pages/rules/ClanCorePage'), 'ClanCorePage')
 const ClanSiegePage = lazyPage(() => import('@/pages/rules/ClanSiegePage'), 'ClanSiegePage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
+const EmailSettingsPage = lazyPage(() => import('@/pages/email/EmailSettingsPage'), 'EmailSettingsPage')
 
 /**
  * Menu bên trái, route (routes/router.tsx), tiêu đề đầu trang và màn "Tổng quan cấu hình" (/config) cùng đọc từ đây
@@ -334,7 +335,7 @@ export const MENU: MenuGroup[] = [
         tabs: [
           { path: '/donate', label: 'Giao dịch', page: DonationsPage },
           { path: '/donate/stats', label: 'Thống kê', title: 'Donate: thống kê', page: DonateStatsPage },
-          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, tỉ lệ Ken', page: DonateSettingsPage, keys: ['donate'] },
+          { path: '/donate/settings', label: 'Cài đặt', title: 'Donate: ngân hàng, nội dung, Ken, khuyến mại, mốc', page: DonateSettingsPage, keys: ['donate'] },
         ],
       },
     ],
@@ -431,10 +432,10 @@ export const MENU: MenuGroup[] = [
         path: '/history',
         perm: 'logs.view',
         label: 'Lịch sử',
-        title: 'Lịch sử đập, mở',
+        title: 'Lịch sử Pháp sư, mở hộp, lật hình',
         icon: HistoryOutlined,
         tabs: [
-          { path: '/history', label: 'Đập, mở', page: ActionLogPage },
+          { path: '/history', label: 'Pháp sư, mở hộp', page: ActionLogPage },
           { path: '/history/logins', label: 'Đăng nhập', title: 'Lịch sử đăng nhập', page: LoginLogPage },
           { path: '/history/admin', label: 'Thao tác quản trị', title: 'Lịch sử thao tác', page: AuditLogsPage },
         ],
@@ -445,7 +446,10 @@ export const MENU: MenuGroup[] = [
     id: 'system',
     label: 'Hệ thống',
     icon: SettingOutlined,
-    pages: [{ path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage }],
+    pages: [
+      { path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage },
+      { path: '/email', perm: 'accounts', label: 'Gửi email', title: 'Gửi email: quên mật khẩu (Resend)', icon: MailOutlined, page: EmailSettingsPage },
+    ],
   },
 ]
 

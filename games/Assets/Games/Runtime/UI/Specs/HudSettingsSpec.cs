@@ -34,8 +34,7 @@ namespace Games.UI.Specs
         public static class Check
         {
             public const float Size = 32, LabelDx = 38, LabelDy = 8, LabelW = 300;
-            /// <summary>Ô tích xanh bo góc như cửa sổ Tự động (người dùng chọn 04/12), không phải ô viền sẫm <c>ui/x1/checkbox_on/off</c> của game gốc.</summary>
-            public const string On = HudAutoSpec.CheckOn, Off = HudAutoSpec.CheckOff;
+            public const string On = HudCommonSpec.Check.On, Off = HudCommonSpec.Check.Off;
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
             /// <summary>Mục NHẶT ĐỒ: ô "Tự nhặt rương" như ô đầu mục ÂM THANH (đầu mục + 20), hàng bốn loại đồ lùi vào như Nhạc nền (+ 36).</summary>

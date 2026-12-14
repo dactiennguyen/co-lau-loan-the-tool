@@ -19,12 +19,20 @@ const metaGuid = (path: string) => /guid: ([0-9a-f]{32})/.exec(readFileSync(path
 /** Games/UI Recolor (games/Assets/Games/Runtime/UI/Shaders), as CharacterCreateArt.asset references it. */
 const RECOLOR = '53e01c10870f49fab536947d2c3fb8be';
 
+/**
+ * Sheets kept out until an item uses them: every listed sheet is loaded with the asset and the RGBA32 ones stay in memory
+ * (iOS), so art made ahead of its item only costs memory. Cải trang 140700/140800/140900 (13/12, 10,8 MB RGBA32): remove
+ * from this set when the costume items ship.
+ */
+const NOT_YET = new Set([140700, 140800, 140900]);
+
 const rows: string[] = [];
-let skipped = 0;
+let skipped = 0, waiting = 0;
 for (const id of readdirSync(dir).filter(f => /^\d+\.png$/.test(f)).map(f => parseInt(f)).sort((a, b) => a - b)) {
   const meta = join(dir, `${id + 99}.meta.bytes`);
   if (!existsSync(meta)) continue;
   if (readFileSync(meta)[0] !== 3) { skipped++; continue; }
+  if (NOT_YET.has(id)) { waiting++; continue; }
   const mask = join(dir, `m${id}.png`);
   rows.push(`  - id: ${id}`,
     `    image: {fileID: 21300000, guid: ${metaGuid(join(dir, `${id}.png.meta`))}, type: 3}`,
@@ -40,4 +48,4 @@ const asset = ['%YAML 1.1', '%TAG !u! tag:unity3d.com,2011:', '--- !u!114 &11400
 writeFileSync(join(content, 'CharacterSheets.asset'), asset);
 if (!existsSync(join(content, 'CharacterSheets.asset.meta')))
   writeFileSync(join(content, 'CharacterSheets.asset.meta'), `fileFormatVersion: 2\nguid: ${guid('cllt-CharacterSheets-asset')}\nNativeFormatImporter:\n  externalObjects: {}\n  mainObjectFileID: 11400000\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n`);
-console.log(`CharacterSheets.asset: ${rows.length / 4} sheets (${skipped} version-1 event sheets left out)`);
+console.log(`CharacterSheets.asset: ${rows.length / 4} sheets (${skipped} version-1 event sheets, ${waiting} sheets without an item yet left out)`);

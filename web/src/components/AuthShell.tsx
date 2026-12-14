@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GAME } from "@/lib/game";
 import { GameIcon } from "./GameIcon";
 
-/** Khung chung của các trang tài khoản (/dang-ky, /dang-nhap, /tai-khoan): thanh trên như trang pháp lý, nền đêm. */
+/** Khung chung của các trang tài khoản (/dang-ky, /dang-nhap, /quen-mat-khau, /tai-khoan): thanh trên như trang pháp lý, nền đêm. */
 export function AuthShell({
   kicker,
   title,

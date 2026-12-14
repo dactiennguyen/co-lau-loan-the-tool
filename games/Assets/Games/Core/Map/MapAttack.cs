@@ -36,8 +36,8 @@ namespace Games.Core.Map
         }
 
         /// <summary>
-        /// Nhát chém của Tự động (remake): con đang nhắm <paramref name="prefer"/> chạm hộp thì lấy nó, không thì con đầu mảng chạm hộp
-        /// mà <paramref name="accepts"/> nhận (loại đã chọn); con khác chạm hộp thì coi như chém trượt.
+        /// Nhát chém của Tự động và nút chém (nút chém nhận mọi con): con đang nhắm <paramref name="prefer"/> chạm hộp thì lấy nó,
+        /// không thì con đầu mảng chạm hộp mà <paramref name="accepts"/> nhận (loại đã chọn); con khác chạm hộp thì coi như chém trượt.
         /// </summary>
         // docs/app/auto-fight-original.md#nhát-chém-tự-động
         public static int Target((float left, float top, float width, float height) box, IReadOnlyList<MobWalker> mobs, int prefer, Func<int, bool> accepts)

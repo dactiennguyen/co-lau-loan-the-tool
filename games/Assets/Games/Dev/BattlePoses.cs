@@ -37,7 +37,7 @@ namespace Games.Dev
         /// <param name="watch">xem trận (game-server/docs/rules/arena.md#xem-trận): bên trái vẽ bằng <paramref name="watch"/> thay nhân vật
         /// mình, kiểu trận 9, nền khán đài.</param>
         public static BattleScreen Open(GameApp app, int seed, int stageWidth = 0, BattleTarget target = null, int boardScale = 0, CharacterRecord rival = null,
-            CharacterRecord watch = null)
+            CharacterRecord watch = null, int map = 0)
         {
             var src = new OfflineBattleSource { Seed = seed };
             BattleStart start = null;
@@ -63,6 +63,7 @@ namespace Games.Dev
                 start.Kind = BattleFlowSpec.WatchKind;
                 start.Arena = true;
             }
+            if (start != null) start.Map = map;
             BattleScreen screen = app.Get<BattleScreen>();
             screen.StageWidth = stageWidth;
             screen.BoardScale = boardScale;

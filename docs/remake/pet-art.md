@@ -1,4 +1,4 @@
-# Thú cưng mới: Linh Điểu (9310), Thần Long (9311), Kim Thiềm (9312)
+# Thú cưng mới: Linh Điểu (9310), Thần Long (9311), Kim Thiềm (9312), Hồ Ly (9319)
 
 > Phong cách vẽ: theo skill chung [art-style](../../.claude/skills/art-style/SKILL.md) từ 07/12/2026; phần dưới chỉ còn đúng cho định dạng, kích thước, công cụ và các bước kiểm.
 
@@ -32,7 +32,7 @@ Công cụ ở [design/pet-art/](../../design/pet-art/):
 
 | | Linh Điểu | Thần Long | Kim Thiềm |
 |---|---|---|---|
-| Mã ảnh | 9310, tấm 444×484, 14 khung | 9311, 500×504, 24 khung | 9312, 422×490, 24 khung |
+| Mã ảnh | 9310, tấm 444×484, 14 khung | 9311, 500×504, 24 khung | 9312, 422×490, 24 khung (13/12: 375×399, 52 khung, mục 5c) |
 | Ý tưởng (bản 3) | Chim thần kiểu phượng nhỏ: đỏ thẫm + vàng + điểm xanh két, ba lông mào, cánh nhiều lớp lông (lông ống, lông che), ngực kem vảy, ba lông đuôi dài có mắt xanh-vàng | Rồng phương Đông con, xanh ngọc + vàng: sừng cong, bờm vàng bay, vây lưng, bụng kem có khoanh, râu ngắn xoắn, móng, chùm đuôi lửa vàng | Thiềm thừ ba chân vàng đồng + đỏ: mụn có chấm sáng, bụng vân, dây xu đỏ quanh cổ, ngậm đồng xu lỗ vuông có chữ khắc |
 | Khuôn | 9301 Dơi nhỏ (`fly`) | 9300 Chồn nhỏ (`walk`) | 9302 Slime (`walk`) |
 | Trạng thái | `stand0`, `blink`, `sleep` (ngủ trong tổ rơm, chỗ giá gỗ của Dơi), `move` | `stand0` (chớp mắt), `stand1` (vẫy đuôi), `rest0` (ngủ, bong bóng mũi), `move`, `jump`, `fly`, `hang` | `stand0` (phồng họng), `blink`, `tongue` (lè lưỡi bắt ruồi), `coin` (tung xu rồi đớp lại), `sleep` (bẹp, bong bóng mũi + zZ), `move` (nhảy cóc có `lift`), `jump`, `fly` (rơi, chân thõng), `hang` (nhìn từ sau) |
@@ -281,13 +281,77 @@ Gắn sau khi duyệt:
 (`mirror_icons.py`; món gốc 425/424/423 tạm mượn 343/344/345 để màn mock Thợ rèn Khai Linh / Tẩy Linh có sẵn hiện icon mới),
 rồi bỏ icon và trả bản sao như `games/` (`cmp` ItemArt.asset, ItemCatalog.txt, tệp thú, CharacterExtraArt).
 
+## 5b. Hồ Ly 9319 (12/12): tô như thú gốc, không tô mảng
+
+Chủ game nhờ "vẽ thêm vài con pet + động tác khác" (12/12). Đường đi tới bản được duyệt, để lần sau khỏi lặp:
+
+| Vòng | Làm gì | Chủ game nói |
+|---|---|---|
+| 1 | Thần Ưng, Phượng Hoàng, Kim Quy (`stand3.py`, tô mảng `v3.cel`) | "có con chim rồi mà" (Linh Điểu): bỏ hai con chim |
+| 2 | 4 con đi: Nghê, Voi chiến, Ngựa sắt Gióng, Hồ ly ×2 mẫu | chọn Nghê A, Ngựa B, Hồ ly B (tím) |
+| 3 | đủ động tác cho 3 con (`newpet.py`, tô mảng) | Hồ ly, Ngựa "ok nhưng vẽ lại cho đẹp, nhiều màu" |
+| 4 | nhiều màu: đuôi mỗi cái một màu, giáp ngọc, đá (`stand4.py`) | "xấu quá": rối, vụn màu ở cỡ thật, tô bệt nhìn AI, không hợp thú gốc |
+| 5 | **tô như Chồn/Slime gốc**: 1–2 màu + kem, chuyển màu mềm, bóng, má hồng, viền đậm trơn (`stand5.py`) | Ngựa "ít nét quá, xấu"; **Hồ ly cam 3 đuôi (r5 b) "ok"** |
+| 6 | cùng cách tô vòng 5 + nét trong 3 mức L1–L3 (`stand6.py`) | chưa chọn (chỉ Hồ ly đi tiếp) |
+
+Bài học:
+
+- Thú nhỏ **không** tô mảng phẳng (`v3.cel` / MEDIANCUT / `to_palette`) nữa: chủ game thấy bệt, nhìn AI. Thần Long 9310/9311 được
+  duyệt 07/12 với cách đó, nhưng từ 12/12 thú mới tô như **thú gốc**: ít màu, chuyển màu mềm trong từng mảng, vệt bóng trắng,
+  má hồng, viền nâu đậm trơn dày ~4 điểm ảnh tấm ×2.
+- Không mờ: Codex vẽ **to** (con thú ~1100 px trên khung 1254), có ảnh thú gốc phóng ×6 làm mẫu cách vẽ (`ref.png`), rồi thu một
+  lần về cỡ tấm (Lanczos premultiplied) + viền ngoài (`pet_art.ink`). Không có bước trace.
+- Nhiều màu / nhiều đá ở cỡ ~110 px thành vụn; quá ít nét thì trơn. Mức đúng gần với Chồn gốc.
+
+Động tác (`newpet5.py`, 14 lưới Codex + 1 icon): giống lưới vòng 3 (45 khung, 19 trạng thái, cùng nhịp và trường `.pet`) nhưng ô 1
+là ảnh lớn đã duyệt (`ai/ho_ly/r5/b/draw/out.png`), màu mỗi khung chỉ kéo nhẹ theo dáng đứng (`v3.match_bands`, hệ số 0,8–1,25),
+không ép bảng màu. Khung choáng: vòng mảnh Codex vẽ bị viền ngoài phủ tối, `redraw_ring` xoá vòng cũ rồi vẽ lại vòng elip vàng kem
+viền nâu sau đầu và sao. Soi 45 khung ×3–5: viền kín, không viền hồng, không chấm rời (< 8 điểm ảnh).
+
+Gắn (`wire.py --write --icons --only=9319`): `pet_9319.png` + `.pet.bytes` (GUID `47fca29366dc068459e28baeffbdb591` /
+`21d52b88fb75c2b6c7275156015914cb`), icon `items/i410.png` (`0b4c05712e082716dc06f4b6bd765e28`), CharacterExtraArt thêm 9319,
+**món mới 798 "Thú cưng Hồ Ly"** (không dùng lại 628: Trứng Thần Ưng cùng tên), `world.toml` ô `pet` 2% sức tấn công + 2% sinh
+lực + 2% chí mạng (project đặt), `npm run export:items` (một dòng ItemCatalog + một icon ItemArt). Cần deploy server (món 798) cùng
+Game publish; thêm 798 vào Rương Thú Cưng / Rương Thần Thú ở admin Mở hộp thì mới có nguồn ra.
+
+Còn lại: Ngựa sắt Gióng (vòng 6 L1–L3 chờ chọn), Nghê (bộ tô mảng vòng 3, chờ), Kim Quy (dừng), động tác `dance`/`greet` cho 6 thú
+cũ (`motions.py`, `ai/motions_review/`, chờ duyệt).
+
+## 5c. Kim Thiềm 9312 vẽ lại cho nét (12–13/12, đã gắn)
+
+Chủ game: "vẽ lại kim thiềm cho nét hơn", vì bản cũ "mờ quá".
+
+| Vòng | Làm gì | Chủ game nói |
+|---|---|---|
+| 1 (a/b/c) | như Hồ Ly: Codex vẽ to, có `ref.png`, thu một lần rồi `pet_art.ink` | "chưa ok, nét chưa đẹp" |
+| 2 (d/e/f) | prompt đặt chất lượng nét lên trước, viền và nét trong làm **ở ảnh to** | chọn **D** |
+
+Bài học: `pet_art.ink` chạy **sau khi thu nhỏ** cho viền ngoài loang và gần đen trên thân vàng, vì màu viền lấy theo màu trung bình
+của thân nên ra ô liu. Cách đúng là làm viền ở ảnh to rồi mới thu (`kim5.py`):
+- `big_lines` làm đậm nét trong: điểm tối V < 0,42, nở MinFilter 5.
+- `big_ring` thêm viền ngoài nâu ấm (92, 44, 18): nới 10 điểm ảnh, làm mờ 1,5.
+- Sau đó thu **một lần** (Lanczos premultiplied) rồi `clean_edge`.
+
+Prompt Codex phải nói rõ: bóng trơn không gợn, viền đều, ít nét trong mà sắc.
+
+Bộ khung (`kim5_anim.py`, 16 lưới Codex 2×2, ô 1 là ảnh D lớn):
+- 52 khung, đúng thứ tự và `states` của bộ emote (`ai/kim_thiem/out_emotes`), nên Kim Thiềm giờ có đủ emote và `attack`.
+- Mỗi ô được phóng về độ phân giải của D rồi hoàn thiện như D.
+- Khung chỉ đổi mặt (chớp mắt, nói, tim, choáng, giận…) dùng `lock_inside`: chỉ lấy phần đổi nằm trong lòng dáng đứng, cộng hiệu
+  ứng rời, nên không còn mẩu viền ma.
+- Tỉ lệ ×1,178 so với bản cũ, `ax`/`ay` cũng nhân theo; `lift` giữ 5/11/3. Tấm 750×798 (`size` 375×399).
+
+Gắn: chép `ai/kim_thiem/r5/out/pet_9312.png` + `.pet.bytes` đè lên tấm cũ, giữ `.meta` (GUID không đổi). Món 733 không đổi.
+`PetActionTests` thêm 9312 vào các vòng thú có `attack` / `cry` / `love`. Chỉ cần build Game, không cần server.
+Bảng duyệt `r5/anim_board.png` có tên nhân vật thật: không commit.
+
 ## 6. Còn mở
 
 - **Bản 3 + icon chờ người dùng duyệt** (06/12).
 - **Icon túi:** đã vẽ 343–345, chưa gắn (mục 5a); trong game cả ba vẫn mượn i239.
 - **Emote:** Thần Long 9311 và Linh Điểu 9310 có đủ (mục 2c), vẽ lại kiểu tô mảng (`v3.py`, `ai/<key>/v4`, chủ game duyệt
-  07/12 tối) và đã gắn vào game; Chồn/Dơi/Slime giữ tấm gốc, thêm 4 khung `attack` (`ai/orig_<mã>/out`, đã gắn). Kim Thiềm chưa
-  (người dùng muốn thay bằng con khác, Kim Quy: bản nháp bị chê, tạm dừng). Client kích emote theo sự kiện và động tác
+  07/12 tối) và đã gắn vào game; Chồn/Dơi/Slime giữ tấm gốc, thêm 4 khung `attack` (`ai/orig_<mã>/out`, đã gắn). Kim Thiềm có đủ từ
+  13/12 (mục 5c). Kim Quy: bản nháp bị chê, tạm dừng. Client kích emote theo sự kiện và động tác
   `attack`: hợp đồng ở mục 7.
 - **Thần Ưng, Phượng Hoàng (628, 629):** chưa có hình.
 - **Chưa thử thật:** chưa chạy trong bản build thật, chưa có người chơi xem trên điện thoại (thú mới không có trong game gốc).

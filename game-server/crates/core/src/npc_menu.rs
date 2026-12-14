@@ -42,8 +42,11 @@ pub enum Dynamic {
         options: Vec<u8>,
         rates: crate::shops::ExchangeRules,
     },
-    /// Điểm năng động: `activity::ROWS` (Đổi Xu, Cách tính điểm, Đóng).
-    Activity,
+    /// Điểm năng động: Đổi Xu, các dòng Đổi vật phẩm `items` (như cấu hình lúc gửi menu: admin sửa xen giữa thì không đổi
+    /// theo dòng người chơi chưa thấy), Cách tính điểm, Đóng (`activity::row`).
+    Activity {
+        items: Vec<crate::activity::ActivityItem>,
+    },
     /// Nhiệm vụ hàng ngày: việc DailyAction (`daily::ACCEPT`, `COMPLETE`, `CANCEL`) của từng nút theo mã dòng, như
     /// `daily::Menu::actions` lúc gửi menu.
     Daily { actions: Vec<u8> },

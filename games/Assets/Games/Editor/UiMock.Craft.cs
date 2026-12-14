@@ -13,7 +13,7 @@ namespace Games.EditorTools
     /// </summary>
     public static partial class UiMock
     {
-        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-bag", "craft-wings", "craft-ice" };
+        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-bag", "craft-wings", "craft-ice", "craft-tier4" };
 
         static async Task<bool> CraftAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -48,6 +48,13 @@ namespace Games.EditorTools
                     break;
                 case "craft-ice":
                     hud.OpenCraft(CraftKind.IceSword, craft.Recipes.Where(r => r.Group == CraftRecipe.IceSword));
+                    break;
+                case "craft-tier4": // Vũ khí Bậc IV (world.toml [[craft]] 23): 48 Quặng Bậc 4 + 48 Gỗ Bậc 4, cấp 151
+                    if (app.Character != null) app.Character.level = 151;
+                    int ore4 = Add(601, 30), wood4 = Add(607, 48);
+                    hud.OpenCraft(CraftKind.Gear, new[] { Recipe(23) });
+                    Put(ore4);
+                    Put(wood4);
                     break;
                 default:
                     hud.OpenCraft(CraftKind.Gear, new[] { Recipe(10) }); // Nhẫn Bậc I

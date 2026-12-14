@@ -303,4 +303,30 @@ impl GiftStore for PgStore {
             self.gift_batch(id).await
         })
     }
+
+    fn gift_batch_set_time(
+        &self,
+        id: i64,
+        from: Option<String>,
+        until: Option<String>,
+    ) -> BoxFuture<'_, Result<Option<GiftBatch>, StoreError>> {
+        Box::pin(async move {
+            // Không đặt thì bỏ hẳn khoá, như `GiftCode` ghi ra JSON.
+            let n = sqlx::query(
+                "UPDATE gift_batches SET template = (template - 'from' - 'until')
+                     || jsonb_strip_nulls(jsonb_build_object('from', $2::text, 'until', $3::text))
+                 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(from)
+            .bind(until)
+            .execute(self.pool())
+            .await
+            .map_err(db)?;
+            if n.rows_affected() == 0 {
+                return Ok(None);
+            }
+            self.gift_batch(id).await
+        })
+    }
 }

@@ -1,0 +1,4 @@
+
+NO grain, NO noise, NO texture, NO blur, NO specks, NO smoke, NO particles, NO jagged or lumpy lines, NO painterly strokes, NO weapon in the hands. Original design.
+
+Keep the flat BGNAME background everywhere outside the character; no ground shadow, no frame, no text.

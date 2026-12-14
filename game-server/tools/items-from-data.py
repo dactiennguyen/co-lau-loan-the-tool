@@ -25,7 +25,7 @@ Chỉ viết lại vùng bảng đồ rơi và nhóm vật phẩm (vùng vật p
 
     python3 game-server/tools/items-from-data.py --drops
 
-Chỉ viết lại vùng [gear] (11/12: SUBS, PLUS, RANGE khớp đúng vùng hiện tại, gồm vũ khí bậc 151):
+Chỉ viết lại vùng [gear] (SUBS, PLUS, RANGE khớp đúng vùng hiện tại, gồm bậc 151 của vũ khí và 5 ô đồ của 6 bộ 151):
 
     python3 game-server/tools/items-from-data.py --gear
 """
@@ -74,8 +74,10 @@ TIER101 = {'hat': 33, 'shoes': 33, 'armor': 35, 'weapon': 26, 'ring': 22, 'neckl
 # Món mã game 1–4 trùng mã bộ mẫu: 10000 + mã.
 SERVER_ID = {1: 10001, 2: 10002, 3: 10003, 4: 10004}
 MONEY = {40, 41, 42, 44}
+# Nhẫn Luyện Ngục và sinh lực (tầng 5, 6 = 748, 749 của bản làm lại, 12/12; docs/rules/luyen-nguc.md#tầng-5-6).
+LN_RINGS = {375: 50, 402: 100, 405: 150, 408: 200, 748: 250, 749: 300}
 # Không rơi từ quái: chế ở Pháp sư (Băng Kiếm), vé vào Luyện Ngục [Đo F3: không món nào trong 1.123 trang bị nhặt].
-NO_DROP = {292, 375, 402, 405, 408}
+NO_DROP = {292, 375, 402, 405, 408, 748, 749}
 
 
 def s(v: str) -> str:
@@ -108,10 +110,11 @@ def defined_ids(text: str) -> set[int]:
 def equip_stats(it, slot, obs):
     level, o = it['level'], obs.get(str(it['id']))
     main_code = MAIN[slot]
-    if it['id'] in (375, 402, 405, 408):
-        # Nhẫn Luyện Ngục: chỉ sinh lực [Đo: 375 = 50, 402 = 100 trên header trận và Chợ trời]; 405, 408 [Đoán: thêm 50 mỗi tầng].
-        hp = {375: 50, 402: 100, 405: 150, 408: 200}[it['id']]
-        return {'hp': hp}, f'sinh lực {hp} [Đo 375, 402; 405, 408 Đoán]'
+    if it['id'] in LN_RINGS:
+        # Nhẫn Luyện Ngục: chỉ sinh lực [Đo: 375 = 50, 402 = 100 trên header trận và Chợ trời]; 405, 408 [Đoán: thêm 50 mỗi tầng];
+        # 748, 749 tầng 5, 6 của bản làm lại [project đặt 12/12].
+        hp = LN_RINGS[it['id']]
+        return {'hp': hp}, f'sinh lực {hp} [Đo 375, 402; 405, 408 Đoán; 748, 749 project đặt]'
     stats, notes = {}, []
     if level in RANGE[slot]:
         lo, hi = RANGE[slot][level]
@@ -148,7 +151,7 @@ def items_block(game, have, obs) -> str:
             stats, note = equip_stats(it, slot, obs)
             parts = [f'slot = "{slot}"', f'level = {it["level"]}']
             parts += [f'{k} = {v}' for k, v in stats.items()]
-            if gid in (375, 402, 405, 408):
+            if gid in LN_RINGS:
                 parts.append('fixed = true')
             if it['durability'] != 60:
                 parts.append(f'durability = {it["durability"]}')
@@ -309,6 +312,21 @@ SUBS = {
     # Vũ khí bậc 151 [project đặt 11/12]: như bậc 101 (3 dòng phụ, cùng weight), mỗi khoảng × 1,3 làm tròn.
     ('weapon', 151): (3, attrs(21, 34, (27, 29, 35, 12)) + [('defense', 21, 34, 8, False), ('crit', 4, 7, 9, False)]),
 }
+
+
+def x13(v):
+    """`v` × 1,3 làm tròn nửa lên (luật bậc 151)."""
+    return (v * 13 + 5) // 10
+
+
+# Nón, Áo, Giày, Nhẫn, Dây chuyền bậc 151 (48 món của 6 bộ đồ 151, món 750–797) [project đặt]: như bậc 101 của ô đó (cùng số
+# dòng phụ, cùng dòng always, cùng weight), khoảng chính và mọi khoảng phụ × 1,3 làm tròn nửa lên, như vũ khí bậc 151.
+GEAR151 = ('hat', 'armor', 'shoes', 'ring', 'necklace')
+for _slot in GEAR151:
+    _lo, _hi = RANGE[_slot][101]
+    RANGE[_slot][151] = (x13(_lo), x13(_hi))
+    _subs, _pool = SUBS[(_slot, 101)]
+    SUBS[(_slot, 151)] = (_subs, [(s, x13(lo), x13(hi), w, a) for (s, lo, hi, w, a) in _pool])
 
 # Cường hoá: tổng cộng thêm ở +1, +2, … (phẩm chất Hiếm), như nhau cho chính và phụ, mọi loại món cùng bậc [Đo log
 # app: bậc 51 +1…+6 (đậm nhất +5, +6: n 8–10, bước +5→+6 n 37–49), bậc 21 vài ô, bậc 101 vũ khí +5→+6 và +6→+10].

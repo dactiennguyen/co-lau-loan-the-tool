@@ -68,3 +68,6 @@ MonoBehaviour:
   - id: 9312
     image: {fileID: 2800000, guid: fc87e2a84e7df1331ff64f29cc09cb0d, type: 3}
     json: {fileID: 4900000, guid: 85bc385911cb848e50e33b8686ec2e31, type: 3}
+  - id: 9319
+    image: {fileID: 2800000, guid: 47fca29366dc068459e28baeffbdb591, type: 3}
+    json: {fileID: 4900000, guid: 21d52b88fb75c2b6c7275156015914cb, type: 3}

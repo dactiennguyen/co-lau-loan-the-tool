@@ -120,34 +120,37 @@ fn the_memo_fills_the_username() {
 fn luong_follows_the_rate_and_the_highest_bonus_tier() {
     let r = rules();
     assert_eq!(
-        quote(&r, 50_000),
+        quote(&r, 50_000, 0, |_| false),
         Quote {
             luong: 100,
-            bonus_percent: 0
+            bonus_percent: 0,
+            promo: None
         }
     );
     assert_eq!(
-        quote(&r, 100_000),
+        quote(&r, 100_000, 0, |_| false),
         Quote {
             luong: 220,
-            bonus_percent: 10
+            bonus_percent: 10,
+            promo: None
         }
     );
     assert_eq!(
-        quote(&r, 600_000),
+        quote(&r, 600_000, 0, |_| false),
         Quote {
             luong: 1_440,
-            bonus_percent: 20
+            bonus_percent: 20,
+            promo: None
         }
     );
     // Lẻ nghìn làm tròn xuống.
-    assert_eq!(quote(&r, 10_999).luong, 21);
+    assert_eq!(quote(&r, 10_999, 0, |_| false).luong, 21);
     // Thư tối đa LUONG_MAIL_MAX.
     let big = DonateRules {
         luong_per_thousand: LUONG_PER_THOUSAND_MAX,
         ..rules()
     };
-    assert_eq!(quote(&big, AMOUNT_MAX).luong, LUONG_MAIL_MAX);
+    assert_eq!(quote(&big, AMOUNT_MAX, 0, |_| false).luong, LUONG_MAIL_MAX);
 }
 
 #[test]
@@ -157,19 +160,22 @@ fn a_matched_character_gets_a_gift_when_enabled_and_enough() {
         username: "tieuho".into(),
         id: 7,
     };
-    let d = decide(&r, &tx(50_000), &me);
+    let d = decide(&r, &tx(50_000), &me, 0, |_| false);
     assert_eq!(d.status, DonationStatus::Processing);
     assert_eq!(
         (d.username.as_deref(), d.character_id, d.quote.luong),
         (Some("tieuho"), Some(7), 100)
     );
-    assert_eq!(decide(&r, &tx(9_000), &me).status, DonationStatus::BelowMin);
+    assert_eq!(
+        decide(&r, &tx(9_000), &me, 0, |_| false).status,
+        DonationStatus::BelowMin
+    );
     let off = DonateRules {
         enabled: false,
         ..rules()
     };
     assert_eq!(
-        decide(&off, &tx(50_000), &me).status,
+        decide(&off, &tx(50_000), &me, 0, |_| false).status,
         DonationStatus::Disabled
     );
 }
@@ -178,7 +184,7 @@ fn a_matched_character_gets_a_gift_when_enabled_and_enough() {
 fn unmatched_outgoing_and_odd_transactions_are_only_recorded() {
     let r = rules();
     assert_eq!(
-        decide(&r, &tx(50_000), &Recipient::None).status,
+        decide(&r, &tx(50_000), &Recipient::None, 0, |_| false).status,
         DonationStatus::NoMatch
     );
     let d = decide(
@@ -187,6 +193,8 @@ fn unmatched_outgoing_and_odd_transactions_are_only_recorded() {
         &Recipient::NoCharacter {
             username: "tieuho".into(),
         },
+        0,
+        |_| false,
     );
     assert_eq!(
         (d.status, d.username.as_deref()),
@@ -196,14 +204,14 @@ fn unmatched_outgoing_and_odd_transactions_are_only_recorded() {
         incoming: false,
         ..tx(50_000)
     };
-    let d = decide(&r, &out, &Recipient::None);
+    let d = decide(&r, &out, &Recipient::None, 0, |_| false);
     assert_eq!((d.status, d.quote.luong), (DonationStatus::Outgoing, 0));
     let me = Recipient::Character {
         username: "tieuho".into(),
         id: 7,
     };
     for amount in [0, -5, AMOUNT_MAX as i64 + 1] {
-        let d = decide(&r, &tx(amount), &me);
+        let d = decide(&r, &tx(amount), &me, 0, |_| false);
         assert_eq!(d.status, DonationStatus::Failed, "{amount}");
         assert_eq!(d.quote.luong, 0);
         // Không giữ người nhận: dòng này không được gửi lại thành thư 0 Ken.
@@ -227,7 +235,7 @@ fn statuses_round_trip_and_group() {
 
 #[test]
 fn the_thank_you_mail_carries_luong_and_a_key_per_transaction() {
-    let m = thank_mail("FT123", 50_000, 100, test_translate());
+    let m = thank_mail("FT123", 50_000, 100, None, test_translate());
     assert_eq!(m.luong, 100);
     assert_eq!(m.key.as_deref(), Some("donate:FT123"));
     assert!(m.items.is_empty());
@@ -303,4 +311,254 @@ fn a_webhook_key_is_visible_ascii_of_a_safe_length() {
     assert_eq!(check_webhook_key("khoá-có-dấu-tiếng-việt"), chars);
     assert_eq!(check_webhook_key("abc!@#$%^&*()_+-=[]{}"), Ok(()));
     assert_eq!(webhook_key_hint("0123456789abcdef"), "cdef");
+}
+
+/// 12/12/2026 10:00 giờ Việt Nam (thứ Bảy), ms Unix.
+const SAT: u64 = 1_797_044_400_000;
+const HOUR: u64 = 3_600_000;
+
+fn promo(name: &str, start: u64, end: u64, percent: u32, first_only: bool) -> Promo {
+    Promo {
+        name: name.into(),
+        start,
+        end,
+        percent,
+        first_only,
+    }
+}
+
+#[test]
+fn the_higher_of_tier_and_promo_wins_without_stacking() {
+    let r = DonateRules {
+        promos: vec![
+            promo("Cuối tuần", SAT - HOUR, SAT + HOUR, 15, false),
+            promo("Giờ vàng", SAT, SAT + 1, 50, false),
+            promo("Đã qua", SAT - 2 * HOUR, SAT - HOUR, 90, false),
+        ],
+        ..rules()
+    };
+    // 50.000: không bậc, đợt 15 % (Giờ vàng chưa tới, Đã qua hết giờ: `end` không tính).
+    let q = quote(&r, 50_000, SAT - 1, |_| false);
+    assert_eq!(
+        (q.luong, q.bonus_percent, q.promo.as_deref()),
+        (115, 15, Some("Cuối tuần"))
+    );
+    // 600.000: bậc 20 % cao hơn đợt 15 %: tính bậc, không cộng dồn.
+    let q = quote(&r, 600_000, SAT + HOUR - 1, |_| false);
+    assert_eq!((q.luong, q.bonus_percent, q.promo), (1_440, 20, None));
+    // Hai đợt cùng chạy: lấy đợt cao nhất (50 %) chứ không cộng (65 %).
+    let q = quote(&r, 600_000, SAT, |_| false);
+    assert_eq!(
+        (q.luong, q.bonus_percent, q.promo.as_deref()),
+        (1_800, 50, Some("Giờ vàng"))
+    );
+    // Hết đợt: về bậc.
+    assert_eq!(quote(&r, 100_000, SAT + HOUR, |_| false).bonus_percent, 10);
+    // Bằng nhau thì tính là bậc thưởng.
+    let tie = DonateRules {
+        promos: vec![promo("Bằng", SAT, SAT + HOUR, 10, false)],
+        ..rules()
+    };
+    let q = quote(&tie, 100_000, SAT, |_| false);
+    assert_eq!((q.bonus_percent, q.promo), (10, None));
+}
+
+#[test]
+fn a_first_only_promo_skips_accounts_that_already_donated_in_it() {
+    let r = DonateRules {
+        promos: vec![
+            promo("Lần đầu x2", SAT - HOUR, SAT + HOUR, 100, true),
+            promo("Cả đợt", SAT - HOUR, SAT + HOUR, 30, false),
+        ],
+        ..rules()
+    };
+    assert_eq!(first_only_promos(&r, SAT), vec![0]);
+    assert!(first_only_promos(&r, SAT + HOUR).is_empty());
+    let q = quote(&r, 50_000, SAT, |_| false);
+    assert_eq!((q.luong, q.promo.as_deref()), (200, Some("Lần đầu x2")));
+    let q = quote(&r, 50_000, SAT, |i| i == 0);
+    assert_eq!((q.luong, q.promo.as_deref()), (130, Some("Cả đợt")));
+    // `decide` dùng cùng cách tính.
+    let me = Recipient::Character {
+        username: "tieuho".into(),
+        id: 7,
+    };
+    let d = decide(&r, &tx(50_000), &me, SAT, |i| i == 0);
+    assert_eq!(d.quote, q);
+}
+
+#[test]
+fn milestone_windows_follow_vietnam_weeks_and_months() {
+    let all = milestone_window(MilestonePeriod::All, SAT);
+    assert_eq!((all.key.as_str(), all.from, all.to), ("all", 0, u64::MAX));
+    // Thứ Bảy 12/12: tuần từ thứ Hai 07/12 00:00 giờ Việt Nam.
+    let w = milestone_window(MilestonePeriod::Week, SAT);
+    assert_eq!(w.key, "w2026-12-07");
+    assert_eq!(w.from, SAT - 5 * 24 * HOUR - 10 * HOUR);
+    assert_eq!(w.to, w.from + 7 * 24 * HOUR);
+    assert!(w.from <= SAT && SAT < w.to);
+    let m = milestone_window(MilestonePeriod::Month, SAT);
+    assert_eq!(m.key, "m2026-12");
+    assert_eq!(m.from, SAT - 11 * 24 * HOUR - 10 * HOUR);
+    assert_eq!(m.to, m.from + 31 * 24 * HOUR);
+    // 00:00 giờ Việt Nam ngày 1 (17:00 UTC hôm trước) đã sang tháng mới; một ms trước vẫn là tháng cũ.
+    assert_eq!(
+        milestone_window(MilestonePeriod::Month, m.to).key,
+        "m2027-01"
+    );
+    assert_eq!(
+        milestone_window(MilestonePeriod::Month, m.to - 1).key,
+        "m2026-12"
+    );
+    assert_eq!(
+        milestone_window(MilestonePeriod::Week, w.to).key,
+        "w2026-12-14"
+    );
+}
+
+fn tiers(amounts: &[u64]) -> DonateRules {
+    DonateRules {
+        milestones: Milestones {
+            period: MilestonePeriod::All,
+            tiers: amounts
+                .iter()
+                .map(|&amount| MilestoneTier {
+                    amount,
+                    luong: amount / 1000,
+                    items: vec![crate::items::RewardItem::locked(3, 1)],
+                })
+                .collect(),
+        },
+        ..rules()
+    }
+}
+
+#[test]
+fn crossing_takes_every_milestone_passed_once() {
+    let r = tiers(&[500_000, 200_000, 1_000_000]);
+    let amounts = |v: Vec<&MilestoneTier>| v.iter().map(|t| t.amount).collect::<Vec<_>>();
+    assert_eq!(amounts(crossed(&r, 0, 100_000)), Vec::<u64>::new());
+    // Đúng bằng mốc là đạt; mốc nhỏ trước.
+    assert_eq!(amounts(crossed(&r, 0, 500_000)), vec![200_000, 500_000]);
+    // Đã đạt trước đó thì không tính lại.
+    assert_eq!(amounts(crossed(&r, 500_000, 600_000)), Vec::<u64>::new());
+    assert_eq!(
+        amounts(crossed(&r, 199_999, 2_000_000)),
+        vec![200_000, 500_000, 1_000_000]
+    );
+}
+
+#[test]
+fn a_milestone_mail_has_its_gift_and_a_key_per_period_and_milestone() {
+    let cat = crate::data::Catalog::builtin();
+    let r = tiers(&[200_000]);
+    let m = milestone_mail(
+        &cat,
+        &r.milestones.tiers[0],
+        "w2026-12-07",
+        test_translate(),
+    );
+    assert_eq!(m.luong, 200);
+    assert_eq!(m.key.as_deref(), Some("donate_ms:w2026-12-07:200000"));
+    assert_eq!(
+        m.items
+            .iter()
+            .map(|i| (i.item_id, i.qty, i.locked))
+            .collect::<Vec<_>>(),
+        vec![(3, 1, true)]
+    );
+    assert!(m.body.contains("milestone_body"), "{}", m.body);
+}
+
+#[test]
+fn the_thank_you_mail_names_the_promo() {
+    let m = thank_mail("FT1", 50_000, 115, Some("Cuối tuần"), test_translate());
+    assert!(
+        m.body.contains("body_promo") && m.body.contains("Cuối tuần"),
+        "{}",
+        m.body
+    );
+    let m = thank_mail("FT1", 50_000, 100, None, test_translate());
+    assert!(!m.body.contains("body_promo"), "{}", m.body);
+}
+
+#[test]
+fn bad_promos_and_milestones_are_reported() {
+    let mut cat = crate::data::Catalog::builtin();
+    cat.donate = DonateRules {
+        promos: vec![
+            promo(" ", SAT, SAT, 0, false),
+            promo(
+                &"x".repeat(PROMO_NAME_MAX + 1),
+                SAT,
+                SAT + 1,
+                BONUS_PERCENT_MAX + 1,
+                false,
+            ),
+        ],
+        milestones: Milestones {
+            period: MilestonePeriod::Week,
+            tiers: vec![
+                MilestoneTier {
+                    amount: 100_000,
+                    luong: 0,
+                    items: Vec::new(),
+                },
+                MilestoneTier {
+                    amount: 100_000,
+                    luong: LUONG_MAIL_MAX + 1,
+                    items: vec![crate::items::RewardItem::locked(999_999, 0)],
+                },
+                MilestoneTier {
+                    amount: 0,
+                    luong: 1,
+                    items: vec![crate::items::RewardItem::locked(3, 1); MILESTONE_ITEMS_MAX + 1],
+                },
+            ],
+        },
+        ..DonateRules::default()
+    };
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    for want in [
+        "tên cần",
+        "giờ kết thúc",
+        "percent cần",
+        "quà rỗng",
+        "mốc bị trùng",
+        "luong tối đa",
+        "vật phẩm 999999 không có",
+        "số lượng vật phẩm 999999",
+        "amount cần",
+        "món",
+    ] {
+        assert!(out.iter().any(|l| l.contains(want)), "{want}: {out:?}");
+    }
+    // Bảng hợp lệ thì không báo gì.
+    cat.donate = DonateRules {
+        promos: vec![promo("Lễ", SAT, SAT + HOUR, 50, true)],
+        ..tiers(&[200_000, 500_000])
+    };
+    cat.donate.enabled = false;
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+}
+
+#[test]
+fn old_saved_rules_without_promos_or_milestones_still_load() {
+    let v = serde_json::json!({ "enabled": false, "luong_per_thousand": 3, "bonus": [] });
+    let r: DonateRules = serde_json::from_value(v).unwrap();
+    assert!(r.promos.is_empty() && r.milestones.tiers.is_empty());
+    assert_eq!(r.milestones.period, MilestonePeriod::All);
+    let toml = r#"
+        promos = [{ name = "Lễ", start = 1, end = 2, percent = 20 }]
+        [milestones]
+        period = "month"
+        tiers = [{ amount = 500000, luong = 100, items = [[3, 1], [4, 2, false]] }]
+    "#;
+    let r: DonateRules = toml::from_str(toml).unwrap();
+    assert!(!r.promos[0].first_only);
+    assert_eq!(r.milestones.period, MilestonePeriod::Month);
+    assert!(!r.milestones.tiers[0].items[1].locked);
 }

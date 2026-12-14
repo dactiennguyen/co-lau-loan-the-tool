@@ -172,6 +172,22 @@ namespace Games.UI
             Txt(parent, name, text, style, r.x, r.y, r.width, r.height, e);
 
         /// <summary>
+        /// Bề rộng một dòng chữ theo đơn vị sân khấu, không phụ thuộc <c>Canvas.scaleFactor</c> lúc dựng: <c>preferredWidth</c> đo ở
+        /// tỉ lệ đang có của canvas, nên khi cửa sổ dựng lúc canvas chưa nhận cỡ màn (mock dọc, vừa xoay màn) thì hụt tới 18 % và
+        /// thứ đặt ngay sau chữ (đồng tiền sau giá) đè lên chữ. Đo ở tỉ lệ ít nhất <see cref="UiKitSpec.TextMeasureScale"/>.
+        /// </summary>
+        public static float TextWidth(Text t) => TextWidth(t, t != null ? t.text : null);
+
+        /// <summary>Như <see cref="TextWidth(Text)"/> nhưng đo chuỗi <paramref name="s"/> với thông số chữ của <paramref name="t"/> (cắt "…").</summary>
+        public static float TextWidth(Text t, string s)
+        {
+            if (t == null || string.IsNullOrEmpty(s)) return 0;
+            TextGenerationSettings set = t.GetGenerationSettings(Vector2.zero);
+            set.scaleFactor = Mathf.Max(UiKitSpec.TextMeasureScale, set.scaleFactor);
+            return t.cachedTextGeneratorForLayout.GetPreferredWidth(s, set) / set.scaleFactor / HudStageSpec.Scale;
+        }
+
+        /// <summary>
         /// Chuyển một cú chạm ở điểm màn <paramref name="screen"/> xuống thứ nằm ngay dưới <paramref name="above"/> (bỏ qua
         /// <paramref name="above"/> và con của nó), như cú bấm thật: nút NPC, đồ rơi, lớp chạm bản đồ. Trả false khi không có
         /// EventSystem hoặc thứ nằm dưới không nhận bấm.

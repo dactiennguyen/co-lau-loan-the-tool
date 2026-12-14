@@ -6,6 +6,7 @@
 import type { Currency, DropBand, RewardItem, WelfareGift } from '.'
 import type { CritMode } from '@/lib/crit'
 import type { MissMode } from '@/lib/miss'
+import type { FirstRules } from '@/lib/firstTurn'
 
 /** `[battle]` (`core::data::BattleRules`). Tỉ lệ 0–1 (`*_chance`, `level_gap`, `exp_gap_*`). */
 export interface BattleRules {
@@ -111,6 +112,23 @@ export interface ActivityRules {
   boss_level: number
   xu_per_10_levels: number
   cost_percent: number
+  /** Đổi điểm lấy vật phẩm (`[[activity.items]]`): mỗi dòng một nút trong hộp thoại Hương Lão. */
+  items: ActivityItem[]
+}
+
+/**
+ * Một dòng Đổi vật phẩm (`core::activity::ActivityItem`): `qty` món `item` (khoá giao dịch nếu `locked`) giá `points` điểm cộng
+ * `xu` Xu (thiếu hay 0: không tốn Xu, server không ghi); mỗi người `weekly` lần mỗi tuần, cả server `slots` lần mỗi tuần. Mã
+ * món không trùng giữa các dòng.
+ */
+export interface ActivityItem {
+  item: number
+  qty: number
+  locked: boolean
+  points: number
+  xu?: number
+  weekly: number
+  slots: number
 }
 
 /** Một mốc thưởng tuần: hạng từ sau mốc trước tới `to`; `xu`, `items` theo bậc 1–4; `fame` danh vọng cộng thẳng vào nhân vật. */
@@ -154,7 +172,8 @@ export interface RankedRules {
 }
 
 /**
- * `[arena]` (`core::arena::ArenaRules`). Sửa được: `rules_text`, `reward_text`, `cooldown_secs`, `ranked` trừ chữ dòng menu, `titles`.
+ * `[arena]` (`core::arena::ArenaRules`). Sửa được: `rules_text`, `reward_text`, `cooldown_secs`, `ranked` trừ chữ dòng menu, `titles`,
+ * `first`.
  * Còn lại chỉ sửa trong world.toml (bản đồ, NPC, chỗ đứng, chữ dòng menu; `duel_level`, `invite_secs` client cũng giữ).
  */
 export interface ArenaRules {
@@ -180,7 +199,12 @@ export interface ArenaRules {
   ranked: RankedRules
   /** Thẻ danh hiệu Đấu Trường (sửa được hết). */
   titles: TitleCard[]
+  /** Ai đi trước trong trận hai người chơi (`[arena.first]`; bản lưu trước 12/12 không có thì server lấy theo world.toml). */
+  first?: FirstRules
 }
+
+/** `[arena.first]` (`core::arena::FirstRules`): kiểu và tỉ lệ ở `@/lib/firstTurn`. */
+export type { FirstBy, FirstRules } from '@/lib/firstTurn'
 
 export type TacticEffect = 'none' | 'mob_exp' | 'map_xu_khoa' | 'raid_power' | 'raid_turns' | 'raid_merit' | 'warlord_merit' | 'renown'
 

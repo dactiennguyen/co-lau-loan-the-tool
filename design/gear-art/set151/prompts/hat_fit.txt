@@ -1,0 +1,15 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): the head of a chibi {who} from a 2D mobile RPG wearing the approved level-151 headpiece. It is the reference for the DESIGN and COLOURS of the headpiece (crown and hair together). Leave it unchanged;
+- the next {n} cells: that headpiece (crown together with its hair) in one animation pose per cell, drawn over the character's BARE HEAD AND BODY, which is shown as a {under} silhouette; the FACE area is shown as a {face} area inside the head. In the game the body and face are drawn first and the headpiece on top. Any later cells are empty.
+
+Fix the FIT of the headpiece on that head in each of those {n} cells, so it looks worn and snug:
+- the hair and the side parts of the headpiece (side locks, cheek guards, side wings, flaps) hug the {under} head: they lie ON its outline at the temples, ears and back of the head, with no {under} scalp showing between the hair and the face, and no gap where a lock or flap stands away from the head;
+- the headpiece is centred on the head and not shifted to one side; the fringe sits on the forehead just above the {face} area;
+- the {face} area stays fully uncovered and keeps its exact shape: no hair, crown or lock crosses it;
+- keep the design, colours, size and height of the crown, crest, plume and ornaments above the head exactly as they are, and keep the viewing angle of each cell.
+
+Do NOT draw a face, skin, ears or neck. Keep the {under} and {face} silhouettes exactly as they are (same shape, same flat colour, no shading) wherever the headpiece does not cover them, and keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape, in a dark shade of the fill colour ({outline}), never pure black. {material} Hair as a few big locks, each ending in its own tapered tip. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO hair-thin strands.

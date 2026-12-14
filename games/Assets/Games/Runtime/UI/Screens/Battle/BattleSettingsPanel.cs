@@ -126,7 +126,7 @@ namespace Games.UI.Screens
         {
             float size = SetSpec.Check.Size;
             Image box = UiKit.Img(parent, "Check " + name, value ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off, x, y, size, size);
-            Text text = UiKit.Txt(parent, name + " Label", label, TextStyle.Heading(SetSpec.LabelSize, UiColor.Of(Palette.Navy), TextAnchor.MiddleLeft),
+            Text text = UiKit.Txt(parent, name + " Label", label, TextStyle.Heading(SetSpec.LabelSize, UiColor.Of(HudColorSpec.SettingsInk), TextAnchor.MiddleLeft),
                 x + size + SettingsUi.CheckGap, y, w - size - SettingsUi.CheckGap, size);
             bool on = value;
             void Toggle()
@@ -155,7 +155,7 @@ namespace Games.UI.Screens
 
         static void Row(Transform parent, string label, float x, float y, float w, int min, int max, int value, string minMark, string maxMark, Action<int> set)
         {
-            Color ink = UiColor.Of(Palette.Navy);
+            Color ink = UiColor.Of(HudColorSpec.SettingsInk);
             UiKit.Txt(parent, label, label, TextStyle.Heading(SetSpec.LabelSize, ink, TextAnchor.MiddleLeft), x, y, w - SettingsUi.ValueW, SettingsUi.HeaderH);
             Text text = UiKit.Txt(parent, label + " Value", "", TextStyle.Heading(SetSpec.LabelSize, ink, TextAnchor.MiddleRight), x + w - SettingsUi.ValueW, y, SettingsUi.ValueW, SettingsUi.HeaderH);
             float sy = y + SettingsUi.HeaderH, by = sy + (SettingsUi.SliderH - SettingsUi.Button) / 2;

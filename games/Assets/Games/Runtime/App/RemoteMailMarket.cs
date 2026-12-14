@@ -79,8 +79,8 @@ namespace Games
 
         public string SellingPage(HudState s, int page) => Sent(_market.RequestPage(MarketMessages.Mine, page));
 
-        public string Sell(HudState s, int slot, int quantity, long price) =>
-            price < 1 || quantity < 1 ? null : Sent(_market.Sell(slot, quantity, (ulong)price));
+        public string Sell(HudState s, int slot, int quantity, long price, int currency) =>
+            price < 1 || quantity < 1 || !MarketCurrency.Valid(currency) ? null : Sent(_market.Sell(slot, quantity, (ulong)price, currency));
 
         public string Buy(HudState s, MarketState.MarketItem it) => it == null || it.Id == 0 ? null : Sent(_market.Buy(it.Id));
 
@@ -169,6 +169,7 @@ namespace Games
                 s.Market.Selling.Clear();
                 s.Market.ListFee = -1;
                 s.Market.SellNote = "";
+                s.Market.KenEnabled = false;
                 return;
             }
             s.Market.Categories.Clear();
@@ -176,6 +177,14 @@ namespace Games
                 s.Market.Categories.Add(new MarketState.MarketCategory { Id = id, Name = name, Count = (int)Math.Min(count, int.MaxValue) });
             s.Market.ListFee = (long)Math.Min(info.Fee, long.MaxValue);
             s.Market.ListHours = info.Hours;
+            s.Market.MinPrice = (long)Math.Min(info.MinPrice, long.MaxValue);
+            s.Market.MaxPrice = (long)Math.Min(info.MaxPrice, long.MaxValue);
+            s.Market.FeePercent = info.FeePercent;
+            s.Market.KenEnabled = info.KenEnabled;
+            s.Market.KenMinPrice = (long)Math.Min(info.KenMinPrice, long.MaxValue);
+            s.Market.KenMaxPrice = (long)Math.Min(info.KenMaxPrice, long.MaxValue);
+            s.Market.KenFeePercent = info.KenFeePercent;
+            if (!s.Market.KenEnabled) s.Market.SellCurrency = MarketCurrency.Xu;
             s.Market.SellNote = info.Rules ?? "";
             MarketPageData browse = _market.Browse;
             s.Market.Items.Clear();
@@ -212,7 +221,8 @@ namespace Games
                 Icon = d?.icon ?? -1,
                 Name = !string.IsNullOrEmpty(d?.name) ? d.name : l.Name,
                 Seller = l.Seller,
-                Price = (int)Math.Min(l.Price, int.MaxValue),
+                Price = (long)Math.Min(l.Price, long.MaxValue),
+                Currency = l.Currency,
                 Quantity = Math.Max(1, l.Quantity),
                 Quality = st.Quality,
                 Plus = l.Plus,

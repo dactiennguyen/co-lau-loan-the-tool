@@ -1,0 +1,20 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory), with ref.png as a second reference image, and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+in.png shows a pet of a 2D chibi mobile RPG on a flat magenta #FF00FF background. Use in.png ONLY for the pose, the facing (to the RIGHT, three-quarter view), the size and the position on the canvas: the pet must stay this BIG, filling most of the canvas. Do NOT copy its rendering or its colours.
+
+ref.png shows three ORIGINAL pets of the same game (a brown weasel, a dark bat, a green slime). The new pet must look like it was drawn by the same artist as these three. Match EXACTLY how they are drawn:
+- very FEW colours: one or two main colours plus cream or white, like the weasel (brown + cream) and the slime (green);
+- BIG simple shapes with almost no small details: no gems, no filigree, no patterns, no stripes of many colours, no small ornaments;
+- SMOOTH soft gradient shading inside every shape (darker at the bottom, lighter on top, softly blended, painted look, NOT flat cel bands, NOT posterised), plus one or two clean glossy white highlights on the big round shapes, like the slime;
+- soft pink blush on the cheeks; big expressive shiny eyes with a white catchlight;
+- one thick, smooth, even outline around the whole pet in a dark shade of the body colour (like the dark brown outline of the weasel), never pure black, nothing jagged; thinner soft inner lines only where shapes overlap;
+- nothing thin or loose sticking out, nothing hanging, no sparkles or effects;
+- flat magenta #FF00FF everywhere outside the pet, no shadow, no ground; no magenta or hot pink inside the pet except the soft pink blush.
+
+THE PET: Kim Thiem, the lucky golden money toad of Asian legend, as a cute chibi pet: a big round plump toad sitting low, a wide happy smile, two big round shiny dark-violet eyes sitting in two round domes on top of the head, soft pink blush. In its mouth it holds ONE big round bright yellow gold coin with a square hole in the middle (hanging from the mouth, bitten at its top edge); the coin has a clear dark-brown rim line and a dark square hole. Skin: ONE main colour, a warm GOLDEN ORANGE-YELLOW (lighter warm gold on top, deeper amber-orange at the bottom, so the cream belly and the bright yellow coin stand out clearly), a big pale cream belly, a plain smooth red cord around the neck with nothing hanging on it.
+
+LINE QUALITY IS THE MOST IMPORTANT THING (the previous drawing was rejected because the lines were not beautiful):
+- the silhouette is a SMOOTH, SIMPLE, ROUND shape: a smooth dome back and two smooth round eye domes, NO bumps, NO warts and NO lumps on the outline anywhere;
+- ONE outline of perfectly even thickness all the way around (about 1.5% of the pet width), warm dark brown (like the weasel), smooth curves, crisp and clean, never wobbly, never thicker on one side;
+- a few CLEAR, crisp, smooth inner lines in a slightly lighter warm brown, only where shapes meet: around the two front legs and the two back feet, two short toe lines on each foot, the edge of the belly, the mouth line, the coin rim; each inner line one confident stroke, tapered at the ends;
+- no texture, no spots, no warts, no small dots on the skin; the shading is smooth and soft.

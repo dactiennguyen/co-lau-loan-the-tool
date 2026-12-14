@@ -1,0 +1,15 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): the head of a chibi man from a 2D mobile RPG wearing the approved level-151 headpiece. It is the reference for the DESIGN and COLOURS of the headpiece (crown and hair together). Leave it unchanged;
+- the next 2 cells: that headpiece (crown together with its hair) in one animation pose per cell, drawn over the character's BARE HEAD AND BODY, which is shown as a flat pure cyan #00FFFF silhouette. The EYES area of the face is shown as a flat darker blue #00BEFF area, and it is drawn ON TOP of the headpiece: where the old fringe hung down over the eyes, that part of the fringe has been cut away by the flat darker blue #00BEFF area. Any later cells are empty.
+
+In each of those 2 cells, redraw only the LOWER EDGE of the fringe and the front locks so they end cleanly ABOVE and BESIDE the flat darker blue #00BEFF area:
+- the flat darker blue #00BEFF area must stay fully uncovered and keep its exact shape and position: no hair, lock, band or crown overlaps it, not even its outline;
+- the fringe ends just above the flat darker blue #00BEFF area with a clean, bold outline and tapered lock tips, like a short fringe on the forehead; side locks may run down beside it, outside it;
+- fill any part of the fringe that now looks cut off or broken, so each lock is whole and ends in its own tip;
+- keep everything else of the headpiece exactly as it is: the crown, band, ornaments, crest, plume, the hair on top, at the sides and at the back, its size, position, colours and viewing angle. Do not move or resize the headpiece.
+
+Do NOT draw a face, eyes, skin, ears or neck. Keep the flat pure cyan #00FFFF and flat darker blue #00BEFF silhouettes exactly as they are (same shape, same flat colour, no shading) wherever the headpiece does not cover them, and keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape, in a dark shade of the fill colour (dark plum-brown around ivory, peach and plum, dark bronze around gold), never pure black. Feathers are single big smooth shapes with a three-tone gradient and one highlight (no barbs, no fine lines); cloud scrolls are big simple gold curls. Hair as a few big locks, each ending in its own tapered tip. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO hair-thin strands.

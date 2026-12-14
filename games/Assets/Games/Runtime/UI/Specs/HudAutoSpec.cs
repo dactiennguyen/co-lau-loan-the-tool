@@ -100,10 +100,8 @@ namespace Games.UI.Specs
         public const string MobsPanel = "unclassified/bg-2";
         public static readonly Vector4 MobsPanelSlice = new Vector4(28, 28, 28, 28);
 
-        /// <summary>Ảnh ô tích của cửa sổ này: trên máy 1.2.0 là ô xanh bo góc 64 điểm vẽ 32 (ô thấy 26, dấu tích xanh lá vượt góc trên phải),
-        /// đúng <c>unclassified/checkbox-0/1</c>, không phải ô viền sẫm 24 điểm <c>ui/x1/checkbox_off/on</c> [Đo-ảnh window-1..5].
-        /// Tệp <c>assets/x1/ui/checkbox_*.dat</c> của APK 1.2.0 chưa giải mã được bằng hai khoá đã biết.</summary>
-        public const string CheckOn = "unclassified/checkbox-1", CheckOff = "unclassified/checkbox-0";
+        /// <summary>Ảnh ô tích chung của mọi cửa sổ, khớp ảnh máy 1.2.0 [Đo-ảnh window-1..5].</summary>
+        public const string CheckOn = HudCommonSpec.Check.On, CheckOff = HudCommonSpec.Check.Off;
 
         /// <summary>Hàng bình máu (<c>table5</c>): CheckBox <c>padRight(8)</c>, ô số 64 × 36, "%" <c>padLeft(6)</c>; hàng cao 36, mỗi ô giữa
         /// dọc. Ô số ở x = 32 + 6 + rộng("Dùng bình máu khi HP dưới", chelthm16) + 8: GlyphLayout lấy chữ cuối theo nét (15) trừ

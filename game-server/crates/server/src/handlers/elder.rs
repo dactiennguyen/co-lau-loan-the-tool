@@ -107,23 +107,32 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
             };
             let mut text = None;
             act(w, shared, conn, peer, |cat, p, _| {
-                text = Some(activity::text(cat, p, today, used));
+                text = Some((
+                    activity::text(cat, p, today, used),
+                    activity::rows(cat),
+                    cat.activity.items.clone(),
+                ));
                 Ok(())
             })
             .await?;
-            let Some(text) = text.map(|t| crate::text::tr(&t)) else {
+            let Some((text, labels, items)) = text else {
                 return Ok(());
             };
-            let rows: Vec<Row> = activity::ROWS
+            let rows: Vec<Row> = labels
                 .iter()
                 .enumerate()
                 .map(|(i, l)| (i as u8, crate::text::tr(l)))
                 .collect();
-            send(w, s2c::NPC_SAY, &npc_say_body(npc, name, &text, &rows)).await?;
+            send(
+                w,
+                s2c::NPC_SAY,
+                &npc_say_body(npc, name, &crate::text::tr(&text), &rows),
+            )
+            .await?;
             conn.npc_menu = Some(Open {
                 npc,
                 path: None,
-                dynamic: Some(Dynamic::Activity),
+                dynamic: Some(Dynamic::Activity { items }),
             });
         }
         Action::CampEnter
@@ -198,8 +207,8 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             }
             Ok(())
         }
-        Dynamic::Activity => match row {
-            activity::EXCHANGE => {
+        Dynamic::Activity { items } => match activity::row(items.len(), row) {
+            Some(activity::Row::Exchange) => {
                 conn.npc_menu = None;
                 let today = (shared.today)();
                 // Đếm suất và đổi dưới cùng một khoá: hai người đổi cùng lúc không vượt `slots`.
@@ -208,9 +217,14 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                     let Some(used) = used(w, shared, peer, today).await? else {
                         return Ok(());
                     };
-                    act(w, shared, conn, peer, |cat, p, out| {
-                        activity::exchange(cat, p, today, used, out)
-                    })
+                    act_as(
+                        w,
+                        shared,
+                        conn,
+                        peer,
+                        crate::history::ACTIVITY,
+                        |cat, p, out| activity::exchange(cat, p, today, used, out),
+                    )
                     .await?
                 };
                 if let Some((p, out)) = r {
@@ -218,8 +232,35 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 }
                 Ok(())
             }
-            activity::HELP => {
-                let help = crate::text::tr(&activity::help(&shared.cat().activity));
+            Some(activity::Row::Item(i)) => {
+                conn.npc_menu = None;
+                let Some(&item) = items.get(i) else {
+                    return send(w, s2c::NPC_CLOSE, &[]).await;
+                };
+                let today = (shared.today)();
+                // Như Đổi Xu: đếm suất của dòng và đổi dưới cùng khoá `Shared::activity`.
+                let r = {
+                    let _slot = shared.activity.lock().await;
+                    let Some(used) = items_used(w, shared, peer, today, item.item).await? else {
+                        return Ok(());
+                    };
+                    act_as(
+                        w,
+                        shared,
+                        conn,
+                        peer,
+                        crate::history::ACTIVITY,
+                        |cat, p, out| activity::exchange_item(cat, p, today, &item, used, out),
+                    )
+                    .await?
+                };
+                if let Some((p, out)) = r {
+                    send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
+                }
+                Ok(())
+            }
+            Some(activity::Row::Help) => {
+                let help = crate::text::tr(&activity::help(&shared.cat()));
                 let help = npc_menu::wrap(&help, npc_menu::LINE_MAX);
                 send(
                     w,
@@ -231,12 +272,12 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 conn.npc_menu = Some(Open::at(npc, None));
                 Ok(())
             }
-            activity::CLOSE => {
+            Some(activity::Row::Close) => {
                 // Game gốc không trả gì (client kẹt hộp chờ); bản này đóng.
                 conn.npc_menu = None;
                 send(w, s2c::NPC_CLOSE, &[]).await
             }
-            _ => send(w, s2c::NPC_CLOSE, &[]).await,
+            None => send(w, s2c::NPC_CLOSE, &[]).await,
         },
     }
 }
@@ -251,6 +292,28 @@ async fn used<W: AsyncWrite + Unpin>(
     match shared
         .store
         .activity_exchanged(activity::week_of(today))
+        .await
+    {
+        Ok(n) => Ok(Some(n)),
+        Err(e) => {
+            tracing::error!("[{peer}] lỗi database: {e:?}");
+            fail_with(w, &CommonError::ServerError).await.map(|()| None)
+        }
+    }
+}
+
+/// Số lần cả server đã đổi dòng vật phẩm món `item` trong tuần chứa `today`; lỗi database thì báo lỗi máy chủ và trả
+/// `None`.
+async fn items_used<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    shared: &Shared,
+    peer: SocketAddr,
+    today: Date,
+    item: u32,
+) -> SessionResult<Option<u32>> {
+    match shared
+        .store
+        .activity_items_used(activity::week_of(today), item)
         .await
     {
         Ok(n) => Ok(Some(n)),

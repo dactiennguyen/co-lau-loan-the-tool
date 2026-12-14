@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 3 x 2 grid of equal square cells on a flat magenta #FF00FF background (no lines between cells):
+- cell 1 (top left): a chibi man from a 2D mobile RPG wearing the approved level-151 outfit. It is the reference for the DESIGN and COLOURS. Leave it unchanged;
+- the next 5 cells: the armour layer of that outfit in one animation pose per cell, drawn over the character's BARE BODY, which is shown as a flat pure cyan #00FFFF silhouette (the round shape at the top is the head, then the neck, torso, both arms with their hands, both legs). The FACE is shown as a flat darker blue #00BEFF area. Where the face must stay visible, the flat darker blue #00BEFF area is drawn ON TOP of the armour: where a collar point, shoulder feather, cuff feather or sleeve ornament used to cover the mouth, chin or cheek, that part has been cut away by the flat darker blue #00BEFF area. Any later cells are empty.
+
+In each of those 5 cells, redraw only the armour parts that touch the cut-away flat darker blue #00BEFF area so they end cleanly BELOW and BESIDE it:
+- the flat darker blue #00BEFF area on top must stay fully uncovered and keep its exact shape and position: no collar, feather, fin, cuff or ornament overlaps it, not even its outline;
+- a collar ends just under the chin; a feather, fin or cuff ornament near the face becomes shorter or bends away from the face, keeping its own shape, colours and tip;
+- a raised hand or glove may still sit in front of the face where it already does (it is part of the pose); only the decorations on it must not spread over the flat darker blue #00BEFF area;
+- fill any part that now looks cut off or broken, so each piece is whole and ends in its own tip with a clean outline;
+- keep everything else of the armour exactly as it is: the pose, the torso, shoulder guards, sleeves, gloves, belt, skirt, legs, boots, cape and ornaments, their size, position and colours. Do not move or resize the armour.
+
+Do NOT draw a head, hair, face, eyes, skin or weapon. Keep the flat pure cyan #00FFFF and flat darker blue #00BEFF silhouettes exactly as they are (same shape, same flat colour, no shading) wherever the armour does not cover them, and keep the flat magenta #FF00FF background with no gradient and no glow; no grid lines, no text, no ground shadow. Leave cell 1 and the empty cells unchanged.
+
+STYLE (same as cell 1): bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every armour shape, in a dark shade of the fill colour (deep crimson around red, orange and ivory, dark bronze around gold, dark teal around turquoise), never pure black. Feathers are single big smooth shapes with a three-tone gradient and one highlight (no barbs, no fine lines); gems are round with one white glint. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines.

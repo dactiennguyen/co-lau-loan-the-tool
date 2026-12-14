@@ -315,7 +315,7 @@ namespace Games.Core.Battle.Presentation
                 case BattleFighterSpec.Swing:
                     SwingStep();
                     if (Tick == Length(Motion) - BattleFighterSpec.ImpactFromEnd) Impact();
-                    if (AtEnd && _hitsLeft == 0) GoHome();
+                    if (AtEnd && _hitsLeft <= 0) GoHome();
                     break;
                 case BattleFighterSpec.Lunge when _forward:
                     if (MoveTo(_targetX, _targetY, _speedX, _speedY)) { SwingStart(); Set(BattleFighterSpec.Swing); }
@@ -343,6 +343,7 @@ namespace Games.Core.Battle.Presentation
 
         void GoHome()
         {
+            if (IsMob) DropDodge();
             _hitsLeft--;
             _hop = 0;
             _speedX = Speed(_homeX, X, BattleFighterSpec.Steps);
@@ -361,12 +362,13 @@ namespace Games.Core.Battle.Presentation
 
         void StepMob()
         {
+            if (_dodging && !_forward && (State == BattleFighterSpec.Lunge || State == BattleFighterSpec.Back)) DropDodge();
             switch (State)
             {
                 case BattleFighterSpec.Swing:
                     SwingStep();
                     if (Tick == 0) Impact();
-                    if (AtEnd && _hitsLeft == 0) GoHome();
+                    if (AtEnd && _hitsLeft <= 0) GoHome();
                     break;
                 case BattleFighterSpec.Lunge:
                 case BattleFighterSpec.Back:
@@ -385,6 +387,38 @@ namespace Games.Core.Battle.Presentation
                     break;
             }
             StepDodge();
+        }
+
+        /// <summary>
+        /// Bản làm lại (khác game gốc, 12/12): quái đang về chỗ thì bỏ phần né. Né và về chỗ dùng chung đích, tốc độ, hướng
+        /// (<c>f</c>, <c>e</c>, <c>c</c> như gốc), nên né ra sau lúc quái đang về kéo X ngược chiều mãi, quái đứng ở động tác lao và
+        /// trận không bao giờ hết (docs/app/battle-fighters.md#quái-né-lúc-về-chỗ).
+        /// </summary>
+        void DropDodge()
+        {
+            if (!_dodging && _dodgeX == BattleFighterSpec.Away) return;
+            _dodging = false;
+            _dodgeX = BattleFighterSpec.Away;
+            _speedX = Speed(_homeX, X, BattleFighterSpec.Steps);
+        }
+
+        /// <summary>
+        /// Lưới an toàn của <see cref="Rules.BattleFlow"/> (bản làm lại): đưa về chỗ đứng, đứng yên, bỏ mọi đòn, né đang dở.
+        /// </summary>
+        public void Settle()
+        {
+            _dodging = false;
+            _dodgeX = BattleFighterSpec.Away;
+            _hitsLeft = 0;
+            _delay = 0;
+            _pending = 0;
+            _forward = false;
+            _heavy = _miss = _block = false;
+            _hop = 0;
+            X = _homeX;
+            Y = _homeY;
+            FacingAway = false;
+            Set(BattleFighterSpec.Idle);
         }
 
         // docs/app/battle-fighters.md#quái-né

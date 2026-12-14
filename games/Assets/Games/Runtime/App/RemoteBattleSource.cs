@@ -21,16 +21,23 @@ namespace Games
         readonly RemoteCharacter _character;
         BattleTarget _target;
         CharacterRecord _player;
+        /// <summary>Màn trận đã vào (<see cref="Join"/>). Trước đó (hộp VS còn hiện) chưa ai nghe kết quả: giữ lại.</summary>
+        bool _joined = true, _earlyTurn;
+        readonly List<Action> _early = new List<Action>();
 
         public RemoteBattleSource(RemoteBattleSession battle, RemoteCharacter character)
         {
             _battle = battle ?? throw new ArgumentNullException(nameof(battle));
             _character = character;
             _battle.Started += OnStarted;
-            _battle.Turn += mine => Turn?.Invoke(mine);
-            _battle.Moved += r => Moved?.Invoke(r);
+            _battle.Turn += mine =>
+            {
+                if (!_joined) _earlyTurn = true;
+                Deliver(() => Turn?.Invoke(mine));
+            };
+            _battle.Moved += r => Deliver(() => Moved?.Invoke(r));
             _battle.Rejected += text => Rejected?.Invoke(text);
-            _battle.TurnLost += () => TurnLost?.Invoke();
+            _battle.TurnLost += () => Deliver(() => TurnLost?.Invoke());
             _battle.Heard += OnHeard;
         }
 
@@ -53,14 +60,35 @@ namespace Games
             if (target == null || !_battle.Challenge(target.Spawn)) Rejected?.Invoke(null);
         }
 
-        public void Join() => _battle.Join();
+        /// <summary>
+        /// Màn trận vào: giao những gì server gửi lúc hộp VS còn hiện (đòn tính giờ, gói hết trận khi boss chết hay chạy, bị đá khỏi
+        /// trận), rồi lượt đầu. Trước đây các kết quả đó mất vì chưa có <c>BattleController</c> nghe, còn <see cref="RemoteBattleSession.Join"/>
+        /// thôi không gửi lượt khi trận đã hết: màn trận chờ mãi (docs/app/battle-screen.md#kết-quả-tới-lúc-hộp-vs-còn-hiện).
+        /// </summary>
+        public void Join()
+        {
+            // Lượt đã chuyển lúc hộp VS (server bỏ lượt đầu của mình): lượt đầu không còn đúng, chỉ giao các lượt đã giữ theo thứ tự.
+            bool firstTurn = !_earlyTurn;
+            _joined = true;
+            _earlyTurn = false;
+            var early = _early.ToArray();
+            _early.Clear();
+            foreach (Action run in early) run();
+            _battle.Join(firstTurn);
+        }
 
-        public void Swap(Move move) => _battle.Swap(move);
+        void Deliver(Action run)
+        {
+            if (_joined) run();
+            else _early.Add(run);
+        }
 
-        public void UseSkill(int skill) => _battle.UseSkill(skill);
+        public bool Swap(Move move) => _battle.Swap(move);
+
+        public bool UseSkill(int skill) => _battle.UseSkill(skill);
 
         /// <summary><paramref name="slot"/>: <see cref="BattleItem.Slot"/> = ô túi bên server.</summary>
-        public void UseItem(int slot) => _battle.UseItem(slot);
+        public bool UseItem(int slot) => _battle.UseItem(slot);
 
         /// <summary>Trận khiêu chiến: gửi cho đối thủ (BattleChat). Trận quái: chỉ bong bóng trên máy mình.</summary>
         public void Say(string text) => _battle.Say(text);
@@ -88,6 +116,9 @@ namespace Games
 
         void OnStarted(BattleStart start, BattleStartInfo info)
         {
+            _joined = false;
+            _earlyTurn = false;
+            _early.Clear();
             WatchStartInfo watch = _battle.Watching;
             if (watch != null && watch.Battle == info)
             {

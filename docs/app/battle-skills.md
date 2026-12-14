@@ -620,6 +620,8 @@ Chuyển động đủ của nhân vật và quái (lao tới, trúng đòn, né
 - **Lưới** `sqex`: chỉ kỹ năng đã học (cấp ≥ 1); `o = min(5, m)` cột, ô 42 cách 47; rộng `47·o − 5`, cao `47·n + 62`. Biểu tượng
   `skill<hệ>` hoặc `skill<hệ>grey` (dải 9 ô 42 × 42, ô = `mã % 100`). **Xám** khi `sqcc.v < sqon.e` (0x38cb17c). Ô đang chọn có bốn
   góc `slot-focus`. Chạm vào khe giữa các ô không tính. [bin-native]
+  Remake (chủ game chọn 11/12): dấu chọn dùng chung `BagDialog.FocusCorners` với Túi đồ, bốn góc 12 ôm sát ô 42, nhảy ra 3 mỗi
+  5 tick, cho hai hộp trông giống nhau (trước đó là một ảnh `slot-focus` kéo cả ô 47, đứng yên).
 - **Chữ dưới lưới**: tên (regular18, #0b1b59); "Tiêu hao nội lực: " + nội lực/25 + " thành nội lực" (regular16, #416cae;
   `sqol.b`, 0x1718a90); mô tả cấp hiện tại (regular16, đen). [bin-native]
 - **Chọn và dùng**: mở hộp thì chọn sẵn kỹ năng đầu. Chạm một ô khác → hiện thông tin; chạm lại ô đang chọn → dùng (`sqv.e()`,
@@ -687,6 +689,10 @@ Theo [checklist 05](checklist/05-skill-select-logic.md#sửa-bước-4).
   `700 + rng(0..700)` của game gốc đổi thành cố định 1000 ms (người dùng chốt 04/12, khác game gốc có chủ ý); mốc 2650 ms sau gói kết
   quả giữ như game gốc. `MoveResult.ArrivedTick` giữ tick nhận gói, chỉ gói đổi viên (không phải kỹ năng) đặt mốc. Không hiện gì trong
   lúc chờ; người chơi đánh tay không chờ. Giá trị `sqg.e` máy chủ gửi đè và độ lệch theo khung còn phải đo (`measure-todo.md`).
+  Hẹn lại (12/12): cổng gốc được hỏi mỗi khung nên lần nào chưa đi được thì khung sau hỏi lại. Remake hẹn `Delay` lúc vào Input và lúc
+  bật; `BattleFlow.RearmAuto` (trong `RunInput`) hẹn lại khi còn ở Input, nhận nước mà không hẹn gì (lần đếm xong lúc không nhận nước,
+  chưa chọn được nước, kỹ năng/bình gửi không được). Trước đây trường hợp đó làm tự đánh đứng tới hết trận, nhất là trận tính giờ (đòn
+  quái không đưa lại về Input). Thử: `BattleFlowTests.Auto_is_rearmed_in_input_…`.
 
 ### Còn mở
 

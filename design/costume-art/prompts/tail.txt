@@ -1,0 +1,4 @@
+
+STYLE: bright, clean casual mobile-RPG costume art, original design. One rich, highly saturated main colour plus polished gold trim. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy lines, NO painterly strokes, NO clutter sticking out of the silhouette, NO weapon in the hands.
+
+Keep the flat BGNAME background everywhere outside the character; no ground shadow, no frame, no text.

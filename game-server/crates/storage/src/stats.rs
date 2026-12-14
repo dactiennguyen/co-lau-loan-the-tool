@@ -3,6 +3,8 @@
 //! chỉ mục 0050). Chỉ đọc; gom theo ngày (hay giờ) Việt Nam trong database, phần còn lại (trung vị, đáng ngờ, tách tiền
 //! và đồ) do API quản trị tính.
 
+use game_core::wallet::Currency;
+
 use crate::{BoxFuture, StoreError};
 
 /// Một loại tiền được tạo ra (`qty` > 0) và mất đi (`qty` < 0) trong một ngày Việt Nam, theo một nguồn.
@@ -91,7 +93,7 @@ pub struct Sale {
     pub id: u64,
     pub item_id: u32,
     pub qty: u32,
-    /// Giá cả lần đăng (Xu), không phải giá mỗi cái.
+    /// Giá cả lần đăng (bằng tiền đã hỏi `market_sales`), không phải giá mỗi cái.
     pub price: u64,
     pub plus: u8,
     pub quality: u8,
@@ -136,17 +138,20 @@ pub trait StatsStore: Send + Sync {
         to: u64,
         bucket_ms: u64,
     ) -> BoxFuture<'_, Result<PlayerFlows, StoreError>>;
-    /// Món đã bán từ `since` (theo lúc bán), mới nhất trước, tối đa `limit` (≤ `SALES_MAX`); `item` lọc theo mã món.
+    /// Món đã bán bằng `currency` (Xu hay Ken: hai loại giá không trộn) từ `since` (theo lúc bán), mới nhất trước, tối đa
+    /// `limit` (≤ `SALES_MAX`); `item` lọc theo mã món.
     fn market_sales(
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
         limit: usize,
     ) -> BoxFuture<'_, Result<Vec<Sale>, StoreError>>;
-    /// Số lần đăng bán theo (ngày, món) từ `since` (theo lúc đăng).
+    /// Số lần đăng bán bằng `currency` theo (ngày, món) từ `since` (theo lúc đăng).
     fn market_listed(
         &self,
         since: u64,
         item: Option<u32>,
+        currency: Currency,
     ) -> BoxFuture<'_, Result<Vec<ListedDay>, StoreError>>;
 }

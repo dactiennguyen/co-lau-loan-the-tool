@@ -87,6 +87,67 @@ fn auto_and_activity_edit() {
     assert!(e.iter().any(|x| x.contains("boss_level")), "{e:?}");
 }
 
+/// Bản sửa `activity` lưu trước khi có Đổi vật phẩm, không có `items` (Đổi vật phẩm): chạy dòng của world.toml, lưu lại không thêm khoá, không
+/// báo khác world.toml; bản có `items` thì admin sửa được, `items: []` là bỏ hết dòng; dòng sai bị từ chối.
+#[test]
+fn an_old_activity_patch_without_items_takes_world_toml_and_items_are_editable() {
+    let def = cat();
+    assert_eq!(def.activity.items.len(), 1, "world.toml có dòng Đá cấp 5");
+    let mut v = Patch::current(ACTIVITY, &def, &def).unwrap().to_json();
+    assert!(v.get("items").is_some());
+    v.as_object_mut().unwrap().remove("items");
+    v["need"] = json!(90);
+    let p = Patch::from_json(ACTIVITY, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.activity.need, 90);
+    assert_eq!(next.activity.items, def.activity.items);
+    assert!(!next.activity.missing_items);
+    assert!(
+        toml_of(ACTIVITY, &next, &def)
+            .unwrap()
+            .contains("[[activity.items]]"),
+        "Xuất TOML có dòng đang chạy"
+    );
+
+    let mut v = Patch::current(ACTIVITY, &def, &def).unwrap().to_json();
+    v["items"] = json!([
+        { "item": 415, "qty": 3, "locked": false, "points": 40, "weekly": 2, "slots": 100 },
+        { "item": 416, "qty": 1, "points": 90, "weekly": 1, "slots": 10 }
+    ]);
+    let p = Patch::from_json(ACTIVITY, &v).unwrap();
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    let items = &next.activity.items;
+    assert_eq!(items.len(), 2);
+    assert_eq!(
+        (
+            items[0].qty,
+            items[0].locked,
+            items[0].points,
+            items[0].weekly,
+            items[0].slots
+        ),
+        (3, false, 40, 2, 100)
+    );
+    assert!(items[1].locked, "không ghi locked: khoá như quà cấu hình");
+
+    v["items"] = json!([]);
+    let next = patched(&def, &def, &Patch::from_json(ACTIVITY, &v).unwrap()).unwrap();
+    assert!(
+        next.activity.items.is_empty(),
+        "admin bỏ hết dòng: giữ rỗng"
+    );
+
+    v["items"] = json!([{ "item": 415, "qty": 5, "points": 101, "weekly": 1, "slots": 500 }]);
+    let e = patched(&def, &def, &Patch::from_json(ACTIVITY, &v).unwrap()).unwrap_err();
+    assert!(e.iter().any(|x| x.contains("points cần 1–100")), "{e:?}");
+    v["items"] =
+        json!([{ "item": 415, "qty": 5, "points": 10, "weekly": 1, "slots": 500, "foo": 1 }]);
+    assert!(Patch::from_json(ACTIVITY, &v).is_err(), "trường lạ");
+}
+
 /// Đấu Trường: thưởng tuần, số trận sửa được; cấp khiêu chiến (client giữ 10), chữ dòng menu theo world.toml; lời
 /// Luật/Thưởng chưa sửa và quá 5 trận một phiên có cảnh báo; mốc thưởng không tăng dần là lỗi.
 #[test]
@@ -136,12 +197,56 @@ fn an_old_arena_patch_without_titles_or_fame_takes_world_toml() {
     assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
     let next = patched(&def, &def, &p).unwrap();
     assert_eq!(next.arena.titles, def.arena.titles);
-    assert_eq!(next.arena.ranked.weekly_rewards, {
+    // Thẻ lấy lại được thêm vào cuối món từng bậc; world.toml (chủ game chọn, admin production 12/12) để thẻ giữa danh sách
+    // nên so không theo thứ tự món.
+    let sorted = |mut w: Vec<crate::arena::ranked::WeeklyTier>| {
+        for t in &mut w {
+            for items in &mut t.items {
+                items.sort_by_key(|r| r.item);
+            }
+        }
+        w
+    };
+    assert_eq!(sorted(next.arena.ranked.weekly_rewards.clone()), {
         let mut w = def.arena.ranked.weekly_rewards.clone();
         w[0].xu[0] = 31_000;
-        w
+        sorted(w)
     });
     assert!(!next.arena.missing.any());
+}
+
+/// Bản sửa `arena` lưu trước 12/12 không có `first` (ai đi trước): lấy theo world.toml, lưu lại không thêm khoá; bản có
+/// `first` thì admin sửa được.
+#[test]
+fn an_old_arena_patch_without_first_takes_world_toml_and_first_is_editable() {
+    use crate::arena::FirstBy;
+    let mut def = cat();
+    def.arena.first.duel = FirstBy::Level;
+    def.arena.first.cap = 65;
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v.as_object_mut().unwrap().remove("first");
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert_eq!(p.to_json(), v, "lưu lại như bản gốc, không thêm khoá");
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.first, def.arena.first);
+    assert!(!next.arena.missing.any());
+
+    let mut v = Patch::current(ARENA, &def, &def).unwrap().to_json();
+    v["first"] = json!({ "duel": "coin", "ranked": "level", "cap": 90 });
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(locked(&p, &def).is_empty(), "{:?}", locked(&p, &def));
+    let next = patched(&def, &def, &p).unwrap();
+    assert_eq!(next.arena.first.duel, FirstBy::Coin);
+    assert_eq!(next.arena.first.ranked, FirstBy::Level);
+    assert_eq!(next.arena.first.cap, 90);
+
+    v["first"]["cap"] = json!(40);
+    let p = Patch::from_json(ARENA, &v).unwrap();
+    assert!(
+        patched(&def, &def, &p).is_err(),
+        "cap ngoài 50–100 bị từ chối"
+    );
 }
 
 /// Bản sửa mới có `titles: []`, `fame: 0`: admin chọn như vậy, giữ nguyên.
@@ -286,12 +391,13 @@ fn gear_patch_carries_the_wing_rules() {
 fn ground_numbers_edit_and_xu_khoa_stays() {
     let def = cat();
     let mut v = Patch::current(GROUND, &def, &def).unwrap().to_json();
+    // Chủ game chọn (admin production 12/12); game gốc protect_secs 16, expire_secs 600.
     assert_eq!(
         v,
-        json!({"protect_secs": 16, "expire_secs": 600, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
+        json!({"protect_secs": 15, "expire_secs": 20, "max_per_map": 200, "spacing": 32, "xu_khoa_percent": 100})
     );
-    v["protect_secs"] = json!(30);
-    v["expire_secs"] = json!(300);
+    v["protect_secs"] = json!(10);
+    v["expire_secs"] = json!(12);
     v["max_per_map"] = json!(150);
     v["spacing"] = json!(40);
     let p = Patch::from_json(GROUND, &v).unwrap();
@@ -304,12 +410,12 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
             next.ground.max_per_map,
             next.ground.spacing
         ),
-        (30, 300, 150, 40)
+        (10, 12, 150, 40)
     );
     let w = warnings(GROUND, &next, &def);
     assert_eq!(w.len(), 3, "{w:?}");
     assert!(
-        w[0].contains("expire_secs 300 nhỏ hơn world.toml (600)"),
+        w[0].contains("expire_secs 12 nhỏ hơn world.toml (20)"),
         "{w:?}"
     );
 
@@ -349,9 +455,11 @@ fn ground_numbers_edit_and_xu_khoa_stays() {
 fn a_gear_patch_refreshes_gear_level_rows() {
     let def = cat();
     let mut c = def.clone();
-    // Nhóm "Trang bị cấp 1" của Rương đồ.
-    c.drop_bands[0].chests[0].groups[1].items.clear();
-    c.drop_bands[0].chests[0].groups[1].gear_level = Some(1);
+    // Nhóm trang bị cấp 1 của Rương đồ; world.toml (chủ game chọn, admin production 12/12) liệt kê từng món ở `entries`.
+    let g = &mut c.drop_bands[0].chests[0].groups[1];
+    g.items.clear();
+    g.entries.clear();
+    g.gear_level = Some(1);
     c.refresh_gear_pools();
     assert!(c.problems().is_empty(), "{:?}", c.problems());
     let level1 = crate::ground::gear_of_level(&c, 1);
@@ -469,8 +577,9 @@ fn battle_skill_crit_edits_and_checks() {
             def.battle.skill_crit_multiplier,
             def.battle.skill_crit_on_k
         ),
-        (0, 100, 1.5, true),
-        "world.toml giữ luật game gốc"
+        // Chủ game chọn (admin production 12/12); game gốc (0, 100, 1.5, true).
+        (100, 100, 1.2, true),
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
     for k in [
@@ -545,9 +654,10 @@ fn battle_skill_crit_edits_and_checks() {
 #[test]
 fn battle_skill_miss_edits_and_checks() {
     let def = cat();
+    // Chủ game chọn (admin production 12/12); game gốc 0.
     assert_eq!(
-        def.battle.skill_miss_rate, 0,
-        "world.toml giữ luật game gốc"
+        def.battle.skill_miss_rate, 100,
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
     assert!(v.get("skill_miss_rate").is_some(), "trang quản trị thấy ô");
@@ -578,11 +688,16 @@ fn battle_miss_formula_edits_and_checks() {
             def.battle.miss_min,
             def.battle.miss_max
         ),
-        (crate::data::MissMode::Logistic, 0, 100),
-        "world.toml giữ luật game gốc"
+        // Chủ game chọn (admin production 12/12); game gốc (Logistic, 0, 100).
+        (crate::data::MissMode::Ratio, 5, 50),
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
-    assert_eq!(v["miss_mode"], json!("logistic"), "trang quản trị thấy ô");
+    assert_eq!(v["miss_mode"], json!("ratio"), "trang quản trị thấy ô");
+    let mut logistic = v.clone();
+    logistic["miss_mode"] = json!("logistic");
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &logistic).unwrap()).unwrap();
+    assert_eq!(next.battle.miss_mode, crate::data::MissMode::Logistic);
     v["miss_mode"] = json!("ratio");
     v["miss_k"] = json!(2.5);
     v["miss_min"] = json!(2);
@@ -631,13 +746,18 @@ fn battle_miss_formula_edits_and_checks() {
 #[test]
 fn battle_crit_formula_edits_and_checks() {
     let def = cat();
+    // Chủ game chọn (admin production 12/12); game gốc `flat`.
     assert_eq!(
         def.battle.crit_mode,
-        crate::data::CritMode::Flat,
-        "world.toml giữ luật game gốc"
+        crate::data::CritMode::Ratio,
+        "world.toml mang số chủ game chọn"
     );
     let mut v = Patch::current(BATTLE, &def, &def).unwrap().to_json();
-    assert_eq!(v["crit_mode"], json!("flat"), "trang quản trị thấy ô");
+    assert_eq!(v["crit_mode"], json!("ratio"), "trang quản trị thấy ô");
+    let mut flat = v.clone();
+    flat["crit_mode"] = json!("flat");
+    let next = patched(&def, &def, &Patch::from_json(BATTLE, &flat).unwrap()).unwrap();
+    assert_eq!(next.battle.crit_mode, crate::data::CritMode::Flat);
     v["crit_mode"] = json!("ratio");
     v["crit_k"] = json!(80.0);
     let next = patched(&def, &def, &Patch::from_json(BATTLE, &v).unwrap()).unwrap();

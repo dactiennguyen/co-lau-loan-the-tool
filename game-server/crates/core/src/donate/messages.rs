@@ -90,11 +90,35 @@ impl Msg for DonateError {
     }
 }
 
-/// Thư cảm ơn. `amount`: số đồng đã viết thành chữ (`wallet::amount_text`).
+/// Thư cảm ơn, thư quà mốc tích luỹ và Notice khi Ken được cộng thẳng (`DonateRules::via_mail` tắt). `amount`: số đồng đã
+/// viết thành chữ (`wallet::amount_text`).
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum DonateText {
     MailTitle,
-    MailBody { amount: String },
+    MailBody {
+        amount: String,
+    },
+    /// Lần ủng hộ trong đợt khuyến mại `promo` (tên đợt của cấu hình).
+    MailBodyPromo {
+        amount: String,
+        promo: String,
+    },
+    MilestoneTitle,
+    /// `amount`: mốc tổng ủng hộ vừa đạt.
+    MilestoneBody {
+        amount: String,
+    },
+    /// Notice cho người đang online khi Ken được cộng thẳng.
+    Credited {
+        amount: String,
+        luong: String,
+    },
+    /// Như `Credited`, lần ủng hộ trong đợt khuyến mại `promo`.
+    CreditedPromo {
+        amount: String,
+        luong: String,
+        promo: String,
+    },
 }
 
 impl Msg for DonateText {
@@ -102,13 +126,35 @@ impl Msg for DonateText {
         match self {
             Self::MailTitle => "donate.mail.title",
             Self::MailBody { .. } => "donate.mail.body",
+            Self::MailBodyPromo { .. } => "donate.mail.body_promo",
+            Self::MilestoneTitle => "donate.mail.milestone_title",
+            Self::MilestoneBody { .. } => "donate.mail.milestone_body",
+            Self::Credited { .. } => "donate.notice.credited",
+            Self::CreditedPromo { .. } => "donate.notice.credited_promo",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::MailTitle => Vec::new(),
-            Self::MailBody { amount } => vec![("amount", amount.clone())],
+            Self::MailTitle | Self::MilestoneTitle => Vec::new(),
+            Self::MailBody { amount } | Self::MilestoneBody { amount } => {
+                vec![("amount", amount.clone())]
+            }
+            Self::MailBodyPromo { amount, promo } => {
+                vec![("amount", amount.clone()), ("promo", promo.clone())]
+            }
+            Self::Credited { amount, luong } => {
+                vec![("amount", amount.clone()), ("luong", luong.clone())]
+            }
+            Self::CreditedPromo {
+                amount,
+                luong,
+                promo,
+            } => vec![
+                ("amount", amount.clone()),
+                ("luong", luong.clone()),
+                ("promo", promo.clone()),
+            ],
         }
     }
 }

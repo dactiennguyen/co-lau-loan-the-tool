@@ -19,6 +19,12 @@ namespace Games.Core.Players
             }
         }
 
-        public MapPlayer Find(int id) => _list.Find(p => p.Id == id);
+        /// <summary>Người có mã <paramref name="id"/>; null khi không có. Vòng lặp thường, không lambda (gọi mỗi khung hình).</summary>
+        public MapPlayer? Find(int id)
+        {
+            foreach (MapPlayer p in _list)
+                if (p.Id == id) return p;
+            return null;
+        }
     }
 }

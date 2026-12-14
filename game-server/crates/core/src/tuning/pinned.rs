@@ -32,6 +32,17 @@ pub(super) fn activity(v: &ActivityRules, d: &ActivityRules) -> ActivityRules {
     }
 }
 
+/// `activity` rồi lấy `items` theo world.toml khi bản sửa không có (lưu trước khi có Đổi vật phẩm, `missing_items`): luật đang chạy.
+/// `pin` / `locked` dùng `activity` (giữ `missing_items`), nên bản lưu cũ không bị báo khác world.toml. Có `items` mà rỗng
+/// là admin bỏ hết dòng, giữ nguyên.
+pub(super) fn activity_applied(v: &ActivityRules, d: &ActivityRules) -> ActivityRules {
+    let mut out = activity(v, d);
+    if std::mem::take(&mut out.missing_items) {
+        out.items = d.items.clone();
+    }
+    out
+}
+
 pub(super) fn arena(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
     let mut out = ArenaRules {
         map: d.map,
@@ -71,11 +82,14 @@ pub(super) fn arena_applied(v: &ArenaRules, d: &ArenaRules) -> ArenaRules {
 /// Bản sửa lưu trước khi có danh hiệu, danh vọng (08/12) không có `titles`, `fame` của mốc tuần: lấy theo world.toml thay vì
 /// rỗng / 0 (không thì thẻ 726 đã bán không dùng được, thưởng tuần không có danh vọng, thẻ). Mốc thiếu `fame` lấy `fame` của
 /// mốc cùng `to` (không có thì cùng vị trí) của world.toml và thêm thẻ danh hiệu của mốc đó vào món từng bậc nếu chưa có.
-/// Khoá có mà rỗng / 0 thì giữ (admin chọn).
+/// Bản lưu trước 12/12 không có `first` (ai đi trước): lấy theo world.toml. Khoá có mà rỗng / 0 thì giữ (admin chọn).
 fn fill_missing(out: &mut ArenaRules, d: &ArenaRules) {
     let missing = std::mem::take(&mut out.missing);
     if missing.titles {
         out.titles = d.titles.clone();
+    }
+    if missing.first {
+        out.first = d.first;
     }
     let dt = &d.ranked.weekly_rewards;
     for i in missing.tier_fame {

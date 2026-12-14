@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Common;
+using Games.Core.Market;
 using Games.Core.Text;
 
 namespace Games.Core.Mail
@@ -76,10 +77,32 @@ namespace Games.Core.Mail
             return MailError.None;
         }
 
-        // Chợ trời (14-npc.md: Mua, Đăng bán, Thu hồi).
-        public static string BuyAsk(string name, long price) => L.F("market.ask.buy", ("name", name), ("price", Money(price)));
-        public static string SellAsk(string name, long price, long fee) =>
-            L.F("market.ask.sell", ("name", name), ("price", Money(price)), ("fee", Money(fee)));
+        // Chợ trời (14-npc.md: Mua, Đăng bán, Thu hồi). Bán bằng Ken: khác game gốc, chủ game chọn 13/12
+        // (game-server/docs/rules/market.md#bán-bằng-ken); mã tiền như MarketCurrency (0 Xu, 2 Ken).
+        public static string BuyAsk(string name, long price, int currency = MarketCurrency.Xu) =>
+            L.F("market.ask.buy", ("name", name), ("price", Money(price)), ("currency", CurrencyName(currency)));
+        /// <summary>Phí đăng bán luôn bằng Xu, giá bằng <paramref name="currency"/>.</summary>
+        public static string SellAsk(string name, long price, long fee, int currency = MarketCurrency.Xu) =>
+            L.F("market.ask.sell", ("name", name), ("price", Money(price)), ("fee", Money(fee)), ("currency", CurrencyName(currency)));
+
+        /// <summary>Tên tiền của giá trên chợ: "Xu" hay "Ken" (tiền Lượng, đổi tên 09/12).</summary>
+        public static string CurrencyName(int currency) =>
+            currency == MarketCurrency.Ken ? L.T("common.currency.ken") : L.T("common.currency.xu");
+
+        /// <summary>Không đủ tiền để mua tin bán bằng <paramref name="currency"/> (câu như CommonError::NoMoney của server).</summary>
+        public static string NotEnough(int currency) =>
+            currency == MarketCurrency.Ken ? L.T("common.error.not_enough_ken") : L.T("common.error.not_enough_xu");
+
+        /// <summary>Giá ngoài khoảng của tiền đang chọn (câu như MarketError::BadPrice của server).</summary>
+        public static string BadPrice(long min, long max, int currency) =>
+            L.F("market.error.bad_price", ("min", Money(min)), ("max", Money(max)), ("currency", CurrencyName(currency)));
+
+        /// <summary>Server tắt bán bằng Ken (<c>market.luong_enabled</c>), câu như MarketError::LuongOff.</summary>
+        public static string KenOff => L.T("market.error.ken_off");
+
+        /// <summary>Dòng luật Ken ở hộp Đăng bán khi chọn Ken: "Bán bằng Ken: phí chợ 5%, giá 1 – 100.000 Ken".</summary>
+        public static string KenFeeLine(int percent, long min, long max) =>
+            L.F("market.sell.ken_fee", ("percent", percent), ("min", Money(min)), ("max", Money(max)));
         public static string CancelAsk(string name) => L.F("market.ask.cancel", ("name", name));
         /// <summary>Câu hỏi trước Gia hạn: game gốc chưa đo (chữ của project).</summary>
         public static string ExtendAsk(string name, long fee, int hours) =>

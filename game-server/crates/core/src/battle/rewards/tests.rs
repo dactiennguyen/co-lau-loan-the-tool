@@ -347,7 +347,7 @@ fn rewarded_wins_count_for_the_activity_milestones() {
         let b = battle_with(&cat, BattleResult::Won, 42);
         apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default());
     }
-    let a = p.welfare.activity;
+    let a = p.welfare.activity.clone();
     assert_eq!((a.wins, a.points), (10, 2), "mốc 10 trận");
     assert_eq!(
         a.day,
@@ -431,7 +431,7 @@ reward = { exp = 5000 }
             target: 2
         }]
     );
-    let a = p.welfare.activity;
+    let a = p.welfare.activity.clone();
     assert_eq!((a.wins, a.points), (1, cat.activity.win_points));
 }
 

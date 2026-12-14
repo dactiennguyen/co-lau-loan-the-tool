@@ -1,6 +1,8 @@
 //! Dấu hiệu chơi bằng máy qua TCP (docs/rules/admin.md#cảnh-báo-bất-thường): trận ghi nhịp tay đo ở server và cờ tự
 //! động (`battle_log`); bước đi bị chặn ghi Nhật ký `move_reject` mỗi 20 lần và lúc rời game; lần quét ra cảnh báo
-//! `fast_actions`, `move_reject`; trận tự động nhanh hơn game ra `auto_fast`.
+//! `fast_actions`, `move_reject`; trận tự động nhanh hơn game ra `auto_fast`; nước tới trước khi client diễn xong lượt
+//! quái ra `too_early`; nghỉ giữa trận (`gap_regular`) và trận tay không có báo cáo thiết bị (`no_device`) gom giống nhau ở
+//! Postgres và bộ nhớ.
 
 mod common;
 
@@ -34,6 +36,7 @@ fn world() -> Catalog {
     cat.alerts.fast_min_actions = 2;
     cat.alerts.fast_min_battles = 1;
     cat.alerts.move_min_rejects = 20;
+    cat.alerts.too_early_min_moves = 1;
     cat
 }
 
@@ -73,6 +76,11 @@ async fn battles_record_server_side_pace_and_rejected_steps_reach_the_journal() 
     assert!(pace.actions >= 2, "{pace:?}");
     assert!(
         pace.median_ms < 300 && pace.min_ms <= pace.median_ms,
+        "{pace:?}"
+    );
+    // Lượt quái client phải diễn ít nhất 2,4 s (`alerts::shown`): nước gửi ngay là tới sớm.
+    assert!(
+        pace.early >= 1 && pace.early <= pace.actions && pace.early_gap_ms >= 1_500,
         "{pace:?}"
     );
 
@@ -119,9 +127,10 @@ async fn battles_record_server_side_pace_and_rejected_steps_reach_the_journal() 
         (
             hit(AlertRule::FastActions),
             hit(AlertRule::MoveReject),
-            hit(AlertRule::NonStop)
+            hit(AlertRule::NonStop),
+            hit(AlertRule::TooEarly)
         ),
-        (1, 1, 0)
+        (1, 1, 0, 1)
     );
     let f = AlertFilter {
         rules: vec![AlertRule::MoveReject],
@@ -159,6 +168,7 @@ fn paced(id: i64, at: u64, auto: Option<bool>, median: u32, sd: u32) -> game_sto
             min_ms: median / 2,
             median_ms: median,
             sd_ms: sd,
+            ..Default::default()
         }),
     }
 }
@@ -179,7 +189,11 @@ async fn bot_signal_queries_on_postgres_match_the_memory_store() {
     let m = 60_000;
     let mut b = game_storage::HistoryBatch::default();
     for j in 0..12u64 {
-        b.battles.push(paced(bot, now - j * m, Some(false), 20, 5));
+        let mut early = paced(bot, now - j * m, Some(false), 20, 5);
+        if let Some(p) = early.pace.as_mut() {
+            (p.early, p.early_gap_ms) = (7, 2_000 + j as u32);
+        }
+        b.battles.push(early);
         b.battles
             .push(paced(autoer, now - j * m, Some(true), 1_500, 3));
         // Tự động nhanh hơn game (game chờ 1 s): 800 ms, 3 lần đo (dưới ngưỡng đo của trận tay).
@@ -260,6 +274,91 @@ async fn bot_signal_queries_on_postgres_match_the_memory_store() {
         (p[0].best_median_ms, p[0].avg_median_ms, p[0].min_ms),
         (20, 20, 10)
     );
+
+    let early = |s: Arc<dyn Store>, min| async move {
+        let mut v = s.alert_early(since, min).await.unwrap();
+        v.retain(|g| ids.contains(&g.character_id));
+        v
+    };
+    let (p, q) = (early(pg.clone(), 84).await, early(mem.clone(), 84).await);
+    assert_eq!(p, q);
+    // Bot: 12 trận × 7 nước sớm = 84; người khác không có nước sớm.
+    assert_eq!(
+        p.iter()
+            .map(|g| (
+                g.character_id,
+                g.battles,
+                g.moves,
+                g.early,
+                g.max_gap_ms,
+                g.last_at
+            ))
+            .collect::<Vec<_>>(),
+        vec![(bot, 12, 120, 84, 2_011, now)]
+    );
+    assert!(early(pg.clone(), 85).await.is_empty());
+    assert!(early(mem.clone(), 85).await.is_empty());
+
+    let gaps = |s: Arc<dyn Store>, min| async move {
+        let mut v = s
+            .alert_gaps(since, game_core::alerts::GAP_MAX_MS, min)
+            .await
+            .unwrap();
+        v.retain(|g| ids.contains(&g.character_id));
+        v.sort_by_key(|g| g.character_id);
+        v
+    };
+    let (p, q) = (gaps(pg.clone(), 10).await, gaps(mem.clone(), 10).await);
+    assert_eq!(p, q);
+    // Trận 30 s mỗi phút: nghỉ 30 s. Bot 11 lần nghỉ; người thật 10 (lần nghỉ 30 phút quá 60 s nên bỏ); trận tự động và dòng
+    // cũ không tính.
+    let got: Vec<(i64, u64, u32, u32, u64)> = p
+        .iter()
+        .map(|g| (g.character_id, g.gaps, g.p50_ms, g.p90_ms, g.last_at))
+        .collect();
+    assert_eq!(
+        got,
+        vec![
+            (human, 10, 30_000, 30_000, now),
+            (bot, 11, 30_000, 30_000, now)
+        ]
+    );
+    let (p, q) = (gaps(pg.clone(), 11).await, gaps(mem.clone(), 11).await);
+    assert_eq!(p, q);
+    assert_eq!(
+        p.iter().map(|g| g.character_id).collect::<Vec<_>>(),
+        vec![bot]
+    );
+
+    let no_dev = |s: Arc<dyn Store>, min| async move {
+        let mut v = s
+            .alert_no_device(since, min, since - 24 * 3_600_000)
+            .await
+            .unwrap();
+        v.retain(|g| ids.contains(&g.character_id));
+        v.sort_by_key(|g| g.character_id);
+        v
+    };
+    let (p, q) = (no_dev(pg.clone(), 12).await, no_dev(mem.clone(), 12).await);
+    assert_eq!(p, q);
+    // 12 trận tay, chưa từng có báo cáo thiết bị (mã giả không có dòng `device_reports`); trận tự động không tính.
+    let got: Vec<(i64, u64, u64, u64)> = p
+        .iter()
+        .map(|g| (g.character_id, g.battles, g.last_report_at, g.last_at))
+        .collect();
+    assert_eq!(got, vec![(human, 12, 0, now), (bot, 12, 0, now)]);
+    assert!(no_dev(pg.clone(), 13).await.is_empty());
+    // Bản bộ nhớ: báo cáo gần đây bỏ khỏi danh sách; báo cáo quá cũ (trước khoảng lùi 24 giờ) vẫn báo.
+    let rep = game_core::device::DeviceReport::new(1, 0, 0, "0.1.127", "Pixel", &[]).unwrap();
+    mem.device_save(human, &rep, now - m).await.unwrap();
+    let old = since - 25 * 3_600_000;
+    mem.device_save(bot, &rep, old).await.unwrap();
+    let got: Vec<(i64, u64)> = no_dev(mem.clone(), 12)
+        .await
+        .iter()
+        .map(|g| (g.character_id, g.last_report_at))
+        .collect();
+    assert_eq!(got, vec![(bot, old)]);
 
     let rejects = |s: Arc<dyn Store>| async move {
         let mut v = s.alert_rejects(since).await.unwrap();

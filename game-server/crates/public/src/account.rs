@@ -316,6 +316,8 @@ pub(crate) async fn change_password(
         }
         Err(e) => return ApiError::server(e).into_response(),
     }
+    // Như khi quản trị viên đặt lại: mã Quên mật khẩu gửi trước đó không đặt lại lần nữa được.
+    p.shared.email.forget_codes(&user);
     // Phiên mới cho trình duyệt này, ký theo băm mới (đọc lại từ database).
     let fresh = match p.shared.store.find_account(&user).await {
         Ok(Some(a)) => a,

@@ -26,6 +26,8 @@ fn world() -> Catalog {
     let mut cat = Catalog::builtin();
     // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
+    // Không có đợt Lật hình (world.toml chủ game bật, admin production 12/12): không có LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
     cat
 }
 

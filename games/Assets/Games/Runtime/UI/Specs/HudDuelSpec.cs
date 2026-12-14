@@ -30,7 +30,7 @@ namespace Games.UI.Specs
             /// <summary>Ô "Cho xem" padLeft 28 padTop 12, ô "Không dùng kỹ năng" padLeft 28 padTop 10.</summary>
             public const float CheckLeft = 28, WatchTop = 12, NoSkillsTop = 10, CheckBox = 32;
             /// <summary>Ô tích xanh bo góc (như ảnh DT2 <c>kc-gui</c>), vẽ 26 giữa ô 32.</summary>
-            public const string CheckOn = HudAutoSpec.CheckOn, CheckOff = HudAutoSpec.CheckOff;
+            public const string CheckOn = HudCommonSpec.Check.On, CheckOff = HudCommonSpec.Check.Off;
             public const float CheckArt = 26;
             /// <summary>Khoá của nhãn: có cấp / không biết cấp (chuỗi gốc <c>"Mời " + tên + " (cấp " + N + ") đấu"</c>, <c>" đấu"</c>).</summary>
             public const string AskKey = "arena.invite.ask", AskNoLevelKey = "arena.invite.ask_no_level";

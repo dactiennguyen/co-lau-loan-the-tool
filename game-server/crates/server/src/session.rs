@@ -67,6 +67,8 @@ pub struct Shared {
     /// Khoá webhook ủng hộ (trang quản trị hay `GAME_PUBLIC_DONATE_SECRET`): API công khai kiểm, trang quản trị đặt và
     /// xem (`donate.rs`); `apply_saved` nạp khoá đã lưu.
     pub donate_keys: Arc<crate::donate::WebhookKeys>,
+    /// Gửi email và Quên mật khẩu (`email.rs`): cấu hình đặt trên trang quản trị, mã đặt lại; `apply_saved` nạp cấu hình.
+    pub email: Arc<crate::email::Email>,
 }
 
 impl Shared {
@@ -109,6 +111,7 @@ impl Shared {
             alerts: Arc::default(),
             clans: Arc::default(),
             donate_keys: Arc::default(),
+            email: Arc::default(),
         }
     }
 
@@ -160,6 +163,7 @@ impl Shared {
                 .await?,
         );
         crate::donate::load_webhook_key(self).await?;
+        crate::email::load_settings(self).await?;
         Ok(w)
     }
 
@@ -279,25 +283,54 @@ pub(crate) struct Fight {
     pub(crate) ready: Option<Instant>,
     /// Nhịp tay đã đo, ms (tối đa `alerts::PACE_SAMPLES`; luật cảnh báo `fast_actions`).
     pub(crate) reacts: Vec<u32>,
+    /// Hoạt cảnh tối thiểu (ms, `alerts::shown`) của từng lần đo trong `reacts`, cùng độ dài (luật `too_early`).
+    pub(crate) floors: Vec<u32>,
+    /// Tick hoạt cảnh tối thiểu đã gửi từ lần tới lượt trước; `ready` chuyển thành `floor`.
+    pub(crate) shown: u32,
+    /// Hoạt cảnh tối thiểu của lượt đang chờ, ms.
+    pub(crate) floor: u32,
     /// Trận ở ải Tiễu phỉ: quái mang cấp người đánh (`clan::raid::mob_for`), thưởng theo `[clan_raid]`; vé lúc thách
     /// đấu (lượt, ải, quái) để trận thắng chỉ trừ đúng ải đã thách đấu.
     pub(crate) raid: Option<Box<RaidFight>>,
 }
 
 impl Fight {
-    /// Tới lượt người chơi: bắt đầu đếm nhịp tay.
+    /// Tới lượt người chơi: bắt đầu đếm nhịp tay; hoạt cảnh đã gửi từ lần trước thành sàn của lượt này. Trận tính giờ
+    /// không có sàn (đòn quái theo đồng hồ, không chờ lượt).
     pub(crate) fn ready(&mut self) {
         self.ready = Some(Instant::now());
+        let ticks = std::mem::take(&mut self.shown);
+        self.floor = if self.battle.timed {
+            0
+        } else {
+            ticks.saturating_mul(game_core::alerts::shown::TICK_MS)
+        };
     }
 
-    /// Người chơi vừa đi (nước, kỹ năng, bình đúng `seq`): ghi nhịp tay từ lúc tới lượt.
+    /// Đã gửi xuống thêm chừng này tick hoạt cảnh tối thiểu (`alerts::shown`) trước lượt kế của người chơi.
+    pub(crate) fn shown(&mut self, ticks: u32) {
+        self.shown = self.shown.saturating_add(ticks);
+    }
+
+    /// Người chơi vừa đi (nước, kỹ năng, bình đúng `seq`): ghi nhịp tay từ lúc tới lượt và sàn của lượt đó.
     pub(crate) fn acted(&mut self) {
         if let Some(t) = self.ready.take() {
             if self.reacts.len() < game_core::alerts::PACE_SAMPLES {
                 self.reacts
                     .push(t.elapsed().as_millis().min(u32::MAX as u128) as u32);
+                self.floors.push(self.floor);
             }
         }
+        self.floor = 0;
+    }
+
+    /// Nhịp tay của trận để ghi `battle_log`, đếm lần tới sớm với lề `margin_ms` (`[alerts] too_early_margin_ms`).
+    pub(crate) fn pace(
+        reacts: &[u32],
+        floors: &[u32],
+        margin_ms: u32,
+    ) -> Option<game_core::alerts::Pace> {
+        game_core::alerts::Pace::of(reacts).map(|p| p.with_early(reacts, floors, margin_ms))
     }
 }
 
@@ -435,6 +468,40 @@ where
     W: AsyncWrite + Unpin,
     F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
 {
+    let source = crate::history::source(conn.op);
+    act_inner(w, shared, conn, peer, level_mail, source, f).await
+}
+
+/// Như `act`, ghi lịch sử đồ với nguồn `source` thay cho nguồn theo gói đang xử lý (việc của một menu NPC server tự làm,
+/// như Điểm năng động, đi qua NpcChoose).
+pub(crate) async fn act_as<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    source: &'static str,
+    f: F,
+) -> SessionResult<Option<(Player, Outcome)>>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
+{
+    act_inner(w, shared, conn, peer, true, source, f).await
+}
+
+async fn act_inner<W, F>(
+    w: &mut W,
+    shared: &Shared,
+    conn: &mut Conn,
+    peer: SocketAddr,
+    level_mail: bool,
+    source: &'static str,
+    f: F,
+) -> SessionResult<Option<(Player, Outcome)>>
+where
+    W: AsyncWrite + Unpin,
+    F: FnOnce(&Catalog, &mut Player, &mut Outcome) -> Result<(), GameError> + Send,
+{
     let (Some(id), Some(pos)) = (conn.character_id, conn.pos) else {
         return fail_with(w, &CommonError::NotInGame).await.map(|()| None);
     };
@@ -445,7 +512,6 @@ where
     let mut refused: Option<GameError> = None;
     let mut deltas = Vec::new();
     let mut journal = Vec::new();
-    let source = crate::history::source(conn.op);
     let held = conn.held.take();
     let mut now_held = None;
     let mut from_level = 0;

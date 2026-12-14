@@ -1,0 +1,11 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a full-body chibi COSTUME character (standing) for a 2D side-view mobile RPG, on a flat green #00FF00 background. ref.png shows two ORIGINAL costume sprites from the same game, enlarged: they look sharp and clean in the game because they use big simple shapes, a big head and very few small details.
+
+REDRAW the character of grid_in.png as a clean small-game sprite with the SAME level of simplicity as ref.png. Keep its identity: the same costume pieces, the same colours, the same hat / hood shape, the same face features (eye patch, mask, glowing eyes, scar), the same standing pose facing the same way, the same position and total height on the canvas. Change only how it is drawn:
+- Big head like ref.png: the head (with the hair, without the hat) about 40-45 % of the figure height; short simple body and limbs; big clear eyes.
+- Big clean shapes. REMOVE every tiny detail: no chains, no small buttons or studs, no stitching, no thin stripes, no small jewels, no fine hair strands, no small tears. Hair = 5-7 big smooth locks. An emblem becomes one bold simple shape. At most 2-3 big folds per piece of cloth; long cloth parts (coat tails, scarf, haori) become a few big smooth pointed shapes.
+- One thick, smooth, even dark outline (about 12 px at this size) around the whole figure and every big part, a dark shade of each part's colour; inner lines thick too (about 5 px) and only where big parts meet.
+- Shading like ref.png: each shape has 2-3 soft tones and one clean highlight; smooth, no texture.
+- Everything must still read clearly when the image is shrunk to 1/5 of its size.
+NO grain, NO noise, NO blur, NO specks, NO smoke, NO particles, NO weapon, no ground shadow, no text. Keep the flat green #00FF00 background everywhere outside the figure.

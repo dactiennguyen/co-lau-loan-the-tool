@@ -19,6 +19,8 @@ namespace Games.Core.Battle.Rules
         void HideHint();
         void ApplyUnits(MoveResult result);
         bool FightersSettled { get; }
+        /// <summary>Lưới an toàn (bản làm lại): đưa hai người về chỗ đứng, đứng yên (<see cref="BattleFlowSpec.End.SettleTicks"/>).</summary>
+        void SettleFighters();
         void TakeEnd(bool won);
         void ShowEnd(bool won);
         void ShowNoMoves();
@@ -29,9 +31,10 @@ namespace Games.Core.Battle.Rules
         void AutoGlide(Move move);
         void Waiting(bool on);
         void Sound(string key);
-        void SendSwap(Move move);
-        void SendSkill(int skill);
-        void SendItem(int slot);
+        /// <summary>Gửi nước cho server; false khi không gửi được (<see cref="BattleFlow"/> đổi lại / trả lượt thay vì chờ mãi).</summary>
+        bool SendSwap(Move move);
+        bool SendSkill(int skill);
+        bool SendItem(int slot);
         int CastSkill(MoveResult result);
         void RequestMobMove();
     }

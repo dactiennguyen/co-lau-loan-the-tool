@@ -11,7 +11,7 @@ use utoipa::{IntoParams, ToSchema};
 use game_core::admin::perms::Perm;
 use game_core::common::Date;
 use game_core::donate::{self, DonateError, Donation, DonationStatus, LUONG_MAIL_MAX, NOTE_MAX};
-use game_storage::{vn_day_of, DonationFilter, DonationSet, DonationTotals};
+use game_storage::{vn_day_of, DonationFilter, DonationSet, DonationTotals, MilestoneGrant};
 
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse};
@@ -53,6 +53,8 @@ pub struct DonationOut {
     /// Ken đã gửi (hay sẽ gửi), gồm thưởng.
     pub luong: u64,
     pub bonus_percent: u32,
+    /// Đợt khuyến mại cho `bonusPercent` (null: bậc thưởng hay không thưởng).
+    pub promo: Option<String>,
     pub note: Option<String>,
     /// Quản trị viên đã gửi tay hay bỏ qua.
     pub actor: Option<String>,
@@ -79,6 +81,7 @@ fn out(d: Donation) -> DonationOut {
         character_id: d.character_id,
         luong: d.luong,
         bonus_percent: d.bonus_percent,
+        promo: d.promo,
         note: d.note,
         actor: d.actor,
         created_at: d.created_at,
@@ -363,7 +366,7 @@ pub(crate) struct AssignReq {
     /// Tên đăng nhập của người nhận.
     #[schema(example = "tieuho_99")]
     username: String,
-    /// Ken gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng).
+    /// Ken gửi; không có thì tính theo cài đặt đang chạy (tỉ lệ, bậc thưởng, đợt khuyến mại theo giờ của giao dịch).
     #[serde(default)]
     luong: Option<u64>,
     #[serde(default)]
@@ -429,9 +432,25 @@ pub(crate) async fn assign(
                 DonateError::NoCharacter { username },
             ));
         };
-        let luong = match req.luong {
-            Some(v) => v,
-            None => donate::quote(&a.shared.cat().donate, d.amount).luong,
+        // Tới lượt rồi mới tính: webhook hay quản trị viên khác đang gửi quà cho cùng tài khoản thì chờ.
+        let gate = game_server::donate::gate().await;
+        // Bỏ trống: tính như webhook lúc giao dịch tới (đợt khuyến mại theo giờ giao dịch), ghi cả mức thưởng.
+        let (luong, bonus) = match req.luong {
+            // Ken nhập tay: không có thưởng tự tính (xoá mức xem trước của dòng chưa khớp).
+            Some(v) => (v, Some((0, None))),
+            None => {
+                let rules = a.shared.cat().donate.clone();
+                let q = game_server::donate::quote_for(
+                    &gate,
+                    &a.shared,
+                    &rules,
+                    &username,
+                    d.amount,
+                    d.created_at,
+                )
+                .await?;
+                (q.luong, Some((q.bonus_percent, q.promo)))
+            }
         };
         if luong > LUONG_MAIL_MAX {
             return Err(err(
@@ -445,6 +464,7 @@ pub(crate) async fn assign(
             username: Some(username),
             character_id: Some(c.id),
             luong: Some(luong),
+            bonus,
             note,
             actor: Some(actor.0.clone()),
             ..DonationSet::status(DonationStatus::Processing, a.now())
@@ -463,7 +483,8 @@ pub(crate) async fn assign(
                 },
             ));
         };
-        let sent = game_server::donate::credit(&a.shared, moved, Some(actor.0.clone())).await?;
+        let sent =
+            game_server::donate::credit(&gate, &a.shared, moved, Some(actor.0.clone())).await?;
         Ok(out(sent))
     }
     .await;
@@ -495,6 +516,7 @@ pub(crate) async fn retry(
 ) -> ApiResult<DonationOut> {
     let r = async {
         caller.require(Perm::Gift)?;
+        let gate = game_server::donate::gate().await;
         let d = find(&a, id).await?;
         if !d.status.retryable() || d.character_id.is_none() || d.amount == 0 {
             return Err(err(
@@ -504,7 +526,7 @@ pub(crate) async fn retry(
                 },
             ));
         }
-        let sent = game_server::donate::credit(&a.shared, d, Some(actor.0.clone())).await?;
+        let sent = game_server::donate::credit(&gate, &a.shared, d, Some(actor.0.clone())).await?;
         Ok(out(sent))
     }
     .await;
@@ -582,6 +604,77 @@ pub(crate) async fn ignore(
         r,
     )
     .await
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MilestoneOut {
+    pub id: u64,
+    pub username: String,
+    pub character_id: i64,
+    /// Kỳ: `all`, `w2026-12-07` (tuần từ thứ Hai), `m2026-12`.
+    pub period: String,
+    /// Mốc (đồng).
+    pub amount: u64,
+    pub luong: u64,
+    /// `[mã, số lượng]` hay `[mã, số lượng, false]` (không khoá).
+    #[schema(value_type = Vec<Vec<serde_json::Value>>)]
+    pub items: Vec<game_core::items::RewardItem>,
+    /// Giao dịch làm vượt mốc.
+    pub tx_id: String,
+    pub at: u64,
+}
+
+impl From<MilestoneGrant> for MilestoneOut {
+    fn from(m: MilestoneGrant) -> Self {
+        MilestoneOut {
+            id: m.id,
+            username: m.username,
+            character_id: m.character_id,
+            period: m.window,
+            amount: m.amount,
+            luong: m.luong,
+            items: m.items,
+            tx_id: m.tx_id,
+            at: m.at,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct MilestonesPage {
+    pub items: Vec<MilestoneOut>,
+    pub total: u64,
+    pub limit: usize,
+    pub offset: usize,
+}
+
+#[derive(Debug, Default, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct MilestonesQ {
+    /// Số dòng tối đa (mặc định 20, tối đa 200).
+    limit: Option<usize>,
+    offset: Option<usize>,
+}
+
+/// Quà mốc tích luỹ đã gửi, mới trước (docs/rules/donate.md#mốc-tích-luỹ).
+#[utoipa::path(get, path = "/donations/milestones", tag = "Ủng hộ",
+    params(MilestonesQ),
+    responses((status = 200, body = ApiResponse<MilestonesPage>)))]
+pub(crate) async fn milestones(
+    State(a): State<Admin>,
+    QueryArg(q): QueryArg<MilestonesQ>,
+) -> ApiResult<MilestonesPage> {
+    let limit = q.limit.unwrap_or(20).clamp(1, PAGE_MAX);
+    let offset = q.offset.unwrap_or(0);
+    let page = a.shared.store.donate_milestones(limit, offset).await?;
+    Ok(Json(MilestonesPage {
+        items: page.rows.into_iter().map(Into::into).collect(),
+        total: page.total,
+        limit,
+        offset,
+    }))
 }
 
 #[derive(Debug, Clone, Serialize, ToSchema)]

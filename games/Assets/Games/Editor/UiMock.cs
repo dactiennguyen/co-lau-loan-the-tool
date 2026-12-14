@@ -27,7 +27,7 @@ namespace Games.EditorTools
         static double _readyAt;
 
         public static readonly string[] Screens =
-            { "splash", "login", "wait", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
+            { "splash", "login", "wait", "login-busy", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
               "login-notice", "login-notice-2", "login-quit", "login-clear" };
 
         static UiMock()
@@ -240,6 +240,14 @@ namespace Games.EditorTools
                     app.Session = null;
                     LoginScreen login = app.Show<LoginScreen>();
                     UiWait.Show(login.Root, Games.UI.Specs.SplashSpec.Connecting);
+                    return true;
+                }
+                case "login-busy":
+                {
+                    // Bấm Đăng nhập lúc đã nối server: hộp chờ "Đang đăng nhập..." (LoginScreen.SetBusy).
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    UiWait.Show(login.Root, Games.Core.Text.L.T("login.busy"));
                     return true;
                 }
                 case "busy":

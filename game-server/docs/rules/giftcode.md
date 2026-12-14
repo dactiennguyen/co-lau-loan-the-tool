@@ -31,18 +31,22 @@ xu = 0
 xu_khoa = 5000
 luong = 0
 items = [[1, 3], [415, 2, false]]  # [mã vật phẩm, số lượng] là món khoá; thêm false là món không khoá (project)
-until = "2026-12-31"        # ngày cuối còn dùng (giờ Việt Nam, tính cả ngày đó); bỏ trống là không hết hạn
-from = "2026-12-01"         # ngày đầu dùng được; bỏ trống là dùng được ngay (project)
+until = "2026-12-31 22:30"  # lúc kết thúc (giờ Việt Nam); chỉ ghi ngày là dùng được hết ngày đó; bỏ trống là vĩnh viễn
+from = "2026-12-01 20:00"   # lúc bắt đầu; chỉ ghi ngày là từ 00:00; bỏ trống là dùng được ngay (project)
 min_level = 0               # cấp tối thiểu (project)
 max_uses = 100              # tổng số lượt của cả server, ai nhập trước được trước; 0 hay bỏ trống là không giới hạn (project)
 characters = [12, 15]       # chỉ các nhân vật này dùng được; bỏ trống là mọi người (project)
 ```
 
+Thời gian (14/12/2026, `giftcode::time_problems`, `GiftCode::{start_ms, end_ms, expired}`): `yyyy-MM-dd HH:mm` hay
+`yyyy-MM-dd`, dùng được khi `bắt đầu ≤ bây giờ < kết thúc`. Mã cũ chỉ có ngày chạy như trước. Server trước 14/12 không hiểu
+dạng có giờ: lùi về bản cũ thì mục cấu hình có mã dạng này bị bỏ qua, lô có giờ thành không giới hạn thời gian; khi đó ngừng lô.
+
 Món quà: vật phẩm, trang bị (nhận +0, không hệ, phẩm chất thường) hay đá. `[mã, số lượng]` là món khoá như thư quà của game
 gốc (không gửi thư, không rao bán Chợ trời được); `[mã, số lượng, false]` là món không khoá (project, 03/12/2026). Ghi lại
 thì món khoá vẫn là hai số, nên world.toml và bản sửa cũ trong database giữ nguyên dạng.
 
-Kiểm lúc khởi động: mã trùng, mã có chữ thường hay dấu cách, quá 32 ký tự, thiếu tiêu đề, ngày sai, `from` sau `until`,
+Kiểm lúc khởi động: mã trùng, mã có chữ thường hay dấu cách, quá 32 ký tự, thiếu tiêu đề, thời gian sai dạng, `from` không trước `until`,
 quá 200 nhân vật hay mã nhân vật ≤ 0, vật phẩm không có, số lượng 0, quá 20 món, tiền quá `XU_MAX`, mã không có quà.
 Không kiểm nhân vật trong `characters` có thật không. `data/world.toml` hiện chưa có mã nào (nội dung do chủ
 project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
@@ -57,11 +61,11 @@ project đặt); `tests/sample-world.toml` có 3 mã mẫu cho test.
 | Đã dùng | "Nhân vật này đã dùng mã rồi". Tính theo nhân vật | [Đo G1] |
 | Mã không có (hay dài hơn 32 ký tự) | "Mã không tồn tại" | [Đo G1] |
 | Hết hạn | "Mã đã hết hạn" | hạn dùng: Cẩm nang; câu: project |
-| Chưa tới ngày (`from`) | "Mã chưa đến ngày dùng" | project |
+| Chưa tới giờ bắt đầu (`from`) | "Mã chưa đến giờ dùng" | project |
 | Không có trong `characters` | "Mã không dành cho nhân vật này" | project |
 | Chưa đủ cấp | "Chưa đủ cấp để dùng mã này" | project |
 | Đủ `max_uses` | "Mã đã hết lượt dùng". Đếm số nhân vật có khoá `gift:<MÃ>` (cả người đã nhận trước khi đặt giới hạn) | project |
-| Thứ tự kiểm | Hết hạn, chưa tới ngày, không dành cho mình, chưa đủ cấp (luật thuần); rồi trong database: đã dùng, hết lượt, mã của lô đã có người dùng | project |
+| Thứ tự kiểm | Hết hạn, chưa tới giờ, không dành cho mình, chưa đủ cấp (luật thuần); rồi trong database: đã dùng, hết lượt, mã của lô đã có người dùng | project |
 | Sai liền | 10 lần "Mã không tồn tại" liền thì chặn 5 phút: mọi mã (kể cả mã thật) nhận "Bạn nhập mã quá nhanh, vui lòng thử lại sau". Thử lúc bị chặn không kéo dài thời gian chặn | [Đo G1] |
 | Đếm "liền" | Theo một lần đăng nhập (một kết nối). Một mã có thật (dùng được, đã dùng, hết hạn, chưa đủ cấp) đưa số đếm về 0 | theo lần đăng nhập [Đo G1]; về 0: project (G1 chưa phân biệt) |
 | Khoảng tối thiểu | Hai lần nhập cách nhau dưới 3 giây: "Bạn nhập mã quá nhanh, vui lòng thử lại sau" | game gốc chặn ở 1,5 s, cho qua ở 8 s [Đo 1 lần]; 3 s là project |
@@ -82,5 +86,7 @@ dùng chung (tiêu đề, nội dung, tiền, vật phẩm, `from`, `until`, `mi
 - **Mỗi nhân vật một mã của lô** (`per_character`, mặc định có): khoá thư `gift-batch:<lô>`, nên nhập mã thứ hai của cùng lô
   là "Nhân vật này đã dùng mã rồi". Bỏ chọn thì khoá là `gift-batch:<lô>:<MÃ>`, một người dùng được nhiều mã của lô.
 - **Ngừng lô**: mã chưa dùng nhận "Mã đã ngừng sử dụng" (project); mở lại được. Không xoá lô hay mã.
+- **Sửa thời gian**: đổi `from`, `until` của lô đã tạo (gia hạn, kết thúc sớm, bỏ kết thúc là vĩnh viễn), có hiệu lực ngay
+  cho mã chưa dùng; mã đã phát và quà giữ nguyên.
 - **Tìm mã**: server tìm trong mã dùng chung trước, không có mới hỏi database. Mã không có ở cả hai là "Mã không tồn tại"
   và tính một lần sai như trên; mã của lô (kể cả đã dùng, đã ngừng) đưa số lần sai về 0.

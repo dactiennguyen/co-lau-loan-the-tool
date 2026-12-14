@@ -38,11 +38,23 @@ const WARLORD: u32 = 49_005;
 static SHIFT_MEM: AtomicU64 = AtomicU64::new(0);
 static SHIFT_PG: AtomicU64 = AtomicU64::new(0);
 
+/// Giờ thật, trừ khi đang trong 3 giờ cuối tuần (từ 21:00 Chủ nhật giờ Việt Nam): khi đó lùi 4 giờ, để đồng hồ test (cộng
+/// thêm tới 61 phút) không sang thứ Hai mà làm mới lượt Tiễu phỉ tuần giữa chừng.
 fn now_ms() -> u64 {
-    std::time::SystemTime::now()
+    const HOUR: u64 = 60 * MINUTE_MS;
+    const DAY: u64 = 24 * HOUR;
+    let t = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
-        .as_millis() as u64
+        .as_millis() as u64;
+    let vn = t + 7 * HOUR;
+    // 01/01/1970 là thứ Năm: (ngày + 3) % 7 cho 0 = thứ Hai … 6 = Chủ nhật.
+    let sunday = (vn / DAY + 3) % 7 == 6;
+    if sunday && vn % DAY >= 21 * HOUR {
+        t - 4 * HOUR
+    } else {
+        t
+    }
 }
 
 fn clock_mem() -> u64 {

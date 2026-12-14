@@ -3,16 +3,15 @@ import { FloatingDonate } from "./FloatingDonate";
 import { SocialGlyph } from "./InfoIcons";
 
 /**
- * Nút nổi cố định ở góc phải dưới, trên mọi trang: Donate trên cùng (tim đập), rồi Facebook, Zalo nằm dưới cùng (gần ngón cái nhất)
- * và có vòng sóng để nổi bật; link mạng xã hội chưa có thì không hiện nút đó. Donate (FloatingDonate) dẫn tới /donate
- * (chưa đăng nhập thì trang đó chuyển sang Đăng nhập rồi quay lại), chỉ hiện khi donate đang mở.
+ * Nút nổi cố định giữa mép phải (theo chiều cao màn hình), trên mọi trang: Zalo trên cùng (to hơn, có vòng sóng để nổi bật),
+ * Facebook, rồi Donate dưới cùng (tim đập); link mạng xã hội chưa có thì không hiện nút đó. Donate (FloatingDonate) chỉ hiện khi
+ * donate đang mở; chưa đăng nhập thì dẫn sang Đăng nhập rồi quay lại /donate.
  */
 export function FloatingSocial() {
   const links = SOCIALS.filter((s) => s.url);
   return (
     <ul className="float-social" aria-label="Cộng đồng và donate">
-      <FloatingDonate />
-      {[...links].reverse().map((s) => (
+      {links.map((s) => (
         <li key={s.key}>
           <a
             className={`float-social-btn float-${s.key}`}
@@ -28,6 +27,7 @@ export function FloatingSocial() {
           </a>
         </li>
       ))}
+      <FloatingDonate />
     </ul>
   );
 }

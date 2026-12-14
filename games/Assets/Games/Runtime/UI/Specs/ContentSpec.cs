@@ -1,3 +1,4 @@
+using System.Linq;
 using Games.Core.Text;
 
 namespace Games.UI.Specs
@@ -28,7 +29,7 @@ namespace Games.UI.Specs
             "https://github.com/anhhungloanthe/anhhungloanthe-release/releases/download/assets-[BuildTarget]-" + Generation;
 
         /// <summary>Mọi bộ ảnh tải sau (tên file trong <see cref="Folder"/>, cũng là địa chỉ Addressables).</summary>
-        public static readonly string[] Addresses =
+        public static readonly string[] Addresses = new[]
         {
             AttackViewSpec.ArtResource,
             BattleViewSpec.ArtResource,
@@ -40,7 +41,13 @@ namespace Games.UI.Specs
             ItemArtSpec.Resource,
             MapViewSpec.ArtResource,
             MapEntityViewSpec.ArtResource,
-        };
+        }.Concat(BattleSceneSpec.Addresses).ToArray();
+
+        /// <summary>
+        /// Bộ ảnh tải cùng các bộ khác nhưng không nạp sẵn: <c>GameContent.Prepare</c> chỉ giữ bộ của chỗ đang đứng (nền trận theo bản
+        /// đồ; nạp hết một lượt thì tốn thêm khoảng 65 MB RAM).
+        /// </summary>
+        public static string[] OnDemand => BattleSceneSpec.Addresses;
 
         /// <summary>
         /// Bộ ảnh màn splash nạp xong mới cho qua (có thanh tiến trình): những bộ các màn trước bản đồ dùng (khung, hộp

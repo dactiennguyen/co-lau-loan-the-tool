@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use game_core::alerts::{
-    continues, play_runs, status_after, Alert, AlertRule, AlertStatus, ExpGain, Found, IpTrade,
-    MoneyNet, PaceGroup, PlayRun, RatedGroup, RejectSum, TradeVia,
+    continues, gap_stats, play_runs, status_after, Alert, AlertRule, AlertStatus, EarlySum,
+    ExpGain, Found, GapStat, IpTrade, MoneyNet, NoDeviceSum, PaceGroup, PlayRun, RatedGroup,
+    RejectSum, TradeVia,
 };
 use game_core::history::{ActionResult, JournalKind, LoginResult};
 use game_core::wallet::{MONEY_LUONG, MONEY_XU};
@@ -16,7 +17,8 @@ use crate::history::HistoryPage;
 use crate::{BoxFuture, StoreError};
 
 /// Một cặp (từ, tới, cách): (lần, giá, món, lần cuối).
-type Tally = (u64, u64, u64, u64);
+/// (lần, giá Xu, món, lần cuối, giá Ken).
+type Tally = (u64, u64, u64, u64, u64);
 
 impl AlertStore for MemoryStore {
     fn alert_money(
@@ -170,7 +172,11 @@ impl AlertStore for MemoryStore {
                 let e = trades
                     .entry((c.listing.seller_id, b, TradeVia::Market))
                     .or_default();
-                (e.0, e.1, e.3) = (e.0 + 1, e.1 + c.listing.price, e.3.max(c.at));
+                let (xu, luong) = match c.listing.currency {
+                    game_core::wallet::Currency::Luong => (0, c.listing.price),
+                    _ => (c.listing.price, 0),
+                };
+                (e.0, e.1, e.3, e.4) = (e.0 + 1, e.1 + xu, e.3.max(c.at), e.4 + luong);
             }
         }
         for (from, to, at, items) in self.mail.lock().unwrap().sent_since(since) {
@@ -184,7 +190,7 @@ impl AlertStore for MemoryStore {
         let empty = BTreeSet::new();
         let out = trades
             .into_iter()
-            .filter_map(|((from, to, via), (count, xu, items, last_at))| {
+            .filter_map(|((from, to, via), (count, xu, items, last_at, luong))| {
                 let shared: Vec<String> = ips
                     .get(&from)
                     .unwrap_or(&empty)
@@ -199,6 +205,7 @@ impl AlertStore for MemoryStore {
                     via,
                     count,
                     xu,
+                    luong,
                     items,
                     ips: shared,
                     last_at,
@@ -289,6 +296,91 @@ impl AlertStore for MemoryStore {
                 g
             })
             .collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_early(
+        &self,
+        since: u64,
+        min_early: u32,
+    ) -> BoxFuture<'_, Result<Vec<EarlySum>, StoreError>> {
+        let mut by: BTreeMap<i64, EarlySum> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for b in h.battles.iter().filter(|b| b.at >= since) {
+                let Some(p) = b.pace else {
+                    continue;
+                };
+                let g = by.entry(b.character_id).or_insert_with(|| EarlySum {
+                    character_id: b.character_id,
+                    ..EarlySum::default()
+                });
+                g.moves += p.actions as u64;
+                if p.early > 0 {
+                    g.battles += 1;
+                    g.early += p.early as u64;
+                    g.max_gap_ms = g.max_gap_ms.max(p.early_gap_ms);
+                    g.last_at = g.last_at.max(b.at);
+                }
+            }
+        }
+        let min = min_early.max(1) as u64;
+        let out = by.into_values().filter(|g| g.early >= min).collect();
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_gaps(
+        &self,
+        since: u64,
+        max_ms: u64,
+        min_gaps: u32,
+    ) -> BoxFuture<'_, Result<Vec<GapStat>, StoreError>> {
+        let battles: Vec<(i64, u64, u64)> = {
+            let h = self.history.lock().unwrap();
+            h.battles
+                .iter()
+                .filter(|b| b.at >= since && b.auto == Some(false))
+                .map(|b| (b.character_id, b.at.saturating_sub(b.ms), b.at))
+                .collect()
+        };
+        let out = gap_stats(&battles, max_ms, min_gaps.max(1) as u64);
+        Box::pin(async move { Ok(out) })
+    }
+
+    fn alert_no_device(
+        &self,
+        since: u64,
+        min_battles: u32,
+        report_since: u64,
+    ) -> BoxFuture<'_, Result<Vec<NoDeviceSum>, StoreError>> {
+        let mut by: BTreeMap<i64, NoDeviceSum> = BTreeMap::new();
+        {
+            let h = self.history.lock().unwrap();
+            for b in h
+                .battles
+                .iter()
+                .filter(|b| b.at >= since && b.auto == Some(false))
+            {
+                let g = by.entry(b.character_id).or_insert_with(|| NoDeviceSum {
+                    character_id: b.character_id,
+                    ..NoDeviceSum::default()
+                });
+                g.battles += 1;
+                g.last_at = g.last_at.max(b.at);
+            }
+        }
+        let min = min_battles.max(1) as u64;
+        let out: Vec<NoDeviceSum> = {
+            let d = self.devices.lock().unwrap();
+            by.into_values()
+                .filter(|g| g.battles >= min)
+                .map(|mut g| {
+                    g.last_report_at = d.get(&g.character_id).map_or(0, |r| r.at);
+                    g
+                })
+                .filter(|g| g.last_report_at < report_since || g.last_report_at == 0)
+                .collect()
+        };
         Box::pin(async move { Ok(out) })
     }
 

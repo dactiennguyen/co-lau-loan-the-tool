@@ -108,7 +108,11 @@ namespace Games.Tests
             rig.Source.Apply(s);
             Assert.IsNull(s.Mail.Selected, "thư đã xoá thì bỏ chọn");
 
-            var info = new MarketInfo { Rules = "Phí đăng bán 1.000 Xu", Fee = 1000, Hours = 24, FeePercent = 5, MinPrice = 1000, MaxPrice = 100_000_000, MaxListings = 20 };
+            var info = new MarketInfo
+            {
+                Rules = "Phí đăng bán 1.000 Xu", Fee = 1000, Hours = 24, FeePercent = 5, MinPrice = 1000, MaxPrice = 100_000_000, MaxListings = 20,
+                KenEnabled = true, KenMinPrice = 1, KenMaxPrice = 100_000, KenFeePercent = 7,
+            };
             info.Categories.Add((0, "Vũ Khí", 4));
             info.Categories.Add((8, "Vật Dụng", 2));
             rig.Push(Opcodes.S2C.MarketInfo, MarketMessages.Info(info));
@@ -119,7 +123,7 @@ namespace Games.Tests
             });
             rig.Push(Opcodes.S2C.MarketPage, MarketMessages.PageData(page));
             var mine = new MarketPageData { Category = MarketMessages.Mine, Name = "Đang bán", Pages = 1, Page = 1 };
-            mine.Rows.Add(new MarketListing { Id = 502, ItemId = 1, Name = "Bình máu nhỏ", Seller = "Tôi", Price = 2000, ExpiresAt = (ulong)(Now - 1) });
+            mine.Rows.Add(new MarketListing { Id = 502, ItemId = 1, Name = "Bình máu nhỏ", Seller = "Tôi", Price = 200, Currency = MarketCurrency.Ken, ExpiresAt = (ulong)(Now - 1) });
             rig.Push(Opcodes.S2C.MarketPage, MarketMessages.PageData(mine));
             rig.Source.Apply(s);
 
@@ -127,10 +131,55 @@ namespace Games.Tests
             Assert.AreEqual((1, 2, 3), (s.Market.CategoryIndex, s.Market.Page, s.Market.Pages), "mục 8 là chip thứ 2");
             Assert.AreEqual((1000L, 24, "Phí đăng bán 1.000 Xu"), (s.Market.ListFee, s.Market.ListHours, s.Market.SellNote));
             MarketState.MarketItem it = s.Market.Items.Single();
-            Assert.AreEqual((501ul, 1, 5000, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
+            Assert.AreEqual((501ul, 1, 5000L, 5, "NguoiA", "23 giờ 10 phút"), (it.Id, it.ItemId, it.Price, it.Quantity, it.Seller, it.TimeLeft));
             MarketState.MarketItem own = s.Market.Selling.Single();
             Assert.AreEqual((502ul, ""), (own.Id, own.TimeLeft), "hết hạn: cửa sổ hiện \"Hết hạn, sẽ về hộp thư\"");
+            Assert.AreEqual((MarketCurrency.Xu, MarketCurrency.Ken, 200L), (it.Currency, own.Currency, own.Price), "tiền của từng tin");
+            Assert.AreEqual((1000L, 100_000_000L, 5), (s.Market.MinPrice, s.Market.MaxPrice, s.Market.FeePercent));
+            Assert.AreEqual((true, 1L, 100_000L, 7), (s.Market.KenEnabled, s.Market.KenMinPrice, s.Market.KenMaxPrice, s.Market.KenFeePercent));
+            s.Market.SellCurrency = MarketCurrency.Ken;
+            info.KenEnabled = false;
+            rig.Push(Opcodes.S2C.MarketInfo, MarketMessages.Info(info));
+            rig.Source.Apply(s);
+            Assert.AreEqual((false, MarketCurrency.Xu), (s.Market.KenEnabled, s.Market.SellCurrency), "server tắt Ken: hộp Đăng bán về Xu");
             Assert.AreEqual(ServerItemIds.ServerOnlyBase + 1, own.ItemId, "đồ mẫu 1 của server");
+        }
+
+        /// <summary>Giá của server là u64 (admin <c>price_max</c> tới 1e12): dòng chợ giữ nguyên, không kẹp ở int.MaxValue.</summary>
+        [Test]
+        public void Market_price_above_int_range_is_kept()
+        {
+            const ulong big = 1_000_000_000_000ul;
+            MarketState.MarketItem it = RemoteMailMarket.Item(new MarketListing { Id = 9, ItemId = 1, Name = "Bình máu nhỏ", Seller = "A", Quantity = 3, Price = big }, Now);
+            Assert.AreEqual((long)big, it.Price);
+            Assert.AreEqual(333_333_333_333L, MailMarketText.UnitPrice(it.Price, it.Quantity));
+            StringAssert.Contains(MailMarketText.Money((long)big), MailMarketText.BuyAsk(it.Name, it.Price));
+            Assert.AreEqual(long.MaxValue, RemoteMailMarket.Item(new MarketListing { Id = 10, ItemId = 1, Name = "x", Price = ulong.MaxValue }, Now).Price,
+                "quá long: kẹp ở long.MaxValue");
+        }
+
+        /// <summary>
+        /// Rao bán so ô túi lúc bấm với món đã chọn lúc mở hộp (chợ không vẽ lại khi hộp mở): Online gói túi dựng lại ItemStack nên món y hệt
+        /// vẫn bán được; ô thành món khác, cấp cộng khác, chỉ số khác hay còn ít hơn số muốn bán thì không gửi MarketSell.
+        /// </summary>
+        [Test]
+        public void Sell_checks_the_slot_still_holds_the_chosen_item()
+        {
+            ItemStack Sword(int plus = 3) => new ItemStack { ItemId = 286, Plus = plus, Quality = Games.Core.Common.Quality.Rare, Element = 2 }.Stat(5, 120).Stat(8, 4);
+            ItemStack chosen = Sword().Clone();
+            Assert.IsTrue(MarketWindow.SameSellItem(chosen, Sword(), 1), "gói túi mới, cùng món: được");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, null, 1), "ô trống");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, new ItemStack { ItemId = 1, Quantity = 50 }, 1), "ô thành món khác");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, Sword(12), 1), "cùng mã, khác cấp cộng");
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, Sword().Stat(9, 30), 1), "khác chỉ số");
+            ItemStack other = Sword();
+            other.Stats[0] = new KeyValuePair<int, int>(5, 999);
+            Assert.IsFalse(MarketWindow.SameSellItem(chosen, other, 1));
+
+            var potions = new ItemStack { ItemId = 1, Quantity = 10 };
+            ItemStack pick = potions.Clone();
+            Assert.IsTrue(MarketWindow.SameSellItem(pick, new ItemStack { ItemId = 1, Quantity = 4 }, 4), "chồng vơi nhưng còn đủ");
+            Assert.IsFalse(MarketWindow.SameSellItem(pick, new ItemStack { ItemId = 1, Quantity = 3 }, 4), "còn ít hơn số muốn bán");
         }
 
         [Test]
@@ -169,7 +218,8 @@ namespace Games.Tests
             Assert.AreEqual("", rig.Source.Page(s, 1, 2));
             Assert.AreEqual(1, s.Market.CategoryIndex, "chip sáng ngay");
             Assert.AreEqual("", rig.Source.SellingPage(s, 3));
-            Assert.AreEqual("", rig.Source.Sell(s, 4, 2, 5000));
+            Assert.AreEqual("", rig.Source.Sell(s, 4, 2, 5000, MarketCurrency.Xu));
+            Assert.IsNull(rig.Source.Sell(s, 4, 2, 5000, 1), "Xu khóa không rao bán được: không gửi");
             var listing = new MarketState.MarketItem { Id = 501 };
             Assert.AreEqual("", rig.Source.Buy(s, listing));
             Assert.AreEqual("", rig.Source.Cancel(s, listing));
@@ -184,7 +234,7 @@ namespace Games.Tests
             Assert.AreEqual((MarketMessages.Mine, 1), MarketMessages.PageRequest(rig.Sent[2].payload));
             Assert.AreEqual((8, 2), MarketMessages.PageRequest(rig.Sent[3].payload), "chỉ số chip → mã mục của server");
             Assert.AreEqual((MarketMessages.Mine, 3), MarketMessages.PageRequest(rig.Sent[4].payload));
-            Assert.AreEqual((4, 2, 5000ul), MarketMessages.Sell(rig.Sent[5].payload));
+            Assert.AreEqual((4, 2, 5000ul, MarketCurrency.Xu), MarketMessages.Sell(rig.Sent[5].payload));
             Assert.AreEqual(501ul, MarketMessages.ListingId(rig.Sent[6].payload));
         }
 
@@ -249,6 +299,73 @@ namespace Games.Tests
             s.Market.Query = "kiếm";
             off.Page(s, 0, 1);
             CollectionAssert.AreEqual(new[] { go }, s.Market.Items, "món đã mua không hiện lại");
+        }
+
+        /// <summary>Xếp theo giá trên danh sách giả như server: tin Xu trước rồi tin Ken, mỗi nhóm theo giá mỗi cái (Ken rẻ hơn vẫn sau Xu).</summary>
+        [Test]
+        public void Offline_price_sort_puts_xu_before_ken()
+        {
+            var s = new HudState();
+            MarketState.MarketItem Sale(string name, int price, int currency) =>
+                new MarketState.MarketItem { Name = name, Price = price, Quantity = 1, Currency = currency };
+            MarketState.MarketItem ken5 = Sale("Kiếm Ken", 5, MarketCurrency.Ken), xu30 = Sale("Kiếm gỗ", 30_000, MarketCurrency.Xu),
+                ken900 = Sale("Kiếm Ken đắt", 900, MarketCurrency.Ken), xu10 = Sale("Kiếm sắt", 10_000, MarketCurrency.Xu);
+            s.Market.Items.AddRange(new[] { ken5, xu30, ken900, xu10 });
+            var off = new OfflineMailMarket();
+            s.Market.Sort = MarketMessages.SortPriceUp;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { xu10, xu30, ken5, ken900 }, s.Market.Items, "giá tăng: Xu rồi Ken");
+            s.Market.Sort = MarketMessages.SortPriceDown;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { xu30, xu10, ken900, ken5 }, s.Market.Items, "giá giảm: vẫn Xu trước");
+            s.Market.Sort = MarketMessages.SortNewest;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { ken5, xu30, ken900, xu10 }, s.Market.Items, "mới nhất: thứ tự giả");
+        }
+
+        /// <summary>Mua tin Ken trừ Ken (không đụng Xu); thiếu Ken thì câu báo nói Ken.</summary>
+        [Test]
+        public void Offline_buy_of_a_ken_listing_takes_ken()
+        {
+            HudState s = OfflineState();
+            s.Money.Luong = 150;
+            var off = new OfflineMailMarket();
+            var dear = new MarketState.MarketItem { ItemId = 286, Name = "Kiếm", Price = 200, Currency = MarketCurrency.Ken };
+            s.Market.Items.Add(dear);
+            Assert.AreEqual("Không đủ Ken để thực hiện", off.Buy(s, dear));
+            Assert.AreEqual((10_000L, 150L), (s.Money.Xu, s.Money.Luong), "không trừ gì");
+            var cheap = new MarketState.MarketItem { ItemId = 286, Name = "Kiếm", Price = 120, Currency = MarketCurrency.Ken };
+            s.Market.Items.Add(cheap);
+            Assert.AreEqual(RemoteMarket.BoughtText, off.Buy(s, cheap));
+            Assert.AreEqual((10_000L, 30L), (s.Money.Xu, s.Money.Luong), "trừ Ken, Xu giữ nguyên");
+            Assert.AreEqual(286, s.Items.Bag[2].ItemId);
+            s.Money.Xu = 10;
+            var xu = new MarketState.MarketItem { ItemId = 286, Name = "Kiếm", Price = 20 };
+            s.Market.Items.Add(xu);
+            Assert.AreEqual("Không đủ Xu để thực hiện", off.Buy(s, xu));
+        }
+
+        /// <summary>Hộp Đăng bán: Ken chỉ khi server bật; khoảng giá, số chữ số ô giá, câu báo theo tiền đang chọn.</summary>
+        [Test]
+        public void Sell_dialog_rules_follow_the_chosen_currency()
+        {
+            var m = new MarketState { MinPrice = 1000, MaxPrice = 100_000_000, KenMinPrice = 1, KenMaxPrice = 100_000, SellCurrency = MarketCurrency.Ken };
+            Assert.AreEqual(MarketCurrency.Xu, MarketWindow.SellCurrencyOf(m), "server tắt Ken: luôn Xu");
+            m.KenEnabled = true;
+            Assert.AreEqual(MarketCurrency.Ken, MarketWindow.SellCurrencyOf(m));
+            Assert.AreEqual((1L, 100_000L), MarketWindow.SellRange(m, MarketCurrency.Ken));
+            Assert.AreEqual((1000L, 100_000_000L), MarketWindow.SellRange(m, MarketCurrency.Xu));
+            Assert.AreEqual("", MarketWindow.CheckSellPrice(m, MarketCurrency.Ken, 5));
+            Assert.AreEqual("Giá bán phải từ 1 tới 100.000 Ken", MarketWindow.CheckSellPrice(m, MarketCurrency.Ken, 100_001));
+            Assert.AreEqual("Giá bán phải từ 1.000 tới 100.000.000 Xu", MarketWindow.CheckSellPrice(m, MarketCurrency.Xu, 5));
+            Assert.AreEqual("", MarketWindow.CheckSellPrice(new MarketState(), MarketCurrency.Xu, 5), "chưa có luật server: không chặn trên máy");
+            Assert.AreEqual((6, 9, 13), (MarketCurrency.Digits(100_000), MarketCurrency.Digits(100_000_000), MarketCurrency.Digits(0)));
+            Assert.AreEqual((10L, 9L, 0L), (MarketCurrency.Fee(200, 5), MarketCurrency.Fee(199, 5), MarketCurrency.Fee(19, 5)), "phí làm tròn xuống");
+            Assert.AreEqual((Games.UI.Specs.HudCommonSpec.Gold, Games.UI.Specs.HudCommonSpec.Xu), (MarketWindow.CoinOf(MarketCurrency.Ken), MarketWindow.CoinOf(MarketCurrency.Xu)));
+            Assert.AreEqual("Mua Kiếm với giá 200 Ken?", MailMarketText.BuyAsk("Kiếm", 200, MarketCurrency.Ken));
+            Assert.AreEqual("Đăng bán Kiếm với giá 200 Ken? Phí đăng bán 1.000 Xu.", MailMarketText.SellAsk("Kiếm", 200, 1000, MarketCurrency.Ken));
+            Assert.AreEqual("Bán bằng Ken: phí chợ 5%, giá 1 – 100.000 Ken", MailMarketText.KenFeeLine(5, 1, 100_000));
+            Assert.AreEqual("Giá bán (Ken)", Games.UI.Specs.HudMarketSpec.SellDialog.Price(MailMarketText.CurrencyName(MarketCurrency.Ken)));
         }
 
         /// <summary>Chữ đang gõ chỉ áp khi bấm Tìm (hay nút xếp): mũi tên trang, chip mục, Làm mới giữ từ khoá đã áp.</summary>

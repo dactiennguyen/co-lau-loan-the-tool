@@ -81,6 +81,7 @@ import { sampleStatsFetch } from "./sampleStats";
 import { samplePvp, sampleStats, type SampleFighter } from "./samplePvp";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
+import { sampleEmailFetch } from "./sampleEmail";
 import {
   ACTIVITY_DEFAULT,
   ARENA_DEFAULT,
@@ -100,13 +101,14 @@ import {
 } from "./sampleRules";
 import { rulesProblems } from "@/lib/donate";
 import { goldBarProblems, periodStart } from "@/lib/goldBar";
+import { activityItemsProblems } from "@/lib/activityItems";
 import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
 import { PETS_DEFAULT, petsProblems } from "@/lib/pets";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
-import type { AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
+import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
@@ -131,6 +133,7 @@ const names = ["Thử Một", "Thử Hai", "Kiếm Khách", "Lam Vũ", "Bạch V
 
 const rows: PlayerRow[] = names.map((name, i) => ({
   id: 101 + i,
+  gameId: 100_000_101 + i,
   name,
   level: 5 + i * 9,
   map: maps[i % maps.length].id,
@@ -220,6 +223,7 @@ const detail = (id: number): PlayerDetail => {
   return {
     character: {
       id: r.id,
+      gameId: r.gameId,
       name: r.name,
       element: f.element,
       elementName: st.elementName,
@@ -480,6 +484,9 @@ const itemDefs: ItemDef[] = [
   { id: 292, name: "Băng Kiếm", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 393, name: "Cánh Tiên", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 396, name: "Cánh Quỷ", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 734, name: "Cánh Phượng Hoàng", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 735, name: "Cánh Thanh Long", kind: "Trang bị", stack: 1, level: 0, rollable: false },
+  { id: 736, name: "Cánh Tinh Hà", kind: "Trang bị", stack: 1, level: 0, rollable: false },
   { id: 415, name: "Đá cấp 5", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 416, name: "Đá cấp 6", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 417, name: "Đá cấp 7", kind: "Đá", stack: 999, level: 0, rollable: false },
@@ -506,12 +513,15 @@ const itemDefs: ItemDef[] = [
   { id: 720, name: "Lam Thiết Bảo Rương", kind: "Khác", stack: 99, level: 51, rollable: false },
   { id: 744, name: "Rương Thú Cưng", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 745, name: "Rương Thần Thú", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 746, name: "Rương Phi Vũ", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 747, name: "Rương Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 423, name: "Thú cưng Slime", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 424, name: "Thú cưng Chồn nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 425, name: "Thú cưng Dơi nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 627, name: "Thú cưng Linh Điểu", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 630, name: "Thú cưng Thần Long", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 733, name: "Thú cưng Kim Thiềm", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
+  { id: 798, name: "Thú cưng Hồ Ly", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 413, name: "Đá cấp 3", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 414, name: "Đá cấp 4", kind: "Đá", stack: 999, level: 0, rollable: false },
   { id: 418, name: "Đá cấp 8", kind: "Đá", stack: 999, level: 0, rollable: false },
@@ -574,7 +584,9 @@ const DROP_ONE = new Set([950]);
 const listings: Listing[] = itemDefs.slice(0, 6).map((d, i) => ({
   id: 900 + i,
   item: item(0, d.id, d.name, { qty: d.stack > 1 ? 10 * (i + 1) : 1, locked: false, plus: d.rollable ? i : 0 }),
-  price: 25_000 * (i + 1),
+  // Tin thứ 3 bán bằng Ken (khác game gốc, chủ game chọn 13/12).
+  price: i === 2 ? 200 : 25_000 * (i + 1),
+  currency: i === 2 ? "luong" : "xu",
   sellerId: rows[i].id,
   seller: rows[i].name,
   listedAt: now - (i + 1) * 3 * H,
@@ -1008,7 +1020,7 @@ const defaults: Record<ConfigKey, unknown> = {
     { code: "TANTHU", title: "Quà tân thủ", body: "Chúc bạn chơi vui!", xu: 10_000, xu_khoa: 0, luong: 0, items: [[1, 10], [415, 2, false]], min_level: 0 },
     { code: "ALPHA1", title: "Quà Alpha Test Ngày 1", body: "", xu: 0, xu_khoa: 50_000, luong: 20, items: [], until: "2026-11-30", min_level: 5 },
     { code: "NGUOIDAU", title: "Quà 100 người đầu", body: "", xu: 0, xu_khoa: 20_000, luong: 0, items: [[1, 5]], min_level: 0, max_uses: 100 },
-    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28", until: "2027-02-05" },
+    { code: "TET2027", title: "Lì xì Tết", body: "", xu: 0, xu_khoa: 0, luong: 50, items: [], min_level: 0, from: "2027-01-28 20:00", until: "2027-02-05 22:30" },
   ] satisfies GiftCode[],
   lucky_flip: {
     ticket: 39,
@@ -1092,6 +1104,7 @@ const defaults: Record<ConfigKey, unknown> = {
       keep: 719,
       cost: 1,
       max_level: 8,
+      line_max: 4,
       step: 3,
       pool: [
         { stat: "defense_pct", weight: 1 },
@@ -1142,11 +1155,54 @@ const defaults: Record<ConfigKey, unknown> = {
         lock_from: [],
       })),
     ),
-    // Vũ khí Bậc IV (world.toml [[craft]] 23, project đặt 11/12): chỉ Vũ khí, khối Bậc IV của màn Chế tạo có một món.
-    { id: 23, group: 0, name: "Vũ khí Bậc IV", inputs: [[600, 48], [606, 48]], xu: 300_000, xu_khoa: false, level: 151, rate: 100, output: { item: 0, slot: "weapon", level: 151, qty: 1 }, fail_lose: [], quality: 2, epic_rate: 0, quality_weights: [0, 0, 90, 10], locked: false, lock_from: [] },
+    // Bậc IV (world.toml [[craft]] 23–28, project đặt): mọi loại, cấp 151, 48 + 48 nguyên liệu Bậc 4 cùng họ, 300.000 Xu.
+    ...(
+      [
+        [24, "Nón", "hat", 595, 613],
+        [25, "Áo", "armor", 595, 607],
+        [23, "Vũ khí", "weapon", 601, 607],
+        [26, "Nhẫn", "ring", 601, 613],
+        [27, "Giày", "shoes", 595, 607],
+        [28, "Dây chuyền", "necklace", 601, 613],
+      ] as const
+    ).map(([id, name, slot, a, b]) => ({
+      id,
+      group: 0,
+      name: `${name} Bậc IV`,
+      inputs: [[a, 48], [b, 48]] as ItemQty[],
+      xu: 300_000,
+      xu_khoa: false,
+      level: 151,
+      rate: 100,
+      output: { item: 0, slot, level: 151, qty: 1 },
+      fail_lose: [],
+      quality: 2,
+      epic_rate: 0,
+      quality_weights: [0, 0, 90, 10],
+      locked: false,
+      lock_from: [],
+    })),
     { id: 13, group: 1, name: "Cánh Tiên", inputs: [[13, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 393, slot: null, level: 0, qty: 1 }, fail_lose: [[13, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
     { id: 14, group: 1, name: "Cánh Quỷ", inputs: [[14, 1], [9, 100], [10, 100]], xu: 0, xu_khoa: false, level: 0, rate: 50, output: { item: 396, slot: null, level: 0, qty: 1 }, fail_lose: [[14, 1], [9, 50], [10, 50]], quality: 0, epic_rate: 0, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
-    { id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 20], [9, 30], [10, 30]], xu: 0, xu_khoa: false, level: 0, rate: 100, output: { item: 292, slot: null, level: 0, qty: 1, roll: true }, fail_lose: [], quality: 2, epic_rate: 10, quality_weights: [0, 0, 0, 0], locked: false, lock_from: [9, 10] },
+    {
+      id: 15, group: 2, name: "Băng Kiếm", inputs: [[21, 50], [9, 50], [10, 50]], xu: 0, xu_khoa: false, level: 0, rate: 100,
+      output: {
+        item: 292, slot: null, level: 0, qty: 1, roll: true, own_element: true,
+        slots: [
+          { kind: "fixed", stat: "attack", value: 32 },
+          {
+            kind: "element",
+            lines: [
+              { element: 1, stat: "power", value: 22 },
+              { element: 2, stat: "agility", value: 22 },
+              { element: 4, stat: "inner", value: 22 },
+            ],
+          },
+          { kind: "random", pool: (["power", "agility", "inner", "vitality", "defense"] as const).map((stat) => ({ stat, min: 22, max: 22 })) },
+        ],
+      },
+      fail_lose: [], quality: 2, epic_rate: 0, quality_weights: [0, 0, 0, 100], locked: false, lock_from: [9, 10],
+    },
   ] satisfies CraftDef[],
   welfare: {
     day: [
@@ -1188,9 +1244,9 @@ const defaults: Record<ConfigKey, unknown> = {
     per_day: 3,
     reward_step: 10,
     rewards: [
-      { level: 30, exp: 727, xu: 590 },
-      { level: 40, exp: 993, xu: 700 },
-      { level: 80, exp: 1_740, xu: 1_010 },
+      { level: 30, exp: 727, xu: 590, plain_xu: 0 },
+      { level: 40, exp: 993, xu: 700, plain_xu: 0 },
+      { level: 80, exp: 1_740, xu: 1_010, plain_xu: 0 },
     ],
     quest: [
       { id: 113, name: "Nhặt xu", text: "Thu thập %d xu khóa từ đánh quái", kind: "xu", count: 500, per_level: 50, enabled: true },
@@ -1259,6 +1315,9 @@ const defaults: Record<ConfigKey, unknown> = {
     // Rương thú cưng (project đặt 11/12): mặc định Thú cưng Slime 100%.
     { item: 744, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 423, min: 1, max: 1 }] },
     { item: 745, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 423, min: 1, max: 1 }] },
+    // Rương cánh (project đặt 11/12).
+    { item: 746, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 393, min: 1, max: 1 }, { weight: 1, item: 396, min: 1, max: 1 }] },
+    { item: 747, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 734, min: 1, max: 1 }, { weight: 1, item: 735, min: 1, max: 1 }, { weight: 1, item: 736, min: 1, max: 1 }] },
   ] satisfies OpenDef[],
   gear: {
     quality_percent: [100, 100, 115, 130],
@@ -1322,6 +1381,10 @@ const defaults: Record<ConfigKey, unknown> = {
     price_min: 1_000,
     price_max: 100_000_000,
     listings_max: 20,
+    luong_enabled: true,
+    luong_price_min: 1,
+    luong_price_max: 100_000,
+    luong_fee_percent: 5,
   } satisfies MarketRules,
   alerts: ALERT_RULES_DEFAULT,
   donate: DONATE_DEFAULT,
@@ -1347,7 +1410,7 @@ const giftBatches: GiftBatch[] = [
   {
     id: 2, name: "Phát ở fanpage tháng 12", prefix: "FANPAGE-", perCharacter: true, disabled: false, createdBy: "quantri",
     createdAt: Date.now() - 2 * 86_400_000, total: 120, used: 40,
-    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, luong: 0, items: [[1, 3]], min_level: 10, until: "2026-12-31" },
+    template: { title: "Quà fanpage", body: "Cảm ơn bạn đã theo dõi fanpage", xu: 0, xu_khoa: 30_000, luong: 0, items: [[1, 3]], min_level: 10, from: "2026-12-12 08:00", until: "2026-12-31" },
   },
   {
     id: 1, name: "Bồi thường bảo trì 28/11", prefix: "BT-", perCharacter: true, disabled: true, createdBy: "quantri",
@@ -1502,6 +1565,10 @@ function applyConfig(
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
   if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
+  if (key === "activity") {
+    const a = next as ActivityRules;
+    r.problems.push(...activityItemsProblems(a.items ?? [], a.need, (id) => allItems().find((i) => i.id === id)?.stack));
+  }
   if (key === "mob_ai") r.problems.push(...mobAiProblems(next as MobAiRules));
   if (key === "elements") r.problems.push(...elementsProblems(next as ElementDef[], ELEMENTS_DEFAULT));
   if (key === "item_groups") {
@@ -1773,6 +1840,8 @@ const itemLog: ItemLog[] = Array.from({ length: 90 }, (_, i) => {
 itemLog.unshift(
   { id: 9002, at: now - 30_000, item: 40, name: "Xu", qty: 10_000, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 135_000, restored: null },
   { id: 9001, at: now - 30_000, item: 42, name: "Ken", qty: 10, source: "gold_bar", roll: 0, quality: 0, plus: 0, element: 0, locked: false, balanceAfter: 120, restored: null },
+  // Đổi điểm năng động lấy 5 Đá cấp 5 (khoá) ở Hương Lão: nguồn `activity`.
+  { id: 9003, at: now - 90_000, item: 415, name: "Đá cấp 5", qty: 5, source: "activity", roll: 0, quality: 0, plus: 0, element: 0, locked: true, balanceAfter: 5, restored: null },
 );
 
 // Lịch sử đập, mở, đăng nhập, nhật ký (mẫu cố định).
@@ -2324,6 +2393,8 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     accounts: rows.map((r) => ({ username: r.username, id: r.id, name: r.name })),
   });
   if (donate !== undefined) return donate;
+  const email = sampleEmailFetch(method, p, body);
+  if (email !== undefined) return email;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
     return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };
@@ -2399,7 +2470,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     });
     const hits = withClan.filter(
       (r) =>
-        (startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
+        (String(r.gameId) === s.trim() || startsWithFolded(r.name, s) || startsWithFolded(r.username, s)) &&
         (lo == null || r.level >= lo) &&
         (hi == null || r.level <= hi) &&
         (map == null || r.map === map) &&
@@ -2467,7 +2538,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     return page(journalLog.filter((r) => !kind || r.kind === kind), q);
   }
   if (p === "/history/sources")
-    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "other"], recorder: dropStats(7).recorder };
+    return { sources: [...SOURCES, "use", "craft", "open", "daily", "welfare", "giftcode", "gold_bar", "activity", "other"], recorder: dropStats(7).recorder };
   if (p === "/stats/drops") {
     const ids = (q.get("mobs") ?? "").split(",").filter(Boolean).map(Number);
     const s = dropStats(Number(q.get("days") ?? 7) || 7);
@@ -2548,16 +2619,20 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
     const [item, lo, hi] = [num("item"), num("minPrice"), num("maxPrice")];
     const seller = q.get("seller") ?? "";
     const exp = q.get("expired");
+    const currency = q.get("currency") || "";
     const hits = listings.filter(
       (l) =>
+        (currency === "" || l.currency === currency) &&
         (item == null || l.item.itemId === item) &&
         startsWithFolded(l.seller, seller) &&
         (lo == null || l.price >= lo) &&
         (hi == null || l.price <= hi) &&
         (exp == null || String(l.expired) === exp),
     );
-    if (q.get("sort") === "price") hits.sort((a, b) => a.price - b.price);
-    if (q.get("sort") === "-price") hits.sort((a, b) => b.price - a.price);
+    // Như server: theo giá thì tin Xu trước rồi tin Ken.
+    const group = (l: Listing) => (l.currency === "luong" ? 1 : 0);
+    if (q.get("sort") === "price") hits.sort((a, b) => group(a) - group(b) || a.price - b.price);
+    if (q.get("sort") === "-price") hits.sort((a, b) => group(a) - group(b) || b.price - a.price);
     return page(hits, q);
   }
   if (/^\/market\/listings\/\d+\/remove$/.test(p)) return { listing: listings[0], mailed: true };
@@ -2821,6 +2896,13 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (p === "/gift-batches") return giftBatches;
   m = p.match(/^\/gift-batches\/(\d+)$/);
   if (m) return { ...giftBatches.find((b) => b.id === Number(m![1])), ...(body as object) };
+  m = p.match(/^\/gift-batches\/(\d+)\/time$/);
+  if (m) {
+    const b = giftBatches.find((x) => x.id === Number(m![1]))!;
+    const t = body as { from: string | null; until: string | null };
+    b.template = { ...b.template, from: t.from ?? undefined, until: t.until ?? undefined };
+    return b;
+  }
   m = p.match(/^\/gift-batches\/(\d+)\/(codes|export)$/);
   if (m) {
     const all = Array.from({ length: 120 }, (_, i) => {

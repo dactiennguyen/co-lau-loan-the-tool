@@ -16,16 +16,39 @@ namespace Games.UI.Screens
         public int Target { get; private set; } = -1;
         public MapEntityLayer.NpcView TargetNpc { get; private set; }
         public int TargetPlayer { get; private set; } = -1;
+        /// <summary>Dòng mục tiêu (đọc mỗi khung hình): chuỗi người chơi, quái chỉ dựng lại khi mục tiêu, tên, cấp hay máu đổi.</summary>
         public string TargetLabel
         {
             get
             {
-                if (TargetPlayer >= 0) return MapPlayer.PlayerLabel(Roster?.Find(TargetPlayer));
+                if (TargetPlayer >= 0)
+                {
+                    MapPlayer p = Roster?.Find(TargetPlayer);
+                    if (p == null || p.Look == null) return "";
+                    if (!LabelCached(p, p.Look.name, p.Look.level, p.Hp, p.HpMax)) _label = MapPlayer.PlayerLabel(p);
+                    return _label;
+                }
                 if (TargetNpc != null) return TargetNpc.Place.name;
                 if (!MobShown(Target)) return "";
                 MapEntityArt.Mob k = Entities.Mobs[Target].Kind;
-                return k != null ? k.name + " lv" + k.level : "";
+                if (k == null) return "";
+                if (!LabelCached(k, k.name, k.level, 0, 0)) _label = k.name + " lv" + k.level;
+                return _label;
             }
+        }
+
+        string _label = "";
+        object _labelOf;
+        string _labelName;
+        int _labelLevel, _labelHp, _labelHpMax;
+
+        /// <summary>Chuỗi <see cref="_label"/> đã dựng cho đúng mục tiêu, tên, cấp, máu này; chưa thì ghi lại khoá mới và trả false.</summary>
+        bool LabelCached(object of, string name, int level, int hp, int hpMax)
+        {
+            if (ReferenceEquals(of, _labelOf) && ReferenceEquals(name, _labelName) && level == _labelLevel && hp == _labelHp && hpMax == _labelHpMax)
+                return true;
+            (_labelOf, _labelName, _labelLevel, _labelHp, _labelHpMax) = (of, name, level, hp, hpMax);
+            return false;
         }
         public int Fighting { get; private set; } = -1;
         int _fightingSpeed;
@@ -46,12 +69,14 @@ namespace Games.UI.Screens
             return list;
         }
 
-        /// <param name="prefer">Tự động: con đang nhắm, chạm hộp thì lấy trước (−1: nút chém, con đầu mảng như game gốc).</param>
+        /// <param name="prefer">Tự động: con đang nhắm, chạm hộp thì lấy trước (nút chém thì lấy <see cref="Target"/>).</param>
         /// <param name="accepts">Tự động: chỉ con được nhận mới tính trúng (null: mọi con).</param>
         public bool Attack(int prefer = -1, Func<int, bool> accepts = null)
         {
-            // Tự động (accepts khác null) không nói chuyện với NPC tự chọn khi đi ngang: chỉ chém quái.
-            bool act = accepts == null || !AutoNpc;
+            // Tự động (accepts khác null) không bao giờ đi TargetAct, kể cả NPC chọn tay: chỉ chém quái. Trước 12/12 NPC chọn tay
+            // (Selected) vẫn đi TargetAct: gần NPC gửi TalkNpc mỗi tick (~25 lần/s, dễ dính luật chống auto), xa thì kéo nhân vật
+            // về phía NPC, còn AutoSeek báo InRange mãi nên không bao giờ hết giờ.
+            bool act = accepts == null;
             if (Body == null || Fighting >= 0 || (act && TargetAct()) || !Body.StartAttack()) return false;
             _attackBox = MapAttack.Box(Body.X, Body.Y, Body.FacingRight);
             _boxSteps = Body.Steps;
@@ -70,7 +95,7 @@ namespace Games.UI.Screens
         Func<int, bool> _swingAccepts;
 
         // docs/app/events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém
-        void CheckAttackHit()
+        internal void CheckAttackHit()
         {
             if (Body == null || Body.State != MoveState.Attack || Fighting >= 0) return;
             if (Body.AttackElapsed == 0 && _boxSteps != Body.Steps)
@@ -81,7 +106,9 @@ namespace Games.UI.Screens
             }
             if (Entities == null || _swingHit) return;
             List<MobWalker> walkers = Walkers();
-            int hit = _swingAccepts != null ? MapAttack.Target(_attackBox, walkers, _swingPrefer, _swingAccepts) : MapAttack.Target(_attackBox, walkers);
+            // Nút chém (14/12): con đang chọn chạm hộp thì trúng nó, không thì con đầu mảng (docs/app/events/06-map-mobs.md, Chọn con nào).
+            int hit = _swingAccepts != null ? MapAttack.Target(_attackBox, walkers, _swingPrefer, _swingAccepts)
+                : MapAttack.Target(_attackBox, walkers, Target, _ => true);
             if (hit < 0) return;
             _swingHit = true;
             Target = hit;
@@ -201,6 +228,7 @@ namespace Games.UI.Screens
             Entities.Mobs[Fighting].Walker.Speed = _fightingSpeed;
             Entities.Mobs[Fighting].Fighting = false;
             Fighting = -1;
+            Entities.SplitFromBosses();
         }
 
         void UpdateTarget()

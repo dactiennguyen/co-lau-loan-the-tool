@@ -1,4 +1,5 @@
-"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh và M31 Hỏa Diệm Sơn vào game (docs/remake/mob-art.md mục 5).
+"""Gắn quái mới của M16 Thiên Môn, M17 Mẫu Sơn, M30 Tuyết Lĩnh, M31 Hỏa Diệm Sơn và Luyện Ngục 5, 6 (M22, M23) vào game
+(docs/remake/mob-art.md mục 5).
 
 Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
   1. Làn quái: lớp 3 của game-server/data/maps/M16.bin, M17.bin (và design/map-art/out/) đang toàn 1 (map vẽ mới chưa có quái).
@@ -9,13 +10,15 @@ Ba việc, chạy lại bao nhiêu lần cũng ra cùng kết quả:
      đủ tấm mới: màn đánh (FighterView) và map đều tìm hình quái ở đó, thiếu là quái không hiện (06/12 đã quên bước này).
   3. game-server/data/world.toml: [[mob]] và [[spawn]] (x = cột·32, y = (hàng + 1)·32 của ô sinh, hồi 15 s) giữa hai
      dòng đánh dấu, mỗi khối trong BLOCKS một cặp (M16/M17: quái từ 288, ô sinh từ 628; M30: quái từ 313, ô sinh từ 697;
-     M31: quái từ 323, ô sinh từ 731); chạy lại thì thay khối cũ.
+     M31: quái từ 323, ô sinh từ 731; M22/M23: quái từ 331, ô sinh từ 761); chạy lại thì thay khối cũ.
 Con trong PENDING chưa có đủ 4 tệp out/ thì bỏ qua cả ba việc (không làn, không ảnh, không [[mob]]/[[spawn]]) nhưng vẫn giữ
 mã quái và mã ô sinh của nó; dựng xong out/ chạy lại đúng lệnh --write là con đó vào game, các mã khác không đổi.
 
 Chỉ số nội suy từ quái gốc cấp 140–209 (Ngưu Ma Thống Lĩnh 150, Heo Tinh 154, Thỏ Tím 167, Tê Giác Tinh 185, Thủy Linh 190):
 máu 4400 + 14·(cấp − 150), tấn công 850 + 6·(cấp − 150), phòng thủ 75 + (cấp − 150)/4, nhân theo kiểu con (nhanh: máu ×0,85,
 đánh ×1,25; trâu: máu ×1,2, đánh ×0,8; to: ×1,5 cả hai, thủ +10). Chưa có đồ rơi, EXP theo cấp như mặc định [battle].
+Quái Luyện Ngục 5, 6 (kiểu "ln") lấy chỉ số trong LN_STATS theo luật của Luyện Ngục 1–4 (game-server/docs/rules/luyen-nguc.md
+#chỉ-số-quái), rơi bảng riêng [luyen_nguc.drop_bands], cần nhẫn tầng 5 / 6.
 
 Chạy: /usr/bin/python3 design/mob-art/wire.py            (in làn + khối TOML, không ghi)
       /usr/bin/python3 design/mob-art/wire.py --write    (ghi .bin, ảnh, world.toml)
@@ -38,6 +41,11 @@ ENTITY_ART = ROOT / 'games/Assets/Games/Content/MapEntityArt.asset'
 GROUND, LADDER = 0x10, 0x20
 FIRE, THUNDER, WATER = 1, 2, 4
 KINDS = {'nhanh': (0.85, 1.25, 0), 'vua': (1.0, 1.0, 0), 'trau': (1.2, 0.8, 0), 'to': (1.5, 1.5, 10)}
+# Luyện Ngục 5, 6 (12/12, chủ game chọn cấp 160–180 / 190–210): máu, tấn công, phòng thủ = trung bình quái thường ngoài Luyện
+# Ngục (có chỗ đứng, không boss, không drop_one, không quái Sứ quân) trong ±5 cấp, nhân cấp / cấp của nó, làm tròn: luật của
+# Luyện Ngục 1–4 (cùng cách ra đúng Ngưu Ma Thống Lĩnh 150 = 4356 / 869 / 79). Tính một lần trên world.toml 12/12, ghi thẳng.
+LN_STATS = {'huyet_lien': (4430, 978, 78), 'mat_tuong': (4904, 1213, 82), 'xich_ma_tuong': (4703, 1107, 83),
+            'ma_troi': (4648, 1240, 85), 'cot_binh': (5609, 1035, 87), 'phan_quan': (6194, 1432, 93)}
 
 # (thư mục, tấm, tên, cấp, hệ, kiểu, số con); thứ tự = từ trái sang phải trên map (cấp tăng dần).
 WIRE = {
@@ -83,14 +91,30 @@ WIRE = {
         # canh Hỏa Môn: 3 con trên đỉnh (mặt đất hàng 5, cột 50–73), boss Hắc Viêm Ma đứng trên làn giữa
         ('hoa_mon_ve', 102330, 'Hỏa Môn Vệ', 227, FIRE, 'to', 3),
     ],
+    # Luyện Ngục 5 Huyết Ngục, 6 U Minh (12/12): 16 con mỗi tầng như Luyện Ngục 1 (5 + 5 + 6 con tướng), id quái 331–336.
+    # Map dọc 30 × 47 ô: cấp thấp ở trên (chỗ vào: tượng cổng góc trên trái), tướng ở dưới đáy như Ngưu Ma Thống Lĩnh M21.
+    22: [
+        ('huyet_lien', 102350, 'Huyết Liên Yêu', 160, FIRE, 'ln', 5),
+        ('mat_tuong', 102360, 'Quỷ Mặt Tuồng', 170, THUNDER, 'ln', 5),
+        ('xich_ma_tuong', 102370, 'Huyết Xích Ma Tướng', 180, FIRE, 'ln', 6),
+    ],
+    23: [
+        ('ma_troi', 102380, 'Ma Trơi', 190, WATER, 'ln', 5),
+        ('cot_binh', 102390, 'Cốt Binh U Minh', 200, THUNDER, 'ln', 5),
+        ('phan_quan', 102400, 'U Minh Phán Quan', 210, WATER, 'ln', 6),
+    ],
 }
 # Thư mục con có thể chưa có khung (vd. Codex hết lượt): thêm tên vào đây để gắn các con còn lại trước, giữ chỗ mã của nó
 PENDING = set()
 GUARD = {16: ('thach_su', 5, 120, 143), 30: ('han_binh', 4, 97, 123), 31: ('hoa_mon_ve', 4, 51, 74)}   # con canh: hàng làn, cột trái, cột phải (không gồm)
 LEFT = 8                                  # chừa mép trái: biển Bản đồ (x 32) và chỗ vào map
+LEFT_AT = {22: 0, 23: 0}                  # Luyện Ngục: không có biển ở mép trái; chỗ vào là bục tượng (AVOID)
+ROWWISE = {22, 23}                        # map dọc: xếp cấp từ trên xuống (chỗ vào ở trên) thay vì trái sang phải
 # Ô không cho làn quái đi qua: chỗ NPC đứng (cột x/32, hàng y/32 của [[npc]]) ± 2 cột, để quái không đè lên NPC.
 # M30 ít đất phẳng hơn M16/M17 (nhiều đảo 4 ô) nên mỗi loại quái thường chỉ 4 làn.
-AVOID = {30: {(r, c) for r, c0 in [(25, 5), (23, 33), (18, 66), (24, 138), (24, 134)] for c in range(c0 - 2, c0 + 3)},
+# Luyện Ngục 5, 6: bục tượng cổng góc trên trái (hàng làn 0–6, cột 0–7): Bản đồ thế giới thả nhân vật ở cột 3, cổng (97, 200).
+AVOID = {22: {(r, c) for r in range(7) for c in range(8)}, 23: {(r, c) for r in range(7) for c in range(8)},
+         30: {(r, c) for r, c0 in [(25, 5), (23, 33), (18, 66), (24, 138), (24, 134)] for c in range(c0 - 2, c0 + 3)},
          # M31: chỗ để trống cho NPC (design/map-art/ai/m31/README.md; mặt đất hàng g → hàng làn g − 1): cổng + Tiền Đồn
          # mặt 25 cột 3–9, thợ rèn mặt 22 cột 19–23, Hỏa Động mặt 21 cột 60–63, trại luyện võ mặt 21 cột 134–142, cộng
          # NPC thật 184–188 ± 2 cột như M30: 184 cột 5, 185 cột 22, 186 cột 62, 188 cột 139, 187 cột 141
@@ -109,6 +133,8 @@ BLOCKS = [
      '\n# ---- Chuỗi Tuyết Lĩnh: nhiệm vụ'),
     # M31: sau boss Hàn Băng Long (322, spawn 730, map_boss), trước cổng M17 ↔ M30; boss Hắc Viêm Ma 330 viết tay sau khối
     ([31], 323, 731, '# --- Quái M31 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái M31 ---',
+     '\n# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh)'),
+    ([22, 23], 331, 761, '# --- Quái Luyện Ngục 5, 6 vẽ mới (design/mob-art/wire.py) ---', '# --- hết quái Luyện Ngục 5, 6 ---',
      '\n# Cổng (mã = mã biển gốc × 100 + bản đồ; mới 1027 → Tuyết Lĩnh)'),
 ]
 
@@ -135,11 +161,11 @@ def stand(types, cols, r, c):
     return bool(flat) and not here & (GROUND | LADDER) and here & 0x41 != 0x41 and here & 0x42 != 0x42
 
 
-def segments(types, rows, cols, rng, avoid=frozenset()):
+def segments(types, rows, cols, rng, avoid=frozenset(), left=LEFT):
     """Mọi đoạn ứng viên (hàng, cột đầu, cột cuối + 1): dãy ô làn liền nhau cắt thành đoạn 6–10 ô, cách nhau 2–3 ô."""
     out = []
     for r in range(1, rows - 1):
-        c = LEFT
+        c = left
         while c < cols:
             if not stand(types, cols, r, c) or (r, c) in avoid:
                 c += 1
@@ -176,7 +202,7 @@ def spread(cands, want, taken):
 
 def lanes(mid, types, rows, cols):
     rng = random.Random(mid * 1009)
-    cands = segments(types, rows, cols, rng, AVOID.get(mid, frozenset()))
+    cands = segments(types, rows, cols, rng, AVOID.get(mid, frozenset()), LEFT_AT.get(mid, LEFT))
     plan = WIRE[mid]
     guard = GUARD.get(mid)
     placed = []                                              # (đoạn, thư mục)
@@ -207,7 +233,8 @@ def lanes(mid, types, rows, cols):
                 placed.append(((r, a, e), p[0]))
         return placed
     want = sum(p[6] for p in rest)
-    picked = sorted(spread(cands, want, []), key=lambda s: ((s[1] + s[2]) / 2, s[0]))
+    picked = spread(cands, want, [])
+    picked.sort(key=(lambda s: (s[0], s[1])) if mid in ROWWISE else (lambda s: ((s[1] + s[2]) / 2, s[0])))
     i = 0
     for p in rest:                                           # từ trái sang phải: cấp thấp gần chỗ vào map
         for s in picked[i:i + p[6]]:
@@ -275,8 +302,10 @@ def toml(all_placed, mob_id, spawn_id, begin, end):
                 mob_id += 1
                 spawn_id += count
                 continue
-            hp, atk, df = stats(level, kind)
-            mobs += [f'# M{mid}, design/mob-art/ai/{key}; chỉ số nội suy theo cấp, kiểu "{kind}"', '[[mob]]',
+            hp, atk, df = LN_STATS[key] if kind == 'ln' else stats(level, kind)
+            note = ('chỉ số theo luật Luyện Ngục (trung bình quái ngoài ±5 cấp)' if kind == 'ln'
+                    else f'chỉ số nội suy theo cấp, kiểu "{kind}"')
+            mobs += [f'# M{mid}, design/mob-art/ai/{key}; {note}', '[[mob]]',
                      f'id = {mob_id}', f'name = "{name}"', f'level = {level}', f'element = {element}', f'sprite = {n}',
                      f'hp = {hp}', f'attack = {atk}', f'defense = {df}', '']
             for s, k in placed:

@@ -222,6 +222,10 @@ pub const BATTLE: &str = "battle";
 pub const ADMIN: &str = "admin";
 /// Nguồn của thưởng đổi khi thanh vàng đầy (`handlers/gold_bar.rs`); không gói nào của client có nguồn này.
 pub const GOLD_BAR: &str = "gold_bar";
+/// Nguồn của Đổi Xu và Đổi vật phẩm ở menu Điểm năng động (`handlers/elder.rs`, NpcChoose).
+pub const ACTIVITY: &str = "activity";
+/// Nguồn của Ken ủng hộ cộng thẳng vào nhân vật (`donate.rs`, `[donate] via_mail = false`).
+pub const DONATE: &str = "donate";
 
 /// Nguồn của một thao tác theo gói đang xử lý.
 pub fn source(op: u16) -> &'static str {
@@ -289,6 +293,8 @@ pub const SOURCES: &[&str] = &[
     "login",
     "clan",
     "gold_bar",
+    "activity",
+    "donate",
     "admin",
     "other",
 ];

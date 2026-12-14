@@ -7,6 +7,7 @@ use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::{Mail, MailItem};
 use game_core::market::*;
+use game_core::wallet::Currency;
 
 use super::mail;
 use super::PgStore;
@@ -23,7 +24,7 @@ fn big(v: u64) -> i64 {
 
 pub(crate) const LISTING_COLUMNS: &str =
     "id, seller_id, seller_name, category, item_id, qty, durability, plus, element, \
-     quality, roll, price, listed_at, expires_at";
+     quality, roll, price, currency, listed_at, expires_at";
 
 pub(crate) fn listing_row(r: &PgRow) -> Listing {
     Listing {
@@ -42,6 +43,10 @@ pub(crate) fn listing_row(r: &PgRow) -> Listing {
             roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
         },
         price: r.get::<i64, _>("price").max(0) as u64,
+        // Cột chỉ nhận 0, 2 (migration 0069); số lạ coi như Xu.
+        currency: Currency::from_u8(r.get::<i16, _>("currency").clamp(0, 2) as u8)
+            .filter(|c| sellable(*c))
+            .unwrap_or_default(),
         listed_at: r.get::<i64, _>("listed_at").max(0) as u64,
         expires_at: r.get::<i64, _>("expires_at").max(0) as u64,
     }
@@ -126,11 +131,12 @@ impl MarketStore for PgStore {
             if items.is_some() {
                 filter += &format!(" AND item_id = ANY(${})", if mine { 2 } else { 3 });
             }
-            // Giá mỗi cái làm tròn xuống trên bigint, bằng nhau thì mới trước (như `market::sort_listings`).
+            // Tin Xu trước rồi tin Ken, trong mỗi loại giá mỗi cái làm tròn xuống trên bigint, bằng nhau thì mới trước
+            // (như `market::sort_listings`).
             let order = match search.sort {
                 Sort::Newest => "id DESC",
-                Sort::PriceUp => "price / GREATEST(qty, 1) ASC, id DESC",
-                Sort::PriceDown => "price / GREATEST(qty, 1) DESC, id DESC",
+                Sort::PriceUp => "currency, price / GREATEST(qty, 1) ASC, id DESC",
+                Sort::PriceDown => "currency, price / GREATEST(qty, 1) DESC, id DESC",
             };
             let count_sql =
                 format!("SELECT count(*) FROM market_listings WHERE status = 0 AND {filter}");
@@ -171,6 +177,7 @@ impl MarketStore for PgStore {
         slot: u8,
         qty: u16,
         price: u64,
+        currency: Currency,
         now: u64,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(async move {
@@ -185,7 +192,16 @@ impl MarketStore for PgStore {
             .await
             .map_err(db)?;
             let bag_before = bag.clone();
-            let item = match list_item(cat, &mut c, &mut bag, slot, qty, price, open as usize) {
+            let item = match list_item(
+                cat,
+                &mut c,
+                &mut bag,
+                slot,
+                qty,
+                price,
+                currency,
+                open as usize,
+            ) {
                 Ok(item) => item,
                 Err(e) => return Ok(Err(e)),
             };
@@ -196,13 +212,14 @@ impl MarketStore for PgStore {
                 category: category_of(cat, item.item_id),
                 item,
                 price,
+                currency,
                 listed_at: now,
                 expires_at: now.saturating_add(cat.market.list_ms()),
             };
             let id: i64 = sqlx::query_scalar(
                 "INSERT INTO market_listings (seller_id, seller_name, category, item_id, qty, durability, plus,
-                     element, quality, roll, price, listed_at, expires_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id",
+                     element, quality, roll, price, currency, listed_at, expires_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id",
             )
             .bind(seller)
             .bind(&l.seller)
@@ -215,6 +232,7 @@ impl MarketStore for PgStore {
             .bind(item.quality as i16)
             .bind(item.roll as i64)
             .bind(big(price))
+            .bind(currency as i16)
             .bind(big(now))
             .bind(big(l.expires_at))
             .fetch_one(&mut *tx)

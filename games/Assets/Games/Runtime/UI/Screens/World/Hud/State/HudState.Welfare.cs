@@ -31,6 +31,8 @@ namespace Games.UI.Screens
         }
 
         public List<Milestone> LevelUpMilestones = new List<Milestone>(), OnlineMilestones = new List<Milestone>();
+        /// <summary>Mốc tháng của Điểm danh (<see cref="Milestone.Need"/> = số ngày đã điểm danh); rỗng khi chưa có bảng của server.</summary>
+        public List<Milestone> MonthMilestones = new List<Milestone>();
         public int OnlineMinutes;
 
         public sealed class GiftCode
@@ -44,7 +46,8 @@ namespace Games.UI.Screens
         /// <summary>Ô nhập mã của tab Giftcode: lời kết quả, đang chờ, khoá nút.</summary>
         public readonly GiftCodeBox Gift = new GiftCodeBox();
         public List<Reward> CheckinRewards = new List<Reward>();
-        public int CheckinRewardIndex = -1;
+        /// <summary>Hiệu ứng xoay ô quà khi điểm danh được và ô quà vừa nhận (<c>sql.f</c>…<c>sql.k</c>; docs/app/hud-windows.md#điểm-danh-xoay-ô-quà).</summary>
+        public readonly CheckinSpin Spin = new CheckinSpin();
         public int CheckinYear = 2026, CheckinMonth = 11, CheckinMask, CheckinDaysInMonth = 30;
 
         public List<Milestone> FirstChargeMilestones = new List<Milestone>();

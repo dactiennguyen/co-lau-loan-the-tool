@@ -15,6 +15,39 @@ namespace Games.Core.Market
         public int Hours, FeePercent;
         public ulong MinPrice, MaxPrice;
         public int MaxListings;
+        /// <summary>Bán bằng Ken (giao thức 17; khác game gốc, chủ game chọn 13/12): bật hay không, giá Ken thấp nhất, cao nhất,
+        /// phí chợ Ken %. Phí đăng bán vẫn là <see cref="Fee"/> Xu.</summary>
+        public bool KenEnabled;
+        public ulong KenMinPrice, KenMaxPrice;
+        public int KenFeePercent;
+    }
+
+    /// <summary>
+    /// Tiền của một tin Chợ trời (giao thức 17; game-server/docs/rules/market.md#bán-bằng-ken): mã trong gói như server
+    /// (<c>wallet::Currency as u8</c>): 0 Xu, 2 Ken. Luật trên máy (khoảng giá, phí chợ, xếp) như server.
+    /// </summary>
+    public static class MarketCurrency
+    {
+        public const int Xu = 0, Ken = 2;
+
+        /// <summary>Mã rao bán được (Xu, Ken).</summary>
+        public static bool Valid(int currency) => currency == Xu || currency == Ken;
+
+        /// <summary>Khoảng giá cả lần đăng của tiền <paramref name="currency"/> theo luật server gửi.</summary>
+        public static (ulong min, ulong max) Range(MarketInfo info, int currency) =>
+            currency == Ken ? (info.KenMinPrice, info.KenMaxPrice) : (info.MinPrice, info.MaxPrice);
+
+        /// <summary>Giá trong khoảng (gồm hai đầu); khoảng chưa có (max 0) thì chỉ cần giá ≥ 1.</summary>
+        public static bool InRange(long price, long min, long max) => price >= System.Math.Max(1, min) && (max <= 0 || price <= max);
+
+        /// <summary>Số chữ số tối đa của ô giá: số chữ số của giá cao nhất (ít nhất 1, nhiều nhất 13 như ô giá Xu).</summary>
+        public static int Digits(long max) => max <= 0 ? 13 : System.Math.Min(13, System.Math.Max(1, max.ToString().Length));
+
+        /// <summary>Phí chợ làm tròn xuống, như <c>MarketRules::fee</c>.</summary>
+        public static long Fee(long price, int percent) => price <= 0 || percent <= 0 ? 0 : (long)((decimal)price * percent / 100m);
+
+        /// <summary>Khoá xếp theo giá như server: tin Xu trước rồi tin Ken (mã tiền tăng), hai loại không so với nhau.</summary>
+        public static int SortGroup(int currency) => currency == Ken ? 1 : 0;
     }
 
     /// <summary>Một món trên chợ (MarketPage).</summary>
@@ -27,8 +60,10 @@ namespace Games.Core.Market
         public Quality Quality;
         /// <summary>Độ bền tối đa 0: món không có độ bền.</summary>
         public uint Durability, MaxDurability;
-        /// <summary>Giá cả lần đăng (Xu), hết hạn lúc (ms Unix).</summary>
+        /// <summary>Giá cả lần đăng (bằng <see cref="Currency"/>), hết hạn lúc (ms Unix).</summary>
         public ulong Price, ExpiresAt;
+        /// <summary>Tiền của giá: <see cref="MarketCurrency.Xu"/> hay <see cref="MarketCurrency.Ken"/> (giao thức 17).</summary>
+        public int Currency;
         /// <summary>Chỉ số món (<see cref="ItemStatLines"/>): (mã it0, tổng).</summary>
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
@@ -83,13 +118,14 @@ namespace Games.Core.Market
             return v;
         }
 
-        /// <summary>MarketSell 92: <c>u8 ô túi, u16 số lượng, u64 giá (Xu, cả lần đăng)</c>.</summary>
-        public static byte[] Sell(int slot, int quantity, ulong price) => new PacketWriter().U8(slot).U16(quantity).U64(price).ToArray();
+        /// <summary>MarketSell 92: <c>u8 ô túi, u16 số lượng, u64 giá (cả lần đăng), u8 tiền</c> (0 Xu, 2 Ken; byte tiền từ giao thức 17).</summary>
+        public static byte[] Sell(int slot, int quantity, ulong price, int currency = MarketCurrency.Xu) =>
+            new PacketWriter().U8(slot).U16(quantity).U64(price).U8(currency).ToArray();
 
-        public static (int slot, int quantity, ulong price) Sell(byte[] payload)
+        public static (int slot, int quantity, ulong price, int currency) Sell(byte[] payload)
         {
             var r = new PacketReader(payload);
-            var v = (r.U8(), r.U16(), r.U64());
+            var v = (r.U8(), r.U16(), r.U64(), r.U8());
             r.End();
             return v;
         }
@@ -106,7 +142,8 @@ namespace Games.Core.Market
         }
 
         /// <summary>MarketInfo 90: <c>u8 n, n × {u8 mục, str tên, u32 số món}, str luật, u64 phí, u16 giờ, u8 phí chợ %, u64 giá thấp nhất,
-        /// u64 giá cao nhất, u8 số món đang bán tối đa</c>.</summary>
+        /// u64 giá cao nhất, u8 số món đang bán tối đa, u8 bật bán Ken, u64 giá Ken thấp nhất, u64 giá Ken cao nhất, u8 phí chợ Ken %</c>
+        /// (4 trường Ken từ giao thức 17).</summary>
         public static MarketInfo Info(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -119,6 +156,10 @@ namespace Games.Core.Market
             info.MinPrice = r.U64();
             info.MaxPrice = r.U64();
             info.MaxListings = r.U8();
+            info.KenEnabled = r.U8() != 0;
+            info.KenMinPrice = r.U64();
+            info.KenMaxPrice = r.U64();
+            info.KenFeePercent = r.U8();
             r.End();
             return info;
         }
@@ -128,12 +169,12 @@ namespace Games.Core.Market
             var w = new PacketWriter().U8(info.Categories.Count);
             foreach ((int id, string name, uint count) in info.Categories) w.U8(id).Str(name).U32(count);
             return w.Str(info.Rules).U64(info.Fee).U16(info.Hours).U8(info.FeePercent).U64(info.MinPrice).U64(info.MaxPrice).U8(info.MaxListings)
-                .ToArray();
+                .U8(info.KenEnabled ? 1 : 0).U64(info.KenMinPrice).U64(info.KenMaxPrice).U8(info.KenFeePercent).ToArray();
         }
 
         /// <summary>MarketPage 91 (S2C): <c>u8 mục, str tên mục, u16 số trang, u16 trang, u8 n</c>, mỗi món <c>u64 mã tin, u32 mã vật phẩm,
-        /// str tên, str người bán, u16 số lượng, u8 cấp cường hoá, u8 hệ, u8 phẩm chất, u32 độ bền, u32 độ bền tối đa, u64 giá, u64 hết hạn
-        /// lúc</c> + chỉ số món (<see cref="ItemStatLines"/>).</summary>
+        /// str tên, str người bán, u16 số lượng, u8 cấp cường hoá, u8 hệ, u8 phẩm chất, u32 độ bền, u32 độ bền tối đa, u64 giá, u8 tiền
+        /// (0 Xu, 2 Ken; từ giao thức 17), u64 hết hạn lúc</c> + chỉ số món (<see cref="ItemStatLines"/>).</summary>
         public static MarketPageData PageData(byte[] payload)
         {
             var r = new PacketReader(payload);
@@ -142,7 +183,7 @@ namespace Games.Core.Market
                 p.Rows.Add(new MarketListing
                 {
                     Id = r.U64(), ItemId = r.U32(), Name = r.Str(), Seller = r.Str(), Quantity = r.U16(), Plus = r.U8(), Element = r.U8(),
-                    Quality = (Quality)r.U8(), Durability = r.U32(), MaxDurability = r.U32(), Price = r.U64(), ExpiresAt = r.U64(),
+                    Quality = (Quality)r.U8(), Durability = r.U32(), MaxDurability = r.U32(), Price = r.U64(), Currency = r.U8(), ExpiresAt = r.U64(),
                     Stats = ItemStatLines.Read(r),
                 });
             r.End();
@@ -154,7 +195,7 @@ namespace Games.Core.Market
             var w = new PacketWriter().U8(p.Category).Str(p.Name).U16(p.Pages).U16(p.Page).U8(p.Rows.Count);
             foreach (MarketListing l in p.Rows)
                 ItemStatLines.Write(w.U64(l.Id).U32(l.ItemId).Str(l.Name).Str(l.Seller).U16(l.Quantity).U8(l.Plus).U8(l.Element).U8((int)l.Quality)
-                    .U32(l.Durability).U32(l.MaxDurability).U64(l.Price).U64(l.ExpiresAt), l.Stats);
+                    .U32(l.Durability).U32(l.MaxDurability).U64(l.Price).U8(l.Currency).U64(l.ExpiresAt), l.Stats);
             return w.ToArray();
         }
 

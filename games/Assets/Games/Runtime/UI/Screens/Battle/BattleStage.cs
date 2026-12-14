@@ -17,6 +17,7 @@ namespace Games.UI.Screens
         readonly RectTransform _center, _rightEdge;
         readonly Image _background;
         readonly string _backgroundKey;
+        readonly bool _tinted = true;
         readonly RectTransform _panelFill;
         readonly System.Collections.Generic.List<Image> _tiles = new System.Collections.Generic.List<Image>();
         Image _stripMid, _stripLeft, _stripRight;
@@ -74,6 +75,13 @@ namespace Games.UI.Screens
             root = _center;
             _backgroundKey = BattleViewSpec.BackgroundFor(_portrait, start != null && start.Arena);
             _background = UiKit.Img(root, "Background", UiArt.Battle, _backgroundKey, 0, 0);
+            // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
+            Sprite scene = start != null ? BattleSceneArt.ForMap(start.Map)?.For(_portrait) : null;
+            if (scene != null)
+            {
+                _background.sprite = scene;
+                _tinted = BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(start.Map));
+            }
             if (_portrait)
             {
                 _panelFill = UiKit.Node(root, "Panel Fill");
@@ -133,7 +141,8 @@ namespace Games.UI.Screens
         {
             if (!_portrait)
             {
-                Vector2 art = BattleArt.Load() != null ? BattleArt.Load().Size(_backgroundKey) : new Vector2(width, height);
+                // Chỉ dùng tỉ lệ hai cạnh, nên cỡ điểm ảnh của cảnh riêng cũng được.
+                Vector2 art = _background.sprite != null ? _background.sprite.rect.size : new Vector2(width, height);
                 (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
                 UiKit.Box(_background.rectTransform, gx, gy, gw, gh);
                 return;
@@ -291,7 +300,7 @@ namespace Games.UI.Screens
 
         public void Present(float alpha)
         {
-            TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, true));
+            TintBackground(DayNight.BackdropTint(GameClock.UtcNowMs, HudPrefs.TimeOfDay, _tinted));
             Board.Present(alpha);
             foreach (SidePanelView p in _panels) p.Present();
             Sparks.Present();

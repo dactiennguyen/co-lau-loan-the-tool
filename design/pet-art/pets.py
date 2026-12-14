@@ -296,3 +296,41 @@ SPECS = {
         states=['stand0', 'blink', 'sleep', 'move', 'jump', 'fly', 'hang'],
     ),
 }
+
+# 12/12: thú mới, chỉ vẽ dáng đứng (ai/<khoá>/<bản>/: Codex vẽ -> Codex đồ lại sạch -> v3.cel tô mảng; stand3.py).
+# Thêm sau, không sửa mục ở trên. Kim Quy làm lại theo khuôn Chồn 9300 (mục 'kim_quy' cũ ở trên khuôn Slime, bản nháp 07/12
+# bị chê): mục mới cùng khoá đè lên mục cũ. Vòng 2 (12/12): chủ game bỏ Thần Ưng / Phượng Hoàng (game đã có chim Linh Điểu),
+# thay bằng 4 con thú đi (mã tạm 9316–9319; 9313/9314 vẫn là chỗ của món 628/629). Bản chim cũ: gear-art-drafts/pet-birds-1212.
+_STAND_ONLY = dict(ref_detail='', detail_lines='', line='a dark shade of the local fill colour', sharp=(1, 60, 2))
+_WALKER = dict(
+    _STAND_ONLY, base=9300,
+    eye='big round shiny eyes with a dark iris and one big and one small white catchlight',
+    pose='standing on four short legs like the weasel, the same width and height, head on the RIGHT side;',
+    grain_max=5.0, s_max=0.66,
+    states=['stand0', 'stand1', 'rest0', 'move', 'jump', 'fly', 'hang'],
+    ext_fix=(66, 76, 80, 32),       # như Thần Long 9311 (cùng khuôn Chồn)
+    ground=True,
+    hang=[23],
+)
+SPECS.update({
+    'kim_quy': dict(
+        _WALKER, id=9315, name='Kim Quy', prompt_name='Kim Quy, the golden spirit turtle',
+        desc='Kim Quy, a baby golden spirit turtle of the Ho Guom legend (see ai/kim_quy/<variant>/prompt.txt).',
+    ),
+    'nghe': dict(
+        _WALKER, id=9316, name='Nghê', prompt_name='Nghe, the Vietnamese guardian lion-dog',
+        desc='Nghe, a chibi Vietnamese guardian lion-dog (see ai/nghe/<variant>/prompt.txt).',
+    ),
+    'voi': dict(
+        _WALKER, id=9317, name='Voi chiến', prompt_name='Voi Chien, the baby war elephant',
+        desc='Voi Chien, a chibi baby war elephant of the Hai Ba Trung legend (see ai/voi/<variant>/prompt.txt).',
+    ),
+    'ngua_giong': dict(
+        _WALKER, id=9318, name='Ngựa sắt Gióng', prompt_name='Ngua Sat Giong, the iron horse of Saint Giong',
+        desc='Ngua Sat Giong, a chibi iron horse with a flame mane (see ai/ngua_giong/<variant>/prompt.txt).',
+    ),
+    'ho_ly': dict(
+        _WALKER, id=9319, name='Hồ ly', prompt_name='Ho Ly, the fox spirit',
+        desc='Ho Ly, a chibi fox spirit with several tails (see ai/ho_ly/<variant>/prompt.txt).',
+    ),
+})

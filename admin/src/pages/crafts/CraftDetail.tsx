@@ -7,6 +7,8 @@ import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { craftPerSuccess } from '@/lib/odds'
 import { GAME } from '@/theme'
 import type { CraftDef, CraftOutput, EquipSlotName } from '@/types'
+import { withoutRoll } from '@/lib/fixedLines'
+import { FixedLinesEditor } from './FixedLines'
 import { OutputOddsEditor, setOutputItems } from './OutputOdds'
 import { LockOddsEditor, QualityOddsEditor, qualityShares, rollsQuality, setLock, setOdds } from './QualityOdds'
 
@@ -61,10 +63,16 @@ function OutputEditor({ value, onChange }: { value: CraftOutput; onChange: (v: C
       )}
       {!random && (
         <Space size={6}>
-          <Switch size="small" aria-label="Bốc hệ và chỉ số" checked={!!value.roll} onChange={(roll) => onChange({ ...value, roll, qty: roll ? 1 : value.qty })} />
+          <Switch
+            size="small"
+            aria-label="Bốc hệ và chỉ số"
+            checked={!!value.roll}
+            onChange={(roll) => onChange(roll ? { ...value, roll, qty: 1 } : withoutRoll(value))}
+          />
           <Typography.Text type="secondary">Bốc hệ, chỉ số, phẩm chất như trang bị ngẫu nhiên</Typography.Text>
         </Space>
       )}
+      {!random && value.roll && <FixedLinesEditor value={value} onChange={onChange} />}
       <IntInput aria-label="Số lượng ra" prefix="×" min={1} max={QTY_MAX} width={110} value={value.qty} onChange={(qty) => onChange({ ...value, qty })} />
       {random && <Hint>Một trang bị ngẫu nhiên của ô đó có đúng cấp mặc này (không tính món cố định), hệ ngẫu nhiên.</Hint>}
     </Space>

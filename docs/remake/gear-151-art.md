@@ -232,6 +232,8 @@ bậc 101 × 1,3 (tấn công 29–49, 3 dòng phụ thuộc tính / phòng th�
 (`game-server/docs/rules/items.md#chỉ-số-riêng-từng-món`). Có được qua công thức **Vũ khí Bậc IV** (`[[craft]]` 23) ở Pháp
 sư: cấp 151, 48 Quặng Bậc 3 + 48 Gỗ Bậc 3, 300.000 Xu, ra ngẫu nhiên 1 trong 6 món, Quý / 10% Sử Thi
 (`game-server/docs/rules/craft.md`); admin sửa được ở màn Chế tạo (khối Bậc IV). Còn lại: deploy server + Game publish.
+Từ 12/12 (chủ game chốt): nguyên liệu đổi sang Bậc 4 (Quặng 601, Gỗ 607), và công thức chỉ ra 5 món, bỏ Bảo Liên Đăng 739
+(món vẫn giữ, admin vẫn tặng được).
 
 Mỗi thư mục chỉ giữ hình chọn, tấm (`sheet/out`), wfx, icon, `mirror_out/board_unity.png`,
 `anim.gif` và script; bản nháp để ngoài repo ở `/Volumes/D/TEST/gear-art-drafts/`.
@@ -398,9 +400,8 @@ thật: cả 6 nhân vật đúng ở M24 (+16 băng) và M1 (`ai/bang_long/mirr
 còn 123 tấm (4 dòng mới của Long Khải) và 360 icon (`i352`–`i359`). Muốn cài lại: đặt `icon0` cho bộ trong `sets.py` rồi
 chạy `install_set151.py`.
 
-**Chưa làm, chủ game làm sau:** 8 món của Long Khải trong `data/items.json` (tên, loại, `graphic` = tấm, icon, cấp 151, giới tính, hệ),
-chỉ số, công thức Bậc IV, rồi deploy server + Game publish. Nhẫn, dây chuyền, giày chỉ có icon (giày trên người là của
-tấm áo).
+**Món, chỉ số, công thức Bậc IV:** đã làm cho cả 6 bộ (món 750–797), xem [mục 8.5](#85-ngoài-plan-vẽ-món-chỉ-số-công-thức-đã-làm).
+Nhẫn, dây chuyền, giày chỉ có icon (giày trên người là của tấm áo).
 
 ## 8. Plan 4 bộ khác màu (09/12)
 
@@ -479,7 +480,7 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   `games/`, giữ hình ở `design/`.
 - Đã chốt 09/12: dáng đứng Hỏa Phượng lần 2, Dạ Liên lần 2, Lạc Hồng lần 3 (cổng 1); 12 tấm (cổng 2) và 24 icon (cổng 3)
   duyệt cả, chép vào game.
-- Còn mở: tên chính thức của từng bộ và từng món.
+- Tên món: project đặt "loại món + tên bộ" (mục 8.5); chủ game đổi được trong `data/items.json` + `world.toml`.
 
 ### 8.4a Kết quả (09/12)
 
@@ -529,6 +530,120 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   Mỗi lưới có thể ra ở lần Codex khác nhau (hết lượt giữa chừng), nên dựng bằng `build.py <bộ> <lớp> <giới> <lần g1>
   g2=<lần> …`. Bản màu điểm v2 cất ở `/Volumes/D/TEST/gear-art-drafts/set151_v2/`.
   Bộ sau: từ đầu ghi mảng tối lớn (25–30 %) và giới hạn số ngọc vào thiết kế, đo bảng trên trước khi đưa duyệt.
+- **Làm sạch ở cỡ to (13/12, chủ game thấy đồ 151 mờ).** Nguyên nhân đo được: quầng tím nhạt của Codex thành viền nửa
+  trong suốt; viền mảnh cùng màu mảng; vân nhỏ thu 6 lần thành lổn nhổn; nón/áo tô viền *sau khi* thu (viền nhoè 1 điểm).
+  Nén GPU chỉ phụ (cả 30 tấm đã để RGBA32). Sửa không vẽ lại, không đổi hình: `clean151.py` (cần numpy, chạy bằng
+  `/opt/homebrew/bin/python3.13`) bỏ quầng, lọc trung vị, tô viền tối ở cỡ to rồi mới thu một lần.
+  - Nón/áo: `set151/build.py` gọi `clean151.clean(..., **SHEET)` trên hình cỡ lớn từng khung (viền 2 điểm × 0,32 như
+    `outline.darken` cũ). Lưới Codex không nằm trong repo: lấy ở `/Volumes/D/TEST/gear-art-drafts/<thư mục>/sheet/…`
+    (dựng lại bằng cách cũ khớp từng điểm ảnh 24 tấm trong game). Độ "tối" giữ như cũ, độ lổn nhổn (chênh điểm cạnh
+    nhau) giảm khoảng 20 %.
+  - Vũ khí: sau `frames.py` chạy `clean151.py weapon ai/<món>` (khung gốc giữ ở `sheet/raw/`, dấu md5 ở
+    `raw/cleaned.json` nên chạy lại không làm sạch chồng), rồi `pack.py`. Viền 1,2 điểm × 0,4 (viền 2 điểm làm Nhuyễn
+    Tiên, Phán Quan Bút đen đi rõ).
+  - Cài: chỉ chép `<tấm>.png` + `.meta.bytes` (đừng dùng `install_weapons.py` cho việc này: nó ghi lại `.png.meta`
+    theo 89100, mất cài đặt không nén), rồi `npm run export:characters`.
+- **Nhật Nguyệt Luân cầm ngược khi bay (13/12).** Khung 1 (chạy, bay, lao) và 13 của khuôn quạt 400300: affine trong
+  `wfx_400399` có lật gương và đưa khoen vàng (chỗ tay) của khung 0 tới đầu quạt. Quạt gần đối xứng nên khuôn không lộ,
+  vòng có cán dài thì tay nắm vòng, cán chĩa ra sau. `ai/nhat_nguyet_luan/affine_fix.json` thay hai affine bằng phép xoay
+  quanh khoen (đo khoen + mũi quạt trên khung khuôn, tỉ lệ 0,86 = căn |det| affine cũ); `frames.py` và `gear_wfx.build`
+  cùng đọc file này nên hiệu ứng hệ (`wfx_89699`) bám đúng vòng. Đã soát mọi khung của 6 vũ khí với khuôn: 5 món khuôn
+  kiếm 89100 đúng chiều cả 16 khung, Nhật Nguyệt Luân đúng cả 17 khung sau khi sửa.
+- **Yển Nguyệt lưỡi lên khi đứng có cánh (13/12, chủ game chọn, khác gốc).** Đứng có cánh = khung nhảy bước 1 (khung 7);
+  khuôn Tiên Kiếm chĩa mũi xuống như mọi kiếm gốc (cả Đao Thần Long 89300), đại đao dài nhìn như cầm ngược.
+  `ai/yen_nguyet/affine_fix.json` thay affine khung 7 bằng affine khuôn xoay 180° quanh đầu cán (chỗ tay); `frames.py`
+  đọc file này như Nhật Nguyệt Luân. Dựng lại: `frames.py` → `clean151.py weapon` → `pack.py` → `scripts/wfx_elements.py`
+  (tự gọi `gear_wfx.build`, rồi vẽ lại ảnh hệ), cài `.png` + `.meta.bytes` + 5 trang wfx + `wfx_encode.ts`, rồi
+  `export:characters` và `export-character-fx.ts`. Chạy lại khi chưa có file sửa thì ra đúng từng điểm tấm cũ.
+- **Nón 151 to hơn nón 101 (13/12).** Đo ở dáng đứng: nón 101 nhô trên mặt 40–72 điểm, nón 151 67–95 điểm, diện tích
+  nón nhiều hơn 30–50 % (áo chỉ hơn 3 %, vũ khí bằng nhau). Thu đều cả nón 80 % thì không được: nón 151 vẽ liền tóc,
+  tóc nhỏ hơn đầu, lộ da đầu và tai lúc chạy, quay lưng. `set151/build.py` (`pull_top`, `HAT_KEEP` 40, `HAT_PULL` 0,7)
+  giữ nguyên mọi thứ trong 40 điểm quanh tâm mặt (tâm mặt lấy từ tấm mặt 60300/60100 ở bước đầu tiên dùng khung đó),
+  phần xa hơn kéo về phía đầu còn 70 % khi thẳng lên, ngang tai không kéo. Làm ở cỡ to trước clean, thu một lần. Kết
+  quả: đỉnh nón 53–73 điểm trên mặt (ngang nón 101 cao nhất), diện tích giảm ~22 %. Mức 0,7 cố định này sau đó được
+  thay bằng mức kéo từng khung (mục "Nón cùng cỡ nón 101" bên dưới): soát lại thì bản 0,7 vẫn hở một vệt da đầu sau
+  vương miện ở a0s0, a1, a3s1, a6.
+- **Sửa độ khớp áo / nón với thân (13/12, lưới `g9a`).** Lúc đứng có cánh (nhảy bước 1) và bay (chạy bước 0), áo có
+  nắm tay da trần hoặc tay rời khỏi ống tay (Lạc Hồng nữ), nón có lọn tóc bên đứng xa má, hở da đầu (Hỏa Phượng). Lưới
+  cũ chỉ có lớp khuôn đứng một mình nên Codex không biết thân nằm đâu. `set151/armfix_grid.py <bộ> <ao|non> <nam|nu>
+  g9a <khung>` đặt ô Codex cũ lên bóng thân 99000 tô một màu khoá (xanh lam #00FFFF, riêng Long Khải xanh lá #00FF00
+  vì áo nó có xanh lam), với nón thêm vùng mặt màu khoá đậm hơn. Prompt `prompts/armour_arms.txt` (cổ áo giữa dưới
+  đầu, tay áo ôm tay, tay bị che vẽ thành găng màu áo) và `prompts/hat_fit.txt` (tóc và phần bên ôm đầu, không hở da
+  đầu, chừa vùng mặt, giữ mào). `grid_lay.json` ghi `under` / `under2`; `build.py` bỏ màu đó (`key_flood`) trước khi
+  dựng. Khung: áo 2 và 13 (khuôn 74x00/78x00: chạy bước 0 → 2, nhảy bước 1 → 13); nón nam 0 và 1 (khung 5 của nhảy
+  bước 1 suy từ khung 0), nón nữ 0, 1 và 7 (khuôn nón nữ cũng là 94300: nhảy bước 1 là khung 5 suy từ khung 0, khung 7 là quay lưng). Cả 24 lớp mỗi lưới một lần Codex, ảnh trong
+  gear-art-drafts như các lưới khác; đã dựng lại, so ở cỡ thật và cài vào games/.
+- **Nón cùng cỡ nón 101: mắt, chiều cao, da đầu (13/12).** Sau `g9a`, tóc mái nhiều nón vẫn che mắt (Lạc Hồng nam
+  a3, a6; nữ lúc chạy; lúc quay người), mào cao hơn nón 101 tới 32 điểm. Đo từng bước so với 3 nón 101 (94300/94100/94000,
+  98300/98100/98000): phần mắt + miệng của tấm mặt bị nón che, đỉnh nón, điểm thân phía trên mắt mà nón không che.
+  Chủ game chọn: đỉnh nón không cao hơn đỉnh nón 101 cùng bước quá 10 điểm, không che mắt hơn 101, không lộ da đầu.
+  - Tóc mái (`g9b`, `armfix_grid.py ... mat`, prompt `hat_fringe.txt`): phần mặt mà nón 101 cùng bước để lộ được tô màu
+    mặt đè lên nón (như khoét sẵn chỗ mắt), Codex vẽ lại mép tóc mái quanh đó. 10 lưới: Long Khải nam 3, nữ 1–3; Hỏa
+    Phượng nam 2–3, nữ 1; Dạ Liên nữ 2; Lạc Hồng nam 0–2, nữ 2–3; Nhật Nguyệt nữ 1–3; Âu Cơ nam 2–3, nữ 3.
+  - Kéo từng khung (`build.py` `hat_pull`): mức kéo tính riêng mỗi khung để đỉnh xuống `đỉnh 101 − HAT_TOP_PAD` (10),
+    nhưng không lộ thêm da đầu quá `SCALP_TOL` so với không kéo (tìm nhị phân). Thử hai vùng giữ: 40 điểm quanh tâm mặt
+    (kéo tới 35 %) và tới đỉnh đầu + 4 (chỉ nén mào, tới 60 %); lấy bản đỉnh thấp hơn. Khung không thấy mặt (quay lưng)
+    lấy tâm đầu từ đỉnh thân 99000. Đã thử và bỏ: ép khít khung nón 101 (nón méo, tóc mái vẫn che mắt), thu đều cả nón
+    (lộ đầu trọc), nén mào tới 35 % cho bằng đúng 101 (búp sen, lông, cánh bẹp hẳn).
+  - Mào quá cao (`g9c`, `armfix_grid.py ... cap`, prompt `hat_crest.txt`): nền trên `đỉnh 101 + 10` tô xanh lam
+    #0000FF (`under3`, `build.py` bỏ đi), Codex vẽ mào gọn hơn cùng chi tiết để cả nón nằm dưới dải. Dạ Liên nam 0–3, 7;
+    Lạc Hồng nam 0–3, nữ 0, 2, 3, 7; Lạc Hồng nam khung quay lưng 7 thêm `g9d` với `cap=-14` cho chùm lông gọn bằng
+    phía trước. Lần đầu dải đặt đúng đỉnh 101 thì Codex bỏ gần hết búp sen, lông còn vài cọng: không dùng.
+  - Kết quả cả 12 nón so với 101: che mắt hơn nhiều nhất +10 điểm phần trăm (Âu Cơ nam lúc chạy; trước là tới +82),
+    đỉnh cao hơn tối đa ~10 điểm (nữ lúc chạy a1s1/a1s4 nón 101 có khung tóc bay riêng nên so lệch thêm, mặt không
+    nhún), không bước nào lộ da đầu. `build.py` tự lấy `codex_*.png` ở gear-art-drafts khi thư mục lưới không có; dựng
+    lại 24 tấm từ repo ra đúng từng byte bản đã cài vào games/.
+- **Áo che miệng (lưới `g9e`–`g9h`).** Lông vai và cổ áo của áo nam Hỏa Phượng, Long Khải, Lạc Hồng che miệng và cằm
+  ở các khung chưa từng sửa (a4, a6, a8, a9 = khung 14–16, 21–23, 25, 26). Đo: phần mặt mà tổ hợp 101 cùng bước để lộ
+  nhưng áo 151 che (nón 151 không che); trước khi sửa tới 184 điểm (Hỏa Phượng a6s1), áo nữ nhiều nhất 17.
+  - `armfix_grid.py <bộ> ao <giới> <lưới> <khung> mat` (prompt `armour_face.txt`): vẽ bóng mặt dưới áo, phần mặt mà áo
+    101 (74300 / 78300) để lộ tô đè lên áo bằng màu cấm `KEEP` (`under3`; mặc định xanh lam #0000FF, Long Khải đỏ
+    #FF0000 vì áo nó xanh lam). Codex vẽ lại phần áo chạm vùng đó cho dừng dưới và cạnh nó. Lần đầu chỗ khoét tô màu mặt
+    (`g9e`/`g9f`) thì Codex vẫn để đầu lông đè miệng: không dùng màu mặt cho chỗ khoét áo.
+  - `grid_lay.json` của lưới này có `keep_edge`: `build.py` `keep_edge` kẻ viền (màu viền tối nhất của chính áo, 3 điểm
+    ở cỡ lưới) dọc mép áo chỗ vùng cấm cắt, vì Codex chừa đúng mép màu cấm nên mép đó trơn không viền; và trả lại lỗ kín
+    nhỏ (≤ 250 điểm) do bước bỏ bóng thân / bóng mặt ăn mất (ngọc xanh thắt lưng Hỏa Phượng trùng màu bóng cyan hoặc màu
+    mặt). Chỉ lưới có cờ này mới qua bước đó, các tấm khác dựng lại không đổi.
+  - Lưới: Hỏa Phượng nam `g9g` (14, 15, 16, 21, 22) + `g9h` (23, 25, 26); Long Khải nam `g9g` (15, 16, 21, 23, 26);
+    Lạc Hồng nam `g9g` (21, 22, 25). `g9e`/`g9f` là lần thử màu mặt, bị lưới sau đè. Kết quả: cả ba áo về 0 ở mọi khung đã
+    sửa; còn lại a3s0 bộ nào cũng ~20–25 điểm (kể cả bộ chưa đụng) và a2s1 Dạ Liên/Âu Cơ ~30, chưa sửa. Đã cài vào games/.
+- **Áo lệch mặt: cổ áo, vai áo trồi lên má, cằm (lưới `g9i`/`g9j`, chế độ `head`).** So với áo 101 thì lọt (áo 101 có
+  bao tay rồng che má theo thiết kế), nhưng trong game nhìn áo với mặt lệch nhau. Đo tuyệt đối: `head_mask` = phần da
+  đầu của thân 99000 (mỗi hàng lấy dải da liền chứa tâm mặt, từ đỉnh tới cằm; dưới hàng rộng nhất của nửa trên không
+  rộng hơn hàng trên, 8 điểm sát cằm thu 2 điểm mỗi hàng) hợp lớp mặt; trừ nón 151 của bộ; đếm điểm áo đè lên. Trước
+  khi sửa tới 425 điểm (Long Khải nam a4s1).
+  - `armfix_grid.py <bộ> ao <giới> <lưới> <khung> head`: như `mat` nhưng vùng cấm là `head_mask` trừ nón 151 của bộ,
+    prompt `armour_face.txt`, có `keep_edge`.
+  - Lưới: nam Long Khải `g9i` (8, 11, 12, 14, 15) + `g9j` (16, 21, 22, 23, 26), Hỏa Phượng `g9i` (8, 11, 12, 14, 15) +
+    `g9j` (16, 21, 22, 25, 26), Dạ Liên `g9i` (8, 15, 16, 22, 24) + `g9j` (25, 26), Lạc Hồng `g9i` (8, 11, 12, 16, 21) +
+    `g9j` (22, 25, 26), Nhật Nguyệt `g9i` (8, 12, 15, 16, 25), Âu Cơ `g9i` (8, 15, 16, 25); nữ (thư mục Long Khải
+    `a_ao_nu`) `g9i`: Long Khải (8), Hỏa Phượng (8, 25), Dạ Liên (8, 22, 25), Lạc Hồng (8, 15, 16, 21, 25), Nhật Nguyệt
+    (25), Âu Cơ (8, 15, 16, 25).
+  - Kết quả: mọi khung đã sửa về ≤ 160 điểm, phần còn là đường viền sát mép cằm. Không sửa: a1 (khung 2–7, đi) và a2s1,
+    a2s2 (khung 9, 10, quay người): phần đè là cổ áo ở gáy, sau tai, hoặc tay áo chắn ngang lúc quay như áo 101.
+  - `keep_edge` thêm bước dọn vệt màu khoá kẹt giữa áo (Codex để lại vài điểm màu bóng thân cyan / xanh lá trong áo, có
+    khi bị bước trả ngọc trả lại): vệt gần màu khoá trong vùng mặt / vùng cấm của `grid_in` (nở 8 điểm) tô bằng màu áo kề
+    bên; bộ không có màu nào giống bóng thân (mọi bộ trừ Hỏa Phượng, `UNDER_ART`) thì tô ở đâu trong ô cũng được, kể cả
+    lỗ vừa trả lại. Sau bước này 12 tấm áo không còn điểm màu khoá nào mà tấm cũ không có.
+- **Nón Long Khải nữ: lọn tóc vắt qua mặt (lưới `a_non_nu/g9c`, `head` cho nón).** Ở khung nghiêng (khung nón 1, 2 =
+  đi, quay) lọn tóc trước vắt từ thái dương qua má xuống dưới cằm; lưới `mat` (g9a/g9b) chỉ khoét mắt nên Codex kẻ viền
+  quanh chỗ khoét, bỏ màu mặt xong thành "cửa sổ" viền xám ở mắt và miệng (lỗ kín 53, 70 điểm). `head` với nón: vùng cấm
+  = `head_mask` trừ mũ 101 cùng bước, giao nét mặt (mắt, miệng của lớp mặt) nở 6 điểm, prompt `hat_face.txt` bảo lọn
+  tóc rủ xuống bên mặt chứ không vắt ngang. Hai lần thử trước bỏ: vùng cấm cả mặt lộ dưới mũ 101 thì Codex xoá luôn tóc
+  hông (sau đầu lộ da như hói); cắt thẳng ở mép sau mắt thì tóc hông thành đường thẳng đứng. Kiểm lỗ kín mọi nón 151:
+  chỉ còn khe nhỏ giữa lọn tóc / trâm (≤ 36 điểm, mũ 101 nữ cũng có 7–12), Long Khải nữ khung 7 (quay lưng) khe 22
+  điểm là chỗ cổ lộ giữa hai đuôi tóc.
+- **Kiểm cả bộ 151 (13/12, sau khi cài):** mọi bước của 6 bộ × 2 giới, đặt cạnh 101 (nón che mắt, áo che mặt, áo đè
+  đầu, lỗ kín trong nón, điểm màu khoá sót). Còn lại đúng thiết kế: a2s1/a2s2 áo che mắt như áo 101 (101 nữ 66 điểm),
+  Dạ Liên / Âu Cơ nam a2s1 dải lụa trước cằm ~30 điểm.
+- **Độ nét (13/12):** 30 tấm 151 vẫn RGBA32 không nén, lọc điểm (filterMode 0). Quầng alpha mép ~1,1 điểm (101 gốc
+  ~1,7), viền ngoài tối hơn hẳn mảng; sửa vừa thân / mặt không làm mờ áo, chỉ khung quay lưng nón Dạ Liên / Lạc Hồng nam
+  bớt ~20 % tương phản trong mảng tóc. Thứ tự vẽ trong game là thân → mặt → nón → áo → vũ khí (`CharacterLook.Layers`):
+  bảng xem phải vẽ áo đè nón.
+- **Icon túi 6 vũ khí (13/12):** icon cũ thu thẳng từ `master.png`, viền mảnh hơn icon 101. `weapon_icon_clean.py` dựng
+  lại như `ai/<vk>/scripts/icon.py` (cùng góc / cỡ / dời, dò lại khớp từng điểm icon cũ), làm sạch ở ×6 bằng
+  `clean151.clean(**WEAPON)` rồi thu; trước đó lấp khe alpha nhỏ kín trong hình (khe giữa nét lông Phán Quan Bút thành vệt
+  tối nếu để nguyên). Ghi `items/i347–i351, i400` + `data/icons/*.webp`; icon nén ASTC như mọi icon khác.
 - **Hai bộ thêm (`sets.EXTRA151`, 09–10/12, đã cài vào games/)**: Nhật Nguyệt (đen sơn mài, bạc, vàng; khuôn Tử Thần
   94200; dáng đứng 2; tấm 95000 / 75000 / 99100 / 79000, icon i384–i391, đi với Nhật Nguyệt Luân 89600) và Âu Cơ (hạc
   ngà + hồng đào, lót nâu mận; khuôn Tiên 94000; dáng đứng 1; tấm 95100 / 75200 / 99200 / 79100, icon i392–i399; vũ
@@ -538,11 +653,31 @@ Bước 0–5 xong 09/12 (xem 8.4a); còn bước 6.
   tự đổi tên (`RENAME`: món 42 "Ken", 427, 430) và đặt cánh cấp 51 (`LEVEL`), nên chạy lại không làm mất Ken nữa; đừng
   trả `ItemCatalog.txt` về bản HEAD sau khi chạy. (Trước 09/12 lệnh này đổi "Ken" về "Lượng", phải trả file.)
 
-### 8.5 Ngoài plan vẽ (chủ game làm)
+### 8.5 Ngoài plan vẽ: món, chỉ số, công thức (đã làm)
 
-Món trong `data/items.json`: 6 bộ × 8 = 48 món đồ (icon liền nhau `i352`–`i399`, 8 icon mỗi bộ; chưa có món), tên chính
-thức, chỉ số, công thức, deploy server và phát hành Game.
+**Đã làm (chưa deploy):** 48 món đồ của 6 bộ: món 750–797 trong `data/items.json`, `ItemCatalog.txt` và `[[item]]` của
+`game-server/data/world.toml` (khối "Đồ 6 bộ cấp 151"). Món = 750 + 8 × bộ + ô, icon = 352 + 8 × bộ + ô, bộ theo thứ tự
+Long Khải, Hỏa Phượng, Dạ Liên, Lạc Hồng, Nhật Nguyệt, Âu Cơ, ô theo `SLOTS151` (Nón nam, Nón nữ, Áo nam, Áo nữ, Giày nam,
+Giày nữ, Nhẫn, Dây Chuyền). Tên "Nón / Áo / Giày / Nhẫn / Dây Chuyền + tên bộ" (nam nữ chung tên như "Nón Thần Long")
+[project đặt]. Nón, Áo mang số tấm của `sets.py` `new`; Giày, Nhẫn, Dây Chuyền `graphic` -1 như đồ 101. Cấp 151, hệ bit 1,
+độ bền 300, 5 búa như đồ 101.
 
-6 vũ khí đã thành món 11/12 (chưa deploy): 738–743, chỉ số bậc 151 và công thức Vũ khí Bậc IV (`[[craft]]` 23), xem
-[mục 5](#5-plan-5-vũ-khí-151-0612). Bậc IV hiện chỉ có Vũ khí; khi làm đồ của 6 bộ thì thêm `[[gear.kinds]]` bậc 151 cho ô
-đó (bảng +N bậc 151 đã có đủ 8 chỉ số) và công thức Bậc IV của ô đó, menu client tự hiện thêm nút.
+| Bộ | Món | Nón nam / nữ | Áo nam / nữ | Icon |
+|---|---|---|---|---|
+| Long Khải | 750–757 | 94400 / 98400 | 74400 / 78400 | i352–i359 |
+| Hỏa Phượng | 758–765 | 94700 / 98700 | 74700 / 78700 | i360–i367 |
+| Dạ Liên | 766–773 | 94800 / 98800 | 74800 / 78800 | i368–i375 |
+| Lạc Hồng | 774–781 | 94900 / 98900 | 74900 / 78900 | i376–i383 |
+| Nhật Nguyệt | 782–789 | 95000 / 99100 | 75000 / 79000 | i384–i391 |
+| Âu Cơ | 790–797 | 95100 / 99200 | 75200 / 79100 | i392–i399 |
+
+Chỉ số: `[[gear.kinds]]` bậc 151 cho Nón, Áo, Giày, Nhẫn, Dây chuyền = bậc 101 của ô đó × 1,3 (như vũ khí; bảng +N bậc 151 đã
+có đủ 8 chỉ số), [items.md](../../game-server/docs/rules/items.md#chỉ-số-riêng-từng-món). Công thức Bậc IV ở Pháp sư: Nón 24,
+Áo 25, Nhẫn 26, Giày 27, Dây chuyền 28 (48 + 48 nguyên liệu Bậc 4 cùng họ với Bậc III của loại đó, 300.000 Xu, cấp 151; ra món
+đúng giới), [craft.md](../../game-server/docs/rules/craft.md#công-thức); menu client tự hiện nút "Bậc IV (Lv 151)".
+
+6 vũ khí đã thành món trước đó: 738–743, công thức Vũ khí Bậc IV (`[[craft]]` 23), xem [mục 5](#5-plan-5-vũ-khí-151-0612).
+
+Còn lại: deploy server + admin + Game. Production có bản admin đè `gear` và `crafts` (thay cả mục của world.toml): sau deploy
+phải thêm 5 dòng `[[gear.kinds]]` bậc 151 và 5 công thức 24–28 vào hai bản đè đó, không thì bậc 151 và nút Bậc IV mới không
+có trên production.

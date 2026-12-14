@@ -2,6 +2,7 @@
 
 /usr/bin/python3 wire.py            xem sẽ đổi gì
 /usr/bin/python3 wire.py --write    ghi
+/usr/bin/python3 wire.py --write --icons --only=9319   chỉ gắn một thú (Hồ Ly 12/12)
 /usr/bin/python3 wire.py --write --icons   ghi cả icon túi (ai/icons/i343–i345.png, pet_icon.py) — chưa gắn, chờ duyệt
 
 - games/Assets/GameAssets/pets-wings/pet_<id>.png + .pet.bytes (+ .meta chép từ pet_9302, GUID mới cố định = md5 đường dẫn)
@@ -37,6 +38,10 @@ WIRE = [
          icon=344),
     dict(id=9312, key='kim_thiem', item=733, name='Thú cưng Kim Thiềm', equip='hp_pct = 3, defense_pct = 2, block = 1', new=True,
          desc='Thú cưng đồng hành, tăng sinh lực, phòng thủ và cản đòn.', icon=345),
+    # 12/12: Hồ Ly, bản vòng 5 B chủ game duyệt (newpet5.py); chỉ số project đặt, sửa được trong admin
+    dict(id=9319, key='ho_ly', out='ho_ly/r5/out', icon_src='ho_ly/r5/icon/icon_1.png', item=798,
+         name='Thú cưng Hồ Ly', equip='attack_pct = 2, hp_pct = 2, crit = 2', new=True,
+         desc='Thú cưng đồng hành, tăng sức tấn công, sinh lực và chí mạng.', icon=410),
 ]
 
 
@@ -44,14 +49,16 @@ def guid(path):
     return hashlib.md5(path.encode()).hexdigest()
 
 
-def main(write, icons=False):
+def main(write, icons=False, only=None):
     changes = []
     items_text = ITEMS.read_text(encoding='utf-8')
     world = WORLD.read_text(encoding='utf-8')
     extra = EXTRA.read_text(encoding='utf-8')
     for w in WIRE:
         n = w['id']
-        out = HERE / 'ai' / w['key'] / 'out'
+        if only and n not in only:
+            continue
+        out = HERE / 'ai' / w.get('out', w['key'] + '/out')
         # ảnh + .meta
         for ext, base_meta in (('png', 'pet_9302.png.meta'), ('pet.bytes', 'pet_9302.pet.bytes.meta')):
             dst = PW / f'pet_{n}.{ext}'
@@ -67,7 +74,7 @@ def main(write, icons=False):
             g = guid(f'items/i{ic}.png')
             meta = re.sub(r'guid: [0-9a-f]{32}', f'guid: {g}', (IT / 'i239.png.meta').read_text(), count=1)
             if write:
-                shutil.copyfile(HERE / 'ai' / 'icons' / f'i{ic}.png', IT / f'i{ic}.png')
+                shutil.copyfile(HERE / 'ai' / w.get('icon_src', f'icons/i{ic}.png'), IT / f'i{ic}.png')
                 (IT / f'i{ic}.png.meta').write_text(meta)
             changes.append(f'{(IT / f"i{ic}.png").relative_to(ROOT)} (+ .meta guid {g})')
         # CharacterExtraArt
@@ -123,4 +130,6 @@ def main(write, icons=False):
 
 
 if __name__ == '__main__':
-    main('--write' in sys.argv, '--icons' in sys.argv)
+    # --only 9319[,…]: chỉ gắn các mã này (thú cũ đã gắn, không chép lại)
+    only = {int(v) for a in sys.argv if a.startswith('--only=') for v in a[7:].split(',')}
+    main('--write' in sys.argv, '--icons' in sys.argv, only or None)

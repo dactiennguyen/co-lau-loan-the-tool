@@ -42,10 +42,10 @@ pub(crate) struct TemplateIn {
     #[serde(default)]
     #[schema(value_type = Vec<Vec<serde_json::Value>>)]
     items: Vec<GiftItem>,
-    /// Ngày đầu dùng được, `yyyy-MM-dd` giờ Việt Nam.
+    /// Lúc bắt đầu, `yyyy-MM-dd HH:mm` giờ Việt Nam (hay `yyyy-MM-dd`: từ 00:00); trống là dùng được ngay.
     #[serde(default)]
     from: Option<String>,
-    /// Ngày cuối còn dùng được (tính cả ngày đó).
+    /// Lúc kết thúc, `yyyy-MM-dd HH:mm` (hay `yyyy-MM-dd`: hết ngày đó); trống là vĩnh viễn.
     #[serde(default)]
     until: Option<String>,
     #[serde(default)]
@@ -141,6 +141,11 @@ fn code_out(c: BatchCode) -> CodeOut {
     }
 }
 
+/// Chuỗi trống là không đặt.
+fn blank(s: Option<String>) -> Option<String> {
+    s.map(|d| d.trim().to_string()).filter(|d| !d.is_empty())
+}
+
 /// Kiểm request; trả lô (chưa có mã) và độ dài phần ngẫu nhiên.
 pub(crate) fn check_create(
     cat: &game_core::data::Catalog,
@@ -163,7 +168,6 @@ pub(crate) fn check_create(
         }));
     }
     let t = r.template.clone();
-    let blank = |s: Option<String>| s.filter(|d| !d.trim().is_empty());
     let g = GiftCode {
         code: prefix,
         title: t.title.trim().to_string(),
@@ -330,6 +334,76 @@ pub(crate) async fn edit(
         &a,
         &actor,
         "gift_batch.edit",
+        Some(format!("gift_batch:{id}")),
+        request,
+        r,
+    )
+    .await
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct TimeReq {
+    /// Lúc bắt đầu, như `template.from`; không gửi, `null` hay trống là dùng được ngay.
+    #[serde(default)]
+    #[schema(example = "2026-12-14 20:00")]
+    from: Option<String>,
+    /// Lúc kết thúc, như `template.until`; không gửi, `null` hay trống là vĩnh viễn.
+    #[serde(default)]
+    #[schema(example = "2026-12-31 23:59")]
+    until: Option<String>,
+}
+
+/// Đổi lúc bắt đầu, kết thúc của một lô; mã, quà và người đã nhận giữ nguyên.
+#[utoipa::path(put, path = "/gift-batches/{id}/time", tag = "Thư và thông báo",
+    params(("id" = i64, Path, description = "Mã lô")),
+    request_body = TimeReq,
+    responses(
+        (status = 200, body = ApiResponse<BatchOut>),
+        (status = 400, description = "Sai dạng, hay bắt đầu không trước kết thúc", body = ApiErrorBody),
+        (status = 404, description = "Không có lô", body = ApiErrorBody),
+    ))]
+pub(crate) async fn set_time(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<i64>,
+    Body(req): Body<TimeReq>,
+) -> ApiResult<BatchOut> {
+    let req = TimeReq {
+        from: blank(req.from),
+        until: blank(req.until),
+    };
+    let mut request = serde_json::to_value(&req).unwrap_or_default();
+    let r = async {
+        let mut problems = Vec::new();
+        gc::time_problems(
+            &game_i18n::vi(&AdminText::Batch),
+            req.from.as_deref(),
+            req.until.as_deref(),
+            &mut problems,
+        );
+        if !problems.is_empty() {
+            return Err(ApiError::text(
+                ErrorCode::ConfigInvalid,
+                problems.join("; "),
+            ));
+        }
+        // Lịch sử thao tác giữ cả giờ cũ.
+        let old = find(&a, id).await?.template;
+        request["before"] = serde_json::json!({ "from": old.from, "until": old.until });
+        let b = a
+            .shared
+            .store
+            .gift_batch_set_time(id, req.from, req.until)
+            .await?
+            .ok_or_else(|| ApiError::not_found(AdminError::NoBatch { id }))?;
+        Ok(batch_out(b))
+    }
+    .await;
+    done(
+        &a,
+        &actor,
+        "gift_batch.time",
         Some(format!("gift_batch:{id}")),
         request,
         r,

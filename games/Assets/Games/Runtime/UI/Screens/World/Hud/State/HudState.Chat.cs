@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.Text;
+using Games.UI.Specs;
 
 namespace Games.UI.Screens
 {
@@ -32,8 +33,23 @@ namespace Games.UI.Screens
             public long SenderId;
         }
 
+        /// <summary>Lịch sử chat, cũ trước; thêm qua <see cref="Add"/> để giữ tối đa <see cref="HudChatSpec.HistoryLines"/> dòng
+        /// (giữ qua đổi bản đồ nên không giới hạn thì lớn mãi).</summary>
         public List<ChatLine> Lines = new List<ChatLine>();
         public int WorldPrice = 1;
         public bool HideWorld;
+
+        public void Add(ChatLine line)
+        {
+            Lines.Add(line);
+            Trim();
+        }
+
+        /// <summary>Bỏ các dòng cũ nhất khi quá <see cref="HudChatSpec.HistoryLines"/>.</summary>
+        public void Trim()
+        {
+            int over = Lines.Count - HudChatSpec.HistoryLines;
+            if (over > 0) Lines.RemoveRange(0, over);
+        }
     }
 }

@@ -497,7 +497,11 @@ namespace Games.Tests
         sealed class Stage : FakeStage
         {
             public readonly List<Move> Swaps = new List<Move>();
-            public override void SendSwap(Move move) => Swaps.Add(move);
+            public override bool SendSwap(Move move)
+            {
+                Swaps.Add(move);
+                return true;
+            }
         }
 
         [Test]

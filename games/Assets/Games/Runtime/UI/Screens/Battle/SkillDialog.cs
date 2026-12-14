@@ -41,7 +41,8 @@ namespace Games.UI.Screens
 
             int columns = Math.Max(1, Math.Min(SkillDialogSpec.MaxColumns, learned.Count));
             float gridW = SkillDialogSpec.Pitch * columns - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell);
-            float gx = (SkillDialogSpec.PaneW - gridW) / 2, gy = 0;
+            // gy chừa chỗ cho bốn góc nhảy ra (FocusBounce) ở hàng đầu, không thì RectMask2D cắt mất góc trên.
+            float gx = (SkillDialogSpec.PaneW - gridW) / 2, gy = BattleUiSpec.Bag.FocusBounce;
             int rows = (learned.Count + columns - 1) / columns;
             pane.sizeDelta = new Vector2(0, Mathf.Max(SkillDialogSpec.PaneH, SkillDialogSpec.Pitch * rows + SkillDialogSpec.ExtraHeight) * HudStageSpec.Scale);
             float textY = gy + SkillDialogSpec.Pitch * rows + BattleSkillSpec.Open.NameGap;
@@ -50,9 +51,9 @@ namespace Games.UI.Screens
             float descY = textY + 2 * BattleSkillSpec.Open.LineH;
             Text desc = UiKit.Txt(pane, "Description", "", TextStyle.Body(SkillDialogSpec.DescFont, UiColor.Of(SkillDialogSpec.DescColor), TextAnchor.UpperLeft).Wrapped(), 0, descY, SkillDialogSpec.PaneW,
                 Mathf.Max(BattleSkillSpec.Open.LineH, pane.sizeDelta.y / HudStageSpec.Scale - descY));
-            Image focus = UiKit.Img(pane, "Focus", "", 0, 0, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
-            focus.sprite = BattleArt.Load() != null ? BattleArt.Load().Get(SkillDialogSpec.Focus) : null;
-            focus.color = Color.white;
+            // Chủ game chọn 11/12: ô đang chọn đánh dấu bằng bốn góc nhảy như Túi đồ (BagDialog.FocusCorners ôm sát ô 42), thay cho
+            // ảnh slot-focus cả ô 47 đứng yên: docs/app/battle-skills.md#nút-và-hộp-kỹ-năng.
+            BagDialog.FocusCorners focus = BagDialog.FocusCorners.Make(pane, SkillDialogSpec.Cell);
             int selected = -1;
 
             void Select(int i)
@@ -62,7 +63,7 @@ namespace Games.UI.Screens
                 name.text = BattleSkillSpec.Name(id);
                 cost.text = SkillDialogSpec.CostPrefix + BattleSkillSpec.Cost(id) / BattleSkillSpec.ManaPerStep + SkillDialogSpec.CostSuffix;
                 desc.text = tree != null ? tree.Description(id, player.SkillLevel(id)) : "";
-                UiKit.Put(focus.rectTransform, gx + i % columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, gy + i / columns * SkillDialogSpec.Pitch - (SkillDialogSpec.Pitch - SkillDialogSpec.Cell) / 2f, SkillDialogSpec.Pitch, SkillDialogSpec.Pitch);
+                focus.At(gx + i % columns * SkillDialogSpec.Pitch, gy + i / columns * SkillDialogSpec.Pitch);
             }
 
             for (int i = 0; i < learned.Count; i++)
@@ -77,7 +78,7 @@ namespace Games.UI.Screens
             }
             focus.transform.SetAsLastSibling();
             if (learned.Count > 0) Select(0);
-            else focus.enabled = false;
+            else focus.gameObject.SetActive(false);
             SkillDialogKeys keys = go.AddComponent<SkillDialogKeys>();
             keys.Move = move =>
             {

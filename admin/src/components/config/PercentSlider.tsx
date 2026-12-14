@@ -33,7 +33,7 @@ export function PercentSlider({
   const shown = Math.round(value * 100 * scale) / scale
   const color = tone ? rateTone(shown) : undefined
   const clamp = (v: number) => Math.min(1, Math.max(floor, v / 100))
-  const box = tone ? rateInput(shown, { width: 96 }) : { style: { width: 96 } }
+  const box = tone ? rateInput(shown, { width: 104 }) : { style: { width: 104 } }
   return (
     <Space size={8} align="center" style={{ whiteSpace: 'nowrap' }}>
       <ConfigProvider theme={SMALL_HANDLE}>

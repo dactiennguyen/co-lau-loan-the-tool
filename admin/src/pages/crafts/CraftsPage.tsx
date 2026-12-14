@@ -3,6 +3,8 @@ import { Alert, App, Button, Card, Input, Segmented, Select, Space, Table, Tag, 
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import { Explain, RateLegend, rateInput } from '@/components/config/Explain'
 import { ConfigBar } from '@/components/config/ConfigBar'
+import { PlayerActionsLink } from '@/components/PlayerActionsLink'
+import { ActionStatsCard } from '@/pages/stats/actionStats'
 import { IntInput, XU_MAX } from '@/components/config/fields'
 import { useItemNames } from '@/components/config/ItemSelect'
 import type { ConfigDraft } from '@/hooks/useConfigDraft'
@@ -208,7 +210,16 @@ export function CraftsTab({ cfg }: { cfg: ConfigDraft<CraftDef[]> }) {
           bên trái) để sửa riêng một món: nguyên liệu, món ra, phẩm chất, khoá, món mất khi thất bại, chi phí trung bình. Client gửi mã công thức khi chế nên giữ nguyên mã cũ, không trùng mã. Số mặc định đo trên game gốc.
         </Explain>
         <RateLegend />
-        <ConfigBar cfg={cfg} extra={<Typography.Text type="secondary">{rows.length} công thức</Typography.Text>} />
+        <ConfigBar
+          cfg={cfg}
+          extra={
+            <>
+              <Typography.Text type="secondary">{rows.length} công thức</Typography.Text>
+              <PlayerActionsLink kinds={[{ kind: 'craft', label: 'Chế tạo' }]} />
+            </>
+          }
+        />
+        <ActionStatsCard kinds={['craft']} title="Chế tạo" />
         <Card size="small" title="Trang bị theo bậc nguyên liệu" extra={<Typography.Text type="secondary">Cánh, Băng Kiếm và món cố định ở danh sách dưới</Typography.Text>}>
           <CraftGrid rows={rows} itemName={itemName} mark={mark} onSet={setAt} onOpen={open} pins={pins} />
         </Card>

@@ -4,7 +4,8 @@ use crate::accounts;
 use crate::history;
 use crate::packets::auth::{auth_body, options_body, pong_body, welcome_body};
 use crate::packets::character::{
-    bag_body, character, durability_body, effects_body, equipment_body, info_body, skills_body,
+    bag_body, character, durability_body, effects_body, equipment_body, info_body, self_id_body,
+    skills_body,
 };
 use crate::packets::map::{map_body, map_graph_body};
 use crate::packets::quests::{quest_goals_body, quest_maps_body, quests_body};
@@ -260,6 +261,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
             send(w, s2c::ENTER_RESULT, &[1]).await?;
             send(w, s2c::CHARACTER_INFO, &info_body(cat, &p, now)).await?;
+            send(w, s2c::SELF_ID, &self_id_body(c.id)).await?;
             let look = items::look_of(cat, &p, now);
             let hp = presence::Hp::of(cat, &p);
             let others = super::clan::join(shared, conn, &p.character, look, hp).await;

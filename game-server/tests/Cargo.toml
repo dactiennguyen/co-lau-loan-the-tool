@@ -247,3 +247,7 @@ path = "title_book_store.rs"
 [[test]]
 name = "device_tcp"
 path = "device_tcp.rs"
+
+[[test]]
+name = "recover_http"
+path = "recover_http.rs"

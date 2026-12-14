@@ -20,18 +20,18 @@ const KINDS: { value: DailyKind; label: string }[] = [
 const PREVIEW_LEVELS = [10, 30, 50, 80, 100, 150]
 
 /** Thưởng ở cấp `level` (`DailyRules::reward`): làm tròn xuống bậc, nội suy thẳng giữa và ngoài các mốc. */
-function rewardAt(d: DailyRules, level: number): [number, number] {
+function rewardAt(d: DailyRules, level: number): [number, number, number] {
   const step = Math.max(1, d.reward_step)
   const tier = Math.max(step, Math.floor(level / step) * step)
   const pts = d.rewards
-  if (!pts.length) return [0, 0]
-  if (pts.length === 1) return [pts[0].exp, pts[0].xu]
+  if (!pts.length) return [0, 0, 0]
+  if (pts.length === 1) return [pts[0].exp, pts[0].xu, pts[0].plain_xu ?? 0]
   let i = pts.findIndex((_, j) => j < pts.length - 1 && tier <= pts[j + 1].level)
   if (i < 0) i = pts.length - 2
   const [a, b] = [pts[i], pts[i + 1]]
   const t = (tier - a.level) / (b.level - a.level || 1)
   const lerp = (x: number, y: number) => Math.min(XU_MAX, Math.max(0, Math.round(x + (y - x) * t)))
-  return [lerp(a.exp, b.exp), lerp(a.xu, b.xu)]
+  return [lerp(a.exp, b.exp), lerp(a.xu, b.xu), lerp(a.plain_xu ?? 0, b.plain_xu ?? 0)]
 }
 
 /** Nhiệm vụ hằng ngày (khoá `daily`): NPC giao, số nhiệm vụ mỗi ngày, thưởng theo cấp, danh sách nhiệm vụ. */
@@ -60,6 +60,7 @@ export function DailyPage() {
     },
     { title: 'Kinh nghiệm', key: 'exp', render: (_, r, i) => <IntInput size="small" aria-label="Kinh nghiệm" max={XU_MAX} width={120} value={r.exp} onChange={(v) => set((x) => void (x.rewards[i].exp = v))} /> },
     { title: 'Xu khóa', key: 'xu', render: (_, r, i) => <IntInput size="small" aria-label="Xu khóa" max={XU_MAX} width={120} value={r.xu} onChange={(v) => set((x) => void (x.rewards[i].xu = v))} /> },
+    { title: 'Xu', key: 'plain_xu', render: (_, r, i) => <IntInput size="small" aria-label="Xu" max={XU_MAX} width={120} value={r.plain_xu ?? 0} onChange={(v) => set((x) => void (x.rewards[i].plain_xu = v))} /> },
     {
       title: '',
       key: 'del',
@@ -128,7 +129,7 @@ export function DailyPage() {
       <Card>
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Mỗi ngày người chơi nhận một số nhiệm vụ ngẫu nhiên ở NPC; xong mỗi nhiệm vụ nhận kinh nghiệm và Xu khóa theo cấp
+            Mỗi ngày người chơi nhận một số nhiệm vụ ngẫu nhiên ở NPC; xong mỗi nhiệm vụ nhận kinh nghiệm, Xu khóa và Xu theo cấp
             lúc nhận. Mục tiêu = số cố định + thêm mỗi cấp × cấp lúc nhận. Số mặc định theo game gốc.
           </Typography.Paragraph>
           <ConfigBar cfg={cfg} />
@@ -171,16 +172,16 @@ export function DailyPage() {
             <Card size="small" title="Thưởng theo cấp (mỗi nhiệm vụ)">
               <Space orientation="vertical" size={10} style={{ width: '100%' }}>
                 <Table<Keyed<DailyReward>> rowKey="_key" size="small" pagination={false} dataSource={keyed(d.rewards)} columns={rewardCols} scroll={{ x: 'max-content' }} />
-                <Button size="small" icon={<PlusOutlined />} onClick={() => set((x) => void x.rewards.push({ ...(x.rewards[x.rewards.length - 1] ?? { exp: 0, xu: 0 }), level: (x.rewards[x.rewards.length - 1]?.level ?? 0) + 10 }))}>
+                <Button size="small" icon={<PlusOutlined />} onClick={() => set((x) => void x.rewards.push({ ...(x.rewards[x.rewards.length - 1] ?? { exp: 0, xu: 0, plain_xu: 0 }), level: (x.rewards[x.rewards.length - 1]?.level ?? 0) + 10 }))}>
                   Thêm mốc
                 </Button>
                 <Hint>Mốc theo cấp tăng dần; giữa và ngoài các mốc nội suy thẳng. Ví dụ theo bảng đang sửa:</Hint>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 16px', fontSize: 12.5 }} className="num">
                   {PREVIEW_LEVELS.map((lv) => {
-                    const [exp, xu] = rewardAt(d, lv)
+                    const [exp, xu, plainXu] = rewardAt(d, lv)
                     return (
                       <span key={lv}>
-                        cấp {lv}: {fmt(exp)} KN, {fmt(xu)} Xu khóa
+                        cấp {lv}: {fmt(exp)} KN, {fmt(xu)} Xu khóa{plainXu > 0 && <>, {fmt(plainXu)} Xu</>}
                       </span>
                     )
                   })}

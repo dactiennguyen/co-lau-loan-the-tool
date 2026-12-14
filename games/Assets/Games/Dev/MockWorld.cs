@@ -112,7 +112,7 @@ namespace Games.Dev
                 new ItemStack { ItemId = 423, Durability = -1 }.Stat(1, 10),
                 Thing(593, 999), Thing(599, 999), Thing(605, 704), Thing(611, 502), Thing(18, 12), Thing(19, 9), Thing(20, 4),
                 Thing(39, 1), Thing(432, 2), Thing(730, 2), Thing(720, 1), Thing(716, 120, false), Thing(17, 3), Thing(642, 1),
-                Thing(744, 1), Thing(745, 1),
+                Thing(744, 1), Thing(745, 1), Thing(746, 1), Thing(747, 1),
             };
             s.Items.Bag.Clear();
             s.Items.Bag.AddRange(items);
@@ -409,7 +409,8 @@ namespace Games.Dev
             return "Đã nhận quà";
         }
 
-        static MarketState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left, int plus = 0)
+        static MarketState.MarketItem Sale(int id, string seller, int price, int quantity, int quality, string left, int plus = 0,
+            int currency = Games.Core.Market.MarketCurrency.Xu)
         {
             ItemDef d = Cat.Get(id);
             return new MarketState.MarketItem
@@ -419,6 +420,7 @@ namespace Games.Dev
                 Name = d?.name ?? "",
                 Seller = seller,
                 Price = price,
+                Currency = currency,
                 Quantity = quantity,
                 Quality = (Quality)quality,
                 Plus = plus,
@@ -443,17 +445,24 @@ namespace Games.Dev
             s.Market.Items.Clear();
             s.Market.OfflineAll = null;
             s.Market.Query = s.Market.Draft = ""; s.Market.Sort = 0;
-            s.Market.Items.Add(Sale(286, "NguoiChoiA", 1800000, 1, 3, "23 giờ 10 phút", 13));
-            s.Market.Items.Add(Sale(277, "NguoiChoiB", 650000, 1, 2, "20 giờ 2 phút", 7));
-            s.Market.Items.Add(Sale(283, "NguoiChoiC", 240000, 1, 1, "18 giờ 45 phút"));
-            s.Market.Items.Add(Sale(278, "NguoiChoiD", 300000, 1, 1, "9 giờ 30 phút"));
-            s.Market.Items.Add(Sale(282, "NguoiChoiE", 4500000, 1, 3, "5 giờ 41 phút", 16));
+            s.Market.Items.Add(Sale(286, "Thiên Hạ Đệ Nhất Kiếm", 1800000, 1, 3, "23 giờ 10 phút", 13));
+            s.Market.Items.Add(Sale(277, "Mộc Lan", 650000, 1, 2, "20 giờ 2 phút", 7));
+            // Tin bán bằng Ken (khác game gốc, chủ game chọn 13/12): giá hiện với đồng Ken; một tin ở hàng thứ hai cho ảnh mock-market.
+            s.Market.Items.Add(Sale(288, "Hắc Long", 350, 1, 3, "15 giờ 20 phút", 10, Games.Core.Market.MarketCurrency.Ken));
+            s.Market.Items.Add(Sale(283, "testchar", 240000, 1, 1, "18 giờ 45 phút"));
+            s.Market.Items.Add(Sale(278, "Bạch Vân", 300000, 1, 1, "9 giờ 30 phút"));
+            s.Market.Items.Add(Sale(282, "Lam Vũ", 4500000, 1, 3, "5 giờ 41 phút", 16));
             s.Market.Items.Add(Sale(419, "NguoiChoiF", 250000, 99, 0, "1 giờ 3 phút"));
+            s.Market.Items.Add(Sale(415, "NguoiChoiH", 40, 50, 0, "7 giờ 12 phút", 0, Games.Core.Market.MarketCurrency.Ken));
             s.Market.Selling.Clear();
             s.Market.Selling.Add(Sale(283, "Bạn", 220000, 1, 1, "22 giờ 58 phút", 3));
             s.Market.Selling.Add(Sale(415, "Bạn", 900, 200, 0, "12 giờ 4 phút"));
+            s.Market.Selling.Add(Sale(277, "Bạn", 120, 1, 2, "21 giờ 30 phút", 5, Games.Core.Market.MarketCurrency.Ken));
             s.Market.ListFee = MockListFee;
             s.Market.ListHours = MockListHours;
+            s.Market.MinPrice = 1000; s.Market.MaxPrice = 100_000_000; s.Market.FeePercent = 5;
+            s.Market.KenEnabled = true; s.Market.KenMinPrice = 1; s.Market.KenMaxPrice = 100_000; s.Market.KenFeePercent = 5;
+            s.Market.SellCurrency = Games.Core.Market.MarketCurrency.Xu;
         }
 
         const long MockListFee = 5000;
@@ -468,12 +477,13 @@ namespace Games.Dev
             return "";
         }
 
-        public static string Sell(HudState s, int slot, int quantity, long price)
+        public static string Sell(HudState s, int slot, int quantity, long price, int currency = Games.Core.Market.MarketCurrency.Xu)
         {
             ItemStack it = slot >= 0 && slot < s.Items.Bag.Count ? s.Items.Bag[slot] : null;
-            if (it == null || quantity < 1 || quantity > it.Quantity || price < 1) return "";
+            if (it == null || quantity < 1 || quantity > it.Quantity || price < 1 || !Games.Core.Market.MarketCurrency.Valid(currency)) return "";
+            if (currency == Games.Core.Market.MarketCurrency.Ken && !s.Market.KenEnabled) return Games.Core.Mail.MailMarketText.KenOff;
             ItemDef d = Cat.Get(it.ItemId);
-            MarketState.MarketItem sale = Sale(it.ItemId, "Bạn", (int)Math.Min(price, int.MaxValue), quantity, (int)it.Quality, MockListHours + " giờ", it.Plus);
+            MarketState.MarketItem sale = Sale(it.ItemId, "Bạn", (int)Math.Min(price, int.MaxValue), quantity, (int)it.Quality, MockListHours + " giờ", it.Plus, currency);
             s.Market.Selling.Add(sale);
             it.Quantity -= quantity;
             if (it.Quantity <= 0) s.Items.Bag[slot] = null;

@@ -176,6 +176,7 @@ impl Msg for Notice {
             Self::Ground(n) => n.nested(),
             Self::Clan(n) => n.nested(),
             Self::GoldBar(n) => n.nested(),
+            Self::Activity(n) => n.nested(),
             _ => Vec::new(),
         }
     }

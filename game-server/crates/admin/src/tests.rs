@@ -197,6 +197,10 @@ async fn patch(app: &Router, path: &str, v: Value) -> Res {
     call(app, Method::PATCH, path, Some(v)).await
 }
 
+async fn put(app: &Router, path: &str, v: Value) -> Res {
+    call(app, Method::PUT, path, Some(v)).await
+}
+
 async fn login(app: &Router, username: &str, password: &str) -> Res {
     let r = req(Method::POST, "/api/v1/admin/auth/login", Some(json!({})))
         .body(body(Some(
@@ -923,11 +927,20 @@ async fn players_can_be_searched_read_mailed_edited_and_locked() {
         get(&app, "/api/v1/admin/players?q=").await.json()["total"],
         2
     );
+    // ID trong game (người chơi đọc ở Bản thân) tìm đúng một nhân vật; ID của nhân vật không có thì không ra ai.
+    let code = game_core::characters::code(id);
+    let r = get(&app, &format!("/api/v1/admin/players?q={code}")).await;
+    assert_eq!(r.json()["total"], 1, "{}", r.text);
+    assert_eq!(r.json()["items"][0]["name"], "LyCongUan");
+    assert_eq!(r.json()["items"][0]["gameId"], code);
+    let r = get(&app, &format!("/api/v1/admin/players?q={}", code + 1000)).await;
+    assert_eq!(r.json()["total"], 0, "{}", r.text);
 
     let r = get(&app, &format!("/api/v1/admin/players/{id}")).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let p = r.json();
     assert_eq!(p["character"]["name"], "LyCongUan");
+    assert_eq!(p["character"]["gameId"], code);
     assert_eq!(p["account"]["email"], "ng*********@gmail.com");
     assert_eq!(p["online"], false);
     assert!(
@@ -1530,7 +1543,8 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         &batch.template,
         id,
         1,
-        day(),
+        // Giờ cố định: lô mẫu hết hạn 28/02/2027.
+        game_core::common::time::vn_date_minute("2026-11-30 12:00").unwrap(),
         game_i18n::translate_vi(),
     )
     .unwrap()
@@ -1606,6 +1620,60 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         StatusCode::NOT_FOUND
     );
 
+    // Đổi thời gian: có giờ, rồi bỏ kết thúc là vĩnh viễn; mã đã phát và quà giữ nguyên.
+    let time = format!("{path}/time");
+    let r = put(
+        &app,
+        &time,
+        json!({ "from": "2026-12-14 20:00", "until": " 2027-01-31 22:30 " }),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let t = get(&app, &path).await.json()["template"].clone();
+    assert_eq!(
+        (t["from"].clone(), t["until"].clone(), t["xu_khoa"].clone()),
+        (
+            json!("2026-12-14 20:00"),
+            json!("2027-01-31 22:30"),
+            json!(500)
+        )
+    );
+    let r = put(&app, &time, json!({ "from": "", "until": null })).await;
+    let t = r.json()["template"].clone();
+    assert_eq!(
+        (t["from"].clone(), t["until"].clone()),
+        (Value::Null, Value::Null),
+        "{}",
+        r.text
+    );
+    assert_eq!(
+        (r.json()["total"].clone(), r.json()["used"].clone()),
+        (json!(25), json!(1))
+    );
+    for v in [
+        json!({ "from": "2026-12-14 20:00", "until": "2026-12-14 20:00" }),
+        json!({ "until": "14/12/2026 20:00" }),
+    ] {
+        let r = put(&app, &time, v).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
+    }
+    assert_eq!(
+        put(&app, "/api/v1/admin/gift-batches/999/time", json!({}))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    let logs = get(&app, "/api/v1/admin/logs?action=gift_batch.time")
+        .await
+        .json()["items"]
+        .clone();
+    assert!(
+        logs.as_array().unwrap().iter().any(|e| e["ok"] == true
+            && e.to_string().contains("2027-01-31 22:30")
+            && e.to_string().contains("before")),
+        "{logs}"
+    );
+
     // Kiểm request.
     let bad = |patch: Value| {
         let mut b = body.clone();
@@ -1636,7 +1704,7 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         ),
         (
             bad(json!({ "template": { "from": "2027-03-01" } })),
-            "from phải trước hay bằng until",
+            "lúc bắt đầu (from) phải trước lúc kết thúc (until)",
         ),
     ] {
         let r = post(&app, "/api/v1/admin/gift-batches", b).await;
@@ -2006,7 +2074,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 126, "{ops:#?}");
+    assert_eq!(ops.len(), 131, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -3059,8 +3127,9 @@ async fn drops_curve_and_toml_export_follow_the_running_config() {
     assert_eq!(r.json()["keys"], json!([]));
 
     let mut bands = serde_json::to_value(&cat.drop_bands).unwrap();
-    // Bảng world.toml kiểu rương: Rương đồ của nhóm đầu luôn ra.
-    bands[0]["chests"][0]["chance"] = json!(1.0);
+    // Bảng world.toml kiểu rương: Rương đồ của nhóm đầu ra một nửa (world.toml chủ game chọn, admin production 12/12: luôn ra).
+    assert_eq!(bands[0]["chests"][0]["chance"], json!(1.0));
+    bands[0]["chests"][0]["chance"] = json!(0.5);
     let r = post(
         &app,
         "/api/v1/admin/config/drops/curve",
@@ -3307,7 +3376,7 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     let now = game_core::common::time::now_ms();
     for (id, price) in [(a, 5_000), (b, 9_000)] {
         store
-            .market_list(&cat, id, 0, 1, price, now)
+            .market_list(&cat, id, 0, 1, price, game_core::wallet::Currency::Xu, now)
             .await
             .unwrap()
             .unwrap();
@@ -3322,6 +3391,13 @@ async fn players_market_and_logs_can_be_filtered_and_sorted() {
     };
     let r = get(&app, "/api/v1/admin/market/listings").await;
     assert_eq!(sellers(&r), ["LocBinh", "LocAn"], "mới nhất trước");
+    assert_eq!(r.json()["items"][0]["currency"], "xu");
+    let r = get(&app, "/api/v1/admin/market/listings?currency=luong").await;
+    assert_eq!(total(&r), 0, "chưa có tin Ken");
+    let r = get(&app, "/api/v1/admin/market/listings?currency=xu").await;
+    assert_eq!(total(&r), 2);
+    let r = get(&app, "/api/v1/admin/market/listings?currency=vang").await;
+    assert_eq!(r.status, StatusCode::BAD_REQUEST);
     let r = get(&app, "/api/v1/admin/market/listings?sort=price").await;
     assert_eq!(sellers(&r), ["LocAn", "LocBinh"]);
     let r = get(&app, "/api/v1/admin/market/listings?minPrice=6000").await;
@@ -4460,15 +4536,7 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
 
     let tanthu = game_core::giftcode::find(&cat, "TANTHU").unwrap();
     for who in [a, b] {
-        let m = redeem(
-            &cat,
-            tanthu,
-            who,
-            1,
-            Date::today_vn(),
-            game_i18n::translate_vi(),
-        )
-        .unwrap();
+        let m = redeem(&cat, tanthu, who, 1, now, game_i18n::translate_vi()).unwrap();
         store.send_mail(who, m, now).await.unwrap();
     }
     // Mã đã bỏ khỏi cấu hình mà có người nhận.
@@ -4501,16 +4569,9 @@ async fn gift_stats_count_codes_batches_days_and_unclaimed_mails() {
     )
     .unwrap();
     let (batch, _) = store.gift_batch_of_code(&codes[0]).await.unwrap().unwrap();
-    let mail = redeem(
-        &cat,
-        &batch.template,
-        b,
-        1,
-        Date::today_vn(),
-        game_i18n::translate_vi(),
-    )
-    .unwrap()
-    .with_key(batch_key(bid, true, &codes[0]));
+    let mail = redeem(&cat, &batch.template, b, 1, now, game_i18n::translate_vi())
+        .unwrap()
+        .with_key(batch_key(bid, true, &codes[0]));
     assert!(!mail.items[0].locked);
     let claim = game_storage::GiftClaim {
         to: b,
@@ -4869,16 +4930,16 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         assert_eq!(row["overridden"], false);
     }
 
-    // Bảng EXP: cấp 3 cần 300, thêm cấp 252.
+    // Bảng EXP: cấp 3 cần 300, thêm cấp 301.
     let path = "/api/v1/admin/config/level_exp";
     let g = get(&app, path).await.json();
     assert_eq!(g["value"], g["default"]);
     let rows = g["value"].as_array().unwrap().clone();
-    assert_eq!(rows.len(), 251);
+    assert_eq!(rows.len(), 300);
     assert_eq!(rows[0], json!({ "level": 1, "exp": 50 }));
     let mut up = rows.clone();
     up[2]["exp"] = json!(300);
-    up.push(json!({ "level": 252, "exp": 9_000_000 }));
+    up.push(json!({ "level": 301, "exp": 9_000_000 }));
     let r = call(
         &app,
         Method::PUT,
@@ -4888,12 +4949,12 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     .await;
     assert_eq!(r.json()["problems"], json!([]), "{}", r.text);
     assert!(r.text.contains("[level=3].exp"), "{}", r.text);
-    assert!(r.text.contains("cấp tối đa 252"), "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 251, "thử trước không đổi gì");
+    assert!(r.text.contains("cấp tối đa 301"), "{}", r.text);
+    assert_eq!(shared.cat().max_level(), 300, "thử trước không đổi gì");
     let r = call(&app, Method::PUT, path, Some(json!({ "value": up }))).await;
     assert_eq!(r.json()["applied"], true, "{}", r.text);
     let v1 = r.json()["version"].as_u64().unwrap();
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
     assert_eq!(shared.cat().exp_to_next(3), 300);
     // Sai: cấp không liền nhau.
     let mut gap = up.clone();
@@ -4902,10 +4963,10 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
     assert!(r.text.contains("dòng 5 phải là cấp 5"), "{}", r.text);
 
-    // Có người cấp 252: không về mặc định (251) được, cũng không hạ xuống 240.
+    // Có người cấp 301: không về mặc định (300) được, cũng không hạ xuống 240.
     let id = new_player(store.as_ref(), &shared.cat(), "toplevel01", "CaoNhat").await;
     store
-        .update_player(id, Box::new(|p| p.character.level = 252))
+        .update_player(id, Box::new(|p| p.character.level = 301))
         .await
         .unwrap();
     let r = delete(&app, &format!("{path}?dryRun=true")).await;
@@ -4914,7 +4975,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         r.json()["problems"][0]
             .as_str()
             .unwrap()
-            .contains("cấp tối đa mới 251 thấp hơn cấp 252 của nhân vật CaoNhat"),
+            .contains("cấp tối đa mới 300 thấp hơn cấp 301 của nhân vật CaoNhat"),
         "{}",
         r.text
     );
@@ -4927,7 +4988,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     )
     .await;
     assert_eq!(r.status, StatusCode::BAD_REQUEST, "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
     // Người đó về cấp 200: về mặc định được.
     store
         .update_player(id, Box::new(|p| p.character.level = 200))
@@ -4938,7 +4999,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
     assert_eq!(shared.cat().level_exp, def.level_exp);
     let r = post(&app, &format!("{path}/restore/{v1}"), json!({})).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
-    assert_eq!(shared.cat().max_level(), 252);
+    assert_eq!(shared.cat().max_level(), 301);
 
     // Chợ trời: phí chợ 10%, bán 1 giờ.
     let path = "/api/v1/admin/config/market";
@@ -4970,7 +5031,7 @@ async fn level_exp_and_market_keys_are_editable_and_max_level_is_guarded() {
         .await
         .unwrap()
         .is_empty());
-    assert_eq!(again.cat().max_level(), 252);
+    assert_eq!(again.cat().max_level(), 301);
     assert_eq!(again.cat().market.fee_percent, 10);
     let r = delete(&app, path).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
@@ -5664,7 +5725,13 @@ async fn ground_rules_apply_to_the_live_ground_and_after_a_restart() {
 /// sửa giờ đợt đang chạy giữ mã, xoá mốc không làm giảm `milestone_seq`, mốc mang lại id đã xoá thì cảnh báo.
 #[tokio::test]
 async fn lucky_flip_save_keeps_event_id_and_milestone_seq() {
-    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(Catalog::builtin());
+    // world.toml (chủ game chọn, admin production 12/12) có đợt và mốc đang chạy: test bắt đầu từ bản không đặt đợt, không
+    // mốc như world.toml trước 12/12.
+    let mut cat = Catalog::builtin();
+    let l = &mut cat.lucky_flip;
+    (l.event_start, l.event_end, l.event_id, l.milestone_seq) = (0, 0, 0, 0);
+    l.milestones.clear();
+    let shared = shared_with(Arc::new(MemoryStore::default())).with_catalog(cat);
     let app = app_with(shared.clone(), None);
     let now = (shared.clock)();
     let start = now - 3_600_000;
@@ -5752,7 +5819,8 @@ async fn mob_ai_smartness_dials_and_saves() {
     assert_eq!(r.status, StatusCode::OK, "{}", r.text);
     let smart: Vec<f64> = serde_json::from_value(r.json()["smart"].clone()).unwrap();
     assert_eq!(smart.len(), cat.ai_tiers.len());
-    assert!((smart[0] - 20.0).abs() < 1.0, "bậc 1–9: {smart:?}");
+    // Chủ game chọn (admin production 12/12): bậc 1–10 khôn 10%; bản trước bậc 1–9 20%.
+    assert!((smart[0] - 10.0).abs() < 1.0, "bậc 1–10: {smart:?}");
     assert!(smart.windows(2).all(|w| w[0] < w[1]), "{smart:?}");
 
     let r = post(

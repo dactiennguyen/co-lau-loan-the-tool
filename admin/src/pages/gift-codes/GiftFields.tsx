@@ -1,13 +1,15 @@
-import { Alert, DatePicker, Form, Input, InputNumber, Space, Typography } from 'antd'
-import dayjs from 'dayjs'
+import { Alert, Form, Input, InputNumber, Space, Typography } from 'antd'
 import { PlayerSelect } from '@/components/PlayerSelect'
 import { formatCount } from '@/lib/format'
 import { itemName } from '@/lib/constants'
+import { giftTimeBad } from '@/lib/giftTime'
 import type { GiftTemplate } from '@/types'
 import { GiftItemList, isLocked } from './GiftItemList'
+import { GiftTimeFields } from './GiftTime'
 
 const MONEY_MAX = 2_000_000_000
-export const today = () => dayjs().format('YYYY-MM-DD')
+/** Trùng `tuning::levels::LEVELS_MAX` của game-server: cấp tối đa đặt được ở Bảng EXP. */
+const LEVEL_MAX = 1000
 
 /** Tóm tắt quà: tiền rồi vật phẩm. */
 export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, { name: string }> }) {
@@ -20,17 +22,16 @@ export function GiftSummary({ g, names }: { g: GiftTemplate; names: Map<number, 
   return parts.length ? <span>{parts.join(', ')}</span> : <Typography.Text type="danger">không có quà</Typography.Text>
 }
 
-/** Lỗi của phần quà dùng chung cho mã và lô (tiêu đề, quà, ngày); rỗng là được. */
+/** Lỗi của phần quà dùng chung cho mã và lô (tiêu đề, quà, thời gian); rỗng là được. */
 export function templateErrors(g: GiftTemplate) {
   const noGift = !g.xu && !g.xu_khoa && !g.luong && g.items.length === 0
-  const dates = !!g.from && !!g.until && g.from > g.until
-  const bad = !g.title.trim() || noGift || dates || g.items.some((it) => it[1] <= 0)
-  return { noGift, dates, bad }
+  const bad = !g.title.trim() || noGift || giftTimeBad(g) || g.items.some((it) => it[1] <= 0)
+  return { noGift, bad }
 }
 
-/** Ngày, cấp, thư, tiền, vật phẩm, người được dùng: phần chung của mã dùng chung và lô mã. */
+/** Thời gian, cấp, thư, tiền, vật phẩm, người được dùng: phần chung của mã dùng chung và lô mã. */
 export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g: T) => void }) {
-  const { noGift, dates } = templateErrors(g)
+  const { noGift } = templateErrors(g)
   const money = (key: 'xu' | 'xu_khoa' | 'luong', label: string) => (
     <Form.Item label={label} style={{ marginBottom: 0 }}>
       <InputNumber
@@ -47,28 +48,9 @@ export function GiftFields<T extends GiftTemplate>({ g, setG }: { g: T; setG: (g
   return (
     <>
       <Space wrap align="start">
-        <Form.Item label="Từ ngày" help="Trống là dùng được ngay">
-          <DatePicker
-            value={g.from ? dayjs(g.from) : null}
-            onChange={(d) => setG({ ...g, from: d ? d.format('YYYY-MM-DD') : undefined })}
-            format="DD/MM/YYYY"
-            style={{ width: 160 }}
-          />
-        </Form.Item>
-        <Form.Item
-          label="Hạn dùng"
-          validateStatus={dates ? 'error' : undefined}
-          help={dates ? 'Hạn dùng phải sau hay bằng Từ ngày' : 'Dùng được hết ngày này (giờ Việt Nam); trống là không hết hạn'}
-        >
-          <DatePicker
-            value={g.until ? dayjs(g.until) : null}
-            onChange={(d) => setG({ ...g, until: d ? d.format('YYYY-MM-DD') : undefined })}
-            format="DD/MM/YYYY"
-            style={{ width: 160 }}
-          />
-        </Form.Item>
+        <GiftTimeFields value={g} onChange={(t) => setG({ ...g, ...t })} />
         <Form.Item label="Cấp tối thiểu">
-          <InputNumber min={0} max={150} value={g.min_level} onChange={(v) => setG({ ...g, min_level: Number(v ?? 0) })} />
+          <InputNumber min={0} max={LEVEL_MAX} precision={0} value={g.min_level} onChange={(v) => setG({ ...g, min_level: Number(v ?? 0) })} />
         </Form.Item>
       </Space>
       <Form.Item label="Chỉ cho nhân vật" help="Trống là mọi người dùng được">

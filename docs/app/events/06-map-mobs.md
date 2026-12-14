@@ -1071,7 +1071,8 @@ không đổi kiểu nút. Nút lệnh "Chọn" của HUD (`sqag.a`, remake `Hud
 - **Chọn con nào** (`sqpm.a(boolean[] trúng, int i, boolean z)` 0x177b9e8, giả lập 03/12 `captures/evidence-challenge-range/emu/sqpm.py`)
   [Đo code]: `i ≥ 0` và `trúng[i]` thì trả `i`; không thì `z` thì −1; không thì chỉ số đầu tiên trúng, không có thì −1. Ví dụ
   ({1, 0, 0}, 1, false) → 0, ({1, 0, 0}, 1, true) → −1, ({1, 1, 0}, 1, …) → 1. `i`, `z` lấy từ đâu (mục tiêu đang chọn `sqlp.I`, cờ chọn tay
-  `sqlp.K`?) chưa đọc: [BD16](../measure-todo.md#bản-đồ-và-di-chuyển). Remake vẫn lấy con đầu mảng.
+  `sqlp.K`?) chưa đọc: [BD16](../measure-todo.md#bản-đồ-và-di-chuyển). Remake (14/12): `i` = con đang chọn
+  (`MapView.Target`, chọn tay hay tự chọn), `z` = false: con đang chọn chạm hộp thì trúng nó, không thì con đầu mảng.
 - <a id="một-lần-thách-đấu-mỗi-nhát-chém"></a>**Một lần thách đấu mỗi nhát chém.** Trúng thì `sqir.a27` (0xf54f0c) đặt `O = true`, gửi
   `c2s/15`, dựng hộp đối đầu `sqdm` ([battle-transition](../battle-transition.md#dòng-thời-gian-quái-thường-bấm-nút-chém)); hộp hiện sau 10
   tick và giữ tới `s2c/22`, dài hơn phần còn lại của nhát chém (≤ 8 tick). Server gốc không từ chối thách đấu vì khoảng cách (mục
@@ -1107,7 +1108,7 @@ không đổi kiểu nút. Nút lệnh "Chọn" của HUD (`sqag.a`, remake `Hud
 - Trong lúc đánh, quái đứng yên: `sqkg.a` bỏ bước đi khi `kf.b()` (= `sqkf.m`) khác 0, và `sqir.e_()` đặt `kf.b(1)` ở 0xf24870 ([map-entities](../map-entities.md#quái-sqkf-sqkg)).
 
 **Còn mở** (đã thử, chưa đọc ra)
-- `sqpm.a(boolean[], int, boolean)` chọn con nào khi nhiều quái cùng chạm hộp: đã giả lập (mục [Chọn con nào](#tấn-công-nút-chém-trên-bản-đồ-game-112) ở trên), còn nguồn của hai đối số ([BD16](../measure-todo.md#bản-đồ-và-di-chuyển)); Unity lấy con đầu mảng.
+- `sqpm.a(boolean[], int, boolean)` chọn con nào khi nhiều quái cùng chạm hộp: đã giả lập (mục [Chọn con nào](#tấn-công-nút-chém-trên-bản-đồ-game-112) ở trên), còn nguồn của hai đối số ([BD16](../measure-todo.md#bản-đồ-và-di-chuyển)); Unity lấy con đang chọn, không chạm thì con đầu mảng.
 - Gốc x của khung tự chọn: code cho `m.a ± 80`, nhưng Frida đo mép phải ở `m.a + 54…60`. Mép trái và hàm bỏ chọn (bỏ ở `m.a + 96…102`) chưa đọc được. `sqlp.o()` là mã phẳng hoá dài 80 KB, giá trị đi qua ô nhớ trên stack, chưa lần ra phép so cuối. Unity dùng số đo cho mép phải, lấy đối xứng cho mép trái.
 - Chỗ và nhịp nhấp nhô của dấu `iconfocus` trên nhãn quái, và dấu ▼ đứng trước chữ của thẻ góc trên-trái. Đã thử: hook mọi lệnh vẽ ảnh `com.mh.q.sqj` (a12, a13, b20, b21: `focus2.out`). Không có lệnh nào đi theo nhãn quái đang di chuyển, nên dấu được vẽ bằng hàm khác. Lọc theo địa chỉ gọi không dùng được: lệnh gọi giữa các hàm native đi qua cầu JNI của ART (địa chỉ trả về nằm trong libart). Unity vẽ dấu đứng yên, giữa ngang nhãn (theo ảnh `s11.png`).
 - Chém trên không, lúc chạm đất và trên thang: đã đọc bằng giả lập (xem [Đệm chém](#chém-đệm)); chưa thử trên máy.

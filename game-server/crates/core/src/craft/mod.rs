@@ -76,7 +76,10 @@ fn lacking(cat: &Catalog, p: &Player, c: &CraftDef) -> GameError {
         GROUP_GEAR => CraftError::LackGear,
         GROUP_ICE_SWORD => {
             // [Đo CR1] "Cần 20 Băng Tâm (đang có 2)"; thiếu Kim, Huyết thì câu chung (project đặt).
-            let (id, q) = c.inputs[0];
+            // Tìm Băng Tâm theo mã: admin lưu `inputs` theo thứ tự nào cũng được.
+            let Some(&(id, q)) = c.inputs.iter().find(|&&(id, _)| id == ICE_HEART) else {
+                return general().into();
+            };
             let have = items::count(&p.bag, id);
             if have < q as u32 {
                 return CraftError::NeedMore {
@@ -160,10 +163,25 @@ fn own_recipe(cat: &Catalog, item: u32) -> bool {
         .any(|c| c.output.slot.is_none() && c.output.item == item)
 }
 
-/// Một trang bị chế ra: hệ ngẫu nhiên, mã bốc chỉ số riêng (món bốc được), phẩm chất bốc theo [`CraftDef::quality_odds`].
-fn rolled_gear(cat: &Catalog, c: &CraftDef, item: u32, locked: bool, rng: &mut Rng) -> Grant {
-    let element = crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())];
-    let roll = if crate::gear::rollable(cat, item) {
+/// Một trang bị chế ra: hệ ngẫu nhiên (hay hệ nhân vật, `own_element`), mã bốc chỉ số riêng (món bốc được; món chỉ số
+/// do công thức đặt thì mã theo hệ kèm hạt giống dòng ngẫu nhiên), phẩm chất bốc theo [`CraftDef::quality_odds`].
+fn rolled_gear(
+    cat: &Catalog,
+    c: &CraftDef,
+    item: u32,
+    own: u8,
+    locked: bool,
+    rng: &mut Rng,
+) -> Grant {
+    // Nhân vật chưa có hệ thật (hệ 0) thì bốc hệ như cũ.
+    let element = if c.output.own_element && c.output.slot.is_none() && cat.element(own).is_some() {
+        own
+    } else {
+        crate::ground::ELEMENTS[rng.below(crate::ground::ELEMENTS.len())]
+    };
+    let roll = if c.output.slot.is_none() && c.output.has_fixed_lines() {
+        crate::gear::new_seeded_roll(element, rng)
+    } else if crate::gear::rollable(cat, item) {
         crate::gear::new_roll(rng)
     } else {
         0
@@ -278,12 +296,13 @@ pub fn craft(
         },
     };
     if ok {
+        let own = p.character.element;
         let g = match c.output.slot {
             Some(_) => {
                 let item = pick_gear(cat, p, c, &mut rng).ok_or(CraftError::NoRecipe)?;
-                rolled_gear(cat, c, item, locked, &mut rng)
+                rolled_gear(cat, c, item, own, locked, &mut rng)
             }
-            None if c.output.roll => rolled_gear(cat, c, c.output.item, locked, &mut rng),
+            None if c.output.roll => rolled_gear(cat, c, c.output.item, own, locked, &mut rng),
             None => Grant {
                 locked,
                 ..Grant::new(c.output.item, c.output.qty)

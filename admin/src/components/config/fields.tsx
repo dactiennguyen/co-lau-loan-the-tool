@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { InputNumber, Space, Typography, type InputNumberProps } from 'antd'
 import { ItemQtyList } from './ItemQtyList'
 import type { RewardItem } from '@/types'
@@ -13,7 +14,20 @@ export const groupDigits: Pick<InputNumberProps<number>, 'formatter' | 'parser'>
 
 export const fmt = (v: number) => v.toLocaleString('vi-VN')
 
-/** Ô số nguyên: không cho để trống (trống thì về `min`). */
+/**
+ * Bề rộng nhỏ nhất để ô số còn đọc được khi bấm vào: lề hai bên, nút tăng giảm (hiện khi rê chuột, đè lên chữ), chữ số
+ * và chữ kèm trước/sau ("%", "/999", "phần", "lương"). Chữ số: `max` tính tới 9.999 (trần lớn hơn thì người gọi tự cho rộng), hay giá trị
+ * đang có thêm một chữ số, lấy cái dài hơn. 12/12: ô Số lượng "/999" trong Gửi thư và ô "phần" của Nhóm đồ chỉ còn chỗ
+ * cho một chữ số.
+ */
+export function numberFieldWidth(max: number | undefined, value?: number | null, suffix?: ReactNode, controls = true, prefix?: ReactNode): number {
+  const cap = Math.max(Math.min(max ?? 9999, 9999), 0)
+  const digits = Math.max(fmt(cap).length, value == null ? 0 : fmt(Math.abs(Math.trunc(value))).length + 1)
+  const affix = (a: ReactNode) => (typeof a === 'string' ? a.length * 8 + 6 : a ? 20 : 0)
+  return 24 + (controls ? 28 : 0) + digits * 9 + affix(suffix) + affix(prefix)
+}
+
+/** Ô số nguyên: không cho để trống (trống thì về `min`); tự rộng ra theo `numberFieldWidth` nếu `width` hẹp quá. */
 export function IntInput({
   value,
   onChange,
@@ -40,7 +54,7 @@ export function IntInput({
       value={value}
       status={status}
       onChange={(v) => onChange(Math.round(Number(v ?? min)))}
-      style={{ width, ...rest.style }}
+      style={{ width, minWidth: numberFieldWidth(max, value, rest.suffix, rest.controls !== false, rest.prefix), ...rest.style }}
     />
   )
 }

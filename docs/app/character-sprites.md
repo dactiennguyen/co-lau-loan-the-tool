@@ -539,6 +539,9 @@ Cánh là lớp `com.mh.sqew` (con của `sqfa`), gắn vào nhân vật bằng 
     `RunSteps` {0}; động tác khác giữ nguyên. Cánh vẫn theo động tác được hỏi (`RigDecor.Motion(asked)`), không theo hình thân. `Show` đổi cờ
     giữa chừng thì dựng lại hình đang hỏi. Hộp VS: `rig.Play(WingSpec.StandMotion, WingSpec.CopySteps, false)`. Test `WingPoseTests`,
     `CharacterRigTests.Rig_with_wings_draws_the_jump_frame_standing_and_still_legs_running`.
+  - **Khác gốc, hồ sơ (chủ game chọn 13/12):** Bản thân và Xem thông tin đặt `CharacterRig.WingPoseEnabled = false`, nên có cánh vẫn đứng
+    thường (động tác 0, vũ khí cầm ngang tay); cánh vẫn vẽ. Lý do: vũ khí dài (đồ 151) ở khung nhảy thòng dọc xuống dưới chân, nhìn lệch.
+    Bản đồ, trận, chân dung HUD, hộp VS giữ như gốc. Test `CharacterRigTests.Profile_rig_with_wings_stands_like_without_wings`.
 
 <a id="cánh-trong-trận"></a>
 

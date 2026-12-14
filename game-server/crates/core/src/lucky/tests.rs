@@ -71,7 +71,8 @@ fn builtin_table_is_valid_and_sells_tickets() {
     assert_eq!(cat.item_name(39), "Vé may mắn");
     let luong = cat.shops.iter().find(|s| s.id == 8).unwrap();
     let row = luong.rows.iter().find(|row| row.item == 39).unwrap();
-    assert_eq!((row.slot, row.price), (306, 5));
+    // Giá chủ game chọn (admin production 12/12); trước đó 5 Ken.
+    assert_eq!((row.slot, row.price), (306, 1));
 }
 
 #[test]

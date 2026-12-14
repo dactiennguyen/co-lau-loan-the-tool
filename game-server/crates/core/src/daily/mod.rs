@@ -198,7 +198,7 @@ pub fn act(
                 }
                 .into());
             }
-            let (exp, xu) = d.reward(q.level);
+            let DailyPay { exp, xu_khoa, xu } = d.reward(q.level);
             let mut lines: Vec<Notice> = Vec::new();
             if exp > 0 {
                 lines.push(CommonNotice::RewardExp { exp }.into());
@@ -208,9 +208,13 @@ pub fn act(
                     });
                 }
             }
+            if xu_khoa > 0 {
+                lines.push(DailyNotice::RewardXuKhoa { xu: xu_khoa }.into());
+                crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu_khoa);
+            }
             if xu > 0 {
-                lines.push(DailyNotice::RewardXuKhoa { xu }.into());
-                crate::wallet::gain(&mut p.character, crate::wallet::Currency::XuKhoa, xu);
+                lines.push(DailyNotice::RewardXu { xu }.into());
+                crate::wallet::gain(&mut p.character, crate::wallet::Currency::Xu, xu);
             }
             p.daily.quest = None;
             // Điểm năng động: mỗi lần nhận thưởng (docs/rules/activity.md).

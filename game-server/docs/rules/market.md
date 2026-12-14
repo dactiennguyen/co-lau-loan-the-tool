@@ -17,6 +17,8 @@ Mẫu là Chợ trời của Ngọc Nga (NPC 104, M1) trong game gốc ([14-npc]
 | Gia hạn | 1.000 Xu, cộng 24 giờ vào hạn cũ, "Gia hạn vật phẩm thành công" [Đo NP1]; sau này bị đóng ("Chức năng gia hạn đang tạm đóng", 21/11) | có, như NP1; món đã hết hạn thì không gia hạn được |
 | Hết hạn | Món hết hạn về hòm thư [luật bán của game gốc]; thư chưa đo | đồng hồ (mỗi 30 giây, chạy cùng `serve`) thôi bán món quá hạn và gửi thư "Chợ trời: vật phẩm hết hạn" mang món về [Đoán chữ]; món quá hạn không còn hiện ở các mục, vẫn hiện ở Đang bán tới khi về thư |
 | Danh sách | 20 món mỗi trang, mới đăng trước; Đang bán là mục -1 [Đo CT1] | như vậy; Đang bán là mục 255 (`MINE`) |
+| Tên người bán | chỉ ở khung chi tiết (dòng "Người bán") | thêm ở góc dưới phải từng thẻ trong danh sách (client, chủ game chọn 13/12); tên lấy lúc đăng bán (`seller_name`), gói MarketPage đã có sẵn nên server không đổi |
+| Tiền của giá | chỉ Xu | Xu hay Ken, người bán chọn khi đăng: [Bán bằng Ken](#bán-bằng-ken) (khác game gốc) |
 
 ## Mục
 
@@ -25,6 +27,50 @@ Game gốc có 9 mục theo loại đồ và giới tính: Vũ Khí, Nón Nam, N
 ## Không bán hai lần
 
 Mọi việc đổi túi, tiền chạy trong một transaction: khoá dòng nhân vật (`FOR NO KEY UPDATE`) rồi khoá dòng món (`FOR UPDATE`), ở mọi đường cùng thứ tự. Hai người cùng mua một món: người sau chờ, rồi thấy món không còn `status = 0` và nhận "Vật phẩm không còn trên chợ" (có test trên PostgreSQL). Việc trả món hết hạn lấy món bằng `FOR UPDATE SKIP LOCKED` (món đang có người mua thì để lần sau). Khoá dòng nhân vật là `NO KEY UPDATE` để thư gửi cho người bán (khoá ngoại tới dòng người bán) không thành khoá vòng với người bán đang thu hồi chính món đó.
+
+## Bán bằng Ken
+
+**Khác game gốc, chủ game chọn 13/12.** Game gốc chỉ bán bằng Xu. Ở bản làm lại người bán chọn Xu hay Ken (tiền Lượng của game
+gốc, đổi tên 09/12; code và database vẫn gọi `luong`) cho từng lần đăng. Mặc định Xu.
+
+| Luật | Server |
+|---|---|
+| Chọn tiền | byte tiền của MarketSell: 0 Xu, 2 Ken (mã `wallet::Currency`; 1 Xu khóa không bán được, `market::sellable`). Mã khác 0, 2: Notice "Chỉ rao bán được bằng Xu hoặc Ken"; thiếu byte là gói sai (đóng kết nối như mọi gói sai) |
+| Bật, tắt | `luong_enabled` (mặc định bật). Tắt: tin Ken mới bị từ chối bằng Notice "Chợ trời đang tạm ngừng rao bán bằng Ken", client ẩn ô chọn; tin Ken đang bán vẫn mua, thu hồi, gia hạn được tới khi hết hạn |
+| Khoảng giá | Ken có khoảng riêng `luong_price_min`–`luong_price_max` (mặc định 1–100.000, giá cả lần đăng). Ngoài khoảng: "Giá bán phải từ 1 tới 100.000 Ken" (`MarketError::BadPrice` mang tên tiền) |
+| Phí đăng bán, gia hạn | vẫn `list_fee` bằng **Xu** dù bán bằng Ken; số món tối đa (`listings_max`) tính chung Xu và Ken |
+| Mua | trừ Ken của người mua trong cùng transaction, cùng thứ tự khoá như mua bằng Xu (khoá dòng nhân vật rồi dòng món). Thiếu Ken: "Không đủ Ken để thực hiện" (`CommonError::NoMoney`). Món về túi **không khoá**, như mua bằng Xu |
+| Tiền bán được | thư Hệ Thống như bán bằng Xu, tiền đính là Ken (`mails.luong`): "Kiếm x1 đã bán được 200 Ken. Phí chợ 5%: 10 Ken, thực nhận 190 Ken." Phí chợ Ken `luong_fee_percent` (mặc định 5), làm tròn xuống |
+| Thu hồi, hết hạn, gỡ | như tin Xu (món về túi hay hòm thư) |
+| Ghi kinh tế | như Xu: Ken người mua trả ghi nguồn `market`, Ken nhận qua thư ghi nguồn `mail` (so `Holdings` trước và sau, không cần code riêng); tab Thu nhập người chơi đã có Ken |
+
+Database: migration **0069** `market_listings.currency SMALLINT NOT NULL DEFAULT 0 CHECK (currency IN (0, 2))`; tin cũ là Xu.
+Lưu trữ: `market_list(…, price, currency, now)`; `Listing.currency`.
+
+Gói (giao thức **17**, README bảng Giao thức):
+
+- C2S MarketSell 92: `u8 ô túi, u16 số lượng, u64 giá, u8 tiền (0 Xu, 2 Ken)`. Vector: `040003000000000003a98002` = ô 4, 3 cái, 240.000, Ken.
+- S2C MarketInfo 90: thêm ở cuối `u8 cho bán bằng Ken, u64 giá Ken thấp nhất, u64 giá Ken cao nhất, u8 phí chợ Ken %`. Câu luật
+  (`market.rules`) vẫn chỉ nói Xu; client tự dựng dòng "Bán bằng Ken: phí chợ 5%, giá 1 – 100.000 Ken" khi chọn Ken.
+- S2C MarketPage 91: mỗi món thêm `u8 tiền` ngay sau `u64 giá`.
+
+Hello so khớp đúng phiên bản, nên **server và bản Game phải lên cùng lúc**: lên server (migration 0069 tự chạy khi server khởi
+động) rồi phát hành bản Game giao thức 17 ngay; client cũ bị từ chối với "Phiên bản game đã cũ…". Admin cần lên cùng server
+(trang Luật Chợ trời có 4 ô Ken, Giá Chợ trời chọn tiền). Bản sửa `market` đã lưu trên production (trước 13/12) không có 4 khoá
+`luong_*`: vẫn đọc được, 4 khoá lấy mặc định (`#[serde(default)]`), không phải sửa override.
+
+Client Unity: hộp Đăng bán có hàng "Bán bằng" Xu / Ken (chỉ khi `luong_enabled`), nhãn "Giá bán (Ken)", ô giá nhập tối đa số chữ
+số của giá cao nhất, kiểm khoảng trên máy trước khi gửi (server kiểm lại). Dòng tin, bảng chi tiết dùng đồng Ken (`m-ken`) cho tin
+Ken; câu hỏi Mua nói "… với giá 200 Ken?". Chế độ offline/mock có tin Ken.
+
+Quản trị: tin rao bán có `currency` (`xu`/`luong`) và lọc theo tiền; Giá Chợ trời (`/stats/market?currency=`) xem từng loại tiền,
+không trộn giá Xu với giá Ken; cảnh báo `same_ip` có thêm `marketLuong`; mức Cao khi Xu ≥ `transfer_xu_day` hay Ken ≥ `transfer_luong_day` (13/12).
+
+Test: `market::tests::ken_listings_use_their_own_range_fee_and_purse`, `price_sort_puts_xu_before_ken`,
+`old_market_config_without_ken_fields_reads_with_defaults`, `tuning::tests::market_patch_replaces_the_rules_and_checks`;
+`tests/mail_tcp.rs` `market_ken_over_tcp`, `ken_selling_can_be_turned_off` (cả PostgreSQL trong `mail_and_market_on_postgres`);
+`tests/admin_config_http.rs`; Unity `HudMailMarketTests` (`Offline_buy_of_a_ken_listing_takes_ken`,
+`Offline_price_sort_puts_xu_before_ken`, `Sell_dialog_rules_follow_the_chosen_currency`), `NetMailVectorTests`, `NetMailMarketTests`.
 
 ## Tìm và xếp
 
@@ -42,7 +88,7 @@ giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trư�
 | Từ khoá | cắt dấu cách hai đầu; rỗng là không lọc; dài hơn 32 ký tự (`QUERY_MAX`, đếm ký tự Unicode) thì Notice "Từ khoá tìm tối đa 32 ký tự", không trả trang. Ô nhập của client giới hạn 32 |
 | So khớp | chuỗi con trên tên vật phẩm trong catalog (`[[item]] name`), không phân biệt hoa thường và dấu: NFD, bỏ dấu kết hợp, chữ thường, đ/Đ thành d (`market::fold`). "kiem go", "KIẾM GỖ", "kiếm" đều thấy Kiếm gỗ |
 | Cách lọc | handler tính danh sách mã vật phẩm khớp (`market::matching_items`) rồi đưa xuống store (`Filter`): Postgres `item_id = ANY($n)`, bộ nhớ lọc trong `Vec`. Không món nào khớp: trang rỗng, 1 trang |
-| Xếp | 0 mới đăng trước (mã giảm dần, như cũ); 1 giá mỗi cái tăng; 2 giá mỗi cái giảm. Giá mỗi cái = giá cả lần đăng ÷ số lượng, làm tròn xuống (`unit_price`); bằng nhau thì mã giảm dần (mới trước). Postgres `price / GREATEST(qty, 1)` trên bigint, bộ nhớ tính y hệt (`sort_listings`). Mã xếp khác 0–2: Notice "Không có cách xếp này" |
+| Xếp | 0 mới đăng trước (mã giảm dần, như cũ); 1 giá mỗi cái tăng; 2 giá mỗi cái giảm. Xếp theo giá (1, 2): **tin Xu trước rồi tin Ken**, mỗi nhóm theo giá mỗi cái (giá Xu và giá Ken không so với nhau; khoá xếp `(tiền, giá mỗi cái, mã)`, Postgres `ORDER BY currency, price / GREATEST(qty, 1)`); mới đăng trước thì không tách. Giá mỗi cái = giá cả lần đăng ÷ số lượng, làm tròn xuống (`unit_price`); bằng nhau thì mã giảm dần (mới trước). Postgres `price / GREATEST(qty, 1)` trên bigint, bộ nhớ tính y hệt (`sort_listings`). Mã xếp khác 0–2: Notice "Không có cách xếp này" |
 | Trang | vẫn 20 món mỗi trang, `Page::bounds` trên số món **sau** khi lọc (trang ngoài khoảng về trang gần nhất) |
 | Mục lạ, gói sai | như MarketPage 91: mục lạ thì Notice "Không có mục này"; thiếu trường hay thừa byte thì đóng kết nối |
 | Trong trận | xem được như MarketPage |
@@ -63,10 +109,13 @@ Phí, số giờ, phí chợ, khoảng giá, số món mỗi người nằm tron
 | `list_hours` | 24 | 1–720 | hạn = lúc đăng + số giờ (storage `market_list`); gia hạn cộng số giờ vào hạn cũ (`extend`, storage `market_extend` nhận luật đang chạy) |
 | `fee_percent` | 5 | 0–100 | phí chợ = giá × % / 100 làm tròn xuống (`MarketRules::fee`), tính **lúc bán được** (`sale_mail`) |
 | `price_min`, `price_max` | 1.000, 100.000.000 | 1 ≤ min ≤ max ≤ 10^12 (cột `price > 0`, ô giá của client 13 chữ số) | `list_item` ("Giá bán phải từ … tới … Xu") |
-| `listings_max` | 20 | 1–255 (gói gửi `u8`) | `list_item` (đếm cả món hết hạn chưa về thư) |
+| `listings_max` | 20 | 1–255 (gói gửi `u8`) | `list_item` (đếm cả món hết hạn chưa về thư, cả tin Ken) |
+| `luong_enabled` | `true` | | cho đăng tin Ken (`list_item`); tắt không ảnh hưởng tin Ken đang bán |
+| `luong_price_min`, `luong_price_max` | 1, 100.000 | 1 ≤ min ≤ max ≤ 10^12 | `list_item` với tiền Ken ("… Ken"); ô giá Ken của client theo số chữ số của max |
+| `luong_fee_percent` | 5 | 0–100 | phí chợ của tin Ken (`MarketRules::fee(Luong, giá)`), tính lúc bán được |
 
-MarketInfo (90) gửi `rules(&cat.market)` và đúng các số đó (`packets::market::info_body`). Client Unity chỉ dùng phí, số giờ
-và câu luật (`RemoteMailMarket.ApplyMarket`), không có số nào viết cứng (ngoài chế độ offline/mock). Đổi luật lúc chạy: món
+MarketInfo (90) gửi `rules(&cat.market)` và đúng các số đó (`packets::market::info_body`). Client Unity dùng phí, số giờ, câu
+luật, khoảng giá Xu và Ken, phí chợ Ken (`RemoteMailMarket.ApplyMarket`), không có số nào viết cứng (ngoài chế độ offline/mock). Đổi luật lúc chạy: món
 đang bán giữ hạn, giá đã đăng; phí chợ mới tính cả cho món đăng trước đó khi bán được sau lúc lưu; người online nhận lại
 MarketInfo.
 

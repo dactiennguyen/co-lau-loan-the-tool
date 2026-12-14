@@ -117,6 +117,7 @@ namespace Games
         {
             if (s == null) return;
             CharacterInfo info = _ch.Info;
+            s.Character.Id = (long)Math.Min(_ch.SelfId, long.MaxValue);
             if (info != null)
             {
                 s.Character.Hp = info.Hp;
@@ -400,7 +401,7 @@ namespace Games
 
         // Mở vật phẩm, thư, chợ: bước 6. Không gọi nguồn giả ở đây vì nó sửa túi đồ trên máy, lệch với túi của server.
         public string ClaimMail(HudState s, MailState.Mail m) => NotConnected;
-        public string Sell(HudState s, int slot, int quantity, long price) => NotConnected;
+        public string Sell(HudState s, int slot, int quantity, long price, int currency) => NotConnected;
 
         /// <summary>Mỗi gói LearnSkill lên một cấp; server kiểm hệ, kỹ năng trước, cấp nhân vật, điểm, rồi trả Skills và
         /// CharacterInfo (không được thì Notice).</summary>

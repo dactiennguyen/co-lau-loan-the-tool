@@ -24,13 +24,16 @@ import { Link } from 'react-router-dom'
 import { AdminAlertsService } from '@/services/adminAlerts.service'
 import { SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
-import { formatCount, formatTime } from '@/lib/format'
+import { formatCount, formatDecimal, formatTime } from '@/lib/format'
 import { cleanFlags, deviceLine, flagLabel } from '@/lib/device'
 import { DeviceFlags } from '@/components/DeviceFlags'
 import { BRAND, tint } from '@/theme'
 import type { AlertEvidence, AlertFilter, AlertRow, AlertSeverity, AlertStatus } from '@/types/alerts'
 import { Guarded, needTip } from '@/components/Guarded'
 import { useCan } from '@/hooks/usePerms'
+
+/** ms → giây, một chữ số thập phân. */
+const seconds = (ms?: number) => formatDecimal((ms ?? 0) / 1000)
 
 const PAGE = 20
 
@@ -96,6 +99,7 @@ function summary(a: AlertRow): ReactNode {
             </span>
           ))}
           {e.marketXu ? <span className="num"> · chợ {formatCount(e.marketXu)} Xu</span> : null}
+          {e.marketLuong ? <span className="num"> · chợ {formatCount(e.marketLuong)} Ken</span> : null}
         </span>
       )
     case 'fast_actions':
@@ -125,6 +129,33 @@ function summary(a: AlertRow): ReactNode {
           <Typography.Text type="secondary">
             {' '}
             / {e.battles} trận Tự động, trung bình {e.avgMedianMs} ms
+          </Typography.Text>
+        </span>
+      )
+    case 'gap_regular':
+      return (
+        <span className="num">
+          90% lần nghỉ không quá <b style={{ color: BRAND.warning }}>{seconds(e.p90Ms)} giây</b>
+          <Typography.Text type="secondary">
+            {' '}
+            / {formatCount(e.gaps)} lần nghỉ giữa trận tay trong {e.hours} giờ
+          </Typography.Text>
+        </span>
+      )
+    case 'no_device':
+      return (
+        <span className="num">
+          <b style={{ color: BRAND.warning }}>{formatCount(e.battles)}</b> trận tay, không có báo cáo thiết bị
+          <Typography.Text type="secondary"> trong {e.hours} giờ</Typography.Text>
+        </span>
+      )
+    case 'too_early':
+      return (
+        <span className="num">
+          <b style={{ color: BRAND.warning }}>{formatCount(e.early)}</b> nước tới trước khi game diễn xong
+          <Typography.Text type="secondary">
+            {' '}
+            / {formatCount(e.moves)} nước trong {e.hours} giờ
           </Typography.Text>
         </span>
       )
@@ -254,6 +285,63 @@ function Evidence({ a }: { a: AlertRow }) {
         </Typography.Text>
       </Space>
     )
+  if (a.rule === 'too_early')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Nước tới sớm trong ${e.hours} giờ`}>
+            {formatCount(e.early)} / {formatCount(e.moves)} nước ({e.battles} trận có nước sớm)
+          </Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">
+            {formatCount(e.minMoves)} nước, lề {e.marginMs} ms
+          </Descriptions.Item>
+          <Descriptions.Item label="Sớm nhất">{e.maxGapMs} ms trước khi game diễn xong</Descriptions.Item>
+          <Descriptions.Item label="Trận có nước sớm gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Server cộng thời gian hoạt cảnh tối thiểu game phải diễn trước khi mở lượt (mỗi lượt quái ít nhất khoảng 2,4
+          giây). Game thật chưa mở lượt thì chưa gửi được nước, mạng chậm hay máy yếu chỉ làm nước tới muộn hơn; tới sớm
+          là bot gửi gói thẳng hay client đã bỏ hoạt cảnh.
+        </Typography.Text>
+      </Space>
+    )
+  if (a.rule === 'gap_regular')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Lần nghỉ giữa trận tay trong ${e.hours} giờ`}>
+            {formatCount(e.gaps)} (chỉ lần nghỉ dưới 60 giây)
+          </Descriptions.Item>
+          <Descriptions.Item label="Nghỉ trung vị">{seconds(e.p50Ms)} giây</Descriptions.Item>
+          <Descriptions.Item label="90% lần nghỉ không quá">{seconds(e.p90Ms)} giây</Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">
+            dưới {seconds(e.maxP90Ms)} giây, từ {formatCount(e.minGaps)} lần nghỉ
+          </Descriptions.Item>
+          <Descriptions.Item label="Trận tay gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Người chơi thật thỉnh thoảng dừng lại (nhặt đồ, xem túi, đi chỗ khác) nên 10% lần nghỉ dài nhất thường trên 12
+          giây. Vào trận liền tay đều đặn hàng nghìn lần là dấu hiệu bot.
+        </Typography.Text>
+      </Space>
+    )
+  if (a.rule === 'no_device')
+    return (
+      <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+        <Descriptions size="small" bordered column={1}>
+          <Descriptions.Item label={`Trận tay trong ${e.hours} giờ`}>{formatCount(e.battles)}</Descriptions.Item>
+          <Descriptions.Item label="Ngưỡng">{formatCount(e.minBattles)} trận</Descriptions.Item>
+          <Descriptions.Item label="Báo cáo thiết bị gần nhất">
+            {e.lastReportAt ? formatTime(e.lastReportAt) : 'chưa từng có'}
+          </Descriptions.Item>
+          <Descriptions.Item label="Trận tay gần nhất">{e.lastAt ? formatTime(e.lastAt) : '—'}</Descriptions.Item>
+        </Descriptions>
+        <Typography.Text type="secondary">
+          Game bản mới gửi báo cáo thiết bị mỗi lần vào game. Đánh tay rất nhiều mà không có báo cáo là bot gửi gói thẳng
+          hay client đã sửa; cũng có thể là bản game cũ, xem thêm tab Lịch sử → Đăng nhập.
+        </Typography.Text>
+      </Space>
+    )
   if (a.rule === 'move_reject')
     return (
       <Descriptions size="small" bordered column={1}>
@@ -339,7 +427,7 @@ function Evidence({ a }: { a: AlertRow }) {
           render: (_, p) => <Link to={`/players/${p.characterId}`}>{p.name || `#${p.characterId}`}</Link>,
         },
         { title: 'IP chung', dataIndex: 'ips', render: (v: string[]) => <span className="num">{v.join(', ')}</span> },
-        { title: 'Chợ', key: 'm', align: 'right', render: (_, p) => `${p.market} lần · ${formatCount(p.marketXu)} Xu` },
+        { title: 'Chợ', key: 'm', align: 'right', render: (_, p) => `${p.market} lần · ${formatCount(p.marketXu)} Xu${p.marketLuong ? ` · ${formatCount(p.marketLuong)} Ken` : ''}` },
         { title: 'Thư', key: 'mail', align: 'right', render: (_, p) => `${p.mails} thư · ${formatCount(p.mailItems)} món` },
         { title: 'Gần nhất', dataIndex: 'lastAt', render: (v: number) => formatTime(v) },
       ]}

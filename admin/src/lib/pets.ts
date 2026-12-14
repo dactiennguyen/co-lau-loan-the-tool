@@ -97,12 +97,13 @@ export function freeStats(p: PetStats): StatKey[] {
   return PET_STATS.map((s) => s.value).filter((s) => !used.has(s))
 }
 
-/** Dòng gốc của sáu thú trong world.toml (dữ liệu mẫu khi chạy không có server). */
+/** Dòng gốc của bảy thú trong world.toml (dữ liệu mẫu khi chạy không có server). */
 export const PETS_DEFAULT: PetStats[] = [
   { id: 423, lines: [{ stat: 'absorb', value: 2 }, { stat: 'hp_pct', value: 3 }] },
   { id: 424, lines: [{ stat: 'pierce', value: 1 }, { stat: 'attack_pct', value: 2 }] },
   { id: 425, lines: [{ stat: 'crit', value: 2 }, { stat: 'block', value: 1 }] },
   { id: 733, lines: [{ stat: 'block', value: 1 }, { stat: 'hp_pct', value: 3 }, { stat: 'defense_pct', value: 2 }] },
+  { id: 798, lines: [{ stat: 'crit', value: 2 }, { stat: 'attack_pct', value: 2 }, { stat: 'hp_pct', value: 2 }] },
   { id: 627, lines: [{ stat: 'attack_pct', value: 2 }, { stat: 'hp_pct', value: 2 }, { stat: 'exp_pct', value: 3 }] },
   { id: 630, lines: [{ stat: 'pierce', value: 2 }, { stat: 'attack_pct', value: 3 }, { stat: 'hp_pct', value: 2 }] },
 ]

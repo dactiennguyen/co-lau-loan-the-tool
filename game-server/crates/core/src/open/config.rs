@@ -421,7 +421,8 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
 }
 
 /// Bảng mặc định trong code: dùng khi `world.toml` không khai `[[open]]` nào (bỏ bảng có món không có trong dữ liệu).
-/// Giống hệt `[[open]]` của `data/world.toml` (test `the_builtin_world_uses_the_code_tables`). Trứng Gà, Linh Điểu đo; trứng
+/// Cùng các hộp, cùng thứ tự với `[[open]]` của `data/world.toml`; từ 12/12 world.toml theo admin production nên 10003,
+/// 10004, 5, 17, 744, 745 có số của chủ game (test `the_builtin_world_uses_the_code_tables`). Trứng Gà, Linh Điểu đo; trứng
 /// khác, Bình Huyết Linh, các rương suy luận 04/12 (docs/rules/open.md#bảng-suy-luận).
 pub fn defaults() -> Vec<OpenDef> {
     let item = OpenGift::item;
@@ -642,5 +643,14 @@ pub fn defaults() -> Vec<OpenDef> {
         // Rương Thú Cưng, Rương Thần Thú (project đặt 11/12): mặc định Thú cưng Slime 100%, admin đổi ở Mở hộp
         def(744, 0, 0, 0, vec![item(1, 423, 1, 1)]),
         def(745, 0, 0, 0, vec![item(1, 423, 1, 1)]),
+        // Rương Phi Vũ (Cánh Tiên / Cánh Quỷ), Rương Thiên Dực (Phượng Hoàng / Thanh Long / Tinh Hà), project đặt 11/12
+        def(746, 0, 0, 0, vec![item(1, 393, 1, 1), item(1, 396, 1, 1)]),
+        def(
+            747,
+            0,
+            0,
+            0,
+            vec![item(1, 734, 1, 1), item(1, 735, 1, 1), item(1, 736, 1, 1)],
+        ),
     ]
 }

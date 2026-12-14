@@ -27,6 +27,8 @@ fn world(at: (u16, u16, u16)) -> Catalog {
     };
     // Không có chấm đỏ Phúc lợi sau EnterGame: test đọc đúng từng gói.
     cat.welfare = Default::default();
+    // Không có đợt Lật hình (world.toml chủ game bật, admin production 12/12): không có LuckyMilestones sau EnterGame.
+    cat.lucky_flip.milestones.clear();
     cat
 }
 
@@ -95,7 +97,8 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     assert_eq!(opcodes(&got), [s2c::NOTICE]);
     assert_eq!(notices(&got), ["Phải dùng Túi vải cấp 1 trước"]);
 
-    // Mua 2 Túi vải cấp 1 ở Cửa hàng [Ken] (ô 307, 10 Ken): vào ô 41, ô cuối của 42 ô.
+    // Mua 2 Túi vải cấp 1 ở Cửa hàng [Ken] (ô 307, 1 Ken: chủ game chọn, admin production 12/12; trước đó 10): vào ô
+    // 41, ô cuối của 42 ô.
     let got = exchange(
         &mut r,
         &mut w,
@@ -104,7 +107,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     )
     .await;
     assert_eq!(notices(&got), ["Bạn vừa mua thành công! 2 Túi vải cấp 1"]);
-    assert_eq!(info(&got).character.luong, 480);
+    assert_eq!(info(&got).character.luong, 498);
     assert_eq!(slot_rows(&got), [(41, Some((432, 2)))]);
 
     // Túi đã đủ 42 ô.
@@ -139,7 +142,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     let got = use_at(&mut r, &mut w, 41).await;
     assert_eq!(notices(&got), ["Đã dùng Túi vải cấp 1 rồi"]);
 
-    // Ô 42 dùng được: Tẩy Tủy Đan mua bằng Ken (ô 305, 30 Ken) vào đó.
+    // Ô 42 dùng được: Tẩy Tủy Đan mua bằng Ken (ô 305, 2 Ken: chủ game chọn; trước đó 30) vào đó.
     let got = exchange(
         &mut r,
         &mut w,
@@ -148,7 +151,7 @@ async fn bag_flow(store: Arc<dyn Store>, user: &str, name: &str) {
     )
     .await;
     assert_eq!(notices(&got), ["Bạn vừa mua thành công! 1 Tẩy Tủy Đan"]);
-    assert_eq!(info(&got).character.luong, 450);
+    assert_eq!(info(&got).character.luong, 496);
     assert_eq!(slot_rows(&got), [(42, Some((47, 1)))]);
 
     // Giờ cấp 2 dùng được.

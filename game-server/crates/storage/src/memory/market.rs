@@ -5,6 +5,7 @@ use game_core::data::Catalog;
 use game_core::mail::Mail;
 use game_core::market::*;
 use game_core::model::{BagItem, Character};
+use game_core::wallet::Currency;
 
 use super::MemoryStore;
 use crate::{BoxFuture, MarketStore, Store, StoreError};
@@ -121,12 +122,13 @@ impl MarketStore for MemoryStore {
         slot: u8,
         qty: u16,
         price: u64,
+        currency: Currency,
         now: u64,
     ) -> BoxFuture<'a, Result<Done, StoreError>> {
         Box::pin(self.trade(seller, move |c, bag, m| {
             let open = m.open.iter().filter(|l| l.seller_id == seller).count();
             let bag_before = bag.clone();
-            let item = list_item(cat, c, bag, slot, qty, price, open)?;
+            let item = list_item(cat, c, bag, slot, qty, price, currency, open)?;
             m.last_id += 1;
             let l = Listing {
                 id: m.last_id,
@@ -135,6 +137,7 @@ impl MarketStore for MemoryStore {
                 category: category_of(cat, item.item_id),
                 item,
                 price,
+                currency,
                 listed_at: now,
                 expires_at: now.saturating_add(cat.market.list_ms()),
             };

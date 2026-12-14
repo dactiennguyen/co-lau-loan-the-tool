@@ -5,13 +5,53 @@ use std::collections::BTreeMap;
 use super::*;
 use crate::rng::Rng;
 
+/// Nhóm trong rương có `entries` cùng phần, cùng số lượng, cùng phần không khóa (world.toml chép từ admin production
+/// 12/12 ghi nhóm trang bị, nguyên liệu… như vậy) thành danh sách `items` bốc đều như trước khi có `entries`.
+fn uniform_entries_as_items(cat: &mut Catalog) {
+    for g in cat
+        .drop_bands
+        .iter_mut()
+        .flat_map(|b| b.chests.iter_mut())
+        .flat_map(|c| c.groups.iter_mut())
+    {
+        let Some(first) = g.entries.first().cloned() else {
+            continue;
+        };
+        let uniform = g.entries.iter().all(|e| {
+            (e.weight, e.min, e.max, e.unlocked)
+                == (first.weight, first.min, first.max, first.unlocked)
+        });
+        if uniform && first.weight > 0.0 {
+            g.items = g.entries.drain(..).map(|e| e.item).collect();
+            (g.min, g.max, g.unlocked) = (first.min, first.max, first.unlocked);
+        }
+    }
+}
+
 /// Bảng rơi kiểu dòng của world.toml: mỗi nhóm trong rương thành một dòng bốc độc lập với tỉ lệ = `weight` / 100 (script
-/// sinh world.toml đặt `weight` đúng bằng tỉ lệ đo, %), để test dòng `DropRoll` dùng dữ liệu thật.
+/// sinh world.toml đặt `weight` đúng bằng tỉ lệ đo, %), để test dòng `DropRoll` dùng dữ liệu thật. Nhóm có `entries` khác
+/// nhau thì mỗi món một dòng, tỉ lệ = `weight` / 100 × phần của món.
 pub(super) fn measured_rolls(cat: &mut Catalog) {
+    uniform_entries_as_items(cat);
     for b in &mut cat.drop_bands {
         for c in std::mem::take(&mut b.chests) {
             for g in c.groups {
                 assert!(g.item_group.is_none() || g.items.is_empty());
+                let total: f64 = g.entries.iter().map(|e| e.weight.max(0.0)).sum();
+                for e in g.entries.iter().filter(|e| e.weight > 0.0) {
+                    b.rolls.push(DropRoll {
+                        chance: g.weight / 100.0 * e.weight / total,
+                        items: vec![e.item],
+                        gear_level: None,
+                        min: e.min,
+                        max: e.max,
+                        quality: g.quality,
+                        unlocked: e.unlocked,
+                    });
+                }
+                if !g.entries.is_empty() {
+                    continue;
+                }
                 let items = match &g.item_group {
                     Some(key) => cat_group(&cat.item_groups, key),
                     None => g.items.clone(),
@@ -34,16 +74,24 @@ fn cat_group(groups: &[ItemGroup], key: &str) -> Vec<u32> {
     groups.iter().find(|g| g.key == key).unwrap().items.clone()
 }
 
-/// Các dòng trang bị của world.toml, cả dòng và nhóm trong rương (từ 2 món, mọi món là trang bị thường cùng một cấp,
-/// như `gearGroup` của admin).
+/// Các dòng trang bị của world.toml, cả dòng và nhóm trong rương, nhóm `items` hay `entries` (từ 2 món, mọi món là
+/// trang bị thường cùng một cấp, như `gearGroup` của admin).
 fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
     let mut out = Vec::new();
     for b in &cat.drop_bands {
-        let lists = b.rolls.iter().map(|r| &r.items).chain(
-            b.chests
-                .iter()
-                .flat_map(|c| c.groups.iter().map(|g| &g.items)),
-        );
+        let lists = b
+            .rolls
+            .iter()
+            .map(|r| r.items.clone())
+            .chain(b.chests.iter().flat_map(|c| {
+                c.groups.iter().map(|g| {
+                    if g.entries.is_empty() {
+                        g.items.clone()
+                    } else {
+                        g.entries.iter().map(|e| e.item).collect()
+                    }
+                })
+            }));
         for (i, items) in lists.enumerate() {
             let levels: Vec<Option<u16>> = items
                 .iter()
@@ -58,7 +106,7 @@ fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
             let level = levels[0].unwrap_or(0);
             if levels.iter().all(|l| *l == Some(level)) {
                 let at = format!("drop_band {}–{} dòng {i}", b.min_level, b.max_level);
-                out.push((at, level, items.clone()));
+                out.push((at, level, items));
             }
         }
     }
@@ -67,17 +115,21 @@ fn gear_rows(cat: &Catalog) -> Vec<(String, u16, Vec<u32>)> {
 
 /// So danh sách mở rộng từ `gear_level` với từng dòng trang bị đang có trong world.toml (world.toml không đổi, nên server
 /// rơi y như trước). Khác biệt đã biết (08/12), giữ ở đây để biết khi dữ liệu đổi:
-/// - cấp 1: world.toml không có Kiếm gỗ (3), Áo vải (4): đồ mẫu của file, mua ở cửa hàng, không rơi;
-/// - cấp 51: world.toml không có Băng Kiếm (292): món chế ở Pháp sư (`[[craft]]` 15), không rơi.
+/// - cấp 1 (đến 13/12, khi bảng còn nhóm 30 món cấp 1): không có Kiếm gỗ (3), Áo vải (4): đồ mẫu, mua ở cửa hàng;
+/// - cấp 51: world.toml không có Băng Kiếm (292): món chế ở Pháp sư (`[[craft]]` 25), không rơi.
+///
+/// Bảng rơi chủ game chọn (admin production) có 2 nhóm trang bị ghi bằng `entries` (cấp 21, 51); nhóm cấp 101 và nhóm
+/// "Đồ cấp 21 ngẫu nhiên" của bậc 1–20 (thay nhóm 30 món cấp 1 từ 13/12) đã là `gear_level` nên không tính. Trước 12/12
+/// world.toml có 10 dòng kiểu danh sách.
 ///
 /// Không dòng nào có món thừa, mọi danh sách đã xếp tăng dần như `gear_of_level`. Admin chỉ cho "Chuyển thành tự cập nhật"
-/// khi dòng đủ món (cấp 21), dòng cấp 1 và 51 vẫn ghi "thiếu N món".
+/// khi dòng đủ món (cấp 21), dòng cấp 51 vẫn ghi "thiếu N món".
 #[test]
 fn world_gear_rows_against_gear_level() {
     let cat = Catalog::builtin();
     let rows = gear_rows(&cat);
-    assert_eq!(rows.len(), 10, "{rows:?}");
-    let known: BTreeMap<u16, Vec<u32>> = [(1, vec![3, 4]), (21, vec![]), (51, vec![292])].into();
+    assert_eq!(rows.len(), 2, "{rows:?}");
+    let known: BTreeMap<u16, Vec<u32>> = [(21, vec![]), (51, vec![292])].into();
     for (at, level, items) in &rows {
         let want = gear_of_level(&cat, *level);
         let missing: Vec<u32> = want
@@ -115,10 +167,12 @@ fn world_gear_rows_against_gear_level() {
 }
 
 /// Cấp 21 (nhóm đủ món): đổi sang `gear_level = 21` thì kỳ vọng và từng lần bốc y hệt danh sách cũ, cả nhóm trong rương
-/// (world.toml) lẫn dòng (bảng kiểu dòng).
+/// (world.toml) lẫn dòng (bảng kiểu dòng). world.toml chép từ admin production 12/12 ghi nhóm bằng `entries` cùng phần,
+/// nên đổi về danh sách `items` trước.
 #[test]
 fn gear_level_rolls_exactly_like_the_full_list() {
-    let chests = Catalog::builtin();
+    let mut chests = Catalog::builtin();
+    uniform_entries_as_items(&mut chests);
     let mut rows = chests.clone();
     measured_rolls(&mut rows);
     for old in [chests, rows] {

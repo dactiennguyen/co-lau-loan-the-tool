@@ -25,6 +25,7 @@ namespace Games.Tests
         public virtual void HideHint() { }
         public virtual void ApplyUnits(MoveResult result) { }
         public virtual bool FightersSettled => true;
+        public virtual void SettleFighters() { }
         public virtual void TakeEnd(bool won) { }
         public virtual void ShowEnd(bool won) { }
         public virtual void ShowNoMoves() { }
@@ -34,9 +35,9 @@ namespace Games.Tests
         public virtual void AutoGlide(Move move) { }
         public virtual void Waiting(bool on) { }
         public virtual void Sound(string key) { }
-        public virtual void SendSwap(Move move) { }
-        public virtual void SendSkill(int skill) { }
-        public virtual void SendItem(int slot) { }
+        public virtual bool SendSwap(Move move) => true;
+        public virtual bool SendSkill(int skill) => true;
+        public virtual bool SendItem(int slot) => true;
         public virtual int CastSkill(MoveResult result) => 0;
         public virtual void RequestMobMove() { }
     }
@@ -49,9 +50,9 @@ namespace Games.Tests
 
         public RemoteFakeStage(RemoteBattleSession battle) => Battle = battle;
 
-        public override void SendSwap(Move move) => Battle.Swap(move);
-        public override void SendSkill(int skill) => Battle.UseSkill(skill);
-        public override void SendItem(int slot) => Battle.UseItem(slot);
+        public override bool SendSwap(Move move) => Battle.Swap(move);
+        public override bool SendSkill(int skill) => Battle.UseSkill(skill);
+        public override bool SendItem(int slot) => Battle.UseItem(slot);
         public override void RequestMobMove() => Battle.RequestMobMove();
     }
 }

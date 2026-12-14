@@ -28,7 +28,7 @@ use super::boss::{
 use super::character::client as character_client;
 use super::character::{
     bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
-    skills_body,
+    self_id_body, skills_body,
 };
 use super::daily::news_body as daily_news_body;
 use super::device::check_body as device_check_body;
@@ -338,6 +338,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::CHARACTER_INFO,
             info_body(&cat, &titled, 1_700_000_000_000),
         ),
+        ("s2c", "SelfId", s2c::SELF_ID, self_id_body(5131)),
         // Bản đồ (bước 2).
         ("c2s", "Move", c2s::MOVE, map::move_as(1234, 608, 5, 1)),
         ("c2s", "UsePortal", c2s::USE_PORTAL, map::portal(1015)),
@@ -2213,6 +2214,10 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
             qty: 1,
             roll: false,
             items: Vec::new(),
+            own_element: false,
+            lines: Vec::new(),
+            element_lines: Vec::new(),
+            slots: Vec::new(),
         },
         fail_lose: Vec::new(),
         quality: 2,
@@ -2238,6 +2243,10 @@ fn craft_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, Vec<u8>
             qty: 1,
             roll: false,
             items: Vec::new(),
+            own_element: false,
+            lines: Vec::new(),
+            element_lines: Vec::new(),
+            slots: Vec::new(),
         },
         fail_lose: vec![(2, 1), (1, 50)],
         quality: 0,
@@ -2545,8 +2554,16 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         category: 0,
         item: mail_items()[1],
         price: 240_000,
+        currency: Currency::Xu,
         listed_at: 1_764_000_000_000,
         expires_at: 1_764_086_400_000,
+    };
+    // Tin bán bằng Ken (giao thức 17): Đang bán có một dòng Ken.
+    let ken = Listing {
+        id: 502,
+        price: 200,
+        currency: Currency::Luong,
+        ..listing.clone()
     };
     let page = Page {
         category: 0,
@@ -2558,7 +2575,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
         category: MINE,
         pages: 1,
         page: 1,
-        rows: Vec::new(),
+        rows: vec![ken],
     };
     vec![
         ("c2s", "MailList", c2s::MAIL_LIST, Vec::new()),
@@ -2650,7 +2667,7 @@ fn mail_market_vectors(cat: &Catalog) -> Vec<(&'static str, &'static str, u16, V
             "c2s",
             "MarketSell",
             c2s::MARKET_SELL,
-            market_client::market_sell(4, 3, 240_000),
+            market_client::market_sell(4, 3, 240_000, Currency::Luong as u8),
         ),
         (
             "c2s",

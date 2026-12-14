@@ -26,11 +26,12 @@ namespace Games.Tests
             var q = new ResultQueue();
             var abort = new MoveResult { End = true, Aborted = true };
             q.Add(new MoveResult());
-            q.HeldBlow = new MoveResult { Blow = true };
+            q.HoldBlow(new MoveResult { Blow = true });
             q.Abort = abort;
             Assert.AreSame(abort, q.TakeAbort());
             Assert.IsNull(q.Abort);
-            Assert.IsNull(q.HeldBlow);
+            Assert.AreEqual(0, q.HeldBlows);
+            Assert.IsNull(q.TakeHeldBlow());
             Assert.AreEqual(0, q.Count);
         }
 
@@ -39,8 +40,22 @@ namespace Games.Tests
         {
             var q = new ResultQueue();
             var blow = new MoveResult { Blow = true };
-            q.HeldBlow = blow;
+            q.HoldBlow(blow);
             Assert.AreSame(blow, q.TakeHeldBlow());
+            Assert.IsNull(q.TakeHeldBlow());
+        }
+
+        // Bạch Hổ, Luyện Ngục: nước diễn lâu, hai đòn theo giờ tới trước khi áp: giữ cả hai, đúng thứ tự.
+        [Test]
+        public void Every_held_blow_is_kept_in_arrival_order()
+        {
+            var q = new ResultQueue();
+            MoveResult a = new MoveResult { Blow = true }, b = new MoveResult { Blow = true };
+            q.HoldBlow(a);
+            q.HoldBlow(b);
+            Assert.AreEqual(2, q.HeldBlows);
+            Assert.AreSame(a, q.TakeHeldBlow());
+            Assert.AreSame(b, q.TakeHeldBlow());
             Assert.IsNull(q.TakeHeldBlow());
         }
     }

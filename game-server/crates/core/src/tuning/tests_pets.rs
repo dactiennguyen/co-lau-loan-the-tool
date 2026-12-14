@@ -25,7 +25,7 @@ fn pet_lines_edit_and_reset() {
         .iter()
         .map(|p| p["id"].as_u64().unwrap())
         .collect();
-    assert_eq!(ids, [423, 424, 425, 733, 627, 630]);
+    assert_eq!(ids, [423, 424, 425, 733, 798, 627, 630]);
     assert_eq!(
         v[0]["lines"],
         json!([{ "stat": "absorb", "value": 2 }, { "stat": "hp_pct", "value": 3 }])

@@ -191,7 +191,7 @@ namespace Games.UI.Screens
         {
             // Người bị chặn chat: không dòng chat, không bóng (docs/app/events/09-players-chat.md#chặn-chat-và-báo-cáo, MN2).
             if (State.Social.IsBlocked(line.SenderId)) return;
-            State.Chat.Lines.Add(line);
+            State.Chat.Add(line);
             ShowLine(line);
             _windows.ChatChanged();
         }

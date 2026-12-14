@@ -348,12 +348,15 @@ impl AdminStore for PgStore {
             const WHERE: &str = "status = 0 AND ($1::int IS NULL OR item_id = $1)
                  AND admin_fold(seller_name) LIKE $2
                  AND ($3::bigint IS NULL OR price >= $3) AND ($4::bigint IS NULL OR price <= $4)
-                 AND ($5::bool IS NULL OR (expires_at <= $6) = $5)";
+                 AND ($5::bool IS NULL OR (expires_at <= $6) = $5)
+                 AND ($7::smallint IS NULL OR currency = $7)";
+            // Tin Xu trước rồi tin Ken (như Chợ trời trong game, `market::sort_listings`).
             let order = match f.sort {
                 ListingSort::Newest => "id DESC",
-                ListingSort::PriceAsc => "price, id DESC",
-                ListingSort::PriceDesc => "price DESC, id DESC",
+                ListingSort::PriceAsc => "currency, price, id DESC",
+                ListingSort::PriceDesc => "currency, price DESC, id DESC",
             };
+            let currency = f.currency.map(|c| c as i16);
             let item = f.item.map(|i| i.min(i32::MAX as u32) as i32);
             let seller = like_folded(f.seller.trim());
             let (lo, hi) = (f.min_price.map(big), f.max_price.map(big));
@@ -366,12 +369,13 @@ impl AdminStore for PgStore {
             .bind(hi)
             .bind(f.expired)
             .bind(big(f.now))
+            .bind(currency)
             .fetch_one(self.pool())
             .await
             .map_err(backend)?;
             let rows = sqlx::query(&format!(
                 "SELECT {LISTING_COLUMNS} FROM market_listings WHERE {WHERE}
-                 ORDER BY {order} LIMIT $7 OFFSET $8"
+                 ORDER BY {order} LIMIT $8 OFFSET $9"
             ))
             .bind(item)
             .bind(&seller)
@@ -379,6 +383,7 @@ impl AdminStore for PgStore {
             .bind(hi)
             .bind(f.expired)
             .bind(big(f.now))
+            .bind(currency)
             .bind(limit.min(LIST_MAX) as i64)
             .bind(offset.min(i64::MAX as usize) as i64)
             .fetch_all(self.pool())

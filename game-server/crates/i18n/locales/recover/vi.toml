@@ -1,0 +1,33 @@
+# Quên mật khẩu qua Gmail (docs/rules/recover.md). Lỗi: core::recover::RecoverError; thư: core::recover::RecoverMail.
+# [project đặt] game gốc không có.
+[recover]
+off = "Chức năng quên mật khẩu đang tắt, hãy liên hệ quản trị viên"
+username_empty = "Chưa nhập tên tài khoản!"
+no_account = "Không có tài khoản này"
+no_email = "Tài khoản này chưa có Gmail, hãy liên hệ quản trị viên để lấy lại mật khẩu"
+too_soon = "Vừa gửi mã, hãy chờ %{secs} giây rồi gửi lại"
+send_failed = "Chưa gửi được thư, hãy thử lại sau"
+code_empty = "Chưa nhập mã!"
+code_wrong = "Mã không đúng"
+code_expired = "Mã đã hết hạn, hãy gửi mã mới"
+too_many_wrong = "Nhập sai mã quá nhiều lần, hãy gửi mã mới"
+busy = "Đang có quá nhiều yêu cầu gửi mã, hãy thử lại sau ít phút"
+api_key_length = "Key Resend từ %{min} đến %{max} ký tự"
+api_key_chars = "Key Resend chỉ gồm chữ, số và ký hiệu, không dấu cách"
+no_api_key = "Chưa nhập key Resend nên chưa bật được"
+from_invalid = "Địa chỉ gửi phải dạng no-reply@tên-miền hoặc Tên <no-reply@tên-miền>"
+test_to_invalid = "Địa chỉ nhận thư thử không hợp lệ"
+
+[recover.mail]
+subject = "Mã đặt lại mật khẩu Anh Hùng Loạn Thế"
+brand = "Anh Hùng Loạn Thế"
+preheader = "Mã của bạn: %{code}, dùng được trong %{minutes} phút."
+heading = "Đặt lại mật khẩu"
+greeting = "Chào %{username},"
+intro = "Mã đặt lại mật khẩu của bạn là:"
+expires = "Mã dùng được trong %{minutes} phút và chỉ dùng một lần. Nhập mã này ở trang Quên mật khẩu để đặt mật khẩu mới."
+ignore = "Nếu bạn không xin đặt lại mật khẩu, hãy bỏ qua thư này: mật khẩu của bạn vẫn giữ nguyên."
+footer = "Thư tự động, vui lòng không trả lời thư này."
+test_subject = "Thư thử của Anh Hùng Loạn Thế"
+test_heading = "Thư thử"
+test_body = "Đây là thư thử từ trang quản trị. Nhận được thư này là cấu hình gửi thư đã chạy."

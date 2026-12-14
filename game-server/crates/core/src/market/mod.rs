@@ -30,6 +30,12 @@ pub const CATEGORIES: [MarketCategory; 9] = [
     MarketCategory::Supplies,
 ];
 
+/// Tiền dùng được để rao bán: Xu (như game gốc) và Ken (khác game gốc, chủ game chọn 13/12). Mã trong gói tin, database
+/// là `Currency as u8` (0 Xu, 2 Ken).
+pub fn sellable(cur: Currency) -> bool {
+    matches!(cur, Currency::Xu | Currency::Luong)
+}
+
 /// Luật chợ gửi trong gói MarketInfo.
 pub fn rules(r: &MarketRules) -> MarketLabel {
     MarketLabel::Rules {
@@ -72,6 +78,8 @@ pub struct Listing {
     /// Luôn không khoá: món khoá không đăng được.
     pub item: MailItem,
     pub price: u64,
+    /// Tiền của giá: Xu hay Ken (`sellable`); người mua trả, người bán nhận bằng tiền này.
+    pub currency: Currency,
     pub listed_at: u64,
     pub expires_at: u64,
 }
@@ -82,7 +90,9 @@ impl Listing {
     }
 }
 
-/// `open` là số món người này đang bán. Trả món đã lấy.
+/// `open` là số món người này đang bán; `price` là giá cả lần đăng bằng `currency`. Phí đăng bán luôn là Xu. Trả món
+/// đã lấy.
+#[allow(clippy::too_many_arguments)]
 pub fn list_item(
     cat: &Catalog,
     c: &mut Character,
@@ -90,13 +100,22 @@ pub fn list_item(
     slot: u8,
     qty: u16,
     price: u64,
+    currency: Currency,
     open: usize,
 ) -> Result<MailItem, GameError> {
     let r = &cat.market;
-    if !(r.price_min..=r.price_max).contains(&price) {
+    if !sellable(currency) {
+        return Err(MarketError::NoCurrency.into());
+    }
+    if currency == Currency::Luong && !r.luong_enabled {
+        return Err(MarketError::LuongOff.into());
+    }
+    let (min, max) = r.price_range(currency);
+    if !(min..=max).contains(&price) {
         return Err(MarketError::BadPrice {
-            min: amount_text(r.price_min),
-            max: amount_text(r.price_max),
+            min: amount_text(min),
+            max: amount_text(max),
+            currency,
         }
         .into());
     }
@@ -144,7 +163,7 @@ pub fn buy(
     if !mail::add_items(cat, &mut next, crate::items::capacity(c), &[item]) {
         return Err(CommonError::FullBag.into());
     }
-    wallet::pay(c, Currency::Xu, l.price)?;
+    wallet::pay(c, l.currency, l.price)?;
     *bag = next;
     Ok(sale_mail(cat, l, text))
 }
@@ -189,19 +208,26 @@ pub fn extend(
     Ok(())
 }
 
-/// Phí chợ theo `fee_percent` đang chạy lúc bán được (không phải lúc đăng).
+/// Phí chợ theo `fee_percent` (tin Ken: `luong_fee_percent`) đang chạy lúc bán được (không phải lúc đăng); tiền về thư
+/// bằng tiền của tin.
 pub fn sale_mail(cat: &Catalog, l: &Listing, text: Translate) -> NewMail {
-    let f = cat.market.fee(l.price);
+    let cur = l.currency;
+    let f = cat.market.fee(cur, l.price);
+    let net = l.price - f;
     let body = MarketMail::SoldBody {
         item: cat.item_name(l.item.item_id),
         qty: l.item.qty,
         price: amount_text(l.price),
-        percent: cat.market.fee_percent as u64,
+        percent: cat.market.fee_percent_of(cur) as u64,
         fee: amount_text(f),
-        net: amount_text(l.price - f),
+        net: amount_text(net),
+        currency: cur,
     };
     let mut m = system_mail(text, MarketMail::SoldTitle, body);
-    m.xu = l.price - f;
+    match cur {
+        Currency::Luong => m.luong = net,
+        Currency::Xu | Currency::XuKhoa => m.xu = net,
+    }
     m
 }
 

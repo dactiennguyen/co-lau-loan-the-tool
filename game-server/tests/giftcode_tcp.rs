@@ -81,7 +81,7 @@ async fn flow(addr: std::net::SocketAddr, tag: &str) {
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "SAPTOI").await;
-    assert_eq!(said(&got), (false, "Mã chưa đến ngày dùng".into()));
+    assert_eq!(said(&got), (false, "Mã chưa đến giờ dùng".into()));
 
     tokio::time::sleep(gc::GAP).await;
     let got = redeem(&mut a, "RIENG").await;
@@ -176,6 +176,42 @@ async fn limited(addr: std::net::SocketAddr, store: &dyn Store, tag: &str) {
             "Nhập mã thành công, phần thưởng đã được gửi vào hộp thư".into()
         )
     );
+    // Đổi giờ của lô: hết hạn thì mã còn lại bị từ chối, bỏ giờ thì lại như lúc tạo.
+    let past = Some("2026-12-01 08:30".to_string());
+    let t = store
+        .gift_batch_set_time(batch.id, None, past.clone())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!((t.template.from.clone(), t.template.until), (None, past));
+    assert_eq!((t.template.title.as_str(), t.total), ("Quà Tân Thủ", 3));
+    let mut d = new_player(addr, &format!("luot_d_{tag}"), &format!("LuotD{tag}")).await;
+    assert_eq!(
+        said(&redeem(&mut d, &codes[2]).await),
+        (false, "Mã đã hết hạn".into())
+    );
+    let t = store
+        .gift_batch_set_time(batch.id, Some("2099-12-01 20:00".into()), None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(t.template.until, None);
+    tokio::time::sleep(gc::GAP).await;
+    assert_eq!(
+        said(&redeem(&mut d, &codes[2]).await),
+        (false, "Mã chưa đến giờ dùng".into())
+    );
+    let t = store
+        .gift_batch_set_time(batch.id, None, None)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(t.template, batch.template);
+    assert!(store
+        .gift_batch_set_time(i64::MAX, None, None)
+        .await
+        .unwrap()
+        .is_none());
     // Ngừng lô: mã còn lại không dùng được nữa.
     store.gift_batch_set_disabled(batch.id, true).await.unwrap();
     let mut c = new_player(addr, &format!("luot_c_{tag}"), &format!("LuotC{tag}")).await;
@@ -284,7 +320,7 @@ async fn gift_codes_on_postgres() {
         st.daily.iter().any(|&(_, batch, n)| batch && n >= 1),
         "{st:?}"
     );
-    for user in ["qua", "luot_a", "luot_b", "luot_c"] {
+    for user in ["qua", "luot_a", "luot_b", "luot_c", "luot_d"] {
         sqlx::query("DELETE FROM accounts WHERE username = $1")
             .bind(format!("{user}_{tag}"))
             .execute(store.pool())

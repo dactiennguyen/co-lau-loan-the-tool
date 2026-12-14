@@ -109,13 +109,24 @@ fn upgraded_gear_adds_about_twenty_percent_a_level() {
     assert_eq!(plus_stat(100, 16), 420);
 }
 
+/// Luật chỉ số game gốc [Đo] cho các test so với nhân vật đo: hệ số từng hệ (bằng tests/sample-world.toml), hệ số phẩm
+/// chất, thưởng đúng hệ và bộ cùng hệ trước 12/12. world.toml giờ là số chủ game chọn (admin production 12/12: Lôi khởi
+/// đầu Thân Pháp 20 thay Nội Lực 20, Lôi 10 sinh lực mỗi Thể Lực thay 4, đồ Hiếm ×110%, bộ 2/4/6 món…).
+fn goc_rules(cat: &mut Catalog) {
+    cat.elements = Catalog::sample().elements;
+    cat.gear.quality_percent = [100, 100, 115, 130];
+    cat.gear.element_match_percent = [0, 0, 5, 5];
+    cat.gear.sets = crate::gear::GearRules::default().sets;
+}
+
 /// (mã, ô, tấn công, phòng thủ, thân pháp, nội lực, sinh lực, chí mạng)
 type Worn = (u32, u8, u32, u32, u32, u32, u32, u32);
 
 /// Nhân vật Lôi cấp 121 đo 30/11 (MN1): 6 món Lôi bậc 51 +6 Hiếm. Chỉ số món là tổng đo được (`s2c/9`), đặt thẳng vào
-/// bảng vật phẩm như món cố định để khỏi phụ thuộc mã bốc.
+/// bảng vật phẩm như món cố định để khỏi phụ thuộc mã bốc. Luật chỉ số game gốc (`goc_rules`).
 fn measured_lightning(quality: u8) -> (Catalog, Player) {
     let mut cat = Catalog::builtin();
+    goc_rules(&mut cat);
     // (mã, ô, tấn công, phòng thủ, thân pháp, nội lực, sinh lực, chí mạng)
     let worn: [Worn; 6] = [
         (130, 0, 0, 43, 47, 0, 0, 0),  // Vòng Anh Hùng
@@ -173,7 +184,9 @@ fn a_high_level_lightning_character_matches_the_game_and_gets_no_bonus_from_rare
 
 #[test]
 fn crit_from_agility_stops_at_thirty() {
-    let cat = Catalog::builtin();
+    // Trần crit_base_max 30 của world.toml; Lôi khởi đầu Thân Pháp 10 như game gốc (`goc_rules`).
+    let mut cat = Catalog::builtin();
+    goc_rules(&mut cat);
     // ⌊5 + 200 / 8⌋ = 30 vừa chạm trần; 615 vẫn 30.
     assert_eq!(of(&cat, &player(2, 1, [0, 190, 0, 0])).crit, 30);
     assert_eq!(of(&cat, &player(2, 1, [0, 182, 0, 0])).crit, 29);

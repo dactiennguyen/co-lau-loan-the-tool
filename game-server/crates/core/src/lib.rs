@@ -40,6 +40,7 @@ pub mod npc_menu;
 pub mod open;
 pub mod quests;
 pub mod ranking;
+pub mod recover;
 pub mod rng;
 pub mod rules;
 pub mod shops;

@@ -3,13 +3,21 @@ use game_core::common::Date;
 use game_core::model::Character;
 use game_storage::MemoryStore;
 
+/// `Catalog::builtin()` với Đấu Trường xếp hạng theo số đo game gốc (`RankedRules::default()`: 3 trận một phiên, 15 trận
+/// một tuần): world.toml mang số chủ game chọn (admin production 12/12), test cơ chế không đổi theo cấu hình.
+fn measured() -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.arena.ranked = rk::RankedRules::default();
+    cat
+}
+
 fn shared() -> Shared {
     Shared::with_today(Arc::new(MemoryStore::default()), || Date {
         year: 2026,
         month: 12,
         day: 5,
     })
-    .with_catalog(Catalog::builtin())
+    .with_catalog(measured())
 }
 
 fn peer() -> SocketAddr {
@@ -574,6 +582,9 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        floors: Vec::new(),
+        shown: 0,
+        floor: 0,
         raid: None,
     });
     adopt(&sh, &mut ca).await;
@@ -606,7 +617,7 @@ async fn a_ranked_match_adopted_during_a_mob_fight_is_cancelled_without_points()
 /// vào hàng [project đặt].
 #[tokio::test]
 async fn signup_is_refused_while_the_arena_is_off() {
-    let mut off = Catalog::builtin();
+    let mut off = measured();
     off.arena.map = 0;
     let sh = shared().with_catalog(off).with_clock(cancel_clock);
     let (mut ca, _, _) = here(&sh, 1, "An", 40).await;
@@ -639,7 +650,7 @@ fn catch_clock() -> u64 {
 #[tokio::test]
 async fn catch_up_waits_for_ranked_to_be_on() {
     const MON_20: u64 = 1_796_648_400_000;
-    let mut off = Catalog::builtin();
+    let mut off = measured();
     off.arena.ranked.days.clear();
     let sh = shared().with_catalog(off).with_clock(catch_clock);
     let c = Character {
@@ -672,7 +683,7 @@ async fn catch_up_waits_for_ranked_to_be_on() {
     };
     ranked::tick(&sh, catch_clock()).await;
     assert_eq!(gifts(sh.clone()).await, 0);
-    sh.catalog.replace(Catalog::builtin(), "arena");
+    sh.catalog.replace(measured(), "arena");
     ranked::tick(&sh, catch_clock()).await;
     assert_eq!(gifts(sh.clone()).await, 1, "bật lại: trả bù phiên thứ Hai");
     ranked::tick(&sh, catch_clock()).await;
@@ -715,6 +726,9 @@ async fn a_ranked_match_is_not_opened_for_a_player_in_a_mob_fight() {
         started: Instant::now(),
         ready: None,
         reacts: Vec::new(),
+        floors: Vec::new(),
+        shown: 0,
+        floor: 0,
         raid: None,
     });
     presence::update(&sh, &mut cb, None, None, None);
@@ -844,7 +858,7 @@ async fn leaving_before_settle_is_not_requeued() {
 /// RankingTab của tab Đấu Trường (7–10) khi Đấu Trường tắt: như tab không có ("Không thể thực hiện"), không gửi RankingList.
 #[tokio::test]
 async fn arena_ranking_tabs_are_refused_while_the_arena_is_off() {
-    let mut off = Catalog::builtin();
+    let mut off = measured();
     off.arena.map = 0;
     let sh = shared().with_catalog(off).with_clock(cancel_clock);
     let (mut ca, _, _) = here(&sh, 1, "An", 40).await;
@@ -951,7 +965,7 @@ async fn a_schedule_edit_mid_session_does_not_close_or_pay_twice() {
     ranked::tick(&sh, MON_20 + MIN).await;
     assert_eq!(sh.duels.ranked.state().session, Some(old));
     // Phiên dài thêm 15 phút, sửa lúc 20:30.
-    let mut longer = Catalog::builtin();
+    let mut longer = measured();
     longer.arena.ranked.minutes += 15;
     sh.catalog.replace(longer, "arena");
     let new = rk::window_at(&sh.cat().arena.ranked, MON_20 + 30 * MIN).unwrap();
@@ -1041,7 +1055,7 @@ async fn daily_mails_are_retried_after_a_database_error() {
             month: 12,
             day: 7,
         })
-        .with_catalog(Catalog::builtin());
+        .with_catalog(measured());
         let session = rk::window_at(&sh.cat().arena.ranked, MON_20 + MIN).unwrap();
         stored(&sh, 1, "An", 40).await;
         let s = rk::Standing {
@@ -1115,7 +1129,7 @@ async fn weekly_mails_wait_for_running_matches_and_retry_after_a_database_error(
         month: 12,
         day: 12,
     })
-    .with_catalog(Catalog::builtin());
+    .with_catalog(measured());
     let cat = sh.cat();
     let session = rk::window_at(&cat.arena.ranked, SAT_20 + MIN).unwrap();
     assert!(rk::last_of_week(&cat.arena.ranked, session));
@@ -1237,7 +1251,7 @@ async fn weekly_mails_wait_for_a_match_released_but_not_yet_saved() {
         month: 12,
         day: 12,
     })
-    .with_catalog(Catalog::builtin());
+    .with_catalog(measured());
     let cat = sh.cat();
     let session = rk::window_at(&cat.arena.ranked, SAT_20 + MIN).unwrap();
     let week = rk::week_of(session.open);
@@ -1300,7 +1314,7 @@ async fn a_week_whose_last_session_never_closes_is_paid_when_the_week_ends() {
         month: 12,
         day: 11,
     })
-    .with_catalog(Catalog::builtin());
+    .with_catalog(measured());
     let cat = sh.cat();
     let fri = rk::window_at(&cat.arena.ranked, MON_20 + 4 * DAY + MIN).unwrap();
     assert!(!rk::last_of_week(&cat.arena.ranked, fri));

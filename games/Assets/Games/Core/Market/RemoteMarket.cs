@@ -18,6 +18,8 @@ namespace Games.Core.Market
 
         readonly Func<int, byte[], bool> _send;
         readonly List<string> _said = new List<string>();
+        // Trả khi không có câu nào chờ (màn gọi TakeSaid mỗi khung hình): không cấp danh sách mới. Người gọi chỉ đọc, không sửa.
+        readonly List<string> _noSaid = new List<string>();
 
         public RemoteMarket(NetClient net) : this((net ?? throw new ArgumentNullException(nameof(net))).Router, net.Send) { }
 
@@ -71,9 +73,10 @@ namespace Games.Core.Market
         /// <summary>Có gói chợ vừa tới.</summary>
         public event Action? Changed;
 
-        /// <summary>Lấy và xoá các câu client tự báo (mua được) chưa hiện.</summary>
+        /// <summary>Lấy và xoá các câu client tự báo (mua được) chưa hiện. Không có thì trả một danh sách rỗng dùng chung (chỉ đọc).</summary>
         public List<string> TakeSaid()
         {
+            if (_said.Count == 0) return _noSaid;
             var v = new List<string>(_said);
             _said.Clear();
             return v;
@@ -102,7 +105,10 @@ namespace Games.Core.Market
                 MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q));
         }
 
-        public bool Sell(int slot, int quantity, ulong price) => _send(Opcodes.C2S.MarketSell, MarketMessages.Sell(slot, quantity, price));
+        /// <summary>Đăng bán với giá <paramref name="price"/> bằng <paramref name="currency"/> (<see cref="MarketCurrency.Xu"/> hay
+        /// <see cref="MarketCurrency.Ken"/>); server kiểm khoảng giá, phí đăng (luôn Xu).</summary>
+        public bool Sell(int slot, int quantity, ulong price, int currency = MarketCurrency.Xu) =>
+            _send(Opcodes.C2S.MarketSell, MarketMessages.Sell(slot, quantity, price, currency));
         public bool Buy(ulong id) => _send(Opcodes.C2S.MarketBuy, MarketMessages.ListingId(id));
         public bool Cancel(ulong id) => _send(Opcodes.C2S.MarketCancel, MarketMessages.ListingId(id));
         public bool Extend(ulong id) => _send(Opcodes.C2S.MarketExtend, MarketMessages.ListingId(id));

@@ -57,5 +57,21 @@ namespace Games.Tests
             }
             finally { Object.DestroyImmediate(go); }
         }
+
+        [Test]
+        public void Profile_rig_with_wings_stands_like_without_wings()
+        {
+            var go = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                var rig = new CharacterRig((RectTransform)go.transform, null, 1) { WingPoseEnabled = false };
+                rig.Show(new CharacterLook { Winged = true }, null, null);
+                Assert.AreEqual((MotionSpec.StandMotion, 0), (rig.DrawnMotion, rig.DrawnStep), "hồ sơ: có cánh vẫn đứng thường");
+                rig.Play(CharacterRigSpec.Stand, MotionSpec.Stand);
+                rig.Show(new CharacterLook { Winged = true }, null, null);
+                Assert.AreEqual((MotionSpec.StandMotion, 0), (rig.DrawnMotion, rig.DrawnStep), "đổi đồ vẽ lại vẫn đứng thường");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
     }
 }

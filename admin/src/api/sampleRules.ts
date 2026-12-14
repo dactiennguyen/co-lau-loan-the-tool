@@ -85,6 +85,16 @@ export const ACTIVITY_DEFAULT: ActivityRules = {
   "boss_level": 30,
   "boss_points": 3,
   "cost_percent": 110,
+  "items": [
+    {
+      "item": 415,
+      "qty": 5,
+      "locked": true,
+      "points": 50,
+      "weekly": 1,
+      "slots": 500
+    }
+  ],
   "label": "Điểm năng động",
   "need": 100,
   "npc": 102,
@@ -107,6 +117,11 @@ export const ARENA_DEFAULT: ArenaRules = {
   "enter_npc": 111,
   "enter_x": 392,
   "enter_y": 544,
+  "first": {
+    "cap": 80,
+    "duel": "agility",
+    "ranked": "agility"
+  },
   "invite_secs": 20,
   "judge_npc": 168,
   "leave_label": "Rời Đấu Trường",

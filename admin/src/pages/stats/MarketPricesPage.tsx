@@ -35,7 +35,8 @@ import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
 import { QUALITY_COLORS, QUALITY_NAMES } from '@/lib/constants'
 import { BRAND, CHART, chartProps } from '@/theme'
-import type { ItemPrices, MarketSale, SuspiciousSale, TradePair } from '@/types/stats'
+import { MONEY } from '@/components/GameCells'
+import type { ItemPrices, MarketCurrency, MarketSale, SuspiciousSale, TradePair } from '@/types/stats'
 
 const RANGES = [7, 30, 90] as const
 const DEFAULTS = { low: 20, high: 500, minSales: 3, pairMin: 3 }
@@ -79,12 +80,15 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: stri
 
 export function MarketPricesPage() {
   const [days, setDays] = useState<number>(30)
+  // Giá Xu và giá Ken (bán bằng Ken: chủ game chọn 13/12) không trộn: mỗi lần xem một loại tiền.
+  const [currency, setCurrency] = useState<MarketCurrency>('xu')
+  const cur = MONEY[currency].label
   const [item, setItem] = useState<number | null>(null)
   const [limits, setLimits] = useState(DEFAULTS)
   const names = useItemNames(item ? [item] : [])
   const q = useQuery({
-    queryKey: ['admin-market-stats', days, item, limits],
-    queryFn: () => AdminStatsService.market({ days, item, ...limits }),
+    queryKey: ['admin-market-stats', days, currency, item, limits],
+    queryFn: () => AdminStatsService.market({ days, currency, item, ...limits }),
     placeholderData: (prev) => prev,
   })
   const m = q.data
@@ -97,7 +101,7 @@ export function MarketPricesPage() {
     { title: 'Người bán', key: 'seller', render: (_, s) => <Player id={s.sellerId} name={s.seller} /> },
     { title: 'Người mua', key: 'buyer', render: (_, s) => <Player id={s.buyerId} name={s.buyer} /> },
     { title: 'SL', dataIndex: 'qty', align: 'right', width: 60, render: (v: number) => <span className="num">{v}</span> },
-    { title: 'Giá (Xu)', dataIndex: 'price', align: 'right', render: (v: number) => <span className="num">{formatCount(v)}</span> },
+    { title: `Giá (${cur})`, dataIndex: 'price', align: 'right', render: (v: number) => <span className="num">{formatCount(v)}</span> },
     { title: 'Mỗi cái', dataIndex: 'unit', align: 'right', render: (v: number) => <span className="num">{price(v)}</span> },
   ]
 
@@ -135,14 +139,14 @@ export function MarketPricesPage() {
     { title: 'Trung bình', dataIndex: 'avg', align: 'right', render: (v: number | null) => <span className="num">{price(v)}</span> },
     { title: 'Thấp nhất', dataIndex: 'min', align: 'right', render: (v: number | null) => <span className="num">{price(v)}</span> },
     { title: 'Cao nhất', dataIndex: 'max', align: 'right', render: (v: number | null) => <span className="num">{price(v)}</span> },
-    { title: 'Tổng Xu', dataIndex: 'volume', align: 'right', sorter: (a, b) => a.volume - b.volume, render: (v: number) => <span className="num">{formatCount(v)}</span> },
+    { title: `Tổng ${cur}`, dataIndex: 'volume', align: 'right', sorter: (a, b) => a.volume - b.volume, render: (v: number) => <span className="num">{formatCount(v)}</span> },
   ]
 
   const pairCols: TableColumnsType<TradePair> = [
     { title: 'Người bán', key: 'seller', render: (_, p) => <Player id={p.sellerId} name={p.seller} /> },
     { title: 'Người mua', key: 'buyer', render: (_, p) => <Player id={p.buyerId} name={p.buyer} /> },
     { title: 'Số lần', dataIndex: 'trades', align: 'right', render: (v: number) => <span className="num" style={{ fontWeight: 600 }}>{v}</span> },
-    { title: 'Tổng Xu', dataIndex: 'total', align: 'right', render: (v: number) => <span className="num">{formatCount(v)}</span> },
+    { title: `Tổng ${cur}`, dataIndex: 'total', align: 'right', render: (v: number) => <span className="num">{formatCount(v)}</span> },
     { title: 'Món', dataIndex: 'items', render: (v: string[]) => v.join(', ') },
     { title: 'Lần cuối', dataIndex: 'lastAt', render: (v: number) => <span className="num">{formatTime(v)}</span> },
   ]
@@ -181,6 +185,14 @@ export function MarketPricesPage() {
         <Space wrap size={12} style={{ width: '100%', justifyContent: 'space-between' }}>
           <Space wrap size={12}>
             <Segmented value={days} onChange={(v) => setDays(Number(v))} options={RANGES.map((d) => ({ value: d, label: `${d} ngày` }))} />
+            <Segmented
+              value={currency}
+              onChange={(v) => setCurrency(v as MarketCurrency)}
+              options={[
+                { value: 'xu', label: 'Giá Xu' },
+                { value: 'luong', label: 'Giá Ken' },
+              ]}
+            />
             <ItemSelect names={names} value={item} onChange={setItem} placeholder="Tìm món để xem giá…" style={{ width: 260 }} />
             {item != null && (
               <Button icon={<CloseCircleOutlined />} onClick={() => setItem(null)}>
@@ -213,7 +225,7 @@ export function MarketPricesPage() {
         <Card
           size="small"
           title={`Giá ${detail.name} mỗi ngày`}
-          extra={<Typography.Text type="secondary">trung vị cả khoảng: {price(detail.median)} Xu/cái</Typography.Text>}
+          extra={<Typography.Text type="secondary">trung vị cả khoảng: {price(detail.median)} {cur}/cái</Typography.Text>}
         >
           {chart.some((d) => d.sold || d.listings) ? (
             <ResponsiveContainer width="100%" height={300}>
@@ -242,7 +254,7 @@ export function MarketPricesPage() {
             <Empty description={`Chưa ai bán ${detail.name} trong ${days} ngày`} />
           )}
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-            Giá mỗi cái = giá đăng ÷ số lượng. Trung bình tính theo tổng Xu ÷ tổng số cái. Ngày giờ Việt Nam.
+            Giá mỗi cái = giá đăng ÷ số lượng. Trung bình tính theo tổng {cur} ÷ tổng số cái. Ngày giờ Việt Nam.
           </Typography.Text>
           <Table
             style={{ marginTop: 12 }}

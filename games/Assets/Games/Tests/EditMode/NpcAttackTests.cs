@@ -307,5 +307,30 @@ namespace Games.Tests
                 Assert.AreEqual(MoveState.Attack, view.Body.State);
             });
         }
+
+        // Sửa 12/12: NPC chọn tay (Selected) trước đây làm nhát chém của Tự động đi TargetAct (gần thì TalkNpc mỗi tick, xa thì kéo
+        // nhân vật về phía NPC). Tự động không bao giờ nói chuyện hay đi tới NPC, gần hay xa.
+        [Test]
+        public void Auto_fight_swing_ignores_a_hand_picked_npc_near_or_far()
+        {
+            foreach (int dx in new[] { 20, 150 })
+                WithView(view =>
+                {
+                    Assume.That(view.Body, Is.Not.Null);
+                    Assume.That(view.Entities.Npcs.Count, Is.GreaterThan(0));
+                    MapEntityLayer.NpcView npc = view.Entities.Npcs[0];
+                    int asked = 0;
+                    view.Entities.TalkOverride = n => { asked++; return true; };
+                    StandBeside(view, npc, dx);
+                    view.SelectNpc(npc);
+                    Assume.That(npc.Selected, Is.True);
+                    Assume.That(view.Body.State, Is.EqualTo(MoveState.Stand));
+                    Assert.IsTrue(view.Attack(-1, _ => true), "dx " + dx + ": Tự động chém như thường");
+                    Assert.AreEqual(0, asked, "dx " + dx + ": không gửi TalkNpc");
+                    Assert.IsFalse(view.WalkingTo, "dx " + dx + ": không tự đi tới NPC");
+                    Assert.AreEqual(MoveState.Attack, view.Body.State);
+                    Assert.AreSame(npc, view.TargetNpc, "NPC chọn tay vẫn giữ");
+                });
+        }
     }
 }

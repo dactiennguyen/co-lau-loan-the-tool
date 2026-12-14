@@ -14,21 +14,40 @@ namespace Games.Core.Net
         public int Remaining => _data.Length - _at;
         public bool Done => _at == _data.Length;
 
-        byte[] Take(int n)
+        /// <summary>Lấy <paramref name="n"/> byte kế tiếp: trả vị trí đầu của chúng trong gói. Số đọc thẳng từ gói, không chép ra mảng
+        /// mới (mỗi gói đọc hàng chục số).</summary>
+        int Advance(int n)
         {
             if (n < 0 || n > Remaining) throw new FormatException($"Gói thiếu byte: cần {n} ở byte {_at}, còn {Remaining}");
-            byte[] b = new byte[n];
-            Array.Copy(_data, _at, b, 0, n);
+            int at = _at;
             _at += n;
-            return b;
+            return at;
         }
 
-        public int U8() { byte[] b = Take(1); return b[0]; }
-        public int U16() { byte[] b = Take(2); return (b[0] << 8) | b[1]; }
-        public uint U32() { byte[] b = Take(4); return ((uint)b[0] << 24) | ((uint)b[1] << 16) | ((uint)b[2] << 8) | b[3]; }
+        public int U8() => _data[Advance(1)];
+        public int U16()
+        {
+            int i = Advance(2);
+            return (_data[i] << 8) | _data[i + 1];
+        }
+        public uint U32()
+        {
+            int i = Advance(4);
+            return ((uint)_data[i] << 24) | ((uint)_data[i + 1] << 16) | ((uint)_data[i + 2] << 8) | _data[i + 3];
+        }
         public ulong U64() => ((ulong)U32() << 32) | U32();
-        public string Str() => Encoding.UTF8.GetString(Take(U16()));
-        public byte[] Raw(int n) => Take(n);
+        public string Str()
+        {
+            int n = U16();
+            return Encoding.UTF8.GetString(_data, Advance(n), n);
+        }
+        public byte[] Raw(int n)
+        {
+            int at = Advance(n);
+            byte[] b = new byte[n];
+            Array.Copy(_data, at, b, 0, n);
+            return b;
+        }
 
         public void End()
         {

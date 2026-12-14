@@ -256,6 +256,9 @@ fn catalog() -> Catalog {
         y: 704,
     };
     cat.battle.turn_secs = 1;
+    // Đấu Trường xếp hạng theo số đo game gốc (3 trận một phiên, 15 trận một tuần, thưởng 800–2.800 Xu khóa): world.toml
+    // mang số chủ game chọn (admin production 12/12).
+    cat.arena.ranked = game_core::arena::ranked::RankedRules::default();
     cat
 }
 
