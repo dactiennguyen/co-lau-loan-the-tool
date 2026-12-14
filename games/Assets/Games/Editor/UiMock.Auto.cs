@@ -23,11 +23,12 @@ namespace Games.EditorTools
             "hud-auto-saver", "hud-auto-quit",
         };
 
-        /// <summary>Giờ giả: còn 1:02:03, đã dùng 0:30:00 / 1:00:00 miễn phí (mock <c>hud-auto-window-free</c>), không miễn phí ở các mock khác.</summary>
-        static void AutoClockMock(GameApp app, bool running, bool free)
+        /// <summary>Giờ giả: còn 1:02:03, đã dùng 0:30:00 / 1:00:00 miễn phí (mock <c>hud-auto-window-free</c>), không miễn phí ở các mock khác.
+        /// <c>hud-auto-running</c>, <c>hud-auto-paused</c>: không tính giờ như world.toml (thanh không có giờ).</summary>
+        static void AutoClockMock(GameApp app, bool running, bool free, bool unlimited = false)
         {
             long now = GameClock.UtcNowMs;
-            app.AutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now);
+            app.AutoFarm.Clock.Set(running, 3_723_000, free ? 1_800_000 : 0, free ? 3_600_000 : 0, AutoFarmSpec.DefaultLevel, now, unlimited);
         }
 
         /// <summary>Cửa sổ Tự động (docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng): giờ 7:38:49 không miễn phí, bình máu
@@ -144,7 +145,7 @@ namespace Games.EditorTools
             WorldScreen screen = app.Get<WorldScreen>();
             var hud = (WorldHud)typeof(WorldScreen).GetField("_hud", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(screen);
             bool paused = name.EndsWith("paused");
-            AutoClockMock(app, !paused, name.EndsWith("free"));
+            AutoClockMock(app, !paused, name.EndsWith("free"), name is "hud-auto-running" or "hud-auto-paused");
             AutoRunning(app, paused ? AutoFarmPhase.Paused : AutoFarmPhase.Seeking, screen.View != null ? screen.View.Map.id : -1);
             hud.AutoBar.Refresh();
             if (name == "hud-auto-saver") PowerSaverMock(app);

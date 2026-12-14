@@ -11,21 +11,18 @@ namespace Games.UI.Screens
     // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
     /// <summary>
     /// Thanh tự động trên HUD (<c>com.g.b.sqj</c>): hiện khi <see cref="AutoFarmController.Active"/>, giữa ngang, đỉnh 54, cao 30, rộng
-    /// theo chữ. Nền vàng <c>quest-tab-active</c> lật đối xứng, vòng <c>auto_spin</c> 8 khung, chữ trắng bên trái, chữ bấm được
-    /// bên phải ("Dừng" vàng, "Tiếp tục" xanh). Đọc chữ mỗi khung hình như <c>act</c> 0x27bf4f8, nhưng chuỗi giờ chỉ dựng lại khi
-    /// giây hiện ra đổi (<see cref="AutoFarmController.BarText"/>), khung vòng quay chỉ đặt khi đổi.
+    /// theo chữ. Nền kem viền nâu, vòng loading nhỏ xoay đều, chữ nâu bên trái, nút nhỏ bên phải ("Dừng" cam, "Tiếp tục" xanh lá).
+    /// Đọc chữ mỗi khung hình như <c>act</c> 0x27bf4f8, nhưng chuỗi giờ chỉ dựng lại khi
+    /// giây hiện ra đổi (<see cref="AutoFarmController.BarText"/>).
     /// </summary>
     public sealed class AutoBar : MonoBehaviour, IPointerClickHandler
     {
         RectTransform _rt;
-        Image _hit, _top, _bottom, _spin;
+        Image _hit, _bar, _pill, _ring;
         Text _left, _right;
         GameObject _body;
         float _splitX;
         string _shownLeft, _shownRight;
-        // Khung vòng quay và độ mờ đang vẽ: chỉ đặt lại khi đổi (HudArt.Cell dựng chuỗi khoá mỗi lần gọi).
-        int _shownFrame = -1;
-        HudArt _shownArt;
         bool? _shownPaused;
 
         /// <summary>Tự chơi trong trận đang bật (<c>com.mh.a.sqa.c()</c>).</summary>
@@ -55,20 +52,20 @@ namespace Games.UI.Screens
             _hit.raycastTarget = true;
             _body = UiKit.Fill(rt, "Body").gameObject;
             Transform b = _body.transform;
-            _top = UiKit.Nine(b, "Top", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, 0, 0, Spec.Half);
-            _bottom = UiKit.Nine(b, "Bottom", HudQuestSpec.TabActive, HudQuestSpec.TabSlice, 0, Spec.Height, 0, Spec.Half);
-            _bottom.rectTransform.localScale = new Vector3(1, -1, 1);
-            _spin = UiKit.Img(b, "Spin", Spec.Spin, Spec.SpinX, Spec.SpinY, Spec.SpinSize, Spec.SpinSize);
-            // docs/app/auto-fight-original.md#bản-120-thanh-hud-và-trong-trận: phông sqez.t = chelthmbd14, viền BLACK (ảnh 1.2.0 thấy rõ viền).
-            _left = UiKit.Txt(b, "Text", "", TextStyle.Heading(Spec.FontSize, Color.white, TextAnchor.MiddleLeft).Outlined(HudFontSpec.Outline), Spec.TextX, 0, 0, Spec.Height);
-            _right = UiKit.Txt(b, "Button", "", TextStyle.Heading(Spec.FontSize, Spec.Gold, TextAnchor.MiddleLeft).Outlined(HudFontSpec.Outline), 0, 0, 0, Spec.Height);
-            foreach (Graphic g in new Graphic[] { _top, _bottom, _spin, _left, _right }) g.raycastTarget = false;
+            _bar = UiKit.Nine(b, "Bar", Spec.Bar, Spec.BarSlice, 0, 0, 0, Spec.Height);
+            _pill = UiKit.Nine(b, "Pill", Spec.StopButton, Spec.ButtonSlice, 0, Spec.PillY, 0, Spec.PillHeight);
+            _ring = UiKit.Img(b, "Ring", Spec.Ring, 0, 0, Spec.RingSize, Spec.RingSize);
+            UiKit.CenterAt(_ring.rectTransform, Spec.RingX, Spec.RingY, Spec.RingSize, Spec.RingSize);
+            // docs/app/auto-fight-original.md#thanh-hud-vẽ-lại: phông sqez.t = chelthmbd14 như gốc, chữ nâu không viền trên nền kem.
+            _left = UiKit.Txt(b, "Text", "", TextStyle.Heading(Spec.FontSize, Spec.Ink, TextAnchor.MiddleLeft), Spec.TextX, 0, 0, Spec.Height);
+            _right = UiKit.Txt(b, "Button", "", TextStyle.Heading(Spec.FontSize, Spec.Ink, TextAnchor.MiddleLeft), 0, 0, 0, Spec.Height);
+            foreach (Graphic g in new Graphic[] { _bar, _pill, _ring, _left, _right }) g.raycastTarget = false;
             Refresh();
         }
 
         void Update() => Refresh();
 
-        /// <summary>Đặt chữ, rộng, khung vòng quay theo trạng thái lúc này (gọi mỗi khung hình; mock gọi thẳng).</summary>
+        /// <summary>Đặt chữ, rộng, góc vòng quay theo trạng thái lúc này (gọi mỗi khung hình; mock gọi thẳng).</summary>
         public void Refresh()
         {
             AutoFarmController farm = Farm;
@@ -83,34 +80,25 @@ namespace Games.UI.Screens
                 _shownRight = n;
                 _left.text = m;
                 _right.text = n;
-                _right.color = farm.Paused || farm.StopAfterBattle ? Spec.Green : Spec.Gold;
+                bool go = farm.Paused || farm.StopAfterBattle;
+                _right.color = go ? Spec.GoInk : Spec.Ink;
+                _pill.enabled = !string.IsNullOrEmpty(n);
+                _pill.sprite = UiKit.Sliced(go ? Spec.GoButton : Spec.StopButton, Spec.ButtonSlice);
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
                 if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
                 else UiKit.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
-                Size(_top.rectTransform, w);
-                Size(_bottom.rectTransform, w);
+                Size(_bar.rectTransform, w);
+                UiKit.Put(_pill.rectTransform, Edge.TL, _splitX + Spec.PillDx, Spec.PillY, w - _splitX - Spec.PillDx - Spec.PillRight, Spec.PillHeight);
                 Size(_left.rectTransform, _splitX - Spec.TextX);
                 UiKit.Put(_right.rectTransform, Edge.TL, _splitX + Spec.ButtonDx, 0, w - _splitX - Spec.ButtonDx, Spec.Height);
             }
             bool paused = farm.Paused;
-            int frame = paused ? 0 : (int)(GameTicker.LogicTick / Spec.TicksPerFrame % Spec.SpinFrames);
-            HudArt art = HudArt.Current;
-            if (frame != _shownFrame || art != _shownArt)
-            {
-                Sprite cell = art != null ? art.Cell(Spec.Spin, Spec.SpinFrames, frame) : null;
-                // Chưa cắt được khung (chưa có ảnh) thì thử lại khung sau.
-                if (cell != null)
-                {
-                    _spin.sprite = cell;
-                    _shownFrame = frame;
-                    _shownArt = art;
-                }
-            }
+            _ring.rectTransform.localEulerAngles = new Vector3(0, 0, paused ? 0 : -360 * Mathf.Repeat(GameClock.Time / Spec.RingSeconds, 1));
             if (_shownPaused != paused)
             {
                 _shownPaused = paused;
-                _spin.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
+                _ring.color = new Color(1, 1, 1, paused ? Spec.PausedAlpha : 1);
             }
         }
 

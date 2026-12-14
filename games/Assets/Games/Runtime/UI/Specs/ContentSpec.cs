@@ -19,7 +19,7 @@ namespace Games.UI.Specs
         /// Đời dữ liệu. App chỉ đọc dữ liệu cùng đời: đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi tên trường, bỏ trường
         /// đang dùng) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
         /// </summary>
-        public const string Generation = "g2"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache
+        public const string Generation = "g3"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache; g3 (14/12): BattleArt bỏ bốn nền bkplay*
 
         /// <summary>
         /// Chỗ để dữ liệu: mỗi nền tảng một release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;</c> trong repo tải game.
@@ -45,7 +45,7 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Bộ ảnh tải cùng các bộ khác nhưng không nạp sẵn: <c>GameContent.Prepare</c> chỉ giữ bộ của chỗ đang đứng (nền trận theo bản
-        /// đồ; nạp hết một lượt thì tốn thêm khoảng 65 MB RAM).
+        /// đồ; nạp hết một lượt thì tốn thêm khoảng 70 MB RAM).
         /// </summary>
         public static string[] OnDemand => BattleSceneSpec.Addresses;
 

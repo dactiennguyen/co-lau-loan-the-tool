@@ -279,8 +279,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: cc26d30bdf73c4c7a875480fcece46ce, type: 3}
   - key: unclassified/menu-tamgiac2
     sprite: {fileID: 21300000, guid: b3cd85ce8324f4a9eb79ccc0d1c56d32, type: 3}
-  - key: unclassified/auto_spin
-    sprite: {fileID: 21300000, guid: e58408e56c5c141f0beef094a42f8e99, type: 3}
   - key: unclassified/quest
     sprite: {fileID: 21300000, guid: 0e26fe5eb52954a8db28ce624d62afac, type: 3}
   - key: unclassified/quest-tab-active
@@ -509,6 +507,14 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 8af8b15c8209a4e2ba3aa89440a4328b, type: 3}
   - key: ui/gift_card_lock
     sprite: {fileID: 21300000, guid: 45b73ceb900034dca86d019f2bb30a6f, type: 3}
+  - key: ui/auto_bar
+    sprite: {fileID: 21300000, guid: 97fe9ee9eae34ab1b8975a87409ab15a, type: 3}
+  - key: ui/auto_btn_stop
+    sprite: {fileID: 21300000, guid: 90f4a41ff7044d97b80c585e6eb96bf4, type: 3}
+  - key: ui/auto_btn_go
+    sprite: {fileID: 21300000, guid: ecf73e39c2ec4825bed1c3f1f913e047, type: 3}
+  - key: ui/auto_ring
+    sprite: {fileID: 21300000, guid: 052a72cb6f454bf3ac916c6348dcbcd4, type: 3}
   - key: ui/gift_bar_track
     sprite: {fileID: 21300000, guid: 432ebaf6646234e6083bcd890a669251, type: 3}
   - key: ui/gift_bar_fill

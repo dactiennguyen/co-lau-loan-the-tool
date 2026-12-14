@@ -197,6 +197,20 @@ Rộng thật phụ thuộc phông chelthmbd14; chưa có file phông để đo 
 - `sqj.a(Actor)` (0x27bd758) = actor là thanh hoặc nằm trong thanh: bộ nghe chạm bản đồ dùng hàm này để không coi chạm vào thanh là tự
   điều khiển.
 
+#### Thanh HUD vẽ lại
+
+Bản làm lại không dùng ảnh gốc của thanh (nền, vòng quay và chữ "Dừng" cùng màu vàng nên chìm vào nhau). Ảnh tự vẽ bằng
+`design/ui-art/auto/draw.py`, màu trong `HudAutoBarSpec`:
+
+| Phần | Bản làm lại |
+|---|---|
+| Nền | `ui/auto_bar`: kem, viền nâu |
+| Vòng quay | `ui/auto_ring`: vòng loading cam 18 đơn vị, tâm (x + 19, y + 15), xoay đều 1,1 giây một vòng; tạm dừng thì đứng yên, mờ 0,5 |
+| Chữ `m` | nâu, không viền, ở x + 34 |
+| Chữ `n` | nằm trên nút nhỏ: cam cho "Dừng", "Dừng sau trận"; xanh lá cho "Tiếp tục", "Hủy" |
+
+Chỗ đứng, rộng thanh (`o`, `w`) và vùng chạm giữ như gốc.
+
 ### Tạm dừng
 
 - **Nguồn** [Đo-bin]: `com.mh.b.sqd`, một `InputAdapter` trên stage (giả lập `s/manual_input.py`).
@@ -266,7 +280,7 @@ Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/A
 | 2 | Hàng nút | tắt: một nút "Bắt đầu"; chạy: "Bắt đầu" bị tắt + "Dừng" đỏ (cách 16); tạm dừng: "Tiếp tục" + "Dừng"; dựng lại mỗi khung hình | `AutoWindow.Row()` mỗi khung hình; hai nút ở (112, 400) và (258, 400) (`HudAutoSpec.StartPair`, `StopPair`); nút tắt dùng `btn_blue_disabled` | ✅ (ảnh nút tắt của `blue-bd-2-16` chưa so) |
 | 3 | Dừng | `c2s/1276 [2][0]`, cửa sổ ở lại, về một nút | `MapAutoFarm.UserStop`; cửa sổ ở lại | ✅ |
 | 4 | Hai dòng trạng thái | dựng lại mỗi khung hình từ `s2c/1276`; dòng hai H:MM:SS / H:MM:SS khi có hạn miễn phí; chưa có số thì "..." và dòng hai rỗng | `AutoClock.Line1`, `Line2` mỗi khung hình | ✅ |
-| 5 | Thanh HUD `sqj` | có (mục trên) | `AutoBar`: giữa ngang, đỉnh 54, cao 30, rộng theo chữ (`o = rộng(m) + 44`), nền `quest-tab-active` lật, `auto_spin` 8 khung đổi mỗi 2 tick, chữ trắng chelthm đậm 14, "Dừng" `Color.GOLD`, "Tiếp tục" `Color.GREEN`; cũng hiện trong trận (`BattleScreen`) | ✅ (rộng chữ đo bằng `chelthm.fnt` như GlyphLayout từ 03/12, U12) |
+| 5 | Thanh HUD `sqj` | có (mục trên) | `AutoBar`: giữa ngang, đỉnh 54, cao 30, rộng theo chữ (`o = rộng(m) + 44`), ảnh và màu tự vẽ ([Thanh HUD vẽ lại](#thanh-hud-vẽ-lại)); cũng hiện trong trận (`BattleScreen`) | ✅ (rộng chữ đo bằng `chelthm.fnt` như GlyphLayout từ 03/12, U12) |
 | 6 | Tạm dừng khi chạm, bấm phím; chạy tiếp; dừng khi đổi map, khu | có | `WorldScreen.AutoFrame` (chạm không trúng thanh, phím, cần ảo, ngoài trận) → `Pause`; `Resume`; `CheckPlace` ở C = 2, 6 | ✅ |
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
@@ -368,11 +382,11 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   (`MapAutoFarm.SwingMissed`). Trước đó trượt cũng đếm, ba lần trượt liền là dừng hẳn tự động, mà Online quái tự đi nên trượt thường gặp.
   Trượt 3 lần liền cùng một con thì bỏ con đó 10 s.
 - <a id="nhát-chém-tự-động"></a>**Nhát chém trúng con nào** (sửa 07/12, người dùng báo "set auto con Độc Hoa nhưng vẫn chém vào con
-  Dê", hai con đi sát nhau). Nút chém lấy con **đầu mảng** chạm hộp chém như game gốc
+  Dê", hai con đi sát nhau). Khi đó nhát chém lấy con **đầu mảng** chạm hộp chém
   ([06-map-mobs](events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém)), nên quái khác đi sát mà đứng trước trong mảng là bị chém
   nhầm. Nhát chém của tự động (`MapView.Attack(prefer, accepts)` → `MapAttack.Target(box, mobs, prefer, accepts)`) lấy con đang nhắm
   nếu nó chạm hộp, không thì con đầu mảng chạm hộp **thuộc loại đã chọn** (đang hiện, không ai đánh, không bị bỏ qua); chỉ quái loại
-  khác chạm hộp thì là chém trượt. Nút chém của người chơi giữ như game gốc. Test:
+  khác chạm hộp thì là chém trượt. Nút chém của người chơi từ 14/12 cũng lấy con đang chọn trước, không thì con đầu mảng (mọi loại). Test:
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
   trong ±200 × ±120 quanh nhân vật, đồ trận mình vừa đánh thì bất kể khoảng cách (khi tích "Tự nhặt rương"; Online từ 04/12,

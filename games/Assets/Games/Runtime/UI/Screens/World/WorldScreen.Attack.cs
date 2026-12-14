@@ -246,9 +246,7 @@ namespace Games.UI.Screens
             // docs/app/quest-pathfind.md#vào-trận-và-đổi-bản-đồ: vào trận thì bỏ đường, không nhắn, không đi tiếp sau trận.
             Host.PathDriver.BattleStarted();
             if (!_watching && AutoFarm.EnteredBattle()) start.AutoFight = true;
-            // docs/app/battle-screen.md#nền: trận ở M29 dùng nền khán đài (client gốc tự đặt khi byte s = 0).
-            start.Map = Host._view?.Map?.id ?? 0;
-            start.Arena = start.Map == ArenaSpec.Map;
+            start.Map = Host._view?.Map?.id ?? 0; // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;

@@ -6,7 +6,7 @@ Bộ 14/12 vẽ hai lượt: lượt đầu ra ảnh phẳng (chủ game chê th
 import sys
 from pathlib import Path
 from PIL import Image
-W = Path(__file__).resolve().parents[1]; A = W.parents[2]/'games/Assets/GameAssets/unclassified'
+W = Path(__file__).resolve().parents[1]; A = W.parents[2]/'games/Assets/GameAssets/battle/scenes'
 STYLE = """RENDERING (matters as much as the subject): clean, bright 2D cartoon background for a casual mobile RPG, the same look as in.png.
 Crisp smooth dark-coloured outlines (a dark shade of each material, never pure black), big simple readable shapes, smooth gradients inside
 every shape, a few clean highlight shapes. Far layers are softer and paler than near layers. Clear, saturated colours.
@@ -53,6 +53,8 @@ J = {
  'mauson': 'Mau Son highlands at dawn: lavender sky with pink light, a footpath winding through dry golden grass and reddish boulders toward misty valleys, a big gnarled pine on the left, a dark wood stilt house with thatched roof turned three-quarter on the right, a second tiny hamlet on a far slope, terraced hills, layers of blue-green mountains, pink peach trees in the distance.',
  'tuyetlinh': 'Snow Ridge: periwinkle-blue winter sky, a snowy ground with a trodden path and a winding frozen stream, a red and grey mountain temple with thick snow on the roof turned three-quarter on the right, a snow-covered old pine and light-blue ice crystals on the left, snowy pines getting smaller, a frozen waterfall and pale mountains far away. Snow has soft blue shading, no large pure white areas.',
  'hoadiemson': 'Flaming Mountain: dusty orange and peach sunset sky with a thin blue band, dark red cobbled rock ground receding with a thin winding lava stream leading the eye inward, a lava fall between dark red cliffs on the right, a coral-red blossoming tree on the left, one smoking volcano far on the left, hazy red-orange hills at several distances.',
+ 'cuuphong': 'a green mountain valley with NINE tall soft rounded peaks: fresh bright grass meadow with a winding footpath, rows of hazy jade-and-teal pointed peaks overlapping into the distance under a pale mint-blue sky with soft white clouds, a belt of round misty bushes with a tiny far hamlet of grey-roofed cottages at the foot of the peaks, a calm strip of pale water, on the left an old mossy brick ruin wall and arch turned three-quarter with bluebell flowers, on the right a leaning coconut-like palm on grey rocks with a coral-red flowering bush.',
+ 'huyenho': 'a dry golden lakeland: clear steel-blue sky with low cream clouds, pale sand dunes far away, yellow-green meadows with sandy paths winding between shallow dark-blue ponds, cream wooden pavilions with curved roofs on low terraces at different distances, wooden rail fences, on the right a cream Vietnamese country house with a round wooden door, lattice windows and two red lanterns turned three-quarter, on the left brown boulders, dark teal grass clumps and small pink flowers; ground of teal-green grass with sandy patches.',
  'dautruong_moi': 'a martial-arts tournament platform at NIGHT on a river: a wooden plank stage seen slightly from above with planks converging inward and a low red railing with gaps at the back, wooden steps down to the water, two dragon-head boats at different distances turned three-quarter, red paper lanterns on ropes receding in perspective, a lit riverside town curving along the river into the distance, a tiny arched bridge far away, big round moon at about 30% of the width, a few simple fireworks.',
 }
 def job(name, ref, ref_size, place, prompt):
@@ -61,6 +63,6 @@ def job(name, ref, ref_size, place, prompt):
     Image.open(place).convert('RGB').resize((1536, 858), Image.LANCZOS).save(d/'map.png')
     (d/'prompt.txt').write_text(prompt + STYLE + SAVE); print(name)
 kind, *names = sys.argv[1:]
-if kind == 'ngang': job(names[0], 'bkplay.png', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
+if kind == 'ngang': job(names[0], 'Village.jpg', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
 else:
-    for n in names: job(f'{n}_doc', 'bkplay_v.png', (1024, 1024), W/'final'/f'{n}.png', TALL)
+    for n in names: job(f'{n}_doc', 'Village_v.jpg', (1024, 1024), W/'final'/f'{n}.png', TALL)

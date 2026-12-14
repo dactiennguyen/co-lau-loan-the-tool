@@ -16,8 +16,7 @@ namespace Games.UI.Screens
         readonly FighterView[] _fighters = new FighterView[2];
         readonly RectTransform _center, _rightEdge;
         readonly Image _background;
-        readonly string _backgroundKey;
-        readonly bool _tinted = true;
+        readonly bool _tinted;
         readonly RectTransform _panelFill;
         readonly System.Collections.Generic.List<Image> _tiles = new System.Collections.Generic.List<Image>();
         Image _stripMid, _stripLeft, _stripRight;
@@ -73,15 +72,12 @@ namespace Games.UI.Screens
             RectTransform leftEdge = Group(root, "Left", 0, 0);
             _rightEdge = Group(root, "Right", 1, -width);
             root = _center;
-            _backgroundKey = BattleViewSpec.BackgroundFor(_portrait, start != null && start.Arena);
-            _background = UiKit.Img(root, "Background", UiArt.Battle, _backgroundKey, 0, 0);
             // docs/app/battle-screen.md#nền-theo-bản-đồ-remake
-            Sprite scene = start != null ? BattleSceneArt.ForMap(start.Map)?.For(_portrait) : null;
-            if (scene != null)
-            {
-                _background.sprite = scene;
-                _tinted = BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(start.Map));
-            }
+            int map = start?.Map ?? 0;
+            BattleSceneArt scene = BattleSceneArt.ForMap(map);
+            _background = UiKit.SpriteImg(root, "Background", scene != null ? scene.For(_portrait) : null, 0, 0, 0, 0);
+            if (_background.sprite == null) _background.color = BattleSceneSpec.Missing;
+            _tinted = BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map));
             if (_portrait)
             {
                 _panelFill = UiKit.Node(root, "Panel Fill");
@@ -141,7 +137,7 @@ namespace Games.UI.Screens
         {
             if (!_portrait)
             {
-                // Chỉ dùng tỉ lệ hai cạnh, nên cỡ điểm ảnh của cảnh riêng cũng được.
+                // Chỉ dùng tỉ lệ hai cạnh, nên đưa thẳng cỡ điểm ảnh.
                 Vector2 art = _background.sprite != null ? _background.sprite.rect.size : new Vector2(width, height);
                 (float gx, float gy, float gw, float gh) = BattleGeometry.Cover(width, height, art.x, art.y);
                 UiKit.Box(_background.rectTransform, gx, gy, gw, gh);

@@ -18,9 +18,9 @@ namespace Games.Tests
         [Test]
         public void Every_scene_is_used_by_a_map_and_has_both_pictures()
         {
-            string[] used = Enumerable.Range(1, 31).Select(BattleSceneSpec.ForMap).Where(s => s != null).Distinct().ToArray();
+            string[] used = Enumerable.Range(1, 31).Select(BattleSceneSpec.ForMap).Distinct().ToArray();
             CollectionAssert.AreEquivalent(BattleSceneSpec.Addresses, used);
-            foreach (int map in Enumerable.Range(1, 31).Where(m => BattleSceneSpec.ForMap(m) != null))
+            foreach (int map in Enumerable.Range(1, 31))
             {
                 BattleSceneArt art = BattleSceneArt.ForMap(map);
                 Assert.IsNotNull(art, $"M{map}");
@@ -29,7 +29,7 @@ namespace Games.Tests
             }
         }
 
-        static BattleStage Stage(GameObject host, int map, bool arena = false)
+        static BattleStage Stage(GameObject host, int map)
         {
             BattleStart start = null;
             var src = new OfflineBattleSource { Seed = 7 };
@@ -37,20 +37,20 @@ namespace Games.Tests
             src.Challenge(BattlePoses.Target(), new CharacterRecord { name = "test", level = 15, element = 1 });
             for (int i = 0; i < 1000 && start == null; i++) src.Tick();
             start.Map = map;
-            start.Arena = arena;
             return new BattleStage(UiKit.Node(host.transform, "Stage"), start, null, null, 1068, 500, BattleLayoutSpec.BoardScaleDefault, new System.Random(7));
         }
 
-        [TestCase(17, false, "Highlands")]
-        [TestCase(29, true, "Arena")]
-        [TestCase(10, false, "bkplay")]
-        public void The_stage_draws_the_scene_of_the_map_over_the_whole_screen(int map, bool arena, string picture)
+        [TestCase(17, "Highlands")]
+        [TestCase(29, "Arena")]
+        [TestCase(10, "NinePeaks")]
+        [TestCase(0, "Village")]
+        public void The_stage_draws_the_scene_of_the_map_over_the_whole_screen(int map, string picture)
         {
             UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
             var host = new GameObject("Host", typeof(RectTransform));
             try
             {
-                var back = Stage(host, map, arena).Center.Find("Background").GetComponent<Image>();
+                var back = Stage(host, map).Center.Find("Background").GetComponent<Image>();
                 Assert.AreEqual(picture, back.sprite.texture.name);
                 Vector2 size = back.rectTransform.sizeDelta / HudStageSpec.Scale;
                 Assert.AreEqual(1068, size.x, 0.5f);
@@ -60,12 +60,6 @@ namespace Games.Tests
             {
                 Object.DestroyImmediate(host);
             }
-        }
-
-        [Test]
-        public void A_map_without_its_own_scene_keeps_the_shared_backdrop()
-        {
-            foreach (int map in new[] { 0, 10, 14 }) Assert.IsNull(BattleSceneArt.ForMap(map), $"M{map}");
         }
 
         [Test]

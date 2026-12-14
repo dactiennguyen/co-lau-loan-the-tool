@@ -451,7 +451,7 @@ lần đầu mở game, màn splash tải `version-<nền tảng>.json` của re
 Các bộ ảnh lớn (bản đồ, quái, nhân vật, hiệu ứng, HUD, vật phẩm: hơn 300 MB ảnh gốc) không nằm trong bản cài mà tải khi
 mở game, bằng Addressables (`com.unity.addressables`).
 
-- Mười bộ ảnh ở `Assets/Games/Content/` (`AttackArt`, `BattleArt`, `CharacterCreateArt`, `CharacterExtraArt`,
+- Mười bộ ảnh cùng các cảnh nền trận `BattleScene*` (`BattleSceneSpec`, chỉ nạp cảnh của bản đồ đang đứng) ở `Assets/Games/Content/` (`AttackArt`, `BattleArt`, `CharacterCreateArt`, `CharacterExtraArt`,
   `CharacterFxArt`, `CharacterSheets`, `HudArt`, `ItemArt`, `MapArt`, `MapEntityArt`), liệt kê trong `ContentSpec.Addresses`;
   địa chỉ Addressables là tên file, nhãn `game`. Ảnh màn khởi động, đăng nhập, đăng ký (`GameLogin`, `GameRegister`) và
   dữ liệu nhỏ (`ItemCatalog.txt`, `MapEntities.json`, `OfflineMap.bytes`, `CamNang.json`) vẫn ở `Resources`, trong bản
@@ -475,7 +475,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
   `EncryptedBundleProvider` qua luồng giải mã (`ContentCrypto.DecryptStream`), không bung gói ra đĩa. Gói nạp không được
   thì bị xoá để Thử lại tải lại. Log ghi thời gian từng bước mỗi gói (`ContentCache: … tải …s, giải mã …s, LZ4 …s`).
 - Chỗ để: release `assets-<nền tảng>-<đời>` (`Android`, `StandaloneWindows64`, `StandaloneOSX`) của repo tải game,
-  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g2`: gói mã hoá): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
+  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g3`; `g2`: gói mã hoá, `g3` 14/12: bỏ bốn nền trận `bkplay*`): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
   trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
 - Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
   đọc từ lib, docs/app/loading-screen.md):

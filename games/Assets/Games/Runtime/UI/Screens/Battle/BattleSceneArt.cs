@@ -13,7 +13,7 @@ namespace Games.UI.Screens
         /// <summary>Nạp trước cảnh của bản đồ vừa mở, bỏ cảnh của bản đồ cũ khỏi bộ nhớ.</summary>
         public static void Prepare(int map) => GameContent.Prepare(BattleSceneSpec.ForMap(map));
 
-        /// <summary>Cảnh của bản đồ; null khi bản đồ không có cảnh riêng hay nạp lỗi (dùng nền chung).</summary>
+        /// <summary>Cảnh của bản đồ; null khi nạp lỗi (nền một màu <see cref="BattleSceneSpec.Missing"/>).</summary>
         public static BattleSceneArt ForMap(int map) => GameContent.Prepared<BattleSceneArt>(BattleSceneSpec.ForMap(map));
     }
 }

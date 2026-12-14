@@ -5,14 +5,14 @@ from pathlib import Path
 from PIL import Image
 W = Path(__file__).resolve().parents[1]; R = W.parents[2]/'games/Assets'
 SCENES = dict(langque='Village', cophong='Coast', honggiang='River', damngoc='Lagoon', nguyetdam='MoonLake', nuibay='CloudPeaks', thacnuoc='Waterfall',
-    doanhtrai='Camp', sontrai='Stronghold', thienmon='HeavenGate', mauson='Highlands', tuyetlinh='Snow', hoadiemson='Volcano', luyennguc='Hell',
+    cuuphong='NinePeaks', huyenho='DarkLake', doanhtrai='Camp', sontrai='Stronghold', thienmon='HeavenGate', mauson='Highlands', tuyetlinh='Snow', hoadiemson='Volcano', luyennguc='Hell',
     luyennguc5='HellFire', luyennguc6='HellJade', bachho='TigerLair', dautruong_moi='Arena')
 guid = lambda s: hashlib.md5(('ahlt-battle-scene/'+s).encode()).hexdigest()
 def put(p, t): p.parent.mkdir(parents=True, exist_ok=True); p.write_text(t)
 folder = lambda g: f'fileFormatVersion: 2\nguid: {g}\nfolderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n  userData: \n  assetBundleName: \n  assetBundleVariant: \n'
 A = R/'GameAssets/battle/scenes'; A.mkdir(parents=True, exist_ok=True)
 put(R/'GameAssets/battle.meta', folder(guid('battle'))); put(R/'GameAssets/battle/scenes.meta', folder(guid('scenes')))
-tpl = (R/'GameAssets/unclassified/bkplay.png.meta').read_text()
+tpl = (A/'Village.jpg.meta').read_text()
 put(R/'Games/Runtime/UI/Specs/BattleSceneSpec.cs.meta', (R/'Games/Runtime/UI/Screens/Battle/BattleArt.cs.meta').read_text().replace('c37774775ca14ea3a650552286af8c83', guid('Spec.cs')))
 put(R/'Games/Runtime/UI/Screens/Battle/BattleSceneArt.cs.meta', (R/'Games/Runtime/UI/Screens/Battle/BattleArt.cs.meta').read_text().replace('c37774775ca14ea3a650552286af8c83', guid('Art.cs')))
 entries = {}

@@ -13,6 +13,8 @@ namespace Games.UI.Specs
         /// <summary>Chữ thường và chữ mốc của Cài đặt / Cài đặt trận: nâu trung tính, để màu xanh chỉ còn ở khung và nút.</summary>
         public const uint SettingsInk = 0x40352B, SliderMark = 0x7A6F64;
         public const uint SegmentSelected = 0x4A2E00, SegmentIdle = SettingsInk;
+        /// <summary>Chữ trên nút xanh lá Tiếp tục / Hủy của thanh Tự động.</summary>
+        public const uint AutoGoInk = 0x0B3A14;
 
         public const uint MailDivider = 0x9FB8D8;
         public const uint LuckyCard = 0xDCC6F2;
