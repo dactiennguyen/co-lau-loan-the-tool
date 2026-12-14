@@ -1,0 +1,18 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Câu cá",
+   "desc": "a bamboo fishing rod bent by a plump blue and gold carp jumping on the line"
+  },
+  {
+   "name": "Nấu ăn",
+   "desc": "a steaming black iron cooking pot on red embers, a wooden ladle in it"
+  },
+  {
+   "name": "Nhà",
+   "desc": "a small Vietnamese house with a curved red tile roof, wooden walls and one yellow lit window"
+  }
+ ]
+}

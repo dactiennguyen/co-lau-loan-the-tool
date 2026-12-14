@@ -1,0 +1,19 @@
+{
+ "family": "giay",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Hài Mây",
+   "desc": "sky blue cloth shoes with white cloud-shaped soles and a gold toe cap"
+  },
+  {
+   "name": "Ủng Sắt",
+   "desc": "heavy dark steel boots with brown leather straps and gold rivets"
+  },
+  {
+   "name": "Hài Đỏ",
+   "desc": "crimson embroidered slippers, upturned toes, gold trim, a small jade bead",
+   "card": "nu"
+  }
+ ]
+}

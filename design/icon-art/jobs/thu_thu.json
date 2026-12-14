@@ -1,0 +1,18 @@
+{
+ "family": "thu",
+ "key": "green",
+ "cells": [
+  {
+   "name": "Hổ con",
+   "desc": "an orange tiger cub with dark stripes, white muzzle, big amber eyes"
+  },
+  {
+   "name": "Gấu trúc",
+   "desc": "a black and white panda cub with big dark eyes and a small bamboo leaf in the mouth"
+  },
+  {
+   "name": "Cú đêm",
+   "desc": "a brown owl chick with huge yellow eyes and a cream face"
+  }
+ ]
+}
