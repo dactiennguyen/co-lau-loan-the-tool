@@ -17,6 +17,15 @@ namespace Games.UI.Specs
         // docs/app/battle-screen.md#bàn-client-lệch-bàn-server
         public const string DesyncLog = "Trận: bàn lệch server (CRC server {0:x8}, client {1:x8})";
         public const string StuckLog = "Battle: fighters never settled, forced home (me state {0} x {1}/{2}, opponent state {3} x {4}/{5})";
+
+        // docs/app/battle-screen.md#tua-các-lượt-dồn
+        /// <summary>Tua các lượt dồn: mỗi khung chạy tối đa chừng này tick, hay chừng này mili giây, cái nào tới trước thì nghỉ để vẽ.</summary>
+        public static class CatchUp
+        {
+            public const int MaxSteps = 400;
+            public const double BudgetMs = 10;
+        }
+
         public const string CountGold = "txt_con_gold", CountRed = "txt_con_red", TurnsGold = "txt_luot_gold", TurnsRed = "txt_luot_red";
 
         public const int CursorSheetMine = 9243, CursorSheetTheirs = 9245, ArrowMine = 9241, ArrowTheirs = 9244;

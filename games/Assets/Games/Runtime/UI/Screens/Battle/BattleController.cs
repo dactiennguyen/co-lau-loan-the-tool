@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using Games.Core.Ai;
 using Games.Core.Battle.Presentation;
 using Games.Core.Battle.Rules;
@@ -121,6 +122,33 @@ namespace Games.UI.Screens
             if (Flow.Timed) _view.Panel(1).SetTime(BlowBar.Width(Flow.BlowElapsedMs, Flow.TurnMs));
             _view.Step(Flow.PacedPieces);
             if (_clockStart >= 0) _view.Clock.Run(Flow.TurnRemainingMs);
+        }
+
+        /// <summary>
+        /// Tua các lượt dồn lại lúc game ở nền (<see cref="IBattleSource.Behind"/>): chạy cùng máy trạng thái, cùng hình, chỉ nhiều tick trong
+        /// một khung và không tiếng, không rung, nên bàn và máu đúng như diễn bình thường (docs/app/battle-screen.md#tua-các-lượt-dồn).
+        /// Trả số tick đã chạy, 0 khi không phải tua.
+        /// </summary>
+        public int CatchUp(int maxSteps = BattleViewSpec.CatchUp.MaxSteps, double budgetMs = BattleViewSpec.CatchUp.BudgetMs)
+        {
+            if (_left || _source == null || !_source.Behind) return 0;
+            long end = Stopwatch.GetTimestamp() + (long)(budgetMs * Stopwatch.Frequency / 1000);
+            int steps = 0;
+            _view.Quiet = BattleSound.Quiet = true;
+            try
+            {
+                do
+                {
+                    Step();
+                    steps++;
+                }
+                while (steps < maxSteps && !_left && _source.Behind && Stopwatch.GetTimestamp() < end);
+            }
+            finally
+            {
+                _view.Quiet = BattleSound.Quiet = false;
+            }
+            return steps;
         }
 
         public void Present(float alpha)

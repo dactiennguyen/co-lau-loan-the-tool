@@ -287,6 +287,7 @@ namespace Games.UI.Screens
             if (_lastTick == long.MinValue) _lastTick = now;
             long steps = Math.Min(now - _lastTick, BattleFlowSpec.MaxStepsPerFrame);
             _lastTick = now;
+            if (_controller.CatchUp() > 0) return;
             for (long i = 0; i < steps && _controller != null; i++) _controller.Step();
         }
 

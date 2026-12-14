@@ -98,6 +98,9 @@ namespace Games.Core.Battle.Net
         Sent? _lost;
         /// <summary>Đã nhả một kết quả của bên kia, chưa trao lượt kế (<see cref="AfterQueued"/> ở tick sau).</summary>
         bool _afterQueued;
+        /// <summary>Kết quả nhả sau cùng từ hàng chờ đã hết lượt của bên nó, và từ đó mình chưa đi nước nào: kết quả còn chờ là của lượt sau
+        /// (<see cref="Behind"/>).</summary>
+        bool _turnPassed;
         BattleStartInfo? _offer, _info0;
         /// <summary>Trận khiêu chiến đang mời hay đang đánh (DuelStart); null với trận quái, NPC.</summary>
         DuelStartInfo? _duel;
@@ -327,6 +330,34 @@ namespace Games.Core.Battle.Net
             return true;
         }
 
+        /// <summary>
+        /// Lượt đang diễn đã cũ: sau nó server còn gửi trọn lượt khác của bên kia. Xảy ra khi game bị ngừng hay chạy chậm (app ở nền, máy
+        /// ngủ) mà server vẫn bỏ lượt và cho quái đi. Màn trận tua nhanh tới khi hết cũ, chỉ diễn lượt cuối
+        /// (docs/app/battle-screen.md#tua-các-lượt-dồn). Lượt thêm của quái vẫn là một lượt, không tính. Xem trận: hai bên đi liền nhau
+        /// nên phải dồn từ <see cref="RemoteBattleSpec.WatchBehindTurns"/> lượt mới tua.
+        /// </summary>
+        public bool Behind
+        {
+            get
+            {
+                int turns = 0;
+                bool result = false;
+                foreach (Queued q in _mob)
+                {
+                    // Nhát cuối chờ BattleEnd mới diễn được: chưa có thì không tua gì.
+                    if (q.Result != null && q.Result.End && _reward == null) break;
+                    if (q.Result != null) result = true;
+                    if (Passes(q)) turns++;
+                }
+                if (_watch != null) return turns >= RemoteBattleSpec.WatchBehindTurns;
+                return result && _turnPassed || turns >= 2;
+            }
+        }
+
+        /// <summary>Hết gói này thì lượt sang bên khác (BattleSkip cũng vậy).</summary>
+        static bool Passes(Queued q) =>
+            q.Result == null || !q.Result.End && (q.NextMine ?? q.Result.NextSide != q.Result.Side);
+
         /// <summary>Client sẵn sàng diễn lượt quái kế tiếp.</summary>
         public void RequestMobMove() => _mobWanted = true;
 
@@ -370,12 +401,14 @@ namespace Games.Core.Battle.Net
                     // Bỏ lượt của bên kia ngay sau một bỏ lượt khác (hai bên cùng hết giờ khi khiêu chiến, xem trận).
                     _mob.Dequeue();
                     _mobWanted = false;
+                    _turnPassed = true;
                     PassTurn(q.SkipSide);
                 }
                 else if (!q.Result.End || _reward != null)
                 {
                     _mob.Dequeue();
                     _mobWanted = false;
+                    _turnPassed = Passes(q);
                     if (!q.Result.End)
                     {
                         _afterQueued = true;
@@ -408,7 +441,7 @@ namespace Games.Core.Battle.Net
         {
             _due.Clear();
             _mob.Clear();
-            _pending = _mobWanted = _afterQueued = false;
+            _pending = _mobWanted = _afterQueued = _turnPassed = false;
             _sent = _lost = null;
             _rejectAt = -1;
             _answerBy = -1;
@@ -514,6 +547,7 @@ namespace Games.Core.Battle.Net
             {
                 LateAnswer(r, o.Seq);
                 Answered();
+                _turnPassed = false;
                 if (r.End) _final = r;
                 else
                 {
@@ -534,6 +568,7 @@ namespace Games.Core.Battle.Net
             if (it.Side != 0 || _watch != null) _lost = null;
             else if (LateAnswer(new MoveResult { ItemUsed = true }, it.Seq) is Sent late) slot = late.Slot;
             Answered();
+            if (it.Side == 0) _turnPassed = false;
             MoveResult r = BattleWireMapper.ItemResult(it, slot);
             _itemSlot = -1;
             // Không có byte "bên đi tiếp": dùng bình tốn một lượt (game-server/docs/rules/battle.md#thêm-lượt): còn lượt thêm thì bớt một
@@ -591,6 +626,7 @@ namespace Games.Core.Battle.Net
                 _mob.Enqueue(new Queued { SkipSide = s.side });
                 return;
             }
+            _turnPassed = false;
             if (s.side == 0 && _watch == null) TurnLost?.Invoke();
             if (_pending)
             {

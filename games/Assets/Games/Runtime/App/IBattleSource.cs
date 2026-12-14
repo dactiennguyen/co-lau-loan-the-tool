@@ -29,5 +29,7 @@ namespace Games
         void Surrender();
         void StopAuto(int first, int second);
         void Tick();
+        /// <summary>Lượt đang diễn đã cũ, còn lượt sau của bên kia đang chờ (<c>RemoteBattleSession.Behind</c>): màn trận tua nhanh.</summary>
+        bool Behind { get; }
     }
 }

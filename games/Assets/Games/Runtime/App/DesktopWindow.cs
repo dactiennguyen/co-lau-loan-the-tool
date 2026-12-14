@@ -1,6 +1,8 @@
 using System;
 using System.Runtime.InteropServices;
+using Games.Core.Common;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Games
 {
@@ -13,7 +15,8 @@ namespace Games
     /// <item>macOS: qua <c>libobjc</c>: <c>[NSApp hide:]</c> ẩn app (như Cmd+H), <c>unhide:</c> hiện lại; <c>NSProcessInfo beginActivityWithOptions:</c> không cho App
     /// Nap làm chậm game khi ẩn, và (khi bật "Giữ màn hình sáng") không cho máy tự ngủ.</item>
     /// </list>
-    /// Game vẫn chạy khi ẩn vì project bật <c>runInBackground</c>. Nền tảng khác (điện thoại, Editor): không làm gì.
+    /// Game vẫn chạy khi ẩn vì project bật <c>runInBackground</c>; trên macOS còn phải thôi vẽ khi cửa sổ không thấy được
+    /// (<see cref="DrawWhenVisible"/>). Nền tảng khác (điện thoại, Editor): không làm gì.
     /// </summary>
     public sealed class DesktopWindow
     {
@@ -22,11 +25,14 @@ namespace Games
             Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.OSXPlayer;
 
         bool _busy, _keepAwake;
+        readonly DrawGate _draw = new DrawGate();
+        int _vSync;
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         IntPtr _window;
 #endif
 #if UNITY_STANDALONE_OSX && !UNITY_EDITOR
-        IntPtr _activity;
+        IntPtr _activity, _app, _occlusionState;
+        bool _occlusionBroken;
 #endif
 
         /// <summary>Ẩn game, game vẫn chạy: Windows thu nhỏ xuống thanh tác vụ, macOS ẩn app (bấm biểu tượng ở Dock để mở lại).</summary>
@@ -71,6 +77,55 @@ namespace Games
             catch (Exception e)
             {
                 Debug.LogWarning($"DesktopWindow.Show: {e.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Gọi mỗi khung. macOS: cửa sổ bị che kín, thu nhỏ hay ẩn thì thôi vẽ (<see cref="DrawGate"/>), không thì mỗi lần vẽ chờ khung
+        /// hình tới 1 giây, trận chậm đi nhiều lần trong khi server vẫn đếm giờ lượt
+        /// (docs/app/auto-power-saver.md#macos-cửa-sổ-bị-che). Lúc thôi vẽ cũng tắt đồng bộ màn hình để
+        /// <see cref="Application.targetFrameRate"/> giữ nhịp, không chạy hết tốc độ màn hình.
+        /// </summary>
+        public void DrawWhenVisible(float dt)
+        {
+            if (!_draw.Tick(Visible, Input.anyKeyDown, dt)) return;
+            if (_draw.Draws)
+            {
+                QualitySettings.vSyncCount = _vSync;
+                OnDemandRendering.renderFrameInterval = 1;
+            }
+            else
+            {
+                _vSync = QualitySettings.vSyncCount;
+                QualitySettings.vSyncCount = 0;
+                OnDemandRendering.renderFrameInterval = DrawGate.SkipInterval;
+            }
+        }
+
+        /// <summary>Cửa sổ game đang thấy được, dù chỉ một phần. Chỉ macOS biết (<c>NSApplication.occlusionState</c>); nơi khác, hay hỏi không
+        /// được: coi như thấy.</summary>
+        bool Visible
+        {
+            get
+            {
+#if UNITY_STANDALONE_OSX && !UNITY_EDITOR
+                if (_occlusionBroken) return true;
+                try
+                {
+                    if (_occlusionState == IntPtr.Zero)
+                    {
+                        _app = App();
+                        _occlusionState = sel_registerName("occlusionState");
+                    }
+                    return ((long)Send(_app, _occlusionState) & NsApplicationOcclusionStateVisible) != 0;
+                }
+                catch (Exception e)
+                {
+                    _occlusionBroken = true;
+                    Debug.LogWarning($"DesktopWindow.Visible: {e.Message}");
+                }
+#endif
+                return true;
             }
         }
 
@@ -125,6 +180,8 @@ namespace Games
         const ulong NsActivityIdleSystemSleepDisabled = 1UL << 20;
         const ulong NsActivityUserInitiated = 0x00FFFFFFUL | NsActivityIdleSystemSleepDisabled;
         const ulong NsActivityUserInitiatedAllowingIdleSystemSleep = NsActivityUserInitiated & ~NsActivityIdleSystemSleepDisabled;
+        // NSApplicationOcclusionStateVisible (AppKit/NSApplication.h).
+        const long NsApplicationOcclusionStateVisible = 1L << 1;
         const string ObjC = "/usr/lib/libobjc.A.dylib";
 
         [DllImport(ObjC)] static extern IntPtr objc_getClass(string name);

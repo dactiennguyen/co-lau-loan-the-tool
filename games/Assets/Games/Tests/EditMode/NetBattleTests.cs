@@ -573,6 +573,117 @@ namespace Games.Tests
             Assert.AreEqual(BattleMessages.Turn(Vec("s2c BattleTurn(mob)")).Seq, battle.Seq, "nước kế mang seq của gói cuối");
         }
 
+        static byte[] SkipPacket(int side, uint seq) => new PacketWriter().U8(side).U32(seq).ToArray();
+
+        /// <summary>Gói lượt quái với byte "bên đi tiếp" khác: 1 quái đi thêm, 255 hết trận.</summary>
+        static byte[] MobTurn(byte next)
+        {
+            byte[] p = (byte[])Vec("s2c BattleTurn(mob)").Clone();
+            p[p.Length - 10] = next;
+            return p;
+        }
+
+        /// <summary>Trận giả đã vào, màn trận hỏi lượt quái như BattleFlow; <paramref name="log"/> ghi lượt và kết quả kèm "~" khi lúc đó phải tua.</summary>
+        static (RemoteBattleSession, PacketRouter) Joined(List<string> log)
+        {
+            (RemoteBattleSession battle, PacketRouter router, _) = Fake();
+            battle.Turn += mine =>
+            {
+                log.Add(mine ? "mine" : "mob");
+                if (!mine) battle.RequestMobMove();
+            };
+            battle.Moved += r => log.Add((battle.Behind ? "~" : "") + "moved" + r.Side + (r.End ? "E" : ""));
+            battle.Challenge(1);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleStart, Vec("s2c BattleStart")));
+            battle.Join();
+            for (int i = 0; i < 5; i++) battle.Tick();
+            log.Clear();
+            return (battle, router);
+        }
+
+        /// <summary>
+        /// Game ở nền qua nhiều lần hết giờ: mọi lượt quái trừ lượt cuối là cũ (<see cref="RemoteBattleSession.Behind"/>, màn trận tua
+        /// nhanh), lượt cuối diễn bình thường. docs/app/battle-screen.md#tua-các-lượt-dồn
+        /// </summary>
+        [Test]
+        public void Only_the_last_of_the_mob_turns_that_piled_up_is_played_at_normal_speed()
+        {
+            var log = new List<string>();
+            (RemoteBattleSession battle, PacketRouter router) = Joined(log);
+            Assert.IsFalse(battle.Behind, "chưa có gì");
+            for (uint i = 0; i < 4; i++)
+            {
+                router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, SkipPacket(0, 1 + 2 * i)));
+                router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(0)));
+            }
+            Assert.IsTrue(battle.Behind);
+            for (int i = 0; i < 40; i++) battle.Tick();
+            Assert.AreEqual(new[] { "mob", "~moved1", "mob", "~moved1", "mob", "~moved1", "mob", "moved1", "mine" }, log.ToArray());
+            Assert.IsFalse(battle.Behind, "xong");
+        }
+
+        /// <summary>Nhịp bình thường không bao giờ tua: một lần hết giờ, quái đi lượt thêm, rồi lại hết giờ khi đã diễn xong.</summary>
+        [Test]
+        public void Turns_that_arrive_one_at_a_time_are_never_behind()
+        {
+            var log = new List<string>();
+            (RemoteBattleSession battle, PacketRouter router) = Joined(log);
+            for (uint i = 0; i < 3; i++)
+            {
+                router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, SkipPacket(0, 1 + 4 * i)));
+                router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(1)));
+                router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(1)));
+                router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(0)));
+                Assert.IsFalse(battle.Behind, "lượt thêm của quái là cùng một lượt");
+                for (int t = 0; t < 40; t++)
+                {
+                    battle.Tick();
+                    Assert.IsFalse(battle.Behind);
+                }
+            }
+            Assert.AreEqual(9, log.FindAll(x => x == "moved1").Count);
+        }
+
+        /// <summary>Nước của mình rồi lượt quái trả lời: lượt quái trước đó đã diễn từ lâu, không phải tua.</summary>
+        [Test]
+        public void The_mob_answer_to_my_own_move_is_not_behind()
+        {
+            var log = new List<string>();
+            (RemoteBattleSession battle, PacketRouter router) = Joined(log);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, SkipPacket(0, 1)));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(0)));
+            for (int i = 0; i < 10; i++) battle.Tick();
+            Assert.AreEqual("mine", log[log.Count - 1]);
+            Assert.IsTrue(battle.Swap(new Move(0, 0, 0, 1)));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, Vec("s2c BattleTurn")));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(0)));
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.IsFalse(battle.Behind);
+                battle.Tick();
+            }
+        }
+
+        /// <summary>Thua trong lúc game ở nền: tua tới nhát cuối, nhát cuối diễn bình thường; chưa có BattleEnd thì không tua suông.</summary>
+        [Test]
+        public void A_battle_lost_in_the_background_fast_forwards_to_the_final_blow()
+        {
+            var log = new List<string>();
+            (RemoteBattleSession battle, PacketRouter router) = Joined(log);
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, SkipPacket(0, 1)));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(0)));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleSkip, SkipPacket(0, 3)));
+            router.Dispatch(new Frame(Opcodes.S2C.BattleTurn, MobTurn(255)));
+            for (int i = 0; i < 10; i++) battle.Tick();
+            Assert.AreEqual(new[] { "mob", "moved1", "mob" }, log.ToArray());
+            Assert.IsFalse(battle.Behind, "chờ BattleEnd");
+            router.Dispatch(new Frame(Opcodes.S2C.BattleEnd, Vec("s2c BattleEnd")));
+            Assert.IsTrue(battle.Behind);
+            for (int i = 0; i < 5; i++) battle.Tick();
+            Assert.AreEqual(new[] { "mob", "moved1", "mob", "moved1E" }, log.ToArray());
+            Assert.IsFalse(battle.Behind);
+        }
+
         /// <summary>
         /// Quái đi lượt thêm rồi kết liễu: BattleEnd tới ngay sau khi lượt thêm vừa diễn (trước khi trao lượt kế). Lượt kế (của quái) vẫn
         /// được trao để client hỏi và diễn nhát cuối đang giữ, trận không treo.

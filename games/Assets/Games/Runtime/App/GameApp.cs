@@ -151,6 +151,8 @@ namespace Games
 
         void Update()
         {
+            // Trước mọi thứ: lỗi ở phần sau không được làm cửa sổ kẹt ở trạng thái thôi vẽ.
+            Desktop.DrawWhenVisible(Time.unscaledDeltaTime);
             Services.Network?.Pump();
             Services.Device?.Tick((long)(Time.realtimeSinceStartupAsDouble * 1000));
             Games.UI.FrameRate.Tick();

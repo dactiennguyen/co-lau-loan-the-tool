@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Rendering;
 using Spec = Games.UI.Specs.HudInfoSpec.Capture;
 
 namespace Games.UI.Screens
@@ -82,7 +83,11 @@ namespace Games.UI.Screens
             void LateUpdate()
             {
                 if (target == null) return;
-                if (_frames > 0) _frames--;
+                // Khung không vẽ (DesktopWindow.DrawWhenVisible lúc cửa sổ bị che) không tính: hiện lại mới vẽ đủ số khung đã xin.
+                if (_frames > 0)
+                {
+                    if (OnDemandRendering.willCurrentFrameRender) _frames--;
+                }
                 else if (target.enabled) target.enabled = false;
             }
         }
