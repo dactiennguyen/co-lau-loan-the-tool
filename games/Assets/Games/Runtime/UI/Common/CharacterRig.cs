@@ -13,6 +13,7 @@ namespace Games.UI
     public sealed class CharacterRig
     {
         Vector2 _footLeft = CharacterRigSpec.BodyFoot, _footRight = CharacterRigSpec.BodyFoot;
+        float _shiftLeft, _shiftRight;
 
         sealed class Part
         {
@@ -116,10 +117,20 @@ namespace Games.UI
             PlaceCanvas();
         }
 
+        /// <summary>Dời hình (điểm ảnh của tấm, trên màn hình, dương là sang phải) khi quay trái và quay phải. Tên, bóng chat không dời theo.</summary>
+        public void SetDrawShift(float facingLeft, float facingRight)
+        {
+            if (facingLeft == _shiftLeft && facingRight == _shiftRight) return;
+            _shiftLeft = facingLeft;
+            _shiftRight = facingRight;
+            PlaceCanvas();
+        }
+
         void PlaceCanvas()
         {
             Vector2 foot = FacingRight ? _footRight : _footLeft;
-            _canvas.anchoredPosition = new Vector2(-foot.x * _zoom, foot.y * _zoom);
+            float shift = FacingRight ? -_shiftRight : _shiftLeft;
+            _canvas.anchoredPosition = new Vector2((shift - foot.x) * _zoom, foot.y * _zoom);
             PlaceLabel();
         }
 

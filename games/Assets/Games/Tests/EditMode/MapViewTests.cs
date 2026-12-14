@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Map;
 using Games.UI;
 using Games.UI.Screens;
@@ -34,6 +35,31 @@ namespace Games.Tests
                     Assert.AreEqual(71f, rig.FrameTopAbove);
                 }
                 Assert.AreEqual(rig.FrameTopAbove, ChatBubbleView.AnchorAbove(rig));
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
+        // docs/app/character-sprites.md#hình-leo-thang-dời-vào-giữa
+        [TestCase(MoveState.GrabLadder, false, -36f)]
+        [TestCase(MoveState.Ladder, false, -36f)]
+        [TestCase(MoveState.LeaveLadder, false, -29f)]
+        [TestCase(MoveState.Stand, false, -32f)]
+        [TestCase(MoveState.GrabLadder, true, -21f)]
+        [TestCase(MoveState.Ladder, true, -21f)]
+        [TestCase(MoveState.LeaveLadder, true, -14f)]
+        [TestCase(MoveState.Stand, true, -23f)]
+        public void Climbing_frame_is_drawn_where_the_original_draws_it(MoveState state, bool right, float fromHitboxLeft)
+        {
+            var go = new GameObject("root", typeof(RectTransform));
+            try
+            {
+                var rig = new CharacterRig((RectTransform)go.transform, null, 1) { FacingRight = !right };
+                MapView.AnchorRig(rig, (int)(state == MoveState.Stand ? MoveState.Ladder : MoveState.Stand));
+                rig.FacingRight = right;
+                MapView.AnchorRig(rig, (int)state);
+                var canvas = (RectTransform)rig.Root.Find("Canvas");
+                float x = canvas.anchoredPosition.x, left = right ? -x - SpriteSpec.CanvasWidth : x;
+                Assert.AreEqual(fromHitboxLeft, left / CharacterRigSpec.SheetScale + PhysicsSpec.Width / 2f, 0.001f, "mép trái khung so với m.a");
             }
             finally { Object.DestroyImmediate(go); }
         }

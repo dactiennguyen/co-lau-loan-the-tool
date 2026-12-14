@@ -149,6 +149,33 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - Lớp `sqea`, `sqeb`, `sqed` (con của `com.mh.sqa`) là nhân vật trong **trận đấu**, không phải trên bản đồ; bóng `sqcg` (ảnh 99099, 26 × 4) là bóng trong trận.
 - Unity: `MapViewSpec.Anchor.Left/Right` = điểm ảnh (89, 142) và (97, 142) của khung; ở thang `LadderLeft/LadderRight` = (83, 142) và (85, 142) (`MapView.AnchorRig`, cả nhân vật mình và người khác). Gốc là giữa hitbox ở mặt đất. Tên và bóng chat theo cùng neo (`FrameCenterX`, `FrameTopAbove` = 71). Neo x của bóng chat tính nguyên như game (`m.a + 10` / `m.a + 19` / `m.a + 13`): `ChatBubble.AnchorFromLeft(FrameCenterX)` = mép trái hitbox + 10 / 19 / 13, không dùng `Mathf.Round` (làm tròn kiểu ngân hàng, −2,5 → −2).
 
+<a id="hình-leo-thang-dời-vào-giữa"></a>
+
+### Hình leo thang dời vào giữa thang
+
+Tranh động tác 5 (thân 99000, áo 79800/79900) vẽ lệch khoảng 8 đơn vị so với giữa khung 84. Lớp hình thang `com.mh.sqcq` vì vậy có hàm vẽ riêng
+`a_(sql, II)` (0x9a890c), dời x rồi mới gọi `sqci.a_`; y giữ nguyên. [Đo code + giả lập 14/12]
+
+```text
+x += (l == 1 ? −sqjp.a(5) : 0) + (h == 2 ? sqjp.a(10) : 0)      sqjp.a(5) = 7, sqjp.a(10) = 15
+```
+
+`l` là hàng bảng thang (1 lúc bám 8 và leo 2, 0 lúc rời 3), `h` là cờ lật (`sqlp.g(I)` 0x125b0d0: hướng 8 → 2, hướng 4 → 0; `sqlp.f(I)` chép
+cờ từ hình trước sang hình thang). Chạy trọn `f(8)` → `f(2)` → `f(3)` → `f(0)` rồi `sqlp.a_(sql, 0, 10)`:
+
+| Trạng thái | Mép trái khung − m.a, quay trái | quay phải |
+|---|---|---|
+| Bám (8), leo (2) | −29 − 7 = **−36** | −29 − 7 + 15 = **−21** |
+| Rời thang (3) | **−29** | −29 + 15 = **−14** |
+| Đứng (0) | −32 | −23 |
+
+Tên, thẻ và bóng chat vẽ ở `sqlp`, không qua hàm này nên không dời. Hào quang vẽ trong `sqci.a_` nên dời theo thân.
+
+Unity: `MapViewSpec.Anchor.ClimbShift*/LeaveShift*` (điểm ảnh của tấm, gấp đôi) → `CharacterRig.SetDrawShift`, đặt ở `MapView.AnchorRig` cho cả
+nhân vật mình và người khác. Trước 14/12 thiếu phần dời này nên nhân vật leo lệch khỏi giữa thang 7–8 đơn vị (quay trái lệch sang phải, quay
+phải lệch sang trái): các lần giả lập trước dựng hình thang bằng `sqci` thay vì `sqcq` nên không thấy. Test:
+`MapViewTests.Climbing_frame_is_drawn_where_the_original_draws_it`.
+
 <a id="nhảy-và-rơi"></a>
 
 ### Nhảy và rơi: chân ở đâu

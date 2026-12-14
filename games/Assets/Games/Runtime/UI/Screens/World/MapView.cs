@@ -190,6 +190,9 @@ namespace Games.UI.Screens
             bool ladder = state == (int)MoveState.Ladder || state == (int)MoveState.LeaveLadder || state == (int)MoveState.GrabLadder;
             if (ladder) rig.SetAnchor(MapViewSpec.Anchor.LadderLeft, MapViewSpec.Anchor.LadderRight);
             else rig.SetAnchor(MapViewSpec.Anchor.Left, MapViewSpec.Anchor.Right);
+            if (!ladder) rig.SetDrawShift(0, 0);
+            else if (state == (int)MoveState.LeaveLadder) rig.SetDrawShift(MapViewSpec.Anchor.LeaveShiftLeft, MapViewSpec.Anchor.LeaveShiftRight);
+            else rig.SetDrawShift(MapViewSpec.Anchor.ClimbShiftLeft, MapViewSpec.Anchor.ClimbShiftRight);
         }
 
         void PoseHero()

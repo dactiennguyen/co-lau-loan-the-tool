@@ -33,6 +33,8 @@ namespace Games.UI.Specs
         {
             public static readonly Vector2 Left = new Vector2(89, 142), Right = new Vector2(97, 142);
             public static readonly Vector2 LadderLeft = new Vector2(83, 142), LadderRight = new Vector2(85, 142);
+            // docs/app/character-sprites.md#hình-leo-thang-dời-vào-giữa
+            public const float ClimbShiftLeft = -14, ClimbShiftRight = 16, LeaveShiftLeft = 0, LeaveShiftRight = 30;
         }
     }
 }
