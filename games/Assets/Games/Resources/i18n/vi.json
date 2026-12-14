@@ -165,6 +165,7 @@
   },
   "attribute": {
     "add": {
+      "all": "Tất cả",
       "many": "Cộng nhiều",
       "many_ask": "Cộng ",
       "no_points": "Hết điểm tiềm năng!",

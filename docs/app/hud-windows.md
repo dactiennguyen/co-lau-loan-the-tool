@@ -2443,6 +2443,13 @@ Nút "+" của 4 điểm tiềm năng (`sqay.clicked` 0x36d611c → `com.g.e.sqc
   và `n = 0` → "Số lượng không chính xác!" (giả lập 01/12); "Thông tin không chính xác!" (0x2820954) chỉ khi gửi `sqnh` ném lỗi. Remake: `AttributeRules.ManyError` (`int.TryParse` chỉ cho dấu đứng
   đầu, như `parseInt`), `ChatDialog.Open(…, sendEmpty: true)`.
 
+### Nút Tất cả của Cộng nhiều
+
+[project đặt 14/12, game gốc không có] Hộp "Cộng nhiều" có nút vàng "Tất cả" bên phải ô nhập: bấm thì điền số điểm tiềm năng còn lại (đọc
+lúc bấm, thay số đã gõ); chưa cộng cho tới khi bấm OK. Ô nhập hẹp lại đúng bằng nút (100) + khe 10. Hộp chat trong trận và hộp nhắn riêng
+dùng chung `ChatDialog` nhưng không có nút này (`fill` null). Test: `SelfWindowBindTests.Add_many_all_button_fills_the_points_left_without_sending`;
+ảnh: mock `hud-self-stats-many`.
+
 ## Hộp thông báo (`com.g.e.sqg`)
 
 Hộp báo một nút của game: lời chào tân thủ, lỗi nối ở màn tải, câu server đẩy ra ở màn Đăng nhập ("Tài khoản hiện đang đăng nhập ở một

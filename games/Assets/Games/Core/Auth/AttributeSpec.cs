@@ -17,6 +17,7 @@ namespace Games.Core.Auth
         public static string NowLine => L.T("attribute.add.now_line");
         public static string AddOne => L.T("attribute.add.one");
         public static string AddMany => L.T("attribute.add.many");
+        public static string AddAll => L.T("attribute.add.all");
         public static string AddManyAsk => L.T("attribute.add.many_ask");
         public static string NoPoints => L.T("attribute.add.no_points");
         public static string BadAmount => L.T("attribute.error.bad_amount");

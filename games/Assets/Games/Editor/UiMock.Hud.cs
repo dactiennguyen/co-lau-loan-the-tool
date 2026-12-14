@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] HudScreens =
         {
-            "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-skills", "hud-mail",
+            "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
@@ -112,6 +112,9 @@ namespace Games.EditorTools
             if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
             if (part == "self-stats-fame") part = "self-stats";
             if (part == "titles-online") part = "titles";
+            // docs/app/hud-windows.md#nút-tất-cả-của-cộng-nhiều: hộp Cộng nhiều sau khi bấm Tất cả.
+            bool addMany = part == "self-stats-many";
+            if (addMany) { s.Character.Potential = 25; part = "self-stats"; }
             // Phúc lợi như game thật đang chạy: chưa có nạp, tab Nạp đầu ẩn (docs/app/hud-windows.md#nút-nạp-ẩn).
             if (part == "welfare-notopup") { s.TopUp.Enabled = false; part = "welfare"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
@@ -160,6 +163,13 @@ namespace Games.EditorTools
                 part = null;
             }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
+            if (addMany)
+            {
+                hud.Windows.AddPoint(0);
+                ClickDeep(hud.Windows.CurrentRoot, AttributeSpec.AddMany);
+                ClickDeep(FindDeep(UiKit.Overlay(screen.Root), "Chat Dialog"), AttributeSpec.AddAll);
+                AfterShot.Add(() => UnityEngine.Object.DestroyImmediate(FindDeep(UiKit.Overlay(screen.Root), "Chat Dialog")?.gameObject));
+            }
             if (guideTopic != null) ClickDeep(FindDeep(screen.Root, "Topics"), guideTopic);
             // Tìm trong cửa sổ đang mở: gốc BXH của màn mock trước có thể chưa huỷ xong (Destroy cuối khung).
             if (rankTap >= 0) ClickDeep(FindDeep(hud.Windows.CurrentRoot, "Rows"), "Row " + rankTap);

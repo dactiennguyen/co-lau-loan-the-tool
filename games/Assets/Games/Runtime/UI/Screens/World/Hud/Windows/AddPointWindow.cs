@@ -94,7 +94,8 @@ namespace Games.UI.Screens
                     AttributeError error = AttributeRules.ManyError(text, s.Character.Potential, out int amount);
                     if (error != AttributeError.None) HudToast(AttributeErrorText.Of(error));
                     else Added(Hud.WorldSource?.AddPoints(s, stat, amount));
-                }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true);
+                }, AttributeSpec.AddManyAsk + AttributeSpec.Names[stat], true, AttributeSpec.AddAll,
+                    () => s.Character.Potential.ToString(System.Globalization.CultureInfo.InvariantCulture));
             }
 
             _addOne = ButtonRow(f, w, InfoSpec.IY + PointSpec.PaneH + InfoSpec.ButtonsTop,

@@ -10,7 +10,10 @@ namespace Games.UI.Screens
 {
     static class ChatDialog
     {
-        public static GameObject Open(Transform parent, Action<string> send, string label = null, bool sendEmpty = false)
+        /// <param name="fillLabel">Nhãn nút bên phải ô nhập.</param>
+        /// <param name="fill">Chữ mà nút đó điền vào ô, đọc lúc bấm; null là không có nút.</param>
+        // docs/app/hud-windows.md#nút-tất-cả-của-cộng-nhiều
+        public static GameObject Open(Transform parent, Action<string> send, string label = null, bool sendEmpty = false, string fillLabel = null, Func<string> fill = null)
         {
             label ??= ChatUi.Label;
             Transform overlay = UiKit.Overlay(parent);
@@ -39,7 +42,15 @@ namespace Games.UI.Screens
             };
             InputField field = UiKit.Input("Input", frame.transform, "", InputKind.Text, ChatUi.MaxLength, style);
             float fy = pad + ChatUi.LabelH + ChatUi.FieldTop;
-            UiKit.Put((RectTransform)field.transform, pad, fy, labelW, ChatUi.FieldH);
+            float fieldW = fill == null ? labelW : labelW - ChatUi.ButtonW - ChatUi.ButtonGap;
+            UiKit.Put((RectTransform)field.transform, pad, fy, fieldW, ChatUi.FieldH);
+            if (fill != null)
+                Button(frame.transform, fillLabel, HudFrameSpec.Button.Yellow, pad + fieldW + ChatUi.ButtonGap, fy, () =>
+                {
+                    field.text = fill();
+                    // Máy có bàn phím ảo: không mở lại bàn phím, bấm OK luôn được.
+                    if (!TouchScreenKeyboard.isSupported) Focus(field);
+                });
             float by = fy + ChatUi.FieldH + ChatUi.ButtonTop, bx = pad + (labelW - 2 * ChatUi.ButtonW - 2 * ChatUi.ButtonGap) / 2;
             Button ok = Button(frame.transform, ChatUi.Ok, HudFrameSpec.Button.Blue, bx, by, () =>
             {
@@ -49,9 +60,14 @@ namespace Games.UI.Screens
             });
             Button(frame.transform, ChatUi.Close, HudFrameSpec.Button.Gray, bx + ChatUi.ButtonW + 2 * ChatUi.ButtonGap, by, () => UnityEngine.Object.Destroy(go));
             UiKit.EnterSubmits(field, ok);
+            Focus(field);
+            return go;
+        }
+
+        static void Focus(InputField field)
+        {
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(field.gameObject);
             field.ActivateInputField();
-            return go;
         }
 
         static Button Button(Transform parent, string label, string key, float x, float y, Action click)

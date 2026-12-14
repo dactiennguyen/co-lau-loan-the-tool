@@ -107,6 +107,28 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Add_many_all_button_fills_the_points_left_without_sending()
+        {
+            _hud.OpenSelf(0);
+            Transform win = Find(_root, "Self");
+            Press(Find(win, L.T("self.tab.stats")));
+            Press(Find(win, AttributeSpec.Names[0] + " Plus"));
+            Press(Find(win, AttributeSpec.AddMany));
+            Transform box = Find(_canvas.transform, "Chat Dialog");
+            InputField field = Find(box, "Input").GetComponent<InputField>();
+            RectTransform input = (RectTransform)field.transform, all = (RectTransform)Find(box, AttributeSpec.AddAll);
+            Assert.AreEqual(input.anchoredPosition.y, all.anchoredPosition.y, 1e-3f, "cùng hàng với ô nhập");
+            Assert.Greater(all.anchoredPosition.x, input.anchoredPosition.x, "bên phải ô nhập");
+
+            field.text = "1";
+            _hud.State.Character.Potential = 7; // điểm đổi khi hộp đang mở
+            Press(all);
+            Assert.AreEqual("7", field.text, "điền số điểm còn lại, thay số đã gõ");
+            Assert.AreEqual(7, _hud.State.Character.Potential, "chưa cộng tới khi bấm OK");
+            Assert.IsTrue(box != null, "hộp vẫn mở");
+        }
+
+        [Test]
         public void Item_info_box_stays_open_through_an_update()
         {
             _hud.OpenSelf(0);
