@@ -2117,6 +2117,15 @@ export interface WingRules {
   step: [number, number];
   /** Trần cường hoá cánh theo cấp NHÂN VẬT (`max_level` tăng dần); rỗng thì theo trần của Pháp sư. */
   plus_cap: { max_level: number; plus: number }[];
+  /** Cánh có số dòng, bảng dòng riêng; không có (hay server cũ) thì mọi cánh theo `lines`, `pool` chung. */
+  items?: WingItem[];
+}
+
+/** Số dòng và bảng dòng riêng của một cánh (`core::gear::WingItem`); `step`, `plus_cap` vẫn chung. */
+export interface WingItem {
+  item: number;
+  lines: number;
+  pool: WingLine[];
 }
 
 /** Khoá `gear`: `[gear]` trừ `drop_quality` (khoá riêng) và `active_quality`; gồm `[gear.wing]`. */

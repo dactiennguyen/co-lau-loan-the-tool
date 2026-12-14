@@ -117,8 +117,11 @@ interface ConfirmOptions {
  * Báo lệch world.toml (docs/rules/admin.md#báo-lệch-worldtoml): bản sửa đang chạy làm trên một world.toml cũ hơn
  * (`defaultChanged`) hay không rõ gốc (`baseUnknown`) thì hiện khung nhắc với So với mặc định, Chép mặc định vào nháp
  * (nạp world.toml mới vào nháp, chưa lưu) và Giữ bản sửa (lưu lại bản đang chạy với dấu world.toml mới, ghi chú bắt buộc).
+ *
+ * `partReset`: trang chỉ sửa một phần của khoá (Cánh trong `gear`) thay nút Về mặc định, Chép mặc định vào nháp (áp cho cả
+ * khoá) bằng nút chỉ trả phần của trang về mặc định trong nháp.
  */
-export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: ReactNode }) {
+export function ConfigBar<T>({ cfg, extra, partReset }: { cfg: ConfigDraft<T>; extra?: ReactNode; partReset?: ReactNode }) {
   const { message, modal } = App.useApp()
   const [busy, setBusy] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
@@ -263,9 +266,11 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
       <Button size="small" icon={<DiffOutlined />} loading={busy} onClick={compareDefault}>
         So với mặc định
       </Button>
-      <Button size="small" icon={<DownloadOutlined />} disabled={defaultDraft} onClick={loadDefault}>
-        Chép mặc định vào nháp
-      </Button>
+      {!partReset && (
+        <Button size="small" icon={<DownloadOutlined />} disabled={defaultDraft} onClick={loadDefault}>
+          Chép mặc định vào nháp
+        </Button>
+      )}
       <Tooltip title={editTip}>
         <Button size="small" icon={<PushpinOutlined />} loading={busy} disabled={!canEdit} onClick={keep}>
           Giữ bản sửa
@@ -319,8 +324,8 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           description={
             <Space orientation="vertical" size={8} style={{ width: '100%' }}>
               <span>
-                So với mặc định để xem khác gì; Chép mặc định vào nháp để sửa tiếp trên số world.toml mới rồi Áp dụng; Giữ bản
-                sửa nếu vẫn muốn chạy đúng bản này (tắt báo này).
+                So với mặc định để xem khác gì;{' '}
+                {!partReset && 'Chép mặc định vào nháp để sửa tiếp trên số world.toml mới rồi Áp dụng; '}Giữ bản sửa nếu vẫn muốn chạy đúng bản này (tắt báo này).
               </span>
               {driftActions}
             </Space>
@@ -373,17 +378,19 @@ export function ConfigBar<T>({ cfg, extra }: { cfg: ConfigDraft<T>; extra?: Reac
           <Button icon={<DiffOutlined />} disabled={!info?.overridden && !drift} loading={busy} onClick={compareDefault}>
             So với mặc định
           </Button>
-          <Tooltip title={editTip}>
-            <Button
-              icon={<RollbackOutlined />}
-              disabled={!info?.overridden || !canEdit}
-              onClick={() =>
-                confirmWith(`Về mặc định world.toml cho ${info?.label ?? ''}?`, cfg.checkReset, cfg.reset, 'Về mặc định')
-              }
-            >
-              Về mặc định
-            </Button>
-          </Tooltip>
+          {partReset ?? (
+            <Tooltip title={editTip}>
+              <Button
+                icon={<RollbackOutlined />}
+                disabled={!info?.overridden || !canEdit}
+                onClick={() =>
+                  confirmWith(`Về mặc định world.toml cho ${info?.label ?? ''}?`, cfg.checkReset, cfg.reset, 'Về mặc định')
+                }
+              >
+                Về mặc định
+              </Button>
+            </Tooltip>
+          )}
           <Button icon={<HistoryOutlined />} onClick={() => setHistoryOpen(true)}>
             Lịch sử
           </Button>

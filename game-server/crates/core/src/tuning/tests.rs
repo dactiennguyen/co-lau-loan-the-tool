@@ -196,6 +196,11 @@ fn exported_toml_reads_back() {
     c.market.fee_percent = 9;
     c.gear.wing.step = (2, 4);
     c.gear.wing.pool[0].cap += 1;
+    c.gear.wing.items = vec![crate::gear::WingItem {
+        item: 736,
+        lines: 4,
+        pool: c.gear.wing.pool.clone(),
+    }];
     c.battle.turn_secs = 25;
     c.character.points_per_level = 5;
     c.auto.free_minutes += 1;
