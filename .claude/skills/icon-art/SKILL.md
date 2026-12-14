@@ -16,7 +16,7 @@ mức cần đạt. Mô tả đã cho ra các hình đó nằm ở `jobs/thu_<h�
 
 ## 0. Màu và nét: không mang hướng AI
 
-Chủ game đã chê lần lượt bốn bộ của cùng một hàng icon. Icon mới phải tránh cả bốn lỗi:
+Chủ game đã chê lần lượt các bộ dưới đây. Icon mới phải tránh hết:
 
 | Lỗi | Dấu hiệu | Phải là |
 |---|---|---|
@@ -24,6 +24,27 @@ Chủ game đã chê lần lượt bốn bộ của cùng một hàng icon. Icon
 | "cổ trang xấu" | chạm trổ vàng, tua rua, thỏi vàng, đèn cung đình, đỏ sẫm cả bộ | đồ vật đơn giản, ai cũng nhận ra, ít trang trí |
 | "màu hướng AI" | xanh neon, xanh hoàng gia hay chàm, vàng chanh bóng nhựa, cam đặt cạnh xanh rực, vệt bóng trắng cứng, viền sáng, viền ngả tím, mọi chỗ đều chói | bảng màu dưới đây, bóng đổ mềm, nhiều nhất một vệt sáng nhỏ |
 | "màu không tươi" | ám nâu vàng cả ảnh, trắng thành kem | trắng phải trắng, thép xám lam, đỏ và vàng tươi |
+| "style quá AI" (nút bấm) | hình dán bóng: kiếm vát nhiều mặt, chuôi đỏ chắn vàng, giày có cánh, bia bắn, tia nắng sau lưng | theo nút gốc (mục dưới) |
+| "bớt AI lại" (cả hàng menu) | bóng phun mượt, đốm sáng trắng, vàng nổi khối, đinh tán, viền đều tăm tắp, màu quá rực | tô tay: mục dưới |
+| "quá xấu" (nút bấm) | ký hiệu vector một màu trên nền phẳng, như biển báo | như trên |
+
+**Tô tay (cách chủ game đã duyệt cho menu và hàng sự kiện).** Vẽ hai bước: `icon.py` cho ra ý và dáng, chọn xong thì cho Codex **đồ lại**
+cả tấm với [tay_prompt.txt](../../../design/icon-art/tay_prompt.txt): giữ nguyên ô, dáng, tư thế, chỉ đổi cách tô. Nét mực nâu đen đậm nhạt, mỗi
+phần **hai tông phẳng** có ranh giới rõ, không gradient, không bóng, không đốm sáng; vàng là vàng đất; bỏ đinh tán và viền vàng thứ hai.
+Ghép tấm `in.png` từ `icon.pieces(...)` như mỗi ô 390 px trên nền tách, đổi danh sách món và số lượng trong prompt. `tay.py` chỉnh màu cuối và
+chép vào game. Đã thử kiểu màu bột nhiều bước: ở 80 px nhìn đục, không dùng. Icon mới của menu hay HUD phải qua bước này để đồng tay.
+
+**Nút tròn: học từ nút gốc rồi mới vẽ.** Đã hỏng: ký hiệu mập trên đế phẳng, vector như biển báo, 12 phong cách lạ, nhân vật và quái trong
+nút ("vẽ icon mà"), tranh kỹ năng bo tròn, kiếm nạm ngọc. Chủ game muốn "vẽ tựa assets của game". Đặt hình mới cạnh `a04`, `btn_jump`, `a10`,
+`battle_bag`, `battle_surrender`, `iconchat` ở cùng cỡ, rồi so từng điểm:
+- viền ký hiệu mảnh, màu là sắc **tối của lòng nút** (lục thẫm `0E3B3C`, chàm thẫm `10264F`, nâu đỏ `3A0F0E`), không đen;
+- ký hiệu **ngả theo màu nút** (trắng lục, trắng lam), trên sáng dưới đậm dần; không trắng tinh, độ sáng L tối đa khoảng 95;
+- dáng thon, góc sắc, đuôi vuốt nhọn; riêng kiếm: lưỡi dài gấp 4 bề ngang, mảnh hơn thành que tăm;
+- lòng nút sáng ở giữa, tối dần ra mép; bóng đổ mềm rất nhẹ dưới ký hiệu;
+- một ký hiệu, không người, không thú, không tia, không sao.
+
+Codex chỉ vẽ ký hiệu trên nền phẳng; đế nút do `cards.py` dựng (`disc`), ghép bằng code. Món có thép hay xám thì dùng nền tách **xanh lá**: nền hồng làm mép
+lưỡi kiếm răng cưa.
 
 Bảng màu đo từ icon gốc, dùng đúng các màu này trong `desc`:
 - đỏ `D5413A`, tối `942629` · vàng `F7C243`, sáng `F7DF79`, tối `DB903A` · lá `4DA443`, `8AD647`
@@ -171,7 +192,7 @@ Họ `nut` và `kynang` không có số, chỉ nhìn bảng. `danhhieu` chỉ so
 2. Soi ô phóng to: không còn viền hồng hay xanh của nền tách, không lỗ, viền ngoài liền.
 3. Không có thứ không yêu cầu: mây, rồng, chim, hoa văn trống đồng, ngôi sao. Có thì vẽ lần mới.
 4. Đặt cạnh cả hàng icon gốc của menu: nhìn một lượt, không cái nào chói hơn, xỉn hơn hay vàng hơn phần còn lại.
-   Soát lại bốn lỗi ở mục 0.
+   Soát lại các lỗi ở mục 0.
 5. Trong một job, các món phải cùng cỡ và cùng độ dày viền.
 6. Bảng tự ghép thêm phải phóng bằng NEAREST, lưu `dpi=(144,144)`. Phóng mượt làm icon trông mờ hơn trong game.
 
@@ -213,6 +234,8 @@ Rút ra từ 27 tấm vẽ thử (hai đời prompt, 18 họ):
 - Dặn "ấm, màu đất" thì Codex ám nâu cả ảnh, hổ trắng ra màu kem. Phải dặn kèm "trắng phải trắng, không ám vàng".
 - `refs` quyết định nhiều: chọn icon gốc đẹp, đủ màu (`i-tiger`, `icon10`, `i-book`, `i-mail-2`, `i-loidai`, `i-auto`). Toàn
   ảnh gỗ, giấy thì hình mới cũng nâu.
+- Chủ game chọn hình **khác hẳn** bản cũ chứ không chỉ chỉnh nhẹ; mỗi mục đưa 3 ý, đánh số. Hình trên nút tròn phải gọn: tay áo dài của nút Donate
+  bị cắt bớt.
 - Hàng sự kiện đã được duyệt và dùng trong game (mẫu tốt để noi theo): `i-event` thẻ lật, `icon10` hộp quà trắng nơ đỏ,
   `i-book` sách lam sao vàng, `i-tiger` đầu hổ gầm nghiêng, `i-auto` song kiếm trong vòng mũi tên lá. Mô tả ở `jobs/hang_su_kien_*.json`.
 - Vẽ lại một hàng icon: đưa nhiều ý khác nhau cho mỗi mục trên một bảng đánh số, để chủ game chọn theo số.

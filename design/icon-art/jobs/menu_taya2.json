@@ -1,0 +1,22 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "i-ctg",
+   "desc": "red speaking trumpet in front of a globe"
+  },
+  {
+   "name": "i-social",
+   "desc": "two hands shaking, a small heart above"
+  },
+  {
+   "name": "i-market",
+   "desc": "market stall with striped awning, seller in a conical straw hat, a red bottle and coins on the counter"
+  },
+  {
+   "name": "i-donate",
+   "desc": "open hand holding a big red heart and one coin"
+  }
+ ]
+}

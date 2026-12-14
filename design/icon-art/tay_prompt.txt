@@ -1,0 +1,21 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+in.png is a sheet of 5 menu icons of a 2D mobile RPG set in ancient Vietnam, on a grid of 3 columns and 2 rows:
+1. young swordsman in a conical straw hat, blue scarf, sword hilt behind the shoulder
+2. gold star medal on a red ribbon
+3. rolled parchment scroll with red ribbon and round seal, a writing brush crossing it
+4. laughing boy with topknot and red headband and smiling girl with two buns, a small heart between them
+5. round shield with a star, two crossed spears with red tassels
+
+Redraw the same sheet: the same 5 icons, each in the same cell, the same size, the same subject, pose and silhouette. Change ONLY the way they are painted.
+
+HOW TO PAINT, the whole point of this job. The icons in in.png look computer-generated: airbrushed plastic, every edge perfect, every surface shining. Repaint them as a professional game illustrator would by hand with a brush-pen and flat colour:
+- INK: the dark brown outline (#2A1712) is drawn with a brush-pen: a living line, thicker on the shadow side and at the bottom, thinner where the light falls, with small natural irregularities; the inner lines are thinner and are left open in places;
+- COLOUR: flat paint in two tones per part, one base tone and one clearly shaped darker tone with a firm edge, following the form; NO airbrush gradient, NO glow, NO gloss, NO white shine spots, NO bright rim along the edges, NO bevel or embossing;
+- only metal may have one small light patch, matt, cut as a simple shape;
+- PALETTE, calm and natural, a little earthy: brick red #C2473A with shadow #8A2F2A; ochre gold #DDA63F with shadow #A86F2C (gold is ochre metal, never lemon or orange plastic); steel blue #5F8FB8 with shadow #3C6288; cool white #EEF1F0 with shadow #B9C3C9; wood #A06A45 with shadow #6B4129; iron #8C959E with shadow #555E69; leaf green #6B9E4B; skin #F0C29A with shadow #D4946C, cheeks only faintly warmer. Keep white things white, no brown or yellow cast over the picture;
+- remove small decoration that says nothing: rivets, double gold rims, embossed edges, extra folds. Where a part has a gold rim AND an inner ring, keep one;
+- hand-made shapes: circles a little off, left and right halves not mirror copies, stars slightly uneven, hair and cloth in a few confident shapes;
+- faces: small simple eyes as dark shapes with one tiny dot at most, plain brows, calm natural expression, no sparkling eyes.
+
+They are shown about 80 pixels wide: keep big clear parts and strong contrast between neighbouring parts. No text, no shadow on the ground. The background stays flat magenta #FF00FF, also in every gap and hole; nothing in the icons has that colour.

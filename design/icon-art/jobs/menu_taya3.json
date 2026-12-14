@@ -1,0 +1,22 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "i-rank",
+   "desc": "two-handled gold cup with a star, two crossed swords behind"
+  },
+  {
+   "name": "i-tutorial",
+   "desc": "old master with white beard and topknot"
+  },
+  {
+   "name": "i-config",
+   "desc": "iron gear wheel with a wrench lying across it"
+  },
+  {
+   "name": "i-logout",
+   "desc": "red moon gate in a white wall with grey tiled roof, an arrow going out"
+  }
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "i-event",
+   "desc": "two playing cards: a red one with a question mark behind, a white one with a gold star in front"
+  },
+  {
+   "name": "icon10",
+   "desc": "white gift box with a red ribbon and bow and a small gold tag"
+  },
+  {
+   "name": "i-book",
+   "desc": "blue book with a gold star, gold corners and a red bookmark"
+  },
+  {
+   "name": "i-tiger",
+   "desc": "roaring white tiger head turned to the left"
+  },
+  {
+   "name": "i-auto",
+   "desc": "two crossed swords inside a ring of two green arrows"
+  },
+  {
+   "name": "i-donate",
+   "desc": "open hand in a blue sleeve holding a big red heart and one thick round gold COIN: the coin must read as a coin, a flat disc seen nearly from the front, with a raised rim line and a small star in its middle"
+  }
+ ]
+}
