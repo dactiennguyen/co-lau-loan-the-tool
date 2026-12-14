@@ -90,7 +90,7 @@ namespace Games.Tests
             // Dê (0) và Độc Hoa (1) đi sát nhau, cả hai chạm hộp chém; tự động chọn Độc Hoa (người dùng 07/12).
             var mobs = new List<MobWalker> { Mob(320, 248), Mob(330, 248) };
             var box = MapAttack.Box(300, 288, true);
-            Assert.AreEqual(0, MapAttack.Target(box, mobs), "nút chém: con đầu mảng như game gốc");
+            Assert.AreEqual(0, MapAttack.Target(box, mobs), "không chọn con nào: con đầu mảng");
             Assert.AreEqual(1, MapAttack.Target(box, mobs, 1, i => i == 1), "tự động: con đang nhắm");
             Assert.AreEqual(1, MapAttack.Target(box, mobs, -1, i => i == 1), "không nhắm: bỏ Dê, lấy con loại đã chọn");
             mobs[1].X = 900;

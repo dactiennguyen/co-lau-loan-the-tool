@@ -89,6 +89,12 @@ từ code đã đọc ở [map-entities](map-entities.md#quái-sqkf-sqkg) (đị
 - Loại chưa có `mapSprite` (bản đồ chưa có ô trong `MapEntities.json`) thì `MobView` lấy tấm `sprite + 8` theo số tấm trận; game luôn lấy
   `100000 + 10·e + 8`, thiếu thì quả cầu `9000 + (a >> 1)`. Mọi loại đã bắt đều có tấm `100000 + 10·e + 8`.
 
+- <a id="tách-quái-khỏi-boss"></a>**Tách quái khỏi boss** (14/12, chủ game chọn, khác game gốc). Quái và boss cùng bốc một trong ba tốc độ, nên
+  1/3 số quái cùng đường trùng tốc độ với boss; đang đi sát nhau thì dính nhau gần như suốt, khó chém đúng con. `MobWalker.SplitFromBosses`:
+  quái cùng **đường** với boss đang hiện mà trùng tốc độ thì đổi sang mức khác trong 3 / 4 / 6 (hai boss một đường cũng khác nhau); boss giữ
+  tốc độ đã bốc. Chạy sau mỗi gói Mobs, lúc dựng bản đồ Offline và khi hết trận (con đang đánh có tốc độ 0 nên bỏ qua lúc đó). Hai con vẫn đi
+  ngang qua nhau; lúc chồng nhau thì nút chém lấy con đang chọn ([chọn con nào](events/06-map-mobs.md#tấn-công-nút-chém-trên-bản-đồ-game-112)).
+
 **Server** (03/12): quái của server không có vị trí sống (client tự cho đi, tốc độ và hướng bốc ở client), nên thách đấu so chỗ đứng với
 cả **đường** ở trên (dãy ô 0/2 của lớp 3 trên hàng sinh, `MapLayout::mob_lane`), không với điểm sinh:
 [battle](../../game-server/docs/rules/battle.md#thách-đấu).

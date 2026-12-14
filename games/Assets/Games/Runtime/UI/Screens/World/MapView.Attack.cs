@@ -69,7 +69,7 @@ namespace Games.UI.Screens
             return list;
         }
 
-        /// <param name="prefer">Tự động: con đang nhắm, chạm hộp thì lấy trước (−1: nút chém, con đầu mảng như game gốc).</param>
+        /// <param name="prefer">Tự động: con đang nhắm, chạm hộp thì lấy trước (nút chém thì lấy <see cref="Target"/>).</param>
         /// <param name="accepts">Tự động: chỉ con được nhận mới tính trúng (null: mọi con).</param>
         public bool Attack(int prefer = -1, Func<int, bool> accepts = null)
         {
@@ -95,7 +95,7 @@ namespace Games.UI.Screens
         Func<int, bool> _swingAccepts;
 
         // docs/app/events/06-map-mobs.md#một-lần-thách-đấu-mỗi-nhát-chém
-        void CheckAttackHit()
+        internal void CheckAttackHit()
         {
             if (Body == null || Body.State != MoveState.Attack || Fighting >= 0) return;
             if (Body.AttackElapsed == 0 && _boxSteps != Body.Steps)
@@ -106,7 +106,9 @@ namespace Games.UI.Screens
             }
             if (Entities == null || _swingHit) return;
             List<MobWalker> walkers = Walkers();
-            int hit = _swingAccepts != null ? MapAttack.Target(_attackBox, walkers, _swingPrefer, _swingAccepts) : MapAttack.Target(_attackBox, walkers);
+            // Nút chém (14/12): con đang chọn chạm hộp thì trúng nó, không thì con đầu mảng (docs/app/events/06-map-mobs.md, Chọn con nào).
+            int hit = _swingAccepts != null ? MapAttack.Target(_attackBox, walkers, _swingPrefer, _swingAccepts)
+                : MapAttack.Target(_attackBox, walkers, Target, _ => true);
             if (hit < 0) return;
             _swingHit = true;
             Target = hit;
@@ -226,6 +228,7 @@ namespace Games.UI.Screens
             Entities.Mobs[Fighting].Walker.Speed = _fightingSpeed;
             Entities.Mobs[Fighting].Fighting = false;
             Fighting = -1;
+            Entities.SplitFromBosses();
         }
 
         void UpdateTarget()

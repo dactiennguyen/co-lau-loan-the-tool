@@ -246,6 +246,34 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Mobs_on_the_boss_lane_never_keep_its_speed()
+        {
+            // Hàng 0: đường cột 1–3 và đường cột 5–7; hàng 1 mở cả.
+            var layout = new MapLayout { rows = 2, cols = 9, tiles = new byte[18], types = new byte[18] };
+            layout.extra = new byte[] { 1, 0, 2, 0, 1, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            var lanes = new MobLanes(layout);
+            Assert.AreEqual((1, 1, 5, -1, 0), (lanes.LaneStart(0, 1), lanes.LaneStart(0, 3), lanes.LaneStart(0, 7), lanes.LaneStart(0, 4), lanes.LaneStart(1, 8)));
+            MobWalker W(int col, int row, int speed, int index) => MobWalker.AtTile(col, row, 30, 40, speed, MobSpec.Walker.DirRight, index);
+            var speeds = new[] { 3, 4, 6 };
+            foreach (int s in speeds)
+            {
+                MobWalker boss = W(2, 0, s, 9);
+                var mobs = new List<MobWalker> { W(1, 0, s, 0), W(3, 0, s, 1), W(1, 0, s, 2), W(6, 0, s, 3), W(2, 1, s, 4), W(2, 0, 0, 5) };
+                MobWalker.SplitFromBosses(lanes, new[] { boss }, mobs);
+                Assert.AreEqual(s, boss.Speed, "boss giữ tốc độ");
+                for (int i = 0; i < 3; i++)
+                {
+                    Assert.AreNotEqual(s, mobs[i].Speed, "cùng đường: đổi mức");
+                    CollectionAssert.Contains(speeds, mobs[i].Speed);
+                }
+                Assert.AreEqual((s, s, 0), (mobs[3].Speed, mobs[4].Speed, mobs[5].Speed), "khác đường, khác hàng giữ nguyên; con đang đánh đứng yên");
+            }
+            MobWalker a = W(1, 0, 4, 0), b = W(2, 0, 4, 1), m = W(3, 0, 4, 2);
+            MobWalker.SplitFromBosses(lanes, new[] { a, b }, new[] { m });
+            Assert.AreEqual(3, new HashSet<int> { a.Speed, b.Speed, m.Speed }.Count, "hai boss một đường: cả ba con khác nhau");
+        }
+
+        [Test]
         public void Walker_moves_first_then_turns_at_a_closed_cell_like_sqkg()
         {
             var layout = new MapLayout { rows = 2, cols = 6, tiles = new byte[12], types = new byte[12] };

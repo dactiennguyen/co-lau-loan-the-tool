@@ -274,6 +274,7 @@ namespace Games.UI.Screens
                 DestroyNode(_mobs[i].Node.gameObject);
                 _mobs.RemoveAt(i);
             }
+            SplitFromBosses();
         }
 
         static void DestroyNode(GameObject node)
@@ -336,6 +337,18 @@ namespace Games.UI.Screens
             // 0xf9e388 → 0xf0fbf4, sqjl.g; docs/app/mob-paths.md#boss).
             foreach (MapEntityArt.Mob b in list.bosses)
                 _mobs.Add(new MobView(this, parent, b, b.col, b.row, MobWalker.RollSpeed(rng), MobWalker.RollDir(rng), _mobs.Count));
+            SplitFromBosses();
+        }
+
+        /// <summary>Quái cùng đường với boss đang hiện không đi trùng tốc độ với nó (<see cref="MobWalker.SplitFromBosses"/>).</summary>
+        internal void SplitFromBosses()
+        {
+            var bosses = new List<MobWalker>();
+            var mobs = new List<MobWalker>();
+            foreach (MobView m in _mobs)
+                if (m.Kind.kind != MobSpec.NameColor.RedKind) mobs.Add(m.Walker);
+                else if (m.Node.gameObject.activeSelf) bosses.Add(m.Walker);
+            MobWalker.SplitFromBosses(_lanes, bosses, mobs);
         }
 
         Text Label(string name, Transform parent, string text, int size, Color color)

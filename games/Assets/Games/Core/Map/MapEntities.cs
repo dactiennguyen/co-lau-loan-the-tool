@@ -98,6 +98,14 @@ namespace Games.Core.Map
 
         public bool Open(int row, int col) { int c = Cell(row, col); return c == 0 || c == Spawn; }
 
+        /// <summary>Đường quái đi (dãy ô mở liền nhau) chứa ô này: cột đầu bên trái của nó; −1 khi ô chặn.</summary>
+        public int LaneStart(int row, int col)
+        {
+            if (!Open(row, col)) return -1;
+            while (Open(row, col - 1)) col--;
+            return col;
+        }
+
         public List<(int row, int col)> SpawnCells()
         {
             var list = new List<(int, int)>();
@@ -115,6 +123,8 @@ namespace Games.Core.Map
         /// <summary>Position at the previous tick, for drawing between ticks.</summary>
         public int PrevX, PrevY;
         public int Dir, Speed, Index;
+        /// <summary>Cột ô sinh: ô chắc chắn nằm trên đường của con này (hộp hình có thể thò ra ngoài đường).</summary>
+        public int SpawnCol;
         public int Frame;
         public float SpeedScale = 1f;
         float _carry;
@@ -145,6 +155,7 @@ namespace Games.Core.Map
                 Speed = speed,
                 Dir = dir,
                 Index = index,
+                SpawnCol = col,
             };
         }
 
@@ -178,6 +189,41 @@ namespace Games.Core.Map
         {
             Dir = Dir == MobSpec.Walker.DirLeft ? MobSpec.Walker.DirRight : MobSpec.Walker.DirLeft;
             Frame = 0;
+        }
+
+        /// <summary>
+        /// Khác game gốc (chủ game chọn 14/12): quái đi cùng đường với boss không được trùng tốc độ với boss, trùng thì đổi sang mức
+        /// khác trong ba mức 3/4/6, để hai con không đi dính nhau mãi. Con đang đánh (tốc độ 0) bỏ qua, hết trận thì gọi lại.
+        /// </summary>
+        // docs/app/mob-paths.md#tách-quái-khỏi-boss
+        public static void SplitFromBosses(MobLanes lanes, IReadOnlyList<MobWalker> bosses, IReadOnlyList<MobWalker> mobs)
+        {
+            if (lanes == null || bosses.Count == 0) return;
+            var taken = new Dictionary<(int row, int lane), HashSet<int>>();
+            foreach (MobWalker b in bosses) Split(b, true);
+            foreach (MobWalker m in mobs) Split(m, false);
+
+            void Split(MobWalker w, bool boss)
+            {
+                int row = w.Row, lane = lanes.LaneStart(row, w.SpawnCol);
+                if (w.Speed <= 0 || lane < 0) return;
+                bool any = taken.TryGetValue((row, lane), out HashSet<int> speeds);
+                if (any && speeds.Contains(w.Speed)) w.Speed = FreeSpeed(speeds, w.Index, w.Speed);
+                if (!boss) return;
+                if (!any) taken[(row, lane)] = speeds = new HashSet<int>();
+                speeds.Add(w.Speed);
+            }
+        }
+
+        static int FreeSpeed(HashSet<int> taken, int index, int keep)
+        {
+            const int n = MobSpec.Walker.SpeedMax - MobSpec.Walker.SpeedMin + 1;
+            for (int i = 0; i < n; i++)
+            {
+                int speed = NpcPlacement.Client(MobSpec.Walker.SpeedMin + (index + i) % n);
+                if (!taken.Contains(speed)) return speed;
+            }
+            return keep;
         }
 
         public static List<(int row, int col)> ShuffledSpawnCells(MobLanes lanes, int count, int seed)
