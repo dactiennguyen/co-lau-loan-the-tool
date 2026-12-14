@@ -802,12 +802,12 @@ fn wing_rules() -> WingRules {
 fn wings_roll_three_lines_and_each_level_adds_to_one() {
     let w = wing_rules();
     assert_eq!((w.lines, w.step, w.pool.len()), (3, (1, 3), 6));
-    assert!(wing_lines(&w, 0, 5).is_empty());
+    assert!(wing_lines(&w, 393, 0, 5).is_empty());
     let mut rng = Rng::new(11);
     let mut seen = std::collections::HashSet::new();
     for _ in 0..2_000 {
         let roll = new_roll(&mut rng);
-        let mut last = wing_lines(&w, roll, 0);
+        let mut last = wing_lines(&w, 393, roll, 0);
         assert_eq!(last.len(), 3);
         for l in &last {
             let r = w.pool.iter().find(|r| r.stat == l.stat).unwrap();
@@ -817,7 +817,7 @@ fn wings_roll_three_lines_and_each_level_adds_to_one() {
         let stats: std::collections::HashSet<_> = last.iter().map(|l| l.stat).collect();
         assert_eq!(stats.len(), 3, "không trùng dòng");
         for plus in 1..=16u8 {
-            let now = wing_lines(&w, roll, plus);
+            let now = wing_lines(&w, 393, roll, plus);
             let grew: Vec<u32> = now
                 .iter()
                 .zip(&last)
@@ -842,6 +842,104 @@ fn wings_roll_three_lines_and_each_level_adds_to_one() {
         }
     }
     assert_eq!(seen.len(), 6, "đủ 6 loại dòng");
+}
+
+/// Bảng riêng của một cánh: cánh đó theo số dòng và bảng của nó, cánh khác giữ nguyên từng số; thêm dòng ở cuối số dòng
+/// thì các dòng cũ giữ loại và gốc; nâng cấp vẫn mỗi cấp một dòng, không quá trần (docs/rules/items.md#cánh).
+#[test]
+fn a_wing_can_have_its_own_lines() {
+    let mut cat = Catalog::builtin();
+    let shared = cat.gear.wing.clone();
+    cat.gear.wing.items = vec![
+        WingItem {
+            item: 736,
+            lines: 4,
+            pool: shared.pool.clone(),
+        },
+        WingItem {
+            item: 735,
+            lines: 2,
+            pool: vec![
+                WingLine {
+                    stat: Stat::Crit,
+                    min: 7,
+                    max: 7,
+                    cap: 20,
+                    weight: 1,
+                },
+                WingLine {
+                    stat: Stat::HpPct,
+                    min: 12,
+                    max: 12,
+                    cap: 15,
+                    weight: 1,
+                },
+            ],
+        },
+    ];
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+    let mut rng = Rng::new(5);
+    for _ in 0..500 {
+        let roll = new_roll(&mut rng);
+        for plus in [0, 1, 8, 16] {
+            assert_eq!(
+                lines(&cat, 393, roll, 0, plus),
+                wing_lines(&shared, 393, roll, plus)
+            );
+            let own = lines(&cat, 736, roll, 0, plus);
+            assert_eq!(own.len(), 4);
+            for (a, b) in own.iter().zip(&lines(&cat, 393, roll, 0, plus)) {
+                assert_eq!((a.stat, a.base), (b.stat, b.base));
+            }
+        }
+        let mut last = lines(&cat, 736, roll, 0, 0);
+        for plus in 1..=16 {
+            let now = lines(&cat, 736, roll, 0, plus);
+            assert!(
+                now.iter()
+                    .zip(&last)
+                    .filter(|(a, b)| a.plus != b.plus)
+                    .count()
+                    <= 1
+            );
+            assert!(now.iter().zip(&last).all(|(a, b)| a.plus >= b.plus));
+            last = now;
+        }
+        // Số dòng bằng cả bảng, gốc nhỏ nhất = lớn nhất: cánh có dòng cố định, +16 không quá trần.
+        let mut fixed = lines(&cat, 735, roll, 0, 0);
+        fixed.sort_by_key(|l| l.base);
+        let got: Vec<_> = fixed.iter().map(|l| (l.stat, l.base)).collect();
+        assert_eq!(got, [(Stat::Crit, 7), (Stat::HpPct, 12)]);
+        for l in lines(&cat, 735, roll, 0, 16) {
+            assert_eq!(l.total(), if l.stat == Stat::Crit { 20 } else { 15 });
+        }
+    }
+    // Thêm một món cánh mới vào bảng vật phẩm: tự theo bảng chung, đặt riêng được như cánh cũ.
+    let mut new_wing = cat.item(736).unwrap().clone();
+    new_wing.id = 9_999;
+    cat.items.push(new_wing);
+    let roll = new_roll(&mut rng);
+    assert!(rollable(&cat, 9_999) && ensure_roll(&cat, 9_999, 0) != 0);
+    assert_eq!(
+        lines(&cat, 9_999, roll, 0, 8),
+        wing_lines(&shared, 393, roll, 8)
+    );
+    cat.gear.wing.items.push(WingItem {
+        item: 9_999,
+        lines: 5,
+        pool: shared.pool.clone(),
+    });
+    let mut out = Vec::new();
+    problems(&cat, &mut out);
+    assert!(out.is_empty(), "{out:?}");
+    assert_eq!(lines(&cat, 9_999, roll, 0, 8).len(), 5);
+    // Bảng chung tắt thì cánh có bảng riêng vẫn bốc.
+    cat.gear.wing.lines = 0;
+    cat.gear.wing.pool.clear();
+    assert!(rollable(&cat, 736) && !rollable(&cat, 393));
+    assert_ne!(ensure_roll(&cat, 736, 0), 0);
 }
 
 /// Cánh bốc được mã; cánh mã 0 vào túi hay có từ trước (lúc vào game) được bốc mã mới, giữ cấp; món khác giữ nguyên.

@@ -75,6 +75,7 @@ const ShopsPage = lazyPage(() => import('@/pages/shops/ShopsPage'), 'ShopsPage')
 const SmithPage = lazyPage(() => import('@/pages/smith/SmithPage'), 'SmithPage')
 const OpenPage = lazyPage(() => import('@/pages/open/OpenPage'), 'OpenPage')
 const GearPage = lazyPage(() => import('@/pages/gear/GearPage'), 'GearPage')
+const WingsPage = lazyPage(() => import('@/pages/gear/WingsPage'), 'WingsPage')
 const PetsPage = lazyPage(() => import('@/pages/gear/PetsPage'), 'PetsPage')
 const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'WelfarePage')
 const DailyPage = lazyPage(() => import('@/pages/daily/DailyPage'), 'DailyPage')
@@ -323,6 +324,7 @@ export const MENU: MenuGroup[] = [
         icon: SkinOutlined,
         tabs: [
           { path: '/gear', label: 'Chỉ số, cường hoá', page: GearPage, keys: ['gear'] },
+          { path: '/gear/wings', label: 'Cánh', title: 'Trang bị: dòng chỉ số của cánh', page: WingsPage },
           { path: '/gear/pets', label: 'Thú cưng', title: 'Trang bị: dòng gốc của thú cưng', page: PetsPage, keys: ['pets'] },
         ],
       },

@@ -104,6 +104,7 @@ import { goldBarProblems, periodStart } from "@/lib/goldBar";
 import { activityItemsProblems } from "@/lib/activityItems";
 import { CLAN_CORE_DEFAULT, clanCoreProblems } from "@/lib/clanCore";
 import { PETS_DEFAULT, petsProblems } from "@/lib/pets";
+import { wingItemProblems } from "@/lib/wings";
 import { mobAiProblems, sampleSmartness, sampleWeights } from "@/lib/mobAi";
 import { elementsProblems } from "@/lib/elements";
 import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
@@ -1563,6 +1564,7 @@ function applyConfig(
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
+  if (key === "gear") r.problems.push(...wingItemProblems((next as GearTuning).wing ?? WING_DEFAULT));
   if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "activity") {

@@ -380,6 +380,42 @@ fn gear_patch_carries_the_wing_rules() {
     assert!(warnings(GEAR, &next, &def)
         .iter()
         .any(|x| x.starts_with("gear.wing khác mặc định")));
+    // Bảng riêng của một cánh: lưu, đọc lại, cảnh báo đúng cánh; sai thì báo.
+    assert!(v["wing"].get("items").is_none(), "chưa đặt thì không in");
+    let mut own = v.clone();
+    own["wing"]["items"] = json!([{ "item": 736, "lines": 4, "pool": v["wing"]["pool"] }]);
+    let next = patched(&def, &def, &Patch::from_json(GEAR, &own).unwrap()).unwrap();
+    assert_eq!(next.gear.wing.lines_of(736).0, 4);
+    assert_eq!(next.gear.wing.lines_of(393).0, def.gear.wing.lines);
+    assert_eq!(
+        Patch::current(GEAR, &next, &def).unwrap().to_json()["wing"],
+        own["wing"]
+    );
+    let warn = warnings(GEAR, &next, &def);
+    assert!(
+        warn.iter()
+            .any(|x| x.starts_with("gear.wing.items") && x.contains("cánh 736 ")),
+        "{warn:?}"
+    );
+    assert!(
+        !warn.iter().any(|x| x.starts_with("gear.wing khác")),
+        "{warn:?}"
+    );
+    own["wing"]["items"] = json!([
+        { "item": 736, "lines": 1, "pool": [{ "stat": "hp", "min": 1, "max": 2, "cap": 3, "weight": 1 }] },
+        { "item": 736, "lines": 0, "pool": [] },
+        { "item": 423, "lines": 2, "pool": [{ "stat": "crit", "min": 1, "max": 2, "cap": 3, "weight": 1 }] },
+    ]);
+    let e = patched(&def, &def, &Patch::from_json(GEAR, &own).unwrap()).unwrap_err();
+    for want in [
+        "chỉ nhận chỉ số %",
+        "cánh 736: khai hai lần",
+        "ít nhất một dòng",
+        "cánh 423: món này không phải cánh",
+        "nhiều hơn pool",
+    ] {
+        assert!(e.iter().any(|x| x.contains(want)), "{want}: {e:?}");
+    }
     w["wing"]["lines"] = json!(9);
     let e = patched(&def, &def, &Patch::from_json(GEAR, &w).unwrap()).unwrap_err();
     assert!(e.iter().any(|x| x.contains("nhiều hơn pool")), "{e:?}");

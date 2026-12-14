@@ -355,7 +355,7 @@ fn a_wing_chest_gives_one_locked_wing_with_rolled_lines() {
         let b = p.bag.iter().find(|b| b.item_id == wing).unwrap();
         assert_eq!((b.qty, b.locked), (1, true));
         assert_eq!(
-            crate::gear::wing_lines(&cat.gear.wing, b.roll, 0).len(),
+            crate::gear::wing_lines(&cat.gear.wing, b.item_id, b.roll, 0).len(),
             cat.gear.wing.lines as usize,
             "cánh từ hộp {chest} phải có đủ dòng"
         );

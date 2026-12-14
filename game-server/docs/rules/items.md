@@ -336,8 +336,8 @@ Danh mục đủ 731 món của game, ý nghĩa, cách dùng và server đã dù
 ## Cấu hình
 
 Số trong `[gear]` của world.toml là mặc định, admin sửa được lúc chạy (04/12): khoá cấu hình `gear` thay `quality_percent`,
-`shop_quality`, `element_match_percent`, `[[gear.sets]]`, `[[gear.plus]]`, `[[gear.kinds]]`, `[gear.wing]` (từ 08/12, tab
-Cánh; không gồm `[[gear.drop_quality]]`, khoá `drop_quality`, và `active_quality`), màn **Trang bị** (`/gear`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)),
+`shop_quality`, `element_match_percent`, `[[gear.sets]]`, `[[gear.plus]]`, `[[gear.kinds]]`, `[gear.wing]` (từ 08/12, trang
+Cánh `/gear/wings`; không gồm `[[gear.drop_quality]]`, khoá `drop_quality`, và `active_quality`), màn **Trang bị** (`/gear`, [admin.md](admin.md#mở-hộp-trang-bị-quà-lên-cấp)),
 kiểm như lúc khởi động.
 
 - Client Unity không tự tính số nào ở đây: `ItemCatalog` không có chỉ số; chỉ số món đi trong bản ghi món, chỉ số nhân vật
@@ -460,6 +460,10 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
     dòng về đúng số của cấp đó.
   - Cánh mã 0 (có từ trước, hay nhận từ nguồn không bốc chỉ số) được bốc mã mới lúc vào túi (`items::add_grants`) hay lúc
     vào game (`items::normalize`), giữ cấp + (`gear::ensure_roll`).
+  - **Bảng riêng từng cánh** (14/12, chủ game; `[gear.wing] items = [{ item, lines, pool }]`, `WingRules::lines_of`, admin › Trang
+    bị › Cánh): cánh có bảng riêng bốc theo số dòng và bảng của nó (ví dụ Cánh Tinh Hà 4 dòng), cánh khác theo bảng chung và
+    giữ nguyên từng số. Chỉ thêm số dòng thì các dòng cũ giữ loại và gốc, phần cường hoá chia lại. `lines` bằng số dòng `pool` và
+    `min` = `max` là dòng cố định. Bước mỗi cấp, trần +, đá, phí, tỉ lệ nâng vẫn chung cho mọi cánh. world.toml chưa đặt cánh nào.
   - Giả lập 200.000 cánh: tổng 3 dòng trung bình 36% ở +10, 40% ở +12, 48% ở +16; hấp thu trung bình 18% ở +16
     (1% cánh tốt nhất ≥ 29%).
 - Không hệ: không dòng "Đúng hệ", không tính vào bộ cùng hệ (`gear::has_element_part`), Đổi hệ không nhận.

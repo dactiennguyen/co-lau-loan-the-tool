@@ -273,6 +273,51 @@ pub struct WingRules {
     /// Trống thì cánh dùng `smith.plus_cap` như mọi món. Chủ game đặt 07/12: cấp 51 +8, 101 +12, 151 +16. Cánh đã quá
     /// trần (đập trước khi đổi luật) giữ nguyên, chỉ không nâng tiếp.
     pub plus_cap: Vec<crate::smith::PlusCap>,
+    /// Cánh có số dòng và bảng dòng riêng (14/12, admin › Trang bị › Cánh); cánh không có ở đây theo `lines`, `pool`
+    /// chung. `step` và `plus_cap` luôn chung.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub items: Vec<WingItem>,
+}
+
+/// Số dòng và bảng dòng riêng của một cánh, thay `lines`, `pool` chung của [`WingRules`].
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct WingItem {
+    pub item: u32,
+    pub lines: u8,
+    pub pool: Vec<WingLine>,
+}
+
+impl WingRules {
+    /// Số dòng và bảng dòng của cánh `item_id`: riêng nếu có, không thì chung.
+    pub fn lines_of(&self, item_id: u32) -> (u8, &[WingLine]) {
+        match self.items.iter().find(|i| i.item == item_id) {
+            Some(i) => (i.lines, &i.pool),
+            None => (self.lines, &self.pool),
+        }
+    }
+}
+
+/// Câu lỗi của một bảng dòng cánh (chung hay riêng), `at` là tên mục.
+fn wing_table_problems(at: &str, lines: u8, pool: &[WingLine], out: &mut Vec<String>) {
+    if lines == 0 && !pool.is_empty() {
+        out.push(format!("{at}: lines phải lớn hơn 0 khi có pool"));
+    }
+    if lines as usize > pool.len() {
+        out.push(format!("{at}: lines {lines} nhiều hơn pool {}", pool.len()));
+    }
+    let mut stats = HashSet::new();
+    for r in pool {
+        if r.min > r.max || r.max > r.cap || r.cap > PERCENT_MAX || r.weight == 0 {
+            out.push(format!(
+                "{at} {:?}: cần min ≤ max ≤ cap ≤ {PERCENT_MAX}, weight > 0",
+                r.stat
+            ));
+        }
+        if !stats.insert(r.stat) {
+            out.push(format!("{at} {:?}: khai hai lần", r.stat));
+        }
+    }
 }
 
 impl Default for WingRules {
@@ -282,6 +327,7 @@ impl Default for WingRules {
             pool: Vec::new(),
             step: (1, 3),
             plus_cap: Vec::new(),
+            items: Vec::new(),
         }
     }
 }
@@ -406,6 +452,16 @@ pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
                 .to_string(),
         );
     }
+    let mut own: Vec<u32> = w.items.iter().chain(&d.items).map(|i| i.item).collect();
+    own.sort_unstable();
+    own.dedup();
+    own.retain(|&id| w.lines_of(id) != d.lines_of(id));
+    if !own.is_empty() {
+        out.push(format!(
+            "gear.wing.items: dòng chỉ số của cánh {} đã có (kể cả cánh đang đeo) bốc lại từ mã bốc theo bảng riêng",
+            own.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")
+        ));
+    }
     if w.plus_cap != d.plus_cap {
         out.push(
             "gear.wing.plus_cap khác mặc định: cánh đã quá trần mới giữ nguyên cấp +, chỉ không nâng tiếp".to_string(),
@@ -495,15 +551,23 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         }
     }
     let w = &g.wing;
-    if w.lines == 0 && !w.pool.is_empty() {
-        out.push("gear.wing: lines phải lớn hơn 0 khi có pool".to_string());
-    }
-    if w.lines as usize > w.pool.len() {
-        out.push(format!(
-            "gear.wing: lines {} nhiều hơn pool {}",
-            w.lines,
-            w.pool.len()
-        ));
+    wing_table_problems("gear.wing", w.lines, &w.pool, out);
+    let mut seen = HashSet::new();
+    for i in &w.items {
+        let at = format!("gear.wing cánh {}", i.item);
+        if !seen.insert(i.item) {
+            out.push(format!("{at}: khai hai lần"));
+        }
+        if !super::is_wing(cat, i.item) {
+            out.push(format!("{at}: món này không phải cánh"));
+        }
+        if i.pool.is_empty() {
+            out.push(format!("{at}: cần ít nhất một dòng trong pool"));
+        }
+        wing_table_problems(&at, i.lines, &i.pool, out);
+        for r in i.pool.iter().filter(|r| !r.stat.percent()) {
+            out.push(format!("{at} {:?}: cánh chỉ nhận chỉ số %", r.stat));
+        }
     }
     if w.step.0 > w.step.1 || w.step.1 > PERCENT_MAX {
         out.push(format!(
@@ -518,18 +582,6 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     if w.plus_cap.iter().any(|c| c.plus as usize > PLUS_MAX) {
         out.push(format!("gear.wing: plus_cap tối đa +{PLUS_MAX}"));
-    }
-    let mut stats = HashSet::new();
-    for r in &w.pool {
-        if r.min > r.max || r.max > r.cap || r.cap > PERCENT_MAX || r.weight == 0 {
-            out.push(format!(
-                "gear.wing {:?}: cần min ≤ max ≤ cap ≤ {PERCENT_MAX}, weight > 0",
-                r.stat
-            ));
-        }
-        if !stats.insert(r.stat) {
-            out.push(format!("gear.wing {:?}: khai hai lần", r.stat));
-        }
     }
     let mut last = None;
     for b in &g.drop_quality {

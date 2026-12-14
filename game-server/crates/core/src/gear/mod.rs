@@ -70,7 +70,7 @@ pub fn kind<'a>(cat: &'a Catalog, eq: &EquipDef) -> Option<&'a GearKind> {
 /// Món bốc chỉ số được: cánh (khi có bảng `[gear.wing]`), hay có dòng loại và bậc và không phải món chỉ số cố định
 /// (nhẫn Luyện Ngục…).
 pub fn rollable(cat: &Catalog, item_id: u32) -> bool {
-    is_wing(cat, item_id) && cat.gear.wing.lines > 0
+    wing_rolls(cat, item_id)
         || cat
             .item(item_id)
             .and_then(|i| i.equip.as_ref())
@@ -83,11 +83,16 @@ pub fn is_wing(cat: &Catalog, item_id: u32) -> bool {
         .is_some_and(|e| e.slot == crate::data::EquipSlot::Wing)
 }
 
+/// Cánh có dòng chỉ số để bốc (bảng riêng của cánh, không có thì bảng chung).
+fn wing_rolls(cat: &Catalog, item_id: u32) -> bool {
+    is_wing(cat, item_id) && cat.gear.wing.lines_of(item_id).0 > 0
+}
+
 /// Mã bốc cho món vừa vào túi hay có từ trước: cánh mã 0 (nhận từ nguồn không bốc chỉ số, hay có từ trước khi cánh
-/// có dòng) được bốc mới để có 3 dòng; món chỉ số do công thức đặt chưa có hạt giống (chế khi công thức chưa có dòng
+/// có dòng) được bốc mới để có dòng; món chỉ số do công thức đặt chưa có hạt giống (chế khi công thức chưa có dòng
 /// ngẫu nhiên) được bốc hạt khi công thức có dòng ngẫu nhiên, giữ hệ; món khác giữ nguyên.
 pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
-    if roll == 0 && is_wing(cat, item_id) && cat.gear.wing.lines > 0 {
+    if roll == 0 && wing_rolls(cat, item_id) {
         return new_roll(&mut Rng::from_os());
     }
     if let Some((NO_SEED, element)) = set_roll_parts(cat, roll) {
@@ -98,17 +103,19 @@ pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
     roll
 }
 
-/// Các dòng của cánh mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`, gốc
+/// Các dòng của cánh `item_id` mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`
+/// trong bảng riêng của cánh (`items`), không có thì bảng chung; gốc
 /// đều trong `min..=max`; mỗi cấp cộng `step` vào một dòng chưa chạm trần. Cùng một dãy số nên +n luôn là phần đầu
 /// của +n+1. Mã 0: không dòng nào.
-pub fn wing_lines(w: &WingRules, roll: u32, plus: u8) -> Vec<Line> {
+pub fn wing_lines(w: &WingRules, item_id: u32, roll: u32, plus: u8) -> Vec<Line> {
     if roll == 0 {
         return Vec::new();
     }
     let mut rng = Rng::new(roll as u64);
-    let mut pool: Vec<&WingLine> = w.pool.iter().collect();
+    let (count, table) = w.lines_of(item_id);
+    let mut pool: Vec<&WingLine> = table.iter().collect();
     let mut picked: Vec<(Line, u32)> = Vec::new();
-    for _ in 0..w.lines {
+    for _ in 0..count {
         let total: u64 = pool.iter().map(|r| r.weight as u64).sum();
         if total == 0 {
             break;
@@ -334,8 +341,8 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
         out.extend(crate::smith::spirit_lines(cat, item_id, roll));
         return out;
     }
-    if eq.slot == crate::data::EquipSlot::Wing && cat.gear.wing.lines > 0 {
-        return wing_lines(&cat.gear.wing, roll, plus);
+    if eq.slot == crate::data::EquipSlot::Wing && wing_rolls(cat, item_id) {
+        return wing_lines(&cat.gear.wing, item_id, roll, plus);
     }
     let t = tier(cat, eq);
     base_lines(cat, item_id, roll, quality)
