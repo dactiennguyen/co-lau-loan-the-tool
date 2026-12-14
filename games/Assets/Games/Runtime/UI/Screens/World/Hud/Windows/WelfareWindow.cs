@@ -242,8 +242,7 @@ namespace Games.UI.Screens
                 float fill = Fill();
                 if (fill > 0) GiftFrame(c, "MonthFill", WelfareSpec.Frames.BarFill, bar.x + CheckinP.FillInset, bar.y + CheckinP.FillInset, fill, CheckinP.FillH);
             });
-            Text barText = Say("MonthBarText", MonthBarLine(Calendar(s).Done), HudCheckinSpec.CanSize, Color.white, TextAnchor.MiddleCenter, bar.x + bar.width / 2, CheckinP.BarTextMid,
-                HudFontSpec.Outline);
+            Text barText = Say("MonthBarText", MonthBarLine(Calendar(s).Done), HudCheckinSpec.CanSize, GiftInk, TextAnchor.MiddleCenter, bar.x + bar.width / 2, CheckinP.BarTextMid);
             monthFill.Before(barText.transform);
             for (int days = step; days <= goal; days += step)
             {
@@ -634,8 +633,7 @@ namespace Games.UI.Screens
             });
             int done = Calendar(s).Done;
             Vector2 monthBar = WelfareSpec.Calendar.MonthBar;
-            Text barText = At("MonthBar", MonthBarLine(done), textSize, Color.white, true, TextAnchor.MiddleCenter, monthBar.x, monthBar.y,
-                HudFontSpec.Outline);
+            Text barText = At("MonthBar", MonthBarLine(done), textSize, GiftInk, true, TextAnchor.MiddleCenter, monthBar.x, monthBar.y);
             monthFill.Before(barText.transform);
             float[] mx = WelfareSpec.Calendar.MarkX;
             for (int i = 0; i < mx.Length; i++)

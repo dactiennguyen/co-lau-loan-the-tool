@@ -62,7 +62,7 @@ Test: `Tests/EditMode/SoundSettingsTests.cs`.
 
 ## Màu cửa sổ Cài đặt
 
-Bản làm lại tự chỉnh, người dùng chọn ngày 04/12. Khung, nút và thanh trượt vẫn là ảnh của game gốc.
+Bản làm lại tự chỉnh, người dùng chọn ngày 04/12. Khung và nút vẫn là ảnh của game gốc; công tắc chọn và thanh trượt vẽ lại ngày 14/12.
 
 - **Tiêu đề mục** (ĐIỀU KHIỂN, MÀN HÌNH, KHUNG CẢNH, TRẬN ĐẤU, ÂM THANH, THÔNG BÁO, TÀI KHOẢN):
   - chữ đậm cỡ 15, màu nâu vàng `8c5a10`;
@@ -72,9 +72,13 @@ Bản làm lại tự chỉnh, người dùng chọn ngày 04/12. Khung, nút v�
 - **Ô tích:** từ 14/12 mọi cửa sổ dùng chung `unclassified/checkbox-0/1` (ô viền xanh bo góc, dấu tích xanh lá), khai báo ở `HudCommonSpec.Check`.
   - Đúng game gốc: ảnh máy 1.1.2 và 1.2.0 của Cài đặt, Bản thân (Ẩn Nón), Trò chuyện (Ẩn chat thế giới) và Tự động đều là ô này.
   - Ảnh cũ 24 điểm `ui/x1/checkbox_on/off` (ô xanh lá đặc, tích trắng) đã xoá khỏi dự án. Đừng thêm lại.
-- Chưa đổi:
-  - núm thanh trượt vẫn xanh ngọc, vì bộ ảnh không có núm vàng;
-  - chữ thường vẫn xanh đậm;
-  - mốc thanh trượt vẫn xám `5a6a80`.
+- **Công tắc chọn và thanh trượt** (Cài đặt và Cài đặt trận dùng chung, người dùng chọn 14/12): khác game gốc.
+  - Ảnh gốc viền vàng dày, lòng xanh đen, núm ngọc không ăn với khung xanh nền trắng. Bản toàn xanh dương thì lẫn với nút − + và khung, rối mắt.
+  - Rãnh xám nhạt, ô đang chọn và phần đầy vàng, núm trắng viền nâu vàng. Thanh tiến độ của Phúc lợi (`ui/gift_bar_track`, `gift_bar_fill`) cùng bộ.
+  - Năm ảnh `unclassified/set_seg_track`, `set_seg_on`, `set_slider_trough`, `set_slider_fill`, `set_slider_knob` và hai ảnh thanh Phúc lợi dựng bằng
+    `design/ui-art/settings/draw.py`, giữ nguyên tên, cỡ và chỗ cắt 9 ô.
+  - Núm chạy gọn trong rãnh, ở mức tối đa không đè lên nút +.
+  - Ảnh gốc cùng bộ không dùng đã xoá: `ui/x1/slider_fill/knob/trough`, `unclassified/set_slider_mark`, `set_seg_press`. `ui/x1/slider_mark` giữ lại (vạch trên thanh của Sự kiện).
+- **Chữ** của hai cửa sổ này: nâu trung tính `40352b`, chữ mốc `7a6f64`, chữ ô đang chọn nâu đậm `4a2e00`. Các cửa sổ khác vẫn xanh đậm `0b1b59`.
 
-Code: `HudSettingsSpec.Header`, `HudSettingsSpec.Check.On/Off`, `SettingsWindow.Settings` (`Sec`).
+Code: `HudSettingsSpec.Header`, `HudSettingsSpec.Check.On/Off`, `SettingsWindow.Settings` (`Sec`), `HudColorSpec.SettingsInk/SliderMark/SegmentSelected/SegmentIdle`.

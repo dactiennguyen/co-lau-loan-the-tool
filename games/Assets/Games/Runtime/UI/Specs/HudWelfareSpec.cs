@@ -68,8 +68,8 @@ namespace Games.UI.Specs
                 CalendarMissed = new GiftArt("ui/gift_cal_missed", Cell),
                 CalendarToday = new GiftArt("ui/gift_cal_today", Cell),
                 CalendarTodayRing = new GiftArt(null, Cell);
-            /// <summary>Thanh tiến độ (mốc tháng, phút online khi dọc): máng xanh đậm (PNG 600 × 52, chữ trên nó trắng viền), phần đầy
-            /// (PNG 600 × 40).</summary>
+            /// <summary>Thanh tiến độ (mốc tháng, phút online khi dọc): máng xám nhạt (PNG 600 × 52, chữ trên nó nâu), phần đầy vàng
+            /// (PNG 600 × 40); cùng bộ với thanh trượt Cài đặt (design/ui-art/settings/draw.py).</summary>
             public static readonly GiftArt BarTrack = new GiftArt("ui/gift_bar_track", Bar), BarFill = new GiftArt("ui/gift_bar_fill", Fill);
 
             /// <summary>Vòng vàng (thẻ nhận được, gói HOT, ô hôm nay) lùi ra ngoài thân mỗi bên.</summary>

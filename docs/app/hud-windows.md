@@ -1690,7 +1690,7 @@ Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn
   | `HeaderGold` / `HeaderBlue` | `ui/gift_label_gold` / `ui/gift_label_blue` 322 × 60 | 20/20/0/0 | "Quà hôm nay", "Quà thăng cấp:", tháng, "Danh sách mã quà", "Lượng hiện có:"/"Số dư:" vàng; "Quà online:" xanh (thay `gift_label_plum`) |
   | `CodeRow` / `CodeRowUsed`, `CodeInput` | `ui/gift_row` / `_dim` 944 × 144, `ui/gift_input` 660 × 108 | 18, 15 | |
   | `CalendarCell` / `CalendarMissed` / `CalendarToday` | `ui/gift_cal_cell` / `_missed` / `_today` 100 × 100 | 12 | `CalendarTodayRing` null |
-  | `BarTrack` / `BarFill` | `ui/gift_bar_track` 600 × 52, `ui/gift_bar_fill` 600 × 40 | 13/13/0/0, 10/10/0/0 | máng xanh đậm, chữ trắng viền |
+  | `BarTrack` / `BarFill` | `ui/gift_bar_track` 600 × 52, `ui/gift_bar_fill` 600 × 40 | 13/13/0/0, 10/10/0/0 | máng xám nhạt, phần đầy vàng, chữ nâu (vẽ lại 14/12 cùng bộ thanh trượt Cài đặt: [sound-settings.md](sound-settings.md#màu-cửa-sổ-cài-đặt)) |
 
   Khung vàng quà hôm nay (`slot_frame_gold`) đã bỏ: game gốc đánh dấu ô quà vừa nhận bằng bốn góc chọn ([Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà)).
   Thẻ mốc là một node chứa thân, tấm, chữ, dấu tích (số node không đổi theo trạng thái nên `HudRun` dựng lại đúng chỗ).

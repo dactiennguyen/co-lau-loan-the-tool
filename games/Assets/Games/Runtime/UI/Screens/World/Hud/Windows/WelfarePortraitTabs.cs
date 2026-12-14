@@ -126,8 +126,7 @@ namespace Games.UI.Screens
             GiftFrame(c, name, WelfareSpec.Frames.BarTrack, x, y, w, PageC.BarH);
             float fill = (w - 2 * PageC.BarInset) * Mathf.Clamp01(frac);
             if (fill > 0) GiftFrame(c, name + " Fill", WelfareSpec.Frames.BarFill, x + PageC.BarInset, y + PageC.BarInset, fill, PageC.BarFillH);
-            PortraitSay(c, name + " Text", text, HudCheckinSpec.CanSize, Color.white, true, TextAnchor.MiddleCenter, x + w / 2, y + PageC.BarTextDy,
-                HudFontSpec.Outline);
+            PortraitSay(c, name + " Text", text, HudCheckinSpec.CanSize, GiftInk, true, TextAnchor.MiddleCenter, x + w / 2, y + PageC.BarTextDy);
         }
 
         // com.g.g.sqv khi dọc: hai phần chồng nhau, chữ tiến độ dưới nhãn, thanh phút dưới hàng thẻ online.
