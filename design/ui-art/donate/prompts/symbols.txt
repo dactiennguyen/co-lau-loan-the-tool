@@ -1,0 +1,16 @@
+Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+in.png shows, enlarged on a flat green #00FF00 background, three round HUD buttons of a 2D chibi mobile RPG set in ancient Vietnam (mail, map, gold ingot). They only show how the game's icons are rendered. Do not copy them and do not draw any round button or ring.
+
+Draw a NEW picture: a sheet of 6 DIFFERENT candidate symbols for a "Donate" button (players giving the game team a small gift of support). Regular grid of 3 columns and 2 rows on a flat green #00FF00 background. One symbol per cell, centred in its cell, all the same size (each about 70 % of its cell), far apart, never touching. No cell lines, no frames, no rings, no circles behind the symbols, no labels, no shadows on the background.
+
+The 6 symbols, row by row, left to right:
+1. a plump glossy red heart with a thin polished gold rim and one small gold coin overlapping its lower right side;
+2. a red gift box with a gold ribbon and a big gold bow, a small red heart on the front of the box;
+3. an open cupped hand seen from the side (chibi, simple, cream skin, a short red and gold sleeve cuff) holding up a glossy red heart above the palm;
+4. a red Vietnamese lucky-money envelope with gold trim, a gold heart seal in the middle, two gold coins peeking out of the top;
+5. a glossy red heart wrapped by a gold ribbon tied in a bow in the middle, like a present;
+6. a glossy red heart sitting in an open gold lotus flower with five broad petals.
+
+Rendering, the same for all 6 and the same as the symbols inside the buttons in in.png: bright, clean casual mobile-RPG icon art. One bold, smooth, even dark outline around every symbol (deep crimson for red parts, dark bronze for gold parts, almost black but never pure black). Very simple, chunky shapes with few big parts, because the symbol is shown in the game only about 40 pixels wide: it must still read at that size. Smooth soft shading in 3 tones, light from the top-left, one crisp white gloss highlight on the heart. Rich saturated red and warm polished gold.
+No grain, no texture, no painterly strokes, no glow, no halo, no sparkles outside the symbol, no text, no letters, no watermark. The background is flat green #00FF00 everywhere outside the symbols.

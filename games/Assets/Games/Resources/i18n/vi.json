@@ -856,6 +856,32 @@
       "wings": "Chế tạo cánh"
     }
   },
+  "donate": {
+    "bank": "Ngân hàng",
+    "closed": "Donate chưa mở, quay lại sau nhé. Cảm ơn bạn đã quan tâm và đồng hành cùng game!",
+    "copy": "Chép",
+    "custom": "Nhập số tiền khác",
+    "hint": "Quét mã bằng app ngân hàng, hoặc lưu ảnh rồi chọn ảnh trong app. Giữ nguyên nội dung để game ghi nhận.",
+    "holder": "Chủ tài khoản",
+    "loading": "Đang tải...",
+    "memo": "Nội dung",
+    "memo_copied": "Đã chép nội dung chuyển khoản",
+    "money": "{amount} đ",
+    "no_code": "Nhập số tiền hợp lệ để hiện mã QR",
+    "number": "Số tài khoản",
+    "number_copied": "Đã chép số tài khoản",
+    "pick": "Chọn số tiền donate",
+    "purpose": "Tiền donate dùng để phát triển game lâu dài.",
+    "rule": "Tối thiểu {min} đ",
+    "rule_step": "Tối thiểu {min} đ, là bội của {step} đ",
+    "save": "Lưu ảnh QR",
+    "save_failed": "Không lưu được ảnh, bạn chụp màn hình giúp nhé",
+    "saved_folder": "Đã lưu ảnh mã QR vào thư mục Pictures/AnhHungLoanThe",
+    "saved_gallery": "Đã lưu ảnh mã QR vào thư viện ảnh",
+    "thanks": "Cảm ơn bạn đã giúp game sống lâu hơn!",
+    "title": "Donate",
+    "voluntary": "Donate là tự nguyện, bao nhiêu cũng quý."
+  },
   "events": {
     "lucky": {
       "title": "Lật hình may mắn"

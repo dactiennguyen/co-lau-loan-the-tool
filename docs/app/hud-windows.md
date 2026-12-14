@@ -257,6 +257,15 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   Menu (BXH lùi vào cột 2), nút + cạnh Xu và Xu khóa ở Bản thân, tab "Nạp đầu" của Phúc lợi; đập trứng thiếu Xu chỉ báo
   "Bạn không đủ Xu để đập trứng" (`ItemActionSpec.OpenFee.NoXuNoTopUpText`) thay cho câu hỏi nạp. Lệnh dev `nap` vẫn mở được cửa sổ;
   mock (`Editor/UiMock.Hud.cs`) bật cờ để so với game gốc.
+- <a id="nút-donate"></a>**Nút Donate (project, 14/12, game gốc không có):** nút tròn `ui/btn_donate` (vẽ bằng `design/ui-art/donate/draw.py`:
+  vòng và nền của nút Chức năng, tim viền vàng và đồng vàng do Codex vẽ), chỉ hiện khi `HudState.DonateButton` (server bật cho nền tảng đang chạy, gói
+  DonateButton: [luật](../../game-server/docs/rules/donate.md#nút-donate-trong-game)). Ngang: bên trái Thư một bước 50 (718 khi ẩn nút
+  Nạp, 668 khi có). Dọc: bên trái Thư là khung máu nên đứng ngay dưới Thư (262, 44); có nút Nạp thì bên phải nút Nạp (331, 4). Bấm
+  (nhấc tay mới tính, khác các nút cùng cụm) thì mở cửa sổ Donate (`DonateWindow`, số đo `HudDonateSpec`): lời trên cùng (tự nguyện, cảm ơn như trang web, tiền dùng để phát triển game), các mức gợi ý, ô nhập số
+  khác (dưới mức tối thiểu hay sai bước thì dòng nhắc đỏ và ẩn mã), mã VietQR dựng trên máy, ngân hàng, số tài khoản, chủ, nội dung,
+  nút Chép; nút Lưu ảnh QR (`PhotoSaver`: Android, iOS vào thư viện ảnh, máy tính vào Pictures/AnhHungLoanThe; Android 7–9 và iOS hỏi
+  quyền lần đầu). Ngang hai cột 650 × 464 (cao thêm khi quá 6 mức), dọc xếp chồng rộng 460. Quản trị lưu cấu hình lúc đang mở: hỏi lại server,
+  giữ số tiền đang chọn; tắt nút thì đóng. Offline luôn ẩn. Mock `hud-donate`, `hud-donate-window`, `hud-donate-typed`.
 - <a id="mũi-tên-ô-khu"></a>**Mũi tên ô Khu** (xác minh lần 2, 01/12): `sqfq.j()` (0x39304c0, giả lập) = `sqae.a().o() == null &&
   !sqai.a(sqm.b(), squd.d)`. `com.mh.ad.sqai.a(sqm, mã)` (0x2241acc) = `sqm != null && sqm.a(mã)`; `com.mh.ad.sqm.a(int)` (0x21eea9c,
   giả lập) là "mã có trong mảng `p`" (p = {5, 7, 9}: 5, 7, 9 → true, 8, 0 → false; p rỗng → false). `sqm` dựng từ gói cấu hình

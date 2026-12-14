@@ -28,6 +28,11 @@ bonus = []                       # [{ min_amount = 500000, percent = 10 }]: cộ
 promos = []                      # đợt khuyến mại, mục Khuyến mại theo ngày
 via_mail = false                 # false: cộng Ken thẳng vào nhân vật; true: gửi thư cảm ơn kèm Ken (mục Ghi nhận)
 
+[donate.game_button]             # mục Nút Donate trong game; mặc định tắt hết
+android = false
+ios = false
+pc = false                       # Windows, macOS
+
 [donate.bank]
 name = "MB Bank"                 # tên hiện trên web
 bin = "970422"                   # mã BIN 6 số của VietQR
@@ -104,6 +109,26 @@ Tính Ken (đợt lần đầu đọc các giao dịch đã ghi) và mốc (đ�
 khoản. `game_server::donate::gate()` là khoá chung trong process: webhook giữ từ lúc tính Ken tới khi gửi quà xong từng
 giao dịch, Gán và Gửi lại của trang quản trị cũng vậy (`quote_for` và `credit` đòi có `Gate`). Hai giao dịch cùng tài
 khoản tới cùng lúc vì thế không cùng ăn đợt lần đầu và không bỏ sót mốc.
+
+## Nút Donate trong game
+
+[chủ game 14/12] Nút trái tim cạnh nút Thư trên HUD; bấm thì mở cửa sổ Donate ngay trong game: chọn số tiền, mã VietQR, số tài
+khoản và nội dung chuyển khoản kèm nút Chép. Tiền tới thì ghi nhận như donate trên web (webhook). Cửa sổ không nói tới Ken hay
+khuyến mại, như trang web.
+
+- `[donate.game_button]` bật riêng `android`, `ios`, `pc` (Windows, macOS), mặc định tắt. Sửa ở Donate › Cài đặt › Nhận tiền của
+  trang quản trị. Cấu hình lưu trước 14/12 không có mục này vẫn đọc được (coi như tắt hết).
+- Nút chỉ hiện khi donate đang mở (`DonateRules::open`: `enabled` và có ngân hàng, như `/donate/config`).
+- Gói S2C 261 DonateButton: `u8 nền tảng đang hiện nút` (`DonateRules::button_mask`: bit 0 Android, 1 iOS, 2 máy tính). Server gửi
+  lúc vào game khi khác 0, và cho mọi người online mỗi lần quản trị lưu khoá `donate` (0 là ẩn). Client chọn bit theo bản đang chạy;
+  chưa nhận gói thì ẩn. Không đổi giao thức: client cũ bỏ qua gói, client mới với server cũ không có nút.
+- Gói C2S 261 DonateInfo (rỗng) → S2C 262 DonateInfo: ngân hàng, nội dung đã điền tên tài khoản, mức tối thiểu, bước, tối đa, các mức
+  gợi ý; donate đang đóng thì chỉ `u8 0`. Client hỏi mỗi lần mở cửa sổ, và hỏi lại khi nhận DonateButton lúc đang mở (quản trị vừa lưu),
+  nên không giữ số tài khoản cũ. Chỉ hỏi sau khi nhận DonateButton khác 0, nên không gửi gói lạ tới server cũ.
+- Lời trong cửa sổ [chủ game 14/12]: donate tự nguyện, cảm ơn, tiền dùng để phát triển game lâu dài.
+- Mã QR do client tự dựng (`Core/Donate/VietQr.cs`, `QrCode.cs`), không gọi dịch vụ ngoài. Nội dung trong mã bỏ dấu tiếng Việt; server so
+  nội dung cũng bỏ dấu.
+- Deploy: server, admin, rồi bản game mới.
 
 ## Nội dung chuyển khoản
 

@@ -337,6 +337,7 @@ namespace Games
             Services.MailMarket?.Reset();
             Services.Ranking?.Reset();
             Services.Boss?.Reset();
+            Services.Donate?.Reset();
             Services.ArenaRanked?.Reset();
             Services.Shop?.Reset();
             Services.Open?.Reset();

@@ -171,6 +171,8 @@ namespace Games.Core.Net
             /// <summary>Báo cáo thiết bị (game-server/docs/rules/device.md): chỉ gửi sau S2C DeviceCheck bật; bố cục ở
             /// <c>Games.Core.Device.DeviceMessages</c>. Server không trả lời.</summary>
             public const int DeviceReport = 260;
+            /// <summary>Mở cửa sổ Donate: rỗng, trả DonateInfo. Chỉ gửi sau khi nhận S2C DonateButton (server cũ ngắt kết nối khi gặp gói lạ).</summary>
+            public const int DonateInfo = 261;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -315,6 +317,12 @@ namespace Games.Core.Net
             /// <summary>Mời kiểm thiết bị lúc vào game, ngay sau Durability: <c>u8 bật, u16 giây kiểm lại</c> (bật = 0 là công tắc từ xa tắt).
             /// Client cũ bỏ qua (không đăng ký), không đổi số giao thức.</summary>
             public const int DeviceCheck = 260;
+            /// <summary>Các nền tảng hiện nút Donate trên HUD: <c>u8</c> (bit 0 Android, 1 iOS, 2 máy tính); lúc vào game khi khác 0, và mỗi
+            /// lần quản trị đổi.</summary>
+            public const int DonateButton = 261;
+            /// <summary>Trả DonateInfo: <c>u8 đang mở</c> (0: hết gói), <c>str ngân hàng, str BIN, str số tài khoản, str chủ tài khoản, str nội
+            /// dung, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý</c>.</summary>
+            public const int DonateInfo = 262;
         }
     }
 }

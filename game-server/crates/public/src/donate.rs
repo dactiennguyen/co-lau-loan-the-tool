@@ -47,7 +47,7 @@ pub(crate) struct ConfigOut {
 
 pub(crate) async fn config(State(p): State<Public>) -> Json<ConfigOut> {
     let r = p.shared.cat().donate.clone();
-    let open = r.enabled && r.has_bank();
+    let open = r.open();
     Json(ConfigOut {
         enabled: open,
         bank: open.then(|| BankOut {

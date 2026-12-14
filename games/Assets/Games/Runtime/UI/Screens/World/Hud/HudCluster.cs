@@ -11,12 +11,12 @@ namespace Games.UI.Screens
     {
         public sealed class Actions
         {
-            public Action Mail, Topup, Menu, Map, Zone, Events, Welfare, BaoDien, BachHo, Auto;
+            public Action Mail, Donate, Topup, Menu, Map, Zone, Events, Welfare, BaoDien, BachHo, Auto;
         }
 
         readonly Text _mapName, _zoneText;
         readonly GameObject _mailDot, _welfareDot, _zoneArrow, _topup;
-        readonly RectTransform _mail;
+        readonly RectTransform _mail, _donate;
         readonly RectTransform _row, _rowBacking, _toggle;
         readonly HudSlide _slide;
         Vector2 _rowOpen;
@@ -35,7 +35,7 @@ namespace Games.UI.Screens
         /// <summary>Nút tròn Chức năng (Menu).</summary>
         internal RectTransform MenuButton { get; }
 
-        /// <summary>Bốn nút tròn góc phải: Thư, Nạp, Chức năng, Bản đồ.</summary>
+        /// <summary>Các nút tròn góc phải: Donate, Thư, Nạp, Chức năng, Bản đồ (nút ẩn vẫn có trong danh sách).</summary>
         internal System.Collections.Generic.IReadOnlyList<RectTransform> RoundButtons { get; }
 
         public HudCluster(RectTransform parent, Actions a)
@@ -45,12 +45,17 @@ namespace Games.UI.Screens
 
             Image nameBacking = UiKit.Nine(root, "NameBacking", Spec.DimOverlay, Spec.DimSlice, Spec.NameBacking, Edge.TR);
             _mail = Round(root, "Mail", Spec.Round.Mail, Spec.Round.MailX, a.Mail).rectTransform;
+            // Nút project thêm: mở khi nhấc tay; các nút khác mở ngay khi chạm như game gốc.
+            Image donate = UiKit.Img(root, "Donate", Spec.Round.Donate, HudLogic.DonateX(false), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size, Edge.TR);
+            UiKit.Click(donate, () => a.Donate?.Invoke()).transition = Selectable.Transition.None;
+            _donate = donate.rectTransform;
+            _donate.gameObject.SetActive(false);
             Image topup = Round(root, "Topup", Spec.Round.Topup, Spec.Round.TopupX, a.Topup);
             _topup = topup.gameObject;
             Image menu = Round(root, "Menu", Spec.Round.Menu, Spec.Round.MenuX, a.Menu);
             Image map = Round(root, "Map", Spec.Round.Map, Spec.Round.MapX, a.Map);
             MenuButton = menu.rectTransform;
-            RoundButtons = new[] { _mail, topup.rectTransform, MenuButton, map.rectTransform };
+            RoundButtons = new[] { _donate, _mail, topup.rectTransform, MenuButton, map.rectTransform };
             _mailDot = UiKit.Img(root, "MailDot", Spec.BadgeDot, Spec.Round.MailDot, Edge.TR).gameObject;
 
             _mapName = UiKit.Txt(root, "MapName", "", TextStyle.Body(_portrait ? Spec.Portrait.MapNameSize : Spec.MapNameSize, Color.white, TextAnchor.MiddleCenter), Spec.MapName, Edge.TR);
@@ -142,6 +147,7 @@ namespace Games.UI.Screens
             Rect Up(Rect r) => new Rect(r.x, r.y - lift, r.width, r.height);
             UiKit.PutPortrait(_nameBacking, Edge.TR, Up(Spec.Portrait.NameBacking));
             UiKit.PutPortrait(_mail, Edge.TR, Up(Spec.Portrait.Mail));
+            UiKit.PutPortrait(_donate, Edge.TR, lift > 0 ? Spec.Portrait.Donate : Spec.Portrait.DonateWithTopup);
             UiKit.PutPortrait(_menu, Edge.TR, Up(Spec.Portrait.Menu));
             UiKit.PutPortrait(_map, Edge.TR, Up(Spec.Portrait.Map));
             UiKit.PutPortrait((RectTransform)_mailDot.transform, Edge.TR, Up(Spec.Portrait.MailDot));
@@ -216,7 +222,9 @@ namespace Games.UI.Screens
             {
                 UiKit.Put(_mail, Edge.TR, HudLogic.MailX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
                 UiKit.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(topup));
+                UiKit.Put(_donate, Edge.TR, HudLogic.DonateX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
             }
+            _donate.gameObject.SetActive(s.DonateButton);
             _mailDot.SetActive(s.Mail.Dot);
             _welfareDot.SetActive(s.Welfare.Dot);
         }

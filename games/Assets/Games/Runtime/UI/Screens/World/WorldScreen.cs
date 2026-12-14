@@ -291,6 +291,7 @@ namespace Games.UI.Screens
             AttachMailMarket(App != null ? App.Services.MailMarket : null);
             AttachRanking(App != null ? App.Services.Ranking : null);
             _bachHo.Attach(App != null ? App.Services.Boss : null);
+            AttachDonate(App != null ? App.Services.Donate : null);
             AttachShop(App != null ? App.Services.Shop : null);
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachSocial(App != null ? App.Services.Social : null);
@@ -406,6 +407,7 @@ namespace Games.UI.Screens
             AttachMailMarket(null);
             AttachRanking(null);
             _bachHo.Attach(null);
+            AttachDonate(null);
             AttachShop(null);
             AttachFriends(null);
             AttachSocial(null);
@@ -879,6 +881,7 @@ namespace Games.UI.Screens
             ApplyRanking();
             _bachHo.Apply();
             ApplyWelfare();
+            ApplyDonate();
             _hud.TickArena();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);
             if (_view == null) return;

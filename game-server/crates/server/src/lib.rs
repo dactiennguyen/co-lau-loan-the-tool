@@ -92,6 +92,14 @@ pub mod admin_support {
             .send_everyone(game_protocol::s2c::CLAN, &body)
     }
 
+    /// Bản `donate` vừa đổi: mọi người online nhận lại các nền tảng hiện nút Donate (0 là ẩn hết). Trả số người.
+    pub fn resend_donate_button(shared: &crate::Shared) -> usize {
+        let body = crate::packets::donate::button_body(&shared.cat().donate);
+        shared
+            .presence
+            .send_everyone(game_protocol::s2c::DONATE_BUTTON, &body)
+    }
+
     /// Bản `open` vừa đổi: mọi người online nhận lại bảng phí đập trứng, mở rương (client chỉ hỏi một lần lúc vào
     /// game). Trả số người.
     pub fn resend_open_fees(shared: &crate::Shared) -> usize {

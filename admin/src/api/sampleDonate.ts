@@ -35,6 +35,7 @@ export const DONATE_DEFAULT: DonateRules = {
   promos: [],
   milestones: { period: "all", tiers: [] },
   via_mail: false,
+  game_button: { android: false, ios: false, pc: false },
 };
 
 /** Bản đã sửa ở trang quản trị (mẫu): đã mở, có ngân hàng, có bậc thưởng. */

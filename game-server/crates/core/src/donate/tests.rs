@@ -252,6 +252,41 @@ fn the_builtin_rules_are_off_and_valid() {
     assert!(out.is_empty(), "{out:?}");
 }
 
+/// Nút Donate trong game: mặc định tắt hết, chỉ hiện ở nền tảng bật và khi donate đang mở (có ngân hàng).
+#[test]
+fn the_game_button_follows_the_platform_switches_while_donate_is_open() {
+    assert_eq!(rules().button_mask(), 0, "mặc định tắt");
+    let on = DonateRules {
+        game_button: GameButton {
+            android: true,
+            ios: false,
+            pc: true,
+        },
+        ..rules()
+    };
+    assert_eq!(on.button_mask(), GameButton::ANDROID | GameButton::PC);
+    let ios = GameButton {
+        ios: true,
+        ..GameButton::default()
+    };
+    assert_eq!(ios.mask(), GameButton::IOS);
+    let closed = DonateRules {
+        enabled: false,
+        ..on.clone()
+    };
+    assert_eq!(closed.button_mask(), 0);
+    let no_bank = DonateRules {
+        bank: BankInfo::default(),
+        ..on
+    };
+    assert_eq!(no_bank.button_mask(), 0);
+    // Cấu hình lưu trước 14/12 không có `game_button`: tắt.
+    let mut old = serde_json::to_value(rules()).unwrap();
+    old.as_object_mut().unwrap().remove("game_button");
+    let old: DonateRules = serde_json::from_value(old).unwrap();
+    assert_eq!(old, rules());
+}
+
 #[test]
 fn bad_rules_are_reported() {
     let mut cat = crate::data::Catalog::builtin();

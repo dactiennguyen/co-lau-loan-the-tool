@@ -525,6 +525,10 @@ pub(crate) async fn apply(
             // online, client tự xin lại Mine (quân số, duy trì, cấp kế).
             game_server::admin_support::clan_core_changed(&a.shared).await;
         }
+        if key == tuning::DONATE {
+            // Nút Donate trong game hiện, ẩn ngay với mọi người online (bật tắt nền tảng, mở hay đóng donate).
+            game_server::admin_support::resend_donate_button(&a.shared);
+        }
         if key == tuning::GEAR || key == tuning::PETS {
             // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]` và dòng gốc của thú cưng:
             // mỗi người online nhận lại các gói đó, phiên của họ tự đọc nhân vật nên không lẫn với gói đang xử lý.

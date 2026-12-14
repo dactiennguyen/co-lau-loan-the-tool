@@ -82,6 +82,11 @@ pub mod device {
     pub use crate::packets::device::client::*;
 }
 
+/// Nút Donate trên HUD (DonateButton; docs/rules/donate.md#nút-donate-trong-game).
+pub mod donate {
+    pub use crate::packets::donate::client::*;
+}
+
 /// Sổ danh hiệu (giao thức 14).
 pub mod titles {
     pub use crate::packets::titles::client::*;

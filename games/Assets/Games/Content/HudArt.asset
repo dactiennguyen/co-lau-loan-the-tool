@@ -21,6 +21,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: c7b18ed40cda14155a54f7d831d5ebce, type: 3}
   - key: ui/btn_mail
     sprite: {fileID: 21300000, guid: d23cf1adbd5724baca9dfe4df7d474d9, type: 3}
+  - key: ui/btn_donate
+    sprite: {fileID: 21300000, guid: e971f98b46daed5681b6e98bd0f79f43, type: 3}
   - key: ui/btn_map
     sprite: {fileID: 21300000, guid: f0bd6d389d80b46e7ae7174f2526ba3f, type: 3}
   - key: ui/btn_topup

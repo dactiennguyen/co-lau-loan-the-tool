@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] HudScreens =
         {
-            "hud", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
+            "hud", "hud-donate", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
@@ -54,6 +54,10 @@ namespace Games.EditorTools
             s.Mail.Inbox.Add(new MailState.Mail { Title = "Thưởng Tiểu phi", Time = "Hôm qua", Claimed = true, Read = true });
             s.Welfare.LuckyFlips = 1; s.Welfare.CheckinDay = 29; s.Welfare.CheckedIn = true;
             s.TopUp.Enabled = true; // so với game gốc (có nạp); game thật đang tắt, docs/app/hud-windows.md#nút-nạp-ẩn
+            // docs/app/hud-windows.md#nút-donate: như game thật (nút Nạp ẩn), server bật nút Donate, đang chọn một người chơi.
+            s.DonateButton = name.StartsWith("hud-donate");
+            if (s.DonateButton) s.TopUp.Enabled = false;
+            hud.ShowSelected(s.DonateButton ? c : null, 800, 1003);
             s.BachHo.Status = "Boss đã bị tiêu diệt"; s.BachHo.Session = "Phiên 29/11/2026 21:00"; s.BachHo.Killer = "Kết liễu: NguoiChoiG (Bậc 3)  199.821";
             s.BachHo.Tier = 2; s.BachHo.TierInfo[2] = "Cấp 101 - 150   Ngưỡng 30.000   26 người";
             s.BachHo.Tiers[2].Clear();
@@ -100,7 +104,7 @@ namespace Games.EditorTools
                 s.Quest.Id = a.Quest.Id; s.Quest.Name = a.Quest.Name; s.Quest.Description = a.Quest.Description;
                 s.Quest.Steps = a.Quest.Steps; s.Quest.StepIndex = a.Quest.StepIndex; s.Quest.Progress = a.Quest.Progress;
             }
-            string part = name == "hud" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
+            string part = name == "hud" || name == "hud-donate" || name == "hud-dpad" || name == "hud-collapsed" ? null : name.Substring(4);
             Action<WorldHud> clanAfter = null;
             if (part != null && (part == "clan" || part.StartsWith("clan-"))) (part, clanAfter) = ClanAt(hud, part);
             if (part != null && part.StartsWith("privilege"))
@@ -112,6 +116,16 @@ namespace Games.EditorTools
             if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
             if (part == "self-stats-fame") part = "self-stats";
             if (part == "titles-online") part = "titles";
+            bool donateTyped = part == "donate-typed";
+            if (donateTyped || part == "donate-window")
+            {
+                s.Donate = new Games.Core.Donate.DonateInfo
+                {
+                    Bank = "MB Bank", Bin = "970422", AccountNumber = "0123456789", AccountName = "NGUYEN VAN A", Memo = "AHLT tester_01",
+                    Min = 10000, Step = 1000, Max = 1000000000, Presets = new long[] { 20000, 50000, 100000, 200000, 500000, 1000000 },
+                };
+                part = "donate";
+            }
             // docs/app/hud-windows.md#nút-tất-cả-của-cộng-nhiều: hộp Cộng nhiều sau khi bấm Tất cả.
             bool addMany = part == "self-stats-many";
             if (addMany) { s.Character.Potential = 25; part = "self-stats"; }
@@ -163,6 +177,7 @@ namespace Games.EditorTools
                 part = null;
             }
             if (part != null && !hud.Open(part)) throw new ArgumentException("WorldHud.Open không biết " + part);
+            if (donateTyped) FindDeep(hud.Windows.CurrentRoot, "Custom").GetComponent<UnityEngine.UI.InputField>().text = "5000";
             if (addMany)
             {
                 hud.Windows.AddPoint(0);

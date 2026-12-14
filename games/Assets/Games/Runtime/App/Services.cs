@@ -7,6 +7,7 @@ using Games.Core.Clan;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Daily;
+using Games.Core.Donate;
 using Games.Core.Friends;
 using Games.Core.Social;
 using Games.Core.Lucky;
@@ -89,6 +90,8 @@ namespace Games
         public RemoteClan Clan { get; private set; }
         /// <summary>Trận đấu trên server (bước 4); null ở chế độ Offline.</summary>
         public RemoteBattleSession Battle { get; private set; }
+        /// <summary>Nút Donate trên HUD (game-server/docs/rules/donate.md#nút-donate-trong-game); null ở chế độ Offline (nút ẩn).</summary>
+        public RemoteDonate Donate { get; private set; }
         /// <summary>Kiểm tra thiết bị (game-server/docs/rules/device.md); null ở Offline, Editor, bản Development và bản Dev.</summary>
         public Games.Core.Device.RemoteDevice Device { get; private set; }
 
@@ -133,6 +136,7 @@ namespace Games
                     ArenaRanked = new RemoteArenaRanked(network.Client),
                     Ranking = new RemoteRanking(network.Client),
                     Boss = new RemoteBoss(network.Client),
+                    Donate = new RemoteDonate(network.Client),
                     Clan = new RemoteClan(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;

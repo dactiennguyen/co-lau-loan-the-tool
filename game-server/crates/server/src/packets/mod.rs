@@ -11,6 +11,7 @@ pub(crate) mod clan_info;
 pub(crate) mod craft;
 pub(crate) mod daily;
 pub(crate) mod device;
+pub(crate) mod donate;
 pub(crate) mod friends;
 pub(crate) mod gear;
 pub(crate) mod giftcode;

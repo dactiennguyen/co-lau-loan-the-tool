@@ -13,12 +13,12 @@ use common::*;
 use game_admin::Admin;
 use game_core::data::Catalog;
 use game_core::donate::{
-    BankInfo, BonusTier, DonateRules, DonationStatus, MilestonePeriod, MilestoneTier, Milestones,
-    Promo,
+    BankInfo, BonusTier, DonateRules, DonationStatus, GameButton, MilestonePeriod, MilestoneTier,
+    Milestones, Promo,
 };
-use game_protocol::c2s;
+use game_protocol::{c2s, s2c};
 use game_public::Public;
-use game_server::client;
+use game_server::client::{self, read_frame};
 use game_server::{serve, Shared};
 use game_storage::{DonationFilter, MemoryStore, PgStore, Store};
 use serde_json::{json, Value};
@@ -905,4 +905,86 @@ async fn the_admin_page_sets_the_webhook_key_on_postgres() {
     };
     let pg: Arc<dyn Store> = Arc::new(PgStore::connect(&url).await.unwrap());
     admin_key(pg, &tag()).await;
+}
+
+/// Nút Donate trong game: mặc định không gửi gì; quản trị bật Android thì người đang online nhận ngay và lần vào game sau
+/// cũng nhận; đóng donate thì nút ẩn ngay với mọi người.
+#[tokio::test]
+async fn the_game_button_follows_the_admin_switches() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let t = tag();
+    let (game, _web, api) = start_all(store.clone(), false, &t).await;
+    let user = format!("nd_{t}");
+    let (mut r, mut w) = new_player(game, &user, &format!("Nd{}", &t[2..])).await;
+    let got = exchange(&mut r, &mut w, c2s::PING, &[0; 4]).await;
+    assert!(all(&got, s2c::DONATE_BUTTON).is_empty(), "mặc định tắt");
+
+    let save = async |value: Value| {
+        let (status, now) = admin(api, "GET", "/config/donate", None).await;
+        assert_eq!(status, 200, "{now}");
+        let body = json!({ "value": value, "version": now["version"] });
+        let (status, out) = admin(api, "PUT", "/config/donate", Some(body)).await;
+        assert_eq!(status, 200, "{out}");
+    };
+    let (_, now) = admin(api, "GET", "/config/donate", None).await;
+    let mut value = now["value"].clone();
+    assert_eq!(
+        value["game_button"],
+        json!({ "android": false, "ios": false, "pc": false })
+    );
+    value["game_button"]["android"] = json!(true);
+    save(value.clone()).await;
+    let got = until_button(&mut r).await;
+    assert_eq!(got, GameButton::ANDROID);
+
+    drop((r, w));
+    let (mut r, mut w) = login(game, &user).await;
+    let got = exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    assert_eq!(
+        client::donate::button(find(&got, s2c::DONATE_BUTTON)),
+        Some(GameButton::ANDROID)
+    );
+
+    // Cửa sổ Donate: ngân hàng, nội dung có tên tài khoản, các mức tiền; không có Ken.
+    let got = exchange(&mut r, &mut w, c2s::DONATE_INFO, &[]).await;
+    let info = client::donate::info(find(&got, s2c::DONATE_INFO))
+        .unwrap()
+        .expect("đang mở");
+    let r0 = rules();
+    assert_eq!(info.memo, format!("AHLT {user}"));
+    assert_eq!(
+        (info.bin, info.account_number, info.account_name),
+        (
+            r0.bank.bin.clone(),
+            r0.bank.account_number.clone(),
+            r0.bank.account_name.clone()
+        )
+    );
+    assert_eq!(
+        (info.min, info.step, info.presets),
+        (r0.min_amount, r0.step_amount, r0.presets.clone())
+    );
+
+    value["enabled"] = json!(false);
+    save(value).await;
+    assert_eq!(until_button(&mut r).await, 0);
+    let got = exchange(&mut r, &mut w, c2s::DONATE_INFO, &[]).await;
+    assert_eq!(
+        client::donate::info(find(&got, s2c::DONATE_INFO)),
+        Some(None)
+    );
+}
+
+/// Đọc tới gói DonateButton kế.
+async fn until_button(r: &mut tokio::net::tcp::OwnedReadHalf) -> u8 {
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let f = read_frame(r).await.unwrap();
+            if f.opcode == s2c::DONATE_BUTTON {
+                return client::donate::button(&f.payload).unwrap();
+            }
+        }
+    })
+    .await
+    .expect("DonateButton tới kịp")
 }

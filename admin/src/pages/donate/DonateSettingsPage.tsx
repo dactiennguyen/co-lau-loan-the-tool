@@ -47,7 +47,7 @@ import {
   type DonateTab,
 } from '@/lib/donate'
 import { BRAND, GAME } from '@/theme'
-import type { DonateRules } from '@/types/donate'
+import type { DonateRules, GameButton } from '@/types/donate'
 import { DonateMilestones } from './DonateMilestones'
 import { DonatePromos, fromPicker, toPicker } from './DonatePromos'
 import { WebhookKeyCard } from './WebhookKeyCard'
@@ -62,6 +62,13 @@ const TABS: { key: DonateTab; label: string }[] = [
   { key: 'ken', label: 'Ken & khuyến mại' },
   { key: 'milestones', label: 'Mốc tích luỹ' },
 ]
+/** Nút Donate trong game theo nền tảng. */
+const GAME_BUTTONS: { key: keyof GameButton; label: string }[] = [
+  { key: 'android', label: 'Android' },
+  { key: 'ios', label: 'iOS' },
+  { key: 'pc', label: 'PC (Windows, Mac)' },
+]
+const GAME_BUTTON_OFF: GameButton = { android: false, ios: false, pc: false }
 const isTab = (v: string | null): v is DonateTab => TABS.some((t) => t.key === v)
 
 function Section({ title, children, extra }: { title: string; children: ReactNode; extra?: ReactNode }) {
@@ -73,7 +80,7 @@ function Section({ title, children, extra }: { title: string; children: ReactNod
 }
 
 /**
- * Donate › Cài đặt (khoá `donate`), chia tab: Nhận tiền (bật/tắt, khoá webhook SieuThiCode lưu riêng, ngân hàng), Trang web
+ * Donate › Cài đặt (khoá `donate`), chia tab: Nhận tiền (bật/tắt, nút trong game theo nền tảng, khoá webhook SieuThiCode lưu riêng, ngân hàng), Trang web
  * (nội dung chuyển khoản, mức tiền), Ken & khuyến mại (tỉ lệ, bậc thưởng, đợt khuyến mại theo ngày), Mốc tích luỹ. Một bản
  * nháp và một nút Áp dụng cho cả bốn tab; tab có lỗi hiện số lỗi.
  */
@@ -158,6 +165,30 @@ export function DonateSettingsPage() {
                   <Hint>
                     Đóng thì trang web hiện “chưa mở”; chuyển khoản tới vẫn được ghi lại (trạng thái Lúc đang tắt) để gửi quà tay
                     ở tab Giao dịch. Mở cần mã BIN và số tài khoản.
+                  </Hint>
+                </div>
+              </Section>
+
+              <Section title="Nút Donate trong game">
+                <Space size={[28, 10]} wrap>
+                  {GAME_BUTTONS.map((b) => (
+                    <Space key={b.key} size={8} align="center">
+                      <Switch
+                        aria-label={`Nút Donate trên ${b.label}`}
+                        checked={!!r.game_button?.[b.key]}
+                        onChange={(v) => set((d) => void (d.game_button = { ...GAME_BUTTON_OFF, ...d.game_button, [b.key]: v }))}
+                      />
+                      <Typography.Text strong>{b.label}</Typography.Text>
+                    </Space>
+                  ))}
+                </Space>
+                {!r.enabled && GAME_BUTTONS.some((b) => r.game_button?.[b.key]) && (
+                  <Alert type="info" showIcon style={{ marginTop: 10 }} title="Ủng hộ đang đóng nên nút trong game vẫn ẩn." />
+                )}
+                <div>
+                  <Hint>
+                    Bật nền tảng nào thì game trên nền tảng đó có nút trái tim cạnh nút Thư, bấm vào mở cửa sổ Donate trong game (mã QR, số tài khoản).
+                    Áp dụng là người đang online thấy ngay. Cần bản game có nút này. Nội dung và số tiền lấy ở tab Trang web.
                   </Hint>
                 </div>
               </Section>
@@ -259,7 +290,7 @@ export function DonateSettingsPage() {
                 </Form>
               </Section>
 
-              <Section title="Số tiền trên trang web">
+              <Section title="Số tiền trên trang web và trong game">
                 <Form layout="vertical" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', columnGap: 16 }}>
                   <Form.Item label="Tối thiểu (đ)" tooltip="Ít hơn thì ghi lại (Dưới mức tối thiểu), không tự gửi quà">
                     <IntInput min={1} max={AMOUNT_MAX} width={170} value={r.min_amount} onChange={(v) => set((d) => void (d.min_amount = v))} />

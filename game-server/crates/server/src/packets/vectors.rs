@@ -33,6 +33,7 @@ use super::character::{
 use super::daily::news_body as daily_news_body;
 use super::device::check_body as device_check_body;
 use super::device::client as device_client;
+use super::donate::{button_body as donate_button_body, info_body as donate_info_body};
 use super::friends::client as friends_client;
 use super::friends::{friends_body, whisper_body};
 use super::gear::detail_body;
@@ -848,6 +849,26 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "DeviceCheck(off)",
             s2c::DEVICE_CHECK,
             device_check_body(false, game_core::device::RECHECK_SECS),
+        ),
+        // Nút Donate trên HUD (docs/rules/donate.md#nút-donate-trong-game).
+        (
+            "s2c",
+            "DonateButton",
+            s2c::DONATE_BUTTON,
+            donate_button_body(&donate_button_sample()),
+        ),
+        ("c2s", "DonateInfo", c2s::DONATE_INFO, Vec::new()),
+        (
+            "s2c",
+            "DonateInfo",
+            s2c::DONATE_INFO,
+            donate_info_body(&donate_button_sample(), "tester_01"),
+        ),
+        (
+            "s2c",
+            "DonateInfo(closed)",
+            s2c::DONATE_INFO,
+            donate_info_body(&game_core::donate::DonateRules::default(), "tester_01"),
         ),
         (
             "c2s",
@@ -2780,6 +2801,26 @@ fn lucky_milestone_sample() -> game_core::lucky::Flipped {
     game_core::lucky::Flipped {
         milestones: vec![LuckyNotice::Milestone { need: 20 }.into()],
         ..lucky_sample()
+    }
+}
+
+/// Donate đang mở, nút trong game bật cho Android và máy tính.
+fn donate_button_sample() -> game_core::donate::DonateRules {
+    use game_core::donate::{BankInfo, DonateRules, GameButton};
+    DonateRules {
+        enabled: true,
+        bank: BankInfo {
+            name: "MB Bank".into(),
+            bin: "970422".into(),
+            account_number: "0123456789".into(),
+            account_name: "NGUYEN VAN A".into(),
+        },
+        game_button: GameButton {
+            android: true,
+            ios: false,
+            pc: true,
+        },
+        ..DonateRules::default()
     }
 }
 

@@ -41,6 +41,7 @@ namespace Games.UI.Screens
         readonly ClanWindow _clan;
         readonly CommunityWindow _community;
         readonly CraftWindow _craft;
+        readonly DonateWindow _donate;
         readonly DuelInvite _duelInvite;
         readonly EventsWindow _events;
         readonly FirstChargeWindow _firstCharge;
@@ -84,6 +85,7 @@ namespace Games.UI.Screens
             _clan = new ClanWindow(this);
             _community = new CommunityWindow(this);
             _craft = new CraftWindow(this);
+            _donate = new DonateWindow(this);
             _duelInvite = new DuelInvite(this);
             _arenaMatches = new ArenaMatches(this);
             _events = new EventsWindow(this);
@@ -146,6 +148,9 @@ namespace Games.UI.Screens
         internal CraftBench CraftBench => _craft.Bench;
         /// <summary>Túi / tiền vừa đổi (server): bỏ chồng đã hết khỏi lưới, vẽ lại nếu đang mở.</summary>
         public void RefreshCraft() => _craft.Refresh();
+        public void Donate() => _donate.Open();
+        public void DonateConfigChanged() => _donate.ConfigChanged();
+        public void DonateArrived() => _donate.Arrived();
         /// <summary>Hai hộp Khiêu chiến (gửi lời mời, lời mời tới).</summary>
         internal DuelInvite DuelInvite => _duelInvite;
         /// <summary>Cửa sổ "Trận đang diễn ra" (xem trận ở Đấu Trường).</summary>
@@ -443,7 +448,7 @@ namespace Games.UI.Screens
 
         internal void HudToast(string text)
         {
-            if (!string.IsNullOrEmpty(text)) UiKit.Toast(_hudRoot, text);
+            if (!string.IsNullOrEmpty(text) && _hudRoot != null) UiKit.Toast(_hudRoot, text);
         }
     }
 }

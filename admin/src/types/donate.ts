@@ -172,6 +172,14 @@ export interface MilestonesPage {
   offset: number
 }
 
+/** Nút Donate trong game, bật riêng từng nền tảng (`core::donate::GameButton`). */
+export interface GameButton {
+  android: boolean
+  ios: boolean
+  /** Bản máy tính: Windows, macOS. */
+  pc: boolean
+}
+
 /** Luật Ủng hộ (khoá `donate`, `[donate]` của world.toml, `core::donate::DonateRules`). */
 export interface DonateRules {
   enabled: boolean
@@ -194,6 +202,8 @@ export interface DonateRules {
    * luôn qua thư. Server trước 13/12 không có: luôn gửi thư.
    */
   via_mail?: boolean
+  /** Nút Donate trong game (server trước 14/12 không có: ẩn hết). */
+  game_button?: GameButton
 }
 
 /** Khoá webhook SieuThiCode đang dùng (`GET /donations/webhook-key`). Server không giữ khoá gốc, chỉ vài ký tự cuối. */

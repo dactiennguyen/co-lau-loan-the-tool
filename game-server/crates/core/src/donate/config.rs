@@ -105,6 +105,29 @@ pub struct Milestones {
     pub tiers: Vec<MilestoneTier>,
 }
 
+/// Nút Donate trong game (`[donate.game_button]`), bật riêng từng nền tảng; bấm thì mở cửa sổ Donate. Mặc định tắt hết
+/// (chủ game chọn 14/12). Chỉ ẩn hiện nút trong game, không đụng tới trang web hay giao dịch.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct GameButton {
+    pub android: bool,
+    pub ios: bool,
+    /// Bản máy tính: Windows, macOS (và Linux).
+    pub pc: bool,
+}
+
+impl GameButton {
+    pub const ANDROID: u8 = 1;
+    pub const IOS: u8 = 1 << 1;
+    pub const PC: u8 = 1 << 2;
+
+    /// Các nền tảng bật, mỗi nền tảng một bit (gói DonateButton).
+    pub fn mask(self) -> u8 {
+        let bit = |on: bool, bit: u8| if on { bit } else { 0 };
+        bit(self.android, Self::ANDROID) | bit(self.ios, Self::IOS) | bit(self.pc, Self::PC)
+    }
+}
+
 /// Luật Ủng hộ. Mặc định tắt và chưa có ngân hàng: trang web hiện "chưa mở", giao dịch tới chỉ được ghi lại.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields, default)]
@@ -131,6 +154,8 @@ pub struct DonateRules {
     /// Ken của giao dịch gửi trong thư cảm ơn (`true`) hay cộng thẳng vào nhân vật, kèm Notice nếu đang online
     /// (`false`, mặc định; chủ game chọn 13/12). Ví đầy (`wallet::fits`) thì vẫn gửi thư. Quà mốc tích luỹ luôn qua thư.
     pub via_mail: bool,
+    /// Nút Donate trong game theo nền tảng.
+    pub game_button: GameButton,
 }
 
 impl Default for DonateRules {
@@ -147,6 +172,7 @@ impl Default for DonateRules {
             promos: Vec::new(),
             milestones: Milestones::default(),
             via_mail: false,
+            game_button: GameButton::default(),
         }
     }
 }
@@ -155,6 +181,20 @@ impl DonateRules {
     /// Có đủ ngân hàng để hiện mã QR.
     pub fn has_bank(&self) -> bool {
         !self.bank.bin.is_empty() && !self.bank.account_number.is_empty()
+    }
+
+    /// Đang nhận ủng hộ: trang web hiện mã QR (`/donate/config` trả `enabled`).
+    pub fn open(&self) -> bool {
+        self.enabled && self.has_bank()
+    }
+
+    /// Nền tảng đang hiện nút Donate trong game (`GameButton::mask`); 0 khi donate chưa mở.
+    pub fn button_mask(&self) -> u8 {
+        if self.open() {
+            self.game_button.mask()
+        } else {
+            0
+        }
     }
 }
 

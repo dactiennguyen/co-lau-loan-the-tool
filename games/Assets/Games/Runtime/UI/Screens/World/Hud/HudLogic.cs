@@ -46,6 +46,9 @@ namespace Games.UI.Screens
 
         public static float MailX(bool topupShown) => topupShown ? HudClusterSpec.Round.MailX : HudClusterSpec.Round.MailXNoTopup;
 
+        /// <summary>Nút Donate ngay bên trái nút Thư, cùng khoảng cách với các nút tròn (docs/app/hud-windows.md#nút-donate).</summary>
+        public static float DonateX(bool topupShown) => MailX(topupShown) - HudClusterSpec.Round.Step;
+
         public static Rect MailDot(bool topupShown) =>
             new Rect(MailX(topupShown) + HudClusterSpec.Round.DotDx, HudClusterSpec.Round.Y + HudClusterSpec.Round.DotDy, HudClusterSpec.BadgeSize, HudClusterSpec.BadgeSize);
 

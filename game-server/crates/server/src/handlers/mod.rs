@@ -9,6 +9,7 @@ pub(crate) mod clan;
 pub(crate) mod craft;
 pub(crate) mod daily;
 pub(crate) mod device;
+pub(crate) mod donate;
 pub(crate) mod effects;
 pub(crate) mod elder;
 pub(crate) mod fight;

@@ -150,7 +150,7 @@ where
             || (c2s::ARENA_STATUS..=c2s::ARENA_SIGNUP).contains(&frame.opcode)
             || matches!(frame.opcode, c2s::TITLES | c2s::TITLE_WEAR)
             || frame.opcode == c2s::CLAN
-            || frame.opcode == c2s::DEVICE_REPORT;
+            || matches!(frame.opcode, c2s::DEVICE_REPORT | c2s::DONATE_INFO);
         let needs_login = in_game
             || matches!(
                 frame.opcode,
@@ -356,6 +356,9 @@ where
             }
             c2s::DEVICE_REPORT => {
                 handlers::device::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::DONATE_INFO => {
+                handlers::donate::packet(w, shared, conn, &frame.payload).await?;
             }
             other => return unknown_opcode(w, other).await,
         }

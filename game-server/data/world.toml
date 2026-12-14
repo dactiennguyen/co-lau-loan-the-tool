@@ -1409,6 +1409,13 @@ promos = []
 # 13/12). Ví đầy thì vẫn gửi thư. Quà mốc tích luỹ luôn qua thư.
 via_mail = false
 
+# Nút Donate trong game (docs/rules/donate.md#nút-donate-trong-game), bấm thì mở cửa sổ Donate; bật riêng từng nền
+# tảng, pc = Windows và macOS. Chỉ hiện khi donate đang mở (enabled và có ngân hàng). Chủ game chọn 14/12: mặc định tắt.
+[donate.game_button]
+android = false
+ios = false
+pc = false
+
 [donate.bank]
 name = ""
 bin = ""

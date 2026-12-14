@@ -69,6 +69,7 @@ namespace Games.UI.Screens
             _cluster = new HudCluster(root, new HudCluster.Actions
             {
                 Mail = _windows.Mail,
+                Donate = _windows.Donate,
                 Topup = _windows.TopUp,
                 Menu = _windows.Menu,
                 Map = _windows.WorldMap,
@@ -143,6 +144,22 @@ namespace Games.UI.Screens
             _effects.Rebuild(State);
             Refresh();
         }
+
+        /// <summary>Hỏi server thông tin chuyển khoản của cửa sổ Donate, false khi không gửi được; null khi không có server (mock, test).</summary>
+        public System.Func<bool> DonateAsk;
+
+        /// <summary>Lưu ảnh PNG theo tên, báo được hay không (nút Lưu ảnh QR; test thay bằng hàm giả).</summary>
+        public System.Action<byte[], string, System.Action<bool>> SaveImage = PhotoSaver.Save;
+
+        /// <summary>Quản trị vừa lưu cấu hình Donate (<see cref="HudState.DonateButton"/>): hiện hay ẩn nút, cửa sổ đang mở hỏi lại.</summary>
+        public void DonateUpdated()
+        {
+            _cluster.Show(MapName, State);
+            _windows.DonateConfigChanged();
+        }
+
+        /// <summary>Server vừa trả lời <see cref="DonateAsk"/> (<see cref="HudState.Donate"/>).</summary>
+        public void DonateArrived() => _windows.DonateArrived();
 
         public void Refresh()
         {
@@ -376,6 +393,7 @@ namespace Games.UI.Screens
                 case "baodien": _windows.BaoDien(); return true;
                 case "privilege": _windows.Privilege(); return true;
                 case "bachho": _windows.BachHo(); return true;
+                case "donate": _windows.Donate(); return true;
                 case "chat": _chat.Open(); return true;
                 case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;
