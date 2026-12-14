@@ -63,6 +63,8 @@ namespace Games.Core.Battle.Presentation
         {
             public const float Drop = 2f, Half = 39.5f;
             public const int Aside = 92, HalfW = 39;
+            // Chỉ có ở remake: hình song long rộng hơn đĩa gốc, nên khi đứng cạnh bàn cờ đồng hồ lùi thêm sang trái cho khỏi đè viền bàn.
+            public const int ArtShift = 40;
         }
 
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad

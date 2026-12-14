@@ -82,7 +82,7 @@ namespace Games.Core.Battle.Presentation
         public static (int x, int y) Clock(int h, int boardX, int boardY, int u)
         {
             if (Fits(h, u)) return (boardX + G * u / 2, Round(boardY - BattleLayoutSpec.Clock.Drop - BattleLayoutSpec.Clock.Half));
-            return (boardX - BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW,
+            return (boardX - BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW - BattleLayoutSpec.Clock.ArtShift,
                 PanelTop(boardY) + BattleLayoutSpec.Clock.Aside + BattleLayoutSpec.Clock.HalfW);
         }
 

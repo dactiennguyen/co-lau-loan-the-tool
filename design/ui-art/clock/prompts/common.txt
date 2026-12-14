@@ -1,0 +1,16 @@
+in.png is the ORIGINAL turn-timer plate of a 2D Vietnamese fantasy match-3 mobile RPG, enlarged, on a flat magenta #FF00FF background. ref.png shows other ORIGINAL pieces of the same game's interface and scenery (status panel with level badge and cloud ornaments, round gear button, corner of the board frame, painted tiled roof house).
+TASK: use the image generation tool in EDIT mode with in.png as the input image (ref.png is the style reference only) and redraw the plate as the NEW, richer design described below. The round face keeps exactly the same centre and the same outer diameter as the gold ring in in.png. The whole object stays inside the outer size of in.png.
+RENDERING - this is the most important part. It must look like it was drawn by the SAME human artist as in.png and ref.png:
+- hand-inked 2D line art: a dark navy ink outline (about #1B1A3A) around every part, with confident tapering strokes, thick outside and thinner inside;
+- MANY fine inner ink lines that describe the form: engraved double lines along the ring, scroll lines, petal and scale lines, tile edges, wood grooves, cloud swirls;
+- cel shading with flat tones: base, one shadow tone, one light tone, with crisp borders between the tones, as on the roof ridge and clouds of in.png;
+- muted antique gold (base #E8B45C, light #FBE3A0, shadow #B8742F) and the calm blues of in.png. NOT saturated yellow-orange.
+FORBIDDEN, because it looks computer-generated: glossy plastic or balloon-like volumes, airbrushed soft gradients, big white shine spots, inflated toy shapes, neon saturated gold, large empty smooth surfaces, brown or orange outlines, sparkles, glow.
+ALSO:
+- Left-right symmetric, straight front view, clean clear silhouette; the richness is in the line work inside the shapes.
+- It is shown about 170 pixels wide: the lines must be crisp and evenly spaced, never muddy or tangled.
+- The inside of the round face is completely EMPTY deep navy (#22306B, slightly darker at the edge) for white digits. No text, numbers, letters, clock hands or symbols inside the face.
+- No drop shadow. The background stays a perfectly flat magenta #FF00FF everywhere outside the object. No magenta or pink in the object.
+Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
+
+THE NEW DESIGN:

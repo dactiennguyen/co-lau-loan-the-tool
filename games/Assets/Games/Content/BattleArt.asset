@@ -48,7 +48,7 @@ MonoBehaviour:
     density: 2
   - key: mb_clock_plate
     sprite: {fileID: 21300000, guid: 8b936686894884cfaa46ce3c66e5d32d, type: 3}
-    density: 2
+    density: 3
   - key: mb_digits
     sprite: {fileID: 21300000, guid: b8cb71b98902a43af920cb983934e271, type: 3}
     density: 2

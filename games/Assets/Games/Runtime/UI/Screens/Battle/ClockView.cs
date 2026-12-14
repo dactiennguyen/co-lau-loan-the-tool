@@ -14,8 +14,8 @@ namespace Games.UI.Screens
         public ClockView(Transform parent, float cx, float cy)
         {
             _root = UiKit.Node(parent, "Clock");
-            _plate = UiKit.Img(_root, "Plate", UiArt.Battle, BattleViewSpec.Clock.Plate, -BattleClockSpec.PlateHalfW, -BattleClockSpec.PlateHalfH,
-                BattleClockSpec.PlateW, BattleClockSpec.PlateH).rectTransform;
+            _plate = UiKit.Img(_root, "Plate", UiArt.Battle, BattleViewSpec.Clock.Plate, BattleClockSpec.ArtX, BattleClockSpec.ArtY,
+                BattleClockSpec.ArtW, BattleClockSpec.ArtH).rectTransform;
             _digitsRoot = UiKit.Node(_root, "Digits");
             _digitsRoot.pivot = new Vector2(0.5f, 0.5f);
             float centerX = BattleClockSpec.DigitCenter - BattleClockSpec.PlateHalfW;
@@ -31,7 +31,8 @@ namespace Games.UI.Screens
         {
             UiKit.At(_root, cx, cy);
             int y = Mathf.RoundToInt(cy);
-            UiKit.Box(_plate, -BattleClockSpec.PlateHalfW, BattleClock.PlateTop(y) - y, BattleClockSpec.PlateW, BattleClockSpec.PlateH);
+            UiKit.Box(_plate, BattleClockSpec.DigitCenter - BattleClockSpec.PlateHalfW + BattleClockSpec.ArtX,
+                BattleClock.PlateTop(y) - y + BattleClockSpec.CircleY + BattleClockSpec.ArtY, BattleClockSpec.ArtW, BattleClockSpec.ArtH);
             _digitTop = BattleClock.DigitTop(y) - y;
             if (_running) Present();
         }
