@@ -106,7 +106,7 @@ namespace Games.Core.Map
         int _dir;
         int _ticks, _still;
         float _lastX, _lastY;
-        bool _grabbed, _glide;
+        bool _grabbed, _glide, _airborne;
 
         StepRunner(PathAction action, int dir, int hold, int target)
         {
@@ -119,9 +119,11 @@ namespace Games.Core.Map
         public static StepRunner Walk(int targetX) => new StepRunner(PathAction.Walk, 0, 0, targetX);
 
         /// <summary>ĐI lướt theo hướng <paramref name="dir"/> tới <paramref name="targetX"/>: xong ngay khi giữa thân qua x đích lúc
-        /// đang chạy, không thả cần chờ đứng (bước ĐI kế tiếp cùng hướng nối liền, xem <see cref="PathFollower"/>).</summary>
+        /// đang chạy hay vừa chạm đất, không thả cần chờ đứng (bước kế tiếp nối liền, xem <see cref="PathFollower"/>).</summary>
         public static StepRunner WalkOn(int dir, int targetX) => new StepRunner(PathAction.Walk, dir, 0, targetX) { _glide = true };
-        public static StepRunner Jump(int dir, int hold) => new StepRunner(PathAction.Jump, dir, hold, 0);
+
+        /// <param name="glide">xong ngay khi chạm đất, không chờ đứng (bước kế tiếp nối liền, xem <see cref="PathFollower"/>).</param>
+        public static StepRunner Jump(int dir, int hold, bool glide = false) => new StepRunner(PathAction.Jump, dir, hold, 0) { _glide = glide };
         public static StepRunner Climb(int dir) => new StepRunner(PathAction.Climb, dir, 0, 0);
 
         /// <summary>BAY sang ô kế (<paramref name="dir"/> ngang, <paramref name="rise"/> dọc) tới cột của <paramref name="targetX"/>
@@ -157,7 +159,7 @@ namespace Games.Core.Map
             return s;
         }
 
-        // ĐI: giữ trái/phải tới khi giữa tới x đích; xong khi trạng thái 0 (ĐI lướt: hay đang chạy); hỏng khi 8 tick x, y không đổi.
+        // ĐI: giữ trái/phải tới khi giữa tới x đích; xong khi trạng thái 0 (ĐI lướt: hay đang chạy, vừa chạm đất); hỏng khi 8 tick x, y không đổi.
         Status WalkTick(PlatformBody b, out int mask)
         {
             mask = 0;
@@ -179,13 +181,13 @@ namespace Games.Core.Map
                 _lastY = b.Y;
             }
             bool reached = _dir > 0 ? cx >= _target : _dir < 0 ? cx <= _target : true;
-            if (reached && (b.State == MoveState.Stand || (_glide && b.State == MoveState.Run))) return Status.Done;
+            if (reached && (b.State == MoveState.Stand || (_glide && PathBody.Grounded(b)))) return Status.Done;
             mask = reached ? 0 : PathBody.DirBit(_dir);
             return Status.Running;
         }
 
-        // NHẢY: tick 0 lên | hướng, rồi giữ hướng h tick (99: tới khi chạm đất); xong khi trạng thái 0; hỏng khi lúc bắt đầu
-        // không đứng trên đất.
+        // NHẢY: tick 0 lên | hướng, rồi giữ hướng h tick (99: tới khi chạm đất); xong khi trạng thái 0 (lướt: ngay khi chạm đất); hỏng
+        // khi lúc bắt đầu không đứng trên đất.
         Status JumpTick(PlatformBody b, out int mask)
         {
             mask = 0;
@@ -195,7 +197,8 @@ namespace Games.Core.Map
                 mask = StickSpec.Up | PathBody.DirBit(_dir);
                 return Status.Running;
             }
-            if (b.State == MoveState.Stand) return Status.Done;
+            _airborne |= b.State == MoveState.Jump || b.State == MoveState.Fall;
+            if (b.State == MoveState.Stand || (_glide && _airborne && PathBody.Grounded(b))) return Status.Done;
             bool hold = _hold == PathPlannerSpec.HoldUntilLanded ? b.State == MoveState.Jump || b.State == MoveState.Fall : _ticks <= _hold;
             mask = hold ? PathBody.DirBit(_dir) : 0;
             return Status.Running;
@@ -288,7 +291,20 @@ namespace Games.Core.Map
                 if (_approach && PathBody.Grounded(b) && LandsFromHere(b, feed, _steps[_index]))
                 {
                     _approach = false;
-                    _runner = StepRunner.For(_steps[_index]);
+                    _runner = Runner(_index);
+                }
+                // docs/app/quest-pathfind.md#nối-bước-không-khựng
+                // Đang ĐI mà bước kế là NHẢY: nhảy ngay từ đây đáp đúng khoá thì nhảy luôn, khỏi đi hết bước rồi dừng (có khi lùi lại chỗ
+                // nhún ở mép sau của ô).
+                else if (!_approach && _steps[_index].Action == PathAction.Walk && _index + 1 < _steps.Count &&
+                    _steps[_index + 1].Action == PathAction.Jump && b.State == MoveState.Run && LandsFromHere(b, feed, _steps[_index + 1]))
+                    _runner = Runner(++_index);
+                // Vừa chạm đất mà chỗ nhún kế ở ngay đây: giữ hướng để sang chạy (tick chạm đất không dời thân), tick sau thử nhảy từ đang
+                // chạy, khỏi đứng lại.
+                if (_approach && b.State == MoveState.Land && Near(b, _steps[_index]))
+                {
+                    mask = PathBody.DirBit(_steps[_index].Dir);
+                    return Status.Running;
                 }
                 StepRunner.Status s = _runner!.Tick(b, out mask);
                 if (s == StepRunner.Status.Running) return Status.Running;
@@ -300,7 +316,7 @@ namespace Games.Core.Map
                 if (_approach)
                 {
                     _approach = false;
-                    _runner = StepRunner.For(_steps[_index]);
+                    _runner = Runner(_index);
                     continue;
                 }
                 int key = PathBody.Key(b);
@@ -314,9 +330,11 @@ namespace Games.Core.Map
             return Status.Running;
         }
 
+        static bool Near(PlatformBody b, PathStep jump) => Math.Abs(PathBody.CenterX(b) - jump.TakeoffX) < (int)MapSpec.ClientTile;
+
         static bool LandsFromHere(PlatformBody b, KeyFeed? feed, PathStep jump)
         {
-            if (Math.Abs(PathBody.CenterX(b) - jump.TakeoffX) >= (int)MapSpec.ClientTile) return false;
+            if (!Near(b, jump)) return false;
             PlatformBody? end = PathGraph.Simulate(b, feed, StepRunner.Jump(jump.Dir, jump.Hold), out _);
             return end != null && PathBody.Key(end) == jump.LandKey;
         }
@@ -329,11 +347,22 @@ namespace Games.Core.Map
                 return false;
             }
             PathStep s = _steps[_index];
-            _approach = s.Action == PathAction.Jump && PathBody.CenterX(b) != s.TakeoffX;
-            if (_approach) _runner = StepRunner.Walk(s.TakeoffX);
-            else if (!Glides(_index)) _runner = StepRunner.For(s);
-            else _runner = s.Action == PathAction.Walk ? StepRunner.WalkOn(s.Dir, s.TargetX) : StepRunner.Fly(s.Dir, s.Rise, s.TargetX, s.TargetRow, true);
+            // Nối từ bước trước lúc còn đang chạy hay vừa chạm đất: cú nhún phải bắt đầu từ lúc đứng, trừ khi thử thấy nhảy ngay được.
+            _approach = s.Action == PathAction.Jump && (PathBody.CenterX(b) != s.TakeoffX || b.State != MoveState.Stand);
+            _runner = _approach ? StepRunner.Walk(s.TakeoffX) : Runner(_index);
             return true;
+        }
+
+        StepRunner Runner(int index)
+        {
+            PathStep s = _steps[index];
+            if (!Glides(index)) return StepRunner.For(s);
+            return s.Action switch
+            {
+                PathAction.Walk => StepRunner.WalkOn(s.Dir, s.TargetX),
+                PathAction.Jump => StepRunner.Jump(s.Dir, s.Hold, true),
+                _ => StepRunner.Fly(s.Dir, s.Rise, s.TargetX, s.TargetRow, true),
+            };
         }
 
         // docs/app/quest-pathfind.md#bay-liền-không-khựng
@@ -342,15 +371,24 @@ namespace Games.Core.Map
         // nên lướt qua vẫn tới đúng chỗ thân thử đã tới.
         // docs/app/quest-pathfind.md#đi-dốc-không-khựng
         // Bước ĐI mà bước kế cũng là ĐI cùng hướng (dốc, nền gồ ghề: đáy đổi theo từng ô nên không gộp được) cũng chạy liền.
+        // docs/app/quest-pathfind.md#nối-bước-không-khựng
+        // ĐI rồi NHẢY cùng hướng, NHẢY rồi ĐI hay NHẢY tiếp cũng nối liền.
         bool Glides(int index)
         {
-            PathStep s = _steps[index];
-            if (s.Action == PathAction.Walk)
-                return s.Dir != 0 && index + 1 < _steps.Count && _steps[index + 1].Action == PathAction.Walk &&
-                    Math.Sign(_steps[index + 1].TargetX - s.TargetX) == s.Dir;
-            if (s.Action != PathAction.Fly || s.Rise == PathPlannerSpec.FlyLand || index + 1 >= _steps.Count) return false;
-            PathAction next = _steps[index + 1].Action;
-            return next == PathAction.Fly || next == PathAction.Walk;
+            if (index + 1 >= _steps.Count) return false;
+            PathStep s = _steps[index], next = _steps[index + 1];
+            switch (s.Action)
+            {
+                case PathAction.Walk:
+                    if (s.Dir == 0) return false;
+                    return next.Action == PathAction.Walk ? Math.Sign(next.TargetX - s.TargetX) == s.Dir : next.Action == PathAction.Jump && next.Dir == s.Dir;
+                case PathAction.Jump:
+                    return next.Action == PathAction.Walk || next.Action == PathAction.Jump;
+                case PathAction.Fly:
+                    return s.Rise != PathPlannerSpec.FlyLand && (next.Action == PathAction.Fly || next.Action == PathAction.Walk);
+                default:
+                    return false;
+            }
         }
     }
 

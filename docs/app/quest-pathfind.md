@@ -502,6 +502,32 @@ Lần dừng còn lại chủ yếu là lúc chạm đất sau khi nhảy hay r�
 đi cũng dừng như vậy. Đeo cánh không đổi. Test: `PathWalkSlopeTests.Walking_up_a_slope_runs_without_stopping_at_each_cell` (dốc 4 ô:
 trước sửa 12 tick đứng, 91 tick; sau sửa 0 tick đứng, 79 tick).
 
+<a id="nối-bước-không-khựng"></a>
+#### Chạy, nhảy, rơi nối nhau không khựng (bản làm lại 14/12)
+
+Người dùng báo "tìm đường nó cứ giật giật, đi 3 giây lại dừng". Sau lần sửa dốc ở trên, hết mỗi bước còn lại (chạy → nhảy, chạm đất → chạy,
+rơi xuống tầng dưới → chạy) bộ đi theo vẫn nhả cần, chờ đứng hẳn rồi mới bấm bước kế: đứng 2 tick và hình chớp sang dáng đứng. Lấy đà trong ô thì
+có khi chạy quá chỗ nhún rồi quay lùi. Server không phải nguyên nhân: cho chính các đường này qua `movement::check` và `Budget`,
+khoảng 150 000 gói Move chỉ chừng 35 gói bị từ chối (nhảy sát trần), trước và sau sửa như nhau.
+
+**Sửa** (`PathFollower`, `StepRunner`; tìm đường, thân thử, chi phí không đổi):
+
+- Bước ĐI mà bước kế là ĐI hay NHẢY cùng hướng thì xong ngay khi tới x đích lúc đang chạy hay vừa chạm đất (`WalkOn`).
+- Bước NHẢY mà bước kế là ĐI hay NHẢY thì xong ngay khi chạm đất (`Jump(..., glide: true)`), tick chạm đất đã bấm hướng của bước kế.
+- Đang ĐI mà bước kế là NHẢY: mỗi tick thử cú nhảy từ đúng chỗ đang chạy (`LandsFromHere`, như [lúc tới chỗ nhún](#nhún-có-thử-trước)),
+  đáp đúng khoá thì nhảy luôn, không đi hết bước rồi lùi lại lấy đà.
+- Nối vào bước NHẢY lúc chưa đứng thì luôn qua đoạn "tới chỗ nhún": thử nhảy ngay không được thì dừng ở chỗ nhún như trước.
+
+**Đo** (harness dotnet, 292 bước nhiệm vụ × 5 bộ chỗ bắt đầu ngẫu nhiên, đi bộ, quái đi như Online):
+
+| | Tới đích | Tick | Lần đứng lại giữa đường (≥ 2 tick) | Lần đổi hướng |
+|---|---|---|---|---|
+| Trước sửa | 1460/1460 | 2 382 132 | 39 003 | 4 507 |
+| Sau sửa | 1460/1460 | 2 329 741 | 2 200 | 2 820 |
+
+Còn lại là lúc đổi bản đồ, quay đầu, bám thang. Tick nhún, tick chạm đất, tick rời mép (1 tick không dời thân) là của vật lý game gốc, người
+chơi tự đi cũng có. Đeo cánh không đổi (vốn đã bay liền). Test: `PathWalkSlopeTests.Runs_jumps_and_drops_join_without_standing_still`.
+
 <a id="thử-mọi-bước-nhiệm-vụ"></a>
 ### Thử mọi bước nhiệm vụ và các lỗi đã sửa (06/12)
 
