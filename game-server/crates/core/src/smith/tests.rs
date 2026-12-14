@@ -989,7 +989,7 @@ fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
     put(&mut p, 2, 18, 5, 0, false); // Hỏa Linh Châu
     put(&mut p, 3, 357, 1, 0, false); // Anh Hùng Nhẫn, cấp 51: 3 viên
     put(&mut p, 4, 375, 1, 0, false); // Luyện Ngục Tầng 1: chỉ số cố định
-    let prompt = refused(E::ReelementPrompt);
+    let prompt = refused(reelement_prompt(&cat));
     assert_eq!(quote_reelement(&cat, &p, &[]).text, prompt);
     assert_eq!(
         quote_reelement(&cat, &p, &[0]).text,
@@ -1077,6 +1077,45 @@ fn reelement_needs_linh_chau_by_tier_and_keeps_the_item() {
     assert_eq!(reelement_need(&cat, 101), 10);
 }
 
+/// Lời lúc trống theo `smith.reelement` đang chạy: admin đổi số viên thì cửa sổ đổi theo, bậc cùng số viên gộp lại.
+#[test]
+fn the_empty_reelement_window_follows_the_running_rules() {
+    let mut cat = Catalog::builtin();
+    let rows = |r: &[(&[u16], u16)]| E::ReelementPrompt {
+        needs: ReelementNeeds::new(&r.iter().map(|(t, n)| (t.to_vec(), *n)).collect::<Vec<_>>()),
+    };
+    assert_eq!(
+        reelement_prompt(&cat),
+        rows(&[(&[1, 21], 1), (&[51], 3), (&[101, 151], 10)])
+    );
+    cat.smith.reelement[1].stones = 5;
+    cat.smith.reelement[2].min_level = 151;
+    cat.smith.reelement[2].stones = 20;
+    let p = player(&cat);
+    assert_eq!(
+        quote_reelement(&cat, &p, &[]).text,
+        refused(rows(&[(&[1, 21], 1), (&[51, 101], 5), (&[151], 20)]))
+    );
+}
+
+/// Luyện đá lúc trống: server trả số viên theo `fuse_min`, `fuse_max` đang chạy (client hỏi ngay khi mở cửa sổ).
+#[test]
+fn the_empty_fuse_window_answers_with_the_running_limits() {
+    let mut cat = Catalog::builtin();
+    (cat.smith.fuse_min, cat.smith.fuse_max) = (3, 20);
+    let p = player(&cat);
+    let q = quote_fuse(
+        &cat,
+        &p,
+        &FuseRequest {
+            xu_mode: false,
+            stones: Vec::new(),
+        },
+    );
+    assert!(!q.ready);
+    assert_eq!(q.text, refused(E::NeedFuseCount { min: 3, max: 20 }));
+}
+
 #[test]
 fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
     let cat = Catalog::builtin();
@@ -1098,11 +1137,11 @@ fn reelement_mixes_locked_and_unlocked_linh_chau_locked_first() {
     );
     assert_eq!(
         quote_reelement(&cat, &p, &[0, 1, 1]).text,
-        refused(E::ReelementPrompt)
+        refused(reelement_prompt(&cat))
     );
     assert_eq!(
         quote_reelement(&cat, &p, &[0, 1, 2, 4]).text,
-        refused(E::ReelementPrompt)
+        refused(reelement_prompt(&cat))
     );
     assert_eq!(
         quote_reelement(&cat, &p, &[0, 2, 3]).text,

@@ -110,7 +110,7 @@ Lông Vũ 13, Vuốt Quỷ 14, Băng Tâm 21.
 | Thiếu nguyên liệu hay phí | Trang bị: "Cần chọn đủ 2 loại nguyên liệu và Xu" [Đo O1, phần sau dấu … chưa đọc được]; Băng Kiếm thiếu Băng Tâm: "Cần 20 Băng Tâm (đang có 2)" [Đo CR1, số là Băng Tâm cả túi]; Băng Kiếm thiếu Kim, Huyết và cánh: "Cần … để chế tạo …" (project đặt). Không mất gì |
 | Thiếu cấp | "Cần đạt cấp N mới chế tạo được X" [Đo O1], không mất gì |
 | Thành công | Mất nguyên liệu và phí, món vào túi; "Bạn vừa nhận được Nhẫn Thái Cực" [Đo O1] |
-| Thất bại | Mất `fail_lose` (rỗng thì mất nguyên liệu); "Chế tạo X thất bại, mất …" (project đặt; lời game gốc chưa đo) |
+| Thất bại | Mất `fail_lose` (rỗng thì mất nguyên liệu); "Chế tạo X thất bại, mất …" (project đặt; lời game gốc chưa đo). Cửa sổ cánh của client ghi sẵn "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch" (gói CraftList không gửi `fail_lose`), ẩn dòng này khi tỉ lệ 100% |
 | Túi đầy | Nguyên liệu lấy ra trước, rồi mới thêm món: hết chỗ thì "Rương đồ không đủ ô trống" và không đổi gì |
 
 Mọi bước chạy trong transaction của nhân vật (`act`). Số ngẫu nhiên: một số từ `Rng` của kết nối làm seed cho cả lần

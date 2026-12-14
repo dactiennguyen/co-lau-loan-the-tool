@@ -34,6 +34,8 @@ namespace Games.Core.Smith
             public virtual bool IsFuse => false;
             public virtual bool IsPair => false;
             public virtual bool IsSpirit => false;
+            /// <summary><see cref="SmithBench.AsksWhenEmpty"/>.</summary>
+            public virtual bool AsksWhenEmpty => false;
             public virtual string TabLabel => SmithSpec.TabFuse;
             public virtual bool WantsPreviewAfterResult => false;
 
@@ -162,6 +164,7 @@ namespace Games.Core.Smith
             }
 
             public override bool IsFuse => true;
+            public override bool AsksWhenEmpty => true;
 
             public override bool Accepts(SmithBench b, ItemStack bag) => ItemKinds.IsStone(bag.ItemId);
 
@@ -194,6 +197,7 @@ namespace Games.Core.Smith
             }
 
             public override bool IsPair => true;
+            public override bool AsksWhenEmpty => true;
 
             /// <summary>Đổi hệ: trang bị (trừ cánh: không có hệ) và Linh Châu. Ghép Nhẫn: nhẫn Luyện Ngục.</summary>
             public override bool Accepts(SmithBench b, ItemStack bag) => Mode == SmithMode.Reelement

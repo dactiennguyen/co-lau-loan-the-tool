@@ -108,7 +108,7 @@ namespace Games.Core.Smith
         int _quietQuotes;
         /// <summary>Lần hỏi giá sau một lần Khai Linh (<see cref="AsksAfterResult"/>): chỉ lấy cờ sẵn sàng, giữ lời "thành công" khi còn nâng tiếp được.</summary>
         int _afterResultQuotes;
-        /// <summary>Lời lúc trống server gửi gần nhất (cửa sổ Linh thú); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
+        /// <summary>Lời lúc trống server gửi gần nhất (<see cref="AsksWhenEmpty"/>); null thì dùng lời viết sẵn <see cref="Prompt"/>.</summary>
         string? _emptyText;
         readonly List<string> _choices = new List<string>();
 
@@ -155,8 +155,11 @@ namespace Games.Core.Smith
         /// <summary>Món túi đặt được vào cửa sổ đang mở: tab Hành trang chỉ hiện các món này (<see cref="WindowRules.Accepts"/>).</summary>
         public bool Accepts(ItemStack? bag) => bag != null && _rules.Accepts(this, bag);
 
-        /// <summary>Cửa sổ trống vẫn hỏi server (0 ô) để lấy lời lúc trống theo luật đang chạy: ba cửa sổ Linh thú.</summary>
-        public bool AsksWhenEmpty => IsSpirit;
+        /// <summary>
+        /// Cửa sổ trống vẫn hỏi server (0 ô) để lấy lời lúc trống theo luật đang chạy (admin sửa được): Luyện đá (số viên), Đổi hệ (số Linh
+        /// Châu theo bậc), Ghép Nhẫn (tỉ lệ), ba cửa sổ Linh thú. Lời viết sẵn chỉ hiện trong lúc chờ trả lời.
+        /// </summary>
+        public bool AsksWhenEmpty => _rules.AsksWhenEmpty;
 
         void Changed() => Version++;
 
@@ -272,7 +275,7 @@ namespace Games.Core.Smith
             Changed();
         }
 
-        /// <summary>Chưa đặt gì: không cần hỏi server, chữ là lời nhắc của cửa sổ.</summary>
+        /// <summary>Chưa đặt gì: chữ là lời nhắc của cửa sổ.</summary>
         public bool Empty => Main == null && Target == null && Grid.TrueForAll(p => p.Role == SmithRole.Received);
 
         /// <summary>Đặt lại về lời nhắc khi cửa sổ trống.</summary>

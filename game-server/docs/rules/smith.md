@@ -136,12 +136,14 @@ Tẩy Linh, Phóng sinh; gói 118, `crates/core/src/smith/spirit.rs`), ở [Linh
 Cả hai mở cửa sổ ô của game gốc (`s2c/99`, như Chế tạo trang bị, nút "Kết hợp") [Đo CR1: tiêu đề, lời lúc trống, n = 2]; Đổi hệ
 có 3 ô từ 11/12 (project đặt, xem dưới).
 CR1 **chưa làm thật lần nào**, nên ngoài lời cửa sổ mọi luật dưới đây là **project đặt** (người dùng đồng ý 04/12), chờ đo để
-thay. Gói `u8 việc, u8 n, n × u8 ô` (1–2 ô túi khác nhau, Đổi hệ 1–3); server tự nhận món nào là gì. Hỏi giá khi chưa đủ món trả lời nhắc
+thay. Client hỏi giá với 0 ô ngay khi mở Đổi hệ, Ghép Nhẫn và Luyện đá để lấy lời lúc trống theo số đang chạy (admin sửa được); lời viết
+sẵn ở client không ghi tỉ lệ hay số Linh Châu. Gói `u8 việc, u8 n, n × u8 ô` (1–2 ô túi khác nhau, Đổi hệ 1–3); server tự nhận món nào là gì. Hỏi giá khi chưa đủ món trả lời nhắc
 hay lý do, không sẵn sàng.
 
 ### Đổi hệ trang bị
 
 Lời lúc trống [Đo CR1]: "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên".
+Server dựng dòng hai từ `reelement` và các bậc trong `[[gear.kinds]]` (nay "bậc 101, 151: 10 viên").
 
 | Luật | Server |
 |---|---|
@@ -164,7 +166,7 @@ ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao d�
 |---|---|
 | Món | 2 nhẫn Luyện Ngục cùng tầng (375 → 402 → 405 → 408), độ bền đầy [Đo CR1 lời]. Khác tầng: "Cần 2 nhẫn cùng tầng"; mòn: "Luyện Ngục Tầng 1 chưa còn nguyên độ bền"; món khác: "Vật phẩm không phù hợp" (lời project đặt) |
 | Tầng cuối | Tầng 4 không ghép tiếp: "Luyện Ngục Tầng 4 là tầng cao nhất" (project đặt) |
-| Tỉ lệ, phí | 50%, miễn phí [Đo CR1 lời] |
+| Tỉ lệ, phí | `ring_rate` (game gốc 50% [Đo CR1 lời], world.toml 70%), miễn phí |
 | Thành công | Mất cả 2 nhẫn, nhận 1 nhẫn tầng kế **đầy độ bền**; khoá khi một trong hai nhẫn khoá (project đặt). "Ghép thành công! Nhận được Luyện Ngục Tầng 2" |
 | Thất bại | Mất 1 nhẫn, **nhẫn khoá mất trước** [Đo CR1 lời], nhẫn kia còn. "Ghép thất bại, mất 1 Luyện Ngục Tầng 1" |
 | Lời | Đặt 1 nhẫn: như lời lúc trống với "Nhẫn: 1/2"; đủ: "Nhẫn: 2/2" + "\nThành công: Luyện Ngục Tầng 2" (+ " (khoá giao dịch)") |

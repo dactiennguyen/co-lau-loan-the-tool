@@ -445,7 +445,7 @@ namespace Games.UI.Screens
         }
 
         /// <summary>
-        /// Hỏi giá với đúng các món đang đặt (server không giữ cửa sổ); cửa sổ trống thì về lời nhắc, cửa sổ Linh thú hỏi thêm server
+        /// Hỏi giá với đúng các món đang đặt (server không giữ cửa sổ); cửa sổ trống thì về lời nhắc, có cửa sổ hỏi thêm server
         /// lời lúc trống theo luật đang chạy (<see cref="SmithBench.AsksWhenEmpty"/>).
         /// </summary>
         void SmithAsk()
@@ -491,7 +491,8 @@ namespace Games.UI.Screens
 
         void OnSmithQuote(SmithQuote q)
         {
-            if (_smith == null || Host.RingQuickOpen) return;
+            // Ghép nhiều không hỏi giá: báo giá tới lúc đang chạy là của cửa sổ trống trước đó, không đè chữ tiến độ.
+            if (_smith == null || Host.RingQuickOpen || _batch != null) return;
             _smith.Quote(q);
             Refresh();
             if (_smith.NeedsChoice && !_smith.ChoiceShown) KeepAsk();

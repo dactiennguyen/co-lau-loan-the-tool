@@ -63,6 +63,11 @@ namespace Games.Tests
                 + "Thất bại mất 1 mảnh + 50 Kim Thạch + 50 Huyết Thạch\nKim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch", wings.Prompt(bag.Have));
             Assert.AreEqual("Chế tạo cánh", wings.Title);
             Assert.AreEqual(5, wings.Slots);
+            foreach (CraftRecipe r in wings.Recipes) r.Rate = 100;
+            Assert.AreEqual("Cánh Tiên (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 100% thành công\nLông Vũ / Vuốt Quỷ: 0/1\nKim Thạch: 0/100\nHuyết Thạch: 1/100\n"
+                + "Kim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch", wings.Prompt(bag.Have), "100%: không có lần hỏng");
+            wings.Recipes[1].Rate = 80;
+            StringAssert.Contains("Thất bại mất", wings.Prompt(bag.Have), "một công thức còn hỏng được thì giữ dòng");
             var ice = new CraftBench(CraftKind.IceSword, t.Where(r => r.Group == CraftRecipe.IceSword));
             Assert.AreEqual("Băng Kiếm: 100% thành công\nBăng Tâm: 1/20\nKim Thạch: 0/30\nHuyết Thạch: 1/30\n"
                 + "Kim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch", ice.Prompt(bag.Have));

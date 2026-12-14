@@ -1728,9 +1728,9 @@
       "fuse_prompt": "Cần chọn đá số lượng 2 đến 24",
       "fuse_xu": "Luyện đá [Xu]",
       "reelement": "Đổi hệ trang bị",
-      "reelement_prompt": "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên",
+      "reelement_prompt": "Đổi hệ: 1 trang bị và Linh Châu",
       "ring_merge": "Ghép Nhẫn Luyện Ngục",
-      "ring_merge_prompt": "Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)",
+      "ring_merge_prompt": "Ghép Nhẫn Luyện Ngục: miễn phí\nNhẫn: 0/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)",
       "spirit_open": "Khai Linh",
       "spirit_open_prompt": "Khai Linh: 1 thú cưng và 1 Khai Linh Đan\nMỗi lần +1 (tối đa +8), thêm 3% một chỉ số ngẫu nhiên",
       "spirit_release": "Phóng sinh",
@@ -1886,8 +1886,8 @@
       "mail_note": "Phần thưởng sẽ được gửi vào hộp thư.",
       "prompt": "Nhập mã quà tặng của bạn:",
       "used": "Đã nhập",
-      "warn_line1": "Lưu ý: Nếu nhập sai quá 5 lần, bạn sẽ",
-      "warn_line2": "không thể nhập tiếp trong vòng 24h."
+      "warn_line1": "Lưu ý: Nếu nhập sai 10 lần liền, bạn sẽ",
+      "warn_line2": "không thể nhập tiếp trong vòng 5 phút."
     },
     "online": {
       "bar": "{done} / {max} phút",

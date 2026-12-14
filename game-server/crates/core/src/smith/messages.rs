@@ -62,8 +62,10 @@ pub enum SmithError {
     TooManyStones {
         max: u32,
     },
-    /// Cửa sổ Đổi hệ lúc trống [Đo CR1].
-    ReelementPrompt,
+    /// Cửa sổ Đổi hệ lúc trống [Đo CR1]; số Linh Châu theo `smith.reelement` (admin sửa được).
+    ReelementPrompt {
+        needs: ReelementNeeds,
+    },
     ReelementNeed {
         item: String,
         element: String,
@@ -163,7 +165,7 @@ impl Msg for SmithError {
             Self::PlusLevelCap { .. } => "smith.plus_level_cap",
             Self::CharmTooLow { .. } => "smith.charm_too_low",
             Self::TooManyStones { .. } => "smith.too_many_stones",
-            Self::ReelementPrompt => "smith.pair.reelement_prompt",
+            Self::ReelementPrompt { .. } => "smith.pair.reelement_prompt",
             Self::ReelementNeed { .. } => "smith.pair.reelement_need",
             Self::ReelementNeedNoElement { .. } => "smith.pair.reelement_need_no_element",
             Self::AlreadyElement { .. } => "smith.pair.already_element",
@@ -195,7 +197,7 @@ impl Msg for SmithError {
                 vec![("min", min.to_string()), ("max", max.to_string())]
             }
             Self::FuseRateTooLow { rate } => vec![("rate", rate.to_string())],
-            Self::NoCurrency { .. } => Vec::new(),
+            Self::NoCurrency { .. } | Self::ReelementPrompt { .. } => Vec::new(),
             Self::PlusMaxed { item, cap } => vec![("item", item.clone()), ("cap", cap.to_string())],
             Self::PlusLevelCap { item, cap, level } => vec![
                 ("item", item.clone()),
@@ -264,7 +266,6 @@ impl Msg for SmithError {
             | Self::NoStoneItem
             | Self::NoLuong
             | Self::NoXu
-            | Self::ReelementPrompt
             | Self::ReelementMixed
             | Self::RingSameTier
             | Self::ReleasePrompt => Vec::new(),
@@ -274,7 +275,78 @@ impl Msg for SmithError {
     fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
         match self {
             Self::NoCurrency { currency } => vec![("currency", Box::new(*currency))],
+            Self::ReelementPrompt { needs } => vec![("needs", Box::new(needs))],
             _ => Vec::new(),
+        }
+    }
+}
+
+/// Số Linh Châu theo bậc trong lời lúc trống của Đổi hệ: "1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên".
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
+pub enum ReelementNeeds {
+    Last {
+        levels: String,
+        need: u16,
+    },
+    More {
+        levels: String,
+        need: u16,
+        rest: Box<ReelementNeeds>,
+    },
+}
+
+impl Default for ReelementNeeds {
+    fn default() -> Self {
+        Self::Last {
+            levels: String::new(),
+            need: 0,
+        }
+    }
+}
+
+impl ReelementNeeds {
+    /// `rows`: `(các bậc, số viên)` theo thứ tự bậc.
+    pub fn new(rows: &[(Vec<u16>, u16)]) -> Self {
+        let Some(((tiers, need), rest)) = rows.split_first() else {
+            return Self::default();
+        };
+        let levels = tiers
+            .iter()
+            .map(u16::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
+        if rest.is_empty() {
+            Self::Last {
+                levels,
+                need: *need,
+            }
+        } else {
+            Self::More {
+                levels,
+                need: *need,
+                rest: Box::new(Self::new(rest)),
+            }
+        }
+    }
+}
+
+impl Msg for ReelementNeeds {
+    fn key(&self) -> &'static str {
+        match self {
+            Self::Last { .. } => "smith.pair.reelement_last",
+            Self::More { .. } => "smith.pair.reelement_more",
+        }
+    }
+
+    fn args(&self) -> Vec<(&'static str, String)> {
+        let (Self::Last { levels, need } | Self::More { levels, need, .. }) = self;
+        vec![("levels", levels.clone()), ("need", need.to_string())]
+    }
+
+    fn nested(&self) -> Vec<(&'static str, Box<dyn Msg + '_>)> {
+        match self {
+            Self::Last { .. } => Vec::new(),
+            Self::More { rest, .. } => vec![("rest", Box::new(&**rest))],
         }
     }
 }

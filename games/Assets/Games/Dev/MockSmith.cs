@@ -283,6 +283,12 @@ namespace Games.Dev
 
         static string ElementName(int e) => e == 1 ? "Hỏa" : e == 2 ? "Lôi" : e == 4 ? "Thủy" : "không hệ";
 
+        /// <summary>Lời lúc trống có số, server mới có (lời viết sẵn của client không ghi số admin sửa được).</summary>
+        const string ReelementEmpty = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101, 151: 10 viên";
+
+        static string RingText(int n) =>
+            $"Ghép Nhẫn Luyện Ngục: 50% thành công, miễn phí\nNhẫn: {n}/2\nĐặt 2 nhẫn cùng tầng còn nguyên độ bền, ghép lên tầng kế tiếp\nThất bại mất 1 nhẫn (nhẫn khoá giao dịch mất trước)";
+
         /// <summary>
         /// Đổi hệ trang bị như server (game-server/crates/core/src/smith/pair.rs): Linh Châu 1 / 3 / 10 viên theo bậc, 100%; tối đa 2 chồng
         /// Linh Châu cùng loại, lấy chồng khoá trước.
@@ -294,7 +300,7 @@ namespace Games.Dev
             foreach (int slot in q.Slots)
             {
                 ItemStack it = At(slot);
-                if (it == null) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
+                if (it == null) return ReelementEmpty;
                 if (SmithBench.IsLinhChau(it.ItemId))
                 {
                     if (stones.Count > 0 && At(stones[0]).ItemId != it.ItemId) return "Linh Châu phải cùng loại (khoá và không khoá dùng chung được)";
@@ -304,7 +310,7 @@ namespace Games.Dev
                 else return SmithSpec.NotSuitable;
             }
             stones.Sort((a, b) => At(b).Locked.CompareTo(At(a).Locked));
-            if (gear < 0) return Games.Core.Smith.SmithSpec.Window.ReelementPrompt;
+            if (gear < 0) return ReelementEmpty;
             ItemStack g = At(gear);
             int level = Level(g), need = level >= 101 ? 10 : level >= 51 ? 3 : 1;
             string name = g.Plus > 0 ? $"{Name(g.ItemId)} +{g.Plus}" : Name(g.ItemId);
@@ -350,7 +356,7 @@ namespace Games.Dev
             IReadOnlyList<int> tiers = Games.Core.Smith.SmithSpec.RingTiers;
             foreach (int slot in q.Slots)
                 if (At(slot) is not ItemStack it || !SmithBench.IsHellRing(it.ItemId)) return SmithSpec.NotSuitable;
-            if (q.Slots.Count < 2) return Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", $"Nhẫn: {q.Slots.Count}/2");
+            if (q.Slots.Count < 2) return RingText(q.Slots.Count);
             ItemStack a = At(q.Slots[0]), b = At(q.Slots[1]);
             if (a.ItemId != b.ItemId) return "Cần 2 nhẫn cùng tầng";
             int tier = tiers.IndexOf(a.ItemId);
@@ -358,7 +364,7 @@ namespace Games.Dev
             int next = tiers[tier + 1];
             if (!q.Start)
             {
-                string text = Games.Core.Smith.SmithSpec.Window.RingMergePrompt.Replace("Nhẫn: 0/2", "Nhẫn: 2/2") + "\nThành công: " + Name(next)
+                string text = RingText(2) + "\nThành công: " + Name(next)
                     + (a.Locked || b.Locked ? " (khoá giao dịch)" : "");
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.RingMerge, Ready = true, Text = text, Rate = 50 });
                 return null;

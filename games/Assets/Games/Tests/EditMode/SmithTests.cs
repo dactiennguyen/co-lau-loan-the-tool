@@ -158,7 +158,7 @@ namespace Games.Tests
             Assert.AreEqual("Khai Linh: 1 thú cưng và 2 Khai Linh Đan", o.Text);
             o.Quote(new SmithQuote { Job = SmithJob.SpiritWash, Text = "Tẩy Linh" }); // trả lời muộn của cửa sổ trước
             Assert.AreEqual("Khai Linh: 1 thú cưng và 2 Khai Linh Đan", o.Text);
-            Assert.IsFalse(Bench(SmithMode.Reelement).AsksWhenEmpty);
+            Assert.IsFalse(Bench(SmithMode.Upgrade).AsksWhenEmpty);
 
             // Khai Linh: thú + một chồng vật phẩm; món cùng vai thay món cũ. Client không biết mã Khai Linh Đan (server giữ, admin sửa
             // được): mọi vật phẩm không phải trang bị vào ô thứ hai, lần hỏi giá của server báo sai món.
@@ -300,6 +300,29 @@ namespace Games.Tests
             w.Result(new SmithResult { Job = SmithJob.SpiritWash, Success = true }, null);
             Assert.IsFalse(w.AsksAfterResult);
             Assert.AreEqual(0, w.Grid.Count);
+        }
+
+        /// <summary>Số admin sửa được (tỉ lệ, số Linh Châu) không viết sẵn ở client: lời lúc trống lấy của server, lấy hết món ra vẫn giữ.</summary>
+        [Test]
+        public void Empty_craft_windows_show_the_numbers_of_the_server()
+        {
+            StringAssert.DoesNotContain("%", SmithSpec.Window.RingMergePrompt);
+            StringAssert.DoesNotContain("viên", SmithSpec.Window.ReelementPrompt);
+            foreach ((SmithMode mode, SmithJob job, string text) in new[]
+                     {
+                         (SmithMode.RingMerge, SmithJob.RingMerge, "Ghép Nhẫn Luyện Ngục: 70% thành công, miễn phí"),
+                         (SmithMode.Reelement, SmithJob.Reelement, "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 2 viên"),
+                         (SmithMode.FuseLock, SmithJob.Fuse, "Cần chọn đá số lượng 3 đến 20"),
+                     })
+            {
+                SmithBench b = Bench(mode);
+                Assert.IsTrue(b.Empty && b.AsksWhenEmpty, mode.ToString());
+                b.Quote(new SmithQuote { Job = job, Text = text });
+                Assert.AreEqual(text, b.Text);
+                b.ShowPrompt();
+                Assert.AreEqual(text, b.Text);
+            }
+            CollectionAssert.AreEqual(new byte[] { 0, 0 }, SmithMessages.Request(Bench(SmithMode.RingMerge).Request(false)));
         }
 
         [Test]

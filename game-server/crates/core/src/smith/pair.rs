@@ -7,10 +7,11 @@
 //! nhẫn khoá, tầng cuối không ghép tiếp, mọi lời từ chối và kết quả.
 
 use super::{
-    finish, gear_at, near_smith, plus_name, received, Done, Quote, SmithDone, SmithError, SmithLine,
+    finish, gear_at, near_smith, plus_name, received, Done, Quote, ReelementNeeds, SmithDone,
+    SmithError, SmithLine,
 };
 use crate::action::{GameError, Outcome};
-use crate::data::Catalog;
+use crate::data::{Catalog, EquipSlot};
 use crate::history::{Action, ActionItem, ActionKind, ActionResult};
 use crate::items::{self, Grant};
 use crate::model::{BagItem, Player};
@@ -66,6 +67,31 @@ pub fn reelement_need(cat: &Catalog, level: u16) -> u16 {
         .map_or(1, |c| c.stones)
 }
 
+/// Lời cửa sổ Đổi hệ lúc trống [Đo CR1]: số Linh Châu của từng bậc trang bị (`[[gear.kinds]]`, trừ cánh) theo
+/// `smith.reelement`, các bậc liền nhau cùng số viên gộp một dòng.
+pub fn reelement_prompt(cat: &Catalog) -> SmithError {
+    let mut tiers: Vec<u16> = cat
+        .gear
+        .kinds
+        .iter()
+        .filter(|k| !matches!(k.slot, EquipSlot::Wing | EquipSlot::Pet))
+        .map(|k| k.tier)
+        .collect();
+    tiers.sort_unstable();
+    tiers.dedup();
+    let mut rows: Vec<(Vec<u16>, u16)> = Vec::new();
+    for t in tiers {
+        let need = reelement_need(cat, t);
+        match rows.last_mut() {
+            Some((same, n)) if *n == need => same.push(t),
+            _ => rows.push((vec![t], need)),
+        }
+    }
+    SmithError::ReelementPrompt {
+        needs: ReelementNeeds::new(&rows),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReelementPlan {
     pub gear: BagItem,
@@ -112,7 +138,7 @@ pub(super) fn reelement_gear(cat: &Catalog, p: &Player, b: &BagItem) -> bool {
 
 pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<ReelementPlan, GameError> {
     near_smith(cat, p)?;
-    let placed = placed(p, slots, REELEMENT_SLOTS).map_err(|_| SmithError::ReelementPrompt)?;
+    let placed = placed(p, slots, REELEMENT_SLOTS).map_err(|_| reelement_prompt(cat))?;
     let mut gear = None;
     let mut stones: Vec<BagItem> = Vec::new();
     let mut element = None;
@@ -125,14 +151,14 @@ pub fn plan_reelement(cat: &Catalog, p: &Player, slots: &[u8]) -> Result<Reeleme
             element = Some(l.element);
         } else if reelement_gear(cat, p, &b) {
             if gear.replace(b).is_some() {
-                return Err(SmithError::ReelementPrompt.into());
+                return Err(reelement_prompt(cat).into());
             }
         } else {
             return Err(SmithError::NotSuitable.into());
         }
     }
     let Some(gear) = gear else {
-        return Err(SmithError::ReelementPrompt.into());
+        return Err(reelement_prompt(cat).into());
     };
     let level = cat
         .item(gear.item_id)

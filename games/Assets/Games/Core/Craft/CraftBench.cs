@@ -124,7 +124,7 @@ namespace Games.Core.Craft
         /// null) số có là tổng mọi chồng trong túi; sau khi đặt, nguyên liệu đã đặt ghi số của các chồng đã đặt (CR1: "Da Bậc 2: 999/24"
         /// khi túi có 3 chồng ×999), nguyên liệu chưa đặt vẫn ghi tổng trong túi.
         /// Trang bị "Nón Bậc I\nDa Bậc 1: 0/24\nLinh Thạch Bậc 1: 0/24\nXu khóa hoặc Xu: 1.710" (Bậc II, III "Xu: 18.900"); cánh "Cánh Tiên
-        /// (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\n…\nThất bại mất …\nKim, Huyết khoá dùng trước, …";
+        /// (Lông Vũ) hoặc Cánh Quỷ (Vuốt Quỷ): 50% thành công\nLông Vũ / Vuốt Quỷ: 0/1\n…\nThất bại mất …\nKim, Huyết khoá dùng trước, …" (tỉ lệ 100% thì không có dòng "Thất bại mất …");
         /// Băng Kiếm "Băng Kiếm: 100% thành công\nBăng Tâm: 2/20\n…\nKim, Huyết khoá dùng trước, có dùng thì Băng Kiếm khoá giao dịch".
         /// </summary>
         public string Prompt(Func<uint, long>? have, Func<int, ItemStack?>? bagAt = null)
@@ -161,7 +161,12 @@ namespace Games.Core.Craft
             for (int i = first; i < main.Inputs.Count; i++)
                 sb.Append('\n').Append(Name(main, i)).Append(": ").Append(Count(main, i)).Append('/').Append(Need(main, i));
             if (Kind == CraftKind.Gear) sb.Append('\n').Append(CraftMenu.FeeName(main)).Append(": ").Append(ShopRules.Dots(main.Xu));
-            else if (Kind == CraftKind.Wings) sb.Append('\n').Append(CraftSpec.WingsFail).Append('\n').Append(CraftSpec.WingsLock);
+            else if (Kind == CraftKind.Wings)
+            {
+                // Tỉ lệ 100% (admin sửa được) thì không có lần hỏng: bỏ dòng "Thất bại mất …".
+                if (_recipes.Exists(r => r.Rate < 100)) sb.Append('\n').Append(CraftSpec.WingsFail);
+                sb.Append('\n').Append(CraftSpec.WingsLock);
+            }
             else sb.Append('\n').Append(CraftSpec.IceSwordNote);
             return sb.ToString();
         }

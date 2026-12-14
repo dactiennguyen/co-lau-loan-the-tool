@@ -1705,7 +1705,7 @@ Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn
   Thẻ mốc là một node chứa thân, tấm, chữ, dấu tích (số node không đổi theo trạng thái nên `HudRun` dựng lại đúng chỗ).
   Không còn dùng (để nguyên file): `gift_card_off`, `gift_label_plum`. Ảnh mock `captures/evidence-welfare-0512/cards/`.
 
-G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ. Offline không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy. Online: Xác nhận (Giftcode), Điểm danh và Nhận quà (tab Online) gửi lên server ([Phúc lợi: nối máy chủ](#phúc-lợi-nối-máy-chủ)); Mở khoá, Nạp vẫn chỉ báo.
+G1 (01/11) đo được khoá 5 phút sau 10 lần nhập sai, khác dòng "quá 5 lần… 24h" của cửa sổ game gốc; từ 14/12 cửa sổ remake ghi theo server: "Nếu nhập sai 10 lần liền, bạn sẽ không thể nhập tiếp trong vòng 5 phút.". Offline không nút nào gửi gói: Nhận quà, Mở khoá, Xác nhận, Nạp chỉ báo trên máy. Online: Xác nhận (Giftcode), Điểm danh và Nhận quà (tab Online) gửi lên server ([Phúc lợi: nối máy chủ](#phúc-lợi-nối-máy-chủ)); Mở khoá, Nạp vẫn chỉ báo.
 
 <a id="giftcode-nhập-mã"></a>
 

@@ -61,7 +61,7 @@ namespace Games.Tests
             Assert.AreEqual(pair, b.IsPair);
             Assert.AreEqual(spirit, b.IsSpirit);
             Assert.AreEqual(fuse || pair, b.IsGrid);
-            Assert.AreEqual(spirit, b.AsksWhenEmpty);
+            Assert.AreEqual(fuse || pair, b.AsksWhenEmpty);
             Assert.AreEqual(rightSlot, b.HasRightSlot);
             Assert.AreEqual(previewAfter, b.WantsPreviewAfterResult);
         }

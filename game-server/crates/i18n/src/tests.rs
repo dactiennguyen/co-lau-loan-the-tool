@@ -43,7 +43,7 @@ use game_core::ranking::RankingError;
 use game_core::ranking::RankingLabel;
 use game_core::rules::{AccountError, WebError};
 use game_core::shops::{ShopsError, ShopsNotice};
-use game_core::smith::{SmithDone, SmithError, SmithLine};
+use game_core::smith::{ReelementNeeds, SmithDone, SmithError, SmithLine};
 use game_core::social::SocialError;
 use game_core::titles::{TitlesError, TitlesNotice};
 use game_core::travel::TravelError;
@@ -98,6 +98,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<ChatError>(&mut v);
     each::<ZonesError>(&mut v);
     each::<SmithError>(&mut v);
+    each::<ReelementNeeds>(&mut v);
     each::<SmithLine>(&mut v);
     each::<SmithDone>(&mut v);
     each::<BattleError>(&mut v);
@@ -1492,7 +1493,9 @@ fn smith_cases() -> Vec<(Box<dyn Msg>, &'static str)> {
             "Tối đa 18 viên đá",
         ),
         (
-            Box::new(E::ReelementPrompt),
+            Box::new(E::ReelementPrompt {
+                needs: ReelementNeeds::new(&[(vec![1, 21], 1), (vec![51], 3), (vec![101], 10)]),
+            }),
             "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên",
         ),
         (

@@ -28,8 +28,10 @@ need_items = "Cần %{need} %{item} (đang có %{have})"
 
 # Đổi hệ, Ghép Nhẫn Luyện Ngục (pair.rs).
 [smith.pair]
-# [Đo CR1] lời cửa sổ Đổi hệ lúc trống.
-reelement_prompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên"
+# [Đo CR1] lời cửa sổ Đổi hệ lúc trống: "…\nBậc 1, 21: 1 viên · bậc 51: 3 viên · bậc 101: 10 viên"; bậc và số viên theo smith.reelement.
+reelement_prompt = "Đổi hệ: 1 trang bị và Linh Châu\nBậc %{needs}"
+reelement_last = "%{levels}: %{need} viên"
+reelement_more = "%{levels}: %{need} viên · bậc %{rest}"
 reelement_need = "Đổi hệ: %{item} (hệ %{element})\nCần %{need} Linh Châu"
 reelement_need_no_element = "Đổi hệ: %{item} (hệ không hệ)\nCần %{need} Linh Châu"
 already_element = "%{item} đã là hệ %{element}"
