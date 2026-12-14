@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-market",
+  "unclassified/i-chest-1",
+  "unclassified/i-rank",
+  "unclassified/i-tiger"
+ ],
+ "cells": [
+  {
+   "name": "Sứ quân 1",
+   "desc": "CLAN OF A WARLORD: a small stone citadel gate tower with a dark arched wooden door, a curved red tiled roof and one big red flag with gold edge flying on top; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Sứ quân 2",
+   "desc": "CLAN OF A WARLORD: a big red war drum with gold studs on a low wooden stand, front three-quarter view, two wooden drumsticks with red cloth ends crossed over the cream drum skin; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Sứ quân 3",
+   "desc": "CLAN OF A WARLORD: a big round steel shield with a gold rim and a gold star in its red centre, two spears with red tassels crossed behind it; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Thế Giới 1",
+   "desc": "WORLD CHAT: a big brass and red speaking trumpet (hand megaphone) pointing to the upper right, in front of a globe with blue sea and green lands that is half hidden behind it at the lower left; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Thế Giới 2",
+   "desc": "WORLD CHAT: one big cream speech bubble with a thick dark outline and a tail at the lower left, and inside it a globe with blue sea and big green lands filling most of the bubble; the whole is about as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Thế Giới 3",
+   "desc": "WORLD CHAT: a globe with blue sea and big green lands, and three small speech bubbles stuck around it like petals: a red one at the upper left, a white one at the upper right, a yellow one at the bottom, each plain with no marks; the whole is about as tall as it is wide and fills the square"
+  }
+ ]
+}
