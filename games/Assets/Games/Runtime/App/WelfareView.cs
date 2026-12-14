@@ -10,7 +10,7 @@ namespace Games
 {
     /// <summary>
     /// Bảng Phúc lợi của server (WelfareInfo, WelfareDots; game-server/docs/rules/welfare.md) vào <see cref="HudState"/>: tab Điểm danh
-    /// (ngày, cờ hôm nay, lịch tháng, 10 quà ngày), tab Online (Quà thăng cấp, Quà online, phút online) và chấm đỏ. Client chỉ hiển thị;
+    /// (ngày, cờ hôm nay, lịch tháng, 10 quà ngày, quà mốc tháng), tab Online (Quà thăng cấp, Quà online, phút online) và chấm đỏ. Client chỉ hiển thị;
     /// các tab server chưa có (Nạp đầu, danh sách mã quà) không đụng tới.
     /// </summary>
     public static class WelfareView
@@ -27,6 +27,7 @@ namespace Games
             s.Welfare.Dot = dots != 0;
             s.Welfare.Loaded = info != null;
             s.Welfare.CheckinRewards.Clear();
+            s.Welfare.MonthMilestones.Clear();
             s.Welfare.LevelUpMilestones.Clear();
             s.Welfare.OnlineMilestones.Clear();
             if (info == null)
@@ -48,6 +49,8 @@ namespace Games
                 // Mỗi quà ngày là một ô (s2c/1236 của game gốc: một bản ghi vật phẩm mỗi quà); quà nhiều món chỉ vẽ món đầu.
                 s.Welfare.CheckinRewards.Add(r.Count > 0 ? r[0] : new WelfareState.Reward());
             }
+            WelfarePart monthly = info.Part(WelfareMessages.Month);
+            if (monthly != null) Rows(monthly, s.Welfare.MonthMilestones);
             WelfarePart level = info.Part(WelfareMessages.Level);
             if (level != null) Rows(level, s.Welfare.LevelUpMilestones);
             WelfarePart online = info.Part(WelfareMessages.Online);

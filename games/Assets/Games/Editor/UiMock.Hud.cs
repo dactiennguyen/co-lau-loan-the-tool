@@ -133,6 +133,7 @@ namespace Games.EditorTools
                 hud.ShowWorldMap();
                 part = null;
             }
+            string milestone = part != null && part.StartsWith("welfare-net-milestone") ? part : null;
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
             // docs/app/hud-windows.md#chạm-dòng-bxh: hud-ranking-tap-<dòng> chạm dòng đó (dòng 0 popup dưới, dòng 3 lật lên).
             int rankTap = -1;
@@ -166,6 +167,9 @@ namespace Games.EditorTools
             if (settingsIdle) FindDeep(screen.Root, "Settings").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.08f;
             if (lucky != null) LuckyAt(hud, lucky);
             if (duel != null) DuelAt(hud, duel);
+            // docs/app/hud-windows.md#quà-mốc-tháng: chạm rương 28 ngày (chưa nhận, hai món) hay 7 ngày (đã nhận).
+            if (milestone != null) ClickDeep(hud.Windows.CurrentRoot, milestone.EndsWith("-claimed") ? "Mark Hit 7" : "Mark Hit 28");
+            if (milestone != null && milestone.EndsWith("-item")) ClickDeep(hud.Windows.CurrentRoot, "Reward Hit 0");
             clanAfter?.Invoke(hud);
             if (_welfareToast != null)
             {
@@ -190,6 +194,7 @@ namespace Games.EditorTools
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-events-milestones", "hud-events-milestones-x10", "hud-events-milestones-next", "hud-events-milestones-many", "hud-events-milestones-gift",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",
+            "hud-welfare-net-milestone", "hud-welfare-net-milestone-claimed", "hud-welfare-net-milestone-item",
             "hud-welfare-net-spin", "hud-welfare-net-spin-blink", "hud-welfare-net-spin-done",
             "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-matches", "hud-duel-matches-empty",
         };
@@ -355,6 +360,7 @@ namespace Games.EditorTools
                 if (part == "welfare-net-spin-blink") s.Welfare.Spin.Seek(s.Welfare.Spin.Total + 130);
                 if (part == "welfare-net-spin-done") _welfareToast = s.Welfare.Spin.Advance(10f);
             }
+            if (part.StartsWith("welfare-net-milestone")) return "welfare-month";
             return part == "welfare-net-online" ? "welfare-online" : part == "welfare-net-calendar" ? "welfare-calendar" : "welfare";
         }
 
@@ -376,7 +382,7 @@ namespace Games.EditorTools
                 G(0, (416, "Đá cấp 6", 1)), G(0, (417, "Đá cấp 7", 1)), G(0, (39, "Vé may mắn", 1)), G(0, (7, "Tăng Kinh Nghiệm", 1)),
             });
             var month = new WelfarePart { Part = WelfareMessages.Month, Name = "Điểm danh tháng", Period = "2026-11", Progress = checkedIn ? 10u : 9u };
-            month.Rows.Add(Row(299, 7, 1, G(0, (39, "Vé may mắn", 1))));
+            month.Rows.Add(Row(299, 7, 2, G(0, (39, "Vé may mắn", 1))));
             month.Rows.Add(Row(300, 14, 0, G(0, (417, "Đá cấp 7", 1))));
             month.Rows.Add(Row(301, 21, 0, G(0, (35, "Bùa bảo vệ sơ cấp", 1))));
             month.Rows.Add(Row(302, 28, 0, G(0, (7, "Tăng Kinh Nghiệm", 1), (39, "Vé may mắn", 1))));

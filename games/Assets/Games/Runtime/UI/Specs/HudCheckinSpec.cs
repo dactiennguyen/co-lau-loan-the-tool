@@ -103,5 +103,38 @@ namespace Games.UI.Specs
 
             public static Rect ChestAt(int days, int goal, bool big) => Portrait.ChestAt(Bar, ChestBottom, days, goal, big);
         }
+
+        /// <summary>
+        /// Chạm rương mốc tháng và hộp quà "Mốc N ngày" (docs/app/hud-windows.md#quà-mốc-tháng). Vùng chạm <c>sql.a(FF)Z</c> 0x2f51244:
+        /// tâm rương − 36, đỉnh khối Mốc tháng + 42, 72 × 120. Hộp <c>com.g.e.sqaa</c> (khung <c>sqba</c>): dải quà <c>sqej</c> cao 48 padTop 20
+        /// (ô 48 cách 50), chữ lb-regular-16 rộng 360 canh giữa padTop 12 padBottom 10, rồi hàng trống 12 của <c>sqba</c>.
+        /// Gốc xếp mọi ô trên một hàng; bản làm lại xuống hàng sau <see cref="PerRow"/> ô vì admin cho tới 20 món một mốc.
+        /// </summary>
+        public static class Milestone
+        {
+            public const float HitW = 72, HitH = 120, HitDy = 42;
+            public const float LabelW = 360, LabelH = 20, LabelSize = 16, LabelPadTop = 12, LabelPadBottom = 10, Spacer = 12;
+            public const float StripTop = 20, Cell = 48, Step = 50;
+            /// <summary>Số ô một hàng vừa bề rộng chữ <see cref="LabelW"/>.</summary>
+            public const int PerRow = 7;
+            /// <summary>Chữ "Đã nhận" <c>sqb.t</c>.</summary>
+            public const uint ClaimedInk = 0x165526;
+
+            /// <param name="chest">ô rương đã đặt; <paramref name="monthTop"/>: đỉnh khối Mốc tháng.</param>
+            public static Rect Hit(Rect chest, float monthTop) => new Rect(chest.center.x - HitW / 2, monthTop + HitDy, HitW, HitH);
+
+            /// <summary>Góc trên-trái ô quà thứ <paramref name="i"/> trong <paramref name="n"/> ô: mỗi hàng canh giữa, rộng số ô × 50 − 2
+            /// (<c>sqej.getPrefWidth</c>).</summary>
+            public static Vector2 CellAt(int i, int n)
+            {
+                int row = i / PerRow, inRow = Mathf.Min(PerRow, n - row * PerRow);
+                return new Vector2((LabelW - (inRow * Step - (Step - Cell))) / 2 + Step * (i % PerRow), StripTop + Step * row);
+            }
+
+            /// <summary>Đỉnh dòng chữ dưới <paramref name="n"/> ô quà.</summary>
+            public static float LabelTop(int n) => StripTop + Cell + Step * Mathf.Max(0, (n - 1) / PerRow) + LabelPadTop;
+
+            public static float PaneH(int n) => LabelTop(n) + LabelH + LabelPadBottom + Spacer;
+        }
     }
 }

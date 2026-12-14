@@ -251,6 +251,7 @@ namespace Games.UI.Screens
                 Rect r = CheckinP.ChestAt(days, goal, big);
                 UiKit.Img(c, "Mark Chest " + days, big ? CheckinP.ChestBig : CheckinP.ChestSmall, r);
                 Say("Mark " + days, L.F("welfare.checkin.mark_days", ("days", days)), HudCheckinSpec.CanSize, GiftBrown, TextAnchor.MiddleCenter, r.x + r.width / 2, CheckinP.MarkMid);
+                MilestoneHit(c, s, days, r, CheckinP.Month.y);
             }
 
             Text monthLabel = Plate("MonthLabel", MonthTitleLine(s), CheckinP.Calendar.y + CheckinP.LabelInset);
@@ -612,7 +613,7 @@ namespace Games.UI.Screens
         /// <returns>cập nhật tại chỗ: tiêu đề, số ngày, thanh tháng; các ngày dựng lại khi lịch đổi.</returns>
         /// <remarks>Chữ theo toạ độ Frida của game gốc (<see cref="WelfareSpec.Calendar"/>); nhãn vàng, ô ngày, dấu tích, thanh và rương mốc
         /// như trang dọc (<see cref="CheckinL"/>).</remarks>
-        static Action CheckinMonth(RectTransform page, HudState s)
+        Action CheckinMonth(RectTransform page, HudState s)
         {
             Text At(string name, string text, float size, Color color, bool bold, TextAnchor align, float x, float y, float outline = 0)
             {
@@ -641,8 +642,10 @@ namespace Games.UI.Screens
             {
                 int mark = WelfareSpec.Calendar.MarkStep * (i + 1);
                 bool big = mark == goal;
-                UiKit.Img(page, "Mark Chest " + mark, big ? CheckinP.ChestBig : CheckinP.ChestSmall, CheckinL.ChestAt(mark, goal, big));
+                Rect chest = CheckinL.ChestAt(mark, goal, big);
+                UiKit.Img(page, "Mark Chest " + mark, big ? CheckinP.ChestBig : CheckinP.ChestSmall, chest);
                 At("Mark " + i, L.F("welfare.checkin.mark_days", ("days", mark)), textSize, GiftBrown, true, TextAnchor.MiddleCenter, mx[i], WelfareSpec.Calendar.MarkY);
+                MilestoneHit(page, s, mark, chest, CheckinL.Month.y);
             }
 
             // Lịch: nhãn vàng tháng, thứ, ô ngày (hôm nay có vòng sáng, ngày lỡ ô xám, đã điểm danh có dấu tích), dòng tổng.

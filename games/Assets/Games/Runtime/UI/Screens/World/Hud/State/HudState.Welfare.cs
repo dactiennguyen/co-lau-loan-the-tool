@@ -31,6 +31,8 @@ namespace Games.UI.Screens
         }
 
         public List<Milestone> LevelUpMilestones = new List<Milestone>(), OnlineMilestones = new List<Milestone>();
+        /// <summary>Mốc tháng của Điểm danh (<see cref="Milestone.Need"/> = số ngày đã điểm danh); rỗng khi chưa có bảng của server.</summary>
+        public List<Milestone> MonthMilestones = new List<Milestone>();
         public int OnlineMinutes;
 
         public sealed class GiftCode

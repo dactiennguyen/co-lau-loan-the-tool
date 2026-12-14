@@ -43,7 +43,10 @@ namespace Games.Tests
             online.Rows.Add(Row(47, 30, WelfareMessages.Claimed, G(5000)));
             online.Rows.Add(Row(48, 60, WelfareMessages.Ready, G(0, (415, "Đá cấp 5", 1))));
             online.Rows.Add(Row(49, 120, WelfareMessages.NotYet, G(10000)));
-            info.Parts.Add(new WelfarePart { Part = WelfareMessages.Month, Name = "Điểm danh tháng", Period = "2026-11", Progress = 1 });
+            var month = new WelfarePart { Part = WelfareMessages.Month, Name = "Điểm danh tháng", Period = "2026-11", Progress = 8 };
+            month.Rows.Add(Row(299, 7, WelfareMessages.Claimed, G(0, (39, "Vé may mắn", 1))));
+            month.Rows.Add(Row(302, 28, WelfareMessages.NotYet, G(0, (35, "Bùa bảo vệ sơ cấp", 1), (39, "Vé may mắn", 1))));
+            info.Parts.Add(month);
             info.Parts.Add(level);
             info.Parts.Add(online);
             return info;

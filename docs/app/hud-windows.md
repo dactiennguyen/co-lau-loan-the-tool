@@ -727,7 +727,6 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 
 | Cửa sổ | Lớp | Vì sao chưa dựng |
 |---|---|---|
-| Quà mốc ("Mốc N ngày") | `com.g.e.sqaa` (khung `sqba`) | Chạm mốc ngày ở lịch Điểm danh tháng; dải quà `sqej` cao 48 `padTop(20)`, nhãn rộng 360 "Đã nhận" (`sqb.t`) hoặc "Tự nhận khi điểm danh đủ N ngày trong tháng" (DARK_GRAY). Cần dữ liệu quà theo mốc tháng và REA vùng chạm mốc |
 | Đấu Trường (tab "Đấu", báo danh) | `com.g.m.sqa`, `sqf`, `sqj`, `sqee` | Cần map 28 (= M29) và server Đấu Trường ([Chạm bảng nhiệm vụ](#chạm-bảng-nhiệm-vụ), gói đo ở [20-dau-truong](events/20-dau-truong.md)) |
 | Báo cáo người chơi | `com.g.d.sql` | Gói `c2s/1284`/`1285` chưa có ở server |
 | Thông tin nhân vật | `sqbo` | Dữ liệu do server gửi |
@@ -1737,7 +1736,7 @@ có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điể
 | Hết chờ | kết quả `sqy.a(J, Z, String, sqbf)` đặt `g` = 0; tiến độ mới `sqy.a(sqbe)` cũng đặt `g` = 0 | 0x2fcf1ec, 0x2fc50ec | WelfareResult, WelfareInfo; thêm Notice (server từ chối chỉ gửi Notice) và hạn 15 s (game gốc không có hạn) |
 | Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì chỉ số quà ngày `sqbf.b` nằm trong các ô: chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`), toast lời (`com.g.o.sqr.a` → `sqt`) khi xoay xong; ngoài các ô: toast ngay, `k` = chỉ số (đọc lại 13/12, [xoay ô quà](#điểm-danh-xoay-ô-quà)) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: `CheckinSpin.Start` (xoay rồi mới toast, [Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà)); không được: Notice của server đã báo |
 | Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
-| Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | chưa dựng hộp (`com.g.e.sqaa`, xem [Cửa sổ gốc chưa có](#cửa-sổ-gốc-chưa-có-trong-remake-quét-0312)) |
+| Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | `WelfareWindow.OpenMilestone`, xem [Quà mốc tháng](#quà-mốc-tháng) |
 | Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.Welfare.Dot`, chấm HUD và chấm trong cửa sổ) |
 
 Mã: `Core/Welfare/WelfareMessages.cs` (gói), `Core/Welfare/RemoteWelfare.cs`, `Core/Welfare/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
@@ -1781,10 +1780,29 @@ danh khi đang xoay không gửi. `WelfareView.Apply` không có bảng (phiên 
 `CheckinSpinTests`; mock `hud-welfare-net-spin` (ms 900 của quà 6), `hud-welfare-net-spin-blink` (tổng + 130, ô đích sáng),
 `hud-welfare-net-spin-done` (xong, toast), ngang và dọc (`CLLT_MOCK_SIZE=1080x2400`).
 
+<a id="quà-mốc-tháng"></a>
+
+#### Quà mốc tháng: chạm rương
+
+Đọc từ Java (jadx) và JNI trace của `libgdx-flashds.so` 1.1.2. [Đo code]
+
+| Phần | Game gốc | Nguồn |
+|---|---|---|
+| Vùng chạm | tâm rương − 36, đỉnh khối Mốc tháng (`sql.y` = đáy khối quà hôm nay + 10) + 42, 72 × 120: phủ cả rương, thanh và chữ "N ngày"; chưa có bảng (`sqy.f`) thì không mở | `sql.a28` 0x2f51244 (hằng ở 0x2f52fa0, 0x2f5313c), `sql.a10` 0x2f34330 |
+| Hộp | `com.g.e.sqaa` trên khung `sqba`, tên "Mốc N ngày" | `sqaa.a2` 0x289a0c0 |
+| Nội dung | dải quà `sqej` cao 48 padTop 20 (ô 48 cách 50, đã nhận thì mờ), chữ lb-regular-16 rộng 360 canh giữa padTop 12 padBottom 10, hàng trống 12 | constructor `sqaa`, `sqba` |
+| Chữ | đã nhận: "Đã nhận" màu `sqb.t` 165526; chưa: "Tự nhận khi điểm danh đủ N ngày trong tháng" DARK_GRAY | `sqaa.a2` |
+| Chạm ô quà | mở chi tiết món (`com.g.a.sqe.d.a(Stage, …)`) | `sqab.a1` 0x2897c54 |
+| Đóng | nút đóng, chạm ngoài khung, phím | `sqbb.touchDown` 0x2919664, `sqbd.keyDown` 0x291ada4 |
+
+**Bản làm lại:** `WelfareMilestone.cs` (`MilestoneHit`, `OpenMilestone`), số đo `HudCheckinSpec.Milestone`, dữ liệu `HudState.Welfare.MonthMilestones`
+(phần 1 của WelfareInfo). Khác gốc: quá 7 món thì xuống hàng (admin cho tới 20 món một mốc, gốc một hàng sẽ tràn màn dọc). Test `WelfareWindowTests.Tapping_a_month_chest_shows_its_gifts`; mock `hud-welfare-net-milestone`,
+`hud-welfare-net-milestone-claimed`, `hud-welfare-net-milestone-item`, ngang và dọc.
+
 **Còn mở (Phúc lợi Online):**
 
-- **Mốc tháng.** Game gốc tự nhận khi điểm danh đủ ngày (chữ "Tự nhận khi điểm danh đủ N ngày trong tháng", chạm mốc không gửi gói).
-  Server làm lại bắt client gửi WelfareClaim phần 1, client không có nút nào cho việc đó: quà mốc tháng chưa nhận được từ client.
+- ~~Mốc tháng~~: server tự trao lúc điểm danh đủ ngày như game gốc, client xem quà bằng cách chạm rương ([Quà mốc tháng](#quà-mốc-tháng)).
+- Rương mốc đứng cố định ở 7, 14, 21, 28 ngày; admin đổi `need` của `welfare.month` thì rương không khớp mốc sẽ không mở hộp.
 - ~~Hiệu ứng xoay ô quà khi điểm danh và cách vẽ ô quà vừa nhận~~: đã đọc và dựng, xem [Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà).
 - Chạm một thẻ mốc ở tab Online (`sqv.a9` gọi `sqad.a(FF…)Z` rồi `sqy.b(I)`): thứ tự và điều kiện chưa giả lập xong, chưa làm.
 - Nhận quà tab Online khi đang chờ có làm nút mờ không: chưa đọc nhánh vẽ.

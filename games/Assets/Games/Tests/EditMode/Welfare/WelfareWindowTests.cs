@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
+using MilestoneSpec = Games.UI.Specs.HudCheckinSpec.Milestone;
 
 namespace Games.Tests
 {
@@ -50,6 +51,48 @@ namespace Games.Tests
                 Assert.AreEqual(buttonAt, done.GetSiblingIndex(), "nút mới ở đúng chỗ nút cũ");
                 Assert.IsTrue(reward0 != null, "ô quà cùng quà giữ nguyên (bảng mới, cùng giá trị)");
                 Assert.IsFalse(Find(win, "Dot").gameObject.activeSelf, "chấm đỏ theo WelfareDots");
+            });
+        }
+
+        [Test]
+        public void Month_gift_box_wraps_after_seven_cells()
+        {
+            Assert.AreEqual(new Vector2(156, 20), MilestoneSpec.CellAt(0, 1));
+            Assert.AreEqual(new Vector2(131, 20), MilestoneSpec.CellAt(0, 2));
+            Assert.AreEqual(122, MilestoneSpec.PaneH(7), "một hàng như game gốc");
+            Assert.AreEqual(new Vector2(156, 70), MilestoneSpec.CellAt(7, 8), "ô thứ tám xuống hàng hai, canh giữa");
+            for (int i = 0; i < 21; i++)
+            {
+                Vector2 at = MilestoneSpec.CellAt(i, 21);
+                Assert.IsTrue(at.x >= 0 && at.x + MilestoneSpec.Cell <= MilestoneSpec.LabelW && at.y + MilestoneSpec.Cell <= MilestoneSpec.LabelTop(21), "ô " + i);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Tapping_a_month_chest_shows_its_gifts(bool portrait)
+        {
+            Run(portrait, (hud, win) =>
+            {
+                Press(Find(win, "Mark Hit 28"));
+                Transform box = Find(win, WelfareWindow.MilestoneName);
+                Assert.IsNotNull(box, "hộp quà mốc mở trong cửa sổ Phúc lợi");
+                Assert.AreEqual("Mốc 28 ngày", Find(box, "Title").GetComponent<Text>().text);
+                Assert.AreEqual("Tự nhận khi điểm danh đủ 28 ngày trong tháng", Find(box, "State").GetComponent<Text>().text);
+                Assert.IsNotNull(Find(box, "Reward 1"), "mốc 28 ngày có hai món");
+                Assert.IsNull(Find(box, "Reward 2"));
+                Press(Find(box, "Reward Hit 0"));
+                Assert.IsNotNull(Find(win, ItemInfoWindow.PopupName), "chạm ô quà xem chi tiết món");
+                Object.DestroyImmediate(box.gameObject);
+
+                Press(Find(win, "Mark Hit 7"));
+                box = Find(win, WelfareWindow.MilestoneName);
+                Assert.AreEqual("Đã nhận", Find(box, "State").GetComponent<Text>().text);
+                Object.DestroyImmediate(box.gameObject);
+
+                WelfareView.Apply(hud.State, null, 0);
+                Press(Find(win, "Mark Hit 28"));
+                Assert.IsNull(Find(win, WelfareWindow.MilestoneName), "chưa có bảng của server: không mở");
             });
         }
 
