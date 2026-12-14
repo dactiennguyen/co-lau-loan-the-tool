@@ -421,7 +421,7 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   - Bốn ảnh gốc `bkplay`, `bkplay_v`, `bkplay_arena`, `bkplay_arena_v` đã xoá khỏi project và `BattleArt` (chủ game, 14/12; xem lại: `git show 050855da:games/Assets/GameAssets/unclassified/bkplay.png`).
     App bản cũ đọc chung dữ liệu tải sau nên đời dữ liệu tăng lên `g3` (games/README.md, mục Dữ liệu tải sau).
   - Cảnh tải về cùng các bộ ảnh khác nhưng không nạp sẵn: mở bản đồ thì `GameContent.Prepare` nạp nền cảnh của bản đồ đó và bỏ cảnh trước khỏi bộ nhớ.
-  - Nhuộm theo giờ như nền gốc, trừ các hang (M15, M18–M24) và Đấu Trường ban đêm: `BattleSceneSpec.FollowsDayNight`.
+  - Nhuộm theo giờ như nền gốc, trừ các hang (M15, M18–M24): `BattleSceneSpec.FollowsDayNight`.
   - Vẽ ảnh: `design/ui-art/battle-bg/` (prompt Codex, script). Xem trong UiMock: `battle-map:<mã bản đồ>`.
 - `sqlm` có hằng `d = 0.76f` (`com.mh.sqlm`, dùng trong `a4`) [bin-Java, bin-native].
 

@@ -24,8 +24,8 @@ namespace Games.UI.Specs
             HellJade, TigerLair, Arena, NinePeaks, DarkLake,
         };
 
-        /// <summary>Cảnh trong hang hay ban đêm: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
-        static readonly string[] Untinted = { Hell, HellFire, HellJade, TigerLair, Arena };
+        /// <summary>Cảnh trong hang: không nhuộm theo giờ (nhuộm đêm 0x4D619E lên ảnh vốn tối thì không còn thấy gì).</summary>
+        static readonly string[] Untinted = { Hell, HellFire, HellJade, TigerLair };
 
         public static bool FollowsDayNight(string scene) => !Untinted.Contains(scene);
 

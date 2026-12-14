@@ -1,5 +1,5 @@
 """Prompt Codex cho nền trận theo bản đồ (docs/app/battle-screen.md#nền-theo-bản-đồ-remake).
-  prompts.py ngang <tên> <ảnh bản đồ>   -> raw/<tên>/       ảnh bản đồ: maps.py
+  prompts.py ngang <tên> <ảnh bản đồ>   -> raw/<tên>/       ảnh bản đồ: maps.py; dautruong_moi (cả ngang lẫn doc) thêm <ảnh nét mẫu> ở cuối
   prompts.py doc <tên...>               -> raw/<tên>_doc/   vẽ theo bản ngang đã chốt final/<tên>.png
 Rồi: ls -d raw/* | xargs -P 6 -n 1 zsh scripts/job.sh ; finish.py ; soi từng ảnh ; install.py ; UiMock battle-map:<mã bản đồ>.
 Bộ 14/12 vẽ hai lượt: lượt đầu ra ảnh phẳng (chủ game chê thiếu chiều sâu), lượt hai lấy ảnh phẳng làm map.png với prompt dưới đây."""
@@ -55,14 +55,29 @@ J = {
  'hoadiemson': 'Flaming Mountain: dusty orange and peach sunset sky with a thin blue band, dark red cobbled rock ground receding with a thin winding lava stream leading the eye inward, a lava fall between dark red cliffs on the right, a coral-red blossoming tree on the left, one smoking volcano far on the left, hazy red-orange hills at several distances.',
  'cuuphong': 'a green mountain valley with NINE tall soft rounded peaks: fresh bright grass meadow with a winding footpath, rows of hazy jade-and-teal pointed peaks overlapping into the distance under a pale mint-blue sky with soft white clouds, a belt of round misty bushes with a tiny far hamlet of grey-roofed cottages at the foot of the peaks, a calm strip of pale water, on the left an old mossy brick ruin wall and arch turned three-quarter with bluebell flowers, on the right a leaning coconut-like palm on grey rocks with a coral-red flowering bush.',
  'huyenho': 'a dry golden lakeland: clear steel-blue sky with low cream clouds, pale sand dunes far away, yellow-green meadows with sandy paths winding between shallow dark-blue ponds, cream wooden pavilions with curved roofs on low terraces at different distances, wooden rail fences, on the right a cream Vietnamese country house with a round wooden door, lattice windows and two red lanterns turned three-quarter, on the left brown boulders, dark teal grass clumps and small pink flowers; ground of teal-green grass with sandy patches.',
- 'dautruong_moi': 'a martial-arts tournament platform at NIGHT on a river: a wooden plank stage seen slightly from above with planks converging inward and a low red railing with gaps at the back, wooden steps down to the water, two dragon-head boats at different distances turned three-quarter, red paper lanterns on ropes receding in perspective, a lit riverside town curving along the river into the distance, a tiny arched bridge far away, big round moon at about 30% of the width, a few simple fireworks.',
 }
+# Đấu Trường: chủ game muốn nét như ảnh cũ nên có prompt riêng; in.png là ảnh cũ bkplay_arena.png / bkplay_arena_v.png (git show 050855da:games/Assets/GameAssets/unclassified/...)
+ARENA = """Two images. in.png is the ORIGINAL arena battle backdrop of a 2D Vietnamese fantasy mobile RPG: it is the reference for the DRAWING STYLE. map.png is the game map of the same arena: the battle must feel like it happens there.
+TASK: use the image generation tool with both images and draw a NEW martial-arts arena backdrop: clearly a tournament ring, drawn by the same artist as in.png, but a DIFFERENT scene with a new composition. Do not copy the arrangement of in.png.
+STYLE TO MATCH (study in.png closely): fine thin dark-brown outlines, delicate roof tiles, carved wood and gold trim, soft watercolour-like gradients, natural slightly muted colours (grey-brown stone, deep red lacquer, dark slate roofs, gold caps),
+misty blue-green mountains and layered pines in pale haze. NOT a chunky cartoon: no thick outlines, no candy colours, no glossy toy look.
+DEPTH: camera slightly above eye level looking gently down. The stone floor is a surface receding from the bottom edge up to about 58% of the height; its slabs converge inward and its far edge is curved or angled, never one straight horizontal line across the picture. NO front face, NO stairs, NO cloth and NO wall at the bottom edge: the floor runs off the bottom of the picture. At least five planes, overlapping, smaller and hazier when farther.
+SPACE FOR THE GAME: wide 16:9. A puzzle board covers the middle third; fighters stand at about 25% and 75% of the width with their feet at about 78% of the height. From 66% to 92% of the height the floor is open and empty. The left and right thirds carry the landmarks, above 64% of the height. Top 8% and bottom 8% may be cropped.
+Banners carry only a simple round gold flower emblem. NO people, NO text.
+SCENE: a big ROUND stone ring in daylight: the far rim curves and is edged with a low red lacquer rail with gold caps; tiered spectator stands with dark tiled roofs and red pillars sweep around in a curve on the left and on the right, turned three-quarter and getting smaller toward the back; a tall red gate seen at an angle behind the right stand; colour banners (black, cream, yellow, blue, green, violet, orange) on poles along the curve; a large war drum on a wooden frame near the left stand; old pines, misty layered blue mountains, clear blue sky with a few soft clouds.
+"""
+ARENA_TALL = TALL.replace('use it only\nfor the square framing (where the ground and the sky are), not for its subject.', """use it
+for the square framing and for the DRAWING STYLE, not for its layout (no wall, no cloth, no rail at the bottom).""") + ARENA[ARENA.index('STYLE TO MATCH'):ARENA.index('DEPTH:')] + """Sky, clouds, pines and mountains exactly as soft and pale as in map.png: light muted blue sky, thin wispy clouds, no bright saturated blue, no puffy cartoon clouds.
+NO grain, NO noise, NO blur, NO photo-realism, NO 3D render, NO people, NO text, NO interface, NO frame or border.
+"""
 def job(name, ref, ref_size, place, prompt):
     d = W/'raw'/name; d.mkdir(parents=True, exist_ok=True)
-    Image.open(A/ref).convert('RGB').resize(ref_size, Image.LANCZOS).save(d/'in.png')
+    Image.open(ref).convert('RGB').resize(ref_size, Image.LANCZOS).save(d/'in.png')
     Image.open(place).convert('RGB').resize((1536, 858), Image.LANCZOS).save(d/'map.png')
-    (d/'prompt.txt').write_text(prompt + STYLE + SAVE); print(name)
+    (d/'prompt.txt').write_text(prompt + (STYLE if 'DRAWING STYLE' not in prompt else '') + SAVE); print(name)
 kind, *names = sys.argv[1:]
-if kind == 'ngang': job(names[0], 'Village.jpg', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
+if kind == 'ngang' and names[0] == 'dautruong_moi': job(names[0], names[2], (1536, 858), names[1], ARENA)
+elif kind == 'ngang': job(names[0], A/'Village.jpg', (1536, 858), names[1], WIDE + J[names[0]] + '\n')
+elif names[0] == 'dautruong_moi': job('dautruong_moi_doc', names[1], (1024, 1024), W/'final/dautruong_moi.png', ARENA_TALL)
 else:
-    for n in names: job(f'{n}_doc', 'Village_v.jpg', (1024, 1024), W/'final'/f'{n}.png', TALL)
+    for n in names: job(f'{n}_doc', A/'Village_v.jpg', (1024, 1024), W/'final'/f'{n}.png', TALL)

@@ -70,10 +70,10 @@ namespace Games.Tests
         }
 
         [Test]
-        public void Caves_and_the_night_arena_are_not_darkened_at_night()
+        public void Caves_are_not_darkened_at_night()
         {
-            foreach (int map in new[] { 15, 18, 21, 22, 23, 24, 29 }) Assert.IsFalse(BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map)), $"M{map}");
-            foreach (int map in new[] { 1, 4, 7, 16, 17, 30, 31 }) Assert.IsTrue(BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map)), $"M{map}");
+            foreach (int map in new[] { 15, 18, 21, 22, 23, 24 }) Assert.IsFalse(BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map)), $"M{map}");
+            foreach (int map in new[] { 1, 4, 7, 16, 17, 29, 30, 31 }) Assert.IsTrue(BattleSceneSpec.FollowsDayNight(BattleSceneSpec.ForMap(map)), $"M{map}");
         }
     }
 }
