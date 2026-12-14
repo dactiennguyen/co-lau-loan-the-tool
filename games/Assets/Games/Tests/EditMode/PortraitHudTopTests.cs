@@ -37,8 +37,8 @@ namespace Games.Tests
             // G = (W − (54n + 14), …, 54n + 14, 60): n = 5 → nền 216, 115, 284 × 60; n = 4 → 270, 115, 230 × 60.
             Assert.AreEqual(new Rect(216, 115, 284, 60), ClusterPortrait.Row.Backing(5));
             Assert.AreEqual(new Rect(270, 115, 230, 60), ClusterPortrait.Row.Backing(4));
-            Assert.AreEqual(new Rect(190, 115, 26, 40), ClusterPortrait.Row.Toggle(5));
-            Assert.AreEqual(new Rect(244, 115, 26, 40), ClusterPortrait.Row.Toggle(4));
+            Assert.AreEqual(new Rect(190, 125, 26, 40), ClusterPortrait.Row.Toggle(5));
+            Assert.AreEqual(new Rect(244, 125, 26, 40), ClusterPortrait.Row.Toggle(4));
             Assert.AreEqual(230, ClusterPortrait.Row.IconX(5, 0));
             Assert.AreEqual(446, ClusterPortrait.Row.IconX(5, 4));
             Assert.AreEqual(284, ClusterPortrait.Row.IconX(4, 0));

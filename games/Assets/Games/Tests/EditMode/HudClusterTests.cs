@@ -31,8 +31,8 @@ namespace Games.Tests
             Assert.IsFalse(new HudState().Frame.QuickRowFull, "sqh.d khởi −1 → P = 0");
             Assert.AreEqual(226, HudClusterSpec.Row.Width(4));
             Assert.AreEqual(new Rect(842, 82, 226, 64), HudClusterSpec.Row.Backing(4));
-            Assert.AreEqual(new Rect(816, 82, 26, 40), HudClusterSpec.Row.Toggle(4));
-            Assert.AreEqual(new Rect(762, 82, 26, 40), HudClusterSpec.Row.Toggle(5));
+            Assert.AreEqual(new Rect(816, 94, 26, 40), HudClusterSpec.Row.Toggle(4));
+            Assert.AreEqual(new Rect(762, 94, 26, 40), HudClusterSpec.Row.Toggle(5));
             Assert.AreEqual(852, HudClusterSpec.Row.IconX(4, 0));
             Assert.AreEqual(1014, HudClusterSpec.Row.IconX(4, 3));
             Assert.AreEqual(798, HudClusterSpec.Row.IconX(5, 0));

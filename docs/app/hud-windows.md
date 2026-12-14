@@ -278,6 +278,8 @@ Theo [checklist 02](checklist/02-transition-hud.md#sửa-bước-4). Số đều
   0x19ebc30, máy chủ đặt 1); ô bỏ là ô thứ năm (Tự động). Bề rộng `G.width` = 54n + 10 (226 với 4, 280 với 5): icon i ở
   x = W − 54 − (n − 1 − i)·54, nền (W − w, 82, w, 64), mũi tên thu (W − w − 26, 82, 26, 40), khoảng thu = w. Remake
   `HudState.Frame.QuickRowFull` (mặc định tắt), `HudClusterSpec.Row.Width/IconX/Backing/Toggle`, `HudCluster.LayoutRow` tính lại khi n đổi.
+  <a id="mũi-tên-hàng-sự-kiện"></a>**Bản làm lại khác gốc (chủ game chọn 14/12):** mũi tên nằm giữa chiều cao dải nền, y 94 thay cho 82
+  (dọc 125 thay cho 115); bề ngang và cỡ giữ nguyên.
 - **Thu hàng / bảng nhiệm vụ** (`sqfd`): `q` chạy thẳng 0 ↔ 1 trong 0,25 s theo hướng (`a(F)`), vị trí theo `c = 1 − (1 − q)²` cả
   hai chiều (`c()` 0x38eafb8, giả lập `fix02/fd2.py`): mở nhanh rồi chậm, thu chậm rồi nhanh. Hàng dời w·(1 − c) (w = 54n + 10), bảng nhiệm vụ dời
   −(1 − c)·(260 + lề trái). Remake `HudSlide` (`open`, `closed`, `Progress`).
