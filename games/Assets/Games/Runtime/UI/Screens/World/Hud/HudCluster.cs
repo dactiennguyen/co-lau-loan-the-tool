@@ -220,8 +220,9 @@ namespace Games.UI.Screens
             if (_portrait) PlacePortrait(topup ? 0 : Spec.Portrait.NoTopupLift);
             else
             {
-                UiKit.Put(_mail, Edge.TR, HudLogic.MailX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
-                UiKit.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(topup));
+                bool slot = HudLogic.TopUpSlotTaken(s);
+                UiKit.Put(_mail, Edge.TR, HudLogic.MailX(slot), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
+                UiKit.Put((RectTransform)_mailDot.transform, Edge.TR, HudLogic.MailDot(slot));
                 UiKit.Put(_donate, Edge.TR, HudLogic.DonateX(topup), Spec.Round.Y, Spec.Round.Size, Spec.Round.Size);
             }
             _donate.gameObject.SetActive(s.DonateButton);

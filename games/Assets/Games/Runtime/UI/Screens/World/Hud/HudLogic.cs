@@ -44,13 +44,17 @@ namespace Games.UI.Screens
         // docs/app/hud-windows.md#nút-nạp-ẩn
         public static bool TopUpShown(HudState s) => s.TopUp.Enabled && s.TopUp.Button;
 
-        public static float MailX(bool topupShown) => topupShown ? HudClusterSpec.Round.MailX : HudClusterSpec.Round.MailXNoTopup;
+        /// <summary>Ô bên phải nút Thư có nút Nạp hoặc nút Donate: Thư đứng chỗ gốc, ô trống thì Thư lấy luôn ô đó.</summary>
+        public static bool TopUpSlotTaken(HudState s) => TopUpShown(s) || s.DonateButton;
 
-        /// <summary>Nút Donate ngay bên trái nút Thư, cùng khoảng cách với các nút tròn (docs/app/hud-windows.md#nút-donate).</summary>
-        public static float DonateX(bool topupShown) => MailX(topupShown) - HudClusterSpec.Round.Step;
+        public static float MailX(bool slotTaken) => slotTaken ? HudClusterSpec.Round.MailX : HudClusterSpec.Round.MailXNoTopup;
 
-        public static Rect MailDot(bool topupShown) =>
-            new Rect(MailX(topupShown) + HudClusterSpec.Round.DotDx, HudClusterSpec.Round.Y + HudClusterSpec.Round.DotDy, HudClusterSpec.BadgeSize, HudClusterSpec.BadgeSize);
+        /// <summary>Nút Donate đứng ô của nút Nạp; nút Nạp đang hiện thì sang bên trái nút Thư (docs/app/hud-windows.md#nút-donate).</summary>
+        public static float DonateX(bool topupShown) =>
+            topupShown ? HudClusterSpec.Round.MailX - HudClusterSpec.Round.Step : HudClusterSpec.Round.TopupX;
+
+        public static Rect MailDot(bool slotTaken) =>
+            new Rect(MailX(slotTaken) + HudClusterSpec.Round.DotDx, HudClusterSpec.Round.Y + HudClusterSpec.Round.DotDy, HudClusterSpec.BadgeSize, HudClusterSpec.BadgeSize);
 
         // docs/app/hud-windows.md#mũi-tên-ô-khu
         public static bool ZoneArrow(bool specialScene, int[] noZoneMaps, int mapId) =>

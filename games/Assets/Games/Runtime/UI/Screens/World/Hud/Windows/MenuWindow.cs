@@ -46,6 +46,16 @@ namespace Games.UI.Screens
             return true;
         }
 
+        /// <summary>Nhóm Thương quán: Nạp Ken và Donate chỉ có mặt khi đang bật (docs/app/hud-windows.md#nút-donate).</summary>
+        (string icon, string label, Action open)[] ShopItems()
+        {
+            var items = new List<(string, string, Action)> { (MenuSpec.Market, L.T("menu.item.market"), Host.Market) };
+            if (Hud.State.TopUp.Enabled) items.Add((HudClusterSpec.Round.Topup, L.T("menu.item.topup"), Host.TopUp));
+            if (Hud.State.DonateButton) items.Add((MenuSpec.Donate, L.T("menu.item.donate"), Host.Donate));
+            items.Add((MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking));
+            return items.ToArray();
+        }
+
         public void Open()
         {
             _tiles.Clear();
@@ -83,18 +93,7 @@ namespace Games.UI.Screens
                     (MenuSpec.World, L.T("menu.item.world"), Host.World),
                     (MenuSpec.Community, L.T("menu.item.community"), Host.Community),
                 }),
-                (L.T("menu.group.shop"), Hud.State.TopUp.Enabled
-                    ? new (string, string, Action)[]
-                    {
-                        (MenuSpec.Market, L.T("menu.item.market"), Host.Market),
-                        (HudClusterSpec.Round.Topup, L.T("menu.item.topup"), Host.TopUp),
-                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking),
-                    }
-                    : new (string, string, Action)[]
-                    {
-                        (MenuSpec.Market, L.T("menu.item.market"), Host.Market),
-                        (MenuSpec.Ranking, L.T("menu.item.ranking"), Host.Ranking),
-                    }),
+                (L.T("menu.group.shop"), ShopItems()),
                 (L.T("menu.group.system"), new (string, string, Action)[]
                 {
                     (MenuSpec.Guide, L.T("menu.item.guide"), Host.Guide),

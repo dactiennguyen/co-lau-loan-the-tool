@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] HudScreens =
         {
-            "hud", "hud-donate", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
+            "hud", "hud-donate", "hud-donate-menu", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
@@ -116,6 +116,7 @@ namespace Games.EditorTools
             if (part == "world-empty") { s.Chat.Lines.Clear(); part = "world"; }
             if (part == "self-stats-fame") part = "self-stats";
             if (part == "titles-online") part = "titles";
+            if (part == "donate-menu") part = "menu";
             bool donateTyped = part == "donate-typed";
             if (donateTyped || part == "donate-window")
             {

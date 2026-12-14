@@ -77,7 +77,7 @@ namespace Games.UI.Specs
                 BaoDien = "unclassified/i-book";
             public const string Friends = "unclassified/i-friend", Clan = "unclassified/i-clan", World = "unclassified/i-ctg",
                 Community = "unclassified/i-social";
-            public const string Market = "unclassified/i-market", Ranking = "unclassified/i-rank";
+            public const string Market = "unclassified/i-market", Donate = "unclassified/i-donate", Ranking = "unclassified/i-rank";
             public const string Guide = "unclassified/i-tutorial", Settings = "unclassified/i-config", Logout = "unclassified/i-logout";
 
             // docs/remake/portrait-mode.md#cửa-sổ: com.g.e.sqbl.a(Stage) 1.1.2 0x2956b14 (giả lập): padTop = sqfq.a() + 4, padRight = squ.f() (0 trên máy);

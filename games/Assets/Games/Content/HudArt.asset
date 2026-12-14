@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: unclassified/i-donate
+    sprite: {fileID: 21300000, guid: a462fca0d16ffff50370b72194638809, type: 3}
   - key: ui/btn_coin_plus
     sprite: {fileID: 21300000, guid: 677d971a1d39f459b92f9574ff8c8a3a, type: 3}
   - key: ui/btn_jump

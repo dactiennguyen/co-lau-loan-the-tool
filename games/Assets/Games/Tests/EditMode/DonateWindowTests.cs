@@ -1,5 +1,6 @@
 using System.Linq;
 using Games.Core.Donate;
+using Games.Core.Text;
 using Games.UI.Screens;
 using NUnit.Framework;
 using UnityEngine;
@@ -41,6 +42,24 @@ namespace Games.Tests
 
         Transform Deep(string path) => _root.GetComponentsInChildren<Transform>(true).Where(t => t.name == "Content" && t.parent.name == "Frame")
             .Select(t => t.Find(path)).LastOrDefault(t => t != null);
+
+        [Test]
+        public void The_menu_shows_donate_in_place_of_topup_only_while_the_server_allows_it()
+        {
+            _hud.Windows.Menu();
+            Assert.IsNull(Tile("menu.item.topup"));
+            Transform tile = Tile("menu.item.donate");
+            Assert.IsNotNull(tile);
+            tile.GetComponent<Button>().onClick.Invoke();
+            Assert.AreEqual(1, _asked, "bấm mở cửa sổ Donate");
+
+            _hud.State.DonateButton = false;
+            _hud.Windows.Menu();
+            Assert.IsNull(Tile("menu.item.donate"));
+            Assert.IsNotNull(Tile("menu.item.ranking"));
+        }
+
+        Transform Tile(string key) => _hud.Windows.CurrentRoot.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == L.T(key));
 
         void Answer(DonateInfo info)
         {

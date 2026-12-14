@@ -39,9 +39,9 @@ namespace Games.Tests
         }
 
         [Test]
-        public void The_button_stands_left_of_mail_and_opens_on_release()
+        public void The_button_takes_the_topup_slot_and_opens_on_release()
         {
-            Assert.AreEqual(718f, HudLogic.DonateX(false));
+            Assert.AreEqual(HudClusterSpec.Round.TopupX, HudLogic.DonateX(false));
             Assert.AreEqual(668f, HudLogic.DonateX(true));
             var host = new GameObject("Host", typeof(RectTransform));
             try
@@ -51,10 +51,14 @@ namespace Games.Tests
                 GameObject button = host.transform.Find("Cluster/Donate").gameObject;
                 var s = new HudState();
                 cluster.Show("M", s);
+                float X(string path) => ((RectTransform)host.transform.Find("Cluster/" + path)).anchoredPosition.x;
+                float free = X("Mail");
                 Assert.IsFalse(button.activeSelf, "mặc định ẩn");
                 s.DonateButton = true;
                 cluster.Show("M", s);
                 Assert.IsTrue(button.activeSelf);
+                Assert.AreEqual(free, X("Donate"), 0.01f, "Donate lấy ô Thư đang đứng");
+                Assert.AreEqual(free - HudClusterSpec.Round.Step * HudStageSpec.Scale, X("Mail"), 0.01f, "Thư lùi một ô");
                 var press = new PointerEventData(null) { button = PointerEventData.InputButton.Left };
                 ExecuteEvents.Execute(button, press, ExecuteEvents.pointerDownHandler);
                 Assert.AreEqual(0, hits, "chạm chưa mở");
