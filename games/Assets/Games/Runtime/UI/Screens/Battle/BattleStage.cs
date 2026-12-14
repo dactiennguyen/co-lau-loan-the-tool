@@ -42,6 +42,8 @@ namespace Games.UI.Screens
         public readonly SparkPool Sparks, ManaSparks;
         public readonly ScreenShake Shake = new ScreenShake();
         public readonly CritVibration Rumble = new CritVibration();
+        /// <summary>Đang tua các lượt dồn (<see cref="BattleController.CatchUp"/>): không rung.</summary>
+        public bool Quiet;
         public readonly StepPacer Pacer = new StepPacer();
         public int Steps { get; private set; }
         public int LastSteps { get; private set; }
@@ -279,7 +281,7 @@ namespace Games.UI.Screens
         void OnHeavy()
         {
             Shake.Start();
-            if (HudPrefs.CritVibrate) Rumble.Start();
+            if (HudPrefs.CritVibrate && !Quiet) Rumble.Start();
         }
 
         void React(FighterMotion struck)

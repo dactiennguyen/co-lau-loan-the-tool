@@ -10,9 +10,13 @@ namespace Games.UI.Screens
         static readonly SoundMixer Mixer = new SoundMixer();
         static readonly AudioSource[] Voices = new AudioSource[SoundSpec.Voices];
 
+        /// <summary>Đang tua các lượt dồn (<see cref="BattleController.CatchUp"/>): không phát tiếng nào.</summary>
+        public static bool Quiet;
+
         // docs/app/battle-fighters.md#âm-thanh
         public static void Play(string key)
         {
+            if (Quiet) return;
             BattleArt art = BattleArt.Load();
             System.Collections.Generic.List<AudioClip> clips = art != null ? art.Sounds(key) : null;
             if (clips == null || clips.Count == 0 || Application.isBatchMode) return;

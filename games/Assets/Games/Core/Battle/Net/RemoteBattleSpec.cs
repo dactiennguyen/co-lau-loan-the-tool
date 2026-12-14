@@ -28,5 +28,9 @@ namespace Games.Core.Battle.Net
         /// về muộn hơn vẫn nhận ra nhờ seq (docs/app/battle-screen.md#số-thứ-tự-gói-trận).
         /// </summary>
         public const int AnswerWaitTicks = 375;
+
+        /// <summary>Xem trận: còn chừng này lượt chưa diễn thì tua nhanh (<see cref="RemoteBattleSession.Behind"/>). Hai người tự đánh đi nhanh hơn
+        /// hoạt cảnh thì bình thường cũng có một hai lượt chờ.</summary>
+        public const int WatchBehindTurns = 4;
     }
 }

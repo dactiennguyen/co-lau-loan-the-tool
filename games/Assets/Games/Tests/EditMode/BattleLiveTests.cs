@@ -825,6 +825,7 @@ namespace Games.Tests
             public void Surrender() { }
             public void StopAuto(int first, int second) { }
             public void Tick() { }
+            public bool Behind => false;
         }
     }
 }

@@ -108,6 +108,9 @@ namespace Games.Dev
             _battle = null;
         }
 
+        /// <summary>Trận giả chạy trong cùng app nên không bao giờ dồn lượt.</summary>
+        public bool Behind => false;
+
         public void Tick()
         {
             _now++;

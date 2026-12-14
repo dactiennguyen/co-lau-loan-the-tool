@@ -50,7 +50,8 @@ Bản Windows và macOS (không phải điện thoại, không phải Editor). C
 `Runtime/App/QuitPrompt.cs` (gắn `Application.wantsToQuit` trong `GameApp.Awake`); lệnh hệ thống `Runtime/App/DesktopWindow.cs`.
 Test: `Tests/EditMode/AutoFarm/QuitGuardTests.cs` (dotnet), `QuitPromptTests.cs` (Unity). Mock: `hud-auto-quit`.
 
-- Game chạy tiếp khi cửa sổ ẩn hay mất tiêu điểm vì project bật `runInBackground` và `visibleInBackground`.
+- Game chạy tiếp khi cửa sổ ẩn hay mất tiêu điểm vì project bật `runInBackground` và `visibleInBackground`; macOS còn phải thôi vẽ lúc cửa sổ không thấy
+  được ([mục dưới](#macos-cửa-sổ-bị-che)).
 - **Bấm X** (cũng như Alt+F4, Cmd+Q, nút đỏ của macOS) khi tự động đang bật (kể cả đang tạm dừng): không thoát mà hiện hộp hỏi
   (`UiKit.Ask`, kiểu hộp Thoát | Hủy của game) "Tự động đang chạy. Ẩn game để tự động đánh tiếp, hay tắt hẳn game?":
   - **Ẩn** (nút xanh, Enter): Windows thu nhỏ cửa sổ xuống thanh tác vụ (`user32.ShowWindow` SW_MINIMIZE); macOS ẩn app như
@@ -70,6 +71,23 @@ Test: `Tests/EditMode/AutoFarm/QuitGuardTests.cs` (dotnet), `QuitPromptTests.cs`
 - Không chặn được: tắt bằng Task Manager / Force Quit; máy ngủ vì gập máy hay người chơi chọn Sleep thì game dừng.
 - Tắt máy / đăng xuất khi tự động đang bật: macOS hỏi app thoát, game chặn và hiện hộp hỏi nên macOS báo app không cho tắt máy
   (người chơi chọn Tắt hẳn rồi tắt máy lại). Windows khi tắt máy: chưa thử.
+
+<a id="macos-cửa-sổ-bị-che"></a>
+
+## macOS: cửa sổ bị che
+
+Sửa 14/12. Người chơi báo: đang đánh thì mở cửa sổ khác, quay lại thấy quái đi liền cả chục lượt.
+
+- **Vì sao**: cửa sổ game bị che kín thì macOS không trả khung hình nữa; mỗi `-[CAMetalLayer nextDrawable]` của Unity chờ tới 1 giây rồi bỏ,
+  vòng chính chỉ còn vài khung một giây (đo bản 0.1.138: ~99 % thời gian nằm trong `nextDrawable`). Trận chạy tối đa 2 tick mỗi khung nên chậm đi nhiều
+  lần, tự động cũng vậy, còn server vẫn bỏ lượt mỗi `turn_secs`. `runInBackground`, `NSProcessInfo beginActivity` và tắt vSync không chữa được.
+- **Sửa**: `DesktopWindow.DrawWhenVisible` (đầu `GameApp.Update`) hỏi `NSApplication.occlusionState` mỗi khung; không thấy được thì thôi vẽ
+  (`OnDemandRendering.renderFrameInterval` thật lớn) và tắt vSync để `Application.targetFrameRate` giữ nhịp. Vòng chính, trận, mạng chạy đủ tốc độ.
+  Thấy lại dù chỉ một phần thì vẽ ngay.
+- Luật ở `Core/Common/DrawGate.cs`: chưa từng thấy cửa sổ (lúc mở game) thì cứ vẽ; bấm chuột hay phím lúc hệ thống báo không thấy được thì vẽ thêm
+  3 giây, phòng khi hệ thống báo sai. Không hỏi được `occlusionState` thì luôn vẽ như trước. Test: `DrawGateTests`.
+- Windows, điện thoại: không đổi. Lượt đã lỡ dồn lại thì tua nhanh trên mọi máy ([battle-screen](battle-screen.md#tua-các-lượt-dồn)).
+- Không bật tự động mà để game bị che thì vẫn mất lượt mỗi `turn_secs`, như khi ngồi nhìn mà không đánh.
 
 <a id="android-thu-nhỏ-pip"></a>
 

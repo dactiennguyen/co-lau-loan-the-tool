@@ -114,6 +114,8 @@ namespace Games
 
         public void Tick() => _battle.Tick();
 
+        public bool Behind => _battle.Behind;
+
         void OnStarted(BattleStart start, BattleStartInfo info)
         {
             _joined = false;

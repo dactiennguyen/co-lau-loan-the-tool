@@ -550,6 +550,7 @@ namespace Games.Tests
             public void Surrender() => Surrenders++;
             public void StopAuto(int first, int second) { }
             public void Tick() { }
+            public bool Behind => false;
         }
 
         static string TextOf(Transform root, string name) => Find(root, name).GetComponent<Text>().text;

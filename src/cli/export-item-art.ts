@@ -36,6 +36,11 @@ const RENAME: Record<number, string> = { 42: 'Ken', 427: 'Tân binh Anh Hùng', 
 const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736];
 const LEVEL: Record<number, number> = Object.fromEntries(WINGS.map(id => [id, 51]));
 const renameGame = (s: string) => s.replace(/Cờ Lau Loạn Thế/g, 'Anh Hùng Loạn Thế').replace(/colauloanthe\.vn/g, 'anhhungloanthe.com');
+// Descriptions with the remake's own numbers (owner's choice): Băng Kiếm costs 50/50/50 in world.toml [[craft]] 25.
+const DESC: Record<number, [from: string, to: string]> = {
+  292: ['20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch', '50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch'],
+};
+const describe = (id: number, s: string) => (DESC[id] ? s.replace(...DESC[id]) : s);
 
 const lines = [
   `# Bảng vật phẩm của game (data/items.json, bảng it1 bản ${data.version}) và mẫu chỉ số (it0). Sinh bằng npm run export:items, đừng sửa tay.`,
@@ -45,7 +50,7 @@ const lines = [
 for (const [k, v] of Object.entries(data.stats)) lines.push(`S\t${k}\t${clean(v)}`);
 for (const it of data.items)
   lines.push(['I', it.id, it.type, it.icon, it.graphic, it.elementBits, LEVEL[it.id] ?? it.level, it.gender, it.stack, it.durability,
-    clean(RENAME[it.id] ?? it.name), clean(renameGame(it.desc)), it.g].join('\t'));
+    clean(RENAME[it.id] ?? it.name), clean(renameGame(describe(it.id, it.desc))), it.g].join('\t'));
 writeFileSync(join(resources, 'ItemCatalog.txt'), lines.join('\n') + '\n');
 const textMeta = join(resources, 'ItemCatalog.txt.meta');
 if (!existsSync(textMeta))

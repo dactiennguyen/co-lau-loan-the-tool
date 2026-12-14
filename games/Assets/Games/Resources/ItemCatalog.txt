@@ -324,7 +324,7 @@ I	288	2	207	401100	1	101	2	1	300	Hỏa Kiếm		5
 I	289	2	205	400800	2	91	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 9). Không còn phát cho người chơi.	4
 I	290	2	205	400800	4	81	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Liệt Hỏa Đao 8). Không còn phát cho người chơi.	4
 I	291	2	129	83200	1	101	2	1	300	Ngừng dùng		5
-I	292	2	129	83200	2	51	2	1	60	Băng Kiếm	Chế ở Pháp Sư từ 20 Băng Tâm, 30 Kim Thạch, 30 Huyết Thạch. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh (từ cấp 51).	1
+I	292	2	129	83200	2	51	2	1	60	Băng Kiếm	Chế ở Pháp Sư từ 50 Băng Tâm, 50 Kim Thạch, 50 Huyết Thạch. Mặc khi đánh Bạch Hổ Thống Lĩnh để làm đầy Bình Huyết Linh (từ cấp 51).	1
 I	293	2	204	400700	4	71	2	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 7). Không còn phát cho người chơi.	3
 I	294	2	130	89000	1	101	2	1	300	Ma Kiếm		5
 I	295	2	204	400700	2	91	2	1	300	Ngừng dùng	Mẫu trang bị cũ trước V3 (Cổ Kiếm 9). Không còn phát cho người chơi.	5

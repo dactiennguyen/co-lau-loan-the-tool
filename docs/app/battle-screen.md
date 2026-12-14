@@ -1346,6 +1346,21 @@ Báo lỗi 03/12 (Online, không tự đánh): "tự dưng vẽ lại bàn cờ 
   `BattleEnd_right_after_a_mob_extra_turn_still_plays_the_final_blow`, và với server thật
   `A_battle_resumed_after_the_app_slept_through_two_turn_timeouts_stays_in_sync_with_the_server` (cần server `turn_secs` ≤ 5, không thì
   bỏ qua: client ngủ 2 lần hết giờ, quay lại khớp CRC mọi lượt; với code cũ test này hỏng).
+- <a id="tua-các-lượt-dồn"></a>**Tua các lượt dồn (14/12, khác gốc).** Game bị ngừng hay chạy chậm giữa trận (app ở nền, máy ngủ,
+  [cửa sổ macOS bị che](auto-power-saver.md#macos-cửa-sổ-bị-che)) thì server vẫn bỏ lượt mỗi `turn_secs` và cho quái đi. Trước đây quay
+  lại thì client diễn lần lượt từng lượt quái ở tốc độ thường, người chơi ngồi xem cả chục lượt. Nay lượt nào đã cũ thì tua, chỉ lượt cuối
+  diễn bình thường:
+  - `RemoteBattleSession.Behind`: sau lượt đang diễn còn trọn một lượt khác của bên kia đang chờ trong hàng `_mob`. Lượt thêm của quái vẫn
+    thuộc cùng một lượt, không tính. Nhát cuối chưa có BattleEnd thì chưa diễn được, không tính. Xem trận: hai người đánh liền nhau, phải dồn từ
+    `RemoteBattleSpec.WatchBehindTurns` (4) lượt.
+  - `BattleController.CatchUp` (gọi mỗi khung từ `BattleScreen.StepTicks`): còn `Behind` thì chạy nhiều tick trong một khung, tối đa
+    `BattleViewSpec.CatchUp` (400 tick hay 10 ms), không tiếng, không rung. Vẫn là máy trạng thái của lượt thường, không bỏ bước nào, nên bàn, máu,
+    CRC đúng như diễn chậm.
+  - Lượt đã mất và máu đã mất thì không lấy lại được: server đã tính xong.
+  - Test: `NetBattleTests` (`Only_the_last_of_the_mob_turns_that_piled_up_is_played_at_normal_speed`,
+    `Turns_that_arrive_one_at_a_time_are_never_behind`, `The_mob_answer_to_my_own_move_is_not_behind`,
+    `A_battle_lost_in_the_background_fast_forwards_to_the_final_blow`), `BattleCatchUpTests` (tua và diễn thường ra cùng bàn, cùng máu; và với
+    server thật `turn_secs` ≤ 5: `A_game_that_slept_through_many_turns_catches_up_with_a_real_server`).
 - <a id="bàn-client-lệch-bàn-server"></a>**Phát hiện lệch.** Server gửi CRC bàn sau mỗi nước (như `checkSumToSyncDataWithServer` của
   game gốc, `sqnc.a4`). Từ 03/12 `BattleFlow.CheckCrc` so CRC sau khi diễn xong mỗi kết quả (trừ nước xếp lại), lệch thì sự kiện
   `Desynced`; `BattleController` báo một lỗi non-fatal Crashlytics (`CrashReports.Report`, chữ `BattleViewSpec.DesyncLog`) ở lần lệch
