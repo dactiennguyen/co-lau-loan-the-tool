@@ -414,6 +414,13 @@ khung bên trái/phải từ 217 / tới 851, đáy mây khung trên y 197, đĩ
   `sqlm.a5` (0x1210ef8) = `sql.b(sqks.a(sqst.a()))`: nền nhuộm cùng màu với bản đồ theo giờ trong ngày, không xét cấu hình máy; `a6`
   trả màu trắng sau khi vẽ (giả lập `captures/evidence-static-rea/sr-board/s/lm_a2.py`). Remake: `BattleStage.TintBackground` với
   `DayNight.BackdropTint(giờ, HudPrefs.TimeOfDay, true)` mỗi lần vẽ; trước 03/12 nền không nhuộm.
+- <a id="nền-theo-bản-đồ-remake"></a>**Nền theo bản đồ (remake, khác game gốc; chủ game chọn 14/12).** Game gốc chỉ có hai nền ở trên, không theo
+  bản đồ. Remake có 18 cảnh riêng: bảng bản đồ → cảnh ở `BattleSceneSpec.ForMap`, ảnh ở `GameAssets/battle/scenes/` (`X.jpg` 2148×1200 màn
+  ngang, `X_v.jpg` 1024×1024 màn dọc), mỗi cảnh một `Content/BattleScene*.asset`. Chỗ đặt và cách phóng ảnh như hai nền gốc.
+  - M10 Cửu Phong, M14 Huyền Hồ chưa có cảnh: dùng `bkplay`. Nạp cảnh lỗi thì cũng về `bkplay` / `bkplay_arena`.
+  - Cảnh tải về cùng các bộ ảnh khác nhưng không nạp sẵn: mở bản đồ thì `GameContent.Prepare` nạp nền cảnh của bản đồ đó và bỏ cảnh trước khỏi bộ nhớ.
+  - Nhuộm theo giờ như nền gốc, trừ các hang (M15, M18–M24) và Đấu Trường ban đêm: `BattleSceneSpec.FollowsDayNight`.
+  - Vẽ ảnh: `design/ui-art/battle-bg/` (prompt Codex, script). Xem trong UiMock: `battle-map:<mã bản đồ>`.
 - `sqlm` có hằng `d = 0.76f` (`com.mh.sqlm`, dùng trong `a4`) [bin-Java, bin-native].
 
 ### Khung và ô bàn

@@ -326,6 +326,7 @@ namespace Games.UI.Screens
             MapData map = _pending;
             _pending = null;
             CrashReports.Step("build map " + map.id);
+            BattleSceneArt.Prepare(map.id);
             _viewport.ClearChildren();
             RectTransform node = UiKit.Stretch(UiKit.Node("Map " + map.id, _viewport));
             _view = new MapView(node, map, MapArt.Load(), CharacterSheets.Load(), _remote?.Mobs, WorldSource, _pose);

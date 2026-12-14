@@ -247,7 +247,8 @@ namespace Games.UI.Screens
             Host.PathDriver.BattleStarted();
             if (!_watching && AutoFarm.EnteredBattle()) start.AutoFight = true;
             // docs/app/battle-screen.md#nền: trận ở M29 dùng nền khán đài (client gốc tự đặt khi byte s = 0).
-            start.Arena = Host._view?.Map != null && Host._view.Map.id == ArenaSpec.Map;
+            start.Map = Host._view?.Map?.id ?? 0;
+            start.Arena = start.Map == ArenaSpec.Map;
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;

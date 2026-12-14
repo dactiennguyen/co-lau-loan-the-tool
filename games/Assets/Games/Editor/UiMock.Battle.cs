@@ -15,7 +15,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] BattleScreens =
         {
-            "battle-vs", "battle-vs-wing", "battle", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
+            "battle-vs", "battle-vs-wing", "battle", "battle-map:17", "battle:50", "battle-swap:1", "battle-swap:2", "battle-clear:3", "battle-fall:2", "battle-mobturn",
             "battle-number", "battle-win", "battle-lose", "battle-turn", "battle-turnshift", "battle-skills", "battle-cast:12", "battle-cast:24", "battle-roundtrip",
             "battle-bag", "battle-bag:1", "battle-bag-use", "battle-settings", "battle-settings-sound", "battle-settings-mute", "battle-chat", "battle-wfx:15:4", "battle-wfx:16:2", "battle-wfx:6:1",
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
@@ -67,12 +67,14 @@ namespace Games.EditorTools
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
             bool watch = parts[0] == "battle-watch";
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
-                parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null);
+                parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null,
+                parts[0] == "battle-map" ? arg : 0);
             await Task.Delay(50);
             bool Input(BattleFlow f) => f.State == BattleState.Input && f.AcceptsInput;
             switch (parts[0])
             {
                 case "battle":
+                case "battle-map": // nền trận của một bản đồ: battle-map:17
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 40);
                     break;

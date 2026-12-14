@@ -17,6 +17,12 @@ MonoBehaviour:
     m_SerializedData: []
   m_GUID: 37d88d171590249d2ab20fd52ce4c5e4
   m_SerializeEntries:
+  - m_GUID: 13228090a97c4db43acab82fc30c7b4b
+    m_Address: BattleSceneSnow
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2418838e79ec1106c824653ec339755d
     m_Address: HudArt
     m_ReadOnly: 0
@@ -35,8 +41,32 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34c5fcb319460ed17a96372beb4ba33e
+    m_Address: BattleSceneTigerLair
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3843e9b65e12e33f1e07a8057c421134
+    m_Address: BattleSceneArena
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 5dd010d964c5620cc6217fe90ba61ef7
     m_Address: CharacterFxArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 66e88b7309abdd3201cdc40a6f96e172
+    m_Address: BattleSceneHighlands
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 69737b6ed1b4903b6bfd34bd0522c96a
+    m_Address: BattleSceneVolcano
     m_ReadOnly: 0
     m_SerializedLabels:
     - game
@@ -47,8 +77,56 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 70b6dc56b9773c51fe9dd5018cae0d9f
+    m_Address: BattleSceneVillage
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 802b4ae46f6b05b41d4350489fdd34e0
+    m_Address: BattleSceneCloudPeaks
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 85d855d5ca1753af2384038d86981f65
+    m_Address: BattleSceneHell
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8e32964a97fc212689b4b3af3758a277
+    m_Address: BattleSceneHellJade
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 949b40798d987989755e2a2131234001
+    m_Address: BattleSceneHeavenGate
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 968b6be0a36616d676df67db5896b33e
+    m_Address: BattleSceneMoonLake
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9770de375111a233c87e7b0de7c3d0e1
+    m_Address: BattleSceneRiver
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bd30ba90db344c97a99fb44f12f36a06
     m_Address: CharacterCreateArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c47ee2883a282bafb20ee056afd36b49
+    m_Address: BattleSceneHellFire
     m_ReadOnly: 0
     m_SerializedLabels:
     - game
@@ -65,8 +143,38 @@ MonoBehaviour:
     m_SerializedLabels:
     - game
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d627073a38ead124f64dab5ee4f7807a
+    m_Address: BattleSceneCoast
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d7c16b6f86b931bb1e02d9911a552f20
+    m_Address: BattleSceneStronghold
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e206ae6c2ec909c24055c9d4b2eb28fe
+    m_Address: BattleSceneLagoon
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e7344cf2670b55845352a734b204d960
+    m_Address: BattleSceneWaterfall
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ed008fac6047bc4c2158b42bb77046de
     m_Address: MapEntityArt
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - game
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f230a14ad0d5bd17720663418321520a
+    m_Address: BattleSceneCamp
     m_ReadOnly: 0
     m_SerializedLabels:
     - game

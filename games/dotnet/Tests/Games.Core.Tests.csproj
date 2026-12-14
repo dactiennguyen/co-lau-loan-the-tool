@@ -40,6 +40,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattlePetTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleReplayTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleScreenTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Battle/BattleSceneTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BoardPaceArrowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BoardViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ChallengeRangeTests.cs" />

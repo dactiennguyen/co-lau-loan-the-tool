@@ -259,7 +259,7 @@ namespace Games
             GameContent.MarkReady();
             Debug.Log($"ContentUpdater: nạp {LoadTotal} bộ ảnh trong {Time.realtimeSinceStartup - _loadStarted:0.0}s");
             // Phần còn lại nạp nền lúc người chơi ở màn Đăng nhập; vào bản đồ thì chờ (GameApp.EnterGame).
-            GameContent.LoadInBackground(ContentSpec.Addresses.Except(ContentSpec.BootLoad));
+            GameContent.LoadInBackground(ContentSpec.Addresses.Except(ContentSpec.BootLoad).Except(ContentSpec.OnDemand));
             Save(Saved.Ready);
             ContentCache.Prune(_bundles);
             State = Phase.Ready;
