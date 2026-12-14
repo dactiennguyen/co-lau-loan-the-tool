@@ -65,6 +65,8 @@ pub struct MemoryStore {
     pub(crate) devices: Mutex<HashMap<i64, game_core::device::DeviceRecord>>,
     /// Cấu hình gửi email (`email.rs`); khoá riêng, không giữ cùng khoá khác.
     pub(crate) email: Mutex<Option<crate::EmailSettingsRow>>,
+    /// Luật xác minh Gmail (`email.rs`); khoá riêng, không giữ cùng khoá khác.
+    pub(crate) verify: Mutex<Option<crate::VerifySettingsRow>>,
     /// Thử lỗi database (test): bật thì `arena_entries` trả `StoreError::Backend`.
     #[cfg(feature = "fail-points")]
     pub fail_arena_entries: std::sync::atomic::AtomicBool,

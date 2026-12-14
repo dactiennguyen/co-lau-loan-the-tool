@@ -87,6 +87,11 @@ pub mod donate {
     pub use crate::packets::donate::client::*;
 }
 
+/// Xác minh Gmail lúc đăng nhập (docs/rules/verify.md).
+pub mod verify {
+    pub use crate::packets::verify::client::*;
+}
+
 /// Sổ danh hiệu (giao thức 14).
 pub mod titles {
     pub use crate::packets::titles::client::*;

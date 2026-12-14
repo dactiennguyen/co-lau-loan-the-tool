@@ -34,6 +34,8 @@ namespace Games.Core.Auth
         public bool Ok;
         public string? Error;
         public Session? Session;
+        /// <summary>Server hỏi xác minh Gmail; null khi không hỏi. Bắt buộc thì <see cref="Ok"/> là false tới khi xác minh xong.</summary>
+        public EmailVerifyAsk? Verify;
 
         public static AuthResult Fail(string? error) => new AuthResult { Ok = false, Error = error };
         public static AuthResult Success(Session s) => new AuthResult { Ok = true, Session = s };

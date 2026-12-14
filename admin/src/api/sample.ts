@@ -82,6 +82,7 @@ import { samplePvp, sampleStats, type SampleFighter } from "./samplePvp";
 import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
 import { sampleEmailFetch } from "./sampleEmail";
+import { sampleEmailVerifyFetch } from "./sampleEmailVerify";
 import {
   ACTIVITY_DEFAULT,
   ARENA_DEFAULT,
@@ -111,6 +112,7 @@ import { itemGroupUses, itemGroupsProblems } from "@/lib/itemGroups";
 import { gearOfLevel, rollPool, type GearInfo } from "@/lib/dropGroups";
 import type { ActivityRules, AiWeights, BattleRules, CharacterRules, ClanCore, ClanRules, ElementDef, GoldBarRules, GroundRules, LuyenNgucRules, MobAiRules } from "@/types/rules";
 import type { DonateRules } from "@/types/donate";
+import type { EmailSettings } from "@/types/email";
 import { sampleCheck } from "./sampleAccess";
 import { sampleView } from "./sampleRole";
 import { ApiError } from "@/lib/apiError";
@@ -393,6 +395,7 @@ const detail = (id: number): PlayerDetail => {
       fullName: "Nguyễn Văn Mẫu",
       birthDate: "2000-01-15",
       email: "ng*********@gmail.com",
+      emailVerifiedAt: null,
       lockedUntil: r.id === 103 ? now + 20 * H : null,
       lockReason: r.id === 103 ? "Dùng phần mềm thứ ba" : null,
       locked: r.id === 103,
@@ -1874,6 +1877,7 @@ const LABELS_HISTORY: HistoryLabels = {
     ["wrong", "Sai tên hay mật khẩu"],
     ["locked", "Tài khoản đang khoá"],
     ["server_error", "Lỗi máy chủ"],
+    ["unverified", "Chưa xác minh Gmail"],
     ["old_client", "Bản game cũ"],
     ["bad_protocol", "Giao thức lạ"],
   ].map(([code, name]) => ({ code, name })),
@@ -2397,6 +2401,11 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   if (donate !== undefined) return donate;
   const email = sampleEmailFetch(method, p, body);
   if (email !== undefined) return email;
+  const verify = sampleEmailVerifyFetch(method, p, body, {
+    emailActive: (sampleEmailFetch("GET", "/email-settings", undefined) as EmailSettings).active,
+    accounts: rows.map((r) => ({ username: r.username, id: r.id, name: r.name })),
+  });
+  if (verify !== undefined) return verify;
   if (method === "POST" && p === "/auth/login") {
     const u = String((body as { username?: string } | undefined)?.username ?? "quantri").trim().toLowerCase();
     return { accessToken: "mau", tokenType: "Bearer", expiresIn: 900, expiresAt: Date.now() + 15 * 60_000, username: u };

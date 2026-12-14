@@ -170,6 +170,7 @@ mod tests {
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                email_verified_at: None,
             })
             .await
             .unwrap();
@@ -217,6 +218,7 @@ mod tests {
                 iterations: 1,
                 locked_until: None,
                 lock_reason: None,
+                email_verified_at: None,
             })
             .await
             .unwrap();

@@ -357,6 +357,10 @@ where
             c2s::DEVICE_REPORT => {
                 handlers::device::packet(w, shared, conn, peer, &frame.payload).await?;
             }
+            c2s::EMAIL_VERIFY_SEND | c2s::EMAIL_VERIFY_CODE => {
+                handlers::verify::packet(w, shared, conn, peer, frame.opcode, &frame.payload)
+                    .await?;
+            }
             c2s::DONATE_INFO => {
                 handlers::donate::packet(w, shared, conn, &frame.payload).await?;
             }

@@ -1071,7 +1071,26 @@
     },
     "registered": "Đăng ký thành công, mời bạn đăng nhập",
     "remember": "Ghi nhớ đăng nhập",
-    "title": "ĐĂNG NHẬP"
+    "title": "ĐĂNG NHẬP",
+    "verify": {
+      "busy": "Vui lòng chờ...",
+      "button": {
+        "later": "Để sau",
+        "resend": "GỬI LẠI MÃ",
+        "send": "GỬI MÃ",
+        "submit": "XÁC MINH",
+        "wait": "GỬI LẠI ({seconds})"
+      },
+      "error": {
+        "code_short": "Hãy nhập đủ {digits} số trong thư"
+      },
+      "has_code": "Mã đã gửi trước đó vẫn dùng được, hãy nhập mã trong thư.",
+      "help": "Sai Gmail? Hãy liên hệ quản trị viên để đổi.",
+      "intro": "Bấm Gửi mã để nhận mã 6 số qua Gmail đã đăng ký",
+      "intro_sent": "Nhập mã 6 số trong thư gửi tới Gmail đã đăng ký",
+      "needed": "Tài khoản cần xác minh Gmail, hãy đăng nhập lại",
+      "title": "Xác minh Gmail"
+    }
   },
   "lucky": {
     "button": {

@@ -52,6 +52,12 @@ pub async fn call(
     read_frame(r).await.unwrap()
 }
 
+/// Gmail riêng của mỗi nick test: mỗi Gmail chỉ lập được một nick (docs/rules/verify.md).
+pub fn gmail(user: &str) -> String {
+    let name = user.to_lowercase().replace('_', "x");
+    format!("{}@gmail.com", &name[name.len().saturating_sub(30)..])
+}
+
 pub fn form(user: &str) -> RegisterForm {
     RegisterForm {
         username: user.into(),
@@ -59,7 +65,7 @@ pub fn form(user: &str) -> RegisterForm {
         confirm: "secret1".into(),
         full_name: "Nguyễn Văn An".into(),
         birth_date: "2000-01-15".into(),
-        email: "nguyenvanan@gmail.com".into(),
+        email: gmail(user),
     }
 }
 

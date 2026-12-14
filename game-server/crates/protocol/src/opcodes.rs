@@ -169,6 +169,11 @@ pub mod c2s {
     /// Mở cửa sổ Donate (`docs/rules/donate.md#nút-donate-trong-game`) [project đặt]: rỗng, trả DonateInfo. Client chỉ gửi khi
     /// đang hiện nút (đã nhận DonateButton), nên không gửi gói lạ tới server cũ. Dùng được trong trận.
     pub const DONATE_INFO: u16 = 261;
+    /// Xác minh Gmail (`docs/rules/verify.md#giao-thức`) [project đặt]: rỗng, gửi mã 6 số tới Gmail lúc đăng ký. Chỉ sau khi nhận
+    /// EmailVerify trên kết nối này (server cũ không gửi gói đó). Trả EmailVerifyResult.
+    pub const EMAIL_VERIFY_SEND: u16 = 263;
+    /// `str mã`. Trả EmailVerifyResult; đúng thì đăng nhập lại là vào được.
+    pub const EMAIL_VERIFY_CODE: u16 = 264;
 }
 
 pub mod s2c {
@@ -382,4 +387,10 @@ pub mod s2c {
     /// Trả DonateInfo (c2s): `u8 đang mở` (0: hết gói), `str ngân hàng, str mã BIN, str số tài khoản, str chủ tài khoản, str nội
     /// dung chuyển khoản của tài khoản này, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý` (đồng).
     pub const DONATE_INFO: u16 = 262;
+    /// Tài khoản chưa xác minh Gmail (`docs/rules/verify.md#giao-thức`) [project đặt], ngay trước LoginResult hay
+    /// RegisterResult: `u8 bắt buộc, str Gmail lúc đăng ký đã che (trống: tài khoản không có Gmail), u8 số chữ số của mã, u8 còn mã đã gửi, u16 giây chờ gửi lại`. Bắt
+    /// buộc thì LoginResult là lỗi; client cũ bỏ qua gói này và hiện câu lỗi đó.
+    pub const EMAIL_VERIFY: u16 = 263;
+    /// Trả EmailVerifySend, EmailVerifyCode: `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại`.
+    pub const EMAIL_VERIFY_RESULT: u16 = 264;
 }

@@ -29,7 +29,9 @@ import { StatCard } from '@/components/StatCard'
 import { timeLeft } from '@/lib/titleBook'
 import { cleanFlags, deviceLine, foundFlags } from '@/lib/device'
 import { DeviceFlags } from '@/components/DeviceFlags'
-import type { Item, OwnedTitle, PlayerDetail, Quest } from '@/types'
+import { AccountVerifyCell } from '@/components/AccountVerifyCell'
+import { useAccountVerify } from '@/hooks/useEmailVerifyQueries'
+import type { Account, Item, OwnedTitle, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
@@ -39,6 +41,18 @@ import { EarningsTab } from './EarningsTab'
 import { OpponentSelect, PvpPreview } from '@/components/PvpPreview'
 import { FriendsTab, MailsTab } from './SocialTabs'
 import { BRAND, GAME } from '@/theme'
+
+/** Có quyền Lệnh: Gmail đầy đủ và nút xác minh tay; chỉ xem thì Gmail che (server không trả bản đầy đủ). */
+function AccountEmail({ account }: { account: Account }) {
+  const full = useAccountVerify(useCan('commands.edit') ? account.username : null)
+  if (full.data) return <AccountVerifyCell account={full.data} />
+  return (
+    <Space size={8} wrap>
+      {account.email}
+      <Typography.Text type="secondary">{account.emailVerifiedAt ? 'đã xác minh' : 'chưa xác minh'}</Typography.Text>
+    </Space>
+  )
+}
 
 export function PlayerDetailPage() {
   const { id } = useParams()
@@ -233,7 +247,9 @@ export function PlayerDetailPage() {
                   <Descriptions.Item label="Tên đăng nhập">{user}</Descriptions.Item>
                   <Descriptions.Item label="Họ tên">{d.account.fullName}</Descriptions.Item>
                   <Descriptions.Item label="Ngày sinh">{formatDay(d.account.birthDate)}</Descriptions.Item>
-                  <Descriptions.Item label="Email (che)">{d.account.email}</Descriptions.Item>
+                  <Descriptions.Item label="Email">
+                    <AccountEmail account={d.account} />
+                  </Descriptions.Item>
                   <Descriptions.Item label="Khoá">
                     {d.account.locked ? <LockedTag>{formatLockUntil(d.account.lockedUntil)}</LockedTag> : <ToneTag tone={BRAND.success}>Không</ToneTag>}
                   </Descriptions.Item>

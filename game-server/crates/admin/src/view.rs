@@ -603,12 +603,17 @@ pub struct WelfareOut {
 }
 
 #[derive(Serialize, ToSchema)]
+// Trùng tên với `accounts::AccountOut` (tài khoản quản trị): tài liệu API cần hai tên khác nhau.
+#[schema(as = PlayerAccountOut)]
 #[serde(rename_all = "camelCase")]
 pub struct AccountOut {
     pub username: String,
     pub full_name: String,
     pub birth_date: String,
+    /// Che (`mask_email`); email đầy đủ ở `GET /accounts/{username}/email-verify` (quyền Lệnh).
     pub email: String,
+    /// Lúc xác minh Gmail (ms Unix); `null`: chưa.
+    pub email_verified_at: Option<u64>,
     pub locked_until: Option<u64>,
     pub lock_reason: Option<String>,
     pub locked: bool,
@@ -620,6 +625,7 @@ pub fn account_out(a: &Account, now: u64) -> AccountOut {
         full_name: a.full_name.clone(),
         birth_date: a.birth_date.clone(),
         email: mask_email(&a.email),
+        email_verified_at: a.email_verified_at,
         locked_until: a.locked_until,
         lock_reason: a.lock_reason.clone(),
         locked: a.locked_at(now),

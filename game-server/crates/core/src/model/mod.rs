@@ -8,6 +8,8 @@ pub struct Account {
     pub full_name: String,
     pub birth_date: String,
     pub email: String,
+    /// Lúc xác minh Gmail (ms Unix); `None`: chưa (docs/rules/verify.md).
+    pub email_verified_at: Option<u64>,
     pub salt: [u8; 16],
     pub hash: [u8; 32],
     pub iterations: u32,

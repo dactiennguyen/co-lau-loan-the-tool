@@ -36,6 +36,9 @@ mod elements_groups;
 /// Khoá `pets` (dòng chỉ số gốc của thú cưng).
 mod pets;
 
+/// Trang Xác minh Gmail, dấu đã xác minh của tài khoản.
+mod verify;
+
 /// Tài khoản quản trị có sẵn trong mọi test (`seed`).
 const ADMIN: &str = "quantri";
 const PASSWORD: &str = "mat-khau-thu-123";
@@ -2074,7 +2077,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 131, "{ops:#?}");
+    assert_eq!(ops.len(), 136, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

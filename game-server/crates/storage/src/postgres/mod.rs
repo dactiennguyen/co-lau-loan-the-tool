@@ -40,7 +40,8 @@ const CHARACTER_COLUMNS: &str =
      keep_spot, duel_wins, duel_losses, fame, title, title_until, gold_bar";
 
 pub(crate) const ACCOUNT_COLUMNS: &str =
-    "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason";
+    "username, full_name, birth_date, email, salt, hash, iterations, locked_until, lock_reason, \
+     email_verified_at";
 
 pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
     Ok(Account {
@@ -59,7 +60,35 @@ pub(crate) fn account_row(r: &PgRow) -> Result<Account, StoreError> {
             }
         }),
         lock_reason: r.get("lock_reason"),
+        email_verified_at: r
+            .get::<Option<i64>, _>("email_verified_at")
+            .map(|t| t.max(0) as u64),
     })
+}
+
+/// Thêm tài khoản (trong pool hay trong một transaction); tên đã có thì `UsernameTaken`.
+pub(crate) async fn add_account<'c>(
+    db: impl sqlx::PgExecutor<'c>,
+    a: &Account,
+) -> Result<(), StoreError> {
+    let r = sqlx::query(
+        "INSERT INTO accounts (username, full_name, birth_date, email, salt, hash, iterations)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(&a.username)
+    .bind(&a.full_name)
+    .bind(&a.birth_date)
+    .bind(&a.email)
+    .bind(&a.salt[..])
+    .bind(&a.hash[..])
+    .bind(a.iterations as i32)
+    .execute(db)
+    .await;
+    match r {
+        Ok(_) => Ok(()),
+        Err(e) if unique_violation(&e).is_some() => Err(StoreError::UsernameTaken),
+        Err(e) => Err(backend(e)),
+    }
 }
 
 pub struct PgStore {
@@ -171,26 +200,7 @@ impl Store for PgStore {
     }
 
     fn insert_account(&self, a: Account) -> BoxFuture<'_, Result<(), StoreError>> {
-        Box::pin(async move {
-            let r = sqlx::query(
-                "INSERT INTO accounts (username, full_name, birth_date, email, salt, hash, iterations)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            )
-            .bind(&a.username)
-            .bind(&a.full_name)
-            .bind(&a.birth_date)
-            .bind(&a.email)
-            .bind(&a.salt[..])
-            .bind(&a.hash[..])
-            .bind(a.iterations as i32)
-            .execute(&self.pool)
-            .await;
-            match r {
-                Ok(_) => Ok(()),
-                Err(e) if unique_violation(&e).is_some() => Err(StoreError::UsernameTaken),
-                Err(e) => Err(backend(e)),
-            }
-        })
+        Box::pin(async move { add_account(&self.pool, &a).await })
     }
 
     fn character<'a>(

@@ -12,6 +12,7 @@ use crate::packets::quests::{quest_goals_body, quest_maps_body, quests_body};
 use crate::prelude::*;
 use game_core::history::{LoginChannel, LoginResult, SessionEnd};
 use game_core::rules::AccountError;
+use game_core::verify::{VerifyError, VerifyNotice};
 
 /// Phiên mới của kết nối (đăng nhập hay đăng ký thành công): phiên cũ trên cùng kết nối kết thúc lý do `relogin`, ghi
 /// dòng lịch sử đăng nhập mang mã phiên (lúc vào game, lúc đóng kết nối ghi thêm vào dòng này).
@@ -101,7 +102,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     &a.username,
                     LoginResult::Registered,
                 );
-                conn.user = Some(a.username.clone());
+                // Bắt buộc xác minh Gmail (docs/rules/verify.md): đăng ký xong phải đăng nhập, lúc đó mới hỏi mã.
+                conn.verify = None;
+                conn.user =
+                    (crate::verify::needed(shared, a) != Some(true)).then(|| a.username.clone());
                 conn.login_hash = Some(a.hash);
                 tracing::info!("[{peer}] đăng ký {}", a.username);
                 crate::tasks::metrics::mark(shared, conn, &a.username).await;
@@ -120,6 +124,22 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 accounts::login_checked(shared.store.as_ref(), &shared.hashing, &user, &pass, now)
                     .await;
             match &checked {
+                // Đúng mật khẩu nhưng chưa xác minh Gmail: EmailVerify đã gửi, LoginResult báo lỗi (client cũ hiện câu
+                // này). Không đụng tới phiên cũ của kết nối.
+                Ok(a) if super::verify::ask(w, shared, conn, a).await? => {
+                    tracing::info!("[{peer}] {} chưa xác minh Gmail", a.username);
+                    shared.history.login(history::login_row(
+                        now,
+                        a.username.clone(),
+                        LoginChannel::Game,
+                        LoginResult::Unverified,
+                        peer.ip(),
+                        conn.protocol,
+                        None,
+                    ));
+                    let refused = Err(crate::text::tr(&VerifyNotice::NeedVerify));
+                    return send(w, s2c::LOGIN_RESULT, &auth_body(&refused)).await;
+                }
                 Ok(a) => {
                     leave_game(shared, conn, peer).await;
                     begin_session(shared, conn, peer, now, &a.username, LoginResult::Ok);
@@ -129,6 +149,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                     crate::tasks::metrics::mark(shared, conn, &a.username).await;
                 }
                 Err(e) => {
+                    conn.verify = None;
                     conn.login_fails += 1;
                     shared.history.login(history::login_row(
                         now,
@@ -167,6 +188,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 // Quản trị viên đặt lại mật khẩu sau lúc đăng nhập: phiên đăng nhập bằng mật khẩu cũ phải đăng nhập lại.
                 Ok(Some(a)) if conn.login_hash.is_some_and(|h| h != a.hash) => {
                     return fail_with(w, &AccountError::PasswordChanged).await;
+                }
+                // Vừa bật bắt buộc xác minh Gmail (hay quản trị viên bỏ dấu, đổi Gmail) sau lúc đăng nhập: phải đăng nhập lại để
+                // nhập mã. Login đã chặn trước rồi; đây là chốt cuối, không đường nào vào game mà bỏ qua.
+                Ok(Some(a)) if crate::verify::needed(shared, &a) == Some(true) => {
+                    return fail_with(w, &VerifyError::LoginAgain).await;
                 }
                 Ok(_) => {}
                 Err(e) => {

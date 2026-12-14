@@ -27,6 +27,7 @@ import {
   NotificationOutlined,
   ProfileOutlined,
   RiseOutlined,
+  SafetyCertificateOutlined,
   SafetyOutlined,
   ScheduleOutlined,
   SendOutlined,
@@ -111,6 +112,7 @@ const ClanRulesPage = lazyPage(() => import('@/pages/rules/ClanRulesPage'), 'Cla
 const ClanCorePage = lazyPage(() => import('@/pages/rules/ClanCorePage'), 'ClanCorePage')
 const ClanSiegePage = lazyPage(() => import('@/pages/rules/ClanSiegePage'), 'ClanSiegePage')
 const AdminAccountsPage = lazyPage(() => import('@/pages/admin-accounts/AdminAccountsPage'), 'AdminAccountsPage')
+const EmailVerifyPage = lazyPage(() => import('@/pages/email/EmailVerifyPage'), 'EmailVerifyPage')
 const EmailSettingsPage = lazyPage(() => import('@/pages/email/EmailSettingsPage'), 'EmailSettingsPage')
 
 /**
@@ -451,6 +453,7 @@ export const MENU: MenuGroup[] = [
     pages: [
       { path: '/admin-accounts', perm: 'accounts', label: 'Tài khoản quản trị', icon: SafetyOutlined, page: AdminAccountsPage },
       { path: '/email', perm: 'accounts', label: 'Gửi email', title: 'Gửi email: quên mật khẩu (Resend)', icon: MailOutlined, page: EmailSettingsPage },
+      { path: '/email-verify', perm: 'accounts', label: 'Xác minh Gmail', title: 'Xác minh Gmail khi đăng nhập game', icon: SafetyCertificateOutlined, page: EmailVerifyPage },
     ],
   },
 ]

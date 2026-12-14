@@ -20,6 +20,7 @@ mod router;
 mod session;
 mod tasks;
 mod text;
+pub mod verify;
 
 pub use catalog_cell::CatalogCell;
 pub use error::{SessionError, SessionResult};

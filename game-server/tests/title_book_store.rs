@@ -24,6 +24,7 @@ async fn character(store: &Arc<dyn Store>, user: &str, name: &str) -> i64 {
             iterations: 1,
             locked_until: None,
             lock_reason: None,
+            email_verified_at: None,
         })
         .await
         .unwrap();

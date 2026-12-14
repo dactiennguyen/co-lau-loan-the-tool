@@ -26,6 +26,7 @@ const LOGIN_RESULT_COLOR: Record<LoginResult, string> = {
   empty: 'default',
   wrong: 'warning',
   locked: 'error',
+  unverified: 'warning',
   server_error: 'error',
   old_client: 'purple',
   bad_protocol: 'purple',

@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260–264) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -417,6 +417,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 250 | Clan | Sứ quân (như `c2s/1265`, giữ số lệnh của game gốc): `u8 lệnh` + trường (0 Mine, 1 List, 2 Detail, 3 Create, 4 Apply, 5 Cancel, 6 Applications, 7 Approve, 8 Reject, 9 Invite, 10 InviteAnswer, 11 Members, 12 Kick, 13 SetRole, 14 Transfer, 15 Leave, 16 Disband, 17 CancelDisband, 18 Notice, 19 Admission, 20 Donate, 21 Upgrade, 22 Logs, 23 Activity, 25 vào ải (chỉ trả "Hãy vào ải qua doanh trại."), 26 Tactics, 27 Research, 28 Supplies, 29 Buy; 24, 30, 31 chưa làm: Notice "Chức năng đang được cập nhật."). Trả Clan và Notice; lập trừ Ken, góp trừ Xu (kèm CharacterInfo). Dùng được trong trận. Xem [Sứ quân](docs/rules/clan.md#giao-thức) |
 | 260 | DeviceReport | `u8 nền tảng (0 khác, 1 Android, 2 iOS, 3 Windows, 4 macOS, 5 Linux), u32 cờ thấy, u32 cờ đã kiểm, str phiên bản app, str máy, u8 n (≤ 16), n × str bằng chứng`; cờ là bit của `core::device::DeviceFlag` (0 root, 1 jailbreak, 2 giả lập, 3 Frida, 4 hook, 5 debugger, 6 thư viện lạ, 7 công cụ gian lận, 8 tắt SIP, 9 hệ điều hành bản debug, 10 lần kiểm trước bị dừng giữa chừng: chỉ lưu, không cảnh báo); bit lạ bị bỏ. Chỉ gửi sau DeviceCheck bật; công tắc `[alerts] device_checks` tắt thì server bỏ gói; cần đã vào game; dùng được trong trận. Không trả lời; báo cáo đầu tiên có công cụ can thiệp trong phiên thì một Notice chung. Cách lần trước dưới 60 giây hay quá 30 lần mỗi phiên: bỏ. Sai bố cục hay quá 16 dòng bằng chứng: Error. Không đổi giao thức (client cũ không gửi). Xem [Kiểm tra thiết bị](docs/rules/device.md) |
 | 261 | DonateInfo | rỗng: mở cửa sổ Donate; trả DonateInfo. Client chỉ gửi sau khi nhận DonateButton khác 0. Xem [Nút Donate trong game](docs/rules/donate.md#nút-donate-trong-game) |
+| 263 | EmailVerifySend | rỗng: gửi mã xác minh tới Gmail lúc đăng ký. Chỉ sau EmailVerify trên kết nối này. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
+| 264 | EmailVerifyCode | `str mã`. Đúng thì đăng nhập lại là vào được |
 
 ### Server → Client
 
@@ -531,6 +533,8 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 260 | DeviceCheck | `u8 bật (0: không kiểm, ngừng kiểm lại), u16 giây kiểm lại` (0: chỉ kiểm một lần; server gửi 300): mời client kiểm thiết bị; bật = `[alerts] device_checks` (công tắc từ xa, sửa được trong admin Cấu hình → Cảnh báo, không cần bản client mới), gửi lúc vào game ngay sau Durability. Client cũ không đăng ký nên bỏ qua; client mới chỉ gửi DeviceReport sau gói này, nên client mới không gửi gói lạ tới server cũ. Không đổi giao thức. Xem [Kiểm tra thiết bị](docs/rules/device.md) |
 | 261 | DonateButton | `u8 nền tảng đang hiện nút Donate trên HUD` (bit 0 Android, 1 iOS, 2 máy tính): gửi cuối lúc vào game khi khác 0, và cho mọi người online khi quản trị lưu khoá `donate` (0 là ẩn). Client cũ bỏ qua; không đổi giao thức. Xem [Nút Donate trong game](docs/rules/donate.md#nút-donate-trong-game) |
 | 262 | DonateInfo | `u8 đang mở` (0: hết gói), `str ngân hàng, str mã BIN, str số tài khoản, str chủ tài khoản, str nội dung chuyển khoản của tài khoản này, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý` (đồng) |
+| 263 | EmailVerify | `u8 bắt buộc, str Gmail lúc đăng ký đã che, u8 số chữ số của mã, u8 còn mã đã gửi, u16 giây chờ gửi lại`: tài khoản chưa xác minh, ngay trước LoginResult; bắt buộc thì LoginResult là lỗi. Client cũ bỏ qua; không đổi giao thức. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
+| 264 | EmailVerifyResult | `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại` |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 

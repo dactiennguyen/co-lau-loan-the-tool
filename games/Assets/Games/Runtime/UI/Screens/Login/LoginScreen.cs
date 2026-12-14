@@ -82,7 +82,10 @@ namespace Games.UI.Screens
             try
             {
                 CrashReports.Step("login pressed");
-                AuthResult r = await App.Auth.Login(_username.text, _password.text);
+                string username = _username.text, password = _password.text;
+                AuthResult r = await App.Auth.Login(username, password);
+                if (r.Verify != null) r = await VerifyEmail(r, username, password);
+                if (r == null) return; // đóng hộp xác minh: ở lại màn Đăng nhập
                 if (!r.Ok)
                 {
                     Tell(r.Error, false);
@@ -91,7 +94,7 @@ namespace Games.UI.Screens
                 }
                 AppPrefs.Remember = _remember.isOn;
                 AppPrefs.LastUser = _remember.isOn ? r.Session.Username : "";
-                AppPrefs.LastPassword = _remember.isOn ? _password.text : "";
+                AppPrefs.LastPassword = _remember.isOn ? password : "";
                 App.Session = r.Session;
                 await App.EnterGame(); // vẫn bận tới khi vào game: không gửi Login hai lần, không đổi chế độ giữa chừng
             }
@@ -102,6 +105,22 @@ namespace Games.UI.Screens
                 // Sau SetBusy(false): ô còn khoá (không tương tác được) thì không nhận con trỏ.
                 if (failed) Focus(_password);
             }
+        }
+
+        /// <summary>
+        /// Server hỏi xác minh Gmail (<see cref="EmailVerifyDialog"/>): hiện hộp, xong thì đăng nhập lại bằng đúng tài khoản vừa gõ. Chỉ nhắc mà
+        /// chọn Để sau thì vào luôn bằng lần đăng nhập vừa rồi (rớt mạng trong lúc chờ thì đăng nhập lại). Trả null khi bắt buộc mà đóng hộp.
+        /// </summary>
+        async System.Threading.Tasks.Task<AuthResult> VerifyEmail(AuthResult first, string username, string password)
+        {
+            RemoteAuthService auth = App.Services.RemoteAuth;
+            if (auth == null) return first;
+            UiWait.Hide();
+            bool verified = await EmailVerifyDialog.Open(Root, first.Verify, auth.SendVerifyCode, auth.ConfirmVerifyCode).Result;
+            if (!verified && !first.Ok) return null;
+            UiWait.Show(Root, L.T("login.busy"));
+            if (!verified && auth.Connected) return first;
+            return await App.Auth.Login(username, password);
         }
 
         /// <summary>

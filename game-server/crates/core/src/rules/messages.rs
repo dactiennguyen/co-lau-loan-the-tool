@@ -21,6 +21,8 @@ pub enum AccountError {
     EmailEmpty,
     EmailNotGmail,
     EmailInvalid,
+    /// Hòm Gmail đã lập đủ số tài khoản (khi bật xác minh Gmail, `core::verify`).
+    EmailUsed,
     UsernameTaken,
     WrongLogin,
     EmptyLogin,
@@ -68,6 +70,7 @@ impl Msg for AccountError {
             Self::EmailEmpty => "accounts.email_empty",
             Self::EmailNotGmail => "accounts.email_not_gmail",
             Self::EmailInvalid => "accounts.email_invalid",
+            Self::EmailUsed => "accounts.email_used",
             Self::UsernameTaken => "accounts.username_taken",
             Self::WrongLogin => "accounts.wrong_login",
             Self::EmptyLogin => "accounts.empty_login",
@@ -107,6 +110,7 @@ impl Msg for AccountError {
             | Self::EmailEmpty
             | Self::EmailNotGmail
             | Self::EmailInvalid
+            | Self::EmailUsed
             | Self::UsernameTaken
             | Self::WrongLogin
             | Self::EmptyLogin

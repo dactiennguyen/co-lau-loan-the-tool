@@ -289,7 +289,15 @@ impl Email {
             .map(|r| (r.api_key, r.sender))
     }
 
-    /// Quên mật khẩu đang bật: công tắc bật và có đủ key, địa chỉ gửi.
+    /// Gửi một thư bằng cấu hình đang lưu. `Err`: lời Resend trả, chỉ để ghi log.
+    pub(crate) async fn deliver(&self, mail: &OutMail) -> Result<(), String> {
+        let Some((key, from)) = self.credentials() else {
+            return Err("chưa có key hay địa chỉ gửi".into());
+        };
+        self.sender().send(&key, &from, mail).await
+    }
+
+    /// Gửi thư đang bật (Quên mật khẩu; xác minh Gmail cũng cần): công tắc bật và có đủ key, địa chỉ gửi.
     pub fn enabled(&self) -> bool {
         self.row().is_some_and(|r| r.enabled) && self.credentials().is_some()
     }
@@ -450,12 +458,12 @@ pub struct CodeSent {
     pub resend_after: u64,
 }
 
-fn code_hash(code: &str) -> [u8; 32] {
+pub(crate) fn code_hash(code: &str) -> [u8; 32] {
     use sha2::Digest;
     sha2::Sha256::digest(code.as_bytes()).into()
 }
 
-fn random_u32() -> u32 {
+pub(crate) fn random_u32() -> u32 {
     let mut b = [0u8; 4];
     getrandom::fill(&mut b).expect("hệ điều hành phải cấp được số ngẫu nhiên");
     u32::from_le_bytes(b)
@@ -619,6 +627,7 @@ pub async fn reset(
         ));
     }
     tracing::info!("[quên mật khẩu] {user} đã đặt lại mật khẩu");
+    crate::verify::proved_by_reset(shared, &user, now).await;
     if let Ok(Some(c)) = shared.store.character(&user).await {
         let msg = game_i18n::vi(&AccountError::PasswordChanged);
         shared.presence.kick(c.id, &msg).await;

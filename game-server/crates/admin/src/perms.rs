@@ -45,6 +45,9 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (Method::GET, "/email-settings", All(&[Accounts])),
     (Method::PUT, "/email-settings", All(&[Accounts])),
     (Method::POST, "/email-settings/test", All(&[Accounts])),
+    // Luật xác minh Gmail chặn đăng nhập của mọi người: như Gửi email, chỉ Super admin.
+    (Method::GET, "/email-verify", All(&[Accounts])),
+    (Method::PUT, "/email-verify", All(&[Accounts])),
     (Method::GET, "/admin-accounts", All(&[Accounts])),
     (Method::POST, "/admin-accounts", All(&[Accounts])),
     (Method::GET, "/admin-accounts/roles", All(&[Accounts])),
@@ -126,6 +129,22 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     (
         Method::POST,
         "/accounts/{username}/password",
+        All(&[CommandsEdit]),
+    ),
+    (
+        Method::POST,
+        "/accounts/{username}/email",
+        All(&[CommandsEdit]),
+    ),
+    // Có Gmail đầy đủ nên cần quyền Lệnh, kể cả khi chỉ xem.
+    (
+        Method::GET,
+        "/accounts/{username}/email-verify",
+        All(&[CommandsEdit]),
+    ),
+    (
+        Method::POST,
+        "/accounts/{username}/email-verify",
         All(&[CommandsEdit]),
     ),
     // Lệnh: thư (có quà thì thêm Tặng đồ/tiền trong handler), thông báo, Chợ trời, cảnh báo

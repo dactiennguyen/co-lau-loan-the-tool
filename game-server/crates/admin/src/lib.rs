@@ -35,6 +35,7 @@ mod restore;
 mod server_events;
 mod shops;
 mod social;
+mod verify;
 mod view;
 
 use std::net::SocketAddr;
@@ -319,6 +320,9 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(donate::webhook_key, donate::set_webhook_key))
         .routes(routes!(email::get, email::set))
         .routes(routes!(email::test))
+        .routes(routes!(verify::get, verify::set))
+        .routes(routes!(verify::account_get, verify::account_set))
+        .routes(routes!(verify::account_email))
         .routes(routes!(social::friends))
         .routes(routes!(social::mails))
         .routes(routes!(social::ranking))

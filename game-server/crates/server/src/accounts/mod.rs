@@ -91,17 +91,19 @@ pub async fn register(
     form: RegisterForm,
     today: Date,
 ) -> AuthResult {
-    register_checked(store, hashing, form, today)
+    register_checked(store, hashing, form, today, None)
         .await
         .map_err(|e| crate::text::tr(&e))
 }
 
-/// Kiểm form, kiểm trùng tên, băm mật khẩu (qua `hashing`), lưu tài khoản.
+/// Kiểm form, kiểm trùng tên, băm mật khẩu (qua `hashing`), lưu tài khoản. `per_gmail`: số nick tối đa một hòm Gmail
+/// (`verify::register_cap`); kiểm trước khi băm, rồi kiểm lại lúc lưu vì hai người có thể đăng ký cùng lúc.
 pub async fn register_checked(
     store: &dyn Store,
     hashing: &Semaphore,
     form: RegisterForm,
     today: Date,
+    per_gmail: Option<u32>,
 ) -> Result<Account, RegisterError> {
     let server = |_| RegisterError::Server;
     if let Some((field, e)) = rules::check_register_field(&form, today) {
@@ -116,6 +118,14 @@ pub async fn register_checked(
         .is_some()
     {
         return Err(RegisterError::Taken);
+    }
+    let email_used = || RegisterError::Form(rules::Field::Email, rules::AccountError::EmailUsed);
+    let gmail = per_gmail.map(|max| (game_core::verify::gmail_key(&form.email), max));
+    if let Some((key, max)) = &gmail {
+        let used = store.registered_with(key, "").await.map_err(backend);
+        if used.map_err(server)? >= u64::from(*max) {
+            return Err(email_used());
+        }
     }
     let mut salt = [0u8; 16];
     getrandom::fill(&mut salt).map_err(|_| RegisterError::Server)?;
@@ -133,9 +143,15 @@ pub async fn register_checked(
         iterations: ITERATIONS,
         locked_until: None,
         lock_reason: None,
+        email_verified_at: None,
     };
-    match store.insert_account(account.clone()).await {
-        Ok(()) => Ok(account),
+    let saved = match &gmail {
+        Some((key, max)) => store.register_account(account.clone(), key, *max).await,
+        None => store.insert_account(account.clone()).await.map(|()| true),
+    };
+    match saved {
+        Ok(true) => Ok(account),
+        Ok(false) => Err(email_used()),
         Err(StoreError::UsernameTaken) => Err(RegisterError::Taken),
         Err(e) => Err(server(backend(e))),
     }
@@ -158,6 +174,7 @@ pub async fn register_from(
         &shared.hashing,
         form,
         (shared.today)(),
+        crate::verify::register_cap(shared),
     )
     .await;
     match &result {

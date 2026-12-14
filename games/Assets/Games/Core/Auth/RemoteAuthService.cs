@@ -26,15 +26,21 @@ namespace Games.Core.Auth
         readonly NetClient _net;
         readonly string _serverId;
         string? _loginUser, _loginPassword;
+        /// <summary>EmailVerify của lần đăng nhập đang chạy, và tài khoản, mật khẩu đang chờ xác minh (nối lại khi rớt mạng giữa chừng).</summary>
+        EmailVerifyAsk? _ask;
+        string _verifyUser = "", _verifyPassword = "";
 
         public RemoteAuthService(NetClient net, string serverId)
         {
             _net = net ?? throw new ArgumentNullException(nameof(net));
             _serverId = serverId ?? "";
+            _net.Router.On(Opcodes.S2C.EmailVerify, f => _ask = EmailVerifyAsk.Read(f.Payload));
         }
 
         /// <summary>Khối nhân vật lúc vào game gần nhất (null khi chưa vào).</summary>
         public CharacterBlock? Entered { get; private set; }
+
+        public bool Connected => _net.Connected;
 
         /// <summary>Đã có tài khoản, mật khẩu của phiên này để <see cref="Relogin"/>.</summary>
         public bool CanRelogin => _loginUser != null;
@@ -57,11 +63,50 @@ namespace Games.Core.Auth
         }
 
         /// <summary>Hết phiên (đăng xuất, về màn Đăng nhập): bỏ tài khoản, mật khẩu đang giữ.</summary>
-        public void ForgetLogin() => _loginUser = _loginPassword = null;
+        public void ForgetLogin()
+        {
+            _loginUser = _loginPassword = null;
+            _verifyUser = _verifyPassword = "";
+        }
+
+        /// <summary>Gửi mã xác minh tới Gmail lúc đăng ký của tài khoản vừa đăng nhập (<see cref="AuthResult.Verify"/> khác null).</summary>
+        public Task<EmailVerifyAnswer> SendVerifyCode() => Verify(Opcodes.C2S.EmailVerifySend, Array.Empty<byte>());
+
+        /// <summary>Nhập mã. Được thì <see cref="Login"/> lại là vào được.</summary>
+        public Task<EmailVerifyAnswer> ConfirmVerifyCode(string code) => Verify(Opcodes.C2S.EmailVerifyCode, EmailVerifyMessages.Code(code));
+
+        /// <summary>Mở app Gmail lấy mã hay làm rớt mạng: đăng nhập lại trước (server chỉ nhận lệnh của kết nối vừa đăng nhập đúng). Lúc đó
+        /// server không hỏi nữa (quản trị viên đã xác minh, hay đã tắt) thì coi như xong.</summary>
+        async Task<EmailVerifyAnswer> Verify(int opcode, byte[] payload)
+        {
+            for (bool again = false; ; again = true)
+            {
+                if (!_net.Connected)
+                {
+                    AuthResult r = await Login(_verifyUser, _verifyPassword);
+                    if (r.Verify == null)
+                        return r.Ok ? new EmailVerifyAnswer { Step = EmailVerifyAnswer.Code, Ok = true } : EmailVerifyAnswer.Fail(r.Error);
+                    // Lần gửi trước đã tới server rồi mới đứt: không gửi thêm thư.
+                    if (again && opcode == Opcodes.C2S.EmailVerifySend && r.Verify.Wait > 0)
+                        return new EmailVerifyAnswer { Step = EmailVerifyAnswer.Send, Ok = true, Text = L.T("login.verify.has_code"), Wait = r.Verify.Wait };
+                }
+                try
+                {
+                    return EmailVerifyAnswer.Read((await _net.Requests.Request(opcode, payload, Opcodes.S2C.EmailVerifyResult)).Payload);
+                }
+                catch (Exception e) when (e is IOException || e is TimeoutException)
+                {
+                    Lost(e);
+                    // Vừa từ app Gmail quay lại, kết nối cũ đã chết mà chưa biết: nối lại và gửi lại một lần.
+                    if (again || _net.Connected) return EmailVerifyAnswer.Fail(e.Message);
+                }
+            }
+        }
 
         async Task<AuthResult> Authenticate(int opcode, byte[] payload, int reply, string username, string password)
         {
             if (!await _net.EnsureConnectedAsync()) return AuthResult.Fail(Unreachable());
+            _ask = null;
             Frame f;
             try
             {
@@ -73,11 +118,20 @@ namespace Games.Core.Auth
                 return AuthResult.Fail(e.Message);
             }
             AuthReply r = AuthMessages.AuthResult(f.Payload);
-            if (!r.Ok) return AuthResult.Fail(r.Error);
+            EmailVerifyAsk? ask = _ask;
+            if (ask != null)
+            {
+                _verifyUser = username;
+                _verifyPassword = password;
+            }
+            // Câu lỗi của server là cho bản cũ chưa có hộp xác minh ("hãy cập nhật"): bản này báo câu của mình.
+            if (!r.Ok) return new AuthResult { Error = ask != null ? L.T("login.verify.needed") : r.Error, Verify = ask };
             Entered = null;
             _loginUser = username;
             _loginPassword = password;
-            return AuthResult.Success(new Session { Username = r.Username!, FullName = r.FullName!, Token = "", StartedAt = DateTime.UtcNow });
+            AuthResult ok = AuthResult.Success(new Session { Username = r.Username!, FullName = r.FullName!, Token = "", StartedAt = DateTime.UtcNow });
+            ok.Verify = ask;
+            return ok;
         }
 
         public async Task<List<CharacterRecord>> Characters(Session session)

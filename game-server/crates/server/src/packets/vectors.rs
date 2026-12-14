@@ -81,6 +81,8 @@ use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
 use super::titles::client as titles_client;
 use super::titles::titles_body;
+use super::verify::client as verify_client;
+use super::verify::{ask_body as verify_ask_body, result_body as verify_result_body, VerifyStep};
 use super::zones::client as zones_client;
 use super::zones::{zone_body, zones_body};
 use crate::prelude::*;
@@ -228,6 +230,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         iterations: 1,
         locked_until: None,
         lock_reason: None,
+        email_verified_at: None,
     };
     let created = Character {
         name: CHAR_NAME.into(),
@@ -869,6 +872,31 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "DonateInfo(closed)",
             s2c::DONATE_INFO,
             donate_info_body(&game_core::donate::DonateRules::default(), "tester_01"),
+        ),
+        // Xác minh Gmail lúc đăng nhập (docs/rules/verify.md#giao-thức).
+        (
+            "s2c",
+            "EmailVerify",
+            s2c::EMAIL_VERIFY,
+            verify_ask_body(true, "ng•••@gmail.com", true, 42),
+        ),
+        (
+            "c2s",
+            "EmailVerifySend",
+            c2s::EMAIL_VERIFY_SEND,
+            Vec::new(),
+        ),
+        (
+            "c2s",
+            "EmailVerifyCode",
+            c2s::EMAIL_VERIFY_CODE,
+            verify_client::code("012345"),
+        ),
+        (
+            "s2c",
+            "EmailVerifyResult",
+            s2c::EMAIL_VERIFY_RESULT,
+            verify_result_body(VerifyStep::Code, false, "Mã không đúng", 17),
         ),
         (
             "c2s",

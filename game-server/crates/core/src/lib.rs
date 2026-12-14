@@ -51,6 +51,7 @@ pub mod stats;
 pub mod titles;
 pub mod travel;
 pub mod tuning;
+pub mod verify;
 pub mod wallet;
 pub mod welfare;
 pub mod zones;

@@ -251,3 +251,11 @@ path = "device_tcp.rs"
 [[test]]
 name = "recover_http"
 path = "recover_http.rs"
+
+[[test]]
+name = "verify_tcp"
+path = "verify_tcp.rs"
+
+[[test]]
+name = "verify_store"
+path = "verify_store.rs"

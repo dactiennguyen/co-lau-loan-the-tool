@@ -69,6 +69,8 @@ pub struct Shared {
     pub donate_keys: Arc<crate::donate::WebhookKeys>,
     /// Gửi email và Quên mật khẩu (`email.rs`): cấu hình đặt trên trang quản trị, mã đặt lại; `apply_saved` nạp cấu hình.
     pub email: Arc<crate::email::Email>,
+    /// Xác minh Gmail (`verify.rs`): luật đặt trên trang quản trị, mã đang chờ; `apply_saved` nạp luật.
+    pub verify: Arc<crate::verify::Verify>,
 }
 
 impl Shared {
@@ -112,6 +114,7 @@ impl Shared {
             clans: Arc::default(),
             donate_keys: Arc::default(),
             email: Arc::default(),
+            verify: Arc::default(),
         }
     }
 
@@ -164,6 +167,7 @@ impl Shared {
         );
         crate::donate::load_webhook_key(self).await?;
         crate::email::load_settings(self).await?;
+        crate::verify::load_settings(self).await?;
         Ok(w)
     }
 
@@ -195,6 +199,8 @@ pub(crate) struct Conn {
     /// lúc kết nối đóng.
     pub(crate) login_session: Option<i64>,
     pub(crate) user: Option<String>,
+    /// Tài khoản vừa đăng nhập đúng trên kết nối này mà chưa xác minh Gmail (`handlers::verify`).
+    pub(crate) verify: Option<String>,
     pub(crate) character_id: Option<i64>,
     pub(crate) pos: Option<Pos>,
     pub(crate) fight: Option<Fight>,

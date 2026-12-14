@@ -28,7 +28,7 @@ namespace Games.EditorTools
 
         public static readonly string[] Screens =
             { "splash", "login", "wait", "login-busy", "busy", "busy-spark", "register", "create", "create-female", "create-colors", "lobby", "enter", "world", "world-female",
-              "login-notice", "login-notice-2", "login-quit", "login-clear" };
+              "login-notice", "login-notice-2", "login-quit", "login-clear", "login-verify", "login-verify-remind" };
 
         static UiMock()
         {
@@ -224,6 +224,21 @@ namespace Games.EditorTools
                     LoginScreen login = app.Show<LoginScreen>();
                     UiKit.Notice(login.Root, name == "login-notice" ? "Tài khoản hiện đang đăng nhập ở một nơi khác"
                         : "Cờ Lau Loạn Thế\nChính thức Open Beta vào 12h ngày 20/11");
+                    return true;
+                }
+                case "login-verify":
+                case "login-verify-remind":
+                {
+                    // Hộp xác minh Gmail (EmailVerifyDialog): bắt buộc, chưa gửi mã; chỉ nhắc, vừa gửi mã (nút Gửi đếm ngược).
+                    app.Session = null;
+                    LoginScreen login = app.Show<LoginScreen>();
+                    bool sent = name == "login-verify-remind";
+                    var answer = new EmailVerifyAnswer { Step = EmailVerifyAnswer.Send, Ok = true, Wait = 60,
+                        Text = "Đã gửi mã tới ng•••@gmail.com.\nKhông thấy thư thì xem cả mục Thư rác." };
+                    EmailVerifyDialog box = EmailVerifyDialog.Open(login.Root, new EmailVerifyAsk { Required = !sent, Email = "ng•••@gmail.com" },
+                        () => Task.FromResult(answer), _ => Task.FromResult(answer));
+                    if (sent) ClickDeep(box.transform, "Send");
+                    if (sent) FindDeep(box.transform, "Code").GetComponent<InputField>().text = "402";
                     return true;
                 }
                 case "login-quit":

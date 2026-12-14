@@ -248,7 +248,10 @@ export interface Account {
   username: string;
   fullName: string;
   birthDate: string;
+  /** Che; đầy đủ ở `GET /accounts/{username}/email-verify` (quyền Lệnh). */
   email: string;
+  /** ms Unix; null: chưa xác minh Gmail. */
+  emailVerifiedAt: number | null;
   lockedUntil: number | null;
   lockReason: string | null;
   locked: boolean;
@@ -1306,7 +1309,7 @@ export interface ActionStats {
   recorder: Recorder;
 }
 
-export type LoginResult = "ok" | "register" | "empty" | "wrong" | "locked" | "server_error" | "old_client" | "bad_protocol";
+export type LoginResult = "ok" | "register" | "empty" | "wrong" | "locked" | "unverified" | "server_error" | "old_client" | "bad_protocol";
 export type SessionEnd = "quit" | "disconnected" | "timeout" | "idle" | "refused" | "kicked" | "relogin";
 
 export interface LoginLog {

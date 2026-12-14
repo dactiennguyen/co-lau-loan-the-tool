@@ -20,6 +20,8 @@ Trả lỗi đầu tiên theo thứ tự các ô trên form, như `AccountRules.
 Câu báo là enum `rules::AccountError` (đăng ký, đăng nhập, khoá, gói Hello) và `rules::WebError` (API web), câu ở
 `crates/i18n/locales/accounts/vi.toml`; `check_*` trả `Option<AccountError>`, server dịch lúc gửi.
 
+Đăng ký không gửi thư. Mỗi Gmail chỉ lập được một nick (`AccountError::EmailUsed`; số này sửa ở [Xác minh Gmail](verify.md), áp dụng cả khi xác minh tắt). Khi Xác minh Gmail bật, lần đăng nhập game đầu tiên hỏi mã gửi tới Gmail.
+
 ## Mật khẩu
 
 Băm PBKDF2-SHA256, 60.000 vòng, muối 16 byte (như `LocalAuthService` bên Unity). Việc băm chạy trong `spawn_blocking`, và số lần băm cùng lúc tối đa bằng số nhân CPU: nhiều kết nối gửi Login liên tục chỉ phải xếp hàng, không chiếm hết CPU.

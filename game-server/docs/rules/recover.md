@@ -72,6 +72,7 @@ Log chỉ ghi tên tài khoản, không ghi mã. Thêm giới hạn theo IP củ
    nhập web cũ hết dùng (token so `pw`), đang online trong game thì bị đẩy ra với câu `AccountError::PasswordChanged`.
    Tài khoản đang khoá vẫn đặt lại được (khoá vẫn chặn đăng nhập).
 4. Lỗi database sau khi mã đã đúng: trả mã lại để người chơi gõ lại được.
+5. Xong thì tài khoản cũng được đánh dấu đã xác minh Gmail ([verify.md](verify.md#ai-là-đã-xác-minh)).
 
 Mã chỉ giữ trong bộ nhớ của server (`core::recover::Codes`, băm SHA-256, không giữ mã gốc), tối đa 10.000 tài khoản
 (`CODES_MAX`, đầy thì dọn dòng đã hết dùng; vẫn đầy thì tài khoản mới nhận `Busy`, 429, không xoá dòng còn trong giờ): khởi động lại server thì mã đã gửi hết dùng, người chơi xin mã mới.

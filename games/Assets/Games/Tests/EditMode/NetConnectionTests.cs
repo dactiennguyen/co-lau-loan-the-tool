@@ -418,6 +418,56 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Chưa xác minh Gmail: đăng nhập lỗi kèm EmailVerify; mở app Gmail làm rớt mạng thì gửi mã tự đăng nhập lại trước.</summary>
+        [Test]
+        public void VerifyingLogsInAgainAfterADrop()
+        {
+            byte[] ask = new PacketWriter().U8(1).Str("nguyenvanan@gmail.com").U8(6).U8(0).U16(0).ToArray();
+            byte[] refused = AuthMessages.AuthResult(new AuthReply(false, null, null, "Hãy cập nhật bản game"));
+            byte[] answer = new PacketWriter().U8(EmailVerifyAnswer.Code).U8(1).Str("Đã xác minh Gmail").U16(0).ToArray();
+            var got = new List<int>();
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            // Hai kết nối: lần đầu đứt lúc đang chờ trả lời mã; lần sau đăng nhập lại rồi nhận mã.
+            Task server = Task.Run(async () =>
+            {
+                for (int i = 0; i < 2; i++)
+                    using (TcpClient c = await listener.AcceptTcpClientAsync().ConfigureAwait(false))
+                    using (NetworkStream s = c.GetStream())
+                    {
+                        var d = new FrameDecoder();
+                        var q = new Queue<Frame>();
+                        await ReadFrame(s, d, q).ConfigureAwait(false);
+                        await Write(s, Opcodes.S2C.Welcome, Welcome("Thử")).ConfigureAwait(false);
+                        got.Add((await ReadFrame(s, d, q).ConfigureAwait(false)).Opcode);
+                        await Write(s, Opcodes.S2C.EmailVerify, ask).ConfigureAwait(false);
+                        await Write(s, Opcodes.S2C.LoginResult, refused).ConfigureAwait(false);
+                        if (i == 0)
+                        {
+                            await ReadFrame(s, d, q).ConfigureAwait(false); // nhận gói mã rồi đứt, không trả lời
+                            continue;
+                        }
+                        got.Add((await ReadFrame(s, d, q).ConfigureAwait(false)).Opcode);
+                        await Write(s, Opcodes.S2C.EmailVerifyResult, answer).ConfigureAwait(false);
+                        await Task.Delay(200).ConfigureAwait(false);
+                    }
+            });
+            using (var net = new NetClient(ServerUri.Parse($"tcp://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}")))
+            {
+                var auth = new RemoteAuthService(net, "s1");
+                AuthResult r = NetKit.Run(net, () => auth.Login("tester01", "matkhau-12345"));
+                Assert.IsFalse(r.Ok);
+                Assert.IsTrue(r.Verify != null && r.Verify.Required);
+                StringAssert.DoesNotContain("cập nhật", r.Error, "câu của server là cho bản cũ");
+                Assert.IsFalse(auth.CanRelogin, "chưa vào được thì không có phiên để nối lại");
+                // Không chờ client biết đã đứt: gửi mã ngay, lần đầu hỏng thì tự nối lại và gửi lại.
+                EmailVerifyAnswer a = NetKit.Run(net, () => auth.ConfirmVerifyCode("012345"));
+                Assert.IsTrue(a.Ok && a.Step == EmailVerifyAnswer.Code, a.Text);
+                CollectionAssert.AreEqual(new[] { Opcodes.C2S.Login, Opcodes.C2S.Login, Opcodes.C2S.EmailVerifyCode }, got);
+            }
+            listener.Stop();
+        }
+
         [Test]
         public void NothingListeningFailsQuickly()
         {

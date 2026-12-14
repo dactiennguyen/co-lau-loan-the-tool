@@ -173,6 +173,10 @@ namespace Games.Core.Net
             public const int DeviceReport = 260;
             /// <summary>Mở cửa sổ Donate: rỗng, trả DonateInfo. Chỉ gửi sau khi nhận S2C DonateButton (server cũ ngắt kết nối khi gặp gói lạ).</summary>
             public const int DonateInfo = 261;
+            /// <summary>Gửi mã xác minh tới Gmail lúc đăng ký: rỗng. Chỉ gửi sau khi nhận S2C EmailVerify trên kết nối này.</summary>
+            public const int EmailVerifySend = 263;
+            /// <summary>Nhập mã xác minh: <c>str mã</c>.</summary>
+            public const int EmailVerifyCode = 264;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -323,6 +327,11 @@ namespace Games.Core.Net
             /// <summary>Trả DonateInfo: <c>u8 đang mở</c> (0: hết gói), <c>str ngân hàng, str BIN, str số tài khoản, str chủ tài khoản, str nội
             /// dung, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý</c>.</summary>
             public const int DonateInfo = 262;
+            /// <summary>Tài khoản chưa xác minh Gmail, ngay trước LoginResult (<c>Games.Core.Auth.EmailVerifyAsk</c>). Bắt buộc thì LoginResult
+            /// là lỗi.</summary>
+            public const int EmailVerify = 263;
+            /// <summary>Trả EmailVerifySend, EmailVerifyCode (<c>Games.Core.Auth.EmailVerifyAnswer</c>).</summary>
+            public const int EmailVerifyResult = 264;
         }
     }
 }

@@ -117,6 +117,30 @@ pub fn check_from(from: &str) -> Result<(), RecoverError> {
     Ok(())
 }
 
+/// Giới hạn của một bảng mã: Quên mật khẩu dùng các hằng ở trên (`Default`), xác minh Gmail dùng số đặt trên trang quản
+/// trị (`core::verify::VerifyRules::limits`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CodeLimits {
+    /// Mã dùng được trong chừng này.
+    pub ttl_ms: u64,
+    /// Hai lần gửi cách nhau ít nhất chừng này.
+    pub resend_ms: u64,
+    pub sends_per_hour: usize,
+    /// Nhập sai chừng này lần thì mã bỏ.
+    pub wrong_max: u32,
+}
+
+impl Default for CodeLimits {
+    fn default() -> Self {
+        Self {
+            ttl_ms: CODE_TTL_MS,
+            resend_ms: RESEND_MS,
+            sends_per_hour: SENDS_PER_HOUR,
+            wrong_max: WRONG_MAX,
+        }
+    }
+}
+
 /// Một tài khoản trong bảng mã.
 #[derive(Debug, Clone, Default)]
 struct Entry {
@@ -152,19 +176,27 @@ impl Entry {
 #[derive(Debug, Default)]
 pub struct Codes {
     users: HashMap<String, Entry>,
+    limits: CodeLimits,
 }
 
 impl Codes {
+    /// Đổi giới hạn (quản trị viên vừa lưu luật): áp cho lần gửi, lần nhập sau; mã đã gửi giữ hạn cũ.
+    pub fn set_limits(&mut self, limits: CodeLimits) {
+        self.limits = limits;
+    }
+
     /// `Some(giây)` khi tài khoản chưa được gửi mã mới: số giây phải chờ.
     pub fn wait(&mut self, username: &str, now: u64) -> Option<u64> {
+        let limits = self.limits;
         let e = self.users.get_mut(username)?;
         e.prune(now);
         let mut until = 0;
         if let Some(&last) = e.sends.back() {
-            until = until.max(last + RESEND_MS);
+            until = until.max(last + limits.resend_ms);
         }
-        if e.sends.len() >= SENDS_PER_HOUR {
-            if let Some(&first) = e.sends.front() {
+        if let Some(over) = e.sends.len().checked_sub(limits.sends_per_hour) {
+            // Thường `over` = 0: lần cũ nhất ra khỏi giờ là gửi được. Admin vừa hạ mức thì chờ thêm phần dư.
+            if let Some(&first) = e.sends.get(over) {
                 until = until.max(first + HOUR_MS);
             }
         }
@@ -186,7 +218,7 @@ impl Codes {
         let e = self.users.entry(username.to_string()).or_default();
         e.prune(now);
         e.hash = Some(hash);
-        e.expires = now + CODE_TTL_MS;
+        e.expires = now + self.limits.ttl_ms;
         e.wrong = 0;
         e.sends.push_back(now);
         Ok(())
@@ -194,6 +226,7 @@ impl Codes {
 
     /// Kiểm mã người chơi gõ (băm `hash`). Đúng thì mã hết dùng (một lần). Sai đủ `WRONG_MAX` lần thì bỏ mã.
     pub fn check(&mut self, username: &str, hash: [u8; 32], now: u64) -> Result<(), RecoverError> {
+        let wrong_max = self.limits.wrong_max;
         let Some(e) = self.users.get_mut(username) else {
             return Err(RecoverError::CodeWrong);
         };
@@ -208,7 +241,7 @@ impl Codes {
         };
         if want != hash {
             e.wrong += 1;
-            if e.wrong >= WRONG_MAX {
+            if e.wrong >= wrong_max {
                 e.hash = None;
                 return Err(RecoverError::TooManyWrong);
             }

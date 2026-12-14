@@ -2825,3 +2825,10 @@ thứ Hai" màu `sqb.a` (666666), bước 20, rồi các dòng chỉ số BLUE.
   chưa so pixel với ảnh máy.
 - `sqdr.a(Batch, sqc, J, x, y, c(y))` (hàm vẽ một ô) chưa giả lập hết: rộng 160 suy từ `sqdr.a` = 160 và ba ô cách 170.
 - Ảnh máy có 6 dòng (mã chưa đối chiếu), bảng server đợt này 5 dòng; việc của server, không thuộc client.
+## Hộp xác minh Gmail
+
+[project đặt, chủ game 14/12] Server hỏi lúc đăng nhập (game-server/docs/rules/verify.md) thì `EmailVerifyDialog` hiện trên màn Đăng
+nhập: khung, tấm tên, nút X của màn Đăng ký, nút xanh lá và cam của màn Đăng nhập (`EmailVerifySpec`, 500 × 388). Gmail lúc đăng ký
+chỉ hiện bản đã che. GỬI MÃ đếm ngược "GỬI LẠI (42)"; sáu ô số, gõ đủ thì tự gửi, sai thì xoá để gõ lại. Không đổi được Gmail ở
+đây: dòng cuối nhắc liên hệ quản trị viên; chỉ nhắc thì thêm Để sau. Xong thì màn Đăng nhập tự đăng nhập lại. Mock: `login-verify`,
+`login-verify-remind`.

@@ -34,6 +34,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/BagDialogTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/DonateButtonTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/DonateWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/EmailVerifyDialogTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleBubbleViewTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleDialogLayoutTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BattleFlowTests.cs" />

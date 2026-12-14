@@ -124,7 +124,7 @@ fn web_form(user: &str) -> Value {
         "confirm": "secret1",
         "fullName": "Nguyễn Văn An",
         "birthday": "2000-01-15",
-        "email": "nguyenvanan@gmail.com",
+        "email": gmail(user.trim()),
     })
 }
 
@@ -179,7 +179,7 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     let a = store.find_account(&user).await.unwrap().unwrap();
     assert_eq!(
         (a.full_name.as_str(), a.email.as_str()),
-        ("Nguyễn Văn An", "nguyenvanan@gmail.com")
+        ("Nguyễn Văn An", gmail(&user).as_str())
     );
     // Ngày đăng ký được ghi; chưa vào game nên chưa tính người vào game.
     assert_eq!(signups(store.as_ref()).await, (before.0 + 1, before.1));
@@ -187,6 +187,12 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     assert_eq!(signups(store.as_ref()).await, (before.0 + 1, before.1 + 1));
 
     // Trùng tên (khác hoa thường): 409, câu của game, ô tên.
+    // Mỗi Gmail một nick: tên khác, Gmail cũ (thêm dấu chấm) thì báo ở ô email.
+    let mut same = web_form(&format!("khac_{tag}"));
+    same["email"] = json!(gmail(&user).replacen("web", "w.eb", 1));
+    let r = register(web, "", &same).await;
+    assert_eq!(r.status, 400, "{}", r.body);
+    assert_eq!(r.body["details"]["field"], "email");
     let r = register(web, "", &web_form(&user.to_uppercase())).await;
     assert_eq!(
         (r.status, r.error(), r.field()),
@@ -598,7 +604,7 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
         json!({
             "username": user,
             "fullName": "Nguyễn Văn An",
-            "email": "nguyenvanan@gmail.com",
+            "email": gmail(&user),
             "birthday": "2000-01-15",
             "character": null,
         })

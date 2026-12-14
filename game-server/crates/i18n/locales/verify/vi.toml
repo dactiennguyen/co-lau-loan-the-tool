@@ -1,0 +1,20 @@
+# Xác minh Gmail (docs/rules/verify.md). Lỗi: core::verify::VerifyError; báo: VerifyNotice; thư: VerifyMail.
+# [project đặt] game gốc không có.
+[verify]
+off = "Không cần xác minh Gmail nữa, hãy đăng nhập lại"
+login_again = "Hãy đăng nhập lại rồi nhập mã"
+gmail_used = "Gmail này đã xác minh cho tài khoản khác, hãy liên hệ quản trị viên"
+too_many_sends = "Đã gửi quá nhiều mã, hãy thử lại sau %{minutes} phút"
+no_gmail = "Tài khoản chưa có Gmail, hãy liên hệ quản trị viên"
+email_off = "Hãy bật Gửi email (Hệ thống › Gửi email) trước rồi mới bật xác minh"
+out_of_range = "%{field} phải từ %{min} đến %{max}"
+need_verify = "Tài khoản chưa xác minh Gmail. Hãy cập nhật bản game mới nhất rồi đăng nhập lại để xác minh."
+code_sent = "Đã gửi mã tới %{email}.\nKhông thấy thư thì xem cả mục Thư rác."
+done = "Đã xác minh Gmail"
+
+[verify.mail]
+subject = "Mã xác minh Gmail Anh Hùng Loạn Thế"
+heading = "Xác minh Gmail"
+intro = "Mã xác minh Gmail cho tài khoản game của bạn là:"
+expires = "Mã dùng được trong %{minutes} phút và chỉ dùng một lần. Nhập mã này trong game để xác minh tài khoản."
+ignore = "Nếu bạn không chơi Anh Hùng Loạn Thế, hãy bỏ qua thư này và đừng đưa mã cho ai."

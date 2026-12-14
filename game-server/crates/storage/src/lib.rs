@@ -43,7 +43,9 @@ pub use donate::{
     vn_day_of, AccountMatch, DonateStore, DonationDay, DonationFilter, DonationSet, DonationTotals,
     Donor, MilestoneGrant, NewDonation, WalletCredit, WebhookKeyRow, GIFTED,
 };
-pub use email::{EmailSettingsRow, EmailStore};
+pub use email::{
+    EmailSettingsRow, EmailStore, VerifiedGmail, VerifyCounts, VerifySaved, VerifySettingsRow,
+};
 pub use friends::FriendStore;
 pub use game_core::model::name_key;
 pub use gift::{

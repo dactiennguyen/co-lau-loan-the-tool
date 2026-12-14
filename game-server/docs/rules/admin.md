@@ -45,7 +45,7 @@ Không ghi mật khẩu quản trị vào file trong repo, README hay ảnh ch�
 - Mật khẩu băm PBKDF2-SHA256, muối 16 byte, 210.000 vòng (chuỗi `pbkdf2_sha256$<vòng>$<muối>$<băm>` giữ số vòng nên đổi số vòng sau này không làm hỏng mật khẩu cũ), băm trong `spawn_blocking` dùng chung semaphore với đăng nhập game, so trong thời gian hằng (`subtle`). Không có tài khoản thì vẫn băm một chuỗi giả cùng số vòng, để thời gian trả lời không lộ tên nào có thật.
 - Sai tên hay sai mật khẩu đều 401 `Sai tên đăng nhập hoặc mật khẩu`; tài khoản bị khoá (mật khẩu đúng) 401 `Tài khoản quản trị đã bị khoá`. Sai 5 lần trong 60 giây **với cùng một tên** (đăng nhập hay mật khẩu cũ khi đổi mật khẩu) thì tên đó bị chặn tới khi lần sai đầu tiên qua 60 giây (429); tên khác không bị ảnh hưởng. Cộng giới hạn tần suất chung ở dưới.
 - **Chống CSRF**: request có dữ liệu đi bằng header `Authorization: Bearer` (trang khác không gửi kèm được), không còn header `X-Admin`. Cookie refresh token `SameSite=Strict` và chỉ gửi tới `/auth`; trang khác có làm trình duyệt gọi `/auth/refresh` cũng không đọc được token trả về (không bật CORS).
-- Không bao giờ ghi access token, refresh token, mật khẩu, băm mật khẩu vào log, lịch sử thao tác hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, email **che** (giữ 2 ký tự đầu và đuôi: `ng*********@gmail.com`; tài khoản cũ còn số điện thoại thì giữ 3 số cuối), cờ khoá.
+- Không bao giờ ghi access token, refresh token, mật khẩu, băm mật khẩu vào log, lịch sử thao tác hay JSON trả về. Tài khoản chỉ trả tên đăng nhập, họ tên, ngày sinh, email **che** (giữ 2 ký tự đầu và đuôi: `ng*********@gmail.com`; tài khoản cũ còn số điện thoại thì giữ 3 số cuối), lúc xác minh Gmail, cờ khoá. Gmail đầy đủ chỉ có ở `/accounts/{username}/email-verify`, cần quyền Lệnh ([Xác minh Gmail](#xác-minh-gmail)).
 - Giới hạn: thân request tối đa 64 KB (quá thì 413 `Thân request quá lớn (tối đa 64 KB)`); cả API khoảng 20 request/giây, dồn tối đa 40 (thùng token chung; phần tĩnh không tính). Quá thì 429.
 - Không bật CORS. Khi phát triển, Vite chuyển `/api/v1/admin` và `/swagger` sang game-server; khi chạy thật cùng gốc.
 - Mọi phản hồi của cổng admin có `Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`. `Cache-Control: no-cache` cho mọi thứ trừ `/assets/*` (Vite gắn hash vào tên file): `public, max-age=31536000, immutable`.
@@ -245,6 +245,22 @@ thử ([recover.md](recover.md#cấu-hình-trang-quản-trị)).
 
 Lịch sử thao tác: `email.settings` (`request.apiKey` là `keep`, `clear`, `invalid` hay `{hint}`: không ghi key) và
 `email.test` (`{to}`).
+
+## Xác minh Gmail
+
+Menu Hệ thống → Xác minh Gmail (chỉ Super admin, quyền `accounts`): luật hỏi mã lúc đăng nhập game ([verify.md](verify.md)), tra
+và đánh dấu một tài khoản.
+
+| | Request | `data` |
+|---|---|---|
+| `GET /email-verify` | | `{rules, bounds, active, emailActive, verified, accounts, stuck, updatedAt, updatedBy}`; `stuck` là số tài khoản không tự xác minh được ([verify.md](verify.md#gmail-nào-được-nhận)); `bounds` là ngưỡng `[ít nhất, nhiều nhất]` của từng ô số; `active` = công tắc bật và Gửi email đang chạy |
+| `PUT /email-verify` | `rules` đủ ô | như trên; 400 khi số ngoài ngưỡng hay bật lúc Gửi email chưa chạy |
+| `GET /accounts/{username}/email-verify` | | `{username, email, emailVerifiedAt, characterId, characterName}`: Gmail **đầy đủ**, nên cần quyền Lệnh (`commands.edit`) dù chỉ xem; tra được tài khoản chưa có nhân vật |
+| `POST /accounts/{username}/email-verify` | `{verified}` | như trên; quyền Lệnh |
+| `POST /accounts/{username}/email` | `{email}` | như trên; quyền Lệnh. Đổi Gmail, bỏ dấu đã xác minh; 400 khi không phải Gmail hợp lệ hay Gmail nick khác đang dùng |
+
+Tab Tài khoản của trang người chơi dùng ba lệnh sau: có quyền Lệnh thì thấy Gmail đầy đủ, nút đổi Gmail và nút đánh dấu, chỉ xem thì Gmail che.
+Lịch sử thao tác: `email_verify.settings`, `account.email_verify` (không ghi Gmail), `account.email` (`{from, to}` đã che).
 
 ## Số liệu vận hành
 

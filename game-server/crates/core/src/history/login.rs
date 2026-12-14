@@ -55,6 +55,8 @@ pub enum LoginResult {
     Wrong,
     /// Đúng mật khẩu nhưng tài khoản đang khoá.
     Locked,
+    /// Đúng mật khẩu nhưng chưa xác minh Gmail (docs/rules/verify.md).
+    Unverified,
     /// Lỗi database hay băm.
     ServerError,
     /// Hello với giao thức cũ hơn server ("Phiên bản game đã cũ").
@@ -75,6 +77,7 @@ impl LoginResult {
             Self::Empty => "empty",
             Self::Wrong => "wrong",
             Self::Locked => "locked",
+            Self::Unverified => "unverified",
             Self::ServerError => "server_error",
             Self::OldClient => "old_client",
             Self::BadProtocol => "bad_protocol",
@@ -94,6 +97,7 @@ impl Msg for LoginResult {
             Self::Empty => "admin.text.login_result.empty",
             Self::Wrong => "admin.text.login_result.wrong",
             Self::Locked => "admin.text.login_result.locked",
+            Self::Unverified => "admin.text.login_result.unverified",
             Self::ServerError => "admin.text.login_result.server_error",
             Self::OldClient => "admin.text.login_result.old_client",
             Self::BadProtocol => "admin.text.login_result.bad_protocol",

@@ -164,6 +164,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<game_core::device::DeviceFlag>(&mut v);
     each::<game_core::recover::RecoverError>(&mut v);
     each::<game_core::recover::RecoverMail>(&mut v);
+    each::<game_core::verify::VerifyError>(&mut v);
+    each::<game_core::verify::VerifyNotice>(&mut v);
+    each::<game_core::verify::VerifyMail>(&mut v);
     each::<game_core::device::Platform>(&mut v);
     v.extend(Stat::ALL.map(|s| Box::new(s) as Box<dyn Msg>));
     v.extend(Stat::ALL.map(|s| Box::new(StatLower(s)) as Box<dyn Msg>));

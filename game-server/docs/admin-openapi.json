@@ -14,6 +14,300 @@
     }
   ],
   "paths": {
+    "/accounts/{username}/email": {
+      "post": {
+        "tags": [
+          "Tài khoản"
+        ],
+        "summary": "Đổi Gmail của tài khoản (người chơi không tự đổi được). Dấu đã xác minh bị bỏ, mã đã gửi tới Gmail cũ hết dùng.",
+        "operationId": "account_email",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "Tên đăng nhập (không phân biệt hoa thường)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountEmailReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AccountVerifyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Không phải Gmail hợp lệ, Gmail nick khác đang dùng",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/accounts/{username}/email-verify": {
+      "get": {
+        "tags": [
+          "Tài khoản"
+        ],
+        "summary": "Tra một tài khoản game (kể cả chưa tạo nhân vật): Gmail và dấu đã xác minh.",
+        "operationId": "account_get",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "Tên đăng nhập (không phân biệt hoa thường)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AccountVerifyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tài khoản"
+        ],
+        "summary": "Đánh dấu tài khoản đã hay chưa xác minh Gmail. Không xét giới hạn số tài khoản mỗi hòm; không đẩy người chơi ra.",
+        "operationId": "account_set",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "description": "Tên đăng nhập (không phân biệt hoa thường)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountVerifyReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_AccountVerifyOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có tài khoản",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/accounts/{username}/lock": {
       "post": {
         "tags": [
@@ -5985,6 +6279,156 @@
           },
           "400": {
             "description": "Chưa có key, địa chỉ sai, Resend từ chối (`details.resend`: lời Resend trả)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/email-verify": {
+      "get": {
+        "tags": [
+          "Hệ thống"
+        ],
+        "summary": "Luật xác minh Gmail đang dùng.",
+        "operationId": "get",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_VerifySettingsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Hệ thống"
+        ],
+        "summary": "Lưu luật; có hiệu lực ngay với lần đăng nhập sau, người đang chơi không bị đẩy ra.",
+        "operationId": "set",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyRulesDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_VerifySettingsOut"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Số ngoài ngưỡng, bật khi Gửi email chưa chạy",
             "content": {
               "application/json": {
                 "schema": {
@@ -12881,35 +13325,45 @@
         },
         "additionalProperties": false
       },
+      "AccountEmailReq": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "nguyenvanan@gmail.com"
+          }
+        },
+        "additionalProperties": false
+      },
       "AccountOut": {
         "type": "object",
         "required": [
+          "id",
           "username",
-          "fullName",
-          "birthDate",
-          "email",
-          "locked"
+          "locked",
+          "createdAt",
+          "passwordChangedAt",
+          "sessions",
+          "me",
+          "role",
+          "roleName",
+          "perms"
         ],
         "properties": {
-          "birthDate": {
-            "type": "string"
+          "createdAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           },
-          "email": {
-            "type": "string"
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
           },
-          "fullName": {
-            "type": "string"
-          },
-          "lockReason": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "locked": {
-            "type": "boolean"
-          },
-          "lockedUntil": {
+          "lastLoginAt": {
             "type": [
               "integer",
               "null"
@@ -12917,10 +13371,95 @@
             "format": "int64",
             "minimum": 0
           },
+          "locked": {
+            "type": "boolean"
+          },
+          "me": {
+            "type": "boolean",
+            "description": "Tài khoản của người đang gọi."
+          },
+          "passwordChangedAt": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "perms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Quyền thật (Super admin: mọi quyền; Admin thường: các quyền đã tích, Sửa kéo theo Xem)."
+          },
+          "role": {
+            "type": "string",
+            "description": "Loại tài khoản: `super` Super admin, `admin` Admin thường.",
+            "example": "admin"
+          },
+          "roleName": {
+            "type": "string",
+            "example": "Admin thường"
+          },
+          "sessions": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số lần đăng nhập còn sống (refresh token chưa hết hạn).",
+            "minimum": 0
+          },
           "username": {
             "type": "string"
           }
         }
+      },
+      "AccountVerifyOut": {
+        "type": "object",
+        "required": [
+          "username",
+          "email"
+        ],
+        "properties": {
+          "characterId": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Nhân vật của tài khoản; `null`: chưa tạo."
+          },
+          "characterName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "email": {
+            "type": "string"
+          },
+          "emailVerifiedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "ms Unix; `null`: chưa xác minh.",
+            "minimum": 0
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
+      "AccountVerifyReq": {
+        "type": "object",
+        "required": [
+          "verified"
+        ],
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "description": "`true`: coi như đã xác minh; `false`: bỏ dấu, lần đăng nhập sau bị hỏi lại."
+          }
+        },
+        "additionalProperties": false
       },
       "ActionGroupOut": {
         "type": "object",
@@ -13935,6 +14474,80 @@
                 "type": "integer",
                 "format": "int64",
                 "description": "Số lần đăng nhập còn sống (refresh token chưa hết hạn).",
+                "minimum": 0
+              },
+              "username": {
+                "type": "string"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_AccountVerifyOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "username",
+              "email"
+            ],
+            "properties": {
+              "characterId": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "Nhân vật của tài khoản; `null`: chưa tạo."
+              },
+              "characterName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": "string"
+              },
+              "emailVerifiedAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "ms Unix; `null`: chưa xác minh.",
                 "minimum": 0
               },
               "username": {
@@ -16750,7 +17363,7 @@
                     "type": "null"
                   },
                   {
-                    "$ref": "#/components/schemas/AccountOut"
+                    "$ref": "#/components/schemas/PlayerAccountOut"
                   }
                 ]
               },
@@ -19590,7 +20203,7 @@
             ],
             "properties": {
               "account": {
-                "$ref": "#/components/schemas/AccountOut"
+                "$ref": "#/components/schemas/PlayerAccountOut"
               },
               "bag": {
                 "type": "array",
@@ -22387,6 +23000,101 @@
                 "stepText": {
                   "type": "string"
                 }
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
+      "ApiResponse_VerifySettingsOut": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "rules",
+              "bounds",
+              "active",
+              "emailActive",
+              "verified",
+              "accounts",
+              "stuck"
+            ],
+            "properties": {
+              "accounts": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "active": {
+                "type": "boolean",
+                "description": "Đang hỏi người chơi thật: công tắc bật và Gửi email đang chạy."
+              },
+              "bounds": {
+                "$ref": "#/components/schemas/VerifyBounds"
+              },
+              "emailActive": {
+                "type": "boolean",
+                "description": "Gửi email đang chạy (`/email-settings`); chưa chạy thì không bật được."
+              },
+              "rules": {
+                "$ref": "#/components/schemas/VerifyRulesDto"
+              },
+              "stuck": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Chưa xác minh và không tự xác minh được với giới hạn đang lưu: không có Gmail, hay chung Gmail với nick khác. Cần\nquản trị viên đổi Gmail hay đánh dấu tay.",
+                "minimum": 0
+              },
+              "updatedAt": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "minimum": 0
+              },
+              "updatedBy": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "verified": {
+                "type": "integer",
+                "format": "int64",
+                "description": "Số tài khoản đã xác minh trên tổng số.",
+                "minimum": 0
               }
             }
           },
@@ -27051,7 +27759,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/AccountOut"
+                "$ref": "#/components/schemas/PlayerAccountOut"
               }
             ]
           },
@@ -28364,6 +29072,57 @@
           "worn"
         ]
       },
+      "PlayerAccountOut": {
+        "type": "object",
+        "required": [
+          "username",
+          "fullName",
+          "birthDate",
+          "email",
+          "locked"
+        ],
+        "properties": {
+          "birthDate": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "description": "Che (`mask_email`); email đầy đủ ở `GET /accounts/{username}/email-verify` (quyền Lệnh)."
+          },
+          "emailVerifiedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Lúc xác minh Gmail (ms Unix); `null`: chưa.",
+            "minimum": 0
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "lockReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locked": {
+            "type": "boolean"
+          },
+          "lockedUntil": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "username": {
+            "type": "string"
+          }
+        }
+      },
       "PlayerOut": {
         "type": "object",
         "required": [
@@ -28382,7 +29141,7 @@
         ],
         "properties": {
           "account": {
-            "$ref": "#/components/schemas/AccountOut"
+            "$ref": "#/components/schemas/PlayerAccountOut"
           },
           "bag": {
             "type": "array",
@@ -31635,6 +32394,184 @@
               "type": "string"
             },
             "description": "Mỗi lỗi một dòng."
+          }
+        }
+      },
+      "VerifyBounds": {
+        "type": "object",
+        "description": "Ngưỡng `[ít nhất, nhiều nhất]` của một ô số.",
+        "required": [
+          "accountsPerGmail",
+          "resendSecs",
+          "sendsPerHour",
+          "sendsPerIpHour",
+          "wrongMax",
+          "codeMinutes"
+        ],
+        "properties": {
+          "accountsPerGmail": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "codeMinutes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "resendSecs": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "sendsPerHour": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "sendsPerIpHour": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          },
+          "wrongMax": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "VerifyRulesDto": {
+        "type": "object",
+        "description": "Luật xác minh (`core::verify::VerifyRules`).",
+        "required": [
+          "enabled",
+          "required",
+          "accountsPerGmail",
+          "resendSecs",
+          "sendsPerHour",
+          "sendsPerIpHour",
+          "wrongMax",
+          "codeMinutes"
+        ],
+        "properties": {
+          "accountsPerGmail": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Một hòm Gmail xác minh được cho tối đa chừng này tài khoản; 0: không giới hạn.",
+            "minimum": 0
+          },
+          "codeMinutes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Công tắc xác minh."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "`true`: chưa xác minh thì không vào được game; `false`: chỉ nhắc, có nút Để sau."
+          },
+          "resendSecs": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "sendsPerHour": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          },
+          "sendsPerIpHour": {
+            "type": "integer",
+            "format": "int32",
+            "description": "0: không giới hạn.",
+            "minimum": 0
+          },
+          "wrongMax": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "VerifySettingsOut": {
+        "type": "object",
+        "required": [
+          "rules",
+          "bounds",
+          "active",
+          "emailActive",
+          "verified",
+          "accounts",
+          "stuck"
+        ],
+        "properties": {
+          "accounts": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "active": {
+            "type": "boolean",
+            "description": "Đang hỏi người chơi thật: công tắc bật và Gửi email đang chạy."
+          },
+          "bounds": {
+            "$ref": "#/components/schemas/VerifyBounds"
+          },
+          "emailActive": {
+            "type": "boolean",
+            "description": "Gửi email đang chạy (`/email-settings`); chưa chạy thì không bật được."
+          },
+          "rules": {
+            "$ref": "#/components/schemas/VerifyRulesDto"
+          },
+          "stuck": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Chưa xác minh và không tự xác minh được với giới hạn đang lưu: không có Gmail, hay chung Gmail với nick khác. Cần\nquản trị viên đổi Gmail hay đánh dấu tay.",
+            "minimum": 0
+          },
+          "updatedAt": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "minimum": 0
+          },
+          "updatedBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verified": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Số tài khoản đã xác minh trên tổng số.",
+            "minimum": 0
           }
         }
       },
