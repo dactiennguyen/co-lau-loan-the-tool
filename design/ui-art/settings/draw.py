@@ -78,4 +78,5 @@ def main():
     Pill(600, 40).fill([(0, ACCENT), (1, ACCENT)]).fill(BODY, 2.5).band("ffffff", 2.5, 6, 0.5).save("ui/gift_bar_fill.png")
 
 
-main()
+if __name__ == "__main__":
+    main()
