@@ -1543,7 +1543,8 @@ async fn gift_batches_are_created_listed_exported_and_disabled() {
         &batch.template,
         id,
         1,
-        game_core::common::time::now_ms(),
+        // Giờ cố định: lô mẫu hết hạn 28/02/2027.
+        game_core::common::time::vn_date_minute("2026-11-30 12:00").unwrap(),
         game_i18n::translate_vi(),
     )
     .unwrap()
