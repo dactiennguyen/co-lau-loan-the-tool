@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "green",
+ "refs": [
+  "unclassified/i-market",
+  "unclassified/i-char",
+  "unclassified/i-clan",
+  "unclassified/i-rank",
+  "unclassified/i-forge",
+  "unclassified/i-chest-1"
+ ],
+ "cells": [
+  {
+   "name": "Chợ trời A",
+   "desc": "OPEN-AIR STREET MARKET where players sell gear: one big square red cloth canopy with gold edge and a scalloped hem, held by two thick bamboo poles; under it a low wooden table, on it three big goods side by side: a round red potion bottle, a steel sword standing upright, a gold coin pile; the whole is as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Chợ trời B",
+   "desc": "OPEN-AIR STREET MARKET: a small wooden market stall seen from the front, a little from the left, broad red and cream striped awning with scalloped edge, wooden counter with three big goods: a steel helmet, a red potion bottle, a pile of gold coins; the whole is as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Chợ trời C",
+   "desc": "OPEN-AIR STREET MARKET: a wooden two-wheeled street-vendor cart seen from the front left, one big wheel visible, a red cloth roof with gold edge on two posts, the cart loaded with three big goods: a teal jar, a red cloth bundle, a sword hilt sticking out; the whole is as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Chợ trời D",
+   "desc": "OPEN-AIR STREET MARKET: the red oiled-paper parasol of picture 1 of in.png, upright and wide, over a low wooden table covered by a cream cloth; on the table three big goods in a row: a red potion bottle, a teal jar, a pile of gold coins; the whole is as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Chợ trời E",
+   "desc": "OPEN-AIR STREET MARKET: a cheerful street seller behind his table: the chibi head and shoulders of a man in a conical straw hat and a brown tunic, behind a low wooden counter with a red potion bottle on the left and a pile of gold coins on the right, a red and cream striped awning above him; the whole is as tall as it is wide and fills the square"
+  },
+  {
+   "name": "Chợ trời F",
+   "desc": "OPEN-AIR STREET MARKET: two stalls close together, the left one in front with a red and cream striped awning, the right one half hidden behind it with a blue and cream striped awning, each with a wooden counter, one teal jar on the left counter and a pile of gold coins on the right counter; the whole is as tall as it is wide and fills the square"
+  }
+ ]
+}
