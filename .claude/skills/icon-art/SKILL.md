@@ -32,7 +32,8 @@ Chủ game đã chê lần lượt các bộ dưới đây. Icon mới phải tr
 cả tấm với [tay_prompt.txt](../../../design/icon-art/tay_prompt.txt): giữ nguyên ô, dáng, tư thế, chỉ đổi cách tô. Nét mực nâu đen đậm nhạt, mỗi
 phần **hai tông phẳng** có ranh giới rõ, không gradient, không bóng, không đốm sáng; vàng là vàng đất; bỏ đinh tán và viền vàng thứ hai.
 Ghép tấm `in.png` từ `icon.pieces(...)` như mỗi ô 390 px trên nền tách, đổi danh sách món và số lượng trong prompt. `tay.py` chỉnh màu cuối và
-chép vào game. Đã thử kiểu màu bột nhiều bước: ở 80 px nhìn đục, không dùng. Icon mới của menu hay HUD phải qua bước này để đồng tay.
+chép vào game. Màu Codex trả về theo prompt này bị trầm trên nền menu trắng xanh (chủ game chê "chưa tươi"): `fresh()` trong `tay.py` nâng
+từng màu riêng, độ rực không vượt icon gốc. Nâng đều mọi màu thì hỏng: vàng ngả chanh, đỏ cháy thành cam neon, xanh vẫn xỉn. Đã thử kiểu màu bột nhiều bước: ở 80 px nhìn đục, không dùng. Icon mới của menu hay HUD phải qua bước này để đồng tay.
 
 **Nút tròn: học từ nút gốc rồi mới vẽ.** Đã hỏng: ký hiệu mập trên đế phẳng, vector như biển báo, 12 phong cách lạ, nhân vật và quái trong
 nút ("vẽ icon mà"), tranh kỹ năng bo tròn, kiếm nạm ngọc. Chủ game muốn "vẽ tựa assets của game". Đặt hình mới cạnh `a04`, `btn_jump`, `a10`,
