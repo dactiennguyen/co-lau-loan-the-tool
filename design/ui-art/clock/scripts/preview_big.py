@@ -7,7 +7,6 @@ from PIL import Image, ImageDraw
 D = Path(__file__).resolve().parents[1]
 GA = D.parents[2] / 'games/Assets/GameAssets/unclassified'
 BOX = json.loads((D / 'out/boxes.json').read_text())
-BOX['old'] = [-39, -46.7, 78, 79]
 
 
 def scene(path, unit, top):
@@ -25,7 +24,7 @@ def scene(path, unit, top):
 
 def put(bg, u, c, job):
     im = bg.copy()
-    p = Image.open(GA / 'mb_clock_plate.png' if job == 'old' else D / f'out/{job}.png').convert('RGBA')
+    p = Image.open(D / f'out/{job}.png').convert('RGBA')
     x, y, w, h = BOX[job]
     im.alpha_composite(p.resize((round(w * u), round(h * u)), Image.BILINEAR), (round(c[0] + x * u), max(0, round(c[1] + y * u))))
     sheet = Image.open(GA / 'mb_digits.png').convert('RGBA')

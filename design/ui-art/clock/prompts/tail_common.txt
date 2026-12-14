@@ -1,9 +1,0 @@
-in.png is a turn-timer plate of a 2D Vietnamese fantasy match-3 mobile RPG on a flat magenta #FF00FF background: a round navy face in a gold ring with two dragons. The owner APPROVED this picture. ref.png shows other original interface pieces of the same game.
-TASK: use the image generation tool in EDIT mode with in.png as the input image, and change ONLY THE TAILS. Same canvas size as in.png.
-KEEP EXACTLY as in in.png: the ring and the round navy face (same centre, diameter, thickness), the flaming pearl, both dragon heads (face, eye, mouth, antlers, whiskers, teal mane), the necks, the claws, the thick golden scaled bodies with their cream belly, the red back fins, all colours, line weights and the hand-inked flat cel shading.
-THE CHANGE: in in.png each tail rises up at the outer side of the body and ends in a teal tuft at the top, next to the mane. Remove those raised tails completely: at the top outer corners, beside and above the bodies, there is now only empty magenta background. Instead the tail now goes DOWN, as described below. The body stays as thick as it is and tapers evenly and naturally into the tail; every part of the dragon connects as one continuous animal, with the red fins continuing along the outer edge and getting smaller toward the tip. The teal tail tuft has the same shape and size as in in.png.
-Perfect left-right mirror symmetry. Nothing reaches lower than 5% of the ring's diameter below the ring, and nothing is wider than the bodies in in.png.
-The inside of the round face stays completely EMPTY flat deep navy, nothing overlaps it. No text, numbers or letters. No drop shadow, no glow, no gloss. The background stays perfectly flat magenta #FF00FF everywhere outside the object, also in the gaps. No magenta or pink in the object. Keep a magenta margin on all four sides.
-Save the result as out.png in the current directory: copy the generated file exactly, do not resize or post-process it.
-
-THE TAIL:

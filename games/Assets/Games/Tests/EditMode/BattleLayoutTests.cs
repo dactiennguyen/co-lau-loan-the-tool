@@ -27,8 +27,8 @@ namespace Games.Tests
             Assert.AreEqual((534, 148), BattleGeometry.Clock(500, 438, 189, 24));
             (int x, int y) = BattleGeometry.Origin(1068, 500, 56);
             (int cx, int cy) = BattleGeometry.Clock(500, x, y, 56);
-            Assert.AreEqual((x - 92 + 39 - 40, BattleGeometry.PanelTop(y) + 92 + 39), (cx, cy));
-            Assert.Less(cx + BattleClockSpec.ArtX + BattleClockSpec.ArtW, x - BattleGeometry.FramePad(1068, 500, 56), "the dragons stay off the board frame");
+            Assert.AreEqual((x - 92 + 39 - 19, BattleGeometry.PanelTop(y) + 92 + 39), (cx, cy));
+            Assert.Less(cx + BattleClockSpec.ArtX + BattleClockSpec.ArtW, x - BattleGeometry.FramePad(1068, 500, 56), "the clock art stays off the board frame");
         }
 
         [Test]

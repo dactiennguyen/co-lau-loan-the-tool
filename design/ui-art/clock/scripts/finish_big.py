@@ -10,7 +10,7 @@ D = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(D / 'scripts'))
 sys.path.insert(0, str(D.parent / 'gift/scripts'))
 from fx import key2, arr, resize  # noqa: E402
-from prep_big import CENTRE, SIZE  # noqa: E402
+from prep_blank import CENTRE, SIZE  # noqa: E402
 
 PX = 3
 FACE_UNITS = 51.2     # navy face width of the chosen plate inside the 60.25 ring
