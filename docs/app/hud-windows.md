@@ -569,9 +569,9 @@ Kết quả: 3 tab ở 260 và 240: Chính (30, 55), Phụ (89, 48), Đấu trư
 
 ### Còn mở (khung nhân vật)
 
-- Dòng chữ tên: `sqv.a(sqd, 15)` (0x1d05888) trả `round(15 + v − 4)`, `v` = `sqv.a(sqd)` (0x1d06070) đọc số đo của BitmapFont,
-  chưa giả lập được (cần dữ liệu phông). Remake giữ tâm dòng ở y + 11 (`HudInfoSpec.Open.NameText`). Tiếp: giả lập 0x1d06070 với
-  `msdf/chelthm.fnt` đã nạp.
+- Dòng chữ tên: `sqv.a(sqd, 15)` (0x1d05888) trả `round(15 + v − 4)`, `v` = `sqv.a(sqd)` (0x1d06070) = −5,25
+  với chelthm 14 (đã giải 14/12, [chữ máu khung bên](battle-screen.md#chữ-máu-khung-bên)). Lệnh vẽ hạ thêm 4, nên tâm chữ ở y màn hình
+  15 = khung y 4 + 11 (`add w8, w20, 0xb` 0x1d03280): đúng chỗ remake đang đặt (`HudInfoSpec.Open.NameText`).
 - Thanh trễ HP: luật đã đọc ([sửa bước 4](#hud-bản-đồ-sửa-bước-4)); nhịp gọi `squ.a()` chưa giải hết: `sql.d3` gọi nó cho mục tiêu,
   `sqir.e_` (tick 40 ms) gọi một hàm void của `sqir.U` (`sql`) ở 0xf1c31c…0xf1c3a0 mà jtrace chưa ra tên. Remake bước theo tick 40 ms.
 - Mép mềm của vòng tròn (1 điểm ảnh FrameBuffer, k = `sqk.c()`): remake dùng `Mask` với ảnh tròn, mép cứng hơn.

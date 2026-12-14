@@ -96,7 +96,7 @@ Tables in `battle-fighters.md` count `A()` steps. The remake uses `StepPacer` an
 - **Coordinates.**
   - The `sql` wrapper (`com.mh.sql`) is y-down with a top-left origin.
   - scene2d/libGDX is y-up: `top = 500 − y − h` on the 1068×500 stage.
-  - `sqd.a` text draws at y − 4.
+  - `sqd.a` text draws at y − 4 in libGDX y-up. The `sql` overloads compute `H − y − 4`, so on screen (y-down) the text sits 4 **lower**. The `− 4` in `sqv.a(sqd, F)` only cancels that: the digit centre lands on F (within about 1 unit on the phone). Missing this put the battle HP number 4 units too high (14/12).
 - **Anchors** (J2ME style):
   - 0 = top-left
   - 1 = horizontal centre

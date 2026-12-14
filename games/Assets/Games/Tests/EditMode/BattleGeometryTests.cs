@@ -55,6 +55,7 @@ namespace Games.Tests
             Assert.AreEqual("900/1000", BattleGeometry.HpText(900, 1000), "o.sqh.a(JJ) 0x1cbeef4: hp + \"/\" + max");
             Assert.AreEqual("0/1000", BattleGeometry.HpText(-5, 1000), "o.sqa.a5 Math.max 0x1c95914");
             Assert.AreEqual(103, BattleLayoutSpec.Side.HpTextX, "draw x = panel x + 103 (0x1c95d84)");
+            Assert.AreEqual(37, BattleLayoutSpec.Side.HpTextMid, "số máu nằm giữa thanh: công thức y + 38 (sqv.a 0x1d05888, sqd.a 0x6ca8fc), máy thật ~36,8");
         }
 
         [Test]
