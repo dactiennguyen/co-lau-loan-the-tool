@@ -40,10 +40,11 @@ def fix(key, im):
     return image(a)
 
 
-def fresh(im):
+def fresh(im, blue_turn=10):
     """Livelier colours on the pale menu panel, each paint its own way: red goes deeper and clearer (not neon orange), gold stays
     warm (not lemon), blue and green gain the most. Ink, greys, whites and skin stay. Chroma is held under what the game's own
-    icons reach, so no channel burns out."""
+    icons reach, so no channel burns out.
+    blue_turn: degrees towards royal blue; 0 for pale blue clouds, which turn lilac otherwise."""
     a = np.asarray(im.convert('RGBA')).astype(float)
     l = color.rgb2lab(a[..., :3] / 255)
     li, c, h = l[..., 0].copy(), np.hypot(l[..., 1], l[..., 2]), np.degrees(np.arctan2(l[..., 2], l[..., 1])) % 360
@@ -58,7 +59,7 @@ def fresh(im):
     lift = np.sin(np.pi * np.clip(li / 100, 0, 1))
     c2 = c * (1 + 0.16 * red + 0.14 * gold + 0.42 * blue + 0.2 * green)
     c2 = np.where(c2 > 60, 60 + 14 * np.tanh((c2 - 60) / 14), c2)
-    h2 = np.radians(h - 4 * red + 10 * blue)
+    h2 = np.radians(h - 4 * red + blue_turn * blue)
     l[..., 0] += lift * (2 * body + 1.5 * red + 5 * gold + 3 * blue + 4 * green)
     l[..., 1], l[..., 2] = c2 * np.cos(h2), c2 * np.sin(h2)
     a[..., :3] = np.clip(color.lab2rgb(l) * 255, 0, 255)

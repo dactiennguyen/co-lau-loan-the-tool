@@ -2,5 +2,6 @@ raw/
 __pycache__/
 out/*
 !out/form_gong.png
+!out/gong_short.png
 !out/gong.png
 !out/boxes.json

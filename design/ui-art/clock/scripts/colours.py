@@ -4,6 +4,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from preview_big import BOX, D, GA, scene
+sys.path.insert(0, str(D.parents[1] / 'icon-art'))
+from tay import fresh  # noqa: E402
+
+JOB = 'gong_short'
 
 # name: (face, inner shade, digit ramp ink -> shadow -> middle -> light; None = the game's own sheet)
 SETS = [
@@ -13,27 +17,27 @@ SETS = [
     ('Nâu gỗ, số vàng', ('5A3020', '43210F'), ('2A1208', 'C9822B', 'FFD564', 'FFF1B8')),
     ('Đỏ son, số vàng', ('A62A26', '821C1C'), ('3D0C0C', 'D98E2B', 'FFDC70', 'FFF6CF')),
     ('Giấy kem, số nâu đỏ', ('FBEFD0', 'E8D2A0'), ('4A1A10', '7A2A18', '9C3A20', 'BE5A34')),
-    ('Xanh ngọc, số trắng', ('1F7A74', '155C5A'), None),
+    ('Xanh ngọc, số trắng', ('1E9488', '14726F'), None),
     ('Đen than, số vàng', ('2B2730', '1C1920'), ('1A1010', 'C98228', 'FFD25E', 'FFF2BE')),
 ]
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
 
 def plate(face):
-    im = Image.open(D / 'out/form_gong.png').convert('RGBA')
+    im = Image.open(D / f'out/{JOB}.png').convert('RGBA')
     if not face:
-        return im
+        return fresh(im, 5)
     a = np.asarray(im).astype(float).copy()
-    cx, cy = -BOX['form_gong'][0] * 3, -BOX['form_gong'][1] * 3
+    cx, cy = -BOX[JOB][0] * 3, -BOX[JOB][1] * 3
     yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
     r = np.hypot(xx + .5 - cx, yy + .5 - cy)
-    navy = rgb('25336B')
+    navy = np.median(a[r < 60][:, :3], axis=0)
     # how much of the pixel is the navy fill: 1 in the face, 0 in the ink line and the gold rim
     t = np.clip((a[..., 2] - a[..., 0] + 7) / 75, 0, 1) * (r < 82)
     hi, lo = rgb(face[0]), rgb(face[1])
     k = np.clip(r - 67.5, 0, 1)[..., None]  # a flat darker rim inside the gong, cel shading as in the rest of the drawing
     a[..., :3] += ((hi * (1 - k) + lo * k) - navy) * t[..., None]
-    return Image.fromarray(a.round().clip(0, 255).astype(np.uint8), 'RGBA')
+    return fresh(Image.fromarray(a.round().clip(0, 255).astype(np.uint8), 'RGBA'), 5)
 
 
 def digits(ramp):
@@ -51,7 +55,7 @@ def digits(ramp):
 
 def put(bg, u, c, pl, sheet, nums=(2, 9)):
     im = bg.copy()
-    x, y, w, h = BOX['form_gong']
+    x, y, w, h = BOX[JOB]
     im.alpha_composite(pl.resize((round(w * u), round(h * u)), Image.LANCZOS), (round(c[0] + x * u), max(0, round(c[1] + y * u))))
     for i, n in enumerate(nums):
         g = sheet.crop((n * 44, 0, n * 44 + 44, 56)).resize((round(22 * u), round(28 * u)), Image.LANCZOS)

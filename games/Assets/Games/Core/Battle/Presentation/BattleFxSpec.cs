@@ -46,7 +46,7 @@ namespace Games.Core.Battle.Presentation
         public const float DigitCenter = 38.79f;
         public const float CircleY = 46.7f, DigitDrop = -14f;
         // Hình đĩa của remake (chiêng đồng treo giá) rộng hơn đĩa gốc: hộp hình tính từ tâm vòng tròn; vòng và số giữ chỗ của game gốc.
-        public const int ArtX = -51, ArtY = -51, ArtW = 102, ArtH = 86;
+        public const int ArtX = -51, ArtY = -45, ArtW = 102, ArtH = 79;
         public const int DigitCount = 10;
     }
 
