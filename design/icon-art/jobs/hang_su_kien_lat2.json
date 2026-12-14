@@ -1,0 +1,26 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-event",
+  "unclassified/icon10",
+  "unclassified/i-book",
+  "unclassified/i-tiger",
+  "unclassified/i-auto",
+  "unclassified/i-loidai"
+ ],
+ "cells": [
+  {
+   "name": "Chồng nhiều",
+   "desc": "the same two cards as the first icon of in.png (this one object IS to be kept), re-arranged so that the pair is exactly as tall as it is wide: two thick TALL playing cards (each 1.5 times taller than wide) that overlap by half; the back one lies face down, tilted to the left, full red with a warm gold border and one big gold question mark still fully visible; the front one is face up, tilted a little to the right, clean white with a gold border and one big gold star"
+  },
+  {
+   "name": "Thẻ sao lớn",
+   "desc": "the same two cards as the first icon of in.png (this one object IS to be kept), re-arranged into a square outline as tall as it is wide: the white face-up card with one big gold star stands upright in front at the lower right, the full red face-down card with a warm gold border and one big gold question mark stands behind it higher at the upper left, both thick and tall, the question mark fully visible"
+  },
+  {
+   "name": "Xoè hình quạt",
+   "desc": "the same two cards as the first icon of in.png (this one object IS to be kept), fanned out like a V from one shared bottom point, the pair exactly as tall as it is wide: left card full red, face down, warm gold border, one big gold question mark; right card in front, clean white, gold border, one big gold star; both thick and tall, 1.5 times taller than wide"
+  }
+ ]
+}

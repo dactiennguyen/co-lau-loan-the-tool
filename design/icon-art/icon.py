@@ -20,6 +20,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy import ndimage as nd
+from skimage import color
 from cards import GA, card, disc, image, item, load, skill
 from families import F
 
@@ -29,9 +30,16 @@ ROOT = Path(os.environ.get('ROOT', REPO))
 KEYS = {'magenta': (255, 0, 255), 'green': (0, 255, 0)}
 SHEET, COLS, ROWS = (1536, 1024), 3, 2
 STYLE = (REPO / '.claude/skills/art-style/style_prompt.txt').read_text().strip()
-OBJECT_LOOK = """- one THICK, smooth, even, very dark outline around the whole object, about 1/28 of the width of the object, as in in.png, in a dark shade of its own colour; inner lines half as thick, and only where two parts meet;
-- calm inside: each part is one big area with a soft shadow and ONE soft highlight; no rows of small shines, no repeated small lines;
-- natural, slightly muted colours like those of in.png, never neon; the main colour covers about 70 %, plus one or two accents;
+# The common STYLE ("highly saturated", "polished gold", "sparkles") gives neon colours and hard gloss: objects get this text
+# instead, measured on the originals. Only skill pictures use STYLE.
+OBJECT_STYLE = """STYLE: exactly the hand of in.png: an icon drawn and coloured by a human illustrator. One smooth, even, brown-black outline (#180E11) around the object, about 1/30 of its width; a few softer dark-brown inner lines where parts meet. Soft painted shading: a gentle change from light to shadow on every part, the shadow is a deeper, slightly different hue of the same colour, not grey and not brown.
+
+COLOURS, this matters most. Mix them like gouache paint, fresh but natural, from the palette of in.png: full red #D5413A with shadow #942629; warm gold #F7C243, light #F7DF79, shadow #DB903A; clean cool white #F2F6FA, #DBE7EE with blue-grey shadow #8F9AA7; wood brown #AF6E45, #7B4430, #4B2721; parchment cream #F5E4C3, #E2B891; iron grey #8F9AA7, #404151; dusty steel blue #67A9DC, #3F75C2; leaf green #4DA443, #8AD647 in small areas.
+- at most 3 of these colour groups in one icon, one of them covers more than half; next to it a quiet part (white, iron, paper, wood, fur) lets the strong colour speak;
+- neutral daylight: white things are truly white and steel is blue-grey; NO yellow, sepia or brown cast over the picture, not everything tan;
+- this is the look to AVOID, people call it "AI-made": neon or electric colours, cyan glow, royal blue or indigo, orange next to bright blue, lemon-yellow plastic gold, white glossy stripes and mirror shine, rim light, glowing edges, purple shadows, everything equally bright, perfect vector-sticker smoothness."""
+OBJECT_LOOK = """- calm inside: each part is one big area with one soft shadow and at most one small, dim highlight; no rows of shines, no repeated small lines;
+- real things in natural proportions, a little uneven as if drawn by hand; not a toy, no cute face, no baby proportions, no heavy antique ornament;
 """
 SKILL_LOOK = """- one subject with a strong dark outline, the brightest light at its centre, the corners dark and empty; flame, lightning or ice made of 3 to 5 big shapes;
 """
@@ -87,24 +95,24 @@ def prep(job):
     glow = 'glow and light rays are wanted INSIDE the picture' if f['kind'] == 'skill' else 'no glow, no halo, no shadow on the ground'
     if f.get('halo'):
         glow = 'no shadow on the ground'
-    look = SKILL_LOOK if f['kind'] == 'skill' else OBJECT_LOOK
+    look, style = (SKILL_LOOK, STYLE) if f['kind'] == 'skill' else (OBJECT_LOOK, OBJECT_STYLE)
     items = '\n'.join(f'{i + 1}. {c["desc"]}' for i, c in enumerate(j['cells']))
     (d / 'prompt.txt').write_text(f"""Use the image generation tool in EDIT mode on in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
 
-in.png shows, enlarged on a {key} background, original icons of a 2D chibi mobile RPG set in ancient Vietnam. They show how this kind of icon is composed and how much detail it has: {f['view']}.{ground} Do not copy any of these objects.
+in.png shows, enlarged on a {key} background, original icons of a 2D mobile RPG set in ancient Vietnam. They show how this kind of icon is composed and how much detail it has: {f['view']}.{ground} Do not copy any of these objects.
 
 Draw a NEW picture: a sheet with {n} new icon{'s' if n > 1 else ''} of the same kind, on a regular grid of {COLS} columns and {ROWS} rows, filled row by row from the top left; leave unused cells empty. {fill}, far apart from each other, never touching. Every icon keeps the same viewing angle and pose as the originals ({f['view']}).
 
 The {n} icon{'s' if n > 1 else ''}:
 {items}
 
-{STYLE}
+{style}
 
 IT MUST READ IN THE GAME AT {px} PIXELS WIDE. These points win over STYLE:
 - few big clear parts; nothing thinner than 1/40 of the icon; no tiny filigree, no dense pattern, no hair-thin strands;
-- strong contrast between neighbouring parts, deep colours in the shadows, no pale washed-out object;
+- clear light and dark between neighbouring parts, deep shadows, no pale washed-out object;
 {look}- only what the description names: do not add dragons, birds, clouds, scrolls, drum patterns or sparkles to it;
-- {halo}{glow}, no text, no letters, no numbers, no watermark.
+- {halo}{glow}, no text, no letters, no numbers (a question mark only where the description asks for one), no watermark.
 
 The background is {key}, perfectly flat, everywhere outside the icons and also in every gap and hole. Nothing in the icons has that colour.
 """)
@@ -168,25 +176,37 @@ def shrink(im, w, h):
     o = np.stack(ch, -1)
     o[..., :3] /= np.maximum(o[..., 3:], 1) / 255
     o = np.asarray(image(o))
-    rgb = Image.fromarray(o[..., :3]).filter(ImageFilter.UnsharpMask(1.0, 70, 1))
+    rgb = Image.fromarray(o[..., :3]).filter(ImageFilter.UnsharpMask(1.0, 50, 1))
     alpha = np.clip((o[..., 3].astype(float) - 24) * 255 / 200, 0, 255)
     return image(np.dstack([np.asarray(rgb).astype(float), alpha]))
 
 
-def calm(im, target):
-    """Codex colours are louder than those of the game: pull them toward the saturation of the family, by 25 % at most."""
+# The strongest chroma the original icons reach at each Lab hue (about the 97th percentile, all families agree): the limit for new ones.
+LIMIT_HUE = [0, 35, 60, 85, 130, 165, 200, 235, 270, 300, 325, 360]
+LIMIT = [66, 80, 74, 80, 90, 60, 40, 44, 60, 60, 76, 66]
+
+
+def grade(im, strength=1):
+    """Codex colours -> the paint box of the game: chroma bent softly under the limit of its hue, indigo turned to steel blue,
+    the outline to brown-black. strength 1.2 = allowed to be 20 % louder."""
     a = np.asarray(im).astype(float)
-    m = a[..., 3] > 128
-    mx, mn = a[..., :3].max(-1), a[..., :3].min(-1)
-    sat = float(np.median((mx - mn)[m] / np.maximum(mx[m], 1)))
-    k = float(np.clip(target / max(sat, 0.01), 0.75, 1))
-    grey = (a[..., :3] @ [0.299, 0.587, 0.114])[..., None]
-    a[..., :3] = grey + (a[..., :3] - grey) * k
+    L, x, y = np.moveaxis(color.rgb2lab(a[..., :3] / 255), -1, 0)
+    c, h = np.hypot(x, y), np.degrees(np.arctan2(y, x)) % 360
+    h = np.interp(h, [0, 180, 210, 272, 300, 318, 360], [0, 180, 222, 268, 278, 318, 360])
+    top = np.interp(h, LIMIT_HUE, LIMIT) * strength
+    knee = top * 0.7
+    soft = np.where(c > knee, knee + (top - knee) * np.tanh((c - knee) / (top - knee)), c)
+    red = np.clip(1 - np.abs((h - 30 + 180) % 360 - 180) / 30, 0, 1)
+    L, c = L - (c - soft) * 0.4 * red, soft       # a calmer red must not turn pink
+    x, y = c * np.cos(np.radians(h)), c * np.sin(np.radians(h))
+    dark = np.clip((24 - L) / 12, 0, 1) * 0.8
+    x, y = x + (5 - x) * dark, y + (2 - y) * dark
+    a[..., :3] = color.lab2rgb(np.stack([L, x, y], -1)) * 255
     return image(a)
 
 
 def build(pic, cell, f):
-    """One cut picture -> the icon at the size of the game. Per icon in the job: scale, dx, dy, angle, card, disc."""
+    """One cut picture -> the icon at the size of the game. Per icon in the job: scale, dx, dy, angle, card, disc, colour."""
     if f['kind'] == 'skill':
         frame, area = skill()
         s = min(pic.size)
@@ -202,8 +222,7 @@ def build(pic, cell, f):
     bw, bh = f['box']
     k = min(bw / pic.width, bh / pic.height) * cell.get('scale', 1)
     pic = shrink(pic, max(1, round(pic.width * k)), max(1, round(pic.height * k)))
-    if f.get('sat'):
-        pic = calm(pic, cell.get('sat', f['sat']))
+    pic = grade(pic, cell.get('colour', 1))
     n = {'card': 96, 'disc': 88}.get(f['kind'], f.get('size', 88))
     lay = Image.new('RGBA', (n, n))
     x, y = round((n - pic.width) / 2 + cell.get('dx', 0)), round((n - pic.height) / 2 + cell.get('dy', 0))
@@ -225,7 +244,7 @@ def build(pic, cell, f):
 
 def numbers(im, f):
     """The object with the card taken off: width, height, share of the icon %, outline (dark pixels from the edge inward),
-    inner lines (mean edge strength deeper than 4 px x 100), dark 10 %, saturation. Compared with the originals."""
+    inner lines (mean edge strength deeper than 4 px x 100), dark 10 %, median chroma, cold share % (cyan to blue). Compared with the originals."""
     a = np.asarray(im).astype(float)
     if f['kind'] in ('skill', 'disc'):
         return None
@@ -244,7 +263,10 @@ def numbers(im, f):
     if m.sum() < 20:
         return None
     ys, xs = np.where(m)
-    mx, mn = a[..., :3].max(-1), a[..., :3].min(-1)
+    mx = a[..., :3].max(-1)
+    L, x, y = color.rgb2lab(a[m][None, :, :3] / 255)[0].T
+    c, h = np.hypot(x, y), np.degrees(np.arctan2(y, x)) % 360
+    cold = (c > 15) & (L > 22) & (h > 170) & (h < 310)
     light = a[..., :3] @ [0.299, 0.587, 0.114] / 255
     d = nd.distance_transform_edt(m)
     ring = [np.median(light[(d > k) & (d <= k + 1)]) if ((d > k) & (d <= k + 1)).any() else 1 for k in range(6)]
@@ -252,7 +274,7 @@ def numbers(im, f):
     deep = m & (d > 4)
     lines = (np.abs(nd.sobel(light, 0)) + np.abs(nd.sobel(light, 1)))[deep].mean() * 100 if deep.any() else 0
     return (xs.max() - xs.min() + 1, ys.max() - ys.min() + 1, round(m.mean() * 100), round(edge, 1), round(lines),
-            round(np.percentile(mx[m], 10) / 255, 2), round(float(np.median((mx - mn)[m] / np.maximum(mx[m], 1))), 2))
+            round(np.percentile(mx[m], 10) / 255, 2), round(float(np.median(c))), round(100 * cold.mean()))
 
 
 def cut(job, runs):
@@ -275,7 +297,7 @@ def cut(job, runs):
     med = [numbers(r, f) for r in refs]
     if all(med):
         show = lambda name, v: print(f'{name:9}', *(f'{float(x):7.4g}' for x in v))
-        print(f'{"":9}', *(f'{t:>7}' for t in ('rộng', 'cao', '%ô', 'viền', 'nét', 'tối', 'bãohoà')))
+        print(f'{"":9}', *(f'{t:>7}' for t in ('rộng', 'cao', '%ô', 'viền', 'nét', 'tối', 'rực', 'lạnh')))
         show('gốc', np.median(np.array(med), 0))
         for name, row in rows[1:]:
             for i, im in enumerate(row, 1):

@@ -5,13 +5,36 @@ description: Draw any icon of the Unity remake in the common art style (art-styl
 
 # Vẽ icon
 
-> **Đọc skill chung [art-style](../art-style/SKILL.md) trước.** `icon.py` tự chèn câu STYLE của skill đó vào prompt, rồi
-> thêm luật riêng cho icon. Chỗ nào hai bên khác nhau thì theo luật icon: icon nhỏ cần ít chi tiết hơn và màu dịu hơn.
+> **Icon không được nhìn như AI vẽ, nhất là màu** (mục 0). Vì vậy `icon.py` **không** dùng câu STYLE của
+> [art-style](../art-style/SKILL.md) cho icon đồ vật (chỉ dùng cho `kynang`): câu đó đòi "thật bão hoà, vàng bóng, lấp
+> lánh" và chính nó làm icon ra màu AI. Icon dùng `OBJECT_STYLE` trong `icon.py`, viết theo số đo của icon gốc.
 
 Công cụ: `design/icon-art/`, chạy bằng `python3.13`. Ảnh trong game: `games/Assets/GameAssets/` (dưới đây viết GA).
 
 **Xem [examples.png](../../../design/icon-art/examples.png) trước khi vẽ**: mỗi họ có 4 icon gốc cạnh 3 icon vẽ thử. Đó là
 mức cần đạt. Mô tả đã cho ra các hình đó nằm ở `jobs/thu_<họ>.json`.
+
+## 0. Màu và nét: không mang hướng AI
+
+Chủ game đã chê lần lượt bốn bộ của cùng một hàng icon. Icon mới phải tránh cả bốn lỗi:
+
+| Lỗi | Dấu hiệu | Phải là |
+|---|---|---|
+| "hello kitty" | đầu tròn xoe, mắt to, khối như đồ chơi | vật thật, tỉ lệ thật; thú đúng giải phẫu, mặt nghiêm |
+| "cổ trang xấu" | chạm trổ vàng, tua rua, thỏi vàng, đèn cung đình, đỏ sẫm cả bộ | đồ vật đơn giản, ai cũng nhận ra, ít trang trí |
+| "màu hướng AI" | xanh neon, xanh hoàng gia hay chàm, vàng chanh bóng nhựa, cam đặt cạnh xanh rực, vệt bóng trắng cứng, viền sáng, viền ngả tím, mọi chỗ đều chói | bảng màu dưới đây, bóng đổ mềm, nhiều nhất một vệt sáng nhỏ |
+| "màu không tươi" | ám nâu vàng cả ảnh, trắng thành kem | trắng phải trắng, thép xám lam, đỏ và vàng tươi |
+
+Bảng màu đo từ icon gốc, dùng đúng các màu này trong `desc`:
+- đỏ `D5413A`, tối `942629` · vàng `F7C243`, sáng `F7DF79`, tối `DB903A` · lá `4DA443`, `8AD647`
+- lam thép `67A9DC`, `3F75C2` · trắng lạnh `F2F6FA`, `DBE7EE` · xám sắt `8F9AA7`, `404151`
+- gỗ `AF6E45`, `7B4430`, `4B2721` · giấy `F5E4C3`, `E2B891` · viền nâu đen `180E11`
+
+Mỗi icon tối đa 3 nhóm màu, một nhóm chiếm hơn nửa, bên cạnh có mảng lặng (trắng, sắt, giấy, gỗ, lông) cho màu chính nổi.
+Một hàng icon nên xen màu: đỏ, trắng, lam, vàng, lá; đừng để cả hàng cùng đỏ hoặc cùng nâu.
+
+`cut` tự chỉnh màu bằng `grade()`: chặn độ rực của từng sắc ở mức cao nhất mà icon gốc có, kéo chàm về lam thép, kéo
+viền về nâu đen. Nó chỉ sửa màu. Vệt bóng cứng, hình trẻ con hay ám nâu thì phải sửa `desc` và vẽ lại.
 
 ## 1. Chọn họ icon
 
@@ -99,13 +122,19 @@ Một job là một họ, tối đa 6 ô. `key` là màu nền tách: `magenta`,
 ]}
 ```
 
+**Trước khi viết `desc` cho nút hay mục menu, mở cửa sổ của nó ra xem**: chữ trong `vi.json`, lớp `*Window.cs`, ảnh dùng trong
+đó. Hình phải nói đúng việc người chơi làm ở đó, không minh hoạ cái tên. Ví dụ: nút "Sự kiện" mở "Lật hình may mắn", nên pháo
+hoa, lều hội, loa đều bị chê; hai thẻ bài, một thẻ úp có dấu "?" như trong cửa sổ, một thẻ lật ra ngôi sao, thì được chọn.
+
 **Viết `desc`** (tiếng Anh):
-- Món gì, 2–4 phần to, màu từng phần. Một màu chính và 1–2 màu nhấn. Nhiều nhất một hoa văn.
+- Món gì, 2–4 phần to, màu từng phần theo bảng màu mục 0 (viết "full red", "steel blue", "clean white"; tránh "glossy", "shiny",
+  "glowing", "vivid", "royal blue", "cyan"; cũng tránh "old", "ancient", "ornate"). Nhiều nhất một hoa văn.
 - Chỉ nêu thứ thật sự muốn có. Nêu cả vị trí khi quan trọng ("a red gem where they cross").
 - Nghĩ xem hình có bị đọc nhầm ở cỡ nhỏ không. Ví dụ thật: "vòng quay 6 múi đỏ vàng" ra hình giống biển cảnh báo phóng xạ.
 - Cần nhiều phương án cho một món: mỗi ô một **ý khác nhau**, rồi để chủ game chọn theo số.
 
-**Chỉnh không cần vẽ lại**: thêm vào ô đó `scale`, `dx`, `dy`, `angle`, `card`, `disc`, `sat` (độ rực), rồi chạy lại `cut`.
+**Chỉnh không cần vẽ lại**: thêm vào ô đó `scale`, `dx`, `dy`, `angle`, `card`, `disc`, `colour` (mức chặn màu, mặc định 1; 1.2 = cho
+phép rực hơn 20 %), rồi chạy lại `cut`.
 
 **Không để Codex vẽ thẻ, vòng nút, khung kỹ năng hay chữ.** `cards.py` dựng lại chúng từ icon gốc.
 `run.sh` bỏ qua lần vẽ đã có ảnh: muốn vẽ lại thì dùng số lần mới. Đổi `jobs/` hay `families.py` thì chạy lại `prep`.
@@ -127,11 +156,12 @@ Dòng `gốc` là trung vị của icon gốc cùng họ. Bảng dùng để tì
 
 | Cột | Cần | Lệch thì |
 |---|---|---|
-| rộng, cao | lệch gốc dưới 10 % (món có dáng hẹp tự nhiên như bình, cột cờ thì bỏ qua) | `scale`, hoặc sửa dáng trong `desc` |
+| rộng, cao | lệch gốc dưới 10 % (món có dáng hẹp tự nhiên như bình, cột cờ thì bỏ qua). **Hàng nút HUD: cả hai chiều từ 78 trở lên**, không thì nhìn lùn và lệch so với nút bên cạnh | `scale` không cứu được hình bè: ghi "exactly as tall as it is wide" trong `desc` rồi vẽ lại |
 | viền (px) | 2–3,5. Dưới 1,8 là mảnh (trừ `canh`, vì có viền vàng ngoài cùng) | vẽ lần mới |
 | nét (độ dày đặc bên trong) | không quá khoảng 1,5 lần gốc. Cao hơn thường là nét vụn, "nhìn AI"; dây xích và icon 48 px tự nhiên cao hơn | bớt phần và hoa văn trong `desc` |
 | tối (độ sáng của vùng tối nhất) | dưới 0,35 | trên 0,4 là nhạt: ghi thêm màu đậm ở vùng tối |
-| bãohoà | `cut` tự kéo về mức của họ, hạ nhiều nhất 25 % | đặt `sat` cho ô |
+| rực (độ màu trung vị) | món nhiều trắng, sắt: 5–30; món một màu: 45–65 | trên 65 mà không phải món toàn đỏ hoặc vàng: thêm mảng lặng |
+| lạnh (% xanh ngọc đến lam) | 0, hoặc dưới 45 khi món chính là màu lam | cả hàng icon không quá một, hai món lam |
 
 Họ `nut` và `kynang` không có số, chỉ nhìn bảng. `danhhieu` chỉ so dòng của icon mới, vì ảnh gốc có cả thẻ.
 
@@ -140,8 +170,10 @@ Họ `nut` và `kynang` không có số, chỉ nhìn bảng. `danhhieu` chỉ so
 1. Nhìn **hàng "Cỡ thật trong game"** trước. Che tên đi vẫn phải nhận ra món, và không lạc giữa hàng icon gốc.
 2. Soi ô phóng to: không còn viền hồng hay xanh của nền tách, không lỗ, viền ngoài liền.
 3. Không có thứ không yêu cầu: mây, rồng, chim, hoa văn trống đồng, ngôi sao. Có thì vẽ lần mới.
-4. Trong một job, các món phải cùng cỡ và cùng độ dày viền.
-5. Bảng tự ghép thêm phải phóng bằng NEAREST, lưu `dpi=(144,144)`. Phóng mượt làm icon trông mờ hơn trong game.
+4. Đặt cạnh cả hàng icon gốc của menu: nhìn một lượt, không cái nào chói hơn, xỉn hơn hay vàng hơn phần còn lại.
+   Soát lại bốn lỗi ở mục 0.
+5. Trong một job, các món phải cùng cỡ và cùng độ dày viền.
+6. Bảng tự ghép thêm phải phóng bằng NEAREST, lưu `dpi=(144,144)`. Phóng mượt làm icon trông mờ hơn trong game.
 
 Sau khi ảnh đã vào `games/`, chụp màn thật bằng skill [mock-ui](../mock-ui/SKILL.md): `hud-menu` cho menu ba gạch, `hud` cho nút.
 
@@ -176,16 +208,21 @@ Góp ý của chủ game:
 - Chi tiết là mảng sáng tối, không phải thêm nét mảnh.
 
 Rút ra từ 27 tấm vẽ thử (hai đời prompt, 18 họ):
-- Câu STYLE chung một mình làm Codex tự thêm rồng lên cánh buồm, chim trống đồng lên cổ tay, mây lên bình. Luật "chỉ vẽ điều
-  mô tả nêu" chữa được.
+- Codex hay tự thêm rồng, chim, mây, trống đồng. Luật "chỉ vẽ điều mô tả nêu" trong prompt chữa được.
+- Độ rực của lượt bị chê "màu AI" là 57 (gốc 33), xanh chiếm 33 % (gốc 7 %). Sau khi đổi prompt và `grade()`: 32 và 16 %.
+- Dặn "ấm, màu đất" thì Codex ám nâu cả ảnh, hổ trắng ra màu kem. Phải dặn kèm "trắng phải trắng, không ám vàng".
+- `refs` quyết định nhiều: chọn icon gốc đẹp, đủ màu (`i-tiger`, `icon10`, `i-book`, `i-mail-2`, `i-loidai`, `i-auto`). Toàn
+  ảnh gỗ, giấy thì hình mới cũng nâu.
+- Hàng sự kiện đã được duyệt và dùng trong game (mẫu tốt để noi theo): `i-event` thẻ lật, `icon10` hộp quà trắng nơ đỏ,
+  `i-book` sách lam sao vàng, `i-tiger` đầu hổ gầm nghiêng, `i-auto` song kiếm trong vòng mũi tên lá. Mô tả ở `jobs/hang_su_kien_*.json`.
+- Vẽ lại một hàng icon: đưa nhiều ý khác nhau cho mỗi mục trên một bảng đánh số, để chủ game chọn theo số.
 - Phải nói rõ độ dày viền (1/28 bề ngang món) và "mỗi phần một vệt sáng". Nhờ vậy cột `nét` giảm từ 120 xuống 85 ở `menu`
   (gốc 70) và từ 101 xuống 66 ở `vatpham` (gốc 75).
-- Màu Codex rực hơn gốc (0,85 so với 0,6): vừa dặn trong prompt, vừa kéo về bằng code.
 - Dây chuyền: không tả kỹ thì Codex vẽ vòng nhỏ và mặt dây dài, món chỉ rộng 55–60 thay vì 78. Đừng thêm tua dưới mặt dây.
 - Món có phần chìa ra xa (tua kiếm, lá trong miệng thú) làm cả món bị thu nhỏ hoặc chạm mép. Kéo phần đó sát vào thân.
 - Vẽ món hình mới vào ô trống. Chỉ cho Codex sửa từ icon cũ khi món cùng dáng (rương, cùng bộ).
 
 ## Đã thử tới đâu
 
-18 họ đều đã vẽ bằng Codex và so cạnh icon gốc ở cỡ thật. `install` chạy đúng cả bốn kiểu trên bản sao. Chưa icon nào
-của công cụ này được đưa vào game.
+18 họ đều đã vẽ bằng Codex và so cạnh icon gốc ở cỡ thật. Hình thử của 18 họ vẽ bằng prompt cũ, chỉ màu được chỉnh lại theo
+mục 0. Họ `menu` đã vẽ bằng prompt mới, chủ game chọn 5 icon và đã đưa vào game. `install` chạy đúng cả bốn kiểu trên bản sao.

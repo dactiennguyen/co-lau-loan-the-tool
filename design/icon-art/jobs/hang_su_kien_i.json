@@ -1,0 +1,38 @@
+{
+ "family": "menu",
+ "key": "magenta",
+ "refs": [
+  "unclassified/i-tiger",
+  "unclassified/icon10",
+  "unclassified/i-book",
+  "unclassified/i-mail-2",
+  "unclassified/i-loidai",
+  "unclassified/i-auto"
+ ],
+ "cells": [
+  {
+   "name": "Pháo thăng thiên",
+   "desc": "a fat paper firework rocket on a wooden stick, tilted to the right: full red paper tube with one wide white paper band, gold cone tip, a short burning fuse with a small flame at the lower end"
+  },
+  {
+   "name": "Lều hội",
+   "desc": "a small festival tent with a red and white striped roof, open front, a little gold pennant on top"
+  },
+  {
+   "name": "Loa",
+   "desc": "a hand megaphone pointing up to the right, red horn with a wide white rim, grey iron handle, three short solid gold sound wedges in front of it"
+  },
+  {
+   "name": "Hộp quà",
+   "desc": "a white gift box with a wide full-red cloth ribbon and a soft red bow, slightly tilted, a small gold round tag on the ribbon"
+  },
+  {
+   "name": "Túi vải xu",
+   "desc": "a plump steel-blue cloth pouch, open and leaning, tied with a red cord, gold coins spilling out of its mouth"
+  },
+  {
+   "name": "Lì xì",
+   "desc": "a full-red paper lucky envelope with a gold round seal on it, tilted, two gold coins sticking out of its open top"
+  }
+ ]
+}
