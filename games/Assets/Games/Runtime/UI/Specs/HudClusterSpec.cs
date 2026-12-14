@@ -67,8 +67,7 @@ namespace Games.UI.Specs
 
             public static Rect Backing(int n) => new Rect(Right - Width(n), Top, Width(n), BackingH);
 
-            // Chủ game chọn, khác game gốc (sát đỉnh nền): mũi tên nằm giữa chiều cao dải nền, docs/app/hud-windows.md#mũi-tên-hàng-sự-kiện
-            public static Rect Toggle(int n) => new Rect(Right - Width(n) - ToggleW, Top + (BackingH - ToggleH) / 2, ToggleW, ToggleH);
+            public static Rect Toggle(int n) => new Rect(Right - Width(n) - ToggleW, Top, ToggleW, ToggleH);
             public const float WelfareDotDx = 32, WelfareDotY = 86;
         }
 
@@ -128,8 +127,7 @@ namespace Games.UI.Specs
 
                 public static Rect Backing(int n) => new Rect(Right - Width(n), Top, Width(n), BackingH);
 
-                public static Rect Toggle(int n) => new Rect(Right - Width(n) - HudClusterSpec.Row.ToggleW, Top + (BackingH - HudClusterSpec.Row.ToggleH) / 2,
-                    HudClusterSpec.Row.ToggleW, HudClusterSpec.Row.ToggleH);
+                public static Rect Toggle(int n) => new Rect(Right - Width(n) - HudClusterSpec.Row.ToggleW, Top, HudClusterSpec.Row.ToggleW, HudClusterSpec.Row.ToggleH);
             }
         }
     }
