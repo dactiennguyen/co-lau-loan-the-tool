@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callApi, LOGIN_PATH, LOGOUT_URL, markLoggedIn, ME_URL, type Character, type Me } from "@/lib/session";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 import { DonateButton } from "./DonateButton";
 import { StoreButtons } from "./InfoIcons";
 import { useDonateOpen } from "./useDonateOpen";
@@ -149,6 +150,7 @@ export function AccountView() {
           <StoreButtons className="register-stores" />
         </section>
       )}
+      <ChangePasswordForm username={me.username} />
     </div>
   );
 }

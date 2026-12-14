@@ -2283,7 +2283,7 @@ fn texts_unchanged_accounts() {
         (Box::new(A::TooManyLoginFails), "Sai mật khẩu quá nhiều lần"),
         (
             Box::new(A::PasswordChanged),
-            "Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại",
+            "Mật khẩu của tài khoản vừa được đổi, hãy đăng nhập lại",
         ),
         (
             Box::new(A::LockedForever),
@@ -2351,6 +2351,15 @@ fn texts_unchanged_accounts() {
             "Thân request sai: missing field `x`",
         ),
         (Box::new(W::Other), "Lỗi"),
+        (
+            Box::new(W::CurrentEmpty),
+            "Vui lòng nhập mật khẩu hiện tại!",
+        ),
+        (Box::new(W::CurrentWrong), "Mật khẩu hiện tại không đúng"),
+        (
+            Box::new(W::SamePassword),
+            "Mật khẩu mới phải khác mật khẩu hiện tại!",
+        ),
         // Tạo nhân vật.
         (Box::new(C::NameEmpty), "Chưa nhập tên nhân vật"),
         (Box::new(C::NameLength), "Tên nhân vật từ 5 đến 15 ký tự!"),

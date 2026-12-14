@@ -96,7 +96,7 @@ async fn password_reset_blocks_enter_game_of_an_earlier_login() {
         (f.opcode, Reader::new(&f.payload).str().as_deref()),
         (
             s2c::ERROR,
-            Some("Mật khẩu của tài khoản vừa được đặt lại, hãy đăng nhập lại")
+            Some("Mật khẩu của tài khoản vừa được đổi, hãy đăng nhập lại")
         )
     );
 }

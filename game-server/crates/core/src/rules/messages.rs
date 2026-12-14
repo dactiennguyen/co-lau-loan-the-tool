@@ -28,7 +28,7 @@ pub enum AccountError {
     TooManyRegisters,
     /// Gói Login sai quá `MAX_LOGIN_FAILS` lần trên một kết nối: server đóng kết nối.
     TooManyLoginFails,
-    /// Quản trị viên vừa đặt lại mật khẩu: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
+    /// Quản trị viên vừa đặt lại mật khẩu hay người chơi đổi mật khẩu trên web: đẩy người đang chơi ra, chặn EnterGame của phiên đăng nhập trước đó.
     PasswordChanged,
     LockedForever,
     /// `reason`: lý do quản trị viên ghi lúc khoá.
@@ -142,6 +142,12 @@ pub enum WebError {
     },
     /// Mã HTTP không có tên chuẩn.
     Other,
+    /// Đổi mật khẩu trên web: chưa nhập mật khẩu hiện tại.
+    CurrentEmpty,
+    /// Đổi mật khẩu trên web: mật khẩu hiện tại sai (tính như một lần đăng nhập sai của IP).
+    CurrentWrong,
+    /// Đổi mật khẩu trên web: mật khẩu mới trùng mật khẩu hiện tại.
+    SamePassword,
 }
 
 impl Msg for WebError {
@@ -158,6 +164,9 @@ impl Msg for WebError {
             Self::NotJson => "accounts.web.not_json",
             Self::BadBody { .. } => "accounts.web.bad_body",
             Self::Other => "accounts.web.other",
+            Self::CurrentEmpty => "accounts.web.current_empty",
+            Self::CurrentWrong => "accounts.web.current_wrong",
+            Self::SamePassword => "accounts.web.same_password",
         }
     }
 
@@ -173,7 +182,10 @@ impl Msg for WebError {
             | Self::NotFound
             | Self::WrongMethod
             | Self::NotJson
-            | Self::Other => Vec::new(),
+            | Self::Other
+            | Self::CurrentEmpty
+            | Self::CurrentWrong
+            | Self::SamePassword => Vec::new(),
         }
     }
 }

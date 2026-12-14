@@ -1,7 +1,7 @@
-//! API HTTP + JSON công khai cho người chơi (`docs/rules/public-api.md`): đăng ký, đăng nhập, xem tài khoản từ trang
-//! web. Cổng riêng (`GAME_PUBLIC_ADDR`), router riêng, không dùng chung đường dẫn, cổng hay đăng nhập với API quản trị
-//! (`crates/admin`); cùng tiến trình và cùng `Shared` với cổng game, nên luật đăng ký, băm mật khẩu và giới hạn đăng ký
-//! theo IP là một.
+//! API HTTP + JSON công khai cho người chơi (`docs/rules/public-api.md`): đăng ký, đăng nhập, xem tài khoản, đổi mật
+//! khẩu từ trang web. Cổng riêng (`GAME_PUBLIC_ADDR`), router riêng, không dùng chung đường dẫn, cổng hay đăng nhập với
+//! API quản trị (`crates/admin`); cùng tiến trình và cùng `Shared` với cổng game, nên luật đăng ký, băm mật khẩu và giới
+//! hạn đăng ký theo IP là một.
 
 mod account;
 mod api;
@@ -28,7 +28,7 @@ pub use session::{Keys, Secret};
 
 /// Thân request tối đa: form đăng ký chỉ vài trăm byte.
 pub const BODY_MAX: usize = 4 * 1024;
-/// Request đăng ký, đăng nhập mỗi phút mỗi IP mặc định (`GAME_PUBLIC_REQUESTS_PER_MIN`; đường dẫn khác không tính).
+/// Request đăng ký, đăng nhập, đổi mật khẩu mỗi phút mỗi IP mặc định (`GAME_PUBLIC_REQUESTS_PER_MIN`; đường dẫn khác không tính).
 pub const REQUESTS_PER_MIN: u32 = 10;
 
 /// Lần đăng nhập sai mỗi IP trong 15 phút mặc định (`GAME_PUBLIC_LOGIN_FAILS`).
@@ -39,6 +39,7 @@ pub const REGISTER_PATH: &str = "/api/v1/account/register";
 pub const LOGIN_PATH: &str = "/api/v1/account/login";
 pub const ME_PATH: &str = "/api/v1/account/me";
 pub const LOGOUT_PATH: &str = "/api/v1/account/logout";
+pub const PASSWORD_PATH: &str = "/api/v1/account/password";
 pub const DONATE_CONFIG_PATH: &str = "/api/v1/donate/config";
 pub const DONATE_MINE_PATH: &str = "/api/v1/donate/mine";
 pub const DONATE_WEBHOOK_PATH: &str = "/api/v1/donate/webhook/sieuthicode";
@@ -269,6 +270,7 @@ pub fn router(p: Public) -> Router {
         .route(LOGIN_PATH, post(account::login))
         .route(ME_PATH, get(account::me))
         .route(LOGOUT_PATH, post(account::logout))
+        .route(PASSWORD_PATH, post(account::change_password))
         .route(DONATE_CONFIG_PATH, get(donate::config))
         .route(DONATE_MINE_PATH, get(donate::mine))
         .fallback(api::not_found)

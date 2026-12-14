@@ -15,6 +15,7 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `POST /api/v1/account/login` | `{username, password}` | `{username}`, kèm `Set-Cookie` phiên |
 | `GET /api/v1/account/me` | — (cookie phiên) | xem mục "Tài khoản" |
 | `POST /api/v1/account/logout` | — | `{"ok": true}`, kèm `Set-Cookie` xoá phiên; luôn thành công |
+| `POST /api/v1/account/password` | `{current, password, confirm}` (cookie phiên) | `{username, kicked}`, kèm `Set-Cookie` phiên mới; xem mục "Đổi mật khẩu" |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -109,12 +110,34 @@ trả 401, 403 thì xoá cờ.
   `appearance[0]` (1 là Nữ), `map` là tên bản đồ trong catalog, `online` theo `presence` (đang trong game).
 - **Chưa có ngày tạo tài khoản**: `Store` chưa có hàm đọc `accounts.created_at` (mục "Việc còn lại").
 
+## Đổi mật khẩu
+
+`POST /api/v1/account/password` với cookie phiên (chưa có, hết hạn: 401 như `/me`; khoá: 403). Kiểm theo thứ tự, lỗi
+ô nào trả 400 kèm `details.field` của ô đó:
+
+| Ô | Lỗi |
+|---|---|
+| `current` | trống: `Vui lòng nhập mật khẩu hiện tại!` |
+| `password` | sai độ dài: câu của form đăng ký (`Mật khẩu từ 6 đến 50 ký tự!`) |
+| `confirm` | khác `password`: câu của form đăng ký |
+| `password` | trùng `current`: `Mật khẩu mới phải khác mật khẩu hiện tại!` |
+| `current` | sai: `Mật khẩu hiện tại không đúng` (sau khi băm; tính một lần sai vào giới hạn đăng nhập sai của IP, đang bị chặn thì 429 không băm) |
+
+Thành công: băm mật khẩu mới (muối mới, `accounts::new_password` như quản trị viên đặt lại), nên mọi phiên web cũ hết
+dùng (`pw` đổi); trình duyệt đang gọi nhận cookie mới ký theo băm mới, không bị đăng xuất. Nhân vật đang trong game bị
+đẩy ra với câu `Mật khẩu của tài khoản vừa được đổi, hãy đăng nhập lại` (`AccountError::PasswordChanged`, cùng câu khi
+quản trị viên đặt lại); `kicked: true` chỉ khi kết nối đã rời hẳn. Kết nối đã đăng nhập nhưng chưa vào game bị chặn ở
+EnterGame như khi quản trị viên đặt lại ([admin.md](admin.md)). Không ghi lịch sử đăng nhập; log server có dòng
+`[web IP] đổi mật khẩu <tên>`, không có mật khẩu.
+
+Trang web: khung "Đổi mật khẩu" trong trang Tài khoản (`web/src/components/ChangePasswordForm.tsx`).
+
 ## Giới hạn
 
 | Giới hạn | Mức | Biến |
 |---|---|---|
 | Lần đăng ký thành công mỗi IP | chung một bộ đếm với cổng game: đăng ký trên web và trong game cùng tính | `GAME_REGISTERS_PER_IP`, `GAME_REGISTER_WINDOW_SECS` ([limits.md](limits.md)) |
-| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `register`, `login`; `me`, `logout`, `health` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
+| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `register`, `login`, `password`; `me`, `logout`, `health` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
 | Đăng nhập sai mỗi IP | 10 lần trong 15 phút (khoảng trượt), quá thì 429 tới khi lần sai cũ nhất ra khỏi khoảng; không băm mật khẩu khi đang chặn | `GAME_PUBLIC_LOGIN_FAILS`, 0 tắt |
 | Thân request | 4 KB | — |
 
@@ -172,7 +195,9 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
   tên trùng, trường lạ, JSON hỏng, 404/405/413; bộ đếm đăng ký chung với cổng game (đăng ký trên web rồi đăng nhập
   trong game qua TCP); `X-Forwarded-For` chỉ tính khi tin proxy; request mỗi phút; đăng nhập sai, đúng, khoá; cờ
   cookie; `/me` không cookie, cookie sai, hết hạn; đổi mật khẩu làm token cũ hết dùng; đăng ký → đăng nhập → `/me` →
-  đăng xuất; tắt khi chưa có khoá; chặn đăng nhập sai theo IP.
+  đăng xuất; tắt khi chưa có khoá; chặn đăng nhập sai theo IP; đổi mật khẩu trên web (từng ô sai, sai mật khẩu hiện
+  tại tính vào lần sai của IP, cookie mới dùng được, cookie cũ hết, mật khẩu cũ không đăng nhập được, nhân vật đang
+  trong game bị đẩy ra).
 
 ## Việc còn lại
 
@@ -182,8 +207,6 @@ bật (cookie Secure; 10 lần sai/15 phút mỗi IP))`.
   `GAME_PUBLIC_TURNSTILE_SECRET`); server gọi `siteverify` trước khi băm mật khẩu, thiếu khoá thì bỏ qua như bây giờ.
 - **Quên mật khẩu qua Gmail**: gửi mã hay link đặt lại tới `accounts.email` (cần tài khoản gửi thư, ví dụ SMTP của
   Google Workspace hay dịch vụ gửi thư; mã một lần có hạn, lưu băm của mã; cần bảng hoặc cột mới → migration).
-- **Đổi mật khẩu trên web**: `POST /api/v1/account/password {current, password, confirm}` sau phiên đăng nhập, cùng
-  luật mật khẩu; xong thì cấp lại cookie (token cũ tự hết dùng nhờ `pw`).
 - **Xem lại giới hạn** khi có số liệu thật: 10 request/phút, 10 lần sai/15 phút, 3 đăng ký/giờ mỗi IP có quá chặt với
   nhiều người sau một NAT (quán net, 4G) không; có nên chặn đoán mật khẩu theo tên tài khoản (hiện chỉ theo IP).
 - **Ngày tạo tài khoản** trong `/me`: thêm hàm `Store` đọc `accounts.created_at` (cột đã có, không cần migration).

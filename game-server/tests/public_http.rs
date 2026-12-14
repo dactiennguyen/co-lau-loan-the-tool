@@ -380,7 +380,8 @@ async fn register_and_login_on_postgres() {
     // Một test cho cả ba (cùng ngày `run_day` trên database dùng chung: chạy song song thì đếm số liệu lẫn nhau).
     flow(pg.clone(), &t).await;
     limits_shared(pg.clone(), &t).await;
-    login_flow(pg, &t).await;
+    login_flow(pg.clone(), &t).await;
+    password_flow(pg, &t).await;
 }
 
 /// `X-Forwarded-For` chỉ có hiệu lực khi bật `GAME_PUBLIC_TRUST_PROXY`; loopback không bị giới hạn theo IP (như cổng game).
@@ -740,4 +741,185 @@ async fn login_fails_are_limited_per_ip() {
         assert_eq!(login_web(web, "", &user, "sai_roi").await.status, 401);
     }
     assert_eq!(login_web(web, "", &user, "secret1").await.status, 200);
+}
+
+async fn change_password(web: SocketAddr, extra: &str, body: Value) -> Reply {
+    http(
+        web,
+        "POST",
+        "/api/v1/account/password",
+        &format!("{JSON}{extra}"),
+        &body.to_string(),
+    )
+    .await
+}
+
+fn pw(current: &str, password: &str, confirm: &str) -> Value {
+    json!({ "current": current, "password": password, "confirm": confirm })
+}
+
+async fn until_kicked(r: &mut tokio::net::tcp::OwnedReadHalf) -> String {
+    tokio::time::timeout(Duration::from_secs(20), async {
+        loop {
+            let f = game_server::client::read_frame(r)
+                .await
+                .expect("kết nối còn mở");
+            if f.opcode == game_protocol::s2c::KICKED {
+                return client::kicked(&f.payload).unwrap();
+            }
+        }
+    })
+    .await
+    .expect("nhận được gói Kicked")
+}
+
+/// Đổi mật khẩu trên web: cần phiên; từng ô sai; sai mật khẩu hiện tại tính vào lần sai của IP; thành công thì cookie
+/// mới dùng được, cookie cũ hết, mật khẩu cũ không đăng nhập được, nhân vật đang trong game bị đẩy ra.
+async fn password_flow(store: Arc<dyn Store>, tag: &str) {
+    let (game, web) = start_pair(store.clone(), Limits::none(), |p| {
+        p.with_session_secret(SECRET)
+            .with_trust_proxy(true)
+            .with_login_fails(2)
+    })
+    .await;
+    let user = format!("dm_{tag}");
+    assert_eq!(register(web, "", &web_form(&user)).await.status, 200);
+
+    // Chưa đăng nhập.
+    let r = change_password(web, "", pw("secret1", "matkhau_moi", "matkhau_moi")).await;
+    assert_eq!((r.status, r.error()), (401, "Bạn chưa đăng nhập"));
+
+    let ip = "X-Forwarded-For: 203.0.113.30\r\n";
+    let old = session_header(&cookie_of(&login_web(web, ip, &user, "secret1").await).unwrap());
+    let with = format!("{old}{ip}");
+
+    // Từng ô sai: 400 kèm ô.
+    for (body, field, msg) in [
+        (
+            pw("", "matkhau_moi", "matkhau_moi"),
+            "current",
+            "Vui lòng nhập mật khẩu hiện tại!",
+        ),
+        (
+            pw("secret1", "ngan", "ngan"),
+            "password",
+            "Mật khẩu từ 6 đến 50 ký tự!",
+        ),
+        (
+            pw("secret1", "matkhau_moi", "matkhau_khac"),
+            "confirm",
+            "Mật khẩu xác nhận chưa khớp, vui lòng nhập lại!",
+        ),
+        (
+            pw("secret1", "secret1", "secret1"),
+            "password",
+            "Mật khẩu mới phải khác mật khẩu hiện tại!",
+        ),
+    ] {
+        let r = change_password(web, &with, body).await;
+        assert_eq!(
+            (r.status, r.field(), r.error()),
+            (400, field, msg),
+            "{}",
+            r.body
+        );
+    }
+    let r = http(
+        web,
+        "POST",
+        "/api/v1/account/password",
+        &format!("{JSON}{with}"),
+        &json!({ "current": "secret1", "password": "matkhau_moi", "confirm": "matkhau_moi", "x": 1 })
+            .to_string(),
+    )
+    .await;
+    assert_eq!(r.status, 400, "trường lạ");
+
+    // Sai mật khẩu hiện tại: 400 ô current, tính vào lần sai của IP (2 lần thì chặn, kể cả mật khẩu đúng).
+    for _ in 0..2 {
+        let r = change_password(web, &with, pw("sai_roi", "matkhau_moi", "matkhau_moi")).await;
+        assert_eq!(
+            (r.status, r.field(), r.error()),
+            (400, "current", "Mật khẩu hiện tại không đúng")
+        );
+    }
+    let r = change_password(web, &with, pw("secret1", "matkhau_moi", "matkhau_moi")).await;
+    assert_eq!(r.status, 429, "{}", r.body);
+    assert_eq!(
+        me(web, &old).await.status,
+        200,
+        "chưa đổi: phiên còn dùng được"
+    );
+    assert_eq!(login_web(web, "", &user, "secret1").await.status, 200);
+
+    // Nhân vật đang trong game, một trình duyệt khác cũng đang đăng nhập.
+    let (mut gr, mut gw) = login(game, &user).await;
+    let name = format!("Doi{}", &tag[tag.len() - 5..]);
+    call(
+        &mut gr,
+        &mut gw,
+        c2s::CREATE_CHARACTER,
+        &client::create(&name, [0, 0, 0, 0, 0, 0]),
+    )
+    .await;
+    enter(&mut gr, &mut gw).await;
+    let other = session_header(&cookie_of(&login_web(web, "", &user, "secret1").await).unwrap());
+
+    // Đổi được (IP khác): cookie mới, đẩy nhân vật ra.
+    let ip2 = "X-Forwarded-For: 203.0.113.31\r\n";
+    let r = change_password(
+        web,
+        &format!("{old}{ip2}"),
+        pw("secret1", "matkhau_moi", "matkhau_moi"),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    assert_eq!(r.body["data"], json!({ "username": user, "kicked": true }));
+    let set = cookie_of(&r).expect("cookie mới");
+    assert!(
+        set.contains("HttpOnly") && set.contains("Max-Age=604800"),
+        "{set}"
+    );
+    assert_eq!(
+        until_kicked(&mut gr).await,
+        "Mật khẩu của tài khoản vừa được đổi, hãy đăng nhập lại"
+    );
+    drop((gr, gw));
+    let fresh = session_header(&set);
+    assert_eq!(
+        me(web, &fresh).await.status,
+        200,
+        "trình duyệt này vẫn đăng nhập"
+    );
+    for c in [&old, &other] {
+        let r = me(web, c).await;
+        assert_eq!(
+            (r.status, r.error()),
+            (401, "Phiên đăng nhập đã hết, hãy đăng nhập lại")
+        );
+    }
+    assert_eq!(login_web(web, "", &user, "secret1").await.status, 401);
+    assert_eq!(login_web(web, "", &user, "matkhau_moi").await.status, 200);
+    // Cookie cũ không đổi tiếp được.
+    let r = change_password(web, &old, pw("matkhau_moi", "matkhau_3", "matkhau_3")).await;
+    assert_eq!(r.status, 401);
+}
+
+#[tokio::test]
+async fn change_password_in_memory() {
+    password_flow(Arc::new(MemoryStore::default()), &tag()).await;
+}
+
+/// Chưa bật đăng nhập web: đổi mật khẩu trả 503 như `/me`.
+#[tokio::test]
+async fn change_password_needs_sessions() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let (_, web) = start_pair(store, Limits::none(), |p| p).await;
+    let r = change_password(
+        web,
+        "Cookie: ahlt_session=abc\r\n",
+        pw("secret1", "matkhau_moi", "matkhau_moi"),
+    )
+    .await;
+    assert_eq!(r.status, 503);
 }

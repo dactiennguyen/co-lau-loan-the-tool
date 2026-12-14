@@ -1,5 +1,5 @@
 //! Đăng nhập, xem tài khoản, đăng xuất trên web (`docs/rules/public-api.md#đăng-nhập`): `POST /account/login`,
-//! `GET /account/me`, `POST /account/logout`. Đăng nhập dùng đúng code của gói Login (`accounts::login_checked`): cùng
+//! `GET /account/me`, `POST /account/logout`, đổi mật khẩu `POST /account/password`. Đăng nhập dùng đúng code của gói Login (`accounts::login_checked`): cùng
 //! chuẩn hoá tên, băm qua semaphore chung, cùng câu báo, từ chối tài khoản đang khoá bằng câu khoá của game.
 
 use std::time::Instant;
@@ -28,6 +28,25 @@ use super::Public;
 pub(crate) struct LoginReq {
     username: String,
     password: String,
+}
+
+/// Thân của `POST /account/password`. Không derive `Debug`: có mật khẩu.
+#[derive(Deserialize, Default)]
+#[serde(deny_unknown_fields, default)]
+pub(crate) struct PasswordReq {
+    /// Mật khẩu hiện tại.
+    current: String,
+    /// Mật khẩu mới.
+    password: String,
+    /// Nhập lại mật khẩu mới.
+    confirm: String,
+}
+
+#[derive(Serialize)]
+pub(crate) struct PasswordChanged {
+    username: String,
+    /// Nhân vật đang trong game đã bị đẩy ra để đăng nhập lại bằng mật khẩu mới.
+    kicked: bool,
 }
 
 #[derive(Serialize)]
@@ -206,6 +225,128 @@ pub(crate) async fn me(State(p): State<Public>, headers: HeaderMap) -> Response 
         character,
     })
     .into_response()
+}
+
+fn field_error(status: StatusCode, msg: &dyn Msg, field: &str) -> Response {
+    ApiError::of(status, msg)
+        .with_details(json!({ "field": field }))
+        .into_response()
+}
+
+/// Đổi mật khẩu của tài khoản đang đăng nhập (`docs/rules/public-api.md#đổi-mật-khẩu`). Mật khẩu mới theo luật đăng ký;
+/// sai mật khẩu hiện tại tính như một lần đăng nhập sai của IP. Xong thì mọi phiên web khác hết dùng (token mang dấu
+/// băm mật khẩu), trình duyệt này nhận cookie mới; nhân vật đang trong game bị đẩy ra như khi quản trị viên đặt lại.
+pub(crate) async fn change_password(
+    State(p): State<Public>,
+    Extension(ClientIp(ip, counted)): Extension<ClientIp>,
+    headers: HeaderMap,
+    Body(req): Body<PasswordReq>,
+) -> Response {
+    let account = match session_account(&p, &headers).await {
+        Ok(a) => a,
+        Err(res) => return res,
+    };
+    let keys = match keys(&p) {
+        Ok(k) => k,
+        Err(e) => return e.into_response(),
+    };
+    if req.current.is_empty() {
+        return field_error(StatusCode::BAD_REQUEST, &WebError::CurrentEmpty, "current");
+    }
+    if let Some(e) = game_core::rules::check_password(&req.password) {
+        return field_error(StatusCode::BAD_REQUEST, &e, "password");
+    }
+    if let Some(e) = game_core::rules::check_confirm(&req.password, &req.confirm) {
+        return field_error(StatusCode::BAD_REQUEST, &e, "confirm");
+    }
+    if req.password == req.current {
+        return field_error(StatusCode::BAD_REQUEST, &WebError::SamePassword, "password");
+    }
+    if counted {
+        if let Some(wait) = p.fails.blocked(ip, Instant::now()) {
+            let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyFails)
+                .into_response();
+            res.headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(wait));
+            return res;
+        }
+    }
+    let now = (p.shared.clock)();
+    let user = account.username;
+    match accounts::login_checked(
+        p.shared.store.as_ref(),
+        &p.shared.hashing,
+        &user,
+        &req.current,
+        now,
+    )
+    .await
+    {
+        Ok(_) => {}
+        Err(LoginError::Wrong | LoginError::Empty) => {
+            if counted {
+                p.fails.failed(ip, Instant::now());
+            }
+            return field_error(StatusCode::BAD_REQUEST, &WebError::CurrentWrong, "current");
+        }
+        Err(e @ LoginError::Locked(_)) => {
+            return ApiError::of(StatusCode::FORBIDDEN, &e).into_response()
+        }
+        Err(LoginError::Server) => {
+            return ApiError::server("đổi mật khẩu: kiểm mật khẩu").into_response()
+        }
+    }
+    let (salt, hash, iterations) =
+        match accounts::new_password(&p.shared.hashing, &req.password).await {
+            Ok(v) => v,
+            Err(e) => return ApiError::server(e).into_response(),
+        };
+    match p
+        .shared
+        .store
+        .set_password(&user, salt, hash, iterations)
+        .await
+    {
+        Ok(true) => {}
+        Ok(false) => {
+            return with_cookie(
+                ApiError::of(StatusCode::UNAUTHORIZED, &WebError::SessionEnded).into_response(),
+                session::cookie(None, p.cookie_secure),
+            )
+        }
+        Err(e) => return ApiError::server(e).into_response(),
+    }
+    // Phiên mới cho trình duyệt này, ký theo băm mới (đọc lại từ database).
+    let fresh = match p.shared.store.find_account(&user).await {
+        Ok(Some(a)) => a,
+        Ok(None) => {
+            return with_cookie(
+                ApiError::of(StatusCode::UNAUTHORIZED, &WebError::SessionEnded).into_response(),
+                session::cookie(None, p.cookie_secure),
+            )
+        }
+        Err(e) => return ApiError::server(e).into_response(),
+    };
+    let mut kicked = false;
+    match p.shared.store.character(&user).await {
+        Ok(Some(c)) => {
+            let msg = game_i18n::vi(&game_core::rules::AccountError::PasswordChanged);
+            kicked = p.shared.presence.kick(c.id, &msg).await == Some(true);
+        }
+        Ok(None) => {}
+        // Mật khẩu đã đổi: không đẩy ra được thì EnterGame sau vẫn chặn phiên cũ.
+        Err(e) => tracing::error!("[web {ip}] đổi mật khẩu {user}: không đọc được nhân vật: {e:?}"),
+    }
+    tracing::info!("[web {ip}] đổi mật khẩu {user}");
+    let token = keys.issue(&fresh, now);
+    with_cookie(
+        Json(PasswordChanged {
+            username: user,
+            kicked,
+        })
+        .into_response(),
+        session::cookie(Some(&token), p.cookie_secure),
+    )
 }
 
 /// Luôn thành công và xoá cookie (kể cả khi chưa đăng nhập hay chưa bật đăng nhập).

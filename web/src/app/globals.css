@@ -2720,6 +2720,19 @@ a.social:hover svg {
   width: 100%;
   margin-top: 20px;
 }
+/* Khung Đổi mật khẩu (ChangePasswordForm.tsx): thẻ thứ ba, nằm dưới thẻ Thông tin tài khoản. */
+.acc-password .register-form {
+  margin-top: 14px;
+}
+.acc-pw-done {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(63, 191, 166, 0.6);
+  background: rgba(63, 191, 166, 0.16);
+  color: #d6fff4;
+  font-weight: 600;
+}
 .acc-loading {
   display: flex;
   align-items: center;

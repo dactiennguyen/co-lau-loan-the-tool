@@ -7,6 +7,7 @@
 export const LOGIN_URL = "/api/v1/account/login";
 export const ME_URL = "/api/v1/account/me";
 export const LOGOUT_URL = "/api/v1/account/logout";
+export const PASSWORD_URL = "/api/v1/account/password";
 
 export const LOGIN_PATH = "/dang-nhap";
 export const ACCOUNT_PATH = "/tai-khoan";
