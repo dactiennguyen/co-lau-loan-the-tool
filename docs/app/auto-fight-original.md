@@ -454,7 +454,7 @@ Game 1.2.0 (`captures/apk-1.2.0-vc10`) vẽ lại cửa sổ Tự động; phầ
 **Đo trên ảnh** [Đo-ảnh], không có số trong code đã đọc:
 
 - Ảnh ô tích trên máy là ô xanh bo góc 64 điểm vẽ 32 (ô thấy 26, dấu tích xanh lá vượt góc trên phải), đúng `unclassified/checkbox-0/1`,
-  không phải ô viền sẫm 24 điểm `ui/x1/checkbox_off/on` mà các cửa sổ khác của bản làm lại dùng. `assets/x1/ui/checkbox_*.dat` của APK
+  không phải ô viền sẫm 24 điểm `ui/x1/checkbox_off/on` (đã bỏ khỏi bản làm lại 14/12). `assets/x1/ui/checkbox_*.dat` của APK
   1.2.0 (336 / 704 byte) chưa giải mã được bằng hai khoá AES đã biết, nên chưa chắc tên tệp; cửa sổ này dùng `HudAutoSpec.CheckOn/Off`.
 - Bảy ô sửa khi "Tự sửa" tắt: ảnh ô đúng alpha 0,35 (điểm đậm nhất 161, 184, 166 cả hai bên), chữ đậm nhất 217 trên nền 245 = mực
   `0b1b59` ở alpha 0,1225 = 0,35²: chữ mờ hai lần.

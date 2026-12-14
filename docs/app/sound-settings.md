@@ -69,7 +69,9 @@ Bản làm lại tự chỉnh, người dùng chọn ngày 04/12. Khung, nút v�
   - một đường kẻ vàng nhạt `d2a94e` (độ đậm 75 %, dày 2) bắt đầu sau chữ 8 đơn vị, chạy tới cách mép phải 12;
   - game gốc viết tiêu đề cùng cỡ, cùng màu xanh đậm `0b1b59` với chữ thường.
 - Bề rộng chữ tiêu đề đo ở tỉ lệ canvas 1 (`ScaleFreeWidth`). Đo bằng `preferredWidth` thì lệch khi canvas đổi tỉ lệ sau lúc dựng, như khi chụp mock màn dọc.
-- **Ô tích:** dùng `unclassified/checkbox-0/1` (ô xanh bo góc, dấu tích xanh lá) như cửa sổ Tự động, thay cho ô viền sẫm `ui/x1/checkbox_on/off`.
+- **Ô tích:** từ 14/12 mọi cửa sổ dùng chung `unclassified/checkbox-0/1` (ô viền xanh bo góc, dấu tích xanh lá), khai báo ở `HudCommonSpec.Check`.
+  - Đúng game gốc: ảnh máy 1.1.2 và 1.2.0 của Cài đặt, Bản thân (Ẩn Nón), Trò chuyện (Ẩn chat thế giới) và Tự động đều là ô này.
+  - Ảnh cũ 24 điểm `ui/x1/checkbox_on/off` (ô xanh lá đặc, tích trắng) đã xoá khỏi dự án. Đừng thêm lại.
 - Chưa đổi:
   - núm thanh trượt vẫn xanh ngọc, vì bộ ảnh không có núm vàng;
   - chữ thường vẫn xanh đậm;
