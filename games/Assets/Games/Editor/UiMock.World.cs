@@ -113,6 +113,12 @@ namespace Games.EditorTools
                 int dir = values.TryGetValue("petdir", out float pd) ? (int)pd : 0;
                 Games.Dev.WorldPoses.PetFollow(screen, (int)petTicks, dir);
             }
+            // boss=1: Thủ Lĩnh Sơn Tặc của server cạnh nhân vật (hệ Hỏa 1, cờ boss); đứng xa ô (71, 7) kẻo chồng lên con có sẵn của bản đồ.
+            if (values.TryGetValue("boss", out float boss) && boss != 0)
+                screen.View.Entities.SetServerMobs(new[]
+                {
+                    new MobInfo { Spawn = 34, MobId = 85, Name = "Thủ Lĩnh Sơn Tặc", Level = 11, Element = 1, Sprite = 100070, Boss = true, X = map.x + 96, Y = map.y + 32, State = MobState.Fighting },
+                });
             if (values.TryGetValue("petjump", out float petJump))
             {
                 await Task.Delay(100);

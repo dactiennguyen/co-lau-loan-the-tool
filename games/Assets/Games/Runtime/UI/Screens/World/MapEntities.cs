@@ -297,7 +297,7 @@ namespace Games.UI.Screens
             {
                 name = m.Name,
                 level = m.Level,
-                element = art?.element ?? m.Element,
+                element = ElementOnline(m.Element, art?.element),
                 // Tấm của server trước (quái tỷ thí, boss lang thang không có trong MapEntities.json); hình đi trên bản đồ
                 // là tấm đó + 8 như mọi loại đã đo.
                 sprite = m.Sprite > 0 ? m.Sprite : art?.sprite ?? 0,
@@ -308,6 +308,9 @@ namespace Games.UI.Screens
                 fromServer = true,
             };
         }
+
+        /// <summary>Hệ khi Online theo server; server không cho biết (0) mới lấy <c>MapEntities.json</c>, ở đó boss không có hệ (−1).</summary>
+        internal static int ElementOnline(int server, int? art) => server > 0 ? server : art ?? server;
 
         /// <summary>Màu tên khi Online: server nói là boss thì tên đỏ, nói không phải boss thì bỏ màu đỏ của dữ liệu sẵn có (giữ
         /// tên vàng); server cũ không gửi MobBosses (<paramref name="boss"/> null) thì theo <c>MapEntities.json</c> như trước.</summary>

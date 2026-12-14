@@ -66,6 +66,26 @@ namespace Games.Tests
         }
 
         [Test]
+        public void A_boss_shows_the_element_the_server_sends()
+        {
+            // MapEntities.json không có hệ của boss (−1): trước đây nó đè hệ server gửi nên nhãn mất icon.
+            var mobs = new List<MobInfo> { Mob(9, "Thủ Lĩnh Sơn Tặc", 600) };
+            foreach ((int element, int icon) in new[] { (1, 0), (2, 1), (4, 2) })
+            {
+                mobs[0].Element = element;
+                WithView(OfflineMap(), mobs, view =>
+                {
+                    MapEntityLayer.MobView boss = view.Entities.Mobs[0];
+                    Assert.AreEqual(element, boss.Kind.element);
+                    Assert.AreEqual(icon, MobLabel.ElementIcon(boss.Kind.element));
+                    Assert.IsTrue(boss.Node.Find("Label/Element").GetComponent<UnityEngine.UI.RawImage>().enabled, "hiện icon hệ");
+                });
+            }
+            Assert.AreEqual(4, MapEntityLayer.ElementOnline(0, 4), "server không cho biết hệ: theo dữ liệu sẵn có");
+            Assert.AreEqual(0, MapEntityLayer.ElementOnline(0, null));
+        }
+
+        [Test]
         public void A_boss_back_on_another_cell_is_built_again_there()
         {
             var mobs = new List<MobInfo> { Mob(1, "Gà Điên", 300), Mob(9, "Thủ Lĩnh Sơn Tặc", 600) };
