@@ -234,7 +234,7 @@ namespace Games.Tests
                             case AutoFarmPhase.AfterBattle:
                                 // Như WorldScreen.AfterBattle: chờ hộp kết quả, nhặt từng món trong tầm (món của trận mình), rồi tìm tiếp.
                                 if (now - afterAt < FarmLoop.ResultCloseMs) break;
-                                // Như WorldScreen.PickNearby: hòm (ServerGround.Record, đã rơi xuống đất: đáy ở y) trong ±PickRange quanh chân,
+                                // Như WorldPickup: hòm (ServerGround.Record, đã rơi xuống đất: đáy ở y) trong ±PickRange quanh chân,
                                 // ServerGround.MayAutoPick cho món còn giữ riêng.
                                 foreach (KeyValuePair<ulong, GroundItemInfo> e in players.Ground)
                                 {
@@ -247,7 +247,7 @@ namespace Games.Tests
                                         GroundDropRecord r = ServerGround.Record(e.Key, e.Value);
                                         return !asked.Contains(e.Key) && Math.Abs(r.X - body.X) <= FarmLoop.PickRangeX
                                             && Math.Abs(r.Y - DropSpec.Height - body.Y) <= FarmLoop.PickRangeY
-                                            && ServerGround.MayAutoPick(seen[e.Key].protectMs, seen[e.Key].at, now, before != null && before.Contains(e.Key));
+                                            && ServerGround.MayAutoPick(seen[e.Key].protectMs, seen[e.Key].at, now, ServerGround.DroppedBy(e.Value.Owner, ch.SelfId));
                                     })
                                     .Select(e => (ulong?)e.Key).FirstOrDefault();
                                 if (pick is ulong id)

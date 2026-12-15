@@ -95,7 +95,6 @@ namespace Games.UI.Screens
         /// vụ, cụm nút, cần điều khiển) và hộp thoại NPC đang mở vẫn hiện như ảnh DT5 <c>p45</c>.</param>
         void StartTransition(BattleTarget target, int mobSheet, CharacterRecord player = null, bool immediate = false)
         {
-            Host.RememberGroundBeforeFight();
             _transitionDuel = null;
             if (!immediate) Host._hud.SetPlayVisible(false);
             (int w, int h) = StageSize.Current();
@@ -262,9 +261,8 @@ namespace Games.UI.Screens
             _watching = false;
             if (!watched)
             {
-                Host.RememberFightResult(battle.Lost);
                 AutoFarm.LeftBattle(battle.Lost, Host.AutoNow);
-                Host.AutoBattleLeft();
+                Host.OwnBattleLeft();
             }
             Host._hud.SetPlayVisible(true);
             if (Host._view != null)

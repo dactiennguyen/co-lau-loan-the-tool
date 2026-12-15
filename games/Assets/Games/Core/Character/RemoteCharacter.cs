@@ -94,6 +94,8 @@ namespace Games.Core.Character
         /// <summary>Các ô túi có đồ, theo thứ tự ô.</summary>
         public IEnumerable<ItemRow> Bag => _bag.Values;
 
+        public int BagCount => _bag.Count;
+
         public ItemRow? BagAt(int slot) => _bag.TryGetValue(slot, out ItemRow it) ? it : null;
 
         public IReadOnlyList<ItemRow> Equipment { get; private set; } = Array.Empty<ItemRow>();
@@ -113,6 +115,7 @@ namespace Games.Core.Character
         public void Reset()
         {
             Info = null;
+            SelfId = 0;
             Capacity = 0;
             _bag.Clear();
             Equipment = Array.Empty<ItemRow>();

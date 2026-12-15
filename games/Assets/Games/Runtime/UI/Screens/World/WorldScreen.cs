@@ -26,7 +26,7 @@ namespace Games.UI.Screens
     /// <summary>
     /// Màn bản đồ. Mỗi phần có trạng thái riêng là một class giữ trạng thái đó (<see cref="WorldAttack"/>, <see cref="WorldAuto"/>,
     /// <see cref="WorldCraft"/>, <see cref="WorldElder"/>, <see cref="WorldFriends"/>, <see cref="WorldGate"/>, <see cref="WorldGround"/>,
-    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldRanking"/>, <see cref="WorldResult"/>,
+    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldPickup"/>, <see cref="WorldRanking"/>, <see cref="WorldResult"/>,
     /// <see cref="WorldShop"/>), nhận màn qua constructor và đọc trạng thái chung (<see cref="_view"/>, <see cref="_hud"/>…) qua nó;
     /// màn giữ một đối tượng mỗi phần và hàm một dòng chuyển tới. Gọi sang phần khác luôn qua màn.
     /// </summary>
@@ -62,6 +62,7 @@ namespace Games.UI.Screens
         readonly WorldGround _ground;
         readonly WorldLucky _lucky;
         readonly WorldMailMarket _mailMarket;
+        readonly WorldPickup _pickup;
         readonly WorldRanking _ranking;
         readonly WorldBachHo _bachHo;
         readonly WorldMapEvents _mapEvents;
@@ -118,6 +119,7 @@ namespace Games.UI.Screens
             _ground = new WorldGround(this);
             _lucky = new WorldLucky(this);
             _mailMarket = new WorldMailMarket(this);
+            _pickup = new WorldPickup(this);
             _ranking = new WorldRanking(this);
             _bachHo = new WorldBachHo(this);
             _mapEvents = new WorldMapEvents(this);
@@ -141,8 +143,15 @@ namespace Games.UI.Screens
         void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
         internal void UnlinkAutoSend() => _auto.UnlinkSend();
         bool AutoFrame() => _auto.Frame();
-        void TickAuto() => _auto.Tick();
-        internal void AutoBattleLeft() => _auto.BattleLeft();
+        internal void TickAuto() => _auto.Tick();
+        internal void OwnBattleLeft()
+        {
+            _auto.BattleLeft();
+            _pickup.BattleLeft(AutoNow);
+        }
+
+        internal bool TickPickup(long now) => _pickup.Tick(now);
+        internal void PickupRejoined(long now) => _pickup.Rejoined(now);
         internal void AutoChallengeFailed() => _auto.ChallengeFailed();
 
         void HookCraft() => _craft.Hook();
@@ -163,12 +172,8 @@ namespace Games.UI.Screens
 
         internal void SyncGround() => _ground.Sync();
         internal bool PickOnline(GroundDrop drop) => _ground.PickOnline(drop);
-        internal void RememberGroundBeforeFight() => _ground.RememberBeforeFight();
         internal bool MayAutoPick(GroundDrop drop) => _ground.MayAutoPick(drop);
-        internal bool LearnSelfFromDrops() => _ground.LearnSelf();
-
-        internal void RememberFightResult(bool lost) => _ground.RememberFightResult(lost);
-        internal bool FromMyFight(GroundDrop drop) => _ground.FromMyFight(drop);
+        internal bool IsMyDrop(GroundDrop drop) => _ground.IsMine(drop);
 
         void AttachLucky(RemoteLuckyFlip lucky) => _lucky.Attach(lucky);
 
@@ -180,7 +185,7 @@ namespace Games.UI.Screens
 
         void HookMapEvents() => _mapEvents.Hook();
         internal List<GroundDropRecord> PendingDrops => _mapEvents.PendingDrops;
-        internal void Pick(GroundDrop drop) => _mapEvents.Pick(drop);
+        internal bool Pick(GroundDrop drop) => _mapEvents.Pick(drop);
         void PollChat() => _mapEvents.PollChat();
 
         internal ResultDialogView Result => _result.Dialog;
@@ -542,7 +547,7 @@ namespace Games.UI.Screens
             return best != null && _remote.UsePortal(best.id) ? best.name : null;
         }
 
-        RemoteCharacter _character;
+        internal RemoteCharacter _character;
         bool _characterDirty;
         IWorldDataSource _filledBy;
         string _filledFor = "";

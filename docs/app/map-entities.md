@@ -249,22 +249,28 @@ ms còn tới khi mất / 1000, x · 1,5, y · 1,5)` như `sqir.a71` (A = x, đ�
 nhặt món server không còn). Hòm hết giờ trên client (`GroundDrop.Expired`, u + 1 giây) mà server chưa gửi GroundRemove thì
 `WorldGround` nhớ mã, không vẽ lại ở lần `GroundChanged` sau cho tới khi món rời danh sách của server (sửa 12/12: trước đó hòm hiện lại
 với giờ mới). Gói Zone (vào bản đồ, đổi khu) bỏ hết đồ trên đất của khu cũ, vì khu mới không có món thì server không gửi
-GroundList (trước 09/12 hòm khu cũ nằm lại, nhặt không được). Server cho nhặt ở đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự động vẫn chỉ nhặt trong ±200 × ±120 như Offline, trừ đồ trận
-mình vừa đánh (xem dưới).
+GroundList (trước 09/12 hòm khu cũ nằm lại, nhặt không được). Server cho nhặt ở đâu cũng được ([drops.md](../../game-server/docs/rules/drops.md)), tự nhặt thì theo
+[luật riêng](#tự-nhặt-sau-trận).
 
-Tự nhặt bỏ qua món người khác làm rơi còn trong 16 s giữ riêng (server từ chối "Không thể nhặt vật phẩm của người khác"). Server không
-gửi mã nhân vật của mình cho client, nên món giữ riêng được coi là của mình khi nó chưa có trên đất lúc vào trận (`RememberGroundBeforeFight`),
-hay khi người làm rơi (`Owner` của GroundAdd) trùng mã đã học: sau mỗi trận, các rương mới rơi của trận mình (định nghĩa dưới) mà chỉ
-có **một** người làm rơi thì đó là mình (`ServerGround.SoleOwner`, `WorldGround.LearnSelf`; hai người khác nhau thì không đoán,
-giữ mã cũ; đổi nhân vật thì mã cũ bỏ). Trận thua không học. Trận mình có thể không rơi gì mà rương người đứng gần lại rơi trong dải
-đó, nên một mã khác mã đã biết phải thấy ở hai trận khác nhau mới đổi. Rương về muộn nên sau trận thử học lại mỗi tick tới khi thấy
-một mã. Đổi bản đồ hay khu thì chỗ đánh cũ bỏ (sửa review 09/12). Nhờ vậy rương của mình còn sót từ trận trước (còn giữ riêng) vẫn được nhặt ở trận sau (09/12).
+### Tự nhặt sau trận
 
-"Rương mới rơi của trận mình" là món không có trên đất lúc vào trận, còn giữ riêng, nằm đúng chỗ server thả đồ trận: server đặt món thứ i
-ở (x + spacing·i, y) của chỗ đứng lúc thách đấu (vị trí Move gửi ngay trước Challenge), nên client nhớ chỗ đó lúc vào trận (đơn vị server)
-và so x, y của GroundAdd (`ServerGround.AtFightSpot`: cùng y ±2, x từ −2 tới +640 = 32 × 20 món). Tự động nhặt các món này **bất kể
-khoảng cách** (server cho nhặt ở đâu cũng được), các món khác vẫn trong ±200 × ±120. Hai trường hợp trước đó bị sót (09/12): trận rơi từ
-6 món (món thứ 6 ở +240 client), và đứng lơ lửng lúc thách đấu (cánh, nhảy: rương rơi xuống đất cách chân hơn 120).
+`WorldPickup` (`WorldScreen.Pickup.cs`), phần thêm của bản làm lại. Chạy theo trận, không theo tự động: ra khỏi trận nào của mình cũng nhặt,
+dù tự động đang chạy, tạm dừng, vừa dừng hay chưa bật. Trước 16/12 chạm màn hình, bấm Dừng hay hết giờ tự động ngay sau trận tự động là rương
+còn lại nằm lại đất tới lúc mất.
+
+- **Lúc nào**: từ lúc ra trận, mỗi tick xin nhặt tối đa một rương, cả khi hộp kết quả còn mở và khi tự động đã đi tìm quái; thôi sau 5 s
+  (`Loop.PickMs`) không có rương nào để nhặt. Đang vào trận mới thì không xin (server từ chối nhặt trong trận). Vừa tự nối lại và vào lại
+  game cũng nhặt một lượt như vừa ra trận (`GameApp.TakeRejoined`); server đưa vào khu khác thì rương ở khu cũ không thấy được.
+- **Rương nào**: rương của mình ở bất kỳ đâu trên bản đồ (server cho nhặt ở đâu cũng được: trận rơi nhiều món, đứng lơ lửng lúc thách
+  đấu), rương khác trong ±200 × ±120 quanh chân; chỉ các loại đang tích ở Cài đặt › NHẶT ĐỒ.
+- **Của mình hay của người khác**: `Owner` của GroundAdd là mã nhân vật, gói SelfId là 100000000 + mã đó (`ServerGround.DroppedBy`). Rương
+  người khác còn giữ riêng (`ProtectMs`) thì bỏ qua, vì server từ chối "Không thể nhặt vật phẩm của người khác"; hết giữ riêng thì nhặt. Trước
+  16/12 client đoán mã của mình từ rương rơi quanh chỗ đánh, nên có lúc thử rương người khác hay nhận nhầm người. Chưa nhận SelfId thì
+  cứ thử các rương trong tầm.
+- **Bị từ chối** (túi đầy, quá trần tiền): mỗi rương chỉ xin một lần, server báo một câu; túi có thêm ô trống thì xin lại. Tự động không chờ
+  trả lời khi túi đã hết ô trống.
+
+Test: `WorldPickupTests`.
 
 ### Đồ rơi trong bản offline
 

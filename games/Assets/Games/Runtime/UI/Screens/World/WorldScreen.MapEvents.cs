@@ -34,21 +34,23 @@ namespace Games.UI.Screens
         void AskPickup(GroundDrop drop)
         {
             _asking = drop;
-            Host._hud.ShowPickup(new ItemStack { ItemId = drop.ItemId, Quantity = 1, Uid = drop.Uid }, () => Pick(drop));
+            Host._hud.ShowPickup(new ItemStack { ItemId = drop.ItemId, Quantity = 1, Uid = drop.Uid }, () =>
+            {
+                _asking = null;
+                Pick(drop);
+            });
         }
 
-        internal void Pick(GroundDrop drop)
+        /// <summary>Trả true khi đã nhặt (Offline) hay đã gửi lời xin nhặt (Online).</summary>
+        internal bool Pick(GroundDrop drop)
         {
-            _asking = null;
-            if (Host._view == null || drop == null || drop.Gone) return;
+            if (Host._view == null || drop == null || drop.Gone) return false;
             // Online: món của server, chỉ mất khi server trả GroundRemove.
-            if (Host._players != null)
-            {
-                Host.PickOnline(drop);
-                return;
-            }
+            if (Host._players != null) return Host.PickOnline(drop);
             IMapEventSource events = Host.MapEventSource;
-            if (events != null && events.Pick(Host._view.Map, drop.Uid)) Host._view.RemoveDrop(drop.Uid);
+            if (events == null || !events.Pick(Host._view.Map, drop.Uid)) return false;
+            Host._view.RemoveDrop(drop.Uid);
+            return true;
         }
 
         // docs/app/events/06-map-mobs.md#qua-cổng

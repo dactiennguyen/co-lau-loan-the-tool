@@ -388,19 +388,16 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   nếu nó chạm hộp, không thì con đầu mảng chạm hộp **thuộc loại đã chọn** (đang hiện, không ai đánh, không bị bỏ qua); chỉ quái loại
   khác chạm hộp thì là chém trượt. Nút chém của người chơi từ 14/12 cũng lấy con đang chọn trước, không thì con đầu mảng (mọi loại). Test:
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
-- **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
-  trong ±200 × ±120 quanh nhân vật, đồ trận mình vừa đánh thì bất kể khoảng cách (khi tích "Tự nhặt rương"; Online từ 04/12,
-  [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại đang tích (Đồ, Nguyên liệu, Đá, Xu, Xu khóa; xem dưới), mỗi tick một rương; xin nhặt xong thì chờ server trả lời (rương mất khỏi đất) tối đa
-  1,5 s (`Loop.PickWaitMs`) và vẫn quét rương trong tầm suốt lúc chờ, kể cả trong 0,5 s chờ đi tiếp (09/12: trước đó chỉ quét một lượt,
-  rương về muộn bị bỏ lại), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
-  Offline không sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+- **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s). Từ lúc ra trận
+  đã nhặt rương ([tự nhặt sau trận](map-entities.md#tự-nhặt-sau-trận)); tự động chờ nhặt xong, kể cả chờ server trả lời tối đa 1,5 s
+  (`Loop.PickWaitMs`), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay; Offline không sửa), rồi
+  **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
 - **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): năm ô dưới "Tự nhặt", hai hàng:
   Đồ / Nguyên liệu / Đá rồi Xu / Xu khóa (Nguyên liệu tách khỏi Đồ 16/12, chủ game chọn), mặc định tích cả năm, lưu prefs
   `auto_pick_kinds_2` (mặt nạ bit theo `AutoPickKind`). Máy chỉ có tệp cũ `auto_pick_kinds` (bốn loại) thì ô Nguyên liệu theo ô Đồ
   đã lưu (`AutoPickKinds.FromItemWithMaterial`). "Tự nhặt" (`auto_pick`) mặc định bật từ 10/12.
-- **Nhặt sau trận đánh tay** (10/12, chủ game chọn): không tự động thì ra khỏi trận của mình cũng nhặt như trên (cùng tầm, đồ trận mình bất
-  kể khoảng cách, cùng loại), không đóng hộp kết quả, không sửa đồ; thôi sau 5 s (`Loop.ManualPickMs`) không có rương nào để nhặt
-  (`WorldAuto.PickAfterManualFight`).
+- **Nhặt sau trận đánh tay** (10/12, chủ game chọn): cùng một bộ nhặt với trận tự động (`WorldPickup`), chỉ không đóng hộp kết quả, không
+  sửa đồ.
 - **Danh sách quái bỏ boss tên đỏ** (`MobChoices`, bản làm lại): chỉ bỏ quái `kind` 1 (tên đỏ); quái tên vàng (`kind` 2, Chỉ Huy Sơn Tặc M1)
   là quái thường nên có trong danh sách (trước 10/12 bỏ mọi `kind` khác 0, nên thiếu con này). Online, `kind` theo gói MobBosses
   (s2c 32) của server (`MapEntityLayer.KindOnline`): boss → 1 dù `MapEntities.json` không có tên đó, không phải boss → bỏ 1 (giữ 2);

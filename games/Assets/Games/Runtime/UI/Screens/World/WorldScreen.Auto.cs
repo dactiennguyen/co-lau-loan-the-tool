@@ -26,14 +26,7 @@ namespace Games.UI.Screens
         long _afterAt = -1;
         // Lúc xong việc sau trận (chờ SeekDelayMs); −1: chưa chờ.
         long _doneAt = -1;
-        // Lúc xin nhặt rương gần nhất sau trận (chờ server trả lời tới PickWaitMs); −1: chưa xin.
-        long _lastPickAt = -1;
-        // Đã xét xong mã người làm rơi của mình từ rương trận này (WorldGround.LearnSelf); chưa thì thử lại mỗi tick (rương về muộn).
-        bool _learned;
         readonly HashSet<int> _repaired = new HashSet<int>();
-        readonly HashSet<string> _picked = new HashSet<string>();
-        // Trận đánh tay (không tự động) vừa xong: còn nhặt rương tới ManualPickMs sau lúc này (ra trận hay lần nhặt gần nhất); −1: không.
-        long _manualSince = -1;
 
         public WorldAuto(WorldScreen host)
         {
@@ -95,13 +88,8 @@ namespace Games.UI.Screens
         /// <summary>Thôi gửi gói Auto tới lần gắn sau (<see cref="Attach"/>): ảnh mock đặt trạng thái tự động mà không gửi gì.</summary>
         internal void UnlinkSend() => _autoTransport.Linked = false;
 
-        /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, chờ nhặt, tìm quái) đếm lại từ đầu;
-        /// không tự động hay tự động đang tạm dừng (trận đó là trận đánh tay) thì nhặt rương sau trận (<see cref="PickAfterManualFight"/>).</summary>
-        internal void BattleLeft()
-        {
-            ResetAfter();
-            if (!AutoFarm.Active || AutoFarm.Paused) _manualSince = AutoNow;
-        }
+        /// <summary>Ra khỏi trận của mình (không phải xem): các mốc chờ sau trận (đóng hộp kết quả, tìm quái) đếm lại từ đầu.</summary>
+        internal void BattleLeft() => ResetAfter();
 
         /// <summary>Hộp VS bị huỷ (server từ chối, hết giờ chờ): thách đấu con đang nhắm hỏng.</summary>
         internal void ChallengeFailed() => AutoFarm.ChallengeFailed(_challengeKey, AutoNow);
@@ -272,12 +260,15 @@ namespace Games.UI.Screens
         /// <summary>Một tick logic, trước khi nhân vật bước (<c>sqb.a(sqir)</c>).</summary>
         internal void Tick()
         {
-            if (Host._view != null && App != null && App.TakeAutoResume() is AutoResume resume) Restore(resume);
-            if (Host._view == null || Host._free) return;
-            // Tạm dừng (chạm màn hình) rồi đánh tay cũng nhặt như lúc không tự động; Tiếp tục thì ResetAfter bỏ phần nhặt này.
-            if (!AutoFarm.Active || AutoFarm.Paused) PickAfterManualFight(AutoNow);
-            if (!AutoFarm.Active) return;
             long now = AutoNow;
+            if (Host._view != null && App != null && App.TakeRejoined())
+            {
+                Host.PickupRejoined(now);
+                if (App.TakeAutoResume() is AutoResume resume) Restore(resume);
+            }
+            if (Host._view == null || Host._free) return;
+            bool picking = Host.TickPickup(now);
+            if (!AutoFarm.Active) return;
             AutoFarm.CheckPlace(MapId, ZoneNow, now);
             switch (AutoFarm.Phase)
             {
@@ -291,7 +282,7 @@ namespace Games.UI.Screens
                         AutoFarm.SwingMissed(_challengeKey, now);
                     break;
                 case AutoFarmPhase.AfterBattle:
-                    AfterBattle(now);
+                    AfterBattle(now, picking);
                     break;
             }
         }
@@ -380,9 +371,10 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
-        /// <summary>Sau trận (C = 6): đóng hộp kết quả sau <see cref="AutoFarmSpec.Loop.ResultCloseMs"/>, nhặt rương trong tầm, sửa đồ
-        /// hỏng theo các ô đã tích, rồi về tìm quái. Thứ tự và tầm là của bản làm lại.</summary>
-        void AfterBattle(long now)
+        /// <summary>Sau trận (C = 6): đóng hộp kết quả sau <see cref="AutoFarmSpec.Loop.ResultCloseMs"/>, chờ nhặt rương xong
+        /// (<paramref name="picking"/>, <see cref="WorldPickup"/>), sửa đồ hỏng theo các ô đã tích, rồi về tìm quái. Thứ tự là của bản
+        /// làm lại.</summary>
+        void AfterBattle(long now, bool picking)
         {
             if (_afterAt < 0) _afterAt = now;
             if (Host.Result != null)
@@ -390,23 +382,15 @@ namespace Games.UI.Screens
                 if (now - _afterAt < FarmLoop.ResultCloseMs) return;
                 Host.CloseResult();
             }
-            HudState s = Host._hud.State;
-            if (!_learned) _learned = Host.LearnSelfFromDrops();
-            // Mỗi tick một rương (PickNearby), kể cả trong lúc chờ đi tiếp (rương về muộn); xin nhặt xong thì chờ server trả lời (rương
-            // mất khỏi đất) tối đa PickWaitMs rồi mới đi, như NetAutoMapTests.
-            if (s.Auto.PickChest)
+            if (picking)
             {
-                if (PickNearby(s.Auto.PickKinds))
-                {
-                    _lastPickAt = now;
-                    _doneAt = -1;
-                    return;
-                }
-                if (PickPending() && now - _lastPickAt < FarmLoop.PickWaitMs) return;
+                _doneAt = -1;
+                return;
             }
+            AutoState auto = Host._hud.State.Auto;
             if (_doneAt < 0)
             {
-                if (s.Auto.Repair) RepairBroken(s.Auto.RepairMask);
+                if (auto.Repair) RepairBroken(auto.RepairMask);
                 _doneAt = now;
             }
             if (now - _doneAt < FarmLoop.SeekDelayMs) return;
@@ -416,65 +400,7 @@ namespace Games.UI.Screens
             AutoFarm.AfterBattleDone(now);
         }
 
-        /// <summary>Sau trận đánh tay: nhặt như sau trận tự động (Cài đặt › NHẶT ĐỒ, <see cref="PickNearby"/>), không đóng hộp kết quả,
-        /// không sửa đồ, không đi đâu; thôi sau <see cref="FarmLoop.ManualPickMs"/> không có rương nào để nhặt. Phần thêm của bản làm lại.</summary>
-        void PickAfterManualFight(long now)
-        {
-            if (_manualSince < 0) return;
-            AutoState auto = Host._hud.State.Auto;
-            if (!_learned) _learned = Host.LearnSelfFromDrops();
-            if (auto.PickChest)
-            {
-                if (PickNearby(auto.PickKinds))
-                {
-                    _lastPickAt = _manualSince = now;
-                    return;
-                }
-                if (PickPending() && now - _lastPickAt < FarmLoop.PickWaitMs) return;
-            }
-            if (now - _manualSince >= FarmLoop.ManualPickMs) ResetAfter();
-        }
-
-        /// <summary>Nhặt một rương mỗi tick (mỗi rương một lần): rương trong tầm quanh chân, hay đồ trận mình vừa đánh ở bất kỳ đâu
-        /// (<see cref="WorldScreen.FromMyFight"/>: trận rơi nhiều món, đứng lơ lửng lúc thách đấu); chỉ các loại đang tích trong
-        /// <paramref name="kinds"/> (<see cref="AutoState.PickKinds"/>). True khi vừa nhặt.</summary>
-        bool PickNearby(int kinds)
-        {
-            if (Host._view == null) return false;
-            foreach (GroundDrop d in Host._view.Drops)
-            {
-                if (d.Gone || _picked.Contains(d.Uid) || !AutoPickKinds.Allows(kinds, d.ItemId)) continue;
-                if (!InPickRange(d) && !Host.FromMyFight(d)) continue;
-                if (!Host.MayAutoPick(d)) continue;
-                _picked.Add(d.Uid);
-                Host.Pick(d);
-                return true;
-            }
-            return false;
-        }
-
-        /// <summary>Rương trong tầm nhặt quanh chân (±<see cref="AutoFarmSpec.Loop.PickRangeX"/> × ±<see cref="AutoFarmSpec.Loop.PickRangeY"/>).</summary>
-        bool InPickRange(GroundDrop d)
-        {
-            Vector2 feet = Host._view.Feet;
-            return Mathf.Abs(d.X - feet.x) <= FarmLoop.PickRangeX && Mathf.Abs(d.Y - feet.y) <= FarmLoop.PickRangeY;
-        }
-
-        /// <summary>Còn rương đã xin nhặt mà server chưa trả lời (chưa mất khỏi đất).</summary>
-        bool PickPending()
-        {
-            if (Host._view == null || _picked.Count == 0) return false;
-            foreach (GroundDrop d in Host._view.Drops)
-                if (!d.Gone && _picked.Contains(d.Uid)) return true;
-            return false;
-        }
-
-        void ResetAfter()
-        {
-            _afterAt = _doneAt = _lastPickAt = _manualSince = -1;
-            _learned = false;
-            _picked.Clear();
-        }
+        void ResetAfter() => _afterAt = _doneAt = -1;
 
         void RepairBroken(int mask)
         {

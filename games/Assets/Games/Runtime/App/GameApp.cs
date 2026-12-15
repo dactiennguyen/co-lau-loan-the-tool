@@ -64,6 +64,8 @@ namespace Games
         CancellationTokenSource _reconnectCts;
         /// <summary>Tự động đang chạy lúc mất kết nối, chờ màn bản đồ chạy lại (<see cref="TakeAutoResume"/>).</summary>
         AutoResume _autoResume;
+        /// <summary>Vừa tự nối lại và vào lại game, màn bản đồ chưa biết (<see cref="TakeRejoined"/>).</summary>
+        bool _rejoined;
         /// <summary>Kết nối của lần thử đang chạy đã báo đóng (khi đang thử thì <see cref="OnNetworkClosed"/> bỏ qua): lần thử vẫn có
         /// thể xong là "đã vào" nếu kết nối rớt sau khi có danh sách nhân vật, khi đó phải xử lý lại lần đóng này. Câu lý do; null
         /// khi chưa đóng. Đặt lại mỗi lần thử: kết nối của lần thử trước đã bị thay.</summary>
@@ -330,6 +332,7 @@ namespace Games
         void ResetServices()
         {
             _autoResume = null;
+            _rejoined = false;
             Services.Battle?.Clear();
             Services.World?.Reset();
             Services.Daily?.Reset();
@@ -425,6 +428,7 @@ namespace Games
                 case ReconnectEnd.Entered:
                     Debug.Log($"Mạng: đã nối lại sau {r.Attempts} lần thử");
                     _autoResume = resume;
+                    _rejoined = true;
                     // Kết nối mới rớt giữa danh sách nhân vật và lúc lần thử xong: lần đóng đã bị bỏ qua lúc đang thử, không có
                     // lần báo thứ hai, màn bản đồ sẽ đứng trên socket chết. Xử lý lại như vừa mất kết nối.
                     string lateClose = _closedWhileReconnecting;
@@ -457,6 +461,14 @@ namespace Games
             cts.Cancel();
             // Hộp "đang kết nối lại" của lần thử bị huỷ: tắt ngay, trước khi người gọi đổi màn và có thể hiện hộp chờ của mình.
             UiWait.Hide();
+        }
+
+        /// <summary>Màn bản đồ hỏi có vừa vào lại game sau khi tự nối lại không (một lần).</summary>
+        internal bool TakeRejoined()
+        {
+            bool r = _rejoined;
+            _rejoined = false;
+            return r;
         }
 
         /// <summary>Màn bản đồ lấy tự động cần chạy lại sau khi tự nối lại (một lần); null khi không có.</summary>
