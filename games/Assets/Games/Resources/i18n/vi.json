@@ -279,7 +279,10 @@
       "cant_enter": "Không vào được trận, đã dừng tự động",
       "left_map": "Đã rời bản đồ, dừng tự động",
       "lost": "Đã thua {count} trận, dừng tự động",
+      "no_ring": "Hết nhẫn Luyện Ngục Tầng {tier} để thay, đã dừng tự động",
+      "only_unlocked_ring": "Nhẫn Luyện Ngục Tầng {tier} trong túi đều chưa khóa, đã dừng tự động",
       "paused": "Tự động đã tạm dừng",
+      "ring_not_swapped": "Không đổi được nhẫn Luyện Ngục, đã dừng tự động",
       "stopped_after_battle": "Xong trận, đã dừng tự động"
     },
     "window": {
@@ -296,12 +299,15 @@
       "potion_mp": "Dùng bình mana khi mana dưới",
       "potion_title": "Bình máu, mana",
       "repair": "Tự sửa đồ hỏng sau trận",
+      "ring": "Tự đổi nhẫn Luyện Ngục khi hỏng",
+      "ring_note": "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi.",
+      "ring_unlocked": "Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)",
       "skill_hint": "Tích các chưởng cho tự đánh dùng (tích nhiều được): tự đánh tự cân giữa các chưởng đã tích. Chạm lại để bỏ tích.",
       "skill_many": "Đã chọn {count} chưởng: tự đánh chỉ dùng các chưởng này.",
       "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
       "skill_title": "Chưởng tự đánh dùng",
       "title": "Tự động",
-      "repair_title": "Sửa đồ"
+      "repair_title": "Sửa đồ, đổi nhẫn"
     }
   },
   "bachho": {

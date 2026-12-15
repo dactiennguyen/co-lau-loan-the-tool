@@ -20,6 +20,11 @@ namespace Games.Core.AutoFarm
             public static string Lost(int n) => L.F("auto.text.lost", ("count", n));
             /// <summary>Dừng vì người chơi bấm "Dừng sau trận" (phần thêm của bản làm lại).</summary>
             public static string StoppedAfterBattle => L.T("auto.text.stopped_after_battle");
+            /// <summary>Dừng vì "Tự đổi nhẫn Luyện Ngục" (phần thêm của bản làm lại, <see cref="AutoRing"/>): hết nhẫn cùng tầng, chỉ còn nhẫn
+            /// chưa khoá, server không đổi.</summary>
+            public static string NoRing(int tier) => L.F("auto.text.no_ring", ("tier", tier));
+            public static string OnlyUnlockedRing(int tier) => L.F("auto.text.only_unlocked_ring", ("tier", tier));
+            public static string RingNotSwapped => L.T("auto.text.ring_not_swapped");
         }
 
         // docs/app/auto-fight-original.md#hết-giờ
@@ -92,6 +97,9 @@ namespace Games.Core.AutoFarm
             public const int SeekTicksMax = 750;
             /// <summary>Sau trận (đóng hộp kết quả, nhặt, sửa xong) chờ chừng này ms rồi mới tìm quái tiếp.</summary>
             public const long SeekDelayMs = 500;
+            /// <summary>Xin đổi nhẫn rồi chờ nhẫn mới hiện ra tối đa chừng này ms; quá thì dừng. Không xin lại: túi của client còn cũ thì ô đó
+            /// giờ là nhẫn hỏng vừa tháo, xin lại là đeo nó vào.</summary>
+            public const long RingWaitMs = 5000;
             /// <summary>Thua đủ chừng này trận trong một lần chạy thì dừng (mặc định của ô trong cửa sổ; 0 là không dừng).</summary>
             public const int LossLimitDefault = 10, LossLimitMax = 999;
         }

@@ -26,7 +26,7 @@ namespace Games.UI.Screens
     /// <summary>
     /// Màn bản đồ. Mỗi phần có trạng thái riêng là một class giữ trạng thái đó (<see cref="WorldAttack"/>, <see cref="WorldAuto"/>,
     /// <see cref="WorldCraft"/>, <see cref="WorldElder"/>, <see cref="WorldFriends"/>, <see cref="WorldGate"/>, <see cref="WorldGround"/>,
-    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldPickup"/>, <see cref="WorldRanking"/>, <see cref="WorldResult"/>,
+    /// <see cref="WorldLucky"/>, <see cref="WorldMailMarket"/>, <see cref="WorldMapEvents"/>, <see cref="WorldPickup"/>, <see cref="WorldRanking"/>, <see cref="WorldResult"/>, <see cref="WorldRing"/>,
     /// <see cref="WorldShop"/>), nhận màn qua constructor và đọc trạng thái chung (<see cref="_view"/>, <see cref="_hud"/>…) qua nó;
     /// màn giữ một đối tượng mỗi phần và hàm một dòng chuyển tới. Gọi sang phần khác luôn qua màn.
     /// </summary>
@@ -64,6 +64,7 @@ namespace Games.UI.Screens
         readonly WorldMailMarket _mailMarket;
         readonly WorldPickup _pickup;
         readonly WorldRanking _ranking;
+        readonly WorldRing _ring;
         readonly WorldBachHo _bachHo;
         readonly WorldMapEvents _mapEvents;
         readonly WorldResult _result;
@@ -121,6 +122,7 @@ namespace Games.UI.Screens
             _mailMarket = new WorldMailMarket(this);
             _pickup = new WorldPickup(this);
             _ranking = new WorldRanking(this);
+            _ring = new WorldRing(this);
             _bachHo = new WorldBachHo(this);
             _mapEvents = new WorldMapEvents(this);
             _result = new WorldResult(this);
@@ -140,7 +142,7 @@ namespace Games.UI.Screens
         void OnWatchOffered(WatchStartInfo w) => _attack.OnWatchOffered(w);
         void DropTransition() => _attack.DropTransition();
 
-        void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
+        internal void AttachAuto(RemoteAuto auto) => _auto.Attach(auto);
         internal void UnlinkAutoSend() => _auto.UnlinkSend();
         bool AutoFrame() => _auto.Frame();
         internal void TickAuto() => _auto.Tick();
@@ -152,6 +154,9 @@ namespace Games.UI.Screens
 
         internal bool TickPickup(long now) => _pickup.Tick(now);
         internal void PickupRejoined(long now) => _pickup.Rejoined(now);
+        internal void SwapRingBeforeAuto(long now) => _ring.BeforeStart(now);
+        internal bool TickRing(long now) => _ring.Tick(now);
+        internal void RingRejoined() => _ring.Rejoined();
         internal void AutoChallengeFailed() => _auto.ChallengeFailed();
 
         void HookCraft() => _craft.Hook();

@@ -167,6 +167,21 @@ namespace Games.UI.Screens
             set => Set("auto_repair_slots", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục
+        /// <summary>"Tự đổi nhẫn Luyện Ngục khi hỏng" của cửa sổ Tự động (phần thêm của bản làm lại, tệp <c>auto_ring</c>), mặc định tắt.</summary>
+        public static bool AutoRing
+        {
+            get => Get("auto_ring", "off") == "on";
+            set => Set("auto_ring", value ? "on" : "off");
+        }
+
+        /// <summary>"Dùng cả nhẫn chưa khóa" của ô trên (tệp <c>auto_ring_unlocked</c>), mặc định tắt: đeo vào là khoá, không bán được nữa.</summary>
+        public static bool AutoRingUnlocked
+        {
+            get => Get("auto_ring_unlocked", "off") == "on";
+            set => Set("auto_ring_unlocked", value ? "on" : "off");
+        }
+
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         /// <summary>"Dùng bình mana khi mana dưới" của cửa sổ Tự động (phần thêm của bản làm lại, tệp <c>auto_mp_potion</c>), mặc định tắt.
         /// Tự đánh đọc qua <c>AutoPlayConfig.MpPotion</c> (BattleController, HudState).</summary>

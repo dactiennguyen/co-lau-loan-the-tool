@@ -79,6 +79,8 @@ namespace Games.UI.Screens
         /// <summary>Gửi gói Auto: Online qua <see cref="RemoteAuto"/>; Offline nguồn giả trả lời ngay trên máy.</summary>
         bool SendAuto(byte[] payload)
         {
+            // Mọi lối chạy (Bắt đầu, Tiếp tục, nối lại) đều qua gói này; server từ chối khi nhẫn hỏng nên xin đổi nhẫn trước nó.
+            if (AutoMessages.IsBegin(payload)) Host.SwapRingBeforeAuto(AutoNow);
             if (_auto != null) return _auto.Send(payload);
             AutoStatus st = Host.Mocks?.Auto?.Invoke(payload, Level);
             if (st != null) OnAutoStatus(st);
@@ -264,6 +266,7 @@ namespace Games.UI.Screens
             if (Host._view != null && App != null && App.TakeRejoined())
             {
                 Host.PickupRejoined(now);
+                Host.RingRejoined();
                 if (App.TakeAutoResume() is AutoResume resume) Restore(resume);
             }
             if (Host._view == null || Host._free) return;
@@ -290,6 +293,11 @@ namespace Games.UI.Screens
         void Seek(long now)
         {
             if (Host.Transition != null || Host._view.Fighting >= 0 || Host._view.Body == null || Host._view.Entities == null) return;
+            if (Host.TickRing(now))
+            {
+                Host._keys.Stick(0);
+                return;
+            }
             int index = PickTarget(now, out long key);
             AutoFarm.TargetMob = index;
             if (index < 0)
@@ -404,12 +412,15 @@ namespace Games.UI.Screens
 
         void RepairBroken(int mask)
         {
-            RemoteCharacter c = App?.Services.RemoteCharacter;
+            RemoteCharacter c = Host._character;
             if (c == null) return;
+            bool hellRing = AutoRing.WornTier(c) > 0;
             for (int i = 0; i < AutoFarmSpec.RepairSlots.Count; i++)
             {
                 int slot = AutoFarmSpec.RepairSlots[i];
                 if ((mask & (1 << i)) == 0 || _repaired.Contains(slot)) continue;
+                // Server không cho sửa nhẫn Luyện Ngục.
+                if (slot == AutoRing.EquipSlot && hellRing) continue;
                 if (c.DurabilityOf(0, slot) is DurabilityRow d && d.Max > 0 && d.Current == 0)
                 {
                     _repaired.Add(slot);

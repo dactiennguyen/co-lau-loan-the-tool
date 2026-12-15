@@ -25,7 +25,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
-            "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2",
+            "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_ring", "cllt.auto_ring_unlocked",
         };
         readonly string[] _kept = new string[Keys.Length];
 
@@ -277,6 +277,33 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục
+        [Test]
+        public void Ring_swap_boxes_start_off_say_same_tier_only_and_are_saved()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
+            try
+            {
+                Assert.IsFalse(hud.State.Auto.SwapRing);
+                Assert.IsFalse(hud.State.Auto.SwapUnlockedRing);
+                Assert.IsTrue(HasText(root, "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."));
+                Image unlocked = Find<Image>(root, "Check Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)");
+                Assert.IsFalse(unlocked.gameObject.activeInHierarchy);
+                Press(root, "CheckLabel Tự đổi nhẫn Luyện Ngục khi hỏng");
+                Settle(root);
+                Assert.IsTrue(unlocked.gameObject.activeInHierarchy);
+                Press(root, "CheckLabel Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)");
+                var again = new HudState();
+                Assert.IsTrue(again.Auto.SwapRing && again.Auto.SwapUnlockedRing, "lưu ngay");
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng tự đánh dùng tích nhiều (chủ game 11/12), chạm lại thì bỏ, ghi thẳng vào
         // AutoPlayConfig.Skills theo thứ tự đã học.
         [Test]
@@ -391,14 +418,21 @@ namespace Games.Tests
                 Assert.AreEqual(repair + TextDy.Header, Y("RepairTitle"), 0.01f);
                 Assert.AreEqual(repair + 29 + TextDy.Hint, Y("RepairNote"), 0.01f);
                 Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "nhặt rương đã sang Cài đặt");
-                Assert.AreEqual(repair + 80, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích sửa: không có 7 ô");
+                const string ring = "Check Tự đổi nhẫn Luyện Ngục khi hỏng";
+                Assert.AreEqual(repair + 84, Y(ring), 0.01f, "ngay dưới Tự sửa khi chưa có 7 ô");
+                Assert.AreEqual(repair + 118 + TextDy.Hint, Y("RingNote"), 0.01f);
+                Assert.AreEqual(repair + 137, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích ô nào: không có 7 ô, không có ô nhẫn chưa khoá");
+                Assert.LessOrEqual(repair + 137, AutoSpec.Portrait.ContentH, "màn dọc không phải cuộn");
                 Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                 Settle(root);
                 Assert.AreEqual(repair + 84, Y("Check Nón"), 0.01f);
                 Assert.AreEqual(103, X("Check Áo"), 0.01f, "cột thứ hai");
                 Assert.AreEqual(repair + 120, Y("Check Cánh"), 0.01f);
-                Assert.AreEqual(repair + 156, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
-                Assert.AreEqual(AutoSpec.Portrait.ContentH, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "cột dọc khi mở hết");
+                Assert.AreEqual(repair + 160, Y(ring), 0.01f, "dời xuống dưới 7 ô");
+                Press(root, "CheckLabel Tự đổi nhẫn Luyện Ngục khi hỏng");
+                Settle(root);
+                Assert.AreEqual(repair + 217, Y("Check Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)"), 0.01f);
+                Assert.AreEqual(repair + 249, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Header), Find<Text>(t, "PotionTitle").color);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Hint), Find<Text>(t, "MobsHint").color);
                 Assert.AreEqual(UiColor.Of(Palette.Green), Find<Text>(t, "Status").color);

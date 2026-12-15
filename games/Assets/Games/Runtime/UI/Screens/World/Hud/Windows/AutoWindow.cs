@@ -212,6 +212,16 @@ namespace Games.UI.Screens
                     TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             }
             col.Y = slots + (AutoSpec.CheckH + gap) * AutoSpec.RepairRows;
+
+            // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục: ô "Dùng cả nhẫn chưa khóa" chỉ hiện khi tích ô đổi nhẫn.
+            Section("RingRow");
+            CheckBox(cur, L.T("auto.window.ring"), s.Auto.SwapRing, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.SwapRing = v, FontSpec.Check, box, true,
+                LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            Hint("RingNote", L.T("auto.window.ring_note"), col.Row(PadSpec.Line, LineSpec.Hint(1)), px[0]);
+            col.Y += gap; // hàng cuối cột: không chừa chỗ thì vùng cuộn cắt chân chữ
+            Section("RingUnlockedRow", () => s.Auto.SwapRing);
+            CheckBox(cur, L.T("auto.window.ring_unlocked"), s.Auto.SwapUnlockedRing, px[0], col.Row(gap, AutoSpec.CheckH),
+                v => s.Auto.SwapUnlockedRing = v, FontSpec.Small, box, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             sections[sections.Count - 1].Height = col.Y - sections[sections.Count - 1].Top;
 
             float contentH = 0;

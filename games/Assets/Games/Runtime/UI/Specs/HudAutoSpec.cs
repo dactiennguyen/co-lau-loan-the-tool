@@ -16,14 +16,16 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Màn dọc (cửa sổ của bản làm lại, không có trong game gốc): khung 500 rộng như bản ngang, đặt bằng khung Dialog dọc dùng chung
-        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cả cột khi mở hết 816 (10 + 18, 2 + 15, 10 + 36, 14 + 25,
-        /// 4 + 15, 4 + 180, 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4 + 32, 4, 2 · (32 + 4)):
-        /// không cần cuộn. Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
+        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cột <see cref="ContentH"/>. 816 của bản đầu (10 + 18, 2 + 15, 10 + 36, 14 + 25,
+        /// 4 + 15, 4 + 180, 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4 + 32, 4, 2 · (32 + 4)).
+        /// Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
         /// </summary>
         public static class Portrait
         {
-            /// <summary>Cột khi mở hết, có kỹ năng đã học: 816 trước 06/12 + mục "Chưởng tự đánh dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
-            /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.</summary>
+            /// <summary>Cột có kỹ năng đã học, mở bảy ô sửa, chưa có hàng đổi nhẫn: 816 trước 06/12 + mục "Chưởng tự đánh dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
+            /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.
+            /// Hàng đổi nhẫn Luyện Ngục (57, mở thêm 36) không làm cửa sổ cao thêm: chưa tích Tự sửa thì cả cột (889) vẫn vừa, mở hết (1001)
+            /// thì cuộn.</summary>
             public const float ContentH = 908;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
         }

@@ -78,6 +78,9 @@ namespace Games.UI.Screens
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U8, U11): đọc, ghi thẳng prefs mỗi lần tích.
         public bool PickChest { get => HudPrefs.AutoPick; set => HudPrefs.AutoPick = value; }
         public bool Repair { get => HudPrefs.AutoRepair; set => HudPrefs.AutoRepair = value; }
+        /// <summary>Ô "Tự đổi nhẫn Luyện Ngục khi hỏng" và ô con "Dùng cả nhẫn chưa khóa" (<see cref="AutoRing"/>), lưu prefs mỗi lần tích.</summary>
+        public bool SwapRing { get => HudPrefs.AutoRing; set => HudPrefs.AutoRing = value; }
+        public bool SwapUnlockedRing { get => HudPrefs.AutoRingUnlocked; set => HudPrefs.AutoRingUnlocked = value; }
         /// <summary>Loại đồ "Tự nhặt" nhặt (bit theo <see cref="AutoPickKind"/>), lưu prefs mỗi lần tích.</summary>
         public int PickKinds { get => HudPrefs.AutoPickKinds; set => HudPrefs.AutoPickKinds = value; }
         /// <summary>Ô "Thua … trận thì dừng" của cửa sổ: nạp từ cài đặt đã lưu của bản đồ khi mở, lưu cùng cài đặt khi Bắt đầu.</summary>

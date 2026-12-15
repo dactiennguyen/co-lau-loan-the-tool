@@ -390,8 +390,19 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s). Từ lúc ra trận
   đã nhặt rương ([tự nhặt sau trận](map-entities.md#tự-nhặt-sau-trận)); tự động chờ nhặt xong, kể cả chờ server trả lời tối đa 1,5 s
-  (`Loop.PickWaitMs`), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay; Offline không sửa), rồi
-  **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+  (`Loop.PickWaitMs`), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay; Offline không sửa; nhẫn
+  Luyện Ngục thì bỏ qua vì server không cho sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
+- <a id="tự-đổi-nhẫn-luyện-ngục"></a>**Tự đổi nhẫn Luyện Ngục** (16/12, chủ game chọn): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" trong mục
+  "Sửa đồ, đổi nhẫn", mặc định tắt (prefs `auto_ring`). Chọn nhẫn ở `AutoRing`, gửi và chờ ở `WorldRing`; không có gói mới.
+  - **Khi nào**: đang ở Luyện Ngục (M18–M23), nhẫn đang đeo là nhẫn Luyện Ngục đủ tầng cho chỗ đó và đã hết độ bền
+    ([luật nhẫn](../../game-server/docs/rules/luyen-nguc.md)). Kiểm trước khi đi tìm quái, và ngay trước gói bắt đầu (Bắt đầu, Tiếp tục,
+    nối lại) vì server từ chối gói đó khi nhẫn hỏng. Đeo nhẫn thường, hay không đeo nhẫn, thì không đổi.
+  - **Nhẫn nào**: chỉ nhẫn **cùng tầng** với nhẫn đang đeo, còn độ bền; nhẫn đã khoá trước, rồi nhẫn mòn hơn. Nhẫn chưa khoá chỉ dùng khi
+    tích "Dùng cả nhẫn chưa khóa" (prefs `auto_ring_unlocked`, mặc định tắt), vì đeo vào là khoá, không bán được nữa.
+  - **Dừng có lời**: hết nhẫn cùng tầng, chỉ còn nhẫn chưa khoá, hay xin đổi mà 5 s (`Loop.RingWaitMs`) chưa thấy nhẫn mới. Chỉ xin một lần:
+    nhẫn cũ vào đúng ô túi của nhẫn mới, nên xin lại lúc túi của client còn cũ là đeo lại nhẫn hỏng. Lúc Bắt đầu mà hết nhẫn thì server từ
+    chối bằng câu của nó.
+  - Test: `WorldRingTests`, `AutoWindowTests.Ring_swap_boxes_start_off_say_same_tier_only_and_are_saved`.
 - **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): năm ô dưới "Tự nhặt", hai hàng:
   Đồ / Nguyên liệu / Đá rồi Xu / Xu khóa (Nguyên liệu tách khỏi Đồ 16/12, chủ game chọn), mặc định tích cả năm, lưu prefs
   `auto_pick_kinds_2` (mặt nạ bit theo `AutoPickKind`). Máy chỉ có tệp cũ `auto_pick_kinds` (bốn loại) thì ô Nguyên liệu theo ô Đồ
@@ -502,6 +513,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
+| Đổi nhẫn Luyện Ngục | không có | dưới ô sửa đồ, mục đổi tên thành "Sửa đồ, đổi nhẫn": ô "Tự đổi nhẫn Luyện Ngục khi hỏng" + lời chú "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."; tích thì trượt ra ô "Dùng cả nhẫn chưa khóa" ([luật](#tự-đổi-nhẫn-luyện-ngục)) |
 | Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ, hai hàng: **Đồ / Nguyên liệu / Đá**, **Xu / Xu khóa** |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 | Số loại quái | tích được nhiều loại | **chỉ một loại** (chủ game 09/12): chạm một dòng thì bỏ các dòng khác, chạm lại dòng đang chọn thì bỏ chọn (`AutoState.PickMob`); cài đặt cũ lưu nhiều loại thì mở cửa sổ chỉ giữ loại đầu tiên còn trên bản đồ (`WorldScreen.MobChoices`); lời chú "chọn một loại để đánh" |
@@ -520,7 +532,7 @@ lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `Aut
 
 Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
 Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
-`hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích sửa: bảy ô sửa; các ô loại đồ ở Cài đặt, mock `hud-settings-pickup`), `hud-auto-unlimited` (không có dòng
+`hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích sửa và đổi nhẫn: bảy ô sửa, ô nhẫn chưa khoá; các ô loại đồ ở Cài đặt, mock `hud-settings-pickup`), `hud-auto-unlimited` (không có dòng
 giờ). Cột chia khối (`AutoSection`): mỗi khối là một `Clip` (RectMask2D bật khi đang trượt) chứa `Inner` giữ toạ độ cột lúc dựng; khối ẩn
 cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
 `Window_rows_follow_the_custom_layout`, `Mob_rows_show_element_image_and_name_and_toggle_anywhere`, `Few_mob_rows_sit_centred_in_the_panel`,

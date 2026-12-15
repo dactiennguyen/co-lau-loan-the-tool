@@ -35,7 +35,7 @@ namespace Games.EditorTools
         /// tích 30 %, bình mana tắt 30 %, mức mặc định. <c>hud-auto</c> không có quái; <c>hud-auto-mobs</c>, <c>hud-auto-level</c>,
         /// <c>hud-auto-bottom</c> có năm quái Lạc Cốc (M5) lấy từ <c>MapEntities.json</c> (tên, cấp, hệ lửa / sét / nước, tấm hình);
         /// <c>hud-auto-mobs-paused</c> và <c>hud-auto-mobs-stopped</c>: giờ 7:30:13, Heo Tím đã tích, tạm dừng thì Tiếp tục / Dừng.
-        /// <c>hud-auto-bottom-open</c>: đã tích Tự sửa (hiện bảy ô sửa; Tự nhặt nằm ở Cài đặt › NHẶT ĐỒ); <c>hud-auto-unlimited</c>: máy chủ
+        /// <c>hud-auto-bottom-open</c>: đã tích Tự sửa và Tự đổi nhẫn (hiện bảy ô sửa, ô nhẫn chưa khoá; Tự nhặt nằm ở Cài đặt › NHẶT ĐỒ); <c>hud-auto-unlimited</c>: máy chủ
         /// không tính giờ (không có dòng giờ).</summary>
         static void AutoWindowMock(GameApp app, WorldHud hud, CharacterRecord c, string name)
         {
@@ -48,6 +48,7 @@ namespace Games.EditorTools
             string pieces = HudPrefs.AutoPiecePriority;
             bool rows45 = s.Auto.Rows45, heart = s.Auto.HeartWhenLow, before = s.Auto.Rows45BeforeSkill, pick = s.Auto.PickChest, repair = s.Auto.Repair;
             int mask = s.Auto.RepairMask;
+            bool ring = s.Auto.SwapRing, unlockedRing = s.Auto.SwapUnlockedRing;
             bool mp = s.Auto.MpPotion;
             int kinds = s.Auto.PickKinds;
             int mpPct = s.Auto.MpPotionPct;
@@ -59,12 +60,14 @@ namespace Games.EditorTools
                 HudPrefs.AutoPiecePriority = pieces;
                 s.Auto.Rows45 = rows45; s.Auto.HeartWhenLow = heart; s.Auto.Rows45BeforeSkill = before;
                 s.Auto.PickChest = pick; s.Auto.Repair = repair; s.Auto.RepairMask = mask; s.Auto.PickKinds = kinds;
+                s.Auto.SwapRing = ring; s.Auto.SwapUnlockedRing = unlockedRing;
             });
             s.Skills = MockSkills.Build(MockSkills.Element(c), new[] { 1, 1 }, SkillTreeData.Tree);
             play.Set(new AutoPlayConfig { Potion = true, PotionPct = 30 });
             HudPrefs.AutoPiecePriority = AutoPieces.Write(AutoPieces.Default(), true, true, false);
             bool open = name == "hud-auto-bottom-open";
             s.Auto.PickChest = open; s.Auto.Repair = open; s.Auto.RepairMask = AutoFarmSpec.Window.RepairMaskDefault;
+            s.Auto.SwapRing = open; s.Auto.SwapUnlockedRing = false;
             s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
             if (name == "hud-auto-unlimited") app.AutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs, true);
             s.Auto.MpPotion = false; s.Auto.MpPotionPct = AutoFarmSpec.Window.PotionEmpty;

@@ -36,6 +36,9 @@ namespace Games.Core.AutoFarm
             return w.U8(flags).ToArray();
         }
 
+        /// <summary>Gói dựng bằng <see cref="Begin"/>.</summary>
+        public static bool IsBegin(byte[] payload) => payload.Length > 0 && payload[0] == Start;
+
         /// <summary>Auto (C2S 210) dừng: <c>u8 2, u8 lý do</c>.</summary>
         public static byte[] End(int why) => new PacketWriter().U8(Stop).U8(why).ToArray();
 
