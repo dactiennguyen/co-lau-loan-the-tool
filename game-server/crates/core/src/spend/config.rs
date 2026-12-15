@@ -7,8 +7,8 @@ use crate::data::Catalog;
 use crate::lucky::{by_need, next_event_id, rows_problems, EventState, Milestone};
 use crate::wallet::Currency;
 
-/// Số đợt đã đóng giữ lại để trả quà chưa nhận (`SpendRules::closed`).
-const CLOSED_MAX: usize = 5;
+/// Số đợt đã đóng luôn giữ lại (`SpendRules::closed`); đợt cũ hơn chỉ bỏ khi không còn ai chờ quà (`SpendRules::spare_closed`).
+const CLOSED_KEPT: usize = 5;
 /// Tiền nhiều nhất của một món quà (game gốc có mốc 5.000.000 Xu khóa).
 pub const MONEY_MAX: u32 = 100_000_000;
 /// Id mốc lớn nhất: `character_welfare.spend_claimed` là INTEGER. Id 0 là "mọi mốc" trong gói SpendClaim (`super::ALL`).
@@ -145,6 +145,11 @@ impl SpendRules {
         }
     }
 
+    /// Các đợt đã đóng cũ hơn `CLOSED_KEPT` đợt gần nhất: lúc lưu, đợt nào đã trả hết quà thì bỏ khỏi `closed`.
+    pub fn spare_closed(&self) -> &[ClosedEvent] {
+        &self.closed[..self.closed.len().saturating_sub(CLOSED_KEPT)]
+    }
+
     /// Các đợt đã hết lúc `now` mà quà chưa nhận phải trả qua thư: các đợt đã đóng, và đợt hiện tại khi đã qua giờ kết thúc.
     pub fn over(&self, now: u64) -> Vec<(u64, &[Milestone])> {
         let ended = self.event_state(now) == EventState::Ended;
@@ -172,8 +177,6 @@ pub fn carry(cur: &SpendRules, next: &mut SpendRules, now: u64) {
             milestones: cur.milestones.clone(),
         });
     }
-    let extra = next.closed.len().saturating_sub(CLOSED_MAX);
-    next.closed.drain(..extra);
 }
 
 /// Cảnh báo (không chặn) khi lưu lúc `now`, sau `carry`:

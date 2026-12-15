@@ -28,7 +28,7 @@ Quà đã đạt mà chưa nhận được gửi vào Hòm thư, mỗi mốc m�
 
 - `tasks::spend` quét mỗi 30 giây (`storage::spend_owed` tìm người còn quà, cả người không online); mỗi nhân vật một transaction: đọc lại số đã tiêu và cấu hình dưới khoá (đợt vừa được kéo dài thì không gửi sớm), đánh dấu đã nhận và thêm thư. Khoá thư `spend:<mã đợt>:<id mốc>` chống trùng thêm một lớp.
 - Người tiêu Ken ở đợt mới trước khi được quét tới: `count` trả quà đợt cũ trước rồi mới đếm đợt mới từ 0.
-- Đợt bị bỏ (xoá giờ) hay bị thay bằng đợt mới vẫn trả đủ: lúc lưu, server chép các mốc của đợt đó vào `closed` (giữ 5 đợt gần nhất).
+- Đợt bị bỏ (xoá giờ) hay bị thay bằng đợt mới vẫn trả đủ: lúc lưu, server chép các mốc của đợt đó vào `closed`. Luôn giữ 5 đợt gần nhất; đợt cũ hơn chỉ bỏ khi không còn ai chờ quà (`drop_paid_events` ở `crates/admin/src/config.rs`).
 
 ## Cấu hình
 

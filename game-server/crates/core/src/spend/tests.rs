@@ -287,7 +287,11 @@ fn an_ended_event_is_closed_when_a_new_one_is_saved() {
         next.event_end = next.event_start + DAY_MS;
         carry(&cur, &mut next, cur.event_end + 1);
     }
-    assert_eq!(next.closed.len(), 5);
+    // Không đợt nào bị bỏ ở đây: lúc lưu mới xét đợt cũ đã trả hết quà chưa.
+    assert_eq!(next.closed.len(), 9);
+    let spare: Vec<u64> = next.spare_closed().iter().map(|c| c.event_id).collect();
+    assert_eq!(spare.len(), 4);
+    assert_eq!(spare[0], START);
 }
 
 #[test]

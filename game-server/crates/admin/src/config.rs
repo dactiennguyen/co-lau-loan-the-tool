@@ -14,8 +14,9 @@ use utoipa::{IntoParams, ToSchema};
 
 use game_core::admin::{AdminError, AdminText};
 use game_core::data::Catalog;
+use game_core::spend::SpendRules;
 use game_core::tuning::{self, Change, Patch};
-use game_storage::ConfigVersion;
+use game_storage::{ConfigVersion, SpendNeed};
 
 use super::actions::done;
 use super::api::{ApiErrorBody, ApiResponse, Page, PageQ};
@@ -268,6 +269,24 @@ pub(crate) enum Next {
     Keep,
 }
 
+/// Mốc tiêu Ken: bỏ các đợt đã đóng từ lâu mà không còn ai chờ quà (`SpendRules::spare_closed`). Còn người chờ, hay không
+/// đọc được database, thì giữ: bỏ là mất quà của họ.
+async fn drop_paid_events(a: &Admin, rules: &mut SpendRules) {
+    let mut paid = Vec::new();
+    for c in rules.spare_closed() {
+        let needs: Vec<SpendNeed> = c.milestones.iter().map(|m| (m.id, m.need as u64)).collect();
+        match a.shared.store.spend_owed(c.event_id, &needs).await {
+            Ok(owed) if owed.is_empty() => paid.push(c.event_id),
+            Ok(_) => {}
+            Err(e) => tracing::error!(
+                "mốc tiêu Ken: không đọc được người còn quà của đợt {}: {e:?}",
+                c.event_id
+            ),
+        }
+    }
+    rules.closed.retain(|c| !paid.contains(&c.event_id));
+}
+
 /// Kiểm `next`, so với bản đang chạy, lưu và áp dụng khi không phải dry run.
 /// `detail` (như một dòng `PATCH /map-bosses/{spawn}`) ghi thêm vào lịch sử thao tác.
 #[allow(clippy::too_many_arguments)]
@@ -403,6 +422,7 @@ pub(crate) async fn apply(
             // Mốc tiêu Ken: như trên, và các đợt vừa đóng để trả quà chưa nhận (docs/rules/spend.md#hết-đợt).
             Ok(mut n) if key == tuning::SPEND_EVENT => {
                 game_core::spend::carry(&cat.spend_event, &mut n.spend_event, a.now());
+                drop_paid_events(a, &mut n.spend_event).await;
                 Ok(n)
             }
             r => r,

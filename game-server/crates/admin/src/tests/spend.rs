@@ -138,3 +138,49 @@ async fn spend_stats_count_reached_and_claimed() {
         })
     );
 }
+
+/// Đóng nhiều đợt liền nhau trước khi server kịp trả quà: đợt còn người chờ quà không bị bỏ, trả xong mới bỏ.
+#[tokio::test]
+async fn a_closed_event_stays_until_its_gifts_are_paid() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let mut cat = Catalog::builtin();
+    let now = game_core::common::time::now_ms();
+    let first = now - DAY;
+    cat.spend_event = SpendRules {
+        event_start: first,
+        event_end: now + DAY,
+        milestones: serde_json::from_value(json!([milestone(1, 40)])).unwrap(),
+        ..SpendRules::default()
+    };
+    let shared = shared_with(store.clone()).with_catalog(cat);
+    let app = app_with(shared.clone(), None);
+    let id = new_player(&*store, &shared.cat(), "taikhoan_a", "KiemKhach").await;
+    spend_ken(&shared, id, 50, now).await;
+    let value = get(&app, PATH).await.json()["value"].clone();
+    let events = || {
+        let closed = shared.cat().spend_event.closed.clone();
+        closed.iter().map(|c| c.event_id).collect::<Vec<u64>>()
+    };
+    let mut off = value.clone();
+    (off["event_start"], off["event_end"]) = (json!(0), json!(0));
+    let put = |v: &Value| {
+        let (app, v) = (app.clone(), json!({ "value": v }));
+        async move {
+            let r = call(&app, Method::PUT, PATH, Some(v)).await;
+            assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+        }
+    };
+    for _ in 0..8 {
+        put(&off).await;
+        put(&value).await;
+    }
+    // 5 đợt gần nhất và đợt đầu còn người chờ quà; các đợt giữa không ai chờ thì bỏ.
+    assert_eq!(events().len(), 6, "{:?}", events());
+    assert_eq!(events()[0], first);
+
+    assert_eq!(game_server::settle_spend(&shared, now).await, 1);
+    assert_eq!(store.mails(id, 10).await.unwrap().len(), 1);
+    put(&off).await;
+    assert_eq!(events().len(), 5, "{:?}", events());
+    assert!(!events().contains(&first));
+}
