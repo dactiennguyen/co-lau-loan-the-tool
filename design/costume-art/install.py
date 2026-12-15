@@ -4,9 +4,10 @@
   - thêm sprite icon vào cuối ItemArt.asset (icons[] theo chỉ số = số icon) nếu chưa có.
 GUID = md5('cllt-costume-<tên file>'). Chạy lại được (ghi đè hình, giữ GUID). Sau đó: npm run export:characters.
 Thứ tự khi dựng lại tấm: posesheet.py → edge_aa.py (làm mượt mép, python3.13) → icon.py → install.py. Lưới dùng:
-  posesheet.py pirate_c_s 140700 0=2 1=22 2=20 3=25 | ninja_c_s 140800 0=3 1=22 2=20 3=25 | samurai_c_s 140900 0=2 1=23 2=22 3=25
-  (codex_2x = lưới cũ với các ô cầm vũ khí vẽ lại bằng redo_pose.py tpl; ninja g0 codex_3 = tay phải khung đứng hạ xuống
-  khe cán, ai/ninja_c_s/pose/arm0).
+  posesheet.py <bộ> <tấm> cướp biển 0=30 1=32 2=33 3=25; ninja 0=30 1=34 2=34 3=27; samurai 0=31 1=34 2=33 3=25. Lưới từ 16/12: g0 + g1 có 6 bước chạy vẽ chung một
+  lượt (redo_pose.py runprep / runmerge, tay phải duỗi ra sau nắm cán), chém 2.1 + 2.2 và nhảy có tay bị khăn che vẽ lại
+  bằng tpl; 4 khung leo vẽ lại theo dáng gốc (climbprep / climbmerge), giáp vai samurai về một tay (padprep / padmerge), ninja
+  10 khung sửa quần, mặt nạ, gối (fixprep / fixmerge; giữ đầu Codex, KEEP_OWN), samurai thêm bàn chân sau ở bước chạy 1.2, 1.5 (footfix); cướp biển đổi màu bằng recolour.py (posesheet.py tự gọi). Kiểm chỗ nắm tay: gripcheck.py.
   /usr/bin/python3 design/costume-art/install.py"""
 import hashlib, subprocess, re
 from pathlib import Path

@@ -6,14 +6,22 @@ from cmeta import *
 from post import TPL, key as keybg
 from sheet import components_keep, lower_cx
 from crisp import crisp, outer_ring
+from recolour import is_cyan, recolour
 from stab import DARK, head_template, head_fix, breathe, lean
-LEAN = {(2, 1): 10, (2, 2): 7}  # dáng chém đổ người về trước (độ), thay cho vặn người Codex vẽ yếu
+LEAN = {(2, 1): 10, (2, 2): 7}  # dáng chém đổ người về trước (độ); 3 bộ hiện nay vẽ lại cả hai khung (KEEP_OWN) nên không dùng
 # khung giữ đầu Codex vẽ (đầu quay trái, đầu mẫu khung đứng không khớp): 2.0 vung kiếm vẽ lại bằng redo_pose.py tpl
 KEEP_HEAD = {(2, 0)}
-# riêng từng bộ: khung vẽ lại bằng tpl đã có dáng chém của gốc (người đổ, đầu cúi): giữ đầu Codex, không LEAN
-KEEP_OWN = {'samurai_c_s': {(2, 2)}}
-# dời khung (điểm tấm) cho nắm tay vào đúng khe cán vũ khí (đo bằng mắt trên lưới 10 điểm, khe cán 2.0 = (90.5, 57.5))
-NUDGE = {'pirate_c_s': {(2, 0): (-14, -4)}, 'ninja_c_s': {(2, 0): (0, 5)}, 'samurai_c_s': {(2, 0): (-6, 4)}}
+# riêng từng bộ: khung vẽ lại bằng tpl / runprep đã đúng dáng của gốc (người đổ, đầu cúi): giữ đầu Codex, không LEAN (dán đầu
+# mẫu còn để sót mép lông mũ, dải khăn cũ thành viền đôi)
+RUN = {(1, s) for s in range(6)}
+KEEP_OWN = {'samurai_c_s': {(2, 1), (2, 2), (3, 0), (3, 1), (4, 0), (4, 1), (4, 2)} | RUN, 'pirate_c_s': {(2, 1), (2, 2), (4, 0), (4, 1)} | RUN, 'ninja_c_s': {(2, 1), (2, 2), (2, 3), (3, 0), (3, 1), (4, 0), (4, 1), (4, 2), (6, 0), (6, 1), (6, 2)} | RUN}
+# dời khung (điểm tấm) cho nắm tay vào đúng khe cán vũ khí (đo bằng gripcheck.py)
+NUDGE = {
+    'pirate_c_s': {(2, 0): (-14, -4), (4, 1): (0, -3), (6, 1): (-4, 0), **{(1, i): (-13, 3 if i == 3 else 2) for i in range(6)}},
+    'ninja_c_s': {(2, 0): (0, 5), (0, 0): (6, 0), (0, 1): (6, 0), (2, 2): (4, 0), (4, 1): (0, -4), (6, 1): (4, 0),
+                  (6, 2): (4, 0), (7, 0): (6, 0)},
+    'samurai_c_s': {(2, 0): (-6, 4), (2, 2): (8, 0), (3, 0): (4, 0), (3, 1): (6, 0), (8, 0): (3, 0),
+                    **{(1, i): (-9 if i in (2, 5) else -6, 1) for i in range(6)}}}
 # (đường cắt đầu ở cổ áo dưới cằm, eo, ngực) trên khung đứng đã cắt bbox, đo bằng mắt trên lưới hàng 10 điểm (13/12)
 STAB = {'pirate_c_s': (126, 150, 128), 'ninja_c_s': (112, 140, 120), 'samurai_c_s': (116, 140, 118)}
 
@@ -25,13 +33,26 @@ def edge_dark(im):
             r, g, b, a = px[x, y]
             if 0 < a < 255: px[x, y] = DARK + (a,)
     return im
+def despill(im, bg):
+    """ánh nền lọt vào điểm đặc (khe giữa tay, khăn, mép): nền xanh lá -> bớt G về mức R/B; nền hồng -> bớt R, B về mức G."""
+    px = im.load(); W, H = im.size; green = bg == (0, 255, 0)
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if not a: continue
+            if green:
+                if g > 1.2 * max(r, b) + 4: px[x, y] = (r, max(r, b), b, a)
+            elif r > 1.3 * g + 6 and b > 1.3 * g + 6 and 0.6 < r / b < 1.67: px[x, y] = (g, g, g, a)
+    return im
+
+
 key, nid = sys.argv[1], int(sys.argv[2])
 pick = {int(a.split('=')[0]): int(a.split('=')[1]) for a in sys.argv[3:]}
 sheet, bg = TPL[key]; m = meta(sheet); src = Image.open(SRC / f'{sheet}.dat.png').convert('RGBA')
 L = json.load(open(f'ai/{key}/pose/layout.json')); CW, CH, COLS = L['CW'], L['CH'], L['COLS']
 frames = []
 for g, fis in enumerate(L['grids']):
-    im = keybg(Image.open(f'ai/{key}/pose/g{g}/codex_{pick.get(g, 1)}.png'), bg, 60, 150); im = edge_dark(im)
+    im = keybg(Image.open(f'ai/{key}/pose/g{g}/codex_{pick.get(g, 1)}.png'), bg, 60, 150); im = edge_dark(despill(im, bg))
     assert im.size == (COLS * CW, 2 * CH), im.size
     ref = components_keep(im.crop((0, 0, CW, CH))); rb = ref.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
     f = (L['refH'] / 2) / (rb[3] - rb[1])
@@ -48,13 +69,13 @@ frames.sort(key=lambda t: t[0])
 if key in STAB:
     chin, waist, chest = STAB[key]; A = m['acts']; byfi = {t[0]: i for i, t in enumerate(frames)}
     fi0, dx0, dy0 = A[0][0]; _, f0, x0, y0 = frames[byfi[fi0]]
-    h, hoff = head_template(f0, chin)
+    tk = dict(tint=is_cyan, tail=10) if key == 'pirate_c_s' else {}; h, hoff = head_template(f0, chin, **tk)
     for a, steps in enumerate(A):
         if a in (5, 7, 8, 9): continue  # quay lưng, mặt nhăn, lướt (1 khung, dò đầu sai): giữ
         for s_, (fi, dx, dy) in enumerate(steps):
             if fi == fi0 or (a == 0 and s_ == 1) or (a, s_) in KEEP_HEAD or (a, s_) in KEEP_OWN.get(key, ()): continue
             j = byfi[fi]; _, fr, xs, ys = frames[j]
-            r = head_fix(fr, h, hoff, rect=a in (0, 1, 6, 9))
+            r = head_fix(fr, h, hoff, **tk)
             if r is None: print(f'  act {a}.{s_} giữ đầu cũ (không khớp)'); continue
             nf, ox, oy, v, hb = r; xs, ys = xs + ox, ys + oy
             if (a, s_) in LEAN:
@@ -65,6 +86,7 @@ if key in STAB:
 byfi = {t[0]: i for i, t in enumerate(frames)}
 for (a, s_), (nx, ny) in NUDGE.get(key, {}).items():
     fi = m['acts'][a][s_][0]; j = byfi[fi]; f_, fr, x0, y0 = frames[j]; frames[j] = (f_, fr, x0 + nx, y0 + ny)
+if key == 'pirate_c_s': frames = [(fi, recolour(fr), x0, y0) for fi, fr, x0, y0 in frames]
 W = 2048; x = y = rowh = 0; rects = []
 for fi, fr, x0, y0 in frames:
     if x + fr.width > W: x = 0; y += rowh + 2; rowh = 0

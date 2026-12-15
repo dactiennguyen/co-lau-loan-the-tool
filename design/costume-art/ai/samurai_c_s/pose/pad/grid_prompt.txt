@@ -1,0 +1,10 @@
+Use the image generation tool in EDIT mode on grid_in.png (in the current directory) and save the result as out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+grid_in.png is a 4x2 grid of cells (384x512 px each, no lines drawn) on a flat magenta #FF00FF background: the same chibi samurai in 7 poses. Cell 8 (bottom right) is empty and stays empty. Keep EVERYTHING exactly as it is (poses, positions, sizes, faces, hats, hair, clothes, colours, outlines, background) and change ONLY the grey shoulder armour plate.
+
+The samurai wears exactly ONE grey shoulder plate (grey metal with a light cyan stripe, as in cell 1), always on the SAME arm: his sword arm. The other shoulder is a plain white sleeve with no armour.
+- Cell 1 (standing): correct, do not change.
+- Cells 2 and 3 (top row, sword slash, leaning to the left): the plate sits on the shoulder / upper arm of the FRONT arm, the one that reaches forward and down to the LEFT of the picture. Remove the plate from the arm that is flung BACK to the right: that arm becomes a plain white sleeve with the blue cuff.
+- Cell 4 (top right) and cells 5, 6, 7 (bottom row), climbing, seen from BEHIND: the plate sits on the shoulder / upper arm on the LEFT side of the picture in all four cells, the same size and shape each time. The arm on the RIGHT side of the picture is a plain white sleeve with the blue cuff in all four cells, no grey, no cyan marks.
+
+Draw the plate and the repaired white sleeves in exactly the same style as cell 1: big clean shapes, thick smooth even dark outline, 2-3 soft tones. No grain, no texture, no blur, no weapon, no shadow, no text. Keep the flat magenta #FF00FF background.

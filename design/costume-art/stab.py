@@ -12,9 +12,18 @@ def flat(fr):
     b = Image.new('RGBA', fr.size, GREY + (255,)); b.alpha_composite(fr); return b.convert('RGB')
 
 
-def head_template(f0, chin, soft=0):
-    """đầu mẫu = khung đứng cắt ở hàng cằm (toạ độ trong f0 đã cắt bbox); 4 hàng cuối mờ dần để hoà vào cổ."""
-    h = f0.crop((0, 0, f0.width, chin)).copy()
+def head_template(f0, chin, soft=0, tint=None, tail=0):
+    """tint + tail: lấy thêm `tail` hàng dưới cằm, chỉ giữ dải khăn (điểm màu tint bên phải đầu + viền tối quanh nó).
+    đầu mẫu = khung đứng cắt ở hàng cằm (toạ độ trong f0 đã cắt bbox); 4 hàng cuối mờ dần để hoà vào cổ."""
+    h = f0.crop((0, 0, f0.width, chin + tail)).copy()
+    if tail:
+        px = h.load(); x0 = round(0.66 * h.width); keep = set()
+        for y in range(chin - 4, h.height):
+            for x in range(x0, h.width):
+                if tint(px[x, y]): keep |= {(x + i, y + j) for i in range(-4, 5) for j in range(-4, 5)}
+        for y in range(chin, h.height):
+            for x in range(h.width):
+                if not ((x, y) in keep and (tint(px[x, y]) or max(px[x, y][:3]) < 110)): px[x, y] = (0, 0, 0, 0)
     a = h.getchannel('A'); px = a.load()
     for y in range(max(0, chin - soft), chin):
         k = (chin - y) / (soft + 1)
@@ -61,26 +70,33 @@ def find_head(T, h, guess, rng=18):
     return best
 
 
-def head_fix(fr, h, hoff, rect=True, thr=999, pad=40):
+def head_fix(fr, h, hoff, tint=None, tail=0, thr=999, pad=40):
     """fr: khung (cắt bbox). h: đầu mẫu; hoff: góc đầu mẫu trong f0. Trả (khung mới, dời x, dời y, điểm) hoặc None."""
     T = Image.new('RGBA', (fr.width + 2 * pad, fr.height + 2 * pad)); T.alpha_composite(fr, (pad, pad))
     guess = (pad + (fr.width - h.width) // 2 + 4, pad + hoff[1])
     v, (s, r, x, y) = find_head(T, h, guess)
     if v > thr: return None
     t = xform(h, s, r)
-    # xoá đầu cũ phía trên đường cắt mới (đáy đầu mẫu): rect = cả ô chữ nhật quanh đầu nở 10 điểm (tay không giơ qua
-    # đầu: đứng, chạy, thế đánh, lướt); không rect = vùng đặc của đầu mới nở 7 điểm (chém, nhảy: tay có thể ở trên đầu)
-    cy = y + t.height
-    m = Image.new('L', T.size)
-    if rect: m.paste(255, (max(0, x - 10), 0, min(T.width, x + t.width + 10), cy))
-    else:
-        m.paste(t.getchannel('A').point(lambda v: 255 if v > 40 else 0), (x, y)); m = m.filter(ImageFilter.MaxFilter(15))
-        m.paste(0, (0, cy, T.width, T.height))
+    # không xoá cả đầu cũ: cổ áo và tay giơ nằm cùng hàng sẽ đứt. Chỉ xoá mép màu riêng của đầu (tint: lông mũ, dải khăn)
+    # và viền tối quanh nó ở phần trên cằm, không thì ló ra ngoài đầu mới thành viền đôi
+    cy = y + t.height - tail
+    if tint:
+        px = T.load(); m = Image.new('L', T.size); mp = m.load()
+        right = x + round(0.7 * t.width)  # gần cằm: bên trái là cổ áo cùng màu, chỉ xoá dải khăn bên phải
+        for v_ in range(0, min(T.height, cy + tail)):
+            for u in range(right if v_ > cy - 34 else 0, T.width):
+                if tint(px[u, v_]): mp[u, v_] = 255
+        for (u, v_) in [(u, v_) for v_ in range(T.height) for u in range(T.width) if mp[u, v_]]:
+            px[u, v_] = (0, 0, 0, 0)
+        g = m.filter(ImageFilter.MaxFilter(13)).load()
+        for v_ in range(0, min(T.height, cy + tail)):
+            for u in range(right if v_ > cy - 34 else 0, T.width):
+                if g[u, v_] and px[u, v_][3] and (max(px[u, v_][:3]) < 110 or px[u, v_][3] < 200): px[u, v_] = (0, 0, 0, 0)
     # mảnh đầu cũ còn sót, không dính thân: bỏ
     T = drop_islands(T)
     T.alpha_composite(t, (x, y))
     bb = T.getchannel('A').point(lambda v: 255 if v > 8 else 0).getbbox()
-    return T.crop(bb), bb[0] - pad, bb[1] - pad, v, (x - bb[0], y - bb[1], t.width, t.height)
+    return T.crop(bb), bb[0] - pad, bb[1] - pad, v, (x - bb[0], y - bb[1], t.width, t.height - tail)
 
 
 def drop_islands(im, frac=0.02):
