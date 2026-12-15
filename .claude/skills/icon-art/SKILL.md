@@ -120,7 +120,8 @@ Công cụ ở đây vẽ từ lời mô tả, nên không dùng cho món đã c
 | Thú cưng mới | `design/pet-art/pet_icon.py` |
 | Cánh | `design/wing-art/codex_icon.sh`, rồi `icon_glow.py` cho viền vàng |
 | Cải trang | `design/costume-art/icon.py` (đầu cắt từ tấm đã chốt) |
-| Rương cùng kiểu i326 | `design/pet-chest/chest_icon.py` |
+| Rương cùng kiểu i326 | `design/pet-chest/chest_icon.py`; thu nhỏ bằng `wing_cut.py` (viền, mép làm ở khổ lớn, thu một lần; không `UnsharpMask`, không nắn alpha: răng cưa và màu nhựa) |
+| Thú hoặc icon thú bị răng cưa | `design/pet-art/smooth_edge.py` (nắn viền trên tấm đã có, giữ dáng và ô) |
 | Cùng món, khác bậc | đổi màu: `design/ring-ln/recolor.py`. Ghi ra file mới, không ghi đè icon gốc |
 
 Các họ `ao`, `non`, `giay`, `vukhi`, `canh`, `thu` ở đây dùng khi cần ý tưởng trước, hoặc món chỉ có icon.

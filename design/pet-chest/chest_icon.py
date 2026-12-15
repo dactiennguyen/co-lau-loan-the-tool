@@ -12,6 +12,8 @@ rương gốc i326, đặt lên khung rương.
 Người dùng chọn 11/12: bản 3 cả hai rương. 12/12: Thiên Dực bản 2; Phi Vũ lượt 1 nhạt màu nên ở 96 px nhìn mờ, vẽ lại
 lượt 2 (ai/phi_vu/r2: sửa từ bản 1, tím đậm hơn, lòng rương tối, viền dày). Duyệt bằng bảng phóng NEAREST: bảng LANCZOS ×3 trông mờ (người dùng chê).
 
+16/12: hai icon rương cánh trong game do wing_cut.py cắt lại (bản ở đây răng cưa, màu nhựa): đừng `install` phi_vu, thien_duc ở file này.
+
 Khung ô trống lấy từ 4 icon rương gốc i324–i327 (cùng khung xám nhạt) bằng gear_art.frame_empty.
 """
 import hashlib
