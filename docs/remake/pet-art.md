@@ -240,7 +240,10 @@ Sau khi chụp, `mirror_check.sh` trả tệp thú và `.meta` từ `games/`, r�
 - Bản 3 chỉ đổi `pet_<mã>.png` + `.pet.bytes` (cùng khung, trạng thái, `lift`, GUID); `.meta`, CharacterExtraArt, món, chỉ
   số giữ nguyên.
 
-## 5a. Icon túi (343–345, chưa gắn)
+## 5a. Icon túi (343–345, đã gắn)
+
+Kim Thiềm i345 làm lại 16/12 bằng `kim5_icon.py` ([mục 5c](#5c-kim-thiềm-9312-vẽ-lại-cho-nét-1213-12-đã-gắn)); nháp icon cũ và mục `kim_thiem` trong `pet_icon.py` đã
+xoá. Phần dưới nói về Kim Thiềm là bản cũ.
 
 Icon thú gốc (`items/i239` Chồn, `i240` Dơi, `i241` Slime, 96×96): khung tím chung của 65 icon (i210–i269, i331–i337), hình thú
 cận cảnh to, bị lòng ô xén thẳng ở 7 px từ mép (góc bo ~3 px). Viền thú trong icon: V 0,14–0,25, S 0,56–0,66, ~2 px (viền
@@ -344,6 +347,12 @@ Bộ khung (`kim5_anim.py`, 16 lưới Codex 2×2, ô 1 là ảnh D lớn):
 Gắn: chép `ai/kim_thiem/r5/out/pet_9312.png` + `.pet.bytes` đè lên tấm cũ, giữ `.meta` (GUID không đổi). Món 733 không đổi.
 `PetActionTests` thêm 9312 vào các vòng thú có `attack` / `cry` / `love`. Chỉ cần build Game, không cần server.
 Bảng duyệt `r5/anim_board.png` có tên nhân vật thật: không commit.
+
+**Icon túi i345 (16/12).** Lần gắn 13/12 bỏ sót icon: trong túi vẫn là con cóc cũ (da sần, màu xỉn), nên chủ game tưởng chưa thay.
+`kim5_icon.py` dựng icon thẳng từ ảnh lớn bản D, không qua Codex: viền và nét làm ở ảnh to, thu một lần, đặt lên khung tím trống.
+Chủ game xem 6 phương án (khung tím cả con / cận mặt, khung xanh ngọc, lam, đỏ, lá) và chọn **cả con, khung tím** như các thú khác.
+Script ghi đủ 3 nơi: `ai/icons/i345.png` (nguồn của `wire.py --icons`), `items/i345.png` trong game, `data/icons/i345.webp`.
+Vẽ lại một con thú thì thay luôn icon của nó.
 
 ## 6. Còn mở
 

@@ -1,4 +1,4 @@
-"""Icon túi của thú cưng mới (9310 Linh Điểu, 9311 Thần Long, 9312 Kim Thiềm), vẽ bằng Codex từ icon thú gốc.
+"""Icon túi của thú cưng mới (9310 Linh Điểu, 9311 Thần Long), vẽ bằng Codex từ icon thú gốc. Kim Thiềm (i345): kim5_icon.py.
 
 Icon thú gốc (i239 Chồn, i240 Dơi, i241 Slime) là ô 96×96 khung tím (khung chung của 65 icon i210–i269, i331–i337):
 viền ngoài 5 px tím, vành sáng, lòng ô gradient trắng – tím nhạt; hình thú cận cảnh to, bị lòng ô xén thẳng (cách mép 7 px).
@@ -47,15 +47,6 @@ ICONS = {
                       # lần 1: vảy chấm li ti thành sạn, mõm dài khác mặt Chồn
                       extra='- a round chibi face with a short snout, as round as the weasel\'s face; the scales are a few '
                             'large soft shapes drawn with thin dark-green lines, never tiny dots or a dotted texture;\n'),
-    'kim_thiem': dict(id=9312, icon=345, base_icon=241, base_name='Slime', name='Kim Thiềm',
-                      base_view='the whole round body seen from the front, filling the icon',
-                      new_view='the whole round toad seen from the front, filling the icon in the same way',
-                      short='a round gold-bronze lucky money toad: big dark eyes, golden warts with small highlights, '
-                            'pale belly, red string of coins around the neck, a gold coin with a square hole held in '
-                            'the mouth, pink cheeks',
-                      # lần 1: mắt tím của Slime, đồng xu trên miệng nhỏ như cục u
-                      extra='- the eyes dark brown-black with white gloss dots as in ref.png, never purple; the gold coin '
-                            'held in the mouth big and clear, round with a square hole in the middle, like in ref.png;\n'),
 }
 
 
@@ -287,6 +278,7 @@ def cmd_board():
     for key, s in ICONS.items():
         pairs.append((f"i{s['base_icon']} gốc", ITEMS / f"i{s['base_icon']}.png"))
         pairs.append((f"i{s['icon']} {s['name']}", D / f"i{s['icon']}.png"))
+    pairs += [('i241 gốc', ITEMS / 'i241.png'), ('i345 Kim Thiềm', D / 'i345.png')]
     c = Image.new('RGBA', (len(pairs) * 300, 320), (255, 255, 255, 255))
     dr = ImageDraw.Draw(c)
     c1 = Image.new('RGBA', (len(pairs) * 110, 110), (60, 60, 60, 255))
