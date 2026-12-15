@@ -88,6 +88,8 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapCameraTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityArtTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityLayerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Map/WorldPickupTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Map/WorldRingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapPlayersTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapServerTests.cs" />
