@@ -9,8 +9,8 @@ namespace Games.UI.Specs
         public static readonly Rect Box = new Rect(274, 22, 520, 450);
         public static readonly Rect Body = new Rect(20, 50, 480, 370);
         // Mục "TỰ ĐỘNG" của game gốc (y 531…744, cao 213) thay bằng mục NHẶT ĐỒ ngắn hơn của bản làm lại (cao PickBlock: ô "Tự nhặt
-        // rương" và hàng loại đồ, chủ game chọn): mọi dòng từ ÂM THANH dời lên Removed; game gốc nội dung 1112.
-        public const float PickBlock = 102;
+        // rương" và hai hàng loại đồ, chủ game chọn): mọi dòng từ ÂM THANH dời lên Removed; game gốc nội dung 1112.
+        public const float PickBlock = 138;
         public const float Removed = 213 - PickBlock;
         /// <summary>Mục "TREO MÁY" của bản làm lại (docs/app/auto-power-saver.md) chèn trước TÀI KHOẢN: các dòng TÀI KHOẢN dời xuống chừng này.</summary>
         public const float IdleBlock = 102;
@@ -37,9 +37,11 @@ namespace Games.UI.Specs
             public const string On = HudCommonSpec.Check.On, Off = HudCommonSpec.Check.Off;
             public static readonly Vector2 WeaponFx = new Vector2(12, 214);
             public static readonly Vector2 Vibrate = new Vector2(12, 485);
-            /// <summary>Mục NHẶT ĐỒ: ô "Tự nhặt rương" như ô đầu mục ÂM THANH (đầu mục + 20), hàng bốn loại đồ lùi vào như Nhạc nền (+ 36).</summary>
+            /// <summary>Mục NHẶT ĐỒ: ô "Tự nhặt rương" như ô đầu mục ÂM THANH (đầu mục + 20), các loại đồ lùi vào như Nhạc nền (+ 36), hai hàng ba cột:
+            /// Đồ, Nguyên liệu, Đá rồi Xu, Xu khóa.</summary>
             public static readonly Vector2 PickChest = new Vector2(12, RowY.PickSection + 20);
-            public const float PickKindY = RowY.PickSection + 56, PickKindX = 40, PickKindStep = 100;
+            public const float PickKindY = RowY.PickSection + 56, PickKindX = 40, PickKindStep = 140, PickKindRowStep = 36;
+            public const int PickKindColumns = 3;
             public static readonly Vector2 Sound = new Vector2(12, 764 - Removed);
             public static readonly Vector2 Music = new Vector2(40, 800 - Removed);
             public static readonly Vector2 Effects = new Vector2(40, 836 - Removed);

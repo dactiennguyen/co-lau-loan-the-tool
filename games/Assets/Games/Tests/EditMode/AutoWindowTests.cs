@@ -25,7 +25,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
-            "cllt.auto_pick_kinds",
+            "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2",
         };
         readonly string[] _kept = new string[Keys.Length];
 
@@ -46,6 +46,17 @@ namespace Games.Tests
                 if (_kept[i] != null) PlayerPrefs.SetString(Keys[i], _kept[i]);
                 else PlayerPrefs.DeleteKey(Keys[i]);
             PlayerPrefs.Save();
+        }
+
+        [Test]
+        public void Pick_kinds_saved_before_materials_split_follow_the_item_box()
+        {
+            PlayerPrefs.SetString("cllt.auto_pick_kinds", "13");
+            Assert.AreEqual(29, HudPrefs.AutoPickKinds, "bản cũ bỏ Đá, có Đồ: thêm Nguyên liệu");
+            PlayerPrefs.SetString("cllt.auto_pick_kinds", "14");
+            Assert.AreEqual(14, HudPrefs.AutoPickKinds, "bản cũ bỏ Đồ: Nguyên liệu cũng bỏ");
+            HudPrefs.AutoPickKinds = 15;
+            Assert.AreEqual(15, HudPrefs.AutoPickKinds, "bản mới chỉ bỏ Nguyên liệu: giữ nguyên, không suy từ ô Đồ");
         }
 
         [Test]
@@ -253,7 +264,7 @@ namespace Games.Tests
                 Settle(root);
                 Assert.IsTrue(nonBox.gameObject.activeInHierarchy);
                 Assert.AreEqual(1, nonBox.color.a, 1e-4f);
-                Assert.AreEqual(15, hud.State.Auto.PickKinds, "mặc định nhặt cả bốn loại");
+                Assert.AreEqual(31, hud.State.Auto.PickKinds, "mặc định nhặt mọi loại");
                 Assert.IsFalse(HasText(root, "Chỉ tự dừng khi hết giờ tự động."), "ô thua thay dòng này");
                 InputField loss = Find<InputField>(root, "LossLimit");
                 Assert.AreEqual("10", loss.text, "mặc định thua 10 trận thì dừng");

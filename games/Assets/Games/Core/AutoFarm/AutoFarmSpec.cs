@@ -118,7 +118,7 @@ namespace Games.Core.AutoFarm
             /// <summary>Mặt nạ ô sửa khi chưa lưu (<c>sqlr.p()</c> 0x12aca70): cả 7 ô.</summary>
             public const int RepairMaskDefault = 127;
 
-            /// <summary>Mặt nạ loại đồ nhặt khi chưa lưu (bit theo <see cref="AutoPickKind"/>): cả bốn loại.</summary>
+            /// <summary>Mặt nạ loại đồ nhặt khi chưa lưu (bit theo <see cref="AutoPickKind"/>): mọi loại.</summary>
             public const int PickKindsDefault = (1 << AutoPickKinds.Count) - 1;
         }
     }

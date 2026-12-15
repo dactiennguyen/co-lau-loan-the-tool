@@ -139,11 +139,18 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
-        /// <summary>Các loại đồ "Tự nhặt" nhặt (bit theo <c>AutoPickKind</c>: Đồ, Đá, Xu, Xu khóa; tệp <c>auto_pick_kinds</c>), mặc định cả bốn.</summary>
+        /// <summary>Các loại đồ "Tự nhặt" nhặt (bit theo <c>AutoPickKind</c>: Đồ, Đá, Xu, Xu khóa, Nguyên liệu; tệp <c>auto_pick_kinds_2</c>), mặc định
+        /// mọi loại. Chưa có tệp đó thì đọc <c>auto_pick_kinds</c> của bản cũ, hồi Nguyên liệu còn chung ô Đồ.</summary>
         public static int AutoPickKinds
         {
-            get => int.TryParse(Get("auto_pick_kinds", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PickKindsDefault;
-            set => Set("auto_pick_kinds", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            get
+            {
+                if (int.TryParse(Get("auto_pick_kinds_2", ""), out int v)) return v;
+                return int.TryParse(Get("auto_pick_kinds", ""), out int old)
+                    ? Games.Core.AutoFarm.AutoPickKinds.FromItemWithMaterial(old)
+                    : Games.Core.AutoFarm.AutoFarmSpec.Window.PickKindsDefault;
+            }
+            set => Set("auto_pick_kinds_2", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>"Tự sửa đồ hỏng sau trận" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>

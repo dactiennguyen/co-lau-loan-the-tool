@@ -285,7 +285,7 @@ Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/A
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
 | 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
-| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12), rồi 10/12 chủ game đổi: mục **NHẶT ĐỒ** ở chỗ đó (y 531) chỉ có "Tự nhặt rương rơi trong tầm sau trận" (mặc định **bật**) và bốn ô loại đồ (mờ khi tắt ô đầu); nhặt sau **mọi** trận của mình, đánh tay lẫn tự động. "Tự sửa đồ" và 7 ô món vẫn ở cửa sổ Tự động (mục "Sửa đồ"). Các dòng từ ÂM THANH dời lên 111 (`HudSettingsSpec.Removed` = 213 − `PickBlock` 102) | ❌ (cố ý) |
+| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12), rồi 10/12 chủ game đổi: mục **NHẶT ĐỒ** ở chỗ đó (y 531) chỉ có "Tự nhặt rương rơi trong tầm sau trận" (mặc định **bật**) và năm ô loại đồ (Nguyên liệu tách khỏi Đồ từ 16/12; mờ khi tắt ô đầu); nhặt sau **mọi** trận của mình, đánh tay lẫn tự động. "Tự sửa đồ" và 7 ô món vẫn ở cửa sổ Tự động (mục "Sửa đồ"). Các dòng từ ÂM THANH dời lên 75 (`HudSettingsSpec.Removed` = 213 − `PickBlock` 138) | ❌ (cố ý) |
 
 ### Cửa sổ và thanh: phần giao diện còn khác
 
@@ -390,12 +390,14 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   `AttackTests.Auto_swing_hits_the_chosen_mob_not_the_first_one_in_the_box`.
 - **Sau trận** (C = 6): hộp kết quả tự đóng sau 1,5 s (tick gốc đóng hộp phần thưởng `com.mh.sqdn` mã −241219 sau 1,5 s), rồi nhặt từng rương
   trong ±200 × ±120 quanh nhân vật, đồ trận mình vừa đánh thì bất kể khoảng cách (khi tích "Tự nhặt rương"; Online từ 04/12,
-  [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại đang tích (Đồ, Đá, Xu, Xu khóa; xem dưới), mỗi tick một rương; xin nhặt xong thì chờ server trả lời (rương mất khỏi đất) tối đa
+  [map-entities](map-entities.md#đồ-rơi-online)), chỉ các loại đang tích (Đồ, Nguyên liệu, Đá, Xu, Xu khóa; xem dưới), mỗi tick một rương; xin nhặt xong thì chờ server trả lời (rương mất khỏi đất) tối đa
   1,5 s (`Loop.PickWaitMs`) và vẫn quét rương trong tầm suốt lúc chờ, kể cả trong 0,5 s chờ đi tiếp (09/12: trước đó chỉ quét một lượt,
   rương về muộn bị bỏ lại), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay;
   Offline không sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
-- **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): bốn ô Đồ / Đá / Xu / Xu khóa dưới "Tự nhặt", mặc định tích cả bốn, lưu prefs
-  `auto_pick_kinds` (mặt nạ bit theo `AutoPickKind`). "Tự nhặt" (`auto_pick`) mặc định bật từ 10/12.
+- **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): năm ô dưới "Tự nhặt", hai hàng:
+  Đồ / Nguyên liệu / Đá rồi Xu / Xu khóa (Nguyên liệu tách khỏi Đồ 16/12, chủ game chọn), mặc định tích cả năm, lưu prefs
+  `auto_pick_kinds_2` (mặt nạ bit theo `AutoPickKind`). Máy chỉ có tệp cũ `auto_pick_kinds` (bốn loại) thì ô Nguyên liệu theo ô Đồ
+  đã lưu (`AutoPickKinds.FromItemWithMaterial`). "Tự nhặt" (`auto_pick`) mặc định bật từ 10/12.
 - **Nhặt sau trận đánh tay** (10/12, chủ game chọn): không tự động thì ra khỏi trận của mình cũng nhặt như trên (cùng tầm, đồ trận mình bất
   kể khoảng cách, cùng loại), không đóng hộp kết quả, không sửa đồ; thôi sau 5 s (`Loop.ManualPickMs`) không có rương nào để nhặt
   (`WorldAuto.PickAfterManualFight`).
@@ -404,7 +406,10 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   (s2c 32) của server (`MapEntityLayer.KindOnline`): boss → 1 dù `MapEntities.json` không có tên đó, không phải boss → bỏ 1 (giữ 2);
   server cũ không gửi gói thì theo `MapEntities.json` (game-server/docs/rules/boss.md#cờ-boss-gửi-client). Danh sách đối chiếu
   10/12 (world.toml): quái thường đủ ở mọi bản đồ; trước gói này 7 boss mới lọt vào danh sách (M6, M7, M8, M11–M13, M17, M24, M30, M31).
-- **Loại đồ khi nhặt** (`AutoPickKinds.Of`, theo mã món rơi): 40 Xu và 42 Lượng → Xu, 41 Xu khóa, 411–422 → Đá, còn lại → Đồ.
+- **Loại đồ khi nhặt** (`AutoPickKinds.Of`, theo mã món rơi): 40 Xu và 42 Lượng → Xu, 41 Xu khóa, 411–422 → Đá,
+  592–615 (Da, Quặng, Gỗ, Linh Thạch) và 9, 10, 13, 14, 18–21 (Kim Thạch, Huyết Thạch, Lông Vũ, Vuốt Quỷ, Linh Châu, Băng Tâm) →
+  Nguyên liệu (`ItemKinds.IsMaterial`), còn lại → Đồ (trang bị, thuốc, trứng, bùa, vé…). Thêm nguyên liệu mới ngoài 592–615 thì
+  thêm mã vào `ItemSpec.OtherMaterials`.
 - **Thua N trận thì dừng** (04/12, người dùng chốt): ô "Thua [10] trận thì dừng (0 là không dừng)" ở đầu cửa sổ, lưu cùng cài đặt của
   bản đồ (phần thứ bảy của `AutoSettings.Write`; chuỗi cũ sáu phần đọc ra 10). Đếm **tổng** trận thua trong một lần chạy
   (`AutoFarmController.Losses`, `LeftBattle(won, now)`): bấm Bắt đầu thì về 0, tạm dừng rồi Tiếp tục vẫn giữ. Đủ N thì dừng có lời
@@ -500,7 +505,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
-| Loại đồ nhặt | không có | hàng **Đồ / Đá / Xu / Xu khóa** (cột như ô sửa) chỉ hiện khi tích "Tự nhặt", trượt như ô sửa |
+| Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ, hai hàng: **Đồ / Nguyên liệu / Đá**, **Xu / Xu khóa** |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 | Số loại quái | tích được nhiều loại | **chỉ một loại** (chủ game 09/12): chạm một dòng thì bỏ các dòng khác, chạm lại dòng đang chọn thì bỏ chọn (`AutoState.PickMob`); cài đặt cũ lưu nhiều loại thì mở cửa sổ chỉ giữ loại đầu tiên còn trên bản đồ (`WorldScreen.MobChoices`); lời chú "chọn một loại để đánh" |
 | Tiếp tục khi tạm dừng | `sqb.resume()` gửi lại cài đặt cũ, bỏ qua mọi kiểm | nút Tiếp tục **của cửa sổ** lấy cài đặt đang hiện (đổi được quái, % bình, số trận thua), chỉ kiểm đã chọn quái, rồi đóng cửa sổ; giữ số trận và số thua (`AutoFarmController.ResumeWith`, chủ game 09/12). Giới hạn thua mới đã chạm thì dừng ngay. Đã sang bản đồ khác thì cửa sổ hiện cài đặt đã lưu của bản đồ đó, Tiếp tục kiểm cấp và giờ rồi chạy lần mới (đếm thua lại từ 0). Chữ Tiếp tục trên thanh HUD vẫn chạy tiếp với cài đặt cũ (sang bản đồ khác thì dừng, báo rời bản đồ) |
@@ -518,7 +523,7 @@ lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `Aut
 
 Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
 Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
-`hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích nhặt và sửa: bốn ô loại đồ, bảy ô sửa), `hud-auto-unlimited` (không có dòng
+`hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích sửa: bảy ô sửa; các ô loại đồ ở Cài đặt, mock `hud-settings-pickup`), `hud-auto-unlimited` (không có dòng
 giờ). Cột chia khối (`AutoSection`): mỗi khối là một `Clip` (RectMask2D bật khi đang trượt) chứa `Inner` giữ toạ độ cột lúc dựng; khối ẩn
 cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
 `Window_rows_follow_the_custom_layout`, `Mob_rows_show_element_image_and_name_and_toggle_anywhere`, `Few_mob_rows_sit_centred_in_the_panel`,

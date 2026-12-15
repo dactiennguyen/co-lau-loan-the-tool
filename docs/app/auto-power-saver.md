@@ -34,13 +34,13 @@ TREO MÁY); ảnh mock vẽ cả các canvas gốc khác đang bật (`UiMock.Ca
 
 ## Cài đặt
 
-Mục **TREO MÁY** chèn giữa THÔNG BÁO và TÀI KHOẢN (y 777 của nội dung cuộn; các dòng TÀI KHOẢN dời xuống 102,
+Mục **TREO MÁY** chèn giữa THÔNG BÁO và TÀI KHOẢN (y 915 của nội dung cuộn; các dòng TÀI KHOẢN dời xuống 102,
 `HudSettingsSpec.IdleBlock`):
 
 | Dòng | Kiểu | Mặc định | Tệp prefs |
 |---|---|---|---|
-| Giữ màn hình sáng khi tự động | ô tích (12, 797) | bật | `auto_keep_awake` |
-| Màn treo máy | 4 nút Tắt / 1 phút / 3 phút / 5 phút (128, 833, 300 × 34) | 1 phút | `power_saver_delay` (chỉ số 0…3) |
+| Giữ màn hình sáng khi tự động | ô tích (12, 935) | bật | `auto_keep_awake` |
+| Màn treo máy | 4 nút Tắt / 1 phút / 3 phút / 5 phút (128, 971, 300 × 34) | 1 phút | `power_saver_delay` (chỉ số 0…3) |
 
 Mọi nền tảng đều có (máy tính cũng đỡ tốn GPU khi treo); đổi có hiệu lực sau tối đa 0,5 s.
 

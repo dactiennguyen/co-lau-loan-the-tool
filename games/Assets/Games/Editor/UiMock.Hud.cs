@@ -136,7 +136,7 @@ namespace Games.EditorTools
             if (part == "auto-bottom-open") part = "auto-bottom";
             if (part == "settings-pickup")
             {
-                // Mặc định của máy mới: bật nhặt, đủ bốn loại (máy mock có thể còn giá trị cũ từ cảnh khác).
+                // Mặc định của máy mới: bật nhặt, đủ mọi loại (máy mock có thể còn giá trị cũ từ cảnh khác).
                 bool pick = s.Auto.PickChest;
                 int kinds = s.Auto.PickKinds;
                 s.Auto.PickChest = true;

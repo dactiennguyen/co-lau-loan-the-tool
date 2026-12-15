@@ -11,6 +11,12 @@ namespace Games.Core.Items
         /// <summary>Đá cấp 1…12: <c>com.mh.sqx.a(I)Z</c> 0x1efce78 đúng với mã 411–422.</summary>
         public const int StoneFirst = 411, StoneLast = 422;
 
+        /// <summary>Da, Quặng, Gỗ, Linh Thạch Bậc 1…6.</summary>
+        public const int TierMaterialFirst = 592, TierMaterialLast = 615;
+
+        /// <summary>Kim Thạch, Huyết Thạch, Lông Vũ, Vuốt Quỷ, ba Linh Châu (Hỏa, Lôi, Thủy), Băng Tâm.</summary>
+        public static readonly HashSet<int> OtherMaterials = new HashSet<int> { 9, 10, 13, 14, 18, 19, 20, 21 };
+
         /// <summary>Mã món tiền rơi trên đất (game-server wallet: <c>MONEY_XU</c>, <c>MONEY_XU_KHOA</c>, <c>MONEY_LUONG</c>).</summary>
         public const int Xu = 40, XuKhoa = 41, Luong = 42;
 

@@ -92,7 +92,7 @@ namespace Games.UI.Screens
             // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
             Check(L.T("battle.settings.vibrate"), HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
             // Mục "TỰ ĐỘNG" của game gốc thay bằng NHẶT ĐỒ (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10): nhặt rương sau mọi
-            // trận, đánh tay lẫn tự động; sửa đồ vẫn ở cửa sổ Tự động. Tắt ô đầu thì bốn ô loại mờ đi (vẫn bấm được, giữ lựa chọn).
+            // trận, đánh tay lẫn tự động; sửa đồ vẫn ở cửa sổ Tự động. Tắt ô đầu thì các ô loại mờ đi (vẫn bấm được, giữ lựa chọn).
             Sec(L.T("settings.section.pickup"), SetSpec.RowY.PickSection);
             AutoState auto = Hud.State.Auto;
             var kindBoxes = new List<Image>();
@@ -105,12 +105,16 @@ namespace Games.UI.Screens
                 auto.PickChest = v;
                 DimKinds(v);
             });
-            string[] kindNames = { HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu, HudAutoSpec.PickKinds.XuKhoa };
+            string[] kindNames =
+            {
+                HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Material, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu, HudAutoSpec.PickKinds.XuKhoa,
+            };
             for (int i = 0; i < AutoPickKinds.Order.Count; i++)
             {
                 int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
                 kindBoxes.Add(Check(kindNames[i], (auto.PickKinds & bit) != 0,
-                    new Vector2(SetSpec.Check.PickKindX + SetSpec.Check.PickKindStep * i, SetSpec.Check.PickKindY),
+                    new Vector2(SetSpec.Check.PickKindX + SetSpec.Check.PickKindStep * (i % SetSpec.Check.PickKindColumns),
+                        SetSpec.Check.PickKindY + SetSpec.Check.PickKindRowStep * (i / SetSpec.Check.PickKindColumns)),
                     v => auto.PickKinds = v ? auto.PickKinds | bit : auto.PickKinds & ~bit));
             }
             DimKinds(auto.PickChest);

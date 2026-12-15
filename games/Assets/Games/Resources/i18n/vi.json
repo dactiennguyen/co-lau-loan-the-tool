@@ -257,6 +257,7 @@
     },
     "pick": {
       "item": "Đồ",
+      "material": "Nguyên liệu",
       "stone": "Đá"
     },
     "pieces": {
