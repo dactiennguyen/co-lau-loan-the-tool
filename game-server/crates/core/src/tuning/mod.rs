@@ -48,6 +48,7 @@ use crate::match3::AiWeights;
 use crate::open::OpenDef;
 use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
+use crate::spend::SpendRules;
 use crate::welfare::WelfareRules;
 
 pub const DROP_BANDS: &str = "drop_bands";
@@ -64,6 +65,7 @@ pub const SPAWNS: &str = "spawns";
 pub const QUESTS: &str = "quests";
 pub const GIFT_CODES: &str = "gift_codes";
 pub const LUCKY_FLIP: &str = "lucky_flip";
+pub const SPEND_EVENT: &str = "spend_event";
 pub const SMITH: &str = "smith";
 pub const CRAFTS: &str = "crafts";
 pub const WELFARE: &str = "welfare";
@@ -104,7 +106,8 @@ pub const PETS: &str = "pets";
 /// trước `drop_bands` và `luyen_nguc`: rương của hai bảng đó trỏ tới nhóm theo mã. `elements` (hệ số theo hệ) không nhắc
 /// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
 /// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`.
-pub const KEYS: [&str; 43] = [
+/// `spend_event` (mốc tiêu Ken, thêm 16/12) chỉ nhắc tới vật phẩm, đi cạnh `lucky_flip`.
+pub const KEYS: [&str; 44] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -121,6 +124,7 @@ pub const KEYS: [&str; 43] = [
     MAP_BOSSES,
     GIFT_CODES,
     LUCKY_FLIP,
+    SPEND_EVENT,
     SMITH,
     CRAFTS,
     WELFARE,
@@ -305,6 +309,7 @@ pub enum Patch {
     Quests(Vec<QuestDef>),
     GiftCodes(Vec<GiftCode>),
     LuckyFlip(LuckyRules),
+    SpendEvent(SpendRules),
     Smith(Box<SmithRules>),
     Crafts(Vec<CraftDef>),
     Welfare(WelfareRules),
@@ -396,6 +401,7 @@ impl Patch {
             QUESTS => Self::Quests(read(value)?),
             GIFT_CODES => Self::GiftCodes(read(value)?),
             LUCKY_FLIP => Self::LuckyFlip(read(value)?),
+            SPEND_EVENT => Self::SpendEvent(read(value)?),
             SMITH => Self::Smith(Box::new(read(value)?)),
             CRAFTS => Self::Crafts(read(value)?),
             WELFARE => Self::Welfare(read(value)?),
@@ -449,6 +455,7 @@ impl Patch {
             Self::Quests(_) => QUESTS,
             Self::GiftCodes(_) => GIFT_CODES,
             Self::LuckyFlip(_) => LUCKY_FLIP,
+            Self::SpendEvent(_) => SPEND_EVENT,
             Self::Smith(_) => SMITH,
             Self::Crafts(_) => CRAFTS,
             Self::Welfare(_) => WELFARE,
@@ -497,6 +504,7 @@ impl Patch {
             Self::Quests(q) => serde_json::to_value(q),
             Self::GiftCodes(g) => serde_json::to_value(g),
             Self::LuckyFlip(l) => serde_json::to_value(l),
+            Self::SpendEvent(x) => serde_json::to_value(x),
             Self::Smith(x) => serde_json::to_value(x),
             Self::Crafts(x) => serde_json::to_value(x),
             Self::Welfare(x) => serde_json::to_value(x),
@@ -614,6 +622,7 @@ impl Patch {
             Self::Quests(q) => cat.quests = q.clone(),
             Self::GiftCodes(g) => cat.gift_codes = g.clone(),
             Self::LuckyFlip(l) => cat.lucky_flip = l.clone(),
+            Self::SpendEvent(x) => cat.spend_event = x.clone(),
             Self::Smith(x) => cat.smith = (**x).clone(),
             Self::Crafts(x) => cat.crafts = x.clone(),
             Self::Welfare(x) => cat.welfare = x.clone(),
@@ -714,6 +723,7 @@ impl Patch {
             QUESTS => Self::Quests(cat.quests.clone()),
             GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
             LUCKY_FLIP => Self::LuckyFlip(cat.lucky_flip.clone()),
+            SPEND_EVENT => Self::SpendEvent(cat.spend_event.clone()),
             SMITH => Self::Smith(Box::new(cat.smith.clone())),
             CRAFTS => Self::Crafts(cat.crafts.clone()),
             WELFARE => Self::Welfare(cat.welfare.clone()),

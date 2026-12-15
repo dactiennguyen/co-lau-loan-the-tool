@@ -218,6 +218,7 @@ pub(crate) struct Conn {
     pub(crate) boss: Option<crate::handlers::boss::Link>,
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
+    pub(crate) spend: crate::handlers::spend::Watch,
     /// Hạn x2 EXP client đang đếm (`handlers::effects`).
     pub(crate) effects: crate::handlers::effects::Watch,
     /// Hạn sớm nhất trong Sổ danh hiệu (`handlers::titles`): tới hạn thì báo hết hạn ngay.
@@ -431,6 +432,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
         }
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
+    conn.spend = Default::default();
     conn.effects = Default::default();
     conn.titles = Default::default();
     crate::handlers::auto::leave(shared, conn, peer).await;
@@ -544,6 +546,17 @@ where
                     if out.bag_changed {
                         items::compact(cat, &mut p.bag);
                     }
+                    // Mốc tiêu Ken: Ken vừa trừ ở việc được tính, cùng transaction (docs/rules/spend.md#đếm). Cấu hình đọc
+                    // lại dưới khoá nhân vật: bản lấy trước khi chờ khoá có thể là đợt cũ, đếm theo nó sẽ xoá số của đợt mới.
+                    let spent = before.character.luong.saturating_sub(p.character.luong);
+                    game_core::spend::count(
+                        &shared.cat(),
+                        p,
+                        (shared.clock)(),
+                        source,
+                        spent,
+                        crate::text::translate(),
+                    );
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
                     // Lên cấp giữa bước "Đạt cấp N": quái gợi ý có thể đổi, gửi lại đích (docs/rules/quests.md#bước-đạt-cấp).
@@ -590,6 +603,7 @@ where
     let hp = presence::Hp::of(&shared.cat(), &p);
     presence::update(shared, conn, Some(c.level), Some(look), Some(hp));
     crate::handlers::welfare::seen(shared, conn, &p);
+    crate::handlers::spend::seen(conn, &p);
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
     crate::handlers::titles::seen(conn, &p);
     if let Some(e) = refused {

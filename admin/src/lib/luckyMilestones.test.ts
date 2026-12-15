@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { LuckyMilestone } from '@/types'
 import {
+  SPEND_KIND,
   eventDays,
   eventError,
   eventStatus,
@@ -130,4 +131,14 @@ test('milestonesValue: cộng mốc đạt được, món chưa có giá tính 0
   assert.deepEqual(milestonesValue(list, 19, price), { xu: 0, rough: false, count: 0 })
   assert.deepEqual(milestonesValue(list, 20, price), { xu: 1_600, rough: false, count: 1 })
   assert.deepEqual(milestonesValue(list, 50, price), { xu: 1_600, rough: true, count: 2 })
+})
+
+test('SPEND_KIND: Mốc tiêu Ken báo lỗi theo Ken, tiền tới 100 triệu, mốc mới cách 100 Ken', () => {
+  const big = [{ item: 41, qty: 5_000_000, locked: true }]
+  assert.ok(itemError(big, 0))
+  assert.equal(itemError(big, 0, undefined, SPEND_KIND), null)
+  assert.ok(itemError([{ item: 41, qty: 100_000_001, locked: true }], 0, undefined, SPEND_KIND))
+  assert.match(needError([ms(1, 0)], 0, SPEND_KIND) ?? '', /Ken$/)
+  assert.match(milestoneProblems(rules({ milestones: [ms(1, 40, [])] }), undefined, SPEND_KIND).join(), /Mốc 40 Ken: chưa có quà/)
+  assert.deepEqual([newMilestone([ms(3, 400)], 8, SPEND_KIND)].map((m) => [m.id, m.need]), [[9, 500]])
 })

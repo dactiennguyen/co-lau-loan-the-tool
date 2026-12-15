@@ -30,6 +30,9 @@ mod clans;
 /// Thanh vàng: khoá cấu hình `gold_bar`, lịch sử đổi thưởng.
 mod gold_bar;
 
+/// Mốc tiêu Ken: khoá cấu hình `spend_event`, thống kê đợt.
+mod spend;
+
 /// Khoá `elements` (hệ số theo hệ) và `item_groups` (nhóm vật phẩm).
 mod elements_groups;
 
@@ -2077,7 +2080,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 136, "{ops:#?}");
+    assert_eq!(ops.len(), 137, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

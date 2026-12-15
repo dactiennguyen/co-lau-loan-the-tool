@@ -174,6 +174,9 @@ pub mod c2s {
     pub const EMAIL_VERIFY_SEND: u16 = 263;
     /// `str mã`. Trả EmailVerifyResult; đúng thì đăng nhập lại là vào được.
     pub const EMAIL_VERIFY_CODE: u16 = 264;
+    /// Nhận quà Mốc tiêu Ken (`docs/rules/spend.md#gói`) [project đặt]: `u32 mã mốc` (0: mọi mốc nhận được). Trả SpendInfo. Client
+    /// chỉ gửi khi đang hiện tab (đã nhận SpendInfo), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
+    pub const SPEND_CLAIM: u16 = 270;
 }
 
 pub mod s2c {
@@ -393,4 +396,9 @@ pub mod s2c {
     pub const EMAIL_VERIFY: u16 = 263;
     /// Trả EmailVerifySend, EmailVerifyCode: `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại`.
     pub const EMAIL_VERIFY_RESULT: u16 = 264;
+    /// Mốc tiêu Ken (`docs/rules/spend.md#gói`) [project đặt]: `u8 trạng thái (0 không có đợt: hết gói, 1 sắp mở, 2 đang diễn ra),
+    /// u64 bắt đầu, u64 kết thúc, u64 Ken đã tiêu trong đợt, str ghi chú, u8 n, n × {u32 mã, u32 số Ken cần, u8 trạng thái (0
+    /// chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × thẻ}` (thẻ như LuckyResult). Gửi lúc vào game khi có đợt (không nhận là ẩn
+    /// tab) và mỗi khi đổi. Client cũ không đăng ký nên bỏ qua.
+    pub const SPEND_INFO: u16 = 270;
 }

@@ -177,6 +177,9 @@ namespace Games.Core.Net
             public const int EmailVerifySend = 263;
             /// <summary>Nhập mã xác minh: <c>str mã</c>.</summary>
             public const int EmailVerifyCode = 264;
+            /// <summary>Nhận quà Mốc tiêu Ken: <c>u32 mã mốc</c> (0: mọi mốc nhận được), trả Notice và SpendInfo. Chỉ gửi khi đang có đợt
+            /// (đã nhận S2C SpendInfo).</summary>
+            public const int SpendClaim = 270;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -332,6 +335,8 @@ namespace Games.Core.Net
             public const int EmailVerify = 263;
             /// <summary>Trả EmailVerifySend, EmailVerifyCode (<c>Games.Core.Auth.EmailVerifyAnswer</c>).</summary>
             public const int EmailVerifyResult = 264;
+            /// <summary>Mốc tiêu Ken (<c>Games.Core.Spend.SpendMessages</c>): lúc vào game khi có đợt, và mỗi khi đổi.</summary>
+            public const int SpendInfo = 270;
         }
     }
 }

@@ -1058,6 +1058,55 @@ fn lucky_packets() {
 }
 
 #[test]
+fn spend_packets() {
+    use super::spend::client::{spend_claim, spend_info, SpendRow};
+    use super::spend::{info_body, off_body};
+    use game_core::lucky::{Milestone, MilestoneItem};
+    use game_core::model::Spend;
+    use game_core::spend::SpendRules;
+    let cat = Catalog::builtin();
+    let item = |item, qty, locked| MilestoneItem { item, qty, locked };
+    let r = SpendRules {
+        event_start: 1_000,
+        event_end: 9_000,
+        smith: false,
+        open: false,
+        craft: false,
+        exchange: false,
+        milestones: vec![Milestone {
+            id: 3,
+            need: 10,
+            items: vec![item(41, 500, true), item(1, 2, true)],
+        }],
+        ..SpendRules::default()
+    };
+    let s = Spend {
+        event: 1_000,
+        total: 12,
+        claimed: vec![],
+    };
+    let body = info_body(&cat, &r, &s, 2_000);
+    let i = spend_info(&body).unwrap();
+    assert_eq!((i.state, i.start, i.end, i.total), (2, 1_000, 9_000, 12));
+    assert_eq!(
+        i.rows,
+        [SpendRow {
+            id: 3,
+            need: 10,
+            status: 1,
+            items: vec![
+                (41, "Xu khóa".into(), 500, false),
+                (1, cat.item_name(1), 2, true)
+            ],
+        }]
+    );
+    check("SpendInfo", &body, "0200000000000003e80000000000002328000000000000000c004454c3ad6e68204b656e207469c3aa7520e1bb9f3a2043e1bbad612068c3a06e672e204d756120e1bb9f204368e1bba3207472e1bb9d69206b68c3b46e672074c3ad6e682e01000000030000000a01020000002900085875206b68c3b361000001f40000000001001042c3ac6e68206dc3a175206e68e1bb8f0000000201");
+    check("SpendInfo(off)", &off_body(), "00");
+    assert_eq!(info_body(&cat, &r, &s, 9_000), off_body(), "hết đợt");
+    check("SpendClaim", &spend_claim(3), "00000003");
+}
+
+#[test]
 fn title_packets() {
     use super::titles::client::{title_wear, titles, Book};
     use super::titles::titles_body;

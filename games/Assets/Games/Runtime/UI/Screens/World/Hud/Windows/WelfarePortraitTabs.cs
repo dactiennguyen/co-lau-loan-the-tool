@@ -28,6 +28,7 @@ namespace Games.UI.Screens
             {
                 case WelfareTab.Online: WelfareOnlinePortrait(page, s, level); break;
                 case WelfareTab.Giftcode: WelfareGiftcodePortrait(page, s); break;
+                case WelfareTab.Spend: WelfareSpendPortrait(page, s); break;
                 case WelfareTab.FirstCharge: Host.FirstCharge(); break;
             }
         }
@@ -59,23 +60,23 @@ namespace Games.UI.Screens
         /// <param name="claimable">có mốc nhận được (nút sáng); đọc lại khi nút dựng lại.</param>
         /// <returns>chữ tiến độ (cập nhật tại chỗ) và nút "Nhận quà" (dựng lại khi <paramref name="claimable"/> đổi).</returns>
         (Text progress, HudRun button) PortraitHeader(Transform c, string name, string label, bool plum, string progress, string btnKey,
-            Func<bool> claimable, float top, Func<string> press)
+            Func<bool> claimable, float top, Func<string> press, string button = null)
         {
             PortraitPlate(c, name + " Label", label, plum, PageC.PlateX, top + PageC.PlateDy, PageC.PlateW);
             Text progressText = PortraitSay(c, name + " Progress", progress, WelfareSpec.Header.TextSize, GiftAccent, true, TextAnchor.MiddleLeft,
                 PageC.ProgressX, top + PageC.ProgressDy);
             Transform host = c;
             float pageW = _welfarePageW;
-            var button = new HudRun(c, () => claimable(), () =>
+            var run = new HudRun(c, () => claimable(), () =>
             {
                 bool ready = claimable();
-                GiftBtn(c, L.T("welfare.button.claim"), btnKey, !ready, pageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
+                GiftBtn(c, button ?? L.T("welfare.button.claim"), btnKey, !ready, pageW - PageC.ButtonRight, top + PageC.ButtonDy, PageC.ButtonW, PageC.ButtonH, () =>
                 {
                     string text = press != null ? press() : ready ? Offline : WelfareBox.NothingReady;
                     if (!string.IsNullOrEmpty(text)) UiKit.Toast(host, text);
                 });
             });
-            return (progressText, button);
+            return (progressText, run);
         }
 
         static int PortraitFocus(List<WelfareState.Milestone> list)
@@ -106,18 +107,20 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Thẻ mốc (sqd.a(Batch, I, S, Z, Array, FFFF) 0x2ee5ef0): ảnh theo trạng thái, nhãn giữa ở cao · 27/202, ô quà 48 bước 52.</summary>
-        RectTransform PortraitCard(Transform row, string name, WelfareState.Milestone m, string label, int i, int n, float cardW, float cardH)
+        RectTransform PortraitCard(Transform row, string name, WelfareState.Milestone m, string label, int i, int n, float cardW, float cardH, CardFoot foot)
         {
             float rowW = _welfarePageW - PageC.RowTrim;
-            RectTransform card = GiftCardFrame(row, name, CardState(m.State), label, WelfareSpec.Card.LabelSize, PageC.CardX(i, n, cardW, rowW), PageC.RowPad, cardW, cardH,
+            RectTransform card = GiftCardFrame(row, name, CardState(m.State), label, WelfareSpec.Card.LabelSize, PageC.CardX(i, n, cardW, rowW), PageC.RowPad, cardW,
+                cardH + (foot?.Height ?? 0),
                 cardH * PageC.LabelRatio);
             bool dim = m.State == 2;
             Rect local = new Rect(0, 0, cardW, cardH);
             for (int k = 0; k < m.Rewards.Count; k++)
             {
                 Vector2 c = PageC.CellCenter(k, m.Rewards.Count, local);
-                GiftCell(card.transform, "Reward " + k, m.Rewards[k], dim, c.x - PageC.CellSize / 2, c.y - PageC.CellSize / 2, PageC.CellSize);
+                GiftCellInfo(card.transform, k, m.Rewards[k], dim, c.x - PageC.CellSize / 2, c.y - PageC.CellSize / 2, PageC.CellSize);
             }
+            foot?.Draw(card, m, cardW, cardH);
             return card;
         }
 
@@ -180,19 +183,20 @@ namespace Games.UI.Screens
         /// Hàng thẻ mốc khi dọc (<see cref="PortraitRow"/> + <see cref="PortraitCard"/>). Cập nhật tại chỗ: cùng số thẻ thì chỉ thẻ đổi dựng
         /// lại (giữ chỗ cuộn ngang), khác số thẻ thì dựng lại cả hàng (chỗ thẻ theo số thẻ).
         /// </summary>
-        Action PortraitRowRun(RectTransform c, string name, float rowY, List<WelfareState.Milestone> list, Func<WelfareState.Milestone, string> label, float cardW, float cardH)
+        Action PortraitRowRun(RectTransform c, string name, float rowY, List<WelfareState.Milestone> list, Func<WelfareState.Milestone, string> label, float cardW, float cardH,
+            CardFoot foot = null)
         {
             List<HudRun> cards = null;
             var row = new HudRun(c, () => list.Count, () =>
             {
                 int n = list.Count;
-                RectTransform content = PortraitRow(c, name, rowY, cardW, cardH, n, PortraitFocus(list));
+                RectTransform content = PortraitRow(c, name, rowY, cardW, cardH + (foot?.Height ?? 0), n, PortraitFocus(list));
                 cards = new List<HudRun>(n);
                 for (int i = 0; i < n; i++)
                 {
                     int k = i;
                     cards.Add(new HudRun(content, () => MilestoneKey(list[k]), () =>
-                        PortraitCard(content, "Card " + k, list[k], label(list[k]), k, n, cardW, cardH)));
+                        PortraitCard(content, "Card " + k, list[k], label(list[k]), k, n, cardW, cardH, foot)));
                 }
             });
             return () =>

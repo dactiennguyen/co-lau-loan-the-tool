@@ -419,6 +419,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 261 | DonateInfo | rỗng: mở cửa sổ Donate; trả DonateInfo. Client chỉ gửi sau khi nhận DonateButton khác 0. Xem [Nút Donate trong game](docs/rules/donate.md#nút-donate-trong-game) |
 | 263 | EmailVerifySend | rỗng: gửi mã xác minh tới Gmail lúc đăng ký. Chỉ sau EmailVerify trên kết nối này. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
 | 264 | EmailVerifyCode | `str mã`. Đúng thì đăng nhập lại là vào được |
+| 270 | SpendClaim | `u32 mã mốc` (0 mọi mốc nhận được): nhận quà Mốc tiêu Ken; trả Notice, CharacterInfo / BagSlots khi có quà, rồi SpendInfo. Client chỉ gửi khi đang có đợt. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
 
 ### Server → Client
 
@@ -535,6 +536,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 262 | DonateInfo | `u8 đang mở` (0: hết gói), `str ngân hàng, str mã BIN, str số tài khoản, str chủ tài khoản, str nội dung chuyển khoản của tài khoản này, u64 tối thiểu, u64 bước, u64 tối đa, u8 n, n × u64 mức gợi ý` (đồng) |
 | 263 | EmailVerify | `u8 bắt buộc, str Gmail lúc đăng ký đã che, u8 số chữ số của mã, u8 còn mã đã gửi, u16 giây chờ gửi lại`: tài khoản chưa xác minh, ngay trước LoginResult; bắt buộc thì LoginResult là lỗi. Client cũ bỏ qua; không đổi giao thức. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
 | 264 | EmailVerifyResult | `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại` |
+| 270 | SpendInfo | `u8 trạng thái` (0: hết gói), giờ của đợt, Ken đã tiêu, ghi chú, các mốc và quà: gửi lúc vào game khi có đợt và mỗi khi đổi. Client cũ bỏ qua; không đổi giao thức. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
@@ -586,6 +588,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Mã quà tặng | [giftcode.md](docs/rules/giftcode.md) |
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt, thưởng mốc lượt lật trong đợt (thư Hệ Thống) | [lucky.md](docs/rules/lucky.md) |
+| Mốc tiêu Ken: đợt có giờ, đếm Ken tiêu, nhận quà mốc, hết đợt gửi thư | [spend.md](docs/rules/spend.md) |
 | Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất; Đổi vật phẩm trừ điểm (project đặt 12/12) | [activity.md](docs/rules/activity.md) |
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |

@@ -49,6 +49,10 @@ pub mod auto {
     pub use crate::packets::auto::client::*;
 }
 
+pub mod spend {
+    pub use crate::packets::spend::client::*;
+}
+
 pub mod lucky {
     pub use crate::packets::lucky::client::*;
 }

@@ -125,6 +125,12 @@ namespace Games.UI.Specs
 
         public static readonly Rect Scroll = new Rect(0, 46, 922, 428);
 
+        /// <summary>Chấm đỏ của tab nhấp nháy khi còn quà chưa nhận, project đặt 16/12 (người dùng chọn): một nhịp sáng → mờ → sáng.</summary>
+        public static class DotBlink
+        {
+            public const float Period = 0.9f, MinAlpha = 0.15f;
+        }
+
         // docs/remake/portrait-mode.md#phúc-lợi: khung com.g.g.sqf (lớp con sqc) khi dọc, giả lập 04/12 trên 1.1.2. sqf.d(FF) 0x2f0e1a0 đặt
         // k = 6, m = W − 12, l = 42, n = H − 48 (khung), t = min(340, W − 132) (tấm tên), y = (W − 36)/3 (bước cột), x = 86 (hàng tab đầu),
         // ScrollPane (22, 86 + 74·hàng + 6) rộng W − 44, cách đáy 26. sqf.c(Batch) 0x2f2062c vẽ: tab sqh.dN 112 × 68 ở (18 + c·y + (y − 112)/2,
@@ -248,6 +254,27 @@ namespace Games.UI.Specs
             public static readonly Rect Code = new Rect(17.8f, 9, 300, 26);
             public static readonly Rect Note = new Rect(17.8f, 38, 360, 22);
             public static readonly Rect Used = new Rect(0, 25, 454.3f, 22);
+        }
+
+        // docs/app/hud-windows.md#tab-quà-tiêu: tab riêng của bản làm lại, ghép từ nhãn, thẻ, thanh của tab Online.
+        public static class Spend
+        {
+            public const float HeaderY = 14, TimeY = 50, TimeH = 20, RowY = 76, RowTrim = 18, Gap = 12, BarH = 26, NoteGap = 8, NoteH = 40, Pad = 6;
+            public const float TextSize = 14;
+
+            /// <summary>Chân thẻ: nút Nhận, hay chữ Đã nhận, Chưa đủ.</summary>
+            public const float FootH = 34, FootRise = 8, FootButtonW = 96, FootButtonH = 30;
+
+            /// <summary>Nửa cao nhãn thẻ và viền dưới thẻ: các ô quà nằm giữa khoảng còn lại; từ hàng ô thứ ba thẻ cao thêm.</summary>
+            const float LabelHalf = 14, CardPad = 12;
+
+            public static float CardH(int cellRows) =>
+                cellRows <= 2 ? Online.LevelH : (LabelHalf + Card.CellStep * cellRows + 2 * CardPad) / (1 - Card.LabelRatio);
+
+            public static float CellTop(float cardH, int cellRows) =>
+                (cardH * Card.LabelRatio + LabelHalf + cardH - CardPad - (Card.CellStep * cellRows - Card.CellGap)) / 2;
+
+            public static int CellRows(int items) => (items + Card.CellsPerRow - 1) / Card.CellsPerRow;
         }
 
         // docs/app/hud-windows.md#phúc-lợi-các-tab-ngoài-điểm-danh

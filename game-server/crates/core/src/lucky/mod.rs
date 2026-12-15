@@ -207,7 +207,13 @@ pub fn milestone_mail(cat: &Catalog, event: u64, m: &Milestone, text: Translate)
         text(&LuckyText::MilestoneBody { need: m.need }),
     )
     .with_key(mail_key(event, m.id));
-    for it in &m.items {
+    attach(cat, &mut mail, &m.items);
+    mail.clamped()
+}
+
+/// Đính quà của một mốc vào thư: tiền 40–42 vào tiền của thư (bỏ qua khoá), món theo `locked`.
+pub(crate) fn attach(cat: &Catalog, mail: &mut NewMail, items: &[MilestoneItem]) {
+    for it in items {
         let qty = it.qty as u64;
         match Currency::of_item(it.item) {
             Some(Currency::Xu) => mail.xu = mail.xu.saturating_add(qty),
@@ -224,7 +230,6 @@ pub fn milestone_mail(cat: &Catalog, event: u64, m: &Milestone, text: Translate)
             }
         }
     }
-    mail.clamped()
 }
 
 /// Cộng `n` lượt lật thành công lúc `now` vào đợt đang diễn ra (ngoài `[event_start, event_end)` không đếm) rồi gửi

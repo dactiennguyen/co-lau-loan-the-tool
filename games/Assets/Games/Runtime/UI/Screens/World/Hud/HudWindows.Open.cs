@@ -12,11 +12,11 @@ namespace Games.UI.Screens
         public bool OpenByName(string name)
         {
             // Theo thứ tự WelfareTab; Điểm danh là tab mở sẵn (cảnh "welfare").
-            string[] welfare = { "welfare-online", null, "welfare-giftcode", "welfare-firstcharge" };
+            string[] welfare = { "welfare-online", null, "welfare-giftcode", "welfare-spend", "welfare-firstcharge" };
             // Tên nút tab = chữ trên tab (WelfareWindow).
             string[] welfareTabs =
             {
-                L.T("welfare.tab.online"), L.T("welfare.tab.checkin"), L.T("welfare.tab.giftcode"), L.T("welfare.tab.first_charge"),
+                L.T("welfare.tab.online"), L.T("welfare.tab.checkin"), L.T("welfare.tab.giftcode"), L.T("welfare.tab.spend"), L.T("welfare.tab.first_charge"),
             };
             int w = Array.IndexOf(welfare, name);
             if (w >= 0)

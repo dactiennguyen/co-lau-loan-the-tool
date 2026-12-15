@@ -27,6 +27,7 @@ pub(crate) mod open;
 pub(crate) mod ranking;
 pub(crate) mod smith;
 pub(crate) mod social;
+pub(crate) mod spend;
 pub(crate) mod titles;
 pub(crate) mod verify;
 pub(crate) mod welfare;

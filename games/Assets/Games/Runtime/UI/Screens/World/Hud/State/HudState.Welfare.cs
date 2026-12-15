@@ -11,7 +11,16 @@ namespace Games.UI.Screens
 
     public sealed class WelfareState
     {
-        public bool Dot;
+        /// <summary>Chấm đỏ theo phần (bit <c>WelfareMessages.Dot*</c> của gói WelfareDots).</summary>
+        public int Dots;
+
+        public bool Dot => Dots != 0;
+
+        /// <summary>Chấm đỏ của tab Điểm danh (điểm danh, quà mốc tháng) và tab Online (quà thăng cấp, quà online).</summary>
+        public bool CheckInDot => (Dots & (WelfareMessages.DotCheckIn | WelfareMessages.DotMonth)) != 0;
+
+        public bool OnlineDot => (Dots & (WelfareMessages.DotOnline | WelfareMessages.DotLevel)) != 0;
+
         public int LuckyFlips;
         public int CheckinDay = 1;
         public bool CheckedIn;

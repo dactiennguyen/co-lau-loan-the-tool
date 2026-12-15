@@ -1667,9 +1667,9 @@ Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn
 - **Bỏ tab Tri ân và Mua chung.** Game không có nạp, nên client bỏ hẳn hai tab này: không còn trang, số đo (`HudWelfareSpec.Thanks`,
   `GroupBuy`, `HudWelfarePageSpec.Thanks`, `GroupBuy`), trường `HudState` (`Recharge*`, `Spend*`, `GroupPack*`, `GroupBuy*`,
   `Milestone.Note`), thẻ khoá `gift_card_lock`, chữ (`welfare.tab/title.thanks`, `group_buy`, `welfare.thanks.*`, `welfare.group_buy.*`).
-  Thứ tự tab (`WelfareTab` trong `WelfareWindow.cs`): 0 Online, 1 Điểm danh, 2 Giftcode, 3 Nạp đầu. Nạp đầu ẩn khi `TopUp.Enabled` tắt
-  (đang tắt); tab này đứng cuối nên các tab hiện xếp liền: ngang chồng từ trên không hở, dọc lưới 3 cột chỉ giữ hàng cho số tab đang hiện
-  (3 tab một hàng, trang bắt đầu ngay dưới). Chấm đỏ: ngang vẫn ở góc tab trên cùng (Online), dọc ở tab Điểm danh. Server không đổi.
+  Thứ tự tab (`WelfareTab` trong `WelfareWindow.cs`): 0 Online, 1 Điểm danh, 2 Giftcode, 3 [Quà tiêu](#tab-quà-tiêu), 4 Nạp đầu. Quà tiêu ẩn khi
+  server không có đợt, Nạp đầu ẩn khi `TopUp.Enabled` tắt (đang tắt); hai tab này đứng cuối nên các tab hiện xếp liền: ngang chồng từ trên không hở, dọc lưới 3 cột chỉ giữ hàng cho số tab đang hiện
+  (3 tab một hàng, trang bắt đầu ngay dưới). Cột tab ngang và chấm đỏ: [dưới đây](#cột-tab-phúc-lợi). Server không đổi.
 - **Khung xanh `ui/x1` thay bộ `gift_*`** cho Phúc lợi, hộp Nạp đầu và Nạp Lượng, như cửa sổ Thợ rèn: `HudChrome.DialogFrame` dựng
   khung `panel_dialog_white` (9 mảnh 20/20/44/20) + 4 góc, tấm tên `title_plate` 240 × 40 giữa trên (đỉnh khung − 5), chữ trắng viền đen 18,
   nút đóng `btn_close` 36 ở góc trên phải của khung; tab `tab` / `tab_active` (chữ trắng viền đen như `HudChrome.Tab`); máng trong
@@ -1731,6 +1731,24 @@ thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau kh
 
 <a id="phúc-lợi-nối-máy-chủ"></a>
 
+#### Cột tab Phúc lợi
+
+Khác game gốc, người dùng chọn 16/12 ("đơn giản hơn"; xem bản cách khung 12 rồi đổi lại sát khung): khi **ngang**, cột tab là các ô phẳng (`row_card`, đang chọn `row_card_selected`), liền mép phải của khung: ô vẽ dưới khung và luồn vào 12 nên bên trái không có viền, không bo góc, phần thấy được 110 × 44 cách nhau 52, icon trái, chữ nâu phải (`HudCheckinSpec.Window.Side`, `WelfareSideTab.cs`). Khi **dọc** giữ lưới tab của game gốc.
+
+Mỗi tab một chấm đỏ theo phần quà của nó, nhận xong thì tắt, còn quà thì nhấp nháy (một nhịp 0,9 giây, `HudWelfareSpec.DotBlink`); khi ngang chấm nằm trong góc trên phải của ô. Online = quà thăng cấp, quà online; Điểm danh = chưa điểm danh, quà mốc tháng; Quà tiêu = có mốc nhận được. Trước đây chỉ có một chấm chung đặt ở Điểm danh, nên điểm danh xong mà còn quà online thì chấm vẫn nằm ở đó. Nút Phúc lợi trên HUD có chấm khi bất kỳ tab nào có.
+
+Chạm một ô quà trên thẻ mốc (Online, Quà tiêu, hộp Mốc tháng) mở bảng chi tiết món như trong túi; rương ghi mở ra được gì.
+
+#### Tab Quà tiêu
+
+Mốc tiêu Ken của bản làm lại ([spend.md](../../game-server/docs/rules/spend.md)); tab chỉ hiện khi server gửi đợt sắp mở hay đang diễn ra. Trang ghép từ khung của tab Online (`WelfareSpendTab.cs`, số ở `HudWelfareSpec.Spend`, `HudWelfarePageSpec.Spend`; chữ và tiến độ ở `Core/Spend/SpendBoard.cs`), từ trên xuống:
+
+- nhãn "Quà tiêu Ken:", "Đã tiêu N Ken", nút **Nhận tất cả**; dòng "Kết thúc: giờ ngày (còn …)", hay "Bắt đầu: …" khi đợt chưa mở;
+- hàng thẻ mốc cuộn ngang; chân thẻ có nút **Nhận** khi nhận được, chữ "Chưa đủ" hay "Đã nhận" khi không. Thẻ cao thêm khi có mốc hơn 4 món;
+- thanh "Còn N Ken tới mốc M", hay "Đã đạt mọi mốc"; ghi chú của server (việc nào được tính).
+
+Có SpendInfo mới thì cập nhật tại chỗ, giữ chỗ cuộn. Bấm nhận thì chờ trả lời (`WelfareBox.SpendPart`), không gửi trùng. Đợt mở hay hết lúc cửa sổ đang mở: tab hiện thêm hay mất ngay. Mock: `hud-welfare-spend`, `-upcoming`, `-done`, `-off`, `-item`.
+
 #### Phúc lợi: nối máy chủ (Điểm danh, Online; 03/12)
 
 Đọc 03/12 bằng JNI trace (`scripts/jni/trace.sh`) và giả lập (`jni/emu`, harness `captures/evidence-verify3-0105/harness/E.py`) trên
@@ -1747,7 +1765,7 @@ có tiến độ, `g` = đang chờ, `h` = người nghe kết quả (tab Điể
 | Kết quả điểm danh | `sql.a(Z, String, sqbf)`: không được thì không làm gì (lời đến bằng `s2c/1256`); được thì chỉ số quà ngày `sqbf.b` nằm trong các ô: chạy hiệu ứng xoay ô (`com.mh.f.sqa.j(II)[I` → `f`), toast lời (`com.g.o.sqr.a` → `sqt`) khi xoay xong; ngoài các ô: toast ngay, `k` = chỉ số (đọc lại 13/12, [xoay ô quà](#điểm-danh-xoay-ô-quà)) | `sql.a7` 0x2f2d3c8 | WelfareResult việc 0 được: `CheckinSpin.Start` (xoay rồi mới toast, [Điểm danh: xoay ô quà](#điểm-danh-xoay-ô-quà)); không được: Notice của server đã báo |
 | Kết quả nhận một mốc | `sqy.a(J…)` không có người nghe (tab Online) thì toast lời | 0x2fcf1ec | server gửi Notice cùng lời nên client không toast WelfareResult của phần 1–3 (khỏi báo hai lần) |
 | Chạm mốc tháng | chỉ mở hộp "Mốc N ngày" (`sql.a(String, Array, Z, String)`): đã nhận (trạng thái 2) "Đã nhận", không thì "Tự nhận khi điểm danh đủ N ngày trong tháng"; **không gửi gói** | `sql.a28` | `WelfareWindow.OpenMilestone`, xem [Quà mốc tháng](#quà-mốc-tháng) |
-| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm (`HudState.Welfare.Dot`, chấm HUD và chấm trong cửa sổ) |
+| Chấm đỏ | `s2c/1279 i32` | | WelfareDots: khác 0 là có chấm HUD (`HudState.Welfare.Dots`); trong cửa sổ mỗi tab một chấm theo bit của nó ([cột tab](#cột-tab-phúc-lợi)) |
 
 Mã: `Core/Welfare/WelfareMessages.cs` (gói), `Core/Welfare/RemoteWelfare.cs`, `Core/Welfare/WelfareBox.cs` (luật nút), `Runtime/App/WelfareView.cs`
 (WelfareInfo → `HudState`: quà ngày một ô mỗi quà, Xu khóa là món #41 không ổ khoá, vật phẩm có ổ khoá), `WorldHud.Welfare.cs`

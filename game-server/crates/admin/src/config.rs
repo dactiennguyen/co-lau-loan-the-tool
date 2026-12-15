@@ -43,6 +43,7 @@ pub fn label(key: &str) -> String {
         tuning::QUESTS => T::ConfigQuests,
         tuning::GIFT_CODES => T::ConfigGiftCodes,
         tuning::LUCKY_FLIP => T::ConfigLuckyFlip,
+        tuning::SPEND_EVENT => T::ConfigSpendEvent,
         tuning::SMITH => T::ConfigSmith,
         tuning::CRAFTS => T::ConfigCrafts,
         tuning::WELFARE => T::ConfigWelfare,
@@ -173,7 +174,7 @@ fn value_of(key: &str, cat: &Catalog, def: &Catalog) -> Value {
 
 /// Một mục: bản đang chạy và bản mặc định.
 #[utoipa::path(get, path = "/config/{key}", tag = "Cấu hình",
-    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets")),
+    params(("key" = String, Path, description = "Một trong `tuning::KEYS`: level_exp, maps, npcs, portals, mobs, spawns, quests, drop_bands, mob_drops, drop_quality, shops, luong_exchange, map_bosses, gift_codes, lucky_flip, smith, crafts, open, gear, welfare, daily, level_mail, world_bosses, market, alerts, donate, battle, character, auto, activity, arena, clan_camp, clan_raid, clan_siege, ground, luyen_nguc, clan_rules, gold_bar, mob_ai, elements, item_groups, clan_core, pets, spend_event")),
     responses(
         (status = 200, body = ApiResponse<ConfigValueOut>),
         (status = 404, description = "Không có mục này", body = ApiErrorBody),
@@ -322,9 +323,12 @@ pub(crate) async fn apply(
                 kept_base = edit_base;
                 Some(v)
             }
-            // Lật hình về mặc định vẫn lưu thành một bản: mã đợt, id mốc lớn nhất (`lucky::carry`) phải còn sau khi khởi
-            // động lại (`world.toml` không có hai mã này, đợt đang chạy sẽ thành đợt khác, quà mốc gửi lại).
-            Next::Reset if key == tuning::LUCKY_FLIP => Some(value_of(key, &def, &def)),
+            // Lật hình, mốc tiêu Ken về mặc định vẫn lưu thành một bản: mã đợt, id mốc lớn nhất, các đợt đã đóng
+            // (`lucky::carry`, `spend::carry`) phải còn sau khi khởi động lại (`world.toml` không có các số này: đợt đang
+            // chạy sẽ thành đợt khác, quà mốc gửi lại).
+            Next::Reset if matches!(key, tuning::LUCKY_FLIP | tuning::SPEND_EVENT) => {
+                Some(value_of(key, &def, &def))
+            }
             Next::Reset => None,
             Next::Edit(f) => {
                 kept_base = edit_base;
@@ -396,6 +400,11 @@ pub(crate) async fn apply(
                 game_core::lucky::carry(&cat.lucky_flip, &mut n.lucky_flip, a.now());
                 Ok(n)
             }
+            // Mốc tiêu Ken: như trên, và các đợt vừa đóng để trả quà chưa nhận (docs/rules/spend.md#hết-đợt).
+            Ok(mut n) if key == tuning::SPEND_EVENT => {
+                game_core::spend::carry(&cat.spend_event, &mut n.spend_event, a.now());
+                Ok(n)
+            }
             r => r,
         };
         // Không qua kiểm tra vẫn trả khác biệt (so bản gửi lên, hay `world.toml` khi về mặc định), để màn "So với mặc
@@ -426,6 +435,13 @@ pub(crate) async fn apply(
                 warnings.extend(game_core::lucky::save_warnings(
                     &cat.lucky_flip,
                     &n.lucky_flip,
+                    a.now(),
+                ));
+            }
+            if key == tuning::SPEND_EVENT {
+                warnings.extend(game_core::spend::save_warnings(
+                    &cat.spend_event,
+                    &n.spend_event,
                     a.now(),
                 ));
             }
@@ -528,6 +544,10 @@ pub(crate) async fn apply(
         if key == tuning::DONATE {
             // Nút Donate trong game hiện, ẩn ngay với mọi người online (bật tắt nền tảng, mở hay đóng donate).
             game_server::admin_support::resend_donate_button(&a.shared);
+        }
+        if key == tuning::SPEND_EVENT {
+            // Tab Quà tiêu của mọi người online: giờ, mốc, quà mới (docs/rules/spend.md).
+            game_server::admin_support::resend_spend(&a.shared);
         }
         if key == tuning::GEAR || key == tuning::PETS {
             // Chỉ số món (bản ghi món), chỉ số nhân vật (CharacterInfo) tính lại theo `[gear]` và dòng gốc của thú cưng:

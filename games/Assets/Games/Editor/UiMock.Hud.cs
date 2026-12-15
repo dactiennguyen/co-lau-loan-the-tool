@@ -39,7 +39,7 @@ namespace Games.EditorTools
             c.level = 121;
             c.element = 2;
             HudState s = hud.State;
-            s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dot = true;
+            s.Character.Hp = 1003; s.Character.MaxHp = 1003; s.Character.ExpPercent = 56.5f; s.Zone.Current = 0; s.Mail.Dot = true; s.Welfare.Dots = WelfareMessages.DotCheckIn;
             s.Quest.Title = "Chúa Tể Nguyệt Đàm"; s.Quest.Goal = "Tiêu diệt Mầm Yêu (0/10)";
             s.Character.Id = 100005016; s.Money.Xu = 5943; s.Money.XuLock = 9392274; s.Money.Luong = 0; s.Character.GoldBar = 9842; s.Character.GoldBarCap = 10000;
             s.Character.Potential = 0; s.Character.Attributes = new[] { 10, 20, 490, 130 }; s.Items.BagOpen = 42; s.Frame.Ping = 28; s.Character.SkillPoints = 0;
@@ -153,6 +153,7 @@ namespace Games.EditorTools
             }
             string milestone = part != null && part.StartsWith("welfare-net-milestone") ? part : null;
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
+            if (part != null && part.StartsWith("welfare-spend")) part = MockSpend(hud, part);
             // docs/app/hud-windows.md#chạm-dòng-bxh: hud-ranking-tap-<dòng> chạm dòng đó (dòng 0 popup dưới, dòng 3 lật lên).
             int rankTap = -1;
             if (part != null && part.StartsWith("ranking-tap-") && int.TryParse(part.Substring("ranking-tap-".Length), out int tapRow))
@@ -217,6 +218,7 @@ namespace Games.EditorTools
             "hud-world", "hud-chat-near", "hud-community", "hud-market", "hud-market-sell", "hud-market-selling", "hud-ranking",
             "hud-ranking-tap-0", "hud-ranking-tap-3", "hud-ranking-1", "hud-ranking-2", "hud-guide", "hud-guide-1", "hud-guide-2", "hud-guide-3", "hud-guide-3-1", "hud-guide-4", "hud-welfare-online",
             "hud-welfare-notopup", "hud-welfare-giftcode", "hud-welfare-firstcharge", "hud-world-empty", "hud-welfare-calendar", "hud-welfare-month",
+            "hud-welfare-spend", "hud-welfare-spend-upcoming", "hud-welfare-spend-done", "hud-welfare-spend-off", "hud-welfare-spend-item",
             "hud-welfare-online-end", "hud-welfare-giftcode-used", "hud-events-pick", "hud-events-result", "hud-events-x10",
             "hud-events-milestones", "hud-events-milestones-x10", "hud-events-milestones-next", "hud-events-milestones-many", "hud-events-milestones-gift",
             "hud-welfare-net", "hud-welfare-net-checked", "hud-welfare-net-calendar", "hud-welfare-net-online", "hud-welfare-net-loading",

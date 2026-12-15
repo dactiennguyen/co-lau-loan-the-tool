@@ -66,6 +66,14 @@ namespace Games.UI.Specs
             public static float Height => OnlineTop + Common.HeaderH + OnlineTrough;
         }
 
+        // docs/app/hud-windows.md#tab-quà-tiêu: tab riêng của bản làm lại, ghép từ hàng đầu, thẻ, thanh của tab Online.
+        public static class Spend
+        {
+            public const float TimeMid = 80, Trough = 98, RowDy = 8, TroughPad = 16, Gap = 12, NoteGap = 8, NoteH = 56, Pad = 8;
+
+            public static float CardH(int cellRows) => Online.LevelCardH + Common.CellStep * Mathf.Max(0, cellRows - 2);
+        }
+
         // com.g.g.sqn (Giftcode): a(F) 0x2f63bb8, draw 0x2f680b8.
         public static class Giftcode
         {

@@ -129,11 +129,14 @@ pub(crate) enum Event {
     /// Kiểm chỗ đứng theo sứ quân (`handlers::clan::raid::over`): lượt Tiễu phỉ đã kết thúc `return_secs` (người ở ải về
     /// Doanh Trại), hay sứ quân của người này đổi (rời, bị trục xuất, giải tán: người ở Doanh Trại, ải về chỗ rời trại).
     RaidOver,
+    /// Chỉ đánh thức vòng chờ của phiên, để các `watch` đầu vòng thấy cấu hình vừa đổi (`handlers::spend::watch`).
+    Wake,
 }
 
-/// Mã gói nội bộ trong hàng đợi (không ra mạng, không trùng mã gói nào): `Event::Refresh`, `Event::RaidOver`.
+/// Mã gói nội bộ trong hàng đợi (không ra mạng, không trùng mã gói nào): `Event::Refresh`, `Event::RaidOver`, `Event::Wake`.
 const REFRESH: u16 = u16::MAX;
 const RAID_OVER: u16 = u16::MAX - 1;
+const WAKE: u16 = u16::MAX - 2;
 
 struct Shown {
     me: PlayerInfo,
@@ -353,6 +356,11 @@ impl Presence {
     /// Mọi người đang hiện trên bản đồ nhận `Event::Refresh`; trả số người.
     pub(crate) fn refresh_all(&self) -> usize {
         send_all(&mut self.lock(), REFRESH, &Arc::from(&[][..]))
+    }
+
+    /// Mọi người đang hiện trên bản đồ nhận `Event::Wake`; trả số người.
+    pub(crate) fn wake_all(&self) -> usize {
+        send_all(&mut self.lock(), WAKE, &Arc::from(&[][..]))
     }
 
     /// Còn khu cho `id` ở bản đồ chia khu theo sứ quân `map` (Doanh Trại, ải Tiễu phỉ) của sứ quân `clan`: khu có người
@@ -727,6 +735,7 @@ pub(crate) async fn next(session: &mut Option<Session>) -> Event {
             p = async { rx.as_mut().expect("có kênh").recv().await }, if rx.is_some() => match p {
                 Some(p) if p.opcode == REFRESH => return Event::Refresh,
                 Some(p) if p.opcode == RAID_OVER => return Event::RaidOver,
+                Some(p) if p.opcode == WAKE => return Event::Wake,
                 Some(p) if p.epoch.is_none_or(|e| e == *epoch) => return Event::Push(p),
                 Some(_) => {}
                 None => *rx = None,
@@ -740,7 +749,7 @@ pub(crate) async fn deliver<W: AsyncWrite + Unpin>(w: &mut W, ev: Event) -> Sess
     match ev {
         Event::Push(p) => send(w, p.opcode, &p.body).await,
         // Vòng chính (`router::run`) tự xử lý; tới đây thì bỏ qua.
-        Event::Refresh | Event::RaidOver => Ok(()),
+        Event::Refresh | Event::RaidOver | Event::Wake => Ok(()),
         Event::Kick(reason) => {
             let _ = send(w, s2c::KICKED, &crate::packets::auth::reason_body(&reason)).await;
             Err(SessionError::Kicked(reason.to_string()))

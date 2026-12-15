@@ -865,7 +865,8 @@ export type ConfigKey =
   | "elements"
   | "item_groups"
   | "clan_core"
-  | "pets";
+  | "pets"
+  | "spend_event";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1860,6 +1861,35 @@ export interface LuckyRules {
   /** Id mốc lớn nhất từng có (cả mốc đã xoá): mốc mới lấy số lớn hơn. Server giữ khi lưu. Server cũ không có. */
   milestone_seq?: number;
   milestones: LuckyMilestone[];
+}
+
+/**
+ * Mốc tiêu Ken (khoá `spend_event`, docs/rules/spend.md): trong đợt, tiêu đủ `need` Ken thì bấm Nhận ở Phúc lợi › Quà tiêu; hết đợt
+ * thì quà đã đạt mà chưa nhận được gửi qua thư. Đợt, mã mốc như `LuckyRules`.
+ */
+export interface SpendRules {
+  event_start: number;
+  event_end: number;
+  event_id?: number;
+  milestone_seq?: number;
+  /** Việc nào được tính; mua ở Chợ trời không bao giờ tính. */
+  shop: boolean;
+  smith: boolean;
+  open: boolean;
+  craft: boolean;
+  exchange: boolean;
+  milestones: LuckyMilestone[];
+  /** Các đợt đã đóng; server đặt khi lưu, trang không sửa. */
+  closed?: { event_id: number; milestones: LuckyMilestone[] }[];
+}
+
+/** GET /spend/stats: đợt đang đặt giờ, không có thì đợt đóng gần nhất (`eventId` 0: chưa có đợt nào). */
+export interface SpendStats {
+  eventId: number;
+  players: number;
+  total: number;
+  milestones: { id: number; need: number; reached: number; claimed: number }[];
+  top: { characterId: number; name: string; total: number; claimed: number }[];
 }
 
 export interface WelfareGift {

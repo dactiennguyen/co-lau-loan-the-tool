@@ -227,6 +227,9 @@ pub const ACTIVITY: &str = "activity";
 /// Nguồn của Ken ủng hộ cộng thẳng vào nhân vật (`donate.rs`, `[donate] via_mail = false`).
 pub const DONATE: &str = "donate";
 
+/// Nguồn của Đổi Ken ở menu Hương Lão (NpcChoose), như gói LuongExchange.
+pub const EXCHANGE: &str = "exchange";
+
 /// Nguồn của một thao tác theo gói đang xử lý.
 pub fn source(op: u16) -> &'static str {
     match op {
@@ -250,7 +253,7 @@ pub fn source(op: u16) -> &'static str {
         | c2s::SMITH_REELEMENT
         | c2s::SMITH_RING_MERGE
         | c2s::SMITH_SPIRIT => "smith",
-        c2s::LUONG_MENU | c2s::LUONG_EXCHANGE => "exchange",
+        c2s::LUONG_MENU | c2s::LUONG_EXCHANGE => EXCHANGE,
         c2s::MAIL_SEND | c2s::MAIL_SENT_LIST => "mail_send",
         c2s::MAIL_LIST..=c2s::MAIL_DELETE_SPENT => "mail",
         c2s::MARKET_OPEN..=c2s::MARKET_SEARCH => "market",
@@ -259,6 +262,7 @@ pub fn source(op: u16) -> &'static str {
         c2s::CRAFT_LIST | c2s::CRAFT => "craft",
         c2s::OPEN_ITEM | c2s::OPEN_FEES => "open",
         c2s::LUCKY_FLIP => "lucky",
+        c2s::SPEND_CLAIM => "spend",
         c2s::ZONE_LIST | c2s::ZONE_SWITCH => "zone",
         c2s::ENTER_GAME | c2s::CREATE_CHARACTER => "login",
         c2s::CLAN => "clan",
@@ -277,6 +281,7 @@ pub const SOURCES: &[&str] = &[
     "craft",
     "open",
     "lucky",
+    "spend",
     "use",
     "repair",
     "discard",

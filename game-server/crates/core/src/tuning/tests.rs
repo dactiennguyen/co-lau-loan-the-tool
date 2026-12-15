@@ -263,6 +263,7 @@ fn exported_toml_reads_back() {
             SHOPS => t["shop"].clone(),
             LUONG_EXCHANGE => t["luong_exchange"].clone(),
             LUCKY_FLIP => t["lucky_flip"].clone(),
+            SPEND_EVENT => t["spend_event"].clone(),
             SMITH => t["smith"].clone(),
             WELFARE => t["welfare"].clone(),
             DAILY => t["daily"].clone(),

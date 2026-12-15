@@ -9,7 +9,7 @@ use crate::{
     ActivityStore, AdminStore, AlertStore, AnnounceStore, ArenaStore, BossStore, ClanStore,
     ConfigStore, DeviceStore, DonateStore, EmailStore, FriendStore, GiftStore, GoldBarStore,
     HistoryStore, MailStore, MarketStore, MetricsStore, RankingStore, RestoreStore, SocialStore,
-    StatsStore,
+    SpendStore, StatsStore,
 };
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -51,6 +51,7 @@ pub trait Store:
     + GoldBarStore
     + DeviceStore
     + EmailStore
+    + SpendStore
 {
     fn find_account<'a>(
         &'a self,

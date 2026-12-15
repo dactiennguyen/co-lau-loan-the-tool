@@ -23,6 +23,7 @@ pub mod postgres;
 mod ranking;
 mod restore;
 mod social;
+mod spend;
 mod stats;
 mod store;
 
@@ -66,6 +67,7 @@ pub use postgres::PgStore;
 pub use ranking::RankingStore;
 pub use restore::{RestoreRecord, RestoreStore};
 pub use social::SocialStore;
+pub use spend::{SpendNeed, SpendStats, SpendStore};
 pub use stats::{
     vn_bucket, Economy, ListedDay, MoneyFlow, MoneyHolder, PlayerBattles, PlayerFlow, PlayerFlows,
     Sale, StatsStore, SALES_MAX, VN_OFFSET_MS,

@@ -1,0 +1,239 @@
+//! `[spend_event]` của `data/world.toml` (mục `spend_event` của trang quản trị): đợt, việc nào được tính, mốc và quà của Mốc
+//! tiêu Ken. Luật: docs/rules/spend.md#cấu-hình
+
+use serde::{Deserialize, Serialize};
+
+use crate::data::Catalog;
+use crate::lucky::{by_need, next_event_id, rows_problems, EventState, Milestone};
+use crate::wallet::Currency;
+
+/// Số đợt đã đóng giữ lại để trả quà chưa nhận (`SpendRules::closed`).
+const CLOSED_MAX: usize = 5;
+/// Tiền nhiều nhất của một món quà (game gốc có mốc 5.000.000 Xu khóa).
+pub const MONEY_MAX: u32 = 100_000_000;
+/// Id mốc lớn nhất: `character_welfare.spend_claimed` là INTEGER. Id 0 là "mọi mốc" trong gói SpendClaim (`super::ALL`).
+const ID_MAX: u32 = i32::MAX as u32;
+
+fn yes() -> bool {
+    true
+}
+
+/// Việc tiêu Ken được tính vào mốc. Mua ở Chợ trời không bao giờ tính (hai nick mua qua bán lại chỉ mất phí chợ), lập sứ
+/// quân cũng không.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, strum::EnumIter)]
+pub enum Source {
+    Shop,
+    Smith,
+    Open,
+    Craft,
+    Exchange,
+}
+
+impl Source {
+    /// Theo nguồn của lịch sử đồ (`game_server::history::source`); nguồn khác thì không tính.
+    pub fn of_code(code: &str) -> Option<Self> {
+        Some(match code {
+            "shop" => Self::Shop,
+            "smith" => Self::Smith,
+            "open" => Self::Open,
+            "craft" => Self::Craft,
+            "exchange" => Self::Exchange,
+            _ => return None,
+        })
+    }
+}
+
+/// Một đợt đã đóng: mã và các mốc lúc đóng. Server trả quà đã đạt mà chưa nhận theo bản này (`crate::spend::settle`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClosedEvent {
+    pub event_id: u64,
+    pub milestones: Vec<Milestone>,
+}
+
+/// Không có đợt hay không có mốc thì tính năng tắt. `event_id`, `milestone_seq`, `closed` do server đặt mỗi lần lưu (`carry`).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct SpendRules {
+    /// Đợt, ms Unix, `[event_start, event_end)`; cả hai 0 là không đặt đợt.
+    pub event_start: u64,
+    pub event_end: u64,
+    /// Mã của đợt (`event_key`), cùng luật với Lật hình (docs/rules/lucky.md#mã-đợt-và-mã-mốc).
+    pub event_id: u64,
+    /// Id mốc lớn nhất từng có, kể cả mốc đã xoá: mốc mới không mang lại id cũ.
+    pub milestone_seq: u32,
+    /// Các việc được tính.
+    #[serde(default = "yes")]
+    pub shop: bool,
+    #[serde(default = "yes")]
+    pub smith: bool,
+    #[serde(default = "yes")]
+    pub open: bool,
+    #[serde(default = "yes")]
+    pub craft: bool,
+    /// Đổi Ken lấy Xu, Xu khóa ở Hương Lão.
+    #[serde(default = "yes")]
+    pub exchange: bool,
+    /// `need` là số Ken đã tiêu trong đợt.
+    pub milestones: Vec<Milestone>,
+    /// Các đợt đã đóng gần đây, cũ trước.
+    pub closed: Vec<ClosedEvent>,
+}
+
+impl Default for SpendRules {
+    fn default() -> Self {
+        SpendRules {
+            event_start: 0,
+            event_end: 0,
+            event_id: 0,
+            milestone_seq: 0,
+            shop: true,
+            smith: true,
+            open: true,
+            craft: true,
+            exchange: true,
+            milestones: Vec::new(),
+            closed: Vec::new(),
+        }
+    }
+}
+
+impl SpendRules {
+    pub fn events_on(&self) -> bool {
+        self.event_start > 0 && self.event_end > self.event_start && !self.milestones.is_empty()
+    }
+
+    pub fn event_state(&self, now: u64) -> EventState {
+        if !self.events_on() {
+            EventState::Off
+        } else if now < self.event_start {
+            EventState::Upcoming
+        } else if now < self.event_end {
+            EventState::Running
+        } else {
+            EventState::Ended
+        }
+    }
+
+    /// Mã nhận diện đợt; người chơi lưu mã này (`Spend::event`).
+    pub fn event_key(&self) -> u64 {
+        if self.event_id > 0 {
+            self.event_id
+        } else {
+            self.event_start
+        }
+    }
+
+    pub fn top_milestone_id(&self) -> u32 {
+        self.milestones
+            .iter()
+            .map(|m| m.id)
+            .fold(self.milestone_seq, u32::max)
+    }
+
+    pub fn milestones_by_need(&self) -> Vec<&Milestone> {
+        by_need(&self.milestones)
+    }
+
+    pub fn counts(&self, s: Source) -> bool {
+        match s {
+            Source::Shop => self.shop,
+            Source::Smith => self.smith,
+            Source::Open => self.open,
+            Source::Craft => self.craft,
+            Source::Exchange => self.exchange,
+        }
+    }
+
+    /// Các đợt đã hết lúc `now` mà quà chưa nhận phải trả qua thư: các đợt đã đóng, và đợt hiện tại khi đã qua giờ kết thúc.
+    pub fn over(&self, now: u64) -> Vec<(u64, &[Milestone])> {
+        let ended = self.event_state(now) == EventState::Ended;
+        self.closed
+            .iter()
+            .filter(|c| self.event_start == 0 || c.event_id != self.event_key())
+            .map(|c| (c.event_id, c.milestones.as_slice()))
+            .chain(ended.then(|| (self.event_key(), self.milestones.as_slice())))
+            .collect()
+    }
+}
+
+/// Lưu `spend_event` từ trang quản trị lúc `now`: đặt `event_id`, `milestone_seq`, `closed` của bản mới `next` theo bản đang
+/// chạy `cur`, bất kể bản gửi lên ghi gì. Mã đợt như Lật hình (`lucky::carry`), khác một điểm: bỏ đợt (xoá giờ) là đóng đợt
+/// luôn, các mốc lúc đó vào `closed` để server trả quà chưa nhận; đặt lại giờ sau đó là đợt mới.
+pub fn carry(cur: &SpendRules, next: &mut SpendRules, now: u64) {
+    next.milestone_seq = cur.top_milestone_id().max(next.top_milestone_id());
+    let running = (cur.event_start, cur.event_end, cur.event_key());
+    next.event_id = next_event_id(running, next.event_start, now);
+    next.closed = cur.closed.clone();
+    let dropped = next.event_start == 0 || next.event_id != cur.event_key();
+    if cur.events_on() && dropped && !next.closed.iter().any(|c| c.event_id == cur.event_key()) {
+        next.closed.push(ClosedEvent {
+            event_id: cur.event_key(),
+            milestones: cur.milestones.clone(),
+        });
+    }
+    let extra = next.closed.len().saturating_sub(CLOSED_MAX);
+    next.closed.drain(..extra);
+}
+
+/// Cảnh báo (không chặn) khi lưu lúc `now`, sau `carry`:
+/// - bỏ đợt chưa hết: đợt đóng ngay, quà chưa nhận gửi qua thư;
+/// - bỏ một mốc của đợt đang diễn ra: ai đã đạt mà chưa nhận sẽ mất quà mốc đó;
+/// - quà có Ken: người chơi tiêu tiếp Ken đó để lên mốc sau;
+/// - không việc nào được tính.
+pub fn save_warnings(cur: &SpendRules, next: &SpendRules, now: u64) -> Vec<String> {
+    let mut out = Vec::new();
+    let running = cur.event_state(now) == EventState::Running;
+    if running && next.event_start == 0 {
+        out.push(
+            "Bỏ đợt đang diễn ra là kết thúc sớm: quà đã đạt mà chưa nhận được gửi qua thư, đặt giờ lại sau đó là đợt mới (đếm lại từ 0)"
+                .to_string(),
+        );
+    } else if running && next.event_key() == cur.event_key() {
+        out.extend(
+            cur.milestones_by_need()
+                .into_iter()
+                .filter(|m| !next.milestones.iter().any(|n| n.id == m.id))
+                .map(|m| {
+                    format!(
+                        "Bỏ mốc {} Ken khi đợt đang diễn ra: ai đã đạt mà chưa bấm Nhận sẽ mất quà mốc này",
+                        m.need
+                    )
+                }),
+        );
+    }
+    out.extend(
+        next.milestones_by_need()
+            .into_iter()
+            .filter(|m| {
+                m.items
+                    .iter()
+                    .any(|i| Currency::of_item(i.item) == Some(Currency::Luong))
+            })
+            .map(|m| {
+                format!(
+                    "Quà mốc {} Ken có Ken: người chơi tiêu tiếp số Ken đó để lên mốc sau",
+                    m.need
+                )
+            }),
+    );
+    if next.events_on() && !(next.shop || next.smith || next.open || next.craft || next.exchange) {
+        out.push("Không việc nào được tính: không ai lên được mốc".to_string());
+    }
+    out
+}
+
+pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
+    let r = &cat.spend_event;
+    let set = (r.event_start, r.event_end) != (0, 0);
+    if set && (r.event_start == 0 || r.event_end <= r.event_start) {
+        out.push("spend_event: event_end phải sau event_start (cả hai 0 là không đặt đợt)".into());
+    }
+    for m in r.milestones.iter().filter(|m| m.id == 0 || m.id > ID_MAX) {
+        out.push(format!("spend_event: mốc {}: id cần 1–{ID_MAX}", m.id));
+    }
+    if r.milestone_seq > ID_MAX {
+        out.push(format!("spend_event: milestone_seq tối đa {ID_MAX}"));
+    }
+    rows_problems(cat, "spend_event", &r.milestones, MONEY_MAX, out);
+}

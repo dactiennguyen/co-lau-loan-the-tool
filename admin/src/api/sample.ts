@@ -45,6 +45,8 @@ import type {
   DailyRules,
   ItemQty,
   LuckyRules,
+  SpendRules,
+  SpendStats,
   SmithRules,
   WelfareRules,
   WorldBossDef,
@@ -123,6 +125,8 @@ import type { ClanDetail } from "@/types/clans";
 
 const now = Date.now();
 const H = 3_600_000;
+/** 00:00 hôm nay theo giờ Việt Nam. */
+const VN_TODAY = Math.floor((now + 7 * H) / 86_400_000) * 86_400_000 - 7 * H;
 
 const maps: MapRow[] = [
   { id: 1, name: "Làng Khởi Đầu", width: 1600, height: 800, players: [] },
@@ -1043,8 +1047,8 @@ const defaults: Record<ConfigKey, unknown> = {
       { weight: 30, item: 39, min: 1, max: 1, locked: true },
     ],
     // Đợt 7 ngày bắt đầu từ 00:00 (giờ Việt Nam) hai ngày trước: trang hiện "Đang diễn ra".
-    event_start: Math.floor((Date.now() + 7 * 3_600_000) / 86_400_000 - 2) * 86_400_000 - 7 * 3_600_000,
-    event_end: Math.floor((Date.now() + 7 * 3_600_000) / 86_400_000 + 5) * 86_400_000 - 7 * 3_600_000,
+    event_start: VN_TODAY - 2 * 86_400_000,
+    event_end: VN_TODAY + 5 * 86_400_000,
     milestones: [
       { id: 1, need: 20, items: [{ item: 41, qty: 20_000, locked: true }, { item: 415, qty: 2, locked: true }] },
       { id: 2, need: 50, items: [{ item: 416, qty: 2, locked: true }, { item: 35, qty: 1, locked: true }] },
@@ -1409,6 +1413,22 @@ const defaults: Record<ConfigKey, unknown> = {
   item_groups: ITEM_GROUPS_DEFAULT,
   clan_core: CLAN_CORE_DEFAULT,
   pets: PETS_DEFAULT,
+  spend_event: {
+    event_start: VN_TODAY - 3 * 86_400_000,
+    event_end: VN_TODAY + 7 * 86_400_000,
+    milestone_seq: 8,
+    shop: true,
+    smith: true,
+    open: true,
+    craft: true,
+    exchange: true,
+    milestones: [
+      { id: 1, need: 40, items: [{ item: 41, qty: 10_000, locked: true }] },
+      { id: 2, need: 120, items: [{ item: 41, qty: 35_000, locked: true }, { item: 417, qty: 3, locked: true }] },
+      { id: 3, need: 400, items: [{ item: 41, qty: 125_000, locked: true }, { item: 418, qty: 3, locked: true }] },
+      { id: 4, need: 2_000, items: [{ item: 41, qty: 700_000, locked: true }, { item: 419, qty: 3, locked: true }] },
+    ],
+  } satisfies SpendRules,
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1466,6 +1486,7 @@ const LABELS: Record<ConfigKey, string> = {
   item_groups: "Nhóm vật phẩm",
   clan_core: "Luật chung sứ quân",
   pets: "Thú cưng",
+  spend_event: "Mốc tiêu Ken",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -2665,6 +2686,23 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
       return s;
     }
   }
+  if (p === "/spend/stats")
+    return {
+      eventId: VN_TODAY - 3 * 86_400_000,
+      players: 41,
+      total: 21_370,
+      milestones: [
+        { id: 1, need: 40, reached: 36, claimed: 31 },
+        { id: 2, need: 120, reached: 22, claimed: 19 },
+        { id: 3, need: 400, reached: 11, claimed: 8 },
+        { id: 4, need: 2_000, reached: 2, claimed: 1 },
+      ],
+      top: [
+        { characterId: 1001, name: "KiemKhach", total: 4_120, claimed: 4 },
+        { characterId: 1002, name: "HoaMai", total: 2_050, claimed: 3 },
+        { characterId: 1003, name: "LongVan", total: 1_310, claimed: 3 },
+      ],
+    } satisfies SpendStats;
   if (p === "/gold-bar/history") {
     const limit = Math.min(200, Number(q.get("limit") ?? 20) || 20);
     const offset = Number(q.get("offset") ?? 0) || 0;

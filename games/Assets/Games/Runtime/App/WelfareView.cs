@@ -24,7 +24,7 @@ namespace Games
         public static void Apply(HudState s, WelfareInfo info, int dots)
         {
             if (s == null) return;
-            s.Welfare.Dot = dots != 0;
+            s.Welfare.Dots = dots;
             s.Welfare.Loaded = info != null;
             s.Welfare.CheckinRewards.Clear();
             s.Welfare.MonthMilestones.Clear();

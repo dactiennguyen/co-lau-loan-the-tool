@@ -155,7 +155,7 @@ namespace Games.Tests
             var s = new HudState();
             s.Welfare.LevelUpMilestones.Add(new WelfareState.Milestone { Id = 999 });
             s.Welfare.CheckinRewards.Add(new WelfareState.Reward());
-            s.Welfare.Dot = true;
+            s.Welfare.Dots = WelfareMessages.DotOnline;
             s.Welfare.CheckedIn = true;
             WelfareView.Apply(s, null, 0);
             Assert.AreEqual((false, false, false, 0, 0), (s.Welfare.Dot, s.Welfare.Loaded, s.Welfare.CheckedIn, s.Welfare.LevelUpMilestones.Count, s.Welfare.CheckinRewards.Count),
@@ -195,7 +195,7 @@ namespace Games.Tests
             var router = new PacketRouter();
             var welfare = new RemoteWelfare(router, (op, p) => true);
             var source = new RemoteWorldSource(new RemoteCharacter(router, (op, p) => true), null) { Welfare = welfare };
-            var s = new HudState { Welfare = { Dot = true } };
+            var s = new HudState { Welfare = { Dots = WelfareMessages.DotOnline } };
             s.Welfare.OnlineMilestones.Add(new WelfareState.Milestone { Id = 1 });
             source.Fill(s, null);
             Assert.AreEqual((false, 0), (s.Welfare.Dot, s.Welfare.OnlineMilestones.Count));

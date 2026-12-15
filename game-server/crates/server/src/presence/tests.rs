@@ -143,7 +143,7 @@ async fn a_second_claim_kicks_the_first_and_waits_for_it() {
     let mut slot = Some(a);
     match next(&mut slot).await {
         Event::Kick(reason) => assert_eq!(reason, KICK_OTHER),
-        Event::Push(_) | Event::Refresh | Event::RaidOver => panic!("phải là Kick"),
+        Event::Push(_) | Event::Refresh | Event::RaidOver | Event::Wake => panic!("phải là Kick"),
     }
     tokio::time::sleep(Duration::from_millis(20)).await;
     assert!(!second.is_finished());

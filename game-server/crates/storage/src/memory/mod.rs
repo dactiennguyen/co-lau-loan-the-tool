@@ -21,6 +21,7 @@ mod metrics;
 mod ranking;
 mod restore;
 mod social;
+mod spend;
 mod stats;
 
 use std::collections::HashMap;

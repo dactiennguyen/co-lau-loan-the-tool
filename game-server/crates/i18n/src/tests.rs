@@ -127,6 +127,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
     each::<LuckyText>(&mut v);
+    each::<game_core::spend::SpendError>(&mut v);
+    each::<game_core::spend::SpendText>(&mut v);
+    each::<game_core::spend::Source>(&mut v);
     each::<QuestNotice>(&mut v);
     each::<TravelError>(&mut v);
     each::<AccountError>(&mut v);
@@ -2675,6 +2678,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigQuests), "Nhiệm vụ"),
         (Box::new(T::ConfigGiftCodes), "Mã quà tặng"),
         (Box::new(T::ConfigLuckyFlip), "Lật hình may mắn"),
+        (Box::new(T::ConfigSpendEvent), "Mốc tiêu Ken"),
         (Box::new(T::ConfigSmith), "Pháp sư"),
         (Box::new(T::ConfigCrafts), "Chế tạo"),
         (Box::new(T::ConfigWelfare), "Phúc lợi"),
@@ -3006,4 +3010,38 @@ fn texts_unchanged_helpers() {
     let text = translate_vi();
     assert_eq!(text(&MailText::Sender), "Hệ Thống");
     assert_eq!(text(&MM::SoldTitle), "Chợ trời: đã bán vật phẩm");
+}
+
+#[test]
+fn spend_texts() {
+    use game_core::spend::{Source, SpendError as E, SpendRules, SpendText as T};
+    let only_shop = SpendRules {
+        smith: false,
+        open: false,
+        craft: false,
+        exchange: false,
+        ..SpendRules::default()
+    };
+    let cases: Vec<(Box<dyn Msg>, &str)> = vec![
+        (
+            Box::new(E::Closed),
+            "Đợt quà tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
+        ),
+        (
+            Box::new(T::MailTitle { need: 2000 }),
+            "Quà tiêu: mốc 2.000 Ken",
+        ),
+        (
+            Box::new(game_core::spend::note(&SpendRules::default())),
+            "Tính Ken tiêu ở: Cửa hàng, Pháp sư, Mở rương, Chế tạo, Đổi Ken lấy Xu. Mua ở Chợ trời không tính.",
+        ),
+        (
+            Box::new(game_core::spend::note(&only_shop)),
+            "Tính Ken tiêu ở: Cửa hàng. Mua ở Chợ trời không tính.",
+        ),
+        (Box::new(Source::Smith), "Pháp sư"),
+    ];
+    for (msg, want) in cases {
+        assert_eq!(vi(msg.as_ref()), want);
+    }
 }

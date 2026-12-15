@@ -180,13 +180,24 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 return send(w, s2c::NPC_CLOSE, &[]).await;
             };
             conn.npc_menu = None;
-            plain(w, shared, conn, peer, |cat, p, out| {
-                if cat.luong_exchange != rates {
-                    return Err(shops::ShopsError::Stale.into());
-                }
-                shops::exchange(cat, p, npc, option, out)
-            })
-            .await
+            let r = act_as(
+                w,
+                shared,
+                conn,
+                peer,
+                crate::history::EXCHANGE,
+                |cat, p, out| {
+                    if cat.luong_exchange != rates {
+                        return Err(shops::ShopsError::Stale.into());
+                    }
+                    shops::exchange(cat, p, npc, option, out)
+                },
+            )
+            .await?;
+            if let Some((p, out)) = r {
+                send_outcome(w, (shared.clock)(), &shared.cat(), &p, &out, true).await?;
+            }
+            Ok(())
         }
         Dynamic::Daily { actions } => {
             let Some(&action) = actions.get(row as usize) else {

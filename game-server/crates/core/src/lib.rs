@@ -47,6 +47,7 @@ pub mod shops;
 pub mod sim;
 pub mod smith;
 pub mod social;
+pub mod spend;
 pub mod stats;
 pub mod titles;
 pub mod travel;

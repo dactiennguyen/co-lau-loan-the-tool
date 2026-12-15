@@ -212,12 +212,24 @@ pub struct Welfare {
     pub lucky_event_flips: u32,
     /// Id các mốc của đợt `lucky_event` đã gửi thư.
     pub lucky_sent: Vec<u32>,
+    /// Mốc tiêu Ken của đợt đang đếm (`crate::spend`, docs/rules/spend.md).
+    pub spend: Spend,
     /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
     pub activity: Activity,
     /// Giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md).
     pub auto: AutoTime,
     /// Số món đã mua tuần này ở các dòng cửa hàng có giới hạn tuần (`crate::shops`, docs/rules/shops.md#giới-hạn-tuần).
     pub shop_week: ShopWeek,
+}
+
+/// Ken một nhân vật đã tiêu trong một đợt Mốc tiêu Ken. `event` khác đợt hiện tại thì coi như chưa tiêu, chưa nhận mốc nào.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Spend {
+    /// `SpendRules::event_key` của đợt đang đếm; 0: chưa đếm đợt nào.
+    pub event: u64,
+    pub total: u64,
+    /// Id các mốc của đợt `event` đã nhận (bấm Nhận, hay đã gửi thư lúc hết đợt).
+    pub claimed: Vec<u32>,
 }
 
 /// Lượt mua trong tuần của một nhân vật ở các dòng có `week` của `[[shop]]`. Giờ Việt Nam; `week` khác tuần này thì coi như

@@ -186,9 +186,7 @@ impl LuckyRules {
 
     /// Các mốc theo `need` tăng dần.
     pub fn milestones_by_need(&self) -> Vec<&Milestone> {
-        let mut v: Vec<&Milestone> = self.milestones.iter().collect();
-        v.sort_by_key(|m| (m.need, m.id));
-        v
+        by_need(&self.milestones)
     }
 
     /// Số ngày lịch (giờ Việt Nam) đợt chạm tới, tính cả ngày đầu và ngày cuối; 0 khi không đặt đợt.
@@ -198,6 +196,13 @@ impl LuckyRules {
         }
         (vn_day(self.event_end - 1) - vn_day(self.event_start) + 1).max(0) as u64
     }
+}
+
+/// Các mốc theo `need` tăng dần (cùng `need` thì theo `id`).
+pub(crate) fn by_need(list: &[Milestone]) -> Vec<&Milestone> {
+    let mut v: Vec<&Milestone> = list.iter().collect();
+    v.sort_by_key(|m| (m.need, m.id));
+    v
 }
 
 /// Lưu `lucky_flip` từ trang quản trị lúc `now`: đặt `event_id`, `milestone_seq` của bản mới `next` theo bản đang chạy
@@ -211,14 +216,19 @@ impl LuckyRules {
 /// - `milestone_seq`: lớn nhất của id mọi mốc từng có ở cả hai bản, không bao giờ giảm.
 pub fn carry(cur: &LuckyRules, next: &mut LuckyRules, now: u64) {
     next.milestone_seq = cur.top_milestone_id().max(next.top_milestone_id());
-    let last = cur.event_key();
-    next.event_id = if next.event_start == 0
-        || (cur.event_start > 0 && (now < cur.event_end || next.event_start < cur.event_end))
-    {
+    let running = (cur.event_start, cur.event_end, cur.event_key());
+    next.event_id = next_event_id(running, next.event_start, now);
+}
+
+/// Mã đợt của bản lưu có giờ bắt đầu `start` lúc `now`, theo đợt đang chạy `(bắt đầu, kết thúc, mã)`: luật ở `carry`, dùng
+/// chung với mốc tiêu Ken (`crate::spend::carry`).
+pub(crate) fn next_event_id(cur: (u64, u64, u64), start: u64, now: u64) -> u64 {
+    let (cur_start, cur_end, last) = cur;
+    if start == 0 || (cur_start > 0 && (now < cur_end || start < cur_end)) {
         last
     } else {
-        next.event_start.max(last.saturating_add(1))
-    };
+        start.max(last.saturating_add(1))
+    }
 }
 
 /// Cảnh báo (không chặn) khi lưu `lucky_flip` lúc `now`, sau `carry`:
@@ -299,13 +309,25 @@ fn milestone_problems(cat: &Catalog, out: &mut Vec<String>) {
     if set && (r.event_start == 0 || r.event_end <= r.event_start) {
         out.push("lucky_flip: event_end phải sau event_start (cả hai 0 là không đặt đợt)".into());
     }
-    if r.milestones.len() > MILESTONES_MAX {
-        out.push(format!("lucky_flip: tối đa {MILESTONES_MAX} mốc"));
+    rows_problems(cat, "lucky_flip", &r.milestones, MONEY_MAX, out);
+}
+
+/// Kiểm danh sách mốc của mục cấu hình `key` (thưởng mốc Lật hình, mốc tiêu Ken): id và `need` không trùng, món có thật, số
+/// lượng trong khoảng (tiền tới `money_max`), không khai hai lần.
+pub(crate) fn rows_problems(
+    cat: &Catalog,
+    key: &str,
+    milestones: &[Milestone],
+    money_max: u32,
+    out: &mut Vec<String>,
+) {
+    if milestones.len() > MILESTONES_MAX {
+        out.push(format!("{key}: tối đa {MILESTONES_MAX} mốc"));
     }
     let mut ids = HashSet::new();
     let mut needs = HashSet::new();
-    for m in &r.milestones {
-        let at = format!("lucky_flip: mốc {}", m.id);
+    for m in milestones {
+        let at = format!("{key}: mốc {}", m.id);
         if !ids.insert(m.id) {
             out.push(format!("{at}: id trùng"));
         }
@@ -321,7 +343,7 @@ fn milestone_problems(cat: &Catalog, out: &mut Vec<String>) {
         for it in &m.items {
             let money = Currency::of_item(it.item).is_some();
             let most = if money {
-                MONEY_MAX
+                money_max
             } else if cat.item(it.item).is_some() {
                 QTY_MAX
             } else {

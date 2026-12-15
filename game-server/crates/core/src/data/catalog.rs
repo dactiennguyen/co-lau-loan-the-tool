@@ -82,6 +82,9 @@ pub struct Catalog {
     /// Lật hình may mắn (docs/rules/lucky.md).
     #[serde(default)]
     pub lucky_flip: crate::lucky::LuckyRules,
+    /// Mốc tiêu Ken (docs/rules/spend.md).
+    #[serde(default)]
+    pub spend_event: crate::spend::SpendRules,
     /// Điểm năng động của Hương Lão (docs/rules/activity.md).
     #[serde(default)]
     pub activity: crate::activity::ActivityRules,
@@ -325,6 +328,7 @@ impl Catalog {
         crate::craft::problems(self, &mut out);
         crate::giftcode::problems(self, &mut out);
         crate::lucky::problems(self, &mut out);
+        crate::spend::problems(self, &mut out);
         crate::activity::problems(self, &mut out);
         crate::auto::problems(self, &mut out);
         crate::luyen_nguc::problems(self, &mut out);

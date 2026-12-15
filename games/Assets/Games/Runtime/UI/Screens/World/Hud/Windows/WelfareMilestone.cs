@@ -28,6 +28,16 @@ namespace Games.UI.Screens
             }).transition = Selectable.Transition.None;
         }
 
+        /// <summary>Ô quà <paramref name="i"/>, chạm thì mở bảng chi tiết món như trong túi.</summary>
+        void GiftCellInfo(Transform parent, int i, WelfareState.Reward r, bool dim, float x, float y, float size)
+        {
+            GiftCell(parent, "Reward " + i, r, dim, x, y, size);
+            Image tap = UiKit.Image("Reward Hit " + i, parent, new Color(0, 0, 0, 0));
+            UiKit.Put(tap.rectTransform, x, y, size, size);
+            var shown = new ItemStack { ItemId = r.ItemId, Quantity = r.Quantity, Locked = r.Locked };
+            UiKit.Click(tap, () => Host.ItemInfo(shown, -1, -1)).transition = Selectable.Transition.None;
+        }
+
         /// <summary>Hộp quà của một mốc: dải ô quà (chạm ô xem chi tiết món; đã nhận thì mờ) và dòng trạng thái. Chỉ để xem: server tự trao
         /// lúc điểm danh đủ ngày, hộp không gửi gói. Chạm ngoài khung hay nút đóng thì đóng.</summary>
         void OpenMilestone(WelfareState.Milestone m)
@@ -47,11 +57,7 @@ namespace Games.UI.Screens
             {
                 WelfareState.Reward r = m.Rewards[i];
                 Vector2 at = Spec.CellAt(i, n);
-                GiftCell(pane, "Reward " + i, r, claimed, at.x, at.y, Spec.Cell);
-                Image tap = UiKit.Image("Reward Hit " + i, pane, new Color(0, 0, 0, 0));
-                UiKit.Put(tap.rectTransform, at.x, at.y, Spec.Cell, Spec.Cell);
-                var shown = new ItemStack { ItemId = r.ItemId, Quantity = r.Quantity, Locked = r.Locked };
-                UiKit.Click(tap, () => Host.ItemInfo(shown, -1, -1)).transition = Selectable.Transition.None;
+                GiftCellInfo(pane, i, r, claimed, at.x, at.y, Spec.Cell);
             }
             string state = claimed ? L.T("welfare.checkin.milestone_claimed") : L.F("welfare.checkin.milestone_auto", ("days", m.Need));
             UiKit.Txt(pane, "State", state, TextStyle.Body(Spec.LabelSize, claimed ? UiColor.Of(Spec.ClaimedInk) : HudColorSpec.Gdx.DarkGray, TextAnchor.MiddleCenter),

@@ -1814,6 +1814,23 @@
       "warning": "Người này sẽ bị chặn chat sau khi báo cáo."
     }
   },
+  "spend": {
+    "text": {
+      "all_reached": "Đã đạt mọi mốc",
+      "claim": "Nhận",
+      "claimed": "Đã nhận",
+      "ends": "Kết thúc: {time} (còn {left})",
+      "header": "Quà tiêu Ken:",
+      "left_days": "{n} ngày",
+      "left_hours": "{n} giờ",
+      "left_minutes": "{n} phút",
+      "need": "{need} Ken",
+      "next": "Còn {left} Ken tới mốc {need}",
+      "not_yet": "Chưa đủ",
+      "starts": "Bắt đầu: {time}",
+      "total": "Đã tiêu {n} Ken"
+    }
+  },
   "splash": {
     "status": {
       "checking": "Đang kiểm tra phiên bản...",
@@ -1883,7 +1900,8 @@
   },
   "welfare": {
     "button": {
-      "claim": "Nhận quà"
+      "claim": "Nhận quà",
+      "claim_all": "Nhận tất cả"
     },
     "checkin": {
       "button": "Điểm danh",
@@ -1927,12 +1945,14 @@
       "checkin": "Điểm danh",
       "first_charge": "Nạp đầu",
       "giftcode": "Giftcode",
-      "online": "Online"
+      "online": "Online",
+      "spend": "Quà tiêu"
     },
     "title": {
       "checkin": "Điểm Danh",
       "first_charge": "Quà Nạp Đầu",
-      "online": "Quà Online"
+      "online": "Quà Online",
+      "spend": "Quà Tiêu Ken"
     },
     "week": {
       "fri": "T6",

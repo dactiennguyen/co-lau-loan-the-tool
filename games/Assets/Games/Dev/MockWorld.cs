@@ -68,7 +68,7 @@ namespace Games.Dev
             s.Items.BagOpen = 42;
             s.Zone.Current = 3;
             s.Zone.Population = new[] { 12, 20, 7, 5, 3, 0, 1, 0, 0, 2 };
-            s.Mail.Dot = true; s.Welfare.Dot = true;
+            s.Mail.Dot = true; s.Welfare.Dots = Games.Core.Welfare.WelfareMessages.DotCheckIn;
             s.Character.Stats.Clear();
             foreach ((string, string) kv in new[] { ("Cường Lực", "185"), ("Thân Pháp", "64"), ("Tấn Công", "312"), ("Chính Xác", "640"), ("Sinh Lực", "1240"),
                          ("Nội Lực", "40"), ("Thể Lực", "88"), ("P.Thủ", "196"), ("Né Tránh", "455"), ("Chí Mạng", "12%") })

@@ -2439,12 +2439,6 @@ event_id = 1796814000000
 event_start = 1796814000000
 milestone_seq = 4
 
-# Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp): lên tới mốc level lúc chơi thì Hệ Thống gửi thư "Quà đạt cấp N"
-# ("Chúc mừng bạn đạt cấp N! Bấm nhận để lấy quà.") mang gift; món đã khoá. Mỗi mốc một lần, không gửi bù cho nhân vật
-# đã quá mốc từ trước. Mốc 20, 40… 200 như game gốc [Đo 12-skills-items.md]; quà mốc 20 [Đo G1: Xu khóa 4.350, Tăng Kinh
-# Nghiệm, Đá cấp 5], các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, đá cao dần. 7 Tăng Kinh Nghiệm,
-# 415–420 Đá cấp 5–10.
-
 [[lucky_flip.milestones]]
 id = 1
 items = [{ item = 744, qty = 1, locked = true }]
@@ -2464,6 +2458,66 @@ need = 150
 id = 4
 items = [{ item = 747, qty = 1, locked = true }]
 need = 200
+
+# Mốc tiêu Ken (docs/rules/spend.md): trong đợt [event_start, event_end) (ms Unix; cả hai 0 là chưa có đợt, tính năng tắt) tiêu đủ
+# need Ken thì nhận quà ở Phúc lợi › Quà tiêu. Chủ game đặt giờ ở trang quản trị (Phần thưởng › Mốc tiêu Ken). shop … exchange:
+# việc nào được tính; mua ở Chợ trời không bao giờ tính. Mốc và quà như game gốc [Đo docs/app/events/18-players-checkin.md]:
+# 41 Xu khóa, 417–419 Đá cấp 7–9, 38 Bùa siêu cấp, 720 Lam Thiết, 721 Tử Kim, 722 Xích Long.
+[spend_event]
+event_start = 0
+event_end = 0
+milestone_seq = 8
+shop = true
+smith = true
+open = true
+craft = true
+exchange = true
+
+[[spend_event.milestones]]
+id = 1
+need = 40
+items = [{ item = 41, qty = 10000, locked = true }]
+
+[[spend_event.milestones]]
+id = 2
+need = 120
+items = [{ item = 41, qty = 35000, locked = true }, { item = 417, qty = 3, locked = true }]
+
+[[spend_event.milestones]]
+id = 3
+need = 400
+items = [{ item = 41, qty = 125000, locked = true }, { item = 418, qty = 3, locked = true }]
+
+[[spend_event.milestones]]
+id = 4
+need = 2000
+items = [{ item = 41, qty = 700000, locked = true }, { item = 419, qty = 3, locked = true }]
+
+[[spend_event.milestones]]
+id = 5
+need = 4000
+items = [{ item = 41, qty = 1500000, locked = true }, { item = 38, qty = 1, locked = true }]
+
+[[spend_event.milestones]]
+id = 6
+need = 10000
+items = [{ item = 41, qty = 1000000, locked = true }, { item = 419, qty = 5, locked = true }, { item = 720, qty = 1, locked = true }]
+
+[[spend_event.milestones]]
+id = 7
+need = 20000
+items = [{ item = 41, qty = 3000000, locked = true }, { item = 721, qty = 1, locked = true }]
+
+[[spend_event.milestones]]
+id = 8
+need = 40000
+items = [{ item = 41, qty = 5000000, locked = true }, { item = 722, qty = 1, locked = true }]
+
+# Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp): lên tới mốc level lúc chơi thì Hệ Thống gửi thư "Quà đạt cấp N"
+# ("Chúc mừng bạn đạt cấp N! Bấm nhận để lấy quà.") mang gift; món đã khoá. Mỗi mốc một lần, không gửi bù cho nhân vật
+# đã quá mốc từ trước. Mốc 20, 40… 200 như game gốc [Đo 12-skills-items.md]; quà mốc 20 [Đo G1: Xu khóa 4.350, Tăng Kinh
+# Nghiệm, Đá cấp 5], các mốc khác project đặt (03/12/2026): Xu khóa 4.350 mỗi 20 cấp, đá cao dần. 7 Tăng Kinh Nghiệm,
+# 415–420 Đá cấp 5–10.
 [[level_mail]]
 level = 20
 gift = { xu_khoa = 4000, items = [[7, 1], [415, 10]] }

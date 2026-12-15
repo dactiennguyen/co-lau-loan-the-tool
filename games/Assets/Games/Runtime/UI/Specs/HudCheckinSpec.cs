@@ -11,19 +11,29 @@ namespace Games.UI.Specs
         {
             public static readonly Rect Box = new Rect(18, 9, 1045, 480);
             public static readonly Rect Page = new Rect(0, 0, 922, 480);
-            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Nạp đầu). Ảnh icon tab của game gốc
+            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Quà tiêu, Nạp đầu). Ảnh icon tab của game gốc
             /// chưa đọc được (docs/app/hud-windows.md, mục còn mở); project đặt 05/12 (người dùng chọn): dùng nguyên nút gốc của HUD
             /// (quà đỏ = nút Nạp đầu, lịch 7 = nút Phúc lợi, phong thư = Hòm thư) thay bộ <c>gift_ic_*</c> vẽ AI.</summary>
             public const string GiftIcon = "ui/x1/icon_quick_first_charge", CalendarIcon = "ui/x1/icon_quick_welfare";
             public static readonly IReadOnlyList<string> TabIcons = new[]
             {
-                GiftIcon, CalendarIcon, HudWelfareSpec.Giftcode.Ticket, GiftIcon,
+                GiftIcon, CalendarIcon, HudWelfareSpec.Giftcode.Ticket, HudCommonSpec.Gold, GiftIcon,
             };
-            public const float TabX = 922, TabY = 48.8f, TabStep = 71, TabW = 122.6f, TabH = 62;
+            public const float TabX = 922, TabY = 48.8f, TabW = 122.6f, TabH = 62;
             public static readonly Rect TabIcon = new Rect(42, 2, 34, 34);
             public static readonly Rect TabLabel = new Rect(10.5f, 36, 100, 20);
             public const float TabLabelSize = 14;
-            public static readonly Rect DotRect = new Rect(1027, 46, 12, 12);
+
+            /// <summary>Cột tab bên phải khi ngang, project đặt 16/12 (người dùng chọn): ô phẳng, icon trái chữ phải. Ô vẽ
+            /// dưới khung và luồn vào 12 (mép phải khung ở 922), nên phần thấy được không có viền và bo góc ở bên trái.
+            /// Khi dọc là lưới tab của game gốc (<see cref="HudWelfareSpec.Portrait"/>).</summary>
+            public static class Side
+            {
+                public const string Normal = HudCommonSpec.RowCard, Active = HudCommonSpec.RowCardSelected;
+                public const float X = 910, Y = 50, Step = 52, W = 122, H = 44;
+                public const float LabelSize = 13;
+                public static readonly Rect Icon = new Rect(18, 9, 26, 26), Label = new Rect(48, 0, 70, 44), Dot = new Rect(106, 3, 12, 12);
+            }
             // project đặt 05/12: khung xanh ui/x1 thay bộ gift_* (người dùng chọn). Dải xanh trên của khung (≈ 36) nằm ngay trên vùng
             // cuộn của trang (y 46, HudWelfareSpec.Scroll) để nội dung cuộn không trượt lên dải; mép trái, phải, đáy như khung gift cũ.
             public static readonly Rect FrameRect = new Rect(-5, 10, 927, 470);

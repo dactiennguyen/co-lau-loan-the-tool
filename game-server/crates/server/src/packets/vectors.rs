@@ -79,6 +79,8 @@ use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
 use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
+use super::spend::client as spend_client;
+use super::spend::{info_body as spend_info_body, off_body as spend_off_body};
 use super::titles::client as titles_client;
 use super::titles::titles_body;
 use super::verify::client as verify_client;
@@ -840,6 +842,21 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::LUCKY_MILESTONES,
             lucky_milestones_sample(&cat, false),
         ),
+        // Mốc tiêu Ken (docs/rules/spend.md).
+        (
+            "c2s",
+            "SpendClaim",
+            c2s::SPEND_CLAIM,
+            spend_client::spend_claim(3),
+        ),
+        ("s2c", "SpendInfo", s2c::SPEND_INFO, spend_sample(&cat, 1)),
+        (
+            "s2c",
+            "SpendInfo(upcoming)",
+            s2c::SPEND_INFO,
+            spend_sample(&cat, -1),
+        ),
+        ("s2c", "SpendInfo(off)", s2c::SPEND_INFO, spend_off_body()),
         // Kiểm tra thiết bị (docs/rules/device.md).
         (
             "s2c",
@@ -2884,6 +2901,37 @@ fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
         ..Default::default()
     };
     lucky_milestones_body(cat, &event_view(&r, &w, start + 3_600_000))
+}
+
+/// Mốc tiêu Ken mẫu: đợt 7 ngày, `hours` giờ sau lúc bắt đầu (âm: sắp mở). Đang diễn ra thì đã tiêu 130 Ken: mốc 40 (Xu khóa
+/// ×10.000) đã nhận, mốc 120 (Xu khóa ×35.000, Đá cấp 7 ×3 khoá) nhận được, mốc 400 (Bình máu nhỏ ×2 không khoá) chưa đủ.
+fn spend_sample(cat: &Catalog, hours: i64) -> Vec<u8> {
+    use game_core::lucky::{Milestone, MilestoneItem};
+    use game_core::model::Spend;
+    use game_core::spend::SpendRules;
+    let start = 1_796_180_400_000u64;
+    let item = |item, qty, locked| MilestoneItem { item, qty, locked };
+    let mile = |id, need, items| Milestone { id, need, items };
+    let r = SpendRules {
+        event_start: start,
+        event_end: start + 7 * 86_400_000,
+        craft: false,
+        milestones: vec![
+            mile(3, 400, vec![item(1, 2, false)]),
+            mile(1, 40, vec![item(41, 10_000, true)]),
+            mile(2, 120, vec![item(41, 35_000, true), item(417, 3, true)]),
+        ],
+        ..SpendRules::default()
+    };
+    let s = match hours {
+        ..0 => Spend::default(),
+        _ => Spend {
+            event: start,
+            total: 130,
+            claimed: vec![1],
+        },
+    };
+    spend_info_body(cat, &r, &s, start.saturating_add_signed(hours * 3_600_000))
 }
 
 /// Báo giá mẫu của Nâng cấp [Cẩn thận]: không có món xem trước (server chỉ gửi món sẽ ra ở Luyện đá, Tách đá).
