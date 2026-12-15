@@ -31,6 +31,17 @@ namespace Games.Core.Items
             c.flies = Flies(worn, catalog);
         }
 
+        /// <summary>Mã tấm cải trang của món loại 6 đang mặc (<see cref="CostumeSpec"/>), 0 khi không mặc
+        /// (docs/app/character-sprites.md#cải-trang).</summary>
+        public static int Costume(IReadOnlyList<ItemStack> worn, ItemCatalog catalog)
+        {
+            if (worn == null || catalog == null) return CostumeSpec.None;
+            foreach (ItemStack it in worn)
+                if (it != null && catalog.Get(it.ItemId) is ItemDef d && d.type == CostumeSpec.ItemType && d.graphic > 0)
+                    return d.graphic;
+            return CostumeSpec.None;
+        }
+
         // docs/app/character-sprites.md#thú-cưng-trên-bản-đồ
         public static int Pet(IReadOnlyList<ItemStack> worn, ItemCatalog catalog)
         {

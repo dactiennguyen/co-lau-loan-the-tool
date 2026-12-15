@@ -87,6 +87,11 @@ pub(crate) fn check_give(
             item: def.name.clone(),
         }));
     }
+    if r.plus > 0 && game_core::items::is_costume(cat, r.item) {
+        return Err(ApiError::invalid(AdminError::CostumePlus {
+            item: def.name.clone(),
+        }));
+    }
     if r.plus > game_core::smith::PLUS_MAX {
         return Err(ApiError::invalid(AdminError::PlusRange {
             max: game_core::smith::PLUS_MAX.into(),

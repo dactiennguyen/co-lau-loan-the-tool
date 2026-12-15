@@ -487,7 +487,11 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
     }
     let mut last = 0;
     for t in &g.sets {
-        let slots = crate::data::EquipSlot::ALL.len() as u8;
+        // Cải trang không bao giờ thuộc bộ (không hệ): trần giữ 8 như trước khi có ô này.
+        let slots = crate::data::EquipSlot::ALL
+            .iter()
+            .filter(|&&s| s != crate::data::EquipSlot::Costume)
+            .count() as u8;
         if t.need <= last || !(2..=slots).contains(&t.need) {
             out.push(format!(
                 "gear.sets need {}: cần 2–{slots}, tăng dần",

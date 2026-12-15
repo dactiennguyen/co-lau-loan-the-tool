@@ -162,7 +162,7 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
         EquipSlot::Weapon => &s.split.weapon,
         EquipSlot::Wing if !s.split.wing.is_empty() => &s.split.wing,
         EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing => &s.split.armor,
-        EquipSlot::Pet => return 0,
+        EquipSlot::Pet | EquipSlot::Costume => return 0,
     };
     let plus = plus.min(PLUS_MAX);
     let measured_to = (table.len() as u8).min(PLUS_MAX);
@@ -392,9 +392,10 @@ pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
     }
 }
 
-/// Thú cưng: Thợ Rèn trả "Vật phẩm không phù hợp". Cánh nâng được tới +16 (Cẩm nang) như Áo: phí, đá cần, tỉ lệ, Tách
-/// đá theo cột áo; phí, đá riêng của cánh chưa đo (project đặt, docs/rules/smith.md).
-pub const SMITH_REFUSES: [EquipSlot; 1] = [EquipSlot::Pet];
+/// Thú cưng, cải trang: Thợ Rèn và Pháp sư (Nâng cấp, Chuyển hoá, Tách đá, Đổi hệ) trả "Vật phẩm không phù hợp". Cánh
+/// nâng được tới +16 (Cẩm nang) như Áo: phí, đá cần, tỉ lệ, Tách đá theo cột áo; phí, đá riêng của cánh chưa đo (project
+/// đặt, docs/rules/smith.md). Cải trang: docs/rules/items.md#cải-trang.
+pub const SMITH_REFUSES: [EquipSlot; 2] = [EquipSlot::Pet, EquipSlot::Costume];
 
 fn gear_at<'a>(
     cat: &'a Catalog,

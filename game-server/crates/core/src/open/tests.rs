@@ -522,7 +522,7 @@ fn startup_checks_the_gear_gift() {
         ("{ weight = 1, gear = { plus = 1, pools = [] } }", "1–20 bảng"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [] }] } }", "1–200 món"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 9] }] } }", "món 9 không có hay không phải trang bị"),
-        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 393] }] } }", "thú cưng hay cánh"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 393] }] } }", "thú cưng, cánh hay cải trang"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 84] }] } }", "cấp mặc 101"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60] }] } }", "giới tính 1"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 101, items = [84, 138] }, { min_level = 51, items = [60, 111] }] } }", "tăng dần"),

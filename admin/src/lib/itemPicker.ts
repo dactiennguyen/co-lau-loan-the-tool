@@ -13,6 +13,7 @@ export const SLOTS = [
   { id: 'necklace', label: 'Dây chuyền' },
   { id: 'wing', label: 'Cánh' },
   { id: 'pet', label: 'Thú' },
+  { id: 'costume', label: 'Cải trang' },
 ] as const
 
 /** Lọc giới tính: `male` chỉ đồ nam (0), `female` chỉ đồ nữ (1), `both` đồ ai cũng mặc được (null). */

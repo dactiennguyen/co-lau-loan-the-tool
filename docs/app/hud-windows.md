@@ -2201,7 +2201,15 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 | toast | `sqk.aa` = `ui/toast_bg` | 110, 110, 11, 11 |
 | hộp nổi `com.g.o.sqi` | `sqk.Z` = `ui/notice_bg` | 110, 110, 0, 0 |
 
-Ô trang bị của Bản thân (`com.g.h.sqp`, clinit 0x30a4538) [Đo code]: ô i (cột trái 0–4 trên xuống, cột phải 5–9) giữ món loại `a[i]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ `h[i]` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}. Vậy danh hiệu (loại 7) nằm ô trái dưới cùng, ảnh chờ huy hiệu (3); loại 6 (không có món nào) là ô tóc. `ItemCatalog.EquipKind` theo đúng bảng này (test `Slots_follow_the_game_slot_tables`).
+Ô trang bị của Bản thân (`com.g.h.sqp`, clinit 0x30a4538) [Đo code]: ô i (cột trái 0–4 trên xuống, cột phải 5–9) giữ món loại `a[i]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ `h[i]` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}. Vậy danh hiệu (loại 7) nằm ô trái dưới cùng, ảnh chờ huy hiệu (3); loại 6 (không có món nào ở 1.1.2) là ô tóc. `ItemCatalog.EquipKind` theo đúng bảng này (test `Slots_follow_the_game_slot_tables`).
+
+<a id="ô-cải-trang"></a>
+
+**Ô Cải trang.** Ở 1.2.1 loại 6 là Cải trang (746–749, "Mặc vào ô Cải trang"); bảng `a` của `sqp` vẫn giữ ô 3 (cột trái, hàng 4) cho
+`J[6]`, bảng chỉ thêm ô 10 Pháp tướng (`captures/apk-1.2.1-vc11/notes/costume-spirit.md` §2d). Vị trí ô cải
+trang của gốc chưa thấy trên máy; remake đặt cải trang (loại 6, ô server 8) vào đúng ô này: `ItemSpec.EquipSlots[6] = 2`, cột trái
+hàng 4 của Bản thân và Xem thông tin, ảnh chờ vẫn là ô tóc (chỉ số 2 của `equip_slot_placeholders`) [suy ra từ bảng `a` + lựa chọn
+của bản làm lại]. Chạm ô mở bảng chi tiết, nút Tháo như ô khác.
 
 <a id="toast-và-hộp-thông-báo"></a>
 

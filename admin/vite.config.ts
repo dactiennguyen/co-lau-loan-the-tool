@@ -55,7 +55,7 @@ function gameData(): Plugin {
     else delete byId[Number(id)]
   }
   // Loại trang bị của bảng gốc (`types`) → ô mặc (`EquipSlot` của server).
-  const SLOT: Record<number, string> = { 0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 4: 'wing', 5: 'pet', 8: 'shoes', 9: 'necklace' }
+  const SLOT: Record<number, string> = { 0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 4: 'wing', 5: 'pet', 6: 'costume', 8: 'shoes', 9: 'necklace' }
   const gear = raw
     .filter((it) => SLOT[it.type])
     .map((it) => [it.id, it.name, SLOT[it.type], it.level, it.gender === 0 || it.gender === 1 ? it.gender : null])

@@ -242,7 +242,7 @@ Sau khi chụp, `mirror_check.sh` trả tệp thú và `.meta` từ `games/`, r�
 
 ## 5a. Icon túi (343–345, đã gắn)
 
-Kim Thiềm i345 làm lại 16/12 bằng `kim5_icon.py` ([mục 5c](#5c-kim-thiềm-9312-vẽ-lại-cho-nét-1213-12-đã-gắn)); nháp icon cũ và mục `kim_thiem` trong `pet_icon.py` đã
+Kim Thiềm i345 làm lại 16/12 bằng `kim5_icon.py` ([mục 5c](#5c-kim-thiềm-9312-vẽ-lại-cho-nét-121312-đã-gắn)); nháp icon cũ và mục `kim_thiem` trong `pet_icon.py` đã
 xoá. Phần dưới nói về Kim Thiềm là bản cũ.
 
 Icon thú gốc (`items/i239` Chồn, `i240` Dơi, `i241` Slime, 96×96): khung tím chung của 65 icon (i210–i269, i331–i337), hình thú

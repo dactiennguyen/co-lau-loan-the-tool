@@ -868,6 +868,43 @@ fn the_smith_refuses_pets() {
     assert_eq!(quote_split(&cat, &p, 0).text, no);
 }
 
+/// Cải trang không cường hoá, Tách đá, Chuyển hoá, Đổi hệ được (docs/rules/items.md#cải-trang).
+#[test]
+fn the_smith_refuses_costumes() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    put(&mut p, 0, 799, 1, 0, false);
+    put(&mut p, 1, stone(1), 3, 0, true);
+    put(&mut p, 2, 616, 1, 0, false); // Chuyển hoá sơ cấp
+    put(&mut p, 3, 366, 1, 1, false); // Nhẫn Quỷ +1
+    put(&mut p, 4, 18, 5, 0, false); // Hỏa Linh Châu
+    let no = refused(E::NotSuitable);
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 1)],
+    };
+    assert_eq!(quote_upgrade(&cat, &p, &req).text, no);
+    assert_eq!(quote_split(&cat, &p, 0).text, no);
+    assert_eq!(
+        quote_transmute(
+            &cat,
+            &p,
+            &TransmuteRequest {
+                source: 3,
+                target: 0,
+                item: 2
+            }
+        )
+        .text,
+        refused(E::NeedTransmute)
+    );
+    assert_eq!(quote_reelement(&cat, &p, &[0, 4]).text, no);
+    assert_eq!(split_value(&D, EquipSlot::Costume, 5), 0);
+    assert!(SMITH_REFUSES.contains(&EquipSlot::Costume));
+}
+
 /// Cánh đập như Áo cùng cấp: cùng phí, Ken, tỉ lệ và Tách đá (trần theo cấp nhân vật, nhân vật 151 tới +16); mỗi
 /// cấp thêm % vào một trong 3 dòng (docs/rules/smith.md, docs/rules/items.md#cánh).
 #[test]

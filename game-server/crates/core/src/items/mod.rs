@@ -373,7 +373,8 @@ pub fn worn_pet(cat: &Catalog, equipment: &[Equipped]) -> u16 {
 }
 
 /// Đồ người khác thấy trên người mình (docs/rules/multiplayer.md#đồ-người-khác-thấy). Như bản ghi `s2c/1167` của game
-/// gốc: mã tấm hình nón, áo, vũ khí, cánh, loại hào quang, cấp cường hoá và hệ của vũ khí, Ẩn Nón.
+/// gốc: mã tấm hình nón, áo, vũ khí, cánh, loại hào quang, cấp cường hoá và hệ của vũ khí, Ẩn Nón. Mặc cải trang thì ô áo mang
+/// mã tấm cải trang (docs/rules/items.md#cải-trang).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Look {
     pub pet: u16,
@@ -428,7 +429,11 @@ pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
     Look {
         pet: worn_pet(cat, equipment),
         hat: graphic(EquipSlot::Hat),
-        clothing: graphic(EquipSlot::Armor),
+        // Cải trang che cả áo nên gửi ở ô áo: không đổi byte nào của gói, bản Game cũ vẽ áo mặc định (docs/rules/items.md#cải-trang).
+        clothing: match graphic(EquipSlot::Costume) {
+            0 => graphic(EquipSlot::Armor),
+            costume => costume,
+        },
         weapon: graphic(EquipSlot::Weapon),
         wing: graphic(EquipSlot::Wing),
         aura: aura(cat, equipment),
@@ -454,12 +459,13 @@ pub const AURA_PLUS: [u8; 4] = [8, 12, 14, 16];
 pub const AURA_ITEMS: usize = 4;
 
 /// Loại hào quang (0 là không) theo đồ đang mặc: món thứ `AURA_ITEMS` cao nhất về cấp cường hoá quyết định. Thú cưng
-/// không tính: "+N" của thú là số lần Khai Linh (docs/rules/smith.md#linh-thú), không phải cường hoá.
+/// không tính: "+N" của thú là số lần Khai Linh (docs/rules/smith.md#linh-thú), không phải cường hoá. Cải trang không
+/// tính (không cường hoá được, docs/rules/items.md#cải-trang).
 pub fn aura(cat: &Catalog, equipment: &[Equipped]) -> i32 {
     let mut plus: Vec<u8> = equipment
         .iter()
         .filter(|e| cat.item(e.item_id).is_some_and(|d| d.equip.is_some()))
-        .filter(|e| !crate::smith::is_pet(cat, e.item_id))
+        .filter(|e| !crate::smith::is_pet(cat, e.item_id) && !is_costume(cat, e.item_id))
         .map(|e| e.plus)
         .collect();
     plus.sort_unstable_by(|a, b| b.cmp(a));
@@ -467,6 +473,13 @@ pub fn aura(cat: &Catalog, equipment: &[Equipped]) -> i32 {
         return 0;
     };
     AURA_PLUS.iter().filter(|&&t| fourth >= t).count() as i32
+}
+
+/// Món mặc vào ô cải trang (docs/rules/items.md#cải-trang).
+pub fn is_costume(cat: &Catalog, item_id: u32) -> bool {
+    cat.item(item_id)
+        .and_then(|i| i.equip.as_ref())
+        .is_some_and(|e| e.slot == crate::data::EquipSlot::Costume)
 }
 
 pub fn broken(cat: &Catalog, item_id: u32, durability: u32) -> bool {

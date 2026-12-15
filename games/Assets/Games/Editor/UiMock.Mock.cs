@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
-            "mock-whisper",
+            "mock-whisper", "mock-self-costume", "mock-item-costume",
         };
 
         const int SlotFxTicks = 6;
@@ -76,6 +76,17 @@ namespace Games.EditorTools
                 case "mock-item":
                     hud.Open("self");
                     ClickDeep(root, "Item 14");
+                    break;
+                // Cải trang 799 đang mặc, 800 và 801 ở đầu túi; -item: bảng chi tiết của món đang mặc.
+                case "mock-self-costume":
+                case "mock-item-costume":
+                    hud.State.Items.Equipped[2] = new Games.Core.Items.ItemStack { ItemId = 799, Durability = -1 };
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 801, Durability = -1 });
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 800, Durability = -1 });
+                    MockWorld.Dress(hud.State, app.Character);
+                    hud.Refresh();
+                    hud.Open("self");
+                    if (name == "mock-item-costume") ClickDeep(root, "Worn 2");
                     break;
                 case "mock-item-worn":
                     hud.Open("self");

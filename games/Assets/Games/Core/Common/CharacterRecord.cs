@@ -31,6 +31,9 @@ namespace Games.Core.Common
         public bool hideHat;
         public int weaponLevel, weaponElement;
         public int wing, aura, pet;
+        /// <summary>Mã tấm cải trang (<see cref="Games.Core.Art.CostumeSpec"/>), 0 = không mặc: vẽ thay thân, mặt, tóc/nón, áo
+        /// (docs/app/character-sprites.md#cải-trang).</summary>
+        public int costume;
         public bool flies;
         public ClanTag? clan;
         /// <summary>Mã món danh hiệu đang đeo, còn hạn (0 = không có): vẽ trên đầu, dòng 3 của hộp VS (giao thức 13,

@@ -40,6 +40,12 @@ trống đồng, ngọc, lửa, băng...).
    lá/lam, Hiếm tím, Sử Thi cam, Truyền Thuyết vàng/hồng), góc bo, viền ngoài màu đậm, có ánh sáng toả sau món đồ.
    Món đồ to, chiếm 75–85 % ô.
 
+## Riêng người và cải trang: theo đồ gốc, không theo câu STYLE
+
+Chủ game chê 3 cải trang vẽ theo câu STYLE là "nét và màu nhìn nhựa", "nét ngoài răng cưa" (16/12). Với nhân vật, đồ mặc và cải trang: một nét
+viền mảnh nâu đen ấm (không đen lạnh, không hai lớp), vàng kim ấm thay vàng chanh, màu vải hơi trầm, bóng mềm trong từng mảng, da có bóng đỏ
+nâu, tóc đen ngả xanh than, mép ngoài chuyển mềm khoảng 1 điểm. Số đo và công cụ: [costume-art](../costume-art/SKILL.md).
+
 ## Những thứ vẫn bị coi là "nhìn AI" (giữ từ góp ý cũ)
 
 Nét gợn, lổn nhổn, răng cưa; hạt, nhiễu, mờ; chấm lốm đốm; mảng tối đục; hình rối nhiều chi tiết vụn. Trước khi đưa

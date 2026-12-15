@@ -1743,7 +1743,7 @@ export interface PetStats {
   lines: PetLine[];
 }
 
-export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";
+export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing" | "costume";
 
 export interface CraftOutput {
   /** Món cố định; 0 khi ra trang bị ngẫu nhiên theo `slot`. */

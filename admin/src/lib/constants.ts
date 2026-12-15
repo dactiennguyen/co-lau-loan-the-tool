@@ -12,7 +12,7 @@ export const LIMITS = {
 } as const
 
 /** Thứ tự `EquipSlot::index` của game-server. */
-export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền', 'Thú cưng', 'Cánh']
+export const EQUIP_SLOTS = ['Vũ khí', 'Áo', 'Nón', 'Giày', 'Nhẫn', 'Dây chuyền', 'Thú cưng', 'Cánh', 'Cải trang']
 
 /** Hệ theo world.toml `[[element]]`; 0 là không hệ. Màu: `GAME.element` của theme (thẻ: `ElementTag`). */
 export const ELEMENTS: Record<number, { label: string }> = {

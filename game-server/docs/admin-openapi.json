@@ -27299,7 +27299,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh); `None` với món không phải trang bị.",
+            "description": "Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh, 8 cải trang); `None` với món không phải trang bị.",
             "minimum": 0
           },
           "gender": {

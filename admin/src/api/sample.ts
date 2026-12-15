@@ -544,7 +544,8 @@ const itemDefs: ItemDef[] = [
  * mặc, cấp, giới tính như game), đá, bùa.
  */
 const extraItems: ItemDef[] = [
-  ...gameGear.map(([id, name, slot, level, gender]) => ({ id, name, kind: "Trang bị", stack: 1, level, rollable: true, sell: level * 30, gender, slot })),
+  // Cải trang (799–801, loại 6): không bốc chỉ số, không bán (game-server/docs/rules/items.md#cải-trang).
+  ...gameGear.map(([id, name, slot, level, gender]) => ({ id, name, kind: "Trang bị", stack: 1, level, rollable: slot !== "costume", sell: slot === "costume" ? 0 : level * 30, gender, slot })),
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => ({ id: 1200 + lv, name: `Đá Đỏ cấp ${lv}`, kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 * lv })),
   ...[1, 2, 3, 4, 5].map((n) => ({ id: 1220 + n, name: `Bùa Đập +${n + 5}`, kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 * n })),
 ];

@@ -53,8 +53,10 @@ def parts(im):
         out.append([name, c, sum(xs) / len(c), sum(ys) / len(c), y0, y1])
     cand = [o for o in out if o[0] == 'skull' and o[3] < 70]; sk = max(cand, key=lambda o: len(o[1])) if cand else None
     ky = sk[3] if sk else 42  # quay lưng: mũ cùng cỡ, đầu lâu ở hàng 42 nếu nhìn từ trước
+    gems = [o for o in out if o[0] == 'gem']; big = max(gems, key=lambda o: len(o[1])) if gems else None
     for o in out:
         rel = o[3] - ky
+        if o[0] == 'gem' and o is not big: o[0] = None  # mảnh đai nhỏ kẹp giữa hai viền vàng ở bước chạy: là đai, không phải ngọc
         if o[0] == 'skull' and o is not sk: o[0] = None
         if o[0] == 'eye' and not (sk and 30 < rel < 84 and abs(o[2] - sk[2]) < 52): o[0] = None  # mép vụn của lông, khăn
         if o[0] is None: o[0] = 'feather' if rel < 14 else 'band' if rel < 74 else 'body'

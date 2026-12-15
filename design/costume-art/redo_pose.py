@@ -9,7 +9,7 @@ trái nằm bên trái chuôi, tay giơ cạnh đầu nắm cán ở khoảng (9
   guide <key> <fi> <tấm>               -> ai/<key>/pose/r<fi>g/: ô 2 = khung fi của tấm pose/out hiện có làm dáng thô
   codex/merge ... [r<fi>g]             -> dùng thư mục dáng thô thay cho r<fi>
   merge <key> <fi> <run> <old> <new>   -> lưới chứa fi: codex_<old>.png thay ô của fi bằng hình mới (thu theo tỉ lệ ô mẫu)
-                                          -> codex_<new>.png; rồi posesheet.py với <nhóm>=<new>, edge_aa.py, icon.py, install.py
+                                          -> codex_<new>.png; rồi posesheet.py với <nhóm>=<new>, soft.py, icon.py, install.py
 Đã làm 2.0 (13/12): chấm (prep) và nghiêng thân (guide) đều hỏng (chủ game: tay chân lúc vung kiếm chưa đúng: người đổ về
 trước thay vì lấy đà). Cách được: tpl (dáng tay chân của khung vung kiếm gốc + vòng đỏ ở khe cán) → Codex → merge ... 2 11 r8t;
 posesheet KEEP_HEAD + NUDGE 2.0 cho nắm tay vào khe cán. Bản nháp ở /Volumes/D/TEST/costume-art-drafts/r3/redo20/.

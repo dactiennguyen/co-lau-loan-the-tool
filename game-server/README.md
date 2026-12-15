@@ -335,7 +335,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 13 | Flee | rỗng. Bỏ chạy: không thưởng |
 | 14 | UseItem | `u8 ô túi`. Ngoài trận: hồi HP (bình chỉ có nội lực thì chỉ dùng trong trận), Tăng Kinh Nghiệm bật x2 EXP (rồi Effects), Túi vải mở thêm 6 ô (rồi CharacterInfo và cả Bag với sức chứa mới, [Túi vải](docs/rules/items.md#túi-vải)), Tẩy Tủy Đan trả điểm tiềm năng, Tẩy Kinh Đan trả điểm kỹ năng (rồi CharacterInfo, Skills, BagSlots; [Tẩy điểm](docs/rules/characters.md#tẩy-điểm)). Trong trận, ở lượt mình: `u8 ô túi, u32 seq` (như BattleMove; thiếu hay sai `seq` thì bỏ, không trả lời), chỉ bình, hồi HP/nội lực rồi mất lượt |
 | 15 | Equip | `u8 ô túi`: mặc món đó (đồ cũ cùng ô trang bị về chỗ vừa trống) |
-| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh): cởi vào túi |
+| 16 | Unequip | `u8 ô trang bị` (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh, 8 cải trang): cởi vào túi |
 | 17 | AddPoints | `u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm` |
 | 18 | OpenShop | `u32 mã NPC`. Phải đứng gần NPC có cửa hàng. Trả Shop (mọi cửa hàng của NPC) |
 | 19 | Buy | `u32 mã NPC, u16 mã cửa hàng, u32 ô cửa hàng, u16 số lượng` (1–999; trang bị chỉ 1). Đứng gần, đủ tiền của dòng đó, túi đủ chỗ. Xem [Cửa hàng](docs/rules/shops.md) |

@@ -18815,6 +18815,23 @@ id = 798
 name = "Thú cưng Hồ Ly"
 equip = { slot = "pet", level = 1, pet = 9319, attack_pct = 2, hp_pct = 2, crit = 2, fixed = true, durability = 0 }
 
+# Cải trang (docs/rules/items.md#cải-trang): ô costume, không chỉ số, không độ bền, cả nam nữ; graphic = tấm hình cả người
+# (140700…140900, meta graphic + 99). Chỉ phát qua quản trị (thư, mã quà), không bán, không rơi.
+[[item]]
+id = 799
+name = "Thuyền Trưởng Hải Tặc"
+equip = { slot = "costume", level = 1, graphic = 140700, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 800
+name = "Ninja Ảnh Sát"
+equip = { slot = "costume", level = 1, graphic = 140800, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 801
+name = "Lãng Khách Samurai"
+equip = { slot = "costume", level = 1, graphic = 140900, fixed = true, durability = 0, hammers = 0 }
+
 [[item]]
 id = 427
 name = "Tân binh Anh Hùng"

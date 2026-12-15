@@ -17,6 +17,8 @@ namespace Games.EditorTools
         public static readonly string[] LinearInPointFolders =
         {
             "characters/m", "characters/99099.", "maps/10052.", "maps/10053.", "maps/10054.", "maps/10056.",
+            // cải trang của bản làm lại (16/12, khác gốc): màn 1080 phóng tấm 1,08 lần, lọc điểm nhân đôi hàng làm viền thành bậc
+            "characters/140700.", "characters/140800.", "characters/140900.",
         };
 
         public static readonly string[] PointFiles =

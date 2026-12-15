@@ -19,7 +19,8 @@ import { BRAND, GAME } from '@/theme'
 const PERCENT_MAX = 1000
 const STAT_VALUE_MAX = 1_000_000
 const PLUS_MAX = 16
-const SLOT_COUNT = EQUIP_SLOTS.length
+/** Trần số món của bậc bộ cùng hệ như server (`gear.sets need`): mọi ô trừ Cải trang (không hệ, không vào bộ). */
+const SLOT_COUNT = EQUIP_SLOTS.length - 1
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
 /** Tên ô trang bị theo tên trường của server (`EquipSlot`, snake_case). */
@@ -32,6 +33,7 @@ const SLOT_LABELS: Record<string, string> = {
   necklace: 'Dây chuyền',
   pet: 'Thú cưng',
   wing: 'Cánh',
+  costume: 'Cải trang',
 }
 
 const statLabel = (s: StatKey) => STAT_LABELS[s] ?? s

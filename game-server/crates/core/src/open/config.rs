@@ -159,8 +159,11 @@ fn gear_problems(cat: &Catalog, at: &str, o: &OpenDef, g: &GearGift, out: &mut V
                 out.push(format!("{pat}: món {id} không có hay không phải trang bị"));
                 continue;
             };
-            if matches!(eq.slot, EquipSlot::Pet | EquipSlot::Wing) {
-                out.push(format!("{pat}: món {id} là thú cưng hay cánh"));
+            if matches!(
+                eq.slot,
+                EquipSlot::Pet | EquipSlot::Wing | EquipSlot::Costume
+            ) {
+                out.push(format!("{pat}: món {id} là thú cưng, cánh hay cải trang"));
             }
             if eq.level > p.min_level {
                 out.push(format!(

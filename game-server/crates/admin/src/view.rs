@@ -424,7 +424,7 @@ pub struct ItemOut {
     pub lines: Vec<LineOut>,
     /// Loại món như `GET /items` (`kind`): trang bị, đá, bùa, dùng được, khác.
     pub kind: String,
-    /// Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh); `None` với món không phải trang bị.
+    /// Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh, 8 cải trang); `None` với món không phải trang bị.
     pub equip_slot: Option<u8>,
     /// Cấp cần để mặc; 0 với món không phải trang bị.
     pub level: u16,

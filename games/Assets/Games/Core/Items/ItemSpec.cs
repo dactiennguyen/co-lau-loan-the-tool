@@ -71,6 +71,7 @@ namespace Games.Core.Items
             { 3, "item.type.ring" },
             { 4, "item.type.wings" },
             { 5, "item.type.pet" },
+            { 6, "item.type.costume" },
             { 7, "item.type.title" },
             { 8, "item.type.shoes" },
             { 9, "item.type.necklace" },
@@ -90,6 +91,8 @@ namespace Games.Core.Items
             [3] = 5,
             [4] = 6,
             [5] = 7,
+            // Cải trang (loại 6, 1.2.1): ô J[6] của game gốc là ô thứ tư cột trái (ảnh chờ tóc, chỉ số 2), docs/app/hud-windows.md#ô-cải-trang.
+            [6] = 2,
             [7] = 3,
             [8] = 8,
             [9] = 9,

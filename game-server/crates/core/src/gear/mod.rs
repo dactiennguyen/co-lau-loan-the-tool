@@ -430,14 +430,17 @@ pub fn match_bonus(lines: &[Line], pct: u32) -> Vec<Line> {
 }
 
 /// Món có phần hệ (đúng hệ, bộ cùng hệ): sáu ô Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền. Game gốc chỉ vẽ phần hệ cho
-/// loại mẫu 0, 1, 2, 3, 8, 9 (`sqc.a(sqr)` 0x1e84058, docs/app/inventory.md mục "Dòng bộ đồ"): thú cưng, cánh không tính.
+/// loại mẫu 0, 1, 2, 3, 8, 9 (`sqc.a(sqr)` 0x1e84058, docs/app/inventory.md mục "Dòng bộ đồ"): thú cưng, cánh, cải trang
+/// không tính.
 pub fn has_element_part(cat: &Catalog, item_id: u32) -> bool {
     cat.item(item_id)
         .and_then(|i| i.equip.as_ref())
         .is_some_and(|e| {
             !matches!(
                 e.slot,
-                crate::data::EquipSlot::Pet | crate::data::EquipSlot::Wing
+                crate::data::EquipSlot::Pet
+                    | crate::data::EquipSlot::Wing
+                    | crate::data::EquipSlot::Costume
             )
         })
 }

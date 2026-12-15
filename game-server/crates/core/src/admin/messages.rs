@@ -191,6 +191,10 @@ pub enum AdminError {
     PetPlus {
         item: String,
     },
+    /// Cải trang không cường hoá (docs/rules/items.md#cải-trang).
+    CostumePlus {
+        item: String,
+    },
     PlusRange {
         max: u64,
     },
@@ -497,6 +501,7 @@ impl Msg for AdminError {
             Self::QtyRange { .. } => "admin.qty_range",
             Self::NotGearNoStats { .. } => "admin.not_gear_no_stats",
             Self::PetPlus { .. } => "admin.pet_plus",
+            Self::CostumePlus { .. } => "admin.costume_plus",
             Self::PlusRange { .. } => "admin.plus_range",
             Self::BagElement => "admin.bag_element",
             Self::BagQuality => "admin.bag_quality",
@@ -630,7 +635,9 @@ impl Msg for AdminError {
             Self::NoTitle { id } | Self::TitleNotInBook { id } => vec![("id", id.to_string())],
             Self::QtyRange { max } => vec![("max", max.to_string())],
             Self::NotGearNoStats { item } => vec![("item", item.to_string())],
-            Self::PetPlus { item } => vec![("item", item.to_string())],
+            Self::PetPlus { item } | Self::CostumePlus { item } => {
+                vec![("item", item.to_string())]
+            }
             Self::PlusRange { max } => vec![("max", max.to_string())],
             Self::BagNoRoom { free } => vec![("free", free.to_string())],
             Self::BagSlotEmpty { slot } => vec![("slot", slot.to_string())],

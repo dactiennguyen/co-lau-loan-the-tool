@@ -21,10 +21,9 @@ const RECOLOR = '53e01c10870f49fab536947d2c3fb8be';
 
 /**
  * Sheets kept out until an item uses them: every listed sheet is loaded with the asset and the RGBA32 ones stay in memory
- * (iOS), so art made ahead of its item only costs memory. Cải trang 140700/140800/140900 (13/12, 10,8 MB RGBA32): remove
- * from this set when the costume items ship.
+ * (iOS), so art made ahead of its item only costs memory. Add the sheet number here until its item ships.
  */
-const NOT_YET = new Set([140700, 140800, 140900]);
+const NOT_YET = new Set<number>([]);
 
 const rows: string[] = [];
 let skipped = 0, waiting = 0;

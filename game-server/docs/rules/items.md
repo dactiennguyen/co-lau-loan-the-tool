@@ -406,7 +406,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống (ô trống nhỏ nhất).
 - Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
 - Độ bền đi theo món: mặc món hỏng vẫn được, như game gốc, nhưng nó không cộng gì; cởi món hỏng rồi mặc lại vẫn hỏng.
-- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh.
+- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh, 8 cải trang.
 
 ## Thú cưng
 
@@ -480,6 +480,37 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   không nâng tiếp tới khi nhân vật lên cấp. Nâng cánh đã tới trần mà bảng còn dòng cao hơn thì lời từ chối báo cấp cần
   (`smith.plus_level_cap`, `smith::wing_next_level` = `max_level` của dòng trước dòng có trần cao hơn, cộng 1): "Cánh Quỷ: nhân
   vật cần cấp 101 để nâng quá +8"; ở dòng cao nhất vẫn là "đã đạt cấp cường hoá tối đa (+16)" (08/12, chủ game).
+
+<a id="cải-trang"></a>
+
+## Cải trang
+
+Game gốc 1.2.1 có món loại 6 "Cải trang. Mặc vào ô Cải trang để thay hình nhân vật." (746–749, Noel), cấp 1, không chỉ số, không
+độ bền; server gửi mã tấm cải trang `as` trong bản ghi người chơi, client vẽ tấm đó thay cả người
+(`captures/apk-1.2.1-vc11/notes/costume-spirit.md` §1–2, đọc từ binary 13/12) [Đo code].
+Bản làm lại (13/12, chủ game duyệt 3 bộ, chủ đề ở design/costume-art/):
+
+| mã | tên | icon | tấm (`equip.graphic`) |
+|---|---|---|---|
+| 799 | Thuyền Trưởng Hải Tặc | 411 | 140700 |
+| 800 | Ninja Ảnh Sát | 412 | 140800 |
+| 801 | Lãng Khách Samurai | 413 | 140900 |
+
+- Mặc ở ô `costume` (8), riêng mọi ô khác: mặc cùng lúc với áo, nón, cánh, thú. Cấp 1, cả nam nữ, không hệ, `fixed`, không
+  chỉ số (`stats::of` không đổi), `durability = 0` (không hỏng, không mòn sau trận, không sửa). `equip.graphic` bắt buộc khác 0
+  (kiểm lúc khởi động).
+- Không cường hoá, Tách đá, Chuyển hoá, Đổi hệ: Thợ Rèn / Pháp sư trả "Vật phẩm không phù hợp" (`smith::SMITH_REFUSES`); quản trị
+  tặng món có + thì báo lỗi (`admin.costume_plus`). Không tính vào [hào quang](#hào-quang) (`items::aura`), không phần hệ, không bộ
+  cùng hệ (`gear::has_element_part`), không bốc chỉ số, không nằm trong quà `gear` của [[open]]. Chợ trời xếp vào "Vật Phẩm Khác".
+- Nguồn: chỉ quản trị phát (thư, mã quà tặng, tặng thẳng vào túi). Không bán ở cửa hàng NPC, không rơi, không có trong rương.
+- Gói: không thêm trường nào, vẫn giao thức 17. Cải trang che cả áo nên `items::look` đặt mã tấm cải trang vào trường áo của khối
+  đồ (Players, PlayerEnter, PlayerLook, PlayerInfo, người trong DuelStart / WatchStart / ArenaMatchFound); client thấy mã
+  140000–149999 thì vẽ cải trang. Bản Game cũ không có tấm đó nên vẽ áo mặc định, tên món hiện theo chữ server gửi. Hình của mình
+  lấy từ món ô 8 trong Equipment. Mặc / cởi báo cả khu bằng PlayerLook như đồ khác ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
+- Client có cải trang thì bỏ lớp thân, mặt, tóc/nón, lớp áo vẽ tấm cải trang, vũ khí, cánh, hào quang, thú vẽ như cũ
+  ([character-sprites.md](../../../docs/app/character-sprites.md#cải-trang)).
+- ❓ Chưa làm: ô "Ẩn Cải Trang" (`c2s/7 u8 2`, trường `at` của 1.2.1) và cờ máy chủ `s & 1`.
+- Database: ô 0…8 từ migration 0072 ([storage.md](storage.md)).
 
 <a id="hào-quang"></a>
 
