@@ -91,9 +91,12 @@ pub fn apply_result_scaled(
         let lose = (rules.lose_exp_mul * (c.level as f64).powf(rules.lose_exp_pow)).round() as u64;
         r.lost_exp = lose.min(c.exp);
         c.exp -= r.lost_exp;
-        if !surrendered {
-            out.notices.push(BattleNotice::LostExp { exp: r.lost_exp });
-        }
+        let exp = r.lost_exp;
+        out.notices.push(if surrendered {
+            BattleNotice::SurrenderLostExp { exp }
+        } else {
+            BattleNotice::LostExp { exp }
+        });
     }
     if result != BattleResult::Won {
         let lost = GameEvent::BattleLost {

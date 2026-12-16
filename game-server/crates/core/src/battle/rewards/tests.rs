@@ -151,7 +151,7 @@ fn a_loss_refills_hp_and_costs_exp() {
 }
 
 #[test]
-fn surrender_costs_exp_like_a_loss_but_keeps_hp_and_sends_no_notice() {
+fn surrender_costs_exp_like_a_loss_but_keeps_hp_and_says_so() {
     let cat = Catalog::sample();
     let mob = cat.mob(1).unwrap().clone();
     // Đo: đầu hàng ở cấp 16 mất 27 EXP, HP giữ nguyên.
@@ -171,13 +171,18 @@ fn surrender_costs_exp_like_a_loss_but_keeps_hp_and_sends_no_notice() {
         }
     );
     assert_eq!((p.character.hp, p.character.exp), (33, 73));
-    assert!(out.notices.is_empty());
+    assert_eq!(
+        out.notices,
+        [Notice::from(BattleNotice::SurrenderLostExp { exp: 27 })]
+    );
 
     let mut fled = battle_with(&cat, BattleResult::Fled, 33);
     fled.surrendered = false;
     let mut p = player(16, 10);
     p.character.exp = 100;
-    let r = apply_result(&cat, &mut p, &fled, &mob, &mut Outcome::default());
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &fled, &mob, &mut out);
+    assert!(out.notices.is_empty());
     assert_eq!(
         (r.lost_exp, p.character.exp),
         (0, 100),
@@ -188,8 +193,10 @@ fn surrender_costs_exp_like_a_loss_but_keeps_hp_and_sends_no_notice() {
     boss.boss = true;
     let mut p = player(16, 10);
     p.character.exp = 100;
-    let r = apply_result(&cat, &mut p, &b, &boss, &mut Outcome::default());
+    let mut out = Outcome::default();
+    let r = apply_result(&cat, &mut p, &b, &boss, &mut out);
     assert_eq!(r.lost_exp, 0, "boss: như thua boss, không mất EXP");
+    assert!(out.notices.is_empty());
 }
 
 #[test]

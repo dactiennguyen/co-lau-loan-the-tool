@@ -87,6 +87,7 @@ impl Msg for BattleError {
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum BattleNotice {
     LostExp { exp: u64 },
+    SurrenderLostExp { exp: u64 },
     NoReward { mob: String, gap: u16 },
 }
 
@@ -94,13 +95,16 @@ impl Msg for BattleNotice {
     fn key(&self) -> &'static str {
         match self {
             Self::LostExp { .. } => "battle.lost_exp",
+            Self::SurrenderLostExp { .. } => "battle.surrender_lost_exp",
             Self::NoReward { .. } => "battle.no_reward",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::LostExp { exp } => vec![("exp", exp.to_string())],
+            Self::LostExp { exp } | Self::SurrenderLostExp { exp } => {
+                vec![("exp", exp.to_string())]
+            }
             Self::NoReward { mob, gap } => vec![("mob", mob.clone()), ("gap", gap.to_string())],
         }
     }

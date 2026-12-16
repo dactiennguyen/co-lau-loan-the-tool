@@ -696,6 +696,10 @@ fn texts_unchanged() {
             "Thua trận, mất 41 kinh nghiệm",
         ),
         (
+            Box::new(BattleNotice::SurrenderLostExp { exp: 27 }),
+            "Rời trận, mất 27 kinh nghiệm",
+        ),
+        (
             Box::new(BattleNotice::NoReward {
                 mob: s("Lợn Rừng"),
                 gap: 20,
