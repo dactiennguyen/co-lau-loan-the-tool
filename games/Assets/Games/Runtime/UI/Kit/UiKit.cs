@@ -508,6 +508,26 @@ namespace Games.UI
                 ? (top * canvasHeight / screenHeight, bottom * canvasHeight / screenHeight)
                 : (0, 0);
 
+        /// <summary>
+        /// Phần chừa trên theo đơn vị sân khấu cho một món từ x <paramref name="left"/> tới <paramref name="right"/>: 0 khi không chừa, hay khi
+        /// lỗ camera nằm đúng khoảng đó (Android). Tai thỏ và Dynamic Island của iPhone luôn ở giữa.
+        /// </summary>
+        public static float TopInset(float left, float right)
+        {
+            if (!(Insets() is (float top, _))) return 0;
+            if (ScreenOverride == null && Application.platform == RuntimePlatform.Android
+                && CutoutIn(Screen.cutouts, left / Current().w * Screen.width, right / Current().w * Screen.width, Screen.height - top)) return 0;
+            return top * Current().h / AreaPixels();
+        }
+
+        /// <summary>Có lỗ camera (điểm ảnh, gốc dưới-trái) chạm khoảng <paramref name="left"/>–<paramref name="right"/>, phía trên <paramref name="bottom"/>.</summary>
+        public static bool CutoutIn(Rect[] cutouts, float left, float right, float bottom)
+        {
+            foreach (Rect c in cutouts)
+                if (c.xMax > left && c.xMin < right && c.yMax > bottom) return true;
+            return false;
+        }
+
         /// <summary>Lề an toàn (tai thỏ) lớn hơn của hai bên, theo đơn vị sân khấu.</summary>
         public static float SafeInset() =>
             Screen.height > 0 ? Mathf.Max(Screen.safeArea.xMin, Screen.width - Screen.safeArea.xMax) * Current().h / AreaPixels() : 0;

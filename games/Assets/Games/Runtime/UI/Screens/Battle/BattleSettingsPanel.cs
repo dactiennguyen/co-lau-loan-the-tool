@@ -14,15 +14,19 @@ namespace Games.UI.Screens
         RectTransform _box, _keep;
         Action _closed;
 
-        public static BattleSettingsPanel Open(Transform parent, float stageWidth, float stageHeight, RectTransform keep, Action closed)
+        public static BattleSettingsPanel Open(Transform parent, float stageWidth, float stageHeight, RectTransform keep, int buttonTop, Action closed)
         {
             RectTransform root = UiKit.Fill(parent, "Battle Settings");
             BattleSettingsPanel p = root.gameObject.AddComponent<BattleSettingsPanel>();
             p._keep = keep;
+            p._buttonTop = buttonTop;
             p._closed = closed;
             p.Build(root, stageWidth, stageHeight);
             return p;
         }
+
+        /// <summary>Đỉnh nút cài đặt so với đỉnh vùng game (<see cref="BattlePortrait.SettingsTop"/>): nút lên bao nhiêu thì hộp lên theo bấy nhiêu.</summary>
+        int _buttonTop;
 
         /// <summary>Tab đang mở khi chia tab (0 Hiển thị, 1 Âm thanh); giữ qua nút Mặc định.</summary>
         int _tab;
@@ -40,7 +44,7 @@ namespace Games.UI.Screens
             // Mỗi tab cao vừa phần của nó; đỉnh hộp cố định (48) nên hàng tab không xê dịch khi đổi tab.
             float h = tabs ? BattleDialogLayout.SettingsHeight(partTop + (_tab == 0 ? viewH : soundH) - check, check) : allH;
             float x = Mathf.Max(0, stageW - SettingsUi.Width - SettingsUi.Right);
-            float y = stageH - Mathf.Max(SettingsUi.MinY, stageH - SettingsUi.Top - h) - h;
+            float y = stageH - Mathf.Max(SettingsUi.MinY, stageH - SettingsUi.Top - h) - h + _buttonTop;
             Image frame = UiKit.Nine(root, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, x, y, SettingsUi.Width, h);
             frame.raycastTarget = true;
             _box = frame.rectTransform;

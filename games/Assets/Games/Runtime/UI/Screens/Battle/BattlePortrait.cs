@@ -91,5 +91,8 @@ namespace Games.UI.Screens
         public static int LabelTop(int h) => h - PortraitView.ButtonBottom - BattleLayoutSpec.Buttons.LabelLift;
 
         public static int SettingsX(int w) => w - PortraitView.SettingsRight;
+
+        /// <summary>Đỉnh nút cài đặt so với đỉnh vùng game: âm là lên phần chừa <paramref name="inset"/> cạnh tai thỏ; không chừa thì 0 như gốc.</summary>
+        public static int SettingsTop(float inset) => Math.Min(0, PortraitView.SettingsScreenTop - BattleGeometry.Round(inset));
     }
 }

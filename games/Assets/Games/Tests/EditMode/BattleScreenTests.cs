@@ -71,7 +71,7 @@ namespace Games.Tests
         }
 
         // docs/app/battle-screen.md#dòng-fps: nhãn FPS sqdo (con thẳng của stage) hiện cả trong trận. sqdo.a() 0x3824c14 (giả lập 05/12):
-        // ngang (10, 10) từ đáy như bản đồ; dọc thì HUD bản đồ sqlf.p ẩn khi đánh nên lên mép trên 53 (ảnh máy P-battle4).
+        // ngang (10, 10) từ đáy như bản đồ; dọc thì HUD bản đồ sqlf.p ẩn khi đánh nên lên mép trên (gốc 53, bản làm lại sát đỉnh).
         [TestCase(false)]
         [TestCase(true)]
         public void Battle_shows_the_fps_line_bottom_left_or_top_left_in_portrait(bool portrait)
@@ -100,7 +100,7 @@ namespace Games.Tests
         }
     }
 
-    /// <summary>Chỗ của dòng FPS (FpsPingLabel.Place): góc dưới trái, hay góc trên trái cách đỉnh 53 (sqdo.a() màn dọc khi sqlf.p ẩn).</summary>
+    /// <summary>Chỗ của dòng FPS (FpsPingLabel.Place): góc dưới trái, hay góc trên trái sát đỉnh (màn dọc khi HUD bản đồ ẩn; gốc 53, chủ game đổi 16/12).</summary>
     static class FpsLabelAssert
     {
         public static void At(UnityEngine.UI.Text text, bool top)
@@ -111,7 +111,7 @@ namespace Games.Tests
             {
                 Assert.AreEqual(new Vector2(0, 1), rt.anchorMin, "neo trên trái");
                 Assert.AreEqual(new Vector2(0, 1), rt.anchorMax);
-                Assert.AreEqual(new Vector2(10, -53) * k, rt.anchoredPosition, "sqdo.a(): (10, H − 48 − 5 − cao chữ) y lên");
+                Assert.AreEqual(new Vector2(10, -4) * k, rt.anchoredPosition, "sát đỉnh màn (gốc sqdo.a() 53)");
                 Assert.AreEqual(TextAnchor.UpperLeft, text.alignment);
             }
             else

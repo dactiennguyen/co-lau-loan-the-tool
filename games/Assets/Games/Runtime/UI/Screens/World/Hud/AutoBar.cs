@@ -30,6 +30,10 @@ namespace Games.UI.Screens
         /// <summary>Bản đồ và khu đang đứng, cho Tiếp tục (<c>sqb.resume()</c> so bản đồ).</summary>
         public Func<(int map, int zone)> Place;
         public Action OpenWindow;
+        /// <summary>Thanh của màn trận: màn dọc đặt ở đỉnh màn (<see cref="Spec.PortraitBattleDrop"/>), không nằm trên bàn ngọc.</summary>
+        public bool InBattle;
+        /// <summary>Tạm ẩn thanh (hộp khác đang chiếm chỗ).</summary>
+        public Func<bool> Hidden = () => false;
         /// <summary>Tự động mà thanh hiện; null: chưa nối, thanh ẩn.</summary>
         public AutoFarmController Farm;
 
@@ -69,7 +73,7 @@ namespace Games.UI.Screens
         public void Refresh()
         {
             AutoFarmController farm = Farm;
-            bool on = farm != null && farm.Active;
+            bool on = farm != null && farm.Active && !Hidden();
             if (_body.activeSelf != on) _body.SetActive(on);
             if (_hit.raycastTarget != on) _hit.raycastTarget = on;
             if (!on) return;
@@ -86,7 +90,8 @@ namespace Games.UI.Screens
                 _pill.sprite = UiKit.Sliced(go ? Spec.GoButton : Spec.StopButton, Spec.ButtonSlice);
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
-                if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
+                if (StageMode.Portrait && InBattle) UiKit.Put(_rt, Edge.T, x, FpsPingLabel.PortraitTop() + Spec.PortraitBattleDrop, w, Spec.Height);
+                else if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
                 else UiKit.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
                 Size(_bar.rectTransform, w);
                 UiKit.Put(_pill.rectTransform, Edge.TL, _splitX + Spec.PillDx, Spec.PillY, w - _splitX - Spec.PillDx - Spec.PillRight, Spec.PillHeight);

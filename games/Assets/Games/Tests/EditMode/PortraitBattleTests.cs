@@ -1,5 +1,8 @@
+using Games.UI;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
@@ -96,6 +99,29 @@ namespace Games.Tests
             Assert.AreEqual(980, BattlePortrait.ButtonTop(H));
             Assert.AreEqual(1030, BattlePortrait.LabelTop(H));
             Assert.AreEqual(448, BattlePortrait.SettingsX(W));
+        }
+
+        [Test]
+        public void Settings_button_goes_up_beside_the_notch()
+        {
+            Assert.AreEqual(0, BattlePortrait.SettingsTop(0), "không tai thỏ: góc trên phải như gốc");
+            Assert.AreEqual(0, BattlePortrait.SettingsTop(20), "phần chừa thấp hơn 30: giữ nguyên, không tụt xuống");
+            Assert.AreEqual(-47, BattlePortrait.SettingsTop(77), "iPhone 16 Pro: cách đỉnh màn 30");
+            // Lỗ camera Android 1080×2400, nút từ x 967 điểm ảnh, vùng an toàn tới y 2300.
+            Assert.IsTrue(StageSize.CutoutIn(new[] { new Rect(980, 2310, 70, 70) }, 967, 1080, 2300), "lỗ ở góc phải");
+            Assert.IsFalse(StageSize.CutoutIn(new[] { new Rect(505, 2310, 70, 70) }, 967, 1080, 2300), "lỗ ở giữa");
+            Assert.IsFalse(StageSize.CutoutIn(new Rect[0], 967, 1080, 2300));
+            Assert.IsFalse(StageSize.CutoutIn(new[] { new Rect(980, 2310, 70, 70) }, 0, 367, 2300), "lỗ ở góc phải không vướng dòng FPS bên trái");
+        }
+
+        [Test]
+        public void Fps_line_and_auto_bar_stack_at_the_top()
+        {
+            Assert.AreEqual(-14, FpsPingLabel.PortraitTop(77), "iPhone 16 Pro: dải hở ngay dưới Dynamic Island");
+            Assert.AreEqual(-14, FpsPingLabel.PortraitTop(58), "iPhone 11: tai thỏ 44–48 pt");
+            Assert.AreEqual(4, FpsPingLabel.PortraitTop(0), "không tai thỏ: sát đỉnh màn");
+            Assert.AreEqual(4, FpsPingLabel.PortraitTop(30), "phần chừa thấp: dưới phần chừa");
+            Assert.GreaterOrEqual(HudAutoBarSpec.PortraitBattleDrop, WorldHudSpec.Fps.height, "thanh tự động nằm dưới dòng FPS, không đè");
         }
     }
 }

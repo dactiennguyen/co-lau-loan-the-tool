@@ -696,7 +696,12 @@ chỗ. Giả lập 05/12 (`captures/portrait-2026-12-03/emu/battle/sqdo_a.py`, `
 | Màn dọc (`sqo.g`), nhóm HUD bản đồ `sqlf.p` hiện | (10, 10): đáy trái |
 | Màn dọc, `sqlf.p` ẩn (trong trận; lúc hộp đối đầu, [battle-transition](battle-transition.md)) | (10, H − `squ.e()` − 48 − 5 − cao chữ): mép trên cách đỉnh 53, dưới dải 18+ |
 
-Ảnh máy màn dọc `captures/portrait-2026-12-03/P-battle4-s.png` khớp (FPS ngay dưới dải 18+). Bản làm lại (05/12): `FpsPingLabel.Corner`
+Ảnh máy màn dọc `captures/portrait-2026-12-03/P-battle4-s.png` khớp (FPS ngay dưới dải 18+).
+
+**Bản làm lại khác gốc (người dùng chọn 16/12):** màn dọc không có dải 18+ nên dòng lên sát đỉnh: cách đỉnh 4, máy có tai thỏ thì −14 (dải hở ngay
+dưới tai thỏ, `FpsPingLabel.PortraitTop`); thanh tự động trong trận ở dưới nó 22. Màn Đăng nhập dọc giữ 53.
+
+Bản làm lại (05/12): `FpsPingLabel.Corner`
 dựng dòng này cho cả `WorldHud` và `BattleScreen` (nằm trên lớp trận, dưới thanh tự động và các hộp); `FpsPingLabel.Place` chọn góc:
 `WorldHudSpec.Fps` (đáy trái) hay `WorldHudSpec.FpsPortraitTop` (10, 53) khi màn dọc mà HUD ẩn (màn trận; `WorldHud.SetPlayVisible(false)`).
 Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleScreenTests.Battle_shows_the_fps_line_bottom_left_or_top_left_in_portrait`,

@@ -152,6 +152,8 @@ namespace Games.UI.Specs
             public const int ChatInset = 4;
             // sqad.layout3: settings l = (W − 52, H − 44) y up = top-right, 44 × 44.
             public const int SettingsRight = 52;
+            // Khác game gốc (chủ game 16/12): màn có tai thỏ thì nút lên cạnh tai thỏ, cách đỉnh màn 30 cho khỏi góc bo của máy.
+            public const int SettingsScreenTop = 30;
         }
 
         // docs/app/battle-screen.md#còn-mở-bố-cục
