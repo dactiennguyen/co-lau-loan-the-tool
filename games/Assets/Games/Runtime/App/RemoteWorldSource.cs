@@ -432,6 +432,8 @@ namespace Games
             if (c != null && !_ch.HideHat(c.hideHat)) c.hideHat = !c.hideHat;
         }
 
+        public string EndExpLock(HudState s) => _ch.EndEffect(Games.UI.Specs.HudEffectSpec.ExpLockKind) ? "" : Lost;
+
         public void HideCostume(HudState s, CharacterRecord c)
         {
             if (c == null) return;

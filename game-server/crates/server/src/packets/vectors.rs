@@ -151,6 +151,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
     let layouts = Layouts::builtin();
     let mut x2 = p.character.clone();
     x2.exp_x2_until = 1_000_000 + 3_600_000;
+    x2.exp_lock_until = 1_000_000 + 604_800_000;
     let mut no_layout = p.character.clone();
     no_layout.map = 999;
     // Cổng Luyện Ngục của dữ liệu thật: năm vòng xoáy và hai biển (hình 1 và 0 trong gói Map).
@@ -446,6 +447,12 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             "HideCostume",
             c2s::HIDE_COSTUME,
             character_client::hide_costume(true),
+        ),
+        (
+            "c2s",
+            "EndEffect",
+            c2s::END_EFFECT,
+            character_client::end_effect(2),
         ),
         (
             "s2c",

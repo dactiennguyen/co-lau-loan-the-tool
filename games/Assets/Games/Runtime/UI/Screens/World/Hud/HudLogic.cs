@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
 
@@ -82,8 +83,24 @@ namespace Games.UI.Screens
             static string N(long v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        /// <summary>Giờ còn lại viết đủ chữ, cho hộp mở từ ngôi sao ("6 ngày 23 giờ").</summary>
+        public static string EffectLeft(long ms)
+        {
+            long m = ms / HudEffectSpec.MsPerSecond / HudEffectSpec.SecondsPerMinute, h = m / HudEffectSpec.MinutesPerHour, d = h / HudEffectSpec.HoursPerDay;
+            m %= HudEffectSpec.MinutesPerHour;
+            h %= HudEffectSpec.HoursPerDay;
+            if (d > 0) return h > 0 ? L.F("hud.effect.time.days_hours", ("days", d), ("hours", h)) : L.F("hud.effect.time.days", ("days", d));
+            if (h > 0) return m > 0 ? L.F("hud.effect.time.hours_minutes", ("hours", h), ("minutes", m)) : L.F("hud.effect.time.hours", ("hours", h));
+            return m > 0 ? L.F("hud.effect.time.minutes", ("minutes", m)) : L.T("hud.effect.time.under_minute");
+        }
+
         // docs/app/hud-windows.md#ngôi-sao-x2-exp
-        public static string EffectArt(int kind) => kind == HudEffectSpec.X2ExpKind ? HudEffectSpec.X2ExpArt : null;
+        public static string EffectArt(int kind) => kind switch
+        {
+            HudEffectSpec.X2ExpKind => HudEffectSpec.X2ExpArt,
+            HudEffectSpec.ExpLockKind => HudEffectSpec.ExpLockArt,
+            _ => null,
+        };
     }
 
     // docs/app/hud-windows.md#ngôi-sao-x2-exp

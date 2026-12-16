@@ -353,6 +353,7 @@ function StatsTab({ d }: { d: PlayerDetail }) {
           <Typography.Text type="secondary">
             Điểm tiềm năng chưa cộng: {c.points} · điểm kỹ năng: {c.skillPoints}
             {c.expX2Until > Date.now() ? ` · x2 EXP tới ${formatTime(c.expX2Until)}` : ''}
+            {c.expLockUntil > Date.now() ? ` · khoá EXP tới ${formatTime(c.expLockUntil)}` : ''}
           </Typography.Text>
           <Table
             rowKey="n"

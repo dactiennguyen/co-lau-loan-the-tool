@@ -49,6 +49,16 @@ namespace Games.Dev
         public string UpgradeSkill(HudState s, int skill, int amount) => MockSkills.Upgrade(s, skill, amount);
         public void OpenedPanel(int panel) { }
         public void HideHat(CharacterRecord c) { }
+        public string EndExpLock(HudState s)
+        {
+            long now = GameClock.UtcNowMs;
+            var left = new System.Collections.Generic.List<EffectState.TimedEffect>();
+            foreach (EffectState.TimedEffect e in s.Effects.Active)
+                if (e.Kind != Games.UI.Specs.HudEffectSpec.ExpLockKind)
+                    left.Add(new EffectState.TimedEffect { Kind = e.Kind, MsLeft = s.Effects.Left(e, now) });
+            s.Effects.Set(left);
+            return "";
+        }
         public void HideCostume(HudState s, CharacterRecord c) => MockWorld.Dress(s, c);
         public string Sell(HudState s, int slot, int quantity, long price, int currency) => MockWorld.Sell(s, slot, quantity, price, currency);
         public void OpenTitles(HudState s) { }

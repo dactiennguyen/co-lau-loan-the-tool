@@ -268,6 +268,8 @@ namespace Games.Core.Character
         /// <summary>TitleWear (C2S 244): <c>u16 danh hiệu</c>, 0 = Tháo.</summary>
         public static byte[] TitleWear(int title) => new PacketWriter().U16(title).ToArray();
 
+        /// <summary>EndEffect (C2S 30): <c>u8 loại</c>.</summary>
+        public static byte[] EndEffect(int kind) => new PacketWriter().U8(kind).ToArray();
         /// <summary>HideHat (C2S 25): <c>u8 ẩn</c>.</summary>
         public static byte[] HideHat(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
 

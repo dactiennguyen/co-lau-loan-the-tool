@@ -93,6 +93,7 @@ impl Catalog {
                 v(&at, "use.hp", e.hp);
                 v(&at, "use.mp", e.mp);
                 v(&at, "use.exp_hours", e.exp_hours);
+                v(&at, "use.exp_lock_days", e.exp_lock_days);
             }
             if let Some(e) = &it.equip {
                 for (what, n) in [

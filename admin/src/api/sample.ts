@@ -249,6 +249,7 @@ const detail = (id: number): PlayerDetail => {
       points: 3,
       skillPoints: 1,
       expX2Until: 0,
+      expLockUntil: 0,
       fame: 1_234,
       goldBar: 4_180 + (r.id % 7) * 815,
       title: 726,

@@ -112,7 +112,7 @@ namespace Games.Core.Character
         }
     }
 
-    /// <summary>Hiệu ứng có hạn giờ (gói Effects): loại (1 x2 EXP), phần trăm, ms còn lại.</summary>
+    /// <summary>Hiệu ứng có hạn giờ (gói Effects): loại (1 x2 EXP, 2 khoá EXP), phần trăm, ms còn lại.</summary>
     public readonly struct EffectRow
     {
         public readonly int Kind, Percent;

@@ -51,6 +51,9 @@ namespace Games
         /// <summary>Ô Ẩn Cải Trang của Bản thân vừa đổi (<see cref="CharacterRecord.hideCostume"/> đã đổi trên máy): gửi server, vẽ lại
         /// <see cref="CharacterRecord.costume"/>.</summary>
         void HideCostume(HudState s, CharacterRecord c);
+        /// <summary>Gỡ sớm khoá EXP của Ẩn Binh Phù. Online gửi server, ngôi sao mất khi gói Effects về; Offline bỏ ngay. Trả lời báo
+        /// lỗi, rỗng khi không có.</summary>
+        string EndExpLock(HudState s);
         /// <summary>Đăng bán lên Chợ trời; <paramref name="currency"/> là tiền của giá (<see cref="Games.Core.Market.MarketCurrency"/>).</summary>
         string Sell(HudState s, int slot, int quantity, long price, int currency);
         /// <summary>Sổ danh hiệu sắp mở: Online tính lại hạn còn lại theo giờ máy chủ và xin sổ mới (gói về thì HUD vẽ lại);

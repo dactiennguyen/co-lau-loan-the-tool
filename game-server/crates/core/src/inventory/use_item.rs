@@ -1,8 +1,8 @@
-//! Dùng vật phẩm trong túi ngoài trận: mở rộng túi, tẩy điểm, giờ tự động, x2 EXP, hồi HP. docs/rules/items.md
+//! Dùng vật phẩm trong túi ngoài trận: mở rộng túi, tẩy điểm, giờ tự động, x2 EXP, khoá EXP, hồi HP. docs/rules/items.md
 
 use super::{reset_points, reset_skills, InventoryError, InventoryNotice};
 use crate::action::{CommonError, GameError, Outcome};
-use crate::common::time::{hours_minutes, HOUR_MS};
+use crate::common::time::{hours_minutes, DAY_MS, HOUR_MS};
 use crate::data::Catalog;
 use crate::items;
 use crate::model::{Character, Player};
@@ -10,6 +10,23 @@ use crate::stats;
 
 pub fn exp_x2_left(c: &Character, now: u64) -> u64 {
     c.exp_x2_until.saturating_sub(now)
+}
+
+/// ms còn khoá EXP (Ẩn Binh Phù); 0 là không khoá.
+pub fn exp_lock_left(c: &Character, now: u64) -> u64 {
+    c.exp_lock_until.saturating_sub(now)
+}
+
+/// Gỡ sớm khoá EXP: phần còn lại mất, không trả món. Vừa hết giờ đúng lúc bấm thì không có gì để gỡ, không báo lỗi.
+pub fn end_exp_lock(p: &mut Player, now: u64, out: &mut Outcome) -> Result<(), GameError> {
+    if exp_lock_left(&p.character, now) == 0 {
+        return Ok(());
+    }
+    p.character.exp_lock_until = 0;
+    out.notices.push(InventoryNotice::ExpUnlocked);
+    out.effects_changed = true;
+    out.character_changed = true;
+    Ok(())
 }
 
 pub fn use_item(
@@ -97,6 +114,22 @@ pub fn use_item_at(
             left: crate::auto::clock_text(left),
         });
         out.auto_changed = true;
+        return consume(p, slot, out);
+    }
+    if effect.exp_lock_days > 0 {
+        let c = &mut p.character;
+        c.exp_lock_until = c
+            .exp_lock_until
+            .max(now)
+            .saturating_add(effect.exp_lock_days as u64 * DAY_MS);
+        let left = exp_lock_left(c, now);
+        out.notices.push(InventoryNotice::ExpLocked {
+            item: def.name.clone(),
+            days: left / DAY_MS,
+            hours: left % DAY_MS / HOUR_MS,
+        });
+        out.effects_changed = true;
+        out.character_changed = true;
         return consume(p, slot, out);
     }
     let mut used = false;

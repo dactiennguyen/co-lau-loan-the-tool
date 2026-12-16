@@ -659,6 +659,8 @@ pub struct CharacterOut {
     pub points: u32,
     pub skill_points: u32,
     pub exp_x2_until: u64,
+    /// Ẩn Binh Phù: không nhận EXP khi đánh tới lúc này (ms Unix), 0 là không khoá.
+    pub exp_lock_until: u64,
     /// Danh vọng (docs/rules/arena.md#danh-vọng).
     pub fame: u32,
     /// Danh hiệu đang đeo (mã vật phẩm, 0 = không đeo) và tên; còn tác dụng khi `titleUntil` > giờ máy chủ.
@@ -817,6 +819,7 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
             points: c.points,
             skill_points: c.skill_points,
             exp_x2_until: c.exp_x2_until,
+            exp_lock_until: c.exp_lock_until,
             fame: c.fame,
             title: c.title,
             title_name: if c.title != 0 {

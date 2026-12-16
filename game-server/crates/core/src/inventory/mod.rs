@@ -28,7 +28,7 @@ pub use messages::{InventoryError, InventoryNotice, PointStat};
 pub use points::{add_points, reset_points};
 pub use skills::{learn_skill, reset_skills};
 pub use trade::{sell, shop_near};
-pub use use_item::{exp_x2_left, use_item, use_item_at};
+pub use use_item::{end_exp_lock, exp_lock_left, exp_x2_left, use_item, use_item_at};
 
 #[cfg(test)]
 mod tests;

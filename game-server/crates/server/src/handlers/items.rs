@@ -1,5 +1,6 @@
 //! Túi đồ, trang bị, điểm, kỹ năng, bán cho NPC, sửa, vứt, sắp xếp túi (`docs/rules/items.md`).
 
+use crate::packets::character::EFFECT_EXP_LOCK;
 use crate::prelude::*;
 use game_core::data::Panel;
 use game_core::events::{self as game_events, GameEvent};
@@ -145,6 +146,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             plain(w, shared, conn, peer, |_, p, out| {
                 game_core::costume::hide(p, hide == 1, out)
+            })
+            .await?;
+        }
+        c2s::END_EFFECT => {
+            if rd.u8() != Some(EFFECT_EXP_LOCK) || !rd.done() {
+                return bad_layout(w, "EndEffect").await;
+            }
+            plain(w, shared, conn, peer, |_, p, out| {
+                inventory::end_exp_lock(p, (shared.clock)(), out)
             })
             .await?;
         }

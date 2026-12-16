@@ -962,6 +962,20 @@
       "events": "Sự kiện",
       "welfare": "Phúc lợi"
     },
+    "effect": {
+      "close": "Đóng",
+      "lock_body": "Đang khóa kinh nghiệm, còn {left}.\nGỡ bỏ thì đánh quái nhận kinh nghiệm bình thường, thời gian còn lại sẽ mất.",
+      "lock_remove": "Gỡ bỏ",
+      "time": {
+        "days": "{days} ngày",
+        "days_hours": "{days} ngày {hours} giờ",
+        "hours": "{hours} giờ",
+        "hours_minutes": "{hours} giờ {minutes} phút",
+        "minutes": "{minutes} phút",
+        "under_minute": "dưới 1 phút"
+      },
+      "x2_body": "Đang nhận gấp đôi kinh nghiệm, còn {left}."
+    },
     "logout": {
       "ask": "Bạn có muốn đăng xuất không?"
     },

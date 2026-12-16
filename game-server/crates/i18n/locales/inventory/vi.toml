@@ -42,6 +42,8 @@ points_reset = "Đã dùng %{item}: nhận lại %{points} điểm tiềm năng"
 skills_reset = "Đã dùng %{item}: nhận lại %{points} điểm kỹ năng"
 auto_time = "Đã dùng %{item}: giờ tự động còn %{left}"
 exp_x2 = "Đã dùng %{item}: x2 EXP còn %{hours} giờ %{minutes} phút"
+exp_locked = "Đã dùng %{item}: không nhận kinh nghiệm khi đánh, còn %{days} ngày %{hours} giờ"
+exp_unlocked = "Đã gỡ khóa kinh nghiệm: đánh lại nhận kinh nghiệm như thường"
 title_worn = "Đã dùng %{item}: đeo danh hiệu %{title}, còn %{days} ngày"
 # Danh hiệu cũ không mất: ở lại trong Sổ danh hiệu với hạn của nó (docs/rules/arena.md#danh-hiệu).
 title_switched = "Đã dùng %{item}: đeo danh hiệu %{title}, còn %{days} ngày; danh hiệu %{before} vẫn ở trong Sổ danh hiệu"

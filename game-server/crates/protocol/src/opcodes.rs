@@ -46,6 +46,10 @@ pub mod c2s {
     /// trận". Server gửi BattleChat cho đối thủ và người xem, không gửi lại người nói; câu bị từ chối thì người nói nhận
     /// BattleChat mã 0. Gói thêm, không tăng giao thức.
     pub const BATTLE_CHAT: u16 = 28;
+    /// Bỏ sớm một hiệu ứng có hạn giờ (bấm ngôi sao dưới khung nhân vật, `docs/rules/items.md#khoá-exp`): `u8 loại` như gói
+    /// Effects, hiện chỉ 2 (khoá EXP của Ẩn Binh Phù). Trả Effects và Notice. Client chỉ gửi khi đang thấy hiệu ứng đó, mà
+    /// server cũ không có, nên không tăng giao thức.
+    pub const END_EFFECT: u16 = 30;
     pub const REPAIR: u16 = 40;
     pub const DROP_ITEM: u16 = 41;
     pub const SORT_BAG: u16 = 42;

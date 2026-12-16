@@ -66,7 +66,7 @@ namespace Games.UI.Screens
     /// <summary>Hiệu ứng có hạn giờ (ngôi sao "x2" dưới khung nhân vật).</summary>
     public sealed class EffectState
     {
-        /// <summary>Hiệu ứng có hạn giờ: loại (1 x2 EXP) và ms còn lại lúc nhận gói.</summary>
+        /// <summary>Hiệu ứng có hạn giờ: loại (1 x2 EXP, 2 khoá EXP của Ẩn Binh Phù) và ms còn lại lúc nhận gói.</summary>
         public sealed class TimedEffect
         {
             public int Kind;
@@ -74,19 +74,24 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Danh sách hiệu ứng của gói gần nhất (Online: Effects). Như <c>sqcc.aj</c> của game gốc: giữ ms còn lại lúc
-        /// nhận, không trừ dần.</summary>
+        /// nhận, không trừ dần; giờ còn lại thật là <see cref="Left"/>.</summary>
         public readonly List<TimedEffect> Active = new List<TimedEffect>();
 
         /// <summary>Tăng mỗi khi có danh sách hiệu ứng mới (gói mới); HUD dựng lại ngôi sao khi số này đổi.</summary>
         public int Version;
 
         internal object From;
+        long _setAtMs;
+
+        /// <summary>ms còn lại thật của <paramref name="e"/> lúc <paramref name="nowMs"/>; không xuống dưới 0.</summary>
+        public long Left(TimedEffect e, long nowMs) => System.Math.Max(0, e.MsLeft - (nowMs - _setAtMs));
 
         /// <summary>Thay danh sách hiệu ứng (một gói mới): HUD dựng lại ngôi sao với giờ mới.</summary>
         public void Set(IEnumerable<TimedEffect> effects)
         {
             Active.Clear();
             if (effects != null) Active.AddRange(effects);
+            _setAtMs = GameClock.UtcNowMs;
             Version++;
         }
     }

@@ -144,19 +144,31 @@ pub(crate) fn bag_slots_body(cat: &Catalog, slots: &[(u8, Option<BagItem>)]) -> 
 
 /// Như `"ef7"` (tỉ lệ 200000) trong đuôi `s2c/9` của game gốc; giờ trôi cả lúc offline.
 pub(crate) fn effects_body(c: &Character, now: u64) -> Vec<u8> {
-    x2_effects_body(inventory::exp_x2_left(c, now))
+    timed_effects_body(
+        inventory::exp_x2_left(c, now),
+        inventory::exp_lock_left(c, now),
+    )
 }
 
-/// Danh sách Effects khi x2 EXP còn `left` ms; 0 là danh sách rỗng (hết giờ giữa phiên: `handlers::effects`).
-pub(crate) fn x2_effects_body(left: u64) -> Vec<u8> {
-    if left == 0 {
-        return vec![0];
-    }
-    Writer::new()
-        .u8(1)
-        .u8(1)
-        .u16((inventory::EXP_X2 * 100) as u16)
-        .u64(left)
+/// Loại hiệu ứng trong gói Effects (README, opcode 40). Client cũ bỏ qua loại chưa biết.
+const EFFECT_X2_EXP: u8 = 1;
+pub(crate) const EFFECT_EXP_LOCK: u8 = 2;
+
+/// Danh sách Effects khi x2 EXP còn `x2` ms và khoá EXP (Ẩn Binh Phù) còn `lock` ms; 0 là không có mục đó (hết giờ giữa
+/// phiên: `handlers::effects`).
+pub(crate) fn timed_effects_body(x2: u64, lock: u64) -> Vec<u8> {
+    let rows: Vec<(u8, u16, u64)> = [
+        (EFFECT_X2_EXP, (inventory::EXP_X2 * 100) as u16, x2),
+        (EFFECT_EXP_LOCK, 0, lock),
+    ]
+    .into_iter()
+    .filter(|&(_, _, left)| left > 0)
+    .collect();
+    rows.iter()
+        .fold(
+            Writer::new().u8(rows.len() as u8),
+            |w, &(kind, percent, left)| w.u8(kind).u16(percent).u64(left),
+        )
         .into_bytes()
 }
 
@@ -373,6 +385,11 @@ pub mod client {
 
     pub fn hide_hat(hide: bool) -> Vec<u8> {
         vec![hide as u8]
+    }
+
+    /// EndEffect: `u8 loại` (2 khoá EXP).
+    pub fn end_effect(kind: u8) -> Vec<u8> {
+        vec![kind]
     }
 
     pub fn drop_item(slot: u8) -> Vec<u8> {

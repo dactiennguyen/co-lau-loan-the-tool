@@ -24393,6 +24393,7 @@
           "points",
           "skillPoints",
           "expX2Until",
+          "expLockUntil",
           "fame",
           "title",
           "titleName",
@@ -24413,6 +24414,12 @@
           "exp": {
             "type": "integer",
             "format": "int64",
+            "minimum": 0
+          },
+          "expLockUntil": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Ẩn Binh Phù: không nhận EXP khi đánh tới lúc này (ms Unix), 0 là không khoá.",
             "minimum": 0
           },
           "expToNext": {

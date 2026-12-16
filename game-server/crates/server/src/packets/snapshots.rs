@@ -82,6 +82,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         alloc: [4, 3, 2, 1],
         skill_points: 2,
         exp_x2_until: 0,
+        exp_lock_until: 0,
         bag_extra: 0,
         hide_hat: false,
         keep_spot: false,

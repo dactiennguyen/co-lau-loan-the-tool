@@ -1,6 +1,6 @@
 use super::*;
 use crate::action::{CommonError, GameError, Notice, Outcome};
-use crate::common::time::HOUR_MS;
+use crate::common::time::{DAY_MS, HOUR_MS};
 use crate::data::{Catalog, EquipSlot};
 use crate::items::{self, starter_bag};
 use crate::model::{BagItem, Character, Equipped, Player};
@@ -299,6 +299,58 @@ fn exp_x2_lasts_24_hours_and_stacks() {
     let slot = p.bag.iter().find(|b| b.item_id == 7).unwrap().slot;
     use_item_at(&cat, &mut p, slot, t1, &mut Outcome::default()).unwrap();
     assert_eq!(exp_x2_left(&p.character, t1), 24 * HOUR_MS);
+}
+
+/// Ẩn Binh Phù (docs/rules/items.md#khoá-exp): 7, 30 ngày từ lúc dùng, dùng thêm thì cộng dồn, hết hạn thì tính lại từ đầu.
+#[test]
+fn exp_lock_charms_run_for_days_and_stack() {
+    let cat = Catalog::builtin();
+    let mut p = player(&cat);
+    items::add(&cat, &mut p.bag, items::BAG_CAPACITY, &[(731, 2), (732, 1)]);
+    let slot = |p: &Player, id| p.bag.iter().find(|b| b.item_id == id).unwrap().slot;
+    let t0 = 1_795_297_931_886;
+    let mut out = Outcome::default();
+    let s7 = slot(&p, 731);
+    use_item_at(&cat, &mut p, s7, t0, &mut out).unwrap();
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::ExpLocked {
+            item: "Ẩn Binh Phù (7 ngày)".into(),
+            days: 7,
+            hours: 0
+        })]
+    );
+    assert!(out.effects_changed && out.bag_changed && out.character_changed);
+    assert_eq!(exp_lock_left(&p.character, t0), 7 * DAY_MS);
+    assert_eq!(p.character.exp_x2_until, 0, "không đụng x2 EXP");
+    // Một ngày một giờ sau dùng loại 30 ngày: còn 5 ngày 23 giờ + 30 ngày.
+    let t1 = t0 + DAY_MS + HOUR_MS;
+    let mut out = Outcome::default();
+    let s30 = slot(&p, 732);
+    use_item_at(&cat, &mut p, s30, t1, &mut out).unwrap();
+    assert_eq!(
+        out.notices,
+        [Notice::from(N::ExpLocked {
+            item: "Ẩn Binh Phù (30 ngày)".into(),
+            days: 35,
+            hours: 23
+        })]
+    );
+    let t2 = t0 + 100 * DAY_MS;
+    assert_eq!(exp_lock_left(&p.character, t2), 0, "đã hết hạn");
+    use_item_at(&cat, &mut p, s7, t2, &mut Outcome::default()).unwrap();
+    assert_eq!(exp_lock_left(&p.character, t2), 7 * DAY_MS);
+    assert_eq!(items::count(&p.bag, 731) + items::count(&p.bag, 732), 0);
+
+    // Gỡ sớm: hết khoá ngay, không trả món; gỡ lần nữa thì không có gì đổi.
+    let mut out = Outcome::default();
+    end_exp_lock(&mut p, t2 + 1, &mut out).unwrap();
+    assert_eq!(out.notices, [Notice::from(N::ExpUnlocked)]);
+    assert!(out.effects_changed && out.character_changed && !out.bag_changed);
+    assert_eq!(p.character.exp_lock_until, 0);
+    let mut out = Outcome::default();
+    end_exp_lock(&mut p, t2 + 2, &mut out).unwrap();
+    assert!(out.notices.is_empty() && !out.effects_changed);
 }
 
 #[test]

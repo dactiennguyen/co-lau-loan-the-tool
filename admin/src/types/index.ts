@@ -196,6 +196,8 @@ export interface Character {
   points: number;
   skillPoints: number;
   expX2Until: number;
+  /** Ẩn Binh Phù: không nhận EXP khi đánh tới lúc này (ms Unix), 0 là không khoá. */
+  expLockUntil: number;
   /** Danh vọng (Đấu Trường: thưởng ngày, thưởng tuần). */
   fame: number;
   /** Điểm đang có trên Thanh vàng của nhân vật (khoá `gold_bar`); chỉ xem, không sửa ở đây. */

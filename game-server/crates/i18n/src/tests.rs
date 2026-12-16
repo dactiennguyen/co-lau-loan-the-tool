@@ -577,6 +577,18 @@ fn texts_unchanged() {
             "Đã dùng Tăng Kinh Nghiệm: x2 EXP còn 24 giờ 00 phút",
         ),
         (
+            Box::new(N::ExpLocked {
+                item: s("Ẩn Binh Phù (7 ngày)"),
+                days: 7,
+                hours: 0,
+            }),
+            "Đã dùng Ẩn Binh Phù (7 ngày): không nhận kinh nghiệm khi đánh, còn 7 ngày 0 giờ",
+        ),
+        (
+            Box::new(N::ExpUnlocked),
+            "Đã gỡ khóa kinh nghiệm: đánh lại nhận kinh nghiệm như thường",
+        ),
+        (
             Box::new(N::Healed {
                 item: s("Bình máu nhỏ"),
                 hp: 50,

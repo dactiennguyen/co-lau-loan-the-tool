@@ -161,6 +161,8 @@ namespace Games.Core.Character
         public bool LearnSkill(int skill) => _send(Opcodes.C2S.LearnSkill, CharacterMessages.LearnSkill(skill));
         public bool OpenPanel(int panel) => _send(Opcodes.C2S.OpenPanel, CharacterMessages.OpenPanel(panel));
         public bool HideHat(bool hide) => _send(Opcodes.C2S.HideHat, CharacterMessages.HideHat(hide));
+        /// <summary>Gỡ sớm hiệu ứng <paramref name="kind"/>; kết quả về bằng Notice và Effects.</summary>
+        public bool EndEffect(int kind) => _send(Opcodes.C2S.EndEffect, CharacterMessages.EndEffect(kind));
         /// <summary>Ẩn Cải Trang; không gửi khi phiên này chưa nhận gói Costume (server cũ không biết gói này).</summary>
         public bool HideCostume(bool hide) => Costume != null && _send(Opcodes.C2S.HideCostume, CharacterMessages.HideCostume(hide));
         /// <summary>Xin Sổ danh hiệu; trả lời là gói Titles (<see cref="Titles"/>, <see cref="Changed"/>).</summary>

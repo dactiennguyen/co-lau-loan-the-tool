@@ -144,6 +144,10 @@ pub fn apply_result_scaled(
             r.exp = (r.exp as u128 * exp_permille as u128 / PERMILLE as u128).min(u64::MAX as u128)
                 as u64;
         }
+        // Ẩn Binh Phù: bỏ hết EXP của trận (cả sao EXP), Xu, đồ rơi, nhiệm vụ vẫn như thường (docs/rules/items.md#khoá-exp).
+        if inventory::exp_lock_left(c, now) > 0 {
+            r.exp = 0;
+        }
         r.xu = mob.xu;
         r.gold_bar = gold_bar::points(&cat.gold_bar, b.gold);
         // Xu và điểm thanh vàng của quái Luyện Ngục (theo bản đồ của spawn như EXP), docs/rules/luyen-nguc.md#xu.

@@ -16,7 +16,7 @@ namespace Games.EditorTools
         /// của Hoàn Linh Dược (chưa có ảnh máy). shop-14 = captures/arena-2026-12-04/cua-hang-loi-dai.png (Cửa hàng Lôi Đài, chưa
         /// chọn, 0 Lệnh bài); shop-14-pick: chọn dòng 2/3, 12 Lệnh bài; shop-14-sold: chọn dòng hết lượt 0/1 (chưa có ảnh máy).
         /// </summary>
-        public static readonly string[] ShopScreens = { "shop-6", "shop-6-pick", "shop-1-pick", "shop-6-ask", "shop-14", "shop-14-pick", "shop-14-sold" };
+        public static readonly string[] ShopScreens = { "shop-6", "shop-6-pick", "shop-1-pick", "shop-6-ask", "shop-14", "shop-14-pick", "shop-14-sold", "shop-8-charm" };
 
         static async Task<bool> ShopAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -39,7 +39,19 @@ namespace Games.EditorTools
             }
             ShopList list = MockShopSource.List(npc);
             if (list == null) throw new ArgumentException("Không có cửa hàng giả cho NPC " + npc);
-            int row0 = sold ? list.Find(shop).Rows.FindIndex(r => ShopRules.SoldOut(r)) : pick || ask ? 0 : -1;
+            bool charm = Array.IndexOf(parts, "charm") >= 0;
+            if (charm)
+            {
+                // Ẩn Binh Phù 7, 30 ngày (731, 732): chủ game tự thêm vào Cửa hàng [Ken] trong admin, dữ liệu giả không có sẵn.
+                s.Money.Luong = 120;
+                ulong[] price = { 5, 15 };
+                for (int i = 0; i < price.Length; i++)
+                    list.Find(shop).Rows.Insert(i, new ShopRow
+                    {
+                        Slot = (uint)(9000 + i), ItemId = (uint)(731 + i), Name = Games.UI.ItemArt.Catalog.Name(731 + i), Currency = ShopCurrency.Luong, Price = price[i],
+                    });
+            }
+            int row0 = sold ? list.Find(shop).Rows.FindIndex(r => ShopRules.SoldOut(r)) : pick || ask || charm ? 0 : -1;
             hud.ShowShop(list, shop, (t, r, q) => null, row0);
             if (ask)
             {

@@ -85,7 +85,12 @@ namespace Games.Tests
                 CollectionAssert.AreEqual(new[] { new Vector2(88, -78) * HudStageSpec.Scale, new Vector2(88 + 32, -78) * HudStageSpec.Scale }, at,
                     "ô sau cách 32");
 
-                hud.State.Effects.Set(new[] { new EffectState.TimedEffect { Kind = 2, MsLeft = 5_000 } });
+                var locked = new EffectState.TimedEffect { Kind = HudEffectSpec.ExpLockKind, MsLeft = 604_800_000 };
+                hud.State.Effects.Set(new[] { X2(60_000), locked });
+                hud.Refresh();
+                Assert.AreEqual(("60s", "7d"), (hud.Effects.TextAt(0), hud.Effects.TextAt(1)), "Ẩn Binh Phù đứng cạnh sao x2");
+
+                hud.State.Effects.Set(new[] { new EffectState.TimedEffect { Kind = 99, MsLeft = 5_000 } });
                 hud.Refresh();
                 Assert.AreEqual(0, hud.Effects.Count, "loại chưa có ảnh: không vẽ");
 
@@ -96,9 +101,9 @@ namespace Games.Tests
             });
         }
 
-        // Như game gốc: gói mới dựng lại với giờ mới; vào bản đồ (sqir.J) dựng lại từ ms đã lưu lúc nhận gói, không trừ phần đã trôi.
+        // Gói mới dựng lại với giờ mới. Vào bản đồ dựng lại với giờ còn lại thật (game gốc, sqir.J, lấy lại ms lúc nhận gói: giờ nhảy lùi).
         [Test]
-        public void Refresh_keeps_the_countdown_and_map_entry_rebuilds_from_the_stored_ms()
+        public void Refresh_and_map_entry_keep_the_countdown()
         {
             GameClock.Freeze(0, Start);
             WithHud((hud, root) =>
@@ -112,7 +117,49 @@ namespace Games.Tests
                 hud.Refresh();
                 Assert.AreEqual("60s", hud.Effects.TextAt(0), "Refresh không có gói mới: giữ đồng hồ");
                 hud.Show(null, null);
-                Assert.AreEqual("1m", hud.Effects.TextAt(0), "vào bản đồ: dựng lại từ ms của gói");
+                Assert.AreEqual("60s", hud.Effects.TextAt(0), "vào bản đồ: giờ đã trôi vẫn trừ");
+            });
+        }
+
+        [TestCase(604_800_000L, "7 ngày")]
+        [TestCase(86_400_000L, "1 ngày")]
+        [TestCase(7_200_000L, "2 giờ")]
+        [TestCase(601_200_000L, "6 ngày 23 giờ")]
+        [TestCase(13_257_567L, "3 giờ 40 phút")]
+        [TestCase(3_599_999L, "59 phút")]
+        [TestCase(59_999L, "dưới 1 phút")]
+        [TestCase(0L, "dưới 1 phút")]
+        public void Time_left_in_the_dialog_is_spelled_out(long ms, string text)
+        {
+            Assert.AreEqual(text, HudLogic.EffectLeft(ms));
+        }
+
+        // Bấm ngôi sao: x2 chỉ báo giờ; khoá EXP có thêm nút Gỡ bỏ.
+        [Test]
+        public void Tapping_a_star_shows_the_time_and_only_the_lock_can_be_removed()
+        {
+            GameClock.Freeze(0, Start);
+            WithHud((hud, root) =>
+            {
+                hud.State.Effects.Set(new[] { X2(13_257_567), new EffectState.TimedEffect { Kind = HudEffectSpec.ExpLockKind, MsLeft = 604_800_000 } });
+                hud.Refresh();
+                GameClock.Freeze(0, Start + 3_600_000);
+                var taps = new List<Button>();
+                foreach (Transform c in hud.Effects.Root)
+                    if (c.name == "Tap") taps.Add(c.GetComponent<Button>());
+                Assert.AreEqual(2, taps.Count);
+                string Dialogs()
+                {
+                    var all = new List<string>();
+                    foreach (Text t in root.parent.GetComponentsInChildren<Text>()) all.Add(t.text);
+                    return string.Join("|", all);
+                }
+                taps[0].onClick.Invoke();
+                StringAssert.Contains("còn 2 giờ 40 phút", Dialogs());
+                StringAssert.DoesNotContain("Gỡ bỏ", Dialogs());
+                taps[1].onClick.Invoke();
+                StringAssert.Contains("còn 6 ngày 23 giờ", Dialogs());
+                StringAssert.Contains("Gỡ bỏ", Dialogs());
             });
         }
 

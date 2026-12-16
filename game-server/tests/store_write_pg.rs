@@ -103,6 +103,13 @@ async fn only_changed_rows_are_written_and_read_back() {
         ]
     );
 
+    // Hạn khoá EXP (Ẩn Binh Phù) có cột riêng.
+    let p = write(&store, id, |p| {
+        p.character.exp_lock_until = 1_900_000_000_000
+    })
+    .await;
+    assert_eq!(p.character.exp_lock_until, 1_900_000_000_000);
+
     // Mặc món ở ô 1 (bỏ khỏi túi), xoá ô 40, học hai kỹ năng.
     let sword = Equipped {
         slot: 0,

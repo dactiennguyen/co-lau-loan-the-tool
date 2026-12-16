@@ -352,7 +352,7 @@ kiểm như lúc khởi động.
 
 - Chỉ món có `use`; hồi tới mức tối đa, HP đã đầy thì báo "HP đã đầy" và không mất bình.
 - Bình nội lực chỉ dùng trong trận (nội lực không giữ qua trận); Tăng Kinh Nghiệm, Túi vải (`use = { bag_level = k }`),
-  Tẩy Tủy Đan (`reset_points = true`), Tẩy Kinh Đan (`reset_skills = true`) chỉ ngoài trận. Mỗi món tối đa một công
+  Ẩn Binh Phù (`use = { exp_lock_days = N }`), Tẩy Tủy Đan (`reset_points = true`), Tẩy Kinh Đan (`reset_skills = true`) chỉ ngoài trận. Mỗi món tối đa một công
   dụng riêng, không đi cùng hồi máu (server kiểm lúc khởi động). Tẩy điểm: [characters.md](characters.md#tẩy-điểm).
 - Trong trận: ở lượt mình, dùng xong mất lượt.
 
@@ -377,16 +377,36 @@ lấy 10000 + mã game. Lái Buôn bán chúng ở Dược phẩm. Số đo ở
   nhật ký của app với game gốc).
 - [Hết giờ giữa phiên](#hết-giờ-giữa-phiên): server gửi lại Effects rỗng.
 
+<a id="khoá-exp"></a>
+
+### Khoá EXP (Ẩn Binh Phù)
+
+Ẩn Binh Phù 7 ngày (731) và 30 ngày (732): không nhận kinh nghiệm khi đánh, để giữ cấp mà farm. Game gốc có món và giá [Đo],
+công dụng theo mô tả món [Mô tả game], chưa đo gói nào.
+
+- `characters.exp_lock_until` (ms Unix), dùng thêm thì `max(hết hạn, bây giờ) + N ngày`; giờ trôi cả lúc offline. Notice "Đã dùng Ẩn Binh Phù (7 ngày): không nhận kinh nghiệm khi đánh, còn 7 ngày 0 giờ".
+- Thắng trận khi còn khoá: EXP của trận là 0, cả sao EXP, x2 và sự kiện. Xu, điểm thanh vàng, đồ rơi, nhiệm vụ như thường;
+  x2 EXP đang chạy vẫn trôi giờ. Thua trận vẫn mất EXP như thường [project đặt].
+- EXP không do đánh (thưởng nhiệm vụ, nhiệm vụ ngày) vẫn nhận, nên vẫn có thể lên cấp [project đặt: mô tả chỉ ghi "khi đánh"].
+- Gói Effects loại 2 (phần trăm 0): client vẽ ngôi sao lá có ổ khoá (`ui/fx_exp_lock`, không số) cạnh ngôi sao x2 dưới khung nhân vật, kèm giờ còn lại ("7d"). Client cũ bỏ qua loại chưa biết.
+- Gỡ sớm (chủ game chọn 16/12; mô tả của game gốc ghi "Không thể huỷ sớm"): bấm ngôi sao có ổ khoá dưới khung nhân vật, hộp hỏi hiện
+  giờ còn lại và nút Gỡ bỏ, client gửi `c2s/30 EndEffect u8 2` → `exp_lock_until = 0`. Phần còn lại mất, không trả món. Bấm sao x2 chỉ
+  hiện giờ.
+- Icon 432, 433 (chủ game chọn 16/12): cùng một hình, chỉ khác số 7 và 30.
+- Chưa bán trong `world.toml`: chủ game tự thêm vào Cửa hàng trong admin (định giá 5 và 15 Ken; game gốc 15, 50).
+- Test: `inventory` `exp_lock_charms_run_for_days_and_stack`, `battle::rewards` `exp_lock_takes_all_battle_exp_and_nothing_else`,
+  `handlers/effects.rs`, `tests/effects_tcp.rs`.
+
 <a id="hết-giờ-giữa-phiên"></a>
 
 ### Hết giờ giữa phiên
 
 Effects chỉ đi kèm lúc vào game và khi dùng Tăng Kinh Nghiệm, còn client đếm lùi từ ms của gói gần nhất và không tự bỏ
-ngôi sao (như `sqhp` của game gốc: hết giờ thì "0s", "-1s"…). Vì thế khi x2 EXP hết giữa phiên, server gửi một gói
+ngôi sao (như `sqhp` của game gốc: hết giờ thì "0s", "-1s"…). Vì thế khi x2 EXP hay khoá EXP hết giữa phiên, server gửi một gói
 Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗng, `u8 0`), ngôi sao tắt.
 
-- Kết nối giữ hạn x2 EXP client đang đếm (`handlers/effects.rs`, `Conn::effects`): ghi lúc vào game (sau gói Effects) và
-  sau mỗi `act` (mọi lần đổi `exp_x2_until` đều qua `act` và có Effects đi kèm); hạn đã qua thì không giữ gì.
+- Kết nối giữ hạn x2 EXP và khoá EXP client đang đếm (`handlers/effects.rs`, `Conn::effects`): ghi lúc vào game (sau gói Effects) và
+  sau mỗi `act` (mọi lần đổi `exp_x2_until`, `exp_lock_until` đều qua `act` và có Effects đi kèm); hạn đã qua thì không giữ gì.
 - Router thức dậy đúng hạn đó như chấm đỏ Phúc lợi, gửi Effects một lần rồi bỏ hạn (đang trong trận cũng gửi, client
   chỉ đổi danh sách). Đồng hồ là `inventory::now_ms` như lúc dùng món.
 - Client có thể vẫn kịp hiện "0s" hay số âm giữa hai lần đổi chữ (mỗi 5 tick) trước khi gói tới: giữ như game gốc.

@@ -224,6 +224,14 @@ pub enum InventoryNotice {
         hours: u64,
         minutes: u64,
     },
+    /// Ẩn Binh Phù: không nhận EXP khi đánh, còn bấy nhiêu ngày giờ.
+    ExpLocked {
+        item: String,
+        days: u64,
+        hours: u64,
+    },
+    /// Gỡ sớm khoá EXP (`inventory::end_exp_lock`).
+    ExpUnlocked,
     /// Dùng thẻ danh hiệu (`titles::grant`): danh hiệu vào Sổ danh hiệu và được đeo, số ngày còn lại
     /// (docs/rules/arena.md#danh-hiệu).
     TitleWorn {
@@ -300,6 +308,8 @@ impl Msg for InventoryNotice {
             Self::SkillsReset { .. } => "inventory.skills_reset",
             Self::AutoTime { .. } => "inventory.auto_time",
             Self::ExpX2 { .. } => "inventory.exp_x2",
+            Self::ExpLocked { .. } => "inventory.exp_locked",
+            Self::ExpUnlocked => "inventory.exp_unlocked",
             Self::TitleWorn { .. } => "inventory.title_worn",
             Self::TitleSwitched { .. } => "inventory.title_switched",
             Self::Healed { .. } => "inventory.healed",
@@ -335,6 +345,12 @@ impl Msg for InventoryNotice {
                 vec![("item", item.clone()), ("points", points.to_string())]
             }
             Self::AutoTime { item, left } => vec![("item", item.clone()), ("left", left.clone())],
+            Self::ExpUnlocked => Vec::new(),
+            Self::ExpLocked { item, days, hours } => vec![
+                ("item", item.clone()),
+                ("days", days.to_string()),
+                ("hours", hours.to_string()),
+            ],
             Self::ExpX2 {
                 item,
                 hours,

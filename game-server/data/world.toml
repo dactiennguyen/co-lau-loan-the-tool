@@ -19429,11 +19429,13 @@ stack = 999
 id = 731
 name = "Ẩn Binh Phù (7 ngày)"
 stack = 999
+use = { exp_lock_days = 7 }
 
 [[item]]
 id = 732
 name = "Ẩn Binh Phù (30 ngày)"
 stack = 999
+use = { exp_lock_days = 30 }
 
 # ---- Vật phẩm còn lại của game gốc: hết ----
 

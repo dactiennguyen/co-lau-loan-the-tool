@@ -169,6 +169,9 @@ phần tử `as` mỗi tick (0xf2d3d8…0xf2d778), `sqfa.a_` gọi `b_()`.
 **Remake.** `Runtime/UI/Screens/World/Hud/HudEffects.cs` (vẽ, dựng lại), `HudLogic.EffectTime`, `HudEffectTimer` (`HudLogic.cs`),
 `Runtime/UI/Specs/HudEffectSpec.cs`. `HudState.Effects.Active` giữ ms còn lại lúc nhận gói như `sqcc.aj`; `WorldHud.Show` (vào bản đồ)
 dựng lại từ danh sách đó, `WorldHud.Refresh` dựng lại khi `HudState.Effects.Version` đổi (gói mới, như `s2c/84`). Online:
+**Khác gốc (16/12):** vào bản đồ dựng lại với giờ còn lại thật (`EffectState.Left`), không lấy lại ms của gói; bấm ngôi sao thì có hộp giờ
+còn lại (`WorldHud.AskEffect`); loại 2 là khoá EXP của Ẩn Binh Phù (ảnh `ui/fx_exp_lock`), hộp có nút Gỡ bỏ
+([Khoá EXP](../../game-server/docs/rules/items.md#khoá-exp)). Mock `hud02-exp-lock`, `hud02-exp-lock-ask`.
 `RemoteWorldSource.ApplyEffects` đổi gói Effects (S2C 40) thành danh sách khi gói đổi; loại 1 (x2 EXP) → ảnh `unclassified/200000`
 (thêm vào `HudArt.asset`, lọc Point). Chữ: `Hu.Txt` cỡ 14, chữ đậm, trắng, căn trái, bóng `LabelSpec.ShadowColor` (`sqb.v`), ô chữ
 đặt như thẻ mục tiêu (`y − CharacterLabelSpec.TextRaise`). Đồng hồ `GameClock.UtcNowMs` (mock đóng băng), bước theo `HudTicks` 40 ms.

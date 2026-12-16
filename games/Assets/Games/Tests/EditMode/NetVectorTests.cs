@@ -112,7 +112,7 @@ namespace Games.Tests
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)", "s2c SelfId",
             "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs", "s2c MobBosses",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
-            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "c2s HideCostume", "s2c Costume", "s2c Bag", "s2c BagSlots",
+            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "c2s HideCostume", "c2s EndEffect", "s2c Costume", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "s2c PlayerHp", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
@@ -441,6 +441,7 @@ namespace Games.Tests
             Assert.AreEqual((8650ul, 10_000ul), (hidden.GoldBar, hidden.GoldBarCap));
             Same(hiddenBytes, CharacterMessages.Info(hidden), "CharacterInfo(hide hat) mã hoá lại");
             Same(V("c2s HideHat", Opcodes.C2S.HideHat).Bytes, CharacterMessages.HideHat(true), "HideHat");
+            Same(V("c2s EndEffect", Opcodes.C2S.EndEffect).Bytes, CharacterMessages.EndEffect(2), "EndEffect");
             Same(V("c2s HideCostume", Opcodes.C2S.HideCostume).Bytes, CharacterMessages.HideCostume(true), "HideCostume");
             byte[] costumeBytes = V("s2c Costume", Opcodes.S2C.Costume).Bytes;
             CostumeState costume = CharacterMessages.Costume(costumeBytes);
@@ -503,6 +504,7 @@ namespace Games.Tests
             byte[] fxBytes = V("s2c Effects", Opcodes.S2C.Effects).Bytes;
             List<EffectRow> fx = CharacterMessages.Effects(fxBytes);
             Assert.AreEqual((1, 200, 3_600_000ul), (fx[0].Kind, fx[0].Percent, fx[0].MsLeft));
+            Assert.AreEqual((2, 0, 604_800_000ul), (fx[1].Kind, fx[1].Percent, fx[1].MsLeft), "khoá EXP (Ẩn Binh Phù)");
             Same(fxBytes, CharacterMessages.Effects(fx), "Effects mã hoá lại");
         }
 

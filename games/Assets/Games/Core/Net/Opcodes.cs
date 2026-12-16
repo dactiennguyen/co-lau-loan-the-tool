@@ -87,6 +87,9 @@ namespace Games.Core.Net
             /// <summary>Chat trong trận khiêu chiến (game-server/docs/rules/arena.md#chat-trong-trận): <c>str chữ</c>. Chỉ gửi khi đang
             /// đánh khiêu chiến hay xếp hạng; server cũ không biết gói này (đóng kết nối), nên deploy server trước client.</summary>
             public const int BattleChat = 28;
+            /// <summary>Gỡ sớm một hiệu ứng có hạn giờ (game-server/docs/rules/items.md#khoá-exp): <c>u8 loại</c> như S2C Effects, chỉ 2
+            /// (khoá EXP). Chỉ gửi khi đang có hiệu ứng đó, nên server cũ không bao giờ nhận.</summary>
+            public const int EndEffect = 30;
             /// <summary>Ẩn Cải Trang (như <c>c2s/7 u8 2; u8 ẩn</c> của game gốc 1.2.1): <c>u8 ẩn</c>. Chỉ gửi sau khi nhận S2C
             /// <see cref="S2C.Costume"/> trong phiên này: server cũ đóng kết nối khi gặp gói lạ.</summary>
             public const int HideCostume = 29;

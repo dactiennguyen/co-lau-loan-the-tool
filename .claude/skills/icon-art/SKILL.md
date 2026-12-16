@@ -173,6 +173,10 @@ python3.13 title.py OUT.png MÀU "DÒNG 1" "DÒNG 2" --emblem out/JOB/1_1.png   
 Một dòng 3–5 chữ cái là đẹp nhất; dòng dài bị thu nhỏ ("ĐỆ NHẤT" vẫn đọc được). Font `fonts/ttf/barmene_bold.ttf` có đủ
 chữ Việt; `playfull_rocket` thiếu Đ và Ị. Ảnh ra chép tay vào `out/JOB/<lần>_<ô>.png` để dùng `install`.
 
+**Cùng món, khác số ngày hay số lượng** (Ẩn Binh Phù 7 và 30 ngày): một hình dùng chung, chỉ khác con số vàng ở góc trên trái (góc dưới phải là số lượng của ô đồ: "30" bị đè thành "31").
+`number.py JOB LẦN Ô 7 30` đặt số bằng code và làm mượt mép bằng `pet-art/smooth_edge.py` (không vẽ lại), rồi `install JOB LẦN Ô_7 item`.
+Hiệu ứng dưới khung nhân vật thì ghép từ ảnh gốc (`star_lock.py`: sao x2 và ổ khoá của Xu khóa), không vẽ mới. Đừng vẽ mỗi mức một hình khác nhau: chủ game đã chê.
+
 ## 5. Đọc bảng số của `cut`
 
 Dòng `gốc` là trung vị của icon gốc cùng họ. Bảng dùng để tìm chỗ lệch, không thay cho mắt.

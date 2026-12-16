@@ -61,6 +61,8 @@ pub struct Character {
     pub skill_points: u32,
     /// ms Unix; 0 là chưa từng dùng.
     pub exp_x2_until: u64,
+    /// Ẩn Binh Phù: không nhận EXP khi đánh tới lúc này (ms Unix); 0 là chưa từng dùng (docs/rules/items.md#khoá-exp).
+    pub exp_lock_until: u64,
     /// Ô túi mở thêm bằng Túi vải, trên 42 ô sẵn có (`items::capacity`).
     pub bag_extra: u8,
     /// Ẩn Nón: vẽ tóc thay cho nón đang đội (docs/rules/items.md#ẩn-nón).

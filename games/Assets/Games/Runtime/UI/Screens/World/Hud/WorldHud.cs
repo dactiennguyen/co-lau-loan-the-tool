@@ -59,7 +59,7 @@ namespace Games.UI.Screens
             _info = new HudInfo(root, () => OpenSelf(0));
             _selected = new HudInfo(root, TapSelected, true);
             _selected.Visible = false;
-            _effects = new HudEffects(root);
+            _effects = new HudEffects(root, AskEffect);
             _quest = new HudQuest(root);
             _quest.PathFind += () => QuestPathFind?.Invoke();
             _quest.ArenaSignup += () => ArenaSignup?.Invoke();
@@ -266,6 +266,23 @@ namespace Games.UI.Screens
         internal Transform Root => _root;
 
         internal void OpenSelf(int tab) => _windows.Self(tab);
+
+        /// <summary>Bấm ngôi sao dưới khung nhân vật: giờ còn lại; khoá EXP thì có nút Gỡ bỏ (game-server/docs/rules/items.md#khoá-exp).</summary>
+        internal void AskEffect(EffectState.TimedEffect e)
+        {
+            string left = HudLogic.EffectLeft(State.Effects.Left(e, GameClock.UtcNowMs));
+            if (e.Kind != HudEffectSpec.ExpLockKind)
+            {
+                UiKit.Notice(_root, L.F("hud.effect.x2_body", ("left", left)));
+                return;
+            }
+            UiKit.Ask(_root, L.F("hud.effect.lock_body", ("left", left)), () =>
+            {
+                string error = WorldSource?.EndExpLock(State);
+                if (!string.IsNullOrEmpty(error)) UiKit.Toast(_root, error);
+                Refresh();
+            }, null, L.T("hud.effect.lock_remove"), L.T("hud.effect.close"));
+        }
 
         // docs/app/hud-windows.md#hộp-hỏi-comgesqam
         internal void AskLogout()

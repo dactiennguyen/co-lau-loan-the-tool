@@ -382,6 +382,7 @@ namespace Games.Tests
             Assert.AreEqual(RemoteWorldSource.NotConnected, rig.Source.Open(s, 0));
             c.hideHat = true;
             rig.Source.HideHat(c);
+            Assert.AreEqual("", rig.Source.EndExpLock(s));
 
             var want = new List<(int, byte[])>
             {
@@ -394,6 +395,7 @@ namespace Games.Tests
                 (Opcodes.C2S.SortBag, new byte[0]),
                 (Opcodes.C2S.AddPoints, new byte[] { 2, 0, 2 }),
                 (Opcodes.C2S.HideHat, new byte[] { 1 }),
+                (Opcodes.C2S.EndEffect, new byte[] { 2 }),
             };
             Assert.AreEqual(want.Count, rig.Sent.Count);
             for (int i = 0; i < want.Count; i++)

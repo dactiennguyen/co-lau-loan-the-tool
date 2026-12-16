@@ -7,7 +7,7 @@ namespace Games.EditorTools
 {
     public static partial class UiMock
     {
-        public static readonly string[] HudStatesScreens = { "hud02-target", "hud02-state", "hud02-fixv", "hud02-fixv-full", "hud02-x2", "hud02-x2-min" };
+        public static readonly string[] HudStatesScreens = { "hud02-target", "hud02-state", "hud02-fixv", "hud02-fixv-full", "hud02-x2", "hud02-x2-min", "hud02-exp-lock", "hud02-exp-lock-ask" };
 
         static async Task<bool> HudStatesAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -50,6 +50,24 @@ namespace Games.EditorTools
                     });
                     hud.State.Effects.Set(new[] { new EffectState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.X2ExpKind, MsLeft = ms } });
                     hud.Refresh();
+                    return true;
+                }
+                case "hud02-exp-lock":
+                case "hud02-exp-lock-ask":
+                {
+                    // Ẩn Binh Phù 7 ngày vừa dùng, đứng sau sao x2.
+                    AfterShot.Add(() =>
+                    {
+                        hud.State.Effects.Set(null);
+                        hud.Refresh();
+                    });
+                    hud.State.Effects.Set(new[]
+                    {
+                        new EffectState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.X2ExpKind, MsLeft = 13_257_567 },
+                        new EffectState.TimedEffect { Kind = Games.UI.Specs.HudEffectSpec.ExpLockKind, MsLeft = 7L * 24 * 3_600_000 },
+                    });
+                    hud.Refresh();
+                    if (name == "hud02-exp-lock-ask") hud.AskEffect(hud.State.Effects.Active[1]);
                     return true;
                 }
                 case "hud02-fixv":

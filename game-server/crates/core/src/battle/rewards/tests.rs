@@ -262,6 +262,33 @@ fn exp_x2_doubles_the_exp_but_not_the_gold_points() {
     assert_eq!(win(now).exp, 305 + 10, "vừa hết hạn");
 }
 
+/// Ẩn Binh Phù: trận không cho EXP nào (cả khi đang x2), không lên cấp; Xu, điểm thanh vàng như thường.
+#[test]
+fn exp_lock_takes_all_battle_exp_and_nothing_else() {
+    let cat = Catalog::sample();
+    let mut mob = cat.mob(1).unwrap().clone();
+    mob.level = 40;
+    mob.xu = 7;
+    let b = battle_with(&cat, BattleResult::Won, 50);
+    let now = 1_795_000_000_000;
+    let win = |until, x2| {
+        let mut p = player(40, 50);
+        p.character.exp = cat.exp_to_next(40) - 1;
+        p.character.exp_lock_until = until;
+        p.character.exp_x2_until = x2;
+        let r = apply_result_at(&cat, &mut p, &b, &mob, now, &mut Outcome::default());
+        (r, p.character.level, p.character.exp)
+    };
+    let (free, level, _) = win(0, 0);
+    assert_eq!((free.exp, level), (305 + 10, 41));
+    for x2 in [0, now + 1] {
+        let (locked, level, exp) = win(now + 1, x2);
+        assert_eq!((level, exp), (40, cat.exp_to_next(40) - 1));
+        assert_eq!(locked, Rewards { exp: 0, ..free });
+    }
+    assert_eq!(win(now, 0).0.exp, 305 + 10, "vừa hết hạn");
+}
+
 #[test]
 fn every_battle_wears_the_gear() {
     use crate::model::Equipped;
