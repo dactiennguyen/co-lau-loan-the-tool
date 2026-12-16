@@ -25,7 +25,12 @@ Chủ game chê 3 bộ đầu "các nét và màu sắc nhìn nó hơi nhựa nh
 
 Mềm quá cũng sai: chủ game từng chê "các nét hơi bị mờ" (13/12) và hỏi "nét có bị mượt không" khi so với 3 bộ gốc (16/12). Đo độ dốc sáng
 tối (p90) **sau khi phóng 1,08 lần như trên màn**, trung bình 4 dáng: gốc viền 114–129, nét trong 99–140; bản mềm quá 79–81 và 74–87; bản
-đang dùng 102–106 và 80–92. Viền nhỉnh kém gốc là giá của việc hết bậc thang (gốc lọc điểm nên sắc mà có bậc). Đừng xuống dưới 100 ở viền.
+đang dùng 102–106 và 80–92. Viền nhỉnh kém gốc là giá của việc hết bậc thang (gốc lọc điểm nên sắc mà có bậc). Mốc "không dưới 100 ở viền" là mốc cũ, trước bản A dưới đây.
+
+**Mốc mới (chủ game chọn "bản A", 16/12 tối):** cửa sổ PC nhỏ (cao ~660) thu tấm còn 0,66 lần, nét gần đen trên nền sáng lộ bậc thang, trong khi
+icon i278 thu cùng mức vẫn mượt vì nét nâu xám (điểm tối 45, nhân vật 12). `warm()` trong soft.py chạy cuối: nét sang nâu ấm, mờ 0,5 điểm. Chụp trong
+Unity ở bảng Bản thân, độ dốc mép p97: cửa sổ 662 từ 122–128 còn 110–113, màn 1080 từ 107–113 còn 93–95. Mờ 0,7 (bản B) thì màn 1080 nhìn mờ, không dùng.
+Muốn thử thêm thì chụp cả hai cỡ: `CLLT_MOCK_SIZE=1414x662` và mặc định, kịch bản `mock-self-costume`, `-ninja`, `-samurai`.
 
 Răng cưa có **hai** nguyên nhân, phải chữa cả hai: mép tấm cắt cứng (soft.py), và game lọc điểm (`filterMode: 0`) trong lúc phóng tấm 1,08 lần trên màn 1080. Tấm cải
 trang mới phải có tên trong `LinearInPointFolders` của `TextureFilterSpec.cs` và `filterMode: 1` (`install.py` tự ghi). Soi ảnh chụp trong Unity phóng ×5, không chỉ soi tấm.
