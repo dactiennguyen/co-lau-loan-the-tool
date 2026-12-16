@@ -50,6 +50,9 @@ namespace Games.UI.Screens
 
         public RectTransform SettingsButton => _settings.rectTransform;
 
+        /// <summary>Đỉnh nút cài đặt so với đỉnh vùng game; âm khi nút lên cạnh tai thỏ.</summary>
+        public int SettingsTop { get; private set; }
+
         /// <summary>Ẩn nút trò chuyện (trận đánh quái: không có ai để nói, chủ game bỏ nút). Bản làm lại, game gốc luôn hiện.</summary>
         public void HideChat()
         {
@@ -87,7 +90,9 @@ namespace Games.UI.Screens
             int chat = BattlePortrait.ChatX(width);
             UiKit.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
-            UiKit.Box(_settings.rectTransform, BattlePortrait.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+            int settings = BattlePortrait.SettingsX(width);
+            SettingsTop = BattlePortrait.SettingsTop(StageSize.TopRightInset(settings));
+            UiKit.Box(_settings.rectTransform, settings, SettingsTop, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 
         void Press(int i)

@@ -49,6 +49,9 @@ namespace Games.UI.Screens
             // bản đồ sqlf.p ẩn khi đánh).
             _fps = FpsPingLabel.Corner(root, () => App?.Services?.Network?.Ping ?? -1, StageMode.Portrait);
             _autoBar = AutoBar.Make(root);
+            _autoBar.InBattle = true;
+            // Nút cài đặt lên cạnh tai thỏ thì hộp cài đặt treo dưới nút, ngang hàng thanh tự động: thanh nhường chỗ lúc hộp mở.
+            _autoBar.Hidden = () => _settings != null && _stage != null && _stage.Buttons.SettingsTop < 0;
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
             _autoFarm = App?.AutoFarm;
             _autoBar.Farm = _autoFarm;
@@ -214,7 +217,7 @@ namespace Games.UI.Screens
             }
             (int w, int h) = StageSize.Current();
             if (StageWidth > 0) w = StageWidth;
-            _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, () => _settings = null);
+            _settings = BattleSettingsPanel.Open(_host, w, h, _stage.Buttons.SettingsButton, _stage.Buttons.SettingsTop, () => _settings = null);
         }
 
         void OpenSkills()

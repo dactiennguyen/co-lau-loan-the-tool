@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] AutoScreens =
         {
-            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-battle-stop", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
+            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-battle-stop", "hud-auto-battle-settings", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
             "hud-auto-saver", "hud-auto-quit",
         };
 
@@ -129,7 +129,7 @@ namespace Games.EditorTools
         static async Task<bool> AutoAt(GameApp app, LocalAuthService auth, string name)
         {
             // hud-auto-battle-stop: đã bấm "Dừng sau trận" trên thanh (thanh hiện "Hết trận sẽ dừng | Hủy").
-            if (name == "hud-auto-battle" || name == "hud-auto-battle-stop")
+            if (name == "hud-auto-battle" || name == "hud-auto-battle-stop" || name == "hud-auto-battle-settings")
             {
                 await SignIn(app, auth);
                 app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
@@ -143,6 +143,7 @@ namespace Games.EditorTools
                 AutoClockMock(app, true, false);
                 AutoRunning(app, AutoFarmPhase.Battle, 1);
                 if (name == "hud-auto-battle-stop") app.AutoFarm.TapBar(true, true, 1, 0, GameClock.UtcNowMs);
+                if (name == "hud-auto-battle-settings") s.ShowSettings();
                 s.AutoBar.Refresh();
                 return true;
             }

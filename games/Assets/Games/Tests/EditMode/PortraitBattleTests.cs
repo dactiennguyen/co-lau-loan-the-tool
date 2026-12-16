@@ -1,5 +1,7 @@
+using Games.UI;
 using Games.UI.Screens;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Games.Tests
 {
@@ -96,6 +98,18 @@ namespace Games.Tests
             Assert.AreEqual(980, BattlePortrait.ButtonTop(H));
             Assert.AreEqual(1030, BattlePortrait.LabelTop(H));
             Assert.AreEqual(448, BattlePortrait.SettingsX(W));
+        }
+
+        [Test]
+        public void Settings_button_goes_up_beside_the_notch()
+        {
+            Assert.AreEqual(0, BattlePortrait.SettingsTop(0), "không tai thỏ: góc trên phải như gốc");
+            Assert.AreEqual(0, BattlePortrait.SettingsTop(20), "phần chừa thấp hơn 30: giữ nguyên, không tụt xuống");
+            Assert.AreEqual(-47, BattlePortrait.SettingsTop(77), "iPhone 16 Pro: cách đỉnh màn 30");
+            // Lỗ camera Android 1080×2400, nút từ x 967 điểm ảnh, vùng an toàn tới y 2300.
+            Assert.IsTrue(StageSize.CutoutFrom(new[] { new Rect(980, 2310, 70, 70) }, 967, 2300), "lỗ ở góc phải");
+            Assert.IsFalse(StageSize.CutoutFrom(new[] { new Rect(505, 2310, 70, 70) }, 967, 2300), "lỗ ở giữa");
+            Assert.IsFalse(StageSize.CutoutFrom(new Rect[0], 967, 2300));
         }
     }
 }
