@@ -9,13 +9,12 @@ using Games.Dev;
 namespace Games.Tests
 {
     /// <summary>
-    /// Đánh trận Offline (Dev/OfflineBattle) không giao diện để so các mức tự đánh: mỗi lượt của mình gọi đúng AutoAi.Decide mà
+    /// Đánh trận Offline (Dev/OfflineBattle) không giao diện để so tự đánh với tự chơi cũ: mỗi lượt của mình gọi đúng AutoAi.Decide mà
     /// BattleFlow.PlayAuto gọi, rồi cho AutoAi học từ kết quả như BattleFlow. Quái chọn nước theo mob_ai (quái thật), dùng kỹ năng
-    /// nửa số lần khi đủ nội lực. Chính sách "Random" là tự chơi cũ: kỹ năng, bình, rồi MobAi trọng số 0 (ngẫu nhiên đều).
+    /// nửa số lần khi đủ nội lực. <c>random</c> là tự chơi cũ: kỹ năng, bình, rồi MobAi trọng số 0 (ngẫu nhiên đều).
     /// </summary>
     public static class AutoAiSim
     {
-        public const int Random = -1;
         public const int MaxActions = 400;
 
         public sealed class Result
@@ -27,7 +26,7 @@ namespace Games.Tests
             public double Sword, Heart, YinYang, Peach, MobSword;
         }
 
-        public static Result Fight(int seed, int policy, int mobHp, SkillTree tree, int playerLevel = 20)
+        public static Result Fight(int seed, bool random, int mobHp, SkillTree tree, int playerLevel = 20)
         {
             bool buff = OfflineBattle.BuffPlayer;
             OfflineBattle.BuffPlayer = false;
@@ -38,7 +37,7 @@ namespace Games.Tests
                     new BattleTarget { MobId = "mob", Name = "Heo Mọi", Level = playerLevel, Element = 1, Button = seed % 2 == 0 }, 1);
                 start.Opponent.Hp = start.Opponent.HpMax = mobHp;
                 // Tự chơi cũ dùng một kỹ năng (1000); AutoAi không tích chưởng nào: tự cân mọi chưởng đã học.
-                var cfg = new AutoPlayConfig { Skills = policy < 0 ? new List<int> { 1000 } : new List<int>(), Potion = true, PotionPct = 30, MpPotion = true, MpPotionPct = 30, Level = policy < 0 ? 0 : policy };
+                var cfg = new AutoPlayConfig { Skills = random ? new List<int> { 1000 } : new List<int>(), Potion = true, PotionPct = 30, MpPotion = true, MpPotionPct = 30 };
                 var ai = new AutoAi { Tree = tree };
                 var rng = new System.Random(seed * 7919 + 13);
                 var res = new Result();
@@ -53,7 +52,7 @@ namespace Games.Tests
                     else
                     {
                         AutoChoice c;
-                        if (policy == Random) c = OldPolicy(board, start, cfg, rng);
+                        if (random) c = OldPolicy(board, start, cfg, rng);
                         else
                         {
                             watch.Restart();
@@ -67,7 +66,7 @@ namespace Games.Tests
                         switch (c.Kind)
                         {
                             case AutoChoiceKind.Skill: r = battle.PlayerSkill(c.SkillId); break;
-                            case AutoChoiceKind.Item: if (c.HpPotion || policy == Random) cfg.PotionsTaken++; r = battle.PlayerItem(c.Slot); break;
+                            case AutoChoiceKind.Item: if (c.HpPotion || random) cfg.PotionsTaken++; r = battle.PlayerItem(c.Slot); break;
                             case AutoChoiceKind.Swap: r = battle.PlayerMove(c.Move); break;
                             default: r = null; break;
                         }

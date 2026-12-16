@@ -133,7 +133,7 @@ namespace Games.UI.Screens
         internal int AddPointStat => _addPoint.Stat;
         /// <summary>Bảng Cộng điểm đang mở: cập nhật chữ tại chỗ theo <see cref="HudState"/> (Bản thân cập nhật tại chỗ).</summary>
         internal void AddPointBind() => _addPoint.Bind();
-        /// <param name="scrollTo"><see cref="AutoWindow.ScrollLevel"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
+        /// <param name="scrollTo"><see cref="AutoWindow.ScrollSkill"/>, <see cref="AutoWindow.ScrollBottom"/> hay null (đầu cửa sổ).</param>
         public void Auto(string scrollTo = null) => _auto.Open(scrollTo);
         public void BachHo() => _bachHo.Open();
         public void BachHoChanged() => _bachHo.Changed();

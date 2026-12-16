@@ -70,6 +70,10 @@ namespace Games.Core.Craft
         public static string Ok => L.T("craft.result.ok");
         public static string Fail => L.T("craft.result.fail");
 
+        /// <summary>Nút của bảng chi tiết món vừa chế (chủ game đặt 16/12; game gốc không hiện món): chế luôn món nữa, hay đóng bảng.</summary>
+        public static string Again => L.T("craft.result.again");
+        public static string CloseMade => L.T("common.button.close");
+
         /// <summary>Lời từ chối của server game gốc khi đặt món (docs/app/events/16-upgrade.md#từ-chối).</summary>
         public static string AlreadyPicked => L.T("craft.error.already_picked");
         public static string NotSuitable => L.T("craft.error.not_suitable");

@@ -4,6 +4,7 @@ cưa quá"). Ghi đè ai/<bộ>/pose/out/<tấm>.png, giữ cỡ khung và .meta
 - màu: vàng chanh -> vàng kim, tím / hồng / chàm / đỏ bớt chói, da ấm hơn, tóc và vải đen ngả xanh than, lọn tóc nổi khối
 - bóng: mỗi mảng kín có bóng mềm góc dưới phải, sáng nhẹ góc trên trái; màu bóng theo chất (da, đỏ, vàng, trắng, xanh)
 - mép ngoài: vẽ lại đường bao ở cỡ x4, thu về cho mép gọn dưới 1 điểm, làm sắc nét trong: game lọc mượt thêm khi phóng
+- cuối cùng warm(): nét gần đen sang nâu ấm, mép mềm nhẹ (chủ game chọn "bản A" 16/12 tối)
 Chạy sau posesheet.py (tự gọi recolour.py, touch.py), trước icon.py và install.py. Tấm đã làm (md5 trong pose/out/soft.json) thì bỏ qua; muốn đổi số
 thì dựng lại tấm bằng posesheet.py rồi chạy lại.
   /opt/homebrew/bin/python3.13 soft.py"""
@@ -14,6 +15,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 EDGE,CRISP,SHARP=1.0,2.2,1.8
+WARM_BLUR,WARM_BELOW,WARM_LIFT=.5,70,(34,22,26)
 LUM=np.array([.299,.587,.114])
 def hsv(rgb):
     return np.asarray(Image.fromarray(rgb.clip(0,255).astype(np.uint8)).convert('RGB').convert('HSV')).astype(np.float32)/255
@@ -106,6 +108,16 @@ def soft(im,peel=1,shade=.34,light=.16):
     return o.crop((P,P,P+im.width,P+im.height))
 
 
+def warm(im):
+    """Nét gần đen -> nâu ấm, mép mềm nhẹ: cửa sổ PC nhỏ thu tấm còn ~0,66 lần, nét đen trên nền sáng lộ bậc thang."""
+    P=4; c=Image.new('RGBA',(im.width+2*P,im.height+2*P)); c.paste(im,(P,P)); a=np.asarray(c).astype(np.float32).copy()
+    a[...,:3]*=a[...,3:]/255  # nhân sẵn alpha: nền trong suốt không lẫn vào màu mép
+    a=np.stack([nd.gaussian_filter(a[...,i],WARM_BLUR) for i in range(4)],-1); al=a[...,3:]/255
+    a[...,:3]+=np.clip(1-(a[...,:3]@LUM)/WARM_BELOW,0,1)[...,None]*al*np.array(WARM_LIFT)
+    a[...,:3]=np.where(al>1/255,a[...,:3]/np.maximum(al,1/255),0)
+    return Image.fromarray(a.clip(0,255).round().astype(np.uint8),'RGBA').crop((P,P,P+im.width,P+im.height))
+
+
 def md5(p): return hashlib.md5(p.read_bytes()).hexdigest()
 
 
@@ -118,7 +130,7 @@ def main():
             print(key, n, 'đã làm'); continue
         m = meta(n, out / f'{n + 99}.meta.bytes'); im = Image.open(png).convert('RGBA')
         for x, y, w, h in m['frames']:
-            if w and h: im.paste(soft(im.crop((x, y, x + w, y + h))), (x, y))
+            if w and h: im.paste(warm(soft(im.crop((x, y, x + w, y + h)))), (x, y))
         im.save(png); stamp.write_text(json.dumps({'md5': md5(png)}) + '\n'); print(key, n, 'xong')
 
 

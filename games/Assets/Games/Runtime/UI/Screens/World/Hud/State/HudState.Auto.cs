@@ -64,7 +64,6 @@ namespace Games.UI.Screens
         }
         public bool Potion { get => Config.Potion; set => Config.Potion = value; }
         public int PotionPct { get => Config.PotionPct; set => Config.PotionPct = value; }
-        public int Level { get => AutoPlaySpec.Levels.Clamp(Config.Level); set => Config.Level = AutoPlaySpec.Levels.Clamp(value); }
         public int[] PieceOrder => Config.PieceOrder;
         /// <summary>Hai ô của thứ tự quân (<c>sqs.k</c>, <c>sqs.l</c>); nạp, lưu cùng thứ tự bằng <see cref="LoadPieces"/>,
         /// <see cref="SavePieces"/>.</summary>
@@ -110,6 +109,18 @@ namespace Games.UI.Screens
         {
             get => HudPrefs.AutoMpCount;
             set { HudPrefs.AutoMpCount = value; (Config.MpPotionMin, Config.MpPotionMax) = value; }
+        }
+        /// <summary>Mục "Luyện Ngục": Farm nhanh (prefs <c>auto_fast_farm</c>) hay Thông minh, đưa ngay vào <see cref="Config"/>. Chọn Farm nhanh thì
+        /// tích luôn ô bình mana; bỏ tích ô đó thì mục này về Thông minh.</summary>
+        public bool FastFarm
+        {
+            get => HudPrefs.AutoFastFarm && MpPotion;
+            set
+            {
+                HudPrefs.AutoFastFarm = value;
+                Config.FastFarm = value;
+                if (value) MpPotion = true;
+            }
         }
         public int RepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 

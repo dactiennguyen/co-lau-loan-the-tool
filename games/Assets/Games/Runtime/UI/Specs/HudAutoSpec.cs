@@ -16,17 +16,16 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Màn dọc (cửa sổ của bản làm lại, không có trong game gốc): khung 500 rộng như bản ngang, đặt bằng khung Dialog dọc dùng chung
-        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cột <see cref="ContentH"/>. 816 của bản đầu (10 + 18, 2 + 15, 10 + 36, 14 + 25,
-        /// 4 + 15, 4 + 180, 14 + 25, 4 + 32, 2 + 45, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4 + 32, 4, 2 · (32 + 4)).
+        /// (<see cref="HudPortraitDialogSpec"/>), vùng cuộn cao thêm cho vừa cột <see cref="ContentH"/>. 694 của bản đầu (10 + 18, 2 + 15, 10 + 36, 14 + 25,
+        /// 4 + 15, 4 + 180, 14 + 25, 4 + 36, 4 + 36, 14 + 25, 4 + 15, 4 + 32, 4 + 32, 4 + 32, 4, 2 · (32 + 4)).
         /// Stage thấp hơn thì bớt phần thêm cho khung vừa stage trừ hàng 6 đáy.
         /// </summary>
         public static class Portrait
         {
-            /// <summary>Cột có kỹ năng đã học, mở bảy ô sửa, chưa có hàng đổi nhẫn: 816 trước 06/12 + mục "Chưởng tự đánh dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
-            /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.
-            /// Hàng đổi nhẫn Luyện Ngục (57, mở thêm 36) không làm cửa sổ cao thêm. Cộng 40 của hàng số bình máu (ô bình máu mặc định tích):
-            /// chưa tích Tự sửa và bình mana thì cả cột (929) vẫn vừa, mở hết (1081) thì cuộn.</summary>
-            public const float ContentH = 948;
+            /// <summary>Cột có kỹ năng đã học, ô bình máu tích sẵn, chưa tích Tự sửa, bình mana và đổi nhẫn: 694, mục "Chưởng tự đánh
+            /// dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải 74, dòng chưởng đã chọn 17), hàng số bình máu 40, mục Luyện Ngục 238 cả hàng đổi nhẫn,
+            /// bớt 72 (nhặt rương nằm ở Cài đặt › NHẶT ĐỒ) và 76 của bảy ô sửa đang ẩn. Mở thêm thì cuộn.</summary>
+            public const float ContentH = 988;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
         }
 
@@ -130,13 +129,19 @@ namespace Games.UI.Specs
             public static string Max => L.T("auto.window.potion_max");
         }
 
-        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
-        /// <summary>Mục "Mức tự đánh" (phần thêm của bản làm lại): hai ô tích Thường / Thông minh (chọn một) ở x 0 và 140, lời chú 3 dòng.</summary>
-        public static class Level
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        /// <summary>Mục "Luyện Ngục": chọn một trong hai cách dùng bình mana ở trận tính giờ, mỗi cách một hàng và lời giải thích ngay dưới;
+        /// dưới đó là ô đổi nhẫn, cách lời giải thích xa hơn vì không thuộc lựa chọn trên.</summary>
+        public static class Timed
         {
-            public static readonly float[] ChoiceX = { 0, 140 };
-            public const float LabelW = 100;
-            public const int HelpLines = 3;
+            public const int FastNoteLines = 2;
+            public const float RingPad = 10;
+            public static string Title => L.T("auto.window.timed_title");
+            public static string Smart => L.T("auto.window.timed_smart");
+            public static string Fast => L.T("auto.window.timed_fast");
+            public static string Note => L.T("auto.window.timed_note");
+            public static string SmartNote => L.T("auto.window.timed_smart_note");
+            public static string FastNote => L.T("auto.window.timed_fast_note");
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động

@@ -41,7 +41,7 @@ namespace Games.EditorTools
                 : name == "autoskill-many" ? SkillRules.AutoList(s.Skills).Take(3).Select(o => o.Id).ToList() : new List<int>();
             play.Set(new AutoPlayConfig { Skills = picked });
             hud.CloseAll();
-            if (!hud.Open(auto ? "auto-level" : "self-skills")) throw new ArgumentException("WorldHud.Open không mở được");
+            if (!hud.Open(auto ? "auto-skill" : "self-skills")) throw new ArgumentException("WorldHud.Open không mở được");
             if (auto) return true;
             int pick = name switch
             {

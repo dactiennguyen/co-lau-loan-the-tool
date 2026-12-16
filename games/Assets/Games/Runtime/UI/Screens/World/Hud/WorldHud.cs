@@ -418,7 +418,7 @@ namespace Games.UI.Screens
                 case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;
                 case "auto": _windows.Auto(); return true;
-                case "auto-level": _windows.Auto(AutoWindow.ScrollLevel); return true;
+                case "auto-skill": _windows.Auto(AutoWindow.ScrollSkill); return true;
                 case "auto-mana": case "auto-bottom": _windows.Auto(AutoWindow.ScrollBottom); return true;
                 case "titles": _windows.Titles(); return true;
                 case "quests": _windows.Quests(0); return true;

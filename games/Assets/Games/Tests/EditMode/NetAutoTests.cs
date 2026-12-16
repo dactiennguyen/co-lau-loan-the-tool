@@ -15,7 +15,6 @@ using Games.Core.Match3;
 using Games.Core.Net;
 using Games.Core.Skills;
 using NUnit.Framework;
-using AiLevels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
 
 namespace Games.Tests
 {
@@ -153,18 +152,17 @@ namespace Games.Tests
             }
         }
 
-        // Kẻ Quấy Phá (cấp 20, 526 HP) ở bản đồ 2, spawn 61 (2112, 576): nhân vật cấp 30 đứng cách hai ô. Hai trận liền mỗi mức:
+        // Kẻ Quấy Phá (cấp 20, 526 HP) ở bản đồ 2, spawn 61 (2112, 576): nhân vật cấp 30 đứng cách hai ô. Hai trận liền:
         // cờ một bình máu mỗi trận, bình đã uống, buff phải về đầu ở trận sau.
         const int Battles = 2;
 
-        [TestCase(AiLevels.Normal)]
-        [TestCase(AiLevels.Smart)]
-        public void Auto_play_fights_server_battles_with_skills_and_potions(int level)
+        [Test]
+        public void Auto_play_fights_server_battles_with_skills_and_potions()
         {
             string user = Prepare(30, (2, 2048, 576), (0, 5), (10001, 5));
             SkillTree tree = LoadTree();
             var memory = new AiMemory();
-            var settings = new AutoPlayConfig { Level = level, Potion = true, PotionPct = 60, MpPotion = true, MpPotionPct = 60 };
+            var settings = new AutoPlayConfig { Potion = true, PotionPct = 60, MpPotion = true, MpPotionPct = 60 };
             try
             {
                 using (var net = new NetClient(NetKit.LiveUri()))
@@ -207,7 +205,7 @@ namespace Games.Tests
                         }, "BattleStart");
                         Assert.IsNotNull(start, "server từ chối: " + string.Join("; ", rejected));
                         Fill(start, ch);
-                        TestContext.Out.WriteLine($"{AiLevels.Names[level]}, trận {n + 1}: {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}; " +
+                        TestContext.Out.WriteLine($"Trận {n + 1}: {start.Opponent.Name} cấp {start.Opponent.Level}, HP {start.Player.Hp}/{start.Opponent.Hp}; " +
                             $"kỹ năng {string.Join(", ", start.Player.Skills.Select(k => $"{k.Id} cấp {k.Level}"))}; " +
                             $"bình {string.Join(", ", start.Items.Select(i => $"ô {i.Slot} mã {i.ItemId} × {i.Quantity}"))}");
 
