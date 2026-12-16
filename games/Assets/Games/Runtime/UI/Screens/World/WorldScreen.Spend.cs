@@ -2,7 +2,7 @@ using Games.Core.Spend;
 
 namespace Games.UI.Screens
 {
-    // Tab Quà tiêu của Phúc lợi (docs/app/hud-windows.md#tab-quà-tiêu).
+    // Tab Quà tri ân của Phúc lợi (docs/app/hud-windows.md#tab-quà-tri-ân).
     public sealed partial class WorldScreen
     {
         RemoteSpend _spend;

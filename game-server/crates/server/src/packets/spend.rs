@@ -38,7 +38,7 @@ pub(crate) fn info_body(cat: &Catalog, rules: &SpendRules, s: &Spend, now: u64) 
         .into_bytes()
 }
 
-/// SpendInfo khi không có đợt: client ẩn tab Quà tiêu.
+/// SpendInfo khi không có đợt: client ẩn tab Quà tri ân.
 pub(crate) fn off_body() -> Vec<u8> {
     vec![0]
 }

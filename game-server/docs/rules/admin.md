@@ -501,7 +501,7 @@ lịch sử).
 
 ### Mốc tiêu Ken
 
-Màn **Phần thưởng › Mốc tiêu Ken** (`/spend-event`), khoá `spend_event` ([spend.md](spend.md)): giờ của đợt và trạng thái, công tắc từng việc được tính, bảng mốc và quà (chung `components/config/MilestoneTable.tsx` với thưởng mốc Lật hình), tổng giá quà ước tính. "Về mặc định" vẫn lưu thành một bản sửa, như Lật hình, để giữ mã đợt và các đợt đã đóng.
+Màn **Phần thưởng › Quà tri ân** (`/spend-event`), khoá `spend_event` ([spend.md](spend.md)): giờ của đợt và trạng thái, công tắc từng việc được tính, bảng mốc và quà (chung `components/config/MilestoneTable.tsx` với thưởng mốc Lật hình), tổng giá quà ước tính. "Về mặc định" vẫn lưu thành một bản sửa, như Lật hình, để giữ mã đợt và các đợt đã đóng.
 
 `GET /spend/stats` (quyền xem Phần thưởng, `crates/admin/src/spend_stats.rs`): đợt đang đặt (chưa đặt thì đợt đóng gần nhất) có bao nhiêu người đã tiêu, tổng Ken, mỗi mốc bao nhiêu người đạt, đã nhận, chưa nhận, và 20 người tiêu nhiều nhất. Người đã tiêu sang đợt sau không còn trong số của đợt trước.
 

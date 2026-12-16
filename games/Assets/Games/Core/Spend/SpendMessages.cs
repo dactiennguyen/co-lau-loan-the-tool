@@ -7,7 +7,7 @@ namespace Games.Core.Spend
     /// <summary>Trạng thái đợt Mốc tiêu Ken (byte đầu của SpendInfo).</summary>
     public enum SpendEventState
     {
-        /// <summary>Không có đợt: tab Quà tiêu ẩn.</summary>
+        /// <summary>Không có đợt: tab Quà tri ân ẩn.</summary>
         Off = 0,
         Upcoming = 1,
         Running = 2,

@@ -566,7 +566,7 @@ pub(crate) async fn apply(
             game_server::admin_support::resend_donate_button(&a.shared);
         }
         if key == tuning::SPEND_EVENT {
-            // Tab Quà tiêu của mọi người online: giờ, mốc, quà mới (docs/rules/spend.md).
+            // Tab Quà tri ân của mọi người online: giờ, mốc, quà mới (docs/rules/spend.md).
             game_server::admin_support::resend_spend(&a.shared);
         }
         if key == tuning::GEAR || key == tuning::PETS {

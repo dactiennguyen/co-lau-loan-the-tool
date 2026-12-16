@@ -1,14 +1,14 @@
 # Mốc tiêu Ken (docs/rules/spend.md). Lỗi: core::spend::SpendError; chữ của thư và của gói SpendInfo:
 # core::spend::SpendText; tên việc được tính: core::spend::Source. Nhận quà dùng câu của Phúc lợi (welfare.*).
 [spend]
-closed = "Đợt quà tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"
-no_milestone = "Không có mốc quà tiêu %{id}"
+closed = "Đợt quà tri ân đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"
+no_milestone = "Không có mốc quà tri ân %{id}"
 
 # Thư trả quà đã đạt mà chưa nhận lúc hết đợt (người gửi: mail.sender).
-mail_title = "Quà tiêu: mốc %{need} Ken"
-mail_body = "Bạn đã tiêu đủ %{need} Ken trong đợt Quà tiêu vừa kết thúc nhưng chưa nhận quà. Bấm nhận để lấy quà."
+mail_title = "Quà tri ân: mốc %{need} Ken"
+mail_body = "Bạn đã tiêu đủ %{need} Ken trong đợt Quà tri ân vừa kết thúc nhưng chưa nhận quà. Bấm nhận để lấy quà."
 
-# Dòng ghi chú cuối bảng Quà tiêu; %{sources}: các việc đang được tính.
+# Dòng ghi chú cuối bảng Quà tri ân; %{sources}: các việc đang được tính.
 note = "Tính Ken tiêu ở: %{sources}. Mua ở Chợ trời không tính."
 source_shop = "Cửa hàng"
 source_smith = "Pháp sư"

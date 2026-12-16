@@ -140,7 +140,7 @@ namespace Games.Tests
             return new SpendInfo(SpendEventState.Running, 1_796_180_400_000, 1_796_785_200_000, 250, "Ghi chú của đợt", rows);
         }
 
-        // docs/app/hud-windows.md#tab-quà-tiêu
+        // docs/app/hud-windows.md#tab-quà-tri-ân
         [TestCase(false)]
         [TestCase(true)]
         public void Spend_tab_shows_only_while_the_server_has_an_event(bool portrait)
@@ -162,7 +162,7 @@ namespace Games.Tests
                 hud.State.Spend.Set(SpendEvent(2, 2, 0));
                 hud.WelfareUpdated();
                 Assert.IsFalse(Find(win, "Spend Dot").gameObject.activeSelf, "đã nhận hết");
-                Assert.IsNotNull(Find(win, "SpendNote"), "vẫn ở tab Quà tiêu");
+                Assert.IsNotNull(Find(win, "SpendNote"), "vẫn ở tab Quà tri ân");
 
                 hud.State.Spend.Set(SpendInfo.Off);
                 hud.WelfareUpdated();

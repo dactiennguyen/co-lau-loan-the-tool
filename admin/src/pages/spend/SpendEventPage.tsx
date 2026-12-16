@@ -46,8 +46,8 @@ export function SpendEventPage() {
       <Card>
         <Space orientation="vertical" size={12} style={{ width: '100%' }}>
           <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            Trong đợt, người chơi tiêu đủ số Ken của một mốc thì vào Phúc lợi › Quà tiêu bấm Nhận quà. Hết đợt, quà đã đạt mà chưa nhận
-            được gửi vào Hòm thư. Không đặt giờ hay không có mốc thì tab Quà tiêu ẩn trong game.
+            Trong đợt, người chơi tiêu đủ số Ken của một mốc thì vào Phúc lợi › Quà tri ân bấm Nhận quà. Hết đợt, quà đã đạt mà chưa nhận
+            được gửi vào Hòm thư. Không đặt giờ hay không có mốc thì tab Quà tri ân ẩn trong game.
           </Typography.Paragraph>
           <ConfigBar cfg={cfg} />
           {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}

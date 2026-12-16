@@ -23,7 +23,7 @@ namespace Games.UI.Screens
         Online = 0,
         CheckIn = 1,
         Giftcode = 2,
-        /// <summary>Mốc tiêu Ken (docs/app/hud-windows.md#tab-quà-tiêu): chỉ hiện khi server có đợt.</summary>
+        /// <summary>Mốc tiêu Ken (docs/app/hud-windows.md#tab-quà-tri-ân): chỉ hiện khi server có đợt.</summary>
         Spend = 3,
         FirstCharge = 4,
     }
@@ -43,7 +43,7 @@ namespace Games.UI.Screens
             bool portrait = StageMode.Portrait;
             (int sw, int sh) = StageSize.Current();
             _welfareScroll = WelfareSpec.Scroll;
-            // Ẩn tab "Quà tiêu" khi server không có đợt, tab "Nạp đầu" khi chưa có nạp (TopUpState.Enabled). Hai tab này đứng cuối nên các tab
+            // Ẩn tab "Quà tri ân" khi server không có đợt, tab "Nạp đầu" khi chưa có nạp (TopUpState.Enabled). Hai tab này đứng cuối nên các tab
             // hiện xếp liền từ đầu.
             bool firstCharge = s.TopUp.Enabled, spend = s.Spend.Shown;
             int shownTabs = TabCount - (firstCharge ? 0 : 1) - (spend ? 0 : 1);
@@ -161,7 +161,7 @@ namespace Games.UI.Screens
                 // Chỉ tab có dữ liệu Phúc lợi của server; tab Giftcode đang gõ dở thì không đụng tới. Trang cập nhật tại chỗ (giữ node,
                 // chỗ cuộn dọc và ngang); trang không ghi cách cập nhật thì dựng lại như trước.
                 if (shown != WelfareTab.CheckIn && shown != WelfareTab.Online && shown != WelfareTab.Spend) return;
-                // Đổi số hàng ô quà của thẻ mốc tiêu thì cả trang Quà tiêu dời chỗ.
+                // Đổi số hàng ô quà của thẻ mốc tiêu thì cả trang Quà tri ân dời chỗ.
                 if (_bindPage != null && (shown != WelfareTab.Spend || spendRows == SpendCellRows(s))) _bindPage();
                 else Show((int)shown, true);
             };
@@ -174,7 +174,7 @@ namespace Games.UI.Screens
         /// <summary>Phần cuộn (con <c>Scroll</c>) của trang đang hiện; null khi trang không có (Giftcode, Nạp đầu).</summary>
         ScrollRect _pageScroll;
 
-        /// <summary>Cập nhật trang đang hiện tại chỗ theo <see cref="HudState"/> (Điểm danh, Online, Quà tiêu); null khi trang không có.</summary>
+        /// <summary>Cập nhật trang đang hiện tại chỗ theo <see cref="HudState"/> (Điểm danh, Online, Quà tri ân); null khi trang không có.</summary>
         Action _bindPage;
 
         /// <summary>Ô tab bên trái: nền, icon, chữ; chấm đỏ. Chỉ khi dọc.</summary>

@@ -8,7 +8,7 @@ namespace Games.UI.Screens
 {
     public sealed partial class HudState
     {
-        /// <summary>Tab Quà tiêu của Phúc lợi (docs/app/hud-windows.md#tab-quà-tiêu).</summary>
+        /// <summary>Tab Quà tri ân của Phúc lợi (docs/app/hud-windows.md#tab-quà-tri-ân).</summary>
         public SpendState Spend { get; } = new SpendState();
     }
 

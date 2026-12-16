@@ -11,7 +11,7 @@ namespace Games.UI.Specs
         {
             public static readonly Rect Box = new Rect(18, 9, 1045, 480);
             public static readonly Rect Page = new Rect(0, 0, 922, 480);
-            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Quà tiêu, Nạp đầu). Ảnh icon tab của game gốc
+            /// <summary>Ảnh tab theo <see cref="Screens.WelfareTab"/> (Online, Điểm danh, Giftcode, Quà tri ân, Nạp đầu). Ảnh icon tab của game gốc
             /// chưa đọc được (docs/app/hud-windows.md, mục còn mở); project đặt 05/12 (người dùng chọn): dùng nguyên nút gốc của HUD
             /// (quà đỏ = nút Nạp đầu, lịch 7 = nút Phúc lợi, phong thư = Hòm thư) thay bộ <c>gift_ic_*</c> vẽ AI.</summary>
             public const string GiftIcon = "ui/x1/icon_quick_first_charge", CalendarIcon = "ui/x1/icon_quick_welfare";

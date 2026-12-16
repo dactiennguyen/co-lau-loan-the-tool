@@ -2694,7 +2694,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigQuests), "Nhiệm vụ"),
         (Box::new(T::ConfigGiftCodes), "Mã quà tặng"),
         (Box::new(T::ConfigLuckyFlip), "Lật hình may mắn"),
-        (Box::new(T::ConfigSpendEvent), "Mốc tiêu Ken"),
+        (Box::new(T::ConfigSpendEvent), "Quà tri ân"),
         (Box::new(T::ConfigSmith), "Pháp sư"),
         (Box::new(T::ConfigCrafts), "Chế tạo"),
         (Box::new(T::ConfigWelfare), "Phúc lợi"),
@@ -3041,11 +3041,11 @@ fn spend_texts() {
     let cases: Vec<(Box<dyn Msg>, &str)> = vec![
         (
             Box::new(E::Closed),
-            "Đợt quà tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
+            "Đợt quà tri ân đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư",
         ),
         (
             Box::new(T::MailTitle { need: 2000 }),
-            "Quà tiêu: mốc 2.000 Ken",
+            "Quà tri ân: mốc 2.000 Ken",
         ),
         (
             Box::new(game_core::spend::note(&SpendRules::default())),

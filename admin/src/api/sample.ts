@@ -1495,7 +1495,7 @@ const LABELS: Record<ConfigKey, string> = {
   item_groups: "Nhóm vật phẩm",
   clan_core: "Luật chung sứ quân",
   pets: "Thú cưng",
-  spend_event: "Mốc tiêu Ken",
+  spend_event: "Quà tri ân",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [

@@ -1676,7 +1676,7 @@ Hai quyết định của dự án, không lấy từ binary (bảng trên vẫn
 - **Bỏ tab Tri ân và Mua chung.** Game không có nạp, nên client bỏ hẳn hai tab này: không còn trang, số đo (`HudWelfareSpec.Thanks`,
   `GroupBuy`, `HudWelfarePageSpec.Thanks`, `GroupBuy`), trường `HudState` (`Recharge*`, `Spend*`, `GroupPack*`, `GroupBuy*`,
   `Milestone.Note`), thẻ khoá `gift_card_lock`, chữ (`welfare.tab/title.thanks`, `group_buy`, `welfare.thanks.*`, `welfare.group_buy.*`).
-  Thứ tự tab (`WelfareTab` trong `WelfareWindow.cs`): 0 Online, 1 Điểm danh, 2 Giftcode, 3 [Quà tiêu](#tab-quà-tiêu), 4 Nạp đầu. Quà tiêu ẩn khi
+  Thứ tự tab (`WelfareTab` trong `WelfareWindow.cs`): 0 Online, 1 Điểm danh, 2 Giftcode, 3 [Quà tri ân](#tab-quà-tri-ân), 4 Nạp đầu. Quà tri ân ẩn khi
   server không có đợt, Nạp đầu ẩn khi `TopUp.Enabled` tắt (đang tắt); hai tab này đứng cuối nên các tab hiện xếp liền: ngang chồng từ trên không hở, dọc lưới 3 cột chỉ giữ hàng cho số tab đang hiện
   (3 tab một hàng, trang bắt đầu ngay dưới). Cột tab ngang và chấm đỏ: [dưới đây](#cột-tab-phúc-lợi). Server không đổi.
 - **Khung xanh `ui/x1` thay bộ `gift_*`** cho Phúc lợi, hộp Nạp đầu và Nạp Lượng, như cửa sổ Thợ rèn: `HudChrome.DialogFrame` dựng
@@ -1744,15 +1744,15 @@ thêm Notice (như `s2c/1256`), màn chơi hiện thành toast. Gói 1277 sau kh
 
 Khác game gốc, người dùng chọn 16/12 ("đơn giản hơn"; xem bản cách khung 12 rồi đổi lại sát khung): khi **ngang**, cột tab là các ô phẳng (`row_card`, đang chọn `row_card_selected`), liền mép phải của khung: ô vẽ dưới khung và luồn vào 12 nên bên trái không có viền, không bo góc, phần thấy được 110 × 44 cách nhau 52, icon trái, chữ nâu phải (`HudCheckinSpec.Window.Side`, `WelfareSideTab.cs`). Khi **dọc** giữ lưới tab của game gốc.
 
-Mỗi tab một chấm đỏ theo phần quà của nó, nhận xong thì tắt, còn quà thì nhấp nháy (một nhịp 0,9 giây, `HudWelfareSpec.DotBlink`); khi ngang chấm nằm trong góc trên phải của ô. Online = quà thăng cấp, quà online; Điểm danh = chưa điểm danh, quà mốc tháng; Quà tiêu = có mốc nhận được. Trước đây chỉ có một chấm chung đặt ở Điểm danh, nên điểm danh xong mà còn quà online thì chấm vẫn nằm ở đó. Nút Phúc lợi trên HUD có chấm khi bất kỳ tab nào có.
+Mỗi tab một chấm đỏ theo phần quà của nó, nhận xong thì tắt, còn quà thì nhấp nháy (một nhịp 0,9 giây, `HudWelfareSpec.DotBlink`); khi ngang chấm nằm trong góc trên phải của ô. Online = quà thăng cấp, quà online; Điểm danh = chưa điểm danh, quà mốc tháng; Quà tri ân = có mốc nhận được. Trước đây chỉ có một chấm chung đặt ở Điểm danh, nên điểm danh xong mà còn quà online thì chấm vẫn nằm ở đó. Nút Phúc lợi trên HUD có chấm khi bất kỳ tab nào có.
 
-Chạm một ô quà trên thẻ mốc (Online, Quà tiêu, hộp Mốc tháng) mở bảng chi tiết món như trong túi; rương ghi mở ra được gì.
+Chạm một ô quà trên thẻ mốc (Online, Quà tri ân, hộp Mốc tháng) mở bảng chi tiết món như trong túi; rương ghi mở ra được gì.
 
-#### Tab Quà tiêu
+#### Tab Quà tri ân
 
 Mốc tiêu Ken của bản làm lại ([spend.md](../../game-server/docs/rules/spend.md)); tab chỉ hiện khi server gửi đợt sắp mở hay đang diễn ra. Trang ghép từ khung của tab Online (`WelfareSpendTab.cs`, số ở `HudWelfareSpec.Spend`, `HudWelfarePageSpec.Spend`; chữ và tiến độ ở `Core/Spend/SpendBoard.cs`), từ trên xuống:
 
-- nhãn "Quà tiêu Ken:", "Đã tiêu N Ken", nút **Nhận tất cả**; dòng "Kết thúc: giờ ngày (còn …)", hay "Bắt đầu: …" khi đợt chưa mở;
+- nhãn "Quà tri ân:", "Đã tiêu N Ken", nút **Nhận tất cả**; dòng "Kết thúc: giờ ngày (còn …)", hay "Bắt đầu: …" khi đợt chưa mở;
 - hàng thẻ mốc cuộn ngang; chân thẻ có nút **Nhận** khi nhận được, chữ "Chưa đủ" hay "Đã nhận" khi không. Thẻ cao thêm khi có mốc hơn 4 món;
 - thanh "Còn N Ken tới mốc M", hay "Đã đạt mọi mốc"; ghi chú của server (việc nào được tính).
 

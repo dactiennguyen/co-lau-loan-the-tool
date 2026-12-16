@@ -355,7 +355,7 @@ export const MENU: MenuGroup[] = [
       { path: '/welfare', perm: 'rewards.view', label: 'Phúc lợi', icon: HeartOutlined, page: WelfarePage, keys: ['welfare'] },
       { path: '/daily', perm: 'rewards.view', label: 'Nhiệm vụ hằng ngày', icon: ScheduleOutlined, page: DailyPage, keys: ['daily'] },
       { path: '/lucky-flip', perm: 'rewards.view', label: 'Lật hình may mắn', icon: CrownOutlined, page: LuckyFlipPage, keys: ['lucky_flip'] },
-      { path: '/spend-event', perm: 'rewards.view', label: 'Mốc tiêu Ken', title: 'Mốc tiêu Ken: đợt, mốc và quà', icon: DollarOutlined, page: SpendEventPage, keys: ['spend_event'] },
+      { path: '/spend-event', perm: 'rewards.view', label: 'Quà tri ân', title: 'Quà tri ân: đợt, mốc tiêu Ken và quà', icon: DollarOutlined, page: SpendEventPage, keys: ['spend_event'] },
       { path: '/gift-codes', perm: 'rewards.view', label: 'Mã quà tặng', icon: TagsOutlined, page: GiftCodesPage, keys: ['gift_codes'] },
       { path: '/level/mail', perm: 'rewards.view', label: 'Quà lên cấp', icon: RiseOutlined, page: LevelMailPage, keys: ['level_mail'] },
       {

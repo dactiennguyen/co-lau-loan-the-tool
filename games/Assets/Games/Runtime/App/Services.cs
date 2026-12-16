@@ -92,7 +92,7 @@ namespace Games
         public RemoteBattleSession Battle { get; private set; }
         /// <summary>Nút Donate trên HUD (game-server/docs/rules/donate.md#nút-donate-trong-game); null ở chế độ Offline (nút ẩn).</summary>
         public RemoteDonate Donate { get; private set; }
-        /// <summary>Mốc tiêu Ken (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Quà tiêu ẩn).</summary>
+        /// <summary>Mốc tiêu Ken (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Quà tri ân ẩn).</summary>
         public Games.Core.Spend.RemoteSpend Spend { get; private set; }
         /// <summary>Kiểm tra thiết bị (game-server/docs/rules/device.md); null ở Offline, Editor, bản Development và bản Dev.</summary>
         public Games.Core.Device.RemoteDevice Device { get; private set; }

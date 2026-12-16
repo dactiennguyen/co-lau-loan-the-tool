@@ -256,7 +256,7 @@ namespace Games.UI.Specs
             public static readonly Rect Used = new Rect(0, 25, 454.3f, 22);
         }
 
-        // docs/app/hud-windows.md#tab-quà-tiêu: tab riêng của bản làm lại, ghép từ nhãn, thẻ, thanh của tab Online.
+        // docs/app/hud-windows.md#tab-quà-tri-ân: tab riêng của bản làm lại, ghép từ nhãn, thẻ, thanh của tab Online.
         public static class Spend
         {
             public const float HeaderY = 14, TimeY = 50, TimeH = 20, RowY = 76, RowTrim = 18, Gap = 12, BarH = 26, NoteGap = 8, NoteH = 40, Pad = 6;

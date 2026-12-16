@@ -11,7 +11,7 @@ namespace Games.EditorTools
     public static partial class UiMock
     {
         /// <summary>
-        /// Tab Quà tiêu (docs/app/hud-windows.md#tab-quà-tiêu) với mốc mẫu của game-server/data/world.toml [spend_event]: đang chạy (đã nhận
+        /// Tab Quà tri ân (docs/app/hud-windows.md#tab-quà-tri-ân) với mốc mẫu của game-server/data/world.toml [spend_event]: đang chạy (đã nhận
         /// hai mốc, một mốc chờ nhận), chưa mở, đã nhận hết, không có đợt, chạm ô rương xem chi tiết. Trả tên cửa sổ cho WorldHud.Open.
         /// </summary>
         static string MockSpend(WorldHud hud, string part)

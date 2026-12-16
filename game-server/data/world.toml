@@ -2460,7 +2460,7 @@ items = [{ item = 747, qty = 1, locked = true }]
 need = 200
 
 # Mốc tiêu Ken (docs/rules/spend.md): trong đợt [event_start, event_end) (ms Unix; cả hai 0 là chưa có đợt, tính năng tắt) tiêu đủ
-# need Ken thì nhận quà ở Phúc lợi › Quà tiêu. Chủ game đặt giờ ở trang quản trị (Phần thưởng › Mốc tiêu Ken). shop … exchange:
+# need Ken thì nhận quà ở Phúc lợi › Quà tri ân. Chủ game đặt giờ ở trang quản trị (Phần thưởng › Quà tri ân). shop … exchange:
 # việc nào được tính; mua ở Chợ trời không bao giờ tính. Mốc và quà như game gốc [Đo docs/app/events/18-players-checkin.md]:
 # 41 Xu khóa, 417–419 Đá cấp 7–9, 38 Bùa siêu cấp, 720 Lam Thiết, 721 Tử Kim, 722 Xích Long.
 [spend_event]

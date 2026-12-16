@@ -13,7 +13,7 @@ using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
 {
-    // docs/app/hud-windows.md#tab-quà-tiêu: mốc tiêu Ken. Mỗi thẻ mốc có nút Nhận riêng, nút đầu trang nhận tất cả.
+    // docs/app/hud-windows.md#tab-quà-tri-ân: mốc tiêu Ken. Mỗi thẻ mốc có nút Nhận riêng, nút đầu trang nhận tất cả.
     sealed partial class WelfareWindow
     {
         /// <summary>Phần chân thêm dưới thẻ mốc: cao bao nhiêu, và vẽ gì từ đáy thân thẻ (thẻ, mốc, rộng, đỉnh chân).</summary>

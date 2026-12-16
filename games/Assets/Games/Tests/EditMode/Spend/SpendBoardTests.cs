@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace Games.Tests
 {
-    /// <summary>Chữ và tiến độ của tab Quà tiêu (<see cref="SpendBoard"/>).</summary>
+    /// <summary>Chữ và tiến độ của tab Quà tri ân (<see cref="SpendBoard"/>).</summary>
     public class SpendBoardTests
     {
         static readonly DateTimeOffset End = new DateTimeOffset(2026, 12, 23, 20, 0, 0, TimeSpan.FromHours(7));

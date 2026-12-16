@@ -1896,7 +1896,7 @@ export interface LuckyRules {
 }
 
 /**
- * Mốc tiêu Ken (khoá `spend_event`, docs/rules/spend.md): trong đợt, tiêu đủ `need` Ken thì bấm Nhận ở Phúc lợi › Quà tiêu; hết đợt
+ * Mốc tiêu Ken (khoá `spend_event`, docs/rules/spend.md): trong đợt, tiêu đủ `need` Ken thì bấm Nhận ở Phúc lợi › Quà tri ân; hết đợt
  * thì quà đã đạt mà chưa nhận được gửi qua thư. Đợt, mã mốc như `LuckyRules`.
  */
 export interface SpendRules {

@@ -5,7 +5,7 @@ using Games.Core.Text;
 
 namespace Games.Core.Spend
 {
-    /// <summary>Chữ và tiến độ của tab Quà tiêu, tính từ SpendInfo (docs/app/hud-windows.md#tab-quà-tiêu).</summary>
+    /// <summary>Chữ và tiến độ của tab Quà tri ân, tính từ SpendInfo (docs/app/hud-windows.md#tab-quà-tri-ân).</summary>
     public static class SpendBoard
     {
         const long MinuteMs = 60_000, HourMs = 60 * MinuteMs, DayMs = 24 * HourMs;

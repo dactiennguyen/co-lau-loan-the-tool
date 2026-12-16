@@ -1847,7 +1847,7 @@
       "claim": "Nhận",
       "claimed": "Đã nhận",
       "ends": "Kết thúc: {time} (còn {left})",
-      "header": "Quà tiêu Ken:",
+      "header": "Quà tri ân:",
       "left_days": "{n} ngày",
       "left_hours": "{n} giờ",
       "left_minutes": "{n} phút",
@@ -1974,13 +1974,13 @@
       "first_charge": "Nạp đầu",
       "giftcode": "Giftcode",
       "online": "Online",
-      "spend": "Quà tiêu"
+      "spend": "Quà tri ân"
     },
     "title": {
       "checkin": "Điểm Danh",
       "first_charge": "Quà Nạp Đầu",
       "online": "Quà Online",
-      "spend": "Quà Tiêu Ken"
+      "spend": "Quà Tri Ân"
     },
     "week": {
       "fri": "T6",
