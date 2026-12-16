@@ -109,7 +109,7 @@ fn items(cat: &game_core::data::Catalog, list: &[MailItem]) -> Vec<ItemOut> {
                 it.item_id,
                 it.qty,
                 it.durability,
-                it.locked,
+                (it.locked, it.term),
                 (it.plus, it.element, it.quality, it.roll),
             )
         })

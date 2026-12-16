@@ -90,6 +90,8 @@ pub struct Grant {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Hạn dùng (cải trang); món khác luôn `Forever`.
+    pub term: crate::model::Term,
 }
 
 impl Grant {
@@ -114,6 +116,7 @@ impl Grant {
             && b.plus == self.plus
             && b.element == self.element
             && b.quality == self.quality
+            && b.term == self.term
     }
 }
 
@@ -242,6 +245,7 @@ pub fn add_grants(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, items: &[Grant
                 element: g.element,
                 quality: g.quality,
                 roll: crate::gear::ensure_roll(cat, g.item_id, g.roll),
+                term: g.term,
             });
             left -= put;
         }
@@ -283,6 +287,7 @@ fn same_stack(a: &BagItem, b: &BagItem) -> bool {
         && a.plus == b.plus
         && a.element == b.element
         && a.quality == b.quality
+        && a.term == b.term
 }
 
 pub fn changed_slots(before: &[BagItem], after: &[BagItem]) -> Vec<(u8, Option<BagItem>)> {
@@ -373,8 +378,8 @@ pub fn worn_pet(cat: &Catalog, equipment: &[Equipped]) -> u16 {
 }
 
 /// Đồ người khác thấy trên người mình (docs/rules/multiplayer.md#đồ-người-khác-thấy). Như bản ghi `s2c/1167` của game
-/// gốc: mã tấm hình nón, áo, vũ khí, cánh, loại hào quang, cấp cường hoá và hệ của vũ khí, Ẩn Nón. Mặc cải trang thì ô áo mang
-/// mã tấm cải trang (docs/rules/items.md#cải-trang).
+/// gốc: mã tấm hình nón, áo, vũ khí, cánh, loại hào quang, cấp cường hoá và hệ của vũ khí, Ẩn Nón. Mặc cải trang còn hạn mà
+/// không Ẩn Cải Trang thì ô áo mang mã tấm cải trang (docs/rules/items.md#cải-trang).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Look {
     pub pet: u16,
@@ -430,9 +435,9 @@ pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
         pet: worn_pet(cat, equipment),
         hat: graphic(EquipSlot::Hat),
         // Cải trang che cả áo nên gửi ở ô áo: không đổi byte nào của gói, bản Game cũ vẽ áo mặc định (docs/rules/items.md#cải-trang).
-        clothing: match graphic(EquipSlot::Costume) {
-            0 => graphic(EquipSlot::Armor),
-            costume => costume,
+        clothing: match crate::costume::worn(equipment) {
+            Some(_) if graphic(EquipSlot::Costume) > 0 => graphic(EquipSlot::Costume),
+            _ => graphic(EquipSlot::Armor),
         },
         weapon: graphic(EquipSlot::Weapon),
         wing: graphic(EquipSlot::Wing),
@@ -443,12 +448,18 @@ pub fn look(cat: &Catalog, equipment: &[Equipped]) -> Look {
     }
 }
 
-/// `look` của nhân vật, cộng Ẩn Nón và danh hiệu còn hạn lúc `now` (ms Unix).
+/// `look` của nhân vật theo Ẩn Cải Trang, cộng Ẩn Nón và danh hiệu còn hạn lúc `now` (ms Unix).
 pub fn look_of(cat: &Catalog, p: &Player, now: u64) -> Look {
+    let shown: Vec<Equipped> = p
+        .equipment
+        .iter()
+        .filter(|e| !is_costume(cat, e.item_id) || !(p.character.hide_costume || e.term.past(now)))
+        .copied()
+        .collect();
     Look {
         hide_hat: p.character.hide_hat,
         title: u16::try_from(crate::titles::active(&p.character, now)).unwrap_or(0),
-        ..look(cat, &p.equipment)
+        ..look(cat, &shown)
     }
 }
 
@@ -460,7 +471,7 @@ pub const AURA_ITEMS: usize = 4;
 
 /// Loại hào quang (0 là không) theo đồ đang mặc: món thứ `AURA_ITEMS` cao nhất về cấp cường hoá quyết định. Thú cưng
 /// không tính: "+N" của thú là số lần Khai Linh (docs/rules/smith.md#linh-thú), không phải cường hoá. Cải trang không
-/// tính (không cường hoá được, docs/rules/items.md#cải-trang).
+/// tính (docs/rules/items.md#cải-trang).
 pub fn aura(cat: &Catalog, equipment: &[Equipped]) -> i32 {
     let mut plus: Vec<u8> = equipment
         .iter()

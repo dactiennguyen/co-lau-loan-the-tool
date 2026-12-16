@@ -86,6 +86,14 @@ namespace Games.UI.Specs
             public const float LabelSize = 14 * BatchScale;
         }
 
+        /// <summary>Ẩn Cải Trang cùng hàng: x = mép phải ô Ẩn Nón (26 + 4 + chữ 47) + 14, cùng y (1.2.1 <c>com.g.i.sqp.g()</c> 0x335f2f8).</summary>
+        public static class HideCostume
+        {
+            public const float Dx = 26 + 4 + 47 + 14, LabelW = 100;
+            public static readonly Rect Box = new Rect(HideHat.Box.x + Dx * BatchScale, HideHat.Box.y, HideHat.Box.width, HideHat.Box.height);
+            public static readonly Rect Label = new Rect(HideHat.Label.x + Dx * BatchScale, HideHat.Label.y, LabelW * BatchScale, HideHat.Label.height);
+        }
+
         // docs/app/hud-windows.md#bản-thân-bố-cục-theo-dump-và-giả-lập
         public static class Money
         {
@@ -193,6 +201,12 @@ namespace Games.UI.Specs
                 public static readonly Rect Box = new Rect(242, 151, 26, 26);
                 public static readonly Rect Label = new Rect(272, 156, 47, 16);
                 public const float LabelSize = 14;
+            }
+
+            public static class HideCostume
+            {
+                public static readonly Rect Box = new Rect(HideHat.Box.x + HudSelfSpec.HideCostume.Dx, HideHat.Box.y, HideHat.Box.width, HideHat.Box.height);
+                public static readonly Rect Label = new Rect(HideHat.Label.x + HudSelfSpec.HideCostume.Dx, HideHat.Label.y, HudSelfSpec.HideCostume.LabelW, HideHat.Label.height);
             }
 
             // docs/app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ: Dialog dọc tỉ lệ 1, cột trang bị ở (PanelX, PanelTopY) của khung.

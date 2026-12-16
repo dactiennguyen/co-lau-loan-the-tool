@@ -352,6 +352,8 @@ pub struct GearRules {
     pub active_quality: u8,
     /// Chỉ số cánh. Sửa lúc chạy trong `GearTuning::wing` (khoá `gear`).
     pub wing: WingRules,
+    /// Chỉ số cải trang, cùng cách bốc với cánh (docs/rules/items.md#cải-trang).
+    pub costume: WingRules,
 }
 
 impl Default for GearRules {
@@ -380,6 +382,7 @@ impl Default for GearRules {
             ],
             active_quality: 3,
             wing: WingRules::default(),
+            costume: WingRules::default(),
         }
     }
 }
@@ -399,6 +402,9 @@ pub struct GearTuning {
     /// `[gear.wing]` (thêm 08/12). Bản sửa lưu trước đó không có trường này: giữ cánh của `world.toml` (`tuning::Patch::apply`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wing: Option<WingRules>,
+    /// `[gear.costume]` (thêm 16/12), trống thì như `wing`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub costume: Option<WingRules>,
 }
 
 impl GearTuning {
@@ -411,10 +417,11 @@ impl GearTuning {
             plus: g.plus.clone(),
             kinds: g.kinds.clone(),
             wing: Some(g.wing.clone()),
+            costume: Some(g.costume.clone()),
         }
     }
 
-    /// Thay các trường này của `g`, giữ `drop_quality`. `wing` trống (bản sửa cũ) thì lấy cánh của `default`.
+    /// Thay các trường này của `g`, giữ `drop_quality`. `wing`, `costume` trống (bản sửa cũ) thì lấy của `default`.
     pub fn put(&self, g: &mut GearRules, default: &GearRules) {
         g.quality_percent = self.quality_percent;
         g.shop_quality = self.shop_quality;
@@ -423,6 +430,10 @@ impl GearTuning {
         g.plus = self.plus.clone();
         g.kinds = self.kinds.clone();
         g.wing = self.wing.clone().unwrap_or_else(|| default.wing.clone());
+        g.costume = self
+            .costume
+            .clone()
+            .unwrap_or_else(|| default.costume.clone());
     }
 }
 
@@ -445,12 +456,23 @@ pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
     if next.plus != default.plus {
         out.push("gear.plus khác mặc định: phần cường hoá của mọi món +1 trở lên đã có đổi theo bảng mới".to_string());
     }
-    let (w, d) = (&next.wing, &default.wing);
+    wing_warnings("gear.wing", "cánh", &next.wing, &default.wing, &mut out);
+    wing_warnings(
+        "gear.costume",
+        "cải trang",
+        &next.costume,
+        &default.costume,
+        &mut out,
+    );
+    out
+}
+
+/// Cảnh báo của một bảng dòng % (`at`: tên mục, `what`: tên loại món).
+fn wing_warnings(at: &str, what: &str, w: &WingRules, d: &WingRules, out: &mut Vec<String>) {
     if (w.lines, &w.pool, w.step) != (d.lines, &d.pool, d.step) {
-        out.push(
-            "gear.wing khác mặc định: dòng chỉ số của mọi cánh đã có (kể cả cánh đang đeo) bốc lại từ mã bốc theo bảng mới"
-                .to_string(),
-        );
+        out.push(format!(
+            "{at} khác mặc định: dòng chỉ số của mọi {what} đã có (kể cả {what} đang đeo) bốc lại từ mã bốc theo bảng mới"
+        ));
     }
     let mut own: Vec<u32> = w.items.iter().chain(&d.items).map(|i| i.item).collect();
     own.sort_unstable();
@@ -458,16 +480,15 @@ pub fn tuning_warnings(next: &GearRules, default: &GearRules) -> Vec<String> {
     own.retain(|&id| w.lines_of(id) != d.lines_of(id));
     if !own.is_empty() {
         out.push(format!(
-            "gear.wing.items: dòng chỉ số của cánh {} đã có (kể cả cánh đang đeo) bốc lại từ mã bốc theo bảng riêng",
+            "{at}.items: dòng chỉ số của {what} {} đã có (kể cả {what} đang đeo) bốc lại từ mã bốc theo bảng riêng",
             own.iter().map(u32::to_string).collect::<Vec<_>>().join(", ")
         ));
     }
     if w.plus_cap != d.plus_cap {
-        out.push(
-            "gear.wing.plus_cap khác mặc định: cánh đã quá trần mới giữ nguyên cấp +, chỉ không nâng tiếp".to_string(),
-        );
+        out.push(format!(
+            "{at}.plus_cap khác mặc định: {what} đã quá trần mới giữ nguyên cấp +, chỉ không nâng tiếp"
+        ));
     }
-    out
 }
 
 pub const PLUS_MAX: usize = 16;
@@ -554,39 +575,8 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             out.push(format!("{at}: add mỗi số ≤ {STAT_VALUE_MAX}"));
         }
     }
-    let w = &g.wing;
-    wing_table_problems("gear.wing", w.lines, &w.pool, out);
-    let mut seen = HashSet::new();
-    for i in &w.items {
-        let at = format!("gear.wing cánh {}", i.item);
-        if !seen.insert(i.item) {
-            out.push(format!("{at}: khai hai lần"));
-        }
-        if !super::is_wing(cat, i.item) {
-            out.push(format!("{at}: món này không phải cánh"));
-        }
-        if i.pool.is_empty() {
-            out.push(format!("{at}: cần ít nhất một dòng trong pool"));
-        }
-        wing_table_problems(&at, i.lines, &i.pool, out);
-        for r in i.pool.iter().filter(|r| !r.stat.percent()) {
-            out.push(format!("{at} {:?}: cánh chỉ nhận chỉ số %", r.stat));
-        }
-    }
-    if w.step.0 > w.step.1 || w.step.1 > PERCENT_MAX {
-        out.push(format!(
-            "gear.wing: step cần [nhỏ, lớn], lớn ≤ {PERCENT_MAX}"
-        ));
-    }
-    if w.plus_cap
-        .windows(2)
-        .any(|c| c[1].max_level <= c[0].max_level || c[1].plus < c[0].plus)
-    {
-        out.push("gear.wing: plus_cap cần max_level tăng dần, plus không giảm".to_string());
-    }
-    if w.plus_cap.iter().any(|c| c.plus as usize > PLUS_MAX) {
-        out.push(format!("gear.wing: plus_cap tối đa +{PLUS_MAX}"));
-    }
+    wing_problems(cat, "gear.wing", EquipSlot::Wing, &g.wing, out);
+    wing_problems(cat, "gear.costume", EquipSlot::Costume, &g.costume, out);
     let mut last = None;
     for b in &g.drop_quality {
         if last.is_some_and(|l| l >= b.level) || b.weights.iter().sum::<u32>() == 0 {
@@ -596,5 +586,46 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             ));
         }
         last = Some(b.level);
+    }
+}
+
+/// Câu lỗi của bảng dòng % của món ô `slot` (`at`: tên mục).
+fn wing_problems(cat: &Catalog, at: &str, slot: EquipSlot, w: &WingRules, out: &mut Vec<String>) {
+    let what = slot.label();
+    wing_table_problems(at, w.lines, &w.pool, out);
+    let mut seen = HashSet::new();
+    for i in &w.items {
+        let at = format!("{at} {what} {}", i.item);
+        if !seen.insert(i.item) {
+            out.push(format!("{at}: khai hai lần"));
+        }
+        if cat
+            .item(i.item)
+            .and_then(|d| d.equip.as_ref())
+            .is_none_or(|e| e.slot != slot)
+        {
+            out.push(format!("{at}: món này không phải {what}"));
+        }
+        if i.pool.is_empty() {
+            out.push(format!("{at}: cần ít nhất một dòng trong pool"));
+        }
+        wing_table_problems(&at, i.lines, &i.pool, out);
+        for r in i.pool.iter().filter(|r| !r.stat.percent()) {
+            out.push(format!("{at} {:?}: {what} chỉ nhận chỉ số %", r.stat));
+        }
+    }
+    if w.step.0 > w.step.1 || w.step.1 > PERCENT_MAX {
+        out.push(format!("{at}: step cần [nhỏ, lớn], lớn ≤ {PERCENT_MAX}"));
+    }
+    if w.plus_cap
+        .windows(2)
+        .any(|c| c[1].max_level <= c[0].max_level || c[1].plus < c[0].plus)
+    {
+        out.push(format!(
+            "{at}: plus_cap cần max_level tăng dần, plus không giảm"
+        ));
+    }
+    if w.plus_cap.iter().any(|c| c.plus as usize > PLUS_MAX) {
+        out.push(format!("{at}: plus_cap tối đa +{PLUS_MAX}"));
     }
 }

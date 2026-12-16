@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
-            "mock-whisper", "mock-self-costume", "mock-item-costume",
+            "mock-whisper", "mock-self-costume", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
         };
 
         const int SlotFxTicks = 6;
@@ -77,17 +77,32 @@ namespace Games.EditorTools
                     hud.Open("self");
                     ClickDeep(root, "Item 14");
                     break;
-                // Cải trang 799 đang mặc, 800 và 801 ở đầu túi; -item: bảng chi tiết của món đang mặc.
+                // Cải trang 799 đang mặc (còn 6 ngày), 800 đã hết hạn và 801 chưa mặc lần nào ở đầu túi; -item: bảng chi tiết của món đang mặc, -ended: của 800, -new: của 801, -chest: Rương Thiên Diện 803.
                 case "mock-self-costume":
                 case "mock-item-costume":
-                    hud.State.Items.Equipped[2] = new Games.Core.Items.ItemStack { ItemId = 799, Durability = -1 };
-                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 801, Durability = -1 });
-                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 800, Durability = -1 });
+                case "mock-item-costume-ended":
+                case "mock-item-costume-new":
+                case "mock-item-costume-chest":
+                {
+                    var until = new Games.Core.Items.CostumeTerm(Games.Core.Items.CostumeTermKind.Until, GameClock.UtcNowMs + 6L * 86_400_000 + 5L * 3_600_000 + 12L * 60_000 + 33_000);
+                    var ended = new Games.Core.Items.CostumeTerm(Games.Core.Items.CostumeTermKind.Ended);
+                    hud.State.Items.Equipped[2] = new Games.Core.Items.ItemStack { ItemId = 799, Durability = -1, Plus = 8, Locked = true, Quality = Games.Core.Common.Quality.Epic, Term = until }
+                        .Stat(15, 10).Stat(14, 8).Stat(11, 5);
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 803, Durability = -1, Quantity = 1 });
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 802, Durability = -1, Quantity = 2 });
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 801, Durability = -1, Term = new Games.Core.Items.CostumeTerm(Games.Core.Items.CostumeTermKind.Days, 7) }
+                        .Stat(15, 4).Stat(14, 3).Stat(11, 2));
+                    hud.State.Items.Bag.Insert(0, new Games.Core.Items.ItemStack { ItemId = 800, Durability = -1, Plus = 3, Locked = true, Term = ended });
+                    hud.State.Items.CostumeToggle = true;
                     MockWorld.Dress(hud.State, app.Character);
                     hud.Refresh();
                     hud.Open("self");
                     if (name == "mock-item-costume") ClickDeep(root, "Worn 2");
+                    if (name == "mock-item-costume-ended") ClickDeep(root, "Item 0");
+                    if (name == "mock-item-costume-new") ClickDeep(root, "Item 1");
+                    if (name == "mock-item-costume-chest") ClickDeep(root, "Item 3");
                     break;
+                }
                 case "mock-item-worn":
                     hud.Open("self");
                     ClickDeep(root, "Worn 4");

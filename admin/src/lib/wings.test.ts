@@ -67,3 +67,11 @@ test('dòng cố định, chỉ số còn trống', () => {
   assert.ok(!freeWingStats(w.pool).includes('hp_pct'))
   assert.equal(freeWingStats(w.pool).length, 9)
 })
+
+test('câu lỗi của cải trang nói đúng mục và tên', () => {
+  const w = { lines: 1, pool: [], step: [1, 2], plus_cap: [], items: [{ item: 799, lines: 1, pool: [] }] } as unknown as WingRules
+  assert.deepEqual(wingItemProblems(w, 'costume', 'cải trang'), [
+    'gear.costume cải trang 799: cần ít nhất một dòng trong pool',
+    'gear.costume cải trang 799: lines 1 nhiều hơn pool 0',
+  ])
+})

@@ -92,6 +92,26 @@ namespace Games.Core.Character
         }
     }
 
+    /// <summary>Gói Costume: Ẩn Cải Trang và hạn của từng món có hạn (nơi, ô như <see cref="DurabilityRow"/>).</summary>
+    public sealed class CostumeState
+    {
+        public bool Hidden;
+        public List<CostumeRow> Rows = new List<CostumeRow>();
+    }
+
+    public readonly struct CostumeRow
+    {
+        public readonly int Place, Slot;
+        public readonly CostumeTerm Term;
+
+        public CostumeRow(int place, int slot, CostumeTerm term)
+        {
+            Place = place;
+            Slot = slot;
+            Term = term;
+        }
+    }
+
     /// <summary>Hiệu ứng có hạn giờ (gói Effects): loại (1 x2 EXP), phần trăm, ms còn lại.</summary>
     public readonly struct EffectRow
     {

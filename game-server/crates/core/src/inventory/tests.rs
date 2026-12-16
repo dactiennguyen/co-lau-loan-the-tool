@@ -774,8 +774,9 @@ fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
 
 // docs/rules/items.md#cải-trang
 #[test]
-fn a_costume_goes_in_its_own_slot_and_changes_the_look_only() {
-    let cat = Catalog::builtin();
+fn a_costume_goes_in_its_own_slot_and_changes_the_look() {
+    let mut cat = Catalog::builtin();
+    cat.gear.costume.lines = 0; // chỉ số của cải trang: costume/tests.rs
     let mut p = player(&cat);
     p.bag.clear();
     p.character.appearance[0] = 1; // nữ: cải trang cả nam nữ đều mặc được
@@ -806,7 +807,7 @@ fn a_costume_goes_in_its_own_slot_and_changes_the_look_only() {
         [(costume, 799)],
         "cấp 1 mặc được"
     );
-    assert_eq!(stats::of(&cat, &p), before, "cải trang không cộng chỉ số");
+    assert_eq!(stats::of(&cat, &p), before, "bảng không có dòng nào");
     assert_eq!(items::look(&cat, &p.equipment).clothing, 140700);
     assert!(!items::broken(&cat, 799, 0), "không có độ bền");
     assert!(!crate::gear::rollable(&cat, 799) && !crate::gear::has_element_part(&cat, 799));
@@ -868,8 +869,8 @@ fn the_aura_ignores_the_costume() {
         worn(EquipSlot::Weapon, 246, 16),
     ];
     let mut with = three.to_vec();
-    // Cải trang không cường hoá được; dù có + (dữ liệu sửa tay) cũng không tính là món thứ tư.
-    with.push(worn(EquipSlot::Costume, 799, 16));
+    // Cải trang +8 không tính là món thứ tư.
+    with.push(worn(EquipSlot::Costume, 799, 8));
     assert_eq!(items::aura(&cat, &with), 0);
     with.push(worn(EquipSlot::Ring, 306, 16));
     assert_eq!(items::aura(&cat, &with), 4);

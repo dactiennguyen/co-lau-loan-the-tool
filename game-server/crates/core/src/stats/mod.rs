@@ -52,7 +52,7 @@ pub fn plus_stat(v: u32, plus: u8) -> u32 {
 fn gear(cat: &Catalog, p: &Player) -> EquipDef {
     let mut g = EquipDef::default();
     for e in &p.equipment {
-        if crate::items::broken(cat, e.item_id, e.durability) {
+        if crate::items::broken(cat, e.item_id, e.durability) || e.term.ended() {
             continue;
         }
         let lines = crate::gear::lines(cat, e.item_id, e.roll, e.quality, e.plus);

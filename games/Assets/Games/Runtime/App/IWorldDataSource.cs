@@ -48,6 +48,9 @@ namespace Games
         void OpenedPanel(int panel);
         /// <summary>Ô Ẩn Nón của Bản thân vừa đổi (<see cref="CharacterRecord.hideHat"/> đã đổi trên máy).</summary>
         void HideHat(CharacterRecord c);
+        /// <summary>Ô Ẩn Cải Trang của Bản thân vừa đổi (<see cref="CharacterRecord.hideCostume"/> đã đổi trên máy): gửi server, vẽ lại
+        /// <see cref="CharacterRecord.costume"/>.</summary>
+        void HideCostume(HudState s, CharacterRecord c);
         /// <summary>Đăng bán lên Chợ trời; <paramref name="currency"/> là tiền của giá (<see cref="Games.Core.Market.MarketCurrency"/>).</summary>
         string Sell(HudState s, int slot, int quantity, long price, int currency);
         /// <summary>Sổ danh hiệu sắp mở: Online tính lại hạn còn lại theo giờ máy chủ và xin sổ mới (gói về thì HUD vẽ lại);

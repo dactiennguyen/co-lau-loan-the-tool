@@ -32,6 +32,9 @@ pub mod c2s {
     /// Ẩn Nón (ô đánh dấu ở cửa sổ Bản thân, như `c2s/7 u8 0; u8 ẩn` của game gốc, `docs/rules/items.md#ẩn-nón`):
     /// `u8 ẩn (0, 1)`. Server lưu, trả CharacterInfo, cả khu nhận PlayerLook. Dùng được trong trận.
     pub const HIDE_HAT: u16 = 25;
+    /// Ẩn Cải Trang (ô đánh dấu ở cửa sổ Bản thân, như `c2s/7 u8 2; u8 ẩn` của game gốc 1.2.1,
+    /// `docs/rules/items.md#ẩn-cải-trang`): `u8 ẩn (0, 1)`. Server lưu, trả Costume, cả khu nhận PlayerLook. Dùng được trong trận.
+    pub const HIDE_COSTUME: u16 = 29;
     /// Xin Bản đồ thế giới (như `c2s/11 "M99"`, `docs/rules/movement.md#bản-đồ-thế-giới`): rỗng. Trả WorldMap. Dùng được
     /// trong trận.
     pub const WORLD_MAP: u16 = 26;
@@ -239,6 +242,10 @@ pub mod s2c {
     /// ID nhân vật của chính người chơi (`u64`, = 100000000 + mã nhân vật, docs/rules/characters.md#id-nhân-vật), gửi ngay
     /// sau CharacterInfo khi vào game. Client hiện ở Bản thân và Cài đặt, bấm để sao chép. Client cũ không đăng ký nên bỏ qua.
     pub const SELF_ID: u16 = 34;
+    /// Cải trang của chính người chơi (docs/rules/items.md#hạn-cải-trang): `u8 Ẩn Cải Trang, u8 n, n × {u8 nơi (0 đang mặc, 1 túi), u8 ô, u8 trạng thái, u64 số}`; trạng
+    /// thái 0 đã hết hạn (số 0), 1 chưa bắt đầu (số ngày), 2 đang đếm (ms Unix lúc hết). Cải trang vĩnh viễn không có dòng.
+    /// Gửi trước CharacterInfo, Bag, Equipment mỗi lần túi hay đồ mặc đổi. Client cũ không đăng ký nên bỏ qua.
+    pub const COSTUME: u16 = 35;
     pub const EFFECTS: u16 = 40;
     pub const DURABILITY: u16 = 41;
     pub const BAG_SLOTS: u16 = 42;

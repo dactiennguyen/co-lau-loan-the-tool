@@ -279,6 +279,7 @@ fn credited(shared: &Shared, d: &Donation, to: i64, balance: u64, now: u64) {
             roll: 0,
             element: 0,
             locked: false,
+            term: Default::default(),
             balance_after: balance.min(i64::MAX as u64) as i64,
         };
         shared

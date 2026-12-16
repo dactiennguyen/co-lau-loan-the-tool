@@ -1,4 +1,5 @@
-//! Sổ danh hiệu: xin sổ, Đeo / Tháo, và báo ngay khi một danh hiệu hết hạn giữa phiên (`docs/rules/arena.md#danh-hiệu`).
+//! Sổ danh hiệu: xin sổ, Đeo / Tháo, và báo ngay khi một danh hiệu hết hạn giữa phiên (`docs/rules/arena.md#danh-hiệu`). Cải
+//! trang hết hạn (`docs/rules/items.md#hạn-cải-trang`) dùng chung đồng hồ này.
 //!
 //! Hết hạn: kết nối nhớ hạn sớm nhất trong sổ của nhân vật (`Watch::next`, đặt lại sau mỗi `act` và lúc vào game, nên dùng
 //! thẻ, Đeo, Tháo tự đặt lại; quản trị viên chỉ sửa được khi nhân vật offline). Router thức dậy đúng lúc đó (`due`) và gọi
@@ -12,7 +13,8 @@ use crate::prelude::*;
 
 #[derive(Default)]
 pub(crate) struct Watch {
-    /// ms Unix (`Shared::clock`): hạn sớm nhất trong sổ, đeo hay không; `None` khi sổ rỗng hay chưa vào game.
+    /// ms Unix (`Shared::clock`): hạn sớm nhất trong sổ, đeo hay không, và của các cải trang đang đếm ngày; `None` khi không
+    /// có hạn nào hay chưa vào game.
     next: Option<u64>,
     /// Hạn của danh hiệu đang đeo mà người cùng khu còn thấy; `None` khi không đeo hay đã bỏ khỏi dáng.
     worn: Option<u64>,
@@ -22,7 +24,10 @@ pub(crate) struct Watch {
 pub(crate) fn seen(conn: &mut Conn, p: &Player) {
     let c = &p.character;
     conn.titles = Watch {
-        next: titles::next_expiry(p),
+        next: [titles::next_expiry(p), game_core::costume::next_expiry(p)]
+            .into_iter()
+            .flatten()
+            .min(),
         worn: (c.title != 0).then_some(c.title_until),
     };
 }
@@ -66,6 +71,7 @@ pub(crate) async fn watch<W: AsyncWrite + Unpin>(
     }
     let done = act_with(w, shared, conn, peer, false, |cat, p, out| {
         titles::expire_now(cat, p, now, out);
+        game_core::costume::expire_now(cat, p, now, out);
         Ok(())
     })
     .await?;

@@ -263,3 +263,7 @@ path = "verify_tcp.rs"
 [[test]]
 name = "verify_store"
 path = "verify_store.rs"
+
+[[test]]
+name = "costume_tcp"
+path = "costume_tcp.rs"

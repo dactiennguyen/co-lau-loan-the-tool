@@ -123,6 +123,7 @@ where
                 | c2s::LEARN_SKILL
                 | c2s::OPEN_PANEL
                 | c2s::HIDE_HAT
+                | c2s::HIDE_COSTUME
                 | c2s::BATTLE_SKILL
                 | c2s::REPAIR
                 | c2s::DROP_ITEM
@@ -275,6 +276,7 @@ where
             | c2s::LEARN_SKILL
             | c2s::OPEN_PANEL
             | c2s::HIDE_HAT
+            | c2s::HIDE_COSTUME
             | c2s::REPAIR
             | c2s::DROP_ITEM
             | c2s::SORT_BAG => {

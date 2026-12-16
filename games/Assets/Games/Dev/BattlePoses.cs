@@ -29,7 +29,7 @@ namespace Games.Dev
             {
                 name = MockPlayersSpec.Names[index], level = MockPlayersSpec.Level[index], element = MockPlayersSpec.Element[index],
                 hat = MockPlayersSpec.Hat[index], clothing = MockPlayersSpec.Clothing[index], weapon = MockPlayersSpec.Weapon[index],
-                wing = MockPlayersSpec.Wing[index], aura = MockPlayersSpec.Aura[index],
+                wing = MockPlayersSpec.Wing[index], aura = MockPlayersSpec.Aura[index], costume = MockPlayers.CostumeOf(index),
             };
             look.appearance.gender = MockPlayersSpec.Gender[index];
             return look;

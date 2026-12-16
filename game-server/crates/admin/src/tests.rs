@@ -1189,6 +1189,30 @@ fn pets_are_given_without_plus() {
 }
 
 #[test]
+fn costumes_are_given_up_to_plus_8_and_only_costumes_take_days() {
+    use game_core::model::Term;
+    let cat = Catalog::builtin();
+    let mut rng = game_core::rng::Rng::new(1);
+    let mut give = |item: u32, plus: u8, days: u32| {
+        let r =
+            serde_json::from_value(json!({ "item": item, "qty": 1, "plus": plus, "days": days }))
+                .unwrap();
+        crate::bag::check_give(&cat, &r, &mut rng)
+    };
+    let got = give(800, 8, 7).unwrap();
+    assert_eq!((got[0].plus, got[0].term), (8, Term::Days(7)));
+    assert_eq!(give(800, 0, 0).unwrap()[0].term, Term::Forever);
+    for (item, plus, days, want) in [
+        (800, 9, 0, "+8"),
+        (802, 0, 7, "Rương Cải Trang"),
+        (800, 0, 60_000, "ngày"),
+    ] {
+        let err = format!("{:?}", give(item, plus, days).unwrap_err());
+        assert!(err.contains(want), "{item} +{plus} {days} ngày: {err}");
+    }
+}
+
+#[test]
 fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     use game_core::data::EquipSlot;
     use game_core::model::{BagItem, Equipped};
@@ -1271,6 +1295,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
             element: 1,
             quality: 2,
             roll: 0,
+            term: Default::default(),
         });
     }
     let worn =
@@ -3085,6 +3110,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
         element: None,
         locked: None,
         balance_after: 100,
+        term: Default::default(),
     };
     store
         .history_write(game_storage::HistoryBatch {

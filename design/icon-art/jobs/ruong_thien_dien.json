@@ -1,0 +1,22 @@
+{
+ "family": "ruong",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Rương quý 1",
+   "desc": "a clean white wooden chest with wide gold bands and a gold lock plate, one big gold theatre mask with full red face paint rising out of it, a folded full red cloth beside the mask"
+  },
+  {
+   "name": "Rương quý 2",
+   "desc": "a dark grey iron chest with wide gold bands, two theatre masks rising side by side out of it: a clean white smiling mask in front and a full red horned demon mask behind"
+  },
+  {
+   "name": "Rương quý 3",
+   "desc": "a full red wooden chest with wide gold bands, one clean white fox mask with a gold forehead crest and gold ear tips rising out of it, a folded steel blue cloth beside the mask"
+  },
+  {
+   "name": "Rương quý 4",
+   "desc": "a leaf green wooden chest with wide gold bands, one big full red demon mask with two short gold horns and clean white tusks rising out of it, folded clean white cloth under the mask"
+  }
+ ]
+}

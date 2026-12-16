@@ -995,6 +995,12 @@
       "gender_male": "Đồ giành cho NAM",
       "level": "Yêu cầu cấp: {level}",
       "quality": "Phẩm chất: ",
+      "term_days": "Hạn dùng: {days} ngày, tính từ lần mặc đầu",
+      "term_ended": "Đã hết hạn",
+      "term_forever": "Hạn dùng: vĩnh viễn",
+      "term_left": "Còn hạn: {left}",
+      "term_left_days": "Còn hạn: {d} ngày {clock}",
+      "term_soon": "Sắp hết hạn",
       "unknown_name": "Vật phẩm {id}"
     },
     "open_fee": {
@@ -1454,6 +1460,7 @@
     "bag": {
       "sort": "Sắp xếp"
     },
+    "hide_costume": "Ẩn Cải Trang",
     "hide_hat": "Ẩn Nón",
     "stat": {
       "accuracy": "Chính Xác",

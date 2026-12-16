@@ -10,7 +10,7 @@ use utoipa::ToSchema;
 use game_core::admin::AdminError;
 use game_core::data::Catalog;
 use game_core::items::{self, Grant};
-use game_core::model::Player;
+use game_core::model::{Player, Term, DAYS_MAX};
 
 use super::actions::{done, update_offline, QTY_MAX};
 use super::api::{ApiErrorBody, ApiResponse};
@@ -48,6 +48,9 @@ pub(crate) struct GiveReq {
     /// 0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi; chỉ trang bị.
     #[serde(default)]
     quality: u8,
+    /// Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.
+    #[serde(default)]
+    days: u16,
     /// Đang online thì đẩy ra rồi thêm (không có thì 409).
     #[serde(default)]
     kick: bool,
@@ -87,11 +90,16 @@ pub(crate) fn check_give(
             item: def.name.clone(),
         }));
     }
-    if r.plus > 0 && game_core::items::is_costume(cat, r.item) {
-        return Err(ApiError::invalid(AdminError::CostumePlus {
-            item: def.name.clone(),
-        }));
+    if game_core::items::is_costume(cat, r.item) {
+        let max = game_core::smith::item_plus_cap(cat, def, u16::MAX);
+        if r.plus > max {
+            return Err(ApiError::invalid(AdminError::CostumePlus {
+                item: def.name.clone(),
+                max: max.into(),
+            }));
+        }
     }
+    check_days(cat, r.item, r.days)?;
     if r.plus > game_core::smith::PLUS_MAX {
         return Err(ApiError::invalid(AdminError::PlusRange {
             max: game_core::smith::PLUS_MAX.into(),
@@ -111,6 +119,7 @@ pub(crate) fn check_give(
         element: r.element,
         quality: r.quality,
         roll: 0,
+        term: Term::days(r.days),
     };
     if game_core::gear::rollable(cat, r.item) {
         return Ok((0..r.qty)
@@ -122,6 +131,21 @@ pub(crate) fn check_give(
             .collect());
     }
     Ok(vec![one])
+}
+
+/// Hạn dùng `days` ngày chỉ đặt được cho cải trang (0 là vĩnh viễn).
+pub(crate) fn check_days(cat: &Catalog, item: u32, days: u16) -> Result<(), ApiError> {
+    if days > 0 && !game_core::costume::can_expire(cat, item) {
+        return Err(ApiError::invalid(AdminError::NoTerm {
+            item: cat.item_name(item),
+        }));
+    }
+    if days > DAYS_MAX {
+        return Err(ApiError::invalid(AdminError::TermDays {
+            max: DAYS_MAX.into(),
+        }));
+    }
+    Ok(())
 }
 
 /// Thêm cả hay không gì; túi không đủ ô thì 409.

@@ -1,7 +1,7 @@
 use super::*;
 use crate::action::Notice;
 use crate::history::{ActionItem, ActionKind, ActionResult, Spent};
-use crate::model::{BagItem, Character};
+use crate::model::{BagItem, Character, Term};
 use crate::rng::Rng;
 
 const EGG: u32 = 10003;
@@ -60,6 +60,8 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (745, 0, Currency::Xu),
             (746, 0, Currency::Xu),
             (747, 0, Currency::Xu),
+            (802, 0, Currency::Xu),
+            (803, 0, Currency::Xu),
         ]
     );
 }
@@ -84,6 +86,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
             quality: 0,
             slot: 0,
             unlocked: 0,
+            term: Term::Forever,
         }
     );
     let log = got.action();
@@ -640,13 +643,15 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
                 gift: 41,
                 qty: 580,
                 plus: 0,
-                quality: 0
+                quality: 0,
+                term: Term::Forever,
             },
             GiftSum {
                 gift: 10002,
                 qty: 2,
                 plus: 0,
-                quality: 0
+                quality: 0,
+                term: Term::Forever,
             },
         ]
     );

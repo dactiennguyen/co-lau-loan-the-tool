@@ -9,6 +9,7 @@ using Games.Core.Common;
 using Games.Core.Daily;
 using Games.Core.Friends;
 using Games.Core.GiftCode;
+using Games.Core.Items;
 using Games.Core.Lucky;
 using Games.Core.Map;
 using Games.Core.Net;
@@ -111,7 +112,7 @@ namespace Games.Tests
             "s2c CharacterOptions", "s2c CreateResult(ok)", "s2c CreateResult(fail)", "s2c CharacterInfo", "s2c CharacterInfo(hide hat)", "s2c CharacterInfo(title)", "s2c SelfId",
             "c2s Move", "c2s UsePortal", "c2s WorldMap", "c2s EnterRegion", "s2c WorldMap", "c2s TalkNpc", "c2s NpcChoose", "s2c Position", "s2c Map(layout)", "s2c Map(no layout)", "s2c Map(M15)", "s2c Mobs", "s2c MobBosses",
             "s2c NpcSay", "s2c NpcClose", "s2c Quests", "s2c QuestGoals", "s2c QuestMaps", "s2c MapGraph", "s2c QuestDone", "s2c Notice",
-            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "s2c Bag", "s2c BagSlots",
+            "c2s Equip", "c2s Unequip", "c2s UseItem", "c2s AddPoints", "c2s Repair", "c2s DropItem", "c2s SortBag", "c2s HideHat", "c2s HideCostume", "s2c Costume", "s2c Bag", "s2c BagSlots",
             "s2c Equipment", "s2c Durability", "s2c Effects", "c2s LearnSkill", "s2c Skills", "c2s OpenPanel",
             "s2c Players", "s2c PlayerEnter", "s2c PlayerLeave", "s2c PlayerMove", "s2c PlayerUpdate", "s2c PlayerLook", "s2c PlayerHp", "c2s Chat", "s2c Chat", "s2c Chat(server)",
             "c2s ZoneList", "c2s ZoneSwitch", "s2c Zones", "s2c Zone",
@@ -440,6 +441,16 @@ namespace Games.Tests
             Assert.AreEqual((8650ul, 10_000ul), (hidden.GoldBar, hidden.GoldBarCap));
             Same(hiddenBytes, CharacterMessages.Info(hidden), "CharacterInfo(hide hat) mã hoá lại");
             Same(V("c2s HideHat", Opcodes.C2S.HideHat).Bytes, CharacterMessages.HideHat(true), "HideHat");
+            Same(V("c2s HideCostume", Opcodes.C2S.HideCostume).Bytes, CharacterMessages.HideCostume(true), "HideCostume");
+            byte[] costumeBytes = V("s2c Costume", Opcodes.S2C.Costume).Bytes;
+            CostumeState costume = CharacterMessages.Costume(costumeBytes);
+            Assert.IsTrue(costume.Hidden);
+            Assert.AreEqual(3, costume.Rows.Count);
+            Assert.AreEqual((DurabilityRow.Worn, 8, CostumeTermKind.Until, 1_800_000_000_000L), Row(costume.Rows[0]));
+            Assert.AreEqual((DurabilityRow.Bag, 3, CostumeTermKind.Days, 7L), Row(costume.Rows[1]));
+            Assert.AreEqual((DurabilityRow.Bag, 4, CostumeTermKind.Ended, 0L), Row(costume.Rows[2]));
+            (int, int, CostumeTermKind, long) Row(CostumeRow r) => (r.Place, r.Slot, r.Term.Kind, r.Term.Value);
+            Same(costumeBytes, CharacterMessages.Costume(costume), "Costume mã hoá lại");
             // Danh hiệu + danh vọng (giao thức 13): thẻ 726 còn hạn, danh vọng 1234.
             byte[] titledBytes = V("s2c CharacterInfo(title)", Opcodes.S2C.CharacterInfo).Bytes;
             CharacterInfo titled = CharacterMessages.Info(titledBytes);

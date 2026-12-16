@@ -1350,6 +1350,7 @@ x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `Hu
 | Tên | `sqey.q` (chelthm14) màu `sqb.p`, `a(Batch, tên, 207, 155, 446, 8, "...")`: rộng 207, x = 132 + 23, đỉnh 446, căn trái, cắt "..." | 0x3097354; Frida a14 (207, 155, 446) | `Name` (51,4; 51,6) 204,9 × 16,8, cỡ 14·K, `Ellipsize` |
 | "ID: …" + nút chép | Label chelthm14 0b1b59 (184,1; 80,4 stage) 95 × 16; Image `ic_copy` 20 × 20 (282,1; 78,4) | treewalk `sqav` | `Id`, `CopyRect` |
 | Ẩn Nón | CheckBox: Image 26 × 26, Label chelthm14 0b1b59 47 × 16 | treewalk | `HideHat.Box` (26,7; 391,1), `Label` (56,4; 396) |
+| Ẩn Cải Trang | CheckBox như Ẩn Nón, x = mép phải ô Ẩn Nón + 14, cùng y; chỉ hiện khi máy chủ bật cờ `s & 1` | 1.2.1 `com.g.i.sqp.g()` 0x335f2f8 (x), `l()` 0x336984c (`setVisible`) | `HideCostume.Box`, `Label`; hiện khi đã nhận gói Costume |
 | Thanh HP / EXP / thể lực | rãnh `hud_bar_trough` (`sqk.M`) 202 × 22 ở (158, 152 − 24n); thanh `sqk.N/O/P` cao 20 ở (158, 153 − 24n), rộng = phần đầy; icon `sqh.x/y/w` ở (132, 152 − 24n) đáy trùng đáy rãnh, cỡ nửa ảnh CDN (24 × 22, 23 × 22, 23 × 22); chữ chelthmbd14 trắng căn giữa x 259, đỉnh = đỉnh thanh | `sqp.draw` 0x309a8b0…0x309f2f8; giả lập; Frida (259, 173/149/125) | `Bar.*`, `StatBar(row)`. Thanh thứ ba (`sqk.P` = `hud_bar_gold`, icon hạt đậu; trước đây tài liệu này gọi tạm là "thể lực") trong remake là **thanh vàng**: điểm và mức đầy do server gửi trong CharacterInfo (`HudState.Character.GoldBar` / `GoldBarCap`, `Bar.GoldBar*`), phần đầy kẹp ở đầy khi điểm lớn hơn mức đầy, chữ là số thật `điểm/mức đầy` ([games/README.md › Thanh vàng](../../games/README.md#thanh-vàng)) |
 | Ô trang bị | `slot_empty` + `sqf.a` ở (132 / 314, 379 − 50n) | 0x3098670; Frida | `Equip.*` (không đổi) |
 | Dấu chọn ô trang bị | `sqbv.a(Batch, x, y, 48, 48, parentAlpha)` trên ô `sqp.c` | 0x3099644; giả lập (c = 3 → (132, 229)) | `_equipFocus` |
@@ -2210,6 +2211,10 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 trang của gốc chưa thấy trên máy; remake đặt cải trang (loại 6, ô server 8) vào đúng ô này: `ItemSpec.EquipSlots[6] = 2`, cột trái
 hàng 4 của Bản thân và Xem thông tin, ảnh chờ vẫn là ô tóc (chỉ số 2 của `equip_slot_placeholders`) [suy ra từ bảng `a` + lựa chọn
 của bản làm lại]. Chạm ô mở bảng chi tiết, nút Tháo như ô khác.
+
+**Hạn dùng (bản làm lại, 16/12;** [luật server](../../game-server/docs/rules/items.md#hạn-cải-trang)**).** Bảng chi tiết có dòng hạn dưới cấp
+yêu cầu ("Hạn dùng: 7 ngày, tính từ lần mặc đầu", "Còn hạn: 6 ngày 05:12:33" đếm ngược từng giây, dưới một ngày thì chỉ còn giờ:phút:giây, "Đã hết hạn"); món đã hết hạn chỉ còn nút Vứt bỏ. Ô túi của món hết hạn mang dấu `ui/hud_broken_equip` như đồ hỏng (chủ game chọn). Giờ còn lại tính theo đồng hồ máy,
+nhưng chỉ server mới báo hết hạn.
 
 <a id="toast-và-hộp-thông-báo"></a>
 

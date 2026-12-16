@@ -384,6 +384,9 @@ pub(crate) struct MailItemReq {
     /// Khoá (không bán, không giao dịch được); mặc định có.
     #[serde(default = "yes")]
     locked: bool,
+    /// Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.
+    #[serde(default)]
+    days: u16,
 }
 
 fn yes() -> bool {
@@ -489,6 +492,8 @@ pub(crate) fn check_mail(
         } else {
             Grant::new(it.item, it.qty)
         };
+        super::bag::check_days(cat, it.item, it.days)?;
+        g.term = game_core::model::Term::days(it.days);
         if game_core::gear::rollable(cat, it.item) {
             g.roll = game_core::gear::roll_for(cat, it.item, g.element, rng);
         }

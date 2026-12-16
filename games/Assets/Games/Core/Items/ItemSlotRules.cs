@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Games.Core.Common;
+using Games.Core.Text;
 using ActionQuantity = Games.Core.Items.ItemActionSpec.Quantity;
 
 namespace Games.Core.Items
@@ -46,7 +47,8 @@ namespace Games.Core.Items
 
         public static string RepairLine(int hammers) => hammers >= 1 ? ItemActionSpec.RepairNeed + hammers + ItemActionSpec.RepairNeedEnd : ItemActionSpec.RepairNever;
 
-        public static List<ItemAction> Actions(int type, bool worn, bool canRepair)
+        /// <param name="ended">Cải trang đã hết hạn: không mặc lại được.</param>
+        public static List<ItemAction> Actions(int type, bool worn, bool canRepair, bool ended = false)
         {
             var list = new List<ItemAction>();
             if (worn)
@@ -58,7 +60,7 @@ namespace Games.Core.Items
             if (type == ItemActionSpec.TitleType) list.Add(ItemAction.Use);
             else if (Wearable(type))
             {
-                list.Add(ItemAction.Equip);
+                if (!ended) list.Add(ItemAction.Equip);
                 if (canRepair) list.Add(ItemAction.Repair);
             }
             else list.Add(type == ItemActionSpec.OpenType ? ItemAction.Open : ItemAction.Use);

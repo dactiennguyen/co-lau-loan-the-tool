@@ -286,6 +286,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             let c = &p.character;
             conn.pos = Some(Pos::arrive(c.map, c.x, c.y));
             send(w, s2c::ENTER_RESULT, &[1]).await?;
+            send_costume(w, cat, &p).await?;
             send(w, s2c::CHARACTER_INFO, &info_body(cat, &p, now)).await?;
             send(w, s2c::SELF_ID, &self_id_body(c.id)).await?;
             let look = items::look_of(cat, &p, now);

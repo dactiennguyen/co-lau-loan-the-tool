@@ -84,6 +84,8 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Rương Thần Thú (745) | 0 | | 1 Thú cưng Slime (423) 100% |
 | Rương Phi Vũ (746) | 0 | | 1 cánh: Cánh Tiên (393) 50%, Cánh Quỷ (396) 50% ([Rương cánh](#rương-cánh)) |
 | Rương Thiên Dực (747) | 0 | | 1 cánh: Cánh Phượng Hoàng (734), Cánh Thanh Long (735), Cánh Tinh Hà (736), mỗi loại 1/3 |
+| Rương Cải Trang (802) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 7 ngày 60%, 30 ngày 30%, vĩnh viễn 10% ([Rương cải trang](#rương-cải-trang)) |
+| Rương Thiên Diện (803) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 30 ngày 50%, 90 ngày 30%, vĩnh viễn 20% |
 
 Trang bị cấp 101 của bảo rương: nón 84, 87, 90, 93 (nam), 138, 141, 144 (nữ); áo 183, 186, 189, 192 (nam), 240, 243 (nữ); vũ khí 282, 288, 294, 297, 300, 303; nhẫn 381, 384, 387, 390; giày 692–695 (nam), 697, 698 (nữ); dây chuyền 712–715. Bỏ món "❓ Chưa điều tra" (135, 234, 237, 696, 699), cánh (chế tạo) và nhẫn Luyện Ngục 408. Nam có 26 món, nữ 21 món để bốc.
 
@@ -114,6 +116,18 @@ có: mã 746, 747 trong `data/items.json`, loại 29, icon i408, i409 (`design/p
 | Cấp | Không đòi cấp để mở; đeo cánh vẫn theo cấp của cánh |
 | Mô tả món | "Mở ra ngẫu nhiên 1 đôi cánh." / "Mở ra ngẫu nhiên 1 đôi cánh quý.": không kể tên để admin đổi bảng không làm sai chữ |
 | Đổi cánh, tỉ lệ, nguồn, deploy | Như [rương thú cưng](#rương-thú-cưng): admin › Mở hộp (hộp 746 / 747); chưa có nguồn mặc định; server và client cùng lúc; production đã sửa khoá `open` thì bấm nút **+ Rương Phi Vũ #746 (mặc định)** / **#747** (12/12: trang Mở hộp hiện một nút cho mỗi hộp có trong mặc định mà bản đang chạy chưa có, thêm với bảng quà mặc định; bản `open` v202 trên production thiếu cả 744–747) |
+
+### Rương cải trang
+
+Project đặt 16/12 (chủ game: rương ra cải trang, có hạn dùng; hai rương thường và quý như rương thú, rương cánh). Game gốc
+không có: mã 802 Rương Cải Trang (icon i414) và 803 Rương Thiên Diện (icon i415), loại 29, hình `design/pet-chest/costume_cut.py`.
+
+| Luật | Server |
+|---|---|
+| Mặc định | Ba bộ 799, 800, 801 ngang nhau. Rương Cải Trang: 60% dùng 7 ngày, 30% dùng 30 ngày, 10% vĩnh viễn. Rương Thiên Diện: 50% dùng 30 ngày, 30% dùng 90 ngày, 20% vĩnh viễn |
+| `days` | Số ngày dùng của quà `item`, 1–3650, chỉ khai được cho cải trang; không khai là vĩnh viễn ([hạn cải trang](items.md#hạn-cải-trang)). Lời báo ghi "Ninja Ảnh Sát (7 ngày)" |
+| Đổi bộ, tỉ lệ, số ngày | Admin › Mở hộp, hộp 802 / 803, cột Hạn dùng |
+| Nguồn, deploy | Như [rương thú cưng](#rương-thú-cưng): chưa có nguồn mặc định; production đã sửa khoá `open` thì bấm nút thêm hộp mặc định sau khi deploy |
 
 ## Cấu hình
 

@@ -88,6 +88,7 @@ impl Recorder {
                 plus: d.plus,
                 element: Some(d.element),
                 locked: Some(d.locked),
+                term: d.term,
                 balance_after: d.balance_after,
             })
             .collect();
@@ -320,6 +321,7 @@ mod tests {
             element: 0,
             locked: false,
             balance_after: 1,
+            term: Default::default(),
         };
         for i in 0..QUEUE as u32 + 3 {
             r.items(1, "shop", 0, vec![row(i)]);

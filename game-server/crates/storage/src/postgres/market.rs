@@ -7,6 +7,7 @@ use game_core::action::Translate;
 use game_core::data::Catalog;
 use game_core::mail::{Mail, MailItem};
 use game_core::market::*;
+use game_core::model::Term;
 use game_core::wallet::Currency;
 
 use super::mail;
@@ -24,7 +25,7 @@ fn big(v: u64) -> i64 {
 
 pub(crate) const LISTING_COLUMNS: &str =
     "id, seller_id, seller_name, category, item_id, qty, durability, plus, element, \
-     quality, roll, price, currency, listed_at, expires_at";
+     quality, roll, term, price, currency, listed_at, expires_at";
 
 pub(crate) fn listing_row(r: &PgRow) -> Listing {
     Listing {
@@ -41,6 +42,7 @@ pub(crate) fn listing_row(r: &PgRow) -> Listing {
             element: r.get::<i16, _>("element") as u8,
             quality: r.get::<i16, _>("quality") as u8,
             roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
+            term: Term::from_code(r.get("term")),
         },
         price: r.get::<i64, _>("price").max(0) as u64,
         // Cột chỉ nhận 0, 2 (migration 0069); số lạ coi như Xu.
@@ -218,8 +220,8 @@ impl MarketStore for PgStore {
             };
             let id: i64 = sqlx::query_scalar(
                 "INSERT INTO market_listings (seller_id, seller_name, category, item_id, qty, durability, plus,
-                     element, quality, roll, price, currency, listed_at, expires_at)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id",
+                     element, quality, roll, term, price, currency, listed_at, expires_at)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING id",
             )
             .bind(seller)
             .bind(&l.seller)
@@ -231,6 +233,7 @@ impl MarketStore for PgStore {
             .bind(item.element as i16)
             .bind(item.quality as i16)
             .bind(item.roll as i64)
+            .bind(item.term.code())
             .bind(big(price))
             .bind(currency as i16)
             .bind(big(now))

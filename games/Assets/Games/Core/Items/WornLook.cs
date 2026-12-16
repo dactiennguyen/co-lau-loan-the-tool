@@ -32,14 +32,20 @@ namespace Games.Core.Items
         }
 
         /// <summary>Mã tấm cải trang của món loại 6 đang mặc (<see cref="CostumeSpec"/>), 0 khi không mặc
-        /// (docs/app/character-sprites.md#cải-trang).</summary>
+        /// (docs/app/character-sprites.md#cải-trang). Món đã hết hạn còn trên người (túi đầy) không hiện hình.</summary>
         public static int Costume(IReadOnlyList<ItemStack> worn, ItemCatalog catalog)
         {
             if (worn == null || catalog == null) return CostumeSpec.None;
             foreach (ItemStack it in worn)
-                if (it != null && catalog.Get(it.ItemId) is ItemDef d && d.type == CostumeSpec.ItemType && d.graphic > 0)
+                if (it != null && catalog.Get(it.ItemId) is ItemDef d && d.type == CostumeSpec.ItemType && d.graphic > 0 && !it.Term.Ended)
                     return d.graphic;
             return CostumeSpec.None;
+        }
+
+        /// <summary>Hình cải trang của chính mình: bật Ẩn Cải Trang (<see cref="CharacterRecord.hideCostume"/>) thì hiện đồ thường.</summary>
+        public static void ApplyCostume(IReadOnlyList<ItemStack> worn, ItemCatalog catalog, CharacterRecord c)
+        {
+            if (c != null) c.costume = c.hideCostume ? CostumeSpec.None : Costume(worn, catalog);
         }
 
         // docs/app/character-sprites.md#thú-cưng-trên-bản-đồ

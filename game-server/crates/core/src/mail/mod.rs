@@ -42,6 +42,8 @@ pub struct MailItem {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Hạn dùng (cải trang); món khác luôn `Forever`.
+    pub term: crate::model::Term,
 }
 
 impl MailItem {
@@ -55,6 +57,7 @@ impl MailItem {
             element: g.element,
             quality: g.quality,
             roll: g.roll,
+            term: g.term,
         }
     }
 
@@ -68,6 +71,7 @@ impl MailItem {
             element: b.element,
             quality: b.quality,
             roll: b.roll,
+            term: b.term,
         }
     }
 }
@@ -197,6 +201,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailIte
                 element: it.element,
                 quality: it.quality,
                 roll: it.roll,
+                term: it.term,
             };
             if !items::add_grants(cat, &mut next, cap, &[g]) {
                 return false;
@@ -220,6 +225,7 @@ pub fn add_items(cat: &Catalog, bag: &mut Vec<BagItem>, cap: u8, list: &[MailIte
                 element: it.element,
                 quality: it.quality,
                 roll: crate::gear::ensure_roll(cat, it.item_id, it.roll),
+                term: it.term,
             });
             left -= put;
         }

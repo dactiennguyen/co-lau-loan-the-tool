@@ -115,6 +115,8 @@ namespace Games.UI.Screens
                 v.Bars[i].text.text = text;
             }
             if (c != null) UiKit.SetSprite(v.HideHat, HideHatKey(c));
+            if (c != null) UiKit.SetSprite(v.HideCostume, HideCostumeKey(c));
+            v.ShowCostumeToggle(s.Items.CostumeToggle);
             for (int i = 0; i < v.Money.Length; i++) v.Money[i].text = Dots(MoneyValue(s, i));
             foreach ((int kind, HudRun run) in v.Worn)
                 if (run.Refresh() && v.EquipFocusKind == kind) _equipFocus?.Hide();
@@ -159,7 +161,15 @@ namespace Games.UI.Screens
             public float NameWidth;
             public CharacterRig Rig;
             public readonly (Image fill, Text text)[] Bars = new (Image, Text)[3];
-            public Image HideHat;
+            public Image HideHat, HideCostume;
+            public Text HideCostumeLabel;
+
+            public void ShowCostumeToggle(bool show)
+            {
+                HideCostume.gameObject.SetActive(show);
+                HideCostumeLabel.gameObject.SetActive(show);
+            }
+
             public readonly Text[] Money = new Text[3];
             public readonly List<(int kind, HudRun run)> Worn = new List<(int, HudRun)>();
             public readonly List<(int slot, HudRun run)> Bag = new List<(int, HudRun)>();
@@ -193,6 +203,8 @@ namespace Games.UI.Screens
             GUIUtility.systemCopyBuffer = id;
             UiKit.Toast(toastParent, L.T("self.toast.id_copied"));
         }
+
+        static string HideCostumeKey(CharacterRecord c) => c != null && c.hideCostume ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off;
 
         static string HideHatKey(CharacterRecord c) => c != null && c.hideHat ? HudCommonSpec.Check.On : HudCommonSpec.Check.Off;
 
@@ -284,6 +296,20 @@ namespace Games.UI.Screens
                 Hud.LookChanged();
             });
 
+            Image hideCostume = UiKit.Img(f, "HideCostume", HideCostumeKey(c), g.HideCostumeBox);
+            v.HideCostume = hideCostume;
+            v.HideCostumeLabel = UiKit.Txt(f, "HideCostumeLabel", L.T("self.hide_costume"), TextStyle.Heading(g.HideHatLabelSize, Ink, TextAnchor.MiddleLeft), g.HideCostumeLabel);
+            v.ShowCostumeToggle(s.Items.CostumeToggle);
+            UiKit.Click(hideCostume, () =>
+            {
+                if (c == null) return;
+                c.hideCostume = !c.hideCostume;
+                Hud.WorldSource?.HideCostume(s, c);
+                UiKit.SetSprite(hideCostume, HideCostumeKey(c));
+                rig?.Show(c, Hud.Options);
+                Hud.LookChanged();
+            });
+
             v.Money[0] = Money(f, "Xu", HudCommonSpec.Xu, SelfSpec.Money.XuIcon, 0, MoneyValue(s, 0), s.TopUp.Enabled);
             v.Money[1] = Money(f, "XuLock", HudCommonSpec.XuLock, SelfSpec.Money.XuLockIcon, 1, MoneyValue(s, 1), s.TopUp.Enabled);
             v.Money[2] = Money(f, "Luong", HudCommonSpec.Gold, SelfSpec.Money.GoldIcon, 2, MoneyValue(s, 2), false, SelfSpec.Money.KenIcon);
@@ -330,7 +356,7 @@ namespace Games.UI.Screens
         internal struct SelfGeo
         {
             public bool Portrait;
-            public Rect Panel, Element, Name, Id, Copy, CharacterFoot, HideHatBox, HideHatLabel, Page;
+            public Rect Panel, Element, Name, Id, Copy, CharacterFoot, HideHatBox, HideHatLabel, HideCostumeBox, HideCostumeLabel, Page;
             public float NameSize, IdSize, HideHatLabelSize, CharacterBoxScale;
             public Vector2 HpIconSize, ExpIconSize, GoldBarIconSize;
             public float TabX, TabStep, TabY, TabW, TabH;
@@ -346,7 +372,8 @@ namespace Games.UI.Screens
                 return new SelfGeo
                 {
                     Panel = SelfSpec.LeftPanel, Element = SelfSpec.ElementRect, Name = SelfSpec.Name, Id = SelfSpec.Id, Copy = SelfSpec.CopyRect,
-                    CharacterFoot = SelfSpec.CharacterFoot, CharacterBoxScale = SelfSpec.CharacterBoxScale, HideHatBox = SelfSpec.HideHat.Box, HideHatLabel = SelfSpec.HideHat.Label, Page = SelfSpec.Page,
+                    CharacterFoot = SelfSpec.CharacterFoot, CharacterBoxScale = SelfSpec.CharacterBoxScale, HideHatBox = SelfSpec.HideHat.Box, HideHatLabel = SelfSpec.HideHat.Label,
+                    HideCostumeBox = SelfSpec.HideCostume.Box, HideCostumeLabel = SelfSpec.HideCostume.Label, Page = SelfSpec.Page,
                     NameSize = SelfSpec.NameSize, IdSize = SelfSpec.IdSize, HideHatLabelSize = SelfSpec.HideHat.LabelSize,
                     HpIconSize = SelfSpec.Bar.HpIconSize, ExpIconSize = SelfSpec.Bar.ExpIconSize, GoldBarIconSize = SelfSpec.Bar.GoldBarIconSize,
                     TabX = SelfSpec.TabX, TabStep = SelfSpec.TabStep, TabY = SelfSpec.TabY, TabW = SelfSpec.TabW, TabH = SelfSpec.TabH,
@@ -358,6 +385,7 @@ namespace Games.UI.Screens
                 Portrait = true,
                 Panel = SelfPortrait.Panel, Element = SelfPortrait.ElementRect, Name = SelfPortrait.Name, Id = SelfPortrait.Id, Copy = SelfPortrait.CopyRect,
                 CharacterFoot = SelfPortrait.CharacterFoot, CharacterBoxScale = 1, HideHatBox = SelfPortrait.HideHat.Box, HideHatLabel = SelfPortrait.HideHat.Label,
+                HideCostumeBox = SelfPortrait.HideCostume.Box, HideCostumeLabel = SelfPortrait.HideCostume.Label,
                 Page = new Rect(0, 0, SelfPortrait.W, SelfPortrait.H),
                 NameSize = SelfPortrait.NameSize, IdSize = SelfPortrait.IdSize, HideHatLabelSize = SelfPortrait.HideHat.LabelSize,
                 HpIconSize = SelfPortrait.Bar.HpIconSize, ExpIconSize = SelfPortrait.Bar.ExpIconSize, GoldBarIconSize = SelfPortrait.Bar.GoldBarIconSize,

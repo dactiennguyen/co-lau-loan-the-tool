@@ -382,7 +382,8 @@ namespace Games.UI.Screens
             }
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, it.Plus, SlotFx.Phase(it.Uid, it), k);
-            if (ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d)))
+            // Cải trang hết hạn dùng chung dấu với đồ hỏng (chủ game chọn 16/12).
+            if (it.Term.Ended || ItemSlotRules.Broken(it.Durability, it.MaxDurabilityOf(d)))
                 UiKit.Img(cell.transform, "Broken", InfoSpec.Slot.Broken, size - (InfoSpec.Slot.BrokenW + InfoSpec.Slot.BrokenInset) * k,
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;
@@ -404,7 +405,7 @@ namespace Games.UI.Screens
             ItemDef d = Items.Get(it.ItemId);
             // Không có Uid (gói Online dựng ItemStack mới mỗi lần) thì pha lấp lánh theo đối tượng: để ngoài khoá, ô giữ pha cũ.
             int phase = string.IsNullOrEmpty(it.Uid) ? -1 : SlotFx.Phase(it.Uid, it);
-            return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), phase);
+            return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), it.Term.Ended, phase);
         }
 
         internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k)

@@ -8,7 +8,7 @@ use strum::EnumIter;
 
 use crate::action::Msg;
 use crate::items::Grant;
-use crate::model::BagItem;
+use crate::model::{BagItem, Term};
 use crate::wallet::Currency;
 
 /// Loại việc. Database lưu `code()` (chữ ngắn, không đổi); tên hiển thị ở `admin.text.action_kind.*`.
@@ -155,6 +155,13 @@ pub struct ActionItem {
     pub element: u8,
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub locked: bool,
+    /// Hạn dùng (cải trang).
+    #[serde(default, skip_serializing_if = "is_forever")]
+    pub term: Term,
+}
+
+fn is_forever(t: &Term) -> bool {
+    *t == Term::Forever
 }
 
 fn is_zero_u32(v: &u32) -> bool {
@@ -183,6 +190,7 @@ impl Default for ActionItem {
             roll: 0,
             element: 0,
             locked: true,
+            term: Term::Forever,
         }
     }
 }
@@ -197,6 +205,7 @@ impl ActionItem {
             roll: b.roll,
             element: b.element,
             locked: b.locked,
+            term: b.term,
         }
     }
 
@@ -209,6 +218,7 @@ impl ActionItem {
             roll: g.roll,
             element: g.element,
             locked: g.locked,
+            term: g.term,
         }
     }
 
@@ -255,6 +265,7 @@ pub struct Action {
     /// Mã bốc chỉ số và cờ khoá của món làm lúc trước (hoàn món về cấp + trước khi tụt, docs/rules/admin.md#hoàn-đồ).
     pub item_roll: u32,
     pub item_locked: bool,
+    pub item_term: Term,
     pub element_before: u8,
     pub element_after: u8,
     pub plus_before: u8,
@@ -281,6 +292,7 @@ impl Action {
             quality: b.quality,
             item_roll: b.roll,
             item_locked: b.locked,
+            item_term: b.term,
             element_before: b.element,
             element_after: b.element,
             plus_before: b.plus,
@@ -299,6 +311,7 @@ impl Action {
             quality: 0,
             item_roll: 0,
             item_locked: true,
+            item_term: Term::Forever,
             element_before: 0,
             element_after: 0,
             plus_before: 0,

@@ -10,7 +10,7 @@ use crate::action::{CommonError, GameError, List, Outcome};
 use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind, Spent};
 use crate::items::{self, Grant};
-use crate::model::Player;
+use crate::model::{Player, Term};
 use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
@@ -35,6 +35,8 @@ pub struct Opened {
     pub slot: u8,
     /// Bao nhiêu trong `qty` món ra không khoá (`OpenGift::lock_rate`); tiền luôn 0.
     pub unlocked: u32,
+    /// Hạn dùng của món ra (cải trang).
+    pub term: Term,
 }
 
 impl Opened {
@@ -56,6 +58,7 @@ impl Opened {
                 plus: self.plus,
                 quality: self.quality,
                 locked,
+                term: self.term,
                 ..ActionItem::default()
             })
             .collect(),
@@ -156,6 +159,7 @@ pub fn open(
         quality: 0,
         slot,
         unlocked: 0,
+        term: Term::days(g.days),
     };
     if let Some(gear) = &g.gear {
         let c = &p.character;
@@ -221,6 +225,7 @@ pub fn open(
             .filter(|&(k, _)| k > 0)
             .map(|(k, lock)| Grant {
                 locked: lock,
+                term: got.term,
                 ..Grant::new(gift, k)
             })
             .collect();
@@ -230,7 +235,7 @@ pub fn open(
         got.unlocked = (n - locked) as u32;
         out.notices.push(OpenNotice::Received {
             qty,
-            item: cat.item_name(gift),
+            item: crate::costume::name(cat, gift, got.term),
         });
     }
     Ok(finish(o, &name, got, out))
@@ -254,6 +259,7 @@ pub struct GiftSum {
     pub qty: u64,
     pub plus: u8,
     pub quality: u8,
+    pub term: Term,
 }
 
 impl Batch {
@@ -265,16 +271,16 @@ impl Batch {
     pub fn gifts(&self) -> Vec<GiftSum> {
         let mut rows: Vec<GiftSum> = Vec::new();
         for o in &self.opened {
-            match rows
-                .iter_mut()
-                .find(|r| r.gift == o.gift && r.plus == o.plus && r.quality == o.quality)
-            {
+            match rows.iter_mut().find(|r| {
+                (r.gift, r.plus, r.quality, r.term) == (o.gift, o.plus, o.quality, o.term)
+            }) {
                 Some(r) => r.qty += o.qty as u64,
                 None => rows.push(GiftSum {
                     gift: o.gift,
                     qty: o.qty as u64,
                     plus: o.plus,
                     quality: o.quality,
+                    term: o.term,
                 }),
             }
         }
@@ -288,7 +294,8 @@ impl Batch {
         for o in &self.opened {
             for r in o.action().received {
                 match received.iter_mut().find(|x| {
-                    (x.item, x.plus, x.quality, x.locked) == (r.item, r.plus, r.quality, r.locked)
+                    (x.item, x.plus, x.quality, x.locked, x.term)
+                        == (r.item, r.plus, r.quality, r.locked, r.term)
                 }) {
                     Some(x) => x.qty = x.qty.saturating_add(r.qty),
                     None => received.push(r),
@@ -409,7 +416,7 @@ pub fn received_list(cat: &Catalog, b: &Batch) -> List<OpenRow> {
             },
             None => OpenRow::Item {
                 qty: amount_text(g.qty),
-                item: cat.item_name(g.gift),
+                item: crate::costume::name(cat, g.gift, g.term),
             },
         })
         .collect::<Vec<_>>()

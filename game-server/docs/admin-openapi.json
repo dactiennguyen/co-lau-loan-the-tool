@@ -13649,7 +13649,8 @@
           "name",
           "qty",
           "plus",
-          "quality"
+          "quality",
+          "term"
         ],
         "properties": {
           "item": {
@@ -13674,6 +13675,11 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -19210,6 +19216,7 @@
                     "roll",
                     "quality",
                     "plus",
+                    "term",
                     "balanceAfter"
                   ],
                   "properties": {
@@ -19285,6 +19292,11 @@
                     "source": {
                       "type": "string",
                       "example": "shop"
+                    },
+                    "term": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
                     }
                   }
                 }
@@ -26660,6 +26672,12 @@
           "qty"
         ],
         "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.",
+            "minimum": 0
+          },
           "element": {
             "type": "integer",
             "format": "int32",
@@ -27174,6 +27192,7 @@
           "roll",
           "quality",
           "plus",
+          "term",
           "balanceAfter"
         ],
         "properties": {
@@ -27249,6 +27268,11 @@
           "source": {
             "type": "string",
             "example": "shop"
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -27271,6 +27295,7 @@
           "lines",
           "kind",
           "level",
+          "term",
           "elementMatch",
           "matchPercent",
           "setActive"
@@ -27389,6 +27414,11 @@
             "format": "int32",
             "description": "Số lần Khai Linh của thú cưng (theo mã bốc, docs/rules/smith.md#linh-thú); `None` với món khác.",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -28115,6 +28145,12 @@
           "qty"
         ],
         "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.",
+            "minimum": 0
+          },
           "item": {
             "type": "integer",
             "format": "int32",
@@ -30635,7 +30671,8 @@
           "element",
           "roll",
           "locked",
-          "durability"
+          "durability",
+          "term"
         ],
         "properties": {
           "durability": {
@@ -30678,6 +30715,11 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },

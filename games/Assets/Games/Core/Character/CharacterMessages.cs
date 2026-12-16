@@ -172,6 +172,24 @@ namespace Games.Core.Character
             return w.ToArray();
         }
 
+        /// <summary>Costume (S2C 35): bố cục ở <see cref="Opcodes.S2C.Costume"/>.</summary>
+        public static CostumeState Costume(byte[] payload)
+        {
+            var r = new PacketReader(payload);
+            var c = new CostumeState { Hidden = r.U8() == 1 };
+            int n = r.U8();
+            for (int i = 0; i < n; i++) c.Rows.Add(new CostumeRow(r.U8(), r.U8(), CostumeTerm.FromWire(r.U8(), r.U64())));
+            r.End();
+            return c;
+        }
+
+        public static byte[] Costume(CostumeState c)
+        {
+            PacketWriter w = new PacketWriter().U8(c.Hidden ? 1 : 0).U8(c.Rows.Count);
+            foreach (CostumeRow row in c.Rows) w.U8(row.Place).U8(row.Slot).U8(row.Term.WireState).U64((ulong)row.Term.Value);
+            return w.ToArray();
+        }
+
         /// <summary>Effects (S2C 40): <c>u8 n</c>; mỗi hiệu ứng <c>u8 loại, u16 phần trăm, u64 ms còn lại</c>.</summary>
         public static List<EffectRow> Effects(byte[] payload)
         {
@@ -252,6 +270,9 @@ namespace Games.Core.Character
 
         /// <summary>HideHat (C2S 25): <c>u8 ẩn</c>.</summary>
         public static byte[] HideHat(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
+
+        /// <summary>HideCostume (C2S 29): <c>u8 ẩn</c>.</summary>
+        public static byte[] HideCostume(bool hide) => new PacketWriter().U8(hide ? 1 : 0).ToArray();
 
         /// <summary>AddPoints (C2S 17): <c>u8 tiềm năng (0 Cường Lực, 1 Thân Pháp, 2 Nội Lực, 3 Thể Lực), u16 số điểm</c>.</summary>
         public static byte[] AddPoints(int stat, int amount) => new PacketWriter().U8(stat).U16(amount).ToArray();

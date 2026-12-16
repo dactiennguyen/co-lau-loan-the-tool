@@ -67,7 +67,7 @@ pub fn kind<'a>(cat: &'a Catalog, eq: &EquipDef) -> Option<&'a GearKind> {
         .find(|k| k.slot == eq.slot && k.tier == t)
 }
 
-/// Món bốc chỉ số được: cánh (khi có bảng `[gear.wing]`), hay có dòng loại và bậc và không phải món chỉ số cố định
+/// Món bốc chỉ số được: cánh, cải trang (khi có bảng `[gear.wing]`, `[gear.costume]`), hay có dòng loại và bậc và không phải món chỉ số cố định
 /// (nhẫn Luyện Ngục…).
 pub fn rollable(cat: &Catalog, item_id: u32) -> bool {
     wing_rolls(cat, item_id)
@@ -77,18 +77,27 @@ pub fn rollable(cat: &Catalog, item_id: u32) -> bool {
             .is_some_and(|eq| !eq.fixed && kind(cat, eq).is_some())
 }
 
-pub fn is_wing(cat: &Catalog, item_id: u32) -> bool {
-    cat.item(item_id)
-        .and_then(|i| i.equip.as_ref())
-        .is_some_and(|e| e.slot == crate::data::EquipSlot::Wing)
+/// Bảng dòng % của món ô `slot`: cánh theo `[gear.wing]`, cải trang theo `[gear.costume]`; ô khác không có.
+pub fn wing_rules(cat: &Catalog, slot: crate::data::EquipSlot) -> Option<&WingRules> {
+    match slot {
+        crate::data::EquipSlot::Wing => Some(&cat.gear.wing),
+        crate::data::EquipSlot::Costume => Some(&cat.gear.costume),
+        _ => None,
+    }
 }
 
-/// Cánh có dòng chỉ số để bốc (bảng riêng của cánh, không có thì bảng chung).
+/// Bảng dòng % của món `item_id` (cánh, cải trang) khi bảng đó có dòng để bốc.
+fn wing_table(cat: &Catalog, item_id: u32) -> Option<&WingRules> {
+    let slot = cat.item(item_id)?.equip.as_ref()?.slot;
+    wing_rules(cat, slot).filter(|w| w.lines_of(item_id).0 > 0)
+}
+
+/// Cánh hay cải trang có dòng chỉ số để bốc (bảng riêng của món, không có thì bảng chung).
 fn wing_rolls(cat: &Catalog, item_id: u32) -> bool {
-    is_wing(cat, item_id) && cat.gear.wing.lines_of(item_id).0 > 0
+    wing_table(cat, item_id).is_some()
 }
 
-/// Mã bốc cho món vừa vào túi hay có từ trước: cánh mã 0 (nhận từ nguồn không bốc chỉ số, hay có từ trước khi cánh
+/// Mã bốc cho món vừa vào túi hay có từ trước: cánh, cải trang mã 0 (nhận từ nguồn không bốc chỉ số, hay có từ trước khi cánh
 /// có dòng) được bốc mới để có dòng; món chỉ số do công thức đặt chưa có hạt giống (chế khi công thức chưa có dòng
 /// ngẫu nhiên) được bốc hạt khi công thức có dòng ngẫu nhiên, giữ hệ; món khác giữ nguyên.
 pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
@@ -103,7 +112,7 @@ pub fn ensure_roll(cat: &Catalog, item_id: u32, roll: u32) -> u32 {
     roll
 }
 
-/// Các dòng của cánh `item_id` mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`
+/// Các dòng của cánh, cải trang `item_id` mã `roll` ở +`plus` (docs/rules/items.md#cánh): `lines` dòng khác nhau bốc theo `weight`
 /// trong bảng riêng của cánh (`items`), không có thì bảng chung; gốc
 /// đều trong `min..=max`; mỗi cấp cộng `step` vào một dòng chưa chạm trần. Cùng một dãy số nên +n luôn là phần đầu
 /// của +n+1. Mã 0: không dòng nào.
@@ -341,8 +350,8 @@ pub fn lines(cat: &Catalog, item_id: u32, roll: u32, quality: u8, plus: u8) -> V
         out.extend(crate::smith::spirit_lines(cat, item_id, roll));
         return out;
     }
-    if eq.slot == crate::data::EquipSlot::Wing && wing_rolls(cat, item_id) {
-        return wing_lines(&cat.gear.wing, item_id, roll, plus);
+    if let Some(w) = wing_table(cat, item_id) {
+        return wing_lines(w, item_id, roll, plus);
     }
     let t = tier(cat, eq);
     base_lines(cat, item_id, roll, quality)

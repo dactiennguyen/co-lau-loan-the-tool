@@ -87,6 +87,9 @@ namespace Games.Core.Net
             /// <summary>Chat trong trận khiêu chiến (game-server/docs/rules/arena.md#chat-trong-trận): <c>str chữ</c>. Chỉ gửi khi đang
             /// đánh khiêu chiến hay xếp hạng; server cũ không biết gói này (đóng kết nối), nên deploy server trước client.</summary>
             public const int BattleChat = 28;
+            /// <summary>Ẩn Cải Trang (như <c>c2s/7 u8 2; u8 ẩn</c> của game gốc 1.2.1): <c>u8 ẩn</c>. Chỉ gửi sau khi nhận S2C
+            /// <see cref="S2C.Costume"/> trong phiên này: server cũ đóng kết nối khi gặp gói lạ.</summary>
+            public const int HideCostume = 29;
             public const int Repair = 40;
             public const int DropItem = 41;
             public const int SortBag = 42;
@@ -235,6 +238,10 @@ namespace Games.Core.Net
             /// <summary>ID nhân vật của chính mình (<c>u64</c>, = 100000000 + mã nhân vật, game-server/docs/rules/characters.md#id-nhân-vật),
             /// gửi ngay sau CharacterInfo khi vào game. Server cũ không gửi: ID để 0, Bản thân và Cài đặt không hiện số.</summary>
             public const int SelfId = 34;
+            /// <summary>Cải trang của mình (game-server/docs/rules/items.md#hạn-cải-trang): <c>u8 đang ẩn, u8 n, n × {u8 nơi (0 mặc, 1 túi), u8 ô, u8 trạng thái (0 hết hạn, 1 chưa đếm, 2 đang
+            /// đếm), u64 (số ngày, hay ms Unix lúc hết)}</c>. Chỉ gửi khi có cải trang, trước Bag và Equipment; món không có dòng là
+            /// vĩnh viễn.</summary>
+            public const int Costume = 35;
             public const int Effects = 40;
             public const int Durability = 41;
             public const int BagSlots = 42;

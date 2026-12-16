@@ -51,7 +51,7 @@ pub(crate) fn page_body(cat: &Catalog, p: &Page) -> Vec<u8> {
             let w = w
                 .u64(l.id)
                 .u32(l.item.item_id)
-                .str(&cat.item_name(l.item.item_id))
+                .str(&game_core::costume::name(cat, l.item.item_id, l.item.term))
                 .str(&l.seller)
                 .u16(l.item.qty)
                 .u8(l.item.plus)

@@ -10,6 +10,7 @@ use game_core::history::{
     Action, ActionItem, ActionKind, ActionResult, JournalKind, LoginChannel, LoginResult,
     SessionEnd, Spent,
 };
+use game_core::model::Term;
 
 use super::{backend, big, PgStore};
 use crate::history::*;
@@ -22,7 +23,7 @@ const BATTLE_COLUMNS: &str =
      xu, drops::text AS drops, rolled, drop_percent, xu_khoa_percent, auto, actions, react_min_ms, \
      react_med_ms, react_sd_ms, early, early_gap_ms";
 const ITEM_COLUMNS: &str =
-    "id, at, character_id, item_id, qty, source, roll, quality, plus, element, locked, balance_after";
+    "id, at, character_id, item_id, qty, source, roll, quality, plus, element, locked, term, balance_after";
 
 fn u(r: &PgRow, col: &str) -> u64 {
     r.get::<i64, _>(col).max(0) as u64
@@ -96,6 +97,7 @@ fn item_row(r: &PgRow) -> ItemRow {
             .get::<Option<i16>, _>("element")
             .map(|v| v.clamp(0, u8::MAX as i16) as u8),
         locked: r.get("locked"),
+        term: Term::from_code(r.get("term")),
         balance_after: r.get("balance_after"),
     }
 }
@@ -107,7 +109,7 @@ fn int(v: u32) -> i32 {
 const ACTION_COLUMNS: &str =
     "a.id, a.at, a.character_id, coalesce(c.name, '') AS name, a.kind, a.result, a.item_id, a.slot, a.quality, \
      a.element_before, a.element_after, a.plus_before, a.plus_after, a.rate, a.roll, a.xu, a.xu_khoa, a.luong, \
-     a.materials::text AS materials, a.received::text AS received, a.recipe, a.item_roll, a.item_locked";
+     a.materials::text AS materials, a.received::text AS received, a.recipe, a.item_roll, a.item_locked, a.item_term";
 const LOGIN_COLUMNS: &str =
     "id, at, username, channel, result, ip, protocol, session, character_id, character_name, entered_at, \
      ended_at, end_reason, end_note, platform, device_model, device_os, device_id";
@@ -144,6 +146,7 @@ fn action_row(r: &PgRow) -> Option<ActionRow> {
             quality: s8(r, "quality"),
             item_roll: u(r, "item_roll").min(u32::MAX as u64) as u32,
             item_locked: r.get("item_locked"),
+            item_term: Term::from_code(r.get("item_term")),
             element_before: s8(r, "element_before"),
             element_after: s8(r, "element_after"),
             plus_before: s8(r, "plus_before"),
@@ -232,6 +235,7 @@ async fn write_actions(
     let mut recipe = Vec::with_capacity(rows.len());
     let mut item_roll = Vec::with_capacity(rows.len());
     let mut item_locked = Vec::with_capacity(rows.len());
+    let mut item_term = Vec::with_capacity(rows.len());
     for r in rows {
         let a = &r.action;
         for (c, v) in nums.iter_mut().zip([
@@ -267,20 +271,22 @@ async fn write_actions(
         recipe.push(a.recipe.map(i32::from));
         item_roll.push(a.item_roll as i64);
         item_locked.push(a.item_locked);
+        item_term.push(a.item_term.code());
     }
     sqlx::query(
         "INSERT INTO action_log (at, character_id, xu, xu_khoa, luong, kind, result, materials, received, quality,
              element_before, element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll,
-             item_locked)
+             item_locked, item_term)
          SELECT at, character_id, xu, xu_khoa, luong, kind, result, materials::jsonb, received::jsonb, quality,
              element_before, element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll,
-             item_locked
+             item_locked, item_term
          FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[], $6::text[], $7::text[],
              $8::text[], $9::text[], $10::smallint[], $11::smallint[], $12::smallint[], $13::smallint[],
              $14::smallint[], $15::smallint[], $16::smallint[], $17::smallint[], $18::int[], $19::int[],
-             $20::bigint[], $21::bool[])
+             $20::bigint[], $21::bool[], $22::bigint[])
            AS t(at, character_id, xu, xu_khoa, luong, kind, result, materials, received, quality, element_before,
-             element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll, item_locked)",
+             element_after, plus_before, plus_after, slot, rate, roll, item_id, recipe, item_roll, item_locked,
+             item_term)",
     )
     .bind(&nums[0])
     .bind(&nums[1])
@@ -303,6 +309,7 @@ async fn write_actions(
     .bind(&recipe)
     .bind(&item_roll)
     .bind(&item_locked)
+    .bind(&item_term)
     .execute(&mut **tx)
     .await
     .map_err(backend)?;
@@ -564,6 +571,7 @@ impl HistoryStore for PgStore {
                 let mut nums: [Vec<i64>; 6] = Default::default();
                 let mut small: [Vec<i16>; 3] = Default::default();
                 let mut locked = Vec::with_capacity(items.len());
+                let mut term = Vec::with_capacity(items.len());
                 let mut source = Vec::with_capacity(items.len());
                 for i in &items {
                     for (c, v) in nums.iter_mut().zip([
@@ -580,17 +588,19 @@ impl HistoryStore for PgStore {
                     small[1].push(i.plus as i16);
                     small[2].push(i.element.map_or(-1, |e| e as i16));
                     locked.push(i.locked);
+                    term.push(i.term.code());
                     source.push(i.source.clone());
                 }
                 sqlx::query(
                     "INSERT INTO item_log (at, character_id, item_id, qty, roll, balance_after, quality, plus, source,
-                         element, locked)
+                         element, locked, term)
                      SELECT at, character_id, item_id, qty, roll, balance_after, quality, plus, source,
-                         NULLIF(element, -1), locked
+                         NULLIF(element, -1), locked, term
                      FROM UNNEST($1::bigint[], $2::bigint[], $3::bigint[], $4::bigint[], $5::bigint[],
-                         $6::bigint[], $7::smallint[], $8::smallint[], $9::text[], $10::smallint[], $11::bool[])
+                         $6::bigint[], $7::smallint[], $8::smallint[], $9::text[], $10::smallint[], $11::bool[],
+                         $12::bigint[])
                        AS t(at, character_id, item_id, qty, roll, balance_after, quality, plus, source, element,
-                         locked)",
+                         locked, term)",
                 )
                 .bind(&nums[0])
                 .bind(&nums[1])
@@ -603,6 +613,7 @@ impl HistoryStore for PgStore {
                 .bind(&source)
                 .bind(&small[2])
                 .bind(&locked)
+                .bind(&term)
                 .execute(&mut *tx)
                 .await
                 .map_err(backend)?;

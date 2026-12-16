@@ -147,7 +147,8 @@ khi bản ghi người chơi có `as` ≥ 1 (`sqbh.d` 0x8aa0c4 nạp meta `as + 
 đổi. Tấm cải trang không có mặt nạ đổi màu (không có `m140700.png`), và ô 3 vốn là kênh 0, nên không áp màu tóc / da.
 
 Remake: server gửi mã tấm trong trường áo của khối đồ người khác (140000–149999 là cải trang, `CostumeSpec.IsSheet`,
-[items.md](../../game-server/docs/rules/items.md#cải-trang)); hình của mình lấy từ món loại 6 đang mặc (`WornLook.Costume`).
+[items.md](../../game-server/docs/rules/items.md#cải-trang)); hình của mình lấy từ món loại 6 đang mặc, trừ khi món đã hết hạn
+hay đang bật Ẩn Cải Trang (`WornLook.ApplyCostume`).
 `CharacterRecord.costume` → `CharacterLook.Costume`; `CharacterLook.Layers()` trả `{0, 0, 0, cải trang, vũ khí}` và
 `DefaultFor` của ô 0–2 là 0, nên mọi nơi vẽ qua `CharacterRig` (bản đồ, người khác, trận đấu, hộp VS, Bản thân / Xem thông tin,
 chân dung HUD) đều đổi theo. Máy chưa có tấm đó (`CharacterSheets` không tìm thấy) thì vẽ người như không mặc. Tấm 140700,

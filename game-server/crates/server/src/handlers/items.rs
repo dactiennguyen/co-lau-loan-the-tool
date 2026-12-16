@@ -69,9 +69,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, "Equip/Unequip").await;
             };
             let on = opcode == c2s::EQUIP;
+            let now = (shared.clock)();
             plain(w, shared, conn, peer, |cat, p, out| {
                 if on {
-                    inventory::equip(cat, p, slot, out)
+                    inventory::equip_at(cat, p, slot, now, out)
                 } else {
                     inventory::unequip(cat, p, slot, out)
                 }
@@ -135,6 +136,15 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             plain(w, shared, conn, peer, |_, p, out| {
                 inventory::hide_hat(p, hide == 1, out)
+            })
+            .await?;
+        }
+        c2s::HIDE_COSTUME => {
+            let Some(hide) = rd.u8().filter(|&v| v <= 1 && rd.done()) else {
+                return bad_layout(w, "HideCostume").await;
+            };
+            plain(w, shared, conn, peer, |_, p, out| {
+                game_core::costume::hide(p, hide == 1, out)
             })
             .await?;
         }

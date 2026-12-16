@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom'
 import { AdminHistoryService, SOURCE_LABELS } from '@/services/adminHistory.service'
 import { errorMessage } from '@/lib/apiError'
 import { formatCount, formatTime } from '@/lib/format'
+import { termText } from '@/lib/term'
 import { QUALITY_COLORS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { BRAND } from '@/theme'
 import type { BattleLog, ItemLog } from '@/types'
@@ -157,6 +158,7 @@ function Items({ id }: { id: number }) {
           <span>
             {itemName(r.item, r.name)}
             {r.plus ? ` +${r.plus}` : ''}
+            {r.term ? ` (${termText(r.term, formatTime)})` : ''}
           </span>
           {r.quality > 0 && <Tag color={QUALITY_COLORS[r.quality]}>{QUALITY_NAMES[r.quality]}</Tag>}
           <Typography.Text type="secondary">#{r.item}</Typography.Text>

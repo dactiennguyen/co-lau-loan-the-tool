@@ -20,7 +20,7 @@ namespace Games.EditorTools
         /// </summary>
         public static readonly string[] SocialScreens =
         {
-            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-loading", "social-info-item", "social-report", "social-report-pick",
+            "social-menu", "social-menu-arena", "social-menu-blocked", "social-info", "social-info-fame", "social-info-loading", "social-info-item", "social-info-costume", "social-info-costume-hidden", "social-report", "social-report-pick",
         };
 
         static async Task<bool> SocialAt(GameApp app, LocalAuthService auth, string name)
@@ -41,6 +41,8 @@ namespace Games.EditorTools
                 case "social-info-fame":
                 case "social-info-loading":
                 case "social-info-item":
+                case "social-info-costume":
+                case "social-info-costume-hidden":
                     run.Invoke(hud, new object[] { PlayerAction.ViewInfo, target });
                     SocialState.PlayerSheet sheet = Sheet(other);
                     // Danh Vọng dòng 6 cột trái như RemoteSocialHandler.Sheet (giao thức 13); người đó đeo danh hiệu 723.
@@ -48,6 +50,13 @@ namespace Games.EditorTools
                     {
                         sheet.Stats.Insert(5, new KeyValuePair<string, string>(Games.Core.Text.L.T("self.stat.fame"), "1234"));
                         sheet.Look.title = 723;
+                    }
+                    // Người đó mặc cải trang 800; -hidden: đang Ẩn Cải Trang, server gửi áo thường, món vẫn ở ô Cải trang.
+                    if (name.StartsWith("social-info-costume"))
+                    {
+                        (sheet.Look.hat, sheet.Look.clothing, sheet.Look.weapon) = (91100, 71300, 83100);
+                        if (name == "social-info-costume") sheet.Look.costume = 140800;
+                        sheet.Equipped[2] = new ItemStack { ItemId = 800, Durability = -1, Plus = 4, Locked = true, Quality = Quality.Rare }.Stat(15, 7).Stat(14, 5).Stat(11, 3);
                     }
                     if (name != "social-info-loading") hud.ShowPlayerSheet(1001, sheet);
                     if (name == "social-info-item")

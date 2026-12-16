@@ -34,6 +34,29 @@ namespace Games.Tests
         }
 
         [Test]
+        public void An_ended_costume_can_only_be_dropped()
+        {
+            string Costume(bool worn, bool ended) =>
+                string.Join(",", ItemSlotRules.Actions(Games.Core.Art.CostumeSpec.ItemType, worn, false, ended).ConvertAll(ItemSlotRules.Label));
+            Assert.AreEqual("Trang bị,Vứt bỏ", Costume(false, false));
+            Assert.AreEqual("Vứt bỏ", Costume(false, true));
+            Assert.AreEqual("Cởi ra", Costume(true, true), "túi đầy lúc hết hạn: còn ở ô mặc");
+        }
+
+        [Test]
+        public void Costume_term_line()
+        {
+            const long hour = 3_600_000, now = 1_800_000_000_000;
+            Assert.AreEqual("", default(CostumeTerm).Line(now), "vĩnh viễn");
+            Assert.AreEqual("Hạn dùng: 7 ngày, tính từ lần mặc đầu", new CostumeTerm(CostumeTermKind.Days, 7).Line(now));
+            Assert.AreEqual("Còn hạn: 2 ngày 03:00:09", new CostumeTerm(CostumeTermKind.Until, now + 51 * hour + 9_500).Line(now));
+            Assert.AreEqual("Còn hạn: 23:59:59", new CostumeTerm(CostumeTermKind.Until, now + 24 * hour - 1).Line(now));
+            Assert.AreEqual("Sắp hết hạn", new CostumeTerm(CostumeTermKind.Until, now - 1).Line(now), "chỉ server báo hết hạn");
+            Assert.AreEqual("Đã hết hạn", new CostumeTerm(CostumeTermKind.Ended).Line(now));
+            Assert.AreEqual(default(CostumeTerm).Kind, CostumeTerm.FromWire(9, 5).Kind, "trạng thái lạ");
+        }
+
+        [Test]
         public void Repair_needs_wear_and_hammers()
         {
             Assert.IsTrue(ItemSlotRules.CanRepair(34, 60, 1));

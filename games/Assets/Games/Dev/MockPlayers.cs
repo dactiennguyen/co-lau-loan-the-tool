@@ -12,6 +12,11 @@ namespace Games.Dev
         public static int Count = MockPlayersSpec.DefaultCount;
         /// <summary>Mock danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): true thì người thứ i đeo 723 + i % 4.</summary>
         public static bool Titles;
+        /// <summary>Mock cải trang của người khác (game-server/docs/rules/items.md#cải-trang): true thì ba người đầu mặc ba bộ, người thứ tư
+        /// đang Ẩn Cải Trang (server gửi áo thường như người không mặc).</summary>
+        public static bool Costumes;
+
+        public static int CostumeOf(int i) => Costumes && i < 3 ? 140700 + 100 * i : CostumeSpec.None;
 
         readonly MapData _map;
         readonly List<MapPlayer> _players = new List<MapPlayer>();
@@ -44,6 +49,7 @@ namespace Games.Dev
                 wing = MockPlayersSpec.Wing[i],
                 aura = MockPlayersSpec.Aura[i],
                 pet = MockPlayersSpec.Pet[i],
+                costume = CostumeOf(i),
                 title = Titles ? 723 + i % 4 : 0,
             };
             look.appearance.gender = MockPlayersSpec.Gender[i];

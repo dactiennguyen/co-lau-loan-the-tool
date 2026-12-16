@@ -11,7 +11,7 @@ use game_core::data::Catalog;
 use game_core::device::Platform;
 use game_core::gear;
 use game_core::market::Listing;
-use game_core::model::{Account, BagItem, Equipped, Player};
+use game_core::model::{Account, BagItem, Equipped, Player, Term};
 use game_core::wallet::Currency;
 use game_protocol::PROTOCOL_VERSION;
 use game_storage::{
@@ -432,6 +432,8 @@ pub struct ItemOut {
     pub gender: Option<u8>,
     /// Số lần Khai Linh của thú cưng (theo mã bốc, docs/rules/smith.md#linh-thú); `None` với món khác.
     pub spirit_level: Option<u8>,
+    /// Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn.
+    pub term: i64,
     /// Trang bị cùng hệ với nhân vật (thưởng đúng hệ khi mặc, `gear::bonus`). Chỉ có ở túi và đồ đang mặc của một
     /// nhân vật; thư, Chợ trời luôn `false`.
     pub element_match: bool,
@@ -447,7 +449,7 @@ pub(crate) fn item_out(
     item_id: u32,
     qty: u16,
     durability: u32,
-    locked: bool,
+    (locked, term): (bool, Term),
     (plus, element, quality, roll): (u8, u8, u8, u32),
 ) -> ItemOut {
     let equip = cat.item(item_id).and_then(|d| d.equip.as_ref());
@@ -489,6 +491,7 @@ pub(crate) fn item_out(
         level: equip.map_or(0, |e| e.level),
         gender: equip.and_then(|e| e.gender),
         spirit_level: pet.then(|| game_core::smith::spirit_level(roll)),
+        term: term.code(),
         element_match: false,
         match_percent: 0,
         set_active: false,
@@ -520,7 +523,7 @@ pub fn bag_out(cat: &Catalog, b: &BagItem) -> ItemOut {
         b.item_id,
         b.qty,
         b.durability,
-        b.locked,
+        (b.locked, b.term),
         (b.plus, b.element, b.quality, b.roll),
     )
 }
@@ -532,7 +535,7 @@ pub fn worn_out(cat: &Catalog, e: &Equipped) -> ItemOut {
         e.item_id,
         1,
         e.durability,
-        e.locked,
+        (e.locked, e.term),
         (e.plus, e.element, e.quality, e.roll),
     )
 }
@@ -1338,7 +1341,7 @@ pub fn listing_out(cat: &Catalog, l: &Listing, now: u64) -> ListingOut {
             i.item_id,
             i.qty,
             i.durability,
-            i.locked,
+            (i.locked, i.term),
             (i.plus, i.element, i.quality, i.roll),
         ),
         price: l.price,

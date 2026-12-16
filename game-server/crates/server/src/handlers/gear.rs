@@ -87,6 +87,7 @@ pub(crate) async fn refresh<W: AsyncWrite + Unpin>(
         &info_body(&cat, &p, (shared.clock)()),
     )
     .await?;
+    send_costume(w, &cat, &p).await?;
     send(w, s2c::EQUIPMENT, &equipment_body(&cat, &p)).await?;
     let cap = game_core::items::capacity(&p.character);
     send(w, s2c::BAG, &bag_body(&cat, cap, &p.bag)).await?;

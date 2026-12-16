@@ -28,6 +28,7 @@ import { formatCount, numberInputProps } from '@/lib/format'
 import { LIMITS } from '@/lib/constants'
 import type { ItemDef, MailResult } from '@/types'
 import { keyed } from '@/lib/keyed'
+import { TERM_DAYS_MAX } from '@/lib/term'
 import { useCan } from '@/hooks/usePerms'
 import { Guarded } from '@/components/Guarded'
 
@@ -40,6 +41,8 @@ interface MailItemRow {
   stack: number
   qty: number
   locked: boolean
+  /** Chỉ cải trang có hạn dùng (ngày, 0 vĩnh viễn). */
+  days?: number
 }
 
 interface Values {
@@ -104,7 +107,7 @@ export function MailPage() {
             xu: v.xu ?? 0,
             xuKhoa: v.xuKhoa ?? 0,
             luong: v.luong ?? 0,
-            items: items.map(({ item, qty, locked }) => ({ item, qty, locked })),
+            items: items.map(({ item, qty, locked, days }) => ({ item, qty, locked, ...(days ? { days } : {}) })),
             dedupKey: v.dedupKey,
           })
           setResult(r)
@@ -154,7 +157,7 @@ export function MailPage() {
             <Form.Item label={`Vật phẩm (${items.length}/${LIMITS.itemsMax})`}>
               <ItemPicker
                 disabled={!canGift || items.length >= LIMITS.itemsMax}
-                onPick={(d) => setItems((xs) => [...xs, { item: d.id, name: d.name, stack: d.stack, qty: 1, locked: true }])}
+                onPick={(d) => setItems((xs) => [...xs, { item: d.id, name: d.name, stack: d.stack, qty: 1, locked: true, ...(d.slot === 'costume' ? { days: 0 } : {}) }])}
               />
             </Form.Item>
             {items.length > 0 && (
@@ -180,6 +183,28 @@ export function MailPage() {
                       />
                     ),
                   },
+                  ...(items.some((x) => x.days != null)
+                    ? [
+                        {
+                          title: 'Hạn (0: vĩnh viễn)',
+                          key: 'd',
+                          width: 150,
+                          render: (_: unknown, it: MailItemRow, i: number) =>
+                            it.days == null ? null : (
+                              <InputNumber
+                                aria-label={`Hạn dùng ${it.name}`}
+                                min={0}
+                                max={TERM_DAYS_MAX}
+                                precision={0}
+                                value={it.days}
+                                suffix="ngày"
+                                onChange={(d) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, days: d ?? 0 } : x)))}
+                                style={{ width: numberFieldWidth(TERM_DAYS_MAX, it.days, 'ngày') }}
+                              />
+                            ),
+                        },
+                      ]
+                    : []),
                   {
                     title: 'Khoá',
                     key: 'l',
