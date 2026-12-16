@@ -212,6 +212,14 @@ namespace Games.UI.Screens
             Set(key + "_max", count.max.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        /// <summary>"Farm nhanh" của mục Luyện Ngục (tệp <c>auto_fast_farm</c>), mặc định tắt.</summary>
+        public static bool AutoFastFarm
+        {
+            get => Get("auto_fast_farm", "off") == "on";
+            set => Set("auto_fast_farm", value ? "on" : "off");
+        }
+
         /// <summary>Đưa số bình mỗi trận, ô bình mana và ngưỡng % mana đã lưu vào cài đặt tự đánh (ô bình máu và ngưỡng % máu lưu theo bản
         /// đồ, <c>AutoSettings</c>).</summary>
         public static void ApplyPotions(Games.Core.Battle.Rules.AutoPlayConfig play)
@@ -220,6 +228,7 @@ namespace Games.UI.Screens
             play.MpPotion = AutoMpPotion;
             play.MpPotionPct = AutoMpPct;
             (play.MpPotionMin, play.MpPotionMax) = AutoMpCount;
+            play.FastFarm = AutoFastFarm;
         }
 
         public static event Action Changed;

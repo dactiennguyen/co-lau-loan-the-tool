@@ -25,7 +25,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
-            "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max",
+            "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max", "cllt.auto_fast_farm",
             "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_ring", "cllt.auto_ring_unlocked",
         };
         readonly string[] _kept = new string[Keys.Length];
@@ -228,7 +228,7 @@ namespace Games.Tests
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng
         [Test]
-        public void Window_has_level_potions_and_repair_but_no_pieces()
+        public void Window_has_potions_and_repair_but_no_level_or_pieces()
         {
             LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt trong EditMode
             (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
@@ -240,11 +240,7 @@ namespace Games.Tests
                 Assert.IsFalse(Exists(root, "< Trước") || Exists(root, "Mặc định"));
                 Assert.IsFalse(Exists(root, "Check HP thấp thì ưu tiên ăn tim"));
 
-                hud.State.Auto.Level = 1;
-                Find<Button>(root, "LevelLabel 0").onClick.Invoke();
-                Assert.AreEqual(0, hud.State.Auto.Level, "Thường");
-                Find<Button>(root, "LevelCheck 1").onClick.Invoke();
-                Assert.AreEqual(1, hud.State.Auto.Level, "Thông minh");
+                Assert.IsFalse(Exists(root, "LevelTitle") || Exists(root, "LevelCheck 0"), "không còn chọn mức: luôn Thông minh");
 
                 Assert.IsTrue(hud.State.Auto.Potion, "bình máu mặc định bật");
                 Assert.IsTrue(Find<InputField>(root, "HpMin").gameObject.activeInHierarchy, "nên hàng số bình máu hiện sẵn");
@@ -266,6 +262,22 @@ namespace Games.Tests
                     Assert.AreEqual(AutoSpec.Potions.CountChars, count.characterLimit, name);
                 }
                 Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_mp_potion"), "lưu ngay");
+                Sprite on = Find<Image>(root, "Check " + AutoSpec.Potions.Mp).sprite; // vừa tích ở trên
+                Assert.IsNotNull(on);
+                bool Ticked(string label) => Find<Image>(root, "Check " + label).sprite == on;
+                Assert.AreEqual((true, false), (Ticked(AutoSpec.Timed.Smart), Ticked(AutoSpec.Timed.Fast)), "Luyện Ngục mặc định Thông minh");
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Press(root, "CheckLabel " + AutoSpec.Timed.Fast);
+                Assert.AreEqual((false, true), (Ticked(AutoSpec.Timed.Smart), Ticked(AutoSpec.Timed.Fast)), "chọn một");
+                Assert.IsTrue(hud.State.Auto.MpPotion && Ticked(AutoSpec.Potions.Mp), "Farm nhanh thì tích luôn ô bình mana");
+                Assert.IsTrue(hud.State.Auto.Config.FastFarm, "đưa ngay vào tự đánh");
+                Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_fast_farm"));
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Assert.AreEqual((true, false), (Ticked(AutoSpec.Timed.Smart), Ticked(AutoSpec.Timed.Fast)), "bỏ ô bình mana thì về Thông minh");
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Press(root, "CheckLabel " + AutoSpec.Timed.Smart);
+                Assert.IsFalse(hud.State.Auto.FastFarm);
+                Settle(root);
                 Assert.AreEqual(30, hud.State.Auto.MpPotionPct, "mặc định 30");
                 foreach (string name in new[] { "Percent", "MpPercent" })
                 {
@@ -398,17 +410,20 @@ namespace Games.Tests
             t.Auto.PotionCount = (0, 2);
             Assert.AreEqual((0, 2), (t.Auto.Config.PotionMin, t.Auto.Config.PotionMax));
             t.Auto.MpPotionCount = (2, 6);
+            t.Auto.FastFarm = true;
             Assert.AreEqual((2, 6), (t.Auto.Config.MpPotionMin, t.Auto.Config.MpPotionMax), "đưa ngay vào tự đánh");
             var play = new AutoPlayConfig();
             HudPrefs.ApplyPotions(play);
             Assert.AreEqual((true, 45, 2, 6), (play.MpPotion, play.MpPotionPct, play.MpPotionMin, play.MpPotionMax), "vào trận đọc lại prefs");
             Assert.AreEqual((0, 2), (play.PotionMin, play.PotionMax));
+            Assert.IsTrue(play.FastFarm);
             var copy = new AutoPlayConfig();
             copy.Set(play);
             Assert.AreEqual((0, 2, 2, 6), (copy.PotionMin, copy.PotionMax, copy.MpPotionMin, copy.MpPotionMax));
+            Assert.IsTrue(copy.FastFarm);
         }
 
-        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: thứ tự mục Giờ → Quái đánh → Mức tự đánh → Bình máu, mana →
+        // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: thứ tự mục Giờ → Quái đánh → Chưởng → Bình máu, mana →
         // Nhặt rương, sửa đồ; hàng padTop rồi cao hàng như các mục 1.2.0.
         [Test]
         public void Window_rows_follow_the_custom_layout()
@@ -428,11 +443,7 @@ namespace Games.Tests
                 Assert.AreEqual(99 + d, Y("MobsTitle Rule"), 0.01f, "gạch: nhãn 20 + padTop 3");
                 Assert.AreEqual(105 + d + TextDy.Hint, Y("MobsHint"), 0.01f);
                 Assert.AreEqual(124 + d, Y("Mobs"), 0.01f);
-                Assert.AreEqual(318 + d + TextDy.Header, Y("LevelTitle"), 0.01f);
-                Assert.AreEqual(347 + d, Y("LevelCheck 0"), 0.01f);
-                Assert.AreEqual(140, X("LevelCheck 1"), 0.01f);
-                Assert.AreEqual(381 + d + TextDy.Hint, Y("LevelHelp"), 0.01f);
-                float skills = 381 + d + AutoSpec.Line.Hint(AutoSpec.Level.HelpLines) + 14;
+                float skills = 318 + d;
                 Assert.AreEqual(skills + TextDy.Header, Y("SkillTitle"), 0.01f);
                 Assert.AreEqual(skills + 29 + TextDy.Hint, Y("SkillHint"), 0.01f, "tiêu đề 25 + padTop 4");
                 Assert.AreEqual(skills + 63, Y("Skill 4000"), 0.01f, "gợi ý hai dòng 30 + padTop 4");
@@ -447,36 +458,44 @@ namespace Games.Tests
                 Assert.AreEqual(potions + 109, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
                 Assert.AreEqual(AutoSpec.Potions.X, X("Percent"), 0.01f);
                 Assert.AreEqual(AutoSpec.Potions.X, X("MpPercent"), 0.01f, "hai ô số thẳng cột");
-                float repair = potions + 109 + 36 + 14;
+                float timed = potions + 109 + 36 + 14;
+                Assert.AreEqual(timed + TextDy.Header, Y("TimedTitle"), 0.01f, "mục Luyện Ngục");
+                Assert.AreEqual(timed + 29 + TextDy.Hint, Y("TimedNote"), 0.01f);
+                Assert.AreEqual(timed + 48, Y("Check " + AutoSpec.Timed.Smart), 0.01f, "lời chú một dòng 15 + padTop 4");
+                Assert.AreEqual(timed + 82 + TextDy.Hint, Y("SmartNote"), 0.01f, "ô 32 + padTop 2");
+                Assert.AreEqual(timed + 101, Y("Check " + AutoSpec.Timed.Fast), 0.01f);
+                Assert.AreEqual(timed + 135 + TextDy.Hint, Y("FastNote"), 0.01f);
+                const string ring = "Check Tự đổi nhẫn Luyện Ngục khi hỏng";
+                float ringY = timed + 135 + AutoSpec.Line.Hint(AutoSpec.Timed.FastNoteLines) + AutoSpec.Timed.RingPad;
+                Assert.AreEqual(ringY, Y(ring), 0.01f, "đổi nhẫn nằm trong mục Luyện Ngục");
+                Assert.AreEqual(ringY + 34 + TextDy.Hint, Y("RingNote"), 0.01f);
+                float repair = ringY + 49 + 14;
                 Assert.AreEqual(repair + TextDy.Header, Y("RepairTitle"), 0.01f);
                 Assert.AreEqual(repair + 29 + TextDy.Hint, Y("RepairNote"), 0.01f);
                 Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "nhặt rương đã sang Cài đặt");
-                const string ring = "Check Tự đổi nhẫn Luyện Ngục khi hỏng";
-                Assert.AreEqual(repair + 84, Y(ring), 0.01f, "ngay dưới Tự sửa khi chưa có 7 ô");
-                Assert.AreEqual(repair + 118 + TextDy.Hint, Y("RingNote"), 0.01f);
-                Assert.AreEqual(repair + 137, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích ô nào: không có 7 ô, không có ô nhẫn chưa khoá");
-                Assert.LessOrEqual(repair + 137, AutoSpec.Portrait.ContentH, "màn dọc không phải cuộn");
+                Assert.AreEqual(repair + 80, t.sizeDelta.y / HudStageSpec.Scale, 0.01f, "chưa tích ô nào: không có 7 ô, không có ô nhẫn chưa khoá");
                 Press(root, "CheckLabel Tự sửa đồ hỏng sau trận");
                 Settle(root);
                 Assert.AreEqual(repair + 84, Y("Check Nón"), 0.01f);
                 Assert.AreEqual(103, X("Check Áo"), 0.01f, "cột thứ hai");
                 Assert.AreEqual(repair + 120, Y("Check Cánh"), 0.01f);
-                Assert.AreEqual(repair + 160, Y(ring), 0.01f, "dời xuống dưới 7 ô");
+                Assert.AreEqual(repair + 156, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
                 Settle(root);
                 Assert.AreEqual(potions + 149, Y("MpMin"), 0.01f, "hàng số bình: 36 + padTop 4");
-                Assert.AreEqual(repair + 40 + 160, Y(ring), 0.01f, "các hàng dưới dời xuống 40");
+                Assert.AreEqual(ringY + 40, Y(ring), 0.01f, "các hàng dưới dời xuống 40");
                 Assert.LessOrEqual(X("MpMax") + AutoSpec.Potions.CountW, AutoSpec.W, "vừa chiều ngang cửa sổ");
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
                 Settle(root);
                 Press(root, "CheckLabel Tự đổi nhẫn Luyện Ngục khi hỏng");
                 Settle(root);
-                Assert.AreEqual(repair + 217, Y("Check Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)"), 0.01f);
-                Assert.AreEqual(repair + 249, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
+                Assert.AreEqual(ringY + 53, Y("Check Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)"), 0.01f);
+                Assert.AreEqual(repair + 36 + TextDy.Header, Y("RepairTitle"), 0.01f, "mục Sửa đồ dời xuống dưới ô nhẫn chưa khoá");
+                Assert.AreEqual(repair + 36 + 156, t.sizeDelta.y / HudStageSpec.Scale, 0.01f);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Header), Find<Text>(t, "PotionTitle").color);
                 Assert.AreEqual(UiColor.Of(Palette.Auto.Hint), Find<Text>(t, "MobsHint").color);
                 Assert.AreEqual(UiColor.Of(Palette.Green), Find<Text>(t, "Status").color);
-                Assert.AreEqual(UiColor.Of(Palette.Auto.Rule), Find<Image>(t, "LevelTitle Rule").color);
+                Assert.AreEqual(UiColor.Of(Palette.Auto.Rule), Find<Image>(t, "SkillTitle Rule").color);
             }
             finally
             {

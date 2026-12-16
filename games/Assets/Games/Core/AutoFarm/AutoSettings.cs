@@ -9,7 +9,7 @@ namespace Games.Core.AutoFarm
     // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
     /// <summary>
     /// Cài đặt của một lần chạy (<c>com.mh.a.sqc</c>): các loại quái đã chọn (<c>d</c>), kỹ năng tự dùng (<c>f</c>, −1 không
-    /// dùng), bình máu (<c>g</c>) và % (<c>h</c>), cùng phần thêm của bản làm lại (mức tự đánh, thứ tự ăn quân). Lưu vào prefs
+    /// dùng), bình máu (<c>g</c>) và % (<c>h</c>), cùng phần thêm của bản làm lại (thứ tự ăn quân, thua tối đa). Lưu vào prefs
     /// theo mã bản đồ khi Bắt đầu (<c>sqlr.a(map, chuỗi)</c>); chuỗi của game gốc (<c>sqc.d()</c>) chưa đọc nên bản làm lại
     /// dùng chuỗi riêng (<see cref="Write"/>).
     /// </summary>
@@ -20,7 +20,8 @@ namespace Games.Core.AutoFarm
         public List<int> Skills = new List<int>();
         public bool Potion = true;
         public int PotionPct = TreeAuto.DefaultHpPct;
-        public int Level = AutoPlaySpec.Levels.Default;
+        /// <summary>Ô thứ năm của chuỗi lưu: mức tự đánh của các bản trước. Giờ chỉ có Thông minh: luôn ghi số này, đọc thì bỏ qua.</summary>
+        const string LevelSlot = "1";
         public int[] PieceOrder = AutoPieces.Default();
         /// <summary>Thua đủ chừng này trận trong lần chạy thì dừng; 0 là không dừng (phần thêm của bản làm lại).</summary>
         public int LossLimit = AutoFarmSpec.Loop.LossLimitDefault;
@@ -30,7 +31,7 @@ namespace Games.Core.AutoFarm
 
         public AutoSettings Copy() => new AutoSettings
         {
-            Mobs = new List<int>(Mobs), Skills = new List<int>(Skills), Potion = Potion, PotionPct = PotionPct, Level = Level, PieceOrder = (int[])PieceOrder.Clone(),
+            Mobs = new List<int>(Mobs), Skills = new List<int>(Skills), Potion = Potion, PotionPct = PotionPct, PieceOrder = (int[])PieceOrder.Clone(),
             LossLimit = LossLimit,
         };
 
@@ -40,19 +41,18 @@ namespace Games.Core.AutoFarm
             c.Skills = new List<int>(Skills);
             c.Potion = Potion;
             c.PotionPct = PotionPct;
-            c.Level = AutoPlaySpec.Levels.Clamp(Level);
             if (PieceOrder != null && PieceOrder.Length == c.PieceOrder.Length) Array.Copy(PieceOrder, c.PieceOrder, PieceOrder.Length);
         }
 
         public static AutoSettings From(AutoPlayConfig c, IEnumerable<int> mobs) => new AutoSettings
         {
-            Mobs = new List<int>(mobs), Skills = new List<int>(c.Skills), Potion = c.Potion, PotionPct = c.PotionPct, Level = c.Level, PieceOrder = (int[])c.PieceOrder.Clone(),
+            Mobs = new List<int>(mobs), Skills = new List<int>(c.Skills), Potion = c.Potion, PotionPct = c.PotionPct, PieceOrder = (int[])c.PieceOrder.Clone(),
         };
 
-        /// <summary><c>quái,quái;−1;bình (0/1);%;mức;thứ tự;thua tối đa;chưởng,chưởng</c>. Ô thứ hai là "chưởng ưu tiên" của bản trước
+        /// <summary><c>quái,quái;−1;bình (0/1);%;1;thứ tự;thua tối đa;chưởng,chưởng</c>. Ô thứ hai là "chưởng ưu tiên" của bản trước
         /// 11/12, nay luôn −1: bản cũ đọc chuỗi mới thì không ưu tiên chưởng nào. Các chưởng tích nằm ở ô cuối (bản cũ bỏ qua ô thừa).</summary>
         public string Write() => string.Join(";", string.Join(",", Mobs), TreeAuto.None.ToString(CultureInfo.InvariantCulture), Potion ? "1" : "0",
-            PotionPct.ToString(CultureInfo.InvariantCulture), Level.ToString(CultureInfo.InvariantCulture), string.Join(",", PieceOrder),
+            PotionPct.ToString(CultureInfo.InvariantCulture), LevelSlot, string.Join(",", PieceOrder),
             LossLimit.ToString(CultureInfo.InvariantCulture), string.Join(",", Skills));
 
         /// <summary>Ô "thua … trận thì dừng": chỉ chữ số; rỗng hay hỏng thì mặc định, kẹp 0…<see cref="AutoFarmSpec.Loop.LossLimitMax"/>.</summary>
@@ -82,7 +82,7 @@ namespace Games.Core.AutoFarm
                 if (!int.TryParse(k, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) return null;
             s.Potion = p[2] == "1";
             if (!int.TryParse(p[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.PotionPct)) return null;
-            if (!int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out s.Level)) return null;
+            if (!int.TryParse(p[4], NumberStyles.Integer, CultureInfo.InvariantCulture, out _)) return null;
             string[] order = p[5].Split(',');
             if (order.Length != s.PieceOrder.Length) return null;
             var seen = new bool[order.Length];

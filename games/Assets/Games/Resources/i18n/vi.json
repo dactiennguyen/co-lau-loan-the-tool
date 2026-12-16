@@ -248,10 +248,6 @@
       "out_of_time": "Đã hết giờ tự động, dùng Bùa Tự Động để cộng thêm giờ.",
       "pick_mob": "Hãy chọn ít nhất một loại quái."
     },
-    "level": {
-      "normal": "Thường",
-      "smart": "Thông minh"
-    },
     "loss": {
       "after": "trận thì dừng (0 là không dừng)",
       "before": "Thua"
@@ -289,8 +285,6 @@
     "window": {
       "custom_order": "Đang dùng thứ tự tự đặt.",
       "default_order": "Đang dùng thứ tự mặc định.",
-      "level_help": "Thường: tự cân đổi viên, dùng kỹ năng hay uống bình, tránh nước để quái hạ mình. Thông minh: như Thường, tính tiếp nước sau khi được đi tiếp và thử kỹ năng kỹ hơn.",
-      "level_title": "Mức tự đánh",
       "mobs_hint": "Quái của bản đồ đang đứng, chọn một loại để đánh.",
       "mobs_title": "Quái đánh",
       "no_mobs": "Bản đồ này không có quái thường.",
@@ -309,8 +303,14 @@
       "skill_many": "Đã chọn {count} chưởng: tự đánh chỉ dùng các chưởng này.",
       "skill_none": "Chưa chọn: tự đánh tự cân mọi chưởng đã học.",
       "skill_title": "Chưởng tự đánh dùng",
+      "timed_fast": "Farm nhanh: hết kiếm thì bơm mana, tung chưởng",
+      "timed_fast_note": "Hết kiếm là bơm ngay tới khi đủ mana rồi tung chưởng. Hạ quái nhanh hơn nhưng tốn bình: nên để tối đa khoảng 10 bình.",
+      "timed_note": "Cho Luyện Ngục, Bạch Hổ, cả khi bấm nút Đánh hộ.",
+      "timed_smart": "Thông minh: tiết kiệm bình mana",
+      "timed_smart_note": "Ăn kiếm, 4 mana trước; chỉ bơm khi mana dưới ngưỡng % ở trên.",
+      "timed_title": "Luyện Ngục",
       "title": "Tự động",
-      "repair_title": "Sửa đồ, đổi nhẫn"
+      "repair_title": "Sửa đồ"
     }
   },
   "bachho": {

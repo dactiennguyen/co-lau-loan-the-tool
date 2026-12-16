@@ -4,7 +4,7 @@ namespace Games.Core.Ai
 {
     /// <summary>
     /// Thuật toán tự đánh của bản làm lại (không phải của game gốc), chuyển từ app/core/src/battle.rs (v3): các hằng số của phép
-    /// tìm nước. Hai mức người chơi chọn nằm ở <see cref="Games.Core.Battle.Rules.AutoPlaySpec.Levels"/>.
+    /// tìm nước.
     /// </summary>
     // docs/app/auto-fight-levels.md
     public static class AutoAiSpec
@@ -53,11 +53,13 @@ namespace Games.Core.Ai
         /// <summary>Nước có điểm dưới âm mức này là nước để quái có từ 1% khả năng hạ mình ngay lượt sau.</summary>
         public const double DeadlyReply = Kill / 100;
         /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo kiếm để không lệch
-        /// khi chỉ số lớn). Thường: cho nước của mình. Thông minh: nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
+        /// khi chỉ số lớn). Nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
         /// quái được thêm lượt vẫn tính giá trị này (như Strategy::win giữ extra_turn).</summary>
         public const double ExtraTurnSwords = 1;
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
         public const double Reply = 1, Lookahead = 1;
+        /// <summary>Số mẫu phá thử cho mỗi kỹ năng, như Rust.</summary>
+        public const int SkillSamples = 16;
         // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
         /// <summary>Trận tính giờ: mỗi nước đáng thêm phần này của nước tốt nhất sau nó (FOLLOW của battle.rs là 0,5; bản làm lại dò
         /// bằng mô phỏng khi nhìn hai nước).</summary>

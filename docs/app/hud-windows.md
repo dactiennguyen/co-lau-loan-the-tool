@@ -753,7 +753,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 ## Tự động (com.g.b.sqa)
 
 - **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`,
-  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-mana`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
+  `hud-auto-mobs`, `hud-auto-skill`, `hud-auto-mana`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
   `captures/auto-original-2026-12-03/window-1..5`, `window-paused-buttons`, `window-after-stop`.
 - **Bố cục bản làm lại (04/12, theo ý người dùng)**, cố ý khác 1.2.0. Bảng khác biệt ở
   [auto-fight-original](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng); bố cục 1.2.0 và phần đo ảnh ở
@@ -763,7 +763,6 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - Mục "Quái đánh" (14): tiêu đề nâu có gạch, gợi ý xám (4), khung `bg-2` cao 180 (4). Trong khung là ScrollPane riêng cao 156,
     lề trên, dưới 12. Mỗi dòng cao 36, bước 40: [ô tích 32][icon hệ 18][hình quái 48 × 36][Tên (Lv.N)], cùng đường giữa dọc. Cả
     dòng là một nút. Vừa đúng 4 dòng nguyên; ít hơn thì khối dòng nằm giữa khung.
-  - Mục "Mức tự đánh" (14): hai ô tích Thường, Thông minh (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
   - Mục "Bình máu, mana" (14): "Dùng bình máu khi máu dưới" + ô số 64 × 36 `khung-12` + "%" (4); "Dùng bình mana khi mana dưới" + ô
     số + "%" (4). Hai ô số ở x 284. Hàng mana lưu prefs (`auto_mp_potion`, `auto_mp_pct`), tự đánh dùng qua `AutoPlay.Settings.MpPotion`.
     Tích ô nào thì dưới ô đó hiện thêm hàng số bình mỗi trận (4): chữ ở x 38, hai ô số 48 × 36 (`auto_hp_min`, `auto_hp_max`,

@@ -201,7 +201,7 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#đánh-hộ
-        /// <summary>Nút "Đánh hộ" trong trận (<see cref="BattleScreen.AutoAssist"/>): máy đánh nốt trận này với cài đặt đánh (bình, chưởng, mức)
+        /// <summary>Nút "Đánh hộ" trong trận (<see cref="BattleScreen.AutoAssist"/>): máy đánh nốt trận này với cài đặt đánh (bình, chưởng, Farm nhanh)
         /// đã lưu của bản đồ; tự động ngoài bản đồ không đổi. Thiếu cấp, hết giờ thì không bật, trả câu báo.</summary>
         internal (bool on, string text) AssistBattle()
         {

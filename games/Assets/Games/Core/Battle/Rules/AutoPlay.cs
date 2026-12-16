@@ -25,8 +25,10 @@ namespace Games.Core.Battle.Rules
         /// <summary>Số bình mana mỗi trận (prefs <c>auto_mp_min</c>, <c>auto_mp_max</c>): tới tối thiểu thì uống ngay khi được phép, từ đó tới
         /// tối đa chỉ uống khi lợi hơn việc khác.</summary>
         public int MpPotionMin = AutoPlaySpec.PotionCount.DefaultMin, MpPotionMax = AutoPlaySpec.PotionCount.DefaultMax;
-        /// <summary>Mức tự đánh: Thường, Thông minh (docs/app/auto-fight-levels.md).</summary>
-        public int Level = AutoPlaySpec.Levels.Default;
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        /// <summary>Mục "Luyện Ngục": "Farm nhanh" (prefs <c>auto_fast_farm</c>); tắt là "Thông minh". Chỉ ở trận tính giờ và khi bật <see cref="MpPotion"/>:
+        /// trên bàn hết kiếm và hàng 4 âm dương thì uống bình mana tới khi đủ nội lực cho chưởng đánh rồi tung, không chờ dưới ngưỡng.</summary>
+        public bool FastFarm;
         /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
         public int[] PieceOrder = AutoPlaySpec.DefaultPieceOrder.Copy();
 
@@ -54,7 +56,7 @@ namespace Games.Core.Battle.Rules
             MpPotionPct = other.MpPotionPct;
             MpPotionMin = other.MpPotionMin;
             MpPotionMax = other.MpPotionMax;
-            Level = other.Level;
+            FastFarm = other.FastFarm;
             PieceOrder = other.PieceOrder;
         }
     }

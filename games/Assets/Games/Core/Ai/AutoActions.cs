@@ -292,13 +292,14 @@ namespace Games.Core.Ai
         /// Việc làm của lượt từ danh sách đã chấm của <see cref="Best"/>. Nước được thêm lượt đi trước cả bình máu lúc nguy (đi xong vẫn là lượt
         /// mình), chỉ sau việc gần như chắc hạ được quái (<see cref="AutoAiSpec.Actions.SureKill"/>). Việc đầu danh sách có điểm từ <see cref="AutoAiSpec.Actions.Urgent"/>
         /// (hạ được quái, bình máu lúc nguy) hay là bình máu thì đi trước. Nước nổ kiếm lửa đi trước chưởng và bình còn lại. Rồi tới các bình được phép (danh sách chỉ có bình khi ô bật, thanh
-        /// dưới ngưỡng và chưa uống đủ tối đa): trên bàn còn nước ăn kiếm hay được thêm lượt (<see cref="ScoredAction.EatFirst"/>) thì chưa
+        /// dưới ngưỡng và chưa uống đủ tối đa): trên bàn còn nước ăn kiếm, hàng 4 âm dương (trận tính giờ) hay được thêm lượt (<see cref="ScoredAction.EatFirst"/>) thì chưa
         /// uống, để quái khỏi ăn mất; không còn thì uống bình máu, bình mana khi chưa đủ số bình tối thiểu (<paramref name="hpDue"/>,
         /// <paramref name="manaDue"/>), hay khi bình lợi hơn việc khác (<see cref="ScoredAction.Worth"/>). Còn lại theo điểm, đủ nội lực tung chưởng đánh thì không đi ăn thêm âm dương (kỹ năng nào trong
         /// danh sách là việc của <see cref="AutoAi.Usable"/>). <paramref name="danger"/> (máu không chịu nổi đòn mạnh nhất quái có thể đánh
-        /// lượt sau, <see cref="MobThreat"/>): theo điểm, không uống bình mana.
+        /// lượt sau, <see cref="MobThreat"/>): theo điểm, không uống bình mana. <paramref name="fast"/> (Farm nhanh, <see cref="AutoPlayConfig.FastFarm"/>): trên bàn
+        /// không còn gì để ăn trước và không uống bình thì tung chưởng đánh đủ nội lực, không đi ăn tim, đào.
         /// </summary>
-        public static ScoredAction Choose(IReadOnlyList<ScoredAction> all, bool danger = false, bool hpDue = false, bool manaDue = false)
+        public static ScoredAction Choose(IReadOnlyList<ScoredAction> all, bool danger = false, bool hpDue = false, bool manaDue = false, bool fast = false)
         {
             ScoredAction top = all[0];
             ScoredAction? swap = null;
@@ -320,18 +321,25 @@ namespace Games.Core.Ai
             if (other == null) return top;
             if (eatFirst) return Spent(other, all);
             if (hp != null && (hpDue || hp.Worth > other.Score)) return hp;
-            return mana != null && (manaDue || mana.Worth > other.Score) ? mana : Spent(other, all);
+            if (mana != null && (manaDue || mana.Worth > other.Score)) return mana;
+            return fast && Strike(all) is ScoredAction strike ? strike : Spent(other, all);
         }
 
         // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
         /// <summary>Việc tốt nhất chỉ là ăn thêm âm dương mà đã đủ nội lực tung chưởng đánh: tung chưởng.</summary>
         static ScoredAction Spent(ScoredAction best, IReadOnlyList<ScoredAction> all)
         {
-            if (!best.OnlyMana || best.First != EatRank.None) return best;
+            if (!best.OnlyMana || best.First > EatRank.FourMana) return best;
+            return Strike(all) ?? best;
+        }
+
+        /// <summary>Chưởng đánh đủ nội lực có điểm cao nhất khi không tính giá nội lực; null khi không có.</summary>
+        static ScoredAction? Strike(IReadOnlyList<ScoredAction> all)
+        {
             ScoredAction? strike = null;
             foreach (ScoredAction a in all)
                 if (a.Strikes && (strike == null || a.FreeScore > strike.FreeScore)) strike = a;
-            return strike ?? best;
+            return strike;
         }
 
         /// <summary>

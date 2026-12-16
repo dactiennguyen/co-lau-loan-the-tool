@@ -11,7 +11,6 @@ using UnityEngine;
 using UnityEngine.UI;
 using AutoSpec = Games.UI.Specs.HudAutoSpec;
 using CommonSpec = Games.UI.Specs.HudCommonSpec;
-using LevelSpec = Games.UI.Specs.HudAutoSpec.Level;
 using SkillSpec = Games.UI.Specs.HudAutoSpec.Skill;
 using SkillTab = Games.UI.Specs.HudSkillTabSpec;
 using RowSpec = Games.UI.Specs.HudAutoSpec.MobRow;
@@ -19,7 +18,6 @@ using FontSpec = Games.UI.Specs.HudAutoSpec.Font;
 using LineSpec = Games.UI.Specs.HudAutoSpec.Line;
 using PadSpec = Games.UI.Specs.HudAutoSpec.Pad;
 using TextDy = Games.UI.Specs.HudAutoSpec.TextDy;
-using Levels = Games.Core.Battle.Rules.AutoPlaySpec.Levels;
 using static Games.UI.Screens.HudChrome;
 
 namespace Games.UI.Screens
@@ -35,8 +33,8 @@ namespace Games.UI.Screens
         static readonly Color AutoHeaderInk = UiColor.Of(Palette.Auto.Header), AutoRuleInk = UiColor.Of(Palette.Auto.Rule),
             AutoHintInk = UiColor.Of(Palette.Auto.Hint), AutoStatusInk = UiColor.Of(Palette.Green);
 
-        /// <summary>Các mục để mock cuộn tới: <c>level</c> (Mức tự đánh rồi bình máu, mana), <c>bottom</c> (nhặt, sửa).</summary>
-        public const string ScrollLevel = "level", ScrollBottom = "bottom";
+        /// <summary>Các mục để mock cuộn tới: <c>skill</c> (Chưởng tự đánh dùng rồi bình máu, mana), <c>bottom</c> (nhặt, sửa).</summary>
+        public const string ScrollSkill = "skill", ScrollBottom = "bottom";
 
         /// <summary>Con trỏ y của cột (Table một cột của scene2d): mỗi hàng cộng <c>padTop</c> rồi cao của hàng.</summary>
         sealed class AutoColumn
@@ -165,19 +163,21 @@ namespace Games.UI.Screens
                 ContentHeight(list, Mathf.Max(viewH, total));
             }
 
-            float levelTop = col.Y;
-            LevelRow(cur, s, w, col, Header);
+            float skillTop = col.Y;
             SkillRow(cur, s, w, col, Header);
 
             // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không mục thứ tự ăn quân (người dùng 04/12); hai hàng
             // bình máu / bình mana.
             Header("PotionTitle", L.T("auto.window.potion_title"));
             const float box = CommonSpec.Check.Box;
-            InputField PotionRow(string name, string label, bool on, Action<bool> changed, int pctValue, float padTop)
+            // Ô bình mana và hai ô của mục Luyện Ngục đổi theo nhau.
+            var manaBoxes = new List<BoundCheck>();
+            void SyncMana() => manaBoxes.ForEach(k => k.Sync());
+            InputField PotionRow(string name, string label, Func<bool> on, Action<bool> changed, int pctValue, float padTop)
             {
                 float y = col.Row(padTop, AutoSpec.PotionRowH);
-                CheckBox(cur, label, on, 0, y + (AutoSpec.PotionRowH - box) / 2, changed, FontSpec.Check, box, true, LineSpec.Check, TextDy.Check,
-                    AutoSpec.CheckOn, AutoSpec.CheckOff);
+                manaBoxes.Add(BoundCheckBox(cur, label, on, v => { changed(v); SyncMana(); }, 0, y + (AutoSpec.PotionRowH - box) / 2, FontSpec.Check, true,
+                    LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff));
                 // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U6, U7): chỉ nhận 0–9, đọc lúc Bắt đầu.
                 InputField field = NumberField(name, AutoSpec.PercentMax, AutoSpec.Potions.X, y, AutoSpec.PercentW, AutoSpec.PotionRowH, pctValue);
                 UiKit.Txt(cur, name + "Sign", "%", TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.UpperLeft), AutoSpec.Potions.X + AutoSpec.PercentW + AutoSpec.PercentSignGap,
@@ -200,19 +200,39 @@ namespace Games.UI.Screens
                 }
                 return (CountField(name + "Min", AutoSpec.Potions.Min, count.min), CountField(name + "Max", AutoSpec.Potions.Max, count.max));
             }
-            InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
+            InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, () => s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
             (InputField min, InputField max) hpCount = CountRow("Hp", () => s.Auto.Potion, s.Auto.PotionCount);
             Section("MpRow");
-            InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
+            InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, () => s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
             (InputField min, InputField max) mpCount = CountRow("Mp", () => s.Auto.MpPotion, s.Auto.MpPotionCount);
+
+            // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh: chọn một trong hai. Farm nhanh cần ô bình mana: chọn thì tích luôn ô đó, bỏ ô đó thì về Thông minh.
+            Section("TimedRows");
+            Header("TimedTitle", AutoSpec.Timed.Title);
+            BoundCheck Choice(string label, bool fast, float padTop) => BoundCheckBox(cur, label, () => s.Auto.FastFarm == fast, _ => { s.Auto.FastFarm = fast; SyncMana(); }, 0,
+                col.Row(padTop, AutoSpec.CheckH), FontSpec.Check, true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            const float gap = AutoSpec.PickGap;
+            float[] px = AutoSpec.RepairX;
+            Hint("TimedNote", AutoSpec.Timed.Note, col.Row(PadSpec.Block, LineSpec.Hint(1)));
+            manaBoxes.Add(Choice(AutoSpec.Timed.Smart, false, gap));
+            Hint("SmartNote", AutoSpec.Timed.SmartNote, col.Row(PadSpec.Line, LineSpec.Hint(1)), px[0]);
+            manaBoxes.Add(Choice(AutoSpec.Timed.Fast, true, gap));
+            Hint("FastNote", AutoSpec.Timed.FastNote, col.Row(PadSpec.Line, LineSpec.Hint(AutoSpec.Timed.FastNoteLines)), px[0], AutoSpec.Timed.FastNoteLines);
+
+            // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục: ô "Dùng cả nhẫn chưa khóa" chỉ hiện khi tích ô đổi nhẫn.
+            Section("RingRow");
+            CheckBox(cur, L.T("auto.window.ring"), s.Auto.SwapRing, 0, col.Row(AutoSpec.Timed.RingPad, AutoSpec.CheckH), v => s.Auto.SwapRing = v, FontSpec.Check, box, true,
+                LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
+            Hint("RingNote", L.T("auto.window.ring_note"), col.Row(PadSpec.Line, LineSpec.Hint(1)), px[0]);
+            Section("RingUnlockedRow", () => s.Auto.SwapRing);
+            CheckBox(cur, L.T("auto.window.ring_unlocked"), s.Auto.SwapUnlockedRing, px[0], col.Row(gap, AutoSpec.CheckH),
+                v => s.Auto.SwapUnlockedRing = v, FontSpec.Small, box, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
 
             Section("RepairHead");
             // Nhặt rương chuyển sang Cài đặt › NHẶT ĐỒ (chủ game chọn: nhặt sau mọi trận, đánh tay lẫn tự động); ở đây còn sửa đồ.
             Header("RepairTitle", L.T("auto.window.repair_title"));
-            const float gap = AutoSpec.PickGap;
             Hint("RepairNote", L.T("auto.window.pick_note"), col.Row(PadSpec.Block, LineSpec.Hint(1)));
-            float[] px = AutoSpec.RepairX;
 
             Section("RepairRow");
             CheckBox(cur, L.T("auto.window.repair"), s.Auto.Repair, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.Repair = v, FontSpec.Check, box, true,
@@ -232,16 +252,6 @@ namespace Games.UI.Screens
                     TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             }
             col.Y = slots + (AutoSpec.CheckH + gap) * AutoSpec.RepairRows;
-
-            // docs/app/auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục: ô "Dùng cả nhẫn chưa khóa" chỉ hiện khi tích ô đổi nhẫn.
-            Section("RingRow");
-            CheckBox(cur, L.T("auto.window.ring"), s.Auto.SwapRing, 0, col.Row(gap, AutoSpec.CheckH), v => s.Auto.SwapRing = v, FontSpec.Check, box, true,
-                LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
-            Hint("RingNote", L.T("auto.window.ring_note"), col.Row(PadSpec.Line, LineSpec.Hint(1)), px[0]);
-            col.Y += gap; // hàng cuối cột: không chừa chỗ thì vùng cuộn cắt chân chữ
-            Section("RingUnlockedRow", () => s.Auto.SwapRing);
-            CheckBox(cur, L.T("auto.window.ring_unlocked"), s.Auto.SwapUnlockedRing, px[0], col.Row(gap, AutoSpec.CheckH),
-                v => s.Auto.SwapUnlockedRing = v, FontSpec.Small, box, true, LineSpec.Small, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             sections[sections.Count - 1].Height = col.Y - sections[sections.Count - 1].Top;
 
             float contentH = 0;
@@ -271,7 +281,7 @@ namespace Games.UI.Screens
             }
             float target = scrollTo switch
             {
-                ScrollLevel => Placed(levelTop),
+                ScrollSkill => Placed(skillTop),
                 ScrollBottom => contentH,
                 _ => 0,
             };
@@ -362,33 +372,6 @@ namespace Games.UI.Screens
             public Action Tick;
 
             void Update() => Tick?.Invoke();
-        }
-
-        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chọn một trong hai mức. Phần thêm của bản làm lại, dựng như một mục 1.2.0
-        // (tiêu đề nâu có gạch, ô tích chelthm16, lời chú xám).
-        void LevelRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
-        {
-            header("LevelTitle", L.T("auto.window.level_title"));
-            float y = col.Row(PadSpec.Block, AutoSpec.CheckH);
-            var boxes = new Image[Levels.Names.Count];
-            const float box = CommonSpec.Check.Box;
-            for (int i = 0; i < boxes.Length; i++)
-            {
-                int level = i;
-                float x = LevelSpec.ChoiceX[i];
-                boxes[i] = UiKit.Img(c, "LevelCheck " + i, s.Auto.Level == level ? AutoSpec.CheckOn : AutoSpec.CheckOff, x, y, box, box);
-                Text label = UiKit.Txt(c, "LevelLabel " + i, Levels.Names[i], TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.MiddleLeft),
-                    x + box + CommonSpec.Check.LabelGap, y + box / 2 - LineSpec.Check / 2 + TextDy.Check, LevelSpec.LabelW, LineSpec.Check);
-                void Pick()
-                {
-                    s.Auto.Level = level;
-                    for (int j = 0; j < boxes.Length; j++) UiKit.SetSprite(boxes[j], s.Auto.Level == j ? AutoSpec.CheckOn : AutoSpec.CheckOff);
-                }
-                UiKit.Click(boxes[i], Pick);
-                UiKit.Click(label, Pick).transition = Selectable.Transition.None;
-            }
-            UiKit.Txt(c, "LevelHelp", L.T("auto.window.level_help"), TextStyle.Body(FontSpec.Hint, AutoHintInk, TextAnchor.UpperLeft).Wrapped(), 0, col.Row(PadSpec.Line, LineSpec.Hint(LevelSpec.HelpLines)) + TextDy.Hint, w,
-                LineSpec.Hint(LevelSpec.HelpLines));
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng tự đánh dùng (người dùng 06/12, tích nhiều từ 11/12), dựng như dải kỹ năng
