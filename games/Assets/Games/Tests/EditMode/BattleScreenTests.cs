@@ -70,6 +70,172 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/auto-fight-original.md#đánh-hộ
+        BattleScreen Manual(out AutoFarmController farm, out FakeAutoTransport io, Func<(bool, string)> assist, bool mob = true, int kind = BattleFlowSpec.TimeoutKind, bool auto = false)
+        {
+            UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true;
+            _host = new GameObject("Host", typeof(RectTransform));
+            var screen = new BattleScreen();
+            screen.Create(null, _host.transform);
+            screen.Root.gameObject.SetActive(true);
+            var source = new OfflineBattleSource { Seed = 7 };
+            BattleStart start = null;
+            source.Started += s => start = s;
+            source.Challenge(BattlePoses.Target(), new Games.Core.Common.CharacterRecord { name = "test", level = 15, element = 1 });
+            for (int i = 0; i < 1000 && start == null; i++) source.Tick();
+            Assume.That(start, Is.Not.Null);
+            if (!mob) start.Opponent.IsMob = false;
+            start.Kind = kind;
+            start.AutoFight = auto;
+            io = new FakeAutoTransport();
+            AutoFarmController f = farm = new AutoFarmController(io);
+            screen.AutoAssist = assist;
+            screen.AutoJoin = () => (f.JoinBattle(null, 1, 0), null);
+            screen.Begin(start, source, farm);
+            return screen;
+        }
+
+        static UiDown Button(BattleScreen s, string key) => Array.Find(s.Stage.Root.GetComponentsInChildren<UiDown>(false), b => b.name == key);
+
+        static void Paused(AutoFarmController farm, FakeAutoTransport io)
+        {
+            farm.Begin(new AutoSettings { Mobs = new System.Collections.Generic.List<int> { 7 } }, 1, 0);
+            farm.Phase = AutoFarmPhase.Seeking;
+            farm.Pause();
+            io.Payloads.Clear();
+        }
+
+        [Test]
+        public void Assist_plays_this_battle_only_and_leaves_the_map_auto_alone()
+        {
+            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => (true, null));
+            try
+            {
+                UiDown assist = Button(s, BattleViewSpec.Buttons.Assist), skill = Button(s, BattleViewSpec.Buttons.Main[0]);
+                Assert.Greater(((RectTransform)assist.transform).anchoredPosition.y, ((RectTransform)skill.transform).anchoredPosition.y, "trên nút Kỹ năng");
+                foreach (bool paused in new[] { false, true })
+                {
+                    if (paused) Paused(farm, io);
+                    AutoFarmPhase before = farm.Phase;
+                    assist.OnPointerDown(null);
+                    Assert.IsTrue(s.Controller.Flow.AutoActive);
+                    Assert.IsNull(Button(s, BattleViewSpec.Buttons.Assist), "máy đang đánh thì ẩn");
+                    s.AutoBar.Refresh();
+                    Assert.AreEqual(AutoFarmSpec.Bar.Assist, BarText(s), "thanh có vòng loading, cả khi tự động bản đồ tắt hay tạm dừng");
+                    Assert.AreEqual(before, farm.Phase, "tự động ngoài bản đồ không đổi");
+                    // Ô Kỹ năng lúc máy đánh là nút Tự chơi.
+                    skill.OnPointerDown(null);
+                    Assert.IsFalse(s.Controller.Flow.AutoActive);
+                    s.AutoBar.Refresh();
+                    Assert.AreEqual(paused ? AutoFarmSpec.Bar.PausedPrefix + "0:00:00" : null, BarText(s), "về đánh tay: thanh tắt, hay lại là Tạm dừng");
+                    Assert.IsNotNull(Button(s, BattleViewSpec.Buttons.Assist), "đổi ý bật lại được");
+                    Assert.AreEqual(before, farm.Phase, "Tự chơi chỉ tắt đánh hộ");
+                }
+                Assert.AreEqual(0, io.Payloads.Count, "không gửi gói Auto nào");
+            }
+            finally { s.OnHide(); }
+        }
+
+        // Trận vào bằng Tự động: Tự chơi tắt tự động ngoài bản đồ, rồi vẫn giao được cho máy đánh hộ nốt trận.
+        [Test]
+        public void Assist_works_after_stopping_auto_in_an_auto_battle()
+        {
+            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => (true, null), auto: true);
+            try
+            {
+                BattleFlow flow = s.Controller.Flow;
+                farm.Begin(new AutoSettings { Mobs = new System.Collections.Generic.List<int> { 7 } }, 1, 0);
+                farm.Phase = AutoFarmPhase.Battle;
+                io.Payloads.Clear();
+                for (int i = 0; i < 2000 && !flow.AcceptsInput; i++) s.StepOnce();
+                Assume.That(flow.AutoActive && flow.AcceptsInput);
+                Assert.IsNull(Button(s, BattleViewSpec.Buttons.Assist), "máy đang đánh thì ẩn");
+
+                Button(s, BattleViewSpec.Buttons.Auto).OnPointerDown(null);
+                Assert.IsFalse(flow.AutoActive);
+                Assert.AreEqual(AutoFarmPhase.Off, farm.Phase);
+                Assert.AreEqual(1, io.Payloads.Count, "gói dừng");
+                Assert.IsFalse(s.MachineFights);
+
+                Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                Assert.IsTrue(flow.AutoActive);
+                Assert.IsTrue(s.MachineFights, "giữ màn hình sáng");
+                Assert.Greater(flow.AutoDelay, 0, "hẹn nước ngay");
+                s.AutoBar.Refresh();
+                Assert.AreEqual(AutoFarmSpec.Bar.Assist, BarText(s));
+                for (int i = 0; i < 400 && !flow.Awaiting && flow.AcceptsInput; i++) s.StepOnce();
+                Assert.IsTrue(flow.Awaiting || !flow.AcceptsInput, "máy đã đi một nước");
+
+                Button(s, BattleViewSpec.Buttons.Auto).OnPointerDown(null);
+                Assert.IsFalse(flow.AutoActive);
+                Assert.AreEqual(AutoFarmPhase.Off, farm.Phase, "tự động ngoài bản đồ vẫn tắt");
+                Assert.AreEqual(1, io.Payloads.Count, "không gửi gói dừng lần nữa");
+            }
+            finally { s.OnHide(); }
+        }
+
+        // Chữ trái của thanh; null: thanh ẩn.
+        static string BarText(BattleScreen s)
+        {
+            Transform body = s.AutoBar.transform.Find("Body");
+            return body.gameObject.activeSelf ? body.Find("Text").GetComponent<UnityEngine.UI.Text>().text : null;
+        }
+
+        // Boss bản đồ là kiểu 0 như quái thường, boss thế giới (Bạch Hổ) là trận tính giờ.
+        [TestCase(BattleFlowSpec.TimeoutKind)]
+        [TestCase(BattleFlowSpec.TimedKind)]
+        public void Assist_plays_boss_battles_too(int kind)
+        {
+            BattleScreen s = Manual(out _, out _, () => (true, null), kind: kind);
+            try
+            {
+                BattleFlow flow = s.Controller.Flow;
+                for (int i = 0; i < 2000 && !flow.AcceptsInput; i++) s.StepOnce();
+                Assume.That(flow.AcceptsInput);
+                Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                Assert.Greater(flow.AutoDelay, 0, "hẹn nước ngay");
+                for (int i = 0; i < 400 && !flow.Awaiting && flow.AcceptsInput; i++) s.StepOnce();
+                Assert.IsTrue(flow.Awaiting || !flow.AcceptsInput, "máy đã đi một nước");
+            }
+            finally { s.OnHide(); }
+        }
+
+        [Test]
+        public void Assist_is_only_in_battles_against_mobs_and_a_refusal_keeps_manual_play()
+        {
+            BattleScreen s = Manual(out _, out _, () => (true, null), mob: false);
+            try { Assert.IsNull(Button(s, BattleViewSpec.Buttons.Assist), "đánh với người"); }
+            finally { s.OnHide(); UnityEngine.Object.DestroyImmediate(_host); }
+            s = Manual(out _, out _, null);
+            try { Assert.IsNull(Button(s, BattleViewSpec.Buttons.Assist), "đang xem"); }
+            finally { s.OnHide(); UnityEngine.Object.DestroyImmediate(_host); }
+            s = Manual(out _, out _, () => (false, "Hết giờ"));
+            try
+            {
+                Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                Assert.IsFalse(s.Controller.Flow.AutoActive);
+                Assert.IsTrue(Array.Exists(_host.GetComponentsInChildren<UnityEngine.UI.Text>(true), t => t.text == "Hết giờ"));
+            }
+            finally { s.OnHide(); }
+        }
+
+        // docs/app/auto-fight-original.md#tiếp-tục-giữa-trận
+        [Test]
+        public void Resume_on_the_bar_in_a_manual_battle_waits_for_the_end_instead_of_asking_the_server()
+        {
+            BattleScreen s = Manual(out AutoFarmController farm, out FakeAutoTransport io, () => (true, null));
+            try
+            {
+                Paused(farm, io);
+                s.AutoBar.Refresh();
+                s.AutoBar.ResumeInBattle();
+                Assert.IsTrue(s.Controller.Flow.AutoActive);
+                Assert.IsTrue(farm.Busy);
+                Assert.AreEqual(0, io.Payloads.Count, "gói bắt đầu chờ hết trận");
+            }
+            finally { s.OnHide(); }
+        }
+
         // docs/app/battle-screen.md#dòng-fps: nhãn FPS sqdo (con thẳng của stage) hiện cả trong trận. sqdo.a() 0x3824c14 (giả lập 05/12):
         // ngang (10, 10) từ đáy như bản đồ; dọc thì HUD bản đồ sqlf.p ẩn khi đánh nên lên mép trên (gốc 53, bản làm lại sát đỉnh).
         [TestCase(false)]

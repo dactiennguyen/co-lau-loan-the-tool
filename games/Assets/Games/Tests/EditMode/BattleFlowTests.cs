@@ -1256,6 +1256,26 @@ namespace Games.Tests
                 Assert.IsTrue(flow.AutoActive, "trận sau: sqa.a(Z) đặt i = 0");
             }
 
+            // docs/app/auto-fight-original.md#đánh-hộ
+            [Test]
+            public void Auto_can_be_switched_on_in_the_middle_of_a_manual_battle_and_again_after_a_stop()
+            {
+                BattleFlow flow = Flow(true);
+                flow.Begin();
+                flow.OnTurn(true);
+                ToInput(flow);
+                Assert.AreEqual(0, flow.AutoDelay, "đánh tay");
+                flow.StartAutoThisBattle();
+                Assert.IsTrue(flow.AutoActive);
+                Assert.Greater(flow.AutoDelay, 0, "đang tới lượt mình: hẹn nước ngay");
+                flow.StopAutoThisBattle();
+                Assert.AreEqual(0, flow.AutoDelay);
+                flow.StartAutoThisBattle();
+                Assert.IsTrue(flow.AutoActive, "đã bấm Tự chơi vẫn bật lại được");
+                Assert.IsFalse(flow.AutoStopped);
+                Assert.Greater(flow.AutoDelay, 0);
+            }
+
             [Test]
             public void Auto_still_plays_when_not_stopped()
             {

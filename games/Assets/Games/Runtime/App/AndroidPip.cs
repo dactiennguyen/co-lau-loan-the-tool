@@ -25,7 +25,7 @@ namespace Games
         public bool Pinned { get; private set; }
 
         /// <summary>Gọi mỗi khung hình.</summary>
-        /// <param name="running">tự động đang chạy và không tạm dừng: chỉ lúc đó ra ngoài mới thu nhỏ.</param>
+        /// <param name="running">tự động đang chạy và không tạm dừng, hay máy đang đánh hộ: chỉ lúc đó ra ngoài mới thu nhỏ.</param>
         public void Tick(bool running, float dt)
         {
 #if UNITY_ANDROID && !UNITY_EDITOR

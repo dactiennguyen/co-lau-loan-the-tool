@@ -253,6 +253,32 @@ Chỗ đứng, rộng thanh (`o`, `w`) và vùng chạm giữ như gốc.
   - Thanh trong trận khi tự chơi còn bật: "[vòng quay] Tự động", rộng `rộng("Tự động") + 50`, không đếm giờ, không nút, chạm không làm gì.
   - Nếu `sqa.c()` sai mà vẫn trong trận (C = 5/9), thanh hiện đủ chữ và nút nhưng chạm bị bỏ qua.
 
+### Đánh hộ
+
+Phần thêm của bản làm lại (chủ game 16/12): đang đánh tay thì giao phần còn lại của **trận này** cho máy. Khác với Tự động ngoài bản đồ:
+hết trận là thôi, không đi tìm quái, không bật, tắt hay đổi gì ở Tự động.
+
+- **Nút "Đánh hộ"** (`battle_assist`, dựng bằng `design/ui-art/auto/battle_button.py`): có trong trận đánh quái của mình, lúc đang đánh tay.
+  Trận với người và lúc xem thì không. Ngang: ô trên cùng của cột, trên Kỹ năng (`BattleLayoutSpec.Buttons.BottomWithAssist`: nút đầu dưới
+  khung máu, chữ nút cuối trên dòng FPS). Dọc: ô đầu hàng, ba nút gốc lùi một ô vào chỗ nút Chat (trận đánh quái ẩn nút Chat).
+- Bấm thì `WorldAuto.AssistBattle` lấy cài đặt đánh (bình, chưởng, mức) đã lưu của bản đồ, `BattleFlow.StartAutoThisBattle` cho máy đánh từ
+  lượt này, kể cả trận đã bấm "Tự chơi". Ô Kỹ năng thành "Tự chơi"; bấm nó thì về đánh tay, tự động ngoài bản đồ giữ nguyên.
+- Máy đang đánh hộ thì thanh tự động hiện vòng loading và "Đang đánh hộ, hết trận sẽ dừng", không có nút (dừng bằng "Tự chơi"); tự động
+  ngoài bản đồ đang tạm dừng thì chữ này tạm thay "Tạm dừng | Tiếp tục".
+- Có ở mọi trận quái, kể cả boss bản đồ, ải phỉ tướng và boss thế giới (trận tính giờ).
+- Không gửi gói nào, server không phải sửa và ghi trận này là trận tay. Nhịp server đo tính cả hoạt cảnh lượt quái (`Fight::ready` →
+  `acted`), dài ngắn khác nhau từng lượt, nên khó rơi vào luật "đều như máy" (độ lệch dưới 25 ms ở từ 10 trận).
+- Thiếu cấp hay hết giờ tự động: báo lời, vẫn đánh tay.
+
+### Tiếp tục giữa trận
+
+Bản làm lại (16/12): tự động đang tạm dừng, người chơi vào trận quái đánh tay rồi bấm "Tiếp tục" trên thanh. Trước đó thanh gửi gói bắt
+đầu, server từ chối vì đang đánh (`handlers/auto.rs`, `IN_FIGHT`) và tự động tắt luôn. Nay `WorldAuto.JoinBattle` → `AutoFarmController.JoinBattle`
+đặt C = 5, máy đánh nốt trận; nhặt đồ xong (`AfterBattleDone`) mới gửi gói bắt đầu. Đã sang bản đồ khác mà ở đó chưa chọn quái: chỉ đánh nốt
+trận này, có lời báo. Trận với người và lúc xem thì ẩn thanh khi tạm dừng.
+
+Mock `hud-auto-battle-off`, `hud-auto-battle-assisting`, `hud-auto-battle-paused`; `hud-auto-battle-assist`, `hud-auto-battle-resume` đi hết vòng bản đồ → trận → bản đồ.
+
 ### Hết giờ
 
 - Cửa sổ mỗi khung hình (`act` 0x27b648c, `s/window_act.py`) [Đo-bin]:

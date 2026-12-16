@@ -133,6 +133,9 @@ MonoBehaviour:
   - key: battle_manual
     sprite: {fileID: 21300000, guid: 21764ea8c9fdf4e95b6ee61dc38e4b6e, type: 3}
     density: 2
+  - key: battle_assist
+    sprite: {fileID: 21300000, guid: 1096901cfa334a53a544f3e5e29fe548, type: 3}
+    density: 2
   - key: battle_setting
     sprite: {fileID: 21300000, guid: 22a651b0a5ee14d68be06d63c1b7e6b3, type: 3}
     density: 2

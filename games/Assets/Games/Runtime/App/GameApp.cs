@@ -163,8 +163,9 @@ namespace Games
             GameTicker.Main.Advance();
             Music.Tick(Time.unscaledDeltaTime);
             // Sau màn bản đồ: khung mở khoá, màn bản đồ vẫn thấy màn treo máy đang hiện nên không tạm dừng tự động.
-            Pip.Tick(AutoFarm.Active && !AutoFarm.Paused, Time.unscaledDeltaTime);
-            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned);
+            bool assisting = Screens.Current is BattleScreen battle && battle.MachineFights;
+            Pip.Tick(AutoFarm.Active && !AutoFarm.Paused || assisting, Time.unscaledDeltaTime);
+            PowerSaver.Tick(Time.unscaledDeltaTime, GameClock.UtcNowMs, PowerSaverOverlay.InputThisFrame(), Pip.Pinned, assisting);
         }
 
         void OnDestroy()

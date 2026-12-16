@@ -49,6 +49,22 @@ namespace Games.Tests
             return farm;
         }
 
+        // docs/app/auto-fight-original.md#đánh-hộ
+        [Test]
+        public void Assisting_keeps_the_screen_on_without_the_black_cover()
+        {
+            var overlay = new PowerSaverOverlay(new AutoFarmController(new FakeAutoTransport()), _main.GetComponent<Canvas>());
+            overlay.Tick(1, 0, false, assisting: true);
+            Assert.IsTrue(overlay.KeepAwake, "đánh hộ: máy không tự tắt màn");
+            overlay.Tick(1, 600_000, false, assisting: true);
+            Assert.IsFalse(overlay.Showing, "không phủ màn treo máy");
+            overlay.Tick(1, 601_000, false);
+            Assert.IsFalse(overlay.KeepAwake, "hết trận thì thôi");
+            HudPrefs.KeepScreenOnInAuto = false;
+            overlay.Tick(1, 602_000, false, assisting: true);
+            Assert.IsFalse(overlay.KeepAwake, "theo ô Giữ màn hình sáng của Cài đặt");
+        }
+
         [Test]
         public void Covers_every_screen_after_a_minute_and_unlocks()
         {

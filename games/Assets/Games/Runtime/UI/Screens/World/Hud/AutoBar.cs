@@ -34,6 +34,9 @@ namespace Games.UI.Screens
         public bool InBattle;
         /// <summary>Tạm ẩn thanh (hộp khác đang chiếm chỗ).</summary>
         public Func<bool> Hidden = () => false;
+        /// <summary>Bấm "Tiếp tục" trên thanh của màn trận (<see cref="InBattle"/>): server không nhận gói bắt đầu lúc đang đánh, nên màn trận
+        /// tự bật lại (docs/app/auto-fight-original.md#tiếp-tục-giữa-trận).</summary>
+        public Action ResumeInBattle;
         /// <summary>Tự động mà thanh hiện; null: chưa nối, thanh ẩn.</summary>
         public AutoFarmController Farm;
 
@@ -73,7 +76,8 @@ namespace Games.UI.Screens
         public void Refresh()
         {
             AutoFarmController farm = Farm;
-            bool on = farm != null && farm.Active && !Hidden();
+            bool assist = farm != null && !farm.Busy && BattleAuto();
+            bool on = farm != null && (farm.Active || assist) && !Hidden();
             if (_body.activeSelf != on) _body.SetActive(on);
             if (_hit.raycastTarget != on) _hit.raycastTarget = on;
             if (!on) return;
@@ -84,7 +88,7 @@ namespace Games.UI.Screens
                 _shownRight = n;
                 _left.text = m;
                 _right.text = n;
-                bool go = farm.Paused || farm.StopAfterBattle;
+                bool go = farm.Paused && !assist || farm.StopAfterBattle;
                 _right.color = go ? Spec.GoInk : Spec.Ink;
                 _pill.enabled = !string.IsNullOrEmpty(n);
                 _pill.sprite = UiKit.Sliced(go ? Spec.GoButton : Spec.StopButton, Spec.ButtonSlice);
@@ -98,7 +102,7 @@ namespace Games.UI.Screens
                 Size(_left.rectTransform, _splitX - Spec.TextX);
                 UiKit.Put(_right.rectTransform, Edge.TL, _splitX + Spec.ButtonDx, 0, w - _splitX - Spec.ButtonDx, Spec.Height);
             }
-            bool paused = farm.Paused;
+            bool paused = farm.Paused && !assist;
             _ring.rectTransform.localEulerAngles = new Vector3(0, 0, paused ? 0 : -360 * Mathf.Repeat(GameClock.Time / Spec.RingSeconds, 1));
             if (_shownPaused != paused)
             {
@@ -135,6 +139,12 @@ namespace Games.UI.Screens
         {
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_rt, e.position, e.pressEventCamera, out Vector2 local)) return;
             float x = (local.x - _rt.rect.xMin) / HudStageSpec.Scale;
+            if (InBattle && Farm != null && Farm.Paused)
+            {
+                if (x >= _splitX && !BattleAuto()) ResumeInBattle?.Invoke();
+                Refresh();
+                return;
+            }
             (int map, int zone) = Place();
             AutoFarmController.BarTap r = Farm != null
                 ? Farm.TapBar(x >= _splitX, !string.IsNullOrEmpty(_shownRight), map, zone, Now())

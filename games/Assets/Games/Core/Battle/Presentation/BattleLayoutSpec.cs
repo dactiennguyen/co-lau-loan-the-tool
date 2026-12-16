@@ -73,6 +73,9 @@ namespace Games.Core.Battle.Presentation
         {
             public const int Left = 8, Size = 52;
             public static readonly IReadOnlyList<int> Bottom = new int[] { 248, 172, 96 };
+            /// <summary>Cột bốn nút của trận đánh quái: nút Đánh hộ trên cùng rồi ba nút gốc, cùng bước 76. Nút đầu dưới khung máu, chữ nút
+            /// cuối trên dòng FPS ở góc dưới trái.</summary>
+            public static readonly IReadOnlyList<int> BottomWithAssist = new int[] { 272, 196, 120, 44 };
             public const int LabelLift = 2, LabelX = 26;
             public const int Small = 44, ChatRight = 105, Pitch = 48;
         }

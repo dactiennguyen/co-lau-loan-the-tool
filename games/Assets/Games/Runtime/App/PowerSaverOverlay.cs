@@ -49,12 +49,14 @@ namespace Games
         public bool SwallowsInput => _saver.SwallowsInput;
 
         /// <summary>Đang giữ màn hình sáng.</summary>
-        public bool KeepAwake => _saver.KeepAwake;
+        public bool KeepAwake { get; private set; }
 
         /// <summary>Gọi cuối mỗi khung hình (sau các màn): khung này màn bản đồ đã đọc <see cref="Showing"/> trước khi mở khoá.</summary>
         /// <param name="touched">khung này có chạm, bấm chuột hay phím (<see cref="InputThisFrame"/>).</param>
         /// <param name="pinned">game đang ở cửa sổ nổi Android (<see cref="AndroidPip.Pinned"/>): không phủ màn đen.</param>
-        public void Tick(float dt, long nowMs, bool touched, bool pinned = false)
+        /// <param name="assisting">máy đang đánh hộ trận này (<see cref="BattleScreen.MachineFights"/>): giữ màn hình sáng theo cùng ô Cài đặt,
+        /// không phủ màn đen.</param>
+        public void Tick(float dt, long nowMs, bool touched, bool pinned = false, bool assisting = false)
         {
             _poll -= dt;
             if (_poll <= 0)
@@ -71,8 +73,9 @@ namespace Games
             else if (_saver.Showing && touched && KeyPressed()) _saver.Wake(nowMs, byKey: true);
             bool running = _auto != null && _auto.Active && !_auto.Paused;
             _saver.Tick(running, touched, _keepScreenOn, _delaySeconds, nowMs, pinned);
-            ApplyAwake(_saver.KeepAwake);
-            _desktop?.SetBusy(running, _saver.KeepAwake);
+            KeepAwake = _saver.KeepAwake || assisting && _keepScreenOn;
+            ApplyAwake(KeepAwake);
+            _desktop?.SetBusy(running || assisting, KeepAwake);
             ApplyShown(_saver.Showing);
             if (_shown) Refresh(dt, nowMs);
         }
