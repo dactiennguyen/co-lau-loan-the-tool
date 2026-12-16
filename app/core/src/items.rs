@@ -673,9 +673,10 @@ mod tests {
     #[test]
     fn the_built_in_table_names_items_and_writes_stats_as_the_game() {
         let b = book();
-        // 733–737: món riêng của bản làm lại (thú, cánh, danh hiệu Võ sĩ Lôi Đài); 738–797: vũ khí
-        // và đồ bộ cấp 151, rương thú/cánh 744–747, nhẫn Luyện Ngục 748–749, Hồ Ly 798, cải trang và rương cải trang 799–803
-        assert_eq!((b.items.len(), b.version), (804, 33));
+        // 733–737: món riêng của bản làm lại (thú, cánh, danh hiệu Đấu Trường); 738–797: vũ khí
+        // và đồ bộ cấp 151, rương thú/cánh 744–747, nhẫn Luyện Ngục 748–749, Hồ Ly 798, cải trang và rương cải trang 799–803,
+        // danh hiệu 804–815; 40 thẻ danh hiệu gốc (427–431, 631–641, 646–669) đã bỏ nên mã không còn liền nhau
+        assert_eq!((b.items.len(), b.version), (776, 33));
         let hat = b.get(54).unwrap();
         assert_eq!(
             (hat.name.as_str(), hat.kind, hat.icon, hat.durability),
@@ -689,6 +690,7 @@ mod tests {
             (b.type_name(2), b.element_name(2)),
             (Some("Vũ khí"), Some("Lôi"))
         );
+        assert!(b.get(427).is_none());
         assert!(b.get(9999).is_none());
     }
 }
