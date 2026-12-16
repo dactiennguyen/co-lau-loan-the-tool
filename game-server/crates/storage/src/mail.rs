@@ -32,8 +32,8 @@ pub trait MailStore: Send + Sync {
         key: &'a str,
     ) -> BoxFuture<'a, Result<Option<Mail>, StoreError>>;
     fn has_unread(&self, character_id: i64) -> BoxFuture<'_, Result<bool, StoreError>>;
-    /// Nhận quà (`claim`) trong một transaction với khoá dòng nhân vật và các dòng thư; thư người chơi gửi thì
-    /// Thư đã gửi của người gửi thành "đã nhận" trong cùng transaction.
+    /// Nhận quà (`claim`) trong một transaction với khoá dòng nhân vật và các dòng thư; thư nhận được thành đã đọc;
+    /// thư người chơi gửi thì Thư đã gửi của người gửi thành "đã nhận" trong cùng transaction.
     fn claim_mail<'a>(
         &'a self,
         cat: &'a Catalog,

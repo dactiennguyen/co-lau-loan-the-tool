@@ -318,6 +318,8 @@ pub fn claim(
             }
         }
         m.claimed = true;
+        // Khác game gốc, chủ game chọn 16/12: nhận quà là đã đọc, để Nhận hết tắt chấm đỏ.
+        m.read = true;
         out.claimed.push(m.id);
     }
     let n = out.claimed.len();

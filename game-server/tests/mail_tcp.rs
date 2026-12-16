@@ -225,19 +225,32 @@ async fn mailbox_over_tcp() {
     let list = mails_in(&got);
     assert_eq!(
         list.iter()
-            .map(|m| (m.title.as_str(), m.claimed))
+            .map(|m| (m.title.as_str(), m.claimed, m.read))
             .collect::<Vec<_>>(),
-        [("Áo 2", true), ("Áo 1", false), ("Áo 0", false)]
+        [
+            ("Áo 2", true, true),
+            ("Áo 1", false, false),
+            ("Áo 0", false, false)
+        ],
+        "nhận được thì thành đã đọc, thư không đủ chỗ vẫn chưa đọc"
     );
-    assert!(
-        list.iter().all(|m| !m.read),
-        "Nhận hết không đánh dấu đã đọc"
+    assert_eq!(
+        client::mail_unread(find(&got, s2c::MAIL_UNREAD)),
+        Some(true)
     );
     set(store.as_ref(), me, |p| p.bag.clear()).await;
     let got = ask(&mut a, c2s::MAIL_CLAIM_ALL, &[]).await;
     assert_eq!(note(&got), "Đã nhận quà của 2 thư");
+    assert!(mails_in(&got).iter().all(|m| m.claimed && m.read));
+    assert_eq!(
+        client::mail_unread(find(&got, s2c::MAIL_UNREAD)),
+        Some(false),
+        "Nhận hết xong thì tắt chấm đỏ"
+    );
 
     drop(a);
+    let news = NewMail::system(SYSTEM, "Thông báo", "Chưa đọc");
+    store.send_mail(me, news, t + 20).await.unwrap();
     let (mut r, mut w) = login(addr, "hom_thu_01").await;
     enter(&mut r, &mut w).await;
     let f = game_server::client::read_frame(&mut r).await.unwrap();
@@ -769,6 +782,10 @@ async fn mail_and_market_on_postgres() {
     );
     let (x, y) = (x.unwrap(), y.unwrap());
     assert_eq!(x.claimed.len() + y.claimed.len(), 1, "{x:?} {y:?}");
+    let got = pg.mails(ids[2], 10).await.unwrap();
+    let got = got.iter().find(|m| m.id == mid).unwrap();
+    assert!(got.claimed && got.read, "nhận quà là đã đọc");
+    assert!(!pg.has_unread(ids[2]).await.unwrap());
     let c = pg.character(&users[2]).await.unwrap().unwrap();
     assert_eq!(c.xu_khoa, 777);
     let after = pg.bag(ids[2]).await.unwrap();

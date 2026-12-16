@@ -355,7 +355,7 @@ impl MailStore for PgStore {
             }
             save_purse(&mut tx, &c, &done.bag_before, &done.bag).await?;
             let ids: Vec<i64> = done.claimed.iter().map(|&i| big(i)).collect();
-            sqlx::query("UPDATE mails SET claimed = true WHERE id = ANY($1)")
+            sqlx::query("UPDATE mails SET claimed = true, read = true WHERE id = ANY($1)")
                 .bind(&ids)
                 .execute(&mut *tx)
                 .await
