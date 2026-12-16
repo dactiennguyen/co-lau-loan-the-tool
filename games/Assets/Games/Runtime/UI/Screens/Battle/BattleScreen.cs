@@ -50,8 +50,8 @@ namespace Games.UI.Screens
             _fps = FpsPingLabel.Corner(root, () => App?.Services?.Network?.Ping ?? -1, StageMode.Portrait);
             _autoBar = AutoBar.Make(root);
             _autoBar.InBattle = true;
-            // Nút cài đặt lên cạnh tai thỏ thì hộp cài đặt treo dưới nút, ngang hàng thanh tự động: thanh nhường chỗ lúc hộp mở.
-            _autoBar.Hidden = () => _settings != null && _stage != null && _stage.Buttons.SettingsTop < 0;
+            // Màn dọc: hộp cài đặt treo dưới nút, trùng chỗ thanh tự động ở đỉnh màn: thanh nhường chỗ lúc hộp mở.
+            _autoBar.Hidden = () => _settings != null && StageMode.Portrait;
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
             _autoFarm = App?.AutoFarm;
             _autoBar.Farm = _autoFarm;

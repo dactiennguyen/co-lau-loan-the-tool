@@ -11,8 +11,9 @@ namespace Games.UI.Specs
         /// <summary>Dọc: <c>sqj.act</c> 0x27bf4f8 nhánh <c>sqo.g</c> đặt <c>setBounds(round((W − w)/2), 320 + R, w, 30)</c> (y lên, R = <c>sqag.a(H)</c>):
         /// đáy cách đáy màn 332 ở H 1068, 320 ở H 889 (giả lập 04/12, scratchpad w5emu/bar/bar_p.py).</summary>
         public const float PortraitBottom = 320;
-        /// <summary>Trận màn dọc: khác game gốc (chủ game 16/12), thanh lên đỉnh màn, trên dòng FPS (53), để khỏi che bàn ngọc.</summary>
-        public const float PortraitBattleTop = 8;
+        /// <summary>Trận màn dọc: khác game gốc (chủ game 16/12), thanh lên đỉnh màn, đỉnh thanh dưới đỉnh dòng FPS
+        /// (<see cref="FpsPingLabel.PortraitTop()"/>) chừng này, để khỏi che bàn ngọc.</summary>
+        public const float PortraitBattleDrop = 22;
         /// <summary><c>o = rộng(m) + 44</c>; <c>w = o + 6</c> khi không có nút, <c>o + rộng(n) + 20</c> khi có.</summary>
         public const float LeftPad = 44, NoButtonPad = 6, ButtonPad = 20;
         // Ảnh tự vẽ: design/ui-art/auto/draw.py (khác game gốc, docs/app/auto-fight-original.md#thanh-hud-vẽ-lại).

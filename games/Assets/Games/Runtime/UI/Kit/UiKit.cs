@@ -509,22 +509,22 @@ namespace Games.UI
                 : (0, 0);
 
         /// <summary>
-        /// Phần chừa trên theo đơn vị sân khấu cho một món ở góc trên phải (từ <paramref name="left"/> tới mép phải): 0 khi không chừa, hay khi
-        /// lỗ camera nằm đúng góc đó (Android). Tai thỏ và Dynamic Island của iPhone luôn ở giữa.
+        /// Phần chừa trên theo đơn vị sân khấu cho một món từ x <paramref name="left"/> tới <paramref name="right"/>: 0 khi không chừa, hay khi
+        /// lỗ camera nằm đúng khoảng đó (Android). Tai thỏ và Dynamic Island của iPhone luôn ở giữa.
         /// </summary>
-        public static float TopRightInset(float left)
+        public static float TopInset(float left, float right)
         {
             if (!(Insets() is (float top, _))) return 0;
             if (ScreenOverride == null && Application.platform == RuntimePlatform.Android
-                && CutoutFrom(Screen.cutouts, left / Current().w * Screen.width, Screen.height - top)) return 0;
+                && CutoutIn(Screen.cutouts, left / Current().w * Screen.width, right / Current().w * Screen.width, Screen.height - top)) return 0;
             return top * Current().h / AreaPixels();
         }
 
-        /// <summary>Có lỗ camera (điểm ảnh, gốc dưới-trái) chạm phần bên phải <paramref name="left"/>, phía trên <paramref name="bottom"/>.</summary>
-        public static bool CutoutFrom(Rect[] cutouts, float left, float bottom)
+        /// <summary>Có lỗ camera (điểm ảnh, gốc dưới-trái) chạm khoảng <paramref name="left"/>–<paramref name="right"/>, phía trên <paramref name="bottom"/>.</summary>
+        public static bool CutoutIn(Rect[] cutouts, float left, float right, float bottom)
         {
             foreach (Rect c in cutouts)
-                if (c.xMax > left && c.yMax > bottom) return true;
+                if (c.xMax > left && c.xMin < right && c.yMax > bottom) return true;
             return false;
         }
 

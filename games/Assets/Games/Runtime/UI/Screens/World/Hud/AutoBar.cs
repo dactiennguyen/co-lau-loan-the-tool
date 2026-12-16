@@ -30,7 +30,7 @@ namespace Games.UI.Screens
         /// <summary>Bản đồ và khu đang đứng, cho Tiếp tục (<c>sqb.resume()</c> so bản đồ).</summary>
         public Func<(int map, int zone)> Place;
         public Action OpenWindow;
-        /// <summary>Thanh của màn trận: màn dọc đặt ở đỉnh màn (<see cref="Spec.PortraitBattleTop"/>), không nằm trên bàn ngọc.</summary>
+        /// <summary>Thanh của màn trận: màn dọc đặt ở đỉnh màn (<see cref="Spec.PortraitBattleDrop"/>), không nằm trên bàn ngọc.</summary>
         public bool InBattle;
         /// <summary>Tạm ẩn thanh (hộp khác đang chiếm chỗ).</summary>
         public Func<bool> Hidden = () => false;
@@ -90,7 +90,7 @@ namespace Games.UI.Screens
                 _pill.sprite = UiKit.Sliced(go ? Spec.GoButton : Spec.StopButton, Spec.ButtonSlice);
                 (float o, float w, float x) = Layout(m, n, HudStageSpec.Width, t => HudInfo.Width(_left, t));
                 _splitX = o;
-                if (StageMode.Portrait && InBattle) UiKit.Put(_rt, Edge.T, x, Spec.PortraitBattleTop, w, Spec.Height);
+                if (StageMode.Portrait && InBattle) UiKit.Put(_rt, Edge.T, x, FpsPingLabel.PortraitTop() + Spec.PortraitBattleDrop, w, Spec.Height);
                 else if (StageMode.Portrait) UiKit.Put(_rt, Edge.B, x, HudStageSpec.Height - PortraitBottom(StageSize.Current().h) - Spec.Height, w, Spec.Height);
                 else UiKit.Put(_rt, Edge.T, x, Spec.Top, w, Spec.Height);
                 Size(_bar.rectTransform, w);

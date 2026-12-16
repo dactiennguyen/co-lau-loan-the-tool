@@ -91,7 +91,7 @@ namespace Games.UI.Screens
             UiKit.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
             int settings = BattlePortrait.SettingsX(width);
-            SettingsTop = BattlePortrait.SettingsTop(StageSize.TopRightInset(settings));
+            SettingsTop = BattlePortrait.SettingsTop(StageSize.TopInset(settings, width));
             UiKit.Box(_settings.rectTransform, settings, SettingsTop, ButtonsLayout.Small, ButtonsLayout.Small);
         }
 

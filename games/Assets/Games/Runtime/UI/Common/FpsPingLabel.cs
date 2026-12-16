@@ -51,14 +51,14 @@ namespace Games.UI
 
         /// <summary>
         /// <c>com.g.t.sqdo.a()</c> 0x3824c14: góc dưới trái (<see cref="WorldHudSpec.Fps"/>), hay khi <paramref name="top"/> (màn dọc mà HUD
-        /// bản đồ ẩn: trong trận, lúc hộp đối đầu) góc trên trái dưới dải 18+ (<see cref="WorldHudSpec.FpsPortraitTop"/>).
+        /// bản đồ ẩn: trong trận, lúc hộp đối đầu) góc trên trái (<see cref="PortraitTop(float)"/>).
         /// </summary>
         public static void Place(Text text, bool top)
         {
             if (top)
             {
                 text.alignment = TextAnchor.UpperLeft;
-                UiKit.Put(text.rectTransform, Edge.TL, WorldHudSpec.FpsPortraitTop);
+                UiKit.Put(text.rectTransform, Edge.TL, WorldHudSpec.FpsPortraitLeft, PortraitTop(), WorldHudSpec.Fps.width, WorldHudSpec.Fps.height);
             }
             else
             {
@@ -66,6 +66,12 @@ namespace Games.UI
                 UiKit.Put(text.rectTransform, Edge.BL, WorldHudSpec.Fps);
             }
         }
+
+        /// <summary>Đỉnh dòng FPS màn dọc theo phần chừa trên <paramref name="inset"/> (đơn vị sân khấu).</summary>
+        public static float PortraitTop(float inset) => inset >= WorldHudSpec.FpsNotchInset ? WorldHudSpec.FpsNotchTop : WorldHudSpec.FpsPortraitTop;
+
+        /// <summary>Đỉnh dòng FPS màn dọc của máy này.</summary>
+        public static float PortraitTop() => PortraitTop(StageSize.TopInset(0, WorldHudSpec.FpsPortraitRight));
 
         /// <param name="ping">Số Ping (mili giây), -1 khi chưa nối hay chưa đo được.</param>
         public static FpsPingLabel Attach(Text text, Func<int> ping)
