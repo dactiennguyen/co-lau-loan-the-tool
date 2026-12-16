@@ -90,6 +90,10 @@ def build():
                 v = max(v, top * max(0, 1 - max(0, age - (3 if p == 1 else 6)) / (26 if p == 1 else 16)))
         return v
 
+    glint = embers(g, ((170, 20, 6), (255, 140, 20), (255, 244, 150)))
+    CALM = [(66, 112, iron, -.5), (70, 186, iron, .5), (74, 150, iron - 4, .2), (78, 96, iron + 2, -.3), (82, 204, iron + 2, .3), (86, 128, iron, -.2),
+            (0, 176, iron, .4), (4, 108, iron, -.4), (9, 194, iron, .2), (13, 138, iron, .3)]
+
     for k in range(N):
         back, mid, front = [], [], []
         up = 1 if any(0 <= k - b < (6 if p == 1 else 12) for b, p in BLOWS) else 0
@@ -131,6 +135,7 @@ def build():
                     if abs(x) < 138 and iron + y < 150:
                         back.append((q[min(5, i * 6 // (11 if p == 1 else 15))], x, iron + y - 100))
         mid.append(strike(ang, hx, hy + sink, 1.0, .35 if fell else 0))
+        back += rise(k, glint, CALM, N)
 
         def over(i, x):
             v = warm(k, abs(x - CX))
@@ -141,7 +146,7 @@ def build():
                 out.append(white[i][0 if v < 1.45 else 1 if v < 1.75 else 2])
             return out
         hit = lambda i, x: sum(hop(k, b + round(abs(x - CX) / 34), (2, 3, -2, -2, 1, 0)) * (1 if p == 1 else 1.6) for b, p in BLOWS)
-        front += word.draw(hit, over)
+        front += word.draw(stir(k, 0, hit, 22), over)
         if 76 <= k < 87:
             front.append(shine[k - 76])
         t.tick(*back, *mid, *front)

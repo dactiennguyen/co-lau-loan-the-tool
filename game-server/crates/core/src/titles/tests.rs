@@ -49,7 +49,7 @@ fn world_toml_has_the_arena_title_cards() {
     assert_eq!(cat.arena.titles, world_cards());
     assert!(is_title(&cat, 726) && !is_title(&cat, 737));
     assert_eq!(card(&cat, 737).map(|c| (c.title, c.days)), Some((726, 7)));
-    assert_eq!(card(&cat, 427), None, "danh hiệu khác chưa có thẻ");
+    assert_eq!(card(&cat, 427), None, "danh hiệu của game gốc đã bỏ");
 }
 
 #[test]
@@ -67,8 +67,8 @@ fn a_title_card_is_used_up_and_wears_the_title_for_its_days() {
     assert_eq!(
         out.notices,
         [Notice::from(N::TitleWorn {
-            item: "Võ sĩ Lôi Đài".into(),
-            title: "Võ sĩ Lôi Đài".into(),
+            item: "Dũng Sĩ Lôi Đài".into(),
+            title: "Dũng Sĩ Lôi Đài".into(),
             days: 30
         })]
     );
@@ -114,9 +114,9 @@ fn the_same_title_adds_days_and_another_title_keeps_the_old_one_in_the_book() {
     assert_eq!(
         out.notices,
         [Notice::from(N::TitleSwitched {
-            item: "Vô địch Đấu trường".into(),
-            before: "Võ sĩ Lôi Đài".into(),
-            title: "Vô địch Đấu trường".into(),
+            item: "Đấu Trường Vô Song".into(),
+            before: "Dũng Sĩ Lôi Đài".into(),
+            title: "Đấu Trường Vô Song".into(),
             days: 7
         })]
     );
@@ -141,9 +141,9 @@ fn a_card_extends_an_owned_title_that_is_not_worn_and_wears_it() {
     assert_eq!(
         out.notices,
         [Notice::from(N::TitleSwitched {
-            item: "Võ sĩ Lôi Đài (7 ngày)".into(),
-            before: "Vô địch Đấu trường".into(),
-            title: "Võ sĩ Lôi Đài".into(),
+            item: "Dũng Sĩ Lôi Đài (7 ngày)".into(),
+            before: "Đấu Trường Vô Song".into(),
+            title: "Dũng Sĩ Lôi Đài".into(),
             days: 10
         })]
     );
@@ -189,7 +189,7 @@ fn wearing_needs_an_owned_title_that_has_not_expired() {
     assert_eq!(
         out.notices,
         [Notice::from(TitlesNotice::Worn {
-            title: "Võ sĩ Lôi Đài".into()
+            title: "Dũng Sĩ Lôi Đài".into()
         })]
     );
     assert!(out.character_changed && out.titles_changed);
@@ -207,13 +207,13 @@ fn wearing_needs_an_owned_title_that_has_not_expired() {
     assert_eq!(
         refused(&mut p, 725),
         Err(GameError::from(TitlesError::NotOwned {
-            title: "Hạng ba Đấu trường".into()
+            title: "Đấu Trường Quý Quân".into()
         }))
     );
     assert_eq!(
         refused(&mut p, 724),
         Err(TitlesError::NotOwned {
-            title: "Á quân Đấu trường".into()
+            title: "Đấu Trường Á Quân".into()
         }
         .into())
     );
@@ -234,7 +234,7 @@ fn unwearing_keeps_the_title_in_the_book() {
     assert_eq!(
         out.notices,
         [Notice::from(TitlesNotice::Unworn {
-            title: "Võ sĩ Lôi Đài".into()
+            title: "Dũng Sĩ Lôi Đài".into()
         })]
     );
     assert!(out.character_changed && out.titles_changed);
@@ -290,7 +290,7 @@ fn expiry_drops_rows_and_tells_only_about_the_worn_title() {
     assert_eq!(
         out.notices,
         [Notice::from(TitlesNotice::Expired {
-            title: "Võ sĩ Lôi Đài".into()
+            title: "Dũng Sĩ Lôi Đài".into()
         })]
     );
     assert!(out.titles_changed && out.character_changed);

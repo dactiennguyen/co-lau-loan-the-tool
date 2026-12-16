@@ -806,18 +806,21 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
 
 ## Sổ danh hiệu (com.g.r.sqa)
 
-- **Mở từ:** Menu → Danh hiệu (id 14). Remake: `HudWindows.Titles()`, mock `hud-titles` (so p10).
+- **Mở từ:** Menu → Danh hiệu (id 14). Remake: `HudWindows.Titles()`, mock `hud-titles` (bố cục so p10, danh hiệu là của bản làm lại).
 - **Theo Java** [Đo-bin]: tab `com.g.t.sqfj` "Chung", "Sứ quân / Châu", "Sự kiện", "Mùa"; danh sách trái và cột phải gồm đầu 72,
-  khung chi tiết `com.g.r.sqk`, nút "Đeo" (`btn-yellow-bd-16`) / "Tháo" (`btn-red-bd-16`) 120 × 40; ảnh danh hiệu vẽ ×0,45
-  (`com.g.r.sqm.f5075d`).
+  khung chi tiết `com.g.r.sqk`, nút "Đeo" (`btn-yellow-bd-16`) / "Tháo" (`btn-red-bd-16`) 120 × 40. Số 0,45 (`com.g.r.sqm.f5075d`)
+  là của lớp dòng danh sách, không phải cỡ ảnh danh hiệu.
 - **Đo trên ảnh p10** [Đo-ảnh]. Cỡ thật nhỏ hơn số trong Java (list 340, cột phải 308) vì nền ScrollPane lùi vào.
   - **Tab:** cao 29,5, ở y 42,7, rộng 106 / 128 / 107 / 106 (theo chữ), cách nhau 3,5, căn giữa khung.
   - **Danh sách:** `panel_list` (17,6; 81,9) 317,6 × 367,6.
   - **Dòng:** 260,6 × 55, bước 61,7, lùi 28,3 so với mép danh sách, xuống 16,9 so với đỉnh. Dòng đang chọn dùng `row_card_selected`
     (vàng), dòng khác `row_card_dim` (xám).
   - **Trong dòng:** icon 46 tối đi khi chưa có; tên đậm (`5f6b85` khi chưa có), dòng dưới "Chưa có" (`767c87`).
-  - **Ảnh danh hiệu:** khung đầu của sheet `vfx/battle/<graphic>` (cỡ khung đọc từ `<graphic>.fx.bytes`, bản ghi đầu ở byte 12)
-    vẽ ×0,45, tâm (490,2; 111,9). Ví dụ 9260: 262 × 118 → 118 × 53.
+  - **Ảnh danh hiệu: chạy động, nửa cỡ tấm** [Đo code 16/12]. `com.g.r.sqa.draw` (0x34ec0e4) gửi `sqf` → `sqg.run` (0x34d0d84), gọi đúng hàm
+    vẽ danh hiệu trên đầu nhân vật `sqls.a(g, mã, 0, x, y)` với mã lệch nhịp 0: x = giữa ô, y = đáy ô − 10 (`fmov −10` 0x34ef580), ô cao 72,
+    căn 33. Đối chiếu p10 (9260): khớp nhất ở cỡ 1,009 điểm ảnh mỗi điểm tấm (= ½ × 2,018) và **khung 31 trong 38**, không phải khung đầu.
+    Remake: `TitlePicture` (HudBehaviours.cs), `HudTitlesSpec.Art`, `ArtFoot`; tấm ở `CharacterExtraArt.asset`. Tấm của bản
+    làm lại cao 201–257 (tấm gốc cao nhất 190) nên vẽ thu còn 0,66, chân cách đáy ô 2, cho lọt dưới hàng tab (`ArtScale`, `ArtFoot`) [project đặt].
   - **Khung chi tiết:** `panel_list` (346,8; 150,4) 288 × 252,8. Trong đó: tên đậm căn giữa, trạng thái căn giữa, mô tả lấy từ
     bảng vật phẩm (`3d4964`, lùi 12), "Cách lấy: …" màu cam `d17b2e`.
   - Danh hiệu chưa có thì không có nút Đeo.
@@ -828,14 +831,14 @@ và thẻ `row_card_selected` 42). Không có hiệu ứng bấm: listener là `
   Thời hạn (`com.mh.ae.sqe`): "Vĩnh viễn", "Đã hết hạn", "Còn dưới 1 phút", "Còn … ngày … giờ … phút", "Đang đeo · ", "Chưa có".
 - **Dữ liệu:** sổ `com.mh.ae.sqa(int đangĐeo, sqb[])`. Mỗi danh hiệu `com.mh.ae.sqb(int mãVậtPhẩm, int nhóm, bool đãCó, long hạn,
   String cáchLấy)`. Gói đọc: `com.g.r.sqi.a(sqm, int)`, opcode [Chưa rõ].
-- **Tên, mô tả, icon, hình:** remake lấy ở `TitleEntry`, thiếu thì tra `ItemArt.Catalog`. Hình danh hiệu chỉ có trong HudArt cho
-  9260–9264, 9276, 9288–9291 (9290, 9291 thêm 08/12 cho danh hiệu Đấu Trường); muốn thêm thì chạy `hudart-add.py vfx/battle/<id>`.
+- **Tên, mô tả, icon, hình:** remake lấy ở `TitleEntry`, thiếu thì tra `ItemArt.Catalog`. Hình danh hiệu lấy ở `CharacterExtraArt.asset`
+  (`effects`): có 9400–9415 (danh hiệu gốc đã bỏ 16/12, [title-art.md](../remake/title-art.md#8-gắn-vào-game)); thiếu tấm thì để trống ô hình.
 - **Online (giao thức 14, gói của bản làm lại):** mở sổ thì xin gói Titles; mỗi danh hiệu đã có, còn hạn là một dòng ở nhóm Chung
   (gói không mang nhóm, cách lấy và dòng chưa có), hạn còn lại tính theo giờ máy chủ trong gói, nút Đeo / Tháo gửi TitleWear và sổ
   vẽ lại khi gói của server về; không có danh hiệu nào thì sổ rỗng (`RemoteWorldSource.ApplyTitle`, `TitlesWindow.ServerUpdated`,
   [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)).
-- **Dữ liệu giả** `HudState.titles`: nhóm Chung như ảnh (427, 428, 429, 430, 723, 724, đều chưa có), nhóm Sứ quân / Châu có 658
-  (đã có, còn 3 ngày).
+- **Dữ liệu giả** `HudState.titles`: nhóm Chung có 723, 724, 725, 804, 808 (chưa có) và 726 (đã có, còn 3 ngày). Mock
+  `hud-titles-all=N`: sổ đủ 16 danh hiệu, đeo cái thứ N.
 
 ## Nhiệm vụ (com.g.e.sqir)
 

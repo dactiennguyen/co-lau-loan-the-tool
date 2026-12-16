@@ -123,8 +123,8 @@ def build():
                 return best
             return f_
         heat = lambda i, x: [gold[i][HEAT[a_] - 1]] if 0 <= (a_ := k - 48 - round(abs(x - CX) / 14)) < len(HEAT) else []
-        front += big.draw(jump(1, 1), heat)
-        front += low.draw(jump(.8, 0))
+        front += big.draw(stir(k, 0, jump(1, 1), 22), heat)
+        front += low.draw(stir(k, 3, jump(.8, 0), 22))
         if 57 <= k < 69:
             front.append(shine[k - 57])
         if 60 <= k < 69:

@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Art;
 using Games.UI.Specs;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -43,6 +44,46 @@ namespace Games.UI.Screens
             p.down = down;
             p.up = up;
             return p;
+        }
+    }
+
+    /// <summary>Hình danh hiệu chạy như trên đầu nhân vật (cùng tấm, cùng nhịp, mã lệch nhịp 0), chân giữa ô <c>box</c>:
+    /// docs/app/hud-windows.md#sổ-danh-hiệu-comgrsqa.</summary>
+    sealed class TitlePicture : MonoBehaviour
+    {
+        FxView _view;
+        FxAction _action;
+
+        /// <summary>Bước đang vẽ của động tác (test).</summary>
+        public int Step { get; private set; } = -1;
+
+        /// <summary>null khi <paramref name="graphic"/> không có tấm danh hiệu.</summary>
+        public static TitlePicture Attach(Transform parent, int graphic, Rect box)
+        {
+            CharacterExtraArt art = graphic > 0 ? CharacterExtraArt.Load() : null;
+            Texture2D image = null;
+            FxSheet sheet = art != null ? art.Fx(graphic, out image) : null;
+            if (sheet == null || image == null || sheet.Action(LabelSpec.TitleAction) is not FxAction action) return null;
+            const float scale = HudTitlesSpec.ArtScale;
+            var view = new FxView("Art", parent, sheet, image, HudStageSpec.Scale * scale);
+            view.Place(box.center.x / scale - action.Width * FxViewSpec.PixelScale / 2,
+                (box.yMax - HudTitlesSpec.ArtFoot) / scale - action.Height * FxViewSpec.PixelScale);
+            TitlePicture picture = view.Root.gameObject.AddComponent<TitlePicture>();
+            picture._view = view;
+            picture._action = action;
+            picture.Tick();
+            return picture;
+        }
+
+        void OnEnable() => GameTicker.Main.Add(TickPhase.Fx, Tick);
+
+        void OnDisable() => GameTicker.Main.Remove(TickPhase.Fx, Tick);
+
+        void Tick()
+        {
+            if (_view == null) return;
+            Step = CharacterLabelLayout.TitleStep(_action, GameTicker.LogicTick, 0);
+            _view.Show(_action, Step, false);
         }
     }
 

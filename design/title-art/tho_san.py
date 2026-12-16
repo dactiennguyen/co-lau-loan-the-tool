@@ -101,6 +101,10 @@ def build():
             age = k - s
             if 0 <= age < 17:
                 mid.append((leaf[j][age // 2 % 4], x + vx * age * (1 - age / 60), 84 + vy * age + .17 * age * age + 3 * math.sin(age * .7) - 100))
+        for s, y, j in ((64, 64, 0), (71, 90, 2), (7, 50, 1)):  # calm: leaves drift past, one in front of the bow, two behind the skull
+            age = (k - s) % N
+            if age < 26:
+                (mid if j == 1 else back).append((leaf[j][age // 4 % 4], -128 + 10 * age, y + 9 * math.sin(age * .32 + j) + .5 * age - 100))
         # arrows coming down
         for (x, y, _, s), p in zip(FALL, fallen):
             age = k - s
@@ -112,8 +116,8 @@ def build():
                 mid.append((p[k - 61], x - CX, y - 100))
         hits = lambda i, x: min([hop(k, s + round(abs(x - ax) / 45), (2, 4, -2, -3, -1, 1, 0)) for ax, _, _, s in FALL if (ax < CX) == (x < CX)], key=lambda v: -abs(v))
         flash = lambda i, x: [hot[i][HEAT[a] - 1]] if 0 <= (a := k - 37 - round(abs(x - CX) / 20)) < len(HEAT) else []
-        front += big.draw(lambda i, x: hits(i, x) or hop(k, 36, (3, 2, -1, 0)), flash)
-        front += low.draw(lambda i, x: hop(k, 36 + round(abs(x - CX) / 30), (2, 3, -2, -1, 0)))
+        front += big.draw(stir(k, 1, lambda i, x: hits(i, x) or hop(k, 36, (3, 2, -1, 0))), flash)
+        front += low.draw(stir(k, 7, lambda i, x: hop(k, 36 + round(abs(x - CX) / 30), (2, 3, -2, -1, 0))))
         if 56 <= k < 67:
             front.append(shine[k - 56])
         if 62 <= k < 70:

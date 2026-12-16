@@ -786,7 +786,7 @@ async fn fame_and_the_title_book_can_be_edited() {
             c["title"].as_u64(),
             c["titleName"].as_str()
         ),
-        (Some(1234), Some(726), Some("Võ sĩ Lôi Đài"))
+        (Some(1234), Some(726), Some("Dũng Sĩ Lôi Đài"))
     );
     assert!(c["now"].as_u64().unwrap() > 5);
     let rows: Vec<(u64, &str, u64, bool, bool)> = c["titles"]
@@ -806,9 +806,9 @@ async fn fame_and_the_title_book_can_be_edited() {
     assert_eq!(
         rows,
         [
-            (723, "Vô địch Đấu trường", 5, false, true),
-            (724, "Á quân Đấu trường", until + 1, false, false),
-            (726, "Võ sĩ Lôi Đài", until, true, false),
+            (723, "Đấu Trường Vô Song", 5, false, true),
+            (724, "Đấu Trường Á Quân", until + 1, false, false),
+            (726, "Dũng Sĩ Lôi Đài", until, true, false),
         ]
     );
     for (body, err) in [

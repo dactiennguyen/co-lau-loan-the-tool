@@ -53,20 +53,6 @@ namespace Games.UI.Screens
             return L.F("titles.expiry.minutes", ("minutes", m));
         }
 
-        static readonly Dictionary<int, Sprite> TitleArtCache = new Dictionary<int, Sprite>();
-
-        static Sprite TitleArt(int graphic, out Vector2 size)
-        {
-            size = TitlesSpec.ArtSize.TryGetValue(graphic, out Vector2 v) ? v : Vector2.zero;
-            if (TitleArtCache.TryGetValue(graphic, out Sprite s)) return s;
-            Sprite src = HudArt.Current != null ? HudArt.Current.Get(TitlesSpec.ArtPrefix + graphic) : null;
-            if (src == null || size == Vector2.zero) return null;
-            Rect r = src.rect;
-            s = Sprite.Create(src.texture, new Rect(r.x, r.y + r.height - size.y, size.x, size.y), new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
-            TitleArtCache[graphic] = s;
-            return s;
-        }
-
         /// <summary>Bố cục Danh hiệu theo hướng màn hình (<see cref="TitlesLayout"/>); dọc: khung theo rộng stage, tỉ lệ riêng.</summary>
         internal struct TitlesGeo
         {
@@ -168,13 +154,7 @@ namespace Games.UI.Screens
                 if (selected < 0) return;
                 TitleState.TitleEntry e = shown[selected];
                 (string name, string desc, int graphic, int icon) info = TitleInfo(e);
-                if (TitleArt(info.graphic, out Vector2 size) is Sprite art)
-                {
-                    Image img = UiKit.Image("Art", right, Color.white, art);
-                    img.raycastTarget = false;
-                    float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                    UiKit.Put(img.rectTransform, TitlesSpec.ArtX + (TitlesSpec.ArtW - aw) / 2, TitlesSpec.ArtY + (TitlesSpec.ArtH - ah) / 2, aw, ah);
-                }
+                TitlePicture.Attach(right, info.graphic, TitlesSpec.Art);
                 UiKit.Txt(right, "Name", info.name, TextStyle.Body(HudFontSpec.Size18, e.Owned ? SlateInk : Muted, TextAnchor.UpperCenter), TitlesSpec.Name);
                 UiKit.Txt(right, "State", TitleState(e, s.Titles.Worn), TextStyle.Body(HudFontSpec.Size14, TitleColor(e), TextAnchor.UpperCenter), TitlesSpec.State);
                 string body = (string.IsNullOrEmpty(info.desc) ? "" : info.desc + "\n") +
@@ -226,13 +206,7 @@ namespace Games.UI.Screens
             if (selected < 0) return;
             TitleState.TitleEntry e = shown[selected];
             (string name, string desc, int graphic, int icon) info = TitleInfo(e);
-            if (TitleArt(info.graphic, out Vector2 size) is Sprite artSprite)
-            {
-                Image img = UiKit.Image("Art", right, Color.white, artSprite);
-                img.raycastTarget = false;
-                float aw = size.x * TitlesSpec.ArtScale, ah = size.y * TitlesSpec.ArtScale;
-                UiKit.Put(img.rectTransform, art.x + (art.width - aw) / 2, art.y + (art.height - ah) / 2, aw, ah);
-            }
+            TitlePicture.Attach(right, info.graphic, art);
             RectTransform body = Scroll(right, "DetailScroll", detail, out _);
             const float x = TitlesPortrait.TextInset;
             float w = cw - (TitlesSpec.Detail.width - TitlesSpec.Name.width);

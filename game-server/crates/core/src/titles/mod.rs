@@ -31,17 +31,20 @@ pub struct TitleCard {
     pub days: u32,
 }
 
-/// Thẻ của world.toml (`[[arena.titles]]`), cho test: 723–725 thẻ hạng 1–3 thưởng tuần 7 ngày [Mô tả game], 726 Võ sĩ Lôi
-/// Đài của Cửa hàng Lôi Đài 30 ngày [Mô tả game], 737 Võ sĩ Lôi Đài 7 ngày cho hạng 4–10 thưởng tuần [project đặt].
+/// Thẻ của world.toml (`[[arena.titles]]`), cho test: 723–725 thẻ hạng 1–3 thưởng tuần 7 ngày [Mô tả game], 726 Dũng Sĩ
+/// Lôi Đài của Cửa hàng Lôi Đài 30 ngày [Mô tả game], 737 cũng danh hiệu đó 7 ngày cho hạng 4–10 thưởng tuần, 804–815 là 12
+/// danh hiệu ngoài Đấu Trường, 30 ngày (docs/remake/title-art.md#8-gắn-vào-game) [project đặt].
 pub fn world_cards() -> Vec<TitleCard> {
     let card = |item, title, days| TitleCard { item, title, days };
-    vec![
+    let mut cards = vec![
         card(723, 723, 7),
         card(724, 724, 7),
         card(725, 725, 7),
         card(726, 726, 30),
         card(737, 726, 7),
-    ]
+    ];
+    cards.extend((804..=815).map(|id| card(id, id, 30)));
+    cards
 }
 
 /// Thẻ của món `item`, nếu có.

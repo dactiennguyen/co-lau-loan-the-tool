@@ -36,14 +36,14 @@ class Stage:
         out = Image.fromarray(np.uint8(np.clip(np.dstack([rgb, al * alpha]), 0, 255).round()), 'RGBA')
         return self.t.sprite(out, at)
 
-    def word(self, text, height, colour, cx, foot):
-        return Word(self, text, height, colour, cx, foot)
+    def word(self, text, height, colour, cx, foot, dance=None):
+        return Word(self, text, height, colour, cx, foot, dance)
 
 
 class Word:
-    def __init__(self, stage, text, height, colour, cx, foot):
-        self.stage, self.text, self.height = stage, text, height
-        self.pic, self.mask = line(text, height, colour)
+    def __init__(self, stage, text, height, colour, cx, foot, dance=None):
+        self.stage, self.text, self.height, self.dance = stage, text, height, dance
+        self.pic, self.mask = line(text, height, colour, dance=dance)
         box = line('H', height, colour)[1].getbbox()
         self.x, self.y = cx * S - self.pic.width / 2, foot * S - box[3]
         self.base = self.on(self.pic)
@@ -57,8 +57,15 @@ class Word:
 
     def letters(self, colour, levels):
         """[(centre x of the letter, [sprite for every level])]: the letter faces in another colour, over the base."""
-        hot, _ = line(self.text, self.height, colour)
+        hot, _ = line(self.text, self.height, colour, dance=self.dance)
         out = []
+        if self.dance:
+            for own in self.mask.info['own']:
+                p = hot.copy()
+                p.putalpha(own)
+                box = own.getbbox()
+                out.append(((self.x + (box[0] + box[2]) / 2) / S, [self.on(p, a) for a in levels]))
+            return out
         for x0, x1 in zip(self.cuts, self.cuts[1:]):
             m = Image.new('L', self.mask.size)
             m.paste(self.mask.crop((x0, 0, x1, self.mask.height)), (x0, 0))
@@ -85,13 +92,19 @@ class Word:
         face = p.copy()
         face[..., 3] = np.asarray(self.mask)
         out = []
-        for c in zip(self.cuts, self.cuts[1:]):
+        if self.dance:
+            masks = [(np.asarray(m), sum(m.getbbox()[::2]) / 2) for m in self.mask.info['own']]
+        else:
+            masks = []
+        for c in () if self.dance else zip(self.cuts, self.cuts[1:]):
             if not np.asarray(self.mask)[:, c[0]:c[1]].any():
                 continue
             lo = 0 if c[0] == self.cuts[0] else c[0]
             hi = p.shape[1] if c[1] == self.cuts[-1] else c[1]
             own = np.zeros(p.shape[:2], np.uint8)
             own[:, lo:hi] = face[:, lo:hi, 3]
+            masks.append((own, (c[0] + c[1]) / 2))
+        for own, mid in masks:
             # the outline is grown around this letter alone: a slice of the outline of the word leaves spikes when the letter hops
             edge = np.asarray(shrink(grow(Image.fromarray(own), OUTLINE + 1.5), 1.5))
             edge = np.where(nd.binary_fill_holes(edge > 127), 255, edge)
@@ -100,7 +113,7 @@ class Word:
             dark[..., 3] = np.minimum(edge, p[..., 3])
             lit = face.copy()
             lit[..., 3] = own
-            out.append(((self.x + (c[0] + c[1]) / 2) / S, self.on(Image.fromarray(dark, 'RGBA')), self.on(Image.fromarray(lit, 'RGBA'))))
+            out.append(((self.x + mid) / S, self.on(Image.fromarray(dark, 'RGBA')), self.on(Image.fromarray(lit, 'RGBA'))))
         return out
 
     def sweep(self, steps, width=26, strength=.95):
@@ -261,6 +274,28 @@ def at(k, *points):
 def hop(k, start, heights=(-3, -5, -4, -1, 2, 1, 0)):
     """Offset of something that was hit at tick `start`: up, down, at rest."""
     return heights[k - start] if 0 <= k - start < len(heights) else 0
+
+
+def stir(k, start, hit=None, step=16):
+    """Offsets of the calm part of the loop: one wave runs through the line from left to right (the originals never stand still).
+    `hit`(i, x), the motion of the show, comes first."""
+    return lambda i, x: (hit(i, x) if hit else 0) or hop(k, start + round((x - 30) / step), (-1, -3, -5, -5, -3, -1, 1, 0))
+
+
+def embers(stage, colours=None):
+    """Sprites for `rise`: drops that get smaller on their way up."""
+    c = colours or ((196, 70, 8), (255, 196, 40), (255, 250, 210))
+    return [stage.put(drop(l, w, 90, c), 150, 100) for l, w in ((13, 7.4), (11, 6.2), (8.5, 5), (6, 3.8))]
+
+
+def rise(k, sprites, births, n, life=18):
+    """Pieces of slowly rising embers: births = (start tick, x, y, drift); they may run over the end of the loop of n ticks."""
+    out = []
+    for t0, x, y, drift in births:
+        age = (k - t0) % n
+        if age < life:
+            out.append((sprites[min(3, age * 4 // life)], x - 150 + drift * age + 2 * math.sin(age / 2.5 + x), y - 100 - 2.6 * age))
+    return out
 
 
 class Hopping:

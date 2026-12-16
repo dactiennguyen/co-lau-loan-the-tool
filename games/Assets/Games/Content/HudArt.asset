@@ -485,20 +485,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 3b8dfb8f1de464317abe006ecaec87a5, type: 3}
   - key: unclassified/iap_pile_6
     sprite: {fileID: 21300000, guid: 0bd2312cb8bc24e6499f58b1f3d9a445, type: 3}
-  - key: items/i210
-    sprite: {fileID: 21300000, guid: 5ab664d890c344a5092b21d812a7a784, type: 3}
-  - key: items/i211
-    sprite: {fileID: 21300000, guid: f0f43220d2f174419a48a01ffc6944f2, type: 3}
-  - key: items/i214
-    sprite: {fileID: 21300000, guid: ad789dec0f1524fd09f60aff1768a752, type: 3}
-  - key: items/i246
-    sprite: {fileID: 21300000, guid: 938871b7096ff40c58ac2d2a93d0c3e7, type: 3}
-  - key: items/i258
-    sprite: {fileID: 21300000, guid: 6db600ef4a1414dc7976e92b711e2bdf, type: 3}
-  - key: items/i332
-    sprite: {fileID: 21300000, guid: 5957b454b21dd4332be471ce7ee80942, type: 3}
-  - key: items/i335
-    sprite: {fileID: 21300000, guid: 2f9309e39ec94410fb3ba671f750f9af, type: 3}
   - key: unclassified/lock2
     sprite: {fileID: 21300000, guid: 60ff85a69881c4a148b4e39f641c7b14, type: 3}
   - key: unclassified/ld_icon_token
@@ -599,26 +585,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 8d6cc3bd02a1d40d8880c7bccc49cd12, type: 3}
   - key: ui/sq_goal_3
     sprite: {fileID: 21300000, guid: 6588dc09f499746a4bae42ac3253f2dd, type: 3}
-  - key: vfx/battle/9260
-    sprite: {fileID: 21300000, guid: a3b533525331645998d0bdf759fb1289, type: 3}
-  - key: vfx/battle/9261
-    sprite: {fileID: 21300000, guid: 787c7fc67e7ea41efb336611f4910399, type: 3}
-  - key: vfx/battle/9262
-    sprite: {fileID: 21300000, guid: f5801393037894c819cd75c550387ca9, type: 3}
-  - key: vfx/battle/9263
-    sprite: {fileID: 21300000, guid: f2da6eef5c19f4a3c971303e596dc587, type: 3}
-  - key: vfx/battle/9264
-    sprite: {fileID: 21300000, guid: a0fd540ecdac9428dbed25a0f49dce83, type: 3}
-  - key: vfx/battle/9276
-    sprite: {fileID: 21300000, guid: 7a17465324a1c48aa9a5daaf11e93f39, type: 3}
-  - key: vfx/battle/9288
-    sprite: {fileID: 21300000, guid: e0383e4840dae4381aff17e160f4f8d3, type: 3}
-  - key: vfx/battle/9289
-    sprite: {fileID: 21300000, guid: e6d6f965bb8bb4e4ea4fbc2a48e0eb77, type: 3}
-  - key: items/i213
-    sprite: {fileID: 21300000, guid: 9c6386944287a4917bfadfdb106ffda6, type: 3}
-  - key: items/i333
-    sprite: {fileID: 21300000, guid: 567f6d213487c48b698cd5fef03e1411, type: 3}
   - key: unclassified/arrow
     sprite: {fileID: 21300000, guid: c3e66aca2e5f4454fa1ec30bc2089ad3, type: 3}
   - key: items/i190
@@ -721,10 +687,6 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: a078f9fd32ef546a6b703578f2b0c097, type: 3}
   - key: ui/ic_action_info
     sprite: {fileID: 21300000, guid: c1e6140e7049d48c286cbdf9ec8293f0, type: 3}
-  - key: vfx/battle/9290
-    sprite: {fileID: 21300000, guid: 81acb7411339c4446861277bbf289aba, type: 3}
-  - key: vfx/battle/9291
-    sprite: {fileID: 21300000, guid: bfa33aeb4972b4e749ab723d332352bc, type: 3}
   heading: {fileID: 12800000, guid: 12c54c3e32fad4db68d8d21da4a0ec10, type: 3}
   body: {fileID: 12800000, guid: 577861f5672114af7a7db7fddb2c1f23, type: 3}
   title: {fileID: 12800000, guid: 5219800f6a64948f0b8317c816c9e8ec, type: 3}

@@ -35,6 +35,7 @@ def build():
 
     big = g.word('CẦU BẠI', 34, 'xanh', CX, 191)
     small = g.word('ĐỘC CÔ', 21, 'bacxanh', CX, 127)
+    two = [Hopping(small), Hopping(big)]
     side = lambda x, y: y < 158 + (x - CX) * .34             # the line of the cut, through both words
     parts = [w.halves(side) for w in (small, big)]
     LEVELS = (.3, .6, 1)
@@ -81,7 +82,7 @@ def build():
         gap = at(k, (36, 0), (37, 1), (39, 5.5), (43, 6), (50, 5.5), (54, 0))
         for w, (a, b) in zip((small, big), parts):
             if round(gap) == 0:
-                front.append(w.base)
+                front += two[w is big].draw(stir(k, 1 if w is big else 7))
             else:
                 front += [(b, -gap * .9, gap * .55), (a, gap * .9, -gap * .55)]
         if k in (54, 55, 56):

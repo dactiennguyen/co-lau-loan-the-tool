@@ -30,14 +30,12 @@ namespace Games.Dev
             };
             s.Titles.Entries = new List<TitleState.TitleEntry>
             {
-                new TitleState.TitleEntry { ItemId = 427, Name = "Tân binh Anh Hùng", Icon = 210, Graphic = 9260, Group = 0, Source = "Tân thủ nhận khi vào game", Desc = "Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế." },
-                new TitleState.TitleEntry { ItemId = 428, Name = "Fan Cứng", Icon = 211, Graphic = 9261, Group = 0, Source = "Sự kiện của fanpage.", Desc = "Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế." },
-                new TitleState.TitleEntry { ItemId = 429, Name = "Streamer", Icon = 213, Graphic = 9262, Group = 0, Source = "Dành cho streamer của game.", Desc = "Danh hiệu dành cho streamer của Anh Hùng Loạn Thế." },
-                new TitleState.TitleEntry { ItemId = 430, Name = "Anh Hùng Loạn Thế", Icon = 214, Graphic = 9263, Group = 0, Source = "Sự kiện của game.", Desc = "Danh hiệu mang tên game Anh Hùng Loạn Thế." },
-                new TitleState.TitleEntry { ItemId = 723, Name = "Vô địch Đấu trường", Icon = 332, Graphic = 9288, Group = 0, Source = "Hạng 1 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần." },
-                new TitleState.TitleEntry { ItemId = 724, Name = "Á quân Đấu trường", Icon = 333, Graphic = 9289, Group = 0, Source = "Hạng 2 Đấu trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần." },
-                new TitleState.TitleEntry { ItemId = 646, Name = "Bá Chủ Hồng Giang", Icon = 246, Graphic = 9264, Group = 1, Source = "Chủ soái sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang." },
-                new TitleState.TitleEntry { ItemId = 658, Name = "Hào Kiệt Hồng Giang", Icon = 258, Graphic = 9276, Group = 1, Owned = true, ExpiresMs = 3L * 86400000 + 5 * 3600000, Source = "Thành viên sứ quân giữ châu Hồng Giang.", Desc = "Danh hiệu dành cho thành viên sứ quân giữ châu Hồng Giang." },
+                new TitleState.TitleEntry { ItemId = 723, Name = "Đấu Trường Vô Song", Icon = 428, Graphic = 9412, Group = 0, Source = "Hạng 1 Đấu Trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 1 Đấu Trường trong tuần. Hạn 7 ngày." },
+                new TitleState.TitleEntry { ItemId = 724, Name = "Đấu Trường Á Quân", Icon = 429, Graphic = 9413, Group = 0, Source = "Hạng 2 Đấu Trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 2 Đấu Trường trong tuần. Hạn 7 ngày." },
+                new TitleState.TitleEntry { ItemId = 725, Name = "Đấu Trường Quý Quân", Icon = 430, Graphic = 9414, Group = 0, Source = "Hạng 3 Đấu Trường trong tuần.", Desc = "Danh hiệu dành cho người đạt hạng 3 Đấu Trường trong tuần. Hạn 7 ngày." },
+                new TitleState.TitleEntry { ItemId = 726, Name = "Dũng Sĩ Lôi Đài", Icon = 431, Graphic = 9415, Group = 0, Owned = true, ExpiresMs = 3L * 86400000 + 5 * 3600000, Source = "Cửa hàng Lôi Đài.", Desc = "Danh hiệu đổi ở Cửa hàng Lôi Đài. Dùng thẻ thì đeo 30 ngày." },
+                new TitleState.TitleEntry { ItemId = 804, Name = "Chúa Tể Luyện Ngục", Icon = 416, Graphic = 9400, Group = 0, Source = "Dùng thẻ danh hiệu cùng tên.", Desc = "Danh hiệu dành cho kẻ làm chủ Luyện Ngục." },
+                new TitleState.TitleEntry { ItemId = 808, Name = "Đại Gia Anh Hùng", Icon = 420, Graphic = 9404, Group = 0, Source = "Dùng thẻ danh hiệu cùng tên.", Desc = "Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế." },
             };
             s.Quest.Id = 61;
             s.Quest.StepIndex = 1;

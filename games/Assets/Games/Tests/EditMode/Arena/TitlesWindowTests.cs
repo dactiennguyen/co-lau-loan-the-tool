@@ -1,7 +1,10 @@
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Common;
 using Games.Core.Text;
+using Games.UI;
 using Games.UI.Screens;
+using Games.UI.Specs;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -124,6 +127,60 @@ namespace Games.Tests
             _hud.State.Titles.Entries.Clear();
             _hud.ServerUpdated();
             Assert.IsNull(Find(_root, "Titles"));
+        }
+
+        /// <summary>Hình trong sổ là tấm .fx của danh hiệu đang chọn: 0,66 × nửa cỡ tấm, giữa ô hình, chân cách đáy ô 2, đỉnh
+        /// không chui xuống dưới hàng tab.</summary>
+        [Test]
+        public void The_picture_plays_the_sheet_of_the_selected_title([ValueSource(nameof(TitleIds))] int item)
+        {
+            TitleState t = _hud.State.Titles;
+            t.Entries.Clear();
+            TitleState.TitleEntry row = Row(item, Day);
+            row.Graphic = -1; // lấy ở bảng vật phẩm, như khi Online
+            t.Entries.Add(row);
+            t.Worn = item;
+            _hud.Windows.Titles();
+
+            var art = (RectTransform)Find(Find(_root, "Titles"), "Art");
+            Assert.IsNotNull(art, "không có hình");
+            Assert.GreaterOrEqual(art.GetComponent<TitlePicture>().Step, 0);
+            FxAction action = CharacterExtraArt.Load().Fx(ItemArt.Catalog.Get(item).graphic, out _).Action(0);
+            float unit = HudStageSpec.Scale;
+            Assert.AreEqual(HudTitlesSpec.Art.center.x, art.anchoredPosition.x / unit + action.Width * 0.66f / 4, 0.01f, "giữa ô");
+            Assert.AreEqual(156, -art.anchoredPosition.y / unit + action.Height * 0.66f / 2, 0.01f, "chân: đáy ô 158 − 2");
+        }
+
+        static readonly int[] TitleIds = Games.Dev.MockPlayers.TitleIds;
+
+        /// <summary>Bảng vật phẩm chỉ còn 16 danh hiệu của bản làm lại (docs/remake/title-art.md#8-gắn-vào-game) và thẻ 7 ngày 737: không cái
+        /// nào dùng lại hình, icon của game gốc.</summary>
+        [Test]
+        public void The_catalog_has_only_the_sixteen_remake_titles()
+        {
+            var ids = new System.Collections.Generic.List<int>();
+            for (int id = 0; id < 1000; id++)
+                if (ItemArt.Catalog.Get(id) is Games.Core.Items.ItemDef d && d.type == 7) ids.Add(id);
+            CollectionAssert.AreEquivalent(System.Linq.Enumerable.Append(TitleIds, 737), ids);
+            Assert.AreEqual(ItemArt.Catalog.Get(726).graphic, ItemArt.Catalog.Get(737).graphic, "thẻ 7 ngày của cùng danh hiệu");
+            Assert.AreEqual(16, System.Linq.Enumerable.Count(System.Linq.Enumerable.Distinct(System.Linq.Enumerable.Select(TitleIds, i => ItemArt.Catalog.Get(i).graphic))));
+        }
+
+        /// <summary>Mỗi danh hiệu có tấm, icon riêng, và mọi bước của vòng lặp đều vẽ được.</summary>
+        [Test]
+        public void Every_title_has_its_sheet_and_icon([ValueSource(nameof(TitleIds))] int item)
+        {
+            Games.Core.Items.ItemDef d = ItemArt.Catalog.Get(item);
+            Assert.AreEqual(d.graphic - 9400, d.icon - 416, "icon theo thứ tự tấm");
+            FxSheet sheet = CharacterExtraArt.Load().Fx(d.graphic, out Texture2D image);
+            Assert.IsNotNull(image);
+            Assert.IsNotNull(ItemArt.Icon(d.icon));
+            FxAction action = sheet.Action(0);
+            Assert.AreEqual(1, action.Hold, "40 ms một nhịp");
+            for (int tick = 0; tick < action.Ticks.Length; tick++)
+                Assert.GreaterOrEqual(CharacterLabelLayout.TitleStep(action, tick, 0), 0);
+            foreach (FxFrame f in sheet.Frames)
+                Assert.IsTrue(f.X + f.Width <= image.width && f.Y + f.Height <= image.height, "mảnh nằm trong tấm");
         }
 
         static string Text(Transform parent, string name)

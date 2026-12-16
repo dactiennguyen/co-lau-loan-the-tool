@@ -21,7 +21,7 @@ namespace Games.EditorTools
         {
             "hud", "hud-donate", "hud-donate-menu", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
             "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
-            "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
+            "hud-nap", "hud-auto", "hud-auto-level", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-titles-all", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
             "hud-clan-logistics-unpaid", "hud-clan-tactic-detail", "hud-clan-research-confirm", "hud-clan-supplies", "hud-clan-supplies-end", "hud-clan-buy-confirm",
@@ -96,7 +96,17 @@ namespace Games.EditorTools
                 book.Rows.Add(new Games.Core.Character.TitleRow { Title = 726, UntilMs = until });
                 RemoteWorldSource.ApplyTitle(s, new Games.Core.Character.CharacterInfo { Title = 726, TitleUntil = until }, book, now);
             }
-            if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
+            if (name.StartsWith("hud-titles-all"))
+            {
+                // Đủ 16 danh hiệu (docs/remake/title-art.md), hud-titles-all=N: đang đeo, chọn sẵn cái thứ N (từ 0).
+                long now = GameClock.UtcNowMs, until = now + 30L * 86_400_000;
+                int worn = Games.Dev.MockPlayers.TitleIds[int.TryParse(name.Substring("hud-titles-all".Length).TrimStart('='), out int n) ? n : 0];
+                var book = new Games.Core.Character.TitleBook { ServerNowMs = now, ReceivedMs = now, Worn = worn };
+                foreach (int id in Games.Dev.MockPlayers.TitleIds) book.Rows.Add(new Games.Core.Character.TitleRow { Title = id, UntilMs = until });
+                RemoteWorldSource.ApplyTitle(s, new Games.Core.Character.CharacterInfo { Title = worn, TitleUntil = until }, book, now);
+                name = "hud-titles";
+            }
+            else if (name == "hud-titles" || name == "hud-quests" || name == "hud-quests-side")
             {
                 var a = new HudState();
                 OfflineMocks.Registered.World?.Seed(a); // danh hiệu và nhiệm vụ mẫu của nguồn giả

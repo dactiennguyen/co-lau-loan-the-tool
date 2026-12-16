@@ -55,7 +55,7 @@ namespace Games.UI
         public int Title => _title != null ? _titleItem : 0;
 
         /// <summary>Đặt danh hiệu: <paramref name="item"/> là mã món danh hiệu (0 = không có), hình là <c>graphic</c> của món trong
-        /// bảng vật phẩm (9288…9291); <paramref name="seed"/> là mã nhân vật (lệch nhịp nhấp nháy như <c>sqls.a</c>).</summary>
+        /// bảng vật phẩm (9400…9415); <paramref name="seed"/> là mã nhân vật (lệch nhịp nhấp nháy như <c>sqls.a</c>).</summary>
         public void ShowTitle(int item, long seed)
         {
             _titleSeed = seed;

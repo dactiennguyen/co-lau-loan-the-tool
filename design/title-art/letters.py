@@ -19,7 +19,7 @@ COLOURS = {
     'bang': ('ffffff', 'c4f1ff', '52bdf5', '1c6fc4', '08204a'), 'la': ('e8ff9a', '6fd32c', '1f8f24', '0c5a1c', '08250c'),
     'xuong': ('fffdf0', 'f5e2b4', 'd0a868', '86592a', '2b1609'), 'thep': ('f4f8ff', 'a9bbd6', '5f7699', '33435f', '111a2c'),
     'trang': ('ffffff', 'ffffff', 'e6f6ff', 'a9d6ff', '0a1838'), 'dat': ('fff3b0', 'ffcf3a', 'd98a12', '8a4e06', '2c1604'),
-    'xanh': ('a8ecff', '3fb4ff', '1668e6', '0b3590', '08122e')}
+    'dong': ('ffe9c8', 'f7a35c', 'c2591e', '702a0a', '2a0e04'), 'xanh': ('a8ecff', '3fb4ff', '1668e6', '0b3590', '08122e')}
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
 
@@ -99,8 +99,18 @@ def GAPS(glyphs, font):
     return [(a[1], b[0]) for a, b in zip(ink, ink[1:])]
 
 
-def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
-    """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included)."""
+def lean(g, angle, rise):
+    """One letter turned by `angle` degrees around its own middle and moved up by `rise` picture pixels."""
+    box = g.getbbox()
+    if not box or not (angle or rise):
+        return g
+    mid = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    return g.rotate(angle, Image.BICUBIC, center=mid, translate=(0, -round(rise)))
+
+
+def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045, dance=None):
+    """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included).
+    `dance` = (degrees, height in letter heights) of every letter in turn, blanks not counted: hand-set letters like 9291 instead of a ruler-straight line."""
     probe = ImageFont.truetype(FONT, 400)
     cap = probe.getbbox('H')
     k = height * S / ((cap[3] - cap[1]) * (1 + 2 * fat))
@@ -116,8 +126,14 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
     base = font.getbbox('H')
     size = round(x) + 2 * pad, base[3] - base[1] + up + down + 2 * pad
     m = Image.new('L', size)
+    moves, own = iter(dance or ()), []
     for ch, gx in glyphs:
-        m = ImageChops.lighter(m, glyph(font, ch, size, (pad + gx, pad + up - base[1]), height, weight))
+        g = glyph(font, ch, size, (pad + gx, pad + up - base[1]), height, weight)
+        angle, rise = next(moves, (0, 0)) if ch != ' ' else (0, 0)
+        g = lean(g, angle, rise * height * S)
+        m = ImageChops.lighter(m, g)
+        if ch != ' ':
+            own.append(g)
     box = m.getbbox()
     if width:
         want = width * S - 2 * outline * S
@@ -126,6 +142,7 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
         m.paste(core, (pad, box[1]))
     cuts = [pad] + [pad + (x1 + x2) // 2 for x1, x2 in GAPS(glyphs, font)] + [m.width - pad]
     m.info['cuts'] = [round(c * (m.width - 2 * pad) / max(1, x) + pad * (1 - (m.width - 2 * pad) / max(1, x))) for c in cuts]
+    m.info['own'] = own if dance else None                   # leaning letters reach over the cuts: every one keeps its own mask
     top, mid, low, foot, ink = map(rgb, COLOURS[colour])
     a = np.asarray(m).astype(float) / 255
     y0, y1 = pad + up - weight, pad + up + base[3] - base[1] + weight
@@ -139,7 +156,7 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
     inner = shrink(m, height * .055)
     g = ImageChops.subtract(inner, ImageChops.offset(inner, round(height * S * .03), round(height * S * .055)))
     g = np.asarray(blur(g, .22)).astype(float)[..., None] / 255
-    g *= np.clip(1.15 - t, .0, 1) * .9
+    g *= np.clip(1.15 - t, .0, 1) * (.55 if dance else .9)   # hand-set letters are painted, not glossy
     face = face * (1 - g) + 255 * g
     out = Image.new('RGBA', m.size, tuple(int(v) for v in ink) + (0,))
     from scipy import ndimage as nd

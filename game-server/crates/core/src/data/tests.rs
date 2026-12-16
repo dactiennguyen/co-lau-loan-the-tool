@@ -391,13 +391,6 @@ fn items_are_the_original_games() {
             id
         }
     };
-    // Bản làm lại đổi tên game thành "Anh Hùng Loạn Thế": danh hiệu mang tên game đổi theo (RENAME của
-    // tools/items-from-data.py).
-    let renamed = |id: u32| match id {
-        427 => Some("Tân binh Anh Hùng"),
-        430 => Some("Anh Hùng Loạn Thế"),
-        _ => None,
-    };
     let mut checked = 0;
     let mut wrong = Vec::new();
     for g in game {
@@ -422,7 +415,7 @@ fn items_are_the_original_games() {
                 wrong.push(format!("{id} {name}: {what}"));
             }
         };
-        bad("tên", it.name == renamed(id).unwrap_or(name));
+        bad("tên", it.name == name);
         // Món xếp chồng của game gốc (99, 999, 9999) chồng tới 999 ở bản làm lại (docs/rules/items.md#gộp-chồng).
         let stack = match g["stack"].as_u64().unwrap() {
             1 => 1,
@@ -496,10 +489,7 @@ fn items_are_the_original_games() {
         } else {
             it.id
         };
-        if !sample
-            && renamed(gid) != Some(it.name.as_str())
-            && names.get(&gid) != Some(&it.name.as_str())
-        {
+        if !sample && names.get(&gid) != Some(&it.name.as_str()) {
             wrong.push(format!(
                 "{} {} không có trong bảng của game",
                 it.id, it.name
@@ -512,7 +502,7 @@ fn items_are_the_original_games() {
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!(checked, 388); // + 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Võ sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
+    assert_eq!(checked, 361); // bỏ 39 danh hiệu gốc, + 12 danh hiệu mới 804–815 (docs/remake/title-art.md), 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Dũng Sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
 }
 
 #[test]

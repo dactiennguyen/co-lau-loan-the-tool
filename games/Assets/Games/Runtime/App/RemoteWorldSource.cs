@@ -204,7 +204,8 @@ namespace Games
             s.Titles.Worn = -1;
             TitleState.TitleEntry Row(int title, long left) => new TitleState.TitleEntry
             {
-                ItemId = title, Group = TitleState.ArenaGroup, Owned = true, ExpiresMs = left, Source = L.T("titles.source.arena"),
+                ItemId = title, Group = TitleState.ArenaGroup, Owned = true, ExpiresMs = left,
+                Source = L.T(title < TitleState.FirstRemakeTitle ? "titles.source.arena" : "titles.source.card"),
             };
             if (book == null)
             {

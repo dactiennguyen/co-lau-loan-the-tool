@@ -67,10 +67,10 @@ def build():
             if 0 <= k - s < 5:
                 mid.append((tw[k - s], x0 - 150, y0 - 100))
         hits = lambda i, x: min([hop(k, s + 1, (-2, -4, -3, -1, 1, 0)) for s, lx in LAND if abs(lx - x) < 17] or [0], key=lambda v: -abs(v))
-        front += big.draw(hits)
+        front += big.draw(stir(k, 1, hits))
         if 53 <= k < 65:
             front.append(shine[k - 53])
-        front += low.draw(lambda i, x: hop(k, 33 + i, (-1, -3, -2, 0, 1, 0)))
+        front += low.draw(stir(k, 6, lambda i, x: hop(k, 33 + i, (-1, -3, -2, 0, 1, 0))))
         if 60 <= k < 69:
             front.append(shine2[k - 60])
         t.tick(*back, *mid, *front)

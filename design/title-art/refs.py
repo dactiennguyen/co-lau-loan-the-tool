@@ -1,8 +1,23 @@
 """refs.py OUT.png: four original titles enlarged on magenta, the rendering reference for Codex."""
-import struct, sys
+import struct, subprocess, sys
 from pathlib import Path
 from PIL import Image
-GA = Path(__file__).resolve().parents[2] / 'games/Assets/GameAssets/vfx/battle'
+HERE = Path(__file__).resolve().parent
+GA = HERE / 'out/original'
+
+
+def original(path):
+    """A picture or sheet of the original titles. They left the game on 16/12 (docs/remake/title-art.md#8): read from the last commit with them."""
+    to = GA / Path(path).name
+    if not to.exists():
+        GA.mkdir(parents=True, exist_ok=True)
+        to.write_bytes(subprocess.run(['git', 'show', f'4c181671:games/Assets/GameAssets/{path}'], cwd=HERE, check=True, capture_output=True).stdout)
+    return to
+
+
+for _n in (9264, 9276, 9288, 9291):
+    for _e in ('png', 'fx.bytes'):
+        original(f'vfx/battle/{_n}.{_e}')
 
 
 def fx(path):

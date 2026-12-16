@@ -108,12 +108,13 @@ def build():
             if k >= 61:
                 mid.append(back_[k - 61])
         elif k >= 63:
-            mid += [(calm[{63: 'low', 64: 'rest', 65: 'in'}.get(k, 'rest')], 0, {63: 1, 64: -2}.get(k, 0)), eye[1] if 64 <= k < 70 else None]
+            bob = {63: 1, 64: -2}.get(k, round(1.6 * math.sin(2 * math.pi * (k - N) / 24) * at(k, (66, 0), (72, 1))))
+            mid += [(calm[{63: 'low', 64: 'rest', 65: 'in'}.get(k, 'rest')], 0, bob), (eye[1], 0, bob) if 64 <= k < 70 else None]
         if in_front:
             mid += mid_sword
         # talismans
         for j, (row, sg) in enumerate(zip(cards, (-1, -1, 1, 1))):
-            sway = round(2 * math.sin(2 * math.pi * (k / 24 + j * .25))) if k < 24 else 0
+            sway = round(2 * math.sin(2 * math.pi * ((k if k < 24 else k - N) / 24 + j * .25)) * (1 if k < 24 else at(k, (65, 0), (72, 1))))
             lit = 22 + 2 * (j if j < 2 else 3 - j)
             burn = 37 + 2 * (j if j < 2 else 3 - j)
             if k < lit:
@@ -128,11 +129,11 @@ def build():
                 mid.append((row[i], -sg * 4, -3 - (3 if i == 5 else 0)))
             elif k >= burn + 24:
                 a = k - burn - 24
-                mid.append((row[6 + a // 2] if a < 4 else row[0], 0, {0: -6, 1: -4, 2: -2}.get(a, 0)))
+                mid.append((row[6 + a // 2] if a < 4 else row[0], 0, {0: -6, 1: -4, 2: -2}.get(a, sway)))
         # words
         hit = lambda i, x: hop(k, 34 + round(abs(x - CX) / 40), (4, 3, -2, -3, -1, 1, 0))
         glow = lambda set_: lambda i, x: [set_[i][HEAT[a] - 1]] if 0 <= (a := k - 34 - round(abs(x - CX) / 18)) < len(HEAT) else []
-        front += big.draw(hit, glow(cold)) + su.draw(hit, glow(warm))
+        front += big.draw(stir(k, 1, hit), glow(cold)) + su.draw(stir(k, 1, hit), glow(warm))
         if 56 <= k < 66:
             front.append(shine[k - 56])
         if 65 <= k < 70:
