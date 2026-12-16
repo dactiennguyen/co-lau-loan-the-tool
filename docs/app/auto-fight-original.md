@@ -261,7 +261,7 @@ hết trận là thôi, không đi tìm quái, không bật, tắt hay đổi g�
 - **Nút "Đánh hộ"** (`battle_assist`, dựng bằng `design/ui-art/auto/battle_button.py`): có trong trận đánh quái của mình, lúc đang đánh tay.
   Trận với người và lúc xem thì không. Ngang: ô trên cùng của cột, trên Kỹ năng (`BattleLayoutSpec.Buttons.BottomWithAssist`: nút đầu dưới
   khung máu, chữ nút cuối trên dòng FPS). Dọc: ô đầu hàng, ba nút gốc lùi một ô vào chỗ nút Chat (trận đánh quái ẩn nút Chat).
-- Bấm thì `WorldAuto.AssistBattle` lấy cài đặt đánh (bình, chưởng, mức) đã lưu của bản đồ, `BattleFlow.StartAutoThisBattle` cho máy đánh từ
+- Bấm thì `WorldAuto.AssistBattle` lấy cài đặt đánh (bình, chưởng) đã lưu của bản đồ, cả lựa chọn [Thông minh / Farm nhanh](auto-fight-levels.md#luyện-ngục-farm-nhanh) ở trận tính giờ, `BattleFlow.StartAutoThisBattle` cho máy đánh từ
   lượt này, kể cả trận đã bấm "Tự chơi". Ô Kỹ năng thành "Tự chơi"; bấm nó thì về đánh tay, tự động ngoài bản đồ giữ nguyên.
 - Máy đang đánh hộ thì thanh tự động hiện vòng loading và "Đang đánh hộ, hết trận sẽ dừng", không có nút (dừng bằng "Tự chơi"); tự động
   ngoài bản đồ đang tạm dừng thì chữ này tạm thay "Tạm dừng | Tiếp tục".
@@ -420,7 +420,7 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   (`Loop.PickWaitMs`), rồi sửa các món đang mặc đã hết độ bền theo các ô đã tích (gói Repair, tốn Búa như sửa tay; Offline không sửa; nhẫn
   Luyện Ngục thì bỏ qua vì server không cho sửa), rồi **chờ 0,5 s** (`Loop.SeekDelayMs`) mới về tìm quái.
 - <a id="tự-đổi-nhẫn-luyện-ngục"></a>**Tự đổi nhẫn Luyện Ngục** (16/12, chủ game chọn): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" trong mục
-  "Sửa đồ, đổi nhẫn", mặc định tắt (prefs `auto_ring`). Chọn nhẫn ở `AutoRing`, gửi và chờ ở `WorldRing`; không có gói mới.
+  "Luyện Ngục", mặc định tắt (prefs `auto_ring`). Chọn nhẫn ở `AutoRing`, gửi và chờ ở `WorldRing`; không có gói mới.
   - **Khi nào**: đang ở Luyện Ngục (M18–M23), nhẫn đang đeo là nhẫn Luyện Ngục đủ tầng cho chỗ đó và đã hết độ bền
     ([luật nhẫn](../../game-server/docs/rules/luyen-nguc.md)). Kiểm trước khi đi tìm quái, và ngay trước gói bắt đầu (Bắt đầu, Tiếp tục,
     nối lại) vì server từ chối gói đó khi nhẫn hỏng. Đeo nhẫn thường, hay không đeo nhẫn, thì không đổi.
@@ -532,15 +532,15 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 
 | Phần | 1.2.0 | Bản làm lại |
 |---|---|---|
-| Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Mức tự đánh** → **Chưởng ưu tiên** (06/12) → **Bình máu, mana** → Nhặt rương, sửa đồ |
-| Dải kỹ năng | icon + ô tích, chọn 1 | bỏ khỏi cửa sổ 04/12 (tự đánh tự cân mọi kỹ năng đã học); **đưa lại 06/12** thành mục "Chưởng ưu tiên" dưới Mức tự đánh: đủ nội lực thì dùng, chưa đủ thì để dành ([auto-fight-levels](auto-fight-levels.md#luật-của-người-chơi)) |
+| Thứ tự mục | Giờ → Quái đánh → Kỹ năng và bình máu → Thứ tự ưu tiên ăn quân → Nhặt rương, sửa đồ | Giờ → Quái đánh → **Chưởng tự đánh dùng** (06/12) → **Bình máu, mana** → **Luyện Ngục** → Sửa đồ |
+| Dải kỹ năng | icon + ô tích, chọn 1 | bỏ khỏi cửa sổ 04/12 (tự đánh tự cân mọi kỹ năng đã học); **đưa lại 06/12** thành mục "Chưởng ưu tiên": đủ nội lực thì dùng, chưa đủ thì để dành ([auto-fight-levels](auto-fight-levels.md#luật-của-người-chơi)) |
 | Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.Auto.PieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
-| Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.Auto.Level` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
-| Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [50]%" (gốc 30; vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 50 ở ô máu, 30 ở ô mana, kẹp 1…100, viết lại lúc Bắt đầu). Tích ô máu hay ô mana thì ngay dưới nó trượt ra hàng **"Số bình mỗi trận: tối thiểu [1] tối đa [3]"** (tối thiểu từ 0, tối đa từ 1 và không dưới tối thiểu, rỗng → 1 và 3) |
+| Mức tự đánh | không có | không có chỗ chọn, luôn là Thông minh (04/12–16/12 từng có Thường / Thông minh; [auto-fight-levels](auto-fight-levels.md#một-mức-thông-minh)) |
+| Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [50]%" (gốc 30; vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 50 ở ô máu, 30 ở ô mana, kẹp 1…100, viết lại lúc Bắt đầu). Tích ô máu hay ô mana thì ngay dưới nó trượt ra hàng **"Số bình mỗi trận: tối thiểu [1] tối đa [3]"** (tối thiểu từ 0, tối đa từ 1 và không dưới tối thiểu, rỗng → 1 và 3). Dưới đó là mục **"Luyện Ngục"**: Thông minh hay Farm nhanh ([luật](auto-fight-levels.md#luyện-ngục-farm-nhanh)) |
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
-| Đổi nhẫn Luyện Ngục | không có | dưới ô sửa đồ, mục đổi tên thành "Sửa đồ, đổi nhẫn": ô "Tự đổi nhẫn Luyện Ngục khi hỏng" + lời chú "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."; tích thì trượt ra ô "Dùng cả nhẫn chưa khóa" ([luật](#tự-đổi-nhẫn-luyện-ngục)) |
+| Đổi nhẫn Luyện Ngục | không có | trong mục "Luyện Ngục", dưới lựa chọn Thông minh / Farm nhanh (mục cuối chỉ còn "Sửa đồ"): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" + lời chú "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."; tích thì trượt ra ô "Dùng cả nhẫn chưa khóa" ([luật](#tự-đổi-nhẫn-luyện-ngục)) |
 | Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ, hai hàng: **Đồ / Nguyên liệu / Đá**, **Xu / Xu khóa** |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 | Số loại quái | tích được nhiều loại | **chỉ một loại** (chủ game 09/12): chạm một dòng thì bỏ các dòng khác, chạm lại dòng đang chọn thì bỏ chọn (`AutoState.PickMob`); cài đặt cũ lưu nhiều loại thì mở cửa sổ chỉ giữ loại đầu tiên còn trên bản đồ (`WorldScreen.MobChoices`); lời chú "chọn một loại để đánh" |
@@ -558,10 +558,10 @@ lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `Aut
 `checkbox-0` ở 8…60 / 64.
 
 Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
-Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-mana` (đã tích bình mana, hiện số bình), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
+Tiểu Yêu Dê, Heo Tím sét), `hud-auto-skill` (Chưởng tự đánh dùng, Bình máu, mana), `hud-auto-mana` (đã tích bình mana, hiện số bình), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
 `hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích sửa và đổi nhẫn: bảy ô sửa, ô nhẫn chưa khoá; các ô loại đồ ở Cài đặt, mock `hud-settings-pickup`), `hud-auto-unlimited` (không có dòng
 giờ). Cột chia khối (`AutoSection`): mỗi khối là một `Clip` (RectMask2D bật khi đang trượt) chứa `Inner` giữ toạ độ cột lúc dựng; khối ẩn
-cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
+cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_potions_and_repair_but_no_level_or_pieces`,
 `Window_rows_follow_the_custom_layout`, `Mob_rows_show_element_image_and_name_and_toggle_anywhere`, `Few_mob_rows_sit_centred_in_the_panel`,
 `Mana_potion_prefs_round_trip_and_default_to_30`, `Sliding_open_or_shut_ends_where_a_freshly_opened_window_puts_every_row`,
 `Slide_eases_out_and_snaps_when_the_clock_is_frozen`, `Unlimited_time_hides_the_clock_rows_and_the_buy_line`; `AutoFarmTests`
@@ -570,7 +570,7 @@ cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không t
 
 #### Cửa sổ Tự động: còn làm
 
-04/12 người dùng chốt: làm giao diện trước, rồi cùng ngày cho port `best_action` của bot Rust (hai mức Thường / Thông minh).
+04/12 người dùng chốt: làm giao diện trước, rồi cùng ngày cho port `best_action` của bot Rust (hai mức Thường / Thông minh; 16/12 bỏ Thường).
 
 - [x] **Bình mana**: `AutoPlayConfig.MpPotion` / `MpPotionPct`, `AutoAi.Potions`, `best_action` cân bình nội lực; số bình tối thiểu, tối đa mỗi trận do người chơi đặt ([luật](auto-fight-levels.md#luật-của-người-chơi)).
 - [x] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` cân mọi kỹ năng đã học đủ nội lực (`AutoActions.Best`), không còn đọc `cfg.Skill`.

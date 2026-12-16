@@ -572,12 +572,14 @@ namespace Games.Tests.EditMode
         [Test]
         public void Settings_round_trip_and_flags_follow_sqc_a()
         {
-            var s = new AutoSettings { Mobs = new List<int> { 3, 9 }, Skills = new List<int> { 2003, 2005 }, Potion = false, PotionPct = 45, Level = 0, PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 } };
+            var s = new AutoSettings { Mobs = new List<int> { 3, 9 }, Skills = new List<int> { 2003, 2005 }, Potion = false, PotionPct = 45, PieceOrder = new[] { 6, 5, 4, 3, 2, 1, 0 } };
             Assert.AreEqual(AutoFarmSpec.FlagSkill, s.Flags);
             AutoSettings back = AutoSettings.Parse(s.Write());
             CollectionAssert.AreEqual(s.Mobs, back.Mobs);
             CollectionAssert.AreEqual(new[] { 2003, 2005 }, back.Skills);
-            Assert.AreEqual((false, 45, 0), (back.Potion, back.PotionPct, back.Level));
+            Assert.AreEqual((false, 45), (back.Potion, back.PotionPct));
+            Assert.AreEqual("1", s.Write().Split(';')[4], "ô mức của bản cũ: luôn Thông minh");
+            Assert.IsNotNull(AutoSettings.Parse("3;-1;1;30;0;0,1,2,3,4,5,6"), "chuỗi cũ mức Thường vẫn đọc được");
             CollectionAssert.AreEqual(s.PieceOrder, back.PieceOrder);
             Assert.IsNull(AutoSettings.Parse("1;2"));
             Assert.IsNull(AutoSettings.Parse("1;2;1;30;1;0,0,1,2,3,4,5"), "thứ tự lặp");

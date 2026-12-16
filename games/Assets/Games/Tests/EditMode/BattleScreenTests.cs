@@ -136,6 +136,33 @@ namespace Games.Tests
             finally { s.OnHide(); }
         }
 
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Assist_in_a_timed_battle_follows_the_luyen_nguc_choice()
+        {
+            bool fast = HudPrefs.AutoFastFarm, mana = HudPrefs.AutoMpPotion;
+            try
+            {
+                foreach (bool on in new[] { true, false })
+                {
+                    HudPrefs.AutoFastFarm = HudPrefs.AutoMpPotion = on;
+                    BattleScreen s = Manual(out _, out _, () => (true, null), kind: BattleFlowSpec.TimedKind);
+                    try
+                    {
+                        Button(s, BattleViewSpec.Buttons.Assist).OnPointerDown(null);
+                        AutoPlayConfig used = s.Controller.Flow.AutoConfig;
+                        Assert.AreEqual((true, on, on), (s.Controller.Flow.AutoActive, used.FastFarm, used.MpPotion));
+                    }
+                    finally
+                    {
+                        s.OnHide();
+                        UnityEngine.Object.DestroyImmediate(_host);
+                    }
+                }
+            }
+            finally { (HudPrefs.AutoFastFarm, HudPrefs.AutoMpPotion) = (fast, mana); }
+        }
+
         // Trận vào bằng Tự động: Tự chơi tắt tự động ngoài bản đồ, rồi vẫn giao được cho máy đánh hộ nốt trận.
         [Test]
         public void Assist_works_after_stopping_auto_in_an_auto_battle()

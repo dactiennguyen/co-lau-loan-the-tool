@@ -1,4 +1,4 @@
-# Tự đánh trong trận: hai mức Thường, Thông minh
+# Tự đánh trong trận
 
 > **Đây là thuật toán riêng của bản làm lại, không phải của game gốc.** Game gốc chọn nước bằng `com.mh.a.sqi`
 > (mục G4 của [05-skill-select-logic.md](checklist/05-skill-select-logic.md#g-tự-chơi-trong-trận-commhsqmaq-0x12d4684)); phần đó
@@ -12,25 +12,19 @@
 
 Trước đây `BattleFlow.PlayAuto` đổi viên bằng `MobAi` với trọng số 0, tức là chọn bừa một nước hợp lệ (thua 7/7 trận với Heo Mọi).
 
-## Hai mức
+## Một mức: Thông minh
 
-**Người dùng chốt 04/12: hai mức Thường và Thông minh, chọn hành động như bot Rust (`best_action`), Thường khôn hơn bản Thường cũ một
-chút.** Lịch sử: 03/12 có ba mức Thường / Khá / Giỏi, rồi còn Thường / Siêu cấp (Thường một nước, kỹ năng đã chọn đủ nội lực là
-dùng). Từ 04/12 cửa sổ không còn chỗ chọn kỹ năng, nên cả hai mức tự cân mọi kỹ năng đã học và bình (mục
-[Chọn hành động](#chọn-hành-động)).
+**Chủ game 16/12: bỏ mức Thường, tự đánh luôn là Thông minh.** Cửa sổ Tự động không còn mục "Mức tự đánh"; mã không còn `AutoPlaySpec.Levels`,
+`AutoPlayConfig.Level`. Người từng chọn Thường cũng thành Thông minh: ô mức trong chuỗi cài đặt lưu theo bản đồ (`AutoSettings.Write`) luôn
+ghi 1, lúc đọc thì bỏ qua.
 
-Người chơi chọn ở cửa sổ Tự động, mục "Mức tự đánh". Mặc định **Thông minh**.
+Thông minh như `Strategy::win` của bot Rust: trừ nước đáp của quái, lấy **trung bình theo cách quái thật chọn** (`MobAi.Options` với trọng số
+`mob_ai`), cộng nửa số lần quái dùng kỹ năng khi đủ nội lực; nước được đi tiếp đáng thêm nước tốt nhất sau nó. Kỹ năng và bình theo
+`best_action`, mỗi kỹ năng thử 16 mẫu phá (`AutoAiSpec.SkillSamples`, như Rust). Cài đặt bình, chưởng: [Cửa sổ Tự động](#cửa-sổ-tự-động).
 
-| Mức | Chọn nước đổi viên | Kỹ năng, bình |
-|---|---|---|
-| Thường | Trừ nước đáp của quái, lấy **trung bình theo cách quái thật chọn** (`MobAi.Options` với trọng số `mob_ai`), cộng nửa số lần quái dùng kỹ năng khi đủ nội lực. Nước được đi tiếp đáng thêm 1 kiếm cố định. | `best_action`, mỗi kỹ năng thử 8 mẫu phá. |
-| Thông minh | Như `Strategy::win` của bot Rust: như Thường, và nước được đi tiếp đáng thêm nước tốt nhất sau nó. | `best_action`, mỗi kỹ năng thử 16 mẫu phá (như Rust). |
-
-Thường cũ chỉ nhìn một nước (không xét quái đáp) và đủ nội lực là dùng kỹ năng. Thường mới tránh được nước để quái hạ mình hay được đi
-tiếp; nó gần với mức Khá của bản ba mức (khác là quái chọn như quái thật, không phải nước tốt nhất cho quái).
-
-Mã mức trong `AutoPlaySpec.Levels`: Thường = 0, Thông minh = 1. `Levels.Clamp` đổi mọi giá trị khác 0 thành Thông minh, nên Siêu cấp (1)
-và Giỏi (2) cũ đều thành Thông minh. Mức không lưu qua lần mở game (xem dưới), nên không có giá trị cũ nào cần chuyển.
+Lịch sử: 03/12 có ba mức Thường / Khá / Giỏi, rồi còn Thường / Siêu cấp; 04/12 còn Thường / Thông minh, cả hai theo `best_action`. Thường
+khác Thông minh ở chỗ nước được đi tiếp chỉ đáng thêm 1 kiếm cố định và chỉ thử 8 mẫu phá. Các bảng đo trước 16/12 ở trang này còn cột
+Thường để so.
 
 ## Chọn hành động
 
@@ -77,7 +71,7 @@ chưởng gốc luôn lợi nhất trên mỗi nội lực (mô phỏng 06/12: m
    của app. Rồi tới nước nổ kiếm lửa (`EatRank.FireSword`).
 2. **Bình máu, bình mana** khi được phép (ô bật, thanh dưới ngưỡng %, chưa uống đủ số bình tối đa, không còn lượt thêm; bình mana còn phải [có ích](#đủ-mana-thì-tung-chưởng)), theo số bình
    mỗi trận người chơi đặt cho từng loại ở cửa sổ Tự động (mặc định tối thiểu 1, tối đa 3):
-   - trên bàn còn nước ăn được kiếm (cả kiếm lửa, cả kiếm rơi theo chuỗi) hay được thêm lượt (hàng 4 trở lên): chưa uống, làm việc điểm
+   - trên bàn còn nước ăn được kiếm (cả kiếm lửa, cả kiếm rơi theo chuỗi) hay được thêm lượt (hàng 4 trở lên), trận tính giờ thì cả hàng 4 âm dương: chưa uống, làm việc điểm
      cao nhất (`EatFirst`). Bình tốn một lượt, uống lúc này là để quái ăn mất nước đó;
    - chưa đủ số bình **tối thiểu**: uống ngay, dù điểm thấp (bình máu trước bình mana);
    - từ tối thiểu tới **tối đa**: chỉ uống khi lợi hơn việc tốt nhất khác. Điểm của bình lúc này (`ScoredAction.Worth`) là 0,6 phần máu
@@ -110,6 +104,18 @@ Thêm số bình máu (bình mana 1–3):
 Bảng trên đo khi bình máu sau tối thiểu chỉ uống lúc nguy. Trận thua khi đó còn khoảng 1,7 bình chưa uống, nên bình máu cũng theo
 `Worth`; số đo chung ở [Trận tính giờ và lượt thêm](#trận-tính-giờ-và-lượt-thêm).
 
+**Đánh kiểu "hai bình mana rồi chưởng"** (chủ game 16/12 hỏi cho hệ Lôi): đánh quái thường thì cài đặt sẵn có làm được (Luyện Ngục có [lựa chọn riêng](#luyện-ngục-farm-nhanh)). Chỉ tích Lôi Tiễn
+Công (50 nội lực), ngưỡng mana 50%. Nhân vật Lôi chỉ có chưởng này cấp 10, 4 loại trận theo lượt, 400 trận mỗi loại, mức Thông minh:
+
+| Ngưỡng, số bình mana | Thắng | Bình mana mỗi trận |
+|---|---:|---:|
+| 30%, 1–3 (mặc định) | 64,1% | 2,9 |
+| 50%, 2–2 | 61,2% | 2,0 |
+| 50%, 2–10 | 74,7% | 9,3 |
+| 50%, 1–10 | 78,1% | 9,2 |
+| 50%, 1–99 | 89,1% | 12,8 |
+| 50%, 10–10, uống trước cả khi còn kiếm ăn được (thử, không dùng) | 55,9% | 10,0 |
+
 Cho tự đánh biết đúng độ khôn của quái (thay cho `mob_ai` chung) chỉ lệch −1 đến +2 điểm nên không làm.
 
 ### Hàng 4 và kiếm lửa
@@ -123,9 +129,53 @@ thắng dù điểm thấp hơn, cùng loại thì theo điểm:
    máy tiêu hết lượt thêm rồi mới hạ, và viên mới rơi có thể làm mất nước hạ.
 2. `ExtraTurn`: được thêm lượt (hàng 4 trở lên, chữ L/T). Đi trước cả chưởng, bình và bình máu lúc nguy: đi xong vẫn là lượt mình, còn
    để lại thì quái ăn mất. Chỉ việc có điểm từ `SureKill` (0,75 × `Kill`, gần như chắc hạ được quái) được đi trước. Trận tính giờ không
-   có lượt thêm nên không có loại này.
+   có lượt thêm nên không có loại này; ở đó hàng 4 kiếm thuộc loại dưới.
 3. `FireSword`: làm nổ kiếm lửa, kể cả nổ ở đợt rơi. Không được ưu tiên khi có nước kiếm thường ăn được nhiều kiếm hơn, khi máu đang
-   nguy (`MobThreat`), hay khi nước đó để quái có từ 1% khả năng hạ mình lượt sau (`DeadlyReply`).
+   nguy (`MobThreat`), hay khi nước đó để quái có từ 1% khả năng hạ mình lượt sau (`DeadlyReply`). Trận tính giờ: đổi xong có ngay
+   hàng 4 kiếm (`AiPick.FourSwords`) cũng thuộc loại này, trừ lúc nguy, và hàng 4 được tính là nước kiếm thường khi so số kiếm.
+
+4. `FourMana`: chỉ ở trận tính giờ, đổi xong có ngay hàng 4 âm dương (`AiPick.FourMana`), khi có chưởng để tung, thanh nội lực còn chỗ cho ít
+   nhất ba viên và máu không nguy. Đi trước ba kiếm và trước bình mana. Đủ nội lực thì [tung chưởng](#đủ-mana-thì-tung-chưởng), không đi ăn.
+5. `Sword`: ăn được từ 3 kiếm. Chỉ hơn các nước đổi chỗ khác (tim, âm dương, đào, viên vô ích), không đi trước chưởng hay bình; không áp dụng
+   lúc nguy và khi nước đó để quái có nước hạ mình.
+
+**Có kiếm thì ăn kiếm** (chủ game 16/12: "bàn toàn kiếm đi ăn tào lao"). Trước đó điểm của âm dương, đào, tim và nước để dành cho lượt sau có khi
+cao hơn ba kiếm. Mỗi ô 5500 trận theo lượt hay 4900 trận tính giờ (tỉ lệ bỏ kiếm của Thông minh trước khi sửa đếm trên 3300 và 2940 trận):
+
+| Mức, trận | Lượt có kiếm mà ăn thứ khác, trước | sau | Thắng trước | sau |
+|---|---:|---:|---:|---:|
+| Thông minh, theo lượt | 1,9% | 1 lượt | 80,7% | 81,1% |
+| Thông minh, tính giờ | 10,7% | 0 | 81,9% | 81,8% |
+| Thường, theo lượt | 1392 lượt | 0 | 81,1% | 80,8% |
+| Thường, tính giờ | 2482 lượt | 0 | 68,5% | 68,6% |
+
+Không tính nước thêm lượt, chưởng, bình và lúc nguy. Tỉ lệ thắng chênh trong sai số.
+
+**Hàng 4 kiếm ở trận tính giờ** (chủ game 16/12: "có 4 nước kiếm ko ăn lại ăn 3"). Không có lượt thêm và quái không ăn mất viên, nên
+máy hay ăn nước khác trước rồi để dành bốn kiếm cho nước sau. Phép so số kiếm của kiếm lửa lại bỏ sót hàng 4, nên có khi nổ kiếm lửa ăn ít
+kiếm hơn. 14.700 trận tính giờ mỗi ô (49 loại trận; "bỏ 4 kiếm" là số lượt có hàng 4 kiếm mà làm việc khác, ăn ít kiếm hơn):
+
+| Mức | Bỏ 4 kiếm trước | sau | Thắng trước | sau |
+|---|---:|---:|---:|---:|
+| Thông minh | 4889 | 666 | 82,0% | 81,8% |
+| Thường | 1176 | 89 | 68,7% | 68,5% |
+
+Không thắng nhiều hơn (chênh trong sai số); đổi để người chơi không thấy máy bỏ bốn kiếm.
+
+**Hàng 4 âm dương ở trận tính giờ** (chủ game 16/12: "nước 4 mana ko tự ăn à", "ở Luyện Ngục chủ yếu mana, kiếm và chưởng"). Hàng 4 ở đó
+không cho thêm lượt nên trước đây bốn âm dương bị bỏ lại cho ba kiếm, tim, đào hay bình mana. Đo mức Thông minh, 4900 trận (49 loại trận) mỗi dòng:
+
+| Cách xếp | Lượt có 4 âm dương | Ăn | Thắng |
+|---|---:|---:|---:|
+| Trước | 12.684 | 26% | 81,8% |
+| Dưới ba kiếm | 9.863 | 66% | 82,0% |
+| **Trên ba kiếm, dưới kiếm lửa và bốn kiếm (đang dùng)** | 8.811 | 81% | 81,8% |
+| Như trên, cả hàng 4 tim, đào | 9.222 | 79% | 80,6% |
+| Dưới ba kiếm, cả hàng 4 tim, đào | 10.299 | 65% | 80,1% |
+| Như hai cách đầu, thêm luật ba âm dương hơn tim, đào | 6.256–6.925 | 64–77% | 80,2–80,4% |
+
+Phần không ăn là tung chưởng (967 lượt) và ăn kiếm (751). Tỉ lệ thắng không đổi; tim, đào, ba âm dương vẫn theo điểm vì ưu tiên chúng thì
+thắng ít hơn.
 
 **Mô phỏng 16/12** (cùng cách đo với [mục dưới](#trận-tính-giờ-và-lượt-thêm), 1500 trận mỗi ô, bộ số ngẫu nhiên mới; "trước" là bản đã có
 mọi luật khác của trang này):
@@ -156,6 +206,37 @@ chưởng: mô phỏng thấy 1,6–2,4 lượt mỗi trận như vậy. Giờ:
 
 Mô phỏng 16/12 (1200 trận mỗi ô, sáu trận khó): 85,1% → 85,3%, lượt uống bình khi đủ nội lực từ 0,03–0,06 mỗi trận về 0, lượt chỉ ăn âm dương còn
 khoảng 0,01. Đặt ngưỡng bình mana 70%: 84,1% → 85,4%. Mức "sắp chết" 0–15 kiếm cho tỉ lệ thắng như nhau, lấy 10 để đỡ tốn bình.
+
+### Luyện Ngục: Farm nhanh
+
+Mục **"Luyện Ngục"** của cửa sổ Tự động (chủ game 16/12), dưới mục Bình máu, mana, chọn một trong hai, dùng cho mọi trận tính giờ (Luyện Ngục,
+Bạch Hổ). Prefs `auto_fast_farm`, `AutoPlayConfig.FastFarm`:
+
+- **"Thông minh: tiết kiệm bình mana"** (mặc định): các luật ở trên, bình mana chỉ uống khi nội lực dưới ngưỡng %.
+- **"Farm nhanh: hết kiếm thì bơm mana, tung chưởng"**: như Thông minh (hạ quái, lúc nguy, 4 kiếm và kiếm lửa, 4 âm dương, kiếm, bình máu), khác ở lúc trên bàn
+  hết kiếm và hàng 4 âm dương (`ScoredAction.EatFirst`):
+  - Thiếu nội lực cho chưởng đánh đang để dành (`ManaPlan` trong các chưởng tích) thì uống bình mana ngay, bỏ qua ngưỡng % và số tối thiểu
+    (`AutoAi.CanPump`). Chỉ khi số bình còn được uống (tối đa mỗi trận, số trong túi) đủ lên tới giá chưởng; không đủ thì theo luật Thông minh.
+  - Đủ nội lực thì tung chưởng, không đi ăn tim, đào (`AutoActions.Choose` với `fast`).
+  - Quái sắp chết thì không uống.
+
+Chọn Farm nhanh thì ô bình mana tự tích; bỏ tích ô đó thì mục này về Thông minh. Số bình theo "tối đa" của bình mana. Dưới mỗi lựa chọn có lời giải
+thích; dưới nữa, cùng mục, là ô [Tự đổi nhẫn Luyện Ngục khi hỏng](auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục).
+
+**Mô phỏng 16/12** (49 loại trận tính giờ, 40 trận mỗi loại, ngưỡng 30%; "máu quái" là phần so với quái khó của bộ thử; số lượt để hạ quái, trong ngoặc là số bình mana
+mỗi trận thắng):
+
+| Máu quái | Thông minh, 3 bình | Farm nhanh, 3 bình | Thông minh, 10 bình | Farm nhanh, 10 bình | Bơm trước cả khi còn kiếm, 10 bình (không dùng) |
+|---|---:|---:|---:|---:|---:|
+| 15% | 13,4 (1,3) | 12,6 (2,4) | 13,4 (1,5) | 12,2 (4,1) | 12,0 (6,3) |
+| 30% | 24,9 (1,7) | 22,9 (2,9) | 24,6 (2,0) | 20,7 (6,4) | 21,0 (8,0) |
+| 60% | 48,8 (1,9) | 46,4 (3,0) | 48,8 (2,5) | 40,6 (8,7) | 41,8 (9,4) |
+| 100% | 75,2 (2,0) | 70,4 (3,0) | 81,8 (3,2) | 71,1 (9,6) | 74,0 (9,8) |
+
+Tỉ lệ thắng hai cách gần như nhau (chênh dưới 1 điểm). Ăn kiếm trước rồi mới bơm thì tốn ít bình hơn mà không chậm hơn, trừ quái rất ít máu.
+
+Đánh quái thường không có lựa chọn này: quái ăn mất kiếm trong lúc mình uống. Thử với nhân vật Lôi ở bảng [Luật của người chơi](#luật-của-người-chơi):
+tối đa 3 bình thắng 64,1% còn 56,4%, 10 bình còn 54,8%.
 
 ### Để dành nội lực cho chưởng mạnh
 
@@ -216,7 +297,7 @@ thương, tăng sát thương. Bản trước tính Hỏa Kiếm Thuật gây 0 
 
 ### Trận tính giờ và lượt thêm
 
-`AiStrategy.For(mức, trận tính giờ, lượt thêm còn lại)`, phần sau một nước chấm ở `AutoAi.Rest`:
+`AiStrategy.For(trận tính giờ, lượt thêm còn lại)`, phần sau một nước chấm ở `AutoAi.Rest`:
 
 - **Còn lượt thêm** (`BattleFlow.TurnsLeft` > 0): đi xong nước này vẫn tới lượt mình, nên không trừ nước đáp của quái mà cộng nước tốt
   nhất kế tiếp; mỗi lượt để dành sau đó đáng 2 kiếm (`BankedTurnSwords`).
@@ -224,7 +305,7 @@ thương, tăng sát thương. Bản trước tính Hỏa Kiếm Thuật gây 0 
   quái sau nước đó (chấm trên bàn trước nước kế, vì chưa biết viên rơi xuống). Trước bỏ qua nước đáp này nên điểm hàng 4 cao hơn thật khi bàn sau đó hở cho quái. Chưởng làm nổ ra lượt thêm tính cùng
   cách (`AutoActions.FireValue`). Mô phỏng hơn 0,1–0,4 điểm, trong sai số.
 - **Trận tính giờ** (`BattleStart.Kind` = 1: Luyện Ngục, Bạch Hổ): quái không đi viên, lượt luôn của mình. Không trừ nước đáp, hàng 4
-  không được thêm gì, chưởng không tính giá nội lực. Mức Thông minh nhìn **hai** nước kế (`AutoAi.BestNextTwo`): mỗi nước đáng thêm 0,7 nước
+  không được thêm gì, chưởng không tính giá nội lực. Máy nhìn **hai** nước kế (`AutoAi.BestNextTwo`): mỗi nước đáng thêm 0,7 nước
   tốt nhất sau nó (`TimedFollow`; `FOLLOW` của Rust là 0,5 và chỉ nhìn một nước). Nước thứ hai chỉ tìm sau 2 nước điểm cao nhất
   (`TimedSecondMoves`): nhìn 3 hay 4 nước thắng như nhau (81,2 / 81,6 / 81,3%) mà chậm hơn 30–60%.
   Bình máu, bình mana theo cùng luật tối thiểu, tối đa.
@@ -323,7 +404,7 @@ thì chưa uống bình: quái chưa tới lượt đánh nên để bình tới
 - Âm dương: nội lực thêm (tối đa tới đầy thanh) quy ra sát thương kỹ năng: × sát thương / giá của kỹ năng đánh lợi nhất trên mỗi nội
   lực (`skill_worth`). Chưa học kỹ năng đánh nào thì âm dương không đáng gì.
 - Đào: sức mạnh thêm (tối đa tới đầy thanh); đầy thanh đáng 3 kiếm.
-- Được đi tiếp: 1 kiếm. Ở Thông minh, nước của mình thay bằng nước tốt nhất sau nó; nước đáp của quái được thêm lượt vẫn tính 1 kiếm
+- Được đi tiếp: 1 kiếm. Nước của mình thay bằng nước tốt nhất sau nó; nước đáp của quái được thêm lượt vẫn tính 1 kiếm
   (như `Strategy::win` giữ `extra_turn`).
 
 Bàn chỉ tính trên các ô đã biết: ô mới rơi xuống là ô trống (`Rules.Settle(b, null)`).
@@ -381,30 +462,26 @@ thay hẳn. HP, nội lực, sức mạnh và giá trị tối đa lấy thật 
 
 ## Cửa sổ Tự động
 
-Mục "Mức tự đánh" nằm ngay dưới danh sách quái: tiêu đề nâu có gạch như các mục 1.2.0, hai ô tích Thường, Thông minh (ảnh
-`unclassified/checkbox-0/1`, chọn một; x = 0 và 140, `HudAutoSpec.Level.ChoiceX`), kèm lời chú xám 3 dòng. Gắn `HudState.Auto.Level`.
-Đây là phần thêm của bản làm lại, không có trong `com.g.b.sqa`. Lịch sử: có từ 03/12, bỏ khỏi cửa sổ trong 727beecd (bố cục đúng 1.2.0),
-đưa lại 04/12 theo người dùng cùng các thay đổi ở [Cửa sổ Tự động theo ý người dùng](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng).
-Mock: `hud-auto-level` (cuộn tới mục này, thấy cả mục Bình máu, mana), `hud-auto-mana` (đã tích bình mana, cuộn xuống đáy).
+Không có chỗ chọn mức (bỏ 16/12, [Một mức](#một-mức-thông-minh)). Mock: `hud-auto-skill` (cuộn tới mục Chưởng, thấy cả mục Bình máu, mana),
+`hud-auto-mana` (đã tích bình mana, cuộn xuống đáy).
 
-Mục **"Chưởng tự đánh dùng"** (06/12 "Chưởng ưu tiên" chọn một; tích nhiều từ 11/12) nằm dưới Mức tự đánh, dựng như dải kỹ năng của 1.2.0 (`HudAutoSpec.Skill`): tiêu đề, gợi ý hai dòng,
+Mục **"Chưởng tự đánh dùng"** (06/12 "Chưởng ưu tiên" chọn một; tích nhiều từ 11/12) nằm ngay dưới danh sách quái, dựng như dải kỹ năng của 1.2.0 (`HudAutoSpec.Skill`): tiêu đề, gợi ý hai dòng,
 dải icon các kỹ năng đã học (icon 42 bước 52, ô ở `skill` + hệ như tab Kỹ năng, ô tích 24 giữa dưới icon cách 4; 9 icon vừa rộng 460),
 dòng "Đã chọn: …, cần N thành nội lực." (một chưởng), "Đã chọn N chưởng: tự đánh chỉ dùng các chưởng này." (nhiều) hay "Chưa chọn: tự
 đánh tự cân mọi chưởng đã học.". Tích nhiều được, chạm lại thì bỏ (`AutoState.PickSkill`, danh sách giữ thứ tự đã học); ghi thẳng vào
 `AutoPlayConfig.Skills` (lưu cùng cài đặt của bản đồ khi Bắt đầu, `AutoSettings`: ô kỹ năng là các mã cách dấu phẩy, −1 khi không tích;
-chuỗi cũ một mã đọc như danh sách một phần tử). Chưa học kỹ năng nào thì chữ "Chưa học kỹ năng nào." và bỏ tích hết. Cột dọc mở hết có kỹ năng cao 980 (`HudAutoSpec.Portrait.ContentH`), hơn stage dọc 1068: cửa sổ cao
-hết stage, mở hết còn cuộn 36.
+chuỗi cũ một mã đọc như danh sách một phần tử). Chưa học kỹ năng nào thì chữ "Chưa học kỹ năng nào." và bỏ tích hết. Màn dọc: cửa sổ cao gần
+hết stage 1068 (`HudAutoSpec.Portrait.ContentH`), lúc chưa mở thêm ô nào thì gần như thấy cả cột (988).
 
-Lựa chọn lưu ở `AutoPlay.Settings.Level`, giống các ô tự động khác (bình máu, thứ tự ăn quân): **chỉ trong phiên chơi**, chưa lưu
-qua lần mở game sau. Ô bình mana và số bình mỗi trận thì lưu prefs (`auto_mp_potion`, `auto_mp_pct`, `auto_hp_min`, `auto_hp_max`, `auto_mp_min`,
-`auto_mp_max`) và đưa vào `AutoPlay.Settings` (`MpPotion`, `MpPotionPct`, `PotionMin`, `PotionMax`, `MpPotionMin`, `MpPotionMax`;
+Ô bình mana và số bình mỗi trận thì lưu prefs (`auto_mp_potion`, `auto_mp_pct`, `auto_hp_min`, `auto_hp_max`, `auto_mp_min`,
+`auto_mp_max`, `auto_fast_farm`) và đưa vào `AutoPlay.Settings` (`MpPotion`, `MpPotionPct`, `PotionMin`, `PotionMax`, `MpPotionMin`, `MpPotionMax`, `FastFarm`;
 `HudPrefs.ApplyPotions`) khi tích, khi Bắt đầu và lúc vào trận (`BattleController`, cùng lúc đặt `AutoAi.Tree`). `BattleFlow` đọc cùng
 `AutoPlay.Settings` ở cả Offline lẫn Online.
 
 ## Mô phỏng
 
-Test `AutoAiTests.Simulated_win_rates_rise_with_the_level` đánh trận Offline không giao diện (`Tests/EditMode/AutoAiSim.cs`, gọi đúng
-`AutoAi.Decide` như `BattleFlow`), cùng bộ hạt giống cho cả hai mức; quái chọn nước theo `mob_ai`, dùng kỹ năng nửa số lần khi đủ nội lực.
+Test `AutoAiTests.Simulated_win_rate_is_far_above_random_play` đánh trận Offline không giao diện (`Tests/EditMode/AutoAiSim.cs`, gọi đúng
+`AutoAi.Decide` như `BattleFlow`), cùng bộ hạt giống cho tự đánh và tự chơi cũ; quái chọn nước theo `mob_ai`, dùng kỹ năng nửa số lần khi đủ nội lực.
 Nhân vật 130 HP của bản Offline, hệ Hỏa, đã học Hỏa Cầu cấp 4, Hỏa Kiếm cấp 2, Liệt Hỏa Chi Kiếm cấp 1, Thiên Hỏa Kích cấp 1
 (`OfflineBattleSpec.Learned`); túi 4 Hoàn Linh Dược, 2 Kim Đan Dược; bình máu và bình mana bật, ngưỡng 30%. "Ngẫu nhiên" là tự chơi
 cũ.
@@ -415,8 +492,8 @@ cũ.
 | 1000 HP | 200 | 0% | 87,5% | 90,0% |
 
 (Unity Editor 2022.3, 04/12 sau khi port `best_action` và thêm bình máu lúc nguy hiểm; ngay sau khi port, trước luật đó: 84,5% / 86,5%. Trước đó, 03/12: Thường một nước 99,2% / 67,5%, Siêu cấp 100% / 86,0%; nên
-Thường mới thắng quái dai hơn hẳn Thường cũ, Thông minh ngang Siêu cấp cũ. Test đòi Thường hơn tự chơi cũ ít nhất 30 điểm và Thông minh
-≥ Thường trừ nhiễu hai trận: ở quái 350 HP hai mức cùng gần 100%.)
+Thường mới thắng quái dai hơn hẳn Thường cũ, Thông minh ngang Siêu cấp cũ. Test đòi tự đánh hơn tự chơi cũ
+ít nhất 30 điểm.)
 
 Thời gian tính một lượt (Unity Editor, Mac): trung bình khoảng 1 ms, lâu nhất khoảng 6–12 ms (lượt có nhiều kỹ năng đủ nội lực). `PlayAuto`
 chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không chạy mỗi tick.
@@ -428,8 +505,8 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
 - `games/Assets/Games/Core/Ai/AutoActions.cs`: `best_action`, `skill_score`, `skill_effect`, `destroy_patterns`, mulberry32.
 - `games/Assets/Games/Core/Ai/ManaPlan.cs`: chưởng để dành nội lực; `AiMemory.cs`: những gì nhớ qua các trận.
 - `games/Assets/Games/Core/Ai/AutoAiSpec.cs`: hằng số (`Actions`: của `battle_actions.rs`), giá trị ban đầu, trọng số `mob_ai`.
-- `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`Level`, `PieceOrder`, `MpPotion`, `MpPotionPct`),
-  `AutoPlaySpec.cs` (mức `Levels`, thứ tự quân mặc định).
+- `games/Assets/Games/Core/Battle/Rules/BattleFlow.cs` (`PlayAuto`, `Observe` trước `ApplyUnits`), `AutoPlay.cs` (`PieceOrder`, `MpPotion`, `MpPotionPct`),
+  `AutoPlaySpec.cs` (số bình, thứ tự quân mặc định).
 - `games/Assets/Games/Core/Battle/Net/BattleWireMapper.cs` (`MobSkills`: kỹ năng của quái Online), `Runtime/UI/Screens/Battle/BattleController.cs`
   (tạo `AutoAi` cho trận, `AutoAi.Tree`, ô bình mana, `Meet`).
 - Test: `games/Assets/Games/Tests/EditMode/AutoAiTests.cs`, `AutoAiSim.cs`; Online: `NetAutoTests.cs` (cần `GAME_SERVER_URI` và cổng
@@ -441,6 +518,5 @@ chạy một lần mỗi lượt của mình (khi `AutoDelay` về 0), không ch
   Hoàn Linh Dược, 5 Kim Đan Dược, đánh Kẻ Quấy Phá (cấp 20, 526 HP) hai trận liền mỗi mức: không lần nào server từ chối, bàn client đúng
   CRC server mọi lượt, dùng Hỏa Cầu, bình mana, bình máu lúc nguy hiểm; thắng 5 / 7 trận (nhân vật không mặc đồ).
 - Quái khai `skills` riêng trong world.toml (khác hệ) thì client đoán sai kỹ năng của nó.
-- Lựa chọn mức chưa lưu qua lần mở game sau (như các ô tự động khác).
 - "Ưu tiên ăn hàng 4, 5" và "HP thấp thì ưu tiên ăn tim" vẫn chưa có tác dụng.
 - G4 (thuật toán `sqi` của game gốc) vẫn chưa gỡ.
