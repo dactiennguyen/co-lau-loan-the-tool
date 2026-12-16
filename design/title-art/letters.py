@@ -3,16 +3,22 @@
 line(text, height, colour, width=None) -> (picture, mask of the letter faces), both at S times the sheet size.
 Look read off 9264, 9288, 9291: fat rounded letters, three-tone gradient, darker foot, white gloss on the upper left, thick dark outline.
 """
+import unicodedata
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 from pathlib import Path
 FONT = str(Path(__file__).resolve().parents[2] / 'games/Assets/GameAssets/fonts/ttf/barmene_bold.ttf')
 S = 8
+OUTLINE = 4.2
 # top, middle, bottom of the face, foot (bevel), outline
 COLOURS = {
     'lua': ('ffd23a', 'ff7a1a', 'e81e14', '8e0a0a', '2c0606'), 'camvang': ('fff0a0', 'ffc22a', 'f08a10', '9a4406', '2c0f04'),
     'vang': ('fff6a8', 'ffd42a', 'f3a00c', 'a35a04', '2e1503'), 'bacxanh': ('ffffff', 'cfe6ff', '7fb2f0', '2f5fa8', '0a1838'),
     'tim': ('f3dcff', 'c07bff', '7a2fe0', '4a128f', '1c0736'), 'nong': ('ffffff', 'fff6b0', 'ffcf3a', 'ff8a14', '5c1404'),
+    'do': ('ffb08a', 'f23a2a', 'b80d12', '6e0510', '2a0408'), 'ngoc': ('d8ffe0', '35d98a', '0a9a63', '04603f', '04261c'),
+    'bang': ('ffffff', 'c4f1ff', '52bdf5', '1c6fc4', '08204a'), 'la': ('e8ff9a', '6fd32c', '1f8f24', '0c5a1c', '08250c'),
+    'xuong': ('fffdf0', 'f5e2b4', 'd0a868', '86592a', '2b1609'), 'thep': ('f4f8ff', 'a9bbd6', '5f7699', '33435f', '111a2c'),
+    'trang': ('ffffff', 'ffffff', 'e6f6ff', 'a9d6ff', '0a1838'), 'dat': ('fff3b0', 'ffcf3a', 'd98a12', '8a4e06', '2c1604'),
     'xanh': ('a8ecff', '3fb4ff', '1668e6', '0b3590', '08122e')}
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
@@ -35,11 +41,37 @@ def shrink(m, r):
     return Image.fromarray(np.uint8(np.clip(d - r * S + .5, 0, 1) * 255))
 
 
+HORN = '\u031b'
+plain = lambda ch: unicodedata.normalize('NFC', unicodedata.normalize('NFD', ch).replace(HORN, ''))
+horned = lambda ch: HORN in unicodedata.normalize('NFD', ch)
+
+
+def horn(font, ch, size, at, height, weight):
+    """The horn of Ư and Ơ, too thin in the font to survive the rounding: drawn bigger, at the upper right of the fat letter."""
+    from scipy import ndimage as nd
+    low = 'Ư' if unicodedata.normalize('NFD', ch)[0] in 'Uu' else 'Ơ'
+    two = []
+    for c in (low, plain(low)):
+        m = Image.new('L', size)
+        ImageDraw.Draw(m).text(at, c, font=font, fill=255)
+        two.append(np.asarray(m) > 127)
+    h = two[0] & ~nd.binary_dilation(two[1], iterations=2)
+    lab, n = nd.label(h)
+    h = lab == 1 + int(np.argmax(nd.sum(h, lab, range(1, n + 1))))
+    y, x = np.nonzero(h)
+    k = 1.55
+    part = Image.fromarray(np.uint8(h[y.min():y.max() + 1, x.min():x.max() + 1]) * 255)
+    part = part.resize((round(part.width * k), round(part.height * k * .92)), Image.LANCZOS)
+    out = Image.new('L', size)
+    out.paste(part, (round(x.min() + weight * .55), round(y.max() + weight * .6 - part.height)))
+    return grow(out, weight / S * .62)
+
+
 def glyph(font, ch, size, at, height, weight):
     """One fat letter with rounded corners; its accents move away from the body so they stay readable at game size."""
     from scipy import ndimage as nd
     g = Image.new('L', size)
-    ImageDraw.Draw(g).text(at, ch, font=font, fill=255)
+    ImageDraw.Draw(g).text(at, plain(ch), font=font, fill=255)
     lab, n = nd.label(np.asarray(g) > 127)
     if not n:
         return g
@@ -58,7 +90,7 @@ def glyph(font, ch, size, at, height, weight):
             move = .10 * step if ys[i] > ys[body] else -(.105 + .06 * above.index(i)) * step
             part = ImageChops.offset(grow(part, weight / S * 1.1), 0, round(move))
         out = ImageChops.lighter(out, part)
-    return out
+    return ImageChops.lighter(out, horn(font, ch, size, at, height, weight)) if horned(ch) else out
 
 
 def GAPS(glyphs, font):
@@ -67,7 +99,7 @@ def GAPS(glyphs, font):
     return [(a[1], b[0]) for a, b in zip(ink, ink[1:])]
 
 
-def line(text, height, colour, width=None, outline=4.2, fat=0.045):
+def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
     """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included)."""
     probe = ImageFont.truetype(FONT, 400)
     cap = probe.getbbox('H')
@@ -77,8 +109,8 @@ def line(text, height, colour, width=None, outline=4.2, fat=0.045):
     x, glyphs = 0, []
     for ch in text:                                          # letters set one by one with a little more room for the fat edge
         glyphs.append((ch, x))
-        x += font.getlength(ch) + (weight * 1.5 if ch != ' ' else 0)
-    pad = round((outline + 2) * S)
+        x += font.getlength(ch) + (weight * 1.5 if ch != ' ' else 0) + (weight * 2.6 if horned(ch) else 0)
+    pad = round((outline + 2) * S) + 2 * weight              # T, V and Đ reach out to the left
     up = round(height * S * .75)                             # accents
     down = round(height * S * .45)
     base = font.getbbox('H')

@@ -112,6 +112,4 @@ def build():
 
 
 if __name__ == '__main__':
-    t = build()
-    (H / 'out/sheet').mkdir(parents=True, exist_ok=True)
-    print('cỡ tấm, mảnh, bước:', *t.save(H / 'out/sheet', 9400), '| ra ngoài khung:', t.outside())
+    run(build(), 'Chúa Tể Luyện Ngục', 9400)

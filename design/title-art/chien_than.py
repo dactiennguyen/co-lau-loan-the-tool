@@ -145,10 +145,9 @@ def build():
             at = 138 / 2 - 14 + pull
             mid += [(tips[k - 39], CX + sg * (36 + ux * at), 70 + uy * at + shake) for sg in (1, -1)]
         t.tick(*back, *mid, *front)
+    t.headroom(8)                                            # the plume jumps above the frame it stands in
     return t
 
 
 if __name__ == '__main__':
-    t = build()
-    t.headroom(8)                                            # the plume jumps above the frame it stands in
-    print('cỡ tấm, mảnh, bước:', *t.save(H / 'out/sheet', 9401), '| ra ngoài khung:', t.outside())
+    run(build(), 'Chiến Thần Bất Bại', 9401)
