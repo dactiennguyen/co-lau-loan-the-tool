@@ -266,8 +266,9 @@ hết trận là thôi, không đi tìm quái, không bật, tắt hay đổi g�
 - Máy đang đánh hộ thì thanh tự động hiện vòng loading và "Đang đánh hộ, hết trận sẽ dừng", không có nút (dừng bằng "Tự chơi"); tự động
   ngoài bản đồ đang tạm dừng thì chữ này tạm thay "Tạm dừng | Tiếp tục".
 - Có ở mọi trận quái, kể cả boss bản đồ, ải phỉ tướng và boss thế giới (trận tính giờ).
-- Không gửi gói nào, server không phải sửa và ghi trận này là trận tay. Nhịp server đo tính cả hoạt cảnh lượt quái (`Fight::ready` →
-  `acted`), dài ngắn khác nhau từng lượt, nên khó rơi vào luật "đều như máy" (độ lệch dưới 25 ms ở từ 10 trận).
+- Không gửi gói nào, server không phải sửa và ghi trận này là trận tay. Trận tính giờ (Luyện Ngục, boss thế giới) không có lượt quái xen
+  giữa nên máy đi đều khoảng 3,56 s mỗi nước, dễ rơi vào luật "đều như máy" (độ lệch dưới 25 ms ở từ 10 trận): mỗi nước chờ thêm
+  ngẫu nhiên tới 0,4 s (`BattleFlowSpec.Auto.AssistSpreadMs`), cả khi bấm Tiếp tục giữa trận. Tự động ngoài bản đồ giữ nhịp cố định.
 - Thiếu cấp hay hết giờ tự động: báo lời, vẫn đánh tay.
 
 ### Tiếp tục giữa trận

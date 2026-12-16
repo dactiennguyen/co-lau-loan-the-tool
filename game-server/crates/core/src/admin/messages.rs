@@ -196,11 +196,11 @@ pub enum AdminError {
         item: String,
         max: u64,
     },
-    /// Chỉ cải trang có hạn dùng (docs/rules/items.md#hạn-cải-trang).
     /// Cải trang đang đếm hạn hay đã hết hạn: mở khoá thì bán lại được.
     TermKeepsLock {
         item: String,
     },
+    /// Chỉ cải trang có hạn dùng (docs/rules/items.md#hạn-cải-trang).
     NoTerm {
         item: String,
     },

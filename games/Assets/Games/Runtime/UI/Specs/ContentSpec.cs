@@ -17,9 +17,9 @@ namespace Games.UI.Specs
 
         /// <summary>
         /// Đời dữ liệu. App chỉ đọc dữ liệu cùng đời: đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi tên trường, bỏ trường
-        /// đang dùng) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
+        /// đang dùng, bỏ hay thêm tấm mà app cũ sẽ vẽ sai) thì tăng số này, CI đăng dữ liệu sang chỗ mới và app cũ vẫn đọc chỗ cũ.
         /// </summary>
-        public const string Generation = "g3"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache; g3 (14/12): BattleArt bỏ bốn nền bkplay*
+        public const string Generation = "g4"; // g2: gói mã hoá (ContentCrypto), app tự tải vào ContentCache; g3 (14/12): BattleArt bỏ bốn nền bkplay*; g4 (16/12): bỏ danh hiệu gốc 9288–9291, thêm cải trang (app cũ vẽ cải trang như áo)
 
         /// <summary>
         /// Chỗ để dữ liệu: mỗi nền tảng một release <c>assets-&lt;nền tảng&gt;-&lt;đời&gt;</c> trong repo tải game.

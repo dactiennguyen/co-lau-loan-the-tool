@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::data::Catalog;
+use crate::items::BAG_CAPACITY;
 use crate::lucky::{by_need, next_event_id, rows_problems, EventState, Milestone};
 use crate::wallet::Currency;
 
@@ -150,28 +151,53 @@ impl SpendRules {
         &self.closed[..self.closed.len().saturating_sub(CLOSED_KEPT)]
     }
 
-    /// Các đợt đã hết lúc `now` mà quà chưa nhận phải trả qua thư: các đợt đã đóng, và đợt hiện tại khi đã qua giờ kết thúc.
-    pub fn over(&self, now: u64) -> Vec<(u64, &[Milestone])> {
-        let ended = self.event_state(now) == EventState::Ended;
+    /// Bảng mốc chốt của đợt đang đặt giờ, khi đợt đã hết mà quản trị còn sửa (`carry`).
+    fn frozen(&self) -> Option<&ClosedEvent> {
+        let key = self.event_key();
         self.closed
             .iter()
-            .filter(|c| self.event_start == 0 || c.event_id != self.event_key())
+            .find(|c| self.event_start > 0 && c.event_id == key)
+    }
+
+    /// Các đợt đã hết lúc `now` mà quà chưa nhận phải trả qua thư: các đợt đã đóng, và đợt hiện tại khi đã qua giờ kết
+    /// thúc (theo bảng mốc chốt nếu có).
+    pub fn over(&self, now: u64) -> Vec<(u64, &[Milestone])> {
+        let ended = self.event_state(now) == EventState::Ended && self.frozen().is_none();
+        self.closed
+            .iter()
             .map(|c| (c.event_id, c.milestones.as_slice()))
             .chain(ended.then(|| (self.event_key(), self.milestones.as_slice())))
             .collect()
+    }
+
+    /// Đợt để thống kê và các mốc của nó: đợt đang đặt giờ (bảng mốc chốt nếu có), không có thì đợt đóng gần nhất.
+    pub fn latest(&self) -> Option<(u64, &[Milestone])> {
+        if let Some(c) = self.frozen() {
+            return Some((c.event_id, &c.milestones));
+        }
+        if self.events_on() {
+            return Some((self.event_key(), &self.milestones));
+        }
+        self.closed.last().map(|c| (c.event_id, &c.milestones[..]))
     }
 }
 
 /// Lưu `spend_event` từ trang quản trị lúc `now`: đặt `event_id`, `milestone_seq`, `closed` của bản mới `next` theo bản đang
 /// chạy `cur`, bất kể bản gửi lên ghi gì. Mã đợt như Lật hình (`lucky::carry`), khác một điểm: bỏ đợt (xoá giờ) là đóng đợt
 /// luôn, các mốc lúc đó vào `closed` để server trả quà chưa nhận; đặt lại giờ sau đó là đợt mới.
+/// Đợt đã hết mà còn giữ giờ thì cũng chốt các mốc vào `closed`: quản trị thay mốc cho đợt sau trước khi đổi giờ không làm
+/// người đợt cũ nhận thêm hay mất quà. Kéo dài đợt đó thì bỏ bản chốt, các mốc lại sửa được như đợt đang chạy.
 pub fn carry(cur: &SpendRules, next: &mut SpendRules, now: u64) {
     next.milestone_seq = cur.top_milestone_id().max(next.top_milestone_id());
     let running = (cur.event_start, cur.event_end, cur.event_key());
     next.event_id = next_event_id(running, next.event_start, now);
     next.closed = cur.closed.clone();
-    let dropped = next.event_start == 0 || next.event_id != cur.event_key();
-    if cur.events_on() && dropped && !next.closed.iter().any(|c| c.event_id == cur.event_key()) {
+    let same = next.event_start > 0 && next.event_id == cur.event_key();
+    if same && now < next.event_end {
+        next.closed.retain(|c| c.event_id != next.event_id);
+        return;
+    }
+    if cur.events_on() && !next.closed.iter().any(|c| c.event_id == cur.event_key()) {
         next.closed.push(ClosedEvent {
             event_id: cur.event_key(),
             milestones: cur.milestones.clone(),
@@ -181,7 +207,8 @@ pub fn carry(cur: &SpendRules, next: &mut SpendRules, now: u64) {
 
 /// Cảnh báo (không chặn) khi lưu lúc `now`, sau `carry`:
 /// - bỏ đợt chưa hết: đợt đóng ngay, quà chưa nhận gửi qua thư;
-/// - bỏ một mốc của đợt đang diễn ra: ai đã đạt mà chưa nhận sẽ mất quà mốc đó;
+/// - bỏ một mốc của đợt đang diễn ra: ai đã đạt mà chưa nhận sẽ mất quà mốc đó, thêm lại là mốc mới;
+/// - sửa mốc của đợt đã hết: người đợt đó vẫn nhận theo bảng mốc cũ;
 /// - quà có Ken: người chơi tiêu tiếp Ken đó để lên mốc sau;
 /// - không việc nào được tính.
 pub fn save_warnings(cur: &SpendRules, next: &SpendRules, now: u64) -> Vec<String> {
@@ -192,14 +219,24 @@ pub fn save_warnings(cur: &SpendRules, next: &SpendRules, now: u64) -> Vec<Strin
             "Bỏ đợt đang diễn ra là kết thúc sớm: quà đã đạt mà chưa nhận được gửi qua thư, đặt giờ lại sau đó là đợt mới (đếm lại từ 0)"
                 .to_string(),
         );
-    } else if running && next.event_key() == cur.event_key() {
+    } else if cur.event_state(now) == EventState::Ended
+        && next.event_start > 0
+        && next.event_key() == cur.event_key()
+        && next.event_end <= now
+        && next.milestones != cur.milestones
+    {
+        out.push(
+            "Đợt này đã hết: người chơi của đợt vẫn nhận quà theo bảng mốc cũ, mốc vừa sửa chỉ dùng khi đặt giờ đợt mới"
+                .to_string(),
+        );
+    } else if running && now < next.event_end && next.event_key() == cur.event_key() {
         out.extend(
             cur.milestones_by_need()
                 .into_iter()
                 .filter(|m| !next.milestones.iter().any(|n| n.id == m.id))
                 .map(|m| {
                     format!(
-                        "Bỏ mốc {} Ken khi đợt đang diễn ra: ai đã đạt mà chưa bấm Nhận sẽ mất quà mốc này",
+                        "Bỏ mốc {} Ken khi đợt đang diễn ra: ai đã đạt mà chưa bấm Nhận sẽ mất quà mốc này; thêm lại sau đó là mốc mới, ai đã nhận được nhận lần nữa",
                         m.need
                     )
                 }),
@@ -239,4 +276,19 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!("spend_event: milestone_seq tối đa {ID_MAX}"));
     }
     rows_problems(cat, "spend_event", &r.milestones, MONEY_MAX, out);
+    // Quà một mốc trao cả hoặc không gì: cần nhiều ô hơn cả túi thì không bao giờ nhận được.
+    for m in &r.milestones {
+        let slots: u32 = m
+            .items
+            .iter()
+            .filter(|i| Currency::of_item(i.item).is_none())
+            .map(|i| i.qty.div_ceil(cat.stack(i.item).max(1) as u32))
+            .fold(0, u32::saturating_add);
+        if slots > BAG_CAPACITY as u32 {
+            out.push(format!(
+                "spend_event: mốc {}: quà cần {slots} ô, túi chỉ có {BAG_CAPACITY} ô",
+                m.id
+            ));
+        }
+    }
 }

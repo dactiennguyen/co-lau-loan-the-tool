@@ -523,6 +523,8 @@ where
     let held = conn.held.take();
     let mut now_held = None;
     let mut from_level = 0;
+    // Thư quà đợt cũ mà `spend::count` vừa trả: báo ngay, như lần quét `tasks::spend`.
+    let mut spend_mails: Vec<String> = Vec::new();
     let r = shared
         .store
         .update_player(
@@ -549,6 +551,7 @@ where
                     // Mốc tiêu Ken: Ken vừa trừ ở việc được tính, cùng transaction (docs/rules/spend.md#đếm). Cấu hình đọc
                     // lại dưới khoá nhân vật: bản lấy trước khi chờ khoá có thể là đợt cũ, đếm theo nó sẽ xoá số của đợt mới.
                     let spent = before.character.luong.saturating_sub(p.character.luong);
+                    let queued = p.outbox.len();
                     game_core::spend::count(
                         &shared.cat(),
                         p,
@@ -557,6 +560,8 @@ where
                         spent,
                         crate::text::translate(),
                     );
+                    let paid = p.outbox.iter().skip(queued);
+                    spend_mails = paid.filter_map(|q| q.mail.key.clone()).collect();
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
                     // Lên cấp giữa bước "Đạt cấp N": quái gợi ý có thể đổi, gửi lại đích (docs/rules/quests.md#bước-đạt-cấp).
@@ -604,6 +609,7 @@ where
     presence::update(shared, conn, Some(c.level), Some(look), Some(hp));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::spend::seen(conn, &p);
+    crate::tasks::spend::notify(shared, id, &spend_mails).await;
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
     crate::handlers::titles::seen(conn, &p);
     if let Some(e) = refused {

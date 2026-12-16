@@ -12,11 +12,13 @@ namespace Games.Core.Battle.Rules
         const int NoResult = int.MinValue;
 
         readonly IBattleAdvisor _advisor;
+        readonly Random _rng;
         int _resultTick = NoResult;
 
-        public AutoDriver(IBattleAdvisor advisor, AutoPlayConfig config)
+        public AutoDriver(IBattleAdvisor advisor, AutoPlayConfig config, Random? rng = null)
         {
             _advisor = advisor;
+            _rng = rng ?? new Random();
             Config = config;
         }
 
@@ -27,6 +29,8 @@ namespace Games.Core.Battle.Rules
         /// <summary>Đã tắt tự đánh cho riêng trận này (docs/app/battle-screen.md#nút-trong-trận-comgtsqad).</summary>
         public bool Stopped { get; set; }
         public bool Active => On && !Stopped;
+        /// <summary>Máy đang đánh nốt một trận tay: nhịp có phần ngẫu nhiên (<see cref="BattleFlowSpec.Auto.AssistSpreadMs"/>).</summary>
+        public bool Assisting { get; set; }
         /// <summary>Số tick còn tới lúc chọn nước; 0 là không chờ.</summary>
         public int Delay { get; set; }
         /// <summary>Máy chủ vừa từ chối lần chọn trước trong lượt này: không thử lại kỹ năng, bình.</summary>
@@ -41,12 +45,13 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-skills.md#nhịp-tự-chơi
         /// <summary>Số tick chờ trước khi chọn nước: <see cref="BattleFlowSpec.Auto.MoveMs"/> kể từ lúc bàn nhận nước (rơi xong, hiện xong
         /// chữ lượt), không sớm hơn mốc của game gốc sau gói kết quả đổi viên trước (<c>sqa.a7</c>). Game gốc 700 + ngẫu nhiên 0…700;
-        /// bản làm lại cố định.</summary>
+        /// bản làm lại cố định, trừ lúc đánh nốt trận tay (<see cref="Assisting"/>).</summary>
         public int NextWait(int now)
         {
             int ticks = Ceil(BattleFlowSpec.Auto.MoveMs);
             if (_resultTick != NoResult)
                 ticks = Math.Max(ticks, _resultTick + Ceil(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - now);
+            if (Assisting) ticks += _rng.Next(Ceil(BattleFlowSpec.Auto.AssistSpreadMs) + 1);
             return Math.Max(1, ticks);
         }
 

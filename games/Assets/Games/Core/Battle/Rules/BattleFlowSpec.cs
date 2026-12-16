@@ -96,6 +96,10 @@ namespace Games.Core.Battle.Rules
         {
             public const int MoveMs = 1000;
             public const int AfterResultMs = 150, GapMs = 2500;
+            /// <summary>Máy đánh nốt một trận tay (Đánh hộ, Tiếp tục giữa trận): mỗi nước chờ thêm ngẫu nhiên tới bấy nhiêu. Server ghi trận
+            /// này là trận tay, trận tính giờ lại không có lượt quái xen giữa: nhịp đều tăm tắp thì bị cảnh báo nhầm là dùng tool.</summary>
+            // docs/app/auto-fight-original.md#đánh-hộ
+            public const int AssistSpreadMs = 400;
             /// <summary>Nước đổi viên của tự chơi: con trỏ xanh ngọc lướt tới ô nguồn rồi chờ bấy nhiêu tick mới tráo, như nước quái
             /// (<see cref="Mob.GlidePause"/>). Khác game gốc có chủ ý (người dùng 07/12): <c>sqma.q14</c> chọn ô rồi tráo ngay trong cùng
             /// lời gọi nên không thấy con trỏ.</summary>

@@ -27,8 +27,9 @@ Luật thuần ở `crates/core/src/spend/`, gói ở `crates/server/src/packets
 Quà đã đạt mà chưa nhận được gửi vào Hòm thư, mỗi mốc một thư Hệ Thống "Quà tiêu: mốc N Ken", không hết hạn.
 
 - `tasks::spend` quét mỗi 30 giây (`storage::spend_owed` tìm người còn quà, cả người không online); mỗi nhân vật một transaction: đọc lại số đã tiêu và cấu hình dưới khoá (đợt vừa được kéo dài thì không gửi sớm), đánh dấu đã nhận và thêm thư. Khoá thư `spend:<mã đợt>:<id mốc>` chống trùng thêm một lớp.
-- Người tiêu Ken ở đợt mới trước khi được quét tới: `count` trả quà đợt cũ trước rồi mới đếm đợt mới từ 0.
+- Người tiêu Ken ở đợt mới trước khi được quét tới: `count` trả quà đợt cũ trước (báo thư mới ngay) rồi mới đếm đợt mới từ 0.
 - Đợt bị bỏ (xoá giờ) hay bị thay bằng đợt mới vẫn trả đủ: lúc lưu, server chép các mốc của đợt đó vào `closed`. Luôn giữ 5 đợt gần nhất; đợt cũ hơn chỉ bỏ khi không còn ai chờ quà (`drop_paid_events` ở `crates/admin/src/config.rs`).
+- Đợt đã hết mà vẫn giữ giờ: lần lưu đầu tiên chốt bảng mốc lúc đó vào `closed`, quà trả theo bản chốt. Thay mốc cho đợt sau rồi mới đổi giờ thì người đợt cũ không nhận thêm, cũng không mất quà. Kéo dài đợt đó thì bản chốt bị bỏ, đợt chạy tiếp với các mốc đang lưu.
 
 ## Cấu hình
 
@@ -50,9 +51,9 @@ need = 120                    # số Ken, 1–1.000.000, các mốc khác nhau
 items = [{ item = 41, qty = 35000 }, { item = 417, qty = 3, locked = true }]
 ```
 
-Món thường tối đa 999 cái, tiền tối đa 100.000.000, `id` từ 1 (0 là "mọi mốc" trong gói SpendClaim). `event_id`, `milestone_seq`, `closed` do server đặt mỗi lần lưu (`spend::carry`), bản gửi lên ghi gì cũng bỏ qua. Mã đợt cùng luật với [Lật hình](lucky.md#mã-đợt-và-mã-mốc): sửa giờ, mốc, quà khi đợt chưa hết là **cùng đợt**, người chơi giữ số đã tiêu và mốc đã nhận; giờ mới sau khi đợt cũ hết là đợt mới. Khác Lật hình một điểm: xoá giờ là **đóng đợt ngay**, quà chưa nhận đi qua thư, đặt giờ lại là đợt mới.
+Món thường tối đa 999 cái, tiền tối đa 100.000.000, quà một mốc không cần nhiều ô hơn cả túi, `id` từ 1 (0 là "mọi mốc" trong gói SpendClaim). `event_id`, `milestone_seq`, `closed` do server đặt mỗi lần lưu (`spend::carry`), bản gửi lên ghi gì cũng bỏ qua. Mã đợt cùng luật với [Lật hình](lucky.md#mã-đợt-và-mã-mốc): sửa giờ, mốc, quà khi đợt chưa hết là **cùng đợt**, người chơi giữ số đã tiêu và mốc đã nhận; giờ mới sau khi đợt cũ hết là đợt mới. Khác Lật hình một điểm: xoá giờ là **đóng đợt ngay**, quà chưa nhận đi qua thư, đặt giờ lại là đợt mới.
 
-Cảnh báo khi lưu (không chặn): bỏ đợt đang chạy; bỏ một mốc của đợt đang chạy (ai đạt mà chưa nhận sẽ mất quà mốc đó); quà có Ken (tiêu tiếp để lên mốc sau); không việc nào được tính.
+Cảnh báo khi lưu (không chặn): bỏ đợt đang chạy; bỏ một mốc của đợt đang chạy (ai đạt mà chưa nhận sẽ mất quà mốc đó, thêm lại là mốc mới nên ai đã nhận được nhận lần nữa); sửa mốc của đợt đã hết; quà có Ken (tiêu tiếp để lên mốc sau); không việc nào được tính.
 
 ## Gói
 

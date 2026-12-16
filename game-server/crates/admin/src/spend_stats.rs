@@ -59,13 +59,7 @@ pub(crate) struct SpendStatsOut {
 pub(crate) async fn stats(State(a): State<Admin>) -> ApiResult<SpendStatsOut> {
     let cat = a.shared.cat();
     let r = &cat.spend_event;
-    let (event_id, rows): (u64, &[Milestone]) = if r.events_on() {
-        (r.event_key(), &r.milestones)
-    } else if let Some(c) = r.closed.last() {
-        (c.event_id, &c.milestones)
-    } else {
-        (0, &[])
-    };
+    let (event_id, rows): (u64, &[Milestone]) = r.latest().unwrap_or((0, &[]));
     let mut rows: Vec<&Milestone> = rows.iter().collect();
     rows.sort_by_key(|m| m.need);
     let needs: Vec<SpendNeed> = rows.iter().map(|m| (m.id, m.need as u64)).collect();

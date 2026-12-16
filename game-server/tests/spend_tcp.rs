@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use common::*;
 use game_core::data::{Catalog, Start};
 use game_core::lucky::{Milestone, MilestoneItem};
-use game_core::spend::SpendRules;
+use game_core::spend::{ClosedEvent, SpendRules};
 use game_protocol::{c2s, s2c, Frame};
 use game_server::client;
 use game_server::client::spend as sc;
@@ -199,6 +199,43 @@ async fn no_event_means_no_packet() {
         ["Đợt quà tiêu đã kết thúc, quà chưa nhận sẽ gửi vào Hòm thư"]
     );
     assert_eq!(find(&got, s2c::SPEND_INFO), [0]);
+}
+
+/// Tiêu Ken ở đợt mới trước khi server kịp quét: thư quà đợt cũ tới ngay, không chờ đăng nhập lại.
+#[tokio::test]
+async fn gifts_of_the_old_event_are_announced_at_once() {
+    let mut cat = world();
+    let old = cat.spend_event.event_start - 1_000;
+    let e = &mut cat.spend_event;
+    e.closed = vec![ClosedEvent {
+        event_id: old,
+        milestones: e.milestones.clone(),
+    }];
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), cat, fixed_day, |s| s).await;
+    drop(new_player(addr, "spend_04", "DotCu").await);
+    let id = store.character("spend_04").await.unwrap().unwrap().id;
+    let (mut r, mut w) = login(addr, "spend_04").await;
+    exchange(&mut r, &mut w, c2s::ENTER_GAME, &[]).await;
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                p.character.luong = 200;
+                p.welfare.spend.event = old;
+                p.welfare.spend.total = 60;
+            }),
+        )
+        .await
+        .unwrap();
+    let body = client::luong_exchange(102, 1);
+    let mut got = exchange(&mut r, &mut w, c2s::LUONG_EXCHANGE, &body).await;
+    got.extend(exchange(&mut r, &mut w, c2s::LUONG_MENU, &client::luong_menu(102)).await);
+    let new = client::mail_new(find(&got, s2c::MAIL_NEW)).unwrap();
+    let mails = store.mails(id, 50).await.unwrap();
+    assert_eq!(mails[0].title, "Quà tiêu: mốc 50 Ken");
+    assert_eq!((mails.len(), new.id), (1, mails[0].id));
+    assert_eq!(info(&got).total, 50);
 }
 
 /// Quản trị sửa đợt: người đang đứng yên, không gửi gói nào, vẫn nhận SpendInfo mới ngay.

@@ -16,6 +16,15 @@ pub(crate) async fn run(shared: Shared) {
     }
 }
 
+/// Báo các thư quà vừa lưu cho người chơi đang online.
+pub(crate) async fn notify(shared: &Shared, id: i64, keys: &[String]) {
+    for key in keys {
+        if let Ok(Some(m)) = shared.store.mail_by_key(id, key).await {
+            push(shared, id, &m);
+        }
+    }
+}
+
 /// Mỗi nhân vật một transaction: đọc lại số đã tiêu và cấu hình dưới khoá rồi mới gửi thư, nên chạy lại không gửi hai lần,
 /// đợt vừa được kéo dài giữa lần quét thì không gửi sớm. Lỗi database thì để lần quét sau. Trả số thư đã gửi.
 pub async fn settle(shared: &Shared, now: u64) -> usize {
@@ -49,11 +58,7 @@ pub async fn settle(shared: &Shared, now: u64) -> usize {
                 continue;
             }
             sent += keys.len();
-            for key in keys {
-                if let Ok(Some(m)) = shared.store.mail_by_key(id, &key).await {
-                    push(shared, id, &m);
-                }
-            }
+            notify(shared, id, &keys).await;
         }
     }
     if sent > 0 {

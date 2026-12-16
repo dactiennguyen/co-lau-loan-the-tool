@@ -1235,7 +1235,7 @@ namespace Games.Tests
                 var flow = new BattleFlow(stage, start, new AutoAi(), new Random(3));
                 // Hoàn Linh Dược chỉ dùng khi máu đang thiếu: ăn ô tim hồi đầy thì server từ chối "HP đã đầy" (đúng luật), nên theo dõi
                 // máu hiện tại thay vì chỉ "đã từng mất máu".
-                bool used = false;
+                bool used = false, hurt = false;
                 int hp = start.Player.Hp, afterItem = 0;
                 bool Hurt() => potion != 0 || hp < start.Player.HpMax;
                 battle.Turn += flow.OnTurn;
@@ -1260,12 +1260,14 @@ namespace Games.Tests
                     flow.Tick();
                     if (flow.AcceptsInput)
                     {
+                        hurt |= Hurt();
                         if (!used && Hurt()) used = flow.TryItem(row.Slot);
                         else flow.TryMove(Rules.LegalMoves(flow.Board)[0]);
                     }
                     return flow.State == BattleState.Gone && flow.Ended;
                 }, "hết trận sau khi dùng " + label, 180);
 
+                if (!hurt) Assert.Ignore("Quái đánh trượt cả trận: không lúc nào thiếu máu để dùng " + label);
                 Assert.IsTrue(used, "chưa dùng " + label);
                 Assert.AreEqual(1, itemPackets, "server trả BattleItem");
                 Assert.Greater(afterItem, 0, "trận phải đi tiếp sau khi dùng bình");

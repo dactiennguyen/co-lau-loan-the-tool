@@ -294,6 +294,62 @@ fn an_ended_event_is_closed_when_a_new_one_is_saved() {
     assert_eq!(spare[0], START);
 }
 
+/// Quản trị thay mốc cho đợt sau khi đợt cũ đã hết, chưa đổi giờ: người đợt cũ không nhận thêm, cũng không mất quà.
+#[test]
+fn editing_an_ended_event_keeps_its_own_gifts() {
+    let cur = rules();
+    let cat = cat_with(cur.clone());
+    let mut paid = player();
+    spend(&cat, &mut paid, T, "shop", 130);
+    let mut owed = paid.clone();
+    assert_eq!(settle(&cat, &mut paid, END, test_translate()), 2);
+
+    let mut next = SpendRules {
+        milestones: vec![milestone(3, 10, vec![item(41, 1, true)])],
+        ..cur.clone()
+    };
+    carry(&cur, &mut next, END + 1);
+    assert_eq!(next.event_key(), cur.event_key());
+    let w = save_warnings(&cur, &next, END + 1);
+    assert_eq!(w.len(), 1, "{w:?}");
+    assert!(w[0].contains("Đợt này đã hết"));
+    assert_eq!(next.over(END + 1), [(START, cur.milestones.as_slice())]);
+    assert_eq!(next.latest(), Some((START, cur.milestones.as_slice())));
+    // Sửa lần nữa, cả khi xoá hết mốc, vẫn giữ bảng mốc lúc đợt hết.
+    let mut empty = SpendRules {
+        milestones: Vec::new(),
+        ..next.clone()
+    };
+    carry(&next, &mut empty, END + 2);
+    for r in [next.clone(), empty] {
+        let cat = cat_with(r);
+        let (mut a, mut b) = (paid.clone(), owed.clone());
+        assert_eq!(settle(&cat, &mut a, END + 3, test_translate()), 0);
+        assert_eq!(settle(&cat, &mut b, END + 3, test_translate()), 2);
+    }
+
+    // Đổi giờ sau đó là đợt mới, đợt cũ chỉ nằm trong `closed` một lần.
+    let mut new = SpendRules {
+        event_start: END + 10,
+        event_end: END + DAY_MS,
+        ..next.clone()
+    };
+    carry(&next, &mut new, END + 4);
+    assert_ne!(new.event_key(), START);
+    assert_eq!(new.over(END + 5), [(START, cur.milestones.as_slice())]);
+
+    // Kéo dài đợt đã hết: bỏ bản chốt, đợt chạy tiếp với các mốc đang lưu.
+    let mut longer = SpendRules {
+        event_end: END + DAY_MS,
+        ..next.clone()
+    };
+    carry(&next, &mut longer, END + 4);
+    assert!(longer.closed.is_empty() && longer.over(END + 5).is_empty());
+    assert_eq!(longer.event_key(), START);
+    spend(&cat_with(longer), &mut owed, END + 6, "shop", 1);
+    assert_eq!(owed.welfare.spend.total, 131);
+}
+
 #[test]
 fn warnings_and_problems() {
     let cur = SpendRules::default();
@@ -333,6 +389,24 @@ fn warnings_and_problems() {
     };
     let bad = cat.problems();
     assert_eq!(bad.len(), 3, "{bad:?}");
+
+    // Quà không chồng mà nhiều hơn số ô của túi thì không ai nhận được.
+    let single = cat
+        .items
+        .iter()
+        .map(|i| i.id)
+        .find(|&i| cat.stack(i) == 1 && Currency::of_item(i).is_none());
+    let gift = |qty| vec![item(single.unwrap(), qty, true)];
+    cat.spend_event = SpendRules {
+        milestones: vec![
+            milestone(1, 10, gift(BAG_CAPACITY as u32)),
+            milestone(2, 20, gift(BAG_CAPACITY as u32 + 1)),
+        ],
+        ..rules()
+    };
+    let bad = cat.problems();
+    assert_eq!(bad.len(), 1, "{bad:?}");
+    assert!(bad[0].contains("mốc 2"));
 }
 
 #[test]

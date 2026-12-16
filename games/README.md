@@ -476,7 +476,7 @@ mở game, bằng Addressables (`com.unity.addressables`).
   `EncryptedBundleProvider` qua luồng giải mã (`ContentCrypto.DecryptStream`), không bung gói ra đĩa. Gói nạp không được
   thì bị xoá để Thử lại tải lại. Log ghi thời gian từng bước mỗi gói (`ContentCache: … tải …s, giải mã …s, LZ4 …s`).
 - Chỗ để: release `assets-<nền tảng>-<đời>` (`Android`, `StandaloneWindows64`, `StandaloneOSX`) của repo tải game,
-  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g3`; `g2`: gói mã hoá, `g3` 14/12: bỏ bốn nền trận `bkplay*`): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
+  `ContentSpec.RemoteUrl`. Đời (`ContentSpec.Generation`, hiện `g4`; `g2`: gói mã hoá, `g3` 14/12: bỏ bốn nền trận `bkplay*`, `g4` 16/12: bỏ danh hiệu gốc, thêm cải trang): đổi kiểu dữ liệu của bộ ảnh (thêm lớp, đổi hay bỏ
   trường đang dùng) thì tăng đời; CI đăng sang release mới, app cũ vẫn đọc release cũ.
 - Màn khởi động (`ContentUpdater`, `SplashScreen`) làm như bước tải dữ liệu của game gốc (`com.mh.c.sqd`, `com.d.sqa`,
   đọc từ lib, docs/app/loading-screen.md):

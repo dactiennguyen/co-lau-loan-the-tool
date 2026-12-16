@@ -185,6 +185,7 @@ namespace Games.Core.Ai
         /// </summary>
         public void Observe(MoveResult r, Outcome? o, Fighter before, int side)
         {
+            if (side == 0) _lastSkill = -1; // máy chủ đã nhận nước trước: lời từ chối sau đó là của việc khác (bấm tay khi đang đánh hộ)
             if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
             // Kỹ năng tăng chỉ số của mình: nhớ số nước nó còn hiệu lực, kể cả khi gói không có dòng của mình.
             if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
@@ -408,7 +409,8 @@ namespace Games.Core.Ai
             return v;
         }
 
-        /// <summary>Nước tốt nhất sau một nước được thêm lượt, không nhìn tiếp (best_next).</summary>
+        /// <summary>Nước tốt nhất sau một nước được thêm lượt, không nhìn tiếp (best_next). Nước hạ được quái tính <see cref="AutoAiSpec.KillNext"/>:
+        /// đang có nước hạ ngay thì không bao giờ để sang nước sau.</summary>
         public static double BestNext(Board t, in AiSide me, in AiSide mob, AiStrategy own)
         {
             double next = 0;
@@ -418,7 +420,7 @@ namespace Games.Core.Ai
                 u.Swap(m);
                 next = Math.Max(next, MoveValue(Rules.Settle(u, null), me, mob, own));
             }
-            return next;
+            return Math.Min(next, AutoAiSpec.KillNext);
         }
 
         // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
@@ -487,7 +489,7 @@ namespace Games.Core.Ai
         /// (<paramref name="plainSwords"/>), mình không nguy (<paramref name="danger"/>) và nước đó không để quái có nước hạ được mình.</summary>
         static EatRank First(AiPick p, AiStrategy s, int plainSwords, bool danger)
         {
-            if (p.Score >= AutoAiSpec.Kill) return EatRank.Kill;
+            if (p.Score >= AutoAiSpec.Actions.SureKill) return EatRank.Kill;
             Outcome o = p.Outcome!;
             if (o.ExtraTurn && !s.Timed) return EatRank.ExtraTurn;
             return Explodes(o) && !danger && p.Score > -AutoAiSpec.DeadlyReply && o.Count(Piece.Sword) >= plainSwords ? EatRank.FireSword : EatRank.None;

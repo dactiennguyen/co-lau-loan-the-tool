@@ -48,6 +48,8 @@ namespace Games.Core.Ai
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>
         public const double Kill = 1e9;
+        /// <summary>Nước kế mới hạ được đối thủ: kém nước hạ ngay (viên mới rơi có thể làm mất nước đó), vẫn trên <see cref="Actions.SureKill"/>.</summary>
+        public const double KillNext = 0.9 * Kill;
         /// <summary>Nước có điểm dưới âm mức này là nước để quái có từ 1% khả năng hạ mình ngay lượt sau.</summary>
         public const double DeadlyReply = Kill / 100;
         /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo kiếm để không lệch

@@ -135,6 +135,22 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_killing_move_is_not_put_off_while_turns_are_left()
+        {
+            // Còn lượt thêm: ăn tim rồi mới hạ cũng hạ được, nhưng hạ ngay thì không tốn lượt, viên mới rơi không làm mất nước đó.
+            Board b = B(SwordsAndHearts);
+            AiSide me = Side(10, 100, 10, 30), mob = Side(25, 25, 8);
+            for (int left = 1; left <= 3; left++)
+                for (int level = AiLevels.Normal; level <= AiLevels.Smart; level++)
+                {
+                    AiPick pick = AutoAi.BestMove(b, me, mob, AiStrategy.For(level, false, left), AutoAi.Ranks(null));
+                    Assert.AreEqual(SwordMove, pick.Move, $"{AiLevels.Names[level]}, còn {left} lượt thêm");
+                    Assert.AreEqual(EatRank.Kill, pick.First);
+                }
+            Assert.AreEqual(AutoAiSpec.KillNext, AutoAi.BestNext(b, me, mob, AiStrategy.For(AiLevels.Smart).Flat()), "nước kế mới hạ được thì kém hạ ngay");
+        }
+
+        [Test]
         public void Both_levels_avoid_a_move_that_hands_the_mob_a_kill()
         {
             // Mình: 10/100 HP, kiếm 1, tim 10. Quái: kiếm 20. Ba tim (hồi 30) hơn ba kiếm (3 sát thương) ở một nước, nhưng để nguyên ba
@@ -244,6 +260,12 @@ namespace Games.Tests
                 Assert.AreEqual(AutoChoiceKind.Swap, ai.Decide(b, Start(130, 35, 25), cfg, true).Kind, "máy chủ vừa từ chối: lượt này chỉ đổi chỗ");
                 Assert.AreEqual(AutoChoiceKind.Swap, ai.Decide(b, Start(130, 35, 25), cfg, false).Kind, "kỹ năng bị từ chối không thử lại trong trận");
             }
+            // Chưởng máy tung đã được nhận, rồi người chơi bấm tay một việc bị từ chối trong trận đánh hộ: không phải lỗi của chưởng đó.
+            var helped = Ai();
+            Assert.AreEqual(AutoChoiceKind.Skill, helped.Decide(b, Start(130, 35, 25), new AutoPlayConfig(), false).Kind);
+            helped.Observe(new MoveResult { Side = 0, Skill = 1000 }, null, Start(130, 35, 25).Player, 0);
+            helped.Decide(b, Start(130, 35, 25), new AutoPlayConfig(), true);
+            Assert.AreEqual(AutoChoiceKind.Skill, helped.Decide(b, Start(130, 35, 25), new AutoPlayConfig(), false).Kind, "chưởng đã được nhận vẫn dùng tiếp");
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(130, 35, 24), new AutoPlayConfig(), false).Kind, "thiếu nội lực");
             Assert.AreEqual(AutoChoiceKind.Swap, new AutoAi().Decide(b, Start(130, 35, 25), new AutoPlayConfig(), false).Kind,
                 "không có bảng kỹ năng thì chỉ đổi chỗ");

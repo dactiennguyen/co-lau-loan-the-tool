@@ -119,7 +119,8 @@ Chủ game 16/12: "không ăn 4, có kiếm hỏa mà cứ ăn kiếm thường"
 thấy các ô đã biết nên không thấy hết cái lợi của lượt thêm, của vụ nổ. Giờ `AutoAi.BestMove` xếp loại từng nước (`EatRank`), loại cao
 thắng dù điểm thấp hơn, cùng loại thì theo điểm:
 
-1. `Kill`: hạ được quái.
+1. `Kill`: hạ được quái. Hạ ngay (`Kill`) luôn hơn nước kế mới hạ (`AutoAiSpec.KillNext`, 0,9 × `Kill`): trước 16/12, khi còn lượt thêm,
+   máy tiêu hết lượt thêm rồi mới hạ, và viên mới rơi có thể làm mất nước hạ.
 2. `ExtraTurn`: được thêm lượt (hàng 4 trở lên, chữ L/T). Đi trước cả chưởng, bình và bình máu lúc nguy: đi xong vẫn là lượt mình, còn
    để lại thì quái ăn mất. Chỉ việc có điểm từ `SureKill` (0,75 × `Kill`, gần như chắc hạ được quái) được đi trước. Trận tính giờ không
    có lượt thêm nên không có loại này.

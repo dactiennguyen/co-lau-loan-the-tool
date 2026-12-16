@@ -72,8 +72,9 @@ namespace Games.Core.Battle.Rules
             _stage = stage;
             AutoPlayConfig config = autoPlay ?? new AutoPlayConfig();
             _start = start;
-            _hint = new HintTimer(rng ?? new Random());
-            _auto = new AutoDriver(advisor, config);
+            rng ??= new Random();
+            _hint = new HintTimer(rng);
+            _auto = new AutoDriver(advisor, config, rng);
             _board = new Board(start.Board);
             _clock = new TurnClock((start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs,
                 start.Kind == BattleFlowSpec.TimedKind);
@@ -132,6 +133,7 @@ namespace Games.Core.Battle.Rules
         {
             _auto.Config.Clear();
             _auto.Stopped = false;
+            _auto.Assisting = false;
             CancelAutoSwap();
             // Trận tính giờ: server đếm tới đòn đầu từ lúc gửi BattleStart, không chờ màn rải viên.
             if (Timed) _clock.StartAt(Now);
@@ -151,6 +153,7 @@ namespace Games.Core.Battle.Rules
         public void StartAutoThisBattle()
         {
             _auto.Stopped = false;
+            _auto.Assisting = true;
             _sendFails = 0;
             SetAuto(true);
         }

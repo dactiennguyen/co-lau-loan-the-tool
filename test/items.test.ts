@@ -41,8 +41,8 @@ test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh,
   assert.deepEqual([items.get(411)?.stack, items.name(670), items.get(670)?.type, items.name(700), items.get(700)?.type], [999, 'Giày Hào Kiệt', 8, 'Dây Chuyền Trơn', 9]);
   // Table 32: item 727 (seen on Chợ trời) is Bùa Tự Động 1 giờ, icon 336.
   assert.deepEqual([items.name(727), items.get(727)?.icon, items.name(730)], ['Bùa Tự Động 1 giờ', 336, 'Rương Đá Nâng Cấp']);
-  // Table 33: 731 and 732 are Ẩn Binh Phù (7 and 30 days), icons 339 and 340.
-  assert.deepEqual([items.name(731), items.get(731)?.icon, items.name(732), items.get(732)?.icon], ['Ẩn Binh Phù (7 ngày)', 339, 'Ẩn Binh Phù (30 ngày)', 340]);
+  // Table 33: 731 and 732 are Ẩn Binh Phù (7 and 30 days), icons 432 and 433 (drawn for the remake 16/12, the game had 339 and 340).
+  assert.deepEqual([items.name(731), items.get(731)?.icon, items.name(732), items.get(732)?.icon], ['Ẩn Binh Phù (7 ngày)', 432, 'Ẩn Binh Phù (30 ngày)', 433]);
   assert.deepEqual([items.name(744), items.name(748), items.name(750), items.name(797), items.name(798), items.name(799), items.name(801)], ['Rương Thú Cưng', 'Luyện Ngục Tầng 5', 'Nón Long Khải', 'Dây Chuyền Âu Cơ', 'Thú cưng Hồ Ly', 'Thuyền Trưởng Hải Tặc', 'Lãng Khách Samurai']);
   assert.equal(items.name(9999), '#9999');
 });

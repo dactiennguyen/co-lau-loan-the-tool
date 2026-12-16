@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Ai;
 using Games.Core.Battle.Net;
 using Games.Core.Battle.Rules;
@@ -1274,6 +1275,27 @@ namespace Games.Tests
                 Assert.IsTrue(flow.AutoActive, "đã bấm Tự chơi vẫn bật lại được");
                 Assert.IsFalse(flow.AutoStopped);
                 Assert.Greater(flow.AutoDelay, 0);
+            }
+
+            // docs/app/auto-fight-original.md#đánh-hộ
+            [Test]
+            public void Finishing_a_manual_battle_does_not_keep_a_machine_pace()
+            {
+                BattleFlow flow = Flow(true);
+                flow.Begin();
+                flow.OnTurn(true);
+                ToInput(flow);
+                flow.SetAuto(true);
+                int steady = flow.AutoDelay;
+                var seen = new HashSet<int>();
+                for (int i = 0; i < 200; i++)
+                {
+                    flow.StartAutoThisBattle();
+                    seen.Add(flow.AutoDelay);
+                }
+                Assert.AreEqual(steady, seen.Min(), "không nhanh hơn tự động thường");
+                Assert.AreEqual(steady + BattleFlowSpec.Auto.AssistSpreadMs / BattleFlowSpec.TickMs, seen.Max());
+                Assert.Greater(seen.Count, 5);
             }
 
             [Test]
