@@ -165,6 +165,8 @@ namespace Games.UI.Screens
 
         public void StopAutoThisBattle() => Flow.StopAutoThisBattle();
 
+        public void StartAutoThisBattle() => Flow.StartAutoThisBattle();
+
         public bool Cast(int skill) => Flow.TryCast(skill);
 
         public bool Use(int slot) => Flow.TryItem(slot);

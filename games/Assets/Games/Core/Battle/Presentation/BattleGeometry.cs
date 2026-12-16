@@ -88,9 +88,12 @@ namespace Games.Core.Battle.Presentation
 
         public static int ButtonLeft(float safeInset = 0) => Round(BattleLayoutSpec.Buttons.Left + safeInset);
 
-        public static int ButtonTop(int h, int slot) => h - BattleLayoutSpec.Buttons.Bottom[slot] - BattleLayoutSpec.Buttons.Size;
+        // withAssist: cột bốn ô, ô 0 là nút Đánh hộ.
+        static int ButtonBottom(int slot, bool withAssist) => (withAssist ? BattleLayoutSpec.Buttons.BottomWithAssist : BattleLayoutSpec.Buttons.Bottom)[slot];
 
-        public static int LabelTop(int h, int slot) => h - BattleLayoutSpec.Buttons.Bottom[slot] - BattleLayoutSpec.Buttons.LabelLift;
+        public static int ButtonTop(int h, int slot, bool withAssist = false) => h - ButtonBottom(slot, withAssist) - BattleLayoutSpec.Buttons.Size;
+
+        public static int LabelTop(int h, int slot, bool withAssist = false) => h - ButtonBottom(slot, withAssist) - BattleLayoutSpec.Buttons.LabelLift;
 
         // docs/app/battle-screen.md#chữ-máu-khung-bên
         public static string HpText(long hp, long max) => Math.Max(0, hp) + "/" + Math.Max(0, max);

@@ -735,6 +735,8 @@ Dải 18+ trong trận không làm (người dùng chọn, 05/12). Test `BattleS
   Khung chờ (review integ 02/12): ngoài test và `Games.Dev` chưa ai đặt `BattleStart.AutoFight = true` (remake chưa có nút bật tự đánh),
   nên `BattleScreen.StopAuto`, `ButtonBar.SetAuto` và `BattleFlow.StopAutoThisBattle` chỉ chạy trong test và mock; `TargetMob`, `Q`,
   `Phase`, `I` chưa có ai đọc. Giữ lại cho hệ tự đánh bản đồ.
+- **Bản làm lại (16/12)**: trận đánh quái có thêm nút "Đánh hộ" trên Kỹ năng để máy đánh nốt trận, nên "Tự chơi" không còn là công tắc một
+  chiều ([Đánh hộ](auto-fight-original.md#đánh-hộ)).
 - **Cờ đã uống bình** (`com.mh.a.sqa.j`, xác minh lần 2): đặt ở `sqa.g()` (0x19b1ad0) ngay khi chọn ô bình, trước khi gửi món
   (`sqma.q14` 0x12d4684 → 0x12d6784 → 0x12d6d48 → 0x12d6e84); xoá ở `sqa.a(Z)` (0x19ac548, `sqpv.k22` lúc dựng trận 0x18b24c8) và
   `sqa.a()` (0x19acdfc), gọi từ `sqmb.v21` (rời màn trận, 0x1313d64) và `com.mh.a.sqb.reset()` (0x19bd0a8). Unity: `AutoPlay.Clear()`

@@ -71,6 +71,10 @@ namespace Games.UI.Specs
             public static string Leave => L.T("common.button.quit");
             public const string Auto = "battle_manual";
             public static string AutoLabel => L.T("battle.button.auto");
+            /// <summary>Nút Đánh hộ: máy đánh nốt trận này (bản làm lại, design/ui-art/auto/battle_button.py).</summary>
+            public const string Assist = "battle_assist";
+            public static string AssistLabel => L.T("battle.button.assist");
+            public static string AutoThisBattle => L.T("battle.button.auto_this_battle");
             public const string Chat = "iconchat";
             public static string ChatLabel => L.T("battle.chat.label");
             public const string Settings = "battle_setting";

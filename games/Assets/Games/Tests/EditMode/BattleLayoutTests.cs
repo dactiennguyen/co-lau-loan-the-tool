@@ -39,6 +39,10 @@ namespace Games.Tests
             Assert.AreEqual(276, BattleGeometry.ButtonTop(500, 1));
             Assert.AreEqual(352, BattleGeometry.ButtonTop(500, 2));
             Assert.AreEqual(250, BattleGeometry.LabelTop(500, 0));
+            // Trận đánh quái: thêm nút Đánh hộ ở ô đầu (bản làm lại): nút đầu dưới khung máu, chữ nút cuối trên dòng FPS.
+            Assert.AreEqual(176, BattleGeometry.ButtonTop(500, 0, true));
+            for (int i = 1; i < 4; i++) Assert.AreEqual(76, BattleGeometry.ButtonTop(500, i, true) - BattleGeometry.ButtonTop(500, i - 1, true));
+            Assert.LessOrEqual(BattleGeometry.LabelTop(500, 3, true) + 20, 476, "dòng FPS");
             Assert.AreEqual(919, BattleGeometry.ChatX(1068));
             Assert.AreEqual(967, BattleGeometry.SettingsX(1068));
         }

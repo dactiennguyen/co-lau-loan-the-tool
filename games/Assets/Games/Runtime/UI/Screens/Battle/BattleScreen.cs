@@ -32,9 +32,21 @@ namespace Games.UI.Screens
 
         public event Action Finished;
 
+        // docs/app/auto-fight-original.md#đánh-hộ
+        /// <summary>Màn bản đồ đặt trước <see cref="Begin"/>; trả có bật được không và câu báo (null: không báo). <see cref="AutoAssist"/>: nút
+        /// Đánh hộ, máy đánh nốt trận này, không đụng tự động ngoài bản đồ (null: trận không có nút). <see cref="AutoJoin"/>: "Tiếp tục" trên
+        /// thanh, nối lại tự động ngoài bản đồ.</summary>
+        public Func<(bool on, string text)> AutoAssist, AutoJoin;
+
+        /// <summary>Trận này cho máy đánh được: đánh quái của mình.</summary>
+        bool CanAuto => AutoAssist != null && _start != null && _start.Opponent.IsMob && _start.Kind != BattleFlowSpec.WatchKind;
+
         /// <summary>Trận vừa xong có kết quả và là thua (đọc trong <see cref="Finished"/>; tự động đếm trận thua); trận bị huỷ
         /// (không có gói kết quả) thì không.</summary>
         public bool Lost => _controller != null && _controller.Flow.Ended && !_controller.Flow.Won;
+
+        /// <summary>Máy đang đánh trận này (Tự động hay Đánh hộ): giữ màn hình sáng như tự động (docs/app/auto-power-saver.md).</summary>
+        public bool MachineFights => _controller != null && _controller.Flow.AutoActive;
 
         internal BattleController Controller => _controller;
         internal int StageWidth;
@@ -51,7 +63,9 @@ namespace Games.UI.Screens
             _autoBar = AutoBar.Make(root);
             _autoBar.InBattle = true;
             // Màn dọc: hộp cài đặt treo dưới nút, trùng chỗ thanh tự động ở đỉnh màn: thanh nhường chỗ lúc hộp mở.
-            _autoBar.Hidden = () => _settings != null && StageMode.Portrait;
+            // Tạm dừng mà trận này không bật lại được (với người, đang xem): nút Tiếp tục không có việc, ẩn thanh.
+            _autoBar.Hidden = () => _settings != null && StageMode.Portrait || _autoBar.Farm != null && _autoBar.Farm.Paused && !CanAuto;
+            _autoBar.ResumeInBattle = () => TurnAutoOn(AutoJoin);
             _autoBar.BattleAuto = () => _controller != null && _controller.Flow.AutoActive;
             _autoFarm = App?.AutoFarm;
             _autoBar.Farm = _autoFarm;
@@ -122,6 +136,8 @@ namespace Games.UI.Screens
             _stage.Buttons.Settings += ToggleSettings;
             _stage.Buttons.Surrender += () => Gate(BattleViewSpec.Buttons.Surrender, AskSurrender);
             _stage.Buttons.Auto += StopAuto;
+            _stage.Buttons.Assist += () => TurnAutoOn(AutoAssist);
+            if (CanAuto) _stage.Buttons.AllowAssist();
             _controller.SetAuto(_start.AutoFight);
             _lastTick = long.MinValue;
             _controller.Begin();
@@ -239,10 +255,31 @@ namespace Games.UI.Screens
         {
             if (_controller == null || !_controller.Flow.AutoActive) return;
             _controller.StopAutoThisBattle();
-            _source?.StopAuto(BattleFlowSpec.AutoStop.First, BattleFlowSpec.AutoStop.Second);
-            _autoFarm?.BattleStop(GameClock.UtcNowMs);
+            // Máy đang đánh hộ riêng trận này: tự động ngoài bản đồ (tắt hay tạm dừng) giữ nguyên.
+            if (_start.AutoFight || _autoFarm != null && _autoFarm.Busy)
+            {
+                _source?.StopAuto(BattleFlowSpec.AutoStop.First, BattleFlowSpec.AutoStop.Second);
+                _autoFarm?.BattleStop(GameClock.UtcNowMs);
+                // Đã dừng: sau đó bấm Đánh hộ rồi lại Tự chơi thì không gửi gói dừng lần nữa.
+                _start.AutoFight = false;
+            }
             _stage.Buttons.SetAuto(false);
             Toast(BattleViewSpec.Buttons.AutoStopped);
+        }
+
+        // docs/app/auto-fight-original.md#đánh-hộ
+        void TurnAutoOn(Func<(bool on, string text)> ask)
+        {
+            if (!CanAuto || ask == null || _controller == null || _controller.HasLeft || _controller.Flow.Ended || _controller.Flow.AutoActive) return;
+            (bool on, string text) = ask();
+            if (!string.IsNullOrEmpty(text)) Toast(text);
+            if (!on) return;
+            // Hộp Kỹ năng, Túi đồ, Đầu hàng đang mở là của lượt đánh tay.
+            ClosePick();
+            if (_dialog != null) UnityEngine.Object.Destroy(_dialog);
+            _dialog = null;
+            _controller.StartAutoThisBattle();
+            _stage.Buttons.SetAuto(true);
         }
 
         void OnLeft()

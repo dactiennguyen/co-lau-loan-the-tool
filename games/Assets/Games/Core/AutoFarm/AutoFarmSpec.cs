@@ -41,6 +41,8 @@ namespace Games.Core.AutoFarm
         public static class Bar
         {
             public static string InBattle => L.T("auto.bar.in_battle");
+            /// <summary>Máy đang đánh hộ riêng trận này (nút Đánh hộ), không phải tự động ngoài bản đồ: chỉ có chữ, dừng bằng nút Tự chơi.</summary>
+            public static string Assist => L.T("auto.bar.assist");
             public static string RunningPrefix => L.T("auto.bar.running_prefix");
             public static string PausedPrefix => L.T("auto.bar.paused_prefix");
             public static string Stop => L.T("common.button.stop");

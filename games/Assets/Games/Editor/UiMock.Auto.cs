@@ -19,7 +19,7 @@ namespace Games.EditorTools
     {
         public static readonly string[] AutoScreens =
         {
-            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-battle-stop", "hud-auto-battle-settings", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
+            "hud-auto-running", "hud-auto-paused", "hud-auto-battle", "hud-auto-battle-stop", "hud-auto-battle-settings", "hud-auto-battle-off", "hud-auto-battle-assisting", "hud-auto-battle-paused", "hud-auto-battle-assist", "hud-auto-battle-resume", "hud-auto-window-running", "hud-auto-window-paused", "hud-auto-window-free",
             "hud-auto-saver", "hud-auto-quit",
         };
 
@@ -126,22 +126,78 @@ namespace Games.EditorTools
             });
         }
 
+        /// <summary>Đi hết một vòng trên màn thật, sai bước nào thì mock báo lỗi. <paramref name="assist"/>: đánh tay, bấm Đánh hộ, máy đánh xong
+        /// trận, về bản đồ thì thôi. Không thì: tự động đang tạm dừng, vào trận đánh tay, bấm Tiếp tục trên thanh, xong trận thì chạy tiếp.</summary>
+        static async Task<bool> AutoRoundAt(GameApp app, LocalAuthService auth, bool assist)
+        {
+            await WorldAt(app, auth, BattleWorld);
+            await Task.Delay(100);
+            WorldScreen w = app.Get<WorldScreen>();
+            int map = w.View.Map.id;
+            string saved = HudPrefs.AutoSettings(map);
+            AutoFarmController farm = app.AutoFarm;
+            AfterShot.Add(() =>
+            {
+                HudPrefs.SaveAutoSettings(map, saved);
+                farm.Reset(0);
+                Games.Dev.MockAuto.Reset();
+            });
+            HudPrefs.SaveAutoSettings(map, new AutoSettings { Mobs = new List<int> { 100000 } }.Write());
+            if (!assist)
+            {
+                farm.Begin(AutoSettings.Parse(HudPrefs.AutoSettings(map)), map, 0);
+                Require(farm.Pause(), "pause");
+            }
+            AutoFarmPhase before = farm.Phase;
+            w.View.Fight(0);
+            Require(w.Transition != null, "transition");
+            for (int i = 0; i < 1000 && w.Transition != null; i++) w.Transition.Step();
+            BattleScreen b = app.Get<BattleScreen>();
+            Require(b.Controller != null && !b.Controller.Flow.AutoActive, "manual battle");
+            if (assist) FindDeep(b.Root, Games.UI.Specs.BattleViewSpec.Buttons.Assist).GetComponent<UiDown>().OnPointerDown(null);
+            else b.AutoBar.ResumeInBattle();
+            Require(b.Controller.Flow.AutoActive && farm.Busy == !assist, "auto on");
+            for (int i = 0; i < 30000 && b.Controller != null; i++) b.StepOnce();
+            Require(b.Controller == null, "battle over");
+            Require(farm.Phase == (assist ? before : AutoFarmPhase.AfterBattle), "after battle " + farm.Phase);
+            farm.AfterBattleDone(GameClock.UtcNowMs);
+            Require(farm.Phase == (assist ? before : AutoFarmPhase.Seeking), "map auto " + farm.Phase);
+            await Task.Delay(100);
+            return true;
+        }
+
         static async Task<bool> AutoAt(GameApp app, LocalAuthService auth, string name)
         {
             // hud-auto-battle-stop: đã bấm "Dừng sau trận" trên thanh (thanh hiện "Hết trận sẽ dừng | Hủy").
-            if (name == "hud-auto-battle" || name == "hud-auto-battle-stop" || name == "hud-auto-battle-settings")
+            // hud-auto-battle-off: đánh tay, có nút Đánh hộ; hud-auto-battle-paused: tự động đang tạm dừng, thanh có Tiếp tục.
+            bool off = name == "hud-auto-battle-off", pausedIn = name == "hud-auto-battle-paused";
+            if (name == "hud-auto-battle-resume" || name == "hud-auto-battle-assist") return await AutoRoundAt(app, auth, name.EndsWith("assist"));
+            if (name == "hud-auto-battle" || name == "hud-auto-battle-stop" || name == "hud-auto-battle-settings" || name == "hud-auto-battle-assisting" || off || pausedIn)
             {
                 await SignIn(app, auth);
                 app.Character = new CharacterRecord { name = "testchar", level = 15, serverId = app.Server.id, element = 1 };
                 app.Character.appearance.gender = 1;
                 Vector2Int size = Size();
+                BattleScreen battle = app.Get<BattleScreen>();
+                battle.AutoAssist = battle.AutoJoin = () => (true, null);
+                AfterShot.Add(() => battle.AutoAssist = battle.AutoJoin = null);
                 BattleScreen s = BattlePoses.Open(app, BattleSeed, Games.UI.StageSize.Of(size.x, size.y).w, null, BattleLayoutSpec.BoardScaleDefault, null);
                 await Task.Delay(50);
                 Require(BattlePoses.StepUntil(s, f => f.State == BattleState.Input && f.AcceptsInput), "input");
-                s.Controller.SetAuto(true);
-                s.Stage.Buttons.SetAuto(true);
-                AutoClockMock(app, true, false);
-                AutoRunning(app, AutoFarmPhase.Battle, 1);
+                if (off) return true;
+                if (name == "hud-auto-battle-assisting")
+                {
+                    FindDeep(s.Root, Games.UI.Specs.BattleViewSpec.Buttons.Assist).GetComponent<UiDown>().OnPointerDown(null);
+                    s.AutoBar.Refresh();
+                    return true;
+                }
+                AutoClockMock(app, !pausedIn, false, pausedIn);
+                AutoRunning(app, pausedIn ? AutoFarmPhase.Paused : AutoFarmPhase.Battle, 1);
+                if (!pausedIn)
+                {
+                    s.Controller.SetAuto(true);
+                    s.Stage.Buttons.SetAuto(true);
+                }
                 if (name == "hud-auto-battle-stop") app.AutoFarm.TapBar(true, true, 1, 0, GameClock.UtcNowMs);
                 if (name == "hud-auto-battle-settings") s.ShowSettings();
                 s.AutoBar.Refresh();

@@ -145,6 +145,16 @@ namespace Games.Core.Battle.Rules
             _auto.Delay = AutoActive && AcceptsInput ? _auto.NextWait(Now) : 0;
         }
 
+        // docs/app/auto-fight-original.md#đánh-hộ
+        /// <summary>Bật tự đánh giữa trận, kể cả trận đã bấm "Tự chơi" (<see cref="StopAutoThisBattle"/>). Đang tới lượt mình thì hẹn nước
+        /// ngay, không thì tới lượt sau.</summary>
+        public void StartAutoThisBattle()
+        {
+            _auto.Stopped = false;
+            _sendFails = 0;
+            SetAuto(true);
+        }
+
         // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
         public void StopAutoThisBattle()
         {

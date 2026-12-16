@@ -317,6 +317,77 @@ namespace Games.Tests.EditMode
             Assert.AreEqual(("Tạm dừng - còn 1:02:03", "Tiếp tục"), _farm.BarText(false, 0));
         }
 
+        // docs/app/auto-fight-original.md#tiếp-tục-giữa-trận
+        [Test]
+        public void Joining_a_manual_battle_sends_the_start_only_after_the_battle_and_the_pickup()
+        {
+            Assert.IsTrue(_farm.JoinBattle(Mobs(7), 5, 2));
+            Assert.IsTrue(_farm.Busy);
+            Assert.AreEqual(("Tự động", "Dừng sau trận"), _farm.BarText(true, 0));
+            Assert.AreEqual(0, _io.Sent.Count, "server không nhận gói bắt đầu lúc đang đánh");
+            _farm.LeftBattle(true, 0);
+            Assert.AreEqual((1, 1), (_farm.Fights, _farm.Losses), "trận này tính vào lần chạy");
+            _farm.OnStatus(St(AutoMessages.Push, false), 0);
+            Assert.AreEqual(AutoFarmPhase.AfterBattle, _farm.Phase, "server chưa chạy tự động là đúng, không dừng");
+            _farm.AfterBattleDone(0);
+            Assert.AreEqual(AutoFarmPhase.Waiting, _farm.Phase);
+            Assert.AreEqual(AutoMessages.Start, _io.Sent[0].kind);
+            CollectionAssert.AreEqual(new[] { 7 }, _io.Sent[0].mobs);
+            Assert.AreEqual((5, 2, 1), (_farm.Map, _farm.Zone, _farm.Losses));
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            Assert.IsTrue(_farm.EnteredBattle());
+            _farm.LeftBattle(false, 0);
+            _farm.AfterBattleDone(0);
+            Assert.AreEqual(AutoFarmPhase.Seeking, _farm.Phase);
+            Assert.AreEqual(1, _io.Sent.Count, "trận sau không gửi lại");
+        }
+
+        [Test]
+        public void Joining_from_pause_keeps_the_run_and_without_a_mob_changes_nothing()
+        {
+            Assert.IsFalse(_farm.JoinBattle(null, 5, 0), "chưa chọn quái: chỉ đánh nốt trận này");
+            Assert.IsFalse(_farm.JoinBattle(new AutoSettings(), 5, 0));
+            Assert.AreEqual(AutoFarmPhase.Off, _farm.Phase);
+
+            _farm.Begin(Mobs(7), 5, 0);
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.EnteredBattle();
+            _farm.LeftBattle(true, 0);
+            _farm.AfterBattleDone(0);
+            _farm.Pause();
+            Assert.IsTrue(_farm.JoinBattle(Mobs(9), 5, 0));
+            CollectionAssert.AreEqual(new[] { 7 }, _farm.Running.Mobs, "tạm dừng: giữ cài đặt đang chạy");
+            Assert.AreEqual(1, _farm.Losses, "và số trận thua");
+            _farm.LeftBattle(false, 0);
+            _farm.AfterBattleDone(0);
+            Assert.AreEqual(AutoMessages.Start, _io.Sent[_io.Sent.Count - 1].kind);
+
+            _farm.OnStatus(St(AutoMessages.Start, true), 0);
+            _farm.Pause();
+            Assert.IsTrue(_farm.JoinBattle(Mobs(9), 6, 0), "tạm dừng rồi sang bản đồ khác: lần chạy mới với cài đặt của bản đồ đó");
+            CollectionAssert.AreEqual(new[] { 9 }, _farm.Running.Mobs);
+            Assert.AreEqual((6, 0), (_farm.Map, _farm.Losses));
+        }
+
+        [Test]
+        public void Stop_after_battle_and_manual_play_cancel_the_start_that_waits()
+        {
+            _farm.JoinBattle(Mobs(7), 5, 0);
+            _farm.TapBar(true, true, 5, 0, 0);
+            _farm.LeftBattle(false, 0);
+            _farm.AfterBattleDone(0);
+            Assert.IsFalse(_farm.Active);
+            Assert.IsFalse(_io.Sent.Exists(p => p.kind == AutoMessages.Start));
+
+            _farm.JoinBattle(Mobs(7), 5, 0);
+            _farm.BattleStop(0);
+            _farm.LeftBattle(false, 0);
+            _farm.AfterBattleDone(0);
+            Assert.AreEqual(AutoFarmPhase.Off, _farm.Phase);
+            Assert.IsFalse(_io.Sent.Exists(p => p.kind == AutoMessages.Start));
+            Assert.IsTrue(_farm.JoinBattle(Mobs(7), 5, 0), "đổi ý bật lại trong cùng trận");
+        }
+
         // Thanh đọc chữ mỗi khung hình: cùng giây thì trả lại đúng chuỗi cũ (không cấp chuỗi mới), giây hay trạng thái đổi mới dựng lại.
         [Test]
         public void Bar_clock_text_is_rebuilt_only_when_the_second_or_state_changes()

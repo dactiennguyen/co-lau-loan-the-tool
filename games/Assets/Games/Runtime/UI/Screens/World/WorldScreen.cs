@@ -159,6 +159,9 @@ namespace Games.UI.Screens
         internal void RingRejoined() => _ring.Rejoined();
         internal void AutoChallengeFailed() => _auto.ChallengeFailed();
 
+        internal (bool on, string text) AutoAssistBattle() => _auto.AssistBattle();
+        internal (bool on, string text) AutoJoinBattle() => _auto.JoinBattle();
+
         void HookCraft() => _craft.Hook();
         void DropCraftWait() => _craft.DropWait();
 

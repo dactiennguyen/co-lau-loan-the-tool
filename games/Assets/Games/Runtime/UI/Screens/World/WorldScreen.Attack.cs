@@ -249,6 +249,8 @@ namespace Games.UI.Screens
             BattleScreen battle = App.Get<BattleScreen>();
             battle.Finished -= LeaveBattle;
             battle.Finished += LeaveBattle;
+            battle.AutoAssist = _watching ? null : Host.AutoAssistBattle;
+            battle.AutoJoin = _watching ? null : Host.AutoJoinBattle;
             battle.Begin(start, Host.BattleSource);
             App.Show<BattleScreen>();
         }

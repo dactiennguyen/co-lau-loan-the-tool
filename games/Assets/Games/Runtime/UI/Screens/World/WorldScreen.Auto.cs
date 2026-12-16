@@ -5,6 +5,7 @@ using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Map;
+using Games.UI.Specs;
 using UnityEngine;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
@@ -197,6 +198,38 @@ namespace Games.UI.Screens
             if (resume) AutoFarm.ResumeWith(s, MapId, ZoneNow, now);
             else AutoFarm.Begin(s, MapId, ZoneNow);
             return null;
+        }
+
+        // docs/app/auto-fight-original.md#đánh-hộ
+        /// <summary>Nút "Đánh hộ" trong trận (<see cref="BattleScreen.AutoAssist"/>): máy đánh nốt trận này với cài đặt đánh (bình, chưởng, mức)
+        /// đã lưu của bản đồ; tự động ngoài bản đồ không đổi. Thiếu cấp, hết giờ thì không bật, trả câu báo.</summary>
+        internal (bool on, string text) AssistBattle()
+        {
+            AutoFarmError error = AutoFarm.Allowed(Level, AutoNow);
+            if (error != AutoFarmError.None) return (false, AutoFarmErrorText.Of(error, AutoFarm.Clock.Level));
+            ApplyBattleSettings();
+            return (true, null);
+        }
+
+        /// <summary>"Tiếp tục" trên thanh lúc đang trong trận (<see cref="BattleScreen.AutoJoin"/>): trận này thành trận tự động, xong thì tự động
+        /// chạy tiếp ngoài bản đồ. Đã sang bản đồ khác mà ở đó chưa chọn quái thì máy chỉ đánh nốt trận này.</summary>
+        internal (bool on, string text) JoinBattle()
+        {
+            (bool on, string text) = AssistBattle();
+            if (!on) return (false, text);
+            _seek.Reset();
+            _challengeKey = -1;
+            return (true, AutoFarm.JoinBattle(ApplyBattleSettings(), MapId, ZoneNow) ? null : BattleViewSpec.Buttons.AutoThisBattle);
+        }
+
+        /// <summary>Đưa cài đặt của bản đồ đang đứng vào cài đặt đánh trong trận: của lần chạy đang tạm dừng ở đúng bản đồ này, không thì cài
+        /// đặt đã lưu (null: chưa lưu, giữ cài đặt đang có).</summary>
+        AutoSettings ApplyBattleSettings()
+        {
+            AutoSettings s = AutoFarm.Active && AutoFarm.Map == MapId ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
+            s?.Apply(AutoFarm.Play);
+            HudPrefs.ApplyPotions(AutoFarm.Play);
+            return s;
         }
 
         /// <summary>Vừa tự nối lại và vào lại bản đồ (games/README.md#kết-nối-lại): tự động đang chạy lúc mất kết nối thì chạy lại

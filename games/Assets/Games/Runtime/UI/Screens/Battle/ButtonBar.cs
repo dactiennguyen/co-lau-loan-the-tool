@@ -18,16 +18,22 @@ namespace Games.UI.Screens
         readonly Image _chat, _settings;
         readonly Text _chatLabel;
         readonly bool _portrait;
+        readonly RectTransform _root;
+        // Nút Đánh hộ (AllowAssist); null: trận không có nút này.
+        Image _assist;
+        Text _assistLabel;
         bool _auto;
         int _mode = -1;
+        int _width, _height;
+        float _safeInset;
 
-        public event Action Skill, Bag, Surrender, Auto, Chat, Settings;
+        public event Action Skill, Bag, Surrender, Auto, Assist, Chat, Settings;
 
         public ButtonBar(Transform leftEdge, Transform rightEdge, int width, int height, bool autoFight, float safeInset = 0, bool portrait = false)
         {
             _auto = autoFight;
             _portrait = portrait;
-            RectTransform root = UiKit.Node(leftEdge, "Buttons");
+            RectTransform root = _root = UiKit.Node(leftEdge, "Buttons");
             RectTransform right = UiKit.Node(rightEdge, "Buttons");
             for (int i = 0; i < _main.Length; i++)
             {
@@ -36,16 +42,38 @@ namespace Games.UI.Screens
                 string key = auto ? ButtonsView.Auto : ButtonsView.Main[i];
                 _main[i] = UiKit.Img(root, key, UiArt.Battle, key, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
                 UiKit.Down(_main[i], () => Press(k));
-                _labels[i] = UiKit.Txt(root, key + " Label", auto ? ButtonsView.AutoLabel : ButtonsView.Labels[i], TextStyle.Heading(ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter).WithFont(UiArt.Title).Outlined(1), 0, 0, 2 * ButtonsLayout.Size,
-                    ButtonsLayout.Size / 2f);
+                _labels[i] = Label(root, key, auto ? ButtonsView.AutoLabel : ButtonsView.Labels[i]);
             }
             _chat = UiKit.Img(right, ButtonsView.Chat, UiArt.Battle, ButtonsView.Chat, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Click(_chat, () => Chat?.Invoke());
             if (portrait)
-                _chatLabel = UiKit.Txt(right, ButtonsView.Chat + " Label", ButtonsView.ChatLabel, TextStyle.Heading(ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter).WithFont(UiArt.Title).Outlined(1), 0, 0, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+                _chatLabel = Label(right, ButtonsView.Chat, ButtonsView.ChatLabel);
             _settings = UiKit.Img(right, ButtonsView.Settings, UiArt.Battle, ButtonsView.Settings, 0, 0, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Click(_settings, () => Settings?.Invoke());
             Layout(width, height, safeInset);
+        }
+
+        static Text Label(Transform parent, string key, string text) => UiKit.Txt(parent, key + " Label", text,
+            TextStyle.Heading(ButtonsView.LabelFont, Color.white, TextAnchor.UpperCenter).WithFont(UiArt.Title).Outlined(1), 0, 0, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+
+        // docs/app/auto-fight-original.md#đánh-hộ
+        /// <summary>Trận đánh quái: thêm nút "Đánh hộ" ở ô đầu, trước Kỹ năng (ngang: trên cùng cột; dọc: bên trái hàng, ba nút gốc lùi một
+        /// ô vì nút trò chuyện đã ẩn), hiện khi đang đánh tay. Bản làm lại, game gốc không có.</summary>
+        public void AllowAssist()
+        {
+            if (_assist != null) return;
+            _assist = UiKit.Img(_root, ButtonsView.Assist, UiArt.Battle, ButtonsView.Assist, 0, 0, ButtonsLayout.Size, ButtonsLayout.Size);
+            UiKit.Down(_assist, () => Assist?.Invoke());
+            _assistLabel = Label(_root, ButtonsView.Assist, ButtonsView.AssistLabel);
+            ShowAssist();
+            Layout(_width, _height, _safeInset);
+        }
+
+        void ShowAssist()
+        {
+            if (_assist == null) return;
+            _assist.gameObject.SetActive(!_auto);
+            _assistLabel.gameObject.SetActive(!_auto);
         }
 
         public RectTransform SettingsButton => _settings.rectTransform;
@@ -62,19 +90,28 @@ namespace Games.UI.Screens
 
         public void Layout(int width, int height, float safeInset = 0)
         {
+            (_width, _height, _safeInset) = (width, height, safeInset);
             if (_portrait)
             {
                 LayoutPortrait(width, height);
                 return;
             }
             int left = BattleGeometry.ButtonLeft(safeInset);
+            bool withAssist = _assist != null;
             for (int i = 0; i < _main.Length; i++)
             {
-                UiKit.Box(_main[i].rectTransform, left, BattleGeometry.ButtonTop(height, i), ButtonsLayout.Size, ButtonsLayout.Size);
-                UiKit.Box(_labels[i].rectTransform, left + ButtonsLayout.LabelX - ButtonsLayout.Size, BattleGeometry.LabelTop(height, i), 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
+                int slot = withAssist ? i + 1 : i;
+                Place(_main[i], _labels[i], left, BattleGeometry.ButtonTop(height, slot, withAssist), BattleGeometry.LabelTop(height, slot, withAssist));
             }
+            if (withAssist) Place(_assist, _assistLabel, left, BattleGeometry.ButtonTop(height, 0, true), BattleGeometry.LabelTop(height, 0, true));
             UiKit.Box(_chat.rectTransform, BattleGeometry.ChatX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Box(_settings.rectTransform, BattleGeometry.SettingsX(width), 0, ButtonsLayout.Small, ButtonsLayout.Small);
+        }
+
+        static void Place(Image button, Text label, int x, int top, int labelTop)
+        {
+            UiKit.Box(button.rectTransform, x, top, ButtonsLayout.Size, ButtonsLayout.Size);
+            UiKit.Box(label.rectTransform, x + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
         }
 
         // docs/remake/portrait-mode.md#trận-đánh
@@ -82,11 +119,8 @@ namespace Games.UI.Screens
         {
             int top = BattlePortrait.ButtonTop(height), labelTop = BattlePortrait.LabelTop(height);
             for (int i = 0; i < _main.Length; i++)
-            {
-                int x = BattlePortrait.ButtonX(width, i);
-                UiKit.Box(_main[i].rectTransform, x, top, ButtonsLayout.Size, ButtonsLayout.Size);
-                UiKit.Box(_labels[i].rectTransform, x + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
-            }
+                Place(_main[i], _labels[i], _assist != null ? BattlePortrait.SlotX(width, i + 1) : BattlePortrait.ButtonX(width, i), top, labelTop);
+            if (_assist != null) Place(_assist, _assistLabel, BattlePortrait.SlotX(width, 0), top, labelTop);
             int chat = BattlePortrait.ChatX(width);
             UiKit.Box(_chat.rectTransform, chat + PortraitView.ChatInset, top + PortraitView.ChatInset, ButtonsLayout.Small, ButtonsLayout.Small);
             UiKit.Box(_chatLabel.rectTransform, chat + ButtonsLayout.LabelX - ButtonsLayout.Size, labelTop, 2 * ButtonsLayout.Size, ButtonsLayout.Size / 2f);
@@ -131,6 +165,7 @@ namespace Games.UI.Screens
             _labels[0].text = on ? ButtonsView.AutoLabel : ButtonsView.Labels[0];
             if (on) Paint(0, true, ButtonsView.Auto);
             else Paint(0, Enabled(0, Mode));
+            ShowAssist();
         }
 
         public void SetKind(int kind)

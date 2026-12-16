@@ -14,6 +14,8 @@ TREO MÁY); ảnh mock vẽ cả các canvas gốc khác đang bật (`UiMock.Ca
 - **"Đang chạy"** = tự động bật và không tạm dừng (`AutoFarmController.Active && !Paused`, kể cả trong trận tự chơi).
 - **Giữ màn hình sáng**: đang chạy và ô "Giữ màn hình sáng khi tự động" bật (mặc định bật) thì `Screen.sleepTimeout = NeverSleep`;
   ngược lại trả về `SystemSetting` (máy tự tắt màn như thường).
+- **Đánh hộ** ([auto-fight-original](auto-fight-original.md#đánh-hộ)): máy đang đánh hộ trận này (`BattleScreen.MachineFights`) thì cũng giữ
+  màn hình sáng theo cùng ô Cài đặt, và trên Android ra ngoài thì thu nhỏ như tự động; không có màn treo máy.
 - **Màn treo máy** hiện khi đang chạy và đã quá "Màn treo máy" (Tắt / 1 / 3 / 5 phút, mặc định 1 phút) không chạm, không bấm
   phím. Thời gian chờ tính từ lần chạm cuối, hay từ lúc tự động bắt đầu chạy nếu muộn hơn.
 - Đang hiện thì:

@@ -49,6 +49,8 @@ namespace Games.Core.AutoFarm
         /// <summary>Người chơi bấm "Dừng sau trận" trên thanh lúc đang trong trận tự động: trận này đánh tiếp, nhặt rương và sửa
         /// đồ xong thì dừng (<see cref="AfterBattleDone"/>). Phần thêm của bản làm lại (chủ game), game gốc không có nút trong trận.</summary>
         public bool StopAfterBattle { get; private set; }
+        /// <summary>Bật lại giữa trận (<see cref="JoinBattle"/>) mà server chưa chạy tự động: xong trận mới gửi gói bắt đầu.</summary>
+        bool _startAfterBattle;
         readonly Dictionary<long, long> _skipUntil = new Dictionary<long, long>();
         long _missMob = -1;
         int _misses;
@@ -108,6 +110,7 @@ namespace Games.Core.AutoFarm
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
             StopAfterBattle = false;
+            _startAfterBattle = false;
             Phase = AutoFarmPhase.Off;
             StoppedAtMs = nowMs;
         }
@@ -142,6 +145,12 @@ namespace Games.Core.AutoFarm
             if (s == null || s.Mobs.Count == 0) return Active && !Paused ? AutoFarmError.Handled : AutoFarmError.PickMob;
             if (Paused && map == Map) return AutoFarmError.None;
             if (Active && !Paused) return AutoFarmError.Handled;
+            return Allowed(level, now);
+        }
+
+        /// <summary>Cấp và giờ tự động có đủ để chạy không (theo lần server báo gần nhất).</summary>
+        public AutoFarmError Allowed(int level, long now)
+        {
             if (level < Clock.Level) return AutoFarmError.LevelTooLow;
             if (Clock.Known && !Clock.Unlimited && Clock.Left(now) <= 0) return AutoFarmError.OutOfTime;
             return AutoFarmError.None;
@@ -164,6 +173,7 @@ namespace Games.Core.AutoFarm
             TargetMob = BattleFlowSpec.AutoStop.NoTarget;
             StatusText = null;
             StopAfterBattle = false;
+            _startAfterBattle = false;
             ChallengeFails = 0;
             _skipUntil.Clear();
             _missMob = -1;
@@ -188,7 +198,7 @@ namespace Games.Core.AutoFarm
                 if (st.Code == AutoMessages.Ok && st.Running) Phase = AutoFarmPhase.Seeking;
                 else Stop(now);
             }
-            else if (st.Kind == AutoMessages.Push && Active && !Paused && !st.Running)
+            else if (st.Kind == AutoMessages.Push && Active && !Paused && !_startAfterBattle && !st.Running)
             {
                 Stop(now);
                 StopReason = string.IsNullOrEmpty(st.Text) ? null : st.Text;
@@ -225,6 +235,7 @@ namespace Games.Core.AutoFarm
             ReleaseKey();
             if (_transport.PathWalking) _transport.StopPathWalk();
             StatusText = FarmText.Paused;
+            _startAfterBattle = false;
             Phase = AutoFarmPhase.Paused;
             Post(AutoMessages.End(AutoMessages.StopPlain));
             return true;
@@ -275,11 +286,13 @@ namespace Games.Core.AutoFarm
         }
 
         // docs/app/auto-fight-original.md#thanh-hud-comgbsqj
-        /// <summary>Chữ của thanh (<c>sqj.act</c> 0x27bf4f8): <c>m</c> bên trái, <c>n</c> bên phải (rỗng khi không có nút).</summary>
+        /// <summary>Chữ của thanh (<c>sqj.act</c> 0x27bf4f8): <c>m</c> bên trái, <c>n</c> bên phải (rỗng khi không có nút). <paramref name="battleAuto"/> mà
+        /// không <see cref="Busy"/>: máy đánh hộ riêng trận này (docs/app/auto-fight-original.md#đánh-hộ).</summary>
         public (string left, string right) BarText(bool battleAuto, long now)
         {
             if (Busy && StopAfterBattle) return (AutoFarmSpec.Bar.StoppingAfterBattle, AutoFarmSpec.Bar.CancelStop);
-            if (battleAuto && Busy) return (AutoFarmSpec.Bar.InBattle, AutoFarmSpec.Bar.StopAfterBattle);
+            if (battleAuto && !Busy) return (AutoFarmSpec.Bar.Assist, "");
+            if (battleAuto) return (AutoFarmSpec.Bar.InBattle, AutoFarmSpec.Bar.StopAfterBattle);
             string m = Clock.Unlimited ? Paused ? AutoFarmSpec.Bar.PausedOnly : AutoFarmSpec.Bar.Running
                 : ClockText(Paused ? AutoFarmSpec.Bar.PausedPrefix : AutoFarmSpec.Bar.RunningPrefix, Clock.Left(now));
             return (m, Paused ? AutoFarmSpec.Bar.Resume : AutoFarmSpec.Bar.Stop);
@@ -342,6 +355,36 @@ namespace Games.Core.AutoFarm
             return true;
         }
 
+        // docs/app/auto-fight-original.md#tiếp-tục-giữa-trận
+        /// <summary>
+        /// Chạy tiếp tự động ngay giữa trận đang đánh tay ("Tiếp tục" trên thanh; chủ game 16/12, game gốc không có):
+        /// trận này thành trận tự động (<see cref="Busy"/>). Server không nhận gói bắt đầu lúc đang đánh nên gói chờ tới khi xong trận và
+        /// nhặt đồ (<see cref="AfterBattleDone"/>). Đang tạm dừng ở đúng bản đồ thì chạy tiếp cài đặt và số đếm cũ; không thì là lần chạy
+        /// mới với <paramref name="s"/> (cài đặt đã lưu của bản đồ). Trả false khi chưa chọn quái nào để chạy tiếp ngoài bản đồ: không đổi
+        /// gì, người gọi chỉ để máy đánh nốt trận này.
+        /// </summary>
+        public bool JoinBattle(AutoSettings? s, int map, int zone)
+        {
+            if (Busy) return true;
+            bool running = Phase == AutoFarmPhase.Seeking || Phase == AutoFarmPhase.Challenging;
+            if (!running && !(Paused && map == Map && Running != null))
+            {
+                if (s == null || s.Mobs.Count == 0) return false;
+                Losses = 0;
+                Fights = 0;
+                StopReason = null;
+                Running = s.Copy();
+            }
+            Map = map;
+            Zone = zone;
+            TargetMob = BattleFlowSpec.AutoStop.NoTarget;
+            StatusText = null;
+            StopAfterBattle = false;
+            _startAfterBattle = !running;
+            Phase = AutoFarmPhase.Battle;
+            return true;
+        }
+
         /// <summary>Trận tự động xong: C = 6 (nhặt, sửa rồi về 2). Thua thì đếm; đủ số trận thua đặt trong cửa sổ
         /// (<see cref="AutoSettings.LossLimit"/>, 0 là không dừng) thì dừng có lời. Phần đếm thua là của bản làm lại.</summary>
         /// <param name="lost">trận có kết quả và là thua; trận bị huỷ (không có gói kết quả) không tính là thua.</param>
@@ -356,11 +399,13 @@ namespace Games.Core.AutoFarm
             if (limit > 0 && Losses >= limit) StopWith(FarmText.Lost(Losses), now);
         }
 
-        /// <summary>Sau trận đã nhặt, sửa xong (C = 6): đã bấm "Dừng sau trận" thì dừng có lời, không thì về tìm quái (C = 2).</summary>
+        /// <summary>Sau trận đã nhặt, sửa xong (C = 6): đã bấm "Dừng sau trận" thì dừng có lời; bật lại giữa trận
+        /// (<see cref="JoinBattle"/>) thì giờ mới gửi gói bắt đầu; không thì về tìm quái (C = 2).</summary>
         public void AfterBattleDone(long now)
         {
             if (Phase != AutoFarmPhase.AfterBattle) return;
             if (StopAfterBattle) StopWith(FarmText.StoppedAfterBattle, now);
+            else if (_startAfterBattle && Running != null) Send(Running, Map, Zone);
             else Phase = AutoFarmPhase.Seeking;
         }
 
