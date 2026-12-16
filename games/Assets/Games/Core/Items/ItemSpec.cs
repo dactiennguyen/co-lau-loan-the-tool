@@ -20,6 +20,15 @@ namespace Games.Core.Items
         /// <summary>Mã món tiền rơi trên đất (game-server wallet: <c>MONEY_XU</c>, <c>MONEY_XU_KHOA</c>, <c>MONEY_LUONG</c>).</summary>
         public const int Xu = 40, XuKhoa = 41, Luong = 42;
 
+        /// <summary>
+        /// Icon gần nghĩa cho đồ mẫu 1–4 của server (game gốc không có): hai bình lấy Hoàn Linh Dược, Kim Đan Dược; Kiếm gỗ lấy
+        /// Kiếm Hào Kiệt; Áo vải lấy Áo Hào Kiệt. Admin dùng cùng bảng (<c>admin/vite.config.ts</c>, <c>SAMPLE_ICONS</c>).
+        /// </summary>
+        public static class SampleIcon
+        {
+            public const int HpPotion = 0, MpPotion = 1, WoodenSword = 115, ClothArmor = 79;
+        }
+
         // docs/app/hud-windows.md#biểu-tượng-hệ-trong-bảng-vật-phẩm
         public const int ElementCellShift = 1;
 

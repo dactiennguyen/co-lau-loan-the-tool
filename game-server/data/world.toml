@@ -1599,7 +1599,7 @@ items = [10003, 10004, 5, 6, 12]
 [[item_group]]
 key = "thuoc"
 name = "Thuốc"
-items = [1, 2, 0, 10001]
+items = [0, 10001]
 
 [[item_group]]
 key = "bua_bao_ve"

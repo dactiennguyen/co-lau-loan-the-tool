@@ -35,7 +35,7 @@ Plan cho mục 1–2 của [roadmap](roadmap.md) (mốc 5). Viết 02/12/2026 t�
   cửa sổ bán cho NPC, giao diện chờ quyết); Đổi lượng (LuongMenu 114/115) chưa nối. Effects (x2 EXP): ngôi sao "x2" và giờ còn lại dưới khung nhân vật từ 03/12 (`HudEffects`, [hud-windows](../app/hud-windows.md#ngôi-sao-x2-exp)). Chỉ số riêng của từng món: xong 03/12 (mọi bản ghi món mang dòng chỉ số, giao thức 3). Mở vật phẩm,
   thư, chợ, Pháp sư nối ở bước 6 (dưới). Nhân vật mới vào tay trắng (`start_items = []` từ 02/12), đánh quái và boss cấp thấp để ra đồ.
   Đồ mẫu mã 1–4 của server (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải) không có trong bảng vật phẩm của game:
-  client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, không có hình.
+  client tự dựng định nghĩa (dùng được, mặc được) và hiện tên server gửi, hình lấy món gần nghĩa (`ItemSpec.SampleIcon`, 16/12).
 - **Bước 4 phần lớn xong 02/12** (test với server thật: đánh hết một trận với Gà Điên, 107 lượt kết quả, 51 lần CRC bàn
   khớp; bị từ chối kỹ năng chưa học; Đầu hàng; chưa thử bằng tay trong Play mode): `RemoteBattleSession` + `RemoteBattleSource`
   thay trận giả ở chế độ Online, `BattleFlow`/màn trận không đổi. Vector byte cho 14 gói trận (chuỗi lượt liên tiếp trên

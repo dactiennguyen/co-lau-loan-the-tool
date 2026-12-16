@@ -65,12 +65,13 @@ namespace Games
             switch (id - ServerItemIds.ServerOnlyBase)
             {
                 case 1:
+                    return new ItemDef { id = id, type = 20, icon = ItemSpec.SampleIcon.HpPotion, name = name ?? "", stack = 99 };
                 case 2:
-                    return new ItemDef { id = id, type = 20, name = name ?? "", stack = 99 };
+                    return new ItemDef { id = id, type = 20, icon = ItemSpec.SampleIcon.MpPotion, name = name ?? "", stack = 99 };
                 case 3:
-                    return new ItemDef { id = id, type = 2, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                    return new ItemDef { id = id, type = 2, icon = ItemSpec.SampleIcon.WoodenSword, name = name ?? "", durability = ServerDurability, hammers = 1 };
                 case 4:
-                    return new ItemDef { id = id, type = 1, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                    return new ItemDef { id = id, type = 1, icon = ItemSpec.SampleIcon.ClothArmor, name = name ?? "", durability = ServerDurability, hammers = 1 };
                 default:
                     return null;
             }

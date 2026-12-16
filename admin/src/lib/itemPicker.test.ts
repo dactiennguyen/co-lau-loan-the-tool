@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addedIds, genderMatches, inBand, levelBands, parseFilters, parseRecent, pushRecent, RECENT_MAX } from './itemPicker.ts'
+import { addedIds, genderMatches, inBand, isSampleItem, levelBands, parseFilters, parseRecent, pushRecent, RECENT_MAX } from './itemPicker.ts'
 
 test('khoảng cấp chỉ giữ khoảng có món, khoảng cuối gộp', () => {
   const b = levelBands([1, 10, 51, 101, 130, 150, 250])
@@ -44,4 +44,8 @@ test('vừa dùng: mới nhất đầu, bỏ trùng, tối đa 8', () => {
   assert.deepEqual(parseRecent('[1,"a",-2,3.5,4]'), [1, 4])
   assert.deepEqual(parseRecent('nope'), [])
   assert.deepEqual(addedIds([1, 2], [2, 3, 1, 4]), [3, 4])
+})
+
+test('đồ mẫu 1–4 của server không cho chọn, bình thật vẫn chọn được', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 10001, 10004].filter((id) => !isSampleItem(id)), [0, 5, 10001, 10004])
 })

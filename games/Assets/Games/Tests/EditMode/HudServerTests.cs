@@ -242,6 +242,8 @@ namespace Games.Tests
             Assert.AreEqual((30, 60), (s.Items.Bag[4].Durability, s.Items.Bag[4].MaxDurabilityOf(sword)), "độ bền tối đa của server");
             CollectionAssert.Contains(ItemSlotRules.Actions(ItemArt.Catalog.Get(s.Items.Bag[5].ItemId).type, false, false), ItemAction.Use,
                 "đồ mẫu Bình máu nhỏ dùng được");
+            foreach (int slot in new[] { 4, 5 })
+                Assert.IsNotNull(ItemArt.Icon(ItemArt.Catalog.Get(s.Items.Bag[slot].ItemId).icon), $"đồ mẫu ô {slot} có icon");
 
             ItemStack worn = s.Items.Equipped[4];
             Assert.IsNotNull(worn, "vũ khí vào ô 4 của client");

@@ -535,6 +535,9 @@ Luật: [drops.md](drops.md#nhóm-vật-phẩm). Trang quản trị: Thế giớ
   dưới `admin-config` nên lưu khoá nào cũng tải lại.
 - **Màn**: mỗi nhóm một thẻ (tên, mã, món với số phần và %, thêm món bằng ô chọn món); thẻ có số chỗ dùng (di chuột xem từng chỗ,
   theo bảng rơi đang chạy), nhóm đang dùng khoá ô mã và nút bỏ. Nhóm mới gợi ý mã theo tên.
+- **Đồ mẫu 1–4** (Bình máu nhỏ, Bình nội lực nhỏ, Kiếm gỗ, Áo vải; 16/12): mọi ô chọn món không liệt kê (`isSampleItem`,
+  `lib/itemPicker.ts`), icon lấy món gần nghĩa (`SAMPLE_ICONS`, `admin/vite.config.ts`); nhóm `thuoc` mặc định chỉ còn hai bình thật.
+- **Icon Ken** (42): `admin/src/assets/ken.webp` (đồng chữ K như trong game), không lấy `data/icons/i191.webp` (thỏi Lượng của game gốc).
 
 ### Độ khôn quái
 
