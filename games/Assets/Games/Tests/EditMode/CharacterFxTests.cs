@@ -13,7 +13,7 @@ namespace Games.Tests
         {
             int[] tiers = { 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4 };
             for (int level = 0; level <= 16; level++) Assert.AreEqual(tiers[level], WeaponFx.Tier(level), $"+{level}");
-            Assert.AreEqual(0, WeaponFx.Tier(17), "ngoài bảng");
+            Assert.AreEqual(4, WeaponFx.Tier(17), "trên +16 giữ bậc 4");
             Assert.AreEqual(0, WeaponFx.Code(4, 2), "bậc 0: không có hiệu ứng");
             Assert.AreEqual(0, WeaponFx.Code(9, 2, false), "tắt cài đặt hiệu ứng người khác");
 

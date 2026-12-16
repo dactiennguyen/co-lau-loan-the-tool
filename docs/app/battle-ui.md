@@ -300,7 +300,7 @@ của đối thủ nên chỉ bên 0 dùng tới.
   chỉ ở `sqci`].
 
 Remake: `FighterView` dùng `CharacterRig.Show(bản ghi)` nên `weaponLevel`/`weaponElement` của nhân vật bật `WeaponFxView` như bản đồ;
-mock `battle-wfx:<cấp>:<hệ>` (vũ khí 83100).
+mock `battle-wfx:<cấp>:<hệ>[:<tấm vũ khí>]` (mặc định 83100).
 
 ## Động tác hai bên trong remake
 

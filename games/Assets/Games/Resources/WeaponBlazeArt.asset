@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2d4666ff1e721c95df19282e4f5154, type: 3}
+  m_Name: WeaponBlazeArt
+  m_EditorClassIdentifier: 
+  blazeShader: {fileID: 4800000, guid: f8fcf4888e6b43533427bfa9c4202e79, type: 3}
+  rimShader: {fileID: 4800000, guid: 88d216d0ceaf1f8c287feeb05488d22f, type: 3}
+  crescents:
+  - {fileID: 2800000, guid: 082e236b1059b31ec9a8afe461bb0065, type: 3}
+  - {fileID: 2800000, guid: f5c03dc0d90fc7fde60bec11f7054fef, type: 3}
+  - {fileID: 2800000, guid: 7ba436878968ccbf4393701eb94499a8, type: 3}
+  flames: {fileID: 4900000, guid: 44a6ab33da71923c1257fd396ce0b191, type: 3}

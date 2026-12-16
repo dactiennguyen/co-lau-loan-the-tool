@@ -189,24 +189,18 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - **CI:** build Addressables cho từng nền tảng cùng lúc build game, đẩy bundle và catalog lên máy chủ rồi mới cập nhật `version/<nền tảng>.json` (để người chơi không thấy catalog trỏ tới bundle chưa có), sau cùng xoá revision cũ.
 - **Phụ thuộc:** nên làm cùng mục 1 (nối server), vì màn tải và kiểm tra phiên bản cũng là bước đầu khi mở game. Asset trên CDN là công khai, nên vẫn theo giấy phép ở mục 12.
 
-### 14. Cường hoá lên +20 (TODO, thiết kế riêng của bản làm lại) (M)
+### 14. Cường hoá lên +20 (làm dở, thiết kế riêng của bản làm lại) (M)
 
 Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0…+16), sao lấp lánh chỉ ở +16, và dữ liệu `wfx` chỉ có khung cho bậc hiệu ứng 1–4 ([character-sprites.md › Hiệu ứng vũ khí](../app/character-sprites.md#hiệu-ứng-vũ-khí), [hud-windows.md › Viền động](../app/hud-windows.md#viền-động-theo-cấp-cường-hoá)). Vì vậy +17…+20 **không REA được**: màu, hoạt cảnh và giao diện dưới đây do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Phần +0…+16 giữ đúng binary, không đổi gì. Tỉ lệ, chi phí và chỉ số thì chủ project phải duyệt trước khi code.
 
 **Bậc mới.** Theo nhịp của game (hai cấp cuối mỗi bậc đi cặp: +13/+14, +15/+16):
 
-| Cấp | Bậc hiệu ứng vũ khí | Bậc viền ô | Tên gọi trong code |
-|---|---|---|---|
-| +17, +18 | 5 | 6 | Huyết Ngọc |
-| +19, +20 | 6 | 7 | Kim Quang |
+| Cấp | Bậc viền ô | Tên gọi trong code |
+|---|---|---|
+| +17, +18 | 6 | Huyết Ngọc |
+| +19, +20 | 7 | Kim Quang |
 
-**Hiệu ứng vũ khí** (`WeaponFxSpec`, `WeaponFxView`, shader `Games/UI Weapon Glow`):
-
-- **Quầng.** Bậc 5: đỏ hồng `FF2E7A`, độ đục 1 × `GlowScale` 0,9. Bậc 6: lõi trắng vàng `FFF2B0`, sắc độ quay chậm quanh vòng màu (đỏ → vàng → lam → tím) trong 96 bước 25 fps (khoảng 3,8 s một vòng), độ đục 1 × 1,0.
-- **Nhịp.** Bậc 5: dùng sóng 48 bước sẵn có nhưng biên độ sâu hơn (0,6–1,0 thay vì 0,7–1,0). Bậc 6: hai sóng chồng nhau, sóng 48 bước và một sóng 16 bước biên độ nhỏ 0,1, nên quầng "thở" và lấp lánh cùng lúc.
-- **Vòng hệ (lửa/sét/băng).** Không có khung bậc 5–6, nên dùng lại khung `elements.<hệ>.loop.4`. Phóng 1,15 lần (bậc 5) và 1,25 lần (bậc 6) quanh điểm gốc của khung, cộng sáng (additive) pha về màu bậc khoảng 35 %, vòng lặp 12 → 15 fps. Khung `smear` khi chém cũng phóng và pha màu như vậy.
-- **Sao.** Từ +16 trở lên luôn có sao. +17/+18: thêm một sao phụ lệch nửa chu kỳ ở mỗi điểm `flash`, màu đỏ hồng. +19/+20: tia dài gấp 1,3 lần, chu kỳ ngắn hơn 20 %, sao vàng. +20 thêm một chớp trắng toàn quầng (độ đục 0,35, 0,2 s) mỗi 4 s.
-- **Mã hoá.** `WeaponFx.Code`: trường bậc đã có 3 bit (`TierMask` 7), nên chứa được bậc 5, 6. Đổi điều kiện sao từ `level == FlashLevel` thành `level >= FlashLevel`. `Grade` kéo dài thành 21 ô.
+**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20). Chưa có đường nâng lên +17 nên người chơi chưa thấy. Hai bậc ở bảng trên giờ chỉ còn dùng cho viền ô.
 
 **Viền ô vật phẩm** (`SlotFxSpec`, viền động ở mọi chỗ có ô món: túi đồ, ô trang bị, bảng chi tiết, quà trong thư, Pháp sư):
 
@@ -226,7 +220,7 @@ Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0�
 - `PLUS_MAX` 16 → 20 (`core/src/smith/mod.rs`, `core/src/gear/config.rs`), thêm 4 dòng `STEPS`, mảng `add` của đồ cho phép tới 20 số, giới hạn `plus` trong admin (`admin/src/bag.rs`). Giao thức không đổi (`plus` là `u8`).
 - **Chủ project duyệt trước:** tỉ lệ thành công, Xu, đá, bùa cho từng bước +16→+17…+19→+20; luật thất bại (giữ cấp, tụt cấp hay vỡ); chỉ số cộng thêm mỗi cấp. Đề xuất để bàn: tỉ lệ 3 % / 2 % / 1,5 % / 1 %, chi phí gấp đôi mỗi bước so với +16, chỉ số cộng theo đà +13…+16.
 
-**Test:** `WeaponFx.Code` cho +17…+20, bảng `SlotFxSpec` mới, ảnh mock bằng `UiMock` (`plus=17…20`, cả ba hệ), test bước Pháp sư +16→+20 trên server.
+**Test:** bảng `SlotFxSpec` mới, ảnh mock viền ô, test bước Pháp sư +16→+20 trên server.
 
 **Phụ thuộc:** không chặn việc gì. Nên làm sau trận Online (bước 4 của [client-server-plan.md](client-server-plan.md)), vì Pháp sư chưa nối máy chủ.
 

@@ -41,6 +41,8 @@ namespace Games.UI
             Hide();
         }
 
+        public int TopSibling => _starGlint.transform.GetSiblingIndex();
+
         public void Set(int weaponMeta, int fxCode)
         {
             _code = fxCode;

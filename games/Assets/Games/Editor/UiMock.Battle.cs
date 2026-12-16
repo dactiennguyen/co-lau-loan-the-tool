@@ -56,7 +56,7 @@ namespace Games.EditorTools
             if (parts[0].StartsWith("battle-wing")) app.Character.wing = BattleWing;
             if (parts[0] == "battle-wfx")
             {
-                app.Character.weapon = BattleWfxWeapon;
+                app.Character.weapon = parts.Length > 3 && int.TryParse(parts[3], out int sheet) ? sheet : BattleWfxWeapon;
                 app.Character.weaponLevel = arg;
                 app.Character.weaponElement = parts.Length > 2 && int.TryParse(parts[2], out int el) ? el : 0;
             }

@@ -46,6 +46,7 @@ namespace Games.UI
         int _step = -1;
         int _drawn = CharacterRigSpec.LayerCount;
         WeaponFxView _fx;
+        WeaponBlazeView _blaze;
         int _fxCode, _fxFrame = -1;
         CharacterLabel _label;
         readonly RigDecor _decor;
@@ -232,7 +233,18 @@ namespace Games.UI
                 var fxArt = CharacterFxArt.Load();
                 if (fxArt != null) _fx = new WeaponFxView(_canvas, fxArt, _images[CharacterRigSpec.WeaponSlot].transform.GetSiblingIndex());
             }
-            _fx?.Set(weapon != null ? weapon.Id + CharacterRigSpec.WeaponMetaOffset : 0, code);
+            int meta = weapon != null ? weapon.Id + CharacterRigSpec.WeaponMetaOffset : 0;
+            _fx?.Set(meta, code);
+            if (_fx != null && _blaze == null && WeaponFx.Blaze(code) != BlazeStage.None)
+            {
+                WeaponBlazeArt art = WeaponBlazeArt.Load();
+                if (art != null && art.Find(meta) != null)
+                {
+                    _blaze = new WeaponBlazeView(_canvas, art, CharacterFxArt.Load(), _zoom, _images[0].transform.GetSiblingIndex());
+                    _blaze.PlaceFront(_fx.TopSibling + 1);
+                }
+            }
+            _blaze?.Set(meta, code);
             _fxFrame = -1;
         }
 
@@ -360,12 +372,14 @@ namespace Games.UI
             if (_fxCode == 0 || steps == null || steps.Length == 0 || !_images[CharacterRigSpec.WeaponSlot].enabled)
             {
                 _fx.Hide();
+                _blaze?.Hide();
                 return;
             }
             int k = Mathf.Min(s, steps.Length - 1);
             Sprite sprite = steps[k];
             Vector2 at = p.Positions[_motion][k];
             _fx.Place(p.Frames[_motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t, FacingRight);
+            _blaze?.Place(_motion, k, p.Frames[_motion][k], at.x, at.y, t, _winged);
         }
 
         Part Get(int id)
@@ -465,6 +479,8 @@ namespace Games.UI
             _ramps.Clear();
             _fx?.Release(Free);
             _fx = null;
+            _blaze?.Release(Free);
+            _blaze = null;
             _decor?.Release();
         }
 

@@ -29,7 +29,7 @@ namespace Games.Core.Art
         public const long LoopPerMille = 480, PerMille = 1000;
 
         public const int FlashLevel = 16;
-        public const int TierShift = 2, TierMask = 7, ElementMask = 3, FlashShift = 5;
+        public const int TierShift = 2, TierMask = 7, ElementMask = 3, FlashShift = 5, BlazeShift = 6, BlazeMask = 7;
 
         public const float EdgeMax = 255f;
         public const float KeepSoft = 15f, KeepWidth = 30f;

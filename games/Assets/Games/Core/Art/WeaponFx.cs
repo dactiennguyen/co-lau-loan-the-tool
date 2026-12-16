@@ -7,7 +7,7 @@ namespace Games.Core.Art
 {
     public static class WeaponFx
     {
-        public static int Tier(int level) => level < 1 || level >= WeaponFxSpec.Grade.Count ? 0 : Math.Max(0, WeaponFxSpec.Grade[level] - 1);
+        public static int Tier(int level) => level < 1 ? 0 : Math.Max(0, WeaponFxSpec.Grade[Math.Min(level, WeaponFxSpec.Grade.Count - 1)] - 1);
 
         public static int ElementIndex(int element) => element switch { WeaponFxSpec.ElementFire => 0, WeaponFxSpec.ElementLightning => 1, WeaponFxSpec.ElementFrost => 2, _ => -1 };
 
@@ -15,11 +15,13 @@ namespace Games.Core.Art
         {
             int tier = Tier(level);
             if (!enabled || tier == 0) return 0;
-            return (tier << WeaponFxSpec.TierShift | 1) + (level == WeaponFxSpec.FlashLevel ? 1 << WeaponFxSpec.FlashShift : 0) + ElementIndex(element);
+            return (tier << WeaponFxSpec.TierShift | 1) + (level >= WeaponFxSpec.FlashLevel ? 1 << WeaponFxSpec.FlashShift : 0)
+                + ((int)WeaponBlaze.StageOf(level) << WeaponFxSpec.BlazeShift) + ElementIndex(element);
         }
 
         public static int TierOf(int code) => code >> WeaponFxSpec.TierShift & WeaponFxSpec.TierMask;
         public static int ElementOf(int code) => (code & WeaponFxSpec.ElementMask) - 1;
+        public static BlazeStage Blaze(int code) => (BlazeStage)(code >> WeaponFxSpec.BlazeShift & WeaponFxSpec.BlazeMask);
         public static bool Flash(int code) => (code >> WeaponFxSpec.FlashShift & 1) != 0;
 
         public static float GlowAlpha(int tier, int step)
