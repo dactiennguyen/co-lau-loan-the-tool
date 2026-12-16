@@ -124,7 +124,10 @@ namespace Games.UI.Screens
         public void NewState()
         {
             _windows.Close();
+            bool full = State.Frame.QuickRowFull; // hàng nút có ô Tự động hay không là của bản game, không thuộc nguồn dữ liệu
             State = NewHudState();
+            State.Frame.QuickRowFull = full;
+            _chat.Reset(); // dòng chat trên màn chơi nằm ngoài HudState
             _effects.Rebuild(State);
             ResetGuide();
         }

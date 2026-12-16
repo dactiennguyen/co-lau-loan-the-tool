@@ -296,6 +296,7 @@ namespace Games.UI.Screens
         {
             if (App != null && App.Services.Network != null) App.Services.Network.InWorld = true;
             Listen();
+            OwnHud();
             Attach(Remote);
             AttachDaily(App != null ? App.Services.Daily : null);
             AttachCharacter(App != null ? App.Services.RemoteCharacter : null);
@@ -336,6 +337,23 @@ namespace Games.UI.Screens
             Place();
         }
 
+        /// <summary>HUD của đúng nguồn dữ liệu và nhân vật đang chơi. <see cref="OnShow"/> gọi trước khi gắn các phần: HUD mới dựng sau đó thì xoá
+        /// mất thứ chúng vừa đặt lên (nút Tự động, nút Donate, chat tới trước bản đồ).</summary>
+        void OwnHud()
+        {
+            string who = App != null && App.Character != null ? App.Character.name ?? "" : "";
+            if (ReferenceEquals(_filledBy, WorldSource) && who == _filledFor) return;
+            // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
+            // Đổi nhân vật (đăng xuất rồi vào nick khác): không để tin riêng, thư đang soạn của nhân vật trước sót lại.
+            if (_filledBy != null)
+            {
+                _hud.NewState();
+                ForgetClanHistory();
+            }
+            _filledBy = WorldSource;
+            _filledFor = who;
+        }
+
         void Open()
         {
             MapData map = _pending;
@@ -365,19 +383,7 @@ namespace Games.UI.Screens
             HookCraft();
             HookElder();
             Games.Core.Common.CharacterRecord me = App != null ? App.Character : null;
-            string who = me != null ? me.name ?? "" : "";
-            if (!ReferenceEquals(_filledBy, WorldSource) || who != _filledFor)
-            {
-                // Đổi Offline ↔ Online: HUD cũ còn túi, chỉ số của nguồn trước (nguồn giả chỉ đổ một lần cho mỗi HudState).
-                // Đổi nhân vật (đăng xuất rồi vào nick khác): không để tin riêng, thư đang soạn của nhân vật trước sót lại.
-                if (_filledBy != null)
-                {
-                    _hud.NewState();
-                    ForgetClanHistory();
-                }
-                _filledBy = WorldSource;
-                _filledFor = who;
-            }
+            OwnHud();
             WorldSource?.Fill(_hud.State, me);
             if (_remote != null) WorldGate.ApplyWorldMap(_hud.State, _remote.WorldMap, map.id); // không để khoá mẫu của nguồn giả
             ApplyMailMarket(true); // Online: thư, chợ của server thay dữ liệu mẫu nguồn giả vừa đổ

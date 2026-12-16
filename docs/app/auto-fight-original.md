@@ -593,6 +593,9 @@ và nút với `HudFontSpec.Outline` đen. Mock `hud-auto-running`, `hud-auto-pa
 Hàng sự kiện trên phải có ô thứ năm "Tự động" khi `com.mh.a.sqh = 1` (`s2c/1209`); máy chủ thật gửi 1 (ảnh `world-hud`). Bản làm lại
 luôn có tự động (Online lẫn Offline) nên `WorldScreen.AttachAuto` đặt `HudState.Frame.QuickRowFull = true`.
 
+Màn bản đồ dùng lại giữa các lần đăng nhập, nên vào nhân vật khác phải dựng HUD mới **trước** khi gắn các phần (`WorldScreen.OwnHud`, gọi
+đầu `OnShow`). Tới 16/12 HUD mới chỉ dựng lúc có bản đồ, nên đăng xuất rồi vào nhân vật khác là mất ô "Tự động".
+
 ## Còn mở
 
 Tĩnh (đọc tiếp được trong binary):

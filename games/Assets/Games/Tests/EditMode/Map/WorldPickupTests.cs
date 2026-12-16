@@ -82,6 +82,7 @@ namespace Games.Tests
         public void Close()
         {
             GameClock.Unfreeze();
+            ResultDialogView.CloseShown(); // hộp đang mở là biến tĩnh: để lại thì bài kiểm tra sau đóng nhầm
             Object.DestroyImmediate(_host);
             foreach (string key in Keys)
                 if (_kept[key] == null) PlayerPrefs.DeleteKey(key);

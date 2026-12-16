@@ -179,6 +179,14 @@ namespace Games.UI.Screens
         /// <summary>Xoá mọi dòng (dựng lại sau khi bỏ tin của người bị chặn chat).</summary>
         public void Clear() => _list.ClearChildren(detach: true, immediateOutsidePlay: true);
 
+        /// <summary>Vào nhân vật khác: bỏ mọi dòng và chữ đang gõ dở, thu khung chat.</summary>
+        public void Reset()
+        {
+            Clear();
+            _input.text = "";
+            Close();
+        }
+
         public void Add(string channel, string name, string text, Color? channelColor = null)
         {
             while (_list.childCount >= HudChatSpec.MaxLines)
