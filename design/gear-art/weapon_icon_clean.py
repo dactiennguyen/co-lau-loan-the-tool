@@ -1,4 +1,6 @@
-"""Icon túi 6 vũ khí 151 làm sạch: dựng như ai/<vũ khí>/scripts/icon.py (khung be, viền ngoài đỏ thẫm 1 px), nhưng làm
+"""16/12: icon trong game do icons151_soft.py dựng (bản ở đây kẻ viền sau khi thu nên răng cưa), đừng chạy file này để ghi vào games/.
+
+Icon túi 6 vũ khí 151 làm sạch: dựng như ai/<vũ khí>/scripts/icon.py (khung be, viền ngoài đỏ thẫm 1 px), nhưng làm
 sạch ở cỡ to bằng clean151.clean(**WEAPON) trước khi thu về 96 × 96, như các tấm vũ khí. Trước khi làm sạch, lấp các
 khe alpha nhỏ kín trong hình (khe giữa nét lông Phán Quan Bút), nếu không viền ngoài kẻ quanh khe thành vệt tối.
 Tham số (góc, cỡ, dời x, dời y) là bộ đã chọn cho icon cũ (icon.py với S 4 ra đúng từng điểm icon cũ).

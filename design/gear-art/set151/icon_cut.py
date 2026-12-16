@@ -3,6 +3,8 @@
   /usr/bin/python3 set151/icon_cut.py <bộ> <lần> [<món>=<lần khác> ...]      (bộ = khoá sets.SET151)
   -> <thư mục icon của bộ>/out/<món>.png (96 × 96) + <thư mục icon>/board.png (101 | mới, ×3 và ×1)
 
+16/12: 8 icon Long Khải trong game do ../icons151_soft.py dựng (hết răng cưa viền).
+
 Món mới thu về cỡ hình món của icon 101 làm khuôn (cạnh dài nhất, tối đa 84 px), tâm đặt đúng tâm món cũ.
 """
 import json
