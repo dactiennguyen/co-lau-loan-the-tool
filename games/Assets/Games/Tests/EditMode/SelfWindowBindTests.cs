@@ -64,6 +64,23 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Costume_popup_goes_stale_when_the_server_ends_the_term()
+        {
+            ItemState items = _hud.State.Items;
+            ItemStack Costume(CostumeTermKind kind) => new ItemStack { ItemId = 799, Term = new CostumeTerm(kind, kind == CostumeTermKind.Until ? long.MaxValue : 0) };
+            items.Equipped[2] = Costume(CostumeTermKind.Until);
+            items.Bag[0] = Costume(CostumeTermKind.Until);
+            Assert.IsTrue(ItemInfoWindow.StillCounting(items, 2, -1), "đang mặc");
+            Assert.IsTrue(ItemInfoWindow.StillCounting(items, -1, 0), "trong túi");
+            Assert.IsTrue(ItemInfoWindow.StillCounting(items, -1, -1), "bảng không gắn ô nào");
+            items.Equipped[2] = null; // hết hạn: server cất món về túi
+            items.Bag[0] = Costume(CostumeTermKind.Ended);
+            Assert.IsFalse(ItemInfoWindow.StillCounting(items, 2, -1));
+            Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, 0));
+            Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, 99), "ô ngoài túi");
+        }
+
+        [Test]
         public void Server_update_keeps_nodes_tab_scroll_and_add_point_box()
         {
             _hud.OpenSelf(0);

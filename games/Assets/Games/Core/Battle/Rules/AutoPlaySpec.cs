@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.Core.Text;
 
@@ -18,6 +19,21 @@ namespace Games.Core.Battle.Rules
 
             /// <summary>Số mẫu phá thử cho mỗi kỹ năng (samples của ActionOptions): Thông minh 16 như Rust, Thường 8 (nhanh hơn, kém chính xác hơn).</summary>
             public static int Samples(int level) => Clamp(level) == Normal ? 8 : 16;
+        }
+
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        /// <summary>Số bình máu, số bình mana mỗi trận ("tối thiểu", "tối đa" của cửa sổ Tự động): mặc định 1 và 3; tối thiểu từ 0, tối đa
+        /// từ 1, ô hai chữ số.</summary>
+        public static class PotionCount
+        {
+            public const int DefaultMin = 1, DefaultMax = 3, Least = 0, LeastMax = 1, Most = 99;
+
+            /// <summary>Cặp số hợp lệ: kẹp từng số, tối đa nhỏ hơn tối thiểu thì lấy bằng tối thiểu.</summary>
+            public static (int min, int max) Clamp(int min, int max)
+            {
+                min = Math.Max(Least, Math.Min(Most, min));
+                return (min, Math.Max(Math.Max(LeastMax, min), Math.Min(Most, max)));
+            }
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác

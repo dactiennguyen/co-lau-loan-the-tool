@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Games.Core.Art;
 using Games.Core.Auth;
 using Games.Core.Character;
 using Games.Core.Clan;
@@ -33,9 +34,10 @@ namespace Games
         /// server (Cường Lực, Thân Pháp, Nội Lực, Thể Lực).</summary>
         static readonly int[] ServerAttribute = { 0, 2, 1, 3 };
 
-        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh) → ô của client
-        /// (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền, 7 thú, 6 cánh), khi catalog không biết món.</summary>
-        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9, 7, 6 };
+        /// <summary>Ô trang bị của server (0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh, 8 cải trang) → ô của
+        /// client (<see cref="ItemSpec.EquipSlots"/>: 4 vũ khí, 1 áo, 0 nón, 8 giày, 5 nhẫn, 9 dây chuyền, 7 thú, 6 cánh, 2 cải trang), khi
+        /// catalog không biết món.</summary>
+        static readonly int[] FallbackKind = { 4, 1, 0, 8, 5, 9, 7, 6, 2 };
 
         readonly RemoteCharacter _ch;
         readonly RemotePlayers _players;
@@ -65,12 +67,13 @@ namespace Games
             switch (id - ServerItemIds.ServerOnlyBase)
             {
                 case 1:
+                    return new ItemDef { id = id, type = 20, icon = ItemSpec.SampleIcon.HpPotion, name = name ?? "", stack = 99 };
                 case 2:
-                    return new ItemDef { id = id, type = 20, name = name ?? "", stack = 99 };
+                    return new ItemDef { id = id, type = 20, icon = ItemSpec.SampleIcon.MpPotion, name = name ?? "", stack = 99 };
                 case 3:
-                    return new ItemDef { id = id, type = 2, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                    return new ItemDef { id = id, type = 2, icon = ItemSpec.SampleIcon.WoodenSword, name = name ?? "", durability = ServerDurability, hammers = 1 };
                 case 4:
-                    return new ItemDef { id = id, type = 1, name = name ?? "", durability = ServerDurability, hammers = 1 };
+                    return new ItemDef { id = id, type = 1, icon = ItemSpec.SampleIcon.ClothArmor, name = name ?? "", durability = ServerDurability, hammers = 1 };
                 default:
                     return null;
             }
@@ -172,20 +175,23 @@ namespace Games
                 foreach (ItemRow row in _ch.Bag)
                 {
                     while (s.Items.Bag.Count < row.Slot) s.Items.Bag.Add(null);
-                    s.Items.Bag.Add(Stack(row, _ch.DurabilityOf(DurabilityRow.Bag, row.Slot)));
+                    s.Items.Bag.Add(WithTerm(Stack(row, _ch.DurabilityOf(DurabilityRow.Bag, row.Slot)), DurabilityRow.Bag, row.Slot));
                 }
             }
             Array.Clear(s.Items.Equipped, 0, s.Items.Equipped.Length);
             _wornSlot.Clear();
             foreach (ItemRow row in _ch.Equipment)
             {
-                ItemStack it = Stack(row, _ch.DurabilityOf(DurabilityRow.Worn, row.Slot));
+                ItemStack it = WithTerm(Stack(row, _ch.DurabilityOf(DurabilityRow.Worn, row.Slot)), DurabilityRow.Worn, row.Slot);
                 int kind = WornKind(row, it);
                 if (kind < 0 || kind >= s.Items.Equipped.Length) continue;
                 s.Items.Equipped[kind] = it;
                 _wornSlot[kind] = row.Slot;
             }
-            s.Items.BrokenEquip = Array.Exists(s.Items.Equipped, e => e != null && e.Durability == 0);
+            s.Items.BrokenEquip = Array.Exists(s.Items.Equipped, e => e != null && (e.Durability == 0 || e.Term.Ended));
+            CostumeState costume = _ch.Costume;
+            s.Items.CostumeToggle = costume != null;
+            if (c != null) c.hideCostume = costume != null && costume.Hidden;
             Dress(s, c);
             ApplyFees(s);
             ApplyEffects(s);
@@ -260,6 +266,17 @@ namespace Games
             return kind;
         }
 
+        /// <summary>Thêm hạn dùng của gói Costume cho cải trang; món khác giữ nguyên.</summary>
+        ItemStack WithTerm(ItemStack it, int place, int slot)
+        {
+            if (Cat?.Get(it.ItemId)?.type == CostumeSpec.ItemType) it.Term = _ch.TermOf(place, slot);
+            return it;
+        }
+
+        /// <summary>Tên server gửi của cải trang có hạn ("Ninja Ảnh Sát (7 ngày)", thư và chợ); "" khi trùng bảng vật phẩm.</summary>
+        static string NamedTerm(ItemDef d, string name) =>
+            d != null && d.type == CostumeSpec.ItemType && name != null && name != d.name && name.StartsWith(d.name, StringComparison.Ordinal) ? name : "";
+
         internal static ItemStack Stack(ItemRow row, DurabilityRow? durability)
         {
             int id = ServerItemIds.ClientItemId(row.ItemId);
@@ -276,6 +293,7 @@ namespace Games
                 Quality = d != null && d.IsEquipment ? row.Quality : Quality.None,
                 Durability = durability.HasValue ? (int)durability.Value.Current : -1,
                 MaxDurability = durability.HasValue ? (int)durability.Value.Max : 0,
+                Named = NamedTerm(d, row.Name),
                 // Chỉ số món đi kèm bản ghi như game gốc (mã it0, tổng đã cộng cường hoá): xem chi tiết không cần hỏi server.
                 Stats = row.Stats != null ? new List<KeyValuePair<int, int>>(row.Stats) : new List<KeyValuePair<int, int>>(),
             };
@@ -294,6 +312,7 @@ namespace Games
             if (Cat == null) return;
             WornLook.ApplyWing(s.Items.Equipped, Cat, c);
             c.pet = WornLook.Pet(s.Items.Equipped, Cat);
+            WornLook.ApplyCostume(s.Items.Equipped, Cat, c);
         }
 
         static string Sent(bool ok) => ok ? "" : Lost;
@@ -411,6 +430,13 @@ namespace Games
         public void HideHat(CharacterRecord c)
         {
             if (c != null && !_ch.HideHat(c.hideHat)) c.hideHat = !c.hideHat;
+        }
+
+        public void HideCostume(HudState s, CharacterRecord c)
+        {
+            if (c == null) return;
+            if (!_ch.HideCostume(c.hideCostume)) c.hideCostume = !c.hideCostume;
+            WornLook.ApplyCostume(s.Items.Equipped, Cat, c);
         }
 
         public string UpgradeSkill(HudState s, int skill, int amount)

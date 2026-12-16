@@ -6,7 +6,7 @@ use sqlx::{PgConnection, Row};
 use game_core::data::Catalog;
 use game_core::mail::send::{self, Draft, PostDone, Posted, Sent};
 use game_core::mail::*;
-use game_core::model::{BagItem, Character};
+use game_core::model::{BagItem, Character, Term};
 
 use super::PgStore;
 use crate::postgres as pg;
@@ -53,6 +53,7 @@ fn item_row(r: &PgRow) -> MailItem {
         element: r.get::<i16, _>("element") as u8,
         quality: r.get::<i16, _>("quality") as u8,
         roll: r.get::<i64, _>("roll").clamp(0, u32::MAX as i64) as u32,
+        term: Term::from_code(r.get("term")),
     }
 }
 
@@ -63,7 +64,7 @@ async fn with_items(db_: &mut PgConnection, rows: Vec<PgRow>) -> Result<Vec<Mail
     }
     let ids: Vec<i64> = mails.iter().map(|m| m.id as i64).collect();
     let items = sqlx::query(
-        "SELECT mail_id, item_id, qty, durability, locked, plus, element, quality, roll
+        "SELECT mail_id, item_id, qty, durability, locked, plus, element, quality, roll, term
          FROM mail_items WHERE mail_id = ANY($1) ORDER BY mail_id, pos",
     )
     .bind(&ids)
@@ -132,8 +133,9 @@ pub(crate) async fn insert_mail(
     };
     for (pos, it) in mail.items.iter().enumerate() {
         sqlx::query(
-            "INSERT INTO mail_items (mail_id, pos, item_id, qty, durability, locked, plus, element, quality, roll)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            "INSERT INTO mail_items (mail_id, pos, item_id, qty, durability, locked, plus, element, quality, roll,
+                 term)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         )
         .bind(id)
         .bind(pos as i16)
@@ -145,6 +147,7 @@ pub(crate) async fn insert_mail(
         .bind(it.element as i16)
         .bind(it.quality as i16)
         .bind(it.roll as i64)
+        .bind(it.term.code())
         .execute(&mut *db_)
         .await
         .map_err(db)?;
@@ -214,8 +217,9 @@ async fn insert_sent(
     .map_err(db)?;
     for (pos, it) in s.items.iter().enumerate() {
         sqlx::query(
-            "INSERT INTO sent_mail_items (mail_id, pos, item_id, qty, durability, locked, plus, element, quality, roll)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            "INSERT INTO sent_mail_items (mail_id, pos, item_id, qty, durability, locked, plus, element, quality, roll,
+                 term)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         )
         .bind(big(s.id))
         .bind(pos as i16)
@@ -227,6 +231,7 @@ async fn insert_sent(
         .bind(it.element as i16)
         .bind(it.quality as i16)
         .bind(it.roll as i64)
+        .bind(it.term.code())
         .execute(&mut *db_)
         .await
         .map_err(db)?;
@@ -504,7 +509,7 @@ impl MailStore for PgStore {
             }
             let ids: Vec<i64> = list.iter().map(|s| s.id as i64).collect();
             let items = sqlx::query(
-                "SELECT mail_id, item_id, qty, durability, locked, plus, element, quality, roll
+                "SELECT mail_id, item_id, qty, durability, locked, plus, element, quality, roll, term
                  FROM sent_mail_items WHERE mail_id = ANY($1) ORDER BY mail_id, pos",
             )
             .bind(&ids)

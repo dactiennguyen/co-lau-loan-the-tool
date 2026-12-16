@@ -17,10 +17,12 @@ pub enum EquipSlot {
     Necklace,
     Pet,
     Wing,
+    /// Cải trang (món loại 6 của game gốc 1.2.1): thay hình cả người, không chỉ số (docs/rules/items.md#cải-trang).
+    Costume,
 }
 
 impl EquipSlot {
-    pub const ALL: [EquipSlot; 8] = [
+    pub const ALL: [EquipSlot; 9] = [
         EquipSlot::Weapon,
         EquipSlot::Armor,
         EquipSlot::Hat,
@@ -29,9 +31,10 @@ impl EquipSlot {
         EquipSlot::Necklace,
         EquipSlot::Pet,
         EquipSlot::Wing,
+        EquipSlot::Costume,
     ];
 
-    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh (gói tin và database).
+    /// 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh, 8 cải trang (gói tin và database).
     pub fn index(self) -> u8 {
         self as u8
     }
@@ -51,6 +54,7 @@ impl EquipSlot {
             EquipSlot::Necklace => "necklace",
             EquipSlot::Pet => "pet",
             EquipSlot::Wing => "wing",
+            EquipSlot::Costume => "costume",
         }
     }
 
@@ -64,6 +68,7 @@ impl EquipSlot {
             EquipSlot::Necklace => "dây chuyền",
             EquipSlot::Pet => "thú cưng",
             EquipSlot::Wing => "cánh",
+            EquipSlot::Costume => "cải trang",
         }
     }
 }
@@ -174,8 +179,8 @@ pub struct EquipDef {
     pub fixed: bool,
     /// Mã hình thú cưng (`PET_FIRST..=PET_LAST`, như `graphic` của game gốc); chỉ ô `pet`, 0 ở ô khác.
     pub pet: u16,
-    /// Mã tấm hình nón, áo, vũ khí, cánh (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định, ở ô cánh
-    /// bắt buộc khác 0 (docs/rules/multiplayer.md#đồ-người-khác-thấy).
+    /// Mã tấm hình nón, áo, vũ khí, cánh, cải trang (`graphic` của game gốc, `data/items.json`); 0 là hình mặc định, ở ô
+    /// cánh và ô cải trang bắt buộc khác 0 (docs/rules/multiplayer.md#đồ-người-khác-thấy).
     pub graphic: i32,
 }
 
@@ -292,6 +297,11 @@ pub(crate) fn check_items(cat: &Catalog, out: &mut Vec<String>) {
             }
             if e.slot == EquipSlot::Wing && e.graphic <= 0 {
                 out.push(format!("{at}: ô wing cần equip.graphic (mã tấm cánh)"));
+            }
+            if e.slot == EquipSlot::Costume && e.graphic <= 0 {
+                out.push(format!(
+                    "{at}: ô costume cần equip.graphic (mã tấm cải trang)"
+                ));
             }
         }
         if it.equip.is_some() && it.stack != 1 {

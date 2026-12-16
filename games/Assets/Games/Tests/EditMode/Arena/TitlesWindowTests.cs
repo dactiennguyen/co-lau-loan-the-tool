@@ -151,6 +151,27 @@ namespace Games.Tests
             Assert.AreEqual(156, -art.anchoredPosition.y / unit + action.Height * 0.66f / 2, 0.01f, "chân: đáy ô 158 − 2");
         }
 
+        /// <summary>Trên đầu: 0,85 × nửa cỡ tấm, giữa ngang thân, chân vẫn ở trên tên 2 điểm như game gốc.</summary>
+        [Test]
+        public void The_title_above_the_head_shrinks_and_keeps_its_foot()
+        {
+            var go = new GameObject("Label", typeof(RectTransform));
+            try
+            {
+                const float unit = 2, center = 7, top = 11;
+                var label = new CharacterLabel((RectTransform)go.transform, CharacterFxArt.Load(), unit);
+                label.ShowTitle(723, 0);
+                label.Place(center, top);
+                Assert.AreEqual(723, label.Title);
+                FxAction action = CharacterExtraArt.Load().Fx(ItemArt.Catalog.Get(723).graphic, out _).Action(0);
+                Vector2 at = ((RectTransform)Find(go.transform, "Title")).anchoredPosition / unit;
+                int nameTop = CharacterLabelLayout.NameTop(0, LabelSpec.NameLineHeight);
+                Assert.AreEqual(center, at.x + action.Width * 0.85f / 4, 0.01f, "giữa thân");
+                Assert.AreEqual(top - nameTop + 2, at.y - action.Height * 0.85f / 2, 0.01f, "chân trên tên 2 điểm");
+            }
+            finally { Object.DestroyImmediate(go); }
+        }
+
         static readonly int[] TitleIds = Games.Dev.MockPlayers.TitleIds;
 
         /// <summary>Bảng vật phẩm chỉ còn 16 danh hiệu của bản làm lại (docs/remake/title-art.md#8-gắn-vào-game) và thẻ 7 ngày 737: không cái

@@ -70,13 +70,14 @@ def find_head(T, h, guess, rng=18):
     return best
 
 
-def head_fix(fr, h, hoff, tint=None, tail=0, thr=999, pad=40):
-    """fr: khung (cắt bbox). h: đầu mẫu; hoff: góc đầu mẫu trong f0. Trả (khung mới, dời x, dời y, điểm) hoặc None."""
+def head_fix(fr, h, hoff, tint=None, tail=0, thr=999, pad=40, clean=0, shift=(0, 0)):
+    """fr: khung (cắt bbox). h: đầu mẫu; hoff: góc đầu mẫu trong f0. Trả (khung mới, dời x, dời y, điểm) hoặc None.
+    clean: xoá hẳn đầu cũ từ đỉnh tới `clean` hàng trên cằm (khung không có tay giơ cao); shift: dời đầu mẫu thêm (x, y)."""
     T = Image.new('RGBA', (fr.width + 2 * pad, fr.height + 2 * pad)); T.alpha_composite(fr, (pad, pad))
     guess = (pad + (fr.width - h.width) // 2 + 4, pad + hoff[1])
     v, (s, r, x, y) = find_head(T, h, guess)
     if v > thr: return None
-    t = xform(h, s, r)
+    t = xform(h, s, r); x, y = x + shift[0], y + shift[1]
     # không xoá cả đầu cũ: cổ áo và tay giơ nằm cùng hàng sẽ đứt. Chỉ xoá mép màu riêng của đầu (tint: lông mũ, dải khăn)
     # và viền tối quanh nó ở phần trên cằm, không thì ló ra ngoài đầu mới thành viền đôi
     cy = y + t.height - tail
@@ -92,6 +93,7 @@ def head_fix(fr, h, hoff, tint=None, tail=0, thr=999, pad=40):
         for v_ in range(0, min(T.height, cy + tail)):
             for u in range(right if v_ > cy - 34 else 0, T.width):
                 if g[u, v_] and px[u, v_][3] and (max(px[u, v_][:3]) < 110 or px[u, v_][3] < 200): px[u, v_] = (0, 0, 0, 0)
+    if clean: T.paste((0, 0, 0, 0), (0, 0, T.width, max(0, cy - clean)))
     # mảnh đầu cũ còn sót, không dính thân: bỏ
     T = drop_islands(T)
     T.alpha_composite(t, (x, y))

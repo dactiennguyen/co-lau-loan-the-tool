@@ -58,6 +58,11 @@ namespace Games.Core.Character
                 Durability = CharacterMessages.Durability(f.Payload);
                 Changed?.Invoke();
             });
+            r.On(Opcodes.S2C.Costume, f =>
+            {
+                Costume = CharacterMessages.Costume(f.Payload);
+                Changed?.Invoke();
+            });
             r.On(Opcodes.S2C.Effects, f =>
             {
                 Effects = CharacterMessages.Effects(f.Payload);
@@ -102,6 +107,9 @@ namespace Games.Core.Character
         public IReadOnlyList<DurabilityRow> Durability { get; private set; } = Array.Empty<DurabilityRow>();
         public IReadOnlyList<EffectRow> Effects { get; private set; } = Array.Empty<EffectRow>();
 
+        /// <summary>Gói Costume gần nhất; null khi phiên này chưa có (không có cải trang, server cũ): không hiện ô Ẩn Cải Trang.</summary>
+        public CostumeState? Costume { get; private set; }
+
         /// <summary>Kỹ năng của hệ nhân vật (gói Skills); null khi chưa nhận.</summary>
         public IReadOnlyList<SkillRow>? Skills { get; private set; }
 
@@ -120,6 +128,7 @@ namespace Games.Core.Character
             _bag.Clear();
             Equipment = Array.Empty<ItemRow>();
             Durability = Array.Empty<DurabilityRow>();
+            Costume = null;
             Effects = Array.Empty<EffectRow>();
             Skills = null;
             Titles = null;
@@ -133,6 +142,16 @@ namespace Games.Core.Character
             return null;
         }
 
+        /// <summary>Hạn dùng của món ở (nơi, ô). Gói Costume có thể cũ hơn túi (server không gửi khi hết cải trang): nơi gọi chỉ dùng
+        /// cho món loại cải trang.</summary>
+        public CostumeTerm TermOf(int place, int slot)
+        {
+            if (Costume != null)
+                foreach (CostumeRow row in Costume.Rows)
+                    if (row.Place == place && row.Slot == slot) return row.Term;
+            return default;
+        }
+
         public bool Equip(int bagSlot) => _send(Opcodes.C2S.Equip, CharacterMessages.Equip(bagSlot));
         public bool Unequip(int equipSlot) => _send(Opcodes.C2S.Unequip, CharacterMessages.Unequip(equipSlot));
         public bool UseItem(int bagSlot) => _send(Opcodes.C2S.UseItem, CharacterMessages.UseItem(bagSlot));
@@ -142,6 +161,8 @@ namespace Games.Core.Character
         public bool LearnSkill(int skill) => _send(Opcodes.C2S.LearnSkill, CharacterMessages.LearnSkill(skill));
         public bool OpenPanel(int panel) => _send(Opcodes.C2S.OpenPanel, CharacterMessages.OpenPanel(panel));
         public bool HideHat(bool hide) => _send(Opcodes.C2S.HideHat, CharacterMessages.HideHat(hide));
+        /// <summary>Ẩn Cải Trang; không gửi khi phiên này chưa nhận gói Costume (server cũ không biết gói này).</summary>
+        public bool HideCostume(bool hide) => Costume != null && _send(Opcodes.C2S.HideCostume, CharacterMessages.HideCostume(hide));
         /// <summary>Xin Sổ danh hiệu; trả lời là gói Titles (<see cref="Titles"/>, <see cref="Changed"/>).</summary>
         public bool RequestTitles() => _send(Opcodes.C2S.Titles, Array.Empty<byte>());
         /// <summary>Đeo danh hiệu <paramref name="title"/> của sổ; 0 = Tháo. Kết quả về bằng Notice, CharacterInfo, Titles.</summary>

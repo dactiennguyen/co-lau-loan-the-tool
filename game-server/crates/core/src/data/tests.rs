@@ -428,6 +428,7 @@ fn items_are_the_original_games() {
             2 => Some(EquipSlot::Weapon),
             3 => Some(EquipSlot::Ring),
             4 => Some(EquipSlot::Wing),
+            6 => Some(EquipSlot::Costume),
             8 => Some(EquipSlot::Shoes),
             9 => Some(EquipSlot::Necklace),
             5 if (9300..=9399).contains(&g["graphic"].as_i64().unwrap()) => Some(EquipSlot::Pet),
@@ -441,7 +442,13 @@ fn items_are_the_original_games() {
             );
             let shown = matches!(
                 slot,
-                Some(EquipSlot::Hat | EquipSlot::Armor | EquipSlot::Weapon | EquipSlot::Wing)
+                Some(
+                    EquipSlot::Hat
+                        | EquipSlot::Armor
+                        | EquipSlot::Weapon
+                        | EquipSlot::Wing
+                        | EquipSlot::Costume
+                )
             );
             bad(
                 "mã tấm hình",
@@ -502,7 +509,7 @@ fn items_are_the_original_games() {
         wrong.len(),
         wrong.join("\n")
     );
-    assert_eq!(checked, 361); // bỏ 39 danh hiệu gốc, + 12 danh hiệu mới 804–815 (docs/remake/title-art.md), 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Dũng Sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
+    assert_eq!(checked, 366); // bỏ 39 danh hiệu gốc, + 12 danh hiệu mới 804–815 (docs/remake/title-art.md), 802 Rương Cải Trang, 803 Rương Thiên Diện (docs/rules/open.md#rương-cải-trang), 799–801 cải trang (docs/rules/items.md#cải-trang), 798 Thú cưng Hồ Ly (design/pet-art, docs/remake/pet-art.md#5b), 750–797 đồ 6 bộ cấp 151 (design/gear-art, docs/remake/gear-151-art.md), 748/749 Nhẫn Luyện Ngục Tầng 5 / 6 (docs/rules/luyen-nguc.md), 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú (docs/rules/open.md), 733 Thú cưng Kim Thiềm (design/pet-art), 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà (design/wing-art), 737 Dũng Sĩ Lôi Đài 7 ngày (thẻ danh hiệu), 738–743 vũ khí cấp 151 (design/gear-art, docs/remake/gear-151-art.md)
 }
 
 #[test]

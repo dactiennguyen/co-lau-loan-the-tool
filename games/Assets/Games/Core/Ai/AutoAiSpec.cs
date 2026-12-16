@@ -17,8 +17,8 @@ namespace Games.Core.Ai
             public const double KeepK = 6.0 / 7.0;
             /// <summary>Kiếm mỗi lượt của mình, của quái (cho kỹ năng tăng chỉ số): OWN_SWORDS, MOB_SWORDS.</summary>
             public const double OwnSwords = 1, MobSwords = 0.42;
-            /// <summary>Phần giá trị nội lực kỹ năng tiêu bị tính cho nó: SPEND.</summary>
-            public const double Spend = 0.5;
+            /// <summary>Phần giá trị nội lực kỹ năng tiêu bị tính cho nó (SPEND của Rust là 0,5; bản làm lại dò bằng mô phỏng).</summary>
+            public const double Spend = 0.8;
             /// <summary>Kỹ năng đánh trước khi thấy bàn: 3 kiếm + khoảng 1 kiếm bị phá (skill_damage).</summary>
             public const double SkillGuessSwords = 4;
             /// <summary>Một bình tốn nhiều nhất bằng phần nó cho cộng một phần năm của một lần chết (POTION_MARGIN = 2000 khi chết = 1e4).</summary>
@@ -31,21 +31,36 @@ namespace Games.Core.Ai
             /// <summary>Điểm của bình máu khi máu không chịu nổi đòn mạnh nhất của quái (mob_threat): dưới nước hay kỹ năng hạ được quái
             /// (Kill, KeepK × Kill), trên mọi việc khác.</summary>
             public const double DangerPotion = 0.5 * Kill;
-            /// <summary>Số bình mỗi trận: máu 1 (cờ <c>PotionTaken</c> như game gốc), nội lực 2 (mp_potion_max mặc định của app).</summary>
-            public const int MaxMpPotions = 2;
+            /// <summary>Phần nội lực của bình mana được tính khi so với việc tốt nhất khác (<see cref="ScoredAction.Worth"/>, mô phỏng trong
+            /// docs/app/auto-fight-levels.md#luật-của-người-chơi): cả phần thì uống cả khi đang có nước ngon, không tính thì không bao giờ uống.</summary>
+            public const double ManaPotionWorth = 0.3;
+            /// <summary>Quái còn máu không quá bấy nhiêu kiếm là sắp chết: không uống bình nội lực nữa, đánh luôn.</summary>
+            public const double DyingMobSwords = 10;
+            /// <summary>Phần máu hồi của bình máu được tính khi so với việc tốt nhất khác, sau số bình tối thiểu: thua khi còn bình trong
+            /// túi tốn hơn uống sớm một bình.</summary>
+            public const double HpPotionWorth = 0.6;
             /// <summary>Điểm từ đây trở lên (nước hạ được quái, kỹ năng có từ 10% khả năng hạ quái, bình máu lúc nguy) thì làm theo điểm,
             /// trước luật của người chơi (bình mana): <see cref="AutoActions.Choose"/>.</summary>
             public const double Urgent = Kill / 10;
+            /// <summary>Kỹ năng có điểm từ đây (gần như chắc hạ được quái) thì tung luôn, không ăn hàng 4 trước.</summary>
+            public const double SureKill = 0.75 * Kill;
         }
 
         /// <summary>Nước hạ được đối thủ (moveValue trả 1e4 trong battle.rs; ở đây lớn hơn mọi lượng HP có thể có).</summary>
         public const double Kill = 1e9;
+        /// <summary>Nước có điểm dưới âm mức này là nước để quái có từ 1% khả năng hạ mình ngay lượt sau.</summary>
+        public const double DeadlyReply = Kill / 100;
         /// <summary>Giữ lượt đáng bao nhiêu thanh kiếm (extra_turn 10 HP của battle.rs khi một kiếm 10 HP; tính theo kiếm để không lệch
         /// khi chỉ số lớn). Thường: cho nước của mình. Thông minh: nước của mình thay bằng nước tốt nhất sau nó (Flat), nhưng nước đáp của
         /// quái được thêm lượt vẫn tính giá trị này (như Strategy::win giữ extra_turn).</summary>
         public const double ExtraTurnSwords = 1;
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
         public const double Reply = 1, Lookahead = 1;
+        // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
+        /// <summary>Trận tính giờ: mỗi nước đáng thêm phần này của nước tốt nhất sau nó (FOLLOW của battle.rs).</summary>
+        public const double TimedFollow = 0.5;
+        /// <summary>Mỗi lượt để dành sau nước kế đáng bao nhiêu thanh kiếm.</summary>
+        public const double BankedTurnSwords = 2;
         /// <summary>Đầy thanh sức mạnh đáng 3 kiếm (move_value: min(100 − s2, đào) / 100 × 3 × kiếm).</summary>
         public const double PowerSwords = 3;
         /// <summary>Đầy sức mạnh thì đòn kiếm kế tiếp gấp đôi.</summary>

@@ -186,6 +186,8 @@ pub struct ItemLogOut {
     /// Hệ, cờ khoá (null ở dòng ghi trước migration 0046).
     pub element: Option<u8>,
     pub locked: Option<bool>,
+    /// Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn.
+    pub term: i64,
     /// Tổng món này sau thao tác (tiền là số dư).
     pub balance_after: i64,
     /// Dòng mất đã được hoàn (docs/rules/admin.md#hoàn-đồ).
@@ -250,6 +252,7 @@ pub(crate) async fn items(
                 plus: r.plus,
                 element: r.element,
                 locked: r.locked,
+                term: r.term.code(),
                 balance_after: r.balance_after,
             })
             .collect(),

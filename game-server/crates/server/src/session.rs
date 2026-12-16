@@ -4,8 +4,8 @@ use tokio::sync::Semaphore;
 
 use crate::limits::{Guard, Limits};
 use crate::packets::character::{
-    bag_body, bag_slots_body, durability_body, effects_body, equipment_body, info_body,
-    skills_body, BAG_SLOTS_MAX,
+    bag_body, bag_slots_body, costume_body, durability_body, effects_body, equipment_body,
+    info_body, skills_body, BAG_SLOTS_MAX,
 };
 use crate::packets::map::map_graph_body;
 use crate::packets::quests::{
@@ -666,6 +666,18 @@ pub(crate) async fn send_bag<W: AsyncWrite + Unpin>(
     send(w, s2c::BAG, &bag_body(cat, cap, bag)).await
 }
 
+/// Gói Costume đi trước CharacterInfo, Bag, Equipment để client vẽ một lần; ai không có cải trang thì không gửi.
+pub(crate) async fn send_costume<W: AsyncWrite + Unpin>(
+    w: &mut W,
+    cat: &Catalog,
+    p: &Player,
+) -> SessionResult {
+    if game_core::costume::any(cat, p) {
+        send(w, s2c::COSTUME, &costume_body(p)).await?;
+    }
+    Ok(())
+}
+
 /// Thứ tự ở README, mục "Giao thức"; lúc vào game (`resend = false`) không gửi lại gói nhân vật. `now`: đồng hồ của
 /// `Shared` (hạn danh hiệu trong CharacterInfo, giờ máy chủ và các hạn trong Titles).
 pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
@@ -710,6 +722,9 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
         .await?;
     }
     if resend {
+        if out.bag_changed || out.equipment_changed {
+            send_costume(w, cat, p).await?;
+        }
         if out.character_changed {
             send(w, s2c::CHARACTER_INFO, &info_body(cat, p, now)).await?;
         }

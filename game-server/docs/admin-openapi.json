@@ -10901,6 +10901,119 @@
         }
       }
     },
+    "/players/{id}/items/lock": {
+      "post": {
+        "tags": [
+          "Người chơi"
+        ],
+        "summary": "Khoá hay mở khoá giao dịch một món trong túi (cả ô) hay đang mặc (khi offline, hay `kick: true`).",
+        "operationId": "lock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Mã nhân vật",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockReq"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_LockChanged"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dữ liệu gửi lên sai",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Chưa đăng nhập hay sai tên, mật khẩu",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Tài khoản không có quyền (`code` forbidden, `details.need`: mã quyền còn thiếu)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không có nhân vật, hay ô trống",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Đang online mà không có kick, ô đã đổi, hay món đã đúng cờ khoá đó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Quá nhiều request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Lỗi server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/players/{id}/items/remove": {
       "post": {
         "tags": [
@@ -13649,7 +13762,8 @@
           "name",
           "qty",
           "plus",
-          "quality"
+          "quality",
+          "term"
         ],
         "properties": {
           "item": {
@@ -13674,6 +13788,11 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -17410,6 +17529,58 @@
           }
         }
       },
+      "ApiResponse_LockChanged": {
+        "type": "object",
+        "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
+        "required": [
+          "success",
+          "status",
+          "traceId",
+          "timestamp",
+          "path",
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "item",
+              "kicked"
+            ],
+            "properties": {
+              "item": {
+                "$ref": "#/components/schemas/ItemOut",
+                "description": "Món sau khi đổi (ô túi: cả chồng)."
+              },
+              "kicked": {
+                "type": "boolean"
+              }
+            }
+          },
+          "path": {
+            "type": "string",
+            "example": "/api/v1/admin/players"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "example": 200,
+            "minimum": 0
+          },
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "timestamp": {
+            "type": "string",
+            "example": "2026-11-30T10:00:00Z"
+          },
+          "traceId": {
+            "type": "string",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          }
+        }
+      },
       "ApiResponse_Locked": {
         "type": "object",
         "description": "Response thành công (tài liệu; `envelope` dựng response thật).",
@@ -19210,6 +19381,7 @@
                     "roll",
                     "quality",
                     "plus",
+                    "term",
                     "balanceAfter"
                   ],
                   "properties": {
@@ -19285,6 +19457,11 @@
                     "source": {
                       "type": "string",
                       "example": "shop"
+                    },
+                    "term": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
                     }
                   }
                 }
@@ -26660,6 +26837,12 @@
           "qty"
         ],
         "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.",
+            "minimum": 0
+          },
           "element": {
             "type": "integer",
             "format": "int32",
@@ -27174,6 +27357,7 @@
           "roll",
           "quality",
           "plus",
+          "term",
           "balanceAfter"
         ],
         "properties": {
@@ -27249,6 +27433,11 @@
           "source": {
             "type": "string",
             "example": "shop"
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -27271,6 +27460,7 @@
           "lines",
           "kind",
           "level",
+          "term",
           "elementMatch",
           "matchPercent",
           "setActive"
@@ -27299,7 +27489,7 @@
               "null"
             ],
             "format": "int32",
-            "description": "Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh); `None` với món không phải trang bị.",
+            "description": "Ô mặc của trang bị (`EquipSlot::index`: 0 vũ khí … 6 thú cưng, 7 cánh, 8 cải trang); `None` với món không phải trang bị.",
             "minimum": 0
           },
           "gender": {
@@ -27389,6 +27579,11 @@
             "format": "int32",
             "description": "Số lần Khai Linh của thú cưng (theo mã bốc, docs/rules/smith.md#linh-thú); `None` với món khác.",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },
@@ -27877,6 +28072,22 @@
           }
         }
       },
+      "LockChanged": {
+        "type": "object",
+        "required": [
+          "item",
+          "kicked"
+        ],
+        "properties": {
+          "item": {
+            "$ref": "#/components/schemas/ItemOut",
+            "description": "Món sau khi đổi (ô túi: cả chồng)."
+          },
+          "kicked": {
+            "type": "boolean"
+          }
+        }
+      },
       "LockReq": {
         "type": "object",
         "properties": {
@@ -28115,6 +28326,12 @@
           "qty"
         ],
         "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Cải trang: dùng được bấy nhiêu ngày từ lần mặc đầu; 0 là vĩnh viễn.",
+            "minimum": 0
+          },
           "item": {
             "type": "integer",
             "format": "int32",
@@ -29216,7 +29433,7 @@
       },
       "Place": {
         "type": "string",
-        "description": "Chỗ của món cần xoá.",
+        "description": "Chỗ của món cần xoá, khoá hay mở khoá.",
         "enum": [
           "bag",
           "worn"
@@ -30635,7 +30852,8 @@
           "element",
           "roll",
           "locked",
-          "durability"
+          "durability",
+          "term"
         ],
         "properties": {
           "durability": {
@@ -30678,6 +30896,11 @@
             "type": "integer",
             "format": "int32",
             "minimum": 0
+          },
+          "term": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn."
           }
         }
       },

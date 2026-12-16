@@ -750,7 +750,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 ## Tự động (com.g.b.sqa)
 
 - **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`,
-  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
+  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-mana`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
   `captures/auto-original-2026-12-03/window-1..5`, `window-paused-buttons`, `window-after-stop`.
 - **Bố cục bản làm lại (04/12, theo ý người dùng)**, cố ý khác 1.2.0. Bảng khác biệt ở
   [auto-fight-original](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng); bố cục 1.2.0 và phần đo ảnh ở
@@ -763,6 +763,8 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - Mục "Mức tự đánh" (14): hai ô tích Thường, Thông minh (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
   - Mục "Bình máu, mana" (14): "Dùng bình máu khi máu dưới" + ô số 64 × 36 `khung-12` + "%" (4); "Dùng bình mana khi mana dưới" + ô
     số + "%" (4). Hai ô số ở x 284. Hàng mana lưu prefs (`auto_mp_potion`, `auto_mp_pct`), tự đánh dùng qua `AutoPlay.Settings.MpPotion`.
+    Tích ô nào thì dưới ô đó hiện thêm hàng số bình mỗi trận (4): chữ ở x 38, hai ô số 48 × 36 (`auto_hp_min`, `auto_hp_max`,
+    `auto_mp_min`, `auto_mp_max`).
   - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
   - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,
@@ -1351,6 +1353,7 @@ x = bx · K − 102, đỉnh = 500 − (by + h) · K − 7 (gốc nội dung `Hu
 | Tên | `sqey.q` (chelthm14) màu `sqb.p`, `a(Batch, tên, 207, 155, 446, 8, "...")`: rộng 207, x = 132 + 23, đỉnh 446, căn trái, cắt "..." | 0x3097354; Frida a14 (207, 155, 446) | `Name` (51,4; 51,6) 204,9 × 16,8, cỡ 14·K, `Ellipsize` |
 | "ID: …" + nút chép | Label chelthm14 0b1b59 (184,1; 80,4 stage) 95 × 16; Image `ic_copy` 20 × 20 (282,1; 78,4) | treewalk `sqav` | `Id`, `CopyRect` |
 | Ẩn Nón | CheckBox: Image 26 × 26, Label chelthm14 0b1b59 47 × 16 | treewalk | `HideHat.Box` (26,7; 391,1), `Label` (56,4; 396) |
+| Ẩn Cải Trang | CheckBox như Ẩn Nón, x = mép phải ô Ẩn Nón + 14, cùng y; chỉ hiện khi máy chủ bật cờ `s & 1` | 1.2.1 `com.g.i.sqp.g()` 0x335f2f8 (x), `l()` 0x336984c (`setVisible`) | `HideCostume.Box`, `Label`; hiện khi đã nhận gói Costume |
 | Thanh HP / EXP / thể lực | rãnh `hud_bar_trough` (`sqk.M`) 202 × 22 ở (158, 152 − 24n); thanh `sqk.N/O/P` cao 20 ở (158, 153 − 24n), rộng = phần đầy; icon `sqh.x/y/w` ở (132, 152 − 24n) đáy trùng đáy rãnh, cỡ nửa ảnh CDN (24 × 22, 23 × 22, 23 × 22); chữ chelthmbd14 trắng căn giữa x 259, đỉnh = đỉnh thanh | `sqp.draw` 0x309a8b0…0x309f2f8; giả lập; Frida (259, 173/149/125) | `Bar.*`, `StatBar(row)`. Thanh thứ ba (`sqk.P` = `hud_bar_gold`, icon hạt đậu; trước đây tài liệu này gọi tạm là "thể lực") trong remake là **thanh vàng**: điểm và mức đầy do server gửi trong CharacterInfo (`HudState.Character.GoldBar` / `GoldBarCap`, `Bar.GoldBar*`), phần đầy kẹp ở đầy khi điểm lớn hơn mức đầy, chữ là số thật `điểm/mức đầy` ([games/README.md › Thanh vàng](../../games/README.md#thanh-vàng)) |
 | Ô trang bị | `slot_empty` + `sqf.a` ở (132 / 314, 379 − 50n) | 0x3098670; Frida | `Equip.*` (không đổi) |
 | Dấu chọn ô trang bị | `sqbv.a(Batch, x, y, 48, 48, parentAlpha)` trên ô `sqp.c` | 0x3099644; giả lập (c = 3 → (132, 229)) | `_equipFocus` |
@@ -2202,7 +2205,19 @@ Thư: khung chi tiết `com.g.t.sqcy(rộng − 12, 14)` (jadx; trong `com.g.e.s
 | toast | `sqk.aa` = `ui/toast_bg` | 110, 110, 11, 11 |
 | hộp nổi `com.g.o.sqi` | `sqk.Z` = `ui/notice_bg` | 110, 110, 0, 0 |
 
-Ô trang bị của Bản thân (`com.g.h.sqp`, clinit 0x30a4538) [Đo code]: ô i (cột trái 0–4 trên xuống, cột phải 5–9) giữ món loại `a[i]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ `h[i]` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}. Vậy danh hiệu (loại 7) nằm ô trái dưới cùng, ảnh chờ huy hiệu (3); loại 6 (không có món nào) là ô tóc. `ItemCatalog.EquipKind` theo đúng bảng này (test `Slots_follow_the_game_slot_tables`).
+Ô trang bị của Bản thân (`com.g.h.sqp`, clinit 0x30a4538) [Đo code]: ô i (cột trái 0–4 trên xuống, cột phải 5–9) giữ món loại `a[i]` = {0, 1, 8, 6, 7, 2, 3, 9, 4, 5} và vẽ ảnh chờ `h[i]` = {0, 1, 8, 2, 3, 4, 5, 9, 6, 7}. Vậy danh hiệu (loại 7) nằm ô trái dưới cùng, ảnh chờ huy hiệu (3); loại 6 (không có món nào ở 1.1.2) là ô tóc. `ItemCatalog.EquipKind` theo đúng bảng này (test `Slots_follow_the_game_slot_tables`).
+
+<a id="ô-cải-trang"></a>
+
+**Ô Cải trang.** Ở 1.2.1 loại 6 là Cải trang (746–749, "Mặc vào ô Cải trang"); bảng `a` của `sqp` vẫn giữ ô 3 (cột trái, hàng 4) cho
+`J[6]`, bảng chỉ thêm ô 10 Pháp tướng (`captures/apk-1.2.1-vc11/notes/costume-spirit.md` §2d). Vị trí ô cải
+trang của gốc chưa thấy trên máy; remake đặt cải trang (loại 6, ô server 8) vào đúng ô này: `ItemSpec.EquipSlots[6] = 2`, cột trái
+hàng 4 của Bản thân và Xem thông tin, ảnh chờ vẫn là ô tóc (chỉ số 2 của `equip_slot_placeholders`) [suy ra từ bảng `a` + lựa chọn
+của bản làm lại]. Chạm ô mở bảng chi tiết, nút Tháo như ô khác.
+
+**Hạn dùng (bản làm lại, 16/12;** [luật server](../../game-server/docs/rules/items.md#hạn-cải-trang)**).** Bảng chi tiết có dòng hạn dưới cấp
+yêu cầu ("Hạn dùng: 7 ngày, tính từ lần mặc đầu", "Còn hạn: 6 ngày 05:12:33" đếm ngược từng giây, dưới một ngày thì chỉ còn giờ:phút:giây, "Đã hết hạn"); món đã hết hạn chỉ còn nút Vứt bỏ. Ô túi của món hết hạn mang dấu `ui/hud_broken_equip` như đồ hỏng (chủ game chọn). Giờ còn lại tính theo đồng hồ máy,
+nhưng chỉ server mới báo hết hạn.
 
 <a id="toast-và-hộp-thông-báo"></a>
 

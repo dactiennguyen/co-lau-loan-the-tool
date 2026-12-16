@@ -11,12 +11,13 @@ export const UPGRADE_SLOTS = 18
 /** `u16::MAX`: dòng `plus_cap` áp cho mọi cấp cao hơn. */
 export const LEVEL_ANY = 65535
 
-export type GearKind = 'ring' | 'armor' | 'weapon' | 'wing'
+export type GearKind = 'ring' | 'armor' | 'weapon' | 'wing' | 'costume'
 export const GEAR_KINDS: { kind: GearKind; label: string }[] = [
   { kind: 'ring', label: 'Nhẫn, dây chuyền' },
   { kind: 'armor', label: 'Áo, nón, giày' },
   { kind: 'weapon', label: 'Vũ khí' },
   { kind: 'wing', label: 'Cánh' },
+  { kind: 'costume', label: 'Cải trang' },
 ]
 
 /** Giá trị Đá cấp k tính bằng Đá cấp 1 (`smith::stone_value`). */
@@ -26,8 +27,9 @@ const scale = (need: number, [num, den]: Ratio) => Math.max(1, Math.floor((need 
 
 /** R của một lần nâng cho loại món (`smith::need_for`). */
 export function needFor(s: SmithRules, st: SmithStep, kind: GearKind): number {
-  // Cánh chưa đặt R riêng thì như áo.
+  // Cánh chưa đặt R riêng thì như áo, cải trang thì như cánh.
   if (kind === 'wing') return (st.need_wing ?? 0) > 0 ? st.need_wing! : needFor(s, st, 'armor')
+  if (kind === 'costume') return (st.need_costume ?? 0) > 0 ? st.need_costume! : needFor(s, st, 'wing')
   if (kind === 'weapon' && st.need_weapon > 0) return st.need_weapon
   if (kind === 'armor' && st.need_armor > 0) return st.need_armor
   if (!st.typed || kind === 'ring') return st.need
@@ -66,19 +68,21 @@ export const stonesText = (value: number) =>
     .join(', ')
 
 /** Trường R mà cột "% một viên" sửa cho từng loại: nhẫn sửa R chung, áo và vũ khí đặt R riêng. */
-export const NEED_KEY = { ring: 'need', armor: 'need_armor', weapon: 'need_weapon', wing: 'need_wing' } as const satisfies Record<GearKind, keyof SmithStep>
-/** Trường phí của từng loại; cánh 0 hay chưa đặt thì dùng phí áo, đọc bằng `feeFor`. */
-export const FEE_KEY = { ring: 'fee_ring', armor: 'fee_armor', weapon: 'fee_weapon', wing: 'fee_wing' } as const satisfies Record<GearKind, keyof SmithStep>
+export const NEED_KEY = { ring: 'need', armor: 'need_armor', weapon: 'need_weapon', wing: 'need_wing', costume: 'need_costume' } as const satisfies Record<GearKind, keyof SmithStep>
+/** Trường phí của từng loại; cánh 0 hay chưa đặt thì dùng phí áo, cải trang thì phí cánh, đọc bằng `feeFor`. */
+export const FEE_KEY = { ring: 'fee_ring', armor: 'fee_armor', weapon: 'fee_weapon', wing: 'fee_wing', costume: 'fee_costume' } as const satisfies Record<GearKind, keyof SmithStep>
 
 /** Phí một lần nâng của loại món (`smith::upgrade_fee`). */
 export function feeFor(st: SmithStep, kind: GearKind): number {
   if (kind === 'wing') return (st.fee_wing ?? 0) > 0 ? st.fee_wing! : st.fee_armor
+  if (kind === 'costume') return (st.fee_costume ?? 0) > 0 ? st.fee_costume! : feeFor(st, 'wing')
   return st[FEE_KEY[kind]]
 }
 
-/** Bảng Tách đá của loại món: cánh trống thì dùng bảng áo (`smith::split_value`). */
+/** Bảng Tách đá của loại món: cánh trống thì dùng bảng áo, cải trang trống thì bảng cánh (`smith::split_value`). */
 export function splitTable(s: SmithRules, kind: GearKind): number[] {
   if (kind === 'wing') return s.split.wing?.length ? s.split.wing : s.split.armor
+  if (kind === 'costume') return s.split.costume?.length ? s.split.costume : splitTable(s, 'wing')
   return s.split[kind]
 }
 

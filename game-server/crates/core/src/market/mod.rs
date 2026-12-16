@@ -57,7 +57,7 @@ pub fn category_of(cat: &Catalog, item_id: u32) -> u8 {
             EquipSlot::Armor => 3,
             EquipSlot::Necklace => 4,
             EquipSlot::Ring => 5,
-            EquipSlot::Pet | EquipSlot::Wing => 6,
+            EquipSlot::Pet | EquipSlot::Wing | EquipSlot::Costume => 6,
         };
     }
     if def.stone > 0 {

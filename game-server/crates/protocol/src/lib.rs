@@ -69,6 +69,8 @@ pub use opcodes::{c2s, s2c};
 /// (c2s 92) thêm `u8 tiền` (0 Xu, 2 Ken) ở cuối; mỗi dòng MarketPage (s2c 91) thêm `u8 tiền` sau `u64 giá`; MarketInfo (s2c 90)
 /// thêm `u8 bật bán Ken, u64 giá Ken thấp nhất, u64 giá Ken cao nhất, u8 phí chợ Ken %` ở cuối. Gói cũ đổi byte: server và
 /// bản Game phải lên cùng lúc.
+/// 17 (gói thêm, không tăng số): c2s HideCostume 29 (`u8 ẩn`), s2c Costume 35 (Ẩn Cải Trang, hạn từng cải trang); client cũ
+/// bỏ qua gói lạ (`docs/rules/items.md#hạn-cải-trang`).
 pub const PROTOCOL_VERSION: u16 = 17;
 /// Độ dài N lớn nhất của một gói (opcode + dữ liệu), byte.
 pub const MAX_FRAME: u32 = 64 * 1024;

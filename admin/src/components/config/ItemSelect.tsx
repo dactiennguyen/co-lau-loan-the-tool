@@ -10,6 +10,7 @@ import {
   GENDER_FILTERS,
   genderMatches,
   inBand,
+  isSampleItem,
   levelBands,
   parseFilters,
   parseRecent,
@@ -150,7 +151,7 @@ export function ItemSelect(props: Props) {
   }
 
   const kinds: readonly string[] = props.money ? ITEM_KINDS : ITEM_KINDS.filter((k) => k !== 'Tiền')
-  const usable = useMemo(() => (all.data ?? []).filter((d) => props.money || d.kind !== 'Tiền'), [all.data, props.money])
+  const usable = useMemo(() => (all.data ?? []).filter((d) => !isSampleItem(d.id) && (props.money || d.kind !== 'Tiền')), [all.data, props.money])
   const byId = useMemo(() => new Map((all.data ?? []).map((d) => [d.id, d])), [all.data])
   const gear = useMemo(() => usable.filter((d) => d.kind === GEAR), [usable])
   const bands = useMemo(() => levelBands(gear.map((d) => d.level)), [gear])

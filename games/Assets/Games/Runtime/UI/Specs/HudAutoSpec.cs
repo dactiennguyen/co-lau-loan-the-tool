@@ -24,9 +24,9 @@ namespace Games.UI.Specs
         {
             /// <summary>Cột có kỹ năng đã học, mở bảy ô sửa, chưa có hàng đổi nhẫn: 816 trước 06/12 + mục "Chưởng tự đánh dùng" 164 (tiêu đề 39, gợi ý hai dòng 34, dải
             /// 74, dòng chưởng đã chọn 17), bớt 72 khi ô "Tự nhặt rương" và hàng loại đồ sang Cài đặt › NHẶT ĐỒ.
-            /// Hàng đổi nhẫn Luyện Ngục (57, mở thêm 36) không làm cửa sổ cao thêm: chưa tích Tự sửa thì cả cột (889) vẫn vừa, mở hết (1001)
-            /// thì cuộn.</summary>
-            public const float ContentH = 908;
+            /// Hàng đổi nhẫn Luyện Ngục (57, mở thêm 36) không làm cửa sổ cao thêm. Cộng 40 của hàng số bình máu (ô bình máu mặc định tích):
+            /// chưa tích Tự sửa và bình mana thì cả cột (929) vẫn vừa, mở hết (1081) thì cuộn.</summary>
+            public const float ContentH = 948;
             public static float Extra(float stageH) => Mathf.Max(0, Mathf.Min(ContentH - ScrollH, stageH - HudPortraitDialogSpec.BottomRow - Box.height));
         }
 
@@ -122,6 +122,12 @@ namespace Games.UI.Specs
             public const float X = 284, RowPad = 4;
             public static string Hp => L.T("auto.window.potion_hp");
             public static string Mp => L.T("auto.window.potion_mp");
+            /// <summary>Hàng "Số bình mỗi trận: tối thiểu [1] tối đa [3]", dưới hàng bình máu, hàng bình mana, chỉ hiện khi tích ô đó: thụt vào cột của chữ sau ô tích, ô số hai
+            /// chữ số hẹp hơn ô %, chữ cách ô 8 như hàng "Thua … trận".</summary>
+            public const float CountX = 38, CountW = 48, CountGap = 8;
+            public const int CountChars = 2;
+            public static string Min => L.T("auto.window.potion_min");
+            public static string Max => L.T("auto.window.potion_max");
         }
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động

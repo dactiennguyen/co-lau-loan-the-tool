@@ -98,6 +98,10 @@ pub enum InventoryError {
     BagLevelUsed {
         level: u8,
     },
+    /// Cải trang hết hạn không mặc được (docs/rules/items.md#hạn-cải-trang).
+    CostumeEnded {
+        item: String,
+    },
 }
 
 impl Msg for InventoryError {
@@ -137,6 +141,7 @@ impl Msg for InventoryError {
             Self::BagMax { .. } => "inventory.bag_max",
             Self::BagNeedLevel { .. } => "inventory.bag_need_level",
             Self::BagLevelUsed { .. } => "inventory.bag_level_used",
+            Self::CostumeEnded { .. } => "inventory.costume_ended",
         }
     }
 
@@ -148,7 +153,8 @@ impl Msg for InventoryError {
             | Self::NotWearable { item }
             | Self::FemaleOnly { item }
             | Self::MaleOnly { item }
-            | Self::NotSellable { item } => vec![("item", item.clone())],
+            | Self::NotSellable { item }
+            | Self::CostumeEnded { item } => vec![("item", item.clone())],
             Self::EquipSlotEmpty { slot } => vec![("slot", slot.clone())],
             Self::FullyRepaired { item, max } => {
                 vec![("item", item.clone()), ("max", max.to_string())]
@@ -276,6 +282,14 @@ pub enum InventoryNotice {
     NearlyBroken {
         item: String,
     },
+    /// Cải trang trong túi (hay trên người khi túi đầy) vừa hết hạn.
+    CostumeExpired {
+        item: String,
+    },
+    /// Cải trang đang mặc vừa hết hạn và đã cất vào túi.
+    CostumeStored {
+        item: String,
+    },
 }
 
 impl Msg for InventoryNotice {
@@ -299,6 +313,8 @@ impl Msg for InventoryNotice {
             Self::Sold { .. } => "inventory.sold",
             Self::Broken { .. } => "inventory.broken",
             Self::NearlyBroken { .. } => "inventory.nearly_broken",
+            Self::CostumeExpired { .. } => "inventory.costume_expired",
+            Self::CostumeStored { .. } => "inventory.costume_stored",
         }
     }
 
@@ -363,7 +379,10 @@ impl Msg for InventoryNotice {
                 ("item", item.clone()),
                 ("amount", amount.clone()),
             ],
-            Self::Broken { item } | Self::NearlyBroken { item } => vec![("item", item.clone())],
+            Self::Broken { item }
+            | Self::NearlyBroken { item }
+            | Self::CostumeExpired { item }
+            | Self::CostumeStored { item } => vec![("item", item.clone())],
         }
     }
 

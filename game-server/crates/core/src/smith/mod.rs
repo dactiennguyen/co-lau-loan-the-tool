@@ -48,23 +48,27 @@ fn cap_in(table: &[PlusCap], level: u16) -> u8 {
         .map_or(PLUS_MAX, |c| c.plus)
 }
 
-/// Trần cường hoá của món `def` khi nhân vật cấp `char_level` nâng: cánh theo cấp nhân vật (`gear.wing.plus_cap`, khi
-/// có), món khác theo cấp món (`smith.plus_cap`).
-pub fn item_plus_cap(cat: &Catalog, def: &ItemDef, char_level: u16) -> u8 {
-    let wing = &cat.gear.wing.plus_cap;
-    if equip_slot(def) == EquipSlot::Wing && def.equip.is_some() && !wing.is_empty() {
-        return cap_in(wing, char_level);
-    }
-    plus_cap(&cat.smith, equip_level(def))
+/// Bảng trần riêng theo cấp nhân vật của cánh (`gear.wing.plus_cap`), cải trang (`gear.costume.plus_cap`), khi có.
+fn own_cap<'a>(cat: &'a Catalog, def: &ItemDef) -> Option<&'a [PlusCap]> {
+    let eq = def.equip.as_ref()?;
+    crate::gear::wing_rules(cat, eq.slot)
+        .map(|w| w.plus_cap.as_slice())
+        .filter(|t| !t.is_empty())
 }
 
-/// Cánh đang tới trần theo cấp nhân vật `char_level`: cấp nhân vật nhỏ nhất có trần cao hơn (`max_level` của dòng trước dòng
-/// có `plus` lớn hơn, cộng 1). `None`: không phải cánh có bảng riêng, hay đã ở dòng cao nhất.
-pub fn wing_next_level(cat: &Catalog, def: &ItemDef, char_level: u16) -> Option<u16> {
-    let wing = &cat.gear.wing.plus_cap;
-    if equip_slot(def) != EquipSlot::Wing || def.equip.is_none() || wing.is_empty() {
-        return None;
+/// Trần cường hoá của món `def` khi nhân vật cấp `char_level` nâng: cánh, cải trang theo cấp nhân vật ([`own_cap`]), món
+/// khác theo cấp món (`smith.plus_cap`).
+pub fn item_plus_cap(cat: &Catalog, def: &ItemDef, char_level: u16) -> u8 {
+    match own_cap(cat, def) {
+        Some(table) => cap_in(table, char_level),
+        None => plus_cap(&cat.smith, equip_level(def)),
     }
+}
+
+/// Cánh, cải trang đang tới trần theo cấp nhân vật `char_level`: cấp nhân vật nhỏ nhất có trần cao hơn (`max_level` của dòng trước dòng
+/// có `plus` lớn hơn, cộng 1). `None`: món không có bảng riêng, hay đã ở dòng cao nhất.
+pub fn wing_next_level(cat: &Catalog, def: &ItemDef, char_level: u16) -> Option<u16> {
+    let wing = own_cap(cat, def)?;
     let cap = cap_in(wing, char_level);
     let at = wing.iter().position(|c| char_level <= c.max_level)?;
     (at + 1..wing.len())
@@ -90,8 +94,15 @@ pub fn fail_level(plus: u8) -> u8 {
         .unwrap_or(plus)
 }
 
-/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16). Cánh không đặt `need_wing` thì như áo.
+/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16). Cánh không đặt `need_wing` thì như áo, cải
+/// trang không đặt `need_costume` thì như cánh.
 pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
+    if slot == EquipSlot::Costume {
+        return match s.steps.get(plus as usize) {
+            Some(st) if st.need_costume > 0 => st.need_costume,
+            _ => need_for(s, EquipSlot::Wing, plus),
+        };
+    }
     if slot == EquipSlot::Wing {
         return match s.steps.get(plus as usize) {
             Some(st) if st.need_wing > 0 => st.need_wing,
@@ -131,7 +142,8 @@ pub fn upgrade_fee(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     s.steps.get(plus as usize).map_or(0, |st| match slot {
         EquipSlot::Ring | EquipSlot::Necklace => st.fee_ring,
         EquipSlot::Weapon => st.fee_weapon,
-        EquipSlot::Wing if st.fee_wing > 0 => st.fee_wing,
+        EquipSlot::Costume if st.fee_costume > 0 => st.fee_costume,
+        EquipSlot::Wing | EquipSlot::Costume if st.fee_wing > 0 => st.fee_wing,
         _ => st.fee_armor,
     })
 }
@@ -160,8 +172,13 @@ pub fn split_value(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     let table = match slot {
         EquipSlot::Ring | EquipSlot::Necklace => &s.split.ring,
         EquipSlot::Weapon => &s.split.weapon,
-        EquipSlot::Wing if !s.split.wing.is_empty() => &s.split.wing,
-        EquipSlot::Armor | EquipSlot::Hat | EquipSlot::Shoes | EquipSlot::Wing => &s.split.armor,
+        EquipSlot::Costume if !s.split.costume.is_empty() => &s.split.costume,
+        EquipSlot::Wing | EquipSlot::Costume if !s.split.wing.is_empty() => &s.split.wing,
+        EquipSlot::Armor
+        | EquipSlot::Hat
+        | EquipSlot::Shoes
+        | EquipSlot::Wing
+        | EquipSlot::Costume => &s.split.armor,
         EquipSlot::Pet => return 0,
     };
     let plus = plus.min(PLUS_MAX);
@@ -209,7 +226,12 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
         .max()
         .unwrap_or(PLUS_MAX)
         .min(PLUS_MAX);
-    // Cánh chưa có số riêng thì y như áo: không xét lại để khỏi báo trùng.
+    // Cánh chưa có số riêng thì y như áo, cải trang thì y như cánh: không xét lại để khỏi báo trùng.
+    let costume_own = !next.split.costume.is_empty()
+        || next
+            .steps
+            .iter()
+            .any(|st| st.need_costume > 0 || st.fee_costume > 0);
     let wing_own = !next.split.wing.is_empty()
         || next
             .steps
@@ -220,10 +242,11 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
         (EquipSlot::Armor, "áo, nón, giày"),
         (EquipSlot::Weapon, "vũ khí"),
         (EquipSlot::Wing, "cánh"),
+        (EquipSlot::Costume, "cải trang"),
     ];
     let mut out = Vec::new();
     for (slot, label) in kinds {
-        if slot == EquipSlot::Wing && !wing_own {
+        if (slot == EquipSlot::Wing && !wing_own) || (slot == EquipSlot::Costume && !costume_own) {
             continue;
         }
         let why = |p: u8| {
@@ -392,8 +415,9 @@ pub fn plus_name(cat: &Catalog, item: u32, plus: u8) -> String {
     }
 }
 
-/// Thú cưng: Thợ Rèn trả "Vật phẩm không phù hợp". Cánh nâng được tới +16 (Cẩm nang) như Áo: phí, đá cần, tỉ lệ, Tách
-/// đá theo cột áo; phí, đá riêng của cánh chưa đo (project đặt, docs/rules/smith.md).
+/// Thú cưng: Thợ Rèn và Pháp sư (Nâng cấp, Chuyển hoá, Tách đá, Đổi hệ) trả "Vật phẩm không phù hợp". Cánh
+/// nâng được tới +16 (Cẩm nang) như Áo: phí, đá cần, tỉ lệ, Tách đá theo cột áo; phí, đá riêng của cánh chưa đo (project
+/// đặt, docs/rules/smith.md). Cải trang như cánh, trần riêng `gear.costume.plus_cap` (docs/rules/items.md#cải-trang).
 pub const SMITH_REFUSES: [EquipSlot; 1] = [EquipSlot::Pet];
 
 fn gear_at<'a>(
@@ -567,6 +591,10 @@ pub fn plan_upgrade(
 ) -> Result<UpgradePlan, GameError> {
     near_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, r.item)?;
+    // Cải trang hết hạn không mặc lại được: nâng chỉ phí đá. Tách đá để lấy lại đá thì được.
+    if item.term.ended() {
+        return Err(SmithError::NotSuitable.into());
+    }
     let cap = item_plus_cap(cat, def, p.character.level);
     if item.plus >= cap {
         let item = def.name.clone();
@@ -641,6 +669,7 @@ pub fn quote_upgrade(cat: &Catalog, p: &Player, r: &UpgradeRequest) -> Quote {
         element: plan.item.element,
         quality: plan.item.quality,
         roll: plan.item.roll,
+        term: plan.item.term,
         ..Grant::new(plan.item.item_id, 1)
     };
     let q = Quote {
@@ -987,7 +1016,7 @@ pub fn plan_transmute(
     }
     let (src, src_def) = gear_at(cat, p, r.source).map_err(|_| SmithError::NeedTransmute)?;
     let (dst, dst_def) = gear_at(cat, p, r.target).map_err(|_| SmithError::NeedTransmute)?;
-    if src.plus == 0 || dst.plus != 0 {
+    if src.plus == 0 || dst.plus != 0 || dst.term.ended() {
         return Err(SmithError::NeedTransmute.into());
     }
     if equip_slot(src_def) != equip_slot(dst_def) {
@@ -1041,6 +1070,7 @@ pub fn quote_transmute(cat: &Catalog, p: &Player, r: &TransmuteRequest) -> Quote
         element: plan.target.element,
         quality: plan.target.quality,
         roll: plan.target.roll,
+        term: plan.target.term,
         ..Grant::new(plan.target.item_id, 1)
     };
     let q = Quote {

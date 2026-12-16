@@ -156,7 +156,7 @@ Durability, Effects. Ở chế độ Online `GameApp` đặt `WorldData.Source =
 |---|---|
 | Thanh HP/EXP, tiền, cửa sổ Bản thân (chỉ số, tiềm năng, điểm) | CharacterInfo 8. Tiềm năng của server theo thứ tự Cường Lực, Thân Pháp, Nội Lực, Thể Lực; client là Cường Lực, Nội Lực, Thân Pháp, Thể Lực (`RemoteWorldSource` đổi) |
 | Thanh vàng (thanh thứ ba của Bản thân) | hai trường cuối của CharacterInfo 8, `u64 thanh vàng, u64 mức đầy` (giao thức 15) → `HudState.Character.GoldBar` / `GoldBarCap` ([Thanh vàng](#thanh-vàng)) |
-| Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), không hình; độ bền tối đa lấy của server |
+| Túi đồ | Bag 9 / BagSlots 42 (đúng ô, ô trống là null), độ bền từ Durability 41. Mã 10001–10004 của server là mã 1–4 của game; đồ mẫu 1–4 của server không có trong bảng của game nên client tự dựng định nghĩa (bình dùng được, Kiếm gỗ/Áo vải mặc được) và hiện tên server gửi (`ItemCatalog.Remember`), hình lấy món gần nghĩa (`ItemSpec.SampleIcon`); độ bền tối đa lấy của server |
 | Đồ mặc, hình trên người | Equipment 21: ô của client theo loại món trong catalog |
 | Mặc / Cởi / Dùng / Vứt / Sửa / Xếp túi / Cộng điểm | gói 15 / 16 / 14 / 41 / 40 / 42 / 17; trả chuỗi rỗng, cửa sổ Bản thân vẽ lại khi gói server về (`WorldHud.ServerUpdated`), lỗi hiện qua Notice |
 | Kỹ năng | Skills 24 vào tab Kỹ năng, "Nâng cấp" gửi LearnSkill 21 |

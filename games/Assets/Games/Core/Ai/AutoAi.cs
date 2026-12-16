@@ -28,21 +28,47 @@ namespace Games.Core.Ai
         public double Lookahead;
         /// <summary>Số mẫu phá thử cho mỗi kỹ năng (<see cref="AutoPlaySpec.Levels.Samples"/>).</summary>
         public int Samples = 16;
+        /// <summary>Số lượt thêm còn sau nước này: còn thì nước kế vẫn của mình, quái chưa đáp.</summary>
+        public int BonusLeft;
+        /// <summary>Trận tính giờ (Luyện Ngục, Bạch Hổ): lượt luôn của mình, quái không đi viên (Timed của battle.rs).</summary>
+        public bool Timed;
 
-        public static AiStrategy For(int level) =>
-            AutoPlaySpec.Levels.Clamp(level) == AutoPlaySpec.Levels.Normal
-                ? new AiStrategy { Reply = AutoAiSpec.Reply, Samples = AutoPlaySpec.Levels.Samples(level) }
-                : new AiStrategy { Reply = AutoAiSpec.Reply, Lookahead = AutoAiSpec.Lookahead, Samples = AutoPlaySpec.Levels.Samples(level) };
+        /// <summary>Đi xong nước này, dù ăn gì, vẫn tới lượt mình.</summary>
+        public bool Keeps => Timed || BonusLeft > 0;
 
-        public AiStrategy Flat() => new AiStrategy { ExtraTurn = 0, Reply = Reply, Lookahead = Lookahead, Samples = Samples };
+        // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
+        public static AiStrategy For(int level, bool timed = false, int bonusLeft = 0) => new AiStrategy
+        {
+            ExtraTurn = timed ? 0 : AutoAiSpec.ExtraTurnSwords,
+            Reply = timed ? 0 : AutoAiSpec.Reply,
+            Lookahead = AutoPlaySpec.Levels.Clamp(level) == AutoPlaySpec.Levels.Normal ? 0 : timed ? AutoAiSpec.TimedFollow : AutoAiSpec.Lookahead,
+            Samples = AutoPlaySpec.Levels.Samples(level),
+            BonusLeft = timed ? 0 : Math.Max(0, bonusLeft),
+            Timed = timed,
+        };
+
+        public AiStrategy Flat()
+        {
+            var flat = (AiStrategy)MemberwiseClone();
+            flat.ExtraTurn = 0;
+            return flat;
+        }
     }
+
+    // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa
+    /// <summary>Nước đổi chỗ được ăn trước vì sao, lớn hơn thì trước: hạ được quái, được thêm lượt (hàng 4 trở lên, chữ L/T), nổ kiếm lửa.</summary>
+    public enum EatRank { None = 0, FireSword = 1, ExtraTurn = 2, Kill = 3 }
 
     public sealed class AiPick
     {
+        /// <summary>Nước này thuộc loại ăn trước nào; nước loại cao hơn thắng dù điểm thấp hơn.</summary>
+        public EatRank First;
         public Move Move;
         public double Score;
         public int Rank;
         public Outcome? Outcome;
+        /// <summary>Trên bàn có nước ăn được kiếm (cả kiếm lửa) hay được thêm lượt (trận tính giờ không có), không nhất thiết là nước này.</summary>
+        public bool EatFirst;
     }
 
     /// <summary>
@@ -213,16 +239,17 @@ namespace Games.Core.Ai
         /// <summary>
         /// Việc làm trong lượt của mình (choose_action của runner_v3): <see cref="AutoActions.Best"/> chấm nước đổi chỗ tốt nhất, mọi kỹ
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP; <see cref="AutoActions.Choose"/> lấy việc theo luật người chơi
-        /// (hạ được quái, bình máu lúc nguy, bình mana, rồi điểm cao nhất; kỹ năng chỉ trong các chưởng tích, <see cref="Usable"/>).
-        /// Bình máu chỉ khi bật, máu dưới ngưỡng % và chưa uống trong trận; bình nội lực chỉ khi bật, nội lực dưới ngưỡng % và chưa uống đủ
-        /// <see cref="AutoAiSpec.Actions.MaxMpPotions"/>. Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng bị từ chối không thử lại
-        /// trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
+        /// (hạ được quái, thêm lượt, bình máu lúc nguy, kiếm lửa, rồi bình và điểm; kỹ năng chỉ trong các chưởng tích, <see cref="Usable"/>).
+        /// Bình máu chỉ khi bật, máu dưới ngưỡng % và chưa uống đủ <see cref="AutoPlayConfig.PotionMax"/>;
+        /// bình nội lực chỉ khi bật, nội lực dưới ngưỡng %, chưa uống đủ
+        /// <see cref="AutoPlayConfig.MpPotionMax"/> và bình có ích (<see cref="WantsMana"/>). Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng
+        /// bị từ chối không thử lại trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
         /// quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
         /// </summary>
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft = 0)
         {
             Fighter me = start.Player, mob = start.Opponent;
-            AiStrategy s = AiStrategy.For(cfg.Level);
+            AiStrategy s = AiStrategy.For(cfg.Level, start.Kind == BattleFlowSpec.TimedKind, bonusLeft);
             if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
             _lastSkill = -1;
             // Một lượt đếm một lần: chọn lại sau khi máy chủ từ chối vẫn là lượt đó.
@@ -234,9 +261,11 @@ namespace Games.Core.Ai
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
+            if (!WantsMana(learnt, me, mine, theirs)) potions.RemoveAll(p => !p.Hp);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
-            ScoredAction a = AutoActions.Choose(all, mine.Hp <= AutoActions.MobThreat(theirs));
+            ScoredAction a = AutoActions.Choose(all, mine.Hp <= AutoActions.MobThreat(theirs),
+                cfg.PotionsTaken < cfg.PotionMin, ManaPotions < cfg.MpPotionMin);
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -248,6 +277,16 @@ namespace Games.Core.Ai
                 default:
                     return new AutoChoice { Kind = AutoChoiceKind.Swap, Move = a.Move };
             }
+        }
+
+        // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
+        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh nào và quái chưa sắp chết.</summary>
+        static bool WantsMana(List<SkillEffect> skills, Fighter me, in AiSide mine, in AiSide mob)
+        {
+            if (skills.Count == 0 || mob.Hp <= AutoAiSpec.Actions.DyingMobSwords * mine.Sword) return false;
+            foreach (SkillEffect e in skills)
+                if (e.Kind == SkillKind.Damage && me.Mana >= e.Cost) return false;
+            return true;
         }
 
         // docs/app/auto-fight-levels.md#chưởng-tự-đánh-dùng
@@ -276,15 +315,15 @@ namespace Games.Core.Ai
             return only;
         }
 
-        /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng và chưa uống bình máu trong trận; bình nội lực khi
-        /// bật, nội lực dưới ngưỡng và chưa đủ số bình mỗi trận.</summary>
+        /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng; bình nội lực khi bật, nội lực dưới ngưỡng;
+        /// mỗi loại chưa đủ số bình tối đa mỗi trận.</summary>
         public List<AiPotion> Potions(BattleStart start, AutoPlayConfig cfg, in AiSide mine)
         {
             var list = new List<AiPotion>();
             if (start?.Items == null) return list;
             Fighter me = start.Player;
-            bool hp = cfg.Potion && !cfg.PotionTaken && Below(me.Hp, me.HpMax, cfg.PotionPct);
-            bool mp = cfg.MpPotion && ManaPotions < AutoAiSpec.Actions.MaxMpPotions && Below(me.Mana, me.ManaMax, cfg.MpPotionPct);
+            bool hp = cfg.Potion && cfg.PotionsTaken < cfg.PotionMax && Below(me.Hp, me.HpMax, cfg.PotionPct);
+            bool mp = cfg.MpPotion && ManaPotions < cfg.MpPotionMax && Below(me.Mana, me.ManaMax, cfg.MpPotionPct);
             foreach (BattleItem it in start.Items)
                 if (it.Quantity >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
             return list;
@@ -373,6 +412,18 @@ namespace Games.Core.Ai
             return next;
         }
 
+        /// <summary>Phần sau một nước để lại bàn <paramref name="t"/> và được <paramref name="extra"/> lượt thêm: nước kế còn của mình thì cộng
+        /// nước tốt nhất sau nó (và các lượt để dành sau nữa), rồi tới lượt quái thì trừ nước đáp của nó.</summary>
+        public static double Rest(Board t, int extra, in AiSide me, in AiSide mob, AiStrategy s, AiStrategy own)
+        {
+            if (!s.Keeps && extra <= 0) return s.Reply == 0 ? 0 : -s.Reply * AnswerValue(t, mob, me, s);
+            if (s.Lookahead == 0) return 0;
+            int banked = s.Timed ? 0 : s.BonusLeft + extra - 1;
+            // Còn lượt thêm từ trước thì việc nào cũng vậy; lượt thêm do chính nước này thì sau nước kế quái vẫn đáp (chấm trên bàn trước nước kế).
+            double answer = s.Keeps ? 0 : s.Reply * AnswerValue(t, mob, me, s);
+            return s.Lookahead * BestNext(t, me, mob, own) - answer + banked * AutoAiSpec.BankedTurnSwords * me.Sword;
+        }
+
         static int MoveRank(Board t, int[]? rank)
         {
             if (rank == null) return 0;
@@ -387,32 +438,63 @@ namespace Games.Core.Ai
             return best;
         }
 
+        static bool Explodes(Outcome o)
+        {
+            foreach (Wave w in o.Waves)
+                if (w.Blasted.Count > 0) return true;
+            return false;
+        }
+
+        // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa
+        /// <summary>Loại ăn trước của một nước. Nổ kiếm lửa chỉ được ưu tiên khi ăn không ít kiếm hơn nước kiếm thường nhiều nhất
+        /// (<paramref name="plainSwords"/>), mình không nguy (<paramref name="danger"/>) và nước đó không để quái có nước hạ được mình.</summary>
+        static EatRank First(AiPick p, AiStrategy s, int plainSwords, bool danger)
+        {
+            if (p.Score >= AutoAiSpec.Kill) return EatRank.Kill;
+            Outcome o = p.Outcome!;
+            if (o.ExtraTurn && !s.Timed) return EatRank.ExtraTurn;
+            return Explodes(o) && !danger && p.Score > -AutoAiSpec.DeadlyReply && o.Count(Piece.Sword) >= plainSwords ? EatRank.FireSword : EatRank.None;
+        }
+
         /// <summary>
         /// Nước đổi chỗ tốt nhất trên các ô đã biết (best_move): giá trị của mình, trừ nước đáp của quái trên bàn còn lại;
-        /// nước được thêm lượt không bị đáp, ở Thông minh đáng thêm nước tốt nhất sau nó. Hai nước bằng điểm: nước ăn loại quân xếp trước
-        /// trong <paramref name="rank"/> thắng.
+        /// nước kế còn của mình (được thêm lượt, còn lượt thêm, trận tính giờ) thì không bị đáp, ở Thông minh đáng thêm nước tốt nhất
+        /// sau nó (<see cref="Rest"/>). Nước ăn trước (<see cref="EatRank"/>) thắng mọi nước khác; cùng loại thì theo điểm. Hai nước bằng
+        /// điểm: nước ăn loại quân xếp trước trong <paramref name="rank"/> thắng.
         /// </summary>
         public static AiPick? BestMove(Board b, in AiSide me, in AiSide mob, AiStrategy s, int[]? rank = null)
         {
             AiStrategy own = s.Lookahead != 0 ? s.Flat() : s;
-            AiPick? best = null;
+            var picks = new List<AiPick>();
+            bool eatFirst = false;
+            int plainSwords = 0;
             foreach (Move m in Rules.LegalMoves(b))
             {
                 Board t = b.Clone();
                 t.Swap(m);
                 int r = MoveRank(t, rank);
                 Outcome o = Rules.Settle(t, null);
+                eatFirst |= o.ExtraTurn && !s.Timed || o.Count(Piece.Sword) > 0;
                 double score = MoveValue(o, me, mob, own);
                 if (score < AutoAiSpec.Kill)
                 {
                     AiSide meAfter = After(me, o), mobAfter = mob;
                     mobAfter.Hp = mob.Hp - SwordDamage(o, me);
-                    if (o.ExtraTurn && s.Lookahead != 0) score += s.Lookahead * BestNext(t, meAfter, mobAfter, own);
-                    else if (!o.ExtraTurn && s.Reply != 0) score -= s.Reply * AnswerValue(t, mobAfter, meAfter, s);
+                    score += Rest(t, o.ExtraTurns, meAfter, mobAfter, s, own);
                 }
-                if (best == null || score > best.Score + AutoAiSpec.TieEps || (score >= best.Score - AutoAiSpec.TieEps && r < best.Rank))
-                    best = new AiPick { Move = m, Score = score, Rank = r, Outcome = o };
+                if (!o.ExtraTurn && !Explodes(o)) plainSwords = Math.Max(plainSwords, o.Count(Piece.Sword));
+                picks.Add(new AiPick { Move = m, Score = score, Rank = r, Outcome = o });
             }
+            bool danger = me.Hp <= AutoActions.MobThreat(mob);
+            AiPick? best = null;
+            foreach (AiPick p in picks)
+            {
+                p.First = First(p, s, plainSwords, danger);
+                if (best == null || p.First > best.First || p.First == best.First &&
+                    (p.Score > best.Score + AutoAiSpec.TieEps || p.Score >= best.Score - AutoAiSpec.TieEps && p.Rank < best.Rank))
+                    best = p;
+            }
+            if (best != null) best.EatFirst = eatFirst;
             return best;
         }
     }

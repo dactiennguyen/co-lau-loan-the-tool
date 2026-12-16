@@ -1,5 +1,6 @@
 import type { ItemDef, OpenDef, OpenGift, ShopDef } from '@/types'
 import { lockProblem } from '@/lib/lock'
+import { TERM_DAYS_MAX } from '@/lib/term'
 
 /** Giới hạn kiểm của server (`open/config.rs`). */
 export const OPEN_LIMITS = {
@@ -119,8 +120,8 @@ export function expectedValue(o: OpenDef, names: Map<number, ItemDef>, p: Prices
 /** Phí mở tính bằng Xu (Ken theo Đổi Ken). */
 export const feeValue = (o: OpenDef, luong: number) => (o.currency === 2 ? o.fee * luong : o.fee)
 
-/** Khoá so sánh một quà với mặc định: mã món, hay `gear:<+>:<phẩm chất>`. */
-export const giftKey = (g: OpenGift) => (g.gear ? `gear:${g.gear.plus}:${g.gear.quality}` : `item:${g.item}`)
+/** Khoá so sánh một quà với mặc định: mã món (kèm số ngày khi có hạn), hay `gear:<+>:<phẩm chất>`. */
+export const giftKey = (g: OpenGift) => (g.gear ? `gear:${g.gear.plus}:${g.gear.quality}` : `item:${g.item}${g.days ? `:${g.days}` : ''}`)
 
 /** % ra của mỗi loại quà trong hộp (cộng các dòng cùng món). */
 export function shares(o: OpenDef): Map<string, number> {
@@ -143,6 +144,8 @@ export function giftProblem(g: OpenGift, names: Map<number, ItemDef>): string | 
   }
   if (g.lock_rate != null && MONEY.has(g.item!)) return 'quà tiền vào ví, không có khóa'
   const most = MONEY.has(g.item!) ? OPEN_LIMITS.moneyMax : Math.min(OPEN_LIMITS.qtyMax, names.get(g.item!)?.stack ?? OPEN_LIMITS.qtyMax)
+  if (g.days != null && (g.days < 0 || g.days > TERM_DAYS_MAX)) return `hạn dùng 0–${TERM_DAYS_MAX} ngày`
+  if (g.days && names.get(g.item!) && names.get(g.item!)!.slot !== 'costume') return 'chỉ cải trang có hạn dùng'
   if (g.min < 1 || g.min > g.max || g.max > most) return `cần 1 ≤ ít nhất ≤ nhiều nhất ≤ ${most.toLocaleString('vi-VN')}`
   return null
 }

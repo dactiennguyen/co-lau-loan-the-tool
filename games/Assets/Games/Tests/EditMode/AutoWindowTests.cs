@@ -25,6 +25,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
+            "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max",
             "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_ring", "cllt.auto_ring_unlocked",
         };
         readonly string[] _kept = new string[Keys.Length];
@@ -138,6 +139,12 @@ namespace Games.Tests
             Assert.AreEqual(100, AutoPieces.PotionPct("250"));
             Assert.AreEqual(7, AutoPieces.PotionPct("007"));
             Assert.AreEqual(45, AutoPieces.PotionPct(" 45 "));
+            Assert.AreEqual(50, AutoPieces.PotionPct("", AutoFarmSpec.Window.HpEmpty), "ô bình máu rỗng → 50");
+            Assert.AreEqual((50, 30), (new AutoSettings().PotionPct, new AutoPlayConfig().MpPotionPct), "mặc định: máu 50, mana 30");
+            Assert.AreEqual((1, 3), AutoPieces.PotionCount("", null), "số bình rỗng → 1 và 3");
+            Assert.AreEqual((2, 5), AutoPieces.PotionCount(" 2 ", "5"));
+            Assert.AreEqual((0, 1), AutoPieces.PotionCount("0", "0"), "tối thiểu 0 được, tối đa ít nhất 1");
+            Assert.AreEqual((4, 4), AutoPieces.PotionCount("4", "2"), "tối đa nhỏ hơn tối thiểu: lấy bằng tối thiểu");
         }
 
         [Test]
@@ -239,18 +246,31 @@ namespace Games.Tests
                 Find<Button>(root, "LevelCheck 1").onClick.Invoke();
                 Assert.AreEqual(1, hud.State.Auto.Level, "Thông minh");
 
-                bool hp = hud.State.Auto.Potion;
+                Assert.IsTrue(hud.State.Auto.Potion, "bình máu mặc định bật");
+                Assert.IsTrue(Find<InputField>(root, "HpMin").gameObject.activeInHierarchy, "nên hàng số bình máu hiện sẵn");
+                Assert.AreEqual(("1", "3"), (Find<InputField>(root, "HpMin").text, Find<InputField>(root, "HpMax").text));
                 Press(root, "CheckLabel " + AutoSpec.Potions.Hp);
-                Assert.AreEqual(!hp, hud.State.Auto.Potion, "ô bình máu vẫn là AutoConfig.Potion");
+                Settle(root);
+                Assert.IsFalse(hud.State.Auto.Potion, "ô bình máu vẫn là AutoConfig.Potion");
+                Assert.IsFalse(Find<InputField>(root, "HpMin").gameObject.activeInHierarchy, "bỏ tích thì ẩn");
                 Assert.IsFalse(hud.State.Auto.MpPotion, "bình mana mặc định tắt");
+                Assert.IsFalse(Find<InputField>(root, "MpMin").gameObject.activeInHierarchy, "chưa tích ô mana: ẩn hàng số bình mỗi trận");
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Settle(root);
                 Assert.IsTrue(hud.State.Auto.MpPotion);
+                foreach ((string name, string value) in new[] { ("MpMin", "1"), ("MpMax", "3") })
+                {
+                    InputField count = Find<InputField>(root, name);
+                    Assert.IsTrue(count.gameObject.activeInHierarchy, name + ": tích thì hiện");
+                    Assert.AreEqual(value, count.text, name);
+                    Assert.AreEqual(AutoSpec.Potions.CountChars, count.characterLimit, name);
+                }
                 Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_mp_potion"), "lưu ngay");
                 Assert.AreEqual(30, hud.State.Auto.MpPotionPct, "mặc định 30");
                 foreach (string name in new[] { "Percent", "MpPercent" })
                 {
                     InputField f = Find<InputField>(root, name);
-                    Assert.AreEqual("30", f.text);
+                    Assert.AreEqual(name == "Percent" ? "50" : "30", f.text);
                     Assert.AreEqual('\0', f.onValidateInput("", 0, '-'), name);
                     Assert.AreEqual('5', f.onValidateInput("", 0, '5'), name);
                     Assert.AreEqual(AutoSpec.PercentMax, f.characterLimit, name);
@@ -374,6 +394,18 @@ namespace Games.Tests
             Assert.IsTrue(t.Auto.MpPotion);
             Assert.AreEqual(45, t.Auto.MpPotionPct);
             Assert.AreEqual("45", PlayerPrefs.GetString("cllt.auto_mp_pct"));
+            Assert.AreEqual(((1, 3), (1, 3)), (t.Auto.PotionCount, t.Auto.MpPotionCount), "số bình mỗi trận mặc định");
+            t.Auto.PotionCount = (0, 2);
+            Assert.AreEqual((0, 2), (t.Auto.Config.PotionMin, t.Auto.Config.PotionMax));
+            t.Auto.MpPotionCount = (2, 6);
+            Assert.AreEqual((2, 6), (t.Auto.Config.MpPotionMin, t.Auto.Config.MpPotionMax), "đưa ngay vào tự đánh");
+            var play = new AutoPlayConfig();
+            HudPrefs.ApplyPotions(play);
+            Assert.AreEqual((true, 45, 2, 6), (play.MpPotion, play.MpPotionPct, play.MpPotionMin, play.MpPotionMax), "vào trận đọc lại prefs");
+            Assert.AreEqual((0, 2), (play.PotionMin, play.PotionMax));
+            var copy = new AutoPlayConfig();
+            copy.Set(play);
+            Assert.AreEqual((0, 2, 2, 6), (copy.PotionMin, copy.PotionMax, copy.MpPotionMin, copy.MpPotionMax));
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: thứ tự mục Giờ → Quái đánh → Mức tự đánh → Bình máu, mana →
@@ -411,10 +443,11 @@ namespace Games.Tests
                 float potions = skills + 150 + 14;
                 Assert.AreEqual(potions + TextDy.Header, Y("PotionTitle"), 0.01f);
                 Assert.AreEqual(potions + 29, Y("Percent"), 0.01f, "tiêu đề 25 + padTop 4");
-                Assert.AreEqual(potions + 69, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
+                Assert.AreEqual(potions + 69, Y("HpMin"), 0.01f, "hàng số bình máu: hàng 36 + padTop 4");
+                Assert.AreEqual(potions + 109, Y("MpPercent"), 0.01f, "hàng 36 + padTop 4");
                 Assert.AreEqual(AutoSpec.Potions.X, X("Percent"), 0.01f);
                 Assert.AreEqual(AutoSpec.Potions.X, X("MpPercent"), 0.01f, "hai ô số thẳng cột");
-                float repair = potions + 69 + 36 + 14;
+                float repair = potions + 109 + 36 + 14;
                 Assert.AreEqual(repair + TextDy.Header, Y("RepairTitle"), 0.01f);
                 Assert.AreEqual(repair + 29 + TextDy.Hint, Y("RepairNote"), 0.01f);
                 Assert.AreEqual(repair + 48, Y("Check Tự sửa đồ hỏng sau trận"), 0.01f, "nhặt rương đã sang Cài đặt");
@@ -429,6 +462,13 @@ namespace Games.Tests
                 Assert.AreEqual(103, X("Check Áo"), 0.01f, "cột thứ hai");
                 Assert.AreEqual(repair + 120, Y("Check Cánh"), 0.01f);
                 Assert.AreEqual(repair + 160, Y(ring), 0.01f, "dời xuống dưới 7 ô");
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Settle(root);
+                Assert.AreEqual(potions + 149, Y("MpMin"), 0.01f, "hàng số bình: 36 + padTop 4");
+                Assert.AreEqual(repair + 40 + 160, Y(ring), 0.01f, "các hàng dưới dời xuống 40");
+                Assert.LessOrEqual(X("MpMax") + AutoSpec.Potions.CountW, AutoSpec.W, "vừa chiều ngang cửa sổ");
+                Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
+                Settle(root);
                 Press(root, "CheckLabel Tự đổi nhẫn Luyện Ngục khi hỏng");
                 Settle(root);
                 Assert.AreEqual(repair + 217, Y("Check Dùng cả nhẫn chưa khóa (đeo vào sẽ bị khóa)"), 0.01f);

@@ -307,6 +307,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(view::player, actions::edit))
         .routes(routes!(bag::give))
         .routes(routes!(bag::remove))
+        .routes(routes!(bag::lock))
         .routes(routes!(restore::restore))
         .routes(routes!(alerts::list))
         .routes(routes!(alerts::patch))

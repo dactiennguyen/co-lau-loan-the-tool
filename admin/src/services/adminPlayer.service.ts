@@ -5,6 +5,8 @@ import type {
   EditResult,
   GiveReq,
   GiveResult,
+  LockItemReq,
+  LockItemResult,
   LockResult,
   Page,
   PlayerDetail,
@@ -66,6 +68,10 @@ export const AdminPlayerService = {
   },
   async removeItem(id: number, body: RemoveReq): Promise<RemoveResult> {
     const { data } = await http.post<RemoveResult>(`/players/${id}/items/remove`, body)
+    return data
+  },
+  async lockItem(id: number, body: LockItemReq): Promise<LockItemResult> {
+    const { data } = await http.post<LockItemResult>(`/players/${id}/items/lock`, body)
     return data
   },
   async lock(username: string, untilMs: number | null, reason: string): Promise<LockResult> {

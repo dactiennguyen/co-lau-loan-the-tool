@@ -509,7 +509,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Dải kỹ năng | icon + ô tích, chọn 1 | bỏ khỏi cửa sổ 04/12 (tự đánh tự cân mọi kỹ năng đã học); **đưa lại 06/12** thành mục "Chưởng ưu tiên" dưới Mức tự đánh: đủ nội lực thì dùng, chưa đủ thì để dành ([auto-fight-levels](auto-fight-levels.md#luật-của-người-chơi)) |
 | Thứ tự ăn quân | 7 quân có số hạng, dòng trạng thái, "< Trước" / "Sau >" / "Mặc định", ba ô "Ưu tiên ăn hàng 4, 5…", "HP thấp thì ưu tiên ăn tim", "Ăn hàng 4, 5 trước khi dùng kỹ năng" + lời chú | **bỏ khỏi cửa sổ**; dữ liệu và prefs (`AutoPieces`, `HudState.Auto.PieceOrder`, `AutoRows45…`, `auto_piece_priority`) giữ nguyên, chỉ không hiện |
 | Mức tự đánh | không có | hàng "Mức tự đánh" (Thường / Thông minh) gắn `HudState.Auto.Level` ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)) |
-| Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [30]%" (vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 30, kẹp 1…100, viết lại lúc Bắt đầu) |
+| Bình | một hàng "Dùng bình máu khi HP dưới [30]%" | mục "Bình máu, mana": "Dùng bình máu khi máu dưới [50]%" (gốc 30; vẫn là `AutoPlay.Settings.Potion` / `PotionPct`) và **"Dùng bình mana khi mana dưới [30]%"** mới; hai ô số thẳng cột ở x 284, cùng luật (chỉ 0–9, rỗng → 50 ở ô máu, 30 ở ô mana, kẹp 1…100, viết lại lúc Bắt đầu). Tích ô máu hay ô mana thì ngay dưới nó trượt ra hàng **"Số bình mỗi trận: tối thiểu [1] tối đa [3]"** (tối thiểu từ 0, tối đa từ 1 và không dưới tối thiểu, rỗng → 1 và 3) |
 | Dòng "Chỉ tự dừng khi hết giờ tự động." | có | thay bằng hàng **"Thua [ô] trận thì dừng (0 là không dừng)"** (padTop 10, cao 36, ô số như ô %) |
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
@@ -520,7 +520,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Tiếp tục khi tạm dừng | `sqb.resume()` gửi lại cài đặt cũ, bỏ qua mọi kiểm | nút Tiếp tục **của cửa sổ** lấy cài đặt đang hiện (đổi được quái, % bình, số trận thua), chỉ kiểm đã chọn quái, rồi đóng cửa sổ; giữ số trận và số thua (`AutoFarmController.ResumeWith`, chủ game 09/12). Giới hạn thua mới đã chạm thì dừng ngay. Đã sang bản đồ khác thì cửa sổ hiện cài đặt đã lưu của bản đồ đó, Tiếp tục kiểm cấp và giờ rồi chạy lần mới (đếm thua lại từ 0). Chữ Tiếp tục trên thanh HUD vẫn chạy tiếp với cài đặt cũ (sang bản đồ khác thì dừng, báo rời bản đồ) |
 
 **Bình mana**: `HudState.Auto.MpPotion` / `AutoMpPotionPct` đọc ghi `HudPrefs.AutoMpPotion` (`auto_mp_potion`, "on"/"off", mặc định
-tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc bấm Bắt đầu), đồng thời đưa vào
+tắt, lưu mỗi lần tích) và `HudPrefs.AutoMpPct` (`auto_mp_pct`, mặc định 30, lưu lúc bấm Bắt đầu cùng số bình mỗi trận `auto_hp_min`, `auto_hp_max`, `auto_mp_min`, `auto_mp_max`), đồng thời đưa vào
 `AutoPlay.Settings.MpPotion` / `MpPotionPct`. Từ 04/12 tự đánh dùng bình nội lực theo `best_action` khi ô bật và nội lực dưới ngưỡng
 ([auto-fight-levels](auto-fight-levels.md#chọn-hành-động)).
 
@@ -531,7 +531,7 @@ lấy từ loại quái trên bản đồ (`WorldScreen.MobChoices` điền `Aut
 `checkbox-0` ở 8…60 / 64.
 
 Mock: `hud-auto` (không có quái), `hud-auto-mobs` (năm quái Lạc Cốc M5 từ `MapEntities.json`: Hổ Vằn lửa, Báo Đốm sét, Voi Mập nước,
-Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
+Tiểu Yêu Dê, Heo Tím sét), `hud-auto-level` (Mức tự đánh, Bình máu, mana), `hud-auto-mana` (đã tích bình mana, hiện số bình), `hud-auto-bottom` (nhặt, sửa), `hud-auto-mobs-paused`,
 `hud-auto-mobs-stopped`, `hud-auto-bottom-open` (đã tích sửa và đổi nhẫn: bảy ô sửa, ô nhẫn chưa khoá; các ô loại đồ ở Cài đặt, mock `hud-settings-pickup`), `hud-auto-unlimited` (không có dòng
 giờ). Cột chia khối (`AutoSection`): mỗi khối là một `Clip` (RectMask2D bật khi đang trượt) chứa `Inner` giữ toạ độ cột lúc dựng; khối ẩn
 cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không trượt; đồng hồ game đứng (mock) thì trượt tới cuối ngay. Test: `AutoWindowTests.Window_has_level_potions_and_repair_but_no_skills_or_pieces`,
@@ -545,7 +545,7 @@ cao 0 và tắt. Mở cửa sổ khi đã tích thì khối mở sẵn, không t
 
 04/12 người dùng chốt: làm giao diện trước, rồi cùng ngày cho port `best_action` của bot Rust (hai mức Thường / Thông minh).
 
-- [x] **Bình mana**: `AutoPlayConfig.MpPotion` / `MpPotionPct`, `AutoAi.Potions`, `best_action` cân bình nội lực; tối đa 2 bình mỗi trận.
+- [x] **Bình mana**: `AutoPlayConfig.MpPotion` / `MpPotionPct`, `AutoAi.Potions`, `best_action` cân bình nội lực; số bình tối thiểu, tối đa mỗi trận do người chơi đặt ([luật](auto-fight-levels.md#luật-của-người-chơi)).
 - [x] **Kỹ năng khi đã bỏ dải chọn**: `AutoAi.Decide` cân mọi kỹ năng đã học đủ nội lực (`AutoActions.Best`), không còn đọc `cfg.Skill`.
 - [x] **Thứ tự ăn quân và ba ô** (`AutoPieceOrder`, `AutoRows45`, `AutoHeartWhenLow`, `AutoRows45BeforeSkill`) không hiện: người dùng
   chốt 04/12 không cần, `best_action` tự chọn nước đi; thứ tự quân giữ mặc định, chỉ để `AutoActions.Best` phân hạng.

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::data::{Catalog, EquipSlot};
 use crate::items::LOCK_SCALE;
+use crate::model::DAYS_MAX;
 use crate::smith::PLUS_MAX;
 use crate::wallet::Currency;
 
@@ -48,6 +49,14 @@ pub struct OpenGift {
     /// khoá.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lock_rate: Option<u16>,
+    /// Hạn dùng của món ra, tính bằng ngày từ lần mặc đầu; 0 là vĩnh viễn. Chỉ cải trang
+    /// (docs/rules/items.md#hạn-cải-trang).
+    #[serde(default, skip_serializing_if = "no_days")]
+    pub days: u16,
+}
+
+fn no_days(days: &u16) -> bool {
+    *days == 0
 }
 
 impl OpenGift {
@@ -59,7 +68,13 @@ impl OpenGift {
             max,
             gear: None,
             lock_rate: None,
+            days: 0,
         }
+    }
+
+    /// Món ra dùng được `days` ngày (0 là vĩnh viễn).
+    pub fn for_days(self, days: u16) -> Self {
+        OpenGift { days, ..self }
     }
 
     /// Phần vạn món ra khoá: `lock_rate`, không có thì luôn khoá.
@@ -159,8 +174,11 @@ fn gear_problems(cat: &Catalog, at: &str, o: &OpenDef, g: &GearGift, out: &mut V
                 out.push(format!("{pat}: món {id} không có hay không phải trang bị"));
                 continue;
             };
-            if matches!(eq.slot, EquipSlot::Pet | EquipSlot::Wing) {
-                out.push(format!("{pat}: món {id} là thú cưng hay cánh"));
+            if matches!(
+                eq.slot,
+                EquipSlot::Pet | EquipSlot::Wing | EquipSlot::Costume
+            ) {
+                out.push(format!("{pat}: món {id} là thú cưng, cánh hay cải trang"));
             }
             if eq.level > p.min_level {
                 out.push(format!(
@@ -394,6 +412,15 @@ fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
                 i + 1
             ));
         }
+        if g.days > DAYS_MAX {
+            out.push(format!("{at}: phần quà {} days 0–{DAYS_MAX}", i + 1));
+        }
+        if g.days > 0 && !g.item.is_some_and(|id| crate::costume::can_expire(cat, id)) {
+            out.push(format!(
+                "{at}: phần quà {} không phải cải trang, bỏ days",
+                i + 1
+            ));
+        }
         match (g.item, &g.gear) {
             (Some(item), None) => {
                 // Món: tối đa một chồng (quà vào đúng một ô); tiền: tới `MONEY_MAX`.
@@ -440,6 +467,16 @@ pub fn defaults() -> Vec<OpenDef> {
                 .collect(),
         }),
         lock_rate: None,
+        days: 0,
+    };
+    // Ba bộ cải trang ngang nhau cho mỗi cặp (phần, số ngày dùng; 0 là vĩnh viễn).
+    let costumes = |terms: [(u32, u16); 3]| {
+        terms
+            .into_iter()
+            .flat_map(|(weight, days)| {
+                [799, 800, 801].map(|id| item(weight, id, 1, 1).for_days(days))
+            })
+            .collect()
     };
     let def = |item: u32, fee: u64, currency: u8, level: u16, gifts: Vec<OpenGift>| OpenDef {
         item,
@@ -652,5 +689,9 @@ pub fn defaults() -> Vec<OpenDef> {
             0,
             vec![item(1, 734, 1, 1), item(1, 735, 1, 1), item(1, 736, 1, 1)],
         ),
+        // Rương Cải Trang, Rương Thiên Diện (project đặt 16/12): ba bộ ngang nhau. Thường 60% dùng 7 ngày, 30% 30 ngày,
+        // 10% vĩnh viễn; quý 50% 30 ngày, 30% 90 ngày, 20% vĩnh viễn
+        def(802, 0, 0, 0, costumes([(6, 7), (3, 30), (1, 0)])),
+        def(803, 0, 0, 0, costumes([(5, 30), (3, 90), (2, 0)])),
     ]
 }

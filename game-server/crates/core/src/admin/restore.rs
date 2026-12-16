@@ -6,6 +6,7 @@ use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionResult};
 use crate::items::Grant;
 use crate::mail::{MailItem, ITEMS_MAX};
+use crate::model::Term;
 use crate::wallet::{MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
 
 use super::AdminError;
@@ -51,6 +52,7 @@ pub struct Lost {
     pub roll: u32,
     pub element: Option<u8>,
     pub locked: Option<bool>,
+    pub term: Term,
 }
 
 impl Lost {
@@ -63,6 +65,7 @@ impl Lost {
             roll: i.roll,
             element: Some(i.element),
             locked: Some(i.locked),
+            term: i.term,
         }
     }
 }
@@ -104,6 +107,7 @@ impl Plan {
                             element: l.element.unwrap_or(0),
                             quality: l.quality,
                             roll: l.roll,
+                            term: l.term,
                         },
                     ));
                     if self.items.len() > ITEMS_MAX {
@@ -177,6 +181,7 @@ pub fn from_action(cat: &Catalog, a: &Action, refund_cost: bool) -> Result<Plan,
                 roll: a.item_roll,
                 element: Some(a.element_before),
                 locked: Some(a.item_locked),
+                term: a.item_term,
             },
         )?;
     }

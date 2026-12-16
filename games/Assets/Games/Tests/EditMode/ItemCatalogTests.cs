@@ -1,4 +1,6 @@
 using System.IO;
+using Games.Core.Art;
+using Games.Core.Common;
 using Games.Core.Items;
 using NUnit.Framework;
 
@@ -13,7 +15,7 @@ namespace Games.Tests
         [Test]
         public void The_catalog_has_every_item_of_the_game_table()
         {
-            Assert.AreEqual(771, Catalog.Count); // bỏ 40 danh hiệu gốc (427–431, 631–641, 646–669); + 12 danh hiệu mới 804–815, 798 Hồ Ly, 750–797 đồ 6 bộ cấp 151, 748/749 Nhẫn Luyện Ngục Tầng 5 / 6, 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú, 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà, 737 Dũng Sĩ Lôi Đài (7 ngày), 738–743 vũ khí cấp 151
+            Assert.AreEqual(776, Catalog.Count); // bỏ 40 danh hiệu gốc (427–431, 631–641, 646–669); + 12 danh hiệu mới 804–815, 802/803 Rương Cải Trang / Rương Thiên Diện, 799–801 cải trang, 798 Hồ Ly, 750–797 đồ 6 bộ cấp 151, 748/749 Nhẫn Luyện Ngục Tầng 5 / 6, 746/747 Rương Phi Vũ / Rương Thiên Dực, 744/745 Rương Thú Cưng / Rương Thần Thú, 731/732 Ẩn Binh Phù, 733 Kim Thiềm, 734/735 Cánh Phượng Hoàng / Thanh Long, 736 Cánh Tinh Hà, 737 Dũng Sĩ Lôi Đài (7 ngày), 738–743 vũ khí cấp 151
             ItemDef sword = Catalog.Get(286);
             Assert.AreEqual("Kiếm Anh Hùng", sword.name);
             Assert.AreEqual(2, sword.type);
@@ -63,7 +65,33 @@ namespace Games.Tests
         {
             int[] a = { 0, 1, 8, 6, 7, 2, 3, 9, 4, 5 }, h = { 0, 1, 8, 2, 3, 4, 5, 9, 6, 7 };
             for (int i = 0; i < 10; i++)
-                if (a[i] != 6) Assert.AreEqual(h[i], ItemCatalog.EquipKind(a[i]), "loại " + a[i]);
+                Assert.AreEqual(h[i], ItemCatalog.EquipKind(a[i]), "loại " + a[i]);
+            Assert.AreEqual(2, ItemCatalog.EquipKind(CostumeSpec.ItemType), "cải trang vào ô J[6] (ảnh chờ tóc)");
+        }
+
+        [Test]
+        public void Costumes_are_type_6_with_a_whole_body_sheet_and_no_durability()
+        {
+            foreach ((int id, int sheet) in new[] { (799, 140700), (800, 140800), (801, 140900) })
+            {
+                ItemDef d = Catalog.Get(id);
+                Assert.AreEqual((CostumeSpec.ItemType, sheet, 1, ItemSpec.AnyGender, 0, 0), (d.type, d.graphic, d.level, d.gender, d.durability, d.elementBits), d.name);
+                Assert.IsTrue(d.IsEquipment);
+                Assert.AreEqual("Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.", d.description);
+            }
+            Assert.AreEqual("Cải trang", ItemCatalog.TypeName(CostumeSpec.ItemType));
+            var worn = new ItemStack[10];
+            Assert.AreEqual(CostumeSpec.None, WornLook.Costume(worn, Catalog));
+            worn[ItemCatalog.EquipKind(CostumeSpec.ItemType)] = new ItemStack { ItemId = 800 };
+            Assert.AreEqual(140800, WornLook.Costume(worn, Catalog));
+            var c = new CharacterRecord { hideCostume = true };
+            WornLook.ApplyCostume(worn, Catalog, c);
+            Assert.AreEqual(CostumeSpec.None, c.costume, "Ẩn Cải Trang");
+            c.hideCostume = false;
+            WornLook.ApplyCostume(worn, Catalog, c);
+            Assert.AreEqual(140800, c.costume);
+            worn[2].Term = new CostumeTerm(CostumeTermKind.Ended);
+            Assert.AreEqual(CostumeSpec.None, WornLook.Costume(worn, Catalog), "hết hạn mà túi đầy: còn ở ô, không hiện hình");
         }
 
         [Test]

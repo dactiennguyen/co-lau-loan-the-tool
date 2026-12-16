@@ -771,3 +771,108 @@ fn hide_hat_is_kept_on_the_character_and_shown_to_others() {
     hide_hat(&mut p, false, &mut Outcome::default()).unwrap();
     assert!(!items::look_of(&cat, &p, 0).hide_hat);
 }
+
+// docs/rules/items.md#cải-trang
+#[test]
+fn a_costume_goes_in_its_own_slot_and_changes_the_look() {
+    let mut cat = Catalog::builtin();
+    cat.gear.costume.lines = 0; // chỉ số của cải trang: costume/tests.rs
+    let mut p = player(&cat);
+    p.bag.clear();
+    p.character.appearance[0] = 1; // nữ: cải trang cả nam nữ đều mặc được
+    items::add(
+        &cat,
+        &mut p.bag,
+        items::BAG_CAPACITY,
+        &[(799, 1), (800, 1), (396, 1)],
+    );
+    let costume = EquipSlot::Costume.index();
+    assert_eq!(
+        (
+            costume,
+            EquipSlot::Costume.label(),
+            EquipSlot::Costume.code()
+        ),
+        (8, "cải trang", "costume")
+    );
+    assert_eq!(EquipSlot::from_index(8), Some(EquipSlot::Costume));
+    assert_eq!(EquipSlot::from_index(9), None);
+    let before = stats::of(&cat, &p);
+    equip(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
+    assert_eq!(
+        p.equipment
+            .iter()
+            .map(|e| (e.slot, e.item_id))
+            .collect::<Vec<_>>(),
+        [(costume, 799)],
+        "cấp 1 mặc được"
+    );
+    assert_eq!(stats::of(&cat, &p), before, "bảng không có dòng nào");
+    assert_eq!(items::look(&cat, &p.equipment).clothing, 140700);
+    assert!(!items::broken(&cat, 799, 0), "không có độ bền");
+    assert!(!crate::gear::rollable(&cat, 799) && !crate::gear::has_element_part(&cat, 799));
+    // Món cải trang khác thay vào cùng ô, món cũ về chỗ vừa trống.
+    let slot = p.bag.iter().find(|b| b.item_id == 800).unwrap().slot;
+    equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+    assert_eq!(items::look(&cat, &p.equipment).clothing, 140800);
+    assert_eq!(items::at(&p.bag, slot).map(|b| b.item_id), Some(799));
+    // Cánh vẫn mặc cùng lúc (vẽ riêng).
+    p.character.level = 51;
+    let slot = p.bag.iter().find(|b| b.item_id == 396).unwrap().slot;
+    equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+    let l = items::look(&cat, &p.equipment);
+    assert_eq!((l.clothing, l.wing), (140800, 130100));
+    let mut out = Outcome::default();
+    unequip(&cat, &mut p, costume, &mut out).unwrap();
+    assert!(out.equipment_changed && out.character_changed);
+    assert_eq!(items::look(&cat, &p.equipment).clothing, 0);
+    assert!(p.bag.iter().any(|b| b.item_id == 800));
+    assert_eq!(crate::market::category_of(&cat, 800), 6, "Vật Phẩm Khác");
+    // Không độ bền: trận không trừ gì.
+    let slot = p.bag.iter().find(|b| b.item_id == 800).unwrap().slot;
+    equip(&cat, &mut p, slot, &mut Outcome::default()).unwrap();
+    assert!(items::wear(&cat, &mut p, &[]).is_empty());
+    assert_eq!(
+        p.equipment
+            .iter()
+            .find(|e| e.slot == costume)
+            .unwrap()
+            .durability,
+        0
+    );
+}
+
+#[test]
+fn a_costume_item_needs_a_picture() {
+    let text = format!(
+        "{}\n[[item]]\nid = 9999\nname = \"Cải trang thử\"\nequip = {{ slot = \"costume\", level = 1, durability = 0 }}\n",
+        crate::data::SAMPLE
+    );
+    assert!(Catalog::parse(&text)
+        .unwrap_err()
+        .contains("ô costume cần equip.graphic"));
+}
+
+#[test]
+fn the_aura_ignores_the_costume() {
+    let cat = Catalog::builtin();
+    let worn = |slot: EquipSlot, item_id, plus| Equipped {
+        slot: slot.index(),
+        item_id,
+        durability: 60,
+        plus,
+        ..Default::default()
+    };
+    let three = [
+        worn(EquipSlot::Hat, 48, 16),
+        worn(EquipSlot::Armor, 147, 16),
+        worn(EquipSlot::Weapon, 246, 16),
+    ];
+    let mut with = three.to_vec();
+    // Cải trang +8 không tính là món thứ tư.
+    with.push(worn(EquipSlot::Costume, 799, 8));
+    assert_eq!(items::aura(&cat, &with), 0);
+    with.push(worn(EquipSlot::Ring, 306, 16));
+    assert_eq!(items::aura(&cat, &with), 4);
+    assert_eq!(items::look(&cat, &with).clothing, 140700);
+}

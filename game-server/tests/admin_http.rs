@@ -143,6 +143,11 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
             json!({ "place": "bag", "slot": 40, "item": 1, "kick": true }),
             404,
         ),
+        (
+            "/items/lock",
+            json!({ "place": "bag", "slot": 40, "item": 1, "locked": false, "kick": true }),
+            404,
+        ),
     ] {
         let method = if path.is_empty() { "PATCH" } else { "POST" };
         let (st, e) = http(
@@ -174,6 +179,22 @@ async fn flow(store: Arc<dyn Store>, tag: &str) {
     drop((r, w));
     let p = store.player(id).await.unwrap().unwrap().1;
     assert_eq!((p.character.level, p.character.xu), (7, 4242));
+
+    // Mở khoá, khoá lại một món trong túi: lưu thật, món giữ nguyên.
+    let items = format!("/api/v1/admin/players/{id}/items");
+    let (st, e) = http(admin, "POST", &items, Some(json!({ "item": 3, "qty": 1 }))).await;
+    assert_eq!(st, 200, "{e}");
+    let slot = e["slots"][0]["slot"].as_u64().unwrap() as u8;
+    let at = |p: &game_core::model::Player| *p.bag.iter().find(|b| b.slot == slot).unwrap();
+    let was = at(&store.player(id).await.unwrap().unwrap().1);
+    assert!(was.locked);
+    for locked in [false, true] {
+        let body = json!({ "place": "bag", "slot": slot, "item": 3, "locked": locked });
+        let (st, e) = http(admin, "POST", &format!("{items}/lock"), Some(body)).await;
+        assert_eq!((st, &e["item"]["locked"]), (200, &json!(locked)), "{e}");
+        let now = at(&store.player(id).await.unwrap().unwrap().1);
+        assert_eq!(now, game_core::model::BagItem { locked, ..was });
+    }
 
     // Vào lại game; khoá thì bị đẩy ra, đăng nhập lại bị từ chối với câu khoá.
     let (mut r, mut w) = login(game, &user).await;

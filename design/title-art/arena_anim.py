@@ -50,7 +50,9 @@ def shade(w, h, power=.42):
 class Arena:
     """Stage, banners and the two lines: what the four titles have in common."""
 
-    def __init__(self, job, small, c1, big, c2, wide=196, h=36):
+    def __init__(self, job, small, c1, big, c2, wide=196, h=36, grade=None):
+        GRADE.clear()
+        GRADE.update(grade or {})
         self.t = Title((300, 234))
         self.g = g = Stage(self.t)
         self.things = objects(art(job))
@@ -183,7 +185,7 @@ def glow_run(sprites, k, start, slow=14, levels=(3, 3, 3, 2, 2, 2, 1, 1, 1)):
 
 
 def vo_song():
-    A = Arena('dai_1p', 'ĐẤU TRƯỜNG', 'do', 'VÔ SONG', 'vang')
+    A = Arena('dai_1p', 'ĐẤU TRƯỜNG', 'kem', 'VÔ SONG', 'vang')
     g = A.g
     flag, sword, drum, bow = A.things
     back_, DF = A.deep
@@ -284,7 +286,7 @@ def tails(pic, amount):
 
 
 def a_quan():
-    A = Arena('dai_2p', 'ĐẤU TRƯỜNG', 'xanh', 'Á QUÂN', 'bacxanh')
+    A = Arena('dai_2p', 'ĐẤU TRƯỜNG', 'xanh', 'Á QUÂN', 'bacxanh', grade={'hue': {(185, 270): (-6, 1.3, 1.3)}, 'gain': 1.12, 'warm': 0})   # steel: brighter and bluer, no brown
     g = A.g
     flag, spear, gate, gong = A.things
     back_, GF = A.deep
@@ -457,7 +459,7 @@ def quy_quan():
 
 
 def dung_si():
-    A = Arena('dai_4p', 'DŨNG SĨ', 'camvang', 'LÔI ĐÀI', 'lua')
+    A = Arena('dai_4p', 'DŨNG SĨ', 'kem', 'LÔI ĐÀI', 'lua')
     g = A.g
     left, right, star = A.things
     LONG, Y = 78, A.deep[0] - 24

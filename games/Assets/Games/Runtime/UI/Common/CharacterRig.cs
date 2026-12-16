@@ -191,6 +191,7 @@ namespace Games.UI
                 Wing = c.wing,
                 Winged = c.wing != WingSpec.None,
                 Aura = c.aura,
+                Costume = c.costume,
             };
         }
 
@@ -198,6 +199,8 @@ namespace Games.UI
         {
             _hairColor = hairColor ?? new CharacterChoice();
             _skin = skin ?? new CharacterChoice();
+            // Tấm cải trang chưa có trong bản này (máy chưa tải hình mới): vẽ người như không mặc, không để trơ vũ khí.
+            if (look.Costumed && Get(look.Costume) == null) look.Costume = CostumeSpec.None;
             int[] ids = look.Layers();
             for (int i = 0; i < _parts.Length; i++)
             {

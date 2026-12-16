@@ -44,8 +44,9 @@ Nén ASTC/BC7 giữ nguyên.
 
 | Ảnh remake (`Assets/GameAssets/…`) | Lọc | Bộ nạp máy |
 |---|---|---|
-| `characters/` trừ `characters/m*` và `characters/99099` | Point | `sqbr` → `sqp` (`c = false`) |
+| `characters/` trừ các dòng dưới | Point | `sqbr` → `sqp` (`c = false`) |
 | `characters/m*` (mặt nạ đổi màu) | Bilinear | `ac.sqd.a2` đặt `c = true` |
+| `characters/140700`, `140800`, `140900` (cải trang của bản làm lại) | Bilinear | khác gốc, chủ game 16/12 "khử răng cưa viền": màn cao 1080 phóng tấm 1,08 lần, lọc điểm cứ khoảng 13 điểm lại nhân đôi một hàng |
 | `characters/99099` | Bilinear | TierImage `sqh`, `m` đúng ở bậc 2; ghép nhân vật cũng nạp nó (`sqbr.a8`, Nearest), remake chỉ dùng làm bóng trong trận nên giữ Bilinear |
 | `weapons/` | Point | `sqbr` → `sqp` |
 | `maps/` trừ bốn tấm dưới | Point | `sqss`, `sqgo.b` |

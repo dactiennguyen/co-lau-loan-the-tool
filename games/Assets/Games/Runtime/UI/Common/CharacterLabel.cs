@@ -73,7 +73,7 @@ namespace Games.UI
             Texture2D image = null;
             FxSheet sheet = extra != null ? extra.Fx(graphic, out image) : null;
             if (sheet == null || image == null || sheet.Action(LabelSpec.TitleAction) is not FxAction action) return;
-            _title = new FxView("Title", _root, sheet, image, _unit);
+            _title = new FxView("Title", _root, sheet, image, _unit * LabelSpec.TitleScale);
             _title.Root.SetAsFirstSibling();
             _titleAction = action;
             Layout();
@@ -154,14 +154,14 @@ namespace Games.UI
             Put(_tagText.rectTransform, CharacterLabelLayout.TextLeft(0, width) + _centerX, _frameTop - CharacterLabelLayout.TextTop(rowTop, lh));
         }
 
-        /// <summary>Hình danh hiệu căn 33 (giữa ngang + đáy) ở (cx, <paramref name="baseY"/>), nửa cỡ tấm (<see cref="LabelSpec.TitleDivisor"/>);
+        /// <summary>Hình danh hiệu căn 33 (giữa ngang + đáy) ở (cx, <paramref name="baseY"/>), nửa cỡ tấm (<see cref="LabelSpec.TitleDivisor"/>) × <see cref="LabelSpec.TitleScale"/>;
         /// <see cref="FxView"/> đã vẽ mỗi điểm ảnh tấm × 0,5 nên khung động tác cũng tính nửa cỡ. Hình không có hộp chữ nên không bù
         /// <c>TextRaise</c>.</summary>
         void PlaceTitle(int baseY)
         {
             if (_title == null) return;
-            (int x, int y) = _titleAction.Origin(0, baseY, LabelSpec.TitleDivisor);
-            _title.Root.anchoredPosition = new Vector2(_centerX + x, _frameTop - y) * _unit;
+            (int x, int y) = _titleAction.Origin(0, 0, LabelSpec.TitleDivisor);
+            _title.Root.anchoredPosition = new Vector2(_centerX + x * LabelSpec.TitleScale, _frameTop - baseY - y * LabelSpec.TitleScale) * _unit;
         }
 
         void Put(RectTransform rt, float x, float yAbove) => rt.anchoredPosition = new Vector2(x, yAbove + CharacterLabelSpec.TextRaise) * _unit;

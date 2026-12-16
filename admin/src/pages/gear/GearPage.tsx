@@ -19,7 +19,8 @@ import { BRAND, GAME } from '@/theme'
 const PERCENT_MAX = 1000
 const STAT_VALUE_MAX = 1_000_000
 const PLUS_MAX = 16
-const SLOT_COUNT = EQUIP_SLOTS.length
+/** Trần số món của bậc bộ cùng hệ như server (`gear.sets need`): mọi ô trừ Cải trang (không hệ, không vào bộ). */
+const SLOT_COUNT = EQUIP_SLOTS.length - 1
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
 
 /** Tên ô trang bị theo tên trường của server (`EquipSlot`, snake_case). */
@@ -32,6 +33,7 @@ const SLOT_LABELS: Record<string, string> = {
   necklace: 'Dây chuyền',
   pet: 'Thú cưng',
   wing: 'Cánh',
+  costume: 'Cải trang',
 }
 
 const statLabel = (s: StatKey) => STAT_LABELS[s] ?? s
@@ -362,7 +364,7 @@ export function GearPage() {
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
           Chỉ số trang bị do server tính: chỉ số món đi trong bản ghi món, chỉ số nhân vật trong CharacterInfo, dòng "Đúng hệ" và "Bộ cùng hệ"
           trong gói GearBonus. Client không tự tính số nào ở đây (ItemCatalog.txt của client không có chỉ số), nên mọi ô đều sửa được; áp
-          dụng xong mọi người đang online nhận lại CharacterInfo, túi và đồ đang mặc. Tỉ lệ phẩm chất đồ rơi sửa ở trang Đồ rơi (khoá riêng); mức phẩm chất kích bộ cùng hệ chỉ sửa trong world.toml. Dòng chỉ số của cánh sửa ở <Link to="/gear/wings">Cánh</Link>
+          dụng xong mọi người đang online nhận lại CharacterInfo, túi và đồ đang mặc. Tỉ lệ phẩm chất đồ rơi sửa ở trang Đồ rơi (khoá riêng); mức phẩm chất kích bộ cùng hệ chỉ sửa trong world.toml. Dòng chỉ số của cánh, cải trang sửa ở <Link to="/gear/wings">Cánh</Link>, <Link to="/gear/costumes">Cải trang</Link>
           (cùng khoá với trang này: Về mặc định và Lịch sử ở đây gồm cả cánh).
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} />

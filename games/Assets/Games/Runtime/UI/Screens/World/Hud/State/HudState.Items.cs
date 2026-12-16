@@ -16,6 +16,8 @@ namespace Games.UI.Screens
         public Dictionary<int, OpenFee> OpenFees = new Dictionary<int, OpenFee>();
         public int BagOpen = 40;
         public bool BrokenEquip;
+        /// <summary>Hiện ô Ẩn Cải Trang: người chơi có cải trang và server có tính năng này (gói Costume).</summary>
+        public bool CostumeToggle;
 
         public struct OpenFee
         {

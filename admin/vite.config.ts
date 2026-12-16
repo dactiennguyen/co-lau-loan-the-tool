@@ -23,6 +23,13 @@ const ICON_DIR = 'game-icons'
  * Thư mục lấy từ `ADMIN_GAME_DATA` (image ahlt-admin: `/data`, admin/Dockerfile), mặc định `../data`. Không có thì trang
  * vẫn build, ô chọn món hiện ô trống thay icon.
  */
+const SAMPLE_ICONS: Record<number, number> = {
+  1: 0, // Bình máu nhỏ: Hoàn Linh Dược
+  2: 1, // Bình nội lực nhỏ: Kim Đan Dược
+  3: 115, // Kiếm gỗ: Kiếm Hào Kiệt
+  4: 79, // Áo vải: Áo Hào Kiệt
+}
+
 function gameData(): Plugin {
   const dir = resolve(process.env.ADMIN_GAME_DATA || fileURLToPath(new URL('../data', import.meta.url)))
   const iconsDir = join(dir, 'icons')
@@ -41,8 +48,14 @@ function gameData(): Plugin {
     byId[it.id] = it.icon
     byName[it.name] ??= it.icon
   }
+  // Mã 1–4 của server là đồ mẫu, không phải món 1–4 của bảng gốc (những món đó là 10001–10004): dùng icon gần nghĩa, như
+  // `ItemSpec.SampleIcon` của client.
+  for (const [id, icon] of Object.entries(SAMPLE_ICONS)) {
+    if (have.has(icon)) byId[Number(id)] = icon
+    else delete byId[Number(id)]
+  }
   // Loại trang bị của bảng gốc (`types`) → ô mặc (`EquipSlot` của server).
-  const SLOT: Record<number, string> = { 0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 4: 'wing', 5: 'pet', 8: 'shoes', 9: 'necklace' }
+  const SLOT: Record<number, string> = { 0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 4: 'wing', 5: 'pet', 6: 'costume', 8: 'shoes', 9: 'necklace' }
   const gear = raw
     .filter((it) => SLOT[it.type])
     .map((it) => [it.id, it.name, SLOT[it.type], it.level, it.gender === 0 || it.gender === 1 ? it.gender : null])

@@ -44,6 +44,10 @@ namespace Games.Core.Smith
         /// <summary>Loại vật phẩm thú cưng (bảng it1, <see cref="ItemSpec.TypeNames"/>: 5).</summary>
         public const int PetType = 5;
 
+        /// <summary>Loại vật phẩm cải trang (bảng it1 1.2.1: 6): Thợ rèn, Pháp sư không nhận (server trả "Vật phẩm không phù hợp",
+        /// game-server/docs/rules/items.md#cải-trang).</summary>
+        public const int CostumeType = 6;
+
         /// <summary>Loại vật phẩm cánh (bảng it1: 4). Cánh không có hệ: Đổi hệ không nhận.</summary>
         public const int WingType = 4;
 

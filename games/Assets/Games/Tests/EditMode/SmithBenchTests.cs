@@ -95,14 +95,18 @@ namespace Games.Tests
             Assert.IsFalse(b.Accepts(null));
         }
 
-        [Test]
-        public void Wings_are_listed_for_upgrade_but_not_for_reelement()
+        [TestCase(SmithSpec.WingType)]
+        [TestCase(SmithSpec.CostumeType)]
+        public void Wings_and_costumes_are_listed_for_upgrade_but_not_for_reelement(int type)
         {
-            static SmithBench Wing(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = SmithSpec.WingType, name = "x" });
+            SmithBench Wing(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = type, name = "x" });
             var wing = new ItemStack { ItemId = 396, Plus = 2 };
             Assert.IsTrue(Wing(SmithMode.Upgrade).Accepts(wing));
             Assert.IsTrue(Wing(SmithMode.Split).Accepts(wing));
             Assert.IsFalse(Wing(SmithMode.Reelement).Accepts(wing));
+            wing.Term = new CostumeTerm(CostumeTermKind.Ended);
+            Assert.IsFalse(Wing(SmithMode.Upgrade).Accepts(wing), "hết hạn: không nâng nữa");
+            Assert.IsTrue(Wing(SmithMode.Split).Accepts(wing), "vẫn tách lấy lại đá");
         }
 
         [Test]

@@ -406,7 +406,7 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
 - Ô trang bị đang có đồ thì đồ cũ về đúng ô túi vừa trống. Cởi đồ cần một ô trống (ô trống nhỏ nhất).
 - Cởi đồ làm HP tối đa giảm thì HP bị giới hạn lại (vào game cũng vậy, khi công thức đổi).
 - Độ bền đi theo món: mặc món hỏng vẫn được, như game gốc, nhưng nó không cộng gì; cởi món hỏng rồi mặc lại vẫn hỏng.
-- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh.
+- Ô trang bị trong gói tin và database: 0 vũ khí, 1 áo, 2 nón, 3 giày, 4 nhẫn, 5 dây chuyền, 6 thú cưng, 7 cánh, 8 cải trang.
 
 ## Thú cưng
 
@@ -480,6 +480,72 @@ Effects mới đã bỏ mục hết giờ (không còn gì thì danh sách rỗn
   không nâng tiếp tới khi nhân vật lên cấp. Nâng cánh đã tới trần mà bảng còn dòng cao hơn thì lời từ chối báo cấp cần
   (`smith.plus_level_cap`, `smith::wing_next_level` = `max_level` của dòng trước dòng có trần cao hơn, cộng 1): "Cánh Quỷ: nhân
   vật cần cấp 101 để nâng quá +8"; ở dòng cao nhất vẫn là "đã đạt cấp cường hoá tối đa (+16)" (08/12, chủ game).
+
+<a id="cải-trang"></a>
+
+## Cải trang
+
+Game gốc 1.2.1 có món loại 6 "Cải trang. Mặc vào ô Cải trang để thay hình nhân vật." (746–749, Noel), cấp 1, không chỉ số, không
+độ bền; server gửi mã tấm cải trang `as` trong bản ghi người chơi, client vẽ tấm đó thay cả người
+(`captures/apk-1.2.1-vc11/notes/costume-spirit.md` §1–2, đọc từ binary 13/12) [Đo code].
+Bản làm lại (13/12, chủ game duyệt 3 bộ, chủ đề ở design/costume-art/):
+
+| mã | tên | icon | tấm (`equip.graphic`) |
+|---|---|---|---|
+| 799 | Thuyền Trưởng Hải Tặc | 411 | 140700 |
+| 800 | Ninja Ảnh Sát | 412 | 140800 |
+| 801 | Lãng Khách Samurai | 413 | 140900 |
+
+- Mặc ở ô `costume` (8), riêng mọi ô khác: mặc cùng lúc với áo, nón, cánh, thú. Cấp 1, cả nam nữ, không hệ, `fixed`,
+  `durability = 0` (không hỏng, không mòn sau trận). `equip.graphic` bắt buộc khác 0 (kiểm lúc khởi động).
+- **Chỉ số như cánh** (16/12, chủ game; `[gear.costume]`, cùng cấu trúc và cùng cách bốc với [`[gear.wing]`](#cánh)): mỗi món 3 dòng khác
+  nhau theo mã bốc riêng. Gốc: sinh lực, sức tấn công, hấp thu 2–5% (trần 13%); xuyên giáp, cản đòn, hồi sinh 1–3% (trần 10%).
+  Mỗi cấp + cộng 1–2% vào một dòng. Số do project đặt, cỡ nửa cánh; admin sửa ở Trang bị › Cải trang.
+- **Nâng cấp ở Pháp sư tới +8** (`[gear.costume] plus_cap`, mọi cấp nhân vật như nhau). Đá, phí, Tách đá như cánh cho tới khi admin
+  đặt số riêng ([smith.md](smith.md#dữ-liệu)). Không Đổi hệ. Quản trị tặng quá trần thì báo lỗi (`admin.costume_plus`). Không tính vào
+  [hào quang](#hào-quang) (`items::aura`), không phần hệ, không bộ cùng hệ (`gear::has_element_part`). Chợ trời xếp vào "Vật Phẩm Khác".
+- Nguồn: [Rương Cải Trang và Rương Thiên Diện](open.md#rương-cải-trang), quản trị phát (thư, mã quà tặng, tặng thẳng vào túi). Không bán ở cửa hàng NPC,
+  không rơi.
+- Gói: không thêm trường nào, vẫn giao thức 17. Cải trang che cả áo nên `items::look` đặt mã tấm cải trang vào trường áo của khối
+  đồ (Players, PlayerEnter, PlayerLook, PlayerInfo, người trong DuelStart / WatchStart / ArenaMatchFound); client thấy mã
+  140000–149999 thì vẽ cải trang. Bản Game cũ không có tấm đó nên vẽ áo mặc định, tên món hiện theo chữ server gửi. Hình của mình
+  lấy từ món ô 8 trong Equipment. Mặc / cởi báo cả khu bằng PlayerLook như đồ khác ([multiplayer.md](multiplayer.md#đồ-người-khác-thấy)).
+- Client có cải trang thì bỏ lớp thân, mặt, tóc/nón, lớp áo vẽ tấm cải trang, vũ khí, cánh, hào quang, thú vẽ như cũ
+  ([character-sprites.md](../../../docs/app/character-sprites.md#cải-trang)).
+- Database: ô 0…8 từ migration 0072, hạn và cờ ẩn từ 0073 ([storage.md](storage.md)).
+
+<a id="hạn-cải-trang"></a>
+
+### Hạn cải trang
+
+Project đặt 16/12 (chủ game: có hạn dùng cài được, hết hạn thì về kho với dấu như đồ cần sửa). Mỗi món mang một hạn (`model::Term`, cột
+`term`):
+
+| Hạn | Mã `term` | Nghĩa |
+|---|---|---|
+| Vĩnh viễn | 0 | mặc định |
+| N ngày, chưa đếm | 1…65 535 | chưa mặc lần nào: trao đổi, gửi thư được như đồ thường |
+| Đang đếm | ms Unix lúc hết | từ lần mặc đầu; đếm cả khi cởi ra, để trong túi hay offline |
+| Đã hết | −1 | không mặc lại được |
+
+- Đặt số ngày ở nơi phát: `days` của quà [[open]], ô Hạn dùng khi admin tặng đồ, gửi thư. Chỉ cải trang nhận hạn (`costume::can_expire`).
+- Mặc lần đầu thì hạn bắt đầu đếm và món khoá giao dịch như mọi trang bị, nên món đang đếm không bán lại được.
+- **Hết hạn** (`costume::expire_now`; server hẹn giờ theo hạn sớm nhất của người chơi, quá hạn lúc offline thì xét lúc vào game): món đang mặc về túi, giữ cấp + và
+  chỉ số, icon mang dấu như đồ hỏng. Túi đầy thì ở lại trên người nhưng không cộng chỉ số, không hiện hình. Đang trong trận thì chờ hết trận mới
+  xét (như danh hiệu, `handlers::titles::watch`): trận đó vẫn đánh bằng chỉ số lúc vào trận.
+- Không gia hạn được (chủ game, 16/12): món hết hạn chỉ còn Vứt bỏ, hay Tách đá ở Pháp sư để lấy lại đá. Không nâng cấp, không nhận Chuyển hoá
+  nữa (`smith::plan_upgrade`, `plan_transmute`).
+- Gói: s2c Costume 35 (cờ ẩn, hạn từng món) gửi trước Bag, Equipment và **chỉ khi người chơi có cải trang**. Thư và Chợ gửi số
+  ngày trong tên: "Ninja Ảnh Sát (7 ngày)" (`costume::name`). Không đổi gói cũ nào, vẫn giao thức 17; deploy server trước client.
+
+<a id="ẩn-cải-trang"></a>
+
+### Ẩn Cải Trang
+
+- Game gốc 1.2.1: CheckBox "Ẩn Cải Trang" cạnh Ẩn Nón, gửi `c2s/7 u8 2; u8 ẩn` (`sqmz.e(Z)` 0x16e73f4), chỉ hiện khi máy chủ bật cờ `s & 1`
+  (`sqp.l()` 0x336984c), đặt ở x = mép phải ô Ẩn Nón + 14 (`sqp.g()` 0x335f2f8) [Đo code].
+- Project: `c2s/29 HideCostume u8 ẩn`, lưu `characters.hide_costume`, trả CharacterInfo và Costume, cả khu nhận PlayerLook với áo, nón
+  thường. Cải trang vẫn mặc và vẫn cộng chỉ số. Ô chỉ hiện khi client đã nhận gói Costume.
 
 <a id="hào-quang"></a>
 

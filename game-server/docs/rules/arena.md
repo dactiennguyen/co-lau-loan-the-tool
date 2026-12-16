@@ -331,7 +331,7 @@ Khiêu chiến), `handlers/titles.rs`.
 **Client Unity.** `CharacterRecord.title` (người khác: đuôi đồ của Players / PlayerEnter / PlayerLook, `RemotePlayerFeed.Look`;
 mình: CharacterInfo). `CharacterLabel.ShowTitle` vẽ hình `.fx` của món danh hiệu (`graphic` 9400…9415 trong
 `CharacterExtraArt.asset`), động tác 0, căn 33 (giữa + đáy) ở (cx, đỉnh hàng thẻ sứ quân − 2), không có thẻ thì đỉnh tên − 2, nửa
-cỡ tấm, bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
+cỡ tấm × 0,85 (`LabelSpec.TitleScale`, chủ game 16/12), bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
 [character-sprites.md#danh-hiệu-trên-đầu](../../../docs/app/character-sprites.md#danh-hiệu-trên-đầu)). Hộp VS: dòng 3 là tên món danh
 hiệu (`VsDialogView.TitleLine`). Sổ danh hiệu khi Online (giao thức 14): mở cửa sổ thì gửi Titles
 (`IWorldDataSource.OpenTitles`), hiện ngay bản đang có rồi vẽ lại khi gói về. Mỗi dòng của gói là một danh hiệu đã có, xếp vào nhóm

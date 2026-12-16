@@ -1599,7 +1599,7 @@ items = [10003, 10004, 5, 6, 12]
 [[item_group]]
 key = "thuoc"
 name = "Thuốc"
-items = [1, 2, 0, 10001]
+items = [0, 10001]
 
 [[item_group]]
 key = "bua_bao_ve"
@@ -2832,6 +2832,42 @@ gifts = [
   { weight = 1, item = 734 },   # Cánh Phượng Hoàng
   { weight = 1, item = 735 },   # Cánh Thanh Long
   { weight = 1, item = 736 },   # Cánh Tinh Hà
+]
+
+# Rương Cải Trang (project đặt 16/12): ba bộ ngang nhau; mỗi bộ 60% dùng 7 ngày, 30% 30 ngày, 10% vĩnh viễn. `days`: hạn
+# dùng tính từ lần mặc đầu, không có là vĩnh viễn. Admin đổi ở màn Mở hộp.
+[[open]]
+item = 802
+fee = 0
+currency = 0
+gifts = [
+  { weight = 6, item = 799, days = 7 },    # Thuyền Trưởng Hải Tặc
+  { weight = 6, item = 800, days = 7 },    # Ninja Ảnh Sát
+  { weight = 6, item = 801, days = 7 },    # Lãng Khách Samurai
+  { weight = 3, item = 799, days = 30 },
+  { weight = 3, item = 800, days = 30 },
+  { weight = 3, item = 801, days = 30 },
+  { weight = 1, item = 799 },
+  { weight = 1, item = 800 },
+  { weight = 1, item = 801 },
+]
+
+# Rương Thiên Diện (project đặt 16/12): rương cải trang quý, ba bộ ngang nhau; mỗi bộ 50% dùng 30 ngày, 30% 90 ngày,
+# 20% vĩnh viễn.
+[[open]]
+item = 803
+fee = 0
+currency = 0
+gifts = [
+  { weight = 5, item = 799, days = 30 },
+  { weight = 5, item = 800, days = 30 },
+  { weight = 5, item = 801, days = 30 },
+  { weight = 3, item = 799, days = 90 },
+  { weight = 3, item = 800, days = 90 },
+  { weight = 3, item = 801, days = 90 },
+  { weight = 2, item = 799 },
+  { weight = 2, item = 800 },
+  { weight = 2, item = 801 },
 ]
 
 # ---- Thế giới thật: sinh bằng tools/world-from-data.py, đừng sửa tay. Bắt đầu ----
@@ -18876,6 +18912,35 @@ id = 798
 name = "Thú cưng Hồ Ly"
 equip = { slot = "pet", level = 1, pet = 9319, attack_pct = 2, hp_pct = 2, crit = 2, fixed = true, durability = 0 }
 
+# Cải trang (docs/rules/items.md#cải-trang): ô costume, không độ bền, cả nam nữ; graphic = tấm hình cả người
+# (140700…140900, meta graphic + 99). Chỉ số bốc theo [gear.costume], nâng cấp được như cánh, có thể có hạn dùng. Chỉ phát
+# qua quản trị (thư, mã quà) và hai rương cải trang 802, 803, không bán, không rơi.
+[[item]]
+id = 799
+name = "Thuyền Trưởng Hải Tặc"
+equip = { slot = "costume", level = 1, graphic = 140700, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 800
+name = "Ninja Ảnh Sát"
+equip = { slot = "costume", level = 1, graphic = 140800, fixed = true, durability = 0, hammers = 0 }
+
+[[item]]
+id = 801
+name = "Lãng Khách Samurai"
+equip = { slot = "costume", level = 1, graphic = 140900, fixed = true, durability = 0, hammers = 0 }
+
+# Rương mở ra cải trang theo [[open]] (docs/rules/open.md#rương-cải-trang).
+[[item]]
+id = 802
+name = "Rương Cải Trang"
+stack = 999
+
+[[item]]
+id = 803
+name = "Rương Thiên Diện"
+stack = 999
+
 [[item]]
 id = 595
 name = "Da Bậc 4"
@@ -20041,5 +20106,20 @@ pool = [
   { stat = "pierce", min = 1, max = 5, cap = 20 },        # + đánh xuyên giáp
   { stat = "block", min = 1, max = 5, cap = 20 },         # + cản đòn
   { stat = "revive", min = 1, max = 5, cap = 20 },        # + hồi sinh (battle.revive_hp_percent)
+]
+
+# Chỉ số cải trang (project đặt 16/12, docs/rules/items.md#cải-trang): cùng cách bốc với cánh, số bằng khoảng nửa cánh vì
+# mặc cùng lúc với cánh; trần +8 mọi cấp nhân vật. Sửa trong admin: Trang bị › Cải trang. Hết hạn thì không cộng.
+[gear.costume]
+lines = 3
+step = [1, 2]
+plus_cap = [{ max_level = 1000, plus = 8 }]
+pool = [
+  { stat = "hp_pct", min = 2, max = 5, cap = 13 },
+  { stat = "attack_pct", min = 2, max = 5, cap = 13 },
+  { stat = "absorb", min = 2, max = 5, cap = 13 },
+  { stat = "pierce", min = 1, max = 3, cap = 10 },
+  { stat = "block", min = 1, max = 3, cap = 10 },
+  { stat = "revive", min = 1, max = 3, cap = 10 },
 ]
 

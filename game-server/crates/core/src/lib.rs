@@ -13,6 +13,7 @@ pub mod characters;
 pub mod chat;
 pub mod clan;
 pub mod common;
+pub mod costume;
 pub mod craft;
 pub mod daily;
 pub mod data;

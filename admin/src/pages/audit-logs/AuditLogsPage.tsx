@@ -90,6 +90,7 @@ const ACTION: Record<string, string> = {
   'player.edit': 'Sửa nhân vật',
   'player.items.add': 'Thêm đồ vào túi',
   'player.items.remove': 'Xoá đồ của nhân vật',
+  'player.items.lock': 'Khoá, mở khoá đồ của nhân vật',
   'account.lock': 'Khoá tài khoản',
   'account.unlock': 'Mở khoá',
   'account.password': 'Đặt lại mật khẩu người chơi',

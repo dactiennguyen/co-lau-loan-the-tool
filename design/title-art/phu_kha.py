@@ -21,7 +21,7 @@ def build():
     ajar = g.put(half, CX, FOOT, 'bottom')
     wide = {n: g.put(full, CX, FOOT, 'bottom', squash=q) for n, q in SQ.items()}
 
-    fans = objects(art('pk_rays2'), 6000)                    # the two fans, without the loose sparkles
+    fans = [light(f) for f in objects(art('pk_rays2'), 6000)]                  # the two fans, without the loose sparkles
     fans = sorted(fans, key=lambda p: -p.width * p.height)[:2]
     foot = 80
     rays = {}
@@ -34,6 +34,8 @@ def build():
     lid = FOOT - chest.height / S
     PLACE[2] = (CX, lid - 9)
     order = [0, 1, 4, 2, 3]
+    gems[2] = tone(gems[2], {(170, 250): (-168, 1.05, 1.15)}, house={})     # sapphire -> topaz and amethyst -> ruby: three stone colours, the same on both sides
+    gems[3] = tone(gems[3], {(250, 320): (78, 1.1, 1.05)}, house={})
     stones = [[g.put(fit(gems[i], height=h, scale=S), CX, 100) for h in (27, 23, 25, 29, 31)] for i in order]
     ken = Image.open(KEN).convert('RGBA')
     small = [g.put(coin(ken, 16, a * 22.5, .34), CX, 100) for a in range(8)]

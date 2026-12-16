@@ -191,6 +191,22 @@ pub enum AdminError {
     PetPlus {
         item: String,
     },
+    /// Cải trang quá trần cường hoá riêng (`gear.costume.plus_cap`).
+    CostumePlus {
+        item: String,
+        max: u64,
+    },
+    /// Chỉ cải trang có hạn dùng (docs/rules/items.md#hạn-cải-trang).
+    /// Cải trang đang đếm hạn hay đã hết hạn: mở khoá thì bán lại được.
+    TermKeepsLock {
+        item: String,
+    },
+    NoTerm {
+        item: String,
+    },
+    TermDays {
+        max: u64,
+    },
     PlusRange {
         max: u64,
     },
@@ -497,6 +513,10 @@ impl Msg for AdminError {
             Self::QtyRange { .. } => "admin.qty_range",
             Self::NotGearNoStats { .. } => "admin.not_gear_no_stats",
             Self::PetPlus { .. } => "admin.pet_plus",
+            Self::CostumePlus { .. } => "admin.costume_plus",
+            Self::TermKeepsLock { .. } => "admin.term_keeps_lock",
+            Self::NoTerm { .. } => "admin.no_term",
+            Self::TermDays { .. } => "admin.term_days",
             Self::PlusRange { .. } => "admin.plus_range",
             Self::BagElement => "admin.bag_element",
             Self::BagQuality => "admin.bag_quality",
@@ -630,7 +650,13 @@ impl Msg for AdminError {
             Self::NoTitle { id } | Self::TitleNotInBook { id } => vec![("id", id.to_string())],
             Self::QtyRange { max } => vec![("max", max.to_string())],
             Self::NotGearNoStats { item } => vec![("item", item.to_string())],
-            Self::PetPlus { item } => vec![("item", item.to_string())],
+            Self::PetPlus { item } | Self::NoTerm { item } | Self::TermKeepsLock { item } => {
+                vec![("item", item.to_string())]
+            }
+            Self::CostumePlus { item, max } => {
+                vec![("item", item.to_string()), ("max", max.to_string())]
+            }
+            Self::TermDays { max } => vec![("max", max.to_string())],
             Self::PlusRange { max } => vec![("max", max.to_string())],
             Self::BagNoRoom { free } => vec![("free", free.to_string())],
             Self::BagSlotEmpty { slot } => vec![("slot", slot.to_string())],

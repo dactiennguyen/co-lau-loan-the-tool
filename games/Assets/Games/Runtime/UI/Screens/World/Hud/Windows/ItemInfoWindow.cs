@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.Core.Art;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Open;
@@ -19,6 +20,14 @@ namespace Games.UI.Screens
 
         /// <summary>Tên bảng chi tiết món trong cửa sổ đang mở (<see cref="HudWindows.DetailShell"/>).</summary>
         internal const string PopupName = "ItemInfo";
+
+        /// <summary>Ô của bảng đang mở còn giữ món có hạn đang đếm; bảng không gắn với ô nào của mình thì luôn đúng.</summary>
+        internal static bool StillCounting(ItemState items, int wornKind, int bagSlot)
+        {
+            if (wornKind < 0 && bagSlot < 0) return true;
+            ItemStack now = wornKind >= 0 ? items.Equipped[wornKind] : bagSlot < items.Bag.Count ? items.Bag[bagSlot] : null;
+            return now != null && now.Term.Kind == CostumeTermKind.Until;
+        }
 
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         /// <param name="owner">Món của người chơi khác (bảng Thông tin): cấp, giới tính, hệ, đồ mặc của người đó thay cho của mình.</param>
@@ -48,7 +57,7 @@ namespace Games.UI.Screens
                 nx = InfoSpec.ElementNameX;
             }
             bool quality = ItemSlotRules.HasQuality(d.type, it.Quality);
-            string title = ItemSlotRules.Title(d.name, it.Plus);
+            string title = ItemSlotRules.Title(it.Named.Length > 0 ? it.Named : d.name, it.Plus);
             UiKit.Txt(b, "Name", title, TextStyle.Body(InfoSpec.NameSize, quality ? QualityOf(it.Quality) : Ink, TextAnchor.MiddleLeft), nx, nameTop, iw - nx - left, nameH);
             Image sep = UiKit.Image("Line", b, SqbPale);
             sep.raycastTarget = false;
@@ -56,10 +65,11 @@ namespace Games.UI.Screens
 
             const float lineH = InfoSpec.LineH;
             float cy = nameTop + nameH + InfoSpec.LineGap + step / 2;
-            void Line(string name, string text, Color color)
+            Text Line(string name, string text, Color color)
             {
-                UiKit.Txt(b, name, text, TextStyle.Body(InfoSpec.LineSize, color, TextAnchor.MiddleLeft), left, cy - lineH / 2, iw - left * 2, lineH);
+                Text t = UiKit.Txt(b, name, text, TextStyle.Body(InfoSpec.LineSize, color, TextAnchor.MiddleLeft), left, cy - lineH / 2, iw - left * 2, lineH);
                 cy += step;
+                return t;
             }
             if (quality)
             {
@@ -72,6 +82,19 @@ namespace Games.UI.Screens
             int maxDurability = it.MaxDurabilityOf(d);
             if (maxDurability >= 1)
                 Line("Durability", L.F("item.info.durability", ("now", it.Durability), ("max", maxDurability)), it.Durability * 100 / maxDurability < InfoSpec.RepairWarnPercent ? GdxRed : TextInk);
+            if (it.Term.Limited)
+            {
+                Text term = Line("Term", it.Term.Line(GameClock.UtcNowMs), it.Term.Ended ? GdxRed : AmberInk);
+                if (it.Term.Kind == CostumeTermKind.Until)
+                    term.gameObject.AddComponent<HudTicks>().step = () =>
+                    {
+                        // Server báo hết hạn và cất món về túi lúc bảng đang mở: nút của bảng trỏ vào ô cũ nên đóng bảng.
+                        if (StillCounting(s.Items, wornKind, bagSlot)) term.text = it.Term.Line(GameClock.UtcNowMs);
+                        else if (popup != null) UnityEngine.Object.Destroy(popup);
+                    };
+            }
+            // Chỉ món của mình: server không gửi hạn cải trang của người khác, của món trên chợ, trong thư.
+            else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, owner != null ? owner.Equipped : s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
@@ -182,7 +205,7 @@ namespace Games.UI.Screens
 
             var buttons = new List<(string label, Action act)>();
             if (wornKind >= 0 || bagSlot >= 0)
-                foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, maxDurability, d.hammers)))
+                foreach (ItemAction a in ItemSlotRules.Actions(d.type, wornKind >= 0, ItemSlotRules.CanRepair(it.Durability, maxDurability, d.hammers), it.Term.Ended))
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
             if (custom != null) buttons = custom;
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);

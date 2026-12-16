@@ -9,6 +9,17 @@ use crate::stats;
 
 /// Đồ cũ của ô trang bị về đúng ô túi vừa trống.
 pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Result<(), GameError> {
+    equip_at(cat, p, slot, crate::common::time::now_ms(), out)
+}
+
+/// Mặc lúc `now` (ms Unix): cải trang có hạn bắt đầu đếm ngày từ lần mặc đầu (docs/rules/items.md#hạn-cải-trang).
+pub fn equip_at(
+    cat: &Catalog,
+    p: &mut Player,
+    slot: u8,
+    now: u64,
+    out: &mut Outcome,
+) -> Result<(), GameError> {
     let it = items::at(&p.bag, slot).ok_or(CommonError::SlotEmpty)?;
     let def = cat.item(it.item_id).ok_or(CommonError::ItemGone)?;
     let item = || def.name.clone();
@@ -16,6 +27,9 @@ pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
         .equip
         .as_ref()
         .ok_or_else(|| InventoryError::NotWearable { item: item() })?;
+    if it.term.ended() || it.term.past(now) {
+        return Err(InventoryError::CostumeEnded { item: item() }.into());
+    }
     if p.character.level < eq.level {
         return Err(InventoryError::LevelToWear {
             level: eq.level as u32,
@@ -39,7 +53,10 @@ pub fn equip(cat: &Catalog, p: &mut Player, slot: u8, out: &mut Outcome) -> Resu
         p.bag.push(BagItem::unequipped(slot, &old));
         p.bag.sort_by_key(|b| b.slot);
     }
-    p.equipment.push(Equipped::worn(to, &it));
+    p.equipment.push(Equipped {
+        term: it.term.started(now),
+        ..Equipped::worn(to, &it)
+    });
     p.equipment.sort_by_key(|e| e.slot);
     stats::clamp(cat, p);
     out.notices.push(InventoryNotice::Equipped { item: item() });

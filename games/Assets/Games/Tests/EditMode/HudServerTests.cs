@@ -246,6 +246,8 @@ namespace Games.Tests
             Assert.AreEqual((30, 60), (s.Items.Bag[4].Durability, s.Items.Bag[4].MaxDurabilityOf(sword)), "độ bền tối đa của server");
             CollectionAssert.Contains(ItemSlotRules.Actions(ItemArt.Catalog.Get(s.Items.Bag[5].ItemId).type, false, false), ItemAction.Use,
                 "đồ mẫu Bình máu nhỏ dùng được");
+            foreach (int slot in new[] { 4, 5 })
+                Assert.IsNotNull(ItemArt.Icon(ItemArt.Catalog.Get(s.Items.Bag[slot].ItemId).icon), $"đồ mẫu ô {slot} có icon");
 
             ItemStack worn = s.Items.Equipped[4];
             Assert.IsNotNull(worn, "vũ khí vào ô 4 của client");
@@ -291,6 +293,58 @@ namespace Games.Tests
             rig.Push(Opcodes.S2C.Equipment, CharacterMessages.Equipment(new[] { new ItemRow { Slot = 7, ItemId = 8_765_434, Name = "Cánh lạ" } }));
             rig.Source.Apply(s, c);
             Assert.AreEqual(8_765_434, s.Items.Equipped[wingKind]?.ItemId, "món lạ ở ô 7 của server vào ô Cánh");
+        }
+
+        [Test]
+        public void Server_costume_packet_sets_terms_and_the_hide_box()
+        {
+            Assume.That(ItemArt.Catalog, Is.Not.Null);
+            var rig = new Rig();
+            var s = new HudState();
+            var c = new CharacterRecord { appearance = new Appearance() };
+            rig.Push(Opcodes.S2C.CharacterInfo, CharacterMessages.Info(Info()));
+            rig.Push(Opcodes.S2C.Bag, CharacterMessages.Bag(42, new[]
+            {
+                new ItemRow { Slot = 0, ItemId = 800, Name = "Ninja Ảnh Sát" }, new ItemRow { Slot = 1, ItemId = 801, Name = "Lãng Khách Samurai" },
+                new ItemRow { Slot = 2, ItemId = 802, Name = "Rương Cải Trang", Quantity = 4 },
+            }));
+            rig.Push(Opcodes.S2C.Equipment, CharacterMessages.Equipment(new[] { new ItemRow { Slot = 8, ItemId = 799, Name = "Thuyền Trưởng Hải Tặc" } }));
+            rig.Source.Apply(s, c);
+            int sheet = ItemArt.Catalog.Get(799).graphic;
+            Assert.IsFalse(s.Items.CostumeToggle, "server chưa gửi gói Costume: không có ô Ẩn Cải Trang");
+            Assert.AreEqual(sheet, c.costume);
+            c.hideCostume = true;
+            rig.Source.HideCostume(s, c);
+            Assert.AreEqual((0, false), (rig.Sent.Count, c.hideCostume), "server cũ: không gửi gói lạ");
+
+            var state = new CostumeState();
+            state.Rows.Add(new CostumeRow(DurabilityRow.Worn, 8, new CostumeTerm(CostumeTermKind.Until, 1_800_000_000_000)));
+            state.Rows.Add(new CostumeRow(DurabilityRow.Bag, 1, new CostumeTerm(CostumeTermKind.Ended)));
+            state.Rows.Add(new CostumeRow(DurabilityRow.Bag, 2, new CostumeTerm(CostumeTermKind.Ended)));
+            rig.Push(Opcodes.S2C.Costume, CharacterMessages.Costume(state));
+            rig.Source.Apply(s, c);
+            Assert.IsTrue(s.Items.CostumeToggle);
+            Assert.AreEqual(CostumeTermKind.Until, s.Items.Equipped[2].Term.Kind);
+            Assert.AreEqual((CostumeTermKind.Forever, CostumeTermKind.Ended), (s.Items.Bag[0].Term.Kind, s.Items.Bag[1].Term.Kind));
+            Assert.AreEqual(CostumeTermKind.Forever, s.Items.Bag[2].Term.Kind, "dòng cũ trỏ vào ô nay chứa món khác: bỏ qua");
+            Assert.IsFalse(s.Items.BrokenEquip);
+
+            c.hideCostume = true;
+            rig.Source.HideCostume(s, c);
+            Assert.AreEqual((Opcodes.C2S.HideCostume, 1), (rig.Sent[0].op, (int)rig.Sent[0].payload[0]));
+            Assert.AreEqual(0, c.costume, "ẩn ngay, không đợi trả lời");
+
+            rig.Character.Reset();
+            Assert.IsNull(rig.Character.Costume, "đăng xuất: quên gói của nhân vật cũ");
+        }
+
+        [Test]
+        public void A_costume_in_the_mail_keeps_the_days_in_its_name()
+        {
+            Assume.That(ItemArt.Catalog, Is.Not.Null);
+            Assert.AreEqual("Ninja Ảnh Sát (7 ngày)", RemoteWorldSource.Stack(new ItemRow { ItemId = 800, Name = "Ninja Ảnh Sát (7 ngày)" }, null).Named);
+            Assert.AreEqual("", RemoteWorldSource.Stack(new ItemRow { ItemId = 800, Name = "Ninja Ảnh Sát" }, null).Named);
+            Assert.AreEqual("", RemoteWorldSource.Stack(new ItemRow { ItemId = 802, Name = "Rương Cải Trang (x)" }, null).Named, "chỉ cải trang");
         }
 
         [Test]

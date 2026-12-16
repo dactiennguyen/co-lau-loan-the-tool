@@ -791,6 +791,11 @@ I	795	8	397	-1	1	151	1	1	300	Giày Âu Cơ		5
 I	796	3	398	-1	1	151	2	1	300	Nhẫn Âu Cơ		5
 I	797	9	399	-1	1	151	2	1	300	Dây Chuyền Âu Cơ		5
 I	798	5	410	9319	7	1	2	1	0	Thú cưng Hồ Ly	Thú cưng đồng hành, tăng sức tấn công, sinh lực và chí mạng.	0
+I	799	6	411	140700	0	1	2	1	0	Thuyền Trưởng Hải Tặc	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
+I	800	6	412	140800	0	1	2	1	0	Ninja Ảnh Sát	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
+I	801	6	413	140900	0	1	2	1	0	Lãng Khách Samurai	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
+I	802	29	414	-1	0	1	2	999	0	Rương Cải Trang	Mở ra ngẫu nhiên 1 bộ cải trang, dùng có hạn hoặc vĩnh viễn.	-1
+I	803	29	415	-1	0	1	2	999	0	Rương Thiên Diện	Mở ra ngẫu nhiên 1 bộ cải trang quý, dùng lâu hơn hoặc vĩnh viễn.	-1
 I	804	7	416	9400	0	1	2	1	0	Chúa Tể Luyện Ngục	Danh hiệu dành cho kẻ làm chủ Luyện Ngục.	0
 I	805	7	417	9401	0	1	2	1	0	Chiến Thần Bất Bại	Danh hiệu dành cho người trăm trận không thua.	0
 I	806	7	418	9402	0	1	2	1	0	Diệt Quỷ Sư	Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.	0

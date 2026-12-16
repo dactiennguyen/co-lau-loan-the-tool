@@ -2,6 +2,10 @@
 
 use crate::common::Date;
 
+mod term;
+
+pub use term::{Term, DAYS_MAX, DAY_MS};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Account {
     pub username: String,
@@ -61,6 +65,8 @@ pub struct Character {
     pub bag_extra: u8,
     /// Ẩn Nón: vẽ tóc thay cho nón đang đội (docs/rules/items.md#ẩn-nón).
     pub hide_hat: bool,
+    /// Ẩn Cải Trang (docs/rules/items.md#ẩn-cải-trang): mình và người khác thấy nón, áo thật; cải trang vẫn cộng chỉ số.
+    pub hide_costume: bool,
     /// Quản trị viên vừa dời chỗ lúc offline: lần đăng nhập kế tiếp đứng đúng chỗ đó (thả xuống chỗ đứng được) thay vì rơi
     /// từ mép trên bản đồ, rồi tắt (docs/rules/movement.md#đáy-bản-đồ-vào-bản-đồ).
     pub keep_spot: bool,
@@ -102,6 +108,8 @@ pub struct Equipped {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Hạn dùng (cải trang); món khác luôn `Forever`.
+    pub term: Term,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,6 +132,8 @@ pub struct BagItem {
     pub quality: u8,
     /// Mã bốc chỉ số của món (docs/rules/items.md#chỉ-số-riêng-từng-món); 0 là chỉ số cố định của bảng.
     pub roll: u32,
+    /// Hạn dùng (cải trang); món khác luôn `Forever`.
+    pub term: Term,
 }
 
 impl BagItem {
@@ -138,6 +148,7 @@ impl BagItem {
             element: e.element,
             quality: e.quality,
             roll: e.roll,
+            term: e.term,
         }
     }
 }
@@ -153,6 +164,7 @@ impl Equipped {
             element: b.element,
             quality: b.quality,
             roll: b.roll,
+            term: b.term,
         }
     }
 }

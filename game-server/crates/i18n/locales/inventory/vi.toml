@@ -57,6 +57,9 @@ sold = "Đã bán %{qty} %{item} được %{amount} %{currency}"
 # Độ bền sau trận (items::wear).
 broken = "%{item} đã hỏng"
 nearly_broken = "%{item} sắp hỏng, hãy sửa"
+costume_ended = "%{item} đã hết hạn, không mặc được nữa"
+costume_expired = "%{item} đã hết hạn"
+costume_stored = "%{item} đã hết hạn, đã cất vào túi đồ"
 
 # Bốn chỉ số tiềm năng (PointStat, model::STATS), tên trong lời cộng điểm.
 [inventory.point_stat]

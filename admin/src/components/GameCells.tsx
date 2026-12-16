@@ -3,7 +3,8 @@ import { Space, Tag, Tooltip, Typography } from 'antd'
 import { DollarCircleFilled, GoldFilled, LockFilled } from '@ant-design/icons'
 import type { Item } from '@/types'
 import { ELEMENTS, EQUIP_SLOTS, QUALITY_NAMES, SPIRIT_LEVEL_MAX } from '@/lib/constants'
-import { formatCount } from '@/lib/format'
+import { formatCount, formatTime } from '@/lib/format'
+import { termText } from '@/lib/term'
 import { BRAND, GAME, tint } from '@/theme'
 
 /** Thẻ màu theo một tông của theme: chữ màu, nền và viền mờ cùng màu (chữ đạt AA trên nền thẻ). */
@@ -50,6 +51,7 @@ export function QualityTag({ quality, name }: { quality: number; name?: string }
 
 /** Tên món tô theo phẩm chất như trong game, kèm +cường hoá, số lượng, thẻ phẩm chất (cả Thường) và Khai Linh. */
 export function ItemNameCell({ it }: { it: Item }) {
+  const term = termText(it.term, formatTime)
   const equip = it.equipSlot != null
   return (
     <Space size={4} wrap>
@@ -62,6 +64,11 @@ export function ItemNameCell({ it }: { it: Item }) {
       {it.spiritLevel != null && (
         <ToneTag tone={GAME.spirit} title="Số lần Khai Linh (mỗi lần thêm % một chỉ số)">
           Khai Linh {it.spiritLevel}/{SPIRIT_LEVEL_MAX}
+        </ToneTag>
+      )}
+      {term && (
+        <ToneTag tone={it.term === -1 ? BRAND.error : BRAND.goldSoft} title="Hạn dùng của cải trang, đếm từ lần mặc đầu">
+          {term}
         </ToneTag>
       )}
     </Space>

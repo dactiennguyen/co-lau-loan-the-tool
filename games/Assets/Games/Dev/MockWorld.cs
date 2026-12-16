@@ -179,6 +179,7 @@ namespace Games.Dev
             c.weaponLevel = s.Items.Equipped[4]?.Plus ?? 0;
             c.weaponElement = s.Items.Equipped[4]?.Element ?? 0;
             WornLook.ApplyWing(s.Items.Equipped, Cat, c);
+            WornLook.ApplyCostume(s.Items.Equipped, Cat, c);
             int worn = WornLook.Pet(s.Items.Equipped, Cat);
             c.pet = HeroPet == 0 ? 0 : worn != 0 ? worn : HeroPet;
         }

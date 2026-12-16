@@ -111,13 +111,22 @@ namespace Games.Core.AutoFarm
         /// <summary>Ô % chỉ nhận chữ số (<c>com.g.b.sqb.acceptChar</c> 0x27948b8).</summary>
         public static bool PotionChar(char c) => c >= '0' && c <= '9';
 
-        /// <summary><c>sqa.a(String, 30)</c> 0x27b33b4 rồi <c>sqc.a(int)</c> 0x19d1b64: trim, rỗng thì 30, còn lại kẹp 1…100.</summary>
-        public static int PotionPct(string text)
+        /// <summary><c>sqa.a(String, 30)</c> 0x27b33b4 rồi <c>sqc.a(int)</c> 0x19d1b64: trim, rỗng thì <paramref name="empty"/> (game gốc 30), còn lại kẹp 1…100.</summary>
+        public static int PotionPct(string text, int empty = FarmWindow.PotionEmpty)
         {
             string? t = text?.Trim();
-            if (string.IsNullOrEmpty(t)) return FarmWindow.PotionEmpty;
-            if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return FarmWindow.PotionEmpty;
+            if (string.IsNullOrEmpty(t)) return empty;
+            if (!long.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out long v)) return empty;
             return (int)Math.Max(FarmWindow.PotionMin, Math.Min(FarmWindow.PotionMax, v));
+        }
+
+        /// <summary>Hai ô "tối thiểu", "tối đa" số bình mỗi trận: rỗng thì mặc định, rồi kẹp
+        /// (<see cref="AutoPlaySpec.PotionCount.Clamp"/>).</summary>
+        public static (int min, int max) PotionCount(string min, string max)
+        {
+            int Read(string text, int empty) =>
+                int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : empty;
+            return AutoPlaySpec.PotionCount.Clamp(Read(min, AutoPlaySpec.PotionCount.DefaultMin), Read(max, AutoPlaySpec.PotionCount.DefaultMax));
         }
     }
 }

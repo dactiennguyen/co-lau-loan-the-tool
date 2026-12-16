@@ -19,7 +19,7 @@ namespace Games.Core.AutoFarm
         /// <summary>Các chưởng tích cho tự đánh dùng (rỗng: tự cân mọi chưởng đã học; <see cref="AutoPlayConfig.Skills"/>).</summary>
         public List<int> Skills = new List<int>();
         public bool Potion = true;
-        public int PotionPct = TreeAuto.DefaultPotionPct;
+        public int PotionPct = TreeAuto.DefaultHpPct;
         public int Level = AutoPlaySpec.Levels.Default;
         public int[] PieceOrder = AutoPieces.Default();
         /// <summary>Thua đủ chừng này trận trong lần chạy thì dừng; 0 là không dừng (phần thêm của bản làm lại).</summary>

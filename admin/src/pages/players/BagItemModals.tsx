@@ -1,8 +1,9 @@
 import { App, Alert, Checkbox, Col, Form, InputNumber, Modal, Row, Select, Typography } from 'antd'
-import { useGiveItem, useRemoveItem } from '@/hooks/usePlayerQueries'
+import { useGiveItem, useLockItem, useRemoveItem } from '@/hooks/usePlayerQueries'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { errorMessage } from '@/lib/apiError'
 import { EQUIP_SLOTS, ELEMENTS, QUALITY_NAMES, itemName } from '@/lib/constants'
+import { TERM_DAYS_MAX } from '@/lib/term'
 import type { GiveReq, Item, PlayerDetail } from '@/types'
 
 /** Trùng `QTY_MAX`, `PLUS_MAX` của game-server. */
@@ -37,6 +38,7 @@ interface GiveValues {
   plus: number
   element: number
   quality: number
+  days: number
   kick: boolean
 }
 
@@ -51,12 +53,14 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
   const names = useItemNames(itemId != null ? [itemId] : [])
   const def = itemId != null ? names.get(itemId) : undefined
   const gear = def?.kind === 'Trang bị'
+  const costume = def?.slot === 'costume'
 
   async function onOk() {
     const v = await form.validateFields().catch(() => null)
     if (!v || v.item == null) return
     const body: GiveReq = { item: v.item, qty: v.qty, locked: v.locked }
     if (gear) Object.assign(body, { plus: v.plus, element: v.element, quality: v.quality })
+    if (costume) body.days = v.days ?? 0
     if (player.online) body.kick = v.kick
     try {
       const r = await give.mutateAsync({ id: c.id, body })
@@ -84,7 +88,7 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
         form={form}
         layout="vertical"
         preserve={false}
-        initialValues={{ item: null, qty: 1, locked: true, plus: 0, element: 0, quality: 0, kick: false }}
+        initialValues={{ item: null, qty: 1, locked: true, plus: 0, element: 0, quality: 0, days: 0, kick: false }}
       >
         <Row gutter={12}>
           <Col xs={24} sm={16}>
@@ -117,6 +121,11 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
             </Col>
           </Row>
         )}
+        {costume && (
+          <Form.Item name="days" label="Hạn dùng" extra="0 là vĩnh viễn; có hạn thì đếm từ lần mặc đầu">
+            <InputNumber min={0} max={TERM_DAYS_MAX} precision={0} suffix="ngày" style={{ width: 160 }} />
+          </Form.Item>
+        )}
         <Form.Item name="locked" valuePropName="checked" style={{ marginBottom: 8 }}>
           <Checkbox>Khoá (không bán, không giao dịch được)</Checkbox>
         </Form.Item>
@@ -133,10 +142,14 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
   )
 }
 
-export interface RemoveTarget {
+/** Món đang chọn ở bảng Đang mặc hay Túi. */
+export interface ItemTarget {
   place: 'bag' | 'worn'
   item: Item
 }
+
+const whereText = (t: ItemTarget) =>
+  t.place === 'worn' ? `đang mặc (${EQUIP_SLOTS[t.item.slot] ?? `ô ${t.item.slot}`})` : `ô túi ${t.item.slot + 1}`
 
 /** Xoá một món trong túi (bớt được một phần) hay bỏ món đang mặc (`POST /players/{id}/items/remove`). */
 export function RemoveItemModal({
@@ -144,7 +157,7 @@ export function RemoveItemModal({
   player,
   onClose,
 }: {
-  target: RemoveTarget | null
+  target: ItemTarget | null
   player: PlayerDetail
   onClose: () => void
 }) {
@@ -154,7 +167,6 @@ export function RemoveItemModal({
   const remove = useRemoveItem()
   const kick = Form.useWatch('kick', form)
   const it = target?.item
-  const where = target?.place === 'worn' ? `đang mặc (${EQUIP_SLOTS[it?.slot ?? 0] ?? `ô ${it?.slot}`})` : `ô túi ${(it?.slot ?? 0) + 1}`
 
   async function onOk() {
     if (!target || !it) return
@@ -191,16 +203,78 @@ export function RemoveItemModal({
       onCancel={onClose}
       destroyOnHidden
     >
-      {it && (
+      {target && it && (
         <Form form={form} layout="vertical" preserve={false} initialValues={{ qty: it.qty, kick: false }}>
           <Typography.Paragraph>
-            {c.name}, {where}. Món bị xoá hẳn, không về hòm thư; lịch sử đồ ghi lại để tra.
+            {c.name}, {whereText(target)}. Món bị xoá hẳn, không về hòm thư; lịch sử đồ ghi lại để tra.
           </Typography.Paragraph>
-          {target?.place === 'bag' && it.qty > 1 && (
+          {target.place === 'bag' && it.qty > 1 && (
             <Form.Item name="qty" label={`Số lượng xoá (ô đang có ${it.qty})`} rules={[{ required: true, message: 'Nhập số lượng' }]}>
               <InputNumber min={1} max={it.qty} precision={0} style={{ width: 160 }} />
             </Form.Item>
           )}
+          {player.online && <OnlineKick name="kick" />}
+        </Form>
+      )}
+    </Modal>
+  )
+}
+
+/** Khoá hay mở khoá giao dịch món đang chọn, ngược với cờ đang có (`POST /players/{id}/items/lock`). */
+export function LockItemModal({
+  target,
+  player,
+  onClose,
+}: {
+  target: ItemTarget | null
+  player: PlayerDetail
+  onClose: () => void
+}) {
+  const { message } = App.useApp()
+  const c = player.character
+  const [form] = Form.useForm<{ kick: boolean }>()
+  const lock = useLockItem()
+  const kick = Form.useWatch('kick', form)
+  const it = target?.item
+  const verb = it?.locked ? 'Mở khoá' : 'Khoá'
+
+  async function onOk() {
+    if (!target || !it) return
+    try {
+      const r = await lock.mutateAsync({
+        id: c.id,
+        body: { place: target.place, slot: it.slot, item: it.itemId, locked: !it.locked, kick: player.online ? kick : undefined },
+      })
+      message.success(`Đã ${verb.toLowerCase()} ${r.item.name} của ${c.name}${r.kicked ? ' (đã đẩy ra trước)' : ''}`)
+      onClose()
+    } catch (err) {
+      message.error(errorMessage(err, `${verb} thất bại`))
+    }
+  }
+
+  return (
+    <Modal
+      open={target != null}
+      title={it ? `${verb} ${it.name}${it.plus ? ` +${it.plus}` : ''}?` : ''}
+      okText={player.online ? `Đẩy ra rồi ${verb.toLowerCase()}` : verb}
+      okButtonProps={{ danger: player.online, loading: lock.isPending, disabled: player.online && !kick }}
+      cancelText="Huỷ"
+      onOk={onOk}
+      onCancel={onClose}
+      destroyOnHidden
+    >
+      {target && it && (
+        <Form form={form} layout="vertical" preserve={false} initialValues={{ kick: false }}>
+          <Typography.Paragraph>
+            {c.name}, {whereText(target)}
+            {it.qty > 1 ? `, cả ${it.qty} món trong ô` : ''}. Chỉ số, cường hoá, độ bền giữ nguyên.
+          </Typography.Paragraph>
+          <Typography.Paragraph>
+            {it.locked
+              ? 'Mở khoá thì người chơi bán được món này ở Chợ trời và gửi thư được.'
+              : 'Khoá thì người chơi không bán ở Chợ trời, không gửi thư món này được.'}
+            {it.locked && it.kind === 'Trang bị' ? ' Lần mặc kế tiếp game sẽ tự khoá lại.' : ''}
+          </Typography.Paragraph>
           {player.online && <OnlineKick name="kick" />}
         </Form>
       )}

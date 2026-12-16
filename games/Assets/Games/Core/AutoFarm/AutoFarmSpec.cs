@@ -119,9 +119,9 @@ namespace Games.Core.AutoFarm
             public static string DefaultOrderText => L.T("auto.window.default_order");
             public static string CustomOrderText => L.T("auto.window.custom_order");
 
-            /// <summary>% máu lúc Bắt đầu (<c>sqa.a(String, 30)</c> 0x27b33b4): rỗng thì 30; kẹp
+            /// <summary>% máu lúc Bắt đầu (<c>sqa.a(String, 30)</c> 0x27b33b4): rỗng thì 30, bản làm lại ô bình máu thì 50 (<see cref="HpEmpty"/>); kẹp
             /// <c>max(1, min(100, v))</c> (<c>sqc.a(int)</c> 0x19d1b64).</summary>
-            public const int PotionEmpty = SkillTreeSpec.Auto.DefaultPotionPct, PotionMin = 1, PotionMax = 100;
+            public const int PotionEmpty = SkillTreeSpec.Auto.DefaultPotionPct, HpEmpty = SkillTreeSpec.Auto.DefaultHpPct, PotionMin = 1, PotionMax = 100;
 
             /// <summary>Mặt nạ ô sửa khi chưa lưu (<c>sqlr.p()</c> 0x12aca70): cả 7 ô.</summary>
             public const int RepairMaskDefault = 127;

@@ -82,6 +82,8 @@ pub struct ActionItemOut {
     pub qty: u32,
     pub plus: u8,
     pub quality: u8,
+    /// Hạn dùng (cải trang): 0 vĩnh viễn, −1 đã hết hạn, 1–65535 số ngày chưa bắt đầu đếm, lớn hơn là ms Unix hết hạn.
+    pub term: i64,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -133,6 +135,7 @@ fn items_out(cat: &Catalog, v: &[ActionItem]) -> Vec<ActionItemOut> {
             qty: i.qty,
             plus: i.plus,
             quality: i.quality,
+            term: i.term.code(),
         })
         .collect()
 }

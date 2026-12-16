@@ -1,5 +1,6 @@
 use super::*;
 use crate::history::{ActionKind, Spent};
+use crate::model::Term;
 
 fn lost(item: u32) -> Lost {
     Lost {
@@ -10,6 +11,7 @@ fn lost(item: u32) -> Lost {
         roll: 1234,
         element: Some(4),
         locked: Some(false),
+        term: Term::Forever,
     }
 }
 

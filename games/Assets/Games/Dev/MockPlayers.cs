@@ -15,6 +15,11 @@ namespace Games.Dev
         public static int Titles;
         /// <summary>Mọi danh hiệu của game (docs/remake/title-art.md#8-gắn-vào-game).</summary>
         public static readonly int[] TitleIds = { 723, 724, 725, 726, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815 };
+        /// <summary>Mock cải trang của người khác (game-server/docs/rules/items.md#cải-trang): true thì ba người đầu mặc ba bộ, người thứ tư
+        /// đang Ẩn Cải Trang (server gửi áo thường như người không mặc).</summary>
+        public static bool Costumes;
+
+        public static int CostumeOf(int i) => Costumes && i < 3 ? 140700 + 100 * i : CostumeSpec.None;
 
         readonly MapData _map;
         readonly List<MapPlayer> _players = new List<MapPlayer>();
@@ -47,6 +52,7 @@ namespace Games.Dev
                 wing = MockPlayersSpec.Wing[i],
                 aura = MockPlayersSpec.Aura[i],
                 pet = MockPlayersSpec.Pet[i],
+                costume = CostumeOf(i),
                 title = Titles > 0 ? TitleIds[(Titles - 1 + i) % TitleIds.Length] : 0,
             };
             look.appearance.gender = MockPlayersSpec.Gender[i];

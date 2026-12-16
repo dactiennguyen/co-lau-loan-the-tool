@@ -79,6 +79,9 @@ namespace Games.Core.Skills
             public static string NotUsed => L.T("skill.auto.not_used");
             public static string NoneLearned => L.T("skill.auto.none_learned");
             public const int DefaultPotionPct = 30;
+            // docs/app/auto-fight-levels.md#ngưỡng-bình-máu
+            /// <summary>Ngưỡng % mặc định của bình máu (game gốc 30).</summary>
+            public const int DefaultHpPct = 50;
             public const int Percent = 100;
         }
     }

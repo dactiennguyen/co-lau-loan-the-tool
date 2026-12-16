@@ -97,7 +97,7 @@ name = "Nguyên liệu Bậc 1"
 items = [592, 598, 604, 610]   # mã lặp lại là món đó nhiều phần hơn
 ```
 
-Có sẵn: `nguyen_lieu_1` … `nguyen_lieu_6` (Da, Quặng, Gỗ, Linh Thạch mỗi bậc), `trung_thu` (Trứng Gà, Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long), `thuoc` (Bình máu nhỏ, Bình nội lực nhỏ, Hoàn Linh Dược, Kim Đan Dược), `bua_bao_ve`, `chuyen_hoa`, `linh_chau`, `bao_ruong`, `tien` (Xu khóa, Xu). Kiểm: mã 1–40 ký tự chữ thường không dấu, số, `_`, không trùng; tên không rỗng (tối đa 100 ký tự); 1–100 món (kể cả mã lặp lại), món có thật (hay là tiền); tối đa 200 nhóm. Rương trỏ tới nhóm không có thì `Catalog::problems` báo (`không có nhóm vật phẩm <mã>`).
+Có sẵn: `nguyen_lieu_1` … `nguyen_lieu_6` (Da, Quặng, Gỗ, Linh Thạch mỗi bậc), `trung_thu` (Trứng Gà, Linh Điểu, Thần Ưng, Phượng Hoàng, Thần Long), `thuoc` (Hoàn Linh Dược, Kim Đan Dược), `bua_bao_ve`, `chuyen_hoa`, `linh_chau`, `bao_ruong`, `tien` (Xu khóa, Xu). Kiểm: mã 1–40 ký tự chữ thường không dấu, số, `_`, không trùng; tên không rỗng (tối đa 100 ký tự); 1–100 món (kể cả mã lặp lại), món có thật (hay là tiền); tối đa 200 nhóm. Rương trỏ tới nhóm không có thì `Catalog::problems` báo (`không có nhóm vật phẩm <mã>`).
 
 ## Không rơi gì
 

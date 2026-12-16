@@ -165,6 +165,8 @@ export interface Item {
   gender: number | null;
   /** Số lần Khai Linh của thú cưng; `null` với món khác. */
   spiritLevel: number | null;
+  /** Hạn dùng của cải trang, đọc bằng `termOf` (`lib/term.ts`); server cũ không gửi. */
+  term?: number;
   /** Trang bị cùng hệ với nhân vật (chỉ túi và đồ đang mặc của một nhân vật). */
   elementMatch: boolean;
   /** % thưởng đúng hệ theo phẩm chất; 0 khi không đúng hệ. */
@@ -618,6 +620,8 @@ export interface MailItemReq {
   item: number;
   qty: number;
   locked: boolean;
+  /** Cải trang: dùng được mấy ngày từ lần mặc đầu; 0 vĩnh viễn. */
+  days?: number;
 }
 
 export interface MailReq {
@@ -793,6 +797,8 @@ export interface GiveReq {
   plus?: number
   element?: number
   quality?: number
+  /** Cải trang: dùng được mấy ngày từ lần mặc đầu; 0 vĩnh viễn. */
+  days?: number
   kick?: boolean
 }
 
@@ -817,6 +823,22 @@ export interface RemoveReq {
 export interface RemoveResult {
   removed: Item
   left: number
+  kicked: boolean
+}
+
+/** `POST /players/{id}/items/lock`: khoá hay mở khoá giao dịch một món (ô túi: cả chồng). */
+export interface LockItemReq {
+  place: 'bag' | 'worn'
+  slot: number
+  /** Mã vật phẩm đang thấy ở ô: khác thì server trả 409. */
+  item: number
+  locked: boolean
+  kick?: boolean
+}
+
+export interface LockItemResult {
+  /** Món sau khi đổi. */
+  item: Item
   kicked: boolean
 }
 
@@ -1164,6 +1186,8 @@ export interface ItemLog {
   /** Hệ, cờ khoá của món; null ở dòng ghi trước migration 0046. */
   element: number | null;
   locked: boolean | null;
+  /** Hạn dùng của cải trang, đọc bằng `termOf` (`lib/term.ts`); server cũ không gửi. */
+  term?: number;
   balanceAfter: number;
   /** Dòng mất đồ đã hoàn (docs/rules/admin.md#hoàn-đồ). */
   restored: Restored | null;
@@ -1233,6 +1257,8 @@ export interface ActionItem {
   qty: number;
   plus: number;
   quality: number;
+  /** Hạn dùng của cải trang, đọc bằng `termOf` (`lib/term.ts`); server cũ không gửi. */
+  term?: number;
 }
 
 export interface ActionLog {
@@ -1665,12 +1691,16 @@ export interface SmithStep {
   need_weapon: number;
   /** R riêng của cánh (0 hay không có: như áo). */
   need_wing?: number;
+  /** R riêng của cải trang (0 hay không có: như cánh). */
+  need_costume?: number;
   cap: number;
   fee_ring: number;
   fee_armor: number;
   fee_weapon: number;
   /** Phí cánh (0 hay không có: như áo). */
   fee_wing?: number;
+  /** Phí cải trang (0 hay không có: như cánh). */
+  fee_costume?: number;
   /** Ken tốn thêm của Cẩn thận. */
   luong: number;
 }
@@ -1692,8 +1722,8 @@ export interface SmithRules {
   fuse_max: number;
   fuse_min_rate: number;
   plus_cap: PlusCap[];
-  /** `wing` trống hay không có: cánh tách như áo. */
-  split: { ring: number[]; armor: number[]; weapon: number[]; wing?: number[] };
+  /** `wing` trống hay không có: cánh tách như áo; `costume` trống: cải trang tách như cánh. */
+  split: { ring: number[]; armor: number[]; weapon: number[]; wing?: number[]; costume?: number[] };
   /** Đổi hệ trang bị: món cấp ≥ `min_level` cần `stones` Linh Châu (dòng cuối khớp). */
   reelement: { min_level: number; stones: number }[];
   /** Linh Châu và hệ đổi ra (1 Hỏa, 2 Lôi, 4 Thủy). */
@@ -1743,7 +1773,7 @@ export interface PetStats {
   lines: PetLine[];
 }
 
-export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing";
+export type EquipSlotName = "weapon" | "armor" | "hat" | "shoes" | "ring" | "necklace" | "pet" | "wing" | "costume";
 
 export interface CraftOutput {
   /** Món cố định; 0 khi ra trang bị ngẫu nhiên theo `slot`. */
@@ -2088,6 +2118,8 @@ export interface OpenGift {
   gear?: OpenGearGift;
   /** Phần vạn quà ra khoá (10 000 luôn khoá, 0 không khoá, ở giữa bốc từng món); không có: luôn khoá. Quà tiền không có. */
   lock_rate?: number;
+  /** Cải trang: dùng được mấy ngày từ lần mặc đầu; không có: vĩnh viễn. */
+  days?: number;
 }
 
 /** Một hộp đập hay mở được (khoá `open`). */
@@ -2171,6 +2203,8 @@ export interface GearTuning {
   kinds: GearKind[];
   /** Bản sửa lưu trước 08/12 không có: server lấy cánh của world.toml. */
   wing?: WingRules;
+  /** Dòng chỉ số cải trang (`[gear.costume]`), cùng kiểu với cánh. Không có: server lấy của world.toml. */
+  costume?: WingRules;
 }
 
 /** Một mốc quà lên cấp (khoá `level_mail`): lên tới `level` lúc chơi thì Hệ Thống gửi thư quà, mỗi mốc một lần. */

@@ -65,7 +65,7 @@ def build():
         drops.append((ox, oy, [g.put(drop(l, w, ang, ((170, 20, 6), (255, 140, 20), (255, 244, 150))), 150, 100)
                                for l, w in ((19, 9), (17, 8.4), (14, 7.4), (11, 6), (8, 4.6), (5, 3.4))]))
 
-    word = Hopping(g.word('THẦN RÈN', 38, 'thep', CX, 180))
+    word = Hopping(g.word('THẦN RÈN', 38, 'nung', CX, 180))
     LEVELS = (.25, .5, .75, 1)
     red = [lv for _, lv in word.word.letters('lua', LEVELS)]
     white = [lv for _, lv in word.word.letters('nong', (.3, .6, 1))]

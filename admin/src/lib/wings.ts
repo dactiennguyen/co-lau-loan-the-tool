@@ -1,4 +1,4 @@
-// Cánh đặt riêng từng món (`[gear.wing] items`, khoá `gear`): bảng riêng hay bảng chung, câu lỗi chép theo server
+// Cánh, cải trang đặt riêng từng món (`[gear.wing] items`, `[gear.costume] items`, khoá `gear`): bảng riêng hay bảng chung, câu lỗi chép theo server
 // (`core::gear::config::problems`); server mới là chốt chặn thật.
 import type { StatKey, WingItem, WingLine, WingRules } from '@/types'
 
@@ -57,11 +57,11 @@ export function isFixed(t: { lines: number; pool: WingLine[] }): boolean {
 export const badWingLines = (t: { lines: number; pool: WingLine[] }) => t.pool.length > 0 && (t.lines < 1 || t.lines > t.pool.length)
 
 /** Lỗi các bảng riêng, câu như server. */
-export function wingItemProblems(w: WingRules): string[] {
+export function wingItemProblems(w: WingRules, key: 'wing' | 'costume' = 'wing', one = 'cánh'): string[] {
   const out: string[] = []
   const seen = new Set<number>()
   for (const i of w.items ?? []) {
-    const at = `gear.wing cánh ${i.item}`
+    const at = `gear.${key} ${one} ${i.item}`
     if (seen.has(i.item)) out.push(`${at}: khai hai lần`)
     seen.add(i.item)
     if (i.pool.length === 0) out.push(`${at}: cần ít nhất một dòng trong pool`)
@@ -72,7 +72,7 @@ export function wingItemProblems(w: WingRules): string[] {
       if (r.min > r.max || r.max > r.cap || r.cap > WING_CAP_MAX || r.weight <= 0) out.push(`${at} ${r.stat}: cần min ≤ max ≤ cap ≤ ${WING_CAP_MAX}, weight > 0`)
       if (stats.has(r.stat)) out.push(`${at} ${r.stat}: khai hai lần`)
       stats.add(r.stat)
-      if (!WING_STATS.includes(r.stat)) out.push(`${at} ${r.stat}: cánh chỉ nhận chỉ số %`)
+      if (!WING_STATS.includes(r.stat)) out.push(`${at} ${r.stat}: ${one} chỉ nhận chỉ số %`)
     }
   }
   return out

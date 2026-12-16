@@ -137,6 +137,23 @@ Ba lệnh vẽ ghi được trước đây (bản đo `cc-place6.out`, tick 0) k
 - Mỗi nhân vật có **6 đối tượng `sqci`**, mỗi cái một trạng thái `G` = 0…5 với bảng tick riêng: G0 đứng (10 + 8), G1 chạy (6 × 3), G2 4 bước 2-2-2-3 (chém, `sqlp.f`), G3 và G5 3 tick, G4 2 tick. Thứ tự lớp như nhau ở mọi trạng thái (vòng vẽ theo chỉ số mảng). [Đo; G2 là chém: Đo Frida 30/11]
 - Unity: `CharacterLook.Layers()` (games/Assets/Games/Core/Art/CharacterLook.cs), `CharacterRig` (Runtime/UI/Common), bảng tấm `Resources/CharacterSheets.asset` sinh bằng `npm run export:characters` (114 tấm `.meta` v3; đã thêm 12 vũ khí 400000–401100 còn thiếu).
 
+<a id="cải-trang"></a>
+
+### Cải trang (1.2.1)
+
+Đọc từ binary 1.2.1, chi tiết ở `captures/apk-1.2.1-vc11/notes/costume-spirit.md` §2 [Đo code]. Bộ ghép lớp `sqbh.a` (0x8a64a4):
+khi bản ghi người chơi có `as` ≥ 1 (`sqbh.d` 0x8aa0c4 nạp meta `as + 99`, v3, 27 khung, 10 động tác như tấm áo) thì **không** đặt
+ô 0 (thân), ô 1 (mặt), ô 2 (tóc/nón); ô 3 (áo) là tấm cải trang; ô 4 vũ khí vẽ như cũ. Cánh, hào quang, thú vẽ riêng nên không
+đổi. Tấm cải trang không có mặt nạ đổi màu (không có `m140700.png`), và ô 3 vốn là kênh 0, nên không áp màu tóc / da.
+
+Remake: server gửi mã tấm trong trường áo của khối đồ người khác (140000–149999 là cải trang, `CostumeSpec.IsSheet`,
+[items.md](../../game-server/docs/rules/items.md#cải-trang)); hình của mình lấy từ món loại 6 đang mặc, trừ khi món đã hết hạn
+hay đang bật Ẩn Cải Trang (`WornLook.ApplyCostume`).
+`CharacterRecord.costume` → `CharacterLook.Costume`; `CharacterLook.Layers()` trả `{0, 0, 0, cải trang, vũ khí}` và
+`DefaultFor` của ô 0–2 là 0, nên mọi nơi vẽ qua `CharacterRig` (bản đồ, người khác, trận đấu, hộp VS, Bản thân / Xem thông tin,
+chân dung HUD) đều đổi theo. Máy chưa có tấm đó (`CharacterSheets` không tìm thấy) thì vẽ người như không mặc. Tấm 140700,
+140800, 140900 nằm cùng chỗ các tấm áo (`GameAssets/characters`, `CharacterSheets.asset`).
+
 <a id="neo-trên-bản-đồ"></a>
 
 ### Neo trên bản đồ
@@ -343,7 +360,7 @@ Bước 6 của `sqlp.b`: `sqls.a(g, x, kind, cx, y3)` (native `a4` 0x12bcca0, 5
 | Có danh hiệu không | mã danh hiệu của nhân vật (mã vật phẩm danh hiệu); 0 thì trả `Integer.MIN_VALUE`, không vẽ | `a4` |
 | Hình | `sqlv.g.b(mã)` → `sqdx` (sheet `.fx` theo `graphic` của vật phẩm: 723 → 9288, 724 → 9289, 725 → 9290, 726 → 9291), `sqdu.d(0)` = động tác 0 | `a4` 0x12bcfb0, 0x12bd670 |
 | Chỗ vẽ | (cx, y3 − 2): y3 là đỉnh hàng thẻ sứ quân (bước 5), không có thẻ thì đỉnh tên | `a4` |
-| Căn, cỡ | căn 33 (giữa ngang + đáy) như `sqj.b(…, 0x21)`, nửa cỡ tấm (sheet bản ×2) | `a4` 0x12bde54 `sql.a(…, IIIIII)` |
+| Căn, cỡ | căn 33 (giữa ngang + đáy) như `sqj.b(…, 0x21)`, nửa cỡ tấm (sheet bản ×2). Remake vẽ thêm × 0,85 (`LabelSpec.TitleScale`), chân giữ nguyên chỗ [chủ game 16/12: bản mới cao 1,5–1,7 lần bản gốc, nhìn hơi to] | `a4` 0x12bde54 `sql.a(…, IIIIII)` |
 | Bước | `Ticks[(tick / hold + mã nhân vật) % số bước]`; tick là đồng hồ 40 ms chung (`sqls.c` J), `hold` = `Extra >> 8`, `Ticks` = mảng `k` của động tác | `a5` 0x12be0ec (đọc `k`, `f`), `a6` 0x12bec78 |
 | Trả | đỉnh hình danh hiệu (y4), để vẽ `iconfocus` phía trên | `a4` |
 | Ai gọi | `sqlp` (nhân vật trên bản đồ) và `com.g.r.sqg` (ô hình của [Sổ danh hiệu](hud-windows.md#sổ-danh-hiệu-comgrsqa)). Không lớp trận nào gọi: **trong trận không vẽ danh hiệu** | tham chiếu tới `com.mh.sqls` trong bản 1.1.2, 16/12 |

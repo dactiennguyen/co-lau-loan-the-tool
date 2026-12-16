@@ -8,6 +8,7 @@ import { Hint, IntInput, fmt } from '@/components/config/fields'
 import { ItemSelect, useItemNames } from '@/components/config/ItemSelect'
 import { ShareHint, ShareInput, usePins } from '@/components/config/ShareInput'
 import { GiftWheel } from '@/components/config/GiftWheel'
+import { TERM_DAYS_MAX } from '@/lib/term'
 import { LockCell } from '@/components/config/LockCell'
 import { LOCK_SCALE, lockMode, lockOf, setLockMode, setLockRate } from '@/lib/lock'
 import { addRow, removeRow } from '@/lib/rebalance'
@@ -159,10 +160,11 @@ export function OpenPage() {
     rows.map((o) => ({ min_level: 0, max_level: 0, rolls: o.gifts.flatMap((g) => (g.gear ? g.gear.pools.map((p) => ({ chance: 0, items: p.items, min: 1, max: 1, quality: 0 })) : [])) })),
     defs,
   )
+  const isCostume = (id?: number | null) => id != null && names.get(id)?.slot === 'costume'
   const giftLabel = (g: OpenGift) =>
     g.gear
       ? `Trang bị +${g.gear.plus} ${QUALITY_NAMES[g.gear.quality] ?? ''}`
-      : `${itemName(g.item ?? 0)}${g.min === g.max ? ` ×${fmt(g.min)}` : ` ×${fmt(g.min)}–${fmt(g.max)}`}`
+      : `${itemName(g.item ?? 0)}${g.min === g.max ? ` ×${fmt(g.min)}` : ` ×${fmt(g.min)}–${fmt(g.max)}`}${g.days ? ` (${g.days} ngày)` : ''}`
   const dflt = box ? defaults.get(box.item) : undefined
   const before = dflt ? shares(dflt) : new Map<string, number>()
   const now = box ? shares(box) : new Map<string, number>()
@@ -226,6 +228,7 @@ export function OpenPage() {
                 x.item = v
                 // Tiền vào ví, không có khoá: bỏ tỉ lệ khoá (server từ chối tiền có lock_rate, ô Khóa cũng ẩn).
                 if (MONEY.has(v)) delete x.lock_rate
+                if (!isCostume(v)) delete x.days
               })
             }
             style={{ width: 260 }} />
@@ -245,6 +248,35 @@ export function OpenPage() {
           </Space>
         ),
     },
+    ...(box?.gifts.some((g) => isCostume(g.item) || g.days)
+      ? [
+          {
+            title: 'Hạn dùng',
+            key: 'days',
+            render: (_: unknown, g: Keyed<OpenGift>, i: number) =>
+              isCostume(g.item) || g.days ? (
+                <Space orientation="vertical" size={2}>
+                  <IntInput
+                    size="small"
+                    aria-label={`Hạn dùng quà ${i + 1}`}
+                    min={0}
+                    max={TERM_DAYS_MAX}
+                    width={100}
+                    suffix="ngày"
+                    value={g.days ?? 0}
+                    onChange={(v) =>
+                      setGift(i, (x) => {
+                        if (v > 0) x.days = v
+                        else delete x.days
+                      })
+                    }
+                  />
+                  {!g.days && <Hint>vĩnh viễn</Hint>}
+                </Space>
+              ) : null,
+          },
+        ]
+      : []),
     {
       title: 'Khóa',
       key: 'lock',

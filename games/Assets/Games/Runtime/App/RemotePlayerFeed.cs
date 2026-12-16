@@ -113,7 +113,9 @@ namespace Games
             PlayerLook l = p.Look ?? new PlayerLook();
             c.pet = PetSpec.Valid(l.Pet) ? l.Pet : 0;
             c.hat = Math.Max(0, l.Hat);
-            c.clothing = Math.Max(0, l.Clothing);
+            // Cải trang đến trong trường áo (game-server/docs/rules/items.md#cải-trang).
+            c.costume = CostumeSpec.IsSheet(l.Clothing) ? l.Clothing : CostumeSpec.None;
+            c.clothing = c.costume != CostumeSpec.None ? 0 : Math.Max(0, l.Clothing);
             c.weapon = Math.Max(0, l.Weapon);
             c.wing = Math.Max(WingSpec.None, l.Wing);
             c.aura = l.Aura;
@@ -125,8 +127,8 @@ namespace Games
         }
 
         public static bool SameLook(CharacterRecord a, CharacterRecord b) =>
-            (a.pet, a.hat, a.clothing, a.weapon, a.wing, a.aura, a.weaponLevel, a.weaponElement, a.hideHat, a.title)
-            == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat, b.title);
+            (a.pet, a.hat, a.clothing, a.weapon, a.wing, a.aura, a.weaponLevel, a.weaponElement, a.hideHat, a.title, a.costume)
+            == (b.pet, b.hat, b.clothing, b.weapon, b.wing, b.aura, b.weaponLevel, b.weaponElement, b.hideHat, b.title, b.costume);
 
         static MapPlayer Make(PlayerInfo p, int x, int y) =>
             new MapPlayer

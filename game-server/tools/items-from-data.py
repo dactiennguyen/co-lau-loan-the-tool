@@ -189,7 +189,7 @@ MATERIALS = {n: [591 + n, 597 + n, 603 + n, 609 + n] for n in range(1, 7)}
 ITEM_GROUPS = [
     *((f'nguyen_lieu_{n}', f'Nguyên liệu Bậc {n}', MATERIALS[n]) for n in range(1, 7)),
     ('trung_thu', 'Trứng thú', [10003, 10004, 5, 6, 12]),
-    ('thuoc', 'Thuốc', [1, 2, 0, 10001]),
+    ('thuoc', 'Thuốc', [0, 10001]),
     ('bua_bao_ve', 'Bùa bảo vệ', [35, 36, 37, 38]),
     ('chuyen_hoa', 'Chuyển hoá trang bị', [616, 617, 618]),
     ('linh_chau', 'Linh Châu', [18, 19, 20]),

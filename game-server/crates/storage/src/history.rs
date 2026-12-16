@@ -5,6 +5,7 @@
 use game_core::history::{
     Action, ActionKind, ActionResult, JournalKind, LoginChannel, LoginResult, SessionEnd,
 };
+use game_core::model::Term;
 
 use crate::{BoxFuture, StoreError};
 
@@ -66,6 +67,8 @@ pub struct ItemRow {
     /// Hệ, cờ khoá của món (migration 0046); `None` ở dòng ghi trước đó.
     pub element: Option<u8>,
     pub locked: Option<bool>,
+    /// Hạn dùng của món (migration 0073).
+    pub term: Term,
     pub balance_after: i64,
 }
 

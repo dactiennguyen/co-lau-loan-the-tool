@@ -26,6 +26,10 @@ namespace Games.Core.Items
         public bool SetInfo;
         public int MatchPercent, SetAttack, SetHp, Set2Attack, Set2Hp, SetId;
         public string Uid = "";
+        /// <summary>Hạn dùng, chỉ cải trang có (chế độ Online); mặc định vĩnh viễn.</summary>
+        public CostumeTerm Term;
+        /// <summary>Tên server gửi kèm số ngày ("Ninja Ảnh Sát (7 ngày)") của cải trang trong thư, trên chợ; "" thì theo bảng vật phẩm.</summary>
+        public string Named = "";
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
 
         /// <summary>Độ bền tối đa của món: của server nếu có, không thì của bảng vật phẩm.</summary>

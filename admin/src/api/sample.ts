@@ -93,6 +93,7 @@ import {
   CAMP_DEFAULT,
   CHARACTER_DEFAULT,
   CLAN_RULES_DEFAULT,
+  COSTUME_DEFAULT,
   ELEMENTS_DEFAULT,
   GOLD_BAR_DEFAULT,
   ITEM_GROUPS_DEFAULT,
@@ -523,6 +524,8 @@ const itemDefs: ItemDef[] = [
   { id: 745, name: "Rương Thần Thú", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 746, name: "Rương Phi Vũ", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 747, name: "Rương Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 802, name: "Rương Cải Trang", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 803, name: "Rương Thiên Diện", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 423, name: "Thú cưng Slime", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 424, name: "Thú cưng Chồn nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 425, name: "Thú cưng Dơi nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
@@ -544,7 +547,8 @@ const itemDefs: ItemDef[] = [
  * mặc, cấp, giới tính như game), đá, bùa.
  */
 const extraItems: ItemDef[] = [
-  ...gameGear.map(([id, name, slot, level, gender]) => ({ id, name, kind: "Trang bị", stack: 1, level, rollable: true, sell: level * 30, gender, slot })),
+  // Cải trang (799–801, loại 6): bốc dòng như cánh, không bán (game-server/docs/rules/items.md#cải-trang).
+  ...gameGear.map(([id, name, slot, level, gender]) => ({ id, name, kind: "Trang bị", stack: 1, level, rollable: true, sell: slot === "costume" ? 0 : level * 30, gender, slot })),
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((lv) => ({ id: 1200 + lv, name: `Đá Đỏ cấp ${lv}`, kind: "Đá", stack: 999, level: 0, rollable: false, sell: 50 * lv })),
   ...[1, 2, 3, 4, 5].map((n) => ({ id: 1220 + n, name: `Bùa Đập +${n + 5}`, kind: "Bùa", stack: 99, level: 0, rollable: false, sell: 500 * n })),
 ];
@@ -1326,6 +1330,9 @@ const defaults: Record<ConfigKey, unknown> = {
     // Rương cánh (project đặt 11/12).
     { item: 746, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 393, min: 1, max: 1 }, { weight: 1, item: 396, min: 1, max: 1 }] },
     { item: 747, fee: 0, currency: 0, level: 0, gifts: [{ weight: 1, item: 734, min: 1, max: 1 }, { weight: 1, item: 735, min: 1, max: 1 }, { weight: 1, item: 736, min: 1, max: 1 }] },
+    // Rương Cải Trang, Rương Thiên Diện (project đặt 16/12).
+    { item: 802, fee: 0, currency: 0, level: 0, gifts: [[6, 7], [3, 30], [1, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
+    { item: 803, fee: 0, currency: 0, level: 0, gifts: [[5, 30], [3, 90], [2, 0]].flatMap(([weight, days]) => [799, 800, 801].map((item) => ({ weight, item, min: 1, max: 1, ...(days ? { days } : {}) }))) },
   ] satisfies OpenDef[],
   gear: {
     quality_percent: [100, 100, 115, 130],
@@ -1367,6 +1374,7 @@ const defaults: Record<ConfigKey, unknown> = {
       },
     ],
     wing: WING_DEFAULT,
+    costume: COSTUME_DEFAULT,
   } satisfies GearTuning,
   level_mail: (
     [
@@ -1588,7 +1596,7 @@ function applyConfig(
   if (key === "luyen_nguc") r.problems.push(...luyenNgucProblems(next as LuyenNgucRules));
   if (key === "clan_rules") r.problems.push(...clanRulesProblems(next as ClanRules));
   if (key === "clan_core") r.problems.push(...clanCoreProblems(next as ClanCore, (current("level_exp") as unknown[]).length));
-  if (key === "gear") r.problems.push(...wingItemProblems((next as GearTuning).wing ?? WING_DEFAULT));
+  if (key === "gear") r.problems.push(...wingItemProblems((next as GearTuning).wing ?? WING_DEFAULT), ...wingItemProblems((next as GearTuning).costume ?? COSTUME_DEFAULT, "costume", "cải trang"));
   if (key === "pets") r.problems.push(...petsProblems(next as PetStats[], PETS_DEFAULT));
   if (key === "gold_bar") r.problems.push(...goldBarProblems(next as GoldBarRules));
   if (key === "activity") {
@@ -2627,7 +2635,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
   }
   if (p === "/items" && q.get("ids")) {
     const ids = q.get("ids")!.split(",").map(Number);
-    return itemDefs.filter((i) => ids.includes(i.id)).map((d) => ({ ...d, slot: sampleSlot(d) }));
+    return allItems().filter((i) => ids.includes(i.id));
   }
   if (p === "/items/groups") return itemGroupsNow();
   if (p === "/items/all") {

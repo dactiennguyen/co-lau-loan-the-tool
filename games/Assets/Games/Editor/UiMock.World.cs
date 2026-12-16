@@ -87,12 +87,13 @@ namespace Games.EditorTools
                     honor = values.TryGetValue("honor", out float honor) && honor != 0,
                 };
             if (values.TryGetValue("wing", out float wing)) app.Character.wing = (int)wing;
+            if (values.TryGetValue("costume", out float costume)) app.Character.costume = (int)costume; // mã tấm, 140700…140900
             if (values.TryGetValue("aura", out float aura)) app.Character.aura = (int)aura;
             if (values.TryGetValue("pet", out float pet)) app.Character.pet = (int)pet;
-            // Danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): title=726 cho mình, ptitle=N cho người khác (bắt đầu từ danh hiệu thứ N trong 16 cái).
+            // Danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): title=726 cho mình, ptitle=N cho người khác (bắt đầu từ danh hiệu thứ N trong 16 cái). pcostume=1: người khác mặc cải trang.
             if (values.TryGetValue("title", out float title)) app.Character.title = (int)title;
             Games.Dev.WorldPoses.SetPlayers(values.TryGetValue("players", out float players) ? (int)players : 0,
-                values.TryGetValue("ptitle", out float ptitle) ? (int)ptitle : 0);
+                values.TryGetValue("ptitle", out float ptitle) ? (int)ptitle : 0, values.TryGetValue("pcostume", out float pcostume) && pcostume != 0);
             WorldScreen screen = app.Get<WorldScreen>();
             if (_selfOpened)
             {
@@ -106,6 +107,12 @@ namespace Games.EditorTools
             {
                 await Task.Delay(100);
                 Games.Dev.WorldPoses.Run(screen, run > 0);
+            }
+            // climb=0…3: bước leo thang (act 5) của nhân vật.
+            if (values.TryGetValue("climb", out float climb))
+            {
+                await Task.Delay(100);
+                Games.Dev.WorldPoses.Climb(screen, (int)climb);
             }
             if (values.TryGetValue("petticks", out float petTicks))
             {

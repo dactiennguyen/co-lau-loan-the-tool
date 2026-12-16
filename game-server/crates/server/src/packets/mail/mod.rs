@@ -50,11 +50,11 @@ pub(crate) fn content_body(cat: &Catalog, m: &Mail, now: u64) -> Vec<u8> {
 }
 
 /// Một món của MailContent, MailSentList: `u32 mã, str tên, u16 số lượng, u8 khoá, u8 cấp cường hoá, u8 hệ,
-/// u8 phẩm chất`, rồi chỉ số món ([`stat_lines`]).
+/// u8 phẩm chất`, rồi chỉ số món ([`stat_lines`]). Cải trang có hạn mang số ngày trong tên (`costume::name`).
 pub(crate) fn mail_item(cat: &Catalog, w: Writer, it: &MailItem) -> Writer {
     let w = w
         .u32(it.item_id)
-        .str(&cat.item_name(it.item_id))
+        .str(&game_core::costume::name(cat, it.item_id, it.term))
         .u16(it.qty)
         .u8(it.locked as u8)
         .u8(it.plus)

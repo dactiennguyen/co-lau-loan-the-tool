@@ -1189,6 +1189,30 @@ fn pets_are_given_without_plus() {
 }
 
 #[test]
+fn costumes_are_given_up_to_plus_8_and_only_costumes_take_days() {
+    use game_core::model::Term;
+    let cat = Catalog::builtin();
+    let mut rng = game_core::rng::Rng::new(1);
+    let mut give = |item: u32, plus: u8, days: u32| {
+        let r =
+            serde_json::from_value(json!({ "item": item, "qty": 1, "plus": plus, "days": days }))
+                .unwrap();
+        crate::bag::check_give(&cat, &r, &mut rng)
+    };
+    let got = give(800, 8, 7).unwrap();
+    assert_eq!((got[0].plus, got[0].term), (8, Term::Days(7)));
+    assert_eq!(give(800, 0, 0).unwrap()[0].term, Term::Forever);
+    for (item, plus, days, want) in [
+        (800, 9, 0, "+8"),
+        (802, 0, 7, "Rương Cải Trang"),
+        (800, 0, 60_000, "ngày"),
+    ] {
+        let err = format!("{:?}", give(item, plus, days).unwrap_err());
+        assert!(err.contains(want), "{item} +{plus} {days} ngày: {err}");
+    }
+}
+
+#[test]
 fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
     use game_core::data::EquipSlot;
     use game_core::model::{BagItem, Equipped};
@@ -1271,6 +1295,7 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
             element: 1,
             quality: 2,
             roll: 0,
+            term: Default::default(),
         });
     }
     let worn =
@@ -1505,6 +1530,188 @@ async fn items_can_be_added_to_and_removed_from_a_bag() {
     assert!(rows
         .iter()
         .any(|e| e["target"] == "character:999" && e["ok"] == false));
+}
+
+#[tokio::test]
+async fn an_item_can_be_unlocked_and_locked_without_changing_it() {
+    let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
+    let cat = Catalog::sample();
+    let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
+    let shared = shared_with(store.clone());
+    let app = app_with(shared.clone(), None);
+    let gear = cat.items.iter().find(|i| i.equip.is_some()).unwrap().id;
+    let stack = cat
+        .items
+        .iter()
+        .find(|i| i.equip.is_none() && i.stack >= 10)
+        .unwrap()
+        .id;
+    let sword = game_core::model::BagItem {
+        slot: 6,
+        item_id: gear,
+        qty: 1,
+        durability: 12,
+        locked: true,
+        plus: 9,
+        element: 2,
+        quality: 3,
+        roll: 777,
+        ..Default::default()
+    };
+    let worn = game_core::model::Equipped::worn(0, &sword);
+    let pile = game_core::model::BagItem {
+        slot: 7,
+        item_id: stack,
+        qty: 5,
+        locked: true,
+        ..Default::default()
+    };
+    store
+        .update_player(
+            id,
+            Box::new(move |p| {
+                p.bag = vec![sword, pile];
+                p.equipment = vec![worn];
+            }),
+        )
+        .await
+        .unwrap();
+    let path = format!("/api/v1/admin/players/{id}/items/lock");
+    let body = |place: &str, slot: u8, item: u32, locked: bool| json!({ "place": place, "slot": slot, "item": item, "locked": locked });
+
+    // Mở khoá: chỉ cờ khoá đổi, món khác trong túi giữ nguyên.
+    let r = post(&app, &path, body("bag", 6, gear, false)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(
+        (
+            r.json()["item"]["locked"].clone(),
+            r.json()["kicked"].clone()
+        ),
+        (json!(false), json!(false))
+    );
+    let p = store.player(id).await.unwrap().unwrap().1;
+    let free = game_core::model::BagItem {
+        locked: false,
+        ..sword
+    };
+    assert_eq!(p.bag, vec![free, pile]);
+    // Món mở khoá rồi: bấm lần nữa từ trang cũ thì báo ô đã đổi.
+    let r = post(&app, &path, body("bag", 6, gear, false)).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.text);
+    // Khoá lại như cũ; chồng thì cả ô.
+    let r = post(&app, &path, body("bag", 6, gear, true)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let r = post(&app, &path, body("bag", 7, stack, false)).await;
+    assert_eq!(r.json()["item"]["qty"], 5, "{}", r.text);
+    // Đồ đang mặc.
+    let r = post(&app, &path, body("worn", 0, gear, false)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    let p = store.player(id).await.unwrap().unwrap().1;
+    assert_eq!(
+        p.bag,
+        vec![
+            sword,
+            game_core::model::BagItem {
+                locked: false,
+                ..pile
+            }
+        ]
+    );
+    assert_eq!(
+        p.equipment,
+        vec![game_core::model::Equipped {
+            locked: false,
+            ..worn
+        }]
+    );
+
+    // Không có dòng "mất đồ" nào: dòng đó hoàn được thành món thứ hai.
+    assert_eq!(shared.history.queued(), 0);
+    let give = format!("/api/v1/admin/players/{id}/items");
+    let r = post(&app, &give, json!({ "item": stack, "qty": 1 })).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.text);
+    assert_eq!(shared.history.queued(), 1, "thêm đồ thì có ghi");
+    let p = store.player(id).await.unwrap().unwrap().1;
+
+    // Ô trống, món khác ở ô đó, nhân vật không có, thiếu cờ.
+    for (path, body, want) in [
+        (&path, body("bag", 30, gear, false), StatusCode::NOT_FOUND),
+        (&path, body("worn", 3, gear, false), StatusCode::NOT_FOUND),
+        (&path, body("bag", 6, stack, false), StatusCode::CONFLICT),
+        (
+            &"/api/v1/admin/players/999/items/lock".to_string(),
+            body("bag", 6, gear, false),
+            StatusCode::NOT_FOUND,
+        ),
+        (
+            &path,
+            json!({ "place": "bag", "slot": 6, "item": gear }),
+            StatusCode::BAD_REQUEST,
+        ),
+    ] {
+        let r = post(&app, path, body).await;
+        assert_eq!(r.status, want, "{}", r.text);
+    }
+    assert_eq!(store.player(id).await.unwrap().unwrap().1.bag, p.bag);
+
+    let rows = get(
+        &app,
+        "/api/v1/admin/logs?action=player.items.lock&limit=200",
+    )
+    .await
+    .json()["items"]
+        .clone();
+    let rows = rows.as_array().unwrap();
+    let ok = |e: &&Value| e["ok"] == true && e["target"] == format!("character:{id}");
+    assert_eq!(rows.iter().filter(ok).count(), 4);
+    assert!(rows.iter().any(|e| e["ok"] == false));
+}
+
+#[test]
+fn a_costume_whose_term_is_running_or_over_stays_locked() {
+    use crate::bag::{apply_lock, LockReq};
+    use game_core::model::{BagItem, Equipped, Player, Term};
+    let cat = Catalog::builtin();
+    let costume = cat
+        .items
+        .iter()
+        .find(|i| game_core::items::is_costume(&cat, i.id))
+        .unwrap()
+        .id;
+    let req = |place: &str, slot: u8, locked: bool| -> LockReq {
+        let body = json!({ "place": place, "slot": slot, "item": costume, "locked": locked });
+        serde_json::from_value(body).unwrap()
+    };
+    for (term, unlocks) in [
+        (Term::Forever, true),
+        (Term::Days(7), true),
+        (Term::Until(1_797_000_000_000), false),
+        (Term::Ended, false),
+    ] {
+        let it = BagItem {
+            slot: 2,
+            item_id: costume,
+            qty: 1,
+            locked: true,
+            term,
+            ..Default::default()
+        };
+        let mut p = Player {
+            bag: vec![it],
+            equipment: vec![Equipped::worn(8, &it)],
+            ..Default::default()
+        };
+        for (place, slot) in [("bag", 2), ("worn", 8)] {
+            let before = p.clone();
+            let done = apply_lock(&cat, &mut p, &req(place, slot, false)).is_ok();
+            assert_eq!(done, unlocks, "{term:?} {place}");
+            assert_eq!(p != before, unlocks, "{term:?} {place}");
+            p = before;
+        }
+        // Món lỡ không khoá mà đang đếm hạn thì vẫn khoá lại được.
+        p.bag[0].locked = false;
+        assert!(apply_lock(&cat, &mut p, &req("bag", 2, true)).is_ok());
+    }
 }
 
 #[tokio::test]
@@ -2080,7 +2287,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 137, "{ops:#?}");
+    assert_eq!(ops.len(), 138, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";
@@ -3085,6 +3292,7 @@ async fn history_lists_battles_and_items_and_drop_stats_match_the_table() {
         element: None,
         locked: None,
         balance_after: 100,
+        term: Default::default(),
     };
     store
         .history_write(game_storage::HistoryBatch {

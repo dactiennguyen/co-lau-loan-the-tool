@@ -46,8 +46,8 @@ def title(job, small, c1, big, c2, size, foot=136, h=36):
 
 
 DT = 'ĐẤU TRƯỜNG'
-RANKS = (('Hạng 1', DT, 'do', 'VÔ SONG', 'vang'), ('Hạng 2', DT, 'xanh', 'Á QUÂN', 'bacxanh'),
-         ('Hạng 3', DT, 'ngoc', 'QUÝ QUÂN', 'dong'), ('Hạng 4–10', 'DŨNG SĨ', 'camvang', 'LÔI ĐÀI', 'lua'))
+RANKS = (('Hạng 1', DT, 'kem', 'VÔ SONG', 'vang'), ('Hạng 2', DT, 'xanh', 'Á QUÂN', 'bacxanh'),
+         ('Hạng 3', DT, 'ngoc', 'QUÝ QUÂN', 'dong'), ('Hạng 4–10', 'DŨNG SĨ', 'kem', 'LÔI ĐÀI', 'lua'))
 SETS = [('Mẫu A: võ sĩ thượng đài', 'vs', ((126, 140),) * 4),
         ('Mẫu B: võ đài', 'dai', ((124, 140), (126, 140), (120, 140), (120, 138)))]
 

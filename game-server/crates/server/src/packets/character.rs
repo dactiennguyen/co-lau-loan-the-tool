@@ -3,6 +3,7 @@
 use crate::packets::gear::stat_lines;
 use crate::prelude::*;
 use game_core::items::Grant;
+use game_core::model::Term;
 
 pub(crate) fn character(w: Writer, c: &Character) -> Writer {
     let w = w.str(&c.name).u8(c.element).u16(c.level);
@@ -179,6 +180,33 @@ pub(crate) fn durability_body(cat: &Catalog, p: &Player) -> Vec<u8> {
         .into_bytes()
 }
 
+/// Costume (s2c 35): Ẩn Cải Trang và hạn của từng cải trang có hạn (docs/rules/items.md#hạn-cải-trang).
+pub(crate) fn costume_body(p: &Player) -> Vec<u8> {
+    let rows: Vec<(u8, u8, u8, u64)> = p
+        .equipment
+        .iter()
+        .map(|e| (0, e.slot, e.term))
+        .chain(p.bag.iter().map(|b| (1, b.slot, b.term)))
+        .filter_map(|(place, slot, term)| {
+            let (state, value) = match term {
+                Term::Forever => return None,
+                Term::Ended => (0, 0),
+                Term::Days(n) => (1, n as u64),
+                Term::Until(at) => (2, at),
+            };
+            Some((place, slot, state, value))
+        })
+        .collect();
+    let head = Writer::new()
+        .u8(p.character.hide_costume as u8)
+        .u8(rows.len() as u8);
+    rows.iter()
+        .fold(head, |w, &(place, slot, state, value)| {
+            w.u8(place).u8(slot).u8(state).u64(value)
+        })
+        .into_bytes()
+}
+
 pub mod client {
     use super::*;
     use crate::packets::gear::client::read_stat_lines;
@@ -339,6 +367,10 @@ pub mod client {
         vec![place, slot]
     }
 
+    pub fn hide_costume(hide: bool) -> Vec<u8> {
+        vec![hide as u8]
+    }
+
     pub fn hide_hat(hide: bool) -> Vec<u8> {
         vec![hide as u8]
     }
@@ -352,6 +384,20 @@ pub mod client {
         let mut rd = Reader::new(payload);
         let v = rd.list_u8(|rd| Some((rd.u8()?, rd.u16()?, rd.u64()?)))?;
         rd.done().then_some(v)
+    }
+
+    /// Gói Costume: ẩn, các dòng (nơi, ô, trạng thái, số).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct CostumeState {
+        pub hidden: bool,
+        pub rows: Vec<(u8, u8, u8, u64)>,
+    }
+
+    pub fn costume(payload: &[u8]) -> Option<CostumeState> {
+        let mut rd = Reader::new(payload);
+        let hidden = rd.u8()? != 0;
+        let rows = rd.list_u8(|rd| Some((rd.u8()?, rd.u8()?, rd.u8()?, rd.u64()?)))?;
+        rd.done().then_some(CostumeState { hidden, rows })
     }
 
     /// Durability: `[(nơi, ô, độ bền, tối đa)]`.

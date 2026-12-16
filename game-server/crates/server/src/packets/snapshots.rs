@@ -91,6 +91,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         title: 0,
         title_until: 0,
         gold_bar: 8650,
+        hide_costume: false,
     };
     let quests = cat
         .quests
@@ -133,6 +134,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
                 element: 4,
                 quality: 1,
                 roll: 0,
+                term: Default::default(),
             },
         ],
         quests,
@@ -145,6 +147,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
             element: 2,
             quality: 3,
             roll: 0,
+            term: Default::default(),
         }],
         skills,
         daily: Default::default(),
@@ -424,6 +427,7 @@ fn shop_smith_and_luong() {
             element: 1,
             quality: 2,
             roll: 0,
+            term: Default::default(),
         }],
         choices: Vec::new(),
     };
@@ -441,6 +445,7 @@ fn shop_smith_and_luong() {
             element: 1,
             quality: 2,
             roll: 0,
+            term: Default::default(),
         }],
         log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
     };
@@ -519,6 +524,7 @@ fn mail() -> Mail {
             element: 4,
             quality: 1,
             roll: 0,
+            term: Default::default(),
         }],
     }
 }
@@ -603,6 +609,7 @@ fn market_packets() {
                 element: 1,
                 quality: 0,
                 roll: 0,
+                term: Default::default(),
             },
             price: 25_000,
             currency: Currency::Xu,
@@ -850,6 +857,7 @@ fn open_packets() {
         quality: 0,
         slot: 0,
         unlocked: 0,
+        term: Default::default(),
     };
     check(
         "OpenResult",
@@ -869,6 +877,7 @@ fn open_packets() {
         quality: 1,
         slot: 2,
         unlocked: 0,
+        term: Default::default(),
     };
     let b = game_core::open::Batch {
         item: 720,

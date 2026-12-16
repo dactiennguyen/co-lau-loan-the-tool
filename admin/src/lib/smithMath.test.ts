@@ -79,3 +79,19 @@ test('smithMath: cánh chưa đặt số riêng thì như áo, đặt rồi thì
   assert.equal(splitValue(withSplit, 'wing', 2), 8)
   assert.equal(splitValue(withSplit, 'armor', 1), 2)
 })
+
+test('cải trang chưa đặt riêng thì như cánh, đặt riêng thì cánh không đổi', () => {
+  for (const p of [0, 3, 7]) {
+    assert.equal(needFor(rules, rules.steps[p], 'costume'), needFor(rules, rules.steps[p], 'wing'))
+    assert.equal(feeFor(rules.steps[p], 'costume'), feeFor(rules.steps[p], 'wing'))
+    assert.equal(splitValue(rules, 'costume', p), splitValue(rules, 'wing', p))
+  }
+  const wing = { ...rules.steps[6], need_wing: 2048, fee_wing: 77 }
+  assert.deepEqual([needFor(rules, wing, 'costume'), feeFor(wing, 'costume')], [2048, 77])
+  const own = { ...wing, need_costume: 64, fee_costume: 5 }
+  assert.deepEqual([needFor(rules, own, 'costume'), feeFor(own, 'costume')], [64, 5])
+  assert.deepEqual([needFor(rules, own, 'wing'), feeFor(own, 'wing')], [2048, 77])
+  const split = { ...rules, split: { ...rules.split, wing: [4, 8], costume: [1, 2] } } as SmithRules
+  assert.equal(splitValue(split, 'costume', 2), 2)
+  assert.equal(splitValue({ ...split, split: { ...split.split, costume: [] } }, 'costume', 2), 8)
+})

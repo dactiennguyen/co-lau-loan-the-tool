@@ -46,7 +46,7 @@ def build():
     tw = [g.put(twinkle(q), CX, 100) for q in (9, 16, 24, 16, 8)]
 
     big = Hopping(g.word('MINH CHỦ', 34, 'tim', CX, 157))
-    low = Hopping(g.word('VÕ LÂM', 21, 'ngoc', CX, 192))
+    low = Hopping(g.word('VÕ LÂM', 21, 'vang', CX, 192))
     LEVELS = (.2, .4, .6, .8, 1)
     gold = [lv for _, lv in big.word.letters('nong', LEVELS)]
     gold2 = [lv for _, lv in low.word.letters('nong', LEVELS)]

@@ -10,7 +10,7 @@ Unity, chưa thử trên máy thật. Bốn cái của Đấu Trường (9412–
 | 9402 | Diệt Quỷ Sư | `diet_quy.py` | 300 × 208 | 76 | 1200 × 436 | bùa sáng, kiếm đâm xuyên đầu quỷ, quỷ tan thành lửa tím rồi tụ lại |
 | 9403 | Độc Cô Cầu Bại | `doc_co.py` | 300 × 249 | 72 | 1200 × 400 | kiếm khách chém một nhát, chữ lệch đôi rồi khép lại |
 | 9404 | Đại Gia Anh Hùng | `dai_gia.py` | 300 × 209 | 72 | 1200 × 244 | đồng Ken xoay, xu tuôn ra rơi làm chữ nảy |
-| 9405 | Phú Khả Địch Quốc | `phu_kha.py` | 300 × 222 | 76 | 1200 × 404 | rương bật nắp, toả tia vàng, 5 viên ngọc bay một vòng |
+| 9405 | Phú Khả Địch Quốc | `phu_kha.py` | 300 × 222 | 76 | 1200 × 404 | rương bật nắp, toả tia vàng, 5 viên ngọc (ba màu: đỏ, vàng cam, lục) bay một vòng |
 | 9406 | Phục Hổ Anh Hùng | `phuc_ho.py` | 300 × 217 | 70 | 1200 × 660 | hổ trắng chồm tới gầm, ba vết cào, chữ đóng băng |
 | 9407 | Thợ Săn Ma Thú | `tho_san.py` | 300 × 238 | 74 | 1200 × 496 | giương cung bắn lên, bốn mũi tên rơi xuống hai bên |
 | 9408 | Nhất Thống Giang Sơn | `nhat_thong.py` | 300 × 229 | 72 | 1200 × 648 | dùi đánh trống đồng, vòng sóng vàng, cờ bay |
@@ -23,7 +23,7 @@ Unity, chưa thử trên máy thật. Bốn cái của Đấu Trường (9412–
 | 9415 | Dũng Sĩ Lôi Đài | `arena_anim.py 4` | 300 × 234 | 72 | 1200 × 688 | hai nắm đấm chạm nhau trên đài, lửa hai góc bùng lên |
 
 Khung cao hơn 180 của kế hoạch vì có chỗ trống phía trên cho vật nhảy lên. Lúc nghỉ, mọi danh hiệu đứng sát đáy
-khung (cách 1 điểm). Hiệu ứng được thò xuống tối đa 8 điểm (`run()` chặn), vì ngay dưới là tên nhân vật.
+khung (cách 1 điểm). Game vẽ cả 16 cái trên đầu ở 0,85 cỡ này (`LabelSpec.TitleScale`, chủ game chọn 16/12 trong 100 / 85 / 75 / 65 %). Hiệu ứng được thò xuống tối đa 8 điểm (`run()` chặn), vì ngay dưới là tên nhân vật.
 
 **Đoạn lặng cũng có động** (chủ game bảo thêm 16/12): danh hiệu gốc động 97–100 % diện tích suốt vòng lặp, bản đầu của mình đứng yên tới 22
 nhịp. Nay cả 12 cái có một lượt chữ nhấp nhô nhẹ chạy qua từng dòng trong đoạn nghỉ (`parts.stir`); thêm tàn lửa bay lên (Chúa Tể, Thần Rèn,
@@ -47,6 +47,11 @@ bảng khung: `python3.13 look.py 9402 bang.png`. Mỗi lần dựng đều đ�
 - **Bớt "AI":** đưa tấm gốc 9288, 9291 cho Codex làm nét tay phải theo; gỗ, vải, dây không bóng, chỉ kim loại có một mảng sáng; màu tự nhiên;
   viền như nét cọ, có chỗ lệch nhỏ; lửa và tia va chạm cũng vẽ tay (`dai_fire`, `dai_hit`), không lấy lửa bóng hay mảnh vàng của bộ trước; chữ
   nghiêng từng cái một (`dance`), bớt bóng.
+- **Màu "nhựa"** (chủ game 16/12: "chỉnh màu giúp tôi nha nhìn nó nhựa nhựa quá"): do chữ có nửa trên trắng sữa và vệt bóng trắng, hình thì tô
+  một màu nguyên chất từ tối tới sáng (lục, tím, lam neon). Danh hiệu gốc dùng hai sắc đậm từ trên xuống, một nét sáng mảnh sát mép, cạnh dưới
+  dày và tối. Sửa bằng cách **làm màu đậm xuống** (giữ độ rực, hạ độ sáng), không làm nhạt: nhạt thì thành màu phấn. Vệt trắng trên hình kéo về
+  màu xung quanh, bóng tối pha chút nâu. Chớp, lửa, tia sáng không chỉnh, nếu không sẽ ngả xanh ô liu.
+- Mỗi danh hiệu hai, ba màu chính. Dòng nhỏ nằm trên đài cùng màu thì chìm: Vô Song và Dũng Sĩ dùng chữ kem.
 - Vật đứng trên đài phải đứng trên mặt đài (`deep`), vòng sóng không chạy ra giữa hai dòng chữ (`rings` cắt ở trên chữ).
 
 ## 1. Danh hiệu gốc, dùng làm mốc
@@ -86,10 +91,11 @@ co giãn, không cộng sáng; phần nào cần những việc đó thì dựng
 
 | Tệp | Việc |
 |---|---|
-| `letters.py` | chữ to từ `barmene_bold.ttf`, lấy lại cách tô của `design/icon-art/title.py` (chuyển màu, mép sáng trên, viền). Xuất riêng mặt nạ chữ để vệt sáng chạy **trong** nét chữ |
+| `letters.py` | chữ to từ `barmene_bold.ttf`; `COLOURS` là 17 bộ màu chữ đọc từ danh hiệu gốc, kim loại có đường chân trời gợn. Xuất riêng mặt nạ chữ để vệt sáng chạy **trong** nét chữ |
 | `jobs/<khoá>.txt` + `run.sh` | lượt Codex vẽ từng lớp trên nền magenta, 3 bản mỗi lượt (danh hiệu có màu tím: nền xanh lá) |
 | `layers.py`, `prompts.py` | đề bài Codex: hình chuẩn và các lớp chuyển động |
 | `cut.py` | tách nền, cắt từng vật |
+| `tone.py` | chỉnh màu hình Codex cho hết "nhựa"; `Stage.put` gọi cho mọi mảnh, trừ mảnh đánh dấu `light()` (chớp, mắt sáng); `GRADE` là chỉnh riêng của một danh hiệu (Á Quân). `python3.13 tone.py bang.png KHOÁ…` ra bảng trước / sau |
 | `parts.py` | phần chung: đặt mảnh, chữ nóng lên, vệt sáng, mắt sáng |
 | `masters.py`, `effects.py` | đề bài Codex của 10 cái sau |
 | `chua_te.py`, `chien_than.py`… | nhịp của từng danh hiệu, mỗi cái một tệp |

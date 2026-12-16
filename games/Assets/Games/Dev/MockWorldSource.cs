@@ -49,6 +49,7 @@ namespace Games.Dev
         public string UpgradeSkill(HudState s, int skill, int amount) => MockSkills.Upgrade(s, skill, amount);
         public void OpenedPanel(int panel) { }
         public void HideHat(CharacterRecord c) { }
+        public void HideCostume(HudState s, CharacterRecord c) => MockWorld.Dress(s, c);
         public string Sell(HudState s, int slot, int quantity, long price, int currency) => MockWorld.Sell(s, slot, quantity, price, currency);
         public void OpenTitles(HudState s) { }
         public string WearTitle(HudState s, int title)

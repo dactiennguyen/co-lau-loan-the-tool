@@ -95,7 +95,8 @@ namespace Games.Core.Smith
             public override bool Accepts(SmithBench b, ItemStack bag)
             {
                 int id = bag.ItemId;
-                if (b.IsGear(bag)) return !Split || bag.Plus > 0;
+                // Cải trang hết hạn chỉ còn tách lấy lại đá, hay làm nguồn Chuyển hoá (cần +1 trở lên).
+                if (b.IsGear(bag)) return Split ? bag.Plus > 0 : !bag.Term.Ended || Transmute && bag.Plus > 0;
                 if (Split) return false;
                 if (Transmute) return IsTransmuter(id);
                 return ItemKinds.IsStone(id) || IsCharm(id);
@@ -199,9 +200,9 @@ namespace Games.Core.Smith
             public override bool IsPair => true;
             public override bool AsksWhenEmpty => true;
 
-            /// <summary>Đổi hệ: trang bị (trừ cánh: không có hệ) và Linh Châu. Ghép Nhẫn: nhẫn Luyện Ngục.</summary>
+            /// <summary>Đổi hệ: trang bị (trừ cánh, cải trang: không có hệ) và Linh Châu. Ghép Nhẫn: nhẫn Luyện Ngục.</summary>
             public override bool Accepts(SmithBench b, ItemStack bag) => Mode == SmithMode.Reelement
-                ? IsLinhChau(bag.ItemId) || b.IsGear(bag) && !b.IsWing(bag.ItemId)
+                ? IsLinhChau(bag.ItemId) || b.IsGear(bag) && !b.HasNoElement(bag.ItemId)
                 : IsHellRing(bag.ItemId);
 
             public sealed override SmithError Put(SmithBench b, int slot, ItemStack bag, int qty)

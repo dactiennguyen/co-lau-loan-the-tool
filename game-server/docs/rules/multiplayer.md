@@ -44,6 +44,7 @@ tính lại `items::look_of` từ đồ đang mặc và Ẩn Nón; khác bản �
 | cường hoá, hệ vũ khí | `plus`, `element` của vũ khí đang cầm; không cầm thì 0 và −1 (game gốc gửi 255) |
 | Ẩn Nón | `characters.hide_hat`, đổi bằng HideHat ([items.md](items.md#ẩn-nón)) |
 | danh hiệu | `characters.title` khi `title_until` còn hạn (`titles::active`), đổi khi dùng thẻ danh hiệu ([arena.md](arena.md#danh-hiệu)); giao thức 13 |
+| cải trang | `equip.graphic` của món ô cải trang (8), gửi thay mã tấm áo trong trường áo (tấm 140000–149999 là cải trang, [items.md](items.md#cải-trang)); gói không đổi byte |
 
 Ô 3 của game gốc (−1 hay 0, mọi bộ đọc bỏ qua) không gửi. Game gốc chỉ có cấp cường hoá và hệ khi cờ tính năng bit 3 của `s2c/1259`
 bật; project luôn gửi. **Trận với người chơi** (chưa có) cần cùng các trường này trong bản ghi đối thủ (`sqpv.e` của game gốc đọc

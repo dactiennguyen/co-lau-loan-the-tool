@@ -13,6 +13,7 @@ export const SLOTS = [
   { id: 'necklace', label: 'Dây chuyền' },
   { id: 'wing', label: 'Cánh' },
   { id: 'pet', label: 'Thú' },
+  { id: 'costume', label: 'Cải trang' },
 ] as const
 
 /** Lọc giới tính: `male` chỉ đồ nam (0), `female` chỉ đồ nữ (1), `both` đồ ai cũng mặc được (null). */
@@ -59,6 +60,14 @@ export function genderMatches(gender: number | null | undefined, f: GenderFilter
   if (f === 'all') return true
   if (f === 'both') return gender == null
   return gender === (f === 'male' ? 0 : 1)
+}
+
+/**
+ * Đồ mẫu của server (1 Bình máu nhỏ, 2 Bình nội lực nhỏ, 3 Kiếm gỗ, 4 Áo vải): game gốc không có, người chơi không dùng.
+ * Ô chọn món không liệt kê; cấu hình cũ đang có thì vẫn hiện tên.
+ */
+export function isSampleItem(id: number): boolean {
+  return id >= 1 && id <= 4
 }
 
 /** Bộ lọc nhớ giữa các lần mở (localStorage của trình duyệt). */

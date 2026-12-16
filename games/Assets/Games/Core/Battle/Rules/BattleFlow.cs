@@ -651,8 +651,8 @@ namespace Games.Core.Battle.Rules
                     TryCast(c.SkillId);
                     break;
                 case AutoChoiceKind.Item:
-                    // Bình máu gửi không được: chưa uống, còn được chọn lại trong trận (Decide đã ghi PotionTaken trước khi gửi).
-                    if (!TryItem(c.Slot) && c.HpPotion) _auto.Config.PotionTaken = false;
+                    // Bình máu gửi không được: chưa uống, còn được chọn lại trong trận (Decide đã đếm PotionsTaken trước khi gửi).
+                    if (!TryItem(c.Slot) && c.HpPotion) _auto.Config.PotionsTaken--;
                     break;
                 case AutoChoiceKind.Swap:
                     _autoSwap = c.Move;

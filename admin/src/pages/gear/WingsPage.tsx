@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { Alert, Button, Card, Descriptions, Popconfirm, Select, Space, Table, Tabs, Tag, Tooltip, Typography, type TableColumnsType } from 'antd'
 import { DeleteOutlined, PlusOutlined, UndoOutlined } from '@ant-design/icons'
 import { Link } from 'react-router-dom'
@@ -23,6 +23,13 @@ import type { GearTuning, StatKey, WingLine, WingRules } from '@/types'
 const PLUS_MAX = 16
 const LEVEL_MAX = 65535
 
+/** Loại món của trang: cánh (`[gear.wing]`) hay cải trang (`[gear.costume]`), cùng cách bốc dòng. */
+type Kind = { key: 'wing' | 'costume'; one: string; title: string }
+const WING: Kind = { key: 'wing', one: 'cánh', title: 'Cánh' }
+const COSTUME: Kind = { key: 'costume', one: 'cải trang', title: 'Cải trang' }
+const KindContext = createContext<Kind>(WING)
+const useKind = () => useContext(KindContext)
+
 const statLabel = (s: StatKey) => STAT_LABELS[s] ?? s
 const rangeText = (r: WingLine) => `${statLabel(r.stat)} ${r.min === r.max ? r.min : `${r.min}–${r.max}`}`
 
@@ -34,6 +41,7 @@ type SetWing = (fn: (d: WingRules) => void) => void
  * sửa số vì đụng mọi cánh.
  */
 function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: (fn: (d: LinesTable) => void) => void; pins: Pins; group: string; free?: boolean; name: string }) {
+  const { one } = useKind()
   const weights = t.pool.map((r) => r.weight)
   const pinned = pins.get(group)
   const have = useMemo(() => inclusion(t.pool.map((r) => r.weight), t.lines), [t.pool, t.lines])
@@ -60,7 +68,7 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
         ),
     },
     {
-      title: 'Gốc khi có cánh (bốc đều)',
+      title: `Gốc khi có ${one} (bốc đều)`,
       key: 'range',
       render: (_, r, i) => {
         const wrong = r.min > r.max || r.max > r.cap
@@ -91,9 +99,9 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
         <Space size={6}>
           <ShareInput showRaw={!free} label={`${name}: ${statLabel(r.stat)}`} weights={weights} index={i} pinned={pinned} onPin={() => pins.toggle(group, i)} onChange={(ws) => set((d) => setWeights(d, ws))} />
           {have?.[i] != null && (
-            <Tooltip title={`Phần cánh có dòng này, sau ${t.lines} lượt bốc không trùng`}>
+            <Tooltip title={`Phần ${one} có dòng này, sau ${t.lines} lượt bốc không trùng`}>
               <Tag color="geekblue" style={{ marginInlineEnd: 0 }}>
-                có trên {formatPercent(have[i])} cánh
+                có trên {formatPercent(have[i])} {one}
               </Tag>
             </Tooltip>
           )}
@@ -135,7 +143,7 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
         <Typography.Text strong>Số dòng</Typography.Text>
         <IntInput aria-label={`${name}: số dòng`} min={1} max={t.pool.length} width={90} value={t.lines} status={bad ? 'error' : undefined} onChange={(v) => set((d) => void (d.lines = v))} />
         {bad ? <Hint danger>1 tới số dòng của bảng ({t.pool.length})</Hint> : <Typography.Text type="secondary">bốc trong {t.pool.length} loại dưới</Typography.Text>}
-        {isFixed(t) && <Tag color="green">dòng cố định, cánh nào cũng như nhau</Tag>}
+        {isFixed(t) && <Tag color="green">dòng cố định, {one} nào cũng như nhau</Tag>}
       </Space>
       {/* Bảng và nút chung một khung: bảng đứng một mình trong dòng mở rộng bị antd thụt lề. */}
       <div>
@@ -165,17 +173,18 @@ function LinesEditor({ t, set, pins, group, free, name }: { t: LinesTable; set: 
 
 /** Từng cánh: theo bảng chung hay riêng, số dòng, dòng có thể ra; mở dòng để sửa bảng riêng. */
 function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) {
+  const { key: slot, one, title } = useKind()
   const items = useAllItems()
   const [open, setOpen] = useState<number[]>([])
   const wings = useMemo(() => {
-    const known = (items.data ?? []).filter((i) => i.slot === 'wing').map((i) => ({ id: i.id, name: itemName(i.id, i.name) }))
+    const known = (items.data ?? []).filter((i) => i.slot === slot).map((i) => ({ id: i.id, name: itemName(i.id, i.name) }))
     const extra = (w.items ?? []).filter((i) => !known.some((k) => k.id === i.item)).map((i) => ({ id: i.item, name: itemName(i.item) }))
     return [...known, ...extra]
-  }, [items.data, w.items])
+  }, [items.data, w.items, slot])
   const nameOf = (id: number) => wings.find((x) => x.id === id)?.name ?? `#${id}`
   const columns: TableColumnsType<(typeof wings)[number]> = [
     {
-      title: 'Cánh',
+      title,
       key: 'wing',
       width: 240,
       render: (_, x) => (
@@ -218,7 +227,7 @@ function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) 
         ownWing(w, x.id) ? (
           <Popconfirm
             title={`Bỏ bảng riêng của ${x.name}?`}
-            description="Cánh này theo bảng chung; các số riêng trong nháp mất."
+            description={`${title} này theo bảng chung; các số riêng trong nháp mất.`}
             okText="Về bảng chung"
             cancelText="Giữ"
             onConfirm={() => {
@@ -250,10 +259,10 @@ function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) 
   return (
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Bấm <b>Đặt riêng</b> để một cánh có số dòng và loại chỉ số khác (ví dụ cánh này 3 dòng, cánh kia 4 dòng); bảng riêng bắt đầu giống
+        Bấm <b>Đặt riêng</b> để một {one} có số dòng và loại chỉ số khác (ví dụ {one} này 3 dòng, {one} kia 4 dòng); bảng riêng bắt đầu giống
         bảng chung. Muốn dòng <b>cố định</b> như thú cưng: để số dòng bằng số loại trong bảng và gốc ít nhất = nhiều nhất.
       </Typography.Text>
-      {items.error && <Alert type="error" showIcon title={errorMessage(items.error, 'Không đọc được danh sách cánh')} />}
+      {items.error && <Alert type="error" showIcon title={errorMessage(items.error, `Không đọc được danh sách ${one}`)} />}
       <Table
         rowKey="id"
         size="small"
@@ -279,6 +288,7 @@ function WingList({ w, set, pins }: { w: WingRules; set: SetWing; pins: Pins }) 
 
 /** Mỗi cấp + cộng thêm bao nhiêu và trần + theo cấp nhân vật: chung cho mọi cánh. */
 function PlusRules({ w, set }: { w: WingRules; set: SetWing }) {
+  const { one, title } = useKind()
   const [lo, hi] = w.step
   const badStep = lo > hi
   const capBad = (i: number) => {
@@ -297,10 +307,10 @@ function PlusRules({ w, set }: { w: WingRules; set: SetWing }) {
         </Space>
         {badStep && <Hint danger>ít nhất ≤ nhiều nhất</Hint>}
       </Space>
-      <Typography.Text strong>Trần cường hoá cánh theo cấp nhân vật</Typography.Text>
+      <Typography.Text strong>Trần cường hoá {one} theo cấp nhân vật</Typography.Text>
       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-        Nhân vật cấp ≤ mốc chỉ nâng cánh tới +n; dòng cuối áp cho mọi cấp cao hơn. Bảng rỗng thì cánh theo trần + của Pháp sư (theo cấp
-        món). Cánh đã quá trần (nâng trước khi đổi) giữ nguyên, chỉ không nâng tiếp.
+        Nhân vật cấp ≤ mốc chỉ nâng {one} tới +n; dòng cuối áp cho mọi cấp cao hơn. Bảng rỗng thì {one} theo trần + của Pháp sư (theo cấp
+        món). {title} đã quá trần (nâng trước khi đổi) giữ nguyên, chỉ không nâng tiếp.
       </Typography.Text>
       <Table<Keyed<WingRules['plus_cap'][number]>>
         rowKey="_key"
@@ -349,20 +359,21 @@ function PlusRules({ w, set }: { w: WingRules; set: SetWing }) {
   )
 }
 
-/** Trả riêng phần cánh về world.toml trong nháp (phần khác của khoá `gear` giữ nguyên). */
+/** Trả riêng phần cánh (hay cải trang) về world.toml trong nháp (phần khác của khoá `gear` giữ nguyên). */
 function WingReset({ cfg, pins }: { cfg: ConfigDraft<GearTuning>; pins: Pins }) {
-  const def = cfg.info?.default?.wing
+  const { key, one, title } = useKind()
+  const def = cfg.info?.default?.[key]
   return (
-    <Tooltip title="Chỉ phần cánh, trong nháp: bấm Áp dụng mới lưu">
+    <Tooltip title={`Chỉ phần ${one}, trong nháp: bấm Áp dụng mới lưu`}>
       <Button
         icon={<UndoOutlined />}
-        disabled={!def || !cfg.draft?.wing}
+        disabled={!def || !cfg.draft?.[key]}
         onClick={() => {
-          mutate(cfg, (d) => void (d.wing = structuredClone(def)))
+          mutate(cfg, (d) => void (d[key] = structuredClone(def)))
           pins.reset()
         }}
       >
-        Cánh về mặc định
+        {title} về mặc định
       </Button>
     </Tooltip>
   )
@@ -373,45 +384,63 @@ function WingReset({ cfg, pins }: { cfg: ConfigDraft<GearTuning>; pins: Pins }) 
  * cấp nhân vật. Chỉ số cánh không lưu mà tính lại từ mã bốc của món mỗi lần (`gear::wing_lines`).
  */
 export function WingsPage() {
+  return (
+    <KindContext.Provider value={WING}>
+      <LinesPage />
+    </KindContext.Provider>
+  )
+}
+
+/** Cải trang (`[gear.costume]` trong khoá `gear`): như trang Cánh. */
+export function CostumesPage() {
+  return (
+    <KindContext.Provider value={COSTUME}>
+      <LinesPage />
+    </KindContext.Provider>
+  )
+}
+
+function LinesPage() {
+  const { key, one, title } = useKind()
   const cfg = useConfigDraft<GearTuning>('gear')
   useLeaveGuard(cfg.dirty)
   const pins = usePins()
-  const w = cfg.draft?.wing
-  const set: SetWing = (fn) => mutate(cfg, (d) => fn(d.wing!))
-  const bad = w ? wingItemProblems(w) : []
+  const w = cfg.draft?.[key]
+  const set: SetWing = (fn) => mutate(cfg, (d) => fn(d[key]!))
+  const bad = w ? wingItemProblems(w, key, one) : []
   return (
     <Card>
       <Space orientation="vertical" size={12} style={{ width: '100%' }}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          Dòng chỉ số của cánh: bảng chung cho mọi cánh, hay bảng riêng của từng cánh. Lưu chung khoá với <Link to="/gear">Chỉ số, cường hoá</Link>, nên Lịch sử ›
-          Quay lại trả cả trang đó. Đá, phí, tỉ lệ nâng cánh sửa ở <Link to="/smith">Pháp sư › Nâng cấp</Link> (loại Cánh).
+          Dòng chỉ số của {one}: bảng chung cho mọi {one}, hay bảng riêng của từng {one}. Lưu chung khoá với <Link to="/gear">Chỉ số, cường hoá</Link>, nên Lịch sử ›
+          Quay lại trả cả trang đó. Đá, phí, tỉ lệ nâng {one} sửa ở <Link to="/smith">Pháp sư › Nâng cấp</Link> (loại {title}).
         </Typography.Paragraph>
         <ConfigBar cfg={cfg} partReset={<WingReset cfg={cfg} pins={pins} />} />
         {cfg.query.error && <Alert type="error" showIcon title={errorMessage(cfg.query.error, 'Không đọc được cấu hình')} />}
-        {cfg.draft && !w && <Alert type="warning" showIcon title="Server chưa gửi [gear.wing]: cập nhật server rồi tải lại" />}
+        {cfg.draft && !w && <Alert type="warning" showIcon title={`Server chưa gửi [gear.${key}]: cập nhật server rồi tải lại`} />}
         {w && (
           <>
             <Explain title="Cách tính">
-              Cánh sinh ra bốc đủ số dòng trong bảng của nó (theo % bốc, không trùng loại), mỗi dòng lấy một số gốc trong khoảng. Mỗi cấp cường
+              {title} sinh ra bốc đủ số dòng trong bảng của nó (theo % bốc, không trùng loại), mỗi dòng lấy một số gốc trong khoảng. Mỗi cấp cường
               hoá +1, +2… cộng thêm{' '}
               <b>
                 {w.step[0]}–{w.step[1]}%
               </b>{' '}
-              vào một dòng ngẫu nhiên chưa chạm trần. Cánh không có hệ, không nhân % phẩm chất. Chỉ số cánh <b>không lưu</b> mà tính lại từ mã bốc
-              của món mỗi lần, nên đổi bảng là đổi dòng của <b>mọi cánh đã có</b> thuộc bảng đó (bảng chung: mọi cánh chưa đặt riêng). Chỉ tăng số
+              vào một dòng ngẫu nhiên chưa chạm trần. {title} không có hệ, không nhân % phẩm chất. Chỉ số {one} <b>không lưu</b> mà tính lại từ mã bốc
+              của món mỗi lần, nên đổi bảng là đổi dòng của <b>mọi {one} đã có</b> thuộc bảng đó (bảng chung: mọi {one} chưa đặt riêng). Chỉ tăng số
               dòng thì các dòng cũ giữ loại và số gốc, phần cường hoá chia lại. Áp dụng xong người online nhận lại túi, đồ đang mặc và chỉ số.
             </Explain>
             {bad.length > 0 && <Alert type="error" showIcon title="Ô sai" description={bad.join(' · ')} />}
             <Tabs
               items={[
-                { key: 'each', label: `Từng cánh (${w.items?.length ?? 0} riêng)`, children: <WingList w={w} set={set} pins={pins} /> },
+                { key: 'each', label: `Từng ${one} (${w.items?.length ?? 0} riêng)`, children: <WingList w={w} set={set} pins={pins} /> },
                 {
                   key: 'shared',
                   label: 'Bảng chung',
                   children: (
                     <Space orientation="vertical" size={8} style={{ width: '100%' }}>
                       <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-                        Cho mọi cánh chưa đặt riêng. Loại chỉ số của bảng chung cố định; muốn một dòng ít ra thì hạ % bốc.
+                        Cho mọi {one} chưa đặt riêng. Loại chỉ số của bảng chung cố định; muốn một dòng ít ra thì hạ % bốc.
                       </Typography.Text>
                       <LinesEditor t={w} set={set} pins={pins} group="shared" name="Bảng chung" />
                     </Space>

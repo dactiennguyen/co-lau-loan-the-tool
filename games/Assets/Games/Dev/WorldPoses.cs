@@ -55,6 +55,15 @@ namespace Games.Dev
             view.Layout();
         }
 
+        public static void Climb(WorldScreen screen, int step)
+        {
+            MapView view = screen.View;
+            if (view?.Hero == null) return;
+            screen.Unfollow();
+            view.Hero.Play(MotionSpec.LadderMotion, CharacterMotion.Single(step), false);
+            view.Layout();
+        }
+
         public static int PetFollow(WorldScreen screen, int ticks, int dir)
         {
             MapView view = screen.View;
@@ -114,10 +123,11 @@ namespace Games.Dev
             return pet.Model.Animator.Mode == mode ? t : -1;
         }
 
-        public static void SetPlayers(int count, int titles = 0)
+        public static void SetPlayers(int count, int titles = 0, bool costumes = false)
         {
             MockPlayers.Count = count;
             MockPlayers.Titles = titles;
+            MockPlayers.Costumes = costumes;
         }
 
         public static int PlayerCount(WorldScreen screen) => screen.View?.Players?.Players.Count ?? 0;

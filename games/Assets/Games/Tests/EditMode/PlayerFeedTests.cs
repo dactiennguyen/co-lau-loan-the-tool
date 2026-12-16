@@ -126,6 +126,14 @@ namespace Games.Tests
             Assert.IsEmpty(Poll(feed, 300).Entered, "đồ như cũ thì không dựng lại");
             router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(4242, unarmed)));
             Assert.IsEmpty(Poll(feed, 400).Entered, "người không có trong khu: bỏ qua");
+
+            // Cải trang đến trong trường áo (game-server/docs/rules/items.md#cải-trang).
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, new PlayerLook { Hat = 91100, Clothing = 140800 })));
+            Assert.AreEqual(1, Poll(feed, 500).Entered.Count, "mặc cải trang: báo lại người đó");
+            Assert.AreEqual((140800, 0, 91100), (m.Look.costume, m.Look.clothing, m.Look.hat));
+            router.Dispatch(new Frame(Opcodes.S2C.PlayerLook, PlayerMessages.PlayerLookOf(1001, unarmed)));
+            Assert.AreEqual(1, Poll(feed, 600).Entered.Count, "cởi cải trang");
+            Assert.AreEqual((0, 71300), (m.Look.costume, m.Look.clothing));
         }
 
         [Test]

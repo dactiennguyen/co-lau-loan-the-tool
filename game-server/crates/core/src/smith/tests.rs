@@ -1,7 +1,7 @@
 use super::*;
 use crate::action::GameError;
 use crate::history::{ActionItem, ActionKind, ActionResult};
-use crate::model::Character;
+use crate::model::{Character, Term};
 
 use SmithError as E;
 use SmithLine as L;
@@ -866,6 +866,82 @@ fn the_smith_refuses_pets() {
     let no = refused(E::NotSuitable);
     assert_eq!(quote_upgrade(&cat, &p, &req).text, no);
     assert_eq!(quote_split(&cat, &p, 0).text, no);
+}
+
+/// Cải trang đập như cánh, trần +8, cột riêng của nó khi đặt (docs/rules/items.md#cải-trang); giữ hạn dùng.
+#[test]
+fn costumes_upgrade_like_wings_up_to_plus_8() {
+    let mut cat = Catalog::builtin();
+    let quote = |cat: &Catalog, item: u32, plus: u8| {
+        let mut p = player(cat);
+        p.character.level = 151;
+        put(&mut p, 1, stone(5), 3, 0, true);
+        put(&mut p, 0, item, 1, plus, false);
+        p.bag[0].roll = 7;
+        let q = quote_upgrade(
+            cat,
+            &p,
+            &UpgradeRequest {
+                careful: true,
+                item: 0,
+                charm: None,
+                stones: vec![(1, 2)],
+            },
+        );
+        (q.ready, q.rate, q.fee, q.luong)
+    };
+    for plus in 0..8 {
+        let costume = quote(&cat, 799, plus);
+        assert!(costume.0, "+{plus}");
+        assert_eq!(costume, quote(&cat, 396, plus), "+{plus}");
+    }
+    assert!(!quote(&cat, 799, 8).0, "+8 là trần");
+    assert!(quote(&cat, 396, 8).0);
+    for level in [1, 151, 300] {
+        assert_eq!(item_plus_cap(&cat, cat.item(799).unwrap(), level), 8);
+    }
+    assert_eq!(
+        split_value(&cat.smith, EquipSlot::Costume, 8),
+        split_value(&cat.smith, EquipSlot::Wing, 8)
+    );
+    // Cột riêng của cải trang không đổi cánh.
+    let wing = quote(&cat, 396, 3);
+    cat.smith.steps[3].need_costume = cat.smith.steps[3].need.max(1) * 100;
+    cat.smith.steps[3].fee_costume = 77;
+    cat.smith.split.costume = vec![5];
+    let own = quote(&cat, 799, 3);
+    assert_eq!(own.2, 77);
+    assert!(own.1 < wing.1);
+    assert_eq!(quote(&cat, 396, 3), wing);
+    assert_eq!(split_value(&cat.smith, EquipSlot::Costume, 1), 5);
+    // Nâng thật: một dòng lên 1–2%, hạn dùng còn nguyên.
+    let mut p = player(&cat);
+    put(&mut p, 1, stone(12), 3, 0, true);
+    put(&mut p, 0, 799, 1, 0, false);
+    p.bag[0].roll = 7;
+    p.bag[0].term = Term::Days(7);
+    let req = UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm: None,
+        stones: vec![(1, 2)],
+    };
+    let d = upgrade(&cat, &mut p, &req, 0, &mut Outcome::default()).unwrap();
+    assert!(d.success);
+    let it = crate::items::at(&p.bag, 0).unwrap();
+    assert_eq!((it.plus, it.term), (1, Term::Days(7)));
+    let total = |plus| -> u32 {
+        crate::gear::lines(&cat, 799, 7, 0, plus)
+            .iter()
+            .map(|l| l.total())
+            .sum()
+    };
+    assert!((1..=2).contains(&(total(1) - total(0))));
+    assert!(!super::pair::reelement_gear(&cat, &p, &p.bag[0].clone()));
+    // Hết hạn: không nâng nữa, vẫn tách lấy lại đá.
+    p.bag.iter_mut().find(|b| b.slot == 0).unwrap().term = Term::Ended;
+    assert_eq!(quote_upgrade(&cat, &p, &req).text, refused(E::NotSuitable));
+    assert!(quote_split(&cat, &p, 0).ready);
 }
 
 /// Cánh đập như Áo cùng cấp: cùng phí, Ken, tỉ lệ và Tách đá (trần theo cấp nhân vật, nhân vật 151 tới +16); mỗi

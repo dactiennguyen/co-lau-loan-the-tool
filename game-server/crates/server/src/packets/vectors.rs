@@ -27,8 +27,8 @@ use super::boss::{
 };
 use super::character::client as character_client;
 use super::character::{
-    bag_body, bag_slots_body, character, durability_body, effects_body, equipment_body, info_body,
-    self_id_body, skills_body,
+    bag_body, bag_slots_body, character, costume_body, durability_body, effects_body,
+    equipment_body, info_body, self_id_body, skills_body,
 };
 use super::daily::news_body as daily_news_body;
 use super::device::check_body as device_check_body;
@@ -441,6 +441,18 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             c2s::HIDE_HAT,
             character_client::hide_hat(true),
         ),
+        (
+            "c2s",
+            "HideCostume",
+            c2s::HIDE_COSTUME,
+            character_client::hide_costume(true),
+        ),
+        (
+            "s2c",
+            "Costume",
+            s2c::COSTUME,
+            costume_body(&costume_sample(&cat)),
+        ),
         ("s2c", "Bag", s2c::BAG, bag_body(&cat, 42, &p.bag)),
         (
             "s2c",
@@ -749,8 +761,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                         plus: 3,
                         element: 1,
                         quality: 2,
-                        roll: 0,
-                    }],
+                        roll: 0, term: Default::default(), }],
                     log: game_core::history::Action::new(game_core::history::ActionKind::Upgrade, 0),
                 },
             ),
@@ -1281,8 +1292,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 element: 0,
                 quality: 0,
                 slot: 0,
-                unlocked: 0,
-            }),
+                unlocked: 0, term: Default::default(), }),
         ),
         (
             "s2c",
@@ -1298,8 +1308,7 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
                 element: 0,
                 quality: 0,
                 slot: 0,
-                unlocked: 0,
-            }),
+                unlocked: 0, term: Default::default(), }),
         ),
         (
             "c2s",
@@ -2798,6 +2807,30 @@ fn open_cat() -> Catalog {
 
 /// Một lần Chọn ô 4: lưới 9 thẻ (Bình máu nhỏ, Bình nội lực nhỏ, Xu khóa), nhận thẻ ô 4.
 /// Mở 3 Trứng Gà (xin 30, túi đầy sau quả thứ ba): 326 + 300 Xu khóa, 1 Búa Sửa Chữa.
+/// Ẩn Cải Trang đang bật; đang mặc một bộ đếm ngày, trong túi một bộ chưa mặc lần nào, một bộ đã hết hạn và một bộ vĩnh viễn.
+fn costume_sample(cat: &Catalog) -> Player {
+    use game_core::model::{Equipped, Term};
+    let item = |slot, item_id, term| BagItem {
+        slot,
+        item_id,
+        qty: 1,
+        term,
+        ..Default::default()
+    };
+    let mut p = player(cat);
+    p.character.hide_costume = true;
+    p.equipment = vec![Equipped::worn(
+        8,
+        &item(0, 799, Term::Until(1_800_000_000_000)),
+    )];
+    p.bag = vec![
+        item(3, 800, Term::Days(7)),
+        item(4, 801, Term::Ended),
+        item(5, 799, Term::Forever),
+    ];
+    p
+}
+
 fn open_batch_sample() -> Batch {
     let egg = |gift, qty| Opened {
         item: 10003,
@@ -2810,6 +2843,7 @@ fn open_batch_sample() -> Batch {
         quality: 0,
         slot: 0,
         unlocked: 0,
+        term: Default::default(),
     };
     Batch {
         item: 10003,

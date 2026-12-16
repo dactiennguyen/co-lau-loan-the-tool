@@ -1,7 +1,7 @@
 use super::*;
 use crate::action::Notice;
 use crate::history::{ActionItem, ActionKind, ActionResult, Spent};
-use crate::model::{BagItem, Character};
+use crate::model::{BagItem, Character, Term};
 use crate::rng::Rng;
 
 const EGG: u32 = 10003;
@@ -60,6 +60,8 @@ fn the_builtin_eggs_cost_what_the_game_charges() {
             (745, 0, Currency::Xu),
             (746, 0, Currency::Xu),
             (747, 0, Currency::Xu),
+            (802, 0, Currency::Xu),
+            (803, 0, Currency::Xu),
         ]
     );
 }
@@ -84,6 +86,7 @@ fn an_egg_costs_its_fee_and_gives_exactly_one_gift() {
             quality: 0,
             slot: 0,
             unlocked: 0,
+            term: Term::Forever,
         }
     );
     let log = got.action();
@@ -522,7 +525,7 @@ fn startup_checks_the_gear_gift() {
         ("{ weight = 1, gear = { plus = 1, pools = [] } }", "1–20 bảng"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [] }] } }", "1–200 món"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 9] }] } }", "món 9 không có hay không phải trang bị"),
-        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 393] }] } }", "thú cưng hay cánh"),
+        ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 393] }] } }", "thú cưng, cánh hay cải trang"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60, 111, 84] }] } }", "cấp mặc 101"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 51, items = [60] }] } }", "giới tính 1"),
         ("{ weight = 1, gear = { plus = 1, pools = [{ min_level = 101, items = [84, 138] }, { min_level = 51, items = [60, 111] }] } }", "tăng dần"),
@@ -640,13 +643,15 @@ fn opening_many_rolls_each_egg_and_sums_the_gifts() {
                 gift: 41,
                 qty: 580,
                 plus: 0,
-                quality: 0
+                quality: 0,
+                term: Term::Forever,
             },
             GiftSum {
                 gift: 10002,
                 qty: 2,
                 plus: 0,
-                quality: 0
+                quality: 0,
+                term: Term::Forever,
             },
         ]
     );

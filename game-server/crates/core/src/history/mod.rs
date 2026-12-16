@@ -13,7 +13,7 @@ pub use login::*;
 
 use std::collections::BTreeMap;
 
-use crate::model::{BagItem, Character, Equipped, Player};
+use crate::model::{BagItem, Character, Equipped, Player, Term};
 use crate::wallet::{MONEY_LUONG, MONEY_XU, MONEY_XU_KHOA};
 
 /// Một dòng được (`qty > 0`) hay mất (`qty < 0`).
@@ -28,18 +28,21 @@ pub struct Delta {
     pub element: u8,
     /// Cờ khoá (không bán, không giao dịch được); tiền `false`.
     pub locked: bool,
+    /// Hạn dùng của món (cải trang).
+    pub term: Term,
     /// Tổng món này (mọi bản, mọi ô) sau thao tác; tiền là số dư.
     pub balance_after: i64,
 }
 
 /// Cùng món mà khác cấp cường hoá, phẩm chất, mã bốc, hệ hay cờ khoá là hai dòng (đổi +4 thành +5, Đổi hệ ra một dòng
-/// mất, một dòng được), để mỗi dòng mất đủ thông tin tạo lại đúng món đó (hoàn đồ, docs/rules/admin.md#hoàn-đồ).
+/// mất, một dòng được), để mỗi dòng mất đủ thông tin tạo lại đúng món đó (hoàn đồ, docs/rules/admin.md#hoàn-đồ). Hạn dùng
+/// không tách dòng: mặc cải trang lần đầu (bắt đầu đếm) hay hết hạn không phải được hay mất món.
 type Key = (u32, u8, u8, u32, u8, bool);
 
 /// Đồ đang có của một nhân vật, gom theo `Key`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Holdings {
-    items: BTreeMap<Key, i64>,
+    items: BTreeMap<Key, (i64, Term)>,
 }
 
 impl Holdings {
@@ -50,17 +53,20 @@ impl Holdings {
             (MONEY_XU_KHOA, c.xu_khoa),
             (MONEY_LUONG, c.luong),
         ] {
-            items.insert((id, 0, 0, 0, 0, false), v.min(i64::MAX as u64) as i64);
+            let v = v.min(i64::MAX as u64) as i64;
+            items.insert((id, 0, 0, 0, 0, false), (v, Term::Forever));
         }
         for b in bag {
-            *items
+            (items
                 .entry((b.item_id, b.plus, b.quality, b.roll, b.element, b.locked))
-                .or_insert(0) += b.qty as i64;
+                .or_insert((0, b.term)))
+            .0 += b.qty as i64;
         }
         for e in equipment {
-            *items
+            (items
                 .entry((e.item_id, e.plus, e.quality, e.roll, e.element, e.locked))
-                .or_insert(0) += 1;
+                .or_insert((0, e.term)))
+            .0 += 1;
         }
         Self { items }
     }
@@ -74,7 +80,7 @@ impl Holdings {
             .range(
                 (item_id, 0, 0, 0, 0, false)..=(item_id, u8::MAX, u8::MAX, u32::MAX, u8::MAX, true),
             )
-            .map(|(_, v)| v)
+            .map(|(_, v)| v.0)
             .sum()
     }
 }
@@ -86,8 +92,8 @@ pub fn diff(before: &Holdings, after: &Holdings) -> Vec<Delta> {
     keys.dedup();
     keys.into_iter()
         .filter_map(|k| {
-            let a = before.items.get(k).copied().unwrap_or(0);
-            let b = after.items.get(k).copied().unwrap_or(0);
+            let (a, had) = before.items.get(k).copied().unwrap_or_default();
+            let (b, has) = after.items.get(k).copied().unwrap_or_default();
             (a != b).then(|| Delta {
                 item_id: k.0,
                 qty: b - a,
@@ -96,6 +102,7 @@ pub fn diff(before: &Holdings, after: &Holdings) -> Vec<Delta> {
                 roll: k.3,
                 element: k.4,
                 locked: k.5,
+                term: if b < a { had } else { has },
                 balance_after: after.total(k.0),
             })
         })

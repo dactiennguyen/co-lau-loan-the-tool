@@ -20,7 +20,7 @@ namespace Games.Tests
         /// <summary>Tự đánh đọc hiệu ứng kỹ năng từ bảng thật.</summary>
         static AutoAi Ai() => new AutoAi { Tree = Tree };
 
-        /// <summary>Bàn 8×8 theo chữ: S kiếm, H tim, Y âm dương, P đào, '.' ô lấp (giọt nước, ngôi sao, thỏi vàng xếp chéo, không tạo hàng).</summary>
+        /// <summary>Bàn 8×8 theo chữ: S kiếm, F kiếm lửa, H tim, Y âm dương, P đào, '.' ô lấp (giọt nước, ngôi sao, thỏi vàng xếp chéo, không tạo hàng).</summary>
         static Board B(params string[] rows)
         {
             var b = new Board();
@@ -32,6 +32,7 @@ namespace Games.Tests
                     b[r, c] = ch switch
                     {
                         'S' => Piece.Sword,
+                        'F' => Piece.FireSword,
                         'H' => Piece.Heart,
                         'Y' => Piece.YinYang,
                         'P' => Piece.Peach,
@@ -54,6 +55,18 @@ namespace Games.Tests
             ".......S",
             ".......S",
             "......S.",
+            "........",
+            "........",
+            "H.......",
+            "H.......",
+            ".H......",
+        };
+
+        static readonly string[] OnlyHearts =
+        {
+            "........",
+            "........",
+            "........",
             "........",
             "........",
             "H.......",
@@ -256,11 +269,27 @@ namespace Games.Tests
             ScoredAction heal1 = Hp(60);
             Assert.AreSame(heal1, pick(heal1, Skill(1003, 40), Mp(1)), "bình máu đứng đầu (máu dưới ngưỡng, chưa nguy) vẫn đi trước");
             ScoredAction mana = Mp(-2e8);
-            Assert.AreSame(mana, pick(Swap(50), Skill(1000, 45), mana), "bình mana được phép thì uống dù điểm thấp");
+            ScoredAction Due(params ScoredAction[] all) => AutoActions.Choose(all, manaDue: true);
+            Assert.AreSame(mana, Due(Swap(50), Skill(1000, 45), mana), "chưa đủ số bình tối thiểu: uống dù điểm thấp");
+            ScoredAction swords = Swap(50), skill = Skill(1000, 60);
+            swords.EatFirst = true;
+            Assert.AreSame(swords, Due(swords, Skill(1000, 45), mana), "còn kiếm hay hàng 4 trên bàn: ăn trước, chưa uống");
+            Assert.AreSame(skill, Due(skill, swords, mana), "còn kiếm mà kỹ năng lợi hơn: kỹ năng, vẫn chưa uống");
+            ScoredAction weak = Swap(5), good = Mp(-2e8);
+            good.Worth = 6;
+            Assert.AreSame(good, pick(weak, good), "đủ tối thiểu: uống khi bình lợi hơn việc tốt nhất khác");
+            ScoredAction heal2 = Hp(-3e8), mp2 = Mp(-2e8);
+            ScoredAction HpDue(params ScoredAction[] all) => AutoActions.Choose(all, hpDue: true, manaDue: true);
+            Assert.AreSame(heal2, HpDue(Swap(50), mp2, heal2), "chưa đủ bình máu tối thiểu: uống bình máu trước bình mana, dù điểm thấp");
+            Assert.AreSame(swords, HpDue(swords, mp2, heal2), "còn kiếm hay hàng 4, chưa nguy: ăn trước, chưa uống bình nào");
+            ScoredAction plain = Swap(50);
+            Assert.AreSame(plain, pick(plain, heal2), "đủ bình máu tối thiểu, chưa nguy: không uống");
+            good.Worth = 4;
+            Assert.AreSame(weak, pick(weak, good), "đủ tối thiểu, bình không lợi hơn: không uống");
             ScoredAction best = Skill(1000, 45);
             Assert.AreSame(best, pick(best, Swap(30)), "còn lại theo điểm");
             ScoredAction heal = Skill(4001, 20);
-            Assert.AreSame(heal, AutoActions.Choose(new[] { heal, Skill(1003, 5), Mp(-2e8) }, danger: true),
+            Assert.AreSame(heal, AutoActions.Choose(new[] { heal, Skill(1003, 5), Mp(-2e8) }, danger: true, hpDue: true, manaDue: true),
                 "máu nguy: theo điểm (kỹ năng hồi máu), không uống bình mana");
         }
 
@@ -268,7 +297,7 @@ namespace Games.Tests
         [Test]
         public void Decide_drinks_an_allowed_mana_potion_and_casts_only_the_picked_skills()
         {
-            Board b = B(SwordsAndHearts);
+            Board b = B(OnlyHearts), swords = B(SwordsAndHearts);
             BattleStart Fight(int mana)
             {
                 BattleStart start = Start(130, 1000, mana);
@@ -281,8 +310,12 @@ namespace Games.Tests
                 var mp = new AutoPlayConfig { Level = level, MpPotion = true, MpPotionPct = 30 };
                 AutoChoice c = Ai().Decide(b, Fight(10), mp, false);
                 Assert.AreEqual((AutoChoiceKind.Item, 4, false), (c.Kind, c.Slot, c.HpPotion), AiLevels.Names[level] + ": nội lực 10 < 30%: uống");
-                Assert.AreEqual(AutoChoiceKind.Item, Ai().Decide(b, Fight(25), mp, false).Kind, "dưới ngưỡng thì uống trước cả kỹ năng thường");
+                Assert.AreNotEqual(AutoChoiceKind.Item, Ai().Decide(b, Fight(25), mp, false).Kind, "dưới ngưỡng nhưng đủ nội lực cho Hỏa Cầu: không uống thêm");
                 Assert.AreNotEqual(AutoChoiceKind.Item, Ai().Decide(b, Fight(10), mp, false, bonusLeft: 1).Kind, "còn lượt thêm: chưa uống");
+                Assert.AreNotEqual(AutoChoiceKind.Item, Ai().Decide(swords, Fight(10), mp, false).Kind, "còn ba kiếm trên bàn: ăn trước, chưa uống");
+                BattleStart untaught = Fight(10);
+                untaught.Player.Skills = new FighterSkill[0];
+                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, untaught, mp, false).Kind, "chưa học chưởng nào: nội lực vô dụng, không phí bình");
 
                 var only = new AutoPlayConfig { Level = level, Skills = new List<int> { 1005 } };
                 for (int mana = 10; mana <= 100; mana += 10)
@@ -338,14 +371,22 @@ namespace Games.Tests
                 Assert.AreEqual(AutoChoiceKind.Item, c.Kind, AiLevels.Names[level]);
                 Assert.AreEqual(3, c.Slot);
                 Assert.IsTrue(c.HpPotion);
-                cfg.PotionTaken = true;
-                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(10, 1000), cfg, false).Kind, "đã uống bình máu trong trận");
+                cfg.PotionsTaken = 2;
+                Assert.AreEqual(AutoChoiceKind.Item, Ai().Decide(b, Start(10, 1000), cfg, false).Kind, "mặc định tối đa 3: đã uống 2, còn nguy thì uống tiếp");
+                cfg.PotionsTaken = 3;
+                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(10, 1000), cfg, false).Kind, "đã uống đủ bình máu tối đa trong trận");
             }
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(10, 1000), new AutoPlayConfig(), false, 1).Kind,
                 "còn lượt thêm: uống bình mất lượt thêm, quái chưa tới lượt đánh");
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(10, 1000), new AutoPlayConfig { Potion = false }, false).Kind, "tắt bình máu");
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(10, 1000), new AutoPlayConfig { PotionPct = 5 }, false).Kind,
                 "máu chưa dưới ngưỡng %");
+            Board hearts = B(OnlyHearts);
+            var once = new AutoPlayConfig { PotionPct = 60 };
+            Assert.IsTrue(Ai().Decide(hearts, Start(70, 1000), once, false).HpPotion, "chưa nguy, chưa đủ tối thiểu, bàn không có kiếm: uống");
+            once.PotionsTaken = 1;
+            Assert.IsTrue(Ai().Decide(hearts, Start(70, 1000), once, false).HpPotion, "đủ tối thiểu: ba tim hồi 6 thua bình hồi 32, uống tiếp");
+            Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(B(SwordsAndHearts), Start(70, 1000), once, false).Kind, "chưa nguy, bàn còn kiếm: ăn kiếm trước");
             // 40 HP (dưới 40%) chịu được đòn mạnh nhất của quái (4 kiếm × 8 = 32): chỉ uống khi nước đáp hạ được mình.
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(B(SwordsAndHearts), Start(40, 1000), new AutoPlayConfig { PotionPct = 40 }, false).Kind,
                 "ăn ba kiếm thì quái hết kiếm: không cần uống");
@@ -368,11 +409,149 @@ namespace Games.Tests
             AutoChoice c = Ai().Decide(b, start, new AutoPlayConfig { Potion = true, PotionPct = 30 }, false);
             Assert.AreEqual(AutoChoiceKind.Item, c.Kind, "15 HP ≤ đòn mạnh nhất của quái");
             Assert.IsTrue(c.HpPotion);
-            Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(35, 1000), new AutoPlayConfig { Potion = true, PotionPct = 30 }, false).Kind,
-                "35 HP > 32: chịu được, nước đáp không hạ được mình thì đổi viên");
+            var safe = new AutoPlayConfig { Potion = true, PotionPct = 30 };
+            Assert.IsTrue(Ai().Decide(b, Start(35, 1000), safe, false).HpPotion, "35 HP chưa nguy nhưng dưới ngưỡng, chưa đủ tối thiểu: uống");
+            safe.PotionsTaken = safe.PotionMax;
+            Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, Start(35, 1000), safe, false).Kind, "đã uống đủ tối đa: đổi viên");
             // Hạ được quái thì vẫn hạ: ba kiếm × 10 ≥ 25.
             Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(B(SwordsAndHearts), Start(15, 25), new AutoPlayConfig { Potion = true, PotionPct = 30 }, false).Kind,
                 "nước hạ được quái đứng trên bình");
+        }
+
+        // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa
+        [Test]
+        public void Runs_of_four_and_fire_swords_are_eaten_before_anything_else()
+        {
+            // Hai bộ ba kiếm như TwoSwordTriples, bộ dưới có một kiếm lửa.
+            Board fire = B(
+                ".......S",
+                ".......S",
+                "......S.",
+                "........",
+                "........",
+                "S.......",
+                "F.......",
+                ".S......");
+            AiSide me = Side(1000, 1000, 10, 10), mob = Side(5000, 5000, 8);
+            foreach (int level in new[] { AiLevels.Normal, AiLevels.Smart })
+                foreach (bool timed in new[] { false, true })
+                {
+                    AiPick pick = AutoAi.BestMove(fire, me, mob, AiStrategy.For(level, timed));
+                    Assert.AreEqual(HeartMove, pick.Move, $"mức {level}, tính giờ {timed}: ăn bộ có kiếm lửa, không ăn bộ kiếm thường");
+                    Assert.AreEqual(EatRank.FireSword, pick.First);
+                }
+
+            // Hàng 4 đào ít điểm hơn ba kiếm, vẫn ăn trước vì đi xong còn lượt.
+            Board four = B(SwordsAndHearts);
+            four[4, 2] = four[4, 3] = four[4, 5] = four[3, 4] = Piece.Peach;
+            Assert.IsFalse(Rules.HasRun(four));
+            AiPick extra = AutoAi.BestMove(four, me, mob, AiStrategy.For(AiLevels.Normal));
+            Assert.AreEqual(EatRank.ExtraTurn, extra.First);
+            Assert.AreEqual(new Move(3, 4, 4, 4), extra.Move);
+            Assert.AreNotEqual(EatRank.ExtraTurn, AutoAi.BestMove(four, me, mob, AiStrategy.For(AiLevels.Normal, true)).First, "trận tính giờ không có lượt thêm");
+
+            // Máu không chịu nổi đòn mạnh nhất của quái: kiếm lửa không được ưu tiên, theo điểm.
+            Assert.AreEqual(EatRank.None, AutoAi.BestMove(fire, Side(30, 1000, 10, 10), mob, AiStrategy.For(AiLevels.Smart)).First);
+        }
+
+        [Test]
+        public void Choose_takes_an_extra_turn_or_a_fire_sword_before_skills_and_potions()
+        {
+            ScoredAction Swap(double v, EatRank first) => new ScoredAction { Kind = AutoChoiceKind.Swap, Score = v, First = first, EatFirst = true };
+            ScoredAction Skill(double v) => new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = 1000, Score = v };
+            ScoredAction Hp(double v) => new ScoredAction { Kind = AutoChoiceKind.Item, HpPotion = true, Score = v };
+            const double kill = AutoAiSpec.Kill;
+            ScoredAction four = Swap(20, EatRank.ExtraTurn), fire = Swap(20, EatRank.FireSword);
+            Assert.AreSame(four, AutoActions.Choose(new[] { Skill(60), four }), "hàng 4 trước chưởng: chưởng để lượt sau, hàng 4 thì quái ăn mất");
+            Assert.AreSame(fire, AutoActions.Choose(new[] { Skill(60), fire }), "kiếm lửa trước chưởng");
+            ScoredAction potion = Hp(AutoAiSpec.Actions.DangerPotion);
+            Assert.AreSame(four, AutoActions.Choose(new[] { potion, four }, danger: true), "nguy: ăn hàng 4 xong vẫn là lượt mình, rồi mới uống");
+            Assert.AreSame(potion, AutoActions.Choose(new[] { potion, fire }, danger: true), "nguy: uống trước kiếm lửa");
+            ScoredAction sure = Skill(AutoAiSpec.Actions.KeepK * kill), maybe = Skill(0.3 * kill);
+            Assert.AreSame(sure, AutoActions.Choose(new[] { sure, four }), "chưởng gần như chắc hạ được quái thì tung luôn");
+            Assert.AreSame(four, AutoActions.Choose(new[] { maybe, four }), "chưởng còn may rủi: ăn hàng 4 trước, lượt sau tung");
+        }
+
+        // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
+        [Test]
+        public void Enough_mana_is_spent_on_a_skill_not_on_more_mana()
+        {
+            // Bàn chỉ ăn được ba âm dương, không có kiếm.
+            Board yins = B(
+                "........",
+                "........",
+                "........",
+                "........",
+                "........",
+                "Y.......",
+                "Y.......",
+                ".Y......");
+            AutoChoice Pick(int mobHp, int mana, int pct = 30)
+            {
+                BattleStart start = Start(130, mobHp, mana);
+                start.Items.Add(new BattleItem { Slot = 4, ItemId = 1, Quantity = 5, Potion = false });
+                return Ai().Decide(yins, start, new AutoPlayConfig { MpPotion = true, MpPotionPct = pct }, false);
+            }
+            Assert.AreEqual((AutoChoiceKind.Item, 4), (Pick(1000, 10).Kind, Pick(1000, 10).Slot), "10 nội lực chưa đủ chưởng 25: uống");
+            Assert.AreEqual((AutoChoiceKind.Skill, 1000), (Pick(1000, 25).Kind, Pick(1000, 25).SkillId), "một vạch đủ chưởng dù dưới ngưỡng 30%: tung, không uống");
+            Assert.AreEqual(AutoChoiceKind.Skill, Pick(1000, 50, 70).Kind, "ngưỡng đặt cao cũng vậy");
+            Assert.AreEqual(AutoChoiceKind.Skill, Pick(1000, 60).Kind, "không để dành nội lực mà đi ăn thêm âm dương");
+            Assert.AreEqual(AutoChoiceKind.Swap, Pick(90, 10).Kind, "quái còn 9 kiếm là chết: không uống bình mana");
+        }
+
+        [Test]
+        public void A_bonus_turn_left_means_the_mob_does_not_answer()
+        {
+            // 24 HP, quái kiếm 8: ăn tim thì bộ ba kiếm còn lại của quái hạ được mình, nên phải ăn kiếm; còn lượt thêm thì chưa tới lượt quái.
+            Board b = B(SwordsAndHearts);
+            AiSide me = Side(24, 130, 10), mob = Side(1000, 1000, 8);
+            Board afterHearts = b.Clone();
+            afterHearts.Swap(HeartMove);
+            Outcome hearts = Rules.Settle(afterHearts, null);
+            Assert.IsFalse(hearts.ExtraTurn, "đầu bài: ba tim không được thêm lượt");
+            foreach (int level in new[] { AiLevels.Normal, AiLevels.Smart })
+            {
+                AiStrategy last = AiStrategy.For(level), left = AiStrategy.For(level, false, 1);
+                Assert.Less(AutoAi.Rest(afterHearts, 0, me, mob, last, last.Flat()), 0, "lượt cuối: trừ nước đáp");
+                Assert.GreaterOrEqual(AutoAi.Rest(afterHearts, 0, me, mob, left, left.Flat()), 0, "còn lượt thêm: nước kế của mình");
+                Assert.IsTrue(left.Keeps);
+                Assert.IsFalse(last.Keeps);
+            }
+            AiStrategy one = AiStrategy.For(AiLevels.Smart), two = AiStrategy.For(AiLevels.Smart, false, 1);
+            double next = AutoAi.BestNext(b, me, mob, one.Flat());
+            Assert.AreEqual(next + AutoAiSpec.BankedTurnSwords * me.Sword, AutoAi.Rest(b, 1, me, mob, two, two.Flat()), 1e-9, "còn thêm một lượt để dành");
+            Assert.AreEqual(next - AutoAi.AnswerValue(b, mob, me, one), AutoAi.Rest(b, 1, me, mob, one, one.Flat()), 1e-3,
+                "chỉ được thêm một lượt: sau nước kế quái vẫn đáp");
+        }
+
+        [Test]
+        public void A_timed_battle_is_played_without_the_mob_answer()
+        {
+            AiStrategy s = AiStrategy.For(AiLevels.Smart, true, 3);
+            Assert.AreEqual((0.0, 0.0, 0, true), (s.Reply, s.ExtraTurn, s.BonusLeft, s.Keeps), "quái không đi viên, lượt thêm không có nghĩa");
+            Assert.AreEqual(AutoAiSpec.TimedFollow, s.Lookahead);
+            Board b = B(SwordsAndHearts);
+            AiSide me = Side(24, 130, 10), mob = Side(1000, 1000, 8);
+            Assert.AreEqual(AutoAiSpec.TimedFollow * AutoAi.BestNext(b, me, mob, s.Flat()), AutoAi.Rest(b, 0, me, mob, s, s.Flat()), 1e-9,
+                "nước kế luôn của mình");
+            // Vẫn uống bình: bàn chỉ có tim, 20/130 HP.
+            BattleStart start = Start(20, 1000);
+            start.Kind = BattleFlowSpec.TimedKind;
+            var cfg = new AutoPlayConfig { PotionsTaken = 1 };
+            Assert.IsTrue(Ai().Decide(B(OnlyHearts), start, cfg, false).HpPotion);
+            cfg.PotionsTaken = cfg.PotionMax;
+            Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(B(OnlyHearts), start, cfg, false).Kind, "đủ tối đa");
+            Board four = B(
+                "........",
+                "........",
+                "HH.H....",
+                "..H.....",
+                "........",
+                "........",
+                "........",
+                "........");
+            Assert.IsTrue(AutoAi.BestMove(four, me, mob, AiStrategy.For(AiLevels.Smart)).EatFirst, "trận theo lượt: hàng 4 được thêm lượt, ăn trước khi uống");
+            Assert.IsFalse(AutoAi.BestMove(four, me, mob, s).EatFirst, "trận tính giờ: hàng 4 không được thêm lượt");
         }
 
         [Test]
@@ -391,8 +570,13 @@ namespace Games.Tests
             Assert.AreEqual(25, mp.ManaGain, "bình nội lực +25");
             BattleStart low = Start(20, 1000);
             Assert.AreEqual(32, ai.Potions(low, on, ai.Side(low.Player, 0, -1)).Find(p => p.Hp).HpGain, "Hoàn Linh Dược ⌊25% × 130⌋");
-            for (int i = 0; i < AutoAiSpec.Actions.MaxMpPotions; i++) ai.Drank(9, false);
-            Assert.AreEqual(0, Count(ai.Potions(start, on, me), false), "đủ số bình nội lực mỗi trận");
+            Assert.AreEqual((1, 3), (on.MpPotionMin, on.MpPotionMax), "mặc định tối thiểu 1, tối đa 3");
+            for (int i = 0; i < on.MpPotionMax; i++)
+            {
+                Assert.AreEqual(1, Count(ai.Potions(start, on, me), false), $"đã uống {i} bình: còn được uống");
+                ai.Drank(9, false);
+            }
+            Assert.AreEqual(0, Count(ai.Potions(start, on, me), false), "đủ số bình tối đa mỗi trận");
         }
 
         [Test]

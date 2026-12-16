@@ -8,12 +8,12 @@ from pathlib import Path
 from PIL import Image, ImageOps
 from refs import original
 from cut import art, objects
+from tone import tone
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / 'icon-art'))
 import letters  # noqa: E402
 import title  # noqa: E402
-
 
 
 def word(text, width, height, colour):
@@ -66,7 +66,8 @@ def icon(n):
         full.alpha_composite(lid, ((em.width - lid.width) // 2, 0))
         full.alpha_composite(em, (0, 150))
         em = full
-    return title.badge(colour, words, em)
+    grade = {'hue': {(185, 270): (-6, 1.3, 1.3)}, 'gain': 1.12, 'warm': 0} if n == 9413 else {}    # the same steel as in arena_anim.py
+    return title.badge(colour, words, tone(em, **grade))
 
 
 if __name__ == '__main__':

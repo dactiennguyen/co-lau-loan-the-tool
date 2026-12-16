@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "battle-attack:2", "battle-attack:14", "battle-attack:40", "battle-mobattack:3", "battle-mobattack:5", "battle-miss:6",
             "battle-resize", "battle-sword:12", "battle-sword:20", "battle-sword:45",
             "battle-rage-attack:3", "battle-rage-attack:8", "battle-rage-attack:11", "battle-dead:5", "battle-dead:14",
-            "battle-pvp:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
+            "battle-pvp:0", "battle-pvp-costume:0", "battle-pvp-attack:14", "battle-wing-attack:14", "battle-wing-hurt:12", "battle-wing-cast:6",
             "battle-surrender", "battle-surrender:1", "battle-surrender:2", "battle-hpbonus:0", "battle-hpbonus:1", "battle-hpbonus:4",
             "battle-power-full:0", "battle-power-full:1", "battle-mana-full", "battle-watch",
             "battle-revive:2", "battle-revive:12", "battle-revive-me:2", "battle-revive-me:12",
@@ -66,6 +66,7 @@ namespace Games.EditorTools
             int seed = parts[0] == "battle-gem" && parts.Length > 3 && int.TryParse(parts[3], out int sd) ? sd : parts[0] == "battle-fill" ? BattlePeachSeed : BattleSeed;
             if (parts[0] == "battle-resize") stageWidth = (int)Games.UI.Specs.HudStageSpec.Width;
             bool watch = parts[0] == "battle-watch";
+            Games.Dev.MockPlayers.Costumes = parts[0] == "battle-pvp-costume";
             s = BattlePoses.Open(app, seed, stageWidth, null, parts[0] == "battle" && arg > 0 ? arg : BattleLayoutSpec.BoardScaleDefault,
                 parts[0].StartsWith("battle-pvp") || watch ? BattlePoses.Rival() : null, watch ? BattlePoses.Rival(1) : null,
                 parts[0] == "battle-map" ? arg : 0);
@@ -262,6 +263,7 @@ namespace Games.EditorTools
                     BattlePoses.Step(s, arg);
                     break;
                 case "battle-pvp":
+                case "battle-pvp-costume": // đối thủ mặc cải trang 799
                     Require(BattlePoses.StepUntil(s, Input), "input");
                     BattlePoses.Step(s, 30 + arg);
                     break;

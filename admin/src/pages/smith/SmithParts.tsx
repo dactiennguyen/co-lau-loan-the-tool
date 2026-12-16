@@ -10,7 +10,7 @@ import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { itemName } from '@/lib/constants'
-import { GEAR_KINDS, LEVEL_ANY, PLUS_MAX, stonesText } from './smithMath'
+import { GEAR_KINDS, LEVEL_ANY, PLUS_MAX, splitTable, stonesText } from './smithMath'
 
 const NEED_MAX = 2 ** 40
 
@@ -112,14 +112,14 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
     <Space orientation="vertical" size={12} style={{ width: '100%' }}>
       {GEAR_KINDS.map(({ kind, label }) => {
         const list = s.split[kind] ?? []
-        // Cánh: bảng trống thì tách như áo; nút thêm đầu tiên chép bảng áo làm điểm bắt đầu.
-        const asArmor = kind === 'wing' && !list.length
+        // Cánh, cải trang: bảng trống thì tách như áo, như cánh; nút thêm đầu tiên chép bảng đó làm điểm bắt đầu.
+        const asOther = !list.length && (kind === 'wing' ? 'áo, nón, giày' : kind === 'costume' ? 'cánh' : undefined)
         return (
           <div key={kind}>
             <Typography.Text strong>{label}</Typography.Text>
-            {asArmor && (
+            {asOther && (
               <Typography.Text type="secondary" style={{ marginLeft: 8 }}>
-                đang tách như áo, nón, giày
+                đang tách như {asOther}
               </Typography.Text>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
@@ -141,12 +141,12 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
               <Button
                 size="small"
                 icon={<PlusOutlined />}
-                aria-label={asArmor ? 'Đặt bảng tách đá riêng cho cánh (chép bảng áo)' : `Thêm cấp tách đá ${label}`}
+                aria-label={asOther ? `Đặt bảng tách đá riêng cho ${label.toLowerCase()} (chép bảng ${asOther})` : `Thêm cấp tách đá ${label}`}
                 disabled={list.length >= PLUS_MAX}
                 onClick={() =>
                   set((d) => {
                     const t = (d[kind] ??= [])
-                    if (asArmor) t.push(...d.armor)
+                    if (asOther) t.push(...splitTable(s, kind))
                     else t.push(t[t.length - 1] ?? 0)
                   })
                 }

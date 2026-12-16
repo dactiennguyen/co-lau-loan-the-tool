@@ -184,8 +184,8 @@ namespace Games.Tests
             var flow = new BattleFlow(stage, start, ai, new Random(1), autoPlay: cfg);
             ai.Tree = Tree;
             flow.Begin();
-            Assert.IsFalse(cfg.PotionTaken, "sqa.a(Z) xoá cờ j khi vào trận");
-            if (taken) cfg.PotionTaken = true;
+            Assert.AreEqual(0, cfg.PotionsTaken, "sqa.a(Z) xoá cờ j khi vào trận");
+            if (taken) cfg.PotionsTaken = cfg.PotionMax;
             flow.OnTurn(true);
             for (int i = 0; i < BattleFlowSpec.FillWait + 3 + BattleFlowSpec.TurnWaitPlayer; i++) flow.Tick();
             Assert.IsTrue(flow.AcceptsInput);
@@ -196,7 +196,7 @@ namespace Games.Tests
 
         // 04/12: luật cũ "kỹ năng → bình → đổi viên" (sqma.q của game gốc) đã thay bằng best_action của bản làm lại
         // (docs/app/auto-fight-levels.md#chọn-hành-động; hành động nào được chọn: AutoAiTests). Ở đây chỉ còn phần BattleFlow giữ:
-        // cờ một bình máu mỗi trận, ô tắt bình, kỹ năng chưa học không bao giờ dùng.
+        // số bình máu tối đa mỗi trận, ô tắt bình, kỹ năng chưa học không bao giờ dùng.
         [Test]
         public void Auto_play_keeps_one_heal_potion_a_battle_and_never_casts_an_unlearnt_skill()
         {
