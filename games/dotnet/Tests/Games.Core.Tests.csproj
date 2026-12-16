@@ -33,6 +33,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/AutoFarm/QuitPromptTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Art/WeaponBlazeArtTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/BagDialogTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/CraftWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/DonateButtonTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/DonateWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/EmailVerifyDialogTests.cs" />
