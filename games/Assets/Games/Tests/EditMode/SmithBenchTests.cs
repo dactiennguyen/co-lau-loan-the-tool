@@ -109,6 +109,32 @@ namespace Games.Tests
             Assert.IsTrue(Wing(SmithMode.Split).Accepts(wing), "vẫn tách lấy lại đá");
         }
 
+        /// <summary>Nhẫn Luyện Ngục không cường hoá; nhẫn đã +N từ trước vẫn tách đá, làm nguồn Chuyển hoá.</summary>
+        [Test]
+        public void Hell_rings_are_never_upgraded_but_can_give_stones_back()
+        {
+            SmithBench Ring(SmithMode mode) => new SmithBench(mode, id => new ItemDef { id = id, type = 8, name = "x" });
+            foreach (int id in SmithSpec.RingTiers)
+            {
+                var plain = new ItemStack { ItemId = id, Quantity = 1 };
+                var raised = new ItemStack { ItemId = id, Quantity = 1, Plus = 4 };
+                foreach (SmithMode mode in new[] { SmithMode.Upgrade, SmithMode.Careful })
+                    foreach (ItemStack ring in new[] { plain, raised })
+                    {
+                        Assert.IsFalse(Ring(mode).Accepts(ring));
+                        Assert.AreEqual(SmithError.NotSuitable, Ring(mode).Put(1, ring, 1));
+                    }
+                Assert.IsFalse(Ring(SmithMode.Transmute).Accepts(plain));
+                Assert.AreEqual(SmithError.NotSuitable, Ring(SmithMode.Transmute).Put(1, plain, 1));
+                foreach (SmithMode mode in new[] { SmithMode.Transmute, SmithMode.Split })
+                {
+                    Assert.IsTrue(Ring(mode).Accepts(raised));
+                    Assert.AreEqual(SmithError.None, Ring(mode).Put(1, raised, 1));
+                }
+                Assert.IsTrue(Ring(SmithMode.RingMerge).Accepts(plain));
+            }
+        }
+
         [Test]
         public void An_unknown_mode_falls_back_to_plain_upgrade()
         {

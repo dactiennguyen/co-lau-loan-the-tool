@@ -172,7 +172,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     let got = exchange(&mut ra, &mut wa, c2s::USE_ITEM, &client::use_item(0)).await;
     assert_eq!(
         notices(&got),
-        ["Đã dùng Võ sĩ Lôi Đài: đeo danh hiệu Võ sĩ Lôi Đài, còn 30 ngày"]
+        ["Đã dùng Dũng Sĩ Lôi Đài: đeo danh hiệu Dũng Sĩ Lôi Đài, còn 30 ngày"]
     );
     let i = info(&got);
     assert_eq!(
@@ -198,7 +198,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     let got = exchange(&mut ra, &mut wa, c2s::USE_ITEM, &client::use_item(1)).await;
     assert_eq!(
         notices(&got),
-        ["Đã dùng Võ sĩ Lôi Đài (7 ngày): đeo danh hiệu Võ sĩ Lôi Đài, còn 37 ngày"]
+        ["Đã dùng Dũng Sĩ Lôi Đài (7 ngày): đeo danh hiệu Dũng Sĩ Lôi Đài, còn 37 ngày"]
     );
     assert_eq!(info(&got).title_until, u726);
     assert_eq!(book(&got).rows, [(726, u726)]);
@@ -208,7 +208,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     let got = exchange(&mut ra, &mut wa, c2s::USE_ITEM, &client::use_item(2)).await;
     assert_eq!(
         notices(&got),
-        ["Đã dùng Vô địch Đấu trường: đeo danh hiệu Vô địch Đấu trường, còn 7 ngày; danh hiệu Võ sĩ Lôi Đài vẫn ở trong Sổ danh hiệu"]
+        ["Đã dùng Đấu Trường Vô Song: đeo danh hiệu Đấu Trường Vô Song, còn 7 ngày; danh hiệu Dũng Sĩ Lôi Đài vẫn ở trong Sổ danh hiệu"]
     );
     assert_eq!((info(&got).title, info(&got).title_until), (723, u723));
     let both = vec![(723, u723), (726, u726)];
@@ -225,7 +225,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     // Tháo: không còn danh hiệu trên đầu, sổ giữ cả hai. Tháo lần nữa bị từ chối.
     let off = client::titles::title_wear(0);
     let got = exchange(&mut ra, &mut wa, c2s::TITLE_WEAR, &off).await;
-    assert_eq!(notices(&got), ["Đã tháo danh hiệu Vô địch Đấu trường"]);
+    assert_eq!(notices(&got), ["Đã tháo danh hiệu Đấu Trường Vô Song"]);
     assert_eq!((info(&got).title, info(&got).title_until), (0, 0));
     assert_eq!(
         book(&got),
@@ -243,12 +243,12 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     // Đeo 726 trong sổ: đúng hạn còn lại của nó. Danh hiệu chưa có, mã lạ bị từ chối bằng Notice.
     let wear = |t| client::titles::title_wear(t);
     let got = exchange(&mut ra, &mut wa, c2s::TITLE_WEAR, &wear(726)).await;
-    assert_eq!(notices(&got), ["Đã đeo danh hiệu Võ sĩ Lôi Đài"]);
+    assert_eq!(notices(&got), ["Đã đeo danh hiệu Dũng Sĩ Lôi Đài"]);
     assert_eq!((info(&got).title, info(&got).title_until), (726, u726));
     assert_eq!((book(&got).worn, book(&got).rows), (726, both.clone()));
     assert_eq!(look_of(&mut rb).await, (ia, 726));
     for (title, say) in [
-        (725, "Bạn chưa có danh hiệu Hạng ba Đấu trường"),
+        (725, "Bạn chưa có danh hiệu Đấu Trường Quý Quân"),
         (1, "Không có danh hiệu này"),
         (u16::MAX, "Không có danh hiệu này"),
     ] {
@@ -326,7 +326,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
         opcodes(&got),
         [s2c::NOTICE, s2c::CHARACTER_INFO, s2c::TITLES]
     );
-    assert_eq!(notices(&got), ["Danh hiệu Võ sĩ Lôi Đài đã hết hạn"]);
+    assert_eq!(notices(&got), ["Danh hiệu Dũng Sĩ Lôi Đài đã hết hạn"]);
     assert_eq!((info(&got).title, info(&got).title_until), (0, 0));
     assert_eq!(
         book(&got),
@@ -357,7 +357,7 @@ async fn title_flow(store: Arc<dyn Store>, tag: &str) {
     let i = enter(&mut ra, &mut wa).await;
     assert_eq!((i.title, i.title_until), (0, 0));
     let got = wait_for(&mut ra, s2c::TITLES).await;
-    assert_eq!(notices(&got), ["Danh hiệu Á quân Đấu trường đã hết hạn"]);
+    assert_eq!(notices(&got), ["Danh hiệu Đấu Trường Á Quân đã hết hạn"]);
     assert_eq!((book(&got).worn, book(&got).rows), (0, vec![]));
     let p = store.player(ia).await.unwrap().unwrap().1;
     assert!(p.character.title == 0 && p.titles.is_empty());
@@ -449,7 +449,7 @@ async fn a_title_that_expires_in_battle_leaves_the_look_at_once_and_is_told_afte
     let got = fight_to_the_end(&mut ra, &mut wa, board).await;
     assert!(has(&got, s2c::BATTLE_END));
     assert!(
-        notices(&got).contains(&"Danh hiệu Võ sĩ Lôi Đài đã hết hạn".to_string()),
+        notices(&got).contains(&"Danh hiệu Dũng Sĩ Lôi Đài đã hết hạn".to_string()),
         "{:?}",
         notices(&got)
     );
@@ -530,7 +530,7 @@ async fn a_title_that_expires_in_a_duel_is_told_after_the_duel() {
     assert!(has(&got, s2c::BATTLE_END), "{:?}", opcodes(&got));
     let got = wait_for(&mut ra, s2c::TITLES).await;
     assert!(has(&got, s2c::BATTLE_END), "{:?}", opcodes(&got));
-    assert_eq!(notices(&got), ["Danh hiệu Võ sĩ Lôi Đài đã hết hạn"]);
+    assert_eq!(notices(&got), ["Danh hiệu Dũng Sĩ Lôi Đài đã hết hạn"]);
     let last = got
         .iter()
         .rev()

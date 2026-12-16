@@ -1,27 +1,35 @@
 # Danh hiệu mới: kế hoạch vẽ và chuyển động
 
-Trạng thái (16/12/2026): **đã vẽ và dựng chuyển động đủ 12 cái**, chưa gắn vào game, chưa thử trong Unity hay trên máy thật. Chủ game
-đã duyệt cả 12. Phong cách theo skill [art-style](../../.claude/skills/art-style/SKILL.md).
+Trạng thái (16/12/2026): **đã vẽ và dựng chuyển động đủ 16 cái, đã gắn vào game và thay hết danh hiệu gốc** ([mục 8](#8-gắn-vào-game)), đã chụp trong
+Unity, chưa thử trên máy thật. Bốn cái của Đấu Trường (9412–9415) có nguồn phát, 12 cái kia chưa. Chủ game đã duyệt cả 16. Phong cách theo skill [art-style](../../.claude/skills/art-style/SKILL.md).
 
 | Mã | Danh hiệu | Tệp | Khung | Vòng lặp (nhịp 40 ms) | Tấm | Chuyển động |
 |---|---|---|---|---|---|---|
-| 9400 | Chúa Tể Luyện Ngục | `chua_te.py` | 300 × 201 | 72 | 1200 × 516 | quỷ há miệng phun lửa, lửa chạy từ giữa ra hai đầu chữ, nằm sau chữ |
-| 9401 | Chiến Thần Bất Bại | `chien_than.py` | 300 × 205 | 64 | 1200 × 448 | hai giáo va nhau, cánh mũ bật ra, chớp và mảnh vàng |
+| 9400 | Chúa Tể Luyện Ngục | `chua_te.py` | 300 × 201 | 72 | 1200 × 560 | quỷ há miệng phun lửa, lửa chạy từ giữa ra hai đầu chữ, nằm sau chữ |
+| 9401 | Chiến Thần Bất Bại | `chien_than.py` | 300 × 205 | 64 | 1200 × 504 | hai giáo va nhau, cánh mũ bật ra, chớp và mảnh vàng |
 | 9402 | Diệt Quỷ Sư | `diet_quy.py` | 300 × 208 | 76 | 1200 × 436 | bùa sáng, kiếm đâm xuyên đầu quỷ, quỷ tan thành lửa tím rồi tụ lại |
-| 9403 | Độc Cô Cầu Bại | `doc_co.py` | 300 × 249 | 72 | 1200 × 364 | kiếm khách chém một nhát, chữ lệch đôi rồi khép lại |
+| 9403 | Độc Cô Cầu Bại | `doc_co.py` | 300 × 249 | 72 | 1200 × 400 | kiếm khách chém một nhát, chữ lệch đôi rồi khép lại |
 | 9404 | Đại Gia Anh Hùng | `dai_gia.py` | 300 × 209 | 72 | 1200 × 244 | đồng Ken xoay, xu tuôn ra rơi làm chữ nảy |
-| 9405 | Phú Khả Địch Quốc | `phu_kha.py` | 300 × 222 | 76 | 1200 × 404 | rương bật nắp, toả tia vàng, 5 viên ngọc bay một vòng |
+| 9405 | Phú Khả Địch Quốc | `phu_kha.py` | 300 × 222 | 76 | 1200 × 404 | rương bật nắp, toả tia vàng, 5 viên ngọc (ba màu: đỏ, vàng cam, lục) bay một vòng |
 | 9406 | Phục Hổ Anh Hùng | `phuc_ho.py` | 300 × 217 | 70 | 1200 × 660 | hổ trắng chồm tới gầm, ba vết cào, chữ đóng băng |
 | 9407 | Thợ Săn Ma Thú | `tho_san.py` | 300 × 238 | 74 | 1200 × 496 | giương cung bắn lên, bốn mũi tên rơi xuống hai bên |
 | 9408 | Nhất Thống Giang Sơn | `nhat_thong.py` | 300 × 229 | 72 | 1200 × 648 | dùi đánh trống đồng, vòng sóng vàng, cờ bay |
 | 9409 | Minh Chủ Võ Lâm | `minh_chu.py` | 300 × 226 | 72 | 1200 × 540 | ấn rồng bay lên rồi đóng xuống, mây tím cuộn, chữ sáng vàng |
 | 9410 | Thần Rèn | `than_ren.py` | 300 × 236 | 90 | 1200 × 460 | búa đập ba nhát, chữ thép nóng đỏ rồi nguội |
 | 9411 | Thiên Công Bảo Khí | `thien_cong.py` | 300 × 235 | 84 | 1200 × 356 | năm viên ngũ hành bay quanh lò, chui vào, chữ chạy qua năm màu |
+| 9412 | Đấu Trường Vô Song | `arena_anim.py 1` | 300 × 256 | 72 | 1200 × 792 | hai kiếm chém vào trống mặt trời, tia va chạm, vòng sóng vàng, cờ bay |
+| 9413 | Đấu Trường Á Quân | `arena_anim.py 2` | 300 × 257 | 72 | 1200 × 552 | hai giáo đâm tới, chiêng lắc, vòng sóng bạc toả ra |
+| 9414 | Đấu Trường Quý Quân | `arena_anim.py 3` | 300 × 237 | 72 | 1200 × 552 | hai rìu bổ xuống khiên gỗ, khiên nảy, bụi bay |
+| 9415 | Dũng Sĩ Lôi Đài | `arena_anim.py 4` | 300 × 234 | 72 | 1200 × 688 | hai nắm đấm chạm nhau trên đài, lửa hai góc bùng lên |
 
 Khung cao hơn 180 của kế hoạch vì có chỗ trống phía trên cho vật nhảy lên. Lúc nghỉ, mọi danh hiệu đứng sát đáy
-khung (cách 1 điểm). Hiệu ứng được thò xuống tối đa 8 điểm (`run()` chặn), vì ngay dưới là tên nhân vật.
+khung (cách 1 điểm). Game vẽ cả 16 cái trên đầu ở 0,85 cỡ này (`LabelSpec.TitleScale`, chủ game chọn 16/12 trong 100 / 85 / 75 / 65 %). Hiệu ứng được thò xuống tối đa 8 điểm (`run()` chặn), vì ngay dưới là tên nhân vật.
 
-Dựng lại: `build.sh` (12 tấm vào `out/sheet/`, rồi trang `out/xem.html`). Ảnh chụp nền của trang do `still.py` tạo. Xem một danh hiệu thành
+**Đoạn lặng cũng có động** (chủ game bảo thêm 16/12): danh hiệu gốc động 97–100 % diện tích suốt vòng lặp, bản đầu của mình đứng yên tới 22
+nhịp. Nay cả 12 cái có một lượt chữ nhấp nhô nhẹ chạy qua từng dòng trong đoạn nghỉ (`parts.stir`); thêm tàn lửa bay lên (Chúa Tể, Thần Rèn,
+`parts.rise`), cánh và chùm lông mũ đung đưa (Chiến Thần), lá rơi (Thợ Săn). Còn 0–4 nhịp đứng yên mỗi vòng.
+
+Dựng lại: `build.sh` (16 tấm vào `out/sheet/`, rồi trang `out/xem.html`). Ảnh chụp nền của trang do `still.py` tạo. Xem một danh hiệu thành
 bảng khung: `python3.13 look.py 9402 bang.png`. Mỗi lần dựng đều đọc lại tấm và so từng nhịp với bản dựng. Ảnh Codex đã chọn nằm ở `art/`
 (không nén mất dữ liệu, có trong git, `cut.art(job)` đọc ở đó trước); `raw/`, `jobs/`, `out/` không vào git.
 
@@ -34,8 +42,21 @@ bảng khung: `python3.13 look.py 9402 bang.png`. Mỗi lần dựng đều đ�
 - Chữ nảy từng cái: viền phải dựng riêng quanh từng chữ (`Word.loose`). Cắt viền của cả dòng ra từng khúc thì lúc chữ lệch nhau lòi gai.
 - Vòng sáng quanh mắt hay ngọc phủ kín cả hình bên dưới nếu vùng sáng to: dùng `eyes(..., veil=.3)`, và khoanh đúng ô mắt.
 - Xu nhỏ quay ngang nhìn như cái que: `coin(..., thick=.34)`.
+- **Bốn cái Đấu Trường, ba lượt mới được:** lượt 1 (cúp vàng, bạc, đồng) bị chê "nhìn hơi AI", lượt 2 (thú đánh nhau) "vẫn xấu, nó liên quan
+  tới lôi đài ấy", lượt 3 chọn võ đài. Vẽ đúng chủ đề của danh hiệu trước, đừng lấy cúp, vòng nguyệt quế, vương miện có sẵn.
+- **Bớt "AI":** đưa tấm gốc 9288, 9291 cho Codex làm nét tay phải theo; gỗ, vải, dây không bóng, chỉ kim loại có một mảng sáng; màu tự nhiên;
+  viền như nét cọ, có chỗ lệch nhỏ; lửa và tia va chạm cũng vẽ tay (`dai_fire`, `dai_hit`), không lấy lửa bóng hay mảnh vàng của bộ trước; chữ
+  nghiêng từng cái một (`dance`), bớt bóng.
+- **Màu "nhựa"** (chủ game 16/12: "chỉnh màu giúp tôi nha nhìn nó nhựa nhựa quá"): do chữ có nửa trên trắng sữa và vệt bóng trắng, hình thì tô
+  một màu nguyên chất từ tối tới sáng (lục, tím, lam neon). Danh hiệu gốc dùng hai sắc đậm từ trên xuống, một nét sáng mảnh sát mép, cạnh dưới
+  dày và tối. Sửa bằng cách **làm màu đậm xuống** (giữ độ rực, hạ độ sáng), không làm nhạt: nhạt thì thành màu phấn. Vệt trắng trên hình kéo về
+  màu xung quanh, bóng tối pha chút nâu. Chớp, lửa, tia sáng không chỉnh, nếu không sẽ ngả xanh ô liu.
+- Mỗi danh hiệu hai, ba màu chính. Dòng nhỏ nằm trên đài cùng màu thì chìm: Vô Song và Dũng Sĩ dùng chữ kem.
+- Vật đứng trên đài phải đứng trên mặt đài (`deep`), vòng sóng không chạy ra giữa hai dòng chữ (`rings` cắt ở trên chữ).
 
 ## 1. Danh hiệu gốc, dùng làm mốc
+
+Tấm gốc 9260–9291 đã bỏ khỏi game 16/12 ([mục 8](#8-gắn-vào-game)), xem lại trong git trước ngày đó.
 
 Đo trên tấm gốc `vfx/battle/<mã>.png` + `.fx` (điểm tấm; game vẽ nửa cỡ, trên điện thoại thử 1 điểm tấm ≈ 0,9 điểm màn hình).
 
@@ -70,15 +91,19 @@ co giãn, không cộng sáng; phần nào cần những việc đó thì dựng
 
 | Tệp | Việc |
 |---|---|
-| `letters.py` | chữ to từ `barmene_bold.ttf`, lấy lại cách tô của `design/icon-art/title.py` (chuyển màu, mép sáng trên, viền). Xuất riêng mặt nạ chữ để vệt sáng chạy **trong** nét chữ |
+| `letters.py` | chữ to từ `barmene_bold.ttf`; `COLOURS` là 17 bộ màu chữ đọc từ danh hiệu gốc, kim loại có đường chân trời gợn. Xuất riêng mặt nạ chữ để vệt sáng chạy **trong** nét chữ |
 | `jobs/<khoá>.txt` + `run.sh` | lượt Codex vẽ từng lớp trên nền magenta, 3 bản mỗi lượt (danh hiệu có màu tím: nền xanh lá) |
 | `layers.py`, `prompts.py` | đề bài Codex: hình chuẩn và các lớp chuyển động |
 | `cut.py` | tách nền, cắt từng vật |
+| `tone.py` | chỉnh màu hình Codex cho hết "nhựa"; `Stage.put` gọi cho mọi mảnh, trừ mảnh đánh dấu `light()` (chớp, mắt sáng); `GRADE` là chỉnh riêng của một danh hiệu (Á Quân). `python3.13 tone.py bang.png KHOÁ…` ra bảng trước / sau |
 | `parts.py` | phần chung: đặt mảnh, chữ nóng lên, vệt sáng, mắt sáng |
 | `masters.py`, `effects.py` | đề bài Codex của 10 cái sau |
 | `chua_te.py`, `chien_than.py`… | nhịp của từng danh hiệu, mỗi cái một tệp |
 | `look.py`, `sheet_view.py` | bảng khung để soi |
 | `pack.py` | gộp mảnh trùng, xếp tấm, ghi `.png` + `.fx.bytes`, rồi đọc lại bằng bộ giải mã và so từng điểm ảnh với bản dựng |
+| `icons.py`, `install.py` | icon túi; đưa tấm, icon, món, thẻ vào một bản sao của repo |
+| `arena_parts.py`, `arena_anim.py` | bốn cái Đấu Trường: đề bài Codex của từng mảnh, đài và nhịp của từng cái |
+| `ticks.py` | vài nhịp lẻ phóng đôi, soi nét |
 | `page.py` | trang xem chạy thật: cạnh danh hiệu gốc, trên ảnh chụp game, đúng tốc độ và chậm 4 lần |
 
 ## 4. Mẫu 1: Chúa Tể Luyện Ngục (khoá `chua_te`)
@@ -160,16 +185,24 @@ Diệt Quỷ a, Độc Cô b, Đại Gia b, Phú Khả b, Phục Hổ a, Thợ S
 - Không viền hồng, không răng cưa, không hạt bụi, không mờ.
 - Chụp thử trên nền sáng, nền tối (Luyện Ngục) và 6 người đứng sát nhau.
 
-## 8. Gắn vào game (sau khi duyệt)
+## 8. Gắn vào game
+
+```bash
+zsh build.sh && python3.13 icons.py && python3.13 install.py <thư mục repo>    # trong design/title-art; chạy lại được
+npm run export:items                                                          # ItemCatalog.txt, ItemArt.asset
+```
 
 | Việc | Chỗ |
 |---|---|
-| Tấm ảnh | `vfx/battle/9400…9411` (9300–9399 là thú cưng); kiểm còn trống lúc gắn |
-| Món thẻ loại 7, icon túi | `data/items.json`. Nhánh cải trang đã giữ món 799–801 và icon 411–413: lấy số sau đó |
-| Danh sách ảnh của client | `CharacterExtraArt.asset`, HudArt, cỡ hình ở `HudTitlesSpec.cs` |
-| Số ngày đeo | `[[arena.titles]]` của world.toml, admin sửa được |
-| Phát cho người chơi | thưởng tuần Đấu Trường, Mốc tiêu Ken, thư, giftcode. Tự phát theo thành tích (phá đảo Luyện Ngục, hạ boss): **chưa kiểm**, có thể phải làm thêm ở server |
-| Ra mắt | deploy server + admin và bản game mới |
+| Tấm ảnh | `vfx/battle/9400…9415` (9300–9399 là thú cưng), mục `effects` của `CharacterExtraArt.asset`: trên đầu nhân vật và Sổ danh hiệu cùng đọc ở đó |
+| Món thẻ loại 7 | 723 Đấu Trường Vô Song, 724 Đấu Trường Á Quân, 725 Đấu Trường Quý Quân, 726 Dũng Sĩ Lôi Đài (737: thẻ 7 ngày của nó): hình 9412–9415. 804–815 là 12 cái kia, theo thứ tự tấm 9400–9411. 799–803 và icon 411–415 là của cải trang |
+| Danh hiệu gốc (chủ game 16/12: "xóa hết cái cũ đi và thay hoàn toàn") | 427–431, 631–641, 646–669 (40 món, không chỗ nào phát) xoá khỏi `data/items.json`, world.toml, kèm tấm 9260–9291 và icon 187, 210, 211, 213, 214, 246–269, 332–335. Bốn cái của Đấu Trường **giữ mã 723–726, 737**, đổi tên, hình, icon: mã đó nằm trong túi, sổ, thư của người chơi và trong bản sửa admin (thưởng tuần, cửa hàng), nên ai đang có tự thành cái mới, giữ số ngày, không cần migration. Món đã xoá mà còn trong túi ai đó thì server giữ nguyên, không dùng được (`items::normalize`) |
+| Icon túi | 416–431, `icons.py`: thẻ tím, huy hiệu nhỏ, hai chữ một màu như i332–i335 |
+| Số ngày đeo | `[[arena.titles]]` của world.toml: 723–725 và 737 7 ngày, 726 và 12 thẻ 804–815 30 ngày [project đặt], admin sửa được (Đấu Trường). Production đang có bản sửa `arena` trong admin thì bản sửa đó thay cả phần này: phải thêm 12 dòng 804–815 trong admin |
+| Cách lấy ghi trong sổ | 723–726: Đấu Trường; 804–815: "Dùng thẻ danh hiệu cùng tên." (`titles.source.card`) tới khi chốt nguồn phát |
+| Phát cho người chơi | Đấu Trường: thưởng tuần hạng 1 Vô Song, hạng 2 Á Quân, hạng 3 Quý Quân, hạng 4–10 Dũng Sĩ Lôi Đài (7 ngày); Cửa hàng Lôi Đài bán Dũng Sĩ Lôi Đài (30 ngày). 12 cái kia **chưa chốt.** Món thường nên gửi được ngay bằng thư, mã quà, Mốc tiêu Ken, thưởng tuần Đấu Trường, cửa hàng. Tự phát theo thành tích (phá đảo Luyện Ngục, hạ boss): phải làm thêm ở server |
+| Ra mắt | deploy server + admin và bản game mới; bản game cũ vẫn vẽ hình và tên cũ cho 723–726, không vẽ gì cho 804–815 |
 
-Sổ danh hiệu của remake đang hiện hình đứng yên; game gốc cho hình chạy cả trong sổ. Muốn thấy chuyển động mới ở đó thì phải sửa
-`TitlesWindow.cs` (việc riêng, chưa chốt).
+**Game gốc để danh hiệu ở đâu** [Đo code 1.1.2, 16/12]: chỉ hai chỗ vẽ hình danh hiệu, cùng gọi `sqls.a`: trên đầu nhân vật ở bản đồ
+([character-sprites.md](../app/character-sprites.md#danh-hiệu-trên-đầu)) và ô hình của Sổ danh hiệu
+([hud-windows.md](../app/hud-windows.md#sổ-danh-hiệu-comgrsqa)), cả hai đều **chạy động**. Trong trận không vẽ.

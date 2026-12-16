@@ -228,6 +228,8 @@ def main():
         '[items.md](items.md#chỉ-số-trang-bị). Cột chỉ số dưới đây là số cố định của món mã bốc 0 (quà, món cũ); đồ '
         'rơi và đồ mua bốc riêng theo bảng `[gear]` ([Chỉ số riêng từng món](items.md#chỉ-số-riêng-từng-món)).',
         '- **Đồ rơi**: [drops.md](drops.md).',
+        '- **Danh hiệu**: bảng này là của game gốc. Từ 16/12 bản làm lại bỏ hết danh hiệu gốc, chỉ còn 16 danh hiệu riêng '
+        '([title-art.md](../../../docs/remake/title-art.md#8-gắn-vào-game)).',
         '',
         '## Tóm tắt theo loại',
         '',

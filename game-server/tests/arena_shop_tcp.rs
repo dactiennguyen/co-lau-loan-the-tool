@@ -52,7 +52,7 @@ fn world() -> Catalog {
     cat.welfare = Default::default();
     // Đợt Lật hình của chủ game (admin production 12/12) có mốc: bỏ để không có gói LuckyMilestones sau EnterGame.
     cat.lucky_flip.milestones.clear();
-    // Bảng đo DT1, DS1 (726 Võ sĩ Lôi Đài: giá, lượt project đặt); world.toml mang bảng chủ game chọn (admin production
+    // Bảng đo DT1, DS1 (726 Dũng Sĩ Lôi Đài: giá, lượt project đặt); world.toml mang bảng chủ game chọn (admin production
     // 12/12: Đá cấp 5 giá 10, 100 lần mỗi tuần, thêm Bùa, Trứng, ...).
     let row = |slot, item, price, week| ShopRowDef {
         slot,

@@ -347,7 +347,7 @@ namespace Games.EditorTools
                     return await HudStatesAt(app, auth, hudStateName);
                 case var newbieName when NewbieScreens.Contains(newbieName):
                     return await NewbieAt(app, auth, newbieName);
-                case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName):
+                case var hudName when HudScreens.Contains(hudName) || HudExtraScreens.Contains(hudName) || hudName.StartsWith("hud-titles-all="):
                     return await HudAt(app, auth, hudName);
                 case var openName when OpenScreens.Contains(openName):
                     return await OpenAt(app, auth, openName);

@@ -46,7 +46,7 @@ def build():
     tw = [g.put(twinkle(q), CX, 100) for q in (9, 16, 24, 16, 8)]
 
     big = Hopping(g.word('MINH CHỦ', 34, 'tim', CX, 157))
-    low = Hopping(g.word('VÕ LÂM', 21, 'ngoc', CX, 192))
+    low = Hopping(g.word('VÕ LÂM', 21, 'vang', CX, 192))
     LEVELS = (.2, .4, .6, .8, 1)
     gold = [lv for _, lv in big.word.letters('nong', LEVELS)]
     gold2 = [lv for _, lv in low.word.letters('nong', LEVELS)]
@@ -79,8 +79,8 @@ def build():
                 mid.append((eye, dx, y))
         push = lambda late: lambda i, x: hop(k, 34 + late + round(abs(x - CX) / 40), (5, 4, -3, -4, -1, 1, 0))
         glow = lambda set_, late: lambda i, x: [set_[i][HEAT[a] - 1]] if 0 <= (a := k - 34 - late - round(abs(x - CX) / 16)) < len(HEAT) else []
-        front += big.draw(push(0), glow(gold, 0))
-        front += low.draw(push(1), glow(gold2, 2))
+        front += big.draw(stir(k, 1, push(0)), glow(gold, 0))
+        front += low.draw(stir(k, 7, push(1)), glow(gold2, 2))
         if 56 <= k < 67:
             front.append(shine[k - 56])
         if 61 <= k < 69:

@@ -95,8 +95,8 @@ namespace Games.Core.Smith
             public override bool Accepts(SmithBench b, ItemStack bag)
             {
                 int id = bag.ItemId;
-                // Cải trang hết hạn chỉ còn tách lấy lại đá, hay làm nguồn Chuyển hoá (cần +1 trở lên).
-                if (b.IsGear(bag)) return Split ? bag.Plus > 0 : !bag.Term.Ended || Transmute && bag.Plus > 0;
+                // Cải trang hết hạn và nhẫn Luyện Ngục không lên cấp: chỉ còn tách lấy lại đá, hay làm nguồn Chuyển hoá (cần +1 trở lên).
+                if (b.IsGear(bag)) return Split ? bag.Plus > 0 : !bag.Term.Ended && !IsHellRing(id) || Transmute && bag.Plus > 0;
                 if (Split) return false;
                 if (Transmute) return IsTransmuter(id);
                 return ItemKinds.IsStone(id) || IsCharm(id);
@@ -114,6 +114,7 @@ namespace Games.Core.Smith
                 }
                 if (b.IsEquipment(bag))
                 {
+                    if (IsHellRing(id) && !Split && !(Transmute && bag.Plus > 0)) return SmithError.NotSuitable;
                     if (Transmute && bag.Plus == 0) b.Target = Unit(slot, bag, 1, SmithRole.Stone);
                     else if (Split && bag.Plus == 0) return SmithError.NotUpgraded;
                     else

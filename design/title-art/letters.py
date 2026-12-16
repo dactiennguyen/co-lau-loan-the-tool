@@ -10,16 +10,26 @@ from pathlib import Path
 FONT = str(Path(__file__).resolve().parents[2] / 'games/Assets/GameAssets/fonts/ttf/barmene_bold.ttf')
 S = 8
 OUTLINE = 4.2
-# top, middle, bottom of the face, foot (bevel), outline
+# top, above the middle, below the middle, bottom, ink (outline), side (the thick lower edge), rim (the thin light line), metal (a wavy horizon).
+# Read off the originals 9264, 9288, 9291: two full hues from top to bottom, no milky white (the owner: "nhìn nhựa nhựa").
 COLOURS = {
-    'lua': ('ffd23a', 'ff7a1a', 'e81e14', '8e0a0a', '2c0606'), 'camvang': ('fff0a0', 'ffc22a', 'f08a10', '9a4406', '2c0f04'),
-    'vang': ('fff6a8', 'ffd42a', 'f3a00c', 'a35a04', '2e1503'), 'bacxanh': ('ffffff', 'cfe6ff', '7fb2f0', '2f5fa8', '0a1838'),
-    'tim': ('f3dcff', 'c07bff', '7a2fe0', '4a128f', '1c0736'), 'nong': ('ffffff', 'fff6b0', 'ffcf3a', 'ff8a14', '5c1404'),
-    'do': ('ffb08a', 'f23a2a', 'b80d12', '6e0510', '2a0408'), 'ngoc': ('d8ffe0', '35d98a', '0a9a63', '04603f', '04261c'),
-    'bang': ('ffffff', 'c4f1ff', '52bdf5', '1c6fc4', '08204a'), 'la': ('e8ff9a', '6fd32c', '1f8f24', '0c5a1c', '08250c'),
-    'xuong': ('fffdf0', 'f5e2b4', 'd0a868', '86592a', '2b1609'), 'thep': ('f4f8ff', 'a9bbd6', '5f7699', '33435f', '111a2c'),
-    'trang': ('ffffff', 'ffffff', 'e6f6ff', 'a9d6ff', '0a1838'), 'dat': ('fff3b0', 'ffcf3a', 'd98a12', '8a4e06', '2c1604'),
-    'xanh': ('a8ecff', '3fb4ff', '1668e6', '0b3590', '08122e')}
+    'lua': ('ffd02e', 'ff8d06', 'f5400e', 'd81010', '2c0404', '7a0606', 'ffedb0', 0),
+    'vang': ('ffe253', 'ffcd0c', 'ec9602', 'f9c21a', '2e1002', 'a85400', 'fff8c8', 1),
+    'dat': ('ffd65a', 'f4b21c', 'cd7a08', 'e8a526', '2c1202', '8a4400', 'fff2c0', 1),
+    'bacxanh': ('e9f3fd', 'bcd3ec', '7c9fcc', 'a9c6e6', '07142f', '35558a', 'ffffff', 1),
+    'thep': ('e6ecf4', 'b4c0d0', '74849c', '9dacc2', '0e1622', '344158', 'ffffff', 1),
+    'nung': ('eef1f5', 'bcc5d2', 'f07a1c', 'd93a0a', '1c0c08', '6a1a04', 'ffffff', 1),
+    'dong': ('ffc884', 'ee9340', 'bd5818', 'de8034', '2a0c02', '6a2806', 'ffeccb', 1),
+    'kem': ('fff5d6', 'f9e2b0', 'e4b871', 'f0cf92', '330807', '84501f', 'ffffff', 1),
+    'xuong': ('fbeec4', 'ecd59e', 'cda464', 'dcb87a', '2a1608', '6d4620', 'fffdf0', 0),
+    'do': ('ff7a3c', 'ee3a20', 'cc1612', 'a40a12', '2a0306', '5c0409', 'ffc9a0', 0),
+    'xanh': ('5cd4f3', '37bbf9', '0d87f2', '0560dc', '04103a', '03307f', 'b4f2ff', 0),
+    'bang': ('b4efff', '6dd2f8', '2f9fe4', '1b76c8', '06193e', '0d4583', 'f2feff', 0),
+    'tim': ('cf8cf8', 'a351e6', '7729c6', '5814a4', '17062b', '35096a', 'efd0ff', 0),
+    'ngoc': ('82ffb8', '32d58c', '11a067', '097b50', '03211a', '04402b', 'cdfbdc', 0),
+    'la': ('cbe75a', '86c42a', '45931c', '2f7414', '0a2108', '17480c', 'f4fcb8', 0),
+    'trang': ('ffffff', 'ffffff', 'f2f8ff', 'e6f2ff', '0a1838', 'a9d6ff', 'ffffff', 0),
+    'nong': ('ffffff', 'fff6b0', 'ffdf5a', 'ffc02a', '5c1404', 'ff8a14', 'ffffff', 0)}
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
 
 
@@ -99,8 +109,18 @@ def GAPS(glyphs, font):
     return [(a[1], b[0]) for a, b in zip(ink, ink[1:])]
 
 
-def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
-    """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included)."""
+def lean(g, angle, rise):
+    """One letter turned by `angle` degrees around its own middle and moved up by `rise` picture pixels."""
+    box = g.getbbox()
+    if not box or not (angle or rise):
+        return g
+    mid = ((box[0] + box[2]) / 2, (box[1] + box[3]) / 2)
+    return g.rotate(angle, Image.BICUBIC, center=mid, translate=(0, -round(rise)))
+
+
+def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045, dance=None):
+    """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included).
+    `dance` = (degrees, height in letter heights) of every letter in turn, blanks not counted: hand-set letters like 9291 instead of a ruler-straight line."""
     probe = ImageFont.truetype(FONT, 400)
     cap = probe.getbbox('H')
     k = height * S / ((cap[3] - cap[1]) * (1 + 2 * fat))
@@ -116,8 +136,14 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
     base = font.getbbox('H')
     size = round(x) + 2 * pad, base[3] - base[1] + up + down + 2 * pad
     m = Image.new('L', size)
+    moves, own = iter(dance or ()), []
     for ch, gx in glyphs:
-        m = ImageChops.lighter(m, glyph(font, ch, size, (pad + gx, pad + up - base[1]), height, weight))
+        g = glyph(font, ch, size, (pad + gx, pad + up - base[1]), height, weight)
+        angle, rise = next(moves, (0, 0)) if ch != ' ' else (0, 0)
+        g = lean(g, angle, rise * height * S)
+        m = ImageChops.lighter(m, g)
+        if ch != ' ':
+            own.append(g)
     box = m.getbbox()
     if width:
         want = width * S - 2 * outline * S
@@ -126,21 +152,32 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
         m.paste(core, (pad, box[1]))
     cuts = [pad] + [pad + (x1 + x2) // 2 for x1, x2 in GAPS(glyphs, font)] + [m.width - pad]
     m.info['cuts'] = [round(c * (m.width - 2 * pad) / max(1, x) + pad * (1 - (m.width - 2 * pad) / max(1, x))) for c in cuts]
-    top, mid, low, foot, ink = map(rgb, COLOURS[colour])
+    m.info['own'] = own if dance else None                   # leaning letters reach over the cuts: every one keeps its own mask
+    *ramp, ink, side, rim = map(rgb, COLOURS[colour][:7])
+    metal = COLOURS[colour][7]
     a = np.asarray(m).astype(float) / 255
     y0, y1 = pad + up - weight, pad + up + base[3] - base[1] + weight
-    t = np.clip((np.arange(m.height) - y0) / (y1 - y0), 0, 1)[:, None, None]
-    face = np.where(t < .5, top + (mid - top) * t * 2, mid + (low - mid) * (t * 2 - 1)) * np.ones((1, m.width, 1))
-    # foot: the lower edge of every stroke is darker
-    cut = ImageChops.subtract(m, ImageChops.offset(m, 0, -round(height * S * .07)))
-    f = np.asarray(blur(cut, .25)).astype(float)[..., None] / 255 * .85
-    face = face * (1 - f) + foot * f
-    # gloss: a thin soft white band inside the upper left edge
-    inner = shrink(m, height * .055)
-    g = ImageChops.subtract(inner, ImageChops.offset(inner, round(height * S * .03), round(height * S * .055)))
-    g = np.asarray(blur(g, .22)).astype(float)[..., None] / 255
-    g *= np.clip(1.15 - t, .0, 1) * .9
-    face = face * (1 - g) + 255 * g
+    yy, xx = np.mgrid[:m.height, :m.width]
+    # metal: the horizon rises and falls through the letters, the upper half turns into the lower one at once
+    hill = .045 * np.sin(xx / (height * S) * 4.1 + 1.3) + .025 * np.sin(xx / (height * S) * 9.7) if metal else 0
+    t = np.clip((yy - y0) / (y1 - y0) + hill, 0, 1)
+    stops = (0, .52, .57, 1) if metal else (0, .34, .7, 1)
+    face = np.dstack([np.interp(t, stops, [c[i] for c in ramp]) for i in range(3)])
+    soft = lambda mask, r: np.asarray(blur(mask, r)).astype(float)[..., None] / 255
+    # the thick lower edge: the letter is a board seen a little from above
+    front = ImageChops.offset(m, 0, -round(height * S * .065))
+    under = soft(ImageChops.subtract(m, front), .12)
+    face = face * (1 - under) + side * under
+    # a thin light line just inside the edge of the board: strong at the top, weak at the foot
+    core = ImageChops.darker(front, m)
+    line_ = soft(ImageChops.subtract(shrink(core, .35), shrink(core, 1.15)), .16)
+    upward = soft(ImageChops.subtract(core, ImageChops.offset(core, 0, round(height * S * .05))), .3)
+    line_ = line_ * np.clip(.3 + .7 * upward, 0, 1) * (.85 if height > 25 else .7)
+    face = face * (1 - line_) + rim * line_
+    # one soft light on the shoulder of the strokes, in the colour of the letter
+    glow = soft(ImageChops.subtract(shrink(core, height * .05), ImageChops.offset(shrink(core, height * .05), round(height * S * .02), round(height * S * .10))), .55)
+    glow = glow * np.clip(.75 - t[..., None], 0, 1) * .55
+    face = face * (1 - glow) + rim * glow
     out = Image.new('RGBA', m.size, tuple(int(v) for v in ink) + (0,))
     from scipy import ndimage as nd
     edge = grow(m, outline + 1.5)                            # grown further and back: no slits between the letters
@@ -157,7 +194,7 @@ def line(text, height, colour, width=None, outline=OUTLINE, fat=0.045):
 if __name__ == '__main__':
     import sys
     o = Image.new('RGBA', (2600, 1500), (90, 110, 90, 255))
-    for i, (t, h, c) in enumerate((('CHÚA TỂ', 20, 'camvang'), ('LUYỆN NGỤC', 33, 'lua'), ('CHIẾN THẦN', 33, 'vang'), ('BẤT BẠI', 20, 'bacxanh'))):
+    for i, (t, h, c) in enumerate((('CHÚA TỂ', 20, 'tim'), ('LUYỆN NGỤC', 33, 'lua'), ('CHIẾN THẦN', 33, 'vang'), ('BẤT BẠI', 20, 'bacxanh'))):
         p, _ = line(t, h, c)
         print(t, p.width / S, p.height / S)
         o.alpha_composite(p, (20, 20 + i * 350))

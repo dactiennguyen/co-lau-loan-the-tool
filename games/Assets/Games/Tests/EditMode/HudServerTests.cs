@@ -112,6 +112,10 @@ namespace Games.Tests
             Assert.AreEqual(726, s.Titles.Worn);
             Assert.IsTrue(s.Titles.Entries.TrueForAll(e => e.Owned && e.Group == TitleState.ArenaGroup && e.Source == Games.Core.Text.L.T("titles.source.arena")));
 
+            // Danh hiệu của bản làm lại không phải thẻ của Đấu Trường.
+            RemoteWorldSource.ApplyTitle(s, rig.Character.Info, Book(server, 804, (804, server + Day)), device);
+            Assert.AreEqual(Games.Core.Text.L.T("titles.source.card"), s.Titles.Entries.Find(e => e.ItemId == 804).Source);
+
             // Dòng quá hạn trên máy trước khi gói mới của server tới: không hiện.
             RemoteWorldSource.ApplyTitle(s, rig.Character.Info, rig.Character.Titles, device + 7 * Day);
             CollectionAssert.AreEqual(new[] { (726, 23 * Day) }, Rows(s));

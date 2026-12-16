@@ -130,8 +130,8 @@ def build():
             if c == 3 and f >= 3 or a_ < 1:
                 out = [dye[COLOURS[c]][i][0]]
             return out
-        front += big.draw(hit, colours)
-        front += low.draw(lambda i, x: hop(k, 45 + round(abs(x - CX) / 34), (-1, -3, -2, 1, 0)))
+        front += big.draw(stir(k, 1, hit), colours)
+        front += low.draw(stir(k, 7, lambda i, x: hop(k, 45 + round(abs(x - CX) / 34), (-1, -3, -2, 1, 0))))
         if 70 <= k < 81:
             front.append(shine[k - 70])
         if 62 <= k < 71:

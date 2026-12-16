@@ -459,11 +459,6 @@ I	423	5	241	9302	7	1	2	1	0	Thú cưng Slime	Vật phẩm sự kiện	0
 I	424	5	239	9300	7	1	2	1	0	Thú cưng Chồn nhỏ	Vật phẩm sự kiện	0
 I	425	5	240	9301	7	1	2	1	0	Thú cưng Dơi nhỏ	Vật phẩm sự kiện	0
 I	426	5	241	9302	4	1	2	1	0	Ngừng dùng	Vật phẩm sự kiện	0
-I	427	7	210	9260	7	1	2	1	0	Tân binh Anh Hùng	Danh hiệu dành cho tân thủ Anh Hùng Loạn Thế.	0
-I	428	7	211	9261	7	1	2	1	0	Fan Cứng	Danh hiệu dành cho Fan Cứng của fanpage Anh Hùng Loạn Thế.	0
-I	429	7	213	9262	1	1	2	1	0	Streamer	Danh hiệu dành cho streamer của Anh Hùng Loạn Thế (anhhungloanthe.com).	0
-I	430	7	214	9263	1	1	2	1	0	Anh Hùng Loạn Thế	Danh hiệu mang tên game Anh Hùng Loạn Thế.	0
-I	431	7	187	8	1	1	2	1	0	Danh hiệu 'Top 3' (ngừng dùng)	Danh hiệu cũ — ngừng dùng từ V37, không cấp nữa.	0
 I	432	22	192	-1	0	1	2	999	0	Túi vải cấp 1	Sử dụng để mở rộng hành trang thêm 6 ô trống	-1
 I	433	22	193	-1	0	1	2	999	0	Túi vải cấp 2	Sử dụng để mở rộng hành trang thêm 6 ô trống	-1
 I	434	0	46	90200	1	33	0	1	60	Ngừng dùng	Mẫu trang bị cũ trước V3 (Nón Lá 3). Không còn phát cho người chơi.	1
@@ -663,45 +658,10 @@ I	627	5	343	9310	7	1	2	1	0	Thú cưng Linh Điểu	Thú cưng đồng hành, tă
 I	628	5	240	-1	7	1	2	1	0	Thú cưng Thần Ưng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
 I	629	5	241	-1	7	1	2	1	0	Thú cưng Phượng Hoàng	Thú cưng đồng hành, tăng sức tấn công và sinh lực.	0
 I	630	5	344	9311	7	1	2	1	0	Thú cưng Thần Long	Thú cưng đồng hành, tăng sức tấn công, sinh lực và xuyên giáp.	0
-I	631	7	210	-1	7	1	2	1	0	Danh hiệu VIP 1	Danh hiệu dành cho VIP 1.	0
-I	632	7	210	-1	7	1	2	1	0	Danh hiệu VIP 2	Danh hiệu dành cho VIP 2.	0
-I	633	7	210	-1	7	1	2	1	0	Danh hiệu VIP 3	Danh hiệu dành cho VIP 3.	0
-I	634	7	210	-1	7	1	2	1	0	Danh hiệu VIP 4	Danh hiệu dành cho VIP 4.	0
-I	635	7	210	-1	7	1	2	1	0	Danh hiệu VIP 5	Danh hiệu dành cho VIP 5.	0
-I	636	7	210	-1	7	1	2	1	0	Danh hiệu VIP 6	Danh hiệu dành cho VIP 6.	0
-I	637	7	210	-1	7	1	2	1	0	Danh hiệu VIP 7	Danh hiệu dành cho VIP 7.	0
-I	638	7	210	-1	7	1	2	1	0	Danh hiệu VIP 8	Danh hiệu dành cho VIP 8.	0
-I	639	7	210	-1	7	1	2	1	0	Danh hiệu VIP 9	Danh hiệu dành cho VIP 9.	0
-I	640	7	210	-1	7	1	2	1	0	Danh hiệu VIP 10	Danh hiệu dành cho VIP 10.	0
-I	641	7	210	-1	7	1	2	1	0	Danh hiệu mùa Bảo Điển 2	Danh hiệu mùa 2, phần thưởng cấp 30 của Bảo Điển Cao Cấp.	0
 I	642	29	12	-1	0	1	2	999	0	Rương nguyên liệu hiếm	Mở ra nhận ngẫu nhiên một Lông Vũ hoặc Vuốt Quỷ, nguyên liệu hiếm để chế cánh.	-1
 I	643	2	197	400300	1	1	2	1	60	Ngừng dùng		1
 I	644	2	199	80900	1	1	2	1	60	Ngừng dùng		1
 I	645	24	319	-1	0	1	2	999	0	Tẩy Kinh Đan	Đặt lại toàn bộ kỹ năng về cấp 0 và hoàn trả toàn bộ điểm kỹ năng đã cộng.	-1
-I	646	7	246	9264	0	1	2	1	0	Bá Chủ Hồng Giang	Danh hiệu dành cho Chủ soái sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	647	7	247	9265	0	1	2	1	0	Bá Chủ Cửu Phong	Danh hiệu dành cho Chủ soái sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	648	7	248	9266	0	1	2	1	0	Bá Chủ Lạc Cốc	Danh hiệu dành cho Chủ soái sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	649	7	249	9267	0	1	2	1	0	Bá Chủ Bạch Nham	Danh hiệu dành cho Chủ soái sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	650	7	250	9268	0	1	2	1	0	Bá Chủ Phong Nguyên	Danh hiệu dành cho Chủ soái sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	651	7	251	9269	0	1	2	1	0	Bá Chủ Tiên Cốc	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	652	7	252	9270	0	1	2	1	0	Bá Chủ Tam Khê	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	653	7	253	9271	0	1	2	1	0	Bá Chủ Huyền Hồ	Danh hiệu dành cho Chủ soái sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	654	7	254	9272	0	1	2	1	0	Bá Chủ Nguyệt Đàm	Danh hiệu dành cho Chủ soái sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	655	7	255	9273	0	1	2	1	0	Bá Chủ Tân Trạch	Danh hiệu dành cho Chủ soái sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	656	7	256	9274	0	1	2	1	0	Bá Chủ Lam Lĩnh	Danh hiệu dành cho Chủ soái sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	657	7	257	9275	0	1	2	1	0	Bá Chủ Cổ Phong	Danh hiệu dành cho Chủ soái sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	658	7	258	9276	0	1	2	1	0	Hào Kiệt Hồng Giang	Danh hiệu dành cho thành viên sứ quân giữ châu Hồng Giang trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	659	7	259	9277	0	1	2	1	0	Hào Kiệt Cửu Phong	Danh hiệu dành cho thành viên sứ quân giữ châu Cửu Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	660	7	260	9278	0	1	2	1	0	Hào Kiệt Lạc Cốc	Danh hiệu dành cho thành viên sứ quân giữ châu Lạc Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	661	7	261	9279	0	1	2	1	0	Hào Kiệt Bạch Nham	Danh hiệu dành cho thành viên sứ quân giữ châu Bạch Nham trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	662	7	262	9280	0	1	2	1	0	Hào Kiệt Phong Nguyên	Danh hiệu dành cho thành viên sứ quân giữ châu Phong Nguyên trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	663	7	263	9281	0	1	2	1	0	Hào Kiệt Tiên Cốc	Danh hiệu dành cho thành viên sứ quân giữ châu Tiên Cốc trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	664	7	264	9282	0	1	2	1	0	Hào Kiệt Tam Khê	Danh hiệu dành cho thành viên sứ quân giữ châu Tam Khê trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	665	7	265	9283	0	1	2	1	0	Hào Kiệt Huyền Hồ	Danh hiệu dành cho thành viên sứ quân giữ châu Huyền Hồ trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	666	7	266	9284	0	1	2	1	0	Hào Kiệt Nguyệt Đàm	Danh hiệu dành cho thành viên sứ quân giữ châu Nguyệt Đàm trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	667	7	267	9285	0	1	2	1	0	Hào Kiệt Tân Trạch	Danh hiệu dành cho thành viên sứ quân giữ châu Tân Trạch trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	668	7	268	9286	0	1	2	1	0	Hào Kiệt Lam Lĩnh	Danh hiệu dành cho thành viên sứ quân giữ châu Lam Lĩnh trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
-I	669	7	269	9287	0	1	2	1	0	Hào Kiệt Cổ Phong	Danh hiệu dành cho thành viên sứ quân giữ châu Cổ Phong trong Tranh hùng 12 châu. Hạn 7 ngày, phát lại mỗi tuần còn giữ châu.	0
 I	670	8	270	-1	1	1	0	1	60	Giày Hào Kiệt		1
 I	671	8	271	-1	1	1	0	1	60	Giày Chiến		1
 I	672	8	272	-1	1	1	1	1	60	Giày Lụa		1
@@ -755,10 +715,10 @@ I	719	22	318	-1	0	1	2	99	0	Định Linh Phù	Giữ lại dòng Khai Linh khi T�
 I	720	29	325	-1	0	51	2	99	0	Lam Thiết Bảo Rương	Mở ra ngẫu nhiên 1 trang bị +12 đúng hệ, đúng giới. Cấp 51 đến 100 ra trang bị cấp 51, từ cấp 101 ra trang bị cấp 101. 	-1
 I	721	29	326	-1	0	101	2	99	0	Tử Kim Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 101 +14 đúng hệ, đúng giới.	-1
 I	722	29	327	-1	0	101	2	99	0	Xích Long Bảo Rương	Mở ra ngẫu nhiên 1 trang bị cấp 101 +16 đúng hệ, đúng giới.	-1
-I	723	7	332	9288	0	1	2	1	0	Vô địch Đấu trường	Danh hiệu dành cho người đạt hạng 1 Đấu trường trong tuần. Hạn 7 ngày.	0
-I	724	7	333	9289	0	1	2	1	0	Á quân Đấu trường	Danh hiệu dành cho người đạt hạng 2 Đấu trường trong tuần. Hạn 7 ngày.	0
-I	725	7	334	9290	0	1	2	1	0	Hạng ba Đấu trường	Danh hiệu dành cho người đạt hạng 3 Đấu trường trong tuần. Hạn 7 ngày.	0
-I	726	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài	Danh hiệu đổi ở Cửa hàng Lôi Đài. Hạn 30 ngày kể từ lúc mua.	0
+I	723	7	428	9412	0	1	2	1	0	Đấu Trường Vô Song	Danh hiệu dành cho người đạt hạng 1 Đấu Trường trong tuần. Hạn 7 ngày.	0
+I	724	7	429	9413	0	1	2	1	0	Đấu Trường Á Quân	Danh hiệu dành cho người đạt hạng 2 Đấu Trường trong tuần. Hạn 7 ngày.	0
+I	725	7	430	9414	0	1	2	1	0	Đấu Trường Quý Quân	Danh hiệu dành cho người đạt hạng 3 Đấu Trường trong tuần. Hạn 7 ngày.	0
+I	726	7	431	9415	0	1	2	1	0	Dũng Sĩ Lôi Đài	Danh hiệu đổi ở Cửa hàng Lôi Đài. Dùng thẻ thì đeo 30 ngày.	0
 I	727	23	336	-1	0	1	2	99	0	Bùa Tự Động 1 giờ	Hỗ trợ tự động đánh quái. Dùng để cộng 1 giờ tự động đánh quái, cộng dồn không giới hạn. Giờ chỉ trôi khi đang bật tự động.	-1
 I	728	23	337	-1	0	1	2	99	0	Bùa Tự Động 8 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.	-1
 I	729	23	338	-1	0	1	2	99	0	Bùa Tự Động 24 giờ	Hỗ trợ tự động đánh quái. Đã ngừng dùng, thay bằng Bùa Tự Động 1 giờ.	-1
@@ -769,7 +729,7 @@ I	733	5	345	9312	7	1	2	1	0	Thú cưng Kim Thiềm	Thú cưng đồng hành, tăn
 I	734	4	341	130200	7	51	2	1	300	Cánh Phượng Hoàng		5
 I	735	4	342	130300	7	51	2	1	300	Cánh Thanh Long		5
 I	736	4	346	130400	7	51	2	1	300	Cánh Tinh Hà		5
-I	737	7	335	9291	0	1	2	1	0	Võ sĩ Lôi Đài (7 ngày)	Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Võ sĩ Lôi Đài 7 ngày.	0
+I	737	7	431	9415	0	1	2	1	0	Dũng Sĩ Lôi Đài (7 ngày)	Thưởng tuần hạng 4–10 Đấu Trường xếp hạng. Dùng để đeo danh hiệu Dũng Sĩ Lôi Đài 7 ngày.	0
 I	738	2	347	89400	1	151	2	1	300	Phán Quan Bút		5
 I	739	2	348	89500	1	151	2	1	300	Bảo Liên Đăng		5
 I	740	2	349	89600	1	151	2	1	300	Nhật Nguyệt Luân		5
@@ -836,3 +796,15 @@ I	800	6	412	140800	0	1	2	1	0	Ninja Ảnh Sát	Mặc vào ô Cải trang để th
 I	801	6	413	140900	0	1	2	1	0	Lãng Khách Samurai	Mặc vào ô Cải trang để thay hình nhân vật và cộng chỉ số. Nâng cấp được ở Pháp sư.	0
 I	802	29	414	-1	0	1	2	999	0	Rương Cải Trang	Mở ra ngẫu nhiên 1 bộ cải trang, dùng có hạn hoặc vĩnh viễn.	-1
 I	803	29	415	-1	0	1	2	999	0	Rương Thiên Diện	Mở ra ngẫu nhiên 1 bộ cải trang quý, dùng lâu hơn hoặc vĩnh viễn.	-1
+I	804	7	416	9400	0	1	2	1	0	Chúa Tể Luyện Ngục	Danh hiệu dành cho kẻ làm chủ Luyện Ngục.	0
+I	805	7	417	9401	0	1	2	1	0	Chiến Thần Bất Bại	Danh hiệu dành cho người trăm trận không thua.	0
+I	806	7	418	9402	0	1	2	1	0	Diệt Quỷ Sư	Danh hiệu dành cho người diệt quỷ ở Luyện Ngục.	0
+I	807	7	419	9403	0	1	2	1	0	Độc Cô Cầu Bại	Danh hiệu dành cho cao thủ một mình một kiếm, cầu một lần thua.	0
+I	808	7	420	9404	0	1	2	1	0	Đại Gia Anh Hùng	Danh hiệu dành cho bậc hào phóng của Anh Hùng Loạn Thế.	0
+I	809	7	421	9405	0	1	2	1	0	Phú Khả Địch Quốc	Danh hiệu dành cho người giàu sánh ngang một nước.	0
+I	810	7	422	9406	0	1	2	1	0	Phục Hổ Anh Hùng	Danh hiệu dành cho người hàng phục Bạch Hổ.	0
+I	811	7	423	9407	0	1	2	1	0	Thợ Săn Ma Thú	Danh hiệu dành cho người săn hạ muôn loài ma thú.	0
+I	812	7	424	9408	0	1	2	1	0	Nhất Thống Giang Sơn	Danh hiệu dành cho người thu cả giang sơn về một mối.	0
+I	813	7	425	9409	0	1	2	1	0	Minh Chủ Võ Lâm	Danh hiệu dành cho người được cả võ lâm tôn làm minh chủ.	0
+I	814	7	426	9410	0	1	2	1	0	Thần Rèn	Danh hiệu dành cho bậc thầy rèn trang bị.	0
+I	815	7	427	9411	0	1	2	1	0	Thiên Công Bảo Khí	Danh hiệu dành cho người chế tạo bảo khí trời ban.	0

@@ -44,15 +44,6 @@ DROPS_END = '# ---- Bảng đồ rơi: hết ----'
 GEAR_BEGIN = '# ---- Chỉ số riêng từng món: sinh bằng tools/items-from-data.py, đừng sửa tay. Bắt đầu ----'
 GEAR_END = '# ---- Chỉ số riêng từng món: hết ----'
 
-# Bản làm lại đổi tên game "Cờ Lau Loạn Thế" thành "Anh Hùng Loạn Thế" (người dùng chọn 02/12): tên danh hiệu mang tên
-# game đổi theo; data/items.json giữ tên gốc. Ảnh động của danh hiệu (9260, 9263) vẫn vẽ chữ "Cờ Lau".
-RENAME = {427: 'Tân binh Anh Hùng', 430: 'Anh Hùng Loạn Thế'}
-
-
-def item_name(gid, it):
-    return RENAME.get(gid, it['name'])
-
-
 SLOT = {0: 'hat', 1: 'armor', 2: 'weapon', 3: 'ring', 8: 'shoes', 9: 'necklace'}
 STAT = {1: 'power', 2: 'inner', 3: 'agility', 4: 'vitality', 5: 'attack', 6: 'defense', 7: 'evasion', 8: 'crit',
         9: 'hp'}
@@ -159,10 +150,10 @@ def items_block(game, have, obs) -> str:
                 parts.append(f'hammers = {it["g"]}')
             if it['gender'] in (0, 1):
                 parts.append(f'gender = {it["gender"]}')
-            out += [f'# {note}', '[[item]]', f'id = {sid(gid)}', f'name = {s(item_name(gid, it))}',
+            out += [f'# {note}', '[[item]]', f'id = {sid(gid)}', f'name = {s(it["name"])}',
                     'equip = { ' + ', '.join(parts) + ' }', '']
         else:
-            out += ['[[item]]', f'id = {sid(gid)}', f'name = {s(item_name(gid, it))}']
+            out += ['[[item]]', f'id = {sid(gid)}', f'name = {s(it["name"])}']
             if it['stack'] != 1:
                 out.append(f'stack = {it["stack"]}')
             out.append('')

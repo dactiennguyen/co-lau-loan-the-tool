@@ -868,6 +868,59 @@ fn the_smith_refuses_pets() {
     assert_eq!(quote_split(&cat, &p, 0).text, no);
 }
 
+/// Nhẫn Luyện Ngục (mọi tầng) không cường hoá: Nâng cấp và đích Chuyển hoá từ chối, không mất gì. Nhẫn đã +N từ trước vẫn
+/// Tách đá và làm nguồn Chuyển hoá được (chủ game đặt 16/12, docs/rules/smith.md#nâng-cấp).
+#[test]
+fn luyen_nguc_rings_are_not_upgraded_but_give_back_what_they_have() {
+    let cat = Catalog::builtin();
+    let no = refused(E::NotSuitable);
+    for &ring in &cat.smith.ring_tiers {
+        let mut p = player(&cat);
+        put(&mut p, 0, ring, 1, 0, false);
+        put(&mut p, 1, stone(1), 9, 0, true);
+        put(&mut p, 2, 306, 1, 1, false); // Nhẫn Trơn +1
+        put(&mut p, 3, 616, 1, 0, false); // Chuyển hoá sơ cấp
+        for careful in [false, true] {
+            let up = UpgradeRequest {
+                careful,
+                item: 0,
+                charm: None,
+                stones: vec![(1, 6)],
+            };
+            let before = p.clone();
+            assert_eq!(quote_upgrade(&cat, &p, &up).text, no, "{ring}");
+            assert_eq!(
+                upgrade(&cat, &mut p, &up, 0, &mut Outcome::default()).unwrap_err(),
+                err(E::NotSuitable)
+            );
+            assert_eq!(p.bag, before.bag);
+        }
+        assert!(crate::gear::upgrade_preview(&cat, &p, 0).is_none());
+        let onto_ring = TransmuteRequest {
+            source: 2,
+            target: 0,
+            item: 3,
+        };
+        assert_eq!(quote_transmute(&cat, &p, &onto_ring).text, no, "{ring}");
+
+        put(&mut p, 0, ring, 1, 4, true);
+        assert!(quote_split(&cat, &p, 0).ready, "{ring}: lấy lại đá");
+        split(&cat, &mut p, 0, &mut Outcome::default()).unwrap();
+        assert_eq!(items::at(&p.bag, 0).unwrap().plus, 0);
+    }
+    // Nguồn là nhẫn Luyện Ngục +4, đích Anh Hùng Nhẫn.
+    let mut p = player(&cat);
+    put(&mut p, 0, 375, 1, 4, true);
+    put(&mut p, 1, 357, 1, 0, false);
+    put(&mut p, 2, 616, 1, 0, false);
+    let from_ring = TransmuteRequest {
+        source: 0,
+        target: 1,
+        item: 2,
+    };
+    assert!(quote_transmute(&cat, &p, &from_ring).ready);
+}
+
 /// Cải trang đập như cánh, trần +8, cột riêng của nó khi đặt (docs/rules/items.md#cải-trang); giữ hạn dùng.
 #[test]
 fn costumes_upgrade_like_wings_up_to_plus_8() {

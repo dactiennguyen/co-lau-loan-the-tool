@@ -123,7 +123,7 @@ namespace Games.Dev
             return pet.Model.Animator.Mode == mode ? t : -1;
         }
 
-        public static void SetPlayers(int count, bool titles = false, bool costumes = false)
+        public static void SetPlayers(int count, int titles = 0, bool costumes = false)
         {
             MockPlayers.Count = count;
             MockPlayers.Titles = titles;

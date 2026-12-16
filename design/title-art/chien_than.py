@@ -85,10 +85,10 @@ def build():
     tips = [g.put(twinkle(q), 0, 0) for q in (12, 22, 28, 20, 10)]
     tw = [g.put(twinkle(z), CX, top + 24) for z in (9, 15, 20)]
 
-    big = g.word('CHIẾN THẦN', 32, 'vang', 150, 152)
-    small = g.word('BẤT BẠI', 21, 'bacxanh', 150, 183)
-    shine, shine2 = big.sweep(13), small.sweep(8, 20)
-    white = [big.letters('nong', (.8, .45))]
+    big = Hopping(g.word('CHIẾN THẦN', 32, 'vang', 150, 152))
+    small = Hopping(g.word('BẤT BẠI', 21, 'bacxanh', 150, 183))
+    shine, shine2 = big.word.sweep(13), small.word.sweep(8, 20)
+    white = [big.word.letters('nong', (.8, .45))]
 
     for k in range(N):
         back, mid, front = [], [], []
@@ -112,7 +112,7 @@ def build():
         back += [(q, sg * ux * pull, uy * pull + shake) for q, sg in zip(spears, (1, -1))]
         # helmet, wings, plume
         sway = math.sin(2 * math.pi * k / 32)
-        shape, lift, angle, tip, light = 'rest', 0, 2.4 * sway, 2.2 * math.sin(2 * math.pi * (k - 4) / 32), 1 if 8 <= k % 32 < 24 else 0
+        shape, lift, angle, tip, light = 'rest', 0, 6 * sway, 5 * math.sin(2 * math.pi * (k - 4) / 32), 1 if 8 <= k % 32 < 24 else 0
         if 28 <= k < 39:
             e = min(1, (k - 27) / 7)
             shape, lift, angle, tip, light = 'low' if k > 30 else 'rest', 1 if k > 30 else 0, angle * (1 - e) - 10 * e, tip * (1 - e), 1 if k < 32 else 2
@@ -132,15 +132,18 @@ def build():
         # words: they drop with the blow
         d1 = {39: 3, 40: 2, 41: -2, 42: -1, 43: 1}.get(k, 0)
         d2 = {40: 3, 41: 2, 42: -2, 43: -1, 44: 1}.get(k, 0)
-        front.append((big.base, 0, d1))
+        front += big.draw(stir(k, 1, lambda i, x: d1))
         if k in (39, 40, 41):
             lv = 0 if k < 41 else 1
             front += [(q[lv], 0, d1) for _, q in white[0]]
         if 43 <= k < 56:
             front.append((shine[k - 43], 0, d1))
-        front.append((small.base, 0, d2))
+        front += small.draw(stir(k, 7, lambda i, x: d2))
         if 50 <= k < 58:
             front.append(shine2[k - 50])
+        for sg, s0 in ((-1, 3), (1, 15)):                    # a small glint on one point, then on the other
+            if 0 <= k - s0 < 5:
+                mid.append((tips[(0, 1, 3, 4, 4)[k - s0]], CX + sg * (36 + ux * 55), 70 + uy * 55))
         if 39 <= k < 44:                                     # glint on both spear points
             at = 138 / 2 - 14 + pull
             mid += [(tips[k - 39], CX + sg * (36 + ux * at), 70 + uy * at + shake) for sg in (1, -1)]

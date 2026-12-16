@@ -435,6 +435,12 @@ fn gear_at<'a>(
         .ok_or_else(|| SmithError::NotSuitable.into())
 }
 
+/// Món cường hoá lên được (Nâng cấp, đích của Chuyển hoá): không phải nhẫn Luyện Ngục, chỉ để vào tầng và ghép lên tầng
+/// (chủ game đặt 16/12). Nhẫn lỡ có +N từ trước vẫn Tách đá, làm nguồn Chuyển hoá được để lấy lại phần đã nâng.
+pub fn upgradable(cat: &Catalog, item_id: u32) -> bool {
+    crate::luyen_nguc::ring_tier(cat, item_id).is_none()
+}
+
 fn equip_level(def: &ItemDef) -> u16 {
     def.equip.as_ref().map_or(0, |e| e.level)
 }
@@ -592,7 +598,7 @@ pub fn plan_upgrade(
     near_smith(cat, p)?;
     let (item, def) = gear_at(cat, p, r.item)?;
     // Cải trang hết hạn không mặc lại được: nâng chỉ phí đá. Tách đá để lấy lại đá thì được.
-    if item.term.ended() {
+    if item.term.ended() || !upgradable(cat, item.item_id) {
         return Err(SmithError::NotSuitable.into());
     }
     let cap = item_plus_cap(cat, def, p.character.level);
@@ -1018,6 +1024,9 @@ pub fn plan_transmute(
     let (dst, dst_def) = gear_at(cat, p, r.target).map_err(|_| SmithError::NeedTransmute)?;
     if src.plus == 0 || dst.plus != 0 || dst.term.ended() {
         return Err(SmithError::NeedTransmute.into());
+    }
+    if !upgradable(cat, dst.item_id) {
+        return Err(SmithError::NotSuitable.into());
     }
     if equip_slot(src_def) != equip_slot(dst_def) {
         return Err(SmithError::TransmuteSameKind.into());

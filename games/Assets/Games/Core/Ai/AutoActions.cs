@@ -227,7 +227,7 @@ namespace Games.Core.Ai
 
         /// <summary>
         /// best_action của battle_actions.rs: nước đổi chỗ tốt nhất, mỗi kỹ năng đủ nội lực, mỗi bình; tốt nhất trước (sắp ổn định: bằng
-        /// điểm thì nước đổi chỗ, rồi kỹ năng theo thứ tự, rồi bình). <paramref name="buffs"/>: số lượt của mình còn lại của các kỹ năng
+        /// điểm thì nước đổi chỗ, rồi kỹ năng theo thứ tự, rồi bình). <paramref name="buffs"/>: số nước còn lại (như máy chủ đếm) của các kỹ năng
         /// tăng chỉ số đã dùng (theo <see cref="BuffStat"/>), chưa hết thì không dùng lại.
         /// </summary>
         public static List<ScoredAction> Best(Board b, in AiSide me, in AiSide mob, AiStrategy s, IReadOnlyList<SkillEffect> skills,
@@ -344,9 +344,14 @@ namespace Games.Core.Ai
             bool full = me.Full;
             double charge = e.Cost * costPerMana;
             AiStrategy flat = s.Flat();
+            // Hiệu lực đếm nước của cả hai bên; trận tính giờ chỉ có mình đi nên được trọn số nước.
+            int moving = s.Timed ? 1 : AutoAiSpec.SidesMoving;
             if (e.Kind == SkillKind.Buff || e.Kind == SkillKind.Sap)
             {
-                double turns = e.BuffTurns / 2.0, swordsOff = e.BuffAmount / 3.0, v = 0;
+                // Nội lực của chưởng phụ trợ lấy từ phần đang để dành cho chưởng đánh (ManaPlan): luôn tính đủ giá, kể cả khi chưởng khác
+                // được miễn (trận tính giờ, còn bình nội lực), không thì nó cứ ăn mất và chưởng đánh không bao giờ đủ.
+                charge = e.Cost * perMana;
+                double turns = (double)e.BuffTurns / moving, swordsOff = e.BuffAmount / 3.0, v = 0;
                 if (e.Buff == BuffStat.Attack) v = swordsOff * AiActions.OwnSwords * turns * (full ? AutoAiSpec.FullFactor : 1);
                 else if (e.Buff == BuffStat.Defense) v = swordsOff * AiActions.MobSwords * turns;
                 // Triệt tiêu X% là trừ X% nội lực TỐI ĐA (không dưới 0): game gốc cấp 1 trừ đúng 23 ở cả 32 lần, server làm theo
@@ -388,7 +393,7 @@ namespace Games.Core.Ai
                 double mana = Math.Min(Math.Max(0, me.ManaMax - (me.Mana - e.Cost)), o.Count(Piece.YinYang) * me.YinYang);
                 double power = full ? 0 : Math.Min(Math.Max(0, me.PowerMax - me.Power), o.Count(Piece.Peach) * me.Peach);
                 double v = damage + healed + mana * perMana + (me.PowerMax > 0 ? power / me.PowerMax * AutoAiSpec.PowerSwords * me.Sword : 0) - charge;
-                if (e.WeakenChance > 0) v += e.WeakenChance * e.WeakenAmount / 3.0 * AiActions.OwnSwords * e.WeakenTurns / 2.0;
+                if (e.WeakenChance > 0) v += e.WeakenChance * e.WeakenAmount / 3.0 * AiActions.OwnSwords * e.WeakenTurns / moving;
                 AiSide meAfter = me;
                 meAfter.Hp = me.Hp + healed;
                 meAfter.Mana = me.Mana - e.Cost + mana;
@@ -417,7 +422,8 @@ namespace Games.Core.Ai
             meAfter.Mana = me.Mana - e.Cost;
             AiSide mobAfter = mob;
             mobAfter.Hp = mob.Hp - hit;
-            double next = (s.Timed ? s.Lookahead : 1) * AutoAi.BestNext(t, meAfter, mobAfter, flat);
+            double next = s.Timed && s.Lookahead > 0 ? s.Lookahead * AutoAi.BestNextTwo(t, meAfter, mobAfter, flat)
+                : s.Timed ? 0 : AutoAi.BestNext(t, meAfter, mobAfter, flat);
             // Đi tiếp được thì quái vẫn đáp sau nước kế (như AutoAi.Rest).
             return v + keep * next - (s.Keeps ? 0 : s.Reply * AutoAi.AnswerValue(t, mobAfter, meAfter, s));
         }

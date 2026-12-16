@@ -11,7 +11,7 @@ Số đo của game gốc: [20-dau-truong](../app/events/20-dau-truong.md) (phi�
 | Cộng/trừ điểm | Elo K = 20 (project đặt). 6 trận DT5 khớp khi đoán điểm đối thủ; gói cấu hình `0x64` có số 20. Phiên 07/12 đo thêm để kiểm |
 | Đợt 1 | Lõi + thưởng ngày: báo danh, hàng chờ, ghép, trận, điểm, BXH 4 tab, tab "Đấu" trên bảng nhiệm vụ, thẻ VS, thư thưởng ngày, tin chạy đóng phiên |
 | Đợt 2 | Thưởng tuần (top 10, luật 2k người), cửa hàng Lôi Đài (tiền là vật phẩm 716, giới hạn tuần) |
-| Đợt 3 (08/12) | Thẻ danh hiệu (723–726, 737 cho hạng 4–10), Võ sĩ Lôi Đài (726) ở cửa hàng, danh vọng ngày/tuần, danh hiệu trên đầu và dòng 3 hộp VS (giao thức 13; [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)) |
+| Đợt 3 (08/12) | Thẻ danh hiệu (723–726, 737 cho hạng 4–10), Võ sĩ Lôi Đài (726, từ 16/12 là Dũng Sĩ Lôi Đài) ở cửa hàng, danh vọng ngày/tuần, danh hiệu trên đầu và dòng 3 hộp VS (giao thức 13; [arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)) |
 | Cách làm | Worktree dưới `.claude/worktrees/`, merge vào main sau khi phiên đổi luật tên nhân vật commit |
 
 ## Luật đợt 1

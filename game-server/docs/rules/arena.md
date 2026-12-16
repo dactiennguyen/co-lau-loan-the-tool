@@ -15,7 +15,7 @@ thưởng ngày; mục "Khiêu chiến tự do" có trong bản của nhánh ch�
 đủ]**; "project đặt" là luật riêng của server này.
 
 Có từ đợt 2 (07/12): [Cửa hàng Lôi Đài](#cửa-hàng-lôi-đài), [Thưởng tuần](#thưởng-tuần); từ đợt 3 (08/12, giao thức 13):
-[Danh hiệu](#danh-hiệu) (Võ sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), [Danh vọng](#danh-vọng). Kế hoạch:
+[Danh hiệu](#danh-hiệu) (Dũng Sĩ Lôi Đài 726, thẻ 7 ngày của thưởng tuần), [Danh vọng](#danh-vọng). Kế hoạch:
 [arena-ranked-plan](../../../docs/remake/arena-ranked-plan.md).
 
 ## Map và NPC
@@ -210,7 +210,7 @@ vào nhân vật)" ([Danh vọng](#danh-vọng)). Server không chạy lúc đó
 | Lệnh bài | 40 / 30 / 20 / 15 / 10 [Thưởng] | như vậy, món khoá [project đặt: khoá như thư thưởng ngày] |
 | Kim Thạch, Huyết Thạch, trứng | "Hạng 1 đến 3 còn có Kim Thạch (từ bậc 51-100 thêm Huyết Thạch), hạng 1 thêm trứng" [Thưởng], số lượng chưa đo | Kim Thạch (9) hạng 1 / 2 / 3: 3 / 2 / 1; Huyết Thạch (10) cùng số từ bậc 51-100; trứng Thần Ưng (5) × 1 cho hạng 1 mọi bậc; đều khoá [project đặt] |
 | Danh vọng | hạng 1 / 2 / 3 / 4-5 / 6-10: 100 / 60 / 40 / 30 / 20 [Thưởng] | `fame` của mốc, như vậy; cộng thẳng vào nhân vật khi thư vào hòm, thư thêm dòng "Danh vọng +N (đã cộng vào nhân vật)" ([Danh vọng](#danh-vọng)) |
-| Thẻ danh hiệu 7 ngày | "Top 10 có thẻ danh hiệu Đấu trường 7 ngày" [Thưởng]; bảng vật phẩm chỉ có thẻ hạng 1–3: 723 Vô địch, 724 Á quân, 725 Hạng ba Đấu trường [Mô tả game] | 723 / 724 / 725 cho hạng 1 / 2 / 3; hạng 4–10: thẻ 737 "Võ sĩ Lôi Đài (7 ngày)" (đeo danh hiệu 726 7 ngày) [project đặt: game gốc không có thẻ hạng 4–10]. Thẻ là một dòng ở cuối `items` của mốc, vào thư như món thường, khoá ([Danh hiệu](#danh-hiệu)) |
+| Thẻ danh hiệu 7 ngày | "Top 10 có thẻ danh hiệu Đấu trường 7 ngày" [Thưởng]; bảng vật phẩm chỉ có thẻ hạng 1–3: 723 Vô địch, 724 Á quân, 725 Hạng ba Đấu trường [Mô tả game] | 723 Đấu Trường Vô Song / 724 Đấu Trường Á Quân / 725 Đấu Trường Quý Quân cho hạng 1 / 2 / 3; hạng 4–10: thẻ 737 "Dũng Sĩ Lôi Đài (7 ngày)" (đeo danh hiệu 726 7 ngày) [project đặt: game gốc không có thẻ hạng 4–10]. Thẻ là một dòng ở cuối `items` của mốc, vào thư như món thường, khoá ([Danh hiệu](#danh-hiệu)) |
 | Thư | [Chưa đo] | một thư "Thưởng tuần Đấu trường" từ "Hệ Thống": "Bạn đứng hạng K bậc 30-50 Đấu trường tuần qua", khi Xu thành Xu khóa thêm ". Bậc chưa có đủ N người được xếp hạng nên phần Xu nhận bằng Xu khóa" [project đặt] |
 | Một lần | — | khoá thư `arena:weekly:<tuần>` (một thư mỗi người mỗi tuần, cả khi đổi bậc) và dấu tuần đã trả `arena_weeks_paid` (migration 0054): trả xong mọi thư thì ghi dấu; trả bù, tuần hết hay đóng phiên lại thấy dấu thì bỏ qua, không tính hạng lại từ điểm đã bị tuần mới ghi đè. Admin **thêm** phiên sau khi tuần đã trả (thêm Chủ nhật sau phiên thứ Bảy): trận của phiên đó vẫn tính điểm, Elo, thưởng ngày như thường, nhưng thưởng tuần đã chốt, không trả lại hay trả thêm [project đặt] |
 | Trả bù, thử lại | — | như thưởng ngày: nhịp đầu sau khi server lên xét các phiên đóng trong 7 ngày (`recent_closed`), phiên cuối tuần nào chưa có dấu thì trả; lỗi database (đọc điểm, gửi thư) thì `RankedState::unpaid_weeks` thử lại sau `RETRY_MS`, bỏ khi phiên đã đóng quá `CATCH_UP_DAYS` [project đặt]. Dòng điểm tuần bị tuần mới ghi đè khi người đó đánh trận đầu tuần sau, nên trả bù sau thứ Hai có thể thiếu người đã đánh tuần mới |
@@ -255,14 +255,14 @@ Thương nhân Lôi Đài (169) dòng 0, `[[shop]] id = 14` của world.toml; lu
 | Băng Tâm (21) | 10 | 10 | 1000000004 |
 | Bình Huyết Linh (Rỗng) (16) | 20 | 3 | 1000000005 |
 | Tăng Kinh Nghiệm (7) | 36 | 1 | 1000000008 |
-| Võ sĩ Lôi Đài (726) | 30 | 1 | 1000000011 |
+| Dũng Sĩ Lôi Đài (726; game gốc Võ sĩ Lôi Đài) | 30 | 1 | 1000000011 |
 
 Deploy: bản sửa màn Cửa hàng của admin (`PUT /config/shops`, lưu trong database) **thay cả danh sách** `[[shop]]`
 (`tuning::Override::Shops`), nên server production đã có bản sửa đó thì không thấy cửa hàng 14 mới của world.toml: mở màn Cửa
 hàng, xoá bản sửa (về mặc định) rồi sửa lại, hay thêm cửa hàng 14 vào bản sửa. Không tự gộp cửa hàng world.toml vào bản sửa:
 cửa hàng admin đã xoá sẽ hiện lại.
 
-Giá, giới hạn, ô [Đo DT1, DS1]; Võ sĩ Lôi Đài (726): 30 Lệnh bài, 1 mỗi tuần [Đo DT1, DS1], ô 1000000011 [project đặt: số ô của
+Giá, giới hạn, ô [Đo DT1, DS1]; danh hiệu 726: 30 Lệnh bài, 1 mỗi tuần [Đo DT1, DS1], ô 1000000011 [project đặt: số ô của
 game gốc chưa đo], bán từ 08/12 ([Danh hiệu](#danh-hiệu)). Mã cửa hàng 14 [project đặt] (game gốc 0, trùng Vũ khí [Xu]). Mua: Lệnh bài khoá trừ trước, món mua về khoá, trả túi → Shop mới → "Đã mua Đá cấp 5" [Đo
 DS1]; hết lượt "Đã hết lượt mua tuần này" [Code 1.2.0]; lượt về đầy 0 giờ thứ Hai [project đặt; game gốc "sáng thứ Hai"].
 
@@ -284,7 +284,7 @@ hết hạn báo ngay). Luật thuần `crates/core/src/titles/` (`TitleCard`, `
 
 | Luật | Game gốc | Server |
 |---|---|---|
-| Thẻ | 723 Vô địch Đấu trường, 724 Á quân, 725 Hạng ba (thưởng tuần hạng 1–3, "Hạn 7 ngày"), 726 Võ sĩ Lôi Đài (Cửa hàng Lôi Đài, "Hạn 30 ngày kể từ lúc mua"); loại 7, hình `vfx/battle/9288…9291` [Mô tả game, bảng `it1`] | `[[arena.titles]]`: `item` (món dùng) → `title` (mã danh hiệu = mã vật phẩm danh hiệu) trong `days` ngày: 723→723, 724→724, 725→725 7 ngày; 726→726 30 ngày; 737→726 7 ngày (thẻ hạng 4–10 thưởng tuần) [project đặt: 737] |
+| Thẻ | 723 Vô địch Đấu trường, 724 Á quân, 725 Hạng ba (thưởng tuần hạng 1–3, "Hạn 7 ngày"), 726 Võ sĩ Lôi Đài (Cửa hàng Lôi Đài, "Hạn 30 ngày kể từ lúc mua"); loại 7, hình `vfx/battle/9288…9291` [Mô tả game, bảng `it1`] | `[[arena.titles]]`: `item` (món dùng) → `title` (mã danh hiệu = mã vật phẩm danh hiệu) trong `days` ngày: 723→723, 724→724, 725→725 7 ngày; 726→726 30 ngày; 737→726 7 ngày (thẻ hạng 4–10 thưởng tuần) [project đặt: 737]; 12 thẻ 804–815 → chính nó 30 ngày, chưa có nguồn phát. Từ 16/12 mọi danh hiệu là của bản làm lại: 723 Đấu Trường Vô Song, 724 Đấu Trường Á Quân, 725 Đấu Trường Quý Quân, 726 Dũng Sĩ Lôi Đài, mã giữ như game gốc ([title-art.md](../../../docs/remake/title-art.md#8-gắn-vào-game)) [chủ game] |
 | Dùng thẻ | [Chưa đo] | UseItem như món dùng được: thẻ mất 1, danh hiệu **vào Sổ danh hiệu và được đeo ngay**, báo "Đã dùng <thẻ>: đeo danh hiệu <tên>, còn N ngày" (N làm tròn lên); server gửi Notice, CharacterInfo, BagSlots, Titles [project đặt] |
 | Hạn | 726: "kể từ lúc mua" [Mô tả game] | **từ lúc dùng thẻ** [project đặt, chủ game 08/12: "dùng thì có danh hiệu 30 ngày"]; thẻ trong túi không hết hạn |
 | Sổ đã có danh hiệu đó, còn hạn | [Chưa đo] | cộng thêm `days` ngày vào hạn còn lại, dù đang đeo hay không; dòng đã quá hạn thì tính lại từ lúc dùng [project đặt] |
@@ -329,9 +329,9 @@ Khiêu chiến), `handlers/titles.rs`.
 <a id="client-unity-danh-hiệu"></a>
 
 **Client Unity.** `CharacterRecord.title` (người khác: đuôi đồ của Players / PlayerEnter / PlayerLook, `RemotePlayerFeed.Look`;
-mình: CharacterInfo). `CharacterLabel.ShowTitle` vẽ hình `.fx` của món danh hiệu (`graphic` 9288…9291 trong
+mình: CharacterInfo). `CharacterLabel.ShowTitle` vẽ hình `.fx` của món danh hiệu (`graphic` 9400…9415 trong
 `CharacterExtraArt.asset`), động tác 0, căn 33 (giữa + đáy) ở (cx, đỉnh hàng thẻ sứ quân − 2), không có thẻ thì đỉnh tên − 2, nửa
-cỡ tấm, bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
+cỡ tấm × 0,85 (`LabelSpec.TitleScale`, chủ game 16/12), bước `Ticks[(tick 40 ms / hold + mã nhân vật) % số bước]` như `sqls.a` (REA:
 [character-sprites.md#danh-hiệu-trên-đầu](../../../docs/app/character-sprites.md#danh-hiệu-trên-đầu)). Hộp VS: dòng 3 là tên món danh
 hiệu (`VsDialogView.TitleLine`). Sổ danh hiệu khi Online (giao thức 14): mở cửa sổ thì gửi Titles
 (`IWorldDataSource.OpenTitles`), hiện ngay bản đang có rồi vẽ lại khi gói về. Mỗi dòng của gói là một danh hiệu đã có, xếp vào nhóm
@@ -405,7 +405,7 @@ nối như mọi gói; mã danh hiệu lạ chỉ là Notice. Client giao thức
 ### Khác game gốc có chủ ý (danh hiệu, danh vọng)
 
 - Hạn danh hiệu tính từ lúc **dùng** thẻ, không phải lúc mua (chủ game 08/12).
-- Thẻ 737 "Võ sĩ Lôi Đài (7 ngày)" cho hạng 4–10 thưởng tuần (game gốc ghi "Top 10 có thẻ" mà bảng vật phẩm chỉ có thẻ hạng 1–3).
+- Thẻ 737 "Dũng Sĩ Lôi Đài (7 ngày)" cho hạng 4–10 thưởng tuần (game gốc ghi "Top 10 có thẻ" mà bảng vật phẩm chỉ có thẻ hạng 1–3).
 - Sổ danh hiệu của server chỉ có danh hiệu đã có, còn hạn; sổ game gốc có cả dòng chưa có (`đãCó` = false) và chữ "Cách lấy"
   trong dữ liệu. Nhóm (Chung) và "Cách lấy" do client đặt.
 - Danh vọng cộng ngay khi thư vào hòm, thư có thêm dòng báo.

@@ -76,8 +76,8 @@ def build():
             mid += [(wide[size], dx, -up), (glare[size], dx, -up)]
         hit = lambda i, x: hop(k, 37 + round((290 - x) / 60), (2, 4, 1, -2, -1, 0))
         ice_ = lambda i, x: [cold[i][HEAT[a] - 1]] if 0 <= (a := k - 38 - round((290 - x) / 60)) < len(HEAT) else []
-        front += big.draw(hit, ice_)
-        front += low.draw(lambda i, x: hop(k, 39 + round((240 - x) / 45), (2, 3, 1, -1, 0)))
+        front += big.draw(stir(k, 1, hit), ice_)
+        front += low.draw(stir(k, 7, lambda i, x: hop(k, 39 + round((240 - x) / 45), (2, 3, 1, -1, 0))))
         if 36 <= k < 43:
             front.append((claws[[0, 1, 1, 1, 2, 2, 3][k - 36]], 0, 0))
         if 57 <= k < 68:

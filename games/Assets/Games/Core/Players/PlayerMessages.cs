@@ -42,7 +42,7 @@ namespace Games.Core.Players
         /// <summary>Hệ của vũ khí (1, 2, 4; 0 không hệ), −1 khi không cầm vũ khí.</summary>
         public int WeaponElement = -1;
         public bool HideHat;
-        /// <summary>Danh hiệu còn hạn: mã vật phẩm danh hiệu (723…726), 0 là không có (giao thức 13,
+        /// <summary>Danh hiệu còn hạn: mã vật phẩm danh hiệu (723…726, 804…815), 0 là không có (giao thức 13,
         /// game-server/docs/rules/arena.md#danh-hiệu).</summary>
         public int Title;
     }

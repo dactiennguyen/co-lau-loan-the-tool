@@ -124,7 +124,7 @@ namespace Games.Dev
             ItemStack it = At(q.Item);
             if (it == null) return SmithSpecText.NeedItem;
             int kind = Kind(it);
-            if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9) return SmithSpec.NotSuitable;
+            if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9 || SmithBench.IsHellRing(it.ItemId)) return SmithSpec.NotSuitable;
             int cap = PlusCap(Level(it));
             if (it.Plus >= cap) return $"{Name(it.ItemId)} đã đạt cấp cường hoá tối đa (+{cap})";
             long v = Stones(q.Stones, out string bad);
@@ -259,6 +259,7 @@ namespace Games.Dev
             ItemStack src = At(q.Item), dst = At(q.Target), tool = At(q.Transmuter);
             if (src == null || dst == null || tool == null || src.Plus <= 0 || dst.Plus != 0)
                 return SmithSpec.TransmuteNeed;
+            if (SmithBench.IsHellRing(dst.ItemId)) return SmithSpec.NotSuitable;
             if (Kind(src) != Kind(dst)) return "Trang bị đích phải cùng loại với trang bị nguồn";
             int max = tool.ItemId == 616 ? 10 : tool.ItemId == 617 ? 13 : 16;
             if (src.Plus > max) return $"{Name(tool.ItemId)} chỉ chuyển được trang bị tới +{max}";

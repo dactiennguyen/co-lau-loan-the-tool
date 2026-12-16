@@ -1,7 +1,8 @@
-"""page.py: out/xem.html, the new titles playing next to originals: over a phone screenshot at real size, big, slow, and their parts."""
-import base64, io
+"""page.py [arena]: out/xem.html (arena: only its four, out/xem-dau-truong.html), the new titles playing next to originals: over a phone screenshot at real size, big, slow, and their parts."""
+import base64, io, sys
 from pathlib import Path
 from PIL import Image
+from cut import art
 from refs import GA, fx
 H = Path(__file__).resolve().parent
 NEW = [(9400, 'Chúa Tể Luyện Ngục'), (9401, 'Chiến Thần Bất Bại'), (9402, 'Diệt Quỷ Sư'), (9403, 'Độc Cô Cầu Bại'), (9404, 'Đại Gia Anh Hùng'),
@@ -11,6 +12,14 @@ SPARE = [('diet_quy_b', 'Diệt Quỷ Sư'), ('doc_co_a', 'Độc Cô Cầu Bạ
          ('phuc_ho_b', 'Phục Hổ Anh Hùng'), ('tho_san_b', 'Thợ Săn Ma Thú'), ('nhat_thong_a', 'Nhất Thống Giang Sơn'), ('minh_chu_b', 'Minh Chủ Võ Lâm'),
          ('than_ren_b', 'Thần Rèn'), ('thien_cong_b', 'Thiên Công Bảo Khí')]
 OLD = [(9264, 'Bá Chủ Hồng Giang (gốc)'), (9288, 'Vô địch Đấu trường (gốc)')]
+
+ARENA = [(9412, 'Đấu Trường Vô Song (hạng 1)'), (9413, 'Đấu Trường Á Quân (hạng 2)'), (9414, 'Đấu Trường Quý Quân (hạng 3)'), (9415, 'Dũng Sĩ Lôi Đài (hạng 4–10)')]
+PAGE = 'xem.html'
+if sys.argv[1:] == ['arena']:
+    NEW, SPARE, PAGE = ARENA, [], 'xem-dau-truong.html'
+    OLD = [(9288, 'Vô địch Đấu trường (gốc)'), (9291, 'Võ sĩ Lôi Đài (gốc)')]
+else:
+    NEW += ARENA
 
 
 def uri(pic, kind='WEBP', **kw):
@@ -33,7 +42,7 @@ def scene():
 
 def spare(job):
     """The second design of an emblem, its objects on a plain ground."""
-    from cut import art, objects
+    from cut import objects
     full = Image.open(art(job))
     o = Image.new('RGB', full.size, (84, 104, 88))
     for x, y, p in objects(art(job), 600, places=True):
@@ -63,7 +72,7 @@ button[aria-pressed=true]{background:#2f6fd6;border-color:#2f6fd6}
 <button data-b="#54685a" aria-pressed="true">Nền vừa</button><button data-b="#241a2a" aria-pressed="false">Nền tối</button><button data-b="#dfe9ee" aria-pressed="false">Nền sáng</button></div>
 <h2>Trên đầu nhân vật</h2><div class="row" id="scene"></div>
 <h2>Phóng to</h2><div class="row" id="big"></div>
-<h2>Hình thứ hai của mỗi danh hiệu, chưa dùng</h2><small>Thích hình nào hơn thì đổi sang được.</small><div class="row">@SPARE@</div>
+@SPARE@
 <h2>Các mảnh đã tách riêng</h2><small>Code ghép các mảnh này thành chuyển động.</small>
 @PARTS@
 </main><script>
@@ -90,6 +99,7 @@ document.getElementById('step').onclick=()=>{speed=0;mark('[data-s]',document.qu
     html = html.replace('@DATA@', json.dumps({str(k): v for k, v in data.items()})).replace('@SCENE@', scene())
     html = html.replace('@PARTS@', ''.join(f'<details><summary>{t}</summary><img class="parts" alt="{t}: các mảnh" src="{parts(n)}"></details>' for n, t in NEW))
     html = html.replace('@IDS@', json.dumps([n for n, _ in NEW + OLD]))
-    html = html.replace('@SPARE@', ''.join(f'<div class="card"><img width="320" alt="{t}, hình thứ hai" src="{spare(j)}"><p>{t}</p></div>' for j, t in SPARE))
-    (H / 'out/xem.html').write_text(html)
-    print((H / 'out/xem.html').stat().st_size // 1024, 'KB')
+    spare_ = ''.join(f'<div class="card"><img width="320" alt="{t}, hình thứ hai" src="{spare(j)}"><p>{t}</p></div>' for j, t in SPARE if art(j).exists())
+    html = html.replace('@SPARE@', spare_ and f'<h2>Hình thứ hai của mỗi danh hiệu, chưa dùng</h2><small>Thích hình nào hơn thì đổi sang được.</small><div class="row">{spare_}</div>')
+    (H / 'out' / PAGE).write_text(html)
+    print((H / 'out' / PAGE).stat().st_size // 1024, 'KB')

@@ -6,6 +6,9 @@ from cut import art, fit, objects
 from scipy import ndimage as nd
 from letters import COLOURS, OUTLINE, S, grow, line, shrink
 from prompts import H
+from tone import tone
+
+GRADE = {}                                                   # keyword arguments of `tone` for every drawing put on the stage; a title may change it
 
 
 class Stage:
@@ -16,6 +19,8 @@ class Stage:
 
     def put(self, pic, cx, y, anchor='middle', alpha=1.0, squash=(1, 1)):
         """Sprite of `pic` with its centre x and top / middle / bottom y at sheet pixels; `squash` scales width and height."""
+        if 'raw' not in pic.info:                            # light (flashes, sparkles, lit eyes) keeps its own colours; bursts and flames keep their white core
+            pic = tone(pic, **GRADE, **({'shine': 0, 'warm': 0} if 'effect' in pic.info else {}))
         if squash != (1, 1):
             pic = pic.resize((round(pic.width * squash[0]), round(pic.height * squash[1])), Image.LANCZOS)
         m = 60                                               # room around: parts may leave the frame, `headroom` is added later
@@ -36,14 +41,14 @@ class Stage:
         out = Image.fromarray(np.uint8(np.clip(np.dstack([rgb, al * alpha]), 0, 255).round()), 'RGBA')
         return self.t.sprite(out, at)
 
-    def word(self, text, height, colour, cx, foot):
-        return Word(self, text, height, colour, cx, foot)
+    def word(self, text, height, colour, cx, foot, dance=None):
+        return Word(self, text, height, colour, cx, foot, dance)
 
 
 class Word:
-    def __init__(self, stage, text, height, colour, cx, foot):
-        self.stage, self.text, self.height = stage, text, height
-        self.pic, self.mask = line(text, height, colour)
+    def __init__(self, stage, text, height, colour, cx, foot, dance=None):
+        self.stage, self.text, self.height, self.dance = stage, text, height, dance
+        self.pic, self.mask = line(text, height, colour, dance=dance)
         box = line('H', height, colour)[1].getbbox()
         self.x, self.y = cx * S - self.pic.width / 2, foot * S - box[3]
         self.base = self.on(self.pic)
@@ -57,8 +62,15 @@ class Word:
 
     def letters(self, colour, levels):
         """[(centre x of the letter, [sprite for every level])]: the letter faces in another colour, over the base."""
-        hot, _ = line(self.text, self.height, colour)
+        hot, _ = line(self.text, self.height, colour, dance=self.dance)
         out = []
+        if self.dance:
+            for own in self.mask.info['own']:
+                p = hot.copy()
+                p.putalpha(own)
+                box = own.getbbox()
+                out.append(((self.x + (box[0] + box[2]) / 2) / S, [self.on(p, a) for a in levels]))
+            return out
         for x0, x1 in zip(self.cuts, self.cuts[1:]):
             m = Image.new('L', self.mask.size)
             m.paste(self.mask.crop((x0, 0, x1, self.mask.height)), (x0, 0))
@@ -85,13 +97,19 @@ class Word:
         face = p.copy()
         face[..., 3] = np.asarray(self.mask)
         out = []
-        for c in zip(self.cuts, self.cuts[1:]):
+        if self.dance:
+            masks = [(np.asarray(m), sum(m.getbbox()[::2]) / 2) for m in self.mask.info['own']]
+        else:
+            masks = []
+        for c in () if self.dance else zip(self.cuts, self.cuts[1:]):
             if not np.asarray(self.mask)[:, c[0]:c[1]].any():
                 continue
             lo = 0 if c[0] == self.cuts[0] else c[0]
             hi = p.shape[1] if c[1] == self.cuts[-1] else c[1]
             own = np.zeros(p.shape[:2], np.uint8)
             own[:, lo:hi] = face[:, lo:hi, 3]
+            masks.append((own, (c[0] + c[1]) / 2))
+        for own, mid in masks:
             # the outline is grown around this letter alone: a slice of the outline of the word leaves spikes when the letter hops
             edge = np.asarray(shrink(grow(Image.fromarray(own), OUTLINE + 1.5), 1.5))
             edge = np.where(nd.binary_fill_holes(edge > 127), 255, edge)
@@ -100,7 +118,7 @@ class Word:
             dark[..., 3] = np.minimum(edge, p[..., 3])
             lit = face.copy()
             lit[..., 3] = own
-            out.append(((self.x + (c[0] + c[1]) / 2) / S, self.on(Image.fromarray(dark, 'RGBA')), self.on(Image.fromarray(lit, 'RGBA'))))
+            out.append(((self.x + mid) / S, self.on(Image.fromarray(dark, 'RGBA')), self.on(Image.fromarray(lit, 'RGBA'))))
         return out
 
     def sweep(self, steps, width=26, strength=.95):
@@ -120,6 +138,12 @@ class Word:
         return out
 
 
+def light(pic):
+    """Marks a picture that `Stage.put` must not grade."""
+    pic.info['raw'] = True
+    return pic
+
+
 def eyes(stage, pic, cx, y, anchor, test, box, colour, levels, squash=(1, 1), veil=1.0, spread=2.6):
     """Glow over the eyes of a drawing: `test`(r, g, b) finds the eye pixels inside `box` (fractions of the picture).
     veil < 1 lets a big lit part (a gem) keep its drawing under the glow; spread = width of the halo."""
@@ -136,7 +160,7 @@ def eyes(stage, pic, cx, y, anchor, test, box, colour, levels, squash=(1, 1), ve
         al = np.maximum(np.clip(glow, 0, 235) * (1 - (1 - veil) * np.asarray(m) / 255), mid)
         k = (mid / np.maximum(al, 1))[..., None]
         p = np.dstack([np.array(colour) * (1 - k) + 255 * k, al])
-        out.append(stage.put(Image.fromarray(np.uint8(np.clip(p, 0, 255)), 'RGBA'), cx, y, anchor, squash=squash))
+        out.append(stage.put(light(Image.fromarray(np.uint8(np.clip(p, 0, 255)), 'RGBA')), cx, y, anchor, squash=squash))
     return out
 
 
@@ -149,7 +173,7 @@ def drop(length, width, angle, colours=((196, 70, 8), (255, 196, 40), (255, 250,
         w, l = W_ * k, L_ * (.5 + .5 * k)
         d.polygon([(L_ - l, W_ / 2), (L_ - w / 2 - (W_ - w) / 2, (W_ - w) / 2), (L_ - w / 2 - (W_ - w) / 2, (W_ + w) / 2)], fill=c + (255,))
         d.ellipse((L_ - w - (W_ - w) / 2, (W_ - w) / 2, L_ - (W_ - w) / 2, (W_ + w) / 2), fill=c + (255,))
-    return o.rotate(angle, Image.BICUBIC, expand=True)
+    return light(o.rotate(angle, Image.BICUBIC, expand=True))
 
 
 def twinkle(size):
@@ -163,7 +187,7 @@ def twinkle(size):
             r = n / 2 * k * (1 if i % 2 == 0 else .16)
             pts.append((n / 2 + r * math.cos(math.pi * i / 4), n / 2 + r * math.sin(math.pi * i / 4)))
         d.polygon(pts, fill=c)
-    return o
+    return light(o)
 
 
 def cells(path, cols, rows):
@@ -180,6 +204,7 @@ def cells(path, cols, rows):
         o = Image.new('RGBA', (max(x + p.width for x, _, p in c) - x0, max(y + p.height for _, y, p in c) - y0))
         for x, y, p in c:
             o.alpha_composite(p, (x - x0, y - y0))
+        o.info['effect'] = True
         out.append((o, x0 + o.width / 2 - (i % cols + .5) * cw, y0 + o.height / 2 - (i // cols + .5) * ch))
     return out
 
@@ -210,9 +235,9 @@ def recolour(pic, stops):
 
 def tint(pic, colour, amount):
     """Mixes a drawing with one colour (a flash, or heat)."""
-    a = np.asarray(pic).astype(float)
+    a = np.asarray(tone(pic, **GRADE)).astype(float)
     a[..., :3] = a[..., :3] * (1 - amount) + np.array(colour) * amount
-    return Image.fromarray(np.uint8(a), 'RGBA')
+    return light(Image.fromarray(np.uint8(a), 'RGBA'))
 
 
 def wave(pic, amount, phase, foot='left', n=1.0):
@@ -261,6 +286,28 @@ def at(k, *points):
 def hop(k, start, heights=(-3, -5, -4, -1, 2, 1, 0)):
     """Offset of something that was hit at tick `start`: up, down, at rest."""
     return heights[k - start] if 0 <= k - start < len(heights) else 0
+
+
+def stir(k, start, hit=None, step=16):
+    """Offsets of the calm part of the loop: one wave runs through the line from left to right (the originals never stand still).
+    `hit`(i, x), the motion of the show, comes first."""
+    return lambda i, x: (hit(i, x) if hit else 0) or hop(k, start + round((x - 30) / step), (-1, -3, -5, -5, -3, -1, 1, 0))
+
+
+def embers(stage, colours=None):
+    """Sprites for `rise`: drops that get smaller on their way up."""
+    c = colours or ((196, 70, 8), (255, 196, 40), (255, 250, 210))
+    return [stage.put(drop(l, w, 90, c), 150, 100) for l, w in ((13, 7.4), (11, 6.2), (8.5, 5), (6, 3.8))]
+
+
+def rise(k, sprites, births, n, life=18):
+    """Pieces of slowly rising embers: births = (start tick, x, y, drift); they may run over the end of the loop of n ticks."""
+    out = []
+    for t0, x, y, drift in births:
+        age = (k - t0) % n
+        if age < life:
+            out.append((sprites[min(3, age * 4 // life)], x - 150 + drift * age + 2 * math.sin(age / 2.5 + x), y - 100 - 2.6 * age))
+    return out
 
 
 class Hopping:

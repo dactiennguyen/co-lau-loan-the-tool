@@ -23,6 +23,7 @@ def build():
     glow = [(0, .0), (.25, .7), (.5, 1.3), (.85, 2.2)]
     eye = [None] + eyes(g, head, 150, chin, 'bottom', yellow, EYE, (255, 170, 30), glow[1:])
     eye_duck = [None] + eyes(g, head, 150, chin, 'bottom', yellow, EYE, (255, 170, 30), glow[1:], (1.03, .955))
+    full_ = g.put(head, 150, chin, 'bottom', squash=(1.015, .98))  # breathing out
     open_ = g.put(roar, 150, top, 'top')
     stretch = g.put(roar, 150, top, 'top', squash=(.975, 1.04))
     eye_open = eyes(g, roar, 150, top, 'top', yellow, (.2, .3, .8, .5), (255, 190, 40), [(.7, 2.2), (1, 3)])
@@ -58,13 +59,16 @@ def build():
         rolls[k] = [g.put(h.resize((round(h.width * unit * s), round(h.height * unit * s)), Image.LANCZOS), 150 + sg * d, ground, 'bottom', al)
                     for h, sg in zip(halves, (-1, 1))]
 
-    big = g.word('LUYỆN NGỤC', 33, 'lua', 150, 183)
-    small = g.word('CHÚA TỂ', 21, 'tim', 150, 131)
+    big = Hopping(g.word('LUYỆN NGỤC', 33, 'lua', 150, 183))
+    small = Hopping(g.word('CHÚA TỂ', 21, 'tim', 150, 131))
     LEVELS = (.18, .38, .58, .78, .92, 1)
-    hot = big.letters('nong', LEVELS)
+    hot = [lv for _, lv in big.word.letters('nong', LEVELS)]
     HEAT = [2, 4, 5, 6, 6, 6, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1]
     ember = [g.put(drop(l, w, 90), 150, 100) for l, w in ((15, 8), (12, 6.6), (9, 5), (6, 3.6))]
     EMBERS = [(62, 47, .5), (96, 50, -.4), (128, 48, .3), (176, 49, -.3), (206, 47, .4), (240, 51, -.5), (44, 53, .3), (258, 54, -.2)]
+
+    glint = embers(g)
+    CALM = [(60, 46, 92, .3), (67, 254, 94, -.3), (1, 66, 90, -.4), (7, 236, 88, .4), (13, 42, 94, .4), (19, 250, 92, -.2), (25, 60, 90, .2), (30, 240, 92, .3)]
 
     for k in range(N):
         back, front = [], []
@@ -76,7 +80,7 @@ def build():
         # head
         breathe = [1, 1, 1, 2, 2, 2, 2, 1, 1, 1][k // 3 % 10] if k < 30 else 0
         if k < 30:
-            back += [shut, eye[breathe]]
+            back += [full_ if 9 <= k < 24 else shut, eye[breathe]]
         elif k < 38:
             dy = [1, 1, 2, 2, 3, 3, 3, 2][k - 30]
             lv = [1, 2, 2, 3, 3, 3, 3, 3][k - 30]
@@ -97,11 +101,11 @@ def build():
             if 0 <= age < len(LIFE):
                 back += [(runner[0][age], -d, 0), (runner[1][age], d, 0)]
         # letters
-        front += [small.base, big.base]
-        for x, lv in hot:
-            age = k - round(44 + abs(x - 150) / 12)
-            if 0 <= age < len(HEAT):
-                front.append(lv[HEAT[age] - 1])
+        near = lambda x: round(44 + abs(x - 150) / 12)       # the running fire is behind this letter
+        front += small.draw(stir(k, 8, lambda i, x: hop(k, 41 + round(abs(x - 150) / 20), (-1, -3, -3, -1, 1, 0))))
+        front += big.draw(stir(k, 1, lambda i, x: hop(k, near(x), (-1, -3, -4, -2, 1, 1, 0))),
+                          lambda i, x: [hot[i][HEAT[a] - 1]] if 0 <= (a := k - near(x)) < len(HEAT) else [])
+        front += rise(k, glint, CALM, N)
         for x, t0, drift in EMBERS:
             age = k - t0
             if 0 <= age < 16:

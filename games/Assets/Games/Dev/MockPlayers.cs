@@ -10,8 +10,11 @@ namespace Games.Dev
     public sealed class MockPlayers : IPlayerFeed
     {
         public static int Count = MockPlayersSpec.DefaultCount;
-        /// <summary>Mock danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): true thì người thứ i đeo 723 + i % 4.</summary>
-        public static bool Titles;
+        /// <summary>Mock danh hiệu trên đầu (docs/app/character-sprites.md#danh-hiệu-trên-đầu): người thứ i đeo <c>TitleIds[Titles − 1 + i]</c> (quay
+        /// vòng), 0 = không ai đeo.</summary>
+        public static int Titles;
+        /// <summary>Mọi danh hiệu của game (docs/remake/title-art.md#8-gắn-vào-game).</summary>
+        public static readonly int[] TitleIds = { 723, 724, 725, 726, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815 };
         /// <summary>Mock cải trang của người khác (game-server/docs/rules/items.md#cải-trang): true thì ba người đầu mặc ba bộ, người thứ tư
         /// đang Ẩn Cải Trang (server gửi áo thường như người không mặc).</summary>
         public static bool Costumes;
@@ -50,7 +53,7 @@ namespace Games.Dev
                 aura = MockPlayersSpec.Aura[i],
                 pet = MockPlayersSpec.Pet[i],
                 costume = CostumeOf(i),
-                title = Titles ? 723 + i % 4 : 0,
+                title = Titles > 0 ? TitleIds[(Titles - 1 + i) % TitleIds.Length] : 0,
             };
             look.appearance.gender = MockPlayersSpec.Gender[i];
             return new MapPlayer

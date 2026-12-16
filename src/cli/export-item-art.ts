@@ -27,10 +27,10 @@ const data = JSON.parse(readFileSync(join(root, 'data/items.json'), 'utf8')) as
   { version: number; stats: Record<string, string>; items: Item[] };
 const clean = (s: string) => (s ?? '').replace(/\t/g, ' ').replace(/\r?\n/g, '\\n');
 
-// The remake renames the game "Cờ Lau Loạn Thế" to "Anh Hùng Loạn Thế" (user's choice 02/12): titles named after the game
-// follow; data/items.json keeps the original. The title animations (9260, 9263) still draw "Cờ Lau".
+// The remake renames the game "Cờ Lau Loạn Thế" to "Anh Hùng Loạn Thế" (user's choice 02/12); data/items.json keeps the original text.
+// Titles are the remake's own in data/items.json itself (owner's choice 16/12, docs/remake/title-art.md#8): the original ones are gone.
 // The currency Lượng is called Ken in the remake (owner's choice 09/12, text only).
-const RENAME: Record<number, string> = { 42: 'Ken', 427: 'Tân binh Anh Hùng', 430: 'Anh Hùng Loạn Thế' };
+const RENAME: Record<number, string> = { 42: 'Ken' };
 // Wings are worn from level 51 in the remake (owner's rule 07/12, game-server/data: wing level 51); data/items.json keeps the
 // original 101.
 const WINGS = [393, 394, 395, 396, 397, 398, 734, 735, 736];

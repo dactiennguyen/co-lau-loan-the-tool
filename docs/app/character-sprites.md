@@ -360,16 +360,19 @@ Bước 6 của `sqlp.b`: `sqls.a(g, x, kind, cx, y3)` (native `a4` 0x12bcca0, 5
 | Có danh hiệu không | mã danh hiệu của nhân vật (mã vật phẩm danh hiệu); 0 thì trả `Integer.MIN_VALUE`, không vẽ | `a4` |
 | Hình | `sqlv.g.b(mã)` → `sqdx` (sheet `.fx` theo `graphic` của vật phẩm: 723 → 9288, 724 → 9289, 725 → 9290, 726 → 9291), `sqdu.d(0)` = động tác 0 | `a4` 0x12bcfb0, 0x12bd670 |
 | Chỗ vẽ | (cx, y3 − 2): y3 là đỉnh hàng thẻ sứ quân (bước 5), không có thẻ thì đỉnh tên | `a4` |
-| Căn, cỡ | căn 33 (giữa ngang + đáy) như `sqj.b(…, 0x21)`, nửa cỡ tấm (sheet bản ×2) | `a4` 0x12bde54 `sql.a(…, IIIIII)` |
+| Căn, cỡ | căn 33 (giữa ngang + đáy) như `sqj.b(…, 0x21)`, nửa cỡ tấm (sheet bản ×2). Remake vẽ thêm × 0,85 (`LabelSpec.TitleScale`), chân giữ nguyên chỗ [chủ game 16/12: bản mới cao 1,5–1,7 lần bản gốc, nhìn hơi to] | `a4` 0x12bde54 `sql.a(…, IIIIII)` |
 | Bước | `Ticks[(tick / hold + mã nhân vật) % số bước]`; tick là đồng hồ 40 ms chung (`sqls.c` J), `hold` = `Extra >> 8`, `Ticks` = mảng `k` của động tác | `a5` 0x12be0ec (đọc `k`, `f`), `a6` 0x12bec78 |
 | Trả | đỉnh hình danh hiệu (y4), để vẽ `iconfocus` phía trên | `a4` |
+| Ai gọi | `sqlp` (nhân vật trên bản đồ) và `com.g.r.sqg` (ô hình của [Sổ danh hiệu](hud-windows.md#sổ-danh-hiệu-comgrsqa)). Không lớp trận nào gọi: **trong trận không vẽ danh hiệu** | tham chiếu tới `com.mh.sqls` trong bản 1.1.2, 16/12 |
+| Nạp tấm | `sqlw` nạp nền khi danh hiệu đổi (`sqiw`); chưa nạp xong thì không vẽ gì | `sqlw`, `sqiw` |
 
 Remake: `LabelSpec.TitleGap` = 2, `TitleAction` = 0, `TitleDivisor` = 2; `CharacterLabelLayout.TitleBase`, `TitleStep`;
 `CharacterLabel.ShowTitle` (FxView "Title", con đầu của nhãn nên vẽ dưới tên), `Tick()` mỗi khung theo `GameTicker.LogicTick`.
 Mã danh hiệu: `CharacterRecord.title` (server gửi trong đuôi đồ, giao thức 13,
-[arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)). Hình 9288–9291 trong `Content/CharacterExtraArt.asset`.
+[arena.md](../../game-server/docs/rules/arena.md#danh-hiệu)). Remake chỉ có hình 9400–9415, danh hiệu gốc đã bỏ 16/12 ([title-art.md](../remake/title-art.md)) trong
+`Content/CharacterExtraArt.asset`.
 Mock: `world:M29+title=726` (không thẻ sứ quân), `world:M29+title=726+tag=0+honor=1+role=4` (có thẻ),
-`world:M1+cx=0+cy=604+x=400+y=672+players=3+ptitle=1+title=724` (người khác đeo 723…725); chưa so với ảnh game gốc có danh hiệu trên đầu.
+`world:M1+cx=0+cy=604+x=400+y=672+players=3+ptitle=1+title=724` (người khác đeo danh hiệu thứ 1, 2, 3 trong 16 cái); chưa so với ảnh game gốc có danh hiệu trên đầu.
 
 <a id="hiệu-ứng-vũ-khí"></a>
 

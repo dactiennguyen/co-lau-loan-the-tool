@@ -24,6 +24,9 @@ namespace Games.UI.Screens
         /// <summary>Nhóm (tab) của danh hiệu Đấu Trường: Chung, như sổ mẫu của game gốc (723, 724 ở nhóm 0).</summary>
         public const int ArenaGroup = 0;
 
+        /// <summary>Từ mã này là danh hiệu của bản làm lại (docs/remake/title-art.md), không phải thẻ của Đấu Trường.</summary>
+        public const int FirstRemakeTitle = 804;
+
         /// <summary>Mã danh hiệu đang đeo; −1 khi không đeo.</summary>
         public int Worn = -1;
         public List<TitleEntry> Entries = new List<TitleEntry>();

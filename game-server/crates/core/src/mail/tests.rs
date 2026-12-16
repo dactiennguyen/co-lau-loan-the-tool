@@ -91,6 +91,11 @@ fn claim_all_takes_what_fits_and_says_so() {
     ];
     let r = claim(&cat, &mut c, &mut bag, &mut mails, Pick::All, 10);
     assert_eq!(r.claimed, [4]);
+    assert_eq!(
+        mails.iter().map(|m| m.read).collect::<Vec<_>>(),
+        [false, false, false, true, false],
+        "chỉ thư vừa nhận thành đã đọc"
+    );
     assert_eq!(r.notice, Some(MailNotice::ClaimedBagFull { count: 1 }));
     assert_eq!(c.xu_khoa, 50);
     bag.retain(|b| b.slot < 38);

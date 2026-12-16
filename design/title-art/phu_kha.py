@@ -21,7 +21,7 @@ def build():
     ajar = g.put(half, CX, FOOT, 'bottom')
     wide = {n: g.put(full, CX, FOOT, 'bottom', squash=q) for n, q in SQ.items()}
 
-    fans = objects(art('pk_rays2'), 6000)                    # the two fans, without the loose sparkles
+    fans = [light(f) for f in objects(art('pk_rays2'), 6000)]                  # the two fans, without the loose sparkles
     fans = sorted(fans, key=lambda p: -p.width * p.height)[:2]
     foot = 80
     rays = {}
@@ -34,6 +34,8 @@ def build():
     lid = FOOT - chest.height / S
     PLACE[2] = (CX, lid - 9)
     order = [0, 1, 4, 2, 3]
+    gems[2] = tone(gems[2], {(170, 250): (-168, 1.05, 1.15)}, house={})     # sapphire -> topaz and amethyst -> ruby: three stone colours, the same on both sides
+    gems[3] = tone(gems[3], {(250, 320): (78, 1.1, 1.05)}, house={})
     stones = [[g.put(fit(gems[i], height=h, scale=S), CX, 100) for h in (27, 23, 25, 29, 31)] for i in order]
     ken = Image.open(KEN).convert('RGBA')
     small = [g.put(coin(ken, 16, a * 22.5, .34), CX, 100) for a in range(8)]
@@ -83,7 +85,7 @@ def build():
                 a = k - land
                 h = {0: 0, 1: -5, 2: -7, 3: -5, 4: 0, 5: -2}.get(a, 0) if k >= land else 0
                 if k < start:                                # they tremble with the chest
-                    h = -(k % 2) * 2 if 29 <= k and j != 2 else dy if j == 2 else round(1.2 * math.sin(2 * math.pi * (k / 24 + j * .2))) if k < 24 else 0
+                    h = -(k % 2) * 2 if 29 <= k and j != 2 else dy if j == 2 else round(2.6 * math.sin(2 * math.pi * (k / 24 + j * .2))) if k < 24 else 0
                 elif j == 2:
                     h += dy
                 before.append((st[0], x - CX + (dx if j == 2 and k < start else 0), y - 100 + h))
@@ -100,8 +102,8 @@ def build():
         mid += [*behind, body, *before]
         wave_ = lambda i, x: hop(k, 36 + round(abs(x - CX) / 26), (-2, -5, -4, -1, 2, 1, 0))
         heat = lambda i, x: [gold[i][HEAT[a] - 1]] if 0 <= (a := k - 37 - round(abs(x - CX) / 14)) < len(HEAT) else []
-        front += big.draw(wave_, heat)
-        front += low.draw(lambda i, x: hop(k, 36 + round(abs(x - CX) / 30), (-1, -3, -2, 1, 0)))
+        front += big.draw(stir(k, 1, wave_), heat)
+        front += low.draw(stir(k, 7, lambda i, x: hop(k, 36 + round(abs(x - CX) / 30), (-1, -3, -2, 1, 0))))
         if 58 <= k < 70:
             front.append(shine[k - 58])
         if 52 <= k < 60:

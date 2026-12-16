@@ -104,7 +104,8 @@ namespace Games.Core.Ai
 
         public int Observed { get; private set; }
 
-        // Lượt của mình còn lại của kỹ năng tăng chỉ số đã dùng (theo BuffStat), kỹ năng máy chủ đã từ chối, bình nội lực đã uống.
+        // Số nước còn lại, đếm như máy chủ (nước của cả hai bên), của kỹ năng tăng chỉ số đã dùng (theo BuffStat); kỹ năng máy chủ đã từ
+        // chối; bình nội lực đã uống.
         readonly int[] _buffs = new int[3];
         readonly HashSet<int> _refused = new HashSet<int>();
         int _lastSkill = -1;
@@ -164,8 +165,8 @@ namespace Games.Core.Ai
 
         void Learn(int side, int kind, double total, double pieces)
         {
-            _sum[side, kind] += total;
-            _count[side, kind] += pieces;
+            double most = kind == KSkill ? AutoAiSpec.Remembered.Skill : AutoAiSpec.Remembered.Piece;
+            (_sum[side, kind], _count[side, kind]) = AiMemory.Add((_sum[side, kind], _count[side, kind]), total, pieces, most);
             Observed++;
             string key = _keys[side, kind];
             if (key == null || _memory == null) return;
@@ -173,7 +174,7 @@ namespace Games.Core.Ai
             lock (table)
             {
                 table.TryGetValue(key, out var seen);
-                table[key] = (seen.sum + total, seen.n + pieces);
+                table[key] = AiMemory.Add(seen, total, pieces, most);
             }
         }
 
@@ -185,9 +186,9 @@ namespace Games.Core.Ai
         public void Observe(MoveResult r, Outcome? o, Fighter before, int side)
         {
             if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
-            // Kỹ năng tăng chỉ số của mình: nhớ ⌈lượt / 2⌉ lượt của mình (runner_v3), kể cả khi gói không có dòng của mình.
+            // Kỹ năng tăng chỉ số của mình: nhớ số nước nó còn hiệu lực, kể cả khi gói không có dòng của mình.
             if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
-                _buffs[(int)fx.Buff] = (int)Math.Ceiling(fx.BuffTurns / 2.0);
+                _buffs[(int)fx.Buff] = fx.BuffTurns;
             UnitChange? found = null;
             foreach (UnitChange x in r.Units)
                 if (x.Id == before.Id) { found = x; break; }
@@ -252,16 +253,20 @@ namespace Games.Core.Ai
             AiStrategy s = AiStrategy.For(cfg.Level, start.Kind == BattleFlowSpec.TimedKind, bonusLeft);
             if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
             _lastSkill = -1;
-            // Một lượt đếm một lần: chọn lại sau khi máy chủ từ chối vẫn là lượt đó.
+            // Một lượt đếm một lần: chọn lại sau khi máy chủ từ chối vẫn là lượt đó. Từ lượt trước của mình tới giờ đã qua một nước của mình
+            // và một nước của quái, trận tính giờ thì chỉ nước của mình.
             if (!rejected)
-                for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - 1);
+                for (int i = 0; i < _buffs.Length; i++) _buffs[i] = Math.Max(0, _buffs[i] - (s.Timed ? 1 : AutoAiSpec.SidesMoving));
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
             List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
-            (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, learnt);
-            List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt;
+            // Chưởng đánh để dành nội lực cho; âm dương, bình mana cân theo nó. Chưởng đánh khác chỉ xét khi một lần tung hạ được quái.
+            SkillEffect? plan = ManaPlan.Pick(learnt, mine, theirs, s.Timed);
+            List<SkillEffect> kept = learnt.FindAll(e => e.Kind != SkillKind.Damage || plan == null || e == plan);
+            (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, kept);
+            List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt.FindAll(e => kept.Contains(e) || Finishes(e, mine, theirs));
             List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine);
-            if (!WantsMana(learnt, me, mine, theirs)) potions.RemoveAll(p => !p.Hp);
+            if (!WantsMana(kept, me, mine, theirs)) potions.RemoveAll(p => !p.Hp);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
             ScoredAction a = AutoActions.Choose(all, mine.Hp <= AutoActions.MobThreat(theirs),
@@ -279,8 +284,12 @@ namespace Games.Core.Ai
             }
         }
 
+        /// <summary>Một lần tung chưởng này có thể hạ được quái, đoán trước khi thấy chỗ bị phá.</summary>
+        static bool Finishes(SkillEffect e, in AiSide mine, in AiSide mob) =>
+            mob.Hp <= mine.Sword * AutoAiSpec.Actions.SkillGuessSwords + Math.Max(0, e.Damage);
+
         // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
-        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh nào và quái chưa sắp chết.</summary>
+        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh đang để dành (<see cref="ManaPlan"/>) và quái chưa sắp chết.</summary>
         static bool WantsMana(List<SkillEffect> skills, Fighter me, in AiSide mine, in AiSide mob)
         {
             if (skills.Count == 0 || mob.Hp <= AutoAiSpec.Actions.DyingMobSwords * mine.Sword) return false;
@@ -336,7 +345,7 @@ namespace Games.Core.Ai
             if (!hp) ManaPotions++;
         }
 
-        /// <summary>Số lượt của mình còn lại của kỹ năng tăng chỉ số <paramref name="stat"/> đã dùng.</summary>
+        /// <summary>Số nước còn lại, đếm như máy chủ (cả hai bên; trận tính giờ chỉ có mình đi), của kỹ năng tăng chỉ số <paramref name="stat"/> đã dùng.</summary>
         public int BuffTurns(BuffStat stat) => stat == BuffStat.None ? 0 : _buffs[(int)stat];
 
         /// <summary>Thanh dưới ngưỡng % (như <c>AutoPlay.WantsPotion</c>: giá trị × 100 &lt; tối đa × %).</summary>
@@ -412,13 +421,41 @@ namespace Games.Core.Ai
             return next;
         }
 
+        // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
+        /// <summary>Hai nước kế của mình (trận tính giờ): như <see cref="BestNext"/>, mỗi nước cộng thêm phần của nước sau nó. Chỉ nhìn tiếp
+        /// các nước điểm cao nhất (<see cref="AutoAiSpec.TimedSecondMoves"/>) cho nhẹ máy.</summary>
+        public static double BestNextTwo(Board t, in AiSide me, in AiSide mob, AiStrategy own)
+        {
+            var moves = new List<(double score, Board board, Outcome outcome)>();
+            foreach (Move m in Rules.LegalMoves(t))
+            {
+                Board u = t.Clone();
+                u.Swap(m);
+                Outcome o = Rules.Settle(u, null);
+                double score = MoveValue(o, me, mob, own);
+                if (score >= AutoAiSpec.Kill) return score;
+                moves.Add((score, u, o));
+            }
+            moves.Sort((a, b) => b.score.CompareTo(a.score));
+            double next = 0;
+            for (int i = 0; i < moves.Count && i < AutoAiSpec.TimedSecondMoves; i++)
+            {
+                (double score, Board board, Outcome outcome) = moves[i];
+                AiSide mobAfter = mob;
+                mobAfter.Hp = mob.Hp - SwordDamage(outcome, me);
+                next = Math.Max(next, score + own.Lookahead * BestNext(board, After(me, outcome), mobAfter, own));
+            }
+            return next;
+        }
+
         /// <summary>Phần sau một nước để lại bàn <paramref name="t"/> và được <paramref name="extra"/> lượt thêm: nước kế còn của mình thì cộng
         /// nước tốt nhất sau nó (và các lượt để dành sau nữa), rồi tới lượt quái thì trừ nước đáp của nó.</summary>
         public static double Rest(Board t, int extra, in AiSide me, in AiSide mob, AiStrategy s, AiStrategy own)
         {
             if (!s.Keeps && extra <= 0) return s.Reply == 0 ? 0 : -s.Reply * AnswerValue(t, mob, me, s);
             if (s.Lookahead == 0) return 0;
-            int banked = s.Timed ? 0 : s.BonusLeft + extra - 1;
+            if (s.Timed) return s.Lookahead * BestNextTwo(t, me, mob, own);
+            int banked = s.BonusLeft + extra - 1;
             // Còn lượt thêm từ trước thì việc nào cũng vậy; lượt thêm do chính nước này thì sau nước kế quái vẫn đáp (chấm trên bàn trước nước kế).
             double answer = s.Keeps ? 0 : s.Reply * AnswerValue(t, mob, me, s);
             return s.Lookahead * BestNext(t, me, mob, own) - answer + banked * AutoAiSpec.BankedTurnSwords * me.Sword;

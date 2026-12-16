@@ -483,7 +483,7 @@ fn tokens(p: &mut Player, cat: &Catalog, locked: u16, free: u16) {
     assert!(items::give(cat, p, &[g(locked, true), g(free, false)]));
 }
 
-/// Cửa hàng Lôi Đài như đo DT1, DS1 (726 Võ sĩ Lôi Đài: giá, lượt project đặt), dòng không đặt lock_rate. world.toml mang
+/// Cửa hàng Lôi Đài như đo DT1, DS1 (726 Dũng Sĩ Lôi Đài: giá, lượt project đặt), dòng không đặt lock_rate. world.toml mang
 /// bảng chủ game chọn (admin production 12/12); test cơ chế giữ bảng này để các số đo vẫn dùng được.
 fn dt1_arena_rows(cat: &mut Catalog) {
     let row = |slot, item, price, week| ShopRowDef {
