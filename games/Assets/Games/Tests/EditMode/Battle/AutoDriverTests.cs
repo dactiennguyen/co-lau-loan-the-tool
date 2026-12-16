@@ -68,14 +68,14 @@ namespace Games.Tests
             var d = new AutoDriver(advisor, cfg) { RejectedThisTurn = true };
             AutoChoice c = d.Decide(new Board(), new BattleStart(), 2);
             Assert.AreEqual(3, c.Slot);
-            Assert.IsTrue(cfg.PotionTaken);
+            Assert.AreEqual(1, cfg.PotionsTaken);
             Assert.IsTrue(advisor.SawRejected);
             Assert.AreEqual(2, advisor.SawBonus);
 
             var mp = new AutoPlayConfig();
             advisor.Choice = new AutoChoice { Kind = AutoChoiceKind.Item, Slot = 4 };
             new AutoDriver(advisor, mp).Decide(new Board(), new BattleStart(), 0);
-            Assert.IsFalse(mp.PotionTaken, "bình nội lực không tính");
+            Assert.AreEqual(0, mp.PotionsTaken, "bình nội lực không tính");
         }
     }
 }

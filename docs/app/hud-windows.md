@@ -750,7 +750,7 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
 ## Tự động (com.g.b.sqa)
 
 - **Mở từ:** nút "Tự động" (ô thứ năm) của hàng sự kiện trên HUD. Remake: `HudWindows.Auto(scrollTo)`; mock `hud-auto`,
-  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
+  `hud-auto-mobs`, `hud-auto-level`, `hud-auto-mana`, `hud-auto-bottom`, `hud-auto-mobs-paused`, `hud-auto-mobs-stopped`. Ảnh máy 1.2.0:
   `captures/auto-original-2026-12-03/window-1..5`, `window-paused-buttons`, `window-after-stop`.
 - **Bố cục bản làm lại (04/12, theo ý người dùng)**, cố ý khác 1.2.0. Bảng khác biệt ở
   [auto-fight-original](auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng); bố cục 1.2.0 và phần đo ảnh ở
@@ -763,6 +763,8 @@ Quét danh mục cửa sổ 1.1.2 (nhóm ui-a, jadx `com.g.*` + chỗ gọi `com
   - Mục "Mức tự đánh" (14): hai ô tích Thường, Thông minh (x 0 và 140) + lời chú 3 dòng ([auto-fight-levels](auto-fight-levels.md#cửa-sổ-tự-động)).
   - Mục "Bình máu, mana" (14): "Dùng bình máu khi máu dưới" + ô số 64 × 36 `khung-12` + "%" (4); "Dùng bình mana khi mana dưới" + ô
     số + "%" (4). Hai ô số ở x 284. Hàng mana lưu prefs (`auto_mp_potion`, `auto_mp_pct`), tự đánh dùng qua `AutoPlay.Settings.MpPotion`.
+    Tích ô nào thì dưới ô đó hiện thêm hàng số bình mỗi trận (4): chữ ở x 38, hai ô số 48 × 36 (`auto_hp_min`, `auto_hp_max`,
+    `auto_mp_min`, `auto_mp_max`).
   - Mục "Nhặt rương, sửa đồ (miễn phí)" (14): khối `sqo` (4): lời chú, "Tự nhặt rương rơi trong tầm", "Tự sửa đồ hỏng sau trận", bảy
     ô sửa đồ 4 cột.
   - Nút "Bắt đầu" (`blue-bd-2-16`, ô 130 × 40, chữ cỡ 16). Đang chạy thì "Bắt đầu" bị tắt và có thêm "Dừng" (`btn-red-bd-16`) bên phải,

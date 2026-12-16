@@ -255,7 +255,7 @@ BattleSkip) cũng vậy. Remake:
   chối như Notice (`Rejected`, nhớ nước ở `_lost` để kết quả về muộn vẫn nhận ra nhờ seq).
 - Tự đánh gửi không được `BattleFlowSpec.Auto.MaxSendFails` (3) lần liền nhau thì thôi thử tới khi có lượt (`OnTurn`) hay kết quả
   mới (`OnResult`), để lúc mất kết nối không đổi viên rồi đổi lại mỗi giây; người chơi vẫn đi tay được. Bình máu tự đánh chọn mà gửi
-  không được thì không tính là đã uống (`PotionTaken` trả về false).
+  không được thì không tính là đã uống (`PotionsTaken` trả lại một bình).
 Thử: `BattleFlowTests.A_swap_that_cannot_be_sent_…`, `A_skill_or_potion_that_cannot_be_sent_…`,
 `Auto_stops_trying_after_repeated_failed_sends_…`, `NetBattleTests.A_move_with_no_answer_at_all_…`.
 

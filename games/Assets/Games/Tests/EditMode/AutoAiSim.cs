@@ -67,7 +67,7 @@ namespace Games.Tests
                         switch (c.Kind)
                         {
                             case AutoChoiceKind.Skill: r = battle.PlayerSkill(c.SkillId); break;
-                            case AutoChoiceKind.Item: if (c.HpPotion || policy == Random) cfg.PotionTaken = true; r = battle.PlayerItem(c.Slot); break;
+                            case AutoChoiceKind.Item: if (c.HpPotion || policy == Random) cfg.PotionsTaken++; r = battle.PlayerItem(c.Slot); break;
                             case AutoChoiceKind.Swap: r = battle.PlayerMove(c.Move); break;
                             default: r = null; break;
                         }
@@ -102,7 +102,7 @@ namespace Games.Tests
             Fighter me = start.Player;
             int skill = AutoPlay.SkillToUse(me, cfg.Skills.Count > 0 ? cfg.Skills[0] : SkillTreeSpec.Auto.None);
             if (skill >= 0) return new AutoChoice { Kind = AutoChoiceKind.Skill, SkillId = skill };
-            if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionTaken))
+            if (AutoPlay.WantsPotion(cfg.Potion, me.Hp, me.HpMax, cfg.PotionPct, cfg.PotionsTaken > 0))
             {
                 int slot = AutoPlay.PotionSlot(start.Items);
                 if (slot >= 0) return new AutoChoice { Kind = AutoChoiceKind.Item, Slot = slot };

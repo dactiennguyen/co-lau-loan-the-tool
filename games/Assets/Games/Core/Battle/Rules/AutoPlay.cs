@@ -11,20 +11,27 @@ namespace Games.Core.Battle.Rules
         /// chưởng đã học; có: chỉ tự cân giữa các chưởng này (<c>AutoAi.Usable</c>).</summary>
         public List<int> Skills = new List<int>();
         public bool Potion = true;
-        public int PotionPct = TreeAuto.DefaultPotionPct;
-        public bool PotionTaken;
+        public int PotionPct = TreeAuto.DefaultHpPct;
+        /// <summary>Số bình máu mỗi trận (prefs <c>auto_hp_min</c>, <c>auto_hp_max</c>): tới tối thiểu thì uống khi máu dưới ngưỡng, từ đó tới
+        /// tối đa chỉ uống lúc nguy hay khi lợi hơn việc khác (<c>AutoActions.Choose</c>). Game gốc: một bình mỗi trận.</summary>
+        public int PotionMin = AutoPlaySpec.PotionCount.DefaultMin, PotionMax = AutoPlaySpec.PotionCount.DefaultMax;
+        /// <summary>Số bình máu tự đánh đã uống trong trận (cờ <c>sqa.j</c> của game gốc).</summary>
+        public int PotionsTaken;
         /// <summary>"Dùng bình mana khi mana dưới" và ngưỡng % của cửa sổ Tự động (prefs <c>auto_mp_potion</c>, <c>auto_mp_pct</c>; phần
-        /// thêm của bản làm lại). Bật và nội lực dưới ngưỡng thì tự đánh uống (tối đa 2 bình mỗi trận), trừ lượt hạ được quái hay
-        /// phải uống bình máu (<c>AutoActions.Choose</c>).</summary>
+        /// thêm của bản làm lại). Bật và nội lực dưới ngưỡng thì tự đánh được uống theo <see cref="MpPotionMin"/>,
+        /// <see cref="MpPotionMax"/> (<c>AutoActions.Choose</c>).</summary>
         public bool MpPotion;
         public int MpPotionPct = TreeAuto.DefaultPotionPct;
+        /// <summary>Số bình mana mỗi trận (prefs <c>auto_mp_min</c>, <c>auto_mp_max</c>): tới tối thiểu thì uống ngay khi được phép, từ đó tới
+        /// tối đa chỉ uống khi lợi hơn việc khác.</summary>
+        public int MpPotionMin = AutoPlaySpec.PotionCount.DefaultMin, MpPotionMax = AutoPlaySpec.PotionCount.DefaultMax;
         /// <summary>Mức tự đánh: Thường, Thông minh (docs/app/auto-fight-levels.md).</summary>
         public int Level = AutoPlaySpec.Levels.Default;
         /// <summary>"Thứ tự ưu tiên ăn quân" của cửa sổ Tự động (mã loại quân 0…6): chỉ dùng khi hai nước bằng điểm.</summary>
         public int[] PieceOrder = AutoPlaySpec.DefaultPieceOrder.Copy();
 
-        /// <summary>Trận mới, hết phiên (<c>sqa.a()</c>): quên đã uống bình máu.</summary>
-        public void Clear() => PotionTaken = false;
+        /// <summary>Trận mới, hết phiên (<c>sqa.a()</c>): quên số bình máu đã uống.</summary>
+        public void Clear() => PotionsTaken = 0;
 
         /// <summary>Bản sao (mảng <see cref="PieceOrder"/> dùng chung, danh sách <see cref="Skills"/> chép riêng).</summary>
         public AutoPlayConfig Copy()
@@ -40,9 +47,13 @@ namespace Games.Core.Battle.Rules
             Skills = new List<int>(other.Skills);
             Potion = other.Potion;
             PotionPct = other.PotionPct;
-            PotionTaken = other.PotionTaken;
+            PotionMin = other.PotionMin;
+            PotionMax = other.PotionMax;
+            PotionsTaken = other.PotionsTaken;
             MpPotion = other.MpPotion;
             MpPotionPct = other.MpPotionPct;
+            MpPotionMin = other.MpPotionMin;
+            MpPotionMax = other.MpPotionMax;
             Level = other.Level;
             PieceOrder = other.PieceOrder;
         }

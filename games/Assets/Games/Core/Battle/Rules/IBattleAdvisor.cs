@@ -32,7 +32,7 @@ namespace Games.Core.Battle.Rules
         public AutoChoiceKind Kind;
         public int SkillId;
         public int Slot;
-        /// <summary>Bình đã chọn là bình máu (cờ <c>PotionTaken</c>: một bình máu mỗi trận); false với bình nội lực.</summary>
+        /// <summary>Bình đã chọn là bình máu (đếm vào <c>PotionsTaken</c>); false với bình nội lực.</summary>
         public bool HpPotion;
         public Move Move;
     }

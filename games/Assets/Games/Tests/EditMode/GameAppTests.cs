@@ -17,10 +17,10 @@ namespace Games.Tests
                 ResultDialogView.Open(host.transform, new BattleReward { Now = new ResultStats { Hp = 1, HpMax = 2, PointsMax = 4 } });
                 var farm = new AutoFarmController(new FakeAutoTransport());
                 farm.TargetMob = 7;
-                farm.Play.PotionTaken = true;
+                farm.Play.PotionsTaken = 1;
                 GameApp.EndSession(farm, 4321);
                 Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, 4321L), (farm.TargetMob, farm.StoppedAtMs), "com.f.sqa.v() 0x24c25c4 → sqb.reset()");
-                Assert.IsFalse(farm.Play.PotionTaken);
+                Assert.AreEqual(0, farm.Play.PotionsTaken);
                 Assert.IsNull(ResultDialogView.Shown, "hộp của nhân vật trước không còn");
                 Assert.IsNull(host.transform.Find("Result Dialog"));
             }

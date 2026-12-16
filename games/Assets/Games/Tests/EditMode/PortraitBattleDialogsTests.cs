@@ -99,12 +99,12 @@ namespace Games.Tests
         [Test]
         public void Auto_window_grows_to_the_portrait_stage()
         {
-            // 908 − vùng cuộn 348 = 560, ít hơn chỗ của stage 1068 − 6 − 466 = 596: cách trên dưới 18.
-            Assert.AreEqual(560, HudAutoSpec.Portrait.Extra(H));
+            // 948 − vùng cuộn 348 = 600, hơn chỗ của stage 1068 − 6 − 466 = 596: khung cao hết stage trừ hàng 6 đáy.
+            Assert.AreEqual(596, HudAutoSpec.Portrait.Extra(H));
             Assert.AreEqual(417, HudAutoSpec.Portrait.Extra(889), "stage thấp: 889 − 6 − 466");
             Assert.AreEqual(0, HudAutoSpec.Portrait.Extra(400));
             Rect box = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(H), W, H);
-            Assert.AreEqual(new Rect(0, 18, 500, 1026), box);
+            Assert.AreEqual(new Rect(0, 0, 500, 1062), box);
             Rect small = HudPortraitDialogSpec.Box(HudAutoSpec.Box.width, HudAutoSpec.Box.height + HudAutoSpec.Portrait.Extra(889), W, 889);
             Assert.GreaterOrEqual(small.y, 0);
             Assert.LessOrEqual(small.yMax, 889);

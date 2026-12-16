@@ -399,7 +399,7 @@ namespace Games.UI.Screens
                 case "nap": _windows.TopUp(); return true;
                 case "auto": _windows.Auto(); return true;
                 case "auto-level": _windows.Auto(AutoWindow.ScrollLevel); return true;
-                case "auto-bottom": _windows.Auto(AutoWindow.ScrollBottom); return true;
+                case "auto-mana": case "auto-bottom": _windows.Auto(AutoWindow.ScrollBottom); return true;
                 case "titles": _windows.Titles(); return true;
                 case "quests": _windows.Quests(0); return true;
                 case "quests-side": _windows.Quests(1); return true;

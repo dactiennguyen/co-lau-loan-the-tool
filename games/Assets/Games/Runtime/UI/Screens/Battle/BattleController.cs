@@ -34,9 +34,8 @@ namespace Games.UI.Screens
             _source = source;
             _view = view;
             _rng = rng;
-            // Tự đánh (docs/app/auto-fight-levels.md#chọn-hành-động): bảng kỹ năng để đọc hiệu ứng, ô bình mana của cửa sổ Tự động.
-            autoPlay.MpPotion = HudPrefs.AutoMpPotion;
-            autoPlay.MpPotionPct = HudPrefs.AutoMpPct;
+            // Tự đánh (docs/app/auto-fight-levels.md#chọn-hành-động): bảng kỹ năng để đọc hiệu ứng, các ô bình của cửa sổ Tự động.
+            HudPrefs.ApplyPotions(autoPlay);
             var ai = new AutoAi();
             Flow = new BattleFlow(this, start, ai, rng, autoPlay: autoPlay);
             ai.Tree = SkillTreeData.Tree;

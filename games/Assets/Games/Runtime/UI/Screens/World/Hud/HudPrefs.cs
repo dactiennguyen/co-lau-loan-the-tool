@@ -191,11 +191,35 @@ namespace Games.UI.Screens
             set => Set("auto_mp_potion", value ? "on" : "off");
         }
 
-        /// <summary>Ngưỡng % mana của ô trên (tệp <c>auto_mp_pct</c>), mặc định 30 như ô bình máu.</summary>
+        /// <summary>Ngưỡng % mana của ô trên (tệp <c>auto_mp_pct</c>), mặc định 30.</summary>
         public static int AutoMpPct
         {
             get => int.TryParse(Get("auto_mp_pct", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PotionEmpty;
             set => Set("auto_mp_pct", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        /// <summary>Số bình máu, số bình mana tối thiểu, tối đa mỗi trận (tệp <c>auto_hp_min</c>, <c>auto_hp_max</c>, <c>auto_mp_min</c>,
+        /// <c>auto_mp_max</c>), mặc định 1 và 3.</summary>
+        public static (int min, int max) AutoHpCount { get => PotionCount("auto_hp"); set => SetPotionCount("auto_hp", value); }
+        public static (int min, int max) AutoMpCount { get => PotionCount("auto_mp"); set => SetPotionCount("auto_mp", value); }
+
+        static (int min, int max) PotionCount(string key) => Games.Core.AutoFarm.AutoPieces.PotionCount(Get(key + "_min", ""), Get(key + "_max", ""));
+
+        static void SetPotionCount(string key, (int min, int max) count)
+        {
+            Set(key + "_min", count.min.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            Set(key + "_max", count.max.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Đưa số bình mỗi trận, ô bình mana và ngưỡng % mana đã lưu vào cài đặt tự đánh (ô bình máu và ngưỡng % máu lưu theo bản
+        /// đồ, <c>AutoSettings</c>).</summary>
+        public static void ApplyPotions(Games.Core.Battle.Rules.AutoPlayConfig play)
+        {
+            (play.PotionMin, play.PotionMax) = AutoHpCount;
+            play.MpPotion = AutoMpPotion;
+            play.MpPotionPct = AutoMpPct;
+            (play.MpPotionMin, play.MpPotionMax) = AutoMpCount;
         }
 
         public static event Action Changed;

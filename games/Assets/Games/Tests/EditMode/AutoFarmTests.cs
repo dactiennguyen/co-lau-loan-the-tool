@@ -698,12 +698,12 @@ namespace Games.Tests.EditMode
             _farm.Phase = AutoFarmPhase.Waiting;
             _farm.HoldingKey = true;
             _io.OnKeyUp = k => released = k;
-            _farm.Play.PotionTaken = true;
+            _farm.Play.PotionsTaken = 1;
             try
             {
                 _farm.Reset(1234);
                 Assert.AreEqual((BattleFlowSpec.AutoStop.NoTarget, (string)null, AutoFarmPhase.Off, 1234L), (_farm.TargetMob, _farm.StatusText, _farm.Phase, _farm.StoppedAtMs), "sqb.reset 0x19bd0a8 → sqb.j()");
-                Assert.IsFalse(_farm.Play.PotionTaken, "→ sqa.a(): j = 0 (sb_reset.out)");
+                Assert.AreEqual(0, _farm.Play.PotionsTaken, "→ sqa.a(): j = 0 (sb_reset.out)");
                 Assert.AreEqual(BattleFlowSpec.AutoStop.HeldKey, released);
                 Assert.IsFalse(_farm.HoldingKey);
             }
@@ -737,14 +737,14 @@ namespace Games.Tests.EditMode
             [Test]
             public void Potion_flag_clears_on_leave_and_on_auto_farm_reset()
             {
-                _farm.Play.PotionTaken = true;
+                _farm.Play.PotionsTaken = 1;
                 _farm.Stop(0);
-                Assert.IsTrue(_farm.Play.PotionTaken, "sqb.j() không xoá cờ j");
+                Assert.AreEqual(1, _farm.Play.PotionsTaken, "sqb.j() không xoá cờ j");
                 _farm.Reset(0);
-                Assert.IsFalse(_farm.Play.PotionTaken, "sqb.reset → sqa.a()");
-                _farm.Play.PotionTaken = true;
+                Assert.AreEqual(0, _farm.Play.PotionsTaken, "sqb.reset → sqa.a()");
+                _farm.Play.PotionsTaken = 1;
                 _farm.Play.Clear();
-                Assert.IsFalse(_farm.Play.PotionTaken, "sqmb.v21 → sqa.a()");
+                Assert.AreEqual(0, _farm.Play.PotionsTaken, "sqmb.v21 → sqa.a()");
             }
         }
 

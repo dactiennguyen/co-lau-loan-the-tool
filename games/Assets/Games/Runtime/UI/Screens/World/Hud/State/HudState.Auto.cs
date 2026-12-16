@@ -99,6 +99,18 @@ namespace Games.UI.Screens
             get => HudPrefs.AutoMpPct;
             set { HudPrefs.AutoMpPct = value; Config.MpPotionPct = value; }
         }
+        /// <summary>Số bình máu tối thiểu, tối đa mỗi trận (prefs <c>auto_hp_min</c>, <c>auto_hp_max</c>), đưa ngay vào <see cref="Config"/>.</summary>
+        public (int min, int max) PotionCount
+        {
+            get => HudPrefs.AutoHpCount;
+            set { HudPrefs.AutoHpCount = value; (Config.PotionMin, Config.PotionMax) = value; }
+        }
+        /// <summary>Số bình mana tối thiểu, tối đa mỗi trận (prefs <c>auto_mp_min</c>, <c>auto_mp_max</c>), đưa ngay vào <see cref="Config"/>.</summary>
+        public (int min, int max) MpPotionCount
+        {
+            get => HudPrefs.AutoMpCount;
+            set { HudPrefs.AutoMpCount = value; (Config.MpPotionMin, Config.MpPotionMax) = value; }
+        }
         public int RepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }
 
         /// <summary><c>sqs.e()</c> 0x1a1f368: nạp thứ tự quân và hai ô từ <c>auto_piece_priority</c> (chung mọi bản đồ).</summary>

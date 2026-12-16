@@ -56,11 +56,11 @@ namespace Games.Core.Battle.Rules
         public void Observe(MoveResult r, Outcome? settled, Fighter before, int side) => _advisor.Observe(r, settled, before, side);
 
         // docs/app/auto-fight-levels.md: thuật toán riêng của bản làm lại, chạy một lần mỗi lượt của mình (không chạy mỗi tick).
-        /// <summary>Hành động cho lượt này; chọn bình máu thì ghi đã uống (một bình máu mỗi trận) trước khi gửi.</summary>
+        /// <summary>Hành động cho lượt này; chọn bình máu thì đếm một bình đã uống trước khi gửi.</summary>
         public AutoChoice Decide(Board board, BattleStart start, int turnsLeft)
         {
             AutoChoice c = _advisor.Decide(board, start, Config, RejectedThisTurn, turnsLeft);
-            if (c.Kind == AutoChoiceKind.Item && c.HpPotion) Config.PotionTaken = true;
+            if (c.Kind == AutoChoiceKind.Item && c.HpPotion) Config.PotionsTaken++;
             return c;
         }
     }

@@ -184,10 +184,30 @@ namespace Games.UI.Screens
                     y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + TextDy.Check, w, LineSpec.Check);
                 return field;
             }
+            // docs/app/auto-fight-levels.md#luật-của-người-chơi: số bình mỗi trận, trượt ra dưới hàng của bình đó khi tích ô.
+            (InputField min, InputField max) CountRow(string name, Func<bool> shown, (int min, int max) count)
+            {
+                Section(name + "CountRow", shown);
+                float y = col.Row(AutoSpec.Potions.RowPad, AutoSpec.PotionRowH), x = AutoSpec.Potions.CountX;
+                InputField CountField(string field, string label, int value)
+                {
+                    Text text = UiKit.Txt(cur, field + "Label", label, TextStyle.Heading(FontSpec.Check, Ink, TextAnchor.UpperLeft), x,
+                        y + (AutoSpec.PotionRowH - LineSpec.Check) / 2 + TextDy.Check, w - x, LineSpec.Check);
+                    x += Mathf.Ceil(TextWidth(text)) + AutoSpec.Potions.CountGap;
+                    InputField input = NumberField(field, AutoSpec.Potions.CountChars, x, y, AutoSpec.Potions.CountW, AutoSpec.PotionRowH, value);
+                    x += AutoSpec.Potions.CountW + AutoSpec.Potions.CountGap;
+                    return input;
+                }
+                return (CountField(name + "Min", AutoSpec.Potions.Min, count.min), CountField(name + "Max", AutoSpec.Potions.Max, count.max));
+            }
             InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
+            (InputField min, InputField max) hpCount = CountRow("Hp", () => s.Auto.Potion, s.Auto.PotionCount);
+            Section("MpRow");
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
+            (InputField min, InputField max) mpCount = CountRow("Mp", () => s.Auto.MpPotion, s.Auto.MpPotionCount);
 
+            Section("RepairHead");
             // Nhặt rương chuyển sang Cài đặt › NHẶT ĐỒ (chủ game chọn: nhặt sau mọi trận, đánh tay lẫn tự động); ở đây còn sửa đồ.
             Header("RepairTitle", L.T("auto.window.repair_title"));
             const float gap = AutoSpec.PickGap;
@@ -258,7 +278,7 @@ namespace Games.UI.Screens
             scroll.verticalNormalizedPosition = contentH > scrollH ? 1 - Mathf.Clamp01(target / (contentH - scrollH)) : 1;
 
             RectTransform row = UiKit.Node(f, "Buttons", 0, extra, AutoSpec.Box.width, AutoSpec.Box.height);
-            void Start() => PressStart(f, s, pct, mpPct, loss);
+            void Start() => PressStart(f, s, pct, mpPct, hpCount, mpCount, loss);
             int shown = -1;
             void Row()
             {
@@ -297,18 +317,29 @@ namespace Games.UI.Screens
         }
 
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
-        /// <summary>Qua các bước kiểm thì <c>sqg.run</c> 0x2798624 đọc ô % (<c>sqa.a(String, 30)</c>: rỗng → 30, kẹp 1…100), viết số đã
+        /// <summary>Qua các bước kiểm thì <c>sqg.run</c> 0x2798624 đọc ô % (<c>sqa.a(String, 30)</c>: rỗng → 30, bản làm lại 50; kẹp 1…100), viết số đã
         /// kẹp lại vào ô, rồi bắt đầu và đóng cửa sổ. Ô thua đọc như vậy (rỗng → 10, kẹp 0…999).</summary>
-        void PressStart(RectTransform f, HudState s, InputField pct, InputField mpPct, InputField loss)
+        void PressStart(RectTransform f, HudState s, InputField pct, InputField mpPct, (InputField min, InputField max) hpCount,
+            (InputField min, InputField max) mpCount, InputField loss)
         {
             var ids = new List<int>();
             foreach (AutoState.AutoMob m in s.Auto.Mobs)
                 if (m.Selected) ids.Add(m.Id);
-            int percent = AutoPieces.PotionPct(pct != null ? pct.text : null);
-            // Ô % mana đọc như ô % máu (rỗng → 30, kẹp 1…100), lưu trước khi bắt đầu để trận đầu đã dùng ngưỡng mới.
+            int percent = AutoPieces.PotionPct(pct != null ? pct.text : null, AutoFarmSpec.Window.HpEmpty);
+            // Ô % mana đọc như ô % máu nhưng rỗng → 30, lưu trước khi bắt đầu để trận đầu đã dùng ngưỡng mới.
             int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
             s.Auto.MpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
+            // Các ô số bình đọc cùng lúc (rỗng → 1 và 3, tối đa không dưới tối thiểu), viết lại số đã kẹp.
+            (int min, int max) Count((InputField min, InputField max) fields)
+            {
+                (int min, int max) count = AutoPieces.PotionCount(fields.min.text, fields.max.text);
+                fields.min.text = count.min.ToString();
+                fields.max.text = count.max.ToString();
+                return count;
+            }
+            s.Auto.PotionCount = Count(hpCount);
+            s.Auto.MpPotionCount = Count(mpCount);
             int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
             s.Auto.LossLimit = lossLimit;
             if (loss != null) loss.text = lossLimit.ToString();

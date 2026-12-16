@@ -36,7 +36,7 @@ namespace Games.EditorTools
         /// <c>hud-auto-bottom</c> có năm quái Lạc Cốc (M5) lấy từ <c>MapEntities.json</c> (tên, cấp, hệ lửa / sét / nước, tấm hình);
         /// <c>hud-auto-mobs-paused</c> và <c>hud-auto-mobs-stopped</c>: giờ 7:30:13, Heo Tím đã tích, tạm dừng thì Tiếp tục / Dừng.
         /// <c>hud-auto-bottom-open</c>: đã tích Tự sửa và Tự đổi nhẫn (hiện bảy ô sửa, ô nhẫn chưa khoá; Tự nhặt nằm ở Cài đặt › NHẶT ĐỒ); <c>hud-auto-unlimited</c>: máy chủ
-        /// không tính giờ (không có dòng giờ).</summary>
+        /// không tính giờ (không có dòng giờ); <c>hud-auto-mana</c>: như <c>hud-auto-bottom</c>, đã tích ô bình mana (hiện số bình mỗi trận).</summary>
         static void AutoWindowMock(GameApp app, WorldHud hud, CharacterRecord c, string name)
         {
             bool later = name == "hud-auto-mobs-paused" || name == "hud-auto-mobs-stopped";
@@ -52,9 +52,10 @@ namespace Games.EditorTools
             bool mp = s.Auto.MpPotion;
             int kinds = s.Auto.PickKinds;
             int mpPct = s.Auto.MpPotionPct;
+            (int min, int max) hpCount = s.Auto.PotionCount, mpCount = s.Auto.MpPotionCount;
             AfterShot.Add(() =>
             {
-                s.Auto.MpPotion = mp; s.Auto.MpPotionPct = mpPct;
+                s.Auto.MpPotion = mp; s.Auto.MpPotionPct = mpPct; s.Auto.PotionCount = hpCount; s.Auto.MpPotionCount = mpCount;
                 s.Skills = skills;
                 play.Set(settings);
                 HudPrefs.AutoPiecePriority = pieces;
@@ -70,7 +71,8 @@ namespace Games.EditorTools
             s.Auto.SwapRing = open; s.Auto.SwapUnlockedRing = false;
             s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
             if (name == "hud-auto-unlimited") app.AutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs, true);
-            s.Auto.MpPotion = false; s.Auto.MpPotionPct = AutoFarmSpec.Window.PotionEmpty;
+            s.Auto.MpPotion = name == "hud-auto-mana"; s.Auto.MpPotionPct = AutoFarmSpec.Window.PotionEmpty;
+            s.Auto.PotionCount = s.Auto.MpPotionCount = (AutoPlaySpec.PotionCount.DefaultMin, AutoPlaySpec.PotionCount.DefaultMax);
             if (name == "hud-auto") return;
             void Mobs()
             {

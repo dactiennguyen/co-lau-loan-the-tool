@@ -188,8 +188,7 @@ namespace Games.UI.Screens
             if (error != AutoFarmError.None) return AutoFarmErrorText.Of(error, AutoFarm.Clock.Level);
             HudPrefs.SaveAutoSettings(MapId, s.Write());
             s.Apply(AutoFarm.Play);
-            AutoFarm.Play.MpPotion = HudPrefs.AutoMpPotion;
-            AutoFarm.Play.MpPotionPct = HudPrefs.AutoMpPct;
+            HudPrefs.ApplyPotions(AutoFarm.Play);
             if (Host.PathDriver.Path.Active) Host.PathDriver.Stop(null);
             _seek.Reset();
             _challengeKey = -1;
