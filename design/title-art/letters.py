@@ -1,0 +1,132 @@
+"""letters.py: the two lines of a title, set by code in the game font (Codex misspells Vietnamese accents).
+
+line(text, height, colour, width=None) -> (picture, mask of the letter faces), both at S times the sheet size.
+Look read off 9264, 9288, 9291: fat rounded letters, three-tone gradient, darker foot, white gloss on the upper left, thick dark outline.
+"""
+import numpy as np
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from pathlib import Path
+FONT = str(Path(__file__).resolve().parents[2] / 'games/Assets/GameAssets/fonts/ttf/barmene_bold.ttf')
+S = 8
+# top, middle, bottom of the face, foot (bevel), outline
+COLOURS = {
+    'lua': ('ffd23a', 'ff7a1a', 'e81e14', '8e0a0a', '2c0606'), 'camvang': ('fff0a0', 'ffc22a', 'f08a10', '9a4406', '2c0f04'),
+    'vang': ('fff6a8', 'ffd42a', 'f3a00c', 'a35a04', '2e1503'), 'bacxanh': ('ffffff', 'cfe6ff', '7fb2f0', '2f5fa8', '0a1838'),
+    'tim': ('f3dcff', 'c07bff', '7a2fe0', '4a128f', '1c0736'), 'nong': ('ffffff', 'fff6b0', 'ffcf3a', 'ff8a14', '5c1404'),
+    'xanh': ('a8ecff', '3fb4ff', '1668e6', '0b3590', '08122e')}
+rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float)
+
+
+def blur(m, r):
+    return m.filter(ImageFilter.GaussianBlur(r * S))
+
+
+def grow(m, r):
+    """Mask grown by r sheet pixels with round corners and a smooth edge."""
+    a = np.asarray(m) > 127
+    from scipy import ndimage as nd
+    d = nd.distance_transform_edt(~a)
+    return Image.fromarray(np.uint8(np.clip(r * S - d + .5, 0, 1) * 255))
+
+
+def shrink(m, r):
+    from scipy import ndimage as nd
+    d = nd.distance_transform_edt(np.asarray(m) > 127)
+    return Image.fromarray(np.uint8(np.clip(d - r * S + .5, 0, 1) * 255))
+
+
+def glyph(font, ch, size, at, height, weight):
+    """One fat letter with rounded corners; its accents move away from the body so they stay readable at game size."""
+    from scipy import ndimage as nd
+    g = Image.new('L', size)
+    ImageDraw.Draw(g).text(at, ch, font=font, fill=255)
+    lab, n = nd.label(np.asarray(g) > 127)
+    if not n:
+        return g
+    area = nd.sum(np.ones_like(lab), lab, range(1, n + 1))
+    body = int(np.argmax(area)) + 1
+    ys = {i + 1: c[0] for i, c in enumerate(nd.center_of_mass(np.ones_like(lab), lab, range(1, n + 1)))}
+    out = Image.new('L', size)
+    step = height * S
+    above = sorted((i for i in ys if i != body and ys[i] < ys[body]), key=lambda i: -ys[i])
+    for i in ys:
+        part = Image.fromarray(np.uint8(lab == i) * 255)
+        if i == body:
+            r = .06 * height                                 # round the corners, then fatten
+            part = grow(grow(shrink(part, r), r), weight / S)
+        else:
+            move = .10 * step if ys[i] > ys[body] else -(.105 + .06 * above.index(i)) * step
+            part = ImageChops.offset(grow(part, weight / S * 1.1), 0, round(move))
+        out = ImageChops.lighter(out, part)
+    return out
+
+
+def GAPS(glyphs, font):
+    """(right edge, left edge) around every gap between two letters; a blank belongs to no letter."""
+    ink = [(x + font.getbbox(c)[0], x + font.getbbox(c)[2]) for c, x in glyphs if c != ' ']
+    return [(a[1], b[0]) for a, b in zip(ink, ink[1:])]
+
+
+def line(text, height, colour, width=None, outline=4.2, fat=0.045):
+    """`height` = height of a capital letter without accents, in sheet pixels; `width` squeezes or widens the line (outline included)."""
+    probe = ImageFont.truetype(FONT, 400)
+    cap = probe.getbbox('H')
+    k = height * S / ((cap[3] - cap[1]) * (1 + 2 * fat))
+    font = ImageFont.truetype(FONT, round(400 * k))
+    weight = round(height * S * fat)
+    x, glyphs = 0, []
+    for ch in text:                                          # letters set one by one with a little more room for the fat edge
+        glyphs.append((ch, x))
+        x += font.getlength(ch) + (weight * 1.5 if ch != ' ' else 0)
+    pad = round((outline + 2) * S)
+    up = round(height * S * .75)                             # accents
+    down = round(height * S * .45)
+    base = font.getbbox('H')
+    size = round(x) + 2 * pad, base[3] - base[1] + up + down + 2 * pad
+    m = Image.new('L', size)
+    for ch, gx in glyphs:
+        m = ImageChops.lighter(m, glyph(font, ch, size, (pad + gx, pad + up - base[1]), height, weight))
+    box = m.getbbox()
+    if width:
+        want = width * S - 2 * outline * S
+        core = m.crop(box).resize((round(want), box[3] - box[1]), Image.LANCZOS)
+        m = Image.new('L', (core.width + 2 * pad, m.height))
+        m.paste(core, (pad, box[1]))
+    cuts = [pad] + [pad + (x1 + x2) // 2 for x1, x2 in GAPS(glyphs, font)] + [m.width - pad]
+    m.info['cuts'] = [round(c * (m.width - 2 * pad) / max(1, x) + pad * (1 - (m.width - 2 * pad) / max(1, x))) for c in cuts]
+    top, mid, low, foot, ink = map(rgb, COLOURS[colour])
+    a = np.asarray(m).astype(float) / 255
+    y0, y1 = pad + up - weight, pad + up + base[3] - base[1] + weight
+    t = np.clip((np.arange(m.height) - y0) / (y1 - y0), 0, 1)[:, None, None]
+    face = np.where(t < .5, top + (mid - top) * t * 2, mid + (low - mid) * (t * 2 - 1)) * np.ones((1, m.width, 1))
+    # foot: the lower edge of every stroke is darker
+    cut = ImageChops.subtract(m, ImageChops.offset(m, 0, -round(height * S * .07)))
+    f = np.asarray(blur(cut, .25)).astype(float)[..., None] / 255 * .85
+    face = face * (1 - f) + foot * f
+    # gloss: a thin soft white band inside the upper left edge
+    inner = shrink(m, height * .055)
+    g = ImageChops.subtract(inner, ImageChops.offset(inner, round(height * S * .03), round(height * S * .055)))
+    g = np.asarray(blur(g, .22)).astype(float)[..., None] / 255
+    g *= np.clip(1.15 - t, .0, 1) * .9
+    face = face * (1 - g) + 255 * g
+    out = Image.new('RGBA', m.size, tuple(int(v) for v in ink) + (0,))
+    from scipy import ndimage as nd
+    edge = grow(m, outline + 1.5)                            # grown further and back: no slits between the letters
+    edge = np.asarray(shrink(edge, 1.5)).copy()
+    hole, n = nd.label(edge < 128)
+    for i, size in enumerate(nd.sum(np.ones_like(hole), hole, range(1, n + 1)), 1):
+        if size < (4 * S) ** 2:
+            edge[nd.binary_dilation(hole == i, iterations=3)] = 255
+    out.putalpha(Image.fromarray(edge))
+    out.alpha_composite(Image.fromarray(np.uint8(np.clip(np.dstack([face, a * 255]), 0, 255)), 'RGBA'))
+    return out, m
+
+
+if __name__ == '__main__':
+    import sys
+    o = Image.new('RGBA', (2600, 1500), (90, 110, 90, 255))
+    for i, (t, h, c) in enumerate((('CHÚA TỂ', 20, 'camvang'), ('LUYỆN NGỤC', 33, 'lua'), ('CHIẾN THẦN', 33, 'vang'), ('BẤT BẠI', 20, 'bacxanh'))):
+        p, _ = line(t, h, c)
+        print(t, p.width / S, p.height / S)
+        o.alpha_composite(p, (20, 20 + i * 350))
+    o.save(sys.argv[1])
