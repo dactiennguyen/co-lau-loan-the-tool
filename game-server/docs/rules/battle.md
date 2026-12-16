@@ -390,9 +390,9 @@ thua.
 
 Nút "Đầu hàng" → OK (gói Flee) **mất EXP như thua**: `round(0,615 × cấp^1,36)` (game gốc: cấp 15 mất 25, cấp 16 mất 27
 [Đo, [07-auto-battle](../../../docs/app/events/07-auto-battle.md)]), nhưng **giữ HP lúc đó** (game gốc: "HP giữ nguyên") và
-**không có Notice** (sau đầu hàng game gốc chỉ nhận `s2c/11`, `s2c/10`, `s2c/1214`, không có gói chữ [Đo,
+kèm Notice "Rời trận, mất N kinh nghiệm" (game gốc gửi câu này bằng `s2c/1256` [Đo A1,
 [06-map-mobs](../../../docs/app/events/06-map-mobs.md#đầu-hàng)]). Không có bảng kết quả: client dỡ trận ngay như `sqnd.run`
-([battle-screen](../../../docs/app/battle-screen.md#hộp-đầu-hàng)). Boss (`boss = true`) và boss thế giới: không mất EXP, như thua.
+([battle-screen](../../../docs/app/battle-screen.md#hộp-đầu-hàng)). Boss (`boss = true`) và boss thế giới: không mất EXP, không Notice, như thua.
 Thoát hay mất kết nối giữa trận vẫn là bỏ chạy, không mất EXP (game gốc chưa đo).
 
 ### Boss thế giới

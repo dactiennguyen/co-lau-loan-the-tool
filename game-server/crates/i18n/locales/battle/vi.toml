@@ -17,4 +17,5 @@ not_learned = "Chưa học %{skill}"
 no_battle_effect = "%{skill} không có tác dụng trong trận"
 
 lost_exp = "Thua trận, mất %{exp} kinh nghiệm"
+surrender_lost_exp = "Rời trận, mất %{exp} kinh nghiệm"
 no_reward = "Cao hơn %{mob} quá %{gap} cấp: không có thưởng"

@@ -1125,7 +1125,7 @@ không đổi kiểu nút. Nút lệnh "Chọn" của HUD (`sqag.a`, remake `Hud
 
 ## Đầu hàng
 
-Nút "Đầu hàng" → "Bạn muốn thoát khỏi trận đấu" → OK. Client gửi **c2s/11** (map, khu đang đứng, số thứ tự map: [c2s/11](#c2s-11)) rồi **c2s/40** (`string battleUuid`) trong cùng một lúc, nhận s2c/11, s2c/10, s2c/1214, sau đó gửi c2s/43 khoảng 0,6 s sau s2c/1214 (game 1.1.1). Không có opcode đầu hàng riêng. [Đo 4 lần ở B2, lại ở game 1.1.1] Bot TS và app làm theo từ 22/11 ([05-battle](05-battle.md#sau-trận)).
+Nút "Đầu hàng" → "Bạn muốn thoát khỏi trận đấu" → OK. Client gửi **c2s/11** (map, khu đang đứng, số thứ tự map: [c2s/11](#c2s-11)) rồi **c2s/40** (`string battleUuid`) trong cùng một lúc, nhận s2c/11, **s2c/1256** "Rời trận, mất N kinh nghiệm" (A1 31/10: cấp 15 mất 25, cấp 16 mất 27), s2c/10, s2c/1214, sau đó gửi c2s/43 khoảng 0,6 s sau s2c/1214 (game 1.1.1). Không có opcode đầu hàng riêng. [Đo 4 lần ở B2, lại ở game 1.1.1] Bot TS và app làm theo từ 22/11 ([05-battle](05-battle.md#sau-trận)).
 
 c2s/40 được dựng trong `sqlq.s77`, gọi từ luồng `com.mh.sqln.run1`, do nút OK của `com.g.c.sqaj.a5` kích hoạt.
 

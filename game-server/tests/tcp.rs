@@ -1202,6 +1202,8 @@ async fn each_player_fights_their_own_copy_of_a_small_mob() {
         client::battle_end(find(&got, s2c::BATTLE_END)),
         Some((2, 0, 0, vec![]))
     );
+    let said = client::notice(find(&got, s2c::NOTICE)).unwrap();
+    assert!(said.starts_with("Rời trận, mất "), "{said}");
 }
 
 #[tokio::test]
