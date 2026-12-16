@@ -114,6 +114,11 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
         "/players/{id}/items/remove",
         All(&[CommandsEdit]),
     ),
+    (
+        Method::POST,
+        "/players/{id}/items/lock",
+        All(&[CommandsEdit]),
+    ),
     // Hoàn đồ thật (không phải `dryRun`) thêm Tặng đồ/tiền trong handler.
     (Method::POST, "/players/{id}/restore", All(&[CommandsEdit])),
     (

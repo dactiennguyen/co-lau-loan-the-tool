@@ -1086,6 +1086,27 @@ pub(crate) async fn update_offline<T: Send>(
     kick: bool,
     f: impl Fn(&mut Player) -> Result<T, ApiError> + Send + Sync,
 ) -> Result<(T, bool), ApiError> {
+    update_player(a, id, kick, true, f).await
+}
+
+/// Như `update_offline`, nhưng không ghi lịch sử đồ: cho việc không thêm, không mất món nào (đổi cờ khoá). Ghi thì ra
+/// một dòng mất và một dòng nhận, mà dòng mất lại [hoàn](../../../docs/rules/admin.md#hoàn-đồ) được thành món thứ hai.
+pub(crate) async fn update_offline_unlogged<T: Send>(
+    a: &Admin,
+    id: i64,
+    kick: bool,
+    f: impl Fn(&mut Player) -> Result<T, ApiError> + Send + Sync,
+) -> Result<(T, bool), ApiError> {
+    update_player(a, id, kick, false, f).await
+}
+
+async fn update_player<T: Send>(
+    a: &Admin,
+    id: i64,
+    kick: bool,
+    log_items: bool,
+    f: impl Fn(&mut Player) -> Result<T, ApiError> + Send + Sync,
+) -> Result<(T, bool), ApiError> {
     let (_, stored) = exists(a, id).await?;
     let pr = a.shared.presence.clone();
     let mut kicked = false;
@@ -1125,7 +1146,9 @@ pub(crate) async fn update_offline<T: Send>(
                 match f(p) {
                     Ok(v) => {
                         use game_core::history::{diff, Holdings};
-                        deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
+                        if log_items {
+                            deltas = diff(&Holdings::of_player(&before), &Holdings::of_player(p));
+                        }
                         journal = game_core::history::journal(&cat, &before, p, true, None);
                         outcome = Some(Ok(v));
                     }

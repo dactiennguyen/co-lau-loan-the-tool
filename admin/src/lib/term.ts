@@ -22,3 +22,9 @@ export function termText(code: number | null | undefined, time: (ms: number) => 
   if (t.kind === 'ended') return 'Hết hạn'
   return t.kind === 'days' ? `${t.days} ngày` : `tới ${time(t.at)}`
 }
+
+/** Đang đếm hạn hay đã hết hạn: server không cho mở khoá (bán lại thì người mua không thấy hạn còn lại). */
+export function termKeepsLock(code: number | null | undefined): boolean {
+  const { kind } = termOf(code)
+  return kind === 'until' || kind === 'ended'
+}

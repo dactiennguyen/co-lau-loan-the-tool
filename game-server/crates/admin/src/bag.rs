@@ -1,6 +1,6 @@
-//! Thêm đồ thẳng vào túi, xoá đồ trong túi hay đang mặc (`docs/rules/admin.md#túi-đồ`).
+//! Thêm đồ thẳng vào túi; xoá, khoá, mở khoá đồ trong túi hay đang mặc (`docs/rules/admin.md#túi-đồ`).
 //! Sửa thẳng nhân vật nên theo luật [sửa người đang online](../../../docs/rules/admin.md#sửa-người-đang-online);
-//! mỗi lệnh ghi lịch sử thao tác và lịch sử đồ (nguồn `admin`).
+//! mỗi lệnh ghi lịch sử thao tác; thêm, xoá ghi cả lịch sử đồ (nguồn `admin`).
 
 use axum::extract::State;
 use axum::Extension;
@@ -12,7 +12,7 @@ use game_core::data::Catalog;
 use game_core::items::{self, Grant};
 use game_core::model::{Player, Term, DAYS_MAX};
 
-use super::actions::{done, update_offline, QTY_MAX};
+use super::actions::{done, update_offline, update_offline_unlogged, QTY_MAX};
 use super::api::{ApiErrorBody, ApiResponse};
 use super::auth::Actor;
 use super::error::{ApiError, ApiResult, Body, PathArg};
@@ -217,7 +217,7 @@ pub(crate) async fn give(
     .await
 }
 
-/// Chỗ của món cần xoá.
+/// Chỗ của món cần xoá, khoá hay mở khoá.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize, ToSchema)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Place {
@@ -338,6 +338,108 @@ pub(crate) async fn remove(
         &a,
         &actor,
         "player.items.remove",
+        Some(format!("character:{id}")),
+        request,
+        r,
+    )
+    .await
+}
+
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase")]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LockReq {
+    place: Place,
+    slot: u8,
+    /// Mã vật phẩm đang thấy ở ô đó: khác thì 409 (túi đã đổi từ lúc xem).
+    item: u32,
+    /// `true` khoá giao dịch, `false` mở khoá; món đã đúng như vậy rồi thì 409. Cải trang đang đếm hạn hay đã hết hạn
+    /// không mở khoá được (400).
+    locked: bool,
+    #[serde(default)]
+    kick: bool,
+}
+
+#[derive(Serialize, ToSchema)]
+pub(crate) struct LockChanged {
+    /// Món sau khi đổi (ô túi: cả chồng).
+    item: ItemOut,
+    kicked: bool,
+}
+
+/// Chỉ đổi cờ khoá của món; chỉ số, cường hoá, độ bền, hạn dùng giữ nguyên.
+pub(crate) fn apply_lock(cat: &Catalog, p: &mut Player, r: &LockReq) -> Result<ItemOut, ApiError> {
+    let gone = || ApiError::conflict(AdminError::SlotChanged);
+    // Món đang đếm hạn không bán lại được (docs/rules/items.md#hạn-cải-trang): Chợ trời, thư không hiện hạn còn lại.
+    let may_unlock = |term: Term| match term {
+        Term::Until(_) | Term::Ended if !r.locked => {
+            Err(ApiError::invalid(AdminError::TermKeepsLock {
+                item: cat.item_name(r.item),
+            }))
+        }
+        _ => Ok(()),
+    };
+    match r.place {
+        Place::Bag => {
+            let b = p.bag.iter_mut().find(|b| b.slot == r.slot).ok_or_else(|| {
+                ApiError::not_found(AdminError::BagSlotEmpty {
+                    slot: u64::from(r.slot) + 1,
+                })
+            })?;
+            if b.item_id != r.item || b.locked == r.locked {
+                return Err(gone());
+            }
+            may_unlock(b.term)?;
+            b.locked = r.locked;
+            Ok(bag_out(cat, b))
+        }
+        Place::Worn => {
+            let e = p
+                .equipment
+                .iter_mut()
+                .find(|e| e.slot == r.slot)
+                .ok_or_else(|| {
+                    ApiError::not_found(AdminError::EquipSlotEmpty {
+                        slot: r.slot.into(),
+                    })
+                })?;
+            if e.item_id != r.item || e.locked == r.locked {
+                return Err(gone());
+            }
+            may_unlock(e.term)?;
+            e.locked = r.locked;
+            Ok(worn_out(cat, e))
+        }
+    }
+}
+
+/// Khoá hay mở khoá giao dịch một món trong túi (cả ô) hay đang mặc (khi offline, hay `kick: true`).
+#[utoipa::path(post, path = "/players/{id}/items/lock", tag = "Người chơi",
+    params(("id" = i64, Path, description = "Mã nhân vật")),
+    request_body = LockReq,
+    responses(
+        (status = 200, body = ApiResponse<LockChanged>),
+        (status = 404, description = "Không có nhân vật, hay ô trống", body = ApiErrorBody),
+        (status = 409, description = "Đang online mà không có kick, ô đã đổi, hay món đã đúng cờ khoá đó", body = ApiErrorBody),
+    ))]
+pub(crate) async fn lock(
+    State(a): State<Admin>,
+    Extension(actor): Extension<Actor>,
+    PathArg(id): PathArg<i64>,
+    Body(req): Body<LockReq>,
+) -> ApiResult<LockChanged> {
+    let r = async {
+        let cat = a.shared.cat();
+        let (item, kicked) =
+            update_offline_unlogged(&a, id, req.kick, |p| apply_lock(&cat, p, &req)).await?;
+        Ok(LockChanged { item, kicked })
+    }
+    .await;
+    let request = serde_json::to_value(&req).unwrap_or_default();
+    done(
+        &a,
+        &actor,
+        "player.items.lock",
         Some(format!("character:{id}")),
         request,
         r,

@@ -2597,6 +2597,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::NotGearNoStats { item: s("Kiếm gỗ") }), "Kiếm gỗ không phải trang bị: không có cường hoá, hệ, phẩm chất"),
         (Box::new(E::PetPlus { item: s("Kiếm gỗ") }), "Kiếm gỗ lên + bằng Khai Linh (Pháp sư → Chế tạo → Linh thú), không đặt cường hoá"),
         (Box::new(E::CostumePlus { item: s("Ninja Ảnh Sát"), max: 8 }), "Ninja Ảnh Sát là cải trang: cường hoá tối đa +8"),
+        (Box::new(E::TermKeepsLock { item: s("Ninja Ảnh Sát") }), "Ninja Ảnh Sát đang đếm hạn hay đã hết hạn: không mở khoá được"),
         (Box::new(E::NoTerm { item: s("Kiếm gỗ") }), "Kiếm gỗ không phải cải trang: không đặt hạn dùng"),
         (Box::new(E::TermDays { max: 3650 }), "Hạn dùng cần 0–3650 ngày (0 là vĩnh viễn)"),
         (Box::new(E::PlusRange { max: 3 }), "Cường hoá cần 0–3"),

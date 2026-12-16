@@ -826,6 +826,22 @@ export interface RemoveResult {
   kicked: boolean
 }
 
+/** `POST /players/{id}/items/lock`: khoá hay mở khoá giao dịch một món (ô túi: cả chồng). */
+export interface LockItemReq {
+  place: 'bag' | 'worn'
+  slot: number
+  /** Mã vật phẩm đang thấy ở ô: khác thì server trả 409. */
+  item: number
+  locked: boolean
+  kick?: boolean
+}
+
+export interface LockItemResult {
+  /** Món sau khi đổi. */
+  item: Item
+  kicked: boolean
+}
+
 // ---- Cấu hình sửa lúc chạy (GET/PUT /config/{key}, docs/rules/admin.md#cấu-hình) ----
 
 export type ConfigKey =

@@ -197,6 +197,10 @@ pub enum AdminError {
         max: u64,
     },
     /// Chỉ cải trang có hạn dùng (docs/rules/items.md#hạn-cải-trang).
+    /// Cải trang đang đếm hạn hay đã hết hạn: mở khoá thì bán lại được.
+    TermKeepsLock {
+        item: String,
+    },
     NoTerm {
         item: String,
     },
@@ -510,6 +514,7 @@ impl Msg for AdminError {
             Self::NotGearNoStats { .. } => "admin.not_gear_no_stats",
             Self::PetPlus { .. } => "admin.pet_plus",
             Self::CostumePlus { .. } => "admin.costume_plus",
+            Self::TermKeepsLock { .. } => "admin.term_keeps_lock",
             Self::NoTerm { .. } => "admin.no_term",
             Self::TermDays { .. } => "admin.term_days",
             Self::PlusRange { .. } => "admin.plus_range",
@@ -645,7 +650,9 @@ impl Msg for AdminError {
             Self::NoTitle { id } | Self::TitleNotInBook { id } => vec![("id", id.to_string())],
             Self::QtyRange { max } => vec![("max", max.to_string())],
             Self::NotGearNoStats { item } => vec![("item", item.to_string())],
-            Self::PetPlus { item } | Self::NoTerm { item } => vec![("item", item.to_string())],
+            Self::PetPlus { item } | Self::NoTerm { item } | Self::TermKeepsLock { item } => {
+                vec![("item", item.to_string())]
+            }
             Self::CostumePlus { item, max } => {
                 vec![("item", item.to_string()), ("max", max.to_string())]
             }

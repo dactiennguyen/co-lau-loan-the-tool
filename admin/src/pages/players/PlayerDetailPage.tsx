@@ -27,6 +27,7 @@ import { EQUIP_SLOTS } from '@/lib/constants'
 import { ElementTag, ItemElementCell, ItemKindCell, ItemLinesCell, ItemNameCell, LockedTag, MONEY, OnlineTag, ToneTag, statColor } from '@/components/GameCells'
 import { StatCard } from '@/components/StatCard'
 import { timeLeft } from '@/lib/titleBook'
+import { termKeepsLock } from '@/lib/term'
 import { cleanFlags, deviceLine, foundFlags } from '@/lib/device'
 import { DeviceFlags } from '@/components/DeviceFlags'
 import { AccountVerifyCell } from '@/components/AccountVerifyCell'
@@ -35,7 +36,7 @@ import type { Account, Item, OwnedTitle, PlayerDetail, Quest } from '@/types'
 import { LockAccountModal } from './LockAccountModal'
 import { ResetPasswordModal } from './ResetPasswordModal'
 import { EditPlayerModal } from './EditPlayerModal'
-import { GiveItemModal, RemoveItemModal, type RemoveTarget } from './BagItemModals'
+import { GiveItemModal, LockItemModal, RemoveItemModal, type ItemTarget } from './BagItemModals'
 import { HistoryTab } from './HistoryTab'
 import { EarningsTab } from './EarningsTab'
 import { OpponentSelect, PvpPreview } from '@/components/PvpPreview'
@@ -398,8 +399,8 @@ function PvpCard({ d }: { d: PlayerDetail }) {
   )
 }
 
-function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void): TableColumnsType<Item> {
-  const cols: TableColumnsType<Item> = [
+function itemColumns(slot: (it: Item) => string, onLock: (it: Item) => void, onRemove: (it: Item) => void): TableColumnsType<Item> {
+  return [
     { title: 'Ô', key: 'slot', width: 100, render: (_, it) => slot(it) },
     { title: 'Món', key: 'name', render: (_, it) => <ItemNameCell it={it} /> },
     { title: 'Loại', key: 'kind', width: 150, render: (_, it) => <ItemKindCell it={it} /> },
@@ -425,25 +426,38 @@ function itemColumns(slot: (it: Item) => string, onRemove?: (it: Item) => void):
         ),
     },
     { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <ToneTag tone={GAME.currency.xuKhoa}>Khoá</ToneTag> : '') },
-  ]
-  if (onRemove)
-    cols.push({
+    {
       title: '',
-      key: 'remove',
-      width: 56,
-      align: 'center',
+      key: 'actions',
+      width: 150,
+      align: 'right',
       render: (_, it) => (
-        <Guarded need="commands.edit">
-          <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={`Xoá ${it.name}`} title="Xoá món này" onClick={() => onRemove(it)} />
-        </Guarded>
+        <Space size={4}>
+          <Guarded need="commands.edit">
+            <Button
+              size="small"
+              type="text"
+              icon={it.locked ? <UnlockOutlined /> : <LockOutlined />}
+              disabled={it.locked && termKeepsLock(it.term)}
+              title={it.locked && termKeepsLock(it.term) ? 'Cải trang đang đếm hạn hay đã hết hạn thì không mở khoá được' : undefined}
+              onClick={() => onLock(it)}
+            >
+              {it.locked ? 'Mở khoá' : 'Khoá'}
+            </Button>
+          </Guarded>
+          <Guarded need="commands.edit">
+            <Button size="small" danger type="text" icon={<DeleteOutlined />} aria-label={`Xoá ${it.name}`} title="Xoá món này" onClick={() => onRemove(it)} />
+          </Guarded>
+        </Space>
       ),
-    })
-  return cols
+    },
+  ]
 }
 
 function BagTab({ d }: { d: PlayerDetail }) {
   const [giveOpen, setGiveOpen] = useState(false)
-  const [removing, setRemoving] = useState<RemoveTarget | null>(null)
+  const [locking, setLocking] = useState<ItemTarget | null>(null)
+  const [removing, setRemoving] = useState<ItemTarget | null>(null)
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
       <Row justify="space-between" align="middle" gutter={[8, 8]}>
@@ -466,7 +480,7 @@ function BagTab({ d }: { d: PlayerDetail }) {
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.equipment}
-        columns={itemColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`, (item) => setRemoving({ place: 'worn', item }))}
+        columns={itemColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`, (item) => setLocking({ place: 'worn', item }), (item) => setRemoving({ place: 'worn', item }))}
         locale={{ emptyText: 'Không mặc gì' }}
       />
       <Typography.Title level={5} style={{ margin: 0 }}>
@@ -478,10 +492,11 @@ function BagTab({ d }: { d: PlayerDetail }) {
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.bag}
-        columns={itemColumns((it) => String(it.slot + 1), (item) => setRemoving({ place: 'bag', item }))}
+        columns={itemColumns((it) => String(it.slot + 1), (item) => setLocking({ place: 'bag', item }), (item) => setRemoving({ place: 'bag', item }))}
         locale={{ emptyText: 'Túi trống' }}
       />
       <GiveItemModal open={giveOpen} player={d} onClose={() => setGiveOpen(false)} />
+      <LockItemModal target={locking} player={d} onClose={() => setLocking(null)} />
       <RemoveItemModal target={removing} player={d} onClose={() => setRemoving(null)} />
     </Space>
   )
