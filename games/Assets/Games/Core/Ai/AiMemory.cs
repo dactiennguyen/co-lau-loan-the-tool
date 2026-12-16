@@ -13,6 +13,15 @@ namespace Games.Core.Ai
     {
         internal readonly Dictionary<string, (double sum, double n)> Seen = new Dictionary<string, (double, double)>();
 
+        // docs/app/auto-fight-levels.md#quên-dần
+        /// <summary>Thêm <paramref name="total"/> của <paramref name="n"/> viên vào điều đã thấy; quá <paramref name="most"/> viên thì giữ
+        /// trung bình mà giảm số viên về đó, để điều mới còn đủ nặng.</summary>
+        internal static (double sum, double n) Add((double sum, double n) seen, double total, double n, double most)
+        {
+            double count = seen.n + n, keep = count > most ? most / count : 1;
+            return ((seen.sum + total) * keep, count * keep);
+        }
+
         /// <summary>Quên mọi điều đã học.</summary>
         public void Forget()
         {

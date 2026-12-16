@@ -57,8 +57,13 @@ namespace Games.Core.Ai
         /// <summary>Phần nước đáp của quái bị trừ (reply) và phần nước sau lượt thêm được cộng (lookahead).</summary>
         public const double Reply = 1, Lookahead = 1;
         // docs/app/auto-fight-levels.md#trận-tính-giờ-và-lượt-thêm
-        /// <summary>Trận tính giờ: mỗi nước đáng thêm phần này của nước tốt nhất sau nó (FOLLOW của battle.rs).</summary>
-        public const double TimedFollow = 0.5;
+        /// <summary>Trận tính giờ: mỗi nước đáng thêm phần này của nước tốt nhất sau nó (FOLLOW của battle.rs là 0,5; bản làm lại dò
+        /// bằng mô phỏng khi nhìn hai nước).</summary>
+        public const double TimedFollow = 0.7;
+        /// <summary>Trận tính giờ: bấy nhiêu nước kế điểm cao nhất được nhìn thêm một nước nữa của mình.</summary>
+        public const int TimedSecondMoves = 2;
+        /// <summary>Số bên đi viên ở trận theo lượt: giữa hai lượt của mình qua bấy nhiêu nước (trận tính giờ chỉ mình đi).</summary>
+        public const int SidesMoving = 2;
         /// <summary>Mỗi lượt để dành sau nước kế đáng bao nhiêu thanh kiếm.</summary>
         public const double BankedTurnSwords = 2;
         /// <summary>Đầy thanh sức mạnh đáng 3 kiếm (move_value: min(100 − s2, đào) / 100 × 3 × kiếm).</summary>
@@ -86,6 +91,32 @@ namespace Games.Core.Ai
         public static class Weight
         {
             public const double OwnSword = 1, Piece = 6, Skill = 1;
+        }
+
+        // docs/app/auto-fight-levels.md#quên-dần
+        /// <summary>Số viên (số lần tung với sát thương kỹ năng) được nhớ nhiều nhất: quá mức này thì điều cũ nhẹ dần, nên thay đồ hay lên
+        /// cấp xong học lại trong một, hai trận.</summary>
+        public static class Remembered
+        {
+            public const double Piece = 60, Skill = 10;
+        }
+
+        // docs/app/auto-fight-levels.md#để-dành-nội-lực-cho-chưởng-mạnh
+        /// <summary>Ước số lượt hạ quái của <see cref="ManaPlan"/>; các số viên đo trên bàn ngẫu nhiên và trận mô phỏng.</summary>
+        public static class Plan
+        {
+            /// <summary>Mỗi ô chưởng phá cho trung bình bấy nhiêu viên của mỗi loại (kể cả chuỗi rơi), và bấy nhiêu lượt thêm.</summary>
+            public const double PiecePerCell = 0.17, ExtraTurnPerCell = 0.007;
+            /// <summary>Một lần tung không bao giờ tính dưới một phần năm lượt.</summary>
+            public const double MostExtraTurn = 0.8;
+            /// <summary>Một nước đổi chỗ: số kiếm (trận tính giờ không bị đáp nên chọn được nước nhiều kiếm hơn), số âm dương.</summary>
+            public const double SwapSwords = 1, TimedSwapSwords = 3.5, SwapYinYang = 1;
+            /// <summary>Nội lực mỗi nước đổi chỗ tính ít nhất bấy nhiêu.</summary>
+            public const double LeastSwapMana = 0.1;
+            /// <summary>Số âm dương ăn dư ở nước cuối trước khi đủ nội lực.</summary>
+            public const double SpillYinYang = 1.5;
+            /// <summary>Máu quái tính nhiều nhất bằng bấy nhiêu kiếm (chặn vòng lặp khi máy chủ không gửi máu).</summary>
+            public const double MostMobSwords = 500;
         }
 
         /// <summary>Quái chọn nước thế nào (mob_ai của battle.rs, docs/app/events/07-auto-battle.md#cách-quái-chọn-nước).</summary>

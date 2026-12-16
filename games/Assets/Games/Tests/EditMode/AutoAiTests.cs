@@ -532,8 +532,13 @@ namespace Games.Tests
             Assert.AreEqual(AutoAiSpec.TimedFollow, s.Lookahead);
             Board b = B(SwordsAndHearts);
             AiSide me = Side(24, 130, 10), mob = Side(1000, 1000, 8);
-            Assert.AreEqual(AutoAiSpec.TimedFollow * AutoAi.BestNext(b, me, mob, s.Flat()), AutoAi.Rest(b, 0, me, mob, s, s.Flat()), 1e-9,
+            Assert.AreEqual(AutoAiSpec.TimedFollow * AutoAi.BestNextTwo(b, me, mob, s.Flat()), AutoAi.Rest(b, 0, me, mob, s, s.Flat()), 1e-9,
                 "nước kế luôn của mình");
+            // Ba kiếm xong còn ba tim (hay ngược lại): nhìn hai nước thấy cả hai, nhìn một nước chỉ thấy ba kiếm = 30.
+            Assert.AreEqual(30, AutoAi.BestNext(b, me, mob, s.Flat()), 1e-9);
+            Assert.Greater(AutoAi.BestNextTwo(b, me, mob, s.Flat()), 30);
+            AiSide dying = Side(30, 1000, 8);
+            Assert.AreEqual(AutoAiSpec.Kill, AutoAi.BestNextTwo(b, me, dying, s.Flat()), "ba kiếm hạ được quái: không cần nhìn tiếp");
             // Vẫn uống bình: bàn chỉ có tim, 20/130 HP.
             BattleStart start = Start(20, 1000);
             start.Kind = BattleFlowSpec.TimedKind;
@@ -582,21 +587,92 @@ namespace Games.Tests
         [Test]
         public void A_buff_is_remembered_once_a_turn_even_without_an_own_unit_row()
         {
-            // Kim Cang Hộ Thể (2001) cấp 1: tăng P.Thủ trong N nước → nhớ ⌈N / 2⌉ lượt của mình.
+            // Kim Cang Hộ Thể (2001) cấp 1: tăng P.Thủ trong N nước, máy chủ đếm nước của cả hai bên.
             SkillEffect fx = AutoActions.Effect(Tree, 2001, 1);
             Assert.AreEqual(BuffStat.Defense, fx.Buff);
-            int turns = (int)Math.Ceiling(fx.BuffTurns / 2.0);
-            Assert.Greater(turns, 1);
-            var ai = Ai();
+            Assert.Greater(fx.BuffTurns, 2);
             var me = new Fighter { Id = "hero", Hp = 130, HpMax = 130, ManaMax = 100, PowerMax = 100, Skills = new[] { new FighterSkill(2001, 1) } };
-            ai.Observe(new MoveResult { Side = 0, Skill = 2001 }, null, me, 0);
-            Assert.AreEqual(turns, ai.BuffTurns(BuffStat.Defense), "gói không có dòng của mình vẫn nhớ");
-            BattleStart start = Start(130, 1000);
             Board b = B(SwordsAndHearts);
-            ai.Decide(b, start, new AutoPlayConfig(), false);
-            Assert.AreEqual(turns - 1, ai.BuffTurns(BuffStat.Defense), "một lượt");
-            ai.Decide(b, start, new AutoPlayConfig(), true);
-            Assert.AreEqual(turns - 1, ai.BuffTurns(BuffStat.Defense), "chọn lại sau khi bị từ chối vẫn là lượt đó");
+            foreach (bool timed in new[] { false, true })
+            {
+                var ai = Ai();
+                ai.Observe(new MoveResult { Side = 0, Skill = 2001 }, null, me, 0);
+                Assert.AreEqual(fx.BuffTurns, ai.BuffTurns(BuffStat.Defense), "gói không có dòng của mình vẫn nhớ");
+                BattleStart start = Start(130, 1000);
+                if (timed) start.Kind = BattleFlowSpec.TimedKind;
+                int left = fx.BuffTurns - (timed ? 1 : 2);
+                ai.Decide(b, start, new AutoPlayConfig(), false);
+                Assert.AreEqual(left, ai.BuffTurns(BuffStat.Defense), timed ? "trận tính giờ chỉ mình đi: hết một nước" : "một lượt của mình, một của quái");
+                ai.Decide(b, start, new AutoPlayConfig(), true);
+                Assert.AreEqual(left, ai.BuffTurns(BuffStat.Defense), "chọn lại sau khi bị từ chối vẫn là lượt đó");
+            }
+        }
+
+        [Test]
+        public void A_buff_is_worth_twice_as_much_when_only_the_player_moves()
+        {
+            SkillEffect buff = AutoActions.Effect(Tree, 1002, 1);
+            Assert.AreEqual(BuffStat.Attack, buff.Buff, "đầu bài: kỹ năng tăng tấn công");
+            Board b = B(SwordsAndHearts);
+            AiSide me = Side(130, 130, 10, 2, 100), mob = Side(1000, 1000, 8);
+            double byTurns = AutoActions.SkillScore(b, buff, me, mob, new AiStrategy(), 0, 0, 0);
+            double timed = AutoActions.SkillScore(b, buff, me, mob, new AiStrategy { Timed = true }, 0, 0, 0);
+            Assert.Greater(byTurns, 0);
+            Assert.AreEqual(2 * byTurns, timed, 1e-9);
+        }
+
+        static SkillEffect Strike(int id, int cost, int damage, int areas) =>
+            new SkillEffect { Id = id, Cost = cost, Kind = SkillKind.Damage, Damage = damage, Areas = areas > 0, AreaMin = areas, AreaMax = areas, AreaH = 3, AreaW = 3 };
+
+        [Test]
+        public void The_plan_saves_for_the_skill_that_kills_in_the_fewest_turns()
+        {
+            SkillEffect cheap = Strike(1, 25, 10, 0), strong = Strike(2, 100, 400, 4);
+            var both = new List<SkillEffect> { cheap, strong };
+            AiSide me = Side(130, 130, 10), big = Side(3000, 3000, 8), small = Side(40, 1000, 8);
+            foreach (bool timed in new[] { false, true })
+            {
+                Assert.AreSame(strong, ManaPlan.Pick(both, me, big, timed), "quái nhiều máu: để dành cho chưởng mạnh");
+                Assert.IsNull(ManaPlan.Pick(new List<SkillEffect>(), me, big, timed), "chưa học chưởng nào");
+            }
+            me.Mana = 25;
+            Assert.AreSame(cheap, ManaPlan.Pick(both, me, small, false), "quái sắp chết: chưởng đang đủ nội lực hạ được luôn");
+            me.ManaMax = 50;
+            Assert.AreSame(cheap, ManaPlan.Pick(both, me, big, false), "chưởng mạnh không vừa thanh nội lực");
+            AiSide unknown = Side(double.PositiveInfinity, double.PositiveInfinity, 8);
+            Assert.IsFalse(double.IsInfinity(ManaPlan.Turns(cheap, me, unknown, true)), "máy chủ không gửi máu quái: vẫn ước được");
+        }
+
+        [Test]
+        public void Decide_saves_mana_for_the_planned_skill_but_finishes_a_dying_mob_with_any()
+        {
+            Board b = B(OnlyHearts); // đầy máu: đổi viên không được gì, để thấy rõ việc chờ là do để dành nội lực
+            BattleStart Fight(int mobHp, int mana)
+            {
+                BattleStart start = Start(130, mobHp, mana);
+                start.Player.Skills = new[] { new FighterSkill(1000, 1), new FighterSkill(1006, 20) };
+                return start;
+            }
+            SkillEffect strong = AutoActions.Effect(Tree, 1006, 20), cheap = AutoActions.Effect(Tree, 1000, 1);
+            Assert.Greater(strong.Cost, cheap.Cost, "đầu bài");
+            for (int level = AiLevels.Normal; level <= AiLevels.Smart; level++)
+                foreach (bool timed in new[] { false, true })
+                {
+                    AutoChoice Choose(int mobHp, int mana, params int[] picked)
+                    {
+                        BattleStart start = Fight(mobHp, mana);
+                        if (timed) start.Kind = BattleFlowSpec.TimedKind;
+                        return Ai().Decide(b, start, new AutoPlayConfig { Level = level, Skills = new List<int>(picked) }, false);
+                    }
+                    string at = $"{AiLevels.Names[level]}, tính giờ {timed}: ";
+                    Assert.AreEqual(AutoChoiceKind.Swap, Choose(3000, cheap.Cost).Kind, at + "đủ cho Hỏa Cầu nhưng để dành cho chưởng mạnh");
+                    AutoChoice c = Choose(3000, strong.Cost);
+                    Assert.AreEqual((AutoChoiceKind.Skill, 1006), (c.Kind, c.SkillId), at + "đủ nội lực: tung chưởng mạnh");
+                    c = Choose(35, cheap.Cost);
+                    Assert.AreEqual((AutoChoiceKind.Skill, 1000), (c.Kind, c.SkillId), at + "quái sắp chết: Hỏa Cầu hạ luôn, không chờ");
+                    c = Choose(3000, 100, 1000);
+                    Assert.AreEqual((AutoChoiceKind.Skill, 1000), (c.Kind, c.SkillId), at + "chỉ tích Hỏa Cầu: không để dành cho chưởng không tích");
+                }
         }
 
         [Test]
@@ -640,6 +716,48 @@ namespace Games.Tests
             other.Meet(me, new Fighter { Id = "mob", Name = "Gà Điên" }, memory);
             Assert.AreEqual(AutoAiSpec.Prior.MobSword, other.Sword(1), "loại quái khác: giá trị ban đầu");
             Assert.AreEqual(AutoAiSpec.Prior.MobSword, Ai().Sword(1), "không gắn (test, mô phỏng): không nhớ");
+        }
+
+        [Test]
+        public void A_support_skill_does_not_eat_the_mana_saved_for_the_strike()
+        {
+            // Kim Cang Hộ Thể (2001, tăng thủ) rẻ hơn Liên Hoàn Lôi Cầu (2008): không được tung nó mỗi khi vừa đủ giá rồi không bao giờ tới giá 2008.
+            SkillEffect buff = AutoActions.Effect(Tree, 2001, 10), strike = AutoActions.Effect(Tree, 2008, 20);
+            Assert.Less(buff.Cost, strike.Cost, "đầu bài");
+            Board b = B(OnlyHearts);
+            foreach (bool timed in new[] { false, true })
+            {
+                BattleStart start = Start(130, 3000, buff.Cost);
+                if (timed) start.Kind = BattleFlowSpec.TimedKind;
+                start.Player.Skills = new[] { new FighterSkill(2001, 10), new FighterSkill(2008, 20) };
+                Assert.AreEqual(AutoChoiceKind.Swap, Ai().Decide(b, start, new AutoPlayConfig(), false).Kind, $"tính giờ {timed}: để dành");
+                AutoChoice c = Ai().Decide(b, start, new AutoPlayConfig { Skills = new List<int> { 2001 } }, false);
+                Assert.AreEqual((AutoChoiceKind.Skill, 2001), (c.Kind, c.SkillId), $"tính giờ {timed}: chỉ tích chưởng tăng thủ thì vẫn dùng");
+            }
+        }
+
+        [Test]
+        public void New_gear_is_learnt_within_two_battles()
+        {
+            var memory = new AiMemory();
+            var me = new Fighter { Id = "hero", Name = "Hiệp", Hp = 130, HpMax = 130, ManaMax = 100, PowerMax = 100 };
+            var mob = new Fighter { Id = "mob", Name = "Kẻ Quấy Phá", Hp = 526, HpMax = 526, ManaMax = 100, PowerMax = 100 };
+            Board b = B(SwordsAndHearts);
+            b.Swap(SwordMove);
+            Outcome o = Rules.Settle(b, null);
+            double Battle(int damage)
+            {
+                var ai = Ai();
+                ai.Meet(me, mob, memory);
+                var hit = new MoveResult { Side = 0, Move = SwordMove };
+                hit.Units.Add(new UnitChange("hero", damage, 130, 0, 0));
+                for (int i = 0; i < 20; i++) ai.Observe(hit, o, me, 0);
+                return ai.Sword(0);
+            }
+            for (int i = 0; i < 30; i++) Battle(30);
+            Assert.AreEqual(10, Battle(30), 0.1, "cả buổi đánh 10 mỗi kiếm");
+            Battle(90);
+            Assert.Greater(Battle(90), 26, "thay đồ thành 30 mỗi kiếm: trận thứ hai đã gần đúng");
         }
 
         static int Count(List<AiPotion> list, bool hp) => list.FindAll(p => p.Hp == hp).Count;
