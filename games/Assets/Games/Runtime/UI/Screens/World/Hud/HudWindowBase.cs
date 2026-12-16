@@ -178,7 +178,9 @@ namespace Games.UI.Screens
         /// <summary>Huỷ bảng nếu nó đang mở trong <paramref name="root"/>.</summary>
         public void CloseIn(Transform root)
         {
-            if (OpenIn(root)) UnityEngine.Object.Destroy(_popup);
+            if (!OpenIn(root)) return;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(_popup);
+            else UnityEngine.Object.DestroyImmediate(_popup); // test EditMode
         }
     }
 }

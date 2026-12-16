@@ -267,7 +267,38 @@ namespace Games.Core.Craft
         {
             if (r == null) return;
             Text = r.Successes > 0 ? CraftSpec.Ok : CraftSpec.Fail;
+            _made = r.Successes > 0 ? r.Items : null;
             Changed();
+        }
+
+        /// <summary>Túi lúc bấm Kết hợp (mã món, số) và các mã vừa chế được còn chờ túi mới: để tìm ô của món vừa chế.</summary>
+        readonly List<(int item, int quantity)> _before = new List<(int, int)>();
+        List<uint>? _made;
+
+        /// <summary>Sắp gửi lệnh chế: nhớ túi đang có.</summary>
+        public void Begin(IReadOnlyList<ItemStack?> bag)
+        {
+            _made = null;
+            _before.Clear();
+            foreach (ItemStack? it in bag) _before.Add(it != null ? (it.ItemId, it.Quantity) : (0, 0));
+        }
+
+        /// <summary>
+        /// Ô túi của món vừa chế, trả một lần; −1 khi chế hỏng hay túi mới chưa tới (Online: CraftResult về trước BagSlots, và chỉ có mã món,
+        /// không có ô).
+        /// </summary>
+        public int TakeMade(IReadOnlyList<ItemStack?> bag)
+        {
+            if (_made == null) return -1;
+            for (int i = 0; i < bag.Count; i++)
+            {
+                if (bag[i] is not ItemStack it || !_made.Contains((uint)it.ItemId)) continue;
+                (int item, int quantity) = i < _before.Count ? _before[i] : (0, 0);
+                if (item == it.ItemId && it.Quantity <= quantity) continue;
+                _made = null;
+                return i;
+            }
+            return -1;
         }
 
         /// <summary>

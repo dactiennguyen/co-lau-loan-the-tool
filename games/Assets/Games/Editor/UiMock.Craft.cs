@@ -13,7 +13,7 @@ namespace Games.EditorTools
     /// </summary>
     public static partial class UiMock
     {
-        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-bag", "craft-wings", "craft-ice", "craft-tier4" };
+        public static readonly string[] CraftScreens = { "craft-gear", "craft-ready", "craft-result", "craft-again", "craft-bag", "craft-wings", "craft-ice", "craft-tier4" };
 
         static async Task<bool> CraftAt(GameApp app, LocalAuthService auth, string name)
         {
@@ -25,6 +25,7 @@ namespace Games.EditorTools
             object windows = typeof(WorldHud).GetField("_windows", AnyMember).GetValue(hud);
             object craftWindow = windows.GetType().GetField("_craft", AnyMember).GetValue(windows); // CraftWindow
             HudState s = hud.State;
+            s.Items.BagOpen = 60; // túi giả đã kín 42 ô: chừa chỗ cho nguyên liệu và món chế ra
             int Add(int id, int qty)
             {
                 int slot = s.Items.Bag.FindIndex(it => it == null);
@@ -37,7 +38,7 @@ namespace Games.EditorTools
                 return slot;
             }
             void Put(int slot) => Call(craftWindow, "CraftPut", slot, s.Items.Bag[slot]);
-            int ore = Add(598, 86), jade = Add(610, 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
+            int ore = Add(598, 86), jade = Add(610, name == "craft-again" ? 67 : 43), gold = Add(9, 120), blood = Add(10, 1), ice = Add(21, 1);
             ICraftService craft = hud.Craft;
             CraftRecipe Recipe(int id) => craft.Recipes.First(r => r.Id == id);
             switch (name)
@@ -63,7 +64,7 @@ namespace Games.EditorTools
                         Put(ore);
                         if (name != "craft-bag") Put(jade);
                     }
-                    if (name == "craft-result") Call(craftWindow, "CraftBegin");
+                    if (name is "craft-result" or "craft-again") Call(craftWindow, "CraftBegin");
                     if (name == "craft-bag") Call(craftWindow, "CraftTab", 1);
                     break;
             }

@@ -859,6 +859,7 @@
       "wings_lock": "Kim, Huyết khoá dùng trước, có dùng thì cánh khoá giao dịch"
     },
     "result": {
+      "again": "Chế tiếp",
       "fail": "|1|Kết hợp thất bại",
       "ok": "|2|Kết hợp thành công"
     },

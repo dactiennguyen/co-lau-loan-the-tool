@@ -17,7 +17,8 @@ namespace Games.UI.Screens
     /// <summary>
     /// Cửa sổ Chế tạo trang bị / cánh / Băng Kiếm của Pháp sư: <c>com.g.e.sqad</c> (cửa sổ Luyện đá) mở bằng <c>s2c/99</c> với n = 2 / 5 ô
     /// (captures/evidence-craft-0312/README.md). Tab Kết hợp: lưới nguyên liệu và chữ công thức; tab Hành trang: chọn cả chồng; nút Kết
-    /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline). Trạng thái ở <see cref="CraftBench"/>.
+    /// hợp gửi Craft (<see cref="ICraftService"/>: server hay nguồn giả Offline), chế được thì hiện bảng chi tiết món vừa chế. Trạng thái ở
+    /// <see cref="CraftBench"/>.
     /// Dùng chung khung, ô và tiền của Pháp sư (<see cref="SmithWindow.SmithLayout"/>, <c>using static</c>).
     /// </summary>
     sealed class CraftWindow : HudWindowBase
@@ -63,6 +64,22 @@ namespace Games.UI.Screens
             if (Current != CraftName || _craft == null) return;
             _craft.Sync(CraftBagItem, Hud.State.Money.Xu, Hud.State.Money.XuLock);
             DrawCraft();
+            ShowMade();
+        }
+
+        /// <summary>
+        /// Món vừa chế đã vào túi: hiện ngay bảng chi tiết (phẩm chất, hệ, chỉ số) trên cửa sổ Chế tạo, khỏi đóng ra xem túi rồi đặt lại
+        /// nguyên liệu. Còn đủ nguyên liệu và phí thì có nút "Chế tiếp". game-server/docs/rules/craft.md#xem-món-vừa-chế-client
+        /// </summary>
+        void ShowMade()
+        {
+            int slot = _craft.TakeMade(Hud.State.Items.Bag);
+            if (slot < 0) return;
+            void ClosePopup() => Host.ClosePopupNamed(ItemInfoWindow.PopupName);
+            var buttons = new List<(string, Action)>();
+            if (_craft.StartCheck() == CraftError.None) buttons.Add((CraftSpec.Again, () => { ClosePopup(); CraftBegin(); }));
+            buttons.Add((CraftSpec.CloseMade, ClosePopup));
+            Host.ItemInfo(CraftBagItem(slot), -1, slot, buttons);
         }
 
         /// <summary>Đóng (nút, chạm ngoài, mở cửa sổ khác) hay HUD bị huỷ: gỡ nghe dịch vụ, đóng hộp chờ.</summary>
@@ -223,6 +240,7 @@ namespace Games.UI.Screens
             if (_craftService == null) { HudToast(RemoteWorldSource.NotConnected); return; }
             _craftBusy = UiKit.Loading(CurrentRoot, _craft.BusyText);
             _craftBusy.CloseAfter = BenchBusySpec.Timeout;
+            _craft.Begin(Hud.State.Items.Bag);
             if (!_craftService.Craft(_craft.Recipe.Id, 1))
             {
                 CraftIdle();

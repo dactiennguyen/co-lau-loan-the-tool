@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using Games.Core.Auth;
+using Games.Core.Common;
+using Games.Core.Craft;
+using Games.Core.Items;
+using Games.UI;
+using Games.UI.Screens;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UI;
+
+namespace Games.Tests
+{
+    /// <summary>Chế được thì xem ngay món vừa chế trên cửa sổ Chế tạo (game-server/docs/rules/craft.md#xem-món-vừa-chế-client).</summary>
+    public class CraftWindowTests
+    {
+        const int Ore = 598, Jade = 610, Ring = 130;
+
+        GameObject _canvas;
+        WorldHud _hud;
+        Server _server;
+        List<ItemStack> _bag;
+
+        /// <summary>Server: nhận lệnh chế; kết quả và túi do test gửi về, kết quả trước.</summary>
+        sealed class Server : ICraftService
+        {
+            public int Sent;
+            public IReadOnlyList<CraftRecipe> Recipes => null;
+            public bool EnsureRecipes() => true;
+            public bool Waiting => false;
+            public bool RefusalShown => true;
+            public void Tick(float dt) { }
+            public event Action RecipesChanged { add { } remove { } }
+            public event Action<CraftResultRow> Crafted;
+            public event Action<string> Refused { add { } remove { } }
+            public event Action<string> Said { add { } remove { } }
+
+            public bool Craft(int id, int times)
+            {
+                Sent++;
+                return true;
+            }
+
+            public void Answer(int successes) =>
+                Crafted?.Invoke(new CraftResultRow { Id = 10, Times = 1, Successes = successes, Items = successes > 0 ? new List<uint> { Ring } : new List<uint>() });
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            LogAssert.ignoreFailingMessages = true; // thiếu hình HudArt trong EditMode
+            _canvas = new GameObject("Canvas", typeof(Canvas), typeof(RectTransform));
+            var root = new GameObject("Hud", typeof(RectTransform));
+            root.transform.SetParent(_canvas.transform, false);
+            _hud = new WorldHud((RectTransform)root.transform, null);
+            _hud.Show(new CharacterRecord { name = "A", element = (int)Element.Fire, level = 31 }, null);
+            _hud.State.Money.Xu = 100000;
+            _bag = _hud.State.Items.Bag;
+            _bag.Clear();
+            _bag.AddRange(new[] { Stack(Ring, 1), Stack(Ore, 50), Stack(Jade, 50), null, null });
+
+            var recipe = new CraftRecipe { Id = 10, Name = "Nhẫn Bậc I", Xu = 2140, Inputs = { new CraftInput(Ore, "Quặng", 24), new CraftInput(Jade, "Linh Thạch", 24) } };
+            _server = new Server();
+            _hud.CraftServer = _server;
+            _hud.OpenCraft(CraftKind.Gear, new[] { recipe });
+            foreach (int slot in new[] { 1, 2 })
+                Assert.AreEqual(CraftError.None, _hud.CraftBench.Put(slot, _bag[slot], i => _bag[i], _ => 50, 100000).Error);
+            _hud.ServerUpdated();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            LogAssert.ignoreFailingMessages = false;
+            UnityEngine.Object.DestroyImmediate(_canvas);
+        }
+
+        static ItemStack Stack(int id, int quantity) => new ItemStack { ItemId = id, Quantity = quantity };
+
+        Transform Popup => Find(_canvas.transform, "ItemInfo");
+
+        /// <summary>Túi của server sau một lần chế: trừ nguyên liệu, món mới vào ô <paramref name="slot"/>.</summary>
+        void BagArrives(int slot, int left)
+        {
+            _bag[1] = Stack(Ore, left);
+            _bag[2] = Stack(Jade, left);
+            _bag[slot] = new ItemStack { ItemId = Ring, Quantity = 1, Quality = Quality.Precious, Element = 1 };
+            _hud.ServerUpdated();
+        }
+
+        [Test]
+        public void The_made_item_shows_on_the_window_and_crafts_again_until_materials_run_out()
+        {
+            LogAssert.ignoreFailingMessages = true; // hộp chờ đóng bằng Destroy, EditMode báo lỗi
+            Press(Find(_canvas.transform, "Start"));
+            Assert.AreEqual(1, _server.Sent);
+            _server.Answer(1);
+            Assert.IsNull(Popup, "túi mới chưa tới: không hiện chiếc nhẫn cũ");
+            BagArrives(3, 26);
+            Assert.IsNotNull(Popup, "hiện ngay món vừa chế");
+            Assert.IsNotNull(Find(Popup, "QualityName"), "có phẩm chất");
+
+            Press(Find(Popup, CraftSpec.Again));
+            Assert.AreEqual(2, _server.Sent, "Chế tiếp gửi luôn, không đặt lại nguyên liệu");
+            Assert.IsNull(Popup);
+            _server.Answer(1);
+            BagArrives(4, 2);
+            Assert.IsNotNull(Popup);
+            Assert.IsNull(Find(Popup, CraftSpec.Again), "còn 2/24: không chế tiếp được");
+
+            Press(Find(Popup, CraftSpec.CloseMade));
+            Assert.IsNull(Popup);
+            Assert.IsNotNull(_hud.CraftBench, "vẫn ở cửa sổ Chế tạo");
+            Assert.AreEqual(2, _hud.CraftBench.Grid.Count, "nguyên liệu còn dư giữ trong lưới");
+            _hud.ServerUpdated();
+            Assert.IsNull(Popup, "túi đổi vì việc khác không mở lại bảng");
+        }
+
+        [Test]
+        public void A_failed_craft_shows_no_item()
+        {
+            LogAssert.ignoreFailingMessages = true; // hộp chờ đóng bằng Destroy, EditMode báo lỗi
+            Press(Find(_canvas.transform, "Start"));
+            _server.Answer(0);
+            _bag[3] = Stack(Ring, 1);
+            _hud.ServerUpdated();
+            Assert.IsNull(Popup);
+            Assert.AreEqual(CraftSpec.Fail, _hud.CraftBench.Text);
+        }
+
+        static void Press(Transform t) => t.GetComponent<Button>().onClick.Invoke();
+
+        static Transform Find(Transform t, string name)
+        {
+            if (t == null) return null;
+            if (t.name == name) return t;
+            foreach (Transform c in t)
+                if (Find(c, name) is Transform f)
+                    return f;
+            return null;
+        }
+    }
+}

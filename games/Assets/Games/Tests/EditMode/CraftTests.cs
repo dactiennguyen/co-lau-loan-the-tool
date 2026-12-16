@@ -241,6 +241,28 @@ namespace Games.Tests
         }
 
         [Test]
+        public void The_made_item_is_found_once_the_new_bag_arrives()
+        {
+            const int Ring = 333;
+            var bag = new Bag();
+            bag.Items.AddRange(new[] { It(Ring, 1), It(Ore, 24), It(Jade, 48), null });
+            var b = new CraftBench(CraftKind.Gear, new[] { Table().First(r => r.Id == 10) });
+            b.Begin(bag.Items);
+            Assert.AreEqual(-1, b.TakeMade(bag.Items), "chưa có kết quả");
+            b.Result(new CraftResultRow { Id = 10, Times = 1, Successes = 1, Items = { Ring } });
+            Assert.AreEqual(-1, b.TakeMade(bag.Items), "CraftResult về trước túi: chiếc nhẫn cũ ở ô 0 không phải món vừa chế");
+            bag.Items[1] = It(Ring, 1); // ô Quặng vừa hết nhận món mới
+            bag.Items[2] = It(Jade, 24);
+            Assert.AreEqual(1, b.TakeMade(bag.Items));
+            Assert.AreEqual(-1, b.TakeMade(bag.Items), "chỉ hiện một lần");
+
+            b.Begin(bag.Items);
+            b.Result(new CraftResultRow { Id = 10, Times = 1, Successes = 0 });
+            bag.Items[3] = It(Ring, 1);
+            Assert.AreEqual(-1, b.TakeMade(bag.Items), "chế hỏng");
+        }
+
+        [Test]
         public void Wings_pick_the_recipe_by_the_feather()
         {
             var bag = new Bag();
