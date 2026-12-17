@@ -4,6 +4,7 @@ using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Items;
 using Games.Core.Map;
+using Games.Core.Smith;
 using NUnit.Framework;
 
 namespace Games.Tests.EditMode
@@ -179,6 +180,8 @@ namespace Games.Tests.EditMode
             foreach (int type in new[] { 4, 5, 6, 7, 20, 22, 29 })
                 Assert.IsTrue(AutoPickGear.AllowsQuality(0, Def(type), Quality.Common), "loại không có phẩm chất: " + type);
             Assert.IsTrue(AutoPickGear.AllowsQuality(0, null, Quality.Common), "món mới bảng chưa có");
+            foreach (int ring in SmithSpec.RingTiers)
+                Assert.IsTrue(AutoPickGear.AllowsQuality(epic, new ItemDef { id = ring, type = 3, gender = ItemSpec.AnyGender }, Quality.Common), "nhẫn Luyện Ngục: " + ring);
 
             int male = AutoPickGear.GenderBit(AutoPickGear.Male), female = AutoPickGear.GenderBit(AutoPickGear.Female);
             foreach (int gender in new[] { 0, 1, ItemSpec.AnyGender })

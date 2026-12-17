@@ -439,8 +439,8 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
   - **Đồ nam / Đồ nữ** (prefs `auto_pick_genders`, bit 0 nam, bit 1 nữ, mặc định cả hai): nón, áo, giày của giới không tích thì bỏ; món dùng
     chung hai giới vẫn nhặt.
   - **Phẩm chất: Thường / Hiếm / Quý / Sử Thi** (prefs `auto_pick_qualities`, bit = số phẩm chất trên gói tin, mặc định cả bốn): chỉ lọc sáu loại có
-    phẩm chất (nón, áo, vũ khí, nhẫn, giày, dây chuyền; `ItemSpec.Quality.Types`), kể cả nhẫn Luyện Ngục. Cánh, thú, cải trang, danh hiệu, trứng,
-    bùa, vé không có phẩm chất nên luôn nhặt.
+    phẩm chất (nón, áo, vũ khí, nhẫn, giày, dây chuyền; `ItemSpec.Quality.Types`), trừ nhẫn Luyện Ngục: luôn nhặt, vì hầu hết
+    rơi ở phẩm chất Thường. Cánh, thú, cải trang, danh hiệu, trứng, bùa, vé không có phẩm chất nên cũng luôn nhặt.
   - Không cần server: phẩm chất có sẵn trong GroundList / GroundAdd, giới tính theo bảng vật phẩm của client. Món bị bỏ vẫn nằm trên đất, tự bấm
     nhặt được.
 - **Nhặt sau trận đánh tay** (10/12, chủ game chọn): cùng một bộ nhặt với trận tự động (`WorldPickup`), chỉ không đóng hộp kết quả, không

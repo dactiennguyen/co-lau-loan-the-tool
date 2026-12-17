@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Games.Core.Common;
 using Games.Core.Items;
+using Games.Core.Smith;
 
 namespace Games.Core.AutoFarm
 {
@@ -14,8 +15,9 @@ namespace Games.Core.AutoFarm
 
         public static int Bit(Quality q) => 1 << (int)q;
 
+        /// <summary>Nhẫn Luyện Ngục luôn được nhặt: hầu hết rơi ở phẩm chất Thường nhưng là đồ ghép và đồ mặc khi vào Luyện Ngục, không phải đồ rác.</summary>
         public static bool AllowsQuality(int mask, ItemDef? item, Quality quality) =>
-            item == null || !ItemSlotRules.HasQuality(item.type, quality) || (mask & Bit(quality)) != 0;
+            item == null || SmithBench.IsHellRing(item.id) || !ItemSlotRules.HasQuality(item.type, quality) || (mask & Bit(quality)) != 0;
 
         /// <summary>Hai ô "Đồ nam", "Đồ nữ": bit của mặt nạ <c>auto_pick_genders</c> là giới trong bảng vật phẩm (0 nam, 1 nữ), đừng đổi.</summary>
         public const int Male = 0, Female = 1;
