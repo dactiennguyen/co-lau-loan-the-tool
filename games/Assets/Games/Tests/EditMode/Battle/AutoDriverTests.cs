@@ -41,6 +41,25 @@ namespace Games.Tests
             Assert.AreEqual(floor, d.NextWait(105));
         }
 
+        // docs/app/battle-skills.md#nhịp-tự-chơi-trận-tính-giờ
+        [Test]
+        public void A_timed_fight_waits_less_and_ignores_the_last_result()
+        {
+            var d = new AutoDriver(new FixedAdvisor(), new AutoPlayConfig(), new Random(1)) { Timed = true };
+            d.NoteResult(100);
+            Assert.AreEqual(Ceil(BattleFlowSpec.Auto.TimedMoveMs), d.NextWait(105));
+            d.Assisting = true;
+            int least = int.MaxValue, most = 0;
+            for (int i = 0; i < 200; i++)
+            {
+                int wait = d.NextWait(105);
+                least = Math.Min(least, wait);
+                most = Math.Max(most, wait);
+            }
+            Assert.AreEqual(Ceil(BattleFlowSpec.Auto.TimedMoveMs), least);
+            Assert.AreEqual(Ceil(BattleFlowSpec.Auto.TimedMoveMs) + Ceil(BattleFlowSpec.Auto.AssistSpreadMs), most, "Đánh hộ: nhịp vẫn không đều, không bị báo nhầm là dùng tool");
+        }
+
         [Test]
         public void Count_down_fires_on_the_tick_the_delay_reaches_zero()
         {

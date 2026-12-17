@@ -66,6 +66,13 @@ namespace Games.Core.Ai
         public const double TimedFollow = 0.7;
         /// <summary>Trận tính giờ: bấy nhiêu nước kế điểm cao nhất được nhìn thêm một nước nữa của mình.</summary>
         public const int TimedSecondMoves = 2;
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        /// <summary>Trận tính giờ: đòn kế của quái coi là nặng nhất bấy nhiêu lần đòn trung bình đã thấy (chí mạng × 1,5).</summary>
+        public const double TimedWorstBlow = 1.6;
+        /// <summary>Trận tính giờ chưa thấy đòn nào của loại quái này: còn hơn phần máu này là an toàn.</summary>
+        public const double TimedSafeShare = 0.5;
+        /// <summary>Trận tính giờ, đòn kế có thể giết mình: uống bình máu khi máu dưới ít nhất bấy nhiêu %, dù người chơi đặt ngưỡng thấp hơn.</summary>
+        public const int TimedPotionPct = 70;
         /// <summary>Số bên đi viên ở trận theo lượt: giữa hai lượt của mình qua bấy nhiêu nước (trận tính giờ chỉ mình đi).</summary>
         public const int SidesMoving = 2;
         /// <summary>Mỗi lượt để dành sau nước kế đáng bao nhiêu thanh kiếm.</summary>
@@ -119,6 +126,8 @@ namespace Games.Core.Ai
             public const double LeastSwapMana = 0.1;
             /// <summary>Số âm dương ăn dư ở nước cuối trước khi đủ nội lực.</summary>
             public const double SpillYinYang = 1.5;
+            /// <summary>Uống một bình mana tốn bấy nhiêu lượt đổi chỗ (khoảng 1,3 s so với 2,2 s).</summary>
+            public const double DrinkTurns = 0.5;
             /// <summary>Máu quái tính nhiều nhất bằng bấy nhiêu kiếm (chặn vòng lặp khi máy chủ không gửi máu).</summary>
             public const double MostMobSwords = 500;
         }

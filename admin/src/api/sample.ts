@@ -322,6 +322,7 @@ const detail = (id: number): PlayerDetail => {
       }),
       item(5, 90, "Bùa +5", { qty: 3, kind: "Bùa" }),
     ],
+    stash: [item(0, 90, "Bùa +5", { qty: 12, kind: "Bùa", locked: true })],
     equipment: [
       item(0, 301, "Kiếm Đồng", {
         durability: 60,

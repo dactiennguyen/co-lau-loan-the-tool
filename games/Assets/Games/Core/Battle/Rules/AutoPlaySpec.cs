@@ -12,6 +12,9 @@ namespace Games.Core.Battle.Rules
         public static class PotionCount
         {
             public const int DefaultMin = 1, DefaultMax = 3, Least = 0, LeastMax = 1, Most = 99;
+            // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+            /// <summary>Chọn Farm nhanh thì tối đa bình máu, bình mana lên ít nhất bấy nhiêu.</summary>
+            public const int FastMax = 10;
 
             /// <summary>Cặp số hợp lệ: kẹp từng số, tối đa nhỏ hơn tối thiểu thì lấy bằng tối thiểu.</summary>
             public static (int min, int max) Clamp(int min, int max)

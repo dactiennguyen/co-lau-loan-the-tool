@@ -700,6 +700,8 @@ pub struct PlayerOut {
     pub live: Option<super::view::MapPlayer>,
     pub stats: StatsOut,
     pub bag: Vec<ItemOut>,
+    /// Kho đồ (docs/rules/stash.md); chỉ đọc.
+    pub stash: Vec<ItemOut>,
     pub equipment: Vec<ItemOut>,
     pub skills: Vec<SkillOut>,
     pub quests: Vec<QuestOut>,
@@ -856,6 +858,11 @@ pub fn player_out(cat: &Catalog, a: &Account, p: &Player, now: u64) -> PlayerOut
         },
         bag: p
             .bag
+            .iter()
+            .map(|b| with_bonus(cat, p, false, bag_out(cat, b)))
+            .collect(),
+        stash: p
+            .stash
             .iter()
             .map(|b| with_bonus(cat, p, false, bag_out(cat, b)))
             .collect(),

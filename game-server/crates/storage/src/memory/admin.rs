@@ -148,6 +148,7 @@ impl AdminStore for MemoryStore {
                 daily: m.daily.get(&id).copied().unwrap_or_default(),
                 welfare: m.welfare.get(&id).cloned().unwrap_or_default(),
                 titles: m.titles.get(&id).cloned().unwrap_or_default(),
+                stash: m.stash.get(&id).cloned().unwrap_or_default(),
                 outbox: Vec::new(),
             };
             Some((a, p))

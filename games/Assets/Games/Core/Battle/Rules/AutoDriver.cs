@@ -31,6 +31,8 @@ namespace Games.Core.Battle.Rules
         public bool Active => On && !Stopped;
         /// <summary>Máy đang đánh nốt một trận tay: nhịp có phần ngẫu nhiên (<see cref="BattleFlowSpec.Auto.AssistSpreadMs"/>).</summary>
         public bool Assisting { get; set; }
+        /// <summary>Trận tính giờ: nhịp ngắn (<see cref="BattleFlowSpec.Auto.TimedMoveMs"/>).</summary>
+        public bool Timed { get; set; }
         /// <summary>Số tick còn tới lúc chọn nước; 0 là không chờ.</summary>
         public int Delay { get; set; }
         /// <summary>Máy chủ vừa từ chối lần chọn trước trong lượt này: không thử lại kỹ năng, bình.</summary>
@@ -45,11 +47,11 @@ namespace Games.Core.Battle.Rules
         // docs/app/battle-skills.md#nhịp-tự-chơi
         /// <summary>Số tick chờ trước khi chọn nước: <see cref="BattleFlowSpec.Auto.MoveMs"/> kể từ lúc bàn nhận nước (rơi xong, hiện xong
         /// chữ lượt), không sớm hơn mốc của game gốc sau gói kết quả đổi viên trước (<c>sqa.a7</c>). Game gốc 700 + ngẫu nhiên 0…700;
-        /// bản làm lại cố định, trừ lúc đánh nốt trận tay (<see cref="Assisting"/>).</summary>
+        /// bản làm lại cố định, trừ lúc đánh nốt trận tay (<see cref="Assisting"/>). Trận tính giờ (<see cref="Timed"/>) chờ ngắn hơn và bỏ mốc đó.</summary>
         public int NextWait(int now)
         {
-            int ticks = Ceil(BattleFlowSpec.Auto.MoveMs);
-            if (_resultTick != NoResult)
+            int ticks = Ceil(Timed ? BattleFlowSpec.Auto.TimedMoveMs : BattleFlowSpec.Auto.MoveMs);
+            if (!Timed && _resultTick != NoResult)
                 ticks = Math.Max(ticks, _resultTick + Ceil(BattleFlowSpec.Auto.AfterResultMs + BattleFlowSpec.Auto.GapMs) - now);
             if (Assisting) ticks += _rng.Next(Ceil(BattleFlowSpec.Auto.AssistSpreadMs) + 1);
             return Math.Max(1, ticks);

@@ -46,7 +46,7 @@ export interface RestoreResult {
   /** Có đủ hệ, cờ khoá như lúc mất (dòng ghi trước migration 0046 thì không). */
   exact: boolean
   /** Món tụt cấp còn trong túi hay đang mặc. */
-  stillHeld: { place: 'bag' | 'worn'; slot: number; plus: number } | null
+  stillHeld: { place: 'bag' | 'stash' | 'worn'; slot: number; plus: number } | null
   /** Thư đã gửi (null khi thử trước). */
   mailId: number | null
   online: boolean

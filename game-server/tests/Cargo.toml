@@ -245,6 +245,14 @@ name = "gold_bar_tcp"
 path = "gold_bar_tcp.rs"
 
 [[test]]
+name = "stash_store"
+path = "stash_store.rs"
+
+[[test]]
+name = "stash_tcp"
+path = "stash_tcp.rs"
+
+[[test]]
 name = "title_book_store"
 path = "title_book_store.rs"
 

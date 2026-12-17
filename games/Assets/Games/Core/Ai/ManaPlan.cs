@@ -12,15 +12,16 @@ namespace Games.Core.Ai
     /// </summary>
     public static class ManaPlan
     {
-        /// <summary>Chưởng nên để dành trong <paramref name="skills"/>; null khi không có chưởng đánh nào vừa thanh nội lực.</summary>
-        public static SkillEffect? Pick(IReadOnlyList<SkillEffect> skills, in AiSide me, in AiSide mob, bool timed)
+        /// <summary>Chưởng nên để dành trong <paramref name="skills"/>; null khi không có chưởng đánh nào vừa thanh nội lực. <paramref name="bottles"/>:
+        /// trận tính giờ còn được uống bấy nhiêu bình mana.</summary>
+        public static SkillEffect? Pick(IReadOnlyList<SkillEffect> skills, in AiSide me, in AiSide mob, bool timed, int bottles = 0)
         {
             SkillEffect? best = null;
             double least = double.PositiveInfinity;
             foreach (SkillEffect e in skills)
             {
                 if (e.Kind != SkillKind.Damage || e.Cost <= 0 || e.Cost > me.ManaMax) continue;
-                double turns = Turns(e, me, mob, timed);
+                double turns = Turns(e, me, mob, timed, bottles);
                 if (turns >= least - AutoAiSpec.TieEps) continue;
                 least = turns;
                 best = e;
@@ -28,8 +29,21 @@ namespace Games.Core.Ai
             return best;
         }
 
-        /// <summary>Số lượt của mình để hạ quái khi chỉ đổi chỗ và tung chưởng <paramref name="e"/>.</summary>
-        public static double Turns(SkillEffect e, in AiSide me, in AiSide mob, bool timed)
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        /// <summary>Trận tính giờ bơm nội lực để tung được chưởng này: chưởng đánh hay Hỏa Kiếm Thuật, không phải chưởng hồi máu, tăng chỉ số.</summary>
+        public static bool Pumps(SkillEffect? e) => e != null && (e.Kind == SkillKind.Damage || e.Kind == SkillKind.Fire);
+
+        /// <summary>Hỏa Kiếm Thuật trong <paramref name="skills"/>: thay chưởng đánh khi người chơi chỉ tích nó; null khi không có.</summary>
+        public static SkillEffect? Fire(IReadOnlyList<SkillEffect> skills, in AiSide me)
+        {
+            foreach (SkillEffect e in skills)
+                if (e.Kind == SkillKind.Fire && e.Cost > 0 && e.Cost <= me.ManaMax) return e;
+            return null;
+        }
+
+        /// <summary>Số lượt của mình để hạ quái khi chỉ đổi chỗ và tung chưởng <paramref name="e"/>; còn <paramref name="bottles"/> bình mana đủ lên tới giá chưởng thì
+        /// uống, không thì đổi chỗ.</summary>
+        public static double Turns(SkillEffect e, in AiSide me, in AiSide mob, bool timed, int bottles = 0)
         {
             double cells = Cells(e), pieces = cells * PlanSpec.PiecePerCell;
             double hit = me.Sword * (AutoAiSpec.LeastSkillSwords + pieces) + Math.Max(0, e.Damage) * AutoAiSpec.Actions.KeepK
@@ -49,6 +63,13 @@ namespace Games.Core.Ai
                     mana = Math.Min(me.ManaMax, mana - e.Cost + pieces * me.YinYang);
                     continue;
                 }
+                if (mana + bottles * AutoAiSpec.Actions.ManaPotion >= e.Cost)
+                {
+                    bottles--;
+                    turns += PlanSpec.DrinkTurns;
+                    mana += AutoAiSpec.Actions.ManaPotion;
+                    continue;
+                }
                 double swaps = Math.Min((e.Cost + spill - mana) / swapMana, hp / swapDamage);
                 turns += swaps;
                 hp -= swaps * swapDamage;
@@ -56,6 +77,9 @@ namespace Games.Core.Ai
             }
             return turns;
         }
+
+        /// <summary>Một lần tung đánh trung bình bằng bấy nhiêu kiếm, chưa kể K.</summary>
+        public static double Swords(SkillEffect e) => AutoAiSpec.LeastSkillSwords + Cells(e) * PlanSpec.PiecePerCell;
 
         /// <summary>Số ô trung bình một lần tung phá được; các vùng có thể đè lên nhau.</summary>
         static double Cells(SkillEffect e)

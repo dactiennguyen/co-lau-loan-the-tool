@@ -414,6 +414,7 @@ namespace Games.UI.Screens
                 case "privilege": _windows.Privilege(); return true;
                 case "bachho": _windows.BachHo(); return true;
                 case "donate": _windows.Donate(); return true;
+                case "stash": _windows.Stash(); return true;
                 case "chat": _chat.Open(); return true;
                 case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;
@@ -451,6 +452,7 @@ namespace Games.UI.Screens
             _windows.RefreshSmith();
             _windows.RefreshCraft();
             _windows.RefreshTitles();
+            _windows.RefreshStash();
             AppearanceChanged?.Invoke();
         }
 

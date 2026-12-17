@@ -574,7 +574,7 @@ namespace Games.Tests
 
             AutoChoiceKind First(BattleStart fight, AutoPlayConfig cfg) => Ai().Decide(hearts, fight, cfg, false).Kind;
             Assert.AreEqual(AutoChoiceKind.Item, First(Fight(), Config()));
-            Assert.AreEqual(AutoChoiceKind.Swap, First(Fight(), Config(false)), "Thông minh: mana trên ngưỡng thì chưa bơm");
+            Assert.AreEqual(AutoChoiceKind.Item, First(Fight(), Config(false)), "Thông minh: bàn hết kiếm, âm dương cũng bơm");
             Assert.AreEqual(AutoChoiceKind.Swap, First(Fight(0, 1), new AutoPlayConfig { MpPotion = true, MpPotionPct = 0, MpPotionMin = 0, FastFarm = true }), "túi chỉ còn một bình");
             Assert.AreEqual(AutoChoiceKind.Swap, First(Fight(kind: 0), Config()), "đánh quái thường: không có tác dụng");
             Assert.AreEqual(AutoChoiceKind.Swap, First(Fight(mobHp: 90), Config()), "quái sắp chết: không bơm");
@@ -587,6 +587,321 @@ namespace Games.Tests
             hurt.Player.Hp = 60;
             AutoChoice heal = Ai().Decide(hearts, hurt, Config(), false);
             Assert.AreEqual((AutoChoiceKind.Item, 3), (heal.Kind, heal.Slot), "máu trước, mana sau");
+        }
+
+        static BattleStart Timed(int skill, int mana, int hp = 130, int bottles = 5)
+        {
+            BattleStart fight = Start(hp, 5000, mana);
+            fight.Kind = BattleFlowSpec.TimedKind;
+            fight.Player.Skills = new[] { new FighterSkill(skill, 1) };
+            fight.Items.Add(new BattleItem { Slot = 4, ItemId = 1, Quantity = bottles, Potion = false });
+            return fight;
+        }
+
+        static AutoPlayConfig Farm(bool fast = true) => new AutoPlayConfig { MpPotion = true, MpPotionPct = 10, MpPotionMin = 0, MpPotionMax = 10, FastFarm = fast };
+
+        static readonly string[] FireSwords =
+        {
+            ".......S",
+            ".......F",
+            "......S.",
+            "........",
+            "........",
+            "H.......",
+            "H.......",
+            ".H......",
+        };
+
+        static readonly string[] FourYins =
+        {
+            ".......S",
+            ".......S",
+            "......S.",
+            "........",
+            "Y.......",
+            "Y.......",
+            ".Y......",
+            "Y.......",
+        };
+
+        static readonly string[] YinsAndHearts =
+        {
+            "........",
+            "........",
+            "........",
+            "H.......",
+            "H......Y",
+            ".H.....Y",
+            "......Y.",
+            "........",
+        };
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void A_timed_fight_eats_first_then_pumps_and_casts_as_soon_as_it_can()
+        {
+            const int strike = 1003; // 50 nội lực
+            foreach (bool fast in new[] { true, false })
+            {
+                AutoChoice Pick(string[] rows, int mana) => Ai().Decide(B(rows), Timed(strike, mana), Farm(fast), false);
+                string at = $"nhanh {fast}: ";
+                Assert.AreEqual(SwordMove, Pick(SwordsAndHearts, 0).Move, at + "thiếu mana, có ba kiếm: ăn kiếm");
+                Assert.AreEqual(AutoChoiceKind.Swap, Pick(SwordsAndHearts, 0).Kind, at + "thiếu mana, có ba kiếm: chưa bơm");
+                Assert.AreEqual(AutoChoiceKind.Skill, Pick(SwordsAndHearts, 50).Kind, at + "đủ mana, chỉ có ba kiếm: tung chưởng");
+                foreach (string[] rows in new[] { FourSwords, FireSwords })
+                    foreach (int mana in new[] { 0, 50 })
+                        Assert.AreEqual(AutoChoiceKind.Swap, Pick(rows, mana).Kind, at + $"{mana} mana: bốn kiếm, kiếm lửa đi trước cả bình lẫn chưởng");
+                Assert.AreEqual(AutoChoiceKind.Item, Pick(OnlyHearts, 0).Kind, at + "hết kiếm, hết âm dương: bơm, không ăn tim");
+                Assert.AreEqual(AutoChoiceKind.Item, Pick(OnlyHearts, 25).Kind, at + "trên ngưỡng 10% vẫn bơm tiếp cho đủ");
+                Assert.AreEqual(AutoChoiceKind.Skill, Pick(YinsAndHearts, 50).Kind, at + "đủ mana: tung, không ăn thêm âm dương");
+            }
+            AutoChoice quick = Ai().Decide(B(YinsAndHearts), Timed(strike, 0), Farm(), false), smart = Ai().Decide(B(YinsAndHearts), Timed(strike, 0), Farm(false), false);
+            Assert.AreEqual(AutoChoiceKind.Item, quick.Kind, "Farm nhanh: bơm, không ăn ba âm dương");
+            Assert.AreEqual((AutoChoiceKind.Swap, new Move(6, 6, 6, 7)), (smart.Kind, smart.Move), "Thông minh: ăn âm dương trước khi bơm");
+            Assert.AreEqual(SwordMove, Ai().Decide(B(FourYins), Timed(strike, 0), Farm(), false).Move, "Farm nhanh: ba kiếm trước bốn âm dương");
+            Assert.AreEqual(new Move(6, 0, 6, 1), Ai().Decide(B(FourYins), Timed(strike, 0), Farm(false), false).Move, "Thông minh: bốn âm dương trước ba kiếm");
+            AutoPlayConfig none = Farm();
+            none.MpPotionMax = 0;
+            Assert.AreEqual(new Move(6, 0, 6, 1), Ai().Decide(B(FourYins), Timed(strike, 0), none, false).Move, "Farm nhanh hết bình: bốn âm dương lại đáng ăn");
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void A_timed_fight_casts_again_while_the_mana_lasts()
+        {
+            const int strike = 1003; // 50 nội lực
+            foreach (bool fast in new[] { true, false })
+            {
+                AutoAi ai = Ai();
+                BattleStart fight = Timed(strike, 100);
+                for (int cast = 1; cast <= 2; cast++)
+                {
+                    AutoChoice c = ai.Decide(B(SwordsAndHearts), fight, Farm(fast), false);
+                    Assert.AreEqual((AutoChoiceKind.Skill, strike), (c.Kind, c.SkillId), $"nhanh {fast}: lần tung {cast}, còn {fight.Player.Mana} nội lực");
+                    fight.Player.Mana -= 50;
+                }
+                Assert.AreEqual(AutoChoiceKind.Item, ai.Decide(B(OnlyHearts), fight, Farm(fast), false).Kind, $"nhanh {fast}: cạn thì bơm lại");
+            }
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Fast_farm_pumps_for_the_fire_sword_skill_when_no_strike_is_ticked()
+        {
+            const int fire = 1001;
+            SkillEffect fx = AutoActions.Effect(Tree, fire, 1);
+            Assert.AreEqual(SkillKind.Fire, fx.Kind);
+            AutoChoice Pick(string[] rows, int mana) => Ai().Decide(B(rows), Timed(fire, mana), Farm(), false);
+            Assert.AreEqual(AutoChoiceKind.Item, Pick(OnlyHearts, 0).Kind, "bơm cho Hỏa Kiếm Thuật");
+            Assert.AreEqual((AutoChoiceKind.Skill, fire), (Pick(OnlyHearts, fx.Cost).Kind, Pick(OnlyHearts, fx.Cost).SkillId), "đủ mana: không uống thêm");
+            Assert.AreEqual((AutoChoiceKind.Swap, SwordMove), (Pick(FourSwords, fx.Cost).Kind, Pick(FourSwords, fx.Cost).Move), "bốn kiếm trên bàn: ăn rồi mới tạo kiếm lửa");
+            Assert.IsFalse(ManaPlan.Pumps(AutoActions.Effect(Tree, 2001, 1)), "chưởng tăng chỉ số không được bơm");
+        }
+
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        [Test]
+        public void A_timed_fight_learns_the_real_blow_and_ignores_hearts_until_it_could_kill()
+        {
+            // Cột 0 ba tim (HeartMove), cột 7 ba đào: không có kiếm, âm dương.
+            Board b = B(
+                ".......P",
+                ".......P",
+                "......P.",
+                "........",
+                "........",
+                "H.......",
+                "H.......",
+                ".H......");
+            AutoChoice Pick(AutoAi ai, int hp)
+            {
+                BattleStart fight = Timed(1003, 0, hp);
+                return ai.Decide(b, fight, new AutoPlayConfig { Potion = false }, false);
+            }
+            Assert.AreNotEqual(HeartMove, Pick(Ai(), 100).Move, "chưa thấy đòn nào, còn hơn nửa máu: không ăn tim");
+            Assert.AreEqual(HeartMove, Pick(Ai(), 60).Move, "dưới nửa máu: tim lại đáng ăn");
+
+            AutoAi hit = Ai();
+            var mob = new Fighter { Id = "mob", IsMob = true, Hp = 5000, HpMax = 5000 };
+            void Blow(int damage)
+            {
+                var r = new MoveResult { Side = 1, Blow = true };
+                r.Units.Add(new UnitChange("mob", damage, 5000, 0, 0));
+                hit.Observe(r, null, mob, 1);
+            }
+            Blow(0);
+            Assert.AreEqual(0, hit.Observed, "đòn hụt không nói lên đòn mạnh cỡ nào");
+            Blow(30);
+            Assert.AreEqual(30 * AutoAiSpec.TimedWorstBlow, AutoActions.MobThreat(new AiSide { Sword = 1000, Blow = 30 }), 1e-9, "thấy đòn rồi thì không đoán theo kiếm nữa");
+            Assert.AreNotEqual(HeartMove, Pick(hit, 60).Move, "đòn 30, nặng nhất 48: 60 máu vẫn an toàn");
+            Assert.AreEqual(HeartMove, Pick(hit, 45).Move, "45 máu có thể chết ở đòn kế");
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Fast_farm_pumps_exactly_enough_for_the_ticked_skill()
+        {
+            foreach (int element in new[] { 1, 2, 4 })
+                for (int k = 0; k <= 8; k++)
+                {
+                    int id = element * BattleSkillSpec.Stride + k;
+                    SkillEffect fx = AutoActions.Effect(Tree, id, 1);
+                    if (fx == null || fx.Kind != SkillKind.Damage) continue;
+                    BattleStart fight = Timed(id, 0, bottles: 20);
+                    // Học thêm chưởng rẻ nhất của hệ mà không tích: không được tung nó thay.
+                    int cheap = element * BattleSkillSpec.Stride;
+                    if (id != cheap) fight.Player.Skills = new[] { new FighterSkill(cheap, 1), new FighterSkill(id, 1) };
+                    AutoPlayConfig cfg = Farm();
+                    cfg.Skills.Add(id);
+                    AutoAi ai = Ai();
+                    int drinks = 0;
+                    AutoChoice c = ai.Decide(B(OnlyHearts), fight, cfg, false);
+                    for (; c.Kind == AutoChoiceKind.Item && drinks < 20; c = ai.Decide(B(OnlyHearts), fight, cfg, false))
+                    {
+                        Assert.AreEqual(4, c.Slot, $"{id}: bình mana");
+                        fight.Player.Mana += (int)AutoAiSpec.Actions.ManaPotion;
+                        drinks++;
+                    }
+                    Assert.AreEqual((AutoChoiceKind.Skill, id), (c.Kind, c.SkillId), $"{id}: đủ mana là tung đúng chưởng đã tích");
+                    Assert.AreEqual((int)Math.Ceiling(fx.Cost / AutoAiSpec.Actions.ManaPotion), drinks, $"{id}: giá {fx.Cost}, không thiếu không thừa bình");
+                }
+        }
+
+        // docs/app/auto-fight-levels.md#học-giá-trị-quân
+        [Test]
+        public void The_first_cast_teaches_sword_damage_so_the_stronger_ticked_skill_is_chosen()
+        {
+            const int weak = 4000, strong = 4006; // 25 và 50 nội lực
+            var me = new Fighter { Id = "hero", Hp = 130, HpMax = 130, ManaMax = 100, PowerMax = 100, Skills = new[] { new FighterSkill(weak, 10), new FighterSkill(strong, 10) } };
+            AutoAi ai = Ai();
+            (int, int) Pump()
+            {
+                BattleStart fight = Timed(weak, 0, bottles: 20);
+                fight.Opponent.Hp = fight.Opponent.HpMax = 18000;
+                fight.Player.Skills = me.Skills;
+                AutoPlayConfig cfg = Farm();
+                cfg.Skills.AddRange(new[] { weak, strong });
+                for (int drinks = 0; ; drinks++)
+                {
+                    AutoChoice c = ai.Decide(B(OnlyHearts), fight, cfg, false);
+                    if (c.Kind != AutoChoiceKind.Item) return (drinks, c.SkillId);
+                    fight.Player.Mana += (int)AutoAiSpec.Actions.ManaPotion;
+                }
+            }
+            Assert.AreEqual((1, weak), Pump(), "chưa biết mình mạnh cỡ nào: tưởng K là chính, chọn chưởng rẻ");
+            // Chưởng đầu: khoảng 200 sát thương mỗi kiếm.
+            SkillEffect fx = AutoActions.Effect(Tree, weak, 10);
+            var hit = new MoveResult { Side = 0, Skill = weak };
+            hit.Units.Add(new UnitChange("hero", (int)(200 * ManaPlan.Swords(fx) + fx.Damage), 130, 0, 0));
+            ai.Observe(hit, null, me, 0);
+            Assert.AreEqual(200, ai.Sword(0), 40);
+            Assert.AreEqual((2, strong), Pump(), "biết rồi: bơm hai bình cho chưởng mạnh");
+            double learnt = ai.Sword(0);
+            ai.Observe(hit, null, me, 0);
+            Assert.AreEqual(learnt, ai.Sword(0), 1e-9, "đã có số thì chỉ nước đổi viên mới sửa nó");
+            AutoAi turns = Ai();
+            BattleStart normal = Timed(weak, 0);
+            normal.Kind = 0;
+            turns.Decide(B(OnlyHearts), normal, Farm(), false);
+            double prior = turns.Sword(0);
+            turns.Observe(hit, null, me, 0);
+            Assert.AreEqual(prior, turns.Sword(0), 1e-9, "trận theo lượt không đoán từ chưởng");
+        }
+
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        [Test]
+        public void A_timed_fight_keeps_health_potions_until_the_next_blow_could_kill()
+        {
+            AutoAi ai = Ai();
+            var blow = new MoveResult { Side = 1, Blow = true };
+            blow.Units.Add(new UnitChange("mob", 15, 5000, 0, 0));
+            ai.Observe(blow, null, new Fighter { Id = "mob", IsMob = true, Hp = 5000, HpMax = 5000 }, 1);
+            AutoChoice Pick(int hp, bool fast, int kind = BattleFlowSpec.TimedKind)
+            {
+                BattleStart fight = Timed(1003, 0, hp);
+                fight.Kind = kind;
+                AutoPlayConfig cfg = Farm(fast);
+                cfg.Potion = true;
+                cfg.PotionPct = 50;
+                return ai.Decide(B(OnlyHearts), fight, cfg, false);
+            }
+            foreach (bool fast in new[] { true, false })
+            {
+                Assert.IsFalse(Pick(40, fast).HpPotion, $"nhanh {fast}: 40 máu dưới ngưỡng 50% nhưng đòn nặng nhất chỉ 24: chưa uống");
+                Assert.IsTrue(Pick(20, fast).HpPotion, $"nhanh {fast}: 20 máu có thể chết ở đòn kế: uống");
+            }
+            Assert.IsTrue(Pick(40, false, 0).HpPotion, "đánh quái thường: vẫn theo ngưỡng %");
+        }
+
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        [Test]
+        public void A_timed_fight_drinks_early_the_best_potion_and_only_when_it_can_save()
+        {
+            AutoChoice Pick(int hp, int blow, int pct = 30, int max = 3, int kind = BattleFlowSpec.TimedKind)
+            {
+                AutoAi ai = Ai();
+                var hit = new MoveResult { Side = 1, Blow = true };
+                hit.Units.Add(new UnitChange("mob", blow, 5000, 0, 0));
+                ai.Observe(hit, null, new Fighter { Id = "mob", IsMob = true, Hp = 5000, HpMax = 5000 }, 1);
+                BattleStart fight = Timed(1003, 0, hp);
+                fight.Kind = kind;
+                fight.Player.HpMax = 1000;
+                fight.Items.Clear();
+                fight.Items.Add(new BattleItem { Slot = 1, ItemId = 999, Quantity = 9, Potion = true });
+                fight.Items.Add(new BattleItem { Slot = 2, ItemId = AutoAiSpec.Actions.PercentPotion, Quantity = 9, Potion = true });
+                return ai.Decide(B(OnlyHearts), fight, new AutoPlayConfig { Potion = true, PotionPct = pct, PotionMax = max, FastFarm = true, MpPotion = true }, false);
+            }
+            Assert.AreEqual((true, 2), (Pick(600, 400).HpPotion, Pick(600, 400).Slot), "60% máu, đòn 400 có thể chí mạng 640: uống dù ngưỡng đặt 30%, bình hồi nhiều trước");
+            Assert.IsFalse(Pick(750, 600).HpPotion, "trên 70% máu: chưa uống");
+            Assert.IsTrue(Pick(750, 600, 90).HpPotion, "người chơi đặt ngưỡng cao hơn thì theo người chơi");
+            Assert.IsFalse(Pick(600, 300).HpPotion, "đòn nặng nhất 480: an toàn");
+            Assert.IsFalse(Pick(100, 700, max: 2).HpPotion, "hai bình chỉ lên 600, vẫn chết: không phí lượt");
+            Assert.IsTrue(Pick(100, 700).HpPotion, "ba bình lên 850: cứu được");
+            Assert.IsFalse(Pick(100, 1200).HpPotion, "đầy máu cũng chết");
+            Assert.IsFalse(Pick(600, 400, kind: 0).HpPotion, "đánh quái thường: theo ngưỡng 30%");
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Fast_farm_drinks_health_first_when_the_next_blow_could_kill()
+        {
+            AutoPlayConfig cfg = Farm();
+            cfg.Potion = true;
+            cfg.PotionPct = 30;
+            AutoChoice low = Ai().Decide(B(SwordsAndHearts), Timed(1003, 50, 20), cfg, false);
+            Assert.AreEqual((AutoChoiceKind.Item, 3), (low.Kind, low.Slot), "nguy: bình máu trước chưởng");
+            cfg.Potion = false;
+            Assert.AreEqual(AutoChoiceKind.Skill, Ai().Decide(B(SwordsAndHearts), Timed(1003, 50, 20), cfg, false).Kind, "không dùng bình máu: vẫn tung chưởng, không đi ăn tim");
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Fast_farm_still_eats_swords_first_when_the_next_blow_could_kill()
+        {
+            AutoPlayConfig cfg = Farm();
+            cfg.Potion = false;
+            foreach (int mana in new[] { 0, 50 })
+            {
+                Assert.AreEqual((AutoChoiceKind.Swap, SwordMove), Pick(FourSwords, mana), $"{mana} mana: bốn kiếm");
+                Assert.AreEqual(AutoChoiceKind.Swap, Pick(FireSwords, mana).Item1, $"{mana} mana: kiếm lửa");
+            }
+            Assert.AreEqual((AutoChoiceKind.Swap, SwordMove), Pick(SwordsAndHearts, 0), "ba kiếm trước khi bơm");
+            Assert.AreEqual(AutoChoiceKind.Item, Pick(OnlyHearts, 0).Item1, "hết kiếm: bơm, không ăn tim");
+
+            (AutoChoiceKind, Move) Pick(string[] rows, int mana)
+            {
+                AutoChoice c = Ai().Decide(B(rows), Timed(1003, mana, 20), cfg, false);
+                return (c.Kind, c.Move);
+            }
+        }
+
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Smart_eats_mana_before_pumping_for_the_fire_sword_skill_too()
+        {
+            AutoChoice Pick(string[] rows, bool fast) => Ai().Decide(B(rows), Timed(1001, 0), Farm(fast), false);
+            Assert.AreEqual((AutoChoiceKind.Swap, new Move(6, 6, 6, 7)), (Pick(YinsAndHearts, false).Kind, Pick(YinsAndHearts, false).Move));
+            Assert.AreEqual(new Move(6, 0, 6, 1), Pick(FourYins, false).Move, "bốn âm dương trước ba kiếm");
+            Assert.AreEqual(AutoChoiceKind.Item, Pick(YinsAndHearts, true).Kind, "Farm nhanh: bơm luôn");
         }
 
         // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa

@@ -74,11 +74,14 @@ namespace Games.UI.Screens
         internal void OnGiftCodeOpen() => OpenGiftTab(Host._view?.Entities, Host._hud.Open);
 
         /// <summary>Đóng hộp thoại NPC và hộp chờ, rồi mở cửa sổ Phúc lợi ở tab Giftcode qua <paramref name="open"/>.</summary>
-        internal static void OpenGiftTab(MapEntityLayer e, Func<string, bool> open)
+        internal static void OpenGiftTab(MapEntityLayer e, Func<string, bool> open) => OpenFromNpc(e, open, GiftTab);
+
+        /// <summary>Server bảo mở cửa sổ <paramref name="window"/> sau một dòng của hộp thoại NPC: đóng hộp thoại, hộp chờ rồi mở.</summary>
+        internal static void OpenFromNpc(MapEntityLayer e, Func<string, bool> open, string window)
         {
             NpcDialog.Replied();
             if (e?.Dialog != null && e.Dialog.Open) e.Dialog.Close();
-            open?.Invoke(GiftTab);
+            open?.Invoke(window);
         }
 
         /// <summary>Online: nghe DailyQuest khi màn đang hiện.</summary>

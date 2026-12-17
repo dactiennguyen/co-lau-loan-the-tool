@@ -12,6 +12,8 @@ namespace Games.Core.Ai
     {
         public double Hp, HpMax, Mana, ManaMax, Power, PowerMax;
         public double Sword, Heart, YinYang, Peach, SkillCost, SkillDamage;
+        /// <summary>Đòn theo đồng hồ trung bình của quái ở trận tính giờ; 0: trận theo lượt hay chưa thấy đòn nào.</summary>
+        public double Blow;
 
         public bool Full => PowerMax > 0 && Power >= PowerMax;
     }
@@ -32,6 +34,10 @@ namespace Games.Core.Ai
         public int BonusLeft;
         /// <summary>Trận tính giờ (Luyện Ngục, Bạch Hổ): lượt luôn của mình, quái không đi viên (Timed của battle.rs).</summary>
         public bool Timed;
+        /// <summary>Trận tính giờ: âm dương nào trên bàn được ăn trước.</summary>
+        public YinYangFirst YinYang;
+        /// <summary>Farm nhanh: máu nguy vẫn giữ thứ tự ăn kiếm trước, không chuyển sang hồi máu.</summary>
+        public bool Race;
 
         /// <summary>Đi xong nước này, dù ăn gì, vẫn tới lượt mình.</summary>
         public bool Keeps => Timed || BonusLeft > 0;
@@ -54,11 +60,15 @@ namespace Games.Core.Ai
         }
     }
 
+    // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+    /// <summary>Âm dương được ăn trước ở trận tính giờ: hàng 4; không gì cả (Farm nhanh còn bình để bơm); mọi bộ ba (Thông minh, trước khi bơm).</summary>
+    public enum YinYangFirst { Four, None, Any }
+
     // docs/app/auto-fight-levels.md#hàng-4-và-kiếm-lửa
     /// <summary>Nước đổi chỗ được ăn trước vì sao, lớn hơn thì trước: hạ được quái, được thêm lượt (hàng 4 trở lên, chữ L/T), nổ kiếm lửa
-    /// (trận tính giờ: cả hàng 4 kiếm, vì ở đó hàng 4 không cho thêm lượt), hàng 4 âm dương của trận tính giờ, ăn kiếm. <see cref="Sword"/> chỉ hơn các nước đổi chỗ khác, không
-    /// đi trước chưởng hay bình.</summary>
-    public enum EatRank { None = 0, Sword = 1, FourMana = 2, FireSword = 3, ExtraTurn = 4, Kill = 5 }
+    /// (trận tính giờ: cả hàng 4 kiếm, vì ở đó hàng 4 không cho thêm lượt), hàng 4 âm dương của trận tính giờ, ăn kiếm, ăn âm dương trước khi bơm (<see cref="YinYangFirst.Any"/>). Từ <see cref="Sword"/> xuống chỉ hơn các
+    /// nước đổi chỗ khác và bình đang bơm, không đi trước chưởng.</summary>
+    public enum EatRank { None = 0, Mana = 1, Sword = 2, FourMana = 3, FireSword = 4, ExtraTurn = 5, Kill = 6 }
 
     public sealed class AiPick
     {
@@ -72,6 +82,8 @@ namespace Games.Core.Ai
         public bool FourSwords;
         /// <summary>Trận tính giờ: đổi xong có ngay hàng 4 âm dương, và nội lực đó dùng được (có chưởng, thanh còn chỗ).</summary>
         public bool FourMana;
+        /// <summary>Đang bơm ở Thông minh: nước ăn được âm dương (<see cref="YinYangFirst.Any"/>).</summary>
+        public bool AnyMana;
         /// <summary>Trên bàn có nước ăn được kiếm (cả kiếm lửa), hàng 4 âm dương (trận tính giờ) hay được thêm lượt (trận tính giờ không có), không nhất thiết là nước này.</summary>
         public bool EatFirst;
     }
@@ -85,8 +97,8 @@ namespace Games.Core.Ai
     // docs/app/auto-fight-levels.md
     public sealed class AutoAi : IBattleAdvisor
     {
-        const int Kinds = 5;
-        const int KSword = 0, KHeart = 1, KYin = 2, KPeach = 3, KSkill = 4;
+        const int Kinds = 6;
+        const int KSword = 0, KHeart = 1, KYin = 2, KPeach = 3, KSkill = 4, KBlow = 5;
 
         static readonly MobAiWeights MobModel = new MobAiWeights
         {
@@ -114,6 +126,8 @@ namespace Games.Core.Ai
         readonly int[] _buffs = new int[3];
         readonly HashSet<int> _refused = new HashSet<int>();
         int _lastSkill = -1;
+        /// <summary>Lượt vừa chọn là của trận tính giờ.</summary>
+        bool _timed;
         public int ManaPotions { get; private set; }
 
         // docs/app/auto-fight-levels.md#học-giá-trị-quân
@@ -146,6 +160,7 @@ namespace Games.Core.Ai
         public double Value(int side, int kind)
         {
             double prior = Prior(side, kind), weight = PriorWeight(side, kind);
+            if (kind == KBlow) return _count[side, kind] > 0 ? _sum[side, kind] / _count[side, kind] : 0;
             if (kind == KSkill)
                 return _count[side, kind] > 0 ? _sum[side, kind] / _count[side, kind] : Value(side, KSword) * AutoAiSpec.Prior.SkillSwords;
             return (prior * weight + _sum[side, kind]) / (weight + _count[side, kind]);
@@ -170,7 +185,7 @@ namespace Games.Core.Ai
 
         void Learn(int side, int kind, double total, double pieces)
         {
-            double most = kind == KSkill ? AutoAiSpec.Remembered.Skill : AutoAiSpec.Remembered.Piece;
+            double most = kind == KSkill || kind == KBlow ? AutoAiSpec.Remembered.Skill : AutoAiSpec.Remembered.Piece;
             (_sum[side, kind], _count[side, kind]) = AiMemory.Add((_sum[side, kind], _count[side, kind]), total, pieces, most);
             Observed++;
             string key = _keys[side, kind];
@@ -186,15 +201,15 @@ namespace Games.Core.Ai
         /// <summary>
         /// Học từ một kết quả (learn_from của runner_v3): <paramref name="before"/> là bên đi trước khi áp kết quả, <paramref name="o"/>
         /// là các viên nước đổi chỗ đã ăn (null với kỹ năng, bình). Sát thương mỗi kiếm (bỏ đòn gấp đôi), máu mỗi tim (bỏ khi chạm
-        /// đỉnh), nội lực mỗi âm dương, sức mạnh mỗi đào, sát thương kỹ năng.
+        /// đỉnh), nội lực mỗi âm dương, sức mạnh mỗi đào, sát thương kỹ năng, đòn theo đồng hồ của trận tính giờ (bỏ đòn hụt).
         /// </summary>
         public void Observe(MoveResult r, Outcome? o, Fighter before, int side)
         {
             if (side == 0) _lastSkill = -1; // máy chủ đã nhận nước trước: lời từ chối sau đó là của việc khác (bấm tay khi đang đánh hộ)
             if (r == null || before == null || r.Item >= 0 || side < 0 || side > 1) return;
             // Kỹ năng tăng chỉ số của mình: nhớ số nước nó còn hiệu lực, kể cả khi gói không có dòng của mình.
-            if (r.Skill > 0 && side == 0 && AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) is SkillEffect fx && fx.IsBuff)
-                _buffs[(int)fx.Buff] = fx.BuffTurns;
+            SkillEffect? cast = r.Skill > 0 && side == 0 ? AutoActions.Effect(Tree, r.Skill, before.SkillLevel(r.Skill)) : null;
+            if (cast != null && cast.IsBuff) _buffs[(int)cast.Buff] = cast.BuffTurns;
             UnitChange? found = null;
             foreach (UnitChange x in r.Units)
                 if (x.Id == before.Id) { found = x; break; }
@@ -203,6 +218,17 @@ namespace Games.Core.Ai
             if (r.Skill > 0)
             {
                 if (u.Damage >= 0) Learn(side, KSkill, u.Damage, 1);
+                // Trận tính giờ chưa đổi viên nào ăn kiếm (Farm nhanh gần như chỉ tung chưởng): đoán sát thương mỗi kiếm từ chưởng, để ManaPlan so đúng các chưởng.
+                if (_timed && cast?.Kind == SkillKind.Damage && _count[side, KSword] <= 0 && !before.PowerFull)
+                {
+                    double hit = u.Damage - Math.Max(0, cast.Damage) * AutoAiSpec.Actions.KeepK;
+                    if (hit > 0) Learn(side, KSword, hit, ManaPlan.Swords(cast));
+                }
+                return;
+            }
+            if (r.Blow)
+            {
+                if (u.Damage > 0) Learn(side, KBlow, u.Damage, 1);
                 return;
             }
             if (o == null) return;
@@ -248,7 +274,7 @@ namespace Games.Core.Ai
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP; <see cref="AutoActions.Choose"/> lấy việc theo luật người chơi
         /// (hạ được quái, thêm lượt, bình máu lúc nguy, kiếm lửa, rồi bình và điểm; kỹ năng chỉ trong các chưởng tích, <see cref="Usable"/>).
         /// Bình máu chỉ khi bật, máu dưới ngưỡng % và chưa uống đủ <see cref="AutoPlayConfig.PotionMax"/>;
-        /// bình nội lực chỉ khi bật, nội lực dưới ngưỡng %, chưa uống đủ
+        /// bình nội lực chỉ khi bật, nội lực dưới ngưỡng % (trận tính giờ: hay đang bơm để tung chưởng), chưa uống đủ
         /// <see cref="AutoPlayConfig.MpPotionMax"/> và bình có ích (<see cref="WantsMana"/>). Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng
         /// bị từ chối không thử lại trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
         /// quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
@@ -257,6 +283,7 @@ namespace Games.Core.Ai
         {
             Fighter me = start.Player, mob = start.Opponent;
             AiStrategy s = AiStrategy.For(start.Kind == BattleFlowSpec.TimedKind, bonusLeft);
+            _timed = s.Timed;
             if (rejected && _lastSkill >= 0) _refused.Add(_lastSkill);
             _lastSkill = -1;
             // Một lượt đếm một lần: chọn lại sau khi máy chủ từ chối vẫn là lượt đó. Từ lượt trước của mình tới giờ đã qua một nước của mình
@@ -266,18 +293,28 @@ namespace Games.Core.Ai
             // Giá trị âm dương theo các kỹ năng đã học (trừ kỹ năng bị từ chối) cả lượt vừa bị từ chối; lượt đó chỉ không dùng kỹ năng, bình.
             List<SkillEffect> learnt = Usable(AutoActions.Learnt(Tree, me, _refused), cfg.Skills, me, Tree);
             AiSide mine = Side(me, 0, -1), theirs = Side(mob, 1, MobSkill(mob));
+            if (s.Timed) theirs.Blow = Value(1, KBlow);
+            bool bottle = s.Timed && cfg.MpPotion, fast = bottle && cfg.FastFarm, safe = s.Timed && Safe(mine, theirs);
+            // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ: chưa thể chết ở đòn kế thì máu không đáng một lượt nào, kể cả lượt uống bình.
+            if (safe) mine.Heart = 0;
             // Chưởng đánh để dành nội lực cho; âm dương, bình mana cân theo nó. Chưởng đánh khác chỉ xét khi một lần tung hạ được quái.
-            SkillEffect? plan = ManaPlan.Pick(learnt, mine, theirs, s.Timed);
+            SkillEffect? plan = ManaPlan.Pick(learnt, mine, theirs, s.Timed, bottle ? Bottles(start, cfg) : 0) ?? (bottle ? ManaPlan.Fire(learnt, mine) : null);
+            bool strikes = plan?.Kind == SkillKind.Damage;
             List<SkillEffect> kept = learnt.FindAll(e => e.Kind != SkillKind.Damage || plan == null || e == plan);
+            if (strikes && safe) kept.RemoveAll(e => e.Kind == SkillKind.Heal);
+            if (strikes && bottle) kept.RemoveAll(e => e.Kind == SkillKind.Fire);
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, kept);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt.FindAll(e => kept.Contains(e) || Finishes(e, mine, theirs));
-            bool fast = s.Timed && cfg.MpPotion && cfg.FastFarm, pump = fast && CanPump(start, cfg, plan);
-            List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine, pump);
-            if (!WantsMana(kept, me, mine, theirs)) potions.RemoveAll(p => !p.Hp);
+            bool pump = bottle && CanPump(start, cfg, plan) && WantsMana(kept, me, mine, theirs, s.Timed);
+            s.Race = fast;
+            if (pump) s.YinYang = fast ? YinYangFirst.None : YinYangFirst.Any;
+            List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine, pump, s.Timed);
+            if (!WantsMana(kept, me, mine, theirs, s.Timed)) potions.RemoveAll(p => !p.Hp);
+            if (safe || s.Timed && !Saves(potions, cfg.PotionMax - cfg.PotionsTaken, mine, theirs)) potions.RemoveAll(p => p.Hp);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
-            ScoredAction a = AutoActions.Choose(all, mine.Hp <= AutoActions.MobThreat(theirs),
-                cfg.PotionsTaken < cfg.PotionMin, pump || ManaPotions < cfg.MpPotionMin, fast);
+            ScoredAction a = AutoActions.Choose(all, !fast && mine.Hp <= AutoActions.MobThreat(theirs),
+                cfg.PotionsTaken < cfg.PotionMin, pump || ManaPotions < cfg.MpPotionMin, s.Timed, pump);
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -291,17 +328,40 @@ namespace Games.Core.Ai
             }
         }
 
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        /// <summary>Trận tính giờ: đòn kế của quái chắc chắn không hạ được mình. Chưa thấy đòn nào của loại quái này thì xét phần máu còn lại.</summary>
+        static bool Safe(in AiSide me, in AiSide mob) =>
+            mob.Blow > 0 ? me.Hp > AutoActions.MobThreat(mob) : me.Hp > me.HpMax * AutoAiSpec.TimedSafeShare;
+
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        /// <summary>Uống hết <paramref name="left"/> bình máu còn được uống thì chịu nổi một đòn trung bình của quái; không thì uống chỉ phí lượt. Xếp
+        /// luôn bình hồi nhiều nhất lên đầu để uống trước.</summary>
+        static bool Saves(List<AiPotion> potions, int left, in AiSide me, in AiSide mob)
+        {
+            potions.Sort((a, b) => b.HpGain.CompareTo(a.HpGain));
+            double hp = me.Hp;
+            foreach (AiPotion p in potions)
+            {
+                if (!p.Hp) continue;
+                int n = Math.Min(left, p.Item.Quantity);
+                hp += n * p.HpGain;
+                left -= n;
+            }
+            return Math.Min(hp, me.HpMax) > mob.Blow;
+        }
+
         /// <summary>Một lần tung chưởng này có thể hạ được quái, đoán trước khi thấy chỗ bị phá.</summary>
         static bool Finishes(SkillEffect e, in AiSide mine, in AiSide mob) =>
             mob.Hp <= mine.Sword * AutoAiSpec.Actions.SkillGuessSwords + Math.Max(0, e.Damage);
 
         // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
-        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh đang để dành (<see cref="ManaPlan"/>) và quái chưa sắp chết.</summary>
-        static bool WantsMana(List<SkillEffect> skills, Fighter me, in AiSide mine, in AiSide mob)
+        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh đang để dành (<see cref="ManaPlan"/>) và quái chưa sắp chết.
+        /// Trận tính giờ (<paramref name="timed"/>) không có chưởng đánh thì tính theo Hỏa Kiếm Thuật.</summary>
+        static bool WantsMana(List<SkillEffect> skills, Fighter me, in AiSide mine, in AiSide mob, bool timed)
         {
             if (skills.Count == 0 || mob.Hp <= AutoAiSpec.Actions.DyingMobSwords * mine.Sword) return false;
             foreach (SkillEffect e in skills)
-                if (e.Kind == SkillKind.Damage && me.Mana >= e.Cost) return false;
+                if ((e.Kind == SkillKind.Damage || timed && e.Kind == SkillKind.Fire && skills.TrueForAll(x => x.Kind != SkillKind.Damage)) && me.Mana >= e.Cost) return false;
             return true;
         }
 
@@ -332,26 +392,30 @@ namespace Games.Core.Ai
         }
 
         // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
-        /// <summary>Thiếu nội lực cho <paramref name="plan"/> mà số bình còn được uống đủ để lên tới giá của nó: Farm nhanh bơm luôn, bỏ qua ngưỡng %.
+        /// <summary>Thiếu nội lực cho <paramref name="plan"/> mà số bình còn được uống đủ để lên tới giá của nó: trận tính giờ bơm luôn, bỏ qua ngưỡng %.
         /// Không đủ bình thì uống cũng không tung được, theo luật thường.</summary>
-        bool CanPump(BattleStart start, AutoPlayConfig cfg, SkillEffect? plan)
+        bool CanPump(BattleStart start, AutoPlayConfig cfg, SkillEffect? plan) =>
+            plan != null && start.Player.Mana < plan.Cost && start.Player.Mana + Bottles(start, cfg) * AutoAiSpec.Actions.ManaPotion >= plan.Cost;
+
+        /// <summary>Số bình mana còn uống được trận này: trong túi và chưa quá tối đa mỗi trận.</summary>
+        int Bottles(BattleStart start, AutoPlayConfig cfg)
         {
-            if (plan == null || start.Items == null || start.Player.Mana >= plan.Cost) return false;
+            if (start.Items == null) return 0;
             int left = 0;
             foreach (BattleItem it in start.Items)
                 if (!it.Potion) left += Math.Max(0, it.Quantity);
-            left = Math.Min(left, cfg.MpPotionMax - ManaPotions);
-            return start.Player.Mana + left * AutoAiSpec.Actions.ManaPotion >= plan.Cost;
+            return Math.Max(0, Math.Min(left, cfg.MpPotionMax - ManaPotions));
         }
 
         /// <summary>Các bình được phép uống lượt này: bình máu khi bật, máu dưới ngưỡng; bình nội lực khi bật, nội lực dưới ngưỡng (hay đang bơm
-        /// để tung chưởng, <paramref name="pump"/>); mỗi loại chưa đủ số bình tối đa mỗi trận.</summary>
-        public List<AiPotion> Potions(BattleStart start, AutoPlayConfig cfg, in AiSide mine, bool pump = false)
+        /// để tung chưởng, <paramref name="pump"/>); mỗi loại chưa đủ số bình tối đa mỗi trận. <paramref name="timed"/>: trận tính giờ, ngưỡng bình máu
+        /// không thấp hơn <see cref="AutoAiSpec.TimedPotionPct"/>.</summary>
+        public List<AiPotion> Potions(BattleStart start, AutoPlayConfig cfg, in AiSide mine, bool pump = false, bool timed = false)
         {
             var list = new List<AiPotion>();
             if (start?.Items == null) return list;
             Fighter me = start.Player;
-            bool hp = cfg.Potion && cfg.PotionsTaken < cfg.PotionMax && Below(me.Hp, me.HpMax, cfg.PotionPct);
+            bool hp = cfg.Potion && cfg.PotionsTaken < cfg.PotionMax && Below(me.Hp, me.HpMax, timed ? Math.Max(cfg.PotionPct, AutoAiSpec.TimedPotionPct) : cfg.PotionPct);
             bool mp = cfg.MpPotion && ManaPotions < cfg.MpPotionMax && (pump || Below(me.Mana, me.ManaMax, cfg.MpPotionPct));
             foreach (BattleItem it in start.Items)
                 if (it.Quantity >= 1 && (it.Potion ? hp : mp)) list.Add(AutoActions.Potion(it, mine.HpMax));
@@ -527,7 +591,8 @@ namespace Games.Core.Ai
             int swords = o.Count(Piece.Sword);
             if (s.Timed && p.FourSwords || Explodes(o) && swords >= plainSwords) return EatRank.FireSword;
             if (p.FourMana) return EatRank.FourMana;
-            return swords >= Match3Spec.MinRun ? EatRank.Sword : EatRank.None;
+            if (swords >= Match3Spec.MinRun) return EatRank.Sword;
+            return p.AnyMana ? EatRank.Mana : EatRank.None;
         }
 
         /// <summary>
@@ -540,8 +605,9 @@ namespace Games.Core.Ai
         {
             AiStrategy own = s.Lookahead != 0 ? s.Flat() : s;
             var picks = new List<AiPick>();
-            // Trận tính giờ: hàng 4 âm dương chỉ đáng giành khi có chưởng để tung và thanh nội lực còn chỗ cho ít nhất một bộ ba.
-            bool wantsMana = s.Timed && me.SkillCost > 0 && me.ManaMax - me.Mana >= Match3Spec.MinRun * me.YinYang;
+            // Trận tính giờ: hàng 4 âm dương chỉ đáng giành khi có chưởng để tung và thanh nội lực còn chỗ cho ít nhất một bộ ba. Đang bơm thì chưởng nào
+            // cũng vậy, kể cả Hỏa Kiếm Thuật (không tính là chưởng đánh nên SkillCost là 0).
+            bool wantsMana = s.Timed && (s.YinYang == YinYangFirst.Any || me.SkillCost > 0 && me.ManaMax - me.Mana >= Match3Spec.MinRun * me.YinYang);
             bool eatFirst = false;
             int plainSwords = 0;
             foreach (Move m in Rules.LegalMoves(b))
@@ -549,9 +615,10 @@ namespace Games.Core.Ai
                 Board t = b.Clone();
                 t.Swap(m);
                 int r = MoveRank(t, rank);
-                bool four = HasFour(t, Piece.Sword), mana = wantsMana && HasFour(t, Piece.YinYang);
+                bool four = HasFour(t, Piece.Sword), mana = wantsMana && s.YinYang != YinYangFirst.None && HasFour(t, Piece.YinYang);
                 Outcome o = Rules.Settle(t, null);
-                eatFirst |= mana || o.ExtraTurn && !s.Timed || o.Count(Piece.Sword) > 0;
+                bool any = wantsMana && s.YinYang == YinYangFirst.Any && o.Count(Piece.YinYang) >= Match3Spec.MinRun;
+                eatFirst |= mana || any || o.ExtraTurn && !s.Timed || o.Count(Piece.Sword) > 0;
                 double score = MoveValue(o, me, mob, own);
                 if (score < AutoAiSpec.Kill)
                 {
@@ -560,9 +627,9 @@ namespace Games.Core.Ai
                     score += Rest(t, o.ExtraTurns, meAfter, mobAfter, s, own);
                 }
                 if ((s.Timed || !o.ExtraTurn) && !Explodes(o)) plainSwords = Math.Max(plainSwords, o.Count(Piece.Sword));
-                picks.Add(new AiPick { Move = m, Score = score, Rank = r, Outcome = o, FourSwords = four, FourMana = mana });
+                picks.Add(new AiPick { Move = m, Score = score, Rank = r, Outcome = o, FourSwords = four, FourMana = mana, AnyMana = any });
             }
-            bool danger = me.Hp <= AutoActions.MobThreat(mob);
+            bool danger = !s.Race && me.Hp <= AutoActions.MobThreat(mob);
             AiPick? best = null;
             foreach (AiPick p in picks)
             {

@@ -204,7 +204,7 @@ export function PlayerDetailPage() {
         <Tabs
           items={[
             { key: 'stats', label: 'Chỉ số', children: <StatsTab d={d} /> },
-            { key: 'bag', label: `Túi và trang bị (${d.bag.length + d.equipment.length})`, children: <BagTab d={d} /> },
+            { key: 'bag', label: `Túi và trang bị (${d.bag.length + d.equipment.length + (d.stash?.length ?? 0)})`, children: <BagTab d={d} /> },
             {
               key: 'skills',
               label: 'Kỹ năng',
@@ -400,7 +400,7 @@ function PvpCard({ d }: { d: PlayerDetail }) {
   )
 }
 
-function itemColumns(slot: (it: Item) => string, onLock: (it: Item) => void, onRemove: (it: Item) => void): TableColumnsType<Item> {
+function itemColumns(slot: (it: Item) => string): TableColumnsType<Item> {
   return [
     { title: 'Ô', key: 'slot', width: 100, render: (_, it) => slot(it) },
     { title: 'Món', key: 'name', render: (_, it) => <ItemNameCell it={it} /> },
@@ -427,6 +427,12 @@ function itemColumns(slot: (it: Item) => string, onLock: (it: Item) => void, onR
         ),
     },
     { title: 'Khoá', dataIndex: 'locked', width: 70, render: (v: boolean) => (v ? <ToneTag tone={GAME.currency.xuKhoa}>Khoá</ToneTag> : '') },
+  ]
+}
+
+function editableColumns(slot: (it: Item) => string, onLock: (it: Item) => void, onRemove: (it: Item) => void): TableColumnsType<Item> {
+  return [
+    ...itemColumns(slot),
     {
       title: '',
       key: 'actions',
@@ -481,7 +487,7 @@ function BagTab({ d }: { d: PlayerDetail }) {
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.equipment}
-        columns={itemColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`, (item) => setLocking({ place: 'worn', item }), (item) => setRemoving({ place: 'worn', item }))}
+        columns={editableColumns((it) => EQUIP_SLOTS[it.slot] ?? `Ô ${it.slot}`, (item) => setLocking({ place: 'worn', item }), (item) => setRemoving({ place: 'worn', item }))}
         locale={{ emptyText: 'Không mặc gì' }}
       />
       <Typography.Title level={5} style={{ margin: 0 }}>
@@ -493,9 +499,25 @@ function BagTab({ d }: { d: PlayerDetail }) {
         pagination={false}
         scroll={{ x: 'max-content' }}
         dataSource={d.bag}
-        columns={itemColumns((it) => String(it.slot + 1), (item) => setLocking({ place: 'bag', item }), (item) => setRemoving({ place: 'bag', item }))}
+        columns={editableColumns((it) => String(it.slot + 1), (item) => setLocking({ place: 'bag', item }), (item) => setRemoving({ place: 'bag', item }))}
         locale={{ emptyText: 'Túi trống' }}
       />
+      {d.stash && (
+        <>
+          <Typography.Title level={5} style={{ margin: 0 }}>
+            Kho đồ ({d.stash.length} ô, chỉ xem)
+          </Typography.Title>
+          <Table
+            rowKey={(it) => `s${it.slot}`}
+            size="small"
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            dataSource={d.stash}
+            columns={itemColumns((it) => String(it.slot + 1))}
+            locale={{ emptyText: 'Kho đồ trống' }}
+          />
+        </>
+      )}
       <GiveItemModal open={giveOpen} player={d} onClose={() => setGiveOpen(false)} />
       <LockItemModal target={locking} player={d} onClose={() => setLocking(null)} />
       <RemoveItemModal target={removing} player={d} onClose={() => setRemoving(null)} />

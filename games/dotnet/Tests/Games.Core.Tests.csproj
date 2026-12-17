@@ -90,6 +90,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapCameraTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityArtTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityLayerTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Map/WorldAutoSkillsTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Map/WorldPickupTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Map/WorldRingTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/MapEntityTests.cs" />
@@ -149,6 +150,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldHudSceneTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldReentryTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Stash/StashWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Welfare/WelfareWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ClanChatHistoryOnceTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/LogisticsWindowTests.cs" />

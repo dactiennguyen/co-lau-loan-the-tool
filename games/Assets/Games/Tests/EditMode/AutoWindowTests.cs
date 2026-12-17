@@ -271,6 +271,10 @@ namespace Games.Tests
                 Assert.AreEqual((false, true), (Ticked(AutoSpec.Timed.Smart), Ticked(AutoSpec.Timed.Fast)), "chọn một");
                 Assert.IsTrue(hud.State.Auto.MpPotion && Ticked(AutoSpec.Potions.Mp), "Farm nhanh thì tích luôn ô bình mana");
                 Assert.IsTrue(hud.State.Auto.Config.FastFarm, "đưa ngay vào tự đánh");
+                Assert.AreEqual(("10", "10"), (Find<InputField>(root, "HpMax").text, Find<InputField>(root, "MpMax").text), "ô tối đa hiện số mới");
+                Find<InputField>(root, "MpMax").text = "7";
+                Find<InputField>(root, "MpMax").onEndEdit.Invoke("7");
+                Assert.AreEqual((1, 7), hud.State.Auto.MpPotionCount, "gõ xong là lưu, không cần bấm Bắt đầu");
                 Assert.AreEqual("on", PlayerPrefs.GetString("cllt.auto_fast_farm"));
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
                 Assert.AreEqual((true, false), (Ticked(AutoSpec.Timed.Smart), Ticked(AutoSpec.Timed.Fast)), "bỏ ô bình mana thì về Thông minh");
@@ -424,6 +428,42 @@ namespace Games.Tests
             }
         }
 
+        // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
+        [Test]
+        public void Fast_farm_warns_when_only_support_skills_are_ticked()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            int saved = 0;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow(before: h =>
+            {
+                h.State.Skills = Learnt(1001, 1003, 2001);
+                h.State.Auto.PickedSkills.Clear();
+                h.State.Auto.SkillsPicked = () => saved++;
+            });
+            try
+            {
+                string Note() => Find<Text>(root, "SkillNote").text;
+                Find<Button>(root, "Skill 2001").onClick.Invoke();
+                Assert.AreEqual(1, saved, "tích là lưu ngay");
+                Assert.AreNotEqual(AutoSpec.Skill.NoPump, Note(), "Thông minh: không báo");
+                Press(root, "CheckLabel " + AutoSpec.Timed.Fast);
+                Assert.AreEqual(AutoSpec.Skill.NoPump, Note());
+                foreach (int pump in new[] { 1001, 1003 })
+                {
+                    Find<Button>(root, "Skill " + pump).onClick.Invoke();
+                    Assert.AreEqual(AutoSpec.Skill.Many(2), Note(), "thêm chưởng đánh hay Hỏa Kiếm Thuật thì hết báo");
+                    Find<Button>(root, "Skill " + pump).onClick.Invoke();
+                }
+                Press(root, "CheckLabel " + AutoSpec.Timed.Smart);
+                Assert.AreNotEqual(AutoSpec.Skill.NoPump, Note(), "về Thông minh thì hết báo");
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
         // Tẩy điểm kỹ năng: chưởng đã tích mà không còn học thì bỏ tích lúc mở cửa sổ (ghi chú đếm đúng, học lại không tự tích).
         [Test]
         public void Skill_strip_drops_picks_that_are_no_longer_learnt()
@@ -462,8 +502,13 @@ namespace Games.Tests
             Assert.AreEqual(((1, 3), (1, 3)), (t.Auto.PotionCount, t.Auto.MpPotionCount), "số bình mỗi trận mặc định");
             t.Auto.PotionCount = (0, 2);
             Assert.AreEqual((0, 2), (t.Auto.Config.PotionMin, t.Auto.Config.PotionMax));
-            t.Auto.MpPotionCount = (2, 6);
             t.Auto.FastFarm = true;
+            Assert.AreEqual(((0, 10), (1, 10)), (t.Auto.PotionCount, t.Auto.MpPotionCount), "chọn Farm nhanh thì tối đa lên ít nhất 10 bình, tối thiểu giữ nguyên");
+            t.Auto.MpPotionCount = (2, 12);
+            t.Auto.FastFarm = true;
+            Assert.AreEqual((2, 12), t.Auto.MpPotionCount, "đang cao hơn thì giữ");
+            t.Auto.PotionCount = (0, 2);
+            t.Auto.MpPotionCount = (2, 6);
             Assert.AreEqual((2, 6), (t.Auto.Config.MpPotionMin, t.Auto.Config.MpPotionMax), "đưa ngay vào tự đánh");
             var play = new AutoPlayConfig();
             HudPrefs.ApplyPotions(play);

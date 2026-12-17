@@ -30,7 +30,7 @@ namespace Games.Dev
         /// <summary>Mở món xong ngay trong <see cref="Open"/>.</summary>
         public bool OpenWaiting => false;
         /// <summary>Không có server để hỏi: bảng chi tiết dùng thưởng tự tính.</summary>
-        public bool AskBonus(int kind, int bagSlot, out int place, out int slot)
+        public bool AskBonus(int kind, int bagSlot, int stashSlot, out int place, out int slot)
         {
             place = slot = -1;
             return false;

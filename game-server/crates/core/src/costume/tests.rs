@@ -23,6 +23,7 @@ fn player(cat: &Catalog, gifts: &[(u32, Term)]) -> Player {
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        stash: Vec::new(),
         outbox: Vec::new(),
     };
     for &(id, term) in gifts {

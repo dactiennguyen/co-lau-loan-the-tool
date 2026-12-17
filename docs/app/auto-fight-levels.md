@@ -136,8 +136,10 @@ thắng dù điểm thấp hơn, cùng loại thì theo điểm:
 
 4. `FourMana`: chỉ ở trận tính giờ, đổi xong có ngay hàng 4 âm dương (`AiPick.FourMana`), khi có chưởng để tung, thanh nội lực còn chỗ cho ít
    nhất ba viên và máu không nguy. Đi trước ba kiếm và trước bình mana. Đủ nội lực thì [tung chưởng](#đủ-mana-thì-tung-chưởng), không đi ăn.
-5. `Sword`: ăn được từ 3 kiếm. Chỉ hơn các nước đổi chỗ khác (tim, âm dương, đào, viên vô ích), không đi trước chưởng hay bình; không áp dụng
+5. `Sword`: ăn được từ 3 kiếm. Chỉ hơn các nước đổi chỗ khác (tim, âm dương, đào, viên vô ích), không đi trước chưởng; đi trước bình mana đang [bơm](#luyện-ngục-farm-nhanh) ở trận tính giờ; không áp dụng
    lúc nguy và khi nước đó để quái có nước hạ mình.
+
+6. `Mana`: trận tính giờ, Thông minh đang bơm: ăn được từ 3 âm dương (`YinYangFirst.Any`). Farm nhanh đang bơm thì cả loại 4 cũng không có (`YinYangFirst.None`).
 
 **Có kiếm thì ăn kiếm** (chủ game 16/12: "bàn toàn kiếm đi ăn tào lao"). Trước đó điểm của âm dương, đào, tim và nước để dành cho lượt sau có khi
 cao hơn ba kiếm. Mỗi ô 5500 trận theo lượt hay 4900 trận tính giờ (tỉ lệ bỏ kiếm của Thông minh trước khi sửa đếm trên 3300 và 2940 trận):
@@ -212,31 +214,100 @@ khoảng 0,01. Đặt ngưỡng bình mana 70%: 84,1% → 85,4%. Mức "sắp ch
 Mục **"Luyện Ngục"** của cửa sổ Tự động (chủ game 16/12), dưới mục Bình máu, mana, chọn một trong hai, dùng cho mọi trận tính giờ (Luyện Ngục,
 Bạch Hổ). Prefs `auto_fast_farm`, `AutoPlayConfig.FastFarm`:
 
-- **"Thông minh: tiết kiệm bình mana"** (mặc định): các luật ở trên, bình mana chỉ uống khi nội lực dưới ngưỡng %.
-- **"Farm nhanh: hết kiếm thì bơm mana, tung chưởng"**: như Thông minh (hạ quái, lúc nguy, 4 kiếm và kiếm lửa, 4 âm dương, kiếm, bình máu), khác ở lúc trên bàn
-  hết kiếm và hàng 4 âm dương (`ScoredAction.EatFirst`):
-  - Thiếu nội lực cho chưởng đánh đang để dành (`ManaPlan` trong các chưởng tích) thì uống bình mana ngay, bỏ qua ngưỡng % và số tối thiểu
-    (`AutoAi.CanPump`). Chỉ khi số bình còn được uống (tối đa mỗi trận, số trong túi) đủ lên tới giá chưởng; không đủ thì theo luật Thông minh.
-  - Đủ nội lực thì tung chưởng, không đi ăn tim, đào (`AutoActions.Choose` với `fast`).
-  - Quái sắp chết thì không uống.
+- **"Thông minh: tiết kiệm bình mana"** (mặc định): ăn kiếm, kiếm lửa và âm dương trên bàn trước, hết mới uống bình.
+- **"Farm nhanh: bơm mana rồi tung chưởng"**: ăn kiếm, kiếm lửa trước, hết kiếm là uống bình, không đi ăn âm dương.
 
-Chọn Farm nhanh thì ô bình mana tự tích; bỏ tích ô đó thì mục này về Thông minh. Số bình theo "tối đa" của bình mana. Dưới mỗi lựa chọn có lời giải
+Thứ tự mỗi lượt (chủ game 17/12, `AutoActions.Choose` với `timed`, `pump`; loại nước đổi viên theo `EatRank`, `YinYangFirst`):
+
+1. Việc hạ được quái, rồi bình máu khi máu dưới ngưỡng và [đòn kế có thể giết mình](#máu-ở-trận-tính-giờ).
+2. Bốn kiếm, nổ kiếm lửa, kể cả khi đã đủ nội lực.
+3. Đủ nội lực: tung chưởng đánh đang để dành (`ManaPlan` trong các chưởng tích, tính cả số bình còn được uống, mỗi bình nửa lượt). Tung xong còn đủ thì tung tiếp. Tích một
+   chưởng thì chỉ bơm và tung đúng chưởng đó; tích nhiều thì chọn chưởng hạ quái nhanh nhất.
+4. Thông minh: hàng 4 âm dương.
+5. Ba kiếm.
+6. Thông minh: ba âm dương.
+7. Uống bình mana tới khi đủ giá chưởng, bỏ qua ngưỡng % và số tối thiểu (`AutoAi.CanPump`).
+
+Không uống khi bỏ tích ô bình mana, khi quái sắp chết, hay khi số bình còn được uống (tối đa mỗi trận, số trong túi) không đủ lên tới giá chưởng. Lúc đó cả hai lựa chọn
+ăn bốn âm dương trước ba kiếm như cũ, rồi theo điểm; đủ nội lực thì vẫn tung chưởng ngay. Thông minh lúc máu nguy mà không uống được bình máu thì theo điểm (có thể đi ăn tim).
+
+- **Hỏa Kiếm Thuật**: chỉ tích nó, không tích chưởng đánh nào, thì tự đánh bơm để tung nó (`ManaPlan.Fire`), sau bốn kiếm và kiếm lửa có sẵn trên
+  bàn vì đó là thứ nó vừa tạo ra. Có chưởng đánh thì không dùng Hỏa Kiếm Thuật. Chỉ tích chưởng hồi máu, tăng chỉ số thì không có gì để bơm: dòng dưới dải chưởng
+  báo đỏ "Farm nhanh cần tích ít nhất một chưởng gây sát thương." (`AutoState.NoPumpPicked`).
+
+Chọn Farm nhanh thì ô bình mana tự tích, số bình máu và bình mana tối đa lên ít nhất 10 (`AutoPlaySpec.PotionCount.FastMax`; đang cao hơn thì giữ, sau đó sửa thấp xuống
+được): chưởng 50 nội lực tốn 2 bình, tối đa 3 bình chỉ tung được một lần. Bỏ tích ô bình mana thì mục này về Thông minh. Dưới mỗi lựa chọn có lời giải
 thích; dưới nữa, cùng mục, là ô [Tự đổi nhẫn Luyện Ngục khi hỏng](auto-fight-original.md#tự-đổi-nhẫn-luyện-ngục).
 
-**Mô phỏng 16/12** (49 loại trận tính giờ, 40 trận mỗi loại, ngưỡng 30%; "máu quái" là phần so với quái khó của bộ thử; số lượt để hạ quái, trong ngoặc là số bình mana
-mỗi trận thắng):
+**Mô phỏng 17/12, tính bằng giây** (nhịp chờ cũ, [nhịp nay](#máu-ở-trận-tính-giờ) ngắn hơn: đổi viên khoảng 3,9 s, chưởng 3,2 s, bình 1,9 s; quái đánh một đòn mỗi 25–31 s, mỗi đòn 8% máu mình):
 
-| Máu quái | Thông minh, 3 bình | Farm nhanh, 3 bình | Thông minh, 10 bình | Farm nhanh, 10 bình | Bơm trước cả khi còn kiếm, 10 bình (không dùng) |
-|---|---:|---:|---:|---:|---:|
-| 15% | 13,4 (1,3) | 12,6 (2,4) | 13,4 (1,5) | 12,2 (4,1) | 12,0 (6,3) |
-| 30% | 24,9 (1,7) | 22,9 (2,9) | 24,6 (2,0) | 20,7 (6,4) | 21,0 (8,0) |
-| 60% | 48,8 (1,9) | 46,4 (3,0) | 48,8 (2,5) | 40,6 (8,7) | 41,8 (9,4) |
-| 100% | 75,2 (2,0) | 70,4 (3,0) | 81,8 (3,2) | 71,1 (9,6) | 74,0 (9,8) |
+| Cách | Giây mỗi trận |
+|---|---:|
+| Thông minh | 99–107 |
+| Farm nhanh cũ (16/12: hết kiếm mới bơm), tối đa 3 / 10 bình | 83 / 68–69 |
+| **Farm nhanh, tối đa 3 / 10 bình** | 83 / **63** |
+| Farm nhanh chỉ tích Hỏa Kiếm Thuật, 10 bình: cũ → mới | 190 → 109 |
 
-Tỉ lệ thắng hai cách gần như nhau (chênh dưới 1 điểm). Ăn kiếm trước rồi mới bơm thì tốn ít bình hơn mà không chậm hơn, trừ quái rất ít máu.
+Cùng ngày, thêm việc [học sát thương kiếm từ chưởng đầu tiên](#học-giá-trị-quân) và tính số bình khi chọn chưởng để dành (10 bình, đòn 15%, 80 trận mỗi loại):
 
-Đánh quái thường không có lựa chọn này: quái ăn mất kiếm trong lúc mình uống. Thử với nhân vật Lôi ở bảng [Luật của người chơi](#luật-của-người-chơi):
+| Trận | Trước | Sau |
+|---|---:|---:|
+| Trung bình mọi loại | 64,1 s | 58,0 s |
+| Quái trâu | 106,8 s | 96,3 s |
+| Tích chưởng 25 và 50 nội lực cấp 10, Hỏa / Lôi / Thủy | 68,3 / 80,0 / 68,2 s | 56,0 / 50,3 / 56,0 s |
+| Chưởng toàn cấp 1, quái trâu so với sức mình | 192,0 s | 194,6 s |
+
+Các bảng trên đo với thứ tự trước đó (chưởng trước cả bốn kiếm, bơm trước ba kiếm; Thông minh chỉ bơm dưới ngưỡng %). Đo lại với thứ tự đang dùng, 72 loại trận, 30 trận
+mỗi loại, "trước" là bản đã ăn bốn kiếm trước chưởng:
+
+| Cách, số bình tối đa, đòn của quái | Giây, trước | sau | Thắng, trước | sau | Bình mana, trước | sau |
+|---|---:|---:|---:|---:|---:|---:|
+| Thông minh, 3 bình, đòn 15% | 103,2 | 91,8 | 99,9% | 100% | 1,4 | 2,0 |
+| Thông minh, 10 bình, đòn 15% | 101,6 | 77,4 | 99,9% | 100% | 1,6 | 3,1 |
+| Thông minh, 10 bình, đòn 40% | 96,7 | 81,3 | 84,6% | 90,9% | 1,3 | 2,6 |
+| Farm nhanh, 3 bình, đòn 15% | 82,4 | 84,2 | 99,9% | 99,9% | 2,4 | 2,4 |
+| Farm nhanh, 10 bình, đòn 15% | 61,3 | 66,9 | 100% | 100% | 3,6 | 3,5 |
+| Farm nhanh, 10 bình, đòn 40% | 60,1 | 65,7 | 98,1% | 98,0% | 3,7 | 3,5 |
+
+Farm nhanh chậm hơn bản nhanh nhất từng đo (57 s: chưởng trước bốn kiếm, bơm trước ba kiếm) vì đổi viên lâu hơn uống bình và chưởng; chủ game chọn ăn kiếm trước.
+
+Đo lại thứ tự với [nhịp ngắn](battle-skills.md#nhịp-tự-chơi-trận-tính-giờ) (2160 trận mỗi ô, 10 bình mana, đòn 15%; giây Farm nhanh / Thông minh): đang dùng 49,3 / 54,0; chưởng trước
+bốn kiếm 47,0 / 51,0; bơm trước ba kiếm 46,8 / 47,2; cả hai 43,8 / 44,1. Thắng đều 100%.
+
+Tỉ lệ thắng của Farm nhanh 10 bình không kém cách cũ: đòn 25% máu 99,1 → 99,4%; đòn 40% máu 97,0 → 97,1%, thêm quái trâu 91,4 → 92,4%. Bản 16/12 đo bằng số lượt nên thấy bơm trước khi
+hết kiếm không lợi; tính bằng giây thì uống bình nhanh gấp đôi đổi viên, nên bơm trước ba kiếm nhanh hơn.
+
+Đánh quái thường không có lựa chọn này và chọn nước y như trước khi có nó (so 146.176 lượt của 2400 trận theo lượt: không lệch nước nào): quái ăn mất kiếm trong lúc mình uống. Thử với nhân vật Lôi ở bảng [Luật của người chơi](#luật-của-người-chơi):
 tối đa 3 bình thắng 64,1% còn 56,4%, 10 bình còn 54,8%.
+
+### Máu ở trận tính giờ
+
+Quái ở trận tính giờ không đi viên, chỉ đánh một đòn mỗi 25–31 s (luật server: game-server/docs/rules/battle.md#trận-tính-giờ). Giữa hai đòn mình đi 6–10 nước, nên máu chỉ đáng giữ khi
+đòn kế có thể giết mình:
+
+- `AutoAi.Observe` học đòn đó (`KBlow`, trung bình các đòn trúng, nhớ qua các trận theo tên quái). `MobThreat` lấy đòn trung bình × 1,6 (`TimedWorstBlow`: chí mạng ×
+  1,5 và chút dao động). Trước đây đòn theo giờ không được đưa vào học, tự đánh luôn đoán quái chỉ đánh 8 máu mỗi kiếm.
+- **An toàn** (`AutoAi.Safe`): máu còn hơn đòn nặng nhất đó. Chưa thấy đòn nào của loại quái này thì tính là an toàn khi còn hơn nửa máu (`TimedSafeShare`).
+- Đang an toàn: tim đáng 0 và chưởng hồi máu không được dùng khi có chưởng đánh. Bình máu cũng chưa uống dù máu dưới ngưỡng %.
+- Hết an toàn, có tích ô bình máu: uống khi máu dưới 70% (`TimedPotionPct`; người chơi đặt ngưỡng cao hơn thì theo người chơi), bình hồi nhiều nhất trước. Số bình còn được uống mà không đủ để chịu
+  nổi một đòn trung bình thì không uống (`AutoAi.Saves`), khỏi phí lượt. Không uống được thì Thông minh theo điểm, hồi máu trước; Farm nhanh giữ đúng thứ tự thường ngày (kiếm, bơm mana, tung
+  chưởng; `AiStrategy.Race`), vì hạ quái sớm cứu mình chắc hơn ba tim.
+  Đo với nhịp chờ cũ: lúc nguy mà bỏ kiếm, bơm và chưởng luôn thì thắng nhiều hơn một chút ở quái đánh đau (10.800 trận mỗi ô: đòn 40% máu, không dùng bình máu 93,4% so với 91,9%; đòn 60% máu, có
+  bình 89,4% so với 87,0%; đòn 25% máu như nhau), nhưng người chơi thấy máy bỏ bốn kiếm.
+
+Mô phỏng 17/12 theo đòn trung bình của quái (2160 trận mỗi ô, bình hồi 25% máu, tối đa 10 bình mana). "Trước": ngưỡng bình máu 50%, tối đa 3 bình, nhịp chờ cũ. "Nay": luật bình máu ở trên và
+[nhịp ngắn của trận tính giờ](battle-skills.md#nhịp-tự-chơi-trận-tính-giờ):
+
+| Đòn | Farm nhanh, trước | nay, 10 bình máu | Thông minh, trước | nay, 3 bình máu | nay, 10 bình máu |
+|---|---:|---:|---:|---:|---:|
+| 15% | 68,1 s, 100% | 49,3 s, 100% | 76,3 s, 100% | 54,0 s, 100% | 54,0 s, 100% |
+| 25% | 67,5 s, 99,4% | 49,3 s, 100% | 76,1 s, 99,3% | 53,9 s, 100% | 54,0 s, 100% |
+| 40% | 66,1 s, 97,9% | 51,0 s, 100% | 79,1 s, 91,5% | 55,3 s, 98,8% | 55,7 s, 100% |
+| 60% | 64,3 s, 89,4% | 52,0 s, 99,5% | 71,2 s, 73,9% | 54,8 s, 90,7% | 58,8 s, 98,7% |
+
+Phần lớn là nhờ nhịp ngắn: trận xong sớm hơn nên quái đánh ít đòn hơn. Với nhịp này, Farm nhanh ăn ba kiếm trước khi bơm chỉ chậm hơn bơm trước 2,5 s mỗi trận.
+
+Mô phỏng 17/12 bỏ bình máu lúc an toàn (720–960 trận mỗi ô, ngưỡng 50%): thời gian và tỉ lệ thắng như cũ trong sai số (lệch nhiều nhất 0,3 điểm), quái dai đòn 15% đỡ nửa số bình máu ở Thông minh (0,4 → 0,2).
 
 ### Để dành nội lực cho chưởng mạnh
 
@@ -422,7 +493,11 @@ chỉ số trước với số trong gói, như `learn_from` của runner_v3:
 
 - Sát thương mỗi kiếm: sát thương của bên đi / số kiếm (bỏ đòn lúc đầy sức mạnh vì gấp đôi).
 - Máu mỗi tim (bỏ khi máu chạm đỉnh), nội lực mỗi âm dương (bỏ khi chạm đỉnh), sức mạnh mỗi đào (bỏ khi đầy).
+- Trận tính giờ chưa ăn kiếm lần nào mà đã tung chưởng (Farm nhanh gần như chỉ tung chưởng): đoán sát thương mỗi kiếm từ chưởng đầu tiên, bằng (sát thương − K × 6/7) / (3 + số kiếm ước
+  được phá) (`ManaPlan.Swords`). Không có số này thì máy tưởng mỗi kiếm chỉ 10 máu và luôn chọn chưởng 25 nội lực dù đã tích cả chưởng mạnh. Mô phỏng 17/12 (Farm nhanh, 10
+  bình): tích chưởng 25 + 50 nội lực cấp 10 nhanh hơn rõ (bảng ở [Farm nhanh](#luyện-ngục-farm-nhanh)); Thông minh không đổi (trong 0,5 s).
 - Sát thương kỹ năng của quái: trung bình các lần đã thấy (của mình thì lấy từ mô tả kỹ năng, mục trên).
+- Đòn theo giờ của quái ở [trận tính giờ](#máu-ở-trận-tính-giờ): trung bình các đòn trúng (`BattleFlow.OnBlow` gọi `Observe`).
 - Kỹ năng tăng chỉ số mình vừa dùng: nhớ số nước còn hiệu lực, đếm như máy chủ: trận theo lượt mỗi lượt của mình trôi 2 nước (mình và quái), trận
   tính giờ chỉ 1 vì quái không đi. Chưa hết thì không dùng lại. Cách chấm (`SkillScore`) cũng theo đó: trận tính giờ được trọn số nước.
 
@@ -470,12 +545,13 @@ dải icon các kỹ năng đã học (icon 42 bước 52, ô ở `skill` + hệ
 dòng "Đã chọn: …, cần N thành nội lực." (một chưởng), "Đã chọn N chưởng: tự đánh chỉ dùng các chưởng này." (nhiều) hay "Chưa chọn: tự
 đánh tự cân mọi chưởng đã học.". Tích nhiều được, chạm lại thì bỏ (`AutoState.PickSkill`, danh sách giữ thứ tự đã học); ghi thẳng vào
 `AutoPlayConfig.Skills` (lưu cùng cài đặt của bản đồ khi Bắt đầu, `AutoSettings`: ô kỹ năng là các mã cách dấu phẩy, −1 khi không tích;
-chuỗi cũ một mã đọc như danh sách một phần tử). Chưa học kỹ năng nào thì chữ "Chưa học kỹ năng nào." và bỏ tích hết. Màn dọc: cửa sổ cao gần
+chuỗi cũ một mã đọc như danh sách một phần tử). Mỗi lần tích hay bỏ còn lưu ngay cho riêng nhân vật ở bản đồ đó (`HudPrefs.SaveAutoSkills`, khoá `auto_skills_<ID nhân vật>_<bản đồ>`, "-1" là đã bỏ tích hết): Đánh hộ dùng được
+mà không cần Bắt đầu, và hai nhân vật khác hệ trên một máy không dùng lẫn chưởng của nhau. Nhân vật chưa tích lần nào ở bản đồ thì theo cài đặt của bản đồ. Chưa học kỹ năng nào thì chữ "Chưa học kỹ năng nào." và bỏ tích hết. Màn dọc: cửa sổ cao gần
 hết stage 1068 (`HudAutoSpec.Portrait.ContentH`), lúc chưa mở thêm ô nào thì gần như thấy cả cột (988).
 
 Ô bình mana và số bình mỗi trận thì lưu prefs (`auto_mp_potion`, `auto_mp_pct`, `auto_hp_min`, `auto_hp_max`, `auto_mp_min`,
 `auto_mp_max`, `auto_fast_farm`) và đưa vào `AutoPlay.Settings` (`MpPotion`, `MpPotionPct`, `PotionMin`, `PotionMax`, `MpPotionMin`, `MpPotionMax`, `FastFarm`;
-`HudPrefs.ApplyPotions`) khi tích, khi Bắt đầu và lúc vào trận (`BattleController`, cùng lúc đặt `AutoAi.Tree`). `BattleFlow` đọc cùng
+`HudPrefs.ApplyPotions`) khi tích, khi gõ xong ô số bình, khi Bắt đầu và lúc vào trận (`BattleController`, cùng lúc đặt `AutoAi.Tree`). `BattleFlow` đọc cùng
 `AutoPlay.Settings` ở cả Offline lẫn Online.
 
 ## Mô phỏng

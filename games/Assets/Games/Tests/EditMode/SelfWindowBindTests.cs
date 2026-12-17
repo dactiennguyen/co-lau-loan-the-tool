@@ -78,6 +78,11 @@ namespace Games.Tests
             Assert.IsFalse(ItemInfoWindow.StillCounting(items, 2, -1));
             Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, 0));
             Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, 99), "ô ngoài túi");
+            StashState stash = _hud.State.Stash;
+            stash.Slots = new[] { Costume(CostumeTermKind.Until), Costume(CostumeTermKind.Ended) };
+            Assert.IsTrue(ItemInfoWindow.StillCounting(items, -1, -1, stash, 0), "trong Kho đồ");
+            Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, -1, stash, 1));
+            Assert.IsFalse(ItemInfoWindow.StillCounting(items, -1, -1, stash, 99), "ô ngoài kho");
         }
 
         [Test]

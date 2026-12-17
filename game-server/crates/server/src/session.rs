@@ -742,6 +742,10 @@ pub(crate) async fn send_outcome<W: AsyncWrite + Unpin>(
             let cap = items::capacity(&p.character);
             send_bag(w, cat, out.bag_before.as_deref(), cap, &p.bag).await?;
         }
+        if out.stash_changed {
+            let body = crate::packets::stash::stash_body(cat, false, &p.stash);
+            send(w, s2c::STASH, &body).await?;
+        }
         if out.equipment_changed {
             send(w, s2c::EQUIPMENT, &equipment_body(cat, p)).await?;
         }

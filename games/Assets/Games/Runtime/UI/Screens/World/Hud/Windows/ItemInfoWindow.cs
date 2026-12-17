@@ -22,17 +22,18 @@ namespace Games.UI.Screens
         internal const string PopupName = "ItemInfo";
 
         /// <summary>Ô của bảng đang mở còn giữ món có hạn đang đếm; bảng không gắn với ô nào của mình thì luôn đúng.</summary>
-        internal static bool StillCounting(ItemState items, int wornKind, int bagSlot)
+        internal static bool StillCounting(ItemState items, int wornKind, int bagSlot, StashState stash = null, int stashSlot = -1)
         {
-            if (wornKind < 0 && bagSlot < 0) return true;
-            ItemStack now = wornKind >= 0 ? items.Equipped[wornKind] : bagSlot < items.Bag.Count ? items.Bag[bagSlot] : null;
+            if (wornKind < 0 && bagSlot < 0 && stashSlot < 0) return true;
+            ItemStack now = wornKind >= 0 ? items.Equipped[wornKind] : bagSlot < 0 ? stash?.At(stashSlot) : bagSlot < items.Bag.Count ? items.Bag[bagSlot] : null;
             return now != null && now.Term.Kind == CostumeTermKind.Until;
         }
 
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         /// <param name="owner">Món của người chơi khác (bảng Thông tin): cấp, giới tính, hệ, đồ mặc của người đó thay cho của mình.</param>
+        /// <param name="stashSlot">Món trong Kho đồ: ô của nó (−1: không phải).</param>
         public void Open(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null,
-            SocialState.PlayerSheet owner = null)
+            SocialState.PlayerSheet owner = null, int stashSlot = -1)
         {
             if (CurrentRoot == null || it == null) return;
             HudState s = Hud.State;
@@ -89,12 +90,12 @@ namespace Games.UI.Screens
                     term.gameObject.AddComponent<HudTicks>().step = () =>
                     {
                         // Server báo hết hạn và cất món về túi lúc bảng đang mở: nút của bảng trỏ vào ô cũ nên đóng bảng.
-                        if (StillCounting(s.Items, wornKind, bagSlot)) term.text = it.Term.Line(GameClock.UtcNowMs);
+                        if (StillCounting(s.Items, wornKind, bagSlot, s.Stash, stashSlot)) term.text = it.Term.Line(GameClock.UtcNowMs);
                         else if (popup != null) UnityEngine.Object.Destroy(popup);
                     };
             }
             // Chỉ món của mình: server không gửi hạn cải trang của người khác, của món trên chợ, trong thư.
-            else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
+            else if (s.Items.CostumeToggle && owner == null && (wornKind >= 0 || bagSlot >= 0 || stashSlot >= 0) && d.type == CostumeSpec.ItemType) Line("Term", L.T("item.info.term_forever"), SqbTeal);
             foreach (KeyValuePair<int, int> st in it.Stats) Line("Stat", Items.StatText(st.Key, st.Value), StatInk);
             List<SetLine> sets = bonus != null ? ItemSets.FromBonus(bonus) : ItemSets.Lines(it, owner != null ? owner.Equipped : s.Items.Equipped, c?.element ?? 0, s.Items.GearSets, Items);
             foreach (SetLine set in sets) Line("Set", set.Text, set.Active ? SqbTeal : SqbGray);
@@ -209,19 +210,19 @@ namespace Games.UI.Screens
                     buttons.Add((ItemSlotRules.Label(a), () => Act(a)));
             if (custom != null) buttons = custom;
             ButtonRow(f, w, InfoSpec.IY + ih + InfoSpec.ButtonsTop, buttons);
-            AskBonus(popup, it, d, wornKind, bagSlot, custom, bonus);
+            AskBonus(popup, it, d, wornKind, bagSlot, stashSlot, custom, bonus);
         }
 
         /// <summary>
-        /// Online: hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc hay trong túi (ItemDetail → GearBonus,
+        /// Online: hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc, trong túi hay trong Kho đồ (ItemDetail → GearBonus,
         /// game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ); có dòng để vẽ thì dựng lại popup với các dòng đó.
         /// Popup đã đóng thì bỏ qua trả lời.
         /// </summary>
-        void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
+        void AskBonus(GameObject popup, ItemStack it, ItemDef d, int wornKind, int bagSlot, int stashSlot, List<(string label, Action act)> custom, GearBonusRow bonus)
         {
             DropBonus(); // một bảng Chi tiết món một lúc: câu hỏi của bảng trước không cần nữa
             if (bonus != null || ItemCatalog.EquipKind(d.type) < 0 || !(Hud.WorldSource is IWorldDataSource source)) return;
-            if (!source.AskBonus(wornKind, bagSlot, out int place, out int slot)) return;
+            if (!source.AskBonus(wornKind, bagSlot, stashSlot, out int place, out int slot)) return;
             Action<GearBonusRow> arrived = null;
             arrived = row =>
             {
@@ -234,7 +235,7 @@ namespace Games.UI.Screens
                 DropBonus();
                 if (ItemSets.FromBonus(row).Count == 0) return;
                 UnityEngine.Object.Destroy(popup);
-                Open(it, wornKind, bagSlot, custom, row);
+                Open(it, wornKind, bagSlot, custom, row, stashSlot: stashSlot);
             };
             source.BonusArrived += arrived;
             (_bonusSource, _bonusArrived) = (source, arrived);

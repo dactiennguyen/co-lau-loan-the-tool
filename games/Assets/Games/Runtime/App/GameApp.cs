@@ -345,6 +345,7 @@ namespace Games
             Services.Boss?.Reset();
             Services.Donate?.Reset();
             Services.Spend?.Reset();
+            Services.Stash?.Reset();
             Services.ArenaRanked?.Reset();
             Services.Shop?.Reset();
             Services.Open?.Reset();
