@@ -120,6 +120,24 @@ namespace Games.UI.Screens
 
         public static void SaveAutoSettings(int map, string value) => Set("auto_map_" + map, value ?? "");
 
+        // docs/app/auto-fight-levels.md#cửa-sổ-tự-động
+        /// <summary>Các chưởng nhân vật <paramref name="character"/> (gói SelfId) tích ở bản đồ <paramref name="map"/>, lưu ngay mỗi lần tích; null: chưa tích
+        /// lần nào. Riêng từng nhân vật vì mỗi hệ một bộ chưởng.</summary>
+        public static System.Collections.Generic.List<int> AutoSkills(ulong character, int map)
+        {
+            string text = Get(AutoSkillsKey(character, map), "");
+            if (text == "") return null;
+            var ids = new System.Collections.Generic.List<int>();
+            foreach (string part in text.Split(','))
+                if (int.TryParse(part, out int id) && id >= 0) ids.Add(id);
+            return ids;
+        }
+
+        public static void SaveAutoSkills(ulong character, int map, System.Collections.Generic.List<int> ids) =>
+            Set(AutoSkillsKey(character, map), ids.Count > 0 ? string.Join(",", ids) : "-1");
+
+        static string AutoSkillsKey(ulong character, int map) => "auto_skills_" + character + "_" + map;
+
         // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác
         /// <summary>Thứ tự quân và hai ô của nó, chung mọi bản đồ (<c>auto_piece_priority</c>, <c>sqs.d()</c> 0x1a19d44, ghi mỗi
         /// lần đổi <c>sqs.a(sqs)</c> 0x1a1fbac).</summary>

@@ -63,6 +63,7 @@ namespace Games.UI.Screens
                 Host._hud.AutoStopHandler = () => AutoFarm.UserStop(AutoNow);
                 Host._hud.AutoBar.Place = () => (MapId, ZoneNow);
                 Host._hud.State.Auto.LoadPieces();
+                Host._hud.State.Auto.SkillsPicked = SaveSkills;
             }
             // docs/app/auto-fight-original.md#bản-120-icon-tự-động-trên-hud: máy chủ gốc gửi com.mh.a.sqh = 1 (s2c/1209) nên hàng sự
             // kiện có ô thứ năm "Tự động"; bản làm lại luôn có tự động (Online lẫn Offline) nên bật như máy chủ gốc.
@@ -142,8 +143,7 @@ namespace Games.UI.Screens
             _autoTransport.Send(AutoMessages.OpenWindow());
             HudState s = Host._hud.State;
             // Tạm dừng rồi sang bản đồ khác: cài đặt đang chạy là của bản đồ cũ, lấy cài đặt đã lưu của bản đồ này.
-            AutoSettings saved = AutoFarm.Active && AutoFarm.Map == MapId ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
-            saved?.Apply(AutoFarm.Play);
+            AutoSettings saved = ApplySaved();
             s.Auto.LossLimit = saved?.LossLimit ?? FarmLoop.LossLimitDefault;
             s.Auto.LoadPieces();
             s.Auto.Mobs = MobChoices(Host._view, saved);
@@ -189,6 +189,7 @@ namespace Games.UI.Screens
             if (error != AutoFarmError.None) return AutoFarmErrorText.Of(error, AutoFarm.Clock.Level);
             HudPrefs.SaveAutoSettings(MapId, s.Write());
             s.Apply(AutoFarm.Play);
+            SaveSkills();
             HudPrefs.ApplyPotions(AutoFarm.Play);
             if (Host.PathDriver.Path.Active) Host.PathDriver.Stop(null);
             _seek.Reset();
@@ -222,14 +223,38 @@ namespace Games.UI.Screens
             return (true, AutoFarm.JoinBattle(ApplyBattleSettings(), MapId, ZoneNow) ? null : BattleViewSpec.Buttons.AutoThisBattle);
         }
 
-        /// <summary>Đưa cài đặt của bản đồ đang đứng vào cài đặt đánh trong trận: của lần chạy đang tạm dừng ở đúng bản đồ này, không thì cài
-        /// đặt đã lưu (null: chưa lưu, giữ cài đặt đang có).</summary>
+        /// <summary>Đưa cài đặt của bản đồ đang đứng vào cài đặt đánh trong trận (<see cref="ApplySaved"/>), cùng số bình và Farm nhanh.</summary>
         AutoSettings ApplyBattleSettings()
         {
-            AutoSettings s = AutoFarm.Active && AutoFarm.Map == MapId ? AutoFarm.Running : AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
-            s?.Apply(AutoFarm.Play);
+            AutoSettings s = ApplySaved();
             HudPrefs.ApplyPotions(AutoFarm.Play);
             return s;
+        }
+
+        /// <summary>Cài đặt của bản đồ đang đứng: của lần chạy đang tạm dừng ở đúng bản đồ này, không thì cài đặt đã lưu (null: chưa lưu, giữ cài đặt
+        /// đang có). Các chưởng tích là của riêng nhân vật này khi đã tích lần nào ở bản đồ này.</summary>
+        AutoSettings ApplySaved()
+        {
+            AutoSettings s = RunningHere ?? AutoSettings.Parse(HudPrefs.AutoSettings(MapId));
+            s?.Apply(AutoFarm.Play);
+            if (SelfId != 0 && HudPrefs.AutoSkills(SelfId, MapId) is List<int> own)
+            {
+                AutoFarm.Play.Skills = own;
+                if (s != null) s.Skills = new List<int>(own);
+            }
+            return s;
+        }
+
+        AutoSettings RunningHere => AutoFarm.Active && AutoFarm.Map == MapId ? AutoFarm.Running : null;
+
+        /// <summary>ID nhân vật của mình (gói SelfId); 0 khi chưa nhận: các chưởng tích chỉ lưu theo bản đồ khi Bắt đầu.</summary>
+        ulong SelfId => Host._character?.SelfId ?? 0;
+
+        /// <summary>Lưu các chưởng đang tích cho nhân vật này ở bản đồ này; đang chạy ở đây thì lần chạy dùng theo luôn.</summary>
+        void SaveSkills()
+        {
+            if (SelfId != 0) HudPrefs.SaveAutoSkills(SelfId, MapId, AutoFarm.Play.Skills);
+            if (RunningHere is AutoSettings run) run.Skills = new List<int>(AutoFarm.Play.Skills);
         }
 
         /// <summary>Vừa tự nối lại và vào lại bản đồ (games/README.md#kết-nối-lại): tự động đang chạy lúc mất kết nối thì chạy lại

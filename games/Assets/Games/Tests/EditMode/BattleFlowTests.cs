@@ -314,6 +314,23 @@ namespace Games.Tests
             Assert.AreEqual(Math.Max(Ticks(BattleFlowSpec.Auto.MoveMs), gate), flow.AutoDelay, "sqa.a7 0x19af690: max(1 s, z+150+x), x = sqg.e 2500 giữ như game gốc");
         }
 
+        // docs/app/battle-skills.md#nhịp-tự-chơi-trận-tính-giờ
+        [Test]
+        public void A_timed_auto_swap_glides_and_swaps_quickly()
+        {
+            var stage = new Stage();
+            (_, BattleStart start) = Open(3);
+            start.Kind = BattleFlowSpec.TimedKind;
+            BattleFlow flow = Ready(stage, start);
+            flow.SetAuto(true);
+            Assert.AreEqual(Ticks(BattleFlowSpec.Auto.TimedMoveMs), flow.AutoDelay);
+            Run(flow, flow.AutoDelay);
+            Assert.Contains("auto glide", stage.Log);
+            Assert.AreEqual(BattleFlowSpec.Auto.TimedCursorPause, flow.AutoPause);
+            Run(flow, BattleFlowSpec.Auto.TimedCursorPause);
+            Assert.AreEqual(BattleState.Swap, flow.State);
+        }
+
         [Test]
         public void A_turn_change_during_input_shows_the_banner_for_the_other_side()
         {
@@ -885,6 +902,24 @@ namespace Games.Tests
             Assert.AreEqual(0, stage.Units, "nước còn diễn: đòn chờ");
             Run(flow, 400);
             Assert.AreEqual(3, stage.Units, "nước rồi hai đòn");
+        }
+
+        // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ
+        [Test]
+        public void The_auto_sees_every_timed_blow()
+        {
+            (_, BattleStart start) = Open(7);
+            start.Kind = BattleFlowSpec.TimedKind;
+            var ai = new AutoAi();
+            var flow = new BattleFlow(new Stage(), start, ai, new Random(1));
+            flow.Begin();
+            flow.OnTurn(true);
+            Run(flow, BattleFlowSpec.FillWait + 1 + 1 + BattleFlowSpec.TurnWaitPlayer + 1);
+            var blow = new MoveResult { Side = 1, Blow = true, NextMs = 27 * BattleFlowSpec.SecondMs };
+            blow.Units.Add(new UnitChange(start.Opponent.Id, 33, start.Opponent.Hp, 0, 0));
+            flow.OnResult(blow);
+            Run(flow, 5);
+            Assert.AreEqual(1, ai.Observed);
         }
 
         // Hết trận không qua nước (BattleEnd không có lượt cuối, đòn hết trận) tới lúc nước của mình đang diễn: máu, nội lực của nước vẫn áp.

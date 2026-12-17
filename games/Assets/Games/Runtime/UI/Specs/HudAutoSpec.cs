@@ -155,6 +155,7 @@ namespace Games.UI.Specs
             public static string Title => L.T("auto.window.skill_title");
             public static string Hint => L.T("auto.window.skill_hint");
             public static string None => L.T("auto.window.skill_none");
+            public static string NoPump => L.T("auto.window.skill_no_pump");
             public static string Many(int count) => L.F("auto.window.skill_many", ("count", count));
         }
 

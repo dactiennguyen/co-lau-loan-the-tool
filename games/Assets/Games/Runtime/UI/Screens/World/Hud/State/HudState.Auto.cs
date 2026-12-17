@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using Games.Core.Ai;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Skills;
@@ -48,14 +50,24 @@ namespace Games.UI.Screens
         /// <summary>Mã các chưởng tích ở mục "Chưởng tự đánh dùng" (<see cref="AutoPlayConfig.Skills"/>), theo thứ tự đã học.</summary>
         public List<int> PickedSkills => Config.Skills;
 
+        /// <summary>Vừa tích hay bỏ một chưởng: màn bản đồ lưu ngay cho nhân vật này.</summary>
+        public Action SkillsPicked;
+
+        /// <summary>Có tích chưởng mà không chưởng nào Farm nhanh bơm để tung được (chỉ chưởng hồi máu, tăng chỉ số).</summary>
+        public bool NoPumpPicked => Config.Skills.Count > 0 && !Config.Skills.Exists(id =>
+            ManaPlan.Pumps(AutoActions.Effect(SkillTreeData.Tree, id, SkillRules.Level(Skills, id))));
+
         /// <summary>Chạm icon hay ô tích của chưởng <paramref name="id"/>: tích thêm (tích nhiều được, chủ game 11/12), chạm lại thì bỏ.
         /// Danh sách giữ thứ tự của các chưởng đã học.</summary>
         public void PickSkill(int id)
         {
-            if (Config.Skills.Remove(id)) return;
-            Config.Skills.Add(id);
             List<OwnedSkill> learned = Skills;
-            Config.Skills.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
+            if (!Config.Skills.Remove(id))
+            {
+                Config.Skills.Add(id);
+                Config.Skills.Sort((a, b) => Rank(a).CompareTo(Rank(b)));
+            }
+            SkillsPicked?.Invoke();
             int Rank(int skill)
             {
                 int i = learned.FindIndex(o => o.Id == skill);
@@ -114,7 +126,7 @@ namespace Games.UI.Screens
             set { HudPrefs.AutoMpCount = value; (Config.MpPotionMin, Config.MpPotionMax) = value; }
         }
         /// <summary>Mục "Luyện Ngục": Farm nhanh (prefs <c>auto_fast_farm</c>) hay Thông minh, đưa ngay vào <see cref="Config"/>. Chọn Farm nhanh thì
-        /// tích luôn ô bình mana; bỏ tích ô đó thì mục này về Thông minh.</summary>
+        /// tích luôn ô bình mana và đưa số bình máu, bình mana tối đa lên ít nhất <see cref="AutoPlaySpec.PotionCount.FastMax"/>; bỏ tích ô đó thì mục này về Thông minh.</summary>
         public bool FastFarm
         {
             get => HudPrefs.AutoFastFarm && MpPotion;
@@ -122,7 +134,11 @@ namespace Games.UI.Screens
             {
                 HudPrefs.AutoFastFarm = value;
                 Config.FastFarm = value;
-                if (value) MpPotion = true;
+                if (!value) return;
+                MpPotion = true;
+                MpPotionCount = Raised(MpPotionCount);
+                PotionCount = Raised(PotionCount);
+                (int, int) Raised((int min, int max) count) => (count.min, Math.Max(count.max, AutoPlaySpec.PotionCount.FastMax));
             }
         }
         public int RepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }

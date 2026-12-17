@@ -31,7 +31,8 @@ namespace Games.UI.Screens
             "item.type.wings", "item.type.shoes", "item.type.necklace");
 
         static readonly Color AutoHeaderInk = UiColor.Of(Palette.Auto.Header), AutoRuleInk = UiColor.Of(Palette.Auto.Rule),
-            AutoHintInk = UiColor.Of(Palette.Auto.Hint), AutoStatusInk = UiColor.Of(Palette.Green);
+            AutoHintInk = UiColor.Of(Palette.Auto.Hint), AutoStatusInk = UiColor.Of(Palette.Green),
+            AutoWarnInk = UiColor.Of(Palette.Red);
 
         /// <summary>Các mục để mock cuộn tới: <c>skill</c> (Chưởng tự đánh dùng rồi bình máu, mana), <c>bottom</c> (nhặt, sửa).</summary>
         public const string ScrollSkill = "skill", ScrollBottom = "bottom";
@@ -164,7 +165,7 @@ namespace Games.UI.Screens
             }
 
             float skillTop = col.Y;
-            SkillRow(cur, s, w, col, Header);
+            Action skillNote = SkillRow(cur, s, w, col, Header);
 
             // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng: không mục thứ tự ăn quân (người dùng 04/12); hai hàng
             // bình máu / bình mana.
@@ -176,7 +177,7 @@ namespace Games.UI.Screens
             InputField PotionRow(string name, string label, Func<bool> on, Action<bool> changed, int pctValue, float padTop)
             {
                 float y = col.Row(padTop, AutoSpec.PotionRowH);
-                manaBoxes.Add(BoundCheckBox(cur, label, on, v => { changed(v); SyncMana(); }, 0, y + (AutoSpec.PotionRowH - box) / 2, FontSpec.Check, true,
+                manaBoxes.Add(BoundCheckBox(cur, label, on, v => { changed(v); SyncMana(); skillNote(); }, 0, y + (AutoSpec.PotionRowH - box) / 2, FontSpec.Check, true,
                     LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff));
                 // docs/app/auto-fight-original.md#cửa-sổ-và-thanh-phần-giao-diện-còn-khác (U6, U7): chỉ nhận 0–9, đọc lúc Bắt đầu.
                 InputField field = NumberField(name, AutoSpec.PercentMax, AutoSpec.Potions.X, y, AutoSpec.PercentW, AutoSpec.PotionRowH, pctValue);
@@ -185,7 +186,7 @@ namespace Games.UI.Screens
                 return field;
             }
             // docs/app/auto-fight-levels.md#luật-của-người-chơi: số bình mỗi trận, trượt ra dưới hàng của bình đó khi tích ô.
-            (InputField min, InputField max) CountRow(string name, Func<bool> shown, (int min, int max) count)
+            (InputField min, InputField max) CountRow(string name, Func<bool> shown, (int min, int max) count, Action<(int min, int max)> save)
             {
                 Section(name + "CountRow", shown);
                 float y = col.Row(AutoSpec.Potions.RowPad, AutoSpec.PotionRowH), x = AutoSpec.Potions.CountX;
@@ -198,19 +199,31 @@ namespace Games.UI.Screens
                     x += AutoSpec.Potions.CountW + AutoSpec.Potions.CountGap;
                     return input;
                 }
-                return (CountField(name + "Min", AutoSpec.Potions.Min, count.min), CountField(name + "Max", AutoSpec.Potions.Max, count.max));
+                (InputField min, InputField max) fields = (CountField(name + "Min", AutoSpec.Potions.Min, count.min), CountField(name + "Max", AutoSpec.Potions.Max, count.max));
+                // Gõ xong là lưu: Đánh hộ dùng số này mà không cần bấm Bắt đầu.
+                fields.min.onEndEdit.AddListener(_ => save(ReadCount(fields)));
+                fields.max.onEndEdit.AddListener(_ => save(ReadCount(fields)));
+                return fields;
             }
             InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, () => s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
-            (InputField min, InputField max) hpCount = CountRow("Hp", () => s.Auto.Potion, s.Auto.PotionCount);
+            (InputField min, InputField max) hpCount = CountRow("Hp", () => s.Auto.Potion, s.Auto.PotionCount, v => s.Auto.PotionCount = v);
             Section("MpRow");
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, () => s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
-            (InputField min, InputField max) mpCount = CountRow("Mp", () => s.Auto.MpPotion, s.Auto.MpPotionCount);
+            (InputField min, InputField max) mpCount = CountRow("Mp", () => s.Auto.MpPotion, s.Auto.MpPotionCount, v => s.Auto.MpPotionCount = v);
 
             // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh: chọn một trong hai. Farm nhanh cần ô bình mana: chọn thì tích luôn ô đó, bỏ ô đó thì về Thông minh.
             Section("TimedRows");
             Header("TimedTitle", AutoSpec.Timed.Title);
-            BoundCheck Choice(string label, bool fast, float padTop) => BoundCheckBox(cur, label, () => s.Auto.FastFarm == fast, _ => { s.Auto.FastFarm = fast; SyncMana(); }, 0,
+            void PickTimed(bool fast)
+            {
+                s.Auto.FastFarm = fast;
+                ShowCount(hpCount, s.Auto.PotionCount);
+                ShowCount(mpCount, s.Auto.MpPotionCount);
+                SyncMana();
+                skillNote();
+            }
+            BoundCheck Choice(string label, bool fast, float padTop) => BoundCheckBox(cur, label, () => s.Auto.FastFarm == fast, _ => PickTimed(fast), 0,
                 col.Row(padTop, AutoSpec.CheckH), FontSpec.Check, true, LineSpec.Check, TextDy.Check, AutoSpec.CheckOn, AutoSpec.CheckOff);
             const float gap = AutoSpec.PickGap;
             float[] px = AutoSpec.RepairX;
@@ -326,6 +339,20 @@ namespace Games.UI.Screens
             };
         }
 
+        /// <summary>Đọc hai ô số bình mỗi trận, viết lại số đã kẹp.</summary>
+        static (int min, int max) ReadCount((InputField min, InputField max) fields)
+        {
+            (int min, int max) count = AutoPieces.PotionCount(fields.min.text, fields.max.text);
+            ShowCount(fields, count);
+            return count;
+        }
+
+        static void ShowCount((InputField min, InputField max) fields, (int min, int max) count)
+        {
+            fields.min.text = count.min.ToString();
+            fields.max.text = count.max.ToString();
+        }
+
         // docs/app/auto-fight-original.md#bấm-bắt-đầu-sqaj-0x27b12d4
         /// <summary>Qua các bước kiểm thì <c>sqg.run</c> 0x2798624 đọc ô % (<c>sqa.a(String, 30)</c>: rỗng → 30, bản làm lại 50; kẹp 1…100), viết số đã
         /// kẹp lại vào ô, rồi bắt đầu và đóng cửa sổ. Ô thua đọc như vậy (rỗng → 10, kẹp 0…999).</summary>
@@ -341,15 +368,8 @@ namespace Games.UI.Screens
             s.Auto.MpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
             // Các ô số bình đọc cùng lúc (rỗng → 1 và 3, tối đa không dưới tối thiểu), viết lại số đã kẹp.
-            (int min, int max) Count((InputField min, InputField max) fields)
-            {
-                (int min, int max) count = AutoPieces.PotionCount(fields.min.text, fields.max.text);
-                fields.min.text = count.min.ToString();
-                fields.max.text = count.max.ToString();
-                return count;
-            }
-            s.Auto.PotionCount = Count(hpCount);
-            s.Auto.MpPotionCount = Count(mpCount);
+            s.Auto.PotionCount = ReadCount(hpCount);
+            s.Auto.MpPotionCount = ReadCount(mpCount);
             int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
             s.Auto.LossLimit = lossLimit;
             if (loss != null) loss.text = lossLimit.ToString();
@@ -376,7 +396,8 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-levels.md#cửa-sổ-tự-động: chưởng tự đánh dùng (người dùng 06/12, tích nhiều từ 11/12), dựng như dải kỹ năng
         // 1.2.0: icon các kỹ năng đã học, ô tích dưới icon, tích nhiều được, chạm lại thì bỏ; dòng dưới nói các chưởng đã tích.
-        void SkillRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
+        /// <summary>Trả việc viết lại dòng ghi chú (đổi theo mục Luyện Ngục).</summary>
+        Action SkillRow(RectTransform c, HudState s, float w, AutoColumn col, Action<string, string> header)
         {
             header("SkillTitle", SkillSpec.Title);
             TextStyle hint = TextStyle.Body(FontSpec.Hint, AutoHintInk, TextAnchor.UpperLeft).Wrapped();
@@ -386,19 +407,26 @@ namespace Games.UI.Screens
             {
                 s.Auto.PickedSkills.Clear();
                 UiKit.Txt(c, "NoSkill", SkillTreeSpec.Auto.NoneLearned, hint, 0, col.Row(PadSpec.Block, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
-                return;
+                return () => { };
             }
             // Chưởng đã tích nhưng không còn học (tẩy điểm kỹ năng): bỏ tích, để dòng ghi chú đếm đúng và học lại không tự tích.
             s.Auto.PickedSkills.RemoveAll(id => !learned.Exists(o => o.Id == id));
+            bool NoPump() => s.Auto.FastFarm && s.Auto.NoPumpPicked;
             string Note()
             {
                 List<int> picked = s.Auto.PickedSkills;
+                if (NoPump()) return SkillSpec.NoPump;
                 return picked.Count == 0 ? SkillSpec.None
                     : picked.Count == 1 ? SkillRules.Note(learned, SkillTreeData.Tree, picked[0]) : SkillSpec.Many(picked.Count);
             }
             float strip = col.Row(PadSpec.Block, SkillSpec.StripH);
             var boxes = new List<Image>();
             Text note = null;
+            void Write()
+            {
+                note.text = Note();
+                note.color = NoPump() ? AutoWarnInk : AutoHintInk;
+            }
             for (int i = 0; i < learned.Count; i++)
             {
                 int id = learned[i].Id;
@@ -414,12 +442,14 @@ namespace Games.UI.Screens
                 {
                     s.Auto.PickSkill(id);
                     for (int j = 0; j < boxes.Count; j++) UiKit.SetSprite(boxes[j], s.Auto.PickedSkills.Contains(learned[j].Id) ? AutoSpec.CheckOn : AutoSpec.CheckOff);
-                    if (note != null) note.text = Note();
+                    Write();
                 }
                 UiKit.Click(icon, Pick).transition = Selectable.Transition.None;
                 UiKit.Click(check, Pick).transition = Selectable.Transition.None;
             }
             note = UiKit.Txt(c, "SkillNote", Note(), hint, 0, col.Row(PadSpec.Line, LineSpec.Hint(1)) + TextDy.Hint, w, LineSpec.Hint(1));
+            Write();
+            return Write;
         }
 
         // docs/app/auto-fight-original.md#cửa-sổ-tự-động-theo-ý-người-dùng

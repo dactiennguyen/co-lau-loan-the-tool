@@ -96,6 +96,10 @@ namespace Games.Core.Battle.Rules
         {
             public const int MoveMs = 1000;
             public const int AfterResultMs = 150, GapMs = 2500;
+            // docs/app/battle-skills.md#nhịp-tự-chơi-trận-tính-giờ
+            /// <summary>Trận tính giờ: không có lượt quái để nhìn, mỗi giây chờ là thêm đòn của quái, nên chỉ chờ bấy nhiêu và không chờ mốc sau gói kết quả.
+            /// Đừng hạ nữa: server báo tự động có trung vị nhịp dưới 900 ms (<c>auto_fast_ms</c>).</summary>
+            public const int TimedMoveMs = 400;
             /// <summary>Máy đánh nốt một trận tay (Đánh hộ, Tiếp tục giữa trận): mỗi nước chờ thêm ngẫu nhiên tới bấy nhiêu. Server ghi trận
             /// này là trận tay, trận tính giờ lại không có lượt quái xen giữa: nhịp đều tăm tắp thì bị cảnh báo nhầm là dùng tool.</summary>
             // docs/app/auto-fight-original.md#đánh-hộ
@@ -105,6 +109,8 @@ namespace Games.Core.Battle.Rules
             /// lời gọi nên không thấy con trỏ.</summary>
             // docs/app/battle-screen.md#nút-trong-trận-comgtsqad
             public const int CursorPause = Mob.GlidePause;
+            /// <summary>Trận tính giờ: con trỏ lướt rồi tráo sau bấy nhiêu tick.</summary>
+            public const int TimedCursorPause = 8;
             /// <summary>Bản làm lại (12/12): số lần gửi không được liền nhau thì tự đánh thôi thử, tới khi có lượt hay kết quả mới (mất
             /// kết nối, trận đã hết ở server: không đổi viên rồi đổi lại mỗi giây). docs/app/battle-screen.md#gửi-không-được-hay-không-có-trả-lời</summary>
             public const int MaxSendFails = 3;

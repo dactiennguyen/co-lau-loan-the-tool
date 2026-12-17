@@ -71,6 +71,8 @@ namespace Games.Core.Ai
         public bool OnlyMana;
         /// <summary>Chưởng gây sát thương (<see cref="SkillKind.Damage"/>) và điểm của nó khi không tính giá nội lực.</summary>
         public bool Strikes;
+        /// <summary>Hỏa Kiếm Thuật (<see cref="SkillKind.Fire"/>).</summary>
+        public bool Fires;
         public double FreeScore;
         /// <summary>Bình: điểm để so với việc khác (<see cref="AutoActions.Choose"/>), phần hồi được tính
         /// (<see cref="AutoAiSpec.Actions.HpPotionWorth"/>, <see cref="AutoAiSpec.Actions.ManaPotionWorth"/>) trừ nước đáp của quái, không
@@ -208,9 +210,11 @@ namespace Games.Core.Ai
             return best;
         }
 
-        /// <summary>mob_threat: nhiều nhất nước sau của quái lấy được, bốn kiếm (gấp đôi khi đầy sức mạnh) hay kỹ năng khi đủ nội lực.</summary>
+        /// <summary>mob_threat: nhiều nhất nước sau của quái lấy được, bốn kiếm (gấp đôi khi đầy sức mạnh) hay kỹ năng khi đủ nội lực. Trận tính
+        /// giờ đã thấy quái đánh (<see cref="AiSide.Blow"/>): đòn nặng nhất có thể của nó.</summary>
         public static double MobThreat(in AiSide mob)
         {
+            if (mob.Blow > 0) return mob.Blow * AutoAiSpec.TimedWorstBlow;
             double swords = 4 * mob.Sword * (mob.Full ? AutoAiSpec.FullFactor : 1);
             double skill = mob.SkillCost > 0 && mob.Mana >= mob.SkillCost ? mob.SkillDamage : 0;
             return Math.Max(swords, skill);
@@ -258,7 +262,7 @@ namespace Games.Core.Ai
             {
                 double price = charged ? perMana * AiActions.Spend : 0;
                 double v = SkillScore(b, e, me, mob, s, price, perMana, swapScore);
-                all.Add(new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = e.Id, Score = v, Strikes = e.Kind == SkillKind.Damage, FreeScore = v + price * e.Cost });
+                all.Add(new ScoredAction { Kind = AutoChoiceKind.Skill, SkillId = e.Id, Score = v, Strikes = e.Kind == SkillKind.Damage, Fires = e.Kind == SkillKind.Fire, FreeScore = v + price * e.Cost });
             }
             if ((s.Reply != 0 || s.Timed) && potions != null)
                 foreach (AiPotion p in potions)
@@ -296,10 +300,12 @@ namespace Games.Core.Ai
         /// uống, để quái khỏi ăn mất; không còn thì uống bình máu, bình mana khi chưa đủ số bình tối thiểu (<paramref name="hpDue"/>,
         /// <paramref name="manaDue"/>), hay khi bình lợi hơn việc khác (<see cref="ScoredAction.Worth"/>). Còn lại theo điểm, đủ nội lực tung chưởng đánh thì không đi ăn thêm âm dương (kỹ năng nào trong
         /// danh sách là việc của <see cref="AutoAi.Usable"/>). <paramref name="danger"/> (máu không chịu nổi đòn mạnh nhất quái có thể đánh
-        /// lượt sau, <see cref="MobThreat"/>): theo điểm, không uống bình mana. <paramref name="fast"/> (Farm nhanh, <see cref="AutoPlayConfig.FastFarm"/>): trên bàn
-        /// không còn gì để ăn trước và không uống bình thì tung chưởng đánh đủ nội lực, không đi ăn tim, đào.
+        /// lượt sau, <see cref="MobThreat"/>): theo điểm, không uống bình mana. <paramref name="timed"/> (trận tính giờ): hết hàng 4 kiếm và kiếm lửa thì đủ nội
+        /// lực là tung chưởng đánh (không có chưởng đánh thì Hỏa Kiếm Thuật), trước mọi nước khác. <paramref name="pump"/>: đang bơm để tung chưởng, trên bàn
+        /// hết nước nên ăn trước (<see cref="EatRank"/>) thì uống bình mana.
         /// </summary>
-        public static ScoredAction Choose(IReadOnlyList<ScoredAction> all, bool danger = false, bool hpDue = false, bool manaDue = false, bool fast = false)
+        public static ScoredAction Choose(IReadOnlyList<ScoredAction> all, bool danger = false, bool hpDue = false, bool manaDue = false, bool timed = false,
+            bool pump = false)
         {
             ScoredAction top = all[0];
             ScoredAction? swap = null;
@@ -309,6 +315,8 @@ namespace Games.Core.Ai
             if (first >= EatRank.ExtraTurn && top.Score < AiActions.SureKill) return swap!;
             if (danger || top.Score >= AiActions.Urgent || top.Kind == AutoChoiceKind.Item && top.HpPotion) return top;
             if (first == EatRank.FireSword) return swap!;
+            if (timed && Strike(all) is ScoredAction strike) return strike;
+            if (timed && FireSkill(all) is ScoredAction fire) return fire;
             ScoredAction? hp = null, mana = null, other = null;
             bool eatFirst = false;
             foreach (ScoredAction a in all)
@@ -319,10 +327,11 @@ namespace Games.Core.Ai
                 eatFirst |= a.EatFirst;
             }
             if (other == null) return top;
+            if (pump && mana != null && first == EatRank.None) return hp != null && hpDue ? hp : mana;
             if (eatFirst) return Spent(other, all);
             if (hp != null && (hpDue || hp.Worth > other.Score)) return hp;
             if (mana != null && (manaDue || mana.Worth > other.Score)) return mana;
-            return fast && Strike(all) is ScoredAction strike ? strike : Spent(other, all);
+            return Spent(other, all);
         }
 
         // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
@@ -340,6 +349,13 @@ namespace Games.Core.Ai
             foreach (ScoredAction a in all)
                 if (a.Strikes && (strike == null || a.FreeScore > strike.FreeScore)) strike = a;
             return strike;
+        }
+
+        static ScoredAction? FireSkill(IReadOnlyList<ScoredAction> all)
+        {
+            foreach (ScoredAction a in all)
+                if (a.Fires) return a;
+            return null;
         }
 
         /// <summary>
