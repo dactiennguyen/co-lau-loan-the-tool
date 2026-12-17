@@ -1180,6 +1180,7 @@
       "body_hint": "Nội dung (không bắt buộc)",
       "fee_prefix": "Phí gửi thư: ",
       "fee_suffix": " Xu",
+      "no_sendable": "Không có món nào gửi được",
       "send": "Gửi thư",
       "subject": "Chủ đề:",
       "subject_hint": "Chủ đề",

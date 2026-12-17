@@ -85,44 +85,43 @@ namespace Games.UI.Screens
         public void SendTab(RectTransform f, HudState s)
         {
             List<(int slot, int quantity)> attach = Attachments(s);
-            Rect lr = HudMailSpec.Layout.Now.List;
-            RectTransform form = UiKit.Node(f, "Form", lr);
-            InputField Row(string label, string name, string hint, int max, float y, string value, Action<string> changed)
+            SendSpec.Layout lay = SendSpec.Layout.Now;
+            RectTransform form = UiKit.Node(f, "Form", lay.Form);
+            void Label(string text, Rect r) => UiKit.Txt(form, text, text, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), r);
+            InputField Row(string label, Rect labelRect, string name, string hint, int max, Rect field, string value, Action<string> changed)
             {
-                UiKit.Txt(form, label, label, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, y, SendSpec.LabelW, SendSpec.RowH);
-                InputField input = TextField(form, name, hint, max, SendSpec.FieldX, y, SendSpec.FieldW, SendSpec.RowH);
+                Label(label, labelRect);
+                InputField input = TextField(form, name, hint, max, field);
                 input.text = value ?? "";
                 input.onValueChanged.AddListener(t => changed(t));
                 return input;
             }
-            InputField toField = Row(SendSpec.To, "To", SendSpec.ToHint, SendSpec.ToMax, SendSpec.ToY, s.Mail.To, t => s.Mail.To = t);
-            InputField subjectField = Row(SendSpec.Subject, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, SendSpec.SubjectY, s.Mail.Subject, t => s.Mail.Subject = t);
-            UiKit.Txt(form, SendSpec.BodyLabel, SendSpec.BodyLabel, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.BodyLabelY,
-                SendSpec.LabelW, SendSpec.RowH);
-            InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, SendSpec.Body);
+            InputField toField = Row(SendSpec.To, lay.ToLabel, "To", SendSpec.ToHint, SendSpec.ToMax, lay.To, s.Mail.To, t => s.Mail.To = t);
+            InputField subjectField = Row(SendSpec.Subject, lay.SubjectLabel, "Subject", SendSpec.SubjectHint, SendSpec.SubjectMax, lay.Subject, s.Mail.Subject, t => s.Mail.Subject = t);
+            Label(SendSpec.BodyLabel, lay.BodyLabel);
+            InputField body = TextField(form, "Body", SendSpec.BodyHint, SendSpec.BodyMax, lay.Body);
             body.lineType = InputField.LineType.MultiLineNewline;
             body.textComponent.alignment = TextAnchor.UpperLeft;
             body.text = s.Mail.Body ?? "";
             body.onValueChanged.AddListener(t => s.Mail.Body = t);
 
-            UiKit.Txt(form, SendSpec.Attach, SendSpec.Attach, TextStyle.Heading(SendSpec.LabelSize, Ink, TextAnchor.MiddleLeft), SendSpec.LabelX, SendSpec.AttachLabelY,
-                SendSpec.LabelW, SendSpec.RowH);
+            if (lay.AttachLabel.height > 0) Label(SendSpec.Attach, lay.AttachLabel);
             for (int i = 0; i < MailMarketText.SendItemsMax; i++)
             {
-                float x = SendSpec.AttachX + SendSpec.AttachStep * i;
-                EmptySlot(form, "Attach " + i, x, SendSpec.AttachY, SendSpec.AttachSize);
+                float x = lay.AttachX + lay.AttachStep * i;
+                EmptySlot(form, "Attach " + i, x, lay.AttachY, lay.AttachSize);
                 if (i >= attach.Count) continue;
                 (int slot, int quantity) = attach[i];
                 ItemStack shown = s.Items.Bag[slot].Clone();
                 shown.Quantity = quantity;
-                ItemSlot(form, "Attached " + i, shown, x, SendSpec.AttachY, SendSpec.AttachSize, () => Host.ItemInfo(shown, -1, -1,
+                ItemSlot(form, "Attached " + i, shown, x, lay.AttachY, lay.AttachSize, () => Host.ItemInfo(shown, -1, -1,
                     new List<(string label, Action act)> { (SendSpec.TakeOut, () => { s.Mail.Attach.RemoveAll(a => a.slot == slot); Host.KeepScroll(Host.MailView); }) }));
             }
-            UiKit.Txt(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, TextStyle.Heading(SendSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft), SendSpec.Fee);
+            UiKit.Txt(form, "Fee", SendSpec.Fee1 + MailMarketText.Money(MailMarketText.SendFee) + SendSpec.Fee2, TextStyle.Heading(SendSpec.LabelSize, UiColor.Of(SellSpec.FeeInk), TextAnchor.MiddleLeft), lay.Fee);
 
-            MailSendBag(f, s, attach);
+            MailSendBag(f, s, attach, lay);
 
-            Button send = Btn(f, SendSpec.Send, true, HudMailSpec.Layout.Now.ClaimAll, () =>
+            Button send = Btn(f, SendSpec.Send, true, lay.Send, () =>
             {
                 List<(int slot, int quantity)> items = Attachments(s);
                 string to = (s.Mail.To ?? "").Trim(), title = (s.Mail.Subject ?? "").Trim();
@@ -145,29 +144,40 @@ namespace Games.UI.Screens
             HudToast(msg);
         }
 
-        /// <summary>Túi bên phải của tab Gửi thư: chạm một món → "Chọn" (món xếp chồng hỏi số lượng); món đã đính mờ đi, chạm → "Bỏ ra".</summary>
-        void MailSendBag(RectTransform f, HudState s, List<(int slot, int quantity)> attach)
+        /// <summary>Ô túi của các món gửi được (không khoá), theo thứ tự túi.</summary>
+        internal static List<int> SendableSlots(HudState s)
         {
-            Rect dr = HudMailSpec.Layout.Now.Detail;
-            const float cell = SendSpec.Cell, step = SendSpec.Step, pad = SendSpec.GridPad;
-            const int cols = SendSpec.Cols;
-            RectTransform grid = Scroll(f, "BagGrid", dr.x, dr.y + pad, dr.width, dr.height - pad * 2, out _);
-            int slots = ItemSlotRules.Rows(s.Items.BagOpen, cols) * cols;
-            ContentHeight(grid, Mathf.Max(dr.height - pad * 2, step * (slots / cols)));
-            for (int i = 0; i < slots; i++)
+            var slots = new List<int>();
+            for (int i = 0; i < s.Items.Bag.Count; i++)
+                if (s.Items.Bag[i] != null && !s.Items.Bag[i].Locked) slots.Add(i);
+            return slots;
+        }
+
+        /// <summary>Túi của tab Gửi thư (ngang: bên phải, dọc: bên dưới), chỉ hiện món không khoá, xếp liền nhau (khác game gốc, chủ game
+        /// chọn 16/12; gốc hiện cả túi): chạm một món → "Chọn" (món xếp chồng hỏi số lượng); món đã đính mờ đi, chạm → "Bỏ ra".</summary>
+        void MailSendBag(RectTransform f, HudState s, List<(int slot, int quantity)> attach, SendSpec.Layout lay)
+        {
+            float cell = lay.Cell, step = lay.Step;
+            int cols = lay.Cols;
+            RectTransform grid = Scroll(f, "BagGrid", lay.BagView, out _);
+            List<int> sendable = SendableSlots(s);
+            if (sendable.Count == 0)
             {
-                float x = pad + step * (i % cols), y = step * (i / cols);
-                if (ItemSlotRules.Locked(i, s.Items.BagOpen))
-                {
-                    UiKit.Img(grid, "Locked " + i, HudListSpec.SlotLocked, x, y, cell, cell);
-                    continue;
-                }
+                UiKit.Txt(f, "BagEmpty", SendSpec.NoSendable, TextStyle.Body(HudMailSpec.HintSize, Ink, TextAnchor.MiddleCenter), lay.Bag);
+                return;
+            }
+            int visibleRows = Mathf.FloorToInt((lay.BagView.height - lay.CellY) / step);
+            int rows = Mathf.Max(visibleRows, (sendable.Count + cols - 1) / cols);
+            ContentHeight(grid, Mathf.Max(lay.BagView.height, lay.CellY + step * rows));
+            for (int i = 0; i < rows * cols; i++)
+            {
+                float x = lay.CellX + step * (i % cols), y = lay.CellY + step * (i / cols);
                 EmptySlot(grid, "Cell " + i, x, y, cell);
-                ItemStack it = i < s.Items.Bag.Count ? s.Items.Bag[i] : null;
-                if (it == null) continue;
-                int slot = i;
+                if (i >= sendable.Count) continue;
+                int slot = sendable[i];
+                ItemStack it = s.Items.Bag[slot];
                 bool attached = attach.Exists(a => a.slot == slot);
-                Image img = ItemSlot(grid, "Item " + i, it, x, y, cell, () =>
+                Image img = ItemSlot(grid, "Item " + slot, it, x, y, cell, () =>
                 {
                     if (attached)
                     {
@@ -227,7 +237,7 @@ namespace Games.UI.Screens
             float contentH = y3 + SellSpec.ButtonH;
             float w = SellSpec.ContentW + SellSpec.PadX * 2, h = SellSpec.PadTop + contentH + SellSpec.BottomRow + SellSpec.PadBottom;
             float fx = (HudStageSpec.Width - w) / 2, fy = (HudStageSpec.Height - h) / 2;
-            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h);
+            Image frame = UiKit.Nine(block.transform, "Frame", HudFrameSpec.Dialog.Frame, HudFrameSpec.Dialog.FrameSlice, fx, fy, w, h, Edge.C);
             frame.raycastTarget = true;
             RectTransform f = frame.rectTransform;
             Corners(f, w, h);

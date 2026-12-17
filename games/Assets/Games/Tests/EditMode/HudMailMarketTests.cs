@@ -484,6 +484,19 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Send_bag_lists_only_unlocked_items_with_their_bag_slot()
+        {
+            HudState s = OfflineState();
+            List<int> slots = MailSendWindow.SendableSlots(s);
+            CollectionAssert.IsNotEmpty(slots);
+            for (int i = 0; i < s.Items.Bag.Count; i++)
+                Assert.AreEqual(s.Items.Bag[i] != null && !s.Items.Bag[i].Locked, slots.Contains(i), "ô " + i);
+            foreach (ItemStack it in s.Items.Bag)
+                if (it != null) it.Locked = true;
+            CollectionAssert.IsEmpty(MailSendWindow.SendableSlots(s));
+        }
+
+        [Test]
         public void Attachments_follow_the_bag()
         {
             HudState s = OfflineState();
