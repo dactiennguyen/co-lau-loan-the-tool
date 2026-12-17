@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Games.Core.AutoFarm;
+using Games.Core.Items;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -92,32 +93,67 @@ namespace Games.UI.Screens
             // Cùng tệp với ô rung máy của hộp cài đặt trong trận (crit_vibrate).
             Check(L.T("battle.settings.vibrate"), HudPrefs.CritVibrate, SetSpec.Check.Vibrate, v => HudPrefs.CritVibrate = v);
             // Mục "TỰ ĐỘNG" của game gốc thay bằng NHẶT ĐỒ (docs/app/auto-fight-original.md#khác-với-bản-làm-lại dòng 10): nhặt rương sau mọi
-            // trận, đánh tay lẫn tự động; sửa đồ vẫn ở cửa sổ Tự động. Tắt ô đầu thì các ô loại mờ đi (vẫn bấm được, giữ lựa chọn).
+            // trận, đánh tay lẫn tự động; sửa đồ vẫn ở cửa sổ Tự động. Tắt ô đầu thì các ô dưới mờ đi (vẫn bấm được, giữ lựa chọn); lọc trang bị
+            // là mục con của ô Đồ, tích thì trượt xuống, bỏ thì thu lên, mọi dòng bên dưới (nằm trong rest) dời theo.
             Sec(L.T("settings.section.pickup"), SetSpec.RowY.PickSection);
             AutoState auto = Hud.State.Auto;
-            var kindBoxes = new List<Image>();
-            void DimKinds(bool on)
+            var pickBoxes = new List<Image>();
+            void DimPicks()
             {
-                foreach (Image p in kindBoxes) p.color = new Color(1, 1, 1, on ? 1 : HudColorSpec.DisabledAlpha);
+                foreach (Image p in pickBoxes) p.color = new Color(1, 1, 1, auto.PickChest ? 1 : HudColorSpec.DisabledAlpha);
             }
             Check(L.T("settings.pickup.chest"), auto.PickChest, SetSpec.Check.PickChest, v =>
             {
                 auto.PickChest = v;
-                DimKinds(v);
+                DimPicks();
             });
+            bool Picks(AutoPickKind k) => (auto.PickKinds & AutoPickKinds.Bit(k)) != 0;
+            void Kind(string name, AutoPickKind k, Vector2 at) => pickBoxes.Add(Check(name, Picks(k), at,
+                v => auto.PickKinds = v ? auto.PickKinds | AutoPickKinds.Bit(k) : auto.PickKinds & ~AutoPickKinds.Bit(k)));
+            Kind(HudAutoSpec.PickKinds.Item, AutoPickKind.Item, SetSpec.Check.PickItem);
+
+            RectTransform content = c;
+            RectTransform gear = UiKit.Node(content, "PickGear", 0, SetSpec.Check.GearY, body.width, SetSpec.Check.GearH);
+            RectMask2D gearMask = gear.gameObject.AddComponent<RectMask2D>();
+            RectTransform rest = UiKit.Node(content, "Rest", 0, 0, body.width, SetSpec.ContentHeight);
+            c = gear;
+            void Gender(string name, int gender, float x) => pickBoxes.Add(Check(name, (auto.PickGenders & AutoPickGear.GenderBit(gender)) != 0, new Vector2(x, 0),
+                v => auto.PickGenders = v ? auto.PickGenders | AutoPickGear.GenderBit(gender) : auto.PickGenders & ~AutoPickGear.GenderBit(gender)));
+            Gender(L.T("settings.pickup.male"), AutoPickGear.Male, SetSpec.Check.GearX);
+            Gender(L.T("settings.pickup.female"), AutoPickGear.Female, SetSpec.Check.GearX + SetSpec.Check.GearStep);
+            for (int i = 0; i < AutoPickGear.Order.Count; i++)
+            {
+                int bit = AutoPickGear.Bit(AutoPickGear.Order[i]);
+                pickBoxes.Add(Check(ItemSpec.Quality.Names[(int)AutoPickGear.Order[i]], (auto.PickQualities & bit) != 0,
+                    new Vector2(SetSpec.Check.GearX + SetSpec.Check.GearStep * i, SetSpec.Check.PickRowStep),
+                    v => auto.PickQualities = v ? auto.PickQualities | bit : auto.PickQualities & ~bit));
+            }
+            c = rest;
+            var slide = new UiSlide(Picks(AutoPickKind.Item));
+            void PlaceGear()
+            {
+                float shown = SetSpec.Check.GearH * slide.Open, hidden = SetSpec.Check.GearH - shown;
+                gear.gameObject.SetActive(slide.Open > 0);
+                gearMask.enabled = slide.Moving;
+                UiKit.Put(gear, 0, SetSpec.Check.GearY, body.width, shown);
+                UiKit.Put(rest, 0, -hidden, body.width, SetSpec.ContentHeight);
+                ContentHeight(content, SetSpec.ContentHeight - hidden);
+            }
+            PlaceGear();
+            f.gameObject.AddComponent<SettingsWindowTick>().Tick = () =>
+            {
+                if (slide.Step(Picks(AutoPickKind.Item), GameClock.UnscaledDeltaTime, HudAutoSpec.SlideSeconds, GameClock.Frozen)) PlaceGear();
+            };
+
             string[] kindNames =
             {
                 HudAutoSpec.PickKinds.Item, HudAutoSpec.PickKinds.Material, HudAutoSpec.PickKinds.Stone, HudAutoSpec.PickKinds.Xu, HudAutoSpec.PickKinds.XuKhoa,
             };
-            for (int i = 0; i < AutoPickKinds.Order.Count; i++)
-            {
-                int bit = AutoPickKinds.Bit(AutoPickKinds.Order[i]);
-                kindBoxes.Add(Check(kindNames[i], (auto.PickKinds & bit) != 0,
-                    new Vector2(SetSpec.Check.PickKindX + SetSpec.Check.PickKindStep * (i % SetSpec.Check.PickKindColumns),
-                        SetSpec.Check.PickKindY + SetSpec.Check.PickKindRowStep * (i / SetSpec.Check.PickKindColumns)),
-                    v => auto.PickKinds = v ? auto.PickKinds | bit : auto.PickKinds & ~bit));
-            }
-            DimKinds(auto.PickChest);
+            for (int i = 1; i < AutoPickKinds.Order.Count; i++)
+                Kind(kindNames[i], AutoPickKinds.Order[i],
+                    new Vector2(SetSpec.Check.PickKindX + SetSpec.Check.PickKindStep * ((i - 1) % SetSpec.Check.PickKindColumns),
+                        SetSpec.Check.PickOtherY + SetSpec.Check.PickRowStep * ((i - 1) / SetSpec.Check.PickKindColumns)));
+            DimPicks();
             Sec(L.T("settings.section.sound"), SetSpec.RowY.SoundSection);
             // docs/app/sound-settings.md: bản làm lại tự thiết kế; tắt "Bật âm thanh" thì hai ô dưới mờ đi (vẫn bấm được, giữ lựa chọn).
             var soundParts = new List<Image>();
@@ -158,6 +194,14 @@ namespace Games.UI.Screens
             Image del = UiKit.Nine(c, L.T("settings.button.delete_account"), SetSpec.Delete, SetSpec.DeleteSlice, SetSpec.DeleteRect);
             UiKit.Txt(del.transform, "Label", L.T("settings.button.delete_account"), TextStyle.Heading(SetSpec.DeleteSize, Color.white, TextAnchor.MiddleCenter).Outlined(HudFontSpec.Outline), 0, 0,
                 SetSpec.DeleteRect.width, SetSpec.DeleteRect.height);
+        }
+
+        /// <summary>Chạy khối lọc trang bị trượt ra, thu lại mỗi khung hình.</summary>
+        sealed class SettingsWindowTick : MonoBehaviour
+        {
+            public Action Tick;
+
+            void Update() => Tick?.Invoke();
         }
 
         /// <summary>Bề rộng chữ (đơn vị stage) đo ở tỉ lệ 1 như <c>NpcDialog.Wrap</c>: không lệch theo <c>Canvas.scaleFactor</c> lúc dựng.

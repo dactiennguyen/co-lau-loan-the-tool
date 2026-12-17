@@ -312,7 +312,7 @@ Bản làm lại (03/12): `Core/AutoFarm/AutoFarmController.cs` (`sqb`), `Core/A
 | 7 | Gói `c2s/1276` `[0]`, `[1]…`, `[2][0]`, `[2][1]`, `[2][2]`; `s2c/1276` | có | Auto 210 / AutoStatus 210, bố cục riêng của bản làm lại (str u16, giờ u64; bỏ `sqg.e`, `sqg.f`) | ✅ (bố cục khác, nghĩa như gốc) |
 | 8 | Lưu cài đặt | prefs theo mã map khi Bắt đầu; mở cửa sổ đọc lại | `HudPrefs.AutoSettings(map)`; chuỗi riêng (`AutoSettings.Write`), chuỗi `sqc.d()` của gốc chưa đọc | ✅ (định dạng chuỗi khác) |
 | 9 | Vào trận khi tự động | trận bật tự chơi | `WorldScreen.EnterBattle` đặt `BattleStart.AutoFight` khi đang tìm quái hay đã chém (C = 2, 4); tạm dừng hay đang chờ server thì trận đánh tay; nước đi bằng `AutoAi` của bản làm lại ([auto-fight-levels](auto-fight-levels.md)) | ✅ |
-| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12), rồi 10/12 chủ game đổi: mục **NHẶT ĐỒ** ở chỗ đó (y 531) chỉ có "Tự nhặt rương rơi trong tầm sau trận" (mặc định **bật**) và năm ô loại đồ (Nguyên liệu tách khỏi Đồ từ 16/12; mờ khi tắt ô đầu); nhặt sau **mọi** trận của mình, đánh tay lẫn tự động. "Tự sửa đồ" và 7 ô món vẫn ở cửa sổ Tự động (mục "Sửa đồ"). Các dòng từ ÂM THANH dời lên 75 (`HudSettingsSpec.Removed` = 213 − `PickBlock` 138) | ❌ (cố ý) |
+| 10 | Mục "TỰ ĐỘNG" trong Cài đặt | 1.1.2 có (y 531, khối `com.g.b.sql` như cửa sổ Tự động: lời chú, "Tự nhặt rương", "Tự sửa đồ" và 7 ô món) | bỏ theo ý người dùng (04/12), rồi 10/12 chủ game đổi: mục **NHẶT ĐỒ** ở chỗ đó (y 531) chỉ có "Tự nhặt rương rơi trong tầm sau trận" (mặc định **bật**) và năm ô loại đồ (Nguyên liệu tách khỏi Đồ từ 16/12; mờ khi tắt ô đầu), từ 17/12 ô Đồ có mục con lọc trang bị (đồ nam, đồ nữ, bốn phẩm chất; thu lại khi bỏ ô Đồ); nhặt sau **mọi** trận của mình, đánh tay lẫn tự động. "Tự sửa đồ" và 7 ô món vẫn ở cửa sổ Tự động (mục "Sửa đồ"). Các dòng từ ÂM THANH dời xuống 33 (`HudSettingsSpec.PickShift` = `PickBlock` 246 − 213), thu mục con thì dời lên 72 | ❌ (cố ý) |
 
 ### Cửa sổ và thanh: phần giao diện còn khác
 
@@ -430,10 +430,19 @@ Những phần dưới đây là [project đặt], số ở `AutoFarmSpec.Loop`;
     nhẫn cũ vào đúng ô túi của nhẫn mới, nên xin lại lúc túi của client còn cũ là đeo lại nhẫn hỏng. Lúc Bắt đầu mà hết nhẫn thì server từ
     chối bằng câu của nó.
   - Test: `WorldRingTests`, `AutoWindowTests.Ring_swap_boxes_start_off_say_same_tier_only_and_are_saved`.
-- **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): năm ô dưới "Tự nhặt", hai hàng:
-  Đồ / Nguyên liệu / Đá rồi Xu / Xu khóa (Nguyên liệu tách khỏi Đồ 16/12, chủ game chọn), mặc định tích cả năm, lưu prefs
+- **Loại đồ nhặt** (04/12, người dùng chốt; 10/12 sang Cài đặt › NHẶT ĐỒ): năm ô dưới "Tự nhặt": Đồ một hàng (dưới là
+  lọc trang bị), Nguyên liệu / Đá, Xu / Xu khóa (Nguyên liệu tách khỏi Đồ 16/12, chủ game chọn), mặc định tích cả năm, lưu prefs
   `auto_pick_kinds_2` (mặt nạ bit theo `AutoPickKind`). Máy chỉ có tệp cũ `auto_pick_kinds` (bốn loại) thì ô Nguyên liệu theo ô Đồ
   đã lưu (`AutoPickKinds.FromItemWithMaterial`). "Tự nhặt" (`auto_pick`) mặc định bật từ 10/12.
+- **Lọc trang bị** (17/12, chủ game chọn; `AutoPickGear`): mục con lùi vào dưới ô Đồ, tích Đồ thì trượt ra, bỏ thì thu lại (0,18 s, như cửa sổ Tự động);
+  chỉ lọc thêm trong ô Đồ, phải qua cả hai phần mới nhặt.
+  - **Đồ nam / Đồ nữ** (prefs `auto_pick_genders`, bit 0 nam, bit 1 nữ, mặc định cả hai): nón, áo, giày của giới không tích thì bỏ; món dùng
+    chung hai giới vẫn nhặt.
+  - **Phẩm chất: Thường / Hiếm / Quý / Sử Thi** (prefs `auto_pick_qualities`, bit = số phẩm chất trên gói tin, mặc định cả bốn): chỉ lọc sáu loại có
+    phẩm chất (nón, áo, vũ khí, nhẫn, giày, dây chuyền; `ItemSpec.Quality.Types`), kể cả nhẫn Luyện Ngục. Cánh, thú, cải trang, danh hiệu, trứng,
+    bùa, vé không có phẩm chất nên luôn nhặt.
+  - Không cần server: phẩm chất có sẵn trong GroundList / GroundAdd, giới tính theo bảng vật phẩm của client. Món bị bỏ vẫn nằm trên đất, tự bấm
+    nhặt được.
 - **Nhặt sau trận đánh tay** (10/12, chủ game chọn): cùng một bộ nhặt với trận tự động (`WorldPickup`), chỉ không đóng hộp kết quả, không
   sửa đồ.
 - **Danh sách quái bỏ boss tên đỏ** (`MobChoices`, bản làm lại): chỉ bỏ quái `kind` 1 (tên đỏ); quái tên vàng (`kind` 2, Chỉ Huy Sơn Tặc M1)
@@ -541,7 +550,7 @@ nay…"), mục nhặt / sửa và hàng nút (Bắt đầu / Tiếp tục / D�
 | Hai dòng giờ | luôn có | ẩn khi giờ không giới hạn; hàng thua lên đầu |
 | Ô sửa đồ | 7 ô luôn hiện, mờ 0,35 khi "Tự sửa" tắt (U9) | **ẩn hẳn** khi "Tự sửa" tắt; tích thì trượt xuống, bỏ thì thu lên (0,18 s, chậm dần cuối, `HudAutoSpec.SlideSeconds`), các hàng dưới dời theo |
 | Đổi nhẫn Luyện Ngục | không có | trong mục "Luyện Ngục", dưới lựa chọn Thông minh / Farm nhanh (mục cuối chỉ còn "Sửa đồ"): ô "Tự đổi nhẫn Luyện Ngục khi hỏng" + lời chú "Chỉ đổi sang nhẫn Luyện Ngục cùng cấp có trong túi."; tích thì trượt ra ô "Dùng cả nhẫn chưa khóa" ([luật](#tự-đổi-nhẫn-luyện-ngục)) |
-| Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ, hai hàng: **Đồ / Nguyên liệu / Đá**, **Xu / Xu khóa** |
+| Loại đồ nhặt | không có | năm ô ở Cài đặt › NHẶT ĐỒ: **Đồ** (mục con: Đồ nam / Đồ nữ, bốn ô phẩm chất trang bị), **Nguyên liệu / Đá**, **Xu / Xu khóa** |
 | Dòng quái | ô tích + "Tên (Lv.N)", bước 34, dòng thứ năm bị cắt | [ô tích][icon hệ][hình quái][Tên (Lv.N)], bước 40, cả dòng là một nút; mọi phần cùng đường giữa dọc; khung 180 vừa đúng 4 dòng với lề trên, dưới bằng nhau 12, không dòng nào cắt nửa lúc đứng yên; ít hơn 4 dòng thì khối dòng nằm giữa khung; nhiều hơn thì cuộn, cuộn hết dòng cuối cũng cách đáy 12 |
 | Số loại quái | tích được nhiều loại | **chỉ một loại** (chủ game 09/12): chạm một dòng thì bỏ các dòng khác, chạm lại dòng đang chọn thì bỏ chọn (`AutoState.PickMob`); cài đặt cũ lưu nhiều loại thì mở cửa sổ chỉ giữ loại đầu tiên còn trên bản đồ (`WorldScreen.MobChoices`); lời chú "chọn một loại để đánh" |
 | Tiếp tục khi tạm dừng | `sqb.resume()` gửi lại cài đặt cũ, bỏ qua mọi kiểm | nút Tiếp tục **của cửa sổ** lấy cài đặt đang hiện (đổi được quái, % bình, số trận thua), chỉ kiểm đã chọn quái, rồi đóng cửa sổ; giữ số trận và số thua (`AutoFarmController.ResumeWith`, chủ game 09/12). Giới hạn thua mới đã chạm thì dừng ngay. Đã sang bản đồ khác thì cửa sổ hiện cài đặt đã lưu của bản đồ đó, Tiếp tục kiểm cấp và giờ rồi chạy lần mới (đếm thua lại từ 0). Chữ Tiếp tục trên thanh HUD vẫn chạy tiếp với cài đặt cũ (sang bản đồ khác thì dừng, báo rời bản đồ) |

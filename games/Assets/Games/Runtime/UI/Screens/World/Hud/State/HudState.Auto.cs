@@ -82,6 +82,9 @@ namespace Games.UI.Screens
         public bool SwapUnlockedRing { get => HudPrefs.AutoRingUnlocked; set => HudPrefs.AutoRingUnlocked = value; }
         /// <summary>Loại đồ "Tự nhặt" nhặt (bit theo <see cref="AutoPickKind"/>), lưu prefs mỗi lần tích.</summary>
         public int PickKinds { get => HudPrefs.AutoPickKinds; set => HudPrefs.AutoPickKinds = value; }
+        /// <summary>Lọc trang bị trong ô Đồ (<see cref="AutoPickGear"/>): phẩm chất và đồ nam, đồ nữ đang tích; lưu prefs mỗi lần tích.</summary>
+        public int PickQualities { get => HudPrefs.AutoPickQualities; set => HudPrefs.AutoPickQualities = value; }
+        public int PickGenders { get => HudPrefs.AutoPickGenders; set => HudPrefs.AutoPickGenders = value; }
         /// <summary>Ô "Thua … trận thì dừng" của cửa sổ: nạp từ cài đặt đã lưu của bản đồ khi mở, lưu cùng cài đặt khi Bắt đầu.</summary>
         public int LossLimit = AutoFarmSpec.Loop.LossLimitDefault;
 

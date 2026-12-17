@@ -262,7 +262,8 @@ còn lại nằm lại đất tới lúc mất.
   (`Loop.PickMs`) không có rương nào để nhặt. Đang vào trận mới thì không xin (server từ chối nhặt trong trận). Vừa tự nối lại và vào lại
   game cũng nhặt một lượt như vừa ra trận (`GameApp.TakeRejoined`); server đưa vào khu khác thì rương ở khu cũ không thấy được.
 - **Rương nào**: rương của mình ở bất kỳ đâu trên bản đồ (server cho nhặt ở đâu cũng được: trận rơi nhiều món, đứng lơ lửng lúc thách
-  đấu), rương khác trong ±200 × ±120 quanh chân; chỉ các loại đang tích ở Cài đặt › NHẶT ĐỒ.
+  đấu), rương khác trong ±200 × ±120 quanh chân; chỉ các loại đang tích ở Cài đặt › NHẶT ĐỒ, trang bị thì phải đúng giới
+  (đồ nam, đồ nữ) và phẩm chất đang tích ([lọc trang bị](auto-fight-original.md#khác-với-bản-làm-lại)).
 - **Của mình hay của người khác**: `Owner` của GroundAdd là mã nhân vật, gói SelfId là 100000000 + mã đó (`ServerGround.DroppedBy`). Rương
   người khác còn giữ riêng (`ProtectMs`) thì bỏ qua, vì server từ chối "Không thể nhặt vật phẩm của người khác"; hết giữ riêng thì nhặt. Trước
   16/12 client đoán mã của mình từ rương rơi quanh chỗ đánh, nên có lúc thử rương người khác hay nhận nhầm người. Chưa nhận SelfId thì

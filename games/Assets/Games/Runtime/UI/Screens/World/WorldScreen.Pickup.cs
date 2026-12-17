@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.AutoFarm;
 using Games.Core.Character;
+using Games.Core.Items;
 using Games.Core.Map;
 using UnityEngine;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
@@ -53,7 +54,7 @@ namespace Games.UI.Screens
                 IReadOnlyList<GroundDrop> drops = Host._view.Drops;
                 int free = FreeSlots;
                 Forget(drops);
-                if (AskNext(drops, auto.PickKinds, free, now))
+                if (AskNext(drops, auto, free, now))
                 {
                     _since = now;
                     return true;
@@ -66,12 +67,12 @@ namespace Games.UI.Screens
         }
 
         /// <summary>Rương của mình ở bất kỳ đâu trên bản đồ (server cho nhặt ở đâu cũng được; trận rơi nhiều món, đứng lơ lửng lúc thách
-        /// đấu), rương khác thì trong tầm quanh chân; chỉ các loại đang tích trong <paramref name="kinds"/> (<see cref="AutoState.PickKinds"/>).</summary>
-        bool AskNext(IReadOnlyList<GroundDrop> drops, int kinds, int free, long now)
+        /// đấu), rương khác thì trong tầm quanh chân; chỉ các món Cài đặt › NHẶT ĐỒ cho nhặt (<see cref="Wanted"/>).</summary>
+        bool AskNext(IReadOnlyList<GroundDrop> drops, AutoState auto, int free, long now)
         {
             foreach (GroundDrop d in drops)
             {
-                if (d.Gone || !AutoPickKinds.Allows(kinds, d.ItemId)) continue;
+                if (d.Gone || !Wanted(d, auto)) continue;
                 if (!InRange(d) && !Host.IsMyDrop(d)) continue;
                 if (!Host.MayAutoPick(d) || Refused(d.Uid, free)) continue;
                 if (!Host.Pick(d)) return false;
@@ -79,6 +80,14 @@ namespace Games.UI.Screens
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Loại đang tích, và với trang bị thì cả phẩm chất và giới (đồ nam, đồ nữ) đang tích.</summary>
+        bool Wanted(GroundDrop d, AutoState auto)
+        {
+            if (!AutoPickKinds.Allows(auto.PickKinds, d.ItemId)) return false;
+            ItemDef item = ItemArt.Catalog.Get(d.ItemId);
+            return AutoPickGear.AllowsGender(auto.PickGenders, item) && AutoPickGear.AllowsQuality(auto.PickQualities, item, Host.DropQuality(d));
         }
 
         bool Refused(string uid, int free)

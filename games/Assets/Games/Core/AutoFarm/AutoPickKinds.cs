@@ -19,7 +19,7 @@ namespace Games.Core.AutoFarm
     {
         public const int Count = 5;
 
-        /// <summary>Thứ tự ô trong cửa sổ: Đồ, Nguyên liệu, Đá; Xu, Xu khóa.</summary>
+        /// <summary>Thứ tự ô trong cửa sổ: Đồ (một hàng, dưới là lọc trang bị); Nguyên liệu, Đá; Xu, Xu khóa.</summary>
         public static readonly IReadOnlyList<AutoPickKind> Order =
             new[] { AutoPickKind.Item, AutoPickKind.Material, AutoPickKind.Stone, AutoPickKind.Xu, AutoPickKind.XuKhoa };
 

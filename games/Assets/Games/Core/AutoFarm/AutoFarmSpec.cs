@@ -130,6 +130,12 @@ namespace Games.Core.AutoFarm
 
             /// <summary>Mặt nạ loại đồ nhặt khi chưa lưu (bit theo <see cref="AutoPickKind"/>): mọi loại.</summary>
             public const int PickKindsDefault = (1 << AutoPickKinds.Count) - 1;
+
+            /// <summary>Mặt nạ phẩm chất trang bị nhặt khi chưa lưu (<see cref="AutoPickGear.Bit"/>): cả bốn.</summary>
+            public const int PickQualitiesDefault = 15;
+
+            /// <summary>Mặt nạ đồ nam, đồ nữ nhặt khi chưa lưu (<see cref="AutoPickGear.GenderBit"/>): cả hai.</summary>
+            public const int PickGendersDefault = 3;
         }
     }
 }
