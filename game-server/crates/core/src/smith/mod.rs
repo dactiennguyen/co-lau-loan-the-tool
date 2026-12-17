@@ -19,7 +19,18 @@ use crate::model::{BagItem, Player};
 use crate::rng::Rng;
 use crate::wallet::{self, Currency};
 
-pub const PLUS_MAX: u8 = 16;
+/// Cấp + cao nhất (chủ game đặt 17/12; game gốc +16). Chỉ vũ khí tới được, theo `smith.weapon_plus_cap`.
+pub const PLUS_MAX: u8 = 20;
+/// Cấp + cao nhất của mọi món không phải vũ khí, như game gốc.
+pub const GEAR_PLUS_MAX: u8 = 16;
+
+/// Cấp + cao nhất ô `slot` có thể có, bất kể cấp món và cấu hình: chặn số admin nhập.
+pub fn slot_plus_max(slot: EquipSlot) -> u8 {
+    match slot {
+        EquipSlot::Weapon => PLUS_MAX,
+        _ => GEAR_PLUS_MAX,
+    }
+}
 
 /// "Cần chọn đá số lượng 2 đến 24" theo `fuse_min`, `fuse_max`.
 pub fn need_fuse_count(s: &SmithRules) -> SmithError {
@@ -40,12 +51,21 @@ pub fn plus_cap(s: &SmithRules, level: u16) -> u8 {
     cap_in(&s.plus_cap, level)
 }
 
+/// Trần của món loại `slot` cấp mặc `level`: vũ khí theo bảng riêng khi có.
+pub fn gear_plus_cap(s: &SmithRules, slot: EquipSlot, level: u16) -> u8 {
+    if slot == EquipSlot::Weapon && !s.weapon_plus_cap.is_empty() {
+        cap_in(&s.weapon_plus_cap, level)
+    } else {
+        plus_cap(s, level)
+    }
+}
+
 fn cap_in(table: &[PlusCap], level: u16) -> u8 {
     table
         .iter()
         .find(|c| level <= c.max_level)
         .or(table.last())
-        .map_or(PLUS_MAX, |c| c.plus)
+        .map_or(GEAR_PLUS_MAX, |c| c.plus)
 }
 
 /// Bảng trần riêng theo cấp nhân vật của cánh (`gear.wing.plus_cap`), cải trang (`gear.costume.plus_cap`), khi có.
@@ -57,11 +77,11 @@ fn own_cap<'a>(cat: &'a Catalog, def: &ItemDef) -> Option<&'a [PlusCap]> {
 }
 
 /// Trần cường hoá của món `def` khi nhân vật cấp `char_level` nâng: cánh, cải trang theo cấp nhân vật ([`own_cap`]), món
-/// khác theo cấp món (`smith.plus_cap`).
+/// khác theo cấp món (`smith.plus_cap`, vũ khí `smith.weapon_plus_cap`).
 pub fn item_plus_cap(cat: &Catalog, def: &ItemDef, char_level: u16) -> u8 {
     match own_cap(cat, def) {
         Some(table) => cap_in(table, char_level),
-        None => plus_cap(&cat.smith, equip_level(def)),
+        None => gear_plus_cap(&cat.smith, equip_slot(def), equip_level(def)),
     }
 }
 
@@ -88,13 +108,13 @@ pub fn tier_name(level: u16) -> &'static str {
 }
 
 pub fn fail_level(plus: u8) -> u8 {
-    [14, 12, 8, 4]
+    [16, 14, 12, 8, 4]
         .into_iter()
         .find(|&m| plus >= m)
         .unwrap_or(plus)
 }
 
-/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +16). Cánh không đặt `need_wing` thì như áo, cải
+/// R của lần nâng +`plus`→+`plus`+1 cho loại món `slot` (0: quá +20). Cánh không đặt `need_wing` thì như áo, cải
 /// trang không đặt `need_costume` thì như cánh.
 pub fn need_for(s: &SmithRules, slot: EquipSlot, plus: u8) -> u64 {
     if slot == EquipSlot::Costume {
@@ -219,13 +239,7 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
     let margin = |s: &SmithRules, slot, p| {
         split_value(s, slot, p) as i128 - upgrade_value_floor(s, slot, p) as i128
     };
-    let top = next
-        .plus_cap
-        .iter()
-        .map(|c| c.plus)
-        .max()
-        .unwrap_or(PLUS_MAX)
-        .min(PLUS_MAX);
+    let top = |slot| gear_plus_cap(next, slot, u16::MAX).min(PLUS_MAX);
     // Cánh chưa có số riêng thì y như áo, cải trang thì y như cánh: không xét lại để khỏi báo trùng.
     let costume_own = !next.split.costume.is_empty()
         || next
@@ -271,7 +285,9 @@ pub fn split_warnings(next: &SmithRules, default: &SmithRules) -> Vec<String> {
             }
             (!r.is_empty()).then(|| r.join(", "))
         };
-        let bad: Vec<(u8, String)> = (1..=top).filter_map(|p| why(p).map(|w| (p, w))).collect();
+        let bad: Vec<(u8, String)> = (1..=top(slot))
+            .filter_map(|p| why(p).map(|w| (p, w)))
+            .collect();
         let Some((p, w)) = bad.first() else {
             continue;
         };

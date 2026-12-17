@@ -4,7 +4,7 @@ import { Hint } from '@/components/config/fields'
 import type { SmithRules } from '@/types'
 import { BRAND, GAME } from '@/theme'
 import { CHARM_TIERS, climbTable, stonesForStep, type ClimbCost } from './climb'
-import { GEAR_KINDS, PLUS_MAX, type GearKind } from './smithMath'
+import { GEAR_KINDS, plusMaxOf, type GearKind } from './smithMath'
 
 /** Số trung bình: dưới 10 giữ một chữ số thập phân, lớn hơn làm tròn. */
 const avg = (v: number) => (v > 0 && v < 0.05 ? '< 0,1' : v.toLocaleString('vi-VN', { maximumFractionDigits: v < 10 ? 1 : 0 }))
@@ -16,11 +16,12 @@ const never = (
 )
 
 /**
- * "Trung bình từ +a lên +N tốn bao nhiêu": tính đúng theo tỉ lệ từng lần nâng và luật tụt cấp (+4/+8/+12/+14), không
+ * "Trung bình từ +a lên +N tốn bao nhiêu": tính đúng theo tỉ lệ từng lần nâng và luật tụt cấp (+4/+8/+12/+14/+16), không
  * mô phỏng. Hai cách: không bùa, và có bùa ở mọi lần nâng sẽ tụt cấp.
  */
 export function ClimbCard({ s, kind, stone }: { s: SmithRules; kind: GearKind; stone: number }) {
-  const [from, setFrom] = useState(0)
+  const [picked, setFrom] = useState(0)
+  const from = Math.min(picked, plusMaxOf(kind) - 1)
   const [careful, setCareful] = useState(false)
   const plain = climbTable(s, { kind, stone, careful, protect: false }, from)
   const charm = climbTable(s, { kind, stone, careful, protect: true }, from)
@@ -116,7 +117,7 @@ export function ClimbCard({ s, kind, stone }: { s: SmithRules; kind: GearKind; s
             aria-label="Bắt đầu từ +"
             value={from}
             onChange={setFrom}
-            options={Array.from({ length: PLUS_MAX }, (_, i) => ({ value: i, label: `từ +${i}` }))}
+            options={Array.from({ length: plusMaxOf(kind) }, (_, i) => ({ value: i, label: `từ +${i}` }))}
             style={{ width: 90 }}
           />
           <Space size={6}>
@@ -129,9 +130,9 @@ export function ClimbCard({ s, kind, stone }: { s: SmithRules; kind: GearKind; s
       <Space orientation="vertical" size={8} style={{ width: '100%' }}>
         <Hint>
           Mỗi lần bỏ đá cấp thấp nhất mà không quá {s.upgrade_stones} viên vẫn chạm tỉ lệ tối đa (rê chuột cột “Lên” xem đá từng
-          lần); số đá quy ra Đá cấp {stone} (1 Đá cấp k = 4 viên cấp k−1). Đã tính cả lần thất bại tụt về +4/+8/+12/+14 rồi phải
+          lần); số đá quy ra Đá cấp {stone} (1 Đá cấp k = 4 viên cấp k−1). Đã tính cả lần thất bại tụt về +4/+8/+12/+14/+16 rồi phải
           nâng lại. “Có bùa”: dùng bùa bảo vệ ở mọi lần nâng mà thất bại sẽ tụt cấp, tức từ +5 → +6 (bùa mất cả khi thành công). Đổi loại món
-          và cấp đá ở thanh trên bảng 16 lần nâng. Là số trung bình: có người may tốn ít hơn nhiều, người xui tốn nhiều hơn.
+          và cấp đá ở thanh trên bảng các lần nâng. Là số trung bình: có người may tốn ít hơn nhiều, người xui tốn nhiều hơn.
         </Hint>
         <Table<Row>
           rowKey="target"

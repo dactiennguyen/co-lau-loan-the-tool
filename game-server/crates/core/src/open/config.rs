@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use crate::data::{Catalog, EquipSlot};
 use crate::items::LOCK_SCALE;
 use crate::model::DAYS_MAX;
-use crate::smith::PLUS_MAX;
+use crate::smith::GEAR_PLUS_MAX;
 use crate::wallet::Currency;
 
 const GIFTS_MAX: usize = 50;
@@ -140,8 +140,11 @@ pub fn fits_gender(cat: &Catalog, item: u32, gender: u8) -> bool {
 }
 
 fn gear_problems(cat: &Catalog, at: &str, o: &OpenDef, g: &GearGift, out: &mut Vec<String>) {
-    if g.plus > PLUS_MAX {
-        out.push(format!("{at}: gear plus {} ngoài 0..={PLUS_MAX}", g.plus));
+    if g.plus > GEAR_PLUS_MAX {
+        out.push(format!(
+            "{at}: gear plus {} ngoài 0..={GEAR_PLUS_MAX}",
+            g.plus
+        ));
     }
     if !Quality::is_valid_id(g.quality) {
         out.push(format!("{at}: gear quality {} ngoài 0..=3", g.quality));

@@ -4,9 +4,12 @@ namespace Games.Core.Art
 {
     public static class SlotFx
     {
-        public static int Tier(int plus) => plus < 1 || plus >= SlotFxSpec.Tiers.Count ? 0 : SlotFxSpec.Tiers[plus];
+        /// <summary>Bậc viền; trên +16 (vũ khí 151) giữ viền +16.</summary>
+        public static int Tier(int plus) => plus < 1 ? 0 : SlotFxSpec.Tiers[Top(plus)];
 
-        public static int Comets(int plus) => Tier(plus) == 0 ? 0 : SlotFxSpec.Comets[plus];
+        public static int Comets(int plus) => Tier(plus) == 0 ? 0 : SlotFxSpec.Comets[Top(plus)];
+
+        static int Top(int plus) => System.Math.Min(plus, SlotFxSpec.Tiers.Count - 1);
 
         public static int Step(long tick, int phase)
         {

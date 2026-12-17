@@ -191,7 +191,7 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 
 ### 14. Cường hoá lên +20 (làm dở, thiết kế riêng của bản làm lại) (M)
 
-Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0…+16), sao lấp lánh chỉ ở +16, và dữ liệu `wfx` chỉ có khung cho bậc hiệu ứng 1–4 ([character-sprites.md › Hiệu ứng vũ khí](../app/character-sprites.md#hiệu-ứng-vũ-khí), [hud-windows.md › Viền động](../app/hud-windows.md#viền-động-theo-cấp-cường-hoá)). Vì vậy +17…+20 **không REA được**: màu, hoạt cảnh và giao diện dưới đây do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Phần +0…+16 giữ đúng binary, không đổi gì. Tỉ lệ, chi phí và chỉ số thì chủ project phải duyệt trước khi code.
+Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0…+16), sao lấp lánh chỉ ở +16, và dữ liệu `wfx` chỉ có khung cho bậc hiệu ứng 1–4 ([character-sprites.md › Hiệu ứng vũ khí](../app/character-sprites.md#hiệu-ứng-vũ-khí), [hud-windows.md › Viền động](../app/hud-windows.md#viền-động-theo-cấp-cường-hoá)). Vì vậy +17…+20 **không REA được**: màu, hoạt cảnh và giao diện dưới đây do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Phần +0…+16 giữ đúng binary, không đổi gì.
 
 **Bậc mới.** Theo nhịp của game (hai cấp cuối mỗi bậc đi cặp: +13/+14, +15/+16):
 
@@ -200,7 +200,7 @@ Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0�
 | +17, +18 | 6 | Huyết Ngọc |
 | +19, +20 | 7 | Kim Quang |
 
-**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20). Chưa có đường nâng lên +17 nên người chơi chưa thấy. Hai bậc ở bảng trên giờ chỉ còn dùng cho viền ô.
+**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20). Hai bậc ở bảng trên giờ chỉ còn dùng cho viền ô.
 
 **Viền ô vật phẩm** (`SlotFxSpec`, viền động ở mọi chỗ có ô món: túi đồ, ô trang bị, bảng chi tiết, quà trong thư, Pháp sư):
 
@@ -215,12 +215,9 @@ Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0�
 - Cửa sổ Pháp sư: cho chọn tới +20, dòng "Tối đa +20". Từ +17 hiện thêm cảnh báo đỏ (nếu luật thất bại có tụt cấp). Khi thành công ở +17…+20 thì chớp viền ô theo màu bậc mới, kéo dài 0,5 s.
 - Tooltip / Thông tin vật phẩm: dòng cấp cường hoá và chỉ số cộng thêm theo cấp mới.
 
-**Server** (`game-server/`):
+**Server, admin, bùa: đã làm (17/12)**, chỉ cho vũ khí cấp 151: [smith.md › Vũ khí +17…+20](../../game-server/docs/rules/smith.md#vũ-khí-17-20). Còn lại của mục này là viền ô và màu chữ; hiện trên +16 giữ viền +16.
 
-- `PLUS_MAX` 16 → 20 (`core/src/smith/mod.rs`, `core/src/gear/config.rs`), thêm 4 dòng `STEPS`, mảng `add` của đồ cho phép tới 20 số, giới hạn `plus` trong admin (`admin/src/bag.rs`). Giao thức không đổi (`plus` là `u8`).
-- **Chủ project duyệt trước:** tỉ lệ thành công, Xu, đá, bùa cho từng bước +16→+17…+19→+20; luật thất bại (giữ cấp, tụt cấp hay vỡ); chỉ số cộng thêm mỗi cấp. Đề xuất để bàn: tỉ lệ 3 % / 2 % / 1,5 % / 1 %, chi phí gấp đôi mỗi bước so với +16, chỉ số cộng theo đà +13…+16.
-
-**Test:** bảng `SlotFxSpec` mới, ảnh mock viền ô, test bước Pháp sư +16→+20 trên server.
+**Test:** bảng `SlotFxSpec` mới, ảnh mock viền ô.
 
 **Phụ thuộc:** không chặn việc gì. Nên làm sau trận Online (bước 4 của [client-server-plan.md](client-server-plan.md)), vì Pháp sư chưa nối máy chủ.
 

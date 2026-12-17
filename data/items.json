@@ -833,6 +833,7 @@
   {"id":812,"name":"Nhất Thống Giang Sơn","desc":"Danh hiệu dành cho người thu cả giang sơn về một mối.","type":7,"icon":424,"graphic":9408,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":813,"name":"Minh Chủ Võ Lâm","desc":"Danh hiệu dành cho người được cả võ lâm tôn làm minh chủ.","type":7,"icon":425,"graphic":9409,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":814,"name":"Thần Rèn","desc":"Danh hiệu dành cho bậc thầy rèn trang bị.","type":7,"icon":426,"graphic":9410,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
-  {"id":815,"name":"Thiên Công Bảo Khí","desc":"Danh hiệu dành cho người chế tạo bảo khí trời ban.","type":7,"icon":427,"graphic":9411,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0}
+  {"id":815,"name":"Thiên Công Bảo Khí","desc":"Danh hiệu dành cho người chế tạo bảo khí trời ban.","type":7,"icon":427,"graphic":9411,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
+  {"id":816,"name":"Bùa bảo vệ thần cấp","desc":"Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 20","type":22,"icon":434,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
  ]
 }

@@ -2662,7 +2662,7 @@ fn texts_unchanged_admin() {
         (Box::new(E::NoWorldFile), "Server không chạy từ file world.toml (dữ liệu đi kèm)"),
         (Box::new(E::SimElement), "Hệ cần 1 (Hỏa), 2 (Lôi) hay 4 (Thủy)"),
         (Box::new(E::NotGear { id: 3 }), "Vật phẩm 3 không phải trang bị"),
-        (Box::new(E::SimGearRange), "Phẩm chất 0–3, cường hoá 0–16"),
+        (Box::new(E::SimGearRange), "Phẩm chất 0–3, cường hoá 0–16 (vũ khí 0–20)"),
         (Box::new(E::NoSkill { id: 3 }), "Không có kỹ năng 3"),
         (Box::new(E::RunsRange { max: 3 }), "Số lần chạy 1–3"),
         (Box::new(E::BadPolicy), "policy là \"greedy\" hay \"greedy_skill\""),

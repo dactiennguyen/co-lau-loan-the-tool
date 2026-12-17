@@ -12,10 +12,12 @@ import {
   feeFor,
   GEAR_KINDS,
   NEED_KEY,
+  PLUS_MAX,
   STONE_MAX,
   failLevel,
   needFor,
   needForPercent,
+  plusMaxOf,
   stoneValue,
   stonesForCap,
   type GearKind,
@@ -83,7 +85,7 @@ function Head({ title, tip }: { title: string; tip: string }) {
 }
 
 /**
- * Bảng 16 lần nâng nhìn theo người chơi: % một viên đá (sửa được, admin tự đổi ra độ khó R), số viên để đạt tỉ lệ tối đa,
+ * Bảng các lần nâng (vũ khí 20, loại khác 16) nhìn theo người chơi: % một viên đá (sửa được, admin tự đổi ra độ khó R), số viên để đạt tỉ lệ tối đa,
  * tỉ lệ tối đa, phí của loại món đang chọn, Ken Cẩn thận. "Nâng cao" hiện các cột R và phí của cả ba loại.
  */
 export function SmithStepsTable({
@@ -243,7 +245,7 @@ export function SmithStepsTable({
       title: <Head title="Ken Cẩn thận" tip="Ken tốn thêm khi chọn Cẩn thận" />,
     },
     {
-      title: <Head title="Thất bại về" tip="Thất bại không có bùa bảo vệ: món về mốc gần nhất bên dưới (+4, +8, +12, +14); dưới +4 giữ nguyên. Cố định trong code." />,
+      title: <Head title="Thất bại về" tip="Thất bại không có bùa bảo vệ: món về mốc gần nhất bên dưới (+4, +8, +12, +14, +16); dưới +4 giữ nguyên. Cố định trong code." />,
       key: 'fail',
       className: 'col-computed',
       width: 90,
@@ -275,10 +277,10 @@ export function SmithStepsTable({
       rowKey="_key"
       size="small"
       pagination={false}
-      dataSource={keyed(s.steps)}
+      dataSource={keyed(s.steps).slice(0, plusMaxOf(kind))}
       columns={columns}
       scroll={{ x: 'max-content' }}
-      locale={{ emptyText: 'Bảng phải có đúng 16 dòng' }}
+      locale={{ emptyText: `Bảng phải có đúng ${PLUS_MAX} dòng` }}
     />
   )
 }

@@ -259,7 +259,7 @@ fn tier_151_weapons_roll_the_owners_ranges() {
         assert!(rollable(&cat, id));
         assert_eq!(
             crate::smith::item_plus_cap(&cat, cat.item(id).unwrap(), 151),
-            16
+            20
         );
         // Mã 0 (quà): chỉ số cố định trong khoảng.
         let fixed = base_lines(&cat, id, 0, 1);

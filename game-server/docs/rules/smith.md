@@ -70,12 +70,35 @@ Bản alpha (31/10–02/11) thu phí khác: nhẫn 19, 49, 121, 280, 769, 2.910,
 
 R đo từ tỉ lệ một viên (O1: Đá 3 ở +2 32%, Đá 5 ở +5 50%, ở +6 25%, ở +7 5%, Đá 6 ở +7 20%) và từ log app (+3, +4, bảng trên). Đoán: trần giảm 5 mỗi cấp tới 10%; từ +8 R gấp đôi, Ken +5 mỗi cấp.
 
-- **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 tới +16. Cánh theo cấp nhân vật (`[gear.wing] plus_cap`), cải trang tới +8 (`[gear.costume] plus_cap`).
+- **Trần cường hoá** theo cấp mặc [Cẩm nang]: bậc 1 tới +4, bậc 21 tới +8, bậc 51 tới +12, từ 101 tới +16; vũ khí cấp 151 tới +20 ([dưới đây](#vũ-khí-17-20)). Cánh theo cấp nhân vật (`[gear.wing] plus_cap`), cải trang tới +8 (`[gear.costume] plus_cap`).
 - **Mọi viên đá đã đặt đều mất**, cả khi thừa [Đo J3]. Tối đa 18 viên một lần (`UPGRADE_STONES_MAX`: cửa sổ có 18 ô; mỗi ô một viên là đoán).
-- **Thành công**: +1 và món bị khoá giao dịch [Đo J1, J3]; nhiệm vụ ngày "Nâng cấp trang bị" cộng 1. **Thất bại**: mất đá, phí, Ken; cấp về mốc gần nhất bên dưới trong +4, +8, +12, +14, dưới +4 giữ nguyên (+7 → +4) [Đo O1, Cẩm nang]; món không bị khoá thêm.
+- **Thành công**: +1 và món bị khoá giao dịch [Đo J1, J3]; nhiệm vụ ngày "Nâng cấp trang bị" cộng 1. **Thất bại**: mất đá, phí, Ken; cấp về mốc gần nhất bên dưới trong +4, +8, +12, +14 (vũ khí trên +16: +16), dưới +4 giữ nguyên (+7 → +4) [Đo O1, Cẩm nang]; món không bị khoá thêm.
 - **Bùa bảo vệ** (`charm` của vật phẩm): sơ, trung, cao, siêu cấp (35–38) cho lần nâng tới +8, +12, +14, +16; có bùa thì thất bại **giữ cấp**; bùa mất cả khi thành công lẫn thất bại [Đo O1]. Bùa cấp cao dùng cho lần nâng thấp hơn được [Đoán].
 - Chỉ số món theo cấp cường hoá: cộng số cố định theo bậc ([items.md](items.md#chỉ-số-riêng-từng-món)). Hỏi giá
   nâng cấp thì server gửi thêm UpgradePreview: chỉ số món ở cấp sau (như `s2c/1258`).
+
+<a id="vũ-khí-17-20"></a>
+
+### Vũ khí +17…+20
+
+Của bản làm lại (chủ game đặt 17/12), game gốc dừng ở +16. Chỉ **vũ khí cấp 151** (738–743): bảng trần riêng `weapon_plus_cap`, món khác
+không bao giờ quá +16 (`GEAR_PLUS_MAX`), kể cả khi admin sửa `plus_cap`, `[gear.wing] plus_cap`.
+
+| Lần nâng | R vũ khí (gấp đôi dòng trước) | Trần Thường / Cẩn thận | Đá ít nhất để chạm trần | Phí | Ken (Cẩn thận) |
+|---|---:|---:|---|---:|---:|
+| +16→+17 | 7.208.960 | 8 / 12% | 1 Đá 11 | 1.025.000 | 65 |
+| +17→+18 | 14.417.920 | 6 / 9% | 1 Đá 11 | 1.537.000 | 70 |
+| +18→+19 | 28.835.840 | 5 / 7% | 2 Đá 11 | 2.306.000 | 75 |
+| +19→+20 | 57.671.680 | 4 / 6% | 3 Đá 11 | 3.459.000 | 80 |
+
+- Thất bại không bùa về **+16** (thêm mốc +16 ở `fail_level`). Bùa cũ chỉ tới +16; **Bùa bảo vệ thần cấp** (816, `charm = 20`) giữ cấp. Chưa
+  bán ở đâu: chủ game thêm vào Cửa hàng hay quà trong admin.
+- Chỉ số: bảng `gear.plus` bậc 151 có 16 số, +17…+20 tự cộng tiếp bước +15→+16 (tấn công +39 mỗi cấp, thuộc tính +26, sinh lực +250, chí
+  mạng +2, trước khi nhân phẩm chất). Muốn khác thì thêm số thứ 17…20 vào `add` trong admin.
+- Tách đá cộng ⌈R/2⌉ mỗi cấp như từ +8. Chuyển hoá chỉ nhận món nguồn tới +16 (618), nên vũ khí +17 trở lên không chuyển được.
+- Bản sửa `smith` lưu trước 17/12 có 16 dòng `steps`, không có `weapon_plus_cap`: lúc đọc tự nối 4 dòng mặc định (trần không cao hơn dòng cuối
+  đã lưu) và lấy bảng trần mặc định (`steps_to_max`).
+- Hiệu ứng trên người: [character-sprites.md › Vũ khí +17…+20](../../../docs/app/character-sprites.md#vũ-khí-17-20).
 
 ## Luyện đá
 
@@ -317,19 +340,20 @@ Còn mở:
 
 | Trường | Mặc định | Ý nghĩa |
 |---|---|---|
-| `steps` | 16 dòng `{need, typed, need_armor, need_weapon, need_wing?, cap, fee_ring, fee_armor, fee_weapon, fee_wing?, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), R riêng của cánh (0 hay không có: như áo), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, cánh (0 hay không có: như áo), Ken của Cẩn thận. `need_wing`, `fee_wing` bằng 0 thì không ghi ra nên bản đã lưu và dấu mặc định không đổi. Cải trang (16/12): `need_costume`, `fee_costume` cùng kiểu, 0 hay không có là như cánh |
+| `steps` | 20 dòng `{need, typed, need_armor, need_weapon, need_wing?, cap, fee_ring, fee_armor, fee_weapon, fee_wing?, luong}` | dòng N là lần nâng +N→+N+1: R, có nhân theo loại món không, R riêng của áo/nón/giày và vũ khí (0: theo `need`/`typed`), R riêng của cánh (0 hay không có: như áo), trần %, phí Xu khóa nhẫn/dây chuyền, áo/nón/giày, vũ khí, cánh (0 hay không có: như áo), Ken của Cẩn thận. `need_wing`, `fee_wing` bằng 0 thì không ghi ra nên bản đã lưu và dấu mặc định không đổi. Cải trang (16/12): `need_costume`, `fee_costume` cùng kiểu, 0 hay không có là như cánh |
 | `typed_weapon`, `typed_armor` | `[11, 4]`, `[16, 25]` | R của vũ khí, áo/nón/giày ở dòng `typed` = R × tử / mẫu |
 | `careful` | `[3, 2]` | Cẩn thận nhân tỉ lệ (tối đa 100%) |
 | `upgrade_stones` | 18 | số viên đá tối đa mỗi lần nâng (1–18: ô đá của client) |
 | `fuse_min`, `fuse_max`, `fuse_min_rate` | 2, 24, 40 | số viên mỗi lần luyện; tỉ lệ phải trên bấy nhiêu %. Câu từ chối ("Cần chọn đá số lượng 2 đến 24", "Tỉ lệ trên 40% mới…") theo số đang chạy |
 | `plus_cap` | `≤20 → +4, ≤50 → +8, ≤100 → +12, còn lại +16` | cấp + tối đa theo cấp mặc của món (cả Chuyển hoá) |
+| `weapon_plus_cap` | `≤20 → +4, ≤50 → +8, ≤100 → +12, ≤150 → +16, còn lại +20` | trần riêng của vũ khí; trống thì theo `plus_cap` |
 | `split` | `ring`, `armor`, `weapon` 7 số; `wing` (không có hay trống: như `armor`), `costume` (không có hay trống: như `wing`) | giá trị Tách đá +1 … +7; quá bảng mỗi cấp cộng ⌈R/2⌉ (cánh theo R của cánh) |
 | `reelement` | `[{min_level 0, stones 1}, {51, 3}, {101, 10}]` | Đổi hệ: số Linh Châu theo cấp mặc của món (dòng cuối có `min_level` ≤ cấp) |
 | `linh_chau` | `[{item 18, element 1}, {19, 2}, {20, 4}]` | Linh Châu và hệ đổi ra |
 | `ring_tiers`, `ring_rate` | `[375, 402, 405, 408]`, 50 (world.toml thêm 748, 749 Tầng 5, 6 từ 12/12, [luyen-nguc](luyen-nguc.md#tầng-5-6)) | Ghép Nhẫn Luyện Ngục: các tầng theo thứ tự, % thành công |
 | `spirit` | `{pill 717, wash 718, keep 719, cost 1, max_level 8, line_max 4, step 3, pool …, release_refund 1}` | Linh thú: Khai Linh Đan, Tẩy Linh Phù, Định Linh Phù; số Khai Linh Đan mỗi lần; cấp + tối đa (1–8); số lần tối đa mỗi dòng (admin "Tối đa mỗi dòng"); % mỗi lần Khai Linh (mọi thú như nhau); bộ chỉ số `{stat, weight, pets}` (tối đa 15 dòng; `pets` rỗng là mọi thú); Phóng sinh trả bấy nhiêu Khai Linh Đan mỗi cấp + ([Linh thú](#linh-thú)) |
 
-Kiểm lúc khởi động và khi sửa: đúng 16 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16, bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng (tầng của `[luyen_nguc].floors` không vượt số tầng này, [luyen-nguc.md](luyen-nguc.md)), `ring_rate` 1–100, `spirit.cost` 1–999, `spirit.max_level` 1–8, `spirit.line_max` ≥ 1 với 3 × `line_max` ≥ `max_level` và mọi thú đủ chỗ (số chỉ số thú ra được, tối đa 3, × `line_max` ≥ `max_level`), `spirit.step` 1–100, `spirit.pool` 1–15 dòng với trọng số > 0 và `pets` là thú cưng, thú nào cũng có ít nhất 1 dòng ra được, `spirit.release_refund` 0–99, hai món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Ken Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Ken và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
+Kiểm lúc khởi động và khi sửa: đúng 20 dòng `steps`, `need` ≥ 1, trần 1–100% và không tăng theo cấp +, phí tối đa 10⁹, tử/mẫu 1–1000 và Cẩn thận không giảm tỉ lệ, `upgrade_stones` 1–18, `2 ≤ fuse_min ≤ fuse_max ≤ 24` (ô đá của client), `plus_cap` tăng dần và tối đa +16 (`weapon_plus_cap` tối đa +20), bảng tách đá không giảm, `reelement` dòng đầu `min_level` ≤ 1 và tăng dần với 1–999 viên, `linh_chau` hệ 1/2/4 không trùng món hay hệ, `ring_tiers` 0 hay từ 2 tầng không trùng (tầng của `[luyen_nguc].floors` không vượt số tầng này, [luyen-nguc.md](luyen-nguc.md)), `ring_rate` 1–100, `spirit.cost` 1–999, `spirit.max_level` 1–8, `spirit.line_max` ≥ 1 với 3 × `line_max` ≥ `max_level` và mọi thú đủ chỗ (số chỉ số thú ra được, tối đa 3, × `line_max` ≥ `max_level`), `spirit.step` 1–100, `spirit.pool` 1–15 dòng với trọng số > 0 và `pets` là thú cưng, thú nào cũng có ít nhất 1 dòng ra được, `spirit.release_refund` 0–99, hai món của `spirit` khác nhau và có thật (không phải trang bị), `[[gear.kinds]]` không có ô `pet`; khi có Pháp sư thì Linh Châu phải có thật (không phải trang bị) và các tầng phải là nhẫn. Cảnh báo (không chặn, `smith::split_warnings`) khi bản sửa làm Tách đá ở +p trả nhiều đá hơn số đá trung bình ít nhất để đập từ +0 lên +p (mỗi lần nâng R × mẫu / tử của `careful`, tức là dùng Cẩn thận; chưa tính lùi cấp), và so với mặc định thì lãi đá nhiều hơn, hay tổng phí Xu khóa, Ken Cẩn thận tới +p thấp hơn: người chơi đập rồi tách sẽ sinh đá dễ hơn game gốc. Số mặc định vốn đã lãi đá ở vài cấp (vũ khí +1…+6, nhẫn, dây chuyền +4…+6 khi dùng Cẩn thận), bù bằng phí, Ken và món bị mất, nên chỉ so với mặc định. Chỉ xét cấp + đạt được theo `plus_cap`. Client Online hỏi giá server (`c2s/110` việc 0), nên số mới hiện ngay ở lần hỏi giá sau; giữa hỏi giá và Bắt đầu mà số đổi thì Bắt đầu tính theo số mới. Vật phẩm có `charm` hay `transmute` (0..=16) không đi cùng `equip`, `use`, `stone`, và không vừa là bùa vừa là Chuyển hoá; server kiểm lúc khởi động.
 
 ## Số đo open beta (log app 02–27/11)
 

@@ -8,7 +8,7 @@ import { searchLabel, useWorldRefs } from '@/hooks/useWorldRefs'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { SmithRules } from '@/types'
 import { BRAND } from '@/theme'
-import { GEAR_KINDS, feeFor, PLUS_MAX, UPGRADE_SLOTS, failLevel, needFor, rateFor, stoneValue, type GearKind } from './smithMath'
+import { GEAR_KINDS, feeFor, PLUS_MAX, plusMaxOf, UPGRADE_SLOTS, failLevel, needFor, rateFor, stoneValue, type GearKind } from './smithMath'
 import { STONE_OPTIONS, SmithStepsTable, StepsToolbar } from './SmithStepsTable'
 import { PlusCapTable, RatioInput } from './SmithParts'
 import { ClimbCard } from './ClimbCard'
@@ -32,13 +32,16 @@ function Calculator({ s }: { s: SmithRules }) {
     <Card size="small" title="Thử nâng">
       <Space orientation="vertical" size={10} style={{ width: '100%' }}>
         <Space wrap size={8}>
-          <Select<GearKind> size="small" aria-label="Thử: loại món" value={kind} onChange={setKind} options={GEAR_KINDS.map((g) => ({ value: g.kind, label: g.label }))} style={{ width: 160 }} />
+          <Select<GearKind> size="small" aria-label="Thử: loại món" value={kind} onChange={(k) => {
+              setKind(k)
+              setPlus((p) => Math.min(p, plusMaxOf(k) - 1))
+            }} options={GEAR_KINDS.map((g) => ({ value: g.kind, label: g.label }))} style={{ width: 160 }} />
           <Select<number>
             size="small"
             aria-label="Thử: lần nâng"
             value={plus}
             onChange={setPlus}
-            options={Array.from({ length: PLUS_MAX }, (_, i) => ({ value: i, label: `+${i} → +${i + 1}` }))}
+            options={Array.from({ length: plusMaxOf(kind) }, (_, i) => ({ value: i, label: `+${i} → +${i + 1}` }))}
             style={{ width: 120 }}
           />
           <Space size={6}>
@@ -124,11 +127,11 @@ export function UpgradeTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
           </>
         )}
         <br />
-        <b>Cẩn thận</b>: tỉ lệ × {ratioText(s.careful)} (tối đa 100%), tốn thêm Ken. Thất bại: mất đá và phí, món về +4/+8/+12/+14
+        <b>Cẩn thận</b>: tỉ lệ × {ratioText(s.careful)} (tối đa 100%), tốn thêm Ken. Thất bại: mất đá và phí, món về +4/+8/+12/+14/+16
         (dưới +4 giữ nguyên); có bùa bảo vệ thì giữ cấp. Bảng dưới: sửa cột <b>“1 viên Đá cấp …”</b> để chỉnh độ khó bằng %, đổi loại
         món và cấp đá ở thanh chọn.
       </Explain>
-      <Card size="small" title="Bảng 16 lần nâng" extra={<StepsToolbar kind={kind} setKind={setKind} stone={stone} setStone={setStone} advanced={advanced} setAdvanced={setAdvanced} />}>
+      <Card size="small" title={kind === 'weapon' ? `Bảng ${PLUS_MAX} lần nâng (quá +16 chỉ vũ khí cấp cao)` : `Bảng ${plusMaxOf(kind)} lần nâng`} extra={<StepsToolbar kind={kind} setKind={setKind} stone={stone} setStone={setStone} advanced={advanced} setAdvanced={setAdvanced} />}>
         <SmithStepsTable cfg={cfg} kind={kind} stone={stone} advanced={advanced} />
         <div style={{ marginTop: 8 }}>
           <RateLegend />
@@ -174,7 +177,11 @@ export function UpgradeTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
               {!advanced && <Hint>Bật “Nâng cao” ở bảng trên để sửa độ khó R và hệ số áo, vũ khí so với nhẫn.</Hint>}
             </Card>
             <Card size="small" title="Cấp + tối đa theo cấp món">
-              <PlusCapTable cfg={cfg} rows={s.plus_cap} />
+              <PlusCapTable cfg={cfg} rows={s.plus_cap} of="plus_cap" />
+            </Card>
+            <Card size="small" title="Riêng vũ khí: cấp + tối đa theo cấp món">
+              <PlusCapTable cfg={cfg} rows={s.weapon_plus_cap ?? []} of="weapon_plus_cap" />
+              <Hint>Chỉ vũ khí được quá +16, tới +{PLUS_MAX}. Cần Bùa bảo vệ thần cấp để giữ cấp từ +17.</Hint>
             </Card>
           </Space>
         </Col>

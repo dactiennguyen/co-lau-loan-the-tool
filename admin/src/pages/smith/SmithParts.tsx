@@ -10,7 +10,7 @@ import type { PlusCap, Ratio, SmithRules, StatKey } from '@/types'
 import { keyed, type Keyed } from '@/lib/keyed'
 import { useAllItems, useItemNames } from '@/components/config/ItemSelect'
 import { itemName } from '@/lib/constants'
-import { GEAR_KINDS, LEVEL_ANY, PLUS_MAX, splitTable, stonesText } from './smithMath'
+import { GEAR_KINDS, GEAR_PLUS_MAX, LEVEL_ANY, plusMaxOf, PLUS_MAX, splitTable, stonesText } from './smithMath'
 
 const NEED_MAX = 2 ** 40
 
@@ -27,8 +27,10 @@ export function RatioInput({ value, onChange, label }: { value: Ratio; onChange:
   )
 }
 
-export function PlusCapTable({ cfg, rows }: { cfg: ConfigDraft<SmithRules>; rows: PlusCap[] }) {
-  const set = (fn: (d: PlusCap[]) => void) => mutate(cfg, (d) => fn(d.plus_cap))
+/** Trần cấp + theo cấp món: `plus_cap` của mọi món, hay `weapon_plus_cap` của vũ khí (chỉ vũ khí được quá +16). */
+export function PlusCapTable({ cfg, rows, of }: { cfg: ConfigDraft<SmithRules>; rows: PlusCap[]; of: 'plus_cap' | 'weapon_plus_cap' }) {
+  const set = (fn: (d: PlusCap[]) => void) => mutate(cfg, (d) => fn((d[of] ??= [])))
+  const top = of === 'weapon_plus_cap' ? PLUS_MAX : GEAR_PLUS_MAX
   return (
     <Space orientation="vertical" size={6} style={{ width: '100%' }}>
       <Table<Keyed<PlusCap>>
@@ -60,7 +62,7 @@ export function PlusCapTable({ cfg, rows }: { cfg: ConfigDraft<SmithRules>; rows
               <IntInput
                 size="small"
                 min={0}
-                max={PLUS_MAX}
+                max={top}
                 width={80}
                 prefix="+"
                 value={r.plus}
@@ -142,7 +144,7 @@ export function SplitRows({ cfg, s }: { cfg: ConfigDraft<SmithRules>; s: SmithRu
                 size="small"
                 icon={<PlusOutlined />}
                 aria-label={asOther ? `Đặt bảng tách đá riêng cho ${label.toLowerCase()} (chép bảng ${asOther})` : `Thêm cấp tách đá ${label}`}
-                disabled={list.length >= PLUS_MAX}
+                disabled={list.length >= plusMaxOf(kind)}
                 onClick={() =>
                   set((d) => {
                     const t = (d[kind] ??= [])

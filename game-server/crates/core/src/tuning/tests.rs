@@ -812,7 +812,7 @@ fn gear_patch_keeps_drop_quality_and_checks() {
     b["plus"][0]["add"] = json!([5, 3]);
     let e = patched(&def, &def, &Patch::from_json(GEAR, &b).unwrap()).unwrap_err();
     assert!(
-        e.iter().any(|x| x.contains("add cần 1–16 số không giảm")),
+        e.iter().any(|x| x.contains("add cần 1–20 số không giảm")),
         "{e:?}"
     );
     // Về mặc định.

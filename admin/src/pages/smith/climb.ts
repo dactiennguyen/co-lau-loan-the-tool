@@ -1,9 +1,9 @@
 import { climbFrom, type ClimbStep } from '@/lib/odds'
 import type { SmithRules } from '@/types'
-import { STONE_MAX, feeFor, failLevel, rateFor, stoneValue, stonesForCap, type GearKind } from './smithMath'
+import { STONE_MAX, feeFor, failLevel, plusMaxOf, rateFor, stoneValue, stonesForCap, type GearKind } from './smithMath'
 
 /** Bậc bùa bảo vệ trong world.toml (`charm = N`: dùng được cho lần nâng tới +N), nhỏ trước. */
-export const CHARM_TIERS = [8, 12, 14, 16]
+export const CHARM_TIERS = [8, 12, 14, 16, 20]
 
 export type ClimbOpts = { kind: GearKind; stone: number; careful: boolean; protect: boolean }
 
@@ -24,7 +24,7 @@ export function stonesForStep(s: SmithRules, st: SmithRules['steps'][number], ki
  * thất bại sẽ tụt cấp (bùa tốn cả khi thành công, `smith::plan_upgrade`). Số đá quy ra Đá cấp `stone`.
  */
 export function climbSteps(s: SmithRules, o: ClimbOpts): ClimbStep[] {
-  return s.steps.map((st, p) => {
+  return s.steps.slice(0, plusMaxOf(o.kind)).map((st, p) => {
     const use = stonesForStep(s, st, o.kind)
     const value = use.count * stoneValue(use.level)
     const n = value / stoneValue(o.stone)

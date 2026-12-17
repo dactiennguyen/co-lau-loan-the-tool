@@ -91,7 +91,7 @@ impl Msg for ActionKind {
     }
 }
 
-/// Kết quả có thật trong luật: thành công; thất bại giữ cấp (Bùa bảo vệ, cấp dưới +4, mốc +4/+8/+12/+14; Luyện đá mất
+/// Kết quả có thật trong luật: thành công; thất bại giữ cấp (Bùa bảo vệ, cấp dưới +4, mốc +4/+8/+12/+14/+16; Luyện đá mất
 /// đá trừ một viên; Ghép Nhẫn mất một nhẫn; Chế tạo mất nguyên liệu); thất bại tụt cấp (Nâng cấp không Bùa từ trên mốc
 /// về mốc, `smith::fail_level`). Không có kết quả vỡ món: luật không huỷ trang bị khi đập hỏng.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, EnumIter)]

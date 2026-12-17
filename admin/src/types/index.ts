@@ -1724,6 +1724,8 @@ export interface SmithRules {
   fuse_max: number;
   fuse_min_rate: number;
   plus_cap: PlusCap[];
+  /** Trần riêng của vũ khí (chỉ vũ khí được quá +16); server cũ không có, rỗng thì theo `plus_cap`. */
+  weapon_plus_cap?: PlusCap[];
   /** `wing` trống hay không có: cánh tách như áo; `costume` trống: cải trang tách như cánh. */
   split: { ring: number[]; armor: number[]; weapon: number[]; wing?: number[]; costume?: number[] };
   /** Đổi hệ trang bị: món cấp ≥ `min_level` cần `stones` Linh Châu (dòng cuối khớp). */

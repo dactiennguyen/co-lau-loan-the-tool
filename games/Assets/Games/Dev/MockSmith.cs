@@ -20,12 +20,12 @@ namespace Games.Dev
         static void Register() => OfflineMocks.Registered.Smith = state => new MockSmith(state);
 
         /// <summary>Ô bảng phí và R của nhẫn, dây chuyền (game-server/docs/rules/smith.md#nâng-cấp, <c>STEPS</c>).</summary>
-        static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720 };
-        static readonly int[] Cap = { 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 10 };
-        static readonly long[] FeeRing = { 10, 23, 83, 395, 500, 800, 1625, 3856, 8608, 17215, 30988, 51646, 82633, 123950, 172152, 258228 };
-        static readonly long[] FeeArmor = { 8, 18, 50, 210, 290, 405, 1300, 3085, 6885, 13770, 24785, 41308, 66092, 99138, 137692, 206539 };
-        static readonly long[] FeeWeapon = { 30, 70, 205, 975, 1350, 2100, 4300, 10204, 22776, 45553, 81996, 136660, 218656, 327984, 455533, 683300 };
-        static readonly long[] Luong = { 5, 5, 5, 5, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60 };
+        static readonly long[] Need = { 6, 9, 50, 256, 320, 512, 1024, 5120, 10240, 20480, 40960, 81920, 163840, 327680, 655360, 1310720, 2621440, 5242880, 10485760, 20971520 };
+        static readonly int[] Cap = { 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 10, 8, 6, 5, 4 };
+        static readonly long[] FeeRing = { 10, 23, 83, 395, 500, 800, 1625, 3856, 8608, 17215, 30988, 51646, 82633, 123950, 172152, 258228, 387300, 581000, 871500, 1307300 };
+        static readonly long[] FeeArmor = { 8, 18, 50, 210, 290, 405, 1300, 3085, 6885, 13770, 24785, 41308, 66092, 99138, 137692, 206539, 309800, 464700, 697000, 1045600 };
+        static readonly long[] FeeWeapon = { 30, 70, 205, 975, 1350, 2100, 4300, 10204, 22776, 45553, 81996, 136660, 218656, 327984, 455533, 683300, 1025000, 1537000, 2306000, 3459000 };
+        static readonly long[] Luong = { 5, 5, 5, 5, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80 };
         static readonly long[] SplitRing = { 3, 10, 35, 163, 323, 579, 1091 };
         static readonly long[] SplitArmor = { 2, 6, 23, 89, 177, 305, 633 };
         static readonly long[] SplitWeapon = { 9, 30, 96, 409, 841, 1521, 2929 };
@@ -54,11 +54,19 @@ namespace Games.Dev
 
         static int Level(ItemStack it) => Cat?.Get(it.ItemId)?.level ?? 1;
 
+        /// <summary>Số có chấm ngăn nghìn như chữ của server.</summary>
+        static string Dots(long v) => Games.Core.Lucky.LuckyBoard.Amount(v);
+
         static string Name(int id) => Cat?.Get(id)?.name ?? "Vật phẩm " + id;
 
         static long StoneValue(int k) => 1L << (2 * (Math.Max(1, k) - 1));
 
-        static int PlusCap(int level) => level <= 20 ? 4 : level <= 50 ? 8 : level <= 100 ? 12 : 16;
+        /// <summary>Trần theo cấp món; chỉ vũ khí 151 quá +16 (smith.md#vũ-khí-17-20).</summary>
+        static int PlusCap(ItemStack it)
+        {
+            int level = Level(it);
+            return level <= 20 ? 4 : level <= 50 ? 8 : level <= 100 ? 12 : level > 150 && Kind(it) == 2 ? 20 : 16;
+        }
 
         /// <summary>R riêng của nón, áo, giày và vũ khí (0: theo nhẫn), đo ở +3→+4 … +5→+6 (log app, <c>DEFAULT_STEPS</c>).</summary>
         static readonly long[] NeedArmor = { 0, 0, 0, 132, 180, 0 };
@@ -125,7 +133,7 @@ namespace Games.Dev
             if (it == null) return SmithSpecText.NeedItem;
             int kind = Kind(it);
             if (!(kind >= 0 && kind <= 3) && kind != 8 && kind != 9 || SmithBench.IsHellRing(it.ItemId)) return SmithSpec.NotSuitable;
-            int cap = PlusCap(Level(it));
+            int cap = PlusCap(it);
             if (it.Plus >= cap) return $"{Name(it.ItemId)} đã đạt cấp cường hoá tối đa (+{cap})";
             long v = Stones(q.Stones, out string bad);
             if (bad != null) return bad;
@@ -135,7 +143,7 @@ namespace Games.Dev
             ItemStack charm = At(q.Charm);
             if (!q.Start)
             {
-                string text = $"Cần: {fee} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {luong} Ken\nTỉ lệ thành công: {rate}%";
+                string text = $"Cần: {Dots(fee)} Xu khóa (không đủ sẽ sử dụng cả Xu)\nCần: {luong} Ken\nTỉ lệ thành công: {rate}%";
                 bool ready = v > 0;
                 if (!ready) text = SmithSpecText.NeedItem;
                 Quoted?.Invoke(new SmithQuote { Job = SmithJob.Upgrade, Ready = ready, Text = text, Rate = rate, Fee = (ulong)fee, FeeCurrency = 1, Luong = (ulong)luong });
@@ -157,7 +165,7 @@ namespace Games.Dev
             }
             else if (charm == null)
             {
-                foreach (int m in new[] { 14, 12, 8, 4 })
+                foreach (int m in new[] { 16, 14, 12, 8, 4 })
                     if (it.Plus >= m) { it.Plus = m; break; }
             }
             var r = new SmithResult { Job = SmithJob.Upgrade, Success = ok, Text = ok ? $"Nâng cấp thành công! {Name(it.ItemId)} +{it.Plus}" : "Nâng cấp thất bại!" };
@@ -179,7 +187,7 @@ namespace Games.Dev
             int rate = (int)Math.Min(100, v * 100 / StoneValue(t));
             long fee = (StoneValue(t) * 2 + 4) / 5;
             bool unlocked = q.XuMode && q.Stones.TrueForAll(s => !At(s.slot).Locked);
-            string text = $"Luyện thành Đá cấp {t}{(unlocked ? "" : " Khóa")}\nCần: {fee} {(unlocked ? "Xu" : "Xu khóa (không đủ sẽ sử dụng cả Xu)")}\nTỉ lệ thành công: {rate}%";
+            string text = $"Luyện thành Đá cấp {t}{(unlocked ? "" : " Khóa")}\nCần: {Dots(fee)} {(unlocked ? "Xu" : "Xu khóa (không đủ sẽ sử dụng cả Xu)")}\nTỉ lệ thành công: {rate}%";
             if (!q.Start)
             {
                 bool ready = rate > 40;
@@ -263,7 +271,7 @@ namespace Games.Dev
             if (Kind(src) != Kind(dst)) return "Trang bị đích phải cùng loại với trang bị nguồn";
             int max = tool.ItemId == 616 ? 10 : tool.ItemId == 617 ? 13 : 16;
             if (src.Plus > max) return $"{Name(tool.ItemId)} chỉ chuyển được trang bị tới +{max}";
-            int plus = Math.Min(src.Plus, PlusCap(Level(dst)));
+            int plus = Math.Min(src.Plus, PlusCap(dst));
             string text = $"Nguồn: {Name(src.ItemId)} +{src.Plus}\nĐích: {Name(dst.ItemId)}\nVật phẩm: {Name(tool.ItemId)} (tối đa +{max})\n" +
                 $"Sau khi chuyển: {Name(dst.ItemId)} +{plus} và bị khoá giao dịch, {Name(src.ItemId)} về +0";
             if (!q.Start)

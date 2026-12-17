@@ -369,10 +369,13 @@ pub(crate) fn spec_player(cat: &Catalog, s: &PlayerSpec) -> Result<Player, ApiEr
     }
     let mut equipment = Vec::new();
     for (i, g) in s.equipment.iter().enumerate() {
-        let Some(d) = cat.item(g.item).filter(|d| d.equip.is_some()) else {
+        let Some((d, e)) = cat
+            .item(g.item)
+            .and_then(|d| d.equip.as_ref().map(|e| (d, e)))
+        else {
             return Err(ApiError::invalid(AdminError::NotGear { id: g.item.into() }));
         };
-        if !Quality::is_valid_id(g.quality) || g.plus > 16 {
+        if !Quality::is_valid_id(g.quality) || g.plus > game_core::smith::slot_plus_max(e.slot) {
             return Err(ApiError::invalid(AdminError::SimGearRange));
         }
         equipment.push(Equipped {

@@ -6,9 +6,9 @@
 //! giữ nên file chỉ có `npc` vẫn chạy y nguyên. Quản trị viên sửa cả bảng lúc chạy (khoá `smith`,
 //! docs/rules/admin.md#cấu-hình).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
-use super::PLUS_MAX;
+use super::{GEAR_PLUS_MAX, PLUS_MAX};
 use crate::data::Catalog;
 
 /// Một lần nâng +N→+N+1.
@@ -118,7 +118,27 @@ pub const DEFAULT_STEPS: [Step; PLUS_MAX as usize] = [
     typed(step(327_680, 15, 123_950, 99_138, 327_984, 50)),
     typed(step(655_360, 10, 172_152, 137_692, 455_533, 55)),
     typed(step(1_310_720, 10, 258_228, 206_539, 683_300, 60)),
+    // +16→+17 … +19→+20: project đặt 17/12 (game gốc dừng ở +16), chỉ vũ khí cấp 151 tới được (`weapon_plus_cap`). R nhân
+    // đôi như các dòng trên, phí × 1,5, Ken +5; docs/rules/smith.md#vũ-khí-17-20
+    typed(step(2_621_440, 8, 387_300, 309_800, 1_025_000, 65)),
+    typed(step(5_242_880, 6, 581_000, 464_700, 1_537_000, 70)),
+    typed(step(10_485_760, 5, 871_500, 697_000, 2_306_000, 75)),
+    typed(step(20_971_520, 4, 1_307_300, 1_045_600, 3_459_000, 80)),
 ];
+
+/// Bảng lưu trước 17/12 chỉ có 16 lần nâng (tới +16): nối thêm các dòng mặc định phía trên, trần không cao hơn dòng cuối đã
+/// lưu, để bản admin đã sửa vẫn đọc được. Số dòng khác thì giữ nguyên cho `rule_problems` báo.
+fn steps_to_max<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Step>, D::Error> {
+    let mut steps = Vec::<Step>::deserialize(d)?;
+    if steps.len() == GEAR_PLUS_MAX as usize {
+        let top = steps.last().map_or(100, |s| s.cap);
+        steps.extend(DEFAULT_STEPS[steps.len()..].iter().map(|s| Step {
+            cap: s.cap.min(top),
+            ..*s
+        }));
+    }
+    Ok(steps)
+}
 
 /// Giá trị Tách đá (tính bằng Đá cấp 1) của món +1 … +N theo loại, đọc ở câu "Nhận được: …" của cửa sổ Tách đá trên game
 /// gốc (SP1 01/12, món bậc 51; docs/rules/smith.md#tách-đá). Không ngẫu nhiên, không tính lần thất bại. Quá +N thì mỗi
@@ -182,6 +202,7 @@ pub struct LinhChau {
 pub struct SmithRules {
     pub npc: u32,
     /// Đúng `PLUS_MAX` dòng: dòng N là lần nâng +N→+N+1.
+    #[serde(deserialize_with = "steps_to_max")]
     pub steps: Vec<Step>,
     /// R của vũ khí ở dòng `typed` = R × tử / mẫu (11/4).
     pub typed_weapon: (u32, u32),
@@ -197,6 +218,9 @@ pub struct SmithRules {
     /// Luyện đá cần tỉ lệ **trên** bấy nhiêu %.
     pub fuse_min_rate: u32,
     pub plus_cap: Vec<PlusCap>,
+    /// Trần riêng của vũ khí, cũng theo cấp mặc: chỉ vũ khí được quá +16 (chủ game đặt 17/12, vũ khí 151 tới +20). Trống thì
+    /// theo `plus_cap`.
+    pub weapon_plus_cap: Vec<PlusCap>,
     pub split: SplitRules,
     /// Đổi hệ trang bị (Chế tạo → Đổi hệ trang bị): số Linh Châu theo cấp món, `min_level` tăng dần.
     pub reelement: Vec<ReelementCost>,
@@ -234,6 +258,28 @@ impl Default for SmithRules {
                 PlusCap {
                     max_level: 100,
                     plus: 12,
+                },
+                PlusCap {
+                    max_level: u16::MAX,
+                    plus: GEAR_PLUS_MAX,
+                },
+            ],
+            weapon_plus_cap: vec![
+                PlusCap {
+                    max_level: 20,
+                    plus: 4,
+                },
+                PlusCap {
+                    max_level: 50,
+                    plus: 8,
+                },
+                PlusCap {
+                    max_level: 100,
+                    plus: 12,
+                },
+                PlusCap {
+                    max_level: 150,
+                    plus: GEAR_PLUS_MAX,
                 },
                 PlusCap {
                     max_level: u16::MAX,
@@ -404,14 +450,21 @@ pub(super) fn rule_problems(s: &SmithRules, out: &mut Vec<String>) {
     if s.plus_cap.is_empty() {
         out.push("smith: plus_cap cần ít nhất một dòng".into());
     }
-    for w in s.plus_cap.windows(2) {
-        if w[1].max_level <= w[0].max_level || w[1].plus < w[0].plus {
-            out.push("smith: plus_cap cần max_level tăng dần, plus không giảm".into());
-            break;
+    for (what, table, max) in [
+        ("plus_cap", &s.plus_cap, GEAR_PLUS_MAX),
+        ("weapon_plus_cap", &s.weapon_plus_cap, PLUS_MAX),
+    ] {
+        if table
+            .windows(2)
+            .any(|w| w[1].max_level <= w[0].max_level || w[1].plus < w[0].plus)
+        {
+            out.push(format!(
+                "smith: {what} cần max_level tăng dần, plus không giảm"
+            ));
         }
-    }
-    if s.plus_cap.iter().any(|c| c.plus > PLUS_MAX) {
-        out.push(format!("smith: plus_cap tối đa +{PLUS_MAX}"));
+        if table.iter().any(|c| c.plus > max) {
+            out.push(format!("smith: {what} tối đa +{max}"));
+        }
     }
     if s.reelement.first().is_none_or(|c| c.min_level > 1)
         || s.reelement

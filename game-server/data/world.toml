@@ -408,6 +408,14 @@ name = "Bùa bảo vệ siêu cấp"
 stack = 999
 charm = 16
 
+# Của bản làm lại (17/12): giữ cấp cho +16→+20 của vũ khí 151 (docs/rules/smith.md#vũ-khí-17-20). Chưa bán ở đâu: chủ game
+# thêm vào Cửa hàng hay quà sự kiện trong admin.
+[[item]]
+id = 816
+name = "Bùa bảo vệ thần cấp"
+stack = 999
+charm = 20
+
 # Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới), vé của trò Lật hình may mắn
 # ([lucky_flip] bên dưới, 1 vé mỗi lượt). Game gốc bán ở Cửa hàng [Ken], 5 Ken.
 [[item]]
@@ -900,7 +908,7 @@ kind = "upgrade"        # mỗi lần nâng cấp thành công ở Pháp sư
 count = 1
 
 # Pháp sư (docs/app/events/16-upgrade.md, crates/core/src/smith/): nâng cấp [Thường] / [Cẩn thận], luyện đá, tách đá, chuyển
-# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (16 lần nâng `steps`: R, trần %, phí, Ken;
+# hoá. Phải đứng gần NPC này (game gốc cho làm ở mọi chỗ trong M1). Mọi số (20 lần nâng `steps`, 4 dòng cuối chỉ cho vũ khí 151 theo `weapon_plus_cap`: R, trần %, phí, Ken;
 # Cẩn thận, luyện đá, tách đá, trần + theo cấp, Đổi hệ, Ghép nhẫn, Linh thú): số trong world.toml là mặc định, admin sửa
 # được (khoá `smith`). Từ 12/12 bảng này chép từ admin production (chủ game chọn), khác `SmithRules::default()` của code
 # (docs/rules/smith.md#dữ-liệu, số đo game gốc) ở: Ghép nhẫn 70% (gốc 50%), lần nâng +3→+4 … +5→+6 `typed = true` với
@@ -948,10 +956,21 @@ steps = [
   { cap = 15, fee_armor = 99138, fee_ring = 123950, fee_weapon = 327984, luong = 50, need = 327680, need_armor = 0, need_weapon = 0, typed = true },
   { cap = 10, fee_armor = 137692, fee_ring = 172152, fee_weapon = 455533, luong = 55, need = 655360, need_armor = 0, need_weapon = 0, typed = true },
   { cap = 10, fee_armor = 206539, fee_ring = 258228, fee_weapon = 683300, luong = 60, need = 1310720, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 8, fee_armor = 309800, fee_ring = 387300, fee_weapon = 1025000, luong = 65, need = 2621440, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 6, fee_armor = 464700, fee_ring = 581000, fee_weapon = 1537000, luong = 70, need = 5242880, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 5, fee_armor = 697000, fee_ring = 871500, fee_weapon = 2306000, luong = 75, need = 10485760, need_armor = 0, need_weapon = 0, typed = true },
+  { cap = 4, fee_armor = 1045600, fee_ring = 1307300, fee_weapon = 3459000, luong = 80, need = 20971520, need_armor = 0, need_weapon = 0, typed = true },
 ]
 typed_armor = [16, 25]
 typed_weapon = [11, 4]
 upgrade_stones = 18
+weapon_plus_cap = [
+  { max_level = 20, plus = 4 },
+  { max_level = 50, plus = 8 },
+  { max_level = 100, plus = 12 },
+  { max_level = 150, plus = 16 },
+  { max_level = 65535, plus = 20 },
+]
 
 [smith.spirit]
 cost = 1

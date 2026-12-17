@@ -1,7 +1,7 @@
 // Chạy: npm test (node --test). Không nằm trong bản build.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { feeFor, failLevel, fuseFee, fuseRate, fuseTarget, needFor, needForPercent, rateFor, splitValue, stoneValue, stonesForCap } from '../pages/smith/smithMath.ts'
+import { feeFor, failLevel, fuseFee, fuseRate, fuseTarget, needFor, needForPercent, plusMaxOf, rateFor, splitValue, stoneValue, stonesForCap } from '../pages/smith/smithMath.ts'
 import type { SmithRules, SmithStep } from '../types/index.ts'
 
 const step = (need: number, cap: number): SmithStep => ({
@@ -43,8 +43,9 @@ test('smithMath: số viên để chạm trần, theo loại', () => {
   assert.equal(stonesForCap(rules, rules.steps[6], 'weapon', 5), 6)
 })
 
-test('smithMath: thất bại lùi về +4, +8, +12, +14', () => {
-  assert.deepEqual([0, 3, 4, 7, 8, 11, 12, 13, 14, 15].map(failLevel), [0, 3, 4, 4, 8, 8, 12, 12, 14, 14])
+test('smithMath: thất bại lùi về +4, +8, +12, +14, +16', () => {
+  assert.deepEqual([0, 3, 4, 7, 8, 11, 12, 13, 14, 15, 16, 19].map(failLevel), [0, 3, 4, 4, 8, 8, 12, 12, 14, 14, 16, 16])
+  assert.deepEqual([plusMaxOf('weapon'), plusMaxOf('ring'), plusMaxOf('wing')], [20, 16, 16])
 })
 
 test('smithMath: Luyện đá (đo J2: 4 Đá 5 ra Đá 6 100%, phí 410)', () => {

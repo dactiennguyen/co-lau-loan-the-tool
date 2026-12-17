@@ -18,8 +18,8 @@ namespace Games.Tests
                 Assert.AreEqual(comets[plus], SlotFx.Comets(plus), "comets +" + plus);
             }
             Assert.AreEqual(0, SlotFx.Tier(-1));
-            Assert.AreEqual(0, SlotFx.Tier(17));
-            Assert.AreEqual(0, SlotFx.Comets(17));
+            Assert.AreEqual(SlotFx.Tier(16), SlotFx.Tier(20), "trên +16 giữ viền +16");
+            Assert.AreEqual(SlotFx.Comets(16), SlotFx.Comets(17));
         }
 
         [Test]

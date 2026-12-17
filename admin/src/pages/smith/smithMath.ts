@@ -1,7 +1,9 @@
 import type { Ratio, SmithRules, SmithStep } from '@/types'
 
 /** Số cấp + (game-server `smith::PLUS_MAX`): đúng bấy nhiêu dòng `steps`. */
-export const PLUS_MAX = 16
+export const PLUS_MAX = 20
+/** Cấp + cao nhất của món không phải vũ khí (`smith::GEAR_PLUS_MAX`): +17 … +20 chỉ vũ khí tới được, theo `weapon_plus_cap`. */
+export const GEAR_PLUS_MAX = 16
 /** Đá cấp cao nhất (`STONE_MAX`). */
 export const STONE_MAX = 12
 /** Ô đá của cửa sổ Luyện đá trên client (`FUSE_SLOTS`). */
@@ -19,6 +21,8 @@ export const GEAR_KINDS: { kind: GearKind; label: string }[] = [
   { kind: 'wing', label: 'Cánh' },
   { kind: 'costume', label: 'Cải trang' },
 ]
+
+export const plusMaxOf = (kind: GearKind) => (kind === 'weapon' ? PLUS_MAX : GEAR_PLUS_MAX)
 
 /** Giá trị Đá cấp k tính bằng Đá cấp 1 (`smith::stone_value`). */
 export const stoneValue = (k: number) => 4 ** (Math.max(1, k) - 1)
@@ -96,8 +100,8 @@ export const stonesForCap = (s: SmithRules, st: SmithStep, kind: GearKind, k: nu
  */
 export const needForPercent = (value: number, pct: number) => Math.max(1, Math.floor((value * 100) / Math.max(0.01, pct)))
 
-/** Cấp + của món khi nâng thất bại không có bùa: về mốc gần nhất bên dưới trong +4, +8, +12, +14 (`smith::fail_level`). */
-export const failLevel = (plus: number) => [14, 12, 8, 4].find((m) => plus >= m) ?? plus
+/** Cấp + của món khi nâng thất bại không có bùa: về mốc gần nhất bên dưới trong +4, +8, +12, +14, +16 (`smith::fail_level`). */
+export const failLevel = (plus: number) => [16, 14, 12, 8, 4].find((m) => plus >= m) ?? plus
 
 /** Luyện đá: đá ra là cấp T nhỏ nhất có 4^(T−1) ≥ giá trị (`smith::fuse_target`); quá Đá cấp 12 thì null. */
 export function fuseTarget(value: number): number | null {

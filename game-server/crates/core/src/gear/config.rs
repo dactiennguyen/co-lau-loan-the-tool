@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::action::Msg;
 use crate::data::{Catalog, EquipSlot};
+use crate::smith::GEAR_PLUS_MAX;
 
 /// Các chỉ số một món cộng được, theo tên trường của `EquipDef`. Mười chỉ số đầu cộng số thẳng (chí mạng là %); các chỉ số
 /// sau là % (dòng của thú cưng, docs/rules/items.md#thú-cưng), mã theo bảng `it0` của game gốc.
@@ -491,7 +492,8 @@ fn wing_warnings(at: &str, what: &str, w: &WingRules, d: &WingRules, out: &mut V
     }
 }
 
-pub const PLUS_MAX: usize = 16;
+/// Số cấp + của bảng `gear.plus` (vũ khí tới +20, `smith::PLUS_MAX`); bảng ngắn hơn thì nối theo bước cuối.
+pub const PLUS_MAX: usize = crate::smith::PLUS_MAX as usize;
 const PERCENT_MAX: u32 = 1_000;
 const STAT_VALUE_MAX: u32 = 1_000_000;
 
@@ -625,7 +627,7 @@ fn wing_problems(cat: &Catalog, at: &str, slot: EquipSlot, w: &WingRules, out: &
             "{at}: plus_cap cần max_level tăng dần, plus không giảm"
         ));
     }
-    if w.plus_cap.iter().any(|c| c.plus as usize > PLUS_MAX) {
-        out.push(format!("{at}: plus_cap tối đa +{PLUS_MAX}"));
+    if w.plus_cap.iter().any(|c| c.plus > GEAR_PLUS_MAX) {
+        out.push(format!("{at}: plus_cap tối đa +{GEAR_PLUS_MAX}"));
     }
 }

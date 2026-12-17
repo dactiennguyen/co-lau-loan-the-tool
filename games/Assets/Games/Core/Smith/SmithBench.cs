@@ -139,7 +139,7 @@ namespace Games.Core.Smith
             _choices.Clear();
         }
 
-        public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast;
+        public static bool IsCharm(int id) => id >= SmithSpec.CharmFirst && id <= SmithSpec.CharmLast || id == SmithSpec.CharmTop;
         public static bool IsTransmuter(int id) => id >= SmithSpec.TransmuterFirst && id <= SmithSpec.TransmuterLast;
         public static bool IsLinhChau(int id) => id >= SmithSpec.LinhChauFirst && id <= SmithSpec.LinhChauLast;
         public static bool IsHellRing(int id) => SmithSpec.RingTiers.IndexOf(id) >= 0;

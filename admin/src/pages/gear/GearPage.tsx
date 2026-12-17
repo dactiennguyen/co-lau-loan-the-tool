@@ -18,7 +18,7 @@ import { BRAND, GAME } from '@/theme'
 /** Giới hạn kiểm của server (`gear/config.rs`). */
 const PERCENT_MAX = 1000
 const STAT_VALUE_MAX = 1_000_000
-const PLUS_MAX = 16
+const PLUS_MAX = 20
 /** Trần số món của bậc bộ cùng hệ như server (`gear.sets need`): mọi ô trừ Cải trang (không hệ, không vào bộ). */
 const SLOT_COUNT = EQUIP_SLOTS.length - 1
 const QUALITY_OPTIONS = QUALITY_NAMES.map((label, value) => ({ value, label }))
@@ -139,7 +139,7 @@ function SetsTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearSetT
 }
 
 /**
- * Bảng +1…+16 của một dòng cường hoá: mỗi ô một số (tổng cộng thêm ở +n). Server lưu 1–16 số; ô xám là phần tự nối theo
+ * Bảng +1…+20 của một dòng cường hoá: mỗi ô một số (tổng cộng thêm ở +n). Server lưu 1–20 số; ô xám là phần tự nối theo
  * bước cuối (không lưu), sửa ô xám thì lưu dài thêm tới ô đó.
  */
 function PlusGrid({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
@@ -190,7 +190,7 @@ function PlusTable({ cfg, rows }: { cfg: ConfigDraft<GearTuning>; rows: GearPlus
     { title: 'Bậc', key: 'tier', width: 70, render: (_, p) => <span className="num">{p.tier}</span> },
     { title: 'Chỉ số', key: 'stat', width: 150, render: (_, p) => statLabel(p.stat) },
     {
-      title: 'Tổng cộng thêm ở +1 … +16 (Hiếm; nhân % phẩm chất). Ô xám: tự nối theo bước cuối',
+      title: 'Tổng cộng thêm ở +1 … +20 (Hiếm; nhân % phẩm chất; quá +16 chỉ vũ khí cấp 151). Ô xám: tự nối theo bước cuối',
       key: 'add',
       render: (_, p, i) => <PlusGrid value={p.add} onChange={(v) => set((d) => void (d[i].add = v))} />,
     },

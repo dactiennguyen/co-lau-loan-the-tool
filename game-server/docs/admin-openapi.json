@@ -680,7 +680,7 @@
           {
             "name": "minPlus",
             "in": "query",
-            "description": "Cấp + sau ≥ số này (0–16).",
+            "description": "Cấp + sau ≥ số này (0–20).",
             "required": false,
             "schema": {
               "type": "integer",
@@ -26873,7 +26873,7 @@
           "plus": {
             "type": "integer",
             "format": "int32",
-            "description": "Cường hoá 0–16, chỉ trang bị.",
+            "description": "Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị.",
             "minimum": 0
           },
           "qty": {

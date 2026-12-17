@@ -114,7 +114,7 @@ Lưu bản sửa có món không khoá ở quà ai cũng nhận lại được b
 giới, thưởng ngày Đấu Trường) thì có cảnh báo (`tuning::warnings`), không chặn: nick phụ nhận rồi bán hay gửi sang nick
 chính. Quà phải thắng mới có (top, kết liễu, thưởng tuần, Sứ quân) không cảnh báo. Gói tin không đổi: client vẫn hiện quà
 như cũ, món nhận được mang đúng cờ khoá trong túi và trong thư.
-- **Cấp cường hoá** +0…+16: mỗi cấp cộng một số cố định theo bậc món và loại chỉ số, không theo chỉ số gốc
+- **Cấp cường hoá** +0…+16 (vũ khí 151 tới +20, [smith.md](smith.md#vũ-khí-17-20)): mỗi cấp cộng một số cố định theo bậc món và loại chỉ số, không theo chỉ số gốc
   ([Chỉ số riêng từng món](#chỉ-số-riêng-từng-món)). Luật cũ (20% chỉ số gốc mỗi cấp, `stats::plus_stat`) chỉ còn
   dùng cho chỉ số không có trong bảng `[[gear.plus]]`.
 - **Hệ** (1 Hỏa, 2 Lôi, 4 Thủy): chỉ để hiện, chưa cộng gì. **Phẩm chất** (0 Thường, 1 Hiếm, 2 Quý, 3 Sử Thi): nhân

@@ -840,7 +840,7 @@ fn bad_rules_are_reported() {
     cat.smith.split.ring[2] = 0;
     let p = cat.problems();
     for want in [
-        "smith: steps cần đúng 16 dòng",
+        "smith: steps cần đúng 20 dòng",
         "smith: lần nâng +3→+4: trần cap cần 1–100%",
         "smith: trần % không được tăng",
         "smith: careful phải tăng tỉ lệ",
@@ -1096,10 +1096,114 @@ fn split_warnings_only_when_an_edit_makes_split_pay_more_than_default() {
     stingy.split.weapon = vec![1; 7];
     assert!(split_warnings(&stingy, &D).is_empty());
     let mut low = cheap.clone();
-    for c in &mut low.plus_cap {
+    for c in low.plus_cap.iter_mut().chain(&mut low.weapon_plus_cap) {
         c.plus = 0;
     }
     assert!(split_warnings(&low, &D).is_empty());
+}
+
+/// docs/rules/smith.md#vũ-khí-17-20: chỉ vũ khí cấp 151 quá +16; R nhân đôi tiếp, tỉ lệ 8, 6, 5, 4%, trượt về +16, bùa thần cấp
+/// giữ cấp.
+#[test]
+fn only_tier_151_weapons_go_past_16() {
+    let cat = Catalog::builtin();
+    let cap = |id: u32| item_plus_cap(&cat, cat.item(id).unwrap(), 200);
+    for id in 738..=743 {
+        assert_eq!(cap(id), 20, "món {id}");
+    }
+    let over: Vec<u32> = cat
+        .items
+        .iter()
+        .filter(|d| {
+            d.equip
+                .as_ref()
+                .is_some_and(|e| !(e.slot == EquipSlot::Weapon && e.level >= 151))
+        })
+        .filter(|d| item_plus_cap(&cat, d, 200) > GEAR_PLUS_MAX)
+        .map(|d| d.id)
+        .collect();
+    assert!(over.is_empty(), "{over:?}");
+
+    // (viên, cấp đá) chạm trần; một viên Đá cấp 12 thì bước nào cũng chạm.
+    let sm = &cat.smith;
+    for (plus, rate, careful, count, stone_k) in [
+        (16, 8, 12, 1, 11),
+        (17, 6, 9, 1, 11),
+        (18, 5, 7, 2, 11),
+        (19, 4, 6, 3, 11),
+    ] {
+        assert_eq!(
+            need_for(sm, EquipSlot::Weapon, plus),
+            2 * need_for(sm, EquipSlot::Weapon, plus - 1)
+        );
+        let at = |v, c| upgrade_rate(sm, EquipSlot::Weapon, plus, v, c);
+        let v = count * stone_value(stone_k);
+        assert_eq!((at(v, false), at(v, true)), (rate, careful), "+{plus}");
+        assert!(at(v - stone_value(stone_k), false) < rate, "+{plus}");
+        assert_eq!(at(stone_value(12), false), rate, "+{plus}");
+    }
+
+    let mut p = player(&cat);
+    p.character.xu_khoa = 100_000_000;
+    put(&mut p, 0, 740, 1, 16, true);
+    put(&mut p, 1, stone(12), 50, 0, true);
+    put(&mut p, 2, 38, 5, 0, false);
+    put(&mut p, 3, 816, 5, 0, false);
+    let req = |charm| UpgradeRequest {
+        careful: false,
+        item: 0,
+        charm,
+        stones: vec![(1, 1)],
+    };
+    let mut out = Outcome::default();
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(Some(2))).text,
+        refused(E::CharmTooLow {
+            item: "Bùa bảo vệ siêu cấp".into(),
+            max: 16
+        })
+    );
+    let q = quote_upgrade(&cat, &p, &req(None));
+    assert_eq!((q.ready, q.rate, q.fee), (true, 8, 1_025_000));
+    for want in 17..=20 {
+        let d = upgrade(&cat, &mut p, &req(None), 0, &mut out).unwrap();
+        assert!(d.success && d.items[0].plus == want);
+    }
+    assert_eq!(
+        quote_upgrade(&cat, &p, &req(None)).text,
+        refused(E::PlusMaxed {
+            item: cat.item_name(740),
+            cap: 20
+        })
+    );
+    p.bag[0].plus = 19;
+    let kept = upgrade(&cat, &mut p, &req(Some(3)), 99, &mut out).unwrap();
+    assert_eq!((kept.success, kept.items[0].plus), (false, 19));
+    let fell = upgrade(&cat, &mut p, &req(None), 99, &mut out).unwrap();
+    assert_eq!((fell.success, fell.items[0].plus), (false, 16));
+    assert_eq!(items::at(&p.bag, 3).unwrap().qty, 4);
+}
+
+/// Bảng admin lưu trước 17/12 (16 lần nâng, chưa có `weapon_plus_cap`) vẫn đọc được: nối 4 dòng mặc định, trần không cao hơn
+/// dòng cuối đã lưu.
+#[test]
+fn a_saved_table_with_16_steps_gets_the_new_ones() {
+    let mut old = D.clone();
+    old.steps.truncate(16);
+    old.steps[15].cap = 5;
+    let mut v = serde_json::to_value(&old).unwrap();
+    v.as_object_mut().unwrap().remove("weapon_plus_cap");
+    let new: SmithRules = serde_json::from_value(v).unwrap();
+    assert_eq!(new.steps[..16], old.steps[..]);
+    assert_eq!(
+        new.steps[16..].iter().map(|s| s.cap).collect::<Vec<_>>(),
+        [5, 5, 5, 4]
+    );
+    assert_eq!(new.steps[19].fee_weapon, 3_459_000);
+    assert_eq!(new.weapon_plus_cap, D.weapon_plus_cap);
+    let mut bad = Vec::new();
+    super::config::rule_problems(&new, &mut bad);
+    assert!(bad.is_empty(), "{bad:?}");
 }
 
 fn element_of(p: &Player, slot: u8) -> (u8, bool) {

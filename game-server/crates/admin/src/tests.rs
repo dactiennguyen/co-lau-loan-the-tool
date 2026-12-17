@@ -1326,6 +1326,8 @@ fn items_show_kind_slot_level_khai_linh_and_element_bonus() {
 
 #[tokio::test]
 async fn items_can_be_added_to_and_removed_from_a_bag() {
+    use game_core::data::EquipSlot;
+
     let store: Arc<dyn Store> = Arc::new(MemoryStore::default());
     let cat = Catalog::sample();
     let id = new_player(store.as_ref(), &cat, "tester01", "LyCongUan").await;
@@ -1341,6 +1343,14 @@ async fn items_can_be_added_to_and_removed_from_a_bag() {
         .iter()
         .find(|i| i.equip.is_some() && i.stack <= 1)
         .expect("trang bị");
+    let of = |slot| {
+        cat.items
+            .iter()
+            .find(|i| i.equip.as_ref().is_some_and(|e| e.slot == slot))
+            .expect("món của ô")
+            .id
+    };
+    let (armor, weapon) = (of(EquipSlot::Armor), of(EquipSlot::Weapon));
     let rollable = game_core::gear::rollable(&cat, gear.id);
     let bag_before = store.player(id).await.unwrap().unwrap().1.bag;
 
@@ -1392,8 +1402,12 @@ async fn items_can_be_added_to_and_removed_from_a_bag() {
             "không phải trang bị",
         ),
         (
-            json!({ "item": gear.id, "qty": 1, "plus": 17 }),
+            json!({ "item": armor, "qty": 1, "plus": 17 }),
             "Cường hoá cần 0–16",
+        ),
+        (
+            json!({ "item": weapon, "qty": 1, "plus": 21 }),
+            "Cường hoá cần 0–20",
         ),
         (json!({ "item": gear.id, "qty": 1, "element": 3 }), "Hệ cần"),
         (
@@ -4396,11 +4410,11 @@ async fn round_two_keys_are_editable_and_world_bosses_wait_for_the_open_session(
         assert!(keys.iter().any(|x| x == k), "{keys:?}");
     }
 
-    // Pháp sư: bảng mặc định đủ 16 dòng; đổi một phí thì catalog đang chạy thấy ngay.
+    // Pháp sư: bảng mặc định đủ 20 dòng; đổi một phí thì catalog đang chạy thấy ngay.
     let r = get(&app, "/api/v1/admin/config/smith").await;
     let r0 = r.json()["value"].clone();
     let mut smith = r0.clone();
-    assert_eq!(smith["steps"].as_array().unwrap().len(), 16, "{smith}");
+    assert_eq!(smith["steps"].as_array().unwrap().len(), 20, "{smith}");
     smith["steps"][0]["fee_ring"] = json!(77);
     let r = call(
         &app,
@@ -5568,7 +5582,7 @@ async fn action_logins_and_journal_are_listed_filtered_and_checked() {
     for bad in [
         "/api/v1/admin/actions?kind=vo",
         "/api/v1/admin/actions?result=vo",
-        "/api/v1/admin/actions?minPlus=17",
+        "/api/v1/admin/actions?minPlus=21",
         "/api/v1/admin/actions?from=10&to=10",
         "/api/v1/admin/stats/actions?days=0",
         "/api/v1/admin/stats/actions?days=9999",

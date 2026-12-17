@@ -498,7 +498,7 @@ Chỉ sáu vũ khí cấp 151 có (88900, 89400, 89500, 89600, 89700, 89800). B�
 | +19 | `Sparks` | vài tia sét tím nhỏ quanh người, thêm 3 tia khi chém |
 | +20 | `Storm` | nhiều tia sét, nổ theo 9 nhịp mỗi vòng 2,4 s, bùng ba đợt khi chém, hắt ánh tím lên người |
 
-- Server chưa cho nâng quá +16 (`PLUS_MAX`), nên hiện chỉ thấy trong mock.
+- Luật nâng ở server: [smith.md › Vũ khí +17…+20](../../game-server/docs/rules/smith.md#vũ-khí-17-20).
 - Mã hiệu ứng (`WeaponFx.Code`) thêm 3 bit bậc từ bit 6 (`WeaponFxSpec.BlazeShift`); từ +17 quầng và vòng hệ lấy bậc 4, có sao như +16. Tắt "hiệu ứng vũ khí người khác" thì mã là 0 nên tắt luôn phần này.
 - Lửa, sét vẽ bằng lưới dựng lại mỗi tick 40 ms, không có ảnh khung: [WeaponBlaze.cs](../../games/Assets/Games/Core/Art/WeaponBlaze.cs) tính lưỡi lửa và vầng, [WeaponBolts.cs](../../games/Assets/Games/Core/Art/WeaponBolts.cs) tính tia (cùng tick thì cùng hình trên mọi máy), [WeaponBlazeView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponBlazeView.cs) dựng lưới. Số đo ở `WeaponBlazeSpec`, màu theo hệ ở `WeaponBlazeViewSpec` (lửa, sét, băng; tia sét quanh người luôn tím).
 - Nhiều lưỡi lửa chồng nhau mà vẫn liền một khối vì mỗi mức nóng vẽ hết mọi lưỡi rồi mới sang mức sau.

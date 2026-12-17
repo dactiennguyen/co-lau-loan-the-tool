@@ -5,7 +5,7 @@ import type { ConfigDraft } from '@/hooks/useConfigDraft'
 import { mutate } from '@/pages/drops/BandsEditor'
 import type { SmithRules } from '@/types'
 import { BRAND } from '@/theme'
-import { FUSE_SLOTS, GEAR_KINDS, PLUS_MAX, STONE_MAX, fuseFee, splitTable, splitValue, stoneValue, stonesFor, stonesText } from './smithMath'
+import { FUSE_SLOTS, GEAR_KINDS, PLUS_MAX, STONE_MAX, fuseFee, plusMaxOf, splitTable, splitValue, stoneValue, stonesFor, stonesText } from './smithMath'
 import { ReelementRows, RingRows, SpiritJobs, SplitRows } from './SmithParts'
 
 /** Tab Luyện đá: số viên mỗi lần, tỉ lệ tối thiểu, bảng phí và tỉ lệ theo đá ra. */
@@ -76,7 +76,7 @@ export function FuseTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
   )
 }
 
-/** Tab Tách đá: bảng giá trị nhận lại theo loại món, và số đá thực nhận từ +1 tới +16. */
+/** Tab Tách đá: bảng giá trị nhận lại theo loại món, và số đá thực nhận từ +1 tới +20 (quá +16 chỉ vũ khí). */
 export function SplitTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
   const s = cfg.draft
   if (!s) return null
@@ -106,6 +106,7 @@ export function SplitTab({ cfg }: { cfg: ConfigDraft<SmithRules> }) {
                 ...GEAR_KINDS.map(({ kind, label }) => ({
                   title: label,
                   render: (_: unknown, { p }: { p: number }) => {
+                    if (p > plusMaxOf(kind)) return '—'
                     const v = splitValue(s, kind, p)
                     const measured = p <= splitTable(s, kind).length
                     return (

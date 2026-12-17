@@ -39,7 +39,7 @@ pub(crate) struct GiveReq {
     /// Khoá (không bán, không giao dịch được); mặc định có.
     #[serde(default = "yes")]
     locked: bool,
-    /// Cường hoá 0–16, chỉ trang bị.
+    /// Cường hoá 0–16 (vũ khí 0–20), chỉ trang bị.
     #[serde(default)]
     plus: u8,
     /// 0 không hệ, 1 Hỏa, 2 Lôi, 4 Thủy; chỉ trang bị.
@@ -100,9 +100,13 @@ pub(crate) fn check_give(
         }
     }
     check_days(cat, r.item, r.days)?;
-    if r.plus > game_core::smith::PLUS_MAX {
+    let plus_max = def
+        .equip
+        .as_ref()
+        .map_or(0, |e| game_core::smith::slot_plus_max(e.slot));
+    if r.plus > plus_max {
         return Err(ApiError::invalid(AdminError::PlusRange {
-            max: game_core::smith::PLUS_MAX.into(),
+            max: plus_max.into(),
         }));
     }
     if !ELEMENTS.contains(&r.element) {

@@ -209,7 +209,7 @@ pub(crate) struct ActionsQ {
     name: Option<String>,
     /// Mã món làm.
     item: Option<u32>,
-    /// Cấp + sau ≥ số này (0–16).
+    /// Cấp + sau ≥ số này (0–20).
     min_plus: Option<u8>,
     from: Option<u64>,
     to: Option<u64>,

@@ -808,3 +808,4 @@ I	812	7	424	9408	0	1	2	1	0	Nhất Thống Giang Sơn	Danh hiệu dành cho ngư�
 I	813	7	425	9409	0	1	2	1	0	Minh Chủ Võ Lâm	Danh hiệu dành cho người được cả võ lâm tôn làm minh chủ.	0
 I	814	7	426	9410	0	1	2	1	0	Thần Rèn	Danh hiệu dành cho bậc thầy rèn trang bị.	0
 I	815	7	427	9411	0	1	2	1	0	Thiên Công Bảo Khí	Danh hiệu dành cho người chế tạo bảo khí trời ban.	0
+I	816	22	434	-1	0	1	2	999	0	Bùa bảo vệ thần cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 20	-1

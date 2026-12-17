@@ -110,13 +110,13 @@ async fn only_changed_rows_are_written_and_read_back() {
     .await;
     assert_eq!(p.character.exp_lock_until, 1_900_000_000_000);
 
-    // Mặc món ở ô 1 (bỏ khỏi túi), xoá ô 40, học hai kỹ năng.
+    // Mặc món ở ô 1 (bỏ khỏi túi), xoá ô 40, học hai kỹ năng. Cấp + cao nhất: ràng buộc của bảng phải nhận (0077).
     let sword = Equipped {
         slot: 0,
         item_id: 3,
         durability: 50,
         locked: true,
-        plus: 3,
+        plus: game_core::smith::PLUS_MAX,
         ..Default::default()
     };
     let p = write(&store, id, move |p| {

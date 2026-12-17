@@ -6,9 +6,9 @@ import { EQUIP_SLOTS, ELEMENTS, QUALITY_NAMES, itemName } from '@/lib/constants'
 import { TERM_DAYS_MAX } from '@/lib/term'
 import type { GiveReq, Item, PlayerDetail } from '@/types'
 
-/** Trùng `QTY_MAX`, `PLUS_MAX` của game-server. */
+/** Trùng `QTY_MAX`, `smith::slot_plus_max` của game-server: chỉ vũ khí quá +16. */
 const QTY_MAX = 999
-const PLUS_MAX = 16
+const plusMax = (slot?: string | null) => (slot === 'weapon' ? 20 : 16)
 
 const ELEMENT_OPTIONS = [
   { value: 0, label: 'Không hệ' },
@@ -106,7 +106,7 @@ export function GiveItemModal({ open, player, onClose }: { open: boolean; player
           <Row gutter={12}>
             <Col xs={8}>
               <Form.Item name="plus" label="Cường hoá">
-                <InputNumber min={0} max={PLUS_MAX} precision={0} prefix="+" style={{ width: '100%' }} />
+                <InputNumber min={0} max={plusMax(def?.slot)} precision={0} prefix="+" style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={8}>

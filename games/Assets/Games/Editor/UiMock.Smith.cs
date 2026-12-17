@@ -19,7 +19,7 @@ namespace Games.EditorTools
             "smith-upgrade", "smith-careful", "smith-transmute", "smith-split", "smith-fuse", "smith-bag", "smith-result", "smith-info",
             "smith-qty", "smith-empty", "smith-reelement", "smith-ring", "smith-ring-empty", "smith-spirit-open", "smith-spirit-done",
             "smith-spirit-wash", "smith-spirit-release", "smith-spirit-empty", "smith-spirit-info", "smith-batch-ask", "smith-batch-done",
-            "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done",
+            "smith-spirit-keep", "smith-spirit-kept", "smith-ring-quick", "smith-ring-quick-run", "smith-ring-quick-done", "smith-plus17",
         };
 
         const BindingFlags AnyMember = BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance;
@@ -68,6 +68,12 @@ namespace Games.EditorTools
                     Put(4, 2);
                     Put(10);
                     if (name == "smith-result") Call(smith, "SmithBegin");
+                    break;
+                case "smith-plus17":
+                    // Vũ khí 151 ở +16, 1 Đá 12 và Bùa bảo vệ thần cấp (816).
+                    Put(Add(new ItemStack { ItemId = 743, Quantity = 1, Plus = 16, Quality = Games.Core.Common.Quality.Epic, Element = 4, Locked = true }));
+                    Put(Add(new ItemStack { ItemId = 422, Quantity = 3, Locked = true }));
+                    Put(Add(new ItemStack { ItemId = 816, Quantity = 2 }));
                     break;
                 case "smith-transmute":
                     Put(12);

@@ -122,7 +122,7 @@ function LogTab() {
         <FilterField label="Cấp + sau ≥">
           <InputNumber
             min={0}
-            max={16}
+            max={20}
             style={{ width: 100 }}
             value={f.values.minPlus}
             onChange={(v) => f.set({ minPlus: v ?? undefined })}
