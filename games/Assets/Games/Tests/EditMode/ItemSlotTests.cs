@@ -18,8 +18,27 @@ namespace Games.Tests
                 Assert.AreEqual(comets[plus], SlotFx.Comets(plus), "comets +" + plus);
             }
             Assert.AreEqual(0, SlotFx.Tier(-1));
-            Assert.AreEqual(SlotFx.Tier(16), SlotFx.Tier(20), "trên +16 giữ viền +16");
+            Assert.AreEqual(SlotFx.Tier(16), SlotFx.Tier(20), "thiếu tấm viền riêng thì giữ viền +16");
             Assert.AreEqual(SlotFx.Comets(16), SlotFx.Comets(17));
+        }
+
+        [Test]
+        public void Levels_above_16_have_their_own_border()
+        {
+            foreach (int plus in new[] { -1, 0, 1, 16 }) Assert.AreEqual(0, SlotFx.Blaze(plus), "+" + plus);
+            for (int plus = 17; plus <= 20; plus++) Assert.AreEqual(plus, SlotFx.Blaze(plus));
+            Assert.AreEqual(20, SlotFx.Blaze(21));
+            Assert.AreEqual(SlotFxSpec.Steps, SlotFxSpec.BlazeColumns * SlotFxSpec.BlazeRows);
+        }
+
+        [Test]
+        public void The_level_up_flash_is_stronger_when_the_border_changes()
+        {
+            Assert.IsFalse(SlotFx.ChangesLook(15, 16));
+            Assert.IsTrue(SlotFx.ChangesLook(14, 15));
+            for (int plus = 16; plus < 20; plus++) Assert.IsTrue(SlotFx.ChangesLook(plus, plus + 1), "+" + plus);
+            Assert.IsTrue(SlotFx.ChangesLook(20, 16), "tụt về +16");
+            Assert.IsFalse(SlotFx.ChangesLook(20, 20));
         }
 
         [Test]

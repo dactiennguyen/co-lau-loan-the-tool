@@ -50,7 +50,7 @@ namespace Games.UI.Screens
             UiKit.Txt(f, name + "Title", title, TextStyle.Heading(Spec.LabelSize, Ink, TextAnchor.MiddleLeft), p.Title);
             Text count = UiKit.Txt(f, name + "Count", "", TextStyle.Heading(Spec.LabelSize, GroupInk, TextAnchor.MiddleRight), p.Count);
             Panel(f, name + "Panel", p.Panel);
-            RectTransform grid = Scroll(f, name + "Grid", p.View, out _);
+            RectTransform grid = SlotScroll(f, name + "Grid", p.View);
             int rows = ItemSlotRules.Rows(open, p.Cols);
             float contentH = Mathf.Max(p.View.height, p.CellY + Spec.Step * rows);
             ContentHeight(grid, contentH);

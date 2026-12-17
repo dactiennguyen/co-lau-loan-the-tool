@@ -190,37 +190,15 @@ Code chỉ có hệ thống và bộ dữ liệu mẫu. Nội dung thật do ch�
 - **CI:** build Addressables cho từng nền tảng cùng lúc build game, đẩy bundle và catalog lên máy chủ rồi mới cập nhật `version/<nền tảng>.json` (để người chơi không thấy catalog trỏ tới bundle chưa có), sau cùng xoá revision cũ.
 - **Phụ thuộc:** nên làm cùng mục 1 (nối server), vì màn tải và kiểm tra phiên bản cũng là bước đầu khi mở game. Asset trên CDN là công khai, nên vẫn theo giấy phép ở mục 12.
 
-### 14. Cường hoá lên +20 (làm dở, thiết kế riêng của bản làm lại) (M)
+### 14. Cường hoá lên +20 (đã làm, thiết kế riêng của bản làm lại) (M)
 
 Game gốc 1.1.2 dừng ở **+16**. Bảng bậc `q.sqe.d` chỉ có 17 ô (+0…+16), sao lấp lánh chỉ ở +16, và dữ liệu `wfx` chỉ có khung cho bậc hiệu ứng 1–4 ([character-sprites.md › Hiệu ứng vũ khí](../app/character-sprites.md#hiệu-ứng-vũ-khí), [hud-windows.md › Viền động](../app/hud-windows.md#viền-động-theo-cấp-cường-hoá)). Vì vậy +17…+20 **không REA được**: màu, hoạt cảnh và giao diện dưới đây do bản làm lại tự nghĩ (người dùng giao ngày 02/12). Phần +0…+16 giữ đúng binary, không đổi gì.
 
-**Bậc mới.** Theo nhịp của game (hai cấp cuối mỗi bậc đi cặp: +13/+14, +15/+16):
+**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20).
 
-| Cấp | Bậc viền ô | Tên gọi trong code |
-|---|---|---|
-| +17, +18 | 6 | Huyết Ngọc |
-| +19, +20 | 7 | Kim Quang |
+**Viền ô vật phẩm và màu chữ "+N": đã làm (17/12).** Mỗi cấp một viền, cùng kiểu với hiệu ứng vũ khí (lửa, vàng kim, sét tím): [hud-windows.md › Viền +17…+20](../app/hud-windows.md#viền-17-20-của-bản-làm-lại).
 
-**Hiệu ứng vũ khí: đã làm (16/12), chỉ cho sáu vũ khí cấp 151.** Chủ project chọn kiểu khác bản nháp cũ của mục này: +17 lửa cao và viền sáng, +18 thêm vệt sáng và vầng chém, +19 thêm vài tia sét, +20 đủ hết. Cách vẽ: [character-sprites.md › Vũ khí +17…+20](../app/character-sprites.md#vũ-khí-17-20). Hai bậc ở bảng trên giờ chỉ còn dùng cho viền ô.
-
-**Viền ô vật phẩm** (`SlotFxSpec`, viền động ở mọi chỗ có ô món: túi đồ, ô trang bị, bảng chi tiết, quà trong thư, Pháp sư):
-
-- `Tiers`, `Comets` kéo dài tới +20, `MaxTier` = 7. Số sao chổi theo nhịp +13…+16: +17 → 3, +18 → 4, +19 → 3, +20 → 4.
-- **Ảnh mới.** Khung và quầng viền là ảnh riêng từng bậc, màu vẽ sẵn trong ảnh (`GameAssets/unclassified/slotfx_frame_t1…t5`, `slotfx_glow_t1…t5`, 108 px, vẽ 54). Bậc 6, 7 cần `slotfx_frame_t6/t7`, `slotfx_glow_t6/t7`: dựng từ ảnh bậc 5 (đỏ), đổi sắc sang đỏ hồng `FF2E7A` (bậc 6) và vàng kim `FFD54A` (bậc 7) bằng script, giữ nguyên độ đục và viền. Bậc 7 thêm một lớp ánh kim mảnh quay vòng màu như quầng vũ khí bậc 6 (shader). Dải `slotfx_comet` và `slotfx_glint` dùng chung, chỉ đổi màu nhân.
-- Bậc 6: sao chổi và ánh lướt màu đỏ hồng (`CometTint` 1, 0,42, 0,62, 1; `GlintTint` 1, 0,7, 0,82, 1), có nhịp như bậc 4–5.
-- Bậc 7: sao chổi vàng kim; +20 có thêm sao chổi thứ hai quay ngược chiều. Ánh lướt đổi sắc theo cùng vòng màu của quầng bậc 6.
-
-**Chữ và giao diện:**
-
-- Tên món và chữ "+N": +17/+18 màu `FF2E7A`, +19/+20 chuyển màu vàng `FFD54A` → trắng `FFF7D6` (chạy chậm từ trái sang phải). "+20" vẫn là hai chữ số như +10…+16, nên không phải đổi bố cục.
-- Cửa sổ Pháp sư: cho chọn tới +20, dòng "Tối đa +20". Từ +17 hiện thêm cảnh báo đỏ (nếu luật thất bại có tụt cấp). Khi thành công ở +17…+20 thì chớp viền ô theo màu bậc mới, kéo dài 0,5 s.
-- Tooltip / Thông tin vật phẩm: dòng cấp cường hoá và chỉ số cộng thêm theo cấp mới.
-
-**Server, admin, bùa: đã làm (17/12)**, chỉ cho vũ khí cấp 151: [smith.md › Vũ khí +17…+20](../../game-server/docs/rules/smith.md#vũ-khí-17-20). Còn lại của mục này là viền ô và màu chữ; hiện trên +16 giữ viền +16.
-
-**Test:** bảng `SlotFxSpec` mới, ảnh mock viền ô.
-
-**Phụ thuộc:** không chặn việc gì. Nên làm sau trận Online (bước 4 của [client-server-plan.md](client-server-plan.md)), vì Pháp sư chưa nối máy chủ.
+**Server, admin, bùa: đã làm (17/12)**, chỉ cho vũ khí cấp 151: [smith.md › Vũ khí +17…+20](../../game-server/docs/rules/smith.md#vũ-khí-17-20).
 
 ### 15. Phẩm chất Truyền Thuyết (TODO, thiết kế riêng của bản làm lại) (M)
 

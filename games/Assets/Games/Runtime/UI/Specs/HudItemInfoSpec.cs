@@ -21,6 +21,8 @@ namespace Games.UI.Specs
             public const string Glow = "unclassified/slotfx_glow_t", Frame = "unclassified/slotfx_frame_t";
             public const string Comet = "unclassified/slotfx_comet", Glint = "unclassified/slotfx_glint";
             public const float Size = 54, Inset = (Slot.Base - Size) / 2, GlintSize = 12;
+            public const string Blaze = "SlotBlaze/";
+            public const float BlazeSize = 72, BlazeInset = (Slot.Base - BlazeSize) / 2, MaskBleed = 10;
         }
 
         public const float IX = 20, IY = 20, IW = 360, IH = 380 - 110;

@@ -524,7 +524,7 @@ namespace Games.UI.Screens
             float viewW = p ? SelfPortrait.Bag.ViewW : SelfSpec.Bag.ViewW, viewH = p ? SelfPortrait.Bag.ViewH : SelfSpec.Bag.ViewH;
             float cell = p ? SelfPortrait.Equip.Size : SelfSpec.Bag.Cell, step = p ? SelfPortrait.Equip.Step : SelfSpec.Bag.Step;
             int cols = p ? SelfPortrait.Bag.Cols : SelfSpec.Bag.Cols;
-            RectTransform grid = Scroll(page, "BagGrid", viewX, viewY, viewW, viewH, out _);
+            RectTransform grid = SlotScroll(page, "BagGrid", viewX, viewY, viewW, viewH);
             v.BagContent = grid;
             float x0 = (p ? SelfPortrait.Bag.X : SelfSpec.Bag.X) - viewX, y0 = (p ? SelfPortrait.Bag.Y : SelfSpec.Bag.Y) - viewY;
             int rows = ItemSlotRules.Rows(s.Items.BagOpen, cols);

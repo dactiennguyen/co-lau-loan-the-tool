@@ -373,7 +373,7 @@ namespace Games.UI.Screens
         {
             Panel(stack, "Bag", 0, 0, g.Stack.width, g.Stack.height);
             float inner = g.Stack.width - 2 * Spec.Bag.Inset, visible = g.Stack.height - 2 * Spec.Bag.Inset;
-            RectTransform list = Scroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible, out _);
+            RectTransform list = SlotScroll(stack, "BagScroll", Spec.Bag.Inset, Spec.Bag.Inset, inner, visible);
             int open = Math.Min(Math.Max(0, bagOpen), bag.Count);
             var slots = new List<int>();
             for (int i = 0; i < open; i++)
@@ -885,25 +885,30 @@ namespace Games.UI.Screens
         {
             int tier = SlotFx.Tier(to);
             if (tier == 0 || GameClock.UnscaledTime - start >= HudSmithSpec.Flash.Seconds) return;
-            bool changed = SlotFx.Tier(from) != tier;
+            bool changed = SlotFx.ChangesLook(from, to);
+            Sprite[] blaze = SlotBlazeArt.Frames(to);
             RectTransform root = UiKit.Node(slot, "Flash", 0, 0, size, size);
             SmithFlashFx fx = root.gameObject.AddComponent<SmithFlashFx>();
             fx._start = start;
             fx._grow = changed ? HudSmithSpec.Flash.GrowTier : HudSmithSpec.Flash.Grow;
-            fx._size = HudItemInfoSpec.Fx.Size * size / HudItemInfoSpec.Slot.Base;
+            fx._size = (blaze != null ? HudItemInfoSpec.Fx.BlazeSize : HudItemInfoSpec.Fx.Size) * size / HudItemInfoSpec.Slot.Base;
             var layers = new List<Image>();
             for (int pass = 0; pass < (changed ? 2 : 1); pass++)
             {
-                layers.Add(Centered(root, "Glow " + pass, HudItemInfoSpec.Fx.Glow + tier));
-                layers.Add(Centered(root, "Frame " + pass, HudItemInfoSpec.Fx.Frame + tier));
+                if (blaze != null)
+                {
+                    layers.Add(Centered(UiKit.SpriteImg(root, "Blaze " + pass, blaze[0], 0, 0, 0, 0)));
+                    continue;
+                }
+                layers.Add(Centered(UiKit.Img(root, "Glow " + pass, HudItemInfoSpec.Fx.Glow + tier, 0, 0, 0, 0)));
+                layers.Add(Centered(UiKit.Img(root, "Frame " + pass, HudItemInfoSpec.Fx.Frame + tier, 0, 0, 0, 0)));
             }
             fx._layers = layers.ToArray();
             fx.Update();
         }
 
-        static Image Centered(RectTransform root, string name, string key)
+        static Image Centered(Image img)
         {
-            Image img = UiKit.Img(root, name, key, 0, 0, 0, 0);
             RectTransform rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;

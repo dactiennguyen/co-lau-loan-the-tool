@@ -10,6 +10,10 @@ namespace Games.Core.Art
         public const float QuarterTurn = -90;
         public const int MaxTier = 5;
 
+        // docs/app/hud-windows.md#viền-17-20-của-bản-làm-lại
+        public const int BlazeFrom = 17, BlazeGoldFrom = 19, BlazeTo = 20;
+        public const int BlazeColumns = 8, BlazeRows = 6;
+
         public static readonly IReadOnlyList<int> Tiers = new int[] { 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 5, 5 };
         public static readonly IReadOnlyList<int> Comets = new int[] { 0, 1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4, 3, 4, 3, 4 };
 

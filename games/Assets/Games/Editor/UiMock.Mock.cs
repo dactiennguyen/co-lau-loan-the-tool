@@ -21,7 +21,7 @@ namespace Games.EditorTools
             "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
-            "mock-whisper", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
+            "mock-whisper", "mock-self-plus20", "mock-self-plus20-scroll", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
         };
 
         const int SlotFxTicks = 6;
@@ -77,6 +77,21 @@ namespace Games.EditorTools
                     hud.Open("self");
                     ClickDeep(root, "Item 14");
                     break;
+                // Vũ khí 151 ở +16…+20 trong túi (hàng đầu và hàng hai), đang cầm cây +20.
+                case "mock-self-plus20":
+                case "mock-self-plus20-scroll":
+                {
+                    Games.Core.Items.ItemStack Weapon(int id, int plus) => new Games.Core.Items.ItemStack
+                        { ItemId = id, Plus = plus, Durability = 200, Locked = true, Quality = Games.Core.Common.Quality.Epic, Element = 4, Uid = "mock-plus-" + id + "-" + plus };
+                    for (int i = 0; i < 5; i++) hud.State.Items.Bag.Insert(i, Weapon(738 + i, 16 + i));
+                    for (int i = 0; i < 4; i++) hud.State.Items.Bag.Insert(12 + i * 2, Weapon(743 - i, 20 - i));
+                    hud.State.Items.Equipped[4] = Weapon(743, 20);
+                    bool scrolled = name == "mock-self-plus20-scroll";
+                    if (scrolled) hud.State.Items.BagOpen = 90;
+                    hud.Open("self");
+                    if (scrolled) FindDeep(root, "BagGrid").GetComponentInChildren<UnityEngine.UI.ScrollRect>().verticalNormalizedPosition = 0.9f;
+                    break;
+                }
                 // Cải trang 799 đang mặc (còn 6 ngày), 800 đã hết hạn và 801 chưa mặc lần nào ở đầu túi; -item: bảng chi tiết của món đang mặc, -ended: của 800, -new: của 801, -chest: Rương Thiên Diện 803.
                 case "mock-self-costume":
                 case "mock-self-costume-ninja":

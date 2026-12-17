@@ -13,7 +13,7 @@ Biến môi trường (đều không bắt buộc):
 
 | Biến | Dùng cho |
 |---|---|
-| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng link TestFlight mặc định `IOS_URL` trong `src/lib/game.ts` (https://testflight.apple.com/join/CYZF2RXP) |
+| `NEXT_PUBLIC_IOS_URL` | link nút iOS; không đặt thì dùng link TestFlight mặc định `IOS_URL` trong `src/lib/game.ts` (https://testflight.apple.com/join/CYZF2RXP); `none` thì nút ghi "Sắp ra mắt" |
 | `NEXT_PUBLIC_ANDROID_URL` | link nút Google Play (trống thì dùng `NEXT_PUBLIC_DOWNLOAD_URL` nếu có) |
 | `NEXT_PUBLIC_PC_URL` | link nút Windows PC |
 | `NEXT_PUBLIC_MAC_URL` | link nút macOS |
@@ -65,8 +65,10 @@ docker compose --env-file .env.development up -d --build --watch web   # ở g�
 ```
 
 CI (`.github/workflows/game-server.yml`, game-server/README.md mục "CI/CD") build image `ahlt-web` mỗi lần push `main`:
-tag `latest` cho https://anhhungloanthe.com và `dev` cho https://dev.anhhungloanthe.com (cùng target production, chỉ khác
-`NEXT_PUBLIC_SITE_URL`), rồi deploy lên máy chủ. Các link nút tải và mạng xã hội lấy từ biến của repo GitHub (Settings ›
+tag `latest` cho https://anhhungloanthe.com và `dev` cho https://dev.anhhungloanthe.com (cùng target production, khác
+`NEXT_PUBLIC_SITE_URL` và nút tải), rồi deploy lên máy chủ. Web dev tải bản game `-Dev` ở release `game-dev` của repo này
+(link cố định, [games/README.md](../games/README.md) mục "Build trên CI"), nút iOS ghi "Sắp ra mắt". Ở web production, các link nút tải và
+mạng xã hội lấy từ biến của repo GitHub (Settings ›
 Secrets and variables › Actions › Variables) cùng tên `NEXT_PUBLIC_*`; đổi biến thì chạy lại workflow (Run workflow).
 
 ## Hình ảnh

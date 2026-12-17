@@ -21,7 +21,8 @@ name: Game
 #   - Build và macOS nằm ở game-build.yml, gọi hai lần (build-production, build-dev) chạy song song, không chờ nhau.
 #   - Release: trên main, ngay khi ba bản production xong (không chờ bản dev), tạo release `game-v<phiên bản>` (không
 #     đánh dấu Latest) với bốn file bản thường, rồi xoá mọi release và tag `game-v*` cũ: chỉ giữ bản mới nhất. Job
-#     release-dev thêm bốn file -Dev vào release đó khi ba bản dev xong. GITHUB_TOKEN của repo này bị từ chối tạo
+#     release-dev thêm bốn file -Dev vào release đó khi ba bản dev xong, và đăng đè chúng với tên cố định (không có số
+#     phiên bản) vào release `game-dev`: nút tải của web dev trỏ vào đó. GITHUB_TOKEN của repo này bị từ chối tạo
 #     release (403) nên dùng secret GAME_RELEASE_TOKEN (fine-grained, Contents read and write trên repo này).
 #   - Dữ liệu tải sau: cũng trên main, đăng vào release assets-<nền tảng>-<đời> của repo công khai
 #     anhhungloanthe/anhhungloanthe-release (không xoá, game tự tải khi mở; người chơi bản cũ không bị ảnh hưởng vì mỗi
@@ -389,8 +390,8 @@ jobs:
             echo "$tag: $(ls "$dir" | wc -l) file, $(du -sh "$dir" | cut -f1)"
           done
 
-  # Bản -Dev vào cùng release game-v<phiên bản>, sau khi job release đã tạo nó. Không tạo release, không xoá gì: bản
-  # production lỗi thì không có release và job này bị bỏ qua.
+  # Bản -Dev vào cùng release game-v<phiên bản>, sau khi job release đã tạo nó, rồi vào release cố định game-dev. Không xoá
+  # release nào: bản production lỗi thì không có release và job này bị bỏ qua.
   release-dev:
     name: "Release: thêm bản -Dev"
     needs: [net, build-dev, release]
@@ -414,3 +415,29 @@ jobs:
           rm -f dist/*-unsigned.tar
           ls -la dist
           gh release upload "game-v$VERSION" dist/* --clobber
+
+      # Link không đổi cho nút tải của https://dev.anhhungloanthe.com (game-server.yml, WEB_ARGS). Tag không bắt đầu bằng
+      # game-v nên job release không xoá, Game publish không nhầm là bản để đăng.
+      - name: "Release game-dev: tên file cố định"
+        run: |
+          set -euo pipefail
+          mkdir fixed
+          for f in dist/*; do
+            n=$(basename "$f")
+            cp "$f" "fixed/${n/-$VERSION/}"
+          done
+          for n in Android.apk Windows-Setup.exe Windows.zip macOS.zip; do
+            [ -f "fixed/$ARTIFACT-Dev-$n" ] || { echo "::error::Thiếu $ARTIFACT-Dev-$n"; ls fixed; exit 1; }
+          done
+          {
+            echo "Bản dev $VERSION từ commit ${GITHUB_SHA::7}, để thử với server Dev, không phải bản cho người chơi."
+            echo
+            echo "Mở lên mặc định Offline: ở màn Đăng nhập bấm dòng \"Chế độ\" góc dưới bên trái để đổi sang server Dev."
+            echo "Nút tải của https://dev.anhhungloanthe.com trỏ vào đây; mỗi bản mới đăng đè file cũ."
+          } > notes.md
+          if gh release view game-dev >/dev/null 2>&1; then
+            gh release upload game-dev fixed/* --clobber
+            gh release edit game-dev --title "Game dev $VERSION" --notes-file notes.md
+          else
+            gh release create game-dev fixed/* --target "$GITHUB_SHA" --title "Game dev $VERSION" --notes-file notes.md --latest=false
+          fi
