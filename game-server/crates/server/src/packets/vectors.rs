@@ -77,6 +77,8 @@ use super::smith::client as smith_client;
 use super::smith::shop_body;
 use super::smith::{quote_body, result_body as smith_result_body};
 use super::snapshots::player;
+use super::snow::client as snow_client;
+use super::snow::{info_body as snow_info_body, off_body as snow_off_body};
 use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
 use super::spend::client as spend_client;
@@ -1122,6 +1124,22 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
         ("s2c", "Stash(open)", s2c::STASH, stash_body(&cat, true, &stored())),
         ("s2c", "Stash(empty)", s2c::STASH, stash_body(&cat, false, &[])),
         // ---- Kho đồ: hết ----
+        // ---- Sự kiện Noel ----
+        ("c2s", "Snow(info)", c2s::SNOW, snow_client::ask()),
+        ("c2s", "Snow(craft)", c2s::SNOW, snow_client::craft(823, 12)),
+        ("c2s", "Snow(free)", c2s::SNOW, snow_client::free()),
+        ("c2s", "Snow(buy)", c2s::SNOW, snow_client::buy(4)),
+        ("c2s", "Snow(build)", c2s::SNOW, snow_client::build(9)),
+        ("c2s", "Snow(claim)", c2s::SNOW, snow_client::claim(1, 2)),
+        ("s2c", "SnowInfo", s2c::SNOW_INFO, snow_sample(1, 2)),
+        (
+            "s2c",
+            "SnowInfo(cleanup)",
+            s2c::SNOW_INFO,
+            snow_sample(15 * 24, 0),
+        ),
+        ("s2c", "SnowInfo(off)", s2c::SNOW_INFO, snow_off_body()),
+        // ---- Sự kiện Noel: hết ----
         // ---- 14: Sổ danh hiệu ----
         ("c2s", "Titles", c2s::TITLES, Vec::new()),
         (
@@ -2951,6 +2969,85 @@ fn lucky_milestones_sample(cat: &Catalog, on: bool) -> Vec<u8> {
         ..Default::default()
     };
     lucky_milestones_body(cat, &event_view(&r, &w, start + 3_600_000))
+}
+
+/// Sự kiện Noel mẫu: đợt 14 ngày cộng 3 ngày thu dọn, `hours` giờ sau lúc bắt đầu. Đã mở 120 hộp (mốc 50 đã nhận, mốc 100 nhận
+/// được, mốc 200 chưa đủ), đã đắp 7 (mốc 5 nhận được), đã nhận Hoa Tuyết hôm nay và mua 4 bông. Luật đặt riêng ở đây: chủ game
+/// đổi số trong `world.toml` thì vector giữ nguyên.
+fn snow_sample(hours: u64, tab: u8) -> Vec<u8> {
+    use game_core::data::NpcDef;
+    use game_core::lucky::{Milestone, MilestoneItem};
+    use game_core::snow::{Material, Recipe, SnowRules, TokenRule};
+    let cat = Catalog::builtin();
+    let start = 1_797_872_400_000u64;
+    let gift = |item, qty, locked| MilestoneItem { item, qty, locked };
+    let mile = |id, need, items| Milestone { id, need, items };
+    let mat = |item, qty| Material { item, qty };
+    let r = SnowRules {
+        name: "Sự kiện Noel".into(),
+        enabled: true,
+        event_start: start,
+        event_end: start + 14 * 86_400_000,
+        cleanup_days: 3,
+        snow_item: 822,
+        npc: NpcDef {
+            id: 900,
+            name: "Cây Thông Noel".into(),
+            map: 1,
+            x: 1040,
+            y: 672,
+            ..cat.snow_event.npc.clone()
+        },
+        token: TokenRule {
+            item: 821,
+            free: 5,
+            price: 1,
+            currency: 2,
+            buy_per_day: 12,
+            ..cat.snow_event.token.clone()
+        },
+        recipes: vec![
+            Recipe {
+                item: 823,
+                fee: 10_000,
+                currency: 1,
+                snow_percent: 5.0,
+                materials: vec![mat(819, 1), mat(818, 1), mat(817, 1)],
+                gifts: Vec::new(),
+            },
+            Recipe {
+                item: 824,
+                fee: 0,
+                currency: 1,
+                snow_percent: 20.0,
+                materials: vec![mat(820, 2), mat(821, 1)],
+                gifts: Vec::new(),
+            },
+        ],
+        box_milestones: vec![
+            mile(1, 50, vec![gift(41, 100_000, true)]),
+            mile(2, 100, vec![gift(744, 1, true), gift(39, 5, true)]),
+            mile(3, 200, vec![gift(417, 5, false)]),
+        ],
+        build_milestones: vec![
+            mile(1, 5, vec![gift(39, 3, true)]),
+            mile(2, 15, vec![gift(746, 1, true)]),
+        ],
+        mob_gap: 3,
+        ..SnowRules::default()
+    };
+    let now = start + hours * 3_600_000;
+    let s = game_core::model::Snow {
+        event: r.event_key(),
+        boxes: 120,
+        built: 7,
+        box_claimed: vec![1],
+        day: Some(game_core::welfare::day_of(now)),
+        free_taken: true,
+        bought: 4,
+        ..Default::default()
+    };
+    snow_info_body(&cat, &r, &s, now, tab)
 }
 
 /// Mốc tiêu Ken mẫu: đợt 7 ngày, `hours` giờ sau lúc bắt đầu (âm: sắp mở). Đang diễn ra thì đã tiêu 130 Ken: mốc 40 (Xu khóa

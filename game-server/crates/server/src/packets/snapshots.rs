@@ -1069,6 +1069,42 @@ fn lucky_packets() {
 }
 
 #[test]
+fn snow_packets() {
+    use super::snow::client::{build, buy, claim, craft, snow_info};
+    use super::snow::{info_body, off_body};
+    use game_core::model::Snow;
+    let cat = Catalog::builtin();
+    let day = 86_400_000u64;
+    let mut r = cat.snow_event.clone();
+    r.enabled = true;
+    (r.event_start, r.event_end) = (day, 15 * day);
+    let s = Snow {
+        event: day,
+        boxes: 60,
+        built: 5,
+        build_claimed: vec![1],
+        ..Snow::default()
+    };
+    let body = info_body(&cat, &r, &s, 2 * day, 2);
+    let i = snow_info(&body).unwrap();
+    assert_eq!((i.state, i.tab, i.end), (1, 2, 15 * day));
+    assert_eq!((i.npc.0, i.npc.1.as_str()), (900, "Cây Thông Noel"));
+    assert_eq!(i.mob_gap, 3);
+    assert_eq!((i.boxes, i.built), (60, 5));
+    assert_eq!((i.box_rows[0].status, i.build_rows[0].status), (1, 2));
+    // Những ngày thu dọn: NPC vẫn đứng, gói đổi trạng thái.
+    let end = info_body(&cat, &r, &s, 15 * day, 0);
+    assert_eq!(snow_info(&end).unwrap().state, 2);
+    assert_eq!(off_body(), [0]);
+    assert_eq!(snow_info(&off_body()).unwrap().state, 0);
+    assert!(snow_info(&body[..body.len() - 1]).is_none(), "gói cụt");
+    assert_eq!(craft(823, 2), [1, 0, 0, 3, 55, 0, 2]);
+    assert_eq!(buy(3), [3, 0, 3]);
+    assert_eq!(build(4), [4, 0, 4]);
+    assert_eq!(claim(1, 0), [5, 1, 0, 0, 0, 0]);
+}
+
+#[test]
 fn spend_packets() {
     use super::spend::client::{spend_claim, spend_info, SpendRow};
     use super::spend::{info_body, off_body};

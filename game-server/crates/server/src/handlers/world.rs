@@ -22,6 +22,9 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             };
             // Nói chuyện lại thì bỏ menu cũ (như `c2s/13` của game gốc đặt về menu gốc).
             conn.npc_menu = None;
+            if super::snow::is_npc(shared, npc) {
+                return super::snow::talk(w, shared, conn, peer).await;
+            }
             if let Some((p, out)) = act(w, shared, conn, peer, |cat, p, out| {
                 quests::talk(cat, p, npc, out)
             })
@@ -218,6 +221,9 @@ async fn choose<W: AsyncWrite + Unpin>(
     let Some(open) = conn.npc_menu.clone().filter(|o| o.npc == npc) else {
         return send(w, s2c::NPC_CLOSE, &[]).await;
     };
+    if super::snow::is_npc(shared, npc) {
+        return super::snow::choose(w, shared, conn, peer, open, row).await;
+    }
     let Some(pos) = conn.pos else {
         return fail_with(w, &CommonError::NotInGame).await;
     };

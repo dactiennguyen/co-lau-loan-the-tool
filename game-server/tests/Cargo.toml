@@ -77,6 +77,10 @@ name = "open_tcp"
 path = "open_tcp.rs"
 
 [[test]]
+name = "snow_tcp"
+path = "snow_tcp.rs"
+
+[[test]]
 name = "spend_tcp"
 path = "spend_tcp.rs"
 

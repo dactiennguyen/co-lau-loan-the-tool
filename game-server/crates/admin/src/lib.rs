@@ -34,6 +34,7 @@ mod pvp;
 mod restore;
 mod server_events;
 mod shops;
+mod snow_stats;
 mod social;
 mod spend_stats;
 mod verify;
@@ -350,6 +351,7 @@ fn api_parts(admin: &Admin) -> (Router<Admin>, utoipa::openapi::OpenApi) {
         .routes(routes!(gift_batches::export))
         .routes(routes!(gold_bar::history))
         .routes(routes!(spend_stats::stats))
+        .routes(routes!(snow_stats::stats))
         .routes(routes!(social::skills))
         .routes(routes!(social::reports))
         .routes(routes!(actions::kick))

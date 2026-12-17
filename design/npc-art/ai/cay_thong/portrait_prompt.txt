@@ -1,0 +1,18 @@
+Use the image generation tool in EDIT mode on portrait_in.png (in the current directory) and save the result as portrait_out.png in the current directory (copy the generated file there without resizing or cropping it). Landscape 3:2 picture.
+
+portrait_in.png, on a flat magenta #FF00FF background: at the left a snowy Christmas tree with a small snowman (a non-player character of a 2D mobile game); in the middle the dialogue portrait of another character, a bust cut off flat at the bottom edge, as reference for framing and size only. The right part is empty. Keep the two pictures as they are.
+
+Draw in the empty right part the dialogue portrait of the tree and its snowman: a close-up with the SAME snowman's head and shoulders large in front at the lower centre (red Santa hat with white fur, coal eyes, smile, carrot nose, red scarf, friendly look at the viewer), and behind him the TOP of the same tree: two snowy green tiers, the big gold star above the hat, one gold bell at the left and one red ball at the right. One compact group, about 440 px wide and 500 px high, cut off perfectly flat and straight at the bottom, the bottom edge on the same line as the reference bust. The star and the hat do not overlap.
+
+STYLE: bright, clean casual mobile-RPG card art. One bold, smooth, even outline around every shape (a dark shade of the
+fill colour such as deep crimson, dark violet or dark bronze — never pure black), thinner inner lines. A clean, simple
+silhouette, perfectly symmetric where the object is symmetric, with the richness INSIDE the big shapes: layered parts
+(three layers, dark inner to bright outer), gold filigree running along the main bones/edges and splitting into thin
+scrolls, and an inner pattern (stars and nebula, membrane veins, cloud swirls) contained inside each shape. One rich,
+highly saturated main colour per item plus polished gold trim and a gold ornament; smooth gradients inside every shape
+(darker at the root, brighter toward the tips), one soft highlight per big shape, light from the top-left. A few
+deliberate four-point sparkles are allowed. NO grain, NO noise, NO texture, NO blur, NO specks, NO jagged or lumpy
+lines, NO painterly strokes, NO clutter sticking out of the silhouette. Original design, themed on ancient Vietnamese
+myth (lotus, phoenix, dragon, clouds, bronze drum patterns, jade, flame, ice).
+
+THESE POINTS WIN OVER STYLE: no myth motifs, no filigree, no scrolls, no sparkles; the same colours, outline colour and line weight as the tree at the left; the snow is truly white with soft blue-grey shadow; few big shapes, it is shown about 220 px wide; no text, no frame, no shadow. Flat magenta #FF00FF everywhere else.

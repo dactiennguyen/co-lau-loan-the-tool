@@ -24,6 +24,7 @@ mod metrics;
 mod player;
 mod ranking;
 mod restore;
+mod snow;
 mod social;
 mod spend;
 mod stats;

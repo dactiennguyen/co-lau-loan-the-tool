@@ -5,6 +5,7 @@ using Games.Core.AutoFarm;
 using Games.Core.Common;
 using Games.Core.Craft;
 using Games.Core.Map;
+using Games.Core.Snow;
 using Games.Core.Text;
 using Games.UI.Specs;
 using UnityEngine;
@@ -415,6 +416,9 @@ namespace Games.UI.Screens
                 case "bachho": _windows.BachHo(); return true;
                 case "donate": _windows.Donate(); return true;
                 case "stash": _windows.Stash(); return true;
+                case "snow-craft": _windows.Snow(SnowTab.Craft); return true;
+                case "snow-boxes": _windows.Snow(SnowTab.Boxes); return true;
+                case "snow-build": _windows.Snow(SnowTab.Build); return true;
                 case "chat": _chat.Open(); return true;
                 case "todo": _windows.Todo(L.T("hud.todo.titles")); return true;
                 case "nap": _windows.TopUp(); return true;
@@ -453,11 +457,16 @@ namespace Games.UI.Screens
             _windows.RefreshCraft();
             _windows.RefreshTitles();
             _windows.RefreshStash();
+            _windows.RefreshSnow();
             AppearanceChanged?.Invoke();
         }
 
         /// <summary>Mỗi khung hình: vẽ lại cửa sổ đã hoãn ở <see cref="ServerUpdated"/> khi popup vừa đóng.</summary>
-        public void RetryWindows() => _windows.RetrySelf();
+        public void RetryWindows()
+        {
+            _windows.RetrySelf();
+            _windows.RetrySnow();
+        }
 
         public void ShowPickup(Games.Core.Items.ItemStack it, Action pick) => _windows.Pickup(it, pick);
 

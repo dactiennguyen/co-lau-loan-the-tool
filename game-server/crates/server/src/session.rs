@@ -219,6 +219,7 @@ pub(crate) struct Conn {
     pub(crate) rng: Option<game_core::rng::Rng>,
     pub(crate) welfare: crate::handlers::welfare::Watch,
     pub(crate) spend: crate::handlers::spend::Watch,
+    pub(crate) snow: crate::handlers::snow::Watch,
     /// Hạn x2 EXP client đang đếm (`handlers::effects`).
     pub(crate) effects: crate::handlers::effects::Watch,
     /// Hạn sớm nhất trong Sổ danh hiệu (`handlers::titles`): tới hạn thì báo hết hạn ngay.
@@ -433,6 +434,7 @@ pub(crate) async fn leave_game(shared: &Shared, conn: &mut Conn, peer: SocketAdd
     }
     crate::handlers::welfare::leave(shared, conn, peer).await;
     conn.spend = Default::default();
+    conn.snow = Default::default();
     conn.effects = Default::default();
     conn.titles = Default::default();
     crate::handlers::auto::leave(shared, conn, peer).await;
@@ -523,8 +525,8 @@ where
     let held = conn.held.take();
     let mut now_held = None;
     let mut from_level = 0;
-    // Thư quà đợt cũ mà `spend::count` vừa trả: báo ngay, như lần quét `tasks::spend`.
-    let mut spend_mails: Vec<String> = Vec::new();
+    // Thư quà đợt cũ mà `spend::count` vừa trả, thư của Sự kiện Noel: báo ngay, như lần quét `tasks::spend`.
+    let mut event_mails: Vec<String> = Vec::new();
     let r = shared
         .store
         .update_player(
@@ -560,8 +562,15 @@ where
                         spent,
                         crate::text::translate(),
                     );
-                    let paid = p.outbox.iter().skip(queued);
-                    spend_mails = paid.filter_map(|q| q.mail.key.clone()).collect();
+                    let snow = |key: &str| key.starts_with(game_core::snow::MAIL_PREFIX);
+                    event_mails = p
+                        .outbox
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, q)| Some((i, q.mail.key.clone()?)))
+                        .filter(|(i, key)| *i >= queued || snow(key))
+                        .map(|(_, key)| key)
+                        .collect();
                     let end = Holdings::of_player(p);
                     deltas.extend(history::diff(&start, &end));
                     // Lên cấp giữa bước "Đạt cấp N": quái gợi ý có thể đổi, gửi lại đích (docs/rules/quests.md#bước-đạt-cấp).
@@ -609,7 +618,8 @@ where
     presence::update(shared, conn, Some(c.level), Some(look), Some(hp));
     crate::handlers::welfare::seen(shared, conn, &p);
     crate::handlers::spend::seen(conn, &p);
-    crate::tasks::spend::notify(shared, id, &spend_mails).await;
+    crate::handlers::snow::seen(conn, &p);
+    crate::tasks::spend::notify(shared, id, &event_mails).await;
     crate::handlers::effects::seen(conn, &p.character, common::time::now_ms());
     crate::handlers::titles::seen(conn, &p);
     if let Some(e) = refused {

@@ -188,6 +188,11 @@ pub mod c2s {
     /// u16 số lượng`; 2 lấy ra `u8 ô kho, u32 mã món, u16 số lượng`; 3 sắp xếp. Trả Stash (kể cả khi từ chối, sau Notice).
     /// Client chỉ gửi khi cửa sổ đang mở (đã nhận Stash), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
     pub const STASH: u16 = 280;
+    /// Sự kiện Noel (`docs/rules/snow.md#gói`) [project đặt]: `u8 việc`; 0 hỏi lại; 1 chế hộp `u32 mã hộp, u16 số`; 2 nhận Hoa
+    /// Tuyết của ngày; 3 mua Hoa Tuyết `u16 số`; 4 đắp Người Tuyết `u16 số khối`; 5 nhận quà mốc `u8 bảng (0 hộp đã mở, 1 khối
+    /// đã đắp), u32 mã mốc` (0: mọi mốc nhận được). Luôn trả SnowInfo. Client chỉ gửi khi cửa sổ đang mở (đã nhận SnowInfo),
+    /// nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
+    pub const SNOW: u16 = 290;
 }
 
 pub mod s2c {
@@ -420,4 +425,9 @@ pub mod s2c {
     /// n × {u8 ô, bản ghi món như Bag, u32 độ bền, u32 độ bền tối đa, u8 trạng thái hạn (như Costume; 3 vĩnh viễn), u64 số}`.
     /// Gói thêm, client cũ bỏ qua: không tăng giao thức.
     pub const STASH: u16 = 280;
+    /// Sự kiện Noel (`docs/rules/snow.md#gói`) [project đặt]: `u8 trạng thái (0 tắt: hết gói, 1 đang diễn ra, 2 ngày thu dọn), u8
+    /// thẻ cần mở (0 chỉ cập nhật)`, tên, giờ, NPC của sự kiện, Hoa Tuyết, công thức, Khối Tuyết, hai bảng mốc
+    /// (`server/src/packets/snow.rs`). Gửi lúc vào game khi sự kiện đang mở và mỗi khi đổi; client tự thêm, bỏ NPC theo gói này.
+    /// Client cũ không đăng ký nên bỏ qua (không thấy NPC).
+    pub const SNOW_INFO: u16 = 290;
 }

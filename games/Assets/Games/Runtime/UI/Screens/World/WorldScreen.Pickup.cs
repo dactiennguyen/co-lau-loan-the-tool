@@ -4,6 +4,7 @@ using Games.Core.AutoFarm;
 using Games.Core.Character;
 using Games.Core.Items;
 using Games.Core.Map;
+using Games.Core.Snow;
 using UnityEngine;
 using FarmLoop = Games.Core.AutoFarm.AutoFarmSpec.Loop;
 
@@ -82,9 +83,11 @@ namespace Games.UI.Screens
             return false;
         }
 
-        /// <summary>Loại đang tích, và với trang bị thì cả phẩm chất và giới (đồ nam, đồ nữ) đang tích.</summary>
+        /// <summary>Loại đang tích, và với trang bị thì cả phẩm chất và giới (đồ nam, đồ nữ) đang tích. Nguyên liệu của sự kiện đang mở
+        /// thì luôn nhặt (<see cref="SnowBoard.Collects"/>).</summary>
         bool Wanted(GroundDrop d, AutoState auto)
         {
+            if (SnowBoard.Collects(Host.SnowNow, ServerItemIds.ServerItemId(d.ItemId))) return true;
             if (!AutoPickKinds.Allows(auto.PickKinds, d.ItemId)) return false;
             ItemDef item = ItemArt.Catalog.Get(d.ItemId);
             return AutoPickGear.AllowsGender(auto.PickGenders, item) && AutoPickGear.AllowsQuality(auto.PickQualities, item, Host.DropQuality(d));

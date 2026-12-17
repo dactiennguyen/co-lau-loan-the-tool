@@ -77,6 +77,7 @@ export const MENU_TONES: Record<string, string> = {
   world: '#34D399',
   economy: '#FBBF24',
   rewards: '#F472B6',
+  seasons: '#4ADE80',
   events: '#F87171',
   logs: '#22D3EE',
   system: '#818CF8',

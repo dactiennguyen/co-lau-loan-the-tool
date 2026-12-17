@@ -52,7 +52,8 @@ namespace Games.Core.Spend
             return L.F("spend.text.ends", ("time", LuckyBoard.VnTime(Long(e.EndMs))), ("left", Left(left)));
         }
 
-        static string Left(long ms)
+        /// <summary>"5 ngày", "3 giờ", "12 phút".</summary>
+        public static string Left(long ms)
         {
             if (ms >= DayMs) return L.F("spend.text.left_days", ("n", ms / DayMs));
             if (ms >= HourMs) return L.F("spend.text.left_hours", ("n", ms / HourMs));

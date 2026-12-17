@@ -1,0 +1,18 @@
+{
+ "family": "vatpham",
+ "key": "magenta",
+ "cells": [
+  {
+   "name": "Khăn Choàng A",
+   "desc": "a thick knitted winter scarf alone, tied in a round loop as if around an invisible neck, with one knot in front and two broad ends hanging down, wide stripes of leaf green #3E8E3A and clean white, short thick white fringe at both ends"
+  },
+  {
+   "name": "Hộp Quà Tuyết Đỏ",
+   "desc": "a closed gift box in three-quarter view from the front left: full-red square box with a slightly wider red lid, a broad white ribbon crossing over it, a simple big white bow with two loops on the lid, a thin cap of white snow lying on the left half of the lid with two soft drips over the edge"
+  },
+  {
+   "name": "Hộp Quà Tuyết Xanh",
+   "desc": "the same gift box as picture 1, same shape, same size, same angle, but the box and lid are deep steel blue #2F62AE, the broad ribbon and the bow are warm gold, a bigger bow, the same cap of white snow on the lid, and one small gold bell hanging at the knot of the bow"
+  }
+ ]
+}

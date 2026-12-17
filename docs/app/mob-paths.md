@@ -94,6 +94,10 @@ từ code đã đọc ở [map-entities](map-entities.md#quái-sqkf-sqkg) (đị
   quái cùng **đường** với boss đang hiện mà trùng tốc độ thì đổi sang mức khác trong 3 / 4 / 6 (hai boss một đường cũng khác nhau); boss giữ
   tốc độ đã bốc. Chạy sau mỗi gói Mobs, lúc dựng bản đồ Offline và khi hết trận (con đang đánh có tốc độ 0 nên bỏ qua lúc đó). Hai con vẫn đi
   ngang qua nhau; lúc chồng nhau thì nút chém lấy con đang chọn ([chọn con nào](events/06-map-mobs.md#tấn-công-nút-chém-trên-bản-đồ-game-112)).
+- <a id="chừa-chỗ-cho-npc-sự-kiện"></a>**Chừa chỗ cho NPC sự kiện** (17/12, khác game gốc). Quái đi hết đường của nó, nên NPC sự kiện đặt trên
+  đường quái sẽ bị che (M1: hai Gà Điên đi cột 8–21, Cây Thông Noel ở cột 15–16). SnowInfo gửi số ô `mob_gap` (admin sửa ở trang Noel):
+  `MobLanes.Shut` chặn các ô cách chân NPC chừng đó mỗi bên, chỉ trên hàng NPC đứng và chỉ khi sự kiện mở; con đang ở trong khoảng đó thì
+  `MobWalker.StepAside` dời ra mép gần hơn. Đầu đường còn dưới 2 ô thì chặn luôn; hai bên đều dưới 2 ô thì không chặn gì.
 
 **Server** (03/12): quái của server không có vị trí sống (client tự cho đi, tốc độ và hướng bốc ở client), nên thách đấu so chỗ đứng với
 cả **đường** ở trên (dãy ô 0/2 của lớp 3 trên hàng sinh, `MapLayout::mob_lane`), không với điểm sinh:

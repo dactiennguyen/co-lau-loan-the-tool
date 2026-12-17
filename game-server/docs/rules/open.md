@@ -86,6 +86,8 @@ Cách suy cho trứng, theo khuôn hai trứng đã đo:
 | Rương Thiên Dực (747) | 0 | | 1 cánh: Cánh Phượng Hoàng (734), Cánh Thanh Long (735), Cánh Tinh Hà (736), mỗi loại 1/3 |
 | Rương Cải Trang (802) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 7 ngày 60%, 30 ngày 30%, vĩnh viễn 10% ([Rương cải trang](#rương-cải-trang)) |
 | Rương Thiên Diện (803) | 0 | | 1 bộ cải trang (799, 800, 801 ngang nhau): dùng 30 ngày 50%, 90 ngày 30%, vĩnh viễn 20% |
+| Hộp Quà Tuyết Đỏ (823) | 0 | | [Sự kiện Noel](snow.md#hộp-quà), bảng ở `[snow_event]`, không ở `[[open]]` (project đặt): Xu khóa 35%, Đá cấp 5–7 36%, Hoàn Linh Dược, Kim Đan Dược 17%, Vé may mắn, Kim Thạch, Huyết Thạch, Rương Thú Cưng 0,8%, Rương Cải Trang 0,2%. Mở xong còn bốc riêng Khối Tuyết |
+| Hộp Quà Tuyết Xanh (824) | 0 | | như trên, quà cao hơn một bậc |
 
 Trang bị cấp 101 của bảo rương: nón 84, 87, 90, 93 (nam), 138, 141, 144 (nữ); áo 183, 186, 189, 192 (nam), 240, 243 (nữ); vũ khí 282, 288, 294, 297, 300, 303; nhẫn 381, 384, 387, 390; giày 692–695 (nam), 697, 698 (nữ); dây chuyền 712–715. Bỏ món "❓ Chưa điều tra" (135, 234, 237, 696, 699), cánh (chế tạo) và nhẫn Luyện Ngục 408. Nam có 26 món, nữ 21 món để bốc.
 

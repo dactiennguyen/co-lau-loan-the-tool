@@ -20,6 +20,8 @@ namespace Games.Core.Map
             public const int HitboxTrim = 18;
             public const int RowLift = 7;
             public const int SpeedMin = 2, SpeedMax = 4;
+            /// <summary>Đường ngắn hơn chừng này ô thì quái (hộp rộng tới hơn một ô) không đi qua lại được.</summary>
+            public const int MinRun = 2;
         }
 
         // docs/app/map-entities.md#quái-sqkf-sqkg

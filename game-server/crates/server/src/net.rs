@@ -22,6 +22,7 @@ pub async fn serve(listener: TcpListener, shared: Shared) -> std::io::Result<()>
     tokio::spawn(crate::tasks::ground::run(shared.clone()));
     tokio::spawn(crate::tasks::market::run(shared.clone()));
     tokio::spawn(crate::tasks::spend::run(shared.clone()));
+    tokio::spawn(crate::tasks::snow::run(shared.clone()));
     tokio::spawn(crate::tasks::events::run(shared.clone()));
     tokio::spawn(crate::tasks::announce::run(shared.clone()));
     tokio::spawn(crate::tasks::alerts::run(shared.clone()));

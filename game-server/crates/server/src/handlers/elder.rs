@@ -205,9 +205,9 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
                 return send(w, s2c::NPC_CLOSE, &[]).await;
             };
             conn.npc_menu = None;
-            let today = (shared.today)();
+            let (today, now) = ((shared.today)(), (shared.clock)());
             let r = act(w, shared, conn, peer, |cat, p, out| {
-                daily::act(cat, p, npc, action, today, out)
+                super::daily::act_with_events(cat, p, npc, action, today, now, out)
             })
             .await?;
             if let Some((p, out)) = r {
@@ -219,6 +219,8 @@ pub(crate) async fn choose<W: AsyncWrite + Unpin>(
             }
             Ok(())
         }
+        // NPC của Sự kiện Noel đi đường riêng (`handlers::snow::choose`).
+        Dynamic::Snow => send(w, s2c::NPC_CLOSE, &[]).await,
         Dynamic::Activity { items } => match activity::row(items.len(), row) {
             Some(activity::Row::Exchange) => {
                 conn.npc_menu = None;

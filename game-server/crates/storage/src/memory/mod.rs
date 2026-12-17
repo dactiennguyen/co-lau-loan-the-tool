@@ -20,6 +20,7 @@ mod market;
 mod metrics;
 mod ranking;
 mod restore;
+mod snow;
 mod social;
 mod spend;
 mod stats;

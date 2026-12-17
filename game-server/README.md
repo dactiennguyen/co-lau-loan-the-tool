@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260–264, 270, 280) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260–264, 270, 280, 290) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -423,6 +423,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 264 | EmailVerifyCode | `str mã`. Đúng thì đăng nhập lại là vào được |
 | 270 | SpendClaim | `u32 mã mốc` (0 mọi mốc nhận được): nhận quà Mốc tiêu Ken; trả Notice, CharacterInfo / BagSlots khi có quà, rồi SpendInfo. Client chỉ gửi khi đang có đợt. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
 | 280 | Stash | `u8 việc`: 1 cất vào `u8 ô túi, u32 mã món, u16 số lượng`; 2 lấy ra `u8 ô kho, u32 mã món, u16 số lượng`; 3 sắp xếp (như `c2s/1294` của 1.2.1). Trả Stash, kể cả khi từ chối. Xem [Kho đồ](docs/rules/stash.md) |
+| 290 | Snow | `u8 việc`: 0 hỏi lại, 1 chế hộp `u32 mã, u16 số`, 2 nhận Hoa Tuyết phát, 3 mua `u16 số`, 4 đắp Người Tuyết `u16 số`, 5 nhận quà mốc `u8 bảng, u32 mã mốc`. Luôn trả SnowInfo. Client chỉ gửi khi đang có sự kiện. Xem [Sự kiện Noel](docs/rules/snow.md#gói) |
 
 ### Server → Client
 
@@ -542,6 +543,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 264 | EmailVerifyResult | `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại` |
 | 270 | SpendInfo | `u8 trạng thái` (0: hết gói), giờ của đợt, Ken đã tiêu, ghi chú, các mốc và quà: gửi lúc vào game khi có đợt và mỗi khi đổi. Client cũ bỏ qua; không đổi giao thức. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
 | 280 | Stash | `u8 mở, u8 sức chứa, u8 n, n × {u8 ô, bản ghi món như Bag, u32 độ bền, u32 độ bền tối đa, u8 trạng thái hạn, u64 số}`: sau dòng "Kho đồ" của NPC (mở = 1) và sau mỗi gói Stash. Xem [Kho đồ](docs/rules/stash.md#gói) |
+| 290 | SnowInfo | `u8 trạng thái` (0: hết gói), thẻ cần mở, giờ, NPC, Hoa Tuyết, công thức, hai bảng mốc: gửi lúc vào game khi có sự kiện, mỗi khi đổi, và sau mỗi gói Snow. Client cũ bỏ qua; không đổi giao thức. Xem [Sự kiện Noel](docs/rules/snow.md#gói) |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
@@ -595,6 +597,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Đập trứng, mở rương: phí, bảng quà đo | [open.md](docs/rules/open.md) |
 | Lật hình may mắn: Vé may mắn, lưới 9 ô, Lật x10, bảng quà project chốt, thưởng mốc lượt lật trong đợt (thư Hệ Thống) | [lucky.md](docs/rules/lucky.md) |
 | Mốc tiêu Ken: đợt có giờ, đếm Ken tiêu, nhận quà mốc, hết đợt gửi thư | [spend.md](docs/rules/spend.md) |
+| Sự kiện Noel: nhặt nguyên liệu, chế hộp quà ở Cây Thông Noel, mở hộp, đắp Người Tuyết, quà mốc; mọi số sửa trong admin | [snow.md](docs/rules/snow.md) |
 | Đấu Trường (M29, NPC 168–170) và Khiêu chiến: lời mời, hết hạn, chờ mời lại, trận người đánh người, thắng thua | [arena.md](docs/rules/arena.md) |
 | Điểm năng động của Hương Lão: điểm tuần, Đổi Xu một lần mỗi tuần, 500 suất; Đổi vật phẩm trừ điểm (project đặt 12/12) | [activity.md](docs/rules/activity.md) |
 | Thanh vàng: thỏi vàng của trận thắng quái cộng điểm, thanh đầy tự đổi thưởng (lần đầu của tài khoản trong tuần hay tháng, rồi các lần sau), lịch sử cho quản trị | [gold-bar.md](docs/rules/gold-bar.md) |

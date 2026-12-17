@@ -26,6 +26,7 @@ pub(crate) mod players;
 pub(crate) mod quests;
 pub(crate) mod ranking;
 pub(crate) mod smith;
+pub(crate) mod snow;
 pub(crate) mod social;
 pub(crate) mod spend;
 pub(crate) mod stash;

@@ -274,7 +274,49 @@ namespace Games.UI.Screens
                 DestroyNode(_mobs[i].Node.gameObject);
                 _mobs.RemoveAt(i);
             }
+            StepAside();
             SplitFromBosses();
+        }
+
+        NpcView _eventNpc;
+
+        /// <summary>NPC do sự kiện đặt ra trên bản đồ này (không nằm trong gói Map); <paramref name="place"/> null thì bỏ. Gọi lại với cùng
+        /// chỗ thì không làm gì.</summary>
+        /// <param name="mobGap">quái cùng nền đất không vào gần NPC hơn số ô này mỗi bên; 0 là quái đi như thường.</param>
+        /// <returns>NPC vừa bỏ khỏi bản đồ, null khi không bỏ ai.</returns>
+        public NpcView SetEventNpc(MapPlace place, int mobGap = 0)
+        {
+            KeepMobsAway(place, mobGap);
+            MapPlace now = _eventNpc?.Place;
+            if (now == null ? place == null : place != null && now.id == place.id && now.x == place.x && now.y == place.y && now.name == place.name) return null;
+            NpcView gone = _eventNpc;
+            if (gone != null)
+            {
+                _npcs.Remove(gone);
+                DestroyNode(gone.Node.gameObject);
+            }
+            _eventNpc = place != null ? new NpcView(this, place) : null;
+            if (_eventNpc != null) _npcs.Add(_eventNpc);
+            return gone;
+        }
+
+        void KeepMobsAway(MapPlace place, int gap)
+        {
+            if (_lanes == null) return;
+            if (place == null || gap <= 0) _lanes.Reopen();
+            else
+            {
+                float x = place.x * MapSpec.ClientPerServer / MapSpec.ClientTile;
+                int row = Mathf.FloorToInt(place.y * MapSpec.ClientPerServer / MapSpec.ClientTile) - 1;
+                _lanes.Shut(row, Mathf.FloorToInt(x - gap), Mathf.CeilToInt(x + gap) - 1);
+            }
+            StepAside();
+        }
+
+        /// <summary>Quái đang đứng trong khoảng trống quanh NPC sự kiện thì dời ra mép gần nhất.</summary>
+        void StepAside()
+        {
+            foreach (MobView m in _mobs) m.Walker.StepAside(_lanes);
         }
 
         static void DestroyNode(GameObject node)
@@ -401,6 +443,7 @@ namespace Games.UI.Screens
             public readonly int Left, Top, CenterX;
             /// <summary>C × D của <c>sqkv</c>: hộp khung ÷ 2 (mũi tên nhiệm vụ đọc <c>m()</c>, <c>n()</c>).</summary>
             public readonly int Width, Height;
+            public readonly RectTransform Node;
 
             public NpcView(MapEntityLayer layer, MapPlace p)
             {
@@ -415,7 +458,7 @@ namespace Games.UI.Screens
                 Width = boxW / MapEntitySpec.Npc.SheetDivisor;
                 Height = boxH / MapEntitySpec.Npc.SheetDivisor;
 
-                RectTransform node = UiKit.Node("Npc " + p.id, layer._root);
+                RectTransform node = Node = UiKit.Node("Npc " + p.id, layer._root);
                 node.anchorMin = node.anchorMax = node.pivot = new Vector2(0, 1);
                 node.sizeDelta = Vector2.zero;
                 if (fx != null)

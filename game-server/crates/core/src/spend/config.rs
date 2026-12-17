@@ -276,8 +276,12 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
         out.push(format!("spend_event: milestone_seq tối đa {ID_MAX}"));
     }
     rows_problems(cat, "spend_event", &r.milestones, MONEY_MAX, out);
-    // Quà một mốc trao cả hoặc không gì: cần nhiều ô hơn cả túi thì không bao giờ nhận được.
-    for m in &r.milestones {
+    too_big(cat, "spend_event", &r.milestones, out);
+}
+
+/// Quà một mốc trao cả hoặc không gì: cần nhiều ô hơn cả túi thì không bao giờ nhận được. `key`: mục cấu hình của bảng mốc.
+pub(crate) fn too_big(cat: &Catalog, key: &str, rows: &[Milestone], out: &mut Vec<String>) {
+    for m in rows {
         let slots: u32 = m
             .items
             .iter()
@@ -286,7 +290,7 @@ pub fn problems(cat: &Catalog, out: &mut Vec<String>) {
             .fold(0, u32::saturating_add);
         if slots > BAG_CAPACITY as u32 {
             out.push(format!(
-                "spend_event: mốc {}: quà cần {slots} ô, túi chỉ có {BAG_CAPACITY} ô",
+                "{key}: mốc {}: quà cần {slots} ô, túi chỉ có {BAG_CAPACITY} ô",
                 m.id
             ));
         }

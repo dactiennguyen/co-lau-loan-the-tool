@@ -836,7 +836,7 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
     // Ải Tiễu phỉ: không rơi đồ, không Xu khóa [Đo gói DP1]; quái thủ thành cũng vậy [project đặt].
     let rolled =
         won && !in_raid && game_core::ground::drops_allowed(&cat, spawn, &mob, battle.player.level);
-    let drops = if rolled {
+    let mut drops = if rolled {
         // Giữ châu: dòng bốc đá rơi ít nhất % của châu (docs/rules/clan.md#12-châu).
         let stone = super::clan::siege::perks(shared, id).stone_percent;
         game_core::ground::roll_stones(&cat, &mob, &mut battle.rng, rates, stone)
@@ -844,6 +844,9 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
         Vec::new()
     };
     let extra_wear = battle.roll_wear(&cat.battle);
+    // Món của Sự kiện Noel: bốc riêng ngoài bảng rơi, đếm vào nhân vật (docs/rules/snow.md#đồ-rơi).
+    let mut event_rng = rolled.then(|| Rng::new(battle.rng.next_u64()));
+    let mut event_drop = None;
     let mut rewards = Rewards::default();
     // Luyện binh của sứ quân: +% EXP trận thắng quái, nhân cùng hệ số sự kiện (docs/rules/clan.md#binh-pháp).
     let drill = super::clan::bonus(shared, id, game_core::clan::TacticEffect::MobExp);
@@ -875,9 +878,14 @@ pub(crate) async fn finish<W: AsyncWrite + Unpin>(
             out,
         );
         wear_after(cat, p, &extra_wear, out);
+        if let Some(rng) = event_rng.as_mut() {
+            let text = crate::text::translate();
+            event_drop = game_core::snow::roll_drop(cat, p, &mob, (shared.clock)(), rng, text);
+        }
         Ok(())
     })
     .await;
+    drops.extend(event_drop);
     let Some((mut p, mut out)) = done? else {
         return Ok(());
     };

@@ -140,6 +140,7 @@ Còn mở:
 | 106 Lái Buôn | "Ở chỗ ta có rất nhiều món đồ tốt." | Vũ khí → [Xu], [Xu khóa]; Dược phẩm; Cửa hàng [Ken] |
 | 161 Pháp sư | "Cậu muốn ta giúp việc gì." | Nâng cấp → [Thường], [Cẩn thận], Chuyển hoá trang bị; Luyện đá → [Xu khóa], [Xu]; Tách đá; Chế tạo → Chế tạo cánh, Chế tạo trang bị ("Cậu muốn chế tạo món gì?" → Nón, Áo, Vũ khí, Nhẫn, Giày, Dây chuyền), Chế Băng Kiếm, Đổi hệ trang bị, Ghép Nhẫn Luyện Ngục, Linh thú ("Cậu muốn ta giúp việc gì." → Khai Linh, Tẩy Linh, Phóng sinh) (theo CR1 03/12; [craft.md](craft.md), [smith.md](smith.md#linh-thú)) |
 | 104 Ngọc Nga | "Xin chào." | Chợ trời, Bán vật phẩm, Đang bán (J1); Kho đồ ([stash.md](stash.md), project đặt 17/12) |
+| 900 Cây Thông Noel | `snow_event.npc.text` | chữ lấy từ `snow_event.labels`; chỉ có mặt khi sự kiện mở, không nằm trong `[[npc]]` và gói Map ([snow.md](snow.md#npc)) |
 | NPC khác | "Xin chào" | OK |
 
 Cả bốn dòng của Hương Lão do server làm ([Dòng server tự làm](#dòng-server-tự-làm)). Các menu có lời thay đổi theo

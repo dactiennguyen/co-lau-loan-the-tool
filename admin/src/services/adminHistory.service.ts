@@ -135,6 +135,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   mail_send: 'Gửi thư',
   market: 'Chợ trời',
   stash: 'Kho đồ',
+  snow: 'Sự kiện Noel',
   quest: 'Nhiệm vụ',
   daily: 'Hằng ngày',
   welfare: 'Phúc lợi',

@@ -892,7 +892,8 @@ export type ConfigKey =
   | "item_groups"
   | "clan_core"
   | "pets"
-  | "spend_event";
+  | "spend_event"
+  | "snow_event";
 
 export interface ConfigInfo {
   key: ConfigKey;
@@ -1926,6 +1927,68 @@ export interface SpendStats {
   total: number;
   milestones: { id: number; need: number; reached: number; claimed: number }[];
   top: { characterId: number; name: string; total: number; claimed: number }[];
+}
+
+/** Đồ rơi thêm của Sự kiện Noel ở một loại bản đồ: `percent` % số trận thắng ra đúng một món, bốc theo `weight`. */
+export interface SnowDropRule {
+  percent: number;
+  /** Số món nhiều nhất mỗi nhân vật mỗi ngày. */
+  per_day: number;
+  items: { item: number; weight: number }[];
+}
+
+/** Một loại hộp chế ở NPC; quà khi mở nằm ở khoá `open`. */
+export interface SnowRecipe {
+  item: number;
+  fee: number;
+  currency: number;
+  /** % số lần mở ra thêm một Khối Tuyết. */
+  snow_percent: number;
+  materials: { item: number; qty: number }[];
+  /** Quà trong hộp, như `gifts` của Mở hộp. */
+  gifts: OpenGift[];
+}
+
+/**
+ * Sự kiện Noel (khoá `snow_event`, game-server/docs/rules/snow.md): mọi thứ của sự kiện. `event_id`, `box_seq`, `build_seq`, `closed`
+ * do server đặt khi lưu.
+ */
+export interface SnowRules {
+  name: string;
+  /** Tắt thì không có gì của sự kiện trong game, kể cả khi đang trong giờ. */
+  enabled: boolean;
+  event_start: number;
+  event_end: number;
+  /** Số ngày NPC ở lại sau `event_end` để người chơi dùng nốt đồ. */
+  cleanup_days: number;
+  event_id?: number;
+  box_seq: number;
+  build_seq: number;
+  /** Khối Tuyết. */
+  snow_item: number;
+  npc: NpcDef;
+  /** Quái cùng nền đất không vào gần NPC hơn số ô này mỗi bên; 0 là quái đi như thường. */
+  mob_gap: number;
+  labels: { craft: string; boxes: string; build: string; guide: string; guide_text: string };
+  map_drops: SnowDropRule;
+  ln_drops: SnowDropRule;
+  /** Hoa Tuyết. */
+  token: { item: number; free: number; per_quest: number; quests_per_day: number; price: number; currency: number; buy_per_day: number };
+  recipes: SnowRecipe[];
+  box_milestones: LuckyMilestone[];
+  build_milestones: LuckyMilestone[];
+  closed?: { event_id: number; name: string; box_milestones: LuckyMilestone[]; build_milestones: LuckyMilestone[] }[];
+}
+
+/** GET /snow/stats: đợt đang đặt giờ, không có thì đợt đóng gần nhất (`eventId` 0: chưa có đợt nào). */
+export interface SnowStats {
+  eventId: number;
+  players: number;
+  boxes: number;
+  built: number;
+  boxMilestones: { id: number; need: number; reached: number; claimed: number }[];
+  buildMilestones: { id: number; need: number; reached: number; claimed: number }[];
+  top: { characterId: number; name: string; boxes: number; built: number }[];
 }
 
 export interface WelfareGift {

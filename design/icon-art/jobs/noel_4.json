@@ -1,0 +1,5 @@
+{"family": "vatpham", "key": "green", "cells": [
+ {"name": "Khối Tuyết A", "desc": "a chunky block of packed snow with softly rounded, slightly uneven corners in three-quarter view, clean white top with a thick soft snow cap that overhangs the edges in three rounded bumps, pale blue left side, deeper steel-blue-grey right side, one small round snowball lying in front of it at the right"},
+ {"name": "Khối Tuyết B", "desc": "a neat heap of three big packed snowballs: two side by side below, one on top, each clean white at the upper left with a clear steel-blue-grey shadow at the lower right, a little loose snow at the foot"},
+ {"name": "Khối Tuyết C", "desc": "one very big round snowball of packed snow, a little lumpy, with two broad flat hand-pressed dents, clean white at the upper left and clear steel-blue-grey shadow at the lower right, lying in a low bed of loose snow"}
+]}

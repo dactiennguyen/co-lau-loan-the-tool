@@ -11,6 +11,7 @@ use crate::data::Catalog;
 use crate::history::{Action, ActionItem, ActionKind, Spent};
 use crate::items::{self, Grant};
 use crate::model::{Player, Term};
+use crate::snow::Recipe;
 use crate::wallet::{self, amount_text, Currency};
 
 /// Game gốc: "cần 3 ô trống" trong mô tả trứng.
@@ -71,11 +72,17 @@ impl Opened {
 /// bốc khoá từng món khi quà có `lock_rate` lưng chừng).
 pub type Dice = (u64, u64, u64);
 
-pub fn def(cat: &Catalog, item_id: u32) -> Option<&OpenDef> {
-    cat.opens.iter().find(|o| o.item == item_id)
+/// Món `item_id` mở được: có trong `[[open]]`, hay là hộp của Sự kiện Noel (mở được cả sau khi sự kiện đóng).
+pub fn def(cat: &Catalog, item_id: u32) -> Option<OpenBox<'_>> {
+    let event = || cat.snow_event.recipe(item_id).and_then(Recipe::opening);
+    cat.opens
+        .iter()
+        .find(|o| o.item == item_id)
+        .map(OpenDef::view)
+        .or_else(event)
 }
 
-/// Sử dụng (UseItem) món ở ô `slot` là đập: món có trong `[[open]]` và không có `use`.
+/// Sử dụng (UseItem) món ở ô `slot` là đập: món mở được ([`def`]) và không có `use`.
 pub fn on_use(cat: &Catalog, p: &Player, slot: u8) -> bool {
     items::at(&p.bag, slot).is_some_and(|it| {
         def(cat, it.item_id).is_some()
@@ -84,7 +91,7 @@ pub fn on_use(cat: &Catalog, p: &Player, slot: u8) -> bool {
 }
 
 /// `dice.0` chọn phần quà theo weight, `dice.1` chọn số lượng (quà trang bị luôn 1).
-pub fn pick(o: &OpenDef, dice: (u64, u64)) -> (&OpenGift, u32) {
+pub fn pick(o: OpenBox<'_>, dice: (u64, u64)) -> (&OpenGift, u32) {
     let mut left = dice.0 % o.total_weight().max(1);
     let g = o
         .gifts
@@ -143,7 +150,7 @@ pub fn open(
     if items::free_slots(&p.bag, items::capacity(&p.character)) < FREE_SLOTS {
         return Err(need_room());
     }
-    let cur = o.currency();
+    let cur = o.currency;
     if wallet::balance(&p.character, cur) < o.fee {
         return Err(OpenError::LackFee { currency: cur }.into());
     }
@@ -343,7 +350,7 @@ pub fn open_many(
     let o = def(cat, it.item_id).ok_or_else(|| OpenError::NotOpenable { item: name.clone() })?;
     let asked = dice.len().min(MAX_BATCH as usize) as u16;
     let want = (asked as u32).min(items::count(&p.bag, it.item_id)) as usize;
-    let cur = o.currency();
+    let cur = o.currency;
     if wallet::balance(&p.character, cur) < o.fee.saturating_mul(want as u64) {
         return Err(OpenError::LackFee { currency: cur }.into());
     }
@@ -424,7 +431,7 @@ pub fn received_list(cat: &Catalog, b: &Batch) -> List<OpenRow> {
 }
 
 /// Câu cuối: "Đập … thành công, trừ …" như game gốc; món phí 0 thì "Mở … thành công" (project đặt: game gốc chưa đo).
-fn finish(o: &OpenDef, name: &str, got: Opened, out: &mut Outcome) -> Opened {
+fn finish(o: OpenBox<'_>, name: &str, got: Opened, out: &mut Outcome) -> Opened {
     let item = name.to_string();
     out.notices.push(if o.fee == 0 {
         OpenNotice::Opened { item }

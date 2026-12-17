@@ -47,6 +47,7 @@ pub mod rules;
 pub mod shops;
 pub mod sim;
 pub mod smith;
+pub mod snow;
 pub mod social;
 pub mod spend;
 pub mod stash;

@@ -144,6 +144,15 @@ NPC chưa có dòng `REMAKE_NPCS` thì thêm dòng, tên và lời lấy ở `wo
 Số đo (`m30.py npc_art report`): viền V 0,19–0,23, sạn đứng 2,9–6,9 (gốc ≤ 7,7); đoạn ngắn đứng 2,6–6,9, riêng Xích Tùng
 **8,4** (trên max gốc 7,6: chữ trên bùa vàng và hoa văn viền áo), chân dung 1,5–4,4.
 
+### Cây Thông Noel (17/12, đã gắn)
+
+NPC 900 của [sự kiện Noel](../../game-server/docs/rules/snow.md), tấm 110580 (chân dung 110581). Là vật, không phải người, nên có công cụ
+riêng `design/npc-art/noel.py` (thứ tự lệnh ở đầu tệp). Cây thông bốn tầng phủ tuyết, chuông vàng, hộp quà, bóng đỏ, sao vàng trên ngọn; bên
+phải là người tuyết cao bằng nhân vật, đứng riêng (chủ game 17/12: bản đầu vẽ nhỏ, dính vào gốc, nhìn như hai NPC). Cả hai là một tấm, một NPC,
+bấm vào đâu cũng được. Cây cao 338 điểm tấm (NPC thường 190–205, cây Noel của game gốc 1.2.1 là 294). Hai khung, 15 + 15 tick như
+cây gốc: khung 1 nghiêng ngọn 3 điểm và đồ vàng sáng lên, gốc cây và người tuyết đứng yên. Không có ở `world.toml [[npc]]`: server gửi chỗ đứng trong
+SnowInfo. Chỗ mặc định (496, 640) ở Làng Thanh Khê, bãi phẳng cạnh Hương Lão, cái thang ở giữa cây và người tuyết (chủ game chọn).
+
 ## 6. Số đo và còn khác gốc
 
 Số `npc_check.py numbers` (khung 0 tấm ×2, `ai/numbers.txt`; chân dung trong tệp). Đoạn ngắn = đoạn nét trong ≤ 12 điểm trên

@@ -1,0 +1,25 @@
+# Sự kiện Noel (docs/rules/snow.md). Lỗi: core::snow::SnowError; thông báo: core::snow::SnowNotice; chữ của thư:
+# core::snow::SnowText. Lời và nút của NPC sửa trong admin ([snow_event]), không nằm ở đây. Nhận quà mốc: welfare.*.
+[snow]
+closed = "Sự kiện đã kết thúc hoặc chưa mở"
+no_recipe = "Không có loại hộp quà này"
+lack = "Cần %{need} %{item} (đang có %{have})"
+no_free = "Hôm nay không phát Hoa Tuyết"
+free_taken = "Hôm nay bạn đã nhận rồi, mai quay lại nhé"
+not_sold = "Hiện không bán Hoa Tuyết"
+buy_limit = "Hôm nay bạn chỉ còn mua được %{left} cái"
+build_done = "Người Tuyết đã đắp xong, không cần thêm Khối Tuyết"
+no_milestone = "Không có mốc quà %{id}"
+
+crafted = "Chế thành công %{qty} %{item}"
+received = "Nhận được %{qty} %{item}"
+mailed = "Túi đầy, %{qty} %{item} đã gửi vào Hòm thư"
+built = "Đã đắp thêm %{qty} Khối Tuyết (tổng %{total})"
+
+# Thư trả quà mốc đã đạt mà chưa nhận lúc hết sự kiện (người gửi: mail.sender).
+mail_title = "%{event}: quà mốc %{need}"
+box_mail = "Bạn đã mở đủ %{need} hộp quà trong %{event} nhưng chưa nhận quà mốc. Bấm nhận để lấy quà."
+build_mail = "Bạn đã đắp đủ %{need} Khối Tuyết trong %{event} nhưng chưa nhận quà mốc. Bấm nhận để lấy quà."
+# Món nhận được lúc túi đầy.
+full_bag_title = "%{event}: quà của bạn"
+full_bag_body = "Túi của bạn đầy lúc nhận quà của %{event} nên món này gửi vào đây. Bấm nhận để lấy."

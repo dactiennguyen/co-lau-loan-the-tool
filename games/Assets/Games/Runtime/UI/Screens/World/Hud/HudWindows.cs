@@ -5,6 +5,7 @@ using Games.Core.Craft;
 using Games.Core.Items;
 using Games.Core.Shop;
 using Games.Core.Smith;
+using Games.Core.Snow;
 using Games.Core.Social;
 using Games.UI.Specs;
 using UnityEngine;
@@ -65,6 +66,7 @@ namespace Games.UI.Screens
         readonly SettingsWindow _settings;
         readonly ShopWindow _shop;
         readonly SmithWindow _smith;
+        readonly SnowWindow _snow;
         readonly StashWindow _stash;
         readonly TitlesWindow _titles;
         readonly TodoWindow _todo;
@@ -111,6 +113,7 @@ namespace Games.UI.Screens
             _settings = new SettingsWindow(this);
             _shop = new ShopWindow(this);
             _smith = new SmithWindow(this);
+            _snow = new SnowWindow(this);
             _stash = new StashWindow(this);
             _titles = new TitlesWindow(this);
             _todo = new TodoWindow(this);
@@ -255,6 +258,12 @@ namespace Games.UI.Screens
         internal bool RingQuickOpen => _ringQuick.IsOpen;
         /// <summary>Cửa sổ Ghép nhanh (mock, test).</summary>
         internal RingQuickWindow RingQuickWindow => _ringQuick;
+        /// <summary>Cửa sổ Sự kiện Noel ở thẻ <paramref name="tab"/> (<see cref="HudState.Snow"/>).</summary>
+        public void Snow(SnowTab tab) => _snow.Open(tab);
+        /// <summary>SnowInfo, túi hay tiền vừa đổi: vẽ lại cửa sổ đang mở (sự kiện đóng thì đóng cửa sổ).</summary>
+        public void RefreshSnow() => _snow.ServerUpdated();
+        /// <summary>Vẽ lại cửa sổ đã hoãn vì đang mở hộp số lượng hay Chi tiết món.</summary>
+        public void RetrySnow() => _snow.Retry();
         /// <summary>Kho đồ của NPC (<see cref="HudState.Stash"/>).</summary>
         public void Stash() => _stash.Open();
         /// <summary>Kho đồ hay túi vừa đổi (gói của server): cập nhật cửa sổ Kho đồ đang mở tại chỗ.</summary>

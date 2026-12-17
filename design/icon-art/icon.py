@@ -206,7 +206,8 @@ def grade(im, strength=1):
 
 
 def build(pic, cell, f):
-    """One cut picture -> the icon at the size of the game. Per icon in the job: scale, dx, dy, angle, card, disc, colour."""
+    """One cut picture -> the icon at the size of the game. Per icon in the job: scale, dx, dy, angle, card, disc, colour,
+    tint [r, g, b] 0-1 = multiplies the white parts only (an icy snowman next to a white one)."""
     if f['kind'] == 'skill':
         frame, area = skill()
         s = min(pic.size)
@@ -223,6 +224,12 @@ def build(pic, cell, f):
     k = min(bw / pic.width, bh / pic.height) * cell.get('scale', 1)
     pic = shrink(pic, max(1, round(pic.width * k)), max(1, round(pic.height * k)))
     pic = grade(pic, cell.get('colour', 1))
+    if cell.get('tint'):
+        a = np.asarray(pic).astype(float)
+        hi, lo = a[..., :3].max(-1), a[..., :3].min(-1)
+        white = np.clip((hi - 120) / 60, 0, 1) * np.clip((95 - (hi - lo)) / 40, 0, 1)
+        a[..., :3] *= 1 - white[..., None] * (1 - np.array(cell['tint']))
+        pic = image(a)
     n = {'card': 96, 'disc': 88}.get(f['kind'], f.get('size', 88))
     lay = Image.new('RGBA', (n, n))
     x, y = round((n - pic.width) / 2 + cell.get('dx', 0)), round((n - pic.height) / 2 + cell.get('dy', 0))

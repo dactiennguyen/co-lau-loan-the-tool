@@ -10,4 +10,5 @@ pub mod history;
 pub(crate) mod map_boss;
 pub(crate) mod market;
 pub mod metrics;
+pub mod snow;
 pub mod spend;

@@ -2898,3 +2898,31 @@ Cách dùng:
 
 Remake: `StashWindow`, `HudStashSpec`, `RemoteStash`. Mock: `hud-stash`, `hud-stash-withdraw`, `hud-stash-quantity`,
 `hud-stash-empty`.
+
+## Sự kiện Noel
+
+Phần thêm của remake, không có trong game gốc. Luật và gói: [game-server/docs/rules/snow.md](../../game-server/docs/rules/snow.md).
+Khung, thẻ, nút, ô đồ, thanh tiến độ lấy từ các cửa sổ khác; mọi tên, số, công thức, quà do server gửi (SnowInfo), chủ game sửa trong
+trang quản trị là cửa sổ đổi theo.
+
+**NPC.** Cây Thông Noel không nằm trong gói Map: `WorldScreen.ApplySnow` đặt nó theo NPC trong SnowInfo khi đang đứng đúng bản đồ, và bỏ
+khi sự kiện đóng. Quái cùng nền đất không đi trước NPC: [chừa chỗ](mob-paths.md#chừa-chỗ-cho-npc-sự-kiện). Sau khi chọn dòng của hộp thoại, server gửi SnowInfo có số thẻ thì cửa sổ mở ở thẻ đó.
+
+| Thẻ | Có gì |
+|---|---|
+| Chế tạo | mỗi loại hộp một khung: số chế được, phí, từng nguyên liệu "đang có/cần" (đủ thì xanh, thiếu thì đỏ). Dưới cùng là Hoa Tuyết: nhận một lần mỗi ngày, mua |
+| Quà mốc | số hộp đã mở, thanh tới mốc kế, các mốc và quà, nhận từng mốc hay tất cả |
+| Người Tuyết | hình lớn dần theo số mốc đã đạt (`ui/snow_stage_0` tới `_4`, đạt hết mới ra hình cuối), số Khối Tuyết đang có, Đắp 1, Đắp hết, các mốc và quà |
+
+- Khung 780 × 444 khi ngang, 500 × 720 khi dọc (`HudSnowSpec`). Ngang: hai loại hộp một hàng; dọc: một loại một hàng. Ô quà của một mốc tự
+  xuống dòng khi hết chỗ.
+- Chế được hơn 1 thì hỏi số lượng, chọn sẵn mức cao nhất (tối đa 99). Không đủ đồ vẫn gửi lên, server báo thiếu món nào. Mua Hoa Tuyết
+  chọn sẵn 1 bông vì trả bằng Ken.
+- Chấm đỏ trên thẻ: còn Hoa Tuyết chưa nhận hôm nay, còn quà mốc chưa nhận.
+- Ngày thu dọn: dòng giờ đổi thành hạn dùng nốt đồ, Hoa Tuyết không nhận và không mua được.
+- Túi, tiền hay SnowInfo đổi thì vẽ lại, giữ thẻ và chỗ cuộn; đang mở hộp số lượng hay Chi tiết món thì chờ đóng xong mới vẽ. Sự kiện đóng
+  thì cửa sổ tự đóng.
+- **Tự nhặt** luôn lấy nguyên liệu của sự kiện đang diễn ra, dù ô loại đồ trong Cài đặt đang bỏ (`SnowBoard.Collects`).
+
+Remake: `SnowWindow`, `HudSnowSpec`, `RemoteSnow`, `SnowBoard`. Mock: `hud-snow-craft`, `hud-snow-craft-quantity`,
+`hud-snow-craft-cleanup`, `hud-snow-boxes`, `hud-snow-build`; cây thông trên bản đồ: `world:M1+snow=1+x=390+y=640` (thêm `+snowtalk=1` mở hộp thoại).

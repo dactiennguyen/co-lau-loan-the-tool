@@ -20,6 +20,9 @@ export interface MilestoneKind {
 
 export const LUCKY_KIND: MilestoneKind = { unit: 'lượt', moneyMax: MILESTONE_LIMITS.moneyMax, step: 10 }
 export const SPEND_KIND: MilestoneKind = { unit: 'Ken', moneyMax: 100_000_000, step: 100 }
+/** Hai bảng mốc của Sự kiện Noel (khoá `snow_event`): số hộp đã mở, số Khối Tuyết đã đắp. */
+export const SNOW_BOX_KIND: MilestoneKind = { unit: 'hộp', moneyMax: 100_000_000, step: 100 }
+export const SNOW_BUILD_KIND: MilestoneKind = { unit: 'khối', moneyMax: 100_000_000, step: 10 }
 
 /** Mã tiền (`wallet::Currency::of_item`): 40 Xu, 41 Xu khóa, 42 Ken; bỏ qua khoá. */
 export const isMoney = (item: number) => item === 40 || item === 41 || item === 42

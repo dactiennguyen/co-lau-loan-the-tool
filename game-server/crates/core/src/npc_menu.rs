@@ -50,6 +50,8 @@ pub enum Dynamic {
     /// Nhiệm vụ hàng ngày: việc DailyAction (`daily::ACCEPT`, `COMPLETE`, `CANCEL`) của từng nút theo mã dòng, như
     /// `daily::Menu::actions` lúc gửi menu.
     Daily { actions: Vec<u8> },
+    /// NPC của Sự kiện Noel: nút theo `snow::menu` (docs/rules/snow.md#npc).
+    Snow,
 }
 
 /// Dòng lá server tự làm thay cho báo "chưa mở".
@@ -139,6 +141,12 @@ pub fn reach(cat: &Catalog, map: u16, x: u16, y: u16, npc_id: u32) -> Result<&Np
     let npc = cat
         .npc(npc_id)
         .ok_or(CommonError::NoSuchNpc { npc: npc_id })?;
+    stands_by(cat, npc, map, x, y)?;
+    Ok(npc)
+}
+
+/// Như [`reach`] với NPC đã biết (NPC của Sự kiện Noel không nằm trong `[[npc]]`).
+pub fn stands_by(cat: &Catalog, npc: &NpcDef, map: u16, x: u16, y: u16) -> Result<(), CommonError> {
     if npc.map != map {
         return Err(CommonError::GoToNpc {
             map: cat.map_name(npc.map),
@@ -150,7 +158,7 @@ pub fn reach(cat: &Catalog, map: u16, x: u16, y: u16, npc_id: u32) -> Result<&Np
             npc: npc.name.clone(),
         });
     }
-    Ok(npc)
+    Ok(())
 }
 
 /// Lời và các nút ở `path` của menu NPC; `None` khi đường đi không còn đúng (admin vừa sửa menu).

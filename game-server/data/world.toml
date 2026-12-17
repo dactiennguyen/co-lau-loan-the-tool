@@ -416,6 +416,47 @@ name = "Bùa bảo vệ thần cấp"
 stack = 999
 charm = 20
 
+# Sự kiện Noel (docs/rules/snow.md): nguyên liệu, Khối Tuyết và hai hộp quà; hộp mở theo [[open]] bên dưới.
+[[item]]
+id = 817
+name = "Người Tuyết Đỏ"
+stack = 999
+
+[[item]]
+id = 818
+name = "Nón Giáng Sinh"
+stack = 999
+
+[[item]]
+id = 819
+name = "Khăn Choàng"
+stack = 999
+
+[[item]]
+id = 820
+name = "Người Tuyết Xanh"
+stack = 999
+
+[[item]]
+id = 821
+name = "Hoa Tuyết"
+stack = 999
+
+[[item]]
+id = 822
+name = "Khối Tuyết"
+stack = 999
+
+[[item]]
+id = 823
+name = "Hộp Quà Tuyết Đỏ"
+stack = 999
+
+[[item]]
+id = 824
+name = "Hộp Quà Tuyết Xanh"
+stack = 999
+
 # Vé may mắn (mã 39, chồng 999): quà của Điểm danh tháng ([welfare] bên dưới), vé của trò Lật hình may mắn
 # ([lucky_flip] bên dưới, 1 vé mỗi lượt). Game gốc bán ở Cửa hàng [Ken], 5 Ken.
 [[item]]
@@ -2531,6 +2572,154 @@ items = [{ item = 41, qty = 3000000, locked = true }, { item = 721, qty = 1, loc
 id = 8
 need = 40000
 items = [{ item = 41, qty = 5000000, locked = true }, { item = 722, qty = 1, locked = true }]
+
+# Sự kiện Noel (docs/rules/snow.md, project đặt 17/12): nhặt nguyên liệu, chế hộp quà ở Cây Thông Noel, mở hộp, đắp Người Tuyết.
+# Cả bảng này sửa được ở trang quản trị (Sự kiện mùa lễ › Noel, khoá `snow_event`): giờ, NPC và lời, đồ rơi, Hoa Tuyết, công
+# thức, quà trong hộp, mốc. [event_start, event_end) ms Unix; cả hai 0 là chưa có đợt, tính năng tắt. Sau
+# event_end còn cleanup_days ngày để chế, mở, đắp, nhận quà. Tiền: 0 Xu, 1 Xu khóa, 2 Ken.
+[snow_event]
+name = "Sự kiện Noel"
+enabled = false
+event_start = 0
+event_end = 0
+cleanup_days = 3
+box_seq = 5
+build_seq = 4
+snow_item = 822
+# Quái cùng nền đất đứng cách NPC ít nhất chừng này ô mỗi bên khi sự kiện mở (0: đi như thường).
+mob_gap = 3
+
+# Không nằm trong [[npc]]: server chỉ cho NPC này hiện khi sự kiện đang mở. Mã 900 để xa mã NPC admin tự thêm.
+[snow_event.npc]
+id = 900
+name = "Cây Thông Noel"
+map = 1
+x = 496
+y = 640
+text = "Giáng Sinh an lành! Đem nguyên liệu Noel tới đây chế hộp quà, rồi cùng đắp Người Tuyết nhé."
+
+[snow_event.labels]
+craft = "Chế tạo hộp quà"
+boxes = "Quà mốc mở hộp"
+build = "Đắp Người Tuyết"
+guide = "Hướng dẫn"
+guide_text = "Đánh quái để nhặt Khăn Choàng, Nón Giáng Sinh và Người Tuyết Đỏ; quái Luyện Ngục rơi Người Tuyết Xanh. Hoa Tuyết nhận mỗi ngày ở đây, khi trả nhiệm vụ hàng ngày, hoặc mua thêm.\nĐủ nguyên liệu thì chế hộp quà ở đây rồi mở trong Hành trang. Mở đủ số hộp được nhận quà mốc.\nMở hộp có thể ra Khối Tuyết: đem về đây đắp Người Tuyết để nhận thêm quà.\nHết sự kiện còn mấy ngày để dùng nốt đồ; quà mốc chưa nhận sẽ gửi vào Hòm thư."
+
+# percent % số trận thắng ra một món, bốc theo weight; per_day món mỗi nhân vật mỗi ngày.
+[snow_event.map_drops]
+percent = 20
+per_day = 100
+items = [
+  { item = 819, weight = 40 },   # Khăn Choàng
+  { item = 818, weight = 40 },   # Nón Giáng Sinh
+  { item = 817, weight = 20 },   # Người Tuyết Đỏ
+]
+
+[snow_event.ln_drops]
+percent = 15
+per_day = 20
+items = [{ item = 820, weight = 1 }]   # Người Tuyết Xanh
+
+# Hoa Tuyết: phát `free` bông một lần mỗi ngày, thêm `per_quest` bông cho `quests_per_day` nhiệm vụ ngày đầu, bán `price` mỗi bông.
+[snow_event.token]
+item = 821
+free = 5
+per_quest = 1
+quests_per_day = 3
+price = 1
+currency = 2
+buy_per_day = 12
+
+# gifts: quà trong hộp, cú pháp như gifts của [[open]]; trọng số tính trên 10 000 (100 = 1%). Khối Tuyết ra kèm bốc riêng theo
+# snow_percent, không nằm trong bảng.
+[[snow_event.recipes]]
+item = 823
+fee = 10000
+currency = 1
+snow_percent = 5
+materials = [{ item = 819, qty = 1 }, { item = 818, qty = 1 }, { item = 817, qty = 1 }]
+gifts = [
+  { weight = 3500, item = 41, min = 8000, max = 15000 },# Xu khóa
+  { weight = 2000, item = 415, min = 1, max = 2 },      # Đá cấp 5
+  { weight = 1300, item = 416 },                        # Đá cấp 6
+  { weight = 900, item = 0, min = 3, max = 3 },         # Hoàn Linh Dược
+  { weight = 800, item = 1, min = 3, max = 3 },         # Kim Đan Dược
+  { weight = 600, item = 39 },                          # Vé may mắn
+  { weight = 300, item = 417 },                         # Đá cấp 7
+  { weight = 250, item = 9 },                           # Kim Thạch
+  { weight = 250, item = 10 },                          # Huyết Thạch
+  { weight = 80, item = 744 },                          # Rương Thú Cưng
+  { weight = 20, item = 802 },                          # Rương Cải Trang
+]
+
+[[snow_event.recipes]]
+item = 824
+fee = 0
+currency = 1
+snow_percent = 20
+materials = [{ item = 819, qty = 1 }, { item = 818, qty = 1 }, { item = 820, qty = 1 }, { item = 821, qty = 1 }]
+gifts = [
+  { weight = 2500, item = 41, min = 15000, max = 25000 },# Xu khóa
+  { weight = 2340, item = 416, min = 1, max = 2 },      # Đá cấp 6
+  { weight = 1400, item = 417 },                        # Đá cấp 7
+  { weight = 1000, item = 39 },                         # Vé may mắn
+  { weight = 600, item = 9, min = 1, max = 2 },         # Kim Thạch
+  { weight = 600, item = 10, min = 1, max = 2 },        # Huyết Thạch
+  { weight = 500, item = 717 },                         # Khai Linh Đan
+  { weight = 400, item = 35 },                          # Bùa bảo vệ sơ cấp
+  { weight = 350, item = 418 },                         # Đá cấp 8
+  { weight = 50, item = 18 },                           # Hỏa Linh Châu
+  { weight = 50, item = 19 },                           # Lôi Linh Châu
+  { weight = 50, item = 20 },                           # Thủy Linh Châu
+  { weight = 100, item = 744 },                         # Rương Thú Cưng
+  { weight = 40, item = 802 },                          # Rương Cải Trang
+  { weight = 20, item = 745 },                          # Rương Thần Thú
+]
+
+[[snow_event.box_milestones]]
+id = 1
+need = 50
+items = [{ item = 41, qty = 100000, locked = true }, { item = 416, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 2
+need = 100
+items = [{ item = 744, qty = 1, locked = true }, { item = 39, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 3
+need = 200
+items = [{ item = 802, qty = 1, locked = true }, { item = 417, qty = 5, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 4
+need = 300
+items = [{ item = 745, qty = 1, locked = true }, { item = 418, qty = 3, locked = true }]
+
+[[snow_event.box_milestones]]
+id = 5
+need = 500
+items = [{ item = 803, qty = 1, locked = true }, { item = 419, qty = 2, locked = true }]
+
+[[snow_event.build_milestones]]
+id = 1
+need = 5
+items = [{ item = 41, qty = 50000, locked = true }, { item = 39, qty = 3, locked = true }]
+
+[[snow_event.build_milestones]]
+id = 2
+need = 15
+items = [{ item = 417, qty = 3, locked = true }, { item = 717, qty = 3, locked = true }]
+
+[[snow_event.build_milestones]]
+id = 3
+need = 30
+items = [{ item = 746, qty = 1, locked = true }]
+
+[[snow_event.build_milestones]]
+id = 4
+need = 50
+items = [{ item = 747, qty = 1, locked = true }]
 
 # Thư quà đạt cấp (docs/rules/mail.md#thư-quà-đạt-cấp): lên tới mốc level lúc chơi thì Hệ Thống gửi thư "Quà đạt cấp N"
 # ("Chúc mừng bạn đạt cấp N! Bấm nhận để lấy quà.") mang gift; món đã khoá. Mỗi mốc một lần, không gửi bù cho nhân vật

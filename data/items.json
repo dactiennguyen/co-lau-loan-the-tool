@@ -834,6 +834,14 @@
   {"id":813,"name":"Minh Chủ Võ Lâm","desc":"Danh hiệu dành cho người được cả võ lâm tôn làm minh chủ.","type":7,"icon":425,"graphic":9409,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":814,"name":"Thần Rèn","desc":"Danh hiệu dành cho bậc thầy rèn trang bị.","type":7,"icon":426,"graphic":9410,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
   {"id":815,"name":"Thiên Công Bảo Khí","desc":"Danh hiệu dành cho người chế tạo bảo khí trời ban.","type":7,"icon":427,"graphic":9411,"elementBits":0,"level":1,"gender":2,"stack":1,"e":0,"durability":0,"g":0},
-  {"id":816,"name":"Bùa bảo vệ thần cấp","desc":"Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 20","type":22,"icon":434,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1}
+  {"id":816,"name":"Bùa bảo vệ thần cấp","desc":"Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 20","type":22,"icon":434,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":817,"name":"Người Tuyết Đỏ","desc":"Nguyên liệu chế Hộp Quà Tuyết Đỏ. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.","type":22,"icon":435,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":818,"name":"Nón Giáng Sinh","desc":"Nguyên liệu chế hộp quà Noel. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.","type":22,"icon":436,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":819,"name":"Khăn Choàng","desc":"Nguyên liệu chế hộp quà Noel. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.","type":22,"icon":437,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":820,"name":"Người Tuyết Xanh","desc":"Nguyên liệu chế Hộp Quà Tuyết Xanh. Rơi khi đánh quái Luyện Ngục trong Sự kiện Noel.","type":22,"icon":438,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":821,"name":"Hoa Tuyết","desc":"Nguyên liệu chế Hộp Quà Tuyết Xanh. Nhận mỗi ngày ở Cây Thông Noel, khi trả nhiệm vụ hàng ngày, hoặc mua ở Cây Thông Noel.","type":22,"icon":439,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":822,"name":"Khối Tuyết","desc":"Dùng ở Cây Thông Noel để đắp Người Tuyết. Có thể nhận được khi mở hộp quà Noel.","type":22,"icon":440,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":1,"durability":0,"g":-1},
+  {"id":823,"name":"Hộp Quà Tuyết Đỏ","desc":"Mở ra một phần quà ngẫu nhiên, có thể kèm Khối Tuyết.","type":29,"icon":441,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1},
+  {"id":824,"name":"Hộp Quà Tuyết Xanh","desc":"Mở ra một phần quà quý ngẫu nhiên, có thể kèm Khối Tuyết.","type":29,"icon":442,"graphic":-1,"elementBits":0,"level":1,"gender":2,"stack":999,"e":0,"durability":0,"g":-1}
  ]
 }

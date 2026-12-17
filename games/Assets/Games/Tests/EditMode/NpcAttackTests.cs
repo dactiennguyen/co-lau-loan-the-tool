@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Games.Core.Map;
 using Games.UI.Screens;
 using Games.UI.Specs;
@@ -22,14 +23,14 @@ namespace Games.Tests
             return MapPacket.Read(offline.bytes);
         }
 
-        static void WithView(System.Action<MapView> body)
+        static void WithView(System.Action<MapView> body, bool villageMobs = false)
         {
             var go = new GameObject("Viewport", typeof(RectTransform));
             try
             {
                 var rt = (RectTransform)go.transform;
                 rt.sizeDelta = new Vector2(1068, 500) * HudStageSpec.Scale;
-                body(new MapView(rt, OfflineMap(), null, null, new List<MobInfo>()));
+                body(new MapView(rt, OfflineMap(), null, null, villageMobs ? null : new List<MobInfo>()));
             }
             finally
             {
@@ -54,6 +55,49 @@ namespace Games.Tests
         {
             v.StepHero();
             v.Follow();
+        }
+
+        // docs/app/hud-windows.md#sự-kiện-noel: NPC do SnowInfo đặt, không nằm trong gói Map.
+        [Test]
+        public void Event_npc_comes_and_goes_and_takes_the_selection_with_it()
+        {
+            WithView(view =>
+            {
+                int before = view.Entities.Npcs.Count;
+                MapPlace Tree(int x) => new MapPlace { type = MapPlace.Npc, id = 900, name = "Cây Thông Noel", x = x, y = 704 };
+                view.SetEventNpc(Tree(1056));
+                Assert.AreEqual(before + 1, view.Entities.Npcs.Count);
+                MapEntityLayer.NpcView tree = view.Entities.Npcs[before];
+                view.SetEventNpc(Tree(1056));
+                Assert.AreSame(tree, view.Entities.Npcs[before], "cùng chỗ thì giữ nguyên");
+                view.SelectNpc(tree);
+
+                view.SetEventNpc(Tree(1200));
+                Assert.AreEqual((before + 1, 1200), (view.Entities.Npcs.Count, view.Entities.Npcs[before].Place.x), "admin dời NPC");
+                Assert.IsNull(view.TargetNpc, "NPC cũ không còn thì bỏ chọn");
+                view.SetEventNpc(null);
+                view.SetEventNpc(null);
+                Assert.AreEqual(before, view.Entities.Npcs.Count);
+            });
+        }
+
+        // Chỗ mặc định của Cây Thông Noel: hai Gà Điên của M1 đi cả đường cột 8–21, chạy ngang trước cây.
+        [Test]
+        public void Mobs_of_the_village_stay_out_of_the_event_npc_gap()
+        {
+            WithView(view =>
+            {
+                Assume.That(view.Map.id, Is.EqualTo(1));
+                Assume.That(view.Entities.Mobs.Count, Is.GreaterThan(0));
+                const int from = 13 * (int)MapSpec.ClientTile, to = 19 * (int)MapSpec.ClientTile;
+                int Near() => view.Entities.Mobs.Count(m => m.Walker.Row == 20 && m.Walker.CenterX > from && m.Walker.CenterX < to);
+                view.SetEventNpc(new MapPlace { type = MapPlace.Npc, id = 900, name = "Cây Thông Noel", x = 512, y = 672 }, 3);
+                for (int i = 0; i < 500; i++)
+                {
+                    Assert.AreEqual(0, Near());
+                    foreach (MapEntityLayer.MobView m in view.Entities.Mobs) m.Tick();
+                }
+            }, villageMobs: true);
         }
 
         // docs/app/player-menu-ui.md#chạm-bản-đồ: chạm lại hòm đang chọn khi xa thì tự đi (sqcg.a(hòm)), tới nơi chỉ đứng lại.

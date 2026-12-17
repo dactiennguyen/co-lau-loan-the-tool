@@ -48,6 +48,7 @@ use crate::match3::AiWeights;
 use crate::open::OpenDef;
 use crate::shops::{ExchangeRules, ShopDef};
 use crate::smith::SmithRules;
+use crate::snow::SnowRules;
 use crate::spend::SpendRules;
 use crate::welfare::WelfareRules;
 
@@ -66,6 +67,7 @@ pub const QUESTS: &str = "quests";
 pub const GIFT_CODES: &str = "gift_codes";
 pub const LUCKY_FLIP: &str = "lucky_flip";
 pub const SPEND_EVENT: &str = "spend_event";
+pub const SNOW_EVENT: &str = "snow_event";
 pub const SMITH: &str = "smith";
 pub const CRAFTS: &str = "crafts";
 pub const WELFARE: &str = "welfare";
@@ -107,7 +109,8 @@ pub const PETS: &str = "pets";
 /// tới mục nào, đi cạnh `character`. `clan_core` (luật chung của sứ quân) chỉ nhắc tới cấp tối đa (cấp lập), nên đi sau
 /// `level_exp`. `pets` (dòng gốc của thú cưng, thêm 11/12) không nhắc tới mục nào, đi sau `gear`.
 /// `spend_event` (mốc tiêu Ken, thêm 16/12) chỉ nhắc tới vật phẩm, đi cạnh `lucky_flip`.
-pub const KEYS: [&str; 44] = [
+/// `snow_event` (Sự kiện Noel, thêm 17/12) nhắc tới bản đồ, NPC (mã không trùng) và vật phẩm, đi sau `open` (bảng quà của hộp).
+pub const KEYS: [&str; 45] = [
     LEVEL_EXP,
     MAPS,
     NPCS,
@@ -131,6 +134,7 @@ pub const KEYS: [&str; 44] = [
     DAILY,
     WORLD_BOSSES,
     OPEN,
+    SNOW_EVENT,
     GEAR,
     PETS,
     LEVEL_MAIL,
@@ -310,6 +314,8 @@ pub enum Patch {
     GiftCodes(Vec<GiftCode>),
     LuckyFlip(LuckyRules),
     SpendEvent(SpendRules),
+    /// Sự kiện Noel (`[snow_event]`): giờ, NPC, lời, đồ rơi, Hoa Tuyết, công thức, hai bảng mốc; sửa hết được.
+    SnowEvent(Box<SnowRules>),
     Smith(Box<SmithRules>),
     Crafts(Vec<CraftDef>),
     Welfare(WelfareRules),
@@ -402,6 +408,7 @@ impl Patch {
             GIFT_CODES => Self::GiftCodes(read(value)?),
             LUCKY_FLIP => Self::LuckyFlip(read(value)?),
             SPEND_EVENT => Self::SpendEvent(read(value)?),
+            SNOW_EVENT => Self::SnowEvent(read(value)?),
             SMITH => Self::Smith(Box::new(read(value)?)),
             CRAFTS => Self::Crafts(read(value)?),
             WELFARE => Self::Welfare(read(value)?),
@@ -456,6 +463,7 @@ impl Patch {
             Self::GiftCodes(_) => GIFT_CODES,
             Self::LuckyFlip(_) => LUCKY_FLIP,
             Self::SpendEvent(_) => SPEND_EVENT,
+            Self::SnowEvent(_) => SNOW_EVENT,
             Self::Smith(_) => SMITH,
             Self::Crafts(_) => CRAFTS,
             Self::Welfare(_) => WELFARE,
@@ -505,6 +513,7 @@ impl Patch {
             Self::GiftCodes(g) => serde_json::to_value(g),
             Self::LuckyFlip(l) => serde_json::to_value(l),
             Self::SpendEvent(x) => serde_json::to_value(x),
+            Self::SnowEvent(x) => serde_json::to_value(x),
             Self::Smith(x) => serde_json::to_value(x),
             Self::Crafts(x) => serde_json::to_value(x),
             Self::Welfare(x) => serde_json::to_value(x),
@@ -623,6 +632,7 @@ impl Patch {
             Self::GiftCodes(g) => cat.gift_codes = g.clone(),
             Self::LuckyFlip(l) => cat.lucky_flip = l.clone(),
             Self::SpendEvent(x) => cat.spend_event = x.clone(),
+            Self::SnowEvent(x) => cat.snow_event = (**x).clone(),
             Self::Smith(x) => cat.smith = (**x).clone(),
             Self::Crafts(x) => cat.crafts = x.clone(),
             Self::Welfare(x) => cat.welfare = x.clone(),
@@ -724,6 +734,7 @@ impl Patch {
             GIFT_CODES => Self::GiftCodes(cat.gift_codes.clone()),
             LUCKY_FLIP => Self::LuckyFlip(cat.lucky_flip.clone()),
             SPEND_EVENT => Self::SpendEvent(cat.spend_event.clone()),
+            SNOW_EVENT => Self::SnowEvent(Box::new(cat.snow_event.clone())),
             SMITH => Self::Smith(Box::new(cat.smith.clone())),
             CRAFTS => Self::Crafts(cat.crafts.clone()),
             WELFARE => Self::Welfare(cat.welfare.clone()),
@@ -863,6 +874,7 @@ pub fn warnings(key: &str, next: &Catalog, default: &Catalog) -> Vec<String> {
         QUESTS => quest_warnings(next, default),
         SMITH => crate::smith::split_warnings(&next.smith, &default.smith),
         OPEN => crate::open::warnings(next, default),
+        SNOW_EVENT => crate::snow::warnings(next, default),
         GEAR => crate::gear::tuning_warnings(&next.gear, &default.gear),
         PETS => pets::warnings(next, default),
         LEVEL_EXP => levels::warnings(next, default, "mặc định"),

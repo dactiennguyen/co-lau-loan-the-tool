@@ -32,7 +32,8 @@ pub fn progress<'a>(r: &SpendRules, s: &'a Spend) -> (u64, &'a [u32]) {
     }
 }
 
-fn status(m: &Milestone, total: u64, claimed: &[u32]) -> u8 {
+/// `welfare::{NOT_YET, READY, CLAIMED}` của mốc `m` khi đã đếm tới `total`.
+pub(crate) fn status(m: &Milestone, total: u64, claimed: &[u32]) -> u8 {
     if claimed.contains(&m.id) {
         CLAIMED
     } else if total >= m.need as u64 {
@@ -115,45 +116,59 @@ pub fn claim(
         return Err(SpendError::Closed.into());
     }
     let (total, claimed) = progress(r, &p.welfare.spend);
-    let rows = r.milestones_by_need();
+    let claimed = claimed.to_vec();
+    let got = take(cat, p, r.milestones_by_need(), total, &claimed, id, out)
+        .ok_or(SpendError::NoMilestone { id })?;
+    p.welfare.spend.claimed.extend(got);
+    Ok(())
+}
+
+/// Trao quà mốc `id` (`ALL`: mọi mốc nhận được) của `rows` cho người đã đếm tới `total`, đã nhận `claimed`; báo kết quả
+/// bằng lời của Phúc lợi. Trả id các mốc vừa trao (nơi gọi ghi lại), `None` khi không có mốc `id`.
+pub(crate) fn take(
+    cat: &Catalog,
+    p: &mut Player,
+    rows: Vec<&Milestone>,
+    total: u64,
+    claimed: &[u32],
+    id: u32,
+    out: &mut Outcome,
+) -> Option<Vec<u32>> {
     let targets: Vec<&Milestone> = if id == ALL {
         rows.into_iter()
             .filter(|m| status(m, total, claimed) == READY)
             .collect()
     } else {
-        let Some(m) = rows.into_iter().find(|m| m.id == id) else {
-            return Err(SpendError::NoMilestone { id }.into());
-        };
+        let m = rows.into_iter().find(|m| m.id == id)?;
         match status(m, total, claimed) {
             CLAIMED => {
                 out.notices.push(WelfareNotice::Already);
-                return Ok(());
+                return Some(Vec::new());
             }
             NOT_YET => {
                 out.notices.push(WelfareNotice::NotYet);
-                return Ok(());
+                return Some(Vec::new());
             }
             _ => vec![m],
         }
     };
     if targets.is_empty() {
         out.notices.push(WelfareNotice::Nothing);
-        return Ok(());
+        return Some(Vec::new());
     }
-    let (mut n, mut skipped) = (0, 0);
+    let mut got = Vec::new();
+    let mut skipped = 0;
     let mut reason = None;
     for m in targets {
         match give(cat, p, &m.items, out) {
-            Ok(()) => {
-                p.welfare.spend.claimed.push(m.id);
-                n += 1;
-            }
+            Ok(()) => got.push(m.id),
             Err(e) => {
                 skipped += 1;
                 reason.get_or_insert(e);
             }
         }
     }
+    let n = got.len() as u32;
     out.notices.push(match reason {
         None => WelfareNotice::Claimed { n },
         Some(e) if n == 0 => WelfareNotice::Refused {
@@ -165,7 +180,7 @@ pub fn claim(
             reason: Box::new(e),
         },
     });
-    Ok(())
+    Some(got)
 }
 
 /// Khoá chống trùng của thư trả mốc `id` trong đợt mã `event`, thêm một lớp sau `Spend::claimed`.

@@ -151,6 +151,7 @@
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldMapTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/WorldReentryTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Stash/StashWindowTests.cs" />
+    <Compile Remove="../../Assets/Games/Tests/EditMode/Snow/SnowWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/Welfare/WelfareWindowTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/ClanChatHistoryOnceTests.cs" />
     <Compile Remove="../../Assets/Games/Tests/EditMode/LogisticsWindowTests.cs" />

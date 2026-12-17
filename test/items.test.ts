@@ -24,15 +24,15 @@ test('it1 and it0 layouts: every field in order, and no byte left over', () => {
   assert.deepEqual(parseStatTable(new Writer().i32(2).i32(6).string('# phòng thủ').i32(8).string('#% chí mạng').build()), { 6: '# phòng thủ', 8: '#% chí mạng' });
 });
 
-test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh, thẻ Đấu Trường 7 ngày) + 6 level-151 weapons 738–743 + chests 744–747 + LN rings 748–749 + 48 level-151 set items 750–797 + Hồ Ly 798 + cải trang và rương cải trang 799–803 + danh hiệu 804–815 + Bùa bảo vệ thần cấp 816, without the 40 original title cards: 777 items in id order, names seen on the phone, 31 stat templates', () => {
+test('data/items.json: table 33 (30/11) + 5 remake items 733–737 (thú, cánh, thẻ Đấu Trường 7 ngày) + 6 level-151 weapons 738–743 + chests 744–747 + LN rings 748–749 + 48 level-151 set items 750–797 + Hồ Ly 798 + cải trang và rương cải trang 799–803 + danh hiệu 804–815 + Bùa bảo vệ thần cấp 816 + đồ Sự kiện Noel 817–824, without the 40 original title cards: 785 items in id order, names seen on the phone, 31 stat templates', () => {
   const { book } = items;
   assert.equal(book.version, 33);
-  assert.equal(book.items.length, 777);
+  assert.equal(book.items.length, 785);
   assert.ok(book.items.every((item, i) => i === 0 || item.id > book.items[i - 1].id));
   // Danh hiệu gốc đã bỏ (16/12): thẻ của bản làm lại là 723–726, 737 và 804–815.
   for (const id of [427, 431, 631, 641, 646, 669]) assert.equal(items.get(id), undefined);
   assert.deepEqual(book.items.filter(i => i.type === 7).map(i => i.id), [723, 724, 725, 726, 737, 804, 805, 806, 807, 808, 809, 810, 811, 812, 813, 814, 815]);
-  assert.equal(book.items.filter(i => i.name !== RETIRED).length, 373);
+  assert.equal(book.items.filter(i => i.name !== RETIRED).length, 381);
   // Popups and quest rewards on the phone (E1, E2, s2c/35), and the ground-item ids of 13-drops-items.md.
   for (const [id, name] of [[0, 'Hoàn Linh Dược'], [1, 'Kim Đan Dược'], [2, 'Búa Sửa Chữa'], [3, 'Trứng Gà'], [41, 'Xu khóa'], [48, 'Nón Lá'],
     [54, 'Nón Âu Lạc'], [147, 'Áo Hào Kiệt'], [261, 'Rìu Âu Lạc'], [306, 'Nhẫn Trơn'], [412, 'Đá cấp 2'], [415, 'Đá cấp 5']] as const) assert.equal(items.name(id), name);

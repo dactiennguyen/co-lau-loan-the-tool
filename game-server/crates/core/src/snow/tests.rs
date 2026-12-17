@@ -1,0 +1,490 @@
+//! Sự kiện Noel (docs/rules/snow.md).
+
+use super::*;
+use crate::action::{test_translate, Notice};
+use crate::model::{BagItem, Character};
+use crate::spend::SpendError;
+use crate::wallet::Currency;
+use crate::welfare::{WelfareNotice, CLAIMED, DAY_MS, NOT_YET};
+
+/// 16/12/2026 10:00 giờ Việt Nam.
+const T: u64 = 1_797_390_000_000;
+const START: u64 = T - 3_600_000;
+const END: u64 = START + 14 * DAY_MS;
+const CLOSE: u64 = END + 3 * DAY_MS;
+
+const RED: u32 = 823;
+const GREEN: u32 = 824;
+const TOKEN: u32 = 821;
+const SNOW: u32 = 822;
+
+/// Bản world.toml với đợt [START, END).
+fn cat() -> Catalog {
+    with(|_| ())
+}
+
+fn with(edit: impl FnOnce(&mut SnowRules)) -> Catalog {
+    let mut cat = Catalog::builtin();
+    cat.snow_event.enabled = true;
+    cat.snow_event.event_start = START;
+    cat.snow_event.event_end = END;
+    edit(&mut cat.snow_event);
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    cat
+}
+
+/// Đứng cạnh Cây Thông Noel, túi có `items`.
+fn player(cat: &Catalog, items: &[(u32, u16)]) -> Player {
+    let npc = &cat.snow_event.npc;
+    let (x, y) = npc.feet();
+    Player {
+        character: Character {
+            id: 7,
+            name: "noel".into(),
+            level: 30,
+            map: npc.map,
+            x,
+            y,
+            xu_khoa: 1_000_000,
+            luong: 100,
+            ..Default::default()
+        },
+        bag: items
+            .iter()
+            .enumerate()
+            .map(|(i, &(item_id, qty))| BagItem {
+                slot: i as u8,
+                item_id,
+                qty,
+                locked: true,
+                ..Default::default()
+            })
+            .collect(),
+        ..Default::default()
+    }
+}
+
+fn have(p: &Player, item: u32) -> u32 {
+    items::count(&p.bag, item)
+}
+
+fn run(
+    p: &mut Player,
+    f: impl FnOnce(&mut Player, Translate, &mut Outcome) -> Result<(), GameError>,
+) -> (Result<(), GameError>, Outcome) {
+    let mut out = Outcome::default();
+    let before = p.clone();
+    let r = f(p, test_translate(), &mut out);
+    if r.is_err() {
+        *p = before; // như Store::update_player
+    }
+    (r, out)
+}
+
+#[test]
+fn world_toml_is_off_and_valid_until_the_owner_sets_the_time() {
+    let cat = Catalog::builtin();
+    let r = &cat.snow_event;
+    assert!(!r.enabled, "công tắc mặc định tắt");
+    assert_eq!(r.phase(T), Phase::Off);
+    assert!(r.npc_at(T).is_none() && view(r, &Snow::default(), T).is_none());
+    assert_eq!(r.recipes.len(), 2);
+    assert!(save_warnings(r, &cat, T).is_empty());
+    // Hai hộp mở được, không ra món nào ngoài bảng vật phẩm.
+    for b in [RED, GREEN] {
+        assert_eq!(
+            crate::open::def(&cat, b).map(|o| o.total_weight()),
+            Some(10_000)
+        );
+    }
+}
+
+#[test]
+fn phases_follow_the_clock() {
+    let cat = cat();
+    let r = &cat.snow_event;
+    for (now, phase, next) in [
+        (START - 1, Phase::Upcoming, Some(START)),
+        (START, Phase::Running, Some(END)),
+        (END, Phase::Cleanup, Some(CLOSE)),
+        (CLOSE, Phase::Ended, None),
+    ] {
+        assert_eq!((r.phase(now), r.next_change(now)), (phase, next));
+        assert_eq!(r.npc_at(now).is_some(), phase.visible());
+    }
+}
+
+#[test]
+fn crafting_takes_materials_and_the_fee_and_gives_locked_boxes() {
+    let cat = cat();
+    let mut p = player(&cat, &[(819, 5), (818, 3), (817, 2)]);
+    let (r, out) = run(&mut p, |p, t, o| craft(&cat, p, RED, 2, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert!(out.bag_changed && out.character_changed);
+    assert_eq!(p.character.xu_khoa, 980_000);
+    assert_eq!([819, 818, 817, RED].map(|i| have(&p, i)), [3, 1, 0, 2]);
+    assert!(p.bag.iter().all(|b| b.item_id != RED || b.locked));
+
+    let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, RED, 1, T, t, o));
+    let lack = SnowError::Lack {
+        item: "Người Tuyết Đỏ".into(),
+        need: 1,
+        have: 0,
+    };
+    assert_eq!(r, Err(lack.into()));
+    assert_eq!(have(&p, 819), 3, "thiếu một món thì không mất món nào");
+    let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, 744, 1, T, t, o));
+    assert_eq!(r, Err(SnowError::NoRecipe.into()));
+
+    let mut poor = player(&cat, &[(819, 5), (818, 3), (817, 2)]);
+    poor.character.xu_khoa = 9_999;
+    let (r, _) = run(&mut poor, |p, t, o| craft(&cat, p, RED, 1, T, t, o));
+    let currency = Currency::XuKhoa;
+    assert_eq!(r, Err(CommonError::NoMoney { currency }.into()));
+}
+
+#[test]
+fn every_action_needs_the_npc_and_an_open_event() {
+    let cat = cat();
+    let mut p = player(&cat, &[(819, 5), (818, 3), (817, 2), (SNOW, 3)]);
+    p.character.x += 400;
+    let (r, _) = run(&mut p, |p, t, o| craft(&cat, p, RED, 1, T, t, o));
+    assert!(matches!(
+        r,
+        Err(GameError::Common(CommonError::TalkCloser { .. }))
+    ));
+    let mut p = player(&cat, &[(819, 5), (818, 3), (817, 2), (SNOW, 3)]);
+    // Ngày thu dọn: chế, đắp được; nhận và mua Hoa Tuyết thì không.
+    let late = END + 1;
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, RED, 1, late, t, o)).0,
+        Ok(())
+    );
+    assert_eq!(
+        run(&mut p, |p, t, o| build(&cat, p, 1, late, t, o)).0,
+        Ok(())
+    );
+    let closed: Result<(), GameError> = Err(SnowError::Closed.into());
+    assert_eq!(
+        run(&mut p, |p, t, o| take_free(&cat, p, late, t, o)).0,
+        closed
+    );
+    assert_eq!(run(&mut p, |p, t, o| buy(&cat, p, 1, late, t, o)).0, closed);
+    assert_eq!(
+        run(&mut p, |p, t, o| craft(&cat, p, RED, 1, CLOSE, t, o)).0,
+        closed
+    );
+}
+
+#[test]
+fn tokens_are_free_once_a_day_bought_within_the_cap_and_come_with_daily_quests() {
+    let cat = cat();
+    let mut p = player(&cat, &[]);
+    assert_eq!(run(&mut p, |p, t, o| take_free(&cat, p, T, t, o)).0, Ok(()));
+    assert_eq!(
+        run(&mut p, |p, t, o| take_free(&cat, p, T, t, o)).0,
+        Err(SnowError::FreeTaken.into())
+    );
+    assert_eq!(run(&mut p, |p, t, o| buy(&cat, p, 10, T, t, o)).0, Ok(()));
+    assert_eq!((have(&p, TOKEN), p.character.luong), (15, 90));
+    assert_eq!(
+        run(&mut p, |p, t, o| buy(&cat, p, 3, T, t, o)).0,
+        Err(SnowError::BuyLimit { left: 2 }.into())
+    );
+    let mut out = Outcome::default();
+    for _ in 0..5 {
+        quest_rewarded(&cat, &mut p, T, test_translate(), &mut out);
+    }
+    assert_eq!(have(&p, TOKEN), 18, "chỉ 3 nhiệm vụ đầu ngày");
+    // Hôm sau nhận lại từ đầu.
+    let next = T + DAY_MS;
+    assert_eq!(
+        run(&mut p, |p, t, o| take_free(&cat, p, next, t, o)).0,
+        Ok(())
+    );
+    let s = &p.welfare.snow;
+    assert_eq!((s.quests, s.bought, s.free_taken), (0, 0, true));
+}
+
+#[test]
+fn opened_boxes_count_and_roll_snow_blocks_until_the_event_closes() {
+    let cat = with(|r| r.recipes[1].snow_percent = 100.0);
+    let mut p = player(&cat, &[]);
+    let open = |p: &mut Player, item, n, now| {
+        let mut out = Outcome::default();
+        opened(&cat, p, item, n, 9, now, test_translate(), &mut out);
+        out
+    };
+    open(&mut p, 744, 5, T);
+    assert_eq!(p.welfare.snow, Snow::default(), "rương khác không tính");
+    let out = open(&mut p, GREEN, 4, T);
+    assert!(out.bag_changed);
+    assert_eq!((p.welfare.snow.boxes, have(&p, SNOW)), (4, 4));
+    open(&mut p, RED, 6, END + 1);
+    assert_eq!(p.welfare.snow.boxes, 10);
+    open(&mut p, GREEN, 6, CLOSE);
+    assert_eq!((p.welfare.snow.boxes, have(&p, SNOW)), (10, 4));
+}
+
+#[test]
+fn a_full_bag_sends_snow_blocks_by_mail() {
+    let cat = with(|r| r.recipes[0].snow_percent = 100.0);
+    let cap = items::capacity(&Character::default());
+    let mut p = player(&cat, &vec![(411, 999); cap as usize]);
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, RED, 3, 1, T, test_translate(), &mut out);
+    assert_eq!(have(&p, SNOW), 0);
+    let got: Vec<_> = p.outbox[0]
+        .mail
+        .items
+        .iter()
+        .map(|i| (i.item_id, i.qty))
+        .collect();
+    assert_eq!(got, [(SNOW, 3)]);
+    // Lần sau là thư khác, không bị chống trùng bỏ mất.
+    opened(&cat, &mut p, RED, 3, 1, T, test_translate(), &mut out);
+    assert_ne!(p.outbox[0].mail.key, p.outbox[1].mail.key);
+}
+
+#[test]
+fn building_stops_at_the_last_milestone() {
+    let cat = cat();
+    let mut p = player(&cat, &[(SNOW, 60)]);
+    assert_eq!(cat.snow_event.build_top(), 50);
+    assert_eq!(run(&mut p, |p, t, o| build(&cat, p, 99, T, t, o)).0, Ok(()));
+    assert_eq!((p.welfare.snow.built, have(&p, SNOW)), (50, 10));
+    assert_eq!(
+        run(&mut p, |p, t, o| build(&cat, p, 1, T, t, o)).0,
+        Err(SnowError::BuildDone.into())
+    );
+}
+
+#[test]
+fn milestones_are_claimed_once_per_track() {
+    let cat = cat();
+    let mut p = player(&cat, &[(SNOW, 20)]);
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, RED, 50, 3, T, test_translate(), &mut out);
+    run(&mut p, |p, t, o| build(&cat, p, 5, T, t, o)).0.unwrap();
+    let xu = p.character.xu_khoa;
+    let (r, out) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, 1, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert_eq!(out.notices, [Notice::from(WelfareNotice::Claimed { n: 1 })]);
+    assert_eq!((p.character.xu_khoa - xu, have(&p, 416)), (100_000, 5));
+    let (_, out) = run(&mut p, |p, t, o| claim(&cat, p, Track::Boxes, 1, T, t, o));
+    assert_eq!(out.notices, [Notice::from(WelfareNotice::Already)]);
+    let v = view(&cat.snow_event, &p.welfare.snow, T).unwrap();
+    let first = |t: Track| {
+        v.rows[t.id() as usize][..2]
+            .iter()
+            .map(|r| r.status)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(first(Track::Boxes), [CLAIMED, NOT_YET]);
+    assert_eq!(first(Track::Build), [READY, NOT_YET]);
+    let (r, _) = run(&mut p, |p, t, o| claim(&cat, p, Track::Build, ALL, T, t, o));
+    assert_eq!(r, Ok(()));
+    assert_eq!(p.welfare.snow.build_claimed, [1]);
+    let (r, _) = run(&mut p, |p, t, o| claim(&cat, p, Track::Build, 99, T, t, o));
+    assert_eq!(r, Err(SnowError::NoMilestone { id: 99 }.into()));
+    assert_ne!(r, Err(SpendError::NoMilestone { id: 99 }.into()));
+}
+
+#[test]
+fn unclaimed_gifts_are_mailed_after_the_cleanup_days() {
+    let cat = cat();
+    let mut p = player(&cat, &[]);
+    p.welfare.snow = Snow {
+        event: START,
+        boxes: 120,
+        built: 5,
+        box_claimed: vec![1],
+        ..Snow::default()
+    };
+    let t = test_translate();
+    assert_eq!(settle(&cat, &mut p, END, t), 0, "còn ngày thu dọn");
+    assert_eq!(settle(&cat, &mut p, CLOSE, t), 2);
+    let keys: Vec<_> = p
+        .outbox
+        .iter()
+        .map(|q| q.mail.key.clone().unwrap())
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            mail_key(START, Track::Boxes, 2),
+            mail_key(START, Track::Build, 1)
+        ]
+    );
+    assert_eq!(settle(&cat, &mut p, CLOSE, t), 0);
+}
+
+#[test]
+fn a_new_round_pays_the_old_one_first_and_starts_from_zero() {
+    let old = cat();
+    let mut next = old.snow_event.clone();
+    (next.event_start, next.event_end) = (CLOSE + DAY_MS, CLOSE + 5 * DAY_MS);
+    next.box_milestones.truncate(1);
+    next.name = "Sự kiện mới".into();
+    carry(&old.snow_event, &mut next, CLOSE + 1);
+    assert_eq!(next.box_seq, 5);
+    assert_eq!(next.closed.len(), 1);
+    assert_eq!(next.closed[0].name, "Sự kiện Noel");
+    let mut cat = old.clone();
+    cat.snow_event = next;
+    let mut p = player(&cat, &[]);
+    p.welfare.snow = Snow {
+        event: START,
+        boxes: 130,
+        ..Snow::default()
+    };
+    let now = CLOSE + DAY_MS + 5;
+    let mut out = Outcome::default();
+    opened(&cat, &mut p, RED, 2, 3, now, test_translate(), &mut out);
+    let mails: Vec<_> = p.outbox.iter().filter(|q| q.mail.key.is_some()).collect();
+    assert_eq!(mails.len(), 2, "mốc 50, 100 theo bảng của đợt cũ");
+    assert!(mails[0].mail.title.contains("Sự kiện Noel"));
+    let s = &p.welfare.snow;
+    assert_eq!((s.event, s.boxes), (cat.snow_event.event_key(), 2));
+}
+
+#[test]
+fn moving_the_end_of_a_running_round_keeps_the_count() {
+    let old = cat().snow_event;
+    let mut next = old.clone();
+    next.event_end += DAY_MS;
+    carry(&old, &mut next, T);
+    assert_eq!(next.event_key(), old.event_key());
+    assert!(next.closed.is_empty());
+}
+
+/// Công tắc tắt giữa đợt: trong game như không có sự kiện, số đã làm còn nguyên, hết giờ vẫn trả quà.
+#[test]
+fn the_switch_hides_the_round_without_ending_it() {
+    let on = cat().snow_event;
+    let mut cat = with(|r| r.enabled = false);
+    carry(&on, &mut cat.snow_event, T);
+    let off = cat.snow_event.clone();
+    assert_eq!((off.event_key(), off.closed.len()), (on.event_key(), 0));
+    assert_eq!((off.phase(T), off.next_change(T)), (Phase::Off, None));
+    assert!(off.npc_at(T).is_none());
+    assert_eq!(save_warnings(&on, &cat, T).len(), 1);
+
+    let mut p = player(&cat, &[(RED, 1)]);
+    begin(&cat, &mut p, T, test_translate());
+    p.welfare.snow.boxes = 49;
+    opened(
+        &cat,
+        &mut p,
+        RED,
+        1,
+        1,
+        T,
+        test_translate(),
+        &mut Outcome::default(),
+    );
+    assert_eq!(p.welfare.snow.boxes, 49, "mở hộp khi tắt không tính mốc");
+
+    assert!(off.over(CLOSE - 1).is_empty());
+    assert_eq!(off.over(CLOSE).len(), 1, "tắt rồi vẫn trả quà khi hết đợt");
+    let mut back = on.clone();
+    carry(&off, &mut back, T);
+    assert_eq!(back.event_key(), on.event_key(), "bật lại là đợt cũ");
+}
+
+#[test]
+fn drops_stop_at_the_daily_cap_and_outside_the_event() {
+    let cat = with(|r| {
+        r.map_drops.percent = 100.0;
+        r.map_drops.per_day = 3;
+        r.ln_drops.percent = 100.0;
+        r.ln_drops.per_day = 1;
+    });
+    let map_mob = cat
+        .mobs
+        .iter()
+        .find(|m| !crate::luyen_nguc::floor_mob(&cat, m.id))
+        .unwrap();
+    let ln_mob = cat
+        .mobs
+        .iter()
+        .find(|m| crate::luyen_nguc::floor_mob(&cat, m.id))
+        .unwrap();
+    let mut p = player(&cat, &[]);
+    let mut rng = Rng::new(5);
+    let mut roll = |p: &mut Player, mob, now| {
+        roll_drop(&cat, p, mob, now, &mut rng, test_translate()).map(|d| d.item_id)
+    };
+    assert_eq!(roll(&mut p, map_mob, START - 1), None);
+    for _ in 0..3 {
+        assert!([817, 818, 819].contains(&roll(&mut p, map_mob, T).unwrap()));
+    }
+    assert_eq!(roll(&mut p, map_mob, T), None);
+    assert_eq!(roll(&mut p, ln_mob, T), Some(820));
+    assert_eq!(roll(&mut p, ln_mob, T), None);
+    assert!(roll(&mut p, map_mob, T + DAY_MS).is_some());
+    assert_eq!(roll(&mut p, map_mob, END), None);
+}
+
+#[test]
+fn the_npc_menu_opens_the_tabs_and_the_guide() {
+    let cat = cat();
+    let r = &cat.snow_event;
+    let (_, rows) = menu(r);
+    assert_eq!(rows.len(), 5);
+    let picks: Vec<_> = (0..6).map(|i| pick(r, i)).collect();
+    assert_eq!(
+        picks,
+        [
+            Some(MenuAction::Tab(TAB_CRAFT)),
+            Some(MenuAction::Tab(TAB_BOXES)),
+            Some(MenuAction::Tab(TAB_BUILD)),
+            Some(MenuAction::Guide),
+            Some(MenuAction::Close),
+            None
+        ]
+    );
+    let quiet = with(|r| r.labels.guide_text.clear());
+    assert_eq!(menu(&quiet.snow_event).1.len(), 4);
+}
+
+#[test]
+fn bad_settings_are_refused_and_odd_ones_only_warned() {
+    let bad = |edit: fn(&mut SnowRules)| {
+        let mut cat = Catalog::builtin();
+        edit(&mut cat.snow_event);
+        let mut out = Vec::new();
+        problems(&cat, &mut out);
+        assert!(!out.is_empty());
+    };
+    bad(|r| r.event_start = 5);
+    bad(|r| r.npc.id = 104);
+    bad(|r| r.npc.x = 60_000);
+    bad(|r| r.mob_gap = 21);
+    bad(|r| r.name.clear());
+    bad(|r| r.snow_item = 41);
+    bad(|r| r.map_drops.percent = 101.0);
+    bad(|r| r.map_drops.items.clear());
+    bad(|r| r.token.currency = 9);
+    bad(|r| r.token.price = 0);
+    bad(|r| r.recipes[0].materials.clear());
+    bad(|r| r.recipes[0].item = r.recipes[1].item);
+    bad(|r| r.recipes[0].materials[0].item = 99_999);
+    bad(|r| r.build_milestones[0].id = 2);
+    bad(|r| r.recipes[0].gifts.clear());
+    bad(|r| r.recipes[0].gifts[0].weight = 0);
+    bad(|r| r.recipes[0].item = 720); // hộp của màn Mở hộp
+
+    let mut cat = cat();
+    let cur = cat.snow_event.clone();
+    cat.snow_event.recipes.remove(0);
+    assert_eq!(save_warnings(&cur, &cat, T).len(), 1, "hộp còn trong túi");
+    cat.snow_event.box_milestones.remove(0);
+    assert_eq!(save_warnings(&cur, &cat, T).len(), 2);
+
+    // Rương Cải Trang 0,2% thành 20%: báo quà hiếm như màn Mở hộp.
+    let default = Catalog::builtin();
+    assert!(warnings(&default, &default).is_empty());
+    let next = with(|r| r.recipes[0].gifts[10].weight = 2_000);
+    assert_eq!(warnings(&next, &default).len(), 1);
+}

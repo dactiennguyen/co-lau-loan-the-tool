@@ -366,6 +366,12 @@ MonoBehaviour:
   - id: 110571
     image: {fileID: 2800000, guid: effc6802276ba4fbce62db87d36555cf, type: 3}
     fx: {fileID: 0}
+  - id: 110580
+    image: {fileID: 2800000, guid: 9dc368db93fae5e5b89a33591ca9e7d0, type: 3}
+    fx: {fileID: 4900000, guid: 7dd91ccbb8826e38179c20306d044f59, type: 3}
+  - id: 110581
+    image: {fileID: 2800000, guid: df7cb1aee45d17682082053095bdfa93, type: 3}
+    fx: {fileID: 0}
   - id: 100000
     image: {fileID: 2800000, guid: 350fe6447080c4943ae7be4beb68d32f, type: 3}
     fx: {fileID: 4900000, guid: e092caae5d5fe44229bd3f3acece9e35, type: 3}

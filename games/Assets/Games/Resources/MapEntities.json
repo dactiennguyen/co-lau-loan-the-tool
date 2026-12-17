@@ -855,6 +855,17 @@
     "OK"
    ],
    "measured": false
+  },
+  {
+   "id": 900,
+   "name": "Cây Thông Noel",
+   "sheet": 110580,
+   "portrait": 110581,
+   "text": "Giáng Sinh an lành! Gom đủ nguyên liệu, ta sẽ giúp bạn gói quà.",
+   "options": [
+    "OK"
+   ],
+   "measured": false
   }
  ],
  "maps": [

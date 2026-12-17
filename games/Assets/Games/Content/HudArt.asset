@@ -13,6 +13,16 @@ MonoBehaviour:
   m_Name: HudArt
   m_EditorClassIdentifier: 
   sprites:
+  - key: ui/snow_stage_4
+    sprite: {fileID: 21300000, guid: c0c2572ccb1f65ad7138942ffc137cfb, type: 3}
+  - key: ui/snow_stage_3
+    sprite: {fileID: 21300000, guid: d4d187448064f1d6e953f821403434e0, type: 3}
+  - key: ui/snow_stage_2
+    sprite: {fileID: 21300000, guid: 9eba11cabcdd9a93d2fa700aea8d311f, type: 3}
+  - key: ui/snow_stage_1
+    sprite: {fileID: 21300000, guid: d8fd0f4494c83cbfaaa1389698f5cfe6, type: 3}
+  - key: ui/snow_stage_0
+    sprite: {fileID: 21300000, guid: 8ec1898d8a6815ca6bc2b3205b399e8e, type: 3}
   - key: ui/fx_exp_lock
     sprite: {fileID: 21300000, guid: b88071b601a1a0491fafd95bacc980c7, type: 3}
   - key: unclassified/i-donate

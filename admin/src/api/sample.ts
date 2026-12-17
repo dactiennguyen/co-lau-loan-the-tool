@@ -85,6 +85,7 @@ import { ALERT_RULES_DEFAULT, sampleAlertsFetch } from "./sampleAlerts";
 import { DONATE_DEFAULT, DONATE_SAMPLE, sampleDonateFetch } from "./sampleDonate";
 import { sampleEmailFetch } from "./sampleEmail";
 import { sampleEmailVerifyFetch } from "./sampleEmailVerify";
+import { snowSample, snowStatsSample } from "./sampleSnow";
 import {
   ACTIVITY_DEFAULT,
   ARENA_DEFAULT,
@@ -528,6 +529,15 @@ const itemDefs: ItemDef[] = [
   { id: 747, name: "Rương Thiên Dực", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 802, name: "Rương Cải Trang", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 803, name: "Rương Thiên Diện", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 717, name: "Khai Linh Đan", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 817, name: "Người Tuyết Đỏ", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 818, name: "Nón Giáng Sinh", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 819, name: "Khăn Choàng", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 820, name: "Người Tuyết Xanh", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 821, name: "Hoa Tuyết", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 822, name: "Khối Tuyết", kind: "Nguyên liệu", stack: 999, level: 0, rollable: false },
+  { id: 823, name: "Hộp Quà Tuyết Đỏ", kind: "Khác", stack: 999, level: 0, rollable: false },
+  { id: 824, name: "Hộp Quà Tuyết Xanh", kind: "Khác", stack: 999, level: 0, rollable: false },
   { id: 423, name: "Thú cưng Slime", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 424, name: "Thú cưng Chồn nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
   { id: 425, name: "Thú cưng Dơi nhỏ", kind: "Trang bị", stack: 1, level: 1, rollable: false, sell: 0 },
@@ -1448,6 +1458,7 @@ const defaults: Record<ConfigKey, unknown> = {
       { id: 4, need: 2_000, items: [{ item: 41, qty: 700_000, locked: true }, { item: 419, qty: 3, locked: true }] },
     ],
   } satisfies SpendRules,
+  snow_event: snowSample(VN_TODAY),
 };
 const giftBatches: GiftBatch[] = [
   {
@@ -1506,6 +1517,7 @@ const LABELS: Record<ConfigKey, string> = {
   clan_core: "Luật chung sứ quân",
   pets: "Thú cưng",
   spend_event: "Quà tri ân",
+  snow_event: "Sự kiện Noel",
 };
 const saved: Record<string, ConfigVersionRow[]> = {
   drop_bands: [
@@ -2722,6 +2734,7 @@ export async function sampleFetch(method: string, path: string, body?: unknown):
         { characterId: 1003, name: "LongVan", total: 1_310, claimed: 3 },
       ],
     } satisfies SpendStats;
+  if (p === "/snow/stats") return snowStatsSample(VN_TODAY);
   if (p === "/gold-bar/history") {
     const limit = Math.min(200, Number(q.get("limit") ?? 20) || 20);
     const offset = Number(q.get("offset") ?? 0) || 0;

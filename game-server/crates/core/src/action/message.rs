@@ -19,6 +19,7 @@ use crate::market::MarketNotice;
 use crate::open::OpenNotice;
 use crate::quests::QuestNotice;
 use crate::shops::ShopsNotice;
+use crate::snow::SnowNotice;
 use crate::titles::TitlesNotice;
 use crate::welfare::WelfareNotice;
 
@@ -87,6 +88,7 @@ pub enum Notice {
     Ranked(RankedNotice),
     Daily(DailyNotice),
     Welfare(WelfareNotice),
+    Snow(SnowNotice),
     Activity(ActivityNotice),
     Lucky(LuckyNotice),
     Quest(QuestNotice),
@@ -126,6 +128,7 @@ impl Msg for Notice {
             Self::Ranked(n) => n.key(),
             Self::Daily(n) => n.key(),
             Self::Welfare(n) => n.key(),
+            Self::Snow(n) => n.key(),
             Self::Activity(n) => n.key(),
             Self::Lucky(n) => n.key(),
             Self::Quest(n) => n.key(),
@@ -155,6 +158,7 @@ impl Msg for Notice {
             Self::Ranked(n) => n.args(),
             Self::Daily(n) => n.args(),
             Self::Welfare(n) => n.args(),
+            Self::Snow(n) => n.args(),
             Self::Activity(n) => n.args(),
             Self::Lucky(n) => n.args(),
             Self::Quest(n) => n.args(),
@@ -263,6 +267,12 @@ impl From<DailyNotice> for Notice {
 impl From<WelfareNotice> for Notice {
     fn from(n: WelfareNotice) -> Self {
         Self::Welfare(n)
+    }
+}
+
+impl From<SnowNotice> for Notice {
+    fn from(n: SnowNotice) -> Self {
+        Self::Snow(n)
     }
 }
 

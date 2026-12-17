@@ -1,9 +1,24 @@
 //! Đập trứng, mở rương (`docs/rules/open.md`): bảng phí, đập một món ở một ô, mở nhiều món một lần.
 
+use game_core::action::Outcome;
+use game_core::data::Catalog;
 use game_core::open;
 
 use crate::packets::open::{batch_body, fees_body, result_body};
 use crate::prelude::*;
+
+/// Vừa mở `n` món `item`: tính vào Sự kiện Noel (mốc hộp, Khối Tuyết rơi thêm).
+pub(crate) fn count_for_events(
+    cat: &Catalog,
+    p: &mut Player,
+    item: u32,
+    n: u32,
+    seed: u64,
+    now: u64,
+    out: &mut Outcome,
+) {
+    game_core::snow::opened(cat, p, item, n, seed, now, crate::text::translate(), out);
+}
 
 /// Ba số cho `open::open`.
 fn dice(shared: &Shared, conn: &mut Conn) -> open::Dice {
@@ -51,9 +66,13 @@ async fn open_batch<W: AsyncWrite + Unpin>(
     let dice: Vec<open::Dice> = (0..count.min(open::MAX_BATCH))
         .map(|_| dice(shared, conn))
         .collect();
+    let seed = super::conn_rng(shared, conn).next_u64();
+    let now = (shared.clock)();
     let mut done = None;
     let r = act(w, shared, conn, peer, |cat, p, out| {
-        done = Some(open::open_many(cat, p, slot, &dice, out)?);
+        let b = open::open_many(cat, p, slot, &dice, out)?;
+        count_for_events(cat, p, b.item, b.opened.len() as u32, seed, now, out);
+        done = Some(b);
         Ok(())
     })
     .await?;
@@ -74,9 +93,13 @@ async fn open_slot<W: AsyncWrite + Unpin>(
     slot: u8,
 ) -> SessionResult {
     let dice = dice(shared, conn);
+    let seed = super::conn_rng(shared, conn).next_u64();
+    let now = (shared.clock)();
     let mut done = None;
     let r = act(w, shared, conn, peer, |cat, p, out| {
-        done = Some(open::open(cat, p, slot, dice, out)?);
+        let d = open::open(cat, p, slot, dice, out)?;
+        count_for_events(cat, p, d.item, 1, seed, now, out);
+        done = Some(d);
         Ok(())
     })
     .await?;

@@ -228,6 +228,8 @@ pub struct Welfare {
     pub lucky_sent: Vec<u32>,
     /// Mốc tiêu Ken của đợt đang đếm (`crate::spend`, docs/rules/spend.md).
     pub spend: Spend,
+    /// Sự kiện Noel của đợt đang đếm (`crate::snow`, docs/rules/snow.md).
+    pub snow: Snow,
     /// Điểm năng động của tuần (`crate::activity`, docs/rules/activity.md).
     pub activity: Activity,
     /// Giờ tự động đánh quái (`crate::auto`, docs/rules/auto.md).
@@ -244,6 +246,31 @@ pub struct Spend {
     pub total: u64,
     /// Id các mốc của đợt `event` đã nhận (bấm Nhận, hay đã gửi thư lúc hết đợt).
     pub claimed: Vec<u32>,
+}
+
+/// Sự kiện Noel của một nhân vật (`crate::snow`). `event` khác đợt hiện tại thì coi như chưa có gì; `day` khác hôm nay (giờ
+/// Việt Nam) thì các số đếm ngày coi như 0.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Snow {
+    /// `SnowRules::event_key` của đợt đang đếm; 0: chưa đếm đợt nào.
+    pub event: u64,
+    /// Số hộp đã mở, số Khối Tuyết đã đắp trong đợt.
+    pub boxes: u32,
+    pub built: u32,
+    /// Id các mốc đã nhận của từng bảng.
+    pub box_claimed: Vec<u32>,
+    pub build_claimed: Vec<u32>,
+    /// Ngày của các số dưới.
+    pub day: Option<Date>,
+    /// Số món sự kiện đã rơi ở bản đồ thường, ở Luyện Ngục.
+    pub map_drops: u32,
+    pub ln_drops: u32,
+    /// Đã nhận Hoa Tuyết phát hôm nay.
+    pub free_taken: bool,
+    /// Số nhiệm vụ ngày đã được thưởng Hoa Tuyết.
+    pub quests: u32,
+    /// Số Hoa Tuyết đã mua.
+    pub bought: u32,
 }
 
 /// Lượt mua trong tuần của một nhân vật ở các dòng có `week` của `[[shop]]`. Giờ Việt Nam; `week` khác tuần này thì coi như

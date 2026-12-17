@@ -17,8 +17,8 @@ namespace Games.UI.Screens
         public bool OpenIn(Transform root) => _popup.OpenIn(root);
 
         /// <summary>Dựng hộp trong gốc cửa sổ <paramref name="root"/> (thay hộp đang mở); bấm <paramref name="ok"/> thì đóng rồi gọi
-        /// <paramref name="done"/> với số đã chọn (1 tới cả chồng, mở ra là cả chồng).</summary>
-        public void Open(Transform root, ItemStack it, string title, string ok, Action<int> done)
+        /// <paramref name="done"/> với số đã chọn (1 tới cả chồng). Mở ra chọn sẵn <paramref name="start"/>, 0 là cả chồng.</summary>
+        public void Open(Transform root, ItemStack it, string title, string ok, Action<int> done, int start = 0)
         {
             if (root == null || it == null) return;
             ItemDef d = Items.Get(it.ItemId);
@@ -64,7 +64,7 @@ namespace Games.UI.Screens
                 quantity = MarketWindow.SellQuantity(n, stack);
                 count.text = quantity.ToString();
             }
-            SetQuantity(stack);
+            SetQuantity(start > 0 ? start : stack);
             count.onEndEdit.AddListener(t => SetQuantity(int.TryParse(t, out int n) ? n : quantity));
             SkinBtn(row, SellSpec.Minus, HudFrameSpec.Button.Blue, labelW, 0, SellSpec.StepW, SellSpec.RowH, () => SetQuantity(quantity - 1), SellSpec.ButtonSize);
             float plusX = labelW + SellSpec.StepW + SellSpec.FieldPad * 2 + SellSpec.FieldW;

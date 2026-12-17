@@ -35,6 +35,7 @@ import {
   ShopOutlined,
   ShoppingCartOutlined,
   SkinOutlined,
+  StarOutlined,
   TagsOutlined,
   TeamOutlined,
   ThunderboltOutlined,
@@ -83,6 +84,7 @@ const WelfarePage = lazyPage(() => import('@/pages/welfare/WelfarePage'), 'Welfa
 const DailyPage = lazyPage(() => import('@/pages/daily/DailyPage'), 'DailyPage')
 const LuckyFlipPage = lazyPage(() => import('@/pages/lucky/LuckyFlipPage'), 'LuckyFlipPage')
 const SpendEventPage = lazyPage(() => import('@/pages/spend/SpendEventPage'), 'SpendEventPage')
+const SnowEventPage = lazyPage(() => import('@/pages/snow/SnowEventPage'), 'SnowEventPage')
 const GiftCodesPage = lazyPage(() => import('@/pages/gift-codes/GiftCodesPage'), 'GiftCodesPage')
 const LevelExpPage = lazyPage(() => import('@/pages/level-exp/LevelExpPage'), 'LevelExpPage')
 const LevelMailPage = lazyPage(() => import('@/pages/level-mail/LevelMailPage'), 'LevelMailPage')
@@ -126,9 +128,10 @@ const EmailSettingsPage = lazyPage(() => import('@/pages/email/EmailSettingsPage
  * tab tương ứng (`REDIRECTS`).
  *
  * Nhóm cấu hình theo phần của game: Thế giới (bản đồ, quái và đồ rơi, nhiệm vụ), Kinh tế (những gì người chơi tiêu tiền vào
- * hay làm ra đồ), Phần thưởng (những gì người chơi nhận), Sự kiện & Boss.
+ * hay làm ra đồ), Phần thưởng (những gì người chơi nhận), Sự kiện mùa lễ (mỗi dịp lễ một màn:
+ * công tắc, giờ, mọi số của dịp đó), Sự kiện & Boss.
  */
-export type MenuGroupId = 'watch' | 'commands' | 'config' | 'world' | 'economy' | 'rewards' | 'events' | 'logs' | 'system'
+export type MenuGroupId = 'watch' | 'commands' | 'config' | 'world' | 'economy' | 'rewards' | 'seasons' | 'events' | 'logs' | 'system'
 
 type Icon = ComponentType<{ style?: CSSProperties }>
 
@@ -380,6 +383,14 @@ export const MENU: MenuGroup[] = [
           { path: '/gold-bar/history', label: 'Lịch sử đổi', title: 'Thanh vàng: lịch sử đổi thưởng', page: GoldBarHistoryPage },
         ],
       },
+    ],
+  },
+  {
+    id: 'seasons',
+    label: 'Sự kiện mùa lễ',
+    icon: GiftOutlined,
+    pages: [
+      { path: '/snow-event', perm: 'rewards.view', label: 'Noel', title: 'Sự kiện Noel', icon: StarOutlined, page: SnowEventPage, keys: ['snow_event'] },
     ],
   },
   {

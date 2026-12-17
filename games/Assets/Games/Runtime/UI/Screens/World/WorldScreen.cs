@@ -309,6 +309,7 @@ namespace Games.UI.Screens
             AttachDonate(App != null ? App.Services.Donate : null);
             AttachSpend(App != null ? App.Services.Spend : null);
             AttachStash(App != null ? App.Services.Stash : null);
+            AttachSnow(App != null ? App.Services.Snow : null);
             AttachShop(App != null ? App.Services.Shop : null);
             AttachFriends(App != null ? App.Services.Friends : null);
             AttachSocial(App != null ? App.Services.Social : null);
@@ -432,6 +433,7 @@ namespace Games.UI.Screens
             AttachDonate(null);
             AttachSpend(null);
             AttachStash(null);
+            AttachSnow(null);
             AttachShop(null);
             AttachFriends(null);
             AttachSocial(null);
@@ -908,6 +910,7 @@ namespace Games.UI.Screens
             ApplyDonate();
             ApplySpend();
             ApplyStash();
+            ApplySnow();
             _hud.TickArena();
             _hud.TickGuide(_view == null || (_view.Entities?.Dialog?.Open ?? false) || Transition != null);
             if (_view == null) return;

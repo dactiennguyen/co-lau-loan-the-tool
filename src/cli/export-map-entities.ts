@@ -128,6 +128,7 @@ const REMAKE_NPCS = [
   { id: 186, name: 'Đạo Sĩ Xích Tùng', sheet: 110550, text: 'Bùa của ta chỉ giữ được cửa động thêm ít ngày nữa thôi.' },
   { id: 187, name: 'Võ Sư Liệt Hỏa', sheet: 110560, text: 'Muốn vào sâu trong núi lửa, phải qua được quyền cước của Hỏa Vệ.' },
   { id: 188, name: 'Hỏa Vệ Thống Lĩnh', sheet: 110570, text: 'Hỏa Vệ không lùi bước trước lửa, cũng không lùi bước trước ngươi.' },
+  { id: 900, name: 'Cây Thông Noel', sheet: 110580, text: 'Giáng Sinh an lành! Gom đủ nguyên liệu, ta sẽ giúp bạn gói quà.' },
 ];
 for (const n of REMAKE_NPCS)
   if (!npcs.has(n.id))

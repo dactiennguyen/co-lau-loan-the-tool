@@ -1804,6 +1804,46 @@
       "upgrade_prompt": "Cần chọn trang bị và đá (có thể thêm bùa bảo vệ)"
     }
   },
+  "snow": {
+    "button": {
+      "build_all": "Đắp hết",
+      "build_one": "Đắp 1",
+      "buy": "Mua",
+      "claim": "Nhận",
+      "claim_all": "Nhận tất cả",
+      "craft": "Chế tạo",
+      "free": "Nhận {n} bông",
+      "free_taken": "Đã nhận"
+    },
+    "tab": {
+      "boxes": "Quà mốc",
+      "build": "Người Tuyết",
+      "craft": "Chế tạo"
+    },
+    "text": {
+      "all_reached": "Đã đạt mọi mốc",
+      "boxes": "Đã mở {n} hộp quà",
+      "built": "Đã đắp {n} khối",
+      "buy_left": "Giá {price} {currency}/bông, hôm nay còn mua được {left}",
+      "buy_over": "Hết sự kiện, không nhận và mua thêm được nữa",
+      "buy_sold_out": "Hôm nay đã mua đủ số bông",
+      "claimed": "Đã nhận",
+      "cleanup": "Đã hết sự kiện. Dùng nốt đồ, nhận quà tới {time} (còn {left})",
+      "craftable": "Chế được {n}",
+      "ends": "Kết thúc: {time} (còn {left})",
+      "fee": "Phí {price} {currency}",
+      "have_need": "{have}/{need}",
+      "milestone_boxes": "{n} hộp",
+      "milestone_build": "{n} khối",
+      "no_fee": "Không mất phí",
+      "not_yet": "Chưa đủ",
+      "owned": "{name}: đang có {n}",
+      "progress": "{n} / {need}"
+    },
+    "title": {
+      "buy": "Mua {name}"
+    }
+  },
   "social": {
     "block": {
       "ask": "Chặn chat của {name}?\nBạn sẽ không thấy tin nhắn của người này nữa.",

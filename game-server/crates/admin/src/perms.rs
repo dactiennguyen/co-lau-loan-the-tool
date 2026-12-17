@@ -277,6 +277,7 @@ pub(crate) const ROUTES: &[(Method, &str, Need)] = &[
     ),
     (Method::GET, "/gold-bar/history", All(&[RewardsView])),
     (Method::GET, "/spend/stats", All(&[RewardsView])),
+    (Method::GET, "/snow/stats", All(&[RewardsView])),
     // Sự kiện & Boss
     (Method::GET, "/events", All(&[EventsView])),
     (Method::PUT, "/events", All(&[EventsEdit])),

@@ -1,4 +1,3 @@
-import { Space } from 'antd'
 import { ShareDonut } from './ShareDonut'
 import { BRAND } from '@/theme'
 
@@ -11,9 +10,9 @@ export function GiftWheel({ parts }: { parts: { label: string; value: number; co
   const slices = parts.map((p) => ({ name: p.label, value: (Math.max(0, p.value) * 100) / total, color: p.color }))
   const list = [...slices].sort((a, b) => b.value - a.value)
   return (
-    <Space size={20} align="center" wrap>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 20 }}>
       <ShareDonut slices={slices} center={parts.length} caption="quà" size={156} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '2px 16px', fontSize: 12.5, minWidth: 300, maxWidth: 760 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '2px 16px', fontSize: 12.5, flex: '1 1 300px', minWidth: 0, maxWidth: 760 }}>
         {list.map((p, i) => (
           <span key={i} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 2, background: p.color, marginRight: 6 }} />
@@ -24,6 +23,6 @@ export function GiftWheel({ parts }: { parts: { label: string; value: number; co
           </span>
         ))}
       </div>
-    </Space>
+    </div>
   )
 }

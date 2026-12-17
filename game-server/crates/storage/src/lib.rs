@@ -22,6 +22,7 @@ mod metrics;
 pub mod postgres;
 mod ranking;
 mod restore;
+mod snow;
 mod social;
 mod spend;
 mod stats;
@@ -66,6 +67,7 @@ pub use metrics::{Cohort, DayCount, MetricsStore, ONLINE_KEEP_MS};
 pub use postgres::PgStore;
 pub use ranking::RankingStore;
 pub use restore::{RestoreRecord, RestoreStore};
+pub use snow::{SnowNeeds, SnowStats, SnowStore};
 pub use social::SocialStore;
 pub use spend::{SpendNeed, SpendStats, SpendStore};
 pub use stats::{

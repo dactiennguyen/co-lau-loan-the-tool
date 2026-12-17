@@ -47,7 +47,10 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 }
                 tried = true;
                 let dice = (rng.next_u64(), rng.next_u64(), rng.next_u64());
-                opened = Some(open::open(cat, p, slot, dice, out)?);
+                let d = open::open(cat, p, slot, dice, out)?;
+                let (seed, now) = (rng.next_u64(), (shared.clock)());
+                super::open::count_for_events(cat, p, d.item, 1, seed, now, out);
+                opened = Some(d);
                 Ok(())
             })
             .await?;

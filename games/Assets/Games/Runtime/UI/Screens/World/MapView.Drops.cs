@@ -137,6 +137,16 @@ namespace Games.UI.Screens
             PlaceDropFocus();
         }
 
+        /// <summary>NPC của sự kiện trên bản đồ này (<see cref="MapEntityLayer.SetEventNpc"/>); đang chọn NPC vừa biến mất thì bỏ chọn.</summary>
+        public void SetEventNpc(MapPlace place, int mobGap = 0)
+        {
+            MapEntityLayer.NpcView gone = Entities?.SetEventNpc(place, mobGap);
+            if (gone == null || gone != TargetNpc) return;
+            TargetNpc = null;
+            _manualTarget = false;
+            PlaceFocus();
+        }
+
         public bool RemoveDrop(string uid)
         {
             DropView v = _drops.Find(d => d.Drop.Uid == uid);

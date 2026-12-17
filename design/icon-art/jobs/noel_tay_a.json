@@ -1,0 +1,32 @@
+{
+ "family": "vatpham",
+ "key": "green",
+ "cells": [
+  {
+   "name": "Người Tuyết Đỏ",
+   "desc": "a small plump snowman standing: two big round balls of clean white snow (cool blue-grey shadow on the lower right of each ball), two small black coal eyes, a short orange carrot nose, two black coal buttons, two short brown twig arms, a full-red bobble hat with a white fold and white bobble, a thick full-red scarf with one hanging end. The snow is truly white, not cream"
+  },
+  {
+   "name": "Nón Giáng Sinh",
+   "desc": "a Santa hat alone, big and wide: full-red soft cloth cone, the tip folded over to the right with a big round white fur ball at its end, a thick band of white fluffy fur along the bottom; no head, no snowman"
+  },
+  {
+   "name": "Người Tuyết Xanh",
+   "desc": "the same snowman as picture 1, same size, same pose, same hat and scarf shapes, but the bobble hat and the scarf are deep steel blue #2F62AE and the snow balls are icy pale blue with clear steel-blue shadows, so it reads as a blue snowman next to the red one",
+   "tint": [
+    0.8,
+    0.91,
+    1.0
+   ]
+  },
+  {
+   "name": "Hoa Tuyết",
+   "desc": "one big snowflake seen straight from the front, perfectly regular: six thick chunky arms, each arm with ONE pair of short thick side branches near its end, a small hexagon in the centre; pale blue-white on the upper left, steel blue #67A9DC towards the arm ends, a strong dark navy-brown outline all around. Very thick simple shape, like a cookie",
+   "colour": 0.75
+  },
+  {
+   "name": "Khối Tuyết B",
+   "desc": "a neat heap of three big packed snowballs: two side by side below, one on top, each clean white at the upper left with a clear steel-blue-grey shadow at the lower right, a little loose snow at the foot"
+  }
+ ]
+}

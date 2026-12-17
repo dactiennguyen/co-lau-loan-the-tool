@@ -170,6 +170,7 @@ export const CONFIG_KEY_GROUP: Record<ConfigKey, PermGroup> = {
   clan_core: 'events',
   pets: 'economy',
   spend_event: 'rewards',
+  snow_event: 'rewards',
 }
 
 /** Khoá cần thêm Tặng đồ/tiền cả khi xem (mã quà tặng đổi được ra đồ). */

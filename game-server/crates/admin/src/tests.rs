@@ -30,6 +30,8 @@ mod clans;
 /// Thanh vàng: khoá cấu hình `gold_bar`, lịch sử đổi thưởng.
 mod gold_bar;
 
+/// Sự kiện Noel: khoá cấu hình `snow_event`, thống kê đợt.
+mod snow;
 /// Mốc tiêu Ken: khoá cấu hình `spend_event`, thống kê đợt.
 mod spend;
 
@@ -2301,7 +2303,7 @@ fn the_openapi_file_lists_every_route_and_is_up_to_date() {
         }
     }
     ops.sort();
-    assert_eq!(ops.len(), 138, "{ops:#?}");
+    assert_eq!(ops.len(), 139, "{ops:#?}");
     let file =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/admin-openapi.json");
     let text = spec.to_pretty_json().unwrap() + "\n";

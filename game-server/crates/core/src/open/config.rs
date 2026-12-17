@@ -128,6 +128,30 @@ impl OpenDef {
     }
 
     pub fn total_weight(&self) -> u64 {
+        self.view().total_weight()
+    }
+
+    pub fn view(&self) -> OpenBox<'_> {
+        OpenBox {
+            fee: self.fee,
+            currency: self.currency(),
+            level: self.level,
+            gifts: &self.gifts,
+        }
+    }
+}
+
+/// Điều kiện và bảng quà của một món mở được, dù khai ở `[[open]]` hay ở công thức hộp của Sự kiện Noel (`super::def`).
+#[derive(Debug, Clone, Copy)]
+pub struct OpenBox<'a> {
+    pub fee: u64,
+    pub currency: Currency,
+    pub level: u16,
+    pub gifts: &'a [OpenGift],
+}
+
+impl OpenBox<'_> {
+    pub fn total_weight(&self) -> u64 {
         self.gifts.iter().map(|g| g.weight as u64).sum()
     }
 }
@@ -321,9 +345,19 @@ pub fn expected_value(cat: &Catalog, o: &OpenDef) -> (f64, bool) {
 /// - % ra của một quà hiếm (hộp mở được, Đá cấp ≥ 5, trang bị Sử Thi) tăng quá 3 lần so với mặc định, hay quà hiếm mới;
 /// - kỳ vọng mỗi lần mở (`expected_value`) cao hơn phí.
 pub fn warnings(next: &Catalog, default: &Catalog) -> Vec<String> {
+    table_warnings(next, &next.opens, default, &default.opens)
+}
+
+/// Như [`warnings`] cho các hộp `boxes` của `next`, so với `olds` của `default` (cả hộp của sự kiện).
+pub(crate) fn table_warnings(
+    next: &Catalog,
+    boxes: &[OpenDef],
+    default: &Catalog,
+    olds: &[OpenDef],
+) -> Vec<String> {
     let mut out = Vec::new();
-    for o in &next.opens {
-        let old = default.opens.iter().find(|d| d.item == o.item);
+    for o in boxes {
+        let old = olds.iter().find(|d| d.item == o.item);
         if old == Some(o) {
             continue;
         }
@@ -385,7 +419,7 @@ pub fn usable_defaults(cat: &Catalog) -> Vec<OpenDef> {
         .collect()
 }
 
-fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
+pub(crate) fn def_problems(cat: &Catalog, o: &OpenDef, out: &mut Vec<String>) {
     let at = format!("open {}", o.item);
     if cat.item(o.item).is_none() {
         out.push(format!("{at}: vật phẩm không có"));

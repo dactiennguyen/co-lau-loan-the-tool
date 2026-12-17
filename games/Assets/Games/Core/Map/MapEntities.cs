@@ -85,6 +85,8 @@ namespace Games.Core.Map
     {
         public const int Closed = 1, Spawn = 2;
         readonly MapLayout _layout;
+        int _shutRow = -1, _shutFrom, _shutTo;
+        bool _roomLeft, _roomRight;
 
         public MobLanes(MapLayout layout) { _layout = layout ?? throw new ArgumentNullException(nameof(layout)); }
 
@@ -93,10 +95,39 @@ namespace Games.Core.Map
         public int Width => _layout.cols * (int)MapSpec.ClientTile;
 
         public int Cell(int row, int col) =>
-            row < 0 || col < 0 || row >= _layout.rows || col >= _layout.cols || _layout.extra.Length < _layout.rows * _layout.cols
+            row < 0 || col < 0 || row >= _layout.rows || col >= _layout.cols || _layout.extra.Length < _layout.rows * _layout.cols || InShut(row, col)
                 ? Closed : _layout.extra[row * _layout.cols + col];
 
         public bool Open(int row, int col) { int c = Cell(row, col); return c == 0 || c == Spawn; }
+
+        bool InShut(int row, int col) => row == _shutRow && col >= _shutFrom && col <= _shutTo;
+
+        /// <summary>
+        /// Khác game gốc: chặn thêm các ô <paramref name="from"/>…<paramref name="to"/> của một hàng để quái không đi trước NPC của sự
+        /// kiện. Bên nào còn lại ngắn hơn <see cref="MobSpec.Walker.MinRun"/> ô thì chặn luôn; cả hai bên đều ngắn thì không chặn
+        /// gì, quái đi như thường.
+        /// </summary>
+        // docs/app/mob-paths.md#chừa-chỗ-cho-npc-sự-kiện
+        public void Shut(int row, int from, int to)
+        {
+            Reopen();
+            int left = 0, right = 0;
+            while (Open(row, from - 1 - left)) left++;
+            while (Open(row, to + 1 + right)) right++;
+            (_roomLeft, _roomRight) = (left >= MobSpec.Walker.MinRun, right >= MobSpec.Walker.MinRun);
+            if (!_roomLeft && !_roomRight) return;
+            (_shutRow, _shutFrom, _shutTo) = (row, _roomLeft ? from : from - left, _roomRight ? to : to + right);
+        }
+
+        public void Reopen() => _shutRow = -1;
+
+        /// <summary>Ô <paramref name="col"/> đang bị chặn (<see cref="Shut"/>): ô đi được ngay cạnh khoảng chặn, bên gần hơn; null khi không bị chặn.</summary>
+        public int? Aside(int row, int col)
+        {
+            if (!InShut(row, col)) return null;
+            bool left = _roomLeft && (!_roomRight || col - _shutFrom <= _shutTo - col);
+            return left ? _shutFrom - 1 : _shutTo + 1;
+        }
 
         /// <summary>Đường quái đi (dãy ô mở liền nhau) chứa ô này: cột đầu bên trái của nó; −1 khi ô chặn.</summary>
         public int LaneStart(int row, int col)
@@ -183,6 +214,16 @@ namespace Games.Core.Map
             if (col >= 0 && col < lanes.Cols && !lanes.Open(Row, col)) Turn();
             if (X < 0) { X = 0; Turn(); }
             else if (X + Width > lanes.Width) { X = lanes.Width - Width; Turn(); }
+        }
+
+        /// <summary>Đang đứng trong khoảng chặn (<see cref="MobLanes.Shut"/>) thì dời ra mép gần hơn, hộp hình nằm trọn ngoài khoảng đó.</summary>
+        public void StepAside(MobLanes lanes)
+        {
+            int tile = (int)MapSpec.ClientTile, from = (int)Math.Floor(CenterX / tile);
+            if (!(lanes?.Aside(Row, from) is int col)) return;
+            X = PrevX = col < from ? (col + 1) * tile - Width : col * tile;
+            SpawnCol = col;
+            _hitLeft = null;
         }
 
         void Turn()

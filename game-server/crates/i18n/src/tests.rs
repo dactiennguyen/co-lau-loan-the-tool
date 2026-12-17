@@ -128,6 +128,9 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyNotice>(&mut v);
     each::<LuckyText>(&mut v);
     each::<game_core::stash::StashError>(&mut v);
+    each::<game_core::snow::SnowError>(&mut v);
+    each::<game_core::snow::SnowNotice>(&mut v);
+    each::<game_core::snow::SnowText>(&mut v);
     each::<game_core::spend::SpendError>(&mut v);
     each::<game_core::spend::SpendText>(&mut v);
     each::<game_core::spend::Source>(&mut v);
@@ -2700,6 +2703,7 @@ fn texts_unchanged_admin() {
         (Box::new(T::ConfigGiftCodes), "Mã quà tặng"),
         (Box::new(T::ConfigLuckyFlip), "Lật hình may mắn"),
         (Box::new(T::ConfigSpendEvent), "Quà tri ân"),
+        (Box::new(T::ConfigSnowEvent), "Sự kiện Noel"),
         (Box::new(T::ConfigSmith), "Pháp sư"),
         (Box::new(T::ConfigCrafts), "Chế tạo"),
         (Box::new(T::ConfigWelfare), "Phúc lợi"),
@@ -3031,6 +3035,51 @@ fn texts_unchanged_helpers() {
     let text = translate_vi();
     assert_eq!(text(&MailText::Sender), "Hệ Thống");
     assert_eq!(text(&MM::SoldTitle), "Chợ trời: đã bán vật phẩm");
+}
+
+#[test]
+fn snow_texts() {
+    use game_core::snow::{SnowError as E, SnowNotice as N, SnowText as T};
+    let item = || "Hoa Tuyết".to_string();
+    let event = || "Sự kiện Noel".to_string();
+    let cases: Vec<(Box<dyn Msg>, &str)> = vec![
+        (
+            Box::new(E::Lack {
+                item: item(),
+                need: 2,
+                have: 1,
+            }),
+            "Cần 2 Hoa Tuyết (đang có 1)",
+        ),
+        (
+            Box::new(N::Mailed {
+                qty: 3,
+                item: item(),
+            }),
+            "Túi đầy, 3 Hoa Tuyết đã gửi vào Hòm thư",
+        ),
+        (
+            Box::new(N::Built { qty: 2, total: 30 }),
+            "Đã đắp thêm 2 Khối Tuyết (tổng 30)",
+        ),
+        (
+            Box::new(T::MailTitle {
+                event: event(),
+                need: 50,
+            }),
+            "Sự kiện Noel: quà mốc 50",
+        ),
+        (
+            Box::new(T::BuildMail {
+                event: event(),
+                need: 5,
+            }),
+            "Bạn đã đắp đủ 5 Khối Tuyết trong Sự kiện Noel nhưng chưa nhận quà mốc. Bấm nhận để lấy quà.",
+        ),
+    ];
+    for (msg, want) in cases {
+        assert_eq!(vi(msg.as_ref()), want);
+    }
 }
 
 #[test]

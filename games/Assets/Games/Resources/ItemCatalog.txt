@@ -809,3 +809,11 @@ I	813	7	425	9409	0	1	2	1	0	Minh Chủ Võ Lâm	Danh hiệu dành cho người đ
 I	814	7	426	9410	0	1	2	1	0	Thần Rèn	Danh hiệu dành cho bậc thầy rèn trang bị.	0
 I	815	7	427	9411	0	1	2	1	0	Thiên Công Bảo Khí	Danh hiệu dành cho người chế tạo bảo khí trời ban.	0
 I	816	22	434	-1	0	1	2	999	0	Bùa bảo vệ thần cấp	Bảo vệ không rớt cấp khi nâng cấp trang bị từ cấp 1 đến cấp 20	-1
+I	817	22	435	-1	0	1	2	999	0	Người Tuyết Đỏ	Nguyên liệu chế Hộp Quà Tuyết Đỏ. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.	-1
+I	818	22	436	-1	0	1	2	999	0	Nón Giáng Sinh	Nguyên liệu chế hộp quà Noel. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.	-1
+I	819	22	437	-1	0	1	2	999	0	Khăn Choàng	Nguyên liệu chế hộp quà Noel. Rơi khi đánh quái ở các bản đồ trong Sự kiện Noel.	-1
+I	820	22	438	-1	0	1	2	999	0	Người Tuyết Xanh	Nguyên liệu chế Hộp Quà Tuyết Xanh. Rơi khi đánh quái Luyện Ngục trong Sự kiện Noel.	-1
+I	821	22	439	-1	0	1	2	999	0	Hoa Tuyết	Nguyên liệu chế Hộp Quà Tuyết Xanh. Nhận mỗi ngày ở Cây Thông Noel, khi trả nhiệm vụ hàng ngày, hoặc mua ở Cây Thông Noel.	-1
+I	822	22	440	-1	0	1	2	999	0	Khối Tuyết	Dùng ở Cây Thông Noel để đắp Người Tuyết. Có thể nhận được khi mở hộp quà Noel.	-1
+I	823	29	441	-1	0	1	2	999	0	Hộp Quà Tuyết Đỏ	Mở ra một phần quà ngẫu nhiên, có thể kèm Khối Tuyết.	-1
+I	824	29	442	-1	0	1	2	999	0	Hộp Quà Tuyết Xanh	Mở ra một phần quà quý ngẫu nhiên, có thể kèm Khối Tuyết.	-1

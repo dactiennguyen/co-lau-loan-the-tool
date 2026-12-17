@@ -31,6 +31,7 @@ pub use tasks::announce::fire as fire_announcements;
 pub use tasks::boss::Bosses;
 pub use tasks::events::announce as announce_events;
 pub use tasks::history::days as history_days;
+pub use tasks::snow::{needs as snow_needs, settle as settle_snow};
 pub use tasks::spend::settle as settle_spend;
 
 /// Những gì bên trong server mà API quản trị (crate `game-admin`, `crates/admin/`) cần: đẩy thư mới cho người
@@ -105,6 +106,11 @@ pub mod admin_support {
     /// Bản `spend_event` vừa đổi: phiên của mọi người online dựng lại SpendInfo ngay (`handlers::spend::watch`), không chờ
     /// Ping 30 s của client. Trả số người.
     pub fn resend_spend(shared: &crate::Shared) -> usize {
+        shared.presence.wake_all()
+    }
+
+    /// Bản `snow_event` vừa đổi: phiên của mọi người online dựng lại SnowInfo ngay (NPC hiện, mất, đổi chỗ). Trả số người.
+    pub fn resend_snow(shared: &crate::Shared) -> usize {
         shared.presence.wake_all()
     }
 

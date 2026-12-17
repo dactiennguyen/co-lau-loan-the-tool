@@ -34,7 +34,8 @@ namespace Games.UI.Screens
             }
         }
 
-        static WelfareState.Reward Reward(LuckyCard c)
+        /// <summary>Ô quà của một món do server gửi (mã món đổi sang mã của client).</summary>
+        internal static WelfareState.Reward Reward(LuckyCard c)
         {
             int id = ServerItemIds.ClientItemId(c.ItemId);
             ItemDef d = ItemArt.Catalog?.Get(id);
