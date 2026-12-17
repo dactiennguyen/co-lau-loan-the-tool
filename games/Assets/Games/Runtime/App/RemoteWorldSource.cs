@@ -327,14 +327,14 @@ namespace Games
         public string RepairBag(HudState s, int slot) => Sent(_ch.Repair(DurabilityRow.Bag, slot));
 
         /// <summary>
-        /// Hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/> (client) hay ở ô túi
-        /// <paramref name="bagSlot"/> (game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ); trả lời về
+        /// Hỏi server thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/> (client), ở ô túi <paramref name="bagSlot"/>
+        /// hay ở ô Kho đồ <paramref name="stashSlot"/> (game-server/docs/rules/items.md#thưởng-đúng-hệ-và-bộ-cùng-hệ); trả lời về
         /// <see cref="BonusArrived"/> với (nơi, ô) của server. False khi không gửi được hay không biết ô.
         /// </summary>
-        public bool AskBonus(int kind, int bagSlot, out int place, out int slot)
+        public bool AskBonus(int kind, int bagSlot, int stashSlot, out int place, out int slot)
         {
-            place = kind >= 0 ? DurabilityRow.Worn : DurabilityRow.Bag;
-            slot = bagSlot;
+            place = kind >= 0 ? DurabilityRow.Worn : bagSlot >= 0 ? DurabilityRow.Bag : DurabilityRow.Stash;
+            slot = bagSlot >= 0 ? bagSlot : stashSlot;
             if (kind >= 0 && !_wornSlot.TryGetValue(kind, out slot)) return false;
             return slot >= 0 && _ch.ItemDetail(place, slot);
         }

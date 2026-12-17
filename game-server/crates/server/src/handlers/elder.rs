@@ -69,6 +69,7 @@ pub(crate) async fn open<W: AsyncWrite + Unpin>(
             send(w, s2c::GIFT_CODE_OPEN, &[]).await?;
             send(w, s2c::NPC_CLOSE, &[]).await?;
         }
+        Action::Stash => return super::stash::open(w, shared, conn, peer).await,
         Action::Daily => {
             let today = (shared.today)();
             let mut menu = None;

@@ -29,6 +29,7 @@ use crate::shops::ShopsError;
 use crate::smith::SmithError;
 use crate::social::SocialError;
 use crate::spend::SpendError;
+use crate::stash::StashError;
 use crate::titles::TitlesError;
 use crate::travel::TravelError;
 use crate::wallet::Currency;
@@ -223,6 +224,7 @@ pub enum GameError {
     Activity(ActivityError),
     Lucky(LuckyError),
     Spend(SpendError),
+    Stash(StashError),
     Travel(TravelError),
     Accounts(AccountError),
     Characters(CharactersError),
@@ -278,6 +280,7 @@ impl Msg for GameError {
             Self::Activity(e) => e.key(),
             Self::Lucky(e) => e.key(),
             Self::Spend(e) => e.key(),
+            Self::Stash(e) => e.key(),
             Self::Travel(e) => e.key(),
             Self::Accounts(e) => e.key(),
             Self::Characters(e) => e.key(),
@@ -316,6 +319,7 @@ impl Msg for GameError {
             Self::Activity(e) => e.args(),
             Self::Lucky(e) => e.args(),
             Self::Spend(e) => e.args(),
+            Self::Stash(e) => e.args(),
             Self::Travel(e) => e.args(),
             Self::Accounts(e) => e.args(),
             Self::Characters(e) => e.args(),
@@ -482,6 +486,12 @@ impl From<ActivityError> for GameError {
 impl From<RankedError> for GameError {
     fn from(e: RankedError) -> Self {
         Self::Ranked(e)
+    }
+}
+
+impl From<StashError> for GameError {
+    fn from(e: StashError) -> Self {
+        Self::Stash(e)
     }
 }
 

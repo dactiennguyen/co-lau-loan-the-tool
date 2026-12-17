@@ -127,6 +127,7 @@ fn all_messages() -> Vec<Box<dyn Msg>> {
     each::<LuckyError>(&mut v);
     each::<LuckyNotice>(&mut v);
     each::<LuckyText>(&mut v);
+    each::<game_core::stash::StashError>(&mut v);
     each::<game_core::spend::SpendError>(&mut v);
     each::<game_core::spend::SpendText>(&mut v);
     each::<game_core::spend::Source>(&mut v);

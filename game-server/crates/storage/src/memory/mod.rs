@@ -95,6 +95,8 @@ struct Memory {
     welfare: HashMap<i64, Welfare>,
     /// Sổ danh hiệu (bảng `character_titles`), theo mã danh hiệu.
     titles: HashMap<i64, Vec<OwnedTitle>>,
+    /// Kho đồ (bảng `stash_items`).
+    stash: HashMap<i64, Vec<BagItem>>,
     /// Điểm tuần Đấu Trường xếp hạng (`arena.rs`).
     arena: HashMap<i64, game_core::arena::ranked::Standing>,
     /// Tuần đã trả xong thư thưởng tuần Đấu Trường.
@@ -224,6 +226,7 @@ impl MemoryStore {
             daily: m.daily.get(&character_id).copied().unwrap_or_default(),
             welfare: m.welfare.get(&character_id).cloned().unwrap_or_default(),
             titles: m.titles.get(&character_id).cloned().unwrap_or_default(),
+            stash: m.stash.get(&character_id).cloned().unwrap_or_default(),
             outbox: Vec::new(),
         };
         let before = (p.character.level, p.character.fame);
@@ -239,6 +242,8 @@ impl MemoryStore {
         // Như PostgreSQL: đọc lại theo thứ tự mã danh hiệu.
         p.titles.sort_by_key(|t| t.title);
         m.titles.insert(character_id, p.titles);
+        p.stash.sort_by_key(|b| b.slot);
+        m.stash.insert(character_id, p.stash);
         // Thư gửi cùng "transaction" (thưởng mốc Lật hình), khoá thư sau khoá nhân vật như `send_mail`.
         if !p.outbox.is_empty() {
             let mut book = self.mail.lock().unwrap();

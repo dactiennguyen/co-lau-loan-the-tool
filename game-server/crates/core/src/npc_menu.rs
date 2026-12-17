@@ -96,11 +96,13 @@ pub enum Action {
     /// (docs/rules/clan.md#12-châu).
     SiegeEnter,
     SiegeLeave,
+    /// "Kho đồ" (game gốc 1.2.1): client mở cửa sổ Kho đồ (docs/rules/stash.md).
+    Stash,
     /// Dòng "Đóng" của NPC nào cũng vậy: đóng hộp thoại (game gốc DT1: các hộp có dòng Đóng).
     Close,
 }
 
-// Ba chữ dưới đây là chữ của dòng `[[npc.menu]]` trong world.toml (nội dung game) mà `action` so để nhận ra việc server
+// Các chữ dưới đây là chữ của dòng `[[npc.menu]]` trong world.toml (nội dung game) mà `action` so để nhận ra việc server
 // tự làm, không phải lời server ghép: không vào i18n (docs/rules/i18n.md#không-đưa-vào-i18n).
 
 /// Chữ của dòng Đổi Ken (game gốc: "Đổi lượng", J1; tiền Lượng của game gốc ở bản này tên là Ken).
@@ -109,6 +111,8 @@ pub const LUONG_LABEL: &str = "Đổi Ken";
 pub const GIFT_LABEL: &str = "Mã quà tặng";
 /// Chữ của dòng Nhiệm vụ hàng ngày (game gốc, G1).
 pub const DAILY_LABEL: &str = "Nhiệm vụ hàng ngày";
+/// Chữ của dòng Kho đồ (tên cửa sổ của game gốc 1.2.1); NPC nào có dòng này là nơi mở kho (`stash::near_keeper`).
+pub const STASH_LABEL: &str = "Kho đồ";
 /// Chữ của dòng đóng hộp thoại (game gốc, DT1).
 pub const CLOSE_LABEL: &str = "Đóng";
 
@@ -211,7 +215,8 @@ pub fn pick(npc: &NpcDef, open: &Open, row: u8) -> Option<Picked> {
 }
 
 /// Dòng lá `label` của NPC `npc_id` có phải việc server tự làm không. Mã quà tặng không cần NPC (GiftCode gửi ở đâu cũng
-/// được), nên dòng "Mã quà tặng" của NPC nào cũng mở tab Giftcode; các dòng khác chỉ ở NPC của cấu hình.
+/// được), nên dòng "Mã quà tặng" của NPC nào cũng mở tab Giftcode; dòng "Kho đồ" ở NPC nào thì NPC đó giữ kho; các dòng
+/// khác chỉ ở NPC của cấu hình.
 pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     let luong = &cat.luong_exchange;
     if luong.npc != 0 && luong.npc == npc_id && label == LUONG_LABEL {
@@ -223,6 +228,9 @@ pub fn action(cat: &Catalog, npc_id: u32, label: &str) -> Option<Action> {
     }
     if label == GIFT_LABEL {
         return Some(Action::GiftCode);
+    }
+    if label == STASH_LABEL {
+        return Some(Action::Stash);
     }
     if cat.daily.npc != 0 && cat.daily.npc == npc_id && label == DAILY_LABEL {
         return Some(Action::Daily);

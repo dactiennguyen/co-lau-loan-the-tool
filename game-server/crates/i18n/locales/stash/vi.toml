@@ -1,0 +1,6 @@
+# Kho đồ (docs/rules/stash.md). Lỗi: core::stash::StashError. Túi đầy: common.full_bag.
+[stash]
+too_far = "Hãy đứng cạnh NPC giữ Kho đồ"
+changed = "Vật phẩm đã thay đổi, hãy thử lại"
+full = "Kho đồ không đủ chỗ"
+empty = "Kho đồ đang trống"

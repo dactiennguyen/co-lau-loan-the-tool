@@ -156,6 +156,18 @@ fn menus_are_checked() {
 }
 
 #[test]
+fn the_stash_row_of_ngoc_nga_opens_the_stash() {
+    let cat = crate::data::Catalog::builtin();
+    let npc = cat.npc(104).unwrap();
+    let labels: Vec<&str> = npc.menu.iter().map(|r| r.label.as_str()).collect();
+    assert_eq!(labels, ["Chợ trời", "Bán\nvật phẩm", "Đang bán", "Kho đồ"]);
+    assert_eq!(
+        choose(&cat, npc, &Open::at(104, Some(vec![])), 3),
+        Some(Picked::Action(Action::Stash))
+    );
+}
+
+#[test]
 fn elder_rows_are_routed_to_the_server() {
     let cat = crate::data::Catalog::builtin();
     let elder = cat.npc(102).unwrap();

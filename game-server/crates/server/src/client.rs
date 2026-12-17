@@ -96,6 +96,11 @@ pub mod verify {
     pub use crate::packets::verify::client::*;
 }
 
+/// Kho đồ (docs/rules/stash.md).
+pub mod stash {
+    pub use crate::packets::stash::client::*;
+}
+
 /// Sổ danh hiệu (giao thức 14).
 pub mod titles {
     pub use crate::packets::titles::client::*;

@@ -2869,3 +2869,32 @@ nhập: khung, tấm tên, nút X của màn Đăng ký, nút xanh lá và cam c
 chỉ hiện bản đã che. GỬI MÃ đếm ngược "GỬI LẠI (42)"; sáu ô số, gõ đủ thì tự gửi, sai thì xoá để gõ lại. Không đổi được Gmail ở
 đây: dòng cuối nhắc liên hệ quản trị viên; chỉ nhắc thì thêm Để sau. Xong thì màn Đăng nhập tự đăng nhập lại. Mock: `login-verify`,
 `login-verify-remind`.
+
+## Kho đồ
+
+Cửa sổ của Ngọc Nga trong remake, theo `com.g.u.sqa` của game gốc 1.2.1 (hàm dựng còn là Java, đọc bằng jadx), khung
+`com.g.f.sqax`, lưới `com.g.z.sqbt`. Luật và gói: [game-server/docs/rules/stash.md](../../game-server/docs/rules/stash.md).
+Đơn vị là stage của game gốc.
+
+| Phần | Ngang | Dọc | Nguồn |
+|---|---|---|---|
+| Lề trong khung | trên 4, trái phải 16, hàng cuối cao 12 | như ngang | `sqa`: `pad(4,16,0,16)`; `sqax`: khung 20/44/20 |
+| Tên khung "Kho đồ", "Hành trang" | `lb-white-16`, màu `sqb.p` 0b1b59, cách khung 4 | như ngang | `sqa` |
+| Số ô "16 / 30" | `lb-white-16`, màu `sqb.n` 416cae, neo phải, lùi 4 | như ngang | `sqa`; chữ: `sqa.b3` 0x373e118 |
+| Khung Kho đồ | 328 × 270 | 428 × 214, ở trên | `sqa` |
+| Khung Hành trang | 378 × 270, bên phải, cách 12 | 428 × 214, ở dưới, cách 8 | `sqa` |
+| Ô | 48, cách 2, lề lưới 14, hàng đầu xuống 3 | như ngang | `sqbt`; `sqbt.a()` = 3 ở 0x3b1e0b4 |
+| Số cột | (rộng − 28 + 2) / 50: kho 6, túi 7 | 8 và 8 | `sqbt` |
+| Ô chưa mở | `slot_locked`, lấp hết hàng cuối | như ngang | `sqbt`: số hàng = n / cột + 1 |
+| Nút Sắp xếp | 120 × 40, góc phải dưới, cách 8, `blue-bd-2-16` | như ngang | `sqa` |
+
+Cách dùng:
+
+- Chạm một món mở bảng vật phẩm với nút "Lấy ra" (món trong kho) hay "Cất vào" (món trong túi).
+- Món xếp chồng được và có hơn 1 cái thì hỏi số lượng trước (`sqa.a6` 0x3741d80, hộp `com.g.f.sqif`). Remake dùng chung hộp số lượng
+  với Gửi thư (`HudQuantityBox`).
+- Ô đổi tại chỗ khi server trả lời, chỗ cuộn giữ nguyên.
+- Sắp xếp chỉ xếp kho; túi xếp ở cửa sổ Bản thân.
+
+Remake: `StashWindow`, `HudStashSpec`, `RemoteStash`. Mock: `hud-stash`, `hud-stash-withdraw`, `hud-stash-quantity`,
+`hud-stash-empty`.

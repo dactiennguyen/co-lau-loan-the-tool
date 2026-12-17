@@ -154,6 +154,7 @@ pub(super) fn player(cat: &Catalog) -> Player {
         daily: Default::default(),
         welfare: Default::default(),
         titles: Vec::new(),
+        stash: Vec::new(),
         outbox: Vec::new(),
     }
 }

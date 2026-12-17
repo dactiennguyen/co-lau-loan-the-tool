@@ -42,6 +42,9 @@ export function RestoreCell({ restored, onRestore }: { restored: Restored | null
   )
 }
 
+/** Nơi món tụt cấp đang nằm, theo `still_held.place` của máy chủ. */
+const HELD_AT = { bag: 'trong túi', stash: 'trong Kho đồ', worn: 'đang mặc' } as const
+
 function Preview({ p }: { p: RestoreResult }) {
   const money = [
     p.xu ? `${formatCount(p.xu)} Xu` : '',
@@ -163,8 +166,12 @@ export function RestoreModal({ playerId, target, onClose }: { playerId: number; 
                 <Alert
                   type="warning"
                   showIcon
-                  title={`Món tụt cấp (+${p.stillHeld.plus}) vẫn ${p.stillHeld.place === 'bag' ? `trong túi, ô ${p.stillHeld.slot}` : `đang mặc, ô ${p.stillHeld.slot}`}.`}
-                  description="Thư không lấy lại món đó. Muốn bỏ thì xoá ở tab Túi đồ sau khi gửi."
+                  title={`Món tụt cấp (+${p.stillHeld.plus}) vẫn ${HELD_AT[p.stillHeld.place]}, ô ${p.stillHeld.slot}.`}
+                  description={
+                    p.stillHeld.place === 'stash'
+                      ? 'Thư không lấy lại món đó. Món trong Kho đồ chỉ xoá được sau khi người chơi lấy về túi.'
+                      : 'Thư không lấy lại món đó. Muốn bỏ thì xoá ở tab Túi đồ sau khi gửi.'
+                  }
                 />
               )}
             </>

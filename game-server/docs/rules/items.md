@@ -234,7 +234,7 @@ log app 02–27/11 (145.429 header trận) và captures (889 món +0 tách theo 
   bảng cũ); **sinh lực +65** và **chí mạng +1** (bảng cũ +60, +0), như nhau cho dòng chính và phụ, mọi loại món. Đã sửa
   bảng: sinh lực +7 320, +8 385; chí mạng +7 5; bậc 101 sinh lực +7 384, +8 462, chí mạng +7 5. Khoảng sinh lực Giày bậc
   51 nới trần 215 → 228 (gốc của Giày Anh Hùng đo được). Test: `builtin_plus_table_matches_the_measured_tier_51_items`.
-- **Gói ItemDetail** (150): hỏi chỉ số một món đang mặc hay trong túi, server trả từng dòng (mã it0, tên, phần gốc
+- **Gói ItemDetail** (150): hỏi chỉ số một món đang mặc, trong túi hay trong [Kho đồ](stash.md), server trả từng dòng (mã it0, tên, phần gốc
   đã nhân phẩm chất, phần cường hoá). Dùng được trong trận. Client không cần gói này nữa (bản ghi món đã có chỉ số,
   [dưới đây](#chỉ-số-trong-bản-ghi-món)); giữ cho công cụ và admin. Hỏi giá nâng cấp
   (SmithQuote) thì server gửi thêm **UpgradePreview** (151): cùng bố cục, chỉ số món ở cấp sau, để cửa sổ Nâng cấp
@@ -327,7 +327,7 @@ trong `[gear]` của `world.toml`.
 - **Gói GearBonus** (152) đi ngay sau ItemDetail: % đúng hệ của món và món có cùng hệ nhân vật không; bậc bộ thấp nhất
   món đó tính vào (số món, % tấn công, % HP), số món cùng hệ nhân vật đang mặc, bộ có đang chạy cho món này không (món
   khác hệ nhân vật: luôn không); rồi mọi bậc món tính vào (số món, % tấn công, % HP, số món cùng hệ nhân vật đủ phẩm chất
-  của bậc) và số món của bậc đang chạy nếu món cùng hệ nhân vật và tính vào bậc đó (0: không). Client Online gửi ItemDetail khi mở popup một món đang mặc hay trong túi, rồi vẽ "Đúng hệ nhân
+  của bậc) và số món của bậc đang chạy nếu món cùng hệ nhân vật và tính vào bậc đó (0: không). Client Online gửi ItemDetail khi mở popup một món đang mặc, trong túi hay trong Kho đồ, rồi vẽ "Đúng hệ nhân
   vật: +x% chỉ số trang bị" (xanh khi cùng hệ nhân vật), "Bộ cùng hệ (n/6)" và một dòng "Đủ k món: +a% tấn công, +h%
   sinh lực" cho mỗi bậc (xanh ở bậc đang chạy), như popup của game gốc.
 

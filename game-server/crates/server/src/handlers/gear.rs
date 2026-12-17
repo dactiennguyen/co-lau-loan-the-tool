@@ -1,4 +1,4 @@
-//! Chỉ số một món đang mặc hay trong túi (`docs/rules/items.md#chỉ-số-riêng-từng-món`). Chỉ đọc, dùng được trong trận.
+//! Chỉ số một món đang mặc, trong túi hay trong kho (`docs/rules/items.md#chỉ-số-riêng-từng-món`). Chỉ đọc, dùng được trong trận.
 
 use game_core::gear;
 
@@ -19,7 +19,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
     let (Some(place), Some(slot)) = (rd.u8(), rd.u8()) else {
         return bad_layout(w, "ItemDetail").await;
     };
-    if !rd.done() || place > gear::BAG {
+    if !rd.done() || place > gear::STASH {
         return bad_layout(w, "ItemDetail").await;
     }
     let mut found = None;

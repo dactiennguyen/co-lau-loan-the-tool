@@ -3116,6 +3116,8 @@ label = "Chợ trời"
 label = "Bán\nvật phẩm"
 [[npc.menu]]
 label = "Đang bán"
+[[npc.menu]]
+label = "Kho đồ"
 
 # M2 Trại Vân Sơn: lưới 90 × 35 ô của s2c/11.
 [[map]]

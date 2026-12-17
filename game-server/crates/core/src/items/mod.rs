@@ -281,7 +281,8 @@ pub fn compact(cat: &Catalog, bag: &mut Vec<BagItem>) {
     bag.retain(|b| b.qty > 0);
 }
 
-fn same_stack(a: &BagItem, b: &BagItem) -> bool {
+/// Hai món chung một chồng được: cùng mã, khoá, +, hệ, phẩm chất, hạn.
+pub(crate) fn same_stack(a: &BagItem, b: &BagItem) -> bool {
     a.item_id == b.item_id
         && a.locked == b.locked
         && a.plus == b.plus
@@ -358,6 +359,9 @@ pub fn normalize(cat: &Catalog, p: &mut Player) {
         }
     };
     for b in &mut p.bag {
+        fix(b.item_id, &mut b.durability, &mut b.roll);
+    }
+    for b in &mut p.stash {
         fix(b.item_id, &mut b.durability, &mut b.roll);
     }
     for e in &mut p.equipment {

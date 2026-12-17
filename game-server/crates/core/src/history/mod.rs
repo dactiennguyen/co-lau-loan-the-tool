@@ -1,5 +1,5 @@
 //! Lịch sử nhận, mất đồ của người chơi (docs/rules/admin.md#lịch-sử-trận-và-đồ): so đồ đang có trước và sau một thao
-//! tác, ra từng dòng được, mất. Túi đồ và đồ đang mặc tính chung (mặc, tháo đồ không ra dòng nào); Xu, Xu khóa, Ken
+//! tác, ra từng dòng được, mất. Túi đồ, kho đồ và đồ đang mặc tính chung (mặc, tháo, cất, lấy ra không ra dòng nào); Xu, Xu khóa, Ken
 //! là món `wallet::MONEY_*`. Cùng chỗ: dòng Lịch sử đập, mở (`Action`), đăng nhập (`LoginResult`…), Nhật ký nhân vật
 //! (`journal`).
 
@@ -46,7 +46,12 @@ pub struct Holdings {
 }
 
 impl Holdings {
-    pub fn of(c: &Character, bag: &[BagItem], equipment: &[Equipped]) -> Self {
+    /// `bags`: mọi món trong túi và trong kho.
+    fn of<'a>(
+        c: &Character,
+        bags: impl Iterator<Item = &'a BagItem>,
+        equipment: &[Equipped],
+    ) -> Self {
         let mut items = BTreeMap::new();
         for (id, v) in [
             (MONEY_XU, c.xu),
@@ -56,7 +61,7 @@ impl Holdings {
             let v = v.min(i64::MAX as u64) as i64;
             items.insert((id, 0, 0, 0, 0, false), (v, Term::Forever));
         }
-        for b in bag {
+        for b in bags {
             (items
                 .entry((b.item_id, b.plus, b.quality, b.roll, b.element, b.locked))
                 .or_insert((0, b.term)))
@@ -72,7 +77,7 @@ impl Holdings {
     }
 
     pub fn of_player(p: &Player) -> Self {
-        Self::of(&p.character, &p.bag, &p.equipment)
+        Self::of(&p.character, p.bag.iter().chain(&p.stash), &p.equipment)
     }
 
     fn total(&self, item_id: u32) -> i64 {

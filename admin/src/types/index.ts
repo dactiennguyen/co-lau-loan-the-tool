@@ -267,6 +267,8 @@ export interface PlayerDetail {
   live: MapPlayer | null;
   stats: Stats;
   bag: Item[];
+  /** Kho đồ ở NPC Ngọc Nga, chỉ đọc; server cũ không gửi. */
+  stash?: Item[];
   equipment: Item[];
   skills: { id: number; name: string; level: number }[];
   quests: Quest[];
