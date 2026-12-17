@@ -20,7 +20,7 @@ namespace Games.EditorTools
         public static readonly string[] HudScreens =
         {
             "hud", "hud-donate", "hud-donate-menu", "hud-donate-window", "hud-donate-typed", "hud-dpad", "hud-collapsed", "hud-chat", "hud-menu", "hud-self", "hud-self-stats", "hud-self-stats-many", "hud-self-skills", "hud-mail",
-            "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
+            "hud-settings", "hud-settings-idle", "hud-settings-pickup", "hud-settings-pickup-epic", "hud-settings-pickup-noitem", "hud-worldmap", "hud-worldmap-select", "hud-zone", "hud-events", "hud-welfare", "hud-baodien", "hud-bachho", "hud-bachho-history", "hud-bachho-session", "hud-todo",
             "hud-nap", "hud-auto", "hud-auto-skill", "hud-auto-mana", "hud-auto-bottom", "hud-auto-bottom-open", "hud-auto-unlimited", "hud-auto-mobs", "hud-auto-mobs-paused", "hud-auto-mobs-stopped", "hud-titles", "hud-titles-online", "hud-titles-all", "hud-self-stats-fame", "hud-quests", "hud-quests-side", "hud-friends", "hud-clan",
             "hud-clan-wait", "hud-clan-create", "hud-clan-member", "hud-clan-leader", "hud-clan-disbanding", "hud-clan-activity", "hud-clan-members",
             "hud-clan-applications", "hud-clan-log", "hud-clan-invite", "hud-clan-detail", "hud-clan-detail-applied", "hud-clan-detail-closed", "hud-clan-logistics", "hud-clan-logistics-end", "hud-clan-logistics-leader",
@@ -144,14 +144,19 @@ namespace Games.EditorTools
             if (part == "welfare-notopup") { s.TopUp.Enabled = false; part = "welfare"; }
             if (part != null && (part.StartsWith("auto-mobs") || part == "auto-unlimited")) part = "auto";
             if (part == "auto-bottom-open") part = "auto-bottom";
-            if (part == "settings-pickup")
+            if (part != null && part.StartsWith("settings-pickup"))
             {
-                // Mặc định của máy mới: bật nhặt, đủ mọi loại (máy mock có thể còn giá trị cũ từ cảnh khác).
+                // Mặc định của máy mới: bật nhặt, đủ mọi loại (máy mock có thể còn giá trị cũ từ cảnh khác). -epic: chỉ đồ nam Sử Thi;
+                // -noitem: bỏ ô Đồ, phần lọc trang bị thu lại.
                 bool pick = s.Auto.PickChest;
-                int kinds = s.Auto.PickKinds;
+                int kinds = s.Auto.PickKinds, qualities = s.Auto.PickQualities, genders = s.Auto.PickGenders;
+                bool epic = part == "settings-pickup-epic";
                 s.Auto.PickChest = true;
-                s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault;
-                AfterShot.Add(() => { s.Auto.PickChest = pick; s.Auto.PickKinds = kinds; });
+                s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault & (part == "settings-pickup-noitem" ? ~AutoPickKinds.Bit(AutoPickKind.Item) : ~0);
+                s.Auto.PickGenders = epic ? AutoPickGear.GenderBit(AutoPickGear.Male) : AutoFarmSpec.Window.PickGendersDefault;
+                s.Auto.PickQualities = epic ? AutoPickGear.Bit(Quality.Epic) : AutoFarmSpec.Window.PickQualitiesDefault;
+                AfterShot.Add(() => { s.Auto.PickChest = pick; s.Auto.PickKinds = kinds; s.Auto.PickQualities = qualities; s.Auto.PickGenders = genders; });
+                part = "settings-pickup";
             }
             bool settingsIdle = part == "settings-idle";
             if (settingsIdle) part = "settings";

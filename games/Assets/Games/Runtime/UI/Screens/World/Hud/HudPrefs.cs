@@ -153,6 +153,20 @@ namespace Games.UI.Screens
             set => Set("auto_pick_kinds_2", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
+        /// <summary>Phẩm chất trang bị "Tự nhặt" nhặt (bit theo <c>AutoPickGear.Bit</c>, tệp <c>auto_pick_qualities</c>), mặc định cả bốn.</summary>
+        public static int AutoPickQualities
+        {
+            get => int.TryParse(Get("auto_pick_qualities", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PickQualitiesDefault;
+            set => Set("auto_pick_qualities", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        /// <summary>Đồ nam, đồ nữ "Tự nhặt" nhặt (bit theo <c>AutoPickGear.GenderBit</c>, tệp <c>auto_pick_genders</c>), mặc định cả hai.</summary>
+        public static int AutoPickGenders
+        {
+            get => int.TryParse(Get("auto_pick_genders", ""), out int v) ? v : Games.Core.AutoFarm.AutoFarmSpec.Window.PickGendersDefault;
+            set => Set("auto_pick_genders", value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         /// <summary>"Tự sửa đồ hỏng sau trận" (<c>sqlr.o()</c> 0x12ab9b4 / <c>n(Z)</c> 0x12ac4c8, tệp <c>auto_repair</c>), mặc định tắt.</summary>
         public static bool AutoRepair
         {

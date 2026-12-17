@@ -1572,7 +1572,9 @@
     },
     "title": "Cài đặt",
     "pickup": {
-      "chest": "Tự nhặt rương rơi trong tầm sau trận"
+      "chest": "Tự nhặt rương rơi trong tầm sau trận",
+      "female": "Đồ nữ",
+      "male": "Đồ nam"
     }
   },
   "shop": {

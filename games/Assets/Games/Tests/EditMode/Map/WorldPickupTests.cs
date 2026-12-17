@@ -4,6 +4,7 @@ using System.Linq;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
 using Games.Core.Character;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Net;
 using Games.Core.Players;
@@ -24,9 +25,9 @@ namespace Games.Tests
     {
         const ulong Me = 5, Other = 99;
         const long TickMs = 40, ProtectMs = 15_000, ExpireMs = 20_000;
-        const uint Xu = 41, Leather = 592, Gear = 100;
+        const uint Xu = 41, Leather = 592, Gear = 100, MaleHat = 48, FemaleShoes = 672;
 
-        static readonly string[] Keys = { "cllt.auto_pick", "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_repair" };
+        static readonly string[] Keys = { "cllt.auto_pick", "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_pick_qualities", "cllt.auto_pick_genders", "cllt.auto_repair" };
         readonly Dictionary<string, string> _kept = new Dictionary<string, string>();
         GameObject _host;
         WorldScreen _world;
@@ -199,6 +200,36 @@ namespace Games.Tests
             Fight(true, Drop(1, Me), Drop(2, Me, 32, Leather), Drop(3, Me, 64, Gear));
             RunUntilSeeking();
             CollectionAssert.AreEqual(new[] { 2ul }, _picked);
+        }
+
+        GroundItemInfo GearDrop(ulong id, int dx, uint item, Quality quality)
+        {
+            GroundItemInfo d = Drop(id, Me, dx, item);
+            d.Quality = quality;
+            return d;
+        }
+
+        [Test]
+        public void Only_gear_of_the_ticked_qualities_is_picked()
+        {
+            _world.Hud.State.Auto.PickQualities = AutoPickGear.Bit(Quality.Precious) | AutoPickGear.Bit(Quality.Epic);
+            Fight(true, GearDrop(1, 0, MaleHat, Quality.Common), GearDrop(2, 32, MaleHat, Quality.Rare), GearDrop(3, 64, MaleHat, Quality.Precious),
+                GearDrop(4, 96, FemaleShoes, Quality.Epic), Drop(5, Me, 128), Drop(6, Me, 160, Leather));
+            RunUntilSeeking();
+            CollectionAssert.AreEquivalent(new[] { 3ul, 4ul, 5ul, 6ul }, _picked, "Xu, nguyên liệu không có phẩm chất vẫn nhặt");
+            Assert.IsEmpty(_refused);
+        }
+
+        [Test]
+        public void Only_gear_of_the_ticked_genders_is_picked([Values(0, 1, 2, 3)] int mask)
+        {
+            _world.Hud.State.Auto.PickGenders = mask;
+            Fight(true, GearDrop(1, 0, MaleHat, Quality.Epic), GearDrop(2, 32, FemaleShoes, Quality.Epic), Drop(3, Me, 64));
+            RunUntilSeeking();
+            var want = new List<ulong> { 3ul };
+            if ((mask & 1) != 0) want.Add(1ul);
+            if ((mask & 2) != 0) want.Add(2ul);
+            CollectionAssert.AreEquivalent(want, _picked);
         }
 
         [Test]

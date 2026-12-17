@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Players;
 using UnityEngine;
@@ -80,10 +81,15 @@ namespace Games.UI.Screens
         /// <summary>ID nhân vật của mình (gói SelfId); 0 khi chưa nhận.</summary>
         ulong SelfId => Host._character?.SelfId ?? 0;
 
+        /// <summary>Món trong danh sách của server; null khi Offline hay server đã bỏ món.</summary>
+        GroundItemInfo Info(GroundDrop drop) =>
+            Host._players != null && ServerGround.TryId(drop.Uid, out ulong id) && Host._players.Ground.TryGetValue(id, out GroundItemInfo it) ? it : null;
+
         /// <summary>Món do mình làm rơi (<see cref="ServerGround.DroppedBy"/>).</summary>
-        internal bool IsMine(GroundDrop drop) =>
-            Host._players != null && ServerGround.TryId(drop.Uid, out ulong id) && Host._players.Ground.TryGetValue(id, out GroundItemInfo it)
-            && ServerGround.DroppedBy(it.Owner, SelfId);
+        internal bool IsMine(GroundDrop drop) => Info(drop) is GroundItemInfo it && ServerGround.DroppedBy(it.Owner, SelfId);
+
+        /// <summary>Phẩm chất server gửi kèm món trên đất; <see cref="Quality.None"/> khi không biết.</summary>
+        internal Quality QualityOf(GroundDrop drop) => Info(drop)?.Quality ?? Quality.None;
 
         /// <summary>Tự nhặt có nên thử món này (<see cref="ServerGround.MayAutoPick"/>); Offline luôn được. Chưa biết ID của mình thì cứ
         /// thử, server từ chối món của người khác.</summary>

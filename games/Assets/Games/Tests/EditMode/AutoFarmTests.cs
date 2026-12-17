@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Games.Core.AutoFarm;
 using Games.Core.Battle.Rules;
+using Games.Core.Common;
+using Games.Core.Items;
 using Games.Core.Map;
 using NUnit.Framework;
 
@@ -158,6 +160,34 @@ namespace Games.Tests.EditMode
             Assert.IsFalse(AutoPickKinds.Allows(noStones, 415));
             Assert.IsTrue(AutoPickKinds.Allows(noStones, 41));
             Assert.IsTrue(AutoPickKinds.Allows(noStones, 100));
+        }
+
+        [Test]
+        public void Pick_filters_gear_by_quality_and_gender_and_leaves_the_rest_alone()
+        {
+            ItemDef Def(int type, int gender = ItemSpec.AnyGender) => new ItemDef { id = 1, type = type, gender = gender };
+            int epic = AutoPickGear.Bit(Quality.Epic);
+            foreach (int type in new[] { 0, 1, 2, 3, 8, 9 })
+            {
+                foreach (Quality q in AutoPickGear.Order)
+                {
+                    Assert.IsTrue(AutoPickGear.AllowsQuality(AutoFarmSpec.Window.PickQualitiesDefault, Def(type), q), "mặc định nhặt cả bốn phẩm chất");
+                    Assert.AreEqual(q == Quality.Epic, AutoPickGear.AllowsQuality(epic, Def(type), q), type + " " + q);
+                }
+                Assert.IsTrue(AutoPickGear.AllowsQuality(epic, Def(type), Quality.None), "chưa biết phẩm chất thì nhặt");
+            }
+            foreach (int type in new[] { 4, 5, 6, 7, 20, 22, 29 })
+                Assert.IsTrue(AutoPickGear.AllowsQuality(0, Def(type), Quality.Common), "loại không có phẩm chất: " + type);
+            Assert.IsTrue(AutoPickGear.AllowsQuality(0, null, Quality.Common), "món mới bảng chưa có");
+
+            int male = AutoPickGear.GenderBit(AutoPickGear.Male), female = AutoPickGear.GenderBit(AutoPickGear.Female);
+            foreach (int gender in new[] { 0, 1, ItemSpec.AnyGender })
+                Assert.IsTrue(AutoPickGear.AllowsGender(AutoFarmSpec.Window.PickGendersDefault, Def(1, gender)), "mặc định nhặt cả đồ nam lẫn đồ nữ");
+            Assert.IsTrue(AutoPickGear.AllowsGender(male, Def(1, 0)));
+            Assert.IsFalse(AutoPickGear.AllowsGender(male, Def(1, 1)), "chỉ tích Đồ nam");
+            Assert.IsFalse(AutoPickGear.AllowsGender(female, Def(8, 0)), "chỉ tích Đồ nữ");
+            Assert.IsTrue(AutoPickGear.AllowsGender(0, Def(2)), "vũ khí dùng chung không bị lọc");
+            Assert.IsTrue(AutoPickGear.AllowsGender(0, null));
         }
 
         [Test]

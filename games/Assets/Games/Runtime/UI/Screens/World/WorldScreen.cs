@@ -182,6 +182,7 @@ namespace Games.UI.Screens
         internal bool PickOnline(GroundDrop drop) => _ground.PickOnline(drop);
         internal bool MayAutoPick(GroundDrop drop) => _ground.MayAutoPick(drop);
         internal bool IsMyDrop(GroundDrop drop) => _ground.IsMine(drop);
+        internal Games.Core.Common.Quality DropQuality(GroundDrop drop) => _ground.QualityOf(drop);
 
         void AttachLucky(RemoteLuckyFlip lucky) => _lucky.Attach(lucky);
 

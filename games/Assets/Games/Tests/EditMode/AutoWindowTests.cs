@@ -26,7 +26,7 @@ namespace Games.Tests
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
             "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max", "cllt.auto_fast_farm",
-            "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_ring", "cllt.auto_ring_unlocked",
+            "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_pick_qualities", "cllt.auto_pick_genders", "cllt.auto_ring", "cllt.auto_ring_unlocked",
         };
         readonly string[] _kept = new string[Keys.Length];
 
@@ -301,6 +301,59 @@ namespace Games.Tests
                 InputField loss = Find<InputField>(root, "LossLimit");
                 Assert.AreEqual("10", loss.text, "mặc định thua 10 trận thì dừng");
                 Assert.AreEqual('\0', loss.onValidateInput("", 0, 'a'));
+            }
+            finally
+            {
+                LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
+        // docs/app/auto-fight-original.md#khác-với-bản-làm-lại
+        [Test]
+        public void Settings_gear_filters_slide_under_the_item_box_and_are_saved()
+        {
+            LogAssert.ignoreFailingMessages = true;
+            (GameObject canvas, Transform root, WorldHud hud) = OpenWindow();
+            try
+            {
+                Assert.IsTrue(hud.Open("settings"));
+                AutoState auto = hud.State.Auto;
+                Assert.AreEqual(15, auto.PickQualities, "mặc định nhặt cả bốn phẩm chất");
+                Assert.AreEqual(3, auto.PickGenders, "mặc định nhặt cả đồ nam lẫn đồ nữ");
+                var boxes = new List<Image>();
+                foreach (string name in new[] { "Đồ nam", "Đồ nữ", "Thường", "Hiếm", "Quý", "Sử Thi" }) boxes.Add(Find<Image>(root, "Check " + name));
+                Image item = Find<Image>(root, "Check Đồ"), material = Find<Image>(root, "Check Nguyên liệu");
+                float Y(Image i) => i.transform.position.y;
+                float step = Y(boxes[0]) - Y(boxes[2]);
+                Assert.Greater(step, 0);
+                foreach (Image b in boxes)
+                {
+                    Assert.IsTrue(b.gameObject.activeInHierarchy, "có ô Đồ: mở sẵn");
+                    Assert.Greater(b.transform.position.x, item.transform.position.x, "lùi vào trong ô Đồ: " + b.name);
+                    Assert.Less(Y(b), Y(item));
+                    Assert.Greater(Y(b), Y(material), b.name + " nằm giữa Đồ và Nguyên liệu");
+                }
+                float open = Y(material), sound = Find<Text>(root, "ÂM THANH").transform.position.y;
+
+                Press(root, "Check Đồ");
+                Settle(root);
+                foreach (Image b in boxes) Assert.IsFalse(b.gameObject.activeInHierarchy, "bỏ ô Đồ thì thu lại: " + b.name);
+                Assert.AreEqual(2 * step, Y(material) - open, step * 0.01f, "các dòng dưới dời lên hai hàng");
+                Assert.AreEqual(2 * step, Find<Text>(root, "ÂM THANH").transform.position.y - sound, step * 0.01f);
+                Press(root, "Check Đồ");
+                Settle(root);
+                Assert.IsTrue(boxes[0].gameObject.activeInHierarchy);
+                Assert.AreEqual(open, Y(material), step * 0.01f);
+
+                Press(root, "Check Tự nhặt rương rơi trong tầm sau trận");
+                foreach (Image b in boxes) Assert.Less(b.color.a, 1, "tắt Tự nhặt: mờ như các loại đồ");
+                Press(root, "Check Đồ nữ");
+                Press(root, "Check Thường");
+                Press(root, "Check Hiếm");
+                var again = new HudState();
+                Assert.AreEqual(1, again.Auto.PickGenders, "lưu ngay, còn Đồ nam");
+                Assert.AreEqual(12, again.Auto.PickQualities, "còn Quý và Sử Thi");
             }
             finally
             {
@@ -718,7 +771,7 @@ namespace Games.Tests
             try
             {
                 foreach (MonoBehaviour m in root.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (m.GetType().Name == "AutoWindowTick") m.SendMessage("Update");
+                    if (m.GetType().Name == "AutoWindowTick" || m.GetType().Name == "SettingsWindowTick") m.SendMessage("Update");
             }
             finally { GameClock.Unfreeze(); }
         }
