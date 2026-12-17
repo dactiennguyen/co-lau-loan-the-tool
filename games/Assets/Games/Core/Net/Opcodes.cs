@@ -186,6 +186,9 @@ namespace Games.Core.Net
             /// <summary>Nhận quà Mốc tiêu Ken: <c>u32 mã mốc</c> (0: mọi mốc nhận được), trả Notice và SpendInfo. Chỉ gửi khi đang có đợt
             /// (đã nhận S2C SpendInfo).</summary>
             public const int SpendClaim = 270;
+            /// <summary>Kho đồ: cất vào, lấy ra, sắp xếp (<c>Games.Core.Stash.StashMessages</c>); luôn trả Stash. Chỉ gửi sau khi đã nhận S2C
+            /// Stash trong phiên này.</summary>
+            public const int Stash = 280;
         }
 
         /// <summary>Server gửi xuống client.</summary>
@@ -347,6 +350,8 @@ namespace Games.Core.Net
             public const int EmailVerifyResult = 264;
             /// <summary>Mốc tiêu Ken (<c>Games.Core.Spend.SpendMessages</c>): lúc vào game khi có đợt, và mỗi khi đổi.</summary>
             public const int SpendInfo = 270;
+            /// <summary>Toàn bộ Kho đồ (<c>Games.Core.Stash.StashMessages</c>): NPC bảo mở cửa sổ, hay trả lời C2S Stash.</summary>
+            public const int Stash = 280;
         }
     }
 }

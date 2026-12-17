@@ -76,10 +76,10 @@ namespace Games.Core.Character
         public List<KeyValuePair<int, int>> Stats = new List<KeyValuePair<int, int>>();
     }
 
-    /// <summary>Độ bền một món (gói Durability): nơi 0 đang mặc, 1 túi.</summary>
+    /// <summary>Độ bền một món (gói Durability): nơi 0 đang mặc, 1 túi, 2 Kho đồ (gói Durability không có, chỉ ItemDetail dùng).</summary>
     public readonly struct DurabilityRow
     {
-        public const int Worn = 0, Bag = 1;
+        public const int Worn = 0, Bag = 1, Stash = 2;
         public readonly int Place, Slot;
         public readonly uint Current, Max;
 

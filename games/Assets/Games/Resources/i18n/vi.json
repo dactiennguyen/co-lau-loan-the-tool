@@ -1868,6 +1868,23 @@
       "connecting": "Đang kết nối máy chủ..."
     }
   },
+  "stash": {
+    "window": {
+      "title": "Kho đồ",
+      "bag": "Hành trang"
+    },
+    "button": {
+      "deposit": "Cất vào",
+      "withdraw": "Lấy ra"
+    },
+    "text": {
+      "count": "{used} / {capacity}"
+    },
+    "notice": {
+      "changed": "Vật phẩm đã thay đổi, hãy thử lại",
+      "empty": "Kho đồ đang trống"
+    }
+  },
   "titles": {
     "button": {
       "remove": "Tháo",

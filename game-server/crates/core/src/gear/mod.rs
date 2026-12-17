@@ -593,8 +593,10 @@ pub fn bonus(cat: &Catalog, p: &crate::model::Player, d: &Detail) -> Bonus {
 
 pub const WORN: u8 = 0;
 pub const BAG: u8 = 1;
+/// Kho đồ (docs/rules/stash.md).
+pub const STASH: u8 = 2;
 
-/// Một món đang mặc hay trong túi, kèm mọi dòng chỉ số (gói ItemDetail).
+/// Một món đang mặc, trong túi hay trong kho, kèm mọi dòng chỉ số (gói ItemDetail).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Detail {
     pub place: u8,
@@ -607,7 +609,7 @@ pub struct Detail {
     pub lines: Vec<Line>,
 }
 
-/// `place` 0 đang mặc (ô trang bị), 1 túi. Món không phải trang bị: không có dòng nào.
+/// `place` 0 đang mặc (ô trang bị), 1 túi, 2 kho. Món không phải trang bị: không có dòng nào.
 pub fn detail(
     cat: &Catalog,
     p: &crate::model::Player,
@@ -620,7 +622,7 @@ pub fn detail(
             .iter()
             .find(|e| e.slot == slot)
             .map(|e| (e.item_id, e.quality, e.plus, e.element, e.roll)),
-        _ => crate::items::at(&p.bag, slot)
+        _ => crate::items::at(if place == STASH { &p.stash } else { &p.bag }, slot)
             .map(|b| (b.item_id, b.quality, b.plus, b.element, b.roll)),
     }
     .ok_or(CommonError::SlotEmpty)?;

@@ -22,7 +22,7 @@ pub fn name(cat: &Catalog, item_id: u32, term: Term) -> String {
     }
 }
 
-/// Hạn sớm nhất đang đếm, mặc hay để trong túi: lúc server phải xét lại (`server::handlers::titles`).
+/// Hạn sớm nhất đang đếm, mặc, để trong túi hay trong kho: lúc server phải xét lại (`server::handlers::titles`).
 pub fn next_expiry(p: &Player) -> Option<u64> {
     let until = |t: Term| match t {
         Term::Until(at) => Some(at),
@@ -32,6 +32,7 @@ pub fn next_expiry(p: &Player) -> Option<u64> {
         .iter()
         .filter_map(|e| until(e.term))
         .chain(p.bag.iter().filter_map(|b| until(b.term)))
+        .chain(p.stash.iter().filter_map(|b| until(b.term)))
         .min()
 }
 
@@ -42,6 +43,14 @@ pub fn expire_now(cat: &Catalog, p: &mut Player, now: u64, out: &mut Outcome) ->
     for b in p.bag.iter_mut().filter(|b| b.term.past(now)) {
         b.term = Term::Ended;
         out.bag_changed = true;
+        any = true;
+        out.notices.push(InventoryNotice::CostumeExpired {
+            item: cat.item_name(b.item_id),
+        });
+    }
+    for b in p.stash.iter_mut().filter(|b| b.term.past(now)) {
+        b.term = Term::Ended;
+        out.stash_changed = true;
         any = true;
         out.notices.push(InventoryNotice::CostumeExpired {
             item: cat.item_name(b.item_id),

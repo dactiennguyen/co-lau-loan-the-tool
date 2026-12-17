@@ -94,6 +94,8 @@ namespace Games
         public RemoteDonate Donate { get; private set; }
         /// <summary>Mốc tiêu Ken (game-server/docs/rules/spend.md); null ở chế độ Offline (tab Quà tri ân ẩn).</summary>
         public Games.Core.Spend.RemoteSpend Spend { get; private set; }
+        /// <summary>Kho đồ ở NPC (game-server/docs/rules/stash.md); null ở chế độ Offline.</summary>
+        public Games.Core.Stash.RemoteStash Stash { get; private set; }
         /// <summary>Kiểm tra thiết bị (game-server/docs/rules/device.md); null ở Offline, Editor, bản Development và bản Dev.</summary>
         public Games.Core.Device.RemoteDevice Device { get; private set; }
 
@@ -140,6 +142,7 @@ namespace Games
                     Boss = new RemoteBoss(network.Client),
                     Donate = new RemoteDonate(network.Client),
                     Spend = new Games.Core.Spend.RemoteSpend(network.Client),
+                    Stash = new Games.Core.Stash.RemoteStash(network.Client),
                     Clan = new RemoteClan(network.Client),
                 };
                 services.Daily.Completed += services.World.AnnounceCompleted;

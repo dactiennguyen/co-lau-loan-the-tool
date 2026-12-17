@@ -11,5 +11,9 @@ namespace Games.Core.Items
 
         public static int ClientItemId(uint id) =>
             id >= 10001 && id <= 10004 ? (int)(id - 10000) : id >= 1 && id <= 4 ? ServerOnlyBase + (int)id : (int)id;
+
+        /// <summary>Ngược của <see cref="ClientItemId"/>: mã gửi lên server cho món client đang hiện.</summary>
+        public static uint ServerItemId(int id) =>
+            id > ServerOnlyBase && id <= ServerOnlyBase + 4 ? (uint)(id - ServerOnlyBase) : id >= 1 && id <= 4 ? (uint)(id + 10000) : (uint)id;
     }
 }

@@ -65,6 +65,7 @@ namespace Games.UI.Screens
         readonly SettingsWindow _settings;
         readonly ShopWindow _shop;
         readonly SmithWindow _smith;
+        readonly StashWindow _stash;
         readonly TitlesWindow _titles;
         readonly TodoWindow _todo;
         readonly TopUpWindow _topUp;
@@ -110,6 +111,7 @@ namespace Games.UI.Screens
             _settings = new SettingsWindow(this);
             _shop = new ShopWindow(this);
             _smith = new SmithWindow(this);
+            _stash = new StashWindow(this);
             _titles = new TitlesWindow(this);
             _todo = new TodoWindow(this);
             _topUp = new TopUpWindow(this);
@@ -166,8 +168,8 @@ namespace Games.UI.Screens
         public void Guide() => _guide.Open();
         /// <param name="bonus">GearBonus của server (Online); null thì Online hỏi server rồi dựng lại popup khi có trả lời.</param>
         public void ItemInfo(ItemStack it, int wornKind, int bagSlot, List<(string label, Action act)> custom = null, GearBonusRow bonus = null,
-            SocialState.PlayerSheet owner = null) =>
-            _itemInfo.Open(it, wornKind, bagSlot, custom, bonus, owner);
+            SocialState.PlayerSheet owner = null, int stashSlot = -1) =>
+            _itemInfo.Open(it, wornKind, bagSlot, custom, bonus, owner, stashSlot);
         /// <summary>Bảng Hậu cần của Doanh Trại ở thẻ <paramref name="tab"/>.</summary>
         public void Logistics(Games.Core.Clan.LogisticsTab tab) => _logistics.Open(tab);
         /// <summary>Bảng Hậu cần (test, mock).</summary>
@@ -253,6 +255,10 @@ namespace Games.UI.Screens
         internal bool RingQuickOpen => _ringQuick.IsOpen;
         /// <summary>Cửa sổ Ghép nhanh (mock, test).</summary>
         internal RingQuickWindow RingQuickWindow => _ringQuick;
+        /// <summary>Kho đồ của NPC (<see cref="HudState.Stash"/>).</summary>
+        public void Stash() => _stash.Open();
+        /// <summary>Kho đồ hay túi vừa đổi (gói của server): cập nhật cửa sổ Kho đồ đang mở tại chỗ.</summary>
+        public void RefreshStash() => _stash.ServerUpdated();
         public void Titles() => _titles.Open();
         /// <summary>Sổ danh hiệu vừa đổi (gói của server): vẽ lại cửa sổ Danh hiệu nếu đang mở.</summary>
         public void RefreshTitles() => _titles.ServerUpdated();

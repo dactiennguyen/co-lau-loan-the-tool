@@ -148,7 +148,7 @@ where
             || (c2s::ZONE_LIST..=c2s::ZONE_SWITCH).contains(&frame.opcode)
             || matches!(frame.opcode, c2s::LUCKY_FLIP | c2s::LUCKY_MILESTONES)
             || frame.opcode == c2s::AUTO
-            || frame.opcode == c2s::SPEND_CLAIM
+            || matches!(frame.opcode, c2s::SPEND_CLAIM | c2s::STASH)
             || matches!(frame.opcode, c2s::DUEL_INVITE | c2s::DUEL_ANSWER)
             || (c2s::WATCH_LIST..=c2s::WATCH_LEAVE).contains(&frame.opcode)
             || (c2s::PLAYER_INFO..=c2s::REPORT).contains(&frame.opcode)
@@ -197,6 +197,7 @@ where
                 c2s::WELFARE_CHECK_IN
                     | c2s::WELFARE_CLAIM
                     | c2s::SPEND_CLAIM
+                    | c2s::STASH
                     | c2s::OPEN_ITEM
                     | c2s::CRAFT
                     | c2s::ZONE_SWITCH
@@ -354,6 +355,9 @@ where
             }
             c2s::SPEND_CLAIM => {
                 handlers::spend::packet(w, shared, conn, peer, &frame.payload).await?;
+            }
+            c2s::STASH => {
+                handlers::stash::packet(w, shared, conn, peer, &frame.payload).await?;
             }
             c2s::AUTO => {
                 handlers::auto::packet(w, shared, conn, peer, &frame.payload).await?;

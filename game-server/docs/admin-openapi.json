@@ -20440,6 +20440,7 @@
               "online",
               "stats",
               "bag",
+              "stash",
               "equipment",
               "skills",
               "quests",
@@ -20510,6 +20511,13 @@
                 "items": {
                   "$ref": "#/components/schemas/SkillOut"
                 }
+              },
+              "stash": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ItemOut"
+                },
+                "description": "Kho đồ (docs/rules/stash.md); chỉ đọc."
               },
               "stats": {
                 "$ref": "#/components/schemas/StatsOut"
@@ -29504,6 +29512,7 @@
           "online",
           "stats",
           "bag",
+          "stash",
           "equipment",
           "skills",
           "quests",
@@ -29574,6 +29583,13 @@
             "items": {
               "$ref": "#/components/schemas/SkillOut"
             }
+          },
+          "stash": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemOut"
+            },
+            "description": "Kho đồ (docs/rules/stash.md); chỉ đọc."
           },
           "stats": {
             "$ref": "#/components/schemas/StatsOut"
@@ -32296,7 +32312,7 @@
         "properties": {
           "place": {
             "type": "string",
-            "description": "`bag` hay `worn`."
+            "description": "`bag`, `stash` hay `worn`."
           },
           "plus": {
             "type": "integer",

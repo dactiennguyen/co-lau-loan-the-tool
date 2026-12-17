@@ -65,7 +65,7 @@ pub struct RestoreItemOut {
 #[derive(Debug, Clone, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct StillHeld {
-    /// `bag` hay `worn`.
+    /// `bag`, `stash` hay `worn`.
     pub place: &'static str,
     pub slot: u8,
     pub plus: u8,
@@ -256,6 +256,17 @@ async fn run(a: &Admin, actor: &Actor, id: i64, req: &RestoreReq) -> Result<Rest
                             place: "bag",
                             slot: b.slot,
                             plus: b.plus,
+                        })
+                        .or_else(|| {
+                            player
+                                .stash
+                                .iter()
+                                .find(|b| same(b.item_id, b.roll, b.plus))
+                                .map(|b| StillHeld {
+                                    place: "stash",
+                                    slot: b.slot,
+                                    plus: b.plus,
+                                })
                         })
                         .or_else(|| {
                             player

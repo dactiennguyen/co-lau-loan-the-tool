@@ -24,6 +24,8 @@ pub struct Outcome {
     pub auto_changed: bool,
     /// Sổ danh hiệu đổi (dùng thẻ, Đeo, Tháo, hết hạn): server gửi Titles (docs/rules/arena.md#danh-hiệu).
     pub titles_changed: bool,
+    /// Kho đồ đổi: server gửi Stash (docs/rules/stash.md).
+    pub stash_changed: bool,
     /// Bước tỷ thí: `(mã NPC, mã quái)`.
     pub duel: Option<(u32, u32)>,
     pub daily: Vec<crate::daily::News>,

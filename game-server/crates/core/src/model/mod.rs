@@ -303,6 +303,8 @@ pub struct Player {
     /// Sổ danh hiệu: mỗi danh hiệu một dòng, kể cả danh hiệu đang đeo (`Character::title`); dòng hết hạn bị bỏ ở lần đổi sổ
     /// kế tiếp (`titles::expire`).
     pub titles: Vec<OwnedTitle>,
+    /// Kho đồ (bảng `stash_items`, `crate::stash`, docs/rules/stash.md): cùng kiểu với túi, ô tính riêng.
+    pub stash: Vec<BagItem>,
     /// Thư Hệ Thống gửi cùng transaction của `update_player` (thưởng mốc Lật hình): store thêm vào hòm thư khi ghi
     /// nhân vật, cùng commit; không đọc từ database (luôn rỗng khi tải).
     pub outbox: Vec<crate::mail::Queued>,

@@ -1,4 +1,4 @@
-//! Đọc và ghi một người chơi (nhân vật, túi, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi, Sổ danh hiệu) trong
+//! Đọc và ghi một người chơi (nhân vật, túi, kho, đồ đang mặc, kỹ năng, nhiệm vụ, nhiệm vụ ngày, Phúc lợi, Sổ danh hiệu) trong
 //! transaction của `update_player` (`docs/rules/storage.md#một-thao-tác-một-transaction`).
 //!
 //! Túi, đồ đang mặc, kỹ năng, Sổ danh hiệu chỉ ghi phần đổi: xoá các ô không còn, thêm hay sửa các ô mới hoặc khác, mỗi
@@ -18,14 +18,39 @@ use game_core::model::{
 use super::{backend, big, character_row, int, small, welfare, CHARACTER_COLUMNS};
 use crate::StoreError;
 
+/// Hai bảng cùng cột, mỗi dòng một ô có đồ: túi và Kho đồ.
+#[derive(Clone, Copy)]
+enum Slots {
+    Bag,
+    Stash,
+}
+
+impl Slots {
+    fn table(self) -> &'static str {
+        match self {
+            Self::Bag => "bag_items",
+            Self::Stash => "stash_items",
+        }
+    }
+}
+
 pub(crate) async fn bag_rows(
     db: &mut PgConnection,
     character_id: i64,
 ) -> Result<Vec<BagItem>, StoreError> {
-    let rows = sqlx::query(
+    slot_rows(db, Slots::Bag, character_id).await
+}
+
+async fn slot_rows(
+    db: &mut PgConnection,
+    slots: Slots,
+    character_id: i64,
+) -> Result<Vec<BagItem>, StoreError> {
+    let table = slots.table();
+    let rows = sqlx::query(&format!(
         "SELECT slot, item_id, qty, durability, locked, plus, element, quality, roll, term
-         FROM bag_items WHERE character_id = $1 ORDER BY slot",
-    )
+         FROM {table} WHERE character_id = $1 ORDER BY slot"
+    ))
     .bind(character_id)
     .fetch_all(db)
     .await
@@ -192,6 +217,7 @@ pub(crate) async fn load_player(
         daily: daily_row(&mut *db, character_id).await?,
         welfare: welfare::load(&mut *db, character_id).await?,
         titles: title_rows(&mut *db, character_id).await?,
+        stash: slot_rows(&mut *db, Slots::Stash, character_id).await?,
         outbox: Vec::new(),
     }))
 }
@@ -219,6 +245,7 @@ pub(crate) async fn save_player(
         welfare::save(&mut *db, id, &after.welfare).await?;
     }
     save_titles(&mut *db, id, &before.titles, &after.titles).await?;
+    save_slots(&mut *db, Slots::Stash, id, &before.stash, &after.stash).await?;
     // Thư gửi cùng transaction (thưởng mốc Lật hình): cùng commit với phần nhân vật vừa ghi.
     for q in &after.outbox {
         super::mail::insert_mail(&mut *db, id, q.mail.clone(), q.at).await?;
@@ -298,24 +325,32 @@ pub(crate) async fn save_bag(
     before: &[BagItem],
     after: &[BagItem],
 ) -> Result<(), StoreError> {
+    save_slots(db, Slots::Bag, character_id, before, after).await
+}
+
+async fn save_slots(
+    db: &mut PgConnection,
+    slots: Slots,
+    character_id: i64,
+    before: &[BagItem],
+    after: &[BagItem],
+) -> Result<(), StoreError> {
+    let table = slots.table();
     let (gone, put) = changes(before, after, |it| it.slot);
-    delete_keys(&mut *db, "bag_items", "slot", character_id, gone, |s| {
-        s as i32
-    })
-    .await?;
+    delete_keys(&mut *db, table, "slot", character_id, gone, |s| s as i32).await?;
     if put.is_empty() {
         return Ok(());
     }
-    sqlx::query(
-        "INSERT INTO bag_items
+    sqlx::query(&format!(
+        "INSERT INTO {table}
              (character_id, slot, item_id, qty, durability, locked, plus, element, quality, roll, term)
          SELECT $1, * FROM UNNEST($2::int2[], $3::int4[], $4::int4[], $5::int4[], $6::bool[],
                                   $7::int2[], $8::int2[], $9::int2[], $10::int8[], $11::int8[])
          ON CONFLICT (character_id, slot) DO UPDATE SET
              item_id = EXCLUDED.item_id, qty = EXCLUDED.qty, durability = EXCLUDED.durability,
              locked = EXCLUDED.locked, plus = EXCLUDED.plus, element = EXCLUDED.element,
-             quality = EXCLUDED.quality, roll = EXCLUDED.roll, term = EXCLUDED.term",
-    )
+             quality = EXCLUDED.quality, roll = EXCLUDED.roll, term = EXCLUDED.term"
+    ))
     .bind(character_id)
     .bind(put.iter().map(|i| i.slot as i16).collect::<Vec<_>>())
     .bind(put.iter().map(|i| i.item_id as i32).collect::<Vec<_>>())

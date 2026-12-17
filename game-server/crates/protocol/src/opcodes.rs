@@ -108,7 +108,7 @@ pub mod c2s {
     /// Đập trứng, mở rương (`docs/rules/open.md`): đập món ở một ô (`u8 ô`, thêm `u16 số món` là mở nhiều), hỏi bảng phí.
     pub const OPEN_ITEM: u16 = 140;
     pub const OPEN_FEES: u16 = 141;
-    /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi), u8 ô`. Dùng được trong trận.
+    /// Chỉ số một món (`docs/rules/items.md#chỉ-số-riêng-từng-món`): `u8 nơi (0 đang mặc, 1 túi, 2 kho đồ), u8 ô`. Dùng được trong trận.
     pub const ITEM_DETAIL: u16 = 150;
     /// Chế tạo ở Pháp sư (`docs/rules/craft.md`): hỏi bảng công thức (rỗng); chế `u16 mã, u16 số lần (0 là hết)`.
     pub const CRAFT_LIST: u16 = 160;
@@ -184,6 +184,10 @@ pub mod c2s {
     /// Nhận quà Mốc tiêu Ken (`docs/rules/spend.md#gói`) [project đặt]: `u32 mã mốc` (0: mọi mốc nhận được). Trả SpendInfo. Client
     /// chỉ gửi khi đang hiện tab (đã nhận SpendInfo), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
     pub const SPEND_CLAIM: u16 = 270;
+    /// Kho đồ (`docs/rules/stash.md#gói`, như `c2s/1294` của game gốc 1.2.1): `u8 việc`; 1 cất vào `u8 ô túi, u32 mã món,
+    /// u16 số lượng`; 2 lấy ra `u8 ô kho, u32 mã món, u16 số lượng`; 3 sắp xếp. Trả Stash (kể cả khi từ chối, sau Notice).
+    /// Client chỉ gửi khi cửa sổ đang mở (đã nhận Stash), nên không gửi gói lạ tới server cũ. Không dùng được trong trận.
+    pub const STASH: u16 = 280;
 }
 
 pub mod s2c {
@@ -412,4 +416,8 @@ pub mod s2c {
     /// chưa đủ, 1 nhận được, 2 đã nhận), u8 m, m × thẻ}` (thẻ như LuckyResult). Gửi lúc vào game khi có đợt (không nhận là ẩn
     /// tab) và mỗi khi đổi. Client cũ không đăng ký nên bỏ qua.
     pub const SPEND_INFO: u16 = 270;
+    /// Kho đồ (như `s2c/1294` của game gốc 1.2.1): `u8 mở (1 mở cửa sổ, sau dòng "Kho đồ" của NPC), u8 sức chứa, u8 n,
+    /// n × {u8 ô, bản ghi món như Bag, u32 độ bền, u32 độ bền tối đa, u8 trạng thái hạn (như Costume; 3 vĩnh viễn), u64 số}`.
+    /// Gói thêm, client cũ bỏ qua: không tăng giao thức.
+    pub const STASH: u16 = 280;
 }

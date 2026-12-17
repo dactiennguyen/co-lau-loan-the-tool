@@ -30,11 +30,11 @@ namespace Games
         /// <summary>Đã gửi mở món (<see cref="Open"/>), chưa có trả lời: cửa sổ vật phẩm giữ hộp chờ. Offline luôn false (trả lời ngay).</summary>
         bool OpenWaiting { get; }
         /// <summary>
-        /// Hỏi thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/> hay ở ô túi <paramref name="bagSlot"/>; trả lời
-        /// về <see cref="BonusArrived"/> với (<paramref name="place"/>, <paramref name="slot"/>). False khi không hỏi (Offline: bảng chi
+        /// Hỏi thưởng đúng hệ, bộ cùng hệ của món đang mặc ở ô <paramref name="kind"/>, ở ô túi <paramref name="bagSlot"/> hay ở ô Kho đồ
+        /// <paramref name="stashSlot"/> (−1: không phải nơi đó); trả lời về <see cref="BonusArrived"/> với (<paramref name="place"/>, <paramref name="slot"/>). False khi không hỏi (Offline: bảng chi
         /// tiết tự tính, không hỏi).
         /// </summary>
-        bool AskBonus(int kind, int bagSlot, out int place, out int slot);
+        bool AskBonus(int kind, int bagSlot, int stashSlot, out int place, out int slot);
         /// <summary>Trả lời của <see cref="AskBonus"/>.</summary>
         event Action<GearBonusRow> BonusArrived;
         string Use(HudState s, int slot);

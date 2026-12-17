@@ -81,6 +81,8 @@ use super::social::client as social_client;
 use super::social::{blocks_body, info_body as player_info_body, info_missing_body, report_body};
 use super::spend::client as spend_client;
 use super::spend::{info_body as spend_info_body, off_body as spend_off_body};
+use super::stash::client as stash_client;
+use super::stash::stash_body;
 use super::titles::client as titles_client;
 use super::titles::titles_body;
 use super::verify::client as verify_client;
@@ -1113,6 +1115,13 @@ fn vectors() -> Vec<(&'static str, &'static str, u16, Vec<u8>)> {
             s2c::ARENA_MATCH_FOUND,
             match_found_body(3, &other, 1274, 995),
         ),
+        // ---- Kho đồ ----
+        ("c2s", "Stash(deposit)", c2s::STASH, stash_client::deposit(5, 6, 1)),
+        ("c2s", "Stash(withdraw)", c2s::STASH, stash_client::withdraw(29, 0, 999)),
+        ("c2s", "Stash(sort)", c2s::STASH, stash_client::sort()),
+        ("s2c", "Stash(open)", s2c::STASH, stash_body(&cat, true, &stored())),
+        ("s2c", "Stash(empty)", s2c::STASH, stash_body(&cat, false, &[])),
+        // ---- Kho đồ: hết ----
         // ---- 14: Sổ danh hiệu ----
         ("c2s", "Titles", c2s::TITLES, Vec::new()),
         (
@@ -2988,6 +2997,35 @@ fn smith_quote() -> Quote<String> {
         preview: Vec::new(),
         choices: Vec::new(),
     }
+}
+
+/// Kho mẫu: bình xếp chồng, vũ khí khoá sắp hỏng, hai món có hạn.
+fn stored() -> Vec<BagItem> {
+    let it = |slot: u8, item_id: u32, qty: u16| BagItem {
+        slot,
+        item_id,
+        qty,
+        ..Default::default()
+    };
+    vec![
+        it(0, 0, 250),
+        BagItem {
+            durability: 7,
+            locked: true,
+            plus: 9,
+            element: 2,
+            quality: 3,
+            ..it(1, 6, 1)
+        },
+        BagItem {
+            term: game_core::model::Term::Days(7),
+            ..it(8, 6, 1)
+        },
+        BagItem {
+            term: game_core::model::Term::Until(1_900_000_000_000),
+            ..it(29, 6, 1)
+        },
+    ]
 }
 
 const CHAT_TEXT: &str = "Chào cả nhà";

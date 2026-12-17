@@ -286,7 +286,7 @@ chơi: [docs/rules/i18n.md](docs/rules/i18n.md).
 Ví dụ: tính năng **Bạn bè** (kết bạn, danh sách, xoá). Làm theo thứ tự này; mỗi bước chạy `cargo test` được.
 
 1. **Luật và số đo.** Viết `docs/rules/friends.md`: luật của game gốc (giới hạn số bạn, câu báo…) với nhãn [Đo]/[Đoán] và link tới tài liệu điều tra.
-2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260–264) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
+2. **Opcode.** Chọn một dải 10 số còn trống (đã dùng: 1–25, 40–42, 50–56, 60–61, 70–74, 80–87, 90–95, 100–102, 110–115, 120–123, 130–131, 140–141, 150–151, 160–161, 170–173, 180–181, 200–201, 210, 220–225, 230–232, 240–244, 250–252, 260–264, 270, 280) và thêm hằng vào `crates/protocol/src/opcodes.rs`, một khối cho `c2s`, một khối cho `s2c`, có một dòng doc ở đầu khối.
 3. **Luật trong `core`.** Tạo `crates/core/src/friends/`:
    - `mod.rs`: kiểu dữ liệu và hàm luật thuần, nhận `&Catalog`, `&mut Player` (hay dữ liệu riêng), giờ `now` nếu cần và `&mut Outcome`; trả `Result<_, GameError>`. Không gọi mạng hay database, không ghép câu.
    - `messages.rs`: `FriendsError` (từ chối) và `FriendsNotice` (thông báo), cài `Msg` với khoá `friends.*`; thêm vào `GameError` / `Notice` (`crates/core/src/action/`). Câu ở `crates/i18n/locales/friends/vi.toml`; thêm enum vào `all_messages()` của `crates/i18n/src/tests.rs`. Mẫu: `inventory/messages.rs`.
@@ -391,7 +391,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 131 | RankingTab | `u8 tab` (0 Cao thủ, 1 Sứ quân, 2 12 châu, 3 Cường hoá, 4 Hỏa, 5 Lôi, 6 Thủy, 7–10 Đấu Trường bậc 30-50, 51-100, 101-150, 151+, 11 Danh vọng; như `c2s/1254 01 <tab>`). Trả RankingList; tab lạ thì Notice "Không thể thực hiện" |
 | 140 | OpenItem | `u8 ô` (như `c2s/51` của game gốc), hay `u8 ô, u16 số món` (mở nhiều, tối đa 100, trả OpenBatch thay OpenResult: [Mở nhiều](docs/rules/open.md#mở-nhiều)): đập trứng, mở rương ở ô đó. Cần 3 ô trống, đủ cấp của món (bảo rương), trả phí đúng loại tiền của bảng. Được: OpenResult, Notice "Bạn vừa nhận được …", Notice "Đập … thành công, trừ …" (món phí 0: "Mở … thành công"), CharacterInfo, BagSlots. Không (thiếu tiền, thiếu chỗ, thiếu cấp, món không mở được): chỉ Notice. Không trong trận. UseItem trên món có trong `[[open]]` (không có `use`) cũng đập, như game gốc nhận `c2s/84`. Xem [Đập trứng](docs/rules/open.md) |
 | 141 | OpenFees | rỗng: hỏi bảng phí. Trả OpenFees (chỉ món có phí) |
-| 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
+| 150 | ItemDetail | `u8 nơi (0 đang mặc, 1 túi, 2 Kho đồ), u8 ô`: hỏi chỉ số một món. Trả ItemDetail; ô trống: Notice "Ô này không có đồ". Dùng được trong trận. Xem [Chỉ số riêng từng món](docs/rules/items.md#chỉ-số-riêng-từng-món) |
 | 160 | CraftList | rỗng: bảng công thức Chế tạo. Phải đứng gần Pháp sư. Trả CraftList. Xem [Chế tạo](docs/rules/craft.md) |
 | 161 | Craft | `u16 mã công thức, u16 số lần` (phải là 1; số khác: Notice "Không có công thức này"): chế. Được: CraftResult, Notice, CharacterInfo, BagSlots. Không (thiếu nguyên liệu, Xu, cấp, chỗ, xa Pháp sư): chỉ Notice. Không trong trận |
 | 170 | FriendList | rỗng. Trả Friends. Dùng được trong trận. Xem [Bạn bè](docs/rules/friends.md) |
@@ -422,6 +422,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 263 | EmailVerifySend | rỗng: gửi mã xác minh tới Gmail lúc đăng ký. Chỉ sau EmailVerify trên kết nối này. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
 | 264 | EmailVerifyCode | `str mã`. Đúng thì đăng nhập lại là vào được |
 | 270 | SpendClaim | `u32 mã mốc` (0 mọi mốc nhận được): nhận quà Mốc tiêu Ken; trả Notice, CharacterInfo / BagSlots khi có quà, rồi SpendInfo. Client chỉ gửi khi đang có đợt. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
+| 280 | Stash | `u8 việc`: 1 cất vào `u8 ô túi, u32 mã món, u16 số lượng`; 2 lấy ra `u8 ô kho, u32 mã món, u16 số lượng`; 3 sắp xếp (như `c2s/1294` của 1.2.1). Trả Stash, kể cả khi từ chối. Xem [Kho đồ](docs/rules/stash.md) |
 
 ### Server → Client
 
@@ -540,6 +541,7 @@ Trong dữ liệu: số nguyên big-endian; `str` là `u16 BE số byte` rồi c
 | 263 | EmailVerify | `u8 bắt buộc, str Gmail lúc đăng ký đã che, u8 số chữ số của mã, u8 còn mã đã gửi, u16 giây chờ gửi lại`: tài khoản chưa xác minh, ngay trước LoginResult; bắt buộc thì LoginResult là lỗi. Client cũ bỏ qua; không đổi giao thức. Xem [Xác minh Gmail](docs/rules/verify.md#giao-thức) |
 | 264 | EmailVerifyResult | `u8 việc (1 gửi mã, 2 nhập mã), u8 được, str câu báo, u16 giây chờ gửi lại` |
 | 270 | SpendInfo | `u8 trạng thái` (0: hết gói), giờ của đợt, Ken đã tiêu, ghi chú, các mốc và quà: gửi lúc vào game khi có đợt và mỗi khi đổi. Client cũ bỏ qua; không đổi giao thức. Xem [Mốc tiêu Ken](docs/rules/spend.md#gói) |
+| 280 | Stash | `u8 mở, u8 sức chứa, u8 n, n × {u8 ô, bản ghi món như Bag, u32 độ bền, u32 độ bền tối đa, u8 trạng thái hạn, u64 số}`: sau dòng "Kho đồ" của NPC (mở = 1) và sau mỗi gói Stash. Xem [Kho đồ](docs/rules/stash.md#gói) |
 
 Như trong game, server giữ bảng lựa chọn tạo nhân vật và gửi cho client (gói 6); client vẽ các hàng ‹ › theo bảng đó.
 
@@ -584,6 +586,7 @@ Luật của từng tính năng, số đo của game gốc và chỗ bản làm 
 | Pháp sư: nâng cấp, luyện đá, tách đá, chuyển hoá | [smith.md](docs/rules/smith.md) |
 | Hòm thư, gửi thư giữa người chơi, Thư đã gửi, thư quà đạt cấp | [mail.md](docs/rules/mail.md) |
 | Chợ trời | [market.md](docs/rules/market.md) |
+| Kho đồ ở Ngọc Nga: 30 ô, cất vào, lấy ra, sắp xếp | [stash.md](docs/rules/stash.md) |
 | Nhiệm vụ | [quests.md](docs/rules/quests.md) |
 | Nhiệm vụ hằng ngày | [daily.md](docs/rules/daily.md) |
 | Bảng xếp hạng: 7 tab của game gốc và tab Danh vọng, hoà điểm theo lúc đạt, bộ nhớ đệm | [ranking.md](docs/rules/ranking.md) |

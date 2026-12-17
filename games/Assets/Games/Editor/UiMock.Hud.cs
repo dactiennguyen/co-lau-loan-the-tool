@@ -169,6 +169,7 @@ namespace Games.EditorTools
             string milestone = part != null && part.StartsWith("welfare-net-milestone") ? part : null;
             if (part != null && part.StartsWith("welfare-net")) part = MockWelfareNet(hud, part);
             if (part != null && part.StartsWith("welfare-spend")) part = MockSpend(hud, part);
+            if (part != null && part.StartsWith("stash")) part = MockStash(hud, part);
             // docs/app/hud-windows.md#chạm-dòng-bxh: hud-ranking-tap-<dòng> chạm dòng đó (dòng 0 popup dưới, dòng 3 lật lên).
             int rankTap = -1;
             if (part != null && part.StartsWith("ranking-tap-") && int.TryParse(part.Substring("ranking-tap-".Length), out int tapRow))
@@ -240,6 +241,7 @@ namespace Games.EditorTools
             "hud-welfare-net-milestone", "hud-welfare-net-milestone-claimed", "hud-welfare-net-milestone-item",
             "hud-welfare-net-spin", "hud-welfare-net-spin-blink", "hud-welfare-net-spin-done",
             "hud-worldmap-net", "hud-worldmap-net-hb1", "hud-duel-invite", "hud-duel-incoming", "hud-duel-matches", "hud-duel-matches-empty",
+            "hud-stash", "hud-stash-withdraw", "hud-stash-quantity", "hud-stash-empty",
         };
 
         /// <summary>
