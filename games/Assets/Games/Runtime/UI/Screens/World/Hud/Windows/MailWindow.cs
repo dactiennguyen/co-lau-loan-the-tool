@@ -53,8 +53,17 @@ namespace Games.UI.Screens
                     View();
                 });
             }
-            Panel(f, "List", lay.List);
-            Panel(f, "Detail", lay.Detail);
+            if (s.Mail.Tab == 2)
+            {
+                HudMailSendSpec.Layout send = HudMailSendSpec.Layout.Now;
+                if (send.FormPanel) Panel(f, "List", send.Form);
+                Panel(f, "Detail", send.Bag);
+            }
+            else
+            {
+                Panel(f, "List", lay.List);
+                Panel(f, "Detail", lay.Detail);
+            }
             if (s.Mail.Tab == 1) Host.MailSentTab(f, s);
             else if (s.Mail.Tab == 2) Host.MailSendTab(f, s);
             else MailListTab(f, s);

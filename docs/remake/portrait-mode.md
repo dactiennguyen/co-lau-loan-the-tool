@@ -86,6 +86,33 @@ Các phần sau lấy từ Frida (`P-map.tw.log`), tức đọc lúc chạy:
 
 `sqag.a(Z, n)` 0x36a2158 = dọc ? max(n, 60 + R) : n. `sqbq.c()` = `sqag.a(sqo.g, 30)` (đáy chat trong trận), `sqg.b()` = `sqag.a(sqo.g, 2)` (đáy hàng nút NPC).
 
+<a id="gửi-thư-dọc"></a>
+
+### Gửi thư dọc
+
+`sqcx` dựng `new com.g.h.squ(460, 460, 604, 288, true)` (i4 − 268 = 288) ở góc trên trái Stack, tức (20, 80) tính từ góc khung 500×704.
+Một cột, rộng ô = 460 − 8 = 452. Số lấy từ hàm dựng Java của `squ` (1.1.2); hàng ô đính kèm rộng 318 = 6 × 48 + 5 × 6 (`sqaf.getPrefWidth` 0x30b2674).
+
+| Phần | Công thức | y trong form | Cỡ |
+|---|---|---|---|
+| Nhãn người nhận | cao 20 | 0 | 452×20 |
+| Ô người nhận | cao 34 | 20 | 452×34 |
+| Nhãn chủ đề | padTop 2, cao 20 | 56 | 452×20 |
+| Ô chủ đề | cao 34 | 76 | 452×34 |
+| Nhãn nội dung | padTop 2, cao 20 | 112 | 452×20 |
+| Ô nội dung | cao 70 | 132 | 452×70 |
+| 6 ô đính kèm (không có nhãn) | padTop 6, ô 48, cách 6 | 208 | 318×48 |
+| Phí (trái), nút Gửi thư (phải) | padTop 6, nút 120×40 | 262 | 452×40 |
+| Túi `sqbs(460, 288, 0)` | padTop 6 | 308 | 460×288 |
+
+Lưới túi là `com.g.t.sqck` như tab Trang bị dọc: lùi 14, 8 cột ô 48 cách 2, căn giữa. Chữ của nhãn và chữ gợi ý giữ của bản làm lại
+(gốc: "Tên người nhận", "Chủ đề thư", "Lời nhắn (không bắt buộc)"). Hộp chọn số lượng neo giữa màn nên đúng cả ngang lẫn dọc.
+
+**Khác gốc (chủ game chọn 16/12), cả ngang lẫn dọc:** túi của tab này chỉ hiện món không khoá, xếp liền nhau; không có món nào thì ghi
+"Không có món nào gửi được". Game gốc hiện cả túi và báo "Vật phẩm không thể gửi!" khi chọn món khoá.
+
+Mock: `mock-mail-send`, `mock-mail-send-quantity` với `CLLT_MOCK_SIZE=1080x2307`.
+
 ## Kiểm tra
 
 - `Tests/EditMode/PortraitModeTests.cs`: stage 500×1068 của máy 1080×2307, ba nút đúng số Frida, R = 0 ở chiều cao 889.
@@ -115,7 +142,8 @@ Các phần sau lấy từ Frida (`P-map.tw.log`), tức đọc lúc chạy:
 | Phúc lợi: Online, Tri ân, Mua chung, Giftcode, Nạp đầu | xong theo giả lập 1.1.2, chưa có ảnh máy (`HudWelfarePageSpec`, `WelfarePortraitTabs`): hàng đầu `sqab` biển 162×32 ở (8, +4), chữ tiến độ (12, +56), nút (W−148, +2), cao 70; hàng thẻ `sqad` 4 + n·(w+4), vừa thì căn giữa, cuộn sẵn tới thẻ chưa nhận; thẻ `sqd.a21` 0x2ee5ef0 nhãn h·27/202, ô 48 bước 52. Online `sqv` 606 (khối cấp 216, thẻ 146×202; khối online ở 302, 234, thanh rộng min(360, W−40)); Tri ân `sqae` 570 (hai khối ở 0/304, 196, thẻ 130×180); Mua chung `sqs` 990 (gói 168×176, mốc 132×182, bước 438); Giftcode `sqn` 798 (hộp trên 380, danh sách ở 392, 3 dòng mỗi trang); Nạp đầu `sqb` toàn màn, cuộn (22, 86, W−44, H−112), cột bước 294. Còn mở: tab Gói ngày (1.2.0); hộp xám Tri ân không có ở 1.1.2 (giữ của bản làm lại); chữ trống Giftcode lấy 1.1.2; chấm đỏ chỉ trên Điểm danh. Bản làm lại bỏ Tri ân, Mua chung (05/12, [Phúc lợi](#phúc-lợi)); số của `sqae`, `sqs` chỉ còn trong dòng này |
 | Menu `sqbl` | xong (giả lập `sqbl.a(Stage)` 0x2956b14, Frida `P-menu.tw.log`): đỉnh = `sqfq.a()` 0x393d894 + 4 = 179; cao = max(60, min(330, H − 179 − 8 − 84)) + 84 (414 ở H 1068); nội dung 330 = 4·(15 + 2 + 61) + 3·6, không cuộn khi vừa. Máy (1.2.0) có thêm Đổi tên, Ngoại hình nên khung cao hơn. Còn mở: khoảng cách trong (bản làm lại 340, gốc 330) |
 | Bản thân: Trang bị, Chỉ số, Kỹ năng | xong (`sqp.a()` 0x3087b0c, `sqdn.a(Batch,IIIZ)` 0x381c0c4 giả lập, `sqax.draw` 0x36dc9f0, `sqfb.a(IF)` 0x38d7cd4; Frida `P-char*.tw.log`): khung 500×792 đỉnh 135; rộng nội dung min(W, (int)(sqo.f()·0,82)) − 40 = 460; cột trang bị 460 − (202 + 44) = 214; ô tiền 146 bước 156, đỉnh H − 20 − 48 − 32 + 6 = 698 (Table cha đặt ở 6), vùng chạm nút + ở 688; tab x 73 + 118n, y 342; Chỉ số thẻ (int)((W − 5)/2) = 213; cây kỹ năng thu 0,72 theo x (x ô = 74 + round((dx + 21)·0,72), y giữ), đường nối 3 lớp 6/4/2 màu a58550/ebd296/fef3c6 thay ảnh nền, mũi tên cắt (134,141,20,15) của `skill_tree_bg` vẽ 16×12; khớp `P-char*.png`. Chân nhân vật (133,5; 256) theo [giả lập 11/12](../app/hud-windows.md#chỗ-nhân-vật-trong-hồ-sơ). Còn mở: lời nhắc "Chọn kỹ năng…", góc SkillFocus |
-| Hòm thư `sqcx` | xong (jadx `sqcx`, `sqdf.draw` 0x37fcfd0, Frida `P-mail.tw.log`): khung 500×704 đỉnh 179; danh sách (20,80,460,250), chi tiết (20,336,460,300); nút 110×42 ở x 20/136/254/370, y 642; tab x 63/200/318 rộng 135/116/116; dòng thư rộng thêm 112 (j − 48); khớp `P-mail.png`. Còn mở: chữ trong khung chi tiết cao hơn máy khoảng 3; bên trong tab Gửi thư là của bản làm lại (gốc `com.g.h.squ(460,460,604,288,true)`) |
+| Hòm thư `sqcx` | xong (jadx `sqcx`, `sqdf.draw` 0x37fcfd0, Frida `P-mail.tw.log`): khung 500×704 đỉnh 179; danh sách (20,80,460,250), chi tiết (20,336,460,300); nút 110×42 ở x 20/136/254/370, y 642; tab x 63/200/318 rộng 135/116/116; dòng thư rộng thêm 112 (j − 48); khớp `P-mail.png`. Còn mở: chữ trong khung chi tiết cao hơn máy khoảng 3 |
+| Hòm thư, tab Gửi thư `com.g.h.squ` | xong 16/12 (hàm dựng Java 1.1.2, [Gửi thư dọc](#gửi-thư-dọc)); trước đó dùng số đo màn ngang nên các ô lệch và hộp số lượng văng ra ngoài mép phải. Chưa có ảnh máy |
 | Trò chuyện (cửa sổ) `sqkb` | xong (giả lập `sqkb.b` 0x2e19360, Frida `P-chat-open.tw.log`): khung 500 × (82 + max(300, H − 368) + 102) = 884 đỉnh 89; hàng tab cuộn ngang trong 460 (6 × 118); danh sách (20,82,460,700); ô nhập 362, Gửi 90 ở y 824; khớp `P-chat-open.png` |
 | Lò rèn, Luyện đá, Chế tạo (`sqjf`, `sqad`) | xong (giả lập `sqjf.b()` 0x2d7af00, `sqad.b()` 0x28a4538 với `sqo.g`; `HudSmithSpec.Portrait`): khung min(W, 668) × 590, đặt giữa theo `sqat.a(W,S,c,true)` 0x28f6f60 (tỉ lệ 1) → (0, 236); Stack 460×400 (400 hằng) + hàng rỗng 48; tab x 132/250 y 44; Bắt đầu (370, 530) 110×40; đóng (W−36, 0) (`sqjf.k()` 0x2da1ac4); tiền `sqdn.a(B,20,74,460)` → ô 146 ở 20/176/332, đỉnh 490 (lệch 6 như Chợ trời); Nâng cấp `sqbm(18,460,400,true)` 0x314b3b4: hàng ô 48+5 giữa (trái 144, một ô 206, mũi tên +72, phải +124), lưới (0,53,460,209), chữ (0,270,460,130); Kết hợp `sqj.j()` 0x304d17c / `k()` 0x30565f4: lưới cao min(262, 28 + prefH) rồi chữ 130 cách 8, cả khối giữa 400; `sqfs(460)` 8 cột, căn giữa khi ít hơn 8 ô; chữ xuống dòng 432 (`sqfu.a()` 0x395cfc8); Hành trang `sqck` 8 cột. Chưa có ảnh máy |
 | Linh thú (Khai Linh, Tẩy Linh, Phóng sinh), Đổi hệ, Ghép Nhẫn | xong: dùng bố cục dọc của `sqad` ở trên (lưới căn giữa theo `sqfs`); nội dung Linh thú của project |

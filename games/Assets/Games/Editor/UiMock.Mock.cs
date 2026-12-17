@@ -18,7 +18,7 @@ namespace Games.EditorTools
             "mock-bag-actions", "mock-item-ring", "mock-item-repair", "mock-item-title", "mock-item-stone", "mock-item-egg", "mock-item-pet-chest", "mock-item-worn-repair",
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
-            "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send",
+            "mock-market-sell", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
             "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
             "mock-whisper", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
@@ -236,6 +236,21 @@ namespace Games.EditorTools
                     ClickDeep(root, "Thư đã gửi");
                     await Task.Delay(100);
                     if (hud.State.Mail.Sent.Count > 0) ClickDeep(root, hud.State.Mail.Sent[0].Title);
+                    break;
+                case "mock-mail-send-quantity":
+                    hud.State.Mail.Attach.Clear();
+                    hud.Open("mail");
+                    ClickDeep(root, "Gửi thư");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "BagGrid"), "Item 3");
+                    await Task.Delay(100);
+                    ClickDeep(FindDeep(root, "ItemInfo"), Games.Core.Text.L.T("common.button.choose"));
+                    break;
+                case "mock-mail-send-empty":
+                    foreach (Games.Core.Items.ItemStack it in hud.State.Items.Bag)
+                        if (it != null) it.Locked = true;
+                    hud.Open("mail");
+                    ClickDeep(root, "Gửi thư");
                     break;
                 case "mock-mail-send":
                     hud.State.Mail.To = "NguoiChoiA";

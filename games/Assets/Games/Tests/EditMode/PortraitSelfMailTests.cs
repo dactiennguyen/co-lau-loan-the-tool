@@ -85,6 +85,33 @@ namespace Games.Tests
         }
 
         [Test]
+        public void Mail_send_tab_layout()
+        {
+            HudMailSendSpec.Layout l = HudMailSendSpec.Portrait.Box;
+            Assert.AreEqual(new Rect(0, 20, 452, 34), l.To);
+            Assert.AreEqual(new Rect(0, 76, 452, 34), l.Subject);
+            Assert.AreEqual(new Rect(0, 132, 452, 70), l.Body);
+            Assert.AreEqual(208, l.AttachY);
+            Assert.AreEqual(318, l.AttachStep * 5 + l.AttachSize, "com.g.h.sqaf.getPrefWidth");
+            Assert.AreEqual(new Rect(352, 342, 120, 40), l.Send);
+            Assert.AreEqual(new Rect(20, 388, 460, 288), l.Bag);
+            Assert.AreEqual(17, l.CellX);
+            Assert.LessOrEqual(l.CellX + l.Step * (l.Cols - 1) + l.Cell, l.BagView.width);
+            Assert.IsFalse(l.FormPanel);
+            Assert.AreEqual(0, l.AttachLabel.height);
+        }
+
+        [Test]
+        public void Mail_send_tab_parts_do_not_overlap([Values] bool portrait)
+        {
+            HudMailSendSpec.Layout l = portrait ? HudMailSendSpec.Portrait.Box : HudMailSendSpec.Layout.Landscape;
+            Assert.IsFalse(l.Form.Overlaps(l.Bag));
+            Assert.LessOrEqual(l.AttachY + l.AttachSize, l.Fee.y);
+            Assert.LessOrEqual(l.Fee.yMax, l.Form.height);
+            Assert.IsFalse(l.Send.Overlaps(l.Bag));
+        }
+
+        [Test]
         public void Chat_window_list_grows_with_the_stage()
         {
             Assert.AreEqual(700, HudWorldChatSpec.Portrait.ListH(H));
