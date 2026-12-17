@@ -2418,6 +2418,25 @@ Cách vẽ (`sqd.a15` 0x1d42810). S = `sqj.d` của TierImage quầng = **54** [
   Người gọi: `com.g.h.sqbn.a(Batch, x, y)` (0x314329c) và `sqbo.a` của tab Nâng cấp `com.g.h.sqbm`: khi `sqbl.a()` thì gọi `a16(Batch, x, y, sqbl.b(), sqbl.d(), sqbl.e())` **`sqbl.f()` lần** (giả lập `mk_sqbn.py`: f = 2 → hai lần). `com.g.h.sqbl` (giả lập `mk_sqbl.py`, hằng Java `b` 0,48, `c` 1,25, `d` 1,4): `a(từ, tới)` bật khi bậc của `tới` > 0 (cả khi `tới` ≤ `từ`), ghi `e` = tới, `f` = (bậc đổi); `act(dt)` cộng thời gian; `c()` = min(1, t / 0,48); `d()` = 1 + (bậc đổi ? 0,4 : 0,25) · c; `e()` = 1 − c; `f()` = bậc đổi ? 2 : 1; `a()` đúng khi t < 0,48. Remake `SmithFlashFx` (`HudSmithSpec.Flash`) khớp từng số: ✅.
 - `sqd.a(sql, I, I, I, I)` (`a14` 0x1d42248, bản J2ME): gọi lại `a13`; chưa tra ai gọi.
 
+<a id="viền-17-20-của-bản-làm-lại"></a>
+
+#### Viền +17…+20 của bản làm lại
+
+Game gốc không vẽ viền từ +17 (bậc 0). Bản làm lại có vũ khí cấp 151 tới +20 nên tự thêm bốn viền, cùng kiểu với [hiệu ứng vũ khí +17…+20](character-sprites.md#vũ-khí-17-20):
+
+| Cấp | Viền |
+|---|---|
+| +17 | viền đỏ cam, lửa quanh ô (cao ở cạnh trên), lửa thấp ở đáy trong ô, 3 vệt sáng nhỏ |
+| +18 | như +17, lửa cao hơn, bốn góc bọc vàng, một vệt sáng lớn có ngôi sao chạy quanh |
+| +19 | viền vàng kim, lửa vàng, vài tia sét tím trên viền |
+| +20 | viền vàng kim, quầng tím, sét tím dày, bốn viên ngọc tím ở góc, hai vệt sáng chạy ngược chiều |
+
+- **Ảnh:** mỗi cấp một tấm 8 × 6 khung 144 px trong `Resources/SlotBlaze/<cấp>.png`, dựng bằng `design/slot-fx/bake.py`. Một khung là cả viền (không ghép lớp), đúng nhịp 48 bước của viền gốc. Tấm nằm trong bản cài, chỉ nạp khi có ô dùng tới (`SlotBlazeArt`).
+- **Cỡ:** vẽ 72 × 72 quanh ô 48 (tràn 12 mỗi bên cho lửa và sét, mờ hẳn ở mép), không nhận chạm. Các ô cách nhau 2 nên lửa và sét lấn nhẹ sang ô bên. Khung cuộn của lưới ô (túi, kho, Pháp sư, gửi thư, bán chợ) nới vùng cắt 10 mỗi bên (`HudChrome.SlotScroll`) để hàng ngoài cùng không bị xén.
+- **Chữ "+N"** (`HudChrome.PlusCorner`, `Palette.Plus`): +17, +18 vàng → cam viền nâu đỏ; +19, +20 trắng → vàng viền tím (`TextStyle.Graded`).
+- **Chớp lên cấp** ở Pháp sư (`SmithFlashFx`): dùng khung đầu của cấp mới; từ +17 mỗi cấp một viền nên lần nào cũng chớp mạnh (`SlotFx.ChangesLook`).
+- Thiếu tấm ảnh thì lùi về viền +16.
+
 #### Dấu chọn ô (`com.g.t.sqbv`, đọc tĩnh một phần)
 
 `sqck.a12` gọi `sqbv.draw(Batch, x, y, 48, 48, alpha, kẹp trái, kẹp dưới, kẹp phải, kẹp trên)`, khung kẹp là hộp của widget lưới (`getX`, `getY`, `getX + getWidth`, `getY + getHeight`). Trong `draw` (0x37577c0) [Đo code]:

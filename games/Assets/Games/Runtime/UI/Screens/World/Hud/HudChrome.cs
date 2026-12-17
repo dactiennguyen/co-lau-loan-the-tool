@@ -185,6 +185,19 @@ namespace Games.UI.Screens
         internal static RectTransform Scroll(Transform parent, string name, Rect r, out ScrollRect scroll) =>
             Scroll(parent, name, r.x, r.y, r.width, r.height, out scroll);
 
+        /// <summary>
+        /// Khung cuộn của lưới ô món: vùng cắt nới ra <see cref="InfoSpec.Fx.MaskBleed"/> mỗi bên (phần lề trống của bảng) để lửa và sét
+        /// của viền +17…+20 ở hàng, cột ngoài cùng không bị xén phẳng.
+        /// </summary>
+        internal static RectTransform SlotScroll(Transform parent, string name, float x, float y, float w, float h)
+        {
+            RectTransform content = Scroll(parent, name, x, y, w, h, out ScrollRect scroll);
+            scroll.GetComponent<RectMask2D>().padding = -InfoSpec.Fx.MaskBleed * HudStageSpec.Scale * Vector4.one;
+            return content;
+        }
+
+        internal static RectTransform SlotScroll(Transform parent, string name, Rect r) => SlotScroll(parent, name, r.x, r.y, r.width, r.height);
+
         internal static void ContentHeight(RectTransform content, float h) => content.sizeDelta = new Vector2(0, h * HudStageSpec.Scale);
 
         internal static Button ColorBtn(Transform parent, string label, string style, float x, float y, float w, float h, Action click, float size = CommonSpec.Button.FontSize,
@@ -347,7 +360,7 @@ namespace Games.UI.Screens
                     ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad, size - 2 * ListSpec.ItemCell.NamePad);
             float k = size / InfoSpec.Slot.Base;
             ItemSlotFx.Attach(cell.rectTransform, plus, phase, k);
-            if (ItemSlotRules.ShowPlus(plus)) Corner(cell.transform, "Plus", "+" + plus, PlusInk, size, k);
+            if (ItemSlotRules.ShowPlus(plus)) PlusCorner(cell.transform, plus, size, k);
             if (ItemSlotRules.ShowQuantity(stackable ? ItemSlotRules.StackableMin : 1, quantity))
                 Corner(cell.transform, "Qty", ItemSlotRules.Quantity(quantity), Color.white, size, k);
             if (locked) UiKit.Img(cell.transform, "Lock", ListSpec.ItemCell.Lock, ListSpec.ItemCell.LockRect);
@@ -388,7 +401,7 @@ namespace Games.UI.Screens
                     InfoSpec.Slot.BrokenInset * k, InfoSpec.Slot.BrokenW * k, InfoSpec.Slot.BrokenH * k);
             Rect lr = InfoSpec.Slot.LockRect;
             if (it.Locked) UiKit.Img(cell.transform, "Lock", HudListSpec.ItemCell.Lock, lr.x * k, lr.y * k, lr.width * k, lr.height * k);
-            if (ItemSlotRules.ShowPlus(it.Plus)) Corner(cell.transform, "Plus", "+" + it.Plus, PlusInk, size, k);
+            if (ItemSlotRules.ShowPlus(it.Plus)) PlusCorner(cell.transform, it.Plus, size, k);
             if (ItemSlotRules.ShowQuantity(d?.stack ?? 1, it.Quantity)) Corner(cell.transform, "Qty", ItemSlotRules.Quantity(it.Quantity), Color.white, size, k);
             if (click != null) UiKit.Click(cell, click);
             else cell.raycastTarget = false;
@@ -408,11 +421,27 @@ namespace Games.UI.Screens
             return (it.ItemId, it.Quantity, it.Plus, it.Locked, it.Durability, it.MaxDurabilityOf(d), it.Term.Ended, phase);
         }
 
-        internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k)
+        internal static Text Corner(Transform cell, string name, string text, Color color, float size, float k) =>
+            Corner(cell, name, text, TextStyle.Heading(InfoSpec.Slot.CornerSize * k, color, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), size, k);
+
+        static Text Corner(Transform cell, string name, string text, TextStyle style, float size, float k)
         {
             const float inset = InfoSpec.Slot.CornerInset, box = InfoSpec.Slot.CornerBoxH;
-            return UiKit.Txt(cell, name, text, TextStyle.Heading(InfoSpec.Slot.CornerSize * k, color, TextAnchor.LowerRight).Outlined(HudFontSpec.Outline), 0, size - (inset + box) * k,
-                size - inset * k, box * k);
+            return UiKit.Txt(cell, name, text, style, 0, size - (inset + box) * k, size - inset * k, box * k);
+        }
+
+        static void PlusCorner(Transform cell, int plus, float size, float k)
+        {
+            string text = "+" + plus;
+            if (SlotFx.Blaze(plus) == 0)
+            {
+                Corner(cell, "Plus", text, PlusInk, size, k);
+                return;
+            }
+            bool gold = plus >= SlotFxSpec.BlazeGoldFrom;
+            Color top = UiColor.Of(gold ? Palette.Plus.GoldTop : Palette.Plus.FireTop), foot = UiColor.Of(gold ? Palette.Plus.GoldFoot : Palette.Plus.FireFoot),
+                stroke = UiColor.Of(gold ? Palette.Plus.GoldStroke : Palette.Plus.FireStroke);
+            Corner(cell, "Plus", text, TextStyle.Heading(InfoSpec.Slot.CornerSize * k, top, TextAnchor.LowerRight).Graded(foot).Outlined(HudFontSpec.Outline, stroke), size, k);
         }
 
         internal static Image ItemIcon(Transform parent, string name, int icon, float x, float y, float size)

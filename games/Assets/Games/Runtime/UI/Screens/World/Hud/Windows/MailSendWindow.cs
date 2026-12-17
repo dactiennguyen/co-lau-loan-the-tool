@@ -159,7 +159,7 @@ namespace Games.UI.Screens
         {
             float cell = lay.Cell, step = lay.Step;
             int cols = lay.Cols;
-            RectTransform grid = Scroll(f, "BagGrid", lay.BagView, out _);
+            RectTransform grid = SlotScroll(f, "BagGrid", lay.BagView);
             List<int> sendable = SendableSlots(s);
             if (sendable.Count == 0)
             {

@@ -4,10 +4,16 @@ namespace Games.Core.Art
 {
     public static class SlotFx
     {
-        /// <summary>Bậc viền; trên +16 (vũ khí 151) giữ viền +16.</summary>
+        /// <summary>Bậc viền của game gốc; trên +16 giữ bậc cuối, dùng khi thiếu tấm viền riêng (<see cref="Blaze"/>).</summary>
         public static int Tier(int plus) => plus < 1 ? 0 : SlotFxSpec.Tiers[Top(plus)];
 
         public static int Comets(int plus) => Tier(plus) == 0 ? 0 : SlotFxSpec.Comets[Top(plus)];
+
+        /// <summary>Cấp có viền riêng (+17…+20, vũ khí 151); 0 là dùng viền theo <see cref="Tier"/>.</summary>
+        public static int Blaze(int plus) => plus < SlotFxSpec.BlazeFrom ? 0 : System.Math.Min(plus, SlotFxSpec.BlazeTo);
+
+        /// <summary>Hai cấp khác kiểu viền: hiệu ứng lên cấp chớp mạnh hơn.</summary>
+        public static bool ChangesLook(int from, int to) => Tier(from) != Tier(to) || Blaze(from) != Blaze(to);
 
         static int Top(int plus) => System.Math.Min(plus, SlotFxSpec.Tiers.Count - 1);
 

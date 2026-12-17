@@ -247,7 +247,7 @@ namespace Games.UI.Screens
             Panel(page, "Bag", _marketGeo.Bag);
             const float cell = MarketSpec.Sell.Cell, step = MarketSpec.Sell.Step;
             int cols = _marketGeo.Cols;
-            RectTransform grid = Scroll(page, "BagGrid", MarketSpec.Sell.GridX, MarketSpec.Sell.GridY, _marketGeo.GridW, _marketGeo.GridH, out _);
+            RectTransform grid = SlotScroll(page, "BagGrid", MarketSpec.Sell.GridX, MarketSpec.Sell.GridY, _marketGeo.GridW, _marketGeo.GridH);
             int slots = SellSlots(s.Items.BagOpen, cols);
             ContentHeight(grid, Mathf.Max(_marketGeo.GridH, MarketSpec.Sell.GridTopPad + step * (slots / cols)));
             for (int i = 0; i < slots; i++)

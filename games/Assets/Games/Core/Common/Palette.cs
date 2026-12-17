@@ -35,6 +35,13 @@ namespace Games.Core.Common
             public const uint White = Palette.White;
         }
 
+        // docs/app/hud-windows.md#viền-17-20-của-bản-làm-lại
+        public static class Plus
+        {
+            public const uint FireTop = 0xFFFCE0, FireFoot = 0xFFB52E, FireStroke = 0x2A0300;
+            public const uint GoldTop = 0xFFFFFF, GoldFoot = 0xFFD23A, GoldStroke = 0x3A0A78;
+        }
+
         // docs/app/hud-windows.md#code-đặt-màu-theo-những-cách-nào
         public static class Gdx
         {

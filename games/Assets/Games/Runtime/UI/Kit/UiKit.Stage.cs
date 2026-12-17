@@ -159,6 +159,8 @@ namespace Games.UI
             t.horizontalOverflow = style.Wrap ? HorizontalWrapMode.Wrap : HorizontalWrapMode.Overflow;
             t.supportRichText = true;
             Put(t.rectTransform, e, x, y, w, h);
+            // Trước Outline: viền nhân bản đỉnh đã tô rồi đặt màu viền riêng.
+            if (style.Foot is Color foot) t.gameObject.AddComponent<TextGradient>().Foot = foot;
             if (style.Outline > 0)
             {
                 Outline o = t.gameObject.AddComponent<Outline>();

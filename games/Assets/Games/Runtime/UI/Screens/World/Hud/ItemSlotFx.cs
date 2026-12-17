@@ -13,7 +13,8 @@ namespace Games.UI.Screens
         static Sprite[] _cometFrames;
         static Sprite _cometSource;
 
-        Image _glow;
+        Sprite[] _blazeFrames;
+        Image _blaze, _glow;
         Image[] _comets, _glints;
         int _tier, _phase, _count;
         float _unit;
@@ -21,6 +22,7 @@ namespace Games.UI.Screens
 
         public static ItemSlotFx Attach(RectTransform cell, int plus, int phase, float scale)
         {
+            if (SlotBlazeArt.Frames(plus) is Sprite[] blaze) return AttachBlaze(cell, blaze, phase, scale);
             int tier = SlotFx.Tier(plus), count = SlotFx.Comets(plus);
             if (tier == 0 || count == 0) return null;
             float size = FxSpec.Size * scale, inset = FxSpec.Inset * scale;
@@ -51,6 +53,20 @@ namespace Games.UI.Screens
             return fx;
         }
 
+        static ItemSlotFx AttachBlaze(RectTransform cell, Sprite[] frames, int phase, float scale)
+        {
+            float size = FxSpec.BlazeSize * scale, inset = FxSpec.BlazeInset * scale;
+            RectTransform root = UiKit.Node(cell, "SlotFx", inset, inset, size, size);
+            ItemSlotFx fx = root.gameObject.AddComponent<ItemSlotFx>();
+            fx._phase = phase;
+            fx._blazeFrames = frames;
+            fx._blaze = UiKit.Image("Blaze", root, Color.white, frames[0]);
+            fx._blaze.raycastTarget = false;
+            UiKit.Put(fx._blaze.rectTransform, 0, 0, size, size);
+            fx.Apply(Now());
+            return fx;
+        }
+
         static long Now() => GameTicker.LogicTick;
 
         void OnEnable() => GameTicker.Main.Add(TickPhase.Fx, Tick);
@@ -61,9 +77,14 @@ namespace Games.UI.Screens
 
         void Apply(long tick)
         {
-            if (tick == _last || _comets == null) return;
+            if (tick == _last || (_comets == null && _blaze == null)) return;
             _last = tick;
             int t = SlotFx.Step(tick, _phase);
+            if (_blaze != null)
+            {
+                _blaze.sprite = _blazeFrames[t];
+                return;
+            }
             Color g = _glow.color;
             g.a = SlotFx.GlowAlpha(_tier, t);
             _glow.color = g;
