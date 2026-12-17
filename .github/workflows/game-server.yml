@@ -186,14 +186,15 @@ jobs:
       matrix:
         # production: tag latest; development (môi trường dev trên máy chủ): tag dev. Chỉ giữ hai tag này (job hub-cleanup).
         # Ngoài pull request chỉ các dòng của môi trường TARGET chạy (bước "Build không"), các dòng kia xong ngay.
-        # ahlt-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), chỉ khác địa chỉ trang (site).
+        # ahlt-web dùng target production cho cả hai (next dev quá nặng cho máy chủ), khác địa chỉ trang (site) và nút tải:
+        # web dev tải bản game -Dev (game, release game-dev do game.yml đăng đè mỗi bản), web production theo biến của repo.
         include:
           - { name: ahlt-server, env: production, context: ., file: Dockerfile, target: production, latest: latest }
           - { name: ahlt-admin, env: production, context: admin, file: admin/Dockerfile, target: production, latest: latest }
           - { name: ahlt-web, env: production, context: web, file: web/Dockerfile, target: production, latest: latest, site: "https://anhhungloanthe.com" }
           - { name: ahlt-server, env: development, context: ., file: Dockerfile, target: development, latest: dev }
           - { name: ahlt-admin, env: development, context: admin, file: admin/Dockerfile, target: development, latest: dev }
-          - { name: ahlt-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com" }
+          - { name: ahlt-web, env: development, context: web, file: web/Dockerfile, target: production, latest: dev, site: "https://dev.anhhungloanthe.com", game: "https://github.com/${{ github.repository }}/releases/download/game-dev/AnhHungLoanThe-Dev" }
     env:
       DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME || secrets.DOCKERHUB_USERNAME }}
       HAS_TOKEN: ${{ secrets.DOCKERHUB_TOKEN != '' }}
@@ -201,13 +202,15 @@ jobs:
       # Pull request build cả hai môi trường để kiểm; push và chạy tay chỉ build môi trường TARGET.
       WANTED: ${{ github.event_name == 'pull_request' || matrix.env == inputs.environment || (matrix.env == 'development' && !inputs.environment) }}
       # Chỉ ahlt-web đọc (ARG trong web/Dockerfile); biến của repo chưa đặt thì rỗng, nút tương ứng ghi "Sắp ra mắt".
-      # Link iOS không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (biến repo NEXT_PUBLIC_IOS_URL còn link app cũ).
+      # Link iOS của production không truyền ở đây: lấy IOS_URL trong web/src/lib/game.ts (biến repo NEXT_PUBLIC_IOS_URL còn link
+      # app cũ). Web dev truyền none: chưa có bản iOS dev, TestFlight là bản nối server production.
       WEB_ARGS: |
         NEXT_PUBLIC_SITE_URL=${{ matrix.site }}
-        NEXT_PUBLIC_ANDROID_URL=${{ vars.NEXT_PUBLIC_ANDROID_URL }}
+        NEXT_PUBLIC_IOS_URL=${{ matrix.game && 'none' || '' }}
+        NEXT_PUBLIC_ANDROID_URL=${{ matrix.game && format('{0}-Android.apk', matrix.game) || vars.NEXT_PUBLIC_ANDROID_URL }}
         NEXT_PUBLIC_DOWNLOAD_URL=${{ vars.NEXT_PUBLIC_DOWNLOAD_URL }}
-        NEXT_PUBLIC_PC_URL=${{ vars.NEXT_PUBLIC_PC_URL }}
-        NEXT_PUBLIC_MAC_URL=${{ vars.NEXT_PUBLIC_MAC_URL }}
+        NEXT_PUBLIC_PC_URL=${{ matrix.game && format('{0}-Windows-Setup.exe', matrix.game) || vars.NEXT_PUBLIC_PC_URL }}
+        NEXT_PUBLIC_MAC_URL=${{ matrix.game && format('{0}-macOS.zip', matrix.game) || vars.NEXT_PUBLIC_MAC_URL }}
         NEXT_PUBLIC_ZALO_URL=${{ vars.NEXT_PUBLIC_ZALO_URL }}
         NEXT_PUBLIC_FACEBOOK_URL=${{ vars.NEXT_PUBLIC_FACEBOOK_URL }}
         NEXT_PUBLIC_CONTACT_EMAIL=${{ vars.NEXT_PUBLIC_CONTACT_EMAIL }}
