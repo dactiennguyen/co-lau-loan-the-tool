@@ -25,7 +25,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_pick", "cllt.auto_repair", "cllt.auto_repair_slots", "cllt.auto_piece_priority", "cllt.auto_mp_potion", "cllt.auto_mp_pct",
-            "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max", "cllt.auto_fast_farm",
+            "cllt.auto_hp_min", "cllt.auto_hp_max", "cllt.auto_mp_min", "cllt.auto_mp_max", "cllt.auto_mp_raised", "cllt.auto_fast_farm",
             "cllt.auto_pick_kinds", "cllt.auto_pick_kinds_2", "cllt.auto_pick_qualities", "cllt.auto_pick_genders", "cllt.auto_ring", "cllt.auto_ring_unlocked",
         };
         readonly string[] _kept = new string[Keys.Length];
@@ -142,6 +142,7 @@ namespace Games.Tests
             Assert.AreEqual(50, AutoPieces.PotionPct("", AutoFarmSpec.Window.HpEmpty), "ô bình máu rỗng → 50");
             Assert.AreEqual((50, 30), (new AutoSettings().PotionPct, new AutoPlayConfig().MpPotionPct), "mặc định: máu 50, mana 30");
             Assert.AreEqual((1, 3), AutoPieces.PotionCount("", null), "số bình rỗng → 1 và 3");
+            Assert.AreEqual((1, 10), AutoPieces.PotionCount("", null, AutoPlaySpec.PotionCount.DefaultManaMax), "bình mana rỗng → 1 và 10");
             Assert.AreEqual((2, 5), AutoPieces.PotionCount(" 2 ", "5"));
             Assert.AreEqual((0, 1), AutoPieces.PotionCount("0", "0"), "tối thiểu 0 được, tối đa ít nhất 1");
             Assert.AreEqual((4, 4), AutoPieces.PotionCount("4", "2"), "tối đa nhỏ hơn tối thiểu: lấy bằng tối thiểu");
@@ -254,7 +255,7 @@ namespace Games.Tests
                 Press(root, "CheckLabel " + AutoSpec.Potions.Mp);
                 Settle(root);
                 Assert.IsTrue(hud.State.Auto.MpPotion);
-                foreach ((string name, string value) in new[] { ("MpMin", "1"), ("MpMax", "3") })
+                foreach ((string name, string value) in new[] { ("MpMin", "1"), ("MpMax", "10") })
                 {
                     InputField count = Find<InputField>(root, name);
                     Assert.IsTrue(count.gameObject.activeInHierarchy, name + ": tích thì hiện");
@@ -499,7 +500,7 @@ namespace Games.Tests
             Assert.IsTrue(t.Auto.MpPotion);
             Assert.AreEqual(45, t.Auto.MpPotionPct);
             Assert.AreEqual("45", PlayerPrefs.GetString("cllt.auto_mp_pct"));
-            Assert.AreEqual(((1, 3), (1, 3)), (t.Auto.PotionCount, t.Auto.MpPotionCount), "số bình mỗi trận mặc định");
+            Assert.AreEqual(((1, 3), (1, 10)), (t.Auto.PotionCount, t.Auto.MpPotionCount), "số bình mỗi trận mặc định");
             t.Auto.PotionCount = (0, 2);
             Assert.AreEqual((0, 2), (t.Auto.Config.PotionMin, t.Auto.Config.PotionMax));
             t.Auto.FastFarm = true;

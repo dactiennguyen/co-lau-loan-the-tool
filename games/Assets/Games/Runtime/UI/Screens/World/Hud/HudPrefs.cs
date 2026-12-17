@@ -1,4 +1,5 @@
 using System;
+using Games.Core.Battle.Rules;
 
 namespace Games.UI.Screens
 {
@@ -232,11 +233,12 @@ namespace Games.UI.Screens
 
         // docs/app/auto-fight-levels.md#luật-của-người-chơi
         /// <summary>Số bình máu, số bình mana tối thiểu, tối đa mỗi trận (tệp <c>auto_hp_min</c>, <c>auto_hp_max</c>, <c>auto_mp_min</c>,
-        /// <c>auto_mp_max</c>), mặc định 1 và 3.</summary>
-        public static (int min, int max) AutoHpCount { get => PotionCount("auto_hp"); set => SetPotionCount("auto_hp", value); }
-        public static (int min, int max) AutoMpCount { get => PotionCount("auto_mp"); set => SetPotionCount("auto_mp", value); }
+        /// <c>auto_mp_max</c>), mặc định 1 và 3 (máu), 1 và 10 (mana).</summary>
+        public static (int min, int max) AutoHpCount { get => PotionCount("auto_hp", AutoPlaySpec.PotionCount.DefaultMax); set => SetPotionCount("auto_hp", value); }
+        public static (int min, int max) AutoMpCount { get => PotionCount("auto_mp", AutoPlaySpec.PotionCount.DefaultManaMax); set => SetPotionCount("auto_mp", value); }
 
-        static (int min, int max) PotionCount(string key) => Games.Core.AutoFarm.AutoPieces.PotionCount(Get(key + "_min", ""), Get(key + "_max", ""));
+        static (int min, int max) PotionCount(string key, int emptyMax) =>
+            Games.Core.AutoFarm.AutoPieces.PotionCount(Get(key + "_min", ""), Get(key + "_max", ""), emptyMax);
 
         static void SetPotionCount(string key, (int min, int max) count)
         {
@@ -250,6 +252,27 @@ namespace Games.UI.Screens
         {
             get => Get("auto_fast_farm", "off") == "on";
             set => Set("auto_fast_farm", value ? "on" : "off");
+        }
+
+        /// <summary>Đã đưa số bình mana tối đa của bản game cũ lên mặc định mới (tệp <c>auto_mp_raised</c>): chỉ làm một lần, sau đó người chơi sửa thấp xuống thì giữ.</summary>
+        static bool ManaRaised { get => Get("auto_mp_raised", "off") == "on"; set => Set("auto_mp_raised", value ? "on" : "off"); }
+
+        /// <summary>Vừa chọn Farm nhanh: số bình máu, bình mana tối đa lên ít nhất <see cref="AutoPlaySpec.PotionCount.FastMax"/>.</summary>
+        public static void RaiseFastCounts()
+        {
+            (AutoHpCount, AutoMpCount) = (Raised(AutoHpCount), Raised(AutoMpCount));
+            ManaRaised = true;
+            static (int, int) Raised((int min, int max) count) => (count.min, Math.Max(count.max, AutoPlaySpec.PotionCount.FastMax));
+        }
+
+        /// <summary>Bản game cũ mặc định tối đa 3 bình mana và lưu lại số đó: chưởng 50 nội lực chỉ tung được một lần rồi thôi uống. Đưa lên mặc định mới
+        /// một lần. Số khác 3 là người chơi tự đặt, giữ nguyên.</summary>
+        public static void RaiseOldManaCount()
+        {
+            if (ManaRaised) return;
+            (int min, int max) mana = AutoMpCount;
+            if (mana.max == AutoPlaySpec.PotionCount.OldManaMax) AutoMpCount = (mana.min, AutoPlaySpec.PotionCount.DefaultManaMax);
+            ManaRaised = true;
         }
 
         /// <summary>Đưa số bình mỗi trận, ô bình mana và ngưỡng % mana đã lưu vào cài đặt tự đánh (ô bình máu và ngưỡng % máu lưu theo bản

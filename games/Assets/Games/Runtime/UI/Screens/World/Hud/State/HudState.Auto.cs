@@ -136,9 +136,8 @@ namespace Games.UI.Screens
                 Config.FastFarm = value;
                 if (!value) return;
                 MpPotion = true;
-                MpPotionCount = Raised(MpPotionCount);
-                PotionCount = Raised(PotionCount);
-                (int, int) Raised((int min, int max) count) => (count.min, Math.Max(count.max, AutoPlaySpec.PotionCount.FastMax));
+                HudPrefs.RaiseFastCounts();
+                HudPrefs.ApplyPotions(Config);
             }
         }
         public int RepairMask { get => HudPrefs.AutoRepairSlots; set => HudPrefs.AutoRepairSlots = value; }

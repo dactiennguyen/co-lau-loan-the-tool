@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Games.Core.Art;
 using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Common;
 using Games.Core.Map;
 using Games.Core.Skills;
@@ -186,7 +187,7 @@ namespace Games.UI.Screens
                 return field;
             }
             // docs/app/auto-fight-levels.md#luật-của-người-chơi: số bình mỗi trận, trượt ra dưới hàng của bình đó khi tích ô.
-            (InputField min, InputField max) CountRow(string name, Func<bool> shown, (int min, int max) count, Action<(int min, int max)> save)
+            (InputField min, InputField max) CountRow(string name, int emptyMax, Func<bool> shown, (int min, int max) count, Action<(int min, int max)> save)
             {
                 Section(name + "CountRow", shown);
                 float y = col.Row(AutoSpec.Potions.RowPad, AutoSpec.PotionRowH), x = AutoSpec.Potions.CountX;
@@ -201,16 +202,16 @@ namespace Games.UI.Screens
                 }
                 (InputField min, InputField max) fields = (CountField(name + "Min", AutoSpec.Potions.Min, count.min), CountField(name + "Max", AutoSpec.Potions.Max, count.max));
                 // Gõ xong là lưu: Đánh hộ dùng số này mà không cần bấm Bắt đầu.
-                fields.min.onEndEdit.AddListener(_ => save(ReadCount(fields)));
-                fields.max.onEndEdit.AddListener(_ => save(ReadCount(fields)));
+                fields.min.onEndEdit.AddListener(_ => save(ReadCount(fields, emptyMax)));
+                fields.max.onEndEdit.AddListener(_ => save(ReadCount(fields, emptyMax)));
                 return fields;
             }
             InputField pct = PotionRow("Percent", AutoSpec.Potions.Hp, () => s.Auto.Potion, v => s.Auto.Potion = v, s.Auto.PotionPct, PadSpec.Block);
-            (InputField min, InputField max) hpCount = CountRow("Hp", () => s.Auto.Potion, s.Auto.PotionCount, v => s.Auto.PotionCount = v);
+            (InputField min, InputField max) hpCount = CountRow("Hp", AutoPlaySpec.PotionCount.DefaultMax, () => s.Auto.Potion, s.Auto.PotionCount, v => s.Auto.PotionCount = v);
             Section("MpRow");
             InputField mpPct = PotionRow("MpPercent", AutoSpec.Potions.Mp, () => s.Auto.MpPotion, v => s.Auto.MpPotion = v, s.Auto.MpPotionPct,
                 AutoSpec.Potions.RowPad);
-            (InputField min, InputField max) mpCount = CountRow("Mp", () => s.Auto.MpPotion, s.Auto.MpPotionCount, v => s.Auto.MpPotionCount = v);
+            (InputField min, InputField max) mpCount = CountRow("Mp", AutoPlaySpec.PotionCount.DefaultManaMax, () => s.Auto.MpPotion, s.Auto.MpPotionCount, v => s.Auto.MpPotionCount = v);
 
             // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh: chọn một trong hai. Farm nhanh cần ô bình mana: chọn thì tích luôn ô đó, bỏ ô đó thì về Thông minh.
             Section("TimedRows");
@@ -339,10 +340,10 @@ namespace Games.UI.Screens
             };
         }
 
-        /// <summary>Đọc hai ô số bình mỗi trận, viết lại số đã kẹp.</summary>
-        static (int min, int max) ReadCount((InputField min, InputField max) fields)
+        /// <summary>Đọc hai ô số bình mỗi trận (ô tối đa để trống: <paramref name="emptyMax"/>), viết lại số đã kẹp.</summary>
+        static (int min, int max) ReadCount((InputField min, InputField max) fields, int emptyMax)
         {
-            (int min, int max) count = AutoPieces.PotionCount(fields.min.text, fields.max.text);
+            (int min, int max) count = AutoPieces.PotionCount(fields.min.text, fields.max.text, emptyMax);
             ShowCount(fields, count);
             return count;
         }
@@ -367,9 +368,9 @@ namespace Games.UI.Screens
             int mp = AutoPieces.PotionPct(mpPct != null ? mpPct.text : null);
             s.Auto.MpPotionPct = mp;
             if (mpPct != null) mpPct.text = mp.ToString();
-            // Các ô số bình đọc cùng lúc (rỗng → 1 và 3, tối đa không dưới tối thiểu), viết lại số đã kẹp.
-            s.Auto.PotionCount = ReadCount(hpCount);
-            s.Auto.MpPotionCount = ReadCount(mpCount);
+            // Các ô số bình đọc cùng lúc (rỗng → máu 1 và 3, mana 1 và 10; tối đa không dưới tối thiểu), viết lại số đã kẹp.
+            s.Auto.PotionCount = ReadCount(hpCount, AutoPlaySpec.PotionCount.DefaultMax);
+            s.Auto.MpPotionCount = ReadCount(mpCount, AutoPlaySpec.PotionCount.DefaultManaMax);
             int lossLimit = AutoSettings.ReadLossLimit(loss != null ? loss.text : null);
             s.Auto.LossLimit = lossLimit;
             if (loss != null) loss.text = lossLimit.ToString();

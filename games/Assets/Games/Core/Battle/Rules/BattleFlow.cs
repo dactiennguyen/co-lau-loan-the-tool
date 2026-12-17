@@ -74,7 +74,7 @@ namespace Games.Core.Battle.Rules
             _start = start;
             rng ??= new Random();
             _hint = new HintTimer(rng);
-            _auto = new AutoDriver(advisor, config, rng) { Timed = start.Kind == BattleFlowSpec.TimedKind };
+            _auto = new AutoDriver(advisor, config, rng);
             _board = new Board(start.Board);
             _clock = new TurnClock((start.TurnSeconds > 0 ? start.TurnSeconds : BattleFlowSpec.DefaultTurnSeconds) * BattleFlowSpec.SecondMs,
                 start.Kind == BattleFlowSpec.TimedKind);
@@ -670,7 +670,7 @@ namespace Games.Core.Battle.Rules
                     break;
                 case AutoChoiceKind.Swap:
                     _autoSwap = c.Move;
-                    _autoPause = Timed ? BattleFlowSpec.Auto.TimedCursorPause : BattleFlowSpec.Auto.CursorPause;
+                    _autoPause = BattleFlowSpec.Auto.CursorPause;
                     _stage.AutoGlide(c.Move);
                     break;
             }

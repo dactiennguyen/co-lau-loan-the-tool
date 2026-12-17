@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Games.Core.AutoFarm;
+using Games.Core.Battle.Rules;
 using Games.Core.Character;
 using Games.Core.Net;
 using Games.Core.Skills;
@@ -21,6 +22,7 @@ namespace Games.Tests
         static readonly string[] Keys =
         {
             "cllt.auto_skills_100000001_18", "cllt.auto_skills_100000001_2", "cllt.auto_skills_100000002_18", "cllt.auto_map_18", "cllt.auto_map_2",
+            "cllt.auto_fast_farm", "cllt.auto_mp_raised", "cllt.auto_mp_potion", "cllt.auto_mp_min", "cllt.auto_mp_max", "cllt.auto_hp_min", "cllt.auto_hp_max",
         };
 
         readonly Dictionary<string, string> _kept = new Dictionary<string, string>();
@@ -120,6 +122,36 @@ namespace Games.Tests
             AutoState.PickSkill(1003);
             Assert.IsNull(HudPrefs.AutoSkills(0, Hell));
             CollectionAssert.AreEqual(new[] { 1003 }, Assist());
+        }
+
+        // docs/app/auto-fight-levels.md#luật-của-người-chơi
+        [Test]
+        public void The_old_default_of_three_mana_potions_becomes_ten_once()
+        {
+            foreach (bool fast in new[] { true, false })
+            {
+                PlayerPrefs.DeleteKey("cllt.auto_mp_raised");
+                HudPrefs.AutoFastFarm = fast;
+                HudPrefs.AutoMpPotion = true;
+                HudPrefs.AutoHpCount = HudPrefs.AutoMpCount = (1, 3);
+                Enter(Me);
+                Assist();
+                AutoPlayConfig play = _world.AutoFarm.Play;
+                Assert.AreEqual((fast, 10, 3), (play.FastFarm, play.MpPotionMax, play.PotionMax), "chỉ bình mana lên 10");
+                AutoState.MpPotionCount = (1, 3);
+                Enter(Me);
+                Assist();
+                Assert.AreEqual(3, _world.AutoFarm.Play.MpPotionMax, $"nhanh {fast}: sau đó tự sửa thấp xuống thì giữ");
+            }
+        }
+
+        [Test]
+        public void A_mana_limit_the_player_typed_is_left_alone()
+        {
+            HudPrefs.AutoMpPotion = true;
+            HudPrefs.AutoMpCount = (1, 5);
+            Enter(Me);
+            Assert.AreEqual((1, 5), HudPrefs.AutoMpCount);
         }
     }
 }

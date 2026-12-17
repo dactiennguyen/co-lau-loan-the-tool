@@ -120,13 +120,13 @@ namespace Games.Core.AutoFarm
             return (int)Math.Max(FarmWindow.PotionMin, Math.Min(FarmWindow.PotionMax, v));
         }
 
-        /// <summary>Hai ô "tối thiểu", "tối đa" số bình mỗi trận: rỗng thì mặc định, rồi kẹp
+        /// <summary>Hai ô "tối thiểu", "tối đa" số bình mỗi trận: rỗng thì mặc định (tối đa: <paramref name="emptyMax"/>), rồi kẹp
         /// (<see cref="AutoPlaySpec.PotionCount.Clamp"/>).</summary>
-        public static (int min, int max) PotionCount(string min, string max)
+        public static (int min, int max) PotionCount(string min, string max, int emptyMax = AutoPlaySpec.PotionCount.DefaultMax)
         {
             int Read(string text, int empty) =>
                 int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? v : empty;
-            return AutoPlaySpec.PotionCount.Clamp(Read(min, AutoPlaySpec.PotionCount.DefaultMin), Read(max, AutoPlaySpec.PotionCount.DefaultMax));
+            return AutoPlaySpec.PotionCount.Clamp(Read(min, AutoPlaySpec.PotionCount.DefaultMin), Read(max, emptyMax));
         }
     }
 }

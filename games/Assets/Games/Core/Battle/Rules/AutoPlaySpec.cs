@@ -7,11 +7,13 @@ namespace Games.Core.Battle.Rules
     public static class AutoPlaySpec
     {
         // docs/app/auto-fight-levels.md#luật-của-người-chơi
-        /// <summary>Số bình máu, số bình mana mỗi trận ("tối thiểu", "tối đa" của cửa sổ Tự động): mặc định 1 và 3; tối thiểu từ 0, tối đa
-        /// từ 1, ô hai chữ số.</summary>
+        /// <summary>Số bình máu, số bình mana mỗi trận ("tối thiểu", "tối đa" của cửa sổ Tự động): mặc định 1 và 3 (bình máu), 1 và 10 (bình mana);
+        /// tối thiểu từ 0, tối đa từ 1, ô hai chữ số.</summary>
         public static class PotionCount
         {
-            public const int DefaultMin = 1, DefaultMax = 3, Least = 0, LeastMax = 1, Most = 99;
+            public const int DefaultMin = 1, DefaultMax = 3, DefaultManaMax = 10, Least = 0, LeastMax = 1, Most = 99;
+            /// <summary>Mặc định tối đa bình mana của bản game cũ (<c>HudPrefs.RaiseOldManaCount</c>).</summary>
+            public const int OldManaMax = 3;
             // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
             /// <summary>Chọn Farm nhanh thì tối đa bình máu, bình mana lên ít nhất bấy nhiêu.</summary>
             public const int FastMax = 10;

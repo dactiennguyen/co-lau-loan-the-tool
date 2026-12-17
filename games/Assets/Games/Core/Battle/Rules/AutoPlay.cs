@@ -18,13 +18,13 @@ namespace Games.Core.Battle.Rules
         /// <summary>Số bình máu tự đánh đã uống trong trận (cờ <c>sqa.j</c> của game gốc).</summary>
         public int PotionsTaken;
         /// <summary>"Dùng bình mana khi mana dưới" và ngưỡng % của cửa sổ Tự động (prefs <c>auto_mp_potion</c>, <c>auto_mp_pct</c>; phần
-        /// thêm của bản làm lại). Bật và nội lực dưới ngưỡng thì tự đánh được uống theo <see cref="MpPotionMin"/>,
-        /// <see cref="MpPotionMax"/> (<c>AutoActions.Choose</c>).</summary>
+        /// thêm của bản làm lại). Bật thì hết kiếm là bơm cho đủ chưởng đánh, không kể ngưỡng (<c>AutoAi.CanPump</c>); ngoài lúc đó, nội lực dưới ngưỡng mới
+        /// được uống, theo <see cref="MpPotionMin"/>, <see cref="MpPotionMax"/> (<c>AutoActions.Choose</c>).</summary>
         public bool MpPotion;
         public int MpPotionPct = TreeAuto.DefaultPotionPct;
-        /// <summary>Số bình mana mỗi trận (prefs <c>auto_mp_min</c>, <c>auto_mp_max</c>): tới tối thiểu thì uống ngay khi được phép, từ đó tới
-        /// tối đa chỉ uống khi lợi hơn việc khác.</summary>
-        public int MpPotionMin = AutoPlaySpec.PotionCount.DefaultMin, MpPotionMax = AutoPlaySpec.PotionCount.DefaultMax;
+        /// <summary>Số bình mana mỗi trận (prefs <c>auto_mp_min</c>, <c>auto_mp_max</c>): tới tối đa thì thôi. Lúc không bơm: tới tối thiểu thì uống ngay khi được phép,
+        /// từ đó chỉ uống khi lợi hơn việc khác.</summary>
+        public int MpPotionMin = AutoPlaySpec.PotionCount.DefaultMin, MpPotionMax = AutoPlaySpec.PotionCount.DefaultManaMax;
         // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
         /// <summary>Mục "Luyện Ngục": "Farm nhanh" (prefs <c>auto_fast_farm</c>); tắt là "Thông minh". Chỉ ở trận tính giờ và khi bật <see cref="MpPotion"/>:
         /// cả hai ăn hết kiếm rồi uống bình mana tới khi đủ tung chưởng, không chờ dưới ngưỡng; Thông minh ăn cả âm dương trước khi uống, Farm nhanh thì không.</summary>

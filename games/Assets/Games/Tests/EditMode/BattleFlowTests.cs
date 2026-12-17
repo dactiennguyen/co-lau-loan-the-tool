@@ -316,19 +316,15 @@ namespace Games.Tests
 
         // docs/app/battle-skills.md#nhịp-tự-chơi-trận-tính-giờ
         [Test]
-        public void A_timed_auto_swap_glides_and_swaps_quickly()
+        public void A_timed_fight_keeps_the_same_auto_pace()
         {
-            var stage = new Stage();
             (_, BattleStart start) = Open(3);
             start.Kind = BattleFlowSpec.TimedKind;
-            BattleFlow flow = Ready(stage, start);
+            BattleFlow flow = Ready(new Stage(), start);
             flow.SetAuto(true);
-            Assert.AreEqual(Ticks(BattleFlowSpec.Auto.TimedMoveMs), flow.AutoDelay);
+            Assert.AreEqual(Ticks(BattleFlowSpec.Auto.MoveMs), flow.AutoDelay);
             Run(flow, flow.AutoDelay);
-            Assert.Contains("auto glide", stage.Log);
-            Assert.AreEqual(BattleFlowSpec.Auto.TimedCursorPause, flow.AutoPause);
-            Run(flow, BattleFlowSpec.Auto.TimedCursorPause);
-            Assert.AreEqual(BattleState.Swap, flow.State);
+            Assert.AreEqual(BattleFlowSpec.Auto.CursorPause, flow.AutoPause);
         }
 
         [Test]

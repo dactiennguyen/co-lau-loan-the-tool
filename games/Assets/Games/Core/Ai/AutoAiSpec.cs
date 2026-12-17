@@ -34,7 +34,7 @@ namespace Games.Core.Ai
             /// <summary>Phần nội lực của bình mana được tính khi so với việc tốt nhất khác (<see cref="ScoredAction.Worth"/>, mô phỏng trong
             /// docs/app/auto-fight-levels.md#luật-của-người-chơi): cả phần thì uống cả khi đang có nước ngon, không tính thì không bao giờ uống.</summary>
             public const double ManaPotionWorth = 0.3;
-            /// <summary>Quái còn máu không quá bấy nhiêu kiếm là sắp chết: không uống bình nội lực nữa, đánh luôn.</summary>
+            /// <summary>Quái còn máu không quá bấy nhiêu kiếm là sắp chết: không uống bình nội lực nữa, đánh luôn (trừ khi đang bơm để tung chưởng).</summary>
             public const double DyingMobSwords = 10;
             /// <summary>Phần máu hồi của bình máu được tính khi so với việc tốt nhất khác, sau số bình tối thiểu: thua khi còn bình trong
             /// túi tốn hơn uống sớm một bình.</summary>
@@ -126,8 +126,8 @@ namespace Games.Core.Ai
             public const double LeastSwapMana = 0.1;
             /// <summary>Số âm dương ăn dư ở nước cuối trước khi đủ nội lực.</summary>
             public const double SpillYinYang = 1.5;
-            /// <summary>Uống một bình mana tốn bấy nhiêu lượt đổi chỗ (khoảng 1,3 s so với 2,2 s).</summary>
-            public const double DrinkTurns = 0.5;
+            /// <summary>Uống một bình mana tốn bấy nhiêu lượt đổi chỗ: trận theo lượt thì trọn một lượt, trận tính giờ khoảng 1,3 s so với 2,2 s.</summary>
+            public const double DrinkTurns = 1, TimedDrinkTurns = 0.5;
             /// <summary>Máu quái tính nhiều nhất bằng bấy nhiêu kiếm (chặn vòng lặp khi máy chủ không gửi máu).</summary>
             public const double MostMobSwords = 500;
         }

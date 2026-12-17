@@ -71,7 +71,8 @@ namespace Games.EditorTools
             s.Auto.SwapRing = open; s.Auto.SwapUnlockedRing = false;
             s.Auto.PickKinds = AutoFarmSpec.Window.PickKindsDefault & ~AutoPickKinds.Bit(AutoPickKind.Stone);
             if (name == "hud-auto-unlimited") app.AutoFarm.Clock.Set(false, 0, 0, 0, AutoFarmSpec.DefaultLevel, GameClock.UtcNowMs, true);
-            s.Auto.PotionCount = s.Auto.MpPotionCount = (AutoPlaySpec.PotionCount.DefaultMin, AutoPlaySpec.PotionCount.DefaultMax);
+            s.Auto.PotionCount = (AutoPlaySpec.PotionCount.DefaultMin, AutoPlaySpec.PotionCount.DefaultMax);
+            s.Auto.MpPotionCount = (AutoPlaySpec.PotionCount.DefaultMin, AutoPlaySpec.PotionCount.DefaultManaMax);
             s.Auto.FastFarm = s.Auto.MpPotion = name == "hud-auto-mana"; s.Auto.MpPotionPct = AutoFarmSpec.Window.PotionEmpty;
             if (name == "hud-auto") return;
             void Mobs()

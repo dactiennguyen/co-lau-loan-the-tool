@@ -63,6 +63,7 @@ namespace Games.UI.Screens
                 Host._hud.AutoStopHandler = () => AutoFarm.UserStop(AutoNow);
                 Host._hud.AutoBar.Place = () => (MapId, ZoneNow);
                 Host._hud.State.Auto.LoadPieces();
+                HudPrefs.RaiseOldManaCount();
                 Host._hud.State.Auto.SkillsPicked = SaveSkills;
             }
             // docs/app/auto-fight-original.md#bản-120-icon-tự-động-trên-hud: máy chủ gốc gửi com.mh.a.sqh = 1 (s2c/1209) nên hàng sự

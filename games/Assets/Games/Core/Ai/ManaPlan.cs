@@ -13,7 +13,7 @@ namespace Games.Core.Ai
     public static class ManaPlan
     {
         /// <summary>Chưởng nên để dành trong <paramref name="skills"/>; null khi không có chưởng đánh nào vừa thanh nội lực. <paramref name="bottles"/>:
-        /// trận tính giờ còn được uống bấy nhiêu bình mana.</summary>
+        /// còn được uống bấy nhiêu bình mana.</summary>
         public static SkillEffect? Pick(IReadOnlyList<SkillEffect> skills, in AiSide me, in AiSide mob, bool timed, int bottles = 0)
         {
             SkillEffect? best = null;
@@ -66,7 +66,7 @@ namespace Games.Core.Ai
                 if (mana + bottles * AutoAiSpec.Actions.ManaPotion >= e.Cost)
                 {
                     bottles--;
-                    turns += PlanSpec.DrinkTurns;
+                    turns += timed ? PlanSpec.TimedDrinkTurns : PlanSpec.DrinkTurns;
                     mana += AutoAiSpec.Actions.ManaPotion;
                     continue;
                 }

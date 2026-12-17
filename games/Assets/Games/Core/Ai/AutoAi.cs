@@ -274,10 +274,10 @@ namespace Games.Core.Ai
         /// năng đã học đủ nội lực và các bình được phép uống trên cùng thang HP; <see cref="AutoActions.Choose"/> lấy việc theo luật người chơi
         /// (hạ được quái, thêm lượt, bình máu lúc nguy, kiếm lửa, rồi bình và điểm; kỹ năng chỉ trong các chưởng tích, <see cref="Usable"/>).
         /// Bình máu chỉ khi bật, máu dưới ngưỡng % và chưa uống đủ <see cref="AutoPlayConfig.PotionMax"/>;
-        /// bình nội lực chỉ khi bật, nội lực dưới ngưỡng % (trận tính giờ: hay đang bơm để tung chưởng), chưa uống đủ
+        /// bình nội lực chỉ khi bật, nội lực dưới ngưỡng % hay đang bơm để tung chưởng (<see cref="CanPump"/>), chưa uống đủ
         /// <see cref="AutoPlayConfig.MpPotionMax"/> và bình có ích (<see cref="WantsMana"/>). Máy chủ vừa từ chối thì lượt này chỉ đổi chỗ, và kỹ năng
-        /// bị từ chối không thử lại trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình:
-        /// quái chưa tới lượt đánh nên để bình tới lượt cuối (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
+        /// bị từ chối không thử lại trong trận. <paramref name="bonusLeft"/>: số lượt thêm còn sau lượt này (<c>BattleFlow.TurnsLeft</c>); còn thì chưa uống bình máu:
+        /// quái chưa tới lượt đánh nên để bình tới lượt cuối, bình mana thì chỉ uống khi đang bơm (bình tốn một lượt, game-server/docs/rules/battle.md#thêm-lượt).
         /// </summary>
         public AutoChoice Decide(Board board, BattleStart start, AutoPlayConfig cfg, bool rejected, int bonusLeft = 0)
         {
@@ -298,23 +298,24 @@ namespace Games.Core.Ai
             // docs/app/auto-fight-levels.md#máu-ở-trận-tính-giờ: chưa thể chết ở đòn kế thì máu không đáng một lượt nào, kể cả lượt uống bình.
             if (safe) mine.Heart = 0;
             // Chưởng đánh để dành nội lực cho; âm dương, bình mana cân theo nó. Chưởng đánh khác chỉ xét khi một lần tung hạ được quái.
-            SkillEffect? plan = ManaPlan.Pick(learnt, mine, theirs, s.Timed, bottle ? Bottles(start, cfg) : 0) ?? (bottle ? ManaPlan.Fire(learnt, mine) : null);
+            SkillEffect? plan = ManaPlan.Pick(learnt, mine, theirs, s.Timed, cfg.MpPotion ? Bottles(start, cfg) : 0) ?? (bottle ? ManaPlan.Fire(learnt, mine) : null);
             bool strikes = plan?.Kind == SkillKind.Damage;
             List<SkillEffect> kept = learnt.FindAll(e => e.Kind != SkillKind.Damage || plan == null || e == plan);
             if (strikes && safe) kept.RemoveAll(e => e.Kind == SkillKind.Heal);
             if (strikes && bottle) kept.RemoveAll(e => e.Kind == SkillKind.Fire);
             (mine.SkillDamage, mine.SkillCost) = AutoActions.SkillWorth(mine.Sword, kept);
             List<SkillEffect> skills = rejected ? new List<SkillEffect>() : learnt.FindAll(e => kept.Contains(e) || Finishes(e, mine, theirs));
-            bool pump = bottle && CanPump(start, cfg, plan) && WantsMana(kept, me, mine, theirs, s.Timed);
+            bool wants = WantsMana(kept, me, s.Timed), pump = cfg.MpPotion && CanPump(start, cfg, plan) && wants;
             s.Race = fast;
-            if (pump) s.YinYang = fast ? YinYangFirst.None : YinYangFirst.Any;
-            List<AiPotion> potions = rejected || bonusLeft > 0 ? new List<AiPotion>() : Potions(start, cfg, mine, pump, s.Timed);
-            if (!WantsMana(kept, me, mine, theirs, s.Timed)) potions.RemoveAll(p => !p.Hp);
+            if (pump && s.Timed) s.YinYang = fast ? YinYangFirst.None : YinYangFirst.Any;
+            List<AiPotion> potions = rejected || bonusLeft > 0 && !pump ? new List<AiPotion>() : Potions(start, cfg, mine, pump, s.Timed);
+            if (bonusLeft > 0) potions.RemoveAll(p => p.Hp);
+            if (!wants || !pump && Dying(mine, theirs)) potions.RemoveAll(p => !p.Hp);
             if (safe || s.Timed && !Saves(potions, cfg.PotionMax - cfg.PotionsTaken, mine, theirs)) potions.RemoveAll(p => p.Hp);
             List<ScoredAction> all = AutoActions.Best(board, mine, theirs, s, skills, potions, _buffs, Ranks(cfg.PieceOrder));
             if (all.Count == 0) return new AutoChoice { Kind = AutoChoiceKind.None };
             ScoredAction a = AutoActions.Choose(all, !fast && mine.Hp <= AutoActions.MobThreat(theirs),
-                cfg.PotionsTaken < cfg.PotionMin, pump || ManaPotions < cfg.MpPotionMin, s.Timed, pump);
+                cfg.PotionsTaken < cfg.PotionMin, pump || ManaPotions < cfg.MpPotionMin, s.Timed, pump && s.Timed);
             switch (a.Kind)
             {
                 case AutoChoiceKind.Skill:
@@ -355,15 +356,20 @@ namespace Games.Core.Ai
             mob.Hp <= mine.Sword * AutoAiSpec.Actions.SkillGuessSwords + Math.Max(0, e.Damage);
 
         // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
-        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh đang để dành (<see cref="ManaPlan"/>) và quái chưa sắp chết.
+        /// <summary>Bình nội lực có ích: có chưởng để dùng, chưa đủ nội lực cho chưởng đánh đang để dành (<see cref="ManaPlan"/>).
         /// Trận tính giờ (<paramref name="timed"/>) không có chưởng đánh thì tính theo Hỏa Kiếm Thuật.</summary>
-        static bool WantsMana(List<SkillEffect> skills, Fighter me, in AiSide mine, in AiSide mob, bool timed)
+        static bool WantsMana(List<SkillEffect> skills, Fighter me, bool timed)
         {
-            if (skills.Count == 0 || mob.Hp <= AutoAiSpec.Actions.DyingMobSwords * mine.Sword) return false;
+            if (skills.Count == 0) return false;
             foreach (SkillEffect e in skills)
                 if ((e.Kind == SkillKind.Damage || timed && e.Kind == SkillKind.Fire && skills.TrueForAll(x => x.Kind != SkillKind.Damage)) && me.Mana >= e.Cost) return false;
             return true;
         }
+
+        // docs/app/auto-fight-levels.md#đủ-mana-thì-tung-chưởng
+        /// <summary>Quái còn ít máu: không uống bình nội lực nữa, trừ khi đang bơm để tung chưởng. Bàn hết kiếm mới bơm, và một lần tung
+        /// nhanh hơn là đổi viên chờ kiếm rơi; người chơi mạnh thì cả con quái cũng chỉ bằng vài kiếm.</summary>
+        static bool Dying(in AiSide me, in AiSide mob) => mob.Hp <= AutoAiSpec.Actions.DyingMobSwords * me.Sword;
 
         // docs/app/auto-fight-levels.md#chưởng-tự-đánh-dùng
         /// <summary>Chưởng tự đánh được cân ở lượt này (chủ game 11/12): trong <paramref name="learnt"/> (đã học, máy chủ chưa từ chối),
@@ -392,7 +398,7 @@ namespace Games.Core.Ai
         }
 
         // docs/app/auto-fight-levels.md#luyện-ngục-farm-nhanh
-        /// <summary>Thiếu nội lực cho <paramref name="plan"/> mà số bình còn được uống đủ để lên tới giá của nó: trận tính giờ bơm luôn, bỏ qua ngưỡng %.
+        /// <summary>Thiếu nội lực cho <paramref name="plan"/> mà số bình còn được uống đủ để lên tới giá của nó: hết kiếm là bơm luôn, bỏ qua ngưỡng %.
         /// Không đủ bình thì uống cũng không tung được, theo luật thường.</summary>
         bool CanPump(BattleStart start, AutoPlayConfig cfg, SkillEffect? plan) =>
             plan != null && start.Player.Mana < plan.Cost && start.Player.Mana + Bottles(start, cfg) * AutoAiSpec.Actions.ManaPotion >= plan.Cost;
