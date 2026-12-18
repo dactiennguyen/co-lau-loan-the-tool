@@ -16,7 +16,7 @@ namespace Games.Core.Art
         public const int MinTongues = 13, MaxTongues = 27, TongueSeed = 3, RootSamples = 9;
         public const float TonguesPerSpan = 27f / 190f;
         public static readonly IReadOnlyList<float> TongueHeights = new float[] { 82, 46, 62 };
-        public const float HeightSpread = 34, HeightGain = 1.28f, WidthBase = 10, WidthSpread = 8;
+        public const float HeightSpread = 34, HeightGain = 0.76f, WidthBase = 8, WidthSpread = 6;
         public const float FullLength = 197, LengthPower = 0.55f, MinSize = 0.6f;
 
         // Chém: thời gian tính từ lúc giơ tay (bước 0 của động tác chém)
@@ -35,26 +35,22 @@ namespace Games.Core.Art
         // Vệt sáng chạy dọc vũ khí
         public const float BandSeconds = 1.2f, BandSpan = 1.7f, BandStart = -0.35f, BandWidth = 0.075f;
 
-        // Người đứng trong khung: tâm và bán kính theo góc (30 hướng, từ phải đi xuống)
-        public const float BodyX = 103, BodyY = 75;
-        public static readonly IReadOnlyList<float> SlashBodyShift = new float[] { -18, -38, -41, -20 };
-        public static readonly IReadOnlyList<float> BodyRing = new float[]
-        {
-            39, 37, 49, 77, 84, 82, 85, 87, 87, 87, 81, 70, 52, 45, 39, 44, 54, 59, 66, 81, 83, 87, 91, 93, 85, 69, 64, 60, 53, 46,
-        };
-        /// <summary>Đeo cánh: vòng nửa trên rộng thêm cho tia không chìm vào cánh.</summary>
-        public const float WingRing = 1.22f;
-
-        // Tia sét
-        public const int BoltSeed = 8, BoltShapes = 3;
-        public const int StormSparks = 66, FewSparks = 22;
-        public static readonly IReadOnlyList<float> IdleBeats = new float[] { 0.04f, 0.28f, 0.5f, 0.76f, 1.04f, 1.32f, 1.6f, 1.82f, 2.08f };
-        public static readonly IReadOnlyList<int> IdleBeatBolts = new int[] { 4, 4, 5, 4, 4, 4, 4, 4, 5 };
-        public static readonly IReadOnlyList<float> IdleBeatSize = new float[] { 1, 0.9f, 1.1f, 0.9f, 1, 0.9f, 1, 0.9f, 1.1f };
-        public static readonly IReadOnlyList<float> SlashBeats = new float[] { 0.06f, 0.17f, 0.31f };
-        public static readonly IReadOnlyList<int> SlashBeatBolts = new int[] { 8, 6, 5 };
-        public static readonly IReadOnlyList<float> SlashBeatSize = new float[] { 1.4f, 1.3f, 1.1f };
-        public const int FewSlashBolts = 3;
-        public const float BoltScale = 0.9f, MainBolt = 0.7f, AlongShare = 0.45f;
+        // Sét quanh người (+19, +20): mảnh cắt sẵn ở vfx/plus20/bolts.png (design/gear-art/plus20/bolts.py), cột = đoạn viền
+        // kiếm, hàng = khung; ô rộng BoltPieceWidth, cao BoltPieceHeight, hàng trên cùng nằm BoltInside điểm ảnh trong mép.
+        public const int BoltWindows = 5, BoltFrames = 12, BoltPieceWidth = 114, BoltPieceHeight = 49, BoltInside = -9;
+        /// <summary>Mỗi khung sét dài 2 tick (12,5 khung/giây, như sét trên kiếm).</summary>
+        public const int BoltFrameTicks = 2;
+        /// <summary>Số chỗ có sét quanh viền: +19, +20; đeo cánh thì viền dài hơn nên nhiều chỗ hơn.</summary>
+        public const int BoltSlotsSparks = 5, BoltSlotsStorm = 9, BoltSlotsSparksWinged = 7, BoltSlotsStormWinged = 13;
+        /// <summary>Cỡ mảnh to và nhỏ (mảnh vừa ở giữa); chu kỳ và số khung sáng, lần lượt theo chỗ.</summary>
+        public const float BoltBig = 1.05f, BoltSmall = 0.65f;
+        public static readonly IReadOnlyList<int> BoltPeriods = new[] { 8, 7, 6 }, BoltLit = new[] { 6, 5, 5 };
+        /// <summary>Lệch chỗ cố định (phần vòng viền) và nhích chỗ mỗi lần sáng lại.</summary>
+        public const float BoltSpotSpread = 0.02f, BoltDrift = 0.012f;
+        /// <summary>Dây cung một mảnh cỡ 1 (điểm ảnh tấm, đo dọc viền); mép trong cách dây cung bằng phần này của chỗ lồi nhất.</summary>
+        public const float BoltSpan = 62.64f, BoltLift = 0.75f;
+        /// <summary>Viền người: lấp khe lõm hẹp hơn đĩa bán kính này, làm trơn Gauss độ lệch này (điểm ảnh tấm).</summary>
+        public const int OutlineClose = 12;
+        public const float OutlineSmooth = 5;
     }
 }

@@ -495,16 +495,22 @@ Chỉ sáu vũ khí cấp 151 có (88900, 89400, 89500, 89600, 89700, 89800). B�
 |---|---|---|
 | +17 | `Flames` | lửa cao, quầng, viền sáng quanh vũ khí, tàn lửa |
 | +18 | `Crescent` | vệt sáng chạy dọc vũ khí mỗi 1,2 s; vầng chém, chớp và tàn lửa khi chém |
-| +19 | `Sparks` | vài tia sét tím nhỏ quanh người, thêm 3 tia khi chém |
-| +20 | `Storm` | nhiều tia sét, nổ theo 9 nhịp mỗi vòng 2,4 s, bùng ba đợt khi chém, hắt ánh tím lên người |
+| +19 | `Sparks` | sét xanh tím sát viền người: 5 chỗ (đeo cánh 7) |
+| +20 | `Storm` | như +19 nhưng 9 chỗ (đeo cánh 13) |
 
 - Luật nâng ở server: [smith.md › Vũ khí +17…+20](../../game-server/docs/rules/smith.md#vũ-khí-17-20).
 - Mã hiệu ứng (`WeaponFx.Code`) thêm 3 bit bậc từ bit 6 (`WeaponFxSpec.BlazeShift`); từ +17 quầng và vòng hệ lấy bậc 4, có sao như +16. Tắt "hiệu ứng vũ khí người khác" thì mã là 0 nên tắt luôn phần này.
-- Lửa, sét vẽ bằng lưới dựng lại mỗi tick 40 ms, không có ảnh khung: [WeaponBlaze.cs](../../games/Assets/Games/Core/Art/WeaponBlaze.cs) tính lưỡi lửa và vầng, [WeaponBolts.cs](../../games/Assets/Games/Core/Art/WeaponBolts.cs) tính tia (cùng tick thì cùng hình trên mọi máy), [WeaponBlazeView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponBlazeView.cs) dựng lưới. Số đo ở `WeaponBlazeSpec`, màu theo hệ ở `WeaponBlazeViewSpec` (lửa, sét, băng; tia sét quanh người luôn tím).
+- Lửa vẽ bằng lưới dựng lại mỗi tick 40 ms, không có ảnh khung: [WeaponBlaze.cs](../../games/Assets/Games/Core/Art/WeaponBlaze.cs) tính lưỡi lửa và vầng, [WeaponBlazeView.cs](../../games/Assets/Games/Runtime/UI/Common/WeaponBlazeView.cs) dựng lưới. Số đo ở `WeaponBlazeSpec`, màu theo hệ ở `WeaponBlazeViewSpec` (lửa, sét, băng).
+- **Sét quanh người (+19, +20)** là tia thật của sét Lôi bậc 4 trên Băng Long Kiếm, không vẽ bằng code. Chủ game đã chê mọi kiểu tia vẽ bằng code (zigzag, vòng tròn, cung theo viền, nhiều tia nhỏ) và chọn kiểu này ngày 18/12. Màu giữ như trên kiếm (xanh tím) với mọi hệ.
+  - `python3.13 design/gear-art/plus20/bolts.py` cắt sẵn 5 đoạn viền lưỡi kiếm × 12 khung thành `GameAssets/vfx/plus20/bolts.png`. Mỗi mảnh là một dải thẳng, phần trong kiếm đã xoá, hai đầu mờ dần.
+  - Lúc chạy, `CharacterRig` ghép bóng các lớp đang vẽ (trừ vũ khí), cộng khung cánh đang vẽ nếu có. Từ bóng đó [BodyOutline.cs](../../games/Assets/Games/Core/Art/BodyOutline.cs) lấy viền ngoài: lấp khe hẹp hơn đĩa bán kính 12, lấp lỗ, làm trơn Gauss 5, chia bước 1 điểm ảnh, điểm 0 ở đỉnh.
+  - Tấm nhân vật không đọc được điểm ảnh, nên `BodyOutlines` chép mỗi tấm qua GPU một lần và giữ 1 bit mỗi điểm ảnh. Mỗi tổ hợp khung người × khung cánh chỉ tính viền một lần, giữ chung cho mọi nhân vật (tối đa 512 viền, đầy thì bỏ viền cũ nhất). Mỗi khung hình tính tối đa một viền mới (khoảng 4 ms trên máy Mac, nháp dùng lại nên không sinh rác); nhân vật còn chờ thì dùng tạm viền trước của mình.
+  - [BodyBolts.cs](../../games/Assets/Games/Core/Art/BodyBolts.cs) chia các chỗ đều quanh viền, cỡ lần lượt 1,05 / 0,85 / 0,65. Mỗi chỗ sáng 6/8, 5/7 hoặc 5/6 khung sét (khung 2 tick). Lần sáng sau chỗ nhích ±2,4 % vòng và mảnh lật ngang. Mảnh đặt thẳng theo dây cung của đoạn viền dài 62,6 × cỡ, mép trong ở 0,75 chỗ lồi nhất, không uốn cong. Cùng tick thì cùng hình trên mọi máy.
+  - Lớp sét là con đầu tiên của khung nhân vật, nên nằm sau cánh, người, lửa và vũ khí. Có cánh thì viền gồm cả cánh, nên sét ôm ngoài cánh.
 - Nhiều lưỡi lửa chồng nhau mà vẫn liền một khối vì mỗi mức nóng vẽ hết mọi lưỡi rồi mới sang mức sau.
 - Viền sáng và vệt sáng dùng ảnh "độ gần" `wfx_*_near.png` có sẵn, nên đúng ở mọi động tác.
-- Thứ tự từ sau ra trước: cánh, ánh tím và tia sau lưng, quầng, lửa, viền, vầng chém, người và vũ khí với hiệu ứng +16, vệt sáng, tàn lửa, tia trước người, hào quang.
-- Dữ liệu: `python3.13 design/gear-art/plus20/bake.py` ghi `GameAssets/vfx/plus20/` (vầng chém ba hệ, chân lửa từng khung vũ khí). `Resources/WeaponBlazeArt.asset` gom lại, nằm trong bản cài nên không phải đổi đời dữ liệu tải sau.
+- Thứ tự từ sau ra trước: sét quanh người, cánh, quầng, lửa, viền, vầng chém, người và vũ khí với hiệu ứng +16, vệt sáng, tàn lửa, hào quang.
+- Dữ liệu: `python3.13 design/gear-art/plus20/bake.py` ghi `GameAssets/vfx/plus20/` (vầng chém ba hệ, chân lửa từng khung vũ khí); `bolts.py` ghi mảnh sét. `Resources/WeaponBlazeArt.asset` gom lại, nằm trong bản cài nên không phải đổi đời dữ liệu tải sau.
 - Vũ khí 151 mới: thêm mã vào `WEAPONS` của `bake.py` rồi chạy lại.
 - Mock: `wfx-line:<tấm>:<hệ>:<tick>` (hàng +16…+20), `wfx-line:all:<hệ>:<tick>[:<cánh>]` (sáu vũ khí ở +20); chém ở tick 25 của vòng 60 tick.
 - Test: `WeaponBlazeTests`, `WeaponBlazeArtTests`.

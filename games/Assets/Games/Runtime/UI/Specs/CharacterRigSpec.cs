@@ -23,6 +23,8 @@ namespace Games.UI.Specs
         public const float SpritePixelsPerUnit = 100;
         public const int FxFrameKey = 1000;
         public const int MaxDecorTicks = 64;
+        /// <summary>Số viền người (sét +19/+20) giữ lại, chung cho mọi nhân vật; đầy thì bỏ viền cũ nhất.</summary>
+        public const int MaxOutlines = 512;
 
         public const string MaskProperty = "_MaskTex";
         public const string RampProperty = "_RampTex";

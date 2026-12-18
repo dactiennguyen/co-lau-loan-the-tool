@@ -13,6 +13,7 @@ namespace Games.UI
         {
             public FxView View;
             public FxSheet Sheet;
+            public Texture2D Image;
             public readonly FxCounter Clock = new FxCounter();
         }
 
@@ -74,7 +75,21 @@ namespace Games.UI
             if (meta <= 0 || art == null) return null;
             FxSheet sheet = art.Fx(meta, out Texture2D image);
             if (sheet == null || image == null) return null;
-            return new Layer { Sheet = sheet, View = new FxView(name, parent, sheet, image, _unit) };
+            return new Layer { Sheet = sheet, Image = image, View = new FxView(name, parent, sheet, image, _unit) };
+        }
+
+        /// <summary>Khung cánh đang vẽ (mảnh đặt từ góc trên-trái khung nhân vật, không lật); false khi không có cánh hay cánh ẩn.
+        /// <paramref name="key"/> đổi khi hình cánh đổi.</summary>
+        public bool WingFrame(out FxSheet sheet, out Texture2D image, out FxPiece[] pieces, out long key)
+        {
+            (sheet, image, pieces, key) = (null, null, null, 0);
+            if (_wing == null || _wingHidden || _wing.Image == null || !_wing.View.Root.gameObject.activeSelf) return false;
+            FxAction action = _wing.Clock.Action;
+            int step = _wing.Clock.Step;
+            if (action == null || step < 0 || step >= action.Steps.Length) return false;
+            (sheet, image, pieces) = (_wing.Sheet, _wing.Image, action.Steps[step]);
+            key = ((long)_wingMeta << 32) | ((long)(action.Id & 0xFFFF) << 16) | (uint)(step & 0xFFFF);
+            return true;
         }
 
         public void Motion(int motion)

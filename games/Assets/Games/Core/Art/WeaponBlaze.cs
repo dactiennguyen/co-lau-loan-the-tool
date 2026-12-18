@@ -65,7 +65,7 @@ namespace Games.Core.Art
         }
     }
 
-    /// <summary>Phép tính hiệu ứng vũ khí +17…+20: lửa, vầng chém, vệt sáng. Tia sét ở <see cref="WeaponBolts"/>.</summary>
+    /// <summary>Phép tính hiệu ứng vũ khí +17…+20: lửa, vầng chém, vệt sáng. Sét quanh người ở <see cref="BodyBolts"/>.</summary>
     public static class WeaponBlaze
     {
         readonly struct Seed

@@ -32,6 +32,9 @@ namespace Games.UI
         readonly Image[] _images = new Image[CharacterRigSpec.LayerCount];
         readonly Material[] _materials = new Material[CharacterRigSpec.LayerCount];
         readonly Part[] _parts = new Part[CharacterRigSpec.LayerCount];
+        readonly Vector2[] _layerAt = new Vector2[CharacterRigSpec.LayerCount];
+        BoltContour _outline;
+        bool _outlineWinged;
         readonly Dictionary<long, Texture2D> _ramps = new Dictionary<long, Texture2D>();
         CharacterChoice _hairColor = new CharacterChoice(), _skin = new CharacterChoice();
         int _motion;
@@ -356,6 +359,7 @@ namespace Games.UI
                 _images[i].enabled = sprite != null && i < _drawn;
                 if (sprite == null) continue;
                 Vector2 at = p.Positions[_motion][Mathf.Min(s, steps.Length - 1)];
+                _layerAt[i] = at;
                 _images[i].sprite = sprite;
                 UiKit.Place(_images[i].rectTransform, new Rect(at.x * _zoom, at.y * _zoom, sprite.rect.width * _zoom, sprite.rect.height * _zoom));
             }
@@ -379,8 +383,58 @@ namespace Games.UI
             Sprite sprite = steps[k];
             Vector2 at = p.Positions[_motion][k];
             _fx.Place(p.Frames[_motion][k], at.x, at.y, (int)sprite.rect.width, (int)sprite.rect.height, t, FacingRight);
-            _blaze?.Place(_motion, k, p.Frames[_motion][k], at.x, at.y, t, _winged);
+            if (_blaze == null) return;
+            BoltContour outline = _blaze.WantsOutline ? Outline() : null;
+            _blaze.Place(_motion, k, p.Frames[_motion][k], at.x, at.y, t, _outlineWinged && outline != null, outline);
         }
+
+        /// <summary>
+        /// Viền ngoài của người đang vẽ (không tính vũ khí), có cánh thì gồm cả cánh, cho sét +19/+20 bám theo. Tính một lần cho
+        /// mỗi tổ hợp khung (dáng người × khung cánh) rồi giữ chung (<see cref="BodyOutlines"/>); khung hình này đã có người
+        /// tính viền mới thì dùng tạm viền trước của nhân vật.
+        /// </summary>
+        BoltContour Outline()
+        {
+            WeaponBlazeArt art = WeaponBlazeArt.Load();
+            if (art == null) return null;
+            BodyOutlines outlines = art.Outlines;
+            ulong key = 14695981039346656037UL;
+            for (int i = 0; i < CharacterRigSpec.WeaponSlot; i++)
+            {
+                Image image = _images[i];
+                if (!image.enabled || image.sprite == null) continue;
+                key = Mix(Mix(Mix(key, image.sprite.GetInstanceID()), (int)_layerAt[i].x), (int)_layerAt[i].y);
+            }
+            FxSheet wing = null;
+            Texture2D wingImage = null;
+            FxPiece[] pieces = null;
+            long wingKey = 0;
+            _outlineWinged = _decor != null && _decor.WingFrame(out wing, out wingImage, out pieces, out wingKey);
+            if (_outlineWinged) key = Mix(Mix(key, (int)wingKey), (int)(wingKey >> 32));
+            if (outlines.TryGet((long)key, out BoltContour cached)) return _outline = cached;
+            Silhouette silhouette = outlines.Begin();
+            if (silhouette == null) return _outline;
+            for (int i = 0; i < CharacterRigSpec.WeaponSlot; i++)
+            {
+                Image image = _images[i];
+                if (!image.enabled || image.sprite == null) continue;
+                Rect r = image.sprite.rect;
+                silhouette.Add(outlines.Alpha(image.sprite.texture), (int)r.x, (int)r.y, (int)r.width, (int)r.height,
+                    Mathf.RoundToInt(_layerAt[i].x), Mathf.RoundToInt(_layerAt[i].y));
+            }
+            if (_outlineWinged)
+            {
+                AlphaMap map = outlines.Alpha(wingImage);
+                foreach (FxPiece piece in pieces)
+                {
+                    FxFrame f = wing.Frames[piece.Frame];
+                    silhouette.Add(map, f.X, wingImage.height - f.Y - f.Height, f.Width, f.Height, piece.Dx, piece.Dy);
+                }
+            }
+            return _outline = outlines.Finish((long)key);
+        }
+
+        static ulong Mix(ulong key, int value) => (key ^ (uint)value) * 1099511628211UL;
 
         Part Get(int id)
         {

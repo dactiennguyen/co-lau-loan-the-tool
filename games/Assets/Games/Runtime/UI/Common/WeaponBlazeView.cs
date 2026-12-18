@@ -8,17 +8,17 @@ using Object = UnityEngine.Object;
 namespace Games.UI
 {
     /// <summary>
-    /// Hiệu ứng vũ khí +17…+20, vẽ thêm quanh hiệu ứng +16 (<see cref="WeaponFxView"/>): sau người là ánh sét, quầng, lửa, viền sáng
-    /// và vầng chém; trước người là vệt sáng, tàn lửa và tia sét. docs/app/character-sprites.md#vũ-khí-17-20
+    /// Hiệu ứng vũ khí +17…+20, vẽ thêm quanh hiệu ứng +16 (<see cref="WeaponFxView"/>): dưới cùng (sau cả cánh) là sét quanh người,
+    /// sau người là quầng, lửa, viền sáng và vầng chém; trước người là vệt sáng và tàn lửa. docs/app/character-sprites.md#vũ-khí-17-20
     /// </summary>
     sealed class WeaponBlazeView
     {
         readonly WeaponBlazeArt _art;
         readonly CharacterFxArt _pages;
-        readonly RectTransform _backRoot, _frontRoot;
-        readonly BlazeMesh _back, _rim, _crescent, _band, _front;
+        readonly RectTransform _boltRoot, _backRoot, _frontRoot;
+        readonly BlazeMesh _bolts, _back, _rim, _crescent, _band, _front;
         readonly Material _blazeMaterial, _rimMaterial;
-        readonly WeaponBolts _bolts = new WeaponBolts();
+        readonly List<BoltPiece> _pieces = new List<BoltPiece>();
         BlazeWeapon _weapon;
         WfxSheet _sheet;
         Texture2D _near;
@@ -34,6 +34,8 @@ namespace Games.UI
             _pages = pages;
             _blazeMaterial = new Material(art.blazeShader) { name = "WeaponBlaze" };
             _rimMaterial = new Material(art.rimShader) { name = "WeaponRim" };
+            _boltRoot = Root("WeaponBolts", canvas);
+            _bolts = BlazeMesh.Create("Bolts", _boltRoot, zoom, null);
             _backRoot = Root("WeaponBlazeBack", canvas);
             _frontRoot = Root("WeaponBlazeFront", canvas);
             _back = BlazeMesh.Create("Flames", _backRoot, zoom, _blazeMaterial);
@@ -42,7 +44,11 @@ namespace Games.UI
             _band = BlazeMesh.Create("Band", _frontRoot, zoom, _rimMaterial);
             _front = BlazeMesh.Create("Sparks", _frontRoot, zoom, _blazeMaterial);
             _backRoot.SetSiblingIndex(bodySibling);
+            _boltRoot.SetAsFirstSibling();
         }
+
+        /// <summary>Có vẽ sét quanh người không (+19, +20): khi có thì truyền viền người vào <see cref="Place"/>.</summary>
+        public bool WantsOutline => _near != null && _stage >= BlazeStage.Sparks && _art.bolts != null;
 
         /// <summary>Đặt nhóm trước người ngay trên lớp hiệu ứng cuối của vũ khí (dưới hào quang).</summary>
         public void PlaceFront(int sibling) => _frontRoot.SetSiblingIndex(sibling);
@@ -73,6 +79,7 @@ namespace Games.UI
 
         public void Hide()
         {
+            _bolts.Clear();
             _back.Clear();
             _rim.Clear();
             _crescent.Clear();
@@ -87,8 +94,9 @@ namespace Games.UI
             free(_rimMaterial);
         }
 
-        /// <summary>Vẽ lại một tick. (<paramref name="dx"/>, <paramref name="dy"/>) là góc khung vũ khí <paramref name="sub"/> trong khung nhân vật.</summary>
-        public void Place(int motion, int step, int sub, float dx, float dy, long tick, bool winged)
+        /// <summary>Vẽ lại một tick. (<paramref name="dx"/>, <paramref name="dy"/>) là góc khung vũ khí <paramref name="sub"/> trong khung nhân vật;
+        /// <paramref name="outline"/> là viền người (và cánh) đang vẽ, null thì không có sét.</summary>
+        public void Place(int motion, int step, int sub, float dx, float dy, long tick, bool winged, BoltContour outline)
         {
             float[] root = _weapon != null && sub >= 0 && sub < _weapon.Subs.Count ? _weapon.Subs[sub] : null;
             if (_near == null || root == null || sub >= _sheet.Subs.Count)
@@ -98,15 +106,9 @@ namespace Games.UI
             }
             float ago = SlashAge(motion, step, tick), time = WeaponBlaze.LoopTime(tick), size = WeaponBlaze.SizeOf(_sheet.Length);
             float fierce = WeaponBlaze.Fierce(ago), beat = .5f + .5f * Mathf.Sin(4 * Mathf.PI * time / WeaponBlazeSpec.LoopSeconds);
-            float shift = motion == MotionSpec.SlashMotion ? WeaponBlazeSpec.SlashBodyShift[Mathf.Clamp(step, 0, WeaponBlazeSpec.SlashBodyShift.Count - 1)] : 0;
-            var body = new Vector2(WeaponBlazeSpec.BodyX + shift, WeaponBlazeSpec.BodyY);
-            _bolts.Build(_stage, time, ago, body.x, body.y, winged);
+            Bolts(outline, tick, winged);
 
             _back.Begin();
-            if (_stage >= BlazeStage.Sparks)
-                Blob(_back, body, WeaponBlazeViewSpec.BodyLightX * (winged ? WeaponBlazeSpec.WingRing : 1), WeaponBlazeViewSpec.BodyLightY,
-                    WeaponBlazeViewSpec.BodyLight, WeaponBlazeViewSpec.BodyLightRest + WeaponBlazeViewSpec.BodyLightFlash * _bolts.Flash, 0);
-            Bolts(_back, behind: true);
             Halo(root, dx, dy, size, .85f + .15f * beat + .35f * fierce);
             Flames(root, dx, dy, size, time, fierce);
             _back.End();
@@ -121,7 +123,6 @@ namespace Games.UI
             _front.Begin();
             if (crescent) Impact(ago);
             Embers(root, dx, dy, size, time, crescent ? ago : -1);
-            Bolts(_front, behind: false);
             _front.End();
         }
 
@@ -318,65 +319,40 @@ namespace Games.UI
             mesh.Join(a, b);
         }
 
-        void Bolts(BlazeMesh mesh, bool behind)
+        /// <summary>Mảnh sét cắt sẵn đặt sát viền: cột theo dây cung (lật thì ngược), hàng từ mép trong ra ngoài.
+        /// Lớp này luôn là con đầu của khung để nằm sau cánh (cánh đổi thì được đặt lại về đầu).</summary>
+        void Bolts(BoltContour outline, long tick, bool winged)
         {
-            for (int i = 0; i < _bolts.Count; i++)
-                if (_bolts[i].Behind == behind) BoltGlow(mesh, _bolts[i]);
-            for (int i = 0; i < _bolts.Count; i++)
-                if (_bolts[i].Behind == behind) BoltLine(mesh, _bolts[i]);
-        }
-
-        static void BoltGlow(BlazeMesh mesh, BoltRun run)
-        {
-            Color glow = WeaponBlazeViewSpec.BoltGlow;
-            var look = new Vector4(WeaponBlazeViewSpec.SoftMiddle, WeaponBlazeViewSpec.SoftHalf, 0, 0);
-            int last = -1, end = run.Count - 1, step = WeaponBlazeViewSpec.BoltGlowStep;
-            for (int i = 0; i <= end; i += step)
+            Texture2D page = _art.bolts;
+            BodyBolts.Place(_stage >= BlazeStage.Sparks && page != null ? outline : null, BodyBolts.Slots(_stage, winged), tick, _pieces);
+            if (_pieces.Count == 0)
             {
-                Vector2 n = Normal(run, i, step) * WeaponBlazeViewSpec.BoltGlowRadius;
-                float v = i / (float)end, heat = Mathf.Sqrt(Mathf.Clamp01(Mathf.Min(v * 4, (1 - v) * 3)));
-                glow.a = WeaponBlazeViewSpec.BoltGlow.a * run.Light[i];
-                var at = new Vector2(run.X[i], run.Y[i]);
-                int a = mesh.Add(at - n, new Vector4(-1, 0, heat, 0), look, glow);
-                mesh.Add(at + n, new Vector4(1, 0, heat, 0), look, glow);
-                if (last >= 0) mesh.Join(last, a);
-                last = a;
+                _bolts.Clear();
+                return;
             }
-        }
-
-        static void BoltLine(BlazeMesh mesh, BoltRun run)
-        {
-            Color edge = WeaponBlazeViewSpec.Bolt;
-            var look = new Vector4(.16f, .16f, 0, 0);
-            int last = -1;
-            for (int i = 0; i < run.Count; i++)
+            if (_boltRoot.GetSiblingIndex() != 0) _boltRoot.SetAsFirstSibling();
+            _bolts.Begin(page);
+            float w = WeaponBlazeSpec.BoltPieceWidth, h = WeaponBlazeSpec.BoltPieceHeight, pw = page.width, ph = page.height;
+            Color32 white = Color.white;
+            foreach (BoltPiece p in _pieces)
             {
-                float w = run.Width[i];
-                float full = w + WeaponBlazeViewSpec.BoltEdge * (WeaponBlazeViewSpec.BoltEdgeFloor + (1 - WeaponBlazeViewSpec.BoltEdgeFloor) * Mathf.Min(1, w / WeaponBlazeViewSpec.BoltFullWidth));
-                Vector2 n = Normal(run, i, 1) * (full / 2), at = new Vector2(run.X[i], run.Y[i]);
-                edge.a = run.Light[i];
-                float core = Mathf.Max(.02f, w / full);
-                int a = mesh.Add(at - n, new Vector4(-1, 0, 1, core), look, edge);
-                mesh.Add(at + n, new Vector4(1, 0, 1, core), look, edge);
-                if (last >= 0) mesh.Join(last, a);
-                last = a;
+                var along = new Vector2(p.AlongX, p.AlongY);
+                var outward = new Vector2(along.y, -along.x);
+                var mid = new Vector2(p.X, p.Y);
+                if (p.Flip) along = -along;
+                int start = -1;
+                for (int row = 0; row < 2; row++)
+                    for (int col = 0; col < 2; col++)
+                    {
+                        float c = col * w, r = row * h;
+                        Vector2 at = mid + along * ((c - w / 2) * p.Scale) + outward * (p.Lift + (r + WeaponBlazeSpec.BoltInside) * p.Scale);
+                        var uv = new Vector4((p.Window * w + c) / pw, 1 - (p.Frame * h + r) / ph);
+                        int v = _bolts.Add(at, uv, default, white);
+                        if (start < 0) start = v;
+                    }
+                _bolts.Join(start, start + 2);
             }
-        }
-
-        /// <summary>Pháp tuyến ở điểm i, dài ra ở góc gãy (tối đa 1,6 lần) để nét không bị thắt.</summary>
-        static Vector2 Normal(BoltRun run, int i, int step)
-        {
-            int a = Mathf.Max(0, i - step), b = Mathf.Min(run.Count - 1, i + step);
-            var at = new Vector2(run.X[i], run.Y[i]);
-            Vector2 before = (at - new Vector2(run.X[a], run.Y[a])).normalized, after = (new Vector2(run.X[b], run.Y[b]) - at).normalized;
-            if (a == i) before = after;
-            if (b == i) after = before;
-            Vector2 along = before + after;
-            if (along.sqrMagnitude < 1e-4f) along = before;
-            along.Normalize();
-            var n = new Vector2(-along.y, along.x);
-            float cos = Mathf.Abs(Vector2.Dot(n, new Vector2(-before.y, before.x)));
-            return n / Mathf.Max(.62f, cos);
+            _bolts.End();
         }
     }
 }

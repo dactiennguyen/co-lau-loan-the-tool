@@ -45,14 +45,12 @@ namespace Games.UI.Specs
             },
         };
 
-        public static readonly Color Bolt = C(.36f, .17f, .96f), BoltGlow = C(.38f, .17f, 1, .78f), BodyLight = C(.46f, .30f, 1);
-        public const float BoltEdge = 4.2f, BoltEdgeFloor = 0.35f, BoltFullWidth = 2.2f, BoltGlowRadius = 19;
-        public const int BoltGlowStep = 4;
-        public const float BodyLightX = 78, BodyLightY = 106, BodyLightRest = 0.14f, BodyLightFlash = 0.56f;
+        /// <summary>Viền người cho sét +19/+20: điểm ảnh có alpha trên ngưỡng này (0–255) là có hình.</summary>
+        public const byte OutlineAlpha = 100;
 
         public static readonly IReadOnlyList<float> TongueRows = new float[] { -1, -0.7f, 0, 0.12f, 0.26f, 0.42f, 0.58f, 0.74f, 0.88f, 1 };
         public const int HaloBlobs = 4, Embers = 12, SlashEmbers = 22, ImpactRays = 9, CrescentStrips = 14;
-        public const float HaloRadius = 66;
+        public const float HaloRadius = 56;
         public const float SoftMiddle = 0.5f, SoftHalf = 0.5f;
     }
 }
