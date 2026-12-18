@@ -91,6 +91,10 @@ fn near_uses_straight_line_distance() {
     assert!(!near(100, 100, 161, 180, 100));
 }
 
+/// Kỹ năng chủ game đổi số so với game gốc: chỉ hiệu ứng, còn tên, điểm, cấp, nội lực vẫn như gốc.
+/// 1001 Hỏa Kiếm Thuật (18/12/2026): số kiếm lửa tăng ở các cấp gốc không đổi gì (`tools/skills-to-toml.py` FIRE).
+const OWNER_CHANGED: [u32; 1] = [1001];
+
 // Đo: gói `s2c/30` của game gốc (`data/skills.json` ở gốc repo).
 #[test]
 fn skills_are_the_original_games() {
@@ -119,11 +123,13 @@ fn skills_are_the_original_games() {
                 assert_eq!(k.points.at(n) as u64, l["cost"].as_u64().unwrap());
                 assert_eq!(k.level.at(n) as u64, l["requiredLevel"].as_u64().unwrap());
                 assert_eq!(k.mp.at(n) as u64, l["mana"].as_u64().unwrap());
-                assert_eq!(
-                    k.describe(n),
-                    l["description"].as_str().unwrap(),
-                    "{id} cấp {n}"
-                );
+                if !OWNER_CHANGED.contains(&id) {
+                    assert_eq!(
+                        k.describe(n),
+                        l["description"].as_str().unwrap(),
+                        "{id} cấp {n}"
+                    );
+                }
                 levels += 1;
             }
         }
@@ -139,6 +145,37 @@ fn skills_are_the_original_games() {
     for id in [1002, 2001, 2002, 4002] {
         let k = cat.skill(id).unwrap();
         assert!(k.usable() && (k.buff.is_some() || k.sap.is_some()), "{id}");
+    }
+}
+
+// Chủ game 18/12/2026: nâng cấp nào cũng phải được gì đó (game gốc có 9 lần nâng Hỏa Kiếm Thuật không đổi gì).
+#[test]
+fn every_level_up_changes_the_skill() {
+    let cat = Catalog::builtin();
+    for k in &cat.skills {
+        for n in 2..=k.max_level {
+            assert_ne!(k.describe(n - 1), k.describe(n), "{} cấp {n}", k.id);
+        }
+    }
+}
+
+#[test]
+fn fire_sword_skill_never_gets_weaker() {
+    let cat = Catalog::builtin();
+    let k = cat.skill(1001).unwrap();
+    let f = k.fire.as_ref().unwrap();
+    assert_eq!((f.min.at(1), f.max.at(1)), (5, 7), "cấp 1 như game gốc");
+    assert_eq!(
+        (f.min.at(20), f.max.at(20), k.keep_turn.at(20)),
+        (11, 13, 60)
+    );
+    for n in 2..=k.max_level {
+        assert!(
+            f.min.at(n) >= f.min.at(n - 1) && f.max.at(n) >= f.max.at(n - 1),
+            "cấp {n}"
+        );
+        assert!(f.min.at(n) <= f.max.at(n), "cấp {n}");
+        assert!(k.keep_turn.at(n) >= k.keep_turn.at(n - 1), "cấp {n}");
     }
 }
 

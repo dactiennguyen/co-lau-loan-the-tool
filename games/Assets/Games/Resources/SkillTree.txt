@@ -23,25 +23,25 @@ L	1000	19	Tấn công và gây 160 sát thương cho đối phương, đồng th
 L	1000	20	Tấn công và gây 168 sát thương cho đối phương, đồng thời phá hủy từ 2 đến 3 vùng 2x2 các quân cờ.
 S	1001	Hỏa Kiếm Thuật
 L	1001	1	Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt.
-L	1001	2	Biến từ 5 đến 7 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt.
+L	1001	2	Biến từ 5 đến 8 quân cờ thành kiếm lửa, và có 51% cơ hội đi tiếp 1 lượt.
 L	1001	3	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 52% cơ hội đi tiếp 1 lượt.
-L	1001	4	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 52% cơ hội đi tiếp 1 lượt.
-L	1001	5	Biến từ 6 đến 8 quân cờ thành kiếm lửa, và có 53% cơ hội đi tiếp 1 lượt.
+L	1001	4	Biến từ 6 đến 9 quân cờ thành kiếm lửa, và có 52% cơ hội đi tiếp 1 lượt.
+L	1001	5	Biến từ 6 đến 9 quân cờ thành kiếm lửa, và có 53% cơ hội đi tiếp 1 lượt.
 L	1001	6	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 53% cơ hội đi tiếp 1 lượt.
 L	1001	7	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 54% cơ hội đi tiếp 1 lượt.
-L	1001	8	Biến từ 7 đến 9 quân cờ thành kiếm lửa, và có 54% cơ hội đi tiếp 1 lượt.
+L	1001	8	Biến từ 7 đến 10 quân cờ thành kiếm lửa, và có 54% cơ hội đi tiếp 1 lượt.
 L	1001	9	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 55% cơ hội đi tiếp 1 lượt.
-L	1001	10	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 55% cơ hội đi tiếp 1 lượt.
-L	1001	11	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
-L	1001	12	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
-L	1001	13	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
-L	1001	14	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
-L	1001	15	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
-L	1001	16	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
-L	1001	17	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
-L	1001	18	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
-L	1001	19	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
-L	1001	20	Biến từ 8 đến 10 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
+L	1001	10	Biến từ 8 đến 11 quân cờ thành kiếm lửa, và có 55% cơ hội đi tiếp 1 lượt.
+L	1001	11	Biến từ 8 đến 11 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
+L	1001	12	Biến từ 9 đến 11 quân cờ thành kiếm lửa, và có 56% cơ hội đi tiếp 1 lượt.
+L	1001	13	Biến từ 9 đến 11 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
+L	1001	14	Biến từ 9 đến 12 quân cờ thành kiếm lửa, và có 57% cơ hội đi tiếp 1 lượt.
+L	1001	15	Biến từ 9 đến 12 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
+L	1001	16	Biến từ 10 đến 12 quân cờ thành kiếm lửa, và có 58% cơ hội đi tiếp 1 lượt.
+L	1001	17	Biến từ 10 đến 12 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
+L	1001	18	Biến từ 10 đến 13 quân cờ thành kiếm lửa, và có 59% cơ hội đi tiếp 1 lượt.
+L	1001	19	Biến từ 10 đến 13 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
+L	1001	20	Biến từ 11 đến 13 quân cờ thành kiếm lửa, và có 60% cơ hội đi tiếp 1 lượt.
 S	1002	Đại Lực Công
 L	1002	1	Tăng 7 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.
 L	1002	2	Tăng 14 lực tấn công trong 5 lượt. Được đi tiếp sau khi dùng.

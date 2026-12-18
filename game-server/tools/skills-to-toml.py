@@ -29,6 +29,13 @@ FORMS = [
 ]
 
 
+# Khác game gốc (chủ game chọn 18/12/2026): Hỏa Kiếm Thuật cấp nào cũng mạnh hơn cấp trước. Game gốc dừng số kiếm lửa ở
+# 8–10 từ cấp 9 và chỉ tăng % đi tiếp mỗi 2 cấp, nên 9 lần nâng (cấp 2, 4, 8, 10, 12, …, 20) không được gì. Ở đây số kiếm
+# tăng đúng ở các cấp đó; % đi tiếp giữ như gốc (51 → 60). Client chép câu mô tả mới vào Resources/SkillTree.txt.
+FIRE = {1001: ([5, 5, 6, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 9, 10, 10, 10, 10, 11],
+               [7, 8, 8, 9, 9, 9, 9, 10, 10, 11, 11, 11, 11, 12, 12, 12, 12, 13, 13, 13])}
+
+
 def arr(xs):
     """Một số nếu mọi cấp như nhau, không thì mảng 20 số."""
     return str(xs[0]) if len(set(xs)) == 1 else '[' + ', '.join(map(str, xs)) + ']'
@@ -51,6 +58,9 @@ for el, tree in trees.items():
                     per.setdefault(name, []).append([int(x) for x in m.groups()])
         for name, vals in per.items():
             assert len(vals) == len(lv), (k['id'], name)
+        if k['id'] in FIRE:
+            lo, hi = FIRE[k['id']]
+            per['fire'] = [[a, b, v[2], v[3]] for a, b, v in zip(lo, hi, per['fire'])]
         lines = [
             '[[skill]]',
             f'id = {k["id"]}',

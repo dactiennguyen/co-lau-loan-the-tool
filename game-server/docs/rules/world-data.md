@@ -60,7 +60,9 @@ Bộ hiện có là **thế giới thật của game gốc**:
 
 Phần thế giới sinh bằng `python3 tools/world-from-data.py` từ `data/maps.json`, `data/quests.json`, `data/items.json` ở
 gốc repo, ghi vào vùng có dòng đánh dấu cuối `world.toml`; phần trên (luật, kỹ năng, vật phẩm bình máu) vẫn sửa tay.
-Các khối `[[skill]]` sinh bằng `python3 tools/skills-to-toml.py` từ `data/skills.json` (gói `s2c/30`). Test dùng thế
+Các khối `[[skill]]` sinh bằng `python3 tools/skills-to-toml.py` từ `data/skills.json` (gói `s2c/30`). Khác game gốc
+(chủ game 18/12): số kiếm lửa của Hỏa Kiếm Thuật 1001 lấy từ bảng `FIRE` trong công cụ, để cấp nào cũng mạnh hơn cấp trước
+(gốc dừng ở 8–10 từ cấp 9); đổi bảng đó thì chép cả câu mô tả vào `games/Assets/Games/Resources/SkillTree.txt`. Test dùng thế
 giới mẫu nhỏ `tests/sample-world.toml` (`Catalog::sample()`): bản đồ, NPC, quái, nhiệm vụ do project đặt, luật như
 `data/world.toml`, để test không đổi theo dữ liệu thật.
 
