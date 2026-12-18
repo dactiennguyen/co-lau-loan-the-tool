@@ -21,7 +21,8 @@ name: Game Server
 #   - Deploy: sau khi đẩy image trên main, SSH vào máy chủ (secret VPS_HOST, VPS_USER, VPS_PASSWORD; VPS_KNOWN_HOSTS,
 #     GAME_ADMIN_SEED_PASSWORD nếu có), chạy .github/scripts/deploy-vps.sh <môi trường>: chép compose mới vào
 #     /opt/ahlt/<môi trường>, pull image rồi up -d --wait; chỉ lần production mới cập nhật Caddy (deploy/Caddyfile, chung
-#     cho mọi tên miền). Chưa có secret thì bỏ qua.
+#     cho mọi tên miền). Chưa có secret thì bỏ qua. Chạy tay bỏ chọn `deploy` thì chỉ build và đẩy image (tag `latest`
+#     hay `dev`), không SSH: máy chủ chạy bản cũ tới lần deploy sau (lần đó pull image mới nhất của tag).
 
 on:
   push:
@@ -55,6 +56,10 @@ on:
         type: choice
         options: [development, production]
         default: development
+      deploy:
+        description: "Deploy sau khi đẩy image (bỏ chọn: chỉ build và đẩy image, máy chủ giữ bản đang chạy tới lần deploy sau)"
+        type: boolean
+        default: true
 
 concurrency:
   # Mỗi môi trường một nhóm: một lần push main không huỷ lần deploy production đang chờ.
@@ -334,7 +339,8 @@ jobs:
   deploy:
     name: "Deploy: ${{ inputs.environment || 'development' }}"
     needs: [image]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Push thì `inputs.deploy` rỗng: vẫn deploy như trước.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && inputs.deploy != false
     runs-on: ubuntu-latest
     # Lịch sử deploy theo môi trường (Code › Deployments); muốn duyệt trước khi lên production thì thêm Required
     # reviewers cho môi trường production ở Settings › Environments.
