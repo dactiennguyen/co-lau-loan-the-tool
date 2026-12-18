@@ -992,11 +992,11 @@ const defaults: Record<ConfigKey, unknown> = {
     { spawn: 130, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     { spawn: 193, enabled: true, hp: null, zones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], count: 0, respawn_secs: null },
     // Boss lang thang: cùng `roam` là một con của cả server.
-    ...[622, 623, 624, 625].map((spawn) => ({ spawn, enabled: true, hp: 4_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Hổ Tinh", prizes: [
+    ...[622, 623, 624, 625].map((spawn) => ({ spawn, enabled: true, hp: 4_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Chằn Tinh", prizes: [
       { count: 18, picks: [{ item: 606, qty: 2, weight: 7_000, locked: true }, { item: 40, qty: 50_000, weight: 3_000, locked: true }] },
       { count: 2, picks: [{ item: 748, qty: 1, weight: 10_000, locked: false }] },
     ] })),
-    ...[626, 627].map((spawn) => ({ spawn, enabled: true, hp: 10_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Tam Đầu Ma Cẩu" })),
+    ...[626, 627].map((spawn) => ({ spawn, enabled: true, hp: 10_000_000, zones: Array.from({ length: 100 }, (_, z) => z), count: 0, respawn_secs: 1800, roam: "Hà Bá Tướng" })),
   ] satisfies MapBossDef[],
   maps: maps.map(({ id, name, width, height }) => ({ id, name, width, height })) satisfies MapDef[],
   npcs: [
@@ -2344,16 +2344,16 @@ const MAP_BOSS_INFO: Record<number, { name: string; level: number; map: number; 
   99: { name: "Tướng Xích Vũ", level: 38, map: 5, mapName: "Rừng Trúc", hp: 26_000, respawn: 60 },
   130: { name: "Tướng Thiết Hổ", level: 52, map: 8, mapName: "Hẻm Núi", hp: 48_000, respawn: 60 },
   193: { name: "Tướng Thiết Kích", level: 75, map: 12, mapName: "Tam Khê", hp: 96_000, respawn: 60 },
-  622: { name: "Hổ Tinh", level: 75, map: 8, mapName: "Bạch Nham", hp: 94_609, respawn: 1800 },
-  623: { name: "Hổ Tinh", level: 75, map: 9, mapName: "Phong Nguyên", hp: 94_609, respawn: 1800 },
-  624: { name: "Hổ Tinh", level: 75, map: 10, mapName: "Tiên Cốc", hp: 94_609, respawn: 1800 },
-  625: { name: "Hổ Tinh", level: 75, map: 12, mapName: "Tam Khê", hp: 94_609, respawn: 1800 },
-  626: { name: "Tam Đầu Ma Cẩu", level: 110, map: 13, mapName: "Nguyệt Đàm", hp: 149_586, respawn: 1800 },
-  627: { name: "Tam Đầu Ma Cẩu", level: 110, map: 14, mapName: "Tân Trạch", hp: 149_586, respawn: 1800 },
+  622: { name: "Chằn Tinh", level: 75, map: 8, mapName: "Bạch Nham", hp: 94_609, respawn: 1800 },
+  623: { name: "Chằn Tinh", level: 75, map: 9, mapName: "Phong Nguyên", hp: 94_609, respawn: 1800 },
+  624: { name: "Chằn Tinh", level: 75, map: 10, mapName: "Tiên Cốc", hp: 94_609, respawn: 1800 },
+  625: { name: "Chằn Tinh", level: 75, map: 12, mapName: "Tam Khê", hp: 94_609, respawn: 1800 },
+  626: { name: "Hà Bá Tướng", level: 110, map: 13, mapName: "Nguyệt Đàm", hp: 149_586, respawn: 1800 },
+  627: { name: "Hà Bá Tướng", level: 110, map: 14, mapName: "Tân Trạch", hp: 149_586, respawn: 1800 },
 };
 /** Boss lang thang: con đang sống của mỗi nhóm (spawn, khu), hay lúc con kế tiếp ra. */
-const roamAlive: Record<string, { spawn: number; zone: number } | null> = { "Hổ Tinh": { spawn: 625, zone: 52 }, "Tam Đầu Ma Cẩu": null };
-const roamNext: Record<string, number> = { "Tam Đầu Ma Cẩu": now + 12 * 60_000 };
+const roamAlive: Record<string, { spawn: number; zone: number } | null> = { "Chằn Tinh": { spawn: 625, zone: 52 }, "Hà Bá Tướng": null };
+const roamNext: Record<string, number> = { "Hà Bá Tướng": now + 12 * 60_000 };
 /** Con đã chết đang chờ: spawn → số con và lúc ra. */
 const mapBossPending: Record<number, { n: number; at: number }> = { 99: { n: 2, at: now + 3 * 60_000 } };
 

@@ -153,7 +153,7 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 
 ## Boss lang thang
 
-Boss thế giới lang thang theo mô tả của chủ game (02/12): **Hổ Tinh** (cấp 75, 4.000.000 máu) ở Bạch Nham, Phong Nguyên, Tiên Cốc, Tam Khê; **Tam Đầu Ma Cẩu** (cấp 110, 10.000.000 máu) ở Nguyệt Đàm, Tân Trạch. Cả server một con mỗi loại; con xuất hiện thì toàn server được báo; bị hạ thì 30 phút sau ra lại ở nơi khác; kết liễu rớt ngẫu nhiên 1 món (Đá cấp 6, Xu không khóa, Trứng Linh Điểu / Thần Ưng, Nhẫn Luyện Ngục, trang bị cấp 51 / 101, Rương Đá Nâng Cấp). Server gốc báo bằng `s2c/45`: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52", "Tam Đầu Ma Cẩu vẫn đang ở Nguyệt Đàm khu 11" [Đo: captures/hb1-2026-12-02, tq-2026-12-02]; chưa đánh trận nào.
+Boss thế giới lang thang theo mô tả của chủ game (02/12): **Chằn Tinh** (cấp 75, 4.000.000 máu) ở Bạch Nham, Phong Nguyên, Tiên Cốc, Tam Khê; **Hà Bá Tướng** (cấp 110, 10.000.000 máu) ở Nguyệt Đàm, Tân Trạch. Tới 18/12 hai con này là Hổ Tinh (hình 100180) và Tam Đầu Ma Cẩu (101030) như server gốc; 18/12 chủ game cho vẽ lại thành hai boss mới, giữ cấp, máu, chỗ ra (tấm 102410, 102420, [mob-art](../../../docs/remake/mob-art.md#boss-lang-thang-vẽ-lại-1812)). Cả server một con mỗi loại; con xuất hiện thì toàn server được báo; bị hạ thì 30 phút sau ra lại ở nơi khác; kết liễu rớt ngẫu nhiên 1 món (Đá cấp 6, Xu không khóa, Trứng Linh Điểu / Thần Ưng, Nhẫn Luyện Ngục, trang bị cấp 51 / 101, Rương Đá Nâng Cấp). Server gốc báo bằng `s2c/45`: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52", "Tam Đầu Ma Cẩu vẫn đang ở Nguyệt Đàm khu 11" [Đo: captures/hb1-2026-12-02, tq-2026-12-02]; chưa đánh trận nào.
 
 Chủ game đổi ngày 18/12: không còn quà kết liễu, đánh như Bạch Hổ (trận tính giờ, đòn theo % máu, có đòn đấm chết luôn) và quà là các phần quà admin đặt, chia cho người đủ sát thương (bảng dưới).
 
@@ -161,8 +161,8 @@ Server làm bằng boss bản đồ: mỗi bản đồ một `[[spawn]]` + `[[ma
 
 ```toml
 [[map_boss]]
-spawn = 622           # Hổ Tinh, Bạch Nham
-roam = "Hổ Tinh"      # mọi [[map_boss]] cùng roam là một con của cả server
+spawn = 622           # Chằn Tinh, Bạch Nham
+roam = "Chằn Tinh"    # mọi [[map_boss]] cùng roam là một con của cả server
 hp = 4000000
 zones = [0, 1, …, 99] # khu được ra (server gốc báo khu 79, 52, 11)
 respawn_secs = 1800   # chết thì 30 phút sau con mới ra
@@ -192,14 +192,14 @@ prizes = [            # các loại phần quà; trống thì boss chết không
 | Admin | "Ra ngay" trên một spawn của nhóm cho con kế tiếp ra ngay, có thể ở spawn khác trong nhóm (trả spawn và khu nơi nó ra); giờ ra kế tiếp và số chờ là của cả nhóm; số con muốn có luôn 1. Phần quà đặt ở Boss › Boss bản đồ › Boss lang thang |
 | Chỗ đứng | Các ô boss bản đồ của bản đồ đó, nên có thể trùng chỗ với boss bản đồ thường cùng khu [Đoán: chỗ gốc chưa đo] |
 
-Số đoán (`ROAMING` của `tools/world-from-data.py`): Tấn công, P.Thủ (ước theo cấp như boss), hình (Hổ Tinh 100180, Tam Đầu Ma Cẩu 101030, chọn theo hình vẽ trong các tấm chưa loại nào dùng), Xu mỗi lần (30.000 / 60.000), nhẫn (Hổ Tinh: Luyện Ngục Tầng 2, 3; Tam Đầu Ma Cẩu: Tầng 4), trang bị (Hổ Tinh cấp 51, Tam Đầu Ma Cẩu cấp 101; 12 món mỗi cấp), trọng số các nhóm.
+Số đoán (`ROAMING` của `tools/world-from-data.py`): Tấn công, P.Thủ (ước theo cấp như boss), hình (vẽ mới 18/12: Chằn Tinh 102410, Hà Bá Tướng 102420; trước đó 100180, 101030 chọn theo hình vẽ trong các tấm chưa loại nào dùng), Xu mỗi lần (30.000 / 60.000), nhẫn (Chằn Tinh: Luyện Ngục Tầng 2, 3; Hà Bá Tướng: Tầng 4), trang bị (Chằn Tinh cấp 51, Hà Bá Tướng cấp 101; 12 món mỗi cấp), trọng số các nhóm.
 
 ## Cờ boss gửi client
 
 Gói Mobs không có cờ boss. Server gửi riêng **MobBosses** (s2c 32, `u16 n, n × u32 mã quái`): mã các loại quái
 `boss = true` trong các con của khu, ngay trước Mobs khi vào bản đồ, đổi khu, và gửi lại (trước Mobs) khi quản trị viên sửa
 quái (`resend_mobs`). Client Unity tô tên đỏ và bỏ các con này khỏi danh sách Tự động theo gói, kể cả boss không có trong
-`MapEntities.json` của client (Hổ Tinh, Lôi Tướng, Tam Đầu Ma Cẩu, Vệ Xích Hóa Ma, Bạch Hổ Thống Lĩnh, Hàn Băng Long,
+`MapEntities.json` của client (Chằn Tinh, Lôi Tướng, Hà Bá Tướng, Vệ Xích Hóa Ma, Bạch Hổ Thống Lĩnh, Hàn Băng Long,
 Hắc Viêm Ma). Không tăng số giao thức: client cũ bỏ qua gói lạ; server cũ không gửi thì client mới đoán theo
 `MapEntities.json` như trước. Đổi cờ boss lúc đang chạy: con đã đứng trên bản đồ giữ màu tên và chỗ trong danh sách Tự
 động cũ tới khi người chơi vào lại bản đồ hay đổi khu.

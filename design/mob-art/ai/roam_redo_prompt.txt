@@ -1,0 +1,12 @@
+Use the image generation tool in EDIT mode on stand_in.png (in the current directory) and save the result as stand_out.png in the current directory (copy the generated file there without resizing or cropping it).
+
+stand_in.png is a sprite of an original boss monster from a 2D Vietnamese chibi fantasy mobile game, hand-drawn Flash vector art, on a flat magenta #FF00FF background. design_ref.png (the second attached image) shows the NEW character that must replace it: "{name}".
+
+Redraw the monster in stand_in.png as the character of design_ref.png: the same species, face, colours, armour, cape and markings as design_ref.png. Keep from stand_in.png: the pose, the size, the position, the feet placement and the solid black ellipse shadow under the feet exactly as they are.
+
+MOST IMPORTANT, keep the RENDERING of stand_in.png, not the rendering of design_ref.png:
+- the same crisp, clean, even dark outline weight as stand_in.png, smooth vector edges, nothing fuzzy;
+- the same flat cel colouring: each part one flat colour with one darker shade and a few clean small white highlights; NO gradients, NO glossy plastic shine, NO airbrush;
+- the same small amount of detail as stand_in.png: big simple shapes; fur as a few big clean clumps or simple stripes, NOT many small fur strokes; armour as a few plain plates with a simple gold rim, at most one simple motif per plate; no tiny patterns, no specks;
+- colours as saturated as design_ref.png.
+The result must look drawn by the same artist as stand_in.png, in the same game. Flat magenta #FF00FF everywhere outside the monster and its shadow. No text.

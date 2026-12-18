@@ -110,7 +110,7 @@ khi có màu dịu (`SOFT_S`) và viền theo hướng sáng (`outline_lit`):
 Các bước cho một con (`python3 mob_job.py <lệnh> <bộ> <key>`, Python là `/usr/bin/python3`):
 
 1. **Chọn quái khuôn cùng dáng** (bốn chân, chim, người hay thú đứng cầm vũ khí, rắn…). Mọi dáng, chỗ đứng, nhịp, số bước của
-   quái mới lấy theo khuôn. Khuôn 8 động tác chưa làm được (mục 4).
+   quái mới lấy theo khuôn. Khuôn 8 động tác: vẽ thêm ô hiệu ứng (`ai/roam_fx.py`, [boss lang thang](#boss-lang-thang-vẽ-lại-1812)).
 2. **Dáng đứng** (`stand` → Codex → `standcut`): vào là dáng đứng của khuôn ×3 trên magenta, prompt
    [prompts/stand.txt](../../design/mob-art/prompts/stand.txt) + tả con mới. `standcut` cắt ra `stand.png`, đo màu, ghi
    `tone.json` (`adjust_for`: S thân > 0,52 nhân về `SOFT_S` = 0,48; V thân < 0,56 gamma về 0,58; V thân > 0,83 nhân vùng
@@ -245,11 +245,30 @@ chọn mới trong SPECS (đều tắt mặc định, con cũ dựng lại khớ
 Đổi `mob_build` thì dựng lại MỌI con làm bằng nó và so `feet.png` trước/sau: luật xoá bóng theo màu từng ăn mất chùy xám
 của Khỉ Đá (mép dưới vào 1/4 đáy) và móng xám của Sơn Dương trước khi được khoanh vào elip.
 
+### Boss lang thang vẽ lại (18/12)
+
+Chủ game cho vẽ lại hai boss lang thang, giữ cấp, máu, chỗ ra: **Chằn Tinh** thay Hổ Tinh (quái 286, tấm 102410/102418,
+khuôn Hổ Tinh 100180, chằn tinh cầm rìu đồng) và **Hà Bá Tướng** thay Tam Đầu Ma Cẩu (quái 287, tấm 102420/102428, khuôn
+100220, tướng đầu cá chép cầm đinh ba vàng). Cấu hình `ai/roam.py`; `python3 mob_job.py build roam <con>` rồi
+`python3 ai/roam_fx.py apply <con>` (build chỉ ghi động tác 0–4, `apply` phải chạy sau mỗi lần build).
+
+- **Đi bộ 16 dáng** (`walk16`): khuôn có 24 bước, 8 dáng then chốt nhìn giật. `mob_job.py grids2 roam <con>` dựng lưới thứ
+  hai (ô 1 = dáng đứng, 8 ô = dáng khuôn ở bước 2, 4, 8, 10, 14, 16, 20, 22); Codex vẽ vào `codex_walk2.png`, `build` trộn
+  với 8 dáng cũ thành 16. Chọn bản mà vũ khí theo đúng dáng cũ hai bên, không thì vũ khí nháy.
+- **Ô hiệu ứng** (`ai/roam_fx.py`): `prep` dựng lưới 2×2 (dáng đứng + 3 khung hiệu ứng của khuôn tô xám, mỗi ô phóng riêng),
+  `cut` cắt và thu về cỡ khung khuôn, `apply` xếp lại tấm và thêm động tác 5–7 của khuôn với khung mới. Bước vung chỉ có
+  khung nổ (khuôn 100220: động tác 1 bước 3 chỉ là vòng bọt, thân quái biến mất) được thay bằng thân bước trước, vì vòng nổ
+  giờ hiện ở người chơi ([quái ném](../app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6)).
+- Sửa tay, cú chém: cho Codex sửa đè lưới đã chọn (`g_fix_*/prompt.txt`: chỉ nêu ô và chỗ cần sửa), giữ bản cũ
+  `codex_battle_v1.png`.
+- Production: bản sửa `mobs` của admin ghi cả tên quái, nên sau deploy phải đổi tên 286, 287 trong admin; hình theo
+  `world.toml` (không nằm trong bản sửa).
+
 ## 4. Còn mở
 
 - Động tác 5–7 (hiệu ứng riêng của 21 tấm): `sqea.v` vẽ ở đâu chưa giải. Remake tự vẽ từ 18/12: 5 bay tới người chơi, 6 nổ
-  ([battle-fighters](../app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6)); khuôn có 8 động tác thì
-  chưa làm được (quái mới có thì 5 = hiệu ứng ném, 6 = nổ).
+  ([battle-fighters](../app/battle-fighters.md#quái-ném-hiệu-ứng-động-tác-5-và-6)); khuôn có 8 động tác
+  làm được từ 18/12 bằng `ai/roam_fx.py` (5 = hiệu ứng ném, 6 = nổ).
 - Bộ M16 (102070–102130) và M17 (102000–102060) đã gắn vào game (mục 5), chưa chạy trên server thật / máy thật; cần deploy
   server + Game publish cùng lúc. Chưa có đồ rơi.
 - Đi bộ 8 dáng then chốt (khuôn 12–24 bước): nhìn trong game ổn, chưa so ảnh động cạnh quái gốc trên máy thật.

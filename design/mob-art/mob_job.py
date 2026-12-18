@@ -109,10 +109,10 @@ def battle_plan(base):
     return cells, steps
 
 
-def walk_plan(base):
+def walk_plan(base, nkeys=WALK_KEYS):
     _, wfx = M.load(base, walk=True)
     n = len(wfx['acts'][0]['steps'])
-    keys = sorted({round(i * n / WALK_KEYS) % n for i in range(WALK_KEYS)})
+    keys = sorted({round(i * n / nkeys) % n for i in range(nkeys)})
     # mỗi bước dùng key liền trước hay liền sau, cái nào bóng hình (alpha trong hộp động tác) giống bước đó của khuôn hơn.
     # Trước 06/12 luôn lấy key liền trước: Đào Tiên nhảy (100050) lên đỉnh muộn 2 bước so với khuôn
     import preview as PV
@@ -184,6 +184,27 @@ def with_style(text, s):
         return text
     i, j = text.index('STYLE:'), text.index('flame, ice).') + len('flame, ice).')
     return text[:i] + s['style'] + text[j:]
+
+
+def walk2_keys(base):
+    """16 dáng đi = 8 dáng lưới 1 (giữ nguyên) + 8 dáng xen giữa ở lưới 2 (walk2_*). Boss lang thang 18/12: astra chê 8 dáng cho
+    24 bước của khuôn (khuôn 24 dáng khác nhau) đi giật."""
+    k8, k16 = walk_plan(base)[0], walk_plan(base, 16)[0]
+    assert set(k8) <= set(k16), (k8, k16)
+    return k16, [k for k in k16 if k not in k8]
+
+
+def cmd_grids2(s):
+    pad = pad_for(s['base'])
+    stand = Image.open(s['dir'] / 'stand.png')
+    wim, wfx = M.load(s['base'], walk=True)
+    _, extra = walk2_keys(s['base'])
+    wposes = [pose_pad(wim, wfx, 0, k, pad) for k in extra]
+    g, lay = B.grid([place(stand, wposes[0])] + wposes, 3, padded=True, pad=pad)
+    g.save(s['dir'] / 'walk2_in.png')
+    json.dump(lay, open(s['dir'] / 'walk2_lay.json', 'w'))
+    lines = ['1. Finished character, standing (keep exactly).'] + [f'{i + 2}. Walk frame {i + 1}.' for i in range(len(extra))]
+    (s['dir'] / 'prompt_walk2.txt').write_text(prompt(s, 'walk', lines))
 
 
 def prompt(s, kind, lines=None):
@@ -358,8 +379,9 @@ def cmd_stripcut(s, codex_png):
 
 
 def cut_kw(s):
-    """Tuỳ chọn cắt riêng của con (xem mob_build.cut): key_edges, shadow_runs, dark_body, no_green, ink_edges, full_key."""
-    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key') if k in s}
+    """Tuỳ chọn cắt riêng của con (xem mob_build.cut): key_edges, shadow_runs, dark_body, no_green, ink_edges, full_key,
+    shadow_near, ell_grow, keep_ink, sink."""
+    return {k: s[k] for k in ('key_edges', 'shadow_runs', 'dark_body', 'no_green', 'ink_edges', 'full_key', 'shadow_near', 'ell_grow', 'keep_ink', 'sink', 'own_shadow', 'ink_hue') if k in s}
 
 
 def tone_of(s):
@@ -647,6 +669,16 @@ def scale_out(out, n, k):
         (out / f'{fx_n}.fx.bytes').write_bytes(B.write_fx(fx))
 
 
+def _shadow_points(im, near=45):
+    """Điểm bóng own_shadow (đã tô SHADOW trong cut) ở 30 % đáy hình, cả điểm mận sẫm gần màu đó (tổng lệch ≤ `near`) mà
+    phép tô elip sót; chân xa màu than lệch xa hơn nên không bị gộp."""
+    px = im.load()
+    bb = im.getbbox()
+    y0 = bb[3] - int((bb[3] - bb[1]) * 0.3)
+    return [(x, y) for y in range(y0, bb[3]) for x in range(bb[0], bb[2])
+            if px[x, y][3] and sum(abs(px[x, y][i] - B.SHADOW[i]) for i in range(3)) <= near]
+
+
 def cmd_build(s, n, out):
     out.mkdir(parents=True, exist_ok=True)
     import copy
@@ -684,8 +716,24 @@ def cmd_build(s, n, out):
     wkw = {k: v for k, v in cut_kw(s).items() if k != 'full_key'}  # full_key = số ô của lưới trận
     wcut = B.cut(cw, wlay, wbase, tone=wtone, ground_up=s.get('ground_up', 10), ground_thick=s.get('ground_thick', 6),
                 **wkw)[1:len(keys) + 1]
+    if s.get('walk16') and (s['dir'] / 'codex_walk2.png').exists():
+        k16, extra = walk2_keys(s['base'])
+        wlay2 = json.load(open(s['dir'] / 'walk2_lay.json'))
+        wbase2 = [box(pose_pad(wim, wfx, 0, k, wpad), wpad) for k in [extra[0]] + extra]
+        if isinstance(s.get('shadow_runs'), (tuple, list)):
+            wbase2 = union_shadow(wbase2, s['shadow_runs'])
+        cw2 = codex_img(s, 'walk2', wlay2)
+        wcut2 = B.cut(cw2, wlay2, wbase2, tone=wtone, ground_up=s.get('ground_up', 10),
+                      ground_thick=s.get('ground_thick', 6), **wkw)[1:len(extra) + 1]
+        by = dict(zip(keys, wcut)) | dict(zip(extra, wcut2))
+        keys, use = walk_plan(s['base'], 16)
+        wcut = [by[k] for k in keys]
+        print('đi bộ 16 dáng:', keys)
     wt = [B.trim(f, wpad) for f in wcut]
     fkw = dict(scale_s=s.get('fit_s', True), lift_v=s.get('fit_v', True))
+    # own_shadow: bóng là điểm màu SHADOW trong khung (không phải lớp riêng); fit_sheet / lift_darks / làm nét đổi màu nó thành
+    # mận nhạt (Hỏa Lang Vương 18/12). Ghi chỗ bóng trước, tô lại SHADOW sau các bước màu.
+    shadow_px = [_shadow_points(f[0]) for f in frames + wt] if s.get('own_shadow') else None
     B.fit_sheet([f[0] for f in frames], 'trận', **fkw)        # lệch nhẹ khoảng quái gốc -> một hệ số cho cả tấm
     B.fit_sheet([t[0] for t in wt], 'đi', **fkw)
     if s.get('sat_coloured'):
@@ -755,6 +803,11 @@ def cmd_build(s, n, out):
         print('nâng vùng tối k =', round(k, 1))
         for f in frames + wt:
             B.lift_darks(f[0], k, keep_shadow=ks)
+    if shadow_px:
+        for f, pts in zip(frames + wt, shadow_px):
+            fp = f[0].load()
+            for x, y in pts:
+                fp[x, y] = (*B.SHADOW[:3], fp[x, y][3])
     sheet, boxes = B.pack([f[0] for f in frames])
     nfx = copy.deepcopy(fx)
     nfx.update(sheet=n, w=sheet.width, h=sheet.height, frames=boxes)
@@ -800,6 +853,8 @@ if __name__ == '__main__':
         cmd_stripcut(s, Path(sys.argv[4]))
     elif cmd == 'grids':
         cmd_grids(s)
+    elif cmd == 'grids2':
+        cmd_grids2(s)
     elif cmd == 'build':
         n = int(sys.argv[4]) if len(sys.argv) > 4 else s['n']
         cmd_build(s, n, Path(sys.argv[5]) if len(sys.argv) > 5 else s['dir'] / 'out')

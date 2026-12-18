@@ -87,8 +87,8 @@ ROAM_GEAR = {51: (287, 278, 299, 302, 179, 187, 175, 63, 69, 354, 684, 706),
              101: (282, 288, 294, 303, 183, 189, 192, 93, 387, 390, 695, 715)}
 ROAMING = [
     # (tên, cấp, máu chung, bản đồ, cấp trang bị rớt, nhẫn Luyện Ngục rớt, Xu rớt)
-    ('Hổ Tinh', 75, 4_000_000, ('M8', 'M13', 'M11', 'M12'), 51, (402, 405), 30_000),
-    ('Tam Đầu Ma Cẩu', 110, 10_000_000, ('M7', 'M6'), 101, (408,), 60_000),
+    ('Chằn Tinh', 75, 4_000_000, ('M8', 'M13', 'M11', 'M12'), 51, (402, 405), 30_000),
+    ('Hà Bá Tướng', 110, 10_000_000, ('M7', 'M6'), 101, (408,), 60_000),
 ]
 ROAM_RESPAWN_SECS = 1800
 
@@ -312,8 +312,9 @@ SPRITE_RULES = {
     # Bịa cho nhiệm vụ 53 (FILL): tướng tỷ thí đã đo là 101060 hay 101070.
     'Đội Trưởng Hà Bá': (101060, 'suy ra: tướng tỷ thí đã đo là 101060/101070'),
     # Boss lang thang (ROAMING): chưa đánh trận nào, chọn trong các tấm chưa loại nào dùng theo hình vẽ.
-    'Hổ Tinh': (100180, 'đoán theo hình: hổ trắng mặc giáp, tấm chưa loại nào dùng'),
-    'Tam Đầu Ma Cẩu': (101030, 'đoán theo hình: chó đen ba đầu, tấm chưa loại nào dùng'),
+    # 18/12 chủ game cho vẽ lại hai boss này (design/mob-art/ai/roam.py): Chằn Tinh thay Hổ Tinh, Hà Bá Tướng thay Tam Đầu Ma Cẩu.
+    'Chằn Tinh': (102410, 'vẽ mới: chằn tinh cầm rìu đồng, khuôn Hổ Tinh 100180'),
+    'Hà Bá Tướng': (102420, 'vẽ mới: tướng đầu cá chép cầm đinh ba vàng, khuôn 100220'),
 }
 
 
