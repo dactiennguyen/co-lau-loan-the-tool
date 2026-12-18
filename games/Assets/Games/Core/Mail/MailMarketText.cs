@@ -115,6 +115,13 @@ namespace Games.Core.Mail
         public static string SearchHint => L.T("market.search.hint");
         /// <summary>Nhãn nút xếp theo thứ tự xoay vòng, chỉ số = mã xếp (0 Mới nhất, 1 Giá tăng, 2 Giá giảm).</summary>
         public static readonly IReadOnlyList<string> SortLabels = new TextList("market.sort.newest", "market.sort.price_up", "market.sort.price_down");
+        /// <summary>Nhãn nút lọc tiền của tab Mua: "Xu + Ken" (không lọc), "Chỉ Xu", "Chỉ Ken" (khác game gốc, chủ game bảo 18/12).</summary>
+        public static string CurrencyFilter(int currency) => currency == MarketCurrency.Xu ? L.T("market.filter.xu")
+            : currency == MarketCurrency.Ken ? L.T("market.filter.ken") : L.T("market.filter.any");
+
+        /// <summary>Bộ lọc tiền kế tiếp khi bấm nút: không lọc → chỉ Xu → chỉ Ken → không lọc.</summary>
+        public static int NextCurrencyFilter(int currency) => currency == MarketCurrency.Xu ? MarketCurrency.Ken
+            : currency == MarketCurrency.Ken ? MarketCurrency.Any : MarketCurrency.Xu;
         public static string NoMatch => L.T("market.search.no_match");
 
         /// <summary>Chữ đưa về dạng so sánh như server: chữ thường, bỏ dấu (NFD bỏ dấu kết hợp), đ thành d.</summary>

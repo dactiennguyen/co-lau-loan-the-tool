@@ -54,12 +54,19 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
             else {
                 return bad_layout(w, &packet).await;
             };
+            // Lọc theo tiền (18/12): byte cuối không bắt buộc, client cũ không gửi thì xem mọi loại tiền.
+            let currency = if rd.done() { None } else { rd.u8() };
             if !rd.done() {
                 return bad_layout(w, &packet).await;
             }
             if category != MINE && category as usize >= market::CATEGORIES.len() {
                 return notice_with(w, &MarketError::NoCategory).await;
             }
+            let currency = match currency.map(sale_currency) {
+                None => None,
+                Some(Some(c)) => Some(c),
+                Some(None) => return notice_with(w, &MarketError::NoCurrency).await,
+            };
             let Some(sort) = Sort::from_u8(sort) else {
                 return notice_with(w, &MarketError::NoSort).await;
             };
@@ -67,7 +74,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 Ok(v) => v,
                 Err(e) => return notice_with(w, &e).await,
             };
-            let filter = Filter { items, sort };
+            let filter = Filter {
+                items,
+                currency,
+                sort,
+            };
             send_page(w, shared, me, peer, category, page, &filter).await
         }
         _ if trades && conn.in_battle() => {
@@ -91,8 +102,7 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
                 return bad_layout(w, &packet).await;
             }
             // Xu hay Ken (giao thức 17, docs/rules/market.md#bán-bằng-ken); mã khác: Notice, không đổi gì.
-            let Some(currency) = Currency::from_u8(currency).filter(|c| market::sellable(*c))
-            else {
+            let Some(currency) = sale_currency(currency) else {
                 return notice_with(w, &MarketError::NoCurrency).await;
             };
             let r = store
@@ -148,6 +158,11 @@ pub(crate) async fn packet<W: AsyncWrite + Unpin>(
         }
         other => unknown_opcode(w, other).await,
     }
+}
+
+/// Tiền rao bán được (Xu, Ken) theo mã trong gói; mã khác: `None`.
+fn sale_currency(code: u8) -> Option<Currency> {
+    Currency::from_u8(code).filter(|c| market::sellable(*c))
 }
 
 /// Lỗi database đóng kết nối; lời từ chối thành Notice (`None`).

@@ -1256,6 +1256,11 @@
       "bad_price": "Giá bán phải từ {min} tới {max} {currency}",
       "ken_off": "Chợ trời đang tạm ngừng rao bán bằng Ken"
     },
+    "filter": {
+      "any": "Xu + Ken",
+      "ken": "Chỉ Ken",
+      "xu": "Chỉ Xu"
+    },
     "list": {
       "empty": "Chưa có vật phẩm nào.",
       "expired": "Hết hạn, sẽ về hộp thư",
@@ -1328,7 +1333,7 @@
       "friends": "Bạn bè",
       "guide": "Cẩm nang",
       "logout": "Đăng xuất",
-      "market": "Bảo Các",
+      "market": "Chợ trời",
       "quests": "Nhiệm vụ",
       "ranking": "BXH",
       "settings": "Cài đặt",

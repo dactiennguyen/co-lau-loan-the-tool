@@ -446,7 +446,7 @@ namespace Games.Dev
             s.Market.CategoryIndex = 0; s.Market.Page = 1; s.Market.Pages = 3;
             s.Market.Items.Clear();
             s.Market.OfflineAll = null;
-            s.Market.Query = s.Market.Draft = ""; s.Market.Sort = 0;
+            s.Market.Query = s.Market.Draft = ""; s.Market.Sort = 0; s.Market.CurrencyFilter = Games.Core.Market.MarketCurrency.Any;
             s.Market.Items.Add(Sale(286, "Thiên Hạ Đệ Nhất Kiếm", 1800000, 1, 3, "23 giờ 10 phút", 13));
             s.Market.Items.Add(Sale(277, "Mộc Lan", 650000, 1, 2, "20 giờ 2 phút", 7));
             // Tin bán bằng Ken (khác game gốc, chủ game chọn 13/12): giá hiện với đồng Ken; một tin ở hàng thứ hai cho ảnh mock-market.

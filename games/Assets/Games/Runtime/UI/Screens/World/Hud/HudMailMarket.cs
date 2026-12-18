@@ -150,7 +150,7 @@ namespace Games.UI.Screens
             return null;
         }
 
-        /// <summary>Lọc theo tên, xếp theo giá mỗi cái trên danh sách giả, cùng luật với server (game-server/docs/rules/market.md#tìm-và-xếp;
+        /// <summary>Lọc theo tên, theo tiền, xếp theo giá mỗi cái trên danh sách giả, cùng luật với server (game-server/docs/rules/market.md#tìm-và-xếp;
         /// xếp theo giá thì tin Xu trước rồi tin Ken, mỗi nhóm theo giá mỗi cái):
         /// giữ bản đầy đủ ở <see cref="MarketState.OfflineAll"/> để bỏ lọc thì món cũ hiện lại. Món giả không có mã tin, nên "Mới nhất"
         /// giữ thứ tự của danh sách giả, giá bằng nhau cũng vậy (sắp xếp ổn định).</summary>
@@ -158,11 +158,12 @@ namespace Games.UI.Screens
         {
             if (s.Market.OfflineAll == null)
             {
-                if (s.Market.Query.Trim().Length == 0 && s.Market.Sort == 0) return;
+                if (!s.Market.Filtered && s.Market.Sort == 0) return;
                 s.Market.OfflineAll = new List<MarketState.MarketItem>(s.Market.Items);
                 s.Market.OfflinePages = s.Market.Pages;
             }
-            var rows = s.Market.OfflineAll.FindAll(it => MailMarketText.NameMatches(it.Name, s.Market.Query));
+            var rows = s.Market.OfflineAll.FindAll(it => MailMarketText.NameMatches(it.Name, s.Market.Query)
+                && (!Games.Core.Market.MarketCurrency.Valid(s.Market.CurrencyFilter) || it.Currency == s.Market.CurrencyFilter));
             if (s.Market.Sort != 0)
             {
                 var keyed = new List<(int group, long unit, int at, MarketState.MarketItem it)>();
@@ -176,7 +177,7 @@ namespace Games.UI.Screens
             s.Market.Items.Clear();
             s.Market.Items.AddRange(rows);
             // Như Page::bounds của server: có lọc thì số trang theo số món khớp (20 món một trang).
-            s.Market.Pages = s.Market.Query.Trim().Length == 0 ? s.Market.OfflinePages : Math.Max(1, (rows.Count + Games.Core.Market.MarketMessages.PageSize - 1) / Games.Core.Market.MarketMessages.PageSize);
+            s.Market.Pages = !s.Market.Filtered ? s.Market.OfflinePages : Math.Max(1, (rows.Count + Games.Core.Market.MarketMessages.PageSize - 1) / Games.Core.Market.MarketMessages.PageSize);
         }
 
         public string SellingPage(HudState s, int page)

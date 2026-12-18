@@ -673,6 +673,46 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
         [go, sat, binh, ken]
     );
 
+    // Lọc theo tiền: byte cuối của MarketSearch, đi cùng tên và cách xếp.
+    let only = |currency: u8, sort: u8, name: &str| {
+        client::market_search_in(MINE, 1, sort, name, currency)
+    };
+    for (body, want) in [
+        (only(KEN, 0, ""), vec![ken]),
+        (only(0, 0, ""), vec![binh, sat, go]),
+        (only(0, 2, "kiem"), vec![go, sat]),
+        (only(KEN, 0, "kiem go"), vec![]),
+    ] {
+        let got = ask(&mut a, c2s::MARKET_SEARCH, &body).await;
+        assert_eq!(ids_of(&got), want);
+    }
+    // Các mục của tab Mua: chỉ còn tin đúng loại tiền, không mất tin nào của loại đó (PostgreSQL có thể còn món của lần
+    // chạy trước, nên chỉ so tin của mình).
+    for (currency, mine) in [(0, vec![go, sat, binh]), (KEN, vec![ken])] {
+        let mut seen = vec![];
+        for category in 0..market::CATEGORIES.len() as u8 {
+            let body = client::market_search_in(category, 1, 0, "", currency);
+            let got = ask(&mut a, c2s::MARKET_SEARCH, &body).await;
+            let p = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
+            assert!(
+                p.rows.iter().all(|r| r.currency == currency),
+                "{:?}",
+                p.rows
+            );
+            seen.extend(p.rows.iter().map(|r| r.id));
+        }
+        for id in [go, sat, binh, ken] {
+            assert_eq!(
+                seen.contains(&id),
+                mine.contains(&id),
+                "tiền {currency}, tin {id}"
+            );
+        }
+    }
+    // 1 là Xu khóa: không có tin nào bán bằng tiền đó.
+    let got = ask(&mut a, c2s::MARKET_SEARCH, &only(1, 0, "")).await;
+    assert_eq!(note(&got), "Chỉ rao bán được bằng Xu hoặc Ken");
+
     // Mục Vũ Khí: chỉ món khớp tên (PostgreSQL có thể còn món của lần chạy trước).
     let got = search(&mut a, 0, 0, "kiem go").await;
     let p = client::market_page(find(&got, s2c::MARKET_PAGE)).unwrap();
@@ -691,6 +731,18 @@ async fn market_search_flow(store: Arc<dyn Store>, addr: std::net::SocketAddr, u
     assert_eq!(note(&search(&mut a, 9, 0, "").await), "Không có mục này");
     let f = call(&mut a.0, &mut a.1, c2s::MARKET_SEARCH, &[0, 0, 1, 0]).await;
     assert_eq!(f.opcode, s2c::ERROR, "thiếu chuỗi tên: sai bố cục");
+}
+
+/// Byte tiền chỉ được có một: thừa byte vẫn là gói sai.
+#[tokio::test]
+async fn market_search_refuses_extra_bytes() {
+    let store = Arc::new(MemoryStore::default());
+    let addr = start(store.clone(), Catalog::sample(), fixed_day, |s| s).await;
+    let mut a = new_player(addr, "tim_cho_02", "NguoiTimHai").await;
+    let mut body = client::market_search_in(MINE, 1, 0, "", KEN);
+    body.push(0);
+    let f = call(&mut a.0, &mut a.1, c2s::MARKET_SEARCH, &body).await;
+    assert_eq!(f.opcode, s2c::ERROR);
 }
 
 #[tokio::test]

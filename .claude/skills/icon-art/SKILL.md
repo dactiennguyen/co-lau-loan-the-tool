@@ -92,7 +92,7 @@ Vẽ 44 đơn vị trên nền bảng gần trắng. Ảnh ở `GA/unclassified/
 |---|---|
 | Nhân vật | Nhân vật `i-char` · Danh hiệu `i-title-badge` · Nhiệm vụ `i-task` · Bảo điển `i-book` |
 | Xã hội | Bạn bè `i-friend` · Sứ quân `i-clan` · Thế Giới `i-ctg` · Cộng đồng `i-social` |
-| Thương quán | Bảo Các `i-market` · Nạp Ken `ui/btn_topup` (nút tròn, ẩn khi tắt nạp) · BXH `i-rank` |
+| Thương quán | Chợ trời `i-market` · Nạp Ken `ui/btn_topup` (nút tròn, ẩn khi tắt nạp) · BXH `i-rank` |
 | Hệ thống | Cẩm nang `i-tutorial` · Cài đặt `i-config` · Đăng xuất `i-logout` |
 
 Dáng chung: một đồ vật đời thường, một đầu chibi hoặc một cụm nhỏ đọc ra thành một khối, lấp đầy ô vuông.

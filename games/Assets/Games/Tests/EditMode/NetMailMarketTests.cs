@@ -195,13 +195,15 @@ namespace Games.Tests
             Assert.IsTrue(market.Search(2, 1, MarketMessages.SortPriceUp, ""));
             Assert.IsTrue(market.Search(MarketMessages.Mine, 0, MarketMessages.SortNewest, "  Kiếm gỗ "));
             Assert.IsTrue(market.Search(0, 1, 7, new string('a', 40)));
-            CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketPage, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch },
+            Assert.IsTrue(market.Search(2, 1, MarketMessages.SortNewest, "", MarketCurrency.Ken));
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketPage, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch },
                 rig.Sent.Select(x => x.op).ToArray());
             Assert.AreEqual((2, 3), MarketMessages.PageRequest(rig.Sent[0].payload), "không lọc, không xếp: gói cũ");
-            Assert.AreEqual((2, 1, MarketMessages.SortPriceUp, ""), MarketMessages.SearchRequest(rig.Sent[1].payload));
-            Assert.AreEqual((MarketMessages.Mine, 1, 0, "Kiếm gỗ"), MarketMessages.SearchRequest(rig.Sent[2].payload), "cắt dấu cách, trang từ 1");
-            Assert.AreEqual((0, 1, MarketMessages.SortPriceDown, new string('a', MarketMessages.QueryMax)), MarketMessages.SearchRequest(rig.Sent[3].payload),
+            Assert.AreEqual((2, 1, MarketMessages.SortPriceUp, "", MarketCurrency.Any), MarketMessages.SearchRequest(rig.Sent[1].payload));
+            Assert.AreEqual((MarketMessages.Mine, 1, 0, "Kiếm gỗ", MarketCurrency.Any), MarketMessages.SearchRequest(rig.Sent[2].payload), "cắt dấu cách, trang từ 1");
+            Assert.AreEqual((0, 1, MarketMessages.SortPriceDown, new string('a', MarketMessages.QueryMax), MarketCurrency.Any), MarketMessages.SearchRequest(rig.Sent[3].payload),
                 "từ khoá tối đa 32 ký tự, xếp lạ về Giá giảm");
+            Assert.AreEqual((2, 1, 0, "", MarketCurrency.Ken), MarketMessages.SearchRequest(rig.Sent[4].payload), "chỉ lọc tiền cũng dùng gói 96");
         }
 
         [Test]

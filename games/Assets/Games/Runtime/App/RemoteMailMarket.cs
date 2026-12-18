@@ -65,16 +65,18 @@ namespace Games
         public void Opened(HudState s, int tab, bool first)
         {
             if (first) _market.Open();
-            if (tab == 0) _market.Search(CategoryId(s, s.Market.CategoryIndex), Math.Max(1, s.Market.Page), s.Market.Sort, s.Market.Query);
+            if (tab == 0) _market.Search(CategoryId(s, s.Market.CategoryIndex), Math.Max(1, s.Market.Page), s.Market.Sort, s.Market.Query,
+                s.Market.CurrencyFilter);
             else if (tab == 2) _market.RequestPage(MarketMessages.Mine, Math.Max(1, s.Market.SellingPage));
         }
 
-        /// <summary>Trang của tab Mua theo từ khoá, cách xếp đang chọn (<see cref="MarketState.Query"/>, <see cref="MarketState.Sort"/>):
+        /// <summary>Trang của tab Mua theo từ khoá, cách xếp, loại tiền đang chọn (<see cref="MarketState.Query"/>, <see cref="MarketState.Sort"/>,
+        /// <see cref="MarketState.CurrencyFilter"/>):
         /// MarketSearch 96 khi có lọc hay xếp, không thì MarketPage 91 như cũ.</summary>
         public string Page(HudState s, int category, int page)
         {
             s.Market.CategoryIndex = category; // chip sáng ngay, trang tới sau
-            return Sent(_market.Search(CategoryId(s, category), page, s.Market.Sort, s.Market.Query));
+            return Sent(_market.Search(CategoryId(s, category), page, s.Market.Sort, s.Market.Query, s.Market.CurrencyFilter));
         }
 
         public string SellingPage(HudState s, int page) => Sent(_market.RequestPage(MarketMessages.Mine, page));

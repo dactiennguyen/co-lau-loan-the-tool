@@ -96,7 +96,7 @@ impl MarketStore for MemoryStore {
                 MINE => l.seller_id == viewer,
                 c => l.category == c && !l.expired(now),
             })
-            .filter(|l| filter.keeps(l.item.item_id))
+            .filter(|l| filter.keeps(l))
             .collect();
         sort_listings(&mut all, filter.sort);
         let (pages, page, skip) = Page::bounds(all.len(), page);
@@ -295,7 +295,7 @@ mod tests {
 
         let odd = Filter {
             items: Some(vec![3]),
-            sort: Sort::Newest,
+            ..Default::default()
         };
         let p1 = page(1, &odd);
         assert_eq!((p1.pages, p1.rows.len()), (1, 13), "13 món lẻ: 1 trang");
@@ -304,6 +304,7 @@ mod tests {
         let none = Filter {
             items: Some(vec![]),
             sort: Sort::PriceUp,
+            ..Default::default()
         };
         let p = page(3, &none);
         assert_eq!((p.pages, p.page, p.rows.len()), (1, 1, 0));
@@ -314,6 +315,7 @@ mod tests {
             &Filter {
                 items: Some(vec![3]),
                 sort: Sort::PriceUp,
+                ..Default::default()
             },
         );
         let ids: Vec<u64> = up.rows.iter().map(|l| l.id).collect();
@@ -323,6 +325,7 @@ mod tests {
             &Filter {
                 items: Some(vec![3]),
                 sort: Sort::PriceDown,
+                ..Default::default()
             },
         );
         let ids: Vec<u64> = down.rows.iter().map(|l| l.id).collect();
@@ -332,19 +335,71 @@ mod tests {
         let p2 = page(
             2,
             &Filter {
-                items: None,
                 sort: Sort::PriceUp,
+                ..Default::default()
             },
         );
         assert_eq!((p2.page, p2.rows.len()), (2, 5));
         let p1 = page(
             1,
             &Filter {
-                items: None,
                 sort: Sort::PriceUp,
+                ..Default::default()
             },
         );
         let unit = |l: &Listing| unit_price(l.price, l.item.qty);
         assert!(unit(p1.rows.last().unwrap()) <= unit(&p2.rows[0]));
+    }
+
+    #[test]
+    fn currency_filter_counts_pages_after_filtering() {
+        let store = MemoryStore::default();
+        {
+            let mut m = store.market.lock().unwrap();
+            // 1..=45: mã chia hết cho 3 bán bằng Ken (15 tin), còn lại Xu (30 tin).
+            for id in 1..=45u64 {
+                m.open.push(Listing {
+                    id,
+                    seller_id: 9,
+                    item: MailItem {
+                        item_id: if id % 2 == 1 { 3 } else { 6 },
+                        qty: 1,
+                        ..Default::default()
+                    },
+                    price: id,
+                    currency: if id % 3 == 0 {
+                        Currency::Luong
+                    } else {
+                        Currency::Xu
+                    },
+                    expires_at: u64::MAX,
+                    ..Default::default()
+                });
+            }
+        }
+        let page =
+            |page, filter: Filter| now_or_never(store.market_page(0, 1, page, &filter, 0)).unwrap();
+        let only = |c| Filter {
+            currency: Some(c),
+            ..Default::default()
+        };
+        let ken = page(1, only(Currency::Luong));
+        assert_eq!((ken.pages, ken.rows.len(), ken.rows[0].id), (1, 15, 45));
+        assert!(ken.rows.iter().all(|l| l.currency == Currency::Luong));
+        let xu = page(2, only(Currency::Xu));
+        assert_eq!((xu.pages, xu.page, xu.rows.len()), (2, 2, 10));
+        assert!(xu.rows.iter().all(|l| l.currency == Currency::Xu));
+
+        // Cùng lúc lọc tên và xếp theo giá.
+        let both = page(
+            1,
+            Filter {
+                items: Some(vec![3]),
+                currency: Some(Currency::Luong),
+                sort: Sort::PriceUp,
+            },
+        );
+        let ids: Vec<u64> = both.rows.iter().map(|l| l.id).collect();
+        assert_eq!(ids, [3, 9, 15, 21, 27, 33, 39, 45]);
     }
 }

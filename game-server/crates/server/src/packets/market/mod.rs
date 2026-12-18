@@ -94,6 +94,19 @@ pub mod client {
             .into_bytes()
     }
 
+    /// MarketSearch 96 kèm byte lọc tiền ở cuối (18/12): 0 chỉ tin Xu, 2 chỉ tin Ken.
+    pub fn market_search_in(
+        category: u8,
+        page: u16,
+        sort: u8,
+        name: &str,
+        currency: u8,
+    ) -> Vec<u8> {
+        let mut body = market_search_of(category, page, sort, name);
+        body.push(currency);
+        body
+    }
+
     /// `currency`: 0 Xu, 2 Ken (giao thức 17).
     pub fn market_sell(slot: u8, qty: u16, price: u64, currency: u8) -> Vec<u8> {
         Writer::new()

@@ -14,7 +14,7 @@ namespace Games.Tests
             "c2s MailList", "c2s MailOpen", "c2s MailClaim", "c2s MailClaimAll", "c2s MailDelete", "c2s MailDeleteSpent", "c2s MailSend",
             "c2s MailSentList", "s2c MailList", "s2c MailContent", "s2c MailClaimed", "s2c MailNew", "s2c MailDeleted(no)", "s2c MailUnread",
             "s2c MailSendResult", "s2c MailSendResult(error)", "s2c MailSentList",
-            "c2s MarketOpen", "c2s MarketPage", "c2s MarketSearch", "c2s MarketSell", "c2s MarketBuy", "c2s MarketCancel", "c2s MarketExtend",
+            "c2s MarketOpen", "c2s MarketPage", "c2s MarketSearch", "c2s MarketSearch(ken)", "c2s MarketSell", "c2s MarketBuy", "c2s MarketCancel", "c2s MarketExtend",
             "s2c MarketInfo", "s2c MarketPage", "s2c MarketPage(mine)", "s2c MarketListed", "s2c MarketBought", "s2c MarketCancelled",
         };
 
@@ -105,7 +105,10 @@ namespace Games.Tests
             Assert.AreEqual((0, 2), MarketMessages.PageRequest(page));
             byte[] search = V("c2s MarketSearch", Opcodes.C2S.MarketSearch).Bytes;
             Same(search, MarketMessages.Search(0, 2, MarketMessages.SortPriceUp, "kiếm gỗ"), "MarketSearch gửi");
-            Assert.AreEqual((0, 2, 1, "kiếm gỗ"), MarketMessages.SearchRequest(search));
+            Assert.AreEqual((0, 2, 1, "kiếm gỗ", MarketCurrency.Any), MarketMessages.SearchRequest(search));
+            byte[] ken = V("c2s MarketSearch(ken)", Opcodes.C2S.MarketSearch).Bytes;
+            Same(ken, MarketMessages.Search(0, 2, MarketMessages.SortPriceUp, "kiếm gỗ", MarketCurrency.Ken), "MarketSearch chỉ tin Ken");
+            Assert.AreEqual((0, 2, 1, "kiếm gỗ", MarketCurrency.Ken), MarketMessages.SearchRequest(ken));
             byte[] sell = V("c2s MarketSell", Opcodes.C2S.MarketSell).Bytes;
             Same(sell, MarketMessages.Sell(4, 3, 240_000, MarketCurrency.Ken), "MarketSell bằng Ken (giao thức 17)");
             Assert.AreEqual((4, 3, 240_000ul, MarketCurrency.Ken), MarketMessages.Sell(sell));

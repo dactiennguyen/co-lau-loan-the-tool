@@ -90,7 +90,7 @@ namespace Games.UI.Screens
         /// <summary>Bố cục Chợ trời theo hướng màn hình (ngang: số cũ; dọc: <see cref="MarketSpec.Portrait"/>).</summary>
         struct MarketGeo
         {
-            public Rect Box, Chips, Number, Prev, Next, Refresh, Bag, SearchField, SearchFind, SearchSort;
+            public Rect Box, Chips, Number, Prev, Next, Refresh, Bag, SearchField, SearchFind, SearchCurrency, SearchSort;
             public float W, BuyTop, BuyH, SellingH, LeftX, RightX, CardW, Shift, GridW, GridH;
             public float MoneyX, MoneyStep, MoneyY, MoneyW, MoneyH;
             public float[] MoneyXs;
@@ -111,7 +111,7 @@ namespace Games.UI.Screens
                 MoneyY = MarketSpec.Money.Y, MoneyW = MarketSpec.Money.W, MoneyH = MarketSpec.Money.H, Columns = MarketSpec.List.Columns,
                 LeftX = MarketSpec.List.LeftX, RightX = MarketSpec.List.RightX, CardW = MarketSpec.List.CardW, Bag = MarketSpec.Sell.Bag,
                 GridW = MarketSpec.Sell.GridW, GridH = MarketSpec.Sell.GridH, Cols = MarketSpec.Sell.Cols, SearchField = MarketSpec.Search.Field,
-                SearchFind = MarketSpec.Search.Find, SearchSort = MarketSpec.Search.Sort,
+                SearchFind = MarketSpec.Search.Find, SearchCurrency = MarketSpec.Search.Currency, SearchSort = MarketSpec.Search.Sort,
             };
             if (!StageMode.Portrait) return g;
             (int sw, int sh) = StageSize.Current();
@@ -142,6 +142,7 @@ namespace Games.UI.Screens
             g.Cols = MkPortrait.Cols;
             g.SearchField = MkPortrait.SearchField;
             g.SearchFind = MkPortrait.SearchFind;
+            g.SearchCurrency = MkPortrait.SearchCurrency;
             g.SearchSort = MkPortrait.SearchSort;
             return g;
         }
@@ -189,20 +190,20 @@ namespace Games.UI.Screens
                     MarketSpec.Chips.Step, k => MarketAct(Hud.Market.Page(s, k, 1)));
             }
             MarketSearchRow(page, s);
-            bool filtered = s.Market.Query.Trim().Length > 0;
-            MarketList(page, s.Market.Items, _marketGeo.BuyTop, _marketGeo.BuyH, filtered ? MailMarketText.NoMatch : L.T("market.list.empty"));
+            MarketList(page, s.Market.Items, _marketGeo.BuyTop, _marketGeo.BuyH, s.Market.Filtered ? MailMarketText.NoMatch : L.T("market.list.empty"));
             PageRow(page, s, false);
         }
 
-        /// <summary>Ô tìm theo tên, nút "Tìm" và nút xếp xoay vòng Mới nhất → Giá tăng → Giá giảm (giá mỗi cái) của tab Mua. Game gốc
-        /// không có (yêu cầu người dùng 03/12; docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc). Cả hai nút xin lại trang 1 của mục đang
-        /// chọn; luật lọc, xếp ở server (game-server/docs/rules/market.md#tìm-và-xếp).</summary>
+        /// <summary>Ô tìm theo tên, nút "Tìm", nút lọc tiền xoay vòng Xu + Ken → Chỉ Xu → Chỉ Ken (chủ game bảo 18/12) và nút xếp xoay
+        /// vòng Mới nhất → Giá tăng → Giá giảm (giá mỗi cái) của tab Mua. Game gốc không có (yêu cầu người dùng 03/12;
+        /// docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc). Cả ba nút xin lại trang 1 của mục đang chọn; luật lọc, xếp ở server
+        /// (game-server/docs/rules/market.md#tìm-và-xếp).</summary>
         void MarketSearchRow(RectTransform page, HudState s)
         {
             Rect fr = _marketGeo.SearchField;
             InputField query = Field(page, "SearchField", MailMarketText.SearchHint, Games.Core.Market.MarketMessages.QueryMax, fr.x, fr.y, fr.width, fr.height);
             query.text = s.Market.Draft ?? "";
-            query.onValueChanged.AddListener(t => s.Market.Draft = t ?? ""); // chỉ Tìm, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
+            query.onValueChanged.AddListener(t => s.Market.Draft = t ?? ""); // chỉ Tìm, nút lọc tiền, nút xếp mới áp từ khoá: trang, mục, Làm mới giữ lọc đã áp
             void Go() => MarketAct(Hud.Market.Page(s, s.Market.CategoryIndex, 1));
             Rect b = _marketGeo.SearchFind;
             Button find = SkinBtn(page, MailMarketText.SearchButton, HudFrameSpec.Button.Blue, b.x, b.y, b.width, b.height, () =>
@@ -212,6 +213,15 @@ namespace Games.UI.Screens
             }, MarketSpec.Search.ButtonSize);
             find.gameObject.name = "SearchFind";
             UiKit.EnterSubmits(query, find);
+            Rect c = _marketGeo.SearchCurrency;
+            int currency = s.Market.CurrencyFilter;
+            SkinBtn(page, MailMarketText.CurrencyFilter(currency), MarketCurrency.Valid(currency) ? HudFrameSpec.Button.Yellow : HudFrameSpec.Button.Gray,
+                c.x, c.y, c.width, c.height, () =>
+                {
+                    s.Market.Query = s.Market.Draft = query.text ?? "";
+                    s.Market.CurrencyFilter = MailMarketText.NextCurrencyFilter(currency);
+                    Go();
+                }, MarketSpec.Search.ButtonSize).gameObject.name = "SearchCurrency";
             Rect o = _marketGeo.SearchSort;
             int sort = Mathf.Clamp(s.Market.Sort, 0, MailMarketText.SortLabels.Count - 1);
             SkinBtn(page, MailMarketText.SortLabels[sort], sort == 0 ? HudFrameSpec.Button.Gray : HudFrameSpec.Button.Yellow, o.x, o.y, o.width, o.height, () =>

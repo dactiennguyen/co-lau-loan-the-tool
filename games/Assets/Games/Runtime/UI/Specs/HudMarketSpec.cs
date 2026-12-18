@@ -31,14 +31,15 @@ namespace Games.UI.Specs
             public const float ChipW = 120, Step = 122;
         }
 
-        // Ô tìm theo tên và nút xếp theo giá ở phần trống bên phải hàng tab, chỉ ở tab Mua. Game gốc không có (yêu cầu người dùng
-        // 03/12): vị trí, cỡ là đề xuất của project, cùng hàng (TabY, TabH) với tab; nút xếp chạm mép phải của danh sách (20 + 854).
+        // Ô tìm theo tên, nút lọc tiền (18/12) và nút xếp theo giá ở phần trống bên phải hàng tab, chỉ ở tab Mua. Game gốc không có
+        // (yêu cầu người dùng 03/12): vị trí, cỡ là đề xuất của project, cùng hàng (TabY, TabH) với tab; nút xếp chạm mép phải của danh sách (20 + 854).
         // docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc
         public static class Search
         {
-            public static readonly Rect Field = new Rect(476, TabY, 200, TabH);
-            public static readonly Rect Find = new Rect(682, TabY, 66, TabH);
-            public static readonly Rect Sort = new Rect(754, TabY, 120, TabH);
+            public static readonly Rect Field = new Rect(390, TabY, 196, TabH);
+            public static readonly Rect Find = new Rect(592, TabY, 66, TabH);
+            public static readonly Rect Currency = new Rect(664, TabY, 96, TabH);
+            public static readonly Rect Sort = new Rect(766, TabY, 108, TabH);
             public const float ButtonSize = 15;
         }
 
@@ -149,11 +150,12 @@ namespace Games.UI.Specs
             public const float GridW = ContentW - 28, GridH = StackH - 26 - 28;
             public const int Cols = (int)((GridW - 2 * Sell.GridPad + Sell.CellGap) / Sell.Step);
 
-            // Ô tìm, nút Tìm, nút xếp (của project, game gốc không có): hàng tab dọc không còn chỗ, nên đặt một hàng ngay trên danh sách
+            // Ô tìm, nút Tìm, nút lọc tiền, nút xếp (của project, game gốc không có): hàng tab dọc không còn chỗ, nên đặt một hàng ngay trên danh sách
             // Mua (danh sách lùi xuống 36). Đề xuất của project.
-            public static readonly Rect SearchField = new Rect(20, BuyTop, 254, TabH);
-            public static readonly Rect SearchFind = new Rect(280, BuyTop, 66, TabH);
-            public static readonly Rect SearchSort = new Rect(352, BuyTop, 128, TabH);
+            public static readonly Rect SearchField = new Rect(20, BuyTop, 184, TabH);
+            public static readonly Rect SearchFind = new Rect(210, BuyTop, 60, TabH);
+            public static readonly Rect SearchCurrency = new Rect(276, BuyTop, 96, TabH);
+            public static readonly Rect SearchSort = new Rect(378, BuyTop, 102, TabH);
             public const float SearchRow = TabH + 4;
         }
 

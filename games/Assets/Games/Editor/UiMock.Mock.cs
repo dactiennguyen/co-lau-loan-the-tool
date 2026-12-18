@@ -19,7 +19,7 @@ namespace Games.EditorTools
             "mock-ask-bind", "mock-ask-open", "mock-ask-drop", "mock-ask-repair", "mock-open-many",
             "mock-self-stats", "mock-quests", "mock-titles", "mock-market", "mock-welfare", "mock-ranking", "mock-notice", "mock-notice-2", "mock-notice-long", "mock-friends-delete", "mock-toast", "mock-toast3", "mock-toast-tall", "mock-toast-repeat",
             "mock-market-sell", "mock-market-sell-empty", "mock-market-sell-info", "mock-market-raoban", "mock-market-raoban-one", "mock-self-add", "mock-mail-many", "mock-mail-sent", "mock-mail-send", "mock-mail-send-quantity", "mock-mail-send-empty",
-            "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search",
+            "mock-self-focus", "mock-self-focus-worn", "mock-market-detail", "mock-market-detail-mine", "mock-market-search", "mock-market-ken-only",
             "mock-market-raoban-ken", "mock-market-detail-ken", "mock-market-buy-ken", "mock-market-selling",
             "mock-whisper", "mock-self-plus20", "mock-self-plus20-scroll", "mock-self-costume", "mock-self-costume-ninja", "mock-self-costume-samurai", "mock-item-costume", "mock-item-costume-ended", "mock-item-costume-new", "mock-item-costume-chest",
         };
@@ -326,6 +326,14 @@ namespace Games.EditorTools
                     ClickDeep(root, "SearchSort");
                     break;
                 }
+                case "mock-market-ken-only":
+                    // Nút lọc tiền bấm hai lần: Chỉ Xu rồi Chỉ Ken.
+                    hud.Open("market");
+                    await Task.Delay(100);
+                    ClickDeep(root, "SearchCurrency");
+                    await Task.Delay(100);
+                    ClickDeep(root, "SearchCurrency");
+                    break;
                 case "mock-market-buy-ken":
                     // Hỏi lại trước khi mua tin Ken: "Mua … với giá 350 Ken?" (món thứ 3 của chợ giả là tin Ken).
                     hud.Open("market");

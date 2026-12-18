@@ -64,6 +64,10 @@ namespace Games.UI.Screens
         public string Draft = "";
         /// <summary>Cách xếp của tab Mua: 0 Mới nhất, 1 Giá tăng, 2 Giá giảm (giá mỗi cái; như MarketMessages.Sort*).</summary>
         public int Sort;
+        /// <summary>Lọc theo tiền của tab Mua: <see cref="Games.Core.Market.MarketCurrency.Any"/> (không lọc), Xu hay Ken.</summary>
+        public int CurrencyFilter = Games.Core.Market.MarketCurrency.Any;
+        /// <summary>Tab Mua đang lọc theo tên hay theo tiền (danh sách rỗng thì báo "không khớp").</summary>
+        public bool Filtered => Query.Trim().Length > 0 || Games.Core.Market.MarketCurrency.Valid(CurrencyFilter);
         /// <summary>Offline: toàn bộ món giả của tab Mua trước khi lọc, xếp (null khi chưa tìm lần nào hay ở chế độ Online).</summary>
         public List<MarketItem> OfflineAll;
         /// <summary>Offline: số trang của danh sách giả lúc chưa lọc (để bỏ lọc thì trả lại).</summary>

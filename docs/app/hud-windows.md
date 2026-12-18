@@ -1509,6 +1509,8 @@ Bản làm lại: server chưa gửi `s2c/1271`; link viết sẵn trong `HudSta
 
 ### Bảo Các: cửa sổ "Chợ trời"
 
+Remake (khác game gốc, chủ game bảo 18/12): mục trong Menu ghi **"Chợ trời"** như tên cửa sổ, không còn chữ "Bảo Các".
+
 Menu id 17 mở "Chợ trời" `com.g.e.sqdi` (lớp 1104, rộng `f2913a` 560) [Đo ảnh p04, Đo-bin].
 
 | Phần | Giá trị | Nguồn |
@@ -1547,14 +1549,15 @@ Remake (vị trí, cỡ, chữ là của project, chỉ ở tab Mua, phần tr�
 
 | Phần | Vị trí (đơn vị stage, gốc trên trái khung) | Ghi chú |
 |---|---|---|
-| Ô tìm `SearchField` | (476; 46) 200 × 32 | ô nhập chung của HUD (`ui/x1/input_bg`, chữ 16), gợi ý "Tên vật phẩm", tối đa 32 ký tự |
-| Nút "Tìm" `SearchFind` | (682; 46) 66 × 32 | `btn_blue`, chữ trắng đậm viền 15; xin trang 1 của mục đang chọn |
-| Nút xếp `SearchSort` | (754; 46) 120 × 32 | xoay vòng "Mới nhất" (`btn_gray`) → "Giá tăng" → "Giá giảm" (`btn_yellow`); mép phải 874 trùng danh sách |
+| Ô tìm `SearchField` | (390; 46) 196 × 32 | ô nhập chung của HUD (`ui/x1/input_bg`, chữ 16), gợi ý "Tên vật phẩm", tối đa 32 ký tự |
+| Nút "Tìm" `SearchFind` | (592; 46) 66 × 32 | `btn_blue`, chữ trắng đậm viền 15; xin trang 1 của mục đang chọn |
+| Nút lọc tiền `SearchCurrency` (18/12) | (664; 46) 96 × 32 | xoay vòng "Xu + Ken" (`btn_gray`, không lọc) → "Chỉ Xu" → "Chỉ Ken" (`btn_yellow`); server lọc nên số trang đúng theo loại tiền |
+| Nút xếp `SearchSort` | (766; 46) 108 × 32 | xoay vòng "Mới nhất" (`btn_gray`) → "Giá tăng" → "Giá giảm" (`btn_yellow`); mép phải 874 trùng danh sách |
 
-Cùng hàng (y 46, cao 32) với tab; tab Đang bán hết ở x 381, hàng mục bắt đầu ở y 85, nên không chồng. Có từ khoá mà không món nào
-khớp thì danh sách hiện "Không có vật phẩm nào khớp.". Từ khoá và cách xếp giữ trong `HudState.Market.Query`, `MarketSort` (khi cửa
+Cùng hàng (y 46, cao 32) với tab; tab Đang bán hết ở x 381, hàng mục bắt đầu ở y 85, nên không chồng. Có từ khoá hay lọc tiền mà không món nào
+khớp thì danh sách hiện "Không có vật phẩm nào khớp.". Từ khoá và cách xếp giữ trong `MarketState.Query`, `CurrencyFilter`, `Sort` (khi cửa
 sổ vẽ lại vì gói server); mũi tên trang và "Làm mới" giữ lọc, xếp đang chọn. Online: `RemoteMarket.Search` gửi MarketSearch 96 khi có
-từ khoá hay xếp khác "Mới nhất", còn lại gửi MarketPage 91 như cũ. Offline: `OfflineMailMarket.Search` lọc, xếp trên danh sách giả
+từ khoá, lọc tiền hay xếp khác "Mới nhất", còn lại gửi MarketPage 91 như cũ. Offline: `OfflineMailMarket.Search` lọc, xếp trên danh sách giả
 cùng luật (bỏ dấu, giá mỗi cái).
 
 ### BXH: "Bảng xếp hạng"

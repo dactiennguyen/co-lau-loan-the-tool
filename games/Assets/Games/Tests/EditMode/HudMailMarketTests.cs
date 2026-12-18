@@ -254,11 +254,49 @@ namespace Games.Tests
             rig.Source.Opened(s, 0, false);
             s.Market.Sort = MarketMessages.SortNewest;
             Assert.AreEqual("", rig.Source.Page(s, 1, 2));
-            CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketPage },
+            s.Market.CurrencyFilter = MarketCurrency.Xu;
+            Assert.AreEqual("", rig.Source.Page(s, 1, 2));
+            rig.Source.Opened(s, 0, false);
+            CollectionAssert.AreEqual(new[] { Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketPage, Opcodes.C2S.MarketSearch, Opcodes.C2S.MarketSearch },
                 rig.Sent.Select(x => x.op).ToArray(), "không lọc, không xếp: gói cũ");
-            Assert.AreEqual((8, 1, 0, "bình"), MarketMessages.SearchRequest(rig.Sent[0].payload));
-            Assert.AreEqual((8, 1, 2, ""), MarketMessages.SearchRequest(rig.Sent[1].payload));
+            Assert.AreEqual((8, 1, 0, "bình", MarketCurrency.Any), MarketMessages.SearchRequest(rig.Sent[0].payload));
+            Assert.AreEqual((8, 1, 2, "", MarketCurrency.Any), MarketMessages.SearchRequest(rig.Sent[1].payload));
             Assert.AreEqual((8, 2), MarketMessages.PageRequest(rig.Sent[2].payload));
+            Assert.AreEqual((8, 2, 0, "", MarketCurrency.Xu), MarketMessages.SearchRequest(rig.Sent[3].payload));
+            Assert.AreEqual(MarketCurrency.Xu, MarketMessages.SearchRequest(rig.Sent[4].payload).currency, "mở lại tab Mua giữ lọc tiền");
+        }
+
+        /// <summary>Lọc tiền trên danh sách giả như server, đi cùng tên và cách xếp; bỏ lọc thì món cũ hiện lại.</summary>
+        [Test]
+        public void Offline_currency_filter_keeps_only_that_money()
+        {
+            var s = new HudState();
+            MarketState.MarketItem Sale(string name, int price, int currency) =>
+                new MarketState.MarketItem { Name = name, Price = price, Quantity = 1, Currency = currency };
+            MarketState.MarketItem ken900 = Sale("Kiếm gỗ", 900, MarketCurrency.Ken), xu = Sale("Kiếm sắt", 30_000, MarketCurrency.Xu),
+                ken5 = Sale("Bình máu", 5, MarketCurrency.Ken);
+            s.Market.Items.AddRange(new[] { ken900, xu, ken5 });
+            s.Market.Pages = 3;
+            var off = new OfflineMailMarket();
+            s.Market.CurrencyFilter = MarketCurrency.Ken;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { ken900, ken5 }, s.Market.Items);
+            Assert.AreEqual(1, s.Market.Pages, "số trang theo số món khớp");
+            s.Market.Sort = MarketMessages.SortPriceUp;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { ken5, ken900 }, s.Market.Items);
+            s.Market.Query = "kiem";
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { ken900 }, s.Market.Items);
+            s.Market.CurrencyFilter = MarketCurrency.Xu;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { xu }, s.Market.Items);
+            s.Market.Query = "";
+            s.Market.Sort = MarketMessages.SortNewest;
+            s.Market.CurrencyFilter = MarketCurrency.Any;
+            off.Page(s, 0, 1);
+            CollectionAssert.AreEqual(new[] { ken900, xu, ken5 }, s.Market.Items);
+            Assert.AreEqual(3, s.Market.Pages);
         }
 
         [Test]
@@ -401,6 +439,44 @@ namespace Games.Tests
             }
         }
 
+        /// <summary>Nút lọc tiền xoay vòng Xu + Ken → Chỉ Xu → Chỉ Ken và lọc ngay danh sách.</summary>
+        [Test]
+        public void Currency_button_cycles_and_filters()
+        {
+            var canvas = new UnityEngine.GameObject("Canvas", typeof(UnityEngine.Canvas), typeof(UnityEngine.RectTransform));
+            try
+            {
+                var root = new UnityEngine.GameObject("Hud", typeof(UnityEngine.RectTransform));
+                root.transform.SetParent(canvas.transform, false);
+                var hud = new WorldHud((UnityEngine.RectTransform)root.transform, null);
+                HudState s = hud.State;
+                s.Market.Categories.Add(new MarketState.MarketCategory { Id = 0, Name = "Vũ Khí" });
+                s.Market.Items.Add(new MarketState.MarketItem { Name = "Kiếm gỗ", Price = 30_000, Quantity = 1, Currency = MarketCurrency.Xu });
+                s.Market.Items.Add(new MarketState.MarketItem { Name = "Kiếm sắt", Price = 5, Quantity = 1, Currency = MarketCurrency.Ken });
+                foreach ((string label, int filter, string[] shown) in new[]
+                         {
+                             ("Xu + Ken", MarketCurrency.Any, new[] { "Kiếm gỗ", "Kiếm sắt" }), ("Chỉ Xu", MarketCurrency.Xu, new[] { "Kiếm gỗ" }),
+                             ("Chỉ Ken", MarketCurrency.Ken, new[] { "Kiếm sắt" }), ("Xu + Ken", MarketCurrency.Any, new[] { "Kiếm gỗ", "Kiếm sắt" }),
+                         })
+                {
+                    UnityEngine.TestTools.LogAssert.ignoreFailingMessages = true; // vẽ lại bằng Object.Destroy báo lỗi trong EditMode
+                    foreach (UnityEngine.Transform old in root.GetComponentsInChildren<UnityEngine.Transform>(true).Where(t => t != null && t.name == "Market").ToArray())
+                        UnityEngine.Object.DestroyImmediate(old.gameObject);
+                    Assert.IsTrue(hud.Open("market"));
+                    UnityEngine.Transform button = Find(root.transform, "SearchCurrency");
+                    Assert.AreEqual(filter, s.Market.CurrencyFilter);
+                    Assert.AreEqual(label, button.GetComponentInChildren<UnityEngine.UI.Text>().text);
+                    CollectionAssert.AreEqual(shown, s.Market.Items.Select(i => i.Name).ToArray());
+                    button.GetComponent<UnityEngine.UI.Button>().onClick.Invoke();
+                }
+            }
+            finally
+            {
+                UnityEngine.TestTools.LogAssert.ignoreFailingMessages = false;
+                UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
         static UnityEngine.Transform Find(UnityEngine.Transform t, string name)
         {
             if (t.name == name) return t;
@@ -419,9 +495,15 @@ namespace Games.Tests
             var sort = Games.UI.Specs.HudMarketSpec.Search.Sort;
             Assert.Less(tabsEnd, field.x, "không chồng tab Đang bán");
             Assert.LessOrEqual(field.xMax, find.x);
-            Assert.LessOrEqual(find.xMax, sort.x);
+            var currency = Games.UI.Specs.HudMarketSpec.Search.Currency;
+            Assert.LessOrEqual(find.xMax, currency.x);
+            Assert.LessOrEqual(currency.xMax, sort.x);
             Assert.AreEqual(Games.UI.Specs.HudMarketSpec.List.X + Games.UI.Specs.HudMarketSpec.List.W, sort.xMax, "mép phải trùng danh sách");
             Assert.LessOrEqual(field.yMax, Games.UI.Specs.HudMarketSpec.Chips.Row.y, "trên hàng mục");
+            Assert.LessOrEqual(Games.UI.Specs.HudMarketSpec.Portrait.SearchField.xMax, Games.UI.Specs.HudMarketSpec.Portrait.SearchFind.x);
+            Assert.LessOrEqual(Games.UI.Specs.HudMarketSpec.Portrait.SearchFind.xMax, Games.UI.Specs.HudMarketSpec.Portrait.SearchCurrency.x);
+            Assert.LessOrEqual(Games.UI.Specs.HudMarketSpec.Portrait.SearchCurrency.xMax, Games.UI.Specs.HudMarketSpec.Portrait.SearchSort.x);
+            Assert.AreEqual(20 + Games.UI.Specs.HudMarketSpec.Portrait.ContentW, Games.UI.Specs.HudMarketSpec.Portrait.SearchSort.xMax, "dọc: mép phải trùng nội dung");
         }
 
         static HudState OfflineState()

@@ -30,6 +30,9 @@ namespace Games.Core.Market
     {
         public const int Xu = 0, Ken = 2;
 
+        /// <summary>Bộ lọc tiền của tab Mua: không lọc, xem cả tin Xu lẫn tin Ken (mã trên máy, không gửi lên server).</summary>
+        public const int Any = -1;
+
         /// <summary>Mã rao bán được (Xu, Ken).</summary>
         public static bool Valid(int currency) => currency == Xu || currency == Ken;
 
@@ -105,15 +108,18 @@ namespace Games.Core.Market
         /// <summary>Số món một trang chợ (PAGE_SIZE của server).</summary>
         public const int PageSize = 20;
 
-        /// <summary>MarketSearch 96 (C2S, game gốc không có; yêu cầu người dùng 03/12): <c>u8 mục, u16 trang (từ 1), u8 xếp, str tên</c>.
-        /// Server trả MarketPage 91 như gói xin trang.</summary>
-        public static byte[] Search(int category, int page, int sort, string name) =>
-            new PacketWriter().U8(category).U16(page).U8(sort).Str(name ?? "").ToArray();
+        /// <summary>MarketSearch 96 (C2S, game gốc không có; yêu cầu người dùng 03/12): <c>u8 mục, u16 trang (từ 1), u8 xếp, str tên</c>,
+        /// chọn một loại tiền thì thêm <c>u8 tiền</c> ở cuối (0 Xu, 2 Ken; 18/12). Server trả MarketPage 91 như gói xin trang.</summary>
+        public static byte[] Search(int category, int page, int sort, string name, int currency = MarketCurrency.Any)
+        {
+            PacketWriter w = new PacketWriter().U8(category).U16(page).U8(sort).Str(name ?? "");
+            return (MarketCurrency.Valid(currency) ? w.U8(currency) : w).ToArray();
+        }
 
-        public static (int category, int page, int sort, string name) SearchRequest(byte[] payload)
+        public static (int category, int page, int sort, string name, int currency) SearchRequest(byte[] payload)
         {
             var r = new PacketReader(payload);
-            var v = (r.U8(), r.U16(), r.U8(), r.Str());
+            var v = (r.U8(), r.U16(), r.U8(), r.Str(), r.Remaining > 0 ? r.U8() : MarketCurrency.Any);
             r.End();
             return v;
         }

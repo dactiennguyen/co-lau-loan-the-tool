@@ -133,6 +133,10 @@ impl MarketStore for PgStore {
             if items.is_some() {
                 filter += &format!(" AND item_id = ANY(${})", if mine { 2 } else { 3 });
             }
+            // Mã tiền là số của enum, không phải chữ người chơi gửi: ghép thẳng được.
+            if let Some(c) = search.currency {
+                filter += &format!(" AND currency = {}", c as i16);
+            }
             // Tin Xu trước rồi tin Ken, trong mỗi loại giá mỗi cái làm tròn xuống trên bigint, bằng nhau thì mới trước
             // (như `market::sort_listings`).
             let order = match search.sort {

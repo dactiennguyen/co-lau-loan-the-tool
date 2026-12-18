@@ -78,8 +78,8 @@ Test: `market::tests::ken_listings_use_their_own_range_fee_and_purse`, `price_so
 `c2s/1192` (`com.mh.sqnh.n(int,int)` 0x166b790 bản 1.1.2: `u8` luôn 0, `i32` mục, `i32` trang; bản 1.2.0 `sqnj.n157` giống hệt) không
 có chuỗi tìm hay trường xếp, cửa sổ `com.g.e.sqdi` không có ô nhập nào (REA đủ ở [hud-windows.md](../../../docs/app/hud-windows.md#tìm-và-xếp-khác-game-gốc)).
 
-Gói: C2S **MarketSearch 96** `u8 mục (0–8; 255 Đang bán), u16 trang (từ 1), u8 xếp, str tên`; server trả MarketPage 91, bố cục
-giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trước); client chỉ gửi 96 khi có từ khoá hay xếp khác 0. Luật thuần ở
+Gói: C2S **MarketSearch 96** `u8 mục (0–8; 255 Đang bán), u16 trang (từ 1), u8 xếp, str tên[, u8 tiền]`; server trả MarketPage 91, bố cục
+giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trước); client chỉ gửi 96 khi có từ khoá, lọc tiền hay xếp khác 0. Luật thuần ở
 `crates/core/src/market/search.rs`.
 
 | Luật | Server |
@@ -87,6 +87,7 @@ giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trư�
 | Phạm vi | lọc trong mục đang chọn (255: Đang bán của mình, cả món vừa hết hạn chưa về thư) |
 | Từ khoá | cắt dấu cách hai đầu; rỗng là không lọc; dài hơn 32 ký tự (`QUERY_MAX`, đếm ký tự Unicode) thì Notice "Từ khoá tìm tối đa 32 ký tự", không trả trang. Ô nhập của client giới hạn 32 |
 | So khớp | chuỗi con trên tên vật phẩm trong catalog (`[[item]] name`), không phân biệt hoa thường và dấu: NFD, bỏ dấu kết hợp, chữ thường, đ/Đ thành d (`market::fold`). "kiem go", "KIẾM GỖ", "kiếm" đều thấy Kiếm gỗ |
+| Lọc tiền (chủ game bảo 18/12) | byte cuối, không bắt buộc: không có là mọi loại tiền (client cũ), 0 chỉ tin Xu, 2 chỉ tin Ken; mã khác: Notice "Chỉ rao bán được bằng Xu hoặc Ken". Đi cùng từ khoá và cách xếp (`Filter.currency`). Giao thức giữ 17: **server lên trước, bản Game sau** (server cũ coi byte thừa là gói sai và đóng kết nối) |
 | Cách lọc | handler tính danh sách mã vật phẩm khớp (`market::matching_items`) rồi đưa xuống store (`Filter`): Postgres `item_id = ANY($n)`, bộ nhớ lọc trong `Vec`. Không món nào khớp: trang rỗng, 1 trang |
 | Xếp | 0 mới đăng trước (mã giảm dần, như cũ); 1 giá mỗi cái tăng; 2 giá mỗi cái giảm. Xếp theo giá (1, 2): **tin Xu trước rồi tin Ken**, mỗi nhóm theo giá mỗi cái (giá Xu và giá Ken không so với nhau; khoá xếp `(tiền, giá mỗi cái, mã)`, Postgres `ORDER BY currency, price / GREATEST(qty, 1)`); mới đăng trước thì không tách. Giá mỗi cái = giá cả lần đăng ÷ số lượng, làm tròn xuống (`unit_price`); bằng nhau thì mã giảm dần (mới trước). Postgres `price / GREATEST(qty, 1)` trên bigint, bộ nhớ tính y hệt (`sort_listings`). Mã xếp khác 0–2: Notice "Không có cách xếp này" |
 | Trang | vẫn 20 món mỗi trang, `Page::bounds` trên số món **sau** khi lọc (trang ngoài khoảng về trang gần nhất) |
@@ -94,7 +95,8 @@ giữ nguyên. MarketPage 91 cũ không đổi (không lọc, mới đăng trư�
 | Trong trận | xem được như MarketPage |
 
 Test: `market::tests::search_folds_case_and_marks`, `price_sort_uses_the_price_of_one_and_newest_on_ties`,
-`memory::market::tests::search_filters_before_paging_and_sorts_by_price_of_one`, `tests/mail_tcp.rs` `market_search_over_tcp` (cũng
+`memory::market::tests::search_filters_before_paging_and_sorts_by_price_of_one`, `currency_filter_counts_pages_after_filtering`, `tests/mail_tcp.rs`
+`market_search_refuses_extra_bytes`, `market_search_over_tcp` (cũng
 chạy trên PostgreSQL trong `mail_and_market_on_postgres` khi có `TEST_DATABASE_URL`).
 
 ## Cấu hình

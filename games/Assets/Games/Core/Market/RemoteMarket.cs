@@ -89,12 +89,13 @@ namespace Games.Core.Market
             _send(Opcodes.C2S.MarketPage, MarketMessages.Page(category, Math.Max(1, Math.Min(page, ushort.MaxValue))));
 
         /// <summary>Trang của mục, lọc theo tên <paramref name="name"/> và xếp theo <paramref name="sort"/>
-        /// (<see cref="MarketMessages.SortNewest"/>…): MarketSearch 96 khi có từ khoá hay xếp khác mới nhất, còn lại MarketPage 91 như
+        /// (<see cref="MarketMessages.SortNewest"/>…), chỉ tin bán bằng <paramref name="currency"/> (<see cref="MarketCurrency.Any"/>: mọi
+        /// loại tiền): MarketSearch 96 khi có từ khoá, lọc tiền hay xếp khác mới nhất, còn lại MarketPage 91 như
         /// cũ. Game gốc không có tìm, xếp (yêu cầu người dùng 03/12, game-server/docs/rules/market.md#tìm-và-xếp).</summary>
-        public bool Search(int category, int page, int sort, string name)
+        public bool Search(int category, int page, int sort, string name, int currency = MarketCurrency.Any)
         {
             string q = (name ?? "").Trim();
-            if (q.Length == 0 && sort == MarketMessages.SortNewest) return RequestPage(category, page);
+            if (q.Length == 0 && sort == MarketMessages.SortNewest && !MarketCurrency.Valid(currency)) return RequestPage(category, page);
             if (q.Length > MarketMessages.QueryMax)
             {
                 int cut = MarketMessages.QueryMax;
@@ -102,7 +103,7 @@ namespace Games.Core.Market
                 q = q.Substring(0, cut);
             }
             return _send(Opcodes.C2S.MarketSearch,
-                MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q));
+                MarketMessages.Search(category, Math.Max(1, Math.Min(page, ushort.MaxValue)), Math.Max(0, Math.Min(sort, MarketMessages.SortPriceDown)), q, currency));
         }
 
         /// <summary>Đăng bán với giá <paramref name="price"/> bằng <paramref name="currency"/> (<see cref="MarketCurrency.Xu"/> hay

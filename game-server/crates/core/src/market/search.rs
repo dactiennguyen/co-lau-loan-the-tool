@@ -9,6 +9,7 @@ use unicode_normalization::UnicodeNormalization;
 use super::{Listing, MarketError};
 use crate::action::GameError;
 use crate::data::Catalog;
+use crate::wallet::Currency;
 
 /// Số ký tự tối đa của từ khoá (sau khi cắt dấu cách hai đầu); ô nhập của client cũng giới hạn 32.
 pub const QUERY_MAX: usize = 32;
@@ -44,15 +45,20 @@ impl Sort {
 }
 
 /// Lọc và cách xếp một trang. `items: None` là không lọc; `Some(v)` chỉ giữ món có mã trong `v` (rỗng: không món nào).
+/// `currency: None` là mọi loại tiền; `Some(c)` chỉ giữ tin bán bằng `c`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Filter {
     pub items: Option<Vec<u32>>,
+    pub currency: Option<Currency>,
     pub sort: Sort,
 }
 
 impl Filter {
-    pub fn keeps(&self, item_id: u32) -> bool {
-        self.items.as_ref().is_none_or(|v| v.contains(&item_id))
+    pub fn keeps(&self, l: &Listing) -> bool {
+        self.items
+            .as_ref()
+            .is_none_or(|v| v.contains(&l.item.item_id))
+            && self.currency.is_none_or(|c| l.currency == c)
     }
 }
 
