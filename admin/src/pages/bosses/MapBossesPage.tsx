@@ -146,7 +146,7 @@ export function MapBossesPage() {
   const running = useMemo(() => new Map((cfg.info?.value ?? []).map((b) => [b.spawn, b])), [cfg.info])
   // Boss lang thang đang mở bảng Phần quà (tên `roam`).
   const [prizesOf, setPrizesOf] = useState<string | null>(null)
-  const prizeIds = (cfg.draft ?? []).flatMap((b) => (b.prizes ?? []).flatMap((p) => p.picks.map((x) => x.item)))
+  const prizeIds = (cfg.draft ?? []).flatMap((b) => [...(b.prizes ?? []).flatMap((p) => p.picks), ...(b.last_hit ?? [])].map((x) => x.item))
   const names = useItemNames(prizeIds)
   // Áp dụng (hay về mặc định, quay lại bản cũ) xong thì server đã đồng bộ boss: tải lại trạng thái ngay.
   const version = cfg.info?.version
@@ -411,6 +411,18 @@ export function MapBossesPage() {
         else delete x.prizes
       })
     })
+  /** Quà kết liễu, chép cho cả nhóm như phần quà; bỏ hết món thì bỏ khoá. */
+  const setLastHit = (roam: string, fn: (p: NonNullable<MapBossDef['last_hit']>) => void) =>
+    mutate(cfg, (d) => {
+      const g = d.filter((x) => x.roam === roam)
+      if (!g.length) return
+      const next = structuredClone(g[0].last_hit ?? [])
+      fn(next)
+      g.forEach((x) => {
+        if (next.length) x.last_hit = structuredClone(next)
+        else delete x.last_hit
+      })
+    })
   const prizeBoss = prizesOf == null ? undefined : groupOf(prizesOf)[0]
   /** Câu cảnh báo khi các bản đồ của một con đang để số khác nhau (sửa ô gộp là đặt chung cho cả nhóm). */
   const mixed = (b: MapBossDef, pick: (x: MapBossDef) => unknown) =>
@@ -565,7 +577,7 @@ export function MapBossesPage() {
       width: 210,
       onCell: span,
       render: (_, b) => {
-        const warn = mixed(b, (x) => [x.loot_min, x.prizes ?? []])
+        const warn = mixed(b, (x) => [x.loot_min, x.prizes ?? [], x.last_hit ?? []])
         const prizes = b.prizes ?? []
         return (
           <Space orientation="vertical" size={2}>
@@ -580,6 +592,7 @@ export function MapBossesPage() {
               {prizes.length ? `Phần quà: ${prizes.length} loại · ${formatCount(prizeParts(prizes))} phần` : 'Đặt phần quà'}
             </Button>
             {note(warn ?? (prizes.length ? 'mỗi người tối đa một phần' : 'chưa có quà: không ai được gì'), !!warn || !prizes.length)}
+            {!!b.last_hit?.length && note(`kết liễu: ${b.last_hit.length} món bốc một`, false)}
           </Space>
         )
       },
@@ -663,7 +676,15 @@ export function MapBossesPage() {
         size={860}
         destroyOnHidden
       >
-        {prizeBoss && prizesOf != null && <RoamPrizes prizes={prizeBoss.prizes ?? []} names={names} set={(fn) => setPrizes(prizesOf, fn)} />}
+        {prizeBoss && prizesOf != null && (
+          <RoamPrizes
+            prizes={prizeBoss.prizes ?? []}
+            lastHit={prizeBoss.last_hit ?? []}
+            names={names}
+            set={(fn) => setPrizes(prizesOf, fn)}
+            setLastHit={(fn) => setLastHit(prizesOf, fn)}
+          />
+        )}
       </Drawer>
     </Card>
   )

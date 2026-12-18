@@ -541,6 +541,8 @@ export interface MapBossDef {
   loot_min?: number | null;
   /** Boss lang thang chết: các loại phần quà, mỗi người đủ sát thương được tối đa một phần; không có: không ai được gì. */
   prizes?: RoamPrize[];
+  /** Boss lang thang chết: quà kết liễu, người hạ boss (đủ sát thương) được thêm một món; không có: không có quà này. */
+  last_hit?: RoamPick[];
 }
 
 /** Một món có thể ra trong một phần quà của boss lang thang (mã 40–42 là tiền). */

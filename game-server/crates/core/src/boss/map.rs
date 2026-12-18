@@ -54,23 +54,22 @@ pub struct RoamPrize {
     pub picks: Vec<RoamPick>,
 }
 
-impl RoamPrize {
-    fn roll(&self, rng: &mut Rng) -> Option<RoamPick> {
-        let total: u64 = self.picks.iter().map(|p| p.weight as u64).sum();
-        if total == 0 {
-            return None;
-        }
-        let mut at = (rng.next_f64() * total as f64) as u64;
-        self.picks
-            .iter()
-            .find(|p| {
-                let hit = at < p.weight as u64;
-                at -= (p.weight as u64).min(at);
-                hit
-            })
-            .or_else(|| self.picks.iter().rev().find(|p| p.weight > 0))
-            .copied()
+/// Bốc một món trong `picks` theo `weight`; mọi trọng số bằng 0 thì không có món nào.
+fn roll(picks: &[RoamPick], rng: &mut Rng) -> Option<RoamPick> {
+    let total: u64 = picks.iter().map(|p| p.weight as u64).sum();
+    if total == 0 {
+        return None;
     }
+    let mut at = (rng.next_f64() * total as f64) as u64;
+    picks
+        .iter()
+        .find(|p| {
+            let hit = at < p.weight as u64;
+            at -= (p.weight as u64).min(at);
+            hit
+        })
+        .or_else(|| picks.iter().rev().find(|p| p.weight > 0))
+        .copied()
 }
 
 fn one() -> u32 {
@@ -121,6 +120,10 @@ pub struct MapBossDef {
     /// Boss lang thang: sát thương tối thiểu để được chia quà; không khai: [`ROAM_LOOT_MIN`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loot_min: Option<u64>,
+    /// Boss lang thang: quà kết liễu, người hạ boss (đủ `loot_min`) được thêm một món bốc theo `weight`, ngoài phần quà
+    /// chia; trống thì không có (chủ game 18/12).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub last_hit: Vec<RoamPick>,
 }
 
 fn yes() -> bool {
@@ -231,10 +234,11 @@ pub fn map_problems(cat: &Catalog, out: &mut Vec<String>) {
         let roam_only = b.blow_pct.is_some()
             || b.kill_pct.is_some()
             || b.loot_min.is_some()
-            || !b.prizes.is_empty();
+            || !b.prizes.is_empty()
+            || !b.last_hit.is_empty();
         if b.roam.is_none() && roam_only {
             out.push(format!(
-                "{at}: blow_pct, kill_pct, loot_min, prizes chỉ dùng cho boss lang thang (roam)"
+                "{at}: blow_pct, kill_pct, loot_min, prizes, last_hit chỉ dùng cho boss lang thang (roam)"
             ));
         }
         prize_problems(cat, b, &at, out);
@@ -264,24 +268,32 @@ fn prize_problems(cat: &Catalog, b: &MapBossDef, at: &str, out: &mut Vec<String>
         ));
     }
     for (n, p) in b.prizes.iter().enumerate() {
-        let at = format!("{at}: phần quà {}", n + 1);
-        if p.picks.is_empty() || p.picks.len() > REWARD_ITEMS_MAX {
-            out.push(format!("{at}: cần từ 1 tới {REWARD_ITEMS_MAX} món"));
+        pick_problems(cat, &p.picks, &format!("{at}: phần quà {}", n + 1), out);
+    }
+    if !b.last_hit.is_empty() {
+        pick_problems(cat, &b.last_hit, &format!("{at}: quà kết liễu"), out);
+    }
+}
+
+/// Danh sách món của một phần quà (hay quà kết liễu): 1–`REWARD_ITEMS_MAX` món, có món tỉ lệ khác 0, món có thật, số lượng
+/// trong khoảng.
+fn pick_problems(cat: &Catalog, picks: &[RoamPick], at: &str, out: &mut Vec<String>) {
+    if picks.is_empty() || picks.len() > REWARD_ITEMS_MAX {
+        out.push(format!("{at}: cần từ 1 tới {REWARD_ITEMS_MAX} món"));
+    }
+    if picks.iter().all(|k| k.weight == 0) {
+        out.push(format!("{at}: tỉ lệ các món đều bằng 0"));
+    }
+    for k in picks {
+        let max = match Currency::of_item(k.item) {
+            Some(_) => XU_MAX,
+            None => u16::MAX as u64,
+        };
+        if cat.item(k.item).is_none() && Currency::of_item(k.item).is_none() {
+            out.push(format!("{at}: vật phẩm {} không có", k.item));
         }
-        if p.picks.iter().all(|k| k.weight == 0) {
-            out.push(format!("{at}: tỉ lệ các món đều bằng 0"));
-        }
-        for k in &p.picks {
-            let max = match Currency::of_item(k.item) {
-                Some(_) => XU_MAX,
-                None => u16::MAX as u64,
-            };
-            if cat.item(k.item).is_none() && Currency::of_item(k.item).is_none() {
-                out.push(format!("{at}: vật phẩm {} không có", k.item));
-            }
-            if k.qty == 0 || k.qty > max {
-                out.push(format!("{at}: vật phẩm {} số lượng từ 1 tới {max}", k.item));
-            }
+        if k.qty == 0 || k.qty > max {
+            out.push(format!("{at}: vật phẩm {} số lượng từ 1 tới {max}", k.item));
         }
     }
 }
@@ -355,6 +367,8 @@ pub struct RoamLoot {
     pub at: u64,
     /// Người đủ `loot_min`, sát thương nhiều đứng trước (kể cả người không được phần quà nào).
     pub shares: Vec<Share>,
+    /// Quà kết liễu: người hạ boss và món bốc được; `None` khi không đặt quà kết liễu hay người hạ chưa đủ `loot_min`.
+    pub last_hit: Option<(i64, RoamPick)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -726,12 +740,19 @@ impl MapBosses {
                     self.roams.entry(r.clone()).or_default().pending = Some(now + respawn);
                     let damage = dead.map(|i| i.damage).unwrap_or_default();
                     let shares = split(d, &damage, &mut self.rng);
+                    let last_hit = shares
+                        .iter()
+                        .any(|s| s.id == id)
+                        .then(|| roll(&d.last_hit, &mut self.rng))
+                        .flatten()
+                        .map(|p| (id, p));
                     self.loot.push(RoamLoot {
                         spawn,
                         zone,
                         gen,
                         at: now,
                         shares,
+                        last_hit,
                     });
                 }
                 None => boss.pending.push(now + respawn),
@@ -821,22 +842,62 @@ impl RoamLoot {
     ) -> Option<NewMail> {
         let p = share.prize?;
         let key = format!("roam:{}:{}:{}:{}", self.spawn, self.gen, self.at, share.id);
-        let mut m = NewMail::system(sender, title, body).with_key(key);
-        let qty = p.qty;
-        match Currency::of_item(p.item) {
-            Some(Currency::Xu) => m.xu = qty,
-            Some(Currency::XuKhoa) => m.xu_khoa = qty,
-            Some(Currency::Luong) => m.luong = qty,
-            None => {
-                let g = Grant {
-                    locked: p.locked,
-                    ..Grant::new(p.item, p.qty.min(u16::MAX as u64) as u16)
-                };
-                m.items = vec![MailItem::grant(cat, g)];
-            }
-        }
-        Some(m)
+        Some(pick_mail(cat, p, key, sender, title, body))
     }
+
+    /// Tiêu đề và nội dung thư quà kết liễu (như thư kết liễu Bạch Hổ).
+    pub fn last_hit_texts(&self, boss: &str) -> (BossText, BossText) {
+        let d = Date::from_days(((self.at + VN_MS) / DAY_MS) as i64);
+        (
+            BossText::MailKillerTitle {
+                boss: boss.to_string(),
+            },
+            BossText::MailKillerBody {
+                boss: boss.to_string(),
+                day: d.day,
+                month: d.month,
+                year: d.year,
+            },
+        )
+    }
+
+    /// Thư quà kết liễu của người hạ boss; khoá riêng, không trùng khoá thư phần quà chia của cùng người.
+    pub fn last_hit_mail(
+        &self,
+        cat: &Catalog,
+        sender: &str,
+        title: &str,
+        body: &str,
+    ) -> Option<(i64, NewMail)> {
+        let (id, p) = self.last_hit?;
+        let key = format!("roam:{}:{}:{}:{}:last", self.spawn, self.gen, self.at, id);
+        Some((id, pick_mail(cat, p, key, sender, title, body)))
+    }
+}
+
+/// Thư một món: tiền (Xu, Xu khóa, Ken) vào tiền của thư, vật phẩm vào món của thư.
+fn pick_mail(
+    cat: &Catalog,
+    p: RoamPick,
+    key: String,
+    sender: &str,
+    title: &str,
+    body: &str,
+) -> NewMail {
+    let mut m = NewMail::system(sender, title, body).with_key(key);
+    match Currency::of_item(p.item) {
+        Some(Currency::Xu) => m.xu = p.qty,
+        Some(Currency::XuKhoa) => m.xu_khoa = p.qty,
+        Some(Currency::Luong) => m.luong = p.qty,
+        None => {
+            let g = Grant {
+                locked: p.locked,
+                ..Grant::new(p.item, p.qty.min(u16::MAX as u64) as u16)
+            };
+            m.items = vec![MailItem::grant(cat, g)];
+        }
+    }
+    m
 }
 
 /// Chia quà khi boss lang thang chết: người gây từ `loot_min` sát thương mỗi người được tối đa một phần quà. Đủ phần thì ai
@@ -883,7 +944,7 @@ fn split(def: &MapBossDef, damage: &HashMap<i64, u64>, rng: &mut Rng) -> Vec<Sha
     for (n, &w) in winners.iter().enumerate() {
         let j = n + rng.below(slots.len() - n);
         slots.swap(n, j);
-        shares[w].prize = def.prizes[slots[n]].roll(rng);
+        shares[w].prize = roll(&def.prizes[slots[n]].picks, rng);
     }
     shares
 }

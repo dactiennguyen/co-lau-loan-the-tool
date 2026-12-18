@@ -53,18 +53,26 @@ fn announce_loot(shared: &Shared, l: &RoamLoot) {
 /// Lần thử gửi thư quà chia tối đa (mỗi `PAYOUT_RETRY_MS`, chừng 10 phút) khi database lỗi.
 const PAY_TRIES: u32 = 120;
 
-/// Gửi thư quà chia của boss lang thang ngoài khoá boss, mỗi người một task: database lỗi với một người thì người đó thử
+/// Gửi thư quà chia (và quà kết liễu) của boss lang thang ngoài khoá boss, mỗi thư một task: database lỗi với một người thì người đó thử
 /// lại, người khác không phải chờ; thư đã gửi không gửi lại (khoá thư).
 fn pay_loot(shared: &Shared, l: &RoamLoot) {
     let cat = shared.cat();
     let boss = crate::handlers::boss::names(&cat, l.spawn).0;
     let sender = tr(&game_core::mail::MailText::Sender);
+    let (title, body) = l.last_hit_texts(&boss);
+    let last = l.last_hit_mail(&cat, &sender, &tr(&title), &tr(&body));
+    let killer = last.as_ref().map(|(id, _)| *id);
+    if let Some((id, m)) = last {
+        tokio::spawn(pay_share(shared.clone(), l.spawn, l.gen, id, m));
+    }
     for (rank, share) in l.shares.iter().enumerate() {
         let (title, body) = l.mail_texts(&boss, rank + 1, share);
         match l.mail(&cat, share, &sender, &tr(&title), &tr(&body)) {
             Some(m) => {
                 tokio::spawn(pay_share(shared.clone(), l.spawn, l.gen, share.id, m));
             }
+            // Người kết liễu có thư quà kết liễu: không báo "không nhận được phần quà nào".
+            None if killer == Some(share.id) => {}
             None => {
                 let none = BossNotice::RoamNoItem {
                     boss: boss.clone(),
@@ -104,7 +112,7 @@ async fn pay_share(shared: Shared, spawn: u32, gen: u32, id: i64, m: game_core::
             Err(e) => {
                 if n == 1 || n == PAY_TRIES {
                     tracing::error!(
-                        "không gửi được thư quà chia boss (spawn {spawn}, lần {gen}) cho {id} (lần thử {n}): {e:?}"
+                        "không gửi được thư quà boss lang thang (spawn {spawn}, lần {gen}) cho {id} (lần thử {n}): {e:?}"
                     );
                 }
                 tokio::time::sleep(Duration::from_millis(game_core::boss::PAYOUT_RETRY_MS)).await;

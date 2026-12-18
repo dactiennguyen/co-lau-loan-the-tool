@@ -155,7 +155,7 @@ Lúc khởi động server kiểm: spawn có thật, quái là boss, không trù
 
 Boss thế giới lang thang theo mô tả của chủ game (02/12): **Chằn Tinh** (cấp 75, 4.000.000 máu) ở Bạch Nham, Phong Nguyên, Tiên Cốc, Tam Khê; **Hà Bá Tướng** (cấp 110, 10.000.000 máu) ở Nguyệt Đàm, Tân Trạch. Tới 18/12 hai con này là Hổ Tinh (hình 100180) và Tam Đầu Ma Cẩu (101030) như server gốc; 18/12 chủ game cho vẽ lại thành hai boss mới, giữ cấp, máu, chỗ ra (tấm 102410, 102420, [mob-art](../../../docs/remake/mob-art.md#boss-lang-thang-vẽ-lại-1812)). Cả server một con mỗi loại; con xuất hiện thì toàn server được báo; bị hạ thì 30 phút sau ra lại ở nơi khác; kết liễu rớt ngẫu nhiên 1 món (Đá cấp 6, Xu không khóa, Trứng Linh Điểu / Thần Ưng, Nhẫn Luyện Ngục, trang bị cấp 51 / 101, Rương Đá Nâng Cấp). Server gốc báo bằng `s2c/45`: "Hổ Tinh đã xuất hiện tại Tam Khê khu 52", "Tam Đầu Ma Cẩu vẫn đang ở Nguyệt Đàm khu 11" [Đo: captures/hb1-2026-12-02, tq-2026-12-02]; chưa đánh trận nào.
 
-Chủ game đổi ngày 18/12: không còn quà kết liễu, đánh như Bạch Hổ (trận tính giờ, đòn theo % máu, có đòn đấm chết luôn) và quà là các phần quà admin đặt, chia cho người đủ sát thương (bảng dưới).
+Chủ game đổi ngày 18/12: người kết liễu không còn nhận đồ rơi của quái; đánh như Bạch Hổ (trận tính giờ, đòn theo % máu, có đòn đấm chết luôn) và quà là các phần quà admin đặt, chia cho người đủ sát thương, cùng quà kết liễu nếu admin đặt (bảng dưới).
 
 Server làm bằng boss bản đồ: mỗi bản đồ một `[[spawn]]` + `[[map_boss]]`, cùng tên `roam`:
 
@@ -174,9 +174,12 @@ prizes = [            # các loại phần quà; trống thì boss chết không
   { count = 18, picks = [{ item = 606, qty = 2, weight = 70 }, { item = 40, qty = 50000, weight = 30 }] },
   { count = 2, picks = [{ item = 748, weight = 1, locked = false }] },
 ]
+last_hit = [          # quà kết liễu: thêm một món cho người hạ boss; trống thì không có
+  { item = 42, qty = 50, weight = 80 }, { item = 748, weight = 20 },
+]
 ```
 
-`blow_pct`, `kill_pct`, `loot_min`, `prizes` đặt chung cho cả con (admin sửa một ô cho mọi bản đồ của nhóm); server đọc theo spawn con boss đang đứng.
+`blow_pct`, `kill_pct`, `loot_min`, `prizes`, `last_hit` đặt chung cho cả con (admin sửa một ô cho mọi bản đồ của nhóm); server đọc theo spawn con boss đang đứng.
 
 | Luật | Server [project] |
 |---|---|
@@ -188,6 +191,7 @@ prizes = [            # các loại phần quà; trống thì boss chết không
 | Thua, thoát | Như Bạch Hổ: hồi đầy máu (`lose_hp_percent`), không mất EXP, sát thương đã gây vẫn tính, vào lại ngay |
 | Thưởng trận | Không EXP, Xu, đồ rơi, kể cả người kết liễu (như Bạch Hổ); nhiệm vụ vẫn tính như thắng không thưởng |
 | Chia quà | Admin đặt `prizes`: mỗi loại có `count` phần giống nhau, mỗi phần là một danh sách món (`item`, `qty`, `weight`, `locked` mặc định khoá; mã 40–42 là Xu, Xu khóa, Ken). Boss chết: người gây từ `loot_min` sát thương, mỗi người **tối đa một phần**. Số người không quá số phần thì ai cũng được; đông hơn thì bốc người theo trọng số sát thương, không lặp (gây gấp đôi thì cơ hội gấp đôi), người không trúng nhận Notice "không nhận được phần quà nào". Mỗi người trúng được bốc một phần trong các phần còn lại (bốc đều theo phần: loại có nhiều phần dễ ra hơn), rồi một món trong phần đó theo `weight`. Ví dụ 20 phần mà 2 người đủ sát thương: bốc 2 phần trong 20 cho 2 người. Quà đi qua thư "Quà chia <boss>" ghi hạng sát thương; tiền vào tiền của thư, vật phẩm vào món của thư (như quà boss thế giới). Thư có khoá chống trùng (spawn, lần xuất hiện, lúc chết, người); database lỗi thì thử lại mỗi 5 giây, tối đa 120 lần. Cả server được báo (khung chat) "<boss> đã bị hạ tại <bản đồ>: N phần quà chia cho M người gây từ X sát thương". Trần: 50 loại, tổng 500 phần, 20 món mỗi phần |
+| Quà kết liễu | Chủ game 18/12: admin đặt `last_hit` (danh sách món như một phần quà, 1–20 món). Người chém nhát hạ boss, nếu đã gây từ `loot_min` sát thương, được **thêm** một món bốc theo `weight`, ngoài phần quà chia (trúng hay không). Thư riêng "Quà kết liễu <boss>" (chữ như thư kết liễu Bạch Hổ), khoá chống trùng riêng (`…:last`), thử lại như thư quà chia. Người kết liễu có quà này mà không trúng phần chia thì không nhận Notice "không nhận được phần quà nào". Trống: không có quà kết liễu |
 | Rớt | Bảng rơi của quái (`drops`, `drop_one`) không dùng cho boss lang thang nữa: trận không rơi gì, quà chỉ đến từ `prizes` |
 | Admin | "Ra ngay" trên một spawn của nhóm cho con kế tiếp ra ngay, có thể ở spawn khác trong nhóm (trả spawn và khu nơi nó ra); giờ ra kế tiếp và số chờ là của cả nhóm; số con muốn có luôn 1. Phần quà đặt ở Boss › Boss bản đồ › Boss lang thang |
 | Chỗ đứng | Các ô boss bản đồ của bản đồ đó, nên có thể trùng chỗ với boss bản đồ thường cùng khu [Đoán: chỗ gốc chưa đo] |

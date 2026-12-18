@@ -455,6 +455,9 @@ fn roaming_fight_numbers_and_prizes_are_checked() {
         ),
         ("prizes = [{ picks = [{ item = 1, weight = 0 }] }]", "tỉ lệ"),
         ("prizes = [{ picks = [{ item = 1, qty = 0 }] }]", "số lượng"),
+        ("last_hit = [{ item = 999 }]", "quà kết liễu: vật phẩm 999 không có"),
+        ("last_hit = [{ item = 1, weight = 0 }]", "quà kết liễu: tỉ lệ"),
+        ("last_hit = [{ item = 1, qty = 70000 }]", "quà kết liễu: vật phẩm 1 số lượng"),
         (
             "prizes = [{ picks = [{ item = 1, qty = 70000 }] }]",
             "số lượng",
@@ -484,6 +487,7 @@ fn roaming_fight_numbers_and_prizes_are_checked() {
         "kill_pct = 5",
         "loot_min = 1",
         "prizes = [{ picks = [{ item = 1 }] }]",
+        "last_hit = [{ item = 1 }]",
     ] {
         let err = Catalog::parse(&format!(
             "{SAMPLE}\n{EXTRA}\n[[map_boss]]\nspawn = 7\n{row}\n"
@@ -515,7 +519,27 @@ fn a_prize_goes_out_as_one_mail_money_as_money_items_as_items() {
         gen: 4,
         at: 1_000,
         shares: Vec::new(),
+        last_hit: Some((
+            5,
+            RoamPick {
+                item: 1,
+                qty: 3,
+                weight: 1,
+                locked: true,
+            },
+        )),
     };
+    let (id, m) = loot.last_hit_mail(&cat, "s", "t", "b").unwrap();
+    assert_eq!(id, 5);
+    assert_eq!(
+        m.key.as_deref(),
+        Some("roam:9:4:1000:5:last"),
+        "khác khoá thư phần quà chia"
+    );
+    assert_eq!(
+        (m.items[0].item_id, m.items[0].qty, m.items[0].locked),
+        (1, 3, true)
+    );
     let m = loot
         .mail(
             &cat,
@@ -537,4 +561,33 @@ fn a_prize_goes_out_as_one_mail_money_as_money_items_as_items() {
         prize: None,
     };
     assert!(loot.mail(&cat, &none, "s", "t", "b").is_none());
+}
+
+#[test]
+fn the_killer_over_the_minimum_gets_the_last_hit_prize_on_top_of_a_share() {
+    let cat = roam_cat(
+        "prizes = [{ count = 5, picks = [{ item = 1, qty = 1 }] }]\n\
+         last_hit = [{ item = 1, qty = 7, weight = 0 }, { item = 1, qty = 9, weight = 3, locked = false }]",
+    );
+    for seed in 0..30 {
+        // Người 2 chém nhát cuối.
+        let l = kill(&cat, seed, &[(1, 600), (2, 500)]);
+        let (id, p) = l.last_hit.expect("có quà kết liễu");
+        assert_eq!(id, 2);
+        assert_eq!((p.qty, p.locked), (9, false), "món tỉ lệ 0 không ra");
+        assert!(
+            l.shares.iter().all(|s| s.prize.is_some()),
+            "vẫn có phần quà chia"
+        );
+    }
+    // Nhát cuối của người chưa đủ 50 sát thương: không có quà kết liễu.
+    let l = kill(&cat, 1, &[(1, 990), (2, 10)]);
+    assert_eq!(l.last_hit, None);
+    // Không đặt quà kết liễu: không có.
+    let l = kill(
+        &roam_cat("prizes = [{ picks = [{ item = 1 }] }]"),
+        1,
+        &[(1, 1_000)],
+    );
+    assert_eq!(l.last_hit, None);
 }

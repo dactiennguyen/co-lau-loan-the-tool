@@ -27,7 +27,19 @@ type Row = Keyed<RoamPick>
  * Các phần quà của một boss lang thang: mỗi loại có số phần giống nhau, mỗi phần là danh sách món bốc đúng một món theo %.
  * Boss chết: mỗi người đủ sát thương được tối đa một phần (docs/rules/boss.md#boss-lang-thang).
  */
-export function RoamPrizes({ prizes, names, set }: { prizes: RoamPrize[]; names: Map<number, ItemDef>; set: (fn: (p: RoamPrize[]) => void) => void }) {
+export function RoamPrizes({
+  prizes,
+  lastHit,
+  names,
+  set,
+  setLastHit,
+}: {
+  prizes: RoamPrize[]
+  lastHit: RoamPick[]
+  names: Map<number, ItemDef>
+  set: (fn: (p: RoamPrize[]) => void) => void
+  setLastHit: (fn: (p: RoamPick[]) => void) => void
+}) {
   const pins = usePins()
   const parts = prizeParts(prizes)
   return (
@@ -49,13 +61,15 @@ export function RoamPrizes({ prizes, names, set }: { prizes: RoamPrize[]; names:
       {prizes.map((p, k) => (
         <PrizeCard
           key={k}
-          index={k}
-          prize={p}
+          title={`Phần quà ${k + 1}`}
+          picks={p.picks}
+          count={p.count}
+          setCount={(v) => set((d) => void (d[k].count = v))}
           names={names}
           pinned={pins.get(`p${k}`)}
           onPin={(i) => pins.toggle(`p${k}`, i)}
           onUnpin={(i) => pins.remove(`p${k}`, i)}
-          set={(fn) => set((d) => fn(d[k]))}
+          set={(fn) => set((d) => fn(d[k].picks))}
           onRemove={() => {
             set((d) => void d.splice(k, 1))
             pins.reset()
@@ -69,13 +83,42 @@ export function RoamPrizes({ prizes, names, set }: { prizes: RoamPrize[]; names:
       >
         Thêm loại phần quà
       </Button>
+      <Typography.Title level={5} style={{ margin: '8px 0 0' }}>
+        Quà kết liễu
+      </Typography.Title>
+      <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+        Người chém nhát hạ boss, nếu đã gây đủ sát thương, được thêm một món bốc theo % dưới đây, ngoài phần quà chia. Gửi
+        thư riêng "Quà kết liễu".
+      </Typography.Paragraph>
+      {lastHit.length ? (
+        <PrizeCard
+          title="Quà kết liễu"
+          picks={lastHit}
+          names={names}
+          pinned={pins.get('last')}
+          onPin={(i) => pins.toggle('last', i)}
+          onUnpin={(i) => pins.remove('last', i)}
+          set={setLastHit}
+          onRemove={() => {
+            setLastHit((d) => void d.splice(0, d.length))
+            pins.reset()
+          }}
+        />
+      ) : (
+        <Button icon={<PlusOutlined />} onClick={() => setLastHit((d) => void d.push({ ...NEW_PICK, weight: 10_000 }))}>
+          Đặt quà kết liễu
+        </Button>
+      )}
     </Space>
   )
 }
 
+/** Một danh sách món bốc đúng một món theo %: một loại phần quà (có Số phần) hay quà kết liễu (không có). */
 function PrizeCard({
-  index,
-  prize,
+  title,
+  picks,
+  count,
+  setCount,
   names,
   pinned,
   onPin,
@@ -83,25 +126,26 @@ function PrizeCard({
   set,
   onRemove,
 }: {
-  index: number
-  prize: RoamPrize
+  title: string
+  picks: RoamPick[]
+  count?: number
+  setCount?: (v: number) => void
   names: Map<number, ItemDef>
   pinned: boolean[]
   onPin: (i: number) => void
   onUnpin: (i: number) => void
-  set: (fn: (p: RoamPrize) => void) => void
+  set: (fn: (p: RoamPick[]) => void) => void
   onRemove: () => void
 }) {
-  const weights = prize.picks.map((x) => x.weight)
-  const setWeights = (p: RoamPrize, w: number[]) => p.picks.forEach((x, i) => void (x.weight = w[i]))
-  const title = `Phần quà ${index + 1}`
+  const weights = picks.map((x) => x.weight)
+  const setWeights = (p: RoamPick[], w: number[]) => p.forEach((x, i) => void (x.weight = w[i]))
 
   const columns: TableColumnsType<Row> = [
     {
       title: 'Món',
       key: 'item',
       render: (_, x, i) => (
-        <ItemSelect names={names} money value={x.item} onChange={(v) => set((p) => void (p.picks[i].item = v))} style={{ width: 220 }} aria-label={`${title}: món ${i + 1}`} />
+        <ItemSelect names={names} money value={x.item} onChange={(v) => set((p) => void (p[i].item = v))} style={{ width: 220 }} aria-label={`${title}: món ${i + 1}`} />
       ),
     },
     {
@@ -114,7 +158,7 @@ function PrizeCard({
           min={1}
           max={MONEY.includes(x.item) ? XU_MAX : 65_535}
           width={120}
-          onChange={(v) => set((p) => void (p.picks[i].qty = v))}
+          onChange={(v) => set((p) => void (p[i].qty = v))}
         />
       ),
     },
@@ -141,7 +185,7 @@ function PrizeCard({
         MONEY.includes(x.item) ? (
           <Typography.Text type="secondary">—</Typography.Text>
         ) : (
-          <Checkbox checked={x.locked} onChange={(e) => set((p) => void (p.picks[i].locked = e.target.checked))}>
+          <Checkbox checked={x.locked} onChange={(e) => set((p) => void (p[i].locked = e.target.checked))}>
             Khóa
           </Checkbox>
         ),
@@ -160,7 +204,7 @@ function PrizeCard({
           onClick={() => {
             set((p) => {
               const w = removeRow(weights, i, pinned)
-              p.picks.splice(i, 1)
+              p.splice(i, 1)
               setWeights(p, w)
             })
             onUnpin(i)
@@ -176,21 +220,25 @@ function PrizeCard({
       title={title}
       extra={
         <Space size={8}>
-          <span>Số phần</span>
-          <IntInput aria-label={`${title}: số phần`} value={prize.count} min={1} max={ROAM_PRIZE_LIMITS.parts} width={90} onChange={(v) => set((p) => void (p.count = v))} />
+          {count != null && setCount && (
+            <>
+              <span>Số phần</span>
+              <IntInput aria-label={`${title}: số phần`} value={count} min={1} max={ROAM_PRIZE_LIMITS.parts} width={90} onChange={setCount} />
+            </>
+          )}
           <Button type="text" danger size="small" icon={<DeleteOutlined />} aria-label={`Bỏ ${title}`} onClick={onRemove} />
         </Space>
       }
     >
       <Space orientation="vertical" size={8} style={{ width: '100%', minWidth: 0 }}>
         <GiftWheel
-          parts={prize.picks.map((x, i) => ({ label: `${itemName(x.item, names.get(x.item)?.name)} ×${fmt(x.qty)}`, value: x.weight, color: barColor(i) }))}
+          parts={picks.map((x, i) => ({ label: `${itemName(x.item, names.get(x.item)?.name)} ×${fmt(x.qty)}`, value: x.weight, color: barColor(i) }))}
         />
         <Table<Row>
           rowKey="_key"
           size="small"
           columns={columns}
-          dataSource={keyed(prize.picks)}
+          dataSource={keyed(picks)}
           pagination={false}
           scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'Chưa có món nào' }}
@@ -198,11 +246,11 @@ function PrizeCard({
         <Button
           size="small"
           icon={<PlusOutlined />}
-          disabled={prize.picks.length >= ROAM_PRIZE_LIMITS.picks}
+          disabled={picks.length >= ROAM_PRIZE_LIMITS.picks}
           onClick={() =>
             set((p) => {
               const w = addRow(weights, pinned)
-              p.picks.push({ ...NEW_PICK })
+              p.push({ ...NEW_PICK })
               setWeights(p, w)
             })
           }
