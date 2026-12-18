@@ -1007,6 +1007,8 @@ export interface ChestGroup {
   min: number;
   max: number;
   quality: number;
+  /** Phần Thường, Hiếm, Quý, Sử Thi riêng của nhóm (4 số); có thì thay `quality` và bảng Phẩm chất đồ rơi theo cấp quái. */
+  qualities?: number[];
   unlocked?: number;
   /** Món có phần, số lượng, phần không khóa riêng; có thì không dùng `items`, `gear_level`, `item_group`, `min`, `max`, `unlocked`. */
   entries?: ChestEntry[];

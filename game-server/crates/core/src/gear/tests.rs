@@ -579,13 +579,31 @@ fn drop_quality_follows_the_band_of_the_mob_level() {
         },
     ];
     let mut rng = Rng::new(3);
-    assert_eq!(drop_quality(&cat, 10, 0, &mut rng), 1);
-    assert_eq!(drop_quality(&cat, 60, 0, &mut rng), 3);
+    assert_eq!(drop_quality(&cat, 10, 0, None, &mut rng), 1);
+    assert_eq!(drop_quality(&cat, 60, 0, None, &mut rng), 3);
     cat.gear.drop_quality.clear();
     assert_eq!(
-        drop_quality(&cat, 60, 2, &mut rng),
+        drop_quality(&cat, 60, 2, None, &mut rng),
         2,
         "không có bảng: phẩm chất của dòng rơi"
+    );
+}
+
+#[test]
+fn group_qualities_beat_the_level_table() {
+    let mut cat = Catalog::builtin();
+    cat.gear.drop_quality = vec![QualityBand {
+        level: 1,
+        weights: [0, 1, 0, 0],
+    }];
+    let mut rng = Rng::new(5);
+    let epic = [0, 0, 0, 7];
+    assert_eq!(drop_quality(&cat, 10, 0, Some(&epic), &mut rng), 3);
+    cat.gear.drop_quality.clear();
+    assert_eq!(
+        drop_quality(&cat, 10, 1, Some(&[0, 0, 5, 0]), &mut rng),
+        2,
+        "không có bảng theo cấp: vẫn theo phần riêng của nhóm"
     );
 }
 

@@ -37,6 +37,8 @@ export type GroupLike = {
   min: number
   max: number
   quality: number
+  /** Phần Thường, Hiếm, Quý, Sử Thi riêng của nhóm; có thì thay `quality` và bảng phẩm chất theo cấp quái. */
+  qualities?: number[]
   unlocked?: number
   /** Có thì không dùng `items`, `gear_level`, `item_group`, `min`, `max`, `unlocked` của nhóm. */
   entries?: EntryLike[]
@@ -114,6 +116,39 @@ export function entriesOf(g: GroupLike): EntryLike[] {
       })
   }
   return out
+}
+
+/**
+ * % không khóa chung của các món không phải tiền trong danh sách: số đó khi mọi món bằng nhau (không đặt = 0), `null` khi
+ * các món khác nhau, `undefined` khi không có món nào ngoài tiền (tiền không có khóa hay không khóa).
+ */
+export function sharedUnlocked(entries: readonly EntryLike[]): number | null | undefined {
+  const xs = entries.filter((e) => !MONEY.has(e.item)).map((e) => e.unlocked ?? 0)
+  if (!xs.length) return undefined
+  return xs.every((x) => x === xs[0]) ? xs[0] : null
+}
+
+/** Đặt cùng % không khóa (0..1) cho mọi món không phải tiền; 0 thì bỏ trường như server ghi, tiền luôn bỏ. */
+export function setUnlockedAll(entries: EntryLike[], v: number): void {
+  for (const e of entries) {
+    if (v > 0 && !MONEY.has(e.item)) e.unlocked = v
+    else delete e.unlocked
+  }
+}
+
+/** Thang của phần phẩm chất `qualities` khi admin tạo mới: phần vạn (100% = 10 000), như các vòng tròn % khác. */
+export const QUALITY_SCALE = 10_000
+
+/** Bật "Theo %" cho nhóm: `qualities` bắt đầu 100% ở phẩm chất đang chọn (`quality`), nên tỉ lệ ra chưa đổi. */
+export function startQualities(g: GroupLike): void {
+  const q = Math.min(Math.max(g.quality, 0), 3)
+  g.qualities = [0, 1, 2, 3].map((i) => (i === q ? QUALITY_SCALE : 0))
+}
+
+/** Tắt "Theo %": về một phẩm chất là phẩm chất có phần lớn nhất, bỏ `qualities`. */
+export function stopQualities(g: GroupLike): void {
+  if (g.qualities?.length) g.quality = g.qualities.indexOf(Math.max(...g.qualities))
+  delete g.qualities
 }
 
 /** Đặt món của nhóm thành `entries` (bỏ `items`, `gear_level`, `item_group`, `unlocked` của nhóm). */

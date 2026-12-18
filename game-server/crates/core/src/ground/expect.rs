@@ -56,6 +56,10 @@ pub struct ExpectRow {
     pub avg_qty: f64,
     /// Phẩm chất của dòng (trang bị, khi không có bảng phẩm chất theo cấp).
     pub quality: u8,
+    /// Phần Thường, Hiếm, Quý, Sử Thi riêng của nhóm trong rương (`ChestGroup::qualities`); có thì thay `quality` và bảng
+    /// theo cấp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub qualities: Option<[u32; 4]>,
     /// Phần món (không tính tiền) của dòng ra không khóa giao dịch.
     pub unlocked: f64,
     /// Nhóm của rương thứ mấy (từ 0) trong nhóm cấp (`DropBand::chests`): các dòng cùng rương loại trừ nhau (mỗi rương
@@ -90,19 +94,27 @@ pub struct Expect {
     pub gear_by_quality: [f64; 4],
 }
 
-/// Tỉ lệ phẩm chất của trang bị rơi từ quái cấp `mob_level`: theo `[[gear.drop_quality]]`, không có thì `fallback`.
-pub fn quality_odds(cat: &Catalog, mob_level: u16, fallback: u8) -> [f64; 4] {
+/// Tỉ lệ phẩm chất của trang bị rơi từ quái cấp `mob_level`: theo `own` (phần riêng của nhóm) nếu có, không thì
+/// `[[gear.drop_quality]]`, không có bảng thì `fallback` (như `gear::drop_quality`).
+pub fn quality_odds(
+    cat: &Catalog,
+    mob_level: u16,
+    fallback: u8,
+    own: Option<&[u32; 4]>,
+) -> [f64; 4] {
     let mut out = [0.0; 4];
-    match cat
-        .gear
-        .drop_quality
-        .iter()
-        .rev()
-        .find(|b| b.level <= mob_level)
-    {
-        Some(b) => {
-            let total: u64 = b.weights.iter().map(|&w| w as u64).sum();
-            for (q, &w) in b.weights.iter().enumerate() {
+    let band = || {
+        cat.gear
+            .drop_quality
+            .iter()
+            .rev()
+            .find(|b| b.level <= mob_level)
+            .map(|b| &b.weights)
+    };
+    match own.or_else(band) {
+        Some(weights) => {
+            let total: u64 = weights.iter().map(|&w| w as u64).sum();
+            for (q, &w) in weights.iter().enumerate() {
                 out[q] = w as f64 / total.max(1) as f64;
             }
         }
@@ -149,6 +161,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
             max: d.qty as u32,
             avg_qty: d.qty as f64,
             quality: 1,
+            qualities: None,
             unlocked: d.unlocked,
             chest: None,
         });
@@ -177,6 +190,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                     (r.min as f64 + r.max as f64) / 2.0
                 },
                 quality: r.quality,
+                qualities: None,
                 unlocked: r.unlocked,
                 chest: None,
             });
@@ -204,6 +218,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                                 (o.min as f64 + o.max as f64) / 2.0
                             },
                             quality: g.quality,
+                            qualities: g.qualities,
                             unlocked: o.unlocked,
                             chest: Some(ci.min(u8::MAX as usize) as u8),
                         });
@@ -228,6 +243,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                         (g.min as f64 + g.max as f64) / 2.0
                     },
                     quality: g.quality,
+                    qualities: g.qualities,
                     unlocked: g.unlocked,
                     chest: Some(ci.min(u8::MAX as usize) as u8),
                 });
@@ -278,7 +294,7 @@ pub fn expect(cat: &Catalog, mob: &MobDef, rates: Rates) -> Expect {
                     out.items += share * plain;
                     out.unlocked_items += share * plain * row.unlocked;
                     if cat.item(id).is_some_and(|i| i.equip.is_some()) {
-                        let q = quality_odds(cat, mob.level, row.quality);
+                        let q = quality_odds(cat, mob.level, row.quality, row.qualities.as_ref());
                         for (k, v) in q.iter().enumerate() {
                             out.gear_by_quality[k] += share * plain * v;
                         }

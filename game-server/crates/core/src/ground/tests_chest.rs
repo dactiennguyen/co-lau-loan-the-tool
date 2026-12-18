@@ -18,6 +18,7 @@ fn group(name: &str, weight: f64, items: Vec<u32>) -> ChestGroup {
         min: 1,
         max: 1,
         quality: 1,
+        qualities: None,
         unlocked: 0.0,
         entries: vec![],
     }
@@ -463,4 +464,49 @@ fn the_builtin_table_drops_at_most_two_items() {
         .unwrap();
     let mut rng = Rng::new(5);
     assert!((0..5_000).all(|_| roll(&cat, mob, &mut rng).len() <= 2));
+}
+
+/// Nhóm có `qualities`: trang bị của nhóm ra theo phần riêng đó, thay bảng phẩm chất theo cấp và `quality`; xem trước
+/// tính cùng phần; phần cộng bằng 0 bị từ chối; không đặt thì không ghi ra.
+#[test]
+fn group_qualities_decide_the_gear_quality() {
+    let (mut cat, mob) = two_chests();
+    let mut gear = group("Trang bị", 1.0, Vec::new());
+    gear.gear_level = Some(21);
+    gear.qualities = Some([0, 1, 0, 3]);
+    cat.drop_bands[0].chests = vec![chest("Rương đồ", 1.0, vec![gear])];
+    cat.gear.drop_quality = vec![crate::gear::QualityBand {
+        level: 1,
+        weights: [1, 0, 0, 0],
+    }];
+    assert!(cat.problems().is_empty(), "{:?}", cat.problems());
+    let mut rng = Rng::new(11);
+    let mut seen = [0u32; 4];
+    for _ in 0..4000 {
+        for d in roll(&cat, &mob, &mut rng) {
+            seen[d.quality as usize] += 1;
+        }
+    }
+    assert_eq!(seen[0] + seen[2], 0, "{seen:?}");
+    let epic = seen[3] as f64 / 4000.0;
+    assert!((epic - 0.75).abs() < 0.03, "{seen:?}");
+    let e = expect(&cat, &mob, Rates::of(&cat));
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
+    assert!(
+        near(e.gear_by_quality[1], 0.25) && near(e.gear_by_quality[3], 0.75),
+        "{:?}",
+        e.gear_by_quality
+    );
+
+    cat.drop_bands[0].chests[0].groups[0].qualities = Some([0; 4]);
+    assert!(
+        cat.problems()
+            .iter()
+            .any(|p| p.contains("qualities cần tổng phần > 0")),
+        "{:?}",
+        cat.problems()
+    );
+    cat.drop_bands[0].chests[0].groups[0].qualities = None;
+    let v = serde_json::to_value(&cat.drop_bands[0].chests[0].groups[0]).unwrap();
+    assert!(v.get("qualities").is_none(), "{v}");
 }

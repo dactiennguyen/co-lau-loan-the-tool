@@ -42,13 +42,31 @@ pub struct Drop {
     pub unlocked: bool,
 }
 
+/// Phẩm chất trang bị của một dòng rơi: số cố định của dòng (`quality`) và phần riêng của nhóm trong rương
+/// (`ChestGroup::qualities`, thay bảng phẩm chất theo cấp quái khi có).
+#[derive(Debug, Clone, Copy)]
+struct QualityRule<'a> {
+    fixed: u8,
+    own: Option<&'a [u32; 4]>,
+}
+
+impl QualityRule<'_> {
+    /// Phẩm chất `q` của dòng, không có phần riêng: vẫn theo bảng phẩm chất theo cấp nếu có.
+    const fn fixed(q: u8) -> Self {
+        Self {
+            fixed: q,
+            own: None,
+        }
+    }
+}
+
 /// Một dòng rơi đã ra: bốc hệ, phẩm chất, chỉ số (`make_item`) rồi, nếu dòng có `unlocked` > 0 và món không phải tiền,
 /// bốc thêm một số xem món có không khóa. `unlocked` = 0 thì không bốc thêm: chuỗi ngẫu nhiên y như trước khi có trường.
 fn make(
     cat: &Catalog,
     item_id: u32,
     qty: u32,
-    quality: u8,
+    quality: QualityRule,
     unlocked: f64,
     mob_level: u16,
     rng: &mut Rng,
@@ -59,13 +77,13 @@ fn make(
     d
 }
 
-/// Trang bị: hệ ngẫu nhiên, phẩm chất theo `[[gear.drop_quality]]` của cấp quái (không có bảng thì `quality`),
-/// mã bốc chỉ số mới nếu loại có khoảng trong `[gear]`.
+/// Trang bị: hệ ngẫu nhiên, phẩm chất theo phần riêng của nhóm (`quality.own`), không có thì `[[gear.drop_quality]]`
+/// của cấp quái, không có bảng thì `quality.fixed`; mã bốc chỉ số mới nếu loại có khoảng trong `[gear]`.
 fn make_item(
     cat: &Catalog,
     item_id: u32,
     qty: u32,
-    quality: u8,
+    quality: QualityRule,
     mob_level: u16,
     rng: &mut Rng,
 ) -> Drop {
@@ -81,7 +99,7 @@ fn make_item(
         };
     }
     let element = ELEMENTS[rng.below(ELEMENTS.len())];
-    let quality = crate::gear::drop_quality(cat, mob_level, quality, rng);
+    let quality = crate::gear::drop_quality(cat, mob_level, quality.fixed, quality.own, rng);
     let roll = if crate::gear::rollable(cat, item_id) {
         crate::gear::new_roll(rng)
     } else {
@@ -148,7 +166,7 @@ pub fn roll_stones(
                     cat,
                     d.item,
                     d.qty as u32,
-                    1,
+                    QualityRule::fixed(1),
                     d.unlocked,
                     mob.level,
                     rng,
@@ -163,7 +181,7 @@ pub fn roll_stones(
                 cat,
                 d.item,
                 d.qty as u32,
-                1,
+                QualityRule::fixed(1),
                 d.unlocked,
                 mob.level,
                 rng,
@@ -196,7 +214,8 @@ pub fn roll_stones(
             if item == crate::wallet::MONEY_XU_KHOA {
                 qty = rates.xu_khoa(qty);
             }
-            out.push(make(cat, item, qty, r.quality, r.unlocked, mob.level, rng));
+            let quality = QualityRule::fixed(r.quality);
+            out.push(make(cat, item, qty, quality, r.unlocked, mob.level, rng));
         }
         // Kiểu rương: mỗi rương một số để biết có ra không, ra thì một số chọn nhóm, rồi món và số lượng như dòng.
         for c in &b.chests {
@@ -249,7 +268,11 @@ pub fn roll_stones(
             if item == crate::wallet::MONEY_XU_KHOA {
                 qty = rates.xu_khoa(qty);
             }
-            out.push(make(cat, item, qty, g.quality, unlocked, mob.level, rng));
+            let quality = QualityRule {
+                fixed: g.quality,
+                own: g.qualities.as_ref(),
+            };
+            out.push(make(cat, item, qty, quality, unlocked, mob.level, rng));
         }
     }
     out

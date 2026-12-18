@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Card, Input, InputNumber, Popconfirm, Select, Space, Switch, Tag, Tooltip, Typography } from 'antd'
+import { Button, Card, Input, InputNumber, Popconfirm, Segmented, Select, Space, Tag, Tooltip, Typography } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined, QuestionCircleOutlined, DownOutlined, RightOutlined, SyncOutlined, UnorderedListOutlined, UpOutlined } from '@ant-design/icons'
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as ChartTooltip } from 'recharts'
 import { AdminConfigService } from '@/services/adminConfig.service'
@@ -8,11 +8,13 @@ import { CONFIG_KEY } from '@/hooks/useConfigDraft'
 import { QUALITY_NAMES, itemName } from '@/lib/constants'
 import { setUnlocked } from '@/lib/mobDrops'
 import { gearLevels, gearOfLevel } from '@/lib/dropGroups'
-import { chestOdds, donut, entriesOf, groupOutcomes, groupPool, groupShares, moneyOnly, setEntries, setShare } from '@/lib/dropChests'
-import { BAR_COLORS, BRAND, chartProps, gearTierTone, tint } from '@/theme'
+import { chestOdds, donut, entriesOf, groupOutcomes, groupPool, groupShares, moneyOnly, setEntries, setShare, setUnlockedAll, sharedUnlocked, startQualities, stopQualities } from '@/lib/dropChests'
+import { BAR_COLORS, BRAND, GAME, chartProps, gearTierTone, tint } from '@/theme'
 import type { ChestEntry, ChestGroup, DropBand, DropChest, ItemDef, ItemGroup } from '@/types'
 import { ItemSelect } from '@/components/config/ItemSelect'
 import { ItemIcon } from '@/components/ItemIcon'
+import { ShareWheel } from '@/components/config/ShareDonut'
+import { usePins, type Pins } from '@/components/config/ShareInput'
 import { UnlockedInput } from './BandsEditor'
 import { PercentSlider } from '@/components/config/PercentSlider'
 import { RollItems, autoLabel, useItemDefs } from './RollItems'
@@ -87,14 +89,105 @@ const isList = (g: ChestGroup) => g.item_group == null && g.gear_level == null
 /** Nhóm nhiều món hơn thế thì thu gọn, bấm "Sửa từng món" mới hiện từng dòng. */
 const ENTRIES_OPEN_MAX = 8
 
-/** Món rơi ra khóa giao dịch hay không khóa (`unlocked` 0 hay 1). Bảng cũ có số lẻ thì hiện % đang có, gạt công tắc là về 0 hay 1. */
-function LockChoice({ value, money, onChange }: { value: number; money: boolean; onChange: (v: number) => void }) {
-  if (money) return <UnlockedInput value={0} money onChange={() => {}} />
+/** Thang của vòng Khóa / Không khóa: phần vạn, như các vòng tròn % khác. */
+const LOCK_SCALE = 10_000
+/** Màu hai miếng của vòng khóa (như Chế tạo): khóa vàng kim, không khóa ngọc bích. */
+const LOCK_COLORS = [BRAND.primary, BRAND.success]
+/** Cỡ vòng tròn trong một nhóm (nhỏ hơn vòng của rương). */
+const WHEEL = { size: 112, sliderWidth: 110 }
+
+/** Nhóm có thể ra trang bị (món có ô mặc): chỉ trang bị có phẩm chất. */
+const hasGear = (pool: readonly number[], ctx: Ctx) => pool.some((id) => ctx.defs.map.get(id)?.slot != null)
+
+type GroupEdit = (fn: (g: ChestGroup) => void) => void
+
+/**
+ * Phẩm chất trang bị nhóm ra. "Một phẩm chất": ô `quality` (bảng Phẩm chất đồ rơi theo cấp quái, nếu có, thay ô này).
+ * "Theo %": vòng tròn 4 phần (`qualities`), thay cả bảng theo cấp (game-server `ChestGroup::qualities`).
+ */
+function GroupQuality({ g, pins, pinKey, onChange }: { g: ChestGroup; pins: Pins; pinKey: string; onChange: GroupEdit }) {
+  const own = g.qualities
+  const total = own?.reduce((a, w) => a + w, 0) ?? 0
   return (
-    <Space size={6}>
-      <Switch size="small" checked={value >= 1} checkedChildren="Không khóa" unCheckedChildren="Khóa" aria-label="Rơi ra không khóa" onChange={(on) => onChange(on ? 1 : 0)} style={{ minWidth: 92 }} />
-      {value > 0 && value < 1 && <Tag style={{ marginInlineEnd: 0 }}>{pct(value)} không khóa</Tag>}
+    <Space orientation="vertical" size={8}>
+      <Segmented
+        size="small"
+        value={own ? 'odds' : 'one'}
+        options={[
+          { value: 'one', label: 'Một phẩm chất' },
+          { value: 'odds', label: 'Theo %' },
+        ]}
+        onChange={(v) => onChange((d) => (v === 'odds' ? startQualities(d) : stopQualities(d)))}
+      />
+      {own ? (
+        <ShareWheel
+          names={QUALITY_NAMES}
+          colors={GAME.quality}
+          weights={own}
+          onChange={(w) => onChange((d) => void (d.qualities = [...w]))}
+          pins={pins}
+          pinKey={pinKey}
+          label="Tỉ lệ ra"
+          center={pct(total ? own[3] / total : 0)}
+          caption="Sử Thi"
+          nameWidth={52}
+          {...WHEEL}
+        />
+      ) : (
+        <Space size={8} align="center">
+          <Select size="small" value={g.quality} options={QUALITY_OPTIONS} aria-label="Phẩm chất" onChange={(v) => onChange((d) => void (d.quality = v))} style={{ width: 100 }} />
+          <Tooltip title='Bảng "Phẩm chất đồ rơi" theo cấp quái, nếu có cấp này, thay ô này. Chọn "Theo %" để nhóm có tỉ lệ riêng.'>
+            <QuestionCircleOutlined style={{ opacity: 0.6 }} />
+          </Tooltip>
+        </Space>
+      )}
     </Space>
+  )
+}
+
+/**
+ * Món ra Khóa / Không khóa: vòng tròn hai phần. Nhóm danh sách: đặt cùng một tỉ lệ cho mọi món (`setUnlockedAll`); các
+ * món đang khác nhau thì hiện chữ và nút đặt chung. Tiền không có khóa.
+ */
+function GroupLock({ g, money, pins, pinKey, onChange }: { g: ChestGroup; money: boolean; pins: Pins; pinKey: string; onChange: GroupEdit }) {
+  if (money) return <Typography.Text type="secondary">Tiền không có khóa hay không khóa</Typography.Text>
+  const list = isList(g) ? entriesOf(g) : null
+  if (list && !list.length) return <Typography.Text type="secondary">—</Typography.Text>
+  const shared = list ? sharedUnlocked(list) : (g.unlocked ?? 0)
+  const set = (v: number) =>
+    onChange((d) => {
+      if (!isList(d)) return setUnlocked(d, v)
+      const next = entriesOf(d).map((e) => ({ ...e }))
+      setUnlockedAll(next, v)
+      setEntries(d, next)
+    })
+  if (shared == null)
+    return (
+      <Space orientation="vertical" size={6}>
+        <Typography.Text type="secondary">Mỗi món một tỉ lệ (xem ở "Sửa từng món")</Typography.Text>
+        <Button size="small" onClick={() => set(0)}>
+          Đặt chung cho cả nhóm
+        </Button>
+      </Space>
+    )
+  const free = Math.round(shared * LOCK_SCALE)
+  return (
+    <ShareWheel
+      names={['Khóa', 'Không khóa']}
+      colors={LOCK_COLORS}
+      weights={[LOCK_SCALE - free, free]}
+      onChange={(w) => {
+        const t = w[0] + w[1]
+        set(t ? w[1] / t : 0)
+      }}
+      pins={pins}
+      pinKey={pinKey}
+      label="Tỉ lệ món ra"
+      center={pct(shared)}
+      caption="bán được"
+      nameWidth={80}
+      {...WHEEL}
+    />
   )
 }
 
@@ -417,7 +510,7 @@ function GroupItems({
                 </Typography.Text>
               </Space>
             )}
-            <LockChoice
+            <UnlockedInput
               value={e.unlocked ?? 0}
               money={money}
               onChange={(v) =>
@@ -544,6 +637,7 @@ function ChestCard({
 }) {
   const [open, setOpen] = useState<Set<number>>(() => new Set())
   const [shut, setShut] = useState(false)
+  const pins = usePins()
   const s = groupShares(c)
   const pools = c.groups.map((g) => poolOf(g, ctx))
   const odds = chestOdds(c, pools, pctEvent, floorPct)
@@ -718,7 +812,7 @@ function ChestCard({
                   <Field
                     label={
                       isList(g)
-                        ? 'Món (ra một món theo % trong nhóm; số lượng mặc định 1, ra ngẫu nhiên trong khoảng; rơi ra khóa hay không khóa chọn riêng từng món)'
+                        ? 'Món (ra một món theo % trong nhóm; số lượng mặc định 1, ra ngẫu nhiên trong khoảng; khóa / không khóa đặt cho cả nhóm ở vòng bên dưới, hay riêng từng món)'
                         : 'Món (ra đều một trong số này)'
                     }
                     grow
@@ -764,13 +858,15 @@ function ChestCard({
                       </Space>
                     </Field>
                   )}
-                  {!isList(g) && (
-                    <Field label="Rơi ra">
-                      <LockChoice value={g.unlocked ?? 0} money={moneyOnly(pools[gi])} onChange={(v) => set((d) => setUnlocked(d.groups[gi], v))} />
+                </div>
+                <div style={{ display: 'flex', gap: 40, flexWrap: 'wrap', alignItems: 'flex-start', marginTop: 12, paddingLeft: 22 }}>
+                  {hasGear(pools[gi], ctx) && (
+                    <Field label="Phẩm chất trang bị ra">
+                      <GroupQuality g={g} pins={pins} pinKey={`q-${ci}-${gi}`} onChange={(fn) => set((d) => fn(d.groups[gi]))} />
                     </Field>
                   )}
-                  <Field label="Phẩm chất">
-                    <Select size="small" value={g.quality} options={QUALITY_OPTIONS} onChange={(v) => set((d) => void (d.groups[gi].quality = v))} style={{ width: 100 }} />
+                  <Field label={isList(g) ? 'Khóa / Không khóa (cả nhóm)' : 'Khóa / Không khóa'}>
+                    <GroupLock g={g} money={moneyOnly(pools[gi])} pins={pins} pinKey={`l-${ci}-${gi}`} onChange={(fn) => set((d) => fn(d.groups[gi]))} />
                   </Field>
                 </div>
               </div>

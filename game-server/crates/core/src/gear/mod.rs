@@ -398,20 +398,29 @@ pub fn add_into(sum: &mut EquipDef, lines: &[Line]) {
     }
 }
 
-/// Phẩm chất của một món rơi ở quái cấp `mob_level`; không có bảng thì `fallback` (phẩm chất của dòng rơi).
-pub fn drop_quality(cat: &Catalog, mob_level: u16, fallback: u8, rng: &mut Rng) -> u8 {
-    let Some(b) = cat
-        .gear
-        .drop_quality
-        .iter()
-        .rev()
-        .find(|b| b.level <= mob_level)
-    else {
+/// Phẩm chất của một món rơi: theo `own` (phần riêng của nhóm trong rương) nếu có, không thì `[[gear.drop_quality]]`
+/// của quái cấp `mob_level`, không có bảng thì `fallback` (phẩm chất của dòng rơi).
+pub fn drop_quality(
+    cat: &Catalog,
+    mob_level: u16,
+    fallback: u8,
+    own: Option<&[u32; 4]>,
+    rng: &mut Rng,
+) -> u8 {
+    let band = || {
+        cat.gear
+            .drop_quality
+            .iter()
+            .rev()
+            .find(|b| b.level <= mob_level)
+            .map(|b| &b.weights)
+    };
+    let Some(weights) = own.or_else(band) else {
         return fallback;
     };
-    let total: u64 = b.weights.iter().map(|&w| w as u64).sum();
+    let total: u64 = weights.iter().map(|&w| w as u64).sum();
     let mut left = rng.next_u64() % total.max(1);
-    for (q, &w) in b.weights.iter().enumerate() {
+    for (q, &w) in weights.iter().enumerate() {
         if left < w as u64 {
             return q as u8;
         }
