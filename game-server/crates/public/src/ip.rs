@@ -13,15 +13,22 @@ use axum::response::{IntoResponse, Response};
 use game_core::rules::WebError;
 
 use super::api::ApiError;
-use super::{Public, FORGOT_PATH, LOGIN_PATH, PASSWORD_PATH, REGISTER_PATH, RESET_PATH};
+use super::{
+    Public, EMAIL_PATH, EMAIL_SEND_PATH, FORGOT_PATH, LOGIN_PATH, PASSWORD_PATH, REGISTER_PATH,
+    RESET_PATH, VERIFY_PATH, VERIFY_SEND_PATH,
+};
 
 /// Đường dẫn tính vào `GAME_PUBLIC_REQUESTS_PER_MIN` (chỉ `POST`: `GET /account/forgot` chỉ hỏi bật hay tắt).
-pub const RATED: [&str; 5] = [
+pub const RATED: [&str; 9] = [
     REGISTER_PATH,
     LOGIN_PATH,
     PASSWORD_PATH,
     FORGOT_PATH,
     RESET_PATH,
+    VERIFY_SEND_PATH,
+    VERIFY_PATH,
+    EMAIL_SEND_PATH,
+    EMAIL_PATH,
 ];
 
 /// Bảng IP lớn hơn chừng này thì dọn các IP đã hồi đầy lượt; vẫn đầy thì xoá hết (IP giả không làm đầy bộ nhớ).
@@ -92,7 +99,7 @@ impl Rate {
 }
 
 /// Tìm IP người gọi, gắn `ClientIp`; `POST` tới đường dẫn băm mật khẩu hay gửi thư (đăng ký, đăng nhập, đổi mật khẩu, xin
-/// mã, đặt lại mật khẩu: `RATED`) trừ một lượt.
+/// mã, đặt lại mật khẩu, xác minh và đổi Gmail: `RATED`) trừ một lượt.
 /// Các đường dẫn khác rẻ (không băm) nên không tính: trang web gọi `/me` mỗi lần mở trang, nhiều người sau cùng một NAT
 /// không chặn nhau. Loopback không tính, như giới hạn theo IP của cổng game (`GAME_LIMIT_LOOPBACK=1` thì tính).
 pub(crate) async fn limit(State(p): State<Public>, mut req: Request, next: Next) -> Response {

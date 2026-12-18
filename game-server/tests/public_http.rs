@@ -605,6 +605,10 @@ async fn login_flow(store: Arc<dyn Store>, tag: &str) {
             "username": user,
             "fullName": "Nguyễn Văn An",
             "email": gmail(&user),
+            "emailVerified": false,
+            "verifyOn": false,
+            "emailChangeOn": false,
+            "emailChangeWait": 0,
             "birthday": "2000-01-15",
             "character": null,
         })

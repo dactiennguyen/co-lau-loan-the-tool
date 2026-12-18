@@ -1,6 +1,7 @@
 //! Xác minh Gmail (docs/rules/verify.md): giữ luật đang dùng và mã đã gửi, gửi mã tới Gmail, kiểm mã rồi ghi tài khoản
-//! đã xác minh. Cổng đăng nhập (`handlers::auth`, `handlers::verify`) và trang quản trị gọi vào đây. Thư đi qua cấu hình
-//! của `email` (Resend): phần đó tắt thì xác minh cũng thôi, không ai bị chặn vì không nhận được mã.
+//! đã xác minh; người chơi đổi Gmail trên web (mã gửi tới Gmail mới). Cổng đăng nhập (`handlers::auth`,
+//! `handlers::verify`), API web (`game_public`) và trang quản trị gọi vào đây. Thư đi qua cấu hình của `email` (Resend):
+//! phần đó tắt thì xác minh cũng thôi, không ai bị chặn vì không nhận được mã.
 
 use std::net::IpAddr;
 use std::sync::{Mutex, RwLock};
@@ -11,7 +12,7 @@ use game_core::model::Account;
 use game_core::recover::{self, Codes, RecoverError, RecoverMail};
 use game_core::rules::{self, AccountError};
 use game_core::verify::{
-    check_gmail, gmail_key, HourlySends, VerifyError, VerifyMail, VerifyRules,
+    change_wait_hours, check_gmail, gmail_key, HourlySends, VerifyError, VerifyMail, VerifyRules,
 };
 use game_storage::{StoreError, VerifiedGmail, VerifySaved, VerifySettingsRow};
 
@@ -27,6 +28,8 @@ const SEND_WAIT: Duration = Duration::from_secs(8);
 pub struct Verify {
     row: RwLock<Option<VerifySettingsRow>>,
     codes: Mutex<Codes>,
+    /// Mã đổi Gmail trên web, riêng với mã xác minh (cùng giới hạn): xin đổi không làm mất mã xác minh đã gửi.
+    change: Mutex<Codes>,
     ips: Mutex<HourlySends<IpAddr>>,
     /// Nhiều tài khoản chung một hòm (khi không giới hạn, hay lập từ trước) không dội thư vào hòm đó.
     boxes: Mutex<HourlySends<String>>,
@@ -37,9 +40,14 @@ impl Verify {
         self.codes.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn change_codes(&self) -> std::sync::MutexGuard<'_, Codes> {
+        self.change.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn set_row(&self, row: Option<VerifySettingsRow>) {
         let rules = row.as_ref().map(|r| r.rules.clone()).unwrap_or_default();
         self.codes().set_limits(rules.limits());
+        self.change_codes().set_limits(rules.limits());
         *self.row.write().unwrap_or_else(|e| e.into_inner()) = row;
     }
 
@@ -62,9 +70,10 @@ impl Verify {
         self.codes().expires(username).is_some_and(|t| now < t)
     }
 
-    /// Bỏ mã đang chờ (quản trị viên vừa đổi dấu xác minh).
+    /// Bỏ mã đang chờ (quản trị viên vừa đổi dấu xác minh hay Gmail), cả mã đổi Gmail.
     pub fn forget(&self, username: &str) {
         self.codes().forget(username);
+        self.change_codes().forget(username);
     }
 }
 
@@ -116,10 +125,12 @@ pub async fn set_settings(
     Ok(())
 }
 
-/// Lỗi báo cho người chơi trong hộp xác minh.
+/// Lỗi báo cho người chơi trong hộp xác minh, hay ở trang Tài khoản trên web.
 #[derive(Debug)]
 pub enum Refused {
     Verify(VerifyError),
+    /// Đổi Gmail trên web: Gmail mới sai dạng, hay nick khác đang dùng (lỗi của ô Gmail).
+    Email(AccountError),
     /// Lỗi của mã: gửi lại quá sớm, sai, hết hạn, Resend từ chối.
     Code(RecoverError),
     Store(StoreError),
@@ -129,6 +140,7 @@ impl Refused {
     pub fn text(&self) -> String {
         match self {
             Self::Verify(e) => crate::text::tr(e),
+            Self::Email(e) => crate::text::tr(e),
             Self::Code(e) => crate::text::tr(e),
             Self::Store(_) => crate::text::tr(&game_core::action::CommonError::ServerError),
         }
@@ -144,6 +156,12 @@ impl From<RecoverError> for Refused {
 impl From<StoreError> for Refused {
     fn from(e: StoreError) -> Self {
         Self::Store(e)
+    }
+}
+
+impl From<VerifyError> for Refused {
+    fn from(e: VerifyError) -> Self {
+        Self::Verify(e)
     }
 }
 
@@ -163,7 +181,8 @@ async fn unverified(shared: &Shared, username: &str) -> Result<Account, Refused>
     }
 }
 
-/// Gmail cần xác minh: luôn là Gmail của tài khoản. Trong game không đổi được, chỉ quản trị viên đổi (`change_email`).
+/// Gmail cần xác minh: luôn là Gmail của tài khoản. Trong game không đổi được; người chơi đổi trên web (`send_change_code`),
+/// quản trị viên đổi ở trang quản trị (`change_email`).
 fn target(account: &Account) -> Result<String, Refused> {
     check_gmail(&account.email).map_err(|_| Refused::Verify(VerifyError::NoGmail))
 }
@@ -223,45 +242,60 @@ pub async fn send_code(
     let account = unverified(shared, username).await?;
     let email = target(&account)?;
     check_free(shared, username, &email).await?;
-    let rules = shared.verify.rules();
-    let code = recover::new_code(random_u32);
-    {
-        // Xem đủ mọi mức rồi mới ghi: lần bị từ chối không trừ lượt của IP hay của hòm.
-        let v = &shared.verify;
-        let mut codes = v.codes();
-        let mut ips = v.ips.lock().unwrap_or_else(|e| e.into_inner());
-        let mut boxes = v.boxes.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(secs) = codes.wait(username, now) {
-            return Err(RecoverError::TooSoon { secs }.into());
-        }
-        let key = gmail_key(&email);
-        let wait = boxes
-            .wait(&key, rules.sends_per_hour, now)
-            .max(ip.map_or(0, |ip| ips.wait(&ip, rules.sends_per_ip_hour, now)));
-        if wait > 0 {
-            return Err(Refused::Verify(VerifyError::TooManySends {
-                minutes: wait.div_ceil(60),
-            }));
-        }
-        if !boxes.room(&key, now) || ip.is_some_and(|ip| !ips.room(&ip, now)) {
-            return Err(RecoverError::Busy.into());
-        }
-        codes.issue(username, hash_for(&email, &code), now)?;
-        boxes.add(key, now);
-        if let Some(ip) = ip {
-            ips.add(ip, now);
-        }
-    }
-    let mail = code_mail(&email, username, &code, rules.code_minutes);
-    let sent = tokio::time::timeout(SEND_WAIT, shared.email.deliver(&mail))
-        .await
-        .unwrap_or_else(|_| Err("Resend trả lời quá chậm".into()));
-    if let Err(e) = sent {
+    let code = issue(shared, &shared.verify.codes, username, &email, ip, now)?;
+    let mail = code_mail(&email, username, &code, shared.verify.rules().code_minutes);
+    if let Err(e) = deliver(shared, &mail).await {
         tracing::warn!("[xác minh Gmail] không gửi được mã cho {username}: {e}");
         return Err(RecoverError::SendFailed.into());
     }
     tracing::info!("[xác minh Gmail] đã gửi mã cho {username}");
     Ok(recover::mask_email(&email))
+}
+
+/// Cấp mã mới cho `username` trong bảng `table`, gửi tới hòm `email`. Xem đủ mọi mức rồi mới ghi: lần bị từ chối không trừ
+/// lượt của IP hay của hòm. Hòm và IP đếm chung cho thư xác minh và thư đổi Gmail.
+fn issue(
+    shared: &Shared,
+    table: &Mutex<Codes>,
+    username: &str,
+    email: &str,
+    ip: Option<IpAddr>,
+    now: u64,
+) -> Result<String, Refused> {
+    let rules = shared.verify.rules();
+    let code = recover::new_code(random_u32);
+    let v = &shared.verify;
+    let mut codes = table.lock().unwrap_or_else(|e| e.into_inner());
+    let mut ips = v.ips.lock().unwrap_or_else(|e| e.into_inner());
+    let mut boxes = v.boxes.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(secs) = codes.wait(username, now) {
+        return Err(RecoverError::TooSoon { secs }.into());
+    }
+    let key = gmail_key(email);
+    let wait = boxes
+        .wait(&key, rules.sends_per_hour, now)
+        .max(ip.map_or(0, |ip| ips.wait(&ip, rules.sends_per_ip_hour, now)));
+    if wait > 0 {
+        return Err(Refused::Verify(VerifyError::TooManySends {
+            minutes: wait.div_ceil(60),
+        }));
+    }
+    if !boxes.room(&key, now) || ip.is_some_and(|ip| !ips.room(&ip, now)) {
+        return Err(RecoverError::Busy.into());
+    }
+    codes.issue(username, hash_for(email, &code), now)?;
+    boxes.add(key, now);
+    if let Some(ip) = ip {
+        ips.add(ip, now);
+    }
+    Ok(code)
+}
+
+/// Gửi thư, chờ Resend tối đa `SEND_WAIT`.
+async fn deliver(shared: &Shared, mail: &OutMail) -> Result<(), String> {
+    tokio::time::timeout(SEND_WAIT, shared.email.deliver(mail))
+        .await
+        .unwrap_or_else(|_| Err("Resend trả lời quá chậm".into()))
 }
 
 /// Nhập mã: đúng thì ghi dấu đã xác minh. Lỗi database sau khi mã đã đúng thì trả mã lại để gõ lại được.
@@ -381,8 +415,160 @@ pub async fn change_email(
     Ok(shared.store.find_account(username).await?)
 }
 
+/// Thư mã đổi Gmail, gửi tới Gmail mới.
+pub fn change_mail(to: &str, username: &str, code: &str, minutes: u64) -> OutMail {
+    let vi = |m: &dyn Msg| game_i18n::vi(m);
+    OutMail::letter(
+        to,
+        Letter {
+            subject: vi(&VerifyMail::ChangeSubject),
+            preheader: vi(&RecoverMail::Preheader {
+                code: code.to_string(),
+                minutes,
+            }),
+            heading: vi(&VerifyMail::ChangeHeading),
+            blocks: vec![
+                Block::Text(vi(&RecoverMail::Greeting {
+                    username: username.to_string(),
+                })),
+                Block::Text(vi(&VerifyMail::ChangeIntro)),
+                Block::Code(code.to_string()),
+                Block::Text(vi(&VerifyMail::ChangeExpires { minutes })),
+                Block::Text(vi(&VerifyMail::ChangeIgnore)),
+            ],
+        },
+    )
+}
+
+/// Thư báo Gmail đã đổi, gửi tới Gmail cũ: người bị chiếm nick biết ngay.
+pub fn changed_mail(to: &str, username: &str, new_email: &str) -> OutMail {
+    let vi = |m: &dyn Msg| game_i18n::vi(m);
+    let body = vi(&VerifyMail::ChangedBody {
+        email: recover::mask_email(new_email),
+    });
+    OutMail::letter(
+        to,
+        Letter {
+            subject: vi(&VerifyMail::ChangedSubject),
+            preheader: body.clone(),
+            heading: vi(&VerifyMail::ChangedHeading),
+            blocks: vec![
+                Block::Text(vi(&RecoverMail::Greeting {
+                    username: username.to_string(),
+                })),
+                Block::Text(body),
+                Block::Text(vi(&VerifyMail::ChangedHelp)),
+            ],
+        },
+    )
+}
+
+/// Đổi Gmail trên web được không lúc này (Gửi email đang chạy). Không xét công tắc xác minh: mã đổi chứng minh người chơi
+/// có hòm mới.
+pub fn change_on(shared: &Shared) -> bool {
+    shared.email.enabled()
+}
+
+/// Gmail mới gõ trên web, đã kiểm: đúng dạng, khác hòm đang dùng, chưa nick nào khác dùng đủ giới hạn.
+async fn new_gmail(shared: &Shared, account: &Account, typed: &str) -> Result<String, Refused> {
+    let email = check_gmail(typed).map_err(Refused::Email)?;
+    if gmail_key(&email) == gmail_key(&account.email) {
+        return Err(VerifyError::SameGmail.into());
+    }
+    let max = shared.verify.rules().accounts_per_gmail;
+    if max > 0
+        && shared
+            .store
+            .registered_with(&gmail_key(&email), &account.username)
+            .await?
+            >= u64::from(max)
+    {
+        return Err(Refused::Email(AccountError::EmailUsed));
+    }
+    Ok(email)
+}
+
+fn check_change(shared: &Shared, account: &Account, now: u64) -> Result<(), Refused> {
+    if !change_on(shared) {
+        return Err(VerifyError::ChangeOff.into());
+    }
+    match change_wait_hours(account.email_verified_at, now) {
+        0 => Ok(()),
+        hours => Err(VerifyError::ChangeTooSoon { hours }.into()),
+    }
+}
+
+/// Người chơi xin đổi Gmail trên web (mật khẩu đã kiểm ở biên): gửi mã tới Gmail mới. Trả Gmail mới đã che. Giới hạn gửi
+/// như mã xác minh; hòm và IP đếm chung.
+pub async fn send_change_code(
+    shared: &Shared,
+    account: &Account,
+    typed: &str,
+    ip: Option<IpAddr>,
+    now: u64,
+) -> Result<String, Refused> {
+    check_change(shared, account, now)?;
+    let email = new_gmail(shared, account, typed).await?;
+    let user = &account.username;
+    let code = issue(shared, &shared.verify.change, user, &email, ip, now)?;
+    let mail = change_mail(&email, user, &code, shared.verify.rules().code_minutes);
+    if let Err(e) = deliver(shared, &mail).await {
+        tracing::warn!("[đổi Gmail] không gửi được mã cho {user}: {e}");
+        return Err(RecoverError::SendFailed.into());
+    }
+    tracing::info!("[đổi Gmail] đã gửi mã cho {user}");
+    Ok(recover::mask_email(&email))
+}
+
+/// Nhập mã đổi Gmail: đúng thì đổi sang Gmail mới và coi như đã xác minh (người chơi vừa chứng minh có hòm đó). Mã xác minh,
+/// mã Quên mật khẩu đã gửi tới hòm cũ hết dùng; Gmail cũ nhận thư báo. Trả tài khoản sau khi đổi.
+pub async fn confirm_change(
+    shared: &Shared,
+    username: &str,
+    typed: &str,
+    code: &str,
+    now: u64,
+) -> Result<Account, Refused> {
+    let Some(account) = shared.store.find_account(username).await? else {
+        return Err(VerifyError::LoginAgain.into());
+    };
+    check_change(shared, &account, now)?;
+    let email = new_gmail(shared, &account, typed).await?;
+    let code = recover::normalize_code(code);
+    if code.is_empty() {
+        return Err(RecoverError::CodeEmpty.into());
+    }
+    shared
+        .verify
+        .change_codes()
+        .check(username, hash_for(&email, &code), now)?;
+    // Mã đã dùng: lỗi database từ đây thì người chơi xin mã mới (hiếm, đổi Gmail không vội).
+    if !shared.store.set_email(username, &email).await? {
+        return Err(VerifyError::LoginAgain.into());
+    }
+    // Số nick của hòm đã kiểm ở `new_gmail` (tính cả nick chưa xác minh), không xét lại.
+    if let Err(e) = save(shared, username, &email, 0, now).await {
+        tracing::error!(
+            "[đổi Gmail] {username} đã đổi Gmail nhưng không ghi được dấu xác minh: {e:?}"
+        );
+    }
+    shared.verify.forget(username);
+    shared.email.forget_codes(username);
+    tracing::info!("[đổi Gmail] {username} đã đổi Gmail");
+    if let Ok(old) = check_gmail(&account.email) {
+        if let Err(e) = deliver(shared, &changed_mail(&old, username, &email)).await {
+            tracing::warn!("[đổi Gmail] không gửi được thư báo tới Gmail cũ của {username}: {e}");
+        }
+    }
+    match shared.store.find_account(username).await? {
+        Some(a) => Ok(a),
+        None => Err(VerifyError::LoginAgain.into()),
+    }
+}
+
 /// Giới hạn số nick mỗi hòm Gmail lúc đăng ký; `None`: không giới hạn. Áp dụng cả khi xác minh đang tắt (chủ game 14/12: mỗi
-/// nick một Gmail, không trùng), tính cả nick chưa xác minh, vì về sau người chơi không đổi được Gmail.
+/// nick một Gmail, không trùng), tính cả nick chưa xác minh, vì Gmail chỉ đổi được bằng mã gửi tới hòm mới (web) hay nhờ
+/// quản trị viên.
 pub fn register_cap(shared: &Shared) -> Option<u32> {
     Some(shared.verify.rules().accounts_per_gmail).filter(|max| *max > 0)
 }

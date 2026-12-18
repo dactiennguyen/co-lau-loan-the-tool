@@ -93,3 +93,14 @@ fn a_full_table_keeps_live_keys_and_refuses_new_ones() {
     assert!(s.room(&0, 1) && !s.room(&KEYS_MAX, 1));
     assert!(s.room(&KEYS_MAX, HOUR_MS));
 }
+
+#[test]
+fn changing_gmail_waits_a_day_after_the_last_verification() {
+    let at = 1_000 * HOUR_MS;
+    assert_eq!(change_wait_hours(None, at), 0);
+    assert_eq!(change_wait_hours(Some(at), at), 24);
+    assert_eq!(change_wait_hours(Some(at), at + 1), 24);
+    assert_eq!(change_wait_hours(Some(at), at + 23 * HOUR_MS + 1), 1);
+    assert_eq!(change_wait_hours(Some(at), at + CHANGE_EVERY_MS), 0);
+    assert_eq!(change_wait_hours(Some(at), at + 30 * HOUR_MS), 0);
+}

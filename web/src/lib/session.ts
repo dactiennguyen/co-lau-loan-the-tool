@@ -12,6 +12,12 @@ export const PASSWORD_URL = "/api/v1/account/password";
 export const FORGOT_URL = "/api/v1/account/forgot";
 /** Đặt mật khẩu mới bằng mã 6 số. */
 export const RESET_URL = "/api/v1/account/reset";
+/** Xác minh Gmail đang dùng: gửi mã, rồi nhập mã (game-server/docs/rules/verify.md#trên-web). */
+export const VERIFY_SEND_URL = "/api/v1/account/verify/send";
+export const VERIFY_URL = "/api/v1/account/verify";
+/** Đổi Gmail: mật khẩu + Gmail mới (gửi mã tới Gmail mới), rồi Gmail mới + mã. */
+export const EMAIL_SEND_URL = "/api/v1/account/email/send";
+export const EMAIL_URL = "/api/v1/account/email";
 
 export const LOGIN_PATH = "/dang-nhap";
 export const ACCOUNT_PATH = "/tai-khoan";
@@ -64,6 +70,14 @@ export type Me = {
   username: string;
   fullName: string;
   email: string;
+  /** Gmail đã xác minh. */
+  emailVerified: boolean;
+  /** Xác minh đang bật trên máy chủ: hiện nút gửi mã khi chưa xác minh. */
+  verifyOn: boolean;
+  /** Đổi Gmail được (máy chủ gửi được thư). */
+  emailChangeOn: boolean;
+  /** Giờ còn phải chờ mới đổi Gmail được (vừa xác minh hay vừa đổi); 0: đổi được. */
+  emailChangeWait: number;
   birthday: string;
   character: Character | null;
 };
@@ -137,6 +151,32 @@ export function requestResetCode(username: string): Promise<ApiResult<ForgotSent
 /** Đặt mật khẩu mới; lỗi 400 có `field` = `code` | `password` | `confirm`, 429 khi sai mã quá nhiều lần. */
 export function resetPassword(body: ResetBody): Promise<ApiResult<{ username: string }>> {
   return callApi<{ username: string }>(RESET_URL, { method: "POST", body: JSON.stringify(body) });
+}
+
+/** Đã gửi mã xác minh hay mã đổi Gmail: `email` là Gmail nhận mã đã che, `resendAfter` số giây tới lúc xin lại được. */
+export type CodeSent = { email: string; resendAfter: number };
+
+/** Gmail của tài khoản sau khi xác minh hay đổi. */
+export type EmailState = { email: string; emailVerified: boolean };
+
+/** Gửi mã xác minh tới Gmail đang dùng. Lỗi: 409 đã xác minh, 429 (`retryAfter`), 502, 503 đang tắt. */
+export function sendVerifyCode(): Promise<ApiResult<CodeSent>> {
+  return callApi<CodeSent>(VERIFY_SEND_URL, { method: "POST" });
+}
+
+/** Nhập mã xác minh; lỗi 400 có `field` = `code`. */
+export function verifyEmail(code: string): Promise<ApiResult<EmailState>> {
+  return callApi<EmailState>(VERIFY_URL, { method: "POST", body: JSON.stringify({ code }) });
+}
+
+/** Xin đổi Gmail: lỗi 400 có `field` = `email` | `password`, 429 (`retryAfter`), 503 không gửi được thư. */
+export function sendEmailChangeCode(password: string, email: string): Promise<ApiResult<CodeSent>> {
+  return callApi<CodeSent>(EMAIL_SEND_URL, { method: "POST", body: JSON.stringify({ password, email }) });
+}
+
+/** Đổi sang Gmail mới bằng mã gửi tới Gmail đó; lỗi 400 có `field` = `code` | `email`. */
+export function changeEmail(email: string, code: string): Promise<ApiResult<EmailState>> {
+  return callApi<EmailState>(EMAIL_URL, { method: "POST", body: JSON.stringify({ email, code }) });
 }
 
 export function markLoggedIn(on: boolean) {

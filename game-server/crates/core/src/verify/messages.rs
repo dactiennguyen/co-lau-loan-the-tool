@@ -21,6 +21,16 @@ pub enum VerifyError {
     EmailOff,
     /// Trang quản trị: ô số ngoài ngưỡng.
     OutOfRange { field: String, min: u64, max: u64 },
+    /// Web: Gmail của tài khoản đã xác minh rồi.
+    AlreadyVerified,
+    /// Web: xác minh đang tắt (công tắc trên trang quản trị, hay Gửi email chưa chạy).
+    WebOff,
+    /// Web: đổi Gmail cần gửi mã nhưng Gửi email chưa chạy.
+    ChangeOff,
+    /// Web: Gmail mới là hòm đang dùng (kể cả viết khác dấu chấm).
+    SameGmail,
+    /// Web: vừa xác minh hay vừa đổi Gmail, phải chờ đủ `CHANGE_EVERY_MS`.
+    ChangeTooSoon { hours: u64 },
 }
 
 impl Msg for VerifyError {
@@ -33,6 +43,11 @@ impl Msg for VerifyError {
             Self::NoGmail => "verify.no_gmail",
             Self::EmailOff => "verify.email_off",
             Self::OutOfRange { .. } => "verify.out_of_range",
+            Self::AlreadyVerified => "verify.already_verified",
+            Self::WebOff => "verify.web_off",
+            Self::ChangeOff => "verify.change_off",
+            Self::SameGmail => "verify.same_gmail",
+            Self::ChangeTooSoon { .. } => "verify.change_too_soon",
         }
     }
 
@@ -44,6 +59,7 @@ impl Msg for VerifyError {
                 ("max", max.to_string()),
             ],
             Self::TooManySends { minutes } => vec![("minutes", minutes.to_string())],
+            Self::ChangeTooSoon { hours } => vec![("hours", hours.to_string())],
             _ => vec![],
         }
     }
@@ -76,14 +92,31 @@ impl Msg for VerifyNotice {
     }
 }
 
-/// Chữ trong thư mã xác minh; tên game, dòng cuối và lời chào dùng chung `RecoverMail`.
+/// Chữ trong thư mã xác minh, thư mã đổi Gmail (gửi tới Gmail mới) và thư báo đã đổi (gửi tới Gmail cũ); tên game, dòng
+/// cuối và lời chào dùng chung `RecoverMail`.
 #[derive(Debug, Clone, PartialEq, Eq, EnumIter)]
 pub enum VerifyMail {
     Subject,
     Heading,
     Intro,
-    Expires { minutes: u64 },
+    Expires {
+        minutes: u64,
+    },
     Ignore,
+    ChangeSubject,
+    ChangeHeading,
+    ChangeIntro,
+    ChangeExpires {
+        minutes: u64,
+    },
+    ChangeIgnore,
+    ChangedSubject,
+    ChangedHeading,
+    /// `email`: Gmail mới đã che.
+    ChangedBody {
+        email: String,
+    },
+    ChangedHelp,
 }
 
 impl Msg for VerifyMail {
@@ -94,12 +127,24 @@ impl Msg for VerifyMail {
             Self::Intro => "verify.mail.intro",
             Self::Expires { .. } => "verify.mail.expires",
             Self::Ignore => "verify.mail.ignore",
+            Self::ChangeSubject => "verify.mail.change_subject",
+            Self::ChangeHeading => "verify.mail.change_heading",
+            Self::ChangeIntro => "verify.mail.change_intro",
+            Self::ChangeExpires { .. } => "verify.mail.change_expires",
+            Self::ChangeIgnore => "verify.mail.change_ignore",
+            Self::ChangedSubject => "verify.mail.changed_subject",
+            Self::ChangedHeading => "verify.mail.changed_heading",
+            Self::ChangedBody { .. } => "verify.mail.changed_body",
+            Self::ChangedHelp => "verify.mail.changed_help",
         }
     }
 
     fn args(&self) -> Vec<(&'static str, String)> {
         match self {
-            Self::Expires { minutes } => vec![("minutes", minutes.to_string())],
+            Self::Expires { minutes } | Self::ChangeExpires { minutes } => {
+                vec![("minutes", minutes.to_string())]
+            }
+            Self::ChangedBody { email } => vec![("email", email.clone())],
             _ => vec![],
         }
     }

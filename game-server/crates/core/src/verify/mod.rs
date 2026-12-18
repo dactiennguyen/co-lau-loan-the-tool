@@ -24,6 +24,9 @@ pub const SENDS_PER_HOUR: (u64, u64) = (1, 20);
 pub const SENDS_PER_IP_HOUR: (u64, u64) = (0, 1_000);
 pub const WRONG_MAX: (u64, u64) = (3, 10);
 pub const CODE_MINUTES: (u64, u64) = (5, 60);
+/// Đổi Gmail trên web: hai lần cách nhau ít nhất chừng này, tính từ lần xác minh gần nhất (đổi xong là đã xác minh)
+/// [project đặt 18/12, chống chiếm nick đổi đi đổi lại].
+pub const CHANGE_EVERY_MS: u64 = 24 * HOUR_MS;
 /// Bảng lớn hơn chừng này thì dọn các dòng đã hết lượt trong giờ.
 const KEYS_MAX: usize = 10_000;
 
@@ -103,6 +106,14 @@ impl VerifyRules {
             wrong_max: self.wrong_max,
         }
     }
+}
+
+/// Giờ còn phải chờ (làm tròn lên) để đổi Gmail trên web; 0: đổi được ngay. `verified_at`: lúc xác minh gần nhất.
+pub fn change_wait_hours(verified_at: Option<u64>, now: u64) -> u64 {
+    verified_at
+        .map(|at| (at + CHANGE_EVERY_MS).saturating_sub(now))
+        .unwrap_or(0)
+        .div_ceil(HOUR_MS)
 }
 
 /// Gmail của tài khoản (hay quản trị viên vừa gõ), đã chuẩn hoá. Luật như lúc đăng ký (`check_email`): chỉ `@gmail.com`, không có dấu

@@ -269,6 +269,10 @@ name = "recover_http"
 path = "recover_http.rs"
 
 [[test]]
+name = "verify_http"
+path = "verify_http.rs"
+
+[[test]]
 name = "verify_tcp"
 path = "verify_tcp.rs"
 

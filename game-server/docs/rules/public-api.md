@@ -19,6 +19,10 @@ game, nên luật form, câu báo, chuẩn hoá, băm mật khẩu và giới h�
 | `GET /api/v1/account/forgot` | — | `{enabled}`: Quên mật khẩu đang bật ([recover.md](recover.md)) |
 | `POST /api/v1/account/forgot` | `{username}` | `{username, email, resendAfter}`: đã gửi mã 6 số tới Gmail (`email` đã che, `resendAfter` giây) |
 | `POST /api/v1/account/reset` | `{username, code, password, confirm}` | `{username}`: đã đặt mật khẩu mới |
+| `POST /api/v1/account/verify/send` | — (cookie phiên) | `{email, resendAfter}`: đã gửi mã xác minh tới Gmail đang dùng; xem mục "Gmail" |
+| `POST /api/v1/account/verify` | `{code}` (cookie phiên) | `{email, emailVerified}` |
+| `POST /api/v1/account/email/send` | `{password, email}` (cookie phiên) | `{email, resendAfter}`: đã gửi mã tới Gmail mới (`email` đã che) |
+| `POST /api/v1/account/email` | `{email, code}` (cookie phiên) | `{email, emailVerified}`: đã đổi Gmail |
 
 `birthday` dạng `yyyy-MM-dd`. Thân là JSON (`Content-Type: application/json`), tên trường camelCase, trường lạ bị từ
 chối (`deny_unknown_fields`); thiếu trường thì coi như ô đó để trống (nhận câu báo của ô đó).
@@ -104,11 +108,15 @@ trả 401, 403 thì xoá cờ.
 
 ```json
 {"username": "tester_01", "fullName": "Nguyễn Văn An", "email": "nguyenvanan@gmail.com", "birthday": "2000-01-15",
+ "emailVerified": false, "verifyOn": true, "emailChangeOn": true, "emailChangeWait": 0,
  "character": {"name": "Anh Hùng", "level": 12, "element": "Hỏa", "gender": "Nam", "xu": 1500, "xuKhoa": 200,
                "luong": 0, "map": "Làng Thanh Khê", "online": true}}
 ```
 
 - `email` trả **đầy đủ**: chỉ chủ tài khoản (có cookie) xem được, và đó là Gmail người chơi tự nhập.
+- `emailVerified`: đã xác minh Gmail. `verifyOn`: xác minh đang chạy (công tắc bật và Gửi email chạy, `verify::active`).
+  `emailChangeOn`: đổi Gmail được (chỉ cần Gửi email chạy). `emailChangeWait`: số giờ còn phải chờ mới đổi Gmail được, 0 là
+  đổi được ngay. Xem mục "Gmail".
 - `character` là `null` khi chưa tạo nhân vật (mỗi tài khoản một nhân vật). `element` Hỏa / Lôi / Thủy, `gender` theo
   `appearance[0]` (1 là Nữ), `map` là tên bản đồ trong catalog, `online` theo `presence` (đang trong game).
 - **Chưa có ngày tạo tài khoản**: `Store` chưa có hàm đọc `accounts.created_at` (mục "Việc còn lại").
@@ -135,6 +143,25 @@ EnterGame như khi quản trị viên đặt lại ([admin.md](admin.md)). Khôn
 
 Trang web: khung "Đổi mật khẩu" trong trang Tài khoản (`web/src/components/ChangePasswordForm.tsx`).
 
+## Gmail
+
+Thẻ Gmail của trang Tài khoản (`web/src/components/GmailCard.tsx`), code `crates/public/src/gmail.rs`. Luật xác minh và đổi
+Gmail: [verify.md](verify.md#trên-web). Mọi đường dẫn cần cookie phiên (401 / 403 như `/me`).
+
+| Mã | Khi | `details.field` |
+|---|---|---|
+| 400 | Gmail mới sai luật đăng ký, trùng Gmail đang dùng, hay đã đủ số nick | `email` |
+| 400 | `current` trống hay sai ở `email/send` (câu như Đổi mật khẩu; sai thì tính vào giới hạn đăng nhập sai) | `password` |
+| 400 | mã trống, sai, hết hạn; mã đổi Gmail gõ với Gmail khác Gmail đã nhận mã cũng là sai | `code` |
+| 409 | `verify*` khi đã xác minh rồi, hay Gmail đang dùng đã đủ số nick đã xác minh, hay tài khoản không có Gmail | — |
+| 429 | chưa hết `resendSecs` (`Retry-After`), hòm hay IP đủ thư mỗi giờ (`Retry-After`), sai mã quá nhiều, bảng mã đầy | — |
+| 429 | `email*` trong 24 giờ sau lần xác minh hay đổi gần nhất; `Retry-After` = số giờ còn lại × 3600 | — |
+| 502 | Resend không gửi được (tối đa chờ 8 giây) | — |
+| 503 | `verify*` khi xác minh đang tắt; `email*` khi Gửi email đang tắt | — |
+
+Đổi xong: phiên web giữ nguyên (token ký theo mật khẩu, không theo Gmail), Gmail mới là đã xác minh, mã cũ gửi tới hòm cũ hết
+dùng, hòm cũ nhận thư báo. Log server: `[web] <tên> xác minh Gmail`, `[web IP] <tên> đổi Gmail` (không ghi Gmail).
+
 ## Quên mật khẩu
 
 Trang `/quen-mat-khau` của web gọi ba đường dẫn trên; luật, cấu hình trên trang quản trị, câu báo và mã HTTP của từng lỗi:
@@ -146,7 +173,7 @@ Trang `/quen-mat-khau` của web gọi ba đường dẫn trên; luật, cấu h
 | Giới hạn | Mức | Biến |
 |---|---|---|
 | Lần đăng ký thành công mỗi IP | chung một bộ đếm với cổng game: đăng ký trên web và trong game cùng tính | `GAME_REGISTERS_PER_IP`, `GAME_REGISTER_WINDOW_SECS` ([limits.md](limits.md)) |
-| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `POST` tới `register`, `login`, `password`, `forgot`, `reset`; `me`, `logout`, `health`, `GET forgot` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
+| Request mỗi IP | 10 mỗi phút (thùng token, hồi đều), chỉ tính `POST` tới `register`, `login`, `password`, `forgot`, `reset`, `verify/send`, `verify`, `email/send`, `email`; `me`, `logout`, `health`, `GET forgot` không tính (`/me` gọi mỗi lần mở trang, nhiều người sau một NAT) | `GAME_PUBLIC_REQUESTS_PER_MIN`, 0 tắt |
 | Đăng nhập sai mỗi IP | 10 lần trong 15 phút (khoảng trượt), quá thì 429 tới khi lần sai cũ nhất ra khỏi khoảng; không băm mật khẩu khi đang chặn | `GAME_PUBLIC_LOGIN_FAILS`, 0 tắt |
 | Thân request | 4 KB | — |
 

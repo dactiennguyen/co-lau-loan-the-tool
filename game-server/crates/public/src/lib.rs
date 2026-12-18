@@ -6,6 +6,7 @@
 mod account;
 mod api;
 mod donate;
+mod gmail;
 mod ip;
 mod recover;
 mod register;
@@ -29,7 +30,7 @@ pub use session::{Keys, Secret};
 
 /// Thân request tối đa: form đăng ký chỉ vài trăm byte.
 pub const BODY_MAX: usize = 4 * 1024;
-/// `POST` đăng ký, đăng nhập, đổi mật khẩu, xin mã, đặt lại mật khẩu mỗi phút mỗi IP mặc định
+/// `POST` đăng ký, đăng nhập, đổi mật khẩu, xin mã, đặt lại mật khẩu, xác minh và đổi Gmail mỗi phút mỗi IP mặc định
 /// (`GAME_PUBLIC_REQUESTS_PER_MIN`; đường dẫn khác không tính).
 pub const REQUESTS_PER_MIN: u32 = 10;
 
@@ -45,6 +46,12 @@ pub const PASSWORD_PATH: &str = "/api/v1/account/password";
 /// `GET`: quên mật khẩu bật hay tắt; `POST`: gửi mã tới Gmail (docs/rules/recover.md).
 pub const FORGOT_PATH: &str = "/api/v1/account/forgot";
 pub const RESET_PATH: &str = "/api/v1/account/reset";
+/// Gửi mã xác minh tới Gmail đang dùng; nhập mã (docs/rules/verify.md#trên-web).
+pub const VERIFY_SEND_PATH: &str = "/api/v1/account/verify/send";
+pub const VERIFY_PATH: &str = "/api/v1/account/verify";
+/// Đổi Gmail: mật khẩu + Gmail mới (gửi mã tới Gmail mới); nhập mã.
+pub const EMAIL_SEND_PATH: &str = "/api/v1/account/email/send";
+pub const EMAIL_PATH: &str = "/api/v1/account/email";
 pub const DONATE_CONFIG_PATH: &str = "/api/v1/donate/config";
 pub const DONATE_MINE_PATH: &str = "/api/v1/donate/mine";
 pub const DONATE_WEBHOOK_PATH: &str = "/api/v1/donate/webhook/sieuthicode";
@@ -278,6 +285,10 @@ pub fn router(p: Public) -> Router {
         .route(PASSWORD_PATH, post(account::change_password))
         .route(FORGOT_PATH, get(recover::status).post(recover::forgot))
         .route(RESET_PATH, post(recover::reset))
+        .route(VERIFY_SEND_PATH, post(gmail::verify_send))
+        .route(VERIFY_PATH, post(gmail::verify_code))
+        .route(EMAIL_SEND_PATH, post(gmail::email_send))
+        .route(EMAIL_PATH, post(gmail::email_change))
         .route(DONATE_CONFIG_PATH, get(donate::config))
         .route(DONATE_MINE_PATH, get(donate::mine))
         .fallback(api::not_found)

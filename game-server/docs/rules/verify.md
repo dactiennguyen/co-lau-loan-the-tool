@@ -32,13 +32,15 @@ Gửi email bị tắt (hay mất key) sau khi đã bật xác minh: xác minh t
 - Luật như lúc đăng ký (`rules::check_email`): chỉ `@gmail.com`, không có dấu `+`. `ten+1@gmail.com` bị từ chối.
 - Gmail bỏ qua dấu chấm, nên `t.en@gmail.com` và `ten@gmail.com` là một hòm. `verify::gmail_key` gộp chúng thành một khoá; khoá
   này dùng để đếm `accountsPerGmail` (cột `accounts.email_key`).
-- Lập nick bằng Gmail nào thì xác minh đúng Gmail đó (chủ game 14/12): trong game không đổi được. Hộp chỉ hiện bản đã che
-  (`ng•••@gmail.com`, server không gửi bản đầy đủ).
+- Lập nick bằng Gmail nào thì xác minh đúng Gmail đó: trong game không đổi được. Hộp chỉ hiện bản đã che
+  (`ng•••@gmail.com`, server không gửi bản đầy đủ). Đổi Gmail: người chơi tự đổi ở trang Tài khoản trên web
+  ([Trên web](#trên-web), chủ game cho phép 18/12; trước đó chỉ quản trị viên đổi), hay quản trị viên đổi.
 - Mỗi nick một Gmail, không trùng (chủ game 14/12): lúc **đăng ký** (game và web, `accounts::register_from`, `verify::register_cap`),
   Gmail đã lập đủ `accountsPerGmail` nick (tính cả nick chưa xác minh) bị từ chối ở ô email: "Gmail này đã dùng cho tài khoản khác,
   hãy dùng Gmail khác!". Áp dụng **cả khi xác minh đang tắt**. Đếm và thêm là một bước nên hai người đăng ký cùng lúc không trùng được.
 - Đánh đổi: ai lập nick bằng Gmail của người khác thì người đó không lập nick được tới khi quản trị viên đổi Gmail của nick kia.
-- Sai Gmail, mất hòm cũ, hay tài khoản cũ không có Gmail: quản trị viên đổi (`POST /accounts/{username}/email`). Đổi xong dấu xác
+- Mất hòm cũ hay tài khoản cũ không có Gmail: quản trị viên đổi (`POST /accounts/{username}/email`). Còn mật khẩu và hòm mới
+  thì người chơi tự đổi trên web. Đổi xong dấu xác
   minh bỏ, mã đã gửi tới hòm cũ (xác minh và Quên mật khẩu) hết dùng. Gmail nick khác đang dùng thì không nhận.
 - Nick có từ trước dùng chung Gmail quá giới hạn, hay không có Gmail, không tự xác minh được; trang quản trị báo số này (`stuck`).
 
@@ -48,6 +50,29 @@ Gửi email bị tắt (hay mất key) sau khi đã bật xác minh: xác minh t
 đủ tài khoản thì không đánh dấu); quản trị viên đánh dấu tay (không xét `accountsPerGmail`). Tài khoản có trước 14/12 là chưa.
 
 Không có nghĩa là tài khoản web bị chặn: đăng nhập trên web không hỏi xác minh.
+
+## Trên web
+
+Trang `/tai-khoan` có thẻ Gmail: địa chỉ đầy đủ, nhãn Đã xác minh / Chưa xác minh, nút xác minh và nút đổi Gmail. API ở
+[public-api.md](public-api.md#gmail), code ở `crates/public/src/gmail.rs` và `crates/server/src/verify.rs`
+(`send_change_code`, `confirm_change`), giao diện ở `web/src/components/GmailCard.tsx`.
+
+**Xác minh** dùng chung với game: cùng bảng mã, cùng cấu hình, cùng công tắc. Mã gửi trong game nhập trên web được và ngược lại.
+Công tắc tắt (hay Gửi email tắt) thì thẻ chỉ báo "máy chủ chưa bật", không có nút.
+
+**Đổi Gmail** (chủ game 18/12, khác game gốc):
+1. Người chơi nhập Gmail mới và mật khẩu hiện tại. Server xét theo thứ tự: Gmail mới đúng luật đăng ký, mật khẩu (sai thì tính vào
+   giới hạn đăng nhập sai như Đổi mật khẩu), Gmail mới khác Gmail đang dùng (so theo `gmail_key`), Gmail mới chưa đủ
+   `accountsPerGmail` nick. Đạt thì gửi mã 6 số **tới Gmail mới**.
+2. Nhập đúng mã thì đổi Gmail; Gmail mới tính luôn là **đã xác minh** (người chơi vừa chứng minh có hòm đó). Mã gắn với đúng Gmail
+   đã gửi: gửi mã tới A rồi gõ B thì mã không nhận.
+3. Mã đã gửi tới hòm cũ (xác minh, Quên mật khẩu) hết dùng. Hòm cũ nhận thư báo "Gmail tài khoản … đã được đổi" kèm Gmail mới đã che
+   (gửi được thì gửi, không chặn việc đổi). Phiên đăng nhập web vẫn giữ.
+- Chỉ cần Gửi email đang chạy, **không cần bật công tắc xác minh**, để người chơi vẫn sửa được Gmail sai khi xác minh đang tắt.
+- Sau khi xác minh hay đổi, phải chờ **24 giờ** mới đổi tiếp (`verify::CHANGE_EVERY_MS`, tính từ `email_verified_at`): tránh
+  người lấy được mật khẩu đổi ngay Gmail rồi chiếm luôn tài khoản trước khi chủ thật kịp đọc thư báo.
+- Mã đổi Gmail có bảng riêng nhưng theo cùng giới hạn của bảng trên (`codeMinutes`, `wrongMax`, `resendSecs`); số thư mỗi hòm
+  (tính trên hòm mới) và mỗi IP cộng chung với thư xác minh.
 
 ## Giao thức
 
@@ -76,3 +101,4 @@ Không đổi số giao thức.
 - Lịch sử đăng nhập ghi kết quả `unverified` khi bị chặn.
 
 Deploy: server và admin trước, rồi bản game mới; sau khi phần lớn người chơi đã cập nhật mới bật Bắt buộc.
+Phần web (18/12) chỉ cần deploy server rồi web, không cần bản game mới.

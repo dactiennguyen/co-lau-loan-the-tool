@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { callApi, LOGIN_PATH, LOGOUT_URL, markLoggedIn, ME_URL, type Character, type Me } from "@/lib/session";
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { GmailCard } from "./GmailCard";
 import { DonateButton } from "./DonateButton";
 import { StoreButtons } from "./InfoIcons";
 import { useDonateOpen } from "./useDonateOpen";
@@ -133,7 +134,6 @@ export function AccountView() {
         <dl className="acc-list">
           <Row label="Họ và tên">{me.fullName}</Row>
           <Row label="Ngày sinh">{vnDate(me.birthday)}</Row>
-          <Row label="Gmail">{me.email}</Row>
         </dl>
         <button type="button" className="btn-ghost acc-logout" onClick={logout} disabled={leaving}>
           {leaving ? "Đang đăng xuất…" : "Đăng xuất"}
@@ -150,6 +150,10 @@ export function AccountView() {
           <StoreButtons className="register-stores" />
         </section>
       )}
+      <GmailCard
+        me={me}
+        onChange={(next) => setState((s) => (s.kind === "ok" ? { kind: "ok", me: { ...s.me, ...next } } : s))}
+      />
       <ChangePasswordForm username={me.username} />
     </div>
   );

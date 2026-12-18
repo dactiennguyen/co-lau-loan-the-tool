@@ -2472,7 +2472,8 @@ a.social:hover svg {
   margin-top: 2px;
   color: #ff7a6b;
 }
-.field > label.show-pw {
+.field > label.show-pw,
+.acc-gmail label.show-pw {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2794,6 +2795,34 @@ a.social:hover svg {
   background: rgba(63, 191, 166, 0.16);
   color: #d6fff4;
   font-weight: 600;
+}
+/* Thẻ Gmail (GmailCard.tsx): Gmail, đã xác minh hay chưa, gửi mã xác minh, đổi Gmail. */
+.acc-gmail-address {
+  margin-top: 14px;
+  font-size: clamp(1.05rem, 2.6vw, 1.25rem);
+  font-weight: 800;
+  color: var(--cream);
+  overflow-wrap: anywhere;
+}
+.acc-gmail .register-note {
+  margin-top: 14px;
+}
+.acc-gmail > .register-submit,
+.acc-gmail .register-form {
+  margin-top: 14px;
+}
+.acc-gmail-form {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.acc-gmail-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--gold-300);
+}
+.acc-gmail-cancel {
+  justify-self: center;
+  margin-top: 6px;
 }
 .acc-loading {
   display: flex;

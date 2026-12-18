@@ -1,5 +1,5 @@
 //! Đăng nhập, xem tài khoản, đăng xuất trên web (`docs/rules/public-api.md#đăng-nhập`): `POST /account/login`,
-//! `GET /account/me`, `POST /account/logout`, đổi mật khẩu `POST /account/password`. Đăng nhập dùng đúng code của gói Login (`accounts::login_checked`): cùng
+//! `GET /account/me`, `POST /account/logout`, đổi mật khẩu `POST /account/password`. Xác minh và đổi Gmail: `gmail.rs`. Đăng nhập dùng đúng code của gói Login (`accounts::login_checked`): cùng
 //! chuẩn hoá tên, băm qua semaphore chung, cùng câu báo, từ chối tài khoản đang khoá bằng câu khoá của game.
 
 use std::time::Instant;
@@ -16,6 +16,7 @@ use game_core::common::Gender;
 use game_core::model::Account;
 use game_core::rules::WebError;
 use game_server::accounts::{self, LoginError};
+use game_server::verify;
 
 use super::api::{ApiError, Body};
 use super::ip::ClientIp;
@@ -79,6 +80,14 @@ pub(crate) struct Me {
     full_name: String,
     /// Gmail đầy đủ: chỉ chủ tài khoản đọc được.
     email: String,
+    /// Đã xác minh Gmail (docs/rules/verify.md).
+    email_verified: bool,
+    /// Xác minh đang bật (công tắc + Gửi email): trang hiện nút Xác minh khi chưa xác minh.
+    verify_on: bool,
+    /// Đổi Gmail trên web được (Gửi email đang chạy).
+    email_change_on: bool,
+    /// Giờ còn phải chờ để đổi Gmail (vừa xác minh hay vừa đổi); 0: đổi được.
+    email_change_wait: u64,
     /// `yyyy-MM-dd`.
     birthday: String,
     /// `null` khi chưa tạo nhân vật trong game.
@@ -217,7 +226,12 @@ pub(crate) async fn me(State(p): State<Public>, headers: HeaderMap) -> Response 
         xu_khoa: c.xu_khoa,
         luong: c.luong,
     });
+    let now = (p.shared.clock)();
     Json(Me {
+        email_verified: a.email_verified_at.is_some(),
+        verify_on: verify::active(&p.shared),
+        email_change_on: verify::change_on(&p.shared),
+        email_change_wait: game_core::verify::change_wait_hours(a.email_verified_at, now),
         username: a.username,
         full_name: a.full_name,
         email: a.email,
@@ -227,10 +241,63 @@ pub(crate) async fn me(State(p): State<Public>, headers: HeaderMap) -> Response 
     .into_response()
 }
 
-fn field_error(status: StatusCode, msg: &dyn Msg, field: &str) -> Response {
+pub(crate) fn field_error(status: StatusCode, msg: &dyn Msg, field: &str) -> Response {
     ApiError::of(status, msg)
         .with_details(json!({ "field": field }))
         .into_response()
+}
+
+/// Kiểm mật khẩu hiện tại của tài khoản đang đăng nhập (đổi mật khẩu, đổi Gmail). Sai tính như một lần đăng nhập sai của IP;
+/// IP đang bị chặn thì 429, không băm. Lỗi của ô `field`.
+pub(crate) async fn check_current(
+    p: &Public,
+    (ip, counted): (std::net::IpAddr, bool),
+    user: &str,
+    password: &str,
+    field: &str,
+) -> Result<(), Response> {
+    if password.is_empty() {
+        return Err(field_error(
+            StatusCode::BAD_REQUEST,
+            &WebError::CurrentEmpty,
+            field,
+        ));
+    }
+    if counted {
+        if let Some(wait) = p.fails.blocked(ip, Instant::now()) {
+            let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyFails)
+                .into_response();
+            res.headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(wait));
+            return Err(res);
+        }
+    }
+    let now = (p.shared.clock)();
+    match accounts::login_checked(
+        p.shared.store.as_ref(),
+        &p.shared.hashing,
+        user,
+        password,
+        now,
+    )
+    .await
+    {
+        Ok(_) => Ok(()),
+        Err(LoginError::Wrong | LoginError::Empty) => {
+            if counted {
+                p.fails.failed(ip, Instant::now());
+            }
+            Err(field_error(
+                StatusCode::BAD_REQUEST,
+                &WebError::CurrentWrong,
+                field,
+            ))
+        }
+        Err(e @ LoginError::Locked(_)) => {
+            Err(ApiError::of(StatusCode::FORBIDDEN, &e).into_response())
+        }
+        Err(LoginError::Server) => Err(ApiError::server("kiểm mật khẩu hiện tại").into_response()),
+    }
 }
 
 /// Đổi mật khẩu của tài khoản đang đăng nhập (`docs/rules/public-api.md#đổi-mật-khẩu`). Mật khẩu mới theo luật đăng ký;
@@ -262,40 +329,19 @@ pub(crate) async fn change_password(
     if req.password == req.current {
         return field_error(StatusCode::BAD_REQUEST, &WebError::SamePassword, "password");
     }
-    if counted {
-        if let Some(wait) = p.fails.blocked(ip, Instant::now()) {
-            let mut res = ApiError::of(StatusCode::TOO_MANY_REQUESTS, &WebError::TooManyFails)
-                .into_response();
-            res.headers_mut()
-                .insert(header::RETRY_AFTER, HeaderValue::from(wait));
-            return res;
-        }
-    }
-    let now = (p.shared.clock)();
-    let user = account.username;
-    match accounts::login_checked(
-        p.shared.store.as_ref(),
-        &p.shared.hashing,
-        &user,
+    if let Err(res) = check_current(
+        &p,
+        (ip, counted),
+        &account.username,
         &req.current,
-        now,
+        "current",
     )
     .await
     {
-        Ok(_) => {}
-        Err(LoginError::Wrong | LoginError::Empty) => {
-            if counted {
-                p.fails.failed(ip, Instant::now());
-            }
-            return field_error(StatusCode::BAD_REQUEST, &WebError::CurrentWrong, "current");
-        }
-        Err(e @ LoginError::Locked(_)) => {
-            return ApiError::of(StatusCode::FORBIDDEN, &e).into_response()
-        }
-        Err(LoginError::Server) => {
-            return ApiError::server("đổi mật khẩu: kiểm mật khẩu").into_response()
-        }
+        return res;
     }
+    let now = (p.shared.clock)();
+    let user = account.username;
     let (salt, hash, iterations) =
         match accounts::new_password(&p.shared.hashing, &req.password).await {
             Ok(v) => v,

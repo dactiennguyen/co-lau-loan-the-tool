@@ -102,7 +102,7 @@ pub trait EmailStore: Send + Sync {
         key: &'a str,
         max: u32,
     ) -> BoxFuture<'a, Result<bool, StoreError>>;
-    /// Quản trị viên đổi email: bỏ dấu đã xác minh. `false` khi không có tài khoản.
+    /// Đổi email (quản trị viên, hay người chơi trên web): bỏ dấu đã xác minh. `false` khi không có tài khoản.
     fn set_email<'a>(
         &'a self,
         username: &'a str,
